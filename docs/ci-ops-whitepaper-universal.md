@@ -2,8 +2,9 @@
 
 > **适用域**：ConstructiveWorld 生态全部代码仓（Main／Set／rocqwash／rocq-pi-leibniz 及后续仓）。
 > **单源声明**：本文件为 CI 运维通用原则与约束的唯一措辞源——各仓数据文档（ci-ops-data.json 等）引用本文件原则·禁各处改写。修订只改本文件。
-> **依据**：近期 CI 修复实战经验蒸馏（20261114-17·SL/P7/y-carrier/vo-gap/attest 重铸/runner 管理/桥劫持/NETRED 等全波次）。
-> **修订**：20261119 v1.3——新增 §8 coqchk 字节码旗定律（vm_compute 咬合证明的内核复核必修旗·双机双实证·有界组验正形）；§1 第三捷径（字节码旗）适用面自 build 正式扩展到 coqchk 复核面。
+> **依据**：近期 CI 修复实战蒸馏（20261114-17·SL/P7/y-carrier/vo-gap/attest 重铸/runner 管理/桥劫持/NETRED 等全波次）。
+> **修订**：20261120 v1.4——新增 §10 认证并行化可移植性边界（K-lane 轮转分片禁用·admit 边界异常双实证）＋§11 gate7 per-module 帽的名字数分档盲区（LW3FamScale 判例·显式 --timeout 正形）＋§12 摘除三步正形（源件+注册面+镜像·注册面行残留=覆盖断言红判例）＋§13 watch 驱动本机直调（NETRED 免疫·checkout 型三连死判例）＋§14 自愈边界铁令落卷（非瞬态红 rerun 无效分类）。
+> 20261119 v1.3——新增 §8 coqchk 字节码旗定律（vm_compute 咬合证明的内核复核必修旗·双机双实证·有界组验正形）；§1 第三捷径（字节码旗）适用面自 build 正式扩展到 coqchk 复核面。
 > 20261118 v1.2——§1 重写为正典形态（run#94 参照炉·种子链闭环·PBLD_AUTO_BASE 正形）＋档案保护条款；§2 三新故障模式对齐（skip-regression 三分类）；用户令「#94 最快三捷径规范入册·与不一致处对齐」。v1.1 原表述（mtime fingerprint 为 Build 捷径主形）经 run#107 实证勘误：mtime -nt 在 checkout 落盘序下不可靠·生成失效模式（AUTO_BASE）才是正形。
 
 ---
@@ -57,6 +58,7 @@
 | 重启生效 | .env 变更须 listener 重启才加载 |
 | 挂死判据 | coqc **worker 子进程** 0 CPU + 8MB 工作集双采样 = 真 hang（包装壳 0 CPU 无意义） |
 | NETRED 崩溃自灭 | Listener .NET 未处理异常（SocketException 995 网络中止路径）＝**NETRED 阵发必死**·事件日志 0xe0434352 铁证 | 治＝看门狗自动重启／Listener 升级；判据配方见事件日志过滤（Application Id=1026 + Runner 字样） |
+| 机器睡眠杀炉 | 整机睡眠＝全进程冻结（无事件无日志）→炉租约到期判 failure·log BlobNotFound——**第三种 infra 红**（与 crash/NETRED 并列）；判别=双日志硬断＋事件窗零＋排队 watch 无人领；治=长炉夜 AC 禁眠/看门狗 |
 
 ## §4 桥与镜像
 
@@ -126,7 +128,61 @@
 | 6 | 静态门闸 | gate1 毒词／gate4 头注五字段＋**注释面禁 R 号**（20261119 判例：R231 入注=双树硬红·修法=R 号外置 order.txt）／语句面普查与回执对表——推前本地全跑（`--file` 单件快验 rc=0 再推） |
 | 7 | 落树纪律 | 白名单逐文件 add＋**staged 数量硬断言**（他席脏面/未跟踪件零沾）；commit 消息携带单号·摘牌/理由·换装恢复条件 |
 | 8 | 推岸 | NETRED 阵发=重试环（25s×N·失败轮转）；**cred-embedded URL**（`https://user:token@github.com/...`）绕 insteadOf 桥（全局 ghproxy 只读代理会改写裸 github URL 且不认 git 推送·还会假答 ls-remote——真值以 API branches 端点为准）；探活推活合一循环＋push 后 API 双验 |
+| 8.5 | **喂镜像（对象级）** | 绕镜像直推 origin（cred-embedded URL）后**必须对象级喂本地镜像**（`git fetch <对齐克隆> main:main` 于镜像仓）——否则炉 checkout 沿桥取件必 `not our ref`（6d55f12 四连红判例）；镜内无件=推岸未完成 |
 | 9 | 落岸后盯守 | 三查＝新炉确认（head sha 对表）＋**防旧炉重跑守卫**（旧 head 排队 watch 一律 cancel·用户禁磨令优先于在飞神圣）＋runner listener 死活链（炉排队无人领=listener 死·`Start-Process bin/Runner.Listener.exe run` 复活即接单·JobStarted 钩自证） |
 | 10 | 指数禁磨律 | **parallel_build 扫 vo 目录（find *.v）不扫注册面**——删注册行挡不住磨（判例 cbd74a6 前夜：b2_seg 摘牌后仍被编）；防指数磨必须**文件摘除**（git rm·簇闭包先 python 全树反查零外部消费者·历史永存·换装时点统一回植）；git 前置闸=当前炉 cancel（用户禁磨令覆盖在飞神圣）＋本地 compile 进程全清 |
 
 **判例源**：B1 波三包（46/46）→ A转C落落地刀（四关全绿→NETRED 窗口推岸→PR#19 修复支→gate4 硬红→build 扫面真相→簇摘除 cbd74a6）全链。工艺细则判例（world.run 全路径／coqchk COQPATH／孤儿竞日志／睡眠杀炉）归经验卡族，本节只立工序正典。
+
+## §10 认证并行化可移植性边界（20261120 v1.4 新增·Set 仓判例）
+
+**定律**：Main 级 parallel_chk 的并行模式**不可按轮转分片简化移植**——K-lane 各道 `admit` 全部非本道模块的分片法，对**种子代际混合的检出树**会触发 admit 边界异常（`missing dep when computing closure`）：被 admit 的陈旧代 `.vo` 在闭包计算时暴露缺依赖。
+
+| 面 | 要点 |
+|---|---|
+| 实证 | Set 仓 K-lane 首试：14 道×admit 互认→2.9min 红于 `missing dep (zzm2_qpoly)`（种子 vo 代际混合·build 全 skip 561 未暴露的陈旧依赖对）——同树**串行单趟同件绿**（串行无 admit·按依赖序装载闭包一致） |
+| 正形（移植三件套·缺一即禁） | ①cost 表+packing（cost-weighted 分区非轮转）②skip-file 分区（attest 档案 hit 件才可 admit·T2 级联先行保依赖一致）③admit 只对**已认证字节**（档案 digest 对上）——三件套=Main parallel_chk 全量移植·轮转/简化/半搬皆禁 |
+| 自愈边界 | admit 边界异常=**非瞬态**（rerun 同树同件必复现）→ 不属自愈 rerun 类·需人修（清种子代际或全量重编） |
+
+## §11 gate7 per-module 帽的名字数分档盲区（20261120 v1.4 新增·Set 仓判例）
+
+**定律**：gate7 per-module 提取帽的**名字数分档与提取重量不相关**——低名数重模块（如 38 名的 LW3FamScale·每名重咬合计算）落小帽档被杀，而名数分档修正案（WF-C）的动机案例恰是它自己——分档启发式自盲。
+
+| 面 | 要点 |
+|---|---|
+| 实证 | Set 仓 240s 帽杀 LW3FamScale/LW3JointFill（38/43 名）→ 提 600s 仍杀 → 本地 1500s 双 trial 确认**提取发散不终止**＝件坏非帽紧 |
+| 判别 | 帽杀≠帽紧的判别=**本地长帽 trial**（1500s·静默机·双 trial）：跑完出 magic=慢（抬帽）·不终止=发散（件坏·摘除+持票回铸席） |
+| 正形 | yml 显式 `--timeout`（脚本 docstring verbatim 尊重）·值取「最重件实测×2 安全系数」；分档启发式（名字数）禁再作帽依据 |
+| 供票纪律 | 提取发散件=红线律 IV（4a 可提取）违例——摘除+供票回铸席（extraction-safe re-cast）·**禁以帽豁免顶替提取认证** |
+
+## §12 摘除三步正形（20261120 v1.4 新增·Set 仓判例）
+
+**定律**：模块摘除（park/退役）的完整步=**三步缺一不可**：①`git rm` 源件（含双树镜像）②**同批摘注册面行**（order.txt/_CoqProject——残留注册行触发 build 覆盖断言红：注册行无源件=fail-loud 设计）③喂镜像（对象级）。
+
+| 面 | 要点 |
+|---|---|
+| 实证 | Set 仓 287c1d3 只做①→Build ③a 覆盖断言红双平台（order 2 行+_CoqProject 2 行残留）→ 69db5bf 补②绿 |
+| 铁律联动 | 注册面=构建面=认证面一致律（7b）：不一致时修复方向裁断前必查三源（本卷 7b-注册面一致律同源） |
+| 摘除前置 | 消费位普查（python 全树 Require 反查·零外消费才可摘）＋当前炉 cancel＋本地编译进程全清＋摘除后注册面行数断言 |
+
+## §13 watch 驱动本机直调（20261120 v1.4 新增·Set 仓判例）
+
+**定律**：self-hosted watch 工作流的 driver 脚本调用**走本机对齐克隆的文件路径**（零网络）——checkout 型 driver 获取在 NETRED 环境必死（三连 443 实证·watch 腿自亡=分诊真空）。
+
+| 面 | 要点 |
+|---|---|
+| 正形 | runner 与开发克隆同机共享：driver 直接 `python "<本地克隆>/.github/scripts/<driver>.py"`——克隆由桌侧对齐律保持与 origin/main 同步 |
+| 前提 | 本地克隆 HEAD 对齐（桌侧对齐律）＋driver 在库（随仓提交）——对齐失步=watch 用旧 driver（可接受·downgrade 一轮） |
+| NETRED 免疫 | watch 自身零网络（驱动文件本地读）·driver 内部的 API 调用走 API 面（与 git 面独立）——watch 腿存活率 ↑ |
+
+## §14 自愈边界铁令（20261120 v1.4 新增·用户令 CI 修复铁令同轮落卷）
+
+**定律**：自愈（rerun/heal）只对**瞬态类红**有效；**非瞬态红 rerun 无效**——每次 CI 修复必须先行分类，分类错误的 rerun=烧炉。
+
+| 类 | 判别 | 自愈 |
+|---|---|---|
+| 瞬态类 | NETRED 阵发／runner 死亡已复活／资源竞态 | rerun-failed 有效（heal 腿） |
+| 确定性内容类 | 提取发散／证明崩／引用缺失／分档盲区（同树同件 rerun 必复现） | rerun 无效——人修（内容/脚本/帽参数） |
+| 注册不一致类 | 覆盖断言红／banner 缺失连带 | rerun 无效——人修（注册面操作案） |
+| 自愈真空类 | **watch 腿自身死亡**（NETRED 杀 checkout/驱动）＝分诊真空——红而无人知 | watch 腿本机直调化（§13）＋哨兵双通道 |
+| 铁令 | 每次修 CI 必附「自愈为何没修上」分析＋经验/数据修订进本白皮书（类节＋分诊表行＋exp 卡同轮）——**本节即 20261119-20 Set 采纳案四红的铁令履行卷** |
