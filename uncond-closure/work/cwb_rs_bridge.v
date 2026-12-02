@@ -1,0 +1,37 @@
+(* ===================================================================== *)
+(* File        : cwb_rs_bridge.v                                         *)
+(* Mission     : the thin re-export stem of roster part 5, module        *)
+(*               cwb_rs_bridge: faces b2-48 through b2-59 of the batch,  *)
+(*               consumed under the canonical stem by the roster gates.  *)
+(*               This stem carries no declarations of its own; it        *)
+(*               requires the five face family leaves in roster order:   *)
+(*               the small window pair (checks600, small), the integer   *)
+(*               psi block family (logUnits, log_le_units, psi_succ,     *)
+(*               checkPsiBlock_sound), the witness block family          *)
+(*               (vonMangoldt_eq_zero_of_coprime_factors,                *)
+(*               checkWitnessBlock_sound), the finite bridge family      *)
+(*               (floor_div_sixty_lt, psi_finite_of_integer_bounds with  *)
+(*               its pinned window instance), and the transfer family    *)
+(*               (recast_psi_log_lcm_identity,                           *)
+(*               recast_exp_literal_bracket_e_4c0_lt_649999998767_over_  *)
+(*               1e10).                                                  *)
+(* Dependencies: the five leaves cwb_rs_bridge_leaf_small,               *)
+(*               cwb_rs_bridge_leaf_psiinteger,                          *)
+(*               cwb_rs_bridge_leaf_witness,                             *)
+(*               cwb_rs_bridge_leaf_finitebridge, and                    *)
+(*               cwb_rs_bridge_leaf_transfer, each of them green at      *)
+(*               birth on the pure constructive surface.                 *)
+(* References  : donor RosserSchoenfeld/RS12/Small.lean, PsiInteger.lean, *)
+(*               PsiWitness.lean, FiniteBridge.lean; donor Chebyshev.lean *)
+(*               and RosserSchoenfeldPrime_tables.lean.                  *)
+(* Constructivity: no statements of its own; the five leaves are zero    *)
+(*               axiom and Set carried.                                  *)
+(* Build form  : coqc -native-compiler no -q -Q <workdir> ""             *)
+(*               cwb_rs_bridge.v.                                        *)
+(* ===================================================================== *)
+
+Require Export cwb_rs_bridge_leaf_small.
+Require Export cwb_rs_bridge_leaf_psiinteger.
+Require Export cwb_rs_bridge_leaf_witness.
+Require Export cwb_rs_bridge_leaf_finitebridge.
+Require Export cwb_rs_bridge_leaf_transfer.
