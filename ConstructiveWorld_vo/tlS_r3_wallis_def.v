@@ -1,15 +1,18 @@
-(* Mission: R3 Wallis-product tailchain face.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+(* Mission.  Core definitions, rational arithmetic lemmas, and monotonicity
+     properties of the Wallis product and Stirling remainder bracket.
+   Dependencies.  Stdlib (QArith, Qround, Qfield, ZArith, Lia, Lqa) and
+     cwb_cp89_lnkit.
+   References.  J. Wallis (1656), Arithmetica Infinitorum; H. Robbins (1955),
+     A remark on Stirling's formula, Amer. Math. Monthly 62(1):26-29.
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc -native-compiler no -q -Q . "" tlS_r3_wallis_def.v
+     (Rocq 9.3.0), checked with coqchk -bytecode-compiler yes -o, in
+     topological dependency order. *)
 From Stdlib Require Import QArith.QArith QArith.Qround.
 From Stdlib Require Import QArith.Qfield.
 From Stdlib Require Import ZArith.
-From Stdlib Require Import Lqa.
+From Stdlib Require Import Lia Lqa.
 
 Require Import cwb_cp89_lnkit.
 
@@ -22,13 +25,11 @@ Qed.
 
 Open Scope Q_scope.
 
-Open Scope Q_scope.
-
 (* ==================== 1. the verbatim definitional surface ==================== *)
 
-(* Copied verbatim from tlS_stirling_error.v lines 173, 222-225, 333-344
-   and 353-356, so that the face below is letter for letter the statement
-   the tail chain states. *)
+(* Definitions matching tlS_fl, tlS_factN, tlS_fact, tlS_main_hi, tlS_main_lo,
+   and tlS_hyp_stirling of tlS_stirling_error.v, so that the Stirling remainder
+   predicate below agrees definitionally with tlS_stirling_error.v. *)
 
 Definition tlS_fl (u : Q) : Q := inject_Z (Qfloor u).
 
@@ -49,8 +50,8 @@ Definition tlS_hyp_stirling (lo hi : Q -> Q) (w_lo w_hi : Q) (u : Q) : Set :=
   (QltT (hi (tlS_fact u) - tlS_main_lo (tlS_fl u) (lo (tlS_fl u)) w_lo)
         (1 / (4 * tlS_fl u))).
 
-(* The canonical atanh bracket family of the kit, in the form the tail
-   chain reads it. *)
+(* Rational artanh logarithm bracket family from cwb_cp89_lnkit, formulated
+   for the Stirling remainder bounds. *)
 Definition tlS_at (x : Q) : Q := (x - 1) / (x + 1).
 Definition tlS_lb (K : nat) (x : Q) : Q := 2 * atanhQ_sum K (tlS_at x).
 Definition tlS_ub (K : nat) (x : Q) : Q :=
@@ -58,9 +59,9 @@ Definition tlS_ub (K : nat) (x : Q) : Q :=
 
 (* ==================== 2. the inner arithmetic module ==================== *)
 
-(* Working steps of the proofs.  The comparisons here are stated in Prop,
-   as in the arithmetic helpers of the kit and of tlS_stirling_error.v.
-   No statement outside of this inner module uses them in its statement. *)
+(* Internal arithmetic helpers stated in Prop, mirroring the arithmetic
+   helpers of cwb_cp89_lnkit and tlS_stirling_error.v.  No exported theorem
+   outside this inner module uses them in its statement. *)
 Module tlR_arith.
 
   (* A positive factor cancels on both sides of a strict comparison. *)
@@ -246,8 +247,8 @@ Proof.
   rewrite !Z.mul_1_r in Hc. now apply Z.compare_eq in Hc.
 Qed.
 
-(* The Wallis squeeze, monotone face by face: the product grows, and the
-   product moved by the companion shrinks. *)
+(* Monotonicity of the Wallis squeeze: the Wallis product increases, while
+   the product multiplied by the companion factor decreases. *)
 Lemma tlR_wallis_close_dec : forall m : nat,
   QleT' (tlR_wallis (S m) * tlR_wclose (S m)) (tlR_wallis m * tlR_wclose m).
 Proof.

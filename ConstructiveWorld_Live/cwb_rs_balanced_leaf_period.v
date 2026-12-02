@@ -1,12 +1,16 @@
-(* Mission: Unconditional-consistency closure deliver face (short-name world).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
-From Stdlib Require Import QArith.QArith PeanoNat ZArith Lia.
+(* Mission.  Assemble the full-period floor-numerator lower bound
+     factorial_period_bound on [0, 360360) for factorialWeights.
+   Dependencies.  Stdlib (QArith, PeanoNat, ZArith, Lia, List),
+     cwb_rs_weighted, and cwb_rs_balanced.
+   References.  Rosser and Schoenfeld (1962), Approximate formulas for some
+     functions of prime numbers, Illinois J. Math. 6(1):64-94.
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc -native-compiler no -q -Q . "" cwb_rs_balanced_leaf_period.v
+     (Rocq 9.3.0), checked with coqchk -bytecode-compiler yes -o, in
+     topological dependency order. *)
+From Stdlib Require Import QArith.QArith PeanoNat ZArith.
+From Stdlib Require Import Lia.
 From Stdlib Require Import List.
 Require Import cwb_rs_weighted.
 Require Import cwb_rs_balanced.
@@ -202,26 +206,22 @@ Qed.
 
 (* ==================== the two period blocks ==================== *)
 
-(* The two intervals that the roster certificates of cwb_rs_balanced
-   leave open, from 30030 to 150150 and from 180180 to 360360, are
-   carried by two blocks, one per interval.  Every block is one kernel
-   decision of the binary min envelope over the whole interval, and
-   the two blocks compose with the roster certificates and the roster
-   join face in the order of the donor join tree. *)
+(* The two complementary intervals [30030, 150150) and [180180, 360360)
+   are certified from rsB_blockCert_from_period and combined with
+   factorial_certificate_00 and factorial_certificate_05 via floorBlock_join. *)
 
 Lemma perB_block_30030_150150 : rsB_blockCert factorialWeights 30030 150150.
-Proof. apply (block_of_min 30030 120120). apply Nat.leb_le. reflexivity. vm_cast_no_check (@id_refl bool true). Qed.
+Proof. exact (rsB_blockCert_from_period 30030 150150 ltac:(vm_compute; apply id_refl)). Qed.
 
 Lemma perB_block_180180_360360 : rsB_blockCert factorialWeights 180180 360360.
-Proof. apply (block_of_min 180180 180180). apply Nat.leb_le. reflexivity. vm_cast_no_check (@id_refl bool true). Qed.
+Proof. exact (rsB_blockCert_from_period 180180 360360 ltac:(vm_compute; apply id_refl)). Qed.
 
 (* ==================== the period certificate ==================== *)
 
-(* The period from 0 to 360360: the roster certificate of the first
-   shard, the block of the first open interval, the roster certificate
-   of the second shard, and the block of the second open interval,
-   composed by the roster join face in the order of the donor join
-   tree. *)
+(* Full-period certificate over [0, 360360), assembling
+   factorial_certificate_00, perB_block_30030_150150,
+   factorial_certificate_05, and perB_block_180180_360360 via
+   floorBlock_join. *)
 Lemma perB_cert_0_150150 : rsB_blockCert factorialWeights 0 150150.
 Proof.
   exact (floorBlock_join factorialWeights 0 30030 150150
@@ -240,15 +240,13 @@ Proof.
            perB_cert_0_180180 perB_block_180180_360360).
 Qed.
 
-(* ==================== the deliverable face ==================== *)
+(* ==================== Pointwise period bound ==================== *)
 
-(* Donor face (RosserSchoenfeld/RS12/FactorialData.lean, line 87,
-   namespace RS12Factorial): for every point n below the period 360360,
-   the floor numerator of the certificate table carries the block lower
-   bound.  The proof is the donor proof, the period join applied at
-   the point n: the two order facts of the point, zero at most n and n
-   below the period, discharge the two premises of the period-wide
-   block certificate. *)
+(* Pointwise floor-numerator lower bound (corresponding to
+   RosserSchoenfeld/RS12/FactorialData.lean, namespace RS12Factorial):
+   for every natural number n < 360360, floorNumerator factorialWeights n
+   is at least rsB_blockLower n.  The proof specializes perB_period_cert
+   at n using 0 <= n and n < 360360. *)
 Theorem factorial_period_bound :
   forall n : nat,
     rsTnatLtT n 360360%nat ->
@@ -260,8 +258,8 @@ Proof.
   - exact Hn.
 Qed.
 
-(* The zero-assumption account of the period face and of its period-
-   scale supports. *)
+(* Assumption-free verification of the period theorem and its supporting
+   lemmas. *)
 Print Assumptions factorial_period_bound.
 Print Assumptions perB_period_cert.
 Print Assumptions perB_cert_0_180180.

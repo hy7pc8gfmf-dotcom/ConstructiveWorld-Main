@@ -1,15 +1,20 @@
-(* Mission: R3 Wallis-product tailchain face.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+(* Mission.  Certify the Stirling remainder bracket tlS_hyp_stirling at the
+     rational test points 3/2, 5/2, and 7/2 (floors 1, 2, and 3) using
+     depth-30 artanh bounds.
+   Dependencies.  Stdlib (QArith, Qround, Qfield, ZArith, Lia, Lqa),
+     cwb_cp89_lnkit, tlS_r3_wallis_def, tlS_r3_wallis_w,
+     tlS_r3_wallis_wpins, and tlS_r3_wallis_wfaces.
+   References.  J. Wallis (1656), Arithmetica Infinitorum; H. Robbins (1955),
+     A remark on Stirling's formula, Amer. Math. Monthly 62(1):26-29.
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc -native-compiler no -q -Q . "" tlS_r3_wallis_pts.v
+     (Rocq 9.3.0), checked with coqchk -bytecode-compiler yes -o, in
+     topological dependency order. *)
 From Stdlib Require Import QArith.QArith QArith.Qround.
 From Stdlib Require Import QArith.Qfield.
 From Stdlib Require Import ZArith.
-From Stdlib Require Import Lqa.
+From Stdlib Require Import Lia Lqa.
 
 Require Import cwb_cp89_lnkit.
 Require Import tlS_r3_wallis_def.
@@ -21,7 +26,7 @@ Open Scope Q_scope.
 
 (* ==================== the order side conditions at each point ==================== *)
 
-(* These come first because the six pin bridges below consume them. *)
+(* These order conditions come first because the six endpoint bridges below use them. *)
 
 Lemma tlR_at2_pos : (0 < tlS_at (inject_Z 2))%Q.
 Proof. change (0 < (1 # 3))%Q. lra. Qed.
@@ -59,16 +64,16 @@ Proof. apply qlt_imp_qltT. change ((5 # 7) < 1)%Q. lra. Qed.
 Lemma tlR_at6_le1 : (tlS_at (inject_Z 6) <= 1)%Q.
 Proof. apply Qlt_le_weak. apply qltT_imp_lt. exact tlR_at6_qlt1. Qed.
 
-(* ==================== the six pin bridges ==================== *)
+(* ==================== the six endpoint bridges ==================== *)
 
-(* Each bridge moves one pin literal from its depth 16 equality face in
-   wpins to the depth 30 form the point faces state, through the kit
-   monotonicity faces and the depth 14 increment. *)
+(* Each bridge transports a fixed rational endpoint from its depth-16 equality
+   in tlS_r3_wallis_wpins to the depth-30 form needed at the test points, using
+   the monotonicity lemmas of cwb_cp89_lnkit and the depth-14 increment. *)
 
-(* The tight sum chain: d steps add at most d copies of the depth K tail.
-   The kit upper chain carries one extra tail of slack so that its base
-   case stays positive, and that slack would double count against the
-   tail bound of the depth 30 face, so the bridges use this tight form. *)
+(* Tight partial-sum increment bound: d steps add at most d copies of the
+   depth-K tail.  The upper-chain lemma in cwb_cp89_lnkit keeps one extra tail
+   term so that its base case remains positive, which would double-count
+   against the depth-30 tail bound; the bridges therefore use this tighter form. *)
 Lemma tlR_pts_sum_tight :
   forall (t : Q) (K d : nat), QleT' 0 t -> QltT t 1 ->
     (atanhQ_sum (K + d) t
@@ -189,7 +194,7 @@ Proof.
   rewrite E. lra.
 Qed.
 
-(* ==================== the two edge pin bridges ==================== *)
+(* ==================== the two bracket-endpoint bridges ==================== *)
 
 Lemma tlR_w_lo_lit : QltT tlR_L_lit tlR_w_lo.
 Proof.
@@ -207,14 +212,14 @@ Proof.
   apply qlt_imp_qltT. exact H.
 Qed.
 
-(* ==================== the three point faces ==================== *)
+(* ==================== the three test-point theorems ==================== *)
 
-(* The lower face value at the zero point stays above the lower edge. *)
+(* The lower bound at floor(3/2) = 1 stays above the lower bracket endpoint. *)
 Lemma tlR_hyp_stirling_h1 :
   tlS_hyp_stirling (tlS_lb 30) (tlS_ub 30) tlR_w_lo tlR_w_hi (3 # 2).
 Proof.
   unfold tlS_hyp_stirling, tlS_fl, tlS_fact, tlS_factN, tlS_main_hi, tlS_main_lo.
-  (* Eo : the factorial face at the floor point. *)
+  (* Eo : factorial evaluation at floor(3/2) = 1. *)
   assert (Eo : (tlS_factN (Z.to_nat (Qfloor (3 # 2)))
                 == inject_Z (Qfloor (3 # 2)))%Q) by reflexivity.
   (* Ea, Es, Et : the zero chain, all closed by kernel computation. *)
@@ -223,7 +228,7 @@ Proof.
     by (vm_compute; reflexivity).
   assert (Et : (atanhQ_tail 30 (tlS_at (inject_Z 1)) == 0)%Q)
     by (vm_compute; reflexivity).
-  (* Ef : the floor point face at the inject_Z 1 form. *)
+  (* Ef : floor-point evaluation at inject_Z 1. *)
   assert (Ef : (inject_Z (Qfloor (3 # 2)) == inject_Z 1)%Q) by reflexivity.
   pose proof (qltT_imp_lt _ _ tlR_w_lo_lit) as HLo.
   pose proof (qltT_imp_lt _ _ tlR_w_hi_lit) as HU.
@@ -247,15 +252,15 @@ Proof.
     lra.
 Qed.
 
-(* The face value at the point t = 2 stays inside the pin bracket. *)
+(* The value at floor(5/2) = 2 stays inside the rational bracket. *)
 Lemma tlR_hyp_stirling_h2 :
   tlS_hyp_stirling (tlS_lb 30) (tlS_ub 30) tlR_w_lo tlR_w_hi (5 # 2).
 Proof.
   unfold tlS_hyp_stirling, tlS_fl, tlS_fact, tlS_factN, tlS_main_hi, tlS_main_lo.
-  (* Eo : the factorial face at the floor point. *)
+  (* Eo : factorial evaluation at floor(5/2) = 2. *)
   assert (Eo : (tlS_factN (Z.to_nat (Qfloor (5 # 2)))
                 == inject_Z (Qfloor (5 # 2)))%Q) by reflexivity.
-  (* Ef : the floor point face at the inject_Z 2 form of the wpins. *)
+  (* Ef : floor-point evaluation at inject_Z 2 matching tlS_r3_wallis_wpins. *)
   assert (Ef : (inject_Z (Qfloor (5 # 2)) == inject_Z 2)%Q) by reflexivity.
   pose proof (qltT_imp_lt _ _ tlR_w_lo_lit) as HLo.
   pose proof (qltT_imp_lt _ _ tlR_w_hi_lit) as HU.
@@ -280,16 +285,16 @@ Proof.
     lra.
 Qed.
 
-(* The face value at the point t = 3 and its factorial 6 stays inside
-   the pin brackets of both points. *)
+(* The values at floor(7/2) = 3 and 3! = 6 stay inside their respective
+   rational brackets. *)
 Lemma tlR_hyp_stirling_h3 :
   tlS_hyp_stirling (tlS_lb 30) (tlS_ub 30) tlR_w_lo tlR_w_hi (7 # 2).
 Proof.
   unfold tlS_hyp_stirling, tlS_fl, tlS_fact, tlS_factN, tlS_main_hi, tlS_main_lo.
-  (* Eo : the factorial face at the floor point, 3! = 6. *)
+  (* Eo : factorial evaluation at floor(7/2) = 3, with 3! = 6. *)
   assert (Eo : (tlS_factN (Z.to_nat (Qfloor (7 # 2)))
                 == inject_Z 6)%Q) by reflexivity.
-  (* Ef : the floor point face at the inject_Z 3 form of the wpins. *)
+  (* Ef : floor-point evaluation at inject_Z 3 matching tlS_r3_wallis_wpins. *)
   assert (Ef : (inject_Z (Qfloor (7 # 2)) == inject_Z 3)%Q) by reflexivity.
   pose proof (qltT_imp_lt _ _ tlR_w_lo_lit) as HLo.
   pose proof (qltT_imp_lt _ _ tlR_w_hi_lit) as HU.

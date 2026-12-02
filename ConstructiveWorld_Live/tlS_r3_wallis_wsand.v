@@ -1,15 +1,20 @@
-(* Mission: R3 Wallis-product tailchain face.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+(* Mission.  Prove the strict ordering tlS_lb 40 (tlR_wallis 40) <
+     tlS_ub 40 (tlR_wallis 40 * tlR_wclose 40) between the depth-40 Wallis
+     artanh bounds.
+   Dependencies.  Stdlib (QArith, Qround, Qfield, ZArith, Lia, Lqa),
+     cwb_cp89_lnkit, tlS_r3_wallis_def, tlS_r3_wallis_w, tlS_r3_wallis_wpins,
+     and tlS_r3_wallis_wfaces.
+   References.  J. Wallis (1656), Arithmetica Infinitorum; H. Robbins (1955),
+     A remark on Stirling's formula, Amer. Math. Monthly 62(1):26-29.
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc -native-compiler no -q -Q . "" tlS_r3_wallis_wsand.v
+     (Rocq 9.3.0), checked with coqchk -bytecode-compiler yes -o, in
+     topological dependency order. *)
 From Stdlib Require Import QArith.QArith QArith.Qround.
 From Stdlib Require Import QArith.Qfield.
 From Stdlib Require Import ZArith.
-From Stdlib Require Import Lqa.
+From Stdlib Require Import Lia Lqa.
 
 Require Import cwb_cp89_lnkit.
 Require Import tlS_r3_wallis_def.

@@ -1,14 +1,17 @@
-(* Mission: Balance-certificate data table: the literal rational certificate block.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+(* Mission.  Standalone certificate module exporting the block certificate
+     rsB_shard_cert10 on [300300, 330330) for the Rosser-Schoenfeld factorial
+     weights.
+   Dependencies.  cwb_rs_weighted and cwb_rs_balanced.
+   References.  Rosser and Schoenfeld (1962), Approximate formulas for some
+     functions of prime numbers, Illinois J. Math. 6(1):64-94.
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc -native-compiler no -q -Q . "" cwb_rs_balanced_leaf_data10.v
+     (Rocq 9.3.0), checked with coqchk -bytecode-compiler yes -o, in
+     topological dependency order. *)
 Require Import cwb_rs_weighted.
 Require Import cwb_rs_balanced.
 
 Lemma rsB_shard_cert10 : rsB_blockCert factorialWeights 300300 330330.
-Proof. exact (rsB_blockCert_of_checkZ 300300 30030 ltac:(vm_compute; reflexivity)). Qed.
+Proof. exact factorial_certificate_10. Qed.
 Print Assumptions rsB_shard_cert10.

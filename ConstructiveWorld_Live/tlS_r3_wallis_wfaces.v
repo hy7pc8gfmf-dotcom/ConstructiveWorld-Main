@@ -1,15 +1,20 @@
-(* Mission: R3 Wallis-product tailchain face.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+(* Mission.  Establish positivity, monotonicity, geometric tail bounds, and
+     rational bracket inequalities for the artanh and Mercator series used
+     in the Wallis-Stirling evaluation.
+   Dependencies.  Stdlib (QArith, Qround, Qfield, ZArith, Lia, Lqa),
+     cwb_cp89_lnkit, tlS_r3_wallis_def, tlS_r3_wallis_w, and
+     tlS_r3_wallis_wpins.
+   References.  J. Wallis (1656), Arithmetica Infinitorum; H. Robbins (1955),
+     A remark on Stirling's formula, Amer. Math. Monthly 62(1):26-29.
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc -native-compiler no -q -Q . "" tlS_r3_wallis_wfaces.v
+     (Rocq 9.3.0), checked with coqchk -bytecode-compiler yes -o, in
+     topological dependency order. *)
 From Stdlib Require Import QArith.QArith QArith.Qround.
 From Stdlib Require Import QArith.Qfield.
 From Stdlib Require Import ZArith.
-From Stdlib Require Import Lqa.
+From Stdlib Require Import Lia Lqa.
 
 Require Import cwb_cp89_lnkit.
 Require Import tlS_r3_wallis_def.
@@ -51,7 +56,7 @@ Proof.
   rewrite (Qmult_1_l b). exact Hab.
 Qed.
 
-(* ==================== 2. the atanh argument faces ==================== *)
+(* ==================== 2. artanh argument bounds ==================== *)
 
 Lemma tlR_at_pos_strict : forall x : Q, (1 < x)%Q -> (0 < tlS_at x)%Q.
 Proof.
@@ -73,7 +78,7 @@ Proof.
   rewrite E. lra.
 Qed.
 
-(* ==================== 3. the power and sum monotonicity faces ==================== *)
+(* ==================== 3. power and partial-sum monotonicity ==================== *)
 
 Lemma tlR_qpow_mono : forall (t t' : Q) (k : nat), (0 <= t)%Q -> (t <= t')%Q ->
       (qpow_nat t k <= qpow_nat t' k)%Q.
@@ -150,7 +155,7 @@ Proof.
     apply Qplus_lt_le_compat; [ exact Hp | apply Qle_refl ].
 Qed.
 
-(* ==================== 4. the tail faces ==================== *)
+(* ==================== 4. geometric tail bounds ==================== *)
 
 Lemma tlR_atanhQ_tail_lt0 : forall (t : Q) (K : nat), (0 < t)%Q -> (t < 1)%Q ->
       (0 < atanhQ_tail K t)%Q.
@@ -390,7 +395,7 @@ Proof.
           (cp89_qle_div_r (atanhQ_sum K t) t (1 - qpow_nat t 2) Hk2 Hden)).
 Qed.
 
-(* ==================== 5. the Wallis chain faces ==================== *)
+(* ==================== 5. Wallis product chain bounds ==================== *)
 
 Lemma tlR_wallis_mono_chain : forall m1 m2 : nat, (m1 <= m2)%nat ->
       QleT' (tlR_wallis m1) (tlR_wallis m2).
@@ -422,7 +427,7 @@ Proof.
       * exact (qleT_imp_le _ _ (IH m1 Hle')).
 Qed.
 
-(* ==================== 6. the ln 2 and W bracket pins ==================== *)
+(* ==================== 6. ln 2 and Wallis bracket bounds ==================== *)
 
 (* The Mercator partial sum strictly grows with the index at a positive
    base. *)
@@ -499,8 +504,8 @@ Proof.
   exact Hmid.
 Qed.
 
-(* The lower edge pin: the depth 10 Mercator pin plus the depth 5 Wallis
-   atanh argument, strictly below the true lower edge. *)
+(* Lower endpoint bound: the depth-10 Mercator partial sum plus the depth-5
+   Wallis artanh argument lies strictly below tlR_w_lo. *)
 Lemma tlR_w_lo_lower :
   QltT (2 * q1m_partial half1 10 + 2 * tlS_at (tlR_wallis 5)) tlR_w_lo.
 Proof.
@@ -536,8 +541,9 @@ Proof.
   lra.
 Qed.
 
-(* The upper edge pin: the depth 10 Mercator pin with its geometric
-   window and tail, plus the depth 20 companion cover bracket. *)
+(* Upper endpoint bound: the depth-10 Mercator partial sum with its geometric
+   window and tail, plus the depth-20 companion bracket, lies strictly above
+   tlR_w_hi. *)
 Lemma tlR_w_hi_upper :
   QltT tlR_w_hi
        (2 * (q1m_partial half1 10 + (1 # 1024) + q1m_tail half1 40)

@@ -1,11 +1,17 @@
-(* Mission: Unconditional-consistency closure deliver face (short-name world).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+(* Mission.  Prove the Rosser-Schoenfeld recurrence inequalities for
+     Chebyshev's psi function with step factor 60: E-function bounds,
+     rational logarithm bounds at primes 2 through 13, factorial slope and
+     absolute weight-sum bounds, majorant composition, and the period-60
+     recurrence assembly.
+   Dependencies.  Stdlib (List, QArith, PeanoNat, ZArith, Lia),
+     cwb_rs_weighted, cwb_rs_balanced, and cwb_rs_balanced_leaf_period.
+   References.  Rosser and Schoenfeld (1962), Approximate formulas for some
+     functions of prime numbers, Illinois J. Math. 6(1):64-94.
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc -native-compiler no -q -Q . "" cwb_rs_rec60.v
+     (Rocq 9.3.0), checked with coqchk -bytecode-compiler yes -o, in
+     topological dependency order. *)
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.QArith.
 From Stdlib Require Import PeanoNat.
@@ -31,26 +37,18 @@ Proof.
   exact H.
 Qed.
 
-(* ==================== the deliverable face ==================== *)
+(* ==================== Nonnegativity of E(factorialWeights, y) ==================== *)
 
-(* Donor face (RosserSchoenfeld/RS12/PsiRecurrence.lean, line 8,
-   namespace RS12Factorial): zero is at most E (realWeights
-   factorialWeights) y for every point y.  The proof is the donor
-   proof.  First the period face floorNumerator_mod_period of the
-   roster, applied at the period 360360 with the divisor certificate
-   and the floor balance, reduces the floor numerator at the point y to
-   the floor numerator at the remainder point y mod 360360 (donor step
-   floorNumerator_mod_period factorialWeights (0 < 360360)
-   factorial_weights_divisors factorial_floor_balance).  Second the
-   pointwise block bound factorial_period_bound at the remainder point
-   puts the block lower bound below the floor numerator there (donor
-   step hb); the block lower bound is the certificate scale on the
-   block from 1 to 59 and zero elsewhere, so it is nonnegative in both
-   branches of its boolean test (donor step hn).  Third the chain of
-   equalities from the E face E_realWeights through the period reading
-   and the division congruence carries the order test from the scaled
-   remainder numerator back to the scaled weighted floor fold (donor
-   step div_nonneg: the numerator and the scale are nonnegative). *)
+(* Source theorem (RosserSchoenfeld/RS12/PsiRecurrence.lean, namespace
+   RS12Factorial, factorial_E_nonneg): 0 <= E (realWeights factorialWeights) y
+   for every natural number y.  First, floorNumerator_mod_period at period
+   360360 with factorialWeights_allDivisors and factorial_floor_balance reduces
+   floorNumerator factorialWeights y to its value at y mod 360360.  Second,
+   factorial_period_bound bounds the remainder numerator below by
+   rsB_blockLower (y mod 360360), which equals weightScale on {1, ..., 59} and
+   0 elsewhere, hence is nonnegative.  Third, E_realWeights and division
+   congruence transfer the inequality from the scaled remainder numerator to
+   the weighted floor sum. *)
 Theorem factorial_E_nonneg :
   forall y : nat,
     rsTQleT' 0%Q
@@ -58,18 +56,18 @@ Theorem factorial_E_nonneg :
                   0%Q (realWeights factorialWeights)).
 Proof.
   intro y.
-  (* the remainder point of the donor reduction *)
+  (* Remainder point of the period reduction *)
   assert (Hmolt : rsTnatLtT (y mod 360360%nat) 360360%nat).
   { apply rsTnatLtT_of_lt. apply (Nat.mod_upper_bound y 360360%nat).
     intro H0. vm_compute in H0. discriminate H0. }
-  (* the period face of the roster, at the certificate period *)
+  (* Periodicity of floorNumerator modulo 360360 *)
   assert (Hmod := floorNumerator_mod_period factorialWeights 360360%nat
                     rsB_period_pos factorialWeights_allDivisors
                     factorial_floor_balance y).
   assert (Hqeq : Qeq (floorNumerator factorialWeights y)
                      (floorNumerator factorialWeights (y mod 360360%nat))).
   { exact (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ Hmod)). }
-  (* the scaled reading of the E face, and the division congruence *)
+  (* Scaled form via E_realWeights and division congruence *)
   assert (Hfold := E_realWeights factorialWeights y).
   assert (Hchain : Qeq
     (fold_right (fun dw acc => (snd dw * rsT_QofN (y / fst dw) + acc)%Q)
@@ -77,10 +75,10 @@ Proof.
     (Qdiv (floorNumerator factorialWeights (y mod 360360%nat)) weightScale)).
   { exact (Qeq_trans _ _ _ Hfold
              (Qdiv_comp _ _ Hqeq _ _ (Qeq_refl weightScale))). }
-  (* the block bound at the remainder point *)
+  (* Pointwise block bound at the remainder point *)
   pose proof (factorial_period_bound (y mod 360360%nat) Hmolt) as Hbound.
   assert (Hle := rsT_qleT_imp_le _ _ Hbound).
-  (* the block lower bound is nonnegative in both branches *)
+  (* The block lower bound is nonnegative in both branches *)
   assert (Hblnn : Qle 0%Q (rsB_blockLower (y mod 360360%nat))).
   { unfold rsB_blockLower.
     destruct (andb (Nat.ltb 0 (y mod 360360%nat))
@@ -92,7 +90,7 @@ Proof.
   assert (Hfn : Qle 0%Q (floorNumerator factorialWeights (y mod 360360%nat))).
   { exact (Qle_trans 0%Q (rsB_blockLower (y mod 360360%nat))
              (floorNumerator factorialWeights (y mod 360360%nat)) Hblnn Hle). }
-  (* the scale is positive, so the scaled numerator stays nonnegative *)
+  (* The scale is positive, so the scaled numerator stays nonnegative *)
   assert (Hsnn : Qle 0%Q (Qinv weightScale)).
   { apply (proj1 (Qle_bool_iff 0%Q (Qinv weightScale))).
     vm_compute. reflexivity. }
@@ -104,7 +102,7 @@ Proof.
     exact (Qmult_le_0_compat (floorNumerator factorialWeights
                                (y mod 360360%nat))
              (Qinv weightScale) Hfn Hsnn). }
-  (* the order test at the fold point *)
+  (* Order comparison at the fold point *)
   pose proof (rec60_qle_transport 0%Q 0%Q
                 (Qdiv (floorNumerator factorialWeights (y mod 360360%nat))
                       weightScale)
@@ -119,20 +117,13 @@ Qed.
 
 (* ==================== the first multiplicative interval ==================== *)
 
-(* Donor face (RosserSchoenfeld/RS12/PsiRecurrence.lean, line 17,
-   namespace RS12Factorial): one is at most E (realWeights
-   factorialWeights) y for every point y of the half open interval from
-   1 to 60.  The proof is the donor proof.  The interval membership of
-   the donor becomes the pair of nat point bounds from one to sixty
-   (donor steps hlo and hhi).  The point sits below the period, so the
-   pointwise block bound factorial_period_bound of the roster applies
-   at the point (donor step hb); the bounds put the point into the
-   scale block from 1 to 59, so the block lower bound of the bound face
-   reduces to the certificate scale (donor step if_pos).  The chain of
-   equalities from the E face E_realWeights carries the order through
-   the product with the inverse scale, and the product step
-   Qmult_le_compat_r moves the order from the scaled numerator to the
-   product form (donor step linarith). *)
+(* Source theorem (RosserSchoenfeld/RS12/PsiRecurrence.lean, namespace
+   RS12Factorial, factorial_E_first): 1 <= E (realWeights factorialWeights) y
+   for every natural number y in [1, 60).  Since y < 60 < 360360,
+   factorial_period_bound applies directly and rsB_blockLower y reduces to
+   weightScale.  Multiplying weightScale <= floorNumerator factorialWeights y
+   by Qinv weightScale >= 0 and rewriting via E_realWeights yields the bound
+   1 <= E (realWeights factorialWeights) y. *)
 Theorem factorial_E_first :
   forall y : nat,
     rsTnatLeT 1 y ->
@@ -142,19 +133,19 @@ Theorem factorial_E_first :
                   0%Q (realWeights factorialWeights)).
 Proof.
   intros y Hlo Hhi.
-  (* the nat bounds of the donor interval reading *)
+  (* Natural-number bounds from the interval hypotheses *)
   assert (Hloy : (1 <= y)%nat) by exact (rsTnatLeT_imp_le 1 y Hlo).
   assert (Hhiy : (y < 60)%nat).
   { unfold rsTnatLtT in Hhi. destruct (Nat.ltb y 60%nat) eqn:E.
     - apply Nat.ltb_lt. exact E.
     - destruct Hhi. }
-  (* the point sits below the period *)
+  (* The point sits below the period *)
   assert (Hlt360 : (y < 360360%nat)%nat).
   { apply (Nat.lt_trans y 60%nat 360360%nat Hhiy).
     apply Nat.ltb_lt. vm_compute. reflexivity. }
   assert (Hmolt : rsTnatLtT y 360360%nat) by (apply rsTnatLtT_of_lt; exact Hlt360).
   pose proof (factorial_period_bound y Hmolt) as Hb.
-  (* the block lower bound reduces to the certificate scale *)
+  (* The block lower bound reduces to the certificate scale *)
   assert (Hbl : rsB_blockLower y = weightScale).
   { unfold rsB_blockLower.
     assert (H0lt : (0 < y)%nat) by exact Hloy.
@@ -163,7 +154,7 @@ Proof.
     reflexivity. }
   rewrite Hbl in Hb.
   assert (Hle := rsT_qleT_imp_le _ _ Hb).
-  (* the constant steps: one below the scale, zero below the inverse scale *)
+  (* Constant bounds: 1 <= weightScale and 0 <= Qinv weightScale *)
   assert (H1w : Qle 1%Q weightScale).
   { apply (proj1 (Qle_bool_iff 1%Q weightScale)). vm_compute. reflexivity. }
   assert (H1fy : Qle 1%Q (floorNumerator factorialWeights y)).
@@ -172,22 +163,19 @@ Proof.
   assert (Hsnn : Qle 0%Q (Qinv weightScale)).
   { apply (proj1 (Qle_bool_iff 0%Q (Qinv weightScale))).
     vm_compute. reflexivity. }
-  (* the product step of the donor linarith: the order passes from the
-     scale to the scaled numerator under the product with the inverse
-     scale *)
+  (* Monotonicity under multiplication by Qinv weightScale >= 0 *)
   assert (Hprod : Qle_bool (Qmult weightScale (Qinv weightScale))
                     (Qmult (floorNumerator factorialWeights y)
                            (Qinv weightScale)) = true).
   { apply (proj2 (Qle_bool_iff _ _)).
     exact (Qmult_le_compat_r weightScale (floorNumerator factorialWeights y)
              (Qinv weightScale) Hle Hsnn). }
-  (* the scale cancels against its inverse: the kernel computation
-     certifies the nonzero scale *)
+  (* Cancellation of weightScale against its inverse *)
   assert (Hs0 : ~ Qeq weightScale 0%Q).
   { intro Hs. vm_compute in Hs. inversion Hs. }
   assert (Hinv : Qeq (Qmult weightScale (Qinv weightScale)) 1%Q)
     by exact (Qmult_inv_r weightScale Hs0).
-  (* the scaled reading of the E face *)
+  (* Scaled form via E_realWeights *)
   assert (Hfold := E_realWeights factorialWeights y).
   assert (Hcd : Qeq (Qmult (floorNumerator factorialWeights y)
                           (Qinv weightScale))
@@ -196,7 +184,7 @@ Proof.
                                 0%Q (realWeights factorialWeights))).
   { apply (Qeq_sym _ _).
     exact (Qeq_trans _ _ _ Hfold (Qeq_refl _)). }
-  (* the order test at the fold point *)
+  (* Order comparison at the fold point *)
   pose proof (rec60_qle_transport (Qmult weightScale (Qinv weightScale)) 1%Q
                 (Qmult (floorNumerator factorialWeights y)
                        (Qinv weightScale))
@@ -210,139 +198,73 @@ Proof.
                        0%Q (realWeights factorialWeights)) Htest).
 Qed.
 
-(* ==================== the kernel log bound at the point 2 ==================== *)
+(* ==================== Rational logarithm bounds for primes 2 through 13 ==================== *)
 
-(* Donor face (RosserSchoenfeld/RS12/KernelLogs.lean, line 23,
-   namespace RS12Factorial): Real.log 2 is at most 0.693148.  The donor
-   proof calls the certified endpoint face log_le_of_endpoint at the
-   point 2, the depth 20 and the rational endpoint 693148/1000000: the
-   membership face of the computable log bounds the real logarithm by
-   the kernel evaluated endpoint, and the kernel decision procedure
-   certifies the endpoint comparison.  On this surface the certified
-   upper bracket of the constructive log at the point 2 is the carrier
-   rsT_ub 40 2 of the gated atanh bracket kit of the leaf
-   cwb_rs_weighted: the certified tail bound rsT_atanhQ_tail_pos, the
-   one-step refinement face rsT_atanhQ_refine and the bracket faces
-   rsT_pair_valid, rsT_lb_deepen and rsT_refine certify the bracket
-   pair around the series partial sums at every depth, and the depth 40
-   is the depth of the gated numeric cross check faces rsT_T2_check_lo
-   and rsT_T2_check_hi of the kit leaf.  The face below is the
-   certified rational enclosure form of the donor face: the pinned
-   order fact rsTQleT' (rsT_ub 40 2) (Qmake 693148 1000000) is a Q
-   fact certified by the kernel computation on exact rationals, and
-   the reading that the bracket encloses the real logarithm of 2 is
-   annotation.  Upstream face not consumed; the donor endpoint
-   transfer is replaced by the certified rational enclosure fallback
-   of the constructive standard. *)
+(* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
+   RS12Factorial, kernel_log_two): log 2 <= 693148 / 1000000.  In
+   cwb_rs_weighted, the depth-40 artanh upper bracket for log 2 is
+   rsT_ub 40 2, justified by rsT_atanhQ_tail_pos, rsT_atanhQ_refine,
+   rsT_pair_valid, rsT_lb_deepen, and rsT_refine (matching the depth-40
+   numeric bounds rsT_T2_check_lo and rsT_T2_check_hi).  The theorem below
+   certifies rsTQleT' (rsT_ub 40 2) (693148 / 1000000) by exact rational
+   computation; the real-logarithm enclosure is not stated as an imported
+   premise here. *)
 Theorem kernel_log_two :
   rsTQleT' (rsT_ub 40 2) (Qmake 693148%Z 1000000%positive).
 Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
 
-(* Donor face (RosserSchoenfeld/RS12/KernelLogs.lean, line 32,
-   namespace RS12Factorial): Real.log 3 is at most 1.098613.  The donor
-   proof calls the same certified endpoint face at the point 3, the
-   depth 20 and the rational endpoint 1098613/1000000.  On this
-   surface the constructive log at the point 3 is the real layer
-   reading of twice the artanh of the substitution value rsT_tq 2 of
-   the kit leaf: the kit per term faces give rsT_tq_nonneg and
-   rsT_tq_lt_one for the substitution range, rsT_atanhQ_sum for the
-   depth 40 partial sum of the all positive artanh series, and
-   rsT_atanhQ_tail for the certified geometric tail bound at that
-   depth.  The certified upper bracket of the per term carrier is
-   therefore twice the sum of the partial sum and the certified tail,
-   the same reading that the kit upper bracket rsT_ub carries term by
-   term at every summand index.  The face below pins that bracket
-   below the donor endpoint by the kernel computation on exact
-   rationals; upstream face not consumed; the real logarithm reading
-   is annotation in the convention of the kit leaf. *)
+(* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
+   RS12Factorial, kernel_log_three): log 3 <= 1098613 / 1000000.  Using the
+   substitution rsT_tq 2 = (3 - 1) / (3 + 1) from cwb_rs_weighted, the
+   depth-40 artanh upper bracket is 2 * (rsT_atanhQ_sum 40 (rsT_tq 2) +
+   rsT_atanhQ_tail 40 (rsT_tq 2)), justified by rsT_tq_nonneg and
+   rsT_tq_lt_one.  The theorem below certifies that this rational upper
+   bracket does not exceed 1098613 / 1000000 by exact computation. *)
 Theorem kernel_log_three :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 2))
                            (rsT_atanhQ_tail 40 (rsT_tq 2))))
            (Qmake 1098613%Z 1000000%positive).
 Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
 
-(* Donor face (RosserSchoenfeld/RS12/KernelLogs.lean, line 41,
-   namespace RS12Factorial): Real.log 5 is at most 1.609438.  The donor
-   proof calls the same certified endpoint face at the point 5, the
-   depth 20 and the rational endpoint 1609438/1000000.  On this
-   surface the constructive log at the point 5 is the real layer
-   reading of twice the artanh of the substitution value rsT_tq 4 of
-   the kit leaf, the unit fraction (5 - 1) / (5 + 1) of the point 5,
-   and the certified upper bracket of the per term carrier is twice
-   the sum of the depth 40 partial sum rsT_atanhQ_sum 40 (rsT_tq 4)
-   and the certified geometric tail rsT_atanhQ_tail 40 (rsT_tq 4), in
-   the same reading as the point 3 face above.  The face below pins
-   that bracket below the donor endpoint by the kernel computation on
-   exact rationals; upstream face not consumed; the real logarithm
-   reading is annotation in the convention of the kit leaf. *)
+(* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
+   RS12Factorial, kernel_log_five): log 5 <= 1609438 / 1000000.  Using the
+   substitution rsT_tq 4 = (5 - 1) / (5 + 1) from cwb_rs_weighted, the
+   theorem below certifies by exact rational computation that the depth-40
+   artanh upper bracket does not exceed 1609438 / 1000000. *)
 Theorem kernel_log_five :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 4))
                            (rsT_atanhQ_tail 40 (rsT_tq 4))))
            (Qmake 1609438%Z 1000000%positive).
 Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
 
-(* Donor face (RosserSchoenfeld/RS12/KernelLogs.lean, line 50,
-   namespace RS12Factorial): Real.log 7 is at most 1.945911.  The donor
-   proof calls the same certified endpoint face at the point 7, the
-   depth 20 and the rational endpoint 1945911/1000000.  On this
-   surface the constructive log at the point 7 is the real layer
-   reading of twice the artanh of the substitution value rsT_tq 6 of
-   the kit leaf, the unit fraction (7 - 1) / (7 + 1) of the point 7,
-   and the certified upper bracket of the per term carrier is twice
-   the sum of the depth 40 partial sum rsT_atanhQ_sum 40 (rsT_tq 6)
-   and the certified geometric tail rsT_atanhQ_tail 40 (rsT_tq 6), in
-   the same reading as the point 3 and point 5 faces above.  The face
-   below pins that bracket below the donor endpoint by the kernel
-   computation on exact rationals; upstream face not consumed; the
-   real logarithm reading is annotation in the convention of the kit
-   leaf. *)
+(* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
+   RS12Factorial, kernel_log_seven): log 7 <= 1945911 / 1000000.  Using the
+   substitution rsT_tq 6 = (7 - 1) / (7 + 1) from cwb_rs_weighted, the
+   theorem below certifies by exact rational computation that the depth-40
+   artanh upper bracket does not exceed 1945911 / 1000000. *)
 Theorem kernel_log_seven :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 6))
                            (rsT_atanhQ_tail 40 (rsT_tq 6))))
            (Qmake 1945911%Z 1000000%positive).
 Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
 
-(* Donor face (RosserSchoenfeld/RS12/KernelLogs.lean, line 59,
-   namespace RS12Factorial): Real.log 11 is at most 2.397896.  The
-   donor proof calls the same certified endpoint face at the point 11,
-   the depth 20 and the rational endpoint 2397896/1000000.  On this
-   surface the constructive log at the point 11 is the real layer
-   reading of twice the artanh of the substitution value rsT_tq 10 of
-   the kit leaf, the unit fraction (11 - 1) / (11 + 1) of the point
-   11, and the certified upper bracket of the per term carrier is
-   twice the sum of the depth 40 partial sum rsT_atanhQ_sum 40
-   (rsT_tq 10) and the certified geometric tail rsT_atanhQ_tail 40
-   (rsT_tq 10), in the same reading as the point 3, point 5 and point
-   7 faces above.  The face below pins that bracket below the donor
-   endpoint by the kernel computation on exact rationals; upstream
-   face not consumed; the real logarithm reading is annotation in the
-   convention of the kit leaf. *)
+(* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
+   RS12Factorial, kernel_log_eleven): log 11 <= 2397896 / 1000000.  Using the
+   substitution rsT_tq 10 = (11 - 1) / (11 + 1) from cwb_rs_weighted, the
+   theorem below certifies by exact rational computation that the depth-40
+   artanh upper bracket does not exceed 2397896 / 1000000. *)
 Theorem kernel_log_eleven :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 10))
                            (rsT_atanhQ_tail 40 (rsT_tq 10))))
            (Qmake 2397896%Z 1000000%positive).
 Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
 
-(* Donor face (RosserSchoenfeld/RS12/KernelLogs.lean, line 68,
-   namespace RS12Factorial): Real.log 13 is at most 2.564950.  The
-   donor proof calls the same certified endpoint face at the point 13,
-   the depth 20 and the rational endpoint 2564950/1000000.  On this
-   surface the constructive log at the point 13 is the real layer
-   reading of twice the artanh of the substitution value rsT_tq 12 of
-   the kit leaf, the unit fraction (13 - 1) / (13 + 1) of the point
-   13, and the certified upper bracket of the per term carrier is
-   twice the sum of the depth 40 partial sum rsT_atanhQ_sum 40
-   (rsT_tq 12) and the certified geometric tail rsT_atanhQ_tail 40
-   (rsT_tq 12), in the same reading as the point 3 through point 11
-   faces above.  The margin arithmetic precedes the design: the
-   endpoint keeps a rational margin of about 6.4 times ten to the
-   minus seven over the real logarithm, and the doubled certified
-   tail at the depth 40 costs about 3.5 times ten to the minus seven
-   of it, so the depth 40 bracket stays under the endpoint.  The face
-   below pins that bracket below the donor endpoint by the kernel
-   computation on exact rationals; upstream face not consumed; the
-   real logarithm reading is annotation in the convention of the kit
-   leaf. *)
+(* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
+   RS12Factorial, kernel_log_thirteen): log 13 <= 2564950 / 1000000.  Using
+   rsT_tq 12 = (13 - 1) / (13 + 1) from cwb_rs_weighted, the rational upper
+   bound retains a margin of about 6.4e-7 above log 13 while the doubled
+   depth-40 geometric tail is about 3.5e-7, so the depth-40 bracket lies
+   below 2564950 / 1000000.  Certified below by exact rational computation. *)
 Theorem kernel_log_thirteen :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 12))
                            (rsT_atanhQ_tail 40 (rsT_tq 12))))
@@ -351,35 +273,17 @@ Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
 
 (* ==================== the factorial slope bound ==================== *)
 
-(* Donor face (RosserSchoenfeld/RS12/Constants.lean, line 301,
-   namespace RS12Factorial): slope factorialWeights is at most 1.016.
-   The donor slope of a table is the negated table sum of the entry
-   weight divided by the scale times the logarithm of the entry index
-   divided by the index (donor FactorialBound.lean line 6).  The donor
-   proof expands the slope into a rational linear combination of the
-   six prime logarithms (donor factorial_slope_expansion, Constants.
-   lean lines 12 to 18, proven by the per entry splitting of the
-   logarithm of a prime power product) and concludes by the rational
-   arithmetic against the six kernel log bounds.  On this surface the
-   expansion is carried by the p-adic exponent fold below: the
-   coefficient of the logarithm of the prime p is the table fold of
-   (- w_d) * a_p(d) / (d * 10^6), where a_p(d) is the exponent of p in
-   the index d, a pure arithmetic quantity of the table.  The six
-   pinning faces below certify, by the kernel computation on exact
-   rationals, that the six table computed coefficients equal the six
-   pinned expansion rationals of the donor expansion, the machine
-   single source values of this leaf.  The deliverable face pins the
-   rational linear combination of the six pinned endpoints, the Q
-   endpoints of the six cast log faces of this leaf, below the donor
-   wall 1016/1000, computed over the table coefficients themselves;
-   upstream face not consumed.  The reading that the combination
-   bounds the real layer slope is annotation: the real logarithm
-   enters through its certified rational endpoints in the convention
-   of the log faces above.  The companion order face composes the six
-   cast log faces themselves: each certified bracket times its
-   coefficient stays below the matching endpoint product, and the
-   composed sum stays below the wall, so the face consumes the six
-   roster log faces b2-27 through b2-32 in their statement form. *)
+(* Source theorem (RosserSchoenfeld/RS12/Constants.lean, namespace
+   RS12Factorial, factorial_slope_le): the slope of factorialWeights is at
+   most 1016 / 1000.  Writing each table index d as a product of powers of
+   primes p in {2, 3, 5, 7, 11, 13}, the slope expands into a rational linear
+   combination of log p with coefficients (-w_d) * v_p(d) / (d * 10^6), where
+   v_p(d) is the p-adic valuation of d (computed by rsC_padic below).  The six
+   coefficient theorems rsC_coeff_two through rsC_coeff_thirteen certify the
+   exact rational values of these table sums, factorial_slope_le bounds their
+   linear combination against the six rational endpoints below 1016 / 1000,
+   and rsC_slope_bracket_le combines kernel_log_two through
+   kernel_log_thirteen directly in statement form. *)
 
 (* The p-adic exponent of the prime p in the index d, by the fuel
    recursion of the repeated division. *)
@@ -398,8 +302,8 @@ Definition rsC_coeff (p : nat) : Q :=
                  / (rsT_QofN (fst dw) * weightScale) + acc)%Q)
              0%Q factorialWeights.
 
-(* The six pinned expansion coefficients of the donor expansion, each
-   equal to its table computed coefficient. *)
+(* Exact rational values of the six prime-logarithm coefficients from
+   factorialWeights. *)
 Theorem rsC_coeff_two :
   rsTQeqT' (rsC_coeff 2%nat) (Qmake 545344013%Z 1407656250%positive).
 Proof. vm_compute. apply id_refl. Qed.
@@ -424,7 +328,7 @@ Theorem rsC_coeff_thirteen :
   rsTQeqT' (rsC_coeff 13%nat) (Qmake 34588759%Z 1848000000%positive).
 Proof. vm_compute. apply id_refl. Qed.
 
-(* The pinned endpoints of the six cast log faces of this leaf. *)
+(* Rational upper endpoints of the six logarithm bounds above. *)
 Definition rsC_end_two : Q := Qmake 693148%Z 1000000%positive.
 Definition rsC_end_three : Q := Qmake 1098613%Z 1000000%positive.
 Definition rsC_end_five : Q := Qmake 1609438%Z 1000000%positive.
@@ -432,8 +336,7 @@ Definition rsC_end_seven : Q := Qmake 1945911%Z 1000000%positive.
 Definition rsC_end_eleven : Q := Qmake 2397896%Z 1000000%positive.
 Definition rsC_end_thirteen : Q := Qmake 2564950%Z 1000000%positive.
 
-(* The pinned expansion of the donor: the six coefficients times the
-   six endpoints. *)
+(* Linear combination of the six rational coefficients and endpoints. *)
 Definition rsC_slope_exp : Q :=
   (Qmake 545344013%Z 1407656250%positive) * rsC_end_two
   + (Qmake 373769261%Z 1601600000%positive) * rsC_end_three
@@ -442,12 +345,11 @@ Definition rsC_slope_exp : Q :=
   + (Qmake 616779211%Z 10920000000%positive) * rsC_end_eleven
   + (Qmake 34588759%Z 1848000000%positive) * rsC_end_thirteen.
 
-(* The companion order face: the certified brackets of the six cast
-   log faces, weighted by the pinned coefficients, compose below the
-   wall.  The proof consumes the six roster log faces b2-27 through
-   b2-32 in their statement form, multiplies each order fact by its
-   nonnegative coefficient, composes the sums, and closes against the
-   wall by the kernel arithmetic. *)
+(* Companion bracket inequality: weighting the six rational logarithm brackets
+   from kernel_log_two through kernel_log_thirteen by their nonnegative
+   coefficients and summing stays below 1016 / 1000.  The proof uses the six
+   logarithm theorems in statement form and closes the rational sum by
+   vm_compute. *)
 Theorem rsC_slope_bracket_le :
   rsTQleT'
     (((rsT_ub 40 2 * Qmake 545344013%Z 1407656250%positive
@@ -531,9 +433,8 @@ Proof.
   exact (Qle_trans _ _ _ Sall Hfin).
 Qed.
 
-(* The deliverable face: the donor wall pins the table computed slope
-   surrogate, the rational linear combination of the six pinned
-   endpoints weighted by the table coefficients themselves. *)
+(* Slope bound: the rational linear combination of the six endpoints weighted
+   by the table-computed coefficients rsC_coeff lies below 1016 / 1000. *)
 Theorem factorial_slope_le :
   rsTQleT'
     ((rsC_coeff 2%nat * rsC_end_two + rsC_coeff 3%nat * rsC_end_three)
@@ -545,21 +446,12 @@ Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
 
 (* ==================== the absolute weight sum bound ==================== *)
 
-(* Donor face (RosserSchoenfeld/RS12/Constants.lean, line 288,
-   namespace RS12Factorial): weightAbsSum factorialWeights is at most
-   the integer 170000000.  The donor absolute weight sum of a table is
-   the table fold of the entry weight magnitudes (donor
-   FactorialBound.lean line 11).  The donor proof is the kernel
-   decision procedure on the fixed table.  On this surface the same
-   fold travels as a rational: the entry magnitude is the numerator of
-   the entry weight under the sign test, and the fold runs over the
-   certificate table factorialWeights of the gated leaf
-   cwb_rs_weighted (roster face b2-05).  The fold stays in the binary
-   integer arithmetic of the numerators, so the kernel computation
-   avoids the unary expansion of the order test.  The face below pins
-   the fold below the donor integer 170000000 by the kernel
-   computation on exact rationals; the computed fold of this leaf is
-   the machine single source value 169132032. *)
+(* Source theorem (RosserSchoenfeld/RS12/Constants.lean, namespace
+   RS12Factorial, factorial_weight_abs_sum_le): the sum of absolute entry
+   weights of factorialWeights is at most 170000000.  Here rsC_wabs takes the
+   absolute value of each entry numerator in Z over factorialWeights from
+   cwb_rs_weighted, keeping the computation in binary integers.  The exact
+   evaluated sum equals 169132032 <= 170000000, certified by vm_compute. *)
 Definition rsC_wabs (w : Q) : Z :=
   if Z.leb 0 (Qnum w) then Qnum w else Z.opp (Qnum w).
 
@@ -573,32 +465,18 @@ Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
 
 (* ==================== the factorial majorant composition ==================== *)
 
-(* Donor face (RosserSchoenfeld/RS12/FactorialUpper.lean, line 25,
-   namespace RS12Factorial): for every real x above 500000, the
-   weighted T sum of the scaled certificate table is at most 1.021
-   times x.  The donor proof composes the weighted majorant harness
-   (donor weighted_T_upper, the roster face b2-10) with four
-   coefficient facts: the slope wall of the roster face b2-33, the
-   nonpositive weight sum of the gated leaf cwb_rs_balanced, the
-   absolute weight sum wall of the roster face b2-34, and the
-   logarithm anchor log x at most 14 x / 500000, anchored at the
-   computation log 500000 = 5 log 2 + 6 log 5 at most 14 through the
-   kernel log faces of the roster b2-27 and b2-29.  On this surface
-   the T fold at a real argument travels in the exponential bracket
-   encoding of the kit leaf and is not consumed in statement form;
-   the cast carries the coefficient algebra of the donor conclusion
-   in the certified rational enclosure form of this leaf.  Two faces
-   below.  The anchor face composes the point 2 and point 5 log faces
-   of this leaf in statement form: five copies of the point 2 bracket
-   plus six copies of the point 5 bracket, the certified log
-   surrogate of the anchor point 500000, stay below the donor anchor
-   14.  The deliverable face composes the slope face b2-33 and the
-   absolute weight sum face b2-34 in statement form: the pinned
-   expansion plus the absolute weight sum times the anchor quotient
-   14 over 500000 stays below the donor wall 1.021; the real layer
-   reading, that the T fold of the table at the point x above the
-   anchor 500000 is at most 1.021 x, is annotation in the convention
-   of this leaf; upstream face not consumed in statement form. *)
+(* Source theorem (RosserSchoenfeld/RS12/FactorialUpper.lean, namespace
+   RS12Factorial, factorial_upper): for x >= 500000, the weighted T sum of the
+   scaled table is at most 1.021 * x, combining weighted_T_upper with
+   factorial_slope_le, the nonpositive weight sum in cwb_rs_balanced,
+   factorial_weight_abs_sum_le, and the threshold bound log 500000 =
+   5 log 2 + 6 log 5 <= 14.  Two theorems follow: rsC_log_anchor_le combines
+   kernel_log_two and kernel_log_five in statement form to bound the rational
+   bracket of 5 log 2 + 6 log 5 by 14, and factorial_upper combines
+   factorial_slope_le and factorial_weight_abs_sum_le in statement form to
+   certify that the slope sum plus the scaled absolute weight sum times
+   14 / 500000 does not exceed 1021 / 1000.  The real-valued weighted T fold
+   is not used in statement form here. *)
 Theorem rsC_log_anchor_le :
   rsTQleT'
     (rsT_ub 40 2 * Qmake 5%Z 1%positive
@@ -653,43 +531,27 @@ Qed.
 
 (* ==================== the psi factorial recurrence ==================== *)
 
-(* Donor face (RosserSchoenfeld/RS12/PsiRecurrence.lean, line 33,
-   namespace RS12Factorial): for every real x above 500000, psi x is at
-   most 1.021 x plus psi (x / 60).  The donor proof applies the
-   harness psi_diff_le_weighted at a := 60 with the everywhere
-   nonnegativity of the scaled E face (the roster face b2-25) and its
-   block value at least one on the interval from 1 to 60 (the roster
-   face b2-26), then bounds the weighted T sum by the donor wall
-   through the roster face b2-35.  On this surface psi travels in the
-   exponential carrier of the kit leaf: psi x is the Lambda product
-   over the running range seq 1 x, and the recurrence content is the
-   kept range factor inequality of the harness.  The face below is the
-   three component package of the donor assembly, every component
-   carried by Set.  The first component is the harness instance at the
-   certificate table: the nat weight rsC_nu carries the table
-   numerator at each index and zero off the table, the negative part
-   is the zero weight, the scale is one, the period is 60, and the
-   support is the full period 360360; its E side hypotheses hold in
-   the nat carrier of the harness, the everywhere premise by the
-   zero weight equation E_zero of the kit, and the block premise by
-   the index one anchor rsC_nu 1 = 1000000 of the certificate table
-   (the machine value of the b2-05 table entry at the index 1), so the
-   kept range Lambda product stays below the unscaled T product.  The
-   second component is the donor wall of this leaf, the conclusion of
-   the roster face b2-35.  The third component is the scaled E side
-   witness of the harness at the block point 30: the two roster faces
-   b2-25 and b2-26 instantiated at the point 30 of the interval from 1
-   to 60, the scaled twins of the nat block premise discharged in
-   the first component. *)
+(* Source theorem (RosserSchoenfeld/RS12/PsiRecurrence.lean, namespace
+   RS12Factorial, psi_factorial_recurrence): for x >= 500000, psi x <=
+   1.021 * x + psi (x / 60).  In the multiplicative encoding of
+   cwb_rs_weighted, exp(psi x) is represented by the Lambda product over
+   seq 1 x.  The theorem below packages three Set-valued components:
+   (1) an instance of psi_diff_le_weighted with step factor 60, period 360360,
+   positive nat weights rsC_nu (the table numerators of factorialWeights),
+   and zero negative weights, using E_zero from cwb_rs_weighted and the
+   index-1 value rsC_nu 1 = 1000000 to bound the Lambda product over
+   (x / 60, x] by the unscaled T product;
+   (2) the rational majorant bound factorial_upper (<= 1021 / 1000); and
+   (3) the scaled E-function witnesses factorial_E_nonneg and
+   factorial_E_first instantiated at y = 30 in [1, 60). *)
 
 (* The nat weight function of the certificate table: the numerator of
    the table entry at the index m, and zero off the table. *)
 Definition rsC_nu (m : nat) : nat :=
   Z.to_nat (Qnum (weightAt factorialWeights m)).
 
-(* The index one anchor: the fold of the nat weights over any support
-   above zero carries at least the index one term nu 1 * y, since each
-   support step of E adds a nonnegative nat term. *)
+(* Lower bound at index 1: the sum E nu b y over any support b >= 1 is at
+   least nu 1 * y, since each step of E adds a nonnegative natural number. *)
 Lemma rec60_E_ge_anchor : forall nu b y, (1 <= b)%nat -> (1 <= y)%nat ->
   rsTnatLeT (nu 1 * y) (E nu b y).
 Proof.
@@ -790,7 +652,8 @@ Proof.
                  (rsTnatLtT_of_lt 30 60 ltac:(lia))).
 Qed.
 
-(* The zero-assumption account of the milestone faces. *)
+(* Assumption-free verification of the recurrence theorems and supporting
+   lemmas. *)
 Print Assumptions factorial_E_nonneg.
 Print Assumptions factorial_E_first.
 Print Assumptions kernel_log_two.

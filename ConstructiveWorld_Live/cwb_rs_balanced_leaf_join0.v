@@ -1,15 +1,17 @@
-(* Mission: Join aggregation leaf for the balance certificate chain.
-   Dependencies: cwb_rs_balanced_leaf_join0s1, cwb_rs_balanced_leaf_join0s2, cwb_rs_balanced_leaf_join0s3.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+(* Mission.  Interval-merging module combining the twelve block certificates
+     over [0, 360360) into factorial_join_0_360360.
+   Dependencies.  cwb_rs_weighted and cwb_rs_balanced.
+   References.  Rosser and Schoenfeld (1962), Approximate formulas for some
+     functions of prime numbers, Illinois J. Math. 6(1):64-94.
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc -native-compiler no -q -Q . "" cwb_rs_balanced_leaf_join0.v
+     (Rocq 9.3.0), checked with coqchk -bytecode-compiler yes -o, in
+     topological dependency order. *)
 Require Import cwb_rs_weighted.
 Require Import cwb_rs_balanced.
 
-(* The join tree of the donor file, in the order of the donor file. *)
+(* Binary merge tree combining the twelve 30030-point interval certificates. *)
 Lemma factorial_join_30030_90090 : rsB_blockCert factorialWeights 30030 90090.
 Proof. exact (floorBlock_join _ _ _ _ factorial_certificate_01 factorial_certificate_02). Qed.
 Lemma factorial_join_0_90090 : rsB_blockCert factorialWeights 0 90090.
@@ -31,8 +33,8 @@ Proof. exact (floorBlock_join _ _ _ _ factorial_certificate_09 factorial_join_30
 Lemma factorial_join_180180_360360 : rsB_blockCert factorialWeights 180180 360360.
 Proof. exact (floorBlock_join _ _ _ _ factorial_join_180180_270270 factorial_join_270270_360360). Qed.
 
-(* The roster face b2-23: the donor join of the two halves of the
-   period, in the order of the donor file. *)
+(* Full-period certificate combining the two half-period intervals
+   [0, 180180) and [180180, 360360). *)
 Theorem factorial_join_0_360360 : rsB_blockCert factorialWeights 0 360360.
 Proof.
   exact (floorBlock_join factorialWeights 0 180180 360360
