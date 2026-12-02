@@ -1,31 +1,33 @@
-(* 五字段指针｜模块：LW2TrigBridge.v。
-   数学使命：圆周率的两条构造性表示——几何零点表示 real_pi_geom
-   （real_mult (real_const 2) cos_pi_half，cos_pi_half 为余弦在
-   (3/2, 5/3) 内的唯一零点）与 Leibniz 级数和 cauchy_real_pi_leibniz
-   ——在三角函数端点值面上的互通。其一，将端点值 cos(pi) == -1 与
-   sin(pi) == 0 由 real_pi_geom 表示转写为 cauchy_real_pi_leibniz
-   表示（经 channel_f1 传输）；其二，给出实数层二倍角点值语句
-   sin(2θ) == 2·sinθ·cosθ 与 cos(2θ) == cos²θ − sin²θ；其三，将
-   直连边 cos_pi_half == 2·arctan_one_real 转写为
-   2·arctan_one_real == pi_L/2 形，使 cos_pi_half、arctan_one_real
-   与 pi_L 三量在单条零前提语句中互连。
-   依赖：S01_BaseRing、S02_CauchyComplete（real_eq 及其传递、对称、
-   自反、零差与投影诸件）、S03_QExp 至 S09_EntropyReal、
-   S10_KVQuantTrig（cauchy_real_sin/cos、rs_add_sin/cos、
-   real_sin_eq_compat、real_cos_eq_compat、real_pi_geom、
-   cos_pi_half）、S11_TP3B5（cauchy_real_pi_leibniz、channel_f1、
-   arctan_one_real）、S12_B5RecycleSF、S14_B5BatchBlock
-   （pi_triangle_direct_edge）、LW0PiTrigValues、LW0_SinPos、
-   UpReqPadeTailPos。
-   对标：mathlib Real.sin_two_mul 与 Real.cos_two_mul（二倍角点值形）、
-   Real.arctan_one_eq_pi_div_four 与 Real.cos_pi_half 的组合事实。
-   构造性：全部语句为 Set 层（real_eq : Real -> Real -> Set；And 为
-   Set 层积型），语句面零 Prop 命题；零公理、零承认、零经典逻辑；
-   证明由库内语句直接引用与 Q 层逐点恒等式组装，支持 Separate
-   Extraction。
-   编译配方：先编 LW0PiTrigValues.v 与 LW0_SinPos.v（同目录），再以
-   -Q <本目录> "" -Q "D:\ComplexAnalysis\ConstructiveWorld-Main\ConstructiveWorld_vo" ""
-   编 LW2TrigBridge.v。 *)
+(* ConstructiveWorld-Main - statement face of the trigonometric bridge node. *)
+(** * LW2TrigBridge: trigonometric endpoint values of the two constructive
+    representations of pi.
+
+    Mission.  Bridge the geometric zero representation [real_pi_geom]
+    and the Leibniz series sum [cauchy_real_pi_leibniz] on the
+    endpoint-value face: the endpoint values transport through
+    [channel_f1]; the sine and cosine double-angle point statements;
+    and the direct edge [2 arctan_one_real == pi_L / 2].
+
+    Dependencies.  Project modules: [S01_BaseRing]; [S02_CauchyComplete]
+    ([real_eq] and its transport facts); [S03_QExp] through
+    [S09_EntropyReal]; [S10_KVQuantTrig]; [S11_TP3B5]; [S12_B5RecycleSF];
+    [S14_B5BatchBlock]; [LW0PiTrigValues]; [LW0_SinPos]; the certificate
+    face [LW2TrigBridge_cert].  Stdlib: [QArith.QArith]; [QArith.Qabs];
+    [QArith.Qround]; [Lists.List]; [Bool.Bool]; [Arith.Arith]; [Setoid];
+    [Morphisms]; [Lia]; [QArith.Qminmax].
+
+    References.  mathlib [Real.sin_two_mul], [Real.cos_two_mul] (double-angle
+    point forms); mathlib [Real.arctan_one_eq_pi_div_four], [Real.cos_pi_half].
+
+    Constructivity.  Every statement is carried at the [Set] layer
+    ([real_eq : Real -> Real -> Set]; [And] the Set-layer product
+    type); zero Prop connectives in statement faces; zero axioms, zero
+    admitted goals, zero classical principles; the numeric point fact
+    lives in the certificate face; Separate Extraction supported.
+
+    Build.  [coqc -native-compiler no -q -Q <certified vo tree> ""
+    -Q <build dir> "" LW2TrigBridge.v]; acceptance via
+    [50_toolkit/accept_node.py --node LW2TrigBridge], both faces. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -34,9 +36,10 @@ From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
 Import ListNotations.
 From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Lia QArith.Qminmax.
+Require Import LW2TrigBridge_cert.
 Opaque Qred.
 
-(* ---- Q 层点值恒等两件（独立语句面，ring 闭合） ---- *)
+(* ---- Q-layer pointwise identities (independent statement faces, closed by ring) ---- *)
 Lemma lw2_q_point_double : forall w : Q, (w + w - 2 * w == 0)%Q.
 Proof. intro w. ring. Qed.
 
@@ -44,7 +47,7 @@ Lemma lw2_q_point_double_half : forall w : Q,
   (w - (1 # 2) * (2 * w) == 0)%Q.
 Proof. intro w. ring. Qed.
 
-(* ---- 通用双倍：z + z == 2·z（Q 层逐点恒等） ---- *)
+(* ---- Generic doubling: z + z == 2 * z (Q-layer pointwise identity) ---- *)
 Lemma lw2_real_double : forall z : Real,
   real_eq (real_plus z z) (real_mult (real_const 2) z).
 Proof.
@@ -57,8 +60,8 @@ Proof.
   apply lw2_q_point_double.
 Qed.
 
-(* ---- 逐点半倍恒等：z == (1/2)·(2·z)（Q 层逐点恒等） ----
-   由它可把 2·z 形的语句读回 z 形（配 lw2_half_mult_eq_compat）。 *)
+(* ---- Pointwise halving identity: z == (1/2) * (2 * z) (Q-layer pointwise identity) ----
+   It reads a 2 * z statement back in z form (with lw2_half_mult_eq_compat). *)
 Lemma lw2_real_double_half : forall z : Real,
   real_eq z (real_mult (real_const (1 / 2)) (real_mult (real_const 2) z)).
 Proof.
@@ -73,8 +76,8 @@ Proof.
   apply lw2_q_point_double_half.
 Qed.
 
-(* ---- 半倍标量乘对 real_eq 的合同 ----
-   eps 倍松弛：由 |x_n − y_n| < 2·eps 得 |x_n/2 − y_n/2| < eps。 *)
+(* ---- Contract of half-scalar multiplication on real_eq ----
+   eps-relaxation: |x_n - y_n| < 2 * eps gives |x_n / 2 - y_n / 2| < eps. *)
 Lemma lw2_half_mult_eq_compat : forall x y : Real,
   real_eq x y ->
   real_eq (real_mult (real_const (1 / 2)) x)
@@ -99,8 +102,7 @@ Proof.
                == ((u n - v n) * (1 # 2)))%Q) by ring.
   setoid_rewrite Hrw.
   rewrite Qabs_Qmult.
-  assert (Hh : (Qabs (1 # 2) == (1 # 2))%Q) by (vm_compute; reflexivity).
-  rewrite Hh.
+  rewrite lw2_qabs_half.
   apply (Qle_lt_trans _ (Qabs (u n - v n) * (1 # 2))%Q _).
   - apply Qle_refl.
   - assert (Hq : (Qabs (u n - v n) * (1 # 2) < (eps * 2) * (1 # 2))%Q).
@@ -126,9 +128,10 @@ Require Import LW0PiTrigValues.
 Require Import LW0_SinPos.
 Import PropositionConvergenceCore.
 
-(* ---- channel_f1 的零前提闭合实例 ----
-   节导出形的两个前提由 4·theta1 == pi_L 与
-   sin theta1 == cos theta1 两条库内等式供给。 *)
+(* ---- The premise-free closed instance of channel_f1 ----
+   The two exported premises of the section form are supplied by the
+   two library equalities 4 * theta1 == pi_L and
+   sin theta1 == cos theta1. *)
 Lemma lw2_channel_f1_closed :
   real_eq real_pi_geom cauchy_real_pi_leibniz.
 Proof.
@@ -136,9 +139,9 @@ Proof.
            (b5b_hsc_theorem b5dS_E_zero_on_unit)).
 Qed.
 
-(* ---- 端点值一：sin(pi_L) == 0 ----
-   由 sin 对 real_eq 的合同与 channel_f1（real_pi_geom == pi_L）
-   传输 pi_geom_sin_pi_zero。 *)
+(* ---- Endpoint value one: sin(pi_L) == 0 ----
+   Transported from pi_geom_sin_pi_zero by the contract of sin on
+   real_eq and channel_f1 (real_pi_geom == pi_L). *)
 Lemma lw2_pi_L_sin_zero :
   real_eq (cauchy_real_sin cauchy_real_pi_leibniz) real_zero.
 Proof.
@@ -152,9 +155,9 @@ Proof.
   - exact pi_geom_sin_pi_zero.
 Qed.
 
-(* ---- 端点值二：cos(pi_L) == -1 ----
-   由 cos 对 real_eq 的合同与 channel_f1 传输
-   pi_geom_cos_pi_neg_one。 *)
+(* ---- Endpoint value two: cos(pi_L) == -1 ----
+   Transported from pi_geom_cos_pi_neg_one by the contract of cos on
+   real_eq and channel_f1. *)
 Lemma lw2_pi_L_cos_neg_one :
   real_eq (cauchy_real_cos cauchy_real_pi_leibniz) (real_const (-1)%Q).
 Proof.
@@ -168,11 +171,11 @@ Proof.
   - exact pi_geom_cos_pi_neg_one.
 Qed.
 
-(* ---- 直连边的 pi_L 读法：2·arctan_one_real == pi_L/2 ----
-   链：2·arctan_one_real == cos_pi_half（pi_triangle_direct_edge 的
-   对称）== (2·cos_pi_half)·(1/2)（逐点恒等）== pi_L·(1/2)
-   （半倍合同配 channel_f1，其中 2·cos_pi_half 即 real_pi_geom 的
-   定义体）。 *)
+(* ---- The pi_L reading of the direct edge: 2 * arctan_one_real == pi_L / 2 ----
+   Chain: 2 * arctan_one_real == cos_pi_half (symmetry of
+   pi_triangle_direct_edge) == (2 * cos_pi_half) * (1/2) (pointwise
+   identity) == pi_L * (1/2) (half-scalar contract with channel_f1,
+   where 2 * cos_pi_half is the definition body of real_pi_geom). *)
 Lemma lw2_theta_double_eq_pi_L :
   real_eq (real_mult (real_const 2) arctan_one_real)
           (real_mult (real_const (1 / 2)) cauchy_real_pi_leibniz).
@@ -196,9 +199,10 @@ Proof.
                 lw2_channel_f1_closed)).
 Qed.
 
-(* ---- 二倍角（sin 侧）：sin(2θ) == 2·sinθ·cosθ ----
-   rs_add_sin 取 X = Y 得 sin(θ+θ) == sinθ·cosθ + cosθ·sinθ，
-   次项经 real_mult_comm 换序后以通用双倍恒等收拢。 *)
+(* ---- Double angle (sine side): sin(2 theta) == 2 * sin theta * cos theta ----
+   rs_add_sin at X = Y gives sin(theta + theta) == sin theta cos theta +
+   cos theta sin theta; the second summand is re-ordered by
+   real_mult_comm and gathered by the generic doubling identity. *)
 Lemma lw2_sin_double_eq_two_sin_cos : forall X : Real,
   real_eq (cauchy_real_sin (real_plus X X))
           (real_mult (real_const 2)
@@ -231,8 +235,8 @@ Proof.
                (real_mult (cauchy_real_sin X) (cauchy_real_cos X))).
 Qed.
 
-(* ---- 二倍角（cos 侧）：cos(2θ) == cos²θ − sin²θ ----
-   rs_add_cos 取 X = Y 的直接实例。 *)
+(* ---- Double angle (cosine side): cos(2 theta) == cos^2 theta - sin^2 theta ----
+   The direct instance of rs_add_cos at X = Y. *)
 Lemma lw2_cos_double_eq_cos_sq_minus_sin_sq : forall X : Real,
   real_eq (cauchy_real_cos (real_plus X X))
           (real_plus (real_mult (cauchy_real_cos X) (cauchy_real_cos X))
@@ -243,8 +247,8 @@ Proof.
   exact (rs_add_cos X X).
 Qed.
 
-(* ---- pi_L 端点值面证书：sin(pi_L) == 0 与 cos(pi_L) == -1 的
-   Set 层积型封装 ---- *)
+(* ---- The pi_L endpoint-value certificate: the Set-layer product packing of
+   sin(pi_L) == 0 and cos(pi_L) == -1 ---- *)
 Lemma lw2_pi_L_trig_values :
   And (real_eq (cauchy_real_sin cauchy_real_pi_leibniz) real_zero)
       (real_eq (cauchy_real_cos cauchy_real_pi_leibniz)

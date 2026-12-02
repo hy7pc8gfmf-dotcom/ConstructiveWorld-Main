@@ -523,7 +523,8 @@ LW3ExpNegLB.v#R137-582e6b5d
 LW3GenFill.v#R137-8ef136b6
 LW3CondSep.v#R137-35e400e8
 LW0PiIrrational.v#R150-40656c34
-LW2TrigBridge.v#R152-1b84e14f-TBR880
+LW2TrigBridge_cert.v#R213-c0755966
+LW2TrigBridge.v#R152-86bbde33-TBR880
 LW0MLicBridge.v#R162-c214b93d
 LW0LicAdapt.v#R137-fe82af27
 Local/LW0LeibSeparation.v#R160-eb42d364

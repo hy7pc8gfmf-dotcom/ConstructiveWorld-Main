@@ -479,6 +479,7 @@ LW3GenFill.v
 LW3CondSep.v
 LW0LicAdapt.v
 LW0PiIrrational.v
+LW2TrigBridge_cert.v
 LW2TrigBridge.v
 Local/LW0LeibSeparation.v
 LW6CosZeroQuant.v
