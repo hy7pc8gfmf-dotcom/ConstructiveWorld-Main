@@ -3,10 +3,10 @@
  "package": "y-e1-gamma-nodes-20261202-v4",
  "source_repo": "ConstructiveWorld-Main",
  "source_branch": "y-registration-20261202",
- "source_head": "d2351b76b77c95ced084f109c2bb8069c9a81615",
+ "source_head": "2b1afd1852cb7ca7a921d5f0017ddf51e0195712",
  "source_dir": "y_e1_gamma_nodes",
  "seat": "AYCN19 (v3 baseline); v4 draft & landing applied by 王小哥 (y 外派线·收官总波, 2026-12-02)",
- "channel": "ConstructiveWorld-Main branch y-registration-20261202 (dir1 retired in 8eb8e33, 27 duplicates/orphans removed in d2351b7; 5 C23 pieces [GaC2_08_EtaConv, GaC2_08_EtaAlg, GaC2_09_DenomZeroSet_k, updated _e/_f] + dir2 registration triad [order.txt, _CoqProject, cw_attest.json] landed; gamma line remains outside ConstructiveWorld_Live/vo pending Phase 3-5 & BLOCKER-1)",
+ "channel": "ConstructiveWorld-Main branch y-registration-20261202 (dir1 retired in 8eb8e33, 27 duplicates/orphans removed in d2351b7, 5 C23 pieces landed in 709fce8, Phase 3 quarantined 57 non-GaC in 0c059d1, Phase 4 promoted LW2TrigBridge* dual-tree in 19f8aff + UpReqIndex/order F1 fix in 0cea823, Phase 5 deduplicated kbgamma in d9bb52b, dir2 order.txt/_CoqProject synced to 53 pure GaC rows with registry_audit 0 findings in 2b1afd1; gamma line remains outside ConstructiveWorld_Live/vo pending BLOCKER-1)",
  "gate": "40 unmodified files inherit 2026-11-12 accept_node six-chain PASS (byte-identical md5); 13 post-wave3 files (10 prior + 3 new C23) verified 2026-12-02 under Rocq 9.3.0 (coqc 9.3.0 + verify_vo 60bc + PA 118/118 Closed on 10-module landing closure + single-root coqchk -o -bytecode-compiler yes 48,443 csts Axioms:<none> + gate1/2/3/4/5/6/7): landing C23 fix-wave r1 _e/_f cured former WAIVED_KNOWN (_e/_f) and former BLOCKER-2/3 (_g/stem), yielding 52 PASS + 1 remaining RED_GATE7_BLOCKER (GaC2_17_StripVerticalAsm.v magic=2/0).",
  "read_this_first": [
   "A PASS verdict means the file compiles, passes coqchk, and every audited name is closed under the global context. It does NOT by itself mean the node's card statements are proved.",
@@ -17,7 +17,8 @@
   "GaC2_18 statement-face deviations from the draft, approved by the main session: point premises replaced by a representative function g with a pointwise bond; dist_lb_ok re-expressed as an in-disk denominator lower bound; real_const (2#1) atom fix; one added Require.",
   "Independent review of this state remained unreturned as of 2026-12-02; the v25/v27 lane-count discrepancy is preserved on record (MANIFEST v3 cited v25 eight lanes while README.md:22 cited v27 five lanes).",
   "Gate-honesty boundary (2026-12-02 Rocq 9.3 re-verification): across the 10 post-wave3 modified/new files, kernel/static checks are 10/10 green (coqc 9.3.0 magic 436f7121000160bc, PA 94/94 Closed, coqchk -o -bytecode-compiler yes Axioms:<none>, gate1/4/6 PASS), while gate7 yields 5 PASS (_d/_h/_i/_j/StripVerticalAsm_a), 2 WAIVED_KNOWN (_e/_f C23-registered prod-in-Prop fingerprints), and 3 RED_GATE7_BLOCKER (GaC2_17_StripVerticalAsm magic=2/0; _g and stem unwaived prod-in-Prop). Per the hard-gate-red iron law, counts.gate_pass is reported truthfully as 45 (40 inherited + 5 fresh) and gate_other as 5 (2 waived + 3 red) — NEVER inflated to 50 before blockers clear. Non-GaC files in y_e1_gamma_nodes/ (originally 86; 59 remaining after Phase 2 removed 27 duplicates/orphans in d2351b7) are excluded from this manifest; ConstructiveWorld_Live/y_e1_gamma_nodes/ (92 files) was retired in 8eb8e33.",
-  "C23 landing update (2026-12-02): landed 3 new modules (GaC2_08_EtaConv.v, GaC2_08_EtaAlg.v, GaC2_09_DenomZeroSet_k.v) and 2 fix-wave r1 modules (GaC2_09_DenomZeroSet_e.v 52824d7b, GaC2_09_DenomZeroSet_f.v 1f0377cf) into y_e1_gamma_nodes/, plus dir2 registration triad (order.txt, _CoqProject, cw_attest.json). Full 10-module C2.09+C2.08 closure re-verified under Rocq 9.3.0: coqc 10/10, verify_vo 10/10 (60bc), PA 118/118 Closed, 13-root single-root coqchk -o -bytecode-compiler yes 48,443 csts Axioms:<none>, gate1/2/3/4/5/6/7 all PASS (magic=0/0). Former WAIVED_KNOWN (_e/_f) and former BLOCKER-2/3 (_g/stem) are cleared; only BLOCKER-1 (GaC2_17_StripVerticalAsm.v magic=2/0) remains in gate_other=1 (52/53 PASS). C2.08 remains B (real-axis convergence + finite-sum algebra only; complex half-plane open); C2.09 converse leg is now landed via _k (full-y headline stays 16/85)."
+  "C23 landing update (2026-12-02): landed 3 new modules (GaC2_08_EtaConv.v, GaC2_08_EtaAlg.v, GaC2_09_DenomZeroSet_k.v) and 2 fix-wave r1 modules (GaC2_09_DenomZeroSet_e.v 52824d7b, GaC2_09_DenomZeroSet_f.v 1f0377cf) into y_e1_gamma_nodes/, plus dir2 registration triad (order.txt, _CoqProject, cw_attest.json). Full 10-module C2.09+C2.08 closure re-verified under Rocq 9.3.0: coqc 10/10, verify_vo 10/10 (60bc), PA 118/118 Closed, 13-root single-root coqchk -o -bytecode-compiler yes 48,443 csts Axioms:<none>, gate1/2/3/4/5/6/7 all PASS (magic=0/0). Former WAIVED_KNOWN (_e/_f) and former BLOCKER-2/3 (_g/stem) are cleared; only BLOCKER-1 (GaC2_17_StripVerticalAsm.v magic=2/0) remains in gate_other=1 (52/53 PASS). C2.08 remains B (real-axis convergence + finite-sum algebra only; complex half-plane open); C2.09 converse leg is now landed via _k (full-y headline stays 16/85).",
+  "Phase 3-5 & registration sync update (2026-12-02/03): Phase 3 (0c059d1) quarantined 57 non-GaC files, Phase 4 (19f8aff + F1 fix 0cea823) promoted LW2TrigBridge* dual-tree with UpReqIndex E949 9.3.0 coqc/coqchk/verify_vo PASS, Phase 5 (d9bb52b) deduplicated kbgamma and updated probe-ynodes v4, and F2 (2b1afd1) rebuilt y_e1_gamma_nodes/order.txt (55 lines, 53 keyed) and _CoqProject (56 lines, 53 modules) to registry_audit 0 findings. Per the hard-gate-red iron law (cw-ci-sop #12) and Obj.magic zero-exemption rule (CONSTRAINTS.md §5), GaC2_17_StripVerticalAsm.v (v_md5=aa65800c7f00ced53613415660c962b6, driver_rc=0, magic_ml=2, magic_mli=0) remains honestly recorded as RED_GATE7_BLOCKER (counts: 52 PASS + 0 waived + 1 red_blocker = 53 files); GaC2_09_DenomZeroSet.v and GaC2_09_DenomZeroSet_g.v remain PASS (driver_rc=0, magic=0/0 verified in OUT/land_verify/gate7/)."
  ],
  "hard_gates_status": {
   "gate_1_two_tree_unification": {
@@ -25,9 +26,15 @@
    "branch": "y-registration-20261202",
    "commits": [
     "8eb8e333ee7d994aef2fe14e64d48f1194aab284",
-    "d2351b76b77c95ced084f109c2bb8069c9a81615"
+    "d2351b76b77c95ced084f109c2bb8069c9a81615",
+    "709fce827a216b7ffb28807c8d6a59cd63951870",
+    "0c059d1458efe77ac18dacb84d4198b0050eff9f",
+    "19f8aff74ea9a72f6d0ba69ef47a276d0500af5a",
+    "d9bb52b5df2ea19040b22a840d9357f22cdf4434",
+    "0cea82390bcf58578b48f0c7d764580d173b65cc",
+    "2b1afd1852cb7ca7a921d5f0017ddf51e0195712"
    ],
-   "note": "dir1 retired (0 .v); dir2 unified single source (109 .v = 50 GaC + 59 residual non-GaC pending Phase 3-4)"
+   "note": "dir1 retired (0 .v); dir2 unified single source (53 pure GaC .v; Phase 3 quarantined 57 non-GaC in 0c059d1, Phase 4 promoted 2 LW2 dual-tree in 19f8aff, Phase 5 deduplicated kbgamma in d9bb52b; dir2 order.txt/_CoqProject synced to 53 rows with registry_audit 0 findings in 2b1afd1)"
   },
   "gate_2_ten_piece_93_reverify": {
    "status": "PARTIALLY_CLEARED_1_BLOCKER_REMAINS",
@@ -750,7 +757,15 @@
    "node_grade": "B",
    "file_grade": "B-residence-slot",
    "action": "UPDATE_MD5_META_REVERIFY",
-   "gate_detail": "coqc9.3/verify_vo PASS (60bc); PA 15/15 Closed; coqchk RC=0 Axioms:<none>; gate1/4/6 PASS; gate7 BLOCKER-1 RED (gate7_rc=1, driver_rc=0, magic_ml=2/magic_mli=0 on zeta_vert_bound_disj_holds)"
+   "gate_detail": "coqc9.3/verify_vo PASS (60bc); PA 15/15 Closed; coqchk RC=0 Axioms:<none>; gate1/4/6 PASS; gate7 BLOCKER-1 RED (gate7_rc=1, driver_rc=0, magic_ml=2/magic_mli=0 on zeta_vert_bound_disj_holds)",
+   "gate7_fingerprint": {
+    "v_md5": "aa65800c7f00ced53613415660c962b6",
+    "driver_rc": 0,
+    "magic_ml": 2,
+    "magic_mli": 0,
+    "ml_lines": "180-181",
+    "hard_gate_red_held": true
+   }
   },
   {
    "file": "GaC2_17_StripVerticalAsm_a.v",
