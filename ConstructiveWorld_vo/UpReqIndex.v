@@ -3296,11 +3296,12 @@ Definition ng_LW0PiIrrational : NewGreenFace :=
 (* ng_LW2TrigBridge —— LW2TrigBridge.v：π 两构造表示（几何零点表示 real_pi_geom 与 Leibniz 级数和 cauchy_real_pi_leibniz）在三角端点值面上的互译桥（端点值跨表示转写／实层二倍角点值／半角零点-反正切-Leibniz 值单语句互联）；主语句 lw2_pi_L_trig_values；PA=0 行（行首统计口径·闭包见证＝coqchk -o 模块复核）；提取 .ml/.mli Obj.magic=0/0；coqchk -o 模块复核 Axioms: none *)
 (* ng_LW2TrigBridge_cert: computational certificate for Qabs (1#2) == 1#2 consumed by LW2TrigBridge. *)
 Definition ng_LW2TrigBridge_cert : NewGreenFace :=
-  MkNewGreenFace "LW2TrigBridge_cert.v" 37 1 20261202.
+  MkNewGreenFace "LW2TrigBridge_cert.v" 37 1 20261202
+  "computational certificate for Qabs (1#2) == 1#2 used by LW2TrigBridge" "L37:mc07559".
 
 Definition ng_LW2TrigBridge : NewGreenFace :=
   MkNewGreenFace "LW2TrigBridge.v" 258 12 20261202
-  "interchange between the two constructive representations of pi, the geometric zero representation and the Leibniz series sum, over the trigonometric endpoint values: transcription of the endpoint values across the two representations, the real-level double-angle identities for sine and cosine, and a single zero-premise statement linking the half-angle zero, the arctangent of one, and the Leibniz value of pi" "L254:m1b84e1".
+  "interchange between the two constructive representations of pi, the geometric zero representation and the Leibniz series sum, over the trigonometric endpoint values: transcription of the endpoint values across the two representations, the real-level double-angle identities for sine and cosine, and a single zero-premise statement linking the half-angle zero, the arctangent of one, and the Leibniz value of pi" "L258:m86bbde".
 
 (* ng_LW0LeibSeparation —— LW0LeibSeparation.v：Leibniz 级数 π 的有理层构造性分离界库（岸界与半量弹药链＋端点帽复合传输；主语句 leibsep_q_kernel_gate_carrier：显式端点帽 s t 前提＋P1/P2 具体端点形，双岸矛盾件 leibsep_false_branch_contra 显参传递装配分离证书；终形批新增：leibsep_pi_rational_unconditional 与 leibsep_q_kernel 两项无前提闭式主定理——π 强无理显式正距离分离 sigT 见证形）；PA=61 Closed；提取 .ml/.mli Obj.magic=0/0；coqchk -o 模块复核 Axioms: none *)
 Definition ng_LW0LeibSeparation : NewGreenFace :=
