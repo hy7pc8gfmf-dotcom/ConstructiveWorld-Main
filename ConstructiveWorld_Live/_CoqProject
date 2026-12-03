@@ -1219,3 +1219,9 @@ planb4_calib_chain_host_n38.v
 planb4_calib_chain_host_n39.v
 planb4_calib_chain_host_n40.v
 planb4_g1_calibwin_b2.v
+cwb_wall_hstep_rec.v
+cwb_wall_hstep_wtu.v
+cwb_wall_hstep_strip.v
+cwb_wall_hstep_closed.v
+cwb_wall_hwin_track.v
+cwb_wall_hwin_closed.v
