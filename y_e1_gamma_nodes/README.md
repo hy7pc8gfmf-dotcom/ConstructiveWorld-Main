@@ -1,22 +1,36 @@
-# y-E1 γ 线节点件交付包（第三波·2026-11-12·头注整形版＋补句版）
+# y-E1 Gamma-Line Node Package (`y_e1_gamma_nodes/`, v4 / v4.1)
 
-- **席**：AYCN19（y-E1 主会话）。分支 `sandbox/y-e1-gamma-nodes-20261111`，在第二波 `b7e75ee` 之上追加。
-- **内容**：γ 线节点件 43 件 `.v`（10,908 行）＋ `MANIFEST.json`。较第二波：43 件全部重新整形——头注压到 30 行以内（五字段英文），**代码逐字未变**（确定性检查脚本逐件比对：剥注释后代码与第二波相同）；披露道复审核出的 **7 处丢句与 3 处依赖漏列已补回**并逐条复核。
-- **闸态**：43 件所属 13 个节点的 accept_node 六道链闸账**以整形后源件复闸，全部 PASS**（闸账时间 2026-11-12 05:42–06:50；正本在 `attn/y_e1_work/accept/`）。
+- **Repository / Branch / Base Commit**: `ConstructiveWorld-Main` · branch `y-registration-20261202` · `source_head = 6745d5f13abc720335d02283b430bc4f31e6be77` (`MANIFEST.json` schema `manifest-v4.1-p0p1-surgery`, synced with `order.txt`, `_CoqProject`, and `cw_attest.json`).
+- **Directory Scope**: `y_e1_gamma_nodes/` is the single unified pure-GaC directory after retiring `ConstructiveWorld_Live/y_e1_gamma_nodes/` (92 files, `8eb8e33`), removing 27 duplicates/orphans (`d2351b7`), quarantining 57 non-GaC files (`0c059d1`), promoting `LW2TrigBridge` + `LW2TrigBridge_cert` to dual-tree `ConstructiveWorld_{Live,vo}` (`19f8aff`, `0cea823`), and deduplicating `attn/kbgamma_20261108/` (`d9bb52b`).
+- **Contents & Final Counts**:
+  - **v4 Milestone (`b2b9c56`, 53-file red-held baseline)**: `53` pure GaC `.v` files (`15,069` lines by `split('\n')` / `15,018` physical lines / `15,016` `wc -l`); gate counts **`52 PASS + 0 WAIVED_KNOWN + 1 RED_GATE7_BLOCKER = 53`** (`40` inherited 2026-11-12 `accept_node` six-chain PASS + `12` fresh Rocq 9.3.0 PASS + `1` hard RED blocker `GaC2_17_StripVerticalAsm.v` `aa65800c`, `zeta_vert_bound_disj_holds` `Obj.magic = 2/0` in `.ml`). Per the hard-gate-red iron law, this blocker was held openly as `RED_GATE7_BLOCKER` and never downgraded to warning or `continue-on-error`.
+  - **v4.1 Current State (`6745d5f` + full-tree re-gate, 60-file P0/P1-cleared state)**: `60` pure GaC `.v` files (`53` v4 baseline + `5` merged supply modules from `supply/y-carrier-campaign-20261115/` + `2` new modules `GaC2_08_EtaLimit.v` and `GaC2_09_IffAssembly.v`; `18,871` lines by `split('\n')` / `18,813` physical lines / `18,811` `wc -l`). Two separate full-tree gate dimensions are reported honestly:
+    - **Kernel / Build / Static Gates**: **`60/60 PASS`** — Rocq 9.3.0 cold build `60/60` (`100.72s`, magic `436f7121000160bc`), PA `606/606 Closed`, 15-root (`155.98s`) and 60-root (`158.09s`, `49,231 csts`) single-root `coqchk -o -bytecode-compiler yes` (`RC=0`, `* Axioms: <none>`), and `gate1/4/5/6` PASS.
+    - **Full-Tree `gate7` Extraction Surface**: **`57 PASS + 1 SKIPPED_PURE_INTERFACE + 2 RED_GATE7_STOCK_PROD_PROP = 60`** (`0` red on all `22` post-wave3/P0P1 modified/new/merged files; `BLOCKER-1` cleared via `sum`-carrier recast in `GaC2_17_StripVerticalAsm.v` `83e03805`, `Obj.magic = 0/0`; `GaC2_Iface_Eta.v` legally skipped as pure `Module Type` with `names=0`; historical Main-repo stock `GaC2_09_DenomZeroSet_b.v` [`RED-STOCK-1`, `names=37`] and `GaC2_09_DenomZeroSet_c.v` [`RED-STOCK-2`, `names=18`] hit `driver_rc=1` `prod-Prop` extraction errors while passing kernel/coqchk/PA).
+    - **4b–4d Executable Sampling**: `GaC2_17_StripVerticalAsm` (`4b+4c PASS`, `0.086s`, real `Coq_inl`/`Coq_inr` branch dispatch verified), `GaC2_08_EtaLimit` (`4b+4c PASS`, `0.082s`, `el_nat_even_odd_div2` 6/6 & `el_real_lt_pos_bound(3->13)` verified; `eta_zeta_limit` 4b linked), `GaC2_08_EtaConv` (`4b+partial 4c PASS`, `0.077s` on `r_eta_part(N=0)` & `alt_sign`; direct 4d call `r_npow0_eps_modulus(sig0=10, eps=2)` `TIMEOUT > 15s` due to upstream `S07.real_log 2` evaluation + unary `O(2^J)` `nat` modulus), and `GaC2_09_IffAssembly` (`4b` compile/link PASS, runtime top-level initialization `TIMEOUT > 30s`, logged as `RED-4D-1`).
+- **Kernel Attestation (`cw_attest.json`)**:
+  - Cast via canonical `scripts/gates/attest_cast.py` (`schema: cw.attest/v1`, `generated_by: "coqchk green run"`, `tree_sha256: 82030af120bdaf0d82dfe8aedf59b5092059bbad656c6c1da05e568d64fbd3db`).
+  - Covers **60/60 pure GaC modules** (including all **53/53** v4 GaC modules) across the full **124-module** transitive closure, certified under single-root Rocq 9.3.0 `coqchk -o -bytecode-compiler yes` (`49,231 csts`, `* Axioms: <none>`, `ambiguous-file-name = 0`, `gate2` CLEAN, `gate5` PASS) and verified by `scripts/gates/attest_reconcile.py` (`rc = 0`, `mode = ATTESTED`, `124/124 unchanged`, `0 changed`, `0 added`, `0 removed`).
 
-## 读清单前必须知道的三件事（不变）
+## Count Summary Table (v3 → v4 → v4.1)
 
-1. **闸账 PASS 不等于卡面定理已证。**
-2. **部分卡面主命题仍是语句载体（只陈述、未证明）**：`GaC2_18_ZetaDerivBound.v` 全文无证明；`GaC2_07_DirichletTestAbel.v` 的 `abel_tail`、`eta_conv_uniform` 是载体；`GaC2_17_StripVerticalAsm.v` 三条载体已有居留定理（本波新证，在巷内源件、待晋升）。MANIFEST 逐件列 `theorem_count` 与 `set_typed_definitions`。
-3. **`GaC2_09_DenomZeroSet.v` 四名册仍落地 2/4**：(b)(c) 开槽在册（real 层一阶 exp-Taylor 余项面库内不存在）。
+| Version / Commit | Pure GaC `.v` | Lines (`split('\n')` / physical / `wc -l`) | `gate_pass` | `gate_waived_known` | `gate_red_blocker` | `statement_face_only` | `cw_attest.json` GaC Coverage |
+|---|---:|---|---:|---:|---:|---:|---|
+| v3 (2026-11-12) | 43 | 10,908 / — / — | 43 | 0 | 0 | 1 | — |
+| v4 draft (pre-C23) | 50 | 13,283 / 13,235 / 13,233 | 45 | 2 | 3 | 1 | — |
+| v4 landed (`b2b9c56`, red-held) | **53** | **15,069 / 15,018 / 15,016** | **52** | **0** | **1** (`BLOCKER-1`) | **1** | 20/53 (73 closure) → 53/53 certified in `attest53` (117 closure) |
+| v4.1 current (`6745d5f` + full-tree re-gate) | **60** | **18,871 / 18,813 / 18,811** | **60 kernel / 57 gate7** | **0** | **0 new / 2 stock `prod-Prop` (`_b`/`_c`) + 1 pure-iface skip** | **1** | **60/60** (124 closure, `ATTESTED`) |
 
-## 本波新增与修复
+## Honesty Boundaries (Read Before Using `MANIFEST.json`)
 
-- 新增 7 件子件：`GaC2_07_AltConvReal_a/b/c`（C2.07 备用路线面）·`GaC2_09_DenomZeroSet_e/f/g/h`（real 层余项面家族·在铸）。
-- 修复：`GaC2_12_CauchyCoeffEst_d.v` 头注虚称的不存在引理已删并加偏差披露；`GaC2_12` 主件依赖段补 `_g`；`GaC2_07_cert` 补 S01/Qabs；`GaC2_12_a` 补 Lia。
-- `LW2TrigBridge`（治理债件）不在本包：其结构件拆分已在巷内闸绿，候晋升后另行交付。
-
-## 其他
-
-- γ 线未在 Main 树注册（Live 树无 GaC 件、`order.txt` 无行），本分支推送不触发 CI。
-- 推送时独立复审（v27 五巷）仍在进行，复审结论不在本包内。
+1. **`PASS` is not a proof of every card statement.** A `PASS` verdict certifies compilation, `coqchk` kernel acceptance (`Axioms: <none>`), and closed global-context `Print Assumptions`. `GaC2_18_ZetaDerivBound.v` remains `statement_face_only = true` (`theorem_count = 0`; only Set-typed carriers).
+2. **Machine-falsified bare carriers are marked `DO-NOT-USE`.** Machine checking on 2026-11-15 falsified `abel_tail` (`GaC2_07_DirichletTestAbel.v`, missing nonnegativity premise) and `r_pos_lower` (`GaC2_18_ZetaDerivBound.v`, denominator vanishes at `s0 = 1`). Both bare carriers carry explicit `DO-NOT-USE` source markers (`6745d5f`, 0 external downstream consumers); downstream modules must consume `abel_tail_supply` (`GaC2_07_AbelTailSupply.v`) and `r_pos_lower_reined` (`GaC2_18_ZetaDerivBound_supply.v`).
+3. **Hard-gate-red history, `BLOCKER-1` clearance, and full-tree `gate7`/4d boundaries.** At v4 (`b2b9c56`), `GaC2_17_StripVerticalAsm.v` (`aa65800c`) was held honestly as `RED_GATE7_BLOCKER` (`gate7` `Obj.magic = 2/0` on `zeta_vert_bound_disj_holds` due to dependent-bool `sigT`). In `6745d5f`, `zeta_vert_bound_disj` was recast to a `sum` carrier (`c17_mid_slot s + c17_near_slot s`, `83e03805`), clearing `gate7` to `Obj.magic = 0/0` with all three residence theorems transparent (`Defined.`). Earlier v4 blockers on `GaC2_09_DenomZeroSet_{e,f,g}` and `GaC2_09_DenomZeroSet` had already been cleared in `709fce8` (`gate7` `0/0`). Under the full 60-module `gate7` sweep (`OUT/复闸台账-20261203.md`), all 22 post-wave3/P0P1 files pass with `0` red, while two untouched historical Main-repo stock files (`GaC2_09_DenomZeroSet_b.v` [`RED-STOCK-1`] and `GaC2_09_DenomZeroSet_c.v` [`RED-STOCK-2`]) hit `prod-Prop` extraction errors (`driver_rc = 1`, kernel/coqchk/PA PASS) and `GaC2_Iface_Eta.v` is skipped (`names = 0`). Under 4b–4d executable sampling, `GaC2_09_IffAssembly` hits a `>30s` top-level initialization timeout (`RED-4D-1`) and `GaC2_08_EtaConv.r_npow0_eps_modulus` hits a `>15s` runtime timeout (`S07.real_log 2` evaluation + unary `O(2^J)` `nat` modulus).
+4. **Node-grade boundaries.**
+   - **`C2.09` (`A`)**: All 4 roster statements proved (`GaC2_09_DenomZeroSet.v` with `_a.._j`), converse leg landed (`GaC2_09_DenomZeroSet_k.v`), and bidirectional Set-`iff` assembled (`GaC2_09_IffAssembly.v`); full-y headline `16/85`.
+   - **`C2.08` (`B`)**: Carries finite-sum algebra (`GaC2_08_EtaAlg.v`), uniform real-axis convergence modulus (`GaC2_08_EtaConv.v`), and complex-plane limit + denominator lower bound (`GaC2_08_EtaLimit.v`); node grade remains `B` pending dossier-level upgrade review.
+   - **`C2.17` (`B`)**: Slot-guarded residence (`c17_mid_slot`, `c17_near_slot`) with `BLOCKER-1` cleared and `c17_*` (`GaC2_17_StripVerticalAsm_a.v`) + `f09_first_order` (`GaC2_09_DenomZeroSet_j.v`) transparentized (`Defined.`).
+5. **Registration & review scope.**
+   - Directory-level `order.txt` (60 keyed entries) and `_CoqProject` (60 modules) pass `registry_audit` with `0` findings.
+   - The gamma line remains unregistered in main-tree `ConstructiveWorld_{Live,vo}/{order.txt,_CoqProject}` (`0` rows) pending main-tree registration and CI integration.
+   - Independent review remains unreturned as of 2026-12-03; the historical `v25` (8 lanes in `MANIFEST` v3) vs `v27` (5 lanes in v3 `README.md`) discrepancy is preserved on record.

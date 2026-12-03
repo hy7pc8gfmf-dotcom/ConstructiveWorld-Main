@@ -1,5 +1,33 @@
 {
  "modules": {
+  "abl_Pr_core_01.v": {
+   "vo_sha256": "bdd38bf5b831bdf05d1d41ef8492315d0c79e6f1791e09635ad7c87f19a47b52",
+   "size": 96512
+  },
+  "abl_Pr_enum_02.v": {
+   "vo_sha256": "c90457e625fd9d8adf7263029eebc59c0c588558c87cb4905045f94ac92b37a6",
+   "size": 118227
+  },
+  "abl_Pr_erdos_core.v": {
+   "vo_sha256": "c2ffdb7fabef8cfe1dbd3623a71e16bc3d3dad551652c95e702035effd3ef33b",
+   "size": 192797
+  },
+  "abl_Pr_erdos_theta.v": {
+   "vo_sha256": "e71614dc1ff9a55b9769d9149687dfd91135233427a25bb7a83eda71377e256a",
+   "size": 33438
+  },
+  "abl_Pr_euclid_03.v": {
+   "vo_sha256": "0389559ef822d2311fe9e3415ae0923f8f1298d9423dd97014df00c08614b157",
+   "size": 25323
+  },
+  "abl_Pr_lcm_eq.v": {
+   "vo_sha256": "da58f0310959ecffb5d3236d9f79a6b527e0dd0d21d7583fa287c2c176d30806",
+   "size": 69096
+  },
+  "abl_Pr_lcmdecomp_04.v": {
+   "vo_sha256": "633a86927cb3037dbe75935a1b9ab19d41ebe0f8cceb10b308e3c95fc8e5a9b1",
+   "size": 63506
+  },
   "CxRealPairCore.v": {
    "vo_sha256": "5667c0385aab9e2ee6404be8f4866e37a51a42957a2ef86f4b40439e81b6e381",
    "size": 33920
@@ -92,10 +120,6 @@
    "vo_sha256": "ca754fd274c93b4f71057625c091732ed5af77d23bfa8e89ed6dbe88e2122566",
    "size": 29584
   },
-  "GaC2_03_FiniteEulerProduct.v": {
-   "vo_sha256": "cc8ee9716b0b237058dcda6b30c11ab54d22dbe77005c529c5d8a19e64dc1f2f",
-   "size": 32502
-  },
   "GaC2_03_a.v": {
    "vo_sha256": "6d87dec2777b46cee478fd1c6f5dd0886e1ac0e187bc8c914c99cb3da424b31c",
    "size": 48856
@@ -119,6 +143,10 @@
   "GaC2_03_f.v": {
    "vo_sha256": "e04d9b4cac0c9966cf67e26394c54b8eb6278689d62e36f3f12200f648f33ff0",
    "size": 45173
+  },
+  "GaC2_03_FiniteEulerProduct.v": {
+   "vo_sha256": "cc8ee9716b0b237058dcda6b30c11ab54d22dbe77005c529c5d8a19e64dc1f2f",
+   "size": 32502
   },
   "GaC2_04_EulerTailError.v": {
    "vo_sha256": "5e92a19c60fe2f2c13c59ae5ff985c26d67cdedb3735e062d763aef3a80b6b1f",
@@ -153,8 +181,8 @@
    "size": 205880
   },
   "GaC2_08_EtaConv.v": {
-   "vo_sha256": "19724ecc6567b148bd97b5f83e7a322d3a037a92691ced5e5b3737e57375f6fe",
-   "size": 170375
+   "vo_sha256": "724007a6b0538e8176569eca5f4098119ec84bac7d07318fcd34f21fdc868de2",
+   "size": 170371
   },
   "GaC2_08_EtaLimit.v": {
    "vo_sha256": "4228ca423aea80de8ab45fef8d1b8f1cf189b6aeb6a4a8e1ab32cb2ebba38ee7",
@@ -216,6 +244,10 @@
    "vo_sha256": "befbdbf39e2580d25ec765d0efc69d3272ae1fb4ff7269f3e99b30cca5e1aadd",
    "size": 11211
   },
+  "GaC2_10_EtaContinuation_cert.v": {
+   "vo_sha256": "ec00dfc27e89160a2edb413ef1c3ebc145423d0e49c07fe890d626cb9529edb2",
+   "size": 3731
+  },
   "GaC2_10_MtestGeomTail.v": {
    "vo_sha256": "004032a7f2bd4b0e3221e3c49b6d20adc1e7c005006a06baec0e487dcec209fa",
    "size": 24978
@@ -235,6 +267,10 @@
   "GaC2_11_MaxModulusDisk_c.v": {
    "vo_sha256": "5f788141de28742ae2ce34bd8583d4ba7348630451b23238c202cce74b52a999",
    "size": 13508
+  },
+  "GaC2_11_MaxModulusDisk_cert.v": {
+   "vo_sha256": "280a9e5288e232fa4bf1fa5b97601efd8190b1d679e81ee89249f1e115fce9d7",
+   "size": 4573
   },
   "GaC2_11_MaxModulusDisk_d.v": {
    "vo_sha256": "02c4eade55c6aff5fe8a970f70879091f65a7f352db20debe848260223780032",
@@ -280,9 +316,21 @@
    "vo_sha256": "d5bf8a96cd6319b58043dc734d47b1a072a871667b5ba7b32cf2b75fec9ff693",
    "size": 5284
   },
+  "GaC2_14_PhragmenLindelof.v": {
+   "vo_sha256": "34c85af33648a0de4253199b8f67199d74e3443bde99a975741e4be572f135af",
+   "size": 21221
+  },
+  "GaC2_14_PhragmenLindelof_cert.v": {
+   "vo_sha256": "4f1f3040397f4e5b9b4d7b6aca3ca907da1ec2fd8936074b982bec821a80fdf1",
+   "size": 7111
+  },
   "GaC2_16_ZetaVerticalBound.v": {
    "vo_sha256": "85621420077416dc756bb95600b61d3b318fec37b2e088ba0e5fa589e29e0f22",
    "size": 12464
+  },
+  "GaC2_16_ZetaVerticalBound_cert.v": {
+   "vo_sha256": "2eed843c21a594b3df973639b6e325ee3a01c187078768ded6ea1e171525f3a5",
+   "size": 7558
   },
   "GaC2_17_StripVerticalAsm.v": {
    "vo_sha256": "cc8f1e2a0902749f6183adb58be334f249746ba60fc2075c8a39e6ab414a28b6",
@@ -292,9 +340,17 @@
    "vo_sha256": "f7484898ff8cf48d0c2163db9fb35eb319383db24e4a7b89ce2476cec87cecc4",
    "size": 40383
   },
+  "GaC2_17_StripVerticalAsm_cert.v": {
+   "vo_sha256": "11f20209fe050e21581bd9e9c8a598b8af01a865c6d9a6c44f9681730280806e",
+   "size": 4579
+  },
   "GaC2_18_ZetaDerivBound.v": {
    "vo_sha256": "39d17eff582b7aefee3f8b3380a77df52a6f731ae1d8cbfdfb5246d0d0ef11b0",
    "size": 6011
+  },
+  "GaC2_18_ZetaDerivBound_cert.v": {
+   "vo_sha256": "243b7145770d577028e48d4c62eca2282d6c4b3ecc0d67bd35d80b1fb0488d6b",
+   "size": 4136
   },
   "GaC2_18_ZetaDerivBound_supply.v": {
    "vo_sha256": "bfceb7a821c378b8432b617ce25a88b17452651c61c746c43d1c81ccf780564a",
@@ -307,6 +363,34 @@
   "GaC2_Iface_Eta.v": {
    "vo_sha256": "8196af92a43d7696c02147782cc6799354c0c8b013787a1b6285d3b6b81727b4",
    "size": 732
+  },
+  "GaC3_P01_LineIntegralDef.v": {
+   "vo_sha256": "c61daa78e9f12518aa0fb3dbd28c62aa0e0ec1d4607eeceaeb02ba2ad5520871",
+   "size": 24457
+  },
+  "GaC3_P02_LineIntegralAlg.v": {
+   "vo_sha256": "1000ff04f16d46b8f8f59855e21f4430da08f1c83df972bb18d27398c34803cd",
+   "size": 32719
+  },
+  "GaC3_P03_MLEstimate.v": {
+   "vo_sha256": "499dbc702ad18989f98d950059776e464b306d3196d4b61531fcaaf6e56d7995",
+   "size": 22169
+  },
+  "GaC3_P07_PowerGrowth.v": {
+   "vo_sha256": "b010a30d091788b7fd748b1b2879d23e1486ac2c1751abc59ce9c4635448b7e6",
+   "size": 12163
+  },
+  "GaC3_P08_PerronCutoff.v": {
+   "vo_sha256": "c77c1999026a025ae425782abb73b100e1f5258e08370430a8000b191328577f",
+   "size": 15919
+  },
+  "GaC3_P08_PerronCutoff_b.v": {
+   "vo_sha256": "ad09d0895f01730da6b01fe40e4e0dbdbee0452dd96babd47c9bc70a5fea73bf",
+   "size": 13923
+  },
+  "GaC3_P08_PerronCutoff_cert.v": {
+   "vo_sha256": "ac5dede27f99f5e48f80f672455d22071f22e8a1a324fc2e647f5a1140ce0b0b",
+   "size": 6530
   },
   "GaC3_Z01_LogDerivSeries.v": {
    "vo_sha256": "1f269d9313d5037b54691be431c75a5df17c363f4b90aa60111b57e50f72405a",
@@ -347,6 +431,14 @@
   "HansonLcm.v": {
    "vo_sha256": "fea11048ba066fa8351fd8cb5df4261349253c7a1a560c2d341ba3ce544c57b4",
    "size": 20472
+  },
+  "piu_zz_padic_clearing.v": {
+   "vo_sha256": "cec6d5f38a06e2b6868ac3c7c62df3b777a99d41a524045e1446ab62942bb815",
+   "size": 114443
+  },
+  "piu_zz_pnt_lcmpow.v": {
+   "vo_sha256": "7d0c3f92556ed45e6732e6b6894ebb729a3daed9da9d3815aa06f545ea0eb5aa",
+   "size": 147820
   },
   "S01_BaseRing.v": {
    "vo_sha256": "1ee87848a4a55b1329b70eda9ce2856d56843b66b8de606f1a3cc7003da5bc9a",
@@ -403,29 +495,9 @@
   "S14_B5BatchBlock.v": {
    "vo_sha256": "a896e1fea44b5a3c6309f41f67ad13c0b0a33a8c7e282d749c0ce233aea45e6c",
    "size": 1333744
-  },
-  "abl_Pr_core_01.v": {
-   "vo_sha256": "bdd38bf5b831bdf05d1d41ef8492315d0c79e6f1791e09635ad7c87f19a47b52",
-   "size": 96512
-  },
-  "abl_Pr_enum_02.v": {
-   "vo_sha256": "c90457e625fd9d8adf7263029eebc59c0c588558c87cb4905045f94ac92b37a6",
-   "size": 118227
-  },
-  "abl_Pr_euclid_03.v": {
-   "vo_sha256": "0389559ef822d2311fe9e3415ae0923f8f1298d9423dd97014df00c08614b157",
-   "size": 25323
-  },
-  "abl_Pr_lcm_eq.v": {
-   "vo_sha256": "da58f0310959ecffb5d3236d9f79a6b527e0dd0d21d7583fa287c2c176d30806",
-   "size": 69096
-  },
-  "abl_Pr_lcmdecomp_04.v": {
-   "vo_sha256": "633a86927cb3037dbe75935a1b9ab19d41ebe0f8cceb10b308e3c95fc8e5a9b1",
-   "size": 63506
   }
  },
- "tree_sha256": "cff3bbb0e1496ef7453fa80652720404373e5b753516f7daf4930f6a7d43675d",
- "generated_by": "coqchk green run (8-root 49042 csts Axioms:<none>, 2026-12-03 P0P1 surgery)",
+ "tree_sha256": "82030af120bdaf0d82dfe8aedf59b5092059bbad656c6c1da05e568d64fbd3db",
+ "generated_by": "coqchk green run",
  "schema": "cw.attest/v1"
 }
