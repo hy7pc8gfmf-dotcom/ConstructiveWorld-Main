@@ -11,3 +11,4 @@ Makefile text eol=lf
 *.vos binary
 *.vok binary
 *.glob binary
+scripts/gates/cw_attest.json -text
