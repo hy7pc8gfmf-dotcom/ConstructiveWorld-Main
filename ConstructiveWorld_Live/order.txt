@@ -1218,3 +1218,9 @@ planb4_calib_chain_host_n38.v#R233-6caa9a
 planb4_calib_chain_host_n39.v#R233-693ee7
 planb4_calib_chain_host_n40.v#R233-043ca0
 planb4_g1_calibwin_b2.v#R233-22ed96
+cwb_wall_hstep_rec.v#U1-28ab68
+cwb_wall_hstep_wtu.v#U1-28ab68
+cwb_wall_hstep_strip.v#U1-28ab68
+cwb_wall_hstep_closed.v#U1-28ab68
+cwb_wall_hwin_track.v#U1-28ab68
+cwb_wall_hwin_closed.v#U1-28ab68

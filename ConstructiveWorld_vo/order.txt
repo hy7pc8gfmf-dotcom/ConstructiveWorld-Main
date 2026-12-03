@@ -1484,3 +1484,9 @@ cp89w_wbq1.v#U1-f9b201
 cp89w_wbq2.v#U1-e81d5a
 cp89w_wbq3.v#U1-897553
 cp89w_wbq4.v#U1-5a9f21
+cwb_wall_hstep_rec.v#U1-28ab68
+cwb_wall_hstep_wtu.v#U1-28ab68
+cwb_wall_hstep_strip.v#U1-28ab68
+cwb_wall_hstep_closed.v#U1-28ab68
+cwb_wall_hwin_track.v#U1-28ab68
+cwb_wall_hwin_closed.v#U1-28ab68
