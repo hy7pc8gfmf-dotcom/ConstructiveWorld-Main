@@ -851,102 +851,112 @@ Proof.
   - exfalso. pose proof (Nat.mod_upper_bound M 2 ltac:(lia)). lia.
 Defined.
 
+End EtaConvFace.
+
 (* ===================================================================== *)
 (* Section 4. Explicit sigT convergence moduli and constructive limit.   *)
 (* ===================================================================== *)
 
-(* Fixed-floor sigT modulus directly consuming GaC2_06.r_npow0_tendsto:
-   there exists M0 (witnessed by GaC2_06) such that every window past M0
+Section EtaConvUniform.
+
+Variable sig0 : Real.
+Hypothesis Hs0 : real_lt real_zero sig0.
+Variable Hnpos : forall n : nat, NatLe 1 n -> real_lt real_zero (nat_real n).
+
+(* Fixed-floor uniform sigT modulus directly consuming GaC2_06.r_npow0_tendsto:
+   there exists M0 (independent of sig >= sig0) such that every window past M0
    lies within [-2^(-sig0), +2^(-sig0)]. *)
 Theorem r_eta_win_tendsto :
   sigT (fun M0 : nat =>
-    forall M N : nat, NatLe M0 M -> NatLe M N ->
+    forall (sig : Real) (Hs : real_le sig0 sig) (M N : nat),
+      NatLe M0 M -> NatLe M N ->
       And (real_le (real_opp (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1)))
-                   (r_eta_win M N))
-          (real_le (r_eta_win M N)
+                   (r_eta_win sig Hnpos M N))
+          (real_le (r_eta_win sig Hnpos M N)
                    (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1)))).
 Proof.
   destruct (r_npow0_tendsto sig0 Hs0 Hnpos) as [M0 HM0].
-  exists M0. intros M N HM0M HMN.
+  exists M0. intros sig Hs M N HM0M HMN.
   assert (HSM : NatLe M0 (S M)).
   { apply NatLe_lift. apply Nat.le_trans with M;
       [exact (NatLe_drop _ _ HM0M) | apply Nat.le_succ_diag_r]. }
-  assert (Hdom : real_le (r_eta_ahead M) (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))).
+  assert (Hdom : real_le (r_eta_ahead sig Hnpos M) (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))).
   { apply (real_le_trans _ (r_npow0 sig0 Hnpos (S M) (NatLe_one_S M))).
     - exact (r_npow_tozero sig sig0 Hs Hnpos (S M) (NatLe_one_S M)).
     - exact (HM0 (S M) (NatLe_one_S M) HSM). }
-  destruct (r_eta_win_band M N HMN) as [Hlo Hhi].
+  destruct (r_eta_win_band sig sig0 Hs0 Hs Hnpos M N HMN) as [Hlo Hhi].
   split.
-  - apply (real_le_trans _ (real_opp (r_eta_ahead M))); [| exact Hlo].
+  - apply (real_le_trans _ (real_opp (r_eta_ahead sig Hnpos M))); [| exact Hlo].
     exact (real_opp_le_compat _ _ Hdom).
-  - exact (real_le_trans _ (r_eta_ahead M) _ Hhi Hdom).
+  - exact (real_le_trans _ (r_eta_ahead sig Hnpos M) _ Hhi Hdom).
 Defined.
 
-(* Symmetric fixed-floor Cauchy band directly on partial sums r_eta_part. *)
+(* Symmetric fixed-floor uniform Cauchy band directly on partial sums r_eta_part. *)
 Theorem r_eta_part_cauchy_fixed :
   sigT (fun M0 : nat =>
-    forall m n : nat, NatLe M0 m -> NatLe M0 n ->
-      And (real_le (real_plus (r_eta_part m) (real_opp (r_eta_part n)))
+    forall (sig : Real) (Hs : real_le sig0 sig) (m n : nat),
+      NatLe M0 m -> NatLe M0 n ->
+      And (real_le (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n)))
                    (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1)))
-          (real_le (real_plus (r_eta_part n) (real_opp (r_eta_part m)))
+          (real_le (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m)))
                    (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1)))).
 Proof.
   destruct r_eta_win_tendsto as [M0 HM0].
-  exists M0. intros m n Hm Hn.
+  exists M0. intros sig Hs m n Hm Hn.
   destruct (Nat.leb m n) eqn:Hleb.
   - assert (Hmn : NatLe m n) by (apply NatLe_lift; apply Nat.leb_le; exact Hleb).
-    destruct (HM0 m n Hm Hmn) as [Hlo Hhi].
-    assert (Hdiff : real_eq (real_plus (r_eta_part n) (real_opp (r_eta_part m)))
-                            (r_eta_win m n))
-      by (exact (r_eta_part_diff_win m n Hmn)).
+    destruct (HM0 sig Hs m n Hm Hmn) as [Hlo Hhi].
+    assert (Hdiff : real_eq (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m)))
+                            (r_eta_win sig Hnpos m n))
+      by (exact (r_eta_part_diff_win sig Hnpos m n Hmn)).
     split.
     + apply (RealSetoid.real_le_compat
-               (real_opp (r_eta_win m n))
-               (real_plus (r_eta_part m) (real_opp (r_eta_part n)))
+               (real_opp (r_eta_win sig Hnpos m n))
+               (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n)))
                (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))
                (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))).
       * apply (real_eq_trans _
-                 (real_opp (real_plus (r_eta_part n) (real_opp (r_eta_part m))))).
+                 (real_opp (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m))))).
         -- apply RealSetoid.real_eq_opp_compat. exact (real_eq_sym _ _ Hdiff).
-        -- exact (ec_r_opp_diff (r_eta_part n) (r_eta_part m)).
+        -- exact (ec_r_opp_diff (r_eta_part sig Hnpos n) (r_eta_part sig Hnpos m)).
       * apply real_eq_refl.
       * apply (RealSetoid.real_le_compat
-                 (real_opp (r_eta_win m n)) (real_opp (r_eta_win m n))
+                 (real_opp (r_eta_win sig Hnpos m n)) (real_opp (r_eta_win sig Hnpos m n))
                  (real_opp (real_opp (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))))
                  (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))
                  (real_eq_refl _) (r_opp_invol _)).
         exact (real_opp_le_compat _ _ Hlo).
     + exact (RealSetoid.real_le_compat
-               (r_eta_win m n)
-               (real_plus (r_eta_part n) (real_opp (r_eta_part m)))
+               (r_eta_win sig Hnpos m n)
+               (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m)))
                (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))
                (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))
                (real_eq_sym _ _ Hdiff) (real_eq_refl _) Hhi).
   - assert (Hnm : NatLe n m)
       by (apply NatLe_lift; apply Nat.lt_le_incl; apply Nat.leb_gt; exact Hleb).
-    destruct (HM0 n m Hn Hnm) as [Hlo Hhi].
-    assert (Hdiff : real_eq (real_plus (r_eta_part m) (real_opp (r_eta_part n)))
-                            (r_eta_win n m))
-      by (exact (r_eta_part_diff_win n m Hnm)).
+    destruct (HM0 sig Hs n m Hn Hnm) as [Hlo Hhi].
+    assert (Hdiff : real_eq (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n)))
+                            (r_eta_win sig Hnpos n m))
+      by (exact (r_eta_part_diff_win sig Hnpos n m Hnm)).
     split.
     + exact (RealSetoid.real_le_compat
-               (r_eta_win n m)
-               (real_plus (r_eta_part m) (real_opp (r_eta_part n)))
+               (r_eta_win sig Hnpos n m)
+               (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n)))
                (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))
                (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))
                (real_eq_sym _ _ Hdiff) (real_eq_refl _) Hhi).
     + apply (RealSetoid.real_le_compat
-               (real_opp (r_eta_win n m))
-               (real_plus (r_eta_part n) (real_opp (r_eta_part m)))
+               (real_opp (r_eta_win sig Hnpos n m))
+               (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m)))
                (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))
                (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))).
       * apply (real_eq_trans _
-                 (real_opp (real_plus (r_eta_part m) (real_opp (r_eta_part n))))).
+                 (real_opp (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n))))).
         -- apply RealSetoid.real_eq_opp_compat. exact (real_eq_sym _ _ Hdiff).
-        -- exact (ec_r_opp_diff (r_eta_part m) (r_eta_part n)).
+        -- exact (ec_r_opp_diff (r_eta_part sig Hnpos m) (r_eta_part sig Hnpos n)).
       * apply real_eq_refl.
       * apply (RealSetoid.real_le_compat
-                 (real_opp (r_eta_win n m)) (real_opp (r_eta_win n m))
+                 (real_opp (r_eta_win sig Hnpos n m)) (real_opp (r_eta_win sig Hnpos n m))
                  (real_opp (real_opp (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))))
                  (r_npow0 sig0 Hnpos 2 (NatLe_one_S 1))
                  (real_eq_refl _) (r_opp_invol _)).
@@ -1094,7 +1104,7 @@ Proof.
     - exact (cauchy_real_exp_mono KR Y HK_lt_Y). }
   assert (HN0_lt_eps : real_lt (r_npow0 sig0 Hnpos N0 HN01) epsR).
   { assert (Hpos_prod : real_lt real_zero (real_mult epsR (r_npow0 sig0 Hnpos N0 HN01)))
-      by (exact (real_mult_positive epsR _ HepsR (r_npow0_pos_face N0 HN01))).
+      by (exact (real_mult_positive epsR _ HepsR (r_npow0_pos_face sig0 Hnpos N0 HN01))).
     assert (Hscaled : real_lt
               (real_mult (real_mult epsR (r_npow0 sig0 Hnpos N0 HN01)) invE)
               (real_mult (real_mult epsR (r_npow0 sig0 Hnpos N0 HN01)) (cauchy_real_exp Y)))
@@ -1153,96 +1163,99 @@ Proof.
   - exact HN0_lt_eps.
 Defined.
 
-(* Arbitrary-epsilon explicit sigT Cauchy modulus for the alternating eta
-   partial sums r_eta_part on sig >= sig0 > 0. *)
+(* Arbitrary-epsilon explicit uniform sigT Cauchy modulus for the alternating
+   eta partial sums r_eta_part on sig >= sig0 > 0. *)
 Theorem r_eta_cauchy_modulus :
   forall eps : Q, QltT 0 eps ->
     sigT (fun N0 : nat =>
-      forall m n : nat, NatLe N0 m -> NatLe N0 n ->
-        And (real_lt (real_plus (r_eta_part m) (real_opp (r_eta_part n)))
+      forall (sig : Real) (Hs : real_le sig0 sig) (m n : nat),
+        NatLe N0 m -> NatLe N0 n ->
+        And (real_lt (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n)))
                      (real_const eps))
-            (real_lt (real_plus (r_eta_part n) (real_opp (r_eta_part m)))
+            (real_lt (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m)))
                      (real_const eps))).
 Proof.
   intros eps Heps.
   destruct (r_npow0_eps_modulus eps Heps) as [N0 HN0].
-  exists N0. intros m n Hm Hn.
+  exists N0. intros sig Hs m n Hm Hn.
   destruct (Nat.leb m n) eqn:Hleb.
   - assert (Hmn : NatLe m n) by (apply NatLe_lift; apply Nat.leb_le; exact Hleb).
     assert (HSm : NatLe N0 (S m)).
     { apply NatLe_lift. apply Nat.le_trans with m;
         [exact (NatLe_drop _ _ Hm) | apply Nat.le_succ_diag_r]. }
-    assert (Ha_lt : real_lt (r_eta_ahead m) (real_const eps)).
+    assert (Ha_lt : real_lt (r_eta_ahead sig Hnpos m) (real_const eps)).
     { apply (real_le_lt_trans _ (r_npow0 sig0 Hnpos (S m) (NatLe_one_S m)) _).
       - exact (r_npow_tozero sig sig0 Hs Hnpos (S m) (NatLe_one_S m)).
       - exact (HN0 (S m) (NatLe_one_S m) HSm). }
-    destruct (r_eta_win_band m n Hmn) as [Hlo Hhi].
-    assert (Hdiff : real_eq (real_plus (r_eta_part n) (real_opp (r_eta_part m)))
-                            (r_eta_win m n))
-      by (exact (r_eta_part_diff_win m n Hmn)).
+    destruct (r_eta_win_band sig sig0 Hs0 Hs Hnpos m n Hmn) as [Hlo Hhi].
+    assert (Hdiff : real_eq (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m)))
+                            (r_eta_win sig Hnpos m n))
+      by (exact (r_eta_part_diff_win sig Hnpos m n Hmn)).
     split.
-    + apply (real_le_lt_trans _ (r_eta_ahead m) _); [| exact Ha_lt].
+    + apply (real_le_lt_trans _ (r_eta_ahead sig Hnpos m) _); [| exact Ha_lt].
       apply (RealSetoid.real_le_compat
-               (real_opp (r_eta_win m n))
-               (real_plus (r_eta_part m) (real_opp (r_eta_part n)))
-               (real_opp (real_opp (r_eta_ahead m)))
-               (r_eta_ahead m)).
+               (real_opp (r_eta_win sig Hnpos m n))
+               (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n)))
+               (real_opp (real_opp (r_eta_ahead sig Hnpos m)))
+               (r_eta_ahead sig Hnpos m)).
       * apply (real_eq_trans _
-                 (real_opp (real_plus (r_eta_part n) (real_opp (r_eta_part m))))).
+                 (real_opp (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m))))).
         -- apply RealSetoid.real_eq_opp_compat. exact (real_eq_sym _ _ Hdiff).
-        -- exact (ec_r_opp_diff (r_eta_part n) (r_eta_part m)).
-      * exact (r_opp_invol (r_eta_ahead m)).
+        -- exact (ec_r_opp_diff (r_eta_part sig Hnpos n) (r_eta_part sig Hnpos m)).
+      * exact (r_opp_invol (r_eta_ahead sig Hnpos m)).
       * exact (real_opp_le_compat _ _ Hlo).
-    + apply (real_le_lt_trans _ (r_eta_ahead m) _); [| exact Ha_lt].
+    + apply (real_le_lt_trans _ (r_eta_ahead sig Hnpos m) _); [| exact Ha_lt].
       exact (RealSetoid.real_le_compat
-               (r_eta_win m n)
-               (real_plus (r_eta_part n) (real_opp (r_eta_part m)))
-               (r_eta_ahead m) (r_eta_ahead m)
+               (r_eta_win sig Hnpos m n)
+               (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m)))
+               (r_eta_ahead sig Hnpos m) (r_eta_ahead sig Hnpos m)
                (real_eq_sym _ _ Hdiff) (real_eq_refl _) Hhi).
   - assert (Hnm : NatLe n m)
       by (apply NatLe_lift; apply Nat.lt_le_incl; apply Nat.leb_gt; exact Hleb).
     assert (HSn : NatLe N0 (S n)).
     { apply NatLe_lift. apply Nat.le_trans with n;
         [exact (NatLe_drop _ _ Hn) | apply Nat.le_succ_diag_r]. }
-    assert (Ha_lt : real_lt (r_eta_ahead n) (real_const eps)).
+    assert (Ha_lt : real_lt (r_eta_ahead sig Hnpos n) (real_const eps)).
     { apply (real_le_lt_trans _ (r_npow0 sig0 Hnpos (S n) (NatLe_one_S n)) _).
       - exact (r_npow_tozero sig sig0 Hs Hnpos (S n) (NatLe_one_S n)).
       - exact (HN0 (S n) (NatLe_one_S n) HSn). }
-    destruct (r_eta_win_band n m Hnm) as [Hlo Hhi].
-    assert (Hdiff : real_eq (real_plus (r_eta_part m) (real_opp (r_eta_part n)))
-                            (r_eta_win n m))
-      by (exact (r_eta_part_diff_win n m Hnm)).
+    destruct (r_eta_win_band sig sig0 Hs0 Hs Hnpos n m Hnm) as [Hlo Hhi].
+    assert (Hdiff : real_eq (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n)))
+                            (r_eta_win sig Hnpos n m))
+      by (exact (r_eta_part_diff_win sig Hnpos n m Hnm)).
     split.
-    + apply (real_le_lt_trans _ (r_eta_ahead n) _); [| exact Ha_lt].
+    + apply (real_le_lt_trans _ (r_eta_ahead sig Hnpos n) _); [| exact Ha_lt].
       exact (RealSetoid.real_le_compat
-               (r_eta_win n m)
-               (real_plus (r_eta_part m) (real_opp (r_eta_part n)))
-               (r_eta_ahead n) (r_eta_ahead n)
+               (r_eta_win sig Hnpos n m)
+               (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n)))
+               (r_eta_ahead sig Hnpos n) (r_eta_ahead sig Hnpos n)
                (real_eq_sym _ _ Hdiff) (real_eq_refl _) Hhi).
-    + apply (real_le_lt_trans _ (r_eta_ahead n) _); [| exact Ha_lt].
+    + apply (real_le_lt_trans _ (r_eta_ahead sig Hnpos n) _); [| exact Ha_lt].
       apply (RealSetoid.real_le_compat
-               (real_opp (r_eta_win n m))
-               (real_plus (r_eta_part n) (real_opp (r_eta_part m)))
-               (real_opp (real_opp (r_eta_ahead n)))
-               (r_eta_ahead n)).
+               (real_opp (r_eta_win sig Hnpos n m))
+               (real_plus (r_eta_part sig Hnpos n) (real_opp (r_eta_part sig Hnpos m)))
+               (real_opp (real_opp (r_eta_ahead sig Hnpos n)))
+               (r_eta_ahead sig Hnpos n)).
       * apply (real_eq_trans _
-                 (real_opp (real_plus (r_eta_part m) (real_opp (r_eta_part n))))).
+                 (real_opp (real_plus (r_eta_part sig Hnpos m) (real_opp (r_eta_part sig Hnpos n))))).
         -- apply RealSetoid.real_eq_opp_compat. exact (real_eq_sym _ _ Hdiff).
-        -- exact (ec_r_opp_diff (r_eta_part m) (r_eta_part n)).
-      * exact (r_opp_invol (r_eta_ahead n)).
+        -- exact (ec_r_opp_diff (r_eta_part sig Hnpos m) (r_eta_part sig Hnpos n)).
+      * exact (r_opp_invol (r_eta_ahead sig Hnpos n)).
       * exact (real_opp_le_compat _ _ Hlo).
 Defined.
 
 (* Constructive existence of the alternating eta limit on the real axis
    sig >= sig0 > 0, via S02 completeness fed by r_eta_cauchy_modulus. *)
 Theorem r_eta_real_converges :
-  sigT (fun eta_val : Real => real_lim r_eta_part eta_val).
+  forall (sig : Real) (Hs : real_le sig0 sig),
+    sigT (fun eta_val : Real => real_lim (r_eta_part sig Hnpos) eta_val).
 Proof.
+  intros sig Hs.
   apply real_cauchy_complete.
   intros eps Heps.
   destruct (r_eta_cauchy_modulus eps Heps) as [N0 HN0].
   exists N0. intros m n Hm Hn.
-  exact (HN0 m n (NatLe_lift N0 m Hm) (NatLe_lift N0 n Hn)).
+  exact (HN0 sig Hs m n (NatLe_lift N0 m Hm) (NatLe_lift N0 n Hn)).
 Defined.
 
-End EtaConvFace.
+End EtaConvUniform.

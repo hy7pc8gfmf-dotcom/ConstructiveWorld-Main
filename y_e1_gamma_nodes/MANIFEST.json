@@ -1,6 +1,6 @@
 {
- "schema_version": "manifest-v4-landed",
- "package": "y-e1-gamma-nodes-20261202-v4",
+ "schema_version": "manifest-v4.1-p0p1-surgery",
+ "package": "y-e1-gamma-nodes-20261203-v4.1",
  "source_repo": "ConstructiveWorld-Main",
  "source_branch": "y-registration-20261202",
  "source_head": "2b1afd1852cb7ca7a921d5f0017ddf51e0195712",
@@ -18,7 +18,8 @@
   "Independent review of this state remained unreturned as of 2026-12-02; the v25/v27 lane-count discrepancy is preserved on record (MANIFEST v3 cited v25 eight lanes while README.md:22 cited v27 five lanes).",
   "Gate-honesty boundary (2026-12-02 Rocq 9.3 re-verification): across the 10 post-wave3 modified/new files, kernel/static checks are 10/10 green (coqc 9.3.0 magic 436f7121000160bc, PA 94/94 Closed, coqchk -o -bytecode-compiler yes Axioms:<none>, gate1/4/6 PASS), while gate7 yields 5 PASS (_d/_h/_i/_j/StripVerticalAsm_a), 2 WAIVED_KNOWN (_e/_f C23-registered prod-in-Prop fingerprints), and 3 RED_GATE7_BLOCKER (GaC2_17_StripVerticalAsm magic=2/0; _g and stem unwaived prod-in-Prop). Per the hard-gate-red iron law, counts.gate_pass is reported truthfully as 45 (40 inherited + 5 fresh) and gate_other as 5 (2 waived + 3 red) — NEVER inflated to 50 before blockers clear. Non-GaC files in y_e1_gamma_nodes/ (originally 86; 59 remaining after Phase 2 removed 27 duplicates/orphans in d2351b7) are excluded from this manifest; ConstructiveWorld_Live/y_e1_gamma_nodes/ (92 files) was retired in 8eb8e33.",
   "C23 landing update (2026-12-02): landed 3 new modules (GaC2_08_EtaConv.v, GaC2_08_EtaAlg.v, GaC2_09_DenomZeroSet_k.v) and 2 fix-wave r1 modules (GaC2_09_DenomZeroSet_e.v 52824d7b, GaC2_09_DenomZeroSet_f.v 1f0377cf) into y_e1_gamma_nodes/, plus dir2 registration triad (order.txt, _CoqProject, cw_attest.json). Full 10-module C2.09+C2.08 closure re-verified under Rocq 9.3.0: coqc 10/10, verify_vo 10/10 (60bc), PA 118/118 Closed, 13-root single-root coqchk -o -bytecode-compiler yes 48,443 csts Axioms:<none>, gate1/2/3/4/5/6/7 all PASS (magic=0/0). Former WAIVED_KNOWN (_e/_f) and former BLOCKER-2/3 (_g/stem) are cleared; only BLOCKER-1 (GaC2_17_StripVerticalAsm.v magic=2/0) remains in gate_other=1 (52/53 PASS). C2.08 remains B (real-axis convergence + finite-sum algebra only; complex half-plane open); C2.09 converse leg is now landed via _k (full-y headline stays 16/85).",
-  "Phase 3-5 & registration sync update (2026-12-02/03): Phase 3 (0c059d1) quarantined 57 non-GaC files, Phase 4 (19f8aff + F1 fix 0cea823) promoted LW2TrigBridge* dual-tree with UpReqIndex E949 9.3.0 coqc/coqchk/verify_vo PASS, Phase 5 (d9bb52b) deduplicated kbgamma and updated probe-ynodes v4, and F2 (2b1afd1) rebuilt y_e1_gamma_nodes/order.txt (55 lines, 53 keyed) and _CoqProject (56 lines, 53 modules) to registry_audit 0 findings. Per the hard-gate-red iron law (cw-ci-sop #12) and Obj.magic zero-exemption rule (CONSTRAINTS.md §5), GaC2_17_StripVerticalAsm.v (v_md5=aa65800c7f00ced53613415660c962b6, driver_rc=0, magic_ml=2, magic_mli=0) remains honestly recorded as RED_GATE7_BLOCKER (counts: 52 PASS + 0 waived + 1 red_blocker = 53 files); GaC2_09_DenomZeroSet.v and GaC2_09_DenomZeroSet_g.v remain PASS (driver_rc=0, magic=0/0 verified in OUT/land_verify/gate7/)."
+  "Phase 3-5 & registration sync update (2026-12-02/03): Phase 3 (0c059d1) quarantined 57 non-GaC files, Phase 4 (19f8aff + F1 fix 0cea823) promoted LW2TrigBridge* dual-tree with UpReqIndex E949 9.3.0 coqc/coqchk/verify_vo PASS, Phase 5 (d9bb52b) deduplicated kbgamma and updated probe-ynodes v4, and F2 (2b1afd1) rebuilt y_e1_gamma_nodes/order.txt (55 lines, 53 keyed) and _CoqProject (56 lines, 53 modules) to registry_audit 0 findings. Per the hard-gate-red iron law (cw-ci-sop #12) and Obj.magic zero-exemption rule (CONSTRAINTS.md §5), GaC2_17_StripVerticalAsm.v (v_md5=aa65800c7f00ced53613415660c962b6, driver_rc=0, magic_ml=2, magic_mli=0) remains honestly recorded as RED_GATE7_BLOCKER (counts: 52 PASS + 0 waived + 1 red_blocker = 53 files); GaC2_09_DenomZeroSet.v and GaC2_09_DenomZeroSet_g.v remain PASS (driver_rc=0, magic=0/0 verified in OUT/land_verify/gate7/).",
+  "P0/P1 surgery update (2026-12-03, 王小哥): merged 5 supply modules (89 decls) and landed 5 caster deliverables (2 new: GaC2_08_EtaLimit.v, GaC2_09_IffAssembly.v; 3 updated: GaC2_17_StripVerticalAsm.v clearing BLOCKER-1 magic 2/0->0/0, GaC2_08_EtaConv.v uniform modulus, GaC2_09_DenomZeroSet_k.v), transparentized f09_first_order and 7x c17_* (Qed->Defined, zero extraction explosion), and marked falsified carriers abel_tail & r_pos_lower DO-NOT-CONSUME (0 external downstream consumers). dir2 now carries 60 pure GaC .v files (registry_audit 0 findings); affected 17-module closure verified under Rocq 9.3.0 (41/41 coqc PASS, PA 37/37 Closed, 8-root coqchk 49,042 csts Axioms:<none>, gate1/2/4/6/7 all PASS magic=0/0)."
  ],
  "hard_gates_status": {
   "gate_1_two_tree_unification": {
@@ -37,14 +38,15 @@
    "note": "dir1 retired (0 .v); dir2 unified single source (53 pure GaC .v; Phase 3 quarantined 57 non-GaC in 0c059d1, Phase 4 promoted 2 LW2 dual-tree in 19f8aff, Phase 5 deduplicated kbgamma in d9bb52b; dir2 order.txt/_CoqProject synced to 53 rows with registry_audit 0 findings in 2b1afd1)"
   },
   "gate_2_ten_piece_93_reverify": {
-   "status": "PARTIALLY_CLEARED_1_BLOCKER_REMAINS",
+   "status": "CLEARED_P0P1",
    "ledger": "D:/ComplexAnalysis/attn/_ywave_close_20261202/OUT/补闸台账-20261202.md",
    "post_landing_verify": "D:/ComplexAnalysis/attn/_ywave_close_20261202/OUT/land_verify/land_verify_summary.json",
    "compile_pa_coqchk_g146": "13/13 PASS (landing 10-module PA 118/118 Closed, 13-root coqchk 48,443 csts Axioms:<none>)",
    "gate7_split_post_landing": {
-    "pass": 12,
+    "pass": 17,
     "waived_known": 0,
-    "red_blocker": 1
+    "red_blocker": 0,
+    "note": "17-module P0/P1 affected closure all PASS (magic=0/0, missing=0); BLOCKER-1 cleared via sum carrier recast"
    },
    "cleared_by_c23_landing": [
     "GaC2_09_DenomZeroSet_e.v: WAIVED_KNOWN -> PASS (C23 52824d7b, driver_rc=0, magic=0/0)",
@@ -52,8 +54,13 @@
     "GaC2_09_DenomZeroSet_g.v: BLOCKER-2 -> PASS (driver_rc=0, magic=0/0)",
     "GaC2_09_DenomZeroSet.v: BLOCKER-3 -> PASS (driver_rc=0, magic=0/0)"
    ],
-   "blockers": [
-    "BLOCKER-1: GaC2_17_StripVerticalAsm.v gate7_rc=1 Obj.magic=2/0 (zeta_vert_bound_disj_holds)"
+   "blockers": [],
+   "cleared_by_p0p1_surgery": [
+    "BLOCKER-1 CLEARED: GaC2_17_StripVerticalAsm.v (aa65800c -> 83e03805, driver_rc=0, magic=0/0, 3 residence theorems Defined)",
+    "P1 supply merge: 5 supply files (89 decls) merged into y_e1_gamma_nodes/ (GaC2_07_AbelTailSupply, _cert, GaC2_10_MtestGeomTail, GaC2_18_ZetaDerivBound_supply, GaC3_Z03_NonzeroLine_race_supply)",
+    "P1 falsified-carrier cutover: abel_tail & r_pos_lower marked DO-NOT-CONSUME (0 external downstream consumers)",
+    "P1 transparency: GaC2_09_DenomZeroSet_j.f09_first_order and GaC2_17_StripVerticalAsm_a.c17_* (x7) Qed->Defined (gate7 magic=0/0, zero explosion)",
+    "P0/P1 casters landed: GaC2_08_EtaLimit (new), GaC2_08_EtaConv (uniform modulus), GaC2_09_IffAssembly (new), GaC2_09_DenomZeroSet_k (errata+direct call)"
    ]
   },
   "gate_3_per_file_grading_efhi": {
@@ -73,21 +80,21 @@
   }
  },
  "counts": {
-  "files": 53,
+  "files": 60,
   "files_v4_draft_pre_landing": 50,
-  "gate_pass": 52,
+  "gate_pass": 60,
   "gate_pass_inherited": 40,
   "gate_pass_fresh_93": 12,
   "gate_pass_v4_draft_pre_landing": 45,
   "gate_pass_pre_reverify_snapshot": 40,
-  "gate_pass_target_post_clear": 53,
-  "gate_other": 1,
+  "gate_pass_target_post_clear": 60,
+  "gate_other": 0,
   "gate_waived_known": 0,
-  "gate_red_blocker": 1,
+  "gate_red_blocker": 0,
   "statement_face_only": 1,
-  "lines": 15069,
-  "physical_lines": 15018,
-  "wc_l_lines": 15016,
+  "lines": 18871,
+  "physical_lines": 18813,
+  "wc_l_lines": 18811,
   "lines_v4_draft_pre_landing": 13283,
   "physical_lines_v4_draft_pre_landing": 13235,
   "wc_l_lines_v4_draft_pre_landing": 13233,
@@ -110,13 +117,49 @@
    "action": "KEEP_VERBATIM"
   },
   {
-   "file": "GaC2_07_DirichletTestAbel.v",
-   "md5": "7fa414acbac5d59a372e47ad0fef182d",
-   "lines": 387,
-   "physical_lines": 386,
+   "file": "GaC2_07_AbelTailSupply.v",
+   "md5": "330fe44e8ec25f2250daec72d286004e",
+   "lines": 872,
+   "physical_lines": 871,
    "gate_node": "C2.07",
    "gate_verdict": "PASS",
-   "gate_time": "2026-11-12T05:43:38",
+   "gate_time": "2026-12-03T11:05:41",
+   "theorem_count": 29,
+   "set_typed_definitions": [
+    "abel_tri_pair_face"
+   ],
+   "statement_face_only": false,
+   "grading_source": "p0p1-surgery-20261203",
+   "node_grade": "B",
+   "file_grade": "B-supply-conditional",
+   "action": "MERGED_SUPPLY_P1",
+   "gate_detail": "Merged from supply/y-carrier-campaign-20261115/lanes/c07/; coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(33 names magic=0/0) PASS; 29 Defined / 0 Qed; supplies abel_tail_supply replacing falsified bare abel_tail"
+  },
+  {
+   "file": "GaC2_07_AbelTailSupply_cert.v",
+   "md5": "bc3f43f0666286591f129613ccc7b8ca",
+   "lines": 165,
+   "physical_lines": 164,
+   "gate_node": "C2.07",
+   "gate_verdict": "PASS",
+   "gate_time": "2026-12-03T11:05:41",
+   "theorem_count": 11,
+   "set_typed_definitions": [],
+   "statement_face_only": false,
+   "grading_source": "p0p1-surgery-20261203",
+   "node_grade": "B",
+   "file_grade": "B-supply-cert",
+   "action": "MERGED_SUPPLY_P1",
+   "gate_detail": "Merged from supply/y-carrier-campaign-20261115/lanes/c07/; coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(16 names magic=0/0) PASS; includes machine counterexample gate ga2_07s_cert_counter_gate=false"
+  },
+  {
+   "file": "GaC2_07_DirichletTestAbel.v",
+   "md5": "b039cb18ba4a28a5db0b5a0b33c7d1cb",
+   "lines": 389,
+   "physical_lines": 388,
+   "gate_node": "C2.07",
+   "gate_verdict": "PASS",
+   "gate_time": "2026-12-03T11:05:41",
    "theorem_count": 13,
    "set_typed_definitions": [
     "abel_tozero_slot",
@@ -126,7 +169,17 @@
    "statement_face_only": false,
    "grading_source": "snapshot-20261113",
    "node_grade": "B",
-   "action": "KEEP_VERBATIM"
+   "action": "MARKED_DO_NOT_CONSUME_P1",
+   "gate_detail": "Added DO-NOT-USE source marker above falsified carrier abel_tail (0 external downstream consumers; retained as dependency of supply/eta modules); coqc9.3/verify_vo PASS (60bc); 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(23 names magic=0/0) PASS",
+   "do_not_consume_carriers": [
+    {
+     "carrier": "abel_tail",
+     "status": "MACHINE_FALSIFIED_DO_NOT_CONSUME",
+     "replacement_module": "GaC2_07_AbelTailSupply.v",
+     "replacement_symbol": "abel_tail_supply",
+     "external_downstream_consumers": 0
+    }
+   ]
   },
   {
    "file": "GaC2_07_DirichletTestAbel_cert.v",
@@ -165,7 +218,7 @@
    "file": "GaC2_08_EtaConv.v",
    "gate_node": "C2.08",
    "gate_verdict": "PASS",
-   "gate_time": "2026-12-02T20:19:54",
+   "gate_time": "2026-12-03T11:05:41",
    "theorem_count": 48,
    "definition_proof_count": 0,
    "set_typed_definitions": [],
@@ -173,11 +226,30 @@
    "grading_source": "c23-landing-20261202",
    "node_grade": "B",
    "file_grade": "B-real-axis-conv",
-   "action": "LANDED_NEW_C23",
-   "gate_detail": "coqc9.3/verify_vo PASS (60bc); PA 53/53 Closed; coqchk RC=0 Axioms:<none>; gate1/4(30L)/5/6(0/0/0)/7(0/0) PASS; 48 Defined / 0 Qed; real-axis sig>=sig0>0 only",
-   "md5": "2233f0e4d346992b44d0ba3315d882f1",
-   "lines": 1249,
-   "physical_lines": 1248
+   "action": "RECAST_UNIFORM_MODULUS_P0P1",
+   "gate_detail": "Uniform modulus restored (sig, Hs moved inside sigT on r_eta_win_tendsto/r_eta_part_cauchy_fixed/r_eta_cauchy_modulus, Law 6 migration ledger on file); coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(53 names magic=0/0) PASS",
+   "md5": "63daedca5c58c2adbc7d00b96f632dee",
+   "lines": 1262,
+   "physical_lines": 1261
+  },
+  {
+   "file": "GaC2_08_EtaLimit.v",
+   "md5": "2cc6b1957c5237ee2cbe85d0c2582bb1",
+   "lines": 1503,
+   "physical_lines": 1502,
+   "gate_node": "C2.08",
+   "gate_verdict": "PASS",
+   "gate_time": "2026-12-03T11:05:41",
+   "theorem_count": 41,
+   "set_typed_definitions": [
+    "c_lim"
+   ],
+   "statement_face_only": false,
+   "grading_source": "p0p1-surgery-20261203",
+   "node_grade": "B",
+   "file_grade": "B-complex-limit-and-denom-lb",
+   "action": "LANDED_NEW_P0P1",
+   "gate_detail": "Landed P0/P1 complex-plane C2.08 completion (eta_two_pow_1ms_bridge, denom_lower_bound, c_tail_norm_sq_le_b, eta_zeta_limit); coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(43 names magic=0/0) PASS; zero open premise slots"
   },
   {
    "file": "GaC2_09_DenomZeroSet.v",
@@ -347,26 +419,26 @@
   },
   {
    "file": "GaC2_09_DenomZeroSet_j.v",
-   "md5": "8a7c1a4c09269a6e5c075671343e34fa",
+   "md5": "65bfef054765388485a33fe601a58fb1",
    "lines": 355,
    "physical_lines": 354,
    "gate_node": "C2.09",
    "gate_verdict": "PASS",
-   "gate_time": "2026-12-02T18:28:45",
+   "gate_time": "2026-12-03T11:05:41",
    "theorem_count": 3,
    "set_typed_definitions": [],
    "statement_face_only": false,
    "grading_source": "supplement-20261115(per-file)",
    "node_grade": "A",
    "file_grade": "A-core-support",
-   "action": "ADD_ENTRY_REVERIFY",
-   "gate_detail": "coqc9.3/verify_vo PASS (60bc); PA 3/3 Closed; coqchk RC=0 Axioms:<none>; gate1/4/6 PASS; gate7 PASS (driver_rc=0, magic=0/0)"
+   "action": "TRANSPARENTIZED_P1",
+   "gate_detail": "f09_first_order Qed->Defined (pure Q Prop helpers e09_sq_le_sum/_r kept Qed); coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(26L)/6(0/0/0)/7(3 names magic=0/0, .ml=2745B no explosion) PASS"
   },
   {
    "file": "GaC2_09_DenomZeroSet_k.v",
    "gate_node": "C2.09",
    "gate_verdict": "PASS",
-   "gate_time": "2026-12-02T20:19:54",
+   "gate_time": "2026-12-03T11:05:41",
    "theorem_count": 9,
    "definition_proof_count": 0,
    "set_typed_definitions": [],
@@ -374,11 +446,28 @@
    "grading_source": "c23-landing-20261202",
    "node_grade": "A",
    "file_grade": "A-converse-leg",
-   "action": "LANDED_NEW_C23",
-   "gate_detail": "coqc9.3/verify_vo PASS (60bc); PA 9/9 Closed; coqchk RC=0 Axioms:<none>; gate1/4(30L)/5/6(0/0/0)/7(0/0) PASS; 9 Defined / 0 Qed",
-   "md5": "3786ccd33abb5fc8edc9a9bf2e8f7dd3",
-   "lines": 183,
-   "physical_lines": 182
+   "action": "ERRATA_SIMPLIFIED_P0P1",
+   "gate_detail": "Header errata fixed (imaginary unit i, stale refs removed) and k09_pow_lattice simplified to direct d09_exp_i_two_pi_Z call (9/9 statement_identity preserved); coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(28L)/6(0/0/0)/7(9 names magic=0/0) PASS",
+   "md5": "c6b7f1ae5db789649bf5f68586dd7d55",
+   "lines": 174,
+   "physical_lines": 173
+  },
+  {
+   "file": "GaC2_09_IffAssembly.v",
+   "md5": "6b9e1d147b58e89aeb3b69134054eabf",
+   "lines": 253,
+   "physical_lines": 252,
+   "gate_node": "C2.09",
+   "gate_verdict": "PASS",
+   "gate_time": "2026-12-03T11:05:41",
+   "theorem_count": 11,
+   "set_typed_definitions": [],
+   "statement_face_only": false,
+   "grading_source": "p0p1-surgery-20261203",
+   "node_grade": "A",
+   "file_grade": "A-iff-assembly",
+   "action": "LANDED_NEW_P0P1",
+   "gate_detail": "Landed P0/P1 C2.09 bidirectional iff assembly (iff09_denom_zero_norm_sq_iff, iff09_denom_zero_c_eq_iff); coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(28L)/6(0/0/0)/7(11 names magic=0/0) PASS; 11 Defined / 0 Qed"
   },
   {
    "file": "GaC2_10_EtaContinuation.v",
@@ -417,6 +506,25 @@
    "grading_source": "snapshot-20261113",
    "node_grade": "B",
    "action": "KEEP_VERBATIM"
+  },
+  {
+   "file": "GaC2_10_MtestGeomTail.v",
+   "md5": "5ecedb54c5e49bb619461789c5d6f7a6",
+   "lines": 297,
+   "physical_lines": 296,
+   "gate_node": "C2.10",
+   "gate_verdict": "PASS",
+   "gate_time": "2026-12-03T11:05:41",
+   "theorem_count": 13,
+   "set_typed_definitions": [
+    "d10_mtest_unif_face"
+   ],
+   "statement_face_only": false,
+   "grading_source": "p0p1-surgery-20261203",
+   "node_grade": "B",
+   "file_grade": "B-supply-geom-tail",
+   "action": "MERGED_SUPPLY_P1",
+   "gate_detail": "Merged from supply/y-carrier-campaign-20261115/lanes/c10/; coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(16 names magic=0/0) PASS"
   },
   {
    "file": "GaC2_11_MaxModulusDisk.v",
@@ -738,51 +846,51 @@
   },
   {
    "file": "GaC2_17_StripVerticalAsm.v",
-   "md5": "aa65800c7f00ced53613415660c962b6",
-   "lines": 369,
-   "physical_lines": 369,
+   "md5": "83e0380531e6c9e40ca86611d5732b8c",
+   "lines": 340,
+   "physical_lines": 340,
    "gate_node": "C2.17",
-   "gate_verdict": "RED_GATE7_BLOCKER",
-   "gate_time": "2026-12-02T18:28:45",
+   "gate_verdict": "PASS",
+   "gate_time": "2026-12-03T11:05:41",
    "theorem_count": 4,
    "set_typed_definitions": [
+    "c17_mid_slot",
+    "c17_near_slot",
     "zeta_vert_bound_disj",
     "zeta_strip_uniform",
-    "zeta_strip_cover",
-    "c17_mid_slot",
-    "c17_near_slot"
+    "zeta_strip_cover"
    ],
    "statement_face_only": false,
    "grading_source": "supplement-20261115(per-file)",
    "node_grade": "B",
    "file_grade": "B-residence-slot",
-   "action": "UPDATE_MD5_META_REVERIFY",
-   "gate_detail": "coqc9.3/verify_vo PASS (60bc); PA 15/15 Closed; coqchk RC=0 Axioms:<none>; gate1/4/6 PASS; gate7 BLOCKER-1 RED (gate7_rc=1, driver_rc=0, magic_ml=2/magic_mli=0 on zeta_vert_bound_disj_holds)",
+   "action": "RECAST_BLOCKER1_CLEARED_P0P1",
+   "gate_detail": "BLOCKER-1 CLEARED: zeta_vert_bound_disj recast from dependent-bool sigT to sum (c17_mid_slot s) (c17_near_slot s) + 3 residence theorems Qed->Defined; coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(29L)/6(0/0/0)/7(15 names magic=0/0) PASS",
    "gate7_fingerprint": {
-    "v_md5": "aa65800c7f00ced53613415660c962b6",
+    "v_md5": "83e0380531e6c9e40ca86611d5732b8c",
     "driver_rc": 0,
-    "magic_ml": 2,
+    "magic_ml": 0,
     "magic_mli": 0,
-    "ml_lines": "180-181",
-    "hard_gate_red_held": true
+    "hard_gate_red_held": false,
+    "blocker1_cleared": true
    }
   },
   {
    "file": "GaC2_17_StripVerticalAsm_a.v",
-   "md5": "85b1198d5ee1fcef417ca560e0bf6a76",
+   "md5": "6b8337adfd0a184ed5dcd518dd74daa1",
    "lines": 323,
    "physical_lines": 322,
    "gate_node": "C2.17",
    "gate_verdict": "PASS",
-   "gate_time": "2026-12-02T18:28:45",
+   "gate_time": "2026-12-03T11:05:41",
    "theorem_count": 7,
    "set_typed_definitions": [],
    "statement_face_only": false,
    "grading_source": "supplement-20261115(per-file)",
    "node_grade": "B",
    "file_grade": "B-support",
-   "action": "ADD_ENTRY_REVERIFY",
-   "gate_detail": "coqc9.3/verify_vo PASS (60bc); PA 7/7 Closed; coqchk RC=0 Axioms:<none>; gate1/4/6 PASS; gate7 PASS (driver_rc=0, magic=0/0)"
+   "action": "TRANSPARENTIZED_P1",
+   "gate_detail": "All 7 c17_* lemmas Qed->Defined; coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(7 names magic=0/0, .ml=18227B no explosion) PASS"
   },
   {
    "file": "GaC2_17_StripVerticalAsm_cert.v",
@@ -801,23 +909,32 @@
   },
   {
    "file": "GaC2_18_ZetaDerivBound.v",
-   "md5": "6ffdbeffa4bb6e22efca67fc8597a9a7",
-   "lines": 256,
-   "physical_lines": 255,
+   "md5": "4500ce2e6fe75af0c6f771632d47abf1",
+   "lines": 259,
+   "physical_lines": 258,
    "gate_node": "C2.18",
    "gate_verdict": "PASS",
-   "gate_time": "2026-11-12T06:50:30",
+   "gate_time": "2026-12-03T11:05:41",
    "theorem_count": 0,
    "set_typed_definitions": [
     "consumer_domain",
     "disk_in_consumer",
-    "r_pos_lower",
-    "zeta_deriv_bound"
+    "r_pos_lower"
    ],
    "statement_face_only": true,
    "grading_source": "snapshot-20261113",
    "node_grade": "C",
-   "action": "KEEP_VERBATIM"
+   "action": "MARKED_DO_NOT_CONSUME_P1",
+   "gate_detail": "Added DO-NOT-USE source marker above falsified carrier r_pos_lower (0 external downstream consumers; retained as dependency of supply refutation); coqc9.3/verify_vo PASS (60bc); 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(8 names magic=0/0) PASS",
+   "do_not_consume_carriers": [
+    {
+     "carrier": "r_pos_lower",
+     "status": "MACHINE_FALSIFIED_DO_NOT_CONSUME",
+     "replacement_module": "GaC2_18_ZetaDerivBound_supply.v",
+     "replacement_symbol": "r_pos_lower_reined",
+     "external_downstream_consumers": 0
+    }
+   ]
   },
   {
    "file": "GaC2_18_ZetaDerivBound_cert.v",
@@ -833,6 +950,25 @@
    "grading_source": "snapshot-20261113",
    "node_grade": "C",
    "action": "KEEP_VERBATIM"
+  },
+  {
+   "file": "GaC2_18_ZetaDerivBound_supply.v",
+   "md5": "6b6ea4cc028358ace778e44ff619d044",
+   "lines": 600,
+   "physical_lines": 599,
+   "gate_node": "C2.18",
+   "gate_verdict": "PASS",
+   "gate_time": "2026-12-03T11:05:41",
+   "theorem_count": 13,
+   "set_typed_definitions": [
+    "gaC18_chain_slot"
+   ],
+   "statement_face_only": false,
+   "grading_source": "p0p1-surgery-20261203",
+   "node_grade": "C",
+   "file_grade": "C-supply-closure-refutation",
+   "action": "MERGED_SUPPLY_P1",
+   "gate_detail": "Merged from supply/y-carrier-campaign-20261115/lanes/c18/; coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(16 names magic=0/0) PASS; 13 Defined / 0 Qed; proves gaC18_r_pos_lower_refuted and defines r_pos_lower_reined"
   },
   {
    "file": "GaC2_Iface_Eta.v",
@@ -968,6 +1104,26 @@
    "grading_source": "snapshot-20261113",
    "node_grade": "D",
    "action": "KEEP_VERBATIM"
+  },
+  {
+   "file": "GaC3_Z03_NonzeroLine_race_supply.v",
+   "md5": "50875d8a53f1c0f5d1912aace9c3f756",
+   "lines": 132,
+   "physical_lines": 131,
+   "gate_node": "C3-Z03",
+   "gate_verdict": "PASS",
+   "gate_time": "2026-12-03T11:05:41",
+   "theorem_count": 6,
+   "set_typed_definitions": [
+    "z03s_Hmain4_shape",
+    "z03s_radius_window_face"
+   ],
+   "statement_face_only": false,
+   "grading_source": "p0p1-surgery-20261203",
+   "node_grade": "D",
+   "file_grade": "D-supply-race-slots",
+   "action": "MERGED_SUPPLY_P1",
+   "gate_detail": "Merged from supply/y-carrier-campaign-20261115/lanes/z03/; coqc9.3/verify_vo PASS (60bc); PA Closed; 8-root coqchk RC=0 Axioms:<none>; gate1/4(30L)/6(0/0/0)/7(8 names magic=0/0) PASS"
   }
  ],
  "v4_draft_base": {

@@ -1,13 +1,16 @@
-# y_e1_gamma_nodes/_CoqProject -- single-root listing matching order.txt (53 .v files)
+# y_e1_gamma_nodes/_CoqProject -- single-root listing matching order.txt (60 .v files)
 -Q . ""
 
 GaC2_06_AltMonoFace.v
 GaC2_07_DirichletTestAbel.v
+GaC2_07_AbelTailSupply.v
+GaC2_07_AbelTailSupply_cert.v
 GaC2_07_DirichletTestAbel_cert.v
 GaC2_08_EtaAlg.v
 GaC2_08_EtaConv.v
 GaC2_09_DenomZeroSet_a.v
 GaC2_09_DenomZeroSet_b.v
+GaC2_08_EtaLimit.v
 GaC2_09_DenomZeroSet_c.v
 GaC2_09_DenomZeroSet_d.v
 GaC2_09_DenomZeroSet_e.v
@@ -18,8 +21,10 @@ GaC2_09_DenomZeroSet_i.v
 GaC2_09_DenomZeroSet_j.v
 GaC2_09_DenomZeroSet.v
 GaC2_09_DenomZeroSet_k.v
+GaC2_09_IffAssembly.v
 GaC2_10_EtaContinuation.v
 GaC2_10_EtaContinuation_cert.v
+GaC2_10_MtestGeomTail.v
 GaC2_11_MaxModulusDisk_a.v
 GaC2_11_MaxModulusDisk_b.v
 GaC2_11_MaxModulusDisk_c.v
@@ -45,6 +50,7 @@ GaC2_17_StripVerticalAsm.v
 GaC2_17_StripVerticalAsm_cert.v
 GaC2_18_ZetaDerivBound.v
 GaC2_18_ZetaDerivBound_cert.v
+GaC2_18_ZetaDerivBound_supply.v
 GaC2_Iface_Eta.v
 GaC3_P08_PerronCutoff.v
 GaC3_P08_PerronCutoff_b.v
@@ -54,3 +60,4 @@ GaC3_Z03_NonzeroLine_b.v
 GaC3_Z03_NonzeroLine.v
 GaC3_Z03_NonzeroLine_cert.v
 GaC3_Z03_NonzeroLine_race.v
+GaC3_Z03_NonzeroLine_race_supply.v

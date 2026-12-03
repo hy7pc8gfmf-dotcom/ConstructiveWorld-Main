@@ -1,33 +1,31 @@
-(* ConstructiveWorld-Main - the reverse occlusion of the denominator zero set. *)
+(* ConstructiveWorld-Main - lattice points vanish the eta denominator. *)
 (** * GaC2_09_DenomZeroSet_k: lattice points are denominator zeros.
 
-    Mission.  Node C2-09 (segment C2, slot W1), reverse-occlusion piece.
-      The stem face [denom_zero_real_dir] reads a vanishing denominator as
-      Re s = 1; this piece closes the reverse bite: every lattice point
-      [s_at k] of the stem (s = 1 - (2 pi k) / ln 2) makes the eta
-      denominator [d09_denom] vanish (1 - 2^(1 - s) == 0 at s = s_at k).
-      Route: the window of [s_at k] under [d09_w] is i 2 pi k, so
-      [two_pow_1ms] lands on the lattice exponential [e09_exp_opp_two_pi]
-      (consumed at the index -k).
+    Mission.  Reverse direction of the C2.09 denominator zero-set
+      characterization.  The stem theorem [denom_zero_real_dir] deduces
+      Re s = 1 from a vanishing denominator; this module proves the
+      converse on lattice points: every [s_at k] (s = 1 - (i 2 pi k) / ln 2)
+      makes [d09_denom] vanish (1 - 2^(1 - s) == 0 at s = s_at k).
+      Route: [d09_w (s_at k)] equals [d09_i_two_pi k], so [two_pow_1ms]
+      reduces directly to [d09_exp_i_two_pi_Z k] from [_b].
 
-    Dependencies.  Stdlib [ZArith] + [QArith] (Q ring for [ring]); [CxRealPairCore] + [CxRealPairExpLog]
-      (pair carrier congruence kit); [S02_CauchyComplete], [S03_QExp],
-      [S07_RealSetoidExpLog] (real algebra kit); [GaC2_09_DenomZeroSet_b]
-      ([d09_ln2], [two_pow_1ms], [d09_denom], [d09_two_pi_opp]); the stem
-      [GaC2_09_DenomZeroSet] ([s_at], [d09_w], [d09_inv_ln2]); pieces
-      [_e] + [_f] for the consumed face (root gamma :247-256, byte-exact;
-      provenance ledger with the seat receipt).
+    Dependencies.  Stdlib [ZArith], [QArith.QArith], [QArith.Qring];
+      [CxRealPairCore], [CxRealPairExpLog] (complex pair congruence);
+      [S02_CauchyComplete], [S03_QExp], [S07_RealSetoidExpLog] (real
+      algebra); [GaC2_09_DenomZeroSet_b] ([d09_ln2], [two_pow_1ms],
+      [d09_denom], [d09_i_two_pi], [d09_c_exp_congr], [d09_exp_i_two_pi_Z]);
+      [GaC2_09_DenomZeroSet_d] ([d09_ln2_pos]); [GaC2_09_DenomZeroSet]
+      ([s_at], [d09_w], [d09_inv_ln2]).
 
-    References.  drafts_C2.md C2.09 card (:718-739), roster slot (b)
-      support; GaC2_09_DenomZeroSet_f.v:247-256 (the consumed face);
-      Titchmarsh Ch.1 (architecture only).
+    References.  C2.09 denominator zero-set characterization;
+      [GaC2_09_DenomZeroSet_b] ([d09_exp_i_two_pi_Z]); Titchmarsh Ch.1.
 
-    Constructivity.  Every named construction is carried by [Set]; every
-      statement face is [c_eq] or [real_eq]; zero Sections, zero assumed
+    Constructivity.  Every named construction is carried by [Set]; all
+      statements use [c_eq] or [real_eq]; zero Sections, zero assumed
       constants, zero admitted goals; proofs close under the global context.
 
     Build.  [coqc -native-compiler no -q -Q . "" GaC2_09_DenomZeroSet_k.v]
-      from the flat sandbox directory, thermal guard wrapper. *)
+      from the sandbox directory, thermal guard wrapper. *)
 
 Require Import CxRealPairCore.
 Require Import CxRealPairExpLog.
@@ -37,12 +35,11 @@ Require Import S07_RealSetoidExpLog.
 Require Import GaC2_09_DenomZeroSet_b.
 Require Import GaC2_09_DenomZeroSet_d.
 Require Import GaC2_09_DenomZeroSet.
-Require Import GaC2_09_DenomZeroSet_f.
 From Stdlib Require Import ZArith.
 From Stdlib Require Import QArith.QArith QArith.Qring.
 
 (* ===================================================================== *)
-(* Section 1. The pair algebra helpers of the reverse occlusion.          *)
+(* Section 1. Complex pair algebra helpers.                               *)
 (* ===================================================================== *)
 
 Lemma k09_c_opp_opp : forall z : Cx, c_eq (c_opp (c_opp z)) z.
@@ -150,20 +147,14 @@ Lemma k09_pow_lattice : forall k : Z, c_eq (two_pow_1ms (s_at k)) c_one.
 Proof.
   intro k.
   apply (c_eq_trans _ (c_exp (d09_w (s_at k)))).
-  - exact (c_eq_refl (two_pow_1ms (s_at k))).
-  - apply (c_eq_trans _ (c_exp (real_zero, real_opp (d09_two_pi (Z.opp k))))).
-    + apply d09_c_exp_congr.
-      apply (c_eq_trans _ (d09_i_two_pi k)).
-      * exact (k09_w_lattice k).
-      * unfold c_eq, d09_i_two_pi. split.
-        -- apply real_eq_refl.
-        -- (* d09_two_pi k == real_opp (d09_two_pi (Z.opp k)), via the
-              index negation face and the double-negation cancel at Re *)
-           apply (real_eq_trans _ (real_opp (real_opp (d09_two_pi k)))).
-           ++ exact (real_eq_sym _ _ (k09_opp_opp (d09_two_pi k))).
-           ++ apply RealSetoid.real_eq_opp_compat.
-              exact (real_eq_sym _ _ (d09_two_pi_opp k)).
-    + exact (e09_exp_opp_two_pi (Z.opp k)).
+  - (* two_pow_1ms unfolds definitionally to c_exp (d09_w (s_at k)) *)
+    exact (c_eq_refl (two_pow_1ms (s_at k))).
+  - apply (c_eq_trans _ (c_exp (d09_i_two_pi k))).
+    + (* transport c_exp along d09_w (s_at k) == d09_i_two_pi k *)
+      apply d09_c_exp_congr.
+      exact (k09_w_lattice k).
+    + (* direct call to the Z-indexed lattice exponential in _b *)
+      exact (d09_exp_i_two_pi_Z k).
 Defined.
 
 (* ===================================================================== *)
