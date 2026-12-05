@@ -1226,3 +1226,12 @@ cwb_wall_hstep_strip.v
 cwb_wall_hstep_closed.v
 cwb_wall_hwin_track.v
 cwb_wall_hwin_closed.v
+cwb_wall_outer_ppow.v
+cwb_wall_outer_strip_base.v
+cwb_wall_outer_strip_q0.v
+cwb_wall_outer_strip_q1.v
+cwb_wall_outer_strip_q2.v
+cwb_wall_outer_strip_q3.v
+cwb_wall_outer_strip1024.v
+cwb_wall_outer_window.v
+cwb_wall_rs12_closed.v
