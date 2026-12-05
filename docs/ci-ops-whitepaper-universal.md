@@ -3,7 +3,7 @@
 > **适用域**：ConstructiveWorld 生态全部代码仓（Main／Set／rocqwash／rocq-pi-leibniz 及后续仓）。
 > **单源声明**：本文件为 CI 运维通用原则与约束的唯一措辞源——各仓数据文档（ci-ops-data.json 等）引用本文件原则·禁各处改写。修订只改本文件。
 > **依据**：近期 CI 修复实战蒸馏（20261114-17·SL/P7/y-carrier/vo-gap/attest 重铸/runner 管理/桥劫持/NETRED 等全波次）。
-> **修订**：**20261202 v1.9（四份历史交接判例蒸馏补齐）——§1/§2 补 Main 仓 W3 重类豁免成对改写机制（`w3_heavy_exempt.txt`＋`w3_skip_filter.py` 与 `reconcile JSON` 对账层同步保 `gate2` R2/R4）及多席共灶炉队列权归属（`serial-rerun` 禁盲目互抢取消）；§4 补 GitHub API commit 剥尾换行与离线重建边界（`POST /git/commits` 云端自铸不可离线对齐，须走绕桥 `fetch` 复活窗或对象级喂镜）及镜像仓 `git hash-object --no-filters` 守卫；§5 补推岸与 API 对账硬断言（推前 40 位 sha 断言、`/pulls/{n}/files` 对表终 head、`--no-filters`、`ls-tree` 剥前缀、fork-PR `contents API` 必传完整 sha、fork-差集手术通道与强分支保护分流）；§9 步 6 并列注释面禁 R 号与日期字面，文末补 basename 碰撞与负发现全量枚举律及本机 Git Bash `ugrep` shim 避坑。** **20261202 v1.8（双仓正典边界宪法化校准）——新增 §0「Main 仓 vs Set 仓正典与约束边界总则（不可混为一谈）」**：明确区分 Set 仓（零 Prop 泄露·`gate6`/`gate7` 现役爆红·例外册为空·单树·五工作流+KB108 闭包指纹+串行 coqchk·`enforce_admins=True` 强分支保护禁直推 main）与 Main 仓（存量 Prop 泄露按例外登记册豁免不追溯·新增收紧可能不豁免·双树 `Live+vo`·`coq93.yml`+`PBLD_AUTO_BASE`+K-lane+镜像桥），全篇各节按仓域适用；同步升级 §18 仲裁表与双复刻库 `repo_scope` 标注。 **20261202 v1.7（双库复核消融冲突闭合版）——§1 增 Main（`PBLD_AUTO_BASE=1`）vs Set（镜像播种＋源 md5 闭包指纹 SKIP）三捷径②双实现对齐注；§5/§9 补强分支保护仓（`enforce_admins=true` 如 Set 禁直推 main 须走 side branch+PR）分流；§7 勘误 `ci-ops-data.json` 悬空指针→实存 `rocqwash/docs/ci-triage-table.json`；§8 补 `coqc` 编译端 `-bytecode-compiler yes` 扩覆（20261130 4×）与跨旗 `.vo` digest 不相容禁忌（切旗须单代全建禁混代）；新增 §18 跨代/跨文档口径统一仲裁表（六大冲突终审：Rocq 9.3/60bc、并发三档 2/3/8、温控四层 TL98/98fast、Defined vs Qed、字节码双端+单代、main/PR 并发与推岸双道）**。 **20261201 v1.6——新增 §15 `vm_compute` 映射内重复重算禁令（`let` 单次共享绑定律·Set CI PR#96 #41/#42 实证 22s vs 97–202min 撞 6h/12h 超时墙·100×–250×）＋§16 CI 构建循环早停律（fail-fast·#41 首红 18min 后空磨 11.5h 判例＋跨平台显式 `timeout-minutes` 禁留 360min 暗帽）＋§17 PR 航道并发覆盖律（main `cancel-in-progress: false` vs PR 顶层 PR 级 `cancel-in-progress: true` 不对称隔离·#42 过时炉霸机判例＋Preflight 改本地 `git diff` 消 HEAD 竞态 #43–#45＋Self-heal 静态未定义名预检 #59–#62）**；§2 故障模式分类学补三行。 20261120 v1.4——新增 §10 认证并行化可移植性边界（K-lane 轮转分片禁用·admit 边界异常双实证）＋§11 gate7 per-module 帽的名字数分档盲区（LW3FamScale 判例·显式 --timeout 正形）＋§12 摘除三步正形（源件+注册面+镜像·注册面行残留=覆盖断言红判例）＋§13 watch 驱动本机直调（NETRED 免疫·checkout 型三连死判例）＋§14 自愈边界铁令落卷（非瞬态红 rerun 无效分类）。 20261121 v1.5——§12 升四步（扫面副本摘除·目录扫面型 build 试编惰性面判例 a42275b）＋§9 步 8.5 三暗礁（桥自 fetch／sha 拒发／挂 ref 通告）。
+> **修订**：**20261205 v1.11（新增 §20）——vo 信任缓存准入裁定：逐件自证与炉级绿解耦（SKIP 合法性=内容寻址逐件事实·coqc rc=0+60bc 头=逐件内核收讫·侧车在场=rc=0 证书·树级认证仍由全绿炉授予且 coqchk 全树扫描对缓存喂入件追溯授予；导出通道 manifest+always() 部分缓存发布·收割四门准入 harvest_vo_cache.sh·社区惯例对齐 ccache/Bazel/Gradle/Nix/BuildKit「编译成功即缓存」）。 **20261202 v1.10（20261204 增补 §19）（四份历史交接判例蒸馏补齐）——§1/§2 补 Main 仓 W3 重类豁免成对改写机制（`w3_heavy_exempt.txt`＋`w3_skip_filter.py` 与 `reconcile JSON` 对账层同步保 `gate2` R2/R4）及多席共灶炉队列权归属（`serial-rerun` 禁盲目互抢取消）；§4 补 GitHub API commit 剥尾换行与离线重建边界（`POST /git/commits` 云端自铸不可离线对齐，须走绕桥 `fetch` 复活窗或对象级喂镜）及镜像仓 `git hash-object --no-filters` 守卫；§5 补推岸与 API 对账硬断言（推前 40 位 sha 断言、`/pulls/{n}/files` 对表终 head、`--no-filters`、`ls-tree` 剥前缀、fork-PR `contents API` 必传完整 sha、fork-差集手术通道与强分支保护分流）；§9 步 6 并列注释面禁 R 号与日期字面，文末补 basename 碰撞与负发现全量枚举律及本机 Git Bash `ugrep` shim 避坑。** **20261202 v1.8（双仓正典边界宪法化校准）——新增 §0「Main 仓 vs Set 仓正典与约束边界总则（不可混为一谈）」**：明确区分 Set 仓（零 Prop 泄露·`gate6`/`gate7` 现役爆红·例外册为空·单树·五工作流+KB108 闭包指纹+串行 coqchk·`enforce_admins=True` 强分支保护禁直推 main）与 Main 仓（存量 Prop 泄露按例外登记册豁免不追溯·新增收紧可能不豁免·双树 `Live+vo`·`coq93.yml`+`PBLD_AUTO_BASE`+K-lane+镜像桥），全篇各节按仓域适用；同步升级 §18 仲裁表与双复刻库 `repo_scope` 标注。 **20261202 v1.7（双库复核消融冲突闭合版）——§1 增 Main（`PBLD_AUTO_BASE=1`）vs Set（镜像播种＋源 md5 闭包指纹 SKIP）三捷径②双实现对齐注；§5/§9 补强分支保护仓（`enforce_admins=true` 如 Set 禁直推 main 须走 side branch+PR）分流；§7 勘误 `ci-ops-data.json` 悬空指针→实存 `rocqwash/docs/ci-triage-table.json`；§8 补 `coqc` 编译端 `-bytecode-compiler yes` 扩覆（20261130 4×）与跨旗 `.vo` digest 不相容禁忌（切旗须单代全建禁混代）；新增 §18 跨代/跨文档口径统一仲裁表（六大冲突终审：Rocq 9.3/60bc、并发三档 2/3/8、温控四层 TL98/98fast、Defined vs Qed、字节码双端+单代、main/PR 并发与推岸双道）**。 **20261201 v1.6——新增 §15 `vm_compute` 映射内重复重算禁令（`let` 单次共享绑定律·Set CI PR#96 #41/#42 实证 22s vs 97–202min 撞 6h/12h 超时墙·100×–250×）＋§16 CI 构建循环早停律（fail-fast·#41 首红 18min 后空磨 11.5h 判例＋跨平台显式 `timeout-minutes` 禁留 360min 暗帽）＋§17 PR 航道并发覆盖律（main `cancel-in-progress: false` vs PR 顶层 PR 级 `cancel-in-progress: true` 不对称隔离·#42 过时炉霸机判例＋Preflight 改本地 `git diff` 消 HEAD 竞态 #43–#45＋Self-heal 静态未定义名预检 #59–#62）**；§2 故障模式分类学补三行。 20261120 v1.4——新增 §10 认证并行化可移植性边界（K-lane 轮转分片禁用·admit 边界异常双实证）＋§11 gate7 per-module 帽的名字数分档盲区（LW3FamScale 判例·显式 --timeout 正形）＋§12 摘除三步正形（源件+注册面+镜像·注册面行残留=覆盖断言红判例）＋§13 watch 驱动本机直调（NETRED 免疫·checkout 型三连死判例）＋§14 自愈边界铁令落卷（非瞬态红 rerun 无效分类）。 20261121 v1.5——§12 升四步（扫面副本摘除·目录扫面型 build 试编惰性面判例 a42275b）＋§9 步 8.5 三暗礁（桥自 fetch／sha 拒发／挂 ref 通告）。
 > 20261119 v1.3——新增 §8 coqchk 字节码旗定律（vm_compute 咬合证明的内核复核必修旗·双机双实证·有界组验正形）；§1 第三捷径（字节码旗）适用面自 build 正式扩展到 coqchk 复核面。
 > 20261118 v1.2——§1 重写为正典形态（run#94 参照炉·种子链闭环·PBLD_AUTO_BASE 正形）＋档案保护条款；§2 三新故障模式对齐（skip-regression 三分类）；用户令「#94 最快三捷径规范入册·与不一致处对齐」。v1.1 原表述（mtime fingerprint 为 Build 捷径主形）经 run#107 实证勘误：mtime -nt 在 checkout 落盘序下不可靠·生成失效模式（AUTO_BASE）才是正形。
 
@@ -273,3 +273,38 @@
 | **⑥ 双仓正典边界与制度分流（Main 仓 ≠ Set 仓·详 §0）** | 两仓规则混用或跨仓套用豁免 | **严禁混为一谈（见 §0 七维边界总表）**：①**Prop 泄露**：Set 仓零泄露（`gate6`/`gate7` 现役爆红·例外册为空·Main 豁免绝不适用 Set），Main 仓存量豁免不追溯/新增收紧（无现役 `gate6`/`gate7`）；②**树形**：Main 双树(`Live+vo`) vs Set 单树(`Live`)；③**三捷径② & coqchk**：Main 用 `PBLD_AUTO_BASE=1`+K-lane 并行，Set 用 KB108 闭包指纹 SKIP+串行 `ci_coqchk_live.sh`；④**并发取消**：`main` 持 `false`，PR 顶层配 PR 级 `true`；⑤**推岸**：Set 仓 `enforce_admins=True` 物理禁直推 main 必走 PR，Main 仓绕镜像桥直推必步 8.5 喂镜；⑥**机读分诊表**：现役正本=`rocqwash/docs/ci-triage-table.json` |
 
 
+## §19 Windows 并发 coqchk 缺陷对策、coqdep ARG_MAX 分批律与并集落岸反查律（v1.10 20261204 新增·Set 仓批量落岸判例）
+
+**判例一·coqdep ARG_MAX 静默降级律（构建预检+复核装箱双消费点）**：整树单命令行 `coqdep`（825 文件）超 Windows CreateProcess 32K 墙（rc=126 `Argument list too long`）→ CI 构建预检**静默降级**为单令牌 SKIP（无闭包指纹）→ 旧代同命名 `.vo` 影子逃检直达 gate7 `inconsistent assumptions`（Set CI (main) #13/#15 与 PR 航道 #54 三连实证，`Arch_ToyR_03` 案）。**修复**：coqdep 分批调用（batch=150）拼接输出=逐件等价图（本地实证 dep_rc=0/826 行/0 missing）；任批非零仍走 fail-loud 降级路径。凡脚本以单命令行消耗全树文件列表处，一律同款分批。
+
+**判例二·Windows 并发 coqchk 缺陷对策套件（coqchk 并行移植正形·20261119 回退案翻案）**：20261119 K 道轮转+`-admit` 版本在单共享树上并发触发「missing dep zzm2_qpoly」异常而回退串行——Main 20261019 已三重实证同族病根为 **Windows 并发 coqchk mmap 共享加载竞态 + Defender 扫描窗口碰撞**，非分片语义问题。并行移植必带 Main v3 全套对策：①每道私有 `.vo` 拷贝（破共享）②扫描排水 4 遍（读空 Defender 队列）③45s/道错峰+道级 USER 隔离+PID 显式收集+心跳+单道重试；`-admit` 全面退役（每道真实闭包核验自身目标集）；装箱=cost-LPT 闭包装箱（cost 表缺席 fail-open 计数）。Set 移植版落地于本地分支 `ci-coqchk-parallel-10`（SET_CHK_JOBS=10=Main−2·干验 10 道 88/89）。
+
+**判例三·python3 解析序 WindowsApps stub 陷阱**：`command -v python3` 探到 `WindowsApps` 商店别名（实跑 rc=49 空转）——脚本 Python 解析序必须 **`python` 优先 + WindowsApps 路径排除**，否则打包器静默空转（PCHK-PACK-FAIL 零 stderr 实证）。
+
+**判例四·并集落岸反查律（被删名消费者反查）**：双供给 lane 并集落岸，分歧件取新版前必须反查**被删/改名定义在对方树与合并树的全部消费者**——实证：`piu_zz_tau_enclosure_bank2` 取 wave-2 版删除 3 个 window 引理 → wave-1 独有的 `bank3` 悬空（`low_window` not found，#15 构建红）。**严格超集回退=零破坏正形**（回退前证 only-in-新版=∅；bank2 572⊇569 回退后 bank3 13s/UpReqIndex 15s 全绿）。
+
+**判例五·gate7 Set 值桥例陷阱（可转换桥退出认证面）**：跨域转换桥（原拼写 `:=` 显式形）若以顶层 `Example` 落在认证树，且其陈述落在 **Set 值型类字段拼写**（req/le 类字段投影）上——**必入提取面且每桥恰 1 处 `Obj.magic`**（`Qed` 只擦除 Prop，无效；实证 `names=33 rc=0 magic=4/0`，#19 红）。正形=机器见证退出认证面：一次性桥驱动 rc=0 存档回执 + 树内指针注释。
+
+**判例六·gate4 注释三小律**：①日期戳紧凑（20261204）与虚线（2026-12-04）双形态全命中硬族——注释零日期；②相邻注释块无空行分隔=连排合并计量（头注 27+31 连排量 60 红）——块间留空行且重写头注后整文件注释配平复核；③编译 rc 禁从管道 tail 后取值（`cmd | tail; echo $?` 取的是 tail 的 rc——独立取值或落日志后检）。
+
+**判例七·PR 航道旧炉处理**：直推落岸后原 PR 炉子（旧 SHA）若在飞即成冗余——按 SHA 判定后取消（HTTP 202/409 均为终态），runner 让位主树认证炉；PR 本体关闭时必须带落岸披露评（落地清单/延后清单/认证指向）。
+
+## §20 vo 信任缓存准入裁定：逐件自证与炉级绿解耦（v1.11 20261205 新增·Set 仓 #25 判例）
+
+> **裁定**：信任缓存的成员资格是**内容寻址的逐件事实**，与「整炉 CI 是否全绿」**解耦**。凡冷编产物（CI 或本地·红炉或绿炉）满足下列四门即可入信任缓存并供下轮三捷径 SKIP；全绿炉的职能保留在**树级认证**（coqchk/gate2/gate7 全树裁决），且因 coqchk 每次全绿炉扫描**全树**（含缓存喂入件），缓存件在下一次全绿炉自动获得追溯内核认证——体系自愈，单件无须等待炉绿。
+
+**四门准入（`scripts/harvest_vo_cache.sh` 机械执行·缺一即拒）**：
+| 门 | 判据 | 对策先例 |
+|---|---|---|
+| G1 own-md5 | 产物侧车首令牌 == 现树 `.v` md5 | 内容寻址本体（run-67 陈影影子案：代际指纹强制） |
+| G2 头魔数 | `.vo` 前 8 字节 == `436f7121000160bc`（9.3） | 跨代禁入（20261102 换基律） |
+| G3 注册行 | stem 在 order.txt 有行 | #220 注册面外 vo 冻结案（inconsistent assumptions） |
+| G4 侧车在场 | 编译时侧车存在且 own-md5 合 G1 | 侧车只在 rc=0 落盘＝**侧车在场即 rc=0 证书**；无侧车=未证明，拒 |
+
+**入树卫生**：幽灵清册（.vo 无 .v 即删）＋未注册清册（stem 无行即删）双清册随收割执行（与 CI seed 步同款规则本地化）；台账逐件一行（wash 批台账律同款）。
+
+**导出通道（yml）**：`gen_vo_harvest_manifest.py` 逐件记录 名/v-md5/vo-md5/60bc 头/侧车/注册位 六事实 → `vo-trust-cache-set-windows` 发布条件 `success()`→`always()`，路径加 `*.vobuild.md5`＋manifest——**红炉发布部分缓存**（manifest 声明逐件指纹事实），收割方走四门准入。绿炉行为不变。
+
+**社区惯例对齐**：ccache/sccache、Bazel 远程缓存、Gradle build cache、Nix store、Docker BuildKit 层缓存均为「编译单元成功即缓存·内容寻址·与整条流水裁决无关」；社区唯一附加谨慎＝跨机共享缓存须完整性/来源校验（缓存投毒供应链面）＝本裁定 G1–G4。本生态另加 coqchk 追溯全树复核，比社区惯例保守一档。**正形反例（禁）**：`if: success()` 只传 `.vo` 不传侧车＝低于社区惯例（20261205 前旧态·已改）。
+
+**Set 仓判例（#25·run 47446595551）**：冷编在 order 倒置处红掉，但其前段约 90+ 件 rc=0 产物为逐件自证合格缓存件——旧规下被 `success()` 丢弃，下炉全部从零重编（约 90 件×分钟级＝小时级浪费）；新规下经四门收割入 dev 信任缓存，下炉 SKIP。**收割时机律**：候选源炉必须**死透**（watcher 终态）再收割——在编工作区有半写件且与炉争资源（EXIT=127 挤压律同源）。
