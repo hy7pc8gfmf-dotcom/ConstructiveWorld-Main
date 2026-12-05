@@ -1,5 +1,5 @@
 # probe-ynodes-rocq93-hosted.yml — hosted-runner CI lane for the y-E1 gamma node
-# deposit (y_e1_gamma_nodes/, waves 1-5: 136 .v files, 31 PASS-gated verdicts).
+# deposit (y_e1_gamma_nodes/, v4: 53 pure GaC .v files; kbgamma deduplicated).
 # Same rationale as probe-rocq93-hosted.yml: the upstream furnace cannot checkout
 # fork-origin PR merge refs and the fork has no self-hosted runner, so this lane
 # runs on a GitHub-hosted ubuntu runner. coqdep the FULL dependency graph (node
@@ -54,20 +54,9 @@ jobs:
             ls *.v | sort > /tmp/nodes.txt
             echo "[y] node files: $(wc -l < /tmp/nodes.txt)"
             SEG=../attn/kbgamma_20261108
-            # Basename collisions across mapped dirs are fatal at import time in
-            # Rocq 9.3 ("Required library X matches several files in path" once
-            # two same-named .vo exist). seg_C1/seg_C2/seg_C3 carry byte-identical
-            # copies of CxRealPairCore.v and CxRealPairExpLog.v (md5 fa7ec759de /
-            # fd483f5bad). Arg-list pruning does NOT help: coqdep resolves imports
-            # against the -Q load path, pulls the on-disk twins back in as dep
-            # targets and they build second .vo again (run #3, same 60 FAILs).
-            # Remove the seg_C1/seg_C3 twin sources from the throwaway checkout so
-            # exactly one .vo can ever exist per name; seg_C2 keeps the instances
-            # the probe roots face uses (and which run #1 proved compatible).
-            # This must happen BEFORE the ls sweeps below (run #4: rm after ls
-            # left the twins in the scan lists and coqdep died on the missing
-            # files with "No such file or directory").
-            rm -f $SEG/seg_C1/CxRealPairCore.v $SEG/seg_C1/CxRealPairExpLog.v $SEG/seg_C3/CxRealPairCore.v $SEG/seg_C3/CxRealPairExpLog.v
+            # v4: CxRealPairCore.v and CxRealPairExpLog.v are deduplicated in-repo
+            # (canonical copies in seg_C1; seg_C2/seg_C3 twins removed) and
+            # GaC2_03_d_probe.v is quarantined out of seg_C2.
             ls $SEG/seg_C1/*.v > /tmp/segc1.txt
             ls $SEG/seg_C2/*.v > /tmp/segc2.txt
             ls $SEG/seg_C3/*.v > /tmp/segc3.txt

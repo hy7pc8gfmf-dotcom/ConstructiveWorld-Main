@@ -169,40 +169,37 @@ Definition sq (x : Real) : Real := real_mult x x.
 (* face).                                                                *)
 Definition c_scale' (a x : Real) : Real := real_mult a x.
 
-(* The C2-16 band consumption carrier (the sketch disjunction row: the   *)
-(* draft L-obligation discharged here on the actual C2-16 face).  Two    *)
-(* branches - the (b) mid band and the (c) near-one window band - each   *)
-(* carrying its band witness bundle inside the branch (the C2-10         *)
-(* compound-existence precedent); the (a) band enters through this       *)
-(* node's own uniform face.                                              *)
+(* The two branch slot carriers of [zeta_vert_bound_disj]: the mid band  *)
+(* and the near-one window band, each carrying its witness bundle.       *)
+Definition c17_mid_slot (s : Cx) : Set :=
+  sigT (fun t : Real =>
+    sigT (fun Ht2 : real_le (real_const (2#1)) t =>
+      sigT (fun Ht1 : real_lt real_one t =>
+        sigT (fun Hlogpos : real_lt real_zero (log_t t Ht1) =>
+          sigT (fun C1 : Real =>
+            sigT (fun Hs1 : real_le real_one (cRe s) =>
+              sigT (fun Hs2 : real_le (cRe s) (real_const (2#1)) =>
+                zeta_vert_mid nat_real_pos t Ht2 Ht1 Hlogpos C1 s Hs1 Hs2))))))).
+
+Definition c17_near_slot (s : Cx) : Set :=
+  sigT (fun t : Real =>
+    sigT (fun Ht1 : real_lt real_one t =>
+      sigT (fun Hlogpos : real_lt real_zero (log_t t Ht1) =>
+        sigT (fun c_win : Real =>
+          sigT (fun C2 : Real =>
+            sigT (fun Hwin : real_le (real_plus real_one
+                     (real_opp (c_scale' c_win
+                        (real_inv_pos (log_t t Ht1) Hlogpos))))
+                    (cRe s) =>
+              sigT (fun Hslt : real_lt (cRe s) real_one =>
+                zeta_vert_near1 nat_real_pos t Ht1 Hlogpos c_win C2 s
+                  Hwin Hslt))))))).
+
+(* The C2-16 band consumption carrier as a direct Set sum of the two     *)
+(* branch bundles (mid band on [inl], near-one window on [inr]),         *)
+(* avoiding dependent-bool [sigT] branching at extraction.               *)
 Definition zeta_vert_bound_disj (s : Cx) : Set :=
-  sigT (fun b : bool =>
-    match b with
-    | true =>
-        sigT (fun t : Real =>
-          sigT (fun Ht2 : real_le (real_const (2#1)) t =>
-            sigT (fun Ht1 : real_lt real_one t =>
-              sigT (fun Hlogpos : real_lt real_zero (log_t t Ht1) =>
-                sigT (fun C1 : Real =>
-                  sigT (fun Hs1 : real_le real_one (cRe s) =>
-                    sigT (fun Hs2 : real_le (cRe s) (real_const (2#1)) =>
-                      zeta_vert_mid nat_real_pos t Ht2 Ht1 Hlogpos C1 s
-                        Hs1 Hs2)))))))
-    | false =>
-        sigT (fun t : Real =>
-          sigT (fun Ht1 : real_lt real_one t =>
-            sigT (fun Hlogpos : real_lt real_zero (log_t t Ht1) =>
-              sigT (fun c_win : Real =>
-                sigT (fun C2 : Real =>
-                  sigT (fun Hwin : real_le
-                          (real_plus real_one
-                             (real_opp (c_scale' c_win
-                                (real_inv_pos (log_t t Ht1) Hlogpos))))
-                          (cRe s) =>
-                    sigT (fun Hslt : real_lt (cRe s) real_one =>
-                      zeta_vert_near1 nat_real_pos t Ht1 Hlogpos c_win C2 s
-                        Hwin Hslt)))))))
-    end).
+  sum (c17_mid_slot s) (c17_near_slot s).
 
 (* ===================================================================== *)
 (* Section 2. The two named statements (sketch-verbatim names).           *)
@@ -245,32 +242,6 @@ Definition zeta_strip_cover
 (* by 2 through its N = 0 face; the denominator corridor is the C2-08   *)
 (* modulus-algebra route slot; the inverse algebra and the forward      *)
 (* monotone chain close the card chain factor by factor.                *)
-
-(* The two branch slot carriers of [zeta_vert_bound_disj]; each is       *)
-(* definitionally the matching full branch bundle of the disjunction.   *)
-Definition c17_mid_slot (s : Cx) : Set :=
-  sigT (fun t : Real =>
-    sigT (fun Ht2 : real_le (real_const (2#1)) t =>
-      sigT (fun Ht1 : real_lt real_one t =>
-        sigT (fun Hlogpos : real_lt real_zero (log_t t Ht1) =>
-          sigT (fun C1 : Real =>
-            sigT (fun Hs1 : real_le real_one (cRe s) =>
-              sigT (fun Hs2 : real_le (cRe s) (real_const (2#1)) =>
-                zeta_vert_mid nat_real_pos t Ht2 Ht1 Hlogpos C1 s Hs1 Hs2))))))).
-
-Definition c17_near_slot (s : Cx) : Set :=
-  sigT (fun t : Real =>
-    sigT (fun Ht1 : real_lt real_one t =>
-      sigT (fun Hlogpos : real_lt real_zero (log_t t Ht1) =>
-        sigT (fun c_win : Real =>
-          sigT (fun C2 : Real =>
-            sigT (fun Hwin : real_le (real_plus real_one
-                     (real_opp (c_scale' c_win
-                        (real_inv_pos (log_t t Ht1) Hlogpos))))
-                    (cRe s) =>
-              sigT (fun Hslt : real_lt (cRe s) real_one =>
-                zeta_vert_near1 nat_real_pos t Ht1 Hlogpos c_win C2 s
-                  Hwin Hslt))))))).
 
 Theorem zeta_strip_uniform_holds :
   forall (eps_lb delta : Real) (Hep : real_lt real_zero eps_lb)
@@ -327,7 +298,7 @@ Proof.
                Hle2 H12le HA Hv2).
   - apply (RealSetoid.real_eq_le _ _).
     exact (real_eq_sym _ _ (c17_target_eq (real_const (2#1)) B)).
-Qed.
+Defined.
 
 (* The pointwise branch residence: the two mother band faces as the      *)
 (* guarded slot carriers, selected by the band-point split slot.        *)
@@ -341,9 +312,9 @@ Theorem zeta_vert_bound_disj_holds :
 Proof.
   intros s Hmid Hnear Hsplit.
   destruct Hsplit as [Hlt | Hge].
-  - exact (existT _ false Hnear).
-  - exact (existT _ true Hmid).
-Qed.
+  - exact (inr Hnear).
+  - exact (inl Hmid).
+Defined.
 
 (* The (c) cover residence: the pointwise lift of the branch residence   *)
 (* over the consumption band 0 <= Re s <= 2, threading the carrier's     *)
@@ -366,4 +337,4 @@ Proof.
   - exact (Hmid s Hs2).
   - exact (Hnear s).
   - exact (Hsplit s Hs0).
-Qed.
+Defined.

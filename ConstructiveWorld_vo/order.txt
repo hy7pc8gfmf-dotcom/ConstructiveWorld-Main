@@ -521,7 +521,8 @@ LW3ExpNegLB.v#R137-4de8e8
 LW3GenFill.v#R137-8ef136
 LW3CondSep.v#R137-35e400
 LW0PiIrrational.v#R150-40656c
-LW2TrigBridge.v#R152-TBR880
+LW2TrigBridge_cert.v#R233-c0755966
+LW2TrigBridge.v#R152-86bbde33-TBR880
 LW0MLicBridge.v#R162-c214b9
 LW0LicAdapt.v#R137-fe82af
 Local/LW0LeibSeparation.v#R160-eb42d3
@@ -1490,3 +1491,13 @@ cwb_wall_hstep_strip.v#U1-28ab68
 cwb_wall_hstep_closed.v#U1-28ab68
 cwb_wall_hwin_track.v#U1-28ab68
 cwb_wall_hwin_closed.v#U1-28ab68
+cwb_wall_outer_ppow.v#U1-8523ae
+cwb_wall_outer_strip_base.v#U1-8523ae
+cwb_wall_outer_strip_q0.v#U1-8523ae
+cwb_wall_outer_strip_q1.v#U1-8523ae
+cwb_wall_outer_strip_q2.v#U1-8523ae
+cwb_wall_outer_strip_q3.v#U1-8523ae
+cwb_wall_outer_strip1024.v#U1-8523ae
+cwb_wall_outer_window.v#U1-8523ae
+cwb_wall_rs12_closed.v#U1-8523ae
+cwb_wall_cp89_closed.v#U1-014a1c

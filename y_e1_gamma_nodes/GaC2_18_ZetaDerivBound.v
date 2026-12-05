@@ -207,6 +207,9 @@ Definition disk_in_consumer
 (* distance algebra give the radius witness as half the zero-set         *)
 (* distance with the explicit lower bound; the ball geometry then        *)
 (* replays the consumer-domain algebra along the disk.                   *)
+(* DO NOT USE DIRECTLY: machine-falsified at center [s0 = c_one]         *)
+(* ([gaC18_r_pos_lower_refuted]); use [r_pos_lower_reined] in            *)
+(* [GaC2_18_ZetaDerivBound_supply] instead.                              *)
 Definition r_pos_lower
   (T c : Real) (HT : real_le (real_const (2#1)) (t_cap T))
   (HT1 : real_lt real_one (t_cap T))

@@ -351,4 +351,4 @@ Proof.
                             + projT1 d09_ln2 n * projT1 (cIm s) n)))).
     + exact Hep.
     + exact HTle.
-Qed.
+Defined.

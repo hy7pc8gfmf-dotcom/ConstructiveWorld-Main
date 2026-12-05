@@ -479,6 +479,7 @@ LW3GenFill.v
 LW3CondSep.v
 LW0LicAdapt.v
 LW0PiIrrational.v
+LW2TrigBridge_cert.v
 LW2TrigBridge.v
 Local/LW0LeibSeparation.v
 LW6CosZeroQuant.v
@@ -1225,3 +1226,13 @@ cwb_wall_hstep_strip.v
 cwb_wall_hstep_closed.v
 cwb_wall_hwin_track.v
 cwb_wall_hwin_closed.v
+cwb_wall_outer_ppow.v
+cwb_wall_outer_strip_base.v
+cwb_wall_outer_strip_q0.v
+cwb_wall_outer_strip_q1.v
+cwb_wall_outer_strip_q2.v
+cwb_wall_outer_strip_q3.v
+cwb_wall_outer_strip1024.v
+cwb_wall_outer_window.v
+cwb_wall_rs12_closed.v
+cwb_wall_cp89_closed.v

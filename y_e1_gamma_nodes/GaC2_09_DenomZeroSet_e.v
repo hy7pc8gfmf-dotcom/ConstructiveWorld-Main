@@ -22,7 +22,9 @@
       L11/L12 concretizations; the v16 receipt section VII casting spec.
     Constructivity.  Every named construction is carried by [Set]; zero
       Sections, zero assumed constants, zero admitted goals; every
-      proof closes under the global context.
+      proof closes under the global context.  Fix-wave revision:
+      statement predicate faces recast Set-sorted (QltT/QleT'), witness
+      of e09_round_abs rerouted to stdlib Qfloor (prod-in-Prop cure).
     Build.  [coqc -native-compiler no -q -Q <certified vo tree> ""
       -Q <build dir> "" GaC2_09_DenomZeroSet_e.v]; flat build
       directory, acceptance via 50_toolkit/accept_node.py. *)
@@ -51,7 +53,7 @@ Require Import GaC2_09_DenomZeroSet_b.
 Require Import GaC2_09_DenomZeroSet_c.
 Require Import GaC2_09_DenomZeroSet_d.
 From Stdlib Require Import ZArith.
-From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qring.
+From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qring QArith.Qround.
 From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Arith.Arith Lia.
 Local Open Scope Q_scope.
@@ -210,37 +212,52 @@ Proof. intros m x. reflexivity. Qed.
 
 Definition e09_rat_approx (x : Real)
   : sigT (fun q : Q => sigT (fun N0 : nat => forall n : nat,
-      (N0 <= n)%nat -> Qle (Qabs (projT1 x n - q)) (1 / 64)%Q)).
+      (N0 <= n)%nat -> QltT (Qabs (projT1 x n - q)) (1 / 64)%Q)).
 Proof.
   destruct x as [u Hu].
   assert (Hq : Qlt 0 (1 / 64)) by (unfold Qlt; simpl; lia).
   destruct (Hu (1 / 64) (Qlt_to_QltT 0 (1 / 64) Hq)) as [N0 HN0].
   exists (u N0). exists N0. intros n Hn.
-  apply Qlt_le_weak. apply QltT_to_Qlt.
   exact (HN0 n N0 (NatLe_lift N0 n Hn) (NatLe_lift N0 N0 (le_n N0))).
 Defined.
 
 
 Lemma e09_round_abs : forall q : Q,
-  sigT (fun k : Z => Qle (Qabs (q - (k # 1)%Q)) (1 / 2)%Q).
+  sigT (fun k : Z => QleT' (Qabs (q - (k # 1)%Q)) (1 / 2)%Q).
 Proof.
   intro q.
-  destruct (d09_floor_bounds (q + 1 / 2)) as [k [Hlo Hhi]].
-  exists k.
-  apply (d09_q_abs_le_of_both (q - (k # 1)%Q) (1 / 2)).
-  - assert (Hk1 : ((k + 1) # 1)%Q == ((k # 1)%Q + 1)%Q)
-      by (unfold Qeq, Qeq_bool; simpl; ring).
-    rewrite Hk1 in Hhi.
-    apply (Qlt_le_weak _ _).
-    apply (proj2 (Qlt_minus_iff (q - (k # 1)%Q) (1 / 2))).
-    assert (Hrw : (1 / 2 - (q - (k # 1)%Q))%Q
-                  == ((k # 1)%Q + 1 + -(q + 1 / 2))%Q) by field.
+  exists (Qfloor (q + (1 / 2)%Q)).
+  change (((Qfloor (q + (1 / 2)%Q)) # 1)%Q)
+    with (inject_Z (Qfloor (q + (1 / 2)%Q))).
+  change ((Qfloor (q + (1 / 2)%Q)) # 1)%Q
+    with (inject_Z (Qfloor (q + (1 / 2)%Q))).
+  apply Qle_to_QleT'.
+  apply (d09_q_abs_le_of_both
+           (q - inject_Z (Qfloor (q + (1 / 2)%Q))) (1 / 2)%Q).
+  - apply (Qlt_le_weak _ _).
+    apply (proj2 (Qlt_minus_iff (q - inject_Z (Qfloor (q + (1 / 2)%Q)))
+                  (1 / 2)%Q)).
+    assert (Hrw : ((1 / 2)%Q + - (q - inject_Z (Qfloor (q + (1 / 2)%Q))))%Q
+                  == (inject_Z (Qfloor (q + (1 / 2)%Q)) + 1
+                      - (q + (1 / 2)%Q))%Q)
+      by field.
     rewrite Hrw.
-    apply (proj1 (Qlt_minus_iff (q + 1 / 2) ((k # 1)%Q + 1))).
-    exact Hhi.
-  - apply (proj2 (Qle_minus_iff (Qopp (1 / 2)) (q - (k # 1)%Q))).
-    assert (Hrw2 : ((q - (k # 1)%Q) - Qopp (1 / 2))%Q
-                   == ((q + 1 / 2) - (k # 1)%Q)%Q) by ring.
+    change (inject_Z (Qfloor (q + (1 / 2)%Q)) + 1)%Q
+      with (inject_Z (Qfloor (q + (1 / 2)%Q)) + inject_Z 1%Z)%Q.
+    rewrite <- (inject_Z_plus (Qfloor (q + (1 / 2)%Q)) 1%Z).
+    apply (proj1 (Qlt_minus_iff (q + (1 / 2)%Q)
+               (inject_Z (Qfloor (q + (1 / 2)%Q) + 1)%Z))).
+    apply (Qlt_floor (q + (1 / 2)%Q)).
+  - apply (proj2 (Qle_minus_iff (-(1 / 2)%Q)
+                    (q - inject_Z (Qfloor (q + (1 / 2)%Q))))).
+    assert (Hrw2 : ((q - inject_Z (Qfloor (q + (1 / 2)%Q)))
+                    + - - (1 / 2))%Q
+                   == ((q + (1 / 2)%Q)
+                       - inject_Z (Qfloor (q + (1 / 2)%Q)))%Q)
+      by field.
     rewrite Hrw2.
-    exact (proj1 (Qle_minus_iff (k # 1)%Q (q + 1 / 2)) Hlo).
+    apply (proj1 (Qle_minus_iff (inject_Z (Qfloor (q + (1 / 2)%Q)))
+               (q + (1 / 2)%Q))).
+    apply (Qfloor_le (q + (1 / 2)%Q)).
 Qed.
+

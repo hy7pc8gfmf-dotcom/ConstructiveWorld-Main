@@ -363,6 +363,8 @@ Proof. intros u v d Hd. exact (gaC1_14_norm_sq_pair_lt u v d Hd). Qed.
 (* Statement carrier of [abel_tail]: the card (1) Abel window bound.     *)
 (* Route: the telescoping identity with the bounded-prefix triangle;     *)
 (* consumes the n-fold linear triangle face open at L-C2.02-C.           *)
+(* DO NOT USE DIRECTLY: machine-falsified without nonnegativity          *)
+(* premises; use [abel_tail_supply] in [GaC2_07_AbelTailSupply] instead. *)
 Definition abel_tail
   (a : nat -> Real) (b : nat -> Cx) (B : Real)
   (Ha_anti : forall m n : nat, NatLe m n -> real_le (a n) (a m))

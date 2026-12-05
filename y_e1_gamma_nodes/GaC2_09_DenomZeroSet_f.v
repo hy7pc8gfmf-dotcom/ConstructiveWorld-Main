@@ -20,7 +20,9 @@
       L11/L12 concretizations; the v16 receipt section VII casting spec.
     Constructivity.  Every named construction is carried by [Set]; zero
       Sections, zero assumed constants, zero admitted goals; every
-      proof closes under the global context.
+      proof closes under the global context.  Fix-wave revision:
+      statement premise faces recast Set-sorted (QleT'); the former
+      Prop [Qle] faces made gate7 extraction fail (prod-in-Prop).
     Build.  [coqc -native-compiler no -q -Q <certified vo tree> ""
       -Q <build dir> "" GaC2_09_DenomZeroSet_f.v]; flat build
       directory, acceptance via 50_toolkit/accept_node.py. *)
@@ -84,7 +86,7 @@ Require Import GaC2_09_DenomZeroSet_e.
 Lemma e09_shift_window : forall (d x : Real) (k : Z),
   real_eq (real_mult (d09_two_pi 1) x) d ->
   sigT (fun N0 : nat => forall n : nat, (N0 <= n)%nat ->
-        Qle (Qabs (projT1 x n - (k # 1)%Q)) (33 / 64)%Q) ->
+        QleT' (Qabs (projT1 x n - (k # 1)%Q)) (33 / 64)%Q) ->
   real_lt (real_abs (real_plus d (real_opp (d09_two_pi k))))
           (real_plus pi_R (real_const (1 / 4))).
 Proof.
@@ -193,7 +195,8 @@ Proof.
                     == (w - 2 * (K * p))%Q) by ring.
       rewrite <- (Qabs_wd _ _ Hr1).
       apply Qabs_triangle. }
-    assert (Hxb : Qle (Qabs (u - K)) (33 / 64)) by (exact (Hxk n Hn0)).
+    assert (Hxb : Qle (Qabs (u - K)) (33 / 64))
+      by (apply QleT'_to_Qle; exact (Hxk n Hn0)).
     assert (Habs2 : Qle (Qabs ((u - K) * (2 * p))) ((33 / 64) * (2 * p))).
     { apply (Qle_trans (Qabs ((u - K) * (2 * p)))
                (Qabs (u - K) * Qabs (2 * p))).
@@ -329,9 +332,10 @@ Proof.
   destruct (e09_rat_approx (real_mult d09_inv_two_pi d)) as [q [N0 Hap]].
   destruct (e09_round_abs q) as [k Hk].
   assert (Hraw : sigT (fun N1 : nat => forall n : nat, (N1 <= n)%nat ->
-            Qle (Qabs (projT1 (real_mult d09_inv_two_pi d) n - (k # 1)%Q))
+            QleT' (Qabs (projT1 (real_mult d09_inv_two_pi d) n - (k # 1)%Q))
                 (33 / 64)%Q)).
   { exists N0. intros n Hn.
+    apply Qle_to_QleT'.
     apply (Qle_trans (Qabs (projT1 (real_mult d09_inv_two_pi d) n - (k # 1)%Q))
                      (Qabs (projT1 (real_mult d09_inv_two_pi d) n - q)
                       + Qabs (q - (k # 1)%Q))
@@ -345,7 +349,9 @@ Proof.
     - apply (Qle_trans (Qabs (projT1 (real_mult d09_inv_two_pi d) n - q)
                         + Qabs (q - (k # 1)%Q))
                  (1 / 64 + 1 / 2)).
-      + apply Qplus_le_compat; [exact (Hap n Hn) | exact Hk].
+      + apply Qplus_le_compat;
+         [exact (Qlt_le_weak _ _ (QltT_to_Qlt _ _ (Hap n Hn)))
+         | exact (QleT'_to_Qle _ _ Hk)].
       + apply qeq_le. field. }
   assert (Hwin := e09_shift_window d (real_mult d09_inv_two_pi d) k Hgrid Hraw).
   assert (Hsum : c_eq (real_zero, real_plus d (real_opp (d09_two_pi k)))

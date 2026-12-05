@@ -49,7 +49,7 @@ Proof.
   exists (1#2)%Q. split.
   - unfold QltT, Qlt_bool. reflexivity.
   - exists 0%nat. intro n. reflexivity.
-Qed.
+Defined.
 
 (* The n = 1 eta column term carries unit modulus: 1^{-s} = 1, since     *)
 (* ln 1 = 0 on the born log and exp 0 = 1.                              *)
@@ -91,7 +91,7 @@ Proof.
     rewrite (real_mult_proj real_zero real_zero n).
     rewrite (real_one_pt n). rewrite (real_zero_pt n).
     ring.
-Qed.
+Defined.
 
 
 (* The eta modulus cap: the carrier's own eta slot pins |eta|^2 below 2  *)
@@ -136,7 +136,7 @@ Proof.
                     (real_const (2#1)) real_one
                     (real_eq_refl (real_const (2#1))) (c17_powq_one d10_npos s))
                  (real_mult_one (real_const (2#1))))))).
-Qed.
+Defined.
 
 (* Inverse-order face: if the squared corridor ww sits below x, both     *)
 (* positive, then the witness inverse of x is bounded by the squared     *)
@@ -219,7 +219,7 @@ Proof.
                  (real_eq_refl _)).
         exact Hstep1. }
   exact Hmain.
-Qed.
+Defined.
 
 (* The quotient norm face: the squared modulus of the scaled quotient   *)
 (* collapses to A |v|^2 once u^2 = v^2 D and A D = 1; the whole         *)
@@ -259,7 +259,7 @@ Proof.
                        HAD (real_eq_refl v))
                     (real_mult_one_l v))).
       * apply real_eq_refl.
-Qed.
+Defined.
 
 (* Target normalization: (a B) (a B) = a (a (B B)), the squared          *)
 (* corridor form of the statement right side.                           *)
@@ -269,7 +269,7 @@ Lemma c17_target_eq : forall a b : Real,
 Proof.
   intros a b. apply real_eq_of_zero_diff. intro n.
   repeat (rewrite real_mult_proj || rewrite real_plus_proj). ring.
-Qed.
+Defined.
 
 (* The final forward monotone chain: a x <= 2 (2 bb) from x <= 2 and     *)
 (* a <= bb with both factors positive; every step is a forward          *)
@@ -319,4 +319,4 @@ Proof.
                   (real_const (2#1)))).
       exact (real_le_mult_compat_weak bb (real_mult (real_const (2#1)) bb)
                (real_const (2#1)) Hle2 HBB2).
-Qed.
+Defined.
