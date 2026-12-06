@@ -530,7 +530,7 @@ jobs:
           # list feeds parallel_chk again; the W3-BACKSTOP below still forces a full-tree
           # coqchk every 500 runs (20261115: 20 -> 500; rocqwash autofix inflates run numbers).
           export CHK_ATTEST_SHA256="$("$PYTHON" -c "import json,io;d=json.load(io.open('attest_reconcile.json',encoding='utf-8'));print(d.get('archive_tree_sha256') or 'none')" 2>/dev/null || echo none)"
-          export CHK_JOBS=12  # 20261121 用户令：14→12（链扩窗炉 14 道巨件闭包整机卡死实证：道静默 OOM 杀 rc=1 零错误文本·thrash 全套签名）；20261119 曾恢复 14、20261117 曾因 free_virtual 0.1GB 降 8——若再复现 OOM 按该账回退 8。注意 parallel_chk.sh 的 CHK_HEADROOM_FILE 自适应钩本 yml 未设置=休眠；若将来设置，其 tier 表封顶 8 会压掉本值
+          export CHK_JOBS=14  # 20261119 用户令：恢复 14 路（根分组共享闭包模式不变）；20261117 曾因 free_virtual 0.1GB 降 8——若复现 OOM 按该账回退 8。注意 parallel_chk.sh 的 CHK_HEADROOM_FILE 自适应钩本 yml 未设置=休眠；若将来设置，其 tier 表封顶 8 会压掉本值
           # 20261105 Rocq 9.3 换基（形A·改点③）：parallel_chk.sh L57 K="${COQCHK:-…9.1…}" 吃本环境
           # （SW2 同根推导 COQLIB/ROCQLIB/ROCQDEP）；job env 已注入同值，此行显式重申=步级自含。
           # cw_chk93.cmd 系 coqchk_all.sh 串行壳，直挂会废并行 K=14（ci_switch README 偏离1 同判
@@ -581,25 +581,34 @@ jobs:
       # vo_sync_once.sh:50 过滤=精确名匹配（a['name']==ARTIFACT 实测）→ 9.3 件与 9.1 通道
       # 结构性隔离（防 9.3 .vo 经 vo_sync 混入 9.1 缓存树=魔数混装）；mac 9.3 消费端候工具包
       # v1.1 波（当前无消费者·休眠无碰撞）。
+      # 【20261206 §20 准入裁定对齐（白皮书 v1.12 §20.1）】发布条件 success() -> always()：
+      # 红炉的 rc=0 编译产物同样是逐件自证合格缓存件（coqc rc=0=内核收讫·v_sha256 对账=指纹），
+      # 丢弃=下一炉重烧同样的冷编（#107 att2 永久首编循环的红炉版）。种子清单
+      # _seed93_manifest.json 随行（v_sha256/vo_sha256 逐件指纹事实=收割方准入凭据）。
+      # 消费方按 §20 收割四门对账（own-digest 匹配现树源+魔数+注册行+清单在册）。
       - name: Upload vo trust cache (cross-machine sync)
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: vo-trust-cache-windows-93
+          if-no-files-found: ignore
           path: |
             ConstructiveWorld_vo/*.vo
             ConstructiveWorld_vo/Local/*.vo
+            furnace93_seed/_seed93_manifest.json
 
       # ── 新件回流种子链（20261118 用户令「三捷径不得回潮」·闭环最后一环）────────────
       # 缺口实证（run#107 att2）：wave-2 新件首编后 .vo 只活在检出树与 artifact——
       # furnace93_seed/_seed93_manifest.json（985 老件）与 main93 沙箱都不含它们，
       # 下一炉 checkout 后 .vo 再缺席→再冷编→永久首编循环。
-      # 本步（炉绿后）：①本炉新编件（对照种子 manifest 缺口）补拷回 furnace93_seed/＋
-      # 追加 manifest 条目（v_sha256/vo_sha256 同契约）②vo 树整层回灌 main93 沙箱
-      # （_93m_BUILD_DONE 语义=沙箱是最近绿炉真镜像·回灌保持该不变量）。
+      # 【20261206 §20 裁定对齐·拆双步】原单步 if: success()=绿炉独占回流——红炉 rc=0
+      # 产物（逐件自证合格：编译失败件无 .vo 天然缺席·陈影件 v_sha 不匹配自然拒改）被丢弃，
+      # 红炉后重烧同样的冷编。现拆：①种子回流步 always()（内容寻址逐件准入不变）；
+      # ②沙箱回灌拆为独立 success() 步（_93m_BUILD_DONE 不变量=沙箱是最近绿炉真镜像·红炉回灌会破该不变量）。
+      # 追加 manifest 条目契约不变（v_sha256/vo_sha256 同契约）。
       # fail-open：写失败只登记不红炉（种子链是优化非正确性依赖——正确性由 T1/coqchk 面）。
-      - name: Recycle new-module .vo into the seed chain (three-shortcut closure)
-        if: success()
+      - name: Recycle new-module .vo into the seed chain (three-shortcut closure, per-file self-certified)
+        if: always()
         shell: C:/Progra~1/Git/bin/bash.exe -e {0}
         run: |
           PYTHON="C:\Program Files\Python313\python.exe"
@@ -609,6 +618,9 @@ jobs:
           man_path = os.path.join(seed_dir, '_seed93_manifest.json')
           man = json.load(open(man_path, encoding='utf-8')) if os.path.isfile(man_path) else {}
           vo = 'ConstructiveWorld_vo'
+          if not os.path.isdir(vo):
+              print('SEED-RECYCLE: no vo tree (early-abort run) -- nothing to recycle')
+              raise SystemExit(0)
           vs = sorted(f for f in os.listdir(vo) if f.endswith('.v') and not f.startswith('_'))
           def sha(p):
               h = hashlib.sha256()
@@ -635,17 +647,29 @@ jobs:
               with open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
                   json.dump(man, fh, ensure_ascii=False, indent=1, sort_keys=True)
               os.replace(tmp, man_path)
-          # main93 sandbox backfill (keep _93m_BUILD_DONE invariant: sandbox == latest green tree)
+          print('SEED-RECYCLE: added=%d refreshed=%d manifest_total=%d' % (added, refreshed, len(man)))
+          PYEOF93RECYCLE
+
+      # ── main93 沙箱回灌（20261206 §20 拆步：保持 success()＝绿炉独占·_93m_BUILD_DONE 不变量）──
+      - name: Backfill main93 sandbox from the vo tree (latest-green invariant)
+        if: success()
+        shell: C:/Progra~1/Git/bin/bash.exe -e {0}
+        run: |
+          PYTHON="C:\Program Files\Python313\python.exe"
+          "$PYTHON" - <<'PYEOF93SBX'
+          import os, shutil
+          vo = 'ConstructiveWorld_vo'
           sbx = r'D:/ComplexAnalysis/attn/rocq93_work_20261101/main93/ConstructiveWorld_vo'
           done_flag = os.path.join(sbx, '_93m_BUILD_DONE')
           n_cp = 0
           if os.path.isdir(sbx) and os.path.isfile(done_flag):
-              for f in vs:
-                  of = os.path.join(vo, f[:-2] + '.vo')
-                  if os.path.isfile(of):
-                      shutil.copy2(of, os.path.join(sbx, f[:-2] + '.vo')); n_cp += 1
-          print('SEED-RECYCLE: added=%d refreshed=%d sandbox_backfill=%d manifest_total=%d' % (added, refreshed, n_cp, len(man)))
-          PYEOF93RECYCLE
+              for f in sorted(os.listdir(vo)):
+                  if f.endswith('.v') and not f.startswith('_'):
+                      of = os.path.join(vo, f[:-2] + '.vo')
+                      if os.path.isfile(of):
+                          shutil.copy2(of, os.path.join(sbx, f[:-2] + '.vo')); n_cp += 1
+          print('SANDBOX-BACKFILL: copied=%d (green-run invariant kept)' % n_cp)
+          PYEOF93SBX
 
       # 闸② Axioms 段哨兵：块状态机解析（禁裸 grep——裸 -i error 假配 84 行／-i axiom
       # 假配 2213 行，E422/AX-MATRIX 实证；状态机段外假匹配结构性不可能）。
