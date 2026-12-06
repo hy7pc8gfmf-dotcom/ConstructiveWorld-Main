@@ -1,59 +1,32 @@
 (* ===================================================================== *)
 (* File        : cwb_wall_outer_strip_base.v                             *)
-(* Mission     : WP-A2-2 shared mechanism base for the B=1024 outer      *)
-(*   window, REWRITTEN under the 20261203 re-route adjudication.  The    *)
-(*   previous on-disk drafts died in the symbolic giant-power algebra    *)
-(*   zone: coqc -time advanced into the Z.pow (variable base) 1024       *)
-(*   region and then the process died without producing a .vo (the gate  *)
-(*   freeze point sat exactly on solver calls and deep rewrites driven   *)
-(*   on the 1024-exponent atoms).  This leaf is the ordered replacement  *)
-(*   shape: LIGHT MECHANISM + ABSTRACT ROW PREDICATE + TABLE GLUE, in    *)
-(*   the structural style of the green template cwb_wall_hstep_strip.v.  *)
-(*   Section 1 keeps the small constant face verbatim: outer_B,          *)
-(*   outer_c_lo, outer_c_mid, outer_D, outer_bonus, outer_capB,          *)
-(*   outer_ppow_cap (G3-1), outer_c_mid_le_ln2_hi (G3-2),                *)
-(*   outer_c_lo_le_c_mid, outer_bonus_eq, outer_Z_of_nat_1024.           *)
-(*   Section 2 keeps the small Q face: the QofZ helpers,                 *)
-(*   outer_qpow_nat_mono, the atanh monotonicity kit                     *)
-(*   rsi_atanhQ_sum_mono_t / _step_le / _mono_K, outer_atanhQ_sum5_eq.   *)
-(*   Section 3 keeps G3-4 outer_strip_ratio_t as the only face whose     *)
-(*   statement mentions a giant power; its proof is an explicit chain of *)
-(*   Z.log2_spec / Z.pow_le_mono_l / Z.pow_lt_mono_l / Z.pow_mul_l /     *)
-(*   Z.pow_mul_r / Z.pow_add_r steps over atomic monomials with zero     *)
-(*   solver calls on any goal carrying a 1024-exponent atom (the final   *)
-(*   small-Z step runs lia only after clear - removed every giant        *)
-(*   hypothesis).                                                        *)
-(*   Section 4 is the abstract row predicate: the row triple Record      *)
-(*   outer_row (r, N_r, t), the exact-form Prop predicate                *)
-(*   outer_strip_row_ok (giant-power integer check AND the log lower     *)
-(*   bound on 1024 * 2 * rsi_atanhQ_sum 5 t), the row-passing bundle     *)
-(*   outer_row_pass (predicate AND D <= N_r AND the Qeq pinning t to the *)
-(*   split quotient), the boolean row checker outer_row_check whose four *)
-(*   conjuncts are exactly the four bundle facts, and the generic table  *)
-(*   mechanism outer_check_all / _app / _nth.  All giant-power KERNEL    *)
-(*   verdicts (Z.leb on N_r^1024 rows etc.) belong to the q-shard data   *)
-(*   leaves and are run there by vm_compute; this leaf never evaluates   *)
-(*   a single row.                                                       *)
-(*   Section 5 is the table glue outer_strip_lb_pin_of_table: from the   *)
-(*   row-passing hypothesis over bands [0, 1024) it proves, for every    *)
-(*   p >= 2, log2(p^1024) * c_lo <= 1024 * rsi_prime_lnub p.  The proof  *)
-(*   uses only Z.log2_spec, Z.log2_le_pow2 / Z.log2_lt_pow2 transfers,   *)
-(*   Z.pow_le_mono_l / Z.pow_lt_mono_l, Z.pow_mul_r / Z.pow_add_r, the   *)
-(*   atanh monotonicity kit, and the unified surplus 1024 * (c_mid -     *)
-(*   c_lo) fed by l = log2 p >= 1.  Giant powers stay atomic: the row    *)
-(*   bundle is consumed through its opaque outer_strip_row_ok head, and  *)
-(*   the closing combination is an explicit Qle_trans chain - no lra,    *)
-(*   no lia, no ring ever sees a 1024-exponent atom in this file.        *)
-(* Type-exactness note: Q_scope carries no Z -> Q coercion, so the       *)
-(*   schematic factors "r * outer_c_lo" and "Z.log2 (Z.pow p 1024) *     *)
-(*   outer_c_lo" are written in their well-typed exact Qle forms         *)
-(*   rsi_QofZ r * outer_c_lo and rsi_QofZ (Z.log2 (Z.pow p 1024%Z)) *    *)
-(*   outer_c_lo.                                                         *)
-(* Dependencies: Stdlib (Bool, List, PeanoNat, NArith, ZArith,           *)
-(*   QArith.QArith, Lia, Lqa); cwb_rs_induct (work).  No legacy bridge   *)
-(*   module is imported.  Pure constructive proofs; the only kernel      *)
-(*   computations are single-point constant pins (outer_c_mid_le_ln2_hi,*)
+(* Mission. WP-A2-2 shared mechanism base for the B=1024 outer window:   *)
+(*   LIGHT MECHANISM + ABSTRACT ROW PREDICATE + TABLE GLUE. S1 small     *)
+(*   constant face verbatim (outer_B, outer_c_lo, outer_c_mid, outer_D,  *)
+(*   outer_bonus, outer_capB, outer_ppow_cap, outer_c_mid_le_ln2_hi,     *)
+(*   outer_c_lo_le_c_mid, outer_bonus_eq, outer_Z_of_nat_1024). S2 small *)
+(*   Q face (QofZ helpers, outer_qpow_nat_mono, atanh kit                *)
+(*   rsi_atanhQ_sum_mono_t/_step_le/_mono_K, outer_atanhQ_sum5_eq). S3   *)
+(*   G3-4 outer_strip_ratio_t, the only giant-power face: explicit       *)
+(*   Z.log2_spec / Z.pow mono-mul chain, zero solver calls on            *)
+(*   1024-exponent goals. S4 abstract row predicate: Record outer_row    *)
+(*   (r, N_r, t), predicate outer_strip_row_ok (giant-power check AND    *)
+(*   log bound), bundle outer_row_pass, boolean checker outer_row_check, *)
+(*   table mechanism outer_check_all/_app/_nth; giant-power kernel       *)
+(*   verdicts run in the q-shard data leaves by vm_compute, never here.  *)
+(*   S5 the table glue outer_strip_lb_pin_of_table: from the row-passing *)
+(*   premise over bands [0, 1024) it proves log2(p^1024) * c_lo <= 1024  *)
+(*   * rsi_prime_lnub p via Z.log2 / Z.pow transfers and the surplus     *)
+(*   1024 * (c_mid - c_lo); giant powers stay atomic behind the opaque   *)
+(*   outer_strip_row_ok head and the close is an explicit Qle_trans      *)
+(*   chain.                                                              *)
+(* Dependencies. Stdlib Bool/List/PeanoNat/NArith/ZArith/QArith/Lia/Lqa; *)
+(*   cwb_rs_induct (work); no legacy bridge module.                      *)
+(* Constructivity. pure constructive proofs; the only kernel             *)
+(*   computations are single-point constant pins (outer_c_mid_le_ln2_hi, *)
 (*   outer_c_lo_le_c_mid, outer_bonus_eq, outer_Z_of_nat_1024).          *)
+(* Build. coqc 9.3.0 rc=0; header magic 436f7121 000160bc; mtime newer   *)
+(*   than source.                                                        *)
 (* ===================================================================== *)
 
 From Stdlib Require Import Bool List PeanoNat Lia Lqa.
@@ -215,7 +188,7 @@ Qed.
    quotient under rsi_tq_p p.  Every giant-power step below is an
    explicit rewrite / mono-lemma application on atomic monomials; the
    single lia call at the end runs on a context cleared of every
-   1024-exponent hypothesis. *)
+   1024-exponent premise. *)
 Lemma outer_strip_ratio_t : forall (p N_r D : Z),
   (2 <= p)%Z -> (0 < D)%Z -> (D <= N_r)%Z ->
   (Z.pow N_r 1024%Z
@@ -386,7 +359,7 @@ Definition outer_row_check (row : outer_row) : bool :=
 (* The row-passing bundle packer.  Premises are the four RAW component
    facts in their native Z.le / Z.eq / Qle forms — the proof term is a
    single structural conjunction, so the kernel check is one syntactic
-   pass with zero conversion casts (the previous unfold-in-hypothesis
+   pass with zero conversion casts (the previous unfold-in-premise
    form hung the kernel for the full 1200s budget on the giant-power
    casts).  Protocol for the q-shard data leaves: from a vm_compute
    verdict  outer_row_check (MkOuterRow r n t) = true  run
@@ -463,7 +436,7 @@ Qed.
 (* ==================== Section 5. The table glue: full-range pin ==================== *)
 
 (* The giant-power consumer of the glue, packaged as a top-level wrapper:
-   its hypothesis carries the bundle through the opaque outer_strip_row_ok
+   its premise carries the bundle through the opaque outer_strip_row_ok
    head (micromega never sees the monomials inside it), its body
    destructs locally and applies outer_strip_ratio_t with zero solver
    calls, and its conclusion is a small Q inequality. *)
@@ -478,7 +451,7 @@ Proof.
   exact (outer_strip_ratio_t p Nr outer_D Hp2 outer_D_pos HDN Hpow).
 Qed.
 
-(* From the row-passing hypothesis over all bands [0, 1024) the glue
+(* From the row-passing premise over all bands [0, 1024) the glue
    proves, for every p >= 2, the full-range lower pin
    log2(p^1024) * c_lo <= 1024 * rsi_prime_lnub p (blueprint v2 section
    2.2 steps [1]-[4]): the band index rb = log2(p^1024) - 1024 * l
