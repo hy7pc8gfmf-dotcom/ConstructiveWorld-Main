@@ -1123,3 +1123,10 @@ cwb_wall_outer_strip1024.v
 cwb_wall_outer_window.v
 cwb_wall_rs12_closed.v
 cwb_wall_cp89_closed.v
+qwall_cp89_pins.v
+qwall_cp89_bandscan.v
+qwall_cp89_transport.v
+qwall_cp89_walls.v
+qwall_flip_rs12.v
+rcarrier_wall_closed.v
+qwall_rs12.v
