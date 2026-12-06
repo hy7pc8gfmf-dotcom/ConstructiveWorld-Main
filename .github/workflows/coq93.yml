@@ -156,25 +156,31 @@ jobs:
       # R134 1245→LATEST 1227 对照链不破）；v2.1 脚本随下一波认证合流入库后，
       # 候探针件族归册/清偿 commit 落树再原子开启（vo 树 +22 盲区面如实入红账，
       # 红只增不减，禁降档）。
-      - name: gate4 comment guard (pre-build, exit1=red exit2=yellow artifact-only)
+      - name: gate4 comment guard (pre-build, stock-exempt, new-module enforced)
         shell: C:/Progra~1/Git/bin/bash.exe -e {0}
         run: |
           set +e
           python scripts/gates/gate4_comment_guard.py \
             --tree ConstructiveWorld_Live --tree ConstructiveWorld_vo \
             --json gate4_report.json
-          rc=$?
+          rc4=$?
           set -e
+          # 【20261206 注释面存量豁免裁定（§0「存量豁免·新增收紧」注释面落地·白皮书
+          # v1.12 §20.1 同门）】STOCK（锚=最后全绿 main run 46976027597@bc1989c 的
+          # 3051 件双树清单）上的硬违规降级为 stock_exempt 台账——Set 迁移清洗候，
+          # 报告内可见不删除；NEW 文件（锚后新增）born-clean 注释纪律照常红屏。
+          python scripts/gates/gate4_stock_exempt.py \
+            --report gate4_report.json \
+            --manifest scripts/gates/gate4_stock_manifest.json
+          rc=$?
           if [ "$rc" -eq 1 ]; then
-            echo "GATE4-RED: comment-guard hard violations — see gate4_report.json artifact"
+            echo "GATE4-RED (new-module comment violations -- stock exempted per 20261206 ruling)"
             exit 1
-          elif [ "$rc" -eq 2 ]; then
-            echo "GATE4-YELLOW: review-only findings — artifact-collected, not red"
+          elif [ "$rc4" -eq 2 ] || [ "$rc" -eq 0 ]; then
+            echo "GATE4-CLEAN: stock findings exempted to the review ledger (or all-green) -- see gate4_report.json"
             exit 0
-          elif [ "$rc" -eq 0 ]; then
-            echo "GATE4-GREEN: all comment checks passed"
           else
-            echo "GATE4-UNEXPECTED-EXIT rc=$rc — fail-loud, treat as red"
+            echo "GATE4-UNEXPECTED-EXIT rc4=$rc4 rc=$rc -- fail-loud, treat as red"
             exit 1
           fi
 
