@@ -398,11 +398,11 @@ jobs:
           # T2 每炉失效（本步上方·seed 有效件契约豁免除外）——任何 miss 都 fail-loud 红。
           # 9.1 炉 coq.yml 串行面零触碰（他席域）。
           # export 面（guard→cmd→bash 继承链与 chk 步同款）：COQC job env 已注入；
-          # BLDJ_JOBS=8（20261117 用户令 14→8·OOM 防控·free_virtual 0.1GB 实测）；PYTHON 显式
+          # BLDJ_JOBS=4（20261208 用户令 8→4·巨表证书族 8 车道静默 rc=1 OOM 杀扩容防控——run #153 fail=12 零错误文本判例）；PYTHON 显式
           # 钉真实 python（#290 商店桩坑·chk 步同款）；PBLD_AUTO_BASE=1（20261118 job env
           # 已注入·生成失效模式=三捷径 Build 面正形——最近绿炉 head 为 base·changed 集外
           # 全量 SKIP；mtime 兜底仅作 base 判定失败的 fail-loud 降级·留痕见 PBLD-GEN 行）。
-          export BLDJ_JOBS=8
+          export BLDJ_JOBS=4
           export PYTHON="C:\\Program Files\\Python313\\python.exe"
           pwsh -File D:/ComplexAnalysis/infra/thermal/cpu_guard_v3.ps1 -Command "bash scripts/parallel_build.sh" -LoadLimit 60 -CoolSec 5 -MaxWaitSec 14400 -TempLimit 98 -AllowG3 -GearForce 0
 
