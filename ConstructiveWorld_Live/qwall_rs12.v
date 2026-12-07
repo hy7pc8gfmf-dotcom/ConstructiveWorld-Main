@@ -36,7 +36,7 @@ Require Import cwb_cp89_lnkit.
 Require Import leaf_constants.
 Require Import cwb_wall_bridge.
 Require Import cwb_wall_cp89_pin.
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 Require Import cwb_rs_induct_leaf_struct.
 Require Import cwb_rs_induct_leaf_analytic.
 Require Import cwb_rs_induct_leaf_crowns.

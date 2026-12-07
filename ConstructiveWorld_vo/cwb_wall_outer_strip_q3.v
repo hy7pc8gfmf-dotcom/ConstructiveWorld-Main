@@ -32,7 +32,7 @@
 From Stdlib Require Import Bool List PeanoNat Lia Lqa.
 From Stdlib Require Import ZArith QArith.QArith.
 
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 Require Import cwb_wall_outer_strip_base.
 
 (* The row-passing face consumed downstream: the abstract predicate at   *)

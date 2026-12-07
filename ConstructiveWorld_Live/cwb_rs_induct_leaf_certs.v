@@ -9,7 +9,7 @@
 From Stdlib Require Import List PeanoNat Lia.
 From Stdlib Require Import QArith.QArith ZArith.
 From Stdlib Require Import Lqa.
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 Import ListNotations.
 Open Scope Z_scope.
 

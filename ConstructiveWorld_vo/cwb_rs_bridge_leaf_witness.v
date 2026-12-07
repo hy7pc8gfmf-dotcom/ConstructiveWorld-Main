@@ -11,7 +11,7 @@ From Stdlib Require Import QArith.QArith ZArith.
 From Stdlib Require Import Lqa.
 
 Require Import cwb_rs_weighted.
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 Require Import cwb_rs_induct_leaf_certs.
 
 (* ==================== the local carrier bridges ======================= *)

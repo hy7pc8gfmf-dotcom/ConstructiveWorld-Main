@@ -8,7 +8,7 @@
 (*               qwall_cp89_N_face.                                      *)
 (* Dependencies. Stdlib PeanoNat, Arith, Lia, NArith, ZArith, List;      *)
 (*               cwb_wall_cp89, cp89_lcm_kit_leaf_lcm, qwall_rs12,       *)
-(*               qwall_cp89_bandscan, qwall_cp89_transport.              *)
+(*               qwall_cp89_bandscan_close, qwall_cp89_transport.        *)
 (* References.   qwall_cp89.v Sections 2, 4, 5 (retired);                *)
 (*               cwb_wall_cp89.v:184 (the canonical form).               *)
 (* Constructivity. pure constructive; no Reals and no classical          *)
@@ -27,7 +27,7 @@
 From Stdlib Require Import PeanoNat Arith Lia NArith ZArith.
 From Stdlib Require Import List.
 
-Require Import qwall_cp89_bandscan.
+Require Import qwall_cp89_bandscan_close.
 Require Import qwall_cp89_transport.
 Require Import cwb_wall_cp89.
 Require Import cp89_lcm_kit_leaf_lcm.

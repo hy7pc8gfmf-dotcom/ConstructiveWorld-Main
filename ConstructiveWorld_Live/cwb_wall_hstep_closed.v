@@ -6,8 +6,8 @@
 (*   power-of-two right-hand side bound hstep_rhs_pow2 from              *)
 (*   cwb_wall_hstep_wtu, the B = 512 per-prime logarithm pin             *)
 (*   hstep_prime_lnub_B and prime-power alignment hstep_baseZ_to_Lambda  *)
-(*   from cwb_wall_hstep_strip, a mod-2 prime-power count sieve, and the *)
-(*   self-contained window telescope cwbh_reduce to discharge            *)
+(*   from cwb_wall_hstep_strip_basez, a mod-2 prime-power count sieve,   *)
+(*   and the self-contained window telescope cwbh_reduce to discharge    *)
 (*   cwb_wall_hstep_closed_thm with an empty premise set, plus           *)
 (*   type-level verification against                                     *)
 (*   cwb_rs_induct_leaf_crowns.psi_upper_all.                            *)
@@ -17,15 +17,15 @@
 (*   hstep_window_slope1021, cwb_wall_hstep_closed_thm,                  *)
 (*   hstep_crowns_feed_check.                                            *)
 (* Dependencies. Stdlib List, Bool, QArith.QArith, ZArith, PeanoNat,     *)
-(*   Lia, Lqa; cwb_rs_induct, cwb_rs_induct_leaf_analytic,               *)
+(*   Lia, Lqa; cwb_rs_induct_close, cwb_rs_induct_leaf_analytic,         *)
 (*   cwb_rs_induct_leaf_crowns, cwb_rs_weighted, cwb_wall_hwin_leaf,     *)
-(*   cwb_wall_hstep_rec, cwb_wall_hstep_wtu, cwb_wall_hstep_strip.       *)
+(*   cwb_wall_hstep_rec, cwb_wall_hstep_wtu,                             *)
+(*   cwb_wall_hstep_strip_basez, cwb_wall_hstep_strip_applypin.          *)
 (* Constructivity. pure constructive logic over nat, Z, positive, Q;     *)
 (*   zero Reals or classical imports; kernel-closed (Print Assumptions   *)
 (*   clean) with complete kernel-checked proofs and no unchecked-cast    *)
 (*   escapes; transparent Defined throughout.                            *)
-(* Build. coqc 9.3.0 rc=0; header magic 436f7121 000160bc; mtime newer   *)
-(*   than source.                                                        *)
+(* Build. coqc 9.3.0 rc=0; magic 436f7121 000160bc; vo mtime > source.  *)
 (* ===================================================================== *)
 
 From Stdlib Require Import List.
@@ -36,14 +36,15 @@ From Stdlib Require Import PeanoNat.
 From Stdlib Require Import Lia.
 From Stdlib Require Import Lqa.
 
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 Require Import cwb_rs_induct_leaf_analytic.
 Require Import cwb_rs_induct_leaf_crowns.
 Require Import cwb_rs_weighted.
 Require Import cwb_wall_hwin_leaf.
 Require Import cwb_wall_hstep_rec.
 Require Import cwb_wall_hstep_wtu.
-Require Import cwb_wall_hstep_strip.
+Require Import cwb_wall_hstep_strip_basez.
+Require Import cwb_wall_hstep_strip_applypin.
 
 Local Opaque Nat.of_num_uint hstep_csZ hstep_13smooth_base.
 

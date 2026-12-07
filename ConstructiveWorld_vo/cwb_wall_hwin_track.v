@@ -19,7 +19,7 @@
 (* Dependencies. cwb_rs_induct, cwb_rs_induct_leaf_prefix,               *)
 (*   cwb_rs_induct_leaf_struct, cwb_rs_induct_leaf_certs; stdlib List,   *)
 (*   PeanoNat, Lia, QArith.QArith, ZArith, Lqa.                          *)
-(* References. cwb_rs_induct.v:918; cwb_rs_induct_leaf_prefix.v:22;      *)
+(* References. cwb_rs_induct_close.v; cwb_rs_induct_leaf_prefix.v:22;    *)
 (*   cwb_rs_induct_leaf_struct.v:46,130;                                 *)
 (*   cwb_rs_induct_leaf_certs.v:84,109 (decisions, guards, length pins). *)
 (* Constructivity. all statements Set-carried; kernel-closed (Print      *)
@@ -32,7 +32,7 @@
 From Stdlib Require Import List PeanoNat Lia.
 From Stdlib Require Import QArith.QArith ZArith.
 From Stdlib Require Import Lqa.
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 Require Import cwb_rs_induct_leaf_prefix.
 Require Import cwb_rs_induct_leaf_struct.
 Require Import cwb_rs_induct_leaf_certs.

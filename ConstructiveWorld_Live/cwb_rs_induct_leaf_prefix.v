@@ -7,7 +7,7 @@
    Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import PeanoNat QArith.QArith.
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 Open Scope Q_scope.
 
 Theorem psi_prefix_600 : rsiQleT (rsi_psi_ub 600) (rsi_QofZ 6919 * rsi_cQ).

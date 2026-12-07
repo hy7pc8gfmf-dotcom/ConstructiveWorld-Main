@@ -23,7 +23,7 @@ From Stdlib Require Import Bool List PeanoNat Lia Lqa.
 From Stdlib Require Import NArith ZArith QArith.QArith.
 
 Require Import cp89n_div_kit.
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 
 (* ==================== Section 1. Generic helpers ==================== *)
 

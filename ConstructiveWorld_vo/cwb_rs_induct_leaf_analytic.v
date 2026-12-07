@@ -8,7 +8,7 @@
      leaf order. *)
 From Stdlib Require Import QArith.QArith PeanoNat ZArith Lia Lqa.
 
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 
 (* ==================== the donor constants ==================== *)
 

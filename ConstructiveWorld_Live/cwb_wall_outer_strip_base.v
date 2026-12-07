@@ -32,7 +32,7 @@
 From Stdlib Require Import Bool List PeanoNat Lia Lqa.
 From Stdlib Require Import NArith ZArith QArith.QArith.
 
-Require Import cwb_rs_induct.
+Require Import cwb_rs_induct_close.
 
 (* ==================== Section 1. Constants, G3-1 and G3-2 ==================== *)
 
@@ -357,7 +357,7 @@ Definition outer_row_check (row : outer_row) : bool :=
                                              (outer_row_t row))))).
 
 (* The row-passing bundle packer.  Premises are the four RAW component
-   facts in their native Z.le / Z.eq / Qle forms — the proof term is a
+   facts in their native Z.le / Z.eq / Qle forms -- the proof term is a
    single structural conjunction, so the kernel check is one syntactic
    pass with zero conversion casts (the previous unfold-in-premise
    form hung the kernel for the full 1200s budget on the giant-power
