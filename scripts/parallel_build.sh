@@ -60,7 +60,11 @@ NALL=$(wc -l < "$WORK/allv.txt")
 # step 2: generation invalidation (R2): base sha -> changed .v set -> reverse closure -> delete stale-generation .vo
 BASE="${PBLD_CHANGED_SINCE:-}"
 if [ -z "$BASE" ] && [ "${PBLD_AUTO_BASE:-0}" = "1" ] && [ -n "${GITHUB_TOKEN:-}" ] && command -v git >/dev/null 2>&1; then
-  API="https://api.github.com/repos/${GITHUB_REPOSITORY:-}/actions/runs?branch=main&status=success&per_page=1"
+  # 20261208: filter by THIS workflow file. The unfiltered runs?branch=main&status=success
+  # query matches auxiliary workflows (rocqwash triage watch / self-heal watch / probes) whose
+  # latest success shares HEAD -> BASE == HEAD -> BASE forced empty -> no base -> mtime fallback
+  # again (run#153/#154 evidence: both runs logged "PBLD-GEN: no base" despite AUTO_BASE=1).
+  API="https://api.github.com/repos/${GITHUB_REPOSITORY:-}/actions/workflows/coq93.yml/runs?branch=main&status=success&per_page=1"
   BASE=$(curl -s -m 20 -H "Authorization: token $GITHUB_TOKEN" "$API" | "$PY" -c "import json,sys
 try: print(json.load(sys.stdin)['workflow_runs'][0]['head_sha'])
 except Exception: print('')" 2>/dev/null || true)
@@ -255,6 +259,20 @@ done < "$WORK/layers.txt"
 nf=$(grep -c "^FAIL" "$WORK/fail.txt" 2>/dev/null || true)
 [ "${nf:-0}" -eq 0 ] || nfail=$nf
 echo "parallel_build: layers=$layer_i total=$NALL compiled_or_invalidated=$((NTOT-nskip)) skip=$nskip fail=${nfail:-0}"
+
+# 20261208 fail-surface evidence (run#153/#154 lesson: 12 lane failures surfaced zero error text
+# in the main log because lane logs die in $WORK after job teardown; without this dump the red is
+# undiagnosable from CI alone and required a local seed-cache reproduction to root-cause).
+# Form: for each FAIL line, lift the last 25 lines of its lane log into the main log before any
+# downstream assertion fires (coverage gate included) -- diagnosis surface beats clean log aesthetics.
+if [ "${nfail:-0}" -gt 0 ]; then
+  while IFS= read -r fl; do
+    m="${fl#FAIL }"
+    lg="$WORK/lane_$(printf '%s' "$m" | tr '/' '_').log"
+    echo "── PBLD-LANE-TAIL $m ──"
+    tail -n 25 "$lg" 2>/dev/null || echo "  (lane log missing on disk: $lg)"
+  done < "$WORK/fail.txt"
+fi
 
 # assertion 4a, fail-loud #3: order.txt registration-surface coverage (missing source/.vo goes red -- no-missed-module gate)
 covfail=0

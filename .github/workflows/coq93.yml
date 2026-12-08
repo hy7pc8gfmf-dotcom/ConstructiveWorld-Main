@@ -91,8 +91,12 @@ jobs:
       # diff 出 changed .v 集→反向依赖闭包失效→其余全量 SKIP——三捷径的 Build 面正形。
       # 历史：d67b862 起不设（纯 mtime 兜底），checkout 落盘序使 .vo/.v mtime 同秒级
       # 可靠性丧失（PBLD-GEN: 无基底＋mtime -nt 失效→wave-2 件回潮冷编·run#107 att2 实证）。
-      # 消费位：GITHUB_TOKEN 由 GitHub 自动注入 job 环境（actions/checkou t 亦用它拉取）·
-      # 无需 secrets 配置。回滚=删本行（回 mtime 兜底·登记 gaps）。
+      # 消费位：GITHUB_TOKEN 须显式映射才会进入进程 env——GitHub 不自动注入
+      # （20261208 run#153/#154 实证：无此行则 parallel_build.sh L61 `[ -n "$GITHUB_TOKEN" ]`
+      # 恒假 → PBLD-GEN 恒 no base → mtime 兜底 → §20 种子解压 vo mtime 恒新于 checkout .v
+      # → 改过的旧件永不失效 → hwin_leaf 旧代 vo 逃编译 → 下游 b20p field 红 fail=12）。
+      # 回滚=删本行（回 mtime 兜底·登记 gaps）。
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PBLD_AUTO_BASE: "1"
       ROCQLIB: D:/ComplexAnalysis/attn/ocaml_work_20261101/opam-root/default/lib/coq
     steps:
