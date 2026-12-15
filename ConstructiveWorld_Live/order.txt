@@ -1290,3 +1290,7 @@ cp89c_s6_leaf_fseg_wfe.v#U1-3b084e
 cp89c_s6_leaf_fseg_lower.v#U1-842788
 cp89c_s6_leaf_fseg_face.v#U1-4a88a8
 certs_gen.v#U1-a066b4
+piu_zz_bai_directional.v#R341-51f9c267
+piu_zz_bai_constants.v#R341-6913a558
+piu_zz_bai_cage_floor.v#R341-61860fcd
+piu_zz_bai_gap_registry.v#R341-e3cb09e7

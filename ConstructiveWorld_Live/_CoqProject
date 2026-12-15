@@ -1284,3 +1284,7 @@ cp89c_s6_leaf_fseg_wfe.v
 cp89c_s6_leaf_fseg_lower.v
 cp89c_s6_leaf_fseg_face.v
 certs_gen.v
+piu_zz_bai_directional.v
+piu_zz_bai_constants.v
+piu_zz_bai_cage_floor.v
+piu_zz_bai_gap_registry.v
