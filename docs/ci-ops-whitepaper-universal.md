@@ -3,7 +3,7 @@
 > **适用域**：ConstructiveWorld 生态全部代码仓（Main／Set／rocqwash／rocq-pi-leibniz 及后续仓）。
 > **单源声明**：本文件为 CI 运维通用原则与约束的唯一措辞源——各仓数据文档（ci-ops-data.json 等）引用本文件原则·禁各处改写。修订只改本文件。
 > **依据**：近期 CI 修复实战蒸馏（20261114-17·SL/P7/y-carrier/vo-gap/attest 重铸/runner 管理/桥劫持/NETRED 等全波次）。
-> **修订**：**20261208 v1.15（§21.14 AUTO_BASE 三坑回灌）——GITHUB_TOKEN 不自动入 env＝yml 显式映射 `${{ secrets.GITHUB_TOKEN }}`（缺＝AUTO_BASE 死代码）／base 查询按 workflow 过滤（辅助炉同 HEAD success＝BASE==HEAD 清空）／§20 种子回流 vo mtime 盲区（解压 vo 恒新→改过的旧件永不失效→陈旧代逃编译·治＝base 生成失效·mtime 只许 fail-loud 降级）＋lane 日志尾 25 行上推出证面常态化（run#153/#154 fail=12 定谳·5721a34 修复·run#155 success 实证）。** **20261208 v1.14（新增 §21.13）——hosts loopback 转发器劫持故障族 7：浏览器/schannel 全族 ERR_CONNECTION_ABORTED 而同期 MinGW OpenSSL 栈 `curl --resolve` 活 IP 全 200 的指纹差并存实勘；故障来源＝深窗期邻席「hosts→127.0.0.1 github.com＋本地 443 转发器→42IP 边池」前哨架构·边池全冷 honest-reject＝整域自断·邻席修复失效机理＝修参数不修架构前提；判别式 §二 增补第七条（浏览器 ABORTED＋OpenSSL 活 IP 200→grep hosts loopback 行即定谳·辅 portproxy 复核）；修复正形＝删 loopback 行＋恢复直连活 IP 钉＋双清＋IWR 复验（本役 IWR-OK 200·539,516B 真实首页）。** **20261207 v1.13（新增 §21）——直推主树·保护舞步·尾部基础设施红·提取干净形·盯炉驱动坑：Set 仓多轮爆红修复全役终局全绿判例收口（run 47692348350＝run #34·attempt 2 success·head `0d754509920728987021f6506d0dfe778687cf07`·COQCHK_ALL_PASS（parallel, 10 groups, 1183 modules）·gate2 CLEAN 0 axioms·提交链 4174d09→72d712e→0d75450）。§21.1 API 面假 "OK" 与双面分治（L1）／§21.2 quiescence 闸双缺陷加固（L2）／§21.3 fetch 链加固（L3）／§21.4 分支保护舞步与 GET/PUT 形差（L4）／§21.5 尾部基础设施红与 rerun-failed-jobs（L7）／§21.6 三捷径 harvest CI 形首役（L8）／§21.7 coqchk 全树核验容量基线（L9）／§21.8 gate7 born-clean 提取干净形（L5）／§21.9 gate4 五字段机检细则（L6）／§21.10 盯炉驱动四坑与工作流两坑（L10）／§21.11 多侧并行清洗协调（L11）／§21.12 修推循环全役账（L12）——全 12 判例承引判例总账 L 锚逐条落文**。 **20261206 v1.12（§19 增补收口＋§19.1/§20.1 新增）——CI26-30 六炉歼灭战判例收口（Set·main=cfcac63 认证绿·1013 件认证面）：§19 判例八至十三（gate6 体词面/字母序拓扑×seed 遮罩律/lane 断引用与混代件定代/gate7 见证 scoped 假绿/coqchk 脚本版本错配=双树同步律违例+覆盖断言×`_` 正典矛盾+双 lane 帽漏跟/serial 判别实验法）＋§19.1 六道预飞正形（防第八炉）＋§20.1 §20 裁定收口实证（Set CI30 全绿·manifest+always()+收割四门首用 52/0/944）。 **20261205 v1.11（新增 §20）——vo 信任缓存准入裁定：逐件自证与炉级绿解耦（SKIP 合法性=内容寻址逐件事实·coqc rc=0+60bc 头=逐件内核收讫·侧车在场=rc=0 证书·树级认证仍由全绿炉授予且 coqchk 全树扫描对缓存喂入件追溯授予；导出通道 manifest+always() 部分缓存发布·收割四门准入 harvest_vo_cache.sh·社区惯例对齐 ccache/Bazel/Gradle/Nix/BuildKit「编译成功即缓存」）。 **20261202 v1.10（20261204 增补 §19）（四份历史交接判例蒸馏补齐）——§1/§2 补 Main 仓 W3 重类豁免成对改写机制（`w3_heavy_exempt.txt`＋`w3_skip_filter.py` 与 `reconcile JSON` 对账层同步保 `gate2` R2/R4）及多席共灶炉队列权归属（`serial-rerun` 禁盲目互抢取消）；§4 补 GitHub API commit 剥尾换行与离线重建边界（`POST /git/commits` 云端自铸不可离线对齐，须走绕桥 `fetch` 复活窗或对象级喂镜）及镜像仓 `git hash-object --no-filters` 守卫；§5 补推岸与 API 对账硬断言（推前 40 位 sha 断言、`/pulls/{n}/files` 对表终 head、`--no-filters`、`ls-tree` 剥前缀、fork-PR `contents API` 必传完整 sha、fork-差集手术通道与强分支保护分流）；§9 步 6 并列注释面禁 R 号与日期字面，文末补 basename 碰撞与负发现全量枚举律及本机 Git Bash `ugrep` shim 避坑。** **20261202 v1.8（双仓正典边界宪法化校准）——新增 §0「Main 仓 vs Set 仓正典与约束边界总则（不可混为一谈）」**：明确区分 Set 仓（零 Prop 泄露·`gate6`/`gate7` 现役爆红·例外册为空·单树·五工作流+KB108 闭包指纹+串行 coqchk·`enforce_admins=True` 强分支保护禁直推 main）与 Main 仓（存量 Prop 泄露按例外登记册豁免不追溯·新增收紧可能不豁免·双树 `Live+vo`·`coq93.yml`+`PBLD_AUTO_BASE`+K-lane+镜像桥），全篇各节按仓域适用；同步升级 §18 仲裁表与双复刻库 `repo_scope` 标注。 **20261202 v1.7（双库复核消融冲突闭合版）——§1 增 Main（`PBLD_AUTO_BASE=1`）vs Set（镜像播种＋源 md5 闭包指纹 SKIP）三捷径②双实现对齐注；§5/§9 补强分支保护仓（`enforce_admins=true` 如 Set 禁直推 main 须走 side branch+PR）分流；§7 勘误 `ci-ops-data.json` 悬空指针→实存 `rocqwash/docs/ci-triage-table.json`；§8 补 `coqc` 编译端 `-bytecode-compiler yes` 扩覆（20261130 4×）与跨旗 `.vo` digest 不相容禁忌（切旗须单代全建禁混代）；新增 §18 跨代/跨文档口径统一仲裁表（六大冲突终审：Rocq 9.3/60bc、并发三档 2/3/8、温控四层 TL98/98fast、Defined vs Qed、字节码双端+单代、main/PR 并发与推岸双道）**。 **20261201 v1.6——新增 §15 `vm_compute` 映射内重复重算禁令（`let` 单次共享绑定律·Set CI PR#96 #41/#42 实证 22s vs 97–202min 撞 6h/12h 超时墙·100×–250×）＋§16 CI 构建循环早停律（fail-fast·#41 首红 18min 后空磨 11.5h 判例＋跨平台显式 `timeout-minutes` 禁留 360min 暗帽）＋§17 PR 航道并发覆盖律（main `cancel-in-progress: false` vs PR 顶层 PR 级 `cancel-in-progress: true` 不对称隔离·#42 过时炉霸机判例＋Preflight 改本地 `git diff` 消 HEAD 竞态 #43–#45＋Self-heal 静态未定义名预检 #59–#62）**；§2 故障模式分类学补三行。 20261120 v1.4——新增 §10 认证并行化可移植性边界（K-lane 轮转分片禁用·admit 边界异常双实证）＋§11 gate7 per-module 帽的名字数分档盲区（LW3FamScale 判例·显式 --timeout 正形）＋§12 摘除三步正形（源件+注册面+镜像·注册面行残留=覆盖断言红判例）＋§13 watch 驱动本机直调（NETRED 免疫·checkout 型三连死判例）＋§14 自愈边界铁令落卷（非瞬态红 rerun 无效分类）。 20261121 v1.5——§12 升四步（扫面副本摘除·目录扫面型 build 试编惰性面判例 a42275b）＋§9 步 8.5 三暗礁（桥自 fetch／sha 拒发／挂 ref 通告）。
+> **修订**：**20261212 v1.17（新增 §23）——全认证收官役八判例回灌（run 48909423361·七舞直推 dd2261a→88c7837·七炉号承引）：新全绿正典基线 head `88c7837`·run `48909423361` success·1376 模块 COQCHK_ALL_PASS·gate2 CLEAN（校准后）——§23.1 gate1 毒词 import 面律（Lra 实数层毒≠Lqa Q 层正源·零 lra 调用不豁免·import 词面即入屏·炉 48748313199 HIT·pn2_champernowne :26）／§23.2 gate4 正典（小写复数 zero axioms/admits/aborts 可用·大写 Axiom/Admitted 与叙述 hypothesis 命中·ADMIT_RE 大小写敏感语境无关子串扫描·八位日期戳禁·「收口」∈65 禁词·炉 48751981715 FAIL=4）／§23.3 退役双册同步律（order.txt＋_CoqProject 同提交删·炉 48755887662 order missing·cw-ci-sop §4 禁忌 23 同源互引）／§23.4 gate7 四病型族（外引理 coerce/证词 coerce/Prop 面缺名 reface/类型首 match 换岸·裁决 dwfq-fc16c3f9-1）＋Show 探针工艺＋QltT 载体回浪（mu_assembly :161）＋BoolEq_sym 三参正典（炉 48764743587 8 件 born-clean·145 magic＋1 missing 清零）／§23.5 coqchk -norec 换岸与 argv 债（32K→3.5K/道·stdlib 由实检转 admit·Axioms 段 260 点名如实入账·禁动闸换绿·工具链钉现役代际 9.1 遗留坑·炉 48805461437/48863484557 DIRTY）／§23.6 gate2 std-surface 校准（点名豁免＋三靶锚硬计＋裸名硬计·双负测三测准入）＋DNS 劫持窗 curl --resolve 钉 IP 破窗＋舞步重试环（每败必复保护·禁裸推）——增量仅此一节＋版本注＋§22.3 尾注·余文未动** **20261211 v1.16（新增 §22）——Qeq＝Z 层等式定义病根族与 Q 层 rewrite 工艺正形（pn5_forbidden_structures/pn2ch_main/pn2_champernowne 三文件剥洋葱 21+ 轮判例收口·4 绿实证·fixchain12-20）：Qeq delta＝Z 层等式（plain rewrite 按 Z 子式搜索必空→setoid_rewrite 或 unfold 后纯 Z 层 lia/exact）／括号内句点序列语法非法（改分号序或花括号块）／N-Q 作用域叠加（%Q 作用域标注强制·N_scope 后开优先）／参数名遮蔽 BinNums.N（类型位 BinNums.N 限定）／Qmake positive 型位（勿传 Z.pos q）／inject_Z Z→Q（勿传 N 项勿双改写）／Record 末字段 }./（对齐 C0_SetOrderQ 样板）／构造子全参（缺 Record 参数位即错）／goalNle2 内 lia 上下文敏感偶发 Cannot find witness（重试或显式 N.le_trans 链）／QleS 载体 setoid 屏障（UNDEFINED EVARS crelation Q→goal_QleS_from 或内联 destruct Qle_bool 桥）／Z 层 *1 归一（Z.mul_1_r）——11 病型→修法对照全表落 §22＋信任缓存双 token 侧车全披露（1354 vo↔1355 侧车无缺漏·洋葱密度定谳＝千行未编译尾段 10-20 层）。** **20261208 v1.15（§21.14 AUTO_BASE 三坑回灌）——GITHUB_TOKEN 不自动入 env＝yml 显式映射 `${{ secrets.GITHUB_TOKEN }}`（缺＝AUTO_BASE 死代码）／base 查询按 workflow 过滤（辅助炉同 HEAD success＝BASE==HEAD 清空）／§20 种子回流 vo mtime 盲区（解压 vo 恒新→改过的旧件永不失效→陈旧代逃编译·治＝base 生成失效·mtime 只许 fail-loud 降级）＋lane 日志尾 25 行上推出证面常态化（run#153/#154 fail=12 定谳·5721a34 修复·run#155 success 实证）。** **20261208 v1.14（新增 §21.13）——hosts loopback 转发器劫持故障族 7：浏览器/schannel 全族 ERR_CONNECTION_ABORTED 而同期 MinGW OpenSSL 栈 `curl --resolve` 活 IP 全 200 的指纹差并存实勘；故障来源＝深窗期邻席「hosts→127.0.0.1 github.com＋本地 443 转发器→42IP 边池」前哨架构·边池全冷 honest-reject＝整域自断·邻席修复失效机理＝修参数不修架构前提；判别式 §二 增补第七条（浏览器 ABORTED＋OpenSSL 活 IP 200→grep hosts loopback 行即定谳·辅 portproxy 复核）；修复正形＝删 loopback 行＋恢复直连活 IP 钉＋双清＋IWR 复验（本役 IWR-OK 200·539,516B 真实首页）。** **20261207 v1.13（新增 §21）——直推主树·保护舞步·尾部基础设施红·提取干净形·盯炉驱动坑：Set 仓多轮爆红修复全役终局全绿判例收口（run 47692348350＝run #34·attempt 2 success·head `0d754509920728987021f6506d0dfe778687cf07`·COQCHK_ALL_PASS（parallel, 10 groups, 1183 modules）·gate2 CLEAN 0 axioms·提交链 4174d09→72d712e→0d75450）。§21.1 API 面假 "OK" 与双面分治（L1）／§21.2 quiescence 闸双缺陷加固（L2）／§21.3 fetch 链加固（L3）／§21.4 分支保护舞步与 GET/PUT 形差（L4）／§21.5 尾部基础设施红与 rerun-failed-jobs（L7）／§21.6 三捷径 harvest CI 形首役（L8）／§21.7 coqchk 全树核验容量基线（L9）／§21.8 gate7 born-clean 提取干净形（L5）／§21.9 gate4 五字段机检细则（L6）／§21.10 盯炉驱动四坑与工作流两坑（L10）／§21.11 多侧并行清洗协调（L11）／§21.12 修推循环全役账（L12）——全 12 判例承引判例总账 L 锚逐条落文**。 **20261206 v1.12（§19 增补收口＋§19.1/§20.1 新增）——CI26-30 六炉歼灭战判例收口（Set·main=cfcac63 认证绿·1013 件认证面）：§19 判例八至十三（gate6 体词面/字母序拓扑×seed 遮罩律/lane 断引用与混代件定代/gate7 见证 scoped 假绿/coqchk 脚本版本错配=双树同步律违例+覆盖断言×`_` 正典矛盾+双 lane 帽漏跟/serial 判别实验法）＋§19.1 六道预飞正形（防第八炉）＋§20.1 §20 裁定收口实证（Set CI30 全绿·manifest+always()+收割四门首用 52/0/944）。 **20261205 v1.11（新增 §20）——vo 信任缓存准入裁定：逐件自证与炉级绿解耦（SKIP 合法性=内容寻址逐件事实·coqc rc=0+60bc 头=逐件内核收讫·侧车在场=rc=0 证书·树级认证仍由全绿炉授予且 coqchk 全树扫描对缓存喂入件追溯授予；导出通道 manifest+always() 部分缓存发布·收割四门准入 harvest_vo_cache.sh·社区惯例对齐 ccache/Bazel/Gradle/Nix/BuildKit「编译成功即缓存」）。 **20261202 v1.10（20261204 增补 §19）（四份历史交接判例蒸馏补齐）——§1/§2 补 Main 仓 W3 重类豁免成对改写机制（`w3_heavy_exempt.txt`＋`w3_skip_filter.py` 与 `reconcile JSON` 对账层同步保 `gate2` R2/R4）及多席共灶炉队列权归属（`serial-rerun` 禁盲目互抢取消）；§4 补 GitHub API commit 剥尾换行与离线重建边界（`POST /git/commits` 云端自铸不可离线对齐，须走绕桥 `fetch` 复活窗或对象级喂镜）及镜像仓 `git hash-object --no-filters` 守卫；§5 补推岸与 API 对账硬断言（推前 40 位 sha 断言、`/pulls/{n}/files` 对表终 head、`--no-filters`、`ls-tree` 剥前缀、fork-PR `contents API` 必传完整 sha、fork-差集手术通道与强分支保护分流）；§9 步 6 并列注释面禁 R 号与日期字面，文末补 basename 碰撞与负发现全量枚举律及本机 Git Bash `ugrep` shim 避坑。** **20261202 v1.8（双仓正典边界宪法化校准）——新增 §0「Main 仓 vs Set 仓正典与约束边界总则（不可混为一谈）」**：明确区分 Set 仓（零 Prop 泄露·`gate6`/`gate7` 现役爆红·例外册为空·单树·五工作流+KB108 闭包指纹+串行 coqchk·`enforce_admins=True` 强分支保护禁直推 main）与 Main 仓（存量 Prop 泄露按例外登记册豁免不追溯·新增收紧可能不豁免·双树 `Live+vo`·`coq93.yml`+`PBLD_AUTO_BASE`+K-lane+镜像桥），全篇各节按仓域适用；同步升级 §18 仲裁表与双复刻库 `repo_scope` 标注。 **20261202 v1.7（双库复核消融冲突闭合版）——§1 增 Main（`PBLD_AUTO_BASE=1`）vs Set（镜像播种＋源 md5 闭包指纹 SKIP）三捷径②双实现对齐注；§5/§9 补强分支保护仓（`enforce_admins=true` 如 Set 禁直推 main 须走 side branch+PR）分流；§7 勘误 `ci-ops-data.json` 悬空指针→实存 `rocqwash/docs/ci-triage-table.json`；§8 补 `coqc` 编译端 `-bytecode-compiler yes` 扩覆（20261130 4×）与跨旗 `.vo` digest 不相容禁忌（切旗须单代全建禁混代）；新增 §18 跨代/跨文档口径统一仲裁表（六大冲突终审：Rocq 9.3/60bc、并发三档 2/3/8、温控四层 TL98/98fast、Defined vs Qed、字节码双端+单代、main/PR 并发与推岸双道）**。 **20261201 v1.6——新增 §15 `vm_compute` 映射内重复重算禁令（`let` 单次共享绑定律·Set CI PR#96 #41/#42 实证 22s vs 97–202min 撞 6h/12h 超时墙·100×–250×）＋§16 CI 构建循环早停律（fail-fast·#41 首红 18min 后空磨 11.5h 判例＋跨平台显式 `timeout-minutes` 禁留 360min 暗帽）＋§17 PR 航道并发覆盖律（main `cancel-in-progress: false` vs PR 顶层 PR 级 `cancel-in-progress: true` 不对称隔离·#42 过时炉霸机判例＋Preflight 改本地 `git diff` 消 HEAD 竞态 #43–#45＋Self-heal 静态未定义名预检 #59–#62）**；§2 故障模式分类学补三行。 20261120 v1.4——新增 §10 认证并行化可移植性边界（K-lane 轮转分片禁用·admit 边界异常双实证）＋§11 gate7 per-module 帽的名字数分档盲区（LW3FamScale 判例·显式 --timeout 正形）＋§12 摘除三步正形（源件+注册面+镜像·注册面行残留=覆盖断言红判例）＋§13 watch 驱动本机直调（NETRED 免疫·checkout 型三连死判例）＋§14 自愈边界铁令落卷（非瞬态红 rerun 无效分类）。 20261121 v1.5——§12 升四步（扫面副本摘除·目录扫面型 build 试编惰性面判例 a42275b）＋§9 步 8.5 三暗礁（桥自 fetch／sha 拒发／挂 ref 通告）。
 > 20261119 v1.3——新增 §8 coqchk 字节码旗定律（vm_compute 咬合证明的内核复核必修旗·双机双实证·有界组验正形）；§1 第三捷径（字节码旗）适用面自 build 正式扩展到 coqchk 复核面。
 > 20261118 v1.2——§1 重写为正典形态（run#94 参照炉·种子链闭环·PBLD_AUTO_BASE 正形）＋档案保护条款；§2 三新故障模式对齐（skip-regression 三分类）；用户令「#94 最快三捷径规范入册·与不一致处对齐」。v1.1 原表述（mtime fingerprint 为 Build 捷径主形）经 run#107 实证勘误：mtime -nt 在 checkout 落盘序下不可靠·生成失效模式（AUTO_BASE）才是正形。
 
@@ -431,3 +431,87 @@ FIELD_SPECS 认**句点形**（`Mission\s*\.`）**不认冒号形**；缺字段�
 **出证面常态化**：fail>0 时 lane 日志尾 25 行上抛主日志（零错误文本不可诊断教训→5721a34 第③件）。
 
 **实证收口**：run#155 `base=bc1989c9 invalidate_set=96 skip=1404 fail=0` 66 分钟编完＋coqchk 全树＋gate2 CLEAN＝Main 全绿正典新基线（5721a34·替 v1.9 旧基线 42335f0a）。本地复刻判例：红炉 vo-trust-cache 下载＋隔离 worktree 复刻种子环境→嫌疑件诚实重编 rc=0 绿＝内容无伤实锤（纯种子陈旧）。
+
+## §22 Qeq＝Z 层等式定义病根族与 Q 层 rewrite 工艺正形（v1.16 20261211 新增·pn5_forbidden_structures/pn2ch_main/pn2_champernowne 三文件剥洋葱 21+ 轮判例收口·4 绿实证·fixchain12-20）
+
+### §22.0 病根族总纲
+
+stdlib `Qeq x y` delta 展开为 `(Qnum x * QDen y = Qnum y * QDen x)%Z`。plain `rewrite H`（H : Qeq x y）按该 Z 子式搜索目标，任何 Q 层目标必空，报 `Found no subterm matching "(Qnum ... * QDen ...)%Z"`。三文件（pn5_forbidden_structures 17 层／pn2ch_main 12 层／pn2_champernowne 8 层）全部为「落岸时从未编译」的尾部质量，洋葱逐层暴露，密度定谳＝千行未编译尾段 10-20 层。
+
+### §22.1 病型→修法对照全表（11 型·全 EXIT=0 实证）
+
+| # | 病型 | 修法 |
+|---|---|---|
+| 1 | plain rewrite 咬 Qeq 引理 | setoid_rewrite 走集合体；或 unfold Qle, inject_Z 后纯 Z 层 lia/exact |
+| 2 | rewrite 多元逗号序逐个炸 | 每个改独立 setoid_rewrite 句 |
+| 3 | 括号内句点序列 `by (tac1. tac2).` | 语法非法，改分号序 `(tac1; tac2)` 或花括号块 |
+| 4 | N/Q 作用域叠加（Open Scope N_scope 在 Q_scope 后） | Q 比较必须 `(0 < ...)%Q` 作用域标注 |
+| 5 | 参数名遮蔽 BinNums.N 模块（`(N L K w : N)`） | forall 类型位写 BinNums.N；字段/体类位参数照用（算术值为正名） |
+| 6 | Qmake (x:Z) (y:positive) 型位 | 勿传 Z.pos q（Z 型）进 positive 位 |
+| 7 | inject_Z : Z → Q | 勿传 N 项；勿 Z.of_N 套 Z 项（scaled_floor 已是 Z） |
+| 8 | Record 末字段缺 } | 对齐 C0_SetOrderQ 样板：末字段无句号，以 `}.` 收口 |
+| 9 | mkXxx 构造子缺 Record 参数 | 补全参数位（b x W j m N K w + 全字段） |
+| 10 | goalNle2 内 lia 上下文敏感偶发 Cannot find witness | 重试或显式 N.le_trans 链替代 |
+| 11 | QleS（BoolEq 载体）目标上 setoid_rewrite | 无 relation 实例可合成（UNDEFINED EVARS |- crelation Q）：先在纯 Qle 层 assert 中间事实，收口 goal_QleS_from 或内联 destruct Qle_bool + Qle_bool_iff + discriminate |
+
+附加：Z 层目标含 `* 1` 与既有 Zle 引理不同型→`rewrite Z.mul_1_r` 归一后 exact；NleS 断言喂 nia 被 BoolEq 包装 defeat→改纯 `<=` 形。
+
+### §22.2 信任缓存双 token 侧车全披露（爆红炉同律·编译日志同步出证）
+
+**红炉修绿炉同律**：每次 CI 爆红，编译通过的修复件/新增件产物即时落入信任缓存目录（D:\ComplexAnalysis\ConstructiveWorld-Set\ConstructiveWorld_Live 单树即缓存目录），绝不因炉红清零。编译产物三件套＝.vo＋.vobuild.md5 双 token 指纹侧车＋编译日志（同步落 `_build_logs` 出证面——红炉日志即洋葱定谳源，「可能不光 vo 还要有编译日志」用户令 20261211 落卷）。
+
+修绿即落流程：own-md5＋闭包摘要写入 `_模块.vobuild.md5`，vo-magic 60bc 头验证后写入（`_local_seed_sidecar.py` 流程）。全绿块指纹数据文档同步落缓存，三捷径三验证齐备（vo-newer＋own-md5＋闭包摘要）即 SKIP。实测覆盖 1354 .vo ↔ 1355 侧车，无缺漏。
+
+重件拆分遵循多次提交沉淀的重件必读技术文档族（D:\重件必看：规程 v2.2 八判据、联合决策总纲 §三耦合表、蒸馏卷 P1B/II 判例），拆分或 Z 绕道均按文档判定序执行，禁孤域临场发明。
+
+### §22.3 实证收口
+
+piu_zz_bridge_real（fixchain19 EXIT=0）／pn5_certified_stats（fixchain20 EXIT=0·砍 Print 巨回显＋补 Extraction 导入）／pn2ch_main（fixchain25 EXIT=0·HchN nia+leb 桥＋Hmuf/Htgtf 13 步确定性重写舞＋Hle 纯 Qle 层桥）＝4 绿新基线；pn5_forbidden_structures 与 pn2_champernowne 第二轮工作流续剥中。**终态更新（20261212·全认证收官役 v1.17）**：pn5_forbidden_structures 与 pn2_champernowne 第二轮续剥已随收官役终局清零入账——gate7 四病型（外引理 coerce／证词 coerce／Prop 面缺名／类型首 match）清零（炉④ `48764743587` 8 件 born-clean·`173bbcc` 145 magic＋1 missing 清零），全役终局 run `48909423361` success·head `88c7837`·1376 模块 COQCHK_ALL_PASS·gate2 CLEAN（校准后）——判例正文承 §23。
+
+## §23 全认证收官役八判例（v1.17 20261212 新增·run 48909423361 success·head 88c7837·1376 模块 COQCHK_ALL_PASS·gate2 CLEAN（校准后）·七舞直推 dd2261a→bfdcefd→896aa0b→72d9c38→173bbcc→38b90d2→88c7837）
+
+> **役面**：Set 仓全认证收官役终局全绿（用户令「持续推进直至全绿后推送主树」役满沉淀）——新全绿正典基线 head `88c7837`·run `48909423361` success·**1376 模块 COQCHK_ALL_PASS**·gate2 **CLEAN**（校准后）。七舞直推链（commit 一手锚·每舞一事）：`dd2261a`（全绿波 8 红件＋UpAbl 主石退役 8 叶）→`bfdcefd`（gate1 Lra 毒词切除）→`896aa0b`（gate4 四件词面）→`72d9c38`（order 双册退役）→`173bbcc`（gate7 born-clean 145 magic＋1 missing 清零）→`38b90d2`（coqchk -norec）→`88c7837`（gate2 std-surface 校准）。七炉号账（run 一手锚）：48748313199（gate1 Lra HIT）／48751981715（gate4 FAIL=4）／48755887662（order missing）／48764743587（gate7 8 件 born-clean）／48805461437（gate2 DIRTY 260）／48863484557（gate2 DIRTY 重证）／48909423361（SUCCESS）。判例正文承引经验卡 `E-CI-QEQ-ZLEVEL-REWRITE-FAMILY-20261211.md`（16 病型行）＋收官卡 `E-CI-FINALCERT-SEVENFURNACE-20261212.md`（九判例族）＋cw-ci-sop v2.17 §6·H。
+
+### §23.1 gate1 毒词 import 面律：Lra≠Lqa（炉 48748313199 HIT·pn2_champernowne :26·bfdcefd）
+
+`Lra`（实数层毒）≠`Lqa`（Q 层正源）一字差：修复席补 import 顺手写 `Lra` 即拖经典实数层进构造性 Set 树（传播链 `Lra→Rdefinitions→ClassicalDedekindReals` 三公理同车·gate1 HIT·pn2_champernowne :26 实证）。`Lqa` 方是 Q 层 `lra` 正源。**零 `lra` 调用的文件也不豁免——import 词面即入屏**：gate1 毒词扫描覆盖 Require/Import 面，born-clean 词面巡检必含 import 面。承 cw-ci-sop v2.17 §6·H 判例 1。
+
+### §23.2 gate4 正典：ADMIT 词面机检与注释禁词（炉 48751981715 FAIL=4·896aa0b）
+
+**小写复数正典**＝`zero axioms/admits/aborts` 过闸可用；**大写 `Axiom`/`Admitted`/叙述位小写 `hypothesis` 命中**——ADMIT_RE 大小写敏感·语境无关子串扫描；**八位日期戳禁**：注释面 `20\d{6}` 形日期段同红（ticket 号/路径引注带日期段同爆）；**「收口」∈注释禁词总表 65 禁词禁入注**（comment-norms-whitepaper §3.4 全禁词成文总表在册）。本役四件词面违规一炉齐爆（48751981715 FAIL=4），`896aa0b` 修净。机检细则承 §21.9。
+
+### §23.3 退役双册同步律（炉 48755887662 order missing·72d9c38·与 cw-ci-sop §4 禁忌 23 同源互引）
+
+模块退役（归档/删 .v）必须**同提交删 order.txt 行＋_CoqProject 裸基名行**——单册残留＝另一册残行静默过推进、**BUILD-FAIL 在编译循环收官步引爆**（炉③实证：28 分钟绿推进后死于 `order entry UpAblMetaEngine.v missing` 一行残留；`72d9c38` 双册退役补净）。双册同步＝同提交原子操作，禁分提交；承 cw-ci-sop v2.17 §4 禁忌 23 同源；与 §12 摘除三步正形（注册面同步摘除）互引。
+
+### §23.4 gate7 born-clean 四病型族＋Show 探针＋QltT 回浪＋BoolEq_sym 三参（炉 48764743587·173bbcc·裁决 dwfq-fc16c3f9-1）
+
+**四病型→修法**（详表承经验卡 `E-CI-QEQ-ZLEVEL-REWRITE-FAMILY-20261211.md` 病型对照·全 EXIT=0 实证）：
+①**外引理 coerce 型**（.ml 现 `Obj.magic <外部引理> 调用`）——陈述面与外引理面微差提取出 coerce，陈述面 delta 对齐（unfold 后逐字同型）即净（mxml_sub2 22→0 一式通吃）；
+②**证词整体 coerce 型**（.ml 现 `let <名> = Obj.magic (大证词)`）——证明体内依赖 match/eq_rect/sigT 构造，换 typed intermediate＋单构造子 inversion 正形（kit 27→0·mtl 64→0 实证）；
+③**Prop 面缺名型**（驱动 missing=1·.ml 无该名）——结论位 stdlib Prop 载体被提取擦除，reface 到定义展开 Set 面（J8 记档·语义守恒·ucreal missing 1→0 实证）；前提位 Prop 合法；
+④**类型首 match 面**（陈述面类型头是 match·提取擦 `__`·诚实证词必插 magic）——换直比形（`Id (dec i j) (Bool.eqb i j)` 形·裁决 `dwfq-fc16c3f9-1`：语义同措辞换岸·J8·消费方 grep 对齐·kit 最后 4→0 实证）。
+
+本役终局：炉④ `48764743587` 8 件 born-clean 过闸·`173bbcc` **145 magic＋1 missing 清零**。
+
+**Show 探针诊断工艺**（mu_assembly :161 定谳）：lra/nia 报 `Cannot find witness` 而「按纸面推演明明线性可解」时，不猜——收口战术前插一行 `Show.` 编译，日志即打印该点真实上下文（假设全形状＋目标），病根当场现形；修完删 `Show.`；探针编译成本≈一次正常编译，远低于盲改 N 轮。
+
+**QltT 载体回浪**：`QltT'_to_Qlt` 产出的是 **QltT 不是 Qlt**（mu_assembly :161 实证）——需再补一道 `QltT_to_Qlt _ _ H` 落纯 Qlt 层；lra/nia 对 QltT 载体不可见，混一条 QltT 即 Cannot find witness。
+
+**BoolEq_sym 三参正典**：单参误用报 expected type bool——正典三参版 `BoolEq_sym (b1 b2) H : BoolEq b2 b1`（C0_SetOrderQ :24 样板）；trans 版 `BoolEq_trans b1 b2 b3 H1 H2`；plain eq 须先 `rewrite E` 落载体再 `booleq_refl true`。
+
+### §23.5 coqchk -norec 换岸与 argv 债＋工具链钉现役代际（炉 48805461437/48863484557 DIRTY·38b90d2）
+
+**argv 债机理**：`-admit` 全树名单（每道其余 9/10 ≈1223 名×名长）随树生长必越 **Windows 32K CreateProcess 命令行帽**——本役十道 spawn 拒实证（fail=1）。**换岸**＝`coqchk -norec`（check module·deps admitted·coqchk 契约原文）：等覆盖零量级 argv（**32K→~3.5K/道**）。
+
+**认证面变化如实入账**：换岸后 stdlib 依赖由实检转 admit——coqchk `-o` CONTEXT SUMMARY 如实把未核 stdlib 常量记入 `* Axioms:` 段（**260 点名**）→gate2 DIRTY（炉⑤ `48805461437`·炉⑥ `48863484557` 重证）。DIRTY 是换岸的如实记账，不是 axiom 泄露回潮——**处置＝校准判读（§23.6），非清偿非降级·禁动闸换绿**（硬闸红保持铁律）。
+
+**工具链钉现役代际（9.1 遗留坑）**：本地全跑探针脚本 COQCHK/COQC 默认值须钉现役代际绝对路径——9.1 遗留默认＝Chicken 9.1.0 假象源；`/tmp` 路径 MSYS/python 两侧解析错位——探针文件走仓库同根原生路径。
+
+### §23.6 gate2 std-surface 校准律＋DNS 劫持窗破窗＋舞步重试环（88c7837·run 48909423361 CLEAN）
+
+**校准律**：gate2 对 `-norec` 换岸认证面按词面结构校准——**树名裸（`-Q ... ""` 空根）/stdlib 点名结构性可分**：①stdlib 点名豁免；②三靶锚（TARGET_AXIOMS）硬计；③裸名硬计（裸树名出现即 DIRTY）。**双负测纪律**：判读改动准入须附三测——真日志 CLEAN 正测＋注入裸名必爆（`my_evil_tree_axiom` 实证）＋注入三靶必爆（`functional_extensionality_dep` 实证），缺一不准入树。校准落 `88c7837`·终局炉⑦ `48909423361` success·gate2 CLEAN（校准后）·1376 模块 COQCHK_ALL_PASS。
+
+**DNS 劫持窗破窗（七舞在途）**：劫持窗内 git/api 面 getaddrinfo 失败——`curl --resolve <host>:443:<活IP>` 钉 IP 破窗完成 API 对账与推岸（承 §9 NETRED 切面分面探活形·判别式承 §21.13 故障族 7）。
+
+**舞步重试环**：分支保护舞步（§21.4 六步）**每败必复保护**后再重试——任何一次舞步失败先恢复分支保护现势，禁裸推；七舞七推全数落岸。
