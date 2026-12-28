@@ -1,10 +1,11 @@
-name: Set CI (main) (retired to explicit opt-in)
+name: Set CI (main)
 
-# 【CI 禁复活清单·MAINCOVER-001 P5 20261228】本 caller 面（调 set-ci-core.yml Windows 道）
-# 退役为显式 opt-in 门：Main 池现役认证=set-ci-core-mac.yml（mac 池）；本面被调
-# 认证体 runs-on [self-hosted, Windows] 在 Main 池无 runner=永久 queued，故 push
-# 永不激活（inputs 恒空 → 门恒 false·RX-14 opt-in 正形·不用 if:false 死档形）；
-# 复活唯一通道=显式 workflow_dispatch 且 revive_set_ci_main=true。文件保留不删。
+# Main-tree certification lane. Split from the former single "Coq CI"
+# workflow (20261129 list-governance ruling): the main-tree run list and
+# the PR lane are separate workflows, so the Actions tab filtered on the
+# default branch shows only main-tree runs. The certification body is
+# the shared set-ci-core.yml (workflow_call; gate steps carried verbatim).
+
 on:
   push:
     branches: [main]
@@ -15,16 +16,9 @@ on:
         required: false
         default: false
         type: boolean
-      revive_set_ci_main:
-        description: "Retire-list gate: set true to explicitly revive this retired CI face (default: stays retired)"
-        required: false
-        default: false
-        type: boolean
 
 jobs:
   certification:
-    # 【禁复活门】push 事件 inputs 恒空 → 本条件恒 false → caller 永 skip。
-    if: ${{ inputs.revive_set_ci_main == true }}
     name: Certification (shared body)
     uses: ./.github/workflows/set-ci-core.yml
     with:
