@@ -1,19 +1,30 @@
-(* LW3JointFill.v                                                           *)
-(* 使命：lw381_joint_target 锚例两尺度 sigT 填装——以在件逐节点全和界族      *)
-(*       Ef1_381／Ef0_381 为见证，经「单点绝对值≤逐节点全和」一般小引理      *)
-(*       闭合 pnode_fam 前提半边，wsum 严格端复用在件反转件，两尺度联合     *)
-(*       目标全量闭合。                                                     *)
-(* 依赖：LW3ETranscendental（只读正本）及其 Require 闭包 S02/S03/LW0/       *)
-(*       LW1/LW2 系；基面自 _tlw381_famscale（md5 c74d6b6b，vo 1f0dd529）   *)
-(*       逐字承袭，未覆写任何在件面。                                       *)
-(* 对标：E-STAGING-LW3-PROBEPIN；E-STAGING-LW3-KNZWALL（纯 Set 值钉形      *)
-(*       与透明归约工艺）；374 grid nat 前提位处方（一般引理吸收分支制）。  *)
-(* 构造性：语句面全 Set（QltT 严格形、Qeq 等式形、QleT' 界形与 match 值钉  *)
-(*       形），语句与前提位零新增 Prop 形；提取并集仅数据名；禁引六族零     *)
-(*       命中。                                                             *)
-(* 编译配方：coqc 全路径 -q -Q . "" -Q ConstructiveWorld-Main/             *)
-(*       ConstructiveWorld_vo ""，cpu_guard 包裹，SW2 双 export 全字面。   *)
-Require Import QArith Lia Arith ZArith List.
+(* ========================================================================= *)
+(* Module   : LW3JointFill                                                   *)
+(* Mission.  Joint two-scale filling of the anchor polynomial one plus t:  *)
+(*            at scales N = 1 and N = 0 under the factorial-reciprocal      *)
+(*            rank-seven scalar: the per-node families Ef1_381/Ef0_381      *)
+(*            cover every derivative value, and the weighted total stays    *)
+(*            strictly below one, via the single-point covering lemma and   *)
+(*            the computed strict reversals at both scales.                 *)
+(* Dependencies. LW3ETranscendental, LW2Hermite (lw0_coef/lw2_qsum0),       *)
+(*            LW0QPoly, LW1ZPoly, LW2IntegMachine, LW0FactGrowth,           *)
+(*            LW2UpperBound, LW2NivenInt, S01_BaseRing (Set-level And),     *)
+(*            S02_CauchyComplete (QltT/QleT'/QeqT bridges), S03_QExp;       *)
+(*            Stdlib QArith/ZArith/Arith/List/Lia/Qabs/Extraction.          *)
+(* References. This development, the ConstructiveWorld-Main baseline       *)
+(*            module of the same name; Hermite's 1873 proof scaffold.      *)
+(* Constructivity. Statement faces are entirely Set-carried: predicate    *)
+(*            positions use the decidable boolean-identity forms QltT,     *)
+(*            QleT' and QeqT (the two scalar lemmas are stated in QeqT    *)
+(*            here), the value pins match on the boolean Qeq_bool, and    *)
+(*            the joint bearing form is sigT over the Set-level And.      *)
+(*            Proof bodies may reason in constructive Prop and re-enter    *)
+(*            the carrier through qeq_imp_qeqT / Qle_to_QleT'; Qed closes  *)
+(*            only those bridges; Definitions stay transparent; zero       *)
+(*            axioms, zero classical logic, zero admits.                   *)
+(* Build. coqc -native-compiler no -q -Q <Set Live root> "" single shot.   *)
+(* ========================================================================= *)
+From Stdlib Require Import QArith Lia Arith ZArith List.
 From Stdlib Require Import QArith.Qabs.
 From Stdlib Require Import QArith_base.
 Require Import S01_BaseRing.
@@ -58,12 +69,12 @@ Definition f0_381 : QPoly := lw381_fbuild_scaled p381 (lw3_deg p381) N0_381 m381
 (* Scalar linearity at the coefficient level: every coefficient of the    *)
 (* scaled polynomial is the scale constant times the base coefficient.    *)
 Lemma lw381_coef_scalar : forall (a : Q) (f : QPoly) (j : nat),
-  lw0_coef j (qpoly_scalar a f) == (a * lw0_coef j f)%Q.
+  QeqT (lw0_coef j (qpoly_scalar a f)) (a * lw0_coef j f)%Q.
 Proof.
   intros a f. induction f as [|b f IH]; intro j.
-  - cbn [qpoly_scalar lw0_coef]. ring.
+  - cbn [qpoly_scalar lw0_coef]. apply qeq_imp_qeqT. ring.
   - destruct j as [|j].
-    + cbn [qpoly_scalar lw0_coef]. ring.
+    + cbn [qpoly_scalar lw0_coef]. apply qeq_imp_qeqT. ring.
     + cbn [qpoly_scalar lw0_coef]. apply IH.
 Qed.
 
@@ -71,12 +82,13 @@ Qed.
 (* every evaluation point, so each first derivative of the scaled family  *)
 (* equals the scale constant times the unscaled one.                      *)
 Lemma lw381_eval_deriv1_scalar : forall (a : Q) (g : QPoly) (x : Q),
-  qpoly_eval (qpoly_deriv (qpoly_scalar a g)) x ==
-  (a * qpoly_eval (qpoly_deriv g) x)%Q.
+  QeqT (qpoly_eval (qpoly_deriv (qpoly_scalar a g)) x)
+       (a * qpoly_eval (qpoly_deriv g) x)%Q.
 Proof.
   intros a g x. destruct g as [|b g'].
-  - cbn [qpoly_scalar qpoly_deriv qpoly_eval]. ring.
-  - cbn [qpoly_scalar qpoly_deriv].
+  - cbn [qpoly_scalar qpoly_deriv qpoly_eval]. apply qeq_imp_qeqT. ring.
+  - apply qeq_imp_qeqT.
+    cbn [qpoly_scalar qpoly_deriv].
     rewrite qpoly_eval_add.
     rewrite qpoly_eval_add.
     cbn [qpoly_eval].
@@ -253,17 +265,18 @@ Definition lw381_joint_target (p : zpoly) (N m : nat) : Set :=
         (QltT (lw381_wsum p N m Ef) (1 # 1)%Q)).
 
 
-(* Nonnegativity of the summed absolute values over an order grid.          *)
+(* Nonnegativity of the summed absolute values over an order grid.        *)
 Lemma lw384_qsum0_abs_nonneg : forall (n : nat) (g : nat -> Q),
-  Qle (0%Q) (lw2_qsum0 (fun i => Qabs (g i)) n).
+  QleT' (0%Q) (lw2_qsum0 (fun i => Qabs (g i)) n).
 Proof.
   induction n as [| n IH]; intros g.
-  - cbn [lw2_qsum0]. apply (Qle_refl 0%Q).
-  - cbn [lw2_qsum0]. apply (Qle_trans _ ((0%Q) + (0%Q))).
-    + apply (Qle_refl (0%Q)).
-    + apply Qplus_le_compat.
-      * apply IH.
-      * apply Qabs_nonneg.
+  - cbn [lw2_qsum0]. apply qleT'_refl.
+  - cbn [lw2_qsum0].
+    change (QleT' (0 + 0)%Q
+              (lw2_qsum0 (fun i : nat => Qabs (g i)) n + Qabs (g n))).
+    exact (qleT'_plus_compat 0%Q (lw2_qsum0 (fun i : nat => Qabs (g i)) n)
+                             0%Q (Qabs (g n))
+                             (IH g) (qabs_nonnegT (g n))).
 Qed.
 
 (* Membership face: one absolute term of a grid is covered by the full      *)
@@ -279,7 +292,7 @@ Proof.
       apply (Qle_trans _ ((0%Q) + Qabs (g n))).
       * rewrite Qplus_0_l. apply (Qle_refl (Qabs (g n))).
       * apply Qplus_le_compat.
-        -- apply (lw384_qsum0_abs_nonneg n g).
+        -- exact (QleT'_to_Qle _ _ (lw384_qsum0_abs_nonneg n g)).
         -- apply (Qle_refl (Qabs (g n))).
     + assert (Hlt : Nat.lt k n) by lia.
       specialize (IH g k Hlt).

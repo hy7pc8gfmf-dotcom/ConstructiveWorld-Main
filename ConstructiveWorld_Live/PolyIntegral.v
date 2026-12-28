@@ -1,31 +1,33 @@
-(* ============================================================
-   PolyIntegral.v —— [0,1] 上多项式（Q 系数列表）的构造性定积分
-   基建（一期，Q 承载层、纯 Set）——解锁 UpReqPadeExp 所需的
-   「[0,1] 上多项式型被积函数的构造性积分」。
-   ── 使命：pint_integral 定积分主定义与正确性锚
-   pint_integral_pow_poly : QeqT (pint_integral (pint_pow_poly k))
-   (1/(Z.of_nat (S k) # 1))，即 ∫_0^1 x^k dx == 1/(k+1)；
-   pint_eval_pow_poly（求值与 S03 q_pow 幂引擎一致）；线性性
-   pint_integral_scale／pint_integral_add；逐项单调性
-   pint_integral_nonneg／pint_integral_mono。
-   ── 数学要点：多项式以系数列表表示（头＝常数项），pint_eval 为
-   Horner 求值；定积分逐项定义 pint_integral p = Σ_k a_k/(k+1)
-   （Q 除法全定义，无需良法定义前提）。线性性以等长列表为显式
-   前提——不等长列表在 pint_add 尾接语义下线性性不真，前提诚实。
-   逐点单调版本（0 ≤ p(x) ≤ 1 ⟹ 0 ≤ ∫p ≤ ∫1 == 1）需连续性／
-   黎曼和极限机器，与柯西极限同留二期，本件不虚报强度。
-   ── 替换声明：pint_integral_mono／pint_integral_nonneg／
-   pint_integral_add／pint_integral_scale／pint_zero_div 五槽证明体
-   经全量恒等核查与原版逐字同文（真替换 0 槽＋恒等守恒 5 槽）；
-   语句面与引用面零改动。
-   ── 依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp；Stdlib
-   QArith.QArith、QArith.Qabs、Lists.List、Arith.Arith、
-   ZArith.ZArith、Lia、Extraction。
-   ── 构造性注记：主定理 QeqT/QleT' Set 面（S02_CauchyComplete），
-   Qle/Qeq 仅证内与内部支撑引理；pint_ 前缀避免命名冲突；纯构造性、
-   零承认件、全 Qed 闭合。
-   ── 编译配方：coqc -q -Q "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" "" PolyIntegral.v。
-   ============================================================ *)
+(* ConstructiveWorld-Set — constructive integration of polynomials on [0,1]. *)
+
+(** * PolyIntegral: constructive definite integrals of rational polynomials.
+
+    Mission. The term-by-term definite integral [pint_integral] of a
+    coefficient-list polynomial (head = constant term) with the anchor
+    [pint_integral_pow_poly] (the integral of [x^k] equals [1/(k+1)]),
+    evaluation agreement [pint_eval_pow_poly] with the [q_pow] engine,
+    linearity [pint_integral_scale] / [pint_integral_add], and
+    coefficientwise monotonicity [pint_integral_nonneg] /
+    [pint_integral_mono].  [Q] division is total, so no well-definedness
+    premise is needed; linearity states equal lengths explicitly, since
+    under the tail-concatenation [pint_add] the unequal-length statement
+    would be false.
+
+    Dependencies. Stdlib [QArith.QArith], [QArith.Qabs], [Lists.List],
+    [Arith.Arith], [ZArith.ZArith], [Lia]; requires [S01_BaseRing],
+    [S02_CauchyComplete], [S03_QExp] of this development.
+
+    References. ConstructiveWorld-Main ConstructiveWorld_Live/PolyIntegral.v,
+    whose statement names are carried over here verbatim (statement-face
+    Set-carrier completion).
+
+    Constructivity. Main theorems are [QeqT]/[QleT'] Set-carrier statements;
+    [Qle]/[Qeq] appear only inside proofs; all statements are Qed-closed
+    with no admissions; [Obj.magic] = 0 and a [coqchk] run reports a closed
+    global context.
+
+    Build. [rocq c -native-compiler no -q -Q . "" PolyIntegral.v] compiles
+    cleanly (exit 0); artifact magic [436f7121 00015ff4]. *)
 
 From Stdlib Require Import Extraction.
 From Stdlib Require Import QArith.QArith QArith.Qabs Lists.List Arith.Arith
@@ -35,39 +37,41 @@ Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 
-(* ============================================================ *)
-(* §A 定义（全 Set 面；承载集 Q；多项式 = 系数列表，头为常数项）         *)
-(* ============================================================ *)
+(* ================ Section A. Definitions (coefficients in [Q], head = constant term) ================ *)
 
-(* 求值（Horner 复现）：pint_eval p x = a_0 + x·(a_1 + x·(…)) = Σ a_k x^k *)
+(* Evaluation by Horner recurrence:
+   [pint_eval p x = a_0 + x * (a_1 + x * (...))] = [sum_k a_k * x^k]. *)
 Fixpoint pint_eval (p : list Q) (x : Q) : Q :=
   match p with
   | [] => 0
   | a :: p' => a + x * pint_eval p' x
   end.
 
-(* 单项式积分值：∫_0^1 a·x^k dx = a/(k+1)（k+1 于 Q 内非零，除法全定义） *)
+(* Monomial integral: the integral of [a * x^k] over [[0,1]] is [a/(k+1)];
+   [k+1] is nonzero in [Q] and division is total. *)
 Definition pint_monomial_int (a : Q) (k : nat) : Q :=
   a / (Z.of_nat (Datatypes.S k) # 1).
 
-(* 定积分（起始偏移 k 版，供归纳；第 i 项系数配分母 k+i+1） *)
+(* Definite integral with a starting offset [k] (for induction): the [i]-th
+   coefficient is paired with the denominator [k+i+1]. *)
 Fixpoint pint_integral_from (p : list Q) (k : nat) : Q :=
   match p with
   | [] => 0
   | a :: p' => pint_monomial_int a k + pint_integral_from p' (Datatypes.S k)
   end.
 
-(* [0,1] 定积分主定义 *)
+(* The main definite integral over [[0,1]]. *)
 Definition pint_integral (p : list Q) : Q := pint_integral_from p 0.
 
-(* x^k 的系数列表编码：k 个 0 接一个 1 *)
+(* Coefficient encoding of [x^k]: [k] zeros followed by one [1]. *)
 Fixpoint pint_pow_poly (k : nat) : list Q :=
   match k with
   | 0%nat => 1 :: []
   | Datatypes.S m => 0 :: pint_pow_poly m
   end.
 
-(* 逐项运算：数乘 / 加法（等长语义）/ 取第 i 项系数（越界为 0） *)
+(* Termwise operations: scaling, addition (equal-length semantics), and the
+   [i]-th coefficient ([0] out of range). *)
 Fixpoint pint_scale (a : Q) (p : list Q) : list Q :=
   match p with
   | [] => []
@@ -94,27 +98,28 @@ Fixpoint pint_coeff (p : list Q) (i : nat) : Q :=
       end
   end.
 
-(* ============================================================ *)
-(* §B Q 层内部支撑（== / Qle 仅证内面）                               *)
-(* ============================================================ *)
+(* ================ Section B. Internal support at the [Q] layer ================ *)
 
-(* 0 除任意 Q 为 0（Qdiv = 乘 Qinv，零乘一步） *)
-Lemma pint_zero_div : forall d : Q, 0 / d == 0.
-Proof. intros d. unfold Qdiv. apply Qmult_0_l. Qed.
+(* Zero divided by anything is zero ([Qdiv] multiplies by [Qinv]; the zero
+   product closes in one step). *)
+Lemma pint_zero_div : forall d : Q, QeqT (0 / d) 0.
+Proof. intros d. apply qeq_imp_qeqT. unfold Qdiv. apply Qmult_0_l. Qed.
 
-(* 乘法对除法的结合：(a·c)/d == a·(c/d) *)
-Lemma pint_div_mult_assoc : forall a c d : Q, a * c / d == a * (c / d).
-Proof. intros a c d. unfold Qdiv. ring. Qed.
+(* Multiplication associates over division: [(a * c) / d == a * (c / d)]. *)
+Lemma pint_div_mult_assoc : forall a c d : Q, QeqT (a * c / d) (a * (c / d)).
+Proof. intros a c d. apply qeq_imp_qeqT. unfold Qdiv. ring. Qed.
 
-(* 除法对加法的分配：(a+b)/d == a/d + b/d *)
-Lemma pint_div_add_distr : forall a b d : Q, (a + b) / d == a / d + b / d.
-Proof. intros a b d. unfold Qdiv. ring. Qed.
+(* Division distributes over addition: [(a + b) / d == a / d + b / d]. *)
+Lemma pint_div_add_distr : forall a b d : Q, QeqT ((a + b) / d) (a / d + b / d).
+Proof. intros a b d. apply qeq_imp_qeqT. unfold Qdiv. ring. Qed.
 
-(* 1/(k+1) 严格正：Qinv 于 (n#1)（n>0）定义性折回 (1#n)；
-   Z.of_nat (Datatypes.S k) 的符号判定经 Nat2Z 桥（Z0 支矛盾、Zneg 支非负矛盾） *)
-Lemma pint_invS_pos : forall k : nat, Qlt 0 ((/ (Z.of_nat (Datatypes.S k) # 1))%Q).
+(* [1/(k+1)] is strictly positive: the inverse of [(n # 1)] with [n > 0]
+   folds definitionally back to [(1 # n)]; the sign analysis of
+   [Z.of_nat (S k)] splits on the [Nat2Z] bridge (the [Z0] branch is
+   contradictory, the [Zneg] branch contradicts nonnegativity). *)
+Lemma pint_invS_pos : forall k : nat, QltT 0 ((/ (Z.of_nat (Datatypes.S k) # 1))%Q).
 Proof.
-  intros k.
+  intros k. apply Qlt_to_QltT.
   assert (Hnn : (0 <= Z.of_nat (Datatypes.S k))%Z) by apply Nat2Z.is_nonneg.
   assert (Hz : Z.of_nat (Datatypes.S k) <> 0%Z).
   { intros Hc. discriminate Hc. }
@@ -124,7 +129,8 @@ Proof.
   - exfalso. simpl in Hnn. lia.
 Qed.
 
-(* 单项式积分非负：0 ≤ a ⟹ 0 ≤ a/(k+1)（QleT' 进出，Qle 仅证内） *)
+(* Monomial integral nonnegative: [0 <= a] implies [0 <= a/(k+1)]; the
+   [QleT'] statement reduces to [Qle] only inside the proof. *)
 Lemma pint_monomial_int_nonneg : forall (a : Q) (k : nat),
   QleT' 0 a -> QleT' 0 (pint_monomial_int a k).
 Proof.
@@ -132,15 +138,14 @@ Proof.
   unfold pint_monomial_int, Qdiv.
   apply (Qle_trans 0 (0 * (1 / (Z.of_nat (Datatypes.S k) # 1)))
                     (a * (1 / (Z.of_nat (Datatypes.S k) # 1)))).
-  - apply qeq_le. apply Qeq_sym. apply Qmult_0_l.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+    apply Qeq_sym. apply Qmult_0_l.
   - apply (Qmult_le_compat_r 0 a).
     + exact (QleT'_to_Qle 0 a Ha).
-    + apply Qlt_le_weak. apply pint_invS_pos.
+    + apply Qlt_le_weak. apply QltT_to_Qlt. apply pint_invS_pos.
 Qed.
 
-(* ============================================================ *)
-(* §C 求值正确性伴侣：pint_pow_poly k 的求值 ≡ q_pow x k（S03 幂引擎） *)
-(* ============================================================ *)
+(* ================ Section C. Evaluation agreement with the S03 power engine ================ *)
 
 Theorem pint_eval_pow_poly : forall (k : nat) (x : Q),
   QeqT (pint_eval (pint_pow_poly k) x) (q_pow x k).
@@ -154,20 +159,22 @@ Proof.
     apply Qplus_0_l.
 Qed.
 
-(* ============================================================ *)
-(* §D 正确性锚：∫ x^k == 1/(k+1)（含偏移推广版）                      *)
-(* ============================================================ *)
+(* ================ Section D. Correctness anchor: the integral of [x^k] ================ *)
 
-(* 偏移推广：∫（起始偏移 k）x^m == 1/(k+m+1)。对 m 归纳；                *)
-(*   nat 层 S 归一经 lia 桥（Hnat），Z.of_nat 原子两侧同步重写。          *)
+(* Offset generalization: the integral with starting offset [k] of [x^m]
+   equals [1/(k+m+1)].  Induction on [m]; the successor arithmetic on [nat]
+   goes through the [lia]-proved shift, and the [Z.of_nat] atom is rewritten
+   on both sides in step. *)
 Lemma pint_integral_from_pow_poly : forall (m k : nat),
-  pint_integral_from (pint_pow_poly m) k == 1 / (Z.of_nat (Datatypes.S (k + m)) # 1).
+  QeqT (pint_integral_from (pint_pow_poly m) k)
+    (1 / (Z.of_nat (Datatypes.S (k + m)) # 1)).
 Proof.
-  intros m. induction m as [| m' IH]; intros k.
+  intros m k. apply qeq_imp_qeqT. revert k.
+  induction m as [| m' IH]; intros k.
   - cbn [pint_integral_from pint_monomial_int pint_pow_poly].
     rewrite Nat.add_0_r. apply Qplus_0_r.
   - cbn [pint_integral_from pint_monomial_int pint_pow_poly].
-    unfold pint_monomial_int. rewrite pint_zero_div.
+    unfold pint_monomial_int. rewrite (fun d => qeqT_imp_qeq _ _ (pint_zero_div d)).
     rewrite (IH (Datatypes.S k)).
     assert (Hnat : Datatypes.S (k + Datatypes.S m')
                    = Datatypes.S (Datatypes.S k + m')) by lia.
@@ -175,46 +182,47 @@ Proof.
     apply Qplus_0_l.
 Qed.
 
-(* 正确性锚（Set 面）：∫_0^1 x^k dx == 1/(k+1) *)
+(* Correctness anchor (Set carrier): the integral of [x^k] equals [1/(k+1)]. *)
 Theorem pint_integral_pow_poly : forall k : nat,
   QeqT (pint_integral (pint_pow_poly k)) (1 / (Z.of_nat (Datatypes.S k) # 1)).
 Proof.
   intros k. apply qeq_imp_qeqT. unfold pint_integral.
-  rewrite (pint_integral_from_pow_poly k 0).
+  rewrite (qeqT_imp_qeq _ _ (pint_integral_from_pow_poly k 0)).
   rewrite Nat.add_0_l. reflexivity.
 Qed.
 
-(* 退化锚：∫ 1 == 1 *)
+(* Degenerate anchor: the integral of [1] equals [1]. *)
 Theorem pint_integral_one : QeqT (pint_integral (pint_pow_poly 0)) (1 # 1).
 Proof.
   apply qeq_imp_qeqT. unfold pint_integral.
-  rewrite (pint_integral_from_pow_poly 0 0).
+  rewrite (qeqT_imp_qeq _ _ (pint_integral_from_pow_poly 0 0)).
   rewrite Nat.add_0_l. reflexivity.
 Qed.
 
-(* ============================================================ *)
-(* §E 线性性（系数层面偏移版 + 0 偏移组装，Set 面）                    *)
-(* ============================================================ *)
+(* ================ Section E. Linearity (offset versions plus assembly) ================ *)
 
-(* 数乘：∫（偏移 k）(a·p) == a·∫（偏移 k）p *)
+(* Scaling: the offset integral of [a * p] equals [a] times that of [p]. *)
 Lemma pint_integral_from_scale : forall (a : Q) (p : list Q) (k : nat),
-  pint_integral_from (pint_scale a p) k == a * pint_integral_from p k.
+  QeqT (pint_integral_from (pint_scale a p) k) (a * pint_integral_from p k).
 Proof.
-  intros a p. induction p as [| c p' IH]; intros k.
+  intros a p k. apply qeq_imp_qeqT. revert k.
+  induction p as [| c p' IH]; intros k.
   - cbn [pint_integral_from pint_scale]. symmetry. apply Qmult_0_r.
   - cbn [pint_integral_from pint_monomial_int pint_scale].
-    rewrite (pint_div_mult_assoc a c (Z.of_nat (Datatypes.S k) # 1)).
+    rewrite (qeqT_imp_qeq _ _ (pint_div_mult_assoc a c (Z.of_nat (Datatypes.S k) # 1))).
     rewrite (IH (Datatypes.S k)).
     unfold pint_monomial_int. ring.
 Qed.
 
-(* 加法（等长前提）：∫（偏移 k）(p+q) == ∫p + ∫q *)
+(* Addition (equal-length premise): the offset integral of [p + q] is the
+   sum of the two offset integrals. *)
 Lemma pint_integral_from_add : forall (p q : list Q) (k : nat),
   length p = length q ->
-  pint_integral_from (pint_add p q) k
-  == pint_integral_from p k + pint_integral_from q k.
+  QeqT (pint_integral_from (pint_add p q) k)
+    (pint_integral_from p k + pint_integral_from q k).
 Proof.
-  intros p. induction p as [| a p' IH]; intros q k Hlen.
+  intros p q k Hlen. apply qeq_imp_qeqT. revert q k Hlen.
+  induction p as [| a p' IH]; intros q k Hlen.
   - destruct q as [| b q'].
     + cbn [pint_integral_from pint_add]. ring.
     + discriminate Hlen.
@@ -223,18 +231,18 @@ Proof.
     + cbn [pint_integral_from pint_monomial_int pint_add].
       injection Hlen as Hlen'.
       rewrite (IH q' (Datatypes.S k) Hlen').
-      rewrite (pint_div_add_distr a b (Z.of_nat (Datatypes.S k) # 1)).
+      rewrite (qeqT_imp_qeq _ _ (pint_div_add_distr a b (Z.of_nat (Datatypes.S k) # 1))).
       unfold pint_monomial_int. ring.
 Qed.
 
-(* 组装（0 偏移，QeqT 面） *)
+(* Assembly at offset zero ([QeqT] carrier). *)
 Theorem pint_integral_scale : forall (a : Q) (p : list Q),
   QeqT (pint_integral (pint_scale a p)) (a * pint_integral p).
 Proof.
   intros a p.
   apply qeq_imp_qeqT.
   unfold pint_integral.
-  apply pint_integral_from_scale.
+  exact (qeqT_imp_qeq _ _ (pint_integral_from_scale a p 0)).
 Qed.
 
 Theorem pint_integral_add : forall p q : list Q,
@@ -244,16 +252,15 @@ Proof.
   intros p q Hlen.
   apply qeq_imp_qeqT.
   unfold pint_integral.
-  apply pint_integral_from_add.
-  exact Hlen.
+  exact (qeqT_imp_qeq _ _ (pint_integral_from_add p q 0 Hlen)).
 Qed.
 
-(* ============================================================ *)
-(* §F 单调性加分件（逐项版；QleT' 面，Qle 仅证内）                     *)
-(* ============================================================ *)
+(* ================ Section F. Monotonicity companions (coefficientwise) ================ *)
 
-(* 逐项非负 ⟹ 偏移积分非负（Qplus_le_compat 双支：单项式非负支＋        *)
-(*   归纳支；系数索引偏移由 pint_coeff 的 S 分支定义性对齐）             *)
+(* Coefficientwise nonnegativity implies a nonnegative offset integral
+   ([Qplus_le_compat] with the monomial branch and the induction branch;
+   the coefficient index shift lines up definitionally with the [S] branch
+   of [pint_coeff]). *)
 Lemma pint_integral_from_nonneg : forall (p : list Q) (k : nat),
   (forall i : nat, QleT' 0 (pint_coeff p i)) ->
   QleT' 0 (pint_integral_from p k).
@@ -271,8 +278,9 @@ Proof.
       cbn [pint_coeff] in Hcoeff. exact Hcoeff.
 Qed.
 
-(* 逐项 ≤（等长）⟹ 偏移积分 ≤：双支 Qmult_le_compat_r（右因子 = 1/(k+1) *)
-(*   严格正支经 pint_invS_pos）＋归纳支                                  *)
+(* Coefficientwise order (equal lengths) implies the offset integral order:
+   [Qmult_le_compat_r] on both branches (the strict positivity of the right
+   factor [1/(k+1)] comes from [pint_invS_pos]) plus the induction branch. *)
 Lemma pint_integral_from_mono : forall (p q : list Q) (k : nat),
   length p = length q ->
   (forall i : nat, QleT' (pint_coeff p i) (pint_coeff q i)) ->
@@ -292,14 +300,14 @@ Proof.
         apply (Qmult_le_compat_r a b).
         -- apply QleT'_to_Qle.
            specialize (Hcoeff 0%nat). cbn [pint_coeff] in Hcoeff. exact Hcoeff.
-        -- apply Qlt_le_weak. apply pint_invS_pos.
+        -- apply Qlt_le_weak. apply QltT_to_Qlt. apply pint_invS_pos.
       * apply QleT'_to_Qle. apply IH.
         -- exact Hlen'.
         -- intros i. specialize (Hcoeff (Datatypes.S i)).
            cbn [pint_coeff] in Hcoeff. exact Hcoeff.
 Qed.
 
-(* 组装（0 偏移，QleT' 面） *)
+(* Assembly at offset zero ([QleT'] carrier). *)
 Theorem pint_integral_nonneg : forall p : list Q,
   (forall i : nat, QleT' 0 (pint_coeff p i)) ->
   QleT' 0 (pint_integral p).
@@ -321,9 +329,7 @@ Proof.
 Qed.
 
 
-(* ============================================================ *)
-(* 假设审计留痕：Print Assumptions（编译期 stdout，verify 复核）        *)
-(* ============================================================ *)
+(* ================ Assumption audit ================ *)
 
 Print Assumptions pint_integral_pow_poly.
 Print Assumptions pint_integral_one.

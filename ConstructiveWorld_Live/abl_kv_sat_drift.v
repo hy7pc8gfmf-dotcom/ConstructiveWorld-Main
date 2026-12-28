@@ -1,27 +1,32 @@
 (* ===================================================================== *)
-(*  abl_kv_sat_drift.v —— T1：KV 逐出漂移界的 Doeblin 饱和形（独立导出件）  *)
-(*  使命: 逐出行随机核 K + keep 掩码的逐出核 K_ev 的 n 步 TV 漂移           *)
-(*        D(K_ev^n μ, K^n μ) 满足 Doeblin 饱和双支界（构造性 min-glb）：    *)
-(*        支一（线性望远镜，既有）：D ≤ n·c + ε（使用 UpKVDrift_P2 金砖     *)
-(*        kv_drift_bound）；支二（几何饱和板，本件新数学）：                *)
-(*        D ≤ c/δ + ε——δ-minorization（δ·U ≤ K）经零质量投影吸收后的       *)
-(*        单步收缩 D(Kμ,Kν) ≤ (1−δ)·D(μ,ν) + ε 与饱和板代数                *)
-(*        c + (1−δ)·(c/δ) == c/δ 的联合。两支对任意 ε>0 同时成立，          *)
-(*        即 Bishop 构造性 "D ≤ min(n·c, c/δ)"（库内无 Real 层 total min，  *)
-(*        双支 And 即 glb 的构造性展开——min 定义展开双支的宿主口径）。      *)
-(*  依赖: S01–S15 基座；UpKVDrift_P2（世界与线性支全导出面）；              *)
-(*        UpTVDoeblin（tvd_le_minus_nonneg 减法非负桥）。新数学仅三砖：     *)
-(*        ①零质量投影吸收（δU 项被 Σ(μ−ν)=0 精确吸收，免除残差除法——       *)
-(*        不以 (1−δ) 作分母，δ=1 支零支化，较 UpTVDoeblin tv_r_kernel       *)
-(*        配方更简）；②单步收缩与三砖合流单步配对界；③饱和板代数。         *)
-(*  对标: AC 勘定 T1 主件（_tmine04_AC_KV量化域 §③T1）；                   *)
-(*        UpTVDoeblin tv_doeblin_contraction 收缩配方在第二世界（Tok 词表   *)
-(*        逐出核）的重演；G14 线性界的饱和后继。                  *)
-(*  构造性: 纯构造性、零公理/零弃证/零经典逻辑；语句全 Set 层               *)
-(*        （real_eq/real_lt/real_le/Id/InT/sigT/And）；文尾 Print           *)
-(*        Assumptions 主件全 Closed + Extraction 检验。                     *)
-(*  编译配方: SW2 全字面环境（COQLIB/ROCQLIB 置空），Rocq 9.1               *)
-(*        rocq c -native-compiler no -Q <统一世界树> ""（独占沙箱池）。     *)
+(*  abl_kv_sat_drift.v -- Doeblin saturation form of the KV eviction      *)
+(*  drift bound.                                                          *)
+(*                                                                        *)
+(*  Mission. For a row-stochastic kernel K on a finite token world with   *)
+(*    a keep mask, the n-step total-variation drift between the eviction  *)
+(*    iterate K_ev^n mu and the plain iterate K^n mu satisfies the        *)
+(*    two-branch Doeblin saturation bound, the constructive min-glb       *)
+(*    "D <= min(n*c, c/delta)": branch one (linear telescope)             *)
+(*    D <= n*c + eps, branch two (geometric saturation board, proved      *)
+(*    here) D <= c/delta + eps. Branch two rests on the delta-minorization*)
+(*    delta*U <= K absorbed through a zero-mass projection, giving the    *)
+(*    one-step contraction D(K mu, K nu) <= (1-delta)*D(mu,nu) + eps,     *)
+(*    combined with the board algebra c + (1-delta)*(c/delta) == c/delta; *)
+(*    both branches hold for every eps > 0, and in a Real layer without a *)
+(*    total min their conjunction is the constructive content of the glb. *)
+(*  Dependencies. S01_BaseRing through S15_TailFEPUp (base chain);        *)
+(*    UpKVDrift_P2 (token world and linear branch face); UpTVDoeblin      *)
+(*    (tvd_le_minus_nonneg); Stdlib Extraction (tail probe).              *)
+(*  References. UpKVDrift_P2 kv_drift_bound (linear branch, reused);      *)
+(*    UpTVDoeblin tv_doeblin_contraction (contraction pattern replayed on *)
+(*    the token vocabulary with the eviction kernel).                     *)
+(*  Constructivity. Purely constructive: zero axioms, zero skipped proofs,*)
+(*    zero classical logic; every statement face Set-carried              *)
+(*    (real_eq/real_lt/real_le/Id/InT/sigT/And), every conclusion         *)
+(*    extractable; all Definitions transparent Defined, Qed closes only   *)
+(*    the internal proof lemmas; no Qlt-embedded sigT face occurs.        *)
+(*  Build. rocq c -native-compiler no -Q <world root> ""                  *)
+(*    abl_kv_sat_drift.v (this directory as workdir).                     *)
 (* ===================================================================== *)
 
 Require Import S01_BaseRing.
@@ -44,7 +49,7 @@ Require Import UpTVDoeblin.
 
 Section KVSatDrift.
 
-(* ---------- 0. 世界（与 UpKVDrift_P2 逐字同形；delta 四前提进语句） ----- *)
+(* ---------- 0. World and section premises (the delta premises enter the statements) ----- *)
 
 Variable Tok : Set.
 Variable states : list Tok.
@@ -57,7 +62,7 @@ Variable keep : Tok -> bool.
 Variable keep_nonempty :
   sigT (fun s : Tok => And (Id (keep s) true) (InT s states)).
 
-(* 均匀分布（对齐 UpKVDrift_P2 的 U 导出面；kv_N_pos 证书直引） *)
+(* Uniform distribution over states; kv_N_pos cited as the positivity certificate. *)
 Definition kvs_UU (s' : Tok) : Real :=
   real_inv_pos (real_of_nat (length states))
     (kv_N_pos Tok states states_ne K Krow keep keep_nonempty).
@@ -68,12 +73,12 @@ Variable delta_le_one : real_le delta real_one.
 Variable delta_minor : forall s s' : Tok,
   real_le (real_mult delta (kvs_UU s')) (K s s').
 
-(* 一致行误差常数与前提（件 4 同形） *)
+(* Uniform row-error constant and its premise. *)
 Variable c : Real.
 Variable Hrow : forall s : Tok,
   real_le (tv_row Tok states K Kpos keep keep_nonempty s) c.
 
-(* ---------- 1. 导出面别名与 ε 份额 ---------- *)
+(* ---------- 1. Export aliases and epsilon shares ---------- *)
 
 Definition kvs_KEV : Tok -> Tok -> Real :=
   K_ev Tok states K Kpos keep keep_nonempty.
@@ -116,9 +121,9 @@ Proof.
   intros eps Heps. apply real_le_from_lt_aux. exact (kvs_h2_pos eps Heps).
 Qed.
 
-(* ---------- 2. 支柱代数：均匀分布、行误差非负、omd 双界 ---------- *)
+(* ---------- 2. Support algebra: uniform law, row error nonnegativity, the two bounds on omd ---------- *)
 
-(* Σ U == 1（均匀分布归一：常数和 + inv 吸收） *)
+(* The sum of U equals 1 (constant sum plus inverse absorption). *)
 Lemma kvs_U_sum_one : real_eq (real_list_sum Tok kvs_UU states) real_one.
 Proof.
   apply (real_eq_trans
@@ -135,7 +140,7 @@ Proof.
              (kv_N_pos Tok states states_ne K Krow keep keep_nonempty)).
 Qed.
 
-(* 逐点残差非负：K − δ·U ≥ 0（minorization 直引 + 减法非负桥） *)
+(* Pointwise residual nonnegative: K - delta*U >= 0 (minorization premise plus the minus-nonneg bridge). *)
 Lemma kvs_W_nonneg : forall s s' : Tok,
   real_le real_zero (real_minus_r (K s s') (real_mult delta (kvs_UU s'))).
 Proof.
@@ -144,7 +149,7 @@ Proof.
            (delta_minor s s')).
 Qed.
 
-(* 0 ≤ c（行 TV == 2·tail ≥ 0 与 Hrow 的传递） *)
+(* 0 <= c (row TV equals twice the tail row, hence nonnegative, then Hrow). *)
 Lemma kvs_c_nonneg : real_le real_zero c.
 Proof.
   assert (Htail : forall s : Tok,
@@ -179,7 +184,7 @@ Proof.
   - exact (Hrow s0).
 Qed.
 
-(* 0 ≤ 1−δ（Or 逐支；配方沿 UpTVDoeblin tv_omd_nonneg） *)
+(* 0 <= 1-delta (branchwise on the Set-valued Or). *)
 Lemma kvs_omd_nonneg : real_le real_zero kvs_omd.
 Proof.
   destruct delta_le_one as [Hdlt | Hd1].
@@ -203,7 +208,7 @@ Proof.
     + exact (real_plus_opp real_one).
 Qed.
 
-(* omd + δ == 1 与 omd ≤ 1 *)
+(* omd + delta == 1 and omd <= 1. *)
 Lemma kvs_omd_plus_delta : real_eq (real_plus kvs_omd delta) real_one.
 Proof.
   unfold kvs_omd, real_minus_r.
@@ -230,7 +235,7 @@ Proof.
   - apply RealSetoid.real_eq_le. exact kvs_omd_plus_delta.
 Qed.
 
-(* 乘法单边压缩：(1−δ)·t ≤ t（t > 0；δ=1 支经 omd≈0 的 eq 桥；全程零除法） *)
+(* One-sided multiplicative contraction: (1-delta)*t <= t for t > 0; the delta = 1 branch goes through omd == 0; division-free throughout. *)
 Lemma kvs_omd_mult_le : forall t : Real,
   real_lt real_zero t -> real_le (real_mult kvs_omd t) t.
 Proof.
@@ -270,9 +275,9 @@ Proof.
     + apply real_le_from_lt_aux. exact Ht.
 Qed.
 
-(* ---------- 3. 零质量投影吸收与单步收缩（新数学核心一） ---------- *)
+(* ---------- 3. Zero-mass projection absorption and the one-step contraction ---------- *)
 
-(* Σ(μ−ν) == 0（双归一） *)
+(* The sum of (mu - nu) is 0 (both laws normalized). *)
 Lemma kvs_sum_minus_zero : forall mu nu : Tok -> Real,
   real_eq (real_list_sum Tok mu states) real_one ->
   real_eq (real_list_sum Tok nu states) real_one ->
@@ -305,7 +310,7 @@ Proof.
     + exact (real_plus_opp real_one).
 Qed.
 
-(* 残差行和：Σ_{s'} (K − δ·U)(s,s') == 1 − δ == omd（每行） *)
+(* Residual row sum: the sum over s' of (K - delta*U)(s,s') equals 1 - delta == omd on every row. *)
 Lemma kvs_W_row : forall s : Tok,
   real_eq (real_list_sum Tok
              (fun s' : Tok =>
@@ -382,7 +387,7 @@ Proof.
              (real_mult_one delta)).
 Qed.
 
-(* 零质量投影吸收：Σf == 0 ⟹ Σ f·K == Σ f·(K − δ·U)（δU 项精确消没） *)
+(* Zero-mass projection absorption: sum f == 0 implies sum f*K == sum f*(K - delta*U) (the delta*U term vanishes exactly). *)
 Lemma kvs_absorb : forall f : Tok -> Real,
   real_eq (real_list_sum Tok f states) real_zero ->
   forall s' : Tok,
@@ -395,7 +400,7 @@ Lemma kvs_absorb : forall f : Tok -> Real,
              states).
 Proof.
   intros f Hf0 s'.
-  (* 点一：f·K == f·(δU + (K − δU))，而 δU + (K − δU) == K *)
+  (* Point identity: f*K == f*(delta*U + (K - delta*U)) and delta*U + (K - delta*U) == K. *)
   assert (Hpt : forall s : Tok,
     real_eq (real_mult (f s) (K s s'))
             (real_mult (f s)
@@ -464,7 +469,7 @@ Proof.
                           (real_eq_refl _)
                           (real_plus_opp (real_mult delta (kvs_UU s')))).
              ++ apply real_plus_zero. }
-  (* 主链：Σ f·K == Σ f·(δU+W) == Σ f·δU + Σ f·W == 0 + Σ f·W == Σ f·W *)
+  (* Main chain: sum f*K == sum f*(delta*U+W) == sum f*delta*U + sum f*W == 0 + sum f*W == sum f*W. *)
   apply (real_eq_trans
            (real_list_sum Tok
               (fun s : Tok => real_mult (f s) (K s s')) states)
@@ -610,8 +615,8 @@ Proof.
     + apply kv_plus_zero_l.
 Qed.
 
-(* 单步 Doeblin 收缩（Ddist 全和形，Bishop ε）：
-   D(Kμ, Kν) ≤ (1−δ)·D(μ,ν) + ε —— 零质量投影吸收 + 残差行和 == 1−δ *)
+(* One-step Doeblin contraction (full-sum Ddist, Bishop epsilon):
+   D(K mu, K nu) <= (1-delta)*D(mu,nu) + eps -- zero-mass projection absorption plus residual row sum == 1-delta. *)
 Lemma kvs_step_contract : forall (mu nu : Tok -> Real) (eps : Real),
   real_eq (real_list_sum Tok mu states) real_one ->
   real_eq (real_list_sum Tok nu states) real_one ->
@@ -629,7 +634,7 @@ Proof.
                   (fun s : Tok => real_minus_r (mu s) (nu s)) states)
                   real_zero)
     by exact (kvs_sum_minus_zero mu nu Hmu Hnu).
-  (* 单点恒等：lstep 差 == 残差加权和（kv_lstep_minus_pt2 + 吸收） *)
+  (* Point identity: the lstep difference equals the residual-weighted sum (kv_lstep_minus_pt2 plus absorption). *)
   assert (Habs : forall s' : Tok,
     real_eq (real_minus_r (kvs_LS K mu s') (kvs_LS K nu s'))
             (real_list_sum Tok
@@ -651,7 +656,7 @@ Proof.
              (kv_lstep_minus_pt2 Tok states K mu nu s')
              (kvs_absorb (fun s : Tok => real_minus_r (mu s) (nu s))
                 Hf0 s')). }
-  (* |a·w| == |a|·w（w ≥ 0） *)
+  (* |a*w| == |a|*w for w >= 0. *)
   assert (Habspt : forall (s s' : Tok),
     real_eq (real_abs (real_mult (real_minus_r (mu s) (nu s))
                                  (real_minus_r (K s s')
@@ -680,7 +685,7 @@ Proof.
                                     (real_mult delta (kvs_UU s')))
                   (kvs_W_nonneg s s'))). }
   unfold kvs_DD.
-  (* 第一段（le）：逐点三角 + 常数份额 + |a·w| == |a|·w 全和化 *)
+  (* First leg (le): pointwise triangle, constant share, lifting |a*w| == |a|*w to the full sum. *)
   apply (real_le_trans
            (real_list_sum Tok
               (fun s' : Tok =>
@@ -798,7 +803,7 @@ Proof.
                            (real_mult delta (kvs_UU s'))))
                    states (fun s : Tok => Habspt s s'))
                 (real_eq_refl _)).
-  - (* 第二段（eq）：拆常数 + 换序 + inv 吸收 + 逐行化 + comm/linear 闭合 *)
+  - (* Second leg (eq): split the constant, swap the double sum, absorb the inverse, rowwise linear closure. *)
     apply inr.
     apply (real_eq_trans
              (real_list_sum Tok
@@ -924,7 +929,7 @@ Proof.
                    states)
                 eps)
              (real_plus (real_mult kvs_omd (kvs_DD mu nu)) eps)).
-      * (* (Σ inner) + N·share == (Σ_s Σ_{s'} F) + eps（换序 + inv 吸收） *)
+      * (* (sum inner) + N*share == (sum_s sum_s' F) + eps (swap plus inverse absorption). *)
       apply (RealSetoid.real_eq_plus_compat
                 (real_list_sum Tok
                    (fun s' : Tok =>
@@ -979,7 +984,7 @@ Proof.
                             kvs_omd) states)
                     eps)
                  (real_plus (real_mult kvs_omd (kvs_DD mu nu)) eps)).
-        -- (* (Σ_s Σ_{s'} F) + eps == (Σ_s |μν|(s)·omd) + eps（逐行 linear + W_row） *)
+        -- (* (sum_s sum_s' F) + eps == (sum_s |mu-nu|(s)*omd) + eps (rowwise linear plus W_row). *)
       apply (RealSetoid.real_eq_plus_compat
                 (real_list_sum Tok
                    (fun s : Tok =>
@@ -1039,7 +1044,7 @@ Proof.
                            (real_abs (real_minus_r (mu s) (nu s))) kvs_omd
                            (real_eq_refl _) (kvs_W_row s))))
                 (real_eq_refl _)).
-        -- (* (Σ |μν|·omd) + eps == omd·(Σ |μν|) + eps（comm + linear_r） *)
+        -- (* (sum |mu-nu|*omd) + eps == omd*(sum |mu-nu|) + eps (comm plus linear). *)
       apply (RealSetoid.real_eq_plus_compat
                 (real_list_sum Tok
                    (fun s : Tok =>
@@ -1081,9 +1086,9 @@ Proof.
                 (real_eq_refl eps)).
 Qed.
 
-(* ---------- 4. 饱和板代数（新数学核心二）与 ε 份额吸收 ---------- *)
+(* ---------- 4. Saturation board algebra and epsilon-share absorption ---------- *)
 
-(* 板代数：c + (1−δ)·(c/δ) == c/δ *)
+(* Board algebra: c + (1-delta)*(c/delta) == c/delta. *)
 Lemma kvs_board_eq : real_eq
   (real_plus c (real_mult kvs_omd kvs_board)) kvs_board.
 Proof.
@@ -1136,7 +1141,7 @@ Proof.
         -- apply real_eq_refl.
 Qed.
 
-(* 双份 ε 吸收：h2 + h2 == ε₀ *)
+(* Two-share absorption: h2 + h2 == eps0. *)
 Lemma kvs_two_shares : forall eps0 : Real,
   real_eq (real_plus (kvs_h2 eps0) (kvs_h2 eps0)) eps0.
 Proof.
@@ -1184,7 +1189,7 @@ Proof.
     + exact (kv_one_mult_l eps0).
 Qed.
 
-(* 三份 ε 吸收：h3 + (h3 + h3) == ε *)
+(* Three-share absorption: h3 + (h3 + h3) == eps. *)
 Lemma kvs_three_shares : forall eps : Real,
   real_eq (real_plus (kvs_h3 eps) (real_plus (kvs_h3 eps) (kvs_h3 eps)))
           eps.
@@ -1252,11 +1257,11 @@ Proof.
                    real_one) kv_three_R_pos eps).
 Qed.
 
-(* ---------- 5. 三砖合流单步配对界（新数学核心三） ---------- *)
+(* ---------- 5. One-step paired bound combining the three ingredients ---------- *)
 
-(* D(K_ev x, K z) ≤ (1−δ)·D(x,z) + (c + ε)：
-   三角(h3) + 行误差 kv_step_drift(h3) + 收缩 kvs_step_contract(h3)，
-   kvs_three_shares 精确吸收——T1 的单步引擎。 *)
+(* D(K_ev x, K z) <= (1-delta)*D(x,z) + (c + eps):
+   triangle with share h3, row error kv_step_drift with h3, contraction kvs_step_contract with h3,
+   kvs_three_shares absorbs the three shares exactly. *)
 Lemma kvs_step_pair : forall (x z : Tok -> Real) (eps : Real),
   real_eq (real_list_sum Tok x states) real_one ->
   (forall s : Tok, real_le real_zero (x s)) ->
@@ -1336,9 +1341,9 @@ Proof.
       * apply real_eq_refl.
 Qed.
 
-(* ---------- 6. 主件：Doeblin 饱和形（几何支闭式） ---------- *)
+(* ---------- 6. Main: the Doeblin saturation form (closed geometric branch) ---------- *)
 
-(* 板非负：0 ≤ c/δ *)
+(* The board is nonnegative: 0 <= c/delta. *)
 Lemma kvs_board_nonneg : real_le real_zero kvs_board.
 Proof.
   apply (real_le_trans real_zero
@@ -1353,9 +1358,9 @@ Proof.
              (real_le_from_lt_aux real_zero kvs_invd (real_inv_pos_pos delta delta_pos)) (kvs_c_nonneg)).
 Qed.
 
-(* 几何支主递归闭式（饱和板形）：
-   D(K_ev^n μ, K^n μ) ≤ c/δ + ε 对任意 ε>0、任意 n。
-   归纳：单步配对界 + IH（半份 ε=h2）+ 乘法单边压缩 + 板代数 + 双份吸收。 *)
+(* Main recursive closed form of the geometric branch (saturation board):
+   D(K_ev^n mu, K^n mu) <= c/delta + eps for every eps > 0 and every n.
+   Induction: one-step paired bound plus the IH (half share h2), one-sided multiplicative contraction, board algebra, two-share absorption. *)
 Lemma kvs_drift_board : forall (n : nat) (mu : Tok -> Real) (eps0 : Real),
   real_eq (real_list_sum Tok mu states) real_one ->
   (forall s : Tok, real_le real_zero (mu s)) ->
@@ -1387,7 +1392,7 @@ Proof.
       by exact (kv_kev_iter_nonneg Tok states K Kpos keep keep_nonempty
                   n mu Hnn).
     cbn [kvs_kevI kvs_kI kev_iter k_iter].
-    (* 链一：单步配对界 + IH 乘入 + omd·h2 ≤ h2 *)
+    (* Chain one: one-step paired bound, IH multiplied in, omd*h2 <= h2. *)
     assert (Hstep : real_le
               (kvs_DD (kvs_LS kvs_KEV (kvs_kevI n mu))
                       (kvs_LS K (kvs_kI n mu)))
@@ -1429,7 +1434,7 @@ Proof.
               --- apply real_le_refl.
               --- exact (kvs_omd_mult_le (kvs_h2 eps0) Hb).
         + apply real_le_refl. }
-    (* 链二：AC 重排 + 板代数 + 双份吸收 *)
+    (* Chain two: AC regrouping, board algebra, two-share absorption. *)
     apply (real_le_trans
              (kvs_DD (kvs_LS kvs_KEV (kvs_kevI n mu))
                      (kvs_LS K (kvs_kI n mu)))
@@ -1471,12 +1476,13 @@ Proof.
                  kvs_board eps0 kvs_board_eq (real_eq_refl _)).
 Qed.
 
-(* ===================== 主定理：Doeblin 饱和形 ========================
-   双支 And（构造性 min-glb：min 定义展开双支的宿主口径——库内无 Real 层
-   total min，双支同时成立即 "D ≤ min(n·c, c/δ)" 的全部构造性内容）：
-   支一（线性望远镜，金砖 kv_drift_bound 导出使用）：D ≤ n·c + ε；
-   支二（几何饱和板，本件新数学）：D ≤ c/δ + ε——n→∞ 有界，线性界的
-   几何紧化。 *)
+(* ===================== Main theorem: Doeblin saturation form ========================
+   Two-branch And (constructive min-glb): in a Real layer without a total min,
+   the conjunction of both branches is exactly the constructive content of
+   "D <= min(n*c, c/delta)":
+   branch one (linear telescope, via kv_drift_bound): D <= n*c + eps;
+   branch two (geometric saturation board, proved here): D <= c/delta + eps,
+   bounded as n grows -- the geometric tightening of the linear branch. *)
 Theorem kvs_drift_sat : forall (n : nat) (mu : Tok -> Real) (eps : Real),
   real_eq (real_list_sum Tok mu states) real_one ->
   (forall s : Tok, real_le real_zero (mu s)) ->
@@ -1493,7 +1499,7 @@ Proof.
   - exact (kvs_drift_board n mu eps Hnorm Hnn Heps).
 Qed.
 
-(* tvL 同构形态（半和口径；kv_drift_bound_tv 的几何支对偶） *)
+(* The tvL-shaped companion (half-sum form; the geometric-branch dual of kv_drift_bound_tv). *)
 Theorem kvs_drift_sat_tv : forall (n : nat) (mu : Tok -> Real) (eps : Real),
   real_eq (real_list_sum Tok mu states) real_one ->
   (forall s : Tok, real_le real_zero (mu s)) ->
@@ -1511,7 +1517,7 @@ Qed.
 
 End KVSatDrift.
 
-(* ===================== 取证与提取检验（可提取红线） ===================== *)
+(* ===================== Assumption audit and extraction check ===================== *)
 Print Assumptions kvs_step_contract.
 Print Assumptions kvs_step_pair.
 Print Assumptions kvs_drift_board.

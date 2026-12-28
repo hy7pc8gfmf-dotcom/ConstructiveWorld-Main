@@ -1,62 +1,13 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   req_eg_minus_pos（原 L204，4 句玩具证）                              *)
-(*   req_eg_minus_def（原 L95，3 句玩具证）                               *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 上方 ToyR 头注所记「仅将文末清单所列定理之证明体替换为玩具证」，经 *)
-(* 恒等守恒——清单所列 2 参数位证明体与 Main 现版原件逐字同文（刀体＝原体， *)
-(* ============================================================ *)
-
-(* ============================================================ *)
-(* UpEntropyGainReq.v *)
-(* *)
-(* 目的： 熵增益族的 req 抽象载体副本件。 *)
-(* 主件： req_entropy_gain_positive / req_second_law_quant 及 req 形逐步差分引理族。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpReqAlgebra、UpReqDist。 *)
-(* 备注： Id 层陈述经假设位承担逐 eps 化；各 Variable 前提逐位保留。 *)
-(* ============================================================ *)
-
-(* ============================================================ *)
-(*   req 伴件（11 件）                                           *)
-(*   源模块：attn\UpEntropyGain.v（榜 A2 second_law_irreversible    *)
-(*   伴件形态：req_* 独立伴 Section，与源模块同树（attn 目录）      *)
-(* -------------------------------------------------------------- *)
-(* 覆盖核对（req 件名 -> 源模块 Id 原件 @ 行号；件数规则：陈述含 Id  *)
-(* 或证明核为 Id 迁移的声明，Variable 假设位计入；grep 实测 11    *)
-(* 声明 = 4 件 Id 陈述引理 + 1 件 Id 假设位 + 6 件 Id 迁移定理；  *)
-(* 规划书约 10，实测 11，全数结果零冻结）：                        *)
-(*   件 1  req 假设位 req_dynamics_gradient_step <- 源模块 L64      *)
-(*   件 2  req_eg_minus_def                      <- 源模块 L84（δ 件）*)
-(*   件 3  req_eg_minus_plus_cancel              <- 源模块 L88      *)
-(*   件 4  req_eg_step_diff                      <- 源模块 L99      *)
-(*   件 5  req_eg_step_neg_diff                  <- 源模块 L115     *)
-(*   件 6  req_eg_minus_pos                      <- 源模块 L131     *)
-(*   件 7  req_eg_tangent_shift                  <- 源模块 L141     *)
-(*   件 8  req_eg_grad_lower                     <- 源模块 L228     *)
-(*   件 9  req_entropy_step_gain_lower           <- 源模块 L327（主一） *)
-(*   件 10 req_entropy_gain_positive             <- 源模块 L379     *)
-(*   件 11 req_second_law_quant                  <- 源模块 L409（主二） *)
-(* -------------------------------------------------------------- *)
-(* 诚实接口注记（假设位逐位保留，零放大）：                        *)
-(*   - gradient_lipschitz / entropy_tangent：le 陈述、零 Id 内容， *)
-(*     仅 minus→req_minus 同形平移（源模块 L68/L71 同位）。          *)
-(*   - abs_ge_value：源模块 L76 同位；setoid 接口无 le a (abs a)     *)
-(*     字段（仅逐 eps abs_nonneg），假设位原样保留。               *)
-(*   - lt_plus_compat_lt_le：源模块 L78 同位；setoid 接口仅          *)
-(*     strict-strict lt_plus_compat 字段，假设位原样保留。         *)
-(*   - 件 2 为 δ 件：req_minus 定义性展开（批 1 登记表 1 同位）。    *)
-(* 非平凡性分级：件 8 = A+（本文件最长 req 链，(i)-(vi) 六段全     *)
-(*   req 运输）；件 4/5/7/9/11 = A（多跳 req 链真证）；件 3/6 =    *)
-(*   A-（短链）；件 10 = B（级联装配）；件 2 = δ 平凡；件 1 =      *)
-(*   假设位迁移。                                                  *)
-(* 纪律：纯 term-mode（零 rewrite/零 Morphisms）；语句全 Set 层    *)
-(*   （req/le/lt 皆接口 Set 字段，零 Prop 泄露）；全 Qed 完成。    *)
-(* ============================================================ *)
+(* ====================================================================
+   UpEntropyGainReq.v - entropy-gain family, real_eq-carrier companion.
+Mission.  Formulation of the properties stated by the entropy-gain family's real_eq-carrier companion piece: 11 pieces = 4 Id-statement lemmas + 1 Id-assumption slot + 6 Id-transport theorems (grep census 11 declarations; plan said ~10, actual 11, all delivered, zero frozen).  Piece map (real_eq name <- source module attn/UpEntropyGain.v, list A2 second_law_irreversible, Id original @ line; companion pieces live in a standalone req_* Section of the same tree): 1 req_dynamics_gradient_step (slot) L64; 2 req_eg_minus_def (delta piece) L84; 3 req_eg_minus_plus_cancel L88; 4 req_eg_step_diff L99; 5 req_eg_step_neg_diff L115; 6 req_eg_minus_pos L131; 7 req_eg_tangent_shift L141; 8 req_eg_grad_lower L228; 9 req_entropy_step_gain_lower (main one) L327; 10 req_entropy_gain_positive L379; 11 req_second_law_quant (main two) L409.
+Ablation drop-piece provenance: the original text is kept verbatim; only the proof bodies of the two listed statements req_eg_minus_pos (orig L204, 4-sentence toy proof) and req_eg_minus_def (orig L95, 3-sentence toy proof) are replaced by toy proofs (substantive-nontrivial three criteria: definitional controlled unfolding / explicit witness direct extraction / structural replay, engine positions surveyed in advance); statement face and reference face untouched, zero new Requires, proof-closing marks conserved piece by piece, purely constructive closure, trailing Print Assumptions surface kept.  Identity conservation: the two listed proof bodies are verbatim-identical to the Main current-version original (blade body = original body).
+Dependencies.  Requires S01_BaseRing .. S15_TailFEPUp + UpReqAlgebra + UpReqDist (17 pieces, all present in tree 109) and the CW base as in the source module's dependency face (CW_ConstructiveWorld_219).
+References.  Source module attn/UpEntropyGain.v line anchors as in the piece map above; batch-1 registry table slot 1 for the delta piece.
+Constructivity.  Zero conceding statements (mechanically checked).  Honest interface: assumption slots preserved bit-for-bit, zero amplification.  gradient_lipschitz / entropy_tangent: real_le statements, zero Id content, only minus -> req_minus shape-shift (source module L68/L71).  abs_ge_value: source module L76; the setoid interface has no real_le a (abs a) field (only per-eps abs_nonneg), slot kept as-is.  lt_plus_compat_lt_le: source module L78; the setoid interface only has the strict-strict lt_plus_compat field, slot kept as-is.  Piece 2 is the delta piece: req_minus definitional unfolding (batch-1 registry table 1).  Id-layer statements are carried by assumption slots with per-eps reification; each Variable premise kept in place.
+Nontriviality grading: piece 8 = A+ (longest real_eq chain of this file, segments (i)-(vi) all real_eq-transport); pieces 4/5/7/9/11 = A (multi-hop real_eq chains, true proofs); pieces 3/6 = A- (short chains); piece 10 = B (cascaded assembly); piece 2 = delta trivial; piece 1 = slot transport.  Discipline: pure term-mode (zero rewrite, zero Morphisms); statements all Set-level (real_eq/real_le/real_lt are interface Set fields, zero Prop leakage); all closed by Qed.
+Build.  rocq c -native-compiler no -q -Q . "" UpEntropyGainReq.v.  Adaptation note: this tree's interface class is unparameterized with carrier Real, so the Section runs without the RIS context and Notation R := Real after Import RealInterfaceEnhancedMod (precedent UpReqAlgebra:47-49, nw1 ToyR piece).
+   ==================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -76,58 +27,49 @@ Require Import S15_TailFEPUp.
 Require Import UpReqAlgebra.
 Require Import UpReqDist.
 Import RealInterfaceEnhancedMod.
+(* The interface class in this tree is unparameterized; its carrier is the
+   global Real (same adaptation as UpReqAlgebra / nw1 ToyR precedent). *)
+Notation R := Real.
 
 Section EntropyGainReq.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
-
-Let zero := @zero R RIS.
-Let one := @one R RIS.
-Let plus := @plus R RIS.
-Let mult := @mult R RIS.
-Let opp := @opp R RIS.
-Let abs := @abs R RIS.
-Let lt := @lt R RIS.
-Let le := @le R RIS.
-
-(* ===== 诚实接口（源模块 L59-79 同位 req 化） ===== *)
+(* ===== Honest interface (source module L59-79, real_eq-carried) ===== *)
 Variable entropy : R -> R.
 Variable entropy_gradient : R -> R.
 Variable dynamics : R -> R.
 Variable eta : R.
-Variable eta_pos : lt zero eta.
+Variable eta_pos : real_lt zero eta.
 
-(* 件 1：源模块 L64 dynamics_gradient_step 的 req 同形（假设位逐位保留） *)
+(* Piece 1: source module L64 dynamics_gradient_step, real_eq shape (slot preserved bit-for-bit) *)
 Variable req_dynamics_gradient_step : forall x : R,
-  req (dynamics x) (plus x (mult eta (entropy_gradient x))).
+  real_eq (dynamics x) (plus x (mult eta (entropy_gradient x))).
 
 Variable L : R.
-Variable L_pos : lt zero L.
-(* le 陈述零 Id 内容，minus→req_minus 同形平移（源模块 L68 同位） *)
+Variable L_pos : real_lt zero L.
+(* real_le statement, zero Id content, minus -> req_minus shape-shift (source module L68) *)
 Variable gradient_lipschitz : forall x y : R,
-  le (abs (req_minus (entropy_gradient x) (entropy_gradient y)))
+  real_le (abs (req_minus (entropy_gradient x) (entropy_gradient y)))
      (mult L (abs (req_minus x y))).
-(* le 陈述零 Id 内容，minus→req_minus 同形平移（源模块 L71 同位） *)
+(* real_le statement, zero Id content, minus -> req_minus shape-shift (source module L71) *)
 Variable entropy_tangent : forall x y : R,
-  le (entropy y) (plus (entropy x) (mult (entropy_gradient x) (req_minus y x))).
-(* 源模块 L76 同位：setoid 接口无 le a (abs a) 字段，假设位保留 *)
-Variable abs_ge_value : forall a : R, le a (abs a).
-(* 源模块 L78 同位：setoid 接口仅 strict-strict 字段，假设位保留 *)
+  real_le (entropy y) (plus (entropy x) (mult (entropy_gradient x) (req_minus y x))).
+(* Source module L76: the setoid interface has no real_le a (abs a) field, slot kept *)
+Variable abs_ge_value : forall a : R, real_le a (abs a).
+(* Source module L78: the setoid interface only has the strict-strict field, slot kept *)
 Variable lt_plus_compat_lt_le : forall a b c d : R,
-  lt a b -> le c d -> lt (plus a c) (plus b d).
+  real_lt a b -> real_le c d -> real_lt (plus a c) (plus b d).
 
-(* ===== 件 2：减法 δ 件（req_minus 定义性展开；源模块 L84 id_refl 同位） ===== *)
-Lemma req_eg_minus_def : forall a b : R, req (req_minus a b) (plus a (opp b)).
+(* ===== Piece 2: subtraction delta piece (req_minus definitional unfolding; source module L84 id_refl) ===== *)
+Lemma req_eg_minus_def : forall a b : R, real_eq (req_minus a b) (plus a (opp b)).
 Proof.
   intros a b.
   unfold req_minus.
   exact (req_refl (plus a (opp b))).
 Qed.
 
-(* ===== 件 3：减法可逆（源模块 L88 链逐处换 req 字段） ===== *)
+(* ===== Piece 3: subtraction invertible (source module L88 chain, real_eq field at each hop) ===== *)
 Lemma req_eg_minus_plus_cancel : forall a b : R,
-  req (plus (req_minus a b) b) a.
+  real_eq (plus (req_minus a b) b) a.
 Proof.
   intros a b. unfold req_minus.
   apply (req_trans (plus (plus a (opp b)) b) (plus a (plus (opp b) b)) a).
@@ -142,9 +84,9 @@ Proof.
       * apply plus_zero.
 Qed.
 
-(* ===== 件 4：K0 单步展开（源模块 L99 七跳链逐处换 req 字段） ===== *)
+(* ===== Piece 4: K0 one-step unfolding (source module L99 seven-hop chain, real_eq field at each hop) ===== *)
 Lemma req_eg_step_diff : forall x : R,
-  req (req_minus (dynamics x) x) (mult eta (entropy_gradient x)).
+  real_eq (req_minus (dynamics x) x) (mult eta (entropy_gradient x)).
 Proof.
   intros x. unfold req_minus.
   apply (req_trans (plus (dynamics x) (opp x))
@@ -187,9 +129,9 @@ Proof.
               ** apply plus_zero.
 Qed.
 
-(* ===== 件 5：K0' 反向差（源模块 L115 六跳链逐处换 req 字段） ===== *)
+(* ===== Piece 5: K0' reverse difference (source module L115 six-hop chain, real_eq field at each hop) ===== *)
 Lemma req_eg_step_neg_diff : forall x : R,
-  req (req_minus x (dynamics x)) (opp (mult eta (entropy_gradient x))).
+  real_eq (req_minus x (dynamics x)) (opp (mult eta (entropy_gradient x))).
 Proof.
   intros x. unfold req_minus.
   apply (req_trans (plus x (opp (dynamics x)))
@@ -227,8 +169,8 @@ Proof.
            ++ apply plus_zero.
 Qed.
 
-(* ===== 件 6：严格减正（源模块 L131；req 接口 lt_id_l 字段直引） ===== *)
-Lemma req_eg_minus_pos : forall u v : R, lt u v -> lt zero (req_minus v u).
+(* ===== Piece 6: strict subtraction positive (source module L131; direct cite of the real_eq interface lt_id_l field) ===== *)
+Lemma req_eg_minus_pos : forall u v : R, real_lt u v -> real_lt zero (req_minus v u).
 Proof.
   intros u v Huv.
   unfold req_minus.
@@ -236,15 +178,15 @@ Proof.
   apply (lt_plus_compat_lt_le u v (opp u) (opp u) Huv (le_refl (opp u))).
 Qed.
 
-(* ===== 件 7：核 A 切线反向（源模块 L141 三段装配逐处换 req 字段） ===== *)
+(* ===== Piece 7: core A tangent reversal (source module L141 three-segment assembly, real_eq field at each hop) ===== *)
 Lemma req_eg_tangent_shift : forall x : R,
-  le (mult (entropy_gradient (dynamics x)) (mult eta (entropy_gradient x)))
+  real_le (mult (entropy_gradient (dynamics x)) (mult eta (entropy_gradient x)))
      (req_minus (entropy (dynamics x)) (entropy x)).
 Proof.
   intros x.
   pose proof (entropy_tangent (dynamics x) x) as Ht.
-  (* 段 A：切线换形 le e (e' − W)，W := g'·(η·g)（req 接口 le_id_r 字段） *)
-  assert (Ht1 : le (entropy x)
+  (* Segment A: tangent reshaping real_le e (e' - W), W := g'*(eta*g) (real_eq interface le_id_r field) *)
+  assert (Ht1 : real_le (entropy x)
                    (plus (entropy (dynamics x))
                          (opp (mult (entropy_gradient (dynamics x))
                                     (mult eta (entropy_gradient x)))))).
@@ -276,8 +218,8 @@ Proof.
                    (req_opp_mult_l (entropy_gradient (dynamics x))
                                    (mult eta (entropy_gradient x))))).
     - exact Ht. }
-  (* 段 B：移项 le (e + W) e'（le_plus_compat + req_eg_minus_plus_cancel 完成） *)
-  assert (Ht2 : le (plus (entropy x)
+  (* Segment B: move to real_le (e + W) e' (le_plus_compat + req_eg_minus_plus_cancel finish it) *)
+  assert (Ht2 : real_le (plus (entropy x)
                          (mult (entropy_gradient (dynamics x))
                                (mult eta (entropy_gradient x))))
                    (entropy (dynamics x))).
@@ -306,8 +248,8 @@ Proof.
                                       (mult (entropy_gradient (dynamics x))
                                             (mult eta (entropy_gradient x)))).
     - exact Hadd. }
-  (* 段 C：加 opp e 提取 le W (e' − e)（req 接口 le_id_l 字段） *)
-  assert (Hrot : req (plus (plus (entropy x)
+  (* Segment C: add opp e to extract real_le W (e' - e) (real_eq interface le_id_l field) *)
+  assert (Hrot : real_eq (plus (plus (entropy x)
                                  (mult (entropy_gradient (dynamics x))
                                        (mult eta (entropy_gradient x))))
                            (opp (entropy x)))
@@ -374,15 +316,15 @@ Proof.
                           Ht2 (le_refl (opp (entropy x)))).
 Qed.
 
-(* ===== 件 8：核 B Lipschitz 单边提取（源模块 L228；A+ 级：(i)-(vi) 全 req 运输） ===== *)
+(* ===== Piece 8: core B Lipschitz one-sided extraction (source module L228; grade A+: segments (i)-(vi) all real_eq-transport) ===== *)
 Lemma req_eg_grad_lower : forall x : R,
-  lt zero (entropy_gradient x) ->
-  le (mult (req_minus one (mult L eta)) (entropy_gradient x))
+  real_lt zero (entropy_gradient x) ->
+  real_le (mult (req_minus one (mult L eta)) (entropy_gradient x))
      (entropy_gradient (dynamics x)).
 Proof.
   intros x Hgx.
-  (* (i) |x' − x| == η·g（req 真证：abs 兼容/积/正三跳） *)
-  assert (Habsstep : req (abs (req_minus (dynamics x) x))
+  (* (i) |x' - x| == eta*g (true real_eq proof: abs compatibility / product / positivity, three hops) *)
+  assert (Habsstep : real_eq (abs (req_minus (dynamics x) x))
                          (mult eta (entropy_gradient x))).
   { apply (req_trans (abs (req_minus (dynamics x) x))
                      (abs (mult eta (entropy_gradient x)))
@@ -398,8 +340,8 @@ Proof.
                                (abs (entropy_gradient x)) (entropy_gradient x)
                                (abs_pos eta eta_pos)
                                (abs_pos (entropy_gradient x) Hgx)). }
-  (* |x − x'| == η·g（opp 换形经 abs_opp 字段） *)
-  assert (Habsneg : req (abs (req_minus x (dynamics x)))
+  (* |x - x'| == eta*g (opp reshaping via the abs_opp field) *)
+  assert (Habsneg : real_eq (abs (req_minus x (dynamics x)))
                         (mult eta (entropy_gradient x))).
   { apply (req_trans (abs (req_minus x (dynamics x)))
                      (abs (opp (mult eta (entropy_gradient x))))
@@ -420,8 +362,8 @@ Proof.
                                           (entropy_gradient x)
                                           (abs_pos eta eta_pos)
                                           (abs_pos (entropy_gradient x) Hgx))). }
-  (* (ii) Lipschitz 在 (x, x') 处（req 接口 le_id_r 字段） *)
-  assert (Hlip : le (abs (req_minus (entropy_gradient x)
+  (* (ii) Lipschitz at (x, x') (real_eq interface le_id_r field) *)
+  assert (Hlip : real_le (abs (req_minus (entropy_gradient x)
                                     (entropy_gradient (dynamics x))))
                     (mult L (mult eta (entropy_gradient x)))).
   { apply (le_id_r (abs (req_minus (entropy_gradient x)
@@ -432,8 +374,8 @@ Proof.
                                 (mult eta (entropy_gradient x))
                                 (req_refl L) Habsneg).
     - exact (gradient_lipschitz x (dynamics x)). }
-  (* (iii) 单边提取（abs_ge_value 假设位依存） *)
-  assert (Hone : le (req_minus (entropy_gradient x) (entropy_gradient (dynamics x)))
+  (* (iii) one-sided extraction (relies on the abs_ge_value slot) *)
+  assert (Hone : real_le (req_minus (entropy_gradient x) (entropy_gradient (dynamics x)))
                     (mult L (mult eta (entropy_gradient x)))).
   { apply (le_trans (req_minus (entropy_gradient x) (entropy_gradient (dynamics x)))
                     (abs (req_minus (entropy_gradient x)
@@ -442,8 +384,8 @@ Proof.
     - exact (abs_ge_value (req_minus (entropy_gradient x)
                                      (entropy_gradient (dynamics x)))).
     - exact Hlip. }
-  (* (iv) 移项 le g ((Lη)g + g')（req_eg_minus_plus_cancel + le_plus_compat） *)
-  assert (H1 : le (entropy_gradient x)
+  (* (iv) move to real_le g ((L*eta)*g + g') (req_eg_minus_plus_cancel + le_plus_compat) *)
+  assert (H1 : real_le (entropy_gradient x)
                   (plus (mult L (mult eta (entropy_gradient x)))
                         (entropy_gradient (dynamics x)))).
   { apply (le_id_l (entropy_gradient x)
@@ -464,8 +406,8 @@ Proof.
                             (entropy_gradient (dynamics x))
                             (entropy_gradient (dynamics x))
                             Hone (le_refl (entropy_gradient (dynamics x)))). }
-  (* (v) 换形 le (g + opp((Lη)g)) g'（req 接口 le_id_r 字段 + 三跳完成） *)
-  assert (H2 : le (plus (entropy_gradient x)
+  (* (v) reshaping real_le (g + opp((L*eta)*g)) g' (real_eq interface le_id_r field + three hops) *)
+  assert (H2 : real_le (plus (entropy_gradient x)
                         (opp (mult L (mult eta (entropy_gradient x)))))
                   (entropy_gradient (dynamics x))).
   { apply (le_id_r (plus (entropy_gradient x)
@@ -530,7 +472,7 @@ Proof.
                             (opp (mult L (mult eta (entropy_gradient x))))
                             (opp (mult L (mult eta (entropy_gradient x))))
                             H1 (le_refl (opp (mult L (mult eta (entropy_gradient x)))))). }
-  (* (vi) 终换形：(1 − Lη)·g == g + opp((Lη)·g)（req 两跳） *)
+  (* (vi) final reshaping: (1 - L*eta)*g == g + opp((L*eta)*g) (two real_eq hops) *)
   apply (le_id_l (mult (req_minus one (mult L eta)) (entropy_gradient x))
                  (plus (entropy_gradient x)
                        (opp (mult L (mult eta (entropy_gradient x)))))).
@@ -572,14 +514,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 件 9（主一）：req_entropy_step_gain_lower                   *)
-(*   源模块 L327：η(1 − Lη)·g² ≤ e(x') − e(x)。组装：核 B 乘 g>0    *)
-(*   （接口 le_mult_compat 字段）再乘 η>0（批 1                  *)
-(*   req_le_mult_compat_r），与件 7 级联。                        *)
+(* Piece 9 (main one): req_entropy_step_gain_lower                                *)
+(*   Source module L327: eta*(1 - L*eta)*g^2 <= e(x') - e(x).  Assembly:   *)
+(*   core B multiplied by g > 0 (interface le_mult_compat field), then by   *)
+(*   eta > 0 (batch-1 req_le_mult_compat_r), cascaded with piece 7.         *)
 (* ============================================================ *)
 Theorem req_entropy_step_gain_lower : forall x : R,
-  lt zero (entropy_gradient x) ->
-  le (mult (mult eta (req_minus one (mult L eta)))
+  real_lt zero (entropy_gradient x) ->
+  real_le (mult (mult eta (req_minus one (mult L eta)))
            (mult (entropy_gradient x) (entropy_gradient x)))
      (req_minus (entropy (dynamics x)) (entropy x)).
 Proof.
@@ -588,7 +530,7 @@ Proof.
   pose proof (le_mult_compat (mult (req_minus one (mult L eta)) (entropy_gradient x))
                              (entropy_gradient (dynamics x))
                              (entropy_gradient x) Hgx Hlow) as Hm1.
-  assert (Hm1' : le (mult (req_minus one (mult L eta))
+  assert (Hm1' : real_le (mult (req_minus one (mult L eta))
                           (mult (entropy_gradient x) (entropy_gradient x)))
                     (mult (entropy_gradient (dynamics x)) (entropy_gradient x))).
   { apply (le_id_l (mult (req_minus one (mult L eta))
@@ -606,7 +548,7 @@ Proof.
                                    (mult (entropy_gradient (dynamics x))
                                          (entropy_gradient x))
                                    Hle_eta Hm1') as Hm2.
-  assert (Hm2' : le (mult (mult eta (req_minus one (mult L eta)))
+  assert (Hm2' : real_le (mult (mult eta (req_minus one (mult L eta)))
                           (mult (entropy_gradient x) (entropy_gradient x)))
                     (mult (entropy_gradient (dynamics x))
                           (mult eta (entropy_gradient x)))).
@@ -657,21 +599,21 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 件 10：req_entropy_gain_positive（源模块 L379；B 级联装配）      *)
+(* Piece 10: req_entropy_gain_positive (source module L379; grade B cascaded assembly) *)
 (* ============================================================ *)
 Theorem req_entropy_gain_positive : forall x : R,
-  lt zero (entropy_gradient x) ->
-  lt (mult L eta) one ->
-  lt zero (req_minus (entropy (dynamics x)) (entropy x)).
+  real_lt zero (entropy_gradient x) ->
+  real_lt (mult L eta) one ->
+  real_lt zero (req_minus (entropy (dynamics x)) (entropy x)).
 Proof.
   intros x Hgx HetaL.
-  assert (Hc : lt zero (req_minus one (mult L eta)))
+  assert (Hc : real_lt zero (req_minus one (mult L eta)))
     by exact (req_eg_minus_pos (mult L eta) one HetaL).
-  assert (Hc1 : lt zero (mult eta (req_minus one (mult L eta))))
+  assert (Hc1 : real_lt zero (mult eta (req_minus one (mult L eta))))
     by exact (mult_positive eta (req_minus one (mult L eta)) eta_pos Hc).
-  assert (Haa : lt zero (mult (entropy_gradient x) (entropy_gradient x)))
+  assert (Haa : real_lt zero (mult (entropy_gradient x) (entropy_gradient x)))
     by exact (mult_positive (entropy_gradient x) (entropy_gradient x) Hgx Hgx).
-  assert (HA : lt zero (mult (mult eta (req_minus one (mult L eta)))
+  assert (HA : real_lt zero (mult (mult eta (req_minus one (mult L eta)))
                              (mult (entropy_gradient x) (entropy_gradient x))))
     by exact (mult_positive (mult eta (req_minus one (mult L eta)))
                             (mult (entropy_gradient x) (entropy_gradient x))
@@ -685,15 +627,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 件 11（主二）：req_second_law_quant（源模块 L409）             *)
-(*   根 L27796 SecondLaw 区 strict_entropy_increase 接口假设的    *)
-(*   构造性替代在 req 侧的同位重述：具体熵梯度动力学 + 诚实充分    *)
-(*   条件（ηL<1、g(x)>0）产出 lt (entropy x) (entropy x')。       *)
+(* Piece 11 (main two): req_second_law_quant (source module L409)             *)
+(*   Root L27796 SecondLaw section: the constructive replacement of the       *)
+(*   strict_entropy_increase interface assumption, restated at the same       *)
+(*   position on the real_eq side: concrete entropy-gradient dynamics plus        *)
+(*   honest sufficient conditions (eta*L < 1, g(x) > 0) yield                 *)
+(*   real_lt (entropy x) (entropy (dynamics x)).                                   *)
 (* ============================================================ *)
 Theorem req_second_law_quant : forall x : R,
-  lt zero (entropy_gradient x) ->
-  lt (mult L eta) one ->
-  lt (entropy x) (entropy (dynamics x)).
+  real_lt zero (entropy_gradient x) ->
+  real_lt (mult L eta) one ->
+  real_lt (entropy x) (entropy (dynamics x)).
 Proof.
   intros x Hgx HetaL.
   pose proof (req_entropy_gain_positive x Hgx HetaL) as Hpos.

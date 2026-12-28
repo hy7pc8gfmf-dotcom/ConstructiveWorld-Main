@@ -1,33 +1,32 @@
-(* ============================================================ *)
-(* UpAblLogWall.v —— 最小站选择器到 LPO 族实例的正向归约（Real 层对数差距的定理化） *)
-(* 使命：形式化「不带可判定测试前提的 Real 层精确最小站选择器」与 LPO 族实例之间     *)
-(*   的正向归约——「Real 层对数差距」限制的定理化；限制根源（参 S02_CauchyComplete    *)
-(*   的 real_square_not_negative 注记）：信息性序的全称形式不可证——序判定需先判定    *)
-(*   元素的符号；本件把该缺位转化为显式正向归约。规格：lgw_MinSel : Set :=            *)
-(*   forall kappa TV0 budget : Real，供给 k:nat 携带精确最小站规格 lgw_min_sel_spec：  *)
-(*   test k 成立（供隙支）∧ ∀j<k，test j 被驳（否证支），test := λk, real_lt           *)
-(*   (κ^k·TV₀) budget——语句形复现自 UpReqMixLogA.v 的 mixa_sel_accounts/               *)
-(*   mixa_pow_budget_log_min（Q 层为布尔测试形，本件为其信息性序测试强化）。主定理      *)
-(*   lgw_lpo_of_min_sel : lgw_MinSel -> lgw_lpo_family（正向归约）：∀x:Real, 0≤x≤1，     *)
-(*   取 κ:=half、TV₀:=x、budget:=half：k=0 ⟹ x<half ⟹ x<1；k=1 ⟹ half·x<half ⟹ x<1；      *)
-(*   k≥2 ⟹ 站 1 被驳 ⟹ ¬(x<1)，与前提 x≤1 合取得 x=1——选择器输出即序判定见证：           *)
-(*   Or (real_lt x one) (real_eq x one) = real_le x one 的 Or 分解 = LPO 实例。数学核心  *)
-(*   = 从最小站规格提取序信息；全部换形走投影级 Q 算术（real_mult_proj/                 *)
-(*   real_const_proj，配桥接引理 lgw_qlt_half_gap/lgw_qlt_half_gap_inv），不依赖 Real    *)
-(*   层乘法单调性引理——本身即此构造性边界的内容。对照件 lgw_oracle_pin：                  *)
-(*   lgw_ord_oracle -> lgw_lpo_family——序判定神谕在场时 LPO 族实例直接可得。谱系：        *)
-(*   UpReqLpoEquiv 的 rLPO（零问题形）同「Or(供隙支, 归零支)」数据形；rLPO 定义经         *)
-(*   Require 逐字复用为谱系对照。未竟项如实说明（经 UpAblLogWallEq 的 lgwe_minsel_       *)
-(*   refutable 精化）：全称无前提接口 lgw_MinSel 为空集——kappa=TV0=budget=real_one        *)
-(*   时最小站不存在，lgw_MinSel -> Empty_set 为闭项定理；条件化等价见 UpAblLogWallEq       *)
-(*   的 lgwe_equivalence。构造性注记：纯构造性 Set 层承载，语句面全 sigT/自定义 And/Or，    *)
-(*   零承认、零 Prop 泄露；归约前提以定理显式参给出。依赖：S01_BaseRing、                  *)
-(*   S02_CauchyComplete、UpReqLpoEquiv（rLPO 谱系对照）。对标：stdlib QArith；mathlib      *)
-(*   无构造性对应物。编译配方：Rocq 9.1 直调 coqc + cpu_guard（-LoadLimit 85 -CoreN 2），   *)
-(*   输出至临时目录，树内零写入。结构：§0 几何常量与站点幂族；§1 选择器规格；§2 投影级     *)
-(*   Q 算术桥接引理；§3 站点规格→序信息桥；§4 主定理正向归约；§5 序判定神谕对照件；§6      *)
-(*   假设审计与提取出口；三站转换引理 lgw_test0_lt_one/lgw_test1_lt_one/lgw_test1_of_lt_one。 *)
-(* ============================================================ *)
+(* ========================================================================== *)
+(*  UpAblLogWall.v - Forward reduction from a minimal-station selector to     *)
+(*  LPO-family instances (the Real-layer logarithmic gap, theoremized)        *)
+(* ========================================================================== *)
+(*   Mission. lgw_MinSel : Set := forall kappa TV0 budget : Real, sigT (fun   *)
+(*   k : nat => lgw_min_sel_spec kappa TV0 budget k) supplies a station k     *)
+(*   whose informative test holds (gap branch) with every closer station     *)
+(*   refuted (no-gap branch); the main theorem lgw_lpo_of_min_sel :          *)
+(*   lgw_MinSel -> lgw_lpo_family is a forward reduction: at kappa :=         *)
+(*   lgw_half, TV0 := x, budget := lgw_half the selector output decides      *)
+(*   Or (real_lt x real_one) (real_eq x real_one) for x ordered in [0,1] -   *)
+(*   an LPO-family instance. The unconditioned interface is empty (at        *)
+(*   kappa = TV0 = budget = real_one no minimal station exists; the          *)
+(*   refutation is refined in UpAblLogWallEq), so the reduction premise is   *)
+(*   carried explicitly by the theorem signature; companion lgw_oracle_pin   *)
+(*   (with an order-decision oracle the instance follows immediately).       *)
+(*   Dependencies. Stdlib QArith (QArith.QArith, QArith.Qabs), Lia,           *)
+(*   Extraction; S01_BaseRing (Set-level And/Or/NatLe), S02_CauchyComplete   *)
+(*   (Real layer, QltT/QeqT faces and bridges), UpReqLpoEquiv (verbatim).    *)
+(*   References. Statement faces follow UpReqMixLogA (mixa_sel_accounts /    *)
+(*   mixa_pow_budget_log_min; this piece is the informative-order            *)
+(*   strengthening); lineage UpReqLpoEquiv (rLPO). Benchmark stdlib QArith;  *)
+(*   mathlib has no constructive counterpart.                                *)
+(*   Constructivity. Purely constructive Set-level carrying; statement       *)
+(*   faces use sigT / Set-level And / Or / QltT / QeqT only; zero admission  *)
+(*   faces; tail Print Assumptions all Closed; extraction Obj.magic 0.       *)
+(*   Build. rocq c -native-compiler no -q -Q . "" in the seat world closure, *)
+(*   wrapped by cpu_guard (-Reg /tmp/cw_reg_nw5) with ulimit -s 65532.       *)
+(* ========================================================================== *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import Lia.
@@ -39,7 +38,8 @@ Require Import UpReqLpoEquiv.
 Local Open Scope Q_scope.
 
 (* ============================================================ *)
-(* §0 几何常量与站点幂族（复现 UpTVDoeblin 的 tv_rpow 形）                    *)
+(* Part 0 - Geometric constants and the station power family    *)
+(* (reproduces the tv_rpow shape of UpTVDoeblin)                *)
 (* ============================================================ *)
 
 Definition lgw_half : Real := real_const (1#2).
@@ -50,37 +50,45 @@ Fixpoint lgw_rpow (a : Real) (n : nat) : Real :=
   | Datatypes.S m => real_mult a (lgw_rpow a m)
   end.
 
-(* 信息性测试：test k := real_lt (κ^k·TV₀) budget（Q 层 mixa_test 的同形复现） *)
+(* Informative test: test k := real_lt (kappa^k * TV0) budget      *)
+(* (same-shape reproduction of the Q-layer mixa_test).             *)
 Definition lgw_test (kappa TV0 budget : Real) (k : nat) : Set :=
   real_lt (real_mult (lgw_rpow kappa k) TV0) budget.
 
 (* ============================================================ *)
-(* §1 选择器规格（Q 层 mixa_sel_accounts 语句形的 Real 层对应件）             *)
+(* Part 1 - Selector specification (Real-layer counterpart of    *)
+(* the Q-layer mixa_sel_accounts statement face)                 *)
 (* ============================================================ *)
 
-(* 精确最小站规格：test k 成立（供隙支）∧ ∀j<k，test j 被驳（否证支）         *)
+(* Exact minimal-station specification: test k holds (gap branch)  *)
+(* and every j with NatLe (S j) k has test j refuted (no-gap        *)
+(* branch).                                                        *)
 Definition lgw_min_sel_spec (kappa TV0 budget : Real) (k : nat) : Set :=
   And (lgw_test kappa TV0 budget k)
       (forall j : nat, NatLe (Datatypes.S j) k ->
         lgw_test kappa TV0 budget j -> Empty_set).
 
-(* Real 层最小站选择器接口（不带可判定测试前提——构造性边界所在）             *)
+(* Real-layer minimal-station selector interface (carrying no       *)
+(* decidable-test premise - the constructive boundary itself).      *)
 Definition lgw_MinSel : Set :=
   forall kappa TV0 budget : Real,
     sigT (fun k : nat => lgw_min_sel_spec kappa TV0 budget k).
 
-(* LPO 实例面：[0,1] 上信息性 real_le 的 Or 分解决策 *)
+(* LPO instance face: Or-decomposition decision of the informative  *)
+(* real_le on [0,1].                                                *)
 Definition lgw_lpo_family : Set :=
   forall x : Real, real_le real_zero x -> real_le x real_one ->
     Or (real_lt x real_one) (real_eq x real_one).
 
 (* ============================================================ *)
-(* §2 投影级 Q 算术桥接引理（全部换形的公共内核）                             *)
+(* Part 2 - Projection-level Q-arithmetic bridging lemmas        *)
+(* (the common kernel of all conversions)                        *)
 (* ============================================================ *)
 
-(* 二分正桥：eps < 1/2 − z/2 ⟹ 2eps < 1 − z（Qmult_lt_compat_r ×2 + ring） *)
+(* Halving forward bridge: eps < 1/2 - z/2 implies 2*eps < 1 - z    *)
+(* (Qmult_lt_compat_r twice + ring).                                *)
 Lemma lgw_qlt_half_gap : forall eps z : Q,
-  Qlt eps ((1#2) - (1#2) * z) -> Qlt (eps + eps) (1 - z).
+  Qlt eps ((1#2) - (1#2) * z) -> QltT (eps + eps) (1 - z).
 Proof.
   intros eps z H.
   assert (Hq2 : Qlt 0 (2#1)) by (apply (proj2 (Qlt_alt 0 (2#1))); reflexivity).
@@ -88,54 +96,64 @@ Proof.
     by (apply Qmult_lt_compat_r; assumption).
   assert (Hr1 : ((1#2) - (1#2) * z) * (2#1) == 1 - z) by ring.
   assert (Hr2 : eps * (2#1) == eps + eps) by ring.
-  rewrite Hr2 in Hm. rewrite Hr1 in Hm. exact Hm.
+  rewrite Hr2 in Hm. rewrite Hr1 in Hm.
+  apply Qlt_to_QltT. exact Hm.
 Qed.
 
-(* 二分逆桥：eps < 1 − z ⟹ eps/2 < 1/2 − z/2（Qmult_lt_compat_r + ring） *)
+(* Halving inverse bridge: eps < 1 - z implies eps/2 < 1/2 - z/2    *)
+(* (Qmult_lt_compat_r + ring).                                      *)
 Lemma lgw_qlt_half_gap_inv : forall eps z : Q,
-  Qlt eps (1 - z) -> Qlt (eps * (1#2)) ((1#2) - (1#2) * z).
+  Qlt eps (1 - z) -> QltT (eps * (1#2)) ((1#2) - (1#2) * z).
 Proof.
   intros eps z H.
   assert (Hqh : Qlt 0 (1#2)) by (apply (proj2 (Qlt_alt 0 (1#2))); reflexivity).
   assert (Hm : eps * (1#2) < (1 - z) * (1#2))
     by (apply Qmult_lt_compat_r; assumption).
   assert (Hr1 : (1 - z) * (1#2) == (1#2) - (1#2) * z) by ring.
-  rewrite Hr1 in Hm. exact Hm.
+  rewrite Hr1 in Hm.
+  apply Qlt_to_QltT. exact Hm.
 Qed.
 
-(* 投影引理：lgw_half / real_one / 幂族前两站的逐点投影 Q 值                  *)
-Lemma lgw_half_proj : forall n : nat, projT1 lgw_half n == (1#2).
+(* Projection lemmas: pointwise projected Q values of lgw_half /    *)
+(* real_one / the first two stations of the power family.           *)
+Lemma lgw_half_proj : forall n : nat, QeqT (projT1 lgw_half n) (1#2).
 Proof.
   intros n. unfold lgw_half. apply real_const_proj.
 Qed.
 
-Lemma lgw_one_proj : forall n : nat, projT1 real_one n == 1.
+Lemma lgw_one_proj : forall n : nat, QeqT (projT1 real_one n) 1.
 Proof.
-  intros n. exact (Qeq_refl (projT1 real_one n)).
+  intros n. apply qeq_imp_qeqT. exact (Qeq_refl (projT1 real_one n)).
 Qed.
 
 Lemma lgw_rpow0_proj : forall n : nat,
-  projT1 (lgw_rpow lgw_half 0%nat) n == 1.
+  QeqT (projT1 (lgw_rpow lgw_half 0%nat) n) 1.
 Proof.
-  intros n. exact (Qeq_refl (projT1 (lgw_rpow lgw_half 0%nat) n)).
+  intros n.
+  apply qeq_imp_qeqT.
+  exact (Qeq_refl (projT1 (lgw_rpow lgw_half 0%nat) n)).
 Qed.
 
 Lemma lgw_rpow1_proj : forall n : nat,
-  projT1 (lgw_rpow lgw_half 1%nat) n == (1#2).
+  QeqT (projT1 (lgw_rpow lgw_half 1%nat) n) (1#2).
 Proof.
   intros n.
+  apply qeq_imp_qeqT.
   cbn [lgw_rpow].
-  rewrite (real_mult_proj lgw_half real_one n).
-  rewrite (lgw_half_proj n).
-  rewrite (lgw_one_proj n).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj lgw_half real_one n)).
+  rewrite (qeqT_imp_qeq _ _ (lgw_half_proj n)).
+  rewrite (qeqT_imp_qeq _ _ (lgw_one_proj n)).
   reflexivity.
 Qed.
 
 (* ============================================================ *)
-(* §3 站点规格→序信息桥（主定理的数学核心，三站三分支）                       *)
+(* Part 3 - Station specification to order-information bridge    *)
+(* (the mathematical core of the main theorem; three stations,   *)
+(* three branches)                                               *)
 (* ============================================================ *)
 
-(* 站 0 成立 ⟹ x < one：eps < 1/2 − x_n 且 eps>0 ⟹ x_n < 1/2 ⟹ 1/4 < 1−x_n  *)
+(* Station 0 holds implies x < one: eps < 1/2 - x_n with eps > 0    *)
+(* gives x_n < 1/2, hence 1/4 < 1 - x_n.                            *)
 Lemma lgw_test0_lt_one : forall x : Real,
   lgw_test lgw_half x lgw_half 0%nat -> real_lt x real_one.
 Proof.
@@ -150,10 +168,10 @@ Proof.
   - exists N. intros n Hn. specialize (HN n Hn).
     apply QltT_to_Qlt in HN.
     apply Qlt_to_QltT.
-    rewrite (real_mult_proj (lgw_rpow lgw_half 0%nat) x n) in HN.
-    rewrite (lgw_rpow0_proj n) in HN.
-    rewrite (lgw_half_proj n) in HN.
-    rewrite (lgw_one_proj n).
+    rewrite (qeqT_imp_qeq _ _ (real_mult_proj (lgw_rpow lgw_half 0%nat) x n)) in HN.
+    rewrite (qeqT_imp_qeq _ _ (lgw_rpow0_proj n)) in HN.
+    rewrite (qeqT_imp_qeq _ _ (lgw_half_proj n)) in HN.
+    rewrite (qeqT_imp_qeq _ _ (lgw_one_proj n)).
     assert (Hn1 : 1 * projT1 x n == projT1 x n) by ring.
     rewrite Hn1 in HN.
     assert (Hnn : Qlt 0 ((1#2) - projT1 x n)).
@@ -169,7 +187,8 @@ Proof.
     + exact Hadr.
 Qed.
 
-(* 站 1 成立 ⟹ x < one：eps < 1/2 − x_n/2 ⟹ 2eps < 1 − x_n（二分正桥）       *)
+(* Station 1 holds implies x < one: eps < 1/2 - x_n/2 implies       *)
+(* 2*eps < 1 - x_n (halving forward bridge).                        *)
 Lemma lgw_test1_lt_one : forall x : Real,
   lgw_test lgw_half x lgw_half 1%nat -> real_lt x real_one.
 Proof.
@@ -189,14 +208,16 @@ Proof.
   - exists N. intros n Hn. specialize (HN n Hn).
     apply QltT_to_Qlt in HN.
     apply Qlt_to_QltT.
-    rewrite (real_mult_proj (lgw_rpow lgw_half 1%nat) x n) in HN.
-    rewrite (lgw_rpow1_proj n) in HN.
-    rewrite (lgw_half_proj n) in HN.
-    rewrite (lgw_one_proj n).
-    exact (lgw_qlt_half_gap eps (projT1 x n) HN).
+    rewrite (qeqT_imp_qeq _ _ (real_mult_proj (lgw_rpow lgw_half 1%nat) x n)) in HN.
+    rewrite (qeqT_imp_qeq _ _ (lgw_rpow1_proj n)) in HN.
+    rewrite (qeqT_imp_qeq _ _ (lgw_half_proj n)) in HN.
+    rewrite (qeqT_imp_qeq _ _ (lgw_one_proj n)).
+    exact (QltT_to_Qlt (eps + eps) (1 - projT1 x n)
+             (lgw_qlt_half_gap eps (projT1 x n) HN)).
 Qed.
 
-(* x < one ⟹ 站 1 成立（反向方向：供隙取 eps·half，由 lgw_qlt_half_gap_inv）  *)
+(* x < one implies station 1 holds (reverse direction: gap witness  *)
+(* eps * half, via lgw_qlt_half_gap_inv).                           *)
 Lemma lgw_test1_of_lt_one : forall x : Real,
   real_lt x real_one -> lgw_test lgw_half x lgw_half 1%nat.
 Proof.
@@ -214,21 +235,27 @@ Proof.
   - exists N. intros n Hn. specialize (HN n Hn).
     apply QltT_to_Qlt in HN.
     apply Qlt_to_QltT.
-    rewrite (lgw_one_proj n) in HN.
-    rewrite (real_mult_proj (lgw_rpow lgw_half 1%nat) x n).
-    rewrite (lgw_rpow1_proj n).
-    rewrite (lgw_half_proj n).
-    exact (lgw_qlt_half_gap_inv eps (projT1 x n) HN).
+    rewrite (qeqT_imp_qeq _ _ (lgw_one_proj n)) in HN.
+    rewrite (qeqT_imp_qeq _ _ (real_mult_proj (lgw_rpow lgw_half 1%nat) x n)).
+    rewrite (qeqT_imp_qeq _ _ (lgw_rpow1_proj n)).
+    rewrite (qeqT_imp_qeq _ _ (lgw_half_proj n)).
+    exact (QltT_to_Qlt (eps * (1#2)) ((1#2) - (1#2) * projT1 x n)
+             (lgw_qlt_half_gap_inv eps (projT1 x n) HN)).
 Qed.
 
 (* ============================================================ *)
-(* §4 主定理——正向归约（选择器 ⟹ LPO 实例）                                  *)
+(* Part 4 - Main theorem: forward reduction (selector implies    *)
+(* LPO instance)                                                 *)
 (* ============================================================ *)
 
-(* 归约构造：κ:=half、TV₀:=x、budget:=half 三站分支——                       *)
-(*   情形 k=0/1 由供隙支直接得 x<1；情形 k≥2 由否证支（站 1 被驳）            *)
-(*   与前提 x≤1 的左支矛盾得空型、右支（x=1）直接取——                        *)
-(*   选择器输出即序判定见证，序判定缺位由此归约为选择器缺位。                 *)
+(* Reduction construction: kappa := half, TV0 := x, budget := half,  *)
+(* three-station case analysis - cases k = 0 / k = 1 give x < 1     *)
+(* directly from the gap branch; case k >= 2 refutes station 1      *)
+(* through the no-gap branch, which with the left premise x <= 1    *)
+(* yields the empty type while the right branch (x = 1) is taken    *)
+(* directly - the selector output is the order-decision witness, so *)
+(* the absence of an order decision reduces to the absence of a     *)
+(* selector.                                                        *)
 Theorem lgw_lpo_of_min_sel : lgw_MinSel -> lgw_lpo_family.
 Proof.
   intros Hsel x Hz Hx1.
@@ -247,11 +274,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §5 序判定神谕对照件                                                       *)
+(* Part 5 - Order-decision oracle companion piece               *)
 (* ============================================================ *)
 
-(* 序判定神谕：任意实对的 Or 分解决策——Real 层不可供给（参                   *)
-(*   S02_CauchyComplete 的 real_square_not_negative 注记；神谕在场时结论直接可得，不可构造性核心 = 序判定缺位） *)
+(* Order-decision oracle: an Or-decomposition decision for any pair  *)
+(* of reals - not suppliable on the Real layer (see the real_square_ *)
+(* not_negative remark of S02_CauchyComplete); with the oracle in    *)
+(* place the conclusion follows immediately; the core of this       *)
+(* non-constructivity is the absence of an order decision.          *)
 Definition lgw_ord_oracle : Set :=
   forall x y : Real, Or (real_lt x y) (real_eq x y).
 
@@ -262,7 +292,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §6 假设审计与提取出口                                                     *)
+(* Part 6 - Assumption audit and extraction exit                *)
 (* ============================================================ *)
 
 Print Assumptions lgw_min_sel_spec.

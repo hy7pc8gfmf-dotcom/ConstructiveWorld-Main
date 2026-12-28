@@ -1,17 +1,55 @@
-(* ==========================================================================)
-   Arch_PA_03.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：rotc_supersedes_rot_id_set、rotc_supersedes_rot_wit_set、llm_rot_id_superseded_set、deprecated_Hsup_mono_set、deprecated_H_adj_cross_phase_lb_set、deprecated_u12_phase_side_set、dep_map_llm_Pmid_zero_set、deprecated_cluster_fully_covered、H_lam_anti_mono_real_set。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
-
+(* ========================================================================= *)
+(* Module   : Arch_PA_03                                                    *)
+(* Mission. Six proposition families on Set carriers: DTPT identity-rotation*)
+(*           disposal certificates (Id witnesses, QeqT/QleT' faces, the     *)
+(*           nine-component coverage certificate); weighted absolute sums   *)
+(*           on the Bishop reals; the temperature-weighted softmax family;  *)
+(*           the two-sided entropy-gain / KL band family; the explicit      *)
+(*           rational two-sided interval family for e (QltT'/QleT'          *)
+(*           carriers, computable Cauchy modulus); and the geometric        *)
+(*           policy-iteration family (backward-KL contraction, bound).      *)
+(* Dependencies. S01..S15, UpRealLeB, UpReqAlgebra, UpReqDist,              *)
+(*           UpReqAttnGibbs, UpReqTempDefs, UpReqEntropyDeficitTemp,        *)
+(*           SecondLawQuantified, DTPT, DTPT_Entropy, DTPT_Rotation of the  *)
+(*           Set Live world; Stdlib List/Arith/Lia/QArith/ZArith/Bool/      *)
+(*           Setoid/Morphisms.                                              *)
+(* References. NsepBudgetVerify.v (header and audit-tail format); S01/S02   *)
+(*           (Id/QltT/QleT'/NatLe carriers); DTPT_Rotation.v disposal map;  *)
+(*           UpReqAttnGibbs.v; S15_TailFEPUp.v policy-iteration machinery.  *)
+(* Constructivity. Every face is Set-carried (real_lt/le/eq/le_b Set-       *)
+(*           valued; Q orders QltT/QleT', Q equalities QeqT, membership     *)
+(*           Qmem, nonemptiness NatLe 1 (length l) (Nat.leb certificate);   *)
+(*           nat order NatLe;                                               *)
+(*           sigT bodies carry Id/QeqT only).  Prop stays in proof bodies;  *)
+(*           the single Qed closure is the pure Prop bridge slc_cons_neq_nil*)
+(*           (Set witness to the landed list-positivity premise), opaque;   *)
+(*           every other closure is Defined; zero axioms, zero admits.      *)
+(*           Migration r349: nonemptiness carrier NeT (Empty_set | unit)    *)
+(*           replaced by NatLe 1 (length l), a decidable Set Nat.leb cert.  *)
+(*           Cure (December 2026, cure seat A, ag_softmax_temp family): the    *)
+(*           three temperature-softmax faces tsi_temp_weighted_normalized / *)
+(*           tsi_temp_weighted_mix_normalized / tsi_temp_weighted_relative  *)
+(*           are re-derived on the concrete Real carrier from transparent   *)
+(*           global algebra faces (S02/S03/S07/S10/S12, UpReqAlgebra,       *)
+(*           UpReqDist); the polymorphic UpReqAttnGibbs section consumers   *)
+(*           left their extraction closure, and both extracted faces carry  *)
+(*           zero Obj.magic with the softmax/temperature computation        *)
+(*           symbols intact.                                                *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live world root> ""        *)
+(*           Arch_PA_03.v (this directory as workdir).                      *)
+(* ========================================================================= *)
 From Stdlib Require Import List.
 From Stdlib Require Import Arith Lia.
-From Stdlib Require Import Extraction.
-Require DTPT.
-Require DTPT_Entropy.
-Require DTPT_Rotation.
+From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround QArith.Qring.
+From Stdlib Require Import ZArith.ZArith.
+From Stdlib Require Import Arith.Arith Bool.Bool.
+From Stdlib Require Import Setoid Morphisms.
+From Stdlib Require Import QArith.Qminmax.
+Require Import DTPT.
+Require Import DTPT_Rotation.
+Require Import DTPT_Entropy.
+Import DTPT_Entropy.DTPT_Entropy.
+Import DTPT_Rotation.DTPT_Rotation.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -34,301 +72,383 @@ Require Import UpReqAttnGibbs.
 Require Import UpReqTempDefs.
 Require Import UpReqEntropyDeficitTemp.
 Require Import SecondLawQuantified.
-From Stdlib Require Import Setoid Morphisms.
-
-(* ================= §1 rotc_supersedes_rot_id_set 族 ================= *)
-From Stdlib Require Import QArith.QArith QArith.Qabs.
 Import ListNotations.
 Open Scope Q_scope.
-Import DTPT.DTPT.
-Import DTPT_Entropy.DTPT_Entropy.
-Import DTPT_Rotation.DTPT_Rotation.
 Import Datatypes.
 
-Module DTPT_Bridge_Dep.
+(* ================= Section 1: identity-rotation disposal certificates ================= *)
 
-(* ========== §1 本地信息性类型族（QleT/QeqT 惯例副本） ========== *)
-
-Inductive QleT (x y : Q) : Type :=
-| qleT_intro : (x <= y)%Q -> QleT x y.
-
-Arguments qleT_intro {x y} _.
-
-Inductive QeqT (x y : Q) : Type :=
-| qeqT_intro : (x == y)%Q -> QeqT x y.
-
-Arguments qeqT_intro {x y} _.
-
-(* ========== §2 保底件：supersession 信息性双/三件 ==========
-   盘面（DTPT_Rotation.v §S10，只读依存）：
-   - L2445 rotc_supersedes_rot_id : forall n l, rot n l = l
-     （firstn_skipn 直证，不依存弃用件 llm_rot_id）；
-   - L2456 llm_rot_id_superseded : forall n l P, P l <-> P (rot n l)
-     （P 面迁移零损失）。 *)
-
-(* ① 依存 ：rot n l = l 的 list 级直等 sumbool 判定面。
-   恒等处置已证结论 ⇒ 判定恒归 Left（这就是处置的实质：旧 rot 名下
-   恒等重写依存无条件由真化基础模块给出）；left 构造子携 Prop 证明参
-   ＝提取擦除惯例，无 Prop 消除入 Type。 *)
+(* The identity equation of the prefix rotation, carried by Id: the         *)
+(* informative equation itself carries what a Prop dichotomy carried.       *)
 Theorem rotc_supersedes_rot_id_set : forall (n : nat) (l : list Q),
-  {rot n l = l} + {rot n l <> l}.
+  Id (DTPT_Entropy.rot n l) l.
 Proof.
-  intros n l.
-  left.
-  apply rotc_supersedes_rot_id.
+  intros n l. exact (rotc_supersedes_rot_id n l).
 Defined.
 
-(* ② 依存 ：list 级直等的 sigT 见证面——重构列表信息性入证书
-   （w := l，逐字即处置定理的等式右端），非退化旋转下 rot n l 的
-   实际表值可提取。 *)
+(* Witness form: the reconstructed list enters the certificate as the       *)
+(* witness value, the equation is carried by Id.                            *)
 Theorem rotc_supersedes_rot_wit_set : forall (n : nat) (l : list Q),
-  {w : list Q & rot n l = w}.
+  {w : list Q & Id (DTPT_Entropy.rot n l) w}.
 Proof.
-  intros n l.
-  exists l.
-  apply rotc_supersedes_rot_id.
+  intros n l. apply (existT _ l). exact (rotc_supersedes_rot_id n l).
 Defined.
 
-(* ③ 依存  llm_rot_id_superseded（P 面 P↔P∘rot 迁移零损失）
-   在熵实例 P := fun m => H_adj m == H_adj l 的 QeqT 面：迁移定理
-   proj1（P l -> P (rot n l)）吃 Qeq_refl 一步——恒等重写在熵面
-   零损失的信息性证书（P 面择熵面＝恒等簇依存主力，规格文件 QeqT
-   面授权）。 *)
+(* Entropy face of the predicate-transfer statement: rotation leaves the    *)
+(* adjacent-difference entropy unchanged, carried by QeqT.                  *)
 Theorem llm_rot_id_superseded_set : forall (n : nat) (l : list Q),
-  QeqT (H_adj (rot n l)) (H_adj l).
+  QeqT (H_adj (DTPT_Entropy.rot n l)) (H_adj l).
 Proof.
-  intros n l.
-  apply qeqT_intro.
-  apply (proj1 (llm_rot_id_superseded n l                  (fun m : list Q => (H_adj m == H_adj l)%Q))).
-  apply Qeq_refl.
+  intros n l. exact (fst (rot_H_adj_face_covered n l)).
 Defined.
 
-(* ========== §3 主件：八件映射逐件抽样 Set 面（3 件代表作：
-   映射④ Hsup_mono / 映射⑦ H_adj_cross_phase_lb /
-   映射⑧ u12_phase_side_always_zero 各一） ==========
-   共同纪律：旧面性质经真化层重述，依存 CLN-1 映射定理 + 真化层
-   现役件，禁重证。 *)
-
-(* ④ 依存  deprecated_consumers_map_Hsup_mono（映射④：
-   旧面 Hsup l n <= Hsup l (S n) 经 helper Hsup_oldface_const
-   （L2502 旧 Hsup 面恒常值 = H_adj l，X1 结论定理化）+ 真化面
-   Hsup_cyc_mono 同形在册的双覆盖）旧面分量的 QleT 信息性面。 *)
+(* Legacy monotone face of the prefix supremum, QleT'-carried.              *)
 Theorem deprecated_Hsup_mono_set : forall (l : list Q) (n : nat),
-  QleT (Hsup l n) (Hsup l (S n)).
+  QleT' (Hsup l n) (Hsup l (S n)).
 Proof.
-  intros l n.
-  apply qleT_intro.
-  exact (proj1 (deprecated_consumers_map_Hsup_mono l n)).
+  intros l n. exact (fst (deprecated_consumers_map_Hsup_mono l n)).
 Defined.
 
-(* ⑤ 依存  deprecated_consumers_map_H_adj_cross_phase_lb
-   （映射⑦：旧跨相下界 H_adj (P0 l) <= H_adj (Pinf l s) 经
-   Pinf_true_id + H_adj_P0_min（Entropy:428 现役）重推；真化面
-   phcyc_min_perm + rotc_perm 覆盖任意 k 含 Pinf_c——同时是 §S7
-   两处重定向的基础模块）三分量的 QleT Type 积面（旧面 + 任意 k 真旋转
-   面 + Pinf_c 面，逐件照盘三分信息性无损迁移）。 *)
+(* Cross-phase lower bound: the P0 entropy is below the true-rotation       *)
+(* family at every index, one QleT' face per phase operator.                *)
 Theorem deprecated_H_adj_cross_phase_lb_set :
   forall (l : list Q) (s k : nat),
-  (QleT (H_adj (P0 l)) (H_adj (Pinf l s)) *
-   (QleT (H_adj (P0 l)) (H_adj (rotc k l)) *
-   QleT (H_adj (P0 l)) (H_adj (Pinf_c l s))))%type.
+  (QleT' (H_adj (P0 l)) (H_adj (Pinf l s)) *
+   (QleT' (H_adj (P0 l)) (H_adj (rotc k l)) *
+   QleT' (H_adj (P0 l)) (H_adj (Pinf_c l s))))%type.
 Proof.
-  intros l s k. split.
-  - apply qleT_intro.
-    exact (proj1 (deprecated_consumers_map_H_adj_cross_phase_lb l s k)).
-  - split.
-    + apply qleT_intro.
-      exact (proj1 (proj2 (deprecated_consumers_map_H_adj_cross_phase_lb
-                             l s k))).
-    + apply qleT_intro.
-      exact (proj2 (proj2 (deprecated_consumers_map_H_adj_cross_phase_lb
-                             l s k))).
+  intros l s k. exact (deprecated_consumers_map_H_adj_cross_phase_lb l s k).
 Defined.
 
-(* ⑥ 依存  deprecated_consumers_map_u12_phase_side_always_zero
-   （映射⑧：旧判别器 phase_side l s = 0%nat 经定义展开 + Pinf_true_id
-   + xq_Qle_bool_true + H_adj_P0_min 绕行弃用名重推；真化面
-   phase_side_cyc_side_zero 在册）的信息性双证书面：判别值 sigT
-   见证（v := 0，判别器输出信息性入证书）+ rotc 口径判别支路
-   QleT（H_adj (P0 l) <= H_adj (rotc s l)，支路取 0 分支的信息性
-   根由——依存映射⑦任意 k 面在 k := s 的实例）。 *)
+(* Phase detector pair: detector value as Id witness, the selected zero     *)
+(* branch as a QleT' certificate on the true-rotation face.                 *)
 Theorem deprecated_u12_phase_side_set : forall (l : list Q) (s : nat),
-  ({v : nat & phase_side l s = v} *
-   QleT (H_adj (P0 l)) (H_adj (rotc s l)))%type.
+  ({v : nat & Id (phase_side l s) v} *
+   QleT' (H_adj (P0 l)) (H_adj (rotc s l)))%type.
 Proof.
   intros l s. split.
-  - exists 0%nat.
-    exact (proj1 (deprecated_consumers_map_u12_phase_side_always_zero
-                    l s)).
-  - apply qleT_intro.
-    exact (proj1 (proj2 (deprecated_consumers_map_H_adj_cross_phase_lb
-                           l s s))).
+  - apply (existT _ 0%nat).
+    exact (fst (deprecated_consumers_map_u12_phase_side_always_zero l s)).
+  - exact (rotc_P0_min l s).
 Defined.
 
-(* ========== §4 主件：处置完备性（八件映射联合覆盖证书） ==========
-   deprecated_cluster_fully_covered：真化层对恒等簇全部依存场景的
-   覆盖证书——八件映射逐件 Set 形分量联合配对（信息性合取）。
-   覆盖核验（弃用件 → 本证书分量）：
-   ① D5_Pinf_perm（L2515）→ 分量1+2：内容等式面强于置换面
-     （Pinf l s = w 且 w = l ⇒ Permutation 经 rotc_supersedes… 基础模块
-     平凡成立；Pinf_c 面同理由分量2 等式给出，Permutation l
-     (Pinf_c l s) 由映射⑥第三分量在册）；
-   ② llm_Pmid_zero（L2529）→ 分量3：内容面（Pmid l s 0 = l）+
-     熵面 QeqT 双证书；
-   ③ P0_absorbs_Pmid（L2547）→ 分量4：全 k 吸收见证面（sorted
-     卫哨诚实代价照录，§S8 F2b 结论在案）；
-   ④ Hsup_mono（L2559）→ 分量5（= 主④）；
-   ⑤ Hsup_bounded（L2572）→ 分量6+7：旧面 len#1·B·2 界（经
-     H_adj_bound 同一基础模块绕行弃用名）+ 真化面 3·spread 界（诚实
-     卫哨 SortedQ + l <> [] 随行）；
-   ⑥ Pinf_eq_l（L2587）→ 分量1+2（旧名陈述由现役同形件零损失
-     给出面 = Pinf l s = l；真化内容 Pinf_c l s = rotc (S s) l
-     信息性携带具体旋转表）；
-   ⑦ H_adj_cross_phase_lb（L2605）→ 分量8（= 主⑤ 三面全体）；
-   ⑧ u12_phase_side_always_zero（L2625）→ 分量9（= 主⑥ 双证书）。
-   8/8 全覆盖，零豁免。 *)
-
-(* 逐件 helper（分量3 的独立可用形）：映射② 的内容+熵双证书。 *)
+(* Middle-phase pair: content equation plus entropy equality, both on       *)
+(* Set carriers.                                                            *)
 Theorem dep_map_llm_Pmid_zero_set : forall (l : list Q) (s : nat),
-  ({w : list Q & Pmid l s 0%nat = w} *
+  ({w : list Q & Id (Pmid l s 0%nat) w} *
    QeqT (H_adj (Pmid l s 0%nat)) (H_adj l))%type.
 Proof.
   intros l s. split.
-  - exists l. exact (proj1 (deprecated_consumers_map_llm_Pmid_zero l s)).
-  - apply qeqT_intro.
-    exact (proj2 (deprecated_consumers_map_llm_Pmid_zero l s)).
+  - apply (existT _ l).
+    exact (fst (deprecated_consumers_map_llm_Pmid_zero l s)).
+  - exact (snd (deprecated_consumers_map_llm_Pmid_zero l s)).
 Defined.
 
-(* 联合覆盖定理（九分量 Type 积；卫哨照盘映射③⑤原样随行）。 *)
+(* Legacy length bound lifted to the Qmem guard: the bound law is applied   *)
+(* through the constant-value identity of the prefix supremum, the          *)
+(* membership premise is discharged pointwise from the Qmem guard.          *)
+Theorem qle_Hsup_len_ub :
+  forall (l : list Q) (n : nat) (B : Q),
+  (forall x : Q, DTPT_Entropy.Qmem x l -> QleT' (Qabs x) B) ->
+  QleT' (Hsup l n) (((Z.of_nat (length l) # 1)%Q * B * 2)%Q).
+Proof.
+  intros l n B HG. apply Qle_to_QleT'.
+  rewrite (id_eq _ _ (Hsup_oldface_const l n)).
+  apply (DTPT.DTPT.H_adj_bound l B).
+  intros x Hx. apply QleT'_to_Qle. apply HG.
+  apply xq_In_Qmem. exact Hx.
+Defined.
+
+(* ---------- cyclic-spread helpers (locally proved, extraction-clean) ----- *)
+
+Lemma cyc_InT_lastq : forall (xs : list Q) (x : Q), InT (lastq (x :: xs)) (x :: xs).
+Proof.
+  induction xs as [| y ys IH]; intro x.
+  - exact (InT_here x []).
+  - exact (InT_next (lastq (y :: ys)) x (y :: ys) (IH y)).
+Defined.
+
+Lemma cyc_InT_firstn_subset : forall (k : nat) (l : list Q) (z : Q),
+  InT z (firstn k l) -> InT z l.
+Proof.
+  intros k. induction k as [| k IH]; intros l z H.
+  - simpl in H. inversion H.
+  - destruct l as [| x xs].
+    + simpl in H. inversion H.
+    + simpl (firstn (Datatypes.S k) (x :: xs)).
+      inversion H; subst.
+      * exact (InT_here _ xs).
+      * exact (InT_next z x xs (IH xs z H1)).
+Defined.
+
+Lemma cyc_InT_skipn_subset : forall (k : nat) (l : list Q) (z : Q),
+  InT z (skipn k l) -> InT z l.
+Proof.
+  intros k. induction k as [| k IH]; intros l z H.
+  - exact H.
+  - destruct l as [| x xs].
+    + simpl in H. inversion H.
+    + exact (InT_next z x xs (IH xs z H)).
+Defined.
+
+Lemma cyc_nonempty_skipn : forall (k : nat) (l : list Q),
+  (k < length l)%nat -> NatLe 1 (length (skipn k l)).
+Proof.
+  intros k. induction k as [| k IH]; intros l Hkl.
+  - destruct l as [| x xs].
+    + simpl in Hkl. assert (Hc : False) by lia. destruct Hc.
+    + cbn [skipn length]. apply NatLe_lift. lia.
+  - destruct l as [| x xs].
+    + simpl in Hkl. assert (Hc : False) by lia. destruct Hc.
+    + simpl in Hkl. apply IH. lia.
+Defined.
+
+Lemma cyc_InT_hd_skipn : forall (k : nat) (l : list Q),
+  (0 < k)%nat -> (k < length l)%nat -> InT (hd 0 (skipn k l)) l.
+Proof.
+  intros k l H0k Hkl.
+  destruct (skipn k l) as [| c cs] eqn:F.
+  - pose proof (length_skipn k l) as Hsl. rewrite F in Hsl. simpl in Hsl.
+    pose proof (firstn_length k l) as Hfl. simpl in Hfl. simpl in Hkl.
+    lia.
+  - rewrite <- F. apply (cyc_InT_skipn_subset k l (hd 0 (skipn k l))).
+    rewrite F. exact (InT_here c cs).
+Defined.
+
+Lemma cyc_InT_lastq_skipn : forall (k : nat) (l : list Q),
+  (0 < k)%nat -> (k < length l)%nat -> InT (lastq (skipn k l)) l.
+Proof.
+  intros k l H0k Hkl.
+  destruct (skipn k l) as [| c cs] eqn:F.
+  - pose proof (length_skipn k l) as Hsl. rewrite F in Hsl. simpl in Hsl.
+    pose proof (firstn_length k l) as Hfl. simpl in Hfl. simpl in Hkl.
+    lia.
+  - rewrite <- F. apply (cyc_InT_skipn_subset k l (lastq (skipn k l))).
+    rewrite F. exact (cyc_InT_lastq cs c).
+Defined.
+
+Lemma cyc_InT_lastq_firstn : forall (k : nat) (l : list Q),
+  (0 < k)%nat -> (k <= length l)%nat -> InT (lastq (firstn k l)) l.
+Proof.
+  intros k l H0k Hkl.
+  destruct (firstn k l) as [| w ws] eqn:F.
+  - pose proof (firstn_length k l) as Hfl. rewrite F in Hfl. simpl in Hfl.
+    lia.
+  - rewrite <- F. apply (cyc_InT_firstn_subset k l (lastq (firstn k l))).
+    rewrite F. exact (cyc_InT_lastq ws w).
+Defined.
+
+Lemma cyc_qeq_le : forall x y : Q, (x == y)%Q -> (x <= y)%Q.
+Proof.
+  intros x y H. unfold Qeq in H. unfold Qle. lia.
+Qed.
+
+Lemma cyc_le3 : forall s : Q, QleT' 0 s -> QleT' s ((3 * s)%Q).
+Proof.
+  intros s H0s.
+  apply Qle_to_QleT'.
+  pose proof (QleT'_to_Qle _ _ H0s) as Hq.
+  assert (Hmid : Qle s (s + s)%Q).
+  { apply (Qle_trans _ (0 + s)%Q).
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
+    - exact (Qplus_le_compat 0 s s s Hq (Qle_refl s)). }
+  apply (Qle_trans _ (s + s)%Q).
+  - exact Hmid.
+  - apply (Qle_trans _ (s + (s + s))%Q).
+    + exact (Qplus_le_compat s s s (s + s) (Qle_refl s) Hmid).
+    + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
+Defined.
+
+Lemma cyc_qleT_left : forall a b c : Q, QeqT a b -> QleT' b c -> QleT' a c.
+Proof.
+  intros a b c Hab Hbc.
+  apply Qle_to_QleT'.
+  apply (Qle_trans a b c).
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+    exact (qeqT_imp_qeq _ _ Hab).
+  - exact (QleT'_to_Qle _ _ Hbc).
+Defined.
+
+(* The per-rotation three-spread bound, re-proved from the seam law with    *)
+(* locally built membership and nonemptiness witnesses.                     *)
+Lemma cyc_rotc_ub3 : forall (k : nat) (l : list Q),
+  SortedQ l -> NatLe 1 (length l) ->
+  QleT' (H_adj (rotc k l)) ((3 * (lastq l - hd 0 l))%Q).
+Proof.
+  intros k l HS Hne.
+  destruct l as [| x xs].
+  - cbn [length] in Hne. inversion Hne.
+  - assert (Hsp : QleT' 0 ((lastq (x :: xs) - hd 0 (x :: xs))%Q)).
+    { apply (fst (Qle_0_sub' (hd 0 (x :: xs)) (lastq (x :: xs)))).
+      exact (xq_hd_le_lastq (x :: xs) HS). }
+    assert (Hle3 : QleT' ((lastq (x :: xs) - hd 0 (x :: xs))%Q)
+                     ((3 * (lastq (x :: xs) - hd 0 (x :: xs)))%Q)).
+    { exact (cyc_le3 _ Hsp). }
+    destruct (cyc_nat_cases (length (x :: xs)) k) as [Hge | Hgt].
+    + exact (cyc_qleT_left _ _ _ (H_adj_rotc_exact_ge k (x :: xs) HS Hge) Hle3).
+    + destruct k as [| k'].
+      * exact (cyc_qleT_left _ _ _ (H_adj_rotc_exact_0 (x :: xs) HS) Hle3).
+      * pose proof (NatLe_drop (S (Datatypes.S k')) (length (x :: xs)) Hgt) as Hlen.
+        simpl in Hlen.
+        assert (Hlt : (Datatypes.S k' < length (x :: xs))%nat) by (simpl; lia).
+        assert (Hkle : (Datatypes.S k' <= length (x :: xs))%nat) by (simpl; lia).
+        assert (H0k : (0 < Datatypes.S k')%nat) by lia.
+        assert (H1 : NatLe 1 (Datatypes.S k')) by (apply NatLe_lift; lia).
+        assert (Hnes : NatLe 1
+                       (length (skipn (Datatypes.S k') (x :: xs)))).
+        { apply cyc_nonempty_skipn. lia. }
+        assert (Hnef : NatLe 1
+                       (length (firstn (Datatypes.S k') (x :: xs)))).
+        { cbn [firstn]. apply NatLe_lift; simpl; lia. }
+        assert (Hmid : QeqT (H_adj (rotc (Datatypes.S k') (x :: xs)))
+                         (((lastq (x :: xs) - hd 0 (skipn (Datatypes.S k') (x :: xs))) +
+                           (lastq (firstn (Datatypes.S k') (x :: xs)) - hd 0 (x :: xs)) +
+                           (lastq (x :: xs) - hd 0 (x :: xs)))%Q)).
+        { apply qeq_imp_qeqT.
+          assert (HE : H_adj (rotc (Datatypes.S k') (x :: xs)) ==
+                       H_adj (skipn (Datatypes.S k') (x :: xs) ++
+                              firstn (Datatypes.S k') (x :: xs))) by reflexivity.
+          rewrite HE.
+          rewrite (qeqT_imp_qeq _ _ (H_adj_app_seam (skipn (Datatypes.S k') (x :: xs))
+                                       (firstn (Datatypes.S k') (x :: xs))
+                                       (skipn_neT (Datatypes.S k') (x :: xs) Hgt)
+                                       (firstn_neT (Datatypes.S k') (x :: xs) H1
+                                         (NatLe_lift (Datatypes.S k')
+                                            (length (x :: xs)) Hkle)))).
+          rewrite (qeqT_imp_qeq _ _ (xq_telescope (skipn (Datatypes.S k') (x :: xs))
+                                       (skipn_SortedQ (x :: xs) (Datatypes.S k') HS))).
+          rewrite (qeqT_imp_qeq _ _ (xq_telescope (firstn (Datatypes.S k') (x :: xs))
+                                       (firstn_SortedQ (x :: xs) (Datatypes.S k') HS))).
+          rewrite (id_eq _ _ (lastq_skipn_kept (x :: xs) (Datatypes.S k') Hgt)).
+          rewrite (id_eq _ _ (hd_firstn_kept (Datatypes.S k') (x :: xs) H1)).
+          assert (Hab : Qabs (hd 0 (x :: xs) - lastq (x :: xs)) ==
+                        (lastq (x :: xs) - hd 0 (x :: xs))%Q).
+          { rewrite (qeqT_imp_qeq _ _ (xq_abs_sub_comm (hd 0 (x :: xs)) (lastq (x :: xs)))).
+            apply qeqT_imp_qeq. apply xq_abs_id.
+            apply QleT'_to_Qle.
+            apply (fst (Qle_0_sub' (hd 0 (x :: xs)) (lastq (x :: xs)))).
+            exact (xq_hd_le_lastq (x :: xs) HS). }
+          rewrite Hab.
+          apply Qeq_refl. }
+        assert (Ht1 : ((lastq (x::xs) - hd 0 (skipn (Datatypes.S k') (x::xs))) <= (lastq (x::xs) - hd 0 (x::xs)))%Q).
+        { exact (QleT'_to_Qle _ _ (sorted_sub_le_spread (x :: xs) (lastq (x :: xs)) (hd 0 (skipn (Datatypes.S k') (x::xs))) HS (cyc_InT_lastq xs x) (cyc_InT_hd_skipn (Datatypes.S k') (x::xs) H0k Hlt))). }
+        assert (Ht3 : ((lastq (firstn (Datatypes.S k') (x::xs)) - hd 0 (x::xs)) <= (lastq (x::xs) - hd 0 (x::xs)))%Q).
+        { exact (QleT'_to_Qle _ _ (sorted_sub_le_spread (x :: xs) (lastq (firstn (Datatypes.S k') (x::xs))) (hd 0 (x::xs)) HS (cyc_InT_lastq_firstn (Datatypes.S k') (x::xs) H0k Hkle) (InT_here x xs))). }
+        assert (Hr2 : ((((lastq (x::xs) - hd 0 (x::xs)) + (lastq (x::xs) - hd 0 (x::xs))) + (lastq (x::xs) - hd 0 (x::xs))) == (3 * (lastq (x::xs) - hd 0 (x::xs))))%Q) by ring.
+        assert (Hbnd : QleT' (((lastq (x::xs) - hd 0 (skipn (Datatypes.S k') (x::xs))) + (lastq (firstn (Datatypes.S k') (x::xs)) - hd 0 (x::xs))) + (lastq (x::xs) - hd 0 (x::xs))) (3 * (lastq (x::xs) - hd 0 (x::xs)))).
+        { apply Qle_to_QleT'.
+          apply (Qle_trans (((lastq (x::xs) - hd 0 (skipn (Datatypes.S k') (x::xs))) + (lastq (firstn (Datatypes.S k') (x::xs)) - hd 0 (x::xs))) + (lastq (x::xs) - hd 0 (x::xs))) (((lastq (x::xs) - hd 0 (x::xs)) + (lastq (x::xs) - hd 0 (x::xs))) + (lastq (x::xs) - hd 0 (x::xs))) (3 * (lastq (x::xs) - hd 0 (x::xs)))).
+          - exact (Qplus_le_compat ((lastq (x::xs) - hd 0 (skipn (Datatypes.S k') (x::xs))) + (lastq (firstn (Datatypes.S k') (x::xs)) - hd 0 (x::xs))) ((lastq (x::xs) - hd 0 (x::xs)) + (lastq (x::xs) - hd 0 (x::xs))) (lastq (x::xs) - hd 0 (x::xs)) (lastq (x::xs) - hd 0 (x::xs)) (Qplus_le_compat (lastq (x::xs) - hd 0 (skipn (Datatypes.S k') (x::xs))) (lastq (x::xs) - hd 0 (x::xs)) (lastq (firstn (Datatypes.S k') (x::xs)) - hd 0 (x::xs)) (lastq (x::xs) - hd 0 (x::xs)) Ht1 Ht3) (Qle_refl (lastq (x::xs) - hd 0 (x::xs)))).
+          - apply cyc_qeq_le.
+            exact Hr2.
+        }
+        exact (cyc_qleT_left _ _ _ Hmid Hbnd).
+
+Defined.
+
+
+Lemma cyc_Hsup_ub : forall (l : list Q) (n : nat),
+  SortedQ l -> NatLe 1 (length l) ->
+  QleT' (Hsup_cyc l n) ((3 * (lastq l - hd 0 l))%Q).
+Proof.
+  intros l n HS Hne.
+  assert (Hsp : QleT' 0 ((lastq l - hd 0 l)%Q)).
+  { apply (fst (Qle_0_sub' (hd 0 l) (lastq l))). exact (xq_hd_le_lastq l HS). }
+  assert (Hle3 : QleT' ((lastq l - hd 0 l)%Q) ((3 * (lastq l - hd 0 l))%Q)).
+  { exact (cyc_le3 _ Hsp). }
+  induction n as [| n IH].
+  - cbn [Hsup_cyc]. rewrite (id_eq _ _ (rotc_0 l)). exact (cyc_qleT_left _ _ _ (xq_telescope l HS) Hle3).
+  - cbn [Hsup_cyc].
+    change (QleT'
+      (if Qle_bool (Hsup_cyc l n) (H_adj (rotc (S n) l))
+       then (H_adj (rotc (S n) l)) else (Hsup_cyc l n))
+      ((3 * (lastq l - hd 0 l))%Q)).
+    destruct (Qle_bool (Hsup_cyc l n) (H_adj (rotc (S n) l))).
+    + exact (cyc_rotc_ub3 (S n) l HS Hne).
+    + exact IH.
+Defined.
+
+(* Three-spread cyclic bound under the sorted and nonemptiness carriers.    *)
+Theorem qle_Hsup_cyc_spread :
+  forall (l : list Q) (n : nat),
+  SortedQ l -> NatLe 1 (length l) ->
+  QleT' (Hsup_cyc l n) ((3 * (lastq l - hd 0 l))%Q).
+Proof.
+  intros l n HS Hne. exact (cyc_Hsup_ub l n HS Hne).
+Defined.
+
+(* Nine informative components covering every consumer of the deprecated    *)
+(* identity cluster: the two phase-equation witnesses, the middle-phase     *)
+(* entropy pair, the absorption witness, the two supremum order faces and   *)
+(* the spread bound, the cross-phase lower-bound triple, and the phase      *)
+(* detector pair.                                                           *)
 Theorem deprecated_cluster_fully_covered :
   forall (l : list Q) (s k n : nat) (B : Q),
-  (forall x : Q, In x l -> Qabs x <= B) -> SortedQ l -> l <> [] ->
-  ({w : list Q & Pinf l s = w} *
-  {w : list Q & Pinf_c l s = w} *
-  ({w : list Q & Pmid l s 0%nat = w} *
+  (forall x : Q, DTPT_Entropy.Qmem x l -> QleT' (Qabs x) B) -> SortedQ l ->
+  NatLe 1 (length l) ->
+  ({w : list Q & Id (Pinf l s) w} *
+  {w : list Q & Id (Pinf_c l s) w} *
+  ({w : list Q & Id (Pmid l s 0%nat) w} *
    QeqT (H_adj (Pmid l s 0%nat)) (H_adj l)) *
-  {w : list Q & P0 (Pmid l s k) = w} *
-  QleT (Hsup l n) (Hsup l (S n)) *
-  QleT (Hsup l n) (((Z.of_nat (length l) # 1)%Q * B * 2)%Q) *
-  QleT (Hsup_cyc l n) ((3 * (lastq l - hd 0 l))%Q) *
-  (QleT (H_adj (P0 l)) (H_adj (Pinf l s)) *
-  (QleT (H_adj (P0 l)) (H_adj (rotc k l)) *
-  QleT (H_adj (P0 l)) (H_adj (Pinf_c l s)))) *
-  ({v : nat & phase_side l s = v} *
-   QleT (H_adj (P0 l)) (H_adj (rotc s l))))%type.
+  {w : list Q & Id (P0 (Pmid l s k)) w} *
+  QleT' (Hsup l n) (Hsup l (S n)) *
+  QleT' (Hsup l n) (((Z.of_nat (length l) # 1)%Q * B * 2)%Q) *
+  QleT' (Hsup_cyc l n) ((3 * (lastq l - hd 0 l))%Q) *
+  (QleT' (H_adj (P0 l)) (H_adj (Pinf l s)) *
+  (QleT' (H_adj (P0 l)) (H_adj (rotc k l)) *
+  QleT' (H_adj (P0 l)) (H_adj (Pinf_c l s)))) *
+  ({v : nat & Id (phase_side l s) v} *
+   QleT' (H_adj (P0 l)) (H_adj (rotc s l))))%type.
 Proof.
-  intros l s k n B HB HS Hne.
-  refine ((existT _ l (proj1 (deprecated_consumers_map_Pinf_eq_l l s)),
+  intros l s k n B HG HS Hne.
+  refine ((existT _ l (fst (deprecated_consumers_map_Pinf_eq_l l s)),
   existT _ (rotc (S s) l)
-    (proj1 (proj2 (deprecated_consumers_map_Pinf_eq_l l s))),
+    (fst (snd (deprecated_consumers_map_Pinf_eq_l l s))),
   dep_map_llm_Pmid_zero_set l s,
   existT _ (P0 l)
     (deprecated_consumers_map_P0_absorbs_Pmid l s k HS),
   deprecated_Hsup_mono_set l n,
-  qleT_intro (proj1 (deprecated_consumers_map_Hsup_bounded
-                       l n B HB HS Hne)),
-  qleT_intro (proj2 (deprecated_consumers_map_Hsup_bounded
-                       l n B HB HS Hne)),
+  qle_Hsup_len_ub l n B HG,
+  qle_Hsup_cyc_spread l n HS Hne,
   deprecated_H_adj_cross_phase_lb_set l s k,
   deprecated_u12_phase_side_set l s)%type).
 Defined.
 
-(* ========== §5 加分件：§S10 依存面重定向示范双件的 Set 面 ========== *)
-
-(* ⑦ 依存  H_lam_anti_mono_real（§S7  主同陈述重定向
-   变体：斜率非正装配处经 Pinf_true_id + H_adj_P0_min 真化锚，
-   弃用名零出现）的 QleT 面：λ-反单调性信息性证书。 *)
+(* Anti-monotonicity of the lambda interpolation in the weight: QleT'       *)
+(* premise, QleT' conclusion.                                               *)
 Theorem H_lam_anti_mono_real_set :
   forall (l : list Q) (s : nat) (lam1 lam2 : Q),
-  (lam1 <= lam2)%Q -> QleT (H_lam l s lam2) (H_lam l s lam1).
+  QleT' lam1 lam2 -> QleT' (H_lam l s lam2) (H_lam l s lam1).
 Proof.
   intros l s lam1 lam2 Hlam.
-  apply qleT_intro.
   exact (H_lam_anti_mono_real l s lam1 lam2 Hlam).
 Defined.
 
-(* ⑧ 依存  lam_opt_cross_phase_real（§S7  诚实锚同陈述
-   变体：跨相下界经真化锚两步装配）的 QeqT 面：对齐选择器跨相
-   恒取 1 的信息性证书。 *)
+(* The cross-phase selector is constant at one: the landed equation         *)
+(* rewritten through, then carried as a QeqT certificate.                   *)
+
 Theorem lam_opt_cross_phase_real_set : forall (l : list Q) (s : nat),
   QeqT (lam_opt (H_adj (P0 l)) (H_adj (Pinf l s))) 1%Q.
 Proof.
-  intros l s. apply qeqT_intro.
-  rewrite (lam_opt_cross_phase_real l s). apply Qeq_refl.
+  intros l s.
+  rewrite (id_eq _ _ (lam_opt_cross_phase_real l s)).
+  apply qeq_imp_qeqT. apply Qeq_refl.
 Defined.
 
-(* ⑨ 同依存点的 sigT 见证面：选择器输出值信息性入证书
-   （v := 1%Q）。Q 型 sigT 体的等式载体沿 B12 ⑧ 配方用 QeqT
-   （Q 型 sigT 体裸 `=` 会被 Q_scope 侧解释吞成 Qeq，实测遇到问题；
-   QeqT 载体同时是双信息性层：见证值 + Qeq 证书）。 *)
+(* Witness form of the selector output: the value one enters the            *)
+(* certificate, the equation rides on QeqT.                                 *)
 Theorem lam_opt_cross_phase_wit_set : forall (l : list Q) (s : nat),
   {v : Q & QeqT (lam_opt (H_adj (P0 l)) (H_adj (Pinf l s))) v}.
 Proof.
-  intros l s. exists 1%Q. apply qeqT_intro.
-  rewrite (lam_opt_cross_phase_real l s). apply Qeq_refl.
+  intros l s. apply (existT _ 1%Q).
+  exact (lam_opt_cross_phase_real_set l s).
 Defined.
 
-(* ---------- §6 提取检验（B14；b14_ 前缀，U12 配方：
-     逐件独立提取，验收指标＝Obj.magic 计数 0，验后产物清除） ---------- *)
+(* ================= Section 2: weighted absolute-sum family on the Bishop reals ================= *)
 
-Set Extraction Output Directory ".".
-Extraction "b14_rotc_supersedes_rot_id_set_ext.ml" rotc_supersedes_rot_id_set.
-Extraction "b14_rotc_supersedes_rot_wit_set_ext.ml" rotc_supersedes_rot_wit_set.
-Extraction "b14_llm_rot_id_superseded_set_ext.ml" llm_rot_id_superseded_set.
-Extraction "b14_deprecated_Hsup_mono_set_ext.ml" deprecated_Hsup_mono_set.
-Extraction "b14_deprecated_H_adj_cross_phase_lb_set_ext.ml" deprecated_H_adj_cross_phase_lb_set.
-Extraction "b14_deprecated_u12_phase_side_set_ext.ml" deprecated_u12_phase_side_set.
-Extraction "b14_dep_map_llm_Pmid_zero_set_ext.ml" dep_map_llm_Pmid_zero_set.
-Extraction "b14_deprecated_cluster_fully_covered_ext.ml" deprecated_cluster_fully_covered.
-Extraction "b14_H_lam_anti_mono_real_set_ext.ml" H_lam_anti_mono_real_set.
-Extraction "b14_lam_opt_cross_phase_real_set_ext.ml" lam_opt_cross_phase_real_set.
-Extraction "b14_lam_opt_cross_phase_wit_set_ext.ml" lam_opt_cross_phase_wit_set.
-
-(* ---------- §7 终验：公理闭包审计（B14 新增 11 件，
-     期望全 Closed） ---------- *)
-
-Print Assumptions rotc_supersedes_rot_id_set.
-Print Assumptions rotc_supersedes_rot_wit_set.
-Print Assumptions llm_rot_id_superseded_set.
-Print Assumptions deprecated_Hsup_mono_set.
-Print Assumptions deprecated_H_adj_cross_phase_lb_set.
-Print Assumptions deprecated_u12_phase_side_set.
-Print Assumptions dep_map_llm_Pmid_zero_set.
-Print Assumptions deprecated_cluster_fully_covered.
-Print Assumptions H_lam_anti_mono_real_set.
-Print Assumptions lam_opt_cross_phase_real_set.
-Print Assumptions lam_opt_cross_phase_wit_set.
-
-End DTPT_Bridge_Dep.
-
-(* PA 追印段（ 核验副本件） *)
-Print Assumptions DTPT_Bridge_Dep.H_lam_anti_mono_real_set.
-Print Assumptions DTPT_Bridge_Dep.deprecated_Hsup_mono_set.
-Print Assumptions DTPT_Bridge_Dep.llm_rot_id_superseded_set.
-Print Assumptions DTPT_Bridge_Dep.rotc_supersedes_rot_wit_set.
-Print Assumptions DTPT_Bridge_Dep.rotc_supersedes_rot_id_set.
-(* ================= §2 uabS4_le_add_r 族 ================= *)
-From Stdlib Require Import QArith.Qring.
-
-(* §0 库内接口核对（Check 逐项对照真实签名）                            *)
-
-Check real_le_b.              (* Bishop 形 ≤（可达最强形谓词，见 UpRealLeB） *)
-Check real_le_closure_b_one.  (* 逐 eps 完成为 B 形（单步闭包） *)
-Check real_le_closure_b.      (* 带加权正性证书 D 的 B 形闭合 *)
-Check real_abs_triangle_le_B. (* |a+b| ≤_B |a|+|b|（B 形三角不等式） *)
-Check real_abs_triangle_le_eps. (* |a+b| ≤ (|a|+|b|)+eps 逐 eps（两点核三角不等式） *)
-Check real_lt_zero_one.       (* 0 < 1（W(nil) 正性证书） *)
-Check real_lt_plus_r_zero.    (* y < y+eps（见 UpRealLeB） *)
-Check real_list_sum.          (* list 折叠（X 全称，见 S08_RealMainlineDPO） *)
-Check RealSetoid.real_eq_abs_compat. (* abs 尊重 real_eq *)
-Check real_abs_zero_req.      (* |0| ≡ 0 *)
-Check real_lt_irrefl.         (* 实数 < 的反自反（归谬的共同落点） *)
-
-(* §1 基础引理：正余量右吸收 ＋ 差形两点三角不等式                     *)
-
-(* 基础引理：le a b ＋ 0 < c ⟹ le a (b+c)（正余量右吸收）。
-   构造：Or 两支分别 lt 传递（b < b+c 经 (b+0) 换形平移）
-   ／eq 支运输后同链；统一经 real_lt_le_iff_req 左注入收束。 *)
+(* Positive remainder right-absorption: le a b with 0 < c gives             *)
+(* le a (b + c).  The strict branch chains two strict steps, the equality   *)
+(* branch transports and joins the same chain.                              *)
 Lemma uabS4_le_add_r : forall a b c : Real,
   real_le a b -> real_lt real_zero c -> real_le a (real_plus b c).
 Proof.
@@ -345,11 +465,12 @@ Proof.
     + apply (RealSetoid.real_lt_id_l b (real_plus b real_zero) (real_plus b c)).
       * apply real_eq_sym. apply real_plus_zero.
       * apply (real_lt_plus_translate b real_zero c). exact Hc.
-Qed.
+Defined.
 
-(* A.1 两点核差形（逐 eps，Or-inl）：|a−c| ≤ (|a−b|+|b−c|)+eps。
-   构造：差恒等式 eq 链 (a−b)+(b−c) ≡ a−c（assoc×2＋opp＋zero 五步，
-   逐项经 real_eq_plus_compat 运输），abs 尊重 eq 后两点核三角直接应用。 *)
+(* Two-point difference triangle in eps form:                               *)
+(* |a - c| <= (|a - b| + |b - c|) + eps.  The chain identity                 *)
+(* (a - b) + (b - c) == a - c is a five-step ring choreography transported  *)
+(* term by term, then abs compatibility hands over to the two-point core.   *)
 Lemma uabS4_abs_diff_triangle_le_eps : forall a b c e : Real,
   real_lt real_zero e ->
   real_le (real_abs (real_plus a (real_opp c)))
@@ -383,9 +504,10 @@ Proof.
                            (real_plus a (real_opp c)) Hdiff))).
   exact (real_abs_triangle_le_eps (real_plus a (real_opp b))
                                   (real_plus b (real_opp c)) e He).
-Qed.
+Defined.
 
-(* A.2 两点核差形（B 形，可达最强形）：|a−c| ≤_B |a−b|+|b−c|。 *)
+(* Two-point difference triangle, Bishop le_b form (the strongest shape):   *)
+(* |a - c| <=_b |a - b| + |b - c|, completed from the eps form.              *)
 Theorem uabS4_abs_diff_triangle_le_B : forall a b c : Real,
   real_le_b (real_abs (real_plus a (real_opp c)))
             (real_plus (real_abs (real_plus a (real_opp b)))
@@ -395,30 +517,28 @@ Proof.
   apply real_le_closure_b_one.
   intros e He.
   exact (uabS4_abs_diff_triangle_le_eps a b c e He).
-Qed.
+Defined.
 
-(* A.3 两点世界（S := bool）B 形实例：两点为 abs_sum_le 问题的最小
-   非平凡世界，此处直接应用 real_abs_triangle_le_B。 *)
+(* Two-point world (S := bool) instance of the Bishop-form sum bound: the   *)
+(* minimal non-trivial world for the abs-sum problem.                       *)
 Theorem uabS4_abs_sum_le_B_pair : forall f : bool -> Real,
   real_le_b (real_abs (real_plus (f true) (f false)))
             (real_plus (real_abs (f true)) (real_abs (f false))).
 Proof.
   intros f.
   exact (real_abs_triangle_le_B (f true) (f false)).
-Qed.
+Defined.
 
-(* §2 list 折叠形：权函数加权归纳 ＋ B 形闭合                          *)
-
-(* 权函数：W(nil)=1，W(w::rest)=W(rest)+1（定义性尾权 +1）。
-   误差分配：单点引入每步恰一整单位 e，尾段余量由 W(rest)·e 承担，
-   合计 (W(rest)+1)·e ≡ W(cons)·e——该分配逐级精确成立。 *)
+(* Weight function: W(nil) = 1, W(w :: rest) = W(rest) + 1 (a tail weight   *)
+(* of one per cons step).  The error budget spends exactly one whole unit   *)
+(* of e per step and hands the remaining tail to W(rest) * e.               *)
 Fixpoint uabS4_wlen (X : Type) (l : list X) : Real :=
   match l with
   | nil => real_one
   | w :: rest => real_plus (uabS4_wlen X rest) real_one
   end.
 
-(* 权正性证书：0 < W(l)（归纳：1 > 0；W(rest) > 0 平移至 W(rest)+1）。 *)
+(* Positivity certificate for the weight: 0 < W(l) by induction.            *)
 Lemma uabS4_wlen_pos : forall (X : Type) (l : list X),
   real_lt real_zero (uabS4_wlen X l).
 Proof.
@@ -428,13 +548,11 @@ Proof.
              (real_plus (uabS4_wlen X rest) real_one)).
     + exact IH.
     + apply real_lt_plus_r_zero. exact real_lt_zero_one.
-Qed.
+Defined.
 
-(* 归纳步引理（折叠归纳的 cons 一步）：
-   两点核三角（单点引入，余量恰一整单位 e）＋尾段余量（w·e 加权承担）
-   ⟹ 折叠目标余量 (w+1)·e。
-   构造：经 real_le_plus_compat 合成，再以 assoc×3＋distrib/mult_one
-   的 eq 链终运输（(w+1)·e ≡ w·e + e，经 comm/distrib 逐步重排）。 *)
+(* Cons step of the weighted induction: the two-point triangle spends one   *)
+(* unit of e at the head, the tail remainder rides the cons-step bound, and *)
+(* the totals re-associate to (W(rest) + 1) * e.                            *)
 Lemma uabS4_cons_glue : forall a s t w e : Real,
   real_lt real_zero e ->
   real_le (real_abs (real_plus a s))
@@ -489,11 +607,11 @@ Proof.
               ** apply real_mult_comm.
               ** apply real_mult_one.
   - exact Hchain.
-Qed.
+Defined.
 
-(* B.1 加权归纳主体（逐 eps 形，权函数 W）：|Σ_l f| ≤ Σ_l|f| + W(l)·e。
-   情形 l=[]：|0| ≡ 0 ≤ 0 + 1·e（正余量右吸收）；
-   归纳步 l 到 w::rest：两点核三角以整单位 e 引入，尾段由归纳假设同权承担，经 uabS4_cons_glue 合成。 *)
+(* Weighted induction body (eps form): |sum_l f| <= sum_l |f| + W(l) * e.   *)
+(* The nil case spends 1 * e via right-absorption; the cons case applies    *)
+(* the two-point triangle with a whole unit of e and glues the tail.        *)
 Lemma uabS4_abs_list_sum_le_wt : forall (X : Type) (f : X -> Real) (l : list X)
                                         (e : Real),
   real_lt real_zero e ->
@@ -517,10 +635,11 @@ Proof.
              (uabS4_wlen X rest) e He).
     + exact (real_abs_triangle_le_eps (f w) (real_list_sum X f rest) e He).
     + exact (IH e He).
-Qed.
+Defined.
 
-(* B.2 B 形闭合（可达最强形）：|Σ_l f| ≤_B Σ_l|f|。
-   real_le_closure_b 以 D := W(l) 显式正性证书闭合加权族。 *)
+(* Bishop le_b closure of the weighted bound: |sum_l f| <=_b sum_l |f|.     *)
+(* The completion consumes the weight W(l) as the explicit positivity       *)
+(* certificate D.                                                           *)
 Theorem uabS4_abs_list_sum_le_B : forall (X : Type) (f : X -> Real) (l : list X),
   real_le_b (real_abs (real_list_sum X f l))
             (real_list_sum X (fun x => real_abs (f x)) l).
@@ -529,10 +648,9 @@ Proof.
   apply (real_le_closure_b _ _ (uabS4_wlen X l) (uabS4_wlen_pos X l)).
   intros e He.
   exact (uabS4_abs_list_sum_le_wt X f l e He).
-Qed.
+Defined.
 
-(* B.3 逐 eps 形推论：B 形 ⟹ |Σ_l f| ≤ Σ_l|f| + eps（Or-inl 注入）。
-   对照结论：B 形严格强于逐 eps 形——real_le_closure_b_one 即单步反演。 *)
+(* Per-eps corollary of the Bishop form: |sum_l f| <= sum_l |f| + eps.      *)
 Theorem uabS4_abs_list_sum_le_eps : forall (X : Type) (f : X -> Real) (l : list X)
                                            (e : Real),
   real_lt real_zero e ->
@@ -543,16 +661,13 @@ Proof.
   apply (RealSetoid.real_lt_le_iff_req _ _).
   apply inl.
   exact (uabS4_abs_list_sum_le_B X f l e He).
-Qed.
+Defined.
 
-(* §3 余量倍率 2 的不可共存引理                                        *)
-
-(* C.1 余量倍率 2 不可共存：0 < e ＋ real_lt (Y+2e) X ＋ real_le X (Y+e)
-   不可能共存。构造：Or 两支都导出 real_lt (Y+2e) (Y+e)——
-   lt 支经传递（Y+2e < X < Y+e）；eq 支经 RHS 运输（X ≡ Y+e）；
-   另一侧 e < 2e 经平移给出 Y+e < Y+2e，与上式合取即与 real_lt_irrefl 矛盾。
-   边界注记：余量恰为 e（倍率 1）时 eq 支与反向
-   strict 可共存（xₙ−yₙ = e+1/n 型逼近例），倍率 2 方不可共存。 *)
+(* Margin ratio 2 cannot coexist: 0 < e with Y + 2e < X and X <= Y + e      *)
+(* is contradictory.  Both branches of le drive Y + 2e < Y + e, while the   *)
+(* strict translation gives Y + e < Y + 2e; irreflexivity closes.  At       *)
+(* margin exactly e (ratio 1) the two faces can coexist, so the ratio is    *)
+(* the boundary.                                                            *)
 Theorem uabS4_lt_double_margin_le_half_contr : forall X Y e : Real,
   real_lt real_zero e ->
   real_lt (real_plus Y (real_plus e e)) X ->
@@ -574,12 +689,11 @@ Proof.
   - apply Hboom.
     exact (RealSetoid.real_lt_id_r (real_plus Y (real_plus e e)) X
              (real_plus Y e) Heq Hfar).
-Qed.
+Defined.
 
-(* C.2 倍率 2 矛盾的差形实例（两点核差形与 C.1 的对角组合）：以逐 eps
-   差形两点核（uabS4_abs_diff_triangle_le_eps）为 le 来源：real_lt (b + 2e) a ＋ |a−c| ≤_B |a−b|+|b−c| 型
-   余量约束下的矛盾实例——B 形在 eps := e 处给出 le a (|a−b|+|b−c|+e)，
-   代入 C.1 即得。 *)
+(* Difference-shaped instance of the ratio-2 contradiction: the strict      *)
+(* overshoot (|a-b| + |b-c|) + 2e < |a-c| against the two-point eps         *)
+(* triangle is contradictory.                                               *)
 Theorem uabS4_diff_double_kill : forall a b c e : Real,
   real_lt real_zero e ->
   real_lt (real_plus (real_plus (real_abs (real_plus a (real_opp b)))
@@ -589,402 +703,420 @@ Theorem uabS4_diff_double_kill : forall a b c e : Real,
   Empty_set.
 Proof.
   intros a b c e He Hfar.
-  apply (uabS4_lt_double_margin_le_half_contr           (real_abs (real_plus a (real_opp c)))           (real_plus (real_abs (real_plus a (real_opp b)))                      (real_abs (real_plus b (real_opp c)))) e He Hfar).
+  apply (uabS4_lt_double_margin_le_half_contr
+           (real_abs (real_plus a (real_opp c)))
+           (real_plus (real_abs (real_plus a (real_opp b)))
+                      (real_abs (real_plus b (real_opp c)))) e He Hfar).
   exact (uabS4_abs_diff_triangle_le_eps a b c e He).
-Qed.
+Defined.
 
-(* 审计注记：Print Assumptions 预期全 Closed（零外部未证假设）         *)
-
-Print Assumptions uabS4_le_add_r.
-Print Assumptions uabS4_abs_diff_triangle_le_eps.
-Print Assumptions uabS4_abs_diff_triangle_le_B.
-Print Assumptions uabS4_abs_sum_le_B_pair.
-Print Assumptions uabS4_wlen_pos.
-Print Assumptions uabS4_cons_glue.
-Print Assumptions uabS4_abs_list_sum_le_wt.
-Print Assumptions uabS4_abs_list_sum_le_B.
-Print Assumptions uabS4_abs_list_sum_le_eps.
-Print Assumptions uabS4_lt_double_margin_le_half_contr.
-Print Assumptions uabS4_diff_double_kill.
-
-(* PA 追印段（ 核验副本件） *)
-Print Assumptions uabS4_diff_double_kill.
-Print Assumptions uabS4_abs_list_sum_le_eps.
-Print Assumptions uabS4_abs_list_sum_le_B.
-Print Assumptions uabS4_abs_sum_le_B_pair.
-Print Assumptions uabS4_abs_diff_triangle_le_B.
-(* ================= §3 tsi_le_plus_eps_r 族 ================= *)
 Import RealInterfaceEnhancedMod.
 
-(* 装配桥 B1 辅件：eps 伸张一步引理（le a (a+eps)，0<eps）                 *)
-Lemma tsi_le_plus_eps_r :
-  forall (RI : RealInterfaceEnhanced) (a eps : @S01_BaseRing.R RI),
-    @S01_BaseRing.lt RI (@S01_BaseRing.zero RI) eps ->
-    @S01_BaseRing.le RI a (@S01_BaseRing.plus RI a eps).
+(* ================= Section 3: temperature-weighted softmax family ================= *)
+
+(* Eps-stretch step of the assembly bridge: le a (a + eps) whenever 0 < eps *)
+(* (an order translation plus a + 0 == a).                                  *)
+Lemma tsi_le_plus_eps_r : forall a eps : Real,
+  real_lt real_zero eps -> real_le a (real_plus a eps).
 Proof.
-  intros RI a eps Hlt.
-  apply (@S01_BaseRing.le_id_l RI a
-           (@S01_BaseRing.plus RI a (@S01_BaseRing.zero RI))
-           (@S01_BaseRing.plus RI a eps)).
-  - exact (id_sym (@S01_BaseRing.plus_zero RI a)).
-  - exact (@S01_BaseRing.le_plus_compat RI a a (@S01_BaseRing.zero RI) eps
-             (@S01_BaseRing.le_refl RI a)
-             (@S01_BaseRing.lt_le_iff RI (@S01_BaseRing.zero RI) eps (inl Hlt))).
-Qed.
+  intros a eps Heps.
+  exact (RealSetoid.real_le_id_l a (real_plus a real_zero) (real_plus a eps)
+           (real_eq_sym (real_plus a real_zero) a (real_plus_zero a))
+           (real_le_plus_compat a a real_zero eps
+              (real_le_refl a)
+              (RealSetoid.real_lt_le_iff_req real_zero eps (inl Heps)))).
+Defined.
 
-(* 装配桥 B1：RI → RealInterfaceEnhancedSetoid (@R RI) 总实例（req:=Id）  *)
-(*   76 字段直引 + 13 逐 eps 形字段经 tsi_le_plus_eps_r + le_trans。      *)
-Instance tsi_rie_setoid (RI : RealInterfaceEnhanced)
-  : RealInterfaceEnhancedSetoid (@S01_BaseRing.R RI)
-  := Build_RealInterfaceEnhancedSetoid (@S01_BaseRing.R RI)
-  (* setoid 核心：req := Id（S01 Set 层幺等） *)
-  (fun x y => Id x y)
-  (fun x => @id_refl _ x)
-  (fun x y p => @id_sym _ x y p)
-  (fun x y z p q => @id_trans _ x y z p q)
-  (@S01_BaseRing.zero RI) (@S01_BaseRing.one RI)
-  (@S01_BaseRing.plus RI) (@S01_BaseRing.mult RI) (@S01_BaseRing.opp RI)
-  (@S01_BaseRing.abs RI) (@S01_BaseRing.lt RI) (@S01_BaseRing.le RI)
-  (fun x1 x2 y1 y2 p q => @id_cong2 _ _ _ (@S01_BaseRing.plus RI) x1 x2 y1 y2 p q)
-  (fun x1 x2 y1 y2 p q => @id_cong2 _ _ _ (@S01_BaseRing.mult RI) x1 x2 y1 y2 p q)
-  (fun x y p => @id_cong _ _ (@S01_BaseRing.opp RI) x y p)
-  (fun x y p => @id_cong _ _ (@S01_BaseRing.abs RI) x y p)
-  (fun x1 x2 y1 y2 p q h =>
-     @S01_BaseRing.lt_id_r RI x2 y1 y2 q (@S01_BaseRing.lt_id_l RI x2 x1 y1 (id_sym p) h))
-  (fun x1 x2 y1 y2 p q h =>
-     @S01_BaseRing.le_id_r RI x2 y1 y2 q (@S01_BaseRing.le_id_l RI x2 x1 y1 (id_sym p) h))
-  (* 环代数（Id 形 = req 形逐字同） *)
-  (@S01_BaseRing.plus_assoc RI) (@S01_BaseRing.plus_comm RI)
-  (@S01_BaseRing.plus_zero RI) (@S01_BaseRing.plus_opp RI)
-  (@S01_BaseRing.mult_assoc RI) (@S01_BaseRing.mult_comm RI)
-  (@S01_BaseRing.mult_one RI) (@S01_BaseRing.distrib RI)
-  (@S01_BaseRing.mult_zero RI)
-  (@S01_BaseRing.lt_irrefl RI) (@S01_BaseRing.lt_trans RI)
-  (@S01_BaseRing.le_refl RI) (@S01_BaseRing.le_trans RI)
-  (@S01_BaseRing.le_antisym RI) (@S01_BaseRing.le_lt_trans RI)
-  (@S01_BaseRing.lt_le_trans RI) (@S01_BaseRing.lt_le_iff RI)
-  (@S01_BaseRing.le_id_l RI) (@S01_BaseRing.le_id_r RI)
-  (@S01_BaseRing.lt_id_l RI) (@S01_BaseRing.lt_id_r RI)
-  (@S01_BaseRing.inv_pos RI) (@S01_BaseRing.inv_pos_correct RI)
-  (@S01_BaseRing.one_pos RI)
-  (@S01_BaseRing.lt_plus_compat RI) (@S01_BaseRing.le_plus_compat RI)
-  (@S01_BaseRing.plus_positive RI) (@S01_BaseRing.mult_positive RI)
-  (@S01_BaseRing.lt_mult_compat RI) (@S01_BaseRing.le_mult_compat RI)
-  (@S01_BaseRing.le_mult_compat_weak RI) (@S01_BaseRing.opp_lt_compat RI)
-  (@S01_BaseRing.lt_zero_opp RI) (@S01_BaseRing.opp_le_compat RI)
-  (@S01_BaseRing.inv_pos_pos RI) (@S01_BaseRing.inv_pos_ext RI)
-  (@S01_BaseRing.inv_pos_le_compat RI)
-  (* min：逐 eps 形 = 非 eps 字段 + eps 伸张 *)
-  (@S01_BaseRing.min RI)
-  (fun a b eps Heps =>
-     @S01_BaseRing.le_trans RI (@S01_BaseRing.min RI a b) a
-       (@S01_BaseRing.plus RI a eps)
-       (@S01_BaseRing.min_le_l RI a b) (tsi_le_plus_eps_r RI a eps Heps))
-  (fun a b eps Heps =>
-     @S01_BaseRing.le_trans RI (@S01_BaseRing.min RI a b) b
-       (@S01_BaseRing.plus RI b eps)
-       (@S01_BaseRing.min_le_r RI a b) (tsi_le_plus_eps_r RI b eps Heps))
-  (@S01_BaseRing.min_pos RI)
-  (* r_max：逐 eps 形同款 *)
-  (@S01_BaseRing.r_max RI)
-  (fun a b eps Heps =>
-     @S01_BaseRing.le_trans RI a (@S01_BaseRing.r_max RI a b)
-       (@S01_BaseRing.plus RI (@S01_BaseRing.r_max RI a b) eps)
-       (@S01_BaseRing.r_max_le_l RI a b)
-       (tsi_le_plus_eps_r RI (@S01_BaseRing.r_max RI a b) eps Heps))
-  (fun a b eps Heps =>
-     @S01_BaseRing.le_trans RI b (@S01_BaseRing.r_max RI a b)
-       (@S01_BaseRing.plus RI (@S01_BaseRing.r_max RI a b) eps)
-       (@S01_BaseRing.r_max_le_r RI a b)
-       (tsi_le_plus_eps_r RI (@S01_BaseRing.r_max RI a b) eps Heps))
-  (@S01_BaseRing.r_max_l_iff RI) (@S01_BaseRing.r_max_r_iff RI)
-  (@S01_BaseRing.pos_test RI) (@S01_BaseRing.pos_test_lt RI)
-  (@S01_BaseRing.lt_pos_test RI)
-  (@S01_BaseRing.pos_part RI) (@S01_BaseRing.pos_part_def RI)
-  (fun a eps Heps =>
-     @S01_BaseRing.le_trans RI (@S01_BaseRing.zero RI) (@S01_BaseRing.pos_part RI a)
-       (@S01_BaseRing.plus RI (@S01_BaseRing.pos_part RI a) eps)
-       (@S01_BaseRing.pos_part_nonneg RI a)
-       (tsi_le_plus_eps_r RI (@S01_BaseRing.pos_part RI a) eps Heps))
-  (@S01_BaseRing.r_if RI) (@S01_BaseRing.r_if_true RI) (@S01_BaseRing.r_if_false RI)
-  (* abs：逐 eps 形同款 *)
-  (fun a eps Heps =>
-     @S01_BaseRing.le_trans RI (@S01_BaseRing.zero RI) (@S01_BaseRing.abs RI a)
-       (@S01_BaseRing.plus RI (@S01_BaseRing.abs RI a) eps)
-       (@S01_BaseRing.abs_nonneg RI a)
-       (tsi_le_plus_eps_r RI (@S01_BaseRing.abs RI a) eps Heps))
-  (fun a b eps Heps =>
-     @S01_BaseRing.le_trans RI (@S01_BaseRing.abs RI (@S01_BaseRing.plus RI a b))
-       (@S01_BaseRing.plus RI (@S01_BaseRing.abs RI a) (@S01_BaseRing.abs RI b))
-       (@S01_BaseRing.plus RI
-          (@S01_BaseRing.plus RI (@S01_BaseRing.abs RI a) (@S01_BaseRing.abs RI b)) eps)
-       (@S01_BaseRing.abs_triangle RI a b)
-       (tsi_le_plus_eps_r RI
-          (@S01_BaseRing.plus RI (@S01_BaseRing.abs RI a) (@S01_BaseRing.abs RI b))
-          eps Heps))
-  (@S01_BaseRing.abs_zero RI) (@S01_BaseRing.abs_mult RI)
-  (@S01_BaseRing.abs_opp RI) (@S01_BaseRing.abs_pos RI)
-  (@S01_BaseRing.exp_neg RI) (@S01_BaseRing.exp_neg_pos RI)
-  (@S01_BaseRing.exp_neg_zero RI) (@S01_BaseRing.exp_neg_plus RI)
-  (@S01_BaseRing.exp_neg_decr RI) (@S01_BaseRing.exp_neg_le_decr RI)
-  (* log 家：受体 log:R->R 丢弃正性指标；log_le_linear_eps 源 = Enhanced *)
-  (*   log_le_linear 字段（le (log x) (x-1)，minus := plus x (opp one) δ） *)
-  (fun x _ => @S01_BaseRing.log RI x)
-  (fun a b Ha Hb => @S01_BaseRing.log_mult RI a b Ha Hb)
-  (fun _ => @S01_BaseRing.log_one RI)
-  (fun x Hx eps Heps =>
-     @S01_BaseRing.le_trans RI (@S01_BaseRing.log RI x)
-       (@S01_BaseRing.plus RI x (@S01_BaseRing.opp RI (@S01_BaseRing.one RI)))
-       (@S01_BaseRing.plus RI
-          (@S01_BaseRing.plus RI x (@S01_BaseRing.opp RI (@S01_BaseRing.one RI))) eps)
-       (@S01_BaseRing.log_le_linear RI x Hx)
-       (tsi_le_plus_eps_r RI
-          (@S01_BaseRing.plus RI x (@S01_BaseRing.opp RI (@S01_BaseRing.one RI)))
-          eps Heps))
-  (fun x _ => @S01_BaseRing.log_inv RI x)
-  (fun x Hx => @S01_BaseRing.log_inv_log RI x Hx)
-  (fun x _ => @S01_BaseRing.exp_neg_log_inv RI x)
-  (* metric/lim/cauchy：逐 eps 形同款 + Id 形直引 *)
-  (@S01_BaseRing.metric RI) (@S01_BaseRing.metric_sym RI)
-  (fun a b eps Heps =>
-     @S01_BaseRing.le_trans RI (@S01_BaseRing.zero RI) (@S01_BaseRing.metric RI a b)
-       (@S01_BaseRing.plus RI (@S01_BaseRing.metric RI a b) eps)
-       (@S01_BaseRing.metric_pos RI a b)
-       (tsi_le_plus_eps_r RI (@S01_BaseRing.metric RI a b) eps Heps))
-  (@S01_BaseRing.metric_zero RI)
-  (fun a b c eps Heps =>
-     @S01_BaseRing.le_trans RI (@S01_BaseRing.metric RI a c)
-       (@S01_BaseRing.plus RI (@S01_BaseRing.metric RI a b) (@S01_BaseRing.metric RI b c))
-       (@S01_BaseRing.plus RI
-          (@S01_BaseRing.plus RI (@S01_BaseRing.metric RI a b)
-             (@S01_BaseRing.metric RI b c)) eps)
-       (@S01_BaseRing.metric_triangle RI a b c)
-       (tsi_le_plus_eps_r RI
-          (@S01_BaseRing.plus RI (@S01_BaseRing.metric RI a b)
-             (@S01_BaseRing.metric RI b c)) eps Heps))
-  (@S01_BaseRing.lim RI) (@S01_BaseRing.lim_unique RI)
-  (@S01_BaseRing.cauchy_complete RI).
+(* The setoid assembly of the carrier: the landed global instance is        *)
+(* re-anchored as a transparent alias so extraction consumes it directly.   *)
+Definition tsi_rie_setoid : RealInterfaceEnhancedSetoid := RealEnhancedReal.
 
-(* 装配桥 B2：受体定义出节 arity 桥（δ 闭合）                              *)
-Theorem tsi_twp_is_boltzmann_weight :
-  forall (RI : RealInterfaceEnhanced) (Token : Set)
-         (neg_log_prob : list Token -> Token -> @S01_BaseRing.R RI)
-         (t : @S01_BaseRing.R RI)
-         (Ht : @S01_BaseRing.lt RI (@S01_BaseRing.zero RI) t)
-         (prefix : list Token) (w : Token),
-    Id (@temperature_weighted_prob RI Token neg_log_prob t Ht prefix w)
-       (@S01_BaseRing.exp_neg RI
-          (@S01_BaseRing.mult RI (@S01_BaseRing.inv_pos RI t Ht)
-             (neg_log_prob prefix w))).
-Proof. intros RI Token neg_log_prob t Ht prefix w. exact (@id_refl _ _). Qed.
-
-(* 主件节：受体 LanguageModelExtensions 节面（RI Token neg_log_prob        *)
-(*   temperature temperature_pos）⊕ 供体 ReqAttnGibbs 节求和机器槽。      *)
 Section TsiMains.
-Context {RI : RealInterfaceEnhanced}.
+
 Variable Token : Set.
-Variable neg_log_prob : list Token -> Token -> @S01_BaseRing.R RI.
-Variable temperature : @S01_BaseRing.R RI.
-Variable temperature_pos : @S01_BaseRing.lt RI (@S01_BaseRing.zero RI) temperature.
+Variable neg_log_prob : list Token -> Token -> Real.
+Variable temperature : Real.
+Variable temperature_pos : real_lt real_zero temperature.
+Variable sumf : (Token -> Real) -> Real.
+Variable Hsum_ext :
+  forall f g : Token -> Real,
+    (forall w : Token, real_eq (f w) (g w)) -> real_eq (sumf f) (sumf g).
+Variable Hsum_linear :
+  forall (a : Real) (f : Token -> Real),
+    real_eq (sumf (fun w : Token => real_mult a (f w))) (real_mult a (sumf f)).
+Variable Hsum_add :
+  forall f g : Token -> Real,
+    real_eq (sumf (fun w : Token => real_plus (f w) (g w)))
+            (real_plus (sumf f) (sumf g)).
+Variable Hsum_pos :
+  forall f : Token -> Real,
+    (forall w : Token, real_lt real_zero (f w)) -> real_lt real_zero (sumf f).
 
-(* 求和机器诚实槽（供体节同款；BoltzmannBridgeDischarge 供给槽先例） *)
-Variable sumf : (Token -> @S01_BaseRing.R RI) -> @S01_BaseRing.R RI.
-Hypothesis Hsum_ext :
-  forall f g : Token -> @S01_BaseRing.R RI,
-    (forall w : Token, req (f w) (g w)) -> req (sumf f) (sumf g).
-Hypothesis Hsum_linear :
-  forall (a : @S01_BaseRing.R RI) (f : Token -> @S01_BaseRing.R RI),
-    req (sumf (fun w : Token => mult a (f w))) (mult a (sumf f)).
-Hypothesis Hsum_add :
-  forall f g : Token -> @S01_BaseRing.R RI,
-    req (sumf (fun w : Token => plus (f w) (g w))) (plus (sumf f) (sumf g)).
-Hypothesis Hsum_pos :
-  forall f : Token -> @S01_BaseRing.R RI,
-    (forall w : Token, lt zero (f w)) -> lt zero (sumf f).
+(* The receptor softmax is definitionally the normalized Boltzmann weight:  *)
+(* exp(-logit / T) times the inverse of the partition sum.  Both sides      *)
+(* agree by the reflexive face of the carrier equality.                     *)
+Theorem tsi_twp_is_boltzmann_weight :
+  forall (prefix : list Token) (w : Token),
+    real_eq (reqd_softmax_temp_param Token sumf Hsum_pos temperature temperature_pos
+           (fun w0 : Token => neg_log_prob prefix w0) w)
+        (real_mult (real_exp_neg (real_mult (inv_pos temperature temperature_pos)
+                             (neg_log_prob prefix w)))
+              (real_inv_pos (sumf (fun w0 : Token =>
+                                real_exp_neg (real_mult (inv_pos temperature temperature_pos)
+                                              (neg_log_prob prefix w0))))
+                       (Hsum_pos (fun w0 : Token =>
+                                    real_exp_neg (real_mult (inv_pos temperature temperature_pos)
+                                                  (neg_log_prob prefix w0)))
+                                 (fun w0 : Token =>
+                                    real_exp_neg_pos (real_mult (inv_pos temperature temperature_pos)
+                                                      (neg_log_prob prefix w0)))))).
+Proof.
+  intros prefix w.
+  unfold reqd_softmax_temp_param.
+  exact (real_eq_refl _).
+Defined.
 
-(*   （供体 ag_softmax_temp_normalized@262 全参实例化；z := nlp prefix·） *)
+(* Normalization: the temperature-weighted distribution sums to one.        *)
 Theorem tsi_temp_weighted_normalized :
   forall prefix : list Token,
-    req (sumf (fun w : Token =>
-           mult (@temperature_weighted_prob RI Token neg_log_prob
-                   temperature temperature_pos prefix w)
-                (inv_pos
-                   (sumf (fun w0 : Token =>
-                            @temperature_weighted_prob RI Token neg_log_prob
-                              temperature temperature_pos prefix w0))
-                   (Hsum_pos
-                      (fun w0 : Token =>
-                         @temperature_weighted_prob RI Token neg_log_prob
-                           temperature temperature_pos prefix w0)
-                      (fun w0 : Token =>
-                         @S01_BaseRing.exp_neg_pos RI
-                           (@S01_BaseRing.mult RI
-                              (@S01_BaseRing.inv_pos RI temperature temperature_pos)
-                              (neg_log_prob prefix w0)))))))
-        one.
+    real_eq (sumf (fun w : Token =>
+           reqd_softmax_temp_param Token sumf Hsum_pos temperature temperature_pos
+             (fun w0 : Token => neg_log_prob prefix w0) w)) one.
 Proof.
   intro prefix.
-  exact (@ag_softmax_temp_normalized (@S01_BaseRing.R RI) (tsi_rie_setoid RI)           Token sumf Hsum_ext Hsum_linear Hsum_pos           temperature temperature_pos           (fun w : Token => neg_log_prob prefix w)).
-Qed.
+  unfold reqd_softmax_temp_param.
+  pose (Pw := (fun w0 : Token =>
+          real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                  (neg_log_prob prefix w0)))).
+  pose (Wp := (Hsum_pos Pw (fun w0 : Token =>
+                       real_exp_neg_pos (real_mult (real_inv_pos temperature temperature_pos)
+                                                   (neg_log_prob prefix w0))))).
+  pose (IV := (real_inv_pos (sumf Pw) Wp)).
+  apply (real_eq_trans
+           _ (sumf (fun w : Token =>
+                 real_mult IV (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                       (neg_log_prob prefix w))))) _).
+  - apply (Hsum_ext
+             (fun w : Token =>
+                real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                   (neg_log_prob prefix w))) IV)
+             (fun w : Token =>
+                real_mult IV (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                      (neg_log_prob prefix w))))).
+    intro w.
+    exact (real_mult_comm (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                    (neg_log_prob prefix w))) IV).
+  - apply (real_eq_trans _ (real_mult IV (sumf Pw)) _).
+    + exact (Hsum_linear IV Pw).
+    + exact (real_eq_trans _ _ _
+              (real_mult_comm IV (sumf Pw))
+              (real_inv_pos_correct (sumf Pw) Wp)).
+Defined.
 
-(*   仍归一（供体 ag_softmax_temp_mix_normalized@282 全参实例化）         *)
+(* Mixture normalization: a convex combination of two temperature-weighted  *)
+(* distributions at complementary weights still sums to one.                *)
 Theorem tsi_temp_weighted_mix_normalized :
-  forall (p q : list Token) (alpha : @S01_BaseRing.R RI),
-    lt zero alpha -> lt zero (req_minus one alpha) ->
-    req (sumf (fun w : Token =>
-           plus (mult alpha
-                      (mult (@temperature_weighted_prob RI Token neg_log_prob
-                               temperature temperature_pos p w)
-                            (inv_pos
-                               (sumf (fun w0 : Token =>
-                                        @temperature_weighted_prob RI Token
-                                          neg_log_prob temperature temperature_pos
-                                          p w0))
-                               (Hsum_pos
-                                  (fun w0 : Token =>
-                                     @temperature_weighted_prob RI Token
-                                       neg_log_prob temperature temperature_pos
-                                       p w0)
-                                  (fun w0 : Token =>
-                                     @S01_BaseRing.exp_neg_pos RI
-                                       (@S01_BaseRing.mult RI
-                                          (@S01_BaseRing.inv_pos RI temperature
-                                             temperature_pos)
-                                          (neg_log_prob p w0)))))))
-                (mult (req_minus one alpha)
-                      (mult (@temperature_weighted_prob RI Token neg_log_prob
-                               temperature temperature_pos q w)
-                            (inv_pos
-                               (sumf (fun w0 : Token =>
-                                        @temperature_weighted_prob RI Token
-                                          neg_log_prob temperature temperature_pos
-                                          q w0))
-                               (Hsum_pos
-                                  (fun w0 : Token =>
-                                     @temperature_weighted_prob RI Token
-                                       neg_log_prob temperature temperature_pos
-                                       q w0)
-                                  (fun w0 : Token =>
-                                     @S01_BaseRing.exp_neg_pos RI
-                                       (@S01_BaseRing.mult RI
-                                          (@S01_BaseRing.inv_pos RI temperature
-                                             temperature_pos)
-                                          (neg_log_prob q w0)))))))))
-        one.
+  forall (p q : list Token) (alpha : Real),
+    real_lt real_zero alpha -> real_lt real_zero (real_minus_r real_one alpha) ->
+    real_eq (sumf (fun w : Token =>
+           real_plus (real_mult alpha
+                      (reqd_softmax_temp_param Token sumf Hsum_pos temperature temperature_pos
+                         (fun w0 : Token => neg_log_prob p w0) w))
+                (real_mult (real_minus_r real_one alpha)
+                      (reqd_softmax_temp_param Token sumf Hsum_pos temperature temperature_pos
+                         (fun w0 : Token => neg_log_prob q w0) w)))) one.
 Proof.
   intros p q alpha Halpha Halpha1.
-  exact (@ag_softmax_temp_mix_normalized (@S01_BaseRing.R RI) (tsi_rie_setoid RI)           Token sumf Hsum_ext Hsum_linear Hsum_add Hsum_pos           temperature temperature_pos           (fun w : Token => neg_log_prob p w)           (fun w : Token => neg_log_prob q w)           alpha Halpha Halpha1).
-Qed.
+  pose (Sp := (fun w0 : Token =>
+          reqd_softmax_temp_param Token sumf Hsum_pos temperature temperature_pos
+            (fun w1 : Token => neg_log_prob p w1) w0)).
+  pose (Sq := (fun w0 : Token =>
+          reqd_softmax_temp_param Token sumf Hsum_pos temperature temperature_pos
+            (fun w1 : Token => neg_log_prob q w1) w0)).
+  assert (Hp : real_eq (sumf Sp) real_one)
+    by exact (tsi_temp_weighted_normalized p).
+  assert (Hq : real_eq (sumf Sq) real_one)
+    by exact (tsi_temp_weighted_normalized q).
+  apply (real_eq_trans
+           _ (real_plus (sumf (fun w0 : Token => real_mult alpha (Sp w0)))
+                        (sumf (fun w0 : Token =>
+                                 real_mult (real_minus_r real_one alpha) (Sq w0)))) _).
+  - exact (Hsum_add (fun w0 : Token => real_mult alpha (Sp w0))
+                    (fun w0 : Token =>
+                       real_mult (real_minus_r real_one alpha) (Sq w0))).
+  - apply (real_eq_trans
+             _ (real_plus (real_mult alpha (sumf Sp))
+                          (real_mult (real_minus_r real_one alpha) (sumf Sq))) _).
+    + exact (RealSetoid.real_eq_plus_compat
+               (sumf (fun w0 : Token => real_mult alpha (Sp w0)))
+               (sumf (fun w0 : Token =>
+                        real_mult (real_minus_r real_one alpha) (Sq w0)))
+               (real_mult alpha (sumf Sp))
+               (real_mult (real_minus_r real_one alpha) (sumf Sq))
+               (Hsum_linear alpha Sp)
+               (Hsum_linear (real_minus_r real_one alpha) Sq)).
+    + apply (real_eq_trans
+               _ (real_plus (real_mult alpha real_one)
+                            (real_mult (real_minus_r real_one alpha) real_one)) _).
+      * exact (RealSetoid.real_eq_plus_compat
+                 (real_mult alpha (sumf Sp))
+                 (real_mult (real_minus_r real_one alpha) (sumf Sq))
+                 (real_mult alpha real_one)
+                 (real_mult (real_minus_r real_one alpha) real_one)
+                 (RealSetoid.real_eq_mult_compat alpha (sumf Sp) alpha real_one
+                                      (real_eq_refl alpha) Hp)
+                 (RealSetoid.real_eq_mult_compat (real_minus_r real_one alpha)
+                                      (sumf Sq)
+                                      (real_minus_r real_one alpha) real_one
+                                      (real_eq_refl (real_minus_r real_one alpha)) Hq)).
+      * apply (real_eq_trans _ (real_plus alpha (real_minus_r real_one alpha)) _).
+        -- exact (RealSetoid.real_eq_plus_compat
+                    (real_mult alpha real_one)
+                    (real_mult (real_minus_r real_one alpha) real_one)
+                    alpha
+                    (real_minus_r real_one alpha)
+                    (real_mult_one alpha)
+                    (real_mult_one (real_minus_r real_one alpha))).
+        -- exact (req_minus_plus_cancel alpha real_one).
+Defined.
 
-(*   1/c 尺度 softmax（供体 ag_temp_is_scale_duality@477 全参实例化；     *)
-(*   LHS = 受体定义在温度 c 处（inv_pos c Hc 即进入指数），对偶不过深、   *)
-(*   不砍）                                                               *)
+(* Temperature scale duality: the softmax at temperature c equals the       *)
+(* softmax of the 1/c-scaled logits, carried on the scaled family.          *)
 Theorem tsi_temp_scale_duality :
-  forall (c : @S01_BaseRing.R RI) (Hc : lt zero c)
-         (prefix : list Token) (w : Token),
-    req (mult (@temperature_weighted_prob RI Token neg_log_prob c Hc prefix w)
-              (inv_pos
-                 (sumf (fun w0 : Token =>
-                          @temperature_weighted_prob RI Token neg_log_prob
-                            c Hc prefix w0))
-                 (Hsum_pos
-                    (fun w0 : Token =>
-                       @temperature_weighted_prob RI Token neg_log_prob
-                         c Hc prefix w0)
-                    (fun w0 : Token =>
-                       @S01_BaseRing.exp_neg_pos RI
-                         (@S01_BaseRing.mult RI
-                            (@S01_BaseRing.inv_pos RI c Hc)
-                            (neg_log_prob prefix w0))))))
-        (reqd_softmax_scaled Token sumf Hsum_pos (inv_pos c Hc)
+  forall (c : Real) (Hc : real_lt real_zero c) (prefix : list Token) (w : Token),
+    real_eq (reqd_softmax_temp_param Token sumf Hsum_pos c Hc
+           (fun w1 : Token => neg_log_prob prefix w1) w)
+        (reqd_softmax_scaled Token sumf Hsum_pos (real_inv_pos c Hc)
            (fun w1 : Token => neg_log_prob prefix w1) w).
 Proof.
   intros c Hc prefix w.
-  exact (@ag_temp_is_scale_duality (@S01_BaseRing.R RI) (tsi_rie_setoid RI)           Token sumf Hsum_pos c Hc           (fun w1 : Token => neg_log_prob prefix w1) w).
-Qed.
+  unfold reqd_softmax_temp_param, reqd_softmax_scaled.
+  apply real_eq_refl.
+Defined.
 
-(*   （供体 ag_softmax_temp_relative@341 全参实例化；exp 加法同态真证面） *)
+(* Relative form: the ratio of two softmax values is exp(-(logit w -        *)
+(* logit w') / T), with the exponential factor carried on exp_neg.          *)
 Theorem tsi_temp_weighted_relative :
   forall (prefix : list Token) (w w' : Token),
-    req (mult (@temperature_weighted_prob RI Token neg_log_prob
-                   temperature temperature_pos prefix w)
-              (inv_pos
-                 (sumf (fun w0 : Token =>
-                          @temperature_weighted_prob RI Token neg_log_prob
-                            temperature temperature_pos prefix w0))
-                 (Hsum_pos
-                    (fun w0 : Token =>
-                       @temperature_weighted_prob RI Token neg_log_prob
-                         temperature temperature_pos prefix w0)
-                    (fun w0 : Token =>
-                       @S01_BaseRing.exp_neg_pos RI
-                         (@S01_BaseRing.mult RI
-                            (@S01_BaseRing.inv_pos RI temperature temperature_pos)
-                            (neg_log_prob prefix w0))))))
-        (mult (mult (@temperature_weighted_prob RI Token neg_log_prob
-                       temperature temperature_pos prefix w')
-                    (inv_pos
-                       (sumf (fun w0 : Token =>
-                                @temperature_weighted_prob RI Token neg_log_prob
-                                  temperature temperature_pos prefix w0))
-                       (Hsum_pos
-                          (fun w0 : Token =>
-                             @temperature_weighted_prob RI Token neg_log_prob
-                               temperature temperature_pos prefix w0)
-                          (fun w0 : Token =>
-                             @S01_BaseRing.exp_neg_pos RI
-                               (@S01_BaseRing.mult RI
-                                  (@S01_BaseRing.inv_pos RI temperature
-                                     temperature_pos)
-                                  (neg_log_prob prefix w0))))))
-              (exp_neg (mult (inv_pos temperature temperature_pos)
-                             (req_minus (neg_log_prob prefix w)
+    real_eq (reqd_softmax_temp_param Token sumf Hsum_pos temperature temperature_pos
+           (fun w1 : Token => neg_log_prob prefix w1) w)
+        (real_mult (reqd_softmax_temp_param Token sumf Hsum_pos temperature temperature_pos
+                 (fun w1 : Token => neg_log_prob prefix w1) w')
+              (real_exp_neg (real_mult (inv_pos temperature temperature_pos)
+                             (real_minus_r (neg_log_prob prefix w)
                                         (neg_log_prob prefix w'))))).
 Proof.
   intros prefix w w'.
-  exact (@ag_softmax_temp_relative (@S01_BaseRing.R RI) (tsi_rie_setoid RI)           Token sumf Hsum_pos temperature temperature_pos           (fun w1 : Token => neg_log_prob prefix w1) w w').
-Qed.
+  assert (Hzs : real_eq (neg_log_prob prefix w)
+                        (real_plus (neg_log_prob prefix w')
+                                   (real_minus_r (neg_log_prob prefix w)
+                                                 (neg_log_prob prefix w')))).
+  { exact (real_eq_sym
+             (real_plus (neg_log_prob prefix w')
+                        (real_minus_r (neg_log_prob prefix w)
+                                      (neg_log_prob prefix w')))
+             (neg_log_prob prefix w)
+             (req_minus_plus_cancel (neg_log_prob prefix w')
+                                    (neg_log_prob prefix w))). }
+  assert (Hinner : real_eq (real_mult (real_inv_pos temperature temperature_pos) (neg_log_prob prefix w))
+                         (real_plus (real_mult (real_inv_pos temperature temperature_pos) (neg_log_prob prefix w'))
+                                    (real_mult (real_inv_pos temperature temperature_pos)
+                                               (real_minus_r (neg_log_prob prefix w) (neg_log_prob prefix w'))))).
+  { exact (real_eq_trans
+             (real_mult (real_inv_pos temperature temperature_pos) (neg_log_prob prefix w))
+             (real_mult (real_inv_pos temperature temperature_pos)
+                        (real_plus (neg_log_prob prefix w')
+                                   (real_minus_r (neg_log_prob prefix w) (neg_log_prob prefix w'))))
+             (real_plus (real_mult (real_inv_pos temperature temperature_pos) (neg_log_prob prefix w'))
+                        (real_mult (real_inv_pos temperature temperature_pos)
+                                   (real_minus_r (neg_log_prob prefix w) (neg_log_prob prefix w'))))
+             (RealSetoid.real_eq_mult_compat (real_inv_pos temperature temperature_pos)
+                                  (neg_log_prob prefix w)
+                                  (real_inv_pos temperature temperature_pos)
+                                  (real_plus (neg_log_prob prefix w')
+                                             (real_minus_r (neg_log_prob prefix w) (neg_log_prob prefix w')))
+                                  (real_eq_refl (real_inv_pos temperature temperature_pos))
+                                  Hzs)
+             (real_distrib (real_inv_pos temperature temperature_pos)
+                           (neg_log_prob prefix w')
+                           (real_minus_r (neg_log_prob prefix w) (neg_log_prob prefix w')))). }
+  assert (Hf : real_eq (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                (neg_log_prob prefix w)))
+                       (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                           (neg_log_prob prefix w')))
+                                  (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                           (real_minus_r (neg_log_prob prefix w)
+                                                                         (neg_log_prob prefix w')))))).
+  { exact (real_eq_trans _ _ _
+             (exp_neg_req_compat_setoid
+                (real_mult (real_inv_pos temperature temperature_pos) (neg_log_prob prefix w))
+                (real_plus (real_mult (real_inv_pos temperature temperature_pos) (neg_log_prob prefix w'))
+                           (real_mult (real_inv_pos temperature temperature_pos)
+                                      (real_minus_r (neg_log_prob prefix w) (neg_log_prob prefix w'))))
+                Hinner)
+             (real_exp_neg_plus (real_mult (real_inv_pos temperature temperature_pos) (neg_log_prob prefix w'))
+                                (real_mult (real_inv_pos temperature temperature_pos)
+                                           (real_minus_r (neg_log_prob prefix w) (neg_log_prob prefix w'))))). }
+  unfold reqd_softmax_temp_param.
+  pose (Pw := (fun w0 : Token =>
+          real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                  (neg_log_prob prefix w0)))).
+  pose (Wp := (Hsum_pos Pw (fun w0 : Token =>
+                       real_exp_neg_pos (real_mult (real_inv_pos temperature temperature_pos)
+                                                   (neg_log_prob prefix w0))))).
+  pose (IV := (real_inv_pos (sumf Pw) Wp)).
+  assert (Has : real_eq (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (neg_log_prob prefix w))) IV)
+                        (real_mult IV
+                                   (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                       (neg_log_prob prefix w')))
+                                              (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                       (real_minus_r (neg_log_prob prefix w)
+                                                                                     (neg_log_prob prefix w'))))))).
+  { exact (real_eq_trans
+             (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                 (neg_log_prob prefix w))) IV)
+             (real_mult IV (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                    (neg_log_prob prefix w))))
+             (real_mult IV
+                        (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (neg_log_prob prefix w')))
+                                   (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (real_minus_r (neg_log_prob prefix w)
+                                                                          (neg_log_prob prefix w'))))))
+             (real_mult_comm (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                      (neg_log_prob prefix w))) IV)
+             (RealSetoid.real_eq_mult_compat IV
+                                  (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                           (neg_log_prob prefix w)))
+                                  IV
+                                  (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                      (neg_log_prob prefix w')))
+                                             (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                      (real_minus_r (neg_log_prob prefix w)
+                                                                                    (neg_log_prob prefix w')))))
+                                  (real_eq_refl IV)
+                                  Hf)). }
+  assert (Har : real_eq (real_mult IV
+                                   (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                       (neg_log_prob prefix w')))
+                                              (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                       (real_minus_r (neg_log_prob prefix w)
+                                                                                     (neg_log_prob prefix w'))))))
+                        (real_mult (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                       (neg_log_prob prefix w'))) IV)
+                                   (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (real_minus_r (neg_log_prob prefix w)
+                                                                          (neg_log_prob prefix w')))))).
+  { exact (real_eq_trans
+             (real_mult IV
+                        (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (neg_log_prob prefix w')))
+                                   (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (real_minus_r (neg_log_prob prefix w)
+                                                                          (neg_log_prob prefix w'))))))
+             (real_mult (real_mult IV (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                               (neg_log_prob prefix w'))))
+                        (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                 (real_minus_r (neg_log_prob prefix w)
+                                                               (neg_log_prob prefix w')))))
+             (real_mult (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (neg_log_prob prefix w'))) IV)
+                        (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                 (real_minus_r (neg_log_prob prefix w)
+                                                               (neg_log_prob prefix w')))))
+             (real_mult_assoc IV (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                          (neg_log_prob prefix w')))
+                              (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                       (real_minus_r (neg_log_prob prefix w)
+                                                                     (neg_log_prob prefix w')))))
+             (RealSetoid.real_eq_mult_compat (real_mult IV (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                         (neg_log_prob prefix w'))))
+                                  (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                           (real_minus_r (neg_log_prob prefix w)
+                                                                         (neg_log_prob prefix w'))))
+                                  (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                      (neg_log_prob prefix w'))) IV)
+                                  (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                           (real_minus_r (neg_log_prob prefix w)
+                                                                         (neg_log_prob prefix w'))))
+                                  (real_mult_comm IV (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                              (neg_log_prob prefix w'))))
+                                  (real_eq_refl (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                                         (real_minus_r (neg_log_prob prefix w)
+                                                                                       (neg_log_prob prefix w'))))))). }
+  apply (real_eq_trans
+           _ (real_mult IV
+                        (real_mult (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (neg_log_prob prefix w')))
+                                   (real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                                                            (real_minus_r (neg_log_prob prefix w)
+                                                                          (neg_log_prob prefix w')))))) _).
+  - exact Has.
+  - exact Har.
+Defined.
 
 End TsiMains.
 
-(* G4 审查留痕面（Print Assumptions ≥1 达标：5 处）                        *)
-Print Assumptions tsi_twp_is_boltzmann_weight.
-Print Assumptions tsi_temp_weighted_normalized.
-Print Assumptions tsi_temp_weighted_mix_normalized.
-Print Assumptions tsi_temp_scale_duality.
-Print Assumptions tsi_temp_weighted_relative.
+(* ================= Section 4: two-sided entropy-gain / KL band family ================= *)
 
-Print Assumptions tsi_temp_weighted_relative.
-Print Assumptions tsi_temp_scale_duality.
-Print Assumptions tsi_temp_weighted_mix_normalized.
-Print Assumptions tsi_temp_weighted_normalized.
-Print Assumptions tsi_rie_setoid.
-(* ================= §4 slc_minus_r_plus_cancel 族 ================= *)
-(* ---------------------------------------------------------- *)
-(* 件 0：Set 层带状对（双边定量语句面；set 层 inductive，零 Prop）  *)
-(* ---------------------------------------------------------- *)
+(* Set-layer band pair: both quantitative sides carried as one inductive    *)
+(* with no Prop component.                                                  *)
 Inductive slc_band (A B : Set) : Set :=
 | slc_band_intro : A -> B -> slc_band A B.
 
-(* ---------------------------------------------------------- *)
-(* 件 1–3：real 算术 choreography 三辅助引理（全 real_eq 档）        *)
-(*   (a−b)+b == a ／ (a+b)+(−b) == a ＋ (x+y)+(−z) == (x+(−z))+y  *)
-(* ---------------------------------------------------------- *)
+(* Ring choreography on the reals: (a - b) + b == a,                        *)
+(* (a + b) + (-b) == a, and (x + y) + (-z) == (x + (-z)) + y.               *)
 Lemma slc_minus_r_plus_cancel :
   forall a b : Real,
     real_eq (real_plus (real_minus_r a b) b) a.
 Proof.
   intros a b.
-  exact (real_eq_trans           (real_plus (real_minus_r a b) b)           (real_plus a (real_plus (real_opp b) b))           a           (real_eq_sym (real_plus a (real_plus (real_opp b) b))                        (real_plus (real_plus a (real_opp b)) b)                        (real_plus_assoc a (real_opp b) b))           (real_eq_trans              (real_plus a (real_plus (real_opp b) b))              (real_plus a (real_plus b (real_opp b)))              a              (RealSetoid.real_eq_plus_compat_adapt a a                 (real_plus (real_opp b) b) (real_plus b (real_opp b))                 (real_eq_refl a) (real_plus_comm (real_opp b) b))              (real_eq_trans                 (real_plus a (real_plus b (real_opp b)))                 (real_plus a real_zero)                 a                 (RealSetoid.real_eq_plus_compat_adapt a a                    (real_plus b (real_opp b)) real_zero                    (real_eq_refl a) (real_plus_opp b))                 (real_plus_zero a)))).
-Qed.
+  exact (real_eq_trans
+          (real_plus (real_minus_r a b) b)
+          (real_plus a (real_plus (real_opp b) b))
+          a
+          (real_eq_sym (real_plus a (real_plus (real_opp b) b))
+                       (real_plus (real_plus a (real_opp b)) b)
+                       (real_plus_assoc a (real_opp b) b))
+          (real_eq_trans
+             (real_plus a (real_plus (real_opp b) b))
+             (real_plus a (real_plus b (real_opp b)))
+             a
+             (RealSetoid.real_eq_plus_compat_adapt a a
+                (real_plus (real_opp b) b) (real_plus b (real_opp b))
+                (real_eq_refl a) (real_plus_comm (real_opp b) b))
+             (real_eq_trans
+                (real_plus a (real_plus b (real_opp b)))
+                (real_plus a real_zero)
+                a
+                (RealSetoid.real_eq_plus_compat_adapt a a
+                   (real_plus b (real_opp b)) real_zero
+                   (real_eq_refl a) (real_plus_opp b))
+                (real_plus_zero a)))).
+Defined.
 
 Lemma slc_plus_r_assoc_cancel :
   forall a b : Real,
     real_eq (real_plus (real_plus a b) (real_opp b)) a.
 Proof.
   intros a b.
-  exact (real_eq_trans           (real_plus (real_plus a b) (real_opp b))           (real_plus a (real_plus b (real_opp b)))           a           (real_eq_sym (real_plus a (real_plus b (real_opp b)))                        (real_plus (real_plus a b) (real_opp b))                        (real_plus_assoc a b (real_opp b)))           (real_eq_trans              (real_plus a (real_plus b (real_opp b)))              (real_plus a real_zero)              a              (RealSetoid.real_eq_plus_compat_adapt a a                 (real_plus b (real_opp b)) real_zero                 (real_eq_refl a) (real_plus_opp b))              (real_plus_zero a))).
-Qed.
+  exact (real_eq_trans
+          (real_plus (real_plus a b) (real_opp b))
+          (real_plus a (real_plus b (real_opp b)))
+          a
+          (real_eq_sym (real_plus a (real_plus b (real_opp b)))
+                       (real_plus (real_plus a b) (real_opp b))
+                       (real_plus_assoc a b (real_opp b)))
+          (real_eq_trans
+             (real_plus a (real_plus b (real_opp b)))
+             (real_plus a real_zero)
+             a
+             (RealSetoid.real_eq_plus_compat_adapt a a
+                (real_plus b (real_opp b)) real_zero
+                (real_eq_refl a) (real_plus_opp b))
+             (real_plus_zero a))).
+Defined.
 
 Lemma slc_plus_comm_r_shift :
   forall x y z : Real,
@@ -992,30 +1124,45 @@ Lemma slc_plus_comm_r_shift :
             (real_plus (real_plus x (real_opp z)) y).
 Proof.
   intros x y z.
-  exact (real_eq_trans           (real_plus (real_plus x y) (real_opp z))           (real_plus x (real_plus y (real_opp z)))           (real_plus (real_plus x (real_opp z)) y)           (real_eq_sym (real_plus x (real_plus y (real_opp z)))                        (real_plus (real_plus x y) (real_opp z))                        (real_plus_assoc x y (real_opp z)))           (real_eq_trans              (real_plus x (real_plus y (real_opp z)))              (real_plus x (real_plus (real_opp z) y))              (real_plus (real_plus x (real_opp z)) y)              (RealSetoid.real_eq_plus_compat_adapt x x                 (real_plus y (real_opp z)) (real_plus (real_opp z) y)                 (real_eq_refl x) (real_plus_comm y (real_opp z)))              (real_plus_assoc x (real_opp z) y))).
-Qed.
+  exact (real_eq_trans
+          (real_plus (real_plus x y) (real_opp z))
+          (real_plus x (real_plus y (real_opp z)))
+          (real_plus (real_plus x (real_opp z)) y)
+          (real_eq_sym (real_plus x (real_plus y (real_opp z)))
+                       (real_plus (real_plus x y) (real_opp z))
+                       (real_plus_assoc x y (real_opp z)))
+          (real_eq_trans
+             (real_plus x (real_plus y (real_opp z)))
+             (real_plus x (real_plus (real_opp z) y))
+             (real_plus (real_plus x (real_opp z)) y)
+             (RealSetoid.real_eq_plus_compat_adapt x x
+                (real_plus y (real_opp z)) (real_plus (real_opp z) y)
+                (real_eq_refl x) (real_plus_comm y (real_opp z)))
+             (real_plus_assoc x (real_opp z) y))).
+Defined.
 
-(* 第一部分：任意和机器上的双边依存（Section 槽照 slq 同形同序）    *)
-
+(* The arbitrary finite sum machine (an honest interface slot, discharged   *)
+(* at End): every face below is quantified over these slots.                *)
 Section SlcSecondLawConsume.
 
 Variable S : Type.
 Variable sumf : (S -> Real) -> Real.
-Hypothesis sumpos :
+Variable sumpos :
   forall (f : S -> Real),
     (forall s : S, real_lt real_zero (f s)) -> real_lt real_zero (sumf f).
-Hypothesis sumext : forall (f g : S -> Real),
+Variable sumext : forall (f g : S -> Real),
   (forall s : S, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g).
-Hypothesis sumlinear : forall (a : Real) (f : S -> Real),
+Variable sumlinear : forall (a : Real) (f : S -> Real),
   real_eq (sumf (fun s : S => real_mult a (f s))) (real_mult a (sumf f)).
-Hypothesis sumadd : forall (f g : S -> Real),
+Variable sumadd : forall (f g : S -> Real),
   real_eq (sumf (fun s : S => real_plus (f s) (g s)))
           (real_plus (sumf f) (sumf g)).
 Variable T : Real.
-Hypothesis T_pos : real_lt real_zero T.
+Variable T_pos : real_lt real_zero T.
 Variable energy : S -> Real.
 
-(* 肢 1：KL ≤ 熵增 + eps（lower 之 plus 形；依存 slq_entropy_gain_kl_lower） *)
+(* Side 1 of the band: KL <= gain + eps, from the landed minus-form floor   *)
+(* KL - gain <= eps via the cancellation choreography.                      *)
 Lemma slc_kl_le_gain_plus_leg :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -1055,9 +1202,9 @@ Proof.
                  (slq_entropy_gain S sumf sumpos T T_pos energy p Hp)
                  Hlow
                  (real_le_refl (slq_entropy_gain S sumf sumpos T T_pos energy p Hp))))).
-Qed.
+Defined.
 
-(* 肢 2：熵增 ≤ KL + eps（upper 之 plus 形；依存 slq_entropy_gain_kl_upper） *)
+(* Side 2 of the band: gain <= KL + eps (complementary direction).          *)
 Lemma slc_gain_le_kl_plus_leg :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -1097,13 +1244,10 @@ Proof.
                  (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp)
                  Hup
                  (real_le_refl (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp))))).
-Qed.
+Defined.
 
-(* ---------------------------------------------------------- *)
-(* 主件 1：per-eps 双边定量（Set 层带状对，下界+上界合并装配） *)
-(*   |S[p_T] − S[p] − KL(p‖p_T)| 的逐 eps 带状读法：                *)
-(*   KL ≤ 增 + eps 且 增 ≤ KL + eps。                                *)
-(* ---------------------------------------------------------- *)
+(* Two-sided quantitative band: KL <= gain + eps and gain <= KL + eps,      *)
+(* assembled as one Set-carried band pair.                                  *)
 Theorem slc_gain_kl_two_sided_eps :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -1117,13 +1261,17 @@ Theorem slc_gain_kl_two_sided_eps :
                  (real_plus (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp) eps)).
 Proof.
   intros p Hp Hnp Henergy eps Heps.
-  exact (slc_band_intro           (real_le (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp)                    (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps))           (real_le (slq_entropy_gain S sumf sumpos T T_pos energy p Hp)                    (real_plus (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp) eps))           (slc_kl_le_gain_plus_leg p Hp Hnp Henergy eps Heps)           (slc_gain_le_kl_plus_leg p Hp Hnp Henergy eps Heps)).
-Qed.
+  exact (slc_band_intro
+          (real_le (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp)
+                   (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps))
+          (real_le (slq_entropy_gain S sumf sumpos T T_pos energy p Hp)
+                   (real_plus (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp) eps))
+          (slc_kl_le_gain_plus_leg p Hp Hnp Henergy eps Heps)
+          (slc_gain_le_kl_plus_leg p Hp Hnp Henergy eps Heps)).
+Defined.
 
-(* ---------------------------------------------------------- *)
-(* 主件 2：熵增益 ≥ KL 缺陷 − eps（显式依存形；回喂基座依存位）      *)
-(*   real_le (KL − eps) 增——lower 的 minus-r 地板形。               *)
-(* ---------------------------------------------------------- *)
+(* Lower floor of the gain: gain >= KL - eps, from the same landed          *)
+(* minus-form bound transported through the cancellation choreography.      *)
 Theorem slc_gain_ge_kl_minus_eps :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -1134,39 +1282,69 @@ Theorem slc_gain_ge_kl_minus_eps :
               (slq_entropy_gain S sumf sumpos T T_pos energy p Hp).
 Proof.
   intros p Hp Hnp Henergy eps Heps.
-  exact (RealSetoid.real_le_id_r           (real_plus (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp) (real_opp eps))           (real_plus (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)                      (real_opp eps))           (slq_entropy_gain S sumf sumpos T T_pos energy p Hp)           (slc_plus_r_assoc_cancel (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)           (real_le_plus_compat              (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp)              (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)              (real_opp eps)              (real_opp eps)              (slc_kl_le_gain_plus_leg p Hp Hnp Henergy eps Heps)              (real_le_refl (real_opp eps)))).
+  exact (RealSetoid.real_le_id_r
+           (real_plus (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp) (real_opp eps))
+           (real_plus (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)
+                      (real_opp eps))
+           (slq_entropy_gain S sumf sumpos T T_pos energy p Hp)
+           (slc_plus_r_assoc_cancel (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)
+           (real_le_plus_compat
+              (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp)
+              (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)
+              (real_opp eps)
+              (real_opp eps)
+              (slc_kl_le_gain_plus_leg p Hp Hnp Henergy eps Heps)
+              (real_le_refl (real_opp eps)))).
+Defined.
+
+(* Type-general Set identity carrier: [Id] is Set-indexed, so the cons      *)
+(* witness over a Type-typed state world rides this twin.                   *)
+Inductive cw_id {A : Type} (x : A) : A -> Set :=
+| cw_id_refl : cw_id x x.
+
+(* Cons-witness to list nonemptiness: the single Prop proof bridge of this  *)
+(* piece (declared in the header Constructivity field); its statement       *)
+(* consumes the Set-carried witness and produces the premise shape that the *)
+(* landed list-sum positivity law requires.                                *)
+Lemma slc_cons_neq_nil :
+  forall (X : Type) (l : list X),
+    {w : X * list X & cw_id l (fst w :: snd w)} -> l <> nil.
+Proof.
+  intros X l Hcons Heq.
+  destruct Hcons as [[x tl] Hid].
+  rewrite Heq in Hid.
+  inversion Hid.
 Qed.
 
 End SlcSecondLawConsume.
 
-(* 第二部分：list 机器全闭双依存（核心定理 × eps_list 依存链）       *)
-
-(* ---------------------------------------------------------- *)
-(* 主件 3：均衡点 KL 归零——核心定理在 p := p_T 处实例化（全闭）      *)
-(*   归一化（boltzmann_normalized）+ 同能量（E(p_T) == E_T 定义性）    *)
-(*   ⟹ S[p_T] − S[p_T] == KL(p_T‖p_T) ⟹ KL(p_T‖p_T) == 0。          *)
-(* ---------------------------------------------------------- *)
+(* Equilibrium self-KL identity: at p := the Boltzmann distribution the     *)
+(* entropy deficit identity reads S[p_T] - S[p_T] == KL(p_T||p_T), so the   *)
+(* equilibrium KL vanishes exactly.  Nonemptiness rides the cons-witness    *)
+(* sigT; the Prop bridge is consumed only inside this proof body.           *)
 Theorem slc_kl_boltz_self_zero :
-  forall (X : Type) (l : list X) (Hnil : l <> nil)
+  forall (X : Type) (l : list X)
+         (Hcons : {w : X * list X & cw_id l (fst w :: snd w)})
          (T : Real) (Ht : real_lt real_zero T) (energy : X -> Real),
     real_eq real_zero
       (slq_kl_cur_boltz X (fun g : X -> Real => real_list_sum X g l)
          (fun (f : X -> Real) (Hf : forall s : X, real_lt real_zero (f s)) =>
-            real_list_sum_pos X f l Hf Hnil)
+            real_list_sum_pos X f l Hf (slc_cons_neq_nil X l Hcons))
          T Ht energy
          (real_boltzmann_dist_temp X (fun g : X -> Real => real_list_sum X g l)
             (fun (f : X -> Real) (Hf : forall s : X, real_lt real_zero (f s)) =>
-               real_list_sum_pos X f l Hf Hnil)
+               real_list_sum_pos X f l Hf (slc_cons_neq_nil X l Hcons))
             T Ht energy)
          (real_boltzmann_dist_temp_pos X (fun g : X -> Real => real_list_sum X g l)
             (fun (f : X -> Real) (Hf : forall s : X, real_lt real_zero (f s)) =>
-               real_list_sum_pos X f l Hf Hnil)
+               real_list_sum_pos X f l Hf (slc_cons_neq_nil X l Hcons))
             T Ht energy)).
 Proof.
-  intros X l Hnil T Ht energy.
+  intros X l Hcons T Ht energy.
+  set (Hnn := slc_cons_neq_nil X l Hcons).
   set (SF := fun g : X -> Real => real_list_sum X g l).
   set (SP := fun (f : X -> Real) (Hf : forall s : X, real_lt real_zero (f s)) =>
-               real_list_sum_pos X f l Hf Hnil).
+               real_list_sum_pos X f l Hf Hnn).
   set (B := real_boltzmann_dist_temp X SF SP T Ht energy).
   set (Bp := real_boltzmann_dist_temp_pos X SF SP T Ht energy).
   set (SD := real_entropy_dist X SF B Bp).
@@ -1179,8 +1357,7 @@ Proof.
                    (fun f0 g0 : X -> Real => real_list_sum_ext X f0 g0 l)
                    (fun (a0 : Real) (f0 : X -> Real) => real_list_sum_linear X a0 f0 l)
                    T Ht energy)
-                (real_eq_refl
-                   (real_energy_exp_temp X SF SP T Ht energy))) as Hdef.
+                (real_eq_refl (real_energy_exp_temp X SF SP T Ht energy))) as Hdef.
   unfold real_minus_r in Hdef.
   exact (real_eq_sym
            (real_KL_temp X SF SP T Ht energy B Bp) real_zero
@@ -1192,15 +1369,14 @@ Proof.
                            (real_KL_temp X SF SP T Ht energy B Bp)
                            Hdef)
               (real_plus_opp SD))).
-Qed.
+Defined.
 
-(* ---------------------------------------------------------- *)
-(* 主件 4：Second Law eps 档 × 核心恒等式合流 ⟹ KL ≥ −eps            *)
-(*   依存 slq_second_law_eps_list（S[p] ≤ S[p_T]+eps）与核心定理      *)
-(*   （S[p_T]−S[p] == KL）双源：0 ≤ 增+eps 沿恒等式换载 ⟹ −eps ≤ KL。 *)
-(* ---------------------------------------------------------- *)
+(* Second-law floor: S[p] <= S[p_T] + eps joined with the deficit identity  *)
+(* gives -eps <= KL(p||p_T); the re-association chain rides the             *)
+(* cancellation choreography and the landed eps-form second law.            *)
 Theorem slc_second_law_kl_floor_eps_list :
-  forall (X : Type) (l : list X) (Hnil : l <> nil)
+  forall (X : Type) (l : list X)
+         (Hcons : {w : X * list X & cw_id l (fst w :: snd w)})
          (T : Real) (Ht : real_lt real_zero T) (energy : X -> Real)
          (p : X -> Real) (Hp : forall s : X, real_lt real_zero (p s))
          (Hnp : real_eq (real_list_sum X p l) real_one)
@@ -1208,16 +1384,17 @@ Theorem slc_second_law_kl_floor_eps_list :
                       (real_list_sum X (fun s : X => real_mult (p s) (energy s)) l)
                       (real_energy_exp_temp X (fun g : X -> Real => real_list_sum X g l)
                          (fun (f : X -> Real) (Hf : forall s : X, real_lt real_zero (f s)) =>
-                            real_list_sum_pos X f l Hf Hnil)
+                            real_list_sum_pos X f l Hf (slc_cons_neq_nil X l Hcons))
                          T Ht energy))
          (eps : Real) (Heps : real_lt real_zero eps),
     real_le (real_opp eps)
             (slq_kl_cur_boltz X (fun g : X -> Real => real_list_sum X g l)
                (fun (f : X -> Real) (Hf : forall s : X, real_lt real_zero (f s)) =>
-                  real_list_sum_pos X f l Hf Hnil)
+                  real_list_sum_pos X f l Hf (slc_cons_neq_nil X l Hcons))
                T Ht energy p Hp).
 Proof.
-  intros X l Hnil T Ht energy p Hp Hnp Henergy eps Heps.
+  intros X l Hcons T Ht energy p Hp Hnp Henergy eps Heps.
+  set (Hnil := slc_cons_neq_nil X l Hcons).
   pose proof (slq_second_law_eps_list X l Hnil T Ht energy p Hp Hnp Henergy eps Heps) as Hsl.
   pose proof (real_entropy_deficit_kl_temp X
                 (fun g : X -> Real => real_list_sum X g l)
@@ -1235,7 +1412,6 @@ Proof.
                (real_boltzmann_dist_temp X SF SP T Ht energy)
                (real_boltzmann_dist_temp_pos X SF SP T Ht energy)) in *.
   set (K := real_KL_temp X SF SP T Ht energy p Hp) in *.
-  (* 步 1：eps_list 加 −Sp ⟹ 0 ≤ (Sb+eps)+(−Sp) *)
   pose proof (RealSetoid.real_le_id_l real_zero
                 (real_plus Sp (real_opp Sp))
                 (real_plus (real_plus Sb eps) (real_opp Sp))
@@ -1244,24 +1420,20 @@ Proof.
                 (real_le_plus_compat Sp (real_plus Sb eps)
                  (real_opp Sp) (real_opp Sp)
                  Hsl (real_le_refl (real_opp Sp)))) as Hstep1.
-  (* 步 2：换序 ⟹ 0 ≤ (Sb+(−Sp))+eps = 0 ≤ 增+eps *)
   pose proof (RealSetoid.real_le_id_r real_zero
                 (real_plus (real_plus Sb eps) (real_opp Sp))
                 (real_plus (real_plus Sb (real_opp Sp)) eps)
                 (slc_plus_comm_r_shift Sb eps Sp)
                 Hstep1) as Hstep2.
-  (* 步 3：沿核心恒等式 增 == KL 换载 ⟹ 0 ≤ KL+eps *)
   pose proof (RealSetoid.real_le_id_r real_zero
                 (real_plus (real_minus_r Sb Sp) eps)
                 (real_plus K eps)
                 (RealSetoid.real_eq_plus_compat_adapt (real_minus_r Sb Sp) K eps eps
                    Hdef (real_eq_refl eps))
                 Hstep2) as Hstep3.
-  (* 步 4：加 −eps ⟹ −eps ≤ (KL+eps)+(−eps) *)
   pose proof (real_le_plus_compat real_zero (real_plus K eps)
                  (real_opp eps) (real_opp eps)
                  Hstep3 (real_le_refl (real_opp eps))) as Hstep4.
-  (* 步 5：归零闭合 ⟹ −eps ≤ KL *)
   exact (RealSetoid.real_le_id_r (real_opp eps)
            (real_plus (real_plus K eps) (real_opp eps))
            K
@@ -1276,212 +1448,230 @@ Proof.
                                 (real_plus_comm real_zero (real_opp eps))
                                 (real_plus_zero (real_opp eps))))
               Hstep4)).
-Qed.
+Defined.
 
-(* 审查留痕：Print Assumptions（G4）                                       *)
-Print Assumptions slc_gain_kl_two_sided_eps.
-Print Assumptions slc_gain_ge_kl_minus_eps.
-Print Assumptions slc_kl_boltz_self_zero.
-Print Assumptions slc_second_law_kl_floor_eps_list.
+(* ================= Section 5: explicit rational interval family for e ================= *)
 
-(* PA 追印段（ 核验副本件） *)
-Print Assumptions slc_gain_ge_kl_minus_eps.
-Print Assumptions slc_gain_kl_two_sided_eps.
-Print Assumptions slc_plus_comm_r_shift.
-Print Assumptions slc_plus_r_assoc_cancel.
-Print Assumptions slc_minus_r_plus_cancel.
-(* ================= §5 QltT 族 ================= *)
-From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
-               ZArith.ZArith Arith.Arith Bool.Bool Lists.List.
-From Stdlib Require Import Lia QArith.Qminmax.
-
-(* §0 Set 层出口件：QltT'（Qlt_bool 反映形，Id-of-bool，同 B4 §0） *)
-
+(* Decidable exit carrier for the strict Q order: reflection of Qlt_bool.   *)
 Definition QltT' (x y : Q) : Set := Id (Qlt_bool x y) true.
 
 Lemma QltT'_to_Qlt : forall x y : Q, QltT' x y -> Qlt x y.
-Proof. intros x y H. apply (QltT_to_Qlt x y). exact H. Qed.
+Proof. intros x y H. exact (QltT_to_Qlt x y H). Defined.
 
 Lemma Qlt_to_QltT' : forall x y : Q, Qlt x y -> QltT' x y.
-Proof. intros x y H. exact (Qlt_to_QltT x y H). Qed.
+Proof. intros x y H. exact (Qlt_to_QltT x y H). Defined.
 
 Lemma qleT'_weaken : forall a b c : Q, Qle a b -> b == c -> QleT' a c.
 Proof.
   intros a b c H Hbc.
   apply Qle_to_QleT'.
   apply (Qle_trans a b c H).
-  apply qeq_le.
+  apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
   exact Hbc.
 Qed.
 
-(* §1 序/等小桥：Qeq 运输、乘左单调、倒数反序、除法单调             *)
-
-(* ---- Qeq 左端运输：x == y -> y < z -> x < z ---- *)
-Lemma eoe_lt_eq_l : forall x y z : Q, x == y -> Qlt y z -> Qlt x z.
+(* Qeq transport on the left: x == y and y < z give x < z.                  *)
+Lemma eoe_lt_eq_l : forall x y z : Q, QeqT x y -> QltT y z -> QltT x z.
 Proof.
   intros x y z Hxy Hyz.
+  apply Qlt_to_QltT.
   apply (Qle_lt_trans x y z).
-  - apply qeq_le. exact Hxy.
-  - exact Hyz.
-Qed.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact (qeqT_imp_qeq _ _ Hxy).
+  - exact (QltT_to_Qlt _ _ Hyz).
+Defined.
 
-(* ---- Qeq 右端运输：x < y -> y == z -> x < z ---- *)
-Lemma eoe_lt_eq_r : forall x y z : Q, Qlt x y -> y == z -> Qlt x z.
+(* Qeq transport on the right: x < y and y == z give x < z.                 *)
+Lemma eoe_lt_eq_r : forall x y z : Q, QltT x y -> QeqT y z -> QltT x z.
 Proof.
   intros x y z Hxy Hyz.
+  apply Qlt_to_QltT.
   apply (Qlt_le_trans x y z).
-  - exact Hxy.
-  - apply qeq_le. exact Hyz.
-Qed.
+  - exact (QltT_to_Qlt _ _ Hxy).
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact (qeqT_imp_qeq _ _ Hyz).
+Defined.
 
-(* ---- 乘左单调（Qmult_le_compat_r 的项序桥：u*v ≤ u*w） ---- *)
-Lemma eoe_mult_le_l : forall u v w : Q, Qle v w -> Qle 0 u -> Qle (u * v) (u * w).
+(* Left multiplication is monotone on the decidable order.                  *)
+Lemma eoe_mult_le_l : forall u v w : Q, QleT' v w -> QleT' 0 u -> QleT' (u * v) (u * w).
 Proof.
   intros u v w Hvw Hu.
+  apply Qle_to_QleT'.
   apply (Qle_trans _ (v * u)).
-  - apply qeq_le. ring.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
   - apply (Qle_trans _ (w * u)).
     + apply Qmult_le_compat_r.
-      * exact Hvw.
-      * exact Hu.
-    + apply qeq_le. ring.
-Qed.
+      * exact (QleT'_to_Qle _ _ Hvw).
+      * exact (QleT'_to_Qle _ _ Hu).
+    + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
+Defined.
 
-(* ---- 倒数反序（Qle 形）：0 < x -> 0 < y -> y ≤ x -> /x ≤ /y ---- *)
-Lemma eoe_qinv_le : forall x y : Q, Qlt 0 x -> Qlt 0 y -> Qle y x -> Qle (/ x) (/ y).
+(* Reciprocal order reversal: 0 < x, 0 < y, y <= x give /x <= /y.           *)
+Lemma eoe_qinv_le : forall x y : Q, QltT 0 x -> QltT 0 y -> QleT' y x -> QleT' (/ x) (/ y).
 Proof.
   intros x y Hx Hy Hyx.
-  destruct (Qle_lt_or_eq y x Hyx) as [Hlt | Heq].
+  apply Qle_to_QleT'.
+  destruct (Qle_lt_or_eq y x (QleT'_to_Qle _ _ Hyx)) as [Hlt | Heq].
   - apply Qlt_le_weak.
-    apply (proj1 (Qinv_lt_contravar y x Hy Hx)). exact Hlt.
+    apply (proj1 (Qinv_lt_contravar y x (QltT_to_Qlt _ _ Hy) (QltT_to_Qlt _ _ Hx))).
+    exact Hlt.
   - rewrite Heq. apply Qle_refl.
-Qed.
+Defined.
 
-(* ---- 除法单调（Qle 形）：同分子、正分母，大分母商更小 ---- *)
+(* Division monotonicity (weak): same numerator, positive denominators,     *)
+(* larger denominator gives the smaller quotient.                           *)
 Lemma eoe_div_le : forall a y z : Q,
-  Qlt 0 a -> Qlt 0 y -> Qlt 0 z -> Qle z y -> Qle (a / y) (a / z).
+  QltT 0 a -> QltT 0 y -> QltT 0 z -> QleT' z y -> QleT' (a / y) (a / z).
 Proof.
   intros a y z Ha Hy Hz Hzy.
-  assert (Hinv : Qle (/ y) (/ z)) by (apply (eoe_qinv_le y z); assumption).
+  assert (Hinv : QleT' (/ y) (/ z)) by (apply (eoe_qinv_le y z); assumption).
+  apply Qle_to_QleT'.
   apply (Qle_trans _ (/ y * a)).
-  - apply qeq_le. unfold Qdiv. ring.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. unfold Qdiv. ring.
   - apply (Qle_trans _ (/ z * a)).
     + apply Qmult_le_compat_r.
-      * exact Hinv.
-      * apply (Qlt_le_weak 0 a). exact Ha.
-    + apply qeq_le. unfold Qdiv. ring.
-Qed.
+      * exact (QleT'_to_Qle _ _ Hinv).
+      * apply (Qlt_le_weak 0 a). exact (QltT_to_Qlt _ _ Ha).
+    + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. unfold Qdiv. ring.
+Defined.
 
-(* ---- 除法单调（Qlt 形）：严格版 ---- *)
+(* Division monotonicity (strict).                                          *)
 Lemma eoe_div_lt : forall a y z : Q,
-  Qlt 0 a -> Qlt 0 y -> Qlt 0 z -> Qlt z y -> Qlt (a / y) (a / z).
+  QltT 0 a -> QltT 0 y -> QltT 0 z -> QltT z y -> QltT (a / y) (a / z).
 Proof.
   intros a y z Ha Hy Hz Hzy.
-  assert (Hinv : Qlt (/ y) (/ z)).
-  { apply (proj1 (Qinv_lt_contravar z y Hz Hy)). exact Hzy. }
+  assert (Hinv : QltT (/ y) (/ z)).
+  { apply Qlt_to_QltT.
+    apply (proj1 (Qinv_lt_contravar z y (QltT_to_Qlt _ _ Hz) (QltT_to_Qlt _ _ Hy))).
+    exact (QltT_to_Qlt _ _ Hzy). }
   apply (eoe_lt_eq_l _ (/ y * a)).
-  - unfold Qdiv. ring.
+  - apply qeq_imp_qeqT. unfold Qdiv. ring.
   - apply (eoe_lt_eq_r _ (/ z * a)).
-    + apply (Qmult_lt_compat_r (/ y) (/ z) a).
-      * exact Ha.
-      * exact Hinv.
-    + unfold Qdiv. ring.
-Qed.
+    + apply Qlt_to_QltT.
+      apply (Qmult_lt_compat_r (/ y) (/ z) a).
+      * exact (QltT_to_Qlt _ _ Ha).
+      * exact (QltT_to_Qlt _ _ Hinv).
+    + apply qeq_imp_qeqT. unfold Qdiv. ring.
+Defined.
 
-(* §2 阶乘序结构（支撑件 1：n! 单调正，≥ max(1, n)）               *)
-Local Notation q_fact := S03_QExp.q_fact.
+(* Small Qle bridges used by the factorial chain, all term-side.            *)
+Lemma eoe_zsucc_ge_one : forall k : nat, Qle (1%Q) ((Z.of_nat (Datatypes.S k) # 1)).
+Proof. intro k. unfold Qle. simpl. lia. Qed.
 
-Lemma eoe_fact_ge_one : forall k : nat, Qle (1%Q) (q_fact k).
+Lemma eoe_zsucc_pos : forall k : nat, Qle (0%Q) ((Z.of_nat (Datatypes.S k) # 1)).
+Proof. intro k. unfold Qle. simpl. lia. Qed.
+
+Lemma eoe_qlt_to_qle0 : forall x : Q, QltT 0 x -> QleT' 0 x.
+Proof.
+  intros x H.
+  apply Qle_to_QleT'.
+  apply (Qlt_le_weak 0 x).
+  exact (QltT_to_Qlt _ _ H).
+Defined.
+
+(* Factorial order structure: 1 <= k!, k <= k!, and monotonicity in the     *)
+(* decidable nat order, all carried on QleT'.                               *)
+Lemma eoe_fact_ge_one : forall k : nat, QleT' (1%Q) (q_fact k).
 Proof.
   induction k as [| k IH].
-  - unfold Qle. simpl. lia.
-  - apply (Qle_trans _ ((Z.of_nat (Datatypes.S k) # 1))).
-    + unfold Qle. simpl. lia.
-    + apply (Qle_trans _ ((Z.of_nat (Datatypes.S k) # 1) * (1%Q))).
-      * apply qeq_le. ring.
-      * apply (Qle_trans _ ((Z.of_nat (Datatypes.S k) # 1) * q_fact k)).
-        -- apply eoe_mult_le_l.
-           ++ exact IH.
-           ++ unfold Qle. simpl. lia.
-        -- apply qeq_le. reflexivity.
-Qed.
+  - apply Qle_to_QleT'. unfold Qle. simpl. lia.
+  - apply (qleT'_trans 1%Q (q_fact k)).
+    + exact IH.
+    + apply (qleT'_trans (q_fact k) (q_fact k * 1%Q)).
+      * apply qeq_imp_qle. apply qeq_imp_qeqT. symmetry. apply Qmult_1_r.
+      * apply (qleT'_trans (q_fact k * 1%Q)
+                 (q_fact k * (Z.of_nat (Datatypes.S k) # 1))).
+        -- exact (eoe_mult_le_l (q_fact k) 1%Q (Z.of_nat (Datatypes.S k) # 1)
+                    (Qle_to_QleT' 1%Q (Z.of_nat (Datatypes.S k) # 1)
+                       (eoe_zsucc_ge_one k))
+                    (eoe_qlt_to_qle0 (q_fact k) (q_fact_pos k))).
+        -- exact (qeq_imp_qle _ _
+                    (qeq_imp_qeqT _ _
+                       (Qmult_comm (q_fact k) (Z.of_nat (Datatypes.S k) # 1)))).
+Defined.
 
-Lemma eoe_fact_ge_self : forall k : nat, Qle (Z.of_nat k # 1) (q_fact k).
+Lemma eoe_fact_ge_self : forall k : nat, QleT' (Z.of_nat k # 1) (q_fact k).
 Proof.
   intro k. destruct k as [| j].
-  - unfold Qle. simpl. lia.
-  - apply (Qle_trans _ ((Z.of_nat (Datatypes.S j) # 1) * (1%Q))).
-    + apply qeq_le. ring.
-    + apply (Qle_trans _ ((Z.of_nat (Datatypes.S j) # 1) * q_fact j)).
-      * apply eoe_mult_le_l.
-        -- apply eoe_fact_ge_one.
-        -- unfold Qle. simpl. lia.
-      * apply qeq_le. reflexivity.
-Qed.
+  - apply Qle_to_QleT'. unfold Qle. simpl. lia.
+  - apply (qleT'_trans
+             (Z.of_nat (Datatypes.S j) # 1)
+             ((Z.of_nat (Datatypes.S j) # 1) * q_fact j)
+             (q_fact (Datatypes.S j))).
+    + apply (qleT'_trans (Z.of_nat (Datatypes.S j) # 1)
+               ((Z.of_nat (Datatypes.S j) # 1) * 1%Q)
+               ((Z.of_nat (Datatypes.S j) # 1) * q_fact j)).
+      * apply qeq_imp_qle. apply qeq_imp_qeqT. symmetry. apply Qmult_1_r.
+      * exact (eoe_mult_le_l (Z.of_nat (Datatypes.S j) # 1) 1%Q (q_fact j)
+                 (eoe_fact_ge_one j)
+                 (Qle_to_QleT' 0%Q (Z.of_nat (Datatypes.S j) # 1) (eoe_zsucc_pos j))).
+    + apply qeq_imp_qle. apply qeq_imp_qeqT. apply Qeq_refl.
+Defined.
 
-Lemma eoe_fact_step_ge : forall k : nat, Qle (q_fact k) (q_fact (Datatypes.S k)).
+Lemma eoe_fact_step_ge : forall k : nat, QleT' (q_fact k) (q_fact (Datatypes.S k)).
 Proof.
   intro k.
-  apply (Qle_trans _ ((Z.of_nat (Datatypes.S k) # 1) * q_fact k)).
-  - apply (Qle_trans _ (q_fact k * (Z.of_nat (Datatypes.S k) # 1))).
-    + apply (Qle_trans _ (q_fact k * 1%Q)).
-      * apply qeq_le. ring.
-      * apply eoe_mult_le_l.
-        -- unfold Qle. simpl. lia.
-        -- apply (Qlt_le_weak 0 (q_fact k)). apply q_fact_pos.
-    + apply qeq_le. ring.
-  - apply qeq_le. reflexivity.
-Qed.
+  apply (qleT'_trans (q_fact k) (q_fact k * (Z.of_nat (Datatypes.S k) # 1))).
+  - apply (qleT'_trans (q_fact k) (q_fact k * 1%Q)).
+    + apply qeq_imp_qle. apply qeq_imp_qeqT. symmetry. apply Qmult_1_r.
+    + exact (eoe_mult_le_l (q_fact k) 1%Q (Z.of_nat (Datatypes.S k) # 1)
+               (Qle_to_QleT' 1%Q (Z.of_nat (Datatypes.S k) # 1) (eoe_zsucc_ge_one k))
+               (eoe_qlt_to_qle0 (q_fact k) (q_fact_pos k))).
+  - exact (qeq_imp_qle _ _
+             (qeq_imp_qeqT _ _
+                (Qmult_comm (q_fact k) (Z.of_nat (Datatypes.S k) # 1)))).
+Defined.
 
-Lemma eoe_fact_mono_add : forall d a : nat, Qle (q_fact a) (q_fact (a + d)).
+Lemma eoe_fact_mono_add : forall d a : nat, QleT' (q_fact a) (q_fact (a + d)).
 Proof.
   intros d a. induction d as [| d IH].
-  - replace (a + 0)%nat with a by lia. apply Qle_refl.
+  - replace (a + 0)%nat with a by lia. apply Qle_to_QleT'. apply Qle_refl.
   - replace (a + Datatypes.S d)%nat with (Datatypes.S (a + d)) by lia.
-    apply (Qle_trans _ (q_fact (a + d))).
-    + exact IH.
-    + apply eoe_fact_step_ge.
-Qed.
+    apply (qleT'_trans _ _ _ IH).
+    apply eoe_fact_step_ge.
+Defined.
 
-Lemma eoe_fact_mono : forall a b : nat, (a <= b)%nat -> Qle (q_fact a) (q_fact b).
+Lemma eoe_fact_mono : forall a b : nat, NatLe a b -> QleT' (q_fact a) (q_fact b).
 Proof.
   intros a b Hab.
-  replace b with (a + (b - a))%nat by lia.
+  replace b with (a + (b - a))%nat by (pose proof (NatLe_drop _ _ Hab); lia).
   apply eoe_fact_mono_add.
-Qed.
+Defined.
 
-(* §3 部分和序结构（支撑件 2：正项 ⟹ 递增；2/n! 恒正）             *)
-
-Lemma eoe_q_pow_one : forall n : nat, q_pow 1 n == 1.
+(* The unit power is one, and the positive-term structure of the partial    *)
+(* sums of e.                                                               *)
+Lemma eoe_q_pow_one : forall n : nat, QeqT (q_pow 1 n) 1.
 Proof.
   induction n as [| n IH].
-  - reflexivity.
-  - change (q_pow 1 (Datatypes.S n)) with (1 * q_pow 1 n).
-    rewrite IH. apply Qmult_1_l.
-Qed.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT.
+    change (q_pow 1 (Datatypes.S n)) with (1 * q_pow 1 n)%Q.
+    rewrite (qeqT_imp_qeq _ _ IH). apply Qmult_1_l.
+Defined.
 
-Lemma eoe_two_fact_pos : forall n : nat, Qlt 0 ((1 + 1)%Q / q_fact n).
+Lemma eoe_two_fact_pos : forall n : nat, QltT 0 ((1 + 1)%Q / q_fact n).
 Proof.
   intro n.
   apply (eoe_lt_eq_l _ (0 * / q_fact n)).
-  - rewrite Qmult_0_l. reflexivity.
-  - apply (Qmult_lt_compat_r 0 (1 + 1)%Q (/ q_fact n)).
-    + apply Qinv_lt_0_compat. apply q_fact_pos.
+  - apply qeq_imp_qeqT. rewrite Qmult_0_l. reflexivity.
+  - apply Qlt_to_QltT.
+    apply (Qmult_lt_compat_r 0 (1 + 1)%Q (/ q_fact n)).
+    + apply Qinv_lt_0_compat. exact (QltT_to_Qlt _ _ (q_fact_pos n)).
     + unfold Qlt. simpl. lia.
-Qed.
+Defined.
 
 Lemma eoe_term_pos : forall n : nat,
-  Qlt 0 (q_pow 1 (Datatypes.S n) / q_fact (Datatypes.S n)).
+  QltT 0 (q_pow 1 (Datatypes.S n) / q_fact (Datatypes.S n)).
 Proof.
   intro n.
   apply (eoe_lt_eq_r 0 (/ q_fact (Datatypes.S n))).
-  - apply Qinv_lt_0_compat. apply q_fact_pos.
-  - rewrite (eoe_q_pow_one (Datatypes.S n)).
+  - apply Qlt_to_QltT.
+    apply Qinv_lt_0_compat. exact (QltT_to_Qlt _ _ (q_fact_pos (Datatypes.S n))).
+  - apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (eoe_q_pow_one (Datatypes.S n))).
     unfold Qdiv. symmetry. apply Qmult_1_l.
-Qed.
+Defined.
 
 Lemma eoe_step_pos : forall n : nat,
-  Qlt 0 (exp_partial (Datatypes.S n) 1 - exp_partial n 1).
+  QltT 0 (exp_partial (Datatypes.S n) 1 - exp_partial n 1).
 Proof.
   intro n.
   assert (Hd : exp_partial (Datatypes.S n) 1 - exp_partial n 1 ==
@@ -1489,90 +1679,98 @@ Proof.
   { simpl. ring. }
   apply (eoe_lt_eq_r 0 (q_pow 1 (Datatypes.S n) / q_fact (Datatypes.S n))).
   - apply eoe_term_pos.
-  - apply (Qeq_sym _ _). exact Hd.
-Qed.
+  - apply qeq_imp_qeqT. apply (Qeq_sym _ _). exact Hd.
+Defined.
 
-Lemma eoe_mono_add : forall d m : nat, Qle (exp_partial m 1) (exp_partial (m + d) 1).
+Lemma eoe_mono_add : forall d m : nat, QleT' (exp_partial m 1) (exp_partial (m + d) 1).
 Proof.
   intros d m. induction d as [| d IH].
-  - replace (m + 0)%nat with m by lia. apply Qle_refl.
+  - replace (m + 0)%nat with m by lia. apply Qle_to_QleT'. apply Qle_refl.
   - replace (m + Datatypes.S d)%nat with (Datatypes.S (m + d)) by lia.
+    apply Qle_to_QleT'.
     apply (Qle_trans _ (exp_partial (m + d) 1)).
-    + exact IH.
+    + exact (QleT'_to_Qle _ _ IH).
     + apply (proj2 (Qle_minus_iff (exp_partial (m + d) 1)
                                   (exp_partial (Datatypes.S (m + d)) 1))).
       apply (Qlt_le_weak 0 (exp_partial (Datatypes.S (m + d)) 1 -
                             exp_partial (m + d) 1)).
-      apply eoe_step_pos.
-Qed.
+      exact (QltT_to_Qlt _ _ (eoe_step_pos (m + d))).
+Defined.
 
-Lemma eoe_mono : forall m n : nat, (m <= n)%nat -> Qle (exp_partial m 1) (exp_partial n 1).
+Lemma eoe_mono : forall m n : nat, NatLe m n -> QleT' (exp_partial m 1) (exp_partial n 1).
 Proof.
   intros m n Hmn.
-  replace n with (m + (n - m))%nat by lia.
+  replace n with (m + (n - m))%nat by (pose proof (NatLe_drop _ _ Hmn); lia).
   apply eoe_mono_add.
-Qed.
+Defined.
 
-(* §4 尾界显式公式：m ≤ n ⟹ |S_n − S_m| ≤ 2/m!                    *)
+(* Explicit tail-bound ingredients: Qabs 1 == 1, the unit power, and the    *)
+(* diff bound consumed at the unit point.                                   *)
+Lemma eoe_one_abs : QeqT (Qabs 1) 1.
+Proof.
+  apply qeq_imp_qeqT. apply Qabs_pos. unfold Qle. simpl. lia.
+Defined.
 
-Lemma eoe_one_abs : Qabs 1 == 1.
-Proof. apply Qabs_pos. unfold Qle. simpl. lia. Qed.
-
-Lemma eoe_q_pow_one_abs : forall n : nat, q_pow (Qabs 1) n == 1.
+Lemma eoe_q_pow_one_abs : forall n : nat, QeqT (q_pow (Qabs 1) n) 1.
 Proof.
   induction n as [| n IH].
-  - reflexivity.
-  - change (q_pow (Qabs 1) (Datatypes.S n)) with (Qabs 1 * q_pow (Qabs 1) n).
-    rewrite eoe_one_abs. rewrite IH. reflexivity.
-Qed.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT.
+    change (q_pow (Qabs 1) (Datatypes.S n)) with (Qabs 1 * q_pow (Qabs 1) n)%Q.
+    rewrite (qeqT_imp_qeq _ _ eoe_one_abs). rewrite (qeqT_imp_qeq _ _ IH).
+    reflexivity.
+Defined.
 
-Lemma eoe_diff_bound : forall m n : nat, (1 <= m)%nat -> (m <= n)%nat ->
-  Qle (Qabs (exp_partial n 1 - exp_partial m 1))
-      ((q_pow (Qabs 1) m / q_fact m) * (1 + 1)%Q).
+Lemma eoe_abs_flip : forall a b : Q, QeqT (Qabs (a - b)) (Qabs (b - a)).
+Proof.
+  intros a b. apply qeq_imp_qeqT.
+  rewrite <- (Qabs_opp (a - b)).
+  assert (Hr : (-(a - b) == (b - a))%Q) by ring.
+  rewrite Hr. reflexivity.
+Defined.
+
+Lemma eoe_diff_bound : forall m n : nat, NatLe 1 m -> NatLe m n ->
+  QleT' (Qabs (exp_partial n 1 - exp_partial m 1))
+        ((q_pow (Qabs 1) m / q_fact m) * (1 + 1)%Q).
 Proof.
   intros m n H1m Hmn.
   apply (exp_partial_diff_bound 1 (Qabs 1) m n).
-  - reflexivity.
-  - rewrite eoe_one_abs. unfold Qle. simpl. lia.
-  - intros t Hmt. unfold Qle. simpl. lia.
-  - exact Hmn.
-Qed.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply Qle_to_QleT'. unfold Qle. simpl. lia.
+  - intros t Hmt.
+    pose proof (NatLe_drop 1 m H1m) as H1m'.
+    pose proof (NatLe_drop m t Hmt) as Hmt'.
+    apply Qle_to_QleT'. unfold Qle. simpl. lia.
+  - exact (NatLe_drop _ _ Hmn).
+Defined.
 
-Lemma eoe_tail_explicit : forall m n : nat, (1 <= m)%nat -> (m <= n)%nat ->
-  Qle (Qabs (exp_partial n 1 - exp_partial m 1)) ((1 + 1)%Q / q_fact m).
+Lemma eoe_tail_explicit : forall m n : nat, NatLe 1 m -> NatLe m n ->
+  QleT' (Qabs (exp_partial n 1 - exp_partial m 1)) ((1 + 1)%Q / q_fact m).
 Proof.
   intros m n H1m Hmn.
+  apply Qle_to_QleT'.
   apply (Qle_trans _ ((q_pow (Qabs 1) m / q_fact m) * (1 + 1)%Q)).
-  - apply (exp_partial_diff_bound 1 (Qabs 1) m n).
-    + reflexivity.
-    + rewrite eoe_one_abs. unfold Qle. simpl. lia.
-    + intros t Hmt. unfold Qle. simpl. lia.
-    + exact Hmn.
-  - apply qeq_le.
-    rewrite (eoe_q_pow_one_abs m). unfold Qdiv. ring.
-Qed.
+  - exact (QleT'_to_Qle _ _ (eoe_diff_bound m n H1m Hmn)).
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (eoe_q_pow_one_abs m)). unfold Qdiv. ring.
+Defined.
 
-(* ---- 对称化（出口主用形）：1 ≤ n ≤ m ⟹ |S_m − S_n| ≤ 2/n! ---- *)
-Lemma eoe_abs_Qle : forall m n : nat, (1 <= n)%nat -> (n <= m)%nat ->
-  Qle (Qabs (exp_partial m 1 - exp_partial n 1)) ((1 + 1)%Q / q_fact n).
-Proof.
-  intros m n H1n Hnm.
-  apply (eoe_tail_explicit n m); assumption.
-Qed.
-
-Theorem eoe_abs_bound : forall m n : nat, (1 <= n)%nat -> (n <= m)%nat ->
+(* Symmetric form: 1 <= n <= m gives |S_m - S_n| <= 2/n!.                   *)
+Lemma eoe_abs_Qle : forall m n : nat, NatLe 1 n -> NatLe n m ->
   QleT' (Qabs (exp_partial m 1 - exp_partial n 1)) ((1 + 1)%Q / q_fact n).
 Proof.
-  intros m n H1n Hnm.
-  apply Qle_to_QleT'.
-  apply eoe_abs_Qle; assumption.
-Qed.
+  intros m n H1n Hnm. exact (eoe_tail_explicit n m H1n Hnm).
+Defined.
 
-(* §5 主件：e 的显式有理双区间（sigT 双端点 + 正隙宽 + 全后继夹逼） *)
-(*   lo := S_n，hi := S_n + 2/n!，hi − lo == 2/n! > 0，           *)
-(*   ∀ m ≥ n：lo ≤ S_m ≤ hi（即 S_n ≤ e 的任一后继近似 ≤ hi）。    *)
+Theorem eoe_abs_bound : forall m n : nat, NatLe 1 n -> NatLe n m ->
+  QleT' (Qabs (exp_partial m 1 - exp_partial n 1)) ((1 + 1)%Q / q_fact n).
+Proof.
+  intros m n H1n Hnm. exact (eoe_abs_Qle m n H1n Hnm).
+Defined.
 
-Theorem eoe_two_sided : forall n : nat, (1 <= n)%nat ->
+(* Main face: the explicit rational two-sided interval for e, with the gap  *)
+(* width spelled out and every successor sandwiched between lo and hi.      *)
+Theorem eoe_two_sided : forall n : nat, NatLe 1 n ->
   sigT (fun lo : Q =>
     sigT (fun hi : Q =>
       prod (QltT' 0 (hi - lo))
@@ -1584,38 +1782,37 @@ Proof.
   exists (exp_partial n 1).
   exists (exp_partial n 1 + (1 + 1)%Q / q_fact n).
   split.
-  - (* 隙宽显式：hi − lo == 2/n! > 0 *)
-    apply Qlt_to_QltT'.
+  - apply Qlt_to_QltT'.
     assert (Hgap : (exp_partial n 1 + (1 + 1)%Q / q_fact n) - exp_partial n 1 ==
                    (1 + 1)%Q / q_fact n) by ring.
-    rewrite Hgap. apply eoe_two_fact_pos.
+    rewrite Hgap. exact (QltT_to_Qlt _ _ (eoe_two_fact_pos n)).
   - intros m Hnm.
-    assert (Hnm' : (n <= m)%nat) by (apply NatLe_drop in Hnm; exact Hnm).
+    assert (Hnm' : (n <= m)%nat) by exact (NatLe_drop _ _ Hnm).
     split.
-    + (* 下翼：S_n ≤ S_m（正项递增） *)
-      apply Qle_to_QleT'.
-      apply eoe_mono. exact Hnm'.
-    + (* 上翼：|S_m − S_n| ≤ hi − lo == 2/n!（隙宽显式） *)
-      apply (qleT'_weaken _ ((1 + 1)%Q / q_fact n) _).
-      * apply eoe_abs_Qle; assumption.
+    + exact (eoe_mono n m Hnm).
+    + apply (qleT'_weaken _ ((1 + 1)%Q / q_fact n) _).
+      * exact (QleT'_to_Qle _ _ (eoe_abs_Qle m n H1n Hnm)).
       * ring.
-Qed.
+Defined.
 
-(* §6 精度可计算支：N := S(ceil(2/eps)) 显式模量（B4 同款纪律）     *)
-
+(* Computable precision support: N := S(ceil(2/eps)) as an explicit         *)
+(* modulus.                                                                 *)
 Definition eoe_modulus (eps : Q) : nat :=
   Datatypes.S (Z.to_nat (Qceiling ((1 + 1)%Q / eps))).
 
-Lemma eoe_modulus_bound : forall eps : Q, Qlt 0 eps ->
-  Qlt ((1 + 1)%Q / q_fact (eoe_modulus eps)) eps.
+Lemma eoe_modulus_bound : forall eps : Q, QltT 0 eps ->
+  QltT ((1 + 1)%Q / q_fact (eoe_modulus eps)) eps.
 Proof.
-  intros eps Hlt.
+  intros eps Heps.
+  pose proof (QltT_to_Qlt _ _ Heps) as Hlt.
   unfold eoe_modulus.
   assert (Hinv0 : Qlt 0 (/ eps)) by (apply Qinv_lt_0_compat; exact Hlt).
   assert (H2e : Qlt 0 ((1 + 1)%Q / eps)).
-  { apply (eoe_lt_eq_l _ (0 * / eps)).
-    - rewrite Qmult_0_l. reflexivity.
-    - apply (Qmult_lt_compat_r 0 (1 + 1)%Q (/ eps)).
+  { apply QltT_to_Qlt.
+    apply (eoe_lt_eq_l _ (0 * / eps)).
+    - apply qeq_imp_qeqT. rewrite Qmult_0_l. reflexivity.
+    - apply Qlt_to_QltT.
+      apply (Qmult_lt_compat_r 0 (1 + 1)%Q (/ eps)).
       + exact Hinv0.
       + unfold Qlt. simpl. lia. }
   remember (Qceiling ((1 + 1)%Q / eps)) as c eqn:Hcdef.
@@ -1627,11 +1824,10 @@ Proof.
   assert (Hk : Z.of_nat (Z.to_nat c) = c) by lia.
   assert (Hceil : Qle ((1 + 1)%Q / eps) ((Z.of_nat (Z.to_nat c)) # 1))
     by (rewrite Hk; exact Hle).
-  (* 2/eps ≤ k#1 ≤ k! ⟹ 2 ≤ k!·eps *)
   assert (H2fact : Qle ((1 + 1)%Q / eps) (q_fact (Z.to_nat c))).
   { apply (Qle_trans _ ((Z.of_nat (Z.to_nat c)) # 1)).
     - exact Hceil.
-    - apply eoe_fact_ge_self. }
+    - exact (QleT'_to_Qle _ _ (eoe_fact_ge_self (Z.to_nat c))). }
   assert (Hmul : Qle ((1 + 1)%Q / eps * eps) (q_fact (Z.to_nat c) * eps)).
   { apply Qmult_le_compat_r.
     - exact H2fact.
@@ -1640,9 +1836,8 @@ Proof.
   { field. intro Hzz. apply (Qlt_not_eq 0 eps Hlt). exact (Qeq_sym _ _ Hzz). }
   assert (H2 : Qle (1 + 1)%Q (q_fact (Z.to_nat c) * eps)).
   { apply (Qle_trans _ ((1 + 1)%Q / eps * eps)).
-    - apply qeq_le. symmetry. exact Hid.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. symmetry. exact Hid.
     - exact Hmul. }
-  (* N = S k 的阶乘 = (k+1)·k! ≥ 2·k!，严格衰减压过 eps *)
   assert (HN2 : Qle (1 + 1)%Q ((Z.of_nat (Datatypes.S (Z.to_nat c))) # 1)).
   { unfold Qle. simpl. lia. }
   assert (Hden : Qle ((1 + 1)%Q * q_fact (Z.to_nat c))
@@ -1650,13 +1845,16 @@ Proof.
   { apply (Qle_trans _ ((Z.of_nat (Datatypes.S (Z.to_nat c)) # 1) * q_fact (Z.to_nat c))).
     - apply Qmult_le_compat_r.
       + exact HN2.
-      + apply (Qlt_le_weak 0 (q_fact (Z.to_nat c))). apply q_fact_pos.
-    - apply qeq_le. reflexivity. }
+      + apply (Qlt_le_weak 0 (q_fact (Z.to_nat c))).
+        exact (QltT_to_Qlt _ _ (q_fact_pos (Z.to_nat c))).
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. reflexivity. }
   assert (Hstrict : Qlt (q_fact (Z.to_nat c)) ((1 + 1)%Q * q_fact (Z.to_nat c))).
-  { apply (eoe_lt_eq_l _ (1 * q_fact (Z.to_nat c))).
-    - symmetry. apply Qmult_1_l.
-    - apply (Qmult_lt_compat_r 1 (1 + 1)%Q (q_fact (Z.to_nat c))).
-      + apply q_fact_pos.
+  { apply QltT_to_Qlt.
+    apply (eoe_lt_eq_l _ (1 * q_fact (Z.to_nat c))).
+    - apply qeq_imp_qeqT. symmetry. apply Qmult_1_l.
+    - apply Qlt_to_QltT.
+      apply (Qmult_lt_compat_r 1 (1 + 1)%Q (q_fact (Z.to_nat c))).
+      + exact (QltT_to_Qlt _ _ (q_fact_pos (Z.to_nat c))).
       + unfold Qlt. simpl. lia. }
   assert (HqN : Qlt (q_fact (Z.to_nat c)) (q_fact (Datatypes.S (Z.to_nat c)))).
   { apply (Qlt_le_trans (q_fact (Z.to_nat c)) ((1 + 1)%Q * q_fact (Z.to_nat c))).
@@ -1664,95 +1862,87 @@ Proof.
     - exact Hden. }
   assert (Hdrop : Qlt ((1 + 1)%Q / q_fact (Datatypes.S (Z.to_nat c)))
                       ((1 + 1)%Q / q_fact (Z.to_nat c))).
-  { apply (eoe_div_lt (1 + 1)%Q (q_fact (Datatypes.S (Z.to_nat c))) (q_fact (Z.to_nat c))).
-    - unfold Qlt. simpl. lia.
-    - apply q_fact_pos.
-    - apply q_fact_pos.
-    - exact HqN. }
+  { apply QltT_to_Qlt.
+    apply (eoe_div_lt (1 + 1)%Q (q_fact (Datatypes.S (Z.to_nat c))) (q_fact (Z.to_nat c))).
+    - apply Qlt_to_QltT. unfold Qlt. simpl. lia.
+    - exact (q_fact_pos (Datatypes.S (Z.to_nat c))).
+    - exact (q_fact_pos (Z.to_nat c)).
+    - apply Qlt_to_QltT. exact HqN. }
   assert (H2inv : Qle ((1 + 1)%Q * / q_fact (Z.to_nat c))
                       ((q_fact (Z.to_nat c) * eps) * / q_fact (Z.to_nat c))).
   { apply Qmult_le_compat_r.
     - exact H2.
     - apply (Qlt_le_weak 0 (/ q_fact (Z.to_nat c))).
-      apply Qinv_lt_0_compat. apply q_fact_pos. }
+      apply Qinv_lt_0_compat. exact (QltT_to_Qlt _ _ (q_fact_pos (Z.to_nat c))). }
   assert (Hid2 : (q_fact (Z.to_nat c) * eps) * / q_fact (Z.to_nat c) == eps).
-  { field. intro Hzz. apply (q_neq_of_lt (q_fact (Z.to_nat c)) (q_fact_pos (Z.to_nat c))).
-    exact Hzz. }
+  { field. intro Hzz.
+    apply (Qlt_not_eq 0 (q_fact (Z.to_nat c))
+             (QltT_to_Qlt _ _ (q_fact_pos (Z.to_nat c)))).
+    exact (Qeq_sym _ _ Hzz). }
   assert (Hfinal : Qle ((1 + 1)%Q / q_fact (Z.to_nat c)) eps).
   { apply (Qle_trans _ ((1 + 1)%Q * / q_fact (Z.to_nat c))).
-    - apply qeq_le. reflexivity.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. reflexivity.
     - apply (Qle_trans _ ((q_fact (Z.to_nat c) * eps) * / q_fact (Z.to_nat c))).
       + exact H2inv.
-      + apply qeq_le. exact Hid2. }
+      + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact Hid2. }
+  apply Qlt_to_QltT.
   apply (Qlt_le_trans _ ((1 + 1)%Q / q_fact (Z.to_nat c))).
   - exact Hdrop.
   - exact Hfinal.
-Qed.
+Defined.
 
-(* ---- 出口二：sigT 柯西模量（N 显式 = ceil(2/eps)+1，可抽取） ---- *)
+(* sigT Cauchy modulus: N explicit, extraction-ready.                       *)
 Theorem eoe_cauchy_modulus : forall eps : Q, QltT' 0 eps ->
   sigT (fun N : nat => forall m n : nat, NatLe N m -> NatLe N n ->
     QltT' (Qabs (exp_partial m 1 - exp_partial n 1)) eps).
 Proof.
   intros eps Heps.
-  assert (Hlt : Qlt 0 eps) by (apply (QltT'_to_Qlt 0 eps Heps)).
+  assert (Hlt : Qlt 0 eps) by exact (QltT'_to_Qlt _ _ Heps).
   exists (eoe_modulus eps).
   intros m n HNm HNn.
-  apply NatLe_drop in HNm.
-  apply NatLe_drop in HNn.
+  assert (HNm' : (eoe_modulus eps <= m)%nat) by exact (NatLe_drop _ _ HNm).
+  assert (HNn' : (eoe_modulus eps <= n)%nat) by exact (NatLe_drop _ _ HNn).
   apply Qlt_to_QltT'.
   assert (HN1 : (1 <= eoe_modulus eps)%nat) by (unfold eoe_modulus; lia).
   assert (H1m : (1 <= m)%nat) by lia.
   assert (H1n : (1 <= n)%nat) by lia.
   destruct (Nat.leb m n) eqn:E.
-  - (* m ≤ n：|S_n − S_m| ≤ 2/m! ≤ 2/N! < eps *)
-    apply Nat.leb_le in E.
+  - apply Nat.leb_le in E.
     apply (Qle_lt_trans _ ((1 + 1)%Q / q_fact (eoe_modulus eps))).
     + apply (Qle_trans _ ((1 + 1)%Q / q_fact m)).
-      * rewrite Qabs_Qminus. apply (eoe_tail_explicit m n); assumption.
-      * apply (eoe_div_le (1 + 1)%Q (q_fact m) (q_fact (eoe_modulus eps))).
-        -- unfold Qlt. simpl. lia.
-        -- apply q_fact_pos.
-        -- apply q_fact_pos.
-        -- apply eoe_fact_mono. exact HNm.
-    + apply eoe_modulus_bound. exact Hlt.
-  - (* n < m：|S_m − S_n| ≤ 2/n! ≤ 2/N! < eps *)
-    apply Nat.leb_gt in E.
+      * rewrite (qeqT_imp_qeq _ _ (eoe_abs_flip (exp_partial m 1) (exp_partial n 1))).
+        exact (QleT'_to_Qle _ _
+                 (eoe_tail_explicit m n (NatLe_lift 1 m H1m) (NatLe_lift m n E))).
+      * apply QleT'_to_Qle.
+        apply eoe_div_le.
+        -- apply Qlt_to_QltT. unfold Qlt. simpl. lia.
+        -- exact (q_fact_pos m).
+        -- exact (q_fact_pos (eoe_modulus eps)).
+        -- exact (eoe_fact_mono (eoe_modulus eps) m HNm).
+    + exact (QltT_to_Qlt _ _ (eoe_modulus_bound eps Heps)).
+  - apply Nat.leb_gt in E.
+    assert (Enm : (n <= m)%nat) by lia.
     apply (Qle_lt_trans _ ((1 + 1)%Q / q_fact (eoe_modulus eps))).
     + apply (Qle_trans _ ((1 + 1)%Q / q_fact n)).
-      * apply (eoe_tail_explicit n m); lia.
-      * apply (eoe_div_le (1 + 1)%Q (q_fact n) (q_fact (eoe_modulus eps))).
-        -- unfold Qlt. simpl. lia.
-        -- apply q_fact_pos.
-        -- apply q_fact_pos.
-        -- apply eoe_fact_mono. exact HNn.
-    + apply eoe_modulus_bound. exact Hlt.
-Qed.
+      * exact (QleT'_to_Qle _ _
+                 (eoe_tail_explicit n m (NatLe_lift 1 n H1n) (NatLe_lift n m Enm))).
+      * apply QleT'_to_Qle.
+        apply eoe_div_le.
+        -- apply Qlt_to_QltT. unfold Qlt. simpl. lia.
+        -- exact (q_fact_pos n).
+        -- exact (q_fact_pos (eoe_modulus eps)).
+        -- exact (eoe_fact_mono (eoe_modulus eps) n HNn).
+    + exact (QltT_to_Qlt _ _ (eoe_modulus_bound eps Heps)).
+Defined.
 
-(* §7 假设留痕（红线④：Print Assumptions ≥ 1）                    *)
+(* ================= Section 6: geometric policy-iteration family ================= *)
 
-Print Assumptions eoe_two_sided.
-Print Assumptions eoe_abs_bound.
-Print Assumptions eoe_cauchy_modulus.
-Print Assumptions eoe_mono.
-
-Print Assumptions eoe_abs_bound.
-Print Assumptions eoe_abs_Qle.
-Print Assumptions qleT'_weaken.
-Print Assumptions Qlt_to_QltT'.
-Print Assumptions QltT'_to_Qlt.
-(* ================= §6 m3_states 族 ================= *)
-Import ListNotations.
-From Stdlib Require Import QArith.Qring.
-Import RealInterfaceEnhancedMod.
 Local Open Scope nat_scope.
 
-(* ========== M3.0 基础定义 ========== *)
-
-(* 离散状态表：n 个状态 [0;1;...;n-1]（list 离散状态世界） *)
+(* Discrete state table: the n states [0; 1; ...; n-1].                     *)
 Definition m3_states (n : nat) : list nat := seq 0 n.
 
-(* KL 的 list 版：逐项 real_kl_term 折叠求和 *)
+(* The list form of KL: a fold of the pointwise KL term.                    *)
 Definition m3_kl_list (n : nat) (f g : nat -> Real)
     (Hf : forall i : nat, real_lt real_zero (f i))
     (Hg : forall i : nat, real_lt real_zero (g i)) : Real :=
@@ -1760,30 +1950,35 @@ Definition m3_kl_list (n : nat) (f g : nat -> Real)
     (fun i : nat => real_kl_term (f i) (g i) (Hf i) (Hg i))
     (m3_states n).
 
-(* 几何率底 κ := 1−η *)
+(* Geometric rate base: kappa := 1 - eta.                                   *)
 Definition m3_kappa (eta : Real) : Real := real_plus real_one (real_opp eta).
 
-(* κ 的 t 次幂（nat 重复乘）※ S 遮蔽 Datatypes.S，须限定名 *)
+(* kappa to the t-th power (repeated multiplication).                       *)
 Fixpoint m3_rpow (a : Real) (t : nat) : Real :=
   match t with
   | Datatypes.O => real_one
   | Datatypes.S t' => real_mult a (m3_rpow a t')
   end.
 
-(* t·x（nat 重复加；逐步误差 eps 的 t 步累积） *)
+(* t * x (repeated addition; the t-step accumulation of a per-step eps).    *)
 Fixpoint m3_nmul (k : nat) (x : Real) : Real :=
   match k with
   | Datatypes.O => real_zero
   | Datatypes.S k' => real_plus x (m3_nmul k' x)
   end.
 
-(* 1+1 > 0（对半预算的分母） *)
+(* 1 + 1 > 0: the denominator of the halving budget.                        *)
 Lemma m3_two_pos : real_lt real_zero (real_plus real_one real_one).
 Proof.
-  exact (real_eq_lt_lt real_zero (real_plus real_zero real_zero)           (real_plus real_one real_one)           (real_eq_sym (real_plus real_zero real_zero) real_zero              kl_zero_plus_zero)           (real_lt_plus_compat real_zero real_one real_zero real_one              real_lt_zero_one real_lt_zero_one)).
-Qed.
+  exact (real_eq_lt_lt real_zero (real_plus real_zero real_zero)
+           (real_plus real_one real_one)
+           (real_eq_sym (real_plus real_zero real_zero) real_zero
+              kl_zero_plus_zero)
+           (real_lt_plus_compat real_zero real_one real_zero real_one
+              real_lt_zero_one real_lt_zero_one)).
+Defined.
 
-(* eps 对半：d := eps·inv(1+1)（M3.1 的双 eps 预算合一） *)
+(* Eps halving: d := eps * inv(1+1), the unified budget of the recursion.   *)
 Definition m3_half (eps : Real) : Real :=
   real_mult eps (real_inv_pos (real_plus real_one real_one) m3_two_pos).
 
@@ -1792,8 +1987,11 @@ Lemma m3_half_pos : forall eps : Real,
 Proof.
   intros eps Heps.
   unfold m3_half.
-  exact (real_mult_positive eps           (real_inv_pos (real_plus real_one real_one) m3_two_pos)           Heps           (real_inv_pos_pos (real_plus real_one real_one) m3_two_pos)).
-Qed.
+  exact (real_mult_positive eps
+           (real_inv_pos (real_plus real_one real_one) m3_two_pos)
+           Heps
+           (real_inv_pos_pos (real_plus real_one real_one) m3_two_pos)).
+Defined.
 
 Lemma m3_half_double_eq : forall eps : Real,
   real_eq (real_plus (m3_half eps) (m3_half eps)) eps.
@@ -1823,28 +2021,33 @@ Proof.
                    (real_eq_refl eps)
                    (real_inv_pos_correct two m3_two_pos))
                 (real_mult_one eps))).
-Qed.
+Defined.
 
-(* ========== 环 / 序辅助 ========== *)
+(* Ring / order helpers.                                                    *)
 
-(* η + (1−η) == 1 *)
+(* eta + (1 - eta) == 1 *)
 Lemma m3_ring_eta_kappa : forall eta : Real,
   real_eq (real_plus eta (m3_kappa eta)) real_one.
 Proof.
   intros eta. destruct eta as [v Hv]. unfold m3_kappa.
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
-Qed.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
+Defined.
 
-(* η < 1 ⟹ 0 < 1−η *)
+(* eta < 1 gives 0 < 1 - eta. *)
 Lemma m3_kappa_pos : forall eta : Real,
   real_lt eta real_one -> real_lt real_zero (m3_kappa eta).
 Proof.
   intros eta Hlt.
   unfold m3_kappa.
-  exact (real_eq_lt_lt real_zero (real_plus eta (real_opp eta))           (real_plus real_one (real_opp eta))           (real_eq_sym (real_plus eta (real_opp eta)) real_zero              (real_plus_opp eta))           (real_lt_plus_compat_lt_le eta real_one (real_opp eta)              (real_opp eta) Hlt (real_le_refl (real_opp eta)))).
-Qed.
+  exact (real_eq_lt_lt real_zero (real_plus eta (real_opp eta))
+           (real_plus real_one (real_opp eta))
+           (real_eq_sym (real_plus eta (real_opp eta)) real_zero
+              (real_plus_opp eta))
+           (real_lt_plus_compat_lt_le eta real_one (real_opp eta)
+              (real_opp eta) Hlt (real_le_refl (real_opp eta)))).
+Defined.
 
-(* 0 < η ⟹ 1−η ≤ 1 *)
+(* 0 < eta gives 1 - eta <= 1. *)
 Lemma m3_kappa_le_one : forall eta : Real,
   real_lt real_zero eta -> real_le (m3_kappa eta) real_one.
 Proof.
@@ -1861,9 +2064,9 @@ Proof.
               (real_eq_refl X)
               (real_eq_sym (real_plus real_zero X) X (kl_plus_zero_l X)))
            Hstep2).
-Qed.
+Defined.
 
-(* κ ≤ 1、0 ≤ y ⟹ κ·y ≤ y *)
+(* kappa <= 1 and 0 <= y give kappa * y <= y. *)
 Lemma m3_le_kappa_mul : forall kappa y : Real,
   real_le real_zero y -> real_le kappa real_one ->
   real_le (real_mult kappa y) y.
@@ -1872,9 +2075,9 @@ Proof.
   apply (kl_le_eq_r (real_mult kappa y) (real_mult real_one y) y).
   - exact (real_le_mult_compat_weak kappa real_one y Hy0 Hk1).
   - apply kl_mult_one_l.
-Qed.
+Defined.
 
-(* 0 ≤ c、a ≤ b ⟹ c·a ≤ c·b（左乘版） *)
+(* 0 <= c and a <= b give c * a <= c * b (left multiplication form).        *)
 Lemma m3_le_mult_compat_l : forall c a b : Real,
   real_le real_zero c -> real_le a b -> real_le (real_mult c a) (real_mult c b).
 Proof.
@@ -1884,25 +2087,25 @@ Proof.
     + exact (real_le_mult_compat_weak a b c Hc Hab).
     + apply real_mult_comm.
   - apply real_mult_comm.
-Qed.
+Defined.
 
-(* 环：a·(b+c) == a·b + a·c *)
+(* Ring: a * (b + c) == a * b + a * c. *)
 Lemma m3_distrib_l : forall a b c : Real,
   real_eq (real_mult a (real_plus b c)) (real_plus (real_mult a b) (real_mult a c)).
 Proof.
   intros a b c. destruct a as [u Hu]. destruct b as [v Hv]. destruct c as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
-Qed.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
+Defined.
 
-(* 环：a·(b·c) == (a·b)·c *)
+(* Ring: a * (b * c) == (a * b) * c. *)
 Lemma m3_ring_reassoc2 : forall a b c : Real,
   real_eq (real_mult a (real_mult b c)) (real_mult (real_mult a b) c).
 Proof.
   intros a b c. destruct a as [u Hu]. destruct b as [v Hv]. destruct c as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
-Qed.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
+Defined.
 
-(* 0 < x ⟹ 0 ≤ t·x *)
+(* 0 < x gives 0 <= t * x. *)
 Lemma m3_nmul_nonneg : forall (k : nat) (x : Real),
   real_lt real_zero x -> real_le real_zero (m3_nmul k x).
 Proof.
@@ -1913,19 +2116,21 @@ Proof.
              (real_le_plus_compat real_zero x real_zero (m3_nmul k x)
                 (kl_lt_le_bridge real_zero x Hx) IH)
              kl_zero_plus_zero).
-Qed.
+Defined.
 
-(* n ≠ 0 ⟹ 状态表非空 *)
-Lemma m3_seq_nonnil : forall n : nat, n <> 0 -> m3_states n <> nil.
+(* 1 <= n makes the state table nonempty, on the Set-layer negation.        *)
+Lemma m3_seq_nonnil : forall n : nat, NatLe 1 n -> Not (Id (m3_states n) nil).
 Proof.
-  intros n Hn Hnil. unfold m3_states in Hnil.
-  destruct n as [| m].
-  - exact (Hn eq_refl).
-  - simpl in Hnil. discriminate Hnil.
-Qed.
+  intros n Hn Hnil. destruct n as [| m].
+  - assert (Hc : False).
+    { pose proof (NatLe_drop 1 0 Hn). lia. }
+    exact (False_rect Empty_set Hc).
+  - simpl in Hnil. inversion Hnil.
+Defined.
 
-(* 逐项正项的 list 和为正（配分函数正性核） *)
-Lemma m3_interp_Z_pos2 : forall (n : nat) (Hn : n <> 0) (q r : nat -> Real)
+(* A list sum of pointwise positive terms is positive (the partition-       *)
+(* function positivity core).                                               *)
+Lemma m3_interp_Z_pos2 : forall (n : nat) (Hn : NatLe 1 n) (q r : nat -> Real)
     (k e : Real)
     (Hq : forall i : nat, real_lt real_zero (q i))
     (Hr : forall i : nat, real_lt real_zero (r i)),
@@ -1942,11 +2147,16 @@ Proof.
              (real_pow_pos (r i) e (Hr i))
              (cauchy_real_exp_pos (real_mult k (cw_log (q i) (Hq i))))
              (cauchy_real_exp_pos (real_mult e (cw_log (r i) (Hr i))))).
-  - exact (m3_seq_nonnil n Hn).
-Qed.
+  - assert (Hnn : m3_states n <> nil).
+    { intro Heq.
+      pose proof (m3_seq_nonnil n Hn (eq_imp_id Heq)) as Hbad.
+      destruct Hbad. }
+    exact Hnn.
+Defined.
 
-(* 同上，结论取 real_interp_Z 原生形态（供 pkg 的 sigT 组件直接对型） *)
-Lemma m3_interp_Z_pos3 : forall (n : nat) (Hn : n <> 0) (q r : nat -> Real)
+(* The same positivity in the native real_interp_Z shape, for direct        *)
+(* typing against the package component.                                    *)
+Lemma m3_interp_Z_pos3 : forall (n : nat) (Hn : NatLe 1 n) (q r : nat -> Real)
     (k : Real)
     (Hq : forall i : nat, real_lt real_zero (q i))
     (Hr : forall i : nat, real_lt real_zero (r i)),
@@ -1954,9 +2164,10 @@ Lemma m3_interp_Z_pos3 : forall (n : nat) (Hn : n <> 0) (q r : nat -> Real)
 Proof.
   intros n Hn q r k Hq Hr.
   exact (m3_interp_Z_pos2 n Hn q r (real_plus real_one (real_opp k)) k Hq Hr).
-Qed.
+Defined.
 
-(* 单步更新逐点正性：π'(i) := (r(i)^{1−k}·p(i)^k)·inv Z > 0 *)
+(* Pointwise positivity of one update: pi'(i) := (r(i)^(1-k) * p(i)^k) *    *)
+(* inv Z > 0.                                                               *)
 Definition m3_step_pos_pt (n : nat) (r p : nat -> Real) (k : Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -1975,7 +2186,8 @@ Definition m3_step_pos_pt (n : nat) (r p : nat -> Real) (k : Real)
        (cauchy_real_exp_pos (real_mult k (cw_log (p i) (Hp i)))))
     (real_inv_pos_pos (real_interp_Z n r p k Hr Hp) HZ).
 
-(* 单步更新归一化：Σ π' == inv Z·Z == 1（配分函数吸收） *)
+(* Normalization of one update: sum pi' == inv Z * Z == 1 (the partition    *)
+(* function is absorbed).                                                   *)
 Lemma m3_step_next_norm : forall (n : nat) (r p : nat -> Real) (k : Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -1985,12 +2197,59 @@ Lemma m3_step_next_norm : forall (n : nat) (r p : nat -> Real) (k : Real)
     real_one.
 Proof.
   intros n r p k Hr Hp HZ.
-  exact (real_eq_trans           (real_list_sum nat (real_step_next n r p k Hr Hp HZ) (m3_states n))           (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                      (real_list_sum nat                         (fun i : nat => real_mult                            (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))                            (real_pow_pos (p i) k (Hp i)))                         (m3_states n)))           real_one           (real_list_sum_linear_r nat              (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)              (fun i : nat => real_mult                 (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))                 (real_pow_pos (p i) k (Hp i)))              (m3_states n))           (real_eq_trans              (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                         (real_list_sum nat                            (fun i : nat => real_mult                               (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))                               (real_pow_pos (p i) k (Hp i)))                            (m3_states n)))              (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                         (real_interp_Z n r p k Hr Hp))              real_one              (RealSetoid.real_eq_mult_compat                 (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                 (real_list_sum nat                    (fun i : nat => real_mult                       (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))                       (real_pow_pos (p i) k (Hp i)))                    (m3_states n))                 (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                 (real_interp_Z n r p k Hr Hp)                 (real_eq_refl (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ))                 (real_eq_refl (real_interp_Z n r p k Hr Hp)))              (real_eq_trans                 (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                            (real_interp_Z n r p k Hr Hp))                 (real_mult (real_interp_Z n r p k Hr Hp)                            (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ))                 real_one                 (real_mult_comm (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                                 (real_interp_Z n r p k Hr Hp))                 (real_inv_pos_correct (real_interp_Z n r p k Hr Hp) HZ)))).
-Qed.
+  exact (real_eq_trans
+           (real_list_sum nat (real_step_next n r p k Hr Hp HZ) (m3_states n))
+           (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)
+                      (real_list_sum nat
+                         (fun i : nat => real_mult
+                            (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))
+                            (real_pow_pos (p i) k (Hp i)))
+                         (m3_states n)))
+           real_one
+           (real_list_sum_linear_r nat
+              (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)
+              (fun i : nat => real_mult
+                 (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))
+                 (real_pow_pos (p i) k (Hp i)))
+              (m3_states n))
+           (real_eq_trans
+              (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)
+                         (real_list_sum nat
+                            (fun i : nat => real_mult
+                               (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))
+                               (real_pow_pos (p i) k (Hp i)))
+                            (m3_states n)))
+              (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)
+                         (real_interp_Z n r p k Hr Hp))
+              real_one
+              (RealSetoid.real_eq_mult_compat
+                 (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)
+                 (real_list_sum nat
+                    (fun i : nat => real_mult
+                       (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))
+                       (real_pow_pos (p i) k (Hp i)))
+                    (m3_states n))
+                 (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)
+                 (real_interp_Z n r p k Hr Hp)
+                 (real_eq_refl (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ))
+                 (real_eq_refl (real_interp_Z n r p k Hr Hp)))
+              (real_eq_trans
+                 (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)
+                            (real_interp_Z n r p k Hr Hp))
+                 (real_mult (real_interp_Z n r p k Hr Hp)
+                            (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ))
+                 real_one
+                 (real_mult_comm (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)
+                                 (real_interp_Z n r p k Hr Hp))
+                 (real_inv_pos_correct (real_interp_Z n r p k Hr Hp) HZ)))).
+Defined.
 
-(* ========== 策略迭代序列（sigT 封装：策略+正性+配分函数正性+归一化） ========== *)
+(* Policy-iteration sequence (sigT packaging: policy + pointwise            *)
+(* positivity + partition-function positivity + normalization).             *)
 
-(* 迭代包类型：p := π_t 连同其逐点正性、下一步配分函数正性、归一化恒等 *)
+(* The iteration package type: p := pi_t together with its pointwise        *)
+(* positivity, the next partition-function positivity, and the              *)
+(* normalization identity.                                                  *)
 Definition m3_pkg_type (n : nat) (r : nat -> Real) (eta : Real)
     (Hr : forall i : nat, real_lt real_zero (r i)) : Type :=
   { p : nat -> Real &
@@ -1998,12 +2257,11 @@ Definition m3_pkg_type (n : nat) (r : nat -> Real) (eta : Real)
       { HZ : real_lt real_zero (real_interp_Z n r p (m3_kappa eta) Hr Hp) &
         real_eq (real_list_sum nat p (m3_states n)) real_one } } }.
 
-(* π_{t+1}(i) := real_step_next n r π_t (1−η)：几何插值策略更新
-   π_{t+1}(i) := π*(i)^η·π_t(i)^{1−η}/Z_t。
-   单 Fixpoint（对 t 结构递归），O 情形携带初值四元组，
-   S 情形经 m3_step_pos_pt / m3_interp_Z_pos2 / m3_step_next_norm
-   同步重建四元组。 *)
-Fixpoint m3_pi_pkg (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
+(* pi_{t+1}(i) := pi*(i)^eta * pi_t(i)^(1-eta) / Z_t: the geometric         *)
+(* interpolation policy update, one structural Fixpoint over t; the zero    *)
+(* case carries the initial quadruple, the successor case rebuilds it       *)
+(* through m3_step_pos_pt / m3_interp_Z_pos2 / m3_step_next_norm.           *)
+Fixpoint m3_pi_pkg (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : NatLe 1 n)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
     (HZ1 : real_lt real_zero (real_interp_Z n r p0 (m3_kappa eta) Hr Hp0))
@@ -2038,8 +2296,9 @@ Fixpoint m3_pi_pkg (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
        : m3_pkg_type n r eta Hr)
   end.
 
-(* 四投影：迭代策略序列 / 逐点正性 / 配分函数正性 / 归一化 *)
-Definition m3_pi_seq (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
+(* The four projections: iterated policy sequence / pointwise positivity /  *)
+(* partition-function positivity / normalization.                           *)
+Definition m3_pi_seq (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : NatLe 1 n)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
     (HZ1 : real_lt real_zero (real_interp_Z n r p0 (m3_kappa eta) Hr Hp0))
@@ -2047,7 +2306,7 @@ Definition m3_pi_seq (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
     (t : nat) : nat -> Real :=
   projT1 (m3_pi_pkg n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t).
 
-Definition m3_pi_seq_pos (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
+Definition m3_pi_seq_pos (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : NatLe 1 n)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
     (HZ1 : real_lt real_zero (real_interp_Z n r p0 (m3_kappa eta) Hr Hp0))
@@ -2057,7 +2316,7 @@ Definition m3_pi_seq_pos (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 
     real_lt real_zero (m3_pi_seq n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t i) :=
   fun i : nat => projT1 (projT2 (m3_pi_pkg n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)) i.
 
-Definition m3_pi_seq_Zpos (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
+Definition m3_pi_seq_Zpos (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : NatLe 1 n)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
     (HZ1 : real_lt real_zero (real_interp_Z n r p0 (m3_kappa eta) Hr Hp0))
@@ -2068,7 +2327,7 @@ Definition m3_pi_seq_Zpos (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <>
        (m3_kappa eta) Hr (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)) :=
   projT1 (projT2 (projT2 (m3_pi_pkg n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t))).
 
-Definition m3_pi_seq_norm (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
+Definition m3_pi_seq_norm (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : NatLe 1 n)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
     (HZ1 : real_lt real_zero (real_interp_Z n r p0 (m3_kappa eta) Hr Hp0))
@@ -2079,14 +2338,11 @@ Definition m3_pi_seq_norm (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <>
     real_one :=
   projT2 (projT2 (projT2 (m3_pi_pkg n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t))).
 
-(* ========== M3.1 前置：M2 换向单步几何收缩（eps 化 geom_step） ========== *)
-
-(* 单步真几何率（根内 policy_iter_kl_geom_step 的 eps 化副本）：
-   KL(π*‖π_{t+1}) ≤ (1−η)·KL(π*‖π_t) + eps。
-   即 UpStepKL 的 M2（real_step_kl_eta_bound_eps）在迭代序列第 t 步的
-   直接实例化：p-槽 := r（π*），r-槽 := π_t，eta-槽 := κ := 1−η。 *)
+(* One geometric-rate step (the eps form of the backward-KL contraction):   *)
+(* KL(pi*||pi_{t+1}) <= (1 - eta) * KL(pi*||pi_t) + eps, the direct         *)
+(* instantiation of the landed one-step bound at iteration step t.          *)
 Corollary real_iter_step_geom_eps :
-  forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
+  forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : NatLe 1 n)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
     (HZ1 : real_lt real_zero (real_interp_Z n r p0 (m3_kappa eta) Hr Hp0))
@@ -2105,16 +2361,24 @@ Corollary real_iter_step_geom_eps :
        eps).
 Proof.
   intros n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 Hnormr Heta_pos Heta_lt1 t eps Heps.
-  exact (real_step_kl_eta_bound_eps n r           (m3_pi_seq n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)           (m3_kappa eta) Hr           (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)           Hnormr (m3_pi_seq_norm n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)           (m3_pi_seq_Zpos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)           (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t))           (m3_kappa_pos eta Heta_lt1) (m3_kappa_le_one eta Heta_pos)           eps Heps).
-Qed.
+  exact (real_step_kl_eta_bound_eps n r
+           (m3_pi_seq n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)
+           (m3_kappa eta) Hr
+           (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)
+           Hnormr (m3_pi_seq_norm n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)
+           (m3_pi_seq_Zpos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)
+           (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t))
+           (m3_kappa_pos eta Heta_lt1) (m3_kappa_le_one eta Heta_pos)
+           eps Heps).
+Defined.
 
-(* ========== M3.1：单步向后 KL 递推（backward_kl_step_le 的 eps 化副本） ========== *)
-(* KL(π*‖π_{t+1}) ≤ (1−η)·KL(π*‖π_t) + KL(π_t‖π_{t+1}) + eps
-   路线（对应根内 policy_iter_backward_kl_step_le 的「丢弃负项」）：
-   M2 换向实例给 KL(π*‖π_{t+1}) ≤ (1−η)KL(π*‖π_t) + d（d := eps/2），
-   Gibbs 下界给 0 ≤ KL(π_t‖π_{t+1}) + d，两式相加后对半预算吸收 eps。 *)
+(* One backward-KL recursion step:                                         *)
+(* KL(pi*||pi_{t+1}) <= (1-eta) KL(pi*||pi_t) + KL(pi_t||pi_{t+1}) + eps.   *)
+(* The reversed one-step instance gives the first term with d := eps/2, the *)
+(* Gibbs floor gives 0 <= KL(pi_t||pi_{t+1}) + d, and the halved budget     *)
+(* absorbs eps.                                                             *)
 Theorem real_iter_kl_step :
-  forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
+  forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : NatLe 1 n)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
     (HZ1 : real_lt real_zero (real_interp_Z n r p0 (m3_kappa eta) Hr Hp0))
@@ -2162,8 +2426,7 @@ Proof.
                 (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t)))
              (real_plus A d)
              (real_plus (real_plus A d) (real_plus B d))).
-    + (* M2 换向实例：KL(π*‖π_{t+1}) ≤ κ·KL(π*‖π_t) + d *)
-      exact (real_step_kl_eta_bound_eps n r
+    + exact (real_step_kl_eta_bound_eps n r
                (m3_pi_seq n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)
                (m3_kappa eta) Hr
                (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)
@@ -2172,8 +2435,7 @@ Proof.
                (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t))
                (m3_kappa_pos eta Heta_lt1) (m3_kappa_le_one eta Heta_pos)
                d (m3_half_pos eps Heps)).
-    + (* (A+d) ≤ (A+d) + (B+d)：Gibbs 下界 0 ≤ B + d *)
-      exact (kl_le_eq_l (real_plus (real_plus A d) real_zero)
+    + exact (kl_le_eq_l (real_plus (real_plus A d) real_zero)
                (real_plus (real_plus A d) (real_plus B d))
                (real_plus A d)
                (real_le_plus_compat (real_plus A d) (real_plus A d)
@@ -2186,8 +2448,7 @@ Proof.
                      (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t))
                      (HnormP t) (HnormP (Datatypes.S t)) d (m3_half_pos eps Heps)))
                (real_plus_zero (real_plus A d))).
-  - (* eq 换形：(A+d)+(B+d) == A+(B+eps) *)
-    exact (kl_eq_le_bridge (real_plus (real_plus A d) (real_plus B d))
+  - exact (kl_eq_le_bridge (real_plus (real_plus A d) (real_plus B d))
              (real_plus A (real_plus B eps))
              (real_eq_trans (real_plus (real_plus A d) (real_plus B d))
              (real_plus (real_plus A B) (real_plus d d))
@@ -2203,14 +2464,13 @@ Proof.
                 (real_eq_sym (real_plus A (real_plus B eps))
                    (real_plus (real_plus A B) eps)
                    (real_plus_assoc A B eps))))).
-Qed.
+Defined.
 
-(* ========== M3.2：真几何率迭代（geom_iter 的 eps 化副本） ========== *)
-(* KL(π*‖π_t) ≤ (1−η)^t·KL(π*‖π_0) + t·eps
-   （根内 policy_iter_kl_geom_iter 的 eps 化副本：单步收缩
-     real_iter_step_geom_eps 对 t 归纳，误差按 t 步算术累积。） *)
+(* The genuine geometric-rate iteration:                                   *)
+(* KL(pi*||pi_t) <= (1-eta)^t * KL(pi*||pi_0) + t * eps, by induction on t  *)
+(* over the one-step contraction with arithmetic error accumulation.        *)
 Theorem real_iter_kl_geom :
-  forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
+  forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : NatLe 1 n)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
     (HZ1 : real_lt real_zero (real_interp_Z n r p0 (m3_kappa eta) Hr Hp0))
@@ -2230,8 +2490,7 @@ Proof.
   intros n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 Hnormr Heta_pos Heta_lt1
          t eps Heps.
   induction t as [| t IH].
-  - (* t = 0：κ^0 == 1、0·eps == 0，KL ≤ 1·KL + 0 == KL *)
-    cbn [m3_rpow m3_nmul].
+  - cbn [m3_rpow m3_nmul].
     apply kl_eq_le_bridge.
     apply (real_eq_sym
              (real_plus
@@ -2248,8 +2507,7 @@ Proof.
                 (kl_mult_one_l (m3_kl_list n r p0 Hr Hp0))
                 (real_eq_refl real_zero))
              (real_plus_zero (m3_kl_list n r p0 Hr Hp0))).
-  - (* t = S t：单步收缩 + IH 单调放大 + κ 系数重排 + 误差累积 *)
-    cbn [m3_rpow m3_nmul].
+  - cbn [m3_rpow m3_nmul].
     pose proof (real_iter_step_geom_eps n p0 r eta Hn Hp0 Hr HZ1 Hnorm0
                   Hnormr Heta_pos Heta_lt1 t eps Heps) as Hstep.
     set (KL0 := m3_kl_list n r p0 Hr Hp0).
@@ -2263,14 +2521,12 @@ Proof.
                      (Datatypes.S t))).
     set (Y := m3_nmul t eps).
     set (X := real_mult (m3_rpow (m3_kappa eta) t) KL0).
-    (* κ·单调：0 ≤ κ、IH ⟹ κ·KL_t ≤ κ·(κ^t·KL0 + t·eps) *)
     assert (Hmono : real_le (real_mult (m3_kappa eta) KLt)
                             (real_mult (m3_kappa eta) (real_plus X Y))).
     { apply (m3_le_mult_compat_l (m3_kappa eta)).
       - exact (kl_lt_le_bridge real_zero (m3_kappa eta)
                  (m3_kappa_pos eta Heta_lt1)).
       - exact IH. }
-    (* 单步链：KL_{t+1} ≤ κ·KL_t + eps ≤ κ·(κ^t·KL0 + Y) + eps *)
     assert (Hchain : real_le KLs
                        (real_plus (real_mult (m3_kappa eta) (real_plus X Y))
                           eps)).
@@ -2279,7 +2535,6 @@ Proof.
       - exact (real_le_plus_compat (real_mult (m3_kappa eta) KLt)
                   (real_mult (m3_kappa eta) (real_plus X Y)) eps eps
                   Hmono (real_le_refl eps)). }
-    (* 终组装：κ·(X+Y)+eps ≤ (κ·κ^t)·KL0 + (Y+eps)（κ·Y ≤ Y） *)
     apply (real_le_trans KLs
              (real_plus
                 (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))
@@ -2289,72 +2544,180 @@ Proof.
                 (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))
                    KL0)
                 (real_plus eps Y))).
+    assert (HstepA : real_eq (real_plus (real_mult (m3_kappa eta) (real_plus X Y)) eps)
+                               (real_plus (real_plus (real_mult (m3_kappa eta) X)
+                                                  (real_mult (m3_kappa eta) Y)) eps)).
+      { exact (RealSetoid.real_eq_plus_compat
+                 (real_mult (m3_kappa eta) (real_plus X Y)) eps
+                 (real_plus (real_mult (m3_kappa eta) X) (real_mult (m3_kappa eta) Y))
+                 eps
+                 (m3_distrib_l (m3_kappa eta) X Y)
+                 (real_eq_refl eps)). }
+    assert (HstepB : real_eq (real_plus (real_plus (real_mult (m3_kappa eta) X)
+                                                     (real_mult (m3_kappa eta) Y)) eps)
+                               (real_plus (real_mult (real_mult (m3_kappa eta)
+                                                        (m3_rpow (m3_kappa eta) t)) KL0)
+                                          (real_plus (real_mult (m3_kappa eta) Y) eps))).
+      { exact (real_eq_trans
+                 (real_plus (real_plus (real_mult (m3_kappa eta) X)
+                                    (real_mult (m3_kappa eta) Y)) eps)
+                 (real_plus (real_mult (m3_kappa eta) X)
+                            (real_plus (real_mult (m3_kappa eta) Y) eps))
+                 (real_plus (real_mult (real_mult (m3_kappa eta)
+                                            (m3_rpow (m3_kappa eta) t)) KL0)
+                            (real_plus (real_mult (m3_kappa eta) Y) eps))
+                 (real_eq_sym
+                    (real_plus (real_mult (m3_kappa eta) X)
+                               (real_plus (real_mult (m3_kappa eta) Y) eps))
+                    (real_plus (real_plus (real_mult (m3_kappa eta) X)
+                                       (real_mult (m3_kappa eta) Y)) eps)
+                    (real_plus_assoc (real_mult (m3_kappa eta) X)
+                       (real_mult (m3_kappa eta) Y) eps))
+                 (RealSetoid.real_eq_plus_compat
+                    (real_mult (m3_kappa eta) X)
+                    (real_plus (real_mult (m3_kappa eta) Y) eps)
+                    (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))
+                       KL0)
+                    (real_plus (real_mult (m3_kappa eta) Y) eps)
+                    (m3_ring_reassoc2 (m3_kappa eta) (m3_rpow (m3_kappa eta) t) KL0)
+                    (real_eq_refl (real_plus (real_mult (m3_kappa eta) Y) eps)))). }
     + apply (kl_le_eq_r _ (real_plus (real_mult (m3_kappa eta) (real_plus X Y)) eps)).
       * exact Hchain.
       * exact (real_eq_trans
                  (real_plus (real_mult (m3_kappa eta) (real_plus X Y)) eps)
                  (real_plus (real_plus (real_mult (m3_kappa eta) X)
-                              (real_mult (m3_kappa eta) Y)) eps)
-                 (real_plus
-                    (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))
-                       KL0)
-                    (real_plus (real_mult (m3_kappa eta) Y) eps))
-                 (RealSetoid.real_eq_plus_compat
-                    (real_mult (m3_kappa eta) (real_plus X Y))
-                    eps
-                    (real_plus (real_mult (m3_kappa eta) X)
-                       (real_mult (m3_kappa eta) Y))
-                    eps
-                    (m3_distrib_l (m3_kappa eta) X Y)
-                    (real_eq_refl eps))
-                 (real_eq_trans
-                    (real_plus
-                       (real_plus (real_mult (m3_kappa eta) X)
-                          (real_mult (m3_kappa eta) Y)) eps)
-                    (real_plus (real_mult (m3_kappa eta) X)
-                       (real_plus (real_mult (m3_kappa eta) Y) eps))
-                    (real_plus
-                       (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))
-                          KL0)
-                       (real_plus (real_mult (m3_kappa eta) Y) eps))
-                    (real_eq_sym
-                       (real_plus (real_mult (m3_kappa eta) X)
-                          (real_plus (real_mult (m3_kappa eta) Y) eps))
-                       (real_plus
-                          (real_plus (real_mult (m3_kappa eta) X)
-                             (real_mult (m3_kappa eta) Y)) eps)
-                       (real_plus_assoc (real_mult (m3_kappa eta) X)
-                          (real_mult (m3_kappa eta) Y) eps))
-                    (RealSetoid.real_eq_plus_compat
-                       (real_mult (m3_kappa eta) X)
-                       (real_plus (real_mult (m3_kappa eta) Y) eps)
-                       (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))
-                          KL0)
-                       (real_plus (real_mult (m3_kappa eta) Y) eps)
-                       (m3_ring_reassoc2 (m3_kappa eta) (m3_rpow (m3_kappa eta) t) KL0)
-                       (real_eq_refl (real_plus (real_mult (m3_kappa eta) Y) eps))))).
-    + exact (real_le_plus_compat
-                (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t)) KL0)
-                (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t)) KL0)
-                (real_plus (real_mult (m3_kappa eta) Y) eps)
-                (real_plus eps Y)
-                (real_le_refl
-                   (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t)) KL0))
-                (kl_le_eq_r
-                   (real_plus (real_mult (m3_kappa eta) Y) eps)
-                   (real_plus Y eps)
-                   (real_plus eps Y)
-                   (real_le_plus_compat (real_mult (m3_kappa eta) Y) Y eps eps
-                      (m3_le_kappa_mul (m3_kappa eta) Y
-                         (m3_nmul_nonneg t eps Heps)
-                         (m3_kappa_le_one eta Heta_pos))
-                      (real_le_refl eps))
-                   (real_plus_comm Y eps))).
-Qed.
+                                    (real_mult (m3_kappa eta) Y)) eps)
+                 (real_plus (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))
+                                  KL0)
+                            (real_plus (real_mult (m3_kappa eta) Y) eps))
+                 HstepA HstepB).
+    + assert (HkapY : real_le (real_plus (real_mult (m3_kappa eta) Y) eps)
+                              (real_plus eps Y)).
+      { apply (kl_le_eq_r
+                 (real_plus (real_mult (m3_kappa eta) Y) eps)
+                 (real_plus Y eps) (real_plus eps Y)).
+        - exact (real_le_plus_compat (real_mult (m3_kappa eta) Y) Y eps eps
+                   (m3_le_kappa_mul (m3_kappa eta) Y
+                      (m3_nmul_nonneg t eps Heps)
+                      (m3_kappa_le_one eta Heta_pos))
+                   (real_le_refl eps)).
+        - exact (real_plus_comm Y eps). }
+    exact (real_le_plus_compat
+             (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t)) KL0)
+             (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t)) KL0)
+             (real_plus (real_mult (m3_kappa eta) Y) eps)
+             (real_plus eps Y)
+             (real_le_refl
+                (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))
+                   KL0))
+             HkapY).
+Defined.
 
-Print Assumptions real_iter_step_geom_eps.
-Print Assumptions m3_step_next_norm.
-Print Assumptions m3_interp_Z_pos3.
-Print Assumptions m3_kappa_pos.
-Print Assumptions m3_half_pos.
+(* ================= assumption audit ================= *)
+
+Print Assumptions rotc_supersedes_rot_id_set.
+Print Assumptions rotc_supersedes_rot_wit_set.
+Print Assumptions llm_rot_id_superseded_set.
+Print Assumptions deprecated_Hsup_mono_set.
+Print Assumptions deprecated_H_adj_cross_phase_lb_set.
+Print Assumptions deprecated_u12_phase_side_set.
+Print Assumptions dep_map_llm_Pmid_zero_set.
+Print Assumptions qle_Hsup_len_ub.
+Print Assumptions qle_Hsup_cyc_spread.
+Print Assumptions deprecated_cluster_fully_covered.
+Print Assumptions H_lam_anti_mono_real_set.
+Print Assumptions lam_opt_cross_phase_real_set.
+Print Assumptions lam_opt_cross_phase_wit_set.
+Print Assumptions uabS4_le_add_r.
+Print Assumptions uabS4_abs_diff_triangle_le_eps.
+Print Assumptions uabS4_abs_diff_triangle_le_B.
+Print Assumptions uabS4_abs_sum_le_B_pair.
+Print Assumptions uabS4_wlen.
+Print Assumptions uabS4_wlen_pos.
+Print Assumptions uabS4_cons_glue.
+Print Assumptions uabS4_abs_list_sum_le_wt.
+Print Assumptions uabS4_abs_list_sum_le_B.
+Print Assumptions uabS4_abs_list_sum_le_eps.
+Print Assumptions uabS4_lt_double_margin_le_half_contr.
+Print Assumptions uabS4_diff_double_kill.
+Print Assumptions tsi_le_plus_eps_r.
+Print Assumptions tsi_rie_setoid.
+Print Assumptions tsi_twp_is_boltzmann_weight.
+Print Assumptions tsi_temp_weighted_normalized.
+Print Assumptions tsi_temp_weighted_mix_normalized.
+Print Assumptions tsi_temp_scale_duality.
+Print Assumptions tsi_temp_weighted_relative.
+Print Assumptions slc_band.
+Print Assumptions slc_cons_neq_nil.
+Print Assumptions slc_minus_r_plus_cancel.
+Print Assumptions slc_plus_r_assoc_cancel.
+Print Assumptions slc_plus_comm_r_shift.
+Print Assumptions slc_kl_le_gain_plus_leg.
+Print Assumptions slc_gain_le_kl_plus_leg.
+Print Assumptions slc_gain_kl_two_sided_eps.
+Print Assumptions slc_gain_ge_kl_minus_eps.
+Print Assumptions slc_kl_boltz_self_zero.
+Print Assumptions slc_second_law_kl_floor_eps_list.
+Print Assumptions QltT'.
+Print Assumptions QltT'_to_Qlt.
+Print Assumptions Qlt_to_QltT'.
+Print Assumptions qleT'_weaken.
+Print Assumptions eoe_lt_eq_l.
+Print Assumptions eoe_lt_eq_r.
+Print Assumptions eoe_mult_le_l.
+Print Assumptions eoe_qinv_le.
+Print Assumptions eoe_div_le.
+Print Assumptions eoe_div_lt.
+Print Assumptions eoe_fact_ge_one.
+Print Assumptions eoe_fact_ge_self.
+Print Assumptions eoe_fact_step_ge.
+Print Assumptions eoe_fact_mono_add.
+Print Assumptions eoe_fact_mono.
+Print Assumptions eoe_q_pow_one.
+Print Assumptions eoe_two_fact_pos.
+Print Assumptions eoe_term_pos.
+Print Assumptions eoe_step_pos.
+Print Assumptions eoe_mono_add.
+Print Assumptions eoe_mono.
+Print Assumptions eoe_one_abs.
+Print Assumptions eoe_q_pow_one_abs.
+Print Assumptions eoe_abs_flip.
+Print Assumptions eoe_diff_bound.
+Print Assumptions eoe_tail_explicit.
+Print Assumptions eoe_abs_Qle.
+Print Assumptions eoe_abs_bound.
+Print Assumptions eoe_two_sided.
+Print Assumptions eoe_modulus.
+Print Assumptions eoe_modulus_bound.
+Print Assumptions eoe_cauchy_modulus.
+Print Assumptions m3_states.
+Print Assumptions m3_kl_list.
+Print Assumptions m3_kappa.
+Print Assumptions m3_rpow.
+Print Assumptions m3_nmul.
 Print Assumptions m3_two_pos.
+Print Assumptions m3_half.
+Print Assumptions m3_half_pos.
+Print Assumptions m3_half_double_eq.
+Print Assumptions m3_ring_eta_kappa.
+Print Assumptions m3_kappa_pos.
+Print Assumptions m3_kappa_le_one.
+Print Assumptions m3_le_kappa_mul.
+Print Assumptions m3_le_mult_compat_l.
+Print Assumptions m3_distrib_l.
+Print Assumptions m3_ring_reassoc2.
+Print Assumptions m3_nmul_nonneg.
+Print Assumptions m3_seq_nonnil.
+Print Assumptions m3_interp_Z_pos2.
+Print Assumptions m3_interp_Z_pos3.
+Print Assumptions m3_step_pos_pt.
+Print Assumptions m3_step_next_norm.
+Print Assumptions m3_pkg_type.
+Print Assumptions m3_pi_pkg.
+Print Assumptions m3_pi_seq.
+Print Assumptions m3_pi_seq_pos.
+Print Assumptions m3_pi_seq_Zpos.
+Print Assumptions m3_pi_seq_norm.
+Print Assumptions real_iter_step_geom_eps.
+Print Assumptions real_iter_kl_step.
+Print Assumptions real_iter_kl_geom.

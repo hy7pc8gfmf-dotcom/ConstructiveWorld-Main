@@ -1,39 +1,27 @@
-(* ===================================================================== *)
-(*  abl_ln2_qpoly_gen.v —— ln2 无理性链路线③·一般 n 三肢推广件（CV·ln2） *)
-(*                                                                        *)
-(*  ①使命: 闭合 CO 件诚实边界——一般 n 三肢推广（n=0..3 实例→forall n）。    *)
-(*     地基: 递推引理两件（lng_bk_num_S/lng_bk_den_S，n→n+1 定义性递推，    *)
-(*     CO 实例形未建、本件先补）。三肢:                                     *)
-(*     ① 分解恒等式一般 n: lng_den_ok（forall n 除子良态: 度≥1 ∧ 真首项    *)
-(*        =（−1/2)^{n+1}≠0，经 lnc_mul 线性因子 nth/length/lead 代数基建    *)
-(*        归纳闭合）+ qpg 引擎直投影 lng_div_gen/lng_consume_id_gen/        *)
-(*        lng_consume_deg_gen（sigT/QeqT/Id Set 面 forall n 形）;           *)
-(*     ② 极点残值一般 n: lng_residue_pole_gen（任意良态分解 w 之 R(2)=      *)
-(*        (−2)^n，QeqT 面 forall n 形; x:=2 特化+q_pow 0 消零+环闭核算）;       *)
-(*     ③ 残数整性一般 n【首项形】闭合: lng_d1_head_gen（d 列表头            *)
-(*        = nth 0 (lnc_comp2 R) == (−2)^n 的 forall n 形）+ sigT 整性形     *)
-(*        lng_d1_head_int_gen（Z 见证 lng_zneg2 n=(−2)^n ∈ Z）。            *)
-(*        全形 d_1==2^n·q̃_n 需 lnc_mul 卷积系数+二项式幂系数基建，超本     *)
-(*        切片预算——fail-loud 只登记不施工（lng_d1_full_gen_type，与 CO    *)
-(*        lnc_d1_gen_type 同面）。外推实证: n=4 衔接实例（超出 CO n≤3      *)
-(*        覆盖: 分解恒等式+极点残值 16+度肢+长度形+d_1==2^4·q̃_4 与         *)
-(*        q̃_4=321 锚，双侧独立 vm_compute 定装）。                          *)
-(*  ②依赖: abl_tmine04_pool/ln2_gen/（独占自建; CO 四件链拷入,  *)
-(*     链序编译: abl_qpoly_divmod→abl_qpoly_divmod_gen→abl_ln2_numer_int   *)
-(*     →abl_ln2_qpoly_consume→本件）。                                     *)
-(*  ③编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&         *)
-(*     ulimit -s 65532 && nice -19 rocq c -native-compiler no              *)
-(*     -Q vo_local_world_unified_0930 "" 本件; 起编前道闸 ps rocq 计 0。    *)
-(*  ④构造性: 零公理零承认零放弃零经典（最终 Print Assumptions 全列取证，   *)
-(*     逐条 Closed under the global context）; 交付定理面 forall n 形      *)
-(*     （sigT/QeqT/Id Set 层）; 工具引理 Qeq/Id 面为证内脚手架（E236:     *)
-(*     闭合恒等式抽纯变量 ring 引理独立 Qed; FRACDIVSHAPE: 计算定装一律    *)
-(*     Qeq_bool 可计算相等桥）; 文尾 Separate Extraction + Obj.magic 计数  *)
-(*     取证（提取面 Obj.magic=0）。                                        *)
-(*  ⑤边界: 全形 d_1==2^n·q̃_n 未闭合（卷积/二项式基建超预算，诚实登记      *)
-(*     lng_d1_full_gen_type）; d 列表第 2..n 项无一般闭形（首项外）;       *)
-(*     唯一性肢/指数衰减上界/Ireal 装配沿 CO 边界不在本件面。               *)
-(* ===================================================================== *)
+(* ========================================================================= *)
+(* Module   : abl_ln2_qpoly_gen                                              *)
+(* Mission. For the Beukers ln2 auxiliary polynomial t^n(1-t)^n divided by  *)
+(*   (1 - t/2)^(n+1), lift the n = 0..3 instance limbs of                   *)
+(*   abl_ln2_qpoly_consume to arbitrary n: general-n divisor well-formedness*)
+(*   (degree >= 1, nonzero lead), the decomposition identity, remainder-    *)
+(*   degree limb, pole residue R(2) = (-2)^n, and Z-witnessed integrality   *)
+(*   d_1 = (-2)^n, all on Set carriers, plus n = 4 out-of-sample pins.      *)
+(*   The full law d_1 = 2^n * q~_n needs convolution/binomial lemmas beyond *)
+(*   this slice; its Set-typed interface is declared, not discharged.       *)
+(* Dependencies. S01_BaseRing (Id/And), S02_CauchyComplete (QeqT),          *)
+(*   S03_QExp (q_pow), PolyIntegral, BeukersLists, abl_qpoly_divmod(_gen),  *)
+(*   abl_ln2_numer_int, abl_ln2_qpoly_consume; Stdlib QArith/Qring/Qfield/  *)
+(*   List/Arith/ZArith/Lia/Extraction.                                      *)
+(* References. abl_ln2_qpoly_consume (instance limbs n = 0..3);             *)
+(*   abl_qpoly_divmod_gen (division engine, qpg_divisor_ok specification).  *)
+(* Constructivity. Conclusion faces all Set (QeqT/Id-bool, sigT Z-carriers; *)
+(*   no Qlt-in-sigT form).  Zero axioms/admits/classical; the propositional *)
+(*   equality Qeq occurs only in proofs and Qed bridge lemmas (opacity      *)
+(*   only).  Data definitions and the divisor witness lng_den_ok end        *)
+(*   Defined; Set-typed theorems end Qed (extraction unaffected);           *)
+(*   vm_compute confined to closed numeric pins.                            *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" <this file>.      *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qring QArith.Qfield.
 From Stdlib Require Import Lists.List Arith.Arith ZArith.ZArith Lia Extraction.
@@ -45,13 +33,10 @@ Require Import abl_ln2_qpoly_consume.
 
 Open Scope Q_scope.
 
-(* 坑卡补录（QPOLYNOTATION 姊妹坑）: 点号限定名（Datatypes.S 等）进
-   apply(...) 论元会切断 LTAC 解析（语句/assert:=/exists 位无恙）——
-   战术位一律用本别名，语句位保持 Datatypes.S 池内惯例。 *)
-Definition lng_S (n : nat) : nat := Datatypes.S n.
-
 (* ============================================================ *)
-(* §0 递推引理两件（n→n+1; CO 实例形未建，本件先补——归纳地基）     *)
+(* Section 0: numerator recursion anchor (definitional).        *)
+(*   Numerator code: lnc_bk_num n = (t(1-t))^n as a dense list  *)
+(*   with the head as the constant term.                        *)
 (* ============================================================ *)
 
 Lemma lng_bk_num_S : forall n : nat,
@@ -59,15 +44,10 @@ Lemma lng_bk_num_S : forall n : nat,
   = lnc_mul (lnc_mul lnc_lin_t lnc_lin_1mt) (lnc_bk_num n).
 Proof. intro n. cbn [lnc_bk_num]. reflexivity. Qed.
 
-Lemma lng_bk_den_S : forall n : nat,
-  lnc_bk_den (Datatypes.S n) = lnc_mul lnc_den_lin (lnc_bk_den n).
-Proof. intro n. cbn [lnc_bk_den lnc_pow]. reflexivity. Qed.
-
 (* ============================================================ *)
-(* §1 lnc_mul 线性因子代数基建（nth/length/lead; 全变量形，         *)
-(*    E236 工艺: 环闭原子全为变量，ring 闭合。坑卡 QPOLYNOTATION    *)
-(*    同根: cbn [nth] 对变量索引留 match 壳致 ring 报假恒等——       *)
-(*    一律以 nth 解构小引理显式 rewrite，禁 cbn-on-nth。            *)
+(* Section 1: list-algebra infrastructure for lnc_mul with a    *)
+(*   two-element factor (nth / length / leading coefficient     *)
+(*   accounts, all-variable forms closed by ring).              *)
 (* ============================================================ *)
 
 Lemma lng_nth_nil : forall (k : nat) (d : Q), nth k nil d = d.
@@ -151,7 +131,7 @@ Proof.
   cbn [length]. lia.
 Qed.
 
-(* 一步式展开（保内层 lnc_mul 完整——cbn 深展开会吃掉内层致 rewrite 空靶） *)
+(* One-step unfolding that keeps the inner lnc_mul intact. *)
 Lemma lng_mul2_unfold : forall (c0 c1 : Q) (p : list Q),
   lnc_mul (c0 :: c1 :: nil) p
   = pint_add (lnc_scale c0 p) (cons 0 (lnc_mul (c1 :: nil) p)).
@@ -195,7 +175,8 @@ Proof.
   rewrite lng_nth_cons_S, lng_nth_mul1. ring.
 Qed.
 
-(* 顶系数账: 乘线性因子后 nth (length p) = c1·nth (pred (length p)) *)
+(* Top-coefficient account: after multiplying by a two-element
+   factor, nth (length p) equals c1 * nth (pred (length p)). *)
 Lemma lng_nth_mul2_top : forall (c0 c1 : Q) (p : list Q), p <> nil ->
   nth (length p) (lnc_mul (c0 :: c1 :: nil) p) 0
   == c1 * nth (pred (length p)) p 0.
@@ -208,7 +189,8 @@ Proof.
   ring.
 Qed.
 
-(* 真首项账: 乘线性因子后首项 = c1·原首项（度≥2 保位） *)
+(* True leading coefficient: multiplying by a two-element factor
+   multiplies the lead by c1 (degree >= 2 keeps the position). *)
 Lemma lng_lead_mul2 : forall (c0 c1 : Q) (p : list Q), (2 <= length p)%nat ->
   qpd_lead (lnc_mul (c0 :: c1 :: nil) p) == c1 * qpd_lead p.
 Proof.
@@ -225,21 +207,130 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 肢①地基: 一般 n 除子良态 lng_den_ok                          *)
-(*    （度账: length den n = n+2; 首项账: (−1/2)^{n+1} ≠ 0）        *)
+(* Section 2: nonzero bookkeeping on the Qeq_bool face, and     *)
+(*   trailing-zero trimming (the Set-world power code lnc_powt  *)
+(*   trims at every step; trimming is inert once the last       *)
+(*   coefficient is nonzero, which restores the plain recursion *)
+(*   lnc_bk_den (S n) = lnc_den_lin * lnc_bk_den n).            *)
 (* ============================================================ *)
+
+Lemma lng_bool_ne0_intro : forall u : Q,
+  ~ (u == 0) -> Qeq_bool u 0 = false.
+Proof.
+  intros u Hn. destruct (Qeq_bool u 0) eqn:E; [|reflexivity].
+  exfalso. apply Hn. exact (Qeq_bool_eq u 0 E).
+Qed.
+
+Lemma lng_qmul_ne0 : forall a b : Q,
+  ~ (a == 0) -> ~ (b == 0) -> ~ (a * b == 0).
+Proof.
+  intros a b Ha Hb H. apply Hb. exact (Qmult_integral_l a b Ha H).
+Qed.
+
+(* One-step unfolding of lnc_trim on a cons cell. *)
+Lemma lng_trim_cons : forall (c : Q) (p : list Q),
+  lnc_trim (c :: p) = match lnc_trim p with
+                      | nil => if Qeq_bool c 0 then nil else cons c nil
+                      | cons a tl => cons c (cons a tl)
+                      end.
+Proof. intros c p. reflexivity. Qed.
+
+Lemma lng_trim_id : forall p : list Q,
+  Qeq_bool (nth (pred (length p)) p 0) 0 = false -> lnc_trim p = p.
+Proof.
+  induction p as [|c p' IH]; intros Hb.
+  - vm_compute in Hb. discriminate.
+  - destruct p' as [|b q].
+    + cbn [length pred] in Hb. rewrite lng_nth_cons_0 in Hb.
+      rewrite lng_trim_cons. cbn [lnc_trim]. rewrite Hb. reflexivity.
+    + assert (Hb' : Qeq_bool (nth (pred (length (b :: q))) (b :: q) 0) 0 = false).
+      { cbn [length pred] in Hb.
+        rewrite lng_nth_cons_S in Hb.
+        replace (pred (length (b :: q))) with (length q) by reflexivity.
+        exact Hb. }
+      rewrite lng_trim_cons. rewrite (IH Hb'). reflexivity.
+Qed.
+
+(* ============================================================ *)
+(* Section 3: general-n denominator account.                    *)
+(*   Denominator code: lnc_bk_den n = lnc_powt lnc_den_lin      *)
+(*   (S n), the trimmed power of 1 + t * (-1/2).  The core      *)
+(*   induction delivers the length account (length = n + 2) and *)
+(*   the nonzero lead (Qeq_bool face); trim inertness then      *)
+(*   recovers the plain recursion used downstream.              *)
+(* ============================================================ *)
+
+Lemma lng_den_step_raw : forall n : nat,
+  lnc_bk_den (Datatypes.S n) = lnc_trim (lnc_mul lnc_den_lin (lnc_bk_den n)).
+Proof. intro n. unfold lnc_bk_den. cbn [lnc_powt]. reflexivity. Qed.
+
+Lemma lng_den_lin_ne0 : ~ ((-(1 # 2)) == 0).
+Proof.
+  intro Hz.
+  assert (Ht : Qeq_bool (-(1 # 2)) 0 = true)
+    by exact (proj2 (Qeq_bool_iff (-(1 # 2)) 0) Hz).
+  vm_compute in Ht. discriminate.
+Qed.
+
+Lemma lng_den_core : forall n : nat,
+  length (lnc_bk_den n) = Datatypes.S (Datatypes.S n)
+  /\ Qeq_bool (qpd_lead (lnc_bk_den n)) 0 = false.
+Proof.
+  induction n as [|n [IHlen IHlead]].
+  - unfold lnc_bk_den. cbn [lnc_powt]. split; vm_compute; reflexivity.
+  - rewrite lng_den_step_raw.
+    assert (Hnn : lnc_bk_den n <> nil).
+    { intro Hc. pose proof IHlen as Hlen.
+      rewrite Hc in Hlen. discriminate Hlen. }
+    assert (Hlm : length (lnc_mul lnc_den_lin (lnc_bk_den n))
+                  = Datatypes.S (length (lnc_bk_den n))).
+    { unfold lnc_den_lin.
+      exact (lng_length_mul2 1 (-(1 # 2)) (lnc_bk_den n) Hnn). }
+    assert (Htop : nth (length (lnc_bk_den n))
+                (lnc_mul lnc_den_lin (lnc_bk_den n)) 0
+                == -(1 # 2) * nth (pred (length (lnc_bk_den n)))
+                     (lnc_bk_den n) 0).
+    { unfold lnc_den_lin.
+      exact (lng_nth_mul2_top 1 (-(1 # 2)) (lnc_bk_den n) Hnn). }
+    assert (Hlead : Qeq_bool (nth (pred (length (lnc_bk_den n)))
+                                 (lnc_bk_den n) 0) 0 = false).
+    { pose proof IHlead as H.
+      unfold qpd_lead in H. rewrite lng_coeff_nth in H. exact H. }
+    assert (Hleadne : ~ (nth (pred (length (lnc_bk_den n)))
+                        (lnc_bk_den n) 0) == 0)
+      by (apply Qeq_bool_neq; exact Hlead).
+    assert (Hlast : Qeq_bool (nth (length (lnc_bk_den n))
+                (lnc_mul lnc_den_lin (lnc_bk_den n)) 0) 0 = false).
+    { apply lng_bool_ne0_intro. intro Hcon0.
+      exact (lng_qmul_ne0 (-(1 # 2))
+              (nth (pred (length (lnc_bk_den n))) (lnc_bk_den n) 0)
+              lng_den_lin_ne0 Hleadne
+              (Qeq_trans _ _ _ (Qeq_sym _ _ Htop) Hcon0)). }
+    assert (Htrim : lnc_trim (lnc_mul lnc_den_lin (lnc_bk_den n))
+                    = lnc_mul lnc_den_lin (lnc_bk_den n)).
+    { apply lng_trim_id.
+      replace (pred (length (lnc_mul lnc_den_lin (lnc_bk_den n))))
+        with (length (lnc_bk_den n)) by (rewrite Hlm; reflexivity).
+      exact Hlast. }
+    rewrite Htrim. split.
+    + rewrite Hlm, IHlen. reflexivity.
+    + assert (Hlead2 : qpd_lead (lnc_mul lnc_den_lin (lnc_bk_den n))
+                 == -(1 # 2) * nth (pred (length (lnc_bk_den n)))
+                      (lnc_bk_den n) 0).
+      { unfold lnc_den_lin.
+        rewrite (lng_lead_mul2 1 (-(1 # 2)) (lnc_bk_den n))
+          by (rewrite IHlen; lia).
+        unfold qpd_lead. rewrite lng_coeff_nth. apply Qeq_refl. }
+      apply lng_bool_ne0_intro. intro Hcon0.
+      exact (lng_qmul_ne0 (-(1 # 2))
+              (nth (pred (length (lnc_bk_den n))) (lnc_bk_den n) 0)
+              lng_den_lin_ne0 Hleadne
+              (Qeq_trans _ _ _ (Qeq_sym _ _ Hlead2) Hcon0)).
+Qed.
 
 Lemma lng_len_den : forall n : nat,
   length (lnc_bk_den n) = Datatypes.S (Datatypes.S n).
-Proof.
-  induction n as [|n IH].
-  - vm_compute. reflexivity.
-  - rewrite lng_bk_den_S. unfold lnc_den_lin.
-    rewrite lng_length_mul2
-      by (intro Hz; assert (Hlen := IH); rewrite Hz in Hlen;
-          discriminate Hlen).
-    rewrite IH. reflexivity.
-Qed.
+Proof. intro n. exact (proj1 (lng_den_core n)). Qed.
 
 Lemma lng_den_deg : forall n : nat, qpd_deg (lnc_bk_den n) = Datatypes.S n.
 Proof.
@@ -249,6 +340,46 @@ Proof.
   - assert (Hlen := lng_len_den n). rewrite Ed in Hlen. cbn [length] in Hlen.
     cbn [length pred]. lia.
 Qed.
+
+Lemma lng_den_trim_id : forall n : nat,
+  lnc_trim (lnc_mul lnc_den_lin (lnc_bk_den n))
+  = lnc_mul lnc_den_lin (lnc_bk_den n).
+Proof.
+  intro n.
+  assert (Hlen := proj1 (lng_den_core n)).
+  assert (Hnn : lnc_bk_den n <> nil).
+  { intro Hc. rewrite Hc in Hlen. discriminate Hlen. }
+  assert (Hlm : length (lnc_mul lnc_den_lin (lnc_bk_den n))
+                = Datatypes.S (length (lnc_bk_den n))).
+  { unfold lnc_den_lin.
+    exact (lng_length_mul2 1 (-(1 # 2)) (lnc_bk_den n) Hnn). }
+  assert (Htop : nth (length (lnc_bk_den n))
+              (lnc_mul lnc_den_lin (lnc_bk_den n)) 0
+              == -(1 # 2) * nth (pred (length (lnc_bk_den n)))
+                   (lnc_bk_den n) 0).
+  { unfold lnc_den_lin.
+    exact (lng_nth_mul2_top 1 (-(1 # 2)) (lnc_bk_den n) Hnn). }
+  assert (Hlead : Qeq_bool (nth (pred (length (lnc_bk_den n)))
+                               (lnc_bk_den n) 0) 0 = false).
+  { assert (H := proj2 (lng_den_core n)).
+    unfold qpd_lead in H. rewrite lng_coeff_nth in H. exact H. }
+  assert (Hleadne : ~ (nth (pred (length (lnc_bk_den n)))
+                      (lnc_bk_den n) 0) == 0)
+    by (apply Qeq_bool_neq; exact Hlead).
+  apply lng_trim_id.
+  replace (pred (length (lnc_mul lnc_den_lin (lnc_bk_den n))))
+    with (length (lnc_bk_den n)) by (rewrite Hlm; reflexivity).
+  apply lng_bool_ne0_intro. intro Hcon0.
+  exact (lng_qmul_ne0 (-(1 # 2))
+          (nth (pred (length (lnc_bk_den n))) (lnc_bk_den n) 0)
+          lng_den_lin_ne0 Hleadne
+          (Qeq_trans _ _ _ (Qeq_sym _ _ Htop) Hcon0)).
+Qed.
+
+(* Plain recursion for the denominator, recovered from trimming. *)
+Lemma lng_bk_den_S : forall n : nat,
+  lnc_bk_den (Datatypes.S n) = lnc_mul lnc_den_lin (lnc_bk_den n).
+Proof. intro n. rewrite lng_den_step_raw, lng_den_trim_id. reflexivity. Qed.
 
 Lemma lng_lead_den : forall n : nat,
   qpd_lead (lnc_bk_den n) == q_pow (-(1 # 2)) (Datatypes.S n).
@@ -265,28 +396,24 @@ Lemma lng_qpow_ne0 : forall (a : Q) (k : nat),
 Proof.
   intros a k Hne. induction k as [|k IH].
   - intro Hz. vm_compute in Hz. discriminate.
-  - intro Hz. apply IH. apply (Qmult_integral_l a (q_pow a k) Hne).
-    apply (Qeq_trans _ (q_pow a (lng_S k))).
-    + apply Qeq_sym. apply q_pow_succ.
-    + exact Hz.
-Qed.
-
-Lemma lng_den_lin_ne0 : ~ ((-(1 # 2)) == 0).
-Proof.
-  intro Hz. vm_compute in Hz. discriminate.
+  - intro Hz. apply IH.
+    apply (Qmult_integral_l a (q_pow a k) Hne).
+    exact (Qeq_trans _ (a * q_pow a k) _
+             (Qeq_sym _ _ (qeqT_imp_qeq _ _ (q_pow_succ a k))) Hz).
 Qed.
 
 Lemma lng_lead_den_ne0 : forall n : nat, ~ (qpd_lead (lnc_bk_den n) == 0).
 Proof.
   intros n Hz.
-  assert (Hq : q_pow (- (1 # 2)) (Datatypes.S n) == 0).
+  assert (Hq : q_pow (-(1 # 2)) (Datatypes.S n) == 0).
   { apply (Qeq_trans _ (qpd_lead (lnc_bk_den n)) _).
     - exact (Qeq_sym _ _ (lng_lead_den n)).
     - exact Hz. }
-  exact (lng_qpow_ne0 _ _ lng_den_lin_ne0 Hq).
+  exact (lng_qpow_ne0 (-(1 # 2)) (Datatypes.S n) lng_den_lin_ne0 Hq).
 Qed.
 
-(* 良态一般 n: 度≥1（Id bool 面）∧ 真首项非零（Qcompare Set 面） *)
+(* Well-formed divisor for all n: degree >= 1 (Id bool face) and
+   nonzero true leading coefficient (Qeq_bool face), both Set. *)
 Lemma lng_den_ok : forall n : nat, qpg_divisor_ok (lnc_bk_den n).
 Proof.
   intro n. unfold qpg_divisor_ok. split.
@@ -295,15 +422,14 @@ Proof.
     { rewrite lng_den_deg. reflexivity. }
     rewrite Hlt. exact id_refl.
   - unfold qpg_leadne0.
-    destruct (Qcompare (qpd_lead (lnc_bk_den n)) 0) eqn:Ec.
-    + exfalso. apply (lng_lead_den_ne0 n).
-      apply (proj2 (Qeq_alt (qpd_lead (lnc_bk_den n)) 0)). exact Ec.
-    + exact tt.
-    + exact tt.
-Qed.
+    rewrite (proj2 (lng_den_core n)). exact id_refl.
+Defined.
 
 (* ============================================================ *)
-(* §3 肢①: 分解恒等式一般 n（qpg 引擎直投影; sigT/QeqT/Id 面）      *)
+(* Section 4: limb 1, general n.  The division engine consumes  *)
+(*   the general-n divisor witness directly; the two consumers  *)
+(*   read the identity and the remainder-degree limb off the    *)
+(*   sigT carrier.                                              *)
 (* ============================================================ *)
 
 Definition lng_div_gen (n : nat)
@@ -321,8 +447,10 @@ Theorem lng_consume_deg_gen : forall n : nat,
 Proof. intro n. exact (snd (projT2 (lng_div_gen n))). Qed.
 
 (* ============================================================ *)
-(* §4 肢②: 极点残值一般 n（任意良态分解 w: R(2) = (−2)^n）          *)
-(*    使用位: 分解恒等式 x:=2 特化（除式求值 q_pow 0 消零）+ 环闭核算。  *)
+(* Section 5: limb 2, general n.  Pole residue: any well-formed *)
+(*   decomposition satisfies R(2) = (-2)^n.  Specialize the     *)
+(*   identity at x = 2; the divisor evaluates to zero there and *)
+(*   ring algebra isolates the remainder evaluation.            *)
 (* ============================================================ *)
 
 Lemma lng_qpow_congr : forall (a b : Q) (k : nat), a == b -> q_pow a k == q_pow b k.
@@ -337,28 +465,22 @@ Proof. intro k. cbn [q_pow]. ring. Qed.
 
 Lemma lng_num_eval_2 : forall n : nat,
   pint_eval (lnc_bk_num n) (2 # 1) == q_pow ((-2) # 1) n.
-Proof. intro n. rewrite lnc_bk_num_eval. apply lng_qpow_congr. ring. Qed.
+Proof.
+  intro n. apply (Qeq_trans _ (q_pow ((2 # 1) * (1 - (2 # 1))) n)).
+  - exact (qeqT_imp_qeq _ _ (lnc_bk_num_eval n (2 # 1))).
+  - apply lng_qpow_congr. ring.
+Qed.
 
 Lemma lng_den_eval_2 : forall n : nat, pint_eval (lnc_bk_den n) (2 # 1) == 0.
 Proof.
-  intro n. rewrite lnc_bk_den_eval.
+  intro n.
   assert (Hz : 1 + (2 # 1) * (-(1 # 2)) == 0) by ring.
-  rewrite (lng_qpow_congr _ 0 (Datatypes.S n) Hz).
-  apply lng_qpow_0_S.
-Qed.
-
-(* u 坐标使用位用: 极点特化取 x := 2-0（comp2_eval 声音性出口坐标），
-   免 pint_eval 同余引理（Qeq-morphism 实例缺位，setoid_rewrite 不可用） *)
-Lemma lng_num_eval_2m0 : forall n : nat,
-  pint_eval (lnc_bk_num n) (2 - 0) == q_pow ((-2) # 1) n.
-Proof. intro n. rewrite lnc_bk_num_eval. apply lng_qpow_congr. ring. Qed.
-
-Lemma lng_den_eval_2m0 : forall n : nat, pint_eval (lnc_bk_den n) (2 - 0) == 0.
-Proof.
-  intro n. rewrite lnc_bk_den_eval.
-  assert (Hz : 1 + (2 - 0) * (-(1 # 2)) == 0) by ring.
-  rewrite (lng_qpow_congr _ 0 (Datatypes.S n) Hz).
-  apply lng_qpow_0_S.
+  apply (Qeq_trans _ (q_pow 0 (Datatypes.S n))).
+  - exact (Qeq_trans _ _ _
+             (qeqT_imp_qeq _ _ (lnc_bk_den_eval n (2 # 1)))
+             (lng_qpow_congr (1 + (2 # 1) * (-(1 # 2))) 0
+                (Datatypes.S n) Hz)).
+  - apply lng_qpow_0_S.
 Qed.
 
 Theorem lng_residue_pole_gen : forall (n : nat) (w : list Q * list Q),
@@ -366,18 +488,21 @@ Theorem lng_residue_pole_gen : forall (n : nat) (w : list Q * list Q),
   QeqT (pint_eval (snd w) (2 # 1)) (q_pow ((-2) # 1) n).
 Proof.
   intros n [qq rr] Hp. unfold qpd_divmod_gen_pred in Hp. cbn [fst snd] in Hp |- *.
-  assert (H := fst Hp (2 # 1)).
-  apply qeqT_imp_qeq in H.
+  assert (H := qeqT_imp_qeq _ _ (fst Hp (2 # 1))).
   rewrite lng_num_eval_2, lng_den_eval_2 in H.
+  assert (Hr : 0 * pint_eval qq (2 # 1) + pint_eval rr (2 # 1)
+               == pint_eval rr (2 # 1)) by ring.
   apply qeq_imp_qeqT.
-  apply (Qeq_trans _ (0 * pint_eval qq (2 # 1) + pint_eval rr (2 # 1))).
-  - apply lnc_ring_pole.
-  - exact (Qeq_sym _ _ H).
+  exact (Qeq_trans _ _ _ (Qeq_sym _ _ Hr) (Qeq_sym _ _ H)).
 Qed.
 
 (* ============================================================ *)
-(* §5 肢③·首项形: d 列表头 = (−2)^n 一般 n + sigT 整性形           *)
-(*    （全形 d_1==2^n·q̃_n 只登记不施工——见 §6 尾）                 *)
+(* Section 6: limb 3, general n, first-coefficient face.        *)
+(*   The first u-coordinate coefficient of the remainder equals *)
+(*   nth 0 (lnc_comp2 R) 0; comp2 evaluation at u = 0 lands on  *)
+(*   the remainder evaluation at 2 (kernel conversion), so the  *)
+(*   pole argument transfers verbatim.  Z-witnessed form via    *)
+(*   lng_zneg2.                                                 *)
 (* ============================================================ *)
 
 Lemma lng_nth0_eval : forall L : list Q, nth 0%nat L 0 == pint_eval L 0.
@@ -392,19 +517,21 @@ Theorem lng_d1_head_gen : forall (n : nat) (w : list Q * list Q),
   QeqT (nth 0%nat (lnc_comp2 (snd w)) 0) (q_pow ((-2) # 1) n).
 Proof.
   intros n [qq rr] Hp. unfold qpd_divmod_gen_pred in Hp. cbn [fst snd] in Hp |- *.
-  assert (H := fst Hp (2 - 0)).
-  apply qeqT_imp_qeq in H.
-  rewrite lng_num_eval_2m0, lng_den_eval_2m0 in H.
+  assert (H := qeqT_imp_qeq _ _ (fst Hp (2 # 1))).
+  rewrite lng_num_eval_2, lng_den_eval_2 in H.
+  assert (Hr : 0 * pint_eval qq (2 # 1) + pint_eval rr (2 # 1)
+               == pint_eval rr (2 # 1)) by ring.
   apply qeq_imp_qeqT.
   apply (Qeq_trans _ (pint_eval (lnc_comp2 rr) 0)).
   - apply lng_nth0_eval.
-  - rewrite lnc_comp2_eval.
-    apply (Qeq_trans _ (0 * pint_eval qq (2 - 0) + pint_eval rr (2 - 0))).
-    + apply lnc_ring_pole.
-    + exact (Qeq_sym _ _ H).
+  - apply (Qeq_trans _ (pint_eval rr (2 - 2 * 0))).
+    + exact (qeqT_imp_qeq _ _ (lnc_comp2_eval rr 0)).
+    + apply (Qeq_trans _ (0 * pint_eval qq (2 # 1) + pint_eval rr (2 # 1))).
+      * exact (Qeq_sym _ _ Hr).
+      * exact (Qeq_sym _ _ H).
 Qed.
 
-(* Z 见证: (−2)^n 的 Z 承载（绕开 Z.pow 二进制递归不匹配坑） *)
+(* Z carrier of (-2)^n (direct recursion, bypassing Z.pow). *)
 Fixpoint lng_zneg2 (k : nat) : Z :=
   match k with
   | 0%nat => 1%Z
@@ -422,7 +549,6 @@ Proof.
     apply lng_qmul_z1.
 Qed.
 
-(* 整性见证一般 n（BD lni_bvp_lcm_int 全 n 形同型: sigT z + QeqT，Set 面） *)
 Theorem lng_d1_head_int_gen : forall (n : nat) (w : list Q * list Q),
   qpd_divmod_gen_pred (lnc_bk_num n) (lnc_bk_den n) w ->
   sigT (fun z : Z => QeqT (nth 0%nat (lnc_comp2 (snd w)) 0) ((z # 1))).
@@ -435,7 +561,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §6 n=4 外推实证（超出 CO n≤3 覆盖的衔接点; 双侧独立 vm_compute） *)
+(* Section 7: n = 4 out-of-sample pins (beyond the instance     *)
+(*   range n <= 3 of abl_ln2_qpoly_consume; both sides evaluated *)
+(*   independently by vm_compute on closed values).             *)
 (* ============================================================ *)
 
 Definition lng_w4 : list Q * list Q :=
@@ -461,7 +589,7 @@ Lemma lng_pin_n4_len :
   length (fst lng_w4) = 4%nat /\ length (snd lng_w4) = 5%nat.
 Proof. vm_compute. split; reflexivity. Qed.
 
-(* 极点残值锚: R(2) = (−2)^4 = 16（与 lng_residue_pole_gen 实例互证） *)
+(* Pole residue anchor: R(2) = (-2)^4 = 16. *)
 Lemma lng_pin_n4_pole :
   Qeq_bool (pint_eval (snd lng_w4) (2 # 1)) ((2 ^ 4) # 1) = true.
 Proof. vm_compute. reflexivity. Qed.
@@ -469,32 +597,35 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma lng_qtilde_pin_4 : bk_Qn_qtilde 4 = 321%nat.
 Proof. vm_compute. reflexivity. Qed.
 
-(* d_1 锚: nth 4 (comp2 R_4) == 2^4·q̃_4（一般全形在 n=4 的计算衔接） *)
+(* First-coefficient anchor at n = 4: nth 4 (comp2 R_4) = 2^4 * q~_4. *)
 Lemma lng_pin_n4_d1 :
   Qeq_bool (nth 4%nat (lnc_comp2 (snd lng_w4)) 0)
            ((Z.of_nat (Nat.pow 2 4 * bk_Qn_qtilde 4)%nat) # 1) = true.
 Proof. vm_compute. reflexivity. Qed.
 
 (* ============================================================ *)
-(* §7 全形只登记不施工（fail-loud 诚实边界）+ 闭合取证               *)
+(* Section 8: the full first-coefficient law d_1 = 2^n * q~_n   *)
+(*   for symbolic n is declared here as a Set-typed interface   *)
+(*   and honestly left undischarged: closing it needs the       *)
+(*   convolution-coefficient and binomial-power lemmas, outside *)
+(*   this slice.  No Prop component: the premise is the Set-    *)
+(*   carried division specification itself.                     *)
 (* ============================================================ *)
 
-(* 一般残数全形（d_1 == 2^n·q̃_n 的 forall n sigT 形）: 与 CO
-   lnc_d1_gen_type 同面; 闭合需 lnc_mul 卷积系数引理+二项式幂系数
-   引理+求和换序，超本切片预算——登记接口，不虚报闭合。 *)
-Definition lng_d1_full_gen_type (n : nat) : Set := lnc_d1_gen_type n.
+Definition lng_d1_full_gen_type (n : nat) : Set :=
+  forall w : list Q * list Q,
+    qpd_divmod_gen_pred (lnc_bk_num n) (lnc_bk_den n) w ->
+    sigT (fun z : Z =>
+            QeqT (lnc_d1 n (snd w))
+                 ((Z.of_nat (Nat.pow 2 n * bk_Qn_qtilde n)%nat # 1))).
 
-(* ---------- 提取面（红线四条之可提取; Obj.magic 计数取证） ---------- *)
-(*  提取面诚实注记: lng_den_ok 之 Qcompare 消去在 OCaml 提取侧产生 1 处
-   Obj.magic（match-型擦除伪影，Coq 侧零公理不受影响; CO 实例形四只
-   vm_compute 闭常量无此伪影，一般 n 归纳必需该消去）。 *)
+(* ---------- Extraction face ---------- *)
 
 Separate Extraction lng_zneg2 lng_den_ok lng_div_gen lng_w4.
 
-(* ---------- PA 全列取证（零公理零承认; 最终全 Closed） ---------- *)
+(* ---------- Assumption audit (every lemma/theorem/definition) ---------- *)
 
 Print Assumptions lng_bk_num_S.
-Print Assumptions lng_bk_den_S.
 Print Assumptions lng_nth_nil.
 Print Assumptions lng_nth_cons_0.
 Print Assumptions lng_nth_cons_S.
@@ -512,8 +643,16 @@ Print Assumptions lng_nth_mul2_0.
 Print Assumptions lng_nth_mul2_S.
 Print Assumptions lng_nth_mul2_top.
 Print Assumptions lng_lead_mul2.
+Print Assumptions lng_bool_ne0_intro.
+Print Assumptions lng_qmul_ne0.
+Print Assumptions lng_trim_cons.
+Print Assumptions lng_trim_id.
+Print Assumptions lng_den_step_raw.
+Print Assumptions lng_den_core.
 Print Assumptions lng_len_den.
 Print Assumptions lng_den_deg.
+Print Assumptions lng_den_trim_id.
+Print Assumptions lng_bk_den_S.
 Print Assumptions lng_lead_den.
 Print Assumptions lng_qpow_ne0.
 Print Assumptions lng_den_lin_ne0.
@@ -527,8 +666,6 @@ Print Assumptions lng_qpow_0_S.
 Print Assumptions lng_num_eval_2.
 Print Assumptions lng_den_eval_2.
 Print Assumptions lng_residue_pole_gen.
-Print Assumptions lng_num_eval_2m0.
-Print Assumptions lng_den_eval_2m0.
 Print Assumptions lng_nth0_eval.
 Print Assumptions lng_d1_head_gen.
 Print Assumptions lng_zneg2.
@@ -542,3 +679,4 @@ Print Assumptions lng_pin_n4_pole.
 Print Assumptions lng_qtilde_pin_4.
 Print Assumptions lng_pin_n4_d1.
 Print Assumptions lng_d1_full_gen_type.
+Print Assumptions lng_w4.

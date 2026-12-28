@@ -1,10 +1,31 @@
-(* ==========================================================================)
-   UpReqBranchPos.v — 分支正性引擎件
-   使命: BrpEngine 三世界（list/bool/Or）：brp_sum_pos、brp_branch_pos_bool/or；BrpDischarge B1-B4 四组：审计 Z 正性、Boltzmann 因子-逐出分划正性、KV 逐出分划正性（brp_b4_evicted_partition_pos）。
-   依赖: CW_ConstructiveWorld_219、UpReqAlgebra、UpReqSumD；Stdlib List。
-   对标: 分情况正性证明的引擎化（逐分支见证构造）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
+(* ==========================================================================
+   UpReqBranchPos.v -- branch-wise positivity engine piece.
+   Mission. A condition-agnostic branch-sum positivity engine over the
+   constructive enumeration membership InT: brp_sum_pos with the witness
+   head/tail dispatcher brp_mem_split, the bool face brp_branch_pos_bool,
+   the Or face brp_branch_pos_or, and four source-slot discharges B1..B4
+   (UpReqAlign audited-Z, G13_EvictFam evicted partition, UpReqAttnGibbs
+   Gibbs-face copy, UpReqAlignRestB two-form KV eviction partition).
+   Dependencies. In-piece Require faces (read-only, zero original-tree edits):
+   S01_BaseRing .. S15_TailFEPUp chain, UpReqAlgebra, UpReqSumD; Stdlib List.
+   References. Branch-wise positivity by witness-carrying enumeration
+   membership; the non-trivial proof content lives in brp_sum_pos
+   (in-piece) over sumd_list_sum_nonneg / sumd_lt_le @UpReqSumD; the
+   B1..B4 statements carry the slot faces of the four source positions on
+   sumd_sumf S enum (InT face: S01_BaseRing.v:77). Aligned to the world's
+   unparameterized interface class (UpReqSumD.v L58 / S10_KVQuantTrig.v
+   L12417 precedents): the binder face forall (R : Set) {RIS :
+   RealInterfaceEnhancedSetoid R} mismatches the zero-argument Class, so
+   the binders are dropped (Notation R := Real; real_lt / real_le /
+   real_eq faces; zero shims), brp_mem_split eliminates InT by explicit
+   dependent match; keep-marks are the Id-carrier Id (c a) true (QeqT
+   form) or the bare kp a witness carrier; unconditional strict premises
+   give one carrier per extracted branch value, at zero Obj.magic.
+   Constructivity. All items close with Qed; zero admission literals; no
+   classical logic; the statement face is Set-layered (order predicates
+   and equalities Set-valued, zero Prop leakage); ends with Print Assumptions.
+   Build. Rocq 9.1 direct invocation, rocq c -Q . "" -native-compiler no,
+   cpu_guard wrapped load caps.
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -27,46 +48,48 @@ Require Import UpReqSumD.
 From Stdlib Require Import List.
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
+Notation R := Real.
 
 (* ============================================================ *)
-(* Section BrpEngine：条件无关通用分支和正性引擎                     *)
+(* Section BrpEngine: condition-agnostic generic branch-sum       *)
+(* positivity engine.                                            *)
 (* ============================================================ *)
 Section BrpEngine.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Context {A : Set}.
 
-(* 自持分派件：见证位头/尾分派（match-return 显式项，索引精化零回连     *)
-(* 需求——here 支取见证正性，next 支取尾段成员，Set 层 Or 返回）。      *)
+(* Self-contained head/tail dispatcher on the membership witness        *)
+(* (explicit match-return term, index refinement, no case replay):      *)
+(* the witness head position yields the head positivity, the tail       *)
+(* position yields the tail membership, at Or in the Set layer.         *)
 Definition brp_mem_split (b : A -> R) (a : A) (x : A) (t : list A)
-           (hpos : lt zero (b a)) (pin : InT a (x :: t)) :
-  Or (lt zero (b x)) (InT a t) :=
-  (InT_rec A a
-     (fun (L : list A) (_ : InT a L) =>
-        match L with
-        | nil => Empty_set
-        | x' :: t' => Or (lt zero (b x')) (InT a t')
-        end)
-     (fun l0 : list A => inl hpos)
-     (fun (y0 : A) (l0 : list A) (i0 : InT a l0)
-        (_ : match l0 with
-             | nil => Empty_set
-             | x' :: t' => Or (lt zero (b x')) (InT a t')
-             end) => inr i0)
-     (x :: t) pin).
+           (hpos : real_lt zero (b a)) (pin : InT a (x :: t)) :
+  Or (real_lt zero (b x)) (InT a t) :=
+  match pin as i0 in InT _ L
+        return (match L with
+                | nil => Empty_set
+                | x' :: t' => Or (real_lt zero (b x')) (InT a t')
+                end)
+  with
+  | InT_here _ l0 => inl hpos
+  | InT_next _ y0 l0 i1 => inr i1
+  end.
 
-(* 保底主件（条件无关）：被积项逐点非负 + 「枚举内存在取正项」的      *)
-(* InT 定位 sigT 见证 ⟹ 列表和严格正。                              *)
+(* Main engine (condition-agnostic): the integrand is pointwise          *)
+(* nonnegative and a sigT witness locates a strictly positive term       *)
+(* inside the enumeration; then the list sum is strictly positive.       *)
 Lemma brp_sum_pos : forall (b : A -> R) (l : list A),
-  (forall a : A, le zero (b a)) ->
-  sigT (fun a : A => sigT (fun _ : InT a l => lt zero (b a))) ->
-  lt zero (sumd_list_sum A b l).
+  (forall a : A, real_le zero (b a)) ->
+  sigT (fun a : A => sigT (fun _ : InT a l => real_lt zero (b a))) ->
+  real_lt zero (sumd_list_sum A b l).
 Proof.
   intros b l Hnn. induction l as [| x t IH]; intro Hw.
-  - (* nil 支：非空前提矛盾（InT 无 nil 构造子，inversion 滤索引矛盾） *)
+  - (* nil case: the nonempty premise is contradictory (InT has no nil    *)
+    (* constructor; inversion filters the index contradiction).           *)
     destruct Hw as [a w]. destruct w as [pin hpos]. inversion pin.
   - destruct Hw as [a w]. destruct w as [pin hpos].
     destruct (brp_mem_split b a x t hpos pin) as [hhead | pint].
-    + (* 见证头位：头项正 + 尾段和非负 *)
+    + (* witness at the head position: head term positive + tail sum       *)
+      (* nonnegative.                                                     *)
       exact (lt_le_trans zero (b x)
                (plus (b x) (sumd_list_sum A b t))
                hhead
@@ -77,13 +100,14 @@ Proof.
                      (sumd_list_sum A b t)
                      (le_refl (b x))
                      (sumd_list_sum_nonneg A b t Hnn)))).
-    + (* 见证尾位：头项非负 + 尾段正 ⟹ 和正（零条件分支） *)
+    + (* witness at the tail position: head term nonnegative + tail sum    *)
+      (* positive implies the sum positive (zero-conditional branch).     *)
       exact (lt_le_trans zero (sumd_list_sum A b t)
                (plus (b x) (sumd_list_sum A b t))
                (IH (existT
                       (fun a0 : A =>
-                         sigT (fun _ : InT a0 t => lt zero (b a0)))
-                      a (existT (fun _ : InT a t => lt zero (b a))
+                         sigT (fun _ : InT a0 t => real_lt zero (b a0)))
+                      a (existT (fun _ : InT a t => real_lt zero (b a))
                            pint hpos)))
                (le_id_l (sumd_list_sum A b t)
                   (plus zero (sumd_list_sum A b t))
@@ -100,48 +124,62 @@ Qed.
 End BrpEngine.
 
 (* ============================================================ *)
-(* Section BrpEngineBool：引擎 bool 条件面（B1 对接）                *)
-(*   参数形双前提直纳：保支标记见证（sigT+InT+标记）+ 保留项逐项正      *)
-(*   （match 形，零肢单位型）。条件分派全走 match as-return 显式项。  *)
+(* Section BrpEngineBool: the engine over the bool conditional    *)
+(* face (B1 hookup).                                             *)
+(*   Slot-form double premise taken directly: the keep-mark       *)
+(*   witness (sigT + InT + Id mark) and pointwise positivity of   *)
+(*   the kept terms (unconditional real_lt premise). The keep-    *)
+(*   mark is the Id-carrier Id (c a) true (the QeqT form: the     *)
+(*   Set-layer equality carrier, inhabited exactly when the       *)
+(*   bool flag holds), so no branch-typed premise survives        *)
+(*   extraction; the conditional dispatch is a plain body-level   *)
+(*   match whose branch values share one carrier.                *)
 (* ============================================================ *)
 Section BrpEngineBool.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Context {A : Set}.
 
 Variable c : A -> bool.
 Variable f : A -> R.
 
-(* 零肢非负分派件：分支被积项逐点非负（真支正升非负，假支自反） *)
+(* Zero-branch nonneg dispatcher: the branch integrand is pointwise     *)
+(* nonnegative (true branch lifts strict positivity, false branch is    *)
+(* reflexive).                                                          *)
 Definition brp_bool_nonneg_of (a : A)
-           (Hs : match c a with true => lt zero (f a) | false => unit end) :
-  le zero (if c a then f a else zero) :=
+           (Hs : real_lt zero (f a)) :
+  real_le zero (if c a then f a else zero) :=
   match c a as cx
-        return (match cx with true => lt zero (f a) | false => unit end) ->
-               le zero (if cx then f a else zero)
+        return real_le zero (if cx then f a else zero)
   with
-  | true => fun h => sumd_lt_le (f a) h
-  | false => fun _ => le_refl zero
-  end Hs.
+  | true => sumd_lt_le (f a) Hs
+  | false => le_refl zero
+  end.
 
-(* 取正分派件：严格正前提 + 保支标记 ⟹ 分支项严格正 *)
+(* Strict-positivity dispatcher: a strict positivity premise plus the   *)
+(* Id-carrier keep mark (QeqT form, inhabited iff c a = true) implies   *)
+(* the branch term strictly positive. The false branch discharges the   *)
+(* uninhabited mark through an empty match (extraction renders it as    *)
+(* the canonical absurd case, not a cast).                              *)
 Definition brp_bool_pos_of (a : A)
-           (Hs : match c a with true => lt zero (f a) | false => unit end)
-           (mk : match c a with true => unit | false => Empty_set end) :
-  lt zero (if c a then f a else zero) :=
+           (Hs : real_lt zero (f a))
+           (mk : Id (c a) true) :
+  real_lt zero (if c a then f a else zero) :=
   match c a as cx
-        return (match cx with true => lt zero (f a) | false => unit end) ->
-               (match cx with true => unit | false => Empty_set end) ->
-               lt zero (if cx then f a else zero)
+        return Id cx true -> real_lt zero (if cx then f a else zero)
   with
-  | true => fun h _ => h
-  | false => fun _ mk0 => match mk0 with end
-  end Hs mk.
+  | true => fun _ => Hs
+  | false => fun mk0 =>
+      False_rect (real_lt zero zero)
+        (match mk0 in Id _ x
+                return (match x with true => False | false => True end)
+         with
+         | id_refl => I
+         end)
+  end mk.
 
 Lemma brp_branch_pos_bool : forall (l : list A),
-  sigT (fun a : A => prod (InT a l)
-          (match c a with true => unit | false => Empty_set end)) ->
-  (forall a : A, match c a with true => lt zero (f a) | false => unit end) ->
-  lt zero (sumd_list_sum A (fun a : A => if c a then f a else zero) l).
+  sigT (fun a : A => prod (InT a l) (Id (c a) true)) ->
+  (forall a : A, real_lt zero (f a)) ->
+  real_lt zero (sumd_list_sum A (fun a : A => if c a then f a else zero) l).
 Proof.
   intros l Hw Hstrict.
   destruct Hw as [a [pin mark]].
@@ -151,62 +189,62 @@ Proof.
            (existT
               (fun a0 : A =>
                  sigT (fun _ : InT a0 l =>
-                          lt zero (if c a0 then f a0 else zero)))
+                          real_lt zero (if c a0 then f a0 else zero)))
               a
               (existT
                  (fun _ : InT a l =>
-                    lt zero (if c a then f a else zero))
+                    real_lt zero (if c a then f a else zero))
                  pin (brp_bool_pos_of a (Hstrict a) mark)))).
 Qed.
 
 End BrpEngineBool.
 
 (* ============================================================ *)
-(* Section BrpEngineOr：引擎 Or 条件面（B2-B4 对接；参数 keep_dec      *)
-(*   forall a, Or (kp a) (Not (kp a)) 逐位同构，Or := A+B）。  *)
+(* Section BrpEngineOr: the engine over the Or conditional face   *)
+(* (B2-B4 hookup; the keep_dec slot has the pointwise form        *)
+(* forall a, Or (kp a) (Not (kp a)), with the Set-layer Or and    *)
+(* Not).                                                          *)
 (* ============================================================ *)
 Section BrpEngineOr.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Context {A : Set}.
 
 Variable kp : A -> Set.
 Variable kd : forall a : A, Or (kp a) (Not (kp a)).
 Variable f : A -> R.
 
-(* 零肢非负分派件：分支被积项逐点非负（左支正升非负，右支自反） *)
+(* Zero-branch nonneg dispatcher: the branch integrand is pointwise     *)
+(* nonnegative (left branch lifts strict positivity, right branch is    *)
+(* reflexive).                                                          *)
 Definition brp_or_nonneg_of (a : A)
-           (Hs : match kd a with inl _ => lt zero (f a) | inr _ => unit end) :
-  le zero (if kd a then f a else zero) :=
+           (Hs : real_lt zero (f a)) :
+  real_le zero (if kd a then f a else zero) :=
   match kd a as k0
-        return (match k0 with inl _ => lt zero (f a) | inr _ => unit end) ->
-               le zero (if k0 then f a else zero)
+        return real_le zero (if k0 then f a else zero)
   with
-  | inl _ => fun h => sumd_lt_le (f a) h
-  | inr _ => fun _ => le_refl zero
-  end Hs.
+  | inl _ => sumd_lt_le (f a) Hs
+  | inr _ => le_refl zero
+  end.
 
-(* 取正分派件：严格正前提 + 保支标记 ⟹ 分支项严格正 *)
+(* Strict-positivity dispatcher: a strict positivity premise plus the   *)
+(* bare keep-carrier witness (kp a, inhabited exactly when the Or       *)
+(* decider picked the left branch) implies the branch term strictly     *)
+(* positive. The right branch discharges the contradiction (the Not     *)
+(* witness applied to the keep witness) through an empty match.         *)
 Definition brp_or_pos_of (a : A)
-           (Hs : match kd a with inl _ => lt zero (f a) | inr _ => unit end)
-           (mk : match kd a with inl _ => unit | inr _ => Empty_set end) :
-  lt zero (if kd a then f a else zero) :=
+           (mk : kp a)
+           (Hs : real_lt zero (f a)) :
+  real_lt zero (if kd a then f a else zero) :=
   match kd a as k0
-        return (match k0 with inl _ => lt zero (f a) | inr _ => unit end) ->
-               (match k0 with inl _ => unit | inr _ => Empty_set end) ->
-               lt zero (if k0 then f a else zero)
+        return real_lt zero (if k0 then f a else zero)
   with
-  | inl _ => fun h _ => h
-  | inr _ => fun _ mk0 => match mk0 with end
-  end Hs mk.
+  | inl _ => Hs
+  | inr n0 => match n0 mk with end
+  end.
 
 Lemma brp_branch_pos_or : forall (l : list A),
-  sigT (fun a : A => prod (InT a l)
-          (match kd a with inl _ => unit | inr _ => Empty_set end)) ->
-  (forall a : A, match kd a with
-                 | inl _ => lt zero (f a)
-                 | inr _ => unit
-                 end) ->
-  lt zero (sumd_list_sum A (fun a : A => if kd a then f a else zero) l).
+  sigT (fun a : A => prod (InT a l) (kp a)) ->
+  (forall a : A, real_lt zero (f a)) ->
+  real_lt zero (sumd_list_sum A (fun a : A => if kd a then f a else zero) l).
 Proof.
   intros l Hw Hstrict.
   destruct Hw as [a [pin mark]].
@@ -216,150 +254,157 @@ Proof.
            (existT
               (fun a0 : A =>
                  sigT (fun _ : InT a0 l =>
-                          lt zero (if kd a0 then f a0 else zero)))
+                          real_lt zero (if kd a0 then f a0 else zero)))
               a
               (existT
                  (fun _ : InT a l =>
-                    lt zero (if kd a then f a else zero))
-                 pin (brp_or_pos_of a (Hstrict a) mark)))).
+                    real_lt zero (if kd a then f a else zero))
+                 pin (brp_or_pos_of a mark (Hstrict a))))).
 Qed.
 
 End BrpEngineOr.
 
 (* ============================================================ *)
-(* Section BrpDischargeB1：UpReqAlign HZ 参数位实例形（bool 条件面）      *)
-(*   参数位：Z_aud_req = sumf (fun s => if post_aud s then p s else zero)；*)
-
-(*   sumf 具体化为 sumd_sumf S enum；非空位=sigT 见证（枚举内保支位）。 *)
-(*   参数位前提 Hp_norm 在见证路线下不需依存（诚实强出：结论不依赖归一）。 *)
+(* Section BrpDischargeB1: the UpReqAlign audited-Z slot,         *)
+(* instance form over the bool conditional face.                  *)
+(*   Slot face: Z_aud_req = sumf (fun s => if post_aud s then     *)
+(*   p s else zero); the sum face is instantiated to              *)
+(*   sumd_sumf S enum; the nonemptiness position is the sigT      *)
+(*   witness (Id keep-mark inside the enumeration).               *)
+(*   The normalization premise is not needed on the witness route *)
+(*   (honest strengthening: the conclusion does not depend on     *)
+(*   normalization).                                              *)
 (* ============================================================ *)
 Section BrpDischargeB1.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable enum : list S.
 Variable post_aud : S -> bool.
 Variable p : S -> R.
 
-(* 参数形分支和：Z_aud_req 的具体实例形（透明，供下游提供实参直连） *)
+(* Slot-form branch sum: the concrete instance face of Z_aud_req        *)
+(* (transparent, for downstream direct connection).                     *)
 Definition brp_Z_aud_req : R :=
   sumd_sumf S enum (fun s : S => if post_aud s then p s else zero).
 
 Lemma brp_b1_Z_aud_pos :
-  (forall s : S, lt zero (p s)) ->
-  sigT (fun s : S => prod (InT s enum)
-          (match post_aud s with true => unit | false => Empty_set end)) ->
-  lt zero brp_Z_aud_req.
+  (forall s : S, real_lt zero (p s)) ->
+  sigT (fun s : S => prod (InT s enum) (Id (post_aud s) true)) ->
+  real_lt zero brp_Z_aud_req.
 Proof.
   intros Hp Hw.
   unfold brp_Z_aud_req.
-  exact (brp_branch_pos_bool post_aud p enum Hw           (fun s : S =>              match post_aud s as ps                    return (match ps with                            | true => lt zero (p s)                            | false => unit                            end)              with              | true => Hp s              | false => tt              end)).
+  exact (brp_branch_pos_bool post_aud p enum Hw Hp).
 Qed.
 
 End BrpDischargeB1.
 
 (* ============================================================ *)
-(* Section BrpDischargeB2：G13_EvictFam evicted_partition_pos 参数位      *)
-(*   参数位：evicted_partition = sumf (fun s => if keep_dec s then        *)
-(*   boltzmann_factor s else zero)；原位 Variable 位。保留项逐项正    *)
-(*   = exp_neg_pos（增强接口字段）。                            *)
+(* Section BrpDischargeB2: the G13_EvictFam evicted_partition_pos *)
+(* slot.                                                          *)
+(*   Slot face: evicted_partition = sumf (fun s => if keep_dec s  *)
+(*   then boltzmann_factor s else zero); the source face is a     *)
+(*   Variable position. Pointwise positivity of the kept terms    *)
+(*   = exp_neg_pos (the enhanced interface field).                *)
 (* ============================================================ *)
 Section BrpDischargeB2.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable enum : list S.
 Variable D : R.
-Variable D_pos : lt zero D.
+Variable D_pos : real_lt zero D.
 Variable energy : S -> R.
 Variable keep : S -> Set.
 Variable keep_dec : forall s : S, Or (keep s) (Not (keep s)).
 
-(* 参数形 boltzmann 因子（G13_EvictFam 同形） *)
+(* Slot-form Boltzmann factor (G13_EvictFam face). *)
 Definition brp_boltzmann_factor (s : S) : R :=
   exp_neg (mult (inv_pos D D_pos) (energy s)).
 
-(* 参数形分支和：evicted_partition 的具体实例形 *)
+(* Slot-form branch sum: the concrete instance face of the evicted      *)
+(* partition.                                                           *)
 Definition brp_evicted_partition : R :=
   sumd_sumf S enum
     (fun s : S => if keep_dec s then brp_boltzmann_factor s else zero).
 
 Lemma brp_b2_evicted_partition_pos :
-  sigT (fun s : S => prod (InT s enum)
-          (match keep_dec s with
-           | inl _ => unit
-           | inr _ => Empty_set
-           end)) ->
-  lt zero brp_evicted_partition.
+  sigT (fun s : S => prod (InT s enum) (keep s)) ->
+  real_lt zero brp_evicted_partition.
 Proof.
   intro Hw.
   unfold brp_evicted_partition.
-  exact (brp_branch_pos_or keep keep_dec brp_boltzmann_factor enum Hw           (fun s : S =>              match keep_dec s as k0                    return (match k0 with                            | inl _ => lt zero (brp_boltzmann_factor s)                            | inr _ => unit                            end)              with              | inl _ => exp_neg_pos (mult (inv_pos D D_pos) (energy s))              | inr _ => tt              end)).
+  exact (brp_branch_pos_or keep keep_dec brp_boltzmann_factor enum Hw
+           (fun s : S =>
+              exp_neg_pos (mult (inv_pos D D_pos) (energy s)))).
 Qed.
 
 End BrpDischargeB2.
 
 (* ============================================================ *)
-(* Section BrpDischargeB3：UpReqAttnGibbs evicted_partition_r_pos 参数位  *)
-(*   参数位：evicted_partition_r = sumf (fun s => if keep_dec s then      *)
-(*   boltzmann_factor_r s else zero)；B2 同构副本（Gibbs 面 _r 名）。 *)
+(* Section BrpDischargeB3: the UpReqAttnGibbs                     *)
+(* evicted_partition_r_pos slot.                                  *)
+(*   Slot face: evicted_partition_r = sumf (fun s => if keep_dec  *)
+(*   s then boltzmann_factor_r s else zero); an isomorphic copy   *)
+(*   of B2 under the Gibbs-face _r names.                         *)
 (* ============================================================ *)
 Section BrpDischargeB3.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable enum : list S.
 Variable D : R.
-Variable D_pos : lt zero D.
+Variable D_pos : real_lt zero D.
 Variable energy : S -> R.
 Variable keep : S -> Set.
 Variable keep_dec : forall s : S, Or (keep s) (Not (keep s)).
 
-(* 参数形 boltzmann 因子（UpReqAttnGibbs boltzmann_factor_r 同形） *)
+(* Slot-form Boltzmann factor (UpReqAttnGibbs boltzmann_factor_r face). *)
 Definition brp_boltzmann_factor_r (s : S) : R :=
   exp_neg (mult (inv_pos D D_pos) (energy s)).
 
-(* 参数形分支和：evicted_partition_r 的具体实例形 *)
+(* Slot-form branch sum: the concrete instance face of                  *)
+(* evicted_partition_r.                                                 *)
 Definition brp_evicted_partition_r : R :=
   sumd_sumf S enum
     (fun s : S => if keep_dec s then brp_boltzmann_factor_r s else zero).
 
 Lemma brp_b3_evicted_partition_r_pos :
-  sigT (fun s : S => prod (InT s enum)
-          (match keep_dec s with
-           | inl _ => unit
-           | inr _ => Empty_set
-           end)) ->
-  lt zero brp_evicted_partition_r.
+  sigT (fun s : S => prod (InT s enum) (keep s)) ->
+  real_lt zero brp_evicted_partition_r.
 Proof.
   intro Hw.
   unfold brp_evicted_partition_r.
-  exact (brp_branch_pos_or keep keep_dec brp_boltzmann_factor_r enum Hw           (fun s : S =>              match keep_dec s as k0                    return (match k0 with                            | inl _ => lt zero (brp_boltzmann_factor_r s)                            | inr _ => unit                            end)              with              | inl _ => exp_neg_pos (mult (inv_pos D D_pos) (energy s))              | inr _ => tt              end)).
+  exact (brp_branch_pos_or keep keep_dec brp_boltzmann_factor_r enum Hw
+           (fun s : S =>
+              exp_neg_pos (mult (inv_pos D D_pos) (energy s)))).
 Qed.
 
 End BrpDischargeB3.
 
 (* ============================================================ *)
-(* Section BrpDischargeB4：UpReqAlignRestB req_evicted_partition_pos  *)
-(*   参数位：req_evicted_partition = sum_over_S (fun s => match           *)
-(*   keep_dec s with inl _ => req_kv_boltzmann_factor s | inr _ =>    *)
-(*   zero end)；载体 sum_over_S 为裸 Variable（无枚举/无字段）。       *)
-(*   两形结果：件 1 = sumd 具体实例形（既有装法）；                  *)
-(*   件 2 = 裸载体回接形（规范条件 + lt_id_r 换轨，                    *)
-(*   zposd_Z_pos_of_partition 同法；RestB 侧补规范位即直装）。        *)
+(* Section BrpDischargeB4: the UpReqAlignRestB                    *)
+(* req_evicted_partition_pos slot.                                *)
+(*   Slot face: req_evicted_partition = sum_over_S (fun s =>      *)
+(*   match keep_dec s with inl _ => req_kv_boltzmann_factor s |   *)
+(*   inr _ => zero end); the sum carrier is a bare Variable       *)
+(*   (no enumeration, no fields). Two result forms: piece 1 is    *)
+(*   the sumd concrete instance form (the existing mounting);     *)
+(*   piece 2 is the bare-carrier reconnection form (canonical     *)
+(*   condition + the lt_id_r face re-track, same method as        *)
+(*   zposd_Z_pos_of_partition; the RestB side supplies the        *)
+(*   canonical slot and mounts directly).                         *)
 (* ============================================================ *)
 Section BrpDischargeB4.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable enum : list S.
 Variable D : R.
-Variable D_pos : lt zero D.
+Variable D_pos : real_lt zero D.
 Variable energy : S -> R.
 Variable keep : S -> Set.
 Variable keep_dec : forall s : S, Or (keep s) (Not (keep s)).
 
-(* 参数形 KV boltzmann 因子（req_kv_boltzmann_factor 同形） *)
+(* Slot-form KV Boltzmann factor (req_kv_boltzmann_factor face). *)
 Definition brp_kv_boltzmann_factor (s : S) : R :=
   exp_neg (mult (inv_pos D D_pos) (energy s)).
 
-(* 参数形分支和：match 显式形（RestB 参数位逐位同构） *)
+(* Slot-form branch sum: the explicit match form (pointwise             *)
+(* isomorphic to the RestB source slot).                                *)
 Definition brp_req_evicted_partition_sumd : R :=
   sumd_sumf S enum
     (fun s : S => match keep_dec s with
@@ -367,42 +412,63 @@ Definition brp_req_evicted_partition_sumd : R :=
                   | inr _ => zero
                   end).
 
-(* 件 1：sumd 具体实例形消解 *)
+(* Piece 1: the sumd concrete instance form discharge. *)
 Lemma brp_b4_evicted_partition_pos :
-  sigT (fun s : S => prod (InT s enum)
-          (match keep_dec s with
-           | inl _ => unit
-           | inr _ => Empty_set
-           end)) ->
-  lt zero brp_req_evicted_partition_sumd.
+  sigT (fun s : S => prod (InT s enum) (keep s)) ->
+  real_lt zero brp_req_evicted_partition_sumd.
 Proof.
   intro Hw.
   unfold brp_req_evicted_partition_sumd.
-  exact (brp_branch_pos_or keep keep_dec brp_kv_boltzmann_factor enum Hw           (fun s : S =>              match keep_dec s as k0                    return (match k0 with                            | inl _ => lt zero (brp_kv_boltzmann_factor s)                            | inr _ => unit                            end)              with              | inl _ => exp_neg_pos (mult (inv_pos D D_pos) (energy s))              | inr _ => tt              end)).
+  exact (brp_branch_pos_or keep keep_dec brp_kv_boltzmann_factor enum Hw
+           (fun s : S =>
+              exp_neg_pos (mult (inv_pos D D_pos) (energy s)))).
 Qed.
 
-(* 件 2：裸载体回接形——任给求和算子 sov 携规范条件（req (sov g)      *)
-(* (sumd_sumf g)，RestB 侧补位形态，partition_condition 同位），       *)
-(* 参数位原形（sov 载体）正性直推。 *)
+(* Piece 2: the bare-carrier reconnection form -- for any sum operator  *)
+(* sov carrying the canonical condition (real_eq (sov g) (sumd_sumf g), *)
+(* the RestB-side mounting face, the partition_condition position), the *)
+(* positivity of the source-slot original form (the sov carrier)        *)
+(* follows directly.                                                    *)
 Lemma brp_b4_of_carrier : forall (sov : (S -> R) -> R),
-  (forall g : S -> R, req (sov g) (sumd_sumf S enum g)) ->
-  sigT (fun s : S => prod (InT s enum)
-          (match keep_dec s with
-           | inl _ => unit
-           | inr _ => Empty_set
-           end)) ->
-  lt zero (sov (fun s : S => match keep_dec s with
-                             | inl _ => brp_kv_boltzmann_factor s
-                             | inr _ => zero
-                             end)).
+  (forall g : S -> R, real_eq (sov g) (sumd_sumf S enum g)) ->
+  sigT (fun s : S => prod (InT s enum) (keep s)) ->
+  real_lt zero (sov (fun s : S => match keep_dec s with
+                                  | inl _ => brp_kv_boltzmann_factor s
+                                  | inr _ => zero
+                                  end)).
 Proof.
   intros sov Hspec Hw.
-  exact (lt_id_r zero           (sumd_sumf S enum              (fun s : S => match keep_dec s with                            | inl _ => brp_kv_boltzmann_factor s                            | inr _ => zero                            end))           (sov (fun s : S => match keep_dec s with                              | inl _ => brp_kv_boltzmann_factor s                              | inr _ => zero                              end))           (req_sym              (sov (fun s : S => match keep_dec s with                                 | inl _ => brp_kv_boltzmann_factor s                                 | inr _ => zero                                 end))              (sumd_sumf S enum                 (fun s : S => match keep_dec s with                               | inl _ => brp_kv_boltzmann_factor s                               | inr _ => zero                               end))              (Hspec (fun s : S => match keep_dec s with                                   | inl _ => brp_kv_boltzmann_factor s                                   | inr _ => zero                                   end)))           (brp_b4_evicted_partition_pos Hw)).
+  exact (lt_id_r zero
+           (sumd_sumf S enum
+              (fun s : S => match keep_dec s with
+                            | inl _ => brp_kv_boltzmann_factor s
+                            | inr _ => zero
+                            end))
+           (sov (fun s : S => match keep_dec s with
+                              | inl _ => brp_kv_boltzmann_factor s
+                              | inr _ => zero
+                              end))
+           (req_sym
+              (sov (fun s : S => match keep_dec s with
+                                 | inl _ => brp_kv_boltzmann_factor s
+                                 | inr _ => zero
+                                 end))
+              (sumd_sumf S enum
+                 (fun s : S => match keep_dec s with
+                               | inl _ => brp_kv_boltzmann_factor s
+                               | inr _ => zero
+                               end))
+              (Hspec (fun s : S => match keep_dec s with
+                                   | inl _ => brp_kv_boltzmann_factor s
+                                   | inr _ => zero
+                                   end)))
+           (brp_b4_evicted_partition_pos Hw)).
 Qed.
 
 End BrpDischargeB4.
 
-(* ============ G3 证据：新件零外部未证假设（全 Closed） ============ *)
+(* ============ G3 evidence: the new pieces carry zero external      *)
+(* ============ unproved assumptions (all Closed).                   ============ *)
 Print Assumptions brp_sum_pos.
 Print Assumptions brp_branch_pos_bool.
 Print Assumptions brp_branch_pos_or.

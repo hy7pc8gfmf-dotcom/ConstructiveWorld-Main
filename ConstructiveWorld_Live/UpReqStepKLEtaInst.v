@@ -1,18 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。 *)
-(* ============================================================ *)
-(* ToyR 玩具证替换件 ——   工程（tier2 六批）          *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   ske_step_kl_eta_bound_inst_B（原 L1051，3 句玩具证）                 *)
-(*   ske_geom_step_discharged_B（原 L998，3 句玩具证）                    *)
-(*   ske_log_pow（原 L316，3 句玩具证）                                   *)
-(*   ske_pow_pos（原 L272，3 句玩具证）                                   *)
-(*   ske_nonnil（原 L163，3 句玩具证）                                    *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- upstream-requirement completion modules over the constructive setoid real line. *)
 
+(** * UpReqStepKLEtaInst: premise-free single-step KL contraction of the eta-interpolated policy update.
+
+    Mission.  One-step KL contraction of the eta-interpolated policy update over
+      the setoid real line: ring cores [ske_r_za_cancel], [ske_r_step], [ske_r_klpi];
+      log-law assembly [ske_logM], [ske_log_step], [ske_log_pist]; identities
+      [ske_pt_eq], [ske_Zrel_eq]; contraction [ske_geom_step_discharged] with
+      companions [ske_geom_step_discharged_B]; step KL bounds
+      [ske_step_kl_eta_bound_inst], [ske_step_kl_eta_bound_inst_B].
+
+    Dependencies.  Stdlib [QArith.Qring].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5],
+      [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp], and [UpRealLeB].
+
+    References.  This development, UpReqStepKLEtaInst.v, the baseline module in
+      ConstructiveWorld-Main (statement names carried over verbatim).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements extract
+      with [Obj.magic] = 0 and no erasure; [coqchk] reports [Axioms: none].
+      [ske_nonnil] carries a toy-proof replacement body (head discrimination).
+      [ske_pow_pos] carries a toy-proof replacement body (witness [cauchy_real_exp_pos]).
+      [ske_log_pow] carries a toy-proof replacement body (law [log_inv_exp_neg_thm]).
+      [ske_geom_step_discharged_B] carries a toy-proof replacement body via [real_le_closure_b_one].
+      [ske_step_kl_eta_bound_inst_B] carries a toy-proof replacement body via [real_le_closure_b_one].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqStepKLEtaInst.v] compiles
+      cleanly (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -32,21 +47,21 @@ Require Import S15_TailFEPUp.
 Require Import UpRealLeB.
 
 (* ============================================================ *)
-(* Part 0: 基础器（无前提泛参环引理 + 值级回代器）                  *)
+(* Part 0: basic instruments (premise-free generic ring lemmas + the value-level resubstituter) *)
 (* ============================================================ *)
 
 Lemma ske_opp_opp : forall x : Real,
   real_eq (real_opp (real_opp x)) x.
 Proof.
   intros x. destruct x as [u Hu]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring.
+  intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 Lemma ske_r_opp_split : forall u v : Real,
   real_eq (real_opp (real_plus u v)) (real_plus (real_opp u) (real_opp v)).
 Proof.
   intros u v. destruct u as [a Ha]. destruct v as [b Hb].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 (* R-advA: e*(u + opp v) == e*u + opp(e*v) *)
@@ -56,7 +71,7 @@ Lemma ske_r_advA : forall e u v : Real,
 Proof.
   intros e u v. destruct e as [x Hx]. destruct u as [y Hy].
   destruct v as [z Hz]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring.
+  intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 (* R-assoc2: (e*f)*(g*X) == e*((f*g)*X) *)
@@ -66,7 +81,7 @@ Lemma ske_r_assoc2 : forall e f g X : Real,
 Proof.
   intros e f g X. destruct e as [x Hx]. destruct f as [y Hy].
   destruct g as [z Hz]. destruct X as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 (* R-mult-one-l: e*(1*X) == e*X *)
@@ -74,10 +89,10 @@ Lemma ske_r_mult_one_l : forall e X : Real,
   real_eq (real_mult e (real_mult real_one X)) (real_mult e X).
 Proof.
   intros e X. destruct e as [x Hx]. destruct X as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* R3: ske_pt_eq 两侧装配树的非平凡环核（η·Za 消去） *)
+(* R3: the nontrivial ring core behind the two assembly trees of ske_pt_eq (cancellation of the eta * Za factor) *)
 Lemma ske_r_za_cancel :
   forall (lp lza lqr ri e f : Real),
   real_eq (real_plus lp
@@ -93,10 +108,10 @@ Proof.
   intros lp lza lqr ri e f.
   destruct lp as [a Ha]. destruct lza as [b Hb]. destruct lqr as [c Hc].
   destruct ri as [d Hd]. destruct e as [x Hx]. destruct f as [y Hy].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* R4: ske_pnext_pt 两侧装配树的非平凡环核 *)
+(* R4: the nontrivial ring core behind the two assembly trees of ske_pnext_pt *)
 Lemma ske_r_step :
   forall (lp lza lz lqr ri e f : Real),
   real_eq (real_plus (real_opp (real_plus (real_mult e lza) lz))
@@ -114,11 +129,12 @@ Proof.
   destruct lp as [a Ha]. destruct lza as [b Hb]. destruct lz as [c Hc].
   destruct lqr as [d Hd]. destruct ri as [g Hg].
   destruct e as [x Hx]. destruct f as [y Hy].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* R5: W5 逐点恒等两侧装配树的非平凡环核（未展平树形）
-   数学核: LHS = pv*(FORM-F1)，RHS = m*pv*(FORM-lp) + pv*lz，两侧均
+(* R5: the nontrivial ring core behind the two assembly trees of the W5
+   pointwise identity (the tree shapes kept unflattened).
+   math core: LHS = pv*(FORM-F1), RHS = m*pv*(FORM-lp) + pv*lz; both sides
    == pv*(-m*lza + m*lqr + m*f*ri - m*lp + lz) *)
 Lemma ske_r_klpi :
   forall (pv lp lza lz lqr ri e f : Real),
@@ -142,10 +158,10 @@ Proof.
   destruct pv as [p Hp]. destruct lp as [a Ha]. destruct lza as [b Hb].
   destruct lz as [c Hc]. destruct lqr as [d Hd]. destruct ri as [g Hg].
   destruct e as [x Hx]. destruct f as [y Hy].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 值级回代器: cw_log 相等 + 双正 ⟹ 值相等 *)
+(* value-level resubstituter: equal cw_log values with both arguments positive imply equal values *)
 Lemma ske_eq_of_log : forall (a b : Real)
     (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
   real_eq (cw_log a Ha) (cw_log b Hb) -> real_eq a b.
@@ -163,7 +179,7 @@ Proof.
     + exact (real_exp_neg_log_inv b Hb).
 Qed.
 
-(* kl 项对第二槽的外延性 *)
+(* extensionality of the KL term in its second slot *)
 Lemma ske_kl_term_ext : forall (p q1 q2 : Real)
     (Hp : real_lt real_zero p) (Hq1 : real_lt real_zero q1)
     (Hq2 : real_lt real_zero q2),
@@ -185,10 +201,10 @@ Lemma ske_r_mult_opp : forall e X : Real,
   real_eq (real_mult e (real_opp X)) (real_opp (real_mult e X)).
 Proof.
   intros e X. destruct e as [x Hx]. destruct X as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 状态表非空（real_list_sum_pos 的非空前提的 Set 值供给，节外泛参） *)
+(* the state table is nonempty (a Set-level supply for the nonemptiness premise of real_list_sum_pos, stated generically outside the section) *)
 Lemma ske_nonnil : forall k : nat, (List.seq 0 (Datatypes.S k)) <> (@nil nat).
 Proof.
   intros k Hc.
@@ -197,9 +213,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Section: S05 Alignment 的 Real 化形态（逐定义对偶）              *)
-(*   状态载体: nat 的前驱段 seq 0 (S k)（k 给出非空诚实面）;         *)
-(*   reward/beta/pi_ref/eta/pit 全部 Section 变量（Set 值前提）。   *)
+(* Section: the Real-level form of the S05 Alignment shapes (definition-by-definition duality) *)
+(*   state carrier: the initial segment seq 0 (S k) of nat (k makes the  *)
+(*   nonemptiness face honest); reward/beta/pi_ref/eta/pit are all       *)
+(*   section variables (Set-valued premises).                            *)
 (* ============================================================ *)
 
 Section SkeInst.
@@ -219,11 +236,11 @@ Variable Hpitn : real_eq (real_list_sum nat pit (List.seq 0 n)) real_one.
 Variable piref : nat -> Real.
 Variable Hpref : forall i : nat, real_lt real_zero (piref i).
 
-(* 状态表非空（real_list_sum_pos 的非空前提的 Set 值供给） *)
-(* ---------- S05 定义对偶 ---------- *)
+(* the state table is nonempty (a Set-level supply for the nonemptiness premise of real_list_sum_pos) *)
+(* ---------- S05 definition duality ---------- *)
 (* ib := beta^-1; ske_e1(i) := exp(-beta^-1 * r(i))                *)
 (* ske_Za := sum piref*e1   (S05 Z_align)                          *)
-(* ske_pist(i) := Za^-1 * piref(i)*e1(i)   (S05 pi_star 闭式)       *)
+(* ske_pist(i) := Za^-1 * piref(i)*e1(i)   (S05 pi_star closed form) *)
 (* ske_adv(i) := r(i) - beta*(log pit(i) - log piref(i))           *)
 (*               (S05 advantage_aug)                               *)
 (* ske_Zrel := sum pit*exp(-eta*beta^-1*adv)   (S05 Z_rel)          *)
@@ -298,7 +315,7 @@ Proof.
     + apply real_exp_neg_pos.
 Qed.
 
-(* ---------- 引擎面正性件（W5 的一半: HZ/Hqv 构造性证出） ---------- *)
+(* ---------- engine-face positivity pieces (the W5 half: HZ and Hqv proved constructively) ---------- *)
 
 Lemma ske_pow_pos : forall (a al : Real) (Ha : real_lt real_zero a),
   real_lt real_zero (real_pow_pos a al Ha).
@@ -330,9 +347,9 @@ Proof.
   - apply real_inv_pos_pos.
 Qed.
 
-(* ---------- log 法律装配层 ---------- *)
+(* ---------- the log-law assembly layer ---------- *)
 
-(* e1 的 log == beta^-1 * r(i) *)
+(* the log of e1 == beta^-1 * r(i) *)
 Lemma ske_log_e1 : forall i : nat,
   real_eq (cw_log (ske_e1 i) (real_exp_neg_pos (real_opp (real_mult ib (r i)))))
           (real_mult ib (r i)).
@@ -345,7 +362,7 @@ Proof.
   - apply ske_opp_opp.
 Qed.
 
-(* 幂的 log == alpha*log a（witness 形固定） *)
+(* the log of a power == alpha*log a (the witness shape fixed) *)
 Lemma ske_log_pow : forall (a al : Real) (Ha : real_lt real_zero a),
   real_eq (cw_log (real_pow_pos a al Ha)
                   (cauchy_real_exp_pos (real_mult al (cw_log a Ha))))
@@ -356,7 +373,7 @@ Proof.
   exact (log_inv_exp_neg_thm (real_mult al (cw_log a Ha))           (cauchy_real_exp_pos (real_mult al (cw_log a Ha)))).
 Qed.
 
-(* pi_star 的 log 展开: log pist == -log Za + (log piref + beta^-1*r) *)
+(* log expansion of pi_star: log pist == -log Za + (log piref + beta^-1*r) *)
 Lemma ske_log_pist : forall i : nat,
   real_eq (cw_log (ske_pist i) (ske_Hpist i))
           (real_plus (real_opp (cw_log ske_Za ske_HZa))
@@ -407,7 +424,7 @@ Proof.
 Qed.
 
 
-(* opp(e*(u + opp v)) == opp(e*u) + e*v （W5/logM 展平核） *)
+(* opp(e*(u + opp v)) == opp(e*u) + e*v (the flattening core of W5/logM) *)
 Lemma ske_opp_mult_plus : forall e u v : Real,
   real_eq (real_opp (real_mult e (real_plus u (real_opp v))))
           (real_plus (real_opp (real_mult e u)) (real_mult e v)).
@@ -425,7 +442,7 @@ Proof.
     + exact (ske_opp_opp (real_mult e v)).
 Qed.
 
-(* advantage 指数环恒等: eta*beta^-1*adv == eta*beta^-1*r - eta*(lp-lqr) *)
+(* exponential ring identity for the advantage: eta*beta^-1*adv == eta*beta^-1*r - eta*(lp-lqr) *)
 Lemma ske_adv_exp : forall i : nat,
   real_eq (real_mult (real_mult eta ib) (ske_adv i))
           (real_plus (real_mult (real_mult eta ib) (r i))
@@ -436,12 +453,12 @@ Proof.
   intro i. unfold ske_adv.
   pose (X := real_plus (cw_log (pit i) (Hpit i))
                        (real_opp (cw_log (piref i) (Hpref i)))).
-  (* 叶替换: (eta*ib)*(beta*X) == eta*X（ib*beta==1 经具名 compat 三步） *)
+  (* leaf replacement: (eta*ib)*(beta*X) == eta*X (ib*beta == 1 via three named compat steps) *)
   assert (H2p : real_eq (real_mult ib beta) real_one).
   { apply (real_eq_trans _ (real_mult beta ib)).
     - apply real_mult_comm.
     - exact (real_inv_pos_correct beta Hbeta). }
-  (* 叶: (eta*ib)*(beta*X) == eta*X（ib*beta==1 吸收） *)
+  (* leaf: (eta*ib)*(beta*X) == eta*X (absorbing ib*beta == 1) *)
   assert (Hleaf : real_eq (real_mult (real_mult eta ib) (real_mult beta X))
                           (real_mult eta X)).
   { apply (real_eq_trans _
@@ -454,8 +471,8 @@ Proof.
                  (RealSetoid.real_eq_mult_compat (real_mult ib beta) X
                     real_one X H2p (real_eq_refl X))).
       + exact (ske_r_mult_one_l eta X). }
-  (* 装配: (eta*ib)*(r + opp(beta*X)) == eta*ib*r + opp((eta*ib)*(beta*X))
-          == eta*ib*r + opp(eta*X) *)
+  (* assembly: (eta*ib)*(r + opp(beta*X)) == eta*ib*r + opp((eta*ib)*(beta*X))
+              == eta*ib*r + opp(eta*X) *)
   apply (real_eq_trans _
            (real_plus (real_mult (real_mult eta ib) (r i))
                       (real_opp (real_mult (real_mult eta ib)
@@ -467,11 +484,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2: log 级装配层                                          *)
+(* Part 2: the log-level assembly layer                          *)
 (* ============================================================ *)
 
 (* log(pit*E) == lp + (eta*ib*r + (opp(eta*lp) + eta*lqr))
-   （E := exp_neg(opp(eta*ib*adv))，ske_adv_exp 输入） *)
+   (E := exp_neg(opp(eta*ib*adv)), the input of ske_adv_exp) *)
 Lemma ske_logM : forall i : nat,
   real_eq (cw_log
              (real_mult (pit i)
@@ -522,10 +539,10 @@ Qed.
 
 
 
-(* 点恒等（桥核）: pit*E == Za^eta * (pit^(1-eta) * pist^eta)
-   log 级: lp + (eta*ib*r - eta*lp + eta*lqr)
+(* pointwise identity (the bridge core): pit*E == Za^eta * (pit^(1-eta) * pist^eta)
+   log level: lp + (eta*ib*r - eta*lp + eta*lqr)
         == eta*lZa + ((1-eta)*lp + eta*(-lZa + lqr + ib*r))
-   环核 = ske_r_za_cancel（Za^eta 消去） *)
+   ring core = ske_r_za_cancel (cancellation of the Za^eta factor) *)
 Lemma ske_pt_eq : forall i : nat,
   real_eq (real_mult (pit i)
              (real_exp_neg (real_opp (real_mult (real_mult eta ib) (ske_adv i)))))
@@ -597,7 +614,7 @@ Proof.
     + exact (real_eq_sym _ _ HR).
 Qed.
 
-(* Z 级: Zrel == Za^eta * Z_int（点恒等 ske_pt_eq + 线性律） *)
+(* Z level: Zrel == Za^eta * Z_int (pointwise identity ske_pt_eq + linearity) *)
 Lemma ske_Zrel_eq : real_eq ske_Zrel
   (real_mult (real_pow_pos ske_Za eta ske_HZa)
              (real_interp_Z n pit ske_pist eta Hpit ske_Hpist)).
@@ -615,7 +632,7 @@ Proof.
              (List.seq 0 n)).
 Qed.
 
-(* log(pi_next) == opp(eta*lZa + lz) + (lp + ske_adv_exp 形) *)
+(* log(pi_next) == opp(eta*lZa + lz) + (lp + the ske_adv_exp shape) *)
 Lemma ske_log_step : forall i : nat,
   real_eq (cw_log (ske_pnext i) (ske_Hpnext i))
           (real_plus (real_opp (real_plus (real_mult eta (cw_log ske_Za ske_HZa))
@@ -669,7 +686,7 @@ Proof.
     + exact (ske_logM i).
 Qed.
 
-(* 桥: ske_pnext(i) == real_step_next(i)（S15 几何插值策略） *)
+(* bridge: ske_pnext(i) == real_step_next(i) (the S15 geometric interpolation strategy) *)
 Lemma ske_pnext_pt : forall i : nat,
   real_eq (ske_pnext i)
           (real_step_next n pit ske_pist eta Hpit ske_Hpist ske_HZ i).
@@ -737,7 +754,7 @@ Proof.
     + exact (real_eq_sym _ _ HR).
 Qed.
 
-(* pi_star 归一化: sum pist == 1（S05 pi_star_normalized 的 Real 形） *)
+(* pi_star normalization: sum pist == 1 (the Real-level form of S05 pi_star_normalized) *)
 Lemma ske_pistn : real_eq (real_list_sum nat ske_pist (List.seq 0 n)) real_one.
 Proof.
   apply (real_eq_trans _
@@ -755,7 +772,7 @@ Proof.
       * exact (real_inv_pos_correct ske_Za ske_HZa).
 Qed.
 
-(* 插值件接口: lz <= eps（S15 M1 + 严格种子 + log 单调链） *)
+(* interpolation-piece interface: lz <= eps (S15 M1 + strict seed + the log monotonicity chain) *)
 Lemma ske_lz_le_eps : forall eps : Real, real_lt real_zero eps ->
   real_le (cw_log (real_interp_Z n pit ske_pist eta Hpit ske_Hpist) ske_HZ) eps.
 Proof.
@@ -781,10 +798,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 3: W5 —— 单步无假设收缩（三 KL 组合的 Real 形）             *)
+(* Part 3: W5 -- the premise-free single-step contraction (the Real-level form of the three-KL composition) *)
 (* ============================================================ *)
 
-(* W5 逐点恒等: kl(pist,pnext) == (1-eta)*kl(pist,pit) + pist*logZ *)
+(* W5 pointwise identity: kl(pist,pnext) == (1-eta)*kl(pist,pit) + pist*logZ *)
 Lemma ske_kl_pist_pnext : forall i : nat,
   real_eq (real_kl_term (ske_pist i) (ske_pnext i) (ske_Hpist i) (ske_Hpnext i))
           (real_plus (real_mult (real_plus real_one (real_opp eta))
@@ -907,7 +924,7 @@ Proof.
       * apply real_eq_refl.
 Qed.
 
-(* W5 主件（eps 形）: KL(pist|pnext) <= (1-eta)*KL(pist|pit) + eps *)
+(* W5 main piece (eps form): KL(pist|pnext) <= (1-eta)*KL(pist|pit) + eps *)
 Theorem ske_geom_step_discharged : forall eps : Real,
   real_lt real_zero eps ->
   real_le (real_list_sum nat
@@ -1027,7 +1044,7 @@ Proof.
 Qed.
 
 
-(* W5 B 形（Bishop 非严格序，UpRealLeB 闭合器） *)
+(* W5 B form (the Bishop non-strict order, closed by the UpRealLeB closer) *)
 Theorem ske_geom_step_discharged_B :
   real_le_b (real_list_sum nat
                (fun i => real_kl_term (ske_pist i) (ske_pnext i) (ske_Hpist i) (ske_Hpnext i))
@@ -1043,12 +1060,13 @@ Qed.
 
 
 (* ============================================================ *)
-(* Part 4: W3 —— S05 假设位的实例化消解（保底主件）                 *)
+(* Part 4: W3 -- instantiation discharge of the S05 premise slots (the backstop main piece) *)
 (* ============================================================ *)
 
-(* W3 主件（eps 形）: KL(pit|pi_next pit) <= eta*KL(pit|pi_star) + eps
-   —— S05:4404 Variable step_kl_eta_bound 的无假设 Real 形；
-   证书链 = 桥 ske_pnext_pt + 引擎 real_step_kl_eta_bound_eps 一次喂定 *)
+(* W3 main piece (eps form): KL(pit|pi_next pit) <= eta*KL(pit|pi_star) + eps
+   -- the premise-free Real-level form of the S05:4404 Variable
+   step_kl_eta_bound; the certificate chain = the bridge ske_pnext_pt plus one
+   feeding of the engine real_step_kl_eta_bound_eps *)
 Theorem ske_step_kl_eta_bound_inst : forall eps : Real,
   real_lt real_zero eps ->
   real_le (real_list_sum nat
@@ -1081,7 +1099,7 @@ Proof.
              Hpitn ske_pistn ske_HZ ske_Hqv Heta Hetale eps Heps).
 Qed.
 
-(* W3 B 形（Bishop 非严格序） *)
+(* W3 B form (the Bishop non-strict order) *)
 Theorem ske_step_kl_eta_bound_inst_B :
   real_le_b (real_list_sum nat
                (fun i => real_kl_term (pit i) (ske_pnext i) (Hpit i) (ske_Hpnext i))
@@ -1096,12 +1114,12 @@ Proof.
 Qed.
 
 
+End SkeInst.
+
 (* ============================================================ *)
-(* PA 检验（零新增逻辑公理面自检）                                 *)
+(* PA audit (self-check that no new logical axiom face is added) *)
 (* ============================================================ *)
 Print Assumptions ske_step_kl_eta_bound_inst.
 Print Assumptions ske_step_kl_eta_bound_inst_B.
 Print Assumptions ske_geom_step_discharged.
 Print Assumptions ske_geom_step_discharged_B.
-
-End SkeInst.

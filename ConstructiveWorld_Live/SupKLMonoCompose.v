@@ -1,26 +1,57 @@
-(* ==========================================================================)
-   SupKLMonoCompose —— skm_powb_le_one_or（底数 ≤1 的幂 ≤1）、skm_le_b_mult_r_nonneg_bfree（≤_B 正因子乘法）、skm_；同域语句面
-   使命：本件形式化skm_powb_le_one_or（底数 ≤1 的幂 ≤1）、skm_le_b_mult_r_nonneg_bfree（≤_B 正因子乘法）、skm_。
-   本件并载：若 m 为 q 的逐点下界且 0 < m，则 Σ_s kl(p_s‖q_s) ≤ log(1/m)（skb_sup_kl_log_inv_min）；补库。
-   依赖：S01_BaseRing, S02_CauchyComplete, S03_QExp, S07_RealSetoidExpLog, S08_RealMainlineDPO, G01_CoreMicro, List, Extraction
-     S09_EntropyReal, UpRealLeB, UpRealLeB2, G07_KLWall, UpReqGeomD, UpReqGeomIter。
-   构造性：零公理、零承认式语句；语句面 Set 层承载，Print Assumptions 全 Closed。
-   编译配方：Rocq 9.1 coqc -native-compiler no -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : SupKLMonoCompose                                              *)
+(* Mission. Monotonicity and composition arithmetic for simplex-KL       *)
+(*            policy iteration on the set-carried Cauchy reals: (1)      *)
+(*            positivity left-factor multiplication; (2) simplex KL     *)
+(*            bound sum_s kl(p_s||q_s) <= log(1/m) for 0<m<=q_s; (3)     *)
+(*            base^t <= 1 for 0<=base<=1; (4) a*c <=_B b*c under        *)
+(*            a <=_B b, 0 <=_B c, 0<a, b<=1, c<=L, 0<L; (5)              *)
+(*            kappa^{t1}*KL_0 <=_B kappa^t*KL_0, t<=t1, KL_0<=L, 0<L.    *)
+(* Dependencies. S01_BaseRing (NatLe, Set-level And/Or),                 *)
+(*            S02_CauchyComplete (Real, real_lt/le/eq, ring laws,        *)
+(*            real_eq_trans), S03_QExp (real_inv_pos),                   *)
+(*            S06_DiffSamplingGibbs (NatLt), S07_RealSetoidExpLog        *)
+(*            (Module RealSetoid, mult/log laws), S08_RealMainlineDPO    *)
+(*            (real_list_sum, real_kl_term), S09_EntropyReal,            *)
+(*            S14_B5BatchBlock (real_log_le_mono), UpRealLeB,            *)
+(*            UpRealLeB2, G07_KLWall, UpReqGeomD, UpReqGeomIter;         *)
+(*            Stdlib List.                                               *)
+(* References. Set order carriers real_lt/real_le (S02:582/586);         *)
+(*            Bishop real_le_b (UpRealLeB:55); QltT (S02:150); RealSetoid. *)
+(* Constructivity. Every statement face is Set-typed (sigT/sum           *)
+(*            order certificates; real_le_b a Set-level forall):         *)
+(*            conclusions are Set-carried, so all six proofs close       *)
+(*            Defined (transparent, extractable); zero Qed (no           *)
+(*            pure-Prop bridge statement here). sigT embeds only as      *)
+(*            the Cauchy-certificate mirrors with boolean QltT; zero     *)
+(*            Prop in any carrier; zero axioms/admits/classical.         *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live world root> ""   *)
+(*            SupKLMonoCompose.v (single shot; Print Assumptions audit). *)
+(* ========================================================================= *)
 
-(* ============================ §6 若 m 为 q 的逐点下界且 0 < m，则 Σ_s kl(p_s‖q_s) ≤ log(1/m)（skb_sup_kl_log_inv_min）；补库 ============================ *)
+From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
+Require Import S06_DiffSamplingGibbs.
 Require Import S07_RealSetoidExpLog.
 Require Import S08_RealMainlineDPO.
-Require Import G01_CoreMicro.
-From Stdlib Require Import List.
-Import ListNotations.
-From Stdlib Require Import Extraction.
+Require Import S09_EntropyReal.
+Require Import S14_B5BatchBlock.
+Require Import UpRealLeB.
+Require Import UpRealLeB2.
+Require Import G07_KLWall.
+Require Import UpReqGeomD.
+Require Import UpReqGeomIter.
 
-(* ============ 辅件1：左因子严格正乘法单调（Or 编码 le 直连） ============ *)
-(* 0<c、a≤b ⟹ c·a ≤ c·b：S07 real_le_mult_compat 为右因子版，comm 两跳换形 *)
+(* ============================================================ *)
+(* Section 1: left-factor strict-positivity multiplication       *)
+(* monotonicity (Or-encoded real_le, direct form).               *)
+(* 0 < c, a <= b implies c*a <= c*b: the library monotonicity    *)
+(* lemma real_le_mult_compat is the right-factor version; two    *)
+(* commutativity rewrites move the factor across.                *)
+(* ============================================================ *)
+
 Lemma skb_le_mult_compat_l : forall a b c : Real,
   real_lt real_zero c -> real_le a b ->
   real_le (real_mult c a) (real_mult c b).
@@ -35,10 +66,14 @@ Proof.
     + exact Hrc.
     + apply (RealSetoid.real_eq_le (real_mult b c) (real_mult c b)).
       exact (real_mult_comm b c).
-Qed.
+Defined.
 
-(* ============ 主件：单纯形 sup KL 上界 ============ *)
-(* Σ_s kl(p_s‖q_s) ≤ log(1/m)：m 为 q 逐点下界、0<m 即所求上界件。 *)
+(* ============================================================ *)
+(* Section 2: the simplex supremum KL bound.                     *)
+(* sum_s kl(p_s||q_s) <= log(1/m): m is a pointwise lower bound  *)
+(* of q with 0 < m, and p sums to one.                           *)
+(* ============================================================ *)
+
 Theorem skb_sup_kl_log_inv_min :
   forall (X : Type) (l : list X) (p q : X -> Real)
     (Hp : forall s : X, real_lt real_zero (p s))
@@ -54,18 +89,21 @@ Theorem skb_sup_kl_log_inv_min :
     (real_log_inv m Hmpos).
 Proof.
   intros X l p q Hp Hq Hp1 Hnormp m Hm Hmpos.
-  (* ============ 逐点主链 ============ *)
+  (* Pointwise main chain.                                   *)
   assert (Hpt : forall s : X,
     real_le (real_kl_term (p s) (q s) (Hp s) (Hq s))
             (real_mult (p s) (real_log_inv m Hmpos))).
   { intro s.
-    (* 9.1 全量适配：log 的证明参被 cw_log/log_seq 结构性使用——
-       assert 新变量与 real_kl_term 内联项不可转换；改 pose（let 绑定）使
-       Hqpinv 依 zeta 折回 real_mult_positive 全形，与 real_kl_term δ 展开对齐 *)
+    (* The proof arguments of real_log are used structurally by   *)
+    (* the log construction, so a fresh assert-bound variable      *)
+    (* would not be convertible with the inline kl_term term;      *)
+    (* pose (let-binding) makes Hqpinv zeta-fold back to the full  *)
+    (* real_mult_positive form, matching the delta expansion of    *)
+    (* real_kl_term.                                               *)
     pose (Hpinv := real_inv_pos_pos (p s) (Hp s)).
     pose (Hqpinv := real_mult_positive (q s) (real_inv_pos (p s) (Hp s))
                (Hq s) Hpinv).
-    (* 步①：m·(p s) ≤ m·1 == m ≤ q s *)
+    (* Step 1: m*(p s) <= m*1 == m <= q s. *)
     assert (Hmp1 : real_le (real_mult m (p s)) (real_mult m real_one)).
     { exact (skb_le_mult_compat_l (p s) real_one m Hmpos (Hp1 s)). }
     assert (Hmp2 : real_le (real_mult m (p s)) m).
@@ -77,7 +115,8 @@ Proof.
     { apply (real_le_trans (real_mult m (p s)) m (q s)).
       - exact Hmp2.
       - exact (Hm s). }
-    (* 步②：乘 inv(p s)>0，左端恒等 m ⟹ m ≤ q s·inv(p s) *)
+    (* Step 2: multiply by inv(p s) > 0; the left side is exactly  *)
+    (* m, so m <= q s * inv(p s).                                  *)
     assert (Hdiv : real_le
              (real_mult (real_mult m (p s)) (real_inv_pos (p s) (Hp s)))
              (real_mult (q s) (real_inv_pos (p s) (Hp s)))).
@@ -112,7 +151,7 @@ Proof.
         exact (real_eq_sym (real_mult (real_mult m (p s))
                  (real_inv_pos (p s) (Hp s))) m Hid).
       - exact Hdiv. }
-    (* 步③：log 单调 le 版 + opp 翻转 *)
+    (* Step 3: log monotonicity in the le form, flipped by opp.    *)
     assert (Hlog : real_le (real_log m Hmpos)
                      (real_log (real_mult (q s) (real_inv_pos (p s) (Hp s)))
                                Hqpinv)).
@@ -126,14 +165,16 @@ Proof.
     { exact (real_opp_le_compat (real_log m Hmpos)
                (real_log (real_mult (q s) (real_inv_pos (p s) (Hp s)))
                  Hqpinv) Hlog). }
-    (* 步④：乘 p s>0 得逐点界（real_kl_term δ 透明展开；9.1 全量编译下 log 的
-       证明参非计算无关——须内联 real_mult_positive 全形，不得走 assert 中转） *)
+    (* Step 4: multiply by p s > 0 for the pointwise bound; the    *)
+    (* delta expansion of real_kl_term is used inline, so the log  *)
+    (* proof argument must be the full real_mult_positive form     *)
+    (* (no intermediate assert-bound copy).                        *)
     exact (skb_le_mult_compat_l
              (real_opp (real_log
                  (real_mult (q s) (real_inv_pos (p s) (Hp s))) Hqpinv))
              (real_opp (real_log m Hmpos))
              (p s) (Hp s) Hopplem). }
-  (* ============ 求和阶段 ============ *)
+  (* Summation stage. *)
   apply (real_le_trans
            (real_list_sum X
               (fun s : X => real_kl_term (p s) (q s) (Hp s) (Hq s)) l)
@@ -144,8 +185,8 @@ Proof.
              (fun s : X => real_kl_term (p s) (q s) (Hp s) (Hq s))
              (fun s : X => real_mult (p s) (real_log_inv m Hmpos)) l).
     exact Hpt.
-  - (* Σ(p·L) == L·Σp == L·1 == L *)
-    apply (RealSetoid.real_eq_le
+  (* sum(p*L) == L*sum(p) == L*1 == L. *)
+  - apply (RealSetoid.real_eq_le
              (real_list_sum X
                 (fun s : X => real_mult (p s) (real_log_inv m Hmpos)) l)
              (real_log_inv m Hmpos)).
@@ -164,35 +205,13 @@ Proof.
         -- apply real_eq_refl.
         -- exact Hnormp.
       * exact (real_mult_one (real_log_inv m Hmpos)).
-Qed.
-
-(* ============ 提取检验（Obj.magic 计数，配套 skb_g3.v） ============ *)
-Extraction "skb_G3.ml" skb_sup_kl_log_inv_min skb_le_mult_compat_l.
-
-(* ============ 自证面：Print Assumptions 假设审计 ============ *)
-Print Assumptions skb_le_mult_compat_l.
-Print Assumptions skb_sup_kl_log_inv_min.
-
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import G01_CoreMicro.
-Require Import UpRealLeB.
-Require Import UpRealLeB2.
-Require Import G07_KLWall.
-Require Import UpReqGeomD.
-Require Import UpReqGeomIter.
-From Stdlib Require Import List.
-Import ListNotations.
-From Stdlib Require Import Extraction.
+Defined.
 
 (* ============================================================ *)
-(* §1 Or 形幂上界归纳件（b ≤ 1 供给位；powb 面仅有 B 形 ≤_B 1（          *)
-(*    powb_one_minus_eta_le_one），逐 eps 合成器需要 Or 形单位上界，     *)
-(*    归纳直证补齐：base·base^m ≤ base·1 == base ≤ 1。）                 *)
+(* Section 3: the Or-form unit power bound (b <= 1 supply face;  *)
+(* the power face only carries the B-form <=_B 1 unit bound,     *)
+(* while the per-eps composer needs the Or form; by induction,   *)
+(* base*base^m <= base*1 == base <= 1).                          *)
 (* ============================================================ *)
 
 Lemma skm_powb_le_one_or : forall (base : Real) (t : nat),
@@ -202,8 +221,8 @@ Proof.
   intros base t H0 H1. induction t as [| m IH].
   - cbn [powb_pow]. apply real_le_refl.
   - cbn [powb_pow].
-    (* 9.1 全量适配：real_le_mult_compat_r 结论为 base·x ≤ base·one，
-       距目标 base·x ≤ one 尚差 base ≤ one（H1）——外套 real_le_trans 两个合取肢拼接 *)
+    (* real_le_mult_compat_r concludes base*x <= base*1; the      *)
+    (* remaining hop to x <= 1 is exactly H1, joined by trans.    *)
     apply (real_le_trans (real_mult base (powb_pow base m)) base real_one).
     + apply (RealSetoid.real_le_id_r (real_mult base (powb_pow base m))
                (real_mult base real_one) base).
@@ -211,11 +230,13 @@ Proof.
       * exact (real_le_mult_compat_r base (powb_pow base m) real_one
                  H0 IH).
     + exact H1.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §2 主合成器：纯 B 形因子 + 显式上界材料版④                           *)
-(*   a ≤_B b ∧ 0 ≤_B c ∧ 0<a ∧ b≤1 ∧ c≤L ∧ 0<L ⟹ a·c ≤_B b·c。        *)
+(* Section 4: the main composer: pure B-form factors with       *)
+(* explicit upper-bound material.                                *)
+(* a <=_B b, 0 <=_B c, 0 < a, b <= 1, c <= L, 0 < L imply        *)
+(* a*c <=_B b*c.                                                 *)
 (* ============================================================ *)
 
 Theorem skm_le_b_mult_r_nonneg_bfree :
@@ -230,7 +251,7 @@ Theorem skm_le_b_mult_r_nonneg_bfree :
 Proof.
   intros a b c L Hab Hc Ha Hb1 HcL HLpos.
   unfold real_le_b. intros eps Heps.
-  (* ============ 基础正性与证书 ============ *)
+  (* Basic positivity facts and certificates. *)
   assert (H2 : real_lt real_zero (real_plus real_one real_one))
     by exact (real_plus_positive real_one real_one
                 real_lt_zero_one real_lt_zero_one).
@@ -330,7 +351,7 @@ Proof.
     by exact (real_mult_positive X (real_inv_pos L2 HL2) HXpos HL2inv).
   assert (Hetale : real_le real_zero eta)
     by exact (RealSetoid.real_lt_le_iff_req real_zero eta (inl Hetapos)).
-  (* ============ 核心精确等式基础模块：eta·(L+2) == X ============ *)
+  (* Exact equality core: eta*(L+2) == X. *)
   assert (HetaL2 : real_eq (real_mult eta L2) X).
   { apply (real_eq_trans _ (real_mult X (real_mult (real_inv_pos L2 HL2)
                                        L2)) _).
@@ -363,8 +384,8 @@ Proof.
     - apply real_mult_one.
     - exact (real_le_mult_compat_r eta (real_inv_pos L2 HL2) real_one
                Hetale Hinvle1). }
-  (* ============ 小项三份额 ============ *)
-  (* (i) eta·c ≤ X *)
+  (* The three share bounds. *)
+  (* (i) eta*c <= X. *)
   assert (Hi : real_le (real_mult eta c) X).
   { apply (real_le_trans (real_mult eta c) (real_mult eta L2) X).
     - apply (real_le_trans (real_mult eta c) (real_mult eta L)
@@ -383,7 +404,7 @@ Proof.
                    (inl (real_lt_plus_translate L real_one
                            (real_plus real_one real_one) H12))).
     - exact (RealSetoid.real_eq_le _ _ HetaL2). }
-  (* (ii) b·eta ≤ X *)
+  (* (ii) b*eta <= X. *)
   assert (Hii : real_le (real_mult b eta) X).
   { apply (real_le_trans (real_mult b eta) (real_mult real_one eta) X).
     - exact (real_le_mult_compat b real_one eta Hetapos Hb1).
@@ -394,7 +415,8 @@ Proof.
         * apply (RealSetoid.real_eq_le (real_mult eta real_one) eta).
           apply real_mult_one.
       + exact HetaXle. }
-  (* (iii) eta·eta ≤ X（交叉项经 inv(L+2) 精确吸收后自乘收敛） *)
+  (* (iii) eta*eta <= X: the cross term is absorbed exactly via *)
+  (* inv(L+2), then the square contraction closes.              *)
   assert (Hetaeq : real_eq eta (real_mult X (real_inv_pos L2 HL2))).
   { assert (H1 : real_eq (real_mult eta real_one)
                     (real_mult eta (real_mult L2 (real_inv_pos L2 HL2)))).
@@ -437,7 +459,7 @@ Proof.
     - exact (real_le_mult_compat_r eta eta real_one Hetale Heta1).
     - exact (RealSetoid.real_le_id_l (real_mult eta real_one) eta X
                (real_mult_one eta) HetaXle). }
-  (* ============ 三份和与挤压缩 ============ *)
+  (* Three-share sum and the squeeze. *)
   assert (Hsum : real_le
     (real_plus (real_plus (real_mult eta c) (real_mult b eta))
        (real_mult eta eta))
@@ -511,7 +533,7 @@ Proof.
                (real_mult_lt_compat_l
                   (real_plus (real_plus real_one real_one) real_one) M X
                   H3ltM HXpos)). }
-  (* ============ 主链闭合 ============ *)
+  (* Main chain closure. *)
   assert (Hdist5 : real_eq
     (real_mult (real_plus b eta) (real_plus c eta))
     (real_plus (real_plus (real_mult b c) (real_mult eta c))
@@ -627,11 +649,12 @@ Proof.
                         (real_plus (real_plus (real_mult eta c)
                            (real_mult b eta)) (real_mult eta eta))
                         (real_plus (real_plus X X) X) eps Hsum H3X))).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §3 KL 场景实例件：κ^{t1}·KL_0 ≤_B κ^t·KL_0（④∘③，i4b 件1 的          *)
-(*    B 形因子版——Hkl0or 换为 B 形伴件 I + skb 上界三件套）              *)
+(* Section 5: KL-scenario instance: kappa^{t1} * KL_0 <=_B       *)
+(* kappa^t * KL_0 (composition of Sections 3-4 with the B-form   *)
+(* factor and the simplex-KL upper-bound material).              *)
 (* ============================================================ *)
 
 Lemma skm_pow_kl_mono_le_b_bfree :
@@ -658,12 +681,29 @@ Lemma skm_pow_kl_mono_le_b_bfree :
                   (fun i : nat => real_kl_term (r i) (p i) (Hr i) (Hp i)))).
 Proof.
   intros.
-  exact (skm_le_b_mult_r_nonneg_bfree           (powb_pow (real_plus real_one (real_opp eta)) t1)           (powb_pow (real_plus real_one (real_opp eta)) t)           (geod_lsum n              (fun i : nat => real_kl_term (r i) (p i) (Hr i) (Hp i)))           L           (powb_one_minus_eta_mono_dec eta t t1 Heta Hlt1 Hle)           (geodi_kl_nonneg_B n r p Hr Hp Hnormr Hnormp)           (powb_pos_lt (real_plus real_one (real_opp eta)) t1              (powb_one_minus_eta_pos eta Heta Hlt1))           (skm_powb_le_one_or (real_plus real_one (real_opp eta)) t              (RealSetoid.real_lt_le_iff_req real_zero                 (real_plus real_one (real_opp eta))                 (inl (powb_one_minus_eta_pos eta Heta Hlt1)))              (powb_one_minus_eta_base_le_one eta Heta))           Hkl0ub HLpos).
-Qed.
+  exact (skm_le_b_mult_r_nonneg_bfree
+           (powb_pow (real_plus real_one (real_opp eta)) t1)
+           (powb_pow (real_plus real_one (real_opp eta)) t)
+           (geod_lsum n
+              (fun i : nat => real_kl_term (r i) (p i) (Hr i) (Hp i)))
+           L
+           (powb_one_minus_eta_mono_dec eta t t1 Heta Hlt1 Hle)
+           (geodi_kl_nonneg_B n r p Hr Hp Hnormr Hnormp)
+           (powb_pos_lt (real_plus real_one (real_opp eta)) t1
+              (powb_one_minus_eta_pos eta Heta Hlt1))
+           (skm_powb_le_one_or (real_plus real_one (real_opp eta)) t
+              (RealSetoid.real_lt_le_iff_req real_zero
+                 (real_plus real_one (real_opp eta))
+                 (inl (powb_one_minus_eta_pos eta Heta Hlt1)))
+              (powb_one_minus_eta_base_le_one eta Heta))
+           Hkl0ub HLpos).
+Defined.
 
 (* ============================================================ *)
-(* §4 主桥包：t ≤ t1 ⟹ KL_{t1} ≤_B κ^t·KL_0（结论 I4 目标形在           *)
-(*    B 形因子 + skb 上界材料下无条件闭合；副本 i4b 件2，跳②换 §3 件）   *)
+(* Section 6: the main bridge: t <= t1 implies KL_{t1} <=_B      *)
+(* kappa^t * KL_0 (the iterated-policy face composed with the    *)
+(* Section 5 instance; the target shape closes unconditionally   *)
+(* under the B-form factor plus the KL_0 upper-bound material).  *)
 (* ============================================================ *)
 
 Lemma skm_policy_iter_kl_pow_mono_B_bfree :
@@ -708,35 +748,42 @@ Proof.
              Hnormr Hnormp Hn t1).
   - exact (skm_pow_kl_mono_le_b_bfree n r p Hr Hp Hnormr Hnormp eta Heta
              Hlt1 t t1 Hle L Hkl0ub HLpos).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §5 对照注记（注释面，非证题）                                        *)
-(* ------------------------------------------------------------------ *)
-(* 【与件5 对照】x3d_le_b_mult_r_nonneg_bnd（UpReqPowMonoBridge:206）    *)
-(*   前提：real_le_b a b ∧ real_le real_zero c ∧ real_le c M——c 的      *)
-(*   非负与上界全 Or 形；本件 skm_le_b_mult_r_nonneg_bfree 把 c 非负    *)
-(*   降为 B 形（缺口④的"仅 B 形已知"本体），c 上界保持 Or 形（skb      *)
-(*   面），代价新增 a 严格正与 b ≤ 1（Or 形）——KL 场景由 powb_pos_lt   *)
-(*   与 skm_powb_le_one_or 供给。强度互不支配：件5 对任意 c≤M、a 任意； *)
-(*   本件对 a>0、b≤1 的几何收缩场景零 Or 形非负前提。                   *)
-(* 【skb 供给位】Hkl0ub 的依存实参 = skb_sup_kl_log_inv_min nat         *)
-(*   (seq 0 n) p q Hp Hq Hp1 Hnormp m Hm Hmpos 的结论面——其载体          *)
-(*   real_list_sum nat (kl_term…) (seq 0 n) 与 geod_lsum n (kl_term…)   *)
-(*   定义性重合（UpReqGeomD:218 geod_lsum 即该 delta），exact 一步衔接。 *)
-(*   HLpos 由 m<1 面（min q<1）供给，属依存位上游证书。                  *)
-(* 【主桥替换注记】i4b_policy_iter_kl_pow_mono_B 的 Hkl0or 前提位可换用 *)
-(*   本件 §4 引理（Hkl0ub+HLpos 三件套），缺口④目标形即在 B 形伴件 +    *)
-(*   skb 上界材料下闭合；该替换属上游改动，本件零改上游。                *)
-(* 【通用性边界】抽象 a 无正性证书、b 无上界材料的④仍不可由上界材料     *)
-(*   单侧攻破（交叉项需 a·eta ≥ 0 与 b·eta ≤ eta 两面），如实留档。     *)
+(* Section 7: remarks (commentary, not proof obligations).       *)
+(* -------------------------------------------------------------- *)
+(* Compared with the alternative factor law whose nonnegativity  *)
+(* and upper bound on c are both Or-encoded, the Section 4 law    *)
+(* lowers the nonnegativity of c to the B-form (0 <=_B c known   *)
+(* only through the Bishop order) and instead adds a strict       *)
+(* positivity of a and an Or-form upper bound b <= 1; the two     *)
+(* strengths are mutually incomparable: the alternative covers   *)
+(* arbitrary a with c <= M, this one covers the geometric-        *)
+(* contraction regime a > 0, b <= 1 with no Or-form               *)
+(* nonnegativity premise on c. In the KL scenario the missing    *)
+(* certificates are supplied by powb_pos_lt and Section 3.        *)
+(*                                                               *)
+(* The upper-bound premise Hkl0ub is exactly the conclusion       *)
+(* face of skb_sup_kl_log_inv_min nat (seq 0 n) p q Hp Hq Hp1     *)
+(* Hnormp m Hm Hmpos (with m a pointwise lower bound of q and     *)
+(* 0 < m, taking m < 1 for HLpos); its carrier real_list_sum nat  *)
+(* (kl_term ...) (seq 0 n) is definitionally the same fold as     *)
+(* geod_lsum n (kl_term ...), so one exact step connects them.    *)
+(*                                                               *)
+(* Generality boundary: an abstract a without a positivity        *)
+(* certificate and an abstract b without upper-bound material     *)
+(* cannot be attacked one-sidedly by the bound material (the      *)
+(* cross term needs a*eta >= 0 and b*eta <= eta on the two        *)
+(* faces); this boundary is recorded honestly.                    *)
 (* ============================================================ *)
 
-(* ============ 提取检验（Obj.magic 计数，配套 skm_g3.v） ============ *)
-Extraction "skm_G3.ml" skm_powb_le_one_or skm_le_b_mult_r_nonneg_bfree
-  skm_pow_kl_mono_le_b_bfree skm_policy_iter_kl_pow_mono_B_bfree.
+(* ============================================================ *)
+(* Section 8: assumption audit (one line per theorem).           *)
+(* ============================================================ *)
 
-(* ============ 自证面：Print Assumptions 假设审计 ============ *)
+Print Assumptions skb_le_mult_compat_l.
+Print Assumptions skb_sup_kl_log_inv_min.
 Print Assumptions skm_powb_le_one_or.
 Print Assumptions skm_le_b_mult_r_nonneg_bfree.
 Print Assumptions skm_pow_kl_mono_le_b_bfree.

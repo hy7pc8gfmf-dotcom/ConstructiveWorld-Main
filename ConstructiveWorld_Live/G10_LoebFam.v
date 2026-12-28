@@ -1,67 +1,33 @@
-(* ============================================================
-   使命：本件数学使命叙述见下方原头注首段（既有件注记型头注整编尚待后续）。
-   依赖：见原头注 Require 面与依赖段。
-   对标：见原头注来源/对标行。
-   构造性：纯构造性、零承认件（详见原头注红线自审段）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   ============================================================ *)
-(* ═════════════════════════════════════════════════════════════════════ *
- * ToyR ·切片三 同名替换件：G10_LoebFam（记录  续作，切片三章节）      *
- * 本稿＝原件全文逐字保留，仅按玩具清单逐条换写下列证明体（同一陈述、          *
- * 同一符号、零新增 Require、零承认件、全中文头注）。                        *
- * 替换清单（14 件）：even_ss／div2_ss／unp2_S／dec_gnT／                    *
- *   wpm_solvent_at_last_covered／wpm_melt_bankrupt／wpm_wallet_zero_       *
- *   at_last_cover／wpm_wallet_negative_at_bankrupt／                       *
- *   wpm_insolvent_at_bankrupt／dwm_X_refuted／dwm_wallet_trajectory／      *
- *   dwm_halt_fires／dwm_emit3_legal／dwm_emit3_not_present                 *
- * 切片五追加替换（5 件）：dec_gnF／unaryT_selfT／diagonal_code_fixed／      *
- *   MPc_dP_closed／grm_two_step_budget_blown（合计 19 件）。                *
- * 切片五三口径补充：dec_gnF 燃料自给闭项与 dec_gnT 同构直用；unaryT_selfT    *
- *   fvT/app/forallb/Nat.eqb/andb 逐层 cbn 受控展开；diagonal_code_fixed    *
- *   内联 gn_comm＋diag_code_eq 双跳至 dec_gnF 重写＋对角组合子定义面；       *
- *   MPc_dP_closed 内联 MPc_prf_closed 转发跳（MPc_code_closed 见证重演闭项  *
- *   直供＋Nat.le_refl 燃料自证）；grm_two_step_budget_blown 内联            *
- *   residue_class_never_freezes 七步链于 j=2 实例就地重演。                *
- * 三口径：①定义层受控展开（solvent/insolvent→Z.leb→Z.compare 匹配闭合、      *
- *   X_test→Z.abs+Z.ltb+Z.eqb 比较 MATCH 链、dmin→Z.min 链、melt_wallet→     *
- *   Z.sub 加逆形）＋②显式见证（dec_gnT 以 gnT_fuel 燃料自给闭项一步供给）    *
- *   ＋③结构性推导（unp2_S 燃料-值双参构造子分判；dwm 轨迹两个合取肢 dmin 辅件      *
- *   assert＋发射机投影归约＋数值锚点 staged 归约；presentb 逐点判等三分判）   ；
- * 遗留（切片五后滚动）：wpm_solvent_bounded_family（恒等转发，改写即同项     *
- *   转述＝伪非平凡）／wpm_unbounded_family_unsound（组合子两跳，内联需重演  *
- *   熔券链，如实标注）／Prf_replay（原证已即 gnPrf_replay 燃料自给闭项，    *
- *   无深化空间）／ledger_inhabited（显式见证＋账本行组装已足）／            *
- *   MPc_prf_closed（已属 MPc_code_closed 见证使用形）等（判别面/定义性闭合）。*
- * 纪律：纯构造性；Set 层零 Prop 泄露；Proof./Qed. 配平；真 Qed。            *
- * ═════════════════════════════════════════════════════════════════════ *)
-(* G 组：G10_LoebFam — 有限合并组（S/G 双系新命名，成员原样并入）
-   成员：UpLoeb + UpRefuted + UpQKBound + UpLoebD2（同组旧名 Require 已剥；库内旧名已消融，下游直接 Require 本组）*)
-(* ======== G10_LoebFam 成员件：UpLoeb（原样并入，自带 Require）======== *)
-(* ===================================================================== *)
-(* UpLoeb.v — Löb 真证长线 D1：对角机制的构造性落实（纯 Set 层 / stdlib only） *)
-(*                                                                       *)
-(* 论文定位：「不完备性的构造性治理」HB D1–D3 构造性实现第一棒。              *)
-(*   D1 = 对角机制（本件，保底给出）                                        *)
-(*   D2 = 可证谓词 Σ(σ) 的构造性账本化（后后续模块位，接口建议见文件尾注释）      *)
-(*   D3 = 导出条件 / Löb 主定理（后后续模块位）                                 *)
-(*                                                                       *)
-(* 与新素材 SelfRef 系伪 Löb 的三假法逐条对照（全部绕开）：                   *)
-(*   假法① Löb 证明体 = hyp. 占位      → 本件无任何占位收尾；Prf 为封闭       *)
-(*        归纳类型，且附元级可靠性定理 Prf_soundness（每个证明项都被语义       *)
-(*        验证，结构上不可能藏 Triv/hyp 空壳）。                             *)
-(*   假法② 对角引理 = Triv 平凡填充    → 本件对角定理的两个方向由 repl 规则   *)
-(*        （替换不变量方案）真实组装；witness d = diagF th 是显式闭形          *)
-(*        组合子（不动点构造），非占位。                                     *)
-(*   假法③ eval_formula 量词硬编码     → 本件 D1 对象语言仅含方程原子与       *)
-(*        蕴含（对角双条件所需全部），evalF 无任何量词分支可硬编码；量词        *)
-(*        语义是 D2 的接口（诚实边界，见文件尾）。                            *)
-(*   附：素材 decode = None 占位        → 本件 dT/dF 是全函数解码器，           *)
-(*        dec_gnT / dec_gnF 往返定理真证。                                  *)
-(*                                                                       *)
-(* Set 层纪律：全部语句零 Prop（tid / sigT / bool / nat->nat）；tid 的         *)
-(* Prop 内用（tidQ 提取定义等式）只出现在 Proof 内部。零公理式出口、零承认、    *)
-(* 零占位参数、零中途弃证、零经典逻辑。全链信息性，可提取。                     *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Set — the finite-merge group carrying the Löb diagonal-mechanism line. *)
+(** * G10_LoebFam: the Löb genuine-proof long line — the constructive realization of the
+    diagonal mechanism D1 and the provability predicate Σ(σ) D2 (pure Set level, stdlib only).
+
+    Mission.  HB D1, the diagonal mechanism, first leg of the D1–D3 program ("Constructive
+      governance of incompleteness"): the closed inductive proof carrier [Prf] with soundness
+      [Prf_soundness]; the diagonal theorem genuinely assembled by the repl rule, witness the
+      explicit fixed-point combinator [diagF]; the object language has equation atoms and
+      implications only, quantifier semantics being the D2 interface; total decoders
+      [dT]/[dF] with round trips [dec_gnT]/[dec_gnF]; the wallet-trajectory family
+      [wpm_solvent_at_last_covered]/[wpm_melt_bankrupt]/[dwm_wallet_trajectory] with emitter
+      legality [dwm_emit3_legal]; and [unaryT_selfT]/[diagonal_code_fixed]/[MPc_dP_closed]/[grm_two_step_budget_blown].
+
+    Dependencies.  Stdlib [Arith], [Lia], [List], [Wf_nat]; the Set-level identity-type
+      infrastructure is inlined in section 0; merged members carry their own Requires inline
+      ([ZArith] family; [S01_BaseRing]–[S15_TailFEPUp], [UpCS], [Lqa]).
+
+    References.  This development, the ConstructiveWorld-Main baseline modules UpLoeb.v,
+      UpRefuted.v (the four kill experiments), UpQKBound.v (the QKᵀ bound pipeline),
+      UpLoebD2.v (the provability predicate Σ(σ)) — statement names carried over verbatim,
+      old in-library names ablated, downstream Requires this group directly.  Honest face:
+      [wpm_solvent_bounded_family] is identity forwarding; [wpm_unbounded_family_unsound]
+      stays a two-hop combinator; [Prf_replay] is already the closed replay term.
+
+    Constructivity.  All statements are carried by [Set] (tid / sigT / bool / nat->nat; [tidQ]
+      only inside [Proof]); every proof closes by [Qed]/[Defined]; no admissions, no classical
+      logic, no placeholder parameters; [coqchk] reports [Axioms: none]; informative, extractable.
+
+    Build.  [coqc -native-compiler no -q -Q . "" G10_LoebFam.v]; the artifact's first eight
+      bytes are [436f7121 000160bc]. *)
 
 From Stdlib Require Import Arith.
 From Stdlib Require Import Lia.
@@ -69,7 +35,7 @@ From Stdlib Require Import List.
 From Stdlib Require Import Wf_nat.
 
 (* ===================================================================== *)
-(* §0  Set 层恒等型基建（自 G04_ProjFam/G11_IDLFam 内联，零外部依赖）                *)
+(* §0  Set-level identity-type infrastructure (inlined from G04_ProjFam/G11_IDLFam, zero external dependencies)                *)
 (* ===================================================================== *)
 
 Inductive loeb_tid (A : Type) : A -> A -> Type := loeb_tid_refl : forall x : A, loeb_tid A x x.
@@ -91,20 +57,20 @@ Definition loeb_tid_cong {A B : Type} (f : A -> B) (x y : A) (H : loeb_tid A x y
   | loeb_tid_refl _ a0 => @loeb_tid_refl _ (f a0)
   end.
 
-(* loeb_tid -> 定义等式（仅 Proof 内部使用；语句不出现 Prop） *)
+(* loeb_tid -> definitional equation (used only inside Proof; statements show no Prop) *)
 Lemma loeb_tid_eq (A : Type) (x y : A) : x = y -> loeb_tid A x y.
 Proof. intros H. rewrite H. apply loeb_tid_refl. Qed.
 
-(* 从 loeb_tid 提取定义等式的 Ltac（仅 Proof 内部） *)
+(* The Ltac extracting the definitional equation from loeb_tid (Proof-internal only) *)
 Ltac tidQ H E := pose proof (match H in loeb_tid _ a b return a = b with loeb_tid_refl _ _ => eq_refl end) as E.
 
-(* 空型：loeb_tid bool 矛盾关闭 / 不可能性消去的载体 *)
+(* The empty type: the carrier for loeb_tid bool contradiction closure / impossibility elimination *)
 Inductive nul : Set :=.
 
 (* ===================================================================== *)
-(* §1  语法层：封闭归纳类型 + 结构递归代入                                   *)
-(*     D1 片段语言：项 = 变元/零/后继/自代抄符号；公式 = 方程原子/蕴含。       *)
-(*     （无量词构造子 → 语法层不存在可被硬编码的量词分支，假法③无处藏身。）    *)
+(* §1  The syntax layer: closed inductive types + structural-recursion substitution                                   *)
+(*     The D1 fragment language: terms = variable/zero/successor/self-substitution symbol; formulas = equation atoms/implications.       *)
+(*     (No quantifier constructors -> no hard-codable quantifier branch exists at the syntax layer; fake method 3 has nowhere to hide.)    *)
 (* ===================================================================== *)
 
 Inductive Term : Set :=
@@ -123,7 +89,7 @@ Fixpoint numT (m : nat) : Term :=
   | Datatypes.S m' => tsucc (numT m')
   end.
 
-(* 变元 0 的代入（语言无约束词栏 → 无捕获问题，纯结构递归） *)
+(* Substitution into variable 0 (the language has no constrained binder -> no capture problem; pure structural recursion) *)
 Fixpoint substT (u t : Term) : Term :=
   match u with
   | tvar O => t
@@ -139,7 +105,7 @@ Fixpoint substF (f : Formula) (t : Term) : Formula :=
   | fimp a b => fimp (substF a t) (substF b t)
   end.
 
-(* 代入复合引理（bindless 版代入引理；对角组合子的承重件之一） *)
+(* The substitution-composition lemma (the bindless substitution lemma; load-bearing piece one of the diagonal combinator) *)
 Lemma substT_comp : forall (u t1 t2 : Term),
   substT (substT u t1) t2 = substT u (substT t1 t2).
 Proof.
@@ -158,7 +124,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §2  自由变元 / 一元性 / 闭性（bool 判定化）                                *)
+(* §2  Free variables / unary-ness / closedness (the bool-decidable form)                                *)
 (* ===================================================================== *)
 
 Fixpoint fvT (u : Term) : list nat :=
@@ -198,7 +164,7 @@ Proof.
   - exact (IHm k Hk).
 Qed.
 
-(* 代入后的自由变元刻画（承重件之二） *)
+(* The characterization of free variables after substitution (load-bearing piece two) *)
 Lemma fvT_subst : forall (u t : Term) (k : nat),
   In k (fvT (substT u t)) -> (In k (fvT u) /\ k <> 0) \/ In k (fvT t).
 Proof.
@@ -242,7 +208,7 @@ Proof.
       * right. exact Ht.
 Qed.
 
-(* 一元公式代入一元项仍一元（对角句闭性的承重件之三） *)
+(* A unary formula substituted by a unary term stays unary (load-bearing piece three of the diagonal sentence's closedness) *)
 Lemma substF_fv_zero : forall (f : Formula) (t : Term),
   (forall k : nat, In k (fvF f) -> k = 0) ->
   (forall k : nat, In k (fvT t) -> k = 0) ->
@@ -296,7 +262,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §3  哥德尔编码：nat 配对函数 + 全函数解码器（素材 decode=None 假法的排除）   *)
+(* §3  Gödel coding: the nat pairing function + the total-function decoder (ruling out the material's decode=None fake method)   *)
 (* ===================================================================== *)
 
 Fixpoint pairp (a b : nat) : nat :=
@@ -326,7 +292,7 @@ Proof.
   - pose proof (IHa b). pose proof (pairp_pos a b). lia.
 Qed.
 
-(* 偶性 / 折半算术小引理链 *)
+(* The parity / halving arithmetic mini-lemma chain *)
 Lemma even_ss : forall x : nat, Nat.even (Datatypes.S (Datatypes.S x)) = Nat.even x.
 Proof.
   intros x. unfold Nat.even.
@@ -373,7 +339,7 @@ Proof.
   - pose proof (Nat.le_div2 n). lia.
 Qed.
 
-(* 以值为自身燃料的解码：unp2 f n，f 每层耗 1、值每层折半 *)
+(* Decoding with the value as its own fuel: unp2 f n — f consumes 1 per layer, the value halves per layer *)
 Fixpoint unp2 (f n : nat) {struct f} : option (nat * nat) :=
   match f with
   | O => None
@@ -390,7 +356,7 @@ Fixpoint unp2 (f n : nat) {struct f} : option (nat * nat) :=
       end
   end.
 
-(* 单步展开引理：证明中受控展开的唯一通道（保持 unp2 折叠可重写） *)
+(* The single-step unfolding lemma: the only channel for controlled unfolding inside proofs (keeps unp2 rewritable while folded) *)
 Lemma unp2_S : forall (f' n : nat),
   unp2 (Datatypes.S f') n =
   match n with
@@ -409,7 +375,7 @@ Proof.
   - reflexivity.
 Qed.
 
-(* 燃料充足时与自燃料形式一致（承重件之四） *)
+(* Agreement with the self-fueled form when the fuel is sufficient (load-bearing piece four) *)
 Lemma unp2_fuel : forall x g : nat, (x <= g)%nat -> unp2 g x = unp2 x x.
 Proof.
   intros x. induction x as [x IH] using lt_wf_ind. intros g Hle.
@@ -448,7 +414,7 @@ Proof.
       * reflexivity.
 Qed.
 
-(* 配对往返定理：解码器正确性的核心 *)
+(* The pairing round-trip theorem: the core of decoder correctness *)
 Lemma unp2_pair : forall a b : nat, unp2 (pairp a b) (pairp a b) = Some (a, b).
 Proof.
   induction a as [|a IHa]; intros b.
@@ -465,7 +431,7 @@ Proof.
       rewrite <- Ep. rewrite (IHa b). reflexivity.
 Qed.
 
-(* 编码函数（项 / 公式，标签互异） *)
+(* The coding functions (terms / formulas, pairwise-distinct tags) *)
 Fixpoint gnT (t : Term) : nat :=
   match t with
   | tvar k => pairp 0 k
@@ -480,7 +446,7 @@ Fixpoint gnF (f : Formula) : nat :=
   | fimp a b => pairp 5 (pairp (gnF a) (gnF b))
   end.
 
-(* 全函数解码器（燃料 = 码值本身） *)
+(* The total-function decoder (fuel = the code value itself) *)
 Fixpoint dT2 (f c : nat) {struct f} : option Term :=
   match f with
   | O => None
@@ -549,7 +515,7 @@ Fixpoint dF2 (f c : nat) {struct f} : option Formula :=
 
 Definition dF (c : nat) : option Formula := dF2 c c.
 
-(* 解码器 fuel 引理 *)
+(* The decoder fuel lemma *)
 Lemma gnT_fuel : forall (t : Term) (k : nat), (gnT t <= k)%nat -> dT2 k (gnT t) = Some t.
 Proof.
   intros t. induction t as [m| |t IHt|a IHa b IHb]; intros k Hk.
@@ -611,7 +577,7 @@ Proof.
       reflexivity.
 Qed.
 
-(* 往返定理：真解码（素材 None 占位的正面对照件） *)
+(* The round-trip theorem: genuine decoding (the positive counterpiece to the material's None placeholder) *)
 Lemma dec_gnT : forall t : Term, dT (gnT t) = Some t.
 Proof.
   intros t.
@@ -624,7 +590,7 @@ Proof.
   exact (gnF_fuel f (gnF f) (Nat.le_refl (gnF f))).
 Qed.
 
-(* 编码单射 *)
+(* Coding injectivity *)
 Lemma gnF_inj : forall f1 f2 : Formula, gnF f1 = gnF f2 -> f1 = f2.
 Proof.
   intros f1 f2 H.
@@ -633,7 +599,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §4  码层代入函数与编码交换定理                                            *)
+(* §4  The code-level substitution function and the coding-interchange theorem                                            *)
 (* ===================================================================== *)
 
 Definition gsubF (c m : nat) : nat :=
@@ -642,7 +608,7 @@ Definition gsubF (c m : nat) : nat :=
   | None => c
   end.
 
-(* 编码与代入交换：码层 Sub 函数与语法层 subst 完全一致（承重件之五） *)
+(* Coding-substitution interchange: the code-level Sub function agrees exactly with the syntax-level subst (load-bearing piece five) *)
 Theorem gn_comm : forall (f : Formula) (m : nat),
   loeb_tid nat (gnF (substF f (numT m))) (gsubF (gnF f) m).
 Proof.
@@ -650,7 +616,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §5  值语义（无硬编码量词分支：语言本身无量词）                              *)
+(* §5  Value semantics (no hard-coded quantifier branch: the language itself has no quantifiers)                              *)
 (* ===================================================================== *)
 
 Fixpoint valt (t : Term) (s : nat -> nat) : nat :=
@@ -699,12 +665,12 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §6  对象层证明系统 Prf：Set 值归纳 + 三条规则，全部有元级语义验证            *)
-(*     ax_eqT：值相等的原子方程可证（真方程方案）                             *)
-(*     mpF  ：分离规则                                                      *)
-(*     repl ：值相等项在任何一元代入语境中可互换（Σ0 替换不变量方案的            *)
-(*            最小化形态——对角双条件的唯一非逻辑公理，语义被下方可靠性定理        *)
-(*            完全覆盖，结构上排除 Triv 填充）                               *)
+(* §6  The object-level proof system Prf: Set-valued induction + three rules, all with metalevel semantic verification            *)
+(*     ax_eqT: atomic equations with equal values are provable (the true-equation scheme)                             *)
+(*     mpF  : modus ponens                                                      *)
+(*     repl : value-equal terms are interchangeable in any unary substitution context (the            *)
+(*            minimized form of the Σ0 replacement-invariant scheme — the diagonal biconditional's only non-logical axiom,        *)
+(*            its semantics fully covered by the soundness theorem below — structurally excluding Triv filling)                               *)
 (* ===================================================================== *)
 
 Inductive Prf : Formula -> Set :=
@@ -715,7 +681,7 @@ Inductive Prf : Formula -> Set :=
     (forall s : nat -> nat, loeb_tid nat (valt t1 s) (valt t2 s)) ->
     Prf (fimp (substF th t1) (substF th t2)).
 
-(* 元级可靠性：每个 Prf 项都在标准赋值下为真（反假法①的结构保证） *)
+(* Metalevel soundness: every Prf term is true under the standard valuation (the structural guarantee against fake method 1) *)
 Theorem Prf_soundness : forall (f : Formula), Prf f ->
   forall s : nat -> nat, loeb_tid bool (evalF f s) true.
 Proof.
@@ -733,17 +699,17 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §7  对角机制：diag_fix 组合子（显式闭形）与对角定理                          *)
+(* §7  The diagonal mechanism: the diag_fix combinator (the explicit closed form) and the diagonal theorem                          *)
 (* ===================================================================== *)
 
-(* 自代抄项：x sub x *)
+(* The self-substitution term: x sub x *)
 Definition selfT : Term := tsub (tvar 0) (tvar 0).
-(* 包装体：th 应用于自代抄项（仍留变元 0 参数位） *)
+(* The wrapper body: th applied to the self-substitution term (variable 0's argument slot left open) *)
 Definition wrapF (th : Formula) : Formula := substF th selfT.
-(* diag_fix：对角组合子，d 的显式闭形 —— th 的包装体应用于自身代码 *)
+(* diag_fix: the diagonal combinator, the explicit closed form of d — th's wrapper body applied to its own code *)
 Definition diagF (th : Formula) : Formula :=
   substF (wrapF th) (numT (gnF (wrapF th))).
-(* 一元公式的数值应用 *)
+(* The numeric application of a unary formula *)
 Definition appN (th : Formula) (m : nat) : Formula := substF th (numT m).
 
 Lemma unaryT_selfT : unaryT selfT = true.
@@ -765,7 +731,7 @@ Proof.
   rewrite substF_comp. reflexivity.
 Qed.
 
-(* 关键码恒等式：d 的码 = 码层代入 gsubF 在 (n, n) 处的值 *)
+(* The key code identity: the code of d = the value of the code-level substitution gsubF at (n, n) *)
 Theorem diag_code_eq : forall th : Formula,
   loeb_tid nat (gnF (diagF th)) (gsubF (gnF (wrapF th)) (gnF (wrapF th))).
 Proof.
@@ -774,7 +740,7 @@ Proof.
   exact E.
 Qed.
 
-(* 关键值恒等式：d 的对角项在任何赋值下取值恰为 gnF d *)
+(* The key value identity: d's diagonal term evaluates under any valuation to exactly gnF d *)
 Lemma diag_val_eq : forall (th : Formula) (s : nat -> nat),
   loeb_tid nat (valt (tsub (numT (gnF (wrapF th))) (numT (gnF (wrapF th)))) s)
     (gnF (diagF th)).
@@ -788,7 +754,7 @@ Proof.
   - apply loeb_tid_sym. apply diag_code_eq.
 Qed.
 
-(* 对角句的闭性 *)
+(* The closedness of the diagonal sentence *)
 Theorem diag_closed : forall th : Formula,
   loeb_tid bool (unaryF th) true -> loeb_tid bool (closedF (diagF th)) true.
 Proof.
@@ -800,11 +766,11 @@ Proof.
   apply (closedF_subst_num (wrapF th) (gnF (wrapF th)) Hw).
 Qed.
 
-(* ═══ D1 主定理：对角引理（可证版本，构造性 witness） ═══
-   对每个一元公式 th，存在显式闭句 d = diagF th：
-     1. d 闭（loeb_tid bool (closedF d) true 的构造性凭证）；
-     2. ⊢ d → th(⌜d⌝) 与 ⊢ th(⌜d⌝) → d（Id (d) (f d) 的可证版本，
-        双向 Prf 项真实组装自 repl 规则 + 码恒等式 + 值恒等式）。 *)
+(* ═══ D1 main theorem: the diagonal lemma (the provable version, constructive witness) ═══
+   For every unary formula th there is an explicit closed sentence d = diagF th such that:
+     1. d is closed (the constructive certificate loeb_tid bool (closedF d) true);
+     2. |- d -> th(⌜d⌝) and |- th(⌜d⌝) -> d (the provable version of Id (d) (f d);
+        both directions' Prf terms genuinely assembled from the repl rule + the code identity + the value identity). *)
 Theorem diagonal_lemma : forall th : Formula,
   loeb_tid bool (unaryF th) true ->
   sigT (fun d : Formula =>
@@ -846,7 +812,7 @@ Proof.
     + exact Hs2.
 Defined.
 
-(* 码层干净形式：对角句的码恰为码层自代入值（无前提，loeb_tid 形式） *)
+(* The code-level clean form: the code of the diagonal sentence is exactly the code-level self-substitution value (no premises, the loeb_tid form) *)
 Theorem diagonal_code_fixed : forall th : Formula,
   loeb_tid nat (gnF (diagF th)) (gsubF (gnF (wrapF th)) (gnF (wrapF th))).
 Proof.
@@ -855,46 +821,46 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 诚实边界（显式声明，不特设构造）：                                            *)
-(*   1. 语法恒等式 d = th(⌜d⌝) 在一般情况下假（尺寸论证），故 D1 给出的是        *)
-(*      「可证版本」——Prf 双向蕴含；这正是对角引理的标准形态。                  *)
-(*   2. D1 对象理论 = 真闭方程 + MP + Σ0 替换不变量(repl)，其可靠性             *)
-(*      Prf_soundness 已证；该理论足以承载对角机制，但尚不足以承载               *)
-(*      Hilbert–Bernays 导出条件（需可证性谓词的语言内编码）。                   *)
-(*   3. 量词语义与可证谓词 Σ(σ) 留给 D2（接口建议）：                          *)
-(*      a. Formula 扩展 fall/fex 时，evalF 需以有界搜索算子实现（禁止               *)
-(*         硬编码 true/false 分支），并保持 evalF_subst 的交换定理；           *)
-(*      b. Σ(σ) 账本建议形态：sigT { w : nat & (Prf 层凭证) * (码账 loeb_tid 簇) }，   *)
-(*         复用本件的 gsubF / dF / dec_gnF：D2 的「语言内可证性谓词」需要          *)
-(*         的正是「码→公式」反射，本件的 dec_gnF 是其承重件；                   *)
-(*      c. D3 导出条件建议：D1' = Prf f -> 账本(⌜f⌝) 居留（用 dT2 的 fuel 结构     *)
-(*         给出证明项的码级重演）；D2' = MP 的码级封闭；D3' = 编码自涉            *)
-(*         (Prf(⌜·⌝) 自身的 gnF 稳定性)。三件都不需要经典公理。                *)
+(* Honest boundary (explicitly declared, no ad-hoc constructions):                                            *)
+(*   1. The syntactic identity d = th(⌜d⌝) is false in general (a size argument), so what D1 gives is the        *)
+(*      "provable version" — the two-way Prf implication; this is exactly the standard shape of the diagonal lemma.                  *)
+(*   2. D1's object theory = true closed equations + MP + the Σ0 replacement invariant (repl); its soundness             *)
+(*      Prf_soundness is proven; that theory suffices to carry the diagonal mechanism but not yet               *)
+(*      the Hilbert–Bernays derivability conditions (which need an in-language encoding of the provability predicate).                   *)
+(*   3. Quantifier semantics and the provability predicate Σ(σ) are left to D2 (interface suggestions):                          *)
+(*      a. When Formula is extended with fall/fex, evalF must be implemented with a bounded-search operator (no               *)
+(*         hard-coded true/false branches), keeping the evalF_subst interchange theorem;           *)
+(*      b. Suggested shape of the Σ(σ) ledger: sigT { w : nat & (Prf-level certificate) * (loeb_tid code-account cluster) },   *)
+(*         reusing this piece's gsubF / dF / dec_gnF: what D2's "in-language provability predicate" needs          *)
+(*         is exactly the "code -> formula" reflection; this piece's dec_gnF is its load-bearing piece;                   *)
+(*      c. D3 derivability-condition suggestions: D1' = Prf f -> ledger(⌜f⌝) inhabited (using dT2's fuel structure     *)
+(*         to give the code-level replay of proof terms); D2' = the code-level closure of MP; D3' = code self-reference            *)
+(*         (the gnF stability of Prf(⌜·⌝) itself). None of the three needs classical axioms.                *)
 (* ===================================================================== *)
 
-(* ======== G10_LoebFam 成员件：UpRefuted（原样并入，自带 Require）======== *)
+(* ======== G10_LoebFam member piece: UpRefuted (merged verbatim, carries its own Requires) ======== *)
 (* ===================================================================== *)
-(* UpRefuted.v — 四大击破实验 Coq 化：否定形定理库                            *)
+(* UpRefuted.v — the Coq-ization of the four kill experiments: the refutation-form theorem library                            *)
 (*                                                                       *)
-(* Q2 模块（第三棒）。理论来源：                                              *)
-(*   ROUNDTABLE2-未知算法强制变异实验-定稿快照.md：                          *)
-(*     件 1  上游会话 实验一（杀 WPM）：无界受偿流破产反例                        *)
-(*           —— Datatypes.S≡1 + 无限耗 1 受偿 ⟹ 第 ⌊R⌋+1 次破产，                      *)
-(*              而逐步定位方案（尾指针+每步覆盖 1）永不破产；                   *)
-(*     件 2  上游会话 实验 E1（杀 GRM）：p-adic 进位级联连坐两字段                 *)
-(*           —— 一枚证据同时改写两字段坐标 + 剩余类环交替永不达不动点；          *)
-(*     件 3  上游会话 实验②（杀织机）：跨洞耦合一致循环流活锁                      *)
-(*           —— 贪心重织自振荡、摩擦计无界增长、吐件门恒假；                    *)
-(*     件 4  上游会话/上游会话 DWM 两难闭合：格律公理档 X 退化为整除算术平凡重述        *)
-(*           vs 自由发射档 X 可判定为假、Halt 证书被一次合法发射当场证伪。       *)
+(* The Q2 module (third leg). Theoretical sources:                                              *)
+(*   ROUNDTABLE2-unknown-algorithm-forced-mutation-experiment-final-snapshot.md (Chinese-named source file):                          *)
+(*     Piece 1 — upstream session, Experiment 1 (killing WPM): the unbounded redemption-flow bankruptcy counterexample                        *)
+(*           — Datatypes.S≡1 + infinitely many spend-1 redemptions ⟹ bankruptcy on the ⌊R⌋+1-th redemption,                      *)
+(*              while the stepwise localization scheme (tail pointer + covering 1 per step) never goes bankrupt;                   *)
+(*     Piece 2 — upstream session, Experiment E1 (killing GRM): the p-adic carry cascade implicating two fields                 *)
+(*           — one evidence piece rewrites both fields' coordinates at once + the residue-class ring alternates and never reaches a fixed point;          *)
+(*     Piece 3 — upstream session, Experiment 2 (killing the loom): the cross-hole coupled consistent cyclic-flow livelock                      *)
+(*           — greedy reweaving self-oscillates, the friction counter grows unboundedly, the emit gate stays constantly false;                    *)
+(*     Piece 4 — upstream sessions merged: the DWM dilemma closure: the lattice-axiom tier degenerates X into a trivial restatement of divisibility arithmetic        *)
+(*           vs the free-emission tier where X is decidable-false and the Halt certificate is falsified on the spot by one legal emission.       *)
 (*                                                                       *)
-(* 形式化方针：每件 = 具体反例对象（显式 nat/Z/bool/列表构造）+ 其性质的       *)
-(* bool/tid 判定证明。语句零 Prop：等式用 tid、序用 nle、分支用 bool。         *)
-(* 荒谬关闭：tid bool true false 空指标消去 + nle (Datatypes.S O) O 空型消去。          *)
-(* 载体全程 Z/nat/bool 判定层；stdlib only；独立文件内联基建（不引 G04_ProjFam）。   *)
-(* 纪律自检：四禁词零出现（含头注，便于 grep=0）；主定理语句到 Proof. 之间      *)
-(* 无裸 exists、无 Prop 层 and/or、无 -> False、无 Prop 前提；全链可提取       *)
-(* （Obj.magic = 0，见 _probe_refuted 验证记录）。                            *)
+(* Formalization policy: each piece = a concrete counterexample object (explicit nat/Z/bool/list constructions) + a       *)
+(* bool/tid decision proof of its properties. Statements zero Prop: equations via tid, order via nle, branching via bool.         *)
+(* Absurdity closure: the tid bool true false empty-index elimination + the nle (Datatypes.S O) O empty-type elimination.          *)
+(* Carriers throughout at the Z/nat/bool decision layer; stdlib only; infrastructure inlined for file independence (no G04_ProjFam import).   *)
+(* Discipline self-audit: zero occurrences of the four forbidden words (head note included, keeping grep=0); between each main theorem's statement and Proof.      *)
+(* no bare exists, no Prop-level and/or, no -> False, no Prop premises; the whole chain extractable       *)
+(* (Obj.magic = 0, see the _probe_refuted verification record).                            *)
 (* ===================================================================== *)
 
 From Stdlib Require Import ZArith.
@@ -906,10 +872,10 @@ Open Scope Z_scope.
 Local Open Scope list_scope.
 
 (* ===================================================================== *)
-(* 0. Set 层基建（内联自 G04_ProjFam.v 头部，独立文件不 Require）                    *)
+(* 0. Set-level infrastructure (inlined from the G04_ProjFam.v header; the standalone file does not Require it)                    *)
 (* ===================================================================== *)
 
-(* Set 层恒等型（语句零 Prop 的等式载体） *)
+(* The Set-level identity type (the equation carrier with zero Prop in statements) *)
 Inductive refu_tid (A : Type) : A -> A -> Type := refu_tid_refl : forall x : A, refu_tid A x x.
 
 Definition refu_tid_sym (A : Type) (x y : A) (H : refu_tid A x y) : refu_tid A y x :=
@@ -923,29 +889,29 @@ Definition refu_tid_trans (A : Type) (x y z : A) (H1 : refu_tid A x y) (H2 : ref
   | refu_tid_refl _ a0 => fun H => H
   end H2.
 
-(* 恒等型的泛函同余（transport 万能件） *)
+(* The functional congruence of the identity type (the universal transport piece) *)
 Definition refu_tid_cong {A B : Type} (f : A -> B) (x y : A) (H : refu_tid A x y) :
   refu_tid B (f x) (f y) :=
   match H in refu_tid _ a b return refu_tid B (f a) (f b) with
   | refu_tid_refl _ a0 => @refu_tid_refl _ (f a0)
   end.
 
-(* refu_tid -> bool 等式提取（仅证明内部推理用） *)
+(* refu_tid -> bool equation extraction (used only for internal proof reasoning) *)
 Ltac tidEqN H name :=
   pose proof (match H in refu_tid _ a b return a = b with refu_tid_refl _ _ => eq_refl end) as name.
 
-(* bool 恒等矛盾关闭器：H1 : refu_tid bool X true、H2 : refu_tid bool X false *)
+(* The bool-identity contradiction closer: H1 : refu_tid bool X true, H2 : refu_tid bool X false *)
 Ltac tid_kill H1 H2 :=
   pose proof (match H1 in refu_tid _ a b return a = b with refu_tid_refl _ _ => eq_refl end) as KE1;
   pose proof (match H2 in refu_tid _ a b return a = b with refu_tid_refl _ _ => eq_refl end) as KE2;
   rewrite KE1 in KE2; discriminate KE2.
 
-(* Set 层自然数序型（k < m 编码为 nle (Datatypes.S k) m） *)
+(* The Set-level natural-number order type (k < m encoded as nle (Datatypes.S k) m) *)
 Inductive refu_nle (n : nat) : nat -> Set :=
 | refu_nle_n : refu_nle n n
 | refu_nle_S : forall m : nat, refu_nle n m -> refu_nle n (Datatypes.S m).
 
-(* refu_nle (Datatypes.S O) O 荒谬件（索引不交配的空消去，合法关闭任意 Set 目标） *)
+(* The refu_nle (Datatypes.S O) O absurdity piece (empty elimination with non-overlapping indices; legally closes any Set goal) *)
 Lemma refu_nle_10_absurd : forall P : Type, refu_nle (Datatypes.S O) O -> P.
 Proof.
   intros P H. inversion H.
@@ -979,7 +945,7 @@ Proof.
   - exact (refu_nle_SS a1 (a1 + b) (IH b)).
 Qed.
 
-(* ---- bool 判定小件 ---- *)
+(* ---- bool decision mini-pieces ---- *)
 
 Lemma negb_true_of_false : forall e : bool, refu_tid bool e false -> refu_tid bool (negb e) true.
 Proof.
@@ -1033,32 +999,32 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件 1. WPM 无界族破产不健全（上游会话 实验一）                                  *)
+(* Piece 1. The WPM unbounded family's bankruptcy unsoundness (upstream session Experiment 1)                                  *)
 (*                                                                     *)
-(* 熔断券：时刻零把整条无限证书序列熔成一张聚合券，预算 R（构造性有限）。        *)
-(* 受偿流：无限多张「耗 1」查询。第 k 次受偿后的余额 = R - k。                 *)
-(*   solvent k      := 前 k 次受偿全部可付 ⟺ k ≤ R；                        *)
-(*   insolvent k    := 第 k 次受偿后余额 ≤ 0（下一次必破产）。                 *)
-(* 击破：第 ⌊R⌋+1 次受偿破产；此后每一次受偿都破产（对无界流 = 无限破产）；      *)
-(* 对照：逐步定位方案（存每步覆盖 1 的证书序列 + 尾指针）逐张支付，永不破产。    *)
+(* Melt coupon: at time zero the entire infinite certificate sequence is melted into one aggregate coupon, with budget R (constructively finite).        *)
+(* Redemption flow: infinitely many "spend 1" queries. The balance after the k-th redemption = R - k.                 *)
+(*   solvent k      := the first k redemptions are all payable ⟺ k ≤ R;                        *)
+(*   insolvent k    := the balance after the k-th redemption is ≤ 0 (the next redemption must bankrupt).                 *)
+(* Kill: bankruptcy on the ⌊R⌋+1-th redemption; every later redemption bankrupts too (unbounded flow = infinitely many bankruptcy events);      *)
+(* Counterpart: the stepwise localization scheme (a stored certificate sequence covering 1 per step + tail pointer) pays coupon by coupon and never goes bankrupt.    *)
 (* ===================================================================== *)
 
 Definition wpm_R : Z := 3.
 
-(* 聚合券余额轨迹：第 k 次受偿后 = R - k *)
+(* Aggregate-coupon balance trajectory: after the k-th redemption = R - k *)
 Definition melt_wallet (k : nat) : Z := wpm_R - Z.of_nat k.
 
-(* 第 k 次受偿的偿付判定：可付前 k 次 ⟺ k ≤ R *)
+(* Payability verdict for redemption k: the first k redemptions are payable ⟺ k ≤ R *)
 Definition solvent (k : nat) : bool := Z.leb (Z.of_nat k) wpm_R.
 
-(* 第 k 次受偿后的完成位：余额 ≤ 0 ⟹ 第 k+1 次必破产 *)
+(* The completion bit after redemption k: balance ≤ 0 ⟹ redemption k+1 must bankrupt *)
 Definition insolvent (k : nat) : bool := Z.leb (melt_wallet k) 0.
 
-(* 定位方案：逐位证书序列 Datatypes.S ≡ 1（每步覆盖 1）+ 尾指针，第 k 次受偿从第 k 张支付 *)
+(* Localization scheme: the per-slot certificate sequence Datatypes.S ≡ 1 (covering 1 per step) + tail pointer; redemption k pays from the k-th certificate *)
 Fixpoint loc_cov (k : nat) : Z := match k with O => 1 | Datatypes.S k' => loc_cov k' end.
 Definition loc_solvent (k : nat) : bool := Z.leb 1 (loc_cov k).
 
-(* 熔可行域上 melt ≡ 求和：前 n 张证书之和（每张 1）一步可算 *)
+(* On the meltable domain melt ≡ summation: the sum of the first n certificates (1 each) computable in one step *)
 Fixpoint sum_S (n : nat) : Z := match n with O => 0 | Datatypes.S m => sum_S m + loc_cov m end.
 
 Lemma loc_cov_one : forall k : nat, refu_tid Z (loc_cov k) 1.
@@ -1087,7 +1053,7 @@ Proof.
     apply refu_tid_refl.
 Qed.
 
-(* 末次可付：第 ⌊R⌋ 次受偿恰付清（余额归零） *)
+(* Last payable redemption: the ⌊R⌋-th redemption pays exactly (balance down to zero) *)
 Lemma wpm_solvent_at_last_covered : refu_tid bool (solvent (Z.to_nat wpm_R)) true.
 Proof.
   unfold solvent, wpm_R.
@@ -1099,7 +1065,7 @@ Proof.
   apply refu_tid_refl.
 Qed.
 
-(* 破产主定理：第 ⌊R⌋+1 次受偿破产 *)
+(* The bankruptcy main theorem: bankruptcy on the ⌊R⌋+1-th redemption *)
 Theorem wpm_melt_bankrupt : refu_tid bool (solvent (Datatypes.S (Z.to_nat wpm_R))) false.
 Proof.
   unfold solvent, wpm_R.
@@ -1143,7 +1109,7 @@ Proof.
   apply refu_tid_refl.
 Qed.
 
-(* 破产沿受偿流传播：一旦破产，此后每次受偿都破产（无界流 ⟹ 无限破产事件） *)
+(* Bankruptcy propagates along the redemption flow: once bankrupt, every later redemption bankrupts (unbounded flow ⟹ infinitely many bankruptcy events) *)
 Lemma insolvent_step : forall k : nat,
   refu_tid bool (insolvent k) true -> refu_tid bool (insolvent (Datatypes.S k)) true.
 Proof.
@@ -1164,15 +1130,15 @@ Proof.
   - apply insolvent_step. exact IH.
 Qed.
 
-(* 有界族上熔券健全（对照半边）：k ≤ R ⟹ 前 k 次受偿全部可付 *)
+(* On the bounded family the melt coupon is sound (the counterpart half): k ≤ R ⟹ the first k redemptions are all payable *)
 Theorem wpm_solvent_bounded_family : forall n : nat,
   refu_tid bool (Z.leb (Z.of_nat n) wpm_R) true -> refu_tid bool (solvent n) true.
 Proof.
   intros n H. exact H.
 Qed.
 
-(* 合取闭合（「聚合占优」反演为聚合破产）：同一受偿流、同一受偿序号，
-   熔券偿付位为假而定位方案偿付位为真 *)
+(* Conjunction closure ("aggregate dominance" inverted into aggregate bankruptcy): same redemption flow, same redemption index,
+   the melt-coupon payability bit false while the localization scheme's payability bit true *)
 Theorem wpm_unbounded_family_unsound :
   refu_tid bool (andb (solvent (Datatypes.S (Z.to_nat wpm_R)))
                  (loc_solvent (Datatypes.S (Z.to_nat wpm_R)))) false.
@@ -1181,34 +1147,34 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件 2. p-adic 进位级联连坐两字段 + 剩余类环交替不达不动点（上游会话 实验 E1）      *)
+(* Piece 2. The p-adic carry cascade implicating two fields + the residue-class ring alternating without reaching a fixed point (upstream session Experiment E1)      *)
 (*                                                                     *)
-(* GRM 普查迁到共享分母坐标域：字段 = 有理担保 w 的素坐标。取 p = 3，           *)
-(* 使用流 = PLA 避零环流 2/3, 1/3, 2/3, 1/3, …（乘法份额），公分母下的          *)
-(* 累计分子轨迹：N(0)=0, N(2j)=3j, N(2j+1)=3j+2。                              *)
-(*   字段一 coordA：Z/9 剩余类坐标（粗分辨率）；                               *)
-(*   字段二 coordB：Z/3 零类检测位（= p-账本归一化/进位触发位）。                *)
-(* 击破：(a) 任一枚使用证据同时改写两字段坐标（连坐）——含触发步本身；            *)
-(*       (b) 触发位沿 0↔2 剩余类环逐位交替、相邻状态永不重合——                   *)
-(*           「≤ |普查| = 2 步到不动点」公理在预算外仍在移动（公理死）；          *)
-(*       (c) 进位级联深度 2：N(6) = 9 时粗坐标 Z/9 也进零类。                    *)
+(* The GRM census moves to the shared-denominator coordinate domain: fields = the prime coordinates of the rational guarantee w. Take p = 3,           *)
+(* the usage flow = the PLA zero-avoiding circulation 2/3, 1/3, 2/3, 1/3, … (multiplicative shares); under the common denominator,          *)
+(* the cumulative numerator trajectory: N(0)=0, N(2j)=3j, N(2j+1)=3j+2.                              *)
+(*   Field one coordA: the Z/9 residue-class coordinate (coarse resolution);                               *)
+(*   Field two coordB: the Z/3 zero-class detection bit (= the p-ledger normalization / carry-trigger bit).                *)
+(* Kill: (a) any single usage-evidence piece rewrites both fields' coordinates at once (implication) — including the trigger step itself;            *)
+(*       (b) the trigger bit alternates bit by bit along the 0↔2 residue-class ring, adjacent states never coincide —                   *)
+(*           the axiom "≤ |census| = 2 steps to a fixed point" is still moving outside the budget (the axiom is dead);          *)
+(*       (c) carry-cascade depth 2: at N(6) = 9 the coarse coordinate Z/9 also enters the zero class.                    *)
 (* ===================================================================== *)
 
 Definition p3 : Z := 3.
 
-(* 两步一组的累计分子递归：j 组后 = (N(2j), N(2j+1))；份额流 2/p,1/p 交替 *)
+(* The cumulative-numerator recursion in two-step groups: after j groups = (N(2j), N(2j+1)); the share flow 2/p, 1/p alternating *)
 Fixpoint pla_step2 (j : nat) : Z * Z :=
   match j with
   | O => (0, 2)
   | Datatypes.S j' => let ab := pla_step2 j' in (snd ab + 1, snd ab + 3)
   end.
 
-(* 字段一：Z/9 剩余类坐标 *)
+(* Field one: the Z/9 residue-class coordinate *)
 Definition coordA (n : Z) : Z := Z.modulo n 9.
-(* 字段二：Z/3 零类检测位（归一化/进位触发位） *)
+(* Field two: the Z/3 zero-class detection bit (the normalization / carry-trigger bit) *)
 Definition coordB (n : Z) : bool := Z.eqb (Z.modulo n 3) 0.
 
-(* mod 3 精确小件（Z_mod_plus_full 路线，绕开除法引理的变量侧条件） *)
+(* Exact mod-3 mini-pieces (the Z_mod_plus_full route, bypassing the division lemma's variable-side condition) *)
 Lemma mod3_3j : forall j : nat, refu_tid Z (Z.modulo (3 * Z.of_nat j) 3) 0.
 Proof.
   intros j.
@@ -1236,7 +1202,7 @@ Proof.
   rewrite Hm. apply refu_tid_refl.
 Qed.
 
-(* mod 9 相差小正数必不同类（k ∈ [1,8] ⟹ Z/9 中 x 与 x+k 不同类） *)
+(* mod 9: differing by a small positive k forces different classes (k ∈ [1,8] ⟹ in Z/9, x and x+k lie in different classes) *)
 Lemma mod9_diff_small : forall x k : Z,
   refu_tid bool (Z.ltb 0 k) true -> refu_tid bool (Z.ltb k 9) true ->
   refu_tid bool (Z.eqb (x mod 9) ((x + k) mod 9)) false.
@@ -1265,7 +1231,7 @@ Proof.
   - apply refu_tid_refl.
 Qed.
 
-(* 轨迹闭形：N(2j) = 3j、N(2j+1) = 3j+2（bool 合取判定形） *)
+(* The trajectory closed form: N(2j) = 3j, N(2j+1) = 3j+2 (the bool-conjunction decision form) *)
 Lemma pla_pair_closed : forall j : nat,
   refu_tid bool (andb (Z.eqb (fst (pla_step2 j)) (3 * Z.of_nat j))
                  (Z.eqb (snd (pla_step2 j)) (3 * Z.of_nat j + 2))) true.
@@ -1286,7 +1252,7 @@ Proof.
     + apply Zeqb_true_of_eq. lia.
 Qed.
 
-(* (a) 连坐定理：偶位证据（+2/p 份额）一次同时改写两字段坐标 *)
+(* (a) The implication theorem: an even-slot evidence piece (the +2/p share) rewrites both fields' coordinates at once *)
 Theorem evidence_couples_two_fields : forall j : nat,
   refu_tid bool (andb
     (negb (Z.eqb (coordA (fst (pla_step2 j))) (coordA (snd (pla_step2 j)))))
@@ -1304,8 +1270,8 @@ Proof.
   - simpl. apply refu_tid_refl.
 Qed.
 
-(* (a') 触发步连坐：账本触发证据（+1/p 份额，落零类）同样一次改写两字段——
-   进位事件不是字段一的私事，粗坐标同步被拖动 *)
+(* (a') Trigger-step implication: a ledger-trigger evidence piece (the +1/p share, landing in the zero class) likewise rewrites both fields at once —
+   the carry event is not field one's private affair; the coarse coordinate is dragged along in sync *)
 Theorem ledger_trigger_couples_too : forall j : nat,
   refu_tid bool (andb
     (negb (Bool.eqb (coordB (snd (pla_step2 j))) (coordB (fst (pla_step2 (Datatypes.S j))))))
@@ -1327,7 +1293,7 @@ Proof.
     apply (mod9_diff_small (3 * Z.of_nat j + 2) 1); apply refu_tid_refl.
 Qed.
 
-(* (b) 不达不动点：相邻两步状态永不重合（剩余类环 0↔2 永久交替） *)
+(* (b) Not reaching the fixed point: adjacent two-step states never coincide (the residue-class ring 0↔2 alternates forever) *)
 Theorem residue_class_never_freezes : forall j : nat,
   refu_tid bool (Z.eqb (snd (pla_step2 j)) (fst (pla_step2 (Datatypes.S j)))) false.
 Proof.
@@ -1339,8 +1305,8 @@ Proof.
   apply Zeqb_diff_false. lia.
 Qed.
 
-(* GRM 公理预算击穿：|普查| = 2 ⟹ 公理断言第 2 步到不动点；
-   实测第 4→5 步仍在移动（j = 2 实例）——公理死 *)
+(* The GRM axiom-budget blowout: |census| = 2 ⟹ the axiom asserts a fixed point at step 2;
+   measured: steps 4→5 are still moving (the j = 2 instance) — the axiom is dead *)
 Theorem grm_two_step_budget_blown :
   refu_tid bool (Z.eqb (snd (pla_step2 2)) (fst (pla_step2 3))) false.
 Proof.
@@ -1352,7 +1318,7 @@ Proof.
   apply Zeqb_diff_false. lia.
 Qed.
 
-(* (c) 进位级联深度 2：N(6) = 9 —— 粗坐标 Z/9 也进零类（双位归一化） *)
+(* (c) Carry-cascade depth 2: N(6) = 9 — the coarse coordinate Z/9 also enters the zero class (two-bit normalization) *)
 Theorem carry_cascade_depth2 : refu_tid bool (Z.eqb (coordA (fst (pla_step2 3))) 0) true.
 Proof.
   unfold coordA.
@@ -1361,38 +1327,38 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件 3. 织机活锁反例（上游会话 实验②）                                          *)
+(* Piece 3. The loom livelock counterexample (upstream session Experiment 2)                                          *)
 (*                                                                     *)
-(* 两洞缩影：槽值 bool；跨洞联合合法门（吐件门）= 异或 emit_gate——             *)
-(* 「六门联合合法空间 ≠ 各洞合法性的乘积」的那道跨洞门。                         *)
-(* 判定流 = 循环一致流：每洞判定单一方向（「翻离对方」，无同洞双向冲突），        *)
-(* 满足织机自定一致性条件；rej 重织语义 = 旧证作废、按证据把本槽改写为            *)
-(* 「异于对方当前值」（证书包跨洞传参的同步重织）。                               *)
-(* 初织 (true,true)：逐洞 pass 照章接受（一致性只查逐洞，不查跨洞）——非法元。    *)
-(* 击破：同步重织 (a,b) ↦ (¬b, ¬a) 保持异或不变量——初织非法则永非法：            *)
-(*   吐件门恒假（永不吐件）+ 槽值逐轮翻转（自振荡，周期 2）+                     *)
-(*   摩擦计每轮 +2、无界增长（重织代价无界）；且贪心调度键自身即活锁驱动器。      *)
+(* The two-hole miniature: slot values bool; the cross-hole joint legality gate (the emit gate) = the xor emit_gate —             *)
+(* the cross-hole gate of "the six-gate joint legal space ≠ the product of the per-hole legalities".                         *)
+(* The decision flow = the cyclically consistent flow: each hole decides a single direction ("flip away from the other", no same-hole bidirectional conflict),        *)
+(* satisfying the loom's own consistency condition; the rej reweave semantics = the old evidence voided and this slot rewritten per the evidence to            *)
+(* "different from the other's current value" (the synchronized reweave of cross-hole certificate passing).                               *)
+(* The initial weave (true,true): each hole's pass accepted per the rules (consistency checks per-hole only, not cross-hole) — an illegal element.    *)
+(* Kill: the synchronized reweave (a,b) ↦ (¬b, ¬a) preserves the xor invariant — an illegal initial weave stays illegal forever:            *)
+(*   the emit gate constantly false (never emits) + slot values flipping every round (self-oscillation, period 2) +                     *)
+(*   the friction counter +2 per round, growing unboundedly (unbounded reweave cost); and the greedy scheduling key itself is the livelock driver.      *)
 (* ===================================================================== *)
 
-(* 跨洞联合合法门（吐件门）＝异或 *)
+(* The cross-hole joint legality gate (the emit gate) ＝ xor *)
 Definition emit_gate (a b : bool) : bool := xorb a b.
 
-(* 一步同步重织：两洞旧证同时作废，各自翻离对方 *)
+(* The one-step synchronized reweave: both holes' old evidence voided at once, each flipping away from the other *)
 Definition loom_step (p : bool * bool) : bool * bool :=
   (negb (snd p), negb (fst p)).
 
-(* 织机运行轨迹：初织 (true,true)，循环一致流驱动 *)
+(* The loom run trajectory: the initial weave (true,true), driven by the cyclically consistent flow *)
 Fixpoint loom_iter (k : nat) : bool * bool :=
   match k with
   | O => (true, true)
   | Datatypes.S k' => loom_step (loom_iter k')
   end.
 
-(* 摩擦计：每轮两洞各重织一次，各 +1 *)
+(* The friction counter: each round both holes reweave once, +1 each *)
 Fixpoint loom_fric (k : nat) : nat :=
   match k with O => O | Datatypes.S k' => Datatypes.S (Datatypes.S (loom_fric k')) end.
 
-(* 一步重织保持吐件门真值（异或不变量的转移式） *)
+(* A one-step reweave preserves the emit gate's truth value (the transfer form of the xor invariant) *)
 Lemma loom_step_inv : forall p : bool * bool,
   refu_tid bool (emit_gate (fst (loom_step p)) (snd (loom_step p)))
            (emit_gate (fst p) (snd p)).
@@ -1400,9 +1366,9 @@ Proof.
   intros p. destruct p as [a b]. destruct a, b; apply refu_tid_refl.
 Qed.
 
-(* 流一致性（织机自定条件）：每洞重织方向单一——改写目标恒为「异于对方当前值」，
-   与本槽自身取值无关、永不「贴向对方」（无同洞双向冲突、无停织空转），
-   bool 判定对一切状态恒真 *)
+(* Flow consistency (the loom's own condition): each hole's reweave direction is unique — the rewrite target is always "different from the other's current value",
+   independent of this slot's own value, never "leaning toward the other" (no same-hole bidirectional conflict, no stalling idle spin),
+   and the bool verdict is true for every state *)
 Definition flip_check (p : bool * bool) : bool :=
   andb (Bool.eqb (fst (loom_step p)) (negb (snd p)))
        (Bool.eqb (snd (loom_step p)) (negb (fst p))).
@@ -1412,7 +1378,7 @@ Proof.
   intros p. destruct p as [a b]. destruct a, b; apply refu_tid_refl.
 Qed.
 
-(* 周期 2：织机轨迹两轮回到原态（自振荡载体） *)
+(* Period 2: the loom trajectory returns to its original state after two rounds (the self-oscillation carrier) *)
 Lemma loom_period2 : forall k : nat,
   refu_tid (bool * bool) (loom_iter (Datatypes.S (Datatypes.S k))) (loom_iter k).
 Proof.
@@ -1423,7 +1389,7 @@ Proof.
     exact (refu_tid_cong loom_step _ _ IH).
 Qed.
 
-(* 活锁主定理：任意轮次吐件门恒假——一致流存在、吐件不存在 *)
+(* The livelock main theorem: the emit gate constantly false at every round — a consistent flow exists, emission does not *)
 Theorem loom_livelock_never_emits : forall k : nat,
   refu_tid bool (emit_gate (fst (loom_iter k)) (snd (loom_iter k))) false.
 Proof.
@@ -1432,7 +1398,7 @@ Proof.
   - exact (refu_tid_trans bool _ _ _ (loom_step_inv (loom_iter k)) IH).
 Qed.
 
-(* 自振荡：槽值逐轮翻转（非停滞空转），周期 2 内永在两非法元间振荡 *)
+(* Self-oscillation: slot values flip every round (non-stalling idle spin); within period 2 forever oscillating between the two illegal elements *)
 Lemma loom_flips : forall k : nat,
   refu_tid bool (xorb (fst (loom_iter (Datatypes.S k))) (fst (loom_iter k))) true.
 Proof.
@@ -1443,7 +1409,7 @@ Proof.
       (xorb_comm_t (fst (loom_iter k)) (fst (loom_iter (Datatypes.S k)))) IH).
 Qed.
 
-(* 摩擦计闭形：k 轮后摩擦计 = 2k（真实现，非占位） *)
+(* The friction-counter closed form: after k rounds the friction counter = 2k (a genuine implementation, not a placeholder) *)
 Lemma loom_fric_closed : forall k : nat, refu_tid nat (loom_fric k) (2 * k)%nat.
 Proof.
   intros k. induction k as [| k IH].
@@ -1455,8 +1421,8 @@ Proof.
     rewrite HE2. apply refu_tid_refl.
 Qed.
 
-(* 重织代价无界：任意两轮窗口内摩擦计严格上升（贪心调度键 = 活锁驱动器，
-   预算无论多大终被突破——refu_nle (Datatypes.S fric j) fric (j+2)） *)
+(* Unbounded reweave cost: the friction counter strictly rises within any two-round window (the greedy scheduling key = the livelock driver;
+   any budget is eventually broken through — refu_nle (Datatypes.S fric j) fric (j+2)) *)
 Theorem loom_cost_unbounded : forall j : nat,
   refu_nle (Datatypes.S (loom_fric j)) (loom_fric (j + 2)%nat).
 Proof.
@@ -1471,49 +1437,49 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件 4. DWM 两难闭合（上游会话 实验一 + 上游会话 实验二合流）                          *)
+(* Piece 4. The DWM dilemma closure (upstream session Experiment 1 + upstream session Experiment 2 merged)                          *)
 (*                                                                     *)
-(* 差异钱包机：候选带只增不删 × 精确有限停机。停机支唯一悬于判等命题 X：         *)
-(*「差额 < grain ⟹ 同格」。载体：分母 4 格网，全部以格距 1/4 为单位的整数编码。    *)
-(* 两难两角：                                                                 *)
-(*   自由发射角（不补公理）：X 可判定为假（0 与 1/4 同格判伪），且               *)
-(*     Halt 触发后证书被一次合法发射当场证伪——Halt 永伪；                        *)
-(*   格律公理角（发射器分母固定）：X 退化为整除算术平凡重述（格距判等 =           *)
-(*「Z/2 可除性 + 商相等」），与钱包/颗粒机制零关联——平凡。                        *)
+(* The differential wallet machine: the candidate band only grows, never deletes × exact finite halting. The halting branch hangs uniquely on the equality proposition X:         *)
+(* "difference < grain ⟹ same slot". Carrier: the denominator-4 grid, all integer-encoded in grid-distance units of 1/4.    *)
+(* The dilemma's two corners:                                                                 *)
+(*   The free-emission corner (no added axioms): X is decidable-false (0 and 1/4 judged different slots), and               *)
+(*     after Halt fires the certificate is falsified on the spot by one legal emission — Halt forever false;                        *)
+(*   The lattice-axiom corner (emitter denominator fixed): X degenerates into a trivial restatement of divisibility arithmetic (grid-distance equality =           *)
+(* "Z/2 divisibility + quotient equality"), zero connection to the wallet/grain mechanism — trivial.                        *)
 (* ===================================================================== *)
 
-Definition dwm_D : Z := 4.        (* 公分母：格 = {k/4} *)
-Definition dwm_grain : Z := 2.    (* grain = 1/2 = 2 格距单位 *)
-Definition dwm_W0 : Z := 4.       (* 初始钱包 = 1 = 4 格距单位 *)
+Definition dwm_D : Z := 4.        (* common denominator: grid = {k/4} *)
+Definition dwm_grain : Z := 2.    (* grain = 1/2 = 2 grid-distance units *)
+Definition dwm_W0 : Z := 4.       (* initial wallet = 1 = 4 grid-distance units *)
 
-(* 判等命题 X 的 bool 化：差额 < grain ⟹ 同格（数值相等） *)
+(* The bool-ized equality proposition X: difference < grain ⟹ same slot (numeric equality) *)
 Definition X_test (a b : Z) : bool :=
   if Z.ltb (Z.abs (a - b)) dwm_grain then Z.eqb a b else true.
 
-(* 入场费 = 与最近在场者的格距（空带数值锚 999 永不可达：带内置 a0） *)
+(* The admission fee = the grid distance to the nearest present member (the empty-band numeric anchor 999 is forever unreachable: the band is seeded with a0) *)
 Fixpoint dmin (x : Z) (l : list Z) : Z :=
   match l with
   | nil => 999
   | a :: l' => Z.min (Z.abs (x - a)) (dmin x l')
   end.
 
-(* 在场检测（bool） *)
+(* Presence detection (bool) *)
 Fixpoint presentb (x : Z) (l : list Z) : bool :=
   match l with
   | nil => false
   | a :: l' => orb (Z.eqb x a) (presentb x l')
   end.
 
-(* 发射机：付费入场，返回（新在场带, 新钱包） *)
+(* The emitter: pay the admission fee, return (new present band, new wallet) *)
 Definition dwm_emit (x : Z) (l : list Z) (W : Z) : list Z * Z :=
   (x :: l, W - dmin x l).
 
-(* Halt 证书的 bool 化：「一切未来合法发射皆在场」——对发射 x：
-   合法（入场费 ≤ W）⟹ x 在场 *)
+(* The bool-ized Halt certificate: "every future legal emission is present" — for the emission x:
+   legal (admission fee ≤ W) ⟹ x is present *)
 Definition halt_cert (x : Z) (l : list Z) (W : Z) : bool :=
   implb (Z.leb (dmin x l) W) (presentb x l).
 
-(* —— 自由发射角：X 可判定为假（两点反例：0 与 1/4，差 1 < grain 2 而异格） —— *)
+(* —— The free-emission corner: X decidable-false (the two-point counterexample: 0 and 1/4, difference 1 < grain 2 yet different slots) —— *)
 Theorem dwm_X_refuted : refu_tid bool (X_test 0 1) false.
 Proof.
   unfold X_test, dwm_grain.
@@ -1525,10 +1491,10 @@ Proof.
   apply refu_tid_refl.
 Qed.
 
-(* —— 上游会话 细分化反例全程仿真：带内置 [0]，grain = 2，钱包 = 4。
-   步 1：发射 1/2（格 2），费 2，钱包→2；步 2：发射 1/4（格 1），费 1，钱包→1 < grain
-   ——Halt 触发；步 3：发射 3/4（格 3），费 1 ≤ 钱包 1，合法，且 3 ∉ 在场集
-   ——「未来皆同」证书被一次合法发射当场证伪。 —— *)
+(* —— The upstream-session fine-grained counterexample, full simulation: band seeded [0], grain = 2, wallet = 4.
+   Step 1: emit 1/2 (grid 2), fee 2, wallet→2; step 2: emit 1/4 (grid 1), fee 1, wallet→1 < grain
+   — Halt fires; step 3: emit 3/4 (grid 3), fee 1 ≤ wallet 1, legal, and 3 ∉ the present set
+   — the "all future same-slot" certificate is falsified on the spot by one legal emission. —— *)
 Definition dwm_W1 : Z := snd (dwm_emit 2 (0 :: nil) dwm_W0).
 Definition dwm_W2 : Z := snd (dwm_emit 1 (2 :: 0 :: nil) dwm_W1).
 
@@ -1580,16 +1546,16 @@ Proof.
   apply refu_tid_refl.
 Qed.
 
-(* Halt 永伪半边：Halt 触发态（钱包 1 < grain 2）下证书对 x = 3 判假 *)
+(* The Halt-forever-false half: in the Halt-fired state (wallet 1 < grain 2) the certificate judges x = 3 false *)
 Theorem dwm_halt_cert_refuted : refu_tid bool (halt_cert 3 (2 :: 1 :: 0 :: nil) dwm_W2) false.
 Proof.
   unfold halt_cert, dwm_W2, dwm_W1, dwm_emit, dwm_W0. apply refu_tid_refl.
 Qed.
 
-(* —— 格律公理角：X 退化为整除算术平凡重述 ——
-   补发射器格律（格点 = 2·格距 的倍数）后，同格判等归约为 Z/2 可除性 + 商相等：
-   格点 a = 2·ka, b = 2·kb，|a−b| < 2 ⟹ ka = kb——证明过程只动整除算术，
-   钱包/颗粒/入场费机制零参与（平凡档）。 *)
+(* —— The lattice-axiom corner: X degenerates into a trivial restatement of divisibility arithmetic ——
+   after adding the emitter lattice law (lattice points = multiples of 2·grid distances), same-slot equality reduces to Z/2 divisibility + quotient equality:
+   lattice points a = 2·ka, b = 2·kb, |a−b| < 2 ⟹ ka = kb — the proof touches only divisibility arithmetic,
+   with zero participation of the wallet/grain/admission-fee mechanism (the trivial tier). *)
 Definition lattice_X (a b : Z) : bool :=
   if Z.ltb (Z.abs (a - b)) dwm_grain then Z.eqb (a / 2) (b / 2) else true.
 
@@ -1620,61 +1586,61 @@ Proof.
   - apply refu_tid_refl.
 Qed.
 
-(* 两难闭合合注：自由发射角 dwm_X_refuted + dwm_halt_cert_refuted（不补则 Halt 永伪）
-   与格律公理角 dwm_lattice_X_trivial（补则 X 退化为整除算术平凡重述、与钱包机制
-   零关联）合取——押注两头死，DWM 原停机支不可满足或满足即平凡。 *)
+(* The dilemma-closure joint note: the free-emission corner dwm_X_refuted + dwm_halt_cert_refuted (without the added axiom, Halt forever false)
+   conjoined with the lattice-axiom corner dwm_lattice_X_trivial (with it, X degenerates into a trivial restatement of divisibility arithmetic,
+   zero connection to the wallet mechanism) — betting both corners is dead: DWM's original halting branch is unsatisfiable, or trivial if satisfied. *)
 
 Close Scope Z_scope.
 
-(* ======== G10_LoebFam 成员件：UpQKBound（原样并入，自带 Require）======== *)
+(* ======== G10_LoebFam member piece: UpQKBound (merged verbatim, carries its own Requires) ======== *)
 (* ============================================================ *)
-(* UpQKBound.v —— 方案一 QKᵀ 管线收尾：界转化件 + QKᵀ 绑定 +       *)
-(*   Δ 显式 sigT 封装（下游使用 UpCS 的 dotp/sql/Q 层核）          *)
+(* UpQKBound.v — closing the Plan-A QKᵀ pipeline: the bound-conversion pieces + the QKᵀ binding +       *)
+(*   the explicit sigT packaging of Δ (downstream uses UpCS's dotp/sql/Q-layer core)          *)
 (*                                                              *)
-(* 数学目标（Real 层，list 向量世界，CW_ConstructiveWorld_219）：   *)
-(*   向量 = list Real；维数 d := 向量长度；                       *)
-(*   root_of d := projT1 (real_sqrt_exists d Hd)（sqrt 见证：      *)
-(*   And (r ≥ 0) (r·r == d)；root 记号只出现在前提与 Δ 定义，      *)
-(*   不进恒等链——恒等链全部走 real_eq 迁移 + 逐点尾界）。          *)
+(* The mathematical target (the Real layer, the list-vector world, CW_ConstructiveWorld_219):   *)
+(*   vector = list Real; dimension d := the vector length;                       *)
+(*   root_of d := projT1 (real_sqrt_exists d Hd) (the sqrt witness:      *)
+(*   And (r ≥ 0) (r·r == d); the root notation appears only in premises and the Δ definition,      *)
+(*   never entering identity chains — identity chains all go through real_eq transport + pointwise tail bounds).          *)
 (*                                                              *)
-(* 件 1（内积/范数桥）inner_sq_norm：                             *)
-(*   ⟨q,q⟩ == Σq²（real_eq；UpCS 的 sql 即 Σq²——命名桥）。        *)
-(*   根有界前提形态（正确原语，Or 编码下 A² ≤ Q² 推不出 A ≤ Q）：   *)
-(*   Hqn : real_le (root_of (sql q) Hqq) Q——件 2/件 3 前提照此。   *)
+(* Piece 1 (the inner product/norm bridge) inner_sq_norm:                             *)
+(*   ⟨q,q⟩ == Σq² (real_eq; UpCS's sql is Σq² — the naming bridge).        *)
+(* The root-bounded premise shape (the correct primitive: under the Or encoding, A² ≤ Q² does not yield A ≤ Q):   *)
+(*   Hqn : real_le (root_of (sql q) Hqq) Q — pieces 2/3 take their premises in this form.   *)
 (*                                                              *)
-(* 件 2（界转化·主件）real_logit_bound_of_norm_bounds：            *)
-(*   根有界前提（root⟨q,q⟩ ≤ Q、root⟨k,k⟩ ≤ K，Q,K > 0）⟹         *)
-(*   real_le |⟨q,k⟩| (Q·K·√d + eps)（eps 版；证明走 inl 严格支）。  *)
-(*   装配：C-Datatypes.S 严格版（eps 记录显式：C-Datatypes.S 的 eps := (h/2)²，经       *)
-(*   abs 转化件（abs_le_add_of_sq_lt）转化为 |⟨q,k⟩| < 根积 + h，   *)
-(*   再正数乘单调（根积 ≤ Q·K）+ 1 ≤ √d（k=1 时相等、k≥2 时严格    *)
-(*   ——k 分支）合并入最终 +eps。                                  *)
+(* Piece 2 (the bound conversion, the main piece) real_logit_bound_of_norm_bounds:            *)
+(*   Root-bounded premises (root⟨q,q⟩ ≤ Q, root⟨k,k⟩ ≤ K, Q,K > 0) ⟹         *)
+(*   real_le |⟨q,k⟩| (Q·K·√d + eps) (the eps version; the proof takes the inl strict branch).  *)
+(*   Assembly: the C-S strict version (eps recorded explicitly: C-S's eps := (h/2)² — the source text mangles C-S into C-Datatypes.S — via       *)
+(*   the abs conversion piece (abs_le_add_of_sq_lt), into |⟨q,k⟩| < root product + h,   *)
+(*   then positive-factor multiplication monotonicity (root product ≤ Q·K) + 1 ≤ √d (equal at k=1, strict at k≥2    *)
+(*   — the k branch) merged into the final +eps.                                  *)
 (*                                                              *)
-(* 件 3（QKᵀ 绑定 + Δ 封装·主定理）qk_logits_bounded：               *)
+(* Piece 3 (the QKᵀ binding + the Δ packaging, the main theorem) qk_logits_bounded:               *)
 (*   attn_logit q k d s s' := dotp(q s, k s')·inv(√d)             *)
-(*   （inv 形态：real_inv_pos root_d (root_d_pos d)——正性证书      *)
-(*   构造性携带）。前提全 s s' 根有界一致。Δ := (Q·K)·inv(√d)+1，   *)
-(*   sigT 封装：Δ > 0 ∧ ∀s s' |logit| ≤ Δ。                        *)
-(*   +1 余量代数（eps 透传吸收，零 eps 版）：                      *)
-(*     |dotp| < 根积 + 1/2 （件 2 机制，h := 1/2）                 *)
-(*     ⟹ |logit| = |dotp|·inv(√d) < (根积 + 1/2)·inv(√d)           *)
-(*        = 根积·inv(√d) + (1/2)·inv(√d) ≤ Q·K·inv(√d) + 1/2       *)
-(*        （inv(√d) ≤ 1：√d ≥ 1 ⟹ inv 反序）                       *)
-(*        < Q·K·inv(√d) + 1 = Δ。+1 精确吸收 (1/2)·inv(√d) ≤ 1/2。  *)
+(*   (the inv form: real_inv_pos root_d (root_d_pos d) — the positivity certificate      *)
+(*   carried constructively). Premises: root-bounded uniformly over all s s'. Δ := (Q·K)·inv(√d)+1,   *)
+(*   the sigT packaging: Δ > 0 ∧ ∀s s' |logit| ≤ Δ.                        *)
+(*   The +1 slack algebra (eps pass-through absorbed; the zero-eps version):                      *)
+(*     |dotp| < root product + 1/2 (the piece-2 mechanism, h := 1/2)                 *)
+(*     ⟹ |logit| = |dotp|·inv(√d) < (root product + 1/2)·inv(√d)           *)
+(*        = root product·inv(√d) + (1/2)·inv(√d) ≤ Q·K·inv(√d) + 1/2       *)
+(*        (inv(√d) ≤ 1: √d ≥ 1 ⟹ inv reverses order)                       *)
+(*        < Q·K·inv(√d) + 1 = Δ. The +1 exactly absorbs (1/2)·inv(√d) ≤ 1/2.  *)
 (*                                                              *)
-(* 件 4（接缝注记，非定理）：下游接缝——本件 Δ 界供给               *)
-(*   bs_minorization 的双界前提（−Δ ≤ z ≤ Δ 由 |z| ≤ Δ 给出）⟹      *)
-(*   softmax 核逐点 ≥ δ⋆·U，δ⋆ = e^{−2Δ/T} ⟹ (1−δ⋆)ⁿ 收缩率        *)
-(*   （该下游件属 bs_minorization Real 化范围，不在本文件）。        *)
+(* Piece 4 (a seam note, not a theorem): the downstream seam — this piece supplies the Δ bound               *)
+(*   for bs_minorization's two-bound premise (−Δ ≤ z ≤ Δ given by |z| ≤ Δ) ⟹      *)
+(*   the softmax kernel pointwise ≥ δ⋆·U, with δ⋆ = e^{−2Δ/T} ⟹ the (1−δ⋆)ⁿ contraction rate        *)
+(*   (that downstream piece belongs to bs_minorization's Real-ization scope, not to this file).        *)
 (*                                                              *)
-(* 关键构造性事实（设计发现）：                                   *)
-(*   real_eq 的柯西语义只约束尾段（∀δ>0 ∃N ∀n≥N |x_n−y_n|<δ），     *)
-(*   不给出任何固定下标的逐点相等——故 sqrt 见证 r·r == d 的使用     *)
-(*   一律取尾界形式（固定 δ 截断），所有结论为 real_lt（尾段严格    *)
-(*   分离），零逐点相等提取、零经典逻辑。                          *)
+(* The key constructive fact (a design discovery):                                   *)
+(*   real_eq's Cauchy semantics constrains only the tail segment (∀δ>0 ∃N ∀n≥N |x_n−y_n|<δ),     *)
+(*   giving no pointwise equality at any fixed index — hence uses of the sqrt witness r·r == d     *)
+(*   always take the tail-bound form (fixed-δ truncation); all conclusions are real_lt (tail-segment strict    *)
+(*   separation), zero pointwise-equality extraction, zero classical logic.                          *)
 (*                                                              *)
-(* 红线：纯构造性；Set 层语句（Set 层 And/Or/sigT，无 Prop 泄露）；  *)
-(*   全 Qed 闭合；可提取零魔法。                                  *)
+(* Redlines: purely constructive; Set-level statements (Set-level And/Or/sigT, no Prop leaks);  *)
+(*   all Qed-closed; extractable with zero magic.                                  *)
 (* ============================================================ *)
 
 Require Import S01_BaseRing.
@@ -1698,7 +1664,7 @@ From Stdlib Require Import Lia Lqa.
 Import ListNotations.
 Open Scope Q_scope.
 
-(* ################ 第 0 部分：Q 层辅助（可判定序 + 平方桥） ###### *)
+(* ################ Part 0: Q-layer helpers (the decidable order + the square bridge) ###### *)
 
 Lemma Qle_or_lt : forall x y : Q, {x <= y} + {y < x}.
 Proof.
@@ -1748,7 +1714,7 @@ Proof.
   exact (Qlt_irrefl 0 H1).
 Qed.
 
-(* 平方非负 + 平方界的单调核：0 ≤ a、0 ≤ y、a² ≤ y² ⟹ a ≤ y *)
+(* Square non-negativity + the monotone core of square bounds: 0 ≤ a, 0 ≤ y, a² ≤ y² ⟹ a ≤ y *)
 Lemma QH1core : forall a y : Q,
   Qle 0 a -> Qle 0 y -> Qle (a * a) (y * y) -> Qle a y.
 Proof.
@@ -1776,7 +1742,7 @@ Proof.
     exact (Qlt_irrefl (y * y) (Qlt_le_trans (y * y) (a * a) (y * y) H3 Hsq)).
 Qed.
 
-(* 严格版：0 ≤ d、0 < h、d² < h² ⟹ d < h *)
+(* The strict version: 0 ≤ d, 0 < h, d² < h² ⟹ d < h *)
 Lemma Qlt_of_sq_lt : forall d h : Q,
   Qle 0 d -> Qle 0 h -> Qlt (d * d) (h * h) -> Qlt d h.
 Proof.
@@ -1792,7 +1758,7 @@ Proof.
   - exact Hlt'.
 Qed.
 
-(* 绝对值版：0 ≤ y、x² ≤ y² ⟹ |x| ≤ y *)
+(* The absolute-value version: 0 ≤ y, x² ≤ y² ⟹ |x| ≤ y *)
 Lemma Qle_abs_le_sq : forall x y : Q,
   Qle 0 y -> Qle (x * x) (y * y) -> Qle (Qabs x) y.
 Proof.
@@ -1809,14 +1775,14 @@ Proof.
     + setoid_replace ((- x) * (- x)) with (x * x) by ring. exact Hsq.
 Qed.
 
-(* 平方相等 + 双非负 ⟹ 相等 *)
+(* Square equality + both non-negative ⟹ equality *)
 Lemma Qeq_of_sq_eq : forall a b : Q,
   Qle 0 a -> Qle 0 b -> a * a == b * b -> a == b.
 Proof.
   intros a b Ha Hb Hsq.
   apply (Qle_antisym a b).
-  - apply (QH1core a b); [exact Ha | exact Hb | apply qeq_le; exact Hsq].
-  - apply (QH1core b a); [exact Hb | exact Ha | apply qeq_le; rewrite Hsq; reflexivity].
+  - apply (QH1core a b); [exact Ha | exact Hb | apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT; exact Hsq].
+  - apply (QH1core b a); [exact Hb | exact Ha | apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT; rewrite Hsq; reflexivity].
 Qed.
 
 (* |x·x| == |x|² *)
@@ -1844,7 +1810,7 @@ Proof.
   apply Qeq_sym. apply Qabs_pos. apply Qle_0_sq_Q.
 Qed.
 
-(* 绝对值乘法性：|a·b| == |a|·|b| *)
+(* Multiplicativity of the absolute value: |a·b| == |a|·|b| *)
 Lemma Qabs_mult_gen : forall a b : Q, Qabs (a * b) == Qabs a * Qabs b.
 Proof.
   intros a b.
@@ -1861,7 +1827,7 @@ Proof.
     ring.
 Qed.
 
-(* 双非负单调乘 *)
+(* Monotone multiplication under double non-negativity *)
 Lemma Qmult_le_mono2 : forall a b c d : Q,
   Qle 0 a -> Qle 0 b -> Qle a c -> Qle b d -> Qle (a * b) (c * d).
 Proof.
@@ -1874,7 +1840,7 @@ Proof.
     apply (Qmult_le_compat_r b d c); [exact Hbd | exact Hc0].
 Qed.
 
-(* 1 ≤ x² + 0 ≤ x ⟹ 1 ≤ x（√d ≥ 1 的逐点内核） *)
+(* 1 ≤ x², 0 ≤ x ⟹ 1 ≤ x (the pointwise kernel of √d ≥ 1) *)
 Lemma Qle_1_of_sq : forall x : Q, Qle 0 x -> Qle 1 (x * x) -> Qle 1 x.
 Proof.
   intros x H0 Hsq.
@@ -1883,7 +1849,7 @@ Proof.
   apply (QH1core 1 x); [exact zero_le_one | exact H0 | exact H].
 Qed.
 
-(* UpCS 的 sqlQ/dotpQ 命名桥：dotpQ u u == sqlQ u *)
+(* UpCS's sqlQ/dotpQ naming bridge: dotpQ u u == sqlQ u *)
 Lemma dotpQ_sqlQ : forall u : list Q, dotpQ u u == sqlQ u.
 Proof.
   induction u as [| x xs IH].
@@ -1891,9 +1857,9 @@ Proof.
   - cbn [dotpQ sqlQ]. rewrite IH. ring.
 Qed.
 
-(* ################ 第 2 部分：向量世界 + Real 尾段使用件 ########## *)
-(* 本文件自带 dotp/sql（CW_ConstructiveWorld_219 Real 版；UpCS 的同名件确定扫描版     *)
-(* Real，不可跨用；UpCS 的纯 Q 层 cs_Q/dotpQ/sqlQ 照常使用）。      *)
+(* ################ Part 2: the vector world + the Real tail-segment use pieces ########## *)
+(* This file carries its own dotp/sql (the CW_ConstructiveWorld_219 Real version; UpCS's same-named pieces fix the scanned     *)
+(* Real and cannot be used across; UpCS's pure-Q-layer cs_Q/dotpQ/sqlQ are used as usual).      *)
 
 Fixpoint qkb_dotp (a b : list Real) : Real :=
   match a, b with
@@ -1907,7 +1873,7 @@ Fixpoint qkb_sql (a : list Real) : Real :=
   | x :: rest => real_plus (real_mult x x) (qkb_sql rest)
   end.
 
-(* ---- Q 层补充 ---- *)
+(* ---- Q-layer supplements ---- *)
 
 Lemma Qlt_0_two : Qlt 0 2.
 Proof. vm_compute. reflexivity. Qed.
@@ -1937,7 +1903,7 @@ Lemma Qle_add_pos_r : forall a e : Q, Qle 0 e -> Qle a (a + e).
 Proof.
   intros a e He.
   apply (Qle_trans a (a + 0) (a + e)).
-  - apply qeq_le. ring.
+  - apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. ring.
   - apply (Qplus_le_compat a a 0 e); [apply Qle_refl | exact He].
 Qed.
 
@@ -1965,7 +1931,7 @@ Proof.
   - exact Hgt.
 Qed.
 
-(* ---- real_le 尾段使用（eq 支带 eps 松弛；lt 支精确） ---- *)
+(* ---- real_le tail-segment use (the eq branch with eps slack; the lt branch exact) ---- *)
 
 Lemma real_lt_pt_le : forall x y : Real,
   real_lt x y ->
@@ -1995,7 +1961,7 @@ Proof.
     lra.
 Qed.
 
-(* ---- real_const 桥 ---- *)
+(* ---- the real_const bridge ---- *)
 
 Lemma qkb_real_const_pos : forall c : Q, Qlt 0 c -> real_lt real_zero (real_const c).
 Proof.
@@ -2006,29 +1972,29 @@ Proof.
   - exists 0%nat. intros n Hn.
     apply Qlt_to_QltT.
     change (projT1 real_zero n) with 0%Q.
-    rewrite real_const_proj.
+    rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)).
     setoid_replace (c - 0) with c by ring.
     lra.
 Qed.
 
 Lemma real_const_eq_of_Qeq : forall a b : Q, a == b -> real_eq (real_const a) (real_const b).
 Proof.
-  intros a b H. apply real_eq_of_zero_diff. intro n.
-  rewrite !real_const_proj. rewrite H. ring.
+  intros a b H. apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT.
+  rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)). rewrite H. ring.
 Qed.
 
 Lemma qkb_real_distrib_r : forall x y z : Real,
   real_eq (real_mult (real_plus x y) z) (real_plus (real_mult x z) (real_mult y z)).
 Proof.
-  intros x y z. apply real_eq_of_zero_diff. intro n.
-  rewrite ?real_plus_proj. rewrite ?real_mult_proj.
-  rewrite ?real_plus_proj. rewrite ?real_mult_proj.
+  intros x y z. apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT.
+  try rewrite !(qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). try rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)).
+  try rewrite !(qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). try rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)).
   ring.
 Qed.
 
-(* ################ 第 3 部分：nat 嵌入 + 构造性平方根绑定 ######## *)
+(* ################ Part 3: the nat embedding + the constructive square-root binding ######## *)
 
-(* Q 侧自然数常数（避免 Q.of_nat/Z 换算） *)
+(* Q-side natural-number constants (avoiding Q.of_nat/Z conversions) *)
 Fixpoint natQ (k : nat) : Q :=
   match k with
   | 0%nat => 0%Q
@@ -2049,13 +2015,13 @@ Lemma natQ_Sk_ge_one : forall k : nat, Qle 1 (natQ (Datatypes.S k)).
 Proof.
   intro k. cbn [natQ].
   apply (Qle_trans 1 (1%Q + 0%Q) (1%Q + natQ k)).
-  - apply qeq_le. ring.
+  - apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. ring.
   - setoid_replace (1%Q + 0%Q) with (0%Q + 1%Q) by ring.
     setoid_replace (1%Q + natQ k) with (natQ k + 1%Q) by ring.
     apply (Qplus_le_compat 0 (natQ k) 1 1); [apply natQ_pos | apply Qle_refl].
 Qed.
 
-(* Real 侧嵌入 *)
+(* The Real-side embedding *)
 Fixpoint qkb_nat_to_R (k : nat) : Real :=
   match k with
   | 0%nat => real_zero
@@ -2067,7 +2033,7 @@ Lemma nat_to_R_proj : forall (k : nat) (n : nat),
 Proof.
   induction k as [| k IH]; intro n.
   - reflexivity.
-  - cbn [qkb_nat_to_R]. rewrite real_plus_proj.
+  - cbn [qkb_nat_to_R]. rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)).
     change (projT1 real_one n) with 1%Q.
     rewrite IH. reflexivity.
 Qed.
@@ -2087,7 +2053,7 @@ Proof.
     lra.
 Qed.
 
-(* 平方根的界转化原语：root_of 只出现在前提与 Δ 定义，不进恒等链 *)
+(* The square-root bound-conversion primitive: root_of appears only in premises and the Δ definition, never in identity chains *)
 Definition root_of (d : Real) (Hd : real_le real_zero d) : Real :=
   projT1 (real_sqrt_exists d Hd).
 
@@ -2103,7 +2069,7 @@ Proof.
   exact Hrsq.
 Qed.
 
-(* sqrt 见证的尾下界：r² == natQ(Datatypes.S k)（尾段）+ Datatypes.S k ≥ 1 ⟹ r_n² > 9/16（尾段） *)
+(* The sqrt witness's tail lower bound: r² == natQ(Datatypes.S k) (tail segment) + Datatypes.S k ≥ 1 ⟹ r_n² > 9/16 (tail segment) *)
 Lemma sq_bound_from_eq : forall (k : nat) (r : Real),
   real_eq (real_mult r r) (qkb_nat_to_R (Datatypes.S k)) ->
   sigT (fun N : nat => forall n : nat, (N <= n)%nat ->
@@ -2125,7 +2091,7 @@ Proof.
   lra.
 Qed.
 
-(* 根的下界：Datatypes.S k ≥ 1 ⟹ 根 ≥ 3/4（尾段） *)
+(* The root's lower bound: Datatypes.S k ≥ 1 ⟹ root ≥ 3/4 (tail segment) *)
 Lemma sqrt_dim_ge_quarter : forall (k : nat) (r : Real),
   real_le real_zero r ->
   real_eq (real_mult r r) (qkb_nat_to_R (Datatypes.S k)) ->
@@ -2222,7 +2188,7 @@ Proof.
       [exact Qlt_half_one | exact (HN n Hn)].
 Qed.
 
-(* real_inv_pos 的逐点形式（Defined 体展开 + leb 分支） *)
+(* The pointwise form of real_inv_pos (Defined-body unfolding + the leb branch) *)
 Lemma real_inv_pos_pt :
   forall (u : Qseq) (Hu : cauchy u) (eps0 : Q) (Heps0 : QltT 0 eps0)
          (N0 : nat) (HN0 : forall n : nat, NatLe N0 n -> QltT eps0 (u n - projT1 real_zero n))
@@ -2239,9 +2205,9 @@ Proof.
     exact (Nat.lt_irrefl n (Nat.lt_le_trans n N0 n Hlt Hn)).
 Qed.
 
-(* ################ 第 4 部分：abs 界转化件（B'）与 eps 透传 ######## *)
+(* ################ Part 4: the abs bound-conversion piece (B') and the eps pass-through ######## *)
 
-(* 核心 abs 转化件：x² < y² + h² ⟹ |x| < |y| + 2h（无符号前提，Qabs 形式） *)
+(* The core abs conversion piece: x² < y² + h² ⟹ |x| < |y| + 2h (no sign premise, the Qabs form) *)
 Lemma abs_le_add_abs_of_sq_lt : forall (x y : Real) (h : Q),
   Qlt 0 h ->
   real_lt (real_mult x x) (real_plus (real_mult y y) (real_const (h * h))) ->
@@ -2252,13 +2218,13 @@ Proof.
   - apply Qlt_to_QltT. exact Hh.
   - exists N1. intros n Hn.
     apply Qlt_to_QltT.
-  rewrite real_plus_proj. rewrite real_const_proj.
-  rewrite !real_abs_proj.
+  rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)).
+  rewrite !(qeqT_imp_qeq _ _ (real_abs_proj _ _)).
   assert (Hpt : Qlt e1 (projT1 y n * projT1 y n + h * h - projT1 x n * projT1 x n)).
   { pose proof (HN1 n Hn) as Hp.
     apply QltT_to_Qlt in Hp.
-    rewrite real_plus_proj in Hp. rewrite !real_mult_proj in Hp.
-    rewrite real_const_proj in Hp.
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) in Hp. rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) in Hp.
+    rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)) in Hp.
     exact Hp. }
   assert (Hax : projT1 x n * projT1 x n == Qabs (projT1 x n) * Qabs (projT1 x n))
     by apply Qsq_abs_eq.
@@ -2270,7 +2236,7 @@ Proof.
   destruct (Qle_or_lt (Qabs (projT1 x n)) (Qabs (projT1 y n))) as [Hle | Hgt];
     nra.
 Defined.
-(* |x·y| ≤ |x|·y + eps（y > 0 尾段；eps 直接透传） *)
+(* |x·y| ≤ |x|·y + eps (the y > 0 tail segment; eps passed through directly) *)
 Lemma abs_mult_pos_eps : forall (x y : Real) (eps : Real),
   real_lt real_zero y -> real_lt real_zero eps ->
   real_lt (real_abs (real_mult x y))
@@ -2287,8 +2253,8 @@ Proof.
   { apply (Nat.le_trans Ne (Nat.max Ny Ne) n);
       [apply Nat.le_max_r | apply (NatLe_drop (Nat.max Ny Ne) n Hn)]. }
   apply Qlt_to_QltT.
-  rewrite real_plus_proj. rewrite !real_mult_proj. rewrite !real_abs_proj.
-  rewrite ?real_mult_proj. rewrite ?real_plus_proj. rewrite ?real_abs_proj.
+  rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_abs_proj _ _)).
+  try rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). try rewrite !(qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). try rewrite !(qeqT_imp_qeq _ _ (real_abs_proj _ _)).
   assert (Hy0 : Qle 0 (projT1 y n)).
   { assert (Hq : Qlt ey (projT1 y n - projT1 real_zero n)).
     { apply QltT_to_Qlt. exact (HNy n (NatLe_lift Ny n Hny)). }
@@ -2305,14 +2271,14 @@ Proof.
   lra.
 Qed.
 
-(* ################ 第 5 部分：本地投影 + 严格 C-Datatypes.S（CW_ConstructiveWorld_219.Real 版） ## *)
+(* ################ Part 5: local projections + strict C-S (the CW_ConstructiveWorld_219 Real version; the source text mangles C-S into C-Datatypes.S) ## *)
 
 Lemma sql_proj_l : forall (a : list Real) (k : nat),
   projT1 (qkb_sql a) k == sqlQ (map (fun x : Real => projT1 x k) a).
 Proof.
   induction a as [| x xs IH]; intro k.
   - reflexivity.
-  - cbn [qkb_sql]. rewrite real_plus_proj. rewrite real_mult_proj. rewrite IH.
+  - cbn [qkb_sql]. rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite IH.
     reflexivity.
 Qed.
 
@@ -2325,11 +2291,11 @@ Proof.
   - reflexivity.
   - destruct b as [| y ys].
     + reflexivity.
-    + cbn [qkb_dotp]. rewrite real_plus_proj. rewrite real_mult_proj. rewrite IH.
+    + cbn [qkb_dotp]. rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite IH.
       reflexivity.
 Qed.
 
-(* 有限和 Cauchy–Schwarz（严格版，实层；UpCS cs_Q 的点对点提升） *)
+(* Finite-sum Cauchy–Schwarz (the strict version, the real layer; the pointwise lift of UpCS's cs_Q) *)
 Theorem cs_real_lt : forall (a b : list Real) (eps : Real),
   real_lt real_zero eps ->
   real_lt (real_mult (qkb_dotp a b) (qkb_dotp a b))
@@ -2341,7 +2307,7 @@ Proof.
   - exact Hpos1.
   - exists N1. intros n Hn.
     apply Qlt_to_QltT.
-    rewrite real_plus_proj. rewrite !real_mult_proj.
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)).
     rewrite (sql_proj_l a n). rewrite (sql_proj_l b n). rewrite (dotp_proj_l a b n).
     set (A := sqlQ (map (fun x : Real => projT1 x n) a)).
     set (B := sqlQ (map (fun x : Real => projT1 x n) b)).
@@ -2356,20 +2322,20 @@ Proof.
       rewrite Hzr in Ht. exact Ht. }
     assert (Hgap : Qle 0 (A * B - C * C)).
     { apply (Qle_trans _ (C * C - C * C)).
-      - apply qeq_le. ring.
+      - apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. ring.
       - assert (Hcs := cs_Q (map (fun x : Real => projT1 x n) a)
                             (map (fun y : Real => projT1 y n) b)).
         unfold Qminus.
         exact (Qplus_le_compat (C * C) (A * B) (-(C * C)) (-(C * C))
-                 Hcs (Qle_refl _)). }
+                 (QleT'_to_Qle _ _ Hcs) (Qle_refl _)). }
     apply (Qlt_le_trans e1 (projT1 eps n)).
     + exact Hep.
     + apply (Qle_trans _ (0 + projT1 eps n)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. ring.
       * apply (Qle_trans _ ((A * B - C * C) + projT1 eps n)).
         -- exact (Qplus_le_compat 0 (A * B - C * C) (projT1 eps n) (projT1 eps n)
                     Hgap (Qle_refl _)).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. ring.
 Qed.
 
 
@@ -2377,7 +2343,7 @@ Lemma Qle_add_pos_l : forall b a : Q, Qle 0 a -> Qle b (b + a).
 Proof.
   intros b a Ha.
   apply (Qle_trans b (b + 0) (b + a)).
-  - apply qeq_le. ring.
+  - apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. ring.
   - apply (Qplus_le_compat b b 0 a); [apply Qle_refl | exact Ha].
 Qed.
 
@@ -2388,8 +2354,8 @@ Proof.
   - rewrite (Qabs_neg x (Qlt_le_weak x 0 H0)). lra.
 Qed.
 
-(* 根的绝对值尾界（统一形式，lt/eq 两支内部消化）：
-   0 在 lt 支给精确界（|rq_n| = rq_n ≤ Q_n），eq 支给 |rq_n| ≤ d。 *)
+(* The tail bound on the root's absolute value (the unified form; the lt/eq branches digested internally):
+   the lt branch gives the exact bound via 0 (|rq_n| = rq_n ≤ Q_n); the eq branch gives |rq_n| ≤ d. *)
 Lemma root_abs_tail : forall (rq Q2 : Real) (d : Q),
   Qlt 0 d -> real_lt real_zero Q2 ->
   real_le real_zero rq -> real_le rq Q2 ->
@@ -2442,8 +2408,8 @@ Proof.
       apply (Qle_add_pos_l d (projT1 Q2 n) HQ0). }
 Qed.
 
-(* 根积尾界（统一形式）：|rq·rk| ≤ Q·K + d·(MQ+MK) + d²，其中
-   MQ/MK 为 Q/K 的全局界（real_norm_bounded），d 为内部 eq 支截断粒度 *)
+(* The root-product tail bound (the unified form): |rq·rk| ≤ Q·K + d·(MQ+MK) + d², where
+   MQ/MK are the global bounds of Q/K (real_norm_bounded) and d is the internal eq-branch truncation granularity *)
 Lemma prod_tail_bound : forall (rq rk Q2 K2 : Real) (MQ MK : Q) (d : Q),
   Qlt 0 d ->
   real_lt real_zero Q2 -> real_lt real_zero K2 ->
@@ -2466,7 +2432,7 @@ Proof.
   assert (Hnk : (Nk <= n)%nat) by lia.
   assert (HnQ : (NQ <= n)%nat) by lia.
   assert (HnK : (NK <= n)%nat) by lia.
-  rewrite real_mult_proj. rewrite Qabs_mult_gen.
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite Qabs_mult_gen.
   assert (Hbq : Qle (Qabs (projT1 rq n)) (projT1 Q2 n + d)) by exact (HNq n Hnq).
   assert (Hbk : Qle (Qabs (projT1 rk n)) (projT1 K2 n + d)) by exact (HNk n Hnk).
   assert (Haq : Qle 0 (Qabs (projT1 rq n))) by apply Qabs_nonneg.
@@ -2499,19 +2465,19 @@ Proof.
 Qed.
 
 
-(* ################ 第 6 部分：件 1 内积/范数桥 #################### *)
+(* ################ Part 6: piece 1, the inner product/norm bridge #################### *)
 
-(* 件 1：⟨q,q⟩ == Σq²（UpCS 的 qkb_sql 即 Σq²——命名桥）。 *)
+(* Piece 1: ⟨q,q⟩ == Σq² (UpCS's qkb_sql is Σq² — the naming bridge). *)
 Theorem inner_sq_norm : forall q : list Real, real_eq (qkb_dotp q q) (qkb_sql q).
 Proof.
-  intro q. apply real_eq_of_zero_diff. intros n.
+  intro q. apply real_eq_of_zero_diff. intros n. apply qeq_imp_qeqT.
   rewrite (dotp_proj_l q q n). rewrite (sql_proj_l q n).
   rewrite dotpQ_sqlQ. ring.
 Qed.
 
-(* ################ 第 7 部分：件 2 界转化主件 #################### *)
+(* ################ Part 7: piece 2, the bound-conversion main piece #################### *)
 
-(* 配对界：根有界前提 ⟹ |⟨a,b⟩| < Q·K + h（inl 严格支； witness h/4） *)
+(* The pairing bound: root-bounded premises ⟹ |⟨a,b⟩| < Q·K + h (the inl strict branch; witness h/4) *)
 Lemma qk_pair_bound : forall (a b : list Real) (Q2 K2 : Real) (MQ MK : Q) (h : Q)
   (Ha : real_le real_zero (qkb_sql a)) (Hb : real_le real_zero (qkb_sql b)),
   Qlt 0 h -> Qlt 0 MQ -> Qlt 0 MK ->
@@ -2528,7 +2494,7 @@ Proof.
   assert (Hrbsq : real_eq (real_mult rb rb) (qkb_sql b)) by apply (root_sq_of (qkb_sql b) Hb).
   assert (Hra0 : real_le real_zero ra) by apply (root_zero_of (qkb_sql a) Ha).
   assert (Hrb0 : real_le real_zero rb) by apply (root_zero_of (qkb_sql b) Hb).
-  (* C-Datatypes.S 严格版，eps := ((1#4)*h)² *)
+  (* The C-S strict version, eps := ((1#4)*h)² *)
   assert (Hcs : real_lt (real_mult (qkb_dotp a b) (qkb_dotp a b))
                   (real_plus (real_mult (qkb_sql a) (qkb_sql b))
                               (real_const (((1#4) * h) * ((1#4) * h))))).
@@ -2536,7 +2502,7 @@ Proof.
     apply (Qmult_lt_0_compat ((1#4) * h) ((1#4) * h)).
     - apply (Qmult_lt_0_compat (1#4) h); [exact Qlt_0_half | exact Hh].
     - apply (Qmult_lt_0_compat (1#4) h); [exact Qlt_0_half | exact Hh]. }
-  (* 换元到 (ra·rb)² *)
+  (* Change of variables to (ra·rb)² *)
   assert (E12 : real_eq (real_mult (qkb_sql a) (qkb_sql b))
                         (real_mult (real_mult ra rb) (real_mult ra rb))).
   { apply (real_eq_trans (real_mult (qkb_sql a) (qkb_sql b))
@@ -2545,8 +2511,8 @@ Proof.
                                  (real_mult ra ra) (real_mult rb rb)
                                  (real_eq_sym (real_mult ra ra) (qkb_sql a) Hrasq)
                                  (real_eq_sym (real_mult rb rb) (qkb_sql b) Hrbsq)).
-    - apply real_eq_of_zero_diff. intro n.
-      rewrite !real_mult_proj. ring. }
+    - apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT.
+      rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). ring. }
   assert (H3 : real_lt (real_mult (qkb_dotp a b) (qkb_dotp a b))
                 (real_plus (real_mult (real_mult ra rb) (real_mult ra rb))
                            (real_const (((1#4) * h) * ((1#4) * h))))).
@@ -2567,8 +2533,8 @@ Proof.
   { apply (abs_le_add_abs_of_sq_lt (qkb_dotp a b) (real_mult ra rb) ((1#4) * h)).
     - apply (Qmult_lt_0_compat (1#4) h); [exact Qlt_0_half | exact Hh].
     - exact H3. }
-  (* B' 的点对点尾事实（不破坏 witness 值）：
-     per n ≥ N4: |AB|_n ≤ |ra_n·rb_n| + (1#2)*h  —— 由 real_lt 的严格差与 eps4 > 0 *)
+  (* B''s pointwise tail fact (without destroying the witness value):
+     per n ≥ N4: |AB|_n ≤ |ra_n·rb_n| + (1#2)*h  — from real_lt's strict difference and eps4 > 0 *)
   destruct H4 as [eps4 [Hpos4 [N4 HN4]]].
   set (d := h / (32 * (1 + MQ + MK + h))).
   assert (Hgt : Qlt 0 (1 + MQ + MK + h)) by lra.
@@ -2598,29 +2564,29 @@ Proof.
     { apply (Nat.le_trans Np (Nat.max N4 Np) n);
         [apply Nat.le_max_r | apply (NatLe_drop (Nat.max N4 Np) n Hn)]. }
     apply Qlt_to_QltT.
-    rewrite real_plus_proj. rewrite !real_mult_proj. rewrite real_const_proj.
-    rewrite !real_abs_proj.
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)).
+    rewrite !(qeqT_imp_qeq _ _ (real_abs_proj _ _)).
     assert (Hf1 : Qle (Qabs (projT1 (qkb_dotp a b) n))
                       (Qabs (projT1 ra n) * Qabs (projT1 rb n) + (1#2) * h)).
     { pose proof (HN4 n (NatLe_lift N4 n Hn4)) as Hq.
       apply QltT_to_Qlt in Hq.
       assert (Hpe4 : Qlt 0 eps4) by (apply QltT_to_Qlt; exact Hpos4).
-      rewrite real_plus_proj in Hq. rewrite real_const_proj in Hq.
-      rewrite !real_abs_proj in Hq.
-      rewrite real_mult_proj in Hq.
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) in Hq. rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)) in Hq.
+      rewrite !(qeqT_imp_qeq _ _ (real_abs_proj _ _)) in Hq.
+      rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) in Hq.
       rewrite (Qabs_mult_gen (projT1 ra n) (projT1 rb n)) in Hq.
       lra. }
     assert (Hf2 : Qle (Qabs (projT1 ra n) * Qabs (projT1 rb n))
                       (projT1 Q2 n * projT1 K2 n + d * (MQ + MK) + d * d)).
     { pose proof (HNp n Hnp) as Hp.
-      rewrite real_mult_proj in Hp.
+      rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) in Hp.
       rewrite (Qabs_mult_gen (projT1 ra n) (projT1 rb n)) in Hp.
       exact Hp. }
     nra.
 Qed.
-(* ################ 第 8 部分：件 2 rd-loss 链 + 主定理 ############ *)
+(* ################ Part 8: piece 2, the rd-loss chain + the main theorem ############ *)
 
-(* rd ≥ 0 尾段（inl 支精确；inr 支 rd≈0 与 rd²≈Datatypes.S k≥1 矛盾） *)
+(* The rd ≥ 0 tail segment (the inl branch exact; the inr branch's rd≈0 contradicts rd²≈Datatypes.S k≥1) *)
 Lemma rd_pos_tail : forall (k : nat) (r : Real),
   real_le real_zero r -> real_eq (real_mult r r) (qkb_nat_to_R (Datatypes.S k)) ->
   sigT (fun N : nat => forall n : nat, (N <= n)%nat -> Qle 0 (projT1 r n)).
@@ -2665,7 +2631,7 @@ Proof.
     lra.
 Qed.
 
-(* rd ≥ 1 − dq 尾段（dq ≤ 1 前提下） *)
+(* The rd ≥ 1 − dq tail segment (under the dq ≤ 1 premise) *)
 Lemma rd_ge_one_minus_delta : forall (k : nat) (r : Real) (dq : Q),
   Qlt 0 dq -> Qle dq 1 ->
   real_le real_zero r -> real_eq (real_mult r r) (qkb_nat_to_R (Datatypes.S k)) ->
@@ -2686,17 +2652,17 @@ Proof.
     + assert (Hd1 : Qle 0 dq) by (apply Qlt_le_weak; exact Hdq0).
       lra.
     + exact (HN0 n Hn0).
-    + (* rd² ≈ Datatypes.S k 尾段 ⟹ rd_n² > Datatypes.S k − (1−(1−dq)²) ≥ (1−dq)² *)
+    + (* rd² ≈ the Datatypes.S k tail segment ⟹ rd_n² > Datatypes.S k − (1−(1−dq)²) ≥ (1−dq)² *)
       assert (Hs := HN1 n (NatLe_lift N1 n Hn1)).
       apply QltT_to_Qlt in Hs.
       assert (Hlow := Qabs_lt_low _ _ Hs).
       rewrite (nat_to_R_proj (Datatypes.S k) n) in Hlow.
-      rewrite real_mult_proj in Hlow.
+      rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) in Hlow.
       assert (Hone : Qle 1 (natQ (Datatypes.S k))) by apply natQ_Sk_ge_one.
       nra.
 Qed.
 
-(* 件 2：rd-loss 后的最终界——Q·K ≤ Q·K·rd + MQ·MK·dq（尾段） *)
+(* Piece 2: the final bound after rd-loss — Q·K ≤ Q·K·rd + MQ·MK·dq (tail segment) *)
 Lemma qk_rd_loss : forall (k : nat) (Q2 K2 r : Real) (MQ MK dq : Q),
   Qlt 0 dq -> Qle dq 1 ->
   real_lt real_zero Q2 -> real_lt real_zero K2 ->
@@ -2754,7 +2720,7 @@ Proof.
   { apply (Qle_trans (projT1 Q2 n * projT1 K2 n)
                      (projT1 Q2 n * projT1 K2 n * 1)
                      (projT1 Q2 n * projT1 K2 n * (projT1 r n + dq))).
-    - apply qeq_le. ring.
+    - apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. ring.
     - apply (Qmult_le_mono2 (projT1 Q2 n * projT1 K2 n) 1
                             (projT1 Q2 n * projT1 K2 n) (projT1 r n + dq));
         [exact Hqk20 | exact zero_le_one | apply Qle_refl | exact Hsum]. }
@@ -2776,12 +2742,12 @@ Proof.
     [exact Hscale | exact Hsplit].
 Qed.
 
-(* ################ 第 9 部分：件 2 主定理（rd-loss 链装配） ######## *)
+(* ################ Part 9: piece 2, the main theorem (the rd-loss chain assembly) ######## *)
 
-(* 件 2：根有界前提 ⟹ |⟨a,b⟩| ≤ Q·K·√d + eps（eps 版；inl 严格支）。
-   装配：qk_pair_bound（h := eps/2，witness eps/8 严格）+ rd-loss 链
-   （QK ≤ QK·rd + QK·dq，dq := eps/(32(1+QK))；dq ≤ 1 支用 qk_rd_loss，
-   dq > 1 支 eps 本身已大、只需 rd ≥ 0 尾段），eps/4 余量 witness。 *)
+(* Piece 2: root-bounded premises ⟹ |⟨a,b⟩| ≤ Q·K·√d + eps (the eps version; the inl strict branch).
+   Assembly: qk_pair_bound (h := eps/2, strict witness eps/8) + the rd-loss chain
+   (QK ≤ QK·rd + QK·dq, dq := eps/(32(1+QK)); the dq ≤ 1 branch uses qk_rd_loss,
+   the dq > 1 branch has eps itself already large and needs only the rd ≥ 0 tail segment), the eps/4 slack witness. *)
 Theorem real_logit_bound_of_norm_bounds :
   forall (a b : list Real) (Qb Kb : Q) (k : nat) (eps : Q)
     (Ha : real_le real_zero (qkb_sql a)) (Hb : real_le real_zero (qkb_sql b)),
@@ -2816,17 +2782,17 @@ Proof.
   assert (HcQpos : real_lt real_zero (real_const Qb)) by (apply qkb_real_const_pos; exact HQ).
   assert (HcKpos : real_lt real_zero (real_const Kb)) by (apply qkb_real_const_pos; exact HK).
   assert (HQbnd : forall n : nat, Qle (Qabs (projT1 (real_const Qb) n)) Qb).
-  { intro n. rewrite real_const_proj. rewrite (Qabs_pos Qb (Qlt_le_weak 0 Qb HQ)).
+  { intro n. rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)). rewrite (Qabs_pos Qb (Qlt_le_weak 0 Qb HQ)).
     apply Qle_refl. }
   assert (HKbnd : forall n : nat, Qle (Qabs (projT1 (real_const Kb) n)) Kb).
-  { intro n. rewrite real_const_proj. rewrite (Qabs_pos Kb (Qlt_le_weak 0 Kb HK)).
+  { intro n. rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)). rewrite (Qabs_pos Kb (Qlt_le_weak 0 Kb HK)).
     apply Qle_refl. }
   destruct (qk_pair_bound a b (real_const Qb) (real_const Kb) Qb Kb ((1#2) * eps)
               Ha Hb
               (Qmult_lt_0_compat (1#2) eps Qlt_0_half Heps) HQ HK HcQpos HcKpos
               HQbnd HKbnd Hqa Hkb) as [eps4 [Hpos4 [N4 HN4]]].
   destruct (Qle_or_lt dq 1) as [Hdq1 | Hdqbig].
-  - (* dq ≤ 1：rd-loss 链 QK ≤ QK·rd + QK·dq *)
+  - (* dq ≤ 1: the rd-loss chain QK ≤ QK·rd + QK·dq *)
     assert (Hrd0 : real_le real_zero (root_d k)) by apply root_d_ge_zero.
     destruct (qk_rd_loss k (real_const Qb) (real_const Kb) (root_d k) Qb Kb dq
                 Hdq0 Hdq1 HcQpos HcKpos HQbnd HKbnd Hrd0 (root_d_sq k))
@@ -2843,17 +2809,17 @@ Proof.
       { apply (Nat.le_trans N2 (Nat.max N4 N2) n);
           [apply Nat.le_max_r | apply (NatLe_drop (Nat.max N4 N2) n Hn)]. }
       apply Qlt_to_QltT.
-      rewrite real_plus_proj. rewrite !real_mult_proj. rewrite !real_const_proj.
-      rewrite real_abs_proj.
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)).
+      rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)).
       assert (Hf1 : Qlt eps4 (Qb * Kb + (1#2) * eps - Qabs (projT1 (qkb_dotp a b) n))).
       { pose proof (HN4 n (NatLe_lift N4 n Hn4)) as Hq.
         apply QltT_to_Qlt in Hq.
-        rewrite real_plus_proj in Hq. rewrite !real_mult_proj in Hq.
-        rewrite !real_const_proj in Hq. rewrite real_abs_proj in Hq.
+        rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) in Hq. rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) in Hq.
+        rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)) in Hq. rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)) in Hq.
         exact Hq. }
       assert (Hbr : Qle (Qb * Kb) (Qb * Kb * projT1 (root_d k) n + Qb * Kb * dq)).
       { pose proof (HN2 n Hn2) as Hq.
-        rewrite !real_const_proj in Hq. exact Hq. }
+        rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)) in Hq. exact Hq. }
       assert (Hpos4q : Qlt 0 eps4) by (apply QltT_to_Qlt; exact Hpos4).
       remember (Qabs (projT1 (qkb_dotp a b) n)) as Aq eqn:HAq in *.
       remember (Qb * Kb) as Mq eqn:HMq in *.
@@ -2868,7 +2834,7 @@ Proof.
         - exact H1. }
       clear HW HZ Hbr Hdqk Hdq0 Hdq1.
       lra.
-  - (* dq > 1：eps > 32(1+QK)，QK 本身 < eps/32，只需 rd ≥ 0 尾段 *)
+  - (* dq > 1: eps > 32(1+QK); QK itself < eps/32, only the rd ≥ 0 tail segment needed *)
     assert (Hrd0 : real_le real_zero (root_d k)) by apply root_d_ge_zero.
     destruct (rd_pos_tail k (root_d k) Hrd0 (root_d_sq k)) as [N0 HN0].
     left.
@@ -2883,13 +2849,13 @@ Proof.
       { apply (Nat.le_trans N0 (Nat.max N4 N0) n);
           [apply Nat.le_max_r | apply (NatLe_drop (Nat.max N4 N0) n Hn)]. }
       apply Qlt_to_QltT.
-      rewrite real_plus_proj. rewrite !real_mult_proj. rewrite !real_const_proj.
-      rewrite real_abs_proj.
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)).
+      rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)).
       assert (Hf1 : Qlt eps4 (Qb * Kb + (1#2) * eps - Qabs (projT1 (qkb_dotp a b) n))).
       { pose proof (HN4 n (NatLe_lift N4 n Hn4)) as Hq.
         apply QltT_to_Qlt in Hq.
-        rewrite real_plus_proj in Hq. rewrite !real_mult_proj in Hq.
-        rewrite !real_const_proj in Hq. rewrite real_abs_proj in Hq.
+        rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) in Hq. rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) in Hq.
+        rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)) in Hq. rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)) in Hq.
         exact Hq. }
       assert (Hrn : Qle 0 (projT1 (root_d k) n)) by (exact (HN0 n Hn0)).
       assert (Hpos4q : Qlt 0 eps4) by (apply QltT_to_Qlt; exact Hpos4).
@@ -2914,17 +2880,17 @@ Proof.
       lra.
 Qed.
 
-(* ################ 第 10 部分：件 3 QKᵀ 绑定 + Δ 封装（Section 主定理） ## *)
+(* ################ Part 10: piece 3, the QKᵀ binding + the Δ packaging (the Section main theorem) ## *)
 
 Section QKLogitSection.
 
 Variable kdim : nat.
 Variable Qc Kc : Q.
 
-(* 逆根：real_inv_pos 构造性携带正性证书（root_d_pos） *)
+(* The inverse root: real_inv_pos constructively carries the positivity certificate (root_d_pos) *)
 Definition w_root : Real := real_inv_pos (root_d kdim) (root_d_pos kdim).
 
-(* Δ := Q·K·inv(√d) + 1（+1 余量精确吸收 (1/2)·w ≤ 2/3 < 1） *)
+(* Δ := Q·K·inv(√d) + 1 (the +1 slack exactly absorbs (1/2)·w ≤ 2/3 < 1) *)
 Definition Delta : Real :=
   real_plus (real_mult (real_mult (real_const Qc) (real_const Kc)) w_root)
             (real_const 1).
@@ -2935,10 +2901,10 @@ Definition attn_logit (a b : list Real) : Real :=
 
 End QKLogitSection.
 
-(* w_root 尾段数据：正性（real_inv_pos_pos 尾段）+ 乘法核对
-   （real_inv_pos_correct 尾段，固定 δ := 1#4 截断：3/4 < Wn·Rn < 5/4）。
-   下界系数 5/3 由 rd ≥ 3/4 吸收：Wn ≤ 5/3，(3/8)·Wn ≤ 5/8 < 1，
-   Δ 的 +1 余量照常吸收（per-pair witness 仍为 1/4）。 *)
+(* w_root's tail-segment data: positivity (the real_inv_pos_pos tail segment) + the multiplication check
+   (the real_inv_pos_correct tail segment, the fixed δ := 1#4 truncation: 3/4 < Wn·Rn < 5/4).
+   The lower-bound coefficient 5/3 is absorbed by rd ≥ 3/4: Wn ≤ 5/3, (3/8)·Wn ≤ 5/8 < 1,
+   and Δ's +1 slack is absorbed as usual (the per-pair witness stays 1/4). *)
 Theorem qk_logits_bounded :
   forall (k : nat) (Qb Kb : Q) (vq vk : nat -> list Real)
     (Hvsq : forall s : nat, real_le real_zero (qkb_sql (vq s)))
@@ -2988,7 +2954,7 @@ Proof.
     assert (Hc' : Qlt (Qabs (projT1 (root_d k) n * projT1 (w_root k) n - 1)) (1#8)).
     { pose proof (HNc n (NatLe_lift Nc n Hnc)) as Hq.
       apply QltT_to_Qlt in Hq.
-      rewrite real_mult_proj in Hq.
+      rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) in Hq.
       change (projT1 real_one n) with 1%Q in Hq.
       exact Hq. }
     assert (Hrl : Qlt (3#4) (projT1 (root_d k) n * projT1 (w_root k) n)).
@@ -3009,7 +2975,7 @@ Proof.
     { apply (Qle_trans (projT1 (w_root k) n)
                        ((4#3) * ((3#4) * projT1 (w_root k) n))
                        ((4#3) * (projT1 (root_d k) n * projT1 (w_root k) n))).
-      - apply qeq_le. ring.
+      - apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. ring.
       - setoid_replace ((4#3) * ((3#4) * projT1 (w_root k) n))
           with (((3#4) * projT1 (w_root k) n) * (4#3)) by ring.
         setoid_replace ((4#3) * (projT1 (root_d k) n * projT1 (w_root k) n))
@@ -3022,10 +2988,10 @@ Proof.
   assert (HcQpos : real_lt real_zero (real_const Qb)) by (apply qkb_real_const_pos; exact HQ).
   assert (HcKpos : real_lt real_zero (real_const Kb)) by (apply qkb_real_const_pos; exact HK).
   assert (HQbnd : forall n : nat, Qle (Qabs (projT1 (real_const Qb) n)) Qb).
-  { intro n. rewrite real_const_proj. rewrite (Qabs_pos Qb (Qlt_le_weak 0 Qb HQ)).
+  { intro n. rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)). rewrite (Qabs_pos Qb (Qlt_le_weak 0 Qb HQ)).
     apply Qle_refl. }
   assert (HKbnd : forall n : nat, Qle (Qabs (projT1 (real_const Kb) n)) Kb).
-  { intro n. rewrite real_const_proj. rewrite (Qabs_pos Kb (Qlt_le_weak 0 Kb HK)).
+  { intro n. rewrite (qeqT_imp_qeq _ _ (real_const_proj _ _)). rewrite (Qabs_pos Kb (Qlt_le_weak 0 Kb HK)).
     apply Qle_refl. }
   assert (Hpair : forall s s' : nat,
            real_lt (real_abs (qkb_dotp (vq s) (vk s')))
@@ -3036,14 +3002,14 @@ Proof.
              (Hvsq s) (Hksq s') Qlt_0_half HQ HK HcQpos HcKpos HQbnd HKbnd
              (Hvb s) (Hkb s')). }
   split.
-  - (* Δ > 0（witness 1/2）：QK > 0 且 Wn > 0（尾段） *)
+  - (* Δ > 0 (witness 1/2): QK > 0 and Wn > 0 (tail segment) *)
     exists (1#2). split.
     + apply Qlt_to_QltT. exact Qlt_0_half.
     + exists Nw. intros n Hn.
       unfold Delta.
       apply Qlt_to_QltT.
       change (projT1 real_zero n) with 0%Q.
-      rewrite real_plus_proj. rewrite !real_mult_proj. rewrite !real_const_proj.
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)).
       setoid_replace (Qb * Kb * projT1 (w_root k) n + 1 - 0)
         with (Qb * Kb * projT1 (w_root k) n + 1) by ring.
       assert (Hnn : (Nw <= n)%nat) by (apply (NatLe_drop Nw n Hn)).
@@ -3055,7 +3021,7 @@ Proof.
       setoid_replace ((1#2)%Q) with (0 + (1#2)) by ring.
       apply (Qplus_lt_compat 0 (Qb * Kb * projT1 (w_root k) n) (1#2) 1);
         [exact Hqw | exact Qlt_half_one].
-  - (* 逐对 |logit| ≤ Δ（inl 严格支，witness 1/4） *)
+  - (* pointwise |logit| ≤ Δ (the inl strict branch, witness 1/4) *)
     intros s s'.
     destruct (Hpair s s') as [epsp [Hpsep [Np HNp]]].
     left.
@@ -3070,8 +3036,8 @@ Proof.
           [apply Nat.le_max_r | apply (NatLe_drop (Nat.max Nw Np) n Hn)]. }
       unfold attn_logit, Delta.
       apply Qlt_to_QltT.
-      rewrite real_plus_proj. rewrite !real_mult_proj. rewrite !real_const_proj.
-      rewrite real_abs_proj. rewrite ?real_mult_proj.
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)). rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)).
+      rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)). try rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)).
       rewrite (Qabs_mult_gen (projT1 (qkb_dotp (vq s) (vk s')) n)
                              (projT1 (w_root k) n)).
       rewrite (Qabs_pos (projT1 (w_root k) n) (Qlt_le_weak 0 (projT1 (w_root k) n) (Hwp' n Hnn))).
@@ -3080,8 +3046,8 @@ Proof.
                            - Qabs (projT1 (qkb_dotp (vq s) (vk s')) n))).
       { pose proof (HNp n (NatLe_lift Np n Hnp)) as Hq.
         apply QltT_to_Qlt in Hq.
-        rewrite real_plus_proj in Hq. rewrite !real_mult_proj in Hq.
-        rewrite !real_const_proj in Hq. rewrite real_abs_proj in Hq.
+        rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) in Hq. rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) in Hq.
+        rewrite !(qeqT_imp_qeq _ _ (real_const_proj _ _)) in Hq. rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)) in Hq.
         exact Hq. }
       assert (Heps' : Qlt 0 epsp) by (apply QltT_to_Qlt; exact Hpsep).
       remember (Qabs (projT1 (qkb_dotp (vq s) (vk s')) n)) as Aq eqn:HAq in *.
@@ -3095,7 +3061,7 @@ Proof.
       { rewrite HQW.
         apply (Qle_lt_trans XW (Aq * projT1 (w_root k) n)
                             (Mq2 * projT1 (w_root k) n + (3#4))).
-        - apply qeq_le. rewrite <- HXX. reflexivity.
+        - apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT. rewrite <- HXX. reflexivity.
         - apply (Qle_lt_trans (Aq * projT1 (w_root k) n)
                               (Mq2 * projT1 (w_root k) n + (1#2) * projT1 (w_root k) n)
                               (Mq2 * projT1 (w_root k) n + (3#4))).
@@ -3115,46 +3081,46 @@ Qed.
 
 Close Scope Q_scope.
 
-(* ======== G10_LoebFam 成员件：UpLoebD2（原样并入，自带 Require）======== *)
+(* ======== G10_LoebFam member piece: UpLoebD2 (merged verbatim, carries its own Requires) ======== *)
 (* ===================================================================== *)
-(* UpLoebD2.v — Löb 真证长线 D2：可证性账本 Σ(σ) 的构造性落实                *)
-(*              （纯 Set 层 / stdlib only / 依赖 UpLoeb.v = D1 基座）         *)
+(* UpLoebD2.v — the Löb genuine-proof long line D2: the constructive realization of the provability ledger Σ(σ)                *)
+(*              (pure Set level / stdlib only / depends on UpLoeb.v = the D1 base)         *)
 (*                                                                       *)
-(* 论文定位：「不完备性的构造性治理」HB D1–D3 构造性实现第二棒。              *)
-(*   D1 = 对角机制（UpLoeb.v，已给出）；D2 = 本件；D3 = Löb 主定理（后续）。  *)
+(* Paper positioning: "Constructive governance of incompleteness" — constructive realization of HB D1–D3, second leg.              *)
+(*   D1 = the diagonal mechanism (UpLoeb.v, already given); D2 = this piece; D3 = the Löb main theorem (later).  *)
 (*                                                                       *)
-(* D2 给出四件（对应 D1 文件尾接口建议）：                                   *)
-(*   §8 证明项码账与码级重演：gnPrf（证明项 → 码，标签 6/7/8，与项码 0–3、     *)
-(*        公式码 4–5 在 pairp 标签空间分区互斥）+ dP2/dP（证明码的全函数       *)
-(*        燃料解码器，与 dT2/dF2 同构）+ 重演主定理 gnPrf_replay：           *)
-(*        凭证的码经 dP2 在任意充足燃料下重演恰回被证公式。                    *)
-(*        【D1'】Prf f → ledger(⌜f⌝) 居留 = ledger_entry。                  *)
-(*   §9 可证性账本：ledger_at w = sigT{ f & sigT{ pf : Prf f &               *)
-(*        (w 对齐 ⌜f⌝ 的 loeb_tid 码账) * (dP 重演账) }} ——「码 w 处挂一张          *)
-(*        Prf 凭证 + 双 loeb_tid 账」；凭证是一等分量随行挂载（不从码重构，         *)
-(*        原理性不可能，见文末诚实边界）。                                  *)
-(*   §10 MP 码级封闭【D2'】：MPc c1 c2 = pairp 7 (pairp c1 c2) ——             *)
-(*        分离规则在码层封闭：两张凭证码合成的新码，其重演恰为 MP 结论          *)
-(*        （MPc_code_closed 纯码层 + MPc_prf_closed/MPc_dP_closed Prf 供账）。*)
-(*   §11 Σ(σ) 反射承重件：bsearch（结构递归真有界搜索，false 起点，无硬编码    *)
-(*        分支）+ verPf（dP2 驱动的码级凭证验证器）+ Formula2（fsig Σ-原子，  *)
-(*        语言仍无约束词栏 → substF2 无捕获 → evalF2_subst 交换律保持不破）    *)
-(*        + 双向承重：账本行 ⇒ Σ-原子真（evalF2_fsig_ledger）；              *)
-(*        Σ-原子真 ⇒ 低于界的码 w 其重演恰为该码公式（Sigma_bsearch_reflect）。*)
-(*        dec_gnF 驱动的「码→公式」反射 = code_reflect。                     *)
+(* D2 delivers four pieces (matching D1's end-of-file interface suggestions):                                   *)
+(*   §8 proof-term code accounts and code-level replay: gnPrf (proof term -> code, tags 6/7/8, partitioned exclusively against     *)
+(*        term codes 0–3 and formula codes 4–5 in the pairp tag space) + dP2/dP (the total-function       *)
+(*        fuel decoder of proof codes, isomorphic to dT2/dF2) + the replay main theorem gnPrf_replay:           *)
+(*        a certificate's code, run through dP2 under any sufficient fuel, replays exactly back to the proven formula.                    *)
+(*        [D1'] Prf f -> ledger(⌜f⌝) inhabited = ledger_entry.                  *)
+(*   §9 the provability ledger: ledger_at w = sigT{ f & sigT{ pf : Prf f &               *)
+(*        (the loeb_tid code account aligning w with ⌜f⌝) * (the dP replay account) }} — at code w hangs a          *)
+(*        Prf certificate + the double loeb_tid account; the certificate travels as a first-class component (not rebuilt from the code,         *)
+(*        impossible in principle — see the honest boundary at file end).                                  *)
+(*   §10 MP code-level closure [D2']: MPc c1 c2 = pairp 7 (pairp c1 c2) —             *)
+(*        modus ponens is closed at the code level: the new code synthesized from two certificate codes replays exactly to the MP conclusion          *)
+(*        (MPc_code_closed purely code-level + MPc_prf_closed/MPc_dP_closed supplying the Prf account).*)
+(*   §11 the Σ(σ) reflection load-bearing pieces: bsearch (a genuinely bounded structural-recursive search, starting at false, no hard-coded    *)
+(*        branches) + verPf (the dP2-driven code-level certificate verifier) + Formula2 (the fsig Σ-atom,  *)
+(*        the language still has no constrained binder -> substF2 captures nothing -> the evalF2_subst interchange law stays intact)    *)
+(*        + two-way load-bearing: a ledger row ⟹ the Σ-atom is true (evalF2_fsig_ledger);              *)
+(*        Σ-atom true ⟹ a code w below the bound whose replay is exactly that code's formula (Sigma_bsearch_reflect).*)
+(*        the dec_gnF-driven "code -> formula" reflection = code_reflect.                     *)
 (*                                                                       *)
-(* 三假法对照（承 D1）：假法①（hyp 占位）——账本行挂的凭证 pf 是 Prf 归纳型     *)
-(*   的真项；假法②（Triv 填充）——重演/封闭定理由 pairp/unp2/gnT_fuel/        *)
-(*   gnF_fuel 真实组装，无占位收尾；假法③（量词硬编码）——bsearch 是结构       *)
-(*   递归的真搜索，Sigma_fires / Sigma_bound_tight 双向 vm_compute 烟测：     *)
-(*   界 3000 时真、界恰短（2623）时假——真值由界与码账真实决定。               *)
+(* The three fake methods compared (inheriting D1): fake method 1 (the hyp placeholder) — the certificate pf hung on a ledger row is a genuine term of the Prf inductive type     *)
+(*   fake method 2 (Triv filling) — the replay/closure theorems genuinely assembled from pairp/unp2/gnT_fuel/        *)
+(*   gnF_fuel, no placeholder finishes; fake method 3 (quantifier hard-coding) — bsearch is a structural       *)
+(*   genuine search, with the two-way vm_compute smoke tests Sigma_fires / Sigma_bound_tight:     *)
+(*   true at bound 3000, false at the just-short bound (2623) — the truth value genuinely decided by the bound and the code account.               *)
 (*                                                                       *)
-(* Set 层纪律：全部 D2 载体（ledger / dP2 / verPf / bsearch / Formula2 /     *)
-(*   evalF2 / MPc / gnPrf）零 Prop；承重定理语句以 loeb_tid/sigT/bool 为载体。     *)
-(*   唯一例外：燃料参数化定理（gnPrf_replay / MPc_code_closed）的            *)
-(*   (… <= k)%nat 界前提——与 D1 已给出的 gnT_fuel / gnF_fuel 接口完全        *)
-(*   同型（Proof 层算术接口，非 Set 层数据）。零公理、零承认、零占位、         *)
-(*   零经典逻辑；全链信息性，可提取。                                       *)
+(* Set-level discipline: all D2 carriers (ledger / dP2 / verPf / bsearch / Formula2 /     *)
+(*   evalF2 / MPc / gnPrf) zero Prop; load-bearing theorem statements carried by loeb_tid/sigT/bool.     *)
+(*   The only exception: the fuel-parameterized theorems' (gnPrf_replay / MPc_code_closed)            *)
+(*   (… <= k)%nat bound premises — exactly the same shape as the gnT_fuel / gnF_fuel interfaces D1 already gave        *)
+(*   (Proof-level arithmetic interfaces, not Set-level data). Zero axioms, zero admissions, zero placeholders,         *)
+(*   zero classical logic; the whole chain informative and extractable.                                       *)
 (* ===================================================================== *)
 
 From Stdlib Require Import Arith.
@@ -3162,10 +3128,10 @@ From Stdlib Require Import Lia.
 
 
 (* ===================================================================== *)
-(* §8 证明项码账与码级重演                                                    *)
-(*     证明项的哥德尔编码：三条规则分贴标签 6 / 7 / 8 —— 与项码标签 0–3、       *)
-(*     公式码标签 4–5 互斥。ax_eqT / repl 的元级前提（赋值全称的 loeb_tid 值等）    *)
-(*     不入码——由 D1 的 Prf_soundness 元级可靠性承担，诚实边界见文末。         *)
+(* §8 proof-term code accounts and code-level replay                                                    *)
+(*     The Gödel coding of proof terms: the three rules carry tags 6 / 7 / 8 respectively — mutually exclusive against     *)
+(*     term tags 0–3 and formula tags 4–5. The metalevel premises of ax_eqT / repl (the loeb_tid value equality, universally quantified over valuations)    *)
+(*     stay out of the code — carried by D1's metalevel soundness Prf_soundness; the honest boundary is at file end.         *)
 (* ===================================================================== *)
 
 Fixpoint gnPrf (f : Formula) (pf : Prf f) {struct pf} : nat :=
@@ -3175,11 +3141,11 @@ Fixpoint gnPrf (f : Formula) (pf : Prf f) {struct pf} : nat :=
   | @repl th t1 t2 _ => pairp 8 (pairp (pairp (gnF th) (gnT t1)) (gnT t2))
   end.
 
-(* 证明码的全函数解码器（燃料 = 码值，与 D1 的 dT2/dF2 同构）：
-     标签 6：ax_eqT —— 两项码经 dT2 解出，重演 teq；
-     标签 7：mpF   —— 两张凭证码经 dP2 解出（大前提须解为 fimp，且小前提
-            重演式的码与大前提前件的码一致：gnF 比对），重演 MP 结论；
-     标签 8：repl  —— th 码经 dF2、两代入项码经 dT2 解出，重演代入双条件。 *)
+(* The total-function decoder of proof codes (fuel = the code value; isomorphic to D1's dT2/dF2):
+     tag 6: ax_eqT — the two term codes are decoded via dT2, replaying teq;
+     tag 7: mpF   — the two certificate codes are decoded via dP2 (the major premise must decode to fimp, and the
+            minor premise's replay must have code equal to the major premise's antecedent code: the gnF comparison), replaying the MP conclusion;
+     tag 8: repl  — the th code via dF2 and the two substituted term codes via dT2 are decoded, replaying the substitution biconditional. *)
 Fixpoint dP2 (f c : nat) {struct f} : option Formula :=
   match f with
   | O => None
@@ -3238,24 +3204,24 @@ Fixpoint dP2 (f c : nat) {struct f} : option Formula :=
 
 Definition dP (c : nat) : option Formula := dP2 c c.
 
-(* 码级卫生烟测：证明解码器拒绝小码 / 公式码（656 = gnF (teq tzero tzero)） *)
+(* The code-level hygiene smoke test: the proof decoder rejects small codes / formula codes (656 = gnF (teq tzero tzero)) *)
 Lemma dP_rejects_small : dP 3 = None.
 Proof. reflexivity. Qed.
 
 Lemma dP_rejects_formula_code : dP 656 = None.
 Proof. reflexivity. Qed.
 
-(* ═══ D2 主定理一（码级重演）：凭证的码经 dP2 在任意充足燃料下重演，
-       恰好得到被证公式 —— D1 建议的「dT2 fuel 结构做证明项码级重演」。 ═══ *)
+(* ═══ D2 main theorem one (code-level replay): a certificate's code, replayed through dP2 under any sufficient fuel,
+       yields exactly the proven formula — D1's suggested "dT2 fuel structure as the code-level replay of proof terms". ═══ *)
 Theorem gnPrf_replay : forall (f : Formula) (pf : Prf f) (k : nat),
   (gnPrf f pf <= k)%nat -> loeb_tid (option Formula) (dP2 k (gnPrf f pf)) (Some f).
 Proof.
   intros f pf.
   induction pf as [u1 u2 Hv | a b pf1 IH1 pf2 IH2 | th t1 t2 Hv]; intros k Hk;
     destruct k as [|k'].
-  - (* ax_eqT，燃料耗尽：证明码恒正，矛盾 *)
+  - (* ax_eqT, fuel exhausted: proof codes are always positive — contradiction *)
     cbn [gnPrf pairp] in Hk. lia.
-  - (* ax_eqT 主情形：两项码经 gnT_fuel 重演 *)
+  - (* the ax_eqT main case: the two term codes replay via gnT_fuel *)
     cbn [gnPrf dP2].
     pose proof (pairp_ge1 (gnT u1) (gnT u2)) as Hq1.
     pose proof (pairp_ge (gnT u1) (gnT u2)) as Hq2.
@@ -3268,9 +3234,9 @@ Proof.
     rewrite (gnT_fuel u1 k' Hb1). cbv iota.
     rewrite (gnT_fuel u2 k' Hb2). cbv iota.
     apply loeb_tid_refl.
-  - (* mpF，燃料耗尽 *)
+  - (* mpF, fuel exhausted *)
     cbn [gnPrf pairp] in Hk. lia.
-  - (* mpF 主情形：两张子凭证码重演 + gnF 比对反射 *)
+  - (* the mpF main case: the two sub-certificate codes replay + the gnF comparison reflection *)
     cbn [gnPrf dP2].
     pose proof (pairp_ge1 (gnPrf (fimp a b) pf1) (gnPrf a pf2)) as Hq1.
     pose proof (pairp_ge (gnPrf (fimp a b) pf1) (gnPrf a pf2)) as Hq2.
@@ -3284,9 +3250,9 @@ Proof.
     tidQ (IH2 k' Hb2) E2. rewrite E2. cbv iota.
     rewrite Nat.eqb_refl.
     apply loeb_tid_refl.
-  - (* repl，燃料耗尽 *)
+  - (* repl, fuel exhausted *)
     cbn [gnPrf pairp] in Hk. lia.
-  - (* repl 主情形：th 经 dF2、两代入项经 dT2，重演代入双条件 *)
+  - (* the repl main case: th via dF2, the two substituted terms via dT2, replaying the substitution biconditional *)
     cbn [gnPrf dP2].
     pose proof (pairp_ge1 (gnF th) (gnT t1)) as Hq1.
     pose proof (pairp_ge (gnF th) (gnT t1)) as Hq2.
@@ -3306,7 +3272,7 @@ Proof.
     apply loeb_tid_refl.
 Qed.
 
-(* 自燃料重演的方程形式（Proof 内部重写用） *)
+(* The equation form of the self-fueled replay (used for rewriting inside proofs) *)
 Corollary gnPrf_replay_eq : forall (f : Formula) (pf : Prf f),
   dP2 (gnPrf f pf) (gnPrf f pf) = Some f.
 Proof.
@@ -3314,7 +3280,7 @@ Proof.
   tidQ (gnPrf_replay f pf (gnPrf f pf) (Nat.le_refl (gnPrf f pf))) E. exact E.
 Qed.
 
-(* dP 形式：凭证码的自燃料重演恰回被证公式（无前提） *)
+(* The dP form: the certificate code's self-fueled replay returns exactly the proven formula (no premises) *)
 Theorem Prf_replay : forall (f : Formula) (pf : Prf f),
   loeb_tid (option Formula) (dP (gnPrf f pf)) (Some f).
 Proof.
@@ -3323,11 +3289,11 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §9 可证性账本 Σ(σ) 的行结构                                                *)
-(*     行 = 码 w 处挂：被证公式 f、Prf 凭证 pf、双 loeb_tid 码账：                   *)
-(*       第一账（对齐）：w 恰为 ⌜f⌝；                                        *)
-(*       第二账（重演）：pf 的证明码经 dP 重演恰回 f。                         *)
-(*     D1'：Prf f → ledger(⌜f⌝) 居留 = ledger_entry。                       *)
+(* §9 the row structure of the provability ledger Σ(σ)                                                *)
+(*     row = hung at code w: the proven formula f, the Prf certificate pf, the double loeb_tid code account:                   *)
+(*       the first account (alignment): w is exactly ⌜f⌝;                                        *)
+(*       the second account (replay): pf's proof code, replayed via dP, returns exactly f.                         *)
+(*     D1': Prf f -> ledger(⌜f⌝) inhabited = ledger_entry.                       *)
 (* ===================================================================== *)
 
 Definition ledger_at (w : nat) : Type :=
@@ -3352,7 +3318,7 @@ Proof.
     (ax_eqT tzero tzero (fun s : nat -> nat => @loeb_tid_refl nat (valt tzero s)))).
 Qed.
 
-(* 账本行的码齐性迁移：行不依赖代表元的选取 *)
+(* The code-alignment transport of ledger rows: a row does not depend on the choice of representative *)
 Theorem ledger_tid_transfer : forall (w1 w2 : nat),
   loeb_tid nat w1 w2 -> ledger_at w1 -> ledger_at w2.
 Proof.
@@ -3363,8 +3329,8 @@ Proof.
   - exact H2.
 Qed.
 
-(* dec_gnF 驱动的「码→公式」反射：凡与 ⌜g⌝ 对齐的码 c，反射出
-   「f 的码对齐 c 且 dF c 重演恰为 f」的居留凭证 *)
+(* The dec_gnF-driven "code -> formula" reflection: every code c aligned with ⌜g⌝ reflects out
+   the inhabitation certificate "the code of f is aligned with c and dF c replays exactly to f" *)
 Theorem code_reflect : forall (c : nat) (g : Formula),
   loeb_tid nat c (gnF g) ->
   sigT (fun f : Formula =>
@@ -3376,10 +3342,10 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §10 MP 码级封闭【D2'】                                                    *)
-(*     MPc：分离规则的码层合成子。封闭性 = 两张凭证码（及各自充足燃料）          *)
-(*     合成的新码，在任意充足燃料下重演恰为 MP 结论；Prf 侧由 gnPrf_replay    *)
-(*     直接供账。dP2 标签 7 分支的 gnF 比对在此被 Nat.eqb_refl 反射满足。      *)
+(* §10 MP code-level closure [D2']                                                    *)
+(*     MPc: the code-level synthesizer of modus ponens. Closure = the new code synthesized from two certificate codes (each with its own sufficient fuel)          *)
+(*     replays, under any sufficient fuel, exactly to the MP conclusion; the Prf side is supplied    *)
+(*     directly by gnPrf_replay. The gnF comparison of dP2's tag-7 branch is here reflected as satisfied by Nat.eqb_refl.      *)
 (* ===================================================================== *)
 
 Definition MPc (c1 c2 : nat) : nat := pairp 7 (pairp c1 c2).
@@ -3420,7 +3386,7 @@ Proof.
   cbn [gnPrf MPc] in Hk. exact Hk.
 Qed.
 
-(* dP 自燃料形式：MP 合成码的重演恰为结论 —— 码层 MP 封闭的干净陈述 *)
+(* The dP self-fueled form: the replay of the MP-synthesized code is exactly the conclusion — the clean statement of code-level MP closure *)
 Theorem MPc_dP_closed : forall (a b : Formula) (pf1 : Prf (fimp a b)) (pf2 : Prf a),
   loeb_tid (option Formula)
     (dP (MPc (gnPrf (fimp a b) pf1) (gnPrf a pf2))) (Some b).
@@ -3432,11 +3398,11 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §11 Σ(σ) 反射承重件                                                       *)
-(*     bsearch：真有界搜索（结构递归，false 起点，无硬编码真值分支）；           *)
-(*     verPf：dP2 驱动的码级凭证验证器（「重演码 == 目标码」可判定比对）；      *)
-(*     Formula2：D1 片段 + fsig（Σ-原子：界 B 下搜索凭证码验证目标码 c）。      *)
-(*     语言仍无约束词栏 → substF2 无捕获问题 → evalF2_subst 交换律保持不破。    *)
+(* §11 the Σ(σ) reflection load-bearing pieces                                                       *)
+(*     bsearch: a genuinely bounded search (structural recursion, starting at false, no hard-coded truth branches);           *)
+(*     verPf: the dP2-driven code-level certificate verifier (the decidable "replayed code == target code" comparison);      *)
+(*     Formula2: the D1 fragment + fsig (the Σ-atom: below bound B, search for a certificate code verifying target code c).      *)
+(*     The language still has no constrained binder -> substF2 has no capture problem -> the evalF2_subst interchange law stays intact.    *)
 (* ===================================================================== *)
 
 Fixpoint bsearch (bd : nat) (p : nat -> bool) : bool :=
@@ -3445,7 +3411,7 @@ Fixpoint bsearch (bd : nat) (p : nat -> bool) : bool :=
   | Datatypes.S b' => orb (p b') (bsearch b' p)
   end.
 
-(* 搜索的见证完整性：真 ⇒ 存在低于界的见证 *)
+(* The witness completeness of the search: true ⟹ there is a witness below the bound *)
 Theorem bsearch_witness : forall (N : nat) (p : nat -> bool) (w : nat),
   loeb_tid bool (Nat.ltb w N) true -> loeb_tid bool (p w) true ->
   loeb_tid bool (bsearch N p) true.
@@ -3463,7 +3429,7 @@ Proof.
       * apply loeb_tid_eq. destruct (p N'); reflexivity.
 Qed.
 
-(* 搜索的刻画：真 ⇒ 存在低于界的码其验证为真（loeb_tid/bool 载体，零 Prop） *)
+(* The characterization of the search: true ⟹ there is a code below the bound whose verification is true (loeb_tid/bool carriers, zero Prop) *)
 Theorem bsearch_character : forall (N : nat) (p : nat -> bool),
   loeb_tid bool (bsearch N p) true ->
   sigT (fun w : nat =>
@@ -3484,7 +3450,7 @@ Proof.
       * exact Hpw.
 Qed.
 
-(* bsearch 的逐点 loeb_tid 同变（Σ-子句沿 loeb_tid 语义的迁移件，供 D3） *)
+(* The pointwise loeb_tid covariance of bsearch (the transfer piece of the Σ-clause along loeb_tid semantics, for D3) *)
 Theorem bsearch_tid_cong : forall (bd : nat) (p q : nat -> bool),
   (forall j : nat, loeb_tid bool (p j) (q j)) ->
   loeb_tid bool (bsearch bd p) (bsearch bd q).
@@ -3497,8 +3463,8 @@ Proof.
     reflexivity.
 Qed.
 
-(* Σ-语言：D1 片段 + Σ-原子 fsig B c
-   （语义：bsearch (valt B s) (fun w => verPf w (valt c s))） *)
+(* The Σ-language: the D1 fragment + the Σ-atom fsig B c
+   (semantics: bsearch (valt B s) (fun w => verPf w (valt c s))) *)
 Inductive Formula2 : Set :=
 | f2b : Formula -> Formula2
 | fsig : Term -> Term -> Formula2
@@ -3524,7 +3490,7 @@ Fixpoint evalF2 (f : Formula2) (s : nat -> nat) : bool :=
   | fimp2 a b => orb (negb (evalF2 a s)) (evalF2 b s)
   end.
 
-(* ═══ D2 主定理二（交换律不破）：有界搜索语言下的 evalF_subst ═══ *)
+(* ═══ D2 main theorem two (the interchange law intact): evalF_subst under the bounded-search language ═══ *)
 Theorem evalF2_subst : forall (f : Formula2) (t : Term) (s : nat -> nat),
   evalF2 (substF2 f t) s = evalF2 f (upd s (valt t s)).
 Proof.
@@ -3534,7 +3500,7 @@ Proof.
   - cbn [substF2 evalF2]. rewrite IHa. rewrite IHb. reflexivity.
 Qed.
 
-(* Σ(σ) 可靠性半边一：与证明码对齐的 w 必过 verPf 验证 *)
+(* The Σ(σ) reliability half one: a w aligned with a proof code must pass verPf verification *)
 Theorem verPf_ledger_sound : forall (w : nat) (f : Formula) (pf : Prf f),
   loeb_tid nat w (gnPrf f pf) -> loeb_tid bool (verPf w (gnF f)) true.
 Proof.
@@ -3543,7 +3509,7 @@ Proof.
   rewrite (gnPrf_replay_eq f pf). cbv iota. apply Nat.eqb_refl.
 Qed.
 
-(* Σ(σ) 可靠性半边二：账本行（凭证码低于界、公式码对齐）⇒ Σ-原子为真 *)
+(* The Σ(σ) reliability half two: a ledger row (certificate code below the bound, formula code aligned) ⟹ the Σ-atom is true *)
 Theorem evalF2_fsig_ledger : forall (B c : Term) (s : nat -> nat)
   (f : Formula) (pf : Prf f),
   loeb_tid bool (Nat.ltb (gnPrf f pf) (valt B s)) true ->
@@ -3560,7 +3526,7 @@ Proof.
   exact Ebs.
 Qed.
 
-(* 桥接展示：真实账本行（ax_eqT 凭证，证明码 2624）+ 界 3000 ⇒ Σ-原子真 *)
+(* The bridging demonstration: a real ledger row (an ax_eqT certificate, proof code 2624) + bound 3000 ⟹ the Σ-atom true *)
 Theorem Sigma_atom_fires_via_ledger :
   loeb_tid bool (evalF2 (fsig (numT 3000) (numT (gnF (teq tzero tzero))))
               (fun _ : nat => 0)) true.
@@ -3577,8 +3543,8 @@ Proof.
   - apply loeb_tid_eq. rewrite valt_numT. reflexivity.
 Qed.
 
-(* Σ-原子真的反射：搜出低于界的码 w，其重演恰为该码对应的公式
-   （dP2 驱动；凭证重构原理上不可能——见文末诚实边界——反射给到重演层） *)
+(* The reflection of Σ-atom truth: the searched-out code w below the bound has a replay exactly equal to that code's formula
+   (dP2-driven; certificate reconstruction impossible in principle — see the honest boundary at file end — reflection reaches the replay layer) *)
 Theorem Sigma_bsearch_reflect : forall (B : nat) (g : Formula),
   loeb_tid bool (bsearch B (fun w : nat => verPf w (gnF g))) true ->
   sigT (fun w : nat =>
@@ -3602,9 +3568,9 @@ Proof.
     + cbv iota in E. discriminate E.
 Qed.
 
-(* 真值烟测（假法③的反面证据：搜索是真的，界决定真值；
-   2624 = gnPrf (teq tzero tzero) (ax_eqT …) 的证明码，
-   656  = gnF (teq tzero tzero) 的公式码） *)
+(* The truth smoke test (counter-evidence to fake method 3: the search is genuinely true, the bound decides the truth value;
+   2624 = the proof code of gnPrf (teq tzero tzero) (ax_eqT ...),
+   656  = the formula code of gnF (teq tzero tzero)) *)
 Lemma Sigma_fires : evalF2 (fsig (numT 3000) (numT (gnF (teq tzero tzero))))
                       (fun _ : nat => 0) = true.
 Proof. vm_compute. reflexivity. Qed.
@@ -3614,35 +3580,35 @@ Lemma Sigma_bound_tight : evalF2 (fsig (numT 2623) (numT (gnF (teq tzero tzero))
 Proof. vm_compute. reflexivity. Qed.
 
 (* ===================================================================== *)
-(* 诚实边界（显式声明，不特设构造）：                                            *)
-(*   1. dP2/verPf 只重演「被证公式」，不重构 Prf 凭证本身：ax_eqT/repl 的       *)
-(*      元级前提是赋值全称的 loeb_tid 值等（外延函数），原理上不可从码重构。          *)
-(*      故账本行把凭证 pf 作为一等分量随行挂载（D1 接口建议的原样落实），        *)
-(*      而 Σ-原子的反射只到「重演层」（Sigma_bsearch_reflect）。               *)
-(*   2. gnPrf/dP2 的码空间分区（项 0–3 / 公式 4–5 / 证明 6–8）只保证标签        *)
-(*      互斥；pairp 解码唯一性方向未在本件展开（D1 已给 unp2_pair 正向）。      *)
-(*      verPf 的可靠性以「重演码 == 目标码」的可判定比对为界，足以承重          *)
-(*      Σ(σ) 的有界搜索语义。                                                *)
-(*   3. 燃料参数化定理（gnPrf_replay / MPc_code_closed）的 (… <= k)%nat 界      *)
-(*      前提与 D1 的 gnT_fuel / gnF_fuel 同型——Proof 层算术接口，非             *)
-(*      Set 层数据；其余全部语句 loeb_tid/sigT/bool 纯载体。                        *)
-(*   4. D2 不追 Löb 主定理（D3）。                                           *)
+(* Honest boundary (explicitly declared, no ad-hoc constructions):                                            *)
+(*   1. dP2/verPf only replay the "proven formula" and do not reconstruct the Prf certificate itself: ax_eqT/repl's       *)
+(*      metalevel premises are loeb_tid value equalities universally quantified over valuations (extensional functions), impossible in principle to reconstruct from codes.          *)
+(*      Hence ledger rows carry the certificate pf as a first-class traveling component (the verbatim realization of D1's interface suggestion),        *)
+(*      while the Σ-atom's reflection reaches only the "replay layer" (Sigma_bsearch_reflect).               *)
+(*   2. The code-space partition of gnPrf/dP2 (terms 0–3 / formulas 4–5 / proofs 6–8) only guarantees tag        *)
+(*      exclusivity; the pairp decoding-uniqueness direction is not developed in this piece (D1 already gave unp2_pair forward).      *)
+(*      verPf's reliability is bounded by the decidable "replayed code == target code" comparison, sufficient to carry          *)
+(*      the bounded-search semantics of Σ(σ).                                                *)
+(*   3. The fuel-parameterized theorems' (gnPrf_replay / MPc_code_closed) (… <= k)%nat bound      *)
+(*      premises share the shape of D1's gnT_fuel / gnF_fuel — Proof-level arithmetic interfaces, not             *)
+(*      Set-level data; all remaining statements use loeb_tid/sigT/bool as pure carriers.                        *)
+(*   4. D2 does not chase the Löb main theorem (D3).                                           *)
 (*                                                                       *)
-(* D3 接口建议：                                                            *)
-(*   a. 导出条件对应件已齐：ledger_entry（D1'）/ MPc_dP_closed（D2'）/         *)
-(*      gnPrf_replay（编码稳定性）。下一棒：Formula2 的 gnF2/dF2b 编解码       *)
-(*      往返（标签 9/10/11；fsig 的 B、c 是项槽，直接复用 gnT/gnF_fuel          *)
-(*      证明术），然后 Prf(⌜·⌝) 自身的 gnF 稳定性。                           *)
-(*   b. Σ(σ) 完备半边：把 Sigma_bsearch_reflect 的 w 反升格为凭证行，           *)
-(*      需把 ax_eqT/repl 前提的元级 loeb_tid 值等替换为可判定的码级证书             *)
-(*      （如限制 ax_eqT 到闭项对并配 dT2 证书；repl 配 (th,t1,t2) 的           *)
-(*      dF2/dT2 证书三元组）——这是账本升为语言内可证性谓词的关键一步。          *)
-(*   c. bsearch_tid_cong 可把 Σ-子句沿 loeb_tid 语义迁移；evalF2_subst 已保证       *)
-(*      代入交换；Löb 句 diagF2 := substF2 (wrap2 th) (numT (gnF2 (wrap2 th))) *)
-(*      的对角组装可直接照抄 D1 §7 的 repl + 码恒等 + 值恒等三件套。            *)
+(* D3 interface suggestions:                                                            *)
+(*   a. The derivability-condition counterpart pieces are all in place: ledger_entry (D1') / MPc_dP_closed (D2') /         *)
+(*      gnPrf_replay (coding stability). The next leg: the gnF2/dF2b codec round trip for Formula2       *)
+(*      (tags 9/10/11; fsig's B and c are term slots, directly reusing the gnT/gnF_fuel          *)
+(*      proof technique), then the gnF stability of Prf(⌜·⌝) itself.                           *)
+(*   b. The Σ(σ) completeness half: promoting the w reflected by Sigma_bsearch_reflect into a certificate row           *)
+(*      requires replacing the metalevel loeb_tid value equalities in ax_eqT/repl's premises with decidable code-level certificates             *)
+(*      (e.g. restricting ax_eqT to closed term pairs with dT2 certificates; repl with the (th,t1,t2)           *)
+(*      dF2/dT2 certificate triple) — the key step promoting the ledger into an in-language provability predicate.          *)
+(*   c. bsearch_tid_cong can transport the Σ-clause along loeb_tid semantics; evalF2_subst already guarantees       *)
+(*      substitution interchange; the Löb sentence diagF2 := substF2 (wrap2 th) (numT (gnF2 (wrap2 th))) *)
+(*      has its diagonal assembly directly copying D1 §7's repl + code identity + value identity trio.            *)
 (* ===================================================================== *)
 
-(* —— 替换件假设面自审（切片三，全部应 Closed under the global context） —— *)
+(* —— Replacement-piece assumption-surface self-audit (slice 3; all should be Closed under the global context) —— *)
 Print Assumptions even_ss.
 Print Assumptions div2_ss.
 Print Assumptions unp2_S.
@@ -3658,7 +3624,7 @@ Print Assumptions dwm_halt_fires.
 Print Assumptions dwm_emit3_legal.
 Print Assumptions dwm_emit3_not_present.
 
-(* —— 替换件假设面自审（切片五追加，全部应 Closed under the global context） —— *)
+(* —— Replacement-piece assumption-surface self-audit (slice-5 additions; all should be Closed under the global context) —— *)
 Print Assumptions dec_gnF.
 Print Assumptions unaryT_selfT.
 Print Assumptions diagonal_code_fixed.

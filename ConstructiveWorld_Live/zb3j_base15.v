@@ -1,75 +1,92 @@
-(* ===================================================================== *)
-(*  zb3j_base15.v —— Hanson C 值链的机器可达扩张：[1,10] 基座升至 [1,15]    *)
-(* ===================================================================== *)
-(*  一 使命：                                                            *)
-(*    将 M2′ 语句 forall n ≥ 1, z2v_C n ≤ 3^n 的已证段自 [1,10] 扩张至     *)
-(*    [1,15]：C 步进机（zb2gb_C_step）自账本十档常数表续推五档；增值积      *)
-(*    G(14,14) = 14、G(15,15) = 5 经 zb3m_G_ext 折返四因子截断面直算        *)
-(*    （n ≤ 42 < a_4 = 1807 折返界）。比较面以 3^13 = 1594323 为基准，     *)
-(*    n = 14、15 档经 Nat.pow_le_mono_r 单调折返，免于物化 3^14、3^15      *)
-(*    的一元展开。常数因子化承载（22·2520、13·(11·2520) 等），链面常数桥    *)
-(*    全部压在内核转换实测界内（≤ 55440 层），布尔判定折返一律走            *)
-(*    Nat.leb 范形（深层一元值不出虚拟机堆）。                             *)
-(*    主语句 zb3j_base15 为 nat 层支撑面（账本同款地位）；Set 面出口       *)
-(*    zb3j_HM2_face_15（NatLe 承载，与账本 zb3m_HM2_face_base 同构）。     *)
-(*  二 依赖：                                                            *)
-(*    缓存根 HansonLcm Hanson3Pow S01_BaseRing S02_CauchyComplete；库内    *)
-(*    abl_z2_dub3、abl_z2_valbridge、u5c_zeta2_gapB（C 步进机与增值积      *)
-(*    引擎正本）、u5c_z3_m2p_ledger（十档常数表与 G 对角值，零重述）。      *)
-(*  三 构造性注记：                                                      *)
-(*    零假设声明、零承认、零经典逻辑；语句面为精确 nat 恒等式与有界判定。   *)
-(*    诚实接口：无独立可执行提取见证——z2v_C 直算触发 fact 一元表示界，    *)
-(*    判定义务由 Prop 链式常数折返承担（账本 §4 先例同款）。                *)
-(*  四 编译配方：                                                        *)
-(*    rocq c -native-compiler no -q -Q . "" zb3j_base15.v                  *)
-(* ===================================================================== *)
+(* ========================================================================= *)
+(* Module   : zb3j_base15                                                   *)
+(* Mission. Extension of the Hanson C-value chain bound z2v_C n <= 3^n from *)
+(*            the closed opening segment [1,10] to [1,15]: the C-stepper    *)
+(*            (zb2gb_C_step) is chained over tiers 11..15 on top of the     *)
+(*            ledger's ten-tier constant table, with the diagonal increment *)
+(*            product G(14,14) = 14 and G(15,15) = 5 folded back over the   *)
+(*            four-tier truncated face (n <= 42 < a_4 = 1807).  The         *)
+(*            comparison face anchors on 3^13 = 1594323; tiers 14/15 fold   *)
+(*            through Nat.pow_le_mono_r and the fold-backs run on Nat.leb,  *)
+(*            so no deep unary value ever leaves the VM heap.               *)
+(* Dependencies. S01_BaseRing (Id/And/NatLe carriers, NatLe_drop/           *)
+(*            NatLe_lift), abl_z2_dub3, abl_z2_valbridge (z2v_C),           *)
+(*            u5c_zeta2_gapB (z2gb_G, zb2gb_C_step), u5c_z3_m2p_ledger      *)
+(*            (zb3m_G_ext, zb3m_a4_gt42, zb3m_G_diag_vals,                  *)
+(*            zb3m_C_vals_chain, zb3m_C_le_3pow_base, zb3m_HM2_face);       *)
+(*            Stdlib Arith/Arith.Factorial/Lia.                             *)
+(* References. D. Hanson, lcm(1..n) < 3^n, Canad. Math. Bull. 15 (1972),    *)
+(*            33-37; base closure = u5c_z3_m2p_ledger ([1,10], verbatim).   *)
+(* Constructivity. every statement face is a Set carrier: order faces are   *)
+(*            NatLe (the Nat.leb boolean certificate), identity faces are   *)
+(*            Id, conjunctions are the Set product And; zero Prop           *)
+(*            statements, zero axioms, zero global assumptions, zero        *)
+(*            classical logic.  Prop reasoning (assert ladders, lia,        *)
+(*            Nat.leb_le, cancellation) stays in proof bodies; proofs end   *)
+(*            Defined; vm_compute only at concrete pins <= 3^13; the        *)
+(*            eq-to-Id leaf is the nat-specialized zb3j_id_eq.              *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" zb3j_base15.v    *)
+(* ========================================================================= *)
 
-From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith.
-From Stdlib Require Import Arith.Factorial Lia.
-Require Import HansonLcm.
-Require Import Hanson3Pow.
+From Stdlib Require Import Arith.Arith Arith.Factorial Lia.
 Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
 Require Import abl_z2_dub3.
 Require Import abl_z2_valbridge.
 Require Import u5c_zeta2_gapB.
 Require Import u5c_z3_m2p_ledger.
 
+(* importing the world modules can leave Q_scope open on top of nat_scope;
+   both lines below pin every numeral in this file to the nat face *)
 Close Scope Q_scope.
+Local Open Scope nat_scope.
+
+(* nat-specialized eq-to-Id bridge: the concrete carrier specialization used
+   at every leaf of the Set statement faces (no generic lemma reaches an
+   extraction face) *)
+Definition zb3j_id_eq (x y : nat) (H : x = y) : Id x y.
+Proof. rewrite H. apply id_refl. Defined.
 
 (* ============================================================ *)
-(* §1 对角增值积 14、15 档折返值（zb3m_G_ext 折回四因子截断面）             *)
+(* Section 1. diagonal increment product at tiers 14 and 15, folded  *)
+(*            back over the four-tier truncated face (a_4 = 1807)   *)
 (* ============================================================ *)
 
-Lemma zb3j_G_diag_14_15 : z2gb_G 14 14 = 14 /\ z2gb_G 15 15 = 5.
+Lemma zb3j_G_diag_14_15 : And (Id (z2gb_G 14 14) 14) (Id (z2gb_G 15 15) 5).
 Proof.
   pose proof zb3m_a4_gt42 as Ha4.
-  assert (G14 : z2gb_G 14 14 = 14).
-  { rewrite (zb3m_G_ext 14 4 14 ltac:(lia) ltac:(lia) ltac:(lia)).
-    reflexivity. }
-  assert (G15 : z2gb_G 15 15 = 5).
-  { rewrite (zb3m_G_ext 15 4 15 ltac:(lia) ltac:(lia) ltac:(lia)).
-    reflexivity. }
-  exact (conj G14 G15).
-Qed.
+  assert (H14 : z2gb_G 14 14 = 14).
+  { rewrite (zb3m_G_ext 14 4 14 ltac:(lia) ltac:(lia) ltac:(lia)). reflexivity. }
+  assert (H15 : z2gb_G 15 15 = 5).
+  { rewrite (zb3m_G_ext 15 4 15 ltac:(lia) ltac:(lia) ltac:(lia)). reflexivity. }
+  exact (pair (zb3j_id_eq _ _ H14) (zb3j_id_eq _ _ H15)).
+Defined.
 
 (* ============================================================ *)
-(* §2 C 值链 11..15（步进机链·因子化常数承载·零 fact 直展）                 *)
-(*    C(11)·1 = 11·C(10)、C(12)·24 = 12·C(11)、C(13)·1 = 13·C(12)、        *)
-(*    C(14)·14 = 14·C(13)、C(15)·5 = 15·C(14)。24 = 12·2、15 = 5·3         *)
-(*    乘数对齐走结合律改写，取消面统一 Nat.mul_cancel_l（IFF 取 proj1）。   *)
+(* Section 2. the C-value chain over tiers 11..15 (stepper chain,    *)
+(*            factorized constant carriers, no factorial expansion): *)
+(*            C(11)*1 = 11*C(10), C(12)*24 = 12*C(11),               *)
+(*            C(13)*1 = 13*C(12), C(14)*14 = 14*C(13),               *)
+(*            C(15)*5 = 15*C(14); the 24 = 12*2 and 15 = 5*3         *)
+(*            multiplier alignment runs through associativity, and   *)
+(*            the cancellation side uses Nat.mul_cancel_l (proj1).   *)
 (* ============================================================ *)
 
 Lemma zb3j_C_vals_11_15 :
-  z2v_C 11 = 22 * 2520 /\ z2v_C 12 = 11 * 2520 /\
-  z2v_C 13 = 13 * (11 * 2520) /\ z2v_C 14 = 13 * (11 * 2520) /\
-  z2v_C 15 = 3 * (13 * (11 * 2520)).
+  And (Id (z2v_C 11) (22 * 2520))
+      (And (Id (z2v_C 12) (11 * 2520))
+       (And (Id (z2v_C 13) (13 * (11 * 2520)))
+        (And (Id (z2v_C 14) (13 * (11 * 2520)))
+             (Id (z2v_C 15) (3 * (13 * (11 * 2520))))))).
 Proof.
+  pose proof zb3m_a4_gt42 as Ha4.
+  assert (GE : z2gb_G 14 14 = 14).
+  { rewrite (zb3m_G_ext 14 4 14 ltac:(lia) ltac:(lia) ltac:(lia)). reflexivity. }
+  assert (GF : z2gb_G 15 15 = 5).
+  { rewrite (zb3m_G_ext 15 4 15 ltac:(lia) ltac:(lia) ltac:(lia)). reflexivity. }
   pose proof zb3m_C_vals_chain
     as (V1 & V2 & V3 & V4 & V5 & V6 & V7 & V8 & V9 & VA).
   destruct zb3m_G_diag_vals
     as (G1 & G2 & G3 & G4 & G5 & G6 & G7 & G8 & G9 & GA & GB & GC & GD).
-  destruct zb3j_G_diag_14_15 as (GE & GF).
   pose proof (zb2gb_C_step 10 ltac:(lia)) as E11.
   pose proof (zb2gb_C_step 11 ltac:(lia)) as E12.
   pose proof (zb2gb_C_step 12 ltac:(lia)) as E13.
@@ -115,64 +132,90 @@ Proof.
   assert (W15 : z2v_C 15 = 3 * (13 * (11 * 2520)))
     by exact (proj1 (Nat.mul_cancel_l (z2v_C 15)
                        (3 * (13 * (11 * 2520))) 5 H5z) E15).
-  exact (conj W11 (conj W12 (conj W13 (conj W14 W15)))).
-Qed.
+  exact (pair (zb3j_id_eq _ _ W11)
+              (pair (zb3j_id_eq _ _ W12)
+               (pair (zb3j_id_eq _ _ W13)
+                (pair (zb3j_id_eq _ _ W14) (zb3j_id_eq _ _ W15))))).
+Defined.
 
 (* ============================================================ *)
-(* §3 比较面：3^13 基准与单调折返（布尔判定折返走 Nat.leb 范形）            *)
+(* Section 3. the comparison anchors against the 3^13 base:          *)
+(*            13*(11*2520) = 360360 <= 3^13 = 1594323 and            *)
+(*            3*360360 = 1081080 <= 3^13 (the decider form computes  *)
+(*            inside the Nat.leb face, so the deep unary values      *)
+(*            never leave the VM heap)                               *)
 (* ============================================================ *)
 
-(* 基准档：13·(11·2520) = 360360 ≤ 3^13 = 1594323、
-   3·360360 = 1081080 ≤ 3^13（判定器范形内层计算，深层一元不出虚拟机堆） *)
-Lemma zb3j_C13_le_anchor : (13 * (11 * 2520) <= 3 ^ 13)%nat.
-Proof. apply Nat.leb_le. vm_compute. reflexivity. Qed.
+Lemma zb3j_C13_le_anchor : NatLe (13 * (11 * 2520)) (3 ^ 13).
+Proof. apply NatLe_lift. apply Nat.leb_le. vm_compute. reflexivity. Defined.
 
-Lemma zb3j_C15_le_anchor : (3 * (13 * (11 * 2520)) <= 3 ^ 13)%nat.
-Proof. apply Nat.leb_le. vm_compute. reflexivity. Qed.
+Lemma zb3j_C15_le_anchor : NatLe (3 * (13 * (11 * 2520))) (3 ^ 13).
+Proof. apply NatLe_lift. apply Nat.leb_le. vm_compute. reflexivity. Defined.
 
-(* 主语句：[1,15] 全段 C 值序界（[1,10] 肢直取账本基座） *)
+(* ============================================================ *)
+(* Section 4. the main statement: the full [1,15] C-value order      *)
+(*            bound ([1,10] leg taken from the ledger base closure)  *)
+(* ============================================================ *)
+
 Theorem zb3j_base15 : forall n : nat,
-  (1 <= n)%nat -> (n <= 15)%nat -> (z2v_C n <= 3 ^ n)%nat.
+  NatLe 1 n -> NatLe n 15 -> NatLe (z2v_C n) (3 ^ n).
 Proof.
   intros n H1 H15.
+  pose proof (NatLe_drop 1 n H1) as H1p.
+  pose proof (NatLe_drop n 15 H15) as H15p.
   pose proof zb3j_C_vals_11_15 as (WB & WC & WD & WE & WF).
+  (* Id-face inversion: the eliminator of Id replaces its index by its
+     argument, so each face folds back to a Prop equation at zero
+     computation cost (goal becomes x = x, closed by reflexivity) *)
+  assert (WBp : z2v_C 11 = 22 * 2520) by (destruct WB; reflexivity).
+  assert (WCp : z2v_C 12 = 11 * 2520) by (destruct WC; reflexivity).
+  assert (WDp : z2v_C 13 = 13 * (11 * 2520)) by (destruct WD; reflexivity).
+  assert (WEp : z2v_C 14 = 13 * (11 * 2520)) by (destruct WE; reflexivity).
+  assert (WFp : z2v_C 15 = 3 * (13 * (11 * 2520))) by (destruct WF; reflexivity).
   destruct n as [|[|[|[|[|[|[|[|[|[|[|[|[|[|[|[|n16]]]]]]]]]]]]]]]].
-  - lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - apply zb3m_C_le_3pow_base; lia.
-  - rewrite WB. apply Nat.leb_le. vm_compute. reflexivity.
-  - rewrite WC. apply Nat.leb_le. vm_compute. reflexivity.
-  - rewrite WD. exact zb3j_C13_le_anchor.
-  - rewrite WE. apply Nat.le_trans with (m := 3 ^ 13).
-    + exact zb3j_C13_le_anchor.
+  - exfalso. lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. apply zb3m_C_le_3pow_base; lia.
+  - apply NatLe_lift. rewrite WBp.
+    apply Nat.leb_le. vm_compute. reflexivity.
+  - apply NatLe_lift. rewrite WCp.
+    apply Nat.leb_le. vm_compute. reflexivity.
+  - apply NatLe_lift. rewrite WDp.
+    apply NatLe_drop. exact zb3j_C13_le_anchor.
+  - apply NatLe_lift. rewrite WEp.
+    apply Nat.le_trans with (m := 3 ^ 13).
+    + apply NatLe_drop. exact zb3j_C13_le_anchor.
     + apply Nat.pow_le_mono_r; lia.
-  - rewrite WF. apply Nat.le_trans with (m := 3 ^ 13).
-    + exact zb3j_C15_le_anchor.
+  - apply NatLe_lift. rewrite WFp.
+    apply Nat.le_trans with (m := 3 ^ 13).
+    + apply NatLe_drop. exact zb3j_C15_le_anchor.
     + apply Nat.pow_le_mono_r; lia.
-  - lia.
-Qed.
+  - exfalso. lia.
+Defined.
 
 (* ============================================================ *)
-(* §4 Set 面出口：HM2 面之 [1,15] 段实例（NatLe 承载）                      *)
+(* Section 5. the Set-face exit: the [1,15] instance of the HM2      *)
+(*            slot face (NatLe carrier, extending the ledger's       *)
+(*            [1,10] base instance zb3m_HM2_face_base)               *)
 (* ============================================================ *)
 
 Theorem zb3j_HM2_face_15 : forall n : nat,
-  (1 <= n)%nat -> (n <= 15)%nat -> zb3m_HM2_face n.
+  NatLe 1 n -> NatLe n 15 -> zb3m_HM2_face n.
 Proof.
   intros n H1 H15. unfold zb3m_HM2_face.
-  apply NatLe_lift. apply zb3j_base15; assumption.
-Qed.
+  apply zb3j_base15; assumption.
+Defined.
 
 (* ============================================================ *)
-(* §5 假设审计（零全局假设复核）                                            *)
+(* Section 6. assumption audit (one line per theorem)                *)
 (* ============================================================ *)
 
 Print Assumptions zb3j_G_diag_14_15.

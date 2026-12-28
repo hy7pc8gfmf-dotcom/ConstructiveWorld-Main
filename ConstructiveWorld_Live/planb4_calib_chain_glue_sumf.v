@@ -1,24 +1,48 @@
 (* ===================================================================== *)
-(* ConstructiveWorld-Main - calibwin small-step chain: glue, part 2 of 3 *)
-(** * planb4_calib_chain_glue_sumf: index-shift additivity for the finite-sum fold zz_sumf: the fold over [0, n1+n2) equals up to rational equality the n1-prefix sum plus the shifted fold over [n1, n1+n2).  Since Qplus reassociation changes the Q representation, the landing faces carry the equality on canonical forms (zzId on the Qred images, a syntactic equality) and at boolean face (zzId on Qeq_bool); this is the glue a windowed fold consumer of the linform reduction uses to split the principal part into per-window certificates.
+(** * planb4_calib_chain_glue_sumf: index-shift additivity for the finite
+    rational-sum fold zz_sumf, carried on the zzId Set-level equality carrier.
 
-    Mission.  index-shift additivity for the finite-sum fold zz_sumf: the fold over [0, n1+n2) equals up to rational equality the n1-prefix sum plus the shifted fold over [n1, n1+n2).  Since Qplus reassociation changes the Q representation, the landing faces carry the equality on canonical forms (zzId on the Qred images, a syntactic equality) and at boolean face (zzId on Qeq_bool); this is the glue a windowed fold consumer of the linform reduction uses to split the principal part into per-window certificates.
+    Mission.  the fold over [0, n1+n2) equals, up to rational equality, the
+    n1-prefix sum plus the shifted fold over [n1, n1+n2); since Qplus
+    reassociation changes the Q representation, the equality is carried on
+    canonical forms: the face zzId (Qred ...) (Qred ...) and the boolean face
+    zzId (Qeq_bool ...) true; windowed fold consumers split principal parts by it.
 
-    Dependencies.  zzm1_gauss (zzId carrier); zzm1b_linform_bridge (zz_sumf); planb4_calib_chain_glue_qred (pb4cwin_zzId_eq); stdlib QArith (Qred_correct, Qred_complete, Qeq_eq_bool, Qeq_refl, Qplus_assoc, Qplus_0_r), Arith.PeanoNat (Nat.add_0_r, Nat.add_succ_r).
+    Dependencies.  zzm1_gauss (zzId carrier, zzIdR, zzId_from_eq);
+    zzm1b_linform_bridge (zz_sumf); stdlib QArith.QArith, QArith.Qcanon
+    (Qred_correct, Qred_complete, Qeq_eq_bool, Qeq_refl, Qplus_assoc,
+    Qplus_0_r), ZArith.ZArith, Arith.PeanoNat.
 
-    References.  zzm1b_linform_bridge.v:43-47 (the fold definition); probe_glue_sumf.v (verified prototype of the same equation at propositional face).
+    References.  zzm1b_linform_bridge.v (the fold definition); zzm1_gauss.v
+    (the zzId carrier); planb4_calib_chain_glue_qred.v (companion bridges on
+    the same carrier; its Qred transfer runs the opposite direction, so the
+    Leibniz projection of zzId is assembled at use sites below, via zzIdR).
 
-    Constructivity.  One induction over the definitional fold equation with Qplus reassociation; the propositional Qeq derivation lives inside the proof bodies and both landed statements are Set-borne; no axioms, no admits; expected Print Assumptions output: Closed.
+    Constructivity.  both statement faces are Set-borne on the zzId carrier;
+    the predicate positions are the decidable Set faces Qeq_bool and Qred;
+    Qeq derivations (Qred_correct / Qred_complete / Qeq_eq_bool cores) live
+    only inside proof bodies; every proof ends in Defined because every
+    conclusion face is Set-carried and extractable; no axioms, no admits;
+    Print Assumptions: Closed expected.
 
-    Build.  coqc -native-compiler no -time -q -Q <this sandbox> "" -Q <tree ConstructiveWorld_Live> "" planb4_calib_chain_glue_sumf.v (Rocq 9.3.0; cpu_guard_v3 wrapped; products stay in this sandbox, the module tree is read-only). *)
+    Build.  coqc -native-compiler no -q -Q <sandbox> "" -Q <ConstructiveWorld_Live> "" planb4_calib_chain_glue_sumf.v
+    (Rocq 9.3.0; products stay in this sandbox, the module tree is read-only). *)
+(* ===================================================================== *)
 
-From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith List.
+From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith.
 From Stdlib Require Import Arith.PeanoNat.
 Require Import zzm1_gauss.
 Require Import zzm1b_linform_bridge.
-Require Import planb4_calib_chain_glue_qred.
 
 Open Scope Q_scope.
+
+(* Leibniz projection of the zzId carrier, specialized to the Q carrier:
+   the single constructor zzIdR closes every instance, so the projection
+   is read off by matching the index. *)
+Definition pb4sumf_carrier_eq (x y : Q) (p : zzId x y) : x = y :=
+  match p in zzId _ y' return x = y' with
+  | zzIdR => eq_refl
+  end.
 
 (* Fold additivity with an index shift, on canonical forms: the Qred
    image of the window [0, n1+n2) fold equals the Qred image of the
@@ -40,13 +64,17 @@ Proof.
     assert (Hceq : zz_sumf f (n1 + k)%nat ==
                    zz_sumf f n1
                    + zz_sumf (fun t => f ((n1 + t)%nat)) k).
-    { rewrite <- (Qred_correct (zz_sumf f (n1 + k)%nat)).
-      rewrite <- (Qred_correct (zz_sumf f n1
-                    + zz_sumf (fun t => f ((n1 + t)%nat)) k)).
-      rewrite (pb4cwin_zzId_eq (IH f n1)).
-      apply Qeq_refl. }
+    { pose proof (Qred_correct (zz_sumf f (n1 + k)%nat)) as Ha.
+      pose proof (Qred_correct (zz_sumf f n1
+                    + zz_sumf (fun t => f ((n1 + t)%nat)) k)) as Hb.
+      pose proof (pb4sumf_carrier_eq
+                    (Qred (zz_sumf f (n1 + k)%nat))
+                    (Qred (zz_sumf f n1
+                           + zz_sumf (fun t => f ((n1 + t)%nat)) k))
+                    (IH f n1)) as Hq.
+      rewrite <- Hb. rewrite <- Ha. rewrite Hq. apply Qeq_refl. }
     rewrite Hceq. symmetry. apply Qplus_assoc.
-Qed.
+Defined.
 
 (* Boolean face of the same equation over the bare sums. *)
 Lemma pb4cwin_sumf_shift_split_b :
@@ -59,9 +87,28 @@ Proof.
   rewrite <- (Qred_correct (zz_sumf f (n1 + n2)%nat)).
   rewrite <- (Qred_correct (zz_sumf f n1
                 + zz_sumf (fun k => f ((n1 + k)%nat)) n2)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_sumf_shift_split f n1 n2)).
+  rewrite (pb4sumf_carrier_eq
+             (Qred (zz_sumf f (n1 + n2)%nat))
+             (Qred (zz_sumf f n1
+                    + zz_sumf (fun k => f ((n1 + k)%nat)) n2))
+             (pb4cwin_sumf_shift_split f n1 n2)).
   apply Qeq_refl.
-Qed.
+Defined.
 
+(* Concrete carrier pin: the additive law evaluated on f k = k+1 at
+   (n1, n2) = (1, 2); both sums land on 6, so the boolean equality is
+   true and the carrier closes by the single constructor. *)
+Definition pb4sumf_pin_f (k : nat) : Q := ((Z.of_nat k + 1)%Z # 1)%Q.
+
+Lemma pb4sumf_pin :
+  zzId (Qeq_bool (zz_sumf pb4sumf_pin_f 3%nat)
+                 (zz_sumf pb4sumf_pin_f 1%nat
+                  + zz_sumf (fun k => pb4sumf_pin_f (1 + k)%nat) 2%nat))
+       true.
+Proof. vm_compute. exact zzIdR. Defined.
+
+(* Assumption audit: one line per theorem of this piece. *)
+Print Assumptions pb4sumf_carrier_eq.
 Print Assumptions pb4cwin_sumf_shift_split.
 Print Assumptions pb4cwin_sumf_shift_split_b.
+Print Assumptions pb4sumf_pin.

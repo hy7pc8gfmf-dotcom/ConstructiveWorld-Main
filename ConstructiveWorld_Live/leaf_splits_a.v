@@ -1,14 +1,27 @@
-(* Mission: Zero-axiom closure leaf.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Zero-axiom closure leaf.
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith QArith List.
 
 Require Export leaf_pp113.
+
+(* Carrier deviation note. The certificate lemmas of this module were
+   originally stated over a match-carried Set witness type (a type-level
+   match on a boolean, inhabited exactly when the boolean is true); they are
+   now stated as boolean equalities of the form "b = true", the convention
+   used by the sibling data modules (for example the pp113 module).
+   Semantics is conserved: both statement forms are inhabited exactly when
+   the boolean computes to true, and the kernel-side discharge (vm_compute)
+   is unchanged. The match-carried form forced the extracted OCaml code to
+   coerce every witness through Obj.magic, one coercion per certificate;
+   the equality form extracts to an opaque proof term with no coercion.
+   Statement names, the data tables and the import face are unchanged. *)
+
 (* splits chunk 1 of 4: per-prime log-kit splits (p, a, num)    *)
 (* with a = floor(log2 p) and num = p - 2^a, ascending in p.     *)
 Definition cp89_data_splits_a : list (N * N * N) :=
@@ -835,9 +848,8 @@ Definition cp89_data_splits_ok_a : bool :=
 Definition cp89_data_kitorder_ok_a : bool :=
   Qle_bool cp89_data_ln2_S40 cp89_data_ln2_hi.
 Lemma cp89_data_kitorder_ok_a_true : cp89_data_kitorder_ok_a = true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
-Lemma cp89_data_splits_count_a :
-  Nat.eqb (length cp89_data_splits_a) (N.to_nat (2398 : N)) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_splits_count_a : (Nat.eqb (length cp89_data_splits_a) (N.to_nat (2398 : N))) = true.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 

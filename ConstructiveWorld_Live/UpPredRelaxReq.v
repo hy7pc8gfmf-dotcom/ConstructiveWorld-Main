@@ -1,10 +1,31 @@
-(* ==========================================================================)
-   UpPredRelaxReq.v — 弛豫单调性、Landauer 下界与层级扰动链
-   使命: heat_relaxation_decreasing（温度差弛豫递减）、fluctuation_scale_decreasing、landauer_bound_pos（Landauer 下界正性）、disturbance_hierarchical_transitive/disturbance_chain_decreasing 与 total_loss_multi_epoch_decreasing。
-   依赖: CW_ConstructiveWorld_219；Stdlib Arith
-   对标: 热弛豫与 Landauer 原理（能耗下界）及层级扰动链的单调收敛。
-   构造性: 全件 Qed 闭合、零承认词面；证体不引入额外公理前提。
-   编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树同世界重编），COQLIB/ROCQLIB 全字面环境前缀。
+(* ==========================================================================
+   UpPredRelaxReq.v - relaxation monotonicity, the Landauer lower bound,
+   and the hierarchical disturbance chain.
+   Mission.
+     Six stations: heat_relaxation_decreasing (thermal relaxation decreases
+     in the temperature difference), fluctuation_scale_decreasing,
+     landauer_bound_pos (positivity of the Landauer lower bound),
+     disturbance_hierarchical_transitive, disturbance_chain_decreasing,
+     and total_loss_multi_epoch_decreasing.
+   Dependencies.
+     CW_ConstructiveWorld_219; Stdlib Arith; S01-S15 chain per Require face;
+     Import RealInterfaceEnhancedMod (interface-abstract boundary piece:
+     statement faces anchored at the fixed Real instance layer).
+   References.
+     Thermal relaxation and the Landauer principle (an energy-consumption
+     lower bound); monotone convergence along the hierarchical disturbance
+     chain.
+   Constructivity.
+     Every station Qed-closed, zero admissive lexemes; proof bodies introduce
+     no additional axiom premises. All predicates use the definitional
+     raw-layer forms real_eq, real_le, real_lt (raw re-exports real_zero,
+     real_one, real_plus, real_mult, real_exp_neg, real_inv_pos, real_log)
+     anchored at the fixed Real instance layer RealEnhancedReal, discharged
+     verbatim by exact; the Id-jurisdiction domain type stays in place.
+   Build.
+     Rocq 9.1 direct rocq c -native-compiler no -q -Q . "" (vo shadow tree
+     recompiled in the same world), COQLIB/ROCQLIB literal environment
+     prefixes; compiles wrapped by the cpu_guard thermal wrapper.
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -26,22 +47,20 @@ From Stdlib Require Import Arith.
 Import RealInterfaceEnhancedMod.
 
 (* ============================================================ *)
-(* 件 1：热弛豫的单调衰减（源模块 L25-83 PredRelaxHeat req 同位）      *)
+(* Station 1: monotone decrease of thermal relaxation            *)
+(* (source module L25-83 PredRelaxHeat, req-side counterpart).   *)
 (* ============================================================ *)
 Section PredRelaxHeatReq.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
+Let zero := real_zero.
+Let mult := real_mult.
+Let exp_neg := real_exp_neg.
+Let le := real_le.
 
-Let zero := @zero R RIS.
-Let mult := @mult R RIS.
-Let exp_neg := @exp_neg R RIS.
-Let le := @le R RIS.
-
-Variable temperature_difference : nat -> R.
-Variable gamma : R.
-Variable of_nat : nat -> R.
-Variable temperature_difference0 : R.
+Variable temperature_difference : nat -> Real.
+Variable gamma : Real.
+Variable of_nat : nat -> Real.
+Variable temperature_difference0 : Real.
 
 Variable gamma_nonneg : le zero gamma.
 Variable temperature_difference0_nonneg : le zero temperature_difference0.
@@ -49,12 +68,15 @@ Variable of_nat_mono : forall t : nat, le (of_nat t) (of_nat (Nat.succ t)).
 
 Variable heat_relaxation_exponential :
   forall t : nat,
-    req (temperature_difference t)
+    real_eq (temperature_difference t)
         (mult (exp_neg (mult gamma (of_nat t))) temperature_difference0).
 
-(* 弛豫单调衰减：T(S t) ≤ T(t)。源模块链逐位 req 化：γ·of_nat 单调
-   （le_mult_compat_weak 固定右因子 → mult_comm 双端换形）→ exp_neg
-   反序 → 乘 T₀ ≥ 0 保序 → 等词传输件换 req 肢 le_id_l/le_id_r。 *)
+(* Relaxation decreases monotonically: T(S t) <= T(t).  The source-module
+   chain is carried over piecewise onto the req face: monotonicity of
+   gamma * of_nat (le_mult_compat_weak fixes the right factor -> mult_comm
+   reshapes both ends) -> exp_neg reverses the order -> multiplication by
+   the nonnegative T0 preserves it -> the equality-transport steps are
+   re-cast onto the req sides via le_id_l/le_id_r. *)
 Theorem heat_relaxation_decreasing : forall t : nat,
   le (temperature_difference (Nat.succ t)) (temperature_difference t).
 Proof.
@@ -95,7 +117,7 @@ Proof.
                           (mult (exp_neg (mult gamma (of_nat t)))
                                 temperature_difference0)
                           (temperature_difference t)
-                          (req_sym (temperature_difference t)
+                          (real_eq_sym (temperature_difference t)
                                    (mult (exp_neg (mult gamma (of_nat t)))
                                          temperature_difference0)
                                    (heat_relaxation_exponential t))
@@ -105,35 +127,35 @@ Qed.
 End PredRelaxHeatReq.
 
 (* ============================================================ *)
-(* 件 2：涨落标度的单调衰减（源模块 L89-130 PredRelaxFluct req 同位；  *)
-(*   副本根内 L1671 prediction_fluctuation_scale 已验收升级模板）。  *)
+(* Station 2: monotone decrease of the fluctuation scale         *)
+(* (source module L89-130 PredRelaxFluct, req-side counterpart;  *)
+(*  accepted upgrade template prediction_fluctuation_scale at    *)
+(*  L1671 inside the replica root).                              *)
 (* ============================================================ *)
 Section PredRelaxFluctReq.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
+Let zero := real_zero.
+Let one := real_one.
+Let plus := real_plus.
+Let mult := real_mult.
+Let exp_neg := real_exp_neg.
+Let inv_pos := real_inv_pos.
+Let le := real_le.
+Let lt := real_lt.
 
-Let zero := @zero R RIS.
-Let one := @one R RIS.
-Let plus := @plus R RIS.
-Let mult := @mult R RIS.
-Let exp_neg := @exp_neg R RIS.
-Let inv_pos := @inv_pos R RIS.
-Let le := @le R RIS.
-Let lt := @lt R RIS.
-
-Variable prob_negative_entropy : R -> R.
-Variable k_B : R.
+Variable prob_negative_entropy : Real -> Real.
+Variable k_B : Real.
 Variable k_B_pos : lt zero k_B.
 
 Variable fluctuation_scale :
-  forall N : R,
-    req (prob_negative_entropy N) (exp_neg (mult N (inv_pos k_B k_B_pos))).
+  forall N : Real,
+    real_eq (prob_negative_entropy N) (exp_neg (mult N (inv_pos k_B k_B_pos))).
 
-(* 涨落概率随 N 单调衰减：P(N+1) ≤ P(N)。
-   核：N ≤ N+1（le_plus_nonneg_r 非 RIS 字段→三肢重建）乘 1/k_B ≥ 0，
-   exp_neg 反序；等词传输件换 req 肢。 *)
-Theorem fluctuation_scale_decreasing : forall N : R,
+(* The fluctuation probability decreases monotonically in N:
+   P(N+1) <= P(N).  Core: N <= N+1 (le_plus_nonneg_r is not an RIS field ->
+   rebuilt from three limbs) times 1/k_B >= 0, with exp_neg reversing the
+   order; the equality-transport steps are re-cast onto the req sides. *)
+Theorem fluctuation_scale_decreasing : forall N : Real,
   le (prob_negative_entropy (plus N one)) (prob_negative_entropy N).
 Proof.
   intro N.
@@ -141,8 +163,8 @@ Proof.
     by exact (lt_le_iff zero one (inl one_pos)).
   assert (HN1 : le N (plus N one)).
   { exact (le_id_l N (plus N zero) (plus N one)
-                   (req_sym (plus N zero) N (plus_zero N))
-                   (@le_plus_compat R RIS N N zero one (le_refl N) Hle01)). }
+                   (real_eq_sym (plus N zero) N (plus_zero N))
+                   (le_plus_compat N N zero one (le_refl N) Hle01)). }
   assert (Hcore : le (exp_neg (mult (plus N one) (inv_pos k_B k_B_pos)))
                      (exp_neg (mult N (inv_pos k_B k_B_pos)))).
   { exact (exp_neg_le_decr (mult N (inv_pos k_B k_B_pos))
@@ -161,7 +183,7 @@ Proof.
                  (le_id_r (exp_neg (mult (plus N one) (inv_pos k_B k_B_pos)))
                           (exp_neg (mult N (inv_pos k_B k_B_pos)))
                           (prob_negative_entropy N)
-                          (req_sym (prob_negative_entropy N)
+                          (real_eq_sym (prob_negative_entropy N)
                                    (exp_neg (mult N (inv_pos k_B k_B_pos)))
                                    (fluctuation_scale N))
                           Hcore)).
@@ -170,64 +192,68 @@ Qed.
 End PredRelaxFluctReq.
 
 (* ============================================================ *)
-(* 件 3：Landauer 界的正性（源模块 L137-169 PredRelaxLandauer req 同位；*)
-(*   假设→定性推论最小件：k_B>0、T>0、log 2>0 显式前提）。           *)
+(* Station 3: positivity of the Landauer bound                   *)
+(* (source module L137-169 PredRelaxLandauer, req-side           *)
+(*  counterpart; minimal assumption-to-qualitative-conclusion    *)
+(*  piece: k_B > 0, T > 0, log 2 > 0 stated explicitly).         *)
 (* ============================================================ *)
 Section PredRelaxLandauerReq.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
+Let zero := real_zero.
+Let one := real_one.
+Let plus := real_plus.
+Let mult := real_mult.
+Let log := real_log.
+Let le := real_le.
+Let lt := real_lt.
 
-Let zero := @zero R RIS.
-Let one := @one R RIS.
-Let plus := @plus R RIS.
-Let mult := @mult R RIS.
-Let log := @log R RIS.
-Let le := @le R RIS.
-Let lt := @lt R RIS.
-
-Variable E_min : R.
-Variable k_B : R.
-Variable T_landauer : R.
+Variable E_min : Real.
+Variable k_B : Real.
+Variable T_landauer : Real.
 
 Variable k_B_pos : lt zero k_B.
 Variable T_pos : lt zero T_landauer.
-(* req 世界 log 显式携带正性前提（源模块 Id 世界为隐式参）：2>0 见证经
-   plus_positive one one one_pos one_pos 内联，假设面与源模块同形（仅
-   log 2>0 一条新增前提）。 *)
+(* The req-world log carries its positivity premise explicitly (in the
+   source module's Id world it was an implicit argument): the 2 > 0 witness
+   is inlined via plus_positive one one one_pos one_pos, so the assumption
+   face keeps the source module's shape (log 2 > 0 is the single added
+   premise). *)
 Variable log_two_pos :
   lt zero (log (plus one one) (plus_positive one one one_pos one_pos)).
 
 Variable prediction_landauer :
-  req E_min (mult k_B (mult T_landauer
+  real_eq E_min (mult k_B (mult T_landauer
                           (log (plus one one)
                                (plus_positive one one one_pos one_pos)))).
 
-(* Landauer 界为正：E_min = k_B·T·log 2 > 0（三正相乘 + req 等词换形：
-   lt_id_r 沿 req 肢把 zero < k_B·(T·log 2) 传成 zero < E_min）。 *)
+(* The Landauer bound is positive: E_min = k_B * T * log 2 > 0 (three
+   positives multiplied + equality re-cast on the req face: lt_id_r
+   transports zero < k_B * (T * log 2) into zero < E_min along the req
+   sides). *)
 Theorem landauer_bound_pos : lt zero E_min.
 Proof.
-  exact (lt_id_r zero                 (mult k_B (mult T_landauer                                (log (plus one one)                                     (plus_positive one one one_pos one_pos))))                 E_min                 (req_sym E_min                          (mult k_B                                (mult T_landauer                                      (log (plus one one)                                           (plus_positive one one one_pos                                                         one_pos))))                          prediction_landauer)                 (mult_positive k_B                                (mult T_landauer                                      (log (plus one one)                                           (plus_positive one one one_pos                                                         one_pos)))                                k_B_pos                                (mult_positive T_landauer                                               (log (plus one one)                                                    (plus_positive one one                                                                     one_pos                                                                     one_pos))                                               T_pos log_two_pos))).
+  exact (lt_id_r zero                 (mult k_B (mult T_landauer                                (log (plus one one)                                     (plus_positive one one one_pos one_pos))))                 E_min                 (real_eq_sym E_min                          (mult k_B                                (mult T_landauer                                      (log (plus one one)                                           (plus_positive one one one_pos                                                         one_pos))))                          prediction_landauer)                 (mult_positive k_B                                (mult T_landauer                                      (log (plus one one)                                           (plus_positive one one one_pos                                                         one_pos)))                                k_B_pos                                (mult_positive T_landauer                                               (log (plus one one)                                                    (plus_positive one one                                                                     one_pos                                                                     one_pos))                                               T_pos log_two_pos))).
 Qed.
 
 End PredRelaxLandauerReq.
 
 (* ============================================================ *)
-(* 件 4/5：层级稳定性的扰动传递（源模块 L174-221 PredRelaxHier req 同位；*)
-(*   领地型 PropType 沿 G09_MiscSmall 桥 C3 先例：Id 领地领域类型作纯类型  *)
-(*   域原位保留，序内容由 RIS 世界承载）。                            *)
+(* Stations 4/5: disturbance transfer of hierarchical stability  *)
+(* (source module L174-221 PredRelaxHier, req-side counterpart;  *)
+(*  the territory-typed PropType follows the G09_MiscSmall C3    *)
+(*  precedent: the Id-jurisdiction domain type stays in place as *)
+(*  a pure type domain, the order content carried by the RIS     *)
+(*  world).                                                      *)
 (* ============================================================ *)
 Section PredRelaxHierReq.
 
 Context {RI : RealInterfaceEnhanced}.
 Context {SS : StateSpace RI}.
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
 
-Let le := @le R RIS.
+Let le := real_le.
 Let PropType := @PropositionConvergenceCore.Proposition RI SS.
 
-Variable disturbance : PropType -> R.
+Variable disturbance : PropType -> Real.
 Variable hierarchical_relation : PropType -> PropType -> Set.
 
 Variable hierarchical_stability_prediction :
@@ -235,7 +261,8 @@ Variable hierarchical_stability_prediction :
     hierarchical_relation upper lower ->
     le (disturbance upper) (disturbance lower).
 
-(* 两步传递：上层扰动 ≤ 中层扰动 ≤ 下层扰动 ⟹ 上 ≤ 下。 *)
+(* Two-step transfer: upper disturbance <= middle disturbance <= lower
+   disturbance implies upper <= lower. *)
 Theorem disturbance_hierarchical_transitive : forall (u m l : PropType),
   hierarchical_relation u m -> hierarchical_relation m l ->
   le (disturbance u) (disturbance l).
@@ -244,9 +271,11 @@ Proof.
   exact (le_trans (disturbance u) (disturbance m) (disturbance l)                  (hierarchical_stability_prediction u m Hum)                  (hierarchical_stability_prediction m l Hml)).
 Qed.
 
-(* 有限链版本：沿层级链 n 步，扰动单调不增（le_refl + le_trans 的 nat
-   归纳；归纳基座/后继两步均以 eq_ind + Nat.add_0_r / Nat.add_succ_r
-   项级换形完成，零 rewrite）。 *)
+(* Finite-chain version: along the hierarchy chain for n steps the
+   disturbance stays monotonically non-increasing (nat induction on
+   le_refl + le_trans; both the base and the successor step are done by
+   term-level reshaping with eq_ind + Nat.add_0_r / Nat.add_succ_r, zero
+   rewrite). *)
 Theorem disturbance_chain_decreasing : forall (chain : nat -> PropType),
   (forall k : nat, hierarchical_relation (chain k) (chain (Nat.succ k))) ->
   forall (k n : nat), le (disturbance (chain k)) (disturbance (chain (k + n))).
@@ -272,29 +301,29 @@ Qed.
 End PredRelaxHierReq.
 
 (* ============================================================ *)
-(* 件 6：语言模型结构相关的多 epoch 损失下降链（源模块 L227-261        *)
-(*   PredRelaxLM req 同位；假设→定性推论最小件，单步相关性前提逐点    *)
-(*   显式）。                                                        *)
+(* Station 6: multi-epoch loss-decrease chain tied to the        *)
+(* language-model structure (source module L227-261 PredRelaxLM, *)
+(* req-side counterpart; minimal assumption-to-qualitative       *)
+(* conclusion piece, the single-step correlation premise stated  *)
+(* pointwise and explicitly).                                    *)
 (* ============================================================ *)
 Section PredRelaxLMReq.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
-
-Let le := @le R RIS.
+Let le := real_le.
 
 Variable Token : Set.
 Variable model : nat -> list Token.
-Variable grammar_error : list Token -> R.
-Variable total_loss : list Token -> R.
+Variable grammar_error : list Token -> Real.
+Variable total_loss : list Token -> Real.
 
 Variable loss_structure_correlation :
   forall epoch : nat,
     le (grammar_error (model epoch)) (grammar_error (model (Nat.succ epoch))) ->
     le (total_loss (model epoch)) (total_loss (model (Nat.succ epoch))).
 
-(* 多 epoch 损失下降链：grammar_error 逐 epoch 单调 ⟹ total_loss 沿
-   任意 n 步单调不增（nat 归纳 + eq_ind 项级换形，零 rewrite）。 *)
+(* Multi-epoch loss-decrease chain: grammar_error monotone per epoch
+   implies total_loss monotonically non-increasing along any n steps (nat
+   induction + eq_ind term-level reshaping, zero rewrite). *)
 Theorem total_loss_multi_epoch_decreasing : forall (start n : nat),
   (forall k : nat, le (grammar_error (model k)) (grammar_error (model (Nat.succ k)))) ->
   le (total_loss (model start)) (total_loss (model (start + n))).

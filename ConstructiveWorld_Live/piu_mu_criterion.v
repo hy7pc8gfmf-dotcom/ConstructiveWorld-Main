@@ -1,33 +1,33 @@
-(* ============================================================
-   模块名: piu_mu_criterion
-   数学使命: 线性形无理测度判据。设实数 x 的整系数线性形序列
-     A(n)+B(n)*x 满足系数界 |A(n)|,|B(n)| <= 2^(sigma*n) 与值界
-     |A(n)+B(n)*x|*2^(tau*n) <= 1 (值以 2^(-tau*n) 衰减), 并对每个
-     有理逼近点 p/q (q >= 1) 提供显式逃逸下标 n(q) 满足
-     2*q <= 2^(tau*n(q))、2^(sigma*n(q)*tau) <= kappa^tau*q^(sigma+tau)
-     且非零性 |A(n(q))*q+B(n(q))*p| >= 1, 则对一切 q >= 1 成立
-     (1/2)^tau <= kappa^tau * |q*x-p|^tau * q^(sigma+tau)。
-     在正性域上 (tau >= 1) 此语句与
-     |x-p/q| >= c0/q^(1+sigma/tau), c0 = 1/(2*kappa)
-     保序等价 (两端同取 tau 次幂), 即无理测度上界
-     mu(x) <= 1 + sigma/tau 的 q^(-mu) 逼近下界形。
-   承载说明: 量 |a+b*x| 以抽象正值映射 dval : Z -> Z -> Q 承载,
-     其正性与三角一致性以显式前提逐肢供给 (Hp/Htri); 三角前提对应
-     恒等式 a*q+b*p = q*(a+b*x)-b*(q*x-p) 的绝对值不等式, 实例化
-     时由具体绝对值结构逐条验证。指数尺度取 2 的幂离散化:
-     e^(sigma*n) 对应 2^(sigma*n), e^(-tau*n) 对应 2^(-tau*n)。
-     语句面取整数幂形 (此标准库 QArith 的幂运算为整数指数,
-     有理指数幂不在其面), 幂函数在正性域上保序故测度语义不变。
-   依赖清单: Stdlib QArith, Qring, ZArith, Arith, Lia, Lqa;
-     Lia/Lqa 仅用于桥接引理与辅助换算步, 主定理收尾为显式
-     不等式链合成, 非求解器。
-   构造性注记: 有名语句与前提位全 Set 承载 (piu_mu_QleT/
-     piu_mu_QltT/piu_mu_QeqT/piu_mu_ZleT/piu_mu_NleT/piu_mu_and2/
-     piu_mu_and3/sigT); 体内 Prop 推导合法; 定义透明; 无未证假设出口与
-     Abort; 非可判定前提 (Hp/Hcoef/Hval/Htri/Hesc 的界与逃逸
-     下标供给) 以显式 Set 形前提逐条披露。
-   编译配方: rocq c -native-compiler no -q -Q . "" piu_mu_criterion.v
-   ============================================================ *)
+(* =========================================================================
+   Module: piu_mu_criterion. Irrationality-measure criterion for integer
+   linear forms with Set-carried statement faces.
+   Mission. Let A, B : nat -> Z with |A(n)|, |B(n)| <= 2^(sigma*n) and
+   dval(A(n), B(n)) * 2^(tau*n) <= 1. If every rational point p/q (q >= 1)
+   carries an escape index n with 2*q <= 2^(tau*n),
+   2^(sigma*n*tau) <= kappa^tau * q^(sigma+tau) and |A(n)*q + B(n)*p| >= 1,
+   then (1/2)^tau <= kappa^tau * |q*x - p|^tau * q^(sigma+tau) for all
+   q >= 1. For tau >= 1 this is order-equivalent (both sides to the
+   tau-th power) to |x - p/q| >= c0/q^(1 + sigma/tau), c0 = 1/(2*kappa):
+   the q^(-mu) lower-bound form of mu(x) <= 1 + sigma/tau. The value
+   |a + b*x| is carried by an abstract map dval : Z -> Z -> Q; its
+   positivity and triangle consistency (identity
+   a*q + b*p = q*(a + b*x) - b*(q*x - p)) are explicit premises Hp, Htri.
+   Exponential scales are discretized to powers of two: e^(sigma*n) as
+   2^(sigma*n), e^(-tau*n) as 2^(-tau*n); powers are order-preserving on
+   the positive domain, so measure semantics is kept.
+   Dependencies. Stdlib only: QArith, Qring, ZArith, Arith, Lia, Lqa,
+   Qpower. Lia/Lqa serve bridge lemmas and auxiliary conversions only;
+   the main theorem closes with an explicit inequality-chain synthesis.
+   References. Irrationality measure via linear-form criteria: the
+   tau-power restatement of |x - p/q| >= c0/q^(1 + sigma/tau), c0 = 1/(2*kappa).
+   Constructivity. Statements and premise positions are Set-carried
+   (piu_mu_QleT, piu_mu_QltT, piu_mu_QeqT, piu_mu_ZleT, piu_mu_NleT,
+   piu_mu_and2, piu_mu_and3, sigT); Prop reasoning stays inside proofs;
+   definitions are transparent; undecidable premises (Hp, Hcoef, Hval,
+   Htri, Hesc) are disclosed as explicit Set-shaped section premises;
+   Print Assumptions: Closed under the global context for all seven exports.
+   Build. rocq c -native-compiler no -q -Q . "" piu_mu_criterion.v
+   ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import Qring.
@@ -141,20 +141,21 @@ Variable dval : Z -> Z -> Q.
 Variable A B : nat -> Z.
 Variable kappa : Q.
 
-(* 指数尺度: 2^k 的 Q 承载 *)
+(* Exponential scale: the powers 2^k carried in Q *)
 Definition piu_mu_epos (k : nat) : Q := inject_Z (2 ^ Z.of_nat k).
 
-(* 根式形测度常数 c0 = 1/(2*kappa): 语句的 tau 次幂形与之在
-   正性域上保序等价 (见文件头) *)
+(* Root-form measure constant c0 = 1/(2*kappa): the tau-th-power form of
+   the statement is order-equivalent to it on the positive domain
+   (see the file header). *)
 Definition piu_mu_c0 : Q := (1 # 1) / (2 * kappa)%Q.
 
-(* q^(-mu) 逼近下界面 (tau 次幂形): 对一切 q >= 1,
-   cnum^tau <= kappa^tau * |q*x-p|^tau * q^(sigma+tau) *)
+(* q^(-mu) approximation lower-bound face (tau-th-power form): for all
+   q >= 1, cnum^tau <= kappa^tau * |q*x-p|^tau * q^(sigma+tau) *)
 Definition piu_mu_MuBound (cnum : Q) : Set :=
   forall (p : Z) (q : nat), (1 <= q)%nat ->
     piu_mu_QleT (Qpower cnum (Z.of_nat tau))
       ((Qpower kappa (Z.of_nat tau)
-        * Qpower (dval (- p) (Z.of_nat q)) (Z.of_nat tau)
+        * Qpower (dval (Z.of_nat q) (- p)) (Z.of_nat tau)
         * Qpower (inject_Z (Z.of_nat q)) (Z.of_nat (sigma + tau)))%Q).
 
 Hypothesis Htau : piu_mu_NleT 1 tau.
@@ -169,7 +170,7 @@ Hypothesis Hval : forall n : nat,
 Hypothesis Htri : forall (a b p : Z) (q : nat), (1 <= q)%nat ->
   piu_mu_QleT (inject_Z (Z.abs (a * Z.of_nat q + b * p)))
     ((inject_Z (Z.of_nat q) * dval a b
-      + inject_Z (Z.abs b) * dval (- p) (Z.of_nat q))%Q).
+      + inject_Z (Z.abs b) * dval (Z.of_nat q) (- p))%Q).
 Hypothesis Hesc : forall (p : Z) (q : nat), (1 <= q)%nat ->
   sigT (fun n : nat => piu_mu_and3
     (piu_mu_QleT (inject_Z (Z.of_nat (2 * q))) (piu_mu_epos (tau * n)))
@@ -178,14 +179,14 @@ Hypothesis Hesc : forall (p : Z) (q : nat), (1 <= q)%nat ->
       (Qpower kappa (Z.of_nat tau)
        * Qpower (inject_Z (Z.of_nat q)) (Z.of_nat (sigma + tau)))%Q)).
 
-(* 核心估计: 单一逃逸下标处的测度下界
-   (2q <= 2^(tau*n) 与 |A(n)*q+B(n)*p| >= 1 给出
+(* Core estimate: the measure lower bound at a single escape index
+   (2q <= 2^(tau*n) together with |A(n)*q+B(n)*p| >= 1 yields
     |q*x-p| * 2^(sigma*n) >= 1/2) *)
 Theorem piu_mu_core : forall (p : Z) (q : nat) (n : nat), (1 <= q)%nat ->
   piu_mu_QleT (inject_Z (Z.of_nat (2 * q))) (piu_mu_epos (tau * n)) ->
   piu_mu_ZleT 1 (Z.abs (A n * Z.of_nat q + B n * p)) ->
   piu_mu_QleT ((1 # 2)%Q)
-    (dval (- p) (Z.of_nat q) * piu_mu_epos (sigma * n)).
+    (dval (Z.of_nat q) (- p) * piu_mu_epos (sigma * n)).
 Proof.
   intros p q n Hq E1 E2.
   destruct E2 as [Hnz].
@@ -193,7 +194,7 @@ Proof.
   destruct (Hval n) as [Hv].
   destruct (Htri (A n) (B n) p q Hq) as [Htr].
   destruct E1 as [He1].
-  destruct (Hp (- p) (Z.of_nat q)) as [Hwpos].
+  destruct (Hp (Z.of_nat q) (- p)) as [Hwpos].
   destruct (Hp (A n) (B n)) as [Hdvpos].
   destruct (piu_mu_Zle_Qle _ _ HB) as [HBQ].
   destruct (piu_mu_Zle_Qle _ _ Hnz) as [HnzQ].
@@ -205,11 +206,11 @@ Proof.
   change (inject_Z 1) with (1 # 1) in HnzQ.
   set (qQ := inject_Z (Z.of_nat q)) in *.
   set (dv := dval (A n) (B n)) in *.
-  set (w := dval (- p) (Z.of_nat q)) in *.
+  set (w := dval (Z.of_nat q) (- p)) in *.
   set (bQ := inject_Z (Z.abs (B n))) in *.
   set (tv := piu_mu_epos (tau * n)) in *.
   set (s := piu_mu_epos (sigma * n)) in *.
-  (* 步 1: 2*qQ*dv <= 1 *)
+  (* Step 1: 2*qQ*dv <= 1 *)
   assert (Hs1 : ((2 # 1) * qQ * dv <= 1)%Q).
   { apply (Qle_trans _ (dv * tv) 1).
     - rewrite (Qmult_comm dv tv).
@@ -217,9 +218,9 @@ Proof.
       + exact He1'.
       + exact Hdvpos.
     - exact Hv. }
-  (* 步 2: bQ*w >= 1/2 (由 Htri, HnzQ, Hs1) *)
+  (* Step 2: bQ*w >= 1/2 (from Htri, HnzQ, Hs1) *)
   assert (Hbw : ((1 # 2) <= bQ * w)%Q) by lra.
-  (* 步 3: w*s >= 1/2 (由 bQ <= s 与 w >= 0) *)
+  (* Step 3: w*s >= 1/2 (from bQ <= s and w >= 0) *)
   assert (Hws : ((1 # 2) <= w * s)%Q).
   { apply (Qle_trans _ (w * bQ) (w * s)).
     - lra.
@@ -230,7 +231,8 @@ Proof.
   apply piu_mu_QleT_i. exact Hws.
 Qed.
 
-(* 主定理: 线性形判据的 q^(-mu) 逼近下界形 (tau 次幂) *)
+(* Main theorem: the q^(-mu) approximation lower-bound form of the
+   linear-form criterion (tau-th power) *)
 Theorem piu_mu_criterion : piu_mu_MuBound (1 # 2).
 Proof.
   intros p q Hq.
@@ -239,11 +241,11 @@ Proof.
   destruct Htau as [Htd].
   pose proof (piu_mu_core p q n Hq E1q E2z) as Hcore.
   destruct Hcore as [Hcore].
-  destruct (Hp (- p) (Z.of_nat q)) as [Hwpos].
+  destruct (Hp (Z.of_nat q) (- p)) as [Hwpos].
   destruct Hkap as [Hk0].
-  set (w := dval (- p) (Z.of_nat q)) in *.
+  set (w := dval (Z.of_nat q) (- p)) in *.
   set (s := piu_mu_epos (sigma * n)) in *.
-  (* 步 1: (1/2)^tau <= w^tau * s^tau *)
+  (* Step 1: (1/2)^tau <= w^tau * s^tau *)
   assert (Hstep1 : (Qpower (1 # 2) (Z.of_nat tau)
               <= Qpower w (Z.of_nat tau) * Qpower s (Z.of_nat tau))%Q).
   { rewrite <- (Qmult_power w s (Z.of_nat tau)).
@@ -254,7 +256,7 @@ Proof.
     destruct (piu_mu_pow_ge (w * s) (1 # 2) (Z.of_nat tau) Hc0 Hcore Htz)
       as [HP].
     exact HP. }
-  (* 步 2: s^tau * w^tau <= (kappa^tau * q^(sigma+tau)) * w^tau *)
+  (* Step 2: s^tau * w^tau <= (kappa^tau * q^(sigma+tau)) * w^tau *)
   assert (Hstep2 : (Qpower s (Z.of_nat tau) * Qpower w (Z.of_nat tau)
               <= Qpower kappa (Z.of_nat tau)
                  * Qpower (inject_Z (Z.of_nat q)) (Z.of_nat (sigma + tau))
@@ -265,7 +267,7 @@ Proof.
              (Qpower w (Z.of_nat tau))).
     - exact E3q.
     - apply (Qpower_0_le w (Z.of_nat tau)). exact Hwpos. }
-  (* 步 3: 线性原子链收尾 *)
+  (* Step 3: finishes with the linear atom chain *)
   apply piu_mu_QleT_i.
   lra.
 Qed.

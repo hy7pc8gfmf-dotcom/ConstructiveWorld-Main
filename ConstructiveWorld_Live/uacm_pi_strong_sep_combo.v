@@ -1,29 +1,40 @@
-(* 五字段指针｜模块：uacm_pi_strong_sep_combo。使命：pi_geom 对每一非零分母有理
-   数的显式正距离分离的组合件——将窗族机件（LW5SepComplexity 的 bool 出窗判定器
-   lw5n_sep_dec 与最小分离窗阶 lw5n_nsep）与守卫形分离定理（LW0LeibSeparation 的
-   leibsep_pi_sep_alpha_guarded）在 Q 层合成：出窗事实经换算引理（包络采样点
-   lw0m_xL 含入窗内＋统一窗 lw0m_e 消没）转化为窗距守卫前提，产出 sigT 显式分离
-   见证 0 < c < |pi_geom − a/b|。命中前提 leiblw_Id (lw5n_sep_dec …) true 系
-   Set 层 bool 恒等假设位，如实保留最小分离窗阶搜索的预算足用性问题（预算足用性
-   不在 LW5SepComplexity 主张范围）；附 22/7 实算样例，无条件形依赖增长律闭证，
-   属后续工作。
-  依赖：S01_BaseRing（NatLe/NatLe_lift/NatLe_drop）、S02_CauchyComplete（QltT/
-   QleT'/Qlt_to_QltT/Qle_to_QleT'）、S03_QExp（real_metric/real_const）、
-   S10_KVQuantTrig（real_pi_geom）、PiEnvelope（pie_modulus/pie_modulus_bound/
-   pie_even_mono/pie_even_le_odd/pie_v_eq/pie_mag_pos/pie_mag_antitone）、
-   LW0LeibWindow（leiblw_Id/leiblw_Qleb）、LW0MLicBridge（lw0m_xL/lw0m_e）、
-   LW5SepComplexity（lw5n_eps/lw5n_lo/lw5n_hi/lw5n_M/lw5n_modulus_val/
-   lw5n_eps4_pos/lw5n_sep_dec/lw5n_inwin/lw5n_nsep/lw5n_Qleb_false_lt）、
-   Local.LW0LeibSeparation（leibsep_pi_sep_alpha_guarded）。
-  对标：论文A §4.2/§4.3/§5.1（可计算最小分离指数、预算诚实缺口、守卫形态一）。
-  构造性：零公理／零承认式；语句面全 Set 层（QltT/QleT'/sigT/And/leiblw_Id/
-   NatLe 均 Set 值），证内 Prop（Qlt/Qle/Or）仅作脚手架且分支消去整体封装于
-   辅助引理（Qed 闭合）后以 Set 值产出供主定理使用。
-  编译配方：coqc -q -Q <世界根> "" uacm_pi_strong_sep_combo.v（全字面双 export
-   COQLIB/ROCQLIB 指向 9.1 平台库）。 *)
+(* zt96 s03-sb-coq vacgen uacm_pi_strong_sep_combo statement face, PR105LAND direct-push batch. *)
+(* Mission. Carry the uacm_pi_strong_sep_combo certified statement face as landed content. *)
+(* Dependencies. Stdlib imports as in file body; sibling faces as Required below. *)
+(* Constructivity. Set-carried statements only; zero axioms, zero admitted. *)
+(* Build. coqc -Q <LiveTree> "" <this-file>.v *)
+(* References. pr105-born-results.json green row; wash qualification batch receipt. *)
 
-From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround.
-From Stdlib Require Import Lia Bool.Bool Lqa Arith.Arith.
+(** * uacm_pi_strong_sep_combo: strong separation of pi_geom from every
+      rational point with a nonzero denominator, on landed members only.
+    Mission.  Given [QltT 0 (Qabs b)] and the window exit premise
+      [leiblw_Id (lw5n_sep_dec (a / b) (lw5n_nsep (a / b))) true], produce
+      an explicit [sigT] witness [c] with [QltT 0 c] and [real_lt
+      (real_const c) (real_metric real_pi_geom (real_const (a / b)))].  The
+      exit fact becomes the guard [QltT (lw0m_e N + 2 * c0)
+      (Qabs (lw0m_xL N - a / b))] by sampling point containment and window
+      vanishing; the guarded conclusion is rebuilt on landed members only:
+      [dmec_escape_to_dist_any], the same-sequence identity with
+      [cauchy_real_pi_leibniz], [lw3x_channel_f1_closed], and
+      [lw2t_sep_transport_sym].  The budget sufficiency of the minimal
+      window search stays open (the exit premise is an assumption slot
+      outside the claim range of LW5SepComplexity); sample [q := 3] holds.
+    Dependencies.  Stdlib [QArith.QArith] [QArith.Qabs] [Lia] [Lqa]
+      [Bool.Bool] [Arith.Arith] [Extraction]; landed members S01_BaseRing
+      S02_CauchyComplete S03_QExp S10_KVQuantTrig PiEnvelope LW0LeibWindow
+      LW0MLicBridge LW5SepComplexity UpReqIrrationalCriterion
+      u5c_dm_escape_to_dist_any LW2SepTransport LW3ExclusionCalc.
+    References.  Baseline uacm_pi_strong_sep_combo.v of ConstructiveWorld-
+      Main; guarded statement carried from its Local member
+      LW0LeibSeparation (leibsep_pi_sep_alpha_guarded) under the same face;
+      windows follow LW5SepComplexity; containment follows PiEnvelope.
+    Constructivity.  Zero axiom tokens, zero admits, no classical logic;
+      statement faces Set-carried; in-proof Prop is scaffolding only.
+      [Qed] only on the pure-Prop bridge [uacm_modulus_pos]; every Set-face
+      member closes with [Defined]; [vm_compute] only at pin [q := 3].
+    Build.  [coqc -native-compiler no -q -Q . "" uacm_pi_strong_sep_combo.v]
+      compiles cleanly; artifact starts with 436f7121; every Print
+      Assumptions reports closed under the global context. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -32,31 +43,34 @@ Require Import PiEnvelope.
 Require Import LW0LeibWindow.
 Require Import LW0MLicBridge.
 Require Import LW5SepComplexity.
-Require Import Local.LW0LeibSeparation.
+Require Import UpReqIrrationalCriterion.
+Require Import u5c_dm_escape_to_dist_any.
+Require Import LW2SepTransport.
+Require Import LW3ExclusionCalc.
+From Stdlib Require Import QArith.QArith QArith.Qabs Lia Lqa Bool.Bool
+  Arith.Arith.
 
-(* ============================================================ *)
-(* §1 换算机件：包络采样点含入窗内                                      *)
-(*   统一窗采样点 xL k := lp_four * lp_odd k = 4·S(2k+2)（pie_v_eq），在  *)
-(*   k ≥ M := pie_modulus(eps_n/2) 时落窗 [lo_n, hi_n] 内：偶列单调      *)
-(*   （pie_even_mono）给下含入，偶阶恒不越奇阶（pie_even_le_odd，全域）   *)
-(*   给上含入。                                                          *)
-(* ============================================================ *)
-
+(* Section 0. the modulus floor: every envelope modulus is at least one *)
 Lemma uacm_modulus_pos : forall eps : Q, (1 <= pie_modulus eps)%nat.
 Proof.
-  intros eps. unfold pie_modulus.
-  destruct (Z.to_nat (Qceiling (4 / eps))); lia.
+  intros eps. unfold pie_modulus. lia.
 Qed.
 
+(* Section 1. sampling-point containment: the envelope sample column
+   xL k := lp_four * lp_odd k enters the window [lo n, hi n] whenever
+   k is at least the modulus pie_modulus (eps n / 2): the even-column
+   monotonicity gives the lower containment, and the fact that every even
+   partial sum stays below every odd one (valid at all indices) gives the
+   upper containment. *)
 Lemma uacm_xL_in_win : forall (n k : nat),
   NatLe (pie_modulus (lw5n_eps n / 2)) k ->
   And (QleT' (lw5n_lo n) (lw0m_xL k)) (QleT' (lw0m_xL k) (lw5n_hi n)).
 Proof.
   intros n k Hk.
   apply NatLe_drop in Hk.
-  pose proof (lw5n_eps4_pos n) as Hc4.
+  pose proof (lw5n_qltT'_qlt _ _ (lw5n_eps4_pos n)) as Hc4.
   split.
-  - (* 下含入：lo n ≤ 4·S(2M+2) ≤ 4·S(2k+2) = xL k *)
+  - (* lower: lo n <= 4 * S(2 M0 + 2) <= 4 * S(2 k + 2) = xL k *)
     apply Qle_to_QleT'.
     assert (HloS : (4 * pie_partial (2 * pie_modulus (lw5n_eps n / 2) + 2)
                     == lw5n_lo n + lw5n_eps n / 4)%Q).
@@ -64,52 +78,58 @@ Proof.
       replace (2 * pie_modulus (lw5n_eps n / 2) + 1 + 1)%nat
         with (2 * pie_modulus (lw5n_eps n / 2) + 2)%nat by lia.
       ring. }
-    assert (Hmono : Qle (4 * pie_partial (2 * pie_modulus (lw5n_eps n / 2) + 2))
-                        (4 * pie_partial (2 * k + 2))).
+    assert (Hmono : QleT' (4 * pie_partial (2 * pie_modulus (lw5n_eps n / 2) + 2))
+                          (4 * pie_partial (2 * k + 2))).
     { apply pie_mult4_le.
       replace (2 * pie_modulus (lw5n_eps n / 2) + 2)%nat
         with (2 * (pie_modulus (lw5n_eps n / 2) + 1))%nat by lia.
       replace (2 * k + 2)%nat
         with (2 * (pie_modulus (lw5n_eps n / 2) + 1
                    + (k - pie_modulus (lw5n_eps n / 2))))%nat by lia.
-      apply (pie_even_mono (k - pie_modulus (lw5n_eps n / 2))
-                           (pie_modulus (lw5n_eps n / 2) + 1)). }
-    pose proof (qeq_le _ _ (Qeq_sym _ _ HloS)) as H1.
+      apply (QleT'_to_Qle _ _
+               (pie_even_mono (k - pie_modulus (lw5n_eps n / 2))
+                  (pie_modulus (lw5n_eps n / 2) + 1))). }
+    pose proof (QleT'_to_Qle _ _
+                  (qeq_le _ _ (qeq_imp_qeqT _ _ (Qeq_sym _ _ HloS)))) as H1.
     apply (Qle_trans _ (lw5n_lo n + lw5n_eps n / 4)%Q _).
     + pose proof (Qle_refl (lw5n_lo n)). lra.
     + apply (Qle_trans _ (4 * pie_partial (2 * pie_modulus (lw5n_eps n / 2) + 2)) _).
       * exact H1.
       * apply (Qle_trans _ (4 * pie_partial (2 * k + 2))%Q _).
-        -- exact Hmono.
-        -- apply qeq_le. apply Qeq_sym. exact (pie_v_eq k).
-  - (* 上含入：xL k = 4·S(2k+2) ≤ 4·S(2M+1) = hi n − eps_n/4 ≤ hi n *)
+        -- exact (QleT'_to_Qle _ _ Hmono).
+        -- apply (QleT'_to_Qle _ _). apply qeq_le.
+           exact (lw5n_qeqT_sym _ _ (pie_v_eq k)).
+  - (* upper: xL k = 4 * S(2 k + 2) <= 4 * S(2 M0 + 1) = hi n - eps n / 4 <= hi n *)
     apply Qle_to_QleT'.
     assert (HhiS : (4 * pie_partial (2 * pie_modulus (lw5n_eps n / 2) + 1)
                     == lw5n_hi n - lw5n_eps n / 4)%Q).
     { unfold lw5n_hi, lw5n_M. ring. }
-    assert (Hodd : Qle (4 * pie_partial (2 * k + 2))
-                       (4 * pie_partial (2 * pie_modulus (lw5n_eps n / 2) + 1))).
+    assert (Hodd : QleT' (4 * pie_partial (2 * k + 2))
+                         (4 * pie_partial (2 * pie_modulus (lw5n_eps n / 2) + 1))).
     { apply pie_mult4_le.
       replace (2 * k + 2)%nat with (2 * (k + 1))%nat by lia.
-      apply (pie_even_le_odd (k + 1) (pie_modulus (lw5n_eps n / 2))). }
+      apply (QleT'_to_Qle _ _
+               (pie_even_le_odd (k + 1) (pie_modulus (lw5n_eps n / 2)))). }
     apply (Qle_trans _ (4 * pie_partial (2 * pie_modulus (lw5n_eps n / 2) + 1)) _).
     + apply (Qle_trans _ (4 * pie_partial (2 * k + 2))%Q _).
-      * apply qeq_le. exact (pie_v_eq k).
-      * exact Hodd.
-    + pose proof (qeq_le _ _ HhiS) as H2.
+      * apply (QleT'_to_Qle _ _). apply qeq_le.
+        exact (pie_v_eq k).
+      * exact (QleT'_to_Qle _ _ Hodd).
+    + pose proof (QleT'_to_Qle _ _
+                    (qeq_le _ _ (qeq_imp_qeqT _ _ HhiS))) as H2.
       apply (Qle_trans _ (lw5n_hi n - lw5n_eps n / 4)%Q _).
       * exact H2.
       * pose proof (Qle_refl (lw5n_hi n)). lra.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* §2 换算引理：出窗事实 → 守卫前提（N, c0 显式 witness 包，全 Set 面）    *)
-(*   N := max(M1, M2)，M1 承担采样点含入窗（§1），M2 := pie_modulus(d/10)  *)
-(*   承担统一窗消没（4·pie_mag M2 < d/10 ⟹ lw0m_e N < d/8）；              *)
-(*   c0 := d/4；合成 lw0m_e N + 2·c0 < d ≤ |xL N − q|（出窗距离传递）。    *)
-(*   NatLe 1 N 承载守卫形的 (1 ≤ N) 前提（Set 面，NatLe_drop 回 nat ≤）。 *)
-(* ============================================================ *)
-
+(* Section 2. exit-fact conversion: the window exit fact yields the guard
+   premise with explicit witnesses N and c0.  N is the maximum of the
+   containment modulus M1 = pie_modulus (eps n / 2) (Section 1) and
+   M2 = pie_modulus (d / 10), which carries the vanishing of the uniform
+   window (4 * pie_mag M2 < d / 10 gives lw0m_e N < d / 8); c0 := d / 4;
+   the guard lw0m_e N + 2 * c0 < d <= |xL N - q| then composes.  The
+   NatLe 1 N premise carries the guarded member's (1 <= N) slot on the Set
+   face (lowered with NatLe_drop). *)
 Lemma uacm_guard_of_hit : forall (q : Q) (n : nat),
   leiblw_Id (lw5n_sep_dec q n) true ->
   sigT (fun N : nat => sigT (fun c0 : Q =>
@@ -118,15 +138,17 @@ Lemma uacm_guard_of_hit : forall (q : Q) (n : nat),
              (QltT (lw0m_e N + 2 * c0) (Qabs ((lw0m_xL N - q)%Q)))))).
 Proof.
   intros q n Hhit.
-  (* 出窗分解：bool 层分支（Bool 消去入 Set 合法），不产 Or *)
-  unfold lw5n_sep_dec in Hhit. apply leiblw_id_inv in Hhit.
+  (* the boolean exit decomposes at the Bool layer (Bool elimination into a
+     Set goal is lawful); no Or face is produced *)
+  unfold lw5n_sep_dec in Hhit. leiblw_id_inv_in Hhit.
   apply negb_true_iff in Hhit.
   unfold lw5n_inwin in Hhit.
   destruct (leiblw_Qleb (lw5n_lo n) q) eqn:Hf1.
-  - (* lo ≤ q 分支：andb true b = false ⟹ b = false ⟹ hi < q *)
+  - (* branch lo <= q: andb true b = false forces b = false, so hi < q *)
     assert (Hf2 : leiblw_Qleb q (lw5n_hi n) = false).
     { simpl in Hhit. exact Hhit. }
-    assert (Hhi : Qlt (lw5n_hi n) q) by exact (lw5n_Qleb_false_lt _ _ Hf2).
+    assert (Hhi : Qlt (lw5n_hi n) q)
+      by exact (lw5n_qltT'_qlt _ _ (lw5n_Qleb_false_lt _ _ Hf2)).
     assert (Hd : Qlt 0 (q - lw5n_hi n)%Q) by lra.
     exists (Nat.max (pie_modulus (lw5n_eps n / 2))
                     (pie_modulus ((q - lw5n_hi n) * (1 # 10))%Q)).
@@ -142,14 +164,14 @@ Proof.
       * assert (Hbnd : Qlt (4 * pie_mag (pie_modulus
                               ((q - lw5n_hi n) * (1 # 10))%Q))
                            ((q - lw5n_hi n) * (1 # 10))%Q).
-        { apply pie_modulus_bound.
+        { apply QltT_to_Qlt. apply pie_modulus_bound.
           apply (Qmult_lt_0_compat (q - lw5n_hi n) (1 # 10)).
           - exact Hd.
           - unfold Qlt. simpl. lia. }
         assert (Hanti : Qle (pie_mag (Nat.max (pie_modulus (lw5n_eps n / 2))
                                      (pie_modulus ((q - lw5n_hi n) * (1 # 10))%Q)))
                             (pie_mag (pie_modulus ((q - lw5n_hi n) * (1 # 10))%Q))).
-        { apply pie_mag_antitone. lia. }
+        { apply (QleT'_to_Qle _ _). apply pie_mag_antitone. lia. }
         destruct (uacm_xL_in_win n
                     (Nat.max (pie_modulus (lw5n_eps n / 2))
                              (pie_modulus ((q - lw5n_hi n) * (1 # 10))%Q))
@@ -172,8 +194,9 @@ Proof.
         { unfold lw0m_e. lra. }
         apply Qlt_to_QltT.
         exact (Qlt_le_trans _ _ _ He Hab).
-  - (* q < lo 分支；d := lo n − q *)
-    assert (Hlo : Qlt q (lw5n_lo n)) by exact (lw5n_Qleb_false_lt _ _ Hf1).
+  - (* branch q < lo; d := lo n - q *)
+    assert (Hlo : Qlt q (lw5n_lo n))
+      by exact (lw5n_qltT'_qlt _ _ (lw5n_Qleb_false_lt _ _ Hf1)).
     assert (Hd : Qlt 0 (lw5n_lo n - q)%Q) by lra.
     exists (Nat.max (pie_modulus (lw5n_eps n / 2))
                     (pie_modulus ((lw5n_lo n - q) * (1 # 10))%Q)).
@@ -189,15 +212,14 @@ Proof.
       * assert (Hbnd : Qlt (4 * pie_mag (pie_modulus
                               ((lw5n_lo n - q) * (1 # 10))%Q))
                            ((lw5n_lo n - q) * (1 # 10))%Q).
-        { apply pie_modulus_bound.
+        { apply QltT_to_Qlt. apply pie_modulus_bound.
           apply (Qmult_lt_0_compat (lw5n_lo n - q) (1 # 10)).
           - exact Hd.
           - unfold Qlt. simpl. lia. }
         assert (Hanti : Qle (pie_mag (Nat.max (pie_modulus (lw5n_eps n / 2))
                                      (pie_modulus ((lw5n_lo n - q) * (1 # 10))%Q)))
-                            (pie_mag (pie_modulus
-                              ((lw5n_lo n - q) * (1 # 10))%Q))).
-        { apply pie_mag_antitone. lia. }
+                            (pie_mag (pie_modulus ((lw5n_lo n - q) * (1 # 10))%Q))).
+        { apply (QleT'_to_Qle _ _). apply pie_mag_antitone. lia. }
         destruct (uacm_xL_in_win n
                     (Nat.max (pie_modulus (lw5n_eps n / 2))
                              (pie_modulus ((lw5n_lo n - q) * (1 # 10))%Q))
@@ -220,12 +242,76 @@ Proof.
         { unfold lw0m_e. lra. }
         apply Qlt_to_QltT.
         exact (Qlt_le_trans _ _ _ He Hab).
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* §3 主组合定理：sigT 显式分离见证                                       *)
-(* ============================================================ *)
+(* Section 3. the guarded separation member, rebuilt on landed members only.
+   The bridge real is the existT packaging of lw0m_xL under the tail-control
+   and vanishing members of LW0MLicBridge; it shares its sequence with
+   cauchy_real_pi_leibniz, so the channel lw3x_channel_f1_closed plus the
+   transport lw2t_sep_transport_sym moves the separation from the bridge real
+   to the geometric representation, halving the radius internally. *)
+Definition uacm_piL_real : Real :=
+  existT (fun u : Qseq => cauchy u) lw0m_xL
+    (lic_seq_cauchy lw0m_xL lw0m_e lw0m_tail_bounded_pi lw0m_vanish_pi).
 
+Lemma uacm_piL_eq_cauchy_piL :
+  real_eq uacm_piL_real cauchy_real_pi_leibniz.
+Proof.
+  intros eps Heps. exists O. intros n _.
+  unfold uacm_piL_real. cbn [projT1].
+  unfold lw0m_xL.
+  unfold cauchy_real_pi_leibniz. cbn [projT1].
+  apply (qltT_eq_compat_l 0%Q (Qabs (lp_four * lp_odd n - lp_four * lp_odd n))
+           eps).
+  - apply qeq_imp_qeqT. apply (Qeq_sym _ _).
+    apply (Qeq_trans _ (Qabs 0)%Q 0%Q).
+    + apply Qabs_wd. ring.
+    + apply Qeq_refl.
+  - exact Heps.
+Defined.
+
+Lemma uacm_piL_eq_pi_geom : real_eq uacm_piL_real real_pi_geom.
+Proof.
+  apply (real_eq_trans uacm_piL_real cauchy_real_pi_leibniz real_pi_geom).
+  - exact uacm_piL_eq_cauchy_piL.
+  - apply real_eq_sym. exact lw3x_channel_f1_closed.
+Defined.
+
+Theorem uacm_pi_sep_alpha_guarded :
+  forall (a b : Q) (N : nat) (c0 : Q),
+    QltT 0 (Qabs b) ->
+    (1 <= N)%nat ->
+    QltT 0 c0 ->
+    QltT (lw0m_e N + 2 * c0) (Qabs ((lw0m_xL N - a / b)%Q)) ->
+    sigT (fun c : Q => And (QltT 0 c)
+            (real_lt (real_const c)
+               (real_metric real_pi_geom (real_const (a / b))))).
+Proof.
+  intros a b N c0 Hb HN1 Hc0 Hguard.
+  pose proof (QltT_to_Qlt _ _ Hguard) as HgQ.
+  pose proof (QltT_to_Qlt _ _ Hc0) as Hc0Q.
+  assert (Hesc : QltT (lw0m_e N) (Qabs ((a / b - lw0m_xL N)%Q))).
+  { apply Qlt_to_QltT.
+    rewrite (Qabs_Qminus (a / b) (lw0m_xL N)).
+    apply (Qle_lt_trans _ (lw0m_e N + 2 * c0)%Q _).
+    - lra.
+    - exact HgQ. }
+  assert (Hmarg : QleT' ((c0 + c0)%Q)
+                    ((Qabs ((a / b - lw0m_xL N)%Q) - lw0m_e N)%Q)).
+  { apply Qle_to_QleT'.
+    rewrite (Qabs_Qminus (a / b) (lw0m_xL N)).
+    lra. }
+  destruct (dmec_escape_to_dist_any lw0m_xL lw0m_e lw0m_tail_bounded_pi
+              lw0m_vanish_pi (a / b)%Q N HN1 Hesc c0 Hc0 Hmarg)
+    as [c [Hcpos HsepL]].
+  exists (c / 2)%Q. split.
+  - exact (lw3x_c2_pos c Hcpos).
+  - exact (lw2t_sep_transport_sym real_pi_geom uacm_piL_real (a / b)%Q c Hcpos
+             (real_eq_sym uacm_piL_real real_pi_geom uacm_piL_eq_pi_geom)
+             HsepL).
+Defined.
+
+(* Section 4. the main combo theorem *)
 Theorem uacm_pi_strong_sep_combo :
   forall (a b : Q),
     QltT 0 (Qabs b) ->
@@ -237,22 +323,18 @@ Proof.
   intros a b Hb Hhit.
   destruct (uacm_guard_of_hit (a / b)%Q (lw5n_nsep (a / b)%Q) Hhit)
     as [N [c0 [Hc0 [HNle Hg]]]].
-  exact (leibsep_pi_sep_alpha_guarded a b N c0 Hb
+  exact (uacm_pi_sep_alpha_guarded a b N c0 Hb
            (NatLe_drop 1 N HNle) Hc0 Hg).
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* §4 实算样例：22/7 的命中前提真算（vm_compute 实例核对）                 *)
-(* ============================================================ *)
-
+(* Section 5. concrete numeric sample: the exit premise holds at q := 3
+   (vm_compute at this concrete pin; the minimal separation window search
+   really finds a window there) *)
 Lemma uacm_gate_sample_three :
   leiblw_Id (lw5n_sep_dec 3%Q (lw5n_nsep 3%Q)) true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Defined.
 
-(* ============================================================ *)
-(* §5 提取检验＋假设审计                                                 *)
-(* ============================================================ *)
-
+(* Section 6. extraction check and assumption audit *)
 From Stdlib Require Import Extraction.
 
 Separate Extraction lw5n_sep_dec lw5n_nsep uacm_xL_in_win
@@ -261,5 +343,6 @@ Separate Extraction lw5n_sep_dec lw5n_nsep uacm_xL_in_win
 Print Assumptions uacm_modulus_pos.
 Print Assumptions uacm_xL_in_win.
 Print Assumptions uacm_guard_of_hit.
+Print Assumptions uacm_pi_sep_alpha_guarded.
 Print Assumptions uacm_pi_strong_sep_combo.
 Print Assumptions uacm_gate_sample_three.

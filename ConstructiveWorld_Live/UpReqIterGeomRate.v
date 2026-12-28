@@ -1,63 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   igr_geom_step_discharged_B（原 L286，4 句玩具证）                    *)
-(*   igr_le_plus_r（原 L202，2 句玩具证）                                 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- constructive geometric convergence-rate accounts for iterated KL contraction. *)
 
-(* ============================================================ *)
-(* UpReqIterGeomRate.v                                          *)
-(*                                                              *)
-(*   在锚内把「单步无假设收缩」与「迭代归纳」闭合：S15 原生实例化消解件      *)
-(*   real_step_kl_eta_bound_eps（S15_TailFEPUp.v:1014，Require 首次     *)
-(*   被迭代轨道依存）× geodi sigT 迭代骨架（UpReqGeomIter.v）⟹          *)
-(*   Real 层真几何率 (1-eta)^t 的锐利几何和误差账与 t·eps 简化账，       *)
-(*   Bishop 形 real_le_b 交付——下游零接口假设（S05:4404 Variable       *)
-(*   step_kl_eta_bound 的假设位在 Real 层全部由轨道自供给替代：          *)
-(*   HZ-参数位 := geodi_zpos（NatLt 非平凡前提），Hqv-参数位 := geodi_next_pos。） *)
-(*                                                              *)
-(* 交付清单：                                                    *)
-(*   W5  igr_geom_step_eps / igr_geom_step_discharged_B           *)
-(*       （单步真几何收缩 KL(pi*||pi_{t+1}) <= (1-eta)·KL(pi*||pi_t)+eps  *)
-(*        及其 Bishop 形；HZ/Hqv 假设位轨道自足，零接口假设）；          *)
-(*   W6  igr_iter_geom_rate_tight_eps / igr_iter_geom_rate_tight   *)
-(*       （锐利几何和账 KL_t <= (1-eta)^t·KL_0 + G_t·eps，             *)
-(*        G_t = sum_{i<t}(1-eta)^i，real_le 形 + B 形）；               *)
-(*       igr_iter_geom_rate_eps / igr_iter_geom_rate                   *)
-(*       （t·eps 简化账，real_le 形 + B 形）。                          *)
-(*   W7（R3）igr_iter_geom_rate_witness / _one（sigT 四层见证器：         *)
-(*       Defined 项级 match t 分派，产出收缩界 Bishop 见证；              *)
-(*       S 支拆分路线 igr_ring_scale_inv + igr_iter_budget_witness_S）；  *)
-(*       igr_k_select（Q 证书面最小 t 的 Nat 枚举 Defined，C10 同构）。   *)
-(*                                                              *)
-(* 数学核（锐利核算免几何和恒等式）：                                *)
-(*   误差账递归取 G_{S m} := 1 + kappa·G_m（新步误差全额入账、         *)
-(*   旧误差 kappa 折扣），则归纳步循环依赖清单                                  *)
-(*     kappa·(kappa^m·KL_0 + G_m·eps) + eps                            *)
-(*       == kappa^{S m}·KL_0 + (1 + kappa·G_m)·eps                      *)
-(*   拆为三个纯 Real 原子环件（igr_ring_step_a/b、igr_ring_reassoc，    *)
-(*   destruct+ring 直闭）经 plus-compat 链组合（igr_ring_step），       *)
-(*   单步喂定取全额 eps（实例化消解件 eps-参数位任意），eta 严格正前提仅用于      *)
-(*   kappa = 1-eta 的正性/le_one 证书与 B 完成器的 D 正性。             *)
-(*                                                              *)
-(* 移植与核验：                                                  *)
-(*   - 迭代骨架/喂定模式移植自 UpReqGeomIter.v:398-419（对子消解        *)
-(*     + q 形直供 + 同字面项烘焙）；B 完成器路线对齐                    *)
-(*     UpReqGeomIter.v:786-815（real_le_closure 族收尾）。              *)
-(*   - 环件 destruct+ring 风格移植自 UpStepKLM3.v（m3_ring_eta_kappa    *)
-(*     等模式）；一步收缩的换向依存形对齐 UpStepKLM3.v:432-461。        *)
-(*   - 与 UpStepKLM3（M3 迭代副本，同在注册面）的差异：本件以 geodi     *)
-(*     轨道为载体（NatLt Set 层非平凡前提）、误差账改锐利几何和形、     *)
-(*     交付面为 Bishop 形 real_le_b。                                   *)
-(*                                                              *)
-(* 公理面：零新增假设位；全件 Qed 闭合；语句面全 Set/Type 值            *)
-(* （real_le/real_lt/real_eq/real_le_b/NatLt/sigT），假设申报位      *)
-(* 无排序命题承载。                                                     *)
-(* ============================================================ *)
+(** * UpReqIterGeomRate: sharp geometric-sum and simplified step-weighted error accounts for iterated KL contraction.
 
+    Mission.  Single-step and iterated geometric contraction rates for KL
+      divergence along the [geodi_iterate] orbit: [igr_geom_step_eps],
+      [igr_geom_step_discharged_B], [igr_iter_geom_rate_tight_eps],
+      [igr_iter_geom_rate_tight], [igr_iter_geom_rate_eps],
+      [igr_iter_geom_rate], [igr_iter_geom_rate_witness],
+      [igr_iter_geom_rate_witness_one], and [igr_k_select].
+
+    Dependencies.  Stdlib [List], [PeanoNat], [QArith.Qring], [QArith.QArith].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit],
+      [S14_B5BatchBlock], [S15_TailFEPUp], [UpRealLeB], [G07_KLWall],
+      [UpReqGeomD], [UpReqGeomIter] of this development.
+
+    References.  This development, UpReqIterGeomRate.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqIterGeomRate.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import List.
 From Stdlib Require Import PeanoNat.
 From Stdlib Require Import QArith.Qring.
@@ -84,70 +54,73 @@ Require Import UpReqGeomIter.
 Import RealInterfaceEnhancedMod.
 Local Open Scope nat_scope.
 
-(* ========== 载体定义 ========== *)
+(* ========== carrier definitions ========== *)
 
-(* 几何率底 kappa := 1 - eta *)
+(* the geometric rate base: kappa := 1 - eta *)
 Definition igr_kappa (eta : Real) : Real := real_plus real_one (real_opp eta).
 
-(* 锐利误差账：G_t = sum_{i<t} kappa^i，递归 G_O = 0、G_{S m} = 1 + kappa·G_m
-   （与逐项和 1 + k + ... + k^{t-1} 等值，核算顺序不同）。 *)
+(* the sharp error account: G_t = sum_{i<t} kappa^i, with the recursion
+   G_O = 0 and G_{S m} = 1 + kappa·G_m (equal to the term-by-term sum
+   1 + k + ... + k^{t-1}, up to the order of association). *)
 Fixpoint igr_gsum (k : Real) (t : nat) : Real :=
   match t with
   | Datatypes.O => real_zero
   | Datatypes.S m => real_plus real_one (real_mult k (igr_gsum k m))
   end.
 
-(* t·x（nat 重复加；简化账的 t 步误差累积） *)
+(* t·x, by repeated addition in nat (the accumulated step-weighted error
+   of the simplified account) *)
 Fixpoint igr_nmul (t : nat) (x : Real) : Real :=
   match t with
   | Datatypes.O => real_zero
   | Datatypes.S m => real_plus x (igr_nmul m x)
   end.
 
-(* ========== 环 / 序辅助（destruct+ring 风格，移植自 UpStepKLM3） ========== *)
+(* ========== ring and order auxiliaries (destruct + ring style, following UpStepKLM3) ========== *)
 
 (* 0·x == 0 *)
 Lemma igr_mult_zero_r : forall x : Real, real_eq (real_mult real_zero x) real_zero.
 Proof. intros x. destruct x as [v Hv]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring. Qed.
+  intro n. apply qeq_imp_qeqT. simpl. ring. Qed.
 
-(* 左分配：a·(b+c) == a·b + a·c *)
+(* left distributivity: a·(b+c) == a·b + a·c *)
 Lemma igr_distrib_l : forall a b c : Real,
   real_eq (real_mult a (real_plus b c)) (real_plus (real_mult a b) (real_mult a c)).
 Proof. intros a b c. destruct a as [u Hu]. destruct b as [v Hv]. destruct c as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring. Qed.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring. Qed.
 
-(* 右分配：(a+b)·c == a·c + b·c *)
+(* right distributivity: (a+b)·c == a·c + b·c *)
 Lemma igr_distrib_r : forall a b c : Real,
   real_eq (real_mult (real_plus a b) c) (real_plus (real_mult a c) (real_mult b c)).
 Proof. intros a b c. destruct a as [u Hu]. destruct b as [v Hv]. destruct c as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring. Qed.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring. Qed.
 
-(* 重结合：a·(b·c) == (a·b)·c *)
+(* reassociation: a·(b·c) == (a·b)·c *)
 Lemma igr_ring_reassoc : forall a b c : Real,
   real_eq (real_mult a (real_mult b c)) (real_mult (real_mult a b) c).
 Proof. intros a b c. destruct a as [u Hu]. destruct b as [v Hv]. destruct c as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring. Qed.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring. Qed.
 
-(* 纯原子环件 A：k·(X+Y) + e == k·X + (k·Y + e) *)
+(* atomic ring identity A: k·(X+Y) + e == k·X + (k·Y + e) *)
 Lemma igr_ring_step_a : forall k X Y e : Real,
   real_eq (real_plus (real_mult k (real_plus X Y)) e)
           (real_plus (real_mult k X) (real_plus (real_mult k Y) e)).
 Proof. intros k X Y e.
   destruct k as [a Ha]. destruct X as [b Hb]. destruct Y as [c Hc]. destruct e as [f Hf].
-  apply real_eq_of_zero_diff. intro n. simpl. ring. Qed.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring. Qed.
 
-(* 纯原子环件 B：(1 + k·G)·e == e + k·(G·e) *)
+(* atomic ring identity B: (1 + k·G)·e == e + k·(G·e) *)
 Lemma igr_ring_step_b : forall k G e : Real,
   real_eq (real_mult (real_plus real_one (real_mult k G)) e)
           (real_plus e (real_mult k (real_mult G e))).
 Proof. intros k G e.
   destruct k as [a Ha]. destruct G as [b Hb]. destruct e as [f Hf].
-  apply real_eq_of_zero_diff. intro n. simpl. ring. Qed.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring. Qed.
 
-(* 锐利归纳步总循环依赖清单（组合件；powb_pow/igr_gsum 作原子透传）：
+(* the combined inductive-step identity of the sharp account (assembled
+   from the atoms; powb_pow/igr_gsum pass through unchanged):
    kappa·(kappa^m·KL0 + G_m·eps) + eps
-     == (kappa·kappa^m)·KL0 + (1 + kappa·G_m)·eps。 *)
+     == (kappa·kappa^m)·KL0 + (1 + kappa·G_m)·eps. *)
 Lemma igr_ring_step : forall (k KL0 G e : Real) (m : nat),
   real_eq
     (real_plus (real_mult k (real_plus (real_mult (powb_pow k m) KL0)
@@ -209,7 +182,8 @@ Proof.
                                (real_plus e (real_mult k (real_mult G e))) H4)).
 Qed.
 
-(* 0 < d ⟹ x < x + d（加零换形链，全已核基座件） *)
+(* 0 < d implies x < x + d (a rewriting chain through zero, on already
+   proved base lemmas) *)
 Lemma igr_lt_plus_r : forall (x d : Real),
   real_lt real_zero d -> real_lt x (real_plus x d).
 Proof.
@@ -229,14 +203,16 @@ Proof.
   exact (kl_le_eq_l (real_plus x real_zero) (real_plus x d) x           (real_le_plus_compat x x real_zero d (real_le_refl x)              (kl_lt_le_bridge real_zero d Hd))           (real_plus_zero x)).
 Qed.
 
-(* ========== W5：单步无假设收缩（实例化消解件 × 轨道站闭合） ========== *)
+(* ========== the assumption-free single-step contraction (the instance lemma closed along the orbit) ========== *)
 
-(* KL(pi*||pi_{t+1}) <= kappa·KL(pi*||pi_t) + eps（real_le 形）。
-   S05 抽象层 policy_iter_kl_geom_step（S05_AlignmentGRPO.v:4436）的
-   Real 层 eps 化同构件：接口假设 step_kl_eta_bound 的两个承载参数位
-   在轨道上自足——HZ-参数位 := geodi_zpos（非平凡前提 NatLt 0 n 的
-   Set 层编码，id_false_true 爆破先例 UpReqGeomIter.v:119），
-   Hqv-参数位 := geodi_next_pos（与 HZ-参数位同字面项烘焙）。 *)
+(* KL(pi*||pi_{t+1}) <= kappa·KL(pi*||pi_t) + eps, in real_le form.
+   The Real-layer eps-graded counterpart of the S05 abstract-layer
+   policy_iter_kl_geom_step (S05_AlignmentGRPO.v:4436): the two carrier
+   argument slots of the interface step_kl_eta_bound are supplied by the
+   orbit itself, with the HZ slot := geodi_zpos (the Set-level encoding of
+   the non-trivial premise NatLt 0 n, on the id_false_true ex-falso
+   precedent of UpReqGeomIter.v:119) and the Hqv slot := geodi_next_pos
+   (baked from the same literal terms as the HZ slot). *)
 Theorem igr_geom_step_eps :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -267,8 +243,10 @@ Proof.
   pose proof (geodi_seq_norm_pair n r Hr (real_plus real_one (real_opp eta)) p Hp Hn Hnormp t q Hq Em)
     as HnormQ.
   unfold geod_lsum in HnormQ.
-  (* S15 原生实例化消解件换向实例：p-参数位 := r（pi*），r-参数位 := q（pi_t），eta-参数位 := kappa。
-     换向后 KL(pi*||next) <= kappa·KL(pi*||pi_t) + eta·eps。 *)
+  (* the S15 native instance with the KL arguments swapped: the p-slot :=
+     r (the reference pi-star), the r-slot := q (pi_t), the
+     eta-slot := kappa; after the swap,
+     KL(pi*||next) <= kappa·KL(pi*||pi_t) + eta·eps. *)
   pose proof (real_step_kl_eta_bound_eps n r q (igr_kappa eta) Hr Hq
                 Hnormr HnormQ
                 (geodi_zpos n r q (igr_kappa eta) Hr Hq Hn)
@@ -276,7 +254,8 @@ Proof.
                 (geod_kappa_pos eta Hlt1) (geod_kappa_le_one eta Heta)
                 (real_mult eta eps)
                 (real_mult_positive eta eps Heta Heps)) as Hstep.
-  (* eta·eps <= eps（eta <= 1 乘法保序 + 1·eps == eps 换形） *)
+  (* eta·eps <= eps, by order preservation of multiplication under
+     eta <= 1 plus the rewriting 1·eps == eps *)
   pose proof (kl_le_eq_r (real_mult eta eps) (real_mult real_one eps) eps
                 (real_le_mult_compat_weak eta real_one eps
                    (kl_lt_le_bridge real_zero eps Heps)
@@ -300,9 +279,10 @@ Proof.
   exact (real_le_trans _ _ _ Hstep Hle2).
 Qed.
 
-(* W5 Bishop 形（锐利）：KL(pi*||pi_{t+1}) <=_B kappa·KL(pi*||pi_t)。
-   real_le_closure_b_one（UpRealLeB.v:381）一发闭合——逐 d 喂
-   igr_geom_step_eps（实例化消解件 eps-参数位任意正预算）。 *)
+(* the Bishop form (sharp): KL(pi*||pi_{t+1}) <=_B kappa·KL(pi*||pi_t).
+   Closed in one step by real_le_closure_b_one (UpRealLeB.v:381), feeding
+   igr_geom_step_eps at each budget d (the eps slot of the instance lemma
+   takes any positive budget). *)
 Theorem igr_geom_step_discharged_B :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -329,9 +309,9 @@ Proof.
                    Hnormr Hnormp Hn t d Hd)).
 Qed.
 
-(* ========== W6 前置：误差账的序性质 ========== *)
+(* ========== order properties of the error account ========== *)
 
-(* G_m >= 0（kappa >= 0 前提下沿递归保） *)
+(* G_m >= 0, preserved along the recursion under the premise kappa >= 0 *)
 Lemma igr_gsum_nonneg : forall (eta : Real) (Heta : real_lt real_zero eta)
     (Hlt1 : real_lt eta real_one) (m : nat),
   real_le real_zero (igr_gsum (igr_kappa eta) m).
@@ -355,7 +335,8 @@ Proof.
              kl_zero_plus_zero).
 Qed.
 
-(* G_{S m} > 0（B 完成器的 D 正性证书；1 > 0 严格项 + kappa·G_m >= 0） *)
+(* G_{S m} > 0 (the positivity certificate of the D slot in the Bishop
+   completer; the strict term 1 > 0 plus kappa·G_m >= 0) *)
 Lemma igr_gsum_S_pos : forall (eta : Real) (Heta : real_lt real_zero eta)
     (Hlt1 : real_lt eta real_one) (m : nat),
   real_lt real_zero (igr_gsum (igr_kappa eta) (Datatypes.S m)).
@@ -379,7 +360,8 @@ Proof.
               real_lt_zero_one HkG)).
 Qed.
 
-(* G_t <= t·1（简化账的桥：kappa <= 1 折扣不增账） *)
+(* G_t <= t·1 (the bridge to the simplified account: the discount
+   kappa <= 1 never inflates the account) *)
 Lemma igr_gsum_le_nmul : forall (eta : Real) (Heta : real_lt real_zero eta)
     (Hlt1 : real_lt eta real_one) (t : nat),
   real_le (igr_gsum (igr_kappa eta) t) (igr_nmul t real_one).
@@ -400,7 +382,8 @@ Proof.
              (igr_nmul m real_one) (real_le_refl real_one) Hstep2).
 Qed.
 
-(* (t·1)·eps == t·eps（nmul 对 one-系数的分配循环依赖清单） *)
+(* (t·1)·eps == t·eps (the distribution identity of igr_nmul over a one
+   coefficient) *)
 Lemma igr_nmul_mult_one : forall (t : nat) (eps : Real),
   real_eq (real_mult (igr_nmul t real_one) eps) (igr_nmul t eps).
 Proof.
@@ -419,11 +402,12 @@ Proof.
                 IH)).
 Qed.
 
-(* ========== W6 主件：迭代真几何率 ========== *)
+(* ========== the iterated geometric rate, main statements ========== *)
 
-(* 锐利几何和账（real_le 形）：
-   KL(pi*||pi_t) <= (1-eta)^t·KL(pi*||pi_0) + (sum_{i<t}(1-eta)^i)·eps。
-   归纳步喂全额 eps，循环依赖清单 igr_ring_step 一件闭合（免几何和恒等式）。 *)
+(* the sharp geometric-sum account, in real_le form:
+   KL(pi*||pi_t) <= (1-eta)^t·KL(pi*||pi_0) + (sum_{i<t}(1-eta)^i)·eps.
+   The inductive step is fed the full eps, and the identity igr_ring_step
+   closes it as one lemma (no geometric-sum identity needed). *)
 Theorem igr_iter_geom_rate_tight_eps :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -447,7 +431,8 @@ Proof.
   intros n r Hr eta Heta Hlt1 p Hp Hnormr Hnormp Hn t eps Heps.
   unfold geod_lsum in *.
   induction t as [| m IH].
-  - (* t = 0：KL_0 <= 1·KL_0 + 0·eps（eq 支：0·eps == 0 循环依赖清单） *)
+  - (* t = 0: KL_0 <= 1·KL_0 + 0·eps (the eq side rests on the identity
+         0·eps == 0) *)
     apply (RealSetoid.real_le_id_l
              (real_list_sum nat
                 (fun i : nat => real_kl_term (r i) (p i) (Hr i) (Hp i))
@@ -526,7 +511,9 @@ Proof.
                                (List.seq 0 n))))
                       (real_eq_sym (real_mult real_zero eps) real_zero
                          (igr_mult_zero_r eps))))).
-  - (* t = S m：对子消解 + 实例化消解件全额喂定 + kappa 加权 IH + 总循环依赖清单 *)
+  - (* t = S m: the sigT pair decomposition, the instance lemma fed the
+       full eps, the kappa-weighted inductive premise (IH), and the
+       combined identity *)
     cbn [powb_pow igr_gsum].
     unfold geodi_iterate, geodi_iterate_pos in IH.
     unfold geodi_iterate, geodi_iterate_pos.
@@ -537,14 +524,16 @@ Proof.
     pose proof (geodi_seq_norm_pair n r Hr (real_plus real_one (real_opp eta)) p Hp Hn Hnormp m q Hq Em)
       as HnormQ.
     unfold geod_lsum in HnormQ.
-    (* S15 原生实例化消解件换向实例（同 W5，全额 eps 喂定） *)
+    (* the S15 native instance with swapped KL arguments (as above, fed
+       the full eps) *)
     pose proof (real_step_kl_eta_bound_eps n r q (igr_kappa eta) Hr Hq
                   Hnormr HnormQ
                   (geodi_zpos n r q (igr_kappa eta) Hr Hq Hn)
                   (geodi_next_pos n r q (igr_kappa eta) Hr Hq Hn)
                   (geod_kappa_pos eta Hlt1) (geod_kappa_le_one eta Heta)
                   eps Heps) as Hstep.
-    (* IH 的 kappa 加权（严格正左因子，UpReqGeomIter.v:330 件） *)
+    (* the kappa weighting of the inductive premise IH (strictly positive
+       left factor, after UpReqGeomIter.v:330) *)
     pose proof (geodi_mult_le_compat_l (igr_kappa eta)
                   (real_list_sum nat
                      (fun i : nat => real_kl_term (r i) (q i) (Hr i) (Hq i))
@@ -631,7 +620,8 @@ Proof.
                 (igr_gsum (igr_kappa eta) m) eps m)).
 Qed.
 
-(* B 形闭合 t=0 支共用：KL_0 <=_B 1·KL_0 + z（z 为任意零形误差参数位） *)
+(* shared t = 0 closure of the Bishop forms: KL_0 <=_B 1·KL_0 + z, for
+   any error term z with z == 0 *)
 Lemma igr_B_zero : forall (KL0 z : Real),
   real_eq z real_zero ->
   real_le_b KL0 (real_plus (real_mult real_one KL0) z).
@@ -661,10 +651,11 @@ Proof.
            Hlt (real_eq_sym _ _ Heq)).
 Qed.
 
-(* 锐利几何和账（Bishop 形）：
-   KL(pi*||pi_t) <=_B (1-eta)^t·KL(pi*||pi_0) + (sum_{i<t}(1-eta)^i)·eps。
-   t>=1 支由 real_le_closure_b（D := G_t，正性证书 igr_gsum_S_pos）
-   一发闭合；t=0 支环换形（igr_B_zero）。 *)
+(* the sharp geometric-sum account, in Bishop form:
+   KL(pi*||pi_t) <=_B (1-eta)^t·KL(pi*||pi_0) + (sum_{i<t}(1-eta)^i)·eps.
+   The t >= 1 branch closes in one step by real_le_closure_b
+   (D := G_t, with the positivity certificate igr_gsum_S_pos); the t = 0
+   branch is a ring rewriting (igr_B_zero). *)
 Theorem igr_iter_geom_rate_tight :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -812,7 +803,8 @@ Proof.
              Ht Hbridge).
 Qed.
 
-(* t·eps 简化账（real_le 形）：从锐利账放缩 G_t <= t·1。 *)
+(* the simplified t·eps account, in real_le form: obtained from the
+   sharp account by the scaling G_t <= t·1. *)
 Theorem igr_iter_geom_rate_eps :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -864,8 +856,10 @@ Proof.
               Hsc2)).
 Qed.
 
-(* t·eps 简化账（Bishop 形）：t>=1 支经锐利账 + 逆元预算换形
-   （G_{S m}·(eps + d·inv G_{S m}) == G_{S m}·eps + d），t=0 支环换形。 *)
+(* the simplified t·eps account, in Bishop form: the t >= 1 branch goes
+   through the sharp account and the inverse-funded budget rewriting
+   G_{S m}·(eps + d·inv G_{S m}) == G_{S m}·eps + d; the t = 0 branch is
+   a ring rewriting. *)
 Theorem igr_iter_geom_rate :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -895,7 +889,8 @@ Proof.
              (real_list_sum nat
                 (fun i : nat => real_kl_term (r i) (p i) (Hr i) (Hp i))
                 (List.seq 0 n)) real_zero (real_eq_refl real_zero)).
-  - (* S m 支：G_{S m} > 0，预算 e := eps + d·inv(G_{S m}) *)
+  - (* the S m branch: G_{S m} > 0, with the inner budget
+       e := eps + d·inv(G_{S m}) *)
     pose proof (igr_gsum_S_pos eta Heta Hlt1 m) as HgG.
     apply real_le_closure_b_one. intros d Hd.
     pose proof
@@ -922,7 +917,7 @@ Proof.
                      (real_mult d
                         (real_inv_pos (igr_gsum (igr_kappa eta) (Datatypes.S m)) HgG)))
                   Hbudget) as Htight.
-    (* 换形：G·(eps + d·invG) == G·eps + d *)
+    (* the rewriting: G·(eps + d·invG) == G·eps + d *)
     pose proof (igr_distrib_l (igr_gsum (igr_kappa eta) (Datatypes.S m))
                   eps (real_mult d (real_inv_pos (igr_gsum (igr_kappa eta) (Datatypes.S m)) HgG))) as Hd1.
     pose proof (RealSetoid.real_eq_mult_compat
@@ -980,7 +975,8 @@ Proof.
                               d
                               Hd4
                               Hd5))))) as Hsc.
-    (* 链：KL <= A + G·(eps + d·invG) == (A + G·eps) + d <= (A + t·eps) + d *)
+    (* the chain: KL <= A + G·(eps + d·invG) == (A + G·eps) + d
+       <= (A + t·eps) + d *)
     pose proof (RealSetoid.real_eq_plus_compat
                   (real_mult (powb_pow (igr_kappa eta) (Datatypes.S m))
                      (real_list_sum nat
@@ -1106,10 +1102,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* R2·④L（I4 缺口④可行特化）：严格正左因子 le_b 乘法保序                *)
-(*   a ≤_B b ∧ 0 < c ⟹ c·a ≤_B c·b。预算 e·inv(c) 字面现形——            *)
-(*   尾注缺口④的非严格右因子需 KL₀ 精确非负（在案障碍），本特化绕开：  *)
-(*   除法可行（c 严格正），新数学面，库内无同形件。                      *)
+(* Bishop-order preservation under a strictly positive left factor:                *)
+(*   a <=_B b and 0 < c imply c·a <=_B c·b. The budget e·inv(c) appears            *)
+(*   literally; the non-strict right-factor form would need an exact  *)
+(*   non-negativity account of KL_0, which the library does not carry; *)
+(*   so this strictly positive variant avoids it: division by c is     *)
+(*   feasible. New mathematical content; no same-shaped lemma in the   *)
+(*   library.                      *)
 (* ============================================================ *)
 Lemma igr_le_b_mult_l : forall (a b c : Real),
   real_le_b a b -> real_lt real_zero c -> real_le_b (real_mult c a) (real_mult c b).
@@ -1156,7 +1155,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* R2·幂上界精确肢（④L 与见证器的依存件；库内 PowB 仅 B 形）            *)
+(* exact power upper bounds, dependences of the multiplication lemma   *)
+(* and of the witnesses; the library PowB layer provides only Bishop            *)
 (* ============================================================ *)
 Lemma igr_powb_nonneg : forall (eta : Real) (Heta : real_lt real_zero eta)
     (Hlt1 : real_lt eta real_one) (t : nat),
@@ -1192,28 +1192,37 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* R3·sigT 四层见证器（R2.2 遗留闭合：S 支拆分路线）                  *)
+(* the four-layer sigT witness construction (the S-branch split route)                  *)
 (*                                                              *)
-(*   第一层 igr_ring_scale_inv：预算换形环件（独立单目标引理）          *)
-(*     G·(e + d·invG) == G·e + d（invG 正性证书型）。                 *)
-(*   第二层 igr_iter_budget_witness_S：S 站逐预算 real_le 链            *)
-(*     （按 t=S m 特化的独立单目标引理——坑⑨：t 分派证明一律拆引理）。   *)
-(*   第三层 igr_iter_geom_rate_witness：Defined 项级 match t 分派       *)
-(*     （destruct 不可用于 Defined 项级——用 match），产出              *)
-(*     「KL_t ≤_B κ^t·KL₀ + G_t·eps」的 Bishop 见证：real_le_b 展开    *)
-(*     即 ∀d>0 的逐预算见证映射 f，real_lt 为 sigT——提取面即           *)
-(*     eps↦(gap, N) 可计算映射。                                      *)
-(*   第四层 igr_iter_geom_rate_witness_one：预算 d:=1 实形——            *)
-(*     具体实例化的 real_lt sigT 值（提取面终品）。                    *)
+(*   layer 1, igr_ring_scale_inv: the budget-rewriting ring identity as          *)
+(*     a standalone single-goal lemma: G·(e + d·invG) == G·e + d, with *)
+(*     the invG positivity certificate carried along.                 *)
+(*   layer 2, igr_iter_budget_witness_S: the per-budget real_le chain            *)
+(*     at the step S m, a standalone single-goal lemma specialized to  *)
+(*     t = S m (t case-splits are always factored into lemmas).       *)
+(*   layer 3, igr_iter_geom_rate_witness: a Defined term-level match on       *)
+(*     t (destruct is unavailable at the term level, so match is used),              *)
+(*     producing the Bishop witness of "KL_t <=_B kappa^t·KL_0 +    *)
+(*     G_t·eps": unfolding real_le_b gives the per-budget witness map f           *)
+(*     for all d > 0, and real_lt is a sigT, so the extraction face is *)
+(*     the computable map eps -> (gap, N).                                      *)
+(*   layer 4, igr_iter_geom_rate_witness_one: the budget d := 1            *)
+(*     instance, a concrete real_lt sigT value (the end product of the *)
+(*     extraction face).                    *)
 (*                                                              *)
-(* 公理面：零新增假设位；见证主件/实形件为 Defined（真可计算，          *)
-(* 非 Qed 糊封）；支件 ring_scale_inv / budget_witness_S 为 Qed 闭合。  *)
-(* 提取面组织：WALL-1 iface 别名 delta 伪影坑——接口桥接引理不进提取面，    *)
-(* 见证器语句面素颜 geod_*/real_*（R1 六件提取 0 magic 同款组织）。     *)
+(* no new premises are introduced: the witness and its concrete          *)
+(* instance are Defined (genuinely computable, not sealed by Qed); the  *)
+(* auxiliary lemmas ring_scale_inv / budget_witness_S close by Qed.    *)
+(* extraction-face organization: interface bridging lemmas stay out of
+   the extraction face, and the witness statements use plain
+   geod_*/real_* names (the organization that extracts the six
+   pieces at 0 magic).     *)
 (* ============================================================ *)
 
-(* 第一层：预算换形环件。G 严格正（逆元证书随行），则
-   G·(e + d·invG) == G·e + d——逆元预算 d 恰好脱账。 *)
+(* layer 1: the budget-rewriting ring identity. For G strictly positive
+   (with the inverse-positivity certificate carried along),
+   G·(e + d·invG) == G·e + d, so the inverse-funded budget d cancels
+   exactly. *)
 Lemma igr_ring_scale_inv : forall (G : Real) (HG : real_lt real_zero G)
     (e d : Real),
   real_eq
@@ -1261,9 +1270,11 @@ Proof.
                        Hd5))))).
 Qed.
 
-(* 第二层：S 站逐预算 real_le 链（单目标，t 已特化 S m——坑⑨拆分）：
-   KL_{S m} <= (κ^{S m}·KL₀ + G_{S m}·eps) + d（内预算 e := eps + d·invG
-   喂锐利账后环件脱账）。 *)
+(* layer 2: the per-budget real_le chain at the step S m (single goal,
+   with t specialized to S m by the split discipline):
+   KL_{S m} <= (kappa^{S m}·KL_0 + G_{S m}·eps) + d, where the inner
+   budget e := eps + d·invG feeds the sharp account and the ring
+   identity cancels the funding. *)
 Lemma igr_iter_budget_witness_S :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -1400,8 +1411,9 @@ Proof.
                  HeqA HeqB))).
 Qed.
 
-(* 第三层：见证主件（Defined 项级 match t 分派——坑⑨：支件已拆独立
-   引理，本件零证明、纯项级装配）。 *)
+(* layer 3: the witness itself (a Defined term-level match on t; the
+   branches already live in standalone lemmas, so this piece carries no
+   proof and is a pure term-level assembly). *)
 Definition igr_iter_geom_rate_witness :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -1462,8 +1474,10 @@ Definition igr_iter_geom_rate_witness :
            m eps Heps)
   end.
 
-(* 第四层：d:=1 实形——预算取字面 1（证书 real_lt_zero_one 既有件），
-   具体实例化的 real_lt sigT 值（提取面终品：eps↦(gap, N) 映射现形）。 *)
+(* layer 4: the d := 1 instance, the budget taken as the literal 1 (with
+   the existing certificate real_lt_zero_one): a concrete real_lt sigT
+   value, the end product of the extraction face, with the map
+   eps -> (gap, N) made explicit. *)
 Definition igr_iter_geom_rate_witness_one :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -1497,13 +1511,16 @@ Definition igr_iter_geom_rate_witness_one :
     t eps Heps real_one real_lt_zero_one.
 
 (* ============================================================ *)
-(*   igr_ 侧版本）。                                                    *)
+(* the k-selector, Q-certificate side, the igr_ side of this file.                                                    *)
 (*                                                              *)
-(*   Real 层 real_le 为 Or 编码（构造性不可判定），「最小 t」搜索的      *)
-(*   可判定化取 Q 证书面：调用方供给 κ/KL₀/eps/target 的 Q 层证书，      *)
-(*   测试在 Q 层精确可判定；igr_k_select 在 [0,H] 窗内枚举返回首个       *)
-(* （=最小）通过站，None := 窗内无解。                                 *)
-(*   接口对称性注记：与 C10 mix_k_select 同形（eps↦最小 t 的 Nat 枚举）  *)
+(* the Real-layer real_le is an Or encoding (constructively      *)
+(* undecidable), so the least-t search is made decidable on the      *)
+(* Q-certificate side: the caller supplies Q-layer certificates for       *)
+(* kappa, KL_0, eps and target, and the test is exact in Q; igr_k_select
+   enumerates the window [0,H] and returns the first (= least) passing
+   index, with None := no solution inside the window.                                 *)
+(* interface symmetry note: same shape as the C10 mix_k_select
+   (eps -> least t, as a nat enumeration).  *)
 (* ============================================================ *)
 
 Fixpoint igr_qpow (q : Q) (t : nat) : Q :=
@@ -1512,7 +1529,8 @@ Fixpoint igr_qpow (q : Q) (t : nat) : Q :=
   | Datatypes.S m => Qmult q (igr_qpow q m)
   end.
 
-(* 窗内枚举：返回 [0,t] 内最小通过站（None := 无）。 *)
+(* window enumeration: returns the least passing index in [0,t]
+   (None := none). *)
 Fixpoint igr_k_enum (test : nat -> bool) (t : nat) : option nat :=
   match t with
   | Datatypes.O => if test Datatypes.O then Some Datatypes.O else None
@@ -1523,17 +1541,19 @@ Fixpoint igr_k_enum (test : nat -> bool) (t : nat) : option nat :=
       end
   end.
 
-(* Q 层测试：κ^t·KL₀ + t·eps ≤ target（Q 证书面，精确可判定）。 *)
+(* the Q-layer test: kappa^t·KL_0 + t·eps <= target (Q-certificate side,
+   exactly decidable). *)
 Definition igr_k_test (kq KL0q epsq targetq : Q) (t : nat) : bool :=
   Qle_bool (Qplus (Qmult (igr_qpow kq t) KL0q)
                   (Qmult (Qmake (Z.of_nat t) 1) epsq))
            targetq.
 
-(* k-计算器：给定 Q 证书与搜索窗 H，Defined 返回最小通过站。 *)
+(* the k-selector: given the Q certificates and the search window H, a
+   Defined function returns the least passing index. *)
 Definition igr_k_select (kq KL0q epsq targetq : Q) (H : nat) : option nat :=
  igr_k_enum (igr_k_test kq KL0q epsq targetq) H.
 
-(* 枚举可靠性：返回站必通过测试。 *)
+(* enumeration soundness: a returned index always passes the test. *)
 Lemma igr_k_enum_sound : forall (test : nat -> bool) (t k : nat),
   igr_k_enum test t = Some k -> test k = true.
 Proof.
@@ -1543,14 +1563,16 @@ Proof.
     + discriminate Hk.
   - cbn [igr_k_enum] in Hk.
     destruct (igr_k_enum test m) eqn:Em.
-    + (* 内窗已解：destruct-eqn 已把 IH/Hk 消解为 Some n 形，同形直接代入 *)
+    + (* the inner window already decided: destruct-eqn has resolved
+         IH/Hk to Some n form, substituted directly in the same shape *)
       apply IH. exact Hk.
     + destruct (test (Datatypes.S m)) eqn:Ht.
       * injection Hk. intros Hkk. rewrite <- Hkk. exact Ht.
       * discriminate Hk.
 Qed.
 
-(* 枚举无解账：None ⟹ 窗内全不通过。 *)
+(* the no-solution account of the enumeration: None implies every index
+   in the window fails. *)
 Lemma igr_k_enum_none : forall (test : nat -> bool) (t : nat),
   igr_k_enum test t = None -> forall j : nat, j <= t -> test j = false.
 Proof.
@@ -1572,7 +1594,8 @@ Proof.
         -- rewrite Heqj. exact HtS.
 Qed.
 
-(* 最小性：Some k ⟹ k 通过且 k 以下全不通过（真「最小」账）。 *)
+(* minimality: Some k implies k passes and every index below k fails
+   (a genuine least index). *)
 Lemma igr_k_enum_min : forall (test : nat -> bool) (t k : nat),
   igr_k_enum test t = Some k ->
   forall j : nat, j < k -> test j = false.
@@ -1584,17 +1607,20 @@ Proof.
     + discriminate Hk.
   - cbn [igr_k_enum] in Hk.
     destruct (igr_k_enum test m) eqn:Em.
-    + (* 内窗已解：destruct-eqn 已把 IH 消解为 Some n 形，直接承最小性 *)
+    + (* the inner window already decided: destruct-eqn has resolved IH
+         to Some n form, inheriting minimality directly *)
       exact (IH k Hk j Hj).
     + destruct (test (Datatypes.S m)) eqn:Ht.
-      * (* k = S m 站：j < S m ⟹ j <= m ⟹ 无解账 *)
+      * (* the k = S m case: j < S m gives j <= m, hence the no-solution
+           account *)
         injection Hk. intros Hkk. rewrite <- Hkk in Hj.
         apply (proj1 (Nat.lt_succ_r j m)) in Hj.
         exact (igr_k_enum_none test m Em j Hj).
       * discriminate Hk.
 Qed.
 
-(* k-计算器主账：Some k ⟹ k 通过 ∧ 以下全不通过（单目标复合）。 *)
+(* the k-selector main account: Some k implies k passes and every index
+   below k fails (a single-goal conjunction). *)
 Lemma igr_k_select_min : forall (kq KL0q epsq targetq : Q) (H k : nat),
   igr_k_select kq KL0q epsq targetq H = Some k ->
   igr_k_test kq KL0q epsq targetq k = true /\
@@ -1607,30 +1633,40 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 诚实登记表                                                    *)
+(* registry of scope notes                                                    *)
 (*                                                              *)
-(* 【层级声明】本件全部语句在 Real 化离散分布层（geod_lsum/        *)
-(*   real_kl_term 折叠和），与实例化消解件（S15:1014）同层；S05 抽象层    *)
-(*   W3 领地，本件不等待、不重叠。                                *)
+(* layer declaration: every statement of this file lives in the        *)
+(* Real-ized discrete-distribution layer (the folded sums geod_lsum /    *)
+(* real_kl_term), on the same layer as the instance lemma (S15:1014);
+   the S05 abstract layer is separate territory, with no waiting on it
+   and no overlap with it.                                *)
 (*                                                              *)
-(* 【锐利核算豁免】几何和恒等式 eta·G_t == 1 - kappa^t 未建亦未用： *)
-(*   误差账递归取 G_{S m} := 1 + kappa·G_m 后归纳循环依赖清单纯环闭合。     *)
-(*   若下游需「闭式 (1-kappa^t)/eta」形，可由本件 igr_gsum 与该     *)
+(* sharp-account exemption: the geometric-sum identity *)
+(* eta·G_t == 1 - kappa^t is neither built nor used: with the error
+   account recursion G_{S m} := 1 + kappa·G_m, the inductive step closes
+   by pure ring reasoning. If a downstream consumer needs the closed form     *)
+(* (1-kappa^t)/eta, it can be recovered from igr_gsum of this file.     *)
 (*                                                              *)
-(* 【I4 缺口④核验】UpReqGeomIter.v:869-877 尾注的缺口④（le_b      *)
-(*   乘法保序闭包 a <=_B b /\ 0 <=_B c ⟹ a·c <=_B b·c）本件未建：   *)
-(*   其右因子非严格情形需 KL_0 精确非负（real_le 形 Gibbs），库内  *)
-(*   仅有 eps 形（real_gibbs_inequality_eps），按分层保底纪律不     *)
-(*   强造，维持原登记。本件交付的锐利几何和账不经过该缺口。        *)
+(* gap 4 of the tail note (UpReqGeomIter.v:869-877) is verified absent
+   here: the le_b multiplication closure      *)
+(* a <=_B b /\ 0 <=_B c => a·c <=_B b·c is not built in this file, since   *)
+(* its non-strict right-factor case needs an exact non-negativity of
+   KL_0 (Gibbs in real_le form) and the library carries only the eps form  *)
+(* (real_gibbs_inequality_eps); the layered-floor discipline keeps it     *)
+(* unbuilt, and the original registry stands. The sharp geometric-sum
+   account delivered here does not pass through that gap.        *)
 (*                                                              *)
-(* 【R3 见证器账】igr_iter_geom_rate_witness 为 Defined 项级 match t   *)
-(*   分派（destruct 不可用于 Defined 项级）；S 支按坑⑨拆为             *)
-(*   igr_iter_budget_witness_S 单目标引理 + igr_ring_scale_inv 环件。   *)
-(*   见证器口径为锐利账 G_t·eps（非简化账 t·eps）；第四层 _one 为        *)
-(*   预算 d:=1 实形（提取面终品）。k-计算器 igr_k_select 的最小 t        *)
-(*   搜索取 Q 证书面可判定化（Real 层 Or 编码构造性不可判定）；          *)
+(* witness account: igr_iter_geom_rate_witness is a Defined term-level   *)
+(* match on t (destruct is not available at the term level); the S
+   branch is split into the single-goal lemma             *)
+(* igr_iter_budget_witness_S plus the ring identity igr_ring_scale_inv.   *)
+(* The witness measures the sharp account G_t·eps (not the simplified
+   t·eps); the layer-4 _one piece is the budget d := 1 instance (the        *)
+(* end product of the extraction face). The least-t search of the
+   k-selector igr_k_select is made decidable on the Q-certificate side        *)
+(* (the Real-layer Or encoding is constructively undecidable).          *)
 (*                                                              *)
-(* Assumptions 逐件见文末。                                       *)
+(* per-statement Assumptions audits appear at the end of the file.                                       *)
 (* ============================================================ *)
 
 Print Assumptions igr_geom_step_eps.

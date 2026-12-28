@@ -1,11 +1,30 @@
 (* ==========================================================================)
-   Arch_GibbsA_01.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：gK、gdst、gomd、pi_boltzmann、ga_pi_boltzmann_norm、ga_boltzmann_fixed、ga_titer_fixed、ga_attractor_contraction、ga2_rt。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
-
+   Arch_GibbsA_01.v -- statement-family aggregation and instantiated
+   carriers.
+   Mission. this file formalizes the statement family gK, gdst, gomd,
+   pi_boltzmann, ga_pi_boltzmann_norm, ga_boltzmann_fixed, ga_titer_fixed,
+   ga_attractor_contraction, ga2_rt.
+   Dependencies. the library modules listed in this file's Require
+   declarations.
+   References. UpTVDoeblin (TVDStar variable face, tvd_K / tvd_dstar /
+   tv_titer iterator), UpReqSteadyThermo (RealThermoSteady carrier slots,
+   steady-state chain), UpReqAlign2 (Req2AlignCore summation interface;
+   this world's req2_pos_dist/req2_rel_ent at lines 96/108), UpReqPPOPlain
+   (rpl_sum_le shape), S04 (gibbs_pointwise), UpReqU2.v:359 (KLE slot
+   statement, Main tree). interface alignment per SigMigrate_core
+   precedent (field-wise Abbreviation vernacular, Notation shell
+   removed): the Section GibbsAssembly binder pair
+   (R : Set)(RIS : RealInterfaceEnhancedSetoid R) is adapted away to this
+   world's argument-less RealInterfaceEnhancedSetoid on the global Real
+   carrier (S07_RealSetoidExpLog.v:8696/9420), each consumed field
+   anchored to its instance twin, the req2_* calls drop the binding
+   arguments R RIS, statement names and proof bodies verbatim.
+   Constructivity. every proof closes by Qed, zero outstanding proof
+   obligations, no classical logic; statements carried at the Set level,
+   zero Prop leakage.
+   Build. Rocq 9.1, direct coqc -native-compiler no -q -Q . "" under the
+   cpu_guard load cap; .vo magic [436f7121 000160bc].
+ ========================================================================== *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -26,12 +45,13 @@ Require Import UpReqSteadyThermo.
 Require Import UpReqAlgebra.
 Require Import UpReqAlign2.
 
-(* ================= §1 gK 族 ================= *)
-(* Section GibbsAttr：离散状态世界 + Gibbs 核 + Boltzmann 载体        *)
-(* （A 件 TVDStar 变量面 + B 件 RealThermoSteady 载体槽，两桥并轨）   *)
+(* ================= section 1: the gK family ================= *)
+(* Section GibbsAttr: a discrete state world + Gibbs kernel + a Boltzmann *)
+(* carrier, the TVDStar variable face and the RealThermoSteady carrier    *)
+(* slots joined in one section.                                           *)
 Section GibbsAttr.
 
-(* ---- A 件（UpTVDoeblin TVDStar）变量面 ---- *)
+(* ---- the UpTVDoeblin TVDStar variable face ---- *)
 Variable states : list (list Real).
 Variable n_pos : real_lt real_zero (real_of_nat (length states)).
 Variable Ttemp : Real.
@@ -42,43 +62,50 @@ Variable z : list Real -> list Real -> Real.
 Variable z_lo : forall i j : list Real, real_le (real_opp gamma) (z i j).
 Variable z_hi : forall i j : list Real, real_le (z i j) gamma.
 
-(* 诚实接口（A 件同位前提）：|Σf| ≤ Σ|f|（list 版） *)
+(* honest interface (the UpTVDoeblin same-position premise):
+   |Σf| ≤ Σ|f| in the list form *)
 Variable Labs : forall f : list Real -> Real,
   real_le (real_abs (real_list_sum (list Real) f states))
           (real_list_sum (list Real) (fun w : list Real => real_abs (f w)) states).
 
-(* ---- Gibbs 核（A 件 tvd_K 实例）与显式率（tvd_dstar 实例）---- *)
+(* ---- the Gibbs kernel (the tvd_K instance) and the explicit rate
+   (the tvd_dstar instance) ---- *)
 Definition gK (i j : list Real) : Real :=
   tvd_K states n_pos Ttemp Ttemp_pos z i j.
 Definition gdst : Real := tvd_dstar Ttemp Ttemp_pos gamma.
 Definition gomd : Real := tv_omd (tvd_dstar Ttemp Ttemp_pos gamma).
 
-(* ---- B 件（UpReqSteadyThermo RealThermoSteady）载体槽 ---- *)
+(* ---- the UpReqSteadyThermo RealThermoSteady carrier slots ---- *)
 Variable energy : list Real -> Real.
 Variable Dcap : Real.
 Variable Dcap_pos : real_lt real_zero Dcap.
 Variable Zr : Real.
 Variable Zr_pos : real_lt real_zero Zr.
 
-(* Boltzmann 分布（B 件载体实例化到 list Real 枚举世界） *)
+(* Boltzmann distribution: the carrier instantiated on the list Real
+   enumeration world *)
 Definition pi_boltzmann : list Real -> Real :=
   real_boltzmann_prob (list Real) energy Dcap Dcap_pos Zr Zr_pos.
 
-(* 诚实接口（B 件同位前提一）：partition 条件
-   Z == Σ e^{−E/T}（real_partition_condition 的枚举和实例形） *)
+(* honest interface (first UpReqSteadyThermo same-position premise): the
+   partition condition Z == Σ e^{−E/T}, the enumerated-sum instance form
+   of real_partition_condition *)
 Variable part_cond : real_eq Zr
   (real_list_sum (list Real)
      (fun s : list Real =>
         real_exp_neg (real_mult (real_inv_pos Dcap Dcap_pos) (energy s)))
      states).
 
-(* 诚实接口（B 件同位前提二）：detailed balance（核 = Gibbs 核 gK）
-   π(s)·K(s,s') == π(s')·K(s',s)（real_detailed_balance 实例形） *)
+(* honest interface (second UpReqSteadyThermo same-position premise):
+   detailed balance with the kernel equal to the Gibbs kernel gK:
+   π(s)·K(s,s') == π(s')·K(s',s), the instance form of
+   real_detailed_balance *)
 Variable dbalance : forall s s' : list Real,
   real_eq (real_mult (pi_boltzmann s) (gK s s'))
           (real_mult (pi_boltzmann s') (gK s' s)).
 
-(* ① π 是分布：Σπ == 1（partition 条件实例化消解；B 件归一化闭合件）       *)
+(* (1) π is a distribution: Σπ == 1, closed by instantiating the partition *)
+(*   premise; the normalization piece of the UpReqSteadyThermo instance.   *)
 Lemma ga_pi_boltzmann_norm :
   real_eq (real_list_sum (list Real) pi_boltzmann states) real_one.
 Proof.
@@ -91,8 +118,9 @@ Proof.
                       (real_mult (real_inv_pos Dcap Dcap_pos) (energy s)))
                  states))
            real_one).
-  - (* Σ(inv Z·unnorm) == inv Z·Σ unnorm（real_list_sum_linear；
-       LHS 与 Σπ 定义等价——pi_boltzmann 逐点即该乘积项） *)
+  - (* Σ(inv Z·unnorm) == inv Z·Σ unnorm by real_list_sum_linear; the
+       left side is termwise the Σπ defining sum, since pi_boltzmann is
+       pointwise exactly that product term. *)
     exact (real_list_sum_linear (list Real) (real_inv_pos Zr Zr_pos)
              (fun s : list Real =>
                 real_exp_neg (real_mult (real_inv_pos Dcap Dcap_pos) (energy s)))
@@ -124,19 +152,23 @@ Proof.
       * exact (real_inv_pos_correct Zr Zr_pos).
 Qed.
 
-(* ② 小连接件：B 件稳态五步链本载体重演 ⟹ π 是 tv_step 不动点        *)
-(*   Σ_{s'} π(s')·K(s',s) == π(s)（逐点）——即 A 件迭代器的不动点形。  *)
+(* (2) a small connective piece: replaying the steady-state five-step    *)
+(*   chain of the UpReqSteadyThermo instance on this carrier gives π a   *)
+(*   fixed point of tv_step: Σ_{s'} π(s')·K(s',s) == π(s) pointwise, the *)
+(*   fixed-point form of the UpTVDoeblin iterator.                       *)
 Theorem ga_boltzmann_fixed : forall s : list Real,
   real_eq (tv_step states gK pi_boltzmann s) (pi_boltzmann s).
 Proof.
   intro s.
   unfold tv_step.
-  (* 段①：逐点 detailed balance 换轴（实参序 (w s)，B 件绑定序纪律） *)
+  (* stage 1: exchange the axes by the pointwise detailed balance; the
+     argument order (w s) follows the UpReqSteadyThermo binding order. *)
   assert (Hdb : forall w : list Real,
            real_eq (real_mult (pi_boltzmann w) (gK w s))
                    (real_mult (pi_boltzmann s) (gK s w))).
   { intro w. exact (dbalance w s). }
-  (* 段②：求和外延壳（real_list_sum_ext 迁移段①逐点形） *)
+  (* stage 2: the extensional sum shell, real_list_sum_ext lifting the
+     stage-1 pointwise form. *)
   assert (Hext : real_eq
            (real_list_sum (list Real)
               (fun w : list Real => real_mult (pi_boltzmann w) (gK w s)) states)
@@ -146,7 +178,7 @@ Proof.
              (fun w : list Real => real_mult (pi_boltzmann w) (gK w s))
              (fun w : list Real => real_mult (pi_boltzmann s) (gK s w))
              states Hdb). }
-  (* 段③：线性提取 π(s)（real_list_sum_linear） *)
+  (* stage 3: linear extraction of π(s) by real_list_sum_linear. *)
   assert (Hlin : real_eq
            (real_list_sum (list Real)
               (fun w : list Real => real_mult (pi_boltzmann s) (gK s w)) states)
@@ -154,12 +186,14 @@ Proof.
               (real_list_sum (list Real) (fun w : list Real => gK s w) states))).
   { exact (real_list_sum_linear (list Real) (pi_boltzmann s)
              (fun w : list Real => gK s w) states). }
-  (* 段④：核行归一化（tvd_K_row 于 gK 行形，delta/eta 换形直取） *)
+  (* stage 4: kernel row normalization, tvd_K_row on the gK row form,
+     read off directly up to delta/eta conversion. *)
   assert (Hnorm : real_eq
            (real_list_sum (list Real) (fun w : list Real => gK s w) states)
            real_one).
   { exact (tvd_K_row states n_pos Ttemp Ttemp_pos z s). }
-  (* 段⑤：ext/linear 链接 + π(s)·1 == π(s)（mult_compat 对角闭合） *)
+  (* stage 5: the ext/linear chain joined, then π(s)·1 == π(s) closed on
+     the diagonal by mult_compat. *)
   apply (real_eq_trans
            (real_list_sum (list Real)
               (fun w : list Real => real_mult (pi_boltzmann w) (gK w s)) states)
@@ -187,15 +221,17 @@ Proof.
     + exact (real_mult_one (pi_boltzmann s)).
 Qed.
 
-(* ③ 不动点沿 A 件迭代器传播：K·π == π ⟹ Kⁿ·π == π（逐点）           *)
+(* (3) the fixed point propagates along the UpTVDoeblin iterator:         *)
+(*   K·π == π gives Kⁿ·π == π, pointwise.                                 *)
 Theorem ga_titer_fixed : forall (n : nat) (s : list Real),
   real_eq (tv_titer states gK n pi_boltzmann s) (pi_boltzmann s).
 Proof.
   intro n. induction n as [| n IH]; intro s.
-  - (* n = 0：tv_titer 0 π ≡ π *)
+  - (* n = 0: tv_titer 0 π ≡ π, judgmentally. *)
     apply real_eq_refl.
-  - (* n+1：tv_titer(S n) π ≡ tv_step(K, tv_titer n π)；
-       求和外延（逐点 IH）+ 不动点假设两步链闭合 *)
+  - (* n+1: tv_titer (S n) π ≡ tv_step (K, tv_titer n π); extensionality
+       of the sum (the pointwise IH) plus the fixed-point premise close
+       the two-step chain. *)
     apply (real_eq_trans
              (tv_step states gK (tv_titer states gK n pi_boltzmann) s)
              (tv_step states gK pi_boltzmann s)
@@ -214,17 +250,20 @@ Proof.
     + exact (ga_boltzmann_fixed s).
 Qed.
 
-(* ④ 主定理：Gibbs/Boltzmann 吸引性（规格文件「≤ ω^k·TV(μ,π) 形」支）     *)
-(*   对一切 n：TV(Kⁿ·μ, π) ≤ (1 − e^{−2γ/T})ⁿ·TV(μ,π)               *)
-(*   证明 = A 件 tvd_dstar_iter_contraction（ν := π）+ ③ 不动点       *)
-(*   传播 + TV 泛函逐点外延运输。                                    *)
+(* (4) main theorem: Gibbs/Boltzmann attractiveness, backing the          *)
+(*   spec-file bound of the form TV(Kⁿ·μ, π) ≤ ω^k·TV(μ,π): for every n,  *)
+(*   TV(Kⁿ·μ, π) ≤ (1 − e^{−2γ/T})ⁿ·TV(μ,π).                              *)
+(*   proof = the UpTVDoeblin tvd_dstar_iter_contraction at ν := π, plus   *)
+(*   the fixed-point propagation of (3), plus pointwise extensional       *)
+(*   transport of the TV functional.                                      *)
 Theorem ga_attractor_contraction : forall (n : nat) (mu : list Real -> Real),
   real_eq (real_list_sum (list Real) mu states) real_one ->
   real_le (tv_doeblin states (tv_titer states gK n mu) pi_boltzmann)
           (real_mult (tv_rpow gomd n) (tv_doeblin states mu pi_boltzmann)).
 Proof.
   intros n mu Hmu.
-  (* 步 1：TV 泛函运输——第二槽 Kⁿ·π 换成 π（逐点 abs 外延） *)
+  (* step 1: transport of the TV functional; the second slot Kⁿ·π is
+     replaced by π (pointwise abs extensionality). *)
   assert (HeqTV : real_eq
            (tv_doeblin states (tv_titer states gK n mu) pi_boltzmann)
            (tv_doeblin states (tv_titer states gK n mu)
@@ -269,7 +308,8 @@ Proof.
                         (tv_titer states gK n pi_boltzmann s)
                         (real_eq_refl (tv_titer states gK n mu s))
                         (real_eq_sym _ _ (ga_titer_fixed n s)))))). }
-  (* 步 2：A 件主定理于 ν := π 实例化消解，步 1 之链接之 *)
+  (* step 2: the UpTVDoeblin main theorem instantiated at ν := π, linked
+     through step 1. *)
   apply (real_le_trans
            (tv_doeblin states (tv_titer states gK n mu) pi_boltzmann)
            (tv_doeblin states (tv_titer states gK n mu)
@@ -283,22 +323,75 @@ Qed.
 
 End GibbsAttr.
 
-(* G4 审计口（≥1 条，全 Closed 预期）                                *)
+(* audit ports (>= 1, all expected Closed): *)
 Print Assumptions ga_boltzmann_fixed.
 Print Assumptions ga_titer_fixed.
 Print Assumptions ga_attractor_contraction.
-(* ================= §2 ga2_rt 族 ================= *)
+(* ================= section 2: the ga2_rt family ================= *)
 Import RealInterfaceEnhancedMod.
+(* interface alignment per SigMigrate_core precedent (field-wise
+   Abbreviation vernacular, Notation shell removed): this tree's
+   RealInterfaceEnhancedSetoid is the argument-less Class on the global
+   Real carrier (S07_RealSetoidExpLog.v:8696) with the global Instance
+   RealEnhancedReal, so the Main-tree binder pair
+   Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}. is removed;
+   each consumed interface field is anchored by a transparent
+   abbreviation to the concrete twin assigned by that instance
+   (S07_RealSetoidExpLog.v:9420ff), so the statement face elaborates on
+   the concrete real_* operations and extracts Obj.magic-free.  the
+   req2_* calls drop the binding arguments R RIS accordingly;
+   statement names and proof bodies are verbatim unchanged apart from
+   the dropped binding arguments. *)
+Abbreviation R := Real.
+Abbreviation req := real_eq.
+Abbreviation req_refl := real_eq_refl.
+Abbreviation req_sym := real_eq_sym.
+Abbreviation req_trans := real_eq_trans.
+Abbreviation zero := real_zero.
+Abbreviation one := real_one.
+Abbreviation plus := real_plus.
+Abbreviation mult := real_mult.
+Abbreviation opp := real_opp.
+Abbreviation lt := real_lt.
+Abbreviation le := real_le.
+Abbreviation req_plus_compat := RealSetoid.real_eq_plus_compat_adapt.
+Abbreviation req_mult_compat := RealSetoid.real_eq_mult_compat_adapt.
+Abbreviation req_opp_compat := RealSetoid.real_eq_opp_compat.
+Abbreviation plus_assoc := real_plus_assoc.
+Abbreviation plus_comm := real_plus_comm.
+Abbreviation plus_zero := real_plus_zero.
+Abbreviation plus_opp := real_plus_opp.
+Abbreviation mult_assoc := real_mult_assoc.
+Abbreviation mult_one := real_mult_one.
+Abbreviation distrib := real_distrib.
+Abbreviation le_refl := real_le_refl.
+Abbreviation le_id_l := RealSetoid.real_le_id_l.
+Abbreviation le_id_r := RealSetoid.real_le_id_r.
+Abbreviation lt_le_iff := RealSetoid.real_lt_le_iff_req.
+Abbreviation inv_pos := real_inv_pos.
+Abbreviation inv_pos_correct := real_inv_pos_correct.
+Abbreviation one_pos := real_lt_zero_one.
+Abbreviation le_plus_compat := real_le_plus_compat.
+Abbreviation mult_positive := real_mult_positive.
+Abbreviation opp_le_compat := real_opp_le_compat.
+Abbreviation inv_pos_pos := real_inv_pos_pos.
+Abbreviation log := real_log.
+Abbreviation log_mult := real_log_mult.
+Abbreviation log_one := real_log_one.
+Abbreviation log_le_linear_eps :=
+  (fun x Hx eps Hepspos => real_log_le_linear_eps x eps Hx Hepspos).
 
 Section GibbsAssembly.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 
-(* ---- 求和对接面（UpReqAlign2 Req2AlignCore 同位；本件使用 ext/add/linear    *)
-(*   + le 单调槽 ga2_sum_le（UpReqPPOPlain rpl_sum_le 同形）。sum_pos 与       *)
-(*   log_inv_exp_neg_req 零使用，诚实剪除（出节参面登记）。                    *)
-(*   注意：UpReqAlign2 原节无 le 单调槽——本件增补位，喂定时由实例侧供给）。      *)
+(* ---- summation interface (same position as UpReqAlign2 Req2AlignCore;  *)
+(*   this file uses ext/add/linear plus the le-monotone slot ga2_sum_le,  *)
+(*   of the UpReqPPOPlain rpl_sum_le shape). sum_pos and                  *)
+(*   log_inv_exp_neg_req stay unused, an honest pruning declared on the   *)
+(*   section binder face. note: the original UpReqAlign2 section has no   *)
+(*   le-monotone slot; this file adds the slot, supplied by the instance  *)
+(*   side at use time.                                                    *)
 Variable sumf : (S -> R) -> R.
 Hypothesis ga2_sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
@@ -314,7 +407,8 @@ Hypothesis ga2_log_req_compat :
   forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
     req x y -> req (log x Hx) (log y Hy).
 
-(* ---- 节内组合器（隐式参版，避 elaborator 占位序坑） ---- *)
+(* ---- in-section combinators, implicit-argument form to dodge the
+   elaborator placeholder-order pitfall ---- *)
 Definition ga2_rt {x y z : R} (H1 : req x y) (H2 : req y z) : req x z :=
   req_trans x y z H1 H2.
 Definition ga2_le_id_l {a b c : R} (H1 : req a b) (H2 : le b c) : le a c :=
@@ -322,7 +416,8 @@ Definition ga2_le_id_l {a b c : R} (H1 : req a b) (H2 : le b c) : le a c :=
 Definition ga2_le_id_r {a b c : R} (H1 : req b c) (H2 : le a b) : le a c :=
   le_id_r a b c H1 H2.
 
-(* ---- 节内辅件 1：opp one 乘法归一（req_opp_mult_r + mult_one 两步） ---- *)
+(* ---- in-section auxiliary 1: normalization of the opp one product, the
+   two steps req_opp_mult_r + mult_one ---- *)
 Lemma ga2_mopp_one : forall x : R, req (mult (opp one) x) (opp x).
 Proof.
   intro x.
@@ -335,8 +430,9 @@ Proof.
   exact (req_trans (mult (opp one) x) (opp (mult one x)) (opp x) H1 H3).
 Qed.
 
-(* ---- 节内辅件 2（点态核，S04 gibbs_pointwise 的 req2 面重演）：             *)
-(*   p·(1 − q/p − eps) ≤ p·(log p − log q)，逐点 s。                          *)
+(* ---- in-section auxiliary 2 (the pointwise kernel, the req2-face       *)
+(*   replay of the S04 gibbs_pointwise inequality):                       *)
+(*   p·(1 − q/p − eps) ≤ p·(log p − log q), pointwise in s.               *)
 Lemma ga2_ptw_le :
   forall (p q : S -> R) (eps : R) (s : S)
          (Hps : lt zero (p s)) (Hqs : lt zero (q s)),
@@ -355,7 +451,8 @@ Proof.
                          (mult_positive (q s) (inv_pos (p s) Hps) Hqs (inv_pos_pos (p s) Hps)))
                     (plus (log (q s) Hqs) (log (inv_pos (p s) Hps) (inv_pos_pos (p s) Hps))))
     by exact (log_mult (q s) (inv_pos (p s) Hps) Hqs (inv_pos_pos (p s) Hps)).
-  (* log(1/p) ≡ −log p（inv_pos_correct 归一 + log 论证换底 + 取消件） *)
+  (* log(1/p) ≡ −log p: normalization by inv_pos_correct, change of the
+     log argument, then cancellation. *)
   assert (Hlip : req (log (inv_pos (p s) Hps) (inv_pos_pos (p s) Hps))
                      (opp (log (p s) Hps))).
   { assert (Ha : req (log (mult (p s) (inv_pos (p s) Hps))
@@ -403,7 +500,8 @@ Proof.
     by exact (opp_le_compat (plus (log (q s) Hqs) (opp (log (p s) Hps)))
                             (plus (plus (mult (q s) (inv_pos (p s) Hps)) (opp one)) eps)
                             H4).
-  (* 右肢形归一：opp (plus (log q) (opp (log p))) ≡ req_minus (log p) (log q) *)
+  (* right-arm shape normalization:
+     opp (plus (log q) (opp (log p))) ≡ req_minus (log p) (log q) *)
   assert (H6 : req (opp (plus (log (q s) Hqs) (opp (log (p s) Hps))))
                    (req_minus (log (p s) Hps) (log (q s) Hqs))).
   { assert (r1 : req (opp (plus (log (q s) Hqs) (opp (log (p s) Hps))))
@@ -425,8 +523,10 @@ Proof.
   assert (H8 : le (mult (p s) (opp (plus (plus (mult (q s) (inv_pos (p s) Hps)) (opp one)) eps)))
                   (mult (p s) (req_minus (log (p s) Hps) (log (q s) Hqs))))
     by exact (req_le_mult_compat_r (p s) _ _ Hle0 H7).
-  (* 左肢值归一：p·opp(1 − q/p + eps) ≡ plus p (opp (plus q (p·eps)))
-     （inv_pos_correct 约分 q/p·p = q + distrib/opp 分配律，req 代数链） *)
+  (* left-arm value normalization:
+     p·opp(1 − q/p + eps) ≡ plus p (opp (plus q (p·eps))), via
+     inv_pos_correct reducing q/p·p = q and the distrib/opp algebra in
+     req *)
   assert (H9 : req (mult (p s) (opp (plus (plus (mult (q s) (inv_pos (p s) Hps)) (opp one)) eps)))
                    (plus (p s) (opp (plus (q s) (mult (p s) eps))))).
   { assert (d1 : req (plus (plus (mult (q s) (inv_pos (p s) Hps)) (opp one)) eps)
@@ -555,15 +655,18 @@ Proof.
           H8).
 Qed.
 
-(* ---- 主件：req2_gibbs_inequality 组装（norm 参数位面 + eps 见证形出口） ----
-   出口结论 le zero (plus KL eps)：KL 项 = @req2_rel_ent R RIS S sumf p q Hp Hq
-   （与 UpReqU2.v:359 槽语句的 KLE 项 δ 透明逐字同体）。 *)
+(* ---- main piece: the req2_gibbs_inequality assembly (norm at the
+   argument face, exit in the witnessed eps form). the exit conclusion is
+   le zero (plus KL eps), with the KL term = @req2_rel_ent S sumf
+   p q Hp Hq, term-for-term the same body as this world's KLE slot
+   definition at UpReqAlign2.v:108 (the UpReqU2.v:359 slot of the Main
+   tree), transparent up to delta. *)
 Lemma ga2_gibbs_eps :
   forall (p q : S -> R)
-         (Hp : @req2_pos_dist R RIS S p) (Hq : @req2_pos_dist R RIS S q)
+         (Hp : @req2_pos_dist S p) (Hq : @req2_pos_dist S q)
          (Hnp : req (sumf p) one) (Hnq : req (sumf q) one) (eps : R),
     lt zero eps ->
-    le zero (plus (@req2_rel_ent R RIS S sumf p q Hp Hq) eps).
+    le zero (plus (@req2_rel_ent S sumf p q Hp Hq) eps).
 Proof.
   intros p q Hp Hq Hnp Hnq eps Heps.
   assert (Hptw : forall s : S,
@@ -574,7 +677,8 @@ Proof.
                     (sumf (fun s => mult (p s)
                               (req_minus (log (p s) (Hp s)) (log (q s) (Hq s))))))
     by exact (ga2_sum_le _ _ Hptw).
-  (* 求和代数：ΣG ≡ opp eps（norm 零和 + 线性 + opp one 缩放） *)
+  (* summation algebra: ΣG ≡ opp eps, from the zero norm sum, linearity,
+     and the opp one scaling. *)
   assert (Tr : req (sumf (fun s => plus (p s) (opp (plus (q s) (mult (p s) eps)))))
                    (opp eps)).
   { assert (T1 : req (sumf (fun s => plus (p s) (opp (plus (q s) (mult (p s) eps)))))
@@ -667,45 +771,46 @@ Proof.
             eps eps HD (le_refl eps)).
 Qed.
 
-(* ---- 出口孪生：le (opp eps) KL 形（使用侧夹逼常用向；req 群归一） ---- *)
+(* ---- exit twin: the le (opp eps) KL form, the direction commonly used
+   for squeezing at use sites; normalization in the req group ---- *)
 Corollary ga2_gibbs_eps_opps :
   forall (p q : S -> R)
-         (Hp : @req2_pos_dist R RIS S p) (Hq : @req2_pos_dist R RIS S q)
+         (Hp : @req2_pos_dist S p) (Hq : @req2_pos_dist S q)
          (Hnp : req (sumf p) one) (Hnq : req (sumf q) one) (eps : R),
     lt zero eps ->
-    le (opp eps) (@req2_rel_ent R RIS S sumf p q Hp Hq).
+    le (opp eps) (@req2_rel_ent S sumf p q Hp Hq).
 Proof.
   intros p q Hp Hq Hnp Hnq eps Heps.
   assert (Step1 : le (plus zero (opp eps))
-                     (plus (plus (@req2_rel_ent R RIS S sumf p q Hp Hq) eps)
+                     (plus (plus (@req2_rel_ent S sumf p q Hp Hq) eps)
                            (opp eps)))
     by exact (le_plus_compat zero
-                             (plus (@req2_rel_ent R RIS S sumf p q Hp Hq) eps)
+                             (plus (@req2_rel_ent S sumf p q Hp Hq) eps)
                              (opp eps) (opp eps)
                              (ga2_gibbs_eps p q Hp Hq Hnp Hnq eps Heps)
                              (le_refl (opp eps))).
-  assert (Step3 : req (plus (plus (@req2_rel_ent R RIS S sumf p q Hp Hq) eps)
+  assert (Step3 : req (plus (plus (@req2_rel_ent S sumf p q Hp Hq) eps)
                             (opp eps))
-                     (@req2_rel_ent R RIS S sumf p q Hp Hq)).
+                     (@req2_rel_ent S sumf p q Hp Hq)).
   { exact (ga2_rt
-            (req_sym (plus (@req2_rel_ent R RIS S sumf p q Hp Hq)
+            (req_sym (plus (@req2_rel_ent S sumf p q Hp Hq)
                            (plus eps (opp eps)))
-                     (plus (plus (@req2_rel_ent R RIS S sumf p q Hp Hq) eps)
+                     (plus (plus (@req2_rel_ent S sumf p q Hp Hq) eps)
                            (opp eps))
-                     (plus_assoc (@req2_rel_ent R RIS S sumf p q Hp Hq) eps (opp eps)))
+                     (plus_assoc (@req2_rel_ent S sumf p q Hp Hq) eps (opp eps)))
             (ga2_rt
-              (req_plus_compat (@req2_rel_ent R RIS S sumf p q Hp Hq)
-                (@req2_rel_ent R RIS S sumf p q Hp Hq) (plus eps (opp eps)) zero
-                (req_refl (@req2_rel_ent R RIS S sumf p q Hp Hq)) (plus_opp eps))
-              (plus_zero (@req2_rel_ent R RIS S sumf p q Hp Hq)))). }
+              (req_plus_compat (@req2_rel_ent S sumf p q Hp Hq)
+                (@req2_rel_ent S sumf p q Hp Hq) (plus eps (opp eps)) zero
+                (req_refl (@req2_rel_ent S sumf p q Hp Hq)) (plus_opp eps))
+              (plus_zero (@req2_rel_ent S sumf p q Hp Hq)))). }
   exact (le_id_l (opp eps) (plus zero (opp eps))
-                 (@req2_rel_ent R RIS S sumf p q Hp Hq)
+                 (@req2_rel_ent S sumf p q Hp Hq)
                  (req_sym (plus zero (opp eps)) (opp eps)
                           (req_plus_zero_l (opp eps)))
                  (le_id_r (plus zero (opp eps))
-                          (plus (plus (@req2_rel_ent R RIS S sumf p q Hp Hq) eps)
+                          (plus (plus (@req2_rel_ent S sumf p q Hp Hq) eps)
                                 (opp eps))
-                          (@req2_rel_ent R RIS S sumf p q Hp Hq) Step3 Step1)).
+                          (@req2_rel_ent S sumf p q Hp Hq) Step3 Step1)).
 Qed.
 
 End GibbsAssembly.

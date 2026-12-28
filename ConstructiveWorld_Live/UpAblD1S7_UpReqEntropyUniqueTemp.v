@@ -1,43 +1,30 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   uabd1s7_eut_pack9_supplied（原 L59，1 句玩具证）                     *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 上方 ToyR 头注所记「仅将文末清单所列定理之证明体替换为玩具证」，经 *)
-(* 恒等守恒——清单所列 1 槽证明体与 Main 现版原件逐字同文（刀体＝原体， *)
-(* ============================================================ *)
-
-(* ============================================================ *)
-(* UpAblD1S7_UpReqEntropyUniqueTemp.v —— FA-D1S7 数据供给大封装四梯 件②        *)
-(*                                                              *)
-(* 辖区：UpReqEntropyUniqueTemp.v Section RealEntropyUniqueTemp（L127 起）全 9 槽 *)
-(*   S:128｜real_sum_over_S:129｜real_sum_pos_preserved:130｜                    *)
-(*   real_sum_over_S_ext:133｜real_sum_over_S_linear:135｜                       *)
-(*   real_sum_over_S_add:138｜T:141｜T_pos:142｜energy:143                        *)
-(*   （Live_X 副本与 ConstructiveWorld-Main 正册 md5 同代                         *)
-(*    登记册登记值，零代际漂移）                             *)
-(* 扩槽登记：real_sum_pos_preserved（L130）属 判例组 sum_pos 槽家族            *)
-(*   （fa57_sum_carrier_realizes@fa57_ext:63 直接匹配先例，D1-⑤ S3 批同族），         *)
-(*   本件按「扩槽不重立」处置——单点载体直取形供给，不另立源版本证。                 *)
-(*   零 Require 源版本（防 P3S1 坑1 混代际 .vo 地雷）。                             *)
-(*                                                              *)
-(* 形态：P2S1/S4 封装记录型先例（槽语句逐字入包）＋实例供给申报形。               *)
-(* 实例供给：S:=unit（单点态空间）｜求和载体:=fun f => f tt（单点求和）｜          *)
-(*   T:=real_one（T_pos 一行直接匹配 real_lt_zero_one@S07:6937）｜energy:=零函数。    *)
-(*   单点载体下 pos/ext 供给肢＝依存位直取（H tt）；linear/add 供给肢＝           *)
-(*   real_eq_refl 一行——机械位平凡性实测兑现。                                   *)
-(*                                                              *)
-(* 分级（禁注水如实申报）：9 槽全部 T·数据/接口供给级——普查注记「接口实例位/      *)
-(*   （eut_pack9_supplied 一件喂定 9 槽），不逐槽计战果。                         *)
-(*                                                              *)
-(* 依赖：CW_ConstructiveWorld_219（S02 序与环律／S07 指零器，只读依存）；         *)
-(*   零 git、零注册面增量。                                                      *)
-(* 四检留痕：Live_X/attn/logs/g{1..4}-UpAblD1S7_*.{log,exit}                     *)
-(* ============================================================ *)
+(* UpAblD1S7_UpReqEntropyUniqueTemp.v -- data-supply pack, entropy and temperature. *)
+(*                                                                                  *)
+(* Mission. Carry verbatim the statement face of a data-supply bundle over an       *)
+(*   abstract carrier S: a summation functor real_sum_over_S with positivity        *)
+(*   (pointwise positive data give a positive sum), extensionality up to            *)
+(*   pointwise real_eq, scalar linearity over real_mult, and additivity over        *)
+(*   real_plus; a temperature T with real_lt real_zero T; and an energy             *)
+(*   function. One supply theorem instantiates every component on the               *)
+(*   single-point carrier S := unit.                                                *)
+(* Dependencies. Stdlib List; the declared Require face S01_BaseRing through        *)
+(*   S15_TailFEPUp, all in-tree; the proof term consumes S02 real_eq/               *)
+(*   real_lt/real_zero/real_one/real_plus/real_mult/real_eq_refl and S07            *)
+(*   real_lt_zero_one.                                                              *)
+(* References. The interface of a finite-temperature data-supply package: a         *)
+(*   positivity-preserving, extensional, scalar-linear and additive sum             *)
+(*   functor over a finite carrier, with a positive temperature and an energy       *)
+(*   function -- the standard shape of a partition-function package; the            *)
+(*   single-point instance realizes the trivial carrier of that interface.          *)
+(* Constructivity. All statements ride Set-level exit faces (real_eq/               *)
+(*   real_lt); no classical reasoning. The instance is S := unit, sum               *)
+(*   (fun f => f tt), T := real_one with real_lt_zero_one, zero energy:             *)
+(*   positivity and extensionality reduce to evaluation at tt; linearity and        *)
+(*   additivity close by real_eq_refl; the theorem is one explicit term             *)
+(*   ending in Defined, and Print Assumptions reports Closed under the global       *)
+(*   context.                                                                       *)
+(* Build. rocq c -native-compiler no -q -Q . "" UpAblD1S7_UpReqEntropyUniqueTemp.v  *)
+(*   (every compile wrapped by the thermal-guard protocol of the CI).               *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -56,12 +43,11 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 
-(* ============ 封装记录型：9 槽语句逐字入包（对照源版本 L128-143） ============ *)
+(* ============ Pack (record-style): section statement face, carried verbatim ============ *)
 
-Inductive uabd1s7_eut_pack9 : Type :=
+Inductive uabd1s7_eut_pack9 (S : Type) : Type :=
 | uabd1s7_eut_pack9_intro :
-    forall S : Type,
-      forall real_sum_over_S : (S -> Real) -> Real,
+    forall real_sum_over_S : (S -> Real) -> Real,
         (forall (f : S -> Real),
             (forall s : S, real_lt real_zero (f s)) ->
             real_lt real_zero (real_sum_over_S f)) ->
@@ -77,15 +63,15 @@ Inductive uabd1s7_eut_pack9 : Type :=
         forall T : Real,
           forall T_pos : real_lt real_zero T,
           forall energy : S -> Real,
-            uabd1s7_eut_pack9.
+            uabd1s7_eut_pack9 S.
 
-(* ============ 前置引理：单点实例一次喂定 9 槽 ============ *)
+(* ============ Supply theorem: one single-point instance for the pack ============ *)
 
-Theorem uabd1s7_eut_pack9_supplied : uabd1s7_eut_pack9.
+Theorem uabd1s7_eut_pack9_supplied : uabd1s7_eut_pack9 unit.
 Proof.
   exact (uabd1s7_eut_pack9_intro unit           (fun (f : unit -> Real) => f tt)           (fun (f : unit -> Real)              (H : forall s : unit, real_lt real_zero (f s)) => H tt)           (fun (f g : unit -> Real)              (H : forall s : unit, real_eq (f s) (g s)) => H tt)           (fun (a : Real) (f : unit -> Real) => real_eq_refl (real_mult a (f tt)))           (fun (f g : unit -> Real) => real_eq_refl (real_plus (f tt) (g tt)))           real_one real_lt_zero_one           (fun _ : unit => real_zero)).
-Qed.
+Defined.
 
-(* ============ 假设面闭合申报 ============ *)
+(* ============ Assumption audit ============ *)
 
 Print Assumptions uabd1s7_eut_pack9_supplied.

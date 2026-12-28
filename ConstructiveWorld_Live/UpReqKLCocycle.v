@@ -1,33 +1,32 @@
-(* UpReqKLCocycle.v —— 三温度对称 KL cocycle 恒等式                *) (* （防火墙恒等式族从双温度到三温度相容性）                         *)
-(* 使命：M3 防火墙双温度恒等式 (β1−β2)(E2−E1) == KL(p_{t2}‖p_{t1})   *) (*   + KL(p_{t1}‖p_{t2})（根 temp_strict_ident2 / retm_energy_temp_ *)
-(*   kl_pair_ident）的三温度相容性：对称 KL 沿温度链的分解律         *) (*   （cocycle 型）——K(1,2)+K(2,3) 与 K(1,3) 的精确偏差恒等式。      *)
-(* 数学内容（先以数值锁形后落 Coq；浮点 Gibbs 四组三元组 +           *) (*   Q 精确有理数代数，全部 diff==0）：                              *)
-(*   记 βi := 1/ti，Ei := E_{t_i}，P(i,j) := KL(p_j‖p_i)+KL(p_i‖p_j) *) (*   （双温度主定理 retm_energy_temp_kl_pair_ident 的左端）。则：      *)
-(*   【件·主】cyc_kl_temp_cocycle（对称偏差恒等式）                  *) (*     P(1,2) + (P(2,3) − P(1,3))                                   *)
-(*       == (β2−β1)·(E3−E2) + (β3−β2)·(E2−E1)。                    *) (*   【件·前向】cyc_kl_forward_cocycle：                            *)
-(*     F(1,2)+F(2,3)−F(1,3) == (β3−β2)·(E2−E1)，F(i,j):=KL(p_i‖p_j) *) (*     （右端只含中段能量差——前向分解律的"曲率"项）。               *)
-(*   【件·2上循环】cyc_kl_temp_cocycle_2up（四温度闭形，G3）：       *) (*     D(2,3,4)+D(1,2,4) == D(1,3,4)+D(1,2,3)，                     *)
-(*     D(i,j,k) := P(i,j)+(P(j,k)−P(i,k))（cyc_dev 括号）。         *) (*   【件·退化】cyc_kl_sym_self_zero：KL(p_t‖p_t) == 0（G2）。      *)
-(* 方向声明段（KL 符号顺序逐处核对；Q6-⑥/Q6-7 假命题防线）：         *) (*   1) retm_KL t1 t2 == KL(p_{t1} ‖ p_{t2})（from→to，供体件原序）。*)
-(*   2) P(i,j) 取主左端原序：KL(p_j‖p_i) 在前、KL(p_i‖p_j) 在后，  *) (*      使三处供体件实例（对 (1,2)(2,3)(1,3)）逐字对齐、零换序。     *)
-(*   3) 偏差恒等式右端方向 (β2−β1)(E3−E2)+(β3−β2)(E2−E1) 已由数值   *) (*      前置验真（早期草案的 (β1−β2)(β2−β3)/(β1−β3) 除法修正式      *)
-(*      被数值否证；真实缺项为无除法交叉乘积和——除法式禁用教训      *) (*      （UpFirewall 头注）在本件的落实形态）。                      *)
-(*   4) 本件全程零除法（无 inv(βi−βj) 形），故 t1==t2 / t2==t3 退化  *) (*      无需两两不等证书，恒等式对一切正温度三元组无条件成立；退化   *)
-(*      分支另以 cyc_kl_sym_self_zero 定理化（自 KL 零 ⟹ 三角退化为  *) (*      恒等）。                                                    *)
-(* 公理面：零 公理/承认件/参数/猜想/弃证/经典逻辑。   *)
-(* 依赖： CW_ConstructiveWorld_219 + RealEnergyTempMono（后者      *)
-(*   8/8 Print Assumptions Closed 在册）。本件文件尾 Print          *)
-(*   Assumptions 主件五条，交付实测全 Closed under the global       *)
-(*   context。语句面全 Set（real_eq/real_lt 证书位；零 Prop 型假设申报）。*)
-(* 构造性注记（红线自审）：① 纯构造性；② 语句面零 Prop 前提（real_lt 正性证书位   *)
-(*   沿供体件惯例）；③ 真证 Qed 全闭合（非平凡：三温度代数核 +      *)
-(*   plus_compat/opp_compat 组装链 + 供体件三实例化）；④ 可提取     *)
-(*   （独立检验件验证，Obj.magic 计 0 实测）。            *)
-(* 编译配方：COQLIB=ROCQLIB=C:/Rocq-Platform~9.1~2026.01/lib/coq；  *)
-(*   cd Live_X && coqc -q -native-compiler no -Q . "" UpReqKLCocycle *)
-(*   （全量经 cpu_guard -LoadLimit 70 -CoreN 1 包裹）。              *)
-(* 前缀：cyc_（全库 grep 撞名 0：既有仅 cyc_nat_le_gt_cases 等       *)
-(*   DTPT 桥异名件）。                                              *)
+(* ConstructiveWorld-Set -- exact real-arithmetic identity family. *)
+(** * UpReqKLCocycle: symmetric KL cocycle identities along chains of positive temperatures.
+
+    Mission.  The lift of the two-temperature firewall identity
+      [retm_energy_temp_kl_pair_ident] to chains of three and four positive
+      temperatures: the vanishing self-divergence [cyc_kl_sym_self_zero],
+      the symmetric cocycle [cyc_kl_temp_cocycle] with its bracket form
+      [cyc_kl_temp_cocycle_dev] over the deviation [cyc_dev], the forward
+      decomposition [cyc_kl_forward_cocycle], and the 2-cocycle closure
+      [cyc_kl_temp_cocycle_2up]; all exact, division free [real_eq] forms.
+
+    Dependencies.  Stdlib [QArith.Qring].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], and [RealEnergyTempMono] of this development.
+
+    References.  This development, UpReqKLCocycle.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqKLCocycle.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
@@ -47,37 +46,60 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import RealEnergyTempMono.
 
-(* 与供体件 retm_alg 同构的代数闭合（本文件自带，不依赖 Ltac 导出）：
-   real_eq 归零差 + 逐 n 投影 + Q-ring。 *)
+(* algebraic closure for [real_eq] goals, playing the role of the tactic
+   [retm_alg] of [RealEnergyTempMono] and carried by this file itself so
+   that no Ltac export is required: reduce the equality to a zero
+   difference, move from the [QeqT] carrier face to the [Qeq] ring face
+   (the equality [ring] reifies over), project pointwise in [n], and close
+   by the rational ring. *)
 Ltac cyc_alg :=
-  apply real_eq_of_zero_diff; intro n;
-  repeat first [ rewrite real_plus_proj | rewrite real_mult_proj | rewrite real_opp_proj ];
+  apply real_eq_of_zero_diff; intro n; apply qeq_imp_qeqT;
+  repeat first [ rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _))
+               | rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _))
+               | rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _)) ];
   ring.
 
-(* real_zero 右端特化：projT1 real_zero n 不入 rewrite 面须先化零
-   （实测：不化则 ring 原子化失败 not a valid ring equation） *)
+(* specialization for goals whose right side is [real_zero]: the projection
+   [projT1 real_zero n] is not reached by the rewrite surface and must be
+   computed away first; after that reduction the goal moves from the
+   [QeqT] carrier face to the [Qeq] ring face and closes by the rational
+   ring over the projected atoms. *)
 Ltac cyc_alg0 :=
   apply real_eq_of_zero_diff; intro n;
   cbn [real_zero projT1];
-  repeat first [ rewrite real_plus_proj | rewrite real_mult_proj | rewrite real_opp_proj ];
+  apply qeq_imp_qeqT;
+  repeat first [ rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _))
+               | rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _))
+               | rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _)) ];
   ring.
 
 (* ============================================================ *)
-(* Part 0：代数闭合配方（本件实测定律，替代初版"纯变量代数核"方案）   *)
-(*   本环境下 real_eq 目标上的 ring 重化对「投影×应用」原子           *)
-(*   （projT1 (real_inv_pos t Ht) n / projT1 (retm_Eexp ...) n 形）    *)
-(*   6~9 个全数消化（供体主同形）；但对「裸变量投影」原子            *)
-(*   （projT1 b n，b 为引理全称变量）>3 个即报 not a valid ring        *)
-(*   equation（S02 全部 ring 件 ≤3 原子的原因）。故代数核不再独立      *)
-(*   成件，而是 compat 链代入后内联闭合（目标恰为应用原子形）。        *)
+(* Section 0.  the algebraic closure regime of this file.        *)
+(*                                                              *)
+(*   on [real_eq] goals, [ring] reification digests any number  *)
+(*   of application-projection atoms of the form                *)
+(*   [projT1 (real_inv_pos t Ht) n] or                          *)
+(*   [projT1 (retm_Eexp ...) n].  bare variable projections     *)
+(*   [projT1 b n], with [b] a universally quantified variable,  *)
+(*   stay ring atoms only up to three occurrences; beyond that  *)
+(*   [ring] rejects the goal as not a valid ring equation,      *)
+(*   which is why every ring statement of [S02_CauchyComplete]  *)
+(*   carries at most three of them.  the algebraic core is      *)
+(*   therefore never isolated as a standalone statement: the    *)
+(*   compatibility chain substitutes the concrete applications  *)
+(*   first, and the resulting goal, whose atoms are all         *)
+(*   application forms, closes inline.                          *)
 (* ============================================================ *)
 
 (* ============================================================ *)
-(* Part 1：G2 退化分支（除法式禁用 → 交叉乘积形；自 KL 零）          *)
+(* Section 1.  the degenerate branch: no division is used anywhere, so *)
+(*   the identities take a cross-product form, and the vanishing    *)
+(*   of the self-divergence is their base case.                     *)
 (* ============================================================ *)
 
-(* KL(p_t‖p_t) == 0：自温度 KL 精确零（退化三角的底边）。
-   由 retm_KL_decomp 特化 (t,t) + 退化核闭合。 *)
+(* the self-divergence [KL(p_t||p_t)] is exactly zero: the base edge of a
+   degenerate triangle.  this specializes [retm_KL_decomp] at the pair
+   [(t,t)] and closes the degenerate core algebraically. *)
 Theorem cyc_kl_sym_self_zero : forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
   (t : Real) (Ht : real_lt real_zero t),
   real_eq (retm_KL X u s0 l t Ht t Ht) real_zero.
@@ -94,12 +116,18 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：G1 主件——三温度对称 KL cocycle 恒等式                    *)
+(* Section 2.  main statement: the three-temperature symmetric KL  *)
+(*   cocycle identity.                                          *)
 (* ============================================================ *)
 
-(* P(1,2) + (P(2,3) − P(1,3)) == (β2−β1)(E3−E2) + (β3−β2)(E2−E1)
-   其中 P(i,j) := KL(p_j‖p_i) + KL(p_i‖p_j)（主左端原序）。
-   右端为交叉乘积和（零除法），退化自动内含。 *)
+(* with P(i,j) := KL(p_j||p_i) + KL(p_i||p_j), the KL(p_j||p_i) summand
+   kept first as in the pair identity, the three instances below align
+   with it verbatim and need no reordering.  the claim is
+   P(1,2) + (P(2,3) - P(1,3)) == (beta2 - beta1)(E3 - E2)
+     + (beta3 - beta2)(E2 - E1):
+   the right side is a sum of cross products with no division, so equal or
+   coinciding temperatures are covered without any distinctness side
+   condition. *)
 Theorem cyc_kl_temp_cocycle : forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
   (t1 : Real) (Ht1 : real_lt real_zero t1)
   (t2 : Real) (Ht2 : real_lt real_zero t2)
@@ -164,8 +192,8 @@ Proof.
   - cyc_alg.
 Qed.
 
-(* 括号形：偏差括号 cyc_dev（透明 Definition，全参显式） *
-   D(i,j,k) := P(i,j) + (P(j,k) − P(i,k))。 *)
+(* the deviation bracket, a transparent definition with every argument
+   explicit: D(i,j,k) := P(i,j) + (P(j,k) - P(i,k)). *)
 Definition cyc_dev (X : Type) (u : X -> Real) (s0 : X) (l : list X)
   (ta : Real) (Ha : real_lt real_zero ta)
   (tb : Real) (Hb : real_lt real_zero tb)
@@ -177,7 +205,8 @@ Definition cyc_dev (X : Type) (u : X -> Real) (s0 : X) (l : list X)
                        (real_opp (real_plus (retm_KL X u s0 l tc Hc ta Ha)
                                             (retm_KL X u s0 l ta Ha tc Hc)))).
 
-(* 主件的括号形重述（定义性 equal，exact 直达） *)
+(* bracket-form restatement of the main statement: [cyc_dev] unfolds to
+   exactly the combination displayed there, so [exact] closes the goal. *)
 Theorem cyc_kl_temp_cocycle_dev : forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
   (ta : Real) (Ha : real_lt real_zero ta)
   (tb : Real) (Hb : real_lt real_zero tb)
@@ -194,11 +223,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 3：G1 加件——前向 KL 分解律                                  *)
+(* Section 3.  forward companion: the forward KL decomposition law  *)
+(*   along the temperature chain.                                *)
 (* ============================================================ *)
 
-(* F(1,2) + (F(2,3) − F(1,3)) == (β3−β2)·(E2−E1)
-   （retm_KL_decomp 三实例化；右端只含中段能量差——log 项沿链对消） *)
+(* with F(i,j) := KL(p_i||p_j), the forward combination satisfies
+   F(1,2) + (F(2,3) - F(1,3)) == (beta3 - beta2)(E2 - E1): the logarithmic
+   terms cancel along the chain and only the middle energy gap survives.
+   this instantiates [retm_KL_decomp] at the three pairs. *)
 Theorem cyc_kl_forward_cocycle : forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
   (t1 : Real) (Ht1 : real_lt real_zero t1)
   (t2 : Real) (Ht2 : real_lt real_zero t2)
@@ -270,10 +302,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 4：G3——四温度 2-上循环闭形                                  *)
+(* Section 4.  the four-temperature 2-cocycle closedness.        *)
 (* ============================================================ *)
 
-(* 偏差括号的展开件：D(a,b,c) == T(a,b,c)（T 形见 Part 0 注与主件目标形） *)
+(* expansion of the deviation bracket: D(a,b,c) equals the explicit
+   combination appearing in the goal of the main statement. *)
 Lemma cyc_kl_dev_expand : forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
   (ta : Real) (Ha : real_lt real_zero ta)
   (tb : Real) (Hb : real_lt real_zero tb)
@@ -289,9 +322,10 @@ Proof.
   exact (fun X u s0 l ta Ha tb Hb tc Hc =>           cyc_kl_temp_cocycle X u s0 l ta Ha tb Hb tc Hc).
 Qed.
 
-(* 2-上循环闭：D(2,3,4)+D(1,2,4) == D(1,3,4)+D(1,2,3)。
-   cocycle 缺项 D 本身沿四温度链无累圈（δD == 0）——温度链上对称 KL
-   偏差是纯 2-上循环（数值 Q 精确验真）。 *)
+(* the 2-cocycle closure: D(2,3,4) + D(1,2,4) == D(1,3,4) + D(1,2,3).  the
+   deviation bracket itself has vanishing coboundary along the
+   four-temperature chain, so the symmetrized KL deviation is a pure
+   2-cocycle on the temperature line. *)
 Theorem cyc_kl_temp_cocycle_2up : forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
   (t1 : Real) (Ht1 : real_lt real_zero t1)
   (t2 : Real) (Ht2 : real_lt real_zero t2)
@@ -347,7 +381,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* G4 证据：公理面（主件五条全 Closed 实测见交付报告；cores 同法）    *)
+(* assumption-surface evidence: the five main statements print as closed
+   under the global context. *)
 (* ============================================================ *)
 Print Assumptions cyc_kl_sym_self_zero.
 Print Assumptions cyc_kl_temp_cocycle.

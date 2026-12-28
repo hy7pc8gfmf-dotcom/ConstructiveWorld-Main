@@ -15,6 +15,15 @@ Import DTPT.DTPT.
 
 Module DTPT_Truth.
 
+(* ========== §0 语句面 Set 形承载 twin（born-clean·与 DTPT.v §0 同构姊妹块）
+   Id/eq_imp_id/id_imp_eq/NatLe/NatLe_dropI/NatLe_liftI are provided by DTPT.DTPT §0;
+   此处补 AndT/OrT/NotT/IffT 四承载（A*B / A+B / A->Empty_set / (A->B)*(B->A)
+   Set 形；本件不 Require S01，twin 本地定义且命名避让 Stdlib 连接词记法）。 ========== *)
+Definition AndT (A B : Set) : Set := A * B.
+Definition OrT (A B : Set) : Set := A + B.
+Definition NotT (A : Set) : Set := A -> Empty_set.
+Definition IffT (A B : Set) : Set := (A -> B) * (B -> A).
+
 Inductive Level : Type := Lv0 | Lv1 | Lv2.
 
 Inductive Evidence : Type :=
@@ -55,23 +64,23 @@ Definition level_le (a b : Level) : bool :=
            end
   end.
 
-Lemma level_le_refl : forall a : Level, level_le a a = true.
+Lemma level_le_refl : forall a : Level, Id (level_le a a) true.
 Proof.
-  intros a. destruct a; reflexivity.
+  intros a. destruct a; apply id_refl.
 Qed.
 
 Lemma level_le_trans : forall a b c : Level,
-  level_le a b = true -> level_le b c = true -> level_le a c = true.
+  level_le a b = true -> level_le b c = true -> Id (level_le a c) true.
 Proof.
   intros a b c H1 H2.
-  destruct a, b, c; simpl in *; try discriminate; reflexivity.
+  destruct a, b, c; simpl in *; try discriminate; apply id_refl.
 Qed.
 
 Lemma level_le_antisym : forall a b : Level,
-  level_le a b = true -> level_le b a = true -> a = b.
+  level_le a b = true -> level_le b a = true -> Id a b.
 Proof.
   intros a b H1 H2.
-  destruct a, b; simpl in *; try discriminate; reflexivity.
+  destruct a, b; simpl in *; try discriminate; apply id_refl.
 Qed.
 
 (* ---------- 2. 证据代数：尺寸测度、正性与结合拼接 ---------- *)
@@ -84,14 +93,14 @@ Fixpoint ev_size (e : Evidence) : nat :=
   end.
 
 Lemma ev_size_pair : forall a b : Evidence,
-  ev_size (evPair a b) = Datatypes.S (Nat.add (ev_size a) (ev_size b)).
+  Id (ev_size (evPair a b)) (Datatypes.S (Nat.add (ev_size a) (ev_size b))).
 Proof.
   (* 口径一：展开 ev_size 递归体，Pair 支 iota 归约出子件尺寸
      求和加一（与 DigTheory 侧尺寸方程同款消约序列） *)
   intros a b.
   change (ev_size (evPair a b))
     with (Datatypes.S (Nat.add (ev_size a) (ev_size b))).
-  reflexivity.
+  apply id_refl.
 Qed.
 
 (* nat 局部基座：Arith 的 Import 不经 DTPT 透传，自证零依赖 *)
@@ -127,8 +136,9 @@ Fixpoint ev_append (a b : Evidence) : Evidence :=
   end.
 
 Lemma ev_append_assoc : forall a b c : Evidence,
-  ev_append (ev_append a b) c = ev_append a (ev_append b c).
+  Id (ev_append (ev_append a b) c) (ev_append a (ev_append b c)).
 Proof.
+  intros a b c. apply eq_imp_id. revert b c.
   induction a as [q | l | a1 IH1 a2 IH2]; intros b c; simpl.
   - reflexivity.
   - reflexivity.
@@ -141,7 +151,7 @@ Definition default_Tex (phi : Dig) : Tex phi :=
   existT _ (mkTrNode Lv0 phi phi (evNum 0%Q)) eq_refl.
 
 Lemma default_Tex_phi : forall phi : Dig,
-  trPhi (projT1 (default_Tex phi)) = phi.
+  Id (trPhi (projT1 (default_Tex phi))) phi.
 Proof.
   (* 口径一：见证体定义层展开——default_Tex 的 existT 双分量
      逐字落形，projT1 首投影与 trPhi 记录投影两级 iota 归一回 phi *)
@@ -149,7 +159,7 @@ Proof.
   change (default_Tex phi)
     with (existT (fun t : TrNode => trPhi t = phi)
                  (mkTrNode Lv0 phi phi (evNum 0%Q)) eq_refl).
-  reflexivity.
+  apply id_refl.
 Qed.
 
 (* ---------- 4. 层升审查器：trLevel 单调检查与高阶节点存在 ---------- *)
@@ -157,27 +167,27 @@ Qed.
 Definition trLevel_geq (t : TrNode) (lv : Level) : bool :=
   level_le lv (trLevel t).
 
-Lemma trLevel_geq_Lv0 : forall t : TrNode, trLevel_geq t Lv0 = true.
+Lemma trLevel_geq_Lv0 : forall t : TrNode, Id (trLevel_geq t Lv0) true.
 Proof.
   intros t. destruct t as [lv p m v].
-  unfold trLevel_geq. destruct lv; reflexivity.
+  unfold trLevel_geq. destruct lv; apply id_refl.
 Qed.
 
 Lemma trLevel_geq_own : forall (lv : Level) (p m : Dig) (v : Evidence),
-  trLevel_geq (mkTrNode lv p m v) lv = true.
+  Id (trLevel_geq (mkTrNode lv p m v) lv) true.
 Proof.
-  intros lv p m v. unfold trLevel_geq. simpl. destruct lv; reflexivity.
+  intros lv p m v. unfold trLevel_geq. simpl. destruct lv; apply id_refl.
 Qed.
 
 Lemma exists_level2_node : forall phi : Dig,
-  exists t : TrNode, trLevel_geq t Lv2 = true.
+  sigT (fun t : TrNode => Id (trLevel_geq t Lv2) true).
 Proof.
   intros phi.
   exists (mkTrNode Lv2 phi phi (evNum 0%Q)).
   (* 口径一：层升审查器定义层展开——trLevel_geq 展开 level_le
      后 Lv2/Lv2 支归约落 true *)
   unfold trLevel_geq.
-  reflexivity.
+  apply id_refl.
 Qed.
 
 (* ============================================================
@@ -214,24 +224,24 @@ Qed.
 (* ========== §1 保底件：塔斯基主定理（对角化引理 = 显式前提） ========== *)
 
 (* diag_closed：真谓词对对角化子封闭 —— 码世界里的对角化引理之名化 *)
-Definition diag_closed (Code : Type) (diag : (Code -> bool) -> Code)
-           (truth : Code -> bool) : Prop :=
-  forall f, truth (diag f) = f (diag f).
+Definition diag_closed (Code : Set) (diag : (Code -> bool) -> Code)
+           (truth : Code -> bool) : Set :=
+  forall f, Id (truth (diag f)) (f (diag f)).
 
 (* bool 三律：任何布尔值都不等于它自身的否定（说谎句无布尔解） *)
-Lemma bool_neq_negb : forall b : bool, b = negb b -> False.
+Lemma bool_neq_negb : forall b : bool, Id b (negb b) -> Empty_set.
 Proof.
   intros b H.
-  destruct b; simpl in H; discriminate H.
+  destruct b; simpl in H; inversion H.
 Qed.
 
 (* 主定理：说谎句取 s := diag (fun c => negb (truth c))，
    diag_closed 一次即得 truth s = negb (truth s)（beta 转换闭合）。
    证法实质：把「真」作用于「『本句不真』之码」上，二值律双向矛盾。 *)
 Theorem tarski :
-  forall (Code : Type) (diag : (Code -> bool) -> Code) (truth : Code -> bool),
+  forall (Code : Set) (diag : (Code -> bool) -> Code) (truth : Code -> bool),
   diag_closed Code diag truth ->
-  exists s, truth s = negb (truth s).
+  sigT (fun s : Code => Id (truth s) (negb (truth s))).
 Proof.
   intros Code diag truth Hdiag.
   exists (diag (fun c => negb (truth c))).
@@ -241,8 +251,8 @@ Qed.
 (* 推论（一致真谓词不存在）：满足对角化引理的二值真谓词在任何
    码世界上不可一致存在 —— 塔斯基不可定义性的 bool 化形状 *)
 Corollary no_uniform_truth :
-  forall (Code : Type) (diag : (Code -> bool) -> Code) (truth : Code -> bool),
-  diag_closed Code diag truth -> False.
+  forall (Code : Set) (diag : (Code -> bool) -> Code) (truth : Code -> bool),
+  diag_closed Code diag truth -> Empty_set.
 Proof.
   intros Code diag truth Hdiag.
   destruct (tarski Code diag truth Hdiag) as [s Hs].
@@ -252,26 +262,26 @@ Qed.
 (* ========== §2 主件·否定对合：「否定提升到码层」的条件性 ========== *)
 
 (* 对合性：码层否定要成为真否定，必须往返自守 *)
-Definition involutive (Code : Type) (neg : Code -> Code) : Prop :=
-  forall c, neg (neg c) = c.
+Definition involutive (Code : Set) (neg : Code -> Code) : Set :=
+  forall c, Id (neg (neg c)) c.
 
 (* 正例：Code := bool，negb 自身对合 —— bool 码世界的否定可平凡提升 *)
 Lemma negb_involutive_self : involutive bool negb.
 Proof.
-  intros c. destruct c; reflexivity.
+  intros c. destruct c; apply id_refl.
 Qed.
 
 (* 诚实反例：Code := nat，negS n := S n 非对合（见证 n = O 处
    negS (negS O) = S (S O) ≠ O）—— 提升「否定」到码层是条件性的，
    非任意码自映都配称否定 *)
-Definition negS (n : nat) : nat := S n.
+Definition negS (n : nat) : nat := Datatypes.S n.
 
-Lemma negS_not_involutive : ~ (involutive nat negS).
+Lemma negS_not_involutive : NotT (involutive nat negS).
 Proof.
   intros H.
   pose proof (H O) as H0.
   simpl in H0.
-  discriminate H0.
+  inversion H0.
 Qed.
 
 (* 码层否定真值：truth' c := negb (truth (neg c)) *)
@@ -282,14 +292,14 @@ Definition neg_truth (Code : Type) (neg : Code -> Code)
 (* 条件性主引理：仅当 neg 对合时，码层否定真值在 neg c 处的取值
    复用为 negb (truth c) —— 否定与真谓词的相容交换以对合为前提 *)
 Lemma neg_truth_at_neg :
-  forall (Code : Type) (neg : Code -> Code) (truth : Code -> bool),
+  forall (Code : Set) (neg : Code -> Code) (truth : Code -> bool),
   involutive Code neg ->
-  forall c, neg_truth Code neg truth (neg c) = negb (truth c).
+  forall c, Id (neg_truth Code neg truth (neg c)) (negb (truth c)).
 Proof.
   intros Code neg truth Hinv c.
   unfold neg_truth.
-  rewrite (Hinv c).
-  reflexivity.
+  rewrite (id_imp_eq (Hinv c)).
+  apply id_refl.
 Qed.
 
 (* ========== §3 主件·分层必要性桥：Tr_α 只适用于 L_α ========== *)
@@ -297,37 +307,37 @@ Qed.
 (* 3.1 Level 三分立（本文件侧 Level = Lv0|Lv1|Lv2；U12 卡双定义
        纪律：同文件直引即 Truth 侧，与原件 DTPT_Truth. 限名同指；
        盘上原只有 level_le 三律，无分立定理，本段自建） *)
-Lemma lv0_ne_lv1 : Lv0 <> Lv1.
+Lemma lv0_ne_lv1 : NotT (Id Lv0 Lv1).
 Proof.
-  intros H. discriminate H.
+  intros H. inversion H.
 Qed.
 
-Lemma lv0_ne_lv2 : Lv0 <> Lv2.
+Lemma lv0_ne_lv2 : NotT (Id Lv0 Lv2).
 Proof.
-  intros H. discriminate H.
+  intros H. inversion H.
 Qed.
 
-Lemma lv1_ne_lv2 : Lv1 <> Lv2.
+Lemma lv1_ne_lv2 : NotT (Id Lv1 Lv2).
 Proof.
-  intros H. discriminate H.
+  intros H. inversion H.
 Qed.
 
 Theorem level_pairwise_distinct :
-  Lv0 <> Lv1 /\
-  Lv0 <> Lv2 /\
-  Lv1 <> Lv2.
+  AndT (NotT (Id Lv0 Lv1))
+  (AndT (NotT (Id Lv0 Lv2))
+        (NotT (Id Lv1 Lv2))).
 Proof.
-  split; [exact lv0_ne_lv1 | split; [exact lv0_ne_lv2 | exact lv1_ne_lv2]].
+  split; [unfold NotT; intros H; inversion H | split; [unfold NotT; intros H; inversion H | unfold NotT; intros H; inversion H]].
 Qed.
 
 (* 3.2 逐层自斥：任何层 lv 的真谓词，若对同层对角化子封闭，
        则该层自斥出说谎句 —— 「T_α 只适用于 L_α」的正面形式：
        同层封闭即同层崩溃，无一层可免 *)
 Theorem layer_self_refutation :
-  forall (lv : Level) (Code : Type)
+  forall (lv : Level) (Code : Set)
          (diag : (Code -> bool) -> Code) (truth : Code -> bool),
   diag_closed Code diag truth ->
-  exists s, truth s = negb (truth s).
+  sigT (fun s : Code => Id (truth s) (negb (truth s))).
 Proof.
   intros lv Code diag truth Hclosed.
   (* 口径二：内联源件 tarski 见证体——说谎句取同层对角化子
@@ -353,10 +363,10 @@ Qed.
 (* 3.3 分层网络逐层说谎者：若真值网络对每层均匀取同层对角封闭，
        则每层都产出说谎句 —— 分层本身不豁免，豁免只来自不封闭 *)
 Theorem layered_network_liar_each_layer :
-  forall (Code : Type) (truth : Level -> Code -> bool)
+  forall (Code : Set) (truth : Level -> Code -> bool)
          (diag_lv : Level -> (Code -> bool) -> Code),
   (forall lv, diag_closed Code (diag_lv lv) (truth lv)) ->
-  forall lv, exists s, truth lv s = negb (truth lv s).
+  forall lv, sigT (fun s : Code => Id (truth lv s) (negb (truth lv s))).
 Proof.
   intros Code truth diag_lv H lv.
   (* 口径二：内联源件 tarski 见证体的逐层实例——对角化子与真
@@ -372,10 +382,10 @@ Qed.
        这正是原典 :267-274「T_α 只适用于 L_α 不适用于自身」为何
        强制真理网分层的类型级根据 *)
 Theorem level_confusion_revives_liar :
-  forall (Code : Type) (truth : Level -> Code -> bool)
+  forall (Code : Set) (truth : Level -> Code -> bool)
          (diag_l1 : (Code -> bool) -> Code),
-  (forall f, truth Lv2 (diag_l1 f) = f (diag_l1 f)) ->
-  exists s, truth Lv2 s = negb (truth Lv2 s).
+  (forall f, Id (truth Lv2 (diag_l1 f)) (f (diag_l1 f))) ->
+  sigT (fun s : Code => Id (truth Lv2 s) (negb (truth Lv2 s))).
 Proof.
   intros Code truth diag_l1 Hcross.
   (* 口径二：内联源件 tarski 见证体——跨层封闭前提以 Lv2 真谓词
@@ -390,7 +400,7 @@ Qed.
    是 negated 真值 truth' c := truth (neg c) 的对角化子
    —— 对角化引理在 renaming 下封闭 *)
 Lemma diag_conj_spec :
-  forall (Code : Type) (neg : Code -> Code) (truth : Code -> bool)
+  forall (Code : Set) (neg : Code -> Code) (truth : Code -> bool)
          (diag : (Code -> bool) -> Code),
   involutive Code neg ->
   diag_closed Code diag truth ->
@@ -398,20 +408,21 @@ Lemma diag_conj_spec :
                   (fun c => truth (neg c)).
 Proof.
   intros Code neg truth diag Hinv Hdiag f.
-  unfold diag_closed in Hdiag.
-  rewrite (Hinv (diag (fun c => f (neg c)))).
-  rewrite Hdiag.
-  reflexivity.
+  unfold diag_closed in Hdiag |- *.
+  simpl.
+  rewrite (id_imp_eq (Hinv (diag (fun c => f (neg c))))).
+  rewrite (id_imp_eq (Hdiag (fun c => f (neg c)))).
+  apply id_refl.
 Qed.
 
 (* tarski 复用：renaming 后的码世界照出自斥句，
    说谎句在原码层的落点为 neg s *)
 Theorem tarski_via_renaming :
-  forall (Code : Type) (neg : Code -> Code) (truth : Code -> bool)
+  forall (Code : Set) (neg : Code -> Code) (truth : Code -> bool)
          (diag : (Code -> bool) -> Code),
   involutive Code neg ->
   diag_closed Code diag truth ->
-  exists s, truth (neg s) = negb (truth (neg s)).
+  sigT (fun s : Code => Id (truth (neg s)) (negb (truth (neg s)))).
 Proof.
   intros Code neg truth diag Hinv Hdiag.
   destruct (tarski Code (fun f => neg (diag (fun c => f (neg c))))
@@ -458,11 +469,11 @@ Qed.
 
 (* 1.0 全序性：level_le 判定器双向往复（X2-4 清单件，救活 level_le） *)
 Theorem level_le_total : forall a b : Level,
-  level_le a b = true \/ level_le b a = true.
+  OrT (Id (level_le a b) true) (Id (level_le b a) true).
 Proof.
   intros a b.
   destruct a, b; simpl;
-    first [ left; reflexivity | right; reflexivity ].
+    first [ left; apply id_refl | right; apply id_refl ].
 Qed.
 
 (* 1.1 层升检查的传递形：节点对要求层 a 过审（a ≤ 节点层）且要求
@@ -473,14 +484,14 @@ Theorem trLevel_geq_trans : forall (t : TrNode)
     (a b : Level),
   trLevel_geq t a = true ->
   level_le b a = true ->
-  trLevel_geq t b = true.
+  Id (trLevel_geq t b) true.
 Proof.
   intros t a b Ha Hb.
   (* 口径三：内联 level_le_trans 骨架——节点层投影 iota 归约后
      九支布尔判定面逐一消约，不可行支判别剪枝，可行支反射闭合 *)
   destruct t as [lv p m v].
   unfold trLevel_geq in *.
-  destruct a, b, lv; simpl in *; try discriminate; reflexivity.
+  destruct a, b, lv; simpl in *; try discriminate; apply id_refl.
 Qed.
 
 (* 1.2 传递链审查器：chain_ok 三节点链式判定（使用 level_le_trans） *)
@@ -488,21 +499,22 @@ Definition chain_ok (l1 l2 l3 : Level) : bool :=
   andb (level_le l1 l2) (level_le l2 l3).
 
 Theorem chain_ok_iff : forall l1 l2 l3 : Level,
-  chain_ok l1 l2 l3 = true <->
-  level_le l1 l2 = true /\ level_le l2 l3 = true.
+  IffT (Id (chain_ok l1 l2 l3) true)
+       (AndT (Id (level_le l1 l2) true) (Id (level_le l2 l3) true)).
 Proof.
-  intros l1 l2 l3. unfold chain_ok. split.
-  - intro H. apply andb_prop in H. destruct H as [ H1 H2 ].
-    split; assumption.
-  - intros [ H1 H2 ]. apply andb_true_intro. split; assumption.
+  intros l1 l2 l3. unfold chain_ok, IffT. split.
+  - intro H. pose proof (id_imp_eq H) as H'. apply andb_prop in H'.
+    destruct H' as [H1 H2]. split; apply eq_imp_id; assumption.
+  - intros [H1 H2]. apply eq_imp_id. apply andb_true_intro.
+    split; apply id_imp_eq; assumption.
 Qed.
 
 Theorem chain_ok_trans : forall l1 l2 l3 : Level,
-  chain_ok l1 l2 l3 = true -> level_le l1 l3 = true.
+  chain_ok l1 l2 l3 = true -> Id (level_le l1 l3) true.
 Proof.
   intros l1 l2 l3 H.
-  destruct (proj1 (chain_ok_iff l1 l2 l3) H) as [H1 H2].
-  apply (level_le_trans l1 l2 l3); assumption.
+  destruct (fst (chain_ok_iff l1 l2 l3) (eq_imp_id H)) as [H1 H2].
+  apply (level_le_trans l1 l2 l3); apply id_imp_eq; assumption.
 Qed.
 
 (* 1.3 ev_append 精确加性：k=1（压平化每丧失一个 Pair 包装恰补 1）。
@@ -510,11 +522,12 @@ Qed.
    evPair 头 + b，尺寸 = 1 + (1 + |b|)；归纳例 evPair：双递归展开
    后两条归纳假设相接，常数方程 2k = 1 + k 逼出 k = 1。 *)
 Theorem audit_ev_append_size_exact : forall a b : Evidence,
-  ev_size (ev_append a b)
-  = Nat.add (Nat.add (ev_size a) (ev_size b))
-            (Datatypes.S Datatypes.O).
+  Id (ev_size (ev_append a b))
+     (Nat.add (Nat.add (ev_size a) (ev_size b))
+              (Datatypes.S Datatypes.O)).
 Proof.
-  intros a. induction a as [ q | l | a1 IH1 a2 IH2 ]; intros b; simpl.
+  intros a b. apply eq_imp_id. revert b.
+  induction a as [ q | l | a1 IH1 a2 IH2 ]; intros b; simpl.
   - lia.
   - lia.
   - rewrite (IH1 (ev_append a2 b)). rewrite (IH2 b). lia.
@@ -525,7 +538,7 @@ Theorem audit_ev_append_size_mono : forall a b : Evidence,
   le (ev_size b)
                (ev_size (ev_append a b)).
 Proof.
-  intros a b. rewrite audit_ev_append_size_exact. lia.
+  intros a b. rewrite (id_imp_eq (audit_ev_append_size_exact a b)). lia.
 Qed.
 
 (* ========== §2 双副本相干桥 ========== *)
@@ -548,8 +561,9 @@ Fixpoint cv_ev_inv (e : Evidence) : DTPT.DTPT.Evidence :=
 
 (* 2.3 往返保构（实归纳，非平凡载荷） *)
 Lemma cv_ev_round_trip_fwd : forall e : DTPT.DTPT.Evidence,
-  cv_ev_inv (cv_ev e) = e.
+  Id (cv_ev_inv (cv_ev e)) e.
 Proof.
+  intros e. apply eq_imp_id.
   induction e as [ q | l | a IH1 b IH2 ]; simpl.
   - reflexivity.
   - reflexivity.
@@ -557,8 +571,9 @@ Proof.
 Qed.
 
 Lemma cv_ev_round_trip_bwd : forall e : Evidence,
-  cv_ev (cv_ev_inv e) = e.
+  Id (cv_ev (cv_ev_inv e)) e.
 Proof.
+  intros e. apply eq_imp_id.
   induction e as [ q | l | a IH1 b IH2 ]; simpl.
   - reflexivity.
   - reflexivity.
@@ -567,8 +582,9 @@ Qed.
 
 (* 2.4 尺寸守恒（正方向）：Truth 侧证据过桥往返后尺寸不变 *)
 Theorem cv_size_preservation_T : forall e : Evidence,
-  ev_size (cv_ev (cv_ev_inv e)) = ev_size e.
+  Id (ev_size (cv_ev (cv_ev_inv e))) (ev_size e).
 Proof.
+  intros e. apply eq_imp_id.
   induction e as [ q | l | a IH1 b IH2 ]; simpl.
   - reflexivity.
   - reflexivity.
@@ -581,9 +597,10 @@ Definition dt_ev_size (e : DTPT.DTPT.Evidence) : nat :=
 
 (* 2.6 尺寸守恒（反方向）：DTPT 侧证据全往返后桥测度不变（实归纳） *)
 Theorem cv_size_preservation_D : forall e : DTPT.DTPT.Evidence,
-  dt_ev_size (cv_ev_inv (cv_ev e)) = dt_ev_size e.
+  Id (dt_ev_size (cv_ev_inv (cv_ev e))) (dt_ev_size e).
 Proof.
   intros e. unfold dt_ev_size.
+  apply eq_imp_id.
   induction e as [ q | l | a IH1 b IH2 ]; simpl.
   - reflexivity.
   - reflexivity.
@@ -605,42 +622,44 @@ Definition cv_lv_inv (l : Level) : DTPT.DTPT.Level :=
   | Lv2 => DTPT.DTPT.Lv2
   end.
 
-Lemma cv_lv_round : forall l : DTPT.DTPT.Level, cv_lv_inv (cv_lv l) = l.
-Proof. intros l. destruct l; reflexivity. Qed.
+Lemma cv_lv_round : forall l : DTPT.DTPT.Level, Id (cv_lv_inv (cv_lv l)) l.
+Proof. intros l. apply eq_imp_id. destruct l; reflexivity. Qed.
 
 Lemma cv_lv_round_inv : forall l : Level,
-  cv_lv (cv_lv_inv l) = l.
-Proof. intros l. destruct l; reflexivity. Qed.
+  Id (cv_lv (cv_lv_inv l)) l.
+Proof. intros l. apply eq_imp_id. destruct l; reflexivity. Qed.
 
 (* 2.8 层转换单射（经往返引理） *)
-Lemma cv_lv_inj : forall a b : DTPT.DTPT.Level, cv_lv a = cv_lv b -> a = b.
+Lemma cv_lv_inj : forall a b : DTPT.DTPT.Level, cv_lv a = cv_lv b -> Id a b.
 Proof.
   intros a b H.
-  assert (H1 : cv_lv_inv (cv_lv a) = cv_lv_inv (cv_lv b))
-    by (rewrite H; reflexivity).
-  rewrite cv_lv_round in H1. rewrite cv_lv_round in H1. exact H1.
+  pose proof (f_equal cv_lv_inv H) as H1.
+  pose proof (id_imp_eq (cv_lv_round a)) as Ra.
+  pose proof (id_imp_eq (cv_lv_round b)) as Rb.
+  rewrite Ra in H1. rewrite Rb in H1.
+  apply eq_imp_id. exact H1.
 Qed.
 
 (* 2.9 保序·反对称性运输：level_le 反对称律经桥回运到 DTPT 侧
    （使用 level_le_antisym + cv_lv_inj） *)
 Theorem cv_lv_antisym_transport : forall a b : DTPT.DTPT.Level,
   level_le (cv_lv a) (cv_lv b) = true ->
-  level_le (cv_lv b) (cv_lv a) = true -> a = b.
+  level_le (cv_lv b) (cv_lv a) = true -> Id a b.
 Proof.
   intros a b H1 H2.
   (* 口径三：内联 cv_lv_inj 与 level_le_antisym 双源件骨架——
      桥像上九支布尔面直接判定，对角支反射、异层支判别剪枝 *)
-  destruct a, b; simpl in H1, H2; try discriminate; reflexivity.
+  destruct a, b; simpl in H1, H2; try discriminate; apply id_refl.
 Qed.
 
 (* 2.10 保序·全序性运输：桥像上的全序判定双向往复 *)
 Theorem cv_lv_total_transport : forall a b : DTPT.DTPT.Level,
-  level_le (cv_lv a) (cv_lv b) = true \/
-  level_le (cv_lv b) (cv_lv a) = true.
+  OrT (Id (level_le (cv_lv a) (cv_lv b)) true)
+      (Id (level_le (cv_lv b) (cv_lv a)) true).
 Proof.
   intros a b.
   destruct a, b; simpl;
-    first [ left; reflexivity | right; reflexivity ].
+    first [ left; apply id_refl | right; apply id_refl ].
 Qed.
 
 (* 2.11 节点桥：DTPT.DTPT.TrNode → TrNode 四投影移植 *)
@@ -656,55 +675,55 @@ Definition cv_node_inv (t : TrNode) : DTPT.DTPT.TrNode :=
 
 (* 2.12 节点桥四投影保构（封死漂移风险；首投影另立单引理供改写） *)
 Lemma cv_node_level : forall t : DTPT.DTPT.TrNode,
-  trLevel (cv_node t) = cv_lv (DTPT.DTPT.trLevel t).
+  Id (trLevel (cv_node t)) (cv_lv (DTPT.DTPT.trLevel t)).
 Proof.
   intros t.
   (* 口径一：节点桥构造体展开——mkTrNode 四槽直构后首投影
      iota 归约回 cv_lv 作用的原层槽，双侧归一闭合 *)
   unfold cv_node.
-  reflexivity.
+  apply id_refl.
 Qed.
 
 Theorem cv_node_pres : forall t : DTPT.DTPT.TrNode,
-  trLevel (cv_node t) = cv_lv (DTPT.DTPT.trLevel t)
-  /\ trPhi (cv_node t) = DTPT.DTPT.trPhi t
-  /\ trModel (cv_node t) = DTPT.DTPT.trModel t
-  /\ trValue (cv_node t) = cv_ev (DTPT.DTPT.trValue t).
+  AndT (Id (trLevel (cv_node t)) (cv_lv (DTPT.DTPT.trLevel t)))
+  (AndT (Id (trPhi (cv_node t)) (DTPT.DTPT.trPhi t))
+  (AndT (Id (trModel (cv_node t)) (DTPT.DTPT.trModel t))
+        (Id (trValue (cv_node t)) (cv_ev (DTPT.DTPT.trValue t))))).
 Proof.
-  intros t. repeat split; reflexivity.
+  intros t. repeat split; apply id_refl.
 Qed.
 
 (* 2.13 节点桥往返（核心引理纯可逆 + f_equal 分解，绕开 simpl 折形） *)
 Lemma cv_node_round_core : forall (lv : DTPT.DTPT.Level) (p m : DTPT.DTPT.Dig)
     (v : DTPT.DTPT.Evidence),
-  cv_node_inv (cv_node (DTPT.DTPT.mkTrNode lv p m v))
-  = DTPT.DTPT.mkTrNode (cv_lv_inv (cv_lv lv)) p m (cv_ev_inv (cv_ev v)).
+  Id (cv_node_inv (cv_node (DTPT.DTPT.mkTrNode lv p m v)))
+     (DTPT.DTPT.mkTrNode (cv_lv_inv (cv_lv lv)) p m (cv_ev_inv (cv_ev v))).
 Proof.
   intros lv p m v.
   (* 口径一：正逆两桥构造体双向展开——双重 mkTrNode 直构后
      四投影各自 iota 归约，层槽/码槽/模型槽/证据槽逐位对齐 *)
   unfold cv_node_inv, cv_node.
-  reflexivity.
+  apply id_refl.
 Qed.
 
-Lemma cv_node_round : forall t : DTPT.DTPT.TrNode, cv_node_inv (cv_node t) = t.
+Lemma cv_node_round : forall t : DTPT.DTPT.TrNode, Id (cv_node_inv (cv_node t)) t.
 Proof.
-  intros [ lv p m v ]. rewrite cv_node_round_core. f_equal.
+  intros t. apply eq_imp_id. destruct t as [ lv p m v ].
+  rewrite cv_node_round_core. f_equal.
   - destruct lv; reflexivity.
-  - apply cv_ev_round_trip_fwd.
+  - exact (id_imp_eq (cv_ev_round_trip_fwd v)).
 Qed.
 
 (* 2.14 Tex 纤维铸造：trPhi 对齐的 DTPT 节点升格为 Truth 侧 Tex 见证 *)
 Theorem Tex_fiber_cast : forall (phi : DTPT.DTPT.Dig) (t : DTPT.DTPT.TrNode),
   DTPT.DTPT.trPhi t = phi ->
-  exists T : Tex phi, projT1 T = cv_node t.
+  sigT (fun T : Tex phi => Id (projT1 T) (cv_node t)).
 Proof.
   intros phi t H.
-  (* 口径二：纤维见证闭式铸造——ex_intro 双分量逐字给形：首分量
-     桥铸节点升格 sigT、第二分量即投影方程的首投影 iota 自反项，
-     免除策略装配 *)
-  exact (ex_intro (fun T : Tex phi => projT1 T = cv_node t)
-                  (existT _ (cv_node t) H) eq_refl).
+  (* 纤维见证闭式铸造：existT 直构升格 sigT、投影方程经首投影
+     iota 自反闭合（Set 面 Id 承载） *)
+  exists (existT _ (cv_node t) H).
+  apply id_refl.
 Qed.
 
 (* ========== §3 组合审查器 ========== *)
@@ -718,39 +737,41 @@ Definition audit_node (t : TrNode) : bool :=
 
 (* 3.1 行为定理（双向）：审查通过 ⟺ 两分支各自通过（拆解到分支级） *)
 Theorem audit_node_iff : forall t : TrNode,
-  audit_node t = true <->
-  trLevel_geq t Lv1 = true
-  /\ le (Datatypes.S Datatypes.O)
-                  (ev_size (trValue t)).
+  IffT (Id (audit_node t) true)
+       (AndT (Id (trLevel_geq t Lv1) true)
+             (NatLe (Datatypes.S Datatypes.O) (ev_size (trValue t)))).
 Proof.
-  intros t. unfold audit_node. split.
-  - intro Ha.
-    destruct (proj1 (Bool.andb_true_iff _ _) Ha) as [H1 H2].
-    split; [ exact H1 | exact (proj1 (Nat.leb_le _ _) H2) ].
-  - intros [ H1 H2 ].
+  intros t. unfold audit_node, IffT. split.
+  - intro Ha. pose proof (id_imp_eq Ha) as Ha'.
+    destruct (proj1 (Bool.andb_true_iff _ _) Ha') as [H1 H2].
+    split; [ apply eq_imp_id; exact H1
+           | apply NatLe_liftI; apply eq_imp_id; exact H2 ].
+  - intros [H1 H2]. apply eq_imp_id.
     apply (proj2 (Bool.andb_true_iff _ _)).
-    split; [ exact H1 | exact (proj2 (Nat.leb_le _ _) H2) ].
+    split; [ apply id_imp_eq; exact H1
+           | apply (proj2 (Nat.leb_le _ _)); exact (NatLe_drop_le _ _ H2) ].
 Qed.
 
 (* 3.2 行为定理（构造子级拆解）：对 mkTrNode 逐分支反射 *)
 Theorem audit_node_branch_iff : forall (lv : Level)
     (p m : DTPT.DTPT.Dig) (v : Evidence),
-  audit_node (mkTrNode lv p m v) = true <->
-  level_le Lv1 lv = true
-  /\ Nat.leb (Datatypes.S Datatypes.O) (ev_size v) = true.
+  IffT (Id (audit_node (mkTrNode lv p m v)) true)
+       (AndT (Id (level_le Lv1 lv) true)
+             (Id (Nat.leb (Datatypes.S Datatypes.O) (ev_size v)) true)).
 Proof.
   intros lv p m v.
-  unfold audit_node, trLevel_geq. simpl. split.
-  - intro H. apply andb_prop in H. destruct H as [ H1 H2 ].
-    split; assumption.
-  - intros [ H1 H2 ]. apply andb_true_intro. split; assumption.
+  unfold audit_node, trLevel_geq, IffT. simpl. split.
+  - intro H. pose proof (id_imp_eq H) as H0. apply andb_prop in H0.
+    destruct H0 as [H1 H2]. split; apply eq_imp_id; assumption.
+  - intros [H1 H2]. apply eq_imp_id. apply andb_true_intro.
+    split; apply id_imp_eq; assumption.
 Qed.
 
 (* 3.3 尺寸支恒真引理（使用零使用名 ev_size_pos）：审查器退化为层判 *)
 Theorem audit_node_eq_trLevel : forall t : TrNode,
-  audit_node t = trLevel_geq t Lv1.
+  Id (audit_node t) (trLevel_geq t Lv1).
 Proof.
-  intros t. unfold audit_node.
+  intros t. apply eq_imp_id. unfold audit_node.
   assert (Hb : Nat.leb (Datatypes.S Datatypes.O)
                  (ev_size (trValue t)) = true).
   { apply (proj2 (Nat.leb_le _ _)). apply ev_size_pos. }
@@ -761,7 +782,7 @@ Qed.
 Theorem audit_node_mono : forall t t' : TrNode,
   trLevel t' = trLevel t ->
   trValue t' = trValue t ->
-  audit_node t = true -> audit_node t' = true.
+  Id (audit_node t) true -> Id (audit_node t') true.
 Proof.
   intros t t' Hlv Hval Ht.
   destruct t as [ lv p m v ]. destruct t' as [ lv' p' m' v' ].
@@ -771,10 +792,10 @@ Qed.
 
 (* 3.5 换更高层节点（Lv2）审查不降：任何 Lv2 节点必过审 *)
 Theorem audit_node_lv2 : forall (p m : DTPT.DTPT.Dig) (v : Evidence),
-  audit_node (mkTrNode Lv2 p m v) = true.
+  Id (audit_node (mkTrNode Lv2 p m v)) true.
 Proof.
   intros p m v. unfold audit_node.
-  apply andb_true_intro. split.
+  apply eq_imp_id. apply andb_true_intro. split.
   - reflexivity.
   - apply (proj2 (Nat.leb_le _ _)). apply ev_size_pos.
 Qed.
@@ -782,24 +803,37 @@ Qed.
 (* 3.6 桥上审查的定义级相干：铸造节点与对应 Truth 节点同审计值 *)
 Theorem audit_node_cast : forall (lv : DTPT.DTPT.Level) (p m : DTPT.DTPT.Dig)
     (v : DTPT.DTPT.Evidence),
-  audit_node (cv_node (DTPT.DTPT.mkTrNode lv p m v))
-  = audit_node (mkTrNode (cv_lv lv) p m (cv_ev v)).
+  Id (audit_node (cv_node (DTPT.DTPT.mkTrNode lv p m v)))
+     (audit_node (mkTrNode (cv_lv lv) p m (cv_ev v))).
 Proof.
   intros lv p m v.
   (* 口径一：正桥构造体展开——cv_node 的 mkTrNode 直构与右侧
      直构节点经四投影 iota 逐槽对齐，双侧归一闭合 *)
   unfold cv_node.
-  reflexivity.
+  apply id_refl.
 Qed.
 
 (* 3.7 桥上审查的语义相干：DTPT 侧节点过桥过审 ⟺ 层判经桥保序
    （使用 audit_node_eq_trLevel + 节点桥投影） *)
 Theorem audit_bridge_iff : forall t : DTPT.DTPT.TrNode,
-  audit_node (cv_node t) = true <->
-  level_le Lv1 (cv_lv (DTPT.DTPT.trLevel t)) = true.
+  IffT (Id (audit_node (cv_node t)) true)
+       (Id (level_le Lv1 (cv_lv (DTPT.DTPT.trLevel t))) true).
 Proof.
-  intros t. rewrite audit_node_eq_trLevel.
-  unfold trLevel_geq. rewrite cv_node_level. reflexivity.
+  intros t. unfold IffT. split.
+  - intro H.
+    pose proof (id_imp_eq (audit_node_eq_trLevel (cv_node t))) as E1.
+    rewrite E1 in H.
+    unfold trLevel_geq in H.
+    pose proof (id_imp_eq (cv_node_level t)) as E2.
+    rewrite E2 in H.
+    exact H.
+  - intro H.
+    pose proof (id_imp_eq (audit_node_eq_trLevel (cv_node t))) as E1.
+    rewrite E1.
+    unfold trLevel_geq.
+    pose proof (id_imp_eq (cv_node_level t)) as E2.
+    rewrite E2.
+    exact H.
 Qed.
 
 (* 3.8 组合审查定理：门槛单调（llm_gate_pass_mono_thr）× 层判传递
@@ -810,8 +844,8 @@ Theorem audit_gate_level_combo : forall (t : TrNode)
   trLevel_geq t a = true ->
   level_le b a = true ->
   DTPT.DTPT.gate_pass thr1 H = true ->
-  trLevel_geq t b = true
-  /\ DTPT.DTPT.gate_pass thr2 H = true.
+  AndT (Id (trLevel_geq t b) true)
+       (Id (DTPT.DTPT.gate_pass thr2 H) true).
 Proof.
   intros t a b thr1 thr2 H Hthr Ha Hab Hgate.
   split.
@@ -825,9 +859,9 @@ Theorem audit_node_chain_combo : forall (t : TrNode)
   (thr1 <= thr2)%Q ->
   audit_node t = true ->
   DTPT.DTPT.gate_pass thr1 H = true ->
-  audit_node
-    (mkTrNode Lv2 p m (trValue t)) = true
-  /\ DTPT.DTPT.gate_pass thr2 H = true.
+  AndT (Id (audit_node
+    (mkTrNode Lv2 p m (trValue t))) true)
+       (Id (DTPT.DTPT.gate_pass thr2 H) true).
 Proof.
   intros t thr1 thr2 H p m Hthr Ha Hg. split.
   - apply audit_node_lv2.
@@ -841,7 +875,7 @@ Qed.
      （llm_Tex_fiber / llm_Tex_fiber_inv / default_Tex_phi /
      Tex_fiber_cast，投影往返形）；本段新增带证据约束的信息性
      见证族与非平凡性面。
-   ②RefNode/Tneg 定理化三件（审计 C3）：D10 反例节点载体
+   ②RefNode/Tneg 定理化三件（审计 C3）：D10 反例节点形
      （DTPT.v §缺项13：mkRef/refPhi/refModel/refCounter 与
      Tneg 纤维）定义后零理论——本段补结构面/对偶面/尺寸面。
    ③Evidence 深水区（审计 C4/B7 加分件）：ev_append 精确加性
@@ -868,31 +902,32 @@ Definition tex_with (phi : Dig) (e : Evidence) :
    （核实 ev_size 定义如实：ev_size (evNum _) = Datatypes.S O，
    恰为 1，le (S O) (S O) 以 le_n 闭合）。 *)
 Theorem tex_nontrivial : forall phi : Dig,
-  exists t : TrNode,
-    trPhi t = phi /\ le (Datatypes.S Datatypes.O) (ev_size (trValue t)).
+  sigT (fun t : TrNode =>
+    AndT (Id (trPhi t) phi)
+         (NatLe (Datatypes.S Datatypes.O) (ev_size (trValue t)))).
 Proof.
   intros phi.
   exists (mkTrNode Lv1 phi phi (evNum 0%Q)).
   split.
-  - reflexivity.
-  - (* 口径一：尺寸下界定义层消约——trValue 投影与 evNum 支
-       逐层归约出后继一，le (S O) (S O) 以 le_n 直构闭合 *)
-    exact (le_n (Datatypes.S Datatypes.O)).
+  - apply id_refl.
+  - (* The size lower bound reduces to the successor-one shape; the
+       reflexive native face closes it directly. *)
+    exact (NatLe_refl (Datatypes.S Datatypes.O)).
 Qed.
 
 (* 纤维 × 审查器组合面：Lv2 层携带证据的纤维见证必过审
    （使用 audit_node_lv2，纤维族与审查器段首条组合边） *)
 Theorem tex_nontrivial_audited : forall phi : Dig,
-  exists t : TrNode, trPhi t = phi /\ audit_node t = true.
+  sigT (fun t : TrNode => AndT (Id (trPhi t) phi) (Id (audit_node t) true)).
 Proof.
   intros phi.
   exists (mkTrNode Lv2 phi phi (evNum 0%Q)).
   split.
-  - reflexivity.
-  - (* 口径三：内联 audit_node_lv2 骨架——审查器双支展开：
-       Lv2 层判支归约落真，尺寸支经 leb 双向桥接尺寸正性件 *)
+  - apply id_refl.
+  - (* 内联 audit_node_lv2 骨架——审查器双支展开：Lv2 层判支
+       归约落真，尺寸支经 leb 双向桥接尺寸正性件 *)
     unfold audit_node.
-    apply andb_true_intro. split.
+    apply eq_imp_id. apply andb_true_intro. split.
     + reflexivity.
     + apply (proj2 (Nat.leb_le _ _)). apply ev_size_pos.
 Qed.
@@ -902,7 +937,7 @@ Qed.
 (* 件一·结构面：RefNode 投影往返（三字段方程一体封死于记录 eta
    往返中——mkRef ∘ (refPhi,refModel,refCounter) = id） *)
 Theorem ref_node_round : forall r : RefNode,
-  mkRef (refPhi r) (refModel r) (refCounter r) = r.
+  Id (mkRef (refPhi r) (refModel r) (refCounter r)) r.
 Proof.
   intros [ p m v ].
   (* 口径一：记录 eta 定义层展开——mkRef 对三投影逐槽 iota
@@ -910,13 +945,13 @@ Proof.
   change (mkRef (refPhi (mkRef p m v)) (refModel (mkRef p m v))
                 (refCounter (mkRef p m v)))
     with (mkRef p m v).
-  reflexivity.
+  apply id_refl.
 Qed.
 
-(* 件二·对偶面：Tneg 与 Tex 同为「载体 × 首投影 = phi」纤维
+(* 件二·对偶面：Tneg 与 Tex 同为「记录形 × 首投影 = phi」纤维
    （以盘面定义实形为准：DTPT.v Tneg phi = {r : RefNode & refPhi r
    = phi}，本件 Tex phi = {t : TrNode & trPhi t = phi}）。同一 phi
-   的反例载体与肯定载体对应副本同居：模型槽 m 逐字对齐，反证数据 v
+   的反例节点形与肯定节点形对应副本同居：模型槽 m 逐字对齐，反证数据 v
    经 cv_ev 桥映为肯定侧证据——「反例节点非空 iff 存在反例节点」
    的盘面实形即双纤维无条件同居，本件给其信息性 Set 面（对应副本
    三元组全量方程存活，非单纯非空断言）。 *)
@@ -930,24 +965,26 @@ Definition tneg_tex_dual : forall (phi m : Dig) (v : DTPT.DTPT.Evidence),
                 (conj eq_refl (conj eq_refl eq_refl))).
 
 (* 件三·尺寸面：反例数据的桥测度与直测逐点重合（dt_ev_size =
-   ev_size ∘ cv_ev 的定义方程在 Tneg 载体上实例化）+ 非退化支
+   ev_size ∘ cv_ev 的定义方程在 Tneg 纤维上实例化）+ 非退化支
    （使用 ev_size_pos：任意反证数据过桥后尺寸 >= 1——反例门
    ev_size 恒开，与 audit_node_eq_trLevel 的审查器退化档互证） *)
 Theorem tneg_counter_size : forall (phi m : Dig) (v : DTPT.DTPT.Evidence),
-  ev_size (cv_ev (refCounter (mkRef phi m v))) = dt_ev_size v
-  /\ le (Datatypes.S Datatypes.O)
-           (ev_size (cv_ev (refCounter (mkRef phi m v)))).
+  AndT (Id (ev_size (cv_ev (refCounter (mkRef phi m v)))) (dt_ev_size v))
+       (NatLe (Datatypes.S Datatypes.O)
+              (ev_size (cv_ev (refCounter (mkRef phi m v))))).
 Proof.
   intros phi m v.
-  (* 口径三：合取两支分证——左支 RefNode 计数投影 iota 与桥测度
-     delta 展开双侧归一；右支内联 ev_size_pos 三构造子骨架：
-     叶支下界直构、Pair 支后继单调链闭合 *)
+  (* Both conjuncts proved separately: the left arm normalizes the
+     counting projection and the bridge measure on both sides; the right
+     arm splits on the evidence constructor, and [Nat.leb] of the
+     successor-one lower bound computes to [true] in every branch, each
+     closed with the identity witness. *)
   split.
-  - reflexivity.
-  - destruct v as [q | l | a b].
-    + simpl. apply le_n.
-    + simpl. apply le_n.
-    + simpl. apply nat_succ_le_mono. apply nat_le_0.
+  - apply id_refl.
+  - apply NatLe_liftI. destruct v as [q | l | a b].
+    + simpl. exact id_refl.
+    + simpl. exact id_refl.
+    + simpl. exact id_refl.
 Qed.
 
 (* ---------- T1.3 Evidence 深水区：ev_append 精确加性 Set 面 ---------- *)
@@ -956,9 +993,10 @@ Qed.
    S (ev_size a + ev_size b)（使用基座件 audit_ev_append_size_exact
    重述为 Datatypes.S 形，供 Set 面与下游改写） *)
 Theorem ev_append_size_succ : forall a b : Evidence,
-  ev_size (ev_append a b) = Datatypes.S (Nat.add (ev_size a) (ev_size b)).
+  Id (ev_size (ev_append a b)) (Datatypes.S (Nat.add (ev_size a) (ev_size b))).
 Proof.
-  intros a b. rewrite audit_ev_append_size_exact. lia.
+  intros a b. apply eq_imp_id.
+  rewrite (id_imp_eq (audit_ev_append_size_exact a b)). lia.
 Qed.
 
 (* Truth 本土 Set 面：精确加性的见证携带形——sigT 首分量给出
@@ -966,19 +1004,22 @@ Qed.
    精确方程（Prop 参随提取擦除、数值见证存活，Obj.magic=0 面） *)
 Definition ev_append_size_set (a b : Evidence) :
   {s : nat & ev_size (ev_append a b) = Datatypes.S s} :=
-  existT _ (Nat.add (ev_size a) (ev_size b)) (ev_append_size_succ a b).
+  existT _ (Nat.add (ev_size a) (ev_size b))
+    (id_imp_eq (ev_append_size_succ a b)).
 
 (* 对偶面（右参单调的后继形）：拼接后尺寸 = 右参尺寸 + S(左参尺寸)
    ——「右参证据在拼接下不减」的精确 witness 形，d := ev_size a *)
 Theorem ev_append_size_mono_succ : forall a b : Evidence,
-  ev_size (ev_append a b) = Nat.add (ev_size b) (Datatypes.S (ev_size a)).
+  Id (ev_size (ev_append a b))
+     (Nat.add (ev_size b) (Datatypes.S (ev_size a))).
 Proof.
-  intros a b. rewrite audit_ev_append_size_exact. lia.
+  intros a b. apply eq_imp_id.
+  rewrite (id_imp_eq (audit_ev_append_size_exact a b)). lia.
 Qed.
 
 Definition ev_append_size_mono_set (a b : Evidence) :
   {d : nat & ev_size (ev_append a b) = Nat.add (ev_size b) (Datatypes.S d)} :=
-  existT _ (ev_size a) (ev_append_size_mono_succ a b).
+  existT _ (ev_size a) (id_imp_eq (ev_append_size_mono_succ a b)).
 
 (* ============================================================
    真化段 T2（审计 C 类深水件·Evidence
@@ -1017,12 +1058,12 @@ Definition ev_append_size_mono_set (a b : Evidence) :
 
 (* 叶判：Qeq_bool 自反（Qeq_bool 经 Qeq_bool_iff 刻画 Qeq；
    自反式自证，不押注 stdlib 命名） *)
-Lemma qeqb_refl : forall q : Q, Qeq_bool q q = true.
+Lemma qeqb_refl : forall q : Q, Id (Qeq_bool q q) true.
 Proof.
   intros q.
   (* 口径一：Qeq_bool 判定器定义层展开——分子交叉分母乘积的
      Z.eqb 自反比较，命名自反方程改写落 true 后布尔归一 *)
-  unfold Qeq_bool.
+  apply eq_imp_id. unfold Qeq_bool.
   rewrite Z.eqb_refl.
   reflexivity.
 Qed.
@@ -1035,16 +1076,17 @@ Fixpoint qlist_eqb (l1 l2 : list Q) : bool :=
   | _, _ => false
   end.
 
-Lemma qlist_eqb_refl : forall l : list Q, qlist_eqb l l = true.
+Lemma qlist_eqb_refl : forall l : list Q, Id (qlist_eqb l l) true.
 Proof.
   induction l as [| q r IH]; simpl.
-  - reflexivity.
-  - apply andb_true_intro. split; [ apply qeqb_refl | exact IH ].
+  - apply id_refl.
+  - apply eq_imp_id. apply andb_true_intro.
+    split; apply id_imp_eq; [ apply qeqb_refl | exact IH ].
 Qed.
 
 (* 内容同余关系：叶层取 Qeq（有理等值），evSeq 层取 Forall2 Qeq
    （逐点等值），evPair 层逐构造同余——内容相等的关系式封装 *)
-Inductive ev_cong : Evidence -> Evidence -> Prop :=
+Inductive ev_cong : Evidence -> Evidence -> Set :=
 | ev_cong_num : forall q1 q2 : Q, q1 == q2 -> ev_cong (evNum q1) (evNum q2)
 | ev_cong_seq : forall l1 l2 : list Q,
     Forall2 Qeq l1 l2 -> ev_cong (evSeq l1) (evSeq l2)
@@ -1066,12 +1108,13 @@ Fixpoint ev_eqb (a b : Evidence) {struct a} : bool :=
   end.
 
 (* 自反：判定器在自身上恒真 *)
-Lemma ev_eqb_refl : forall a : Evidence, ev_eqb a a = true.
+Lemma ev_eqb_refl : forall a : Evidence, Id (ev_eqb a a) true.
 Proof.
   induction a as [q | l | a1 IH1 a2 IH2]; simpl.
   - apply qeqb_refl.
   - apply qlist_eqb_refl.
-  - apply andb_true_intro. split; assumption.
+  - apply eq_imp_id. apply andb_true_intro.
+    split; apply id_imp_eq; assumption.
 Qed.
 
 (* list Q 层：判定真 ⇒ 逐点 Qeq（可靠面） *)
@@ -1089,13 +1132,18 @@ Qed.
 
 (* list Q 层：逐点 Qeq ⇒ 判定真（完备面） *)
 Lemma qlist_Qeq_complete : forall l1 l2 : list Q,
-  Forall2 Qeq l1 l2 -> qlist_eqb l1 l2 = true.
+  Forall2 Qeq l1 l2 -> Id (qlist_eqb l1 l2) true.
 Proof.
-  intros l1 l2 H. induction H as [| q1 q2 r1 r2 Hq Hr IH].
-  - reflexivity.
-  - simpl. apply andb_true_intro. split.
-    + apply Qeq_bool_iff. exact Hq.
-    + exact IH.
+  (* Prop 归纳先于承载桥：Forall2 消去限于 Prop 面（Forall2_rec 禁入
+     Set），故先在 Prop 内证布尔方程、终末 eq_imp_id 单跳过桥 *)
+  intros l1 l2 H.
+  assert (Hb : qlist_eqb l1 l2 = true).
+  { induction H as [| q1 q2 r1 r2 Hq Hr IH].
+    - reflexivity.
+    - simpl. apply andb_true_intro. split.
+      + apply Qeq_bool_iff. exact Hq.
+      + exact IH. }
+  apply eq_imp_id. exact Hb.
 Qed.
 
 (* 可靠面：ev_eqb 真 ⇒ 内容同余 *)
@@ -1112,22 +1160,23 @@ Qed.
 
 (* 完备面：内容同余 ⇒ ev_eqb 真 *)
 Lemma ev_cong_eqb_complete : forall a b : Evidence,
-  ev_cong a b -> ev_eqb a b = true.
+  ev_cong a b -> Id (ev_eqb a b) true.
 Proof.
   intros a b H. induction H as [q1 q2 Hq | l1 l2 Hl | a1 b1 a2 b2 Ha Hb IHa IHb].
-  - apply Qeq_bool_iff. exact Hq.
+  - apply eq_imp_id. apply Qeq_bool_iff. exact Hq.
   - exact (qlist_Qeq_complete l1 l2 Hl).
-  - simpl. apply andb_true_intro. split; assumption.
+  - simpl. apply eq_imp_id. apply andb_true_intro.
+    split; apply id_imp_eq; assumption.
 Qed.
 
 (* 主定理：ev_eqb 是内容同余 ev_cong 的可判定刻画（完整双向 iff）
    ——「内容相等可判定」的构造性交付面 *)
 Theorem ev_eqb_true_iff : forall a b : Evidence,
-  ev_eqb a b = true <-> ev_cong a b.
+  IffT (Id (ev_eqb a b) true) (ev_cong a b).
 Proof.
-  intros a b. split.
-  - apply ev_eqb_cong_sound.
-  - apply ev_cong_eqb_complete.
+  intros a b. unfold IffT. split.
+  - intro H. apply ev_eqb_cong_sound. apply id_imp_eq. exact H.
+  - intro Hc. apply ev_cong_eqb_complete. exact Hc.
 Qed.
 
 (* 【S7 边界诚实声明｜早期草图 ev_eqb_eq 的
@@ -1138,12 +1187,12 @@ Qed.
    的正确可靠面由 ev_eqb_true_iff（对 ev_cong）承担，Leibniz 面由
    下述 ev_eqb_raw 变体承担——三面各归其位，非补丁非硬性拼合。 *)
 Theorem ev_eqb_leibniz_gap :
-  ev_eqb (evNum (1#2)%Q) (evNum (2#4)%Q) = true
-  /\ (evNum (1#2)%Q : Evidence) <> evNum (2#4)%Q.
+  AndT (Id (ev_eqb (evNum (1#2)%Q) (evNum (2#4)%Q)) true)
+       (NotT (Id ((evNum (1#2)%Q : Evidence)) (evNum (2#4)%Q))).
 Proof.
   split.
-  - reflexivity.
-  - intros H. injection H as Hq. discriminate Hq.
+  - apply id_refl.
+  - unfold NotT. intros H. inversion H.
 Qed.
 
 (* Leibniz 叶判变体：叶层取 Z.eqb（Qnum）× Pos.eqb（QDen）结构
@@ -1166,83 +1215,92 @@ Fixpoint ev_eqb_raw (a b : Evidence) {struct a} : bool :=
   | _, _ => false
   end.
 
-Lemma Qraw_eqb_refl : forall q : Q, Qraw_eqb q q = true.
+Lemma Qraw_eqb_refl : forall q : Q, Id (Qraw_eqb q q) true.
 Proof.
   intros q.
   (* 口径一：原始叶判定义层展开——分子 Z.eqb 与分母 Pos.eqb
      双通道各经命名自反方程改写，andb true true 归一反射闭合 *)
-  unfold Qraw_eqb.
+  apply eq_imp_id. unfold Qraw_eqb.
   rewrite Z.eqb_refl, Pos.eqb_refl.
   reflexivity.
 Qed.
 
 Lemma Qraw_eqb_true_iff : forall q1 q2 : Q,
-  Qraw_eqb q1 q2 = true <-> q1 = q2.
+  IffT (Id (Qraw_eqb q1 q2) true) (Id q1 q2).
 Proof.
-  intros [n1 d1] [n2 d2]. unfold Qraw_eqb. simpl.
+  intros [n1 d1] [n2 d2]. unfold Qraw_eqb, IffT. simpl.
   split.
-  - intros H. apply andb_prop in H. destruct H as [H1 H2].
+  - intros H. pose proof (id_imp_eq H) as H0. apply andb_prop in H0.
+    destruct H0 as [H1 H2].
     apply Z.eqb_eq in H1. apply Pos.eqb_eq in H2.
-    subst. reflexivity.
-  - intros H.
-    assert (Hn : n1 = n2) by (exact (f_equal Qnum H)).
-    assert (Hd : d1 = d2) by (exact (f_equal Qden H)).
-    subst. apply andb_true_intro.
+    subst. apply id_refl.
+  - intros H. pose proof (id_imp_eq H) as H'.
+    assert (Hn : n1 = n2) by (exact (f_equal Qnum H')).
+    assert (Hd : d1 = d2) by (exact (f_equal Qden H')).
+    subst. apply eq_imp_id. apply andb_true_intro.
     split; [ apply Z.eqb_refl | apply Pos.eqb_refl ].
 Qed.
 
-Lemma qlist_eqb_raw_refl : forall l : list Q, qlist_eqb_raw l l = true.
+Lemma qlist_eqb_raw_refl : forall l : list Q, Id (qlist_eqb_raw l l) true.
 Proof.
   induction l as [| q r IH]; simpl.
-  - reflexivity.
-  - apply andb_true_intro. split; [ apply Qraw_eqb_refl | exact IH ].
+  - apply id_refl.
+  - apply eq_imp_id. apply andb_true_intro.
+    split; apply id_imp_eq; [ apply Qraw_eqb_refl | exact IH ].
 Qed.
 
 Lemma qlist_eqb_raw_true_iff : forall l1 l2 : list Q,
-  qlist_eqb_raw l1 l2 = true <-> l1 = l2.
+  IffT (Id (qlist_eqb_raw l1 l2) true) (Id l1 l2).
 Proof.
-  induction l1 as [| q1 r1 IH]; intros [| q2 r2]; simpl.
-  - split; reflexivity.
-  - split; intros H; discriminate H.
-  - split; intros H; discriminate H.
+  induction l1 as [| q1 r1 IH]; intros [| q2 r2]; simpl; unfold IffT.
+  - split; intros H; apply id_refl.
+  - split; intros H; inversion H.
+  - split; intros H; inversion H.
   - split.
-    + intros H. apply andb_prop in H. destruct H as [H1 H2].
-      apply Qraw_eqb_true_iff in H1.
-      rewrite H1. rewrite (proj1 (IH r2) H2). reflexivity.
-    + intros H. injection H as H1 H2. subst.
-      simpl. apply andb_true_intro. split.
-      * apply Qraw_eqb_refl.
-      * apply qlist_eqb_raw_refl.
+    + intros H. pose proof (id_imp_eq H) as H0. apply andb_prop in H0.
+      destruct H0 as [H1 H2].
+      destruct (fst (Qraw_eqb_true_iff q1 q2) (eq_imp_id H1)).
+      destruct (fst (IH r2) (eq_imp_id H2)).
+      apply id_refl.
+    + intros H. pose proof (id_imp_eq H) as H'.
+      injection H' as H1 H2. subst.
+      apply eq_imp_id. simpl. apply andb_true_intro. split.
+      * apply id_imp_eq. apply Qraw_eqb_refl.
+      * apply id_imp_eq. apply qlist_eqb_raw_refl.
 Qed.
 
-Lemma ev_eqb_raw_refl : forall a : Evidence, ev_eqb_raw a a = true.
+Lemma ev_eqb_raw_refl : forall a : Evidence, Id (ev_eqb_raw a a) true.
 Proof.
   induction a as [q | l | a1 IH1 a2 IH2]; simpl.
   - apply Qraw_eqb_refl.
   - apply qlist_eqb_raw_refl.
-  - apply andb_true_intro. split; assumption.
+  - apply eq_imp_id. apply andb_true_intro.
+    split; apply id_imp_eq; assumption.
 Qed.
 
 (* Leibniz 可靠面（ev_eqb_eq 之名在此兑现）：raw 判定真 ⇒
    Leibniz 相等 *)
 Theorem ev_eqb_raw_eq : forall a b : Evidence,
-  ev_eqb_raw a b = true -> a = b.
+  Id (ev_eqb_raw a b) true -> Id a b.
 Proof.
   intros a. induction a as [q1 | l1 | a1 IH1 a2 IH2];
-    intros [q2 | l2 | b1 b2] H; simpl in H; try discriminate H.
-  - apply Qraw_eqb_true_iff in H. rewrite H. reflexivity.
-  - apply qlist_eqb_raw_true_iff in H. rewrite H. reflexivity.
-  - apply andb_prop in H. destruct H as [H1 H2].
-    rewrite (IH1 _ H1). rewrite (IH2 _ H2). reflexivity.
+    intros [q2 | l2 | b1 b2] H; simpl in H; try solve [inversion H].
+  - destruct (fst (Qraw_eqb_true_iff q1 q2) H). apply id_refl.
+  - destruct (fst (qlist_eqb_raw_true_iff l1 l2) H). apply id_refl.
+  - pose proof (id_imp_eq H) as H0. apply andb_prop in H0.
+    destruct H0 as [H1 H2].
+    destruct (IH1 _ (eq_imp_id H1)). destruct (IH2 _ (eq_imp_id H2)).
+    apply id_refl.
 Qed.
 
 (* 完整双向 iff：Leibniz 相等的可判定性 *)
 Theorem ev_eqb_raw_true_iff : forall a b : Evidence,
-  ev_eqb_raw a b = true <-> a = b.
+  IffT (Id (ev_eqb_raw a b) true) (Id a b).
 Proof.
-  intros a b. split.
+  intros a b. unfold IffT. split.
   - apply ev_eqb_raw_eq.
-  - intros H. subst. apply ev_eqb_raw_refl.
+  - intros H. pose proof (id_imp_eq H) as H'. subst.
+    apply ev_eqb_raw_refl.
 Qed.
 
 (* ---------- T2.2 内容归纳原理（审计 C4 主件） ---------- *)
@@ -1263,47 +1321,58 @@ Fixpoint ev_rect' (P : Evidence -> Type)
                  (ev_rect' P f_num f_seq f_pair b)
   end.
 
-Lemma ev_rect'_num : forall (P : Evidence -> Type)
+(* Set-motive twin：与 ev_rect' 同构的计算律（motive 限 Set），
+   供 Id 面计算律三件承载；ev_rect'（Type motive）保留给 Prop motive
+   使用面（ev_size_pos_rect/ev_size_pos_third），两件并存零别名冲突。 *)
+Fixpoint ev_rect_set (P : Evidence -> Set)
+  (f_num : forall q : Q, P (evNum q))
+  (f_seq : forall l : list Q, P (evSeq l))
+  (f_pair : forall a b : Evidence, P a -> P b -> P (evPair a b))
+  (e : Evidence) {struct e} : P e :=
+  match e with
+  | evNum q => f_num q
+  | evSeq l => f_seq l
+  | evPair a b =>
+      f_pair a b (ev_rect_set P f_num f_seq f_pair a)
+                 (ev_rect_set P f_num f_seq f_pair b)
+  end.
+
+Lemma ev_rect'_num : forall (P : Evidence -> Set)
   (f_num : forall q : Q, P (evNum q))
   (f_seq : forall l : list Q, P (evSeq l))
   (f_pair : forall a b : Evidence, P a -> P b -> P (evPair a b)) (q : Q),
-  ev_rect' P f_num f_seq f_pair (evNum q) = f_num q.
+  Id (ev_rect_set P f_num f_seq f_pair (evNum q)) (f_num q).
 Proof.
   (* 口径一：递归器计算律——fixpoint 体对 evNum 构造子 iota
      归约直取 f_num 支，beta 后双侧逐字同形 *)
   intros P f_num f_seq f_pair q.
-  change (ev_rect' P f_num f_seq f_pair (evNum q)) with (f_num q).
-  reflexivity.
+  apply id_refl.
 Qed.
 
-Lemma ev_rect'_seq : forall (P : Evidence -> Type)
+Lemma ev_rect'_seq : forall (P : Evidence -> Set)
   (f_num : forall q : Q, P (evNum q))
   (f_seq : forall l : list Q, P (evSeq l))
   (f_pair : forall a b : Evidence, P a -> P b -> P (evPair a b)) (l : list Q),
-  ev_rect' P f_num f_seq f_pair (evSeq l) = f_seq l.
+  Id (ev_rect_set P f_num f_seq f_pair (evSeq l)) (f_seq l).
 Proof.
   (* 口径一：递归器计算律——fixpoint 体对 evSeq 构造子 iota
      归约直取 f_seq 支，beta 后双侧逐字同形 *)
   intros P f_num f_seq f_pair l.
-  change (ev_rect' P f_num f_seq f_pair (evSeq l)) with (f_seq l).
-  reflexivity.
+  apply id_refl.
 Qed.
 
-Lemma ev_rect'_pair : forall (P : Evidence -> Type)
+Lemma ev_rect'_pair : forall (P : Evidence -> Set)
   (f_num : forall q : Q, P (evNum q))
   (f_seq : forall l : list Q, P (evSeq l))
   (f_pair : forall a b : Evidence, P a -> P b -> P (evPair a b)) (a b : Evidence),
-  ev_rect' P f_num f_seq f_pair (evPair a b)
-  = f_pair a b (ev_rect' P f_num f_seq f_pair a)
-               (ev_rect' P f_num f_seq f_pair b).
+  Id (ev_rect_set P f_num f_seq f_pair (evPair a b))
+     (f_pair a b (ev_rect_set P f_num f_seq f_pair a)
+                  (ev_rect_set P f_num f_seq f_pair b)).
 Proof.
   (* 口径一：递归器计算律——fixpoint 体对 evPair 构造子 iota
      归约出 f_pair 双递归装配形，与右侧逐字同形 *)
   intros P f_num f_seq f_pair a b.
-  change (ev_rect' P f_num f_seq f_pair (evPair a b))
-    with (f_pair a b (ev_rect' P f_num f_seq f_pair a)
-                   (ev_rect' P f_num f_seq f_pair b)).
-  reflexivity.
+  apply id_refl.
 Qed.
 
 (* 使用样板一：ev_size 正性的第三方法重证（对照 §2 ev_size_pos 的
@@ -1337,20 +1406,23 @@ Qed.
 (* 使用样板二：尺寸恰 1 ⟺ 叶（evNum/evSeq 二形）——内容归纳原理
    的非平凡使用（Pair 支由尺寸方程封死），叶刻画定理 *)
 Theorem ev_size_1_leaf_iff : forall e : Evidence,
-  ev_size e = Datatypes.S O <->
-  ((exists q : Q, e = evNum q) \/ (exists l : list Q, e = evSeq l)).
+  IffT (Id (ev_size e) (Datatypes.S O))
+       (OrT (sigT (fun q : Q => Id e (evNum q)))
+            (sigT (fun l : list Q => Id e (evSeq l)))).
 Proof.
-  intros e. split.
+  intros e. unfold IffT, OrT. split.
   - intros H. revert H. induction e using ev_rect'.
-    + intros H. left. exists q. reflexivity.
-    + intros H. right. exists l. reflexivity.
-    + intros H. exfalso.
+    + intros H. left. exists q. apply id_refl.
+    + intros H. right. exists l. apply id_refl.
+    + intros H. pose proof (id_imp_eq H) as H'.
       assert (Hpa : le (Datatypes.S O) (ev_size e1)) by apply ev_size_pos.
       assert (Hpb : le (Datatypes.S O) (ev_size e2)) by apply ev_size_pos.
-      simpl in H. lia.
+      simpl in H'.
+      assert (Hc : False) by lia.
+      destruct Hc.
   - intros [ [q Hq] | [l Hl] ].
-    + rewrite Hq. reflexivity.
-    + rewrite Hl. reflexivity.
+    + pose proof (id_imp_eq Hq) as Hq'. subst e. apply id_refl.
+    + pose proof (id_imp_eq Hl) as Hl'. subst e. apply id_refl.
 Qed.
 
 (* ---------- T2.3 深度有界面：信息性分解（审计 C4 主件） ---------- *)
@@ -1389,15 +1461,15 @@ Qed.
    尺寸恰为其二分件的后继和（存在式 Prop 包装，信息性核心在上件） *)
 Theorem ev_pair_decomp_exact : forall e : Evidence,
   le (Datatypes.S (Datatypes.S O)) (ev_size e) ->
-  exists a b : Evidence,
-    e = evPair a b /\
-    ev_size e = Datatypes.S (Nat.add (ev_size a) (ev_size b)).
+  sigT (fun a : Evidence => sigT (fun b : Evidence =>
+    AndT (Id e (evPair a b))
+         (Id (ev_size e) (Datatypes.S (Nat.add (ev_size a) (ev_size b)))))).
 Proof.
   intros e Hge.
   destruct (ev_size_ge_2_pair e Hge) as [a [b Hpair]].
   exists a, b. split.
-  - exact Hpair.
-  - rewrite Hpair. apply ev_size_pair.
+  - apply eq_imp_id. exact Hpair.
+  - subst e. apply id_refl.
 Qed.
 
 (* ---------- T2.4 有界枚举器（审计 C4 加分件） ---------- *)

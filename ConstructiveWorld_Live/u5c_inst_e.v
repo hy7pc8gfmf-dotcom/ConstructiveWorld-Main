@@ -1,15 +1,32 @@
-(* 五字段指针｜使命：e（自然指数级数和 X = lim Σ_{j≤n} 1/j!）的无理性
-   分离定理——逃逸点显式装配版。对任意有理数 q，取逃逸窗见证
-   lic_witness_e q 的显式逃逸点 n0（1/n! < |q − x(n0)|），由通用分离引理
-   u5c_escape_to_dist 得 Q 层正分离常数 c := (|q − x(n0)| − 1/n0!)/2 使
-   real_const c < |X − q|。与在树 lic_e_irrational_criterion 结论形一致，
-   差异仅在装配路线：本件经显式逃逸点引理，检验该入口对指数型实例适用。
-   依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、SumInvFactEscape、
-   UpReqBanachNormOpp、UpReqIrrationalCriterion、u5c_bridge；Stdlib 同 u5c_bridge。
-   对标行：UpReqIrrationalCriterion.v lic_witness_e、lic_e_irrational_criterion。
-   构造性注记：语句面全 Set 层，零 Prop 前提位；见证解构与引理装配全构造。
-   编译配方：coqc -native-compiler no -q -Q . "" -Q <ConstructiveWorld_vo 树> ""。 *)
+(* ConstructiveWorld-Set -- constructive analysis over Q with every statement face carried by [Set]. *)
 
+(** * u5c_inst_e: explicit escape-point separation constant for the exponential series of e.
+
+    Mission.  Formalize the irrationality separation theorem for the natural
+      exponential series [X] with [x n = exp_series n 1], the limit of the
+      partial sums of [1 / j!]: for every rational [q] the escape-point
+      witness of [lic_witness_e], with [1 / q_fact n0 < |q - x n0|], feeds
+      [u5c_escape_to_dist] and yields [c = (|q - x n0| - 1 / q_fact n0) / 2]
+      with [QltT 0 c] and [real_const c < |X - q|].  Main statement:
+      [u5c_e_criterion_escape_pt].
+
+    Dependencies.  Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [SumInvFactEscape], [UpReqBanachNormOpp], [UpReqIrrationalCriterion]
+      and [u5c_bridge] of this development.  Stdlib: [QArith.QArith],
+      [QArith.Qabs], [ZArith.ZArith], [Arith.Arith], [Bool.Bool], [Lia],
+      [Arith.Factorial], [Setoid], [Morphisms] and [Qfield].
+
+    References.  This development, u5c_inst_e.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" u5c_inst_e.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.

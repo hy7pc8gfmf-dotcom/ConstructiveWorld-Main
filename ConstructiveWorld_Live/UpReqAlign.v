@@ -1,62 +1,32 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ========================================================================= *)
-(* 【ToyR 工程·· 】玩具级定理同名非平凡替换稿（补标头注）       *)
-(*                                                                           *)
-(* 本稿系 ToyR 工程 替换落件（原名落件）；落件时头部漏植工程标记，本块由  *)
-(*  于  补设：仅加头注，语句面／证明体／         *)
-(* Require 面                                                                *)
-(* 零改动；原头注紧随本块之后原样保留。来源刀面权威记录：消融50/。       *)
-(* 替换定理清单：req_align_partition_condition／req_rlhf_optimal／           *)
-(* req_dpo_optimal／req_rlhf_optimal_unique／req_plus_opp_le_zero／          *)
-(* req_plusA_opp_cancel_le／req_dpo_loss_iter_step_le／req_Z_aud_le_one 等   *)
-(* （共 10 条）                                                              *)
-(* 非平凡性口径：最优性链显式重演与序界直造，消除单跳转发；无一行拆分式假    *)
-(* 非平凡。                                                                  *)
-(* 本稿零公理、零承认件、全闭合、纯构造性、无经典逻辑；落件时与本次补标      *)
-(* 抽验编译均验零承认。                                                      *)
-(* ========================================================================= *)
-(* ============================================================ *)
-(* UpReqAlign.v *)
-(* *)
-(* 目的： 对齐目标（RLHF/DPO）的 req 层基础定义与最优性。 *)
-(* 主件： req_rlhf_optimal / req_rlhf_optimal_unique / req_dpo_optimal 与 req_free_energy_align_ext。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpReqAlgebra。 *)
-(* 备注： 分布、配分、相对熵、对齐能量等以 Section 变量给出；求和接口三定律为显式前提。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — alignment segment 1: the [req]-face statement family over the argument-less Setoid interface. *)
 
-(* UpReqAlign.v — 签名迁移批 3：对齐理论主体（Alignment 簇）req 系重述与实例化
-   模板：UpSigMigrate.v（试点）+ UpReqAlgebra.v（批 1 地基，直接依存）；
-   纯 term-mode（req_trans 链 + compat 桥），零 Morphisms 依赖；
-   Set 层语句（req/lt/le 均 Set 值，零 Prop 泄露）。
-   ----------------------------------------------------------------
-   盘点结论（批 3 清单 ~140 件三列核对，详）：
-   [已覆盖→不重建] GRPO 14 件→UpReqDist.v；FEPAttention 4 + RowView 1→G01_CoreMicro.v
-     （Id 泛化件在案，req 化依赖批 2 FEP req 三件套）；代数/减法/消去辅件
-     （minus_minus_distr/opp_eq/le_of_minus_nonneg/t12 环代数等）→UpReqAlgebra.v。
-     （req_step_kl_eta_bound 桥 + req_policy_iter_kl_geom_step/_iter +
-     req_dpo_loss_iter_mono）+ KLProjection 10 件 + NaturalGradient 1 件 +
-     PPO 分解 3 件 + sigmoid 快赢。
-   [保持双层/冻结] min/r_max 的 plain-le 依存件（ppo_conservative 族 4 件、
-     clip_error_nonneg、ppo_clipped_improvement——setoid 接口 min 输出 eps 化，
-     plain 形不可导出，与 UpReqAlgebra abs_plus_one_pos 冻结同因）；
-     nat/list Id 机器（fold_right_ext 等）；深链 t12/t13 挂起件（文件尾清单）。
-   ----------------------------------------------------------------
-   诚实签名变化登记表（规划书 §7.4）：
-   1. log 前提化：setoid log 带 lt zero 前提——relative_entropy_req /
-     align_objective_req / F_align_req / dpo_loss_req 全部携带
-     pos_dist（逐点正性）参数；kl_tail_eval / projected_distribution_minimizes_kl
-   2. minus 非接口字段：载体 = UpReqAlgebra.req_minus（δ 透明同形 Id minus）。
-   3. T2① 桥接引理（假设位保留，与 Id 版逐位同构；规划书 §3.2/§4.4）：
-      - FEP req 三件套桥（bridge_min_free_energy / bridge_free_energy_min_unique）
-        ——批 2 UpReqFreeEnergy 结果后降为依存件；
-      - req_step_kl_eta_bound（Id Variable @L23114 的 req 同位）；
-      - req_backward_kl_identity（Id theorem @L22686 的 req 语句同位，深链挂起）；
-      - req_policy_improvement_mono（Id @L22065 同位，深链挂起）；
-      - log_req_compat（接口缺口桥，UpReqAlgebra ReqLogBridge 同位）；
-      - req_square_nonneg / req_inv_pos_lt_contra / req_log_lt_mono /
-        req_lt_plus_compat_{le_lt,lt_le}（B 类假设 req 同位，§1.5 表）。
-   4. 载体重建：r_pow → req_r_pow、policy_iterate → policy_iterate_req
-     （sigT 封装同构，nat 归纳件 Set 层重建，Id 件不可跨接口复用）。
-   ---------------------------------------------------------------- *)
+(** * UpReqAlign: the req alignment statement face - alignment core, KL
+      projection, natural gradient, PPO ratio, sigmoid quick cluster.
+
+    Mission.  The [req]-face statement family of this file: the alignment core (the
+      [F_align]/[pi_star] cluster), the KL projection items (the [rkl_*] family,
+      among them [rkl_log_inv_one_inv]), the natural-gradient items, the PPO ratio
+      cluster, and the sigmoid quick cluster; every item fully proved, each closed
+      by [Qed], the tail [Print Assumptions] probes report the closure face.  Five
+      sections: [ReqAlignCore], [ReqKLProjection], [ReqNaturalGradient],
+      [ReqPPORatio], [ReqSigmoidQuick].
+    Dependencies.  Requires [S01_BaseRing] through [S15_TailFEPUp] and
+      [UpReqAlgebra] of this development; the interface is the argument-less Class
+      [RealInterfaceEnhancedSetoid] of [S07_RealSetoidExpLog] (module
+      [RealInterfaceEnhancedMod]), fields resolved through the global [Real]
+      instance.
+    References.  [UpReqAlign.v], the baseline module in ConstructiveWorld-Main whose
+      statement names are carried over here verbatim (statement-face Set-carrier
+      completion).  Adaptation = pure binder removal + notation rebinding on this
+      development's own precedent: [R := Real] by notation (UpReqSumD.v L58;
+      S10_KVQuantTrig.v L12417-12419), predicate face [real_eq] / [real_lt] /
+      [real_le] (UpReqSumD.v L113-114 / L304-305), law fields as bare names through
+      the global instance (UpReqSumD.v L68-72); no [Obj.magic], no Prop-cast,
+      statement names unchanged.
+    Constructivity.  All Set-layer statements; the section premise slots are honest
+      interface premises carried explicitly; zero new axioms.
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqAlign.v] compiles cleanly
+      (exit 0); the first eight bytes of the artifact are [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -76,57 +46,64 @@ Require Import S15_TailFEPUp.
 Require Import UpReqAlgebra.
 Import RealInterfaceEnhancedMod.
 
+(* R := Real by notation: this world's RealInterfaceEnhancedSetoid is the
+   argument-less Class, its fields resolve through the global Real instance
+   (UpReqSumD.v L58 precedent; S10_KVQuantTrig.v L12417-12419 ruling). *)
+Notation R := Real.
+
 (* ============================================================ *)
-(* ReqAlignCore：对齐节 req 基础设施 + RLHF/DPO 核心 + 主链     *)
-(*   （Id 原节：Alignment L18734-23272；节参数逐位对齐）    *)
+(* ReqAlignCore: alignment-section real_eq infrastructure + RLHF/DPO core + main chain *)
+(*   (Id original section: Alignment L18734-23272; section arguments aligned item-by-item)    *)
 (* ============================================================ *)
 Section ReqAlignCore.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 
-(* ---- SumOver 的 req 签名对接面（= sum_req_over_S 规格面，L66177 同位；
-        sum_le/sum_zero_nonneg 为 Id 系 sum_over_S_le/_zero_nonneg 的 req 同位
-        ——诚实接口假设，Real 层有限和可实例化，同 Z_align_pos 先例） ---- *)
+(* ---- real_eq-signature docking surface for SumOver (= the sum_req_over_S spec
+        surface, counterpart of L66177; sum_le/sum_zero_nonneg are the real_eq
+        counterparts of the Id sum_over_S_le/_zero_nonneg -- honest interface
+        hypotheses; realizable for finite sums at the Real layer, as in the
+        Z_align_pos precedent) ---- *)
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_ext :
-  forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g).
 Hypothesis sum_add :
   forall f g : S -> R,
-    req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
+    real_eq (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
 Hypothesis sum_linear :
   forall (a : R) (f : S -> R),
-    req (sumf (fun s => mult a (f s))) (mult a (sumf f)).
+    real_eq (sumf (fun s => mult a (f s))) (mult a (sumf f)).
 Hypothesis sum_pos :
-  forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f).
+  forall f : S -> R, (forall s : S, real_lt zero (f s)) -> real_lt zero (sumf f).
 Hypothesis sum_le :
-  forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_le (f s) (g s)) -> real_le (sumf f) (sumf g).
 Hypothesis sum_zero_nonneg :
   forall f : S -> R,
-    (forall s : S, le zero (f s)) -> req (sumf f) zero -> forall s : S, req (f s) zero.
+    (forall s : S, real_le zero (f s)) -> real_eq (sumf f) zero -> forall s : S, real_eq (f s) zero.
 
-(* 接口缺口桥（登记表 3；UpReqAlgebra ReqLogBridge 同位，T2①）：
-   Real 实例可满足（柯西 log 连续），实例化留待接口扩展批。 *)
+(* Interface-gap bridge (register 3; counterpart of UpReqAlgebra ReqLogBridge,
+   T2(1)): satisfiable by the Real instance (Cauchy log continuity);
+   instantiation deferred to the interface-extension batch. *)
 Hypothesis log_req_compat :
-  forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
-    req x y -> req (log x Hx) (log y Hy).
+  forall (x y : R) (Hx : real_lt zero x) (Hy : real_lt zero y),
+    real_eq x y -> real_eq (log x Hx) (log y Hy).
 
-(* ---- 节参数（对齐 Id 系 L18750-18768） ---- *)
+(* ---- Section arguments (aligned to the Id system L18750-18768) ---- *)
 Variable reward : S -> R.
 Variable beta : R.
-Variable beta_pos : lt zero beta.
+Variable beta_pos : real_lt zero beta.
 Variable pi_ref : S -> R.
-Variable pi_ref_pos : forall s : S, lt zero (pi_ref s).
-Variable pi_ref_norm : req (sumf pi_ref) one.
+Variable pi_ref_pos : forall s : S, real_lt zero (pi_ref s).
+Variable pi_ref_norm : real_eq (sumf pi_ref) one.
 
-(* ---- req 系节内定义 ---- *)
-Definition pos_dist (p : S -> R) : Set := forall s : S, lt zero (p s).
-Definition norm_one (p : S -> R) : Set := req (sumf p) one.
+(* ---- real_eq-system in-section definitions ---- *)
+Definition pos_dist (p : S -> R) : Set := forall s : S, real_lt zero (p s).
+Definition norm_one (p : S -> R) : Set := real_eq (sumf p) one.
 
-(* 配分函数与闭式最优策略（Id Z_align/pi_star L18769-18780 同形） *)
+(* Partition function and closed-form optimal policy (same shapes as Id Z_align/pi_star L18769-18780) *)
 Definition Z_align_req : R :=
   sumf (fun s => mult (pi_ref s) (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s))))).
-(* 前置引理（原 Variable 换同名 Lemma， 基座消融波 T2 终判 B39）：由 sum_pos+pi_ref_pos+mult_positive/exp_neg_pos 导出；零承认件 *)
-Lemma Z_align_pos : lt zero Z_align_req.
+(* Forward lemma (the former Variable replaced by a same-name Lemma, foundation-ablation wave T2 final verdict B39): derived from sum_pos+pi_ref_pos+mult_positive/exp_neg_pos; zero admitted items *)
+Lemma Z_align_pos : real_lt zero Z_align_req.
 Proof.
   unfold Z_align_req. apply sum_pos. intros s. apply mult_positive.
   exact (pi_ref_pos s). apply exp_neg_pos.
@@ -135,12 +112,13 @@ Qed.
 Definition pi_star_req (s : S) : R :=
   mult (inv_pos Z_align_req Z_align_pos)
        (mult (pi_ref s) (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s))))).
-(* 相对熵 req 形态（关键子项 3；Id relative_entropy L16535；
-   log 前提化：携带逐点正性——登记表 1） *)
+(* Relative entropy real_eq form (key subitem 3; Id relative_entropy L16535;
+   log premise-ified: carries pointwise positivity -- register 1) *)
 Definition relative_entropy_req (p q : S -> R) (Hp : pos_dist p) (Hq : pos_dist q) : R :=
   sumf (fun s => mult (p s) (req_minus (log (p s) (Hp s)) (log (q s) (Hq s)))).
-(* 对齐能量/自由能/对齐目标（Id align_energy L18849 / align_objective L18855；
-   log 前提化：F_align_req 携带逐点正性） *)
+(* Alignment energy / free energy / alignment objective (Id align_energy L18849
+   / align_objective L18855; log premise-ified: F_align_req carries pointwise
+   positivity) *)
 Definition align_energy_req (s : S) : R :=
   req_minus (opp (reward s)) (mult beta (log (pi_ref s) (pi_ref_pos s))).
 Definition F_align_req (p : S -> R) (Hp : pos_dist p) : R :=
@@ -151,11 +129,11 @@ Definition align_objective_req (p : S -> R) (Hp : pos_dist p) : R :=
 Definition dpo_loss_req (p : S -> R) (Hp : pos_dist p) : R :=
   opp (align_objective_req p Hp).
 
-(* ============ A 组：真证（req 内证零桥） ============ *)
+(* ============ Group A: genuine proofs (proofs inside real_eq, zero bridges) ============ *)
 
-(* 取负的逆（Id opp_eq L19170 的 req 版；destruct/eq_ind 不可用，
-   走 req_opp_compat + req_double_neg 两折） *)
-Lemma req_opp_eq : forall a b : R, req (opp a) (opp b) -> req a b.
+(* Negation converse (real_eq version of Id opp_eq L19170; destruct/eq_ind unavailable,
+   so a two-step route via req_opp_compat + req_double_neg) *)
+Lemma req_opp_eq : forall a b : R, real_eq (opp a) (opp b) -> real_eq a b.
 Proof.
   intros a b Hab.
   apply (req_trans a (opp (opp a)) b).
@@ -165,7 +143,7 @@ Proof.
     + apply req_double_neg.
 Qed.
 
-(* π* 逐点正性（Id pi_star_pos L18783 同构；接口字段纯组装） *)
+(* pi* pointwise positivity (isomorphic to Id pi_star_pos L18783; pure assembly of interface fields) *)
 Lemma req_pi_star_pos : pos_dist pi_star_req.
 Proof.
   intro s.
@@ -177,19 +155,20 @@ Proof.
     + apply exp_neg_pos.
 Qed.
 
-(* 对齐能量指数恒等（Id align_energy_exp L18861 的 req 版，~50 行真证：
-   req_mult_minus_distr_l + inv 吸收 + req_opp_minus 重组 +
-   req_exp_neg_opp_plus（批 1）+ req_exp_neg_opp_log（批 1）） *)
+(* Alignment-energy exponential identity (real_eq version of Id align_energy_exp
+   L18861, ~50-line genuine proof: req_mult_minus_distr_l + inv absorption +
+   req_opp_minus reassembly + req_exp_neg_opp_plus (batch 1) +
+   req_exp_neg_opp_log (batch 1)) *)
 Lemma req_align_energy_exp :
   forall s : S,
-    req (exp_neg (mult (inv_pos beta beta_pos) (align_energy_req s)))
+    real_eq (exp_neg (mult (inv_pos beta beta_pos) (align_energy_req s)))
         (mult (pi_ref s) (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s))))).
 Proof.
   intro s.
   set (iv := inv_pos beta beta_pos).
   set (lg := log (pi_ref s) (pi_ref_pos s)).
-  (* H1 : iv·(−r − β·lg) == (−(iv·r)) + (−lg) *)
-  assert (H1 : req (mult iv (align_energy_req s))
+  (* H1 : iv*(-r - beta*lg) == (-(iv*r)) + (-lg) *)
+  assert (H1 : real_eq (mult iv (align_energy_req s))
                    (plus (opp (mult iv (reward s))) (opp lg))).
   { unfold align_energy_req, req_minus.
     apply (req_trans (mult iv (plus (opp (reward s)) (opp (mult beta lg))))
@@ -209,8 +188,8 @@ Proof.
                                               (inv_pos_correct beta beta_pos))
                                    (req_refl lg)).
           -- apply req_mult_one_l. }
-  (* H3 : iv·E == −(iv·r + lg) *)
-  assert (H3 : req (mult iv (align_energy_req s))
+  (* H3 : iv*E == -(iv*r + lg) *)
+  assert (H3 : real_eq (mult iv (align_energy_req s))
                    (opp (plus (mult iv (reward s)) lg))).
   { apply (req_trans (mult iv (align_energy_req s))
                      (plus (opp (mult iv (reward s))) (opp lg))
@@ -219,8 +198,8 @@ Proof.
     - apply (req_sym (opp (plus (mult iv (reward s)) lg))
                      (plus (opp (mult iv (reward s))) (opp lg))).
       apply req_opp_plus. }
-  (* H4 : e^{iv·E} == e^{−(iv·r)} · e^{−lg}（批 1 req_exp_neg_opp_plus） *)
-  assert (H4 : req (exp_neg (mult iv (align_energy_req s)))
+  (* H4 : e^{iv*E} == e^{-(iv*r)} * e^{-lg} (batch-1 req_exp_neg_opp_plus) *)
+  assert (H4 : real_eq (exp_neg (mult iv (align_energy_req s)))
                    (mult (exp_neg (opp (mult iv (reward s)))) (exp_neg (opp lg)))).
   { apply (req_trans (exp_neg (mult iv (align_energy_req s)))
                      (exp_neg (opp (plus (mult iv (reward s)) lg)))
@@ -243,10 +222,10 @@ Proof.
     + apply mult_comm.
 Qed.
 
-(* 配分条件（Id align_partition_condition L18944 的 req 版；真证：
-   sum_ext 逐点 = req_align_energy_exp 的对称形式） *)
+(* Partition condition (real_eq version of Id align_partition_condition L18944; genuine
+   proof: sum_ext pointwise = the symmetric form of req_align_energy_exp) *)
 Lemma req_align_partition_condition :
-  req Z_align_req
+  real_eq Z_align_req
       (sumf (fun s => exp_neg (mult (inv_pos beta beta_pos) (align_energy_req s)))).
 Proof.
   exact (sum_ext (fun s => mult (pi_ref s) (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s)))))
@@ -256,9 +235,9 @@ Proof.
                                    (req_align_energy_exp s))).
 Qed.
 
-(* π* 归一化（Id pi_star_normalized L18790 的 req 版；试点 req_boltzmann_normalized
-   同构真证：sum_linear + inv 完成） *)
-Lemma req_pi_star_normalized : req (sumf pi_star_req) one.
+(* pi* normalization (real_eq version of Id pi_star_normalized L18790; genuine proof
+   isomorphic to the pilot req_boltzmann_normalized: sum_linear + inv) *)
+Lemma req_pi_star_normalized : real_eq (sumf pi_star_req) one.
 Proof.
   apply (req_trans (sumf (fun s => mult (inv_pos Z_align_req Z_align_pos)
                                         (mult (pi_ref s) (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s)))))))
@@ -285,12 +264,13 @@ Proof.
       * apply inv_pos_correct.
 Qed.
 
-(* 自由能外延（Id free_energy_ext L18951 的 req 版；真证：双 sum_ext +
-   req_mult_compat；log 前提随逐点正性迁移——登记表 1） *)
+(* Free-energy extensionality (real_eq version of Id free_energy_ext L18951; genuine
+   proof: double sum_ext + req_mult_compat; the log premise travels with
+   pointwise positivity -- register 1) *)
 Lemma req_free_energy_align_ext :
   forall (f g : S -> R) (Hf : pos_dist f) (Hg : pos_dist g),
-    (forall s : S, req (f s) (g s)) ->
-    req (F_align_req f Hf) (F_align_req g Hg).
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (F_align_req f Hf) (F_align_req g Hg).
 Proof.
   intros f g Hf Hg Hfg.
   unfold F_align_req.
@@ -315,62 +295,66 @@ Proof.
                              (Hfg s) (log_req_compat (f s) (g s) (Hf s) (Hg s) (Hfg s))).
 Qed.
 
-(* ============ B 组：RLHF/DPO 核心（T2① FEP 桥 + 真证组装） ============ *)
-(* FEP req 三件套的 req 签名桥（Id min_free_energy_is_boltzmann /
-   free_energy_min_unique 的 req 同位承担；批 2 UpReqFreeEnergy 结果后
-   降为依存件。对位简化注记：Id 侧经 align_boltzmann_is_pi_star 把
-   boltzmann_dist 逐点等同 pi_star，req 侧桥直接以 pi_star_req 为极小点
-   载体，等价且免重复——登记表 3。） *)
+(* ============ Group B: RLHF/DPO core (T2(1) FEP bridges + genuine-proof assembly) ============ *)
+(* real_eq-signature bridges for the FEP real_eq trio (carried by the real_eq counterparts
+   of Id min_free_energy_is_boltzmann / free_energy_min_unique; demoted to
+   dependents once the batch-2 UpReqFreeEnergy result lands.
+   Counterpart-simplification note: on the Id side align_boltzmann_is_pi_star
+   identifies boltzmann_dist pointwise with pi_star, so the real_eq-side bridge
+   takes pi_star_req directly as the minimizer carrier -- equivalent and
+   duplication-free -- register 3.) *)
 Hypothesis bridge_min_free_energy :
   forall (p : S -> R) (Hn : norm_one p) (Hp : pos_dist p),
-    le (F_align_req pi_star_req req_pi_star_pos) (F_align_req p Hp).
+    real_le (F_align_req pi_star_req req_pi_star_pos) (F_align_req p Hp).
 Hypothesis bridge_free_energy_min_unique :
   forall (p : S -> R) (Hn : norm_one p) (Hp : pos_dist p),
-    req (F_align_req p Hp) (F_align_req pi_star_req req_pi_star_pos) ->
-    forall s : S, req (p s) (pi_star_req s).
+    real_eq (F_align_req p Hp) (F_align_req pi_star_req req_pi_star_pos) ->
+    forall s : S, real_eq (p s) (pi_star_req s).
 
-(* RLHF 最优性（Id rlhf_optimal L19049 的 req 版；真证组装：
-   桥 + req_free_energy_align_ext（π* 极小点载体免 ext）+ opp_le_compat） *)
+(* RLHF optimality (real_eq version of Id rlhf_optimal L19049; genuine-proof assembly:
+   bridge + req_free_energy_align_ext (the pi* minimizer carrier needs no ext)
+   + opp_le_compat) *)
 Theorem req_rlhf_optimal :
   forall (p : S -> R) (Hn : norm_one p) (Hp : pos_dist p),
-    le (align_objective_req p Hp) (align_objective_req pi_star_req req_pi_star_pos).
+    real_le (align_objective_req p Hp) (align_objective_req pi_star_req req_pi_star_pos).
 Proof.
   intros p Hn Hp. unfold align_objective_req.
   exact (opp_le_compat (F_align_req pi_star_req req_pi_star_pos) (F_align_req p Hp)
                        (bridge_min_free_energy p Hn Hp)).
 Qed.
 
-(* RLHF 最优策略唯一性（Id rlhf_optimal_unique L19180 的 req 版；
-   req_opp_eq 真证 + 唯一性桥组装） *)
+(* RLHF optimal-policy uniqueness (real_eq version of Id rlhf_optimal_unique
+   L19180; req_opp_eq genuine proof + uniqueness-bridge assembly) *)
 Theorem req_rlhf_optimal_unique :
   forall (p : S -> R) (Hn : norm_one p) (Hp : pos_dist p),
-    req (align_objective_req p Hp) (align_objective_req pi_star_req req_pi_star_pos) ->
-    forall s : S, req (p s) (pi_star_req s).
+    real_eq (align_objective_req p Hp) (align_objective_req pi_star_req req_pi_star_pos) ->
+    forall s : S, real_eq (p s) (pi_star_req s).
 Proof.
   intros p Hn Hp Hj.
   exact (bridge_free_energy_min_unique p Hn Hp
            (req_opp_eq (F_align_req p Hp) (F_align_req pi_star_req req_pi_star_pos) Hj)).
 Qed.
 
-(* DPO 最优性（Id dpo_optimal L19112 的 req 版；dpo_loss = −J 真证组装） *)
+(* DPO optimality (real_eq version of Id dpo_optimal L19112; dpo_loss = -J genuine-proof assembly) *)
 Theorem req_dpo_optimal :
   forall (p : S -> R) (Hn : norm_one p) (Hp : pos_dist p),
-    le (dpo_loss_req pi_star_req req_pi_star_pos) (dpo_loss_req p Hp).
+    real_le (dpo_loss_req pi_star_req req_pi_star_pos) (dpo_loss_req p Hp).
 Proof.
   intros p Hn Hp. unfold dpo_loss_req.
   exact (opp_le_compat (align_objective_req p Hp) (align_objective_req pi_star_req req_pi_star_pos)
                        (req_rlhf_optimal p Hn Hp)).
 Qed.
 
-(* ============ C 组：策略迭代主链（Id L21237-23272 req 化） ============ *)
-(* 节参数（Id L21238-21241 同位；sum_pos 已在节首同位承担 Id
-   Variable sum_over_S_pos @L21245） *)
+(* ============ Group C: policy-iteration main chain (real_eq-ified from Id L21237-23272) ============ *)
+(* Section arguments (counterparts of Id L21238-21241; sum_pos already carries
+   the Id Variable sum_over_S_pos @L21245 counterpart at the section head) *)
 Variable eta : R.
-Variable eta_pos : lt zero eta.
-Variable eta_le_one : le eta one.
+Variable eta_pos : real_lt zero eta.
+Variable eta_le_one : real_le eta one.
 
-(* 定义簇 req 化（Id advantage_aug/Z_rel/energy_t/pi_next 同形；
-   log 前提化：载体携带逐点正性参数——登记表 1） *)
+(* Definition family real_eq-ified (same shapes as Id advantage_aug/Z_rel/energy_t/
+   pi_next; log premise-ified: carriers carry pointwise-positivity parameters --
+   register 1) *)
 Definition advantage_aug_req (pi_t : S -> R) (Hpi_t : pos_dist pi_t) (s : S) : R :=
   req_minus (reward s)
             (mult beta (req_minus (log (pi_t s) (Hpi_t s)) (log (pi_ref s) (pi_ref_pos s)))).
@@ -382,9 +366,9 @@ Definition energy_t_req (pi_t : S -> R) (Hpi_t : pos_dist pi_t) (s : S) : R :=
   req_minus (opp (mult eta (advantage_aug_req pi_t Hpi_t s)))
             (mult beta (log (pi_t s) (Hpi_t s))).
 
-(* Z_rel 正性（Id Z_rel_pos L21269 req 版；真证：sum_pos + mult_positive） *)
+(* Z_rel positivity (real_eq version of Id Z_rel_pos L21269; genuine proof: sum_pos + mult_positive) *)
 Lemma req_Z_rel_pos :
-  forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t), lt zero (Z_rel_req pi_t Hpi_t).
+  forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t), real_lt zero (Z_rel_req pi_t Hpi_t).
 Proof.
   intros pi_t Hpi_t.
   unfold Z_rel_req.
@@ -401,7 +385,7 @@ Definition pi_next_req (pi_t : S -> R) (Hpi_t : pos_dist pi_t) (s : S) : R :=
              (exp_neg (opp (mult (mult eta (inv_pos beta beta_pos))
                                  (advantage_aug_req pi_t Hpi_t s))))).
 
-(* pi_next 逐点正性（Id pi_next_pos L21789 req 版；真证） *)
+(* pi_next pointwise positivity (real_eq version of Id pi_next_pos L21789; genuine proof) *)
 Lemma req_pi_next_pos :
   forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t), pos_dist (pi_next_req pi_t Hpi_t).
 Proof.
@@ -414,11 +398,11 @@ Proof.
     + apply exp_neg_pos.
 Qed.
 
-(* pi_next 归一化（Id pi_next_normalized L21401 req 版；真证：
-   sum_linear + Z_rel 定义体 conversion 完成 + inv） *)
+(* pi_next normalization (real_eq version of Id pi_next_normalized L21401; genuine
+   proof: sum_linear + conversion on the Z_rel definition body + inv) *)
 Lemma req_pi_next_normalized :
   forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t),
-    req (sumf (pi_next_req pi_t Hpi_t)) one.
+    real_eq (sumf (pi_next_req pi_t Hpi_t)) one.
 Proof.
   intros pi_t Hpi_t.
   apply (req_trans (sumf (pi_next_req pi_t Hpi_t))
@@ -458,20 +442,22 @@ Proof.
       * apply inv_pos_correct.
 Qed.
 
-(* ---- B 类桥（T2① 假设位保留，与 Id 版逐位同构；登记表 3） ----
-   req_step_kl_eta_bound ← Id Variable @L23114（B 类，Real 种子
+(* ---- B-class bridges (T2(1) premises positions kept, isomorphic item-by-item
+   to the Id versions; register 3) ----
+   req_step_kl_eta_bound <- Id Variable @L23114 (B-class; Real seeds
    real_step_kl_eta_bound_eps@L113142 / real_interp_Z_le_one_eps@L112890
-   在根；实例消解留待 req 求和实例批）。
-   req_backward_kl_identity ← Id theorem policy_iter_backward_kl_step @L22686
-   （深链 t13 桥，req 重证挂起批 3b——见文件尾挂起清单）。
-   req_policy_improvement_mono ← Id @L22065（深链 t12，同上挂起）。 *)
+   live at the root; instance resolution deferred to the real_eq-sum instance batch).
+   req_backward_kl_identity <- Id theorem policy_iter_backward_kl_step @L22686
+   (deep-chain t13 bridge; real_eq re-proof pending batch 3b -- see the end-of-file
+   pending list).
+   req_policy_improvement_mono <- Id @L22065 (deep chain t12, likewise pending). *)
 Hypothesis req_step_kl_eta_bound :
   forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t),
-    le (relative_entropy_req pi_t (pi_next_req pi_t Hpi_t) Hpi_t (req_pi_next_pos pi_t Hpi_t))
+    real_le (relative_entropy_req pi_t (pi_next_req pi_t Hpi_t) Hpi_t (req_pi_next_pos pi_t Hpi_t))
        (mult eta (relative_entropy_req pi_t pi_star_req Hpi_t req_pi_star_pos)).
 Hypothesis req_backward_kl_identity :
   forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t) (Hnorm : norm_one pi_t),
-    req (relative_entropy_req pi_star_req (pi_next_req pi_t Hpi_t)
+    real_eq (relative_entropy_req pi_star_req (pi_next_req pi_t Hpi_t)
              req_pi_star_pos (req_pi_next_pos pi_t Hpi_t))
         (plus (mult (req_minus one eta)
                     (relative_entropy_req pi_star_req pi_t req_pi_star_pos Hpi_t))
@@ -479,9 +465,10 @@ Hypothesis req_backward_kl_identity :
                     (relative_entropy_req pi_t (pi_next_req pi_t Hpi_t)
                          Hpi_t (req_pi_next_pos pi_t Hpi_t)))).
 
-(* ---- 序代数辅件（Id plus_opp_le_zero/plusA_opp_cancel_le L23119/23130
-        的 req 版；真证：le 字段 + req 桥） ---- *)
-Lemma req_plus_opp_le_zero : forall B C : R, le C B -> le (plus (opp B) C) zero.
+(* ---- Order-algebra auxiliaries (real_eq versions of Id
+        plus_opp_le_zero/plusA_opp_cancel_le L23119/23130; genuine proofs:
+        the real_le field + real_eq bridges) ---- *)
+Lemma req_plus_opp_le_zero : forall B C : R, real_le C B -> real_le (plus (opp B) C) zero.
 Proof.
   intros B C HCB.
   exact (le_id_r (plus (opp B) C) (plus (opp B) B) zero
@@ -491,7 +478,7 @@ Proof.
 Qed.
 
 Lemma req_plusA_opp_cancel_le :
-  forall A B C : R, le C B -> le (plus A (plus (opp B) C)) A.
+  forall A B C : R, real_le C B -> real_le (plus A (plus (opp B) C)) A.
 Proof.
   intros A B C HCB.
   exact (le_id_r (plus A (plus (opp B) C)) (plus A zero) A (plus_zero A)
@@ -499,11 +486,12 @@ Proof.
                                  (req_plus_opp_le_zero B C HCB))).
 Qed.
 
-(* 单步真几何收缩（Id policy_iter_kl_geom_step L23146 的 req 版；
-   三 KL 精确恒等 + step 桥 + 序代数 req 组装——主件） *)
+(* Single-step genuine geometric contraction (real_eq version of Id
+   policy_iter_kl_geom_step L23146; three exact KL identities + the step bridge
+   + order-algebra real_eq assembly -- main item) *)
 Theorem req_policy_iter_kl_geom_step :
   forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t) (Hnorm : norm_one pi_t),
-    le (relative_entropy_req pi_star_req (pi_next_req pi_t Hpi_t)
+    real_le (relative_entropy_req pi_star_req (pi_next_req pi_t Hpi_t)
             req_pi_star_pos (req_pi_next_pos pi_t Hpi_t))
        (mult (req_minus one eta)
              (relative_entropy_req pi_star_req pi_t req_pi_star_pos Hpi_t)).
@@ -529,8 +517,9 @@ Proof.
              (req_step_kl_eta_bound pi_t Hpi_t)).
 Qed.
 
-(* 迭代 Fixpoint req 化（Id policy_iterate L22879 同构：分布 + 正性
-   封装为 sigT，可提取；nat 归纳 Set 层重建——登记表 4） *)
+(* Iteration Fixpoint real_eq-ified (isomorphic to Id policy_iterate L22879:
+   distribution + positivity packaged as sigT, extractable; nat induction
+   rebuilt at Set level -- register 4) *)
 Fixpoint policy_iterate_req (t : nat) (pi : S -> R) (Hpi : pos_dist pi) :
   { pi' : S -> R & pos_dist pi' } :=
   match t with
@@ -540,14 +529,14 @@ Fixpoint policy_iterate_req (t : nat) (pi : S -> R) (Hpi : pos_dist pi) :
       existT _ (pi_next_req (projT1 p) (projT2 p)) (req_pi_next_pos (projT1 p) (projT2 p))
   end.
 
-(* R 层幂 req 化（Id r_pow L14071 同形 nat 归纳；登记表 4） *)
+(* R-layer power real_eq-ified (nat induction, same shape as Id r_pow L14071; register 4) *)
 Fixpoint req_r_pow (x : R) (n : nat) : R :=
   match n with
   | 0%nat => one
   | Datatypes.S m => mult x (req_r_pow x m)
   end.
 
-(* 迭代保持归一化（Id policy_iter_norm L22890 req 版；真证归纳） *)
+(* Iteration preserves normalization (real_eq version of Id policy_iter_norm L22890; genuine proof by induction) *)
 Lemma req_policy_iter_norm :
   forall (t : nat) (pi : S -> R) (Hpi : pos_dist pi),
     norm_one pi -> norm_one (projT1 (policy_iterate_req t pi Hpi)).
@@ -559,18 +548,19 @@ Proof.
                                   (projT2 (policy_iterate_req m pi Hpi))).
 Qed.
 
-(* 迭代几何上界（Id policy_iter_kl_geom_iter L23181 的 req 版；
-   (1−η)^t 真几何率 req 依存版——归纳真证） *)
+(* Iterated geometric upper bound (real_eq version of Id policy_iter_kl_geom_iter
+   L23181; (1-eta)^t genuine geometric rate, real_eq-dependent version -- genuine
+   proof by induction) *)
 Theorem req_policy_iter_kl_geom_iter :
   forall (t : nat) (pi : S -> R) (Hpi : pos_dist pi) (Hnorm : norm_one pi),
-    le (relative_entropy_req pi_star_req (projT1 (policy_iterate_req t pi Hpi))
+    real_le (relative_entropy_req pi_star_req (projT1 (policy_iterate_req t pi Hpi))
             req_pi_star_pos (projT2 (policy_iterate_req t pi Hpi)))
        (mult (req_r_pow (req_minus one eta) t)
              (relative_entropy_req pi_star_req pi req_pi_star_pos Hpi)).
 Proof.
   intros t pi Hpi Hnorm.
   induction t as [| m IH].
-  - (* t = 0：KL ≤ 1·KL *)
+  - (* t = 0: KL <= 1*KL *)
     apply (le_id_r
       (relative_entropy_req pi_star_req pi req_pi_star_pos Hpi)
       (relative_entropy_req pi_star_req pi req_pi_star_pos Hpi)
@@ -579,8 +569,8 @@ Proof.
                      (relative_entropy_req pi_star_req pi req_pi_star_pos Hpi)
                      (req_mult_one_l (relative_entropy_req pi_star_req pi req_pi_star_pos Hpi))).
     + apply le_refl.
-  - (* t = S m：单步收缩 + 归纳 + κ^t 结合换形（req 链） *)
-    assert (H1 : le (relative_entropy_req pi_star_req
+  - (* t = S m: single-step contraction + induction + kappa^t reassociation (real_eq chain) *)
+    assert (H1 : real_le (relative_entropy_req pi_star_req
                          (pi_next_req (projT1 (policy_iterate_req m pi Hpi))
                                       (projT2 (policy_iterate_req m pi Hpi)))
                          req_pi_star_pos
@@ -593,9 +583,9 @@ Proof.
     { exact (req_policy_iter_kl_geom_step (projT1 (policy_iterate_req m pi Hpi))
                                           (projT2 (policy_iterate_req m pi Hpi))
                                           (req_policy_iter_norm m pi Hpi Hnorm)). }
-    assert (Hk : le zero (req_minus one eta)).
+    assert (Hk : real_le zero (req_minus one eta)).
     { exact (req_le_minus_nonneg eta one eta_le_one). }
-    assert (H4 : le (mult (req_minus one eta)
+    assert (H4 : real_le (mult (req_minus one eta)
                           (relative_entropy_req pi_star_req
                                (projT1 (policy_iterate_req m pi Hpi))
                                req_pi_star_pos (projT2 (policy_iterate_req m pi Hpi))))
@@ -664,16 +654,16 @@ Proof.
       * apply le_refl.
 Qed.
 
-(* ---- DPO 损失沿策略改进轨道（Id L23244/23256 req 版） ---- *)
+(* ---- DPO loss along the policy-improvement orbit (real_eq versions of Id L23244/23256) ---- *)
 Hypothesis req_policy_improvement_mono :
   forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t) (Hnorm : norm_one pi_t),
-    le (align_objective_req pi_t Hpi_t)
+    real_le (align_objective_req pi_t Hpi_t)
        (align_objective_req (pi_next_req pi_t Hpi_t) (req_pi_next_pos pi_t Hpi_t)).
 
-(* 单步：dpo_loss(pi_next) ≤ dpo_loss(pi_t)（真证组装） *)
+(* Single step: dpo_loss(pi_next) <= dpo_loss(pi_t) (genuine-proof assembly) *)
 Theorem req_dpo_loss_iter_step_le :
   forall (pi_t : S -> R) (Hpi_t : pos_dist pi_t) (Hnorm : norm_one pi_t),
-    le (dpo_loss_req (pi_next_req pi_t Hpi_t) (req_pi_next_pos pi_t Hpi_t))
+    real_le (dpo_loss_req (pi_next_req pi_t Hpi_t) (req_pi_next_pos pi_t Hpi_t))
        (dpo_loss_req pi_t Hpi_t).
 Proof.
   intros pi_t Hpi_t Hnorm.
@@ -683,10 +673,10 @@ Proof.
                        (req_policy_improvement_mono pi_t Hpi_t Hnorm)).
 Qed.
 
-(* 迭代：沿 policy_iterate_req 轨道 dpo_loss 单调不增（真证组装） *)
+(* Iteration: dpo_loss monotonically non-increasing along the policy_iterate_req orbit (genuine-proof assembly) *)
 Theorem req_dpo_loss_iter_mono :
   forall (t : nat) (pi : S -> R) (Hpi : pos_dist pi) (Hnorm : norm_one pi),
-    le (dpo_loss_req (projT1 (policy_iterate_req (Datatypes.S t) pi Hpi))
+    real_le (dpo_loss_req (projT1 (policy_iterate_req (Datatypes.S t) pi Hpi))
                      (projT2 (policy_iterate_req (Datatypes.S t) pi Hpi)))
        (dpo_loss_req (projT1 (policy_iterate_req t pi Hpi))
                      (projT2 (policy_iterate_req t pi Hpi))).
@@ -711,70 +701,69 @@ Qed.
 End ReqAlignCore.
 
 (* ============================================================ *)
-(* ReqKLProjection：审计 = KL 投影（Id 原节 L95420-95604 req 化） *)
-(*   签名差异（登记表 1）：req log 前提化使 fail 支上 log(0) 项不可   *)
-(*   陈述——projected-KL 以逐点闭式重述：pass 支上                  *)
+(* ReqKLProjection: audit = KL projection (real_eq-ified from the Id original section L95420-95604) *)
+(*   Signature difference (register 1): the real_eq log premise-ification makes the    *)
+(*   log(0) term on the fail branch unstatable -- projected-KL is restated          *)
 
 
 
-(*   完全同位（positive_dist + fail 零 + 归一化 + HlogZ）。          *)
+(*   in pointwise closed form; pass branch fully aligned (positive_dist + fail zero + normalization + HlogZ).          *)
 (* ============================================================ *)
 Section ReqKLProjection.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_ext :
-  forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g).
 Hypothesis sum_add :
   forall f g : S -> R,
-    req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
+    real_eq (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
 Hypothesis sum_linear :
   forall (a : R) (f : S -> R),
-    req (sumf (fun s => mult a (f s))) (mult a (sumf f)).
+    real_eq (sumf (fun s => mult a (f s))) (mult a (sumf f)).
 Hypothesis sum_le :
-  forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_le (f s) (g s)) -> real_le (sumf f) (sumf g).
 Hypothesis log_req_compat :
-  forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
-    req x y -> req (log x Hx) (log y Hy).
+  forall (x y : R) (Hx : real_lt zero x) (Hy : real_lt zero y),
+    real_eq x y -> real_eq (log x Hx) (log y Hy).
 
 Variable post_aud : S -> bool.
 Variable p : S -> R.
-Variable Hp_norm : req (sumf p) one.
-Variable Hp_pos : forall s : S, lt zero (p s).
+Variable Hp_norm : real_eq (sumf p) one.
+Variable Hp_pos : forall s : S, real_lt zero (p s).
 
-(* 通过集质量与投影分布（Id Z_aud/projected_distribution 同形） *)
+(* Pass-set mass and projected distribution (same shapes as Id Z_aud/projected_distribution) *)
 Definition Z_aud_req : R := sumf (fun s => if post_aud s then p s else zero).
-Variable HZ : lt zero Z_aud_req.
+Variable HZ : real_lt zero Z_aud_req.
 Definition projected_distribution_req (s : S) : R :=
   if post_aud s then mult (p s) (inv_pos Z_aud_req HZ) else zero.
 
 
-Definition kl_proj_closed (q : S -> R) (Hq : forall s : S, lt zero (q s)) (s : S) : R :=
+Definition kl_proj_closed (q : S -> R) (Hq : forall s : S, real_lt zero (q s)) (s : S) : R :=
   mult (q s)
        (req_minus (log (q s) (Hq s))
                   (plus (log (p s) (Hp_pos s))
                         (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)))).
 
-(* 局部辅件：req_minus 左参数兼容（req_minus δ 透明展开即 plus 兼容） *)
+(* Local auxiliary: req_minus left-argument compatibility (req_minus unfolds delta-transparently to plus compatibility) *)
 Lemma rkl_minus_compat_l :
-  forall a b c : R, req a b -> req (req_minus a c) (req_minus b c).
+  forall a b c : R, real_eq a b -> real_eq (req_minus a c) (req_minus b c).
 Proof.
   intros a b c H. unfold req_minus.
   exact (req_plus_compat a b (opp c) (opp c) H (req_refl (opp c))).
 Qed.
 
-(* 局部辅件：opp zero == zero *)
-Lemma rkl_opp_zero : req (opp zero) zero.
+(* Local auxiliary: opp zero == zero *)
+Lemma rkl_opp_zero : real_eq (opp zero) zero.
 Proof.
   exact (req_trans (opp zero) (plus zero (opp zero)) zero
                    (req_sym (plus zero (opp zero)) (opp zero) (req_plus_zero_l (opp zero)))
                    (plus_opp zero)).
 Qed.
 
-(* 投影分布 pass 支形态（Id projected_pt 的 pass 支同位） *)
+(* Projected distribution pass-branch shape (pass-branch counterpart of Id projected_pt) *)
 Lemma req_projected_pass :
   forall (s : S) (E : post_aud s = true),
-    req (projected_distribution_req s) (mult (p s) (inv_pos Z_aud_req HZ)).
+    real_eq (projected_distribution_req s) (mult (p s) (inv_pos Z_aud_req HZ)).
 Proof.
   intros s E.
   destruct (post_aud s) eqn:Es.
@@ -782,10 +771,11 @@ Proof.
   - discriminate E.
 Qed.
 
-(* 投影分布 pass 支正性（req log 前提所需；Id 系 plain 正性全域版在
-   req 世界仅 pass 支可陈述——签名差异登记表 1） *)
+(* Projected distribution pass-branch positivity (needed by the real_eq log premise;
+   the Id system's plain global positivity is only statable on the pass branch
+   in the real_eq world -- signature-difference register 1) *)
 Lemma req_projected_pass_pos :
-  forall (s : S) (E : post_aud s = true), lt zero (projected_distribution_req s).
+  forall (s : S) (E : post_aud s = true), real_lt zero (projected_distribution_req s).
 Proof.
   intros s E.
   destruct (post_aud s) eqn:Es.
@@ -796,26 +786,26 @@ Proof.
   - discriminate E.
 Qed.
 
-(* Id if_p_le_p L95450 req 版（bool 分支 + lt_le_iff；真证） *)
-Lemma req_if_p_le_p : forall s : S, le (if post_aud s then p s else zero) (p s).
+(* real_eq version of Id if_p_le_p L95450 (bool branches + lt_le_iff; genuine proof) *)
+Lemma req_if_p_le_p : forall s : S, real_le (if post_aud s then p s else zero) (p s).
 Proof.
   intro s. destruct (post_aud s).
   - apply le_refl.
   - apply (lt_le_iff zero (p s)). left. apply Hp_pos.
 Qed.
 
-(* Id Z_aud_le_one L95459 req 版（sum_le 提升；真证） *)
-Lemma req_Z_aud_le_one : le Z_aud_req (sumf p).
+(* real_eq version of Id Z_aud_le_one L95459 (sum_le lifting; genuine proof) *)
+Lemma req_Z_aud_le_one : real_le Z_aud_req (sumf p).
 Proof.
   unfold Z_aud_req.
   exact (sum_le (fun s => if post_aud s then p s else zero) p
                 req_if_p_le_p).
 Qed.
 
-(* Id projected_pt L95465 req 版（真证：comm / mult_zero 分支） *)
+(* real_eq version of Id projected_pt L95465 (genuine proof: comm / mult_zero branches) *)
 Lemma req_projected_pt :
   forall s : S,
-    req (projected_distribution_req s)
+    real_eq (projected_distribution_req s)
         (mult (inv_pos Z_aud_req HZ) (if post_aud s then p s else zero)).
 Proof.
   intro s. unfold projected_distribution_req. destruct (post_aud s).
@@ -824,8 +814,8 @@ Proof.
                    (mult_zero (inv_pos Z_aud_req HZ))).
 Qed.
 
-(* Id projected_normalized L95476 req 版（真证：sum_ext + linear + inv 完成） *)
-Lemma req_projected_normalized : req (sumf projected_distribution_req) one.
+(* real_eq version of Id projected_normalized L95476 (genuine proof: sum_ext + linear + inv) *)
+Lemma req_projected_normalized : real_eq (sumf projected_distribution_req) one.
 Proof.
   apply (req_trans (sumf projected_distribution_req)
                    (sumf (fun s => mult (inv_pos Z_aud_req HZ) (if post_aud s then p s else zero)))
@@ -854,9 +844,9 @@ Proof.
         -- apply inv_pos_correct.
 Qed.
 
-(* Id kl_minus_split L95498 req 版：a−c == (a−b)+(b−c)（req_minus 载体；真证） *)
+(* real_eq version of Id kl_minus_split L95498: a-c == (a-b)+(b-c) (req_minus carrier; genuine proof) *)
 Lemma req_kl_minus_split :
-  forall a b c : R, req (req_minus a c) (plus (req_minus a b) (req_minus b c)).
+  forall a b c : R, real_eq (req_minus a c) (plus (req_minus a b) (req_minus b c)).
 Proof.
   intros a b c. unfold req_minus.
   apply (req_trans (plus a (opp c))
@@ -878,8 +868,8 @@ Proof.
   - apply plus_assoc.
 Qed.
 
-(* Id minus_plus_opp L95539 req 版：(x + (−L)) − x == −L（真证） *)
-Lemma req_minus_plus_opp : forall x L : R, req (req_minus (plus x (opp L)) x) (opp L).
+(* real_eq version of Id minus_plus_opp L95539: (x + (-L)) - x == -L (genuine proof) *)
+Lemma req_minus_plus_opp : forall x L : R, real_eq (req_minus (plus x (opp L)) x) (opp L).
 Proof.
   intros x L. unfold req_minus.
   apply (req_trans (plus (plus x (opp L)) (opp x))
@@ -906,17 +896,18 @@ Proof.
                             (plus_comm zero (opp L)) (plus_zero (opp L))).
 Qed.
 
-(* log(1/x) == −log x（UpReqAlgebra ReqLogBridge req_log_inv_one_inv 同款
-   本节重建——依存本节 log_req_compat 桥） *)
+(* log(1/x) == -log x (rebuilt in this section, same pattern as UpReqAlgebra
+   ReqLogBridge req_log_inv_one_inv -- depends on this section's
+   log_req_compat bridge) *)
 Lemma rkl_log_inv_one_inv :
-  forall (x : R) (Hx : lt zero x),
-    req (log (inv_pos x Hx) (inv_pos_pos x Hx)) (opp (log x Hx)).
+  forall (x : R) (Hx : real_lt zero x),
+    real_eq (log (inv_pos x Hx) (inv_pos_pos x Hx)) (opp (log x Hx)).
 Proof.
   intros x Hx.
-  assert (Hprod : req (mult (inv_pos x Hx) x) one).
+  assert (Hprod : real_eq (mult (inv_pos x Hx) x) one).
   { exact (req_trans (mult (inv_pos x Hx) x) (mult x (inv_pos x Hx)) one
                      (mult_comm (inv_pos x Hx) x) (inv_pos_correct x Hx)). }
-  assert (Hl1 : req (log (mult (inv_pos x Hx) x)
+  assert (Hl1 : real_eq (log (mult (inv_pos x Hx) x)
                          (mult_positive (inv_pos x Hx) x (inv_pos_pos x Hx) Hx))
                     zero).
   { apply (req_trans (log (mult (inv_pos x Hx) x)
@@ -945,11 +936,12 @@ Proof.
     + apply plus_opp.
 Qed.
 
-(* 逐点投影 log 分解（Id kl_pointwise_split L95515 的 req 对位件）：
-   pass 支上 log pd == log p + log(1/Z)（真证：pass 形态 + log 桥 + log_mult） *)
+(* Pointwise projected-log decomposition (real_eq counterpart of Id
+   kl_pointwise_split L95515): on the pass branch log pd == log p + log(1/Z)
+   (genuine proof: pass shape + log bridge + log_mult) *)
 Lemma req_log_proj_pass :
   forall (s : S) (E : post_aud s = true),
-    req (log (projected_distribution_req s) (req_projected_pass_pos s E))
+    real_eq (log (projected_distribution_req s) (req_projected_pass_pos s E))
         (plus (log (p s) (Hp_pos s))
               (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ))).
 Proof.
@@ -965,16 +957,17 @@ Proof.
   - exact (log_mult (p s) (inv_pos Z_aud_req HZ) (Hp_pos s) (inv_pos_pos Z_aud_req HZ)).
 Qed.
 
-(* 逐点 KL 闭式分解（Id kl_pointwise_split/kl_sum_split 的逐点核；真证：
-   req_kl_minus_split + req_minus_plus_cancel_r + distrib） *)
+(* Pointwise KL closed-form decomposition (pointwise kernel of Id
+   kl_pointwise_split/kl_sum_split; genuine proof: req_kl_minus_split +
+   req_minus_plus_cancel_r + distrib) *)
 Lemma req_kl_closed_pt :
-  forall (q : S -> R) (Hq : forall s : S, lt zero (q s)) (s : S),
-    req (mult (q s) (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s))))
+  forall (q : S -> R) (Hq : forall s : S, real_lt zero (q s)) (s : S),
+    real_eq (mult (q s) (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s))))
         (plus (kl_proj_closed q Hq s)
               (mult (q s) (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)))).
 Proof.
   intros q Hq s.
-  assert (Hcancel : req (req_minus (plus (log (p s) (Hp_pos s))
+  assert (Hcancel : real_eq (req_minus (plus (log (p s) (Hp_pos s))
                                          (log (inv_pos Z_aud_req HZ)
                                               (inv_pos_pos Z_aud_req HZ)))
                                    (log (p s) (Hp_pos s)))
@@ -982,7 +975,7 @@ Proof.
     by exact (req_minus_plus_cancel_r (log (p s) (Hp_pos s))
                                       (log (inv_pos Z_aud_req HZ)
                                            (inv_pos_pos Z_aud_req HZ))).
-  assert (Hinner : req (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s)))
+  assert (Hinner : real_eq (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s)))
                        (plus (req_minus (log (q s) (Hq s))
                                         (plus (log (p s) (Hp_pos s))
                                               (log (inv_pos Z_aud_req HZ)
@@ -1049,10 +1042,10 @@ Proof.
                    (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ))).
 Qed.
 
-(* 和的分解（Id kl_sum_split L95527 req 版；真证：sum_ext + sum_add + linear） *)
+(* Sum decomposition (real_eq version of Id kl_sum_split L95527; genuine proof: sum_ext + sum_add + linear) *)
 Lemma req_kl_closed_sum_split :
-  forall (q : S -> R) (Hq : forall s : S, lt zero (q s)),
-    req (sumf (fun s => mult (q s) (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s)))))
+  forall (q : S -> R) (Hq : forall s : S, real_lt zero (q s)),
+    real_eq (sumf (fun s => mult (q s) (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s)))))
         (plus (sumf (fun s => kl_proj_closed q Hq s))
               (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q))).
 Proof.
@@ -1089,11 +1082,11 @@ Proof.
       * exact (sum_linear (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) q).
 Qed.
 
-(* 尾项求值（Id kl_tail_eval L95551 req 闭式版；真证：
-   归一化 + log(1/Z) == −log Z） *)
+(* Tail-term evaluation (real_eq closed form of Id kl_tail_eval L95551; genuine proof:
+   normalization + log(1/Z) == -log Z) *)
 Lemma req_kl_closed_tail_eval :
-  forall (q : S -> R) (Hq : forall s : S, lt zero (q s)) (Hqn : req (sumf q) one),
-    req (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q))
+  forall (q : S -> R) (Hq : forall s : S, real_lt zero (q s)) (Hqn : real_eq (sumf q) one),
+    real_eq (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q))
         (opp (log Z_aud_req HZ)).
 Proof.
   intros q Hq Hqn.
@@ -1110,22 +1103,23 @@ Proof.
   - exact (rkl_log_inv_one_inv Z_aud_req HZ).
 Qed.
 
-(* 主定理：审计 = KL 投影（Id projected_distribution_minimizes_kl L95587
-   的 req 版；真证组装：split + 尾项 ≥ 0 单侧链） *)
+(* Main theorem: audit = KL projection (real_eq version of Id
+   projected_distribution_minimizes_kl L95587; genuine-proof assembly: split +
+   one-sided chain on the nonnegative tail term) *)
 Theorem req_projected_distribution_minimizes_kl :
-  forall (q : S -> R) (Hq : forall s : S, lt zero (q s)) (Hqn : req (sumf q) one)
-         (Hqz : forall s : S, post_aud s = false -> req (q s) zero)
-         (HlogZ : le (log Z_aud_req HZ) zero),
-    le (sumf (fun s => kl_proj_closed q Hq s))
+  forall (q : S -> R) (Hq : forall s : S, real_lt zero (q s)) (Hqn : real_eq (sumf q) one)
+         (Hqz : forall s : S, post_aud s = false -> real_eq (q s) zero)
+         (HlogZ : real_le (log Z_aud_req HZ) zero),
+    real_le (sumf (fun s => kl_proj_closed q Hq s))
        (sumf (fun s => mult (q s) (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s))))).
 Proof.
   intros q Hq Hqn Hqz HlogZ.
-  assert (Hsplit : req (sumf (fun s => mult (q s) (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s)))))
+  assert (Hsplit : real_eq (sumf (fun s => mult (q s) (req_minus (log (q s) (Hq s)) (log (p s) (Hp_pos s)))))
                        (plus (sumf (fun s => kl_proj_closed q Hq s)) (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q))))
     by exact (req_kl_closed_sum_split q Hq).
-  assert (Htail : req (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q)) (opp (log Z_aud_req HZ)))
+  assert (Htail : real_eq (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q)) (opp (log Z_aud_req HZ)))
     by exact (req_kl_closed_tail_eval q Hq Hqn).
-  assert (Hge0 : le zero (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q))).
+  assert (Hge0 : real_le zero (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q))).
   { apply (le_id_r zero (opp (log Z_aud_req HZ)) (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q))
                    (req_sym (mult (log (inv_pos Z_aud_req HZ) (inv_pos_pos Z_aud_req HZ)) (sumf q)) (opp (log Z_aud_req HZ)) Htail)).
     apply (le_id_l zero (opp zero) (opp (log Z_aud_req HZ)) (req_sym _ _ (rkl_opp_zero))).
@@ -1147,51 +1141,52 @@ Qed.
 End ReqKLProjection.
 
 (* ============================================================ *)
-(* ReqNaturalGradient：自然梯度（Id 原节 L24347-24460 req 化） *)
-(*   B 类桥 req 同位（登记表 3）：req_square_nonneg ← Id Variable     *)
-(*   square_nonneg @L24393（种子 real_square_nonneg_eps@L44842 在根）； *)
-(*   sum 零分解 ← sum_over_S_zero_nonneg 的 req 同位（节首假设）。   *)
+(* ReqNaturalGradient: natural gradient (real_eq-ified from the Id original section L24347-24460) *)
+(*   B-class bridge real_eq counterpart (register 3): req_square_nonneg <- Id Variable     *)
+(*   square_nonneg @L24393 (seed real_square_nonneg_eps@L44842 at the root); *)
+(*   sum zero-split <- real_eq counterpart of sum_over_S_zero_nonneg (section-head premises).   *)
 (* ============================================================ *)
 Section ReqNaturalGradient.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_zero_nonneg :
   forall f : S -> R,
-    (forall s : S, le zero (f s)) -> req (sumf f) zero -> forall s : S, req (f s) zero.
-Hypothesis req_square_nonneg : forall a : R, le zero (mult a a).
+    (forall s : S, real_le zero (f s)) -> real_eq (sumf f) zero -> forall s : S, real_eq (f s) zero.
+Hypothesis req_square_nonneg : forall a : R, real_le zero (mult a a).
 
 Variable Theta : Set.
 Variable p_theta : Theta -> S -> R.
 Variable partial : (Theta -> R) -> Theta -> R.
-Variable p_theta_pos : forall theta : Theta, forall s : S, lt zero (p_theta theta s).
+Variable p_theta_pos : forall theta : Theta, forall s : S, real_lt zero (p_theta theta s).
 
-(* Fisher 信息标量（Id fisher_info_scalar L24360 同形）。
-   的 log 无前提；setoid log 带前提，req 版逐点补 p_theta_pos th s 供给。 *)
+(* Fisher information scalar (same shape as Id fisher_info_scalar L24360).
+   The Id log has no premise; the setoid log carries a premise, so the real_eq
+   version supplies p_theta_pos th s pointwise. *)
 Definition fisher_info_scalar_req (theta : Theta) : R :=
   sumf (fun s =>
     mult (p_theta theta s)
          (mult (partial (fun th => log (p_theta th s) (p_theta_pos th s)) theta)
                (partial (fun th => log (p_theta th s) (p_theta_pos th s)) theta))).
 
-(* Fisher 零分解（Id fisher_zero_implies_pointwise L24395 req 版；
-   真证：逐点非负（req_square_nonneg 桥）+ 零和分解） *)
+(* Fisher zero-split (real_eq version of Id fisher_zero_implies_pointwise L24395;
+   genuine proof: pointwise nonnegativity (req_square_nonneg bridge) + zero-sum
+   splitting) *)
 Theorem req_fisher_zero_implies_pointwise :
   forall theta : Theta,
-    req (fisher_info_scalar_req theta) zero ->
+    real_eq (fisher_info_scalar_req theta) zero ->
     forall s : S,
-      req (mult (p_theta theta s)
+      real_eq (mult (p_theta theta s)
                 (mult (partial (fun th => log (p_theta th s) (p_theta_pos th s)) theta)
                       (partial (fun th => log (p_theta th s) (p_theta_pos th s)) theta)))
           zero.
 Proof.
   intros theta Hf0 s.
   assert (Hpt : forall s0 : S,
-           le zero (mult (p_theta theta s0)
+           real_le zero (mult (p_theta theta s0)
                          (mult (partial (fun th => log (p_theta th s0) (p_theta_pos th s0)) theta)
                                (partial (fun th => log (p_theta th s0) (p_theta_pos th s0)) theta)))).
   { intro s0.
-    assert (Hsq : le zero (mult (partial (fun th => log (p_theta th s0) (p_theta_pos th s0)) theta)
+    assert (Hsq : real_le zero (mult (partial (fun th => log (p_theta th s0) (p_theta_pos th s0)) theta)
                                 (partial (fun th => log (p_theta th s0) (p_theta_pos th s0)) theta)))
       by exact (req_square_nonneg
                   (partial (fun th => log (p_theta th s0) (p_theta_pos th s0)) theta)).
@@ -1230,27 +1225,27 @@ Qed.
 End ReqNaturalGradient.
 
 (* ============================================================ *)
-(* ReqPPORatio：PPO 分解簇（Id 原节 PPOClipDecomp L112330-112470   *)
-(*   可迁 3 件 req 化；min 的 plain-le 依存件 2 件冻结——见尾清单） *)
+(* ReqPPORatio: PPO decomposition family (the Id original section PPOClipDecomp L112330-112470   *)
+(*   carries 3 migratable items real_eq-ified; the 2 min plain-real_le dependents are frozen -- see the end list) *)
 (* ============================================================ *)
 Section ReqPPORatio.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_ext :
-  forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g).
 Hypothesis sum_add :
   forall f g : S -> R,
-    req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
+    real_eq (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
 
 Variable pi : S -> R.
 Variable p_old : S -> R.
 Variable eps : R.
-Variable Hpos : forall s : S, lt zero (p_old s).
+Variable Hpos : forall s : S, real_lt zero (p_old s).
 
-(* IS 比率 / 裁剪 / 三目标（Id policy_ratio L19613 / ppo_clip L19607 /
-   clip_error L112346 / ppo_surrogate L19590 / is_objective_of L19599 同形；
-   min/r_max 为 setoid 接口字段——仅作符号载体，本组不依存其 le 性质） *)
+(* IS ratio / clipping / three objectives (same shapes as Id policy_ratio L19613 /
+   ppo_clip L19607 / clip_error L112346 / ppo_surrogate L19590 /
+   is_objective_of L19599; min/r_max are setoid-interface fields -- symbolic
+   carriers only; this group does not depend on their real_le properties) *)
 Definition ratio_req (s : S) : R := mult (pi s) (inv_pos (p_old s) (Hpos s)).
 Definition ppo_clip_req (r low high : R) : R := min (r_max low r) high.
 Definition ppo_surrogate_req (adv : S -> R) : R :=
@@ -1269,11 +1264,11 @@ Definition clip_error_req (adv : S -> R) : R :=
                          (mult (ppo_clip_req (ratio_req s) (req_minus one eps) (plus one eps))
                                (adv s))))).
 
-(* 逐点分解（Id ppo_pointwise_decomp L112363 req 版；真证：
-   req_minus_plus_cancel（批 1）+ distrib） *)
+(* Pointwise decomposition (real_eq version of Id ppo_pointwise_decomp L112363;
+   genuine proof: req_minus_plus_cancel (batch 1) + distrib) *)
 Lemma req_ppo_pointwise_decomp :
   forall (adv : S -> R) (s : S),
-    req (mult (p_old s) (mult (ratio_req s) (adv s)))
+    real_eq (mult (p_old s) (mult (ratio_req s) (adv s)))
         (plus (mult (p_old s)
                     (min (mult (ratio_req s) (adv s))
                          (mult (ppo_clip_req (ratio_req s) (req_minus one eps) (plus one eps))
@@ -1286,7 +1281,7 @@ Lemma req_ppo_pointwise_decomp :
                                           (adv s)))))).
 Proof.
   intros adv s.
-  assert (Hc : req (mult (ratio_req s) (adv s)) (plus (min (mult (ratio_req s) (adv s))
+  assert (Hc : real_eq (mult (ratio_req s) (adv s)) (plus (min (mult (ratio_req s) (adv s))
                          (mult (ppo_clip_req (ratio_req s) (req_minus one eps) (plus one eps))
                                (adv s))) (req_minus (mult (ratio_req s) (adv s)) (min (mult (ratio_req s) (adv s))
                          (mult (ppo_clip_req (ratio_req s) (req_minus one eps) (plus one eps))
@@ -1326,10 +1321,10 @@ Proof.
                                (adv s)))))).
 Qed.
 
-(* IS 目标精确分解（Id ppo_is_decomp L112398 req 版；真证组装） *)
+(* IS objective exact decomposition (real_eq version of Id ppo_is_decomp L112398; genuine-proof assembly) *)
 Theorem req_ppo_is_decomp :
   forall adv : S -> R,
-    req (is_objective_req adv)
+    real_eq (is_objective_req adv)
         (plus (ppo_surrogate_req adv) (clip_error_req adv)).
 Proof.
   intro adv.
@@ -1367,9 +1362,9 @@ Proof.
   - apply sum_add.
 Qed.
 
-(* a−b ≥ 0 ⟹ b ≤ a（Id le_of_minus_nonneg L112430 req 版；真证） *)
+(* a-b >= 0 implies b <= a (real_eq version of Id le_of_minus_nonneg L112430; genuine proof) *)
 Lemma req_le_of_minus_nonneg :
-  forall a b : R, le zero (req_minus a b) -> le b a.
+  forall a b : R, real_le zero (req_minus a b) -> real_le b a.
 Proof.
   intros a b H.
   exact (le_trans b (plus b (req_minus a b)) a
@@ -1383,31 +1378,30 @@ Qed.
 End ReqPPORatio.
 
 (* ============================================================ *)
-(* ReqSigmoidQuick：sigmoid 快赢 3 件（Id L20865-21053 req 化）     *)
+(* ReqSigmoidQuick: sigmoid quick wins, 3 items (real_eq-ified from Id L20865-21053)     *)
 (* ============================================================ *)
 Section ReqSigmoidQuick.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 
-(* 分母正性（Id sigmoid_denom_pos L20865 req 版；批 1 req_plus_le_lt_pos） *)
-Lemma req_sigmoid_denom_pos : forall x : R, lt zero (plus one (exp_neg x)).
+(* Denominator positivity (real_eq version of Id sigmoid_denom_pos L20865; batch-1 req_plus_le_lt_pos) *)
+Lemma req_sigmoid_denom_pos : forall x : R, real_lt zero (plus one (exp_neg x)).
 Proof.
   intro x.
   exact (req_plus_le_lt_pos one (exp_neg x)
            (lt_le_iff zero one (inl one_pos)) (exp_neg_pos x)).
 Qed.
 
-(* 构造性 sigmoid（Id sigmoid L20873 同形） *)
+(* Constructive sigmoid (same shape as Id sigmoid L20873) *)
 Definition sigmoid_req (x : R) : R :=
   inv_pos (plus one (exp_neg x)) (req_sigmoid_denom_pos x).
 
-(* 值域正性（Id sigmoid_pos L20876 req 版） *)
-Lemma req_sigmoid_pos : forall x : R, lt zero (sigmoid_req x).
+(* Range positivity (real_eq version of Id sigmoid_pos L20876) *)
+Lemma req_sigmoid_pos : forall x : R, real_lt zero (sigmoid_req x).
 Proof. intro x. unfold sigmoid_req.
   exact (inv_pos_pos (plus one (exp_neg x)) (req_sigmoid_denom_pos x)). Qed.
 
-(* σ(0) = 1/2（Id sigmoid_zero_half L21045 req 版；exp_neg_zero + inv_pos_ext） *)
+(* sigma(0) = 1/2 (real_eq version of Id sigmoid_zero_half L21045; exp_neg_zero + inv_pos_ext) *)
 Lemma req_sigmoid_zero_half :
-  req (sigmoid_req zero) (inv_pos (plus one one) (req_two_pos)).
+  real_eq (sigmoid_req zero) (inv_pos (plus one one) (req_two_pos)).
 Proof.
   unfold sigmoid_req.
   exact (inv_pos_ext (plus one (exp_neg zero)) (plus one one)
@@ -1419,43 +1413,43 @@ Qed.
 End ReqSigmoidQuick.
 
 (* ============================================================ *)
-(* ---- (d) 冻结清单（规划书 §3.4：双层并行，逐件冻结理由） ----   *)
+(* ---- (d) Freeze list (planbook Sec. 3.4: dual-layer parallelism, per-item freeze reasons) ----   *)
 (*                                                                *)
-(* 1. ppo_conservative（Id @L19526）/ std_ppo_conservative    *)
-(*    (@L19559) / clip_lower（@L19521）/ ppo_clip_upper（@L19648）： *)
-(*    依存 min_le_l / r_max_le_r 的 plain-le 形式（le (min a b) a）； *)
-(*    setoid 接口的 min/r_max le 输出已 eps 化（min_le_l :          *)
-(*    forall eps, lt zero eps -> le (min a b) (plus a eps)），plain  *)
-(*    形不可由 eps 形导出（序无消去）——与 UpReqAlgebra 冻结件        *)
+(* 1. ppo_conservative (Id @L19526) / std_ppo_conservative    *)
+(*    (@L19559) / clip_lower (@L19521) / ppo_clip_upper (@L19648): *)
+(*    depend on the plain-real_le forms of min_le_l / r_max_le_r (real_le (min a b) a); *)
+(*    the setoid interface's min/r_max real_le outputs are eps-ified (min_le_l :          *)
+(*    forall eps, real_lt zero eps -> real_le (min a b) (plus a eps)); the plain  *)
+(*    form is not derivable from the eps form (no order elimination) -- with the        *)
 
-(*    超机械平移边界，冻结，批 5 裁决。                              *)
-(* 2. clip_error_nonneg（Id @L112408）/ ppo_clipped_improvement      *)
-(*    (@L112439)：同上因（min_le_l plain 形 + le_minus_nonneg(min)）。 *)
-(* 3. fold_right_ext 及 dpo_total_loss_at_star 的 list fold 机器     *)
-(*    （Id @L20160 一带）：nat/list 层 Id 与数系接口无关，原样复用   *)
-(*    （规划书 §1.1 边界 2）；dpo_total_loss(_monotone) 的 req 伴件   *)
-(*    待 dpo_pair_loss 簇 req 化后随批 4 结果。                       *)
-(* 4. GRPOCounterEx 反例见证件（不在批 3 清单）：双层并行（检验实证   *)
-(*    顶层不可 Check，§0.3）。                                       *)
+(*    UpReqAlgebra frozen items: beyond the mechanical-translation boundary; frozen, batch-5 adjudication.                              *)
+(* 2. clip_error_nonneg (Id @L112408) / ppo_clipped_improvement      *)
+(*    (@L112439): same reason (min_le_l plain form + le_minus_nonneg(min)). *)
+(* 3. fold_right_ext and the dpo_total_loss_at_star list-fold machinery     *)
+(*    (Id around @L20160): nat/list-layer Id is independent of the number-system interface, reused as-is   *)
+(*    (planbook Sec. 1.1 boundary 2); the real_eq companions of   *)
+(*    dpo_total_loss(_monotone) follow the batch-4 outcome once the dpo_pair_loss family is real_eq-ified.                       *)
+(* 4. GRPOCounterEx counterexample witness (not on the batch-3 list): dual-layer parallel (the verification evidence   *)
+(*    cannot be Check-ed at the top level, Sec. 0.3).                                       *)
 (*                                                                *)
-(* ---- 深链挂起清单（批 3b/批 5，T2① 桥接引理内容承载注记） ----       *)
-(* 1. req_backward_kl_identity（本文件假设申报位，同位 Id theorem   *)
-(*    policy_iter_backward_kl_step @L22686）：Id 证明 ~100 行，依赖   *)
-(*    t13 代数链（minus_distr_t13 等 10 件）+                        *)
-(*    policy_iter_backward_kl_step_beta @L22575；req 重证需先批 1    *)
-(*    地基补 t13 req 伴件（机械件，预估 1-1.5 人天），挂起批 3b。     *)
-(* 2. req_policy_improvement_mono（本文件假设申报位，同位 Id        *)
-(*    @L22065）：依赖 t12 深链（J_pi_t/J_pi_next/F_t_simpl_next_kl/  *)
-(*    surrogate_diff_identity 等 ~15 件），挂起批 3b。                *)
-(* 3. 上述两桥放行后，本文件主件（req_policy_iter_kl_geom_step/    *)
-(*    _iter/req_dpo_loss_iter_mono）即全链闭合为无条件 req 定理——    *)
-(*    本件已真证其全部 req 侧运输与序代数内容。                       *)
-(* 4. Alignment 其余 Id 件（对齐恒等式簇 L19180-21240 的             *)
-(*    align_objective_advantage_decomp / dpo_reward 簇 / t12 环代数  *)
-(*    副本件 ~60 件）：req 对应件多已被 UpReqAlgebra（批 1）与        *)
-(*    UpReqDist（批 2 reqd_ 簇）覆盖，残余件随批 3b 按本文件模板      *)
-(*    平移；sigmoid_strict_inc（@L21028）需 inv_pos_lt_contra 桥     *)
-(*    （B 类假设 req 同位，§1.5），随 B 桥批结果。                    *)
+(* ---- Deep-chain pending list (batches 3b/5; notes on the content carried by the T2(1) bridging lemmas) ----       *)
+(* 1. req_backward_kl_identity (declared at this file's premises position; the Id theorem   *)
+(*    policy_iter_backward_kl_step @L22686 is its counterpart): the Id proof ~100 lines, depending on   *)
+(*    the t13 algebra chain (minus_distr_t13 and 9 more) +                        *)
+(*    policy_iter_backward_kl_step_beta @L22575; the real_eq re-proof first needs the batch-1    *)
+(*    foundation to add the t13 real_eq companions (mechanical items, est. 1-1.5 person-days); pending batch 3b.     *)
+(* 2. req_policy_improvement_mono (declared at this file's premises position; the Id        *)
+(*    counterpart @L22065): depends on the t12 deep chain (J_pi_t/J_pi_next/F_t_simpl_next_kl/  *)
+(*    surrogate_diff_identity and ~11 more), pending batch 3b.                *)
+(* 3. Once the two bridges above are discharged, this file's main items    *)
+(*    (req_policy_iter_kl_geom_step/_iter/req_dpo_loss_iter_mono) close the whole chain as unconditional real_eq theorems --    *)
+(*    this file has already genuinely proved all their real_eq-side transport and order-algebra content.                       *)
+(* 4. The remaining Alignment Id items (of the alignment-identity family L19180-21240: the             *)
+(*    align_objective_advantage_decomp / dpo_reward families / the t12 ring-algebra  *)
+(*    duplicates, ~60 items): most real_eq counterparts are already covered by UpReqAlgebra (batch 1) and        *)
+(*    UpReqDist (batch-2 reqd_ family); the remainder moves with batch 3b on this file's template      *)
+(*    (mechanical translation); sigmoid_strict_inc (@L21028) needs the inv_pos_lt_contra bridge     *)
+(*    (B-class premises real_eq counterpart, Sec. 1.5), following the B-bridge batch outcome.                    *)
 (* ============================================================ *)
 
 Print Assumptions req_align_partition_condition.

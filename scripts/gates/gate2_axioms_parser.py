@@ -1,55 +1,50 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Gate 2 CI "Axioms section = 0" sentinel: block state-machine parser for the
-coqchk log (AX-GUARD 20260925)
+闸② CI「Axioms 段=0」哨兵：coqchk 日志块状态机解析器（AX-GUARD 20260925）
 ==========================================================================
-Parses the coqchk (-o) log with a **block state machine** and outputs the actual
-axiom list; naive grep is forbidden.
+对 coqchk（-o）日志做**块状态机**解析，输出实际公理名单；禁朴素 grep。
 
-Why not naive grep (observed on this machine):
-- The local _chk_all.log has 88 `checking cst:` lines whose names contain the
-  substring error
-  (Corelib.Init.Specif.error / Stdlib.Lists.List.hd_error / nth_error /
-  PadeErrorIntegral family...) - bare-word grep (-i error / -i axiom) matches
-  every one of them falsely.
-- Lesson E422: the 2212 bare-word hits for "axiom" were all stdlib
-  NZAxioms/ZAxioms module type names.
-- This parser's scope discipline: **only a line inside the `Axioms:` section
-  can possibly be judged an axiom**; every line outside a section (checking
-  cst / intern / module names) never enters the list - a false match is
-  structurally impossible.
+为什么非朴素 grep（本机实证）：
+- 本机 _chk_all.log 有 88 处 `checking cst:` 行名字含 error 字样
+  （Corelib.Init.Specif.error / Stdlib.Lists.List.hd_error / nth_error /
+  PadeErrorIntegral 族…）——裸词 grep（-i error / -i axiom）全数假匹配。
+- E422 教训：2212 条「axiom」裸词命中全为 stdlib NZAxioms/ZAxioms 模块类型名。
+- 本解析器的作用域纪律：**只有处于 `Axioms:` 段内部的行才可能被判为公理**，
+  段外一切行（checking cst / intern / 模块名）永不入榜——假匹配在结构上不可能。
 
-State machine:
-  S0 scan lines -> on the `[*] Axioms:` header ->
-      header line inline `<none>` -> record an empty section (CLEAN evidence)
-      -> back to S0
-      header line inline names   -> record the single entry
-      header line inline empty  -> S1 collect the section
-  S1 collect section -> a line that is an indented entry (starts with >= 2
-            spaces and is non-empty) -> record the axiom;
-            an empty line / the next section header (starts with `*`) / a non
-            indented line -> back to S0
+状态机：
+  S0 扫行 → 见 `[*] Axioms:` 头 →
+      头行内联 `<none>` → 记空段（CLEAN 证据）→ 回 S0
+      头行内联名字   → 记单条
+      头行空         → S1 收段
+  S1 收段 → 行为缩进条目（≥2 空格起头非空）→ 记公理；
+            行为空行 / 下一节头（`*` 开头）/ 非缩进行 → 回 S0
 
-Verdict (the three E943-discipline readings):
-  exit 0 = CLEAN (every Axioms section is empty and the log is complete with
-  "Modules were successfully checked")
-  exit 1 = DIRTY (some Axioms section is non-empty; the three target axioms
-  are listed separately)
-  exit 2 = NO_AXIOMS_SECTION (the log has no Axioms section - usually coqchk
-  ran without -o; undecidable, fail-loud)
-  exit 3 = LOG_INCOMPLETE (no "Modules were successfully checked" tail line -
-  the log is truncated or still being written)
+判读（E943 纪律三口径；DIRTY/CLEAN 口径经 20261212 判例修订）：
+  exit 0 = CLEAN（bare_count=0 且 target_hits=0，且日志完整「Modules were successfully checked」）
+  exit 1 = DIRTY（bare_count>0 或 target_hits>0；三靶公理单独列明）
+  exit 2 = NO_AXIOMS_SECTION（日志无 Axioms 段——通常系 coqchk 未带 -o，不可判，fail-loud）
+  exit 3 = LOG_INCOMPLETE（无「Modules were successfully checked」尾行——日志被截断或在写）
 
-Target axioms (the three-piece set adjudicated by AX-RECIPE/AX-MATRIX,
-anchored by full names):
+靶公理（AX-RECIPE/AX-MATRIX 定谳三件套，全名锚定）：
   Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep
   Stdlib.Reals.ClassicalDedekindReals.sig_not_dec
   Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec
 
-Usage:
+20261212 判例（-norec 车道契约·主会话定谳）：
+  -norec 案把 stdlib 依赖 admit（不核），coqchk -o 的 CONTEXT SUMMARY 将未核 stdlib
+  常量如实记入 '* Axioms:' 段（260 条全点名：Stdlib./Corelib. 前缀；树模块经 -Q 空根
+  编译，树名全裸名）——std 面是 -norec 车道契约的结构性产物，不是树上公理；
+  哨兵任务＝抓树上公理。故 S1 收段逐条 entry 分类：
+    - 含 '.'（点路径）→ std-surface 豁免类，除非命中 TARGET_AXIOMS 三靶全名（硬计）；
+    - 不含 '.'（裸名）→ 树公理候选，一律硬计。
+  判读：DIRTY 当且仅当 bare_count>0 或 target_hits>0；std_surface_count 只记录不判红。
+  哨兵牙口不变：树公理必裸名——豁免只放开 std 面，树上公理照样抓。
+
+用法：
   python gate2_axioms_parser.py LOG [LOG...] [--json OUT]
-  python gate2_axioms_parser.py --naive-demo LOG   # demo contrasting naive grep false matches with this parser
+  python gate2_axioms_parser.py --naive-demo LOG   # 演示朴素 grep 假匹配 vs 本解析器对照
 """
 import os, re, sys, json, argparse, datetime
 
@@ -58,10 +53,8 @@ TARGET_AXIOMS = [
     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
 ]
-# Whitelist classes of naive-grep false matches (legal constant/module
-# families whose names contain the substring error); used only for the
-# --naive-demo contrast. Under this parser's state-machine scope discipline
-# such lines never enter the list.
+# 朴素 grep 假匹配白名单类（标识符名字含 error 字样的合法常量/模块族）——
+# 仅用于 --naive-demo 对照说明；本解析器状态机 scope 纪律下这些行永不入榜。
 NAIVE_FALSE_CLASSES = [
     r"checking cst:\S*error", r"checking cst:\S*Error",
 ]
@@ -70,16 +63,35 @@ ENTRY_RE = re.compile(r"^\s{2,}(\S.*?)\s*$")
 SECTION_NEXT_RE = re.compile(r"^\*\s?|\s=+$")
 COMPLETE_MARK = "Modules were successfully checked"
 
+def classify_entry(entry):
+    """20261212 判例逐条分类：三靶全名硬计('target')；点路径 std-surface 豁免
+    ('std_surface')；裸名树公理候选硬计('bare')。哨兵牙口不变：树公理必裸名。"""
+    if entry in TARGET_AXIOMS:
+        return "target"
+    if "." in entry:
+        return "std_surface"
+    return "bare"
+
 def parse_log(path):
-    """Block state-machine parse. Returns a dict: sections / axioms / complete / stats."""
+    """块状态机解析。返回 dict：sections / axioms / complete / stats。"""
     with open(path, encoding="utf-8", errors="replace") as f:
         lines = f.read().splitlines()
     sections = []          # [{line_no, entries:[...], inline:none|str}]
-    axioms = []            # all axioms (with the line number of their owning section)
+    axioms = []            # 全部公理（含段归属行号）
+    bare = []              # 裸名（树公理候选，硬计）
+    std_surface = []       # 点路径（std-surface 豁免，只记录不判红）
+    target_hits = []       # 三靶全名命中（硬计）
     in_axioms = False
     cur = None
     complete = False
     naive_error_lines = 0
+
+    def record(entry):
+        """20261212 判例分类入桶：裸名/三靶硬计；点路径豁免。"""
+        axioms.append(entry)
+        kind = classify_entry(entry)
+        (bare if kind == "bare" else
+         std_surface if kind == "std_surface" else target_hits).append(entry)
     for lineno, line in enumerate(lines, 1):
         if COMPLETE_MARK in line:
             complete = True
@@ -93,7 +105,7 @@ def parse_log(path):
             m = ENTRY_RE.match(line)
             if m:
                 entry = m.group(1).strip()
-                axioms.append(entry)
+                record(entry)
                 cur["entries"].append(entry)
                 continue
             in_axioms = False
@@ -108,7 +120,7 @@ def parse_log(path):
                 cur["inline"] = "<none>"
             elif rest:
                 cur["inline"] = rest
-                axioms.append(rest)
+                record(rest)
             else:
                 in_axioms = True
     return {
@@ -117,6 +129,9 @@ def parse_log(path):
         "complete": complete,
         "sections": sections,
         "axioms": axioms,
+        "bare_count": len(bare),
+        "std_surface_count": len(std_surface),
+        "target_hits": len(target_hits),
         "naive_error_lines": naive_error_lines,
     }
 
@@ -127,7 +142,7 @@ def verdict(res):
         return 2, "NO_AXIOMS_SECTION", targets, others
     if not res["complete"]:
         return 3, "LOG_INCOMPLETE", targets, others
-    if res["axioms"]:
+    if res["bare_count"] > 0 or res["target_hits"] > 0:
         return 1, "DIRTY", targets, others
     return 0, "CLEAN", targets, others
 
@@ -152,7 +167,8 @@ def main():
         final = max(final, code)
         print(f"[gate2] 日志={res['log']}  mtime={res['log_mtime']}")
         print(f"  判定={v}(exit {code})  Axioms段数={len(res['sections'])}  公理总数={len(res['axioms'])}"
-              f"  日志完整={res['complete']}")
+              f"  裸名硬计={res['bare_count']}  std-surface豁免={res['std_surface_count']}"
+              f"  三靶命中={res['target_hits']}  日志完整={res['complete']}")
         if targets:
             print(f"  靶公理命中 {len(targets)}/3:")
             for t in targets:

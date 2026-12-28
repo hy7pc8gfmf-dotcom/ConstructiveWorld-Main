@@ -1,198 +1,172 @@
-(* ConstructiveWorld-Main - planB wave-1 piece 3b: the G2 dv residual-mirror design face and the G1 slot registration. *)
-
-(** * planb3_g1_g2_design: G2 dv residual mirror (design) and G1 slot registration.
-
-    Mission.  (a) The informative concretization of the e_carrier.v:617
-      section variable [dv : Z -> Z -> Q]: the x = 1 anchored
-      dual-pairing residual [dv a b := |a + b|] (Qabs construction);
-      the triangle identity [a*q + b*p = q*(a+b) - b*(q-p)] makes Hp
-      AND Htri provable by construction at this anchor (the
-      [piu_zz_ec_epos_pos] precedent, e_carrier.v:234).  (b) The
-      anchor-parametric design obligations ([dv_anchor], the
-      Hval/Htri/Hexit faces over the rational anchor slot [xpi]) are
-      Set-typed statement faces awaiting supply - not claimed (the
-      ZZ2020 main-lemma instantiation is the registered G2 debt).
-      (c) The Hcoef@17 consumption face is registered with its honest
-      n=5 A-side tension (the A-channel supply is the N2c chain debt).
-    Dependencies.  planb3_g1_calib (sandbox-local); piu_mu_criterion
-      (mu faces + Qinv_nonneg); S02_CauchyComplete (QleT'); stdlib
-      QArith.QArith, QArith.Qabs, ZArith, Arith, Lia, Qpower.
-    References.  e_carrier.v:613-650 (the dv slot and premise
-      shapes), :234-240 (Qabs precedent); piu_mu_criterion.v:169-172
-      (Htri shape verbatim).
-    Constructivity.  The born proofs (dv_hp, dv_htri, qabs_inj_nat)
-      are Set-carried and close under the global context; the design
-      obligations are Set-typed statement faces (the cage_constants
-      HCDRAFT precedent - born statements, honestly unproven, debts
-      registered); postulate-free and admission-free throughout.
-    Build.  coqc -native-compiler no -q -Q . "" planb3_g1_g2_design.v
-      (Rocq 9.3.0, single lane under cpu_guard_v3; coqchk with -bytecode-compiler yes). *)
+(* ========================================================================= *)
+(* Module   : planb3_g1_g2_design                                           *)
+(* Mission. The informative residual carrier of a dual-pairing argument:     *)
+(*            the anchored map dv a b := |a + b| (rational-valued, Qabs      *)
+(*            construction). At this carrier the nonnegativity face          *)
+(*            (0 <= dv a b) and the triangle face                            *)
+(*            |a*q + b*p| <= q*|a+b| + |b|*|q-p| are proven by construction  *)
+(*            from the exact identity a*q + b*p = q*(a+b) + (-b)*(q-p);      *)
+(*            the x = 1 instance of the anchor carrier                       *)
+(*            dv_x a b := |a + b*x| is shown to coincide with dv. Three      *)
+(*            anchor-parametric obligation faces (value bound over the       *)
+(*            calibration tables, triangle consistency at a general anchor,  *)
+(*            eventual exit bound over an abstract point sequence) and the   *)
+(*            coefficient-growth specification are stated as Set-typed       *)
+(*            faces, honestly unproven in this module.                       *)
+(* Dependencies. piu_mu_criterion (piu_mu_QleT/NleT/ZleT/and2, piu_mu_epos), *)
+(*            planb3_g1_calib (planb3_g1_A, planb3_g1_B), S02_CauchyComplete *)
+(*            (QeqT, QleT', qeq_imp_qeqT, qeqT_imp_qeq); Stdlib              *)
+(*            QArith.QArith, QArith.Qabs, ZArith, Arith.Arith, Lia.          *)
+(* References. Stdlib Qabs (Qabs_pos, Qabs_nonneg, Qabs_triangle,            *)
+(*            Qabs_Qmult); the piu_mu_criterion premise shapes            *)
+(*            Hp/Hval/Htri/Hesc.                                             *)
+(* Constructivity. Every statement face is Set-sorted and every comparison   *)
+(*            position is a decidable Set form (piu_mu_QleT, piu_mu_NleT,    *)
+(*            piu_mu_ZleT, QeqT, QleT'); Prop reasoning is confined to       *)
+(*            proof bodies; proved witnesses are premise-free and all proofs *)
+(*            end in Defined (no pure-Prop bridge face exists, hence no      *)
+(*            Qed); zero axioms, zero admits, zero variables.                *)
+(* Build. coqc -native-compiler no -q -Q <live root> "" planb3_g1_g2_design.v *)
+(* ========================================================================= *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import ZArith Arith.Arith Lia.
-From Stdlib Require Import Qpower.
 Require Import S02_CauchyComplete.
 Require Import piu_mu_criterion.
 Require Import planb3_g1_calib.
 
 (* ================================================================== *)
-(* Section 1. The informative carrier: the x = 1 anchored residual    *)
-(*            (the e_carrier.v:617 slot concretized).                 *)
+(* Section 1. The informative carrier: the anchor-residual map        *)
+(*            dv a b := |a + b|.                                      *)
 (* ================================================================== *)
 
-(* dv a b := |a + b| - the dual-pairing residual at the x = 1 anchor. *)
-(* Qabs construction, total, informative (Q : Set).                   *)
+(* Total and rational-valued (Q : Set); the Qabs construction. *)
 Definition planb3_dv (a b : Z) : Q := Qabs (inject_Z a + inject_Z b)%Q.
 
-(* |inject_Z q| = inject_Z q (needed for the triangle readout). *)
+(* Rational equality is stated in the decidable Set form QeqT; the    *)
+(* Prop form Qeq appears only inside proof bodies.                    *)
+
+(* |inject_Z n| = inject_Z n for a natural number n. *)
 Lemma planb3_qabs_inj_nat : forall q : nat,
-  Qabs (inject_Z (Z.of_nat q)) == inject_Z (Z.of_nat q).
+  QeqT (Qabs (inject_Z (Z.of_nat q))) (inject_Z (Z.of_nat q)).
 Proof.
-  intros q. unfold Qabs, inject_Z, Qeq. cbn.
-  destruct (Z.le_gt_cases 0 (Z.of_nat q)) as [H | H].
-  - rewrite Z.abs_eq by lia. lia.
-  - exfalso. lia.
-Qed.
+  intros q. apply qeq_imp_qeqT. apply Qabs_pos.
+  unfold Qle, inject_Z. cbn. lia.
+Defined.
 
-(* the Z-cast bridge: inject_Z of a Z.abs IS the Qabs of the inject_Z  *)
-(* (both reduce to Qmake (Z.abs x) 1). *)
+(* The Z-cast bridge: inject_Z of a Z.abs IS the Qabs of the inject_Z *)
+(* (both reduce to the same Qmake pair).                              *)
 Lemma planb3_inj_zabs_qabs : forall x : Z,
-  inject_Z (Z.abs x) == Qabs (inject_Z x).
-Proof. intros x. unfold Qabs, inject_Z. reflexivity. Qed.
+  QeqT (inject_Z (Z.abs x)) (Qabs (inject_Z x)).
+Proof.
+  intros x. apply qeq_imp_qeqT. unfold Qabs, inject_Z, Qeq. reflexivity.
+Defined.
 
-(* Hp DISCHARGED at the carrier (the one-line Qabs construction, the   *)
-(* ec_epos_pos precedent e_carrier.v:234).                             *)
+(* Nonnegativity of the carrier (the one-line Qabs construction). *)
 Lemma planb3_dv_hp : forall a b : Z, piu_mu_QleT 0 (planb3_dv a b).
 Proof.
   intros a b. apply piu_mu_QleT_i. unfold planb3_dv. apply Qabs_nonneg.
-Qed.
+Defined.
 
-(* Htri DISCHARGED at the carrier: the exact triangle identity        *)
-(* a*q + b*p = q*(a+b) + (-b)*(q + (-p)) gives                        *)
-(* |aq + bp| <= q*|a+b| + |b|*|q-p| (the piu_mu_criterion.v:169-172   *)
-(* Htri shape verbatim, proven at the concrete carrier).              *)
-Lemma planb3_dv_htri : forall (a b p : Z) (q : nat), (1 <= q)%nat ->
+(* Triangle face of the carrier: |a*q + b*p| <= q*|a+b| + |b|*|q-p|,   *)
+(* resting on the exact identity a*q + b*p = q*(a+b) + (-b)*(q-p). The *)
+(* bound is unconditional: no 1 <= q premise is needed, so the witness *)
+(* is strictly stronger than the criterion's triangle premise.      *)
+Lemma planb3_dv_htri : forall (a b p : Z) (q : nat),
   piu_mu_QleT (inject_Z (Z.abs (a * Z.of_nat q + b * p)))
     ((inject_Z (Z.of_nat q) * planb3_dv a b
       + inject_Z (Z.abs b) * planb3_dv (- p)%Z (Z.of_nat q))%Q).
 Proof.
-  intros a b p q Hq. apply piu_mu_QleT_i. unfold planb3_dv.
-  rewrite (planb3_inj_zabs_qabs (a * Z.of_nat q + b * p)).
+  intros a b p q. apply piu_mu_QleT_i. unfold planb3_dv.
+  rewrite (qeqT_imp_qeq _ _
+    (planb3_inj_zabs_qabs (a * Z.of_nat q + b * p))).
   assert (Habsb : (Qabs (inject_Z (- b)) == inject_Z (Z.abs b))%Q).
-  { unfold Qabs, inject_Z, Qeq. cbn. rewrite Z.abs_opp. lia. }
+  { unfold Qabs, inject_Z. rewrite Z.abs_opp. apply Qeq_refl. }
   assert (Hid : inject_Z (a * Z.of_nat q + b * p)
                 == (inject_Z (Z.of_nat q) * (inject_Z a + inject_Z b)
                     + inject_Z (- b)
                       * (inject_Z (- p) + inject_Z (Z.of_nat q)))%Q).
   { unfold inject_Z, Qplus, Qminus, Qmult, Qeq. cbn. ring. }
   rewrite Hid.
-  pose proof (Qabs_triangle (inject_Z (Z.of_nat q) * (inject_Z a + inject_Z b))
-              (inject_Z (- b)
-               * (inject_Z (- p) + inject_Z (Z.of_nat q)))) as Htri0.
+  pose proof (Qabs_triangle
+    (inject_Z (Z.of_nat q) * (inject_Z a + inject_Z b))
+    (inject_Z (- b) * (inject_Z (- p) + inject_Z (Z.of_nat q)))) as Htri0.
   apply (Qle_trans _
     (Qabs (inject_Z (Z.of_nat q) * (inject_Z a + inject_Z b))
      + Qabs (inject_Z (- b)
              * (inject_Z (- p) + inject_Z (Z.of_nat q))))%Q).
   - exact Htri0.
   - rewrite (Qabs_Qmult (inject_Z (Z.of_nat q)) (inject_Z a + inject_Z b)).
-    rewrite (planb3_qabs_inj_nat q).
+    rewrite (qeqT_imp_qeq _ _ (planb3_qabs_inj_nat q)).
     rewrite (Qabs_Qmult (inject_Z (- b))
               (inject_Z (- p) + inject_Z (Z.of_nat q))).
     rewrite Habsb.
     apply Qle_refl.
-Qed.
+Defined.
 
 (* ================================================================== *)
-(* Section 2. The anchor-parametric design obligations (born          *)
-(*            statements, honestly unproven - the G2 debts).          *)
+(* Section 2. The anchor-parametric obligation faces (Set-typed       *)
+(*            specifications, honestly unproven in this module).      *)
 (* ================================================================== *)
 
-Section G2_DESIGN.
-
-(* xpi: the rational anchor slot of the residual pairing (the general *)
-(* x != 1 carrier). xL: the point-sequence slot (the lw0m_xL          *)
-(* abstraction, kept abstract to preserve the one-way layering).      *)
-Variable xpi : Q.
-Variable xL : nat -> Q.
-
-(* the anchor-parametric carrier: dv_x a b := |a + b * xpi|. *)
-Definition planb3_dv_anchor (a b : Z) : Q :=
+(* The anchor-parametric residual: dv_x a b := |a + b * x| over the    *)
+(* rational anchor x (the general x <> 1 carrier).                    *)
+Definition planb3_dv_anchor (xpi : Q) (a b : Z) : Q :=
   Qabs (inject_Z a + inject_Z b * xpi)%Q.
 
-(* DESIGN OBLIGATION 1 (the value slot at tau = 2 over the calibration *)
-(* pair): dval(A n, B n) * 2^(2n) <= 1. Awaiting supply: the anchor    *)
-(* choice and the decay estimate (the Rhat_n decay face is machine-    *)
-(* verified n = 1..40 in the kb41m package; the Coq-side transfer is   *)
-(* open). NOT claimed here.                                            *)
-Definition planb3_g2_hval_face : Set :=
+(* Obligation (value): dv_x (A n) (B n) * 2^(2n) <= 1 over the         *)
+(* calibration tables A and B; the decay estimate at a general anchor  *)
+(* is not proven here.                                                 *)
+Definition planb3_g2_hval_face (xpi : Q) : Set :=
   forall n : nat,
-    piu_mu_QleT (planb3_dv_anchor (planb3_g1_A n) (planb3_g1_B n)
+    piu_mu_QleT (planb3_dv_anchor xpi (planb3_g1_A n) (planb3_g1_B n)
                  * piu_mu_epos (2 * n)) (1 # 1)%Q.
 
-(* DESIGN OBLIGATION 2 (the ZZ2020 main-lemma instantiation, the       *)
-(* HIGH-RISK G2 debt): the triangular mirror consistency at the        *)
-(* anchor carrier. The x = 1 instance is PROVEN above (planb3_dv_htri) *)
-(* - exactly the special case xpi = 1 of this face; the general        *)
-(* anchor requires the ZZ2020 dual-pairing identity and consumes the   *)
-(* padic_clearing B1-B3 integer core (cited, not required here).       *)
-Definition planb3_g2_htri_face : Set :=
-  forall (a b p : Z) (q : nat), (1 <= q)%nat ->
+(* Obligation (triangle consistency) at the anchor carrier. The x = 1  *)
+(* instance is planb3_dv_htri above; the premise is carried in the     *)
+(* decidable Set form piu_mu_NleT. Not proven in this module.          *)
+Definition planb3_g2_htri_face (xpi : Q) : Set :=
+  forall (a b p : Z) (q : nat), piu_mu_NleT 1 q ->
     piu_mu_QleT (inject_Z (Z.abs (a * Z.of_nat q + b * p)))
-      ((inject_Z (Z.of_nat q) * planb3_dv_anchor a b
-        + inject_Z (Z.abs b) * planb3_dv_anchor (- p)%Z (Z.of_nat q))%Q).
+      ((inject_Z (Z.of_nat q) * planb3_dv_anchor xpi a b
+        + inject_Z (Z.abs b) * planb3_dv_anchor xpi (- p)%Z (Z.of_nat q))%Q).
 
-(* DESIGN OBLIGATION 3 (the exit mirror): dval(b, -a) is eventually    *)
-(* bounded by |b * xL(k) - a| (the e_carrier.v:647-650 Hexit shape at  *)
-(* the anchor carrier, xL abstract). Awaiting supply: the transfer     *)
-(* from the xL convergence face. NOT claimed here.                     *)
-Definition planb3_g2_hexit_face : Set :=
-  forall a b : Z, (1 <= b)%Z ->
-    sigT (fun K : nat => forall k : nat, (K <= k)%nat ->
-      S02_CauchyComplete.QleT' (planb3_dv_anchor (- a)%Z b)
+(* Obligation (exit bound): dv_x (-a) b is eventually bounded by       *)
+(* |b * xL k - a|, with xL the abstract point sequence; the transfer   *)
+(* from the convergence behavior of xL is not proven here. All         *)
+(* premises and the existential carrier are decidable Set forms.       *)
+Definition planb3_g2_hexit_face (xpi : Q) (xL : nat -> Q) : Set :=
+  forall a b : Z, piu_mu_ZleT 1 b ->
+    sigT (fun K : nat => forall k : nat, piu_mu_NleT K k ->
+      S02_CauchyComplete.QleT' (planb3_dv_anchor xpi (- a)%Z b)
         (Qabs (inject_Z b * xL k - inject_Z a))).
 
-End G2_DESIGN.
-
-(* the x = 1 instance consistency: at xpi = 1 the anchor carrier       *)
-(* coincides with the proven carrier (pointwise Qeq face).             *)
+(* The x = 1 consistency of the anchor carrier: at anchor x = 1 the    *)
+(* parametric residual coincides pointwise with planb3_dv.             *)
 Lemma planb3_g2_anchor_one : forall a b : Z,
-  planb3_dv_anchor (1 # 1)%Q a b == planb3_dv a b.
+  QeqT (planb3_dv_anchor (1 # 1)%Q a b) (planb3_dv a b).
 Proof.
-  intros a b. unfold planb3_dv_anchor, planb3_dv.
+  intros a b. apply qeq_imp_qeqT. unfold planb3_dv_anchor, planb3_dv.
   rewrite Qmult_1_r. apply Qeq_refl.
-Qed.
+Defined.
 
 (* ================================================================== *)
-(* Section 3. The G1 Hcoef@17 consumption-slot registration (born     *)
-(*            statement, honestly unproven - the N2c chain debt).     *)
+(* Section 3. The coefficient-growth consumption specification over   *)
+(*            the calibration pair (Set-typed, honestly unproven).    *)
 (* ================================================================== *)
 
-(* The Hcoef@17 face over the calibration pair (the e_carrier.v:627-  *)
-(* 630 Hcoef isomorph at sigma = 17, A/B := the calibration tables).  *)
-(* NOT claimed: the n=5 A-side tension face in planb3_g1_calib.v      *)
-(* (2^85 < |A 5|) certifies that the calibration A-channel does not   *)
-(* yet supply this slot; the supply is the N2c chain-product debt     *)
-(* (sigma_decay.v:94-97 consumption face + KB41m 5.5 s2/A0 margin).   *)
+(* |A n| <= 2^(17n) and |B n| <= 2^(17n) over the calibration tables;  *)
+(* not proven here: the current tables exceed the bound at n = 5.      *)
 Definition planb3_g1_hcoef17_face : Set :=
   forall n : nat,
     piu_mu_and2
       (piu_mu_ZleT (Z.abs (planb3_g1_A n)) (2 ^ Z.of_nat (17 * n))%Z)
       (piu_mu_ZleT (Z.abs (planb3_g1_B n)) (2 ^ Z.of_nat (17 * n))%Z).
 
-(* The pipeline continuation registry (comments only, per the one-way  *)
-(* layering): G1 next segments = (i) zzm slice-2/3 Pade pipeline       *)
-(* (pdivmod/pshift/Laurent extraction, single-source generator law),   *)
-(* (ii) the list-Q -> nat->Z lift with Q->Z typing, (iii) the          *)
-(* L_n = lcm(1..4n)/Phi_n assembly + 2^(-floor(5n/2)+1) normalization  *)
-(* feeding A(n)/B(n) as the general-n formula face; consumers: G4      *)
-(* (Hcoef sharpening + B side), G3 (limb-2 nonvanishing at the same    *)
-(* witness), G2 (the dv mirror above). Dependence line: G1 -> G2 ->    *)
-(* (Hp, Htri, Hexit, G3); G4/G6 -> Hcoef; construction order G6 -> G5  *)
-(* first, G3 the mathematical main attack.                             *)
-
 (* ================================================================== *)
-(* Section 4. Assumption audit (the born proofs only; the design      *)
-(*            obligations are statement faces, not claims).           *)
+(* Assumption audit: every proved witness and every specification     *)
+(* face must be closed under the global context.                      *)
 (* ================================================================== *)
 
 Print Assumptions planb3_qabs_inj_nat.
@@ -200,3 +174,7 @@ Print Assumptions planb3_inj_zabs_qabs.
 Print Assumptions planb3_dv_hp.
 Print Assumptions planb3_dv_htri.
 Print Assumptions planb3_g2_anchor_one.
+Print Assumptions planb3_g2_hval_face.
+Print Assumptions planb3_g2_htri_face.
+Print Assumptions planb3_g2_hexit_face.
+Print Assumptions planb3_g1_hcoef17_face.

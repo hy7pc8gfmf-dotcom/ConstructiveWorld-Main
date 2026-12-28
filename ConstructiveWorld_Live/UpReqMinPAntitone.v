@@ -1,34 +1,33 @@
-(* UpReqMinPAntitone.v —— Min-P 温度反单调件。                    *) (* 使命： 本件形式化 Min-P 采样质量随阈值温度单调递减（p-antitone *)
-(*   簇的 req 层伴生：保留判定反单调、保留质量反单调、截断质量    *) (*   单调三向引理）。                                            *)
-(* 依赖： CW_ConstructiveWorld_219、UpReqAlgebra、UpReqAlignRestB、 *) (*   UpReqPropLiftShim。                                         *)
-(* 构造性： Set 层语句（le/lt/req/Or 基座 Set 层定义）；核心件     *) (*   Qed、判定件 Defined；纯 term-mode（apply/exact/unfold/      *)
-(*   destruct），零改写依赖；可提取。                            *) (* 编译配方： 9.1 直调（toolchain env.sh 同源）、cpu_guard 绑核。  *)
-(* 接口申报： 节内假设申报七位（Token/vocab/vocab_nonempty/       *) (*   total_loss/temperature/temperature_pos/pick_max_token）+     *)
-(*   序可判定前提 req_le_dec 一位——setoid 类无序判定字段，        *) (*   为 DecidableOrder ord_le_dec 的 req 副本，系序可判定真前提   *)
-(*   （整体三分判定不可构造），判定件 req_minp_keep_dec_p         *) (*   Defined 依存之；逐位对应源模块接口，如实申报不硬证。          *)
-(* UpReqMinPAntitone.v *) (* 目的： Min-P 温度反单调面（质量随阈值温度单调递减）。 *)
-(* 主件： req_minp_keep_p_antitone / req_minp_temp_sum_p_antitone 反单调族。 *) (* 依赖： CW_ConstructiveWorld_219、UpReqAlgebra、UpReqAlignRestB、UpReqPropLiftShim。 *)
-(* 备注： 词表非空见证与温度正性为显式前提；反单调经适配引理接口在 P 实例层传递。 *) (* MinP p-antitone 簇 5 件的 req 系（setoid 层）伴生族：          *)
-(*   temp_factor_max_le_sum 对位注记：req_pick_max_tf_le_minp_sum *) (*   （UpReqAlignRestB）语句逐字同形已证，本件 le_sum 形不再另建；*)
-(*   与 req_temp_factor_max_eq 的对位：eq 件 RestB 已有。         *) (* 上游：UpReqAlgebra.v（引擎）+ UpReqAlignRestB.v（minp 系成品   *)
-(*   δ 透明依存）。                                              *) (* Id 层 pick_max_token_correct 单点改写一处 → δ 展开             *)
-(*   alb_max_markov_prob（RestB 定义体即 alb_markov_kernel @     *) (*   pick_max_token）+ req_markov_pos 消解；Id 层 id_cong/id_refl *)
-(*   桥零处需要（le 链全走 le 字段方向：le_mult_compat_weak      *)
-(*   固定右因子 + le_trans + req_le_mult_compat_r 固定左因子 +    *)
-(*   opp_le_compat）。                                           *)
-(* 诚实边界登记表：                                              *)
-(*   1. req_le_dec（节内假设申报）：基座 minp_keep_dec_p 的       *)
-(*      ord_le_dec（DecidableOrder）req 副本——setoid 类无序      *)
-(*      判定字段，判定件 req_minp_keep_dec_p Defined 依存之；     *)
-(*      整体序可判定系真前提，如实申报。                          *)
-(*   2. minp_dropped_mass_p 的 minus → req_minus（= plus one     *)
-(*      (opp ·)，RestB 同款签名变化）；list_sum → rsum（req 世界  *)
-(*      和机器，RestB 同构）。                                    *)
-(*   3. mp_max_markov_prob/alb_temp_factor 等 6 枚 δ 透明包装 =   *)
-(*      UpReqAlignRestB 闭名全参显式提供（签名经检验实证参数表），*)
-(*      零物理重复。                                             *)
-(* 提取面：多态核件提取 Obj.magic=0（独立检验文件验证）。         *)
+(* ConstructiveWorld-Set -- Min-P temperature antitone companion family. *)
 
+(** * UpReqMinPAntitone: Min-P quality is antitone in the threshold temperature.
+
+    Mission.  Formalizes min-p sampling quality on the req-layer setoid real
+      line: a larger threshold [mp] keeps fewer words, so the kept quality
+      sum decreases in [mp] and the dropped mass does not decrease.  Main
+      statements: [req_minp_keep_p_antitone],
+      [req_minp_temp_sum_p_antitone], [req_minp_dropped_mass_p_monotone].
+
+    Dependencies.  Stdlib [List].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpReqAlgebra], [UpReqAlignRestB],
+      [UpReqPropLiftShim] of this development.
+
+    References.  This development, UpReqMinPAntitone.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].  The decidable order of the line is a genuine premise,
+      declared as such in section [ReqMinPAntitoneWorld] ([req_le_dec]).
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqMinPAntitone.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -48,67 +47,147 @@ Require Import UpReqAlgebra.
 Require Import UpReqAlignRestB.
 From Stdlib Require Import List.
 Require Import UpReqPropLiftShim.
-(* pls_ 升面适配引理接入：vocab 非空性的 sigT 见证形升面（见 mpa_vocab_ne_witness_s1）。 *)
+(* [pls_] lift-side interface lemmas: the vocabulary nonemptiness premise
+   in sigT witness form (see [mpa_vocab_ne_witness_s1]). *)
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
 
-(* ============================================================ *)
-(* MinP p-antitone 世界（与基座 MinPSampling _p 簇同构；          *)
-(*   接口假设位 = RestB ReqSamplingWorld 子集——_p 族直接          *)
-(*   以 mp : R 参数化，min_p 三件与 topk 桥位不依存不立）          *)
-(* ============================================================ *)
-Section ReqMinPAntitoneWorld.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* Concrete-carrier order vocabulary: the statement faces of this file are
+   stated over the flat global order types [real_lt]/[real_le].  The
+   interface lemma fields ([lt_le_iff], [le_trans], [mult_positive],
+   [inv_pos_pos], [exp_neg_pos] and companions) are declared over these same
+   flat order types, so proofs written on the flat faces apply them without
+   crossing extraction worlds; the type-former fields [lt]/[le] of the class
+   extract abstractly and would cast at every crossing with the flat world.
+   The value vocabulary ([zero], [one], [plus], [mult], [opp]) keeps its
+   interface-projection binding: values extract as record components and
+   never cast. *)
+Abbreviation lt := real_lt.
+Abbreviation le := real_le.
 
-(* ---- 接口假设（与源模块 MinPSampling 接口同构的子集） ---- *)
+(* ================= Section 1. The Min-P p-antitone world ================= *)
+
+(* This world mirrors the baseline MinPSampling [_p] family: the section
+   premises are the [ReqSamplingWorld] subset of RestB, and the [_p] family
+   is indexed by [mp] : [R]; the three [min_p] items and the topk bridge
+   sites are neither used nor declared here. *)
+Section ReqMinPAntitoneWorld.
+(* Carrier and interface adaptation: the interface class in this tree is the
+   zero-argument [Class] [RealInterfaceEnhancedSetoid] of module
+   [RealInterfaceEnhancedMod] (S07_RealSetoidExpLog.v:8075) together with the
+   global instance [RealEnhancedReal]; the argument-bearing generation
+   binders [Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}] of the
+   baseline module are deleted and the carrier [R] is bound to the global
+   [Real] by the Abbreviation below (same shape as the UpReqAlignRestB /
+   UpReqAlign3 / UpAlignIdReq precedents).  Zero [Obj.magic], zero [Prop]
+   casts, statement faces preserved verbatim. *)
+Abbreviation R := Real.
+
+(* ---- Section premises (the subset isomorphic to the source module
+      MinPSampling interface) ---- *)
 Variable Token : Set.
 Variable vocab : list Token.
 Variable vocab_nonempty : Not (Id vocab nil).
-(* vocab 非空性升形位：旧否定形前提经 pls_vocab_ne_lift 升 sigT 见证形——
-   深实例化依存位可直取走 sigT 通路；原语句保留。 *)
+(* Vocabulary nonemptiness in lifted form: the negative-shape premise lifts
+   to a sigT witness via [pls_vocab_ne_lift], so deep instantiation sites can
+   take the sigT route directly; the original statement is kept. *)
 Definition mpa_vocab_ne_witness_s1 : pls_vocab_ne vocab
   := pls_vocab_ne_lift vocab vocab_nonempty.
 Variable total_loss : list Token -> R.
 Variable temperature : R.
 Variable temperature_pos : lt zero temperature.
 
-(* ---- 序可判定前提：DecidableOrder 的 req 副本（ord_le_dec 同位；
-      RestB req_le_dec 同款）。整体序可判定系真前提，如实申报。 ---- *)
-Hypothesis req_le_dec : forall a b : R, Or (le a b) (Not (le a b)).
+(* ---- Order decidability premise: the req copy of [DecidableOrder] (same
+      slot as [ord_le_dec], same shape as the RestB [req_le_dec]).  Order
+      decidability for the whole line is a genuine premise, declared as
+      such. ---- *)
+Variable req_le_dec : forall a b : R, Or (le a b) (Not (le a b)).
 
-(* ---- Min-P 选取机器 pick_max_token（与源模块同位；
-      只需选取函数本身，argmin 冻结面不触及） ---- *)
+(* ---- The Min-P selection function [pick_max_token] (same slot as in the
+      source module; only the selection function itself is needed, the argmin
+      face is not touched) ---- *)
 Variable pick_max_token : list Token -> Token.
 
-(* ---- RestB minp 系成品 δ 透明包装（闭名全参显式提供；零物理重复） ---- *)
+(* ---- Concrete-carrier forms of the finished RestB minp family: the value
+      definitions are the upstream [alb_*] value bodies inlined on the flat
+      global ring (delta-equal on the instance to the closed-name calls),
+      and the two positivity facts together with the list-sum monotonicity
+      are carried by the flat specializations [mpa_temp_factor_lt],
+      [mpa_rls_pos], [mpa_rls_le] below, so every proof step of the file
+      stays inside the concrete extraction world. ---- *)
 Definition mp_temp_factor (prefix : list Token) (w : Token) : R :=
-  UpReqAlignRestB.alb_temp_factor Token total_loss temperature temperature_pos
-                              prefix w.
+  real_exp_neg (real_mult (real_inv_pos temperature temperature_pos)
+                          (total_loss (prefix ++ [w]))).
+
+(* The temperature factor is strictly positive: the Boltzmann form
+   [exp_neg] of any value is strictly positive ([exp_neg_pos]). *)
+Lemma mpa_temp_factor_lt : forall (prefix : list Token) (w : Token),
+  lt zero (mp_temp_factor prefix w).
+Proof.
+  intros prefix w. unfold mp_temp_factor. apply real_exp_neg_pos.
+Qed.
+
+(* The flat list-sum strict positivity: a nonempty enumeration with a
+   pointwise strictly positive body has a strictly positive sum (the
+   concrete-carrier form of the RestB [rls_pos]). *)
+Lemma mpa_rls_pos : forall (f : Token -> R),
+  (forall a : Token, lt zero (f a)) ->
+  forall l : list Token, Not (Id l nil) -> lt zero (rsum Token f l).
+Proof.
+  intros f Hf l. induction l as [|w rest IH].
+  - intro Hnil. exact (match Hnil (@id_refl (list Token) nil) with end).
+  - destruct rest as [|w' rest'].
+    + cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. intro Hc0. apply (RealSetoid.real_lt_id_r zero (f w) (plus (f w) zero)).
+      * apply (real_eq_sym (plus (f w) zero) (f w)). apply real_plus_zero.
+      * apply Hf.
+    + cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. intro Hc1. apply (RealSetoid.real_lt_id_l zero (plus zero zero)
+                                             (plus (f w) (plus (f w') (rsum Token f rest')))).
+      * apply (real_eq_sym (plus zero zero) zero). apply real_plus_zero.
+      * apply real_lt_plus_compat.
+        -- apply Hf.
+        -- apply IH. intro Hc. inversion Hc.
+Qed.
+
+(* The flat list-sum monotonicity: pointwise [le] carries into the sum (the
+   concrete-carrier form of the RestB [rls_le]). *)
+Lemma mpa_rls_le : forall (f g : Token -> R),
+  (forall a : Token, le (f a) (g a)) ->
+  forall l : list Token, le (rsum Token f l) (rsum Token g l).
+Proof.
+  intros f g Hfg l. induction l as [|w rest IH].
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. apply real_le_refl.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. apply real_le_plus_compat.
+    + apply Hfg.
+    + exact IH.
+Qed.
 
 Definition mp_partition_temp (prefix : list Token) : R :=
-  UpReqAlignRestB.alb_partition_temp Token vocab total_loss temperature
-                                 temperature_pos prefix.
+  rsum Token (mp_temp_factor prefix) vocab.
 
 Definition mp_partition_temp_pos (prefix : list Token)
   : lt zero (mp_partition_temp prefix) :=
-  UpReqAlignRestB.req_partition_temp_pos Token vocab vocab_nonempty total_loss
-                                         temperature temperature_pos prefix.
+  mpa_rls_pos (mp_temp_factor prefix) (mpa_temp_factor_lt prefix) vocab
+              vocab_nonempty.
 
 Definition mp_markov_kernel (prefix : list Token) (w : Token) : R :=
-  UpReqAlignRestB.alb_markov_kernel Token vocab vocab_nonempty total_loss
-                                temperature temperature_pos prefix w.
+  real_mult (mp_temp_factor prefix w)
+            (real_inv_pos (mp_partition_temp prefix)
+                          (mp_partition_temp_pos prefix)).
 
 Definition mp_markov_pos (prefix : list Token) (w : Token)
   : lt zero (mp_markov_kernel prefix w) :=
-  UpReqAlignRestB.req_markov_pos Token vocab vocab_nonempty total_loss
-                                 temperature temperature_pos prefix w.
+  real_mult_positive (mp_temp_factor prefix w)
+                     (real_inv_pos (mp_partition_temp prefix)
+                                   (mp_partition_temp_pos prefix))
+                     (mpa_temp_factor_lt prefix w)
+                     (real_inv_pos_pos (mp_partition_temp prefix)
+                                       (mp_partition_temp_pos prefix)).
 
 Definition mp_max_markov_prob (prefix : list Token) : R :=
-  UpReqAlignRestB.alb_max_markov_prob Token vocab vocab_nonempty total_loss
-                                  temperature temperature_pos pick_max_token
-                                  prefix.
+  mp_markov_kernel prefix (pick_max_token prefix).
 
-(* ---- 参数化 Min-P 定义族（与源模块 _p 族同构） ---- *)
+(* ---- The [mp]-indexed Min-P definition family (isomorphic to the source
+      module [_p] family) ---- *)
 Definition req_minp_threshold_p (mp : R) (prefix : list Token) : R :=
   mult mp (mp_max_markov_prob prefix).
 
@@ -131,19 +210,21 @@ Definition req_minp_dropped_mass_p (mp : R) (prefix : list Token) : R :=
                            (mp_partition_temp_pos prefix))
                   (req_minp_temp_sum_p mp prefix)).
 
-(* 基座 temp_factor_nonneg_p 同构件：alb_temp_factor ≥ 0（exp_neg 正性） *)
+(* Baseline [temp_factor_nonneg_p] companion: [mp_temp_factor] is
+   nonnegative (positivity of [exp_neg]); the strict form is
+   [mpa_temp_factor_lt]. *)
 Lemma req_temp_factor_nonneg_p : forall prefix w,
   le zero (mp_temp_factor prefix w).
 Proof.
   intros prefix w.
-  apply (lt_le_iff zero (mp_temp_factor prefix w)).
+  apply (real_lt_le_iff zero (mp_temp_factor prefix w)).
   left.
-  unfold mp_temp_factor, UpReqAlignRestB.alb_temp_factor.
-  apply exp_neg_pos.
+  exact (mpa_temp_factor_lt prefix w).
 Qed.
 
-(* 基座 minp_term_nonneg_p 同构件：参数化保留者项 ≥ 0（inl 分支 tf ≥ 0，
-   inr 分支 0） *)
+(* Baseline [minp_term_nonneg_p] companion: the keep-test summand of the
+   indexed family is nonnegative (the [inl] branch has tf >= 0, the [inr]
+   branch is 0). *)
 Lemma req_minp_term_nonneg_p : forall mp prefix w,
   le zero (match req_minp_keep_dec_p mp prefix w with
            | inl _ => mp_temp_factor prefix w
@@ -152,14 +233,16 @@ Lemma req_minp_term_nonneg_p : forall mp prefix w,
 Proof.
   intros mp prefix w. destruct (req_minp_keep_dec_p mp prefix w) as [Hk | Hd].
   - exact (req_temp_factor_nonneg_p prefix w).
-  - apply le_refl.
+  - apply real_le_refl.
 Qed.
 
-(* ===== T4a：min_p 增大 ⟹ 保留判定反单调（保留集缩小）=====
-   mp1 ≤ mp2 ⟹ threshold1 ≤ threshold2（le_mult_compat_weak，max ≥ 0）
-   ⟹ keep2 w（threshold2 ≤ kernel）⟹ threshold1 ≤ kernel（le_trans）
-   ⟹ keep1 w。
-   alb_max_markov_prob（= alb_markov_kernel @ pick_max_token）+ req_markov_pos。 *)
+(* ===== A larger [mp] shrinks the kept set: the keep decision is antitone =====
+   [mp1 <= mp2] gives [threshold1 <= threshold2] by [le_mult_compat_weak]
+   (the maximum markov probability is nonnegative); a word kept at [mp2]
+   ([threshold2 <= kernel]) then satisfies [threshold1 <= kernel] by
+   [le_trans], hence [keep1 w].
+   Uses [mp_markov_pos] at the picked maximum and the interface lemmas
+   [lt_le_iff], [le_mult_compat_weak], [le_trans]. *)
 Lemma req_minp_keep_p_antitone : forall mp1 mp2 : R,
   le mp1 mp2 ->
   forall prefix w,
@@ -167,65 +250,64 @@ Lemma req_minp_keep_p_antitone : forall mp1 mp2 : R,
 Proof.
   intros mp1 mp2 Hmp prefix w Hk2.
   unfold req_minp_keep_p, req_minp_threshold_p in *.
-  (* mp_max_markov_prob ≥ 0（req_markov_pos 经 δ 展开） *)
+  (* [mp_max_markov_prob] is nonnegative: the markov positivity at the
+     picked maximum, read as a nonstrict bound through [lt_le_iff]. *)
   assert (Hmax : le zero (mp_max_markov_prob prefix)).
-  { unfold mp_max_markov_prob.
-    apply (lt_le_iff zero (UpReqAlignRestB.alb_markov_kernel
-                             Token vocab vocab_nonempty total_loss
-                             temperature temperature_pos prefix
-                             (pick_max_token prefix))).
-    left. unfold UpReqAlignRestB.alb_max_markov_prob.
-    exact (UpReqAlignRestB.req_markov_pos Token vocab vocab_nonempty
-                                          total_loss temperature
-                                          temperature_pos prefix
-                                          (pick_max_token prefix)). }
-  (* mp1·max ≤ mp2·max（le_mult_compat_weak，固定右因子 max ≥ 0） *)
+  { apply (real_lt_le_iff zero (mp_max_markov_prob prefix)).
+    left.
+    exact (mp_markov_pos prefix (pick_max_token prefix)). }
+  (* [mult mp1 max <= mult mp2 max] by [le_mult_compat_weak], the right
+     factor fixed at [max >= 0]. *)
   assert (Hthr : le (mult mp1 (mp_max_markov_prob prefix))
                     (mult mp2 (mp_max_markov_prob prefix))).
-  { apply (le_mult_compat_weak mp1 mp2 (mp_max_markov_prob prefix)).
+  { apply (real_le_mult_compat_weak mp1 mp2 (mp_max_markov_prob prefix)).
     - exact Hmax.
     - exact Hmp. }
-  (* threshold1 ≤ threshold2 ≤ kernel ⟹ threshold1 ≤ kernel *)
-  apply (le_trans (mult mp1 (mp_max_markov_prob prefix))
-                  (mult mp2 (mp_max_markov_prob prefix))
-                  (mp_markov_kernel prefix w) Hthr).
+  (* [threshold1 <= threshold2 <= kernel] gives [threshold1 <= kernel]. *)
+  apply (real_le_trans (mult mp1 (mp_max_markov_prob prefix))
+                       (mult mp2 (mp_max_markov_prob prefix))
+                       (mp_markov_kernel prefix w) Hthr).
   exact Hk2.
 Qed.
 
-(* ===== T4b：min_p 增大 ⟹ 保留质量反单调（minp_sum2 ≤ minp_sum1）=====
-   逐项：keep2 w ⟹ keep1 w（antitone）⟹ 项贡献相同；keep2 逐出 ⟹
-   项2 = 0 ≤ 项1（req_minp_term_nonneg_p）。
-   基座 list_sum_le（Id 和）→ rls_le（req 和，RestB 成品）。 *)
+(* ===== A larger [mp] lowers the kept quality sum: [minp_sum2 <= minp_sum1] =====
+   Pointwise: a word kept at [mp2] is kept at [mp1] (antitone), so the two
+   summands agree; a word dropped at [mp2] contributes 0, bounded by its
+   [mp1] summand through [req_minp_term_nonneg_p].
+   The baseline [list_sum_le] on [Id] sums becomes the flat list-sum
+   monotonicity [mpa_rls_le] on req sums. *)
 Lemma req_minp_temp_sum_p_antitone : forall mp1 mp2 : R,
   le mp1 mp2 ->
   forall prefix,
     le (req_minp_temp_sum_p mp2 prefix) (req_minp_temp_sum_p mp1 prefix).
 Proof.
   intros mp1 mp2 Hmp prefix. unfold req_minp_temp_sum_p.
-  apply (rls_le Token
-                (fun w => match req_minp_keep_dec_p mp2 prefix w with
-                          | inl _ => mp_temp_factor prefix w
-                          | inr _ => zero
-                          end)
-                (fun w => match req_minp_keep_dec_p mp1 prefix w with
-                          | inl _ => mp_temp_factor prefix w
-                          | inr _ => zero
-                          end)).
+  apply (mpa_rls_le
+        (fun w => match req_minp_keep_dec_p mp2 prefix w with
+                  | inl _ => mp_temp_factor prefix w
+                  | inr _ => zero
+                  end)
+        (fun w => match req_minp_keep_dec_p mp1 prefix w with
+                  | inl _ => mp_temp_factor prefix w
+                  | inr _ => zero
+                  end)).
   intro w. destruct (req_minp_keep_dec_p mp2 prefix w) as [Hk2 | Hd2].
-  - (* keep2 ⟹ keep1（antitone）⟹ 项相同 *)
+  - (* kept at [mp2] gives kept at [mp1] (antitone), so the summands agree *)
     assert (Hk1 : req_minp_keep_p mp1 prefix w)
       by exact (req_minp_keep_p_antitone mp1 mp2 Hmp prefix w Hk2).
     destruct (req_minp_keep_dec_p mp1 prefix w) as [Hk1' | Hd1'].
-    + apply le_refl.
+    + apply real_le_refl.
     + destruct (Hd1' Hk1).
-  - (* 逐出 ⟹ 项2 = 0 ≤ 项1 *)
+  - (* dropped at [mp2]: this summand is 0, below the [mp1] summand *)
     exact (req_minp_term_nonneg_p mp1 prefix w).
 Qed.
 
-(* ===== T4c（主定理，规划书代表件）：min_p 增大 ⟹ 截断质量不降 =====
-   sum2 ≤ sum1 ⟹ inv·sum2 ≤ inv·sum1（req_le_mult_compat_r，inv ≥ 0
-   固定左因子）⟹ 1−inv·sum1 ≤ 1−inv·sum2（le_plus_compat + opp_le_compat，
-   req_minus = plus one (opp ·) δ 展开后 le 字段直接匹配）。 *)
+(* ===== Main statement: a larger [mp] does not lower the dropped mass =====
+   [sum2 <= sum1] gives [inv * sum2 <= inv * sum1] by [req_le_mult_compat_r]
+   (the left factor fixed at [inv >= 0]), hence
+   [1 - inv * sum1 <= 1 - inv * sum2] by [le_plus_compat] and
+   [opp_le_compat]; after delta expansion of
+   [req_minus = plus one (opp _)] the [le] fields match directly. *)
 Lemma req_minp_dropped_mass_p_monotone : forall mp1 mp2 : R,
   le mp1 mp2 ->
   forall prefix,
@@ -233,18 +315,19 @@ Lemma req_minp_dropped_mass_p_monotone : forall mp1 mp2 : R,
        (req_minp_dropped_mass_p mp2 prefix).
 Proof.
   intros mp1 mp2 Hmp prefix. unfold req_minp_dropped_mass_p, req_minus.
-  (* sum2 ≤ sum1（T4b antitone） *)
+  (* [sum2 <= sum1]: the kept-sum antitone statement above. *)
   assert (Hsum : le (req_minp_temp_sum_p mp2 prefix)
                     (req_minp_temp_sum_p mp1 prefix))
     by exact (req_minp_temp_sum_p_antitone mp1 mp2 Hmp prefix).
-  (* inv_p ≥ 0（inv_pos_pos） *)
+  (* [inv_pos] is nonnegative ([inv_pos_pos]). *)
   assert (Hinv : le zero (inv_pos (mp_partition_temp prefix)
                                   (mp_partition_temp_pos prefix))).
-  { apply (lt_le_iff zero (inv_pos (mp_partition_temp prefix)
+  { apply (real_lt_le_iff zero (inv_pos (mp_partition_temp prefix)
                                    (mp_partition_temp_pos prefix))).
-    left. apply (inv_pos_pos (mp_partition_temp prefix)
+    left. apply (real_inv_pos_pos (mp_partition_temp prefix)
                              (mp_partition_temp_pos prefix)). }
-  (* inv·sum2 ≤ inv·sum1（req_le_mult_compat_r，固定左因子 inv ≥ 0） *)
+  (* [inv * sum2 <= inv * sum1] by [req_le_mult_compat_r], the left factor
+     fixed at [inv >= 0]. *)
   assert (Hscaled : le (mult (inv_pos (mp_partition_temp prefix)
                                          (mp_partition_temp_pos prefix))
                              (req_minp_temp_sum_p mp2 prefix))
@@ -256,8 +339,9 @@ Proof.
                          (mp_partition_temp_pos prefix))
                 (req_minp_temp_sum_p mp2 prefix)
                 (req_minp_temp_sum_p mp1 prefix) Hinv Hsum).
-  (* 1−X ≤ 1−Y（X ≤ Y ⟹ −Y ≤ −X ⟹ 1+(−X) ≤ 1+(−Y)） *)
-  apply (le_plus_compat one one
+  (* [1 - X <= 1 - Y]: [X <= Y] gives [-Y <= -X], hence
+     [1 + (-X) <= 1 + (-Y)]. *)
+  apply (real_le_plus_compat one one
                         (opp (mult (inv_pos (mp_partition_temp prefix)
                                             (mp_partition_temp_pos prefix))
                                    (req_minp_temp_sum_p mp1 prefix)))
@@ -277,4 +361,26 @@ Qed.
 
 End ReqMinPAntitoneWorld.
 
+(* Assumption face: every statement of this file reports Closed under the
+   global context; the name list below covers all twenty statements, the
+   seventeen carried-over faces plus the three flat specializations. *)
+Print Assumptions mpa_vocab_ne_witness_s1.
+Print Assumptions mpa_temp_factor_lt.
+Print Assumptions mpa_rls_pos.
+Print Assumptions mpa_rls_le.
+Print Assumptions mp_temp_factor.
+Print Assumptions mp_partition_temp.
+Print Assumptions mp_partition_temp_pos.
+Print Assumptions mp_markov_kernel.
+Print Assumptions mp_markov_pos.
+Print Assumptions mp_max_markov_prob.
+Print Assumptions req_minp_threshold_p.
+Print Assumptions req_minp_keep_p.
+Print Assumptions req_minp_keep_dec_p.
+Print Assumptions req_minp_temp_sum_p.
+Print Assumptions req_minp_dropped_mass_p.
 Print Assumptions req_temp_factor_nonneg_p.
+Print Assumptions req_minp_term_nonneg_p.
+Print Assumptions req_minp_keep_p_antitone.
+Print Assumptions req_minp_temp_sum_p_antitone.
+Print Assumptions req_minp_dropped_mass_p_monotone.

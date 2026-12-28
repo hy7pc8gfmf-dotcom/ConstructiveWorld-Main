@@ -1,10 +1,32 @@
-(* ==========================================================================)
-   Arch_SumEqL_01.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：sem_sum_eq_list_req_slot、sem_sum_eq_list_collapse、sem_slot1_witness_upreqsampling、sem_slot1_witness_collapse、sem_czb12_slot_attdoeblin_writeoff、sem_czb12_slot_g01_writeoff、sem_czb12_slot_s13_writeoff、sem_czb12_slot_s15_writeoff、sef_attn_zrow_ge。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- statement-face instantiation carrier for the [sum_eq_list] slot proposition family. *)
+(** * Arch_SumEqL_01: instantiation of the sum_eq_list slot family.
+
+    Mission.  Formalizes and proves [sem_sum_eq_list_req_slot],
+      [sem_sum_eq_list_collapse], [sem_slot1_witness_upreqsampling],
+      [sem_slot1_witness_collapse], [sem_czb12_slot_attdoeblin_writeoff],
+      [sem_czb12_slot_g01_writeoff], [sem_czb12_slot_s13_writeoff],
+      [sem_czb12_slot_s15_writeoff], [sef_attn_zrow_ge], [sef_attn_zrow_le],
+      [sef_attn_unif_norm], [sef_s13_zrow_ge], [sef_s13_zrow_le],
+      [sef_s13_unif_norm], [sef_g01_slot_arg], [sef_g01_slot_arg_pt],
+      [sef_s15_slot_arg], [sef_s15_slot_arg_pt].
+
+    Dependencies.  [S01_BaseRing]..[S15_TailFEPUp], [UpReqSumD],
+      [UpReqSampling], [AttnDoeblin], [IdSlotTranslate]; Stdlib [List].
+
+    References.  [UpReqSumD.v] ([sumd_sum_eq_list], [Notation R := Real]);
+      [UpReqSampling.v] ([rsq_bs_list_sum]); [IdSlotTranslate.v] (four
+      bridges); [S07_RealSetoidExpLog.v] L8075; the same-name
+      ConstructiveWorld-Main baseline (parameterized face at Main S07
+      L7945 inapplicable here; see Section 1's note).
+
+    Constructivity.  Statement faces Set-carried ([real_eq] and [Id] are
+      Set-valued); every proof closes by [Qed]; zero admission faces, no
+      classical logic, no Prop leakage, zero [Obj.magic] (pure binder
+      removal and notation rebinding); [Print Assumptions] audits all.
+
+    Build.  [coqc -native-compiler no -q -Q ConstructiveWorld_Live ""
+      Arch_SumEqL_01.v] compiles cleanly (exit 0); the first eight bytes
+      of the artifact are [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -21,74 +43,73 @@ Require Import S12_B5RecycleSF.
 Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
-Require Import UpReqSumD.
-Require Import UpReqSampling.
+(* [UpReqSumD]/[UpReqSampling] are required but not imported (names used in qualified form), *)
+(* keeping the bare [R] inside Section 2 as the class-domain projection (the [IdSlotTranslate.v] assembly style). *)
+Require UpReqSumD.
+Require UpReqSampling.
 From Stdlib Require Import List.
 Require Import AttnDoeblin.
 Require Import IdSlotTranslate.
 
-(* ================= §1 sem_sum_eq_list_req_slot 族 ================= *)
+(* ================= Section 1. the [sem_sum_eq_list_req_slot] family ================= *)
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
 
-(* 桥出节签名留痕（编译日志打表：{R}{RIS} 隐式，S/enum/g 显式） *)
-About sumd_sum_eq_list.
+(* In this world [RealInterfaceEnhancedSetoid] is a zero-argument class (S07_RealSetoidExpLog.v L8075, *)
+(* fields carried by the global [Real] instance); an argument-taking binding face does not apply (applying *)
+(* with type arguments hits "Illegal application (Non-functional construction)").  Statement faces follow *)
+(* the world's own zero-argument precedent (the [UpReqSumD.v] L58/L68-82 shape): binders *)
+(* removed, argument types written directly as [Real], predicate face [real_eq], *)
+(* machines at the qualified positions [UpReqSumD.sumd_sumf S enum] / [UpReqSampling.rsq_bs_list_sum S] *)
+(* concretely instantiated.  Zero [Obj.magic], zero Prop-ification. *)
 
-(* ============ 实例化定理 1：桥直接代入（req 形槽 sumd 实例） ============ *)
-(* 槽语句 req (sumf g) (rsq_bs_list_sum g enum) 在 sumf := sumd_sumf、 *)
-(* 机器位 := sumd_list_sum 实例下，钥匙桥逐字代入。                    *)
+(* Exported-signature record (the [About] print in the compile log shows [sumd_sum_eq_list] with all arguments explicit) *)
+About UpReqSumD.sumd_sum_eq_list.
+
+(* ============ Instantiation theorem 1: direct bridge substitution (the list-sum-form slot, the [sumd] instance) ============ *)
+(* The slot statement [real_eq (UpReqSumD.sumd_sumf S enum g) (UpReqSumD.sumd_list_sum S g enum)] is a verbatim *)
+(* substitution instance of [sumd_sum_eq_list] ([UpReqSumD.v] L80-82; exported shape [S enum g], *)
+(* machine position [f] before [l]). *)
 Theorem sem_sum_eq_list_req_slot :
-  forall (R : Set) (RIS : RealInterfaceEnhancedSetoid R) (S : Set) (enum : list S)
-         (g : S -> R),
-    req (@sumd_sumf R RIS S enum g) (@sumd_list_sum R RIS S g enum).
-Proof. intros R RIS S enum g. exact (@sumd_sum_eq_list R RIS S enum g). Qed.
+  forall (S : Set) (enum : list S) (g : S -> Real),
+    real_eq (UpReqSumD.sumd_sumf S enum g) (UpReqSumD.sumd_list_sum S g enum).
+Proof. intros S enum g. exact (UpReqSumD.sumd_sum_eq_list S enum g). Qed.
 
-(* ============ 实例化定理 2：零机器坍缩 ============ *)
-(* sumd_sumf g := sumd_list_sum g enum 定义性，槽实例即 req_refl。    *)
+(* ============ Instantiation theorem 2: zero-machine collapse ============ *)
+(* [UpReqSumD.sumd_sumf S enum g := UpReqSumD.sumd_list_sum S g enum] holds definitionally, *)
+(* so the slot instance is just [req_refl]. *)
 Theorem sem_sum_eq_list_collapse :
-  forall (R : Set) (RIS : RealInterfaceEnhancedSetoid R) (S : Set) (enum : list S)
-         (g : S -> R),
-    req (@sumd_sumf R RIS S enum g) (@sumd_list_sum R RIS S g enum).
-Proof. intros R RIS S enum g. exact (req_refl (@sumd_list_sum R RIS S g enum)). Qed.
+  forall (S : Set) (enum : list S) (g : S -> Real),
+    real_eq (UpReqSumD.sumd_sumf S enum g) (UpReqSumD.sumd_list_sum S g enum).
+Proof. intros S enum g. exact (req_refl (UpReqSumD.sumd_list_sum S g enum)). Qed.
 
-(* ============ 实例化定理 3：槽1 宿主真机桥直接代入（主交付） ============ *)
-(* 机器位是宿主出节真机 rsq_bs_list_sum。桥的列表和支路经出节件互转      *)
-(* （同形同接口，req_refl 级 conversion）一步代入——槽1 核验实证，        *)
+(* ============ Instantiation theorem 3: direct bridge substitution with the host's true machine at slot 1 (the principal delivery) ============ *)
+(* The machine position is the host's genuine list fold [rsq_bs_list_sum] ([UpReqSampling.v] L714), same shape and *)
+(* interface as [sumd_list_sum] ([nil] gives the zero element, the [cons] step adds); after section export the two *)
+(* machines are literally identical (conversion level), so [sumd_sum_eq_list] substitutes in one step -- *)
+(* the slot-1 verification witness. *)
 Theorem sem_slot1_witness_upreqsampling :
-  forall (R : Set) (RIS : RealInterfaceEnhancedSetoid R) (S : Set) (enum : list S)
-         (g : S -> R),
-    req (@sumd_sumf R RIS S enum g) (@rsq_bs_list_sum R RIS S g enum).
-Proof. intros R RIS S enum g. exact (@sumd_sum_eq_list R RIS S enum g). Qed.
+  forall (S : Set) (enum : list S) (g : S -> Real),
+    real_eq (UpReqSumD.sumd_sumf S enum g) (UpReqSampling.rsq_bs_list_sum S g enum).
+Proof. intros S enum g. exact (UpReqSumD.sumd_sum_eq_list S enum g). Qed.
 
-(* ============ 实例化定理 4：槽1 宿主真机零机器坍缩 ============ *)
+(* ============ Instantiation theorem 4: zero-machine collapse at slot 1 with the host's true machine ============ *)
 Theorem sem_slot1_witness_collapse :
-  forall (R : Set) (RIS : RealInterfaceEnhancedSetoid R) (S : Set) (enum : list S)
-         (g : S -> R),
-    req (@sumd_sumf R RIS S enum g) (@rsq_bs_list_sum R RIS S g enum).
-Proof. intros R RIS S enum g. exact (req_refl _). Qed.
+  forall (S : Set) (enum : list S) (g : S -> Real),
+    real_eq (UpReqSumD.sumd_sumf S enum g) (UpReqSampling.rsq_bs_list_sum S g enum).
+Proof. intros S enum g. exact (req_refl _). Qed.
 
-(* ============ G4 证据：四定理全 Closed ============ *)
+(* ============ Evidence: all four theorems [Closed] ============ *)
 Print Assumptions sem_sum_eq_list_req_slot.
 Print Assumptions sem_sum_eq_list_collapse.
 Print Assumptions sem_slot1_witness_upreqsampling.
 Print Assumptions sem_slot1_witness_collapse.
 
-(* 槽2-5「机器口径转换墙」未竟项至此核验闭合。本段为纯转发声明件（全 exact       *)
-(* 转发 IdSlotTranslate 已证桥，零新机器零新数学），既有四定理零改动，      *)
-(* 参数位1 实证面不变。对照先例： / 。    *)
-(*   「判定（转换墙实测，勿虚报）：四槽宿主机器 bs_list_sum 跑在             *)
-(*   RealInterfaceEnhanced 接口（Context {RI}{SS}{SO} 载体），其             *)
-(*   zero/plus 投影常量与 sumd 之 RealInterfaceEnhancedSetoid 投影           *)
-(*   不同头，桥对真宿主直接代入需接口翻译件（RI→Setoid），超出零新               *)
-(*   机器口径——当时未决，不在本件虚报核验。」                                *)
-(* 二、核验路径（未竟项所索「接口翻译件」已建成，CYD7/CZB8 两棒接续）：        *)
-(*   ① 翻译件本体 = 消融50/：RI 载体列表折叠对应副本           *)
-(*   ② 使用位覆盖 = 消融50/ 四宿主八使用位重述 shim：         *)
-(*   槽参链在盘），覆盖判定成立。                                            *)
-(* 三、判定：槽2-5 未竟项核验（覆盖）。以下四转发件 = 四槽核验的可提取出口，    *)
-(*   语句 = idt 四宿主核验定理之逐字对应副本（槽语句 sum_over_S := idt_sumf      *)
-(*   实例化消解读法）。宿主文件零改动（AttnDoeblin/S13/G01/S15 皆未触碰）。         *)
-
+(* Extractable verification outlets for the four identity slots (the host [sum_eq_list] statements): this block is a pure *)
+(* forwarder (every proof forwards by [exact] to [IdSlotTranslate]'s proved bridges; no new machines, no new mathematics). *)
+(* The four host files [AttnDoeblin], [G01_CoreMicro], [S13_NLiveAudit], [S15_TailFEPUp] are untouched; *)
+(* the four slot statements correspond verbatim to the four [idt_slot_*] theorems ([idt_sumf] is the definitional *)
+(* instantiation of [sum_over_S], with [enum] promoted to an explicit universal quantifier). *)
 
 Section SumEqListMarkWriteoff.
 
@@ -118,50 +139,55 @@ Proof. intros en g. exact (idt_slot_s15 en g). Qed.
 
 End SumEqListMarkWriteoff.
 
-(* ============ G4 证据：核验转发四件全 Closed ============ *)
+(* ============ Evidence: all four verification forwarders [Closed] ============ *)
 Print Assumptions sem_czb12_slot_attdoeblin_writeoff.
 Print Assumptions sem_czb12_slot_g01_writeoff.
 Print Assumptions sem_czb12_slot_s13_writeoff.
 Print Assumptions sem_czb12_slot_s15_writeoff.
-(* ================= §2 sef_attn_zrow_ge 族 ================= *)
+
+(* ================= Section 2. the [sef_attn_zrow_ge] family ================= *)
 Import ListNotations.
 
-(* 节装配：宿主 BoundedSoftmax 节同款开场（Context {RI}{SS}{SO} +    *)
-(* Existing Instance RI_base），Let le := @le RI 同宿主句法。        *)
+(* Section assembly: the same opening as the host [BoundedSoftmax] section ([Context {RI}{SS}] plus *)
+(* [Existing Instance RI_base]), and [Let le := @S01_BaseRing.le RI] in the host's syntax. *)
+(* The original host section also carried [Context {SO : SumOver RI SS}]; it enters no statement or *)
+(* proof here, and all eight statements are carried by {[RI]}{[SS]} with unchanged exported signatures. *)
 Section SumEqListFeed.
 
 Context {RI : RealInterfaceEnhanced}.
 Context {SS : StateSpace RI}.
-Context {SO : SumOver RI SS}.
 Local Existing Instance RI_base.
 
 Let le := @S01_BaseRing.le RI.
 
-(* §1 Form A 重述桥 · AttnDoeblin 三使用位                            *)
-(*    （机 = AttnDoeblin.bs_list_sum，改喂件 = idt_slot_attdoeblin） *)
+(* Form A restatement bridge, at the AttnDoeblin use site *)
+(*    (machine = [AttnDoeblin.bs_list_sum], substitution lemma = [idt_slot_attdoeblin]) *)
 
-(* —— 使用位 AttnDoeblin:622（bs_Zrow_ge 骨架）——
-   原推论形：le_id_r a (bs_list_sum g enum) (sum_over_S g)
-             (id_sym (sum_eq_list g)) : le a (bs_list_sum g enum) -> le a (sum_over_S g)
-   改装推论形：槽支路逐字换 idt_slot_attdoeblin，结论求和位实现为 idt_sumf。 *)
+(* -- Use site AttnDoeblin:622 (the [bs_Zrow_ge] shape) --
+   Original corollary shape: [le_id_r a (bs_list_sum g enum) (sum_over_S g)
+             (id_sym (sum_eq_list g)) : le a (bs_list_sum g enum) -> le a (sum_over_S g)].
+   Adapted corollary shape: the [sum_over_S] implementation position becomes [idt_sumf],
+   and the slot branch becomes [idt_slot_attdoeblin] verbatim. *)
 Lemma sef_attn_zrow_ge : forall (en : list S) (g : S -> R) (a : R),
   le a (AttnDoeblin.bs_list_sum g en) -> le a (idt_sumf en g).
 Proof.
   intros en g a Hle.
-  exact (S01_BaseRing.le_id_r a (AttnDoeblin.bs_list_sum g en) (idt_sumf en g)                   (id_sym (idt_slot_attdoeblin en g)) Hle).
+  exact (S01_BaseRing.le_id_r a (AttnDoeblin.bs_list_sum g en) (idt_sumf en g)
+           (id_sym (idt_slot_attdoeblin en g)) Hle).
 Qed.
 
-(* —— 使用位 AttnDoeblin:629（bs_Zrow_le 骨架）——
-   原推论形：le_id_l _ _ _ (sum_eq_list g) : le (bs_list_sum g enum) b -> le (sum_over_S g) b *)
+(* -- Use site AttnDoeblin:629 (the [bs_Zrow_le] shape) --
+   Original corollary shape: [le_id_l _ _ _ (sum_eq_list g) : le (bs_list_sum g enum) b -> le (sum_over_S g) b] *)
 Lemma sef_attn_zrow_le : forall (en : list S) (g : S -> R) (b : R),
   le (AttnDoeblin.bs_list_sum g en) b -> le (idt_sumf en g) b.
 Proof.
   intros en g b Hle.
-  exact (S01_BaseRing.le_id_l (idt_sumf en g) (AttnDoeblin.bs_list_sum g en) b                 (idt_slot_attdoeblin en g) Hle).
+  exact (S01_BaseRing.le_id_l (idt_sumf en g) (AttnDoeblin.bs_list_sum g en) b
+           (idt_slot_attdoeblin en g) Hle).
 Qed.
 
-(* —— 使用位 AttnDoeblin:673（bs_Unif_norm 骨架）——
-   原推论形：id_trans (sum_eq_list Unif) 后续链：槽为 id_trans 首支路。 *)
+(* -- Use site AttnDoeblin:673 (the [bs_Unif_norm] shape) --
+   Original corollary shape: [id_trans (sum_eq_list Unif)] heads the chain, with the slot as the first branch of [id_trans]. *)
 Lemma sef_attn_unif_norm : forall (en : list S) (g : S -> R) (b : R),
   Id (AttnDoeblin.bs_list_sum g en) b -> Id (idt_sumf en g) b.
 Proof.
@@ -169,22 +195,24 @@ Proof.
   exact (id_trans (idt_slot_attdoeblin en g) Hid).
 Qed.
 
-(* §2 Form A 重述桥 · S13 三使用位                                    *)
-(*    （机 = S13_NLiveAudit.bs_list_sum，改喂件 = idt_slot_s13；      *)
-(*      骨架与 AttnDoeblin 逐字同构，仅换机与改喂件）                  *)
+(* Form A restatement bridge, at the S13 use site *)
+(*    (machine = [S13_NLiveAudit.bs_list_sum], substitution lemma = [idt_slot_s13]; *)
+(*      the shapes are verbatim isomorphic to the AttnDoeblin ones, with only the machine and substitution lemma swapped) *)
 
 Lemma sef_s13_zrow_ge : forall (en : list S) (g : S -> R) (a : R),
   le a (S13_NLiveAudit.bs_list_sum g en) -> le a (idt_sumf en g).
 Proof.
   intros en g a Hle.
-  exact (S01_BaseRing.le_id_r a (S13_NLiveAudit.bs_list_sum g en) (idt_sumf en g)                   (id_sym (idt_slot_s13 en g)) Hle).
+  exact (S01_BaseRing.le_id_r a (S13_NLiveAudit.bs_list_sum g en) (idt_sumf en g)
+           (id_sym (idt_slot_s13 en g)) Hle).
 Qed.
 
 Lemma sef_s13_zrow_le : forall (en : list S) (g : S -> R) (b : R),
   le (S13_NLiveAudit.bs_list_sum g en) b -> le (idt_sumf en g) b.
 Proof.
   intros en g b Hle.
-  exact (S01_BaseRing.le_id_l (idt_sumf en g) (S13_NLiveAudit.bs_list_sum g en) b                 (idt_slot_s13 en g) Hle).
+  exact (S01_BaseRing.le_id_l (idt_sumf en g) (S13_NLiveAudit.bs_list_sum g en) b
+           (idt_slot_s13 en g) Hle).
 Qed.
 
 Lemma sef_s13_unif_norm : forall (en : list S) (g : S -> R) (b : R),
@@ -194,11 +222,11 @@ Proof.
   exact (id_trans (idt_slot_s13 en g) Hid).
 Qed.
 
-(*    原使用形：槽语句作显式实参填装上游泛化件                         *)
-(*      bs_kernel en enum_nonempty temp temp_pos Delta z2 z_lb        *)
-(*        expf expf_pos expf_mono_le sum_eq_list s s'                 *)
-(*    改传参数形 = 原参数类型作 sum_over_S ↦ idt_sumf en 实现置换，    *)
-(*    恰为 idt_slot_g01 / idt_slot_s15 之语句型——填充件定义性构造。    *)
+(* Original use shape: the slot statement feeds the upstream generalized lemma as an explicit argument
+      [bs_kernel en enum_nonempty temp temp_pos Delta z2 z_lb
+        expf expf_pos expf_mono_le sum_eq_list s s'].
+   The argument-passing form replaces the implementation at the [sum_over_S] position by [idt_sumf en],
+   which is exactly the statement type of [idt_slot_g01] / [idt_slot_s15] -- the fillers are built definitionally. *)
 
 Definition sef_g01_slot_arg (en : list S)
   : forall g : S -> R, Id (idt_sumf en g) (AttnDoeblin.bs_list_sum g en) :=
@@ -208,7 +236,7 @@ Definition sef_s15_slot_arg (en : list S)
   : forall g : S -> R, Id (idt_sumf en g) (S13_NLiveAudit.bs_list_sum g en) :=
   idt_slot_s15 en.
 
-(* Form B 填充型唯一性自证：填充件与改喂定理逐点一致（eta 展开级）。 *)
+(* Form B, the filler's pointwise self-witness: the fillers agree with the substitution theorems pointwise (at the eta-expansion level). *)
 Lemma sef_g01_slot_arg_pt : forall (en : list S) (g : S -> R),
   Id (idt_sumf en g) (AttnDoeblin.bs_list_sum g en).
 Proof.
@@ -223,7 +251,9 @@ Proof.
   exact (sef_s15_slot_arg en g).
 Qed.
 
-(* G4 证据：八件全 Closed                                            *)
+End SumEqListFeed.
+
+(* Evidence: all eight [Closed] (audited after section export; each result lands in the compile log) *)
 Print Assumptions sef_attn_zrow_ge.
 Print Assumptions sef_attn_zrow_le.
 Print Assumptions sef_attn_unif_norm.
@@ -233,4 +263,13 @@ Print Assumptions sef_s13_unif_norm.
 Print Assumptions sef_g01_slot_arg.
 Print Assumptions sef_s15_slot_arg.
 
-End SumEqListFeed.
+(* Extraction phase: [Separate Extraction] of all 18 names (the world's own shapes; artifacts .ml/.mli; *)
+(* an [Obj.magic] count of 0 on the extraction face is a requirement for this file). *)
+From Stdlib Require Import Extraction.
+Separate Extraction sem_sum_eq_list_req_slot sem_sum_eq_list_collapse
+  sem_slot1_witness_upreqsampling sem_slot1_witness_collapse
+  sem_czb12_slot_attdoeblin_writeoff sem_czb12_slot_g01_writeoff
+  sem_czb12_slot_s13_writeoff sem_czb12_slot_s15_writeoff
+  sef_attn_zrow_ge sef_attn_zrow_le sef_attn_unif_norm
+  sef_s13_zrow_ge sef_s13_zrow_le sef_s13_unif_norm
+  sef_g01_slot_arg sef_g01_slot_arg_pt sef_s15_slot_arg sef_s15_slot_arg_pt.

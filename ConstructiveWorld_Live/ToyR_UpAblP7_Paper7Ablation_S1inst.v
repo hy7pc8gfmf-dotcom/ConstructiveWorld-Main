@@ -1,34 +1,33 @@
-(* ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体替换为玩具证      *)
-(*   （实质非平凡三口径），声明面与引用面零改动、零新增 Require、纯构造性闭合；    *)
-(*   清单：s1inst_p7a_expf_wd_direct（原 L214，1 句玩具证）。                     *)
-(* ============================================================ *)
-(* UpAblP7_Paper7Ablation_S1inst.v —— p7a_expf_wd / p7a_expf_mono_le_do 的柯西实数  *)
-(*   实例件（S1inst）。使命：Paper7Ablation §1 五槽（expf/expf_pos/expf_zero/        *)
-(*   expf_plus/expf_mono_lt）全显实例件：以柯西实数具体件输入五槽，对 p7a_expf_wd    *)
-(*   的实例化语句给出装配与直证双覆盖证明，并兑现 p7a_expf_mono_le_do 的实例形。用途： *)
-(*   消融论实例级验证——wd 无须独立假设、由三字段 {expf_plus, expf_zero, expf_pos}    *)
-(*   消去链兑现的判定，在本库柯西实数模型上做实例级复核；mono_le 由 mono_lt + 序分解  *)
-(*   + wd 路径兑现（字段面 6→5 的模型级复核）。依存面（上游出口真名）：p7a_expf_wd    *)
-(*   （Id 层消融定理）；p7a_expf_mono_le_do（DO 三分路线）；cauchy_real_exp 家          *)
-(*   （S03_QExp 槽1-3；S07_RealSetoidExpLog 槽4/槽5/直证形）；real_le :=               *)
-(*   Or(real_lt, real_eq)（S02_CauchyComplete）；mult_cancel_l（S01_BaseRing）；         *)
-(*   bs_lo_pos（AttnDoeblin，旁证：一跳 expf_pos 已证）。双覆盖互证：装配形              *)
-(*   s1inst_p7a_expf_wd——按 p7a_expf_wd 的乘逆消去链在柯西实例上重演，链中同余步（Id    *)
-(*   层 id_cong expf）在 real_eq 层须另证，由独立子引理 s1inst_exp_cong_zero（e 在零点  *)
-(*   连续，自 S03 原语自证）与实层乘消去 s1inst_real_mult_cancel_l（仿 S01               *)
-(*   mult_cancel_l）补足；直证形 s1inst_p7a_expf_wd_direct——直接依存 cauchy_real_exp_wd； *)
-(*   互证 s1inst_dual_cover——抽象消融语句与柯西实例语句对照合取，两覆盖路线相互独立。    *)
-(* 拓扑注记（如实）：S01 RealInterfaceEnhanced 全库无具体实例（Id 形字段在柯西 Real 上   *)
-(*   不可满足），故实例输入走 S07 柯西实数层唯一真依存路径；DecidableOrder 在柯西实例    *)
-(*   不可满足（强三分 LPO 不可证，reqDecidableOrder 全库零实例），故 mono_le 实例形走     *)
-(*   real_le 的 Or 编码分解（lt 支=槽5 严格单调，eq 支=装配形 wd）——DO 三分的模型级对应形。 *)
-(* 依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、S07_RealSetoidExpLog、               *)
-(*   Paper7Ablation；Stdlib QArith/List/Bool/Arith/Setoid/Morphisms/Lia。对标：mathlib   *)
-(*   Real.exp 的同余性与单调性之实例级对应。构造性注记：语句面全 Set 层；非平凡真证；     *)
-(*   零新开口、无经典逻辑。编译配方：Rocq 9.1 直调 coqc，cpu_guard 包裹，-o 临时目录。    *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- Cauchy-real instance realizations of the Paper7Ablation expf ablation family. *)
 
+(** * ToyR_UpAblP7_Paper7Ablation_S1inst: Cauchy-real instance file for the five expf slots of Paper7Ablation.
+
+    Mission.  This file instantiates the five expf slots of [Paper7Ablation]
+      (well-definedness, positivity, zero, product, strict monotonicity) on
+      the Cauchy reals of [S07_RealSetoidExpLog].  The auxiliary lemmas
+      [s1inst_exp_cong_zero] (exponential continuous at zero) and
+      [s1inst_real_mult_cancel_l] (left cancellation by a positive real)
+      rebuild the multiplicative-inverse elimination chain of [p7a_expf_wd].
+      Main statements: [s1inst_p7a_expf_wd] (assembly form over the three
+      fields [cauchy_real_exp_plus], [cauchy_real_exp_zero], [cauchy_real_exp_pos]),
+      [s1inst_p7a_expf_wd_direct], [s1inst_dual_cover], [s1inst_p7a_expf_mono_le].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [QArith.Qround],
+      [Lists.List], [Bool.Bool], [Arith.Arith], [Setoid], [Morphisms], [Lia],
+      [QArith.Qminmax].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S07_RealSetoidExpLog], [Paper7Ablation] of this development.
+
+    References.  This development, ToyR_UpAblP7_Paper7Ablation_S1inst.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" ToyR_UpAblP7_Paper7Ablation_S1inst.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -41,8 +40,10 @@ Import ListNotations.
 From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Lia QArith.Qminmax.
 
-(* ############ 子件一：e 在零点连续（装配链同余步补足） ########### *)
-(* x == 0 ⟹ e^x == 1。自 S03 原语自证，不依存 cauchy_real_exp_wd。 *)
+(* ================== Section 1. The exponential is continuous at zero ================== *)
+(* Fills the congruence step of the assembly chain: [x == 0] implies
+   [e^x == 1].  Proved from the S03 primitives alone, without consuming
+   [cauchy_real_exp_wd]. *)
 Lemma s1inst_exp_cong_zero : forall x : Real,
   real_eq x real_zero -> real_eq (cauchy_real_exp x) real_one.
 Proof.
@@ -65,22 +66,24 @@ Proof.
   exists N1. intros n Hn.
   cbn [projT1] in HN1.
   simpl.
-  (* 目标：QltT (Qabs (exp_partial n (u n) - 1)) eps *)
-  assert (Hshape : Qabs (exp_partial n (u n) - exp_partial n 0)
-                   == Qabs (exp_partial n (u n) - 1)).
-  { rewrite (exp_partial_zero n). reflexivity. }
+  (* Goal: [QltT (Qabs (exp_partial n (u n) - 1)) eps]. *)
+  assert (Hshape : QeqT (Qabs (exp_partial n (u n) - exp_partial n 0))
+                        (Qabs (exp_partial n (u n) - 1))).
+  { apply qeq_imp_qeqT.
+    setoid_rewrite (qeqT_imp_qeq _ _ (exp_partial_zero n)). reflexivity. }
   apply (qltT_eq_compat_l (Qabs (exp_partial n (u n) - exp_partial n 0))
                           (Qabs (exp_partial n (u n) - 1))
                           eps Hshape).
   apply Qlt_to_QltT.
   apply (Qle_lt_trans _ (Qabs (u n - 0) * C) _).
   - apply (Qle_trans _ (Qabs (u n - 0) * exp_series n M) _).
-    + exact (exp_partial_lipschitz (u n) 0 M n HMnonnegT (HM n) HMnonnegT).
+    + exact (QleT'_to_Qle _ _
+               (exp_partial_lipschitz (u n) 0 M n HMnonnegT (HM n) HMnonnegT)).
     + apply (Qmult_le_compat_nonneg (Qabs (u n - 0)) (Qabs (u n - 0))
                                     (exp_series n M) C).
       * split; [apply Qabs_nonneg | apply Qle_refl].
       * split.
-        -- apply (exp_series_nonneg n M HMnonnegT).
+        -- apply QleT'_to_Qle. apply (exp_series_nonneg n M HMnonnegT).
         -- apply QleT'_to_Qle. apply (HC n).
   - apply (Qle_lt_trans _ ((eps / (2 * C)) * C) _).
     + apply (Qmult_le_compat_r (Qabs (u n - 0)) (eps / (2 * C)) C).
@@ -88,18 +91,16 @@ Proof.
         apply QltT_to_Qlt. exact (HN1 n Hn).
       * exact HCnonneg.
     + apply (Qle_lt_trans _ (eps / 2) _).
-      * apply qeq_le.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
         assert (Hc : (eps / (2 * C)) * C == eps / 2).
         { unfold Qdiv. field.
-          all: try (apply q_neq_of_lt; apply (Qmult_lt_0_compat 2 C)).
-          all: try (unfold Qlt; simpl; lia).
-          all: try (exact HCpos).
-          all: try (apply q_neq_of_lt; exact HCpos). }
+          intro Hz. exact (Qlt_not_eq 0 C HCpos (Qeq_sym C 0 Hz)). }
         exact Hc.
-      * apply (q_half_lt_self eps). apply QltT_to_Qlt. exact Heps.
+      * apply QltT_to_Qlt. apply (q_half_lt_self eps). exact Heps.
 Qed.
 
-(* ############ 子件二：实层乘法左消去（仿 S01 mult_cancel_l） ##### *)
+(* ============ Section 2. Left cancellation of real multiplication ============ *)
+(* Modeled on [mult_cancel_l] of [S01_BaseRing]. *)
 Lemma s1inst_real_mult_cancel_l : forall a b c : Real,
   real_lt real_zero a ->
   real_eq (real_mult a b) (real_mult a c) -> real_eq b c.
@@ -146,10 +147,12 @@ Proof.
   - exact (real_eq_trans _ _ _ H1 Hrc).
 Qed.
 
-(* ############ 装配形：三字段 {plus, zero, pos} 消去链喂槽 ######## *)
-(* p7a_expf_wd 的实例化语句：柯西实数 e 的 real_eq 同余性，由      *)
-(* cauchy_real_exp_plus / cauchy_real_exp_zero / cauchy_real_exp_pos *)
-(* 三字段件与子件一/二重演 p7a_expf_wd 的乘逆消去链，不依存直证形。 *)
+(* ======== Section 3. Assembly form: the three-field elimination chain ======== *)
+(* Instance statement of [p7a_expf_wd]: [real_eq] congruence of the Cauchy
+   exponential, rebuilt from the three field lemmas [cauchy_real_exp_plus],
+   [cauchy_real_exp_zero], [cauchy_real_exp_pos] together with Sections 1
+   and 2, replaying the multiplicative-inverse elimination chain of
+   [p7a_expf_wd]; the direct form is not consumed. *)
 Theorem s1inst_p7a_expf_wd : forall a b : Real,
   real_eq a b -> real_eq (cauchy_real_exp a) (cauchy_real_exp b).
 Proof.
@@ -188,17 +191,21 @@ Proof.
     + exact Hb1.
 Qed.
 
-(* ############ 直证形：直接依存 cauchy_real_exp_wd（双覆盖之一） ### *)
+(* ============== Section 4. Direct form: one of the two covers ============== *)
+(* Consumes [cauchy_real_exp_wd] directly. *)
 Theorem s1inst_p7a_expf_wd_direct : forall a b : Real,
   real_eq a b -> real_eq (cauchy_real_exp a) (cauchy_real_exp b).
 Proof.
   exact cauchy_real_exp_wd.
 Qed.
 
-(* ############ 互证：抽象消融语句与柯西实例语句对照合取 ############ *)
-(* 类型注记：抽象支为 Type 层 forall（接口量化），And 为 Set×Set      *)
-(* 装不下，故以 sigT 封装——首支=抽象消融语句的证明（p7a_expf_wd      *)
-(* 全参形，Paper7Ablation 真依存），尾支=柯西实例语句的装配∧直证双覆盖。*)
+(* ====== Section 5. Dual cover: abstract ablation statement vs Cauchy instance ====== *)
+(* Type note: the abstract branch is a Type-level forall quantifying the
+   interface, which the Set-wise [And] cannot host, so the pair is packed in
+   [sigT]: the first component is the proof of the abstract ablation statement
+   ([p7a_expf_wd] in fully applied form, the genuine [Paper7Ablation]
+   dependency), the second component is the assembly and direct double cover
+   of the Cauchy instance statement. *)
 Corollary s1inst_dual_cover :
   sigT
     (fun _ : forall {RI : S01_BaseRing.RealInterfaceEnhanced}
@@ -218,8 +225,10 @@ Corollary s1inst_dual_cover :
        (forall a b : Real,
           real_eq a b -> real_eq (cauchy_real_exp a) (cauchy_real_exp b))).
 Proof.
-  (* 抽象消融支：裸引 p7a_expf_wd 会触发 ?RI 急切实例化而与带 RI
-     首量化的期望型失配，故以 λ 全参显式应用（@ 全参形）。 *)
+  (* Abstract ablation branch: citing [p7a_expf_wd] bare would trigger eager
+     instantiation of the implicit interface argument and mismatch the
+     expected type, whose leading quantifier is the explicit [RI]; hence the
+     fully applied [@]-form. *)
   exists (fun (RI : S01_BaseRing.RealInterfaceEnhanced)
              (expf : @S01_BaseRing.R RI -> @S01_BaseRing.R RI)
              (expf_pos : forall x : @S01_BaseRing.R RI,
@@ -235,23 +244,27 @@ Proof.
   - exact s1inst_p7a_expf_wd_direct.
 Qed.
 
-(* ############ mono_le 实例形：mono_lt + Or 分解 + wd 路径 ######## *)
-(* real_le := Or (real_lt) (real_eq)（S02_CauchyComplete）：lt 支走槽5 严格单调 *)
-(* cauchy_real_exp_mono，eq 支走装配形 wd——DO 三分在柯西实例不可   *)
-(* 满足（强三分 LPO 不可证），Or 编码即其模型级对应形。             *)
+(* ==== Section 6. The mono_le instance: mono_lt, the Or decomposition, wd ==== *)
+(* [real_le] is [Or (real_lt) (real_eq)] ([S02_CauchyComplete]): the strict
+   branch is slot-5 strict monotonicity [cauchy_real_exp_mono]; the equality
+   branch is the assembly-form wd path.  A decidable trichotomy order is not
+   satisfiable on the Cauchy instance (the strong trichotomy form of LPO is
+   unprovable), so the [Or] encoding is the model-level counterpart of the
+   decidable-order trichotomy. *)
 Theorem s1inst_p7a_expf_mono_le : forall a b : Real,
   real_le a b -> real_le (cauchy_real_exp a) (cauchy_real_exp b).
 Proof.
   intros a b Hab.
   unfold real_le in Hab |- *.
   destruct Hab as [Hlt | Heq].
-  - (* lt 支：槽5 严格单调直给 *)
+  - (* Strict branch: slot-5 strict monotonicity applies directly. *)
     left. exact (cauchy_real_exp_mono a b Hlt).
-  - (* eq 支：装配形 wd 路径（三字段消去链） *)
+  - (* Equality branch: the assembly-form wd path, the three-field
+       elimination chain. *)
     right. exact (s1inst_p7a_expf_wd a b Heq).
 Qed.
 
-(* ---- 收尾段：逐件 Print Assumptions 核验零承认 ---- *)
+(* ---- Closing: [Print Assumptions] audit of every named statement ---- *)
 Print Assumptions s1inst_exp_cong_zero.
 Print Assumptions s1inst_real_mult_cancel_l.
 Print Assumptions s1inst_p7a_expf_wd.

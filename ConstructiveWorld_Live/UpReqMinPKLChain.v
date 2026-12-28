@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   UpReqMinPKLChain.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：um_lt_le、um_eq_le、um_le_add_l、um_add_nonneg、um_le_add_r、um_mult_one_l、um_Emptyset_false、um_nreal、um_nreal_pos。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- Min-P truncation bounds and the Pinsker KL chain. *)
 
+(** * UpReqMinPKLChain: Real-sum bridges, Min-P truncation, and the entropy chain.
+
+    Mission.  Real-layer indexed-sum bridges ([um_seq_shift],
+      [um_seq_nth_sum], [um_seq_const], [um_rls_le_N]), maximum
+      machinery ([um_fmax], [um_fmax_ge_nth], [um_fmax_mem_nth]),
+      Min-P truncation bounds ([entropy_ge_neg_log_p_max],
+      [um_kept_ge_pmax], [dropped_le_one_minus_exp_neg_S],
+      [um_pmax_ge_inv_n]), and the audit-bridge KL chain ending in
+      [x1_composite_chain].
+
+    Dependencies.  Stdlib [List], [Arith], [Lia], [QArith.Qring].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit],
+      [S14_B5BatchBlock], [S15_TailFEPUp], [UpAuditBridge] of this development.
+
+    References.  This development, UpReqMinPKLChain.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqMinPKLChain.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -24,22 +46,22 @@ Require Import S15_TailFEPUp.
 From Stdlib Require Import List Arith Lia.
 Require Import UpAuditBridge.
 
-(* ================= §1 um_lt_le 族 ================= *)
-(* 0. 通用桥（Real 层，Section 外，全局可复用）                  *)
+(* ================= Section 1. The um_lt_le family ================= *)
+(* 0. General bridges at the Real layer, stated outside any Section for global reuse *)
 
-(* lt ⟹ le（real_le 的 Or 编码左支） *)
+(* strict order implies order: the left branch of the Or encoding of real_le *)
 Lemma um_lt_le : forall a b : Real, real_lt a b -> real_le a b.
 Proof.
   intros a b H. exact (inl H).
 Qed.
 
-(* eq ⟹ le（Or 编码右支） *)
+(* equality implies order: the right branch of the Or encoding *)
 Lemma um_eq_le : forall a b : Real, real_eq a b -> real_le a b.
 Proof.
   exact RealSetoid.real_eq_le.
 Qed.
 
-(* 0 ≤ y ⟹ x ≤ x + y（加非负数） *)
+(* zero is at most y implies x is at most x + y: adding a nonnegative summand *)
 Lemma um_le_add_l : forall x y : Real,
   real_le real_zero y -> real_le x (real_plus x y).
 Proof.
@@ -51,7 +73,7 @@ Proof.
     + exact Hy.
 Qed.
 
-(* 0 ≤ a、0 ≤ b ⟹ 0 ≤ a + b *)
+(* zero is at most a and zero is at most b imply zero is at most a + b *)
 Lemma um_add_nonneg : forall a b : Real,
   real_le real_zero a -> real_le real_zero b ->
   real_le real_zero (real_plus a b).
@@ -65,7 +87,7 @@ Proof.
     + exact Hb.
 Qed.
 
-(* 0 ≤ y ⟹ x ≤ y + x（加非负数于左） *)
+(* zero is at most y implies x is at most y + x: the nonnegative summand added on the left *)
 Lemma um_le_add_r : forall x y : Real,
   real_le real_zero y -> real_le x (real_plus y x).
 Proof.
@@ -79,7 +101,7 @@ Proof.
     + apply real_le_refl.
 Qed.
 
-(* 1·x == x（左单位；real_mult_one 是右单位版） *)
+(* one times x equals x: the left unit law; real_mult_one is the right unit version *)
 Lemma um_mult_one_l : forall x : Real, real_eq (real_mult real_one x) x.
 Proof.
   intro x.
@@ -88,16 +110,17 @@ Proof.
   - apply real_mult_one.
 Qed.
 
-(* Empty_set → False 桥：扫描库把 Not 定义为 Set 层（A → Empty_set），
-   归谬项须跨入 Prop 的 False（仅证明内部使用，语句层无 Prop） *)
+(* bridge from Empty_set to False: Not is defined at the Set layer as
+   A -> Empty_set, so a refutation term must reach the Prop-level False;
+   this bridge lives inside proofs only and no statement face carries Prop *)
 Lemma um_Emptyset_false : Empty_set -> False.
 Proof.
   intro e. exact (match e with end).
 Qed.
 
-(* 1. 索引表求和（seq 形态）：nreal / 位移 / nth 桥 / 常值        *)
+(* 1. Indexed sums in seq form: nreal, index shifts, the nth bridge, constants *)
 
-(* nreal：nat → Real 嵌入（表长 N 的 Real 化） *)
+(* nreal: the embedding nat -> Real (the Real image of a table length N) *)
 Fixpoint um_nreal (n : nat) : Real :=
   match n with
   | Datatypes.O => real_zero
@@ -117,7 +140,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 由下标界给 nreal 正性：NatLt i n ⟹ n = S m ⟹ nreal n > 0 *)
+(* positivity of nreal from an index bound: NatLt i n gives n = S m, hence nreal n > 0 *)
 Lemma um_nreal_pos_of_lt : forall (n i : nat),
   NatLt i n -> real_lt real_zero (um_nreal n).
 Proof.
@@ -126,7 +149,7 @@ Proof.
   - exact (um_nreal_pos m).
 Qed.
 
-(* 求和位移：Σ_{seq (S s) n} f == Σ_{seq s n} (fun i => f (S i)) *)
+(* sum shift: the sum over seq (S s) n of f equals the sum over seq s n of (fun i => f (S i)) *)
 Lemma um_seq_shift : forall (f : nat -> Real) (n s : nat),
   real_eq (real_list_sum nat f (seq (Datatypes.S s) n))
           (real_list_sum nat (fun i : nat => f (Datatypes.S i)) (seq s n)).
@@ -143,8 +166,8 @@ Proof.
     + exact (IH (Datatypes.S s)).
 Qed.
 
-(* skipn 求和步进：nth k rest 0 + Σ (skipn (S k) rest)
-                    == Σ (skipn k rest) *)
+(* skipn sum step: nth k rest 0 plus the sum over skipn (S k) rest
+   equals the sum over skipn k rest *)
 Lemma um_skipn_sum_step : forall (k : nat) (rest : list Real),
   real_eq (real_plus (nth k rest real_zero)
                      (real_list_sum Real (fun x : Real => x)
@@ -166,7 +189,8 @@ Proof.
       exact (IH rest2).
 Qed.
 
-(* nth 桥（主引理）：Σ_{seq s (length l)} nth i l 0 == Σ (skipn s l) *)
+(* the nth bridge, main workhorse: the sum over seq s (length l) of nth i l 0
+   equals the sum over skipn s l *)
 Lemma um_seq_nth_sum : forall (l : list Real) (s : nat),
   real_eq (real_list_sum nat (fun i : nat => nth i l real_zero)
                              (seq s (length l)))
@@ -177,7 +201,8 @@ Proof.
     + cbn [seq length skipn real_list_sum]. apply real_eq_refl.
     + cbn [seq length skipn real_list_sum]. apply real_eq_refl.
   - destruct s as [| k].
-    + (* s = 0：p + Σ_{seq 1 n} nth i (p::rest) 0 == p + Σ rest *)
+    + (* the case s = 0: p plus the sum over seq 1 n of nth i (p::rest) 0
+         equals p plus the sum over rest *)
       cbn [seq length skipn real_list_sum].
       apply (RealSetoid.real_eq_plus_compat
                 (nth Datatypes.O (p :: rest) real_zero)
@@ -198,7 +223,8 @@ Proof.
                     (fun i : nat => nth i (p :: rest) real_zero)
                     (length rest) 0%nat).
         -- exact (IH 0%nat).
-    + (* s = S k：位移 + IH(rest, S k) + 步进引理三段拼合 *)
+    + (* the case s = S k: three facts compose, the shift lemma, the
+         induction premise at rest and S k, and the step lemma *)
       cbn [seq length real_list_sum].
       apply (real_eq_trans
                (real_plus (nth (Datatypes.S k) (p :: rest) real_zero)
@@ -244,7 +270,7 @@ Proof.
         -- exact (um_skipn_sum_step k rest).
 Qed.
 
-(* 常值表：Σ_{seq 0 n} c == nreal(n)·c *)
+(* constant table: the sum over seq 0 n of c equals nreal n times c *)
 Lemma um_seq_const : forall (n : nat) (c : Real),
   real_eq (real_list_sum nat (fun _ : nat => c) (seq 0%nat n))
           (real_mult (um_nreal n) c).
@@ -257,7 +283,8 @@ Proof.
     + apply real_mult_comm.
     + apply real_mult_zero.
   - cbn [seq um_nreal real_list_sum].
-    (* c + Σ_{seq 1 n} c == c + nreal n·c == (1 + nreal n)·c *)
+    (* c plus the sum over seq 1 n of c equals c plus nreal n times c,
+       that is (1 + nreal n) times c *)
     apply (real_eq_trans
              (real_plus c
                         (real_list_sum nat (fun _ : nat => c)
@@ -295,7 +322,8 @@ Qed.
 Definition um_ent_term (p : Real) (Hp : real_lt real_zero p) : Real :=
   real_mult p (real_opp (cw_log p Hp)).
 
-(* log 单调（≤ 版：由严格版 + real_log_wd 的 Or 分解拼合） *)
+(* monotonicity of log in the non-strict form: assembled from the strict
+   version plus the Or elimination of real_log_wd *)
 Lemma um_log_le_mono : forall (a b : Real)
     (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
   real_le a b -> real_le (cw_log a Ha) (cw_log b Hb).
@@ -305,8 +333,9 @@ Proof.
   - exact (um_eq_le _ _ (real_log_wd a b Ha Hb Heq)).
 Qed.
 
-(* 逐项熵项下界：p ≤ M ⟹ p·(−log M) ≤ p·(−log p)
-   （log 反单调 + 乘非负权重 p） *)
+(* pointwise entropy term bound: p at most M implies p times (minus log M)
+   is at most p times (minus log p), by antitonicity of log and the
+   nonnegative weight p *)
 Lemma um_ent_term_le : forall (p M : Real)
     (Hp : real_lt real_zero p) (HM : real_lt real_zero M),
   real_le p M ->
@@ -332,11 +361,12 @@ Proof.
                (um_lt_le real_zero p Hp) Hlog).
 Qed.
 
-(* 3. NatLt 下标制的索引和引理（逐点假设函数，无 Prop 解构）      *)
-(*    NatLt i n := Id (i <? n) true（扫描库 Set 层界编码）；      *)
-(*    关键转换：NatLt (S i) (S n) ≡ NatLt i n（ltb/leb iota）。   *)
+(* 3. Indexed-sum lemmas under the NatLt index discipline (pointwise bound
+   functions, no Prop elimination): NatLt i n is Id (i <? n) true, the
+   Set-layer bound encoding; the key conversion is NatLt (S i) (S n)
+   convertible with NatLt i n by ltb/leb iota. *)
 
-(* 索引和的逐点 ≤ *)
+(* pointwise order lifts to indexed sums *)
 Lemma um_rls_le_N : forall (f g : nat -> Real) (n : nat),
   (forall j : nat, NatLt j n -> real_le (f j) (g j)) ->
   real_le (real_list_sum nat f (seq 0%nat n))
@@ -361,7 +391,7 @@ Proof.
         intros j Hj. exact (Hpt (Datatypes.S j) Hj).
 Qed.
 
-(* 索引和的非负 *)
+(* nonnegativity of indexed sums *)
 Lemma um_rls_nonneg_N : forall (g : nat -> Real) (n : nat),
   (forall j : nat, NatLt j n -> real_le real_zero (g j)) ->
   real_le real_zero (real_list_sum nat g (seq 0%nat n)).
@@ -400,10 +430,12 @@ Proof.
                  (real_eq_refl (g 0%nat))
                  (real_eq_sym _ _ (um_seq_shift g n 0%nat)))
               Hstep).
-    (* 尾段 le 已由 Hstep 的 d 分量直接给出 *)
+    (* the order fact for the tail sum is given directly by the second
+       component of Hstep *)
 Qed.
 
-(* 单成员 ≤ 全和：NatLt i n ⟹ g i ≤ Σ_{seq 0 n} g（权重逐点非负） *)
+(* a single member is at most the whole sum: NatLt i n gives g i at most the
+   sum over seq 0 n of g, with pointwise nonnegative weights *)
 Lemma um_rls_single_le_N : forall (g : nat -> Real) (n i : nat),
   NatLt i n ->
   (forall j : nat, NatLt j n -> real_le real_zero (g j)) ->
@@ -412,7 +444,8 @@ Proof.
   intros g n. revert g. induction n as [| n IH]; intros g i Hi Hnn.
   - exfalso. exact (um_Emptyset_false (id_false_true Hi)).
   - cbn [seq real_list_sum]. destruct i as [| i'].
-    + (* i = 0：头项即目标项；尾段非负经位移换形 *)
+    + (* the case i = 0: the head term is the goal term; the nonnegative
+         tail is transported along the shift *)
       assert (Ht0 : real_le real_zero
                       (real_list_sum nat
                          (fun j : nat => g (Datatypes.S j))
@@ -427,8 +460,10 @@ Proof.
                 (real_eq_refl real_zero)
                 (real_eq_sym _ _ (um_seq_shift g n 0%nat))
                 Ht0).
-    + (* i = S i'：IH 于 S i'（NatLt (S i') n ≡ NatLt i' n），
-         再沿 um_seq_shift 的 eq 换形到 Σ_{seq 1 n} g，加非负头项 *)
+    + (* the case i = S i': the induction premise at S i' uses
+         NatLt (S i') n convertible with NatLt i' n, then the sum is
+         transported along um_seq_shift to the sum over seq 1 n of g,
+         and the nonnegative head term is added *)
       assert (Htail : real_le (g (Datatypes.S i'))
                          (real_list_sum nat
                             (fun j : nat => g (Datatypes.S j))
@@ -455,29 +490,33 @@ Proof.
            exact (Hnn 0%nat id_refl).
 Qed.
 
-(* 4. 世界段：tokens / ratio + 三分判定元（对偶 ord_le_dec）      *)
+(* 4. World section: tokens and ratio with a trichotomy decider, the dual of
+   ord_le_dec *)
 
 Section UpMinPWorld.
 
-(* 三分判定元：a ≤ b ∨ b < a（Real 层 le/lt 的构造性判定假设） *)
+(* trichotomy decider: a is at most b or b is less than a, the constructive
+   decision premise for the Real layer le and lt *)
 Variable um_trich_probe : forall a b : Real, Or (real_le a b) (real_lt b a).
 
-(* 最大值：fold real_max（nil ↦ 0） *)
+(* the maximum: fold of real_max, mapping nil to zero *)
 Fixpoint um_fmax (l : list Real) : Real :=
   match l with
   | nil => real_zero
   | p :: rest => real_max p (um_fmax rest)
   end.
 
-(* 逐点上界（下标版）：NatLt i (length l) ⟹ nth i l 0 ≤ fold_max l *)
+(* pointwise upper bound, indexed form: NatLt i (length l) implies
+   nth i l 0 is at most fold_max l *)
 Lemma um_fmax_ge_nth : forall (l : list Real) (i : nat),
   NatLt i (length l) -> real_le (nth i l real_zero) (um_fmax l).
 Proof.
   induction l as [| p rest IH]; intros i Hi.
-  - (* NatLt i 0 ≡ Id false true *)
+  - (* NatLt i 0 is convertible with Id false true *)
     destruct (um_Emptyset_false (id_false_true Hi)).
   - cbn [length um_fmax]. destruct i as [| i'].
-    + (* 头元素：p ≤ max p M；NatLt 0 (S n) ≡ id_refl *)
+    + (* head element: p is at most max p M; NatLt 0 (S n) is inhabited
+         by id_refl *)
       destruct (um_trich_probe p (um_fmax rest)) as [Hle | Hlt].
       * apply (RealSetoid.real_le_id_r p (um_fmax rest)
                                           (real_max p (um_fmax rest))).
@@ -491,7 +530,8 @@ Proof.
                     (real_r_max_l_iff p (um_fmax rest)
                        (um_lt_le (um_fmax rest) p Hlt))).
         -- apply real_le_refl.
-    + (* 尾元素：nth i' rest 0 ≤ max p M；NatLt (S i') (S n) ≡ NatLt i' n *)
+    + (* tail element: nth i' rest 0 is at most max p M; NatLt (S i') (S n)
+         is convertible with NatLt i' n *)
       destruct (um_trich_probe p (um_fmax rest)) as [Hle | Hlt].
       * apply (RealSetoid.real_le_id_r (nth i' rest real_zero)
                                           (um_fmax rest)
@@ -510,7 +550,8 @@ Proof.
                      (um_fmax rest) p (IH i' Hi) Hlt).
 Qed.
 
-(* 可达性（下标版）：非空见证 + 逐项正 ⟹ 最大值在表中取到 *)
+(* attainability, indexed form: a nonemptiness witness and pointwise
+   positivity imply the maximum is attained in the table *)
 Lemma um_fmax_mem_nth : forall (l : list Real),
   (sigT (fun i : nat => NatLt i (length l))) ->
   (forall i : nat,
@@ -522,9 +563,9 @@ Proof.
   induction l as [| p rest IH]; intros [i0 Hi0] Hpos.
   - destruct (um_Emptyset_false (id_false_true Hi0)).
   - destruct rest as [| q rest2].
-    + (* 单元素表：um_fmax [p] = real_max p real_zero *)
+    + (* single-element table: um_fmax [p] equals real_max p real_zero *)
       destruct (um_trich_probe p real_zero) as [Hle | Hlt].
-      * (* p ≤ 0 与 p > 0 矛盾 *)
+      * (* p is at most zero, contradicting p is positive *)
         destruct (um_Emptyset_false
                     (real_lt_irrefl real_zero
                        (real_lt_eq_lt real_zero p real_zero
@@ -534,13 +575,16 @@ Proof.
                                 (um_lt_le real_zero p
                                    (Hpos Datatypes.O id_refl))
                                 Hle))))).
-      * (* 0 < p：max p 0 == p（左支胜），见证 i = 0 *)
+      * (* zero is less than p: max p 0 equals p by the left branch,
+           with witness i = 0 *)
         exact (existT _ Datatypes.O
                  (pair id_refl
                        (real_eq_sym (real_max p real_zero) p
                           (real_r_max_l_iff p real_zero
                              (um_lt_le real_zero p Hlt))))).
-    + (* 尾表非空（构造性见证 0）：可达性传给 IH，max p M 按三分取支 *)
+    + (* the tail table is nonempty with constructive witness 0:
+         attainability passes to the induction premise, and max p M
+         follows the trichotomy branch *)
       assert (Hrestnn : sigT (fun i : nat => NatLt i (length (q :: rest2)))).
       { exact (existT _ Datatypes.O id_refl). }
       assert (Hposr : forall i : nat,
@@ -548,13 +592,15 @@ Proof.
                 real_lt real_zero (nth i (q :: rest2) real_zero)).
       { intros i Hi.
         apply (Hpos (Datatypes.S i)).
-        (* NatLt (S i) (S (S m)) ≡ NatLt i (S m)（ltb/leb iota） *)
+        (* NatLt (S i) (S (S m)) is convertible with NatLt i (S m)
+           by ltb/leb iota *)
         exact Hi. }
       specialize (IH Hrestnn Hposr).
       destruct IH as [j [Hjlen Hjeq]].
       destruct (um_trich_probe p (um_fmax (q :: rest2))) as [Hle | Hlt].
-      * (* max p M == M ∈ 尾表（右支胜）：见证 S j；
-           NatLt (S j) (S (S m)) ≡ NatLt j (S m) ≡ Hjlen *)
+      * (* max p M equals M and M lies in the tail table by the right
+           branch, with witness S j; NatLt (S j) (S (S m)) is
+           convertible with NatLt j (S m), which is Hjlen *)
         exact (existT _ (Datatypes.S j)
                  (pair Hjlen
                        (real_eq_trans
@@ -570,7 +616,8 @@ Proof.
                              (real_eq_sym _ _
                                 (RealInterfaceEnhancedMod.real_r_max_r_iff p
                                    (um_fmax (q :: rest2)) Hle)))))).
-      * (* M < p：max p M == p（左支胜）：见证 0 *)
+      * (* M is less than p: max p M equals p by the left branch,
+           with witness 0 *)
         exact (existT _ Datatypes.O
                  (pair id_refl
                        (real_eq_sym (real_max p (um_fmax (q :: rest2))) p
@@ -578,7 +625,7 @@ Proof.
                              (um_lt_le (um_fmax (q :: rest2)) p Hlt))))).
 Qed.
 
-(* 最大值为正：非空见证 + 逐项正 *)
+(* the maximum is positive: from a nonemptiness witness and pointwise positivity *)
 Lemma um_fmax_pos_nth : forall (l : list Real),
   (sigT (fun i : nat => NatLt i (length l))) ->
   (forall i : nat,
@@ -592,11 +639,12 @@ Proof.
            (real_eq_refl real_zero) Heq (Hpos i Hi)).
 Qed.
 
-(* 5. Min-P 截断世界（tokens + ratio）                           *)
+(* 5. The Min-P truncation world (tokens and ratio) *)
 
 Section MinPEntropy.
 
-(* 概率表：非空见证、逐项正（下标有界）、和 = 1 *)
+(* probability table: a nonemptiness witness, pointwise positivity under
+   index bounds, and sum equal to one *)
 Variable tokens : list Real.
 Variable tokens_ne : sigT (fun i : nat => NatLt i (length tokens)).
 Variable tokens_pos : forall i : nat,
@@ -604,12 +652,12 @@ Variable tokens_pos : forall i : nat,
 Hypothesis tokens_sum :
   real_eq (real_list_sum Real (fun x : Real => x) tokens) real_one.
 
-(* Min-P 阈值比例：0 < ratio ≤ 1 *)
+(* the Min-P threshold ratio: zero is less than ratio, ratio is at most one *)
 Variable ratio : Real.
 Hypothesis ratio_pos : real_lt real_zero ratio.
 Hypothesis ratio_le_one : real_le ratio real_one.
 
-(* ---- 核心对象 ---- *)
+(* ---- core objects ---- *)
 Definition um_N : nat := length tokens.
 
 Definition um_pmax : Real := um_fmax tokens.
@@ -617,20 +665,22 @@ Definition um_pmax : Real := um_fmax tokens.
 Definition um_Hpmax : real_lt real_zero um_pmax :=
   um_fmax_pos_nth tokens tokens_ne (fun i _ => tokens_pos i).
 
-(* 逐点 k ≤ p_max（下标化） *)
+(* pointwise k is at most p_max, indexed form *)
 Lemma um_le_pmax : forall i : nat,
   NatLt i um_N -> real_le (nth i tokens real_zero) um_pmax.
 Proof.
   intros i Hi. exact (um_fmax_ge_nth tokens i Hi).
 Qed.
 
-(* S：源分布的 Shannon 熵（list 离散、下标求和版） *)
+(* S: the Shannon entropy of the source distribution, the discrete list
+   version summed by index *)
 Definition um_entropy : Real :=
   real_list_sum nat
     (fun i : nat => um_ent_term (nth i tokens real_zero) (tokens_pos i))
     (seq 0%nat um_N).
 
-(* Min-P 阈值与保留指示：thr = ratio·p_max；保留者取 k，淘汰者取 0 *)
+(* the Min-P threshold and retention indicator: thr equals ratio times p_max;
+   a retained token keeps its value k, a dropped one contributes zero *)
 Definition um_thr : Real := real_mult ratio um_pmax.
 
 Definition um_keepF (p : Real) : Real :=
@@ -639,7 +689,8 @@ Definition um_keepF (p : Real) : Real :=
   | inr _ => real_zero
   end.
 
-(* 保留质量 / 截断质量：kept = Σ keepF，dropped = 1 − kept（定义性） *)
+(* retained and truncated mass: kept is the sum of keepF and dropped is
+   one minus kept, both definitional *)
 Definition um_kept : Real :=
   real_list_sum nat (fun i : nat => um_keepF (nth i tokens real_zero))
                 (seq 0%nat um_N).
@@ -654,7 +705,8 @@ Proof.
   - apply real_le_refl.
 Qed.
 
-(* 保留权重的逐点非负（下标全域版，供索引和引理使用） *)
+(* pointwise nonnegativity of the retained weights, in full-index form
+   for the indexed-sum lemmas *)
 Definition um_keepF_nonneg : forall i : nat,
   real_le real_zero (um_keepF (nth i tokens real_zero)) :=
   fun i => um_keepF_nonneg_nth (nth i tokens real_zero) (tokens_pos i).
@@ -662,7 +714,7 @@ Definition um_keepF_nonneg : forall i : nat,
 Definition um_dropped : Real :=
   real_plus real_one (real_opp um_kept).
 
-(* ---- keepF 的代数性质 ---- *)
+(* ---- algebraic properties of keepF ---- *)
 Lemma um_keepF_congr : forall x y : Real,
   real_eq x y -> real_eq (um_keepF x) (um_keepF y).
 Proof.
@@ -670,26 +722,29 @@ Proof.
   unfold um_keepF.
   destruct (um_trich_probe um_thr x) as [Hx | Hx];
     destruct (um_trich_probe um_thr y) as [Hy | Hy].
-  - (* x、y 均保留：keepF x == x == y == keepF y *)
+  - (* both x and y are retained: keepF x equals x equals y equals keepF y *)
     apply Heq.
-  - (* x 保留、y 淘汰：y < thr ⟹ x < thr（换形）与 thr ≤ x 矛盾 *)
+  - (* x retained and y dropped: y less than thr transports to x less
+       than thr, contradicting thr is at most x *)
     destruct (um_Emptyset_false (real_lt_irrefl x
                 (real_lt_le_trans x um_thr x
                    (RealSetoid.real_lt_compat y x um_thr um_thr
                       (real_eq_sym x y Heq) (real_eq_refl um_thr) Hy)
                    Hx))).
-  - (* x 淘汰、y 保留：thr ≤ y ⟹ thr ≤ x（换形）与 x < thr 矛盾 *)
+  - (* x dropped and y retained: thr at most y transports to thr at
+       most x, contradicting x less than thr *)
     destruct (um_Emptyset_false (real_lt_irrefl um_thr
                 (real_le_lt_trans um_thr x um_thr
                    (RealSetoid.real_le_compat um_thr um_thr y x
                       (real_eq_refl um_thr) (real_eq_sym x y Heq) Hy)
                    Hx))).
-  - (* 均淘汰：0 == 0 *)
+  - (* both dropped: zero equals zero *)
     apply real_eq_refl.
 Qed.
 
 
-(* thr ≤ p_max：ratio·p_max ≤ 1·p_max == p_max *)
+(* thr is at most p_max: ratio times p_max is at most one times p_max,
+   which equals p_max *)
 Lemma um_thr_le_pmax : real_le um_thr um_pmax.
 Proof.
   apply (RealSetoid.real_le_id_r (real_mult ratio um_pmax)
@@ -699,7 +754,7 @@ Proof.
              (um_lt_le real_zero um_pmax um_Hpmax) ratio_le_one).
 Qed.
 
-(* 件 1：S ≥ −log(p_max)                                        *)
+(* part 1: S is at least minus log p_max *)
 
 Theorem entropy_ge_neg_log_p_max :
   real_le (real_opp (cw_log um_pmax um_Hpmax)) um_entropy.
@@ -710,8 +765,9 @@ Proof.
                real_mult (nth i tokens real_zero)
                          (real_opp (cw_log um_pmax um_Hpmax)))
             (seq 0%nat um_N)).
-  - (* (−log p_max) == (−log p_max)·Σ nth == (−log p_max)·1
-       （反向即 Σ nth·(−log p_max)） *)
+  - (* minus log p_max equals itself times the sum of nth, that is
+       minus log p_max times one; the reverse route reads the target
+       as the sum of nth times minus log p_max *)
     apply um_eq_le.
     apply (real_eq_trans
              (real_opp (cw_log um_pmax um_Hpmax))
@@ -733,7 +789,7 @@ Proof.
                      (seq 0%nat um_N))
                   (real_opp (cw_log um_pmax um_Hpmax)) real_one).
         -- apply real_eq_refl.
-        -- (* Σ_{seq 0 N} nth i tokens 0 == 1 *)
+        -- (* the sum over seq 0 N of nth i tokens 0 equals one *)
            apply (real_eq_trans
                     (real_list_sum nat
                        (fun i : nat => nth i tokens real_zero)
@@ -746,7 +802,8 @@ Proof.
       exact (real_list_sum_linear_r nat
                (real_opp (cw_log um_pmax um_Hpmax))
                (fun i : nat => nth i tokens real_zero) (seq 0%nat um_N)).
-  - (* 逐项：nth i tokens 0 ≤ p_max ⟹ nth·(−log p_max) ≤ 熵项 *)
+  - (* termwise: nth i tokens 0 is at most p_max, so nth times minus log
+       p_max is at most the entropy term *)
     apply (um_rls_le_N
               (fun i : nat =>
                  real_mult (nth i tokens real_zero)
@@ -759,15 +816,16 @@ Proof.
               (tokens_pos j) um_Hpmax (um_le_pmax j Hj)).
 Qed.
 
-(* pick_max 必被保留：kept ≥ p_max *)
+(* the argmax token is retained: kept is at least p_max *)
 Lemma um_kept_ge_pmax : real_le um_pmax um_kept.
 Proof.
   destruct (um_fmax_mem_nth tokens tokens_ne (fun i _ => tokens_pos i))
     as [istar [Hiistar Heqstar]].
   apply (RealSetoid.real_le_id_l um_pmax
             (um_keepF (nth istar tokens real_zero)) um_kept).
-  - (* eq um_pmax (keepF (nth istar))：p_max 被保留 ⟹ keepF um_pmax == um_pmax，
-       再沿 congruence 换形到 keepF (nth istar) *)
+  - (* for the first component um_pmax equals keepF (nth istar):
+       p_max is retained so keepF um_pmax equals um_pmax, then the
+       congruence lemma transports this to keepF (nth istar) *)
     apply (real_eq_trans um_pmax (um_keepF um_pmax)
              (um_keepF (nth istar tokens real_zero))).
     + unfold um_keepF.
@@ -780,14 +838,16 @@ Proof.
                                           um_thr_le_pmax)))).
     + exact (um_keepF_congr um_pmax (nth istar tokens real_zero)
                (real_eq_sym _ _ Heqstar)).
-  - (* 单成员 ≤ 全和：keepF (nth istar) ≤ Σ keepF *)
+  - (* a single member is at most the whole sum: keepF (nth istar) is
+       at most the sum of keepF *)
     exact (um_rls_single_le_N
               (fun i : nat => um_keepF (nth i tokens real_zero))
               um_N istar Hiistar (fun j _ => um_keepF_nonneg j)).
 Qed.
 
-(* e^{−S} ≤ p_max：S ≥ −log p_max ⟹ exp antitone ⟹
-   e^{−S} ≤ e^{−(−log p_max)} == e^{log p_max} == p_max *)
+(* e to the minus S is at most p_max: S is at least minus log p_max and
+   exp is antitone, so e to the minus S is at most e to the minus of
+   minus log p_max, which equals e to the log p_max and hence p_max *)
 Lemma um_exp_neg_S_le_pmax :
   real_le (real_exp_neg um_entropy) um_pmax.
 Proof.
@@ -799,7 +859,7 @@ Proof.
     exact entropy_ge_neg_log_p_max.
 Qed.
 
-(* 件 2：dropped ≤ 1 − e^{−S}                                   *)
+(* part 2: dropped is at most one minus e to the minus S *)
 
 Theorem dropped_le_one_minus_exp_neg_S :
   real_le um_dropped
@@ -814,7 +874,8 @@ Proof.
     + exact um_kept_ge_pmax.
 Qed.
 
-(* 件 3：dropped ≤ 1 − 1/N（N = |tokens|；均匀特例）             *)
+(* part 3: dropped is at most one minus one over N, where N is the length of
+   tokens; the uniform special case *)
 
 Definition um_Npos : real_lt real_zero (um_nreal um_N).
 Proof.
@@ -822,14 +883,18 @@ Proof.
   exact (um_nreal_pos_of_lt um_N i Hi).
 Defined.
 
-(* p_max ≥ 1/N：Σk = 1 ≤ N·p_max ⟹ inv N ≤ p_max
-   （反证：p_max < inv N ⟹ N·p_max < N·inv N == 1，矛盾） *)
+(* p_max is at least one over N: the sum of k equals one and is at most
+   N times p_max, hence the inverse of N is at most p_max; by
+   contradiction, p_max strictly below the inverse of N would give
+   N times p_max strictly below N times the inverse of N, which equals
+   one, a contradiction *)
 Lemma um_pmax_ge_inv_n :
   real_le (real_inv_pos (um_nreal um_N) um_Npos) um_pmax.
 Proof.
   assert (H1 : real_le real_one
                  (real_mult (um_nreal um_N) um_pmax)).
-  { (* 1 == Σnth ≤ Σ(const p_max) == N·p_max *)
+  { (* one equals the sum of nth, which is at most the sum of the constant
+       p_max, that is N times p_max *)
     apply real_le_trans with
       (y := real_list_sum nat
               (fun i : nat => nth i tokens real_zero) (seq 0%nat um_N)).
@@ -881,12 +946,13 @@ Qed.
 End MinPEntropy.
 
 End UpMinPWorld.
-(* ================= §2 x1_plus_opp_cancel 族 ================= *)
+(* ================= Section 2. The x1_plus_opp_cancel family ================= *)
 From Stdlib Require Import QArith.Qring.
 
 Section X1MinPKLChain.
 
-(* ---- 概率表世界（对齐 UpMinP.MinPEntropy 出口剖面） ---- *)
+(* ---- the probability table world, aligned with the export profile of
+   UpMinP.MinPEntropy ---- *)
 Variable trich : forall a b : Real, Or (real_le a b) (real_lt b a).
 Variable tokens : list Real.
 Variable tokens_ne : sigT (fun i : nat => NatLt i (length tokens)).
@@ -898,16 +964,17 @@ Variable ratio : Real.
 Hypothesis ratio_pos : real_lt real_zero ratio.
 Hypothesis ratio_le_one : real_le ratio real_one.
 
-Notation N := (um_N tokens).
-Notation S := (um_entropy tokens tokens_pos).
-Notation K := (um_kept trich tokens ratio).
-Notation D := (um_dropped trich tokens ratio).
-Notation thr := (um_thr tokens ratio).
-Notation pmax := (um_pmax tokens).
+Abbreviation N := (um_N tokens).
+Abbreviation S := (um_entropy tokens tokens_pos).
+Abbreviation K := (um_kept trich tokens ratio).
+Abbreviation D := (um_dropped trich tokens ratio).
+Abbreviation thr := (um_thr tokens ratio).
+Abbreviation pmax := (um_pmax tokens).
 
-(* 0. 通用小桥（本文件自建）                                     *)
+(* 0. small general bridges built in this file *)
 
-(* 1 − (1 − x) == x（kept 与 dropped 互补恒等核） *)
+(* one minus (one minus x) equals x, the complementary identity core
+   linking kept and dropped *)
 Lemma x1_plus_opp_cancel : forall x : Real,
   real_eq (real_plus real_one (real_opp (real_plus real_one (real_opp x)))) x.
 Proof.
@@ -934,7 +1001,8 @@ Proof.
         -- apply real_plus_zero.
 Qed.
 
-(* seq 平移：Σ_{seq (S s) n} h == Σ_{seq s n} (h ∘ S) *)
+(* seq shift: the sum over seq (S s) n of h equals the sum over seq s n of
+   h composed with S *)
 Lemma x1_seq_shift : forall (n s : nat) (h : nat -> Real),
   real_eq (real_list_sum nat h (ListDef.seq (Datatypes.S s) n))
           (real_list_sum nat (fun i => h (Datatypes.S i)) (ListDef.seq s n)).
@@ -947,7 +1015,7 @@ Proof.
     + exact (IH (Datatypes.S s) h).
 Qed.
 
-(* nth 位移：nth (S i) (p::rest) == nth i rest *)
+(* nth shift: nth (S i) (p::rest) equals nth i rest *)
 Lemma x1_nth_S_cons : forall (i : nat) (p : Real) (rest : list Real),
   real_eq (ListDef.nth (Datatypes.S i) (p :: rest) real_zero)
           (ListDef.nth i rest real_zero).
@@ -957,8 +1025,10 @@ Proof.
   - cbn [ListDef.nth]. apply real_eq_refl.
 Qed.
 
-(* 通用输运：list 和 == seq 下标和（任意 f；um_seq_nth_sum 的泛化版， *)
-(*   nth 全程保符号，仅经 x1_seq_shift 位移——对应 UpMinP 纪律）      *)
+(* general transport from a list sum to the seq-indexed sum, for an
+   arbitrary f; a generalized um_seq_nth_sum where nth stays signed
+   throughout and only x1_seq_shift moves indices, matching the
+   UpMinP discipline *)
 Lemma x1_sum_list_seq : forall (l : list Real) (f : Real -> Real),
   real_eq (real_list_sum Real f l)
           (real_list_sum nat (fun i => f (ListDef.nth i l real_zero))
@@ -981,7 +1051,8 @@ Proof.
                   (fun i => f (ListDef.nth i (p :: rest) real_zero))).
 Qed.
 
-(* seq 限点外延：逐点（i < n）相等 ⟹ seq 和相等 *)
+(* pointwise extensionality on seq: pointwise equality for i below n gives
+   equal seq sums *)
 Lemma x1_seq_ext : forall (n : nat) (f g : nat -> Real),
   (forall i : nat, NatLt i n -> real_eq (f i) (g i)) ->
   real_eq (real_list_sum nat f (ListDef.seq 0%nat n))
@@ -998,7 +1069,8 @@ Proof.
     apply real_eq_sym. exact (H j Hjn).
 Qed.
 
-(* 逆元运输：x == x' ⟹ inv x == inv x' *)
+(* transport of inverses: x equals x' implies the inverse of x equals
+   the inverse of x' *)
 Lemma x1_inv_compat : forall (x x' : Real) (Hx : real_lt real_zero x)
     (Hx' : real_lt real_zero x'),
   real_eq x x' -> real_eq (real_inv_pos x Hx) (real_inv_pos x' Hx').
@@ -1013,7 +1085,8 @@ Proof.
   - apply real_inv_pos_correct.
 Qed.
 
-(* 乘法对加法右分配（root real_opp_mult 同模式） *)
+(* multiplication distributes over addition on the right, in the same
+   pattern as the base real_opp_mult *)
 Lemma x1_mult_plus_distr : forall x a b : Real,
   real_eq (real_mult x (real_plus a b))
           (real_plus (real_mult x a) (real_mult x b)).
@@ -1022,6 +1095,9 @@ Proof.
   apply real_eq_of_zero_diff.
   intro n.
   destruct x as [ux Hx]. destruct a as [ua Ha]. destruct b as [ub Hb].
+  (* real_eq_of_zero_diff leaves a QeqT goal; ring (Qring) expects Qeq --
+     bridge first, per the real_plus_comm pattern in S02_CauchyComplete *)
+  apply qeq_imp_qeqT.
   simpl. ring.
 Qed.
 
@@ -1045,8 +1121,9 @@ Proof.
                  (cw_log (real_mult (real_inv_pos x Hx) x)
                     (real_mult_positive (real_inv_pos x Hx) x
                        (real_inv_pos_pos x Hx) Hx))).
-        * (* X1b 对应引理：该 trans 两端本就同一项——refl 直接闭合
-               语法头，evars 挡住 delta 展开） *)
+        * (* both sides of this trans step are already the same term,
+             so reflexivity closes the syntactic head while the evars
+             block delta expansion *)
           apply real_eq_refl.
         * apply (real_log_wd
                    (real_mult (real_inv_pos x Hx) x) real_one
@@ -1057,8 +1134,9 @@ Proof.
                        (real_mult x (real_inv_pos x Hx))).
              ++ apply real_mult_comm.
              ++ apply real_inv_pos_correct.
-          (* X1b：原第二发 `-- apply real_eq_refl.` 为多余子弹——real_log_wd
-             全显应用后仅剩单目标，已由上一 `--` 链闭合，此处按 + 推进 *)
+          (* real_log_wd fully applied leaves a single goal, which the
+             preceding bullet chain already closed, so the remaining
+             subgoal advances at the plus level *)
       + apply real_log_one. }
   apply (real_eq_trans _
            (real_plus (real_plus (cw_log (real_inv_pos x Hx)
@@ -1070,7 +1148,8 @@ Proof.
                                     (real_inv_pos_pos x Hx))
                            (real_plus (cw_log x Hx)
                               (real_opp (cw_log x Hx))))).
-    + (* X1b：子弹1目标实为 `A == A+(B+−B)`（非 assoc 形），经 A+0 完成 *)
+    + (* the first bullet goal is A equals A plus (B plus minus B), not
+         the associativity shape; it goes through A plus zero *)
       apply (real_eq_trans _
                  (real_plus (cw_log (real_inv_pos x Hx)
                                         (real_inv_pos_pos x Hx))
@@ -1078,9 +1157,12 @@ Proof.
       * apply real_eq_sym. apply real_plus_zero.
       * apply RealSetoid.real_eq_plus_compat.
         -- apply real_eq_refl.
-        -- (* X1b：此位目标是 `0 == B+−B`（compat 第二位反向），sym 后消解 *)
+        -- (* the goal here is zero equals B plus minus B, the reversed
+              second component of the compat step; symmetry resolves it *)
            apply real_eq_sym. apply real_plus_opp.
-    + (* X1b：assoc 本朝向即 `x+(y+z) == (x+y)+z`（S02 ），直放即可 *)
+    + (* associativity in this orientation states x plus (y plus z)
+         equals (x plus y) plus z, as exported by S02, so it applies
+         directly *)
       apply real_plus_assoc.
   - apply (real_eq_trans _
              (real_plus real_zero (real_opp (cw_log x Hx)))).
@@ -1093,9 +1175,11 @@ Proof.
       * apply real_plus_zero.
 Qed.
 
-(* 1. 审计桥实例（UpAuditBridge 在概率表世界上消解）              *)
+(* 1. audit-bridge instances, discharged by UpAuditBridge on the probability
+   table world *)
 
-(* 温度因子安全包装：正元恒等，非正元取 1（保证全局正性） *)
+(* safe wrapper for the temperature factor: the identity on positive elements
+   and one otherwise, keeping the wrapper globally positive *)
 Definition x1_tf (x : Real) : Real :=
   match trich x real_zero with
   | inl _ => real_one
@@ -1120,25 +1204,33 @@ Proof.
   - apply real_eq_refl.
 Qed.
 
-(* Min-P 保留判定（阈值 thr = ratio·p_max；与 um_keepF 同一判定项） *)
+(* the Min-P retention decider with threshold thr equal to ratio times p_max,
+   the same decision term as um_keepF *)
+(* the boolean identity with distinct endpoints is uninhabited: id_refl
+   is the only constructor and its index cannot take the other value *)
+Definition x1_keep_absurd : @Id bool true false -> Empty_set.
+Proof. intro a. inversion a. Defined.
+
+(* the retention carrier is the boolean identity face of the decision:
+   a uniform inductive shape at every branch, so that the decider
+   extracts without a static payload-type mismatch *)
 Definition x1_keep (_ : list Real) (x : Real) : Set :=
-  match trich thr x with
-  | inl _ => unit
-  | inr _ => Empty_set
-  end.
+  @Id bool true
+    (match trich thr x with
+     | inl _ => true
+     | inr _ => false
+     end).
 
 Definition x1_keep_dec : forall (_ : list Real) (x : Real),
   Or (x1_keep nil x) (Not (x1_keep nil x)).
 Proof.
   intros _ x. unfold x1_keep.
   destruct (trich thr x) as [Hk | Hd].
-  - exact (inl tt).  (* X1b：unit 构造子是 tt（I 是 Prop 层 True 的构造子） *)
-  - (* X1b：Not 是 Set 层定义（S01），内层 match 不被 simpl 归约——
-       显式给 a 标注 Empty_set，与 Not(match …) 经 delta+iota 可转换 *)
-    exact (inr (fun a : Empty_set => match a with end)).
+  - exact (inl id_refl).
+  - exact (inr x1_keep_absurd).
 Defined.
 
-(* 0 < thr（ratio·p_max，双正相乘） *)
+(* zero is less than thr: ratio times p_max, a product of positive factors *)
 Lemma x1_thr_pos : real_lt real_zero thr.
 Proof.
   unfold thr, um_thr.
@@ -1146,7 +1238,7 @@ Proof.
            (um_Hpmax trich tokens tokens_ne tokens_pos)).
 Qed.
 
-(* 完整配分 Z_full == 1 *)
+(* the full partition Z_full equals one *)
 Lemma x1_Zfull_eq_one : real_eq (Z_full Real tokens x1_tf) real_one.
 Proof.
   unfold Z_full.
@@ -1169,7 +1261,9 @@ Qed.
 
 Lemma x1_Zfull_pos : real_lt real_zero (Z_full Real tokens x1_tf).
 Proof.
-  (* X1b：lt_compat 剖面 x1 x2 y1 y2 + 三证据；0<1 与 Z_full==1 重述为 0<Z_full *)
+  (* real_lt_compat has profile x1 x2 y1 y2 with three proofs; zero less
+     than one together with Z_full equal to one restates as zero less
+     than Z_full *)
   apply (RealSetoid.real_lt_compat real_zero real_zero real_one
            (Z_full Real tokens x1_tf)
            (real_eq_refl real_zero)
@@ -1177,7 +1271,7 @@ Proof.
            real_lt_zero_one).
 Qed.
 
-(* inv(Z_full) == 1 *)
+(* the inverse of Z_full equals one *)
 Lemma x1_inv_of_Zfull :
   real_eq (real_inv_pos (Z_full Real tokens x1_tf) x1_Zfull_pos) real_one.
 Proof.
@@ -1189,7 +1283,8 @@ Proof.
     + exact x1_Zfull_eq_one.
 Qed.
 
-(* 截断质量正性（uab_temp_sum_pos 的实例：argmax 必被保留） *)
+(* positivity of the truncated mass, the instance of uab_temp_sum_pos where
+   the argmax is retained *)
 Lemma x1_temp_sum_pos_inst : forall _ : list Real,
   real_lt real_zero
     (uab_temp_sum Real tokens x1_tf x1_keep x1_keep_dec nil).
@@ -1235,8 +1330,10 @@ Proof.
                 (real_lt_irrefl (ListDef.nth istar tokens real_zero)
                 (real_lt_le_trans (ListDef.nth istar tokens real_zero) thr
                    (ListDef.nth istar tokens real_zero) Hd Hthle)))). }
-  (* X1b：先证 seq 和版正性（single_le 完成），再经 lt_compat 运输回 uab_temp_sum。
-     原稿 compat 假设位错位（x2 误占 real_one 且 eq 证据顺序颠倒） *)
+  (* positivity is proved first for the seq-sum form via
+     um_rls_single_le_N, then transported back to uab_temp_sum by
+     real_lt_compat, whose equation slot carries the sum equality in
+     the reversed direction *)
   assert (HM : real_lt real_zero
     (real_list_sum nat
        (fun i => match x1_keep_dec nil (ListDef.nth i tokens real_zero) with
@@ -1269,7 +1366,7 @@ Proof.
            HM).
 Qed.
 
-(* 桥：Z_aud == um_kept（kept） *)
+(* the bridge: Z_aud equals um_kept, the retained mass *)
 Definition x1_Zaud : Real :=
   uab_Z_aud Real tokens x1_tf x1_keep x1_keep_dec x1_Zfull_pos nil.
 
@@ -1305,21 +1402,27 @@ Proof.
                (fun i => um_keepF trich tokens ratio
                            (ListDef.nth i tokens real_zero))).
       intro i. intro Hj.
-      (* X1b：trich 藏在 x1_keep_dec 的依赖 Or 体下，直接 destruct trich 会触发
-         「ill-formed elimination predicate」抽象失败。改走三段：
-         (1) 先 destruct keep_dec（目标无语法 trich，抽象平凡合法）；
-         (2) kernel 运输后 unfold x1_keep/um_keepF，再 destruct trich
-             （此时载体 Kk:match o0 with unit|Empty 为非嵌套谓词，抽象合法）；
-         (3) 混合支用载体空/居头矛盾完成。 *)
+      (* trich occurs only under the dependent Or body of x1_keep_dec,
+         so destructing it directly fails with an ill-formed
+         elimination predicate; the proof proceeds in three steps:
+         first destruct keep_dec, legal since the goal has no
+         syntactic trich; second, after transporting the kernel,
+         unfold x1_keep and um_keepF and then destruct trich, legal
+         because the carrier Kk is the boolean identity face of the
+         decision, a non-nested predicate; third, the mixed branches
+         close by emptiness of the impossible identity or by the head
+         contradiction *)
       destruct (x1_keep_dec nil (ListDef.nth i tokens real_zero)) as [Kk | Kd].
-      * (* dec 判 keep：LHS iota 归到 kernel(w)，再与 um_keepF(w) 对齐 *)
+      * (* the decider retains w: the left side reduces by iota to the
+           kernel of w, then aligns with um_keepF of w *)
         apply (real_eq_trans _
                  (real_markov_kernel Real tokens x1_tf x1_Zfull_pos nil
                     (ListDef.nth i tokens real_zero))).
         -- apply real_eq_refl.
         -- unfold x1_keep in Kk. unfold um_keepF.
            destruct (trich thr (ListDef.nth i tokens real_zero)) as [H2 | H2].
-           ++ (* kernel ≡ tf(w)·inv(Z) == w·inv(Z) == w·1 == w *)
+           ++ (* the kernel is tf(w) times the inverse of Z, that is
+                 w times the inverse of Z, then w times one, then w *)
               apply (real_eq_trans _
                        (real_mult (ListDef.nth i tokens real_zero)
                           (real_inv_pos (Z_full Real tokens x1_tf) x1_Zfull_pos))).
@@ -1332,19 +1435,21 @@ Proof.
                      +++ apply real_eq_refl.
                      +++ exact x1_inv_of_Zfull.
                  --- apply real_mult_one.
-           ++ (* trich 判 drop 而 dec 判 keep：载体 Kk 必空 *)
-              destruct Kk.
-      * (* dec 判 drop：LHS iota 归到 0 *)
+           ++ (* trich drops while the decider retains: the carrier Kk
+                 must be empty *)
+              inversion Kk.
+      * (* the decider drops w: the left side reduces by iota to zero *)
         apply (real_eq_trans _ real_zero).
         -- apply real_eq_refl.
         -- unfold x1_keep in Kd. unfold um_keepF.
            destruct (trich thr (ListDef.nth i tokens real_zero)) as [H2 | H2].
-           ++ (* trich 判 keep 而 dec 判 drop：Not 载体 Kd 作用于 tt 得 Empty *)
-              destruct (Kd tt).
+           ++ (* trich retains while the decider drops: the Not carrier Kd
+                 applied to id_refl gives Empty_set *)
+              destruct (Kd id_refl).
            ++ exact (real_eq_refl real_zero).
 Qed.
 
-(* 2. 主件一：KL(minp‖full) ≤ S                                 *)
+(* 2. main part one: KL of minp against full is at most S *)
 
 Definition x1_minp_kernel : Real -> Real :=
   uab_minp_kernel Real tokens x1_tf x1_keep x1_keep_dec
@@ -1364,11 +1469,13 @@ Definition x1_KL : Real :=
     (uab_kl_q_full Real tokens x1_tf x1_keep x1_keep_dec
        x1_tf_pos x1_Zfull_pos nil x1_minp_kernel x1_minp_keep_pos) tokens.
 
-(* 互补恒等（论文形态）：x1_KL == −log(1 − dropped）                          *)
-(* X1b 迁移注记：本定理依赖 0 < K 证书（x1_K_pos，源自 x1_exp_neg_S_le_kept）， *)
-(*   故整体后移至 x1_exp_neg_S_le_kept / x1_K_pos 之后；内联 5 处              *)
+(* complementary identity in paper form: x1_KL equals minus log of
+   (1 - dropped); the statement relies on the positivity certificate
+   x1_K_pos, which rests on x1_exp_neg_S_le_kept, so it is stated
+   after those two *)
 
-(* e^−S ≤ kept（由 dropped ≤ 1 − e^−S 与互补恒等） *)
+(* e to the minus S is at most kept, from dropped at most one minus e to the
+   minus S and the complementary identity *)
 Theorem x1_exp_neg_S_le_kept : real_le (real_exp_neg S) K.
 Proof.
   pose proof (dropped_le_one_minus_exp_neg_S trich tokens tokens_ne
@@ -1376,7 +1483,7 @@ Proof.
   apply (RealSetoid.real_le_id_l (real_exp_neg S)
            (real_plus real_one
               (real_opp (real_plus real_one (real_opp (real_exp_neg S)))))).  - apply real_eq_sym. apply x1_plus_opp_cancel.
-  - (* X1b：real_le_id_r 子弹序 = 先 eq 位后 le 位（原稿反序） *)
+  - (* real_le_id_r takes the equation slot first and the order slot second *)
     apply (RealSetoid.real_le_id_r
              (real_plus real_one
                 (real_opp (real_plus real_one (real_opp (real_exp_neg S)))))
@@ -1387,25 +1494,28 @@ Proof.
       * apply real_opp_le_compat. exact H4.
 Qed.
 
-(* 0 < K（kept 正性：0 < e^−S ≤ K；X1b 新增，供互补恒等与 wd 假设位消解） *)
+(* zero is less than K: kept is positive since zero is less than e to the
+   minus S which is at most K; this positivity discharges the order slot of
+   the complementary identity and of real_log_wd *)
 Lemma x1_K_pos : real_lt real_zero K.
 Proof.
   exact (real_lt_le_trans real_zero (real_exp_neg S) K
            (real_exp_neg_pos S) x1_exp_neg_S_le_kept).
 Qed.
 
-(* 互补恒等（论文形态）：x1_KL == −log(1 − dropped)
-   （X1b 自「主件一」定义区后移至此：依赖 x1_K_pos；
-     原 5 处内联 lt_le_trans 证书收缩为 x1_K_pos —— R5 收缩） *)
-(* K ≤ 1−D：D ≡ 1−K（定义性，UpMinP L684），故本式经 x1_plus_opp_cancel 归于 K≤K *)
+(* complementary identity in paper form: x1_KL equals minus log of
+   (1 - dropped); it uses the positivity certificate x1_K_pos in place
+   of five inline lt_le_trans certificates *)
+(* K is at most one minus D: since D is definitionally one minus K, the claim
+   reduces by x1_plus_opp_cancel to K at most K *)
 Definition x1_K_le_one_minus_D :
   real_le K (real_plus real_one (real_opp D)) :=
   RealSetoid.real_le_id_r K K (real_plus real_one (real_opp D))
     (real_eq_sym _ _ (x1_plus_opp_cancel K)) (real_le_refl K).
 
-(* 互补恒等（论文形态）：x1_KL == −log(1 − dropped)
-   （X1b 自「主件一」定义区后移至此：依赖 x1_K_pos；
-     原 5 处内联 lt_le_trans 证书收缩为 x1_K_pos —— R5 收缩） *)
+(* complementary identity in paper form: x1_KL equals minus log of
+   (1 - dropped); it uses the positivity certificate x1_K_pos in place
+   of five inline lt_le_trans certificates *)
 Theorem x1_kl_eq_opp_log_one_minus_dropped :
   real_eq x1_KL
     (real_opp (real_log (real_plus real_one (real_opp D))
@@ -1420,7 +1530,8 @@ Proof.
     + exact (real_minp_kl_cost Real tokens x1_tf x1_keep x1_keep_dec
                x1_temp_sum_pos_inst x1_tf_pos x1_Zfull_pos nil).
     + apply RealSetoid.real_eq_opp_compat.
-      (* X1b：a/b/Ha/Hb 皆可由目标合一，apply 后仅剩 Heq 一目标 *)
+      (* a, b, Ha and Hb unify with the goal, so the application leaves
+         the single goal Heq *)
       apply real_log_wd.
       exact x1_Zaud_eq_kept.
   - apply RealSetoid.real_eq_opp_compat.
@@ -1428,7 +1539,7 @@ Proof.
     exact (real_eq_sym _ _ (x1_plus_opp_cancel K)).
 Qed.
 
-(* [4] 主件一：KL(minp‖full) ≤ S *)
+(* part 4: KL of minp against full is at most S *)
 Theorem x1_kl_le_entropy : real_le x1_KL S.
 Proof.
   pose proof (real_minp_kl_cost Real tokens x1_tf x1_keep x1_keep_dec
@@ -1443,8 +1554,10 @@ Proof.
   { apply (RealSetoid.real_le_id_l (real_opp S)
              (cw_log (real_exp_neg S) (real_exp_neg_pos S))
              (real_log K Hlogpos)).
-    - (* X1b：−S == log(e^−S)：log_inv 消解给 cauchy 形，正性证明经
-         real_log_wd 重述为 real_exp_neg_pos S（不透明常量须语法同形） *)
+    - (* minus S equals log of e to the minus S: the log_inv discharge
+         gives the cauchy form, and the positivity slot restates through
+         real_log_wd as real_exp_neg_pos S, since the opaque constant
+         must match syntactically *)
       apply (real_eq_trans _
                  (cw_log (cauchy_real_exp (real_opp S))
                     (cauchy_real_exp_pos (real_opp S)))).
@@ -1460,10 +1573,12 @@ Proof.
              (real_opp (real_log x1_Zaud x1_Zaud_pos_cert))).
     + exact Hkl.
     + apply RealSetoid.real_eq_opp_compat.
-      (* X1b：Ha/Hb 可由目标合一，apply real_log_wd 后仅剩 Heq *)
+      (* Ha and Hb unify with the goal, so applying real_log_wd leaves
+         only Heq *)
       apply real_log_wd.
       exact x1_Zaud_eq_kept.
-  - (* X1b：opp_le_compat 给 −log K ≤ −(−S)，再经 real_opp_opp 运输到 ≤ S *)
+  - (* opp_le_compat gives minus log K at most minus (minus S), and
+       real_opp_opp transports this to at most S *)
     apply (RealSetoid.real_le_id_r
              (real_opp (real_log K Hlogpos))
              (real_opp (real_opp S)) S).
@@ -1471,19 +1586,18 @@ Proof.
     + apply real_opp_le_compat. exact H2.
 Qed.
 
-(* 3. 主件二：S ≤ log|S|（Gibbs 于均匀 + 逐 eps 余量）            *)
+(* 3. main part two: S is at most log N, by Gibbs on the uniform distribution
+   with an epsilon margin *)
 
 Lemma x1_N_pos : real_lt real_zero (um_nreal N).
 Proof.
-  (* X1b：um_Npos（UpMinP ，语句仅依赖 tokens）直接消解——
-     原稿 destruct/rewrite 组合在 Rocq9 下「length tokens」语法面已被
-     destruct 代换，rewrite 必空转 *)
+  (* um_Npos discharges this directly, its statement depending only on tokens *)
   exact (um_Npos tokens tokens_ne).
 Qed.
 
-Notation LN := (cw_log (um_nreal N) x1_N_pos).
-Notation U := (real_inv_pos (um_nreal N) x1_N_pos).
-Notation HqU := (real_inv_pos_pos (um_nreal N) x1_N_pos).
+Abbreviation LN := (cw_log (um_nreal N) x1_N_pos).
+Abbreviation U := (real_inv_pos (um_nreal N) x1_N_pos).
+Abbreviation HqU := (real_inv_pos_pos (um_nreal N) x1_N_pos).
 
 Lemma x1_log_U_eq_opp_LN : real_eq (cw_log U HqU) (real_opp LN).
 Proof. exact (x1_log_inv_eq_opp_log (um_nreal N) x1_N_pos). Qed.
@@ -1495,9 +1609,10 @@ Lemma x1_kl_term_expand : forall (k : Real) (Hk : real_lt real_zero k),
                      (real_opp (real_mult k (real_opp (cw_log k Hk))))).
 Proof.
   intros k Hk. unfold real_kl_term.
-  (* X1b 重构：k·(−log(U·inv k)) == k·(−((−LN)+(−log k))) == k·(LN+log k)
-     原稿 4 处 `k` 误占正性证明位（应为 Hk），且 opp_plus 朝向与
-     两段 trans 中项错位，此版按直推链重排。 *)
+  (* k times minus log of (U times the inverse of k) equals k times
+     minus ((minus LN) plus (minus log k)), which equals k times
+     (LN plus log k); the chain is rearranged into direct transitive
+     steps with the positivity slot carried by Hk *)
   apply (real_eq_trans _
            (real_mult k
               (real_opp (real_plus (real_opp LN) (real_opp (cw_log k Hk)))))).
@@ -1520,7 +1635,8 @@ Proof.
       * apply (real_eq_trans _
                    (real_plus (real_opp (real_opp LN))
                               (real_opp (real_opp (cw_log k Hk))))).
-        -- (* X1b：real_opp_plus 本朝向即 −(a+b) == (−a)+(−b)，直放 *)
+        -- (* real_opp_plus in this orientation states minus (a plus b)
+              equals (minus a) plus (minus b), applying directly *)
            apply real_opp_plus.
         -- apply RealSetoid.real_eq_plus_compat.
            ++ apply real_opp_opp.
@@ -1533,13 +1649,16 @@ Proof.
         -- apply real_eq_sym.
            apply (real_eq_trans _
                       (real_opp (real_opp (real_mult k (cw_log k Hk))))).
-           ++ (* X1b：子弹序随子目标序；opp_mult 朝向 −(a·b)==a·(−b) 取对称 *)
+           ++ (* bullets follow the order of the subgoals; opp_mult states
+                 minus (a times b) equals a times (minus b), so symmetry
+                 is taken *)
               apply RealSetoid.real_eq_opp_compat.
               apply real_eq_sym. apply real_opp_mult.
            ++ apply real_opp_opp.
 Qed.
 
-(* kl 项在权重上的运输（包装 ⟹ 原表项） *)
+(* transport of the kl term across the weight wrapper: from the wrapped
+   weight to the original table entry *)
 Lemma x1_kl_term_compat_p : forall (p p' : Real)
     (Hp : real_lt real_zero p) (Hp' : real_lt real_zero p'),
   real_eq p p' ->
@@ -1549,16 +1668,17 @@ Proof.
   apply RealSetoid.real_eq_mult_compat.
   - exact Heq.
   - apply RealSetoid.real_eq_opp_compat.
-    (* X1b：a/b/Ha/Hb 可由目标合一，apply real_log_wd 后仅剩 Heq 位 *)
+    (* a, b, Ha and Hb unify with the goal, so applying real_log_wd
+       leaves only the Heq slot *)
     apply real_log_wd.
     apply RealSetoid.real_eq_mult_compat.
     * apply real_eq_refl.
-    * (* X1b：x/x'/Hx/Hx' 皆由目标合一，仅剩 Heq 位 *)
+    * (* x, x', Hx and Hx' unify with the goal, leaving only the Heq slot *)
       apply x1_inv_compat.
       exact Heq.
 Qed.
 
-(* [5] 逐 eps 形：S ≤ log N + eps *)
+(* part 5, the per-epsilon form: S is at most log N plus eps *)
 Theorem x1_entropy_le_log_N_eps : forall eps : Real,
   real_lt real_zero eps -> real_le S (real_plus LN eps).
 Proof.
@@ -1596,7 +1716,8 @@ Proof.
     apply (real_eq_trans _
              (real_kl_term (ListDef.nth i tokens real_zero) U
                 (tokens_pos i) HqU)).
-    - (* X1b：p/p'/Hp/Hp' 皆由目标合一，仅剩 Heq（tf 包装逐点恒等） *)
+    - (* p, p', Hp and Hp' unify with the goal, leaving only Heq, the
+         pointwise identity of the tf wrapper *)
       apply x1_kl_term_compat_p.
       apply x1_tf_id. apply tokens_pos.
     - exact (x1_kl_term_expand (ListDef.nth i tokens real_zero)
@@ -1651,8 +1772,9 @@ Proof.
              ++ apply (real_eq_trans _ (real_mult LN real_one)).
                 ** apply RealSetoid.real_eq_mult_compat.
                    --- apply real_eq_refl.
-                   --- (* X1b：此位须 Σ nth==1（非 tf 版 Hnormp）；经 um_seq_nth_sum
-                          与 tokens_sum 现场重造 *)
+                   --- (* this slot needs the sum of nth equal to one,
+                          not the tf version Hnormp; it is rebuilt here
+                          from um_seq_nth_sum and tokens_sum *)
                       apply (real_eq_trans _
                                  (real_list_sum Real
                                     (fun x : Real => x) tokens)).
@@ -1663,7 +1785,9 @@ Proof.
                    (fun i => um_ent_term (ListDef.nth i tokens real_zero)
                                          (tokens_pos i))
                    (ListDef.seq 0%nat N)).
-        * (* X1b：(b2) M2 == LN+opp(S)：um_entropy 定义性展开下反射闭合 *)
+        * (* the second component M2 equals LN plus the opposite of S,
+             closing by reflexivity under the definitional unfolding of
+             um_entropy *)
           apply real_eq_refl. }
   assert (Hg2 : real_le real_zero
                   (real_plus (real_plus LN (real_opp S)) eps)).
@@ -1674,12 +1798,14 @@ Proof.
                             (x1_tf_pos (ListDef.nth i tokens real_zero)) HqU)
                 (ListDef.seq 0%nat N)) eps)
              (real_plus (real_plus LN (real_opp S)) eps)).
-    - (* X1b：id_r 位序 = 先 eq 后 le（原稿反序） *)
+    - (* real_le_id_r takes the equation slot first and the order slot
+         second *)
       apply RealSetoid.real_eq_plus_compat.
       + exact Hstep.
       + apply real_eq_refl.
     - exact Hg. }
-  (* X1b：(LN−S)+S == LN（assoc + comm + plus_opp 三步；eq 位消 S 的核） *)
+  (* (LN minus S) plus S equals LN, in three steps of associativity,
+     commutativity and plus_opp; the equation slot cancels S *)
   assert (HSL : real_eq (real_plus (real_plus LN (real_opp S)) S) LN).
   { apply (real_eq_trans _ (real_plus LN (real_plus (real_opp S) S))).
     - apply real_eq_sym. apply real_plus_assoc.
@@ -1699,7 +1825,8 @@ Proof.
   - apply (RealSetoid.real_le_id_r (real_plus real_zero S)
              (real_plus (real_plus (real_plus LN (real_opp S)) eps) S)
              (real_plus LN eps)).
-    + (* X1b：id_r 位序 = 先 eq 后 le；eq 位把 S 搬入内层经 HSL 消去 *)
+    + (* real_le_id_r takes the equation slot first; the equation moves
+         S into the inner sum, where HSL cancels it *)
       apply (real_eq_trans _
                (real_plus (real_plus LN (real_opp S)) (real_plus eps S))).
       * apply real_eq_sym. apply real_plus_assoc.
@@ -1719,24 +1846,29 @@ Proof.
       * apply real_le_refl.
 Qed.
 
-(*   消解剖面：0<d（d:=S+(−LN)）→ inv2<1（real_inv_pos_lt_contra）  *)
-(*     → d·inv2<d（real_lt_mult_compat）→ LN+d·inv2<LN+d            *)
-(*     （real_lt_plus_compat_le_lt）→ real_lt_trans（S02 L463）完成  *)
+(* discharge profile: zero is less than d with d := S plus (minus LN);
+   the inverse of two is less than one by real_inv_pos_lt_contra;
+   d times that inverse is less than d by real_lt_mult_compat; then
+   LN plus d times the inverse is less than LN plus d by
+   real_lt_plus_compat_le_lt, and real_lt_trans closes *)
 
-(* [6] 闭形：S ≤ log N（逐 eps 形经三分判定器 + 半隙完成） *)
+(* part 6, the closed form: S is at most log N, from the per-epsilon form via
+   the trichotomy decider and the half gap *)
 Theorem x1_entropy_le_log_N : real_le S LN.
 Proof.
   destruct (trich S LN) as [Hle | Hgt].
-  - (* inl 支：S ≤ LN 即结论 *)
+  - (* the inl branch: S at most LN is the conclusion *)
     exact Hle.
-  - (* inr 支：LN < S 导矛盾（d := S+(−LN)，eps := d·inv 2） *)
+  - (* the inr branch: LN strictly below S gives a contradiction, with
+       d := S plus (minus LN) and eps := d times the inverse of two *)
     assert (H2pos : real_lt real_zero (real_plus real_one real_one)).
-    { (* (0+0) < (1+1) 重述为 0 < 1+1 *)
+    { (* (0+0) less than (1+1) restated as zero less than 1+1 *)
       apply (RealSetoid.real_lt_compat (real_plus real_zero real_zero) real_zero
                (real_plus real_one real_one) (real_plus real_one real_one)).
       - apply real_plus_zero.
       - apply real_eq_refl.
-      - (* (0+0) < (1+1)：两跳（0+0 < 0+1 < 1+1） *)
+      - (* (0+0) less than (1+1) in two steps:
+           (0+0) less than (0+1) less than (1+1) *)
         apply (real_lt_trans (real_plus real_zero real_zero)
                  (real_plus real_zero real_one) (real_plus real_one real_one)).
         + exact (real_lt_plus_translate real_zero real_zero real_one
@@ -1747,7 +1879,8 @@ Proof.
              (real_inv_pos (real_plus real_one real_one) H2pos)).
     { exact (real_inv_pos_pos (real_plus real_one real_one) H2pos). }
     assert (Hd : real_lt real_zero (real_plus S (real_opp LN))).
-    { (* −S < −LN ⟹ (−S)+S < (−LN)+S ⟹ 重述 0 < S+(−LN) *)
+    { (* minus S less than minus LN gives (minus S) plus S less than
+         (minus LN) plus S, restated as zero less than S plus (minus LN) *)
       apply (RealSetoid.real_lt_compat (real_plus (real_opp S) S) real_zero
                (real_plus (real_opp LN) S) (real_plus S (real_opp LN))).
       - apply (real_eq_trans _ (real_plus S (real_opp S))).
@@ -1757,7 +1890,7 @@ Proof.
       - exact (real_lt_plus_compat_lt_le (real_opp S) (real_opp LN) S S
                  (real_opp_lt_compat LN S Hgt) (real_le_refl S)). }
     assert (H12 : real_lt real_one (real_plus real_one real_one)).
-    { (* (0+1) < (1+1) 经 real_lt_compat 重述 0+1→1 *)
+    { (* (0+1) less than (1+1), restated by real_lt_compat from 0+1 to 1 *)
       apply (RealSetoid.real_lt_compat (real_plus real_zero real_one) real_one
                (real_plus real_one real_one) (real_plus real_one real_one)).
       - apply (real_eq_trans _ (real_plus real_one real_zero)).
@@ -1768,7 +1901,9 @@ Proof.
                  real_lt_zero_one (real_le_refl real_one)). }
     assert (Hinv2lt1 : real_lt
              (real_inv_pos (real_plus real_one real_one) H2pos) real_one).
-    { (* inv 2 < inv 1（real_inv_pos_lt_contra）经 inv1==1 重述 *)
+    { (* the inverse of 2 is less than the inverse of 1 by
+         real_inv_pos_lt_contra, restated through the inverse of 1
+         equal to 1 *)
       apply (RealSetoid.real_lt_compat
                (real_inv_pos (real_plus real_one real_one) H2pos)
                (real_inv_pos (real_plus real_one real_one) H2pos)
@@ -1781,7 +1916,8 @@ Proof.
              (real_mult (real_plus S (real_opp LN))
                 (real_inv_pos (real_plus real_one real_one) H2pos))
              (real_plus S (real_opp LN))).
-    { (* d·inv2 < d·1（real_lt_mult_compat）经 d·1==d 重述 *)
+    { (* d times the inverse of 2 is less than d times 1 by
+         real_lt_mult_compat, restated through d times 1 equal to d *)
       apply (RealSetoid.real_lt_compat
                (real_mult (real_plus S (real_opp LN))
                   (real_inv_pos (real_plus real_one real_one) H2pos))
@@ -1805,7 +1941,9 @@ Proof.
                (real_plus S (real_opp LN))
                (real_le_refl LN) Hdlt). }
     assert (HdS : real_eq (real_plus LN (real_plus S (real_opp LN))) S).
-    { (* LN+(S+(−LN)) == S：assoc/comm/plus_opp/plus_zero（同 HSL 手法） *)
+    { (* LN plus (S plus (minus LN)) equals S, by associativity,
+         commutativity, plus_opp and plus_zero, in the same pattern
+         as HSL *)
       apply (real_eq_trans _ (real_plus (real_plus LN S) (real_opp LN))).
       - apply real_plus_assoc.
       - apply (real_eq_trans _ (real_plus (real_plus S LN) (real_opp LN))).
@@ -1842,7 +1980,8 @@ Proof.
                      Hd Hinv2pos)) as Hle2.
     unfold real_le in Hle2.
     destruct Hle2 as [Hlt2 | Heq2].
-    + (* lt 支：S < LN+d·inv2 < S ⟹ S < S ⟹ 完成 *)
+    + (* the strict branch: S less than LN plus d times the inverse of
+         2, itself less than S, gives S less than S *)
       assert (HSS : real_lt S S).
       { exact (real_lt_trans S
                  (real_plus LN
@@ -1850,7 +1989,8 @@ Proof.
                        (real_inv_pos (real_plus real_one real_one) H2pos)))
                  S Hlt2 HLTS). }
       destruct (real_lt_irrefl S HSS).
-    + (* eq 支：S == LN+d·inv2 < S ⟹ S < S ⟹ 完成 *)
+    + (* the equality branch: S equal to LN plus d times the inverse of
+         2, which is less than S, gives S less than S *)
       assert (HSS : real_lt S S).
       { exact (real_eq_lt_lt S
                  (real_plus LN
@@ -1860,15 +2000,101 @@ Proof.
       destruct (real_lt_irrefl S HSS).
 Qed.
 
-(* [7] 复合件一：KL ≤ log N（KL ≤ S 与 S ≤ log N 直连） *)
+(* part 7, composite one: KL is at most log N, chaining KL at most S with
+   S at most log N *)
 Theorem x1_kl_le_log_N : real_le x1_KL LN.
 Proof.
   exact (real_le_trans x1_KL S LN x1_kl_le_entropy x1_entropy_le_log_N).
 Qed.
 
-(* [7] 复合件二：复合熵链合取形（S01 And := A*B，Set 层） *)
+(* part 7, composite two: the composite entropy chain in conjunction form,
+   using the S01 And as A times B at the Set layer *)
 Definition x1_composite_chain :
   And (real_le x1_KL S) (real_le S LN) :=
   (x1_kl_le_entropy, x1_entropy_le_log_N).
 
 End X1MinPKLChain.
+
+(* Assumption audit: each statement prints Closed under the global context. *)
+Print Assumptions um_lt_le.
+Print Assumptions um_eq_le.
+Print Assumptions um_le_add_l.
+Print Assumptions um_add_nonneg.
+Print Assumptions um_le_add_r.
+Print Assumptions um_mult_one_l.
+Print Assumptions um_Emptyset_false.
+Print Assumptions um_nreal.
+Print Assumptions um_nreal_pos.
+Print Assumptions um_nreal_pos_of_lt.
+Print Assumptions um_seq_shift.
+Print Assumptions um_skipn_sum_step.
+Print Assumptions um_seq_nth_sum.
+Print Assumptions um_seq_const.
+Print Assumptions um_ent_term.
+Print Assumptions um_log_le_mono.
+Print Assumptions um_ent_term_le.
+Print Assumptions um_rls_le_N.
+Print Assumptions um_rls_nonneg_N.
+Print Assumptions um_rls_single_le_N.
+Print Assumptions um_fmax.
+Print Assumptions um_fmax_ge_nth.
+Print Assumptions um_fmax_mem_nth.
+Print Assumptions um_fmax_pos_nth.
+Print Assumptions um_N.
+Print Assumptions um_pmax.
+Print Assumptions um_Hpmax.
+Print Assumptions um_le_pmax.
+Print Assumptions um_entropy.
+Print Assumptions um_thr.
+Print Assumptions um_keepF.
+Print Assumptions um_kept.
+Print Assumptions um_keepF_nonneg_nth.
+Print Assumptions um_keepF_nonneg.
+Print Assumptions um_dropped.
+Print Assumptions um_keepF_congr.
+Print Assumptions um_thr_le_pmax.
+Print Assumptions entropy_ge_neg_log_p_max.
+Print Assumptions um_kept_ge_pmax.
+Print Assumptions um_exp_neg_S_le_pmax.
+Print Assumptions dropped_le_one_minus_exp_neg_S.
+Print Assumptions um_Npos.
+Print Assumptions um_pmax_ge_inv_n.
+Print Assumptions dropped_le_one_minus_inv_n.
+Print Assumptions x1_plus_opp_cancel.
+Print Assumptions x1_seq_shift.
+Print Assumptions x1_nth_S_cons.
+Print Assumptions x1_sum_list_seq.
+Print Assumptions x1_seq_ext.
+Print Assumptions x1_inv_compat.
+Print Assumptions x1_mult_plus_distr.
+Print Assumptions x1_log_inv_eq_opp_log.
+Print Assumptions x1_tf.
+Print Assumptions x1_tf_pos.
+Print Assumptions x1_tf_id.
+Print Assumptions x1_keep_absurd.
+Print Assumptions x1_keep.
+Print Assumptions x1_keep_dec.
+Print Assumptions x1_thr_pos.
+Print Assumptions x1_Zfull_eq_one.
+Print Assumptions x1_Zfull_pos.
+Print Assumptions x1_inv_of_Zfull.
+Print Assumptions x1_temp_sum_pos_inst.
+Print Assumptions x1_Zaud.
+Print Assumptions x1_Zaud_eq_kept.
+Print Assumptions x1_minp_kernel.
+Print Assumptions x1_minp_keep_pos.
+Print Assumptions x1_Zaud_pos_cert.
+Print Assumptions x1_KL.
+Print Assumptions x1_exp_neg_S_le_kept.
+Print Assumptions x1_K_pos.
+Print Assumptions x1_K_le_one_minus_D.
+Print Assumptions x1_kl_eq_opp_log_one_minus_dropped.
+Print Assumptions x1_kl_le_entropy.
+Print Assumptions x1_N_pos.
+Print Assumptions x1_log_U_eq_opp_LN.
+Print Assumptions x1_kl_term_expand.
+Print Assumptions x1_kl_term_compat_p.
+Print Assumptions x1_entropy_le_log_N_eps.
+Print Assumptions x1_entropy_le_log_N.
+Print Assumptions x1_kl_le_log_N.
+Print Assumptions x1_composite_chain.

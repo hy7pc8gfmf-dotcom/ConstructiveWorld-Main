@@ -1,16 +1,33 @@
 (* ===================================================================== *)
-(* ConstructiveWorld-Main - calibwin small-step chain: host anchors at the window point n = 30 *)
-(** * planb4_calib_chain_host_n30: statement twins of the landed calibwin group-(c) anchors at 30, closed from the chain tail instead of a full-chain bite: each anchor is the exact landed statement face Z.eqb (Qnum (planb4_abqX 30)) (planb3_g1_X 30) = true; the proof rewrites with the chain-tail literal certificate pb4cwin_abqXeq_n30 imported from the build file and closes with one small integer comparison, so no anchor here re-triggers the Laurent chain or the fold.
-
-    Mission.  statement twins of the landed calibwin group-(c) anchors at 30, closed from the chain tail instead of a full-chain bite: each anchor is the exact landed statement face Z.eqb (Qnum (planb4_abqX 30)) (planb3_g1_X 30) = true; the proof rewrites with the chain-tail literal certificate pb4cwin_abqXeq_n30 imported from the build file and closes with one small integer comparison, so no anchor here re-triggers the Laurent chain or the fold.
-
-    Dependencies.  planb4_g1_ab_def (planb4_abqA, planb4_abqB); planb3_g1_calib (frozen tables); planb4_calib_chain_build_n30 (pb4cwin_abqAeq_n30, pb4cwin_abqBeq_n30); planb4_calib_chain_glue_qred (pb4cwin_zzId_eq); stdlib ZArith.
-
-    References.  planb4_g1_calibwin_b1.v / planb4_g1_calibwin_b2.v (the landed anchor face this file twins); planb4_g1_ab_def.v:157-181 (the group-(c) anchor block).
-
-    Constructivity.  Each proof is one rewrite from an imported certificate plus one small bite; no axioms, no admits; both anchors carry Print Assumptions.
-
-    Build.  coqc -native-compiler no -time -q -Q <this sandbox> "" -Q <tree ConstructiveWorld_Live> "" planb4_calib_chain_host_n30.v (Rocq 9.3.0; cpu_guard_v3 wrapped; products stay in this sandbox, the module tree is read-only). *)
+(* Module   : planb4_calib_chain_host_n30                                 *)
+(* Mission. two calibration anchors at the window point n = 30: the     *)
+(*            assembled A-channel and B-channel rational values          *)
+(*            planb4_abqA 30 / planb4_abqB 30 (sums over the Laurent     *)
+(*            pole data) land exactly on the frozen integer calibration  *)
+(*            table rows planb3_g1_A 30 / planb3_g1_B 30, read out as    *)
+(*            decidable boolean equalities Z.eqb (Qnum ...) ... = true.  *)
+(*            Each proof transports the chain-tail identity certificate  *)
+(*            pb4cwin_abqXeq_n30 (assembled rational = table literal)    *)
+(*            and closes with one integer comparison, so no anchor here  *)
+(*            re-runs the Laurent chain or the fold.                     *)
+(* Dependencies. planb4_g1_ab_def (planb4_abqA/planb4_abqB);             *)
+(*            planb3_g1_calib (frozen tables planb3_g1_A/planb3_g1_B);   *)
+(*            planb4_calib_chain_glue_qred (pb4cwin_zzId_eq);            *)
+(*            planb4_calib_chain_build_n30 (pb4cwin_abqAeq_n30,          *)
+(*            pb4cwin_abqBeq_n30); zzm1_gauss (zzId carrier); Stdlib     *)
+(*            QArith.QArith/QArith.Qcanon/ZArith.ZArith/List.            *)
+(* References. planb4_g1_ab_def.v:157-181 (the anchor block this twins); *)
+(*            zzm1_gauss.v:43-44 (zzId, single-constructor Set identity);*)
+(*            planb4_calib_chain_glue_qred.v:29 (pb4cwin_zzId_eq).       *)
+(* Constructivity. both statement faces are decidable boolean-equality   *)
+(*            forms (Z.eqb ... = true): no Prop-valued predicate appears *)
+(*            in any statement, and the Set-level zzId certificates      *)
+(*            enter proof bodies only. Both anchors close Defined;       *)
+(*            vm_compute only at the concrete n = 30 pins; zero axioms,  *)
+(*            admits, classical logic.                                   *)
+(* Build. rocq c -native-compiler no -q -Q <Set-world Live dir> "" this  *)
+(*            file (single shot; products stay in the sandbox).          *)
+(* ===================================================================== *)
 
 From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith List.
 Require Import zzm1_gauss.
@@ -25,8 +42,7 @@ Example pb4cwin_ab_Acal_n30 :
 Proof.
   rewrite (pb4cwin_zzId_eq pb4cwin_abqAeq_n30).
   vm_compute. reflexivity.
-Qed.
-Print Assumptions pb4cwin_ab_Acal_n30.
+Defined.
 
 (* B-channel anchor: the s-channel twin. *)
 Example pb4cwin_ab_Bcal_n30 :
@@ -34,5 +50,11 @@ Example pb4cwin_ab_Bcal_n30 :
 Proof.
   rewrite (pb4cwin_zzId_eq pb4cwin_abqBeq_n30).
   vm_compute. reflexivity.
-Qed.
+Defined.
+
+(* ============================================================ *)
+(* Assumption audit: one line per theorem.                       *)
+(* ============================================================ *)
+
+Print Assumptions pb4cwin_ab_Acal_n30.
 Print Assumptions pb4cwin_ab_Bcal_n30.

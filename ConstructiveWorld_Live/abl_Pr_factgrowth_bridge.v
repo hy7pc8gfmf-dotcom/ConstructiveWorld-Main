@@ -1,216 +1,236 @@
-(* ============================================================ *)
-(* abl_Pr_factgrowth_bridge.v —— 素数域第 7 件：LW0FactGrowth 桥接件   *)
-(* 模块名：abl_Pr_factgrowth_bridge                                   *)
-(* 数学使命：同事塔 LW0FactGrowth（n! ≥ (n/2)^(n/2) 半数底幂下界＋      *)
-(*   (10/3)^n ≤ n! 双族压制，Q 层 QleT' 承载）跨线桥接进本地素数域，    *)
-(*   交付三组真使用：①增长 race 件 pfb_pow2_pred_le_fact——lw0 主定理   *)
-(*   使用出的底 2 版本本上界 2^(n-1) ≤ n!（n ≥ 8），并经换基恒等式       *)
-(*   pfb_pow2_double_eq（4^m == 2^{2m}，与本地 HansonLcm hl_pow4 的     *)
-(*   nat 层同型恒等式对拍）落下；②Bertrand 搜索器使用件 pfb_search_race  *)
-(*   ——DR 件 pbr_scan_some 的命中证把搜索器出口位 p（7 ≤ n 命中则       *)
-(*   8 ≤ p）馈入①，数值实例 pfb_search_race_10 以 DR 件实测命中         *)
-(*   pbr_search_10 = Some 11 导出 2^10 ≤ 11!，零 vm_compute 纯推导；    *)
-(*   ③对拍互哺件 pfb_lcm_interlock／pfb_binom8_interlock——本地 Hanson   *)
-(*   线（nat 层 L(n) ≤ n! 与 C(2n,n) ≤ 4^n）经公共地面件               *)
-(*   pfb_q_fact_eq_fact（q_fact n == lw0_q_of_nat (fact n)，两线阶乘     *)
-(*   在 Q 层判定同一）升到 lw0 阶乘所在的公共地面，n=8 单点两线同点      *)
-(*   互洽。此为登记在册的 Erdős 二项式系数路线解锁件：其核心引理         *)
-(*   （C(2n,n) 素数幂分析）所需 n! 增长界自此在本地可引。               *)
-(* 依赖清单：S02_CauchyComplete（QleT' 判定与双向桥）＋S03_QExp          *)
-(*   （q_fact/q_pow）＋LW0FactGrowth（桥接源，池内拷贝编译）＋           *)
-(*   HansonLcm（对拍件：hl_lcm_le_fact/hl_binom/hl_le_t 系，统一缓存    *)
-(*   根供）＋abl_Pr_bertrand（DR 件：pbr_scan_some/pbr_search_10，       *)
-(*   其依赖 abl_Pr_core_01/abl_Pr_enum_02 链编于 prime_bern 池）＋      *)
-(*   纯 Stdlib（QArith/Arith/Arith.Factorial/ZArith/Lia/Extraction）。   *)
-(* 对标：lw0_fact_lower_growth（同事原件主定理，本件只使用不重证）；      *)
-(*   HansonLcm hl_pow4/hl_central_binom_le/hl_lcm_le_fact（nat 层对拍   *)
-(*   线）；本地先例 pbr_scan_some（等式前提＋析取三分式使用形）。         *)
-(* 构造性注记：主语句面全部 Set 载体（QleT'），标题四件                  *)
-(*   （pfb_pow2_pred_le_fact／pfb_search_race／pfb_lcm_interlock／       *)
-(*   pfb_binom8_interlock）零悬置假设、零新立公理；等式前提位           *)
-(*   （pbr_search n = Some p）为 DR 件 pbr_scan_some 同型先例，属        *)
-(*   条件使用形；全件零 not／~／<> 记号、零经典逻辑、零承认；            *)
-(*   pfb_pow2_double_eq／pfb_q_of_nat_mul／pfb_q_fact_eq_fact 皆         *)
-(*   Qeq 定义层等式可提取；文末 Separate Extraction＋Print Assumptions   *)
-(*   取证面，Obj.magic 计数零为交付判据之一。                            *)
-(* 编译配方（链编次序：prime_bern 池三件先行，本池两件随后）：            *)
-(*   source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/       *)
-(*   env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 && cd <池> &&     *)
-(*   nice -19 rocq c -native-compiler no -Q                              *)
-(*   /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 ""*)
-(*   -Q ../prime_bern "" -Q . "" abl_Pr_factgrowth_bridge.v              *)
-(*   （LW0FactGrowth.v 以同配方去 ../prime_bern 段先编于本池。）          *)
-(* ============================================================ *)
-
+(* ========================================================================= *)
+(* Module   : abl_Pr_factgrowth_bridge                                       *)
+(* Mission. Rational-factorial growth bounds.  (1) Base-2 corollary        *)
+(*            2^(n-1) <= n! for n >= 8 from the half-base bound via the     *)
+(*            change of base 4^m = 2^(2m); (2) a consumer lemma feeding a   *)
+(*            prime-search hit p at n >= 7 into (1), plus the concrete      *)
+(*            2^10 <= 11! from the computed hit pbr_search 10 = Some 11;    *)
+(*            (3) Hanson interlocks: L(n) <= n!, C(8,4) <= 4^4 <= 8! on     *)
+(*            the common ground q_fact n.                                   *)
+(* Dependencies. S01_BaseRing (NatLe, NatLe_lift, NatLe_drop);              *)
+(*            S02_CauchyComplete (QleT', QeqT, two-way bridges,             *)
+(*            qeq_imp_qle); S03_QExp (q_fact, q_pow, q_pow_succ);           *)
+(*            LW0FactGrowth (lw0_q_of_nat family, lw0_q_fact_step,          *)
+(*            lw0_q_pow_mono_base, lw0_q_pow_le_succ_pow,                   *)
+(*            lw0_fact_lower_growth, lw0_pow_half_le_fact_double);          *)
+(*            HansonLcm; LW0LeibWindow (leiblw_Id, leiblw_eq_id);           *)
+(*            abl_Pr_bertrand; Stdlib QArith/Arith/Factorial/ZArith/Lia.    *)
+(* References. lw0_fact_lower_growth (used, not re-proved); hl_pow4 (nat    *)
+(*            twin of the change of base); pbr_scan_some (precedent).       *)
+(* Constructivity. Statement faces all Set-carried: conclusions QleT'/QeqT, *)
+(*            premises NatLe/leiblw_Id (boolean-reflection Id forms, no     *)
+(*            sigT anywhere): zero Prop statements; the hit premise         *)
+(*            carries the Set identity type (helper pfb_id_hit_eq,          *)
+(*            Defined). Proof bodies may use constructive Prop reasoning    *)
+(*            (Lia on nat); vm_compute only at concrete pins (QleT' 1       *)
+(*            (2#1), QleT' 0 (4#1), 4^4 <= fact 8). All Defined: no Qed,    *)
+(*            no axioms, no classical logic, no admits.                     *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" this file;    *)
+(*            all dependencies seeded in the same root.                     *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith.QArith Arith.Arith Arith.Factorial ZArith.ZArith Lia.
+Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 Require Import LW0FactGrowth.
 Require Import HansonLcm.
+Require Import LW0LeibWindow.
 Require Import abl_Pr_bertrand.
 
-(* ================= §1 公共地面件：nat 像与两线阶乘判定 ================= *)
+(* ============================================================ *)
+(* Section P0: common ground -- the rational image of nat and the    *)
+(*    pointwise agreement of the two factorial lines.                *)
+(* ============================================================ *)
 
-(* nat ≤ 的有理像提升（使用 lw0_q_of_nat_le_add）。 *)
-Lemma pfb_q_of_nat_le : forall a b : nat, (a <= b)%nat ->
+(* The rational image respects the Set-carried nat order. *)
+Lemma pfb_q_of_nat_le : forall a b : nat, NatLe a b ->
   QleT' (lw0_q_of_nat a) (lw0_q_of_nat b).
 Proof.
-  intros a b H.
+  intros a b H. pose proof (NatLe_drop a b H) as Hle.
   replace b with (a + (b - a))%nat by lia.
   apply lw0_q_of_nat_le_add.
-Qed.
+Defined.
 
-(* 有理像保乘：nat 乘入像 == 像相乘（Qeq 定义层等式）。 *)
+(* The image preserves multiplication: image(a*b) == image(a)*image(b)
+   at the definitional Qeq level, surfaced as the extractable QeqT. *)
 Lemma pfb_q_of_nat_mul : forall a b : nat,
-  lw0_q_of_nat (a * b)%nat == lw0_q_of_nat a * lw0_q_of_nat b.
+  QeqT (lw0_q_of_nat (a * b)%nat) (lw0_q_of_nat a * lw0_q_of_nat b).
 Proof.
-  intros a b. unfold lw0_q_of_nat, Qmult, Qeq.
+  intros a b. apply qeq_imp_qeqT.
+  unfold lw0_q_of_nat, Qmult, Qeq.
   cbn [Qnum Qden Z.mul Pos.mul].
   rewrite Nat2Z.inj_mul. reflexivity.
-Qed.
+Defined.
 
-(* 两线阶乘判定：Q 层 q_fact 与 nat 层 fact 的有理像逐点同一。
-   证明策略：lw0_q_fact_step 步进 × pfb_q_of_nat_mul 保乘 ×
-   fact (S n) = S n · fact n 的定义性展开，归纳闭合。 *)
-Lemma pfb_q_fact_eq_fact : forall n : nat, q_fact n == lw0_q_of_nat (fact n).
+(* The two factorial lines agree pointwise: q_fact n and the image of
+   the nat factorial evaluate identically in Q.  Induction closes the
+   step with the q_fact successor law and image multiplicativity. *)
+Lemma pfb_q_fact_eq_fact : forall n : nat, QeqT (q_fact n) (lw0_q_of_nat (fact n)).
 Proof.
   intro n. induction n as [| n IH].
-  - reflexivity.
-  - rewrite lw0_q_fact_step. rewrite IH.
-    rewrite <- pfb_q_of_nat_mul.
-    change (lw0_q_of_nat (S n * fact n)%nat) with (lw0_q_of_nat (fact (S n))).
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (lw0_q_fact_step n)).
+    rewrite (qeqT_imp_qeq _ _ IH).
+    rewrite <- (qeqT_imp_qeq _ _ (pfb_q_of_nat_mul (Datatypes.S n) (fact n))).
+    change (lw0_q_of_nat (Datatypes.S n * fact n)%nat)
+      with (lw0_q_of_nat (fact (Datatypes.S n))).
     reflexivity.
-Qed.
+Defined.
 
-(* ================= §2 增长 race：底 2 版本（lw0 主定理真使用） ============ *)
+(* ============================================================ *)
+(* Section P1: change of base and the base-2 growth corollary.       *)
+(* ============================================================ *)
 
-(* 换基恒等式：4^m == 2^{2m}（Q 层；与本地 HansonLcm hl_pow4 的 nat 层
-   4^n = 2^{2n} 对拍——同一恒等式两线各层各证）。 *)
+(* Change of base in Q: 4^m == 2^(2m).  Same identity as the nat-level *)
+(* hl_pow4 of HansonLcm, proved independently on this ground.          *)
 Lemma pfb_pow2_double_eq : forall m : nat,
-  q_pow (4 # 1)%Q m == q_pow (2 # 1)%Q (2 * m)%nat.
+  QeqT (q_pow (4 # 1)%Q m) (q_pow (2 # 1)%Q (2 * m)%nat).
 Proof.
-  intro m. induction m as [| m IH].
+  intro m. apply qeq_imp_qeqT.
+  induction m as [| m IH].
   - reflexivity.
-  - rewrite q_pow_succ.
+  - rewrite (qeqT_imp_qeq _ _ (q_pow_succ (4 # 1)%Q m)).
     replace (2 * Datatypes.S m)%nat
       with (Datatypes.S (Datatypes.S (2 * m)))%nat by lia.
-    rewrite !q_pow_succ. rewrite IH. ring.
-Qed.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (2 # 1)%Q (Datatypes.S (2 * m)))).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (2 # 1)%Q (2 * m))).
+    rewrite IH. ring.
+Defined.
 
-(** 增长 race 主件（lw0 真使用）：对每个 n ≥ 8，2^(n-1) ≤ n!。
-    证明策略：按 Nat.odd 分族——奇族 n = 2m+1：2^(n-1) = 2^{2m} == 4^m ≤
-    m^m（底单调，4 ≤ m）≤ n!（lw0_fact_lower_growth）；偶族 n = 2m：
-    2^(n-1) ≤ 2^{2m} == 4^m ≤ m^m ≤ (2m)!（lw0_pow_half_le_fact_double）。
-    全链每一环都是 lw0 增长界的使用位。 *)
-Lemma pfb_pow2_pred_le_fact : forall n : nat, (8 <= n)%nat ->
+(* Growth race, base-2 face: 2^(n-1) <= n! for every n >= 8.
+   Parity split through Nat.div2_odd.  Odd family n = 2m+1 with m >= 4:
+   2^(n-1) = 2^(2m) == 4^m <= m^m <= n!.  Even family n = 2m with m >= 4:
+   2^(n-1) <= 2^(2m) == 4^m <= m^m <= (2m)!.  Every rung is a use of the
+   half-base growth bound family. *)
+Lemma pfb_pow2_pred_le_fact : forall n : nat, NatLe 8 n ->
   QleT' (q_pow (2 # 1)%Q (Nat.pred n)) (q_fact n).
 Proof.
-  intros n Hn. pose proof (Nat.div2_odd n) as Hd.
+  intros n Hn. pose proof (NatLe_drop 8 n Hn) as Hle.
+  pose proof (Nat.div2_odd n) as Hd.
   destruct (Nat.odd n) eqn:Hodd.
-  - (* 奇数族：n = 2m+1，m ≥ 4。降 Qle 面后整链推理（lw0 同款工法）。 *)
+  - (* Odd family. *)
     cbn [Nat.b2n] in Hd. set (m := Nat.div2 n) in *.
     assert (Hm4 : (4 <= m)%nat) by lia.
     replace (Nat.pred n) with (2 * m)%nat by lia.
     apply Qle_to_QleT'.
-    rewrite <- pfb_pow2_double_eq.
+    rewrite <- (qeqT_imp_qeq _ _ (pfb_pow2_double_eq m)).
     apply (Qle_trans _ (q_pow (lw0_q_of_nat m) m)).
     + apply QleT'_to_Qle. apply lw0_q_pow_mono_base.
       * vm_compute. reflexivity.
-      * apply (pfb_q_of_nat_le 4 m). exact Hm4.
-    + (* lw0 主定理使用位：m^m ≤ n!（n = 2m+1 时 m = n/2 直取） *)
-      apply QleT'_to_Qle. exact (lw0_fact_lower_growth n).
-  - (* 偶数族：n = 2m，m ≥ 4。同法降 Qle 面。 *)
+      * apply (pfb_q_of_nat_le 4 m). apply NatLe_lift. lia.
+    + apply QleT'_to_Qle. exact (lw0_fact_lower_growth n).
+  - (* Even family. *)
     cbn [Nat.b2n] in Hd. rewrite Nat.add_0_r in Hd.
     set (m := Nat.div2 n) in *.
     assert (Hm4 : (4 <= m)%nat) by lia.
     replace n with (2 * m)%nat by lia.
-    apply Qle_to_QleT'.
-    apply (Qle_trans _ (q_pow (2 # 1)%Q (Datatypes.S (Nat.pred (2 * m))))).
-    + apply QleT'_to_Qle. apply lw0_q_pow_le_succ_pow. vm_compute. reflexivity.
+    apply (qleT'_trans _ (q_pow (2 # 1)%Q (Datatypes.S (Nat.pred (2 * m))))).
+    + apply lw0_q_pow_le_succ_pow. vm_compute. reflexivity.
     + replace (Datatypes.S (Nat.pred (2 * m)))%nat with (2 * m)%nat by lia.
+      apply Qle_to_QleT'.
+      rewrite <- (qeqT_imp_qeq _ _ (pfb_pow2_double_eq m)).
       apply (Qle_trans _ (q_pow (lw0_q_of_nat m) m)).
-      * rewrite <- pfb_pow2_double_eq.
-        apply QleT'_to_Qle. apply lw0_q_pow_mono_base.
+      * apply QleT'_to_Qle. apply lw0_q_pow_mono_base.
         -- vm_compute. reflexivity.
-        -- apply (pfb_q_of_nat_le 4 m). exact Hm4.
+        -- apply (pfb_q_of_nat_le 4 m). apply NatLe_lift. lia.
       * apply QleT'_to_Qle. exact (lw0_pow_half_le_fact_double m).
-Qed.
+Defined.
 
-(* lw0 线 n=8 对拍单点：4^4 ≤ 8!（lw0_fact_lower_growth 直取，与 §4
-   Hanson 线 n=8 单点同位配对——两线中项同为 4^4）。 *)
+(* Growth-bound points on the lw0 line: 4^4 <= 8! and 12^12 <= 24!,
+   both direct instances of the half-base bound (Nat.div2 8 = 4 and
+   Nat.div2 24 = 12 hold by computation). *)
 Lemma pfb_lw0_8_point : QleT' (q_pow (lw0_q_of_nat 4) 4) (q_fact 8).
-Proof. exact (lw0_fact_lower_growth 8). Qed.
+Proof. exact (lw0_fact_lower_growth 8). Defined.
 
-(* lw0 线 n=24 单点：12^12 ≤ 24!（Q 层 Z 二进制数值面，附加展点）。 *)
 Lemma pfb_lw0_24_point : QleT' (q_pow (lw0_q_of_nat 12) 12) (q_fact 24).
-Proof. exact (lw0_pow_half_le_fact_double 12). Qed.
+Proof. exact (lw0_pow_half_le_fact_double 12). Defined.
 
-(* ================= §3 Bertrand 搜索器使用件（真使用示范） ============== *)
+(* ============================================================ *)
+(* Section P2: prime-searcher exit-point consumption.                *)
+(* ============================================================ *)
 
-(** 搜索器出口位 race（条件使用形，DR 件 pbr_scan_some 同型先例）：
-    DR 件升扫搜索器 pbr_search n 命中 Some p 且 n ≥ 7 时，命中位 p ≥ 8
-    馈入增长 race 主件——lw0 增长界在素数域搜索器出口位的实例化。 *)
+(* The searcher-hit premise arrives as the Set identity type; this
+   bridge recovers the boolean-search equation in place (the single
+   constructor identifies the two sides definitionally). *)
+Definition pfb_id_hit_eq : forall n p : nat,
+  leiblw_Id (pbr_search n) (Some p) -> pbr_search n = Some p.
+Proof.
+  intros n p H. destruct H. reflexivity.
+Defined.
+
+(* Searcher exit-point race: if the window search at level n >= 7 hits
+   p, then 2^(p-1) <= p!.  The hit position satisfies n + 1 <= p by the
+   unconditional scan soundness, so p >= 8 feeds the base-2 corollary. *)
 Lemma pfb_search_race : forall n p : nat,
-  pbr_search n = Some p -> (7 <= n)%nat ->
+  leiblw_Id (pbr_search n) (Some p) -> NatLe 7 n ->
   QleT' (q_pow (2 # 1)%Q (Nat.pred p)) (q_fact p).
 Proof.
   intros n p Hhit Hn.
-  destruct (pbr_scan_some n n p Hhit) as [Hlt [Hle _]].
-  apply pfb_pow2_pred_le_fact. lia.
-Qed.
+  pose proof (NatLe_drop 7 n Hn) as H7.
+  pose proof (pfb_id_hit_eq n p Hhit) as Heq.
+  destruct (pbr_scan_some n n p Heq) as [H1 _].
+  apply pfb_pow2_pred_le_fact. apply NatLe_lift.
+  pose proof (NatLe_drop (Datatypes.S n) p H1). lia.
+Defined.
 
-(** 数值实例（零 vm_compute 纯推导）：DR 件实测命中 pbr_search 10 =
-    Some 11（pbr_search_10）经使用件导出 2^10 ≤ 11!。 *)
+(* Concrete instance by pure term-level inference: the computed hit
+   pbr_search 10 = Some 11 exports 2^10 <= 11!. *)
 Lemma pfb_search_race_10 : QleT' (q_pow (2 # 1)%Q 10) (q_fact 11).
 Proof.
-  apply (pfb_search_race 10 11 pbr_search_10). lia.
-Qed.
+  apply (pfb_search_race 10 11).
+  - apply leiblw_eq_id. exact pbr_search_10.
+  - apply NatLe_lift. lia.
+Defined.
 
-(* ================= §4 Hanson 对拍互哺件（两线增长界共地面） ============ *)
+(* ============================================================ *)
+(* Section P3: Hanson-line interlocks on the common ground.          *)
+(* ============================================================ *)
 
-(** 对拍主件：本地 Hanson 线 lcm 上界（nat 层 L(n) ≤ n!）经公共地面件
-    pfb_q_fact_eq_fact 升到 lw0 阶乘所在的 Q 层——两线增长界自此同点
-    （同一 q_fact n）互洽：lw0 线供 n! 下界，Hanson 线供 L(n) 上界。 *)
+(* The lcm upper bound L(n) <= n! lifted to the rational ground: the
+   two lines now share one carrier, lw0 supplying the lower bound and
+   Hanson the upper bound at the same q_fact n. *)
 Lemma pfb_lcm_interlock : forall n : nat,
   QleT' (lw0_q_of_nat (hl_lcm_upto n)) (q_fact n).
 Proof.
   intro n. apply Qle_to_QleT'.
-  rewrite (pfb_q_fact_eq_fact n).
-  apply QleT'_to_Qle.
-  apply pfb_q_of_nat_le. exact (hl_lcm_le_fact n).
-Qed.
+  rewrite (qeqT_imp_qeq _ _ (pfb_q_fact_eq_fact n)).
+  apply QleT'_to_Qle. apply pfb_q_of_nat_le. apply NatLe_lift.
+  exact (hl_le_t_to_le (hl_lcm_upto n) (fact n) (hl_lcm_le_fact n)).
+Defined.
 
-(** 对拍数值点（n=8 单点两线同点互洽）：Hanson 线 C(8,4) ≤ 4^4 ≤ 8!
-    （nat 层 hl_central_binom_le 4 ＋数值闭判定）升 Q 层，与 lw0 线单点
-    4^4 ≤ 8!（pfb_lw0_8_point）同点配对——两线中项同为 4^4。
-    数值判定注记：nat 层阶乘为一元载体，闭判定点取 8!（40320）而非
-    更大点位（24! 一元展开不可行），Q 层点位（pfb_lw0_24_point）不受此限。 *)
+(* Binomial point n = 8: C(8,4) <= 4^4 <= 8! lifted to the rational
+   ground, pairing with pfb_lw0_8_point whose middle term is the same
+   4^4.  The nat tail is a closed comparison at the concrete point. *)
 Lemma pfb_binom8_interlock : QleT' (lw0_q_of_nat (hl_binom 8 4)) (q_fact 8).
 Proof.
-  apply Qle_to_QleT'. rewrite (pfb_q_fact_eq_fact 8).
-  apply QleT'_to_Qle.
-  apply pfb_q_of_nat_le.
+  apply Qle_to_QleT'.
+  rewrite (qeqT_imp_qeq _ _ (pfb_q_fact_eq_fact 8)).
+  apply QleT'_to_Qle. apply pfb_q_of_nat_le. apply NatLe_lift.
   apply (Nat.le_trans (hl_binom 8 4) (4 ^ 4)%nat).
   - apply hl_le_t_to_le. exact (hl_central_binom_le 4).
   - vm_compute. lia.
-Qed.
+Defined.
 
-(* ================= §5 提取检验与公理面自审（取证面） ================== *)
-
-(* 提取检验：主语句族 Separate Extraction，提取产物 Obj.magic 计数零
-   为交付判据（复核报告附 grep 取证）。 *)
+(* ============================================================ *)
+(* Section P4: extraction unit and assumption audit.                 *)
+(* ============================================================ *)
 
 From Stdlib Require Import Extraction.
-Separate Extraction pfb_pow2_double_eq pfb_q_fact_eq_fact
-  pfb_pow2_pred_le_fact pfb_search_race pfb_search_race_10
-  pfb_lcm_interlock pfb_binom8_interlock pfb_lw0_8_point pfb_lw0_24_point.
+Separate Extraction pfb_q_of_nat_mul pfb_q_fact_eq_fact
+  pfb_pow2_double_eq pfb_pow2_pred_le_fact pfb_lw0_8_point
+  pfb_lw0_24_point pfb_id_hit_eq pfb_search_race pfb_search_race_10
+  pfb_lcm_interlock pfb_binom8_interlock.
 
-Print Assumptions pfb_pow2_double_eq.
+Print Assumptions pfb_q_of_nat_le.
+Print Assumptions pfb_q_of_nat_mul.
 Print Assumptions pfb_q_fact_eq_fact.
+Print Assumptions pfb_pow2_double_eq.
 Print Assumptions pfb_pow2_pred_le_fact.
+Print Assumptions pfb_lw0_8_point.
+Print Assumptions pfb_lw0_24_point.
+Print Assumptions pfb_id_hit_eq.
 Print Assumptions pfb_search_race.
 Print Assumptions pfb_search_race_10.
 Print Assumptions pfb_lcm_interlock.
 Print Assumptions pfb_binom8_interlock.
-Print Assumptions pfb_lw0_8_point.
-Print Assumptions pfb_lw0_24_point.

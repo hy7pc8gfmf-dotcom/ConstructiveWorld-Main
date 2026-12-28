@@ -406,17 +406,17 @@ Qed.
 
 (* ============================================================ *)
 (* §3 全显式实例参形——供 UpReqDist Section ReqFEP 出节位使用                    *)
-(*   出节后前提实参形 = @lt/@req/@log/@req_minus 全带实例参；                   *)
+(*   类无类型参：@lt/@req/@log 仅带实例参，req_minus 无实例参（R:=Real）；      *)
 (*   本件全显式重述主件，使用面逐参代入免推参。                                 *)
 (* ============================================================ *)
 
 Lemma ydle_dist_log_eq_linear_ex :
   forall (x : Real)
-         (Hx : @lt Real RealEnhancedReal (@zero Real RealEnhancedReal) x),
-    @req Real RealEnhancedReal
-         (@log Real RealEnhancedReal x Hx)
-         (@req_minus Real RealEnhancedReal x (@one Real RealEnhancedReal)) ->
-    @req Real RealEnhancedReal x (@one Real RealEnhancedReal).
+         (Hx : @lt RealEnhancedReal (@zero RealEnhancedReal) x),
+    @req RealEnhancedReal
+         (@log RealEnhancedReal x Hx)
+         (req_minus x (@one RealEnhancedReal)) ->
+    @req RealEnhancedReal x (@one RealEnhancedReal).
 Proof.
   intros x Hx Heqlin.
   exact (ydle_dist_log_eq_linear x Hx Heqlin).
@@ -793,7 +793,9 @@ Lemma gqc_notin_ft : InT false (true :: nil) -> Empty_set.
 Proof. intro Hin. now inversion Hin. Qed.
 
 Definition gqc_Hnd : UpGRPO219.nodup_g gqc_Group gqc_enum :=
-  (gqc_notin_tf, (gqc_InT_nil_empty false, tt)).
+  UpGRPO219.ndg_cons gqc_Group true (false :: nil) gqc_notin_tf
+    (UpGRPO219.ndg_cons gqc_Group false nil (gqc_InT_nil_empty false)
+       (UpGRPO219.ndg_nil gqc_Group)).
 
 (* ===== §7 封装证书（前提组封装记录型：仿 S17 keep_dec 实例先例） ===== *)
 (* 前提序＝源模块声明序（Group/group_enum/group_cover/grp_eq_dec/          *)
@@ -2305,7 +2307,7 @@ Proof.
   apply Qle_to_QleT'.
   apply (Qle_trans _ 0).
   - exact (QleT'_to_Qle _ _ HB).
-  - apply (Qle_of_nat 0 (t + 1)). clear Ht. induction t as [| t IHt]. + apply le_S. apply le_n. + apply le_S. exact IHt.
+  - apply QleT'_to_Qle. apply (Qle_of_nat 0 (t + 1)). clear Ht. induction t as [| t IHt]. + apply le_S. apply le_n. + apply le_S. exact IHt.
 Qed.
 
 (* ============================================================ *)
@@ -2322,8 +2324,8 @@ Corollary sb0_arch_geom_zero_merge : forall B : Q,
 Proof.
   intros B HBpos HBneg.
   apply (sb0_arch_geom_degen B).
-  apply Qle_to_QleT'.
   apply qeq_le.
+  apply qeq_imp_qeqT.
   assert (HBeq : B == 0).
   { apply Qle_antisym.
     - exact (QleT'_to_Qle _ _ HBneg).
@@ -2394,7 +2396,8 @@ Proof.
   exists O.
   intros m n Hm Hn.
   apply (qltT_eq_compat_l 0 (Qabs (c - c))).
-  - apply Qeq_sym. apply q_abs_self_zero.
+  - apply (qeq_imp_qeqT 0 (Qabs (c - c))). apply Qeq_sym.
+    apply qeqT_imp_qeq. apply q_abs_self_zero.
   - apply (qltT_div_pos eps (2 * C)).
     + exact Heps.
     + apply Qlt_to_QltT.
@@ -2413,12 +2416,19 @@ Proof.
   intros m n Hm Hn.
   change (sin_partial m (projT1 real_zero m)) with (sin_partial m 0).
   change (sin_partial n (projT1 real_zero n)) with (sin_partial n 0).
+  assert (Hz1 : sin_partial m 0 == 0).
+  { apply qeqT_imp_qeq. apply sc_sin_partial_zero. }
+  assert (Hz2 : sin_partial n 0 == 0).
+  { apply qeqT_imp_qeq. apply sc_sin_partial_zero. }
   assert (H1 : sin_partial m 0 - sin_partial n 0 == 0).
-  { rewrite (sc_sin_partial_zero m). rewrite (sc_sin_partial_zero n). ring. }
+  { rewrite Hz1. rewrite Hz2. ring. }
   apply Qlt_to_QltT.
   apply (Qle_lt_trans _ 0 _).
-  - apply qeq_le.
-    apply (Qabs_wd (sin_partial m 0 - sin_partial n 0) 0). exact H1.
+  - apply QleT'_to_Qle.
+    apply qeq_le.
+    apply qeq_imp_qeqT.
+    apply (Qabs_wd (sin_partial m 0 - sin_partial n 0) 0).
+    exact H1.
   - apply QltT_to_Qlt. exact Heps.
 Qed.
 
@@ -2432,12 +2442,19 @@ Proof.
   intros m n Hm Hn.
   change (cos_partial m (projT1 real_zero m)) with (cos_partial m 0).
   change (cos_partial n (projT1 real_zero n)) with (cos_partial n 0).
+  assert (Hz1 : cos_partial m 0 == 1).
+  { apply qeqT_imp_qeq. apply sc_cos_partial_one. }
+  assert (Hz2 : cos_partial n 0 == 1).
+  { apply qeqT_imp_qeq. apply sc_cos_partial_one. }
   assert (H1 : cos_partial m 0 - cos_partial n 0 == 0).
-  { rewrite (sc_cos_partial_one m). rewrite (sc_cos_partial_one n). ring. }
+  { rewrite Hz1. rewrite Hz2. ring. }
   apply Qlt_to_QltT.
   apply (Qle_lt_trans _ 0 _).
-  - apply qeq_le.
-    apply (Qabs_wd (cos_partial m 0 - cos_partial n 0) 0). exact H1.
+  - apply QleT'_to_Qle.
+    apply qeq_le.
+    apply qeq_imp_qeqT.
+    apply (Qabs_wd (cos_partial m 0 - cos_partial n 0) 0).
+    exact H1.
   - apply QltT_to_Qlt. exact Heps.
 Qed.
 
@@ -2916,7 +2933,7 @@ Proof.
            (1#(Pos.of_succ_nat (Datatypes.S (uabS4b_arch_N u) + 1)))
            (1 / (Z.of_nat (Datatypes.S (uabS4b_arch_N u) + 2) # 1))
            u
-           (Qeq_sym _ _ Hstep)).
+           (qeq_imp_qeqT _ _ (Qeq_sym _ _ Hstep))).
   apply (qleT'_ltT_ltT
            (1#(Pos.of_succ_nat (Datatypes.S (uabS4b_arch_N u) + 1)))
            (1#(Pos.of_succ_nat (uabS4b_arch_N u)))
@@ -2953,7 +2970,9 @@ Proof.
                         (Qabs (1#(Pos.of_succ_nat (uabS4b_arch_N u))))).
   { apply Qle_to_QleT'.
     apply (Qle_trans _ (1#(Pos.of_succ_nat (Datatypes.S (uabS4b_arch_N u) + 1)))).
-    - apply qeq_le.
+    - apply QleT'_to_Qle.
+      apply qeq_le.
+      apply qeq_imp_qeqT.
       apply (Qeq_trans _ (Qabs (1#(Pos.of_succ_nat (Datatypes.S (uabS4b_arch_N u) + 1))))).
       + apply Qabs_wd.
         assert (Hzk1 : 1 / (Z.of_nat (Datatypes.S (uabS4b_arch_N u) + 2) # 1)
@@ -2966,7 +2985,9 @@ Proof.
       + apply Qabs_pos. apply uabS4b_null_nonneg.
     - apply (Qle_trans _ (1#(Pos.of_succ_nat (uabS4b_arch_N u)))).
       + apply uabS4b_null_mono. generalize (uabS4b_arch_N u) as n. intro n. apply le_S. induction n as [| n IHn]. * apply le_S. apply le_n. * apply le_n_S. exact IHn.
-      + apply qeq_le.
+      + apply QleT'_to_Qle.
+        apply qeq_le.
+        apply qeq_imp_qeqT.
         apply (Qeq_sym (Qabs (1#(Pos.of_succ_nat (uabS4b_arch_N u))))
                        (1#(Pos.of_succ_nat (uabS4b_arch_N u)))).
         apply Qabs_pos. apply uabS4b_null_nonneg. }
@@ -2993,8 +3014,7 @@ Proof.
   { apply Qlt_to_QltT. unfold Qdiv.
     apply (Qmult_lt_0_compat eps (Qinv lp_four)).
     - apply QltT_to_Qlt. exact Hep.
-    - apply Qinv_lt_0_compat. exact sc_lp_four_pos. }
-  apply Qlt_to_QltT.
+    - apply Qinv_lt_0_compat. apply QltT_to_Qlt. exact sc_lp_four_pos. }
   apply (sc_lp_four_arch_lt eps (Datatypes.S (uabS4b_arch_N (eps / lp_four)))).
   - exact (QltT_to_Qlt _ _ Hep).
   - apply QltT_to_Qlt. apply (qfd_arch_inv_core (eps / lp_four) Hq4).
@@ -3041,7 +3061,7 @@ Definition ucl_harm_seq : nat -> Real := fun n => real_const (ucl_harm n).
 
 (* 基件一：正性——由 q_arch_inv_pos 经 ucl_harm 定义展开直接推得 *)
 Lemma ucl_harm_pos : forall n : nat, Qlt 0 (ucl_harm n).
-Proof. intro n. exact (q_arch_inv_pos n). Qed.
+Proof. intro n. apply QltT_to_Qlt. exact (q_arch_inv_pos n). Qed.
 
 (* 基件二：单调（n ≤ m ⟹ 1/(m+2) ≤ 1/(n+2)，分母增大则值减小；
    n < m 情形循 q_arch_inv_mono 的 Qinv_lt_contravar 链得严格不等） *)
@@ -3079,7 +3099,8 @@ Lemma ucl_harm_diff_abs_lt : forall (a b e : Q),
   Qlt 0 e -> Qle 0 a -> Qle 0 b -> Qlt a e -> Qlt b e -> Qlt (Qabs (a - b)) e.
 Proof.
   intros a b e He Hap Hbp Hae Hbe.
-  apply (q_abs_lt_two_sided (a - b) e He).
+  apply QltT_to_Qlt.
+  apply (q_abs_lt_two_sided (a - b) e (Qlt_to_QltT _ _ He)).
   - (* −e < a − b：−e < −b（Qopp_lt_compat 反号）＋ −b ≤ −b + a（Qplus_le_compat） *)
     assert (H1 : Qlt (- e) (- b)) by (apply Qopp_lt_compat; exact Hbe).
     assert (H2 : Qle ((- b) + 0) ((- b) + a)).
@@ -3088,7 +3109,7 @@ Proof.
       - exact Hap. }
     setoid_replace ((- b) + 0) with (- b) in H2 by ring.
     setoid_replace ((- b) + a) with (a - b) in H2 by ring.
-    exact (Qlt_le_trans (- e) (- b) (a - b) H1 H2).
+    exact (Qlt_to_QltT _ _ (Qlt_le_trans (- e) (- b) (a - b) H1 H2)).
   - (* a − b < e：a − b = a + (−b) ≤ a + 0（Qplus_le_compat，−b ≤ 0）< e *)
     assert (H3 : Qle ((- b) + 0) ((- b) + b)).
     { apply (Qplus_le_compat (- b) (- b) 0 b).
@@ -3102,7 +3123,7 @@ Proof.
       - exact H3. }
     setoid_replace (a + (- b)) with (a - b) in H4 by ring.
     setoid_replace (a + 0) with a in H4 by ring.
-    exact (Qle_lt_trans (a - b) a e H4 Hae).
+    exact (Qlt_to_QltT _ _ (Qle_lt_trans (a - b) a e H4 Hae)).
 Qed.
 
 (* A. 双柯西条件的实例化：real_cauchy_complete 前提所要求的实值双柯西条件
@@ -3122,13 +3143,13 @@ Proof.
     - simpl. apply QltT_to_Qlt. exact Heps. }
   assert (Hepsq : Qlt 0 eps) by (apply QltT_to_Qlt; exact Heps).
   assert (Heps2q : Qlt 0 (eps / 2)) by (apply QltT_to_Qlt; exact Heps2).
-  destruct (q_arch_inv (eps / 2)%Q Heps2q) as [N0 HN0].
+  destruct (q_arch_inv (eps / 2)%Q Heps2) as [N0 HN0].
   exists N0.
   intros m n Hm Hn.
   assert (Hmb : Qlt (ucl_harm m) (eps / 2)%Q)
-    by (apply (ucl_harm_tail_lt (eps / 2)%Q N0 m Hm HN0)).
+    by (apply (ucl_harm_tail_lt (eps / 2)%Q N0 m Hm (QltT_to_Qlt _ _ HN0))).
   assert (Hnb : Qlt (ucl_harm n) (eps / 2)%Q)
-    by (apply (ucl_harm_tail_lt (eps / 2)%Q N0 n Hn HN0)).
+    by (apply (ucl_harm_tail_lt (eps / 2)%Q N0 n Hn (QltT_to_Qlt _ _ HN0))).
   assert (Hmpos : Qle 0 (ucl_harm m)) by (apply Qlt_le_weak; apply ucl_harm_pos).
   assert (Hnpos : Qle 0 (ucl_harm n)) by (apply Qlt_le_weak; apply ucl_harm_pos).
   assert (Habs : Qlt (Qabs (ucl_harm m - ucl_harm n)) (eps / 2)%Q)
@@ -3148,7 +3169,9 @@ Proof.
       apply Qlt_to_QltT.
       setoid_replace (eps - (ucl_harm m - ucl_harm n))
         with ((ucl_harm n - ucl_harm m) + eps) by ring.
-      exact (q_bound_eps_half (ucl_harm n - ucl_harm m) eps Hepsq Habs2).
+      exact (QltT_to_Qlt _ _
+           (q_bound_eps_half (ucl_harm n - ucl_harm m) eps Heps
+              (Qlt_to_QltT _ _ Habs2))).
   - (* 反向：对称（m、n 互换）⟹ q_bound_eps_half *)
     exists (eps / 2)%Q. split.
     + exact Heps2.
@@ -3159,7 +3182,9 @@ Proof.
       apply Qlt_to_QltT.
       setoid_replace (eps - (ucl_harm n - ucl_harm m))
         with ((ucl_harm m - ucl_harm n) + eps) by ring.
-      exact (q_bound_eps_half (ucl_harm m - ucl_harm n) eps Hepsq Habs).
+      exact (QltT_to_Qlt _ _
+           (q_bound_eps_half (ucl_harm m - ucl_harm n) eps Heps
+              (Qlt_to_QltT _ _ Habs))).
 Qed.
 
 (* B. 完备性的实际使用：real_cauchy_complete（Bishop 正则化、零自由变元）
@@ -3179,11 +3204,11 @@ Proof.
     - simpl. apply QltT_to_Qlt. exact Heps. }
   assert (Hepsq : Qlt 0 eps) by (apply QltT_to_Qlt; exact Heps).
   assert (Heps2q : Qlt 0 (eps / 2)) by (apply QltT_to_Qlt; exact Heps2).
-  destruct (q_arch_inv (eps / 2)%Q Heps2q) as [N0 HN0].
+  destruct (q_arch_inv (eps / 2)%Q Heps2) as [N0 HN0].
   exists N0.
   intros n Hn.
   assert (Hnb : Qlt (ucl_harm n) (eps / 2)%Q)
-    by (apply (ucl_harm_tail_lt (eps / 2)%Q N0 n Hn HN0)).
+    by (apply (ucl_harm_tail_lt (eps / 2)%Q N0 n Hn (QltT_to_Qlt _ _ HN0))).
   assert (Hnpos : Qle 0 (ucl_harm n)) by (apply Qlt_le_weak; apply ucl_harm_pos).
   assert (HabsC : Qlt (Qabs (ucl_harm n - 0)) (eps / 2)%Q)
     by (apply (ucl_harm_diff_abs_lt (ucl_harm n) 0 (eps / 2)%Q
@@ -3200,7 +3225,9 @@ Proof.
       change (projT1 (real_plus (real_const 0) (real_const eps)) k) with (0 + eps)%Q.
       apply Qlt_to_QltT.
       setoid_replace ((0 + eps) - ucl_harm n) with ((0 - ucl_harm n) + eps) by ring.
-      exact (q_bound_eps_half (0 - ucl_harm n) eps Hepsq HabsC2).
+      exact (QltT_to_Qlt _ _
+           (q_bound_eps_half (0 - ucl_harm n) eps Heps
+              (Qlt_to_QltT _ _ HabsC2))).
   - (* 反向：x − (0 + −eps) == (x − 0) + eps（ring）⟹ q_bound_eps_half *)
     exists (eps / 2)%Q. split.
     + exact Heps2.
@@ -3211,7 +3238,9 @@ Proof.
       apply Qlt_to_QltT.
       setoid_replace (ucl_harm n - (0 + - eps))
         with ((ucl_harm n - 0) + eps) by ring.
-      exact (q_bound_eps_half (ucl_harm n - 0) eps Hepsq HabsC).
+      exact (QltT_to_Qlt _ _
+           (q_bound_eps_half (ucl_harm n - 0) eps Heps
+              (Qlt_to_QltT _ _ HabsC))).
 Qed.
 
 (* D. 唯一性：real_lim_unique 将 ucl_harm_complete 的抽象正则化对角线极限
@@ -3272,9 +3301,9 @@ Proof.
     assert (Hpt : projT1 (real_plus b c) n - projT1 (real_plus a c) n
                   == projT1 b n - projT1 a n).
     { assert (Ha : projT1 (real_plus a c) n == projT1 a n + projT1 c n)
-        by (apply real_plus_proj).
+        by (apply qeqT_imp_qeq; apply real_plus_proj).
       assert (Hb : projT1 (real_plus b c) n == projT1 b n + projT1 c n)
-        by (apply real_plus_proj).
+        by (apply qeqT_imp_qeq; apply real_plus_proj).
       rewrite Hb, Ha. field.
     }
     assert (Hcmp : Qcompare eps (projT1 (real_plus b c) n - projT1 (real_plus a c) n)
@@ -3296,7 +3325,7 @@ Proof.
     assert (Hpt : projT1 (real_plus real_one z) n - projT1 z n
                   == projT1 real_one n - projT1 real_zero n).
     { assert (Hp : projT1 (real_plus real_one z) n == projT1 real_one n + projT1 z n)
-        by (apply real_plus_proj).
+        by (apply qeqT_imp_qeq; apply real_plus_proj).
       assert (H1v : projT1 real_one n == 1%Q) by reflexivity.
       assert (H0v : projT1 real_zero n == 0%Q) by reflexivity.
       rewrite Hp, H1v, H0v. field.
@@ -3486,6 +3515,7 @@ Qed.
 Lemma mte_const_ext : forall c d : Q, c == d -> real_eq (real_const c) (real_const d).
 Proof.
   intros c d Hcd. apply real_eq_of_zero_diff. intro k.
+  apply qeq_imp_qeqT.
   assert (H1 : projT1 (real_const c) k == c) by (unfold real_const; reflexivity).
   assert (H2 : projT1 (real_const d) k == d) by (unfold real_const; reflexivity).
   rewrite H1, H2.
@@ -3500,9 +3530,10 @@ Lemma mte_const_plus : forall c d : Q,
   real_eq (real_plus (real_const c) (real_const d)) (real_const (c + d)%Q).
 Proof.
   intros c d. apply real_eq_of_zero_diff. intro k.
+  apply qeq_imp_qeqT.
   assert (H1 : projT1 (real_plus (real_const c) (real_const d)) k
                == projT1 (real_const c) k + projT1 (real_const d) k)
-    by (apply real_plus_proj).
+    by (apply qeqT_imp_qeq; apply real_plus_proj).
   rewrite H1.
   assert (H2 : projT1 (real_const c) k == c) by (unfold real_const; reflexivity).
   assert (H3 : projT1 (real_const d) k == d) by (unfold real_const; reflexivity).
@@ -3517,6 +3548,7 @@ Lemma mte_nat_const_eq : forall n : nat,
 Proof.
   intro n. induction n as [| n IH].
   - apply real_eq_of_zero_diff. intro k.
+    apply qeq_imp_qeqT.
     assert (H1 : projT1 (mte_nat_to_R 0) k == 0%Q) by reflexivity.
     assert (H2 : projT1 (real_const (Z.of_nat 0 # 1)%Q) k == (Z.of_nat 0 # 1)%Q)
       by (unfold real_const; reflexivity).
@@ -3539,6 +3571,7 @@ Proof.
                        (real_const (Z.of_nat n # 1)%Q)
                        (real_const (1#1)%Q) (real_const (Z.of_nat n # 1)%Q)).
            ++ apply real_eq_of_zero_diff. intro k.
+              apply qeq_imp_qeqT.
               assert (Ha : projT1 (real_const (1#1)%Q) k == (1#1)%Q)
                 by (unfold real_const; reflexivity).
               assert (Hb1 : projT1 real_one k == 1%Q) by reflexivity.
@@ -4087,6 +4120,7 @@ Require Import UpReqIterGeomRate.
 Require Import UpReqMixLogB.
 Require Import UpTVDoeblin.
 Require Import UpReqMixingTime.
+Require Import UpAblMetaEngine_rap.
 
 (* ============================================================ *)
 (* §1 率代数接口（件①）——可算法化率形的充分条件刻画                        *)
@@ -4266,13 +4300,17 @@ Proof.
     { apply Qlt_le_weak.
       apply (Qle_lt_trans v ((v * Qinv wb) * wb)
                ((Z.of_nat nA # 1) * wb)).
-      - apply qeq_le. apply mixb_qeq_sym.
+      - apply QleT'_to_Qle.
+        apply qeq_le.
+        apply qeq_imp_qeqT.
+        apply mixb_qeq_sym.
         exact (mixb_qmul_inv_cancel v wb Hwbpos).
       - exact (Qmult_lt_compat_r (v * Qinv wb) (Z.of_nat nA # 1) wb
                  Hwbpos Hqarch). }
     assert (HpassnA : mixb_qtest (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA
                       = true).
-    { apply (mixb_window_test_true (1 - mixb_mu epsK) v (epsB * (1 # 2))
+    { assert (Hnge2q : (2 <= nA)%nat) by exact (NatLe_drop 2 nA Hnge2).
+      apply (mixb_window_test_true (1 - mixb_mu epsK) v (epsB * (1 # 2))
                nA Hk0 Hk0lt Hv0 Hb0); [ lia | exact Hwin ]. }
     exact (existT _ nA HpassnA).
   - (* Real 语义桥：测试真值 ⟹ κ^n·A < B（mixb 回传链） *)
@@ -4684,16 +4722,22 @@ Lemma mqd_bernoulli_lower : forall (x : Q) (n : nat),
   Qle (1 - mixe_qofnat n * x) (mqd_pow (1 - x) n).
 Proof.
   intros x n Hx0 Hx1.
-  assert (Hmx : Qle 0 (1 - x)) by exact (mixe_sub_nonneg x Hx1).
+  assert (Hmx : Qle 0 (1 - x))
+    by exact (QleT'_to_Qle 0 (1 - x) (mixe_sub_nonneg x Hx1)).
   induction n as [| n IH].
-  - apply (mixe_qle_eq_l (1 - mixe_qofnat 0 * x) 1 1).
+  - apply QleT'_to_Qle.
+    apply (mixe_qle_eq_l (1 - mixe_qofnat 0 * x) 1 1).
     + change (mixe_qofnat 0) with 0%Q. ring.
     + apply Qle_refl.
   - cbn [mqd_pow].
-    assert (Hk0 : Qle 0 (mixe_qofnat n)) by exact (mixe_qofnat_nonneg n).
+    assert (Hk0 : Qle 0 (mixe_qofnat n))
+      by exact (QleT'_to_Qle _ _ (mixe_qofnat_nonneg n)).
     assert (Hxx : Qle 0 (mixe_qofnat n * x * x))
-      by exact (mixe_qmult_nonneg (mixe_qofnat n * x) x
-                  (mixe_qmult_nonneg (mixe_qofnat n) x Hk0 Hx0) Hx0).
+      by exact (QleT'_to_Qle _ _
+            (mixe_qmult_nonneg (mixe_qofnat n * x) x
+               (QleT'_to_Qle _ _
+                  (mixe_qmult_nonneg (mixe_qofnat n) x Hk0 Hx0))
+               Hx0)).
     (* 链：A ≤ A + k·x² == (1−x)·(1−k·x) ≤ (1−x)·(1−x)^n *)
     assert (Hstep1 : Qle (1 - (1 + mixe_qofnat n) * x)
                          ((1 - (1 + mixe_qofnat n) * x)
@@ -4704,11 +4748,13 @@ Proof.
                      == ((1 - x) * (1 - mixe_qofnat n * x))) by ring.
     assert (HBD : Qle (1 - (1 + mixe_qofnat n) * x)
                       ((1 - x) * (1 - mixe_qofnat n * x)))
-      by exact (mixe_qle_eq_r _ _ _ Hstep1 Hstep2).
+      by exact (QleT'_to_Qle _ _ (mixe_qle_eq_r _ _ _ Hstep1 Hstep2)).
     assert (Hstep3 : Qle ((1 - x) * (1 - mixe_qofnat n * x))
                           ((1 - x) * mqd_pow (1 - x) n))
-      by exact (mixe_qmult_le_l (1 - x) (1 - mixe_qofnat n * x)
-                  (mqd_pow (1 - x) n) Hmx IH).
+      by exact (QleT'_to_Qle _ _
+            (mixe_qmult_le_l (1 - x) (1 - mixe_qofnat n * x)
+               (mqd_pow (1 - x) n) Hmx IH)).
+    apply QleT'_to_Qle.
     apply (mixe_qle_eq_l (1 - mixe_qofnat (Datatypes.S n) * x)
              (1 - (1 + mixe_qofnat n) * x)
              ((1 - x) * mqd_pow (1 - x) n)).
@@ -4732,7 +4778,7 @@ Lemma mqd_bern_complement : forall (w : Q) (k : nat),
   QleT' 0 w -> QleT' w 1 ->
   QleT' (mixe_qpow (1 - w) k * (1 + mixe_qofnat k * w)) 1.
 Proof.
-  intros w k Hw0 Hw1. apply Qle_to_QleT'.
+  intros w k Hw0 Hw1.
   exact (mixe_bern_sharp w k
            (QleT'_to_Qle 0 w Hw0) (QleT'_to_Qle w 1 Hw1)).
 Qed.
@@ -4750,27 +4796,32 @@ Proof.
   intros N lo r Hlo Hlo1 Hrp Hle.
   assert (Hlp : Qle 0 lo) by exact (Qlt_le_weak 0 lo Hlo).
   assert (Hu : Qlt 0 ((1 - r) * mqd_invSN N)).
-  { apply (mixe_qlt_eq_l 0 (0 * mqd_invSN N) ((1 - r) * mqd_invSN N)).
+  { apply QltT_to_Qlt.
+    apply (mixe_qlt_eq_l 0 (0 * mqd_invSN N) ((1 - r) * mqd_invSN N)).
     - ring.
     - exact (Qmult_lt_compat_r 0 (1 - r) (mqd_invSN N)
                (mqd_invSN_pos N) Hrp). }
   assert (Hs1 : Qle (lo * lo) (lo * ((1 - r) * mqd_invSN N)))
-    by exact (mixe_qmult_le_l lo lo ((1 - r) * mqd_invSN N) Hlp Hle).
+    by exact (QleT'_to_Qle _ _
+            (mixe_qmult_le_l lo lo ((1 - r) * mqd_invSN N) Hlp Hle)).
   assert (Hs2 : Qlt (lo * ((1 - r) * mqd_invSN N))
                     ((1 - r) * mqd_invSN N)).
-  { apply (mixe_qlt_eq_r (1 * ((1 - r) * mqd_invSN N))
+  { apply QltT_to_Qlt.
+    apply (mixe_qlt_eq_r (1 * ((1 - r) * mqd_invSN N))
              ((1 - r) * mqd_invSN N) (lo * ((1 - r) * mqd_invSN N))).
     - ring.
     - exact (Qmult_lt_compat_r lo 1 ((1 - r) * mqd_invSN N) Hu Hlo1). }
   assert (Hs3 : Qlt (lo * lo) ((1 - r) * mqd_invSN N))
     by exact (Qle_lt_trans _ _ _ Hs1 Hs2).
   destruct N as [| m].
-  - apply (mixe_qlt_eq_l (mixe_qofnat 0 * (lo * lo)) 0 (1 - r)).
+  - apply QltT_to_Qlt.
+    apply (mixe_qlt_eq_l (mixe_qofnat 0 * (lo * lo)) 0 (1 - r)).
     + change (mixe_qofnat 0) with 0%Q. ring.
     + exact Hrp.
   - assert (HkQpos : Qlt 0 (mixe_qofnat (Datatypes.S m))).
-    { pose proof (mixe_qofnat_nonneg m) as Hmn.
-      apply (mixe_qlt_eq_r (1 + mixe_qofnat m)
+    { pose proof (QleT'_to_Qle _ _ (mixe_qofnat_nonneg m)) as Hmn.
+      apply QltT_to_Qlt.
+    apply (mixe_qlt_eq_r (1 + mixe_qofnat m)
                (mixe_qofnat (Datatypes.S m)) 0).
       - exact (Qeq_sym (mixe_qofnat (Datatypes.S m))
                  (1 + mixe_qofnat m) (mixe_qofnat_S m)).
@@ -4778,14 +4829,16 @@ Proof.
     assert (Hs4 : Qle (mixe_qofnat (Datatypes.S m)
                          * ((1 - r) * mqd_invSN (Datatypes.S m)))
                       (1 - r)).
-    { apply (mixe_qle_eq_l
+    { apply QleT'_to_Qle.
+      apply (mixe_qle_eq_l
                (mixe_qofnat (Datatypes.S m)
                   * ((1 - r) * mqd_invSN (Datatypes.S m)))
                (mixe_qofnat (Datatypes.S m)
                   * mqd_invSN (Datatypes.S m) * (1 - r))
                (1 - r)).
       - ring.
-      - apply (mixe_qle_eq_r
+      - apply QleT'_to_Qle.
+        apply (mixe_qle_eq_r
                  (mixe_qofnat (Datatypes.S m)
                     * mqd_invSN (Datatypes.S m) * (1 - r))
                  (1 * (1 - r)) (1 - r)).
@@ -4797,13 +4850,15 @@ Proof.
     assert (Hs5 : Qlt (mixe_qofnat (Datatypes.S m) * (lo * lo))
                       (mixe_qofnat (Datatypes.S m)
                          * ((1 - r) * mqd_invSN (Datatypes.S m)))).
-    { apply (mixe_qlt_eq_l
+    { apply QltT_to_Qlt.
+      apply (mixe_qlt_eq_l
                (mixe_qofnat (Datatypes.S m) * (lo * lo))
                ((lo * lo) * mixe_qofnat (Datatypes.S m))
                (mixe_qofnat (Datatypes.S m)
                   * ((1 - r) * mqd_invSN (Datatypes.S m)))).
       - ring.
-      - apply (mixe_qlt_eq_r
+      - apply QltT_to_Qlt.
+        apply (mixe_qlt_eq_r
                  (((1 - r) * mqd_invSN (Datatypes.S m))
                     * mixe_qofnat (Datatypes.S m))
                  (mixe_qofnat (Datatypes.S m)
@@ -4828,11 +4883,13 @@ Proof.
   assert (Hhalf : Qlt 0 (1 # 2)%Q) by lra.
   assert (Hr1l : Qlt (1 - r) 1) by lra.
   assert (Ha : Qlt 0 (lo0 * (1 # 2)%Q)).
-  { apply (mixe_qlt_eq_l 0 (0 * (1 # 2)%Q) (lo0 * (1 # 2)%Q)).
+  { apply QltT_to_Qlt.
+    apply (mixe_qlt_eq_l 0 (0 * (1 # 2)%Q) (lo0 * (1 # 2)%Q)).
     - ring.
     - exact (Qmult_lt_compat_r 0 lo0 (1 # 2)%Q Hhalf Hlo0). }
   assert (Hu : Qlt 0 ((1 - r) * mqd_invSN N)).
-  { apply (mixe_qlt_eq_l 0 (0 * mqd_invSN N) ((1 - r) * mqd_invSN N)).
+  { apply QltT_to_Qlt.
+    apply (mixe_qlt_eq_l 0 (0 * mqd_invSN N) ((1 - r) * mqd_invSN N)).
     - ring.
     - exact (Qmult_lt_compat_r 0 (1 - r) (mqd_invSN N)
                (mqd_invSN_pos N) Hrp). }
@@ -4841,9 +4898,11 @@ Proof.
                          (lo0 * (1 # 2)%Q))
       by exact (Q.le_min_l (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N)).
     assert (Halo : Qlt (lo0 * (1 # 2)%Q) lo0).
-    { apply (mixe_qlt_eq_l (lo0 * (1 # 2)%Q) ((1 # 2)%Q * lo0) lo0).
+    { apply QltT_to_Qlt.
+      apply (mixe_qlt_eq_l (lo0 * (1 # 2)%Q) ((1 # 2)%Q * lo0) lo0).
       - ring.
-      - apply (mixe_qlt_eq_r (1 * lo0) lo0 ((1 # 2)%Q * lo0)).
+      - apply QltT_to_Qlt.
+        apply (mixe_qlt_eq_r (1 * lo0) lo0 ((1 # 2)%Q * lo0)).
         + ring.
         + exact (Qmult_lt_compat_r (1 # 2)%Q 1 lo0 Hlo0 Hhalf). }
     exact (Qle_lt_trans _ _ _ Hminle Halo).
@@ -4851,10 +4910,12 @@ Proof.
                          ((1 - r) * mqd_invSN N))
       by exact (Q.le_min_r (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N)).
     assert (Hule : Qle ((1 - r) * mqd_invSN N) (1 - r)).
-    { apply (mixe_qle_eq_l ((1 - r) * mqd_invSN N)
+    { apply QleT'_to_Qle.
+      apply (mixe_qle_eq_l ((1 - r) * mqd_invSN N)
                (mqd_invSN N * (1 - r)) (1 - r)).
       - ring.
-      - apply (mixe_qle_eq_r (mqd_invSN N * (1 - r)) (1 * (1 - r)) (1 - r)).
+      - apply QleT'_to_Qle.
+        apply (mixe_qle_eq_r (mqd_invSN N * (1 - r)) (1 * (1 - r)) (1 - r)).
         + exact (Qmult_le_compat_r (mqd_invSN N) 1 (1 - r)
                     (mqd_invSN_le1 N) (Qlt_le_weak 0 (1 - r) Hrp)).
         + ring. }
@@ -4899,24 +4960,27 @@ Proof.
   (* Bernoulli 装配：r < 1 − N·lo² ≤ (1−lo²)^N *)
   assert (Hx0 : Qle 0 (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N) *
                             Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))).
-  { exact (mixe_qmult_nonneg (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))
-             (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))
-             (Qlt_le_weak 0 _ W1) (Qlt_le_weak 0 _ W1)). }
+  { exact (QleT'_to_Qle _ _
+             (mixe_qmult_nonneg (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))
+                (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))
+                (Qlt_le_weak 0 _ W1) (Qlt_le_weak 0 _ W1))). }
   assert (Hx1 : Qle (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N) *
                       Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N)) 1).
   { apply (Qle_trans
              (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N) *
               Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))
              (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N)) 1).
-    - apply (mixe_qle_eq_r
+    - apply QleT'_to_Qle.
+      apply (mixe_qle_eq_r
                (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N) *
                 Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))
                (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N) * 1)
                (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))).
-      + exact (mixe_qmult_le_l
-                 (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))
-                 (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N)) 1
-                 (Qlt_le_weak 0 _ W1) (Qlt_le_weak _ 1 W3)).
+      + exact (QleT'_to_Qle _ _
+                 (mixe_qmult_le_l
+                    (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N))
+                    (Qmin (lo0 * (1 # 2)%Q) ((1 - r) * mqd_invSN N)) 1
+                    (Qlt_le_weak 0 _ W1) (Qlt_le_weak _ 1 W3))).
       + ring.
     - exact (Qlt_le_weak _ 1 W3). }
   pose proof (mqd_bernoulli_lower
@@ -5045,7 +5109,7 @@ Proof.
         apply (Qle_lt_trans (- (u n - u (Nat.max Nc M)))
                 (Qabs (u n - u (Nat.max Nc M))) (c * (1#2))).
         - rewrite <- (Qabs_opp (u n - u (Nat.max Nc M))).
-          apply lgwe_q_le_abs.
+          apply QleT'_to_Qle. apply lgwe_q_le_abs.
         - exact HM. }
       (* 链：c/2 + (uP−un) < c/2 + c/2 = c < uP = (uP−un) + un ⟹ 消去 ⟹ c/2 < un *)
       assert (H2 : c * (1#2) + (u (Nat.max Nc M) - u n) < c).
@@ -5075,7 +5139,7 @@ Proof.
       apply QltT_to_Qlt in HM.
       apply Qlt_to_QltT.
       assert (HabsP : Qabs (u (Nat.max Nc M)) == - u (Nat.max Nc M))
-        by (apply q_abs_neg_eq; exact Hn).
+        by (apply qeqT_imp_qeq; apply q_abs_neg_eq; exact Hn).
       rewrite HabsP in HNc.
       (* HNc : c < −u P ⟹ u P < −c *)
       assert (HuPn : u (Nat.max Nc M) < - c).
@@ -5093,7 +5157,7 @@ Proof.
       assert (H1 : u n - u (Nat.max Nc M) < c * (1#2)).
       { apply (Qle_lt_trans (u n - u (Nat.max Nc M))
                 (Qabs (u n - u (Nat.max Nc M))) (c * (1#2))).
-        - apply lgwe_q_le_abs.
+        - apply QleT'_to_Qle. apply lgwe_q_le_abs.
         - exact HM. }
       assert (H3 : u n < u (Nat.max Nc M) + c * (1#2)).
       { assert (Ht : u (Nat.max Nc M) + (u n - u (Nat.max Nc M))
@@ -5148,8 +5212,10 @@ Proof.
   specialize (HN0 _ Hm0). specialize (HN _ Hm1).
   apply QltT_to_Qlt in HN0. apply QltT_to_Qlt in HN.
   apply QltT_to_Qlt in Heps0. apply QltT_to_Qlt in Heps.
-  rewrite (real_mult_proj (lgw_rpow kappa j) TV0 (Nat.max N0 N)) in HN0.
-  rewrite (lgwe_diff_proj kappa TV0 budget j (Nat.max N0 N)) in HN.
+  rewrite (qeqT_imp_qeq _ _
+             (real_mult_proj (lgw_rpow kappa j) TV0 (Nat.max N0 N))) in HN0.
+  rewrite (qeqT_imp_qeq _ _
+             (lgwe_diff_proj kappa TV0 budget j (Nat.max N0 N))) in HN.
   assert (Hz0 : projT1 real_zero (Nat.max N0 N) == 0) by reflexivity.
   rewrite Hz0 in HN.
   set (X := projT1 budget (Nat.max N0 N)
@@ -5474,7 +5540,9 @@ Proof.
                (real_const X)
                (real_mult (tv_rpow (real_const a) k) (real_const v))
                (real_eq_refl (real_const b0)) Heqs
-               (mixb_qle_const_le b0 X (qeq_le b0 X Hze))).
+               (mixb_qle_const_le b0 X
+                  (QleT'_to_Qle b0 X
+                     (qeq_imp_qle b0 X (qeq_imp_qeqT b0 X Hze))))).
   - (* Lt：假支（否证） *)
     unfold Qcompare in E.
     pose proof (proj1 (Z.compare_lt_iff (Qnum b0 * QDen X)%Z
@@ -6118,9 +6186,14 @@ Theorem macnt_sel_accounts_count : forall k0 v b0 : Q,
          (Datatypes.S (Nat.log2 (Datatypes.S (mixa_win v (1 - k0) b0)))).
 Proof.
   intros k0 v b0 Hk0 Hk1 Hv Hb.
-  pose proof (mixa_sel_accounts k0 v b0 Hk0 Hk1 Hv Hb) as [Ht Hmin].
+  pose proof (mixa_sel_accounts k0 v b0
+               (Qlt_to_QltT 0 k0 Hk0) (Qlt_to_QltT k0 (1#1) Hk1)
+               (Qlt_to_QltT 0 v Hv) (Qlt_to_QltT 0 b0 Hb)) as [Ht Hmin].
   pose proof (macnt_k_log_of_count k0 v b0) as Hc.
-  split; [exact Ht | split; [exact Hmin | exact Hc]].
+  split; [exact Ht | split;
+    [ exact (fun j Hlt => Hmin j (NatLe_lift (Datatypes.S j)
+                              (mixa_k_log_of k0 v b0) Hlt))
+    | exact Hc ]].
 Qed.
 
 (* 追印面：全部证明件预期零承认闭 *)
@@ -6558,35 +6631,54 @@ Proof.
                 (cf2_sumf (fun s : bool =>
                      abs (req_minus (cf2_titer 1%nat cf2_mu0 s)
                                     (cf2_titer 1%nat cf2_nu0 s)))))).
-  - exact (req_trans _ _ _
-             (req_mult_compat cf2_inv_two cf2_inv_two
-                (cf2_sumf (fun s : bool =>
-                     abs (req_minus (cf2_titer 1%nat cf2_mu0 s)
-                                    (cf2_titer 1%nat cf2_nu0 s))))
-                (cf2_sumf (fun _ : bool => zero))
-                (req_refl cf2_inv_two)
-                (req_trans _ _ _
-                   (mtl_sum2 (fun s : bool =>
-                        abs (req_minus (cf2_titer 1%nat cf2_mu0 s)
-                                       (cf2_titer 1%nat cf2_nu0 s))))
-                   (req_trans _ _ _
-                      (req_plus_compat
-                         (abs (req_minus (cf2_titer 1%nat cf2_mu0 true)
+  - assert (Hsum : req (cf2_sumf (fun s : bool =>
+                         abs (req_minus (cf2_titer 1%nat cf2_mu0 s)
+                                        (cf2_titer 1%nat cf2_nu0 s))))
+                     (cf2_sumf (fun _ : bool => zero))).
+    { exact (req_trans _ _ _
+               (mtl_sum2 (fun s : bool =>
+                    abs (req_minus (cf2_titer 1%nat cf2_mu0 s)
+                                   (cf2_titer 1%nat cf2_nu0 s))))
+               (req_trans _ _ _
+                  (req_plus_compat
+                     (abs (req_minus (cf2_titer 1%nat cf2_mu0 true)
                                      (cf2_titer 1%nat cf2_nu0 true)))
-                         zero
-                         (abs (req_minus (cf2_titer 1%nat cf2_mu0 false)
+                     zero
+                     (abs (req_minus (cf2_titer 1%nat cf2_mu0 false)
                                      (cf2_titer 1%nat cf2_nu0 false)))
-                         zero
-                         (mtl_pt_abs true) (mtl_pt_abs false))
-                      (req_plus_zero_l zero))))
-             (req_trans _ _ _
-                (req_mult_compat cf2_inv_two cf2_inv_two
-                   (cf2_sumf (fun _ : bool => zero)) zero
-                   (req_refl cf2_inv_two)
-                   (req_trans _ _ _
-                      (mtl_sum2 (fun _ : bool => zero))
-                      (req_plus_zero_l zero)))
-                (mult_zero cf2_inv_two))).
+                     zero
+                     (mtl_pt_abs true) (mtl_pt_abs false))
+                  (req_plus_zero_l zero))). }
+    (* branch 2: assert-premise form (tvoK shape). Each middle equation is *)
+    (* asserted with a fully typed face; the final exact assembles from    *)
+    (* named premises only, so no BIG-lambda instance ever sits in an      *)
+    (* expected-type argument slot (Evarconv.unify_leq_delay hang cured).  *)
+    assert (Hz : req (cf2_sumf (fun _ : bool => zero)) zero).
+    { apply (req_trans _ (plus zero zero) zero).
+      - exact (mtl_sum2 (fun _ : bool => zero)).
+      - exact (req_plus_zero_l zero). }
+    assert (Hm1 : req (mult cf2_inv_two
+                    (cf2_sumf (fun s : bool =>
+                         abs (req_minus (cf2_titer 1%nat cf2_mu0 s)
+                                        (cf2_titer 1%nat cf2_nu0 s)))))
+                  (mult cf2_inv_two (cf2_sumf (fun _ : bool => zero)))).
+    { exact (req_mult_compat cf2_inv_two cf2_inv_two
+               (cf2_sumf (fun s : bool =>
+                    abs (req_minus (cf2_titer 1%nat cf2_mu0 s)
+                                   (cf2_titer 1%nat cf2_nu0 s))))
+               (cf2_sumf (fun _ : bool => zero))
+               (req_refl cf2_inv_two) Hsum). }
+    assert (Hm2 : req (mult cf2_inv_two (cf2_sumf (fun _ : bool => zero)))
+                  (mult cf2_inv_two zero)).
+    { exact (req_mult_compat cf2_inv_two cf2_inv_two
+               (cf2_sumf (fun _ : bool => zero)) zero
+               (req_refl cf2_inv_two) Hz). }
+    assert (Hm3 : req (mult cf2_inv_two (cf2_sumf (fun _ : bool => zero)))
+                  zero).
+    { apply (req_trans _ (mult cf2_inv_two zero) zero).
+      - exact Hm2.
+      - exact (mult_zero cf2_inv_two). }
+    exact (req_trans _ _ _ Hm1 Hm3).
 Defined.
 
 (* ---- 帮件六：TV0 == one；omd^1 == omd；W := omd·TV0 的同值与正性 ---- *)

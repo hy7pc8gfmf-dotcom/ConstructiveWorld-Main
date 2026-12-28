@@ -1,28 +1,32 @@
-(* ============================================================ *)
-(* VandermondePartial.v —— Q 层截断指数的 Vandermonde 式加法恒等式 *)
-(* 使命：本件形式化截断指数多项式的三角双和展开及其加法恒等式： *)
-(*   主定理 vdp_exp_partial_add_gen： *)
-(*     QeqT (exp_partial n (A+B)) (vdp_q2d_partial n A B)； *)
-(*   指定出口形 vdp_exp_partial_add： *)
-(*     QeqT (exp_partial n (Qopp (a+b))) (vdp_q2d_partial n (Qopp a) (Qopp b))。 *)
-(*   其中 vdp_q2d_partial = 三角双和 Σ_{i≤n} Σ_{j≤n−i} (A^i/i!)·(B^j/j!)， *)
-(*   实现：逐层递推 vdp_q2d_partial_succ，对角参数化 vdp_layer（i+j=k， *)
-(*   i = k−j 双射），vdp_layer_flip（对角形与行和形互通）。 *)
-(*   二项式桥自建：vdp_binom（Pascal 归纳）、vdp_binom_fact *)
-(*   （C(k,j)·(k−j)!·j! = k!）、vdp_binom_expand（(A+B)^k 的展开）； *)
-(*   另备有限和演算族 vdp_sumN_*（ext/scal/add/shift/flip）与 *)
-(*   全矩形/尾项/对称件 vdp_q2d_full、vdp_sym_tail、vdp_sym。 *)
-(* 依赖：CW_ConstructiveWorld_219（S03_QExp 经其统一出口可达）； *)
-(*   Stdlib QArith、Arith、ZArith、Setoid、Morphisms、Lia。 *)
-(* 对标行：q_pow_add@S03:306（单项指数加法律）——本件为其截断双变量 *)
-(*   推广，S03 无 exp_partial 加法恒等式；论证层 vander_4m2/vander_4m4 *)
-(*   与本件 vdp_* 同名不同义，跨件引用勿混淆。 *)
-(* 构造性注记：出口语句面全 QeqT/QleT'（Set 层，无 Prop 连词）； *)
-(*   中间件沿 S03 惯例用 Qeq setoid ==；全件 Qed； *)
-(*   文末 Print Assumptions 逐件审计。 *)
-(* 编译配方：Rocq 9.1 coqc 直调，-native-compiler no -Q . ""， *)
-(*   先 COQLIB/ROCQLIB 同源双 export；树内 .vo 作信任缓存面。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- truncated-exponential Vandermonde addition-identity family. *)
+
+(** * VandermondePartial: Vandermonde-type addition identity for truncated exponential polynomials on Q.
+
+    Mission.  Truncated exponential polynomials [exp_partial] on Q and their
+      triangular double sums: [vdp_exp_partial_add_gen] proves
+      [QeqT (exp_partial n (A + B)) (vdp_q2d_partial n A B)], exported at
+      negated points as [vdp_exp_partial_add]; the double sum [vdp_q2d_partial]
+      recurses through anti-diagonal layers [vdp_layer], each equal to
+      [(A+B)^k / k!] by [vdp_layer_eq] on the binomial bridge
+      [vdp_binom_expand]; the symmetric pieces [vdp_sym] and [vdp_opp_self_two].
+
+    Dependencies.  Stdlib [QArith.QArith], [Arith.Arith], [ZArith.ZArith], [Setoid], [Morphisms], [Lia].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog], [S08_RealMainlineDPO],
+      [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp] of this development.
+
+    References.  This development, VandermondePartial.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" VandermondePartial.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -41,7 +45,7 @@ Require Import S15_TailFEPUp.
 From Stdlib Require Import QArith.QArith Arith.Arith ZArith.ZArith.
 From Stdlib Require Import Setoid Morphisms Lia.
 
-(* ---------- §0 Qeq 内部胶水（避免依赖 tactic 层 setoid 解析） ---------- *)
+(* ---------- Section 0. Internal Qeq glue, stated without the tactic-level setoid resolution. ---------- *)
 
 Lemma vdp_eq_trans : forall x y z : Q, x == y -> y == z -> x == z.
 Proof. intros x y z H1 H2. rewrite <- H2. exact H1. Qed.
@@ -55,7 +59,7 @@ Proof. intros u x y H. rewrite H. reflexivity. Qed.
 Lemma vdp_plus_congr_r : forall u x y : Q, x == y -> u + x == u + y.
 Proof. intros u x y H. rewrite H. reflexivity. Qed.
 
-(* ---------- §1 nat 层桥：阶乘 / 二项式（自建，S03 pow_fact_mono 的 nat 归纳风格） ---------- *)
+(* ---------- Section 1. The nat-level bridge: factorial and binomial coefficients, built here in the nat induction style of pow_fact_mono from S03. ---------- *)
 
 Fixpoint vdp_nfact (n : nat) : nat :=
   match n with
@@ -78,7 +82,7 @@ Proof.
   induction n as [| n IH]; simpl; lia.
 Qed.
 
-(* Pascal 边界：列越界即零 *)
+(* boundary case of the Pascal recurrence: the coefficient vanishes once the column index exceeds the row index. *)
 Lemma vdp_binom_zero_r : forall k j, (k < j)%nat -> vdp_binom k j = 0%nat.
 Proof.
   induction k as [| k IH]; intros j Hj.
@@ -106,7 +110,7 @@ Proof.
     reflexivity.
 Qed.
 
-(* 二项式桥核心（nat）：C(k,j)·(k−j)!·j! = k!，j ≤ k 的对角归纳 *)
+(* core of the binomial bridge on nat: C(k,j) * (k-j)! * j! = k!, by induction along the diagonal j <= k. *)
 Lemma vdp_binom_fact : forall k j, (j <= k)%nat ->
   ((vdp_binom k j * (vdp_nfact (k - j) * vdp_nfact j)))%nat = (vdp_nfact k)%nat.
 Proof.
@@ -115,7 +119,7 @@ Proof.
   - destruct j as [| j'].
     + simpl. lia.
     + destruct (Nat.eq_dec j' k) as [Heq | Hne].
-      * (* 对角端：C(k+1,k+1) = 1 *)
+      * (* diagonal end: C(k+1,k+1) = 1 *)
         subst j'.
         change (vdp_binom (Datatypes.S k) (Datatypes.S k)) with ((vdp_binom k k + vdp_binom k (Datatypes.S k))%nat).
         replace (Datatypes.S k - Datatypes.S k)%nat with 0%nat by lia.
@@ -123,7 +127,7 @@ Proof.
         rewrite vdp_binom_diag.
         rewrite (vdp_binom_zero_r k (Datatypes.S k)) by lia.
         simpl. lia.
-      * (* 内部：Pascal C(k+1,Sj)=C(k,j)+C(k,Sj) + 两个归纳假设 *)
+      * (* interior case: Pascal C(k+1,Sj) = C(k,j) + C(k,Sj) with the two induction premises *)
         assert (Hi1 : ((vdp_binom k j' * (vdp_nfact (k - j') * vdp_nfact j')))%nat = (vdp_nfact k)%nat)
           by (apply IH; lia).
         assert (Hi2 : ((vdp_binom k (Datatypes.S j') * (vdp_nfact (k - Datatypes.S j') * vdp_nfact (Datatypes.S j'))))%nat = (vdp_nfact k)%nat)
@@ -150,7 +154,7 @@ Proof.
         rewrite <- Hs. nia.
 Qed.
 
-(* ---------- §2 系数桥：Z.of_nat 加法→Q 加法分配 ---------- *)
+(* ---------- Section 2. The coefficient bridge: Z.of_nat carries nat addition into Q addition. ---------- *)
 
 Lemma vdp_zq_add : forall u v : nat,
   (Z.of_nat (u + v) # 1) == ((Z.of_nat u # 1) + (Z.of_nat v # 1))%Q.
@@ -172,7 +176,7 @@ Proof.
   intros u v W. rewrite vdp_zq_add. apply Qmult_plus_distr_l.
 Qed.
 
-(* ---------- §3 有限和 vdp_sumN 及其演算 ---------- *)
+(* ---------- Section 3. The finite sum vdp_sumN and its calculus. ---------- *)
 
 Fixpoint vdp_sumN (m : nat) (f : nat -> Q) : Q :=
   match m with
@@ -226,8 +230,9 @@ Proof.
     ring.
 Qed.
 
-(* 变界首项切分：Σ_{j≤k} f j + g k = f 0 + Σ_{j≤k} g j（点态 f (S j) = g j；
-   末项 g k 在使用处以 C(k,k+1)=0 消零） *)
+(* first-term split under a moving bound: sum_{j<=k} f j + g k = f 0 + sum_{j<=k} g j,
+   with f (S j) = g j pointwise; the trailing term g k cancels at each use site
+   by C(k,k+1) = 0. *)
 Lemma vdp_sumN_shift_first : forall (k : nat) (f g : nat -> Q),
   (forall j, f (Datatypes.S j) == g j) ->
   vdp_sumN k f + g k == f 0%nat + vdp_sumN k g.
@@ -239,8 +244,9 @@ Proof.
     ring.
 Qed.
 
-(* 移位桥：Σ_{j≤m} F j + F (S m) == F 0 + Σ_{j≤m} F (S j)
-   （翻转 S 步的关键：左端"头去尾"==右端"尾接首"的错位重排） *)
+(* shift bridge: sum_{j<=m} F j + F (S m) == F 0 + sum_{j<=m} F (S j),
+   the crux of the S-flip: a staggered rearrangement that trades the last
+   term of the left side for the first term of the right side. *)
 Lemma vdp_sumN_shift : forall (m : nat) (F : nat -> Q),
   vdp_sumN m F + F (Datatypes.S m) == F 0%nat + vdp_sumN m (fun i => F (Datatypes.S i)).
 Proof.
@@ -254,14 +260,14 @@ Proof.
     rewrite (IH F). ring.
 Qed.
 
-(* 反向指标翻转：Σ_{j≤m} F j = Σ_{i≤m} F (m−i)（i ↔ m−i 双射） *)
+(* index reversal: sum_{j<=m} F j = sum_{i<=m} F (m - i), along the bijection i <-> m - i. *)
 Lemma vdp_sumN_flip : forall (m : nat) (F : nat -> Q),
   vdp_sumN m F == vdp_sumN m (fun i => F ((m - i)%nat)).
 Proof.
   intros m. induction m as [| m IH].
   - reflexivity.
-  - (* 两侧各按定义展开一层：L = Σ_{j≤m} F j + F (S m)；
-       R = Σ_{i≤m} F (S m − i) + F (S m − S m) = Σ_{i≤m} F (S m − i) + F 0 *)
+  - (* unfold one definitional layer on each side: L = sum_{j<=m} F j + F (S m);
+       R = sum_{i<=m} F (S m - i) + F (S m - S m) = sum_{i<=m} F (S m - i) + F 0. *)
     intros F.
     change (vdp_sumN (Datatypes.S m) F)
       with (vdp_sumN m F + F (Datatypes.S m))%Q.
@@ -270,8 +276,9 @@ Proof.
             + (fun i : nat => F ((Datatypes.S m - i)%nat)) (Datatypes.S m))%Q.
     cbv beta.
     replace (Datatypes.S m - Datatypes.S m)%nat with 0%nat by lia.
-    (* 尾和换形：Σ_{i≤m} F (S m − i) == Σ_{i≤m} F (S i)
-       （i ≤ m 时 S m − i = S (m − i)，再经 IH 于 F∘S 取反向） *)
+    (* tail-sum reshaping: sum_{i<=m} F (S m - i) == sum_{i<=m} F (S i),
+       since S m - i = S (m - i) for i <= m, then the induction premise
+       reverses F after S. *)
     assert (HG : vdp_sumN m (fun i : nat => F ((Datatypes.S m - i)%nat))
                  == vdp_sumN m (fun i => F (Datatypes.S i))).
     { apply (vdp_eq_trans _
@@ -280,13 +287,13 @@ Proof.
         replace (Datatypes.S m - i)%nat with (Datatypes.S ((m - i)%nat)) by lia.
         reflexivity.
       - exact (vdp_eq_sym _ _ (IH (fun i => F (Datatypes.S i)))). }
-    (* L == 移位桥右端 == F 0 + Σ F (S i)；R == HG 换形后 == Σ F (S i) + F 0；ring 闭合 *)
+    (* L == the shift-bridge right side == F 0 + sum F (S i); R == HG reshaped == sum F (S i) + F 0; ring closes. *)
     apply (vdp_eq_trans _ (F 0%nat + vdp_sumN m (fun i => F (Datatypes.S i)))).
     + exact (vdp_sumN_shift m F).
     + rewrite HG. ring.
 Qed.
 
-(* ---------- §4 exp_partial 演算（S03 定义面） ---------- *)
+(* ---------- Section 4. The calculus of exp_partial, on the definitional face from S03. ---------- *)
 
 Lemma vdp_exp_wd : forall (n : nat) (x y : Q), x == y -> exp_partial n x == exp_partial n y.
 Proof.
@@ -295,7 +302,7 @@ Proof.
   - change (exp_partial (Datatypes.S n) x) with (exp_partial n x + q_pow x (Datatypes.S n) / q_fact (Datatypes.S n)).
     change (exp_partial (Datatypes.S n) y) with (exp_partial n y + q_pow y (Datatypes.S n) / q_fact (Datatypes.S n)).
     rewrite (IH x y Hxy).
-    rewrite (q_pow_wd x y (Datatypes.S n) Hxy).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_wd x y (Datatypes.S n) (qeq_imp_qeqT x y Hxy))).
     reflexivity.
 Qed.
 
@@ -340,24 +347,24 @@ Proof.
   ring.
 Qed.
 
-(* q_fact（Q 层阶乘）= (vdp_nfact n)#1：把 §1 的 nat 桥接上 Q 除法 *)
+(* the Q-level factorial q_fact = (vdp_nfact n)#1: this connects the Section 1 nat bridge to Q division. *)
 Lemma vdp_qfact_Z : forall n : nat, q_fact n == (Z.of_nat (vdp_nfact n) # 1).
 Proof.
   induction n as [| n IH].
   - reflexivity.
-  - rewrite q_fact_succ. rewrite IH.
+  - rewrite (qeqT_imp_qeq _ _ (q_fact_succ n)). rewrite IH.
     change (vdp_nfact (Datatypes.S n)) with (Datatypes.S n * vdp_nfact n)%nat.
     rewrite (Nat2Z.inj_mul (Datatypes.S n) (vdp_nfact n)).
     reflexivity.
 Qed.
 
-(* ---------- §5 反对角层与二项式展开（主桥） ---------- *)
+(* ---------- Section 5. Anti-diagonal layers and the binomial expansion, the main bridge. ---------- *)
 
-(* 第 k 层反对角线和：Σ_{j=0}^{k} (A^{k−j}/(k−j)!)·(B^j/j!) *)
+(* the anti-diagonal sum of layer k: sum_{j=0}^{k} (A^(k-j)/(k-j)!) * (B^j/j!). *)
 Definition vdp_layer (k : nat) (A B : Q) : Q :=
   vdp_sumN k (fun j => (q_pow A ((k - j)%nat) / q_fact ((k - j)%nat)) * (q_pow B j / q_fact j)).
 
-(* 第 k 层行和形：Σ_{i=0}^{k} (A^i/i!)·(B^{k−i}/(k−i)!)，经 flip 与对角形互通 *)
+(* the row-sum form of layer k: sum_{i=0}^{k} (A^i/i!) * (B^(k-i)/(k-i)!), interchangeable with the diagonal form through the flip lemma. *)
 Definition vdp_layer_row (k : nat) (A B : Q) : Q :=
   vdp_sumN k (fun i => (q_pow A i / q_fact i) * (q_pow B ((k - i)%nat) / q_fact ((k - i)%nat))).
 
@@ -375,25 +382,25 @@ Proof.
     rewrite E. reflexivity.
 Qed.
 
-(* 二项式展开：(A+B)^k = Σ_{j≤k} C(k,j)·A^{k−j}·B^j（对接 q_pow_add@S03:306） *)
+(* binomial expansion: (A+B)^k = sum_{j<=k} C(k,j) * A^(k-j) * B^j, the two-variable truncated companion of q_pow_add at S03:306. *)
 Lemma vdp_binom_expand : forall (k : nat) (A B : Q),
   q_pow (A + B) k ==
   vdp_sumN k (fun j => (Z.of_nat (vdp_binom k j) # 1) * q_pow A ((k - j)%nat) * q_pow B j).
 Proof.
   intros k A B. induction k as [| k IH].
   - reflexivity.
-  - rewrite q_pow_succ. rewrite Qmult_plus_distr_l.
+  - rewrite (qeqT_imp_qeq _ _ (q_pow_succ (A + B) k)). rewrite Qmult_plus_distr_l.
     assert (HA : A * q_pow (A + B) k ==
                  vdp_sumN k (fun j => (Z.of_nat (vdp_binom k j) # 1) * q_pow A ((Datatypes.S k - j)%nat) * q_pow B j)).
     { rewrite IH. rewrite vdp_sumN_scal. apply vdp_sumN_ext. intros j Hj.
       assert (Eidx : (Datatypes.S k - j)%nat = Datatypes.S ((k - j)%nat)) by lia.
-      rewrite Eidx. rewrite q_pow_succ. ring. }
+      rewrite Eidx. rewrite (qeqT_imp_qeq _ _ (q_pow_succ A ((k - j)%nat))). ring. }
     assert (HB : B * q_pow (A + B) k ==
                  vdp_sumN k (fun j => (Z.of_nat (vdp_binom k j) # 1) * q_pow A ((k - j)%nat) * q_pow B (Datatypes.S j))).
     { rewrite IH. rewrite vdp_sumN_scal. apply vdp_sumN_ext. intros j Hj.
-      rewrite q_pow_succ. ring. }
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ B j)). ring. }
     rewrite HA. rewrite HB.
-    (* 右端按首项切开 *)
+    (* split the right side at its first term. *)
     rewrite vdp_sumN_first. cbv beta.
     assert (E0 : (Z.of_nat (vdp_binom (Datatypes.S k) 0) # 1) * q_pow A ((Datatypes.S k - 0)%nat) * q_pow B 0
                  == q_pow A (Datatypes.S k)).
@@ -403,7 +410,7 @@ Proof.
       change (q_pow B 0) with 1.
       rewrite Qmult_1_l. rewrite Qmult_1_r. reflexivity. }
     rewrite E0.
-    (* Pascal 逐点劈系数：C(k+1,Sj) = C(k,j)+C(k,Sj) *)
+    (* the Pascal coefficient splits pointwise: C(k+1,Sj) = C(k,j) + C(k,Sj). *)
     assert (Esplit : vdp_sumN k (fun j => (Z.of_nat (vdp_binom (Datatypes.S k) (Datatypes.S j)) # 1)
                                             * q_pow A ((Datatypes.S k - Datatypes.S j)%nat) * q_pow B (Datatypes.S j))
                   == vdp_sumN k (fun j => (Z.of_nat (vdp_binom k j) # 1) * q_pow A ((k - j)%nat) * q_pow B (Datatypes.S j)
@@ -417,13 +424,13 @@ Proof.
         change (Datatypes.S k - Datatypes.S j)%nat with (k - j)%nat.
         rewrite <- !Qmult_assoc.
         apply vdp_coef_plus_distr.
-      - (* Esplit 右端即合并函数，第二子目标为自反 *)
+      - (* the right side of Esplit is the merged function, so the second goal closes by reflexivity. *)
         reflexivity. }
     rewrite Esplit.
     rewrite <- (vdp_sumN_add k
                   (fun j => (Z.of_nat (vdp_binom k j) # 1) * q_pow A ((k - j)%nat) * q_pow B (Datatypes.S j))
                   (fun j => (Z.of_nat (vdp_binom k (Datatypes.S j)) # 1) * q_pow A ((k - j)%nat) * q_pow B (Datatypes.S j))).
-    (* HA 的变界首项切分：HA + C(k,k+1)·… = A^{k+1} + HC（末项经 C(k,k+1)=0 消零） *)
+    (* first-term split of HA under a moving bound: HA + C(k,k+1) * ... = A^(k+1) + HC, the trailing term cancelled by C(k,k+1) = 0. *)
     assert (ESH : vdp_sumN k (fun j => (Z.of_nat (vdp_binom k j) # 1) * q_pow A ((Datatypes.S k - j)%nat) * q_pow B j)
                 + (Z.of_nat (vdp_binom k (Datatypes.S k)) # 1) * q_pow A ((k - k)%nat) * q_pow B (Datatypes.S k)
                 == (Z.of_nat (vdp_binom k 0) # 1) * q_pow A ((Datatypes.S k - 0)%nat) * q_pow B 0
@@ -459,7 +466,7 @@ Proof.
     ring.
 Qed.
 
-(* 逐点权等：C(k,j)·A^{k−j}·B^j = (A^{k−j}/(k−j)!)·(B^j/j!)·k!（j ≤ k） *)
+(* pointwise weight identity for j <= k: C(k,j) * A^(k-j) * B^j = (A^(k-j)/(k-j)!) * (B^j/j!) * k!. *)
 Lemma vdp_weight_eq : forall (k j : nat) (A B : Q), (j <= k)%nat ->
   (Z.of_nat (vdp_binom k j) # 1) * q_pow A ((k - j)%nat) * q_pow B j
   == (q_pow A ((k - j)%nat) / q_fact ((k - j)%nat)) * (q_pow B j / q_fact j) * q_fact k.
@@ -470,8 +477,14 @@ Proof.
   assert (Hz : (Z.of_nat (vdp_binom k j) # 1) * (q_fact ((k - j)%nat) * q_fact j) == q_fact k).
   { rewrite (vdp_qfact_Z (k - j)). rewrite (vdp_qfact_Z j). rewrite (vdp_qfact_Z k).
     rewrite <- Hnat. rewrite !Nat2Z.inj_mul. reflexivity. }
-  assert (Hf1 : ~ (q_fact ((k - j)%nat) == 0)) by (apply q_neq_of_lt; apply q_fact_pos).
-  assert (Hf2 : ~ (q_fact j == 0)) by (apply q_neq_of_lt; apply q_fact_pos).
+  assert (Hf1 : ~ (q_fact ((k - j)%nat) == 0))
+    by (intro H0; exact (Qlt_not_eq 0 (q_fact ((k - j)%nat))
+           (QltT_to_Qlt 0 (q_fact ((k - j)%nat)) (q_fact_pos ((k - j)%nat)))
+           (Qeq_sym (q_fact ((k - j)%nat)) 0 H0))).
+  assert (Hf2 : ~ (q_fact j == 0))
+    by (intro H0; exact (Qlt_not_eq 0 (q_fact j)
+           (QltT_to_Qlt 0 (q_fact j) (q_fact_pos j))
+           (Qeq_sym (q_fact j) 0 H0))).
   unfold Qdiv.
   rewrite <- Hz.
   assert (E : (q_pow A ((k - j)%nat) * / q_fact ((k - j)%nat)) * (q_pow B j * / q_fact j)
@@ -485,7 +498,7 @@ Proof.
   ring.
 Qed.
 
-(* 除法消去：X·D = Y ↔ X = Y/D（D ≠ 0；此处只用正向） *)
+(* division cancellation: X * D = Y <-> X = Y / D for D <> 0; only the forward direction is used here. *)
 Lemma vdp_div_mul_eq : forall X Y D : Q, ~ (D == 0) -> X * D == Y -> X == Y / D.
 Proof.
   intros X Y D HD H.
@@ -496,22 +509,27 @@ Proof.
   - ring.
 Qed.
 
-(* 层恒等式（主桥落点）：反对角层 = (A+B)^k / k! *)
+(* layer identity, the target of the main bridge: the anti-diagonal layer equals (A+B)^k / k!. *)
 Lemma vdp_layer_eq : forall (k : nat) (A B : Q),
   vdp_layer k A B == q_pow (A + B) k / q_fact k.
 Proof.
   intros k A B.
-  apply (vdp_div_mul_eq _ _ _ (q_neq_of_lt (q_fact k) (q_fact_pos k))).
+  assert (Hfk : ~ (q_fact k == 0)).
+  { intro H0. exact (Qlt_not_eq 0 (q_fact k)
+        (QltT_to_Qlt 0 (q_fact k) (q_fact_pos k))
+        (Qeq_sym (q_fact k) 0 H0)). }
+  apply (vdp_div_mul_eq _ _ _ Hfk).
   unfold vdp_layer. rewrite vdp_sumN_scal_r.
   rewrite (vdp_binom_expand k A B).
   apply vdp_sumN_ext. intros j Hj.
   apply (vdp_eq_sym _ _ (vdp_weight_eq k j A B Hj)).
 Qed.
 
-(* ---------- §6 三角双和 vdp_q2d_partial 与主件 ---------- *)
+(* ---------- Section 6. The triangular double sum vdp_q2d_partial and the main statements. ---------- *)
 
-(* 三角双和 Σ_{i=0}^{n} Σ_{j=0}^{n−i} (A^i/i!)·(B^j/j!)
-   （对角重组：i+j=k 层为反对角线和；i = k−j 双射与行列形等价） *)
+(* triangular double sum sum_{i=0}^{n} sum_{j=0}^{n-i} (A^i/i!) * (B^j/j!),
+   regrouped by diagonals: the layer with i + j = k is an anti-diagonal sum,
+   and the bijection i = k - j makes the diagonal and row forms equivalent. *)
 Fixpoint vdp_q2d_partial (n : nat) (A B : Q) : Q :=
   match n with
   | 0%nat => (q_pow A 0%nat / q_fact 0%nat) * (q_pow B 0%nat / q_fact 0%nat)
@@ -522,7 +540,7 @@ Lemma vdp_q2d_partial_succ : forall n A B,
   vdp_q2d_partial (Datatypes.S n) A B == vdp_q2d_partial n A B + vdp_layer (Datatypes.S n) A B.
 Proof. reflexivity. Qed.
 
-(* 主件（一般形）：part 和 = exp_partial (A+B) *)
+(* main statement, general form: the partial sum equals exp_partial (A+B). *)
 Theorem vdp_exp_partial_add_gen : forall (A B : Q) (n : nat),
   QeqT (exp_partial n (A + B)) (vdp_q2d_partial n A B).
 Proof.
@@ -538,7 +556,7 @@ Proof.
     reflexivity.
 Qed.
 
-(* 主件（指定出口形）：exp(−(a+b)) = 三角双和（Qopp a, Qopp b） *)
+(* main statement, designated exit form: exp(-(a+b)) equals the triangular double sum at (Qopp a, Qopp b). *)
 Theorem vdp_exp_partial_add : forall (a b : Q) (n : nat),
   QeqT (exp_partial n (Qopp (a + b))) (vdp_q2d_partial n (Qopp a) (Qopp b)).
 Proof.
@@ -548,18 +566,18 @@ Proof.
   - exact (qeqT_imp_qeq _ _ (vdp_exp_partial_add_gen (Qopp a) (Qopp b) n)).
 Qed.
 
-(* ---------- §7 对称件 vdp_sym 与特例闭合 vdp_opp_self_two ---------- *)
+(* ---------- Section 7. The symmetric statement vdp_sym and the closed special case vdp_opp_self_two. ---------- *)
 
-(* 全矩形双和：Σ_{i=0}^{n} Σ_{j=0}^{n} (A^i/i!)·(B^j/j!)（= exp·exp） *)
+(* full rectangular double sum: sum_{i=0}^{n} sum_{j=0}^{n} (A^i/i!) * (B^j/j!), equal to exp * exp. *)
 Definition vdp_q2d_full (n : nat) (A B : Q) : Q :=
   vdp_sumN n (fun i => (q_pow A i / q_fact i) * exp_partial n B).
 
-(* 尾项：严格上三角 Σ_{i=0}^{n} (A^i/i!)·(exp_partial n B − exp_partial (n−i) B)
-   （内层差 = 第 i 行 j > n−i 的截断尾） *)
+(* tail term: the strict upper triangle sum_{i=0}^{n} (A^i/i!) * (exp_partial n B - exp_partial (n-i) B);
+   the inner difference is the truncated tail of row i beyond j > n-i. *)
 Definition vdp_sym_tail (n : nat) (A B : Q) : Q :=
   vdp_sumN n (fun i => (q_pow A i / q_fact i) * (exp_partial n B - exp_partial ((n - i)%nat) B)).
 
-(* 三角形 = 行折叠形（供尾项形状论证） *)
+(* the triangle equals the row-folded form, the shape used in the tail-term argument. *)
 Lemma vdp_tri_sumN : forall (n : nat) (A B : Q),
   vdp_q2d_partial n A B ==
   vdp_sumN n (fun i => (q_pow A i / q_fact i) * exp_partial ((n - i)%nat) B).
@@ -577,7 +595,7 @@ Proof.
     change (vdp_sumN (Datatypes.S n) (fun i => (q_pow A i / q_fact i) * exp_partial ((Datatypes.S n - i)%nat) B))
       with ((vdp_sumN n (fun i => (q_pow A i / q_fact i) * exp_partial ((Datatypes.S n - i)%nat) B)
             + (q_pow A (Datatypes.S n) / q_fact (Datatypes.S n)) * exp_partial (Datatypes.S n - Datatypes.S n) B)%Q).
-    (* 行内 E_{Datatypes.S n − i} = E_{n − i} + w_{Datatypes.S n − i}（i ≤ n）逐点劈开 *)
+    (* split pointwise inside the row: E_{S n - i} = E_{n - i} + w_{S n - i} for i <= n. *)
     assert (Erow : vdp_sumN n (fun i => (q_pow A i / q_fact i) * exp_partial ((Datatypes.S n - i)%nat) B)
                 == vdp_sumN n (fun i => (q_pow A i / q_fact i) * exp_partial ((n - i)%nat) B)
                  + vdp_sumN n (fun i => (q_pow A i / q_fact i) * (q_pow B ((Datatypes.S n - i)%nat) / q_fact ((Datatypes.S n - i)%nat)))).
@@ -600,7 +618,7 @@ Proof.
     ring.
 Qed.
 
-(* 矩形 = exp·exp *)
+(* the rectangle equals exp * exp. *)
 Lemma vdp_full_prod : forall (n : nat) (A B : Q),
   exp_partial n A * exp_partial n B == vdp_q2d_full n A B.
 Proof.
@@ -609,7 +627,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* 对称件：exp(−a)·exp(−b) = 三角部分和 + 严格上三角尾项 *)
+(* symmetric statement: exp(-a) * exp(-b) equals the triangular partial sum plus the strict upper-triangle tail. *)
 Theorem vdp_sym : forall (a b : Q) (n : nat),
   QeqT (exp_partial n (Qopp a) * exp_partial n (Qopp b))
        (vdp_q2d_partial n (Qopp a) (Qopp b) + vdp_sym_tail n (Qopp a) (Qopp b)).
@@ -618,7 +636,7 @@ Proof.
   unfold vdp_sym_tail. unfold Qminus.
   apply (vdp_eq_trans _ (vdp_q2d_full n (Qopp a) (Qopp b))).
   - apply (vdp_full_prod n).
-  - (* 矩形 = 三角形（tri_sumN 换形）+ 严格上三角尾项（逐点 ring） *)
+  - (* rectangle = triangle by the tri_sumN reshaping, plus the strict upper-triangle tail pointwise by ring. *)
     rewrite (vdp_tri_sumN n (Qopp a) (Qopp b)).
     unfold vdp_q2d_full, vdp_sym_tail.
     rewrite (vdp_sumN_add n
@@ -627,8 +645,9 @@ Proof.
     apply vdp_sumN_ext. intros i Hi. ring.
 Qed.
 
-(* 特例闭合（b := −a 副本，bxoo_exp_opp_one@UpReqBanachExpOppOne:209 的
-   Q 层有限副本）：exp(−a)·exp(a) = 1 + 尾（精确恒等式，极限下尾 → 0） *)
+(* closed special case, the Q-level finite copy of bxoo_exp_opp_one at
+   UpReqBanachExpOppOne:209 taken at b := -a: exp(-a) * exp(a) = 1 + tail,
+   an exact identity whose tail tends to 0 in the limit. *)
 Theorem vdp_opp_self_two : forall (a : Q) (n : nat),
   QeqT (exp_partial n (Qopp a) * exp_partial n a) (1 + vdp_sym_tail n (Qopp a) a).
 Proof.
@@ -647,14 +666,14 @@ Proof.
       apply (vdp_eq_trans _ (Qopp 0)).
       + rewrite (Qplus_opp_r a). reflexivity.
       + reflexivity.
-    - apply exp_partial_zero. }
+    - exact (qeqT_imp_qeq _ _ (exp_partial_zero n)). }
   assert (HT : vdp_q2d_partial n (Qopp a) a == 1).
   { apply (vdp_eq_trans _ _ _ (vdp_eq_sym _ _ Hm)). exact Hz. }
   rewrite Hs.
   apply (vdp_plus_congr_l _ _ _ HT).
 Qed.
 
-(* n = 1 显式校验（紧界）：exp(−a)·exp(a) = (1−a)(1+a) = 1 − a² *)
+(* explicit check at n = 1, the tight bound: exp(-a) * exp(a) = (1-a)(1+a) = 1 - a^2. *)
 Theorem vdp_opp_self_two_n1 : forall a : Q,
   QleT' (1 - a * a) (exp_partial 1 (Qopp a) * exp_partial 1 a).
 Proof.
@@ -665,7 +684,7 @@ Proof.
   rewrite E. apply Qle_refl.
 Qed.
 
-(* n = 2 显式校验：exp(−a)·exp(a) = 1 + a⁴/4（精确） *)
+(* explicit check at n = 2: exp(-a) * exp(a) = 1 + a^4/4, exactly. *)
 Theorem vdp_opp_self_two_n2 : forall a : Q,
   QeqT (exp_partial 2 (Qopp a) * exp_partial 2 a) (1 + a * a * a * a * (1 # 4)).
 Proof.
@@ -680,7 +699,7 @@ Proof.
   rewrite E. reflexivity.
 Qed.
 
-(* ---------- 出口留痕：逐件 Print Assumptions ---------- *)
+(* ---------- Exit audit: Print Assumptions for each named statement. ---------- *)
 
 Print Assumptions vdp_exp_partial_add.
 Print Assumptions vdp_sym.

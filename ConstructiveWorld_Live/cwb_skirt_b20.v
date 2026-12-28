@@ -1,27 +1,36 @@
-(* Mission: Skirt certificate face (b20).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+(* cwb_skirt_b20.v -- skirt certificate face (b20).
+   Purpose.  Twenty-five pointwise checks of the factorial weight bound: each
+     face carries one boolean block judgment over its input window and
+     closes by kernel-checked conversion.
+   Interface.  imports Stdlib NArith; exports the weight tables, the pointwise
+     checker and the twenty-five block-check statements listed below.
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in the
+     docs and ledger faces of this repository).
+   Evidence.  every statement closes by kernel-checked conversion and the
+     module carries no assumption commands.
+   Exit-codes.  coqc must exit 0 on this module; any other exit code is red.
+   Mission.  Skirt certificate face (b20).
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith.
 
-(* ==================== Set-carried identity ==================== *)
+(* ==================== Section 1: Set-carried identity ==================== *)
 
-(* Statement faces are carried by Set through this identity type *)
-(* (S02 convention), never by a statement-level Prop.            *)
+(* Statement faces are carried by Set through this identity type, in
+   the S02 convention. *)
 
 Inductive Id {A : Type} (x : A) : A -> Set :=
 | id_refl : Id x x.
 
 Arguments id_refl {A} {x}.
 
-(* ==================== weight tables ==================== *)
+(* ==================== Section 2: weight tables ==================== *)
 
-(* Positive floor-sum table of the factorial weights, the donor chain *)
-(* after the leading 1000000 * (n / 1) term (kept explicit below).    *)
+(* Positive floor-sum table of the factorial weights, after the leading
+   1000000 * (n / 1) term (kept explicit below). *)
 Definition posw : list (N * N) :=
   (6, 1000000)%N ::
   (10, 1000000)%N ::
@@ -160,7 +169,7 @@ Definition negw : list (N * N) :=
   (180180, 1088091)%N ::
   (360360, 3387801)%N :: nil.
 
-(* ==================== pointwise check ==================== *)
+(* ==================== Section 3: pointwise check ==================== *)
 
 (* coefficient times floor(n / d), summed over a table *)
 Fixpoint wsum (n : N) (l : list (N * N)) : N :=
@@ -169,11 +178,11 @@ Fixpoint wsum (n : N) (l : list (N * N)) : N :=
   | cons (d, c) t => c * N.div n d + wsum n t
   end.
 
-(* the small-window uplift of the donor check: 1000000 while 0 < n < 60 *)
+(* the small-window uplift of the check: 1000000 while 0 < n < 60 *)
 Definition uplift (n : N) : N :=
   if andb (N.ltb 0%N n) (N.ltb n 60%N) then 1000000%N else 0%N.
 
-(* the two expanded floor sums of the donor fixed leaf *)
+(* the two expanded floor sums of the fixed leaf *)
 Definition possum (n : N) : N := 1000000%N * N.div n 1%N + wsum n posw.
 Definition negsum (n : N) : N := wsum n negw.
 
@@ -188,134 +197,109 @@ Fixpoint block_loop (s : N) (count : nat) : bool :=
   | S c => andb (point_ok s) (block_loop (N.succ s) c)
   end.
 
-(* the block check at a nat start with an explicit window width,
-   donor form (every window of this batch holds the width 250) *)
+(* the block check at a nat start with an explicit window width (every
+   window holds the width 250) *)
 Definition check_fixed_block (lo : nat) (width : nat) : bool :=
   block_loop (N.of_nat lo) width.
 
-(* ==================== the 25 batch-20 faces ==================== *)
+(* ==================== Section 4: the 25 faces ==================== *)
 
-(* donor b1-0501: FactorialData04.lean:205 *)
 Example factorial_block_124120_124370_check :
     Id (check_fixed_block 124120%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0502: FactorialData04.lean:217 *)
 Example factorial_block_124370_124620_check :
     Id (check_fixed_block 124370%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0503: FactorialData04.lean:229 *)
 Example factorial_block_124620_124870_check :
     Id (check_fixed_block 124620%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0504: FactorialData04.lean:241 *)
 Example factorial_block_124870_125120_check :
     Id (check_fixed_block 124870%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0505: FactorialData04.lean:253 *)
 Example factorial_block_125120_125370_check :
     Id (check_fixed_block 125120%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0506: FactorialData04.lean:265 *)
 Example factorial_block_125370_125620_check :
     Id (check_fixed_block 125370%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0507: FactorialData04.lean:277 *)
 Example factorial_block_125620_125870_check :
     Id (check_fixed_block 125620%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0508: FactorialData04.lean:289 *)
 Example factorial_block_125870_126120_check :
     Id (check_fixed_block 125870%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0509: FactorialData04.lean:301 *)
 Example factorial_block_126120_126370_check :
     Id (check_fixed_block 126120%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0510: FactorialData04.lean:313 *)
 Example factorial_block_126370_126620_check :
     Id (check_fixed_block 126370%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0511: FactorialData04.lean:325 *)
 Example factorial_block_126620_126870_check :
     Id (check_fixed_block 126620%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0512: FactorialData04.lean:337 *)
 Example factorial_block_126870_127120_check :
     Id (check_fixed_block 126870%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0513: FactorialData04.lean:349 *)
 Example factorial_block_127120_127370_check :
     Id (check_fixed_block 127120%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0514: FactorialData04.lean:361 *)
 Example factorial_block_127370_127620_check :
     Id (check_fixed_block 127370%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0515: FactorialData04.lean:373 *)
 Example factorial_block_127620_127870_check :
     Id (check_fixed_block 127620%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0516: FactorialData04.lean:385 *)
 Example factorial_block_127870_128120_check :
     Id (check_fixed_block 127870%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0517: FactorialData04.lean:397 *)
 Example factorial_block_128120_128370_check :
     Id (check_fixed_block 128120%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0518: FactorialData04.lean:409 *)
 Example factorial_block_128370_128620_check :
     Id (check_fixed_block 128370%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0519: FactorialData04.lean:421 *)
 Example factorial_block_128620_128870_check :
     Id (check_fixed_block 128620%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0520: FactorialData04.lean:433 *)
 Example factorial_block_128870_129120_check :
     Id (check_fixed_block 128870%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0521: FactorialData04.lean:445 *)
 Example factorial_block_129120_129370_check :
     Id (check_fixed_block 129120%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0522: FactorialData04.lean:457 *)
 Example factorial_block_129370_129620_check :
     Id (check_fixed_block 129370%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0523: FactorialData04.lean:469 *)
 Example factorial_block_129620_129870_check :
     Id (check_fixed_block 129620%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0524: FactorialData04.lean:481 *)
 Example factorial_block_129870_130120_check :
     Id (check_fixed_block 129870%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
-(* donor b1-0525: FactorialData04.lean:493 *)
 Example factorial_block_130120_130370_check :
     Id (check_fixed_block 130120%nat 250%nat) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.

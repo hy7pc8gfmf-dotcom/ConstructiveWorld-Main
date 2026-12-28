@@ -1,162 +1,193 @@
-(* ===================================================================== UpReqSentinelMother —— 使命行：锚不可达引理源模块对（锚支配＋域界不可达）
-(* 原申报对照：源自库内定理景观普查的方法论型候选项——「锚不可达引理源模块   *) (* 数学坐标：G10_LoebFam.v dmin 空带锚 999（不变式纯注释级）；                *)
-(* DenPosGeneral.v 低段严格数值锚（族 1，已成族无需源模块）。族 2 不可达锚    *) (* 源模块化即本件主旨。                                                      *)
-(* 主件（源模块对，Section 泛化，零外加假设，前提显式参；前缀 stm_，避免与     *) (* 库内既有名冲突）：                                                      *)
-(*   源模块 A（锚支配面）：枚举器 smin 的输出被表内任一成员的核值支配——      *)
-(*     stm_domin_in / stm_domin_head；伴随 singleton 正面可达面              *)
-(*     stm_smin_singleton。                                                *)
-(*   源模块 B（域界不可达面）：显式枚举表长非空＋全表核值受界＋锚在域外       *)
-(*     ⟹ 锚位永不被命中——stm_unreach_lookup（查表型）/                     *)
-(*     stm_unreach_global（全域核型）/ stm_hitcount_zero（count 型，命中      *)
-(*     计数恒零）；合流门 stm_domain_gate（输出落域内 ∧ 锚不可达）。        *)
-(*   Set 层证人包（提取存活，Prop 位擦除为 __ 标准形非 magic）：              *)
-(*     stm_head_witness（sigT 非空表首元证人）/ stm_arg（argmin 条目）＋      *)
-(*     stm_arg_sound（证人落在表内且核值恰等于枚举器输出）。                  *)
-(*   实例化件（G10 dmin 场景，G10 只读零接触，依存 Require 对接）：           *)
-(*     stm_g10_dmin 副本＋桥接引理 stm_g10_bridge（与 G10 dmin 逐点可证相等）＋   *)
-(*     999 空带锚数值核对（族 1 口径 vm_compute/reflexivity）＋999 不可达   *)
-(*     实例。                                                              *)
-(* 备注：公理面自审：本件零外加公理、零承认出口、零占位收尾、零经典逻辑；     *)
-(*   主定理全部 Closed under the global context。纯构造性：不可达分支经       *)
-(*   空类型消去（False 消除）与 sigT 证人组合完成，无排中律依存。             *)
-(*   Set 层纪律：定义面（smin/stm_arg/stm_head_witness/stm_hitcount/         *)
-(*   stm_g10_dmin）全 Set/Type 值，零 Prop 数据流入计算位；不可达结论的       *)
-(*   Prop 位置不回灌 Set。                                                   *)
-   依赖：CW_ConstructiveWorld_219；Stdlib ZArith、Lia、List。
-   构造性注记：零外加公理、零承认出口、零占位收尾、零经典逻辑；不可达分支经
-   空类型消去（False 消除）与 sigT 证人组合完成；定义面全 Set/Type 值。
-   编译配方：Rocq 9.1 直调（COQLIB/ROCQLIB 钉 9.1 库根），
-   coqc -q -Q . "" <件名>.v，cpu_guard 分档执行。
-   =====================================================================*)
+(* ConstructiveWorld-Set -- source modules for anchor-unreachable lemma sites. *)
+(** * UpReqSentinelMother: anchor domination and unreachability modules.
+
+    Mission.  A Section-generalized source pair (no extra assumptions,
+      premises explicit; prefix [stm_]).  Module A (anchor domination):
+      the enumerator [smin] is dominated from above by any member's core
+      value ([stm_domin_in]/[stm_domin_head]; companion
+      [stm_smin_singleton]).  Module B (unreachability): nonempty table,
+      bounded cores, anchor outside the domain -- the anchor is never
+      hit ([stm_unreach_lookup]/[stm_unreach_global]/[stm_hitcount_zero]/
+      [stm_domain_gate]).  Plus a Set-layer witness pack
+      ([stm_head_witness]/[stm_arg]/[stm_arg_sound]) and the G10
+      [dmin] instantiation ([stm_g10_dmin]/[stm_g10_bridge], numeric
+      checks, the 999-unreachable instance).
+
+    Dependencies.  [S01_BaseRing], [G10_LoebFam]; Stdlib [ZArith]
+      [Lia] [List].
+
+    References.  [G10_LoebFam] ([dmin] G10:1398-1402; anchor 999 at
+      G10:1400), read-only; same-name ConstructiveWorld-Main baseline.
+
+    Constructivity.  Zero extra axioms, no admissions, no classical
+      logic; main theorems all [Closed under the global context];
+      unreachability branches by empty-type elimination and [sigT]
+      witnesses; definitions Set/Type-valued, no Prop in computational
+      positions; extraction erases Prop positions to [__], not magic.
+
+    Build.  [coqc -native-compiler no -q -Q ConstructiveWorld_Live ""
+      UpReqSentinelMother.v] compiles cleanly (exit 0); the first eight
+      bytes of the artifact are [436f7121 00015ff4]. *)
 
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import List.
 Import ListNotations.
+Require S01_BaseRing.
 Open Scope Z_scope.
 
-(* ===================================================================== *)
-(* §1 源模块区：锚支配 + 域界不可达（Section 泛化，双参 dist/s 实例化消解）               *)
-(* ===================================================================== *)
+(* Set-layer decidable carriers: the certificate shapes for this module's comparison and membership faces (after extraction, Prop positions erase to the standard form). *)
+Inductive stm_ZleT (x y : Z) : Set :=
+| stm_ZleT_i : x <= y -> stm_ZleT x y.
+
+Inductive stm_ZltT (x y : Z) : Set :=
+| stm_ZltT_i : x < y -> stm_ZltT x y.
+
+Inductive stm_ZeqT (x y : Z) : Set :=
+| stm_ZeqT_i : x = y -> stm_ZeqT x y.
+
+Inductive stm_ZneT (x y : Z) : Set :=
+| stm_ZneT_i : x <> y -> stm_ZneT x y.
+
+Inductive stm_NatLtT (n m : nat) : Set :=
+| stm_NatLtT_i : (n < m)%nat -> stm_NatLtT n m.
+
+(* ================= Section 1. Source modules: anchor domination + domain-bound unreachability (Section-generalized; the two parameters [dist]/[s] resolve at instantiation) ================= *)
 
 Section SentinelMother.
 
-(* dist：距离核（实例化 G10 位形取 Z.abs (x - a)）；s：锚值（实例化 999）。 *)
+(* [dist]: the distance kernel (the G10 instantiation takes [Z.abs (x - a)]); [s]: the anchor value (instantiated as 999). *)
 Variable dist : Z -> Z -> Z.
 Variable s : Z.
 
-(* 枚举器母形：副本 G10 dmin 结构——空表吐锚 s，非空表取核值逐项最小。 *)
+(* Enumerator mother shape: a replica of the G10 [dmin] structure -- an empty table yields the anchor [s]; a nonempty table takes the itemwise minimum of core values. *)
 Fixpoint smin (x : Z) (l : list Z) : Z :=
   match l with
   | nil => s
   | a :: l' => Z.min (dist x a) (smin x l')
   end.
 
-(* —— 源模块 A（锚支配面）—— *)
+(* -- Source module A (anchor domination face) -- *)
 
-(* 支配主引理：表内任一成员的核值从上方支配枚举器输出（构造性归纳）。 *)
+(* Domination main lemma: the core value of any table member bounds the enumerator output from above (by induction). *)
 Lemma stm_domin_in : forall (x a : Z) (l : list Z),
-  In a l -> smin x l <= dist x a.
+  S01_BaseRing.InT a l -> stm_ZleT (smin x l) (dist x a).
 Proof.
-  intros x a l. induction l as [|b l' IH]; intro Hin.
-  - destruct Hin.
-  - simpl. destruct Hin as [Heq | Hin].
-    + subst b. apply Z.le_min_l.
+  intros x a l Hin. revert Hin.
+  induction l as [|b l' IH]; intro Hin.
+  - inversion Hin.
+  - simpl. apply stm_ZleT_i.
+    inversion Hin as [l0 | c l0 HinT]; subst.
+    + apply Z.le_min_l.
     + etransitivity.
       * apply Z.le_min_r.
-      * apply IH. exact Hin.
+      * destruct (IH HinT) as [Hle2]. exact Hle2.
 Qed.
 
-(* 支配头元特化：非空表输出被头元核值支配（G10 调用位依存形）。 *)
+(* Head specialization of domination: the output on a nonempty table is bounded by the head's core value (the form consumed at the G10 call sites). *)
 Lemma stm_domin_head : forall (x a : Z) (l : list Z),
-  smin x (a :: l) <= dist x a.
+  stm_ZleT (smin x (a :: l)) (dist x a).
 Proof.
-  intros x a l. exact (Z.le_min_l (dist x a) (smin x l)).
+  intros x a l. apply stm_ZleT_i.
+  exact (Z.le_min_l (dist x a) (smin x l)).
 Qed.
 
-(* 正面可达面（单调忠实性）：单元素表且核值在锚下界内时，输出恰为该核值
-   ——枚举器是真最小化器非常量吐锚，源模块非空壳的正面印证。 *)
+(* Positive reachability (monotone faithfulness): on a singleton table whose core value lies within the anchor's bound,
+   the output is exactly that core value -- the enumerator is a genuine minimizer, not a constant anchor emitter,
+   the positive evidence that the module is non-vacuous. *)
 Lemma stm_smin_singleton : forall (x a : Z),
-  dist x a <= s -> smin x (a :: nil) = dist x a.
+  stm_ZleT (dist x a) s -> stm_ZeqT (smin x (a :: nil)) (dist x a).
 Proof.
-  intros x a H. exact (Z.min_l (dist x a) s H).
+  intros x a H. destruct H as [Hle].
+  apply stm_ZeqT_i. apply Z.min_l. exact Hle.
 Qed.
 
-(* —— Set 层证人包（sigT 范式；提取后 Prop 位擦除为 __，数据位存活）—— *)
+(* -- Set-layer witness pack ([sigT] convention; after extraction the Prop positions erase to [__] while the data positions survive) -- *)
 
-(* 非空表首元证人：显式表长有限性（0 < length）给出 sigT 载体的域内成员。 *)
-Definition stm_head_witness (l : list Z) (H : (0 < length l)%nat) : {a : Z & In a l}.
+(* Head witness of a nonempty table: the explicit length finiteness ([0 < length]) supplies an in-table member for the [sigT] carrier. *)
+Definition stm_head_witness (l : list Z) (H : stm_NatLtT 0 (length l)%nat) : {a : Z & S01_BaseRing.InT a l}.
 Proof.
   destruct l as [|a l'].
-  - simpl in H. exfalso. lia.
-  - exact (@existT _ (fun a0 : Z => In a0 (a :: l')) a (@or_introl (a = a) (In a l') eq_refl)).
+  - exfalso. destruct H as [H0l]. simpl in H0l. lia.
+  - exact (@existT _ (fun a0 : Z => S01_BaseRing.InT a0 (a :: l')) a
+           (@S01_BaseRing.InT_here Z a l')).
 Defined.
 
-(* argmin 条目选择器：返回实现最小核值的表内条目（纯 Set 计算）。 *)
+(* Argmin entry selector: returns the table entry realizing the minimal core value (pure [Set] computation). *)
 Fixpoint stm_arg (x : Z) (l : list Z) : Z :=
   match l with
   | nil => 0%Z
   | a :: l' => if Z.leb (dist x a) (smin x l') then a else stm_arg x l'
   end.
 
-(* argmin 可靠性：非空表 + 全表受界 + 锚在域外 ⟹ 条目落在表内
-   且其核值恰等于枚举器输出（Set 数据包 + Prop 证书的构造性组合）。 *)
+(* Argmin soundness: a nonempty table + a uniform bound on all core values + the anchor outside the domain
+   imply the entry lies in the table and its core value equals the enumerator output exactly
+   (a constructive combination of a [Set] data pack and a [Prop] certificate). *)
 Lemma stm_arg_sound : forall (B x : Z) (l : list Z),
-  (forall a, In a l -> dist x a <= B) -> B < s -> (0 < length l)%nat ->
-  In (stm_arg x l) l /\ dist x (stm_arg x l) = smin x l.
+  (forall a, S01_BaseRing.InT a l -> stm_ZleT (dist x a) B) -> stm_ZltT B s ->
+  stm_NatLtT 0 (length l)%nat ->
+  S01_BaseRing.And (S01_BaseRing.InT (stm_arg x l) l)
+    (stm_ZeqT (dist x (stm_arg x l)) (smin x l)).
 Proof.
   intros B x l. induction l as [|a l' IH]; intros Hcert Hlt Hlen.
-  - simpl in Hlen. exfalso. lia.
+  - destruct Hlen as [Hlen']. simpl in Hlen'. exfalso. lia.
   - destruct l' as [|b l''].
-    + (* 单元素表：条目即头元 *)
+    + (* singleton table: the entry is the head *)
       assert (Hle : dist x a <= s).
-      { pose proof (Hcert a (in_eq a nil)) as Hc. lia. }
+      { pose proof (Hcert a (@S01_BaseRing.InT_here Z a nil)) as Hc.
+        destruct Hc as [Hc2]. destruct Hlt as [Hlt2]. lia. }
       assert (Hb : Z.leb (dist x a) (smin x nil) = true).
       { apply Z.leb_le. exact Hle. }
-      cbn [stm_arg]. rewrite Hb.
-      split.
-      * left. reflexivity.
-      * cbn [smin]. symmetry. apply Z.min_l. exact Hle.
-    + (* 多元素表：头元与尾表最小者之争 *)
-      assert (Hlen' : (0 < length (b :: l''))%nat) by (simpl; lia).
+      cbn [stm_arg]. rewrite Hb. split.
+      * apply (@S01_BaseRing.InT_here Z a nil).
+      * apply stm_ZeqT_i. cbn [smin]. symmetry. apply Z.min_l. exact Hle.
+    + (* multi-element table: the contest between the head and the tail's minimum *)
+      assert (Hlen'T : stm_NatLtT 0 (length (b :: l''))%nat)
+        by (apply stm_NatLtT_i; simpl; lia).
       destruct (Z.leb (dist x a) (smin x (b :: l''))) eqn:Hbranch.
       * cbn [stm_arg]. rewrite Hbranch. cbn [stm_arg]. split.
-        -- left. reflexivity.
-        -- cbn [smin]. symmetry. apply Z.min_l.
+        -- apply (@S01_BaseRing.InT_here Z a (b :: l'')).
+        -- apply stm_ZeqT_i. cbn [smin]. symmetry. apply Z.min_l.
            apply Z.leb_le. exact Hbranch.
       * assert (Hgt : smin x (b :: l'') < dist x a).
         { apply Z.leb_gt. exact Hbranch. }
         change (smin x (b :: l''))
           with (Z.min (dist x b) (smin x l'')) in Hgt.
-        destruct (IH (fun a0 Ha0 => Hcert a0 (in_cons a a0 (b :: l'') Ha0)) Hlt Hlen')
+        destruct (IH (fun a0 Ha0 => Hcert a0
+                       (@S01_BaseRing.InT_next Z a0 a (b :: l'') Ha0)) Hlt Hlen'T)
           as [Hin Heq].
         cbn [stm_arg]. rewrite Hbranch. split.
-        -- right. exact Hin.
-        -- cbn [smin]. rewrite Z.min_r by lia.
-           exact Heq.
+        -- apply (@S01_BaseRing.InT_next Z (stm_arg x (b :: l'')) a (b :: l'') Hin).
+        -- apply stm_ZeqT_i. cbn [smin].
+           destruct Heq as [Heq2].
+           rewrite Z.min_r by lia. exact Heq2.
 Qed.
 
-(* —— 源模块 B（域界不可达面）—— *)
+(* -- Source module B (domain-bound unreachability face) -- *)
 
-(* 查表型主引理：显式枚举表长非空 + 表内全体核值受界（Z.le 显式前提）
-   + 锚在域外（Z.lt 显式前提）⟹ 锚位永不被命中。
-   构造性：sigT 证人 + 支配 + 传递 + 空类型消去，零经典逻辑。 *)
+(* Lookup-type main lemma: an explicitly nonempty enumeration table + a bound on all core values
+   in the table (explicit [Z.le] premise) + the anchor outside the domain (explicit [Z.lt] premise)
+   imply the anchor position is never hit.
+   Constructive content: a [sigT] witness + domination + transitivity + empty-type elimination, no classical logic. *)
 Lemma stm_unreach_lookup : forall (B x : Z) (l : list Z),
-  (forall a, In a l -> dist x a <= B) -> B < s -> (0 < length l)%nat ->
+  (forall a, S01_BaseRing.InT a l -> stm_ZleT (dist x a) B) -> stm_ZltT B s ->
+  stm_NatLtT 0 (length l)%nat ->
   smin x l <> s.
 Proof.
   intros B x l Hcert Hlt Hlen.
   destruct (stm_head_witness l Hlen) as [a Ha].
-  pose proof (stm_domin_in x a l Ha) as Hd.
-  pose proof (Hcert a Ha) as Hc.
+  destruct (stm_domin_in x a l Ha) as [Hd].
+  destruct (Hcert a Ha) as [Hc].
+  destruct Hlt as [Hlt2].
   intro Heq. rewrite Heq in Hd.
   exfalso. lia.
 Qed.
 
-(* 全域核型推论：核在全域受界（双参量词）时表非空即免锚
-   （证书形升级包装，不可达本体仍由查表型主引理承担）。 *)
+(* Global-core corollary: when cores are bounded over the whole domain (both parameters quantified),
+   a nonempty table suffices to avoid the anchor
+   (a wrapper with the certificate shape; the unreachability core is still carried by the lookup-type main lemma). *)
 Lemma stm_unreach_global : forall (B x : Z) (l : list Z),
-  (forall y a, dist y a <= B) -> B < s -> l <> nil ->
+  (forall y a, stm_ZleT (dist y a) B) -> stm_ZltT B s -> l <> nil ->
   smin x l <> s.
 Proof.
   intros B x l Hdom Hlt Hne.
@@ -165,10 +196,10 @@ Proof.
   - exact Hlt.
   - destruct l as [|a l'].
     + exfalso. apply Hne. reflexivity.
-    + simpl. lia.
+    + simpl. apply stm_NatLtT_i. lia.
 Qed.
 
-(* count 型泛化：逐后缀位锚命中计数器（查表协议同形）。 *)
+(* Count-type generalization: an anchor-hit counter over suffix positions (same protocol shape as the lookup lemma). *)
 Fixpoint stm_hitcount (x : Z) (l : list Z) : nat :=
   match l with
   | nil => 0%nat
@@ -176,11 +207,11 @@ Fixpoint stm_hitcount (x : Z) (l : list Z) : nat :=
                        (stm_hitcount x l')
   end.
 
-(* 命中计数恒零：受界 + 锚在域外 ⟹ 任何表上计数器一次都不触发
-   （每一受检位形是非空表，由查表型主引理逐位排除）。 *)
+(* The hit count is identically zero: boundedness + the anchor outside the domain imply the counter never fires on any table
+   (each inspected position is a nonempty table, excluded position by position by the lookup-type main lemma). *)
 Lemma stm_hitcount_zero : forall (B x : Z) (l : list Z),
-  (forall a, In a l -> dist x a <= B) -> B < s ->
-  stm_hitcount x l = 0%nat.
+  (forall a, S01_BaseRing.InT a l -> stm_ZleT (dist x a) B) -> stm_ZltT B s ->
+  S01_BaseRing.Id (stm_hitcount x l) 0%nat.
 Proof.
   intros B x l Hcert Hlt.
   induction l as [|a l' IH].
@@ -189,127 +220,139 @@ Proof.
     { apply (stm_unreach_lookup B x (a :: l')).
       - intros a0 Ha0. apply Hcert. exact Ha0.
       - exact Hlt.
-      - simpl. lia. }
+      - simpl. apply stm_NatLtT_i. lia. }
     cbn [stm_hitcount].
     rewrite (proj2 (Z.eqb_neq (smin x (a :: l')) s) Hne).
-    rewrite (IH (fun a0 Ha0 => Hcert a0 (in_cons a a0 l' Ha0))).
+    rewrite (IH (fun a0 Ha0 => Hcert a0 (@S01_BaseRing.InT_next Z a0 a l' Ha0))).
     reflexivity.
 Qed.
 
-(* 正面伴随：输出落域内（支配 + 全表受界的直接复合）。 *)
+(* Positive companion: the output lands inside the domain (a direct composition of domination and the uniform bound). *)
 Lemma stm_output_in_range : forall (B x : Z) (l : list Z),
-  (forall a, In a l -> dist x a <= B) -> (0 < length l)%nat ->
-  smin x l <= B.
+  (forall a, S01_BaseRing.InT a l -> stm_ZleT (dist x a) B) ->
+  stm_NatLtT 0 (length l)%nat ->
+  stm_ZleT (smin x l) B.
 Proof.
   intros B x l Hcert Hlen.
   destruct (stm_head_witness l Hlen) as [a Ha].
-  etransitivity.
-  - apply (stm_domin_in x a l Ha).
-  - apply Hcert. exact Ha.
+  destruct (stm_domin_in x a l Ha) as [Hd1].
+  destruct (Hcert a Ha) as [Hc1].
+  apply stm_ZleT_i. etransitivity.
+  - exact Hd1.
+  - exact Hc1.
 Qed.
 
-(* 合流门（源模块对主）：输出落域内 ∧ 锚不可达 双面一次交付。 *)
+(* Confluence gate (the source pair's principal statement): the output lands inside the domain and the anchor is unreachable, both faces in one statement. *)
 Corollary stm_domain_gate : forall (B x : Z) (l : list Z),
-  (forall a, In a l -> dist x a <= B) -> B < s -> (0 < length l)%nat ->
-  smin x l <= B /\ smin x l <> s.
+  (forall a, S01_BaseRing.InT a l -> stm_ZleT (dist x a) B) -> stm_ZltT B s ->
+  stm_NatLtT 0 (length l)%nat ->
+  S01_BaseRing.And (stm_ZleT (smin x l) B) (stm_ZneT (smin x l) s).
 Proof.
   intros B x l Hcert Hlt Hlen. split.
   - apply (stm_output_in_range B x l Hcert Hlen).
-  - apply (stm_unreach_lookup B x l Hcert Hlt Hlen).
+  - apply stm_ZneT_i. apply (stm_unreach_lookup B x l Hcert Hlt Hlen).
 Qed.
 
 End SentinelMother.
 
-(* ===================================================================== *)
-(* §2 G10 dmin 场景实例化（G10_LoebFam.v 只读零接触；本节独立重构对照形）         *)
-(* ===================================================================== *)
+(* ================= Section 2. Instantiation of the G10 dmin scenario ([G10_LoebFam.v] consumed read-only, untouched; this section reconstructs the shape independently) ================= *)
 
-(* 位形常量：锚 999（G10:1400 空带支）；域界 998，恰在锚之下（锚在域外）。 *)
+(* Scenario constants: the anchor 999 (the G10:1400 empty-band branch); the domain bound 998, just below the anchor (the anchor sits outside the domain). *)
 Definition stm_g10_s : Z := 999.
 Definition stm_g10_B : Z := 998.
 Definition stm_g10_dist (x a : Z) : Z := Z.abs (x - a).
 
-(* dmin 副本：源模块枚举器 smin 在 G10 位形下的实例（形合 G10:1398-1402）。 *)
+(* The [dmin] replica: the source-module enumerator [smin] instantiated in the G10 scenario (shape matching G10:1398-1402). *)
 Definition stm_g10_dmin (x : Z) (l : list Z) : Z :=
   smin stm_g10_dist stm_g10_s x l.
 
-(* —— 族 1 口径数值锚（核对 G10 dwm 轨迹 L1430-1444）—— *)
+(* -- Numeric anchor checks, family-1 caliber (cross-checked against the G10 dwm trace, L1430-1444) -- *)
 
-(* 空带支吐锚本体：999 位形落地（空表可达面 = 锚位的定义面）。 *)
-Lemma stm_g10_nil_sentinel : forall x : Z, stm_g10_dmin x nil = 999.
+(* The empty-band branch emitting the anchor itself: the 999 scenario realized (the empty-table face is the defining face of the anchor position). *)
+Lemma stm_g10_nil_sentinel : forall x : Z, stm_ZeqT (stm_g10_dmin x nil) 999.
 Proof.
-  intros x. exact (eq_refl 999).
+  intros x. apply stm_ZeqT_i. reflexivity.
 Qed.
 
-(* 发射 2 于带 [0]：费 = |2-0| = 2（核对 G10 dwm_W1 = 4 - 2）。 *)
-Lemma stm_g10_fee_emit2 : stm_g10_dmin 2 (0 :: nil) = 2.
+(* Emitting 2 onto the band [0]: the fee is [|2 - 0| = 2] (cross-checks G10 [dwm_W1 = 4 - 2]). *)
+Lemma stm_g10_fee_emit2 : stm_ZeqT (stm_g10_dmin 2 (0 :: nil)) 2.
 Proof.
-  exact (eq_refl 2).
+  apply stm_ZeqT_i. reflexivity.
 Qed.
 
-(* 发射 1 于带 [2,0]：费 = min(1,1) = 1（核对 G10 dwm_W2 = 2 - 1）。 *)
-Lemma stm_g10_fee_emit1 : stm_g10_dmin 1 (2 :: 0 :: nil) = 1.
+(* Emitting 1 onto the band [2, 0]: the fee is [min(1, 1) = 1] (cross-checks G10 [dwm_W2 = 2 - 1]). *)
+Lemma stm_g10_fee_emit1 : stm_ZeqT (stm_g10_dmin 1 (2 :: 0 :: nil)) 1.
 Proof.
-  exact (eq_refl 1).
+  apply stm_ZeqT_i. reflexivity.
 Qed.
 
-(* 发射 3 于带 [2,1,0]：费 = min(1,2,3) = 1（核对 G10 dwm_emit3_legal 前提）。 *)
-Lemma stm_g10_fee_emit3 : stm_g10_dmin 3 (2 :: 1 :: 0 :: nil) = 1.
+(* Emitting 3 onto the band [2, 1, 0]: the fee is [min(1, 2, 3) = 1] (cross-checks the premise of G10 [dwm_emit3_legal]). *)
+Lemma stm_g10_fee_emit3 : stm_ZeqT (stm_g10_dmin 3 (2 :: 1 :: 0 :: nil)) 1.
 Proof.
-  exact (eq_refl 1).
+  apply stm_ZeqT_i. reflexivity.
 Qed.
 
-(* —— 族 2 口径：999 锚不可达（源模块 B 实例化）—— *)
+(* -- Family-2 caliber: the 999 anchor is unreachable (instantiating source module B) -- *)
 
-(* 窗口形实例化：查表值与带内条目同落宽 ≤ 998 的窗口 ⟹ 999 永不被吐出
-   （证书面由 Z.abs_le + lia 逐点实例化消解，lt/le 前提全显式）。 *)
+(* Window-form instantiation: if the lookup value and the band entries all lie in a window of width [<= 998],
+   then 999 is never emitted (the certificate face is discharged by pointwise instantiation of
+   [Z.abs_le] plus [lia]; the [lt]/[le] premises are all explicit). *)
 Lemma stm_g10_unreach_window : forall (x lo hi : Z) (l : list Z),
-  hi - lo <= stm_g10_B -> lo <= x -> x <= hi ->
-  (forall a, In a l -> lo <= a /\ a <= hi) -> l <> nil ->
+  stm_ZleT (hi - lo) stm_g10_B -> stm_ZleT lo x -> stm_ZleT x hi ->
+  (forall a, S01_BaseRing.InT a l ->
+     S01_BaseRing.And (stm_ZleT lo a) (stm_ZleT a hi)) -> l <> nil ->
   stm_g10_dmin x l <> stm_g10_s.
 Proof.
   intros x lo hi l Hwidth Hxlo Hxhi Hmem Hne.
+  destruct Hwidth as [Hw]. destruct Hxlo as [Hxl]. destruct Hxhi as [Hxh].
   unfold stm_g10_dmin.
   apply (stm_unreach_lookup stm_g10_dist stm_g10_s stm_g10_B x l).
   - intros a Ha. destruct (Hmem a Ha) as [Halo Hahi].
-    unfold stm_g10_dist, stm_g10_B in *. apply Z.abs_le. lia.
-  - unfold stm_g10_B, stm_g10_s. lia.
+    destruct Halo as [Hal]. destruct Hahi as [Hah].
+    apply stm_ZleT_i. unfold stm_g10_dist, stm_g10_B in *.
+    apply Z.abs_le. lia.
+  - apply stm_ZltT_i. unfold stm_g10_B, stm_g10_s. lia.
   - destruct l as [|a l'].
     + exfalso. apply Hne. reflexivity.
-    + simpl. lia.
+    + simpl. apply stm_NatLtT_i. lia.
 Qed.
 
-(* 具体实例：G10 文档轨迹的带 [2,1,0]、查表 3——注释级不变式定理化落地。 *)
+(* Concrete instance: the band [2, 1, 0] and lookup value 3 from the G10 documentation trace -- a comment-level invariant of G10 promoted to a theorem. *)
 Theorem stm_g10_sentinel_unreachable_3_210 :
   stm_g10_dmin 3 (2 :: 1 :: 0 :: nil) <> stm_g10_s.
 Proof.
   apply (stm_g10_unreach_window 3 0 3 (2 :: 1 :: 0 :: nil)).
-  - unfold stm_g10_B. lia.
-  - lia.
-  - lia.
-  - intros a Ha. simpl in Ha.
-    destruct Ha as [Ha | [Ha | [Ha | []]]]; subst; lia.
+  - apply stm_ZleT_i. unfold stm_g10_B. lia.
+  - apply stm_ZleT_i. lia.
+  - apply stm_ZleT_i. lia.
+  - intros a Ha. inversion Ha as [l0 | y0 l0 Hnext]; subst.
+    + split; apply stm_ZleT_i; lia.
+    + inversion Hnext as [l1 | y1 l1 Hnext1]; subst.
+      * split; apply stm_ZleT_i; lia.
+      * inversion Hnext1 as [l2 | y2 l2 Hnext2]; subst.
+        -- split; apply stm_ZleT_i; lia.
+        -- inversion Hnext2.
   - discriminate.
 Qed.
 
-(* ===================================================================== *)
-(* §3 G10 原位对接（依存 Require）：桥接引理 + 公理面审计 + 提取审计                *)
-(* ===================================================================== *)
+(* ================= Section 3. In-place hookup to G10 (via Require): bridge lemma + axiom-face audit + extraction audit ================= *)
 
 Require Import G10_LoebFam.
 
-(* 桥接引理：G10 dmin（只读原形 G10:1398-1402）与源模块副本 stm_g10_dmin 逐点可证相等——
-   本件全部源模块定理经此桥直接回账 G10 调用位（dwm_emit/halt_cert），G10 本体零改。 *)
+(* Bridge lemma: the G10 [dmin] (read-only original, G10:1398-1402) and the source-module replica [stm_g10_dmin]
+   are provably equal pointwise -- every source-module theorem in this file transfers across this
+   bridge to the G10 call sites ([dwm_emit]/[halt_cert]) while [G10_LoebFam] itself is untouched. *)
 Lemma stm_g10_bridge : forall (x : Z) (l : list Z),
-  dmin x l = stm_g10_dmin x l.
+  stm_ZeqT (dmin x l) (stm_g10_dmin x l).
 Proof.
-  intros x l. unfold stm_g10_dmin, stm_g10_dist, stm_g10_s.
+  intros x l. apply stm_ZeqT_i.
+  unfold stm_g10_dmin, stm_g10_dist, stm_g10_s.
   induction l as [|a l' IH].
   - reflexivity.
   - simpl. rewrite IH. reflexivity.
 Qed.
 
-(* —— 公理面审计（以下各条须全部 Closed under the global context）—— *)
+(* -- Assumption audit (each item below must report [Closed under the global context]) -- *)
 Print Assumptions stm_domin_in.
 Print Assumptions stm_unreach_lookup.
 Print Assumptions stm_unreach_global.
@@ -320,6 +363,6 @@ Print Assumptions stm_g10_unreach_window.
 Print Assumptions stm_g10_sentinel_unreachable_3_210.
 Print Assumptions stm_g10_bridge.
 
-(* —— 提取审计（输出件名由下方 Extraction 命令所定）—— *)
+(* -- Extraction audit (the output names are fixed by the [Extraction] command below) -- *)
 From Stdlib Require Import Extraction.
 Extraction "_tq24s_extract" smin stm_arg stm_head_witness stm_hitcount stm_g10_dmin.

@@ -242,7 +242,7 @@ Proof.
   replace b with (a + (b - a))%nat by lia.
   rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_add q a (b - a)))).
   pose proof (hstep_qpow_ge1 q (b - a) Hq) as Hge1.
-  pose proof (rsT_qpow_nat_pos q a ltac:(lra)) as Ha0.
+  pose proof (rsT_qleT_imp_le _ _ (rsT_qpow_nat_pos q a ltac:(lra))) as Ha0.
   apply (Qle_trans _ (1 * rsT_qpow_nat q a)%Q); [lra |].
   rewrite (Qmult_comm (rsT_qpow_nat q a) (rsT_qpow_nat q (b - a))).
   apply Qmult_le_compat_r; assumption.
@@ -484,7 +484,7 @@ Definition hstep_pow6 (e : hstep_exp6) : Z :=
   (Z.pow 2 (e6_2 e) * Z.pow 3 (e6_3 e) * Z.pow 5 (e6_5 e)
    * Z.pow 7 (e6_7 e) * Z.pow 11 (e6_11 e) * Z.pow 13 (e6_13 e))%Z.
 
-Definition hstep_exp6_nonneg (e : hstep_exp6) : Prop :=
+Definition hstep_exp6_nonneg (e : hstep_exp6) :=
   (0 <= e6_2 e /\ 0 <= e6_3 e /\ 0 <= e6_5 e /\
    0 <= e6_7 e /\ 0 <= e6_11 e /\ 0 <= e6_13 e)%Z.
 

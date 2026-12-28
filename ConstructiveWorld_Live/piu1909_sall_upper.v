@@ -1,21 +1,39 @@
-(* ============================================================
-   模块名: piu1909_sall_upper
-   数学使命: 正向截和上界肢 sall(q,n,n) = sum_{m=0}^{n} T(q,n,m)
-     <= (337697/6048) * T0 n, 带域 35/12 <= q <= 41/12, n >= 3;
-     T(q,n,m) = q^m*(2n-m)!/((n-m)!*m!), T0 n = (2n)!/n!。
-   依赖清单: Stdlib QArith, Stdlib Lia; piu1888_growth_quant_lemma
-     (qN/qfact/qpow/T0 及其配套肢); 另含 sodd 交错和定义面
-     (供 piu1909_K_assembly 同源使用)。
-   对标行: LW0LeibSeparation.v (:5469); 独立数值复核 piu1888_mirror.py
-     L-upper* (:12)——UP_CONST = 337697/6048 逐字。
-   构造性注记: 语句 Prop 层 Qle/Qlt, 辅助肢 Set 承载 QleT/QltT;
-     定义透明; 无 Axiom/Admitted; 常数步 vm_compute 收尾(辅助计算)。
-   编译配方: coqc -q -Q . "" piu1909_sall_upper.v (COQLIB=Rocq 9.1)
-   ============================================================ *)
+(* ConstructiveWorld-Set -- forward partial-sum upper bounds for the growth-quant supply family. *)
+
+(** * piu1909_sall_upper: the forward partial-sum upper bound family.
+
+    Mission.  The forward partial-sum arm of the row-total estimate: with
+      [piu1905_T q n m = piu1888_qpow q m * piu1888_qfact (2 * n - m) /
+      (piu1888_qfact (n - m) * piu1888_qfact m)], the truncation
+      [piu1909_sall q n k] of the row sum over [m <= k] obeys
+      [piu1909_sall_upper], [piu1909_sall q n n <= piu1909_UPTOT *
+      piu1888_T0 n] with [piu1909_UPTOT = (337697#6048)] on the band
+      [35#12 <= q <= 41#12] and [3 <= n]; the route runs through
+      [piu1909_ffact], [piu1909_scale], [piu1909_bj_step], [piu1909_rem_step],
+      [piu1909_rem_base], [piu1909_rem], and the file also carries the
+      alternating odd-term sum face [piu1905_sodd], [piu1905_sodd_full].
+
+    Dependencies.  Stdlib [QArith], [Lia], [Qring].  Requires
+      [piu1888_growth_quant_lemma] of this development (the [piu1888_qN],
+      [piu1888_qfact], [piu1888_qpow], [piu1888_T0] supply family).
+
+    References.  This development, piu1909_sall_upper.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" piu1909_sall_upper.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import Qring.
 Require Import piu1888_growth_quant_lemma.
+Require Import S02_CauchyComplete
+  (QltT_to_Qlt, QleT'_to_Qle, qeqT_imp_qeq).
 
 Inductive piu1905_QleT (x y : Q) : Set :=
   piu1905_qleT_intro : x <= y -> piu1905_QleT x y.
@@ -25,6 +43,13 @@ Inductive piu1905_QeqT (x y : Q) : Set :=
   piu1905_qeqT_intro : x == y -> piu1905_QeqT x y.
 Inductive piu1905_band (q : Q) : Set :=
   piu1905_band_intro : (35#12) <= q -> q <= (41#12) -> piu1905_band q.
+
+(* piu1905_bid packages the boolean equation [b = true] into a one-
+   constructor Set carrier: its only constructor takes a proof of
+   [b = true], so a term of type [piu1905_bid b] is exactly boolean
+   evidence for [b]. *)
+Inductive piu1905_bid (b : bool) : Set :=
+| piu1905_bid_intro : b = true -> piu1905_bid b.
 
 Definition piu1905_T (q : Q) (n m : nat) : Q :=
   piu1888_qpow q m * piu1888_qfact (2 * n - m) *
@@ -61,15 +86,19 @@ Proof.
   intros q n m Hq Hm. apply piu1905_qltT_intro. unfold piu1905_T.
   apply Qmult_lt_0_compat.
   - apply Qmult_lt_0_compat.
-    + apply piu1888_qpow_pos. exact Hq.
-    + apply piu1888_qfact_pos.
+    + apply (QltT_to_Qlt (0#1) (piu1888_qpow q m)).
+      apply piu1888_qpow_pos. exact Hq.
+    + apply (QltT_to_Qlt (0#1) (piu1888_qfact (2 * n - m))).
+      apply piu1888_qfact_pos.
   - apply Qinv_lt_0_compat. apply Qmult_lt_0_compat;
-      [apply piu1888_qfact_pos | apply piu1888_qfact_pos].
+      [apply (QltT_to_Qlt (0#1) (piu1888_qfact (n - m))); apply piu1888_qfact_pos
+      |apply (QltT_to_Qlt (0#1) (piu1888_qfact m)); apply piu1888_qfact_pos].
 Qed.
 
 Lemma piu1905_T0_pos : forall n : nat, piu1905_QltT (0#1) (piu1888_T0 n).
 Proof.
-  intros n. apply piu1905_qltT_intro. apply piu1888_T0_pos.
+  intros n. apply piu1905_qltT_intro.
+  apply (QltT_to_Qlt (0#1) (piu1888_T0 n)). apply piu1888_T0_pos.
 Qed.
 
 Lemma piu1905_opp_le : forall x y : Q,
@@ -111,7 +140,8 @@ Proof.
   assert (H1 : a * c <= b * c).
   { rewrite (Qmult_comm a c). rewrite (Qmult_comm b c). exact H. }
   assert (H2 : a * / c <= b * / c)
-    by (apply (piu1888_div_le a b c c); assumption).
+    by (apply (QleT'_to_Qle (a * / c) (b * / c));
+        apply (piu1888_div_le a b c c); assumption).
   assert (Ha : a == a * / c * c).
   { rewrite <- (Qmult_assoc a (/ c) c).
     rewrite (Qmult_comm (/ c) c).
@@ -137,7 +167,8 @@ Proof.
     replace (piu1888_qN 0) with (0#1) by (vm_compute; reflexivity).
     rewrite Qplus_0_r. reflexivity.
   - replace (a + S b)%nat with (S (a + b)) by lia.
-    rewrite piu1888_qN_step, piu1888_qN_step, IH.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qN_step (a + b))),
+            (qeqT_imp_qeq _ _ (piu1888_qN_step b)), IH.
     rewrite (Qplus_assoc (1#1) (piu1888_qN a) (piu1888_qN b)).
     rewrite (Qplus_comm (1#1) (piu1888_qN a)).
     rewrite <- (Qplus_assoc (piu1888_qN a) (1#1) (piu1888_qN b)).
@@ -160,7 +191,7 @@ Proof.
   - apply (Qplus_le_compat (piu1888_qN a) (piu1888_qN a) (0#1)
                            (piu1888_qN (b - a))).
     + apply Qle_refl.
-    + apply piu1888_qN_ge0.
+    + apply (QleT'_to_Qle (0#1) (piu1888_qN (b - a))). apply piu1888_qN_ge0.
 Qed.
 
 Lemma piu1905_qpow_shift2 : forall (q : Q) (k : nat),
@@ -181,29 +212,35 @@ Proof.
   cbn [piu1888_qpow]. rewrite Qmult_1_r.
   assert (Hq2 : piu1888_qfact (2 * n) == piu1888_qN (2 * n) * piu1888_qfact (2 * n - 1)).
   { replace (2 * n)%nat with (S (2 * n - 1)) by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (2 * n - 1))).
     replace (S (2 * n - 1) - 1)%nat with (2 * n - 1)%nat by lia.
     reflexivity. }
   assert (Hqn : piu1888_qfact n == piu1888_qN n * piu1888_qfact (n - 1)).
   { replace n with (S (n - 1)) by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (n - 1))).
     replace (S (n - 1) - 1)%nat with (n - 1)%nat by lia.
     reflexivity. }
   assert (Hc1 : piu1888_qfact 1 == (1#1)) by (vm_compute; reflexivity).
-  rewrite Hq2, Hqn, Hc1, (piu1888_qN_double n).
+  rewrite Hq2, Hqn, Hc1, (qeqT_imp_qeq _ _ (piu1888_qN_double n)).
   rewrite Qmult_1_r.
   assert (HB0 : ~ (piu1888_qfact (n - 1) == 0)).
   { intro Heq.
-    apply (Qlt_not_eq (0#1) (piu1888_qfact (n - 1)) (piu1888_qfact_pos (n - 1))).
+    apply (Qlt_not_eq (0#1) (piu1888_qfact (n - 1))
+            (QltT_to_Qlt (0#1) (piu1888_qfact (n - 1))
+              (piu1888_qfact_pos (n - 1)))).
     rewrite Heq. reflexivity. }
   assert (HK0 : ~ (piu1888_qN n * piu1888_qfact (n - 1) == 0)).
   { intro Heq.
     assert (Hlt : (0#1) < piu1888_qN n).
     { replace n with (S (n - 1))%nat by lia.
+      apply (QltT_to_Qlt (0#1) (piu1888_qN (S (n - 1)))).
       apply piu1888_qN_pos. }
     apply (Qlt_not_eq (0#1) (piu1888_qN n * piu1888_qfact (n - 1))
-            (Qmult_lt_0_compat _ _ Hlt (piu1888_qfact_pos (n - 1)))).
+            (Qmult_lt_0_compat _ _ Hlt
+               (QltT_to_Qlt (0#1) (piu1888_qfact (n - 1))
+                 (piu1888_qfact_pos (n - 1))))).
     rewrite Heq. reflexivity. }
+  apply qeqT_imp_qeq.
   apply (piu1888_Qmul_cancel
           ((2#1) * (q * piu1888_qfact (2 * n - 1) * / piu1888_qfact (n - 1)))
           (q * ((2#1) * piu1888_qN n * piu1888_qfact (2 * n - 1)
@@ -242,7 +279,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* ---- 带域配套 ---- *)
+(* ---- band companions: positivity and the q * q <= 24 cap ---- *)
 
 Lemma piu1905_band_pos : forall q : Q,
   piu1905_band q -> (0#1) < q.
@@ -271,7 +308,7 @@ Proof.
 Qed.
 
 
-(* ---- qN 核心不等式 (2/3/4 分解) ---- *)
+(* ---- the qN core inequality (2/3/4 decomposition) ---- *)
 
 Lemma piu1905_qN_sum_ge0 : forall a b : nat,
   piu1905_QleT (0#1) (piu1888_qN a + piu1888_qN b).
@@ -280,8 +317,8 @@ Proof.
   apply (Qle_trans (0#1) ((0#1) + (0#1)) (piu1888_qN a + piu1888_qN b)).
   - vm_compute. discriminate.
   - apply (Qplus_le_compat (0#1) (piu1888_qN a) (0#1) (piu1888_qN b)).
-    + apply piu1888_qN_ge0.
-    + apply piu1888_qN_ge0.
+    + apply (QleT'_to_Qle (0#1) (piu1888_qN a)). apply piu1888_qN_ge0.
+    + apply (QleT'_to_Qle (0#1) (piu1888_qN b)). apply piu1888_qN_ge0.
 Qed.
 
 Lemma piu1905_qN_core : forall (a2 a1 b2 b1 e3 e2 m : nat),
@@ -370,8 +407,10 @@ Proof.
                                (piu1888_qN e2 *
                                 (piu1888_qN a1 + piu1888_qN m))).
       + exact HE3.
-      + apply piu1888_mul_ge0.
-        * apply piu1888_qN_ge0.
+      + apply (QleT'_to_Qle (0#1)
+                 (piu1888_qN e2 * (piu1888_qN a1 + piu1888_qN m)));
+          apply piu1888_mul_ge0.
+        * apply (QleT'_to_Qle (0#1) (piu1888_qN e2)). apply piu1888_qN_ge0.
         * destruct (piu1905_qN_sum_ge0 a1 m) as [Hs1m2]. exact Hs1m2. }
   assert (Hsp : ((24#1) * piu1888_qN a2) * piu1888_qN a1 ==
                 ((2#1) * piu1888_qN a2) * ((3#1) * ((4#1) * piu1888_qN a1))).
@@ -401,11 +440,13 @@ Proof.
              (piu1888_qN a2 + piu1888_qN m)
              ((3#1) * ((4#1) * piu1888_qN a1))).
     + exact HA'.
-    + apply piu1888_mul_ge0.
+    + apply (QleT'_to_Qle (0#1) ((3#1) * ((4#1) * piu1888_qN a1)));
+        apply piu1888_mul_ge0.
       * vm_compute. discriminate.
-      * apply piu1888_mul_ge0.
+      * apply (QleT'_to_Qle (0#1) ((4#1) * piu1888_qN a1));
+          apply piu1888_mul_ge0.
         -- vm_compute. discriminate.
-        -- apply piu1888_qN_ge0.
+        -- apply (QleT'_to_Qle (0#1) (piu1888_qN a1)); apply piu1888_qN_ge0.
   - destruct Hrest as [Hrest'].
     rewrite (Qmult_comm (piu1888_qN a2 + piu1888_qN m)
               ((3#1) * ((4#1) * piu1888_qN a1))).
@@ -421,7 +462,7 @@ Proof.
 Qed.
 
 
-(* ---- 相邻奇项递减 (L-dec) 与地板配套 ---- *)
+(* ---- adjacent odd-term decrease (L-dec) and the floor constant companions ---- *)
 
 Lemma piu1905_T_pos' : forall (q : Q) (n m : nat),
   (0#1) < q -> piu1905_QltT (0#1) (piu1905_T q n m).
@@ -429,10 +470,13 @@ Proof.
   intros q n m Hq. apply piu1905_qltT_intro. unfold piu1905_T.
   apply Qmult_lt_0_compat.
   - apply Qmult_lt_0_compat.
-    + apply piu1888_qpow_pos. exact Hq.
-    + apply piu1888_qfact_pos.
+    + apply (QltT_to_Qlt (0#1) (piu1888_qpow q m)).
+      apply piu1888_qpow_pos. exact Hq.
+    + apply (QltT_to_Qlt (0#1) (piu1888_qfact (2 * n - m))).
+      apply piu1888_qfact_pos.
   - apply Qinv_lt_0_compat. apply Qmult_lt_0_compat;
-      [apply piu1888_qfact_pos | apply piu1888_qfact_pos].
+      [apply (QltT_to_Qlt (0#1) (piu1888_qfact (n - m))); apply piu1888_qfact_pos
+      |apply (QltT_to_Qlt (0#1) (piu1888_qfact m)); apply piu1888_qfact_pos].
 Qed.
 
 Lemma piu1905_floor_const_eq : (35#24) * (1775#3456) == (62125#82944).
@@ -452,15 +496,18 @@ Proof.
     reflexivity.
 Qed.
 
-Lemma piu1905_nat_double_ind : forall P : nat -> Prop,
+Lemma piu1905_nat_double_ind : forall P : nat -> Set,
   P 0%nat -> P 1%nat -> (forall k, P k -> P (S (S k))) -> forall k, P k.
 Proof.
   intros P H0 H1 HS k.
-  assert (Ha : P k /\ P (S k)).
+  (* the two adjacent values are paired in the informative sigma carrier,
+     since the predicate ranges over [Set] and the pairing must stay
+     extractable; the step rebuilds the pair from the step lemma *)
+  assert (Hpair : { _ : P k & P (S k) }).
   { induction k as [|k [IH1 IH2]].
-    - split; assumption.
-    - split; [exact IH2 | apply HS; exact IH1]. }
-  destruct Ha as [Ha _]. exact Ha.
+    - exact (existT _ H0 H1).
+    - exact (existT _ IH2 (HS _ IH1)). }
+  destruct Hpair as [Hk _]. exact Hk.
 Qed.
 
 Lemma piu1905_even_plus2 : forall a b : nat,
@@ -476,13 +523,18 @@ Qed.
 
 Lemma piu1905_even_2k : forall k, Nat.even (2 * k) = true.
 Proof.
-  apply piu1905_nat_double_ind.
-  - reflexivity.
-  - reflexivity.
-  - intros k IH.
-    cbn [Nat.mul Nat.add Nat.even].
-    rewrite (piu1905_even_plus2 k (k + 0)%nat).
-    exact IH.
+  (* the double-step induction runs on the boolean equation carried by
+     [piu1905_bid], so the parity fact is first obtained as carrier
+     evidence and then unpacked into the boolean equation *)
+  assert (Hd : forall k, piu1905_bid (Nat.even (2 * k))).
+  { apply piu1905_nat_double_ind.
+    - apply piu1905_bid_intro. reflexivity.
+    - apply piu1905_bid_intro. reflexivity.
+    - intros k IH. apply piu1905_bid_intro.
+      cbn [Nat.mul Nat.add Nat.even].
+      rewrite (piu1905_even_plus2 k (k + 0)%nat).
+      destruct IH as [Heq]. exact Heq. }
+  intros k. destruct (Hd k) as [Heq]. exact Heq.
 Qed.
 
 Lemma piu1905_even_2k1 : forall k, Nat.even (2 * k + 1) = false.
@@ -523,25 +575,25 @@ Proof.
                 piu1888_qN (n - (2*i+1)) *
                 (piu1888_qN (n - (2*i+2)) * piu1888_qfact (n - (2*i+3)))).
   { replace (n - (2*i+1))%nat with (S (n - (2*i+2)))%nat by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (n - (2*i+2)))).
     replace (n - (2*i+2))%nat with (S (n - (2*i+3)))%nat by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (n - (2*i+3)))).
     reflexivity. }
   assert (HfG : piu1888_qfact (2*n - (2*i+1)) ==
                 piu1888_qN (2*n - (2*i+1)) *
                 (piu1888_qN (2*n - (2*i+2)) * piu1888_qfact (2*n - (2*i+3)))).
   { replace (2*n - (2*i+1))%nat with (S (2*n - (2*i+2)))%nat by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (2*n - (2*i+2)))).
     replace (2*n - (2*i+2))%nat with (S (2*n - (2*i+3)))%nat by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (2*n - (2*i+3)))).
     reflexivity. }
   assert (HfE : piu1888_qfact (2*i+3) ==
                 piu1888_qN (2*i+3) *
                 (piu1888_qN (2*i+2) * piu1888_qfact (2*i+1))).
   { replace (2*i+3)%nat with (S (2*i+2))%nat by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (2*i+2))).
     replace (2*i+2)%nat with (S (2*i+1))%nat by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (2*i+1))).
     reflexivity. }
   unfold piu1905_T.
   rewrite (Qmult_assoc (24#1)
@@ -550,13 +602,22 @@ Proof.
   rewrite (Qmult_assoc (q*q)
             (piu1888_qpow q (2*i+1) * piu1888_qfact (2*n - (2*i+1)))
             (/ (piu1888_qfact (n - (2*i+1)) * piu1888_qfact (2*i+1)))).
+  apply (QleT'_to_Qle
+           (((24#1) * (piu1888_qpow q (2*i+3) * piu1888_qfact (2*n - (2*i+3)))) *
+            / (piu1888_qfact (n - (2*i+3)) * piu1888_qfact (2*i+3)))
+           ((q * q * (piu1888_qpow q (2*i+1) * piu1888_qfact (2*n - (2*i+1)))) *
+            / (piu1888_qfact (n - (2*i+1)) * piu1888_qfact (2*i+1)))).
   apply (piu1888_div_le
           ((24#1) * (piu1888_qpow q (2*i+3) * piu1888_qfact (2*n - (2*i+3))))
           (q * q * (piu1888_qpow q (2*i+1) * piu1888_qfact (2*n - (2*i+1))))
           (piu1888_qfact (n - (2*i+3)) * piu1888_qfact (2*i+3))
           (piu1888_qfact (n - (2*i+1)) * piu1888_qfact (2*i+1))).
-  - apply Qmult_lt_0_compat; apply piu1888_qfact_pos.
-  - apply Qmult_lt_0_compat; apply piu1888_qfact_pos.
+  - apply Qmult_lt_0_compat;
+      [apply (QltT_to_Qlt (0#1) (piu1888_qfact (n - (2*i+3)))); apply piu1888_qfact_pos
+      |apply (QltT_to_Qlt (0#1) (piu1888_qfact (2*i+3))); apply piu1888_qfact_pos].
+  - apply Qmult_lt_0_compat;
+      [apply (QltT_to_Qlt (0#1) (piu1888_qfact (n - (2*i+1)))); apply piu1888_qfact_pos
+      |apply (QltT_to_Qlt (0#1) (piu1888_qfact (2*i+1))); apply piu1888_qfact_pos].
   - rewrite Hqshift, HfL, HfG, HfE.
     assert (E1 : ((24#1) * (((q*q) * piu1888_qpow q (2*i+1)) *
                              piu1888_qfact (2*n - (2*i+3)))) *
@@ -607,13 +668,30 @@ Proof.
         -- lia.
         -- lia.
       * destruct HCORE as [HC]. exact HC.
-    + apply piu1888_mul_ge0.
-      * apply piu1888_mul_ge0.
+    + apply (QleT'_to_Qle (0#1)
+               (((q*q) * piu1888_qpow q (2*i+1)) * piu1888_qfact (2*n - (2*i+3)) *
+                (piu1888_qfact (n - (2*i+3)) * piu1888_qfact (2*i+1))));
+      apply piu1888_mul_ge0.
+      * apply (QleT'_to_Qle (0#1)
+                 (((q*q) * piu1888_qpow q (2*i+1)) * piu1888_qfact (2*n - (2*i+3))));
+        apply piu1888_mul_ge0.
         -- apply Qmult_le_0_compat.
            ++ apply Qmult_le_0_compat; apply Qlt_le_weak; exact Hq.
-           ++ apply Qlt_le_weak. apply piu1888_qpow_pos. exact Hq.
-        -- apply Qlt_le_weak. apply piu1888_qfact_pos.
-      * apply piu1888_mul_ge0; apply Qlt_le_weak; apply piu1888_qfact_pos.
+           ++ apply Qlt_le_weak.
+              apply (QltT_to_Qlt (0#1) (piu1888_qpow q (2*i+1))).
+              apply piu1888_qpow_pos. exact Hq.
+        -- apply Qlt_le_weak.
+           apply (QltT_to_Qlt (0#1) (piu1888_qfact (2*n - (2*i+3)))).
+           apply piu1888_qfact_pos.
+      * apply (QleT'_to_Qle (0#1)
+                 (piu1888_qfact (n - (2*i+3)) * piu1888_qfact (2*i+1)));
+          apply piu1888_mul_ge0;
+          [apply Qlt_le_weak;
+             apply (QltT_to_Qlt (0#1) (piu1888_qfact (n - (2*i+3))));
+           apply piu1888_qfact_pos
+          |apply Qlt_le_weak;
+             apply (QltT_to_Qlt (0#1) (piu1888_qfact (2*i+1)));
+           apply piu1888_qfact_pos].
 Qed.
 
 Print Assumptions piu1905_T_pos'.
@@ -649,7 +727,9 @@ Proof.
                      (c * piu1888_qpow c k)).
     + apply (Qmult_le_compat_r q c (piu1888_qpow q k)).
       * exact Hqc.
-      * apply Qlt_le_weak. apply piu1888_qpow_pos. exact Hq.
+      * apply Qlt_le_weak.
+        apply (QltT_to_Qlt (0#1) (piu1888_qpow q k)).
+        apply piu1888_qpow_pos. exact Hq.
     + rewrite (Qmult_comm c (piu1888_qpow q k)).
       rewrite (Qmult_comm c (piu1888_qpow c k)).
       apply (Qmult_le_compat_r (piu1888_qpow q k) (piu1888_qpow c k) c).
@@ -671,17 +751,18 @@ Proof.
     assert (HbG : piu1888_qfact (2 * n - k) ==
                   piu1888_qN (2 * n - k) * piu1888_qfact (2 * n - S k)).
     { replace (2 * n - k)%nat with (S (2 * n - S k))%nat by lia.
-      rewrite piu1888_qfact_step.
+      rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (2 * n - S k))).
       replace (S (2 * n - S k) - 1)%nat with (2 * n - S k)%nat by lia.
       reflexivity. }
     assert (HbL : piu1888_qfact (n - k) ==
                   piu1888_qN (n - k) * piu1888_qfact (n - S k)).
     { replace (n - k)%nat with (S (n - S k))%nat by lia.
-      rewrite piu1888_qfact_step.
+      rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (n - S k))).
       replace (S (n - S k) - 1)%nat with (n - S k)%nat by lia.
       reflexivity. }
     assert (HC : (0#1) < piu1888_qN (2 * n - k)).
     { replace (2 * n - k)%nat with (S (2 * n - S k))%nat by lia.
+      apply (QltT_to_Qlt (0#1) (piu1888_qN (S (2 * n - S k)))).
       apply piu1888_qN_pos. }
     assert (E1 : piu1888_qN (2 * n - k) *
                  (piu1888_qfact (2 * n - S k) * piu1888_qfact n) ==
@@ -718,8 +799,12 @@ Proof.
         -- assert (HleNK : (n - k <= 2 * n - k)%nat) by lia.
            destruct (piu1905_qN_mono (n - k) (2 * n - k) HleNK) as [HqmNK].
            exact HqmNK.
-        -- apply Qlt_le_weak. apply piu1888_qfact_pos.
-      * apply Qlt_le_weak. apply piu1888_qfact_pos.
+        -- apply Qlt_le_weak.
+           apply (QltT_to_Qlt (0#1) (piu1888_qfact (n - S k))).
+           apply piu1888_qfact_pos.
+      * apply Qlt_le_weak.
+        apply (QltT_to_Qlt (0#1) (piu1888_qfact (2 * n))).
+        apply piu1888_qfact_pos.
 Qed.
 
 (* ==== generic product monotone (compat_r-only route) ==== *)
@@ -744,7 +829,7 @@ Proof.
   intros j. induction j as [|j IH].
   - vm_compute. discriminate.
   - replace (S j + 3)%nat with (S (j + 3))%nat by lia.
-    rewrite piu1888_qfact_step.
+    rewrite (qeqT_imp_qeq _ _ (piu1888_qfact_step (j + 3))).
     assert (Hm0 : piu1905_QleT (piu1888_qN 4) (piu1888_qN (S (j + 3))))
       by (apply piu1905_qN_mono; lia).
     assert (Hq4 : (4#1) <= piu1888_qN (S (j + 3))).
@@ -753,9 +838,12 @@ Proof.
                  (4#1) * ((6#1) * piu1888_qpow (4#1) j)).
     { cbn [piu1888_qpow]. ring. }
     assert (Hpos : (0#1) <= (6#1) * piu1888_qpow (4#1) j).
-    { apply piu1888_mul_ge0.
+    { apply (QleT'_to_Qle (0#1) ((6#1) * piu1888_qpow (4#1) j)).
+      apply piu1888_mul_ge0.
       - vm_compute. discriminate.
-      - apply Qlt_le_weak. apply piu1888_qpow_pos. vm_compute. reflexivity. }
+      - apply Qlt_le_weak.
+        apply (QltT_to_Qlt (0#1) (piu1888_qpow (4#1) j)).
+        apply piu1888_qpow_pos. vm_compute. reflexivity. }
     apply (Qle_trans ((6#1) * piu1888_qpow (4#1) (S j))
                      (piu1888_qN (S (j + 3)) * ((6#1) * piu1888_qpow (4#1) j))
                      (piu1888_qN (S (j + 3)) * piu1888_qfact (j + 3))).
@@ -768,7 +856,8 @@ Proof.
                ((6#1) * piu1888_qpow (4#1) j) (piu1888_qfact (j + 3))).
       * apply Qle_refl.
       * exact IH.
-      * apply piu1888_qN_ge0.
+      * apply (QleT'_to_Qle (0#1) (piu1888_qN (S (j + 3)))).
+        apply piu1888_qN_ge0.
       * exact Hpos.
 Qed.
 
@@ -786,14 +875,16 @@ Proof.
   assert (Hfn0 : ~ (piu1888_qfact n == 0)).
   { intro Heq.
     assert (Hn0 : ~ ((0#1) == piu1888_qfact n))
-      by (apply (Qlt_not_eq (0#1) (piu1888_qfact n)); apply piu1888_qfact_pos).
+      by (apply (Qlt_not_eq (0#1) (piu1888_qfact n));
+          apply (QltT_to_Qlt (0#1) (piu1888_qfact n)); apply piu1888_qfact_pos).
     exact (Qnot_eq_sym (0#1) (piu1888_qfact n) Hn0 Heq). }
   assert (Hcore : piu1888_qfact (2 * n - m) * piu1888_qfact n * / piu1888_qfact n
                   <= piu1888_qfact (2 * n) * piu1888_qfact (n - m) * / piu1888_qfact n).
   { apply (Qmult_le_compat_r (piu1888_qfact (2 * n - m) * piu1888_qfact n)
              (piu1888_qfact (2 * n) * piu1888_qfact (n - m)) (/ piu1888_qfact n)).
     - assert (Hff' := piu1909_ffact n m Hm). exact Hff'.
-    - apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos. }
+    - apply Qlt_le_weak. apply Qinv_lt_0_compat.
+      apply (QltT_to_Qlt (0#1) (piu1888_qfact n)). apply piu1888_qfact_pos. }
   assert (E1 : piu1888_qfact (2 * n - m) * piu1888_qfact n * / piu1888_qfact n
                == piu1888_qfact (2 * n - m)).
   { rewrite <- (Qmult_assoc (piu1888_qfact (2 * n - m)) (piu1888_qfact n) (/ piu1888_qfact n)).
@@ -805,11 +896,17 @@ Proof.
   rewrite E2 in Hcore.
   unfold piu1905_T.
   apply piu1905_qleT_intro.
+  apply (QleT'_to_Qle
+           (piu1888_qpow q m * piu1888_qfact (2 * n - m) *
+            / (piu1888_qfact (n - m) * piu1888_qfact m))
+           (piu1888_T0 n * piu1888_qpow q m * / piu1888_qfact m)).
   apply (piu1888_div_le (piu1888_qpow q m * piu1888_qfact (2 * n - m))
            (piu1888_T0 n * piu1888_qpow q m)
            (piu1888_qfact (n - m) * piu1888_qfact m) (piu1888_qfact m)).
-  - apply Qmult_lt_0_compat; apply piu1888_qfact_pos.
-  - apply piu1888_qfact_pos.
+  - apply Qmult_lt_0_compat;
+      [apply (QltT_to_Qlt (0#1) (piu1888_qfact (n - m))); apply piu1888_qfact_pos
+      |apply (QltT_to_Qlt (0#1) (piu1888_qfact m)); apply piu1888_qfact_pos].
+  - apply (QltT_to_Qlt (0#1) (piu1888_qfact m)). apply piu1888_qfact_pos.
   - assert (EL : (piu1888_qpow q m * piu1888_qfact (2 * n - m)) * piu1888_qfact m
                  == piu1888_qfact (2 * n - m) * (piu1888_qpow q m * piu1888_qfact m))
       by ring.
@@ -824,11 +921,17 @@ Proof.
              (piu1888_qpow q m * piu1888_qfact m)).
     + exact Hcore.
     + apply Qle_refl.
-    + apply piu1888_mul_ge0; apply Qlt_le_weak;
-         [apply piu1888_T0_pos | apply piu1888_qfact_pos].
-    + apply piu1888_mul_ge0;
-        [apply Qlt_le_weak; apply piu1888_qpow_pos; exact Hq
-        |apply Qlt_le_weak; apply piu1888_qfact_pos].
+    + apply (QleT'_to_Qle (0#1) (piu1888_T0 n * piu1888_qfact (n - m)));
+        apply piu1888_mul_ge0; apply Qlt_le_weak;
+          [apply (QltT_to_Qlt (0#1) (piu1888_T0 n)); apply piu1888_T0_pos
+          |apply (QltT_to_Qlt (0#1) (piu1888_qfact (n - m)));
+             apply piu1888_qfact_pos].
+    + apply (QleT'_to_Qle (0#1) (piu1888_qpow q m * piu1888_qfact m));
+        apply piu1888_mul_ge0;
+          [apply Qlt_le_weak; apply (QltT_to_Qlt (0#1) (piu1888_qpow q m));
+             apply piu1888_qpow_pos; exact Hq
+          |apply Qlt_le_weak; apply (QltT_to_Qlt (0#1) (piu1888_qfact m));
+             apply piu1888_qfact_pos].
 Qed.
 
 Print Assumptions piu1909_scale.
@@ -841,21 +944,25 @@ Lemma piu1909_bj_step : forall (q : Q) (n j : nat),
                (piu1888_T0 n * piu1888_qpow q (4 + j) * / piu1888_qfact (4 + j) * (41#60)).
 Proof.
   intros q n j Hq Hb. destruct Hb as [Hlo Hhi].
-  assert (HT0 : (0#1) < piu1888_T0 n) by apply piu1888_T0_pos.
+  assert (HT0 : (0#1) < piu1888_T0 n)
+    by (apply (QltT_to_Qlt (0#1) (piu1888_T0 n)); apply piu1888_T0_pos).
   assert (Hqp : (0#1) < piu1888_qpow q (4 + j))
-    by (apply piu1888_qpow_pos; exact Hq).
+    by (apply (QltT_to_Qlt (0#1) (piu1888_qpow q (4 + j)));
+        apply piu1888_qpow_pos; exact Hq).
   assert (Hpos0 : (0#1) < piu1888_T0 n * piu1888_qpow q (4 + j))
     by (apply Qmult_lt_0_compat; assumption).
   assert (Hf'0 : ~ (piu1888_qfact (S (4 + j)) == 0)).
   { intro He.
     assert (Hn0 : ~ ((0#1) == piu1888_qfact (S (4 + j))))
       by (apply (Qlt_not_eq (0#1) (piu1888_qfact (S (4 + j))));
+            apply (QltT_to_Qlt (0#1) (piu1888_qfact (S (4 + j))));
             apply piu1888_qfact_pos).
     exact (Qnot_eq_sym (0#1) (piu1888_qfact (S (4 + j))) Hn0 He). }
   assert (Hfj0 : ~ (piu1888_qfact (4 + j) == 0)).
   { intro He.
     assert (Hn0 : ~ ((0#1) == piu1888_qfact (4 + j)))
       by (apply (Qlt_not_eq (0#1) (piu1888_qfact (4 + j)));
+            apply (QltT_to_Qlt (0#1) (piu1888_qfact (4 + j)));
             apply piu1888_qfact_pos).
     exact (Qnot_eq_sym (0#1) (piu1888_qfact (4 + j)) Hn0 He). }
   assert (Hm5 : piu1905_QleT (piu1888_qN 5) (piu1888_qN (S (4 + j))))
@@ -864,7 +971,7 @@ Proof.
   { destruct Hm5 as [Hm5']. exact Hm5'. }
   assert (Hfb : piu1888_qfact (S (4 + j))
                 == piu1888_qN (S (4 + j)) * piu1888_qfact (4 + j))
-    by apply piu1888_qfact_step.
+    by (apply qeqT_imp_qeq; apply piu1888_qfact_step).
   assert (Hres : q * (60#1) <= (41#1) * piu1888_qN (S (4 + j))).
   { apply (Qle_trans (q * (60#1)) ((41#12) * (60#1))
                      ((41#1) * piu1888_qN (S (4 + j)))).
@@ -893,7 +1000,8 @@ Proof.
   assert (Hm0 : (0#1) < (60#1) * piu1888_qfact (S (4 + j))).
   { apply Qmult_lt_0_compat.
     - vm_compute. reflexivity.
-    - apply piu1888_qfact_pos. }
+    - apply (QltT_to_Qlt (0#1) (piu1888_qfact (S (4 + j)))).
+      apply piu1888_qfact_pos. }
   assert (EL2 : (q * / piu1888_qfact (S (4 + j))) *
                 ((60#1) * piu1888_qfact (S (4 + j))) == q * (60#1)).
   { assert (Einv : (q * / piu1888_qfact (S (4 + j))) *
@@ -937,12 +1045,18 @@ Proof.
            (/ piu1888_qfact (4 + j) * (41#60))).
   + apply Qle_refl.
   + exact Hcancel.
-  + apply piu1888_mul_ge0;
-      [apply Qlt_le_weak; apply piu1888_T0_pos
-      |apply Qlt_le_weak; apply piu1888_qpow_pos; exact Hq].
-  + apply piu1888_mul_ge0;
+  + apply (QleT'_to_Qle (0#1) (piu1888_T0 n * piu1888_qpow q (4 + j)));
+      apply piu1888_mul_ge0;
+      [apply Qlt_le_weak; apply (QltT_to_Qlt (0#1) (piu1888_T0 n));
+         apply piu1888_T0_pos
+      |apply Qlt_le_weak; apply (QltT_to_Qlt (0#1) (piu1888_qpow q (4 + j)));
+         apply piu1888_qpow_pos; exact Hq].
+  + apply (QleT'_to_Qle (0#1) (q * / piu1888_qfact (S (4 + j))));
+      apply piu1888_mul_ge0;
       [apply Qlt_le_weak; exact Hq
-      |apply Qlt_le_weak; apply Qinv_lt_0_compat; apply piu1888_qfact_pos].
+      |apply Qlt_le_weak; apply Qinv_lt_0_compat;
+         apply (QltT_to_Qlt (0#1) (piu1888_qfact (S (4 + j))));
+         apply piu1888_qfact_pos].
 Qed.
 
 Print Assumptions piu1909_bj_step.
@@ -1004,7 +1118,8 @@ Proof.
   rewrite (piu1909_sall_SS q n 2). rewrite (piu1909_sall_SS q n 1).
   cbn [piu1909_sall].
   assert (HT0 : (0#1) <= piu1888_T0 n)
-    by (apply Qlt_le_weak; apply piu1888_T0_pos).
+    by (apply Qlt_le_weak; apply (QltT_to_Qlt (0#1) (piu1888_T0 n));
+        apply piu1888_T0_pos).
   assert (Hn1 : (1 <= n)%nat) by lia.
   assert (Hn2 : (2 <= n)%nat) by lia.
   (* T0 == T(q,n,0) *)
@@ -1063,14 +1178,19 @@ Proof.
         * apply (Qmult_le_compat_r (piu1888_qpow q 2) (piu1888_qpow (41#12) 2)
                    (/ piu1888_qfact 2)).
           -- apply (piu1909_qpow_mono q (41#12) 2 Hq Hhi).
-          -- apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos.
+          -- apply Qlt_le_weak. apply Qinv_lt_0_compat.
+             apply (QltT_to_Qlt (0#1) (piu1888_qfact 2)).
+             apply piu1888_qfact_pos.
         * assert (Hc2 : piu1888_qpow (41#12) 2 * / piu1888_qfact 2 == (1681#288))
             by (vm_compute; reflexivity).
           rewrite Hc2. apply Qle_refl.
       + exact HT0.
-      + apply piu1888_mul_ge0.
-        * apply Qlt_le_weak. apply piu1888_qpow_pos. exact Hq.
-        * apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos. }
+      + apply (QleT'_to_Qle (0#1) (piu1888_qpow q 2 * / piu1888_qfact 2));
+          apply piu1888_mul_ge0.
+        * apply Qlt_le_weak. apply (QltT_to_Qlt (0#1) (piu1888_qpow q 2)).
+          apply piu1888_qpow_pos. exact Hq.
+        * apply Qlt_le_weak. apply Qinv_lt_0_compat.
+          apply (QltT_to_Qlt (0#1) (piu1888_qfact 2)). apply piu1888_qfact_pos. }
   (* T3 bound *)
   assert (HbT3 : piu1905_T q n 3 <= piu1888_T0 n * (68921#10368)).
   { assert (Hn3' : (3 <= n)%nat) by exact Hn3.
@@ -1088,14 +1208,19 @@ Proof.
         * apply (Qmult_le_compat_r (piu1888_qpow q 3) (piu1888_qpow (41#12) 3)
                    (/ piu1888_qfact 3)).
           -- apply (piu1909_qpow_mono q (41#12) 3 Hq Hhi).
-          -- apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos.
+          -- apply Qlt_le_weak. apply Qinv_lt_0_compat.
+             apply (QltT_to_Qlt (0#1) (piu1888_qfact 3)).
+             apply piu1888_qfact_pos.
         * assert (Hc3 : piu1888_qpow (41#12) 3 * / piu1888_qfact 3 == (68921#10368))
             by (vm_compute; reflexivity).
           rewrite Hc3. apply Qle_refl.
       + exact HT0.
-      + apply piu1888_mul_ge0.
-        * apply Qlt_le_weak. apply piu1888_qpow_pos. exact Hq.
-        * apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos. }
+      + apply (QleT'_to_Qle (0#1) (piu1888_qpow q 3 * / piu1888_qfact 3));
+          apply piu1888_mul_ge0.
+        * apply Qlt_le_weak. apply (QltT_to_Qlt (0#1) (piu1888_qpow q 3)).
+          apply piu1888_qpow_pos. exact Hq.
+        * apply Qlt_le_weak. apply Qinv_lt_0_compat.
+          apply (QltT_to_Qlt (0#1) (piu1888_qfact 3)). apply piu1888_qfact_pos. }
   (* B(0)*60/19 bound *)
   assert (HbT4 : piu1888_T0 n * piu1888_qpow q 4 * / piu1888_qfact 4 * (60#19)
                  <= piu1888_T0 n * (169545660#9455616)).
@@ -1114,20 +1239,33 @@ Proof.
         -- apply (Qmult_le_compat_r (piu1888_qpow q 4) (piu1888_qpow (41#12) 4)
                     (/ piu1888_qfact 4)).
            ++ apply (piu1909_qpow_mono q (41#12) 4 Hq Hhi).
-           ++ apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos.
+           ++ apply Qlt_le_weak. apply Qinv_lt_0_compat.
+              apply (QltT_to_Qlt (0#1) (piu1888_qfact 4)).
+              apply piu1888_qfact_pos.
         -- apply Qle_refl.
-        -- apply piu1888_mul_ge0.
-           ++ apply Qlt_le_weak. apply piu1888_qpow_pos. vm_compute. reflexivity.
-           ++ apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos.
+        -- apply (QleT'_to_Qle (0#1)
+                   (piu1888_qpow (41#12) 4 * / piu1888_qfact 4));
+             apply piu1888_mul_ge0.
+           ++ apply Qlt_le_weak.
+              apply (QltT_to_Qlt (0#1) (piu1888_qpow (41#12) 4)).
+              apply piu1888_qpow_pos. vm_compute. reflexivity.
+           ++ apply Qlt_le_weak. apply Qinv_lt_0_compat.
+              apply (QltT_to_Qlt (0#1) (piu1888_qfact 4)).
+              apply piu1888_qfact_pos.
         -- vm_compute. discriminate.
       * assert (Hc4 : piu1888_qpow (41#12) 4 * / piu1888_qfact 4 * (60#19)
                     == (169545660#9455616)) by (vm_compute; reflexivity).
         rewrite Hc4. apply Qle_refl.
     + exact HT0.
-    + apply piu1888_mul_ge0.
-      * apply piu1888_mul_ge0.
-        -- apply Qlt_le_weak. apply piu1888_qpow_pos. exact Hq.
-        -- apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos.
+    + apply (QleT'_to_Qle (0#1)
+               ((piu1888_qpow q 4 * / piu1888_qfact 4) * (60#19)));
+        apply piu1888_mul_ge0.
+      * apply (QleT'_to_Qle (0#1) (piu1888_qpow q 4 * / piu1888_qfact 4));
+          apply piu1888_mul_ge0.
+        -- apply Qlt_le_weak. apply (QltT_to_Qlt (0#1) (piu1888_qpow q 4)).
+           apply piu1888_qpow_pos. exact Hq.
+        -- apply Qlt_le_weak. apply Qinv_lt_0_compat.
+           apply (QltT_to_Qlt (0#1) (piu1888_qfact 4)). apply piu1888_qfact_pos.
       * vm_compute. discriminate. }
   (* five-addend chain *)
   apply (Qle_trans
@@ -1225,9 +1363,10 @@ Print Assumptions piu1909_rem.
 
 Theorem piu1909_sall_upper : forall (q : Q) (n : nat),
   (3 <= n)%nat -> piu1905_band q ->
-  piu1909_sall q n n <= (337697#6048) * piu1888_T0 n.
+  piu1905_QleT (piu1909_sall q n n) ((337697#6048) * piu1888_T0 n).
 Proof.
   intros q n Hn3 Hb.
+  apply piu1905_qleT_intro.
   assert (Hq : (0#1) < q) by (apply piu1905_band_pos; exact Hb).
   assert (Hj : (3 + (n - 3) <= n)%nat) by lia.
   assert (Hrem := piu1909_rem q n (n - 3) Hq Hn3 Hb Hj).
@@ -1251,12 +1390,26 @@ Proof.
                (piu1888_T0 n * piu1888_qpow q (4 + (n - 3))
                   * / piu1888_qfact (4 + (n - 3)) * (60#19))).
       * apply Qle_refl.
-      * apply piu1888_mul_ge0.
-        -- apply piu1888_mul_ge0.
-           ++ apply piu1888_mul_ge0.
-              ** apply Qlt_le_weak. apply piu1888_T0_pos.
-              ** apply Qlt_le_weak. apply piu1888_qpow_pos. exact Hq.
-           ++ apply Qlt_le_weak. apply Qinv_lt_0_compat. apply piu1888_qfact_pos.
+      * apply (QleT'_to_Qle (0#1)
+               ((piu1888_T0 n * piu1888_qpow q (4 + (n - 3)) *
+                 / piu1888_qfact (4 + (n - 3))) * (60#19)));
+        apply piu1888_mul_ge0.
+        -- apply (QleT'_to_Qle (0#1)
+                   (piu1888_T0 n * piu1888_qpow q (4 + (n - 3)) *
+                    / piu1888_qfact (4 + (n - 3))));
+           apply piu1888_mul_ge0.
+           ++ apply (QleT'_to_Qle (0#1)
+                       (piu1888_T0 n * piu1888_qpow q (4 + (n - 3))));
+              apply piu1888_mul_ge0.
+              ** apply Qlt_le_weak.
+                 apply (QltT_to_Qlt (0#1) (piu1888_T0 n)).
+                 apply piu1888_T0_pos.
+              ** apply Qlt_le_weak.
+                 apply (QltT_to_Qlt (0#1) (piu1888_qpow q (4 + (n - 3)))).
+                 apply piu1888_qpow_pos. exact Hq.
+           ++ apply Qlt_le_weak. apply Qinv_lt_0_compat.
+              apply (QltT_to_Qlt (0#1) (piu1888_qfact (4 + (n - 3)))).
+              apply piu1888_qfact_pos.
         -- vm_compute. discriminate.
   - exact Hrem.
 Qed.

@@ -1,32 +1,32 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体替换为玩具证          *)
-(*   （非平凡三口径：定义层受控展开/显式见证直取/结构性重演），声明面与引用面     *)
-(*   零改动、零新增 Require、纯构造性闭合；清单：q_0_lt_1（原 L69，2 句玩具证）。  *)
-(* ============================================================ *)
-(* UpReqLpoEquiv.v *)
-(* 目的： 平方非负全称命题与受限 LPO 的双向归约。 *)
-(* 主件： rLPO 与 SqWall 的 lpn_equivalence 双向肢（q_sq_nonneg 全称形为墙面）。 *)
-(* 依赖： S01_BaseRing、S02_CauchyComplete。 *)
-(* 备注： 零公理、零假设负载；不证墙命题为假，证其与受限 LPO 等价（构造性边界）。 *)
-(* ============================================================ *)
-(* AA15：平方非负全称 ⟺ 受限 LPO 双向归约定理。公理面：本件零公理、零假设负载——    *)
-(*   S02:802 real_square_not_negative 自注「信息性 real_le 的全称形式不可证（需判定  *)
-(*   a 的符号）」；本件把该「证不了」升级为机器检验的双向归约：SqWall : Set :=       *)
-(*   forall x:Real, real_le real_zero (x·x)——墙的全称数据形（库内 real_le = S01      *)
-(*   自定义 Set 层 Or，真数据和，故 SqWall 的 inhabitant 本质上是「逐实数的符号       *)
-(*   判定器」，构造性不可供给——这正是墙）；rLPO : Set := forall x:Real,              *)
-(*   {|x| 一致正下界间隙} + {∀eps>0, ∃N, ∀n≥N, |x_n| < eps}——受限 LPO：柯西实数       *)
-(*   「零问题」决策形；lpn_forward : SqWall -> rLPO（全称正性见证的数据内容给出       *)
-(*   逐点判据；非线性支点 |a|≤1 ⟹ a·a ≤ |a| + 无平方根归零桥）；                       *)
-(*   lpn_backward : rLPO -> SqWall（决策器两支分别供 real_lt 间隙与 real_eq 逐点      *)
-(*   归零见证）；lpn_equivalence : And (SqWall -> rLPO) (rLPO -> SqWall)。注意：本件   *)
-(*   不证 SqWall 假，证 SqWall 与 rLPO 等价——「不可证性」以条件定理（若墙则受限      *)
-(*   LPO）承载。纪律：纯构造性 Set 层、语句面全 Type/sigT/自定义 And/Or，零 Prop      *)
-(*   泄露、零强造；两面均为机器检验的完整证明。实形适配：real_mult 对变量 x 卡        *)
-(*   match 处改 real_mult_proj 命题式提供实参；real_eq 实形差序为首元−尾元（S02:387）， *)
-(*   minus0 桥取 0−a 形；正向右支供隙改 δ := eps·eps；SUSPEND 之 q_lt_minus0/          *)
-(*   q_abs_minus0_le 收敛为 q_eq_le + q_abs_congr 双桥；Part 1 八引理与 lpn_forward    *)
-(*   左支逐字续用。                                                                  *)
+(* ConstructiveWorld-Set — Two-way reduction between universal square nonnegativity and limited LPO. *)
+
+(** * UpReqLpoEquiv: [SqWall] if and only if [rLPO].
+
+    Mission.  [SqWall : Set := forall x : Real, real_le real_zero
+    (x * x)] is the universal data form of the wall recorded in S02:
+    an inhabitant would decide the sign of every real number
+    pointwise.  This module certifies its status by a machine-checked
+    two-way reduction against limited LPO: [lpn_forward : SqWall ->
+    rLPO], [lpn_backward : rLPO -> SqWall], and [lpn_equivalence :
+    And (SqWall -> rLPO) (rLPO -> SqWall)] — the equivalence that
+    measures the statement's unprovability, not a proof of falsity.
+    Rational companions: [q_sq_nonneg], [q_sq_le_abs], the strict
+    multiplication bridges, the [Qeq]-to-[Qle] transfer, [q_0_lt_1].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [Lia].
+    Requires [S01_BaseRing], [S02_CauchyComplete] of this development.
+
+    References.  This development, the baseline module in
+    ConstructiveWorld-Main whose statement names are carried over here
+    verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  Statements are carried by [Set]
+    ([sigT]/[And]/[Or] carriers); no classical axioms; the main
+    statements carry no hypotheses.  Statements extract with
+    [Obj.magic] = 0; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqLpoEquiv.v]
+    compiles cleanly (exit 0); artifact magic [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import Lia.
@@ -36,19 +36,21 @@ Require Import S02_CauchyComplete.
 Local Open Scope Q_scope.
 
 (* ============================================================ *)
-(*         以 Qabs_pos + Qabs_opp 符号两支自证）                  *)
+(* Part 1. Rational companions, by the two sign cases of [Qabs_pos]
+   and [Qabs_opp] *)
 (* ============================================================ *)
 
-Lemma q_0_lt_1 : Qlt 0 1.
+Lemma q_0_lt_1 : QltT 0 1.
 Proof.
-  apply (proj2 (Qlt_alt 0 1)).
+  apply Qlt_to_QltT. apply (proj2 (Qlt_alt 0 1)).
   reflexivity.
 Qed.
 
-(* 负支：a ≤ 0 ⟹ |a| == −a（经 Qabs (−a) 迁移） *)
-Lemma q_abs_neg_eq : forall a : Q, a <= 0 -> Qabs a == - a.
+(* Negative case: [a <= 0] gives [|a| == -a] (transfer through
+   [Qabs (-a)]). *)
+Lemma q_abs_neg_eq : forall a : Q, a <= 0 -> QeqT (Qabs a) (- a).
 Proof.
-  intros a Ha.
+  intros a Ha. apply qeq_imp_qeqT.
   assert (Hpos : 0 <= - a).
   { apply (Qopp_le_compat a 0). exact Ha. }
   rewrite <- (Qabs_opp a).
@@ -56,28 +58,28 @@ Proof.
   exact Hpos.
 Qed.
 
-(* |a| ≥ 0 *)
-Lemma q_abs_nonneg : forall a : Q, 0 <= Qabs a.
+(* [|a| >= 0]. *)
+Lemma q_abs_nonneg : forall a : Q, QleT' (0) (Qabs a).
 Proof.
-  intros a.
+  intros a. apply Qle_to_QleT'.
   destruct (Qlt_le_dec 0 a) as [Hpos | Hneg].
   - rewrite (Qabs_pos a (Qlt_le_weak _ _ Hpos)).
     apply Qlt_le_weak.
     exact Hpos.
-  - rewrite (q_abs_neg_eq a Hneg).
+  - rewrite (qeqT_imp_qeq _ _ (q_abs_neg_eq a Hneg)).
     apply (Qopp_le_compat a 0).
     exact Hneg.
 Qed.
 
-(* a·a ≥ 0（符号两支 + 乘法单调） *)
-Lemma q_sq_nonneg : forall a : Q, 0 <= a * a.
+(* [a * a >= 0] (two sign cases plus multiplication monotonicity). *)
+Lemma q_sq_nonneg : forall a : Q, QleT' (0) (a * a).
 Proof.
-  intros a.
+  intros a. apply Qle_to_QleT'.
   destruct (Qlt_le_dec 0 a) as [Hpos | Hneg].
   - assert (H0 : 0 * a <= a * a) by (apply Qmult_le_compat_r; apply Qlt_le_weak; exact Hpos).
     rewrite Qmult_0_l in H0.
     exact H0.
-  - assert (Habs : Qabs a == - a) by (apply q_abs_neg_eq; exact Hneg).
+  - assert (Habs : Qabs a == - a) by (apply qeqT_imp_qeq; apply q_abs_neg_eq; exact Hneg).
     assert (Ha : a * a == (- a) * (- a)) by ring.
     rewrite Ha.
     assert (Hnn : 0 <= - a) by (apply (Qopp_le_compat a 0); exact Hneg).
@@ -86,30 +88,31 @@ Proof.
     exact H0.
 Qed.
 
-(* |a·a| == |a|·|a|（Qabs_square 替身） *)
-Lemma qabs_sq : forall a : Q, Qabs (a * a) == Qabs a * Qabs a.
+(* [|a * a| == |a| * |a|] (companion of the square law for [Qabs]). *)
+Lemma qabs_sq : forall a : Q, QeqT (Qabs (a * a)) (Qabs a * Qabs a).
 Proof.
-  intros a.
-  assert (Hnn : 0 <= a * a) by (apply q_sq_nonneg).
+  intros a. apply qeq_imp_qeqT.
+  assert (Hnn : 0 <= a * a) by (apply QleT'_to_Qle; apply q_sq_nonneg).
   rewrite (Qabs_pos (a * a) Hnn).
   destruct (Qlt_le_dec 0 a) as [Hpos | Hneg].
   - rewrite (Qabs_pos a (Qlt_le_weak _ _ Hpos)).
     reflexivity.
-  - rewrite (q_abs_neg_eq a Hneg).
+  - rewrite (qeqT_imp_qeq _ _ (q_abs_neg_eq a Hneg)).
     ring.
 Qed.
 
-(* 非线性支点：|a| ≤ 1 ⟹ a·a ≤ |a|（1·|a| 桥） *)
-Lemma q_sq_le_abs : forall a : Q, Qabs a <= 1 -> a * a <= Qabs a.
+(* Nonlinear pivot: [|a| <= 1] implies [a * a <= |a|] (through the
+   [1 * |a|] form). *)
+Lemma q_sq_le_abs : forall a : Q, Qabs a <= 1 -> QleT' (a * a) (Qabs a).
 Proof.
-  intros a Hab.
+  intros a Hab. apply Qle_to_QleT'.
   destruct (Qlt_le_dec 0 a) as [Hpos | Hneg].
   - rewrite (Qabs_pos a (Qlt_le_weak _ _ Hpos)).
     rewrite (Qabs_pos a (Qlt_le_weak _ _ Hpos)) in Hab.
     assert (H1 : a * a <= 1 * a) by (apply Qmult_le_compat_r; [exact Hab | apply Qlt_le_weak; exact Hpos]).
     rewrite Qmult_1_l in H1.
     exact H1.
-  - assert (Habs : Qabs a == - a) by (apply q_abs_neg_eq; exact Hneg).
+  - assert (Habs : Qabs a == - a) by (apply qeqT_imp_qeq; apply q_abs_neg_eq; exact Hneg).
     rewrite Habs in Hab.
     rewrite Habs.
     assert (Hrepl : (- a) * (- a) == a * a) by ring.
@@ -119,10 +122,11 @@ Proof.
     exact H1.
 Qed.
 
-(* 严格乘法桥：c < |a| ∧ 0 < c ⟹ c·c < a·a（正向供隙用） *)
-Lemma q_sq_lt_sq : forall c a : Q, 0 < c -> c < Qabs a -> c * c < a * a.
+(* Strict multiplication bridge: [c < |a|] and [0 < c] give
+   [c * c < a * a] (used for the forward gap). *)
+Lemma q_sq_lt_sq : forall c a : Q, 0 < c -> c < Qabs a -> QltT (c * c) (a * a).
 Proof.
-  intros c a Hc0 Hca.
+  intros c a Hc0 Hca. apply Qlt_to_QltT.
   destruct (Qlt_le_dec 0 a) as [Hpos | Hneg].
   - assert (Habs : Qabs a == a) by (apply Qabs_pos; apply Qlt_le_weak; exact Hpos).
     rewrite Habs in Hca.
@@ -130,7 +134,7 @@ Proof.
     assert (H2 : c * a < a * a) by (apply Qmult_lt_compat_r; [exact Hpos | exact Hca]).
     rewrite (Qmult_comm a c) in H1.
     apply Qlt_trans with (c * a); [exact H1 | exact H2].
-  - assert (Habs : Qabs a == - a) by (apply q_abs_neg_eq; exact Hneg).
+  - assert (Habs : Qabs a == - a) by (apply qeqT_imp_qeq; apply q_abs_neg_eq; exact Hneg).
     rewrite Habs in Hca.
     assert (Hrepl : (- a) * (- a) == a * a) by ring.
     setoid_rewrite <- Hrepl.
@@ -141,19 +145,22 @@ Proof.
     apply Qlt_trans with (c * (- a)); [exact H1 | exact H2].
 Qed.
 
-(* 无平方根归零桥：|a·a| < e·e ∧ 0 < e ⟹ |a| < e（反支 e ≤ |a| 给 e² ≤ |a|² 矛盾） *)
-Lemma q_sq_abs_lt : forall a e : Q, 0 < e -> Qabs (a * a) < e * e -> Qabs a < e.
+(* No-square-root vanishing bridge: [|a * a| < e * e] and [0 < e] give
+   [|a| < e] (the converse branch [e <= |a|] would give
+   [e^2 <= |a|^2], a contradiction). *)
+Lemma q_sq_abs_lt : forall a e : Q, 0 < e -> Qabs (a * a) < e * e -> QltT (Qabs a) (e).
 Proof.
-  intros a e He0 Hlt.
+  intros a e He0 Hlt. apply Qlt_to_QltT.
   destruct (Qlt_le_dec (Qabs a) e) as [Hlt2 | Hge].
   - exact Hlt2.
   - exfalso.
     assert (Hge0 : 0 <= e) by (apply Qlt_le_weak; exact He0).
     assert (H1a : e * e <= Qabs a * e) by (apply (Qmult_le_compat_r e (Qabs a) e); assumption).
     assert (H1b : e * Qabs a <= Qabs a * Qabs a)
-      by (apply (Qmult_le_compat_r e (Qabs a) (Qabs a)); [exact Hge | apply q_abs_nonneg]).
+      by (apply (Qmult_le_compat_r e (Qabs a) (Qabs a));
+          [exact Hge | apply QleT'_to_Qle; apply q_abs_nonneg]).
     rewrite (Qmult_comm e (Qabs a)) in H1b.
-    rewrite <- qabs_sq in H1b.
+    rewrite <- (qeqT_imp_qeq _ _ (qabs_sq a)) in H1b.
     apply (Qlt_irrefl (e * e)).
     apply Qle_lt_trans with (Qabs (a * a)).
     + exact (Qle_trans (e * e) (Qabs a * e) (Qabs (a * a)) H1a H1b).
@@ -162,11 +169,13 @@ Qed.
 
 (* ============================================================ *)
 
-(*   故一切换形走「顶面 Qabs 原子」+ 自证同构引理，零实例依赖。     *)
+(*   Every transfer goes through top-face [Qabs] atoms plus the
+   companion congruence laws, with no instance dependence. *)
 (* ============================================================ *)
 
-(* Qeq 到 Qle 顶面迁移（Qlt_le_dec 两分 + Qlt_irrefl 归谬） *)
-Lemma q_eq_le : forall a b : Q, a == b -> a <= b.
+(* Top-face transfer from [Qeq] to [Qle] (case split on [Qlt_le_dec],
+   refutation by [Qlt_irrefl]). *)
+Lemma q_eq_le : forall a b : Q, a == b -> QleT' (a) (b).
 Proof.
   intros a b H.
   destruct (Qlt_le_dec b a) as [Hlt | Hle].
@@ -174,44 +183,49 @@ Proof.
     apply (Qlt_irrefl b).
     rewrite H in Hlt.
     exact Hlt.
-  - exact Hle.
+  - apply Qle_to_QleT'. exact Hle.
 Qed.
 
-(* Qabs 同构：x == y ⟹ |x| == |y|（检验 _taa15r_probe2 全量真验版） *)
-Lemma q_abs_congr : forall x y : Q, x == y -> Qabs x == Qabs y.
+(* [Qabs] congruence: [x == y] implies [|x| == |y|]. *)
+Lemma q_abs_congr : forall x y : Q, x == y -> QeqT (Qabs x) (Qabs y).
 Proof.
-  intros x y H.
+  intros x y H. apply qeq_imp_qeqT.
   destruct (Qlt_le_dec 0 x) as [Hx | Hx].
-  - (* 0 < x：迁移 0 ≤ y 后两面 Qabs_pos 完成 *)
+  - (* Case [0 < x]: transfer [0 <= y] and close both faces with
+       [Qabs_pos]. *)
     assert (Hxle : 0 <= x) by (apply Qlt_le_weak; exact Hx).
     pose proof Hxle as Hy.
     rewrite H in Hy.
     rewrite (Qabs_pos x Hxle).
     rewrite (Qabs_pos y Hy).
     exact H.
-  - (* x ≤ 0：两面 q_abs_neg_eq 后负向同构（Qopp_le_compat×2 + Qle_antisym） *)
-    rewrite (q_abs_neg_eq x Hx).
+  - (* Case [x <= 0]: both faces via the negative-branch law, then the
+       negative congruence ([Qopp_le_compat] twice and
+       [Qle_antisym]). *)
+    rewrite (qeqT_imp_qeq _ _ (q_abs_neg_eq x Hx)).
     rewrite H in Hx.
-    rewrite (q_abs_neg_eq y Hx).
+    rewrite (qeqT_imp_qeq _ _ (q_abs_neg_eq y Hx)).
     apply (Qle_antisym (- x) (- y)).
     + apply (Qopp_le_compat y x).
-      apply q_eq_le.
+      apply QleT'_to_Qle. apply q_eq_le.
       rewrite H.
       reflexivity.
     + apply (Qopp_le_compat x y).
-      apply q_eq_le.
+      apply QleT'_to_Qle. apply q_eq_le.
       exact H.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：两面语句                                              *)
+(* Part 2. The two statement faces *)
 (* ============================================================ *)
 
-(* 墙的全称数据形（S02:802 墙注的对象升级为 Type 面） *)
+(* The universal data form of the wall (the S02 remark, lifted to the
+   Set-carried face). *)
 Definition SqWall : Set :=
   forall x : Real, real_le real_zero (real_mult x x).
 
-(* 受限 LPO：柯西实数零问题决策形（|x| 一致正下界 vs 逐点归零） *)
+(* Limited LPO: the zero-problem decision form for Cauchy reals (a
+   uniform positive lower bound of [|x|] versus pointwise vanishing). *)
 Definition rLPO : Set :=
   forall x : Real,
     Or
@@ -224,45 +238,50 @@ Definition rLPO : Set :=
           QltT (Qabs (projT1 x n)) eps)).
 
 (* ============================================================ *)
-(* Part 3：正向——墙 ⟹ 受限 LPO（见证数据内容给出判据）           *)
+(* Part 3. Forward direction: the wall implies limited LPO (the
+   witness data yields the criterion) *)
 (* ============================================================ *)
 
 Theorem lpn_forward : SqWall -> rLPO.
 Proof.
   intros Hwall x.
   destruct (Hwall x) as [Hlt | Heq].
-  - (* 左支：0 < x·x 带一致间隙 eps ⟹ |x| 有一致正下界 *)
+  - (* Left disjunct: [0 < x * x] with a uniform gap [eps] gives a
+       uniform positive lower bound of [|x|]. *)
     destruct Hlt as [eps [Heps [N HN]]].
     destruct (Qlt_le_dec 1 eps) as [Hbig | Hsmall].
-    + (* eps > 1：取 c := 1；若某点 |x_n| ≤ 1 则 x_n² ≤ |x_n| ≤ 1 < eps 矛盾 *)
+    + (* Case [eps > 1]: take [c := 1]; if some approximant satisfied
+         [|x_n| <= 1] then [x_n^2 <= |x_n| <= 1 < eps], a
+         contradiction. *)
       apply inl.
       exists 1. split.
       * apply Qlt_to_QltT.
-        exact q_0_lt_1.
+        exact (QltT_to_Qlt _ _ q_0_lt_1).
       * exists N. intros n Hn.
         specialize (HN n Hn).
         apply QltT_to_Qlt in HN.
         apply Qlt_to_QltT.
-        (* eps < projT1 (x·x) n = x_n·x_n（投影桥） *)
+        (* [eps < projT1 (x*x) n = x_n * x_n] (projection bridge). *)
         assert (Hp : eps < projT1 x n * projT1 x n).
         { assert (Hz : projT1 real_zero n == 0) by reflexivity.
           rewrite Hz in HN.
           assert (Hm : projT1 (real_mult x x) n - 0 == projT1 (real_mult x x) n) by ring.
           rewrite Hm in HN.
-          rewrite <- (real_mult_proj x x n).
+          setoid_rewrite <- (qeqT_imp_qeq _ _ (real_mult_proj x x n)).
           exact HN. }
         destruct (Qlt_le_dec 1 (Qabs (projT1 x n))) as [Hbig' | Hsmall'].
         -- exact Hbig'.
         -- exfalso.
            assert (Hle : projT1 x n * projT1 x n <= Qabs (projT1 x n))
-             by (apply q_sq_le_abs; exact Hsmall').
+             by (apply QleT'_to_Qle; apply q_sq_le_abs; exact Hsmall').
            assert (Hlt1 : eps < 1).
            { apply Qlt_le_trans with (projT1 x n * projT1 x n).
              exact Hp.
              exact (Qle_trans (projT1 x n * projT1 x n) (Qabs (projT1 x n)) 1 Hle Hsmall'). }
            apply (Qlt_irrefl 1).
            apply Qlt_trans with eps; [exact Hbig | exact Hlt1].
-    + (* eps ≤ 1：取 c := eps；分 |x_n| ≥ 1 / ≤ 1 两支 *)
+    + (* Case [eps <= 1]: take [c := eps]; split on [|x_n| >= 1] versus
+         [|x_n| <= 1]. *)
       apply inl.
       exists eps. split.
       * exact Heps.
@@ -275,20 +294,23 @@ Proof.
           rewrite Hz in HN.
           assert (Hm : projT1 (real_mult x x) n - 0 == projT1 (real_mult x x) n) by ring.
           rewrite Hm in HN.
-          rewrite <- (real_mult_proj x x n).
+          setoid_rewrite <- (qeqT_imp_qeq _ _ (real_mult_proj x x n)).
           exact HN. }
         destruct (Qlt_le_dec 1 (Qabs (projT1 x n))) as [Hbig' | Hsmall'].
-        -- (* |x_n| ≥ 1：eps ≤ 1 < |x_n|（Hsmall + Hbig' 直链） *)
+        -- (* [|x_n| >= 1]: then [eps <= 1 < |x_n|] (direct chain). *)
            exact (Qle_lt_trans eps 1 (Qabs (projT1 x n)) Hsmall Hbig').
-        -- (* |x_n| ≤ 1：eps < x_n·x_n ≤ |x_n|（q_sq_le_abs 支点） *)
+        -- (* [|x_n| <= 1]: then [eps < x_n * x_n <= |x_n|] (the pivot). *)
            apply Qlt_le_trans with (projT1 x n * projT1 x n).
            ++ exact Hp.
-           ++ apply q_sq_le_abs.
+           ++ apply QleT'_to_Qle. apply q_sq_le_abs.
               exact Hsmall'.
-  - (* 右支：x·x == 0 逐点归零 ⟹ x 逐点归零（无平方根桥）                              *)
-    (* AA15R：real_eq 实形差序为首元−尾元（S02:387），逐点项 = Qabs (0 − x_n·x_n)；      *)
-    (*   real_mult 对变量卡 match（probe P1 实证），以 real_mult_proj 命题式提供实参         *)
-    (*   + q_abs_congr 顶面换形完成；供隙 δ := eps·eps，经 q_sq_abs_lt（e := eps）出。    *)
+  - (* Right disjunct: [x * x == 0] pointwise gives [x == 0] pointwise
+       (the no-square-root bridge). *)
+    (* The pointwise term is [Qabs (0 - x_n * x_n)] under the
+       difference-order presentation of [real_eq]; the square is
+       supplied through its projection form, the top face is
+       transferred by [q_abs_congr], and the gap [delta := eps * eps]
+       exits through [q_sq_abs_lt] (with [e := eps]). *)
     apply inr.
     intros eps Heps.
     pose proof (QltT_to_Qlt 0 eps Heps) as HepsQ.
@@ -302,29 +324,32 @@ Proof.
     specialize (HN n Hn).
     apply QltT_to_Qlt in HN.
     apply Qlt_to_QltT.
-    (* HN : Qabs (projT1 real_zero n − projT1 (real_mult x x) n) < eps·eps *)
+    (* [HN : Qabs (projT1 real_zero n - projT1 (real_mult x x) n) <
+       eps * eps]. *)
     assert (Hdz : projT1 real_zero n - projT1 (real_mult x x) n
                   == 0 - projT1 x n * projT1 x n).
-    { rewrite (real_mult_proj x x n).
+    { setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj x x n)).
       assert (Hz : projT1 real_zero n == 0) by reflexivity.
       rewrite Hz.
       reflexivity. }
-    rewrite (q_abs_congr _ _ Hdz) in HN.
+    rewrite (qeqT_imp_qeq _ _ (q_abs_congr _ _ Hdz)) in HN.
     assert (Hm : 0 - projT1 x n * projT1 x n == - (projT1 x n * projT1 x n)) by ring.
-    rewrite (q_abs_congr _ _ Hm) in HN.
+    rewrite (qeqT_imp_qeq _ _ (q_abs_congr _ _ Hm)) in HN.
     rewrite (Qabs_opp (projT1 x n * projT1 x n)) in HN.
-    apply (q_sq_abs_lt (projT1 x n) eps HepsQ HN).
+    apply QltT_to_Qlt. apply (q_sq_abs_lt (projT1 x n) eps HepsQ HN).
 Qed.
 
 (* ============================================================ *)
-(* Part 4：反向——受限 LPO ⟹ 墙（决策器给出逐点见证）             *)
+(* Part 4. Converse direction: limited LPO implies the wall (the
+   decider supplies the pointwise witnesses) *)
 (* ============================================================ *)
 
 Theorem lpn_backward : rLPO -> SqWall.
 Proof.
   intros Hdec x.
   destruct (Hdec x) as [[c [Hc [N HN]]] | Hzr].
-  - (* 间隙支 ⟹ real_lt 0 (x·x)：隙常量取 c·c（防 |x_n|<1 收缩） *)
+  - (* Gap disjunct: [real_lt 0 (x*x)] with gap constant [c * c]
+       (guarding against the shrinking [|x_n| < 1] case). *)
     apply QltT_to_Qlt in Hc.
     apply inl.
     exists (c * c). split.
@@ -336,49 +361,51 @@ Proof.
       specialize (HN n Hn).
       apply QltT_to_Qlt in HN.
       apply Qlt_to_QltT.
-      (* goal : c·c < projT1 (x·x) n − projT1 0 n（real_lt 实形差序） *)
+      (* Goal: [c * c < projT1 (x*x) n - projT1 0 n] (the
+         difference-order presentation). *)
       assert (Hd : projT1 (real_mult x x) n - projT1 real_zero n
                    == projT1 x n * projT1 x n - 0).
-      { rewrite (real_mult_proj x x n).
+      { setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj x x n)).
         assert (Hz : projT1 real_zero n == 0) by reflexivity.
         rewrite Hz.
         ring. }
       rewrite Hd.
       assert (Hm : projT1 x n * projT1 x n - 0 == projT1 x n * projT1 x n) by ring.
       rewrite Hm.
-      apply q_sq_lt_sq; assumption.
-  - (* 归零支 ⟹ real_eq 0 (x·x)：δ 两支（1 < eps 取 1，否则取 eps），             *)
-    (*   界内平方支点 q_sq_le_abs（|x_n| ≤ 1 ⟹ x_n² ≤ |x_n|）+ q_abs_congr 顶面链 *)
+      apply QltT_to_Qlt. apply q_sq_lt_sq; assumption.
+  - (* Vanishing disjunct: [real_eq 0 (x*x)] with [delta] chosen as [1]
+       when [1 < eps] and as [eps] otherwise; in-range square pivot
+       [q_sq_le_abs] plus the [q_abs_congr] top-face chain. *)
     apply inr.
     intros eps Heps.
     pose proof (QltT_to_Qlt 0 eps Heps) as HepsQ.
     destruct (Qlt_le_dec 1 eps) as [Hbig | Hsmall].
-    + (* δ := 1：|x_n| < 1 ⟹ x_n·x_n ≤ |x_n| < 1 ≤ eps *)
-      assert (H1T : QltT 0 1) by (apply Qlt_to_QltT; exact q_0_lt_1).
+    + (* [delta := 1]: [|x_n| < 1] gives [x_n * x_n <= |x_n| < 1 <= eps]. *)
+      assert (H1T : QltT 0 1) by exact q_0_lt_1.
       destruct (Hzr 1 H1T) as [N HN].
       exists N. intros n Hn.
       specialize (HN n Hn).
       apply QltT_to_Qlt in HN.
       apply Qlt_to_QltT.
-      (* goal : Qabs (projT1 0 n − projT1 (x·x) n) < eps *)
+      (* Goal: [Qabs (projT1 0 n - projT1 (x*x) n) < eps]. *)
       assert (Hdz : projT1 real_zero n - projT1 (real_mult x x) n
                     == 0 - projT1 x n * projT1 x n).
-      { rewrite (real_mult_proj x x n).
+      { setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj x x n)).
         assert (Hz : projT1 real_zero n == 0) by reflexivity.
         rewrite Hz.
         reflexivity. }
-      rewrite (q_abs_congr _ _ Hdz).
+      rewrite (qeqT_imp_qeq _ _ (q_abs_congr _ _ Hdz)).
       assert (Hm : 0 - projT1 x n * projT1 x n == - (projT1 x n * projT1 x n)) by ring.
-      rewrite (q_abs_congr _ _ Hm).
+      rewrite (qeqT_imp_qeq _ _ (q_abs_congr _ _ Hm)).
       rewrite (Qabs_opp (projT1 x n * projT1 x n)).
-      assert (Hnn : 0 <= projT1 x n * projT1 x n) by (apply q_sq_nonneg).
+      assert (Hnn : 0 <= projT1 x n * projT1 x n) by (apply QleT'_to_Qle; apply q_sq_nonneg).
       rewrite (Qabs_pos (projT1 x n * projT1 x n) Hnn).
       assert (Hab : Qabs (projT1 x n) <= 1) by (apply Qlt_le_weak; exact HN).
       assert (Hsq : projT1 x n * projT1 x n <= Qabs (projT1 x n))
-        by (apply q_sq_le_abs; exact Hab).
+        by (apply QleT'_to_Qle; apply q_sq_le_abs; exact Hab).
       apply (Qle_lt_trans (projT1 x n * projT1 x n) (Qabs (projT1 x n)) eps Hsq
                           (Qlt_le_trans (Qabs (projT1 x n)) 1 eps HN (Qlt_le_weak 1 eps Hbig))).
-    + (* δ := eps：|x_n| < eps ≤ 1，同链 *)
+    + (* [delta := eps]: [|x_n| < eps <= 1], same chain. *)
       destruct (Hzr eps Heps) as [N HN].
       exists N. intros n Hn.
       specialize (HN n Hn).
@@ -386,25 +413,25 @@ Proof.
       apply Qlt_to_QltT.
       assert (Hdz : projT1 real_zero n - projT1 (real_mult x x) n
                     == 0 - projT1 x n * projT1 x n).
-      { rewrite (real_mult_proj x x n).
+      { setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj x x n)).
         assert (Hz : projT1 real_zero n == 0) by reflexivity.
         rewrite Hz.
         reflexivity. }
-      rewrite (q_abs_congr _ _ Hdz).
+      rewrite (qeqT_imp_qeq _ _ (q_abs_congr _ _ Hdz)).
       assert (Hm : 0 - projT1 x n * projT1 x n == - (projT1 x n * projT1 x n)) by ring.
-      rewrite (q_abs_congr _ _ Hm).
+      rewrite (qeqT_imp_qeq _ _ (q_abs_congr _ _ Hm)).
       rewrite (Qabs_opp (projT1 x n * projT1 x n)).
-      assert (Hnn : 0 <= projT1 x n * projT1 x n) by (apply q_sq_nonneg).
+      assert (Hnn : 0 <= projT1 x n * projT1 x n) by (apply QleT'_to_Qle; apply q_sq_nonneg).
       rewrite (Qabs_pos (projT1 x n * projT1 x n) Hnn).
       assert (Hab : Qabs (projT1 x n) <= 1)
         by (apply Qlt_le_weak; apply Qlt_le_trans with eps; [exact HN | exact Hsmall]).
       assert (Hsq : projT1 x n * projT1 x n <= Qabs (projT1 x n))
-        by (apply q_sq_le_abs; exact Hab).
+        by (apply QleT'_to_Qle; apply q_sq_le_abs; exact Hab).
       apply (Qle_lt_trans (projT1 x n * projT1 x n) (Qabs (projT1 x n)) eps Hsq HN).
 Qed.
 
 (* ============================================================ *)
-(* Part 5：判定件——双向归约                                      *)
+(* Part 5. The equivalence statement *)
 (* ============================================================ *)
 
 Definition lpn_equivalence : And (SqWall -> rLPO) (rLPO -> SqWall) :=

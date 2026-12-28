@@ -1,10 +1,10 @@
-(* Mission: cp89 closure stage face (structural).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission. cp89 closure stage face (structural).
+   Dependencies. the standard library.
+   References. the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith QArith List Lia Lqa.
 
@@ -1256,8 +1256,8 @@ Lemma fseg_two40Q_eq : Qeq_bool (cp89_data_qN cp89_data_two40) fseg_two40Q = tru
 Proof. vm_compute. reflexivity. Qed.
 
 Lemma fseg_qnplus : forall a b : N,
-  (Qmake (Z.of_N a) xH + Qmake (Z.of_N b) xH)%Q
-  == (Qmake (Z.of_N (N.add a b)) xH)%Q.
+  ((Qmake (Z.of_N a) xH + Qmake (Z.of_N b) xH)%Q
+   == (Qmake (Z.of_N (N.add a b)) xH)%Q)%Q.
 Proof.
   intros a b. unfold Qeq, Qplus. cbn [Qnum Qden].
   change (1 * 1)%positive with 1%positive.

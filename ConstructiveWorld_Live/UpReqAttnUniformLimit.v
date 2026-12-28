@@ -1,31 +1,33 @@
-(* ============================================================ *)
-(* UpReqAttnUniformLimit.v —— 并列最大值注意力极限定理                *)
-(*                                                              *)
-(* ── 使命：闭合 AttnHardLimit218 头注接口①注记的待补缺口（:23-30）：   *)
-(*   「若 m 有并列副本，w_T 的 T→0 极限是副本上的均匀分布」。           *)
-(*   前缀 alm_（避免与库内既有名冲突）。                                *)
-(*   ① alm_gap_witness——Q 层并列间隙证书：非空 Q 表上极大值             *)
-(*      （可判定枚举 alm_max_ne）＋多重数 k≥1＋逐点上界＋两档之一：      *)
-(*      (i) 全表同值（均匀退化档）或 (ii) 并列间隙 g>0 且逐点            *)
-(*      等于 qmax 或加 g 后不超过 qmax。谓词全取 Set 层承载。            *)
-(*   ② 定义面——副本多重数 alm_k := count_token m vocab（不要求         *)
-(*      唯一）、副本均匀目标 alm_uniform、m-开关 alm_switch：            *)
-(*      并列副本→均匀的计算核，Defined 可提取。                         *)
-(*   ③ m-开关求和恒等式 swg_switch_sum_gen / swg_switch_sum。          *)
-(* 主定理 alm_uniform_limit——∀eps>0, ∃T₀>0, ∀T(0<T<T₀),              *)
-(*   L1(w_T,u) ≤ eps。装配：质量分裂四件链以 alu_ 前缀全文转录自承       *)
-(*   （因 UpReqAttnMassSplit 为下游使用方不可反向 Require）；阈值 T₀     *)
-(*   扁形构造 T₀ := γ·(eps·½)·(1/n)（real_exp_ge_linear e^t>1+t 承载，  *)
-(*   免 cw_log 有理上界包装；率形 L1 ≤ 2n·e^{−γ/T} 不变）。跨 token     *)
-(*   同值情形由并列副本显式入模覆盖（u 在副本支恒 1/k）；T₀ 有理化       *)
-(*   由扁形 inv 构造承载。                                              *)
-(* ── 依赖：AttnHardLimit218（只读引用）。                              *)
-(* ── 构造性注记：纯构造性、零承认件、零经典逻辑；文末 Print           *)
-(*   Assumptions 核验 Closed；全量机器检查通过（PA 全 Closed、提取      *)
-(*   Obj.magic 零、公理面 <none>）。                                    *)
-(* ── 编译配方：全字面 COQLIB/ROCQLIB 双 export 后 coqc -Q             *)
-(*   ../../Live_X "" -Q . "" UpReqAttnUniformLimit.v。                  *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- hard-attention uniform limit over tied maxima. *)
+
+(** * UpReqAttnUniformLimit: uniform limit of hard attention over tied copies.
+
+    Mission.  With tied copies of the maximizer [m] in the vocabulary, the
+      hard weights [w_T] tend to the uniform distribution on the copies.
+      [alm_gap_witness] certifies the decidable Q maximum, its multiplicity
+      and the two-tier gap [alm_gap_cert]; the m-switch sum identities
+      [swg_switch_sum_gen]/[swg_switch_sum] and the chain [alu_mass_split]
+      through [alu_l1_le] give [alm_uniform_limit]: for every [eps] > 0
+      some [T0] > 0 makes L1(w_T, u) <= eps whenever 0 < T < T0.
+
+    Dependencies.  Stdlib [List], [Arith], [Lia], [micromega.Lqa],
+      [QArith.QArith], [QArith.Qring], [Extraction].  Requires of this
+      development [AttnHardLimit218], [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp].
+
+    References.  This development, UpReqAttnUniformLimit.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqAttnUniformLimit.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 
 Require Import AttnHardLimit218.
 From Stdlib Require Import List Arith Lia.
@@ -55,11 +57,14 @@ Require Import S14_B5BatchBlock.
 Import ListNotations.
 
 (* ============================================================ *)
-(* Part 1：Q 层并列间隙证书（可判定枚举，全构造性）            *)
+(* Section 1. Q-level tied-gap certificate (decidable enumeration, *)
+(* fully constructive).                                            *)
 (* ============================================================ *)
 
-(* 非空表极大值：以首元为累加基，避免 0-基在负值表上的假极大 *)
-(* 本安装无 Qorder/Qle_dec：以 Qle_bool 为可判定比较基座，自建双桥 *)
+(* Maximum of a nonempty list: the head element seeds the fold, so no
+   spurious maximum appears on all-negative tables. *)
+(* Qle_bool is the decidable comparison basis here; the two lemmas
+   below bridge it to the order relations on Q. *)
 Lemma alm_qleb_true : forall a b : Q, Qle_bool a b = true -> Qle a b.
 Proof.
   intros a b H. apply Qle_bool_iff. exact H.
@@ -72,9 +77,11 @@ Proof.
   rewrite H in Hb. discriminate Hb.
 Qed.
 
-(* 实测核对：本安装 Qorder 未提供——Qplus_lt_compat_r/Qeq_lt/Qlt_refl
-   全无；以 Qplus_le_l（iff 形右消去）+Qlt_irrefl+Qlt_le_trans 自建
-   单侧严格单调桥，兼作 Qeq_lt 替代面（ witness 严格支用）。 *)
+(* The order lemmas Qplus_lt_compat_r, Qeq_lt and Qlt_refl are not
+   available on this Q installation, so strict right-monotonicity of
+   addition is derived from Qplus_le_l (right cancellation in iff
+   form) with Qlt_irrefl and Qlt_le_trans; it also stands in for
+   Qeq_lt on the strict side of the witness below. *)
 Lemma alm_qlt_compat_r : forall x y z : Q, Qlt x y -> Qlt (x + z) (y + z).
 Proof.
   intros x y z Hxy.
@@ -125,8 +132,9 @@ Proof.
     + apply in_eq.
 Qed.
 
-(** 可判定极大值的 Set 层表成员证书：与 alm_max_ne_in 平行的
-    InT 形，逐支由 InT_here / InT_next 直接构造。 *)
+(** Set-level membership certificate for the decidable maximum: the
+    InT form parallel to alm_max_ne_in, each branch built directly by
+    InT_here / InT_next. *)
 Lemma alm_max_ne_inT : forall (tab : list Q) (q : Q),
   InT (alm_max_ne q tab) (q :: tab).
 Proof.
@@ -145,7 +153,8 @@ Proof.
   specialize (Hb Heq). rewrite Hb in H. discriminate H.
 Qed.
 
-(* 下滤极大值：表中与 qmax 不同的元素之极大（option 型，零 filter 依赖） *)
+(* Maximum over the table entries that differ from qmax, as an option;
+   the fold uses no filter. *)
 Fixpoint alm_below_max (qmax : Q) (tab : list Q) : option Q :=
   match tab with
   | nil => None
@@ -160,7 +169,8 @@ Fixpoint alm_below_max (qmax : Q) (tab : list Q) : option Q :=
       end
   end.
 
-(* P2：下滤极大为 None ⟹ 全表同值 *)
+(* Case P2: the below-filtered maximum is None only when every entry
+   of the table equals qmax. *)
 Lemma alm_below_max_none : forall tab qmax q,
   In q tab -> alm_below_max qmax tab = None -> q == qmax.
 Proof.
@@ -176,7 +186,8 @@ Proof.
       * discriminate H.
 Qed.
 
-(* P1a：下滤极大 = Some m ⟹ m 在表中且 m ≠ qmax *)
+(* Case P1a: if the below-filtered maximum is Some m, then m occurs in
+   the table and m differs from qmax. *)
 Lemma alm_below_max_in : forall tab qmax m,
   alm_below_max qmax tab = Some m ->
   In m tab /\ (~ (m == qmax)).
@@ -206,7 +217,8 @@ Proof.
         ++ exact (alm_qeqb_false _ _ Hy).
 Qed.
 
-(* P1b：下滤极大 = Some m ⟹ 表中任一非 qmax 元素 ≤ m *)
+(* Case P1b: if the below-filtered maximum is Some m, every entry of
+   the table distinct from qmax is at most m. *)
 Lemma alm_below_max_ub : forall tab qmax m q,
   In q tab -> alm_below_max qmax tab = Some m ->
   ~ (q == qmax) -> Qle q m.
@@ -242,15 +254,17 @@ Proof.
 Qed.
 
 
-(* ================= §1a Q 表二元择一与两档间隙证书 ================= *)
+(* ============ Section 1a. Binary choice on Q tables and the two-tier gap certificate ============ *)
 
-(** Set 层二元择一：对两个 Set 载荷给出构造性分叉，提取为普通
-    变体类型，不引入投影算子。 *)
+(** Set-level binary choice: a constructive fork on two Set payloads
+    that extracts as an ordinary variant type, with no projection
+    operators. *)
 Inductive alm_pick2 (A B : Set) : Set :=
 | alm_pick2_l : A -> alm_pick2 A B
 | alm_pick2_r : B -> alm_pick2 A B.
 
-(** 表成员证书回译：InT 换译为 List.In，供命题层引理复用。 *)
+(** Back-translation of the membership certificate: InT rewrites as
+    List.In, so the propositional-layer lemmas remain reusable. *)
 Lemma alm_inT_in : forall (x : Q) (l : list Q), InT x l -> In x l.
 Proof.
   intros x l H. induction H as [l0 | y l0 HinT IH].
@@ -258,9 +272,12 @@ Proof.
   - apply in_cons. exact IH.
 Qed.
 
-(** 并列间隙两档证书：uniform 档载荷全表与 qmax 相等的逐点等词；
-    gap 档载荷正间隙与逐点二元择一（等于 qmax，或加 g 不超过
-    qmax）。全部载荷取 Set 层（QeqT / QltT / QleT'），正性自明。 *)
+(** Two-tier certificate for the tied gap: the uniform tier carries the
+    pointwise equality of the whole table with qmax, the gap tier
+    carries a positive gap together with the pointwise binary choice
+    (equal to qmax, or qmax still an upper bound after adding g).  All
+    payloads live in Set (QeqT / QltT / QleT'), so the choice stays
+    informative under extraction. *)
 Inductive alm_gap_cert (tab : list Q) (qmax g : Q) : Set :=
 | alm_cert_uniform : (forall q : Q, InT q tab -> QeqT q qmax) ->
     alm_gap_cert tab qmax g
@@ -269,13 +286,17 @@ Inductive alm_gap_cert (tab : list Q) (qmax g : Q) : Set :=
        alm_pick2 (QeqT q qmax) (QleT' (q + g) qmax)) ->
     alm_gap_cert tab qmax g.
 
-(** 并列间隙证书：非空 Q 表上存在极大值 qmax、满足 k ≥ 1 的自然数 k
-    与间隙 g，使得 qmax 属于该表、全表以 qmax 为上界，且两档之一成立：
-    全表元素与 qmax 相等，或 g > 0 且每个元素或等于 qmax 或加 g 后
-    不超过 qmax。全部谓词取 Set 层承载，两档分支由 alm_gap_cert
-    构造子表达。证法：以可判定枚举 alm_max_ne 取极大值，按
-    alm_below_max 的枚举结果分派两档；各谓词经 S02 单向桥自库内
-    命题版引理转为 Set 层承载。 *)
+(** Tied-gap certificate: on a nonempty Q table there exist a maximum
+    qmax, a natural number k >= 1 and a gap g such that qmax belongs
+    to the table, the whole table is bounded above by qmax, and one of
+    the two tiers holds: every entry equals qmax, or g > 0 and each
+    entry either equals qmax or stays within qmax after adding g.  All
+    predicates are carried at the Set level, the two tiers expressed
+    by the constructors of alm_gap_cert.  Proof: the decidable
+    enumeration alm_max_ne picks the maximum and the outcome of the
+    alm_below_max enumeration dispatches the two tiers; every
+    predicate crosses from its propositional lemma in the library to
+    its Set carrier through the one-way S02 bridges. *)
 Theorem alm_gap_witness : forall (q0 : Q) (rest : list Q),
   sigT (fun qmax => sigT (fun k => sigT (fun g =>
     And (InT qmax (q0 :: rest))
@@ -292,7 +313,7 @@ Proof.
   { intros q HinT. apply Qle_to_QleT'.
     exact (Hqmaxub q (alm_inT_in q (q0 :: rest) HinT)). }
   destruct (alm_below_max (alm_max_ne q0 rest) (q0 :: rest)) as [mb |] eqn:Hbm.
-  + (* 并列间隙档：g := qmax −（下滤极大） *)
+  + (* gap tier: g := qmax - (the below-filtered maximum) *)
     destruct (alm_below_max_in _ _ _ Hbm) as [Hmbin Hmbne].
     assert (Hltmb : Qlt mb (alm_max_ne q0 rest)).
     { destruct (Qle_lt_or_eq _ _ (Hqmaxub _ Hmbin)) as [Hlt | Heqq].
@@ -316,7 +337,7 @@ Proof.
            by exact (alm_below_max_ub _ _ _ q
                        (alm_inT_in q (q0 :: rest) HinT) Hbm Hneqq).
          unfold Qminus. lra.
-  + (* 全表同值档（均匀退化） *)
+  + (* uniform tier: the whole table shares one value *)
     exists (alm_max_ne q0 rest).
     exists (Datatypes.S (length (q0 :: rest))).
     exists 0%Q.
@@ -329,7 +350,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：Real 层并列副本均匀极限——定义面与计算核             *)
+(* Section 2. Real-level uniform limit over tied copies: the        *)
+(* definition face and the computational core.                      *)
 (* ============================================================ *)
 
 Section AlmUniform.
@@ -340,7 +362,8 @@ Variable vocab_nonempty : Not (Id vocab nil).
 Variable token_eq_dec : forall a b : Token, Or (Id a b) (Not (Id a b)).
 Variable z : Token -> Real.
 
-(* argmax 证物（不要求唯一：并列副本显式入模） *)
+(* Witness data for the argmax: uniqueness is not required, the tied
+   copies enter explicitly. *)
 Variable m : Token.
 Variable m_in_vocab : InT m vocab.
 Variable gamma : Real.
@@ -348,7 +371,8 @@ Variable gamma_pos : real_lt real_zero gamma.
 Variable gap_le : forall x : Token, Not (Id x m) ->
   real_le (real_plus (z x) gamma) (z m).
 
-(* 副本多重数：m 在 vocab 中的出现次数（任意 ≥1，不再要求 ==1） *)
+(* Multiplicity of the tied copies: the number of occurrences of m in
+   vocab, any value >= 1 (the count need not be 1). *)
 Definition alm_k : nat := count_token Token token_eq_dec m vocab.
 
 Lemma alm_count_ge_one_aux : forall (t : Token) (l : list Token),
@@ -386,37 +410,42 @@ Proof.
     + apply real_eq_refl.
 Qed.
 
-(* 每副本份：1/k *)
+(* Per-copy share: 1/k. *)
 Definition alm_invk : Real :=
   real_inv_pos (real_of_nat alm_k) alm_k_pos.
 
-(* 副本均匀目标：u(m)=1/k，u(非 m)=0 *)
+(* The uniform target on the copies: u(m) = 1/k and u(x) = 0 off m. *)
 Definition alm_uniform (x : Token) : Real :=
   match token_eq_dec x m with
   | inl _ => alm_invk
   | inr _ => real_zero
   end.
 
-(* m-开关函数：副本支 c1，非副本支 c2（求和恒等式的辅助构造） *)
+(* The m-switch function: branch c1 on the copies, branch c2 elsewhere;
+   an auxiliary construction for the sum identities. *)
 Definition alm_switch (c1 c2 : Real) (x : Token) : Real :=
   match token_eq_dec x m with
   | inl _ => c1
   | inr _ => c2
   end.
 
-(* m-开关求和恒等式（极限定理的核心组合学，蓝图见头注）：
-   Σ_vocab switch(c,g) = k·c + Σ_vocab switch(0,g)。
-   证明：对 vocab 归纳，副本支用 real_distrib + of_nat(S)定义折叠，
-   非副本支用 plus 交换/结合。——蓝图已由下列 swg_ 两件落成。 *)
+(* Sum identity for the m-switch, the combinatorial core of the limit
+   theorem: the sum of switch(c,g) over vocab equals k*c plus the sum
+   of switch(0,g) over vocab.  Induction on the vocabulary list; the
+   copy branch folds real_distrib with the definitional unfolding of
+   of_nat (S n), the other branch uses commutativity and associativity
+   of plus. *)
 
-(* —— 补编：m-开关求和恒等式蓝图落成（下两件 swg_）—— *)
-(* 头注所述待续部分自本节起由下列 swg_ 两件补全。 *)
-(* 对显式表 vl 归纳（不归纳 Section Variable：vocab 被 m_in_vocab 等钉死）。 *)
-(* 基座核对（全数对上零漂移）：real_list_sum/
-   real_of_nat（S08，O↦0、S n↦1+of_nat n 定义折叠）、real_eq_refl/sym/trans、
-   real_plus_comm/assoc/zero、real_mult_zero/one、real_distrib（S02）、
-   real_distrib_r（S09）、RealSetoid.real_eq_plus_compat（S07）。 *)
-(* real_eq 为 Set 层等词（基库 :3448），两件语句面零 Prop 前提，红线②安全。 *)
+(* The two lemmas below complete the m-switch sum identity.  The
+   induction runs on the explicit list vl; the section variables are
+   fixed by the context, so vocab itself is not inducted on.  The
+   algebra rests on real_list_sum and real_of_nat (S08: O maps to 0
+   and S n to 1 + of_nat n by definitional folding), the real_eq
+   reflexivity/symmetry/transitivity trio, real_plus_comm/assoc/zero,
+   real_mult_zero/one, real_distrib (S02), real_distrib_r (S09) and
+   RealSetoid.real_eq_plus_compat (S07).  real_eq is a Set-level
+   equality, so both statement faces stay free of propositional
+   premises. *)
 
 Lemma swg_switch_sum_gen : forall (c g : Real) (vl : list Token),
   real_eq (real_list_sum Token (alm_switch c g) vl)
@@ -425,7 +454,7 @@ Lemma swg_switch_sum_gen : forall (c g : Real) (vl : list Token),
        (real_list_sum Token (alm_switch real_zero g) vl)).
 Proof.
   intros c g vl. induction vl as [| y rest IH].
-  - (* 空表：0 == 0·c + 0（real_of_nat O ≡ real_zero 定义折叠） *)
+  - (* empty list: 0 == 0*c + 0, as real_of_nat O folds to real_zero *)
     cbn [real_list_sum count_token alm_switch real_of_nat].
     apply (real_eq_trans _ (real_plus real_zero real_zero) _).
     + apply (real_eq_sym (real_plus real_zero real_zero) real_zero).
@@ -439,8 +468,9 @@ Proof.
       * apply real_eq_refl.
   - cbn [real_list_sum count_token]. unfold alm_switch.
     destruct (token_eq_dec y m) as [Hym | Hnym].
-    + (* 副本支：of_nat(S k) ≡ 1 + of_nat k 定义折叠；
-         核 = (1+a)·c == c + a·c（右分配 + 左幺元经交换桥） *)
+    + (* copy branch: of_nat (S k) folds to 1 + of_nat k; the core is
+         (1+a)*c == c + a*c, by right distributivity with the left
+         unit crossing through commutativity *)
       cbn [real_of_nat].
       assert (Hcore : real_eq
                 (real_mult (real_plus real_one
@@ -570,7 +600,8 @@ Proof.
                                 c))).
                  exact Hcore.
               ** apply real_eq_refl.
-    + (* 非副本支：IH + assoc + comm 拼中项交换 *)
+    + (* non-copy branch: the induction premise with assoc and comm
+           swaps the middle summand *)
       apply (real_eq_trans _
         (real_plus g
            (real_plus
@@ -646,7 +677,8 @@ Proof.
                              rest)).
 Qed.
 
-(* 闭合引理：以 vocab 实例化（alm_k 即 count_token m vocab） *)
+(* Closing lemma: instantiate the general identity at vocab, where
+   alm_k is exactly count_token m vocab. *)
 Lemma swg_switch_sum : forall c g : Real,
   real_eq (real_list_sum Token (alm_switch c g) vocab)
     (real_plus (real_mult (real_of_nat alm_k) c)
@@ -671,26 +703,32 @@ Variable gamma : Real.
 Variable gap_le : forall x : Token, Not (Id x m) ->
   real_le (real_plus (z x) gamma) (z m).
 
-(* 硬注意力权重缩写（post-End w_T 五参直引，delta 透明） *)
+(* Abbreviation for the hard-attention weight: w_T cited argument-wise
+   after the section close, its premise carried explicitly. *)
 Definition alu_w (T : Real) (Ht : real_lt real_zero T) (x : Token) : Real :=
   w_T Token vocab vocab_nonempty z T Ht x.
 
-(* 函数形 m-开关：副本支取常量 c，非副本支取 g x（c : Real 常量槽 +  *)
-(* g : Token -> Real 函数槽——上游 alm_switch 双常量槽的函数形补全） *)
+(* Function-form m-switch: the constant c on the copies, g x elsewhere.
+   The slots c : Real and g : Token -> Real generalize the two constant
+   slots of alm_switch to a function payload. *)
 Definition alu_mswitch (c : Real) (g : Token -> Real) (x : Token) : Real :=
   match token_eq_dec x m with
   | inl _ => c
   | inr _ => g x
   end.
 
-(* 非 m 副本质量 M：switch(0, w_T) 的 vocab 和（上游蓝图 §1 的 M） *)
+(* The off-copy mass M: the vocab sum of switch(0, w_T). *)
 Definition alu_M (T : Real) (Ht : real_lt real_zero T) : Real :=
   real_list_sum Token (alu_mswitch real_zero (alu_w T Ht)) vocab.
 
-(* ---------- 函数形 m-开关求和恒等式（上游原证明骨架逐行转录） ---------- *)
-(* Σ alu_mswitch c g == count(m)·c + Σ alu_mswitch 0 g（对显式表 vl 归纳： *)
-(* 空表零元代数 / 副本支 of_nat(S) 定义折叠+右分配+左幺元交换桥 /          *)
-(* 非副本支中项交换。g 为函数形（对上游常量 g 版的形槽补全）。         *)
+(* ---------- function-form m-switch sum identity ---------- *)
+(* The sum of alu_mswitch c g equals count(m)*c plus the sum of
+   alu_mswitch 0 g, by induction on the explicit list vl: the empty
+   list is the zero case, the copy branch folds of_nat (S n)
+   definitionally with right distributivity and the left unit via
+   commutativity, the non-copy branch swaps the middle summand.  The
+   payload g is a function, the function-slot completion of the
+   constant-payload switch. *)
 
 Lemma alu_switch_sum_fun : forall (c : Real) (g : Token -> Real) (vl : list Token),
   real_eq (real_list_sum Token (alu_mswitch c g) vl)
@@ -699,7 +737,7 @@ Lemma alu_switch_sum_fun : forall (c : Real) (g : Token -> Real) (vl : list Toke
        (real_list_sum Token (alu_mswitch real_zero g) vl)).
 Proof.
   intros c g vl. induction vl as [| y rest IH].
-  - (* 空表：0 == 0·c + 0（real_of_nat O ≡ real_zero 定义折叠） *)
+  - (* empty list: 0 == 0*c + 0, as real_of_nat O folds to real_zero *)
     cbn [real_list_sum count_token real_of_nat].
     apply (real_eq_trans _ (real_plus real_zero real_zero) _).
     + apply (real_eq_sym (real_plus real_zero real_zero) real_zero).
@@ -713,8 +751,9 @@ Proof.
       * apply real_eq_refl.
   - cbn [real_list_sum count_token]. unfold alu_mswitch.
     destruct (token_eq_dec y m) as [Hym | Hnym].
-    + (* 副本支：of_nat(S k) ≡ 1 + of_nat k 定义折叠；
-         核 = (1+a)·c == c + a·c（右分配 + 左幺元经交换桥） *)
+    + (* copy branch: of_nat (S k) folds to 1 + of_nat k; the core is
+         (1+a)*c == c + a*c, by right distributivity with the left
+         unit crossing through commutativity *)
       cbn [real_of_nat].
       assert (Hcore : real_eq
                 (real_mult (real_plus real_one
@@ -846,7 +885,8 @@ Proof.
                                 c))).
                  exact Hcore.
               ** apply real_eq_refl.
-    + (* 非副本支：IH + assoc + comm 拼中项交换 *)
+    + (* non-copy branch: the induction premise with assoc and comm
+           swaps the middle summand *)
       apply (real_eq_trans _
         (real_plus (g y)
            (real_plus
@@ -926,14 +966,15 @@ Proof.
                              rest)).
 Qed.
 
-(* ---------- 内部件 0：开关自逐点等值（mass_split 的 pointwise 面） ---------- *)
+(* ---------- part 0: switch (f m, f) is pointwise f (mass-split face) ---------- *)
 
 Lemma alu_switch_self_eq : forall (f : Token -> Real) (x : Token),
   real_eq (alu_mswitch (f m) f x) (f x).
 Proof.
   intros f x. unfold alu_mswitch.
   destruct (token_eq_dec x m) as [Hxm | Hnxm].
-  - (* Id 非 setoid：id_cong + id_sym + aid_real_eq 桥（基库惯用法） *)
+  - (* Id is not the setoid equality: bridge through id_cong, id_sym
+       and aid_real_eq *)
     exact (aid_real_eq (f m) (f x) (id_sym (id_cong f Hxm))).
   - apply real_eq_refl.
 Qed.
@@ -946,14 +987,16 @@ Proof.
   exact (alu_switch_self_eq f w).
 Qed.
 
-(* ---------- 内部件 1：minus_r 右消还原：(a − b) + b == a ---------- *)
+(* ---------- part 1: minus_r restores by right cancellation,
+   (a - b) + b == a ---------- *)
 
 Lemma alu_minus_r_plus : forall a b : Real,
   real_eq (real_plus (real_minus_r a b) b) a.
 Proof.
   intros a b. unfold real_minus_r.
   apply (real_eq_trans _ (real_plus a (real_plus (real_opp b) b)) _).
-  - (* (a + −b) + b == a + (−b + b)：右嵌形 = assoc 的对称 *)
+  - (* (a + -b) + b == a + (-b + b): the right-nested form is the
+       symmetric image of associativity *)
     apply (real_eq_sym (real_plus a (real_plus (real_opp b) b))
                        (real_plus (real_plus a (real_opp b)) b)).
     apply real_plus_assoc.
@@ -970,9 +1013,10 @@ Proof.
       * apply real_plus_zero.
 Qed.
 
-(* ---------- 内部件 2：Real 层加法右消去（上游蓝图预留件） ----------
-   c + a == c + b ⟹ a == b。构造路线：两侧加 −c（compat），assoc/comm
-   折叠 (−c + c) → 0 → 0 + d == d。零序判定依赖，纯 eq 代数。       *)
+(* ---------- part 2: right cancellation of addition on Real ----------
+   c + a == c + b yields a == b.  Add -c on both sides by
+   compatibility, fold (-c + c) to 0 by assoc/comm and 0 + d to d; no
+   order decision enters, the argument is pure equational algebra. *)
 
 Lemma alu_plus_reg_r : forall a b c : Real,
   real_eq (real_plus c a) (real_plus c b) -> real_eq a b.
@@ -1008,7 +1052,8 @@ Proof.
     + exact (Hshift b).
 Qed.
 
-(* ---------- 内部件 3：M ≥ 0（switch 保非负 + sum_nonneg） ---------- *)
+(* ---------- part 3: M >= 0, the switch preserves nonnegativity and
+   sum_nonneg sums it ---------- *)
 
 Lemma alu_M_nonneg : forall (T : Real) (Ht : real_lt real_zero T),
   real_le real_zero (alu_M T Ht).
@@ -1022,10 +1067,11 @@ Proof.
     exact (w_T_pos Token vocab vocab_nonempty z T Ht y).
 Qed.
 
-(* ---------- 内部件 4：w_T(m) ≤ 1/k（wm_le_invk） ----------
-   链：k·w(m) + M == Σw == 1 且 M ≥ 0 ⟹ k·w(m) ≤ 1 == k·(1/k)；
-   右乘 1/k（正数保序）后 eq_mult_inv_absorb 两侧换序收尾——
-   上游蓝图 alm_w_m_le_invk 的免消去引理实现。                   *)
+(* ---------- part 4: w_T(m) <= 1/k ----------
+   Chain: k*w(m) + M == sum w == 1 together with M >= 0 gives
+   k*w(m) <= 1 == k*(1/k); right-multiplying by the positive 1/k
+   preserves order, and eq_mult_inv_absorb reorders both sides to
+   close the bound. *)
 
 Lemma alu_wm_le_invk : forall (T : Real) (Ht : real_lt real_zero T),
   real_le (alu_w T Ht m) (alm_invk Token vocab token_eq_dec m m_in_vocab).
@@ -1036,7 +1082,7 @@ Proof.
                         real_one)
     by exact (real_inv_pos_correct (real_of_nat (alm_k Token vocab token_eq_dec m))
                 (alm_k_pos Token vocab token_eq_dec m m_in_vocab)).
-  (* 步 1：k·w(m) ≤ 1 *)
+  (* step 1: k*w(m) <= 1 *)
   assert (Hle1 : real_le (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                               (alu_w T Ht m))
                          real_one).
@@ -1062,7 +1108,8 @@ Proof.
         * exact (alu_sum_switch_self (alu_w T Ht)).
       + exact (w_T_sum_one Token vocab vocab_nonempty z T Ht).
     - apply (real_le_plus_nonneg_r_aux _ _ (alu_M_nonneg T Ht)). }
-  (* 步 2：k·w(m) ≤ k·(1/k)（eq 1 == k·(1/k) 适配 + 步 1） *)
+  (* step 2: k*w(m) <= k*(1/k), rewriting 1 == k*(1/k) and applying
+     step 1 *)
   assert (Hle2 : real_le (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                               (alu_w T Ht m))
                          (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
@@ -1074,7 +1121,7 @@ Proof.
                         (alm_invk Token vocab token_eq_dec m m_in_vocab))).
     - exact (real_eq_sym _ _ Hk1).
     - exact Hle1. }
-  (* 步 3：右乘 1/k（正数）保序 *)
+  (* step 3: right-multiplication by the positive 1/k preserves order *)
   assert (Hle4 : real_le (real_mult (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                                                 (alu_w T Ht m))
                                      (alm_invk Token vocab token_eq_dec m m_in_vocab))
@@ -1086,7 +1133,8 @@ Proof.
     - exact (real_inv_pos_pos (real_of_nat (alm_k Token vocab token_eq_dec m))
                 (alm_k_pos Token vocab token_eq_dec m m_in_vocab)).
     - exact Hle2. }
-  (* 步 4：eq_mult_inv_absorb 两侧换序 + le 适配收尾 *)
+  (* step 4: eq_mult_inv_absorb reorders both sides and the order
+     adaptation closes *)
   apply (RealSetoid.real_le_id_l (alu_w T Ht m)
            (real_mult (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                                  (alu_w T Ht m))
@@ -1112,9 +1160,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 链件 ①：alu_mass_split —— vocab 质量分裂引理                     *)
-(*   Σ_vocab w_T == k·w_T(m) + M（上游原申报形；自逐点等值 +          *)
-(*   alu_switch_sum_fun 直接使用）。                                 *)
+(* Chain link 1.  alu_mass_split: the vocab mass split.               *)
+(*   The sum of w_T equals k*w_T(m) + M; the pointwise self-equality  *)
+(*   feeds alu_switch_sum_fun directly.                               *)
 (* ============================================================ *)
 
 Theorem alu_mass_split : forall (T : Real) (Ht : real_lt real_zero T),
@@ -1133,10 +1181,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 链件 ②：alu_deficit_eq —— 亏量恒等式                             *)
-(*   k·(1/k − w_T(m)) == M（亏差=溢出；上游原申报形）。              *)
-(*   链：D + w(m) == 1/k（minus_r 右消）⟹ k·(D + w(m)) == k·(1/k)    *)
-(*   == 1 == k·w(m) + M（①+Σw==1）⟹ 交换后 alu_plus_reg_r 消去。   *)
+(* Chain link 2.  alu_deficit_eq: the deficit identity.                *)
+(*   k*(1/k - w_T(m)) == M: the deficit equals the overflow.           *)
+(*   Chain: D + w(m) == 1/k by the minus_r right cancellation, so      *)
+(*   k*(D + w(m)) == k*(1/k) == 1 == k*w(m) + M by link 1 with         *)
+(*   sum w == 1; commutativity then lets alu_plus_reg_r cancel.        *)
 (* ============================================================ *)
 
 Theorem alu_deficit_eq : forall (T : Real) (Ht : real_lt real_zero T),
@@ -1151,7 +1200,7 @@ Proof.
                         real_one)
     by exact (real_inv_pos_correct (real_of_nat (alm_k Token vocab token_eq_dec m))
                 (alm_k_pos Token vocab token_eq_dec m m_in_vocab)).
-  (* k·w(m) + M == 1（①+Σw==1） *)
+  (* k*w(m) + M == 1, by link 1 and sum w == 1 *)
   assert (Hsum1 : real_eq (real_plus (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                                                  (alu_w T Ht m))
                                       (alu_M T Ht))
@@ -1163,14 +1212,15 @@ Proof.
              (real_list_sum Token (alu_w T Ht) vocab) _).
     - exact (real_eq_sym _ _ (alu_mass_split T Ht)).
     - exact (w_T_sum_one Token vocab vocab_nonempty z T Ht). }
-  (* D + w(m) == 1/k（D := 1/k − w(m) 的右消还原） *)
+  (* D + w(m) == 1/k, the right-cancellation restore of
+     D := 1/k - w(m) *)
   assert (Hcan : real_eq (real_plus (real_minus_r
                                       (alm_invk Token vocab token_eq_dec m m_in_vocab)
                                       (alu_w T Ht m))
                                     (alu_w T Ht m))
                          (alm_invk Token vocab token_eq_dec m m_in_vocab))
     by exact (alu_minus_r_plus _ _).
-  (* k·(D + w(m)) == k·D + k·w(m)（分配，左因子槽） *)
+  (* k*(D + w(m)) == k*D + k*w(m), distributivity in the left factor *)
   assert (Hdist : real_eq (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                               (real_plus (real_minus_r
                                             (alm_invk Token vocab token_eq_dec m m_in_vocab)
@@ -1183,7 +1233,7 @@ Proof.
                              (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                                         (alu_w T Ht m))))
     by exact (real_distrib _ _ _).
-  (* k·D + k·w(m) == k·(D + w(m)) == k·(1/k) == 1 *)
+  (* k*D + k*w(m) == k*(D + w(m)) == k*(1/k) == 1 *)
   assert (Hone2 : real_eq (real_plus (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                                                  (real_minus_r
                                                     (alm_invk Token vocab token_eq_dec m m_in_vocab)
@@ -1223,7 +1273,8 @@ Proof.
         * apply real_eq_refl.
         * exact Hcan.
       + exact Hk1. }
-  (* 交换 + 过 1 + 右消去 ⟹ k·D == M *)
+  (* commutativity, the passage through 1 and right cancellation give
+     k*D == M *)
   assert (Hswap : real_eq (real_plus (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                                                  (alu_w T Ht m))
                                       (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
@@ -1251,10 +1302,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 链件 ③：alu_mass_rest_le —— 其余部分质量上界                     *)
-(*   M ≤ n·e^{−γ/T}（上游原申报形；逐点：副本支 0 ≤ decay（exp 恒    *)
-(*   正），非副本支 core_decay_bound 复用；求和步 sum_nonneg_le_     *)
-(*   const_aux（n = length vocab）。                                 *)
+(* Chain link 3.  alu_mass_rest_le: upper bound for the off-copy mass. *)
+(*   M <= n*e^(-gamma/T); pointwise, the copy branch has 0 <= decay    *)
+(*   (the exponential stays positive) and the other branch reuses      *)
+(*   core_decay_bound; the sum step is sum_nonneg_le_const_aux with    *)
+(*   n = length vocab.                                                 *)
 (* ============================================================ *)
 
 Theorem alu_mass_rest_le : forall (T : Real) (Ht : real_lt real_zero T),
@@ -1267,17 +1319,19 @@ Proof.
            (decay_T gamma T Ht) vocab).
   intros x Hin. unfold alu_mswitch.
   destruct (token_eq_dec x m) as [Hxm | Hnxm].
-  - (* 副本支：0 ≤ decay_T，exp 恒正 *)
+  - (* copy branch: 0 <= decay_T, the exponential stays positive *)
     apply real_le_from_lt_aux. unfold decay_T. apply cauchy_real_exp_pos.
-  - (* 非副本支：w_T(x) ≤ decay_T（免 m_count_one 的衰减界） *)
+  - (* non-copy branch: w_T(x) <= decay_T, the decay bound that needs
+       no uniqueness premise on the maximizer count *)
     exact (core_decay_bound Token vocab vocab_nonempty z m m_in_vocab
               gamma gap_le T Ht x Hnxm).
 Qed.
 
-(* ---------- 内部件 5：逐点 |u − w| == switch(D, w) ----------
-   u = alm_uniform；副本支 D := 1/k − w(m) ≥ 0（wm_le_invk 入件）
-   经 real_abs_minus_r_nonneg_aux 折叠 abs；非副本支 |0 − w(x)| ==
-   w(x)（w ≥ 0）。unfold 双件在前、destruct 在后（上游件同款处置）。   *)
+(* ---------- part 5: pointwise |u - w| == switch(D, w) ----------
+   u = alm_uniform; on the copies D := 1/k - w(m) >= 0 (part 4), so
+   real_abs_minus_r_nonneg_aux folds the absolute value; on the other
+   tokens |0 - w(x)| == w(x) since w >= 0.  The two unfolds precede
+   the case split. *)
 
 Lemma alu_abs_pointwise : forall (T : Real) (Ht : real_lt real_zero T) (x : Token),
   real_eq (real_abs (real_minus_r (alm_uniform Token vocab token_eq_dec m m_in_vocab x)
@@ -1292,7 +1346,8 @@ Proof.
     by exact (alu_wm_le_invk T Ht).
   unfold alu_mswitch, alm_uniform.
   destruct (token_eq_dec x m) as [Hxm | Hnxm].
-  - (* 副本支：x==m 的 Id 传输（id_cong 链）后 |D| == D（D ≥ 0 折叠） *)
+  - (* copy branch: transport along Id x == m through the id_cong
+       chain, then |D| == D by the fold for D >= 0 *)
     assert (HTx : real_eq (real_minus_r
                              (alm_invk Token vocab token_eq_dec m m_in_vocab)
                              (alu_w T Ht x))
@@ -1311,13 +1366,14 @@ Proof.
              (real_abs (real_minus_r (alm_invk Token vocab token_eq_dec m m_in_vocab)
                                      (alu_w T Ht m))) _).
     + exact (real_abs_eq_compat _ _ HTx).
-    + (* |1/k − w(m)| == |−(w(m) − 1/k)| == |w(m) − 1/k| == 1/k − w(m) *)
+    + (* |1/k - w(m)| == |-(w(m) - 1/k)| == |w(m) - 1/k| == 1/k - w(m) *)
       apply (real_eq_trans
                (real_abs (real_minus_r (alm_invk Token vocab token_eq_dec m m_in_vocab)
                                        (alu_w T Ht m)))
                (real_abs (real_opp (real_minus_r (alu_w T Ht m)
                                                  (alm_invk Token vocab token_eq_dec m m_in_vocab)))) _).
-      * (* 1/k − w(m) == −(w(m) − 1/k)：comm + opp_opp + opp_plus 翻转 *)
+      * (* 1/k - w(m) == -(w(m) - 1/k): comm, opp_opp and opp_plus
+           flip the sign *)
         apply real_abs_eq_compat.
         apply (real_eq_trans
                  (real_minus_r (alm_invk Token vocab token_eq_dec m m_in_vocab)
@@ -1343,7 +1399,8 @@ Proof.
                           (alm_invk Token vocab token_eq_dec m m_in_vocab))).
            ++ apply (real_eq_sym _ _ (real_opp_plus (alu_w T Ht m)
                         (real_opp (alm_invk Token vocab token_eq_dec m m_in_vocab)))).
-      * (* |−(w(m) − 1/k)| == |w(m) − 1/k| == 1/k − w(m)（wm_le_invk 入件） *)
+      * (* |-(w(m) - 1/k)| == |w(m) - 1/k| == 1/k - w(m), with part 4
+           entering as the nonnegativity premise *)
         apply (real_eq_trans
                  (real_abs (real_opp (real_minus_r (alu_w T Ht m)
                                                    (alm_invk Token vocab token_eq_dec m m_in_vocab))))
@@ -1353,7 +1410,7 @@ Proof.
                               (alm_invk Token vocab token_eq_dec m m_in_vocab))).
         -- exact (real_abs_minus_r_nonneg_aux (alu_w T Ht m)
                     (alm_invk Token vocab token_eq_dec m m_in_vocab) Hwmle).
-  - (* 非副本支：|0 − w(x)| == |−w(x)| == w(x)（w ≥ 0） *)
+  - (* non-copy branch: |0 - w(x)| == |-w(x)| == w(x) since w >= 0 *)
     apply (real_eq_trans
              (real_abs (real_minus_r real_zero (alu_w T Ht x)))
              (real_abs (real_opp (alu_w T Ht x))) _).
@@ -1371,10 +1428,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 链件 ④：alu_l1_le —— L1 距离上界闭合                             *)
-(*   L1(w_T, u) = Σ|u − w| == 2M ≤ 2·(n·decay)（上游原申报形；       *)
-(*   2n·decay 写成 n·decay + n·decay 直写形）。链式组装：逐点 abs    *)
-(*   折叠（部件 5）+ alu_switch_sum_fun（①同款）+ ②（k·D == M）+ ③。 *)
+(* Chain link 4.  alu_l1_le: closing the L1 upper bound.                *)
+(*   L1(w_T, u) = sum |u - w| == 2M <= 2*(n*decay), with 2n*decay       *)
+(*   written directly as n*decay + n*decay.  Assembly: the pointwise    *)
+(*   abs folding of part 5, alu_switch_sum_fun as in link 1, the        *)
+(*   deficit identity of link 2 (k*D == M) and link 3.                  *)
 (* ============================================================ *)
 
 Theorem alu_l1_le : forall (T : Real) (Ht : real_lt real_zero T),
@@ -1386,7 +1444,8 @@ Theorem alu_l1_le : forall (T : Real) (Ht : real_lt real_zero T),
                      (real_mult (real_of_nat (length vocab)) (decay_T gamma T Ht))).
 Proof.
   intros T Ht.
-  (* L1 == k·D + M（逐点折叠 + 函数形开关求和恒等式）⟹ == M+M ⟹ ≤ n·d+n·d *)
+  (* L1 == k*D + M by the pointwise folding and the function-form
+     switch sum identity, hence == M + M <= n*d + n*d *)
   apply (real_le_trans
            (real_list_sum Token
               (fun x : Token => real_abs (real_minus_r
@@ -1398,7 +1457,8 @@ Proof.
                       (alu_M T Ht))
            (real_plus (real_mult (real_of_nat (length vocab)) (decay_T gamma T Ht))
                       (real_mult (real_of_nat (length vocab)) (decay_T gamma T Ht)))).
-  - (* L1 ≤ k·D + M：eq-链后 le_refl 适配 *)
+  - (* L1 <= k*D + M: the equational chain followed by a real_le_refl
+       adaptation *)
     apply (RealSetoid.real_le_id_l
              (real_list_sum Token
                 (fun x : Token => real_abs (real_minus_r
@@ -1432,7 +1492,8 @@ Proof.
                                (alu_w T Ht m))
                  (alu_w T Ht) vocab).
     + apply real_le_refl.
-  - (* k·D + M == M + M（②）⟹ M+M ≤ n·d + n·d（③×2） *)
+  - (* k*D + M == M + M by link 2, then M + M <= n*d + n*d by
+       link 3 applied twice *)
     apply (real_le_trans
              (real_plus (real_mult (real_of_nat (alm_k Token vocab token_eq_dec m))
                                    (real_minus_r (alm_invk Token vocab token_eq_dec m m_in_vocab)
@@ -1472,15 +1533,16 @@ Qed.
 End AluChain.
 
 (* ============================================================ *)
-(* Part 2.9：本体闭合——alm_uniform_limit                        *)
-(*   陈述（冻结形）：∀eps>0, sigT T₀(>0) ∧ ∀T(0<T<T₀),        *)
-(*   L1(w_T,u) ≤ eps。装配路线：质量分裂链（Part 2.5 alu_ 链自承    *)
-(*   转录，因 MassSplit 为下游使用方不可反向 Require）给出          *)
-(*   L1 ≤ n·d + n·d（d = e^{−γ/T}）；间隙证书/副本计数/均匀目标/     *)
-(*   开关核为 Part 1-2 之 alm_ 件。阈值 T₀ := γ·δ、                 *)
-(*   δ := (eps·½)·(1/n)：cw_log 未提供下的无 log 扁形替代——            *)
-(*   real_exp_ge_linear（e^t > 1+t）+ exp 单调 + δ·e^{γ/T} ≥        *)
-(*   δ·inv δ == 1 闭合，零嵌套 inv、零经典逻辑。                    *)
+(* Section 2.9.  Closing the main statement: alm_uniform_limit.          *)
+(*   For every eps > 0 there is T0 > 0 such that L1(w_T, u) <= eps for   *)
+(*   all T with 0 < T < T0.  The mass-split chain gives L1 <= n*d +      *)
+(*   n*d with d = e^(-gamma/T); the gap certificate, the copy count,     *)
+(*   the uniform target and the switch core are the alm_ pieces of       *)
+(*   Sections 1 and 2.  The threshold is T0 := gamma*delta with          *)
+(*   delta := (eps/2)*(1/n): no logarithm on Real is at hand, so the     *)
+(*   log-free route real_exp_ge_linear (e^t > 1+t) with monotonicity     *)
+(*   of exp and delta*e^(gamma/T) >= delta*inv(delta) == 1 closes the    *)
+(*   bound, with no nested inverses and no classical logic.              *)
 (* ============================================================ *)
 
 Theorem alm_uniform_limit :
@@ -1509,7 +1571,8 @@ Theorem alm_uniform_limit :
 Proof.
   intros Token vocab vocab_nonempty token_eq_dec z m m_in_vocab gamma
     gamma_pos gap_le eps Heps.
-  (* ---------- 阈值材料：½、δ := (eps·½)·(1/n)、T₀ := γ·δ ---------- *)
+  (* ---------- threshold material: the half, delta := (eps/2)*(1/n),
+     T0 := gamma*delta ---------- *)
   assert (H2lt0 : real_lt real_zero (real_plus real_one real_one)).
   { apply (RealSetoid.real_lt_id_l real_zero (real_plus real_zero real_zero)
              (real_plus real_one real_one)).
@@ -1563,7 +1626,8 @@ Proof.
     set (invd := real_inv_pos delta Hdelta).
     assert (Hinvd : real_lt real_zero invd)
       by exact (real_inv_pos_pos delta Hdelta).
-    (* 步1：T·invδ ≤ γ（T < γδ 右乘 invδ + δ·invδ == 1 折叠） *)
+    (* step 1: T*inv(delta) <= gamma; right-multiply T < gamma*delta by
+       inv(delta) and fold delta*inv(delta) == 1 *)
     assert (Hs1 : real_le (real_mult T invd) gamma).
     { apply (real_le_trans (real_mult T invd)
                (real_mult (real_mult gamma delta) invd) gamma).
@@ -1581,7 +1645,8 @@ Proof.
             -- apply real_eq_refl.
             -- exact (real_inv_pos_correct delta Hdelta).
           * exact (real_mult_one gamma). }
-    (* 步2：invδ ≤ u := invT·γ（步1 右乘 invT + invT·T == 1 折叠） *)
+    (* step 2: inv(delta) <= u := inv(T)*gamma; right-multiply step 1
+       by inv(T) and fold inv(T)*T == 1 *)
     assert (Hs2 : real_le invd u).
     { apply (RealSetoid.real_le_id_l invd
                (real_mult invT (real_mult T invd)) u).
@@ -1607,7 +1672,9 @@ Proof.
           * exact (real_mult_one invd).
       - exact (real_le_mult_compat_l_aux (real_mult T invd) gamma invT
                  HinvT Hs1). }
-    (* 步3：invδ ≤ e^u（invδ ≤ 1+invδ ≤ e^{invδ} ≤ e^u：ge_linear + 单调） *)
+    (* step 3: inv(delta) <= e^u; the chain inv(delta) <= 1 + inv(delta)
+       <= e^(inv(delta)) <= e^u uses real_exp_ge_linear and
+       monotonicity *)
     assert (Hs3 : real_le invd (cauchy_real_exp u)).
     { assert (Hmid : real_le (real_plus real_one invd)
                        (cauchy_real_exp invd)).
@@ -1629,7 +1696,8 @@ Proof.
             -- apply real_le_refl.
         + exact Hmid.
       - apply real_exp_le_mono. exact Hs2. }
-    (* 步4：1 ≤ δ·e^u（步3 左乘 δ + δ·invδ == 1） *)
+    (* step 4: 1 <= delta*e^u; left-multiply step 3 by delta and fold
+       delta*inv(delta) == 1 *)
     assert (Hs4 : real_le real_one (real_mult delta (cauchy_real_exp u))).
     { apply (RealSetoid.real_le_id_l real_one
                (real_mult delta invd) (real_mult delta (cauchy_real_exp u))).
@@ -1637,7 +1705,8 @@ Proof.
                  (real_inv_pos_correct delta Hdelta)).
       - exact (real_le_mult_compat_l_aux invd (cauchy_real_exp u) delta
                  Hdelta Hs3). }
-    (* 步5：d ≤ δ（d·e^u == 1（exp_mult_opp_l）+ 步4 + 右乘 inv(e^u) 消去） *)
+    (* step 5: d <= delta; d*e^u == 1 by exp_mult_opp_l, with step 4
+       and cancellation through the positive inverse of e^u *)
     assert (Hs5 : real_le (decay_T gamma T Ht) delta).
     { set (E := cauchy_real_exp u).
       assert (HE : real_lt real_zero E) by exact (cauchy_real_exp_pos u).
@@ -1685,7 +1754,8 @@ Proof.
         + exact Hrhs.
         + apply (real_le_mult_compat (real_mult (decay_T gamma T Ht) E)
                    (real_mult delta E) invE HinvE Hcancel). }
-    (* 步6-7：L1 ≤ n·d + n·d ≤ n·δ + n·δ == eps（链闭合） *)
+    (* steps 6-7: L1 <= n*d + n*d <= n*delta + n*delta == eps, the
+       chain closes *)
     apply (real_le_trans
              (real_list_sum Token
                 (fun x : Token => real_abs (real_minus_r
@@ -1822,10 +1892,11 @@ Qed.
 
 Print Assumptions alm_uniform_limit.
 (* ============================================================ *)
-(* Part 3：提取口与公理面审计                                 *)
+(* Section 3. Extraction outlets and the assumption audit.        *)
 (* ============================================================ *)
 
-(* 计算核提取出口（对齐现件 attn_hardlimit218.ml 出口形态） *)
+(* Extraction outlet for the computational core, shaped like the
+   attn_hardlimit218.ml outlet. *)
 From Stdlib Require Import Extraction.
 Extraction "attn_uniformlimit_q18.ml"
   alm_max_ne alm_count_ge_one_aux alm_k alm_uniform alm_switch count_token.
@@ -1834,6 +1905,7 @@ Print Assumptions alm_gap_witness.
 Print Assumptions alm_k_pos.
 Print Assumptions alm_uniform.
 
-(* 新增主件审计口：m-开关求和恒等式两件（swg_switch_sum_gen/swg_switch_sum） *)
+(* Assumption audit for the m-switch sum identities
+   swg_switch_sum_gen and swg_switch_sum. *)
 Print Assumptions swg_switch_sum_gen.
 Print Assumptions swg_switch_sum.

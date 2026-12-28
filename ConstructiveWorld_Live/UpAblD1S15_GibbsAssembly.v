@@ -1,10 +1,33 @@
-(* ==========================================================================)
-   UpAblD1S15_GibbsAssembly.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：uabd1s2_ga2_log_req_compat、uabd1s2_ga2_base_real_bundle、uabd1s15_ren、uabd1s15_ga2_pack8_supplied、uabd1s15_ga2_rt、uabd1s15_ga2_le_id_l、uabd1s15_ga2_le_id_r、uabd1s15_ga2_mopp_one、uabd1s15_ga2_ptw_le。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- Gibbs assembly family over the canonical Real carrier. *)
+
+(** * UpAblD1S15_GibbsAssembly: the Gibbs epsilon inequality assembly.
+
+    Mission.  Log compatibility [uabd1s2_ga2_log_req_compat], the summation
+      bundle [uabd1s2_ga2_base_real_bundle] over the finite sum [sumd_sumf];
+      the interface record [uabd1s15_ga2_pack8] with instance
+      [uabd1s15_ga2_pack8_supplied]; req/le combinators, [uabd1s15_ga2_mopp_one],
+      the tangent bound [uabd1s15_ga2_ptw_le]; the Gibbs inequality
+      [uabd1s15_ga2_gibbs_eps] with companion [uabd1s15_ga2_gibbs_eps_opps].
+
+    Dependencies.  Stdlib [List].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5],
+      [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp],
+      [G05_LogSmall], [UpReqSumD], [UpReqAlgebra], [UpReqAlign2] of this development.
+
+    References.  This development, UpAblD1S15_GibbsAssembly.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements extract
+      with [Obj.magic] = 0 and no erasure; [coqchk] reports [Axioms: none].
+      Disclosed declarations: log compatibility is carried by the explicit
+      section variable [LOGC]; [Hnp]/[Hnq]/[Heps] are explicit universal premises.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblD1S15_GibbsAssembly.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -27,27 +50,28 @@ Require Import UpReqSumD.
 Require Import UpReqAlgebra.
 Require Import UpReqAlign2.
 
-(* ================= §1 uabd1s2_ga2_log_req_compat 族 ================= *)
+(* ================= Section 1. The [uabd1s2_ga2_log_req_compat] family ================= *)
 Import RealInterfaceEnhancedMod.
+Notation req := real_eq.
+Notation lt := real_lt.
+Notation le := real_le.
 
-(* ---- 参数位1 ←  ga2_log_req_compat（逐字，R:=Real） ---- *)
+(* ---- Slot one: [ga2_log_req_compat], verbatim at R := Real ---- *)
 Theorem uabd1s2_ga2_log_req_compat :
   forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
     req x y -> req (log x Hx) (log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
-  apply (@RealInterfaceEnhancedMod.le_antisym Real RealInterfaceEnhancedMod.RealEnhancedReal (log x Hx) (log y Hy)).
-  apply (real_log_le_mono x y Hx Hy).
-  right; exact Hxy.
-  apply (real_log_le_mono y x Hy Hx).
-  right; exact (req_sym _ _ Hxy).
+  (* Supplied by the G05 log-compatibility closure of the same statement. *)
+  exact (logd_log_compat_real x y Hx Hy Hxy).
 Qed.
 
-(* ---- 导出链：ga2_ 基底接口五件封装（典范 Real 载体实例供给形） -------- *)
-(*   装配基底可满足性实证：sumf ↦ sumd_sumf S0 en（具体有限和实例），    *)
-(*   求和四肢＝UpReqSumD 直接供给，log 肢＝G05 直接供给——一件实例化消解（判例        *)
-(*   封装口径，禁按位注水）。使用位 ga2_ptw_le/ga2_log_req_compat 节内   *)
-(*   取用即此骨架。                                                      *)
+(* ---- Export chain: the five base-interface slots packed as a canonical Real
+   carrier instance. The base is satisfiable in substance: sumf is realized
+   by [sumd_sumf S0 en] (a concrete finite sum), the four summation laws are
+   supplied directly by UpReqSumD and the log law directly by G05, so one
+   instantiation resolves the pack; the ga2_ptw_le and ga2_log_req_compat
+   slots draw on exactly this skeleton. *)
 Theorem uabd1s2_ga2_base_real_bundle : forall (S0 : Set) (en : list S0),
   sigT (fun sumf : (S0 -> Real) -> Real =>
     And (forall f g : S0 -> Real,
@@ -69,23 +93,29 @@ Proof.
           (pair (sumd_sum_le S0 en) logd_log_compat_real))))).
 Qed.
 
-(* ---- 收尾：文尾逐件假设面打印（G2 留痕） ---- *)
+(* ---- Closing audit: the assumption face printed per exit at the end of the
+   file ---- *)
 Print Assumptions uabd1s2_ga2_log_req_compat.
 Print Assumptions uabd1s2_ga2_base_real_bundle.
-(* ================= §2 uabd1s15_ren 族 ================= *)
-Import RealInterfaceEnhancedMod.
+(* ================= Section 2. The [uabd1s15_ren] family ================= *)
 
-Definition uabd1s15_ren : RealInterfaceEnhancedSetoid Real :=
+(* The interface class of this development carries no carrier argument;
+   its fields resolve through the global [Real] instance. *)
+Definition uabd1s15_ren : RealInterfaceEnhancedSetoid :=
   RealInterfaceEnhancedMod.RealEnhancedReal.
 
 (* ================================================================
-   §A · 接口封装：八项接口/前提的合取封装（对应源模块节级接口语句）
+   Section A.  Interface packing: the eight interface slots and premises as
+   one conjunction record (the section-level interface statements of the
+   source module).
    ================================================================ *)
 
+(* The carrier and setoid slots of the record are dropped: the class binds
+   no carrier argument, and the slot faces below live on the global [Real]
+   carrier (R := Real by the imported notation). *)
 Inductive uabd1s15_ga2_pack8 : Type :=
 | uabd1s15_ga2_pack8_intro :
-    forall (R : Set) (RIS : RealInterfaceEnhancedSetoid R),
-      forall (S : Set) (sumf : (S -> R) -> R),
+    forall (S : Set) (sumf : (S -> R) -> R),
         forall (ga2_sum_ext : forall f g : S -> R,
                    (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g)),
           forall (ga2_sum_add : forall f g : S -> R,
@@ -101,40 +131,44 @@ Inductive uabd1s15_ga2_pack8 : Type :=
                                           req x y -> req (log x Hx) (log y Hy)),
                   uabd1s15_ga2_pack8.
 
-(* 依赖模块：S2 基础模块的骨架实例（sumd_sumf 有限和，典范 Real 载体）——
-   四条求和性质由 UpReqSumD 相应引理直接推得，log 相容性由
-   uabd1s2_ga2_log_req_compat 供给（不重立）。 *)
+(* Dependent modules: the skeleton instance of the S2 base module (the finite
+   sum [sumd_sumf], canonical Real carrier); the four summation laws follow
+   from the corresponding UpReqSumD lemmas and log compatibility is supplied
+   by [uabd1s2_ga2_log_req_compat], re-established nowhere. *)
 Theorem uabd1s15_ga2_pack8_supplied : uabd1s15_ga2_pack8.
 Proof.
   exact (uabd1s15_ga2_pack8_intro
-           Real uabd1s15_ren
-           unit (sumd_sumf unit (tt :: nil))
-           (sumd_sum_ext unit (tt :: nil))
-           (sumd_sum_add unit (tt :: nil))
-           (sumd_sum_linear unit (tt :: nil))
-           (sumd_sum_le unit (tt :: nil))
+           unit (sumd_sumf unit nil)
+           (sumd_sum_ext unit nil)
+           (sumd_sum_add unit nil)
+           (sumd_sum_linear unit nil)
+           (sumd_sum_le unit nil)
            uabd1s2_ga2_log_req_compat).
 Qed.
 
 (* ================================================================
-   §B · 导出链（一）：R 泛型组合器（对应源模块节内导出定义）
+   Section B, part one.  R-generic combinators (the in-section exported
+   definitions of the source module).
    ================================================================ *)
 
 Section UpAblD1S15GAAlg.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* Interface fields resolve through the global instance of the
+   unparameterized class; the R-generic premise face is re-faced on the
+   global Real carrier (UpReqSumD.v L58 precedent). *)
 
-(* ---- req 传递组合器 ---- *)
+(* ---- The [req] transitivity combinator ---- *)
 Definition uabd1s15_ga2_rt {x y z : R} (H1 : req x y) (H2 : req y z) : req x z :=
   req_trans x y z H1 H2.
 
-(* ---- le 给出组合器对（左/右置换） ---- *)
+(* ---- The pair of [le] rewriting combinators (left and right substitution) ---- *)
 Definition uabd1s15_ga2_le_id_l {a b c : R} (H1 : req a b) (H2 : le b c) : le a c :=
   le_id_l a b c H1 H2.
 Definition uabd1s15_ga2_le_id_r {a b c : R} (H1 : req b c) (H2 : le a b) : le a c :=
   le_id_r a b c H1 H2.
 
-(* ---- opp one 乘法归一（req_opp_mult_r 与 req_opp_compat 两步） ---- *)
+(* ---- Multiplicative normalization by [opp one], in two steps through
+   [req_opp_mult_r] and [req_opp_compat] ---- *)
 Lemma uabd1s15_ga2_mopp_one : forall x : R, req (mult (opp one) x) (opp x).
 Proof.
   intro x.
@@ -146,14 +180,17 @@ Qed.
 End UpAblD1S15GAAlg.
 
 (* ================================================================
-   §B · 导出链（二）：点态切线核（log 相容性以节参数 LOGC
-   显式承载——即源模块节级接口 ga2_log_req_compat 的实例条件，
-   本节对该条件如实申报为显式前提）
+   Section B, part two.  The pointwise tangent core; log compatibility is
+   carried explicitly by the section variable LOGC, the instance condition of
+   the source module's section-level interface ga2_log_req_compat, declared
+   here as an explicit premise.
    ================================================================ *)
 
 Section UpAblD1S15GAPtw.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* Interface fields resolve through the global instance of the
+   unparameterized class; the R-generic premise face is re-faced on the
+   global Real carrier (UpReqSumD.v L58 precedent). *)
 Variable LOGC : forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
   req x y -> req (log x Hx) (log y Hy).
 Variable S0 : Set.
@@ -176,7 +213,8 @@ Proof.
                          (mult_positive (q s) (inv_pos (p s) Hps) Hqs (inv_pos_pos (p s) Hps)))
                     (plus (log (q s) Hqs) (log (inv_pos (p s) Hps) (inv_pos_pos (p s) Hps))))
     by exact (log_mult (q s) (inv_pos (p s) Hps) Hqs (inv_pos_pos (p s) Hps)).
-  (* log(1/p) ≡ −log p（inv_pos_correct 归一 + log 相容 + 加法消去引理） *)
+  (* log(1/p) equals the negative of log p: normalization by [inv_pos_correct],
+     log compatibility, and the additive cancellation lemma. *)
   assert (Hlip : req (log (inv_pos (p s) Hps) (inv_pos_pos (p s) Hps))
                      (opp (log (p s) Hps))).
   { assert (Ha : req (log (mult (p s) (inv_pos (p s) Hps))
@@ -224,7 +262,8 @@ Proof.
     by exact (opp_le_compat (plus (log (q s) Hqs) (opp (log (p s) Hps)))
                             (plus (plus (mult (q s) (inv_pos (p s) Hps)) (opp one)) eps)
                             H4).
-  (* 右端归一：opp (plus (log q) (opp (log p))) ≡ req_minus (log p) (log q) *)
+  (* Right-side normalization: [opp (plus (log q) (opp (log p)))] equals
+     [req_minus (log p) (log q)]. *)
   assert (H6 : req (opp (plus (log (q s) Hqs) (opp (log (p s) Hps))))
                    (req_minus (log (p s) Hps) (log (q s) Hqs))).
   { assert (r1 : req (opp (plus (log (q s) Hqs) (opp (log (p s) Hps))))
@@ -246,8 +285,10 @@ Proof.
   assert (H8 : le (mult (p s) (opp (plus (plus (mult (q s) (inv_pos (p s) Hps)) (opp one)) eps)))
                   (mult (p s) (req_minus (log (p s) Hps) (log (q s) Hqs))))
     by exact (req_le_mult_compat_r (p s) _ _ Hle0 H7).
-  (* 左端值归一：p·opp(1 − q/p + eps) ≡ plus p (opp (plus q (p·eps)))
-     （inv_pos_correct 约分 q/p·p = q，配 distrib 与 opp 分配律的 req 代数链） *)
+  (* Left-side value normalization: [p * opp(1 - q/p + eps)] equals
+     [plus p (opp (plus q (p * eps)))], through the cancellation q/p * p = q
+     by [inv_pos_correct] together with an algebraic req chain over [distrib]
+     and the distributivity of opp. *)
   assert (H9 : req (mult (p s) (opp (plus (plus (mult (q s) (inv_pos (p s) Hps)) (opp one)) eps)))
                    (plus (p s) (opp (plus (q s) (mult (p s) eps))))).
   { assert (d1 : req (plus (plus (mult (q s) (inv_pos (p s) Hps)) (opp one)) eps)
@@ -379,21 +420,22 @@ Qed.
 End UpAblD1S15GAPtw.
 
 (* ================================================================
-   §C · 主件与伴随形式（典范 Real 载体实例化，sumf ↦ sumd_sumf S0 en
-   ——与 S2 基础模块同源；Hnp/Hnq/Heps 以全称前提显式承载，
-   如实申报为全称前提而非无条件供给）
+   Section C.  The main statement and its companion form (canonical Real
+   carrier instantiation, sumf realized by [sumd_sumf S0 en], of the same
+   origin as the S2 base module); Hnp/Hnq/Heps are carried explicitly as
+   universal premises, declared as such rather than as unconditional supply.
    ================================================================ *)
 
 Theorem uabd1s15_ga2_gibbs_eps :
   forall (S0 : Set) (en : list S0)
          (p q : S0 -> Real)
-         (Hp : @req2_pos_dist Real uabd1s15_ren S0 p)
-         (Hq : @req2_pos_dist Real uabd1s15_ren S0 q)
+         (Hp : req2_pos_dist S0 p)
+         (Hq : req2_pos_dist S0 q)
          (Hnp : req (sumd_sumf S0 en p) one)
          (Hnq : req (sumd_sumf S0 en q) one)
          (eps : Real),
     lt zero eps ->
-    le zero (plus (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq) eps).
+    le zero (plus (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq) eps).
 Proof.
   intros S0 en p q Hp Hq Hnp Hnq eps Heps.
   assert (Hptw : forall s : S0,
@@ -406,7 +448,8 @@ Proof.
                     (sumd_sumf S0 en (fun s : S0 => mult (p s)
                               (req_minus (log (p s) (Hp s)) (log (q s) (Hq s))))))
     by exact (sumd_sum_le S0 en _ _ Hptw).
-  (* 求和代数：ΣG ≡ opp eps（norm 零和 + 线性 + opp one 缩放） *)
+  (* Summation algebra: the summed correction equals [opp eps], through the
+     zero sum of the normalized mass, linearity, and the [opp one] scaling. *)
   assert (Tr : req (sumd_sumf S0 en (fun s : S0 => plus (p s) (opp (plus (q s) (mult (p s) eps)))))
                    (opp eps)).
   { assert (T1 : req (sumd_sumf S0 en (fun s : S0 => plus (p s) (opp (plus (q s) (mult (p s) eps)))))
@@ -506,56 +549,58 @@ Proof.
             eps eps HD (le_refl eps)).
 Qed.
 
-(* ---- 伴随形式：−eps ≤ KL 形（供夹逼论证反向使用；req 群律归一） ---- *)
+(* ---- Companion form: the shape with the negative of eps, for use from the
+   other side of a squeezing argument; normalized by the req group laws ---- *)
 Corollary uabd1s15_ga2_gibbs_eps_opps :
   forall (S0 : Set) (en : list S0)
          (p q : S0 -> Real)
-         (Hp : @req2_pos_dist Real uabd1s15_ren S0 p)
-         (Hq : @req2_pos_dist Real uabd1s15_ren S0 q)
+         (Hp : req2_pos_dist S0 p)
+         (Hq : req2_pos_dist S0 q)
          (Hnp : req (sumd_sumf S0 en p) one)
          (Hnq : req (sumd_sumf S0 en q) one)
          (eps : Real),
     lt zero eps ->
-    le (opp eps) (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq).
+    le (opp eps) (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq).
 Proof.
   intros S0 en p q Hp Hq Hnp Hnq eps Heps.
   assert (Step1 : le (plus zero (opp eps))
-                     (plus (plus (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq) eps)
+                     (plus (plus (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq) eps)
                            (opp eps)))
     by exact (le_plus_compat zero
-                             (plus (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq) eps)
+                             (plus (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq) eps)
                              (opp eps) (opp eps)
                              (uabd1s15_ga2_gibbs_eps S0 en p q Hp Hq Hnp Hnq eps Heps)
                              (le_refl (opp eps))).
-  assert (Step3 : req (plus (plus (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq) eps)
+  assert (Step3 : req (plus (plus (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq) eps)
                             (opp eps))
-                     (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq)).
+                     (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq)).
   { exact (uabd1s15_ga2_rt
-            (req_sym (plus (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq)
+            (req_sym (plus (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq)
                            (plus eps (opp eps)))
-                     (plus (plus (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq) eps)
+                     (plus (plus (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq) eps)
                            (opp eps))
-                     (plus_assoc (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq)
+                     (plus_assoc (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq)
                                  eps (opp eps)))
             (uabd1s15_ga2_rt
-              (req_plus_compat (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq)
-                (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq)
+              (req_plus_compat (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq)
+                (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq)
                 (plus eps (opp eps)) zero
-                (req_refl (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq))
+                (req_refl (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq))
                 (plus_opp eps))
-              (plus_zero (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq)))). }
+              (plus_zero (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq)))). }
   exact (le_id_l (opp eps) (plus zero (opp eps))
-                 (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq)
+                 (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq)
                  (req_sym (plus zero (opp eps)) (opp eps)
                           (req_plus_zero_l (opp eps)))
                  (le_id_r (plus zero (opp eps))
-                          (plus (plus (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq) eps)
+                          (plus (plus (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq) eps)
                                 (opp eps))
-                          (@req2_rel_ent Real uabd1s15_ren S0 (sumd_sumf S0 en) p q Hp Hq)
+                          (req2_rel_ent S0 (sumd_sumf S0 en) p q Hp Hq)
                           Step3 Step1)).
 Qed.
 
-(* ============ 假设审计（Print Assumptions 全 Closed 为判据） ============ *)
+(* ============ Assumption audit: every exit closed under the global context
+   is the criterion ============ *)
 
 Print Assumptions uabd1s15_ga2_pack8_supplied.
 Print Assumptions uabd1s15_ga2_ptw_le.

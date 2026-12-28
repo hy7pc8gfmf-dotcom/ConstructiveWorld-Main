@@ -1,12 +1,33 @@
-(* ==========================================================================)
-   PA_UpStepKLM3.v — 策略链 KL 一步收缩与几何衰减
-   使命: m3_states/m3_kl_list（KL 列表化）、m3_kappa（κ = 1−η）幂族与 m3_kappa_pos/m3_le_kappa_mul、real_iter_kl_step/real_iter_kl_geom/real_iter_step_geom_eps（一步 KL 收缩与几何-ε 衰减）与 real_interp_Z 正性桥。
-   依赖: CW_ConstructiveWorld_219；Stdlib List、QArith
-   对标: 策略迭代的 KL 信任域收缩（η-步长下单调几何衰减，TRPO 型论证的实数层化）。
-   构造性: 全件 Qed 闭合、零承认词面；证体不引入额外公理前提。
-   编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树同世界重编），COQLIB/ROCQLIB 全字面环境前缀。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- one-step KL contraction and geometric decay for the policy iteration chain. *)
 
+(** * PA_UpStepKLM3: KL trust-region contraction and geometric-epsilon decay of the policy iteration sequence.
+
+    Mission.  Formalizes the discrete-state policy iteration chain on the
+      constructive reals: the state table [m3_states], the list KL
+      functional [m3_kl_list], the rate base [m3_kappa] with
+      [m3_kappa_pos] and [m3_le_kappa_mul], and the eps-carrying decay
+      chain [real_iter_step_geom_eps], [real_iter_kl_step],
+      [real_iter_kl_geom] over the positivity bridge [m3_interp_Z_pos3].
+
+    Dependencies.  Stdlib [List], [QArith.Qring].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp] of this development.
+
+    References.  This development, PA_UpStepKLM3.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  Main theorems [real_iter_step_geom_eps], [real_iter_kl_step]
+      and [real_iter_kl_geom] are carried by [Set] ([Set]-sorted [real_le]; the
+      [m3_*] definitions and support lemmas ride the [Q]-carried [Real]); the
+      Stdlib-[Prop] [n <> 0] premises and the [m3_seq_nonnil] negation serve
+      reasoning only.
+
+    Build.  [coqc -native-compiler no -q -Q . "" PA_UpStepKLM3.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import List.
 Import ListNotations.
 From Stdlib Require Import QArith.Qring.
@@ -28,12 +49,12 @@ Require Import S15_TailFEPUp.
 Import RealInterfaceEnhancedMod.
 Local Open Scope nat_scope.
 
-(* ========== M3.0 基础定义 ========== *)
+(* ========== Stage M3.0. Basic definitions ========== *)
 
-(* 离散状态表：n 个状态 [0;1;...;n-1]（list 离散状态世界） *)
+(* The discrete state table: the list [0;1;...;n-1] enumerates the states. *)
 Definition m3_states (n : nat) : list nat := seq 0 n.
 
-(* KL 的 list 版：逐项 real_kl_term 折叠求和 *)
+(* The list form of the KL functional: a folded sum of the per-state terms [real_kl_term]. *)
 Definition m3_kl_list (n : nat) (f g : nat -> Real)
     (Hf : forall i : nat, real_lt real_zero (f i))
     (Hg : forall i : nat, real_lt real_zero (g i)) : Real :=
@@ -41,30 +62,34 @@ Definition m3_kl_list (n : nat) (f g : nat -> Real)
     (fun i : nat => real_kl_term (f i) (g i) (Hf i) (Hg i))
     (m3_states n).
 
-(* 几何率底 κ := 1−η *)
+(* The geometric rate base: kappa = 1 - eta. *)
 Definition m3_kappa (eta : Real) : Real := real_plus real_one (real_opp eta).
 
-(* κ 的 t 次幂（nat 重复乘）※ S 遮蔽 Datatypes.S，须限定名 *)
+(* The t-th power of kappa by repeated multiplication; constructors are
+   written [Datatypes.O] and [Datatypes.S] because the real interfaces
+   shadow those names. *)
 Fixpoint m3_rpow (a : Real) (t : nat) : Real :=
   match t with
   | Datatypes.O => real_one
   | Datatypes.S t' => real_mult a (m3_rpow a t')
   end.
 
-(* t·x（nat 重复加；逐步误差 eps 的 t 步累积） *)
+(* t times x by repeated addition; a per-step error eps likewise
+   accumulates over t steps. *)
 Fixpoint m3_nmul (k : nat) (x : Real) : Real :=
   match k with
   | Datatypes.O => real_zero
   | Datatypes.S k' => real_plus x (m3_nmul k' x)
   end.
 
-(* 1+1 > 0（对半预算的分母） *)
+(* One plus one is positive: the denominator of the halved error budget. *)
 Lemma m3_two_pos : real_lt real_zero (real_plus real_one real_one).
 Proof.
   exact (real_eq_lt_lt real_zero (real_plus real_zero real_zero)           (real_plus real_one real_one)           (real_eq_sym (real_plus real_zero real_zero) real_zero              kl_zero_plus_zero)           (real_lt_plus_compat real_zero real_one real_zero real_one              real_lt_zero_one real_lt_zero_one)).
 Qed.
 
-(* eps 对半：d := eps·inv(1+1)（M3.1 的双 eps 预算合一） *)
+(* Half of eps: d = eps times the inverse of two, so that two halved
+   budgets recombine into a single eps budget. *)
 Definition m3_half (eps : Real) : Real :=
   real_mult eps (real_inv_pos (real_plus real_one real_one) m3_two_pos).
 
@@ -106,17 +131,17 @@ Proof.
                 (real_mult_one eps))).
 Qed.
 
-(* ========== 环 / 序辅助 ========== *)
+(* ========== Ring and order helpers ========== *)
 
-(* η + (1−η) == 1 *)
+(* Eta plus one minus eta equals one. *)
 Lemma m3_ring_eta_kappa : forall eta : Real,
   real_eq (real_plus eta (m3_kappa eta)) real_one.
 Proof.
   intros eta. destruct eta as [v Hv]. unfold m3_kappa.
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* η < 1 ⟹ 0 < 1−η *)
+(* Eta below one makes the rate base 1 - eta positive. *)
 Lemma m3_kappa_pos : forall eta : Real,
   real_lt eta real_one -> real_lt real_zero (m3_kappa eta).
 Proof.
@@ -125,7 +150,7 @@ Proof.
   exact (real_eq_lt_lt real_zero (real_plus eta (real_opp eta))           (real_plus real_one (real_opp eta))           (real_eq_sym (real_plus eta (real_opp eta)) real_zero              (real_plus_opp eta))           (real_lt_plus_compat_lt_le eta real_one (real_opp eta)              (real_opp eta) Hlt (real_le_refl (real_opp eta)))).
 Qed.
 
-(* 0 < η ⟹ 1−η ≤ 1 *)
+(* A positive eta keeps the rate base 1 - eta bounded by one. *)
 Lemma m3_kappa_le_one : forall eta : Real,
   real_lt real_zero eta -> real_le (m3_kappa eta) real_one.
 Proof.
@@ -144,7 +169,8 @@ Proof.
            Hstep2).
 Qed.
 
-(* κ ≤ 1、0 ≤ y ⟹ κ·y ≤ y *)
+(* A rate base bounded by one does not enlarge: 0 <= y and kappa <= 1
+   give kappa*y <= y. *)
 Lemma m3_le_kappa_mul : forall kappa y : Real,
   real_le real_zero y -> real_le kappa real_one ->
   real_le (real_mult kappa y) y.
@@ -155,7 +181,8 @@ Proof.
   - apply kl_mult_one_l.
 Qed.
 
-(* 0 ≤ c、a ≤ b ⟹ c·a ≤ c·b（左乘版） *)
+(* Multiplying an order by a nonnegative factor on the left:
+   0 <= c and a <= b give c*a <= c*b. *)
 Lemma m3_le_mult_compat_l : forall c a b : Real,
   real_le real_zero c -> real_le a b -> real_le (real_mult c a) (real_mult c b).
 Proof.
@@ -167,23 +194,23 @@ Proof.
   - apply real_mult_comm.
 Qed.
 
-(* 环：a·(b+c) == a·b + a·c *)
+(* Ring identity: a*(b+c) equals a*b + a*c. *)
 Lemma m3_distrib_l : forall a b c : Real,
   real_eq (real_mult a (real_plus b c)) (real_plus (real_mult a b) (real_mult a c)).
 Proof.
   intros a b c. destruct a as [u Hu]. destruct b as [v Hv]. destruct c as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 环：a·(b·c) == (a·b)·c *)
+(* Ring identity: a*(b*c) equals (a*b)*c. *)
 Lemma m3_ring_reassoc2 : forall a b c : Real,
   real_eq (real_mult a (real_mult b c)) (real_mult (real_mult a b) c).
 Proof.
   intros a b c. destruct a as [u Hu]. destruct b as [v Hv]. destruct c as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 0 < x ⟹ 0 ≤ t·x *)
+(* A positive x gives a nonnegative repeated sum t*x. *)
 Lemma m3_nmul_nonneg : forall (k : nat) (x : Real),
   real_lt real_zero x -> real_le real_zero (m3_nmul k x).
 Proof.
@@ -196,7 +223,7 @@ Proof.
              kl_zero_plus_zero).
 Qed.
 
-(* n ≠ 0 ⟹ 状态表非空 *)
+(* A nonzero state count gives a nonempty state table. *)
 Lemma m3_seq_nonnil : forall n : nat, n <> 0 -> m3_states n <> nil.
 Proof.
   intros n Hn Hnil. unfold m3_states in Hnil.
@@ -205,7 +232,8 @@ Proof.
   - simpl in Hnil. discriminate Hnil.
 Qed.
 
-(* 逐项正项的 list 和为正（配分函数正性核） *)
+(* A list sum of pointwise positive terms is positive: the core of the
+   partition function positivity. *)
 Lemma m3_interp_Z_pos2 : forall (n : nat) (Hn : n <> 0) (q r : nat -> Real)
     (k e : Real)
     (Hq : forall i : nat, real_lt real_zero (q i))
@@ -226,7 +254,8 @@ Proof.
   - exact (m3_seq_nonnil n Hn).
 Qed.
 
-(* 同上，结论取 real_interp_Z 原生形态（供 pkg 的 sigT 组件直接对型） *)
+(* The same positivity, stated in the native shape of [real_interp_Z] so
+   that it matches the sigT components of the iteration package. *)
 Lemma m3_interp_Z_pos3 : forall (n : nat) (Hn : n <> 0) (q r : nat -> Real)
     (k : Real)
     (Hq : forall i : nat, real_lt real_zero (q i))
@@ -237,7 +266,8 @@ Proof.
   exact (m3_interp_Z_pos2 n Hn q r (real_plus real_one (real_opp k)) k Hq Hr).
 Qed.
 
-(* 单步更新逐点正性：π'(i) := (r(i)^{1−k}·p(i)^k)·inv Z > 0 *)
+(* Pointwise positivity of one update: the next value, the geometric
+   interpolation (r(i)^(1-k) * p(i)^k) divided by Z, stays positive. *)
 Definition m3_step_pos_pt (n : nat) (r p : nat -> Real) (k : Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -256,7 +286,8 @@ Definition m3_step_pos_pt (n : nat) (r p : nat -> Real) (k : Real)
        (cauchy_real_exp_pos (real_mult k (cw_log (p i) (Hp i)))))
     (real_inv_pos_pos (real_interp_Z n r p k Hr Hp) HZ).
 
-(* 单步更新归一化：Σ π' == inv Z·Z == 1（配分函数吸收） *)
+(* Normalization of one update: the scaled list sum equals the inverse of
+   Z times Z, hence one; the partition function absorbs the scaling. *)
 Lemma m3_step_next_norm : forall (n : nat) (r p : nat -> Real) (k : Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -269,9 +300,11 @@ Proof.
   exact (real_eq_trans           (real_list_sum nat (real_step_next n r p k Hr Hp HZ) (m3_states n))           (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                      (real_list_sum nat                         (fun i : nat => real_mult                            (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))                            (real_pow_pos (p i) k (Hp i)))                         (m3_states n)))           real_one           (real_list_sum_linear_r nat              (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)              (fun i : nat => real_mult                 (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))                 (real_pow_pos (p i) k (Hp i)))              (m3_states n))           (real_eq_trans              (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                         (real_list_sum nat                            (fun i : nat => real_mult                               (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))                               (real_pow_pos (p i) k (Hp i)))                            (m3_states n)))              (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                         (real_interp_Z n r p k Hr Hp))              real_one              (RealSetoid.real_eq_mult_compat                 (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                 (real_list_sum nat                    (fun i : nat => real_mult                       (real_pow_pos (r i) (real_plus real_one (real_opp k)) (Hr i))                       (real_pow_pos (p i) k (Hp i)))                    (m3_states n))                 (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                 (real_interp_Z n r p k Hr Hp)                 (real_eq_refl (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ))                 (real_eq_refl (real_interp_Z n r p k Hr Hp)))              (real_eq_trans                 (real_mult (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                            (real_interp_Z n r p k Hr Hp))                 (real_mult (real_interp_Z n r p k Hr Hp)                            (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ))                 real_one                 (real_mult_comm (real_inv_pos (real_interp_Z n r p k Hr Hp) HZ)                                 (real_interp_Z n r p k Hr Hp))                 (real_inv_pos_correct (real_interp_Z n r p k Hr Hp) HZ)))).
 Qed.
 
-(* ========== 策略迭代序列（sigT 封装：策略+正性+配分函数正性+归一化） ========== *)
+(* ========== Policy iteration sequence (sigT packaging of the policy, its positivity, the partition positivity and the normalization) ========== *)
 
-(* 迭代包类型：p := π_t 连同其逐点正性、下一步配分函数正性、归一化恒等 *)
+(* The iteration package type: a policy together with its pointwise
+   positivity, the positivity of its partition function, and the
+   normalization identity. *)
 Definition m3_pkg_type (n : nat) (r : nat -> Real) (eta : Real)
     (Hr : forall i : nat, real_lt real_zero (r i)) : Type :=
   { p : nat -> Real &
@@ -279,11 +312,12 @@ Definition m3_pkg_type (n : nat) (r : nat -> Real) (eta : Real)
       { HZ : real_lt real_zero (real_interp_Z n r p (m3_kappa eta) Hr Hp) &
         real_eq (real_list_sum nat p (m3_states n)) real_one } } }.
 
-(* π_{t+1}(i) := real_step_next n r π_t (1−η)：几何插值策略更新
-   π_{t+1}(i) := π*(i)^η·π_t(i)^{1−η}/Z_t。
-   单 Fixpoint（对 t 结构递归），O 情形携带初值四元组，
-   S 情形经 m3_step_pos_pt / m3_interp_Z_pos2 / m3_step_next_norm
-   同步重建四元组。 *)
+(* The successor policy is the geometric interpolation update
+   real_step_next n r pi_t (1 - eta), that is
+   pi_{t+1}(i) = pi*(i)^eta * pi_t(i)^(1 - eta) / Z_t.
+   One Fixpoint by structural recursion on t: the zero case carries the
+   initial quadruple, and the successor case rebuilds the quadruple
+   through [m3_step_pos_pt], [m3_interp_Z_pos2] and [m3_step_next_norm]. *)
 Fixpoint m3_pi_pkg (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -319,7 +353,8 @@ Fixpoint m3_pi_pkg (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
        : m3_pkg_type n r eta Hr)
   end.
 
-(* 四投影：迭代策略序列 / 逐点正性 / 配分函数正性 / 归一化 *)
+(* The four projections: the iterated policy sequence, its pointwise
+   positivity, the partition positivity, and the normalization. *)
 Definition m3_pi_seq (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -360,12 +395,14 @@ Definition m3_pi_seq_norm (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <>
     real_one :=
   projT2 (projT2 (projT2 (m3_pi_pkg n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t))).
 
-(* ========== M3.1 前置：M2 换向单步几何收缩（eps 化 geom_step） ========== *)
+(* ========== Stage M3.1 preamble. Single-step geometric contraction from the reversed eta bound, with an additive eps ========== *)
 
-(* 单步真几何率（根内 policy_iter_kl_geom_step 的 eps 化副本）：
-   KL(π*‖π_{t+1}) ≤ (1−η)·KL(π*‖π_t) + eps。
-   即 UpStepKL 的 M2（real_step_kl_eta_bound_eps）在迭代序列第 t 步的
-   直接实例化：p-槽 := r（π*），r-槽 := π_t，eta-槽 := κ := 1−η。 *)
+(* The single-step geometric rate, the eps-carrying copy of
+   policy_iter_kl_geom_step: KL(target, pi_{t+1}) is at most
+   (1 - eta) * KL(target, pi_t) + eps.  It instantiates
+   [real_step_kl_eta_bound_eps] at step t of the iteration with the
+   target policy slot r, the current policy slot pi_t, and the rate slot
+   kappa = 1 - eta. *)
 Corollary real_iter_step_geom_eps :
   forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
@@ -389,11 +426,13 @@ Proof.
   exact (real_step_kl_eta_bound_eps n r           (m3_pi_seq n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)           (m3_kappa eta) Hr           (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)           Hnormr (m3_pi_seq_norm n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)           (m3_pi_seq_Zpos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)           (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t))           (m3_kappa_pos eta Heta_lt1) (m3_kappa_le_one eta Heta_pos)           eps Heps).
 Qed.
 
-(* ========== M3.1：单步向后 KL 递推（backward_kl_step_le 的 eps 化副本） ========== *)
-(* KL(π*‖π_{t+1}) ≤ (1−η)·KL(π*‖π_t) + KL(π_t‖π_{t+1}) + eps
-   路线（对应根内 policy_iter_backward_kl_step_le 的「丢弃负项」）：
-   M2 换向实例给 KL(π*‖π_{t+1}) ≤ (1−η)KL(π*‖π_t) + d（d := eps/2），
-   Gibbs 下界给 0 ≤ KL(π_t‖π_{t+1}) + d，两式相加后对半预算吸收 eps。 *)
+(* ========== Stage M3.1. One-step backward KL recursion, the eps-carrying copy of backward_kl_step_le ========== *)
+(* Route to KL(target, pi_{t+1}) <= (1 - eta) * KL(target, pi_t) +
+   KL(pi_t, pi_{t+1}) + eps, the shape of policy_iter_backward_kl_step_le
+   after discarding the negative term: the reversed eta-bound instance
+   gives KL(target, pi_{t+1}) <= (1 - eta) * KL(target, pi_t) + d with
+   d = eps/2, the Gibbs lower bound gives 0 <= KL(pi_t, pi_{t+1}) + d,
+   and adding the two lets the halved budgets reabsorb a single eps. *)
 Theorem real_iter_kl_step :
   forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
@@ -443,7 +482,7 @@ Proof.
                 (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t)))
              (real_plus A d)
              (real_plus (real_plus A d) (real_plus B d))).
-    + (* M2 换向实例：KL(π*‖π_{t+1}) ≤ κ·KL(π*‖π_t) + d *)
+    + (* the reversed eta-bound instance: KL(target, pi_{t+1}) <= kappa * KL(target, pi_t) + d *)
       exact (real_step_kl_eta_bound_eps n r
                (m3_pi_seq n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 t)
                (m3_kappa eta) Hr
@@ -453,7 +492,7 @@ Proof.
                (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t))
                (m3_kappa_pos eta Heta_lt1) (m3_kappa_le_one eta Heta_pos)
                d (m3_half_pos eps Heps)).
-    + (* (A+d) ≤ (A+d) + (B+d)：Gibbs 下界 0 ≤ B + d *)
+    + (* (A+d) <= (A+d) + (B+d), by the Gibbs lower bound 0 <= B + d *)
       exact (kl_le_eq_l (real_plus (real_plus A d) real_zero)
                (real_plus (real_plus A d) (real_plus B d))
                (real_plus A d)
@@ -467,7 +506,7 @@ Proof.
                      (m3_pi_seq_pos n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 (Datatypes.S t))
                      (HnormP t) (HnormP (Datatypes.S t)) d (m3_half_pos eps Heps)))
                (real_plus_zero (real_plus A d))).
-  - (* eq 换形：(A+d)+(B+d) == A+(B+eps) *)
+  - (* reshape the equality: (A+d)+(B+d) equals A+(B+eps) *)
     exact (kl_eq_le_bridge (real_plus (real_plus A d) (real_plus B d))
              (real_plus A (real_plus B eps))
              (real_eq_trans (real_plus (real_plus A d) (real_plus B d))
@@ -486,10 +525,11 @@ Proof.
                    (real_plus_assoc A B eps))))).
 Qed.
 
-(* ========== M3.2：真几何率迭代（geom_iter 的 eps 化副本） ========== *)
-(* KL(π*‖π_t) ≤ (1−η)^t·KL(π*‖π_0) + t·eps
-   （根内 policy_iter_kl_geom_iter 的 eps 化副本：单步收缩
-     real_iter_step_geom_eps 对 t 归纳，误差按 t 步算术累积。） *)
+(* ========== Stage M3.2. Geometric-rate iteration, the eps-carrying copy of geom_iter ========== *)
+(* KL(target, pi_t) <= (1 - eta)^t * KL(target, pi_0) + t * eps, the
+   eps-carrying copy of policy_iter_kl_geom_iter: the single-step
+   contraction [real_iter_step_geom_eps] is iterated by induction on t,
+   and the error accumulates arithmetically over the t steps. *)
 Theorem real_iter_kl_geom :
   forall (n : nat) (p0 r : nat -> Real) (eta : Real) (Hn : n <> 0)
     (Hp0 : forall i : nat, real_lt real_zero (p0 i))
@@ -511,7 +551,8 @@ Proof.
   intros n p0 r eta Hn Hp0 Hr HZ1 Hnorm0 Hnormr Heta_pos Heta_lt1
          t eps Heps.
   induction t as [| t IH].
-  - (* t = 0：κ^0 == 1、0·eps == 0，KL ≤ 1·KL + 0 == KL *)
+  - (* base case t = 0: kappa^0 equals one and the empty error
+       accumulation equals zero, so the bound reads 1*KL + 0 = KL *)
     cbn [m3_rpow m3_nmul].
     apply kl_eq_le_bridge.
     apply (real_eq_sym
@@ -529,7 +570,9 @@ Proof.
                 (kl_mult_one_l (m3_kl_list n r p0 Hr Hp0))
                 (real_eq_refl real_zero))
              (real_plus_zero (m3_kl_list n r p0 Hr Hp0))).
-  - (* t = S t：单步收缩 + IH 单调放大 + κ 系数重排 + 误差累积 *)
+  - (* step case: the single-step contraction, the induction bound
+       scaled under the factor kappa, reassociation of that factor, and
+       accumulation of the error *)
     cbn [m3_rpow m3_nmul].
     pose proof (real_iter_step_geom_eps n p0 r eta Hn Hp0 Hr HZ1 Hnorm0
                   Hnormr Heta_pos Heta_lt1 t eps Heps) as Hstep.
@@ -544,14 +587,16 @@ Proof.
                      (Datatypes.S t))).
     set (Y := m3_nmul t eps).
     set (X := real_mult (m3_rpow (m3_kappa eta) t) KL0).
-    (* κ·单调：0 ≤ κ、IH ⟹ κ·KL_t ≤ κ·(κ^t·KL0 + t·eps) *)
+    (* monotonicity under the factor kappa: kappa is nonnegative, so the
+       induction bound gives kappa*KL_t <= kappa*(kappa^t*KL0 + t*eps) *)
     assert (Hmono : real_le (real_mult (m3_kappa eta) KLt)
                             (real_mult (m3_kappa eta) (real_plus X Y))).
     { apply (m3_le_mult_compat_l (m3_kappa eta)).
       - exact (kl_lt_le_bridge real_zero (m3_kappa eta)
                  (m3_kappa_pos eta Heta_lt1)).
       - exact IH. }
-    (* 单步链：KL_{t+1} ≤ κ·KL_t + eps ≤ κ·(κ^t·KL0 + Y) + eps *)
+    (* chain the single steps: KL_{t+1} <= kappa*KL_t + eps and then
+       kappa*KL_t <= kappa*(kappa^t*KL0 + Y) by the monotonicity above *)
     assert (Hchain : real_le KLs
                        (real_plus (real_mult (m3_kappa eta) (real_plus X Y))
                           eps)).
@@ -560,7 +605,8 @@ Proof.
       - exact (real_le_plus_compat (real_mult (m3_kappa eta) KLt)
                   (real_mult (m3_kappa eta) (real_plus X Y)) eps eps
                   Hmono (real_le_refl eps)). }
-    (* 终组装：κ·(X+Y)+eps ≤ (κ·κ^t)·KL0 + (Y+eps)（κ·Y ≤ Y） *)
+    (* final assembly: kappa*(X+Y)+eps <= (kappa*kappa^t)*KL0 + (Y+eps),
+       the coefficient regrouping using kappa*Y <= Y *)
     apply (real_le_trans KLs
              (real_plus
                 (real_mult (real_mult (m3_kappa eta) (m3_rpow (m3_kappa eta) t))

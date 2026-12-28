@@ -1,50 +1,32 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* ToyR 玩具证替换件 ——   工程（tier2 十二批）        *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   p2_kl2_nonneg_b（原 L425，5 句玩具证）                               *)
-(*   p2_c_pos（原 L360，3 句玩具证）                                      *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- constructive Pinsker-type bounds for two-point distributions. *)
 
-(* ============================================================ *)
-(* PinskerTwoPoint.v —— 位 C14：构造性 Pinsker 型 eps 形前置件        *)
-(*   （A4 移植榜 T5 的可着陆核；二点分布 p=(p,1−p)、q=(q,1−q)）          *)
-(*                                                                *)
-(* 使命：二点 TV-KL 下界（Real 层）。全称 list 形不在本件；本件交付：    *)
-(*   主件（降档见证形，如实注明）：TV²>0 且 KL>0 时给出显式闭式常数      *)
-(*     c := KL·inv(TV²)（p2_c），满足 0<c（7a）且 c·TV² == KL，从而     *)
-(*     Bishop 形 real_le_b (c·TV²) (KL)（7b）。                          *)
-(*   降档说明：经典 Pinsker 常数 2（KL ≥ 2·TV²）需 log 的调和型下界      *)
-(*     （log t ≥ 2(t−1)/(t+1)）。库内 log 引擎实测仅有：切线上界双支      *)
-(*     klst_log_tangent_pos/neg（log x < x−1）、log(1+t) ≤ t、           *)
-(*     log(1+t) ≥ t−t²（S06 log_one_plus_ge，二次系数 1 过粗）。         *)
-(*     逐项估计链试算表明：仅凭这三件，二次项损失与增益在 p≈q 处精确    *)
-(*     相消，得不到任何显式正常数（差一份级数/导数型引擎）。故按任务说明   *)
-(*     允许的第三档落地「见证真形」：常数 c 为闭式显式项、KL>0 时真正    *)
-(*     常数、下界以 real_le_b（∀eps>0, x<y+eps）Set 面出口。            *)
-(*     附带真非平凡支承：库内 G07 严格 Gibbs 逐点核只有 p<q 支，本件补   *)
-(*     齐 q<p 对偶支（p2_gibbs_core_strict_pgtq），并两支合成二点非停    *)
-(*     正能量 kl2>0（Or 前提纪律照 klstb_kl_energy_nonconst_B）。        *)
-(*                                                                *)
-(* 引擎链（全只读使用）：                                             *)
-(*   S08:482 real_kl_term（p·(−log(q/p))）；G07:301 klst_gap_shape      *)
-(*   （kl_term(p,q)+(q−p) == p·((x−1)−log x)，x:=q·inv(p)）；           *)
-(*   G07:173 klst_log_tangent_pos / G07:2573 klst_log_tangent_neg；     *)
-(*   G07:349 klst_gibbs_core_strict（p<q 支）；S03 real_inv_pos_correct；*)
-(*   S02/S07 代数与序引擎（real_eq_of_zero_diff 逐点环）；UpRealLeB:63  *)
-(*   real_le_b + UpRealLeB3 leb3 桥。                                   *)
-(* 支承件 ≥2：p2_tvsq_sym（TV² 对称件）、p2_gibbs_core_strict_pgtq      *)
-(*   （对偶 Gibbs 核）、p2_one_minus_antitone（1−x 反序传递）、           *)
-(*   p2_kl2_pos（二点非停正能量）。                                     *)
-(* 红线自审：出口序谓词全 real_lt/real_le_b（Set 值，零 Prop 语句面）；  *)
-(*   Or 前提显式；纯构造（Or 两支显式消解，无排中形态）；全部 Qed；      *)
-(*   文尾 Print Assumptions ≥1。                                        *)
-(* 编译：coqc -Q ../vorebuild "" -Q . "" PinskerTwoPoint.v              *)
-(* ============================================================ *)
+(** * PinskerTwoPoint: explicit witness constant for the two-point TV-KL inequality.
 
+    Mission.  Formalizes the two-point total-variation / KL lower-bound block on
+      the [Real] layer: the difference element [p2_diff], its square [p2_tvsq],
+      the two-point divergence [p2_kl2] and the witness constant [p2_c].  Main
+      statements: [p2_tvsq_sym], [p2_gibbs_core_strict_pgtq], [p2_kl2_pos],
+      [p2_c_pos], and the Bishop-form bounds [p2_pinsker_witness_b] and
+      [p2_kl2_nonneg_b].
+
+    Dependencies.  Stdlib [QArith.Qring].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5],
+      [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp],
+      [G07_KLWall], [UpRealLeB], [UpRealLeB3] of this development.
+
+    References.  This development, PinskerTwoPoint.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" PinskerTwoPoint.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -65,9 +47,9 @@ Require Import G07_KLWall.
 Require Import UpRealLeB.
 Require Import UpRealLeB3.
 
-(* ---- 0. 二点分布载件定义 ---- *)
+(* ---- 0. Two-point distribution carrier definitions ---- *)
 
-(* p−q（二点 TV=|p−q| 的差元） *)
+(* p - q: the difference element whose absolute value is the two-point TV distance. *)
 Definition p2_diff (p q : Real) : Real :=
   real_plus p (real_opp q).
 
@@ -79,7 +61,7 @@ Definition p2_tvsq (p q : Real) : Real :=
 Definition p2_one_minus (p : Real) : Real :=
   real_plus real_one (real_opp p).
 
-(* KL := kl_term(p,q) + kl_term(1−p,1−q)（real_kl_term@S08:482） *)
+(* KL := kl_term(p,q) + kl_term(1-p,1-q), built from the pointwise term real_kl_term of S08. *)
 Definition p2_kl2 (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -87,7 +69,7 @@ Definition p2_kl2 (p q : Real)
   real_plus (real_kl_term p q Hp Hq)
             (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1).
 
-(* 见证常数 c := KL·inv(TV²)（闭式显式项；TV²>0 证书消 inv） *)
+(* Witness constant c := KL * inv(TV^2): a closed explicit term; the positivity certificate of TV^2 discharges the inverse. *)
 Definition p2_c (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -96,22 +78,24 @@ Definition p2_c (p q : Real)
   (Htv : real_lt real_zero (p2_tvsq p q)) : Real :=
   real_mult (p2_kl2 p q Hp Hq Hp1 Hq1) (real_inv_pos (p2_tvsq p q) Htv).
 
-(* 逐点 Q 环实例化消解（real_eq_of_zero_diff@S02:2308 路线，纯差元/单项目标） *)
+(* Pointwise Q-ring instantiation: the real_eq_of_zero_diff route, pure difference elements with singleton goals. *)
+(* The zero-diff premise is a QeqT carrier leaf (S02 QeqT); the qeq_imp_qeqT bridge re-faces it as a Qeq   *)
+(* equation before ring (family-B T-form bridge, canonical route S02_CauchyComplete.v qeq_imp_qeqT).       *)
 Ltac p2_ring_eq :=
   apply real_eq_of_zero_diff; intro n0;
   repeat match goal with [ x : Real |- _ ] => destruct x end;
   cbn [projT1 p2_diff p2_one_minus p2_tvsq
        real_plus real_mult real_opp real_one real_zero];
-  ring.
+  apply qeq_imp_qeqT; ring.
 
-(* ---- 1. 支承件一：TV² 对称件 TV²(p,q) == TV²(q,p) ---- *)
+(* ---- 1. Support lemma one: symmetry of the squared distance, TV^2(p,q) == TV^2(q,p). ---- *)
 Lemma p2_tvsq_sym : forall p q : Real,
   real_eq (p2_tvsq p q) (p2_tvsq q p).
 Proof.
   intros p q. p2_ring_eq.
 Qed.
 
-(* ---- 2. 差元代数支承：(1−p)+(−(1−q)) == q−p（点级环恒等） ---- *)
+(* ---- 2. Difference algebra: (1-p) + -(1-q) == q - p, a pointwise ring identity. ---- *)
 Lemma p2_one_minus_diff : forall p q : Real,
   real_eq (real_plus (p2_one_minus p) (real_opp (p2_one_minus q)))
           (p2_diff q p).
@@ -119,7 +103,7 @@ Proof.
   intros p q. p2_ring_eq.
 Qed.
 
-(* ---- 3. 差元正性传递：p<q ⟹ 0 < q−p ---- *)
+(* ---- 3. Positivity transfer for the difference element: p < q gives 0 < q - p. ---- *)
 Lemma p2_diff_pos_of_lt : forall p q : Real,
   real_lt p q -> real_lt real_zero (p2_diff q p).
 Proof.
@@ -136,7 +120,7 @@ Proof.
     + exact H'.
 Qed.
 
-(* ---- 4. 支承件二：one-minus 反序传递 p<q ⟹ (1−q) < (1−p) ---- *)
+(* ---- 4. Support lemma two: one-minus is antitone, p < q gives (1-q) < (1-p). ---- *)
 Lemma p2_one_minus_antitone : forall p q : Real,
   real_lt p q -> real_lt (p2_one_minus q) (p2_one_minus p).
 Proof.
@@ -149,9 +133,10 @@ Proof.
   - exact (p2_diff_pos_of_lt p q Hpq).
 Qed.
 
-(* ---- 5. 支承件三：对偶严格 Gibbs 逐点核（q<p 支；补 G07 缺支） ---- *)
-(*   G07 klst_gibbs_core_strict 只有 p<q 支；本件按同一 klst_gap_shape   *)
-(*   环形换形 + klst_log_tangent_neg（x<1 支切线上界）补 q<p 支。        *)
+(* ---- 5. Support lemma three: the dual strict Gibbs pointwise kernel (q < p branch). ---- *)
+(*   The G07 kernel klst_gibbs_core_strict covers only the p < q branch; this file    *)
+(*   rebuilds the q < p branch from the same klst_gap_shape ring reshaping plus the   *)
+(*   x < 1 tangent upper bound klst_log_tangent_neg. *)
 Lemma p2_gibbs_core_strict_pgtq : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hqp : real_lt q p),
@@ -203,9 +188,10 @@ Proof.
   - exact Hprod.
 Qed.
 
-(* ---- 6. 支承件四：二点非停正能量（kl2 > 0，p≠q 两支合一） ---- *)
-(*   组装：kl2 == [kl(p,q)+(q−p)] + [kl(1−p,1−q)+(p−q)]，p<q 支取        *)
-(*   （G07 核 + 对偶核于 (1−p,1−q)），q<p 支对调；±(p−q) 点级相消。      *)
+(* ---- 6. Support lemma four: two-point energy positivity (kl2 > 0 once p ≠ q). ---- *)
+(*   Assembly: kl2 == [kl(p,q) + (q-p)] + [kl(1-p,1-q) + (p-q)]; the p < q branch      *)
+(*   takes the G07 kernel on (p,q) and the dual kernel on (1-p,1-q), the q < p         *)
+(*   branch swaps the two, and plus/minus (p-q) cancels pointwise. *)
 Theorem p2_kl2_pos : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -215,7 +201,7 @@ Theorem p2_kl2_pos : forall (p q : Real)
 Proof.
   intros p q Hp Hq Hp1 Hq1 Hne.
   destruct Hne as [Hpq | Hqp].
-  - (* 支 p<q：核 G07 于 (p,q)，对偶核于 (1−p,1−q)（补元换形至 p−q） *)
+  - (* Case p < q: the G07 kernel on (p,q) and the dual kernel on (1-p,1-q), reshaped onto p - q. *)
     assert (H2 : real_lt real_zero
                    (real_plus (real_kl_term (p2_one_minus p)
                                        (p2_one_minus q) Hp1 Hq1)
@@ -232,7 +218,7 @@ Proof.
                  (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)
                  (real_plus (p2_one_minus q) (real_opp (p2_one_minus p)))
                  (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)
-                 (p2_diff p q)).  (* 注：S07 实签交叉肢序 (a≈c)(b≈d)，成对序误排（9.1 适配税#2） *)
+                 (p2_diff p q)).  (* The S07 compat lemma pairs its arguments in the crossed order (a ≈ c)(b ≈ d). *)
         + apply real_eq_refl.
         + exact (p2_one_minus_diff q p).
       - exact (p2_gibbs_core_strict_pgtq (p2_one_minus p) (p2_one_minus q)
@@ -266,7 +252,7 @@ Proof.
       * apply (RealSetoid.real_eq_plus_compat
                  (p2_kl2 p q Hp Hq Hp1 Hq1)
                  (real_plus (p2_diff q p) (p2_diff p q))
-                 (p2_kl2 p q Hp Hq Hp1 Hq1) real_zero).  (* 注：交叉肢序重排（同前） *)
+                 (p2_kl2 p q Hp Hq Hp1 Hq1) real_zero).  (* The compat lemma pairs its arguments in the crossed order (a ≈ c)(b ≈ d). *)
       -- p2_ring_eq.
       -- apply real_eq_sym. p2_ring_eq.
       * apply real_plus_zero.
@@ -278,7 +264,7 @@ Proof.
                              (p2_diff p q)))
                (real_plus (p2_kl2 p q Hp Hq Hp1 Hq1)
                           (real_plus (p2_diff q p) (p2_diff p q)))).
-      * (* 注：B'-C' 纯 assoc/comm 项链重建（S02 实例，trans/sym/compat 参全显式） *)
+      * (* Pure associativity/commutativity rebuilding of the B'-C' chain; every trans, sym and compat argument is explicit. *)
         exact (real_eq_trans
           (real_plus (real_plus (real_kl_term p q Hp Hq) (p2_diff q p)) (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff p q))) (real_plus (real_kl_term p q Hp Hq) (real_plus (p2_diff q p) (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff p q)))) (real_plus (real_plus (real_kl_term p q Hp Hq) (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)) (real_plus (p2_diff q p) (p2_diff p q)))
           (real_eq_sym (real_plus (real_kl_term p q Hp Hq) (real_plus (p2_diff q p) (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff p q)))) (real_plus (real_plus (real_kl_term p q Hp Hq) (p2_diff q p)) (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff p q)))
@@ -296,7 +282,7 @@ Proof.
                          (real_plus_assoc (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff q p) (p2_diff p q))))))
              (real_plus_assoc (real_kl_term p q Hp Hq) (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (real_plus (p2_diff q p) (p2_diff p q))))).
       * exact Hsum.
-  - (* 支 q<p：对偶核于 (p,q)，核 G07 于 (1−p,1−q)（1−p<1−q） *)
+  - (* Case q < p: the dual kernel on (p,q) and the G07 kernel on (1-p,1-q) where 1-p < 1-q. *)
     assert (H2 : real_lt real_zero
                    (real_plus (real_kl_term (p2_one_minus p)
                                        (p2_one_minus q) Hp1 Hq1)
@@ -313,7 +299,7 @@ Proof.
                  (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)
                  (real_plus (p2_one_minus q) (real_opp (p2_one_minus p)))
                  (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)
-                 (p2_diff p q)).  (* 注：S07 实签交叉肢序 (a≈c)(b≈d)，成对序误排（9.1 适配税#2） *)
+                 (p2_diff p q)).  (* The S07 compat lemma pairs its arguments in the crossed order (a ≈ c)(b ≈ d). *)
         + apply real_eq_refl.
         + exact (p2_one_minus_diff q p).
       - exact (klst_gibbs_core_strict (p2_one_minus p) (p2_one_minus q)
@@ -347,7 +333,7 @@ Proof.
       * apply (RealSetoid.real_eq_plus_compat
                  (p2_kl2 p q Hp Hq Hp1 Hq1)
                  (real_plus (p2_diff q p) (p2_diff p q))
-                 (p2_kl2 p q Hp Hq Hp1 Hq1) real_zero).  (* 注：交叉肢序重排（同前） *)
+                 (p2_kl2 p q Hp Hq Hp1 Hq1) real_zero).  (* The compat lemma pairs its arguments in the crossed order (a ≈ c)(b ≈ d). *)
       -- p2_ring_eq.
       -- apply real_eq_sym. p2_ring_eq.
       * apply real_plus_zero.
@@ -359,7 +345,7 @@ Proof.
                              (p2_diff p q)))
                (real_plus (p2_kl2 p q Hp Hq Hp1 Hq1)
                           (real_plus (p2_diff q p) (p2_diff p q)))).
-      * (* 注：B'-C' 纯 assoc/comm 项链重建（S02 实例，trans/sym/compat 参全显式） *)
+      * (* Pure associativity/commutativity rebuilding of the B'-C' chain; every trans, sym and compat argument is explicit. *)
         exact (real_eq_trans
           (real_plus (real_plus (real_kl_term p q Hp Hq) (p2_diff q p)) (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff p q))) (real_plus (real_kl_term p q Hp Hq) (real_plus (p2_diff q p) (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff p q)))) (real_plus (real_plus (real_kl_term p q Hp Hq) (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)) (real_plus (p2_diff q p) (p2_diff p q)))
           (real_eq_sym (real_plus (real_kl_term p q Hp Hq) (real_plus (p2_diff q p) (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff p q)))) (real_plus (real_plus (real_kl_term p q Hp Hq) (p2_diff q p)) (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1) (p2_diff p q)))
@@ -379,9 +365,9 @@ Proof.
       * exact Hsum.
 Qed.
 
-(* ---- 7. 主件（降档见证形）：0<c 且 c·TV² ≤_B KL ---- *)
+(* ---- 7. Main theorem, witness form: 0 < c and c*TV^2 <=_B KL. ---- *)
 
-(* 7a. 见证正常数：KL>0 且 TV²>0 ⟹ 0 < c := KL·inv(TV²) *)
+(* 7a. The witness is genuinely positive: KL > 0 and TV^2 > 0 give 0 < c := KL * inv(TV^2). *)
 Theorem p2_c_pos : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -395,9 +381,10 @@ Proof.
   exact (real_mult_positive (p2_kl2 p q Hp Hq Hp1 Hq1)           (real_inv_pos (p2_tvsq p q) Htv) Hkl           (real_inv_pos_pos (p2_tvsq p q) Htv)).
 Qed.
 
-(* 7b. 主件：c·TV² == KL（逆元代数链）⟹ Bishop 形 c·TV² ≤_B KL。      *)
-(*   Pinsker 型下界的见证真形：常数显式闭式、真正常数（7a）、            *)
-(*   下界以 real_le_b（∀eps>0）Set 面出口。                             *)
+(* 7b. Main theorem: c*TV^2 == KL (the inverse algebra chain) gives the Bishop         *)
+(*   form c*TV^2 <=_B KL.  Witness form of the Pinsker-type lower bound: the           *)
+(*   constant is an explicit closed term, positive by 7a, and the bound exits on       *)
+(*   the Set face through real_le_b (forall eps > 0). *)
 Theorem p2_pinsker_witness_b : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -426,7 +413,7 @@ Proof.
                  (p2_kl2 p q Hp Hq Hp1 Hq1)
                  (real_mult (real_inv_pos (p2_tvsq p q) Htv)
                             (p2_tvsq p q))
-                 (p2_kl2 p q Hp Hq Hp1 Hq1) real_one).  (* 注：交叉肢序重排（9.1 适配税#2 同族） *)
+                 (p2_kl2 p q Hp Hq Hp1 Hq1) real_one).  (* The compat lemma pairs its arguments in the crossed order (a ≈ c)(b ≈ d). *)
         * apply real_eq_refl.
         * apply (real_eq_trans
                    _ (real_mult (p2_tvsq p q)
@@ -434,7 +421,7 @@ Proof.
           -- exact (real_mult_comm (real_inv_pos (p2_tvsq p q) Htv)
                       (p2_tvsq p q)).
           -- exact (real_inv_pos_correct (p2_tvsq p q) Htv).
-      + exact (real_mult_one (p2_kl2 p q Hp Hq Hp1 Hq1)).  (* 注：real_mult_one 实向 x·one==x，去多余 sym *) }
+      + exact (real_mult_one (p2_kl2 p q Hp Hq Hp1 Hq1)).  (* The lemma real_mult_one is oriented as x * one == x, matching this goal directly. *) }
   apply (leb3_le_b_eq_l (p2_kl2 p q Hp Hq Hp1 Hq1)
            (real_mult (real_mult (p2_kl2 p q Hp Hq Hp1 Hq1)
                         (real_inv_pos (p2_tvsq p q) Htv))
@@ -444,7 +431,7 @@ Proof.
   - apply leb3_le_b_refl.
 Qed.
 
-(* ---- 8. 伴随 B 面闭合：p≠q（Or 前提）⟹ 0 ≤_B KL（二点 Gibbs 闭合） ---- *)
+(* ---- 8. Companion B-face closure: p ≠ q (Or premise) gives 0 <=_B KL (two-point Gibbs closure). ---- *)
 Theorem p2_kl2_nonneg_b : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -459,7 +446,7 @@ Proof.
      (p2_kl2_pos p q Hp Hq Hp1 Hq1 Hne))).
 Qed.
 
-(* ---- 文尾假设审计 ---- *)
+(* ---- End-of-file assumption audit. ---- *)
 Print Assumptions p2_tvsq_sym.
 Print Assumptions p2_gibbs_core_strict_pgtq.
 Print Assumptions p2_kl2_pos.

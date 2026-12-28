@@ -1,15 +1,36 @@
-(* ==========================================================================)
-   UpCS.v — Cauchy–Schwarz 的双层构造与反向否证
-   使命: dotp/sql/dotpQ/sqlQ 双层数据、cs_Q（Q 层主不等式）、sql_proj/dotp_proj 投影桥、real_cauchy_schwarz_lt/real_cauchy_schwarz（ε 严格/非严格形）与 real_cauchy_schwarz_reversed_false（反向全称命题否证）。
-   依赖: CW_ConstructiveWorld_219；Stdlib List、QArith
-   对标: Cauchy–Schwarz 不等式（内积形式）与 Lagrange 恒等式论证的逐坐标构造。
-   构造性: 全件 Qed 闭合、零承认词面；证体不引入额外公理前提。
-   编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树同世界重编），COQLIB/ROCQLIB 全字面环境前缀。
-   ========================================================================== *)
+(** ConstructiveWorld-Set — Cauchy-Schwarz inequality for finite Q sums, with Real-layer wrappers.
+
+* UpCS: Two-layer Cauchy-Schwarz and refutation of the reversed statement.
+
+    Mission.  Finite dot products and sums of squares at the [Q] layer
+      ([dotp], [sql], [dotpQ], [sqlQ]), the main inequality [cs_Q], the
+      pointwise projection statements [sql_proj]/[dotp_proj], and the
+      Real-layer theorems [real_cauchy_schwarz_lt] (strict epsilon form),
+      [real_cauchy_schwarz] (non-strict form) and
+      [real_cauchy_schwarz_reversed_false] (constructive refutation of the
+      reversed universal statement).
+
+    Dependencies.  Stdlib [List], [QArith.Qring], [QArith.Qabs]; requires
+      [S01_BaseRing] and the S-series modules of this development.
+
+    References.  This development, ConstructiveWorld-Main baseline module
+      UpCS.v, whose statement names are carried over here verbatim
+      (statement-face Set-carrier completion).  The Lagrange identity
+      argument proceeds coordinatewise on finite lists.
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers [QltT]/[QleT']/[QeqT]); every proof ends in
+      [Qed] with no admitted goals and no additional axiom premises;
+      [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpCS.v] compiles cleanly
+      (exit 0); the first eight bytes of the artifact are
+      [436f7121 00015ff4]. *)
 
 From Stdlib Require Import List.
 Import ListNotations.
 From Stdlib Require Import QArith.Qring QArith.Qabs.
+From Stdlib Require Import Setoid.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -28,21 +49,21 @@ Require Import S15_TailFEPUp.
 
 Open Scope Q_scope.
 
-(* ========== CS1：内积（逐项相乘有限和） ====================== *)
+(* ========== CS1: inner product (finite sum of pairwise products) =============== *)
 Fixpoint dotp (a b : list Real) : Real :=
   match a, b with
   | x :: xs, y :: ys => real_plus (real_mult x y) (dotp xs ys)
   | _, _ => real_zero
   end.
 
-(* ========== CS2：平方和 ====================================== *)
+(* ========== CS2: sum of squares ================================================ *)
 Fixpoint sql (a : list Real) : Real :=
   match a with
   | nil => real_zero
   | x :: rest => real_plus (real_mult x x) (sql rest)
   end.
 
-(* ========== Q 层副本（逐点求值目标） ========================= *)
+(* ========== Q-layer copies (pointwise evaluation targets) ===================== *)
 Fixpoint sqlQ (u : list Q) : Q :=
   match u with
   | nil => 0
@@ -55,23 +76,24 @@ Fixpoint dotpQ (u v : list Q) : Q :=
   | _, _ => 0
   end.
 
-(* ========== Q 层基本不等式（构造性，零经典公理） ============= *)
+(* ========== Basic Q-layer inequalities (constructive, no classical axioms) ==== *)
 
-(* 平方非负：三分支 Qcompare（可判定序，构造性合法） *)
-Lemma Qle_0_sq : forall x : Q, Qle 0 (x * x).
+(* Nonnegativity of a square: three-way Qcompare case split (decidable order, constructively legitimate) *)
+Lemma Qle_0_sq : forall x : Q, QleT' 0 (x * x).
 Proof.
   intro x.
+  apply Qle_to_QleT'.
   destruct (Qcompare 0 x) as [ | | ] eqn:Ec.
-  - (* Eq：0 == x *)
+  - (* Eq case: 0 == x *)
     assert (Hx0 : 0 == x) by exact (proj2 (Qeq_alt 0 x) Ec).
-    apply qeq_le. rewrite <- Hx0. ring.
-  - (* Lt：0 < x，0·x ≤ x·x（乘右保序） *)
+    apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. rewrite <- Hx0. ring.
+  - (* Lt case: 0 < x, and 0·x ≤ x·x (right multiplication preserves the order) *)
     assert (H0x : 0 <= x).
     { apply Qlt_le_weak. exact (proj2 (Qlt_alt 0 x) Ec). }
     apply (Qle_trans _ (0 * x)).
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     + apply (Qmult_le_compat_r 0 x x); assumption.
-  - (* Gt：x < 0，0 ≤ −x，且 (−x)·(−x) == x·x *)
+  - (* Gt case: x < 0, so 0 ≤ −x, and (−x)·(−x) == x·x *)
     assert (Hlt : Qlt x 0).
     { apply (proj2 (Qlt_alt x 0)).
       rewrite <- Qcompare_antisym. rewrite Ec. reflexivity. }
@@ -79,64 +101,66 @@ Proof.
     { exact (Qopp_le_compat x 0 (Qlt_le_weak x 0 Hlt)). }
     apply (Qle_trans _ ((- x) * (- x))).
     + apply (Qle_trans _ (0 * (- x))).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qmult_le_compat_r 0 (- x) (- x)); assumption.
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 平方和非负 *)
-Lemma Qle_0_sqlQ : forall u : list Q, Qle 0 (sqlQ u).
+(* The sum of squares is nonnegative *)
+Lemma Qle_0_sqlQ : forall u : list Q, QleT' 0 (sqlQ u).
 Proof.
   induction u as [| x xs IH].
-  - apply Qle_refl.
-  - apply (Qle_trans _ (0 + sqlQ xs)).
-    + rewrite Qplus_0_l. exact IH.
+  - apply Qle_to_QleT'. apply Qle_refl.
+  - apply Qle_to_QleT'.
+    apply (Qle_trans _ (0 + sqlQ xs)).
+    + rewrite Qplus_0_l. exact (QleT'_to_Qle _ _ IH).
     + apply Qplus_le_compat.
-      * apply Qle_0_sq.
+      * apply QleT'_to_Qle. apply Qle_0_sq.
       * apply Qle_refl.
 Qed.
 
-(* 非负乘法保非负 *)
-Lemma Qle_mult_nonneg : forall x y : Q, Qle 0 x -> Qle 0 y -> Qle 0 (x * y).
+(* A product of nonnegative factors is nonnegative *)
+Lemma Qle_mult_nonneg : forall x y : Q, Qle 0 x -> Qle 0 y -> QleT' 0 (x * y).
 Proof.
   intros x y Hx Hy.
+  apply Qle_to_QleT'.
   apply (Qle_trans _ (0 * y)).
-  - apply qeq_le. ring.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
   - apply (Qmult_le_compat_r 0 x y); assumption.
 Qed.
 
-(* ========== Lagrange 交叉项（配方的逐项非负块） ==============
-   x²·Σv² − 2xy·Σuv + y²·Σu² = Σ_pairs (x·v − y·u)² + 未配对余项·y²/x²
-   ≥ 0（列表不等长时余项贡献平方项，仍非负——归纳同时覆盖）。 *)
+(* ========== Lagrange cross term (pairwise nonnegative blocks of the identity) == The identity x²·Σv² − 2xy·Σuv
++ y²·Σu² decomposes into Σ_pairs (x·v − y·u)² plus a leftover term carrying y²/x², and is ≥ 0 (with lists of
+unequal length the leftover contributes further squares, still nonnegative — one induction covers both). *)
 Lemma crossQ : forall (xs ys : list Q) (x y : Q),
-  Qle 0 (x * x * sqlQ ys - 2 * x * y * dotpQ xs ys + y * y * sqlQ xs).
+  QleT' 0 (x * x * sqlQ ys - 2 * x * y * dotpQ xs ys + y * y * sqlQ xs).
 Proof.
-  induction xs as [| u us IH]; intros ys x y.
+  induction xs as [| u us IH]; intros ys x y; apply Qle_to_QleT'.
   - destruct ys as [| v vs].
-    + (* 双空：恒等式 0 *)
-      apply qeq_le. simpl. ring.
-    + (* xs 空：x²·sqlQ(v::vs) ≥ 0 *)
+    + (* Both lists empty: the statement is the identity 0 *)
+      apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. simpl. ring.
+    + (* xs empty: x²·sqlQ(v::vs) ≥ 0 *)
       apply (Qle_trans _ (x * x * sqlQ (v :: vs))).
-      * apply Qle_mult_nonneg.
-        -- apply Qle_0_sq.
-        -- apply Qle_0_sqlQ.
-      * apply qeq_le. simpl. ring.
+      * apply QleT'_to_Qle. apply Qle_mult_nonneg.
+        -- apply QleT'_to_Qle. apply Qle_0_sq.
+        -- apply QleT'_to_Qle. apply Qle_0_sqlQ.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. simpl. ring.
   - destruct ys as [| v vs].
-    + (* ys 空：y²·sqlQ(u::us) ≥ 0 *)
+    + (* ys empty: y²·sqlQ(u::us) ≥ 0 *)
       apply (Qle_trans _ (y * y * sqlQ (u :: us))).
-      * apply Qle_mult_nonneg.
-        -- apply Qle_0_sq.
-        -- apply Qle_0_sqlQ.
-      * apply qeq_le. simpl. ring.
-    + (* 双 cons：(xv − yu)² + 归纳余块 *)
+      * apply QleT'_to_Qle. apply Qle_mult_nonneg.
+        -- apply QleT'_to_Qle. apply Qle_0_sq.
+        -- apply QleT'_to_Qle. apply Qle_0_sqlQ.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. simpl. ring.
+    + (* Both lists nonempty: (xv − yu)² plus the induction leftover block *)
       apply (Qle_trans _ ((x * v - y * u) * (x * v - y * u)
                           + (x * x * sqlQ vs - 2 * x * y * dotpQ us vs
                              + y * y * sqlQ us))).
       * apply (Qle_trans _ (0 + (x * x * sqlQ vs
                                   - 2 * x * y * dotpQ us vs + y * y * sqlQ us))).
-        -- rewrite Qplus_0_l. exact (IH vs x y).
+        -- rewrite Qplus_0_l. exact (QleT'_to_Qle _ _ (IH vs x y)).
         -- assert (Hq : Qle 0 ((x * v - y * u) * (x * v - y * u)))
-             by apply Qle_0_sq.
+             by (apply QleT'_to_Qle; apply Qle_0_sq).
            assert (Hr : Qle (x * x * sqlQ vs
                              - 2 * x * y * dotpQ us vs + y * y * sqlQ us)
                             (x * x * sqlQ vs
@@ -144,41 +168,41 @@ Proof.
              by apply Qle_refl.
            exact (Qplus_le_compat 0 ((x * v - y * u) * (x * v - y * u))
                     _ _ Hq Hr).
-      * apply qeq_le. simpl. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* ========== Q 层有限和 Cauchy–Schwarz ======================== *)
+(* ========== Finite-sum Cauchy-Schwarz at the Q layer ========================== *)
 Lemma cs_Q : forall (a b : list Q),
-  Qle (dotpQ a b * dotpQ a b) (sqlQ a * sqlQ b).
+  QleT' (dotpQ a b * dotpQ a b) (sqlQ a * sqlQ b).
 Proof.
-  induction a as [| x xs IHa]; intro b.
-  - (* a 空：dotpQ = 0 *)
+  induction a as [| x xs IHa]; intro b; apply Qle_to_QleT'.
+  - (* a empty: dotpQ = 0 *)
     cbn [dotpQ sqlQ]. rewrite !Qmult_0_l. apply Qle_refl.
   - destruct b as [| y ys].
-    + (* b 空：dotpQ = 0 *)
+    + (* b empty: dotpQ = 0 *)
       cbn [dotpQ sqlQ]. rewrite !Qmult_0_r. apply Qle_refl.
-    + (* cons-cons：展开 + 配方
-         (x²+A)(y²+B) − (xy+C)² = (x²B − 2xyC + y²A) + (AB − C²) ≥ 0 *)
+    + (* cons-cons: expand and apply the Lagrange block (x²+A)(y²+B)
+− (xy+C)² = (x²B − 2xyC + y²A) + (AB − C²) ≥ 0 *)
       cbn [dotpQ sqlQ].
       assert (Hcs : Qle (dotpQ xs ys * dotpQ xs ys) (sqlQ xs * sqlQ ys))
-        by apply IHa.
+        by (apply QleT'_to_Qle; apply IHa).
       assert (Hcross : Qle 0 (x * x * sqlQ ys - 2 * x * y * dotpQ xs ys
                               + y * y * sqlQ xs))
-        by (apply crossQ).
+        by (apply QleT'_to_Qle; apply crossQ).
       set (C := dotpQ xs ys). set (A := sqlQ xs). set (B := sqlQ ys).
       assert (Hstep : Qle (2 * x * y * C) (x * x * B + y * y * A)).
       { apply (Qle_trans _ (2 * x * y * C + 0)).
-        - apply qeq_le. ring.
+        - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
         - apply (Qle_trans _ (2 * x * y * C + (x * x * B - 2 * x * y * C
                                                + y * y * A))).
           + apply (Qplus_le_compat (2 * x * y * C) (2 * x * y * C) 0
                      (x * x * B - 2 * x * y * C + y * y * A));
                [apply Qle_refl | exact Hcross].
-          + apply qeq_le. ring. }
-      (* 主链：(xy+C)² ≤ x²y² + 2xyC + C² ≤ x²y² + (x²B+y²A) + C²
-              ≤ x²y² + (x²B+y²A) + AB == (x²+A)(y²+B) *)
+          + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring. }
+      (* Main chain: (xy+C)² ≤ x²y² + 2xyC + C² ≤ x²y² + (x²B+y²A)
++ C² ≤ x²y² + (x²B+y²A) + AB == (x²+A)(y²+B) *)
       apply (Qle_trans _ (x * x * y * y + 2 * x * y * C + C * C)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans _ (x * x * y * y + (x * x * B + y * y * A) + C * C)).
         -- apply (Qplus_le_compat (x * x * y * y + 2 * x * y * C)
                      (x * x * y * y + (x * x * B + y * y * A)) (C * C) (C * C)).
@@ -192,36 +216,38 @@ Proof.
                        (x * x * y * y + (x * x * B + y * y * A))
                        (C * C) (A * B));
                 [apply Qle_refl | exact Hcs].
-           ++ apply qeq_le. ring.
+           ++ apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* ========== 逐点投影（Real 层 → Q 层副本） =================== *)
+(* ========== Pointwise projections (Real layer to Q-layer copies) ============== *)
 
 Lemma sql_proj : forall (a : list Real) (k : nat),
-  projT1 (sql a) k == sqlQ (map (fun x : Real => projT1 x k) a).
+  QeqT (projT1 (sql a) k) (sqlQ (map (fun x : Real => projT1 x k) a)).
 Proof.
   induction a as [| x xs IH]; intro k.
-  - reflexivity.
-  - cbn [sql]. rewrite real_plus_proj, real_mult_proj, IH. reflexivity.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT.
+    cbn [sql]. setoid_rewrite (fun x0 y0 k0 => qeqT_imp_qeq _ _ (real_plus_proj x0 y0 k0)). setoid_rewrite (fun x0 y0 k0 => qeqT_imp_qeq _ _ (real_mult_proj x0 y0 k0)). rewrite (qeqT_imp_qeq _ _ (IH k)). reflexivity.
 Qed.
 
 Lemma dotp_proj : forall (a b : list Real) (k : nat),
-  projT1 (dotp a b) k
-    == dotpQ (map (fun x : Real => projT1 x k) a)
-             (map (fun y : Real => projT1 y k) b).
+  QeqT (projT1 (dotp a b) k)
+       (dotpQ (map (fun x : Real => projT1 x k) a)
+              (map (fun y : Real => projT1 y k) b)).
 Proof.
   induction a as [| x xs IH]; intro b; intro k.
-  - reflexivity.
+  - apply qeq_imp_qeqT. reflexivity.
   - destruct b as [| y ys].
-    + reflexivity.
-    + cbn [dotp]. rewrite real_plus_proj, real_mult_proj, IH. reflexivity.
+    + apply qeq_imp_qeqT. reflexivity.
+    + apply qeq_imp_qeqT.
+      cbn [dotp]. setoid_rewrite (fun x0 y0 k0 => qeqT_imp_qeq _ _ (real_plus_proj x0 y0 k0)). setoid_rewrite (fun x0 y0 k0 => qeqT_imp_qeq _ _ (real_mult_proj x0 y0 k0)). rewrite (qeqT_imp_qeq _ _ (IH ys k)). reflexivity.
 Qed.
 
-(* ========== Real 层主定理（eps 版有限和 Cauchy–Schwarz） ======
-   关键观察：gap_n := (sql a)_n·(sql b)_n − (dotp a b)_n² ≥ 0 对**每个**
-   指标 n 逐点成立（纯 Q 层 cs_Q，无需分支/判别式/除法）。故
-   (AA·BB + eps)_n − (AB²)_n = gap_n + eps_n ≥ eps_n > e1（最终一致下界），
-   real_lt 见证一步构造（e1 := eps 正性见证，N1 := 其模数）。 *)
+(* ========== Real-layer main theorem (epsilon form of finite-sum Cauchy-Schwarz)= Key observation:
+gap_n := (sql a)_n·(sql b)_n − (dotp a b)_n² ≥ 0 holds pointwise for every index n (pure Q-layer
+cs_Q; no case analysis, no discriminant, no division). Hence (AA·BB + eps)_n − (AB²)_n = gap_n
++ eps_n ≥ eps_n > e1 (a uniform final lower bound), and the real_lt witness is built in one
+step (e1 := the positivity witness of eps, N1 := its modulus). *)
 
 Theorem real_cauchy_schwarz_lt :
   forall (a b : list Real) (eps : Real),
@@ -235,14 +261,23 @@ Proof.
   - exact Hpos1.
   - exists N1. intros n Hn.
     apply Qlt_to_QltT.
-    (* 逐点投影展开：差 = (sql a)_n·(sql b)_n + eps_n − (dotp a b)_n² *)
-    rewrite real_plus_proj, !real_mult_proj.
-    rewrite (sql_proj a n), (sql_proj b n), (dotp_proj a b n).
+    (* Pointwise projection expansion: the difference equals (sql a)_n·(sql b)_n + eps_n − (dotp a b)_n² *)
+    setoid_rewrite (fun x0 y0 k0 => qeqT_imp_qeq _ _ (real_plus_proj x0 y0 k0)).
+    repeat setoid_rewrite (fun x0 y0 k0 => qeqT_imp_qeq _ _ (real_mult_proj x0 y0 k0)).
+    assert (HsA : projT1 (sql a) n == sqlQ (map (fun x : Real => projT1 x n) a))
+      by (apply qeqT_imp_qeq; apply sql_proj).
+    assert (HsB : projT1 (sql b) n == sqlQ (map (fun x : Real => projT1 x n) b))
+      by (apply qeqT_imp_qeq; apply sql_proj).
+    assert (HdP : projT1 (dotp a b) n
+                  == dotpQ (map (fun x : Real => projT1 x n) a)
+                           (map (fun x : Real => projT1 x n) b))
+      by (apply qeqT_imp_qeq; apply dotp_proj).
+    rewrite HsA, HsB, HdP.
     set (A := sqlQ (map (fun x : Real => projT1 x n) a)).
     set (B := sqlQ (map (fun x : Real => projT1 x n) b)).
     set (C := dotpQ (map (fun x : Real => projT1 x n) a)
                     (map (fun x : Real => projT1 x n) b)).
-    (* eps 正性下界：e1 < eps_n *)
+    (* Positivity lower bound for eps: e1 < eps_n *)
     assert (Hz0 : projT1 real_zero n == 0) by reflexivity.
     assert (Hep : Qlt e1 (projT1 eps n)).
     { pose proof (HN1 n Hn) as Ht.
@@ -251,27 +286,29 @@ Proof.
       { rewrite Hz0. ring. }
       rewrite Hzr in Ht.
       exact Ht. }
-    (* C-S 间隙逐点非负 *)
+    (* The Cauchy-Schwarz gap is pointwise nonnegative *)
     assert (Hgap : Qle 0 (A * B - C * C)).
     { apply (Qle_trans _ (C * C - C * C)).
-      - apply qeq_le. ring.
-      - assert (Hcs := cs_Q (map (fun x : Real => projT1 x n) a)
-                            (map (fun x : Real => projT1 x n) b)).
+      - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
+      - pose proof (cs_Q (map (fun x : Real => projT1 x n) a)
+                         (map (fun x : Real => projT1 x n) b)) as HcsT.
+        assert (Hcs : Qle (C * C) (A * B))
+          by exact (QleT'_to_Qle _ _ HcsT).
         unfold Qminus.
         exact (Qplus_le_compat (C * C) (A * B) (- (C * C)) (- (C * C))
                  Hcs (Qle_refl _)). }
-    (* 合成：e1 < eps_n ≤ gap_n + eps_n = (AA·BB + eps)_n − (AB²)_n *)
+    (* Composition: e1 < eps_n ≤ gap_n + eps_n = (AA·BB + eps)_n − (AB²)_n *)
     apply (Qlt_le_trans e1 (projT1 eps n)).
     + exact Hep.
     + apply (Qle_trans _ (0 + projT1 eps n)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans _ ((A * B - C * C) + projT1 eps n)).
         -- exact (Qplus_le_compat 0 (A * B - C * C)
                     (projT1 eps n) (projT1 eps n) Hgap (Qle_refl _)).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* ========== CS3：有限和 Cauchy–Schwarz（eps 版，real_le） ===== *)
+(* ========== CS3: finite-sum Cauchy-Schwarz (epsilon form, real_le) ============ *)
 
 Theorem real_cauchy_schwarz :
   forall (a b : list Real) (eps : Real),
@@ -283,40 +320,34 @@ Proof.
   exact (inl (real_cauchy_schwarz_lt a b eps Heps)).
 Qed.
 
-(*
-   任务原稿字面目标 real_le (AA·BB) (AB² + eps)（任意 eps>0）是假命题：
-   反例 a=[1,0], b=[0,1]：AA·BB = 1，AB = 0，取 eps = 1/2 得"1 ≤ 1/2"。
-   以下构造性证明 Not (...)，杜绝任何对该方向的误用。 *)
+(* The literal goal real_le (AA·BB) (AB² + eps) (for an arbitrary eps >
+0) is a false statement: counterexample a = [1, 0], b = [0, 1] gives
+AA·BB = 1, AB = 0, and eps = 1/2 yields "1 ≤ 1/2". The constructive proof
+of Not (...) below rules out any misuse of that direction. *)
 
 Definition cs_point_a : list Real := [real_const 1; real_zero].
 Definition cs_point_b : list Real := [real_zero; real_const 1].
 
-Lemma sql_pt_a_one : forall n : nat, projT1 (sql cs_point_a) n == 1.
+Lemma sql_pt_a_one : forall n : nat, QeqT (projT1 (sql cs_point_a) n) 1.
 Proof.
-  intro n. unfold cs_point_a. cbn [sql].
-  repeat rewrite real_plus_proj. repeat rewrite real_mult_proj.
-  rewrite !real_const_proj.
-  change (projT1 real_zero n) with 0%Q.
-  ring.
+  intro n. apply qeq_imp_qeqT.
+  unfold cs_point_a. cbn [sql].
+  vm_compute. reflexivity.
 Qed.
 
-Lemma sql_pt_b_one : forall n : nat, projT1 (sql cs_point_b) n == 1.
+Lemma sql_pt_b_one : forall n : nat, QeqT (projT1 (sql cs_point_b) n) 1.
 Proof.
-  intro n. unfold cs_point_b. cbn [sql].
-  repeat rewrite real_plus_proj. repeat rewrite real_mult_proj.
-  rewrite !real_const_proj.
-  change (projT1 real_zero n) with 0%Q.
-  ring.
+  intro n. apply qeq_imp_qeqT.
+  unfold cs_point_b. cbn [sql].
+  vm_compute. reflexivity.
 Qed.
 
 Lemma dotp_pt_zero : forall n : nat,
-  projT1 (dotp cs_point_a cs_point_b) n == 0.
+  QeqT (projT1 (dotp cs_point_a cs_point_b) n) 0.
 Proof.
-  intro n. unfold cs_point_a, cs_point_b. cbn [dotp].
-  repeat rewrite real_plus_proj. repeat rewrite real_mult_proj.
-  rewrite !real_const_proj.
-  change (projT1 real_zero n) with 0%Q.
-  ring.
+  intro n. apply qeq_imp_qeqT.
+  unfold cs_point_a, cs_point_b. cbn [dotp].
+  vm_compute. reflexivity.
 Qed.
 
 Lemma pt_sql_eq :
@@ -325,9 +356,9 @@ Proof.
   apply (RealSetoid.real_eq_mult_compat
            (sql cs_point_a) (sql cs_point_b) (real_const 1) (real_const 1)).
   - apply real_eq_of_zero_diff. intro n.
-    rewrite sql_pt_a_one. rewrite real_const_proj. ring.
+    vm_compute. reflexivity.
   - apply real_eq_of_zero_diff. intro n.
-    rewrite sql_pt_b_one. rewrite real_const_proj. ring.
+    vm_compute. reflexivity.
 Qed.
 
 Lemma pt_rhs_eq :
@@ -338,7 +369,7 @@ Lemma pt_rhs_eq :
 Proof.
   assert (Hd0 : real_eq (dotp cs_point_a cs_point_b) (real_const 0)).
   { apply real_eq_of_zero_diff. intro n.
-    rewrite dotp_pt_zero. rewrite real_const_proj. ring. }
+    vm_compute. reflexivity. }
   apply (RealSetoid.real_eq_plus_compat
            (real_mult (dotp cs_point_a cs_point_b)
                       (dotp cs_point_a cs_point_b))
@@ -358,9 +389,7 @@ Proof.
     setoid_replace (projT1 (real_const (1/2)%Q) n - projT1 real_zero n)
       with (1/2)%Q.
     + exact (proj2 (Qlt_alt (1/4)%Q (1/2)%Q) eq_refl).
-    + rewrite real_const_proj.
-      change (projT1 real_zero n) with 0%Q.
-      ring.
+    + vm_compute. reflexivity.
 Qed.
 
 Theorem real_cauchy_schwarz_reversed_false :
@@ -388,19 +417,19 @@ Proof.
                 (real_const (1/2)%Q)
                 Hspec (inr pt_rhs_eq))). }
   destruct Hbad as [Hlt | Heq].
-  - (* real_lt 1 (1/2)：与见证正性 e > 0 矛盾 *)
+  - (* real_lt 1 (1/2): contradicts the witness positivity e > 0 *)
     destruct Hlt as [e [Hepos [N HN]]].
     specialize (HN N (NatLe_lift N N (le_n N))).
     apply QltT_to_Qlt in HN.
     assert (Hd : projT1 (real_const (1/2)%Q) N - projT1 (real_const 1) N
                  == ((-1)#2)%Q).
-    { rewrite !real_const_proj. vm_compute. reflexivity. }
+    { vm_compute. reflexivity. }
     rewrite Hd in HN.
     exfalso.
     pose proof (Qlt_trans 0 e ((-1)#2)%Q (QltT_to_Qlt 0 e Hepos) HN) as Hcontra.
     vm_compute in Hcontra.
     discriminate Hcontra.
-  - (* real_eq 1 (1/2)：取 eps := 1/4，|1 − 1/2| = 1/2 不小于 1/4 *)
+  - (* real_eq 1 (1/2): taking eps := 1/4, |1 − 1/2| = 1/2 is not below 1/4 *)
     specialize (Heq (1/4)%Q
                   (Qlt_to_QltT 0 (1/4)%Q (proj2 (Qlt_alt 0 (1/4)%Q) eq_refl))).
     destruct Heq as [M HM].
@@ -410,9 +439,9 @@ Proof.
     inversion HM.
 Qed.
 
-(* ========== G3：提取检验 ====================================== *)
+(* ========== Extraction check =================================================== *)
 
 Set Warnings "-extraction-opaque-accessed".
 
-(* ---- ToyR 追印：清单件假设面逐件打印，判读全闭 ---- *)
+(* Follow-up audit prints: the assumption face of each listed statement is printed and must all report closed *)
 Print Assumptions real_cauchy_schwarz.

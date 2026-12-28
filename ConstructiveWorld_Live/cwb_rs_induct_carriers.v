@@ -42,25 +42,29 @@ Inductive rsiId {A : Set} (x : A) : A -> Set :=
 
 Arguments rsiId_refl {A} {x}.
 
-Definition zzBoolT (b : bool) : Set :=
-  match b with true => unit | false => Empty_set end.
+(* Born-clean carrier cure (type-head-match face, J8-registered
+   exception, completes the rsi_boolT_of landing): the five decision
+   carriers are routed onto the single-constructor identity bank -- each
+   carrier unfolds to rsiId of its boolean test at true, the
+   direct-comparison face this file already uses for rsiQleT.  Every
+   statement face is textually unchanged; the match carriers extracted
+   as the opaque Obj.t and forced an Obj.magic on every inhabitant,
+   while the identity bank extracts as its constructor, so face
+   production is Obj.magic-free tree-wide. *)
+Definition zzBoolT (b : bool) : Set := rsiId b true.
 
-Definition zzNatEqT (n m : nat) : Set :=
-  match Nat.eqb n m with true => unit | false => Empty_set end.
+Definition zzNatEqT (n m : nat) : Set := rsiId (Nat.eqb n m) true.
 
-Definition zzNatLeT (n m : nat) : Set :=
-  match Nat.leb n m with true => unit | false => Empty_set end.
+Definition zzNatLeT (n m : nat) : Set := rsiId (Nat.leb n m) true.
 
 (* The binary-integer twins.  Coq's nat is unary, so the donor's block
    checker, whose Lean nat carrier is a binary machine integer, is
    carried here on the binary Z of the stdlib: the marching accumulator
    and the eight-power logarithm units stay kernel-computable at the
    fixed inputs, while the point values themselves stay on nat. *)
-Definition zzZEqT (a b : Z) : Set :=
-  match Z.eqb a b with true => unit | false => Empty_set end.
+Definition zzZEqT (a b : Z) : Set := rsiId (Z.eqb a b) true.
 
-Definition zzZLeT (a b : Z) : Set :=
-  match Z.leb a b with true => unit | false => Empty_set end.
+Definition zzZLeT (a b : Z) : Set := rsiId (Z.leb a b) true.
 
 (* Set-carried rational order, in the S02_CauchyComplete tree convention:
    the decidable Q comparison pinned to its truth value by the
@@ -70,8 +74,20 @@ Definition rsiQleT (x y : Q) : Set := rsiId (Qle_bool x y) true.
 Lemma rsi_id_eq_true : forall b : bool, rsiId b true -> b = true.
 Proof. intros b H. inversion H. reflexivity. Qed.
 
-Lemma rsi_boolT_of : forall b : bool, b = true -> zzBoolT b.
-Proof. intros b H. rewrite H. exact tt. Qed.
+(* Born-clean cure (type-head-match face, J8-registered exception): the
+   bridge lands on the single-constructor identity bank rsiId b true --
+   the direct-comparison face this file already uses for rsiQleT --
+   because the match carrier zzBoolT extracts as the opaque Obj.t and
+   would force an Obj.magic on every inhabitant, while rsiId extracts
+   as its constructor. *)
+Lemma rsi_boolT_of : forall b : bool, b = true -> rsiId b true.
+Proof. intros b H. rewrite H. apply rsiId_refl. Qed.
+
+(* The Z-le bracket bridge over the identity bank: zzZLeT a b unfolds to
+   the same rsiId application, so consumers produce the carrier by this
+   external call and carry no Obj.magic. *)
+Lemma rsi_zLeT_of : forall a b : Z, Z.leb a b = true -> zzZLeT a b.
+Proof. intros a b H. exact (rsi_boolT_of (Z.leb a b) H). Qed.
 
 Lemma rsi_qleT_of : forall x y : Q, Qle_bool x y = true -> rsiQleT x y.
 Proof. intros x y H. unfold rsiQleT. rewrite H. apply rsiId_refl. Qed.

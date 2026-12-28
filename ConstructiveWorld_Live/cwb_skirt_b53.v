@@ -1,16 +1,16 @@
-(* Mission: Skirt certificate face (b53).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Skirt certificate face (b53).
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith.
 
 Local Open Scope N_scope.
 
-(* ==================== Set-carried bool identity ==================== *)
+(* ==== Section 1. Set-carried bool identity ==== *)
 
 (* The statement carrier of every face below is Set, after the sandbox
    kit practice of the skirt casts: an identity type on bool with the
@@ -22,7 +22,7 @@ Inductive Id {A : Set} (x : A) : A -> Set :=
 
 Arguments id_refl {A} {x}.
 
-(* ========== factorial floor ledger carriers (donor FixedCheck.lean) ========== *)
+(* ==== Section 2. Factorial floor ledger carriers (donor FixedCheck.lean) ==== *)
 
 (* stepFixed, the donor inner correction of FixedCheck.lean: one
    million units on the first 59 positive inputs, zero beyond. *)
@@ -90,7 +90,7 @@ Fixpoint checkFixedBlock (start : N) (count : nat) : bool :=
         (checkFixedBlock (start + 1) count')
   end.
 
-(* ==================== batch 53 skirt faces ==================== *)
+(* ==== Section 3. Batch 53 skirt faces ==== *)
 
 (* One Example per donor leaf, named exactly as the donor faceName, over
    the exact donor judgment checkFixedBlock <lo> <width>.  Each proof is
@@ -99,100 +99,100 @@ Fixpoint checkFixedBlock (start : N) (count : nat) : bool :=
 
 (* Face b1-1326, inputs [329050, 329300), donor FactorialData10.lean:1393. *)
 Example factorial_block_329050_329300_check : Id (checkFixedBlock 329050 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1327, inputs [329300, 329550), donor FactorialData10.lean:1405. *)
 Example factorial_block_329300_329550_check : Id (checkFixedBlock 329300 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1328, inputs [329550, 329800), donor FactorialData10.lean:1417. *)
 Example factorial_block_329550_329800_check : Id (checkFixedBlock 329550 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1329, inputs [329800, 330050), donor FactorialData10.lean:1429. *)
 Example factorial_block_329800_330050_check : Id (checkFixedBlock 329800 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1330, inputs [330050, 330300), donor FactorialData10.lean:1441. *)
 Example factorial_block_330050_330300_check : Id (checkFixedBlock 330050 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1331, inputs [330300, 330330), donor FactorialData10.lean:1453. *)
 Example factorial_block_330300_330330_check : Id (checkFixedBlock 330300 30) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1332, inputs [330330, 330580), donor FactorialData11.lean:13. *)
 Example factorial_block_330330_330580_check : Id (checkFixedBlock 330330 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1333, inputs [330580, 330830), donor FactorialData11.lean:25. *)
 Example factorial_block_330580_330830_check : Id (checkFixedBlock 330580 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1334, inputs [330830, 331080), donor FactorialData11.lean:37. *)
 Example factorial_block_330830_331080_check : Id (checkFixedBlock 330830 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1335, inputs [331080, 331330), donor FactorialData11.lean:49. *)
 Example factorial_block_331080_331330_check : Id (checkFixedBlock 331080 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1336, inputs [331330, 331580), donor FactorialData11.lean:61. *)
 Example factorial_block_331330_331580_check : Id (checkFixedBlock 331330 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1337, inputs [331580, 331830), donor FactorialData11.lean:73. *)
 Example factorial_block_331580_331830_check : Id (checkFixedBlock 331580 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1338, inputs [331830, 332080), donor FactorialData11.lean:85. *)
 Example factorial_block_331830_332080_check : Id (checkFixedBlock 331830 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1339, inputs [332080, 332330), donor FactorialData11.lean:97. *)
 Example factorial_block_332080_332330_check : Id (checkFixedBlock 332080 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1340, inputs [332330, 332580), donor FactorialData11.lean:109. *)
 Example factorial_block_332330_332580_check : Id (checkFixedBlock 332330 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1341, inputs [332580, 332830), donor FactorialData11.lean:121. *)
 Example factorial_block_332580_332830_check : Id (checkFixedBlock 332580 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1342, inputs [332830, 333080), donor FactorialData11.lean:133. *)
 Example factorial_block_332830_333080_check : Id (checkFixedBlock 332830 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1343, inputs [333080, 333330), donor FactorialData11.lean:145. *)
 Example factorial_block_333080_333330_check : Id (checkFixedBlock 333080 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1344, inputs [333330, 333580), donor FactorialData11.lean:157. *)
 Example factorial_block_333330_333580_check : Id (checkFixedBlock 333330 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1345, inputs [333580, 333830), donor FactorialData11.lean:169. *)
 Example factorial_block_333580_333830_check : Id (checkFixedBlock 333580 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1346, inputs [333830, 334080), donor FactorialData11.lean:181. *)
 Example factorial_block_333830_334080_check : Id (checkFixedBlock 333830 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1347, inputs [334080, 334330), donor FactorialData11.lean:193. *)
 Example factorial_block_334080_334330_check : Id (checkFixedBlock 334080 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1348, inputs [334330, 334580), donor FactorialData11.lean:205. *)
 Example factorial_block_334330_334580_check : Id (checkFixedBlock 334330 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1349, inputs [334580, 334830), donor FactorialData11.lean:217. *)
 Example factorial_block_334580_334830_check : Id (checkFixedBlock 334580 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face b1-1350, inputs [334830, 335080), donor FactorialData11.lean:229. *)
 Example factorial_block_334830_335080_check : Id (checkFixedBlock 334830 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.

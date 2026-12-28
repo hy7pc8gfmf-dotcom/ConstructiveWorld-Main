@@ -1,10 +1,10 @@
-(* Mission: Certificate leaf of the balanced RS closure.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission. Certificate leaf of the balanced RS closure.
+   Dependencies. the standard library.
+   References. the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List PeanoNat Lia.
 From Stdlib Require Import QArith.QArith ZArith.
@@ -107,7 +107,7 @@ Proof.
       unfold zzZLeT.
       rewrite (proj2 (Nat.leb_le win (S start)) Hwin) in Hguard.
       cbn [negb orb] in Hguard.
-      rewrite Hguard. exact tt.
+      rewrite Hguard. exact rsiId_refl.
     + cbn [length] in Hhi.
       assert (Hgt : (S start < m)%nat) by lia.
       assert (Hhi' : (m <= S start + length cs')%nat) by lia.
@@ -50077,11 +50077,11 @@ Definition cwb_hints_19 : list Z :=
 
 Theorem cwb_dec_00 :
   zzBoolT (cwb_checkHintBlock 600 (Z.of_nat 600) cwb_hints_00 6919 296583 600).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact rsiId_refl. Qed.
 
 Theorem cwb_dec_19 :
   zzBoolT (cwb_checkHintBlock 25600 (Z.of_nat 25600) cwb_hints_19 296583 5793100 600).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact rsiId_refl. Qed.
 
 Theorem cwb_len_00 : (600 + length cwb_hints_00)%nat = 25600%nat.
 Proof. vm_compute. reflexivity. Qed.
@@ -50090,10 +50090,10 @@ Theorem cwb_len_19 : (25600 + length cwb_hints_19)%nat = 500000%nat.
 Proof. vm_compute. reflexivity. Qed.
 
 Theorem cwb_lit_a : zzNatLeT 25600 475600.
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact rsiId_refl. Qed.
 
 Theorem cwb_lit_b : zzNatLeT 600 475600.
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact rsiId_refl. Qed.
 
 (* ================= the certificate faces ================= *)
 Theorem psi_certificate_00 :

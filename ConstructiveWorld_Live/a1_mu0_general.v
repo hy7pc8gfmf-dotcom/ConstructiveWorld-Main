@@ -1,25 +1,31 @@
-(* 模块：a1_mu0_general.v —— π 幂率测度语句的 μ₀ 泛化与闭式证书接口定型。
-   使命：把 LW1PiMeasure 主定理证体内显式选取的 μ₀=2/C=2 泛化为前提参数
-   （μ₀ ≥ 2 升前提位，预算常数 C、率阈 c₀ 与预算口径 1 < C·c₀ 一并参数化）；
-   将分离闭式接口面定型为库内统一闭式证书语句形（sigT 见证＋QltT 正性＋
-   QeqT 钉定闭式槽＋real_lt 严格分离四段，闭式函数留显式参数位）；以 μ₀=2
-   实例回代引理保既有主语句签名零迁移。
-   依赖：S01_BaseRing（And/NatLe/NatLe_lift）、S02_CauchyComplete（QltT/QeqT/
-   real_lt/real_const）、S03_QExp（real_metric）、S10_KVQuantTrig（real_pi_geom）、
-   LW5SepComplexity（lw5n_find_ub）、LW1PiMeasure（lw1m_measure_face/
-   lw1m_measure_face_r2/lw1m_b_cert_face/lw1m_dom_face/lw1m_hit_face/lw1m_nsep/
-   lw1m_fuel/lw1m_dist_to_nsep/lw1m_escape_face/lw1m_escape_to_dist）。
-   对标：LW1PiMeasure.v lw1m_measure_main（双前提主语句）/lw1m_measure_main_r2
-   （出窗域零前提主语句）；库内 √2 闭式测度件统一主语句形。
-   构造性：零公理/零承认式/零经典逻辑；新增语句面全 Set（And＋NatLe＋sigT＋
-   QltT＋QeqT）；证明体沿 lw1m_dist_to_nsep/lw5n_find_ub 显式链，零 solver
-   收尾；μ₀ ≥ 2 前提为语句面承载的框架下界（π 连分数收敛子 1/q_n² 反驳
-   线性率，率面只承 μ₀ ≥ 2）。提取面＝两泛化语句面（原 b_cert_face 系
-   real_const/real_metric 闭包面，沿 LW1PiMeasure 同款处理不入提取值域）。
-   编译配方：source Live/toolchain/env.sh 后经 cpu_guard 包裹
-   rocq c -native-compiler no -q -Q . "" -Q Local Local a1_mu0_general.v。 *)
+(* ========================================================================= *)
+(* Module   : a1_mu0_general                                                 *)
+(* Mission. Generalizes the LW1PiMeasure pi continued-fraction measure faces *)
+(*     over the rate order: pinned mu0 = 2 becomes a premise slot (NatLe 2   *)
+(*     mu0); C, c0, caliber 1 < C * c0 lift into premises; the escape-window *)
+(*     face likewise; the closed-form certificate interface is uniform (sigT *)
+(*     witness + QltT positivity + QeqT pinning of closed slot g a b +       *)
+(*     real_lt strict separation) with g in an explicit argument slot; mu0 = *)
+(*     2 instances re-derive the originals.                                  *)
+(* Dependencies. S01_BaseRing (And/NatLe/NatLe_lift), S02_CauchyComplete     *)
+(*     (QltT/QeqT/real_lt/real_const), S03_QExp (real_metric),               *)
+(*     S10_KVQuantTrig (real_pi_geom), LW5SepComplexity (lw5n_find_ub),      *)
+(*     LW1PiMeasure (lw1m_* faces and bridges).                              *)
+(* References. LW1PiMeasure.v lw1m_measure_main / lw1m_measure_main_r2;      *)
+(*     NsepBudgetVerify.v (header/audit-tail form).                          *)
+(* Constructivity. All statement faces are Set carriers (sigT + And + NatLe  *)
+(*     + QltT + QeqT + real_lt); zero axioms, zero admits, zero classical    *)
+(*     logic; all definitions and theorems end Defined (no Qed: no pure-Prop *)
+(*     bridge). Proof bodies reuse landed chains lw1m_dist_to_nsep,          *)
+(*     lw1m_escape_to_dist, lw5n_find_ub; native closes are id_refl pins on  *)
+(*     closed Q; vm_compute none. The mu0 >= 2 premise is statement-carried: *)
+(*     pi convergents 1/q_n^2 refute linear rates.                           *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" a1_mu0_general.v   *)
+(*     (single shot; deps pre-seeded in this directory).                     *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith.
+From Stdlib Require Import Arith.Arith.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -27,12 +33,19 @@ Require Import S10_KVQuantTrig.
 Require Import LW5SepComplexity.
 Require Import LW1PiMeasure.
 
-(* ========== §1 全参数泛化测度语句面 ========== *)
+(* ============================================================ *)
+(* Section 1. Fully generalized measure statement face.          *)
+(* ============================================================ *)
 
-(* 全参数泛化形：率阶 μ₀（≥2 前提承载）、预算常数 C、率阈 c₀ 与预算口径
-   1 < C·c₀ 皆升前提；每 q 得预算内命中（lw1m_hit_face）与预算界
-   （lw1m_nsep ≤ lw1m_fuel ≡ C·h(q)^μ₀ + 4）。证书面双前提
-   lw1m_b_cert_face/lw1m_dom_face 沿 lw1m_measure_main 语句构形。 *)
+(* Fully generalized shape: the rate order mu0 (with the mu0 >= 2 *)
+(* premise slot), the budget constant C, the rate threshold c0 and *)
+(* the budget caliber 1 < C * c0 all sit in premises; every q is   *)
+(* hit inside its budget (lw1m_hit_face) together with the budget  *)
+(* bound lw1m_nsep q mu0 C <= lw1m_fuel q mu0 C, where lw1m_fuel   *)
+(* is the explicit form C * h(q)^mu0 + 4 (h = lw1m_height, the     *)
+(* continued-fraction height of q). The certificate premise pair   *)
+(* lw1m_b_cert_face / lw1m_dom_face follows the statement shape of *)
+(* the landed lw1m_measure_main. *)
 Definition a1m_measure_face_gen : Set :=
   forall (mu0 C : nat) (c0 : Q),
     NatLe 2 mu0 ->
@@ -43,20 +56,26 @@ Definition a1m_measure_face_gen : Set :=
       sigT (fun _ : lw1m_hit_face q mu0 C =>
         NatLe (lw1m_nsep q mu0 C) (lw1m_fuel q mu0 C)).
 
-(* 泛化主定理：命中分量沿 lw1m_dist_to_nsep（全参数化距离率互译机），
-   预算界分量沿 lw5n_find_ub（n=0 层）；μ₀ 不入证明体选取位。 *)
+(* Generalized main theorem: the hit component goes through        *)
+(* lw1m_dist_to_nsep (the distance-rate translator, with mu0, C,   *)
+(* c0, q all in argument slots) applied to the domain premise      *)
+(* instance; the budget bound component goes through               *)
+(* lw5n_find_ub at search order n = 0. mu0 is never chosen inside  *)
+(* the proof body. *)
 Theorem a1m_measure_main_gen : a1m_measure_face_gen.
 Proof.
   intros mu0 C c0 Hmu2 Hc0 Hcal Hb Hdom q.
   exists (lw1m_dist_to_nsep mu0 C c0 q Hc0 Hcal
             (Hdom Hb mu0 C c0 Hc0 Hcal q)).
-  apply NatLe_lift. unfold lw1m_nsep, lw1m_fuel.
+  unfold lw1m_nsep, lw1m_fuel.
   pose proof (lw5n_find_ub q (C * lw1m_hpow q mu0 + 4)%nat 0) as Hub.
   rewrite Nat.add_0_l in Hub. exact Hub.
-Qed.
+Defined.
 
-(* μ₀=2 实例回代（回归桥）：原主语句面 lw1m_measure_face 由泛化主定理
-   于 μ₀=2/C=2/c₀=1 实例化给出——原签名零迁移。 *)
+(* mu0 = 2 instance (regression bridge): the original statement    *)
+(* face lw1m_measure_face is recovered from the generalized main   *)
+(* theorem by instantiating mu0 = 2, C = 2, c0 = 1, so the         *)
+(* original signature stays in place unchanged. *)
 Theorem a1m_measure_main_inst2 :
   lw1m_b_cert_face -> lw1m_dom_face -> lw1m_measure_face.
 Proof.
@@ -68,12 +87,16 @@ Proof.
   exact (a1m_measure_main_gen (Datatypes.S (Datatypes.S 0))
            (Datatypes.S (Datatypes.S 0)) (1 # 1)%Q
            (NatLe_lift 2 2 (Nat.le_refl 2)) id_refl id_refl Hb Hdom q).
-Qed.
+Defined.
 
-(* ========== §2 出窗域泛化（r2 面） ========== *)
+(* ============================================================ *)
+(* Section 2. Escape-window generalization (the r2 face).        *)
+(* ============================================================ *)
 
-(* 出窗域全参数形：率阶 μ₀ ≥ 2 升前提，出窗前提沿 lw1m_measure_face_r2
-   构形留 ∀q 前提位；预算常数 C 留见证位。 *)
+(* Escape-window fully generalized shape: the rate order mu0 >= 2  *)
+(* sits in a premise slot, the escape premise follows the          *)
+(* lw1m_measure_face_r2 shape in the per-q slot, and the budget    *)
+(* constant C stays in a witness slot of the statement itself. *)
 Definition a1m_measure_face_r2_gen : Set :=
   forall mu0 : nat,
     NatLe 2 mu0 ->
@@ -83,8 +106,11 @@ Definition a1m_measure_face_r2_gen : Set :=
         sigT (fun _ : lw1m_hit_face q mu0 C =>
           NatLe (lw1m_nsep q mu0 C) (lw1m_fuel q mu0 C))).
 
-(* 出窗域泛化主定理：供给分量沿 lw1m_escape_to_dist（出窗 ⟹ 距离率，
-   μ₀ 位本就参数化）接 lw1m_dist_to_nsep；预算界分量沿 lw5n_find_ub。 *)
+(* Escape-window generalized main theorem: the supply component    *)
+(* goes through lw1m_escape_to_dist (escape implies a distance     *)
+(* rate; its mu0 slot is already an argument slot) chained into    *)
+(* lw1m_dist_to_nsep; the budget bound component goes through      *)
+(* lw5n_find_ub at search order n = 0. *)
 Theorem a1m_measure_main_r2_gen : a1m_measure_face_r2_gen.
 Proof.
   intros mu0 Hmu2.
@@ -97,26 +123,33 @@ Proof.
   exists (lw1m_dist_to_nsep mu0 (Datatypes.S (Datatypes.S 0)) (1 # 1)%Q q
             Hc01 Hcal
             (lw1m_escape_to_dist q (1 # 1)%Q mu0 Hc01 Hesc)).
-  apply NatLe_lift. unfold lw1m_nsep, lw1m_fuel.
+  unfold lw1m_nsep, lw1m_fuel.
   pose proof (lw5n_find_ub q
                 (Datatypes.S (Datatypes.S 0) * lw1m_hpow q mu0 + 4)%nat 0) as Hub.
   rewrite Nat.add_0_l in Hub. exact Hub.
-Qed.
+Defined.
 
-(* μ₀=2 实例回代（r2 回归桥）：lw1m_measure_face_r2 原签名零迁移。 *)
+(* mu0 = 2 instance (r2 regression bridge): the original statement *)
+(* face lw1m_measure_face_r2 stays in place unchanged. *)
 Theorem a1m_measure_main_r2_inst2 : lw1m_measure_face_r2.
 Proof.
   exists (Datatypes.S (Datatypes.S 0)).
   exists (NatLe_lift 2 2 (Nat.le_refl 2)).
   exact (a1m_measure_main_r2_gen (Datatypes.S (Datatypes.S 0))
            (NatLe_lift 2 2 (Nat.le_refl 2))).
-Qed.
+Defined.
 
-(* ========== §3 闭式证书接口定型 ========== *)
+(* ============================================================ *)
+(* Section 3. Closed-form certificate interface face.            *)
+(* ============================================================ *)
 
-(* 统一闭式证书语句形：sigT 见证 ＋ QltT 正性 ＋ QeqT 钉定闭式 g a b ＋
-   real_lt 严格分离四段，与库内 √2 闭式测度件主语句构形逐位同构
-   （x := π）。闭式函数 g 留显式参数位——闭式到货后单点装填 g 即得全链。 *)
+(* Uniform closed-form certificate statement shape: a sigT witness *)
+(* c, QltT positivity of c, QeqT pinning of the closed slot        *)
+(* g a b, and a real_lt strict separation in four segments; this   *)
+(* matches the landed sqrt(2) closed-form measure members bit for  *)
+(* bit with x := pi. The closed function g keeps an explicit       *)
+(* argument slot, so a single-point materialization of g closes    *)
+(* the whole chain once the closed form arrives. *)
 Definition a1m_bcert_closed_face (g : Q -> Q -> Q) : Set :=
   forall a b : Q, QltT 0 (Qabs b) ->
     sigT (fun c : Q =>
@@ -125,8 +158,10 @@ Definition a1m_bcert_closed_face (g : Q -> Q -> Q) : Set :=
              (real_lt (real_const c)
                 (real_metric real_pi_geom (real_const (a / b)))))).
 
-(* 消元桥：闭式证书面 ⟹ 既有分离接口面（QeqT 钉定段于桥位消去，
-   lw1m_b_cert_face 原签名零迁移）。 *)
+(* Elimination bridge: the closed-form certificate face implies    *)
+(* the existing separation interface face; the QeqT pinning        *)
+(* segment is dropped at the bridge position, and the signature of *)
+(* lw1m_b_cert_face stays in place unchanged. *)
 Theorem a1m_bcert_closed_to_bcert :
   forall g : Q -> Q -> Q, a1m_bcert_closed_face g -> lw1m_b_cert_face.
 Proof.
@@ -135,9 +170,11 @@ Proof.
   exists c. split.
   - exact Hc0.
   - exact Hsep.
-Qed.
+Defined.
 
-(* 闭式证书装填链：a1m_bcert_closed_face g 单点装填 ⟹ 全参数泛化测度语句。 *)
+(* Closed-form certificate materialization chain: a single-point   *)
+(* g instance of a1m_bcert_closed_face yields the fully            *)
+(* generalized measure statement face. *)
 Theorem a1m_measure_main_closed :
   forall g : Q -> Q -> Q,
     a1m_bcert_closed_face g -> lw1m_dom_face -> a1m_measure_face_gen.
@@ -146,9 +183,11 @@ Proof.
   unfold a1m_measure_face_gen.
   intros mu0 C c0 Hmu2 Hc0 Hcal Hb Hdomq.
   exact (a1m_measure_main_gen mu0 C c0 Hmu2 Hc0 Hcal Hb Hdomq).
-Qed.
+Defined.
 
-(* ========== §4 在件检验（编译出口核对） ========== *)
+(* ============================================================ *)
+(* Section 4. On-board checks (compile-exit statement review).   *)
+(* ============================================================ *)
 
 Check a1m_measure_face_gen.
 Check a1m_measure_main_gen.
@@ -160,11 +199,10 @@ Check a1m_bcert_closed_face.
 Check a1m_bcert_closed_to_bcert.
 Check a1m_measure_main_closed.
 
-(* ========== §5 提取＋假设审计 ========== *)
+(* ============================================================ *)
+(* Section 5. Assumption audit: one line per theorem.            *)
+(* ============================================================ *)
 
-From Stdlib Require Import Extraction.
-Set Extraction Output Directory "extract".
-Separate Extraction a1m_measure_face_gen a1m_measure_face_r2_gen.
 Print Assumptions a1m_measure_main_gen.
 Print Assumptions a1m_measure_main_inst2.
 Print Assumptions a1m_measure_main_r2_gen.

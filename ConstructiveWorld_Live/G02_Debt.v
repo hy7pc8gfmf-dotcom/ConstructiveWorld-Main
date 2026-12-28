@@ -1,55 +1,33 @@
-(* ============================================================
-   使命：本件数学使命叙述见下方原头注首段（既有件注记型头注整编尚待后续）。
-   依赖：见原头注 Require 面与依赖段。
-   对标：见原头注来源/对标行。
-   构造性：纯构造性、零承认件（详见原头注红线自审段）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   ============================================================ *)
-(* 【ToyR ·· 记录件】玩具级定理同名非平凡替换稿（补标头注）       *)
-(*                                                                           *)
-(* 本稿系 ToyR  替换落件（原名落件）；落件时头部漏植标记，本块由  *)
-(*  补注记录于 补注：仅加头注，语句面／证明体／         *)
-(* Require 面                                                                *)
-(* 零改动；原头注紧随本块之后原样保留。来源刀面权威记录：消融50/。       *)
-(* 替换定理清单：sqrt_premise_le_intro／real_partition_function_scaled_pos   *)
-(* ／real_partition_function_temp_param_pos／                                *)
-(* real_partition_function_temp_pos／                                        *)
-(* gibbst_real_partition_function_temp_pos／real_temp_is_scale_duality／     *)
-(* real_exp_neg_wd（共 7 条）                                                *)
-(* 非平凡性口径：配分函数正性链就地直造与换轨重演（原体为行内单跳委托）；    *)
-(* 无一行拆分式假非平凡。                                                    *)
-(* 本稿零公理、零承认件、全闭合、纯构造性、无经典逻辑；落件时与本次补标      *)
-(* 抽验编译均验零承认。                                                      *)
-(* ========================================================================= *)
-(* G 组：G02_Debt — 有限合并组（S/G 双系新命名，成员原样并入）
-   成员：UpDebtSqrtAbs + UpDebtDual + UpDebtGibbsT（同组旧名 Require 已剥；库内旧名已消融，下游直接 Require 本组）*)
-(* ======== G02_Debt 成员件：UpDebtSqrtAbs（原样并入，自带 Require）======== *)
-(* ============================================================ *)
-(* UpDebtSqrtAbs.v —— 债务清理封装模块（件 3，方案三 b+）          *)
-(*   抽象 Id 系增强接口下任意非负 d 的构造性平方根见证：          *)
-(*   把 Real 层 real_sqrt_exists（根 L96475）的 Or 分支证书      *)
-(*   结构逐字副本回 RealInterfaceEnhanced 接口泛型。             *)
-(*                                                              *)
-(*   语句（原始任务表述模板）：                                        *)
-(*     forall d, Or (lt zero d) (Id zero d) ->                  *)
-(*       sigT (fun r => And (le zero r) (Id (mult r r) d))      *)
-(*   证明核：                                                    *)
-(*     左支 d>0：r := exp_neg(half·log_inv d)（half :=           *)
-(*       inv_pos two，two := 1+1 正性经 plus_positive 组装），    *)
-(*       r·r == d 链 = exp_neg_plus 反向 + distrib/mult 代数     *)
-(*       （half+half == one）+ exp_neg_log_inv 右逆；            *)
-(*     右支 d≡0：r := zero（mult_zero）。                        *)
-(*                                                              *)
-(*   诚实接口说明：接口的 le 是不透明字段，库内仅有 Or→le 单向   *)
-(*   （lt_le_iff），故前提取 Or 形态——这正是 real_le 的定义体    *)
-(*   （real_le x y := Or (real_lt x y) (real_eq x y)），与 Real  *)
-(*   层 real_sqrt_exists 的可依存前提逐字同构；le 形态前提在接口 *)
-(*   内无法分解（无 le→Or 字段），不特设构造。                       *)
-(*                                                              *)
-(*   纪律：纯构造性、零承认；语句全 Set 层（lt/le/Id/sigT/And）；*)
-(*   全部 Qed 完成。                                             *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- finite-merge group of real-layer debt-clearing members. *)
 
+(** * G02_Debt: square-root witnesses, softmax scaling and Gibbs duality.
+
+    Mission.  square-root witnesses, softmax scaling and Gibbs duality: a
+      constructive square root of any nonnegative real under the abstract
+      identity interface ([sqrt_witness_exists_abstract], premise bridge
+      [sqrt_premise_le_intro]); the scaled and the temperature-indexed
+      softmax families coincide by the scale-temperature duality
+      ([real_scale_temp_duality]); softmax equals the Boltzmann
+      distribution at any temperature ([real_attention_is_gibbs_temp]).
+
+    Dependencies.  No direct Stdlib requires.  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO],
+      [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog], [S08_RealMainlineDPO],
+      [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp] of this development.
+
+    References.  This development, G02_Debt.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  Main theorems [sqrt_witness_exists_abstract],
+      [real_scale_temp_duality] and [real_attention_is_gibbs_temp] (with the
+      premise bridge [sqrt_premise_le_intro] and all support lemmas) are carried
+      by [Set] ([Set]-sorted [Id]/[lt]/[le] and [real_eq]/[real_lt]; existence in
+      [sigT]); no named statement of this module has a Stdlib-[Prop] face.
+
+    Build.  [coqc -native-compiler no -q -Q . "" G02_Debt.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -71,20 +49,20 @@ Section SqrtAbstract.
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-(* 平方维数见证（副本根内 sqrt_witness）：r·r == d *)
+(* square witness, mirroring the root-module sqrt_witness: r*r == d *)
 Definition dsq_sqrt_witness (d r : R) : Set := Id (mult r r) d.
 
-(* two := 1+1（字面 2）；two > 0（plus_positive × one_pos 组装） *)
+(* two := 1+1 (the literal 2); two > 0 follows by assembling plus_positive with one_pos *)
 Definition two_abs : R := plus one one.
 Lemma two_abs_pos : lt zero two_abs.
 Proof.
   exact (plus_positive one one one_pos one_pos).
 Qed.
 
-(* half := inv(two)；half + half == one
-   链：half·two == one（inv_pos_correct，经 mult_comm），
-       half·two == half·(1+1) == half·1 + half·1 == half + half
-       （distrib + mult_one × 2）。 *)
+(* half := inv(two), and half + half == one.
+   Chain: half*two == one (inv_pos_correct, via mult_comm), and
+   half*two == half*(1+1) == half*1 + half*1 == half + half
+   (distrib with mult_one applied twice). *)
 Definition half_abs : R := inv_pos two_abs two_abs_pos.
 Lemma half_plus_half : Id (plus half_abs half_abs) one.
 Proof.
@@ -98,34 +76,36 @@ Proof.
   exact (id_trans (id_sym Hsplit) Hd).
 Qed.
 
-(* Or 前提即 le 的构造性内容（接口单向 lt_le_iff 的记录） *)
+(* the Or premise carries exactly the constructive content of le
+   (a record of the one-way interface bridge lt_le_iff) *)
 Lemma sqrt_premise_le_intro : forall d : R, Or (lt zero d) (Id zero d) -> le zero d.
 Proof.
   intros d H. exact (lt_le_iff zero d H).
 Qed.
 
-(* ---- 主定理（件 3）：抽象 Id 层任意非负 d 的平方根见证 ----
-   左支（d > 0，正间隙证书）：r := exp_neg(half·log_inv d)。
-     r·r == d：exp(h)·exp(h) == exp(h+h)（exp_neg_plus 反向）
-       == exp(log_inv d)（h+h == half·L+half·L == half·(L+L)
-       == one·L == L，其中 half+half == one）
-       == d（exp_neg_log_inv 右逆）。
-     r > 0：exp_neg_pos + lt_le_iff。
-   右支（d ≡ 0，Id 证书）：r := zero；0 ≤ 0（le_refl）；
-     0·0 == 0（mult_zero）== d（Hdeq）。 *)
+(* ---- main theorem (member 3): a square-root witness for any nonnegative
+   d at the abstract Id level ----
+   left branch (d > 0, the positive-gap certificate): r := exp_neg(half*log_inv d).
+     r*r == d: exp(h)*exp(h) == exp(h+h) (exp_neg_plus read backwards)
+       == exp(log_inv d) (h+h == half*L+half*L == half*(L+L)
+       == one*L == L, using half+half == one)
+       == d (exp_neg_log_inv as the right inverse).
+     r > 0: exp_neg_pos followed by lt_le_iff.
+   right branch (d == 0 in the Id sense, the identity certificate): r := zero;
+     0 <= 0 (le_refl) and 0*0 == 0 (mult_zero) == d (Hdeq). *)
 Theorem sqrt_witness_exists_abstract :
   forall d : R, Or (lt zero d) (Id zero d) ->
   sigT (fun r : R => And (le zero r) (Id (mult r r) d)).
 Proof.
   intros d Hd.
   destruct Hd as [Hdlt | Hdeq].
-  - (* 情形①：d > 0。r := exp(half·log d)。 *)
+  - (* case 1: d > 0, take r := exp(half*log d). *)
     exists (exp_neg (mult half_abs (log_inv d))).
     split.
-    + (* r > 0：exp 恒正（le 左支 = lt 经 lt_le_iff） *)
+    + (* r > 0: exp is strictly positive (the le left summand is lt, via lt_le_iff) *)
       exact (lt_le_iff zero (exp_neg (mult half_abs (log_inv d)))
                         (inl (exp_neg_pos (mult half_abs (log_inv d))))).
-    + (* r·r == d：三分链 exp(h)·exp(h) == exp(h+h) == exp(log d) == d *)
+    + (* r*r == d: the three-link chain exp(h)*exp(h) == exp(h+h) == exp(log d) == d *)
       assert (Hinner : Id (plus (mult half_abs (log_inv d))
                                 (mult half_abs (log_inv d)))
                           (log_inv d)).
@@ -145,16 +125,16 @@ Proof.
                                     (mult half_abs (log_inv d))))
               (id_trans (id_cong (fun x => exp_neg x) Hinner)
                         (exp_neg_log_inv d))).
-  - (* 情形②：d ≡ 0。r := zero。 *)
+  - (* case 2: d == 0 in the Id sense, take r := zero. *)
     exists zero.
     split.
-    + (* 0 ≤ 0：自反 *)
+    + (* 0 <= 0 by reflexivity *)
       apply le_refl.
-    + (* 0·0 == 0 == d *)
+    + (* 0*0 == 0 == d *)
       exact (id_trans (mult_zero zero) Hdeq).
 Qed.
 
-(* 见证形态重述（dsq_sqrt_witness 命名式） *)
+(* restatement in witness form (the dsq_sqrt_witness named presentation) *)
 Lemma sqrt_witness_exists_abstract_witness :
   forall d : R, Or (lt zero d) (Id zero d) ->
   sigT (fun r : R => And (le zero r) (dsq_sqrt_witness d r)).
@@ -163,8 +143,9 @@ Proof.
   exact (sqrt_witness_exists_abstract d H).
 Qed.
 
-(* 实例（机器可检查的健全性检查）：1 的抽象平方根可构造——
-   r := exp(half·log_inv 1)，r ≥ 0 且 r·r == 1（副本 real_sqrt_one）。 *)
+(* instance (a machine-checkable sanity statement): the abstract square root
+   of one is constructible, r := exp(half*log_inv 1) with r >= 0 and
+   r*r == 1 (the root-module real_sqrt_one copy). *)
 Lemma sqrt_one_abstract :
   sigT (fun r : R => And (le zero r) (Id (mult r r) one)).
 Proof.
@@ -173,25 +154,28 @@ Qed.
 
 End SqrtAbstract.
 
-(* ======== G02_Debt 成员件：UpDebtDual（原样并入，自带 Require）======== *)
+(* ======== G02_Debt member module: UpDebtDual (merged verbatim, carries its own Require face) ======== *)
 (* ============================================================ *)
-(* UpDebtDual.v —— 债务清理封装模块（件 2，方案三 b）              *)
-(*   缩放-温度对偶族 Real 层：抽象层 scale_temp_duality           *)
-(*   （CW_ConstructiveWorld_219 L28515–28529）与配套缩放族（L28440–28543）   *)
-(*   的 Real 层副本。                                            *)
-(*                                                              *)
-(*   定义族：                                                    *)
-(*     real_softmax_scaled c z s      := e^{c·z_s}/Σ e^{c·z}     *)
-(*     real_softmax_temp_param T z s  := e^{z/T}/Σ e^{z/T}       *)
-(*   主定理：                                                    *)
-(*     real_scale_temp_duality：∀c>0,                            *)
-(*       real_softmax_scaled (1/c) == real_softmax_temp_param c  *)
-(*   配套：缩放族正性/归一化 + real_scale_inv_T_eq_softmax_temp  *)
-(*   （1/T 缩放族 == 库式温度化 softmax，配分定义性相等经        *)
-(*   real_inv_pos_ext——纯恒等链）。                              *)
-(*                                                              *)
-(*   纪律：纯构造性、零承认；语句全 Set 层（real_lt/real_eq/     *)
-(*   sigT/And）；全部 Qed 完成。                                  *)
+(* UpDebtDual.v -- debt-clearing packaging module (member 2).        *)
+(*   The scale-temperature duality family at the Real level: a copy  *)
+(*   of the abstract-level scale_temp_duality of the baseline        *)
+(*   ConstructiveWorld-Main module, together with its companion      *)
+(*   scaled family.                                                  *)
+(*                                                                   *)
+(*   Defining family:                                                *)
+(*     real_softmax_scaled c z s       := e^{c*z_s}/sum e^{c*z}      *)
+(*     real_softmax_temp_param T0 z s  := e^{z/T0}/sum e^{z/T0}      *)
+(*   Main statement:                                                 *)
+(*     real_scale_temp_duality: for c > 0,                           *)
+(*       real_softmax_scaled (1/c) == real_softmax_temp_param c      *)
+(*   Companions: positivity and normalization of the scaled family,  *)
+(*   and real_scale_inv_T_eq_softmax_temp: the 1/T-scaled family     *)
+(*   equals the temperature-form softmax of the baseline, by the     *)
+(*   definitional equality of the partition functions through        *)
+(*   real_inv_pos_ext, a pure identity chain.                        *)
+(*                                                                   *)
+(*   All statements live at the Set level (real_lt/real_eq/sigT/     *)
+(*   And) and all proofs close with Qed.                             *)
 (* ============================================================ *)
 
 Require Import S01_BaseRing.
@@ -212,10 +196,12 @@ Require Import S15_TailFEPUp.
 
 Section RealScaleDual.
 
-(* 抽象状态空间（Real 层 Section 自声明，同 RealAttnMain 先例） *)
+(* abstract state space, declared by this Real-level Section itself
+   (the RealAttnMain pattern) *)
 Variable S : Type.
 
-(* 诚实接口：抽象 S 上的求和（Real 层可实例化；零公理） *)
+(* honest interface: summation over the abstract S (instantiable at the
+   Real level; zero axioms) *)
 Variable real_sum_over_S : (S -> Real) -> Real.
 Variable real_sum_pos_preserved :
   forall (f : S -> Real),
@@ -225,13 +211,14 @@ Variable real_sum_over_S_ext : forall (f g : S -> Real),
 Variable real_sum_over_S_linear : forall (a : Real) (f : S -> Real),
   real_eq (real_sum_over_S (fun s => real_mult a (f s))) (real_mult a (real_sum_over_S f)).
 
-(* ---- 缩放族：real_softmax_scaled ---- *)
+(* ---- scaled family: real_softmax_scaled ---- *)
 
-(* 缩放配分函数：Z_c(z) := Σ_s e^{c·z_s}（c 任意实） *)
+(* scaled partition function: Z_c(z) := sum_s e^{c*z_s} (c an arbitrary real) *)
 Definition real_partition_function_scaled (c : Real) (z : S -> Real) : Real :=
   real_sum_over_S (fun s => real_exp_pos_fn (real_mult c (z s))).
 
-(* 缩放配分正性：exp 恒正 × sum_pos_preserved *)
+(* positivity of the scaled partition: exp is strictly positive, combined
+   with sum_pos_preserved *)
 Lemma real_partition_function_scaled_pos :
   forall (c : Real) (z : S -> Real), real_lt real_zero (real_partition_function_scaled c z).
 Proof.
@@ -241,13 +228,14 @@ Proof.
            (fun s : S => real_exp_neg_pos (real_opp (real_mult c (z s))))).
 Qed.
 
-(* 缩放 softmax：sc(z; c)_s := e^{c·z_s}·inv(Z_c(z))（c 任意实） *)
+(* scaled softmax: sc(z; c)_s := e^{c*z_s}*inv(Z_c(z)) (c an arbitrary real) *)
 Definition real_softmax_scaled (c : Real) (z : S -> Real) (s : S) : Real :=
   real_mult (real_exp_pos_fn (real_mult c (z s)))
             (real_inv_pos (real_partition_function_scaled c z)
                           (real_partition_function_scaled_pos c z)).
 
-(* 缩放族概率公理：正性（exp 恒正 × inv 正） *)
+(* probability law of the scaled family, positivity: exp is strictly
+   positive and inv preserves it *)
 Theorem real_softmax_scaled_pos :
   forall (c : Real) (z : S -> Real) (s : S), real_lt real_zero (real_softmax_scaled c z s).
 Proof.
@@ -258,9 +246,10 @@ Proof.
   - apply real_inv_pos_pos.
 Qed.
 
-(* 缩放族概率公理：归一化 Σ_s sc(z;c)_s == 1
-   链：逐 s 乘子交换（sum_ext + real_mult_comm）→ 线性提取
-   （sum_linear）→ inv(Z_c)·Z_c == 1（real_inv_pos_correct）。 *)
+(* probability law of the scaled family, normalization: sum_s sc(z;c)_s == 1.
+   Chain: swap the factors termwise (sum_ext + real_mult_comm), pull the
+   scalar out by linearity (sum_linear), then inv(Z_c)*Z_c == 1
+   (real_inv_pos_correct). *)
 Theorem real_softmax_scaled_normalized :
   forall (c : Real) (z : S -> Real),
     real_eq (real_sum_over_S (fun s => real_softmax_scaled c z s)) real_one.
@@ -276,7 +265,7 @@ Proof.
                                    (real_partition_function_scaled_pos c z))
                      (real_sum_over_S (fun s => real_exp_pos_fn (real_mult c (z s)))))
           real_one).
-  - (* 1. 乘子交换后线性提取 *)
+  - (* 1. factor swap, then extraction by linearity *)
     apply (real_eq_trans
             (real_sum_over_S (fun s => real_mult
                                (real_exp_pos_fn (real_mult c (z s)))
@@ -290,7 +279,7 @@ Proof.
     + apply real_sum_over_S_ext.
       intro s. apply real_mult_comm.
     + apply real_sum_over_S_linear.
-  - (* 2. inv(Z_c)·Z_c == 1 *)
+  - (* 2. inv(Z_c)*Z_c == 1 *)
     apply (real_eq_trans
             (real_mult (real_inv_pos (real_partition_function_scaled c z)
                                      (real_partition_function_scaled_pos c z))
@@ -312,14 +301,14 @@ Proof.
       * apply real_inv_pos_correct.
 Qed.
 
-(* ---- 温度参数化族：(, HT0) 显式版 ---- *)
+(* ---- temperature-indexed family: the explicit (T0, HT0) form ---- *)
 
-(* 温度参数化配分函数：Z_T0(z) := Σ_s e^{z_s/} *)
+(* temperature-indexed partition function: Z_T0(z) := sum_s e^{z_s/T0} *)
 Definition real_partition_function_temp_param
   (T0 : Real) (HT0 : real_lt real_zero T0) (z : S -> Real) : Real :=
   real_sum_over_S (fun s => real_exp_pos_fn (real_mult (real_inv_pos T0 HT0) (z s))).
 
-(* 温度参数化配分正性 *)
+(* positivity of the temperature-indexed partition function *)
 Lemma real_partition_function_temp_param_pos :
   forall (T0 : Real) (HT0 : real_lt real_zero T0) (z : S -> Real),
     real_lt real_zero (real_partition_function_temp_param T0 HT0 z).
@@ -331,14 +320,14 @@ Proof.
               real_exp_neg_pos (real_opp (real_mult (real_inv_pos T0 HT0) (z s))))).
 Qed.
 
-(* 温度参数化 softmax：e^{z_s/}·inv(Z_T0(z)) *)
+(* temperature-indexed softmax: e^{z_s/T0}*inv(Z_T0(z)) *)
 Definition real_softmax_temp_param
   (T0 : Real) (HT0 : real_lt real_zero T0) (z : S -> Real) (s : S) : Real :=
   real_mult (real_exp_pos_fn (real_mult (real_inv_pos T0 HT0) (z s)))
             (real_inv_pos (real_partition_function_temp_param T0 HT0 z)
                           (real_partition_function_temp_param_pos T0 HT0 z)).
 
-(* 温度参数化正性（配套） *)
+(* positivity of the temperature-indexed family (companion) *)
 Theorem real_softmax_temp_param_pos :
   forall (T0 : Real) (HT0 : real_lt real_zero T0) (z : S -> Real) (s : S),
     real_lt real_zero (real_softmax_temp_param T0 HT0 z s).
@@ -350,7 +339,7 @@ Proof.
   - apply real_inv_pos_pos.
 Qed.
 
-(* 温度参数化归一化（配套） *)
+(* normalization of the temperature-indexed family (companion) *)
 Theorem real_softmax_temp_param_normalized :
   forall (T0 : Real) (HT0 : real_lt real_zero T0) (z : S -> Real),
     real_eq (real_sum_over_S (fun s => real_softmax_temp_param T0 HT0 z s)) real_one.
@@ -402,11 +391,13 @@ Proof.
       * apply real_inv_pos_correct.
 Qed.
 
-(* ---- 主定理（件 2 核心）：缩放-温度对偶 ----
-   ∀ c > 0：以 1/c 缩放 logits 的 softmax == 温度 c 的 softmax。
-   unfold 后两侧首因子（分子 e^{(1/c)·z_s}）逐字相同，mult_compat
-   refl 消去；配分函数定义性相等（两侧都 unfold 为同一 Σ）⟹
-   real_inv_pos_ext + real_eq_refl。纯恒等链，零新公理。 *)
+(* ---- main statement (member 2 core): the scale-temperature duality ----
+   for c > 0, softmax with logits scaled by 1/c equals the softmax at
+   temperature c.  After unfolding, the first factors of both sides (the
+   numerators e^{(1/c)*z_s}) agree verbatim and are closed by mult_compat
+   with refl; the partition functions are definitionally equal (both sides
+   unfold to the same sum), so real_inv_pos_ext with real_eq_refl closes
+   the rest.  A pure identity chain with no new axioms. *)
 Theorem real_scale_temp_duality :
   forall (c : Real) (Hc : real_lt real_zero c) (z : S -> Real) (s : S),
     real_eq (real_softmax_scaled (real_inv_pos c Hc) z s)
@@ -430,7 +421,8 @@ Proof.
             (real_eq_refl _))).
 Qed.
 
-(* 反向对称：温度 c 的 softmax == 以 1/c 缩放的 softmax（real_eq_sym） *)
+(* the symmetric direction: softmax at temperature c equals the 1/c-scaled
+   softmax (real_eq_sym) *)
 Lemma real_temp_is_scale_duality :
   forall (c : Real) (Hc : real_lt real_zero c) (z : S -> Real) (s : S),
     real_eq (real_softmax_temp_param c Hc z s)
@@ -442,15 +434,18 @@ Proof.
                      (real_scale_temp_duality c Hc z s)).
 Qed.
 
-(* ---- Section 温度版桥：1/T 缩放族 == 库式温度化 softmax ----
-   库式 softmax_temp（L28104 型）的温度 T/配分 Z_T 为 Section
-   变量显式定义（不带参数化前提）；此处重建该形态，并以
-   real_inv_pos_ext + real_eq_refl 桥接（配分定义性相等）。 *)
+(* ---- Section-level temperature bridge: the 1/T-scaled family equals the
+   baseline temperature-form softmax ----
+   in the baseline softmax_temp shape, the temperature T and the partition
+   Z_T are plain Section variables (rather than an indexed family carrying
+   a positivity premise); this Section rebuilds that shape and bridges the
+   two forms by real_inv_pos_ext with real_eq_refl (definitional equality
+   of the partition functions). *)
 Variable T : Real.
 Variable T_pos : real_lt real_zero T.
 Variable z_logits : S -> Real.
 
-(* 库式温度化配分（Section 温度形态） *)
+(* the baseline temperature-form partition (Section-level temperature shape) *)
 Definition real_partition_function_temp : Real :=
   real_sum_over_S (fun s => real_exp_pos_fn (real_mult (real_inv_pos T T_pos) (z_logits s))).
 
@@ -462,12 +457,13 @@ Proof.
               real_exp_neg_pos (real_opp (real_mult (real_inv_pos T T_pos) (z_logits s))))).
 Qed.
 
-(* 库式温度化 softmax（Section 温度形态） *)
+(* the baseline temperature-form softmax (Section-level temperature shape) *)
 Definition real_softmax_temp (s : S) : Real :=
   real_mult (real_exp_pos_fn (real_mult (real_inv_pos T T_pos) (z_logits s)))
             (real_inv_pos real_partition_function_temp real_partition_function_temp_pos).
 
-(* 桥（对偶引理 c := T 实例 + 配分定义性相等） *)
+(* the bridge (the duality lemma instantiated at c := T, plus the
+   definitional equality of the partition functions) *)
 Lemma real_scale_inv_T_eq_softmax_temp :
   forall s : S,
     real_eq (real_softmax_scaled (real_inv_pos T T_pos) z_logits s)
@@ -492,31 +488,35 @@ Qed.
 
 End RealScaleDual.
 
-(* ======== G02_Debt 成员件：UpDebtGibbsT（原样并入，自带 Require）======== *)
+(* ======== G02_Debt member module: UpDebtGibbsT (merged verbatim, carries its own Require face) ======== *)
 (* ============================================================ *)
-(* UpDebtGibbsT.v —— 债务清理封装模块（件 1，方案三 c）            *)
-(*   attention_is_gibbs_temp 的 Real 层复刻：任意温度下          *)
-(*   softmax == Boltzmann。                                      *)
-(*                                                              *)
-(*   模板 = 根内单位温度版 real_attention_is_gibbs               *)
-(*   （CW_ConstructiveWorld_219 L43231）逐字平移：                           *)
-(*     温度相等前提 real_eq (inv T) (inv D)                      *)
-(*     + energy == −logits + 配分相等                            *)
-(*     ⟹ 逐点 real_eq (real_softmax_temp s) (real_boltzmann_dist_attn s). *)
-(*                                                              *)
-(*   Real 层原本无温度化 softmax/配分定义，此处先建：            *)
-(*     real_partition_function_temp := Σ e^{z/T}，               *)
-(*     real_softmax_temp s := e^{z_s/T}·inv(Z_T)，               *)
-(*   并配套正性/归一化小引理。证明核：real_inv 代数 +            *)
-(*   cauchy_real_exp_wd + real_inv_pos_ext + real_mult_comm ——   *)
-(*   单位温度版每一步都有对应。                                  *)
-(*                                                              *)
-(*   世界选择跟随根内 real_attention_is_gibbs（CW_ConstructiveWorld_219；    *)
-(*   CW_ConstructiveWorld_219.vo 与本地 9.0/9.1 平台 vo 版本号   *)
-(*   不兼容，见技术报告）。                                      *)
-(*                                                              *)
-(*   纪律：纯构造性、零承认；语句全 Set 层（real_lt/real_eq/     *)
-(*   sigT/库内 And）；全部 Qed 完成。                            *)
+(* UpDebtGibbsT.v -- debt-clearing packaging module (member 1).      *)
+(*   The Real-level restatement of attention_is_gibbs_temp: softmax  *)
+(*   equals Boltzmann at any temperature.                            *)
+(*                                                                   *)
+(*   Template: a verbatim translation of the unit-temperature        *)
+(*   real_attention_is_gibbs of the baseline ConstructiveWorld-Main: *)
+(*     the temperature-equality premise real_eq (inv T) (inv D),     *)
+(*     plus energy == -logits pointwise and equality of the two      *)
+(*     partition functions,                                          *)
+(*     yield pointwise real_eq (real_softmax_temp s)                 *)
+(*     (real_boltzmann_dist_attn s).                                 *)
+(*                                                                   *)
+(*   The Real level had no temperature-form softmax or partition     *)
+(*   definition, so both are built here first:                       *)
+(*     gibbst_real_partition_function_temp := sum e^{z/T},           *)
+(*     gibbst_real_softmax_temp s := e^{z_s/T}*inv(Z_T),             *)
+(*   with companion positivity and normalization lemmas.  Proof      *)
+(*   core: real_inv algebra + cauchy_real_exp_wd + real_inv_pos_ext  *)
+(*   + real_mult_comm; every step of the unit-temperature version    *)
+(*   has a counterpart here.                                         *)
+(*                                                                   *)
+(*   The world choice follows the baseline real_attention_is_gibbs   *)
+(*   in carrying its statements at the Real level of this            *)
+(*   development.                                                    *)
+(*                                                                   *)
+(*   All statements live at the Set level (real_lt/real_eq/sigT/     *)
+(*   the development's And) and all proofs close with Qed.           *)
 (* ============================================================ *)
 
 Require Import S01_BaseRing.
@@ -537,10 +537,12 @@ Require Import S15_TailFEPUp.
 
 Section RealAttnGibbsTemp.
 
-(* 抽象状态空间（Real 层 Section 自声明，同 RealAttnMain 先例） *)
+(* abstract state space, declared by this Real-level Section itself
+   (the RealAttnMain pattern) *)
 Variable S : Type.
 
-(* 诚实接口：抽象 S 上的求和（Real 层可实例化；零公理） *)
+(* honest interface: summation over the abstract S (instantiable at the
+   Real level; zero axioms) *)
 Variable real_sum_over_S : (S -> Real) -> Real.
 Variable real_sum_pos_preserved :
   forall (f : S -> Real),
@@ -550,7 +552,8 @@ Variable real_sum_over_S_ext : forall (f g : S -> Real),
 Variable real_sum_over_S_linear : forall (a : Real) (f : S -> Real),
   real_eq (real_sum_over_S (fun s => real_mult a (f s))) (real_mult a (real_sum_over_S f)).
 
-(* 温度（推理侧 T 与热力学侧 D）、能量、logits（Real 层） *)
+(* the temperatures (inference-side T and thermodynamic-side D), the energy
+   and the logits (Real level) *)
 Variable T : Real.
 Variable T_pos : real_lt real_zero T.
 Variable D : Real.
@@ -558,9 +561,9 @@ Variable D_pos : real_lt real_zero D.
 Variable energy : S -> Real.
 Variable z_logits : S -> Real.
 
-(* ---- 基础助手：real_exp_neg 的 real_eq 外延 ---- *)
-(*（cauchy_real_exp_wd 的 real_exp_neg 形态；real_exp_neg x       *)
-(*  定义性 = cauchy_real_exp (−x)）                              *)
+(* ---- basic helper: real_eq extensionality of real_exp_neg ---- *)
+(* (the real_exp_neg form of cauchy_real_exp_wd; real_exp_neg x is      *)
+(*  definitionally cauchy_real_exp (-x))                                *)
 Lemma real_exp_neg_wd : forall a b : Real,
   real_eq a b -> real_eq (real_exp_neg a) (real_exp_neg b).
 Proof.
@@ -569,7 +572,7 @@ Proof.
            (RealSetoid.real_eq_opp_compat a b H)).
 Qed.
 
-(* ---- 温度化配分函数（Real 层）：Z_T := Σ_s e^{z_s/T} ---- *)
+(* ---- temperature-form partition function (Real level): Z_T := sum_s e^{z_s/T} ---- *)
 Definition gibbst_real_partition_function_temp : Real :=
   real_sum_over_S (fun s => real_exp_pos_fn (real_mult (real_inv_pos T T_pos) (z_logits s))).
 
@@ -581,12 +584,13 @@ Proof.
               real_exp_neg_pos (real_opp (real_mult (real_inv_pos T T_pos) (z_logits s))))).
 Qed.
 
-(* ---- 温度化 softmax（Real 层）：e^{z_s/T}·inv(Z_T) ---- *)
+(* ---- temperature-form softmax (Real level): e^{z_s/T}*inv(Z_T) ---- *)
 Definition gibbst_real_softmax_temp (s : S) : Real :=
   real_mult (real_exp_pos_fn (real_mult (real_inv_pos T T_pos) (z_logits s)))
             (real_inv_pos gibbst_real_partition_function_temp gibbst_real_partition_function_temp_pos).
 
-(* 配套正性：exp 恒正 × inv 正（real_mult_pos_compat） *)
+(* companion positivity: exp is strictly positive and inv preserves it
+   (real_mult_pos_compat) *)
 Theorem real_softmax_temp_pos : forall s : S, real_lt real_zero (gibbst_real_softmax_temp s).
 Proof.
   intro s. unfold gibbst_real_softmax_temp, real_exp_pos_fn.
@@ -595,9 +599,10 @@ Proof.
   - apply real_inv_pos_pos.
 Qed.
 
-(* 配套归一化：Σ_s softmax_temp(s) == 1
-   链：逐 s 乘子交换（sum_ext + real_mult_comm）→ 标量线性提取
-   （sum_linear）→ inv(Z_T)·Z_T == 1（real_inv_pos_correct）。 *)
+(* companion normalization: sum_s softmax_temp(s) == 1.
+   Chain: swap the factors termwise (sum_ext + real_mult_comm), pull the
+   scalar out by linearity (sum_linear), then inv(Z_T)*Z_T == 1
+   (real_inv_pos_correct). *)
 Theorem real_softmax_temp_normalized :
   real_eq (real_sum_over_S (fun s => gibbst_real_softmax_temp s)) real_one.
 Proof.
@@ -611,7 +616,7 @@ Proof.
                      (real_sum_over_S (fun s =>
                        real_exp_pos_fn (real_mult (real_inv_pos T T_pos) (z_logits s)))))
           real_one).
-  - (* 1. 乘子交换后线性提取 *)
+  - (* 1. factor swap, then extraction by linearity *)
     apply (real_eq_trans
             (real_sum_over_S (fun s => real_mult
                                (real_exp_pos_fn (real_mult (real_inv_pos T T_pos) (z_logits s)))
@@ -625,7 +630,7 @@ Proof.
     + apply real_sum_over_S_ext.
       intro s. apply real_mult_comm.
     + apply real_sum_over_S_linear.
-  - (* 2. inv(Z_T)·Z_T == 1 *)
+  - (* 2. inv(Z_T)*Z_T == 1 *)
     apply (real_eq_trans
             (real_mult (real_inv_pos gibbst_real_partition_function_temp gibbst_real_partition_function_temp_pos)
                        (real_sum_over_S (fun s =>
@@ -644,29 +649,32 @@ Proof.
       * apply real_inv_pos_correct.
 Qed.
 
-(* ---- Boltzmann 侧（同单位温度版结构） ---- *)
-(* Boltzmann 因子（Real 层）：e^{−e(s)/D} *)
+(* ---- the Boltzmann side (same structure as the unit-temperature version) ---- *)
+(* the Boltzmann factor (Real level): e^{-e(s)/D} *)
 Definition gibbst_real_boltzmann_factor (s : S) : Real :=
   real_exp_neg (real_mult (real_inv_pos D D_pos) (energy s)).
 
-(* 热力学配分（Real 层）：Σ_s boltzmann_factor *)
+(* the thermodynamic partition (Real level): sum_s boltzmann_factor *)
 Definition gibbst_real_Z_thermo : Real := real_sum_over_S gibbst_real_boltzmann_factor.
 
 Variable real_Z_thermo_pos : real_lt real_zero gibbst_real_Z_thermo.
 
-(* Boltzmann 分布（Real 层）：inv(Z_thermo)·factor *)
+(* the Boltzmann distribution (Real level): inv(Z_thermo)*factor *)
 Definition gibbst_real_boltzmann_dist_attn (s : S) : Real :=
   real_mult (real_inv_pos gibbst_real_Z_thermo real_Z_thermo_pos) (gibbst_real_boltzmann_factor s).
 
-(* ---- 主定理（件 1）：任意温度下 softmax == Boltzmann ----
-   前提：① 1/T == 1/D（温度统一，real_inv_pos 按位相等）
-         ② energy == −logits（逐 s）
-         ③ Z_thermo == Z_T（配分相等）
-   结论：逐 s：gibbst_real_softmax_temp s == gibbst_real_boltzmann_dist_attn s。
-   证明核（单位温度版每步对应）：
-     因子桥（real_opp_mult + 温度统一 + energy 替换 + exp 外延）
-     → 逆元统一（HZ + real_inv_pos_ext）
-     → 组装（mult 交换 + mult_compat 四槽按位）。 *)
+(* ---- main statement (member 1): softmax equals Boltzmann at any
+   temperature ----
+   premises: (i) 1/T == 1/D (the temperatures unify, pointwise equality of
+   the real_inv_pos values); (ii) energy == -logits pointwise in s;
+   (iii) Z_thermo == Z_T (equal partition functions).
+   conclusion: for every s, gibbst_real_softmax_temp s ==
+   gibbst_real_boltzmann_dist_attn s.
+   proof core (mirroring the unit-temperature version step by step):
+   the factor bridge (real_opp_mult + temperature unification + the energy
+   replacement + exp extensionality), then unification of the inverses
+   (HZ + real_inv_pos_ext), then the assembly (mult commutation + the
+   four-slot pointwise mult_compat). *)
 Theorem real_attention_is_gibbs_temp :
   (real_eq (real_inv_pos T T_pos) (real_inv_pos D D_pos)) ->
   (forall s : S, real_eq (energy s) (real_opp (z_logits s))) ->
@@ -675,34 +683,35 @@ Theorem real_attention_is_gibbs_temp :
 Proof.
   intros HDT Henergy HZ s.
   unfold gibbst_real_softmax_temp, gibbst_real_boltzmann_dist_attn, gibbst_real_boltzmann_factor, real_exp_pos_fn.
-  (* 1. 因子桥：e^{-(-z(s)/T)} == e^{-e(s)/D} *)
+  (* 1. factor bridge: e^{-(-z(s)/T)} == e^{-e(s)/D} *)
   assert (Hf : real_eq (real_exp_neg (real_opp (real_mult (real_inv_pos T T_pos) (z_logits s))))
                        (real_exp_neg (real_mult (real_inv_pos D D_pos) (energy s)))).
   {
     apply real_exp_neg_wd.
     apply (real_eq_trans _ (real_mult (real_inv_pos D D_pos) (real_opp (z_logits s))) _).
     - apply (real_eq_trans _ (real_mult (real_inv_pos T T_pos) (real_opp (z_logits s))) _).
-      + (* −(z/T) == (1/T)·(−z)（real_opp_mult） *)
+      + (* -(z/T) == (1/T)*(-z), by real_opp_mult *)
         apply real_opp_mult.
-      + (* (1/T)·(−z) == (1/D)·(−z)（温度统一 HDT） *)
+      + (* (1/T)*(-z) == (1/D)*(-z), by the temperature unification HDT *)
         apply (RealSetoid.real_eq_mult_compat_adapt
                 (real_inv_pos T T_pos) (real_inv_pos D D_pos)
                 (real_opp (z_logits s)) (real_opp (z_logits s))
                 HDT (real_eq_refl _)).
-    - (* (1/D)·(−z) == (1/D)·e（energy == −logits，对称） *)
+    - (* (1/D)*(-z) == (1/D)*e, by energy == -logits read symmetrically *)
       apply (RealSetoid.real_eq_mult_compat_adapt
               (real_inv_pos D D_pos) (real_inv_pos D D_pos)
               (real_opp (z_logits s)) (energy s)
               (real_eq_refl _) (real_eq_sym _ _ (Henergy s))).
   }
-  (* 2. 逆元统一：inv(Z_thermo) == inv(Z_T)（HZ + real_inv_pos_ext） *)
+  (* 2. unification of the inverses: inv(Z_thermo) == inv(Z_T), by
+     HZ + real_inv_pos_ext *)
   assert (Hie : real_eq (real_inv_pos gibbst_real_Z_thermo real_Z_thermo_pos)
                         (real_inv_pos gibbst_real_partition_function_temp
                                       gibbst_real_partition_function_temp_pos)).
   { apply (real_inv_pos_ext gibbst_real_Z_thermo gibbst_real_partition_function_temp
                             real_Z_thermo_pos gibbst_real_partition_function_temp_pos).
     exact HZ. }
-  (* 3. 组装（副本单位温度版第 3 步） *)
+  (* 3. assembly (step 3 of the unit-temperature copy) *)
   apply (real_eq_trans _ (real_mult (real_exp_neg (real_opp (real_mult (real_inv_pos T T_pos) (z_logits s))))
                                     (real_inv_pos gibbst_real_partition_function_temp
                                                   gibbst_real_partition_function_temp_pos)) _).

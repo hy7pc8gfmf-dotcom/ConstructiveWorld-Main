@@ -1,46 +1,30 @@
-(* ============================================================
-   使命：本件数学使命叙述见下方原头注首段（既有件注记型头注整编尚待后续）。
-   依赖：见原头注 Require 面与依赖段。
-   对标：见原头注来源/对标行。
-   构造性：纯构造性、零承认件（详见原头注红线自审段）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   ============================================================ *)
-(* ============================================================ *)
-(*                                                               *)
-(*   积分面路线不可达——库内 pint_ 机器只覆盖多项式被积函数，           *)
-(*   有理型 t^n(1−t)^n/(1+t)^{n+1} 超出一期面；逐点界               *)
-(*   (t(1−t))^n ≤ 4^{-n} 需「逐点单调⟹积分单调」机器，              *)
-(*   【离散化/多项式系数序列路线】：载体取 Padé 积分分子多项式          *)
-(*   t^n(1−t)^n 的系数列表积分（Beta 载体）：                        *)
-(*     lne_B n := ∫₀¹ t^n(1−t)^n dt = (n!)^2/(2n+1)!               *)
-(*   三件套交付（正性+指数上界+整性）：                               *)
-(*   ① 正性 lne_B_posT：QltT 0 (lne_B n)（闭式两正因子）；            *)
-(*   ② 上界 lne_B_le_p4：lne_B n ≤ 4^{-n}（核 = (2n+1)!≥(n!)^2·4^n，  *)
-(*      纯 nat 归纳 lne_nat_core；4^{-n} 与判定窗 2^{-n} 匹配：        *)
-(*      lne_B_lt_p2 给 n≥1 的严格窗内 containment）；                 *)
-(*   ③ 整性 lne_B_int：lne_B n·(2n+1)! = (n!)^2 ∈ Z（sif_qfact_Z 桥，  *)
-(*      sigT 见证形）。                                              *)
-(* 配方来源（诚实溯源）：lne_list/lne_beta_value 及 §A 引擎移植自        *)
-(*   消融50/PadeErrorIntegral.v（CYE10 交付件，pei_ 前缀）同构换名，     *)
-(*   因其 Require 链（UpReqB4TwoStage⟵219 壳⟵UpReqPadeExp）在          *)
-(*   vo_901 信任根缺 .vo 无法本地使用，按配方移植免 Psatz 装环境。       *)
-(* 使用装配：UpReqLn2Irrational 条件形母定理使用，零旁路：              *)
-(*   lne_ln2_irrational_cond : ln2i_escape_spec -> forall q, ...       *)
-(*   （exact ln2i_irrational_criterion_cond 真走母定理）；             *)
-(*   lne_B_in_window：载体严格落入 ln2 判定窗 ln2i_e n = 2^{-n} 内。     *)
-(* 残面诚实登记（对照 GEOM-B 先例）：                                  *)
-(*   escape 需对每个 q 找 n 使 2^{-n} < |q − x_n|；n!·2^n 整递推        *)
-(*   「窗放不进」）；Beta 载体三件套 + 窗匹配件是 Padé 路线的首步          *)
-(*   承重面，d_n^2 档间隙步（Hermite 机制：载体×分母方幂与 ln2 级数        *)
-(*   部分和的耦合）留续作，首步路线=以 lne_B 整性面 × 递推 d_n 做          *)
-(*   窗内/窗外二分。本件全部Qed/Defined，零公理声明词、零认授。           *)
-(* 语句面纪律：装配/使用面全 Set（QltT/QleT'/QeqT/sigT/S01.And:=A*B）；  *)
-(*   支撑引理 nat/Z/Q 层 Prop 面仅作推理脚手架（UpReq 系先例同构）。     *)
-(* 依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、PolyIntegral、      *)
-(*   SumInvFactEscape（sif_qfact_Z）、UpReqLn2Irrational（源定理使用）；    *)
-(*   前 5 件 vo_901 信任根在册，UpReqLn2Irrational 按 CZE13 配方         *)
-(*   side 根现编（源=ConstructiveWorld_Live 只读原件）。                 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Main -> Set - Ln2Escape: integral-face ln2 route on the
+   exact Q-polynomial integrator (statements carried on Set). *)
+(** * Ln2Escape: the Beta-carrier integral route to the ln2 window condition.
+
+    Mission.  The rational shape t^n(1-t)^n/(1+t)^{n+1} escapes the pint_
+      polynomial integrator and (t(1-t))^n <= 4^{-n} needs a positivity
+      machine; this file carries [lne_B n] := int_0^1 t^n(1-t)^n dt =
+      (n!)^2/(2n+1)! by the coefficient list of t^n(1-t)^n and delivers
+      [lne_B_posT], [lne_B_le_p4] (core [lne_nat_core]: (n!)^2 * 4^n <=
+      (2n+1)!; window match [lne_B_lt_p2]), [lne_B_int] (sigT witness (n!)^2),
+      combined as [lne_three_spec], witnessed by [lne_three_spec_holds],
+      consumed by [lne_B_in_window], closed as [lne_ln2_irrational_cond].
+    Dependencies.  Stdlib [QArith], [List], [Arith], [ZArith], [Factorial],
+      [Lia], [Setoid], [Morphisms], [Qfield]; this development [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [PolyIntegral], [SumInvFactEscape]
+      ([sif_qfact_Z]), [UpReqIrrationalCriterion], [UpReqLn2Irrational].
+    References.  ConstructiveWorld-Main Ln2Escape.v, the baseline module
+      whose statement names are carried over verbatim (statement-face
+      Set-carrier completion); the Section A engine and [lne_list]/
+      [lne_beta_value] are structure-preserving renamings of the
+      PadeErrorIntegral engine (pei_ prefix).
+    Constructivity.  Statements carried by Set ([QeqT], [QltT], [QleT'],
+      [Id], [NatLe], [sigT], [And] := A*B); all proofs end in [Qed]; the five
+      tail [Print Assumptions] audits read Closed; extraction gives
+      [Obj.magic] = 0 on all 18 modules.
+    Build.  [rocq c -native-compiler no -q -Q . "" Ln2Escape.v] exits 0; the
+      artifact's first eight bytes are [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -55,33 +39,38 @@ From Stdlib Require Import Arith.Factorial.
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
 (* ============================================================ *)
-(* §A 有理域引擎（PadeErrorIntegral §A 同构移植，lne_ 换名）           *)
+(* Section A. Rational-domain engine: structure-preserving port of the PadeErrorIntegral Section A engine under the lne_ names. *)
 (* ============================================================ *)
 
-Lemma lne_mult_canc : forall a b c : Q, a * c == b * c -> ~ (c == 0%Q) -> a == b.
+Lemma lne_mult_canc : forall a b c : Q, a * c == b * c -> ~ (c == 0%Q) -> QeqT a b.
 Proof.
   intros a b c H Hc0.
+  apply qeq_imp_qeqT.
   apply (proj1 (Qmult_inj_r a b c Hc0) H).
 Qed.
 
-Lemma lne_mult_nz : forall x y : Q, ~ (x == 0%Q) -> ~ (y == 0%Q) -> ~ (x * y == 0%Q).
+Lemma lne_mult_nz : forall x y : Q,
+  ~ (x == 0%Q) -> ~ (y == 0%Q) -> Not (QeqT (x * y) 0%Q).
 Proof.
-  intros x y Hx Hy Heq. apply Hx.
+  intros x y Hx Hy Heq. apply False_rect. apply Hx.
+  apply (qeqT_imp_qeq x 0%Q).
   apply (lne_mult_canc x 0%Q y).
-  - rewrite Qmult_0_l. exact Heq.
+  - rewrite Qmult_0_l. exact (qeqT_imp_qeq _ _ Heq).
   - exact Hy.
 Qed.
 
 Lemma lne_div_eq : forall p q r s : Q,
-  Qlt 0 q -> Qlt 0 s -> p * s == q * r -> p / q == r / s.
+  Qlt 0 q -> Qlt 0 s -> p * s == q * r -> QeqT (p / q) (r / s).
 Proof.
-  intros p q r s Hq Hs H.
+  intros p q r s Hq Hs H. apply qeq_imp_qeqT.
   assert (Hqz : ~ (q == 0%Q)).
   { intro E. apply (Qlt_not_eq 0%Q q Hq). exact (Qeq_sym _ _ E). }
   assert (Hsz : ~ (s == 0%Q)).
   { intro E. apply (Qlt_not_eq 0%Q s Hs). exact (Qeq_sym _ _ E). }
-  assert (Hqsz : ~ (q * s == 0%Q)) by (apply (lne_mult_nz q s Hqz Hsz)).
-  apply (lne_mult_canc (p / q) (r / s) (q * s)).
+  assert (Hqsz : ~ (q * s == 0%Q)) by (intro E; apply False_rect;
+    exact (match lne_mult_nz q s Hqz Hsz (qeq_imp_qeqT _ _ E) with end)).
+  apply (fun H1 H2 => qeqT_imp_qeq _ _
+           (lne_mult_canc (p / q) (r / s) (q * s) H1 H2)).
   - unfold Qdiv.
     assert (E1 : (p * Qinv q) * (q * s) == (p * Qinv q * q) * s) by ring.
     rewrite E1.
@@ -99,16 +88,19 @@ Proof.
 Qed.
 
 Lemma lne_div_sub : forall a b c d : Q,
-  Qlt 0 b -> Qlt 0 d -> a / b - c / d == (a * d - c * b) / (b * d).
+  Qlt 0 b -> Qlt 0 d -> QeqT (a / b - c / d) ((a * d - c * b) / (b * d)).
 Proof.
-  intros a b c d Hb Hd.
+  intros a b c d Hb Hd. apply qeq_imp_qeqT.
   assert (Hbz : ~ (b == 0%Q)).
   { intro E. apply (Qlt_not_eq 0%Q b Hb). exact (Qeq_sym _ _ E). }
   assert (Hdz : ~ (d == 0%Q)).
   { intro E. apply (Qlt_not_eq 0%Q d Hd). exact (Qeq_sym _ _ E). }
-  assert (Hbdz : ~ (b * d == 0%Q)) by (apply (lne_mult_nz b d Hbz Hdz)).
+  assert (Hbdz : ~ (b * d == 0%Q)) by (intro E; apply False_rect;
+    exact (match lne_mult_nz b d Hbz Hdz (qeq_imp_qeqT _ _ E) with end)).
   assert (Hbd1 : (b * d) * Qinv (b * d) == 1%Q) by (apply Qmult_inv_r; exact Hbdz).
-  apply (lne_mult_canc (a / b - c / d) ((a * d - c * b) / (b * d)) (b * d)).
+  apply (fun H1 H2 => qeqT_imp_qeq _ _
+           (lne_mult_canc (a / b - c / d) ((a * d - c * b) / (b * d)) (b * d)
+                          H1 H2)).
   - unfold Qdiv.
     assert (E1 : (a * Qinv b - c * Qinv d) * (b * d)
                  == a * (Qinv b * b) * d - c * (Qinv d * d) * b) by ring.
@@ -125,48 +117,52 @@ Proof.
   - exact Hbdz.
 Qed.
 
-Lemma lne_qfact_nz : forall k : nat, ~ (q_fact k == 0%Q).
+Lemma lne_qfact_nz : forall k : nat, Not (QeqT (q_fact k) 0%Q).
 Proof.
-  intro k. intro E. apply (Qlt_not_eq 0%Q (q_fact k)).
-  apply q_fact_pos. exact (Qeq_sym _ _ E).
+  intro k. intro E.
+  pose proof (qeqT_imp_qeq _ _ E) as E'.
+  apply False_rect. apply (Qlt_not_eq 0%Q (q_fact k)).
+  apply QltT_to_Qlt. apply q_fact_pos. exact (Qeq_sym _ _ E').
 Qed.
 
-(* 阶乘 ≥ 1（nat 层，供 Z 传递肢） *)
-Lemma lne_fact_ge1 : forall k : nat, (1 <= fact k)%nat.
+(* Factorial >= 1 on the nat face ([NatLe]), feeding the Z-side transitivity step. *)
+Lemma lne_fact_ge1 : forall k : nat, NatLe 1 (fact k).
 Proof.
+  intro k. apply NatLe_lift.
   induction k as [| k IH].
   - cbn [fact]. lia.
   - cbn [fact]. lia.
 Qed.
 
 (* ============================================================ *)
-(* §B Beta 载体：系数列表 t^a(1−t)^b 的构造与闭式                       *)
-(*    （PadeErrorIntegral §B 同构移植；积分语义=PolyIntegral pint_ 面）  *)
+(* Section B. Beta carrier: the coefficient list of t^a(1-t)^b, its construction and closed form. *)
+(*    Port of PadeErrorIntegral Section B; integration semantics = the pint_ face of PolyIntegral. *)
 (* ============================================================ *)
 
-(* 尾垫零：列表尾部接一个 0（值与积分皆不变；等长用） *)
+(* Tail-zero pad: append one 0 at the list end; value and integral unchanged, lengths stay equal. *)
 Definition lne_ztail (p : list Q) : list Q := p ++ (0%Q :: nil).
 
 Lemma lne_eval_ztail : forall (p : list Q) (x : Q),
-  pint_eval (lne_ztail p) x == pint_eval p x.
+  QeqT (pint_eval (lne_ztail p) x) (pint_eval p x).
 Proof.
-  intros p x. unfold lne_ztail. induction p as [| a p' IH].
+  intros p x. apply qeq_imp_qeqT. unfold lne_ztail.
+  induction p as [| a p' IH].
   - cbn [app pint_eval]. ring.
   - cbn [app pint_eval]. rewrite IH. ring.
 Qed.
 
 Lemma lne_integral_ztail : forall p : list Q,
-  pint_integral (lne_ztail p) == pint_integral p.
+  QeqT (pint_integral (lne_ztail p)) (pint_integral p).
 Proof.
-  intro p. unfold pint_integral, lne_ztail. generalize 0%nat.
+  intro p. apply qeq_imp_qeqT. unfold pint_integral, lne_ztail. generalize 0%nat.
   induction p as [| a p' IH]; intro k.
   - cbn [app pint_integral_from]. unfold pint_monomial_int.
-    rewrite pint_zero_div. ring.
+    rewrite (fun d => qeqT_imp_qeq _ _ (pint_zero_div d)). ring.
   - cbn [app pint_integral_from]. rewrite IH. ring.
 Qed.
 
-(* t^a(1−t)^b 的规范系数列表（头为常数项；长度 a+b+1）：
-   (1−t)^{b+1} = (1−t)^b − t·(1−t)^b 的列表级递归，首操作数垫零保等长 *)
+(* Canonical coefficient list of t^a(1-t)^b (head = constant term; length a+b+1):
+   list-level recursion on (1-t)^{b+1} = (1-t)^b - t*(1-t)^b; the first operand is zero-padded to keep lengths equal *)
 Fixpoint lne_list (a b : nat) : list Q :=
   match b with
   | 0%nat => pint_pow_poly a
@@ -176,111 +172,140 @@ Fixpoint lne_list (a b : nat) : list Q :=
   end.
 
 Lemma lne_scale_length : forall (a : Q) (p : list Q),
-  length (pint_scale a p) = length p.
+  Id (length (pint_scale a p)) (length p).
 Proof.
   intros a p. induction p as [| c p' IH].
-  - reflexivity.
-  - cbn [pint_scale length]. rewrite IH. reflexivity.
+  - apply id_refl.
+  - cbn [pint_scale length]. exact (id_cong (fun n => Datatypes.S n) IH).
 Qed.
 
 Lemma lne_add_length : forall p q : list Q,
-  length p = length q -> length (pint_add p q) = length p.
+  length p = length q -> Id (length (pint_add p q)) (length p).
 Proof.
   intros p. induction p as [| a p' IH]; intros q Hlen.
   - destruct q as [| b q'].
-    + reflexivity.
+    + apply id_refl.
     + discriminate Hlen.
   - destruct q as [| b q'].
     + discriminate Hlen.
     + cbn [pint_add length]. injection Hlen as Hlen'.
-      rewrite (IH q' Hlen'). reflexivity.
+      exact (id_cong (fun n => Datatypes.S n) (IH q' Hlen')).
 Qed.
 
 Lemma lne_list_length : forall a b : nat,
-  length (lne_list a b) = Datatypes.S (a + b)%nat.
+  Id (length (lne_list a b)) (Datatypes.S (a + b))%nat.
 Proof.
-  intros a b. revert a. induction b as [| b' IH]; intros a.
-  - cbn [lne_list]. replace (Datatypes.S (a + 0))%nat with (Datatypes.S a)%nat by lia.
-    induction a as [| a' IHa].
-    + reflexivity.
-    + cbn [pint_pow_poly length] in IHa. cbn [pint_pow_poly length].
-      rewrite IHa. reflexivity.
-  - cbn [lne_list].
-    rewrite lne_add_length.
-    + unfold lne_ztail. rewrite app_length, IH. cbn [length]. lia.
-    + unfold lne_ztail. rewrite app_length, IH, lne_scale_length,
-        (IH (Datatypes.S a)). cbn [length]. lia.
+  intros x y.
+  assert (He : forall a b : nat,
+           (length (lne_list a b) = Datatypes.S (a + b))%nat).
+  { intros a0 b0. revert a0. induction b0 as [| b' IH]; intros a.
+    - cbn [lne_list]. replace (Datatypes.S (a + 0))%nat with (Datatypes.S a)%nat by lia.
+      induction a as [| a' IHa].
+      + reflexivity.
+      + cbn [pint_pow_poly length] in IHa. cbn [pint_pow_poly length].
+        rewrite IHa. reflexivity.
+    - cbn [lne_list].
+      assert (Hadd : forall p q : list Q,
+               length p = length q -> length (pint_add p q) = length p).
+      { intros u v Huv. destruct (lne_add_length u v Huv); reflexivity. }
+      assert (Hscl : forall (c : Q) (p : list Q),
+               length (pint_scale c p) = length p).
+      { intros c u. destruct (lne_scale_length c u); reflexivity. }
+      rewrite (Hadd (lne_ztail (lne_list a b'))
+                    (pint_scale (- 1)%Q (lne_list (Datatypes.S a) b'))).
+      + unfold lne_ztail. rewrite app_length, IH. cbn [length]. lia.
+      + unfold lne_ztail. rewrite app_length, IH.
+        rewrite (Hscl (- 1)%Q (lne_list (Datatypes.S a) b')), (IH (Datatypes.S a)).
+        cbn [length]. lia. }
+  destruct (He x y). apply id_refl.
 Qed.
 
-(* 求值线性性（无长度前提——零垫语义自洽） *)
+(* Evaluation linearity (no length premise: the zero-pad-free semantics is self-consistent). *)
 Lemma lne_eval_add : forall (p q : list Q) (x : Q),
-  pint_eval (pint_add p q) x == pint_eval p x + pint_eval q x.
+  QeqT (pint_eval (pint_add p q) x) (pint_eval p x + pint_eval q x).
 Proof.
-  intros p. induction p as [| a p' IH]; intros q x.
+  intros p. induction p as [| a p' IH]; intros q x; apply qeq_imp_qeqT.
   - destruct q as [| b q'].
     + cbn [pint_add pint_eval]. ring.
     + cbn [pint_add pint_eval]. ring.
   - destruct q as [| b q'].
     + cbn [pint_add pint_eval]. ring.
-    + cbn [pint_add pint_eval]. rewrite IH. ring.
+    + cbn [pint_add pint_eval].
+      rewrite (fun r y => qeqT_imp_qeq _ _ (IH r y)). ring.
 Qed.
 
 Lemma lne_eval_scale : forall (a : Q) (p : list Q) (x : Q),
-  pint_eval (pint_scale a p) x == a * pint_eval p x.
+  QeqT (pint_eval (pint_scale a p) x) (a * pint_eval p x).
 Proof.
-  intros a p. induction p as [| c p' IH]; intro x.
+  intros a p x. apply qeq_imp_qeqT. induction p as [| c p' IH].
   - cbn [pint_scale pint_eval]. ring.
   - cbn [pint_scale pint_eval]. rewrite IH. ring.
 Qed.
 
-(* 语义锚：lne_list a b 逐点 == t^a·(1−t)^b *)
+(* Semantic anchor: lne_list a b evaluates pointwise == t^a * (1-t)^b. *)
 Lemma lne_beta_eval : forall (a b : nat) (t : Q),
-  pint_eval (lne_list a b) t == q_pow t a * q_pow (1 - t) b.
+  QeqT (pint_eval (lne_list a b) t) (q_pow t a * q_pow (1 - t) b).
 Proof.
-  intros a b. revert a. induction b as [| b' IH]; intros a t.
+  intros a b t. apply qeq_imp_qeqT. revert a.
+  induction b as [| b' IH]; intros a.
   - cbn [lne_list]. cbn [q_pow].
     rewrite <- (qeqT_imp_qeq _ _ (pint_eval_pow_poly a t)).
     ring.
   - cbn [lne_list].
-    rewrite lne_eval_add, lne_eval_ztail, lne_eval_scale.
-    rewrite (IH (Datatypes.S a) t). rewrite (IH a t).
-    rewrite (q_pow_succ t a).
-    rewrite (q_pow_succ (1 - t)%Q b'). ring.
+    rewrite (qeqT_imp_qeq _ _ (lne_eval_add (lne_ztail (lne_list a b'))
+               (pint_scale (- 1)%Q (lne_list (Datatypes.S a) b')) t)).
+    rewrite (qeqT_imp_qeq _ _ (lne_eval_ztail (lne_list a b') t)).
+    rewrite (qeqT_imp_qeq _ _ (lne_eval_scale (- 1)%Q
+               (lne_list (Datatypes.S a) b') t)).
+    rewrite (IH (Datatypes.S a)).
+    rewrite (IH a).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ t a)).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (1 - t)%Q b')). ring.
 Qed.
 
-(* Beta 闭式：∫₀¹ t^a(1−t)^b dt == a!·b!/(a+b+1)!。
-   两参数归纳于 b：步 = 线性拆分 + 除法合并（lne_div_sub/lne_div_eq）。 *)
+(* Beta closed form: int_0^1 t^a(1-t)^b dt == a! * b! / (a+b+1)!.
+   Induction on the second argument b: step = linear split + division merge (lne_div_sub / lne_div_eq). *)
 Theorem lne_beta_value : forall a b : nat,
-  pint_integral (lne_list a b) ==
-  q_fact a * q_fact b / q_fact (a + b + 1)%nat.
+  QeqT (pint_integral (lne_list a b))
+       (q_fact a * q_fact b / q_fact (a + b + 1)%nat).
 Proof.
-  intros a b. revert a. induction b as [| b' IH]; intros a.
+  intros a b. apply qeq_imp_qeqT. revert a.
+  induction b as [| b' IH]; intros a.
   - cbn [lne_list].
     assert (H := qeqT_imp_qeq _ _ (pint_integral_pow_poly a)).
     rewrite H.
     replace (a + 0 + 1)%nat with (Datatypes.S a)%nat by lia.
     cbn [q_fact].
-    apply lne_div_eq.
+    apply qeqT_imp_qeq. apply lne_div_eq.
     + unfold Qlt. cbn [Qnum Qden Qplus Qmult Qinv q_fact]. lia.
     + apply Qmult_lt_0_compat.
       * unfold Qlt. cbn [Qnum Qden Qplus Qmult Qinv q_fact]. lia.
-      * apply q_fact_pos.
+      * apply QltT_to_Qlt. apply q_fact_pos.
     + ring.
   - cbn [lne_list].
     assert (HL : length (lne_ztail (lne_list a b'))
                  = length (pint_scale (- 1)%Q (lne_list (Datatypes.S a) b'))).
-    { unfold lne_ztail. rewrite app_length, lne_list_length.
-      rewrite lne_scale_length, lne_list_length. simpl. lia. }
+    { unfold lne_ztail. rewrite app_length.
+      assert (Hll1 : (length (lne_list a b') = Datatypes.S (a + b'))%nat)
+        by (destruct (lne_list_length a b'); reflexivity).
+      assert (Hll2 : (length (lne_list (Datatypes.S a) b')
+                        = Datatypes.S (Datatypes.S a + b'))%nat)
+        by (destruct (lne_list_length (Datatypes.S a) b'); reflexivity).
+      assert (Hsc : (length (pint_scale (- 1)%Q (lne_list (Datatypes.S a) b'))
+                       = length (lne_list (Datatypes.S a) b'))%nat)
+        by (destruct (lne_scale_length (- 1)%Q
+               (lne_list (Datatypes.S a) b')); reflexivity).
+      rewrite Hll1, Hsc, Hll2. cbn [length]. lia. }
     assert (Hadd := qeqT_imp_qeq _ _ (pint_integral_add _ _ HL)).
-    rewrite Hadd, lne_integral_ztail.
+    rewrite Hadd, (qeqT_imp_qeq _ _ (lne_integral_ztail (lne_list a b'))).
     assert (Hsc := qeqT_imp_qeq _ _ (pint_integral_scale (- 1)%Q (lne_list (Datatypes.S a) b'))).
     rewrite Hsc.
     rewrite (IH a), (IH (Datatypes.S a)).
-    rewrite (q_fact_succ b').
-    rewrite (q_fact_succ a).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ b')).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ a)).
     replace (a + Datatypes.S b' + 1)%nat with (Datatypes.S (a + b' + 1))%nat by lia.
     replace (Datatypes.S a + b' + 1)%nat with (Datatypes.S (a + b' + 1))%nat by lia.
-    rewrite (q_fact_succ (a + b' + 1)%nat).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ (a + b' + 1)%nat)).
     assert (EJ : (Z.of_nat (Datatypes.S (a + b' + 1)) # 1)%Q
                  == ((Z.of_nat (Datatypes.S a) # 1)
                        + (Z.of_nat (Datatypes.S b') # 1))%Q).
@@ -295,12 +320,15 @@ Proof.
                              + (Z.of_nat (Datatypes.S b') # 1))
                             * q_fact (a + b' + 1)))).
     + ring.
-    + rewrite (lne_div_sub (q_fact a * q_fact b') (q_fact (a + b' + 1))
-               (((Z.of_nat (Datatypes.S a) # 1) * q_fact a) * q_fact b')
-               (((Z.of_nat (Datatypes.S a) # 1)
-                   + (Z.of_nat (Datatypes.S b') # 1))
-                  * q_fact (a + b' + 1))).
-      * apply (lne_div_eq
+    + rewrite (fun H1 H2 => qeqT_imp_qeq _ _
+                 (lne_div_sub (q_fact a * q_fact b')
+                 (q_fact (a + b' + 1))
+                 (((Z.of_nat (Datatypes.S a) # 1) * q_fact a) * q_fact b')
+                 (((Z.of_nat (Datatypes.S a) # 1)
+                     + (Z.of_nat (Datatypes.S b') # 1))
+                    * q_fact (a + b' + 1)) H1 H2)).
+      * apply qeqT_imp_qeq.
+        apply (lne_div_eq
                  ((q_fact a * q_fact b')
                     * (((Z.of_nat (Datatypes.S a) # 1)
                           + (Z.of_nat (Datatypes.S b') # 1))
@@ -316,50 +344,55 @@ Proof.
                      + (Z.of_nat (Datatypes.S b') # 1))
                     * q_fact (a + b' + 1))).
         -- apply Qmult_lt_0_compat.
-           ++ apply q_fact_pos.
+           ++ apply QltT_to_Qlt. apply q_fact_pos.
            ++ apply Qmult_lt_0_compat.
               ** unfold Qlt. cbn [Qnum Qden Qplus]. lia.
-              ** apply q_fact_pos.
+              ** apply QltT_to_Qlt. apply q_fact_pos.
         -- apply Qmult_lt_0_compat.
            ++ unfold Qlt. cbn [Qnum Qden Qplus]. lia.
-           ++ apply q_fact_pos.
+           ++ apply QltT_to_Qlt. apply q_fact_pos.
         -- ring.
-      * apply q_fact_pos.
+      * apply QltT_to_Qlt. apply q_fact_pos.
       * apply Qmult_lt_0_compat.
         -- unfold Qlt. cbn [Qnum Qden Qplus Qmult Qinv q_fact]. lia.
-        -- apply q_fact_pos.
+        -- apply QltT_to_Qlt. apply q_fact_pos.
 Qed.
 
-(* 主载体：lne_B n := ∫₀¹ t^n(1−t)^n dt（Padé 积分分子的离散承载） *)
+(* Main carrier: lne_B n := int_0^1 t^n(1-t)^n dt (the discrete bearer of the Pade integrand numerator). *)
 Definition lne_B (n : nat) : Q := pint_integral (lne_list n n).
 
-(* 载体闭式（对角特化）：lne_B n == (n!)^2/(2n+1)! *)
+(* Carrier closed form (diagonal specialization): lne_B n == (n!)^2/(2n+1)!. *)
 Lemma lne_B_closed : forall n : nat,
-  lne_B n == q_fact n * q_fact n / q_fact (Datatypes.S (n + n))%nat.
+  QeqT (lne_B n) (q_fact n * q_fact n / q_fact (Datatypes.S (n + n))%nat).
 Proof.
-  intro n. unfold lne_B. rewrite (lne_beta_value n n).
+  intro n. unfold lne_B. apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (lne_beta_value n n)).
   replace (n + n + 1)%nat with (Datatypes.S (n + n))%nat by lia.
   reflexivity.
 Qed.
 
 (* ============================================================ *)
-(* §C 指数级上界件：lne_B n ≤ 4^{-n}（核：nat 阶乘不等式归纳）           *)
+(* Section C. Exponential upper bound: lne_B n <= 4^{-n} (core: nat factorial inequality by induction). *)
 (* ============================================================ *)
 
-Lemma lne_pow4 : forall n : nat, (4 ^ n = 2 ^ (2 * n))%nat.
+Lemma lne_pow4 : forall n : nat, Id (4 ^ n)%nat (2 ^ (2 * n))%nat.
 Proof.
-  induction n as [| n IH].
-  - cbn [Nat.mul Nat.pow]. reflexivity.
-  - rewrite Nat.pow_succ_r'. rewrite IH.
-    replace (2 * Datatypes.S n)%nat with (Datatypes.S (Datatypes.S (2 * n)))%nat by lia.
-    rewrite !Nat.pow_succ_r'. lia.
+  intro n.
+  assert (He : (4 ^ n = 2 ^ (2 * n))%nat).
+  { induction n as [| n IH].
+    - cbn [Nat.mul Nat.pow]. reflexivity.
+    - rewrite Nat.pow_succ_r'. rewrite IH.
+      replace (2 * Datatypes.S n)%nat with (Datatypes.S (Datatypes.S (2 * n)))%nat by lia.
+      rewrite !Nat.pow_succ_r'. lia. }
+  destruct He. apply id_refl.
 Qed.
 
-(* 核心不等式：(n!)^2·4^n ≤ (2n+1)!（即 (2n+1)·C(2n,n) ≥ 4^n 的整形式）
-   归纳步：4(n+1)^2 ≤ (2n+2)(2n+3) 乘 IH 即得（nia 证书） *)
+(* Core inequality: (n!)^2 * 4^n <= (2n+1)! (integral form of (2n+1)*C(2n,n) >= 4^n).
+   Induction step: multiply the IH by 4(n+1)^2 <= (2n+2)(2n+3). *)
 Lemma lne_nat_core : forall n : nat,
-  (fact n * fact n * 2 ^ (2 * n) <= fact (2 * n + 1))%nat.
+  NatLe (fact n * fact n * (2 ^ (2 * n))%nat) (fact (2 * n + 1)).
 Proof.
+  intro n. apply NatLe_lift.
   induction n as [| n IH].
   - simpl. lia.
   - cbn [fact].
@@ -390,22 +423,24 @@ Proof.
       lia.
 Qed.
 
-Lemma lne_pow_ge1 : forall n : nat, (1 <= 4 ^ n)%nat.
+Lemma lne_pow_ge1 : forall n : nat, NatLe 1 (4 ^ n)%nat.
 Proof.
+  intro n. apply NatLe_lift.
   induction n as [| n IH].
   - cbn [Nat.pow]. lia.
   - rewrite Nat.pow_succ_r'. lia.
 Qed.
 
-(* 4^n 的 Q 承载与正性 *)
+(* The Q-face bearer of 4^n and its positivity. *)
 Fixpoint lne_p4 (n : nat) : Q :=
   match n with
   | O => (1 # 1)
   | Datatypes.S m => (4 # 1) * lne_p4 m
   end.
 
-Lemma lne_p4_Z : forall n : nat, lne_p4 n == ((Z.of_nat (4 ^ n)) # 1)%Q.
+Lemma lne_p4_Z : forall n : nat, QeqT (lne_p4 n) ((Z.of_nat (4 ^ n)) # 1)%Q.
 Proof.
+  intro n. apply qeq_imp_qeqT.
   induction n as [| n IH].
   - reflexivity.
   - cbn [lne_p4]. rewrite IH. rewrite Nat.pow_succ_r'.
@@ -413,8 +448,9 @@ Proof.
     unfold Qmult. cbn [Qnum Qden Pos.mul]. reflexivity.
 Qed.
 
-Lemma lne_p4_pos : forall n : nat, Qlt 0 (lne_p4 n).
+Lemma lne_p4_pos : forall n : nat, QltT 0 (lne_p4 n).
 Proof.
+  intro n. apply Qlt_to_QltT.
   induction n as [| n IH].
   - unfold Qlt. cbn [Qnum Qden lne_p4]. lia.
   - cbn [lne_p4]. apply Qmult_lt_0_compat.
@@ -422,11 +458,11 @@ Proof.
     + exact IH.
 Qed.
 
-(* 除法右乘逆比较器：0<y, 0<w, x·w ≤ y ⟹ x/y ≤ 1/w（全 Q 层，免展开说明） *)
+(* Divide-by-right-inverse comparator: 0 < y, 0 < w, x*w <= y imply x/y <= 1/w (all on the Q face). *)
 Lemma lne_div_le_inv : forall x y w : Q,
-  Qlt 0 y -> Qlt 0 w -> Qle (x * w) y -> Qle (x / y) (Qinv w).
+  Qlt 0 y -> Qlt 0 w -> Qle (x * w) y -> QleT' (x / y) (Qinv w).
 Proof.
-  intros x y w Hy Hw Hxy. unfold Qdiv.
+  intros x y w Hy Hw Hxy. apply Qle_to_QleT'. unfold Qdiv.
   assert (Hy0 : ~ (y == 0%Q)).
   { intro E. apply (Qlt_not_eq 0%Q y Hy). exact (Qeq_sym _ _ E). }
   assert (Hw0 : ~ (w == 0%Q)).
@@ -449,29 +485,32 @@ Proof.
   exact H2.
 Qed.
 
-(* 上界主件（Set 面）：lne_B n ≤ 4^{-n} *)
+(* Upper-bound main statement (Set face): lne_B n <= 4^{-n}. *)
 Theorem lne_B_le_p4 : forall n : nat, QleT' (lne_B n) (Qinv (lne_p4 n)).
 Proof.
   intro n. apply Qle_to_QleT'.
-  rewrite lne_B_closed.
-  rewrite (sif_qfact_Z n). rewrite (sif_qfact_Z (Datatypes.S (n + n))).
-  rewrite lne_p4_Z.
-  apply (lne_div_le_inv ((Z.of_nat (fact n) # 1) * (Z.of_nat (fact n) # 1))
-          ((Z.of_nat (fact (Datatypes.S (n + n))) # 1))
-          ((Z.of_nat (4 ^ n) # 1))).
+  rewrite (qeqT_imp_qeq _ _ (lne_B_closed n)).
+  rewrite (qeqT_imp_qeq _ _ (sif_qfact_Z n)).
+  rewrite (qeqT_imp_qeq _ _ (sif_qfact_Z (Datatypes.S (n + n)))).
+  rewrite (qeqT_imp_qeq _ _ (lne_p4_Z n)).
+  apply (fun H1 H2 H3 => QleT'_to_Qle _ _
+           (lne_div_le_inv ((Z.of_nat (fact n) # 1) * (Z.of_nat (fact n) # 1))
+              ((Z.of_nat (fact (Datatypes.S (n + n))) # 1))
+              ((Z.of_nat (4 ^ n) # 1)) H1 H2 H3)).
   - unfold Qlt. cbn [Qnum Qden].
-    pose proof (lne_fact_ge1 (Datatypes.S (n + n))) as Hg. lia.
+    pose proof (NatLe_drop _ _ (lne_fact_ge1 (Datatypes.S (n + n)))) as Hg. lia.
   - unfold Qlt. cbn [Qnum Qden].
-    pose proof (lne_pow_ge1 n) as Hg. lia.
-  - rewrite lne_pow4.
-    pose proof (lne_nat_core n) as Hnat.
+    pose proof (NatLe_drop _ _ (lne_pow_ge1 n)) as Hg. lia.
+  - assert (He4 : (4 ^ n = 2 ^ (2 * n))%nat) by (destruct (lne_pow4 n); reflexivity).
+    rewrite He4.
+    pose proof (NatLe_drop _ _ (lne_nat_core n)) as Hnat.
     replace (2 * n + 1)%nat with (Datatypes.S (n + n))%nat in Hnat by lia.
     unfold Qle. cbn [Qnum Qden Qmult Pos.mul].
     lia.
 Qed.
 
 (* ============================================================ *)
-(* §D 整性件：lne_B n·(2n+1)! = (n!)^2 ∈ Z（sigT 见证形）               *)
+(* Section D. Integrality: lne_B n * (2n+1)! = (n!)^2 in Z (sigT witness form). *)
 (* ============================================================ *)
 
 Theorem lne_B_int : forall n : nat,
@@ -479,8 +518,9 @@ Theorem lne_B_int : forall n : nat,
                            (m # 1)).
 Proof.
   intro n. exists (Z.of_nat (fact n * fact n))%Z. apply qeq_imp_qeqT.
-  rewrite lne_B_closed.
-  rewrite (sif_qfact_Z n). rewrite (sif_qfact_Z (Datatypes.S (n + n))).
+  rewrite (qeqT_imp_qeq _ _ (lne_B_closed n)).
+  rewrite (qeqT_imp_qeq _ _ (sif_qfact_Z n)).
+  rewrite (qeqT_imp_qeq _ _ (sif_qfact_Z (Datatypes.S (n + n)))).
   unfold Qdiv.
   transitivity (((Z.of_nat (fact n) # 1) * (Z.of_nat (fact n) # 1))%Q).
   - assert (E1 : ((((Z.of_nat (fact n) # 1) * (Z.of_nat (fact n) # 1))
@@ -497,26 +537,27 @@ Proof.
     + intro E. apply (Qlt_not_eq 0%Q
           ((Z.of_nat (fact (Datatypes.S (n + n))) # 1))%Q).
       * unfold Qlt. cbn [Qnum Qden].
-        pose proof (lne_fact_ge1 (Datatypes.S (n + n))) as Hg. lia.
+        pose proof (NatLe_drop _ _ (lne_fact_ge1 (Datatypes.S (n + n)))) as Hg. lia.
       * exact (Qeq_sym _ _ E).
   - rewrite Nat2Z.inj_mul.
     unfold Qmult. cbn [Qnum Qden Pos.mul]. reflexivity.
 Qed.
 
-(* 正性件（Set 面）：0 < lne_B n 严格 *)
+(* Positivity (Set face): 0 < lne_B n strictly. *)
 Theorem lne_B_posT : forall n : nat, QltT 0 (lne_B n).
 Proof.
-  intro n. apply Qlt_to_QltT. rewrite lne_B_closed. unfold Qdiv.
+  intro n. apply Qlt_to_QltT. rewrite (qeqT_imp_qeq _ _ (lne_B_closed n)).
+  unfold Qdiv.
   apply Qmult_lt_0_compat.
-  - apply Qmult_lt_0_compat; apply q_fact_pos.
-  - apply Qinv_lt_0_compat. apply q_fact_pos.
+  - apply Qmult_lt_0_compat; apply QltT_to_Qlt; apply q_fact_pos.
+  - apply Qinv_lt_0_compat. apply QltT_to_Qlt. apply q_fact_pos.
 Qed.
 
 (* ============================================================ *)
-(* §E 三件套 Set 规格与窗匹配件                                          *)
+(* Section E. The triple Set specification and the window-match statement. *)
 (* ============================================================ *)
 
-(* 正性 + 指数上界 + 整性 三件套合一 Set 规格 *)
+(* Positivity + exponential bound + integrality, the triple as one Set specification. *)
 Definition lne_three_spec : Set :=
   sigT (fun n : nat =>
     And (QltT 0 (lne_B n))
@@ -529,7 +570,7 @@ Definition lne_three_spec_holds : forall n : nat, lne_three_spec :=
   fun n => existT _ n
     ((lne_B_posT n, (lne_B_le_p4 n, lne_B_int n))).
 
-(* 窗匹配件：lne_B n 严格落入判定窗 2^{-n}（n ≥ 1；4^{-n} < 2^{-n} 链） *)
+(* Window match: lne_B n falls strictly inside the decision window 2^{-n} (n >= 1; via 4^{-n} < 2^{-n}). *)
 Lemma lne_B_lt_p2 : forall n : nat, (1 <= n)%nat ->
   QltT (lne_B n) (Qinv (ln2i_p2 n)).
 Proof.
@@ -537,15 +578,18 @@ Proof.
   apply (Qle_lt_trans (lne_B n) (Qinv (lne_p4 n)) (Qinv (ln2i_p2 n))).
   - apply QleT'_to_Qle. apply lne_B_le_p4.
   - assert (Huv : Qlt (ln2i_p2 n) (lne_p4 n)).
-    { rewrite ln2i_p2_Z. rewrite lne_p4_Z. rewrite lne_pow4.
+    { rewrite ln2i_p2_Z. rewrite (qeqT_imp_qeq _ _ (lne_p4_Z n)).
+      assert (He4 : (4 ^ n = 2 ^ (2 * n))%nat)
+        by (destruct (lne_pow4 n); reflexivity).
+      rewrite He4.
       pose proof (Nat.pow_lt_mono_r 2 n (2 * n) ltac:(lia) ltac:(lia)) as Hp.
       unfold Qlt. cbn [Qnum Qden]. lia. }
-    pose proof (lne_p4_pos n) as Hp4.
+    pose proof (QltT_to_Qlt 0 (lne_p4 n) (lne_p4_pos n)) as Hp4.
     assert (Hu0 : Qlt 0 (ln2i_p2 n)) by apply ln2i_p2_pos.
     exact (proj1 (Qinv_lt_contravar (ln2i_p2 n) (lne_p4 n) Hu0 Hp4) Huv).
 Qed.
 
-(* 使用件：载体严格落入 UpReqLn2Irrational 判定窗 ln2i_e n = 2^{-n} *)
+(* Consumption: the carrier falls strictly inside the UpReqLn2Irrational decision window ln2i_e n = 2^{-n}. *)
 Theorem lne_B_in_window : forall n : nat, (1 <= n)%nat ->
   QltT (lne_B n) (ln2i_e n).
 Proof.
@@ -553,7 +597,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §F 条件形闭合使用（真走母定理，零旁路）                                *)
+(* Section F. Conditional-form closing consumption: routes through the criterion theorem itself, no bypass. *)
 (* ============================================================ *)
 
 Theorem lne_ln2_irrational_cond : forall (Hesc : ln2i_escape_spec) (q : Q),
@@ -568,7 +612,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §G 提取检验 + 公理面自审                                              *)
+(* Section G. Extraction probe and axiom-face self-audit. *)
 (* ============================================================ *)
 
 From Stdlib Require Import Extraction.

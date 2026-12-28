@@ -1,34 +1,25 @@
-(* sl12_constants.v - verified Gantumur constants for the SL12 slots.
-   Ticket: SL12 ticket 1a first cut (constant pinning, serial-first).
-   Mission: pin the 22 confirmed citation entries of arXiv:2512.02466v2
-   (T. Gantumur, An expository review of the Chebyshev-Sylvester method
-   in prime number theory, v2) as Q-form definitions, one anchor Example
-   each, feeding the SL12 supply faces of the slot draft. Statement
-   inventory: 103 Definitions of Q data (8 delta-certificate indicator
-   functions nat -> Q under Kronecker semantics plus 95 rational pins)
-   and 103 anchor Examples closed by vm_compute + reflexivity.
-   Dependencies: the SL12 slot draft section 0 block verbatim (Stdlib
-   QArith.QArith, QArith.Qabs, ZArith, Arith.Arith, Lia, Qpower; base
-   S02_CauchyComplete, piu_mu_criterion, piu_zz_e_carrier,
-   planb4_g1_witness, planb4_l2_dv_cast, planb3_g1_g2_design,
-   planb1_hcage_zerotouch_prescription, planb3_g1_calib).
-   References (source routing): values transcribed verbatim from the
-   confirmed extraction volume of the dispatch package, re-verified
-   digit by digit against the official LaTeXML math text in the packet
-   snapshot; A(nu-star) is stated twice in the source (5-dp at eq (34),
-   4-dp at eq (43)), both truncations pinned verbatim, not unified; the
-   provenance ledger is kept with the seat receipt, not in this file.
-   NOT claimed: no optimality, tightness, truth, or fitness claim is
-   made here; each pinned constant is a born anchor of its citation.
-   Constructivity: postulate-free - zero global assumptions, zero proof
-   surrender, zero check weakening, zero choice principles, zero solver
-   closers; all named data is Set-carried; anchors are proof-bridge
-   props (Qed kept: numeric content lives in the transparent Definitions,
-   anchors are extraction-erased pins).
-   Build: coqc -native-compiler no -q -Q <root> "" <file>, E952
-   script form, order per Require topology; registrations: the sl12_
-   namespace is the slot-draft sandbox earmark. *)
-
+(* ========================================================================= *)
+(* Mission. Pin the 22 confirmed citation entries of arXiv:2512.02466v2      *)
+(*   (Gantumur, Chebyshev-Sylvester in prime number theory, v2) as Q-form    *)
+(*   definitions: 103 Q data definitions (8 Kronecker delta indicators       *)
+(*   nat -> Q plus 95 rational pins) and 103 anchors closed by               *)
+(*   vm_compute + reflexivity. No optimality/truth/fitness claim.            *)
+(* J8. Every Definition/Example statement face is byte-conserved with the    *)
+(*   Main source; header compressed and a Print Assumptions audit tail added *)
+(*   for this tree's certification - no statement text touched.              *)
+(* Dependencies. Stdlib QArith.QArith, QArith.Qabs, ZArith, Arith.Arith,     *)
+(*   Lia, Qpower; S02_CauchyComplete, piu_mu_criterion, piu_zz_e_carrier,    *)
+(*   planb4_g1_witness, planb4_l2_dv_cast, planb3_g1_g2_design,              *)
+(*   planb1_hcage_zerotouch_prescription, planb3_g1_calib.                   *)
+(* References. Values transcribed verbatim from the confirmed extraction     *)
+(*   volume of the dispatch package, re-verified digit by digit; A(nu-star)  *)
+(*   5-dp (eq 34) and 4-dp (eq 43) truncations both pinned, not unified.     *)
+(* Constructivity. Postulate-free: zero assumptions, zero admits, zero       *)
+(*   solver closers; all named data is Set-carried; anchors are proof-bridge *)
+(*   props (Qed kept; numeric content lives in transparent Definitions).     *)
+(* Build. coqc -native-compiler no -q -Q <root> "" <file> (E952 form);       *)
+(*   sl12_ namespace is the slot-draft sandbox earmark.                      *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import ZArith Arith.Arith Lia.
 From Stdlib Require Import Qpower.
@@ -875,3 +866,109 @@ Proof. vm_compute. reflexivity. Qed.
 
 (* End of file: 103 pinned constants, 103 anchors, all vm_compute      *)
 (* pins over verbatim citation values; NOT claimed beyond citation.    *)
+
+(* Assumption audit: every exported anchor, all expected Closed.   *)
+
+Print Assumptions sl12_anchor_nu_star.
+Print Assumptions sl12_anchor_v_chebyshev_shape.
+Print Assumptions sl12_anchor_A_star.
+Print Assumptions sl12_anchor_N_nu_star.
+Print Assumptions sl12_anchor_nu1.
+Print Assumptions sl12_anchor_nu2.
+Print Assumptions sl12_anchor_nu3.
+Print Assumptions sl12_anchor_nu4.
+Print Assumptions sl12_anchor_nu5.
+Print Assumptions sl12_anchor_nu6.
+Print Assumptions sl12_anchor_period_nu4.
+Print Assumptions sl12_anchor_period_nu5.
+Print Assumptions sl12_anchor_period_nu6.
+Print Assumptions sl12_anchor_N_nu4.
+Print Assumptions sl12_anchor_N_nu5.
+Print Assumptions sl12_anchor_N_nu6.
+Print Assumptions sl12_anchor_E1_x_lt_nu4.
+Print Assumptions sl12_anchor_E1_x_lt_nu5.
+Print Assumptions sl12_anchor_E1_x_lt_nu6.
+Print Assumptions sl12_anchor_nu7.
+Print Assumptions sl12_anchor_nu8.
+Print Assumptions sl12_anchor_period_nu7.
+Print Assumptions sl12_anchor_period_nu8.
+Print Assumptions sl12_anchor_E_lo_nu7.
+Print Assumptions sl12_anchor_E_hi_nu7.
+Print Assumptions sl12_anchor_E_first_nu7.
+Print Assumptions sl12_anchor_E_lo_nu8.
+Print Assumptions sl12_anchor_E_hi_nu8.
+Print Assumptions sl12_anchor_E_first_nu8.
+Print Assumptions sl12_anchor_nu4_step_a.
+Print Assumptions sl12_anchor_nu4_step_b11.
+Print Assumptions sl12_anchor_nu4_step_b5.
+Print Assumptions sl12_anchor_nu4_step_bfact.
+Print Assumptions sl12_anchor_nu4_step_a7.
+Print Assumptions sl12_anchor_nu4_step_b12.
+Print Assumptions sl12_anchor_nu4_lambda1.
+Print Assumptions sl12_anchor_nu4_lambda2.
+Print Assumptions sl12_anchor_rho_nu4.
+Print Assumptions sl12_anchor_rho_nu_star.
+Print Assumptions sl12_anchor_rho_nu5.
+Print Assumptions sl12_anchor_rho_nu6.
+Print Assumptions sl12_anchor_rho_nu7.
+Print Assumptions sl12_anchor_rho_nu8.
+Print Assumptions sl12_anchor_A_nu1.
+Print Assumptions sl12_anchor_B_factor_nu1.
+Print Assumptions sl12_anchor_B_nu1.
+Print Assumptions sl12_anchor_A_nu2.
+Print Assumptions sl12_anchor_B_factor_nu2.
+Print Assumptions sl12_anchor_B_nu2.
+Print Assumptions sl12_anchor_A_nu3.
+Print Assumptions sl12_anchor_B_factor_nu3.
+Print Assumptions sl12_anchor_B_nu3.
+Print Assumptions sl12_anchor_A_nu_star_4dp.
+Print Assumptions sl12_anchor_B_nu_star.
+Print Assumptions sl12_anchor_A_nu4.
+Print Assumptions sl12_anchor_A_nu5.
+Print Assumptions sl12_anchor_A_nu6.
+Print Assumptions sl12_anchor_M_nu4.
+Print Assumptions sl12_anchor_M_nu5.
+Print Assumptions sl12_anchor_M_nu6.
+Print Assumptions sl12_anchor_red_nu4.
+Print Assumptions sl12_anchor_Ap_nu4.
+Print Assumptions sl12_anchor_Bup_nu4.
+Print Assumptions sl12_anchor_B_nu4.
+Print Assumptions sl12_anchor_red_nu5.
+Print Assumptions sl12_anchor_Ap_nu5.
+Print Assumptions sl12_anchor_Bup_nu5.
+Print Assumptions sl12_anchor_B_nu5.
+Print Assumptions sl12_anchor_red_nu6.
+Print Assumptions sl12_anchor_Ap_nu6.
+Print Assumptions sl12_anchor_Bup_nu6.
+Print Assumptions sl12_anchor_B_nu6.
+Print Assumptions sl12_anchor_alpha_nu4.
+Print Assumptions sl12_anchor_alpha_nu4_4dp.
+Print Assumptions sl12_anchor_beta_nu4.
+Print Assumptions sl12_anchor_beta_nu4_5dp.
+Print Assumptions sl12_anchor_a_nu4_iter.
+Print Assumptions sl12_anchor_b_nu4_iter.
+Print Assumptions sl12_anchor_lambda1_cheb.
+Print Assumptions sl12_anchor_lambda2_cheb.
+Print Assumptions sl12_anchor_alpha_cheb.
+Print Assumptions sl12_anchor_beta_cheb.
+Print Assumptions sl12_anchor_a_cheb_iter.
+Print Assumptions sl12_anchor_b_cheb_iter.
+Print Assumptions sl12_anchor_a_nu5_iter.
+Print Assumptions sl12_anchor_b_nu5_iter.
+Print Assumptions sl12_anchor_ratio_nu5_iter.
+Print Assumptions sl12_anchor_a_nu6_eq95.
+Print Assumptions sl12_anchor_b_nu6_eq95.
+Print Assumptions sl12_anchor_a_nu6_eq96.
+Print Assumptions sl12_anchor_b_nu6_eq96.
+Print Assumptions sl12_anchor_a_nu6_eq97.
+Print Assumptions sl12_anchor_b_nu6_eq97.
+Print Assumptions sl12_anchor_a_nu7_eq98.
+Print Assumptions sl12_anchor_b_nu7_eq98.
+Print Assumptions sl12_anchor_b_nu7_eq99.
+Print Assumptions sl12_anchor_a_nu7_eq100.
+Print Assumptions sl12_anchor_b_nu7_eq100.
+Print Assumptions sl12_anchor_a_nu8_eq101.
+Print Assumptions sl12_anchor_b_nu8_eq101.
+Print Assumptions sl12_anchor_a_nu8_eq102.
+Print Assumptions sl12_anchor_b_nu8_eq102.
+Print Assumptions sl12_anchor_frame_upper_factor_n6.

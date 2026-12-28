@@ -70,7 +70,7 @@ Proof.
       destruct E as [E2 _]. apply (proj1 (Z.leb_le 2 p)) in E2.
       lia.
     + exact E.
-  - destruct Hpr.
+  - inversion Hpr.
 Qed.
 
 (* The per-unit majorant face: on the working window, the certified
@@ -83,13 +83,12 @@ Proof.
   intros m Hm. unfold rsi_lambda_ub, rsi_unitTerm.
   destruct (rsi_baseZ m) as [p|] eqn:E.
   - destruct (rsi_baseZ_spec m p Hm E) as [Hpr Hple].
-    unfold zzZLeT in Hple.
-    destruct (Z.leb p 601) eqn:Eple.
-    + apply (proj1 (Z.leb_le p 601)) in Eple.
-      pose proof (rsi_boolT_true _ Hpr) as Hptrue.
-      exact (rsi_prime_pins_bridge p
-             (rsi_roster_mem p Eple (rsi_boolT_of _ Hptrue))).
-    + destruct Hple.
+    pose proof (rsi_id_eq_true _ Hpr) as Hptrue.
+    pose proof (rsi_id_eq_true _ Hple) as Hpleb.
+    apply (proj1 (Z.leb_le p 601)) in Hpleb.
+    assert (HprT : zzBoolT (rsi_is_primeZ p)).
+    { rewrite Hptrue. exact rsiId_refl. }
+    exact (rsi_prime_pins_bridge p (rsi_roster_mem p Hpleb HprT)).
   - apply rsi_qleT_of. vm_compute. reflexivity.
 Qed.
 
@@ -134,7 +133,7 @@ Proof.
     assert (Hbound' : (S start + c <= 600)%nat) by lia.
     assert (HtailT : zzBoolT (rsi_checkPsiBlock (S start) c
                       (acc + rsi_unitTerm (S start)) target 600))
-      by (apply rsi_boolT_of; exact Htail).
+      by (rewrite Htail; exact rsiId_refl).
     specialize (IH (S start) (acc + rsi_unitTerm (S start))%Z target
                    Hbound' HtailT Hstep).
     replace (start + S c)%nat with (S start + c)%nat by lia.

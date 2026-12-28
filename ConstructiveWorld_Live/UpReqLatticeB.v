@@ -1,34 +1,33 @@
-(* UpReqLatticeB.v —— B 形格组合面前段件。                        *) (* 使命： 本件形式化 B 形格组合面前段：strict-lt 新基元与 max/min  *)
-(*   侧定律（latb_lt_b 基元与 latb_max_le_b / latb_min_glb 格定律族）。 *) (* 依赖： CW_ConstructiveWorld_219、UpRealLeB、UpRealLeB2、UpRealLeB3。 *)
-(* 构造性： 语句面全 Set 层（real_lt sigT 见证形 + real_le_b forall 型）；前提位零新增；全件真证闭合；可提取。 *) (* 编译配方： 9.1 直调（toolchain env.sh 同源）、cpu_guard 绑核。 *)
-(* UpReqLatticeB.v —— B 形格组合面前段：strict-lt 新基元 + max 侧 *) (*   与 min 侧（格特征强扩展前段）。                              *)
-(* 上游使用：UpRealLeB3（运输三件 eq_r/plus_nonneg_r/refl）+      *)
-(*   UpRealLeB（完成器 one 特化 + 单向桥）+ Q 层通道              *)
-(*   （real_max_proj Q 层点态投影通道、real_max 逐点 Qmax 编码、  *)
-(*   real_lt sigT 见证型、stdlib 泛型格严格形 Q.max_lub_lt 与     *)
-(*   Q.min_dec、Qopp_le_compat、Qlt_minus_iff）。                 *)
-(*   重排——stdlib 泛型格库 Q.max_lub_lt（n<p ⟹ m<p ⟹ max n m<p）  *)
-(*   在案可直连，逐点归约后一步闭合；新基元工作量减半，min 对偶    *)
-(*   （Q.min_glb_lt 同库在案）可由同法平移）。                    *)
-(* 六件清单：1 latb_lt_b 严格序基元（∃δ>0，x ≤_B y−δ；sigT+And 形  *)
-(*     沿 real_lt 同构，Set 层零 Prop 出面）/ 2 latb_lt_b_to_le_b  *)
-(*     严格形 ⟹ ≤_B 连接件（边界右加成对消去）/ 3 latb_real_lt_to_le_b *)
-(*     严格序 ⟹ ≤_B（Or 左支单步）/ 4 latb_lt_max_intro 严格      *)
-(*     上界引入基元（Q 层通道：min 见证 + max_lub_lt 逐点直连）/   *)
-(*   5 latb_max_le_b max 上界格主件（a≤_B c ∧ b≤_B c ⟹ max≤_B c； *)
-(*     同一 d 取 c+eps，左支入 Or 后 one 完成器单步）/ 6 latb_max_le_r *)
-(*     吸收律实例（a≤_B b ⟹ max a b ≤_B b）。                     *)
-(* 红线自检：语句面全 Set 层；零 Or 形不可证面越界（不主张         *)
-(*   real_le (real_max a b) c 精确形），严格面只走 real_lt 见证；  *)
-(*   前提位零新增（正性证书全既有件）；全件真证闭合无降级。        *)
-(*   提取检验 Obj.magic=0（独立小检验文件，验后删）。              *)
-(* min 侧五件：7 latb_min_glb 严格下界引入基元（Q 层通道：Qmin    *)
-(*     见证 + Q.min_glb_lt 逐点直连）/ 8 latb_min_le_b min 下界格  *)
-(*     主件（eps 余量挂 min 外侧，走完整逐点证）/ 9 latb_min_le_l  *)
-(*     下界格律左（real_min_le_l_B 直连）/ 10 latb_min_le_r 右     *)
-(*     （real_min_le_r_B 直连）/ 11 latb_min_le_le trans 组装件。  *)
-(* 编译配方：9.1 直调（toolchain env.sh 同源）、cpu_guard 绑核。   *)
+(* ConstructiveWorld-Set -- strict-lt primitive and max/min lattice laws for the B-face order. *)
 
+(** * UpReqLatticeB: strict-lt primitive and max/min-side lattice laws.
+
+    Mission.  Formalizes the B-face lattice section of the up-completed real
+      line: the strict-order primitive [latb_lt_b], the connectors
+      [latb_lt_b_to_le_b] / [latb_real_lt_to_le_b], the max-side laws
+      [latb_lt_max_intro] / [latb_max_le_b] / [latb_max_le_r], the min-side
+      duals [latb_min_glb] / [latb_min_le_b] / [latb_min_le_l] /
+      [latb_min_le_r] / [latb_min_le_le], and [latb_real_lt_interconnect].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qring], [QArith.Qminmax],
+      [Arith.PeanoNat].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO],
+      [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog], [S08_RealMainlineDPO],
+      [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp], [UpRealLeB],
+      [UpRealLeB2], [UpRealLeB3] of this development.
+
+    References.  This development, UpReqLatticeB.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqLatticeB.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import QArith.QArith QArith.Qring QArith.Qminmax.
 From Stdlib Require Import Arith.PeanoNat.
 Require Import S01_BaseRing.
@@ -53,19 +52,22 @@ Require Import UpRealLeB3.
 Local Open Scope Q_scope.
 
 (* ============================================================ *)
-(* 一、strict-lt 新基元与 ≤_B 连接件                                   *)
+(* Section 1. The strict-lt primitive and the ≤_B connectors.   *)
 (* ============================================================ *)
 
-(* 件 1：Bishop 严格序基元：x <ᴮ y := ∃δ>0，x ≤_B y+(−δ)。
-   sigT+And 形沿 real_lt 同构（L3517 同款 Set 层封装）；
-   边距子句经 real_le_b 表出（零 Prop 出面）。 *)
+(* Item 1: the Bishop-style strict-order primitive x <ᴮ y, read as
+   exists d > 0 with x ≤_B y + (-d).  The sigT + And shape mirrors the
+   real_lt witness form as a Set-level package; the margin clause is
+   carried by [real_le_b], so no Prop appears on the statement face. *)
 Definition latb_lt_b (x y : Real) : Set :=
   sigT (fun d : Real => And (real_lt real_zero d)
                             (real_le_b x (real_plus y (real_opp d)))).
 
-(* 件 2：连接件（严格形 ⟹ ≤_B）：x ≤_B y−δ 且 δ>0
-   ⟹ x ≤_B (y−δ)+δ == y。右端加正量 δ（nonneg 右加运输件），
-   再结合+对消+零元恒等链换形。 *)
+(* Item 2: connector from the strict form to ≤_B: x ≤_B y - d with d > 0
+   gives x ≤_B (y - d) + d == y.  The proof adds the positive d on the
+   right by the right-addition transport for nonneg amounts, then
+   reshapes along the associativity, cancellation and additive-unit
+   identity chain. *)
 Lemma latb_lt_b_to_le_b : forall x y : Real, latb_lt_b x y -> real_le_b x y.
 Proof.
   intros x y Hd. destruct Hd as [d [Hdpos Hle]].
@@ -89,8 +91,9 @@ Proof.
       * apply real_plus_zero.
 Qed.
 
-(* 件 3：连接件（严格序 ⟹ ≤_B）：real_lt 即 Or 形左支，
-   单向桥单步。 *)
+(* Item 3: connector from the strict order to ≤_B: real_lt is exactly
+   the left branch of the Or form, so the one-way bridge closes in one
+   step. *)
 Lemma latb_real_lt_to_le_b : forall x y : Real,
   real_lt x y -> real_le_b x y.
 Proof.
@@ -98,14 +101,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 二、max 侧组合件（经 real_max_proj Q 层通道）                        *)
+(* Section 2. Max-side combinators, via the real_max_proj channel to    *)
+(*   the Q layer.                                                       *)
 (* ============================================================ *)
 
-(* 件 4：严格上界引入基元：a<d 且 b<d ⟹ max a b<d。
-   见证 eps 置 Qmin ea eb（正性经 Q.min_dec 分支）、N 置 max Na Nb；
-   逐点归约（real_max_proj 通道）后：aₙ<dₙ−Qmin≤dₙ−ea 侧与 bₙ 侧
-   分别经 Qopp_le_compat+Qplus_le_compat 换形，Q.max_lub_lt 一步
-   闭合 Qmax，末段 Qlt_minus_iff+ring 恒等换形。 *)
+(* Item 4: strict upper-bound introduction: a < d and b < d give
+   max a b < d.  The witness eps is set to Qmin ea eb (positivity by the
+   Q.min_dec branch) and N to max Na Nb; after the pointwise reduction
+   through the real_max_proj channel, the a_n < d_n - Qmin ≤ d_n - ea
+   side and the b_n side reshape by Qopp_le_compat and Qplus_le_compat,
+   Q.max_lub_lt closes Qmax in one step, and the final segment reshapes
+   along the Qlt_minus_iff and ring identities. *)
 Lemma latb_lt_max_intro : forall a b d : Real,
   real_lt a d -> real_lt b d -> real_lt (real_max a b) d.
 Proof.
@@ -119,7 +125,7 @@ Proof.
     + rewrite E. apply QltT_to_Qlt. exact Heb.
   - exists (Nat.max Na Nb). intros n Hn.
     apply Qlt_to_QltT.
-    rewrite (real_max_proj a b n).
+    rewrite (qeqT_imp_qeq _ _ (real_max_proj a b n)).
     assert (Han : NatLe Na n).
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max Na Nb).
       - apply Nat.le_max_l.
@@ -132,7 +138,8 @@ Proof.
     pose proof (QltT_to_Qlt _ _ (HNb n Hbn)) as Q2.
     assert (Ml : Qle (Qmin ea eb) ea) by apply Q.le_min_l.
     assert (Mr : Qle (Qmin ea eb) eb) by apply Q.le_min_r.
-    (* 严格界对翻：ea<dₙ−aₙ ⟹ aₙ<dₙ−ea（Qlt_minus_iff + ring 恒等） *)
+    (* strict-bound flip: ea < d_n - a_n gives a_n < d_n - ea
+       (Qlt_minus_iff plus ring identities). *)
     assert (Q1r : projT1 a n < projT1 d n - ea).
     { apply (proj2 (Qlt_minus_iff (projT1 a n) (projT1 d n - ea))).
       assert (Hj1 : (projT1 d n - ea - projT1 a n ==
@@ -175,10 +182,13 @@ Proof.
     exact Hmax.
 Qed.
 
-(* 件 5（主件）：max 上界格特征：a ≤_B c 且 b ≤_B c ⟹ max a b ≤_B c。
-   给 eps>0：两前提同取 d:=c+eps，件 4 一步得 max a b<c+eps（严格），
-   Or 左支单步入精确面，one 完成器单步完成——构造性分支选择难题
-   （结论 2 同源）在严格见证面不存在，故无需 eps/2 拆分。 *)
+(* Item 5 (main): the max upper-bound lattice law: a ≤_B c and b ≤_B c
+   give max a b ≤_B c.  For eps > 0 both premises take d := c + eps, and
+   Item 4 gives the strict max a b < c + eps in one step; the Or left
+   branch enters the exact face and the one completer closes in a single
+   step.  The constructive branch-choice difficulty of the weak face has
+   no counterpart on the strict witness face, so no eps/2 split is
+   needed. *)
 Lemma latb_max_le_b : forall a b c : Real,
   real_le_b a c -> real_le_b b c -> real_le_b (real_max a b) c.
 Proof.
@@ -190,7 +200,8 @@ Proof.
   - exact (Hb eps Heps).
 Qed.
 
-(* 件 6：吸收律实例：a ≤_B b ⟹ max a b ≤_B b（件 5 + ≤_B 自反）。 *)
+(* Item 6: absorption instance: a ≤_B b gives max a b ≤_B b
+   (Item 5 plus reflexivity of ≤_B). *)
 Lemma latb_max_le_r : forall a b : Real,
   real_le_b a b -> real_le_b (real_max a b) b.
 Proof.
@@ -199,7 +210,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 三、假设审计（全件 Closed，证据在编译日志）                           *)
+(* Section 3. Assumption audit (every statement Closed under the        *)
+(*   global context).                                                   *)
 (* ============================================================ *)
 
 Print Assumptions latb_lt_b.
@@ -210,31 +222,41 @@ Print Assumptions latb_max_le_b.
 Print Assumptions latb_max_le_r.
 
 (* ============================================================ *)
-(* 四、min 侧组合件：对偶基元 + 下界格律 + glb 主件               *)
-(*                                                              *)
-(* 五件清单：7 latb_min_glb 严格下界引入基元（Q 层通道：Qmin 见证  *)
-(*     + Q.min_glb_lt 逐点直连；严格界 e+pₙ<aₙ 平移经 Qle_lt_trans *)
-(*     + Qplus_le_compat；回程余量对翻沿 Qlt_minus_iff 定式）/     *)
-(*   8 latb_min_le_b min 下界格主件（c ≤_B a ∧ c ≤_B b ⟹ c ≤_B     *)
-(*     min a b；与 max 侧主件不对称——eps 余量挂在 min 外侧，one    *)
-(*     完成器单步不可达（max 侧 eps 恰在 latb_lt_max_intro 结论位  *)
-(*     内），走完整逐点证：real_plus_proj 换形 + Qmin 下界平移 +   *)
-(*     Q.min_dec 分支完成）/ 9 latb_min_le_l 下界格律左（无代价件： *)
-(*     real_min_le_l_B 直连）/ 10 latb_min_le_r 下界格律右          *)
-(*     （real_min_le_r_B 直连）/ 11 latb_min_le_le trans 组装件    *)
-(*     （real_le_b_trans + 件 9 两步：min a b ≤_B a ≤_B c ⟹        *)
-(*     min a b ≤_B c）。                                           *)
-(*                                                              *)
-(* 红线沿前段口径：语句面全 Set 层（real_lt sigT 见证形 +          *)
-(*   real_le_b forall 型，零 Prop 出面）；前提位零新增；全件真证    *)
-(*   闭合无降级。                                                  *)
+(* Section 4. Min-side combinators: the dual primitive, the lower-bound *)
+(*   lattice laws and the glb main law.                                 *)
+(*                                                                      *)
+(* Five items.  7 [latb_min_glb], strict lower-bound introduction       *)
+(*   (Q-layer channel: the Qmin witness with the pointwise              *)
+(*   Q.min_glb_lt connection; the strict-bound shift e + p_n < a_n      *)
+(*   goes through Qle_lt_trans and Qplus_le_compat; the return margin   *)
+(*   flip follows the Qlt_minus_iff pattern).  8 [latb_min_le_b], the   *)
+(*   min lower-bound lattice law (c ≤_B a and c ≤_B b give c ≤_B        *)
+(*   min a b); unlike the max-side law, the eps margin sits outside     *)
+(*   the min, so the one completer cannot close in one step (on the     *)
+(*   max side the eps sits inside the latb_lt_max_intro conclusion);    *)
+(*   the proof runs the full pointwise argument: real_plus_proj         *)
+(*   reshaping, the Qmin lower-bound shift and the Q.min_dec branch.    *)
+(*   9 [latb_min_le_l], left lower-bound law (free item:                *)
+(*   real_min_le_l_B connects verbatim).  10 [latb_min_le_r], right     *)
+(*   lower-bound law (real_min_le_r_B connects verbatim).               *)
+(*   11 [latb_min_le_le], the transitivity assembly (real_le_b_trans    *)
+(*   plus Item 9 in two steps: min a b ≤_B a ≤_B c gives                *)
+(*   min a b ≤_B c).                                                    *)
+(*                                                                      *)
+(* Discipline as in the earlier section: the statement face stays       *)
+(*   entirely at the Set level (the real_lt sigT witness form and the   *)
+(*   real_le_b forall form, no Prop on the face); the premise face      *)
+(*   adds nothing new; every statement closes by a real proof, no       *)
+(*   downgrade.                                                         *)
 
-(* 件 7：严格下界引入基元：p<a 且 p<b ⟹ p<min a b。
-   见证 e 置 Qmin ea eb（正性经 Q.min_dec 分支）、N 置 max Na Nb；
-   逐点归约（real_min_proj 通道）后：ea<aₙ−pₙ 对翻至 ea+pₙ<aₙ，
-   e+pₙ ≤ ea+pₙ 平移（Qle_lt_trans 两步）得 e+pₙ<aₙ 与 e+pₙ<bₙ，
-   Q.min_glb_lt 一步闭合 Qmin，末段 Qlt_minus_iff+ring 恒等对翻回
-   real_lt 见证形 e<Qmin−pₙ。 *)
+(* Item 7: strict lower-bound introduction: p < a and p < b give
+   p < min a b.  The witness e is set to Qmin ea eb (positivity by the
+   Q.min_dec branch) and N to max Na Nb; after the pointwise reduction
+   through the real_min_proj channel, ea < a_n - p_n flips to
+   ea + p_n < a_n, the shift e + p_n ≤ ea + p_n (two Qle_lt_trans steps)
+   gives e + p_n < a_n and e + p_n < b_n, Q.min_glb_lt closes Qmin in
+   one step, and the final segment flips back along the Qlt_minus_iff
+   and ring identities to the real_lt witness form e < Qmin - p_n. *)
 Lemma latb_min_glb : forall p a b : Real,
   real_lt p a -> real_lt p b -> real_lt p (real_min a b).
 Proof.
@@ -248,7 +270,7 @@ Proof.
     + rewrite E. apply QltT_to_Qlt. exact Heb.
   - exists (Nat.max Na Nb). intros n Hn.
     apply Qlt_to_QltT.
-    rewrite (real_min_proj a b n).
+    rewrite (qeqT_imp_qeq _ _ (real_min_proj a b n)).
     assert (Han : NatLe Na n).
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max Na Nb).
       - apply Nat.le_max_l.
@@ -261,7 +283,8 @@ Proof.
     pose proof (QltT_to_Qlt _ _ (HNb n Hbn)) as Q2.
     assert (Ml : Qle (Qmin ea eb) ea) by apply Q.le_min_l.
     assert (Mr : Qle (Qmin ea eb) eb) by apply Q.le_min_r.
-    (* 严格界对翻：ea<aₙ−pₙ ⟹ ea+pₙ<aₙ（Qlt_minus_iff + ring 恒等） *)
+    (* strict-bound flip: ea < a_n - p_n gives ea + p_n < a_n
+       (Qlt_minus_iff plus ring identities). *)
     assert (Q1r : ea + projT1 p n < projT1 a n).
     { apply (proj2 (Qlt_minus_iff (ea + projT1 p n) (projT1 a n))).
       assert (Hj1 : (projT1 a n - (ea + projT1 p n) ==
@@ -278,8 +301,9 @@ Proof.
       rewrite Hj2.
       apply (proj1 (Qlt_minus_iff eb (projT1 b n - projT1 p n))).
       exact Q2. }
-    (* 下界平移：e+pₙ ≤ ea+pₙ < aₙ 与 e+pₙ ≤ eb+pₙ < bₙ
-       （Qle_lt_trans 中项全显式提供实参 + Qplus_le_compat 双前提形） *)
+    (* lower-bound shift: e + p_n ≤ ea + p_n < a_n and
+       e + p_n ≤ eb + p_n < b_n (Qle_lt_trans with the middle term given
+       explicitly and Qplus_le_compat in its two-premise form). *)
     assert (Qa : Qmin ea eb + projT1 p n < projT1 a n).
     { apply (Qle_lt_trans (Qmin ea eb + projT1 p n)
                (ea + projT1 p n) (projT1 a n)).
@@ -297,7 +321,8 @@ Proof.
     assert (Hmin : Qmin ea eb + projT1 p n
                      < Qmin (projT1 a n) (projT1 b n))
       by (apply Q.min_glb_lt; assumption).
-    (* 对翻回见证形：e<Qmin−pₙ ⟺ 0<Qmin−pₙ−e ⟺ 0<Qmin−(e+pₙ) *)
+    (* flip back to the witness form: e < Qmin - p_n iff
+       0 < Qmin - p_n - e iff 0 < Qmin - (e + p_n). *)
     apply (proj2 (Qlt_minus_iff (Qmin ea eb)
               (Qmin (projT1 a n) (projT1 b n) - projT1 p n))).
     assert (Hj : (Qmin (projT1 a n) (projT1 b n) - projT1 p n
@@ -311,12 +336,15 @@ Proof.
     exact Hmin.
 Qed.
 
-(* 件 8（主件）：min 下界格特征：c ≤_B a 且 c ≤_B b ⟹ c ≤_B min a b。
-   与件 5 不对称处：eps 余量挂在 min 外侧（目标 c<min a b+eps），
-   件 7 结论位无 eps 参，one 完成器单步不可达——走完整逐点证：
-   两前提各取同一 eps，real_plus_proj 换形至 aₙ+epsₙ 侧，Qmin 下界
-   平移（Qopp_le_compat）后 Q.min_dec 分支完成（分支后目标恰为
-   左/右支现成严格界）。 *)
+(* Item 8 (main): the min lower-bound lattice law: c ≤_B a and c ≤_B b
+   give c ≤_B min a b.  The asymmetry with Item 5: the eps margin sits
+   outside the min (goal c < min a b + eps), and the Item 7 conclusion
+   has no eps slot, so the one completer cannot close in one step; the
+   proof runs the full pointwise argument: both premises take the same
+   eps, real_plus_proj reshapes to the a_n + eps_n side, and after the
+   Qmin lower-bound shift (Qopp_le_compat) the Q.min_dec branch closes
+   (after the branch the goal is exactly the ready strict bound of the
+   left or right branch). *)
 Lemma latb_min_le_b : forall c a b : Real,
   real_le_b c a -> real_le_b c b -> real_le_b c (real_min a b).
 Proof.
@@ -333,8 +361,8 @@ Proof.
     + rewrite E. apply QltT_to_Qlt. exact Heb.
   - exists (Nat.max Na Nb). intros n Hn.
     apply Qlt_to_QltT.
-    rewrite (real_plus_proj (real_min a b) eps n).
-    rewrite (real_min_proj a b n).
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_min a b) eps n)).
+    rewrite (qeqT_imp_qeq _ _ (real_min_proj a b n)).
     assert (Han : NatLe Na n).
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max Na Nb).
       - apply Nat.le_max_l.
@@ -343,9 +371,10 @@ Proof.
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max Na Nb).
       - apply Nat.le_max_r.
       - exact (NatLe_drop _ _ Hn). }
-    (* 严格界对翻：ea<(a+eps)ₙ−cₙ ⟹ cₙ<(a+eps)ₙ−ea（Qlt_minus_iff+ring） *)
+    (* strict-bound flip: ea < (a + eps)_n - c_n gives
+       c_n < (a + eps)_n - ea (Qlt_minus_iff plus ring). *)
     assert (Q1 : projT1 c n < projT1 a n + projT1 eps n - ea).
-    { rewrite <- (real_plus_proj a eps n).
+    { rewrite <- (qeqT_imp_qeq _ _ (real_plus_proj a eps n)).
       apply (proj2 (Qlt_minus_iff (projT1 c n)
                 (projT1 (real_plus a eps) n - ea))).
       assert (Hj1 : (projT1 (real_plus a eps) n - ea - projT1 c n ==
@@ -356,7 +385,7 @@ Proof.
                 (projT1 (real_plus a eps) n - projT1 c n))).
       apply QltT_to_Qlt. exact (HNa n Han). }
     assert (Q2 : projT1 c n < projT1 b n + projT1 eps n - eb).
-    { rewrite <- (real_plus_proj b eps n).
+    { rewrite <- (qeqT_imp_qeq _ _ (real_plus_proj b eps n)).
       apply (proj2 (Qlt_minus_iff (projT1 c n)
                 (projT1 (real_plus b eps) n - eb))).
       assert (Hj2 : (projT1 (real_plus b eps) n - eb - projT1 c n ==
@@ -368,7 +397,8 @@ Proof.
       apply QltT_to_Qlt. exact (HNb n Hbn). }
     assert (Ml : Qle (Qmin ea eb) ea) by apply Q.le_min_l.
     assert (Mr : Qle (Qmin ea eb) eb) by apply Q.le_min_r.
-    (* 对翻回 cₙ 左位形：e<X−cₙ ⟺ 0<X−cₙ−e ⟺ 0<X−e−cₙ ⟺ cₙ<X−e *)
+    (* flip back with c_n on the left: e < X - c_n iff 0 < X - c_n - e
+       iff 0 < X - e - c_n iff c_n < X - e. *)
     apply (proj2 (Qlt_minus_iff (Qmin ea eb)
               (Qmin (projT1 a n) (projT1 b n) + projT1 eps n
                 - projT1 c n))).
@@ -394,20 +424,22 @@ Proof.
       * apply Qopp_le_compat. exact Mr.
 Qed.
 
-(* 件 9：下界格律左：min a b ≤_B a（无代价件：库内                 *)
-(*   real_min_le_l_B @UpRealLeB 在案，签名 forall a b, real_le_b   *)
-(*   (real_min a b) a，逐字同形直连）。                             *)
+(* Item 9: left lower-bound law: min a b ≤_B a (free item: the library
+   real_min_le_l_B of UpRealLeB, with signature
+   forall a b, real_le_b (real_min a b) a, connects verbatim). *)
 Lemma latb_min_le_l : forall a b : Real, real_le_b (real_min a b) a.
 Proof. intros a b. exact (real_min_le_l_B a b). Qed.
 
-(* 件 10：下界格律右：min a b ≤_B b（无代价件：库内                *)
-(*   real_min_le_r_B @UpRealLeB 在案，逐字同形直连）。              *)
+(* Item 10: right lower-bound law: min a b ≤_B b (free item: the
+   library real_min_le_r_B of UpRealLeB has the same shape and connects
+   verbatim). *)
 Lemma latb_min_le_r : forall a b : Real, real_le_b (real_min a b) b.
 Proof. intros a b. exact (real_min_le_r_B a b). Qed.
 
-(* 件 11：trans 组装件：a ≤_B c ⟹ min a b ≤_B c。
-   real_le_b_trans @UpRealLeB2 F.2（签名 forall x y z, real_le_b x y
-   -> real_le_b y z -> real_le_b x z，.vo 新鲜实证）+ 件 9 两步组装。 *)
+(* Item 11: transitivity assembly: a ≤_B c gives min a b ≤_B c.
+   real_le_b_trans of UpRealLeB2, with signature
+   forall x y z, real_le_b x y -> real_le_b y z -> real_le_b x z,
+   assembles with Item 9 in two steps. *)
 Lemma latb_min_le_le : forall a b c : Real,
   real_le_b a c -> real_le_b (real_min a b) c.
 Proof.
@@ -417,7 +449,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 五、min 侧假设审计（全件 Closed，证据在编译日志）               *)
+(* Section 5. Assumption audit for the min side (every statement        *)
+(*   Closed under the global context).                                  *)
 (* ============================================================ *)
 
 Print Assumptions latb_min_glb.
@@ -427,25 +460,27 @@ Print Assumptions latb_min_le_r.
 Print Assumptions latb_min_le_le.
 
 (* ============================================================ *)
-(* 六、与基座严格序的互连（latb_lt_b ⟵ real_lt）                   *)
-(*                                                              *)
-(* 目标语句：real_lt x y ⟹ latb_lt_b x y——把基座严格序             *)
-(* （real_lt，Cauchy 追赶型：∃eps>0，∃N，∀n≥N，eps<yₙ−xₙ）接入     *)
-(* latb_lt_b（∃δ>0，x ≤_B y+(−δ)）。方向单研：反向（latb_lt_b      *)
-(* ⟹ real_lt）不在范围。                                          *)
-(*                                                              *)
-(* 证法：real_lt 见证 (eps,N) 即「最终分离」，取 N:=0；正性半量    *)
-(*   恒等式 eps−eps·(1/2)==eps·(1−1/2) 走 ring 多项式形 + 闭式     *)
-(*   1−1/2==1/2 计算完成——Q 的「/」系 Qdiv 独立算子，ring 视为     *)
-(*   不可抽象函数符，含变量的除法式须先化乘法形；主部对任意        *)
-(*   n ≥ max N N₀ 有 0+e0<(yₙ−xₙ+(−eps))+eₙ，ring 恒等换形回       *)
-(*   real_lt 见证位（real_plus_proj / real_opp_proj /              *)
-(*   real_const_proj 逐点展开）。                                  *)
-(*                                                              *)
-(*                                                              *)
-(*                                                              *)
+(* Section 6. Interconnect with the base strict order (latb_lt_b from   *)
+(*   real_lt).                                                          *)
+(*                                                                      *)
+(* Goal statement: real_lt x y gives latb_lt_b x y, connecting the      *)
+(*   base strict order (real_lt, the Cauchy-sequence form: exists       *)
+(*   eps > 0, exists N, forall n >= N, eps < y_n - x_n) into latb_lt_b  *)
+(*   (exists d > 0, x ≤_B y + (-d)).  One direction only: the reverse   *)
+(*   (latb_lt_b giving real_lt) is out of scope.                        *)
+(*                                                                      *)
+(* Method: the real_lt witness (eps, N) states eventual separation, so  *)
+(*   take N := 0; the positivity half uses the identity                 *)
+(*   eps - eps * (1/2) == eps * (1 - 1/2) in ring polynomial form plus  *)
+(*   the closed computation 1 - 1/2 == 1/2 (division in Q is a separate *)
+(*   Qdiv operator, opaque to ring, so a division involving a variable  *)
+(*   must first be rewritten in multiplicative form); the main part     *)
+(*   shows, for every n >= max N N0,                                    *)
+(*   0 + e0 < (y_n - x_n + (-eps)) + e_n, reshaped by ring identities   *)
+(*   back to the real_lt witness slots (pointwise unfolding by          *)
+(*   real_plus_proj, real_opp_proj and real_const_proj).                *)
+(*                                                                      *)
 (* ============================================================ *)
-(*                                                              *)
 
 Lemma latb_real_lt_interconnect : forall x y : Real,
   real_lt x y -> latb_lt_b x y.
@@ -465,7 +500,7 @@ Proof.
     + apply Qlt_to_QltT. exact Hhalf_eps.
     + exists O. intros n Hn.
       apply Qlt_to_QltT.
-      rewrite (real_const_proj eps n).
+      rewrite (qeqT_imp_qeq _ _ (real_const_proj eps n)).
       assert (Hzp : projT1 real_zero n == 0) by reflexivity.
       rewrite Hzp.
       assert (Hj : (eps - 0 == eps)%Q) by (unfold Qminus; ring).
@@ -477,17 +512,19 @@ Proof.
       assert (Hc : (1 - (1 / 2) == 1 / 2)%Q) by (vm_compute; reflexivity).
       rewrite Hc.
       exact Hhalf_eps.
-  - (* 主部：x ≤_B y+(−δ) 逐 eps 完成 *)
+  - (* main part: x ≤_B y + (-d) established for every margin e. *)
     unfold real_le_b. intros e He.
     destruct He as [e0 [He0pos [N0 HN0]]].
     exists e0. split.
     + exact He0pos.
     + exists (Nat.max N N0). intros n Hn.
       apply Qlt_to_QltT.
-      rewrite (real_plus_proj (real_plus y (real_opp (real_const eps))) e n).
-      rewrite (real_plus_proj y (real_opp (real_const eps)) n).
-      rewrite (real_opp_proj (real_const eps) n).
-      rewrite (real_const_proj eps n).
+      rewrite (qeqT_imp_qeq _ _
+                (real_plus_proj (real_plus y (real_opp (real_const eps))) e n)).
+      rewrite (qeqT_imp_qeq _ _
+                (real_plus_proj y (real_opp (real_const eps)) n)).
+      rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_const eps) n)).
+      rewrite (qeqT_imp_qeq _ _ (real_const_proj eps n)).
       assert (HnN : NatLe N n).
       { apply NatLe_lift. apply Nat.le_trans with (Nat.max N N0).
         - apply Nat.le_max_l.

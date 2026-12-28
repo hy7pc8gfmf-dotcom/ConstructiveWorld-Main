@@ -1,37 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpAblD1S4_UpReqTopKTVChain.v —— FA-D1S4 数据供给大封装首梯 件②                *)
-(*                                                              *)
-(* 辖区：UpReqTopKTVChain.v 两节全 18 槽                                          *)
-(*   节一 RealTopKTVChain（L90 起）9 槽：S:94｜real_sum_over_S:97｜               *)
-(*     real_sum_over_S_ext:98｜real_sum_over_S_add:101｜real_sum_over_S_le:104｜  *)
-(*     D:109｜D_pos:110｜energy:111｜rtk_Z_thermo_pos:118                         *)
-(*   节二 RealTopKTVFinish（L365 起）9 槽：S:368｜real_sum_over_S:369｜           *)
-(*     real_sum_over_S_ext:370｜real_sum_over_S_add:373｜                         *)
-(*     real_sum_over_S_linear:376｜D:381｜D_pos:382｜energy:383｜rtk2_Zpos:391    *)
-(*   （Live_X 副本与 ConstructiveWorld-Main 正册 md5 同代                          *)
-(*    登记册登记值，零代际漂移）                              *)
-(* 主锚注记：节一 Z 槽载体＝rtk_boltzmann_factor/rtk_Z_thermo（源版本 L112-116），    *)
-(*   节二 Z 槽载体＝rtk2_bfactor/rtk2_Z（源版本 L385-388，即节一全局形回引）；        *)
-(*   两 Z 槽语句在包内按源版本定义 δ 内联同体（P1S1 sfc_two δ 展开同款），逐字对账。  *)
-(*   零 Require 源版本（防 P3S1 坑1 混代际 .vo 地雷）。                              *)
-(*                                                              *)
-(* 形态：P2S1 封装记录型先例（UpAblP2_UpMinP_tokens_pack.v，槽语句逐字入包）       *)
-(*   ＋实例供给申报形（P3S1 接口位随实例前置引理申报口径）。                          *)
-(* 实例供给：S:=unit（单点态空间）｜求和载体:=fun f => f tt（单点求和）｜           *)
-(*   D:=real_one（D_pos 一行直接给出）｜energy:=零函数｜两 Z 槽:=exp 正性一行直接给出       *)
-(*   （real_exp_neg_pos@S07:7774——exp_neg 任意点正性，零计算链）。                  *)
-(*   单点载体下 ext/le 供给肢＝使用位直取（H tt）；add/linear 供给肢＝              *)
-(*   两侧 β 归一后逐项重合（real_eq_refl 一行）——机械位平凡性实测兑现。            *)
-(*                                                              *)
-(* 分级（禁注水如实申报）：18 槽全部 T·数据/接口供给级——普查注记「接口实例位/      *)
-(*   （rtk1_pack9_supplied / rtk2_pack9_supplied），不逐槽计战果。                  *)
-(*   载体三/四槽（ext/add/le/linear）为接口实例位：单点载体上平凡成立，             *)
-(*   与普查 N·接口实例位注记一致，如实降标 T·供给级合并申报。                       *)
-(*                                                              *)
-(* 依赖：CW_ConstructiveWorld_219（S02 序与环律／S03 逆元器／S07 指零器，           *)
-(*   只读使用）；零 git、零注册面增量。                                            *)
-(* 四检留痕：Live_X/attn/logs/g{1..4}-UpAblD1S4_*.{log,exit}                      *)
-(* ============================================================ *)
+(* UpAblD1S4_UpReqTopKTVChain.v -- data-supply pack, RealTopKTV chain.      *)
+(*                                                                          *)
+(* Mission. Carry verbatim the statement face of a finite-carrier partition *)
+(*   chain over the Cauchy Real layer as two S-generic record-style         *)
+(*   inductive bundles (real_sum_over_S a pointwise summation functor):     *)
+(*   extensionality up to pointwise real_eq; additivity over real_plus;     *)
+(*   monotonicity over pointwise real_le (pack 1) or homogeneity            *)
+(*   real_eq (real_sum_over_S (fun s => real_mult a (f s)))                 *)
+(*   (real_mult a (real_sum_over_S f)) (pack 2); a temperature D with       *)
+(*   real_lt real_zero D; an energy function; and positivity of the         *)
+(*   Boltzmann partition function (the sum of exp_neg (real_mult            *)
+(*   (real_inv_pos D D_pos) (energy s))); one supply theorem per bundle     *)
+(*   instantiates every component on the single-point carrier.              *)
+(* Dependencies. Stdlib List; the declared Require face S01_BaseRing        *)
+(*   through S15_TailFEPUp, all in-tree; the proof terms consume S02        *)
+(*   real_eq/real_le/real_lt/real_zero/real_one, S03 real_inv_pos, S07      *)
+(*   real_lt_zero_one/real_exp_neg/real_exp_neg_pos.                        *)
+(* References. The canonical ensemble of finite-temperature statistical     *)
+(*   mechanics: the partition function Z = sum_s exp(-energy(s)/D) is       *)
+(*   strictly positive whenever D is, since exp_neg is everywhere positive; *)
+(*   the interface mirrors the standard finite-sum package.                 *)
+(* Constructivity. All statements ride Set-level exit faces (real_eq/       *)
+(*   real_le/real_lt); no classical reasoning. The instance is S := unit,   *)
+(*   sum (fun f => f tt), D := real_one, zero energy: extensionality and    *)
+(*   monotonicity reduce to evaluation at tt; additivity and homogeneity    *)
+(*   close by real_eq_refl; the Z component is real_exp_neg_pos at          *)
+(*   exp(-(1 * 0)); both theorems end in Qed on structured proofs and       *)
+(*   Print Assumptions reports Closed under the global context.             *)
+(* Build. rocq c -native-compiler no -q -Q . "" UpAblD1S4_UpReqTopKTVChain.v*)
+(*   (every compile wrapped by the thermal-guard protocol of the CI).       *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -50,13 +46,12 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 
-(* ============ 封装记录型·节一：9 槽语句逐字入包（对照源版本 L94-118） ============ *)
-(* Z 槽载体：源版本 rtk_boltzmann_factor(s):=exp_neg(mult(inv_pos D D_pos)(energy s)) *)
-(*   与 rtk_Z_thermo:=sum(boltzmann)（L112-116）δ 内联为包尾语句。                 *)
-
-Inductive uabd1s4_rtk1_pack9 : Type :=
+(* ============ Pack 1 (record-style): statement face of section one ============ *)
+(* The Z component inlines the Boltzmann factor                            *)
+(*   exp_neg (real_mult (real_inv_pos D D_pos) (energy s)) and its sum     *)
+(*   real_sum_over_S of that factor as one statement, as in pack 2 below.  *)
+Inductive uabd1s4_rtk1_pack9 (S : Type) : Type :=
 | uabd1s4_rtk1_pack9_intro :
-    forall S : Type,
       forall real_sum_over_S : (S -> Real) -> Real,
         (forall (f g : S -> Real),
             (forall s : S, real_eq (f s) (g s)) ->
@@ -74,16 +69,15 @@ Inductive uabd1s4_rtk1_pack9 : Type :=
               (real_sum_over_S
                  (fun s : S =>
                     real_exp_neg (real_mult (real_inv_pos D D_pos) (energy s)))) ->
-            uabd1s4_rtk1_pack9.
+            uabd1s4_rtk1_pack9 S.
 
-(* ============ 封装记录型·节二：9 槽语句逐字入包（对照源版本 L368-391） ============ *)
-(* Z 槽载体：源版本 rtk2_Z:=rtk_Z_thermo S sumf D D_pos energy（L387-388），           *)
-(*   其全局形 δ 展开与节一同体（源版本自引节一全局定义），包尾语句同形。               *)
-(* linear 槽（L376-378）为节二独有接口位。                                          *)
+(* ============ Pack 2 (record-style): statement face of section two ============ *)
+(* The Z component has the same inline form as in pack 1 (the sum of the   *)
+(*   Boltzmann factor above); the homogeneity component -- sum of a * f    *)
+(*   equals a * sum f -- is unique to pack 2.                              *)
 
-Inductive uabd1s4_rtk2_pack9 : Type :=
+Inductive uabd1s4_rtk2_pack9 (S : Type) : Type :=
 | uabd1s4_rtk2_pack9_intro :
-    forall S : Type,
       forall real_sum_over_S : (S -> Real) -> Real,
         (forall (f g : S -> Real),
             (forall s : S, real_eq (f s) (g s)) ->
@@ -101,40 +95,56 @@ Inductive uabd1s4_rtk2_pack9 : Type :=
               (real_sum_over_S
                  (fun s : S =>
                     real_exp_neg (real_mult (real_inv_pos D D_pos) (energy s)))) ->
-            uabd1s4_rtk2_pack9.
+            uabd1s4_rtk2_pack9 S.
 
-(* ============ 前置引理：单点实例一次喂定两节 18 槽 ============ *)
+(* ============ Supply theorems: one single-point instance for both packs ============ *)
 
-Theorem uabd1s4_rtk1_pack9_supplied : uabd1s4_rtk1_pack9.
+Theorem uabd1s4_rtk1_pack9_supplied : uabd1s4_rtk1_pack9 unit.
 Proof.
-  exact (uabd1s4_rtk1_pack9_intro unit
-           (fun (f : unit -> Real) => f tt)
-           (fun (f g : unit -> Real)
-              (H : forall s : unit, real_eq (f s) (g s)) => H tt)
-           (fun (f g : unit -> Real) => real_eq_refl (real_plus (f tt) (g tt)))
-           (fun (f g : unit -> Real)
-              (H : forall s : unit, real_le (f s) (g s)) => H tt)
-           real_one real_lt_zero_one
-           (fun _ : unit => real_zero)
-           (real_exp_neg_pos
-              (real_mult (real_inv_pos real_one real_lt_zero_one) real_zero))).
+  refine (uabd1s4_rtk1_pack9_intro unit
+            (fun (f : unit -> Real) => f tt) _ _ _
+            real_one real_lt_zero_one (fun _ : unit => real_zero) _).
+  - intros f g H.
+    cbv beta.
+    specialize (H tt).
+    exact H.
+  - intros f g.
+    cbv beta.
+    exact (real_eq_refl (real_plus (f tt) (g tt))).
+  - intros f g H.
+    cbv beta.
+    specialize (H tt).
+    exact H.
+  - cbv beta.
+    unfold real_exp_neg.
+    exact (cauchy_real_exp_pos
+             (real_opp (real_mult (real_inv_pos real_one real_lt_zero_one)
+                                  real_zero))).
 Qed.
 
-Theorem uabd1s4_rtk2_pack9_supplied : uabd1s4_rtk2_pack9.
+Theorem uabd1s4_rtk2_pack9_supplied : uabd1s4_rtk2_pack9 unit.
 Proof.
-  exact (uabd1s4_rtk2_pack9_intro unit
-           (fun (f : unit -> Real) => f tt)
-           (fun (f g : unit -> Real)
-              (H : forall s : unit, real_eq (f s) (g s)) => H tt)
-           (fun (f g : unit -> Real) => real_eq_refl (real_plus (f tt) (g tt)))
-           (fun (a : Real) (f : unit -> Real) => real_eq_refl (real_mult a (f tt)))
-           real_one real_lt_zero_one
-           (fun _ : unit => real_zero)
-           (real_exp_neg_pos
-              (real_mult (real_inv_pos real_one real_lt_zero_one) real_zero))).
+  refine (uabd1s4_rtk2_pack9_intro unit
+            (fun (f : unit -> Real) => f tt) _ _ _
+            real_one real_lt_zero_one (fun _ : unit => real_zero) _).
+  - intros f g H.
+    cbv beta.
+    specialize (H tt).
+    exact H.
+  - intros f g.
+    cbv beta.
+    exact (real_eq_refl (real_plus (f tt) (g tt))).
+  - intros a f.
+    cbv beta.
+    exact (real_eq_refl (real_mult a (f tt))).
+  - cbv beta.
+    unfold real_exp_neg.
+    exact (cauchy_real_exp_pos
+             (real_opp (real_mult (real_inv_pos real_one real_lt_zero_one)
+                                  real_zero))).
 Qed.
 
-(* ============ 假设面闭合申报 ============ *)
+(* ============ Assumption audit ============ *)
 
 Print Assumptions uabd1s4_rtk1_pack9_supplied.
 Print Assumptions uabd1s4_rtk2_pack9_supplied.

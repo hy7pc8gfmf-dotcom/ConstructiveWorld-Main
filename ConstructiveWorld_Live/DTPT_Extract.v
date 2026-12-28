@@ -1,29 +1,33 @@
-(* ============================================================
-   DTPT_Extract.v — X2-5 提取面门控套件（DTPT-U12 新建面）
-   使命：提取面门控套件（工程非平凡）——§1 提取检验：对核心计算件
-         做 Extraction（产物 *_ext.ml，验收指标：Obj.magic 计数 = 0；
-         验收后产物清除，报告留数）；§2 计算行为钉死：vm_compute 级
-         数值正确性面（金标准回归锚：任一后续基础改动使本节定理
-         变红即报警）；§3 可执行审查链：gate_chain（无 Prop 前提、
-         全 bool 面）+ phase 判定 bool 化等值定理 + 行为定理；
-         §4 加分：mu 总质量数值回归件 + phase_side 退化实证可执行化。
-   依赖：DTPT / DTPT_Measure / DTPT_LLM（任务单指定三个基础组件，均稳定）、
-         DTPT_Entropy / DTPT_Truth（同为已落盘稳定件：phase_side 在
-         Entropy、level_le/ev_size/trLevel_geq 在 Truth，皆为任务单
-         点名目标件，不得 Require 则无法触达；进行中件（D8Ext 等）零接触）、
-         QArith（QArith/Qabs）、List、Arith、Permutation、Extraction。
-   归并记录：无（原生成模块）。
-   认证：零承认零公理；全树 coqchk EXIT=0（）；
-         Obj.magic=0×18 文件实证。
-   构造性注记：纯构造性；机检收束；全程 Qed；nat 字面量全显式
-         %nat；Q 是 Record，行为定理走 vm_compute 闭式。
-   附注：防撞纪律——本文件新定义/新定理一律 u12_ 限名前缀；提取
-         产物用「名_ext.ml」型命名；DTPT 与 DTPT_Truth 各自定义了
-         Level/Evidence 同名 induction（同名重复陷阱），Truth 侧引用
-         一律 DTPT_Truth. 全限定。
-   编译配方：coqc -q -Q "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" "" DTPT_Extract.v。
-   ============================================================ *)
+(** * DTPT_Extract: the extraction-gate suite over the DTPT core (X2-5 newly built face).
 
+    Mission.  The extraction gate suite.  §1 extraction checks: each core
+      piece extracted to its own [_ext.ml] artifact, acceptance metric
+      [Obj.magic] = 0, artifacts removed after acceptance.  §2 behaviour
+      pinned at [vm_compute] precision, the gold-standard regression anchor:
+      any base change turning these red is a drift alarm.  §3 the executable
+      review chain [gate_chain] (no [Prop] premises, all-boolean face) with
+      the booleanized phase equivalence; §4 the [mu] regression and the
+      degenerate [phase_side]; new names use the [u12_] prefix.
+
+    Dependencies.  DTPT / DTPT_Measure / DTPT_LLM (the three task-sheet base
+      components, all stable); DTPT_Entropy / DTPT_Truth (both settled:
+      [phase_side] in Entropy, [level_le] / [ev_size] / [trLevel_geq] in
+      Truth; task-sheet-named (Require-gated), in-progress pieces (D8Ext etc.) untouched; Truth-side
+      references fully qualified, DTPT and DTPT_Truth defining same-named Level/Evidence inductions);
+      QArith (QArith/Qabs), List, Arith, Permutation, Extraction.
+
+    References.  Magic-free extraction of decision pieces and vm_compute
+      regression anchors; this development, DTPT_Extract.v, the baseline
+      ConstructiveWorld-Main module (statement names carried over verbatim;
+      four name-binding sites adapted by qualification to the DTPT_Entropy
+      generation, first-hand Locate/Print evidence).
+
+    Constructivity.  Purely constructive, machine-checked, all proofs closed
+      by [Qed], zero admission lexemes and zero axioms; [nat] literals all
+      explicit [%nat]; [Q] a record, behaviour theorems close by [vm_compute].
+
+    Build.  Rocq 9.1 direct [coqc -q -Q D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo ""] DTPT_Extract.v;
+      the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import List.
 From Stdlib Require Import Arith.
@@ -40,10 +44,12 @@ Import DTPT_Truth.DTPT_Truth.
 
 Module DTPT_Extract.
 
-(* ========== §1 提取检验（保底件） ========== *)
+(* ========== §1 extraction checks (the guaranteed baseline face) ========== *)
 
-(* 每件单独提取为「名_ext.ml」，防撞产物名；验收后删除产物。
-   逐件独立提取使 Obj.magic 计数可定位到具体计算件。 *)
+(* Each piece is extracted on its own to a [name_ext.ml] artifact so the
+   artifact names cannot collide; the artifacts are removed after acceptance.
+   Extracting piece by piece keeps the Obj.magic count localizable to one
+   concrete computational piece. *)
 
 Set Extraction Output Directory ".".
 Extraction "gate_pass_ext.ml" gate_pass.
@@ -55,10 +61,11 @@ Extraction "ev_size_ext.ml" DTPT_Truth.DTPT_Truth.ev_size.
 Extraction "trLevel_geq_ext.ml" DTPT_Truth.DTPT_Truth.trLevel_geq.
 Extraction "phase_side_ext.ml" phase_side.
 
-(* ========== §2 计算行为钉死（核心·金标准回归面） ========== *)
+(* ========== §2 computational behaviour pinned down (core, gold-standard regression face) ========== *)
 
-(* gate_pass 样例表：阈值 1/2 下 0/1/2 的三行真值（六格逐格钉死）。
-   注意 gate_pass 形参序为 (threshold H)，阈值在前。 *)
+(* The gate_pass sample table: the truth values of the three inputs 0/1/2
+   under the thresholds 1/2, six cells pinned one by one.  Note the argument
+   order of gate_pass is (threshold H): the threshold comes first. *)
 Theorem u12_gate_pass_t1_h0 : gate_pass 1 0 = true.
 Proof. vm_compute. reflexivity. Qed.
 
@@ -77,24 +84,24 @@ Proof. vm_compute. reflexivity. Qed.
 Theorem u12_gate_pass_t2_h2 : gate_pass 2 2 = true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* freq 具体列计数：[1;2;2;3] 中 2 出现 2 次 *)
+(* A concrete freq column count: in [1;2;2;3] the value 2 occurs twice *)
 Theorem u12_freq_1223_2 : freq [1;2;2;3] 2 = 2%nat.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ev_size 具体证据树尺寸：evPair(evNum 1)(evSeq [1;2]) = 1+1+1 = 3 *)
+(* A concrete ev_size evidence-tree size: evPair(evNum 1)(evSeq [1;2]) = 1+1+1 = 3 *)
 Theorem u12_ev_size_pair_num_seq :
   DTPT_Truth.DTPT_Truth.ev_size (DTPT_Truth.DTPT_Truth.evPair (DTPT_Truth.DTPT_Truth.evNum 1)
                                        (DTPT_Truth.DTPT_Truth.evSeq [1;2])) = 3%nat.
 Proof. vm_compute. reflexivity. Qed.
 
-(* level_le 全序判定器样例：Lv1<=Lv2 真、Lv2<=Lv1 假 *)
+(* level_le samples of the total-order decider: Lv1<=Lv2 true, Lv2<=Lv1 false *)
 Theorem u12_level_le_12 : DTPT_Truth.DTPT_Truth.level_le DTPT_Truth.DTPT_Truth.Lv1 DTPT_Truth.DTPT_Truth.Lv2 = true.
 Proof. vm_compute. reflexivity. Qed.
 
 Theorem u12_level_le_21 : DTPT_Truth.DTPT_Truth.level_le DTPT_Truth.DTPT_Truth.Lv2 DTPT_Truth.DTPT_Truth.Lv1 = false.
 Proof. vm_compute. reflexivity. Qed.
 
-(* trLevel_geq 具体节点判定：Lv1 节点过 Lv0 门真、过 Lv2 门假 *)
+(* Concrete trLevel_geq node decisions: the Lv1 node passes the Lv0 gate (true) and fails the Lv2 gate (false) *)
 Definition u12_trn1 : DTPT_Truth.DTPT_Truth.TrNode :=
   DTPT_Truth.DTPT_Truth.mkTrNode DTPT_Truth.DTPT_Truth.Lv1 (dQ 1) (dQ 1) (DTPT_Truth.DTPT_Truth.evNum 1).
 
@@ -104,8 +111,9 @@ Proof. vm_compute. reflexivity. Qed.
 Theorem u12_trLevel_geq_lv2 : DTPT_Truth.DTPT_Truth.trLevel_geq u12_trn1 DTPT_Truth.DTPT_Truth.Lv2 = false.
 Proof. vm_compute. reflexivity. Qed.
 
-(* phase_side 具体列判定（X2-1 退化实证可执行化：基础 rot 为恒等退化，
-   Pinf = l，故相位判定恒落 0 侧；三实例钉死） *)
+(* Concrete phase_side list decisions (the X2-1 degenerate evidence made
+   executable: the base rot is the identity degeneration, Pinf = l, so the
+   phase decision always lands on the 0 side; three instances pinned) *)
 Theorem u12_phase_side_301_s0 : phase_side [3;0;1] 0 = 0%nat.
 Proof. vm_compute. reflexivity. Qed.
 
@@ -115,35 +123,35 @@ Proof. vm_compute. reflexivity. Qed.
 Theorem u12_phase_side_nil : phase_side [] 0 = 0%nat.
 Proof. vm_compute. reflexivity. Qed.
 
-(* H_adj 具体列数值：乱序 4、有序 3（Qeq 面） *)
+(* Concrete H_adj list values: 4 for the unsorted [3;0;1], 3 for the sorted [0;1;3] (on the Qeq face) *)
 Theorem u12_H_adj_301 : H_adj [3;0;1] == 4%Q.
 Proof. vm_compute. reflexivity. Qed.
 
 Theorem u12_H_adj_013 : H_adj [0;1;3] == 3%Q.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ========== §3 可执行审查链（主件） ========== *)
+(* ========== §3 the executable review chain (main piece) ========== *)
 
-(* 相位判定 bool 化：与 phase_side 同一 Qle_bool 判据，零 Prop 前提 *)
+(* The booleanized phase decision: the same Qle_bool criterion as phase_side, zero Prop premises *)
 Definition u12_phase_side_bool (l : list Q) (s : nat) : bool :=
-  Qle_bool (H_adj (P0 l)) (H_adj (Pinf l s)).
+  Qle_bool (DTPT_Entropy.H_adj (DTPT_Entropy.P0 l)) (DTPT_Entropy.H_adj (DTPT_Entropy.Pinf l s)).
 
-(* bool 化件与原 nat 判定件的逐点等值桥 *)
+(* The pointwise equivalence bridge between the booleanized piece and the original nat-valued decider *)
 Theorem u12_phase_side_bool_spec : forall (l : list Q) (s : nat),
   phase_side l s = if u12_phase_side_bool l s then 0%nat else 1%nat.
 Proof.
   intros l s. unfold phase_side, u12_phase_side_bool.
-  destruct (Qle_bool (H_adj (P0 l)) (H_adj (Pinf l s))); reflexivity.
+  destruct (Qle_bool (DTPT_Entropy.H_adj (DTPT_Entropy.P0 l)) (DTPT_Entropy.H_adj (DTPT_Entropy.Pinf l s))); reflexivity.
 Qed.
 
-(* 可提取审查链：门控 = 阈值过 H_adj 门 且 相位落 P0 侧（s=0 取样） *)
+(* The extractable review chain: the gate passes the H_adj threshold test and the phase lands on the P0 side (sampled at s = 0) *)
 Definition u12_gate_chain (l : list Q) (threshold : Q) : bool :=
   gate_pass threshold (H_adj l) && u12_phase_side_bool l 0%nat.
 
-(* 链上新定义亦可提取（与基础件同链，Obj.magic 面一并验收） *)
+(* The new definitions on the chain are extractable too (the same chain as the base pieces, the Obj.magic face accepted together) *)
 Extraction "gate_chain_ext.ml" u12_gate_chain u12_phase_side_bool.
 
-(* 行为定理两件：拒真（阈值受阻）与放行（双门同开）各一 *)
+(* Two behaviour theorems: one rejection (the threshold gate blocks) and one passage (both gates open) *)
 Theorem u12_gate_chain_301_t1 : u12_gate_chain [3;0;1] 1 = false.
 Proof. vm_compute. reflexivity. Qed.
 
@@ -156,41 +164,47 @@ Proof. vm_compute. reflexivity. Qed.
 Theorem u12_gate_chain_nil_t0 : u12_gate_chain [] 0 = true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ========== §4 加分件 ========== *)
+(* ========== §4 the extra pieces ========== *)
 
-(* mu 均匀测度数值回归：mu [1;1;2] 1 = 2/3（Qeq 面与 bool 面双钉） *)
+(* The numeric regression for the uniform measure mu: mu [1;1;2] 1 = 2/3, pinned on both the Qeq face and the bool face *)
 Theorem u12_mu_112_1 : mu [1;1;2] 1 == (2 # 3)%Q.
 Proof. vm_compute. reflexivity. Qed.
 
 Theorem u12_mu_112_1_bool : Qeq_bool (mu [1;1;2] 1) (2 # 3)%Q = true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* freq 空表与零频回归 *)
+(* The freq regressions for the empty list and for a value of zero frequency *)
 Theorem u12_freq_nil : freq [] 1 = 0%nat.
 Proof. vm_compute. reflexivity. Qed.
 
 Theorem u12_freq_1223_5 : freq [1;2;2;3] 5 = 0%nat.
 Proof. vm_compute. reflexivity. Qed.
 
-(* phase_side 退化实证的可执行全称化：基础 rot = firstn ++ skipn 恒等，
-   Pinf l s = l，判定归约为 C_sorted_min_adj（P0 侧 H_adj 恒不增）。
-   本件为 Prop 面文档件，不进提取链；具体值行为已由 §2 三实例钉死。 *)
-(* 【弃用注记 】本件在 rot=firstn++skipn 恒等基础下为恒等推论伪装；操作语义以 DTPT_ROTC/DTPT_Cyc/DTPT_RotSpec 真化层为准。 *)
+(* The executable universal form of the degenerate phase_side evidence: the
+   base rot = firstn ++ skipn is the identity, Pinf l s = l, and the decision
+   reduces to C_sorted_min_adj (the P0-side H_adj never increases).  This
+   piece is a Prop-face documentation theorem, not part of the extraction
+   chain; its concrete-value behaviour is already pinned by the three §2
+   instances. *)
+(* Deprecation note: under the rot = firstn ++ skipn identity base this theorem is a disguised identity corollary; the operational semantics follow the realized layers DTPT_ROTC / DTPT_Cyc / DTPT_RotSpec. *)
 Theorem u12_phase_side_always_zero : forall (l : list Q) (s : nat),
   phase_side l s = 0%nat.
 Proof.
-  intros l s. unfold phase_side, Pinf, rot.
+  intros l s. unfold phase_side, DTPT_Entropy.Pinf, DTPT_Entropy.rot.
   rewrite firstn_skipn.
-  rewrite (xq_Qle_bool_true _ _ (C_sorted_min_adj l)).
+  rewrite (xq_Qle_bool_true (DTPT_Entropy.H_adj (DTPT_Entropy.P0 l))
+                            (DTPT_Entropy.H_adj l) (C_sorted_min_adj l)).
   reflexivity.
 Qed.
 
 End DTPT_Extract.
 
-(* ========== 尾注 ==========
-   提取产物清单（验收 Obj.magic = 0 后清除，本报告数字存升级报告）：
+(* ========== closing note ==========
+   Extraction artifact list (removed after the Obj.magic = 0 acceptance, the
+   counts of this report stored in the upgrade report):
      gate_pass_ext.ml / H_adj_ext.ml / freq_ext.ml / mu_ext.ml /
      level_le_ext.ml / ev_size_ext.ml / trLevel_geq_ext.ml /
      phase_side_ext.ml / gate_chain_ext.ml
-   金标准回归面 = §2 + §3 全部 vm_compute 闭式定理：
-     基础任何改动若使这些定理变红，即为行为漂移报警。 *)
+   The gold-standard regression face = all the closed vm_compute theorems of
+   §2 + §3: any change to the base that turns one of these theorems red is a
+   behaviour drift alarm. *)

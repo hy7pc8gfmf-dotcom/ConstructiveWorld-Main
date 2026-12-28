@@ -1,90 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ========================================================================= *)
-(* 【ToyR 工程·· 】玩具级定理同名非平凡替换稿（补标头注）       *)
-(*                                                                           *)
-(* 本稿系 ToyR 工程 替换落件（原名落件）；落件时头部漏植工程标记，本块由  *)
-(*  于  补设：仅加头注，语句面／证明体／         *)
-(* Require 面                                                                *)
-(* 零改动；原头注紧随本块之后原样保留。来源刀面权威记录：消融50/。       *)
-(* 替换定理清单：agq_omd_lt_one（共 1 条；余 13 条批量注记结案）             *)
-(* 非平凡性口径：界链显式直造闭合，十四玩具全处置；无一行拆分式假非平凡。    *)
-(* 本稿零公理、零承认件、全闭合、纯构造性、无经典逻辑；落件时与本次补标      *)
-(* 抽验编译均验零承认。                                                      *)
-(* ========================================================================= *)
-(* ============================================================ *)
-(* UpReqAttnIter.v *)
-(* *)
-(* 目的： 注意力迭代算子的 req 层副本（核、TV、迭代步）。 *)
-(* 主件： attention_iter_i 迭代核与 q_kernel_i；agq_omd_pos / agq_p_norm 正性与范数族。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpReqAlgebra、UpReqDist、UpReqSampling。 *)
-(* 备注： 一温度族载体以 Section 变量给出；迭代正性与 TV 一步界为构造核。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- req-layer attention iteration family. *)
 
-(* UpReqAttnIter.v — 签名迁移批 4 ：AttentionGibbsBridge q_kernel/收缩迭代簇 req 化
-   Id 原件：CW_ConstructiveWorld_219.v Section AttentionGibbsBridge L28817-29330
-     （q_kernel 簇 + 段2 TV 收缩核心 + 段3 主定理 + 几何迭代收敛，25 Lemma/Theorem
-      + 1 节参位；边界邻接件 one_minus_delta_pos @28793 顺带已证明）。
-   ----------------------------------------------------------------
-   核对三源核查结论（防重建，逐件判见头注核对清单）：
-     Section UContraction——与本簇 Id 行号不同节，但数学同构（通用 u + delta +
-     transition + minorization 的两点 TV 收缩机）。本簇收缩脊柱 10 件以出节
-     全显提供实证覆盖：q_kernel_i 等定义件在 u := boltzmann_dist_i、
-     nu := 稳态处 δ 透明合一，主定理 agq_tv_contraction 一行 exact 闭合即脊柱
-     与本簇零交集。
-   真缺件 = 单点对稳态特有件 + 独立辅件 + 收敛主定理，共 31 件（含节内补建
-   新文件 UpReqAttnIter.v（UpReqAttnGibbs.v 已结果稳定，零触碰）。
-   ----------------------------------------------------------------
-   覆盖核对（req 件名 -> Id 原件 @ 行号；判：已证明=对位依存脊柱件，
-   【脊柱 10 件·已已证明（对位依存 UpReqSampling.ReqUContraction 出节件）】
-     agq_omd_pos<-28793邻接(对位u_omd_pos_next)
-     agq_kernel_nonneg<-28817(对位u_r_nonneg) agq_kernel_row<-28829(对位u_r_norm)
-     agq_tr_decomp<-28848(对位u_tr_decomp) agq_delta_absorb<-28874(对位delta_absorb_u)
-     agq_step_decomp<-28896(对位u_step_decomp) agq_step_norm<-28931(对位u_step_norm)
-     agq_abs_kernel_bound<-29104(对位u_abs_row) agq_iter_norm<-29266(对位u_titer_norm)
-     agq_tv_contraction<-29195(主·对位u_tv_contraction两点强于单点 +
-       稳态目标端换轨（p_steady_i 参数位 + agq_tv_compat_r：step(p) ≡ p 逐点）；
-       req 形删非负前提位——同 rsq_u_tv_contraction 判，收缩主界不依存非负位)
-   【单点特有 9 件·真证/组装（UpReqSampling 两点机不产出）】
-     agq_p_norm<-28802(基带 setoid 件为 Id 结果；本节 sumf 自持重建)
-     agq_p_pos<-29012 agq_p_kernel_fixed<-29040(稳态不变性 p·Q==p：
-       依存 p_steady 参数位 + agq_step_decomp + agq_plus_cancel +
-       agq_minus_scal_opp_cc + agq_absorb_inv)
-     agq_diff_decomp<-29073(逐点差分解：reqd_minus_compat /
-       agq_minus_plus_swap_cc / agq_minus_scal_opp_cc / req_mult_minus_distr_r /
-       reqd_sum_minus / req_minus_factor_pt 链) agq_tv_nonneg<-29119
-     agq_step_nonneg<-29129 agq_iter_nonneg<-29276 agq_tv_reduce<-29167
-     agq_abs_mult_nonneg<-29185
-   【独立辅件 6 件·真证（UpReqAlgebra 无同形：req_minus_plus_r 为
-     (a-(b+c))==((a-b)-c) 异形；absorb/plus_cancel 无独立件）】
-     agq_minus_plus_swap_cc<-28958 agq_minus_scal_opp_cc<-28969
-     agq_plus_cancel<-28987 agq_absorb_inv<-29001 agq_omd_le_one<-29022
-     agq_omd_lt_one<-29032
-   【迭代收敛 4 件】agq_r_pow_dec<-14100接口件特例(κ:=1-δ；真证)
-     agq_r_pow_dec_iter<-29251(nat 层 lia/Nat.leb 与 Id 原件同构——Prop 位
-       与 Id 原件同阶，先例 UpReqSampling 登记表 7)
-     agq_tv_iter<-29287(主2·归纳重放：底 case 数乘单位换轨 + 递归步
-       req_le_mult_compat_r 对位；目标端稳态固定，两点 rsq_u_tv_iter 不直接产出)
-     agq_iterate_converges<-29330(主3·真证：arch_pow 假设位消解 +
-       le_mult_compat_weak + lt_id_l 换序完成)
-   【节参位 1】arch_pow_i<-29247(Id r_arch_pow_attn 诚实接口参数位逐位保留；
-     幂底换 req_r_pow omd，B 类假设位)
-   【定义件 δ 同构迁移另计】boltzmann_factor_i<-28592 Z_thermo_i<-28595
-     boltzmann_dist_i<-28599(约定不换号：Id boltzmann_factor = exp_neg(1/D·E)
-     本节同形) q_kernel_i<-28812(minus→req_minus) attention_step_i<-28789
-     inv_two_i<-28782 tv_i<-28785 attention_iter_i(iterate 副本)。
-     Id Variable Z_thermo_pos @28597 → 本节保留 Variable Z_thermo_i_pos
-     （Id SumOver 类无 sum_pos 字段，诚实参数位逐位）。
-   【诚实接口新增（Id 字面 req 同位，先例 ReqStrictOrderBridge L1468/
-     UpReqAttnGibbs sum_le 位）】abs_nonneg_h<-Id RealInterface abs_nonneg
-     @285 平形（RIS 类仅 eps 形无平形，构造性序不可导→节内假设位，Real 实例
-     可满足）；sum_nonneg_h<-Id sum_over_S_nonneg 字段 req 副本。
-   ----------------------------------------------------------------
-   纪律：纯构造性；Set 层语句（req/lt/le 均 Set 值；nat 层 (m<=n)%nat 与
-   Id 原件同阶）；纯 term-mode（req_trans 链 + compat 桥，无集合oid等价
-   实例声明、无 tactic 级改写）；诚实接口假设位逐位保留不放大主张（单点
-   化删非负前提位两处已在登记表注明）；全部 coqc/coqchk 经 cpu_guard
-   （LoadLimit 60/CoreN 6）。
-   ---------------------------------------------------------------- *)
+(** * UpReqAttnIter: total-variation contraction of the req-layer attention iteration.
 
+    Mission.  Formalizes the req-layer copy of the attention iteration operator: the Boltzmann
+      side ([boltzmann_factor_i], [boltzmann_dist_i]), the q-kernel and one step ([q_kernel_i],
+      [attention_step_i], [attention_iter_i]), the total-variation distance [tv_i], the spine of
+      kernel identities ([agq_kernel_nonneg], [agq_kernel_row], [agq_step_norm],
+      [agq_iter_norm]), the one-step contraction [agq_tv_contraction], the geometric iterate
+      [agq_tv_iter], and the convergence theorem [agq_iterate_converges].
+
+    Dependencies.  Stdlib [List] (with [ListNotations]) and [Lia].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO],
+      [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpReqAlgebra], [UpReqDist], [UpReqSampling] of this development.
+
+    References.  This development, UpReqAttnIter.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here verbatim
+      (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set] (decidable
+      Q-carriers and boolean identity carriers); statements extract with [Obj.magic] = 0 and no
+      erasure; [coqchk] reports [Axioms: none].  The summation premises [sum_ext], [sum_linear],
+      [sum_add], [sum_le], [sum_nonneg_h], [abs_sum_le_h] and [abs_nonneg_h] are declared as
+      explicit [Hypothesis] slots of the enclosing [ReqAttnIter] section and remain assumptions
+      of every statement stated inside it.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqAttnIter.v] compiles
+      cleanly (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -107,19 +50,39 @@ From Stdlib Require Import List.
 From Stdlib Require Import Lia.
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
+(* The interface class in this tree is unparameterized; its carrier is the global Real
+   (S07_RealSetoidExpLog.v zero-argument Class RealInterfaceEnhancedSetoid + global
+   Instance RealEnhancedReal; Notation passthrough per the world's own UpReqAlign3.v
+   precedent). *)
+Notation R := Real.
+(* The equality and order carriers of the statements below are bound to the concrete
+   informative definitions real_eq / real_lt / real_le of the S-tree.  These are
+   exactly the bindings that the global RealEnhancedReal instance assigns to the
+   interface fields req / lt / le, so every statement elaborates to the same term as
+   before; naming the carriers concretely keeps the extracted signatures informative
+   and free of interface casts. *)
+Notation lt := real_lt.
+Notation req := real_eq.
+Notation le := real_le.
 
 (* ============================================================ *)
-(* Section ReqAttnIter：q_kernel/收缩迭代簇 req 迁移（29 件）      *)
-(*   求和诚实接口 = Id SumOver 类字段（L1400-1441）req 副本，      *)
-(*   节内自持（假设申报不可依存纪律）。                    *)
+(* Section ReqAttnIter: req-layer migration of the q-kernel and    *)
+(*   contraction iteration cluster (29 statements).                *)
+(*   The summation interface carries the req copies of the Id      *)
+(*   SumOver class fields, declared inside the section.            *)
 (* ============================================================ *)
 Section ReqAttnIter.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* A-face adaptation (per UpReqAlign3.v precedent): the argument-bearing generation
+   binders [Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.] are deleted; the
+   carrier R is the global Real through the Require face, and the class fields
+   (req/lt/le/zero/one/plus/mult/opp/abs/inv_pos/exp_neg) resolve through the global
+   instance RealEnhancedReal.  Zero magic constructors, zero Prop casts, statement
+   faces and premise positions preserved verbatim. *)
 
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 
-(* ---- 求和诚实接口（Id SumOver 字段 req 副本，逐位） ---- *)
+(* ---- Summation interface: req copies of the Id SumOver fields, positionwise ---- *)
 Hypothesis sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
 Hypothesis sum_linear :
@@ -130,17 +93,18 @@ Hypothesis sum_add :
     req (sumf (fun s : S => plus (f s) (g s))) (plus (sumf f) (sumf g)).
 Hypothesis sum_le :
   forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g).
-(* 非负函数求和非负（Id sum_over_S_nonneg 字段 req 副本） *)
+(* Sums of nonnegative functions are nonnegative (req copy of the Id sum_over_S_nonneg field) *)
 Hypothesis sum_nonneg_h :
   forall f : S -> R, (forall s : S, le zero (f s)) -> le zero (sumf f).
-(* 求和三角（Id abs_sum_le 字段 req 副本） *)
+(* Triangle bound for sums (req copy of the Id abs_sum_le field) *)
 Hypothesis abs_sum_le_h :
   forall f : S -> R, le (abs (sumf f)) (sumf (fun s : S => abs (f s))).
-(* abs 非负平形（Id RealInterface abs_nonneg @285 req 同位参数位：RIS 类仅
-   eps 形，构造性序不可导，Real 实例可满足） *)
+(* abs is nonnegative: req copy of the Id RealInterface abs_nonneg premise in
+   the same position (the RIS class only carries the eps form, a constructive
+   order cannot derive it, and the Real instance satisfies it) *)
 Hypothesis abs_nonneg_h : forall a : R, le zero (abs a).
 
-(* ---- Boltzmann 侧（-28602 副本；e^{-E/T} 约定不换号） ---- *)
+(* ---- Boltzmann side (upstream copy; the exp(-E/T) convention keeps its sign) ---- *)
 Variable D : R.
 Variable D_pos : lt zero D.
 Variable energy : S -> R.
@@ -155,45 +119,46 @@ Variable Z_thermo_i_pos : lt zero Z_thermo_i.
 Definition boltzmann_dist_i (s : S) : R :=
   mult (inv_pos Z_thermo_i Z_thermo_i_pos) (boltzmann_factor_i s).
 
-(* ---- Markov 侧（-28762 副本；le 层语句同形平迁） ---- *)
+(* ---- Markov side (upstream copy; the le-level statements migrate verbatim) ---- *)
 Variable transition : S -> S -> R.
-(* 行归一（Id transition_normalization @28711；Id->req 出口换轨） *)
+(* Row normalization (req copy of Id transition_normalization; the exit face switches Id to req) *)
 Variable transition_row_i :
   forall s : S, req (sumf (fun s' : S => transition s s')) one.
 Variable delta : R.
 Variable delta_pos : lt zero delta.
 Variable delta_lt_one : lt delta one.
-(* Doeblin 下界（Id minorization @28759；le 层同形逐位） *)
+(* Doeblin lower bound (le-level copy of Id minorization, positionwise) *)
 Variable minorization :
   forall s s' : S, le (mult delta (boltzmann_dist_i s')) (transition s s').
-(* 混合 plus 兼容双参数位（/@28762 同位） *)
+(* Mixed plus-compatibility, the two premise positions as upstream *)
 Variable lt_plus_compat_lt_le_i :
   forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d).
 Variable lt_plus_compat_le_lt_i :
   forall a b c d : R, le a b -> lt c d -> lt (plus a c) (plus b d).
-(* 双和交换（Id sum_swap_cc @28764 req 形） *)
+(* Double-sum exchange (req form of Id sum_swap_cc) *)
 Variable sum_swap_i : forall f : S -> S -> R,
   req (sumf (fun s : S => sumf (fun s' : S => f s s')))
       (sumf (fun s' : S => sumf (fun s : S => f s s'))).
-(* abs 见证位（Id abs_ge_zero_id_cc @28778；出口 Id 换 req，同 UpReqSampling 判） *)
+(* abs witness premise (req copy of Id abs_ge_zero_id_cc; the exit face switches Id to req, as in UpReqSampling) *)
 Variable abs_ge_zero_i : forall a : R, le zero a -> req (abs a) a.
-(* 稳态（Id steady_state_boltzmann_attn @28722 req 形参数位：Id 件由 detailed_balance
-   真证且已结果基带 setoid 件；本节自持 B 类假设位逐位保留） *)
+(* Steady state: req-form premise copy of Id steady_state_boltzmann_attn
+   (upstream proves it from detailed_balance and the base setoid statements;
+   here it is held as a section premise, positionwise) *)
 Variable p_steady_i :
   forall s' : S,
     req (sumf (fun s : S => mult (boltzmann_dist_i s) (transition s s')))
         (boltzmann_dist_i s').
-(* 几何击穿参数位（Id r_arch_pow_attn @29247 诚实接口位 req 形；幂底换 req_r_pow） *)
+(* Geometric decay premise (req form of the Id r_arch_pow_attn honest interface; the power base becomes req_r_pow) *)
 Variable arch_pow_i :
   forall (a : R), lt zero a -> forall eps : R, lt zero eps ->
     sigT (fun N : nat => lt (mult a (req_r_pow (req_minus one delta) N)) eps).
 
 Let omd := req_minus one delta.
 
-(* 1−δ > 0（@28793 边界邻接件顺带已证明；对位依存 rsq_u_omd_pos_next） *)
+(* 1 - delta > 0 (adjacent upstream statement; counterpart rsq_u_omd_pos_next) *)
 Lemma agq_omd_pos : lt zero omd.
 Proof.
-  exact (@rsq_u_omd_pos_next R RIS delta delta_lt_one lt_plus_compat_lt_le_i).
+  exact (@rsq_u_omd_pos_next delta delta_lt_one lt_plus_compat_lt_le_i).
 Qed.
 
 Let inv_omd := inv_pos omd agq_omd_pos.
@@ -206,12 +171,14 @@ Definition tv_i (mu nu : S -> R) : R :=
 Definition attention_step_i (mu : S -> R) (s' : S) : R :=
   sumf (fun s : S => mult (mu s) (transition s s')).
 
-(* Q 核（Id q_kernel @28812 req 形）：定义性绑定 = ReqUContraction rsq_u_r_kernel
-   全参实例（inv 位见证 proof-relevant，δ 体同构 req (mult inv_omd
-   (req_minus (transition s s') (mult delta (boltzmann_dist_i s'))))，
-   绑定式避免见证位 conversion 断链——先例 ReqSampling4 k_step 直绑核） *)
+(* The q-kernel (req form of Id q_kernel): a definitional binding of the fully
+   applied rsq_u_r_kernel of ReqUContraction.  The inverse is a proof-relevant
+   witness and the body is req (mult inv_omd
+   (req_minus (transition s s') (mult delta (boltzmann_dist_i s')))) up to
+   the same unfolding; binding the kernel directly keeps the witness position
+   conversion-stable. *)
 Definition q_kernel_i (s s' : S) : R :=
-  @rsq_u_r_kernel R RIS S boltzmann_dist_i delta delta_lt_one transition
+  @rsq_u_r_kernel S boltzmann_dist_i delta delta_lt_one transition
     lt_plus_compat_lt_le_i s s'.
 
 Fixpoint attention_iter_i (n : nat) (mu : S -> R) : S -> R :=
@@ -220,19 +187,19 @@ Fixpoint attention_iter_i (n : nat) (mu : S -> R) : S -> R :=
   | Datatypes.S m => attention_step_i (attention_iter_i m mu)
   end.
 
-(* ---- 1−δ 余两件（@29022/@29032 真证） ---- *)
+(* ---- The two remaining statements about 1 - delta ---- *)
 
-(* 1−δ ≤ 1（@29022；真证：aux_delta_plus_omd（UpReqSampling 出节件）+
-   req_le_plus_nonneg_r） *)
+(* 1 - delta <= 1: combine aux_delta_plus_omd (exported by UpReqSampling)
+   with req_le_plus_nonneg_r *)
 Lemma agq_omd_le_one : le omd one.
 Proof.
   apply (le_id_r omd (plus omd delta) one).
   - exact (req_trans (plus omd delta) (plus delta omd) one
-             (plus_comm omd delta) (@aux_delta_plus_omd R RIS delta)).
+             (plus_comm omd delta) (aux_delta_plus_omd delta)).
   - exact (req_le_plus_nonneg_r omd delta (lt_le_iff _ _ (inl delta_pos))).
 Qed.
 
-(* 1−δ < 1（@29032；真证：omd δ 展开 + 混合 plus 兼容参数位） *)
+(* 1 - delta < 1: unfold omd at delta and apply the mixed plus-compatibility premise *)
 Lemma agq_omd_lt_one : lt omd one.
 Proof.
   exact (lt_id_r omd (plus one zero) one (plus_zero one)
@@ -240,9 +207,9 @@ Proof.
               (le_refl one) (lt_zero_opp delta delta_pos))).
 Qed.
 
-(* ---- 稳态目标两件（@28802/@29012 真证） ---- *)
+(* ---- The two steady-state targets ---- *)
 
-(* p 归一化（@28802；基带 setoid 件为 Id/SumOver 形，本节 sumf 自持） *)
+(* Normalization of p: the base setoid statement has the Id SumOver form; the section sumf carries it here *)
 Lemma agq_p_norm : req (sumf boltzmann_dist_i) one.
 Proof.
   unfold boltzmann_dist_i.
@@ -255,7 +222,7 @@ Proof.
              (inv_pos_correct Z_thermo_i Z_thermo_i_pos)).
 Qed.
 
-(* p 逐点正（@29012；真证：mult_positive 直接匹配） *)
+(* p is pointwise positive: mult_positive matches directly *)
 Lemma agq_p_pos : forall s : S, lt zero (boltzmann_dist_i s).
 Proof.
   intro s. unfold boltzmann_dist_i.
@@ -264,10 +231,10 @@ Proof.
   - unfold boltzmann_factor_i. apply exp_neg_pos.
 Qed.
 
-(* ---- 独立代数辅件四件（UpReqAlgebra 无同形，真证） ---- *)
+(* ---- Four independent algebra lemmas (no matching form in UpReqAlgebra; proved directly) ---- *)
 
-(* 加性消去：a+b==c ⟹ b==c−a（@28987；真证：req_minus_plus_cancel +
-   req_add_cancel_l 换序） *)
+(* Additive cancellation: a + b == c gives b == c - a (req_minus_plus_cancel
+   with req_add_cancel_l) *)
 Lemma agq_plus_cancel :
   forall a b c : R, req (plus a b) c -> req b (req_minus c a).
 Proof.
@@ -276,7 +243,7 @@ Proof.
            (reqd_minus_compat (plus a b) c a a H (req_refl a))).
 Qed.
 
-(* inv 吸收：inv(c)·(c·a)==a（@29001；真证：结合 + inv_pos_correct + 单元） *)
+(* inv absorption: inv(c) * (c * a) == a (associativity with inv_pos_correct and the unit laws) *)
 Lemma agq_absorb_inv :
   forall (c : R) (Hc : lt zero c) (a : R),
     req (mult (inv_pos c Hc) (mult c a)) a.
@@ -295,8 +262,9 @@ Proof.
     + exact (req_mult_one_l a).
 Qed.
 
-(* (a+b)−c == b+(a−c)（@28958；真证：结合/交换四步换轨；
-   UpReqAlgebra req_minus_plus_r 为 (a−(b+c)) 异形，另建） *)
+(* (a + b) - c == b + (a - c): four associativity and commutativity rewrites;
+   UpReqAlgebra req_minus_plus_r states (a - (b + c)) instead, so a separate
+   lemma is built here *)
 Lemma agq_minus_plus_swap_cc :
   forall a b c : R, req (req_minus (plus a b) c) (plus b (req_minus a c)).
 Proof.
@@ -314,7 +282,7 @@ Proof.
       * exact (plus_comm (plus a (opp c)) b).
 Qed.
 
-(* (a·b)−b == −((1−a)·b)（@28969；真证：单元换轨 + 逐点减法因子 + 符号链） *)
+(* (a * b) - b == -((1 - a) * b): unit rewrites, the pointwise subtraction factor, and a sign chain *)
 Lemma agq_minus_scal_opp_cc :
   forall a b : R,
     req (req_minus (mult a b) b) (opp (mult (req_minus one a) b)).
@@ -344,7 +312,7 @@ Proof.
       * exact (req_opp_mult_r (req_minus one a) b).
 Qed.
 
-(* |c·b| ≤ c·|b|（c ≥ 0）（@29185；真证：abs_mult + abs 见证参数位） *)
+(* |c * b| <= c * |b| for c >= 0: abs_mult with the abs witness premise *)
 Lemma agq_abs_mult_nonneg :
   forall a b : R, le zero a -> le (abs (mult a b)) (mult a (abs b)).
 Proof.
@@ -358,46 +326,47 @@ Proof.
                  (le_refl _)).
 Qed.
 
-(* ---- 脊柱十件（对位依存 UpReqSampling.ReqUContraction 出节件；
-   u := boltzmann_dist_i，q_kernel_i/attention_step_i/tv_i δ 透明合一） ---- *)
+(* ---- The ten spine statements (each follows from an exported
+   ReqUContraction statement of UpReqSampling, with u := boltzmann_dist_i;
+   q_kernel_i, attention_step_i and tv_i unify transparently at delta) ---- *)
 
-(* Q 核逐点非负（@28817；对位 rsq_u_r_nonneg） *)
+(* The q-kernel is pointwise nonnegative (counterpart rsq_u_r_nonneg) *)
 Lemma agq_kernel_nonneg : forall s s' : S, le zero (q_kernel_i s s').
 Proof.
   intros s s'.
-  exact (@rsq_u_r_nonneg R RIS S boltzmann_dist_i delta delta_lt_one transition
+  exact (@rsq_u_r_nonneg S boltzmann_dist_i delta delta_lt_one transition
            minorization lt_plus_compat_lt_le_i s s').
 Qed.
 
-(* Q 核行归一（@28829；对位 rsq_u_r_norm） *)
+(* Row normalization of the q-kernel (counterpart rsq_u_r_norm) *)
 Lemma agq_kernel_row :
   forall s : S, req (sumf (fun s' : S => q_kernel_i s s')) one.
 Proof.
   intro s.
-  exact (@rsq_u_r_norm R RIS S sumf sum_ext sum_linear sum_add boltzmann_dist_i
+  exact (@rsq_u_r_norm S sumf sum_ext sum_linear sum_add boltzmann_dist_i
            agq_p_norm delta delta_lt_one transition transition_row_i
            lt_plus_compat_lt_le_i s).
 Qed.
 
-(* T == δ·p + (1−δ)·Q（@28848；对位 rsq_u_tr_decomp） *)
+(* The transition is delta * p + (1 - delta) * Q (counterpart rsq_u_tr_decomp) *)
 Lemma agq_tr_decomp : forall s s' : S,
   req (transition s s')
       (plus (mult delta (boltzmann_dist_i s'))
             (mult omd (q_kernel_i s s'))).
 Proof.
   intros s s'.
-  exact (@rsq_u_tr_decomp R RIS S boltzmann_dist_i delta delta_lt_one transition
+  exact (@rsq_u_tr_decomp S boltzmann_dist_i delta delta_lt_one transition
            lt_plus_compat_lt_le_i s s').
 Qed.
 
-(* δ·a + (1−δ)·a == a（@28874；对位 rsq_delta_absorb_u） *)
+(* delta * a + (1 - delta) * a == a (counterpart rsq_delta_absorb_u) *)
 Lemma agq_delta_absorb : forall a : R,
   req (plus (mult delta a) (mult omd a)) a.
 Proof.
-  intro a. exact (@rsq_delta_absorb_u R RIS delta a).
+  intro a. exact (rsq_delta_absorb_u delta a).
 Qed.
 
-(* 单步分解：Tμ == δ·p + (1−δ)·Qμ（@28896；对位 rsq_u_step_decomp） *)
+(* One-step decomposition: T mu == delta * p + (1 - delta) * Q mu (counterpart rsq_u_step_decomp) *)
 Lemma agq_step_decomp : forall (mu : S -> R) (s' : S),
   req (sumf mu) one ->
   req (attention_step_i mu s')
@@ -405,45 +374,47 @@ Lemma agq_step_decomp : forall (mu : S -> R) (s' : S),
             (mult omd (sumf (fun s : S => mult (mu s) (q_kernel_i s s'))))).
 Proof.
   intros mu s' Hmu.
-  exact (@rsq_u_step_decomp R RIS S sumf sum_ext sum_linear sum_add
+  exact (@rsq_u_step_decomp S sumf sum_ext sum_linear sum_add
            boltzmann_dist_i delta delta_lt_one transition
            lt_plus_compat_lt_le_i mu s' Hmu).
 Qed.
 
-(* 单步保持归一化（@28931；对位 rsq_u_step_norm） *)
+(* One step preserves normalization (counterpart rsq_u_step_norm) *)
 Lemma agq_step_norm : forall mu : S -> R,
   req (sumf mu) one -> req (sumf (fun s' : S => attention_step_i mu s')) one.
 Proof.
   intros mu Hmu.
-  exact (@rsq_u_step_norm R RIS S sumf sum_ext sum_linear sum_add boltzmann_dist_i
+  exact (@rsq_u_step_norm S sumf sum_ext sum_linear sum_add boltzmann_dist_i
            agq_p_norm delta delta_lt_one transition transition_row_i
            sum_swap_i lt_plus_compat_lt_le_i mu Hmu).
 Qed.
 
-(* |Σ f·Q| ≤ Σ |f|·Q（@29104；对位 rsq_u_abs_row） *)
+(* |sum (f * Q)| <= sum (|f| * Q) (counterpart rsq_u_abs_row) *)
 Lemma agq_abs_kernel_bound : forall (f : S -> R) (s' : S),
   le (abs (sumf (fun s : S => mult (f s) (q_kernel_i s s'))))
      (sumf (fun s : S => mult (abs (f s)) (q_kernel_i s s'))).
 Proof.
   intros f s'.
-  exact (@rsq_u_abs_row R RIS S sumf sum_ext abs_sum_le_h boltzmann_dist_i delta
+  exact (@rsq_u_abs_row S sumf sum_ext abs_sum_le_h boltzmann_dist_i delta
            delta_lt_one transition minorization abs_ge_zero_i
            lt_plus_compat_lt_le_i f s').
 Qed.
 
-(* 迭代保持归一化（@29266；对位 rsq_u_titer_norm；attention_iter_i 与
-   rsq_u_titer 在 transition 合一处 Fixpoint 结构 convertible） *)
+(* Iteration preserves normalization (counterpart rsq_u_titer_norm);
+   attention_iter_i and rsq_u_titer have convertible Fixpoint structure once
+   transition is fixed *)
 Lemma agq_iter_norm : forall (n : nat) (mu : S -> R),
   req (sumf mu) one -> req (sumf (attention_iter_i n mu)) one.
 Proof.
   intros n mu Hmu.
-  exact (@rsq_u_titer_norm R RIS S sumf sum_ext sum_linear sum_add boltzmann_dist_i
+  exact (@rsq_u_titer_norm S sumf sum_ext sum_linear sum_add boltzmann_dist_i
            agq_p_norm delta delta_lt_one transition transition_row_i
            sum_swap_i lt_plus_compat_lt_le_i n mu Hmu).
 Qed.
 
-(* tv 右端换轨：nu1 ≡ nu2 逐点 ⟹ tv(f,nu1) == tv(f,nu2)（真证：mult/sum/
-   abs/minus 四层 compat） *)
+(* Compatibility of tv in its right argument: nu1 == nu2 pointwise gives
+   tv(f, nu1) == tv(f, nu2), by compat at the mult, sum, abs and minus
+   layers *)
 Lemma agq_tv_compat_r : forall (f nu1 nu2 : S -> R),
   (forall s : S, req (nu1 s) (nu2 s)) -> req (tv_i f nu1) (tv_i f nu2).
 Proof.
@@ -454,10 +425,11 @@ Proof.
                 (reqd_minus_compat _ _ _ _ (req_refl _) (H s))))).
 Qed.
 
-(* ========== 主定理 1：单步 TV 收缩（@29195）==========
-   对位依存 rsq_u_tv_contraction 两点形于 nu := p + 稳态目标端换轨
-   （p_steady_i 参数位：step(p) ≡ p 逐点）；req 形删非负前提位——同
-   rsq_u_tv_contraction 判。 *)
+(* ========== Main theorem 1: one-step TV contraction ==========
+   Follows from the two-point rsq_u_tv_contraction at nu := p with the target
+   side rewritten through the steady-state premise p_steady_i (step(p) == p
+   pointwise).  The req form drops the nonnegativity premise, as judged for
+   rsq_u_tv_contraction. *)
 Lemma agq_tv_contraction : forall mu : S -> R,
   req (sumf mu) one ->
   le (tv_i (attention_step_i mu) boltzmann_dist_i)
@@ -469,17 +441,18 @@ Proof.
               (agq_tv_compat_r (attention_step_i mu)
                  (attention_step_i boltzmann_dist_i) boltzmann_dist_i
                  p_steady_i))).
-  exact (@rsq_u_tv_contraction R RIS S sumf sum_ext sum_linear sum_add sum_le
+  exact (@rsq_u_tv_contraction S sumf sum_ext sum_linear sum_add sum_le
            abs_sum_le_h boltzmann_dist_i agq_p_norm delta delta_lt_one
            transition transition_row_i minorization sum_swap_i abs_ge_zero_i
            lt_plus_compat_lt_le_i mu boltzmann_dist_i Hmu agq_p_norm).
 Qed.
 
-(* ---- 单点特有件（真证/组装） ---- *)
+(* ---- Statements specific to the one-point setting (proved or assembled here) ---- *)
 
-(* 双非负乘法（le·le 弱形；Id le_mult_nonneg_t12 的 req 重建：
-   mult_comm + mult_zero 换轨 + le_mult_compat_weak；UpReqAlgebra/UpReqDist
-   均无 le·le 现成件，本件节内补建） *)
+(* Products of nonnegative factors are nonnegative, weak le * le form: a req
+   rebuild of Id le_mult_nonneg_t12 by mult_comm and mult_zero rewrites with
+   le_mult_compat_weak; UpReqAlgebra and UpReqDist have no ready le * le
+   statement, so it is built inside the section *)
 Lemma agq_le_mult_nonneg :
   forall a b : R, le zero a -> le zero b -> le zero (mult a b).
 Proof.
@@ -492,7 +465,7 @@ Proof.
   - exact (le_mult_compat_weak zero b a Ha Hb).
 Qed.
 
-(* 单步保持非负（@29129；真证：X/Y 双肢 + le_plus_compat） *)
+(* One step preserves nonnegativity: the two branches X and Y with le_plus_compat *)
 Lemma agq_step_nonneg : forall mu : S -> R,
   req (sumf mu) one -> (forall s : S, le zero (mu s)) ->
   forall s' : S, le zero (attention_step_i mu s').
@@ -525,7 +498,7 @@ Proof.
   - exact Hstep.
 Qed.
 
-(* 迭代保持非负（@29276；真证：单点非负位归纳） *)
+(* Iteration preserves nonnegativity: induction on the pointwise nonnegativity *)
 Lemma agq_iter_nonneg : forall (n : nat) (mu : S -> R),
   req (sumf mu) one -> (forall s : S, le zero (mu s)) ->
   forall s : S, le zero (attention_iter_i n mu s).
@@ -536,8 +509,9 @@ Proof.
              (agq_iter_norm n mu Hmu) (IH mu Hmu Hnn) s).
 Qed.
 
-(* 稳态不变性：p·Q == p（@29040；真证：p_steady 参数位 + 单步分解 +
-   agq_plus_cancel + agq_minus_scal_opp_cc + agq_absorb_inv） *)
+(* Steady-state invariance: p * Q == p (the p_steady premise with the
+   one-step decomposition, agq_plus_cancel, agq_minus_scal_opp_cc and
+   agq_absorb_inv) *)
 Lemma agq_p_kernel_fixed : forall s' : S,
   req (sumf (fun s : S => mult (boltzmann_dist_i s) (q_kernel_i s s')))
       (boltzmann_dist_i s').
@@ -592,9 +566,10 @@ Proof.
     + exact HC.
 Qed.
 
-(* 逐点差分解：Tμ−p == (1−δ)·Σ(μ−p)·Q（@29073；真证：reqd_minus_compat +
-   agq_minus_plus_swap_cc + agq_minus_scal_opp_cc + req_mult_minus_distr_r +
-   agq_p_kernel_fixed + reqd_sum_minus + req_minus_factor_pt 链） *)
+(* Pointwise difference decomposition: T mu - p == (1 - delta) * sum (mu - p) * Q
+   (a chain through reqd_minus_compat, agq_minus_plus_swap_cc,
+   agq_minus_scal_opp_cc, req_mult_minus_distr_r, agq_p_kernel_fixed,
+   reqd_sum_minus and req_minus_factor_pt) *)
 Lemma agq_diff_decomp : forall (mu : S -> R) (s' : S),
   req (sumf mu) one ->
   req (req_minus (attention_step_i mu s') (boltzmann_dist_i s'))
@@ -659,7 +634,7 @@ Proof.
            req_minus (mult (mu s) (q_kernel_i s s'))
                      (mult (boltzmann_dist_i s) (q_kernel_i s s')))) _).
       + exact (req_sym _ _
-                   (@reqd_sum_minus R RIS S sumf sum_ext sum_add sum_linear
+                   (@reqd_sum_minus S sumf sum_ext sum_add sum_linear
                       (fun s : S => mult (mu s) (q_kernel_i s s'))
                       (fun s : S =>
                          mult (boltzmann_dist_i s) (q_kernel_i s s')))).
@@ -672,7 +647,7 @@ Proof.
                  (req_mult_compat _ _ _ _ (req_refl _) S5)))).
 Qed.
 
-(* TV 距离非负（@29119；真证：inv 双正 + sum_nonneg_h + abs_nonneg_h 参数位） *)
+(* The TV distance is nonnegative: inv_pos on two positives with the sum_nonneg_h and abs_nonneg_h premises *)
 Lemma agq_tv_nonneg : forall mu nu : S -> R, le zero (tv_i mu nu).
 Proof.
   intros mu nu. unfold tv_i.
@@ -683,8 +658,9 @@ Proof.
     exact (abs_nonneg_h (req_minus (mu s) (nu s))).
 Qed.
 
-(* 双和归约：(1/2)·Σ_{s'}(1−δ)·Σ_s f·Q == (1−δ)·(1/2)·Σ f（@29167；
-   组装：sum_linear + sum_swap_i + 行归一逐点完成 + 结合换序） *)
+(* Double-sum reduction: (1/2) * sum over s' of (1 - delta) * sum over s of
+   f * Q == (1 - delta) * (1/2) * sum f (assembled from sum_linear,
+   sum_swap_i, pointwise row normalization and associative rewrites) *)
 Lemma agq_tv_reduce : forall f : S -> R,
   req (mult inv_two_i (sumf (fun s' : S => mult omd
          (sumf (fun s : S => mult (f s) (q_kernel_i s s'))))))
@@ -735,11 +711,12 @@ Proof.
 
 Qed.
 
-(* ---- 幂单调与几何迭代 ---- *)
+(* ---- Power monotonicity and geometric iteration ---- *)
 
-(* 幂递减步：omd^{S n} ≤ omd^n（Id r_pow_dec @14100 特例 κ:=1−δ；真证：
-   底 case 单元换轨 + 递归步 le_mult_compat；UpReqSampling req_r_pow 无
-   单调件，本件补建） *)
+(* Powers decrease by one step: omd^(S n) <= omd^n (the special case of Id
+   r_pow_dec with base 1 - delta; a unit rewrite at the base case and
+   le_mult_compat at the recursive step; UpReqSampling has no monotonicity
+   statement for req_r_pow, so it is built here) *)
 Lemma agq_r_pow_dec : forall n : nat,
   le (req_r_pow omd (Datatypes.S n)) (req_r_pow omd n).
 Proof.
@@ -753,8 +730,9 @@ Proof.
         exact IH.
 Qed.
 
-(* 幂指数递减：m ≤ n ⟹ omd^n ≤ omd^m（@29251；组装：nat 层 lia/Nat.leb
-   与 Id 原件同构（Prop 位与 Id 原件同阶）+ agq_r_pow_dec） *)
+(* Powers decrease with the exponent: m <= n gives omd^n <= omd^m (assembled
+   from the nat-level lia/Nat.leb argument, of the same order as the
+   upstream statement, with agq_r_pow_dec) *)
 Lemma agq_r_pow_dec_iter : forall m n : nat,
   (m <= n)%nat -> le (req_r_pow omd n) (req_r_pow omd m).
 Proof.
@@ -769,9 +747,10 @@ Proof.
       assert (Hm : m = Datatypes.S n) by lia. subst m. apply le_refl.
 Qed.
 
-(* ========== 主定理 2：几何迭代 TV 收缩（@29287）==========
-   真证归纳：底 case 数乘单位换轨；递归步 agq_tv_contraction +
-   req_le_mult_compat_r + 结合换轨；目标端稳态固定。 *)
+(* ========== Main theorem 2: geometric iteration TV contraction ==========
+   Induction: the base case rewrites through the scalar unit laws; the
+   recursive step chains agq_tv_contraction with req_le_mult_compat_r and
+   associativity; the target side stays at the steady state. *)
 Lemma agq_tv_iter : forall (n : nat) (mu : S -> R),
   req (sumf mu) one ->
   le (tv_i (attention_iter_i n mu) boltzmann_dist_i)
@@ -808,10 +787,11 @@ Proof.
         -- apply le_refl.
 Qed.
 
-(* ========== 主定理 3：迭代收敛（@29330）==========
-   真证：arch_pow_i 假设位消解 + agq_tv_iter + agq_tv_nonneg +
-   agq_r_pow_dec_iter + le_mult_compat_weak + lt_id_l 换序完成；
-   req 形删初态非负前提位（agq_tv_iter 链不依存，同主定理 1 判）。 *)
+(* ========== Main theorem 3: convergence of the iteration ==========
+   The arch_pow_i premise is resolved directly, then agq_tv_iter,
+   agq_tv_nonneg, agq_r_pow_dec_iter, le_mult_compat_weak and lt_id_l chain
+   to the goal.  The req form drops the initial nonnegativity premise: the
+   agq_tv_iter chain does not use it, as in main theorem 1. *)
 Theorem agq_iterate_converges :
   forall mu0 : S -> R,
     req (sumf mu0) one ->

@@ -1,29 +1,32 @@
-(* ============================================================ *)
-(* mach_fold_q.v —— π/4 的 Machin 表示：Q 层折叠验算件与组装定义面  *)
-(*                                                                *)
-(* ── 使命：为 Machin 恒等式                                        *)
-(*    4·arctan(1/5) − arctan(1/239) == arctan(1)（即 π/4）          *)
-(*   的两步 arctan 折叠提供 Q 层封闭分数验算与实数层组装定义面：      *)
-(*    差角变换 (u−v)/(1+u·v) == 1183/2873、和角变换                 *)
-(*    (u+w)/(1−u·w) == 1（u = 5/12，v = 1/239，w = 1183/2873）、     *)
-(*    tan 倍角形 2·(1/5)/(1−(1/5)²) == 5/12、折叠链中间分数验算、     *)
-(*    值域检（0 < 1/239 < 5/12 < 1、w < 1、u·w < 1）、结构分解       *)
-(*    28561 = 13⁴；以及逐点界件（泛形 mach_pt_bound_of_lt 与         *)
-(*    1/5、1/239 两实例）和组装定义面 mach_atan_one_fifth、          *)
-(*    mach_atan_1_239、mach_pi_quarter。                             *)
-(* ── 依赖：S01–S11 已编译链（Real 型、real_const、                 *)
-(*   cauchy_real_arctan、QleT' 系）；Stdlib QArith、Qabs、ZArith、   *)
-(*   Lia。                                                          *)
-(* ── 对标：J. Machin (1706) 的 π/4 公式；对照 stdlib Reals 层      *)
-(*   Machin 公式件与本库 arctan 级数链（S11 arctan_one_real）。      *)
-(* ── 构造性注记：纯构造性；零公理；零承认语句。Qeq 域验算语句均为    *)
-(*   封闭分数，经全计算归约后字面相等闭合；值域检经 change 化 Z 交乘  *)
-(*   形后 lia 闭合；逐点界件沿 Qabs 单位域逐点直证；组装定义面为      *)
-(*   逐点常序列的单位域实例化。                                      *)
-(* ── 编译配方：unset COQLIB ROCQLIB 后                             *)
-(*   coqc -native-compiler no -q -Q . "" mach_fold_q.v               *)
-(*   （需上游 S01–S11 已编译件与本文同目录可解析。）                  *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — Machin representation of pi/4: Q-level
+   folding certificates and the real-level assembly face. *)
+
+(** * mach_fold_q: Q-level folding certificates for the Machin
+      identity.
+
+    Mission.  QeqT closed-fraction certificates for the two arctan
+      folds behind 4*arctan(1/5) - arctan(1/239) = arctan(1): the
+      difference and sum transforms at u = 5/12, v = 1/239, w =
+      1183/2873; the fold-chain companions and range checks; the
+      split [mach_q_decompose_28561] (28561 = 13^4); the pointwise
+      bounds [mach_pt_bound_of_lt]; the assembly definitions
+      [mach_atan_one_fifth], [mach_atan_1_239], [mach_pi_quarter].
+
+    Dependencies.  Stdlib [QArith], [Qabs], [List], [Arith],
+      [Setoid], [Lia], [ZArith]; requires the compiled chain
+      [S01_BaseRing] .. [S11_TP3B5] ([Real], [cauchy_real_arctan]).
+
+    References.  J. Machin (1706); ConstructiveWorld-Main, module
+      [mach_fold_q] (statement names carried over verbatim).
+
+    Constructivity.  Purely constructive; zero axioms.  Closed
+      fractions are closed by full computational reduction; range
+      checks reduce to Z cross-multiplication via [lia]; statement
+      faces are carried by [Set]; extraction with [Obj.magic] = 0;
+      [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -Q . "" mach_fold_q.v];
+      artifact magic [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -45,25 +48,22 @@ From Stdlib Require Import ZArith.
 Import PropositionConvergenceCore.
 Opaque Qred.
 
-(* ============================================================ *)
-(* 第一节 差角与和角变换的 Q 层封闭验算                              *)
-(*                                                                *)
-(*   差角恒等式：arctan u − arctan v = arctan((u−v)/(1+u·v))。       *)
-(*   取 u = 5/12（即 tan(2·arctan(1/5))，见 mach_q_tan2a）、         *)
-(*   v = 1/239：                                                    *)
-(*     (5/12 − 1/239)/(1 + 5/2868)                                  *)
-(*       = (1183/2868)/(2873/2868) = 1183/2873。                     *)
-(*                                                                *)
-(*   和角恒等式：arctan u + arctan w = arctan((u+w)/(1−u·w))。       *)
-(*   取 w = 1183/2873：                                             *)
-(*     (5/12 + 1183/2873)/(1 − 5915/34476)                          *)
-(*       = (28561/34476)/(28561/34476) = 1 = tan(arctan 1)。         *)
-(*   两次应用后即得 4·arctan(1/5) − arctan(1/239) = arctan(1)。      *)
-(* ============================================================ *)
+(* ================= Section 1. Q-level closed certificates for the
+   difference and sum transforms =================
 
-(* 差角变换核：arctan(5/12) − arctan(1/239) 折叠为 arctan(1183/2873)
-   的 tan 值封闭验算。 *)
-(* Set 层语句形（QeqT），供折叠定理语句面引用。 *)
+   Difference identity: arctan u - arctan v = arctan((u-v)/(1+u*v)).
+   At u = 5/12 = tan(2*arctan(1/5)) (see [mach_q_tan2a]), v = 1/239:
+   (5/12 - 1/239)/(1 + 5/2868) = (1183/2868)/(2873/2868) = 1183/2873.
+
+   Sum identity: arctan u + arctan w = arctan((u+w)/(1-u*w)).
+   At w = 1183/2873:
+   (5/12 + 1183/2873)/(1 - 5915/34476)
+     = (28561/34476)/(28561/34476) = 1 = tan(arctan 1).
+   Two applications give 4*arctan(1/5) - arctan(1/239) = arctan(1). *)
+
+(* Difference transform core: closed-fraction check that the tan value
+   of arctan(5/12) - arctan(1/239) folds to arctan(1183/2873).
+   Set-level statement face (QeqT), companion of the fold chain. *)
 Lemma mach_q_diff_transformT :
   QeqT ((((5 # 12) - (1 # 239)) / (1 + (5 # 12) * (1 # 239)))) (1183 # 2873).
 Proof.
@@ -79,9 +79,9 @@ Proof.
   reflexivity.
 Qed.
 
-(* 和角变换核：arctan(5/12) + arctan(1183/2873) 折叠为 arctan(1)
-   的 tan 值封闭验算。 *)
-(* Set 层语句形（QeqT），供折叠定理语句面引用。 *)
+(* Sum transform core: closed-fraction check that the tan value of
+   arctan(5/12) + arctan(1183/2873) folds to arctan(1).
+   Set-level statement face (QeqT), companion of the fold chain. *)
 Lemma mach_q_add_transformT :
   QeqT ((((5 # 12) + (1183 # 2873)) / (1 - (5 # 12) * (1183 # 2873)))) 1.
 Proof.
@@ -97,8 +97,8 @@ Proof.
   reflexivity.
 Qed.
 
-(* tan 倍角形：tan(2·a) = 2·tan a / (1 − tan²a)，
-   a = arctan(1/5) 时给 tan(2·a) = 5/12。 *)
+(* Double-angle form: tan(2a) = 2*tan a / (1 - tan^2 a); at
+   a = arctan(1/5) it gives tan(2a) = 5/12. *)
 Lemma mach_q_tan2a :
   QeqT (((2 * (1 # 5)) / (1 - (1 # 5) * (1 # 5)))) (5 # 12).
 Proof.
@@ -106,8 +106,9 @@ Proof.
   reflexivity.
 Qed.
 
-(* 折叠链中间分数逐项验算（分子/分母两侧），对应差角一步的
-   (1183/2868)/(2873/2868) 与和角一步的 (28561/34476) 之比。 *)
+(* Intermediate fractions of the fold chain on the numerator and the
+   denominator sides: the difference step (1183/2868)/(2873/2868) and
+   the sum step 28561/34476. *)
 Lemma mach_q_diff_mid_num : QeqT ((5 # 12) - (1 # 239)) (1183 # 2868).
 Proof.
   vm_compute.
@@ -134,16 +135,15 @@ Proof.
   reflexivity.
 Qed.
 
-(* ============================================================ *)
-(* 第二节 值域检                                                    *)
-(*                                                                *)
-(*   Qlt p q 展开为交乘严格序 Qnum p · QDen q < Qnum q · QDen p。     *)
-(*   以下各条即差角引理前提 0 < v、v < u、u < 1 与和角引理前提       *)
-(*   u < 1、v < 1（及其推论 u·v < 1）在 u = 5/12、v = 1/239、        *)
-(*   w = 1183/2873 处的逐点成立。                                    *)
-(* ============================================================ *)
+(* ================= Section 2. Range checks =================
 
-(* Set 层语句形（QltT），值域检伴件。 *)
+   [Qlt p q] unfolds to the cross-multiplication strict order
+   [Qnum p * QDen q < Qnum q * QDen p].  The statements below are the
+   pointwise instances, at u = 5/12, v = 1/239 and w = 1183/2873, of
+   the difference premises 0 < v, v < u, u < 1 and the sum premises
+   u < 1, v < 1 (with the corollary u*v < 1). *)
+
+(* Set-level statement face (QltT), range-check companions. *)
 Lemma mach_q_range_5_12_lt1T : QltT (5 # 12) 1.
 Proof.
   apply Qlt_to_QltT.
@@ -207,28 +207,29 @@ Proof.
   lia.
 Qed.
 
-(* ============================================================ *)
-(* 第三节 结构分解                                                   *)
-(*                                                                *)
-(*   28561 = 13⁴：差角一步给出分子 1183 = 5·239 − 12 与分母           *)
-(*   2873 = 12·239 + 5；和角一步的分子 5·2873 + 1183·12 = 28561       *)
-(*   与其分母 12·2873 − 5·1183 = 28561 相等，故和角比值化简为 1。     *)
-(* ============================================================ *)
+(* ================= Section 3. Structural split =================
 
-Lemma mach_q_decompose_28561 : (28561 = 13 ^ 4)%Z.
+   28561 = 13^4: the difference step gives the numerator
+   1183 = 5*239 - 12 and the denominator 2873 = 12*239 + 5; in the
+   sum step the numerator 5*2873 + 1183*12 = 28561 equals its
+   denominator 12*2873 - 5*1183 = 28561, so the sum ratio simplifies
+   to 1. *)
+
+Lemma mach_q_decompose_28561 : Id (28561%Z) ((13 ^ 4)%Z).
 Proof.
-  reflexivity.
+  vm_compute. apply id_refl.
 Qed.
 
-(* ============================================================ *)
-(* 第四节 逐点界件（单位域前提的供给面）                              *)
-(*                                                                *)
-(*   cauchy_real_arctan 的前提为逐点界：对每个 n，                    *)
-(*   |projT1 x n| ≤ 1。泛形件由 0 < u 与 u < 1 直推；两实例件         *)
-(*   为封闭分数的直算特例。                                          *)
-(* ============================================================ *)
+(* ================= Section 4. Pointwise bounds (supply for the
+   unit-domain premises) =================
 
-(* 泛形逐点界：0 < u < 1 时实常值序列 u 落在单位域内。 *)
+   The premises of [cauchy_real_arctan] are pointwise bounds:
+   [Qabs (projT1 x n) <= 1] for every n.  The generic piece follows
+   directly from 0 < u and u < 1; the two instances are
+   closed-fraction special cases. *)
+
+(* Generic pointwise bound: for 0 < u < 1 the real constant
+   sequence u stays in the unit domain. *)
 Lemma mach_pt_bound_of_lt :
   forall u : Q, QltT 0 u -> QltT u 1 ->
     forall n : nat, QleT' (Qabs (projT1 (real_const u) n)) 1.
@@ -238,11 +239,11 @@ Proof.
   pose proof (QltT_to_Qlt u 1 Hu1T) as Hu1.
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs u) _).
-  - apply qeq_imp_qle.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
     apply (Qabs_wd (projT1 (real_const u) n) u).
-    apply real_const_proj.
+    apply qeqT_imp_qeq. apply real_const_proj.
   - apply (Qle_trans _ u).
-    + apply qeq_imp_qle.
+    + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
       apply Qabs_pos.
       apply (Qlt_le_weak 0 u).
       exact Hu0.
@@ -250,40 +251,39 @@ Proof.
       exact Hu1.
 Qed.
 
-(* 实例逐点界：u = 1/5。 *)
+(* Instance: u = 1/5. *)
 Lemma mach_pt_bound_1_5 :
   forall n : nat, QleT' (Qabs (projT1 (real_const (1 # 5)) n)) 1.
 Proof.
   intro n.
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs (1 # 5)) _).
-  - apply qeq_imp_qle.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
     apply (Qabs_wd (projT1 (real_const (1 # 5)) n) (1 # 5)).
-    apply real_const_proj.
+    apply qeqT_imp_qeq. apply real_const_proj.
   - change (1 * 1 <= 1 * 5)%Z.
     lia.
 Qed.
 
-(* 实例逐点界：u = 1/239。 *)
+(* Instance: u = 1/239. *)
 Lemma mach_pt_bound_1_239 :
   forall n : nat, QleT' (Qabs (projT1 (real_const (1 # 239)) n)) 1.
 Proof.
   intro n.
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs (1 # 239)) _).
-  - apply qeq_imp_qle.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
     apply (Qabs_wd (projT1 (real_const (1 # 239)) n) (1 # 239)).
-    apply real_const_proj.
+    apply qeqT_imp_qeq. apply real_const_proj.
   - change (1 * 1 <= 1 * 239)%Z.
     lia.
 Qed.
 
-(* ============================================================ *)
-(* 第五节 组装定义面                                                 *)
-(*                                                                *)
-(*   Machin 顶点 θ' := 4·arctan(1/5) − arctan(1/239) 的实数层        *)
-(*   定义面：两个单位域 arctan 级数实值与它们的线性组合。              *)
-(* ============================================================ *)
+(* ================= Section 5. Assembly definitions =================
+
+   The real-level definition face of the Machin vertex
+   4*arctan(1/5) - arctan(1/239): the two unit-domain arctan series
+   real values and their linear combination. *)
 
 Definition mach_atan_one_fifth : Real :=
   cauchy_real_arctan (real_const (1 # 5)) mach_pt_bound_1_5.

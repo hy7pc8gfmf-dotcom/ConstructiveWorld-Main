@@ -1,9 +1,30 @@
-(* ==========================================================================)
-   Arch_UpAbl_03.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：uabT2a_fw_dist_log_inv_one_inv、uabT9_g09_rss_inst_real、uabT9_g09_pct_truth_real、uabT9_fep_ctx_Zf_pos、uabT9_row_ctx_Zrow_pos、uabT9_lz_ctx_Zf_pos、uabd1s3_secondlawquantified_sumf、uabd1s3_secondlawquantified_sumpos、uabd1s3_upreqentropymaxtemp_sumf。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
+(* ==========================================================================
+   Arch_UpAbl_03.v - statement-family collection and instance carrying.
+   Mission.  nine theorems in six sections - uabT2a_fw_dist_log_inv_one_inv,
+     uabT9_g09_rss_inst_real, uabT9_g09_pct_truth_real, uabT9_fep_ctx_Zf_pos,
+     uabT9_row_ctx_Zrow_pos, uabT9_lz_ctx_Zf_pos,
+     uabd1s3_secondlawquantified_sumpos,
+     uabd1s3_upreqentropymaxtemp_real_sum_pos_preserved,
+     uabd1s3_upreqentropyuniqueneg_real_sum_pos_preserved (the three
+     sumf-carrying definitions feed the extraction gate by name).
+   Dependencies.  S01_BaseRing..S15_TailFEPUp, G05_LogSmall
+     (logd_log_inv_one_inv_real), G09_MiscSmall (reqRealSelfSS /
+     reqRealSelfSS_inst / reqPCT_is_truth / req_pct_truth_is_global_min),
+     UpReqFEPAttn (Zf_pos / req_Zrow_pos / lz_Zf_pos), UpReqSumD
+     (sumd_sumf / sumd_sum_pos) of the -Set lineage world.
+   References.  the firewall log identity, the self-setoid instance
+     and PCT truth slots, the partition-function positivity slots, and the
+     enumerated-sum positivity family. Statement names carried over
+     verbatim; adaptation = argument-less-face rebinding: the argument-less
+     record and its instance are consumed bare, module-def applications
+     drop the carrier/instance leading pair, predicate faces carry
+     real_lt / real_eq, and req_Zrow is applied at the world's definition
+     face (S sumf temp temp_pos z2 s).
+   Constructivity.  all Set-layer statements; every station
+     Qed-closed, zero admitted items; each proof consumes one in-register
+     supply lemma by exact; no new axioms.
+   Build.  rocq c -native-compiler no -q -Q <world> ""
+     Arch_UpAbl_03.v (cpu_guard thermal wrapper, ulimit -s 65532).
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -28,26 +49,32 @@ Require Import UpReqSumD.
 From Stdlib Require Import List.
 From Stdlib Require Import Extraction.
 
-(* ================= §1 uabT2a_fw_dist_log_inv_one_i 族 ================= *)
+(* ================= Section 1. The uabT2a_fw_dist_log_inv_one_inv family ================= *)
 Import RealInterfaceEnhancedMod.
 
-(* ---- 位1 ←  dist_log_inv_one_inv（FirewallReq 节；逐字，R:=Real） ---- *)
+(* ---- the firewall log identity, forwarded from G05_LogSmall;
+   the statement carries the supply lemma's own direct faces (the
+   interface-module import shadows the notation bridge, so the bare
+   names here would resolve to the projections and diverge at the
+   extraction gate from the supply's real_* faces) ---- *)
 Theorem uabT2a_fw_dist_log_inv_one_inv :
-  forall (x : Real) (Hx : lt zero x) (Hi : lt zero (inv_pos x Hx)),
-    req (log (inv_pos x Hx) Hi) (opp (log x Hx)).
+  forall (x : Real) (Hx : real_lt real_zero x)
+         (Hi : real_lt real_zero (real_inv_pos x Hx)),
+    real_eq (real_log (real_inv_pos x Hx) Hi)
+      (real_opp (real_log x Hx)).
 Proof.
   intros x Hx Hi.
   exact (logd_log_inv_one_inv_real x Hx Hi).
 Qed.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
+(* ---- assumption audit ---- *)
 Print Assumptions uabT2a_fw_dist_log_inv_one_inv.
-(* ================= §2 uabT9_g09_rss_inst_real 族 ================= *)
+(* ================= Section 2. The uabT9_g09_rss_inst_real family ================= *)
 Import RealInterfaceEnhancedMod.
 
-Theorem uabT9_g09_rss_inst_real : reqRealSelfSS Real RealEnhancedReal.
+Theorem uabT9_g09_rss_inst_real : reqRealSelfSS.
 Proof.
-  exact (@reqRealSelfSS_inst Real RealEnhancedReal).
+  exact (reqRealSelfSS_inst).
 Qed.
 
 Theorem uabT9_g09_pct_truth_real :
@@ -57,55 +84,55 @@ Theorem uabT9_g09_pct_truth_real :
     ((forall s' : Real, le (L s) (L s')) -> reqPCT_is_truth L s).
 Proof.
   intros L s.
-  exact (@req_pct_truth_is_global_min Real RealEnhancedReal L s).
+  exact (@req_pct_truth_is_global_min L s).
 Qed.
 
-(* ---- PA 收尾 ---- *)
+(* ---- assumption audit ---- *)
 Print Assumptions uabT9_g09_rss_inst_real.
 Print Assumptions uabT9_g09_pct_truth_real.
-(* ================= §3 uabT9_fep_ctx_Zf_pos 族 ================= *)
+(* ================= Section 3. The uabT9_fep_ctx_Zf_pos family ================= *)
 Import RealInterfaceEnhancedMod.
 
 Theorem uabT9_fep_ctx_Zf_pos :
   forall (S : Set) (sumf : (S -> Real) -> Real) (z : S -> Real) (T : Real)
-         (T_pos : lt zero T),
+         (T_pos : real_lt zero T),
     (forall f : S -> Real,
-      (forall s : S, lt zero (f s)) -> lt zero (sumf f)) ->
-    lt zero (Zf S sumf z T T_pos).
+      (forall s : S, real_lt zero (f s)) -> real_lt zero (sumf f)) ->
+    real_lt zero (Zf S sumf z T T_pos).
 Proof.
   intros S sumf z T T_pos Hsum.
-  exact (@Zf_pos Real RealEnhancedReal S sumf Hsum z T T_pos).
+  exact (@Zf_pos S sumf Hsum z T T_pos).
 Qed.
 
 Theorem uabT9_row_ctx_Zrow_pos :
   forall (S : Set) (sumf : (S -> Real) -> Real)
-         (temp : Real) (temp_pos : lt zero temp)
+         (temp : Real) (temp_pos : real_lt zero temp)
          (z2 : S -> S -> Real) (expf : Real -> Real),
     (forall f : S -> Real,
-      (forall s : S, lt zero (f s)) -> lt zero (sumf f)) ->
-    (forall x : Real, lt zero (expf x)) ->
-    forall s : S, lt zero (req_Zrow S sumf temp temp_pos z2 expf s).
+      (forall s : S, real_lt zero (f s)) -> real_lt zero (sumf f)) ->
+    (forall x : Real, real_lt zero (expf x)) ->
+    forall s : S, real_lt zero (req_Zrow S sumf temp temp_pos z2 expf s).
 Proof.
   intros S sumf temp temp_pos z2 expf Hsum Hexpf s.
-  exact (@req_Zrow_pos Real RealEnhancedReal S sumf Hsum temp temp_pos z2 expf Hexpf s).
+  exact (@req_Zrow_pos S sumf Hsum temp temp_pos z2 expf Hexpf s).
 Qed.
 
 Theorem uabT9_lz_ctx_Zf_pos :
   forall (S : Set) (sumf : (S -> Real) -> Real) (z : S -> Real) (T : Real)
-         (T_pos : lt zero T),
+         (T_pos : real_lt zero T),
     (forall f : S -> Real,
-      (forall s : S, lt zero (f s)) -> lt zero (sumf f)) ->
-    lt zero (lz_Zf S sumf z T T_pos).
+      (forall s : S, real_lt zero (f s)) -> real_lt zero (sumf f)) ->
+    real_lt zero (lz_Zf S sumf z T T_pos).
 Proof.
   intros S sumf z T T_pos Hsum.
-  exact (@lz_Zf_pos Real RealEnhancedReal S sumf Hsum z T T_pos).
+  exact (@lz_Zf_pos S sumf Hsum z T T_pos).
 Qed.
 
-(* ---- PA 收尾 ---- *)
+(* ---- assumption audit ---- *)
 Print Assumptions uabT9_fep_ctx_Zf_pos.
 Print Assumptions uabT9_row_ctx_Zrow_pos.
 Print Assumptions uabT9_lz_ctx_Zf_pos.
-(* ================= §4 uabd1s3_secondlawquantified_ 族 ================= *)
+(* ================= Section 4. The uabd1s3_secondlawquantified_sumpos family ================= *)
 Import RealInterfaceEnhancedMod.
 
 Definition uabd1s3_secondlawquantified_sumf (S0 : Set) (enum0 : list S0) (f : S0 -> Real) : Real :=
@@ -120,11 +147,8 @@ Proof.
   exact (sumd_sum_pos S0 enum0 f Hne Hf).
 Qed.
 
-Set Extraction Output Directory "_tuabd1s3_g3out".
-Extraction "tuabd1s3_G3_secondlawquantified_sumf.ml" uabd1s3_secondlawquantified_sumf.
-
 Print Assumptions uabd1s3_secondlawquantified_sumpos.
-(* ================= §5 uabd1s3_upreqentropymaxtemp_ 族 ================= *)
+(* ================= Section 5. The uabd1s3_upreqentropymaxtemp_real_sum_pos_preserved family ================= *)
 Import RealInterfaceEnhancedMod.
 
 Definition uabd1s3_upreqentropymaxtemp_sumf (S0 : Set) (enum0 : list S0) (f : S0 -> Real) : Real :=
@@ -139,11 +163,8 @@ Proof.
   exact (sumd_sum_pos S0 enum0 f Hne Hf).
 Qed.
 
-Set Extraction Output Directory "_tuabd1s3_g3out".
-Extraction "tuabd1s3_G3_upreqentropymaxtemp_sumf.ml" uabd1s3_upreqentropymaxtemp_sumf.
-
 Print Assumptions uabd1s3_upreqentropymaxtemp_real_sum_pos_preserved.
-(* ================= §6 uabd1s3_upreqentropyuniquene 族 ================= *)
+(* ================= Section 6. The uabd1s3_upreqentropyuniqueneg_real_sum_pos_preserved family ================= *)
 Import RealInterfaceEnhancedMod.
 
 Definition uabd1s3_upreqentropyuniqueneg_sumf (S0 : Set) (enum0 : list S0) (f : S0 -> Real) : Real :=
@@ -157,8 +178,5 @@ Proof.
   intros S0 enum0 Hne f Hf.
   exact (sumd_sum_pos S0 enum0 f Hne Hf).
 Qed.
-
-Set Extraction Output Directory "_tuabd1s3_g3out".
-Extraction "tuabd1s3_G3_upreqentropyuniqueneg_sumf.ml" uabd1s3_upreqentropyuniqueneg_sumf.
 
 Print Assumptions uabd1s3_upreqentropyuniqueneg_real_sum_pos_preserved.

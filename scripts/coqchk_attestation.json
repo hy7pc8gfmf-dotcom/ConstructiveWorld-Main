@@ -1,0 +1,55 @@
+{
+  "schema": "coqchk_attestation/1.0",
+  "kind": "attestation_archive",
+  "generated_at": "2026-11-01T02:09:50Z",
+  "tree": "/Users/apple/actions-runner-set/_work/ConstructiveWorld-Set/ConstructiveWorld-Set/ConstructiveWorld_Live",
+  "file_count": 9,
+  "tree_sha256": "abccc6891b140900fb957b6d40b165989add394cf99b5e02c30cc579e3d2611d",
+  "files": [
+    {
+      "path": "S01_BaseRing.vo",
+      "sha256": "656eb46a29be3bf69e51131ee83e8fa470b01ee6ad862e8f9d350436a81f6b6d",
+      "size_bytes": 263473
+    },
+    {
+      "path": "S02_CauchyComplete.vo",
+      "sha256": "c42d479da6ea679ef173b1933f82f20f7ec762916bf55b48d4968918cb3eec4d",
+      "size_bytes": 280365
+    },
+    {
+      "path": "S03_QExp.vo",
+      "sha256": "2feba944718a7bfac85d4130d5385315e02a817aabcf49501e6a64d92379d20d",
+      "size_bytes": 1268187
+    },
+    {
+      "path": "S04_RealExpLogConv.vo",
+      "sha256": "f389a55c0b1183446785c087437c1831675c7a472a381bd3bb7522664f60a56d",
+      "size_bytes": 234662
+    },
+    {
+      "path": "S05_AlignmentGRPO.vo",
+      "sha256": "205481ab1a636cd322b2cff6ea626213c0a9d7765e20b31122d05bdb7b3526e7",
+      "size_bytes": 273587
+    },
+    {
+      "path": "S06_DiffSamplingGibbs.vo",
+      "sha256": "f35c0c019b4ea841e1077db54edb590fbca27a1ccfe14150fabb3494d6b23510",
+      "size_bytes": 463166
+    },
+    {
+      "path": "S07_RealSetoidExpLog.vo",
+      "sha256": "e928fbd1b3259a28a86e72a67a274b2a167731d55d574da1717935f4b8b86ecc",
+      "size_bytes": 808293
+    },
+    {
+      "path": "S08_RealMainlineDPO.vo",
+      "sha256": "7d533ff888c24e53dd2bc65cbff2116ed3b709386c8ec4dcbe6ec8f0693a4ac6",
+      "size_bytes": 261112
+    },
+    {
+      "path": "S09_EntropyReal.vo",
+      "sha256": "00b5b18900df59347ca0ab45350a2320ae927addab014a5d0ad9eb64abc59132",
+      "size_bytes": 381001
+    }
+  ]
+}

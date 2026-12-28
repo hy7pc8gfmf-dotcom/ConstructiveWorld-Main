@@ -1,33 +1,45 @@
-(* ============================================================ *)
-(* mach_fold_chain.v —— π/4 的 Machin 表示：折叠定理与 π 值桥        *)
-(*                                                                *)
-(* ── 使命：J. Machin (1706) 恒等式的级数表示折叠：                   *)
-(*    4·arctan(1/5) − arctan(1/239) == arctan(1)，                  *)
-(*    即 mach_pi_quarter 的实值等于 arctan(1) 的级数实值              *)
-(*    （定理 mach_fold_chain）；以及它与 Leibniz π 级数值的           *)
-(*    乘法相容桥（定理 mach_edge_one）：                              *)
-(*    4·mach_pi_quarter == cauchy_real_pi_leibniz。                  *)
-(*   组装路径：arctan(1/5) 的加倍（和角引理在 (1/5, 1/5) 处）、        *)
-(*   差角引理在 (5/12, 1/239) 处、和角引理在 (5/12, 1183/2873)        *)
-(*   处的三次实例化，由 real_eq 的加法/乘法相容与结合律串联；          *)
-(*   tan 值的有理恒等由 Q 层封闭分数验算件供给                         *)
-(*   （加倍值 5/12、差角值 1183/2873、和角值 1）。                    *)
-(* ── 依赖：mach_fold_q（Q 层折叠验算与实数层组装定义面）、            *)
-(*   mach_atan_addsub（和/差角引理、arctan 部分和外延件、             *)
-(*   实数环组装件）、S01–S11 已编译链（Real 型、                     *)
-(*   cauchy_real_arctan、arctan_one_real、a3_h4_value_bridge）；      *)
-(*   Stdlib QArith、Lia。                                            *)
-(* ── 对标：J. Machin (1706) 的 π/4 公式；stdlib Reals 层 Machin      *)
-(*   公式件；本库 S11 的 a3_h4_value_bridge（4·arctan(1) == π_L）。   *)
-(* ── 构造性注记：纯构造性；零公理；零承认语句。全部步骤为既有引理的    *)
-(*   显式实例化与 real_eq 代数组装（加法/乘法相容、结合律、逐点投影    *)
-(*   外延），无新解析内容；arctan 实值对逐点界见证的无关性与对         *)
-(*   有理常值相等的外延性沿逐点投影归约直证；Q 层封闭分数经全计算      *)
-(*   归约后字面相等闭合。                                            *)
-(* ── 编译配方：coqc -native-compiler no -q -Q . "" mach_fold_chain.v *)
-(*   （世界目录需含 S01–S14 与 mach_fold_q、mach_atan_addsub          *)
-(*   的已编译件。）                                                  *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- the Machin fold chain: pi/4 vertex certificate
+   and the Leibniz pi bridge.
+    Mission.  Formally certify the Machin pi/4 vertex chain on the Set
+      statement faces: the fold-chain theorem mach_fold_chain and the one-edge
+      lemma mach_edge_one, feeding the Leibniz pi bridge.
+    Dependencies.  S01_BaseRing, S02_CauchyComplete, S03_QExp,
+      S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs,
+      S07_RealSetoidExpLog, S08_RealMainlineDPO, S09_EntropyReal,
+      S10_KVQuantTrig, S11_TP3B5, mach_fold_q, mach_atan_addsub; Stdlib
+      QArith (QArith/Qabs/Qround/Qminmax), ZArith, Lia, Setoid, Morphisms.
+    Constructivity.  Zero admitting statements; every named statement is
+      carried by Set through the QltT / QleT' / QeqT / real_eq faces; proof
+      bodies consume constructive Prop bookkeeping (Qle / Qlt tail chains)
+      inside proofs only.
+
+    Order no.  Route 2, work order R2-WA (Mach premise layer), step P2:
+      cross-tree aligned recast of the fold chain.
+
+    Statement faces.  mach_q_pos_1_5, mach_q_lt1_1_5, mach_q_le_1_5_double,
+      mach_q_pos_1183_2873, mach_q_le_add_premise, mach_q_add_transform_1_5,
+      mach_arctan_bound_irrelevance, mach_arctan_const_ext, mach_fold_chain,
+      mach_edge_one -- every named statement is carried by Set through the
+      QltT / QleT' / QeqT / real_eq faces; zero Prop statement faces.
+
+    Source routing.  Recast of the main93-tree module onto the Set
+      statement faces (Set snapshot of S02_CauchyComplete /
+      S10_KVQuantTrig / S11_TP3B5).  The alignment delta against the
+      baseline module sits in the pointwise-transport proofs:
+      arctan_real_proj and real_const_proj are consumed in their QeqT
+      faces through the bridge qeqT_imp_qeq (cross-tree signature map,
+      groups 3 and 7); all other faces and proofs carry over verbatim.
+
+    Build.  coqc -native-compiler no -q -Q <sandbox> "" mach_fold_chain.v
+      -- Rocq 9.3.0; the sandbox world carries the Set-form S01..S14 chain
+      plus the mach_fold_q / mach_atan_addsub transplants.
+
+    Related registrations.  Consumes the S02 bridges Qlt_to_QltT,
+      Qle_to_QleT', qeq_imp_qeqT, qeqT_imp_qeq; the ten statement names
+      above are exclusive in the Set tree (cross-tree declaration census:
+      no collisions).  Proof bodies consume constructive Prop facts
+      (Qle / Qlt chains from the tail-bound bookkeeping) inside the
+      proofs only. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -52,12 +64,14 @@ Import PropositionConvergenceCore.
 Opaque Qred.
 
 (* ============================================================ *)
-(* 第一节 折叠链的封闭分数前提与换形验算                              *)
+(* Section 1  Closed-fraction premises and transform certificates   *)
 (*                                                                *)
-(*   值域检即和角引理前提 0 < u、0 < v、u < 1、v < 1 与第五前提        *)
-(*   u + v + u·v ≤ 1 在 u = 1/5（加倍步）与 u = 5/12、               *)
-(*   v = 1183/2873（终步）处的逐点成立；换形件连接和角引理结论的       *)
-(*   (u+v)/(1−u·v) 形与验算件的字面形。                              *)
+(*   The range checks are the pointwise premises of the addition    *)
+(*   formula (0 < u, 0 < v, u < 1, v < 1 and the fifth premise      *)
+(*   u + v + u*v <= 1) at u = 1/5 (the doubling step) and at        *)
+(*   u = 5/12, v = 1183/2873 (the final step); the transform        *)
+(*   lemmas connect the (u+v)/(1-u*v) shape of the addition-formula *)
+(*   conclusion with the literal shapes certified at the Q level.   *)
 (* ============================================================ *)
 
 Lemma mach_q_pos_1_5 : QltT 0 (1 # 5).
@@ -65,55 +79,57 @@ Proof.
   apply Qlt_to_QltT.
   change (0 * 5 < 1 * 1)%Z.
   lia.
-Qed.
+Defined.
 
 Lemma mach_q_lt1_1_5 : QltT (1 # 5) 1.
 Proof.
   apply Qlt_to_QltT.
   change (1 * 1 < 1 * 5)%Z.
   lia.
-Qed.
+Defined.
 
-(* 加倍步第五前提：1/5 + 1/5 + 1/25 = 11/25 ≤ 1。 *)
+(* Fifth premise of the doubling step: 1/5 + 1/5 + 1/25 = 11/25 <= 1. *)
 Lemma mach_q_le_1_5_double : QleT' ((1 # 5) + (1 # 5) + (1 # 5) * (1 # 5)) 1.
 Proof.
   apply Qle_to_QleT'.
   change ((10 * 25 + 1 * 25) * 1 <= 1 * (25 * 25))%Z.
   lia.
-Qed.
+Defined.
 
 Lemma mach_q_pos_1183_2873 : QltT 0 (1183 # 2873).
 Proof.
   apply Qlt_to_QltT.
   change (0 * 2873 < 1183 * 1)%Z.
   lia.
-Qed.
+Defined.
 
-(* 终步第五前提：分子 28561 + 5915 = 34476 与分母 34476·34476 之比
-   恰为 1（28561 = 13⁴，见 mach_q_decompose_28561）。 *)
+(* Fifth premise of the final step: the numerator 28561 + 5915 = 34476
+   over 34476*34476 is exactly 1 (28561 = 13^4, see mach_q_decompose_28561). *)
 Lemma mach_q_le_add_premise :
   QleT' ((5 # 12) + (1183 # 2873) + (5 # 12) * (1183 # 2873)) 1.
 Proof.
   apply Qle_to_QleT'.
   change ((28561 * 34476 + 5915 * 34476) * 1 <= 1 * (34476 * 34476))%Z.
   lia.
-Qed.
+Defined.
 
-(* 加倍步 tan 值换形：(1/5 + 1/5)/(1 − 1/25) == 5/12，
-   与 mach_q_tan2a 的 2·(1/5) 形互为换形。 *)
+(* Doubling-step tan-value transform: (1/5 + 1/5)/(1 - 1/25) == 5/12,
+   the companion shape of mach_q_tan2a's 2*(1/5) form. *)
 Lemma mach_q_add_transform_1_5 :
   QeqT (((1 # 5) + (1 # 5)) / (1 - (1 # 5) * (1 # 5))) (5 # 12).
 Proof.
   apply qeq_imp_qeqT.
   vm_compute.
   reflexivity.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 第二节 arctan 实值的见证无关性与常值外延性                          *)
+(* Section 2  Witness irrelevance and constant extensionality for   *)
+(*            the real arctan values                                *)
 (* ============================================================ *)
 
-(* arctan 实值只依赖自变元，不依赖逐点界见证的选取。 *)
+(* The real arctan value depends only on the argument, not on the
+   choice of the pointwise-bound witness. *)
 Lemma mach_arctan_bound_irrelevance :
   forall (x : Real)
          (Hx Hy : forall n : nat, QleT' (Qabs (projT1 x n)) 1),
@@ -123,13 +139,16 @@ Proof.
   apply mach_real_eq_pt.
   intro n.
   apply qeq_imp_qeqT.
-  rewrite (arctan_real_proj x Hx n).
-  rewrite (arctan_real_proj x Hy n).
+  (* One transport per projection: both witnesses share the argument x,
+     so the pointwise face lands on the reflexive Qeq shape. *)
+  repeat setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj x Hx n)).
+  repeat setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj x Hy n)).
   reflexivity.
-Qed.
+Defined.
 
-(* 有理常值相等时，两份逐点界见证下的 arctan 实值相等
-   （部分和沿 Qeq 外延，见 mach_arctan_partial_ext）。 *)
+(* Equal rational constants give equal real arctan values under the two
+   pointwise-bound witnesses (partial sums extend along Qeq; see
+   mach_arctan_partial_ext). *)
 Lemma mach_arctan_const_ext :
   forall (a b : Q)
          (Ha : forall n : nat, QleT' (Qabs (projT1 (real_const a) n)) 1)
@@ -143,23 +162,27 @@ Proof.
   apply mach_real_eq_pt.
   intro n.
   apply qeq_imp_qeqT.
-  rewrite (arctan_real_proj (real_const a) Ha n).
-  rewrite (arctan_real_proj (real_const b) Hb n).
-  rewrite (real_const_proj a n).
-  rewrite (real_const_proj b n).
+  setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const a) Ha n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const b) Hb n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj a n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj b n)).
   exact (qeqT_imp_qeq _ _ (mach_arctan_partial_ext n a b HabT)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 第三节 折叠定理                                                    *)
+(* Section 3  The fold theorem                                      *)
 (*                                                                *)
-(*   受控枢轴：D = arctan(5/12)、Bsub = arctan(1/239)（差角引理       *)
-(*   自变元见证形）、W = arctan(1183/2873)。组装五段：               *)
-(*   ① 4·A − B == 4·A − Bsub（见证换形）；                           *)
-(*   ② 4·A == D + D（加倍引理实例＋乘法常量线性分配）；               *)
-(*   ③ (D+D) − Bsub == D + (D − Bsub)（结合律）；                    *)
-(*   ④ D − Bsub == W（差角引理实例＋差角值 1183/2873 换形）；          *)
-(*   ⑤ D + W == arctan(1)（和角引理实例＋和角值 1 换形）。            *)
+(*   Controlled pivots: D = arctan(5/12), Bsub = arctan(1/239)       *)
+(*   (difference-form witness), W = arctan(1183/2873).  The assembly *)
+(*   has five legs:                                                  *)
+(*   (1) 4*A - B == 4*A - Bsub (witness transport);                  *)
+(*   (2) 4*A == D + D (doubling instance + multiplicative constant   *)
+(*       distribution);                                              *)
+(*   (3) (D+D) - Bsub == D + (D - Bsub) (associativity);             *)
+(*   (4) D - Bsub == W (difference instance + the 1183/2873          *)
+(*       transform);                                                 *)
+(*   (5) D + W == arctan(1) (addition instance + the value-1         *)
+(*       transform).                                                 *)
 (* ============================================================ *)
 
 Theorem mach_fold_chain : real_eq mach_pi_quarter arctan_one_real.
@@ -179,8 +202,8 @@ Proof.
   set (Wcert := mach_pt_bound_of_lt (1183 # 2873)
                   mach_q_pos_1183_2873 mach_q_range_1183_2873_lt1T).
   set (W := cauchy_real_arctan (real_const (1183 # 2873)) Wcert).
-  (* 三次引理实例：差角（5/12, 1/239）、终步和角（5/12, 1183/2873）、
-     加倍和角（1/5, 1/5）。 *)
+  (* The three formula instances: difference (5/12, 1/239), final
+     addition (5/12, 1183/2873), doubling addition (1/5, 1/5). *)
   pose proof (mach_atan_sub (5 # 12) (1 # 239)
               mach_q_range_0_lt_1_239T mach_q_range_1_239_lt_5_12T
               mach_q_range_5_12_lt1T) as Hsub.
@@ -192,14 +215,15 @@ Proof.
               mach_q_range_1183_2873_lt1T mach_q_le_add_premise) as Hadd.
   pose proof (mach_atan_add (1 # 5) (1 # 5) mach_q_pos_1_5 mach_q_pos_1_5
               mach_q_lt1_1_5 mach_q_lt1_1_5 mach_q_le_1_5_double) as Hdbl.
-  (* 加倍：2·A == A + A。 *)
+  (* Doubling: 2*A == A + A. *)
   pose proof (mach_real_const_one_mult mach_atan_one_fifth) as Hone.
   assert (H2A : real_eq (real_mult (real_const 2) mach_atan_one_fifth)
                         (real_plus mach_atan_one_fifth mach_atan_one_fifth)).
   { eapply real_eq_trans.
     - exact (real_eq_sym _ _ (mach_real_const_lin2 mach_atan_one_fifth 1 1)).
     - apply (RealSetoid.real_eq_plus_compat _ _ _ _); exact Hone. }
-  (* 加倍引理结论的见证换形：arctan((1/5+1/5)/(1−1/25)) == D。 *)
+  (* Witness transport of the doubling conclusion:
+     arctan((1/5+1/5)/(1-1/25)) == D. *)
   pose proof (mach_arctan_bound_irrelevance (real_const (1 # 5)) mach_pt_bound_1_5
                  (mach_pt_bound_of_lt (1 # 5) mach_q_pos_1_5 mach_q_lt1_1_5)) as HA_c.
   assert (HAA : real_eq (real_plus mach_atan_one_fifth mach_atan_one_fifth) D).
@@ -213,7 +237,7 @@ Proof.
     - eapply real_eq_trans.
       + exact Hdbl.
       + apply (mach_arctan_const_ext _ (5 # 12) _ Dcert mach_q_add_transform_1_5). }
-  (* 4·A == (A+A)+(A+A) == D + D。 *)
+  (* 4*A == (A+A)+(A+A) == D + D. *)
   assert (H4ADD : real_eq (real_mult (real_const 4) mach_atan_one_fifth)
                           (real_plus D D)).
   { eapply real_eq_trans.
@@ -229,18 +253,18 @@ Proof.
                  (real_plus mach_atan_one_fifth mach_atan_one_fifth)
                  (real_plus mach_atan_one_fifth mach_atan_one_fifth)
                  D D); [exact HAA | exact HAA]. }
-  (* 差角收拢：D − Bsub == W（经差角值 1183/2873 的换形）。 *)
+  (* Difference leg: D - Bsub == W (through the 1183/2873 transform). *)
   assert (Hsubleg : real_eq (real_plus D (real_opp Bsub)) W).
   { eapply real_eq_trans.
     - exact Hsub.
     - apply (mach_arctan_const_ext _ (1183 # 2873) _ Wcert mach_q_diff_transformT). }
-  (* 和角收拢：D + W == arctan(1)（经和角值 1 的换形）。 *)
+  (* Addition leg: D + W == arctan(1) (through the value-1 transform). *)
   assert (Hfin : real_eq (real_plus D W)
                    (cauchy_real_arctan (real_const 1) atan1_pt_bound)).
   { eapply real_eq_trans.
     - exact Hadd.
     - apply (mach_arctan_const_ext _ 1 _ atan1_pt_bound mach_q_add_transformT). }
-  (* 五段串联。 *)
+  (* The five legs chained. *)
   assert (HL0 : real_eq (real_plus (real_mult (real_const 4) mach_atan_one_fifth)
                                    (real_opp mach_atan_1_239))
                         (real_plus (real_mult (real_const 4) mach_atan_one_fifth)
@@ -267,14 +291,15 @@ Proof.
   exact (real_eq_trans _ _ _ HL0
            (real_eq_trans _ _ _ HL1
               (real_eq_trans _ _ _ HL2 (real_eq_trans _ _ _ HL3 Hfin)))).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 第四节 π 值桥                                                      *)
+(* Section 4  The pi bridge                                         *)
 (*                                                                *)
-(*   两段传递：4·mach_pi_quarter == 4·arctan_one_real                  *)
-(*   （折叠定理的乘法相容）与 4·arctan_one_real == π_L（S11 的          *)
-(*   a3_h4_value_bridge 原样复用）。                                  *)
+(*   Two transport steps: 4*mach_pi_quarter == 4*arctan_one_real      *)
+(*   (multiplicative compatibility of the fold theorem) and           *)
+(*   4*arctan_one_real == pi_L (the S11 a3_h4_value_bridge reused     *)
+(*   as is).                                                          *)
 (* ============================================================ *)
 
 Theorem mach_edge_one :
@@ -285,4 +310,4 @@ Proof.
     + apply real_eq_refl.
     + exact mach_fold_chain.
   - exact a3_h4_value_bridge.
-Qed.
+Defined.

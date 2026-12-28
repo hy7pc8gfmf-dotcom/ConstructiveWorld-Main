@@ -1,19 +1,35 @@
-(* LW3FamScale.v                                                       *)
-(* 使命：M3 家族面变体的缩放定义面与逐节点压制对偶面——带阶乘倒数缩放的     *)
-(*       fbuild 变体定义、标量算子在系数面与一阶导数求值面的线性对偶件、    *)
-(*       锚例两尺度上节点泛函真值与其两级细界及加权和在变体家族上的反转     *)
-(*       数值判定件，以及逐节点界族承载形的变体重posed面。                  *)
-(* 依赖：LW3ETranscendental（只读正本）及其 Require 闭包 S02/S03/LW0/       *)
-(*       LW1/LW2 系；标量算子取 LW0QPoly 在档 qpoly_scalar 及其求值线性件。 *)
-(* 对标：E-STAGING-LW3-PROBEPIN；E-STAGING-LW3-KNZWALL（纯 Set 值钉形      *)
-(*       与透明归约工艺）。                                                 *)
-(* 构造性：语句面全 Set（QltT 严格形、Qeq 等式形与 match 值钉形），语句与  *)
-(*       前提位零 Prop；提取并集仅数据名；禁引六族零命中。                  *)
-(* 编译配方：coqc 全路径 -q -Q . "" -Q ConstructiveWorld-Main/             *)
-(*       ConstructiveWorld_vo ""，cpu_guard 包裹，SW2 双 export 全字面。   *)
-Require Import QArith Lia Arith ZArith List.
-From Stdlib Require Import QArith.Qabs.
+(* ========================================================================= *)
+(* Module   : LW3FamScale                                                    *)
+(* Mission. Factorial-reciprocal scaling of the Hermite family: the built    *)
+(*   integrand under the scale 1/7!, coefficient- and derivative-level       *)
+(*   linearity of the scalar operator, the scaled instances at scales one    *)
+(*   and zero, the node functional with endpoint and pointwise floors and    *)
+(*   weighted total pinned at both scales, eight strict reversals (all       *)
+(*   pinned totals strictly below one), the scale-structure bridge pins,     *)
+(*   and the per-node bound-family carrier with its joint bearing form.      *)
+(* Dependencies. Stdlib QArith/Lia/Arith/ZArith/List/Extraction; S01_BaseRing*)
+(*   (Id, Set-level And, NatLe), S02_CauchyComplete (QeqT/QltT/QleT',        *)
+(*   qeq_imp_qeqT), S03_QExp (q_fact), LW0QPoly, LW1ZPoly, LW2Hermite,       *)
+(*   LW2IntegMachine, LW0FactGrowth, LW2UpperBound, LW2NivenInt,             *)
+(*   LW3ETranscendental (lw3_fbuild, lw3_deg, lw3_nodecount).                *)
+(* References. Hermite's 1873 family with its 1/(N-1)!-type factorial        *)
+(*   scaling; in-tree conventions per NsepBudgetVerify.v and the             *)
+(*   LW0LeibWindow bridge family.                                            *)
+(* Constructivity. Statement face all-Set: value pins are bool-match data,   *)
+(*   reversals QltT, linearity QeqT, bound-family conclusions QleT' with     *)
+(*   the Prop nat-order premises of the baseline face lifted to the          *)
+(*   decidable Set face NatLe (Id of Nat.leb); the QltT embed inside sigT    *)
+(*   pairs through the Set-level And (A * B). Linearity proofs route        *)
+(*   through qeq_imp_qeqT (constructive Q-equality, proof-internal only,     *)
+(*   Qeq decidable, no excluded-middle step); every constant is Defined so   *)
+(*   conclusion faces extract; vm_compute only on concrete numeric pins.     *)
+(* Build. rocq c -native-compiler no -q -Q <ConstructiveWorld-Set Live> ""   *)
+(*   LW3FamScale.v, in this directory (r237_compile.py driver).              *)
+(* ========================================================================= *)
+
+From Stdlib Require Import QArith Lia Arith ZArith List.
 From Stdlib Require Import QArith_base.
+From Stdlib Require Import QArith.Qabs.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -26,53 +42,53 @@ Require Import LW2UpperBound.
 Require Import LW2NivenInt.
 Require Import LW3ETranscendental.
 
-(* The anchor source polynomial one plus t.                                *)
+(* The anchor source polynomial one plus t. *)
 Definition p381 : zpoly := cons 1%Z (cons 1%Z nil).
 
-(* The two explicit scales of the joint accounting: one and zero.         *)
+(* The two explicit scales of the joint accounting: one and zero. *)
 Definition N1_381 : nat := 1.
 Definition N0_381 : nat := 0.
 
-(* The rank of the factorial-reciprocal scale constant.                   *)
+(* The rank of the factorial-reciprocal scale constant. *)
 Definition m381 : nat := 7.
 
-(* The factorial-reciprocal scale constant at rank m.                     *)
+(* The factorial-reciprocal scale constant at rank m. *)
 Definition lw381_scale_const (m : nat) : Q := / (q_fact m)%Q.
 
 (* The scaled family face: the built integrand under the factorial-       *)
-(* reciprocal scalar.  The scalar operator maps cons to cons, so the      *)
+(* reciprocal scalar. The scalar operator maps cons to cons, so the       *)
 (* derivative-order count of the family is unchanged.                     *)
 Definition lw381_fbuild_scaled (p : zpoly) (sg N m : nat) : QPoly :=
   qpoly_scalar (lw381_scale_const m) (lw3_fbuild p sg N).
 
-(* The node counts at both scales.                                        *)
+(* The node counts at both scales. *)
 Definition n1_381 : nat := lw3_nodecount p381 N1_381.
 Definition n0_381 : nat := lw3_nodecount p381 N0_381.
 
-(* The scaled family instances at both scales.                            *)
+(* The scaled family instances at both scales. *)
 Definition f1_381 : QPoly := lw381_fbuild_scaled p381 (lw3_deg p381) N1_381 m381.
 Definition f0_381 : QPoly := lw381_fbuild_scaled p381 (lw3_deg p381) N0_381 m381.
 
 (* Scalar linearity at the coefficient level: every coefficient of the    *)
 (* scaled polynomial is the scale constant times the base coefficient.    *)
 Lemma lw381_coef_scalar : forall (a : Q) (f : QPoly) (j : nat),
-  lw0_coef j (qpoly_scalar a f) == (a * lw0_coef j f)%Q.
+  QeqT (lw0_coef j (qpoly_scalar a f)) ((a * lw0_coef j f)%Q).
 Proof.
   intros a f. induction f as [|b f IH]; intro j.
-  - cbn [qpoly_scalar lw0_coef]. ring.
+  - cbn [qpoly_scalar lw0_coef]. apply qeq_imp_qeqT. ring.
   - destruct j as [|j].
-    + cbn [qpoly_scalar lw0_coef]. ring.
+    + cbn [qpoly_scalar lw0_coef]. apply qeq_imp_qeqT. ring.
     + cbn [qpoly_scalar lw0_coef]. apply IH.
-Qed.
+Defined.
 
 (* First-order dual face: differentiation passes through the scalar at    *)
 (* every evaluation point, so each first derivative of the scaled family  *)
 (* equals the scale constant times the unscaled one.                      *)
 Lemma lw381_eval_deriv1_scalar : forall (a : Q) (g : QPoly) (x : Q),
-  qpoly_eval (qpoly_deriv (qpoly_scalar a g)) x ==
-  (a * qpoly_eval (qpoly_deriv g) x)%Q.
+  QeqT (qpoly_eval (qpoly_deriv (qpoly_scalar a g)) x)
+       ((a * qpoly_eval (qpoly_deriv g) x)%Q).
 Proof.
-  intros a g x. destruct g as [|b g'].
+  intros a g x. apply qeq_imp_qeqT. destruct g as [|b g'].
   - cbn [qpoly_scalar qpoly_deriv qpoly_eval]. ring.
   - cbn [qpoly_scalar qpoly_deriv].
     rewrite qpoly_eval_add.
@@ -83,7 +99,7 @@ Proof.
     rewrite qpoly_eval_scalar.
     cbn [qpoly_eval].
     ring.
-Qed.
+Defined.
 
 (* The pointwise floor on the scaled family: the sum of absolute          *)
 (* derivative values over the full node and order grid.                   *)
@@ -107,13 +123,13 @@ Definition lw381_nodewsum (f : QPoly) (j : nat) : Q :=
   lw2_qsum0 (fun k => Qabs (qpoly_eval (qpoly_deriv_iter k f) (lw2_node j)))
             (length f).
 
-(* The bound-family entries at both scales, on the scaled instances.      *)
+(* The bound-family entries at both scales, on the scaled instances. *)
 Definition Ef1_381 : nat -> Q := lw381_nodewsum f1_381.
 Definition Ef0_381 : nat -> Q := lw381_nodewsum f0_381.
 
 (* Reversal value pins at scale one: functional value, endpoint floor and *)
-(* pointwise floor of the scaled family, all divided by the rank-seven    *)
-(* factorial.                                                             *)
+(* pointwise floor of the scaled family, all over the rank-seven          *)
+(* factorial denominator.                                                 *)
 Definition lw381_lam1s_val :
   match Qeq_bool (lw2_lambda n1_381 f1_381) ((-265) # 5040)%Q with
   | true => unit
@@ -132,7 +148,7 @@ Definition lw381_pw1s_val :
   | false => Empty_set
   end := tt.
 
-(* Reversal value pins at scale zero.                                     *)
+(* Reversal value pins at scale zero. *)
 Definition lw381_lam0s_val :
   match Qeq_bool (lw2_lambda n0_381 f0_381) ((-15) # 5040)%Q with
   | true => unit
@@ -176,10 +192,7 @@ Definition lw381_wsum (p : zpoly) (N m : nat) (Ef : nat -> Q) : Q :=
   lw0_q_of_nat (length (lw381_fbuild_scaled p (lw3_deg p) N m)) *
   lw2_qsum0 Ef (Datatypes.S (Datatypes.S (lw3_nodecount p N))).
 
-(* Weighted-total reversal value pins at both scales: with the per-node   *)
-(* full sums as entries, the weighted total of the scaled family falls    *)
-(* below the unscaled pointwise floor divided by the rank-seven factorial *)
-(* times the order count.                                                 *)
+(* Weighted-total reversal value pins at both scales. *)
 Definition lw381_wsum1s_val :
   match Qeq_bool (lw381_wsum p381 N1_381 m381 Ef1_381) (2452 # 5040)%Q with
   | true => unit
@@ -193,27 +206,27 @@ Definition lw381_wsum0s_val :
   end := tt.
 
 (* Strict reversal at scale one: the node functional value of the scaled  *)
-(* family lies strictly below one in absolute value.                      *)
+(* family lies strictly below one in absolute value. *)
 Theorem lw381_rev_lam1 :
   QltT (Qabs (lw2_lambda n1_381 f1_381)) (1 # 1)%Q.
 Proof. vm_compute. constructor. Qed.
 
-(* Strict reversal at scale one, endpoint floor.                          *)
+(* Strict reversal at scale one, endpoint floor. *)
 Theorem lw381_rev_rf1 :
   QltT (lw381_rfsum n1_381 f1_381) (1 # 1)%Q.
 Proof. vm_compute. constructor. Qed.
 
-(* Strict reversal at scale one, pointwise floor.                         *)
+(* Strict reversal at scale one, pointwise floor. *)
 Theorem lw381_rev_pw1 :
   QltT (lw381_pwsum n1_381 f1_381) (1 # 1)%Q.
 Proof. vm_compute. constructor. Qed.
 
-(* Strict reversal at scale one, weighted total.                          *)
+(* Strict reversal at scale one, weighted total. *)
 Theorem lw381_rev_wsum1 :
   QltT (lw381_wsum p381 N1_381 m381 Ef1_381) (1 # 1)%Q.
 Proof. vm_compute. constructor. Qed.
 
-(* The four strict reversals at scale zero.                               *)
+(* The four strict reversals at scale zero. *)
 Theorem lw381_rev_lam0 :
   QltT (Qabs (lw2_lambda n0_381 f0_381)) (1 # 1)%Q.
 Proof. vm_compute. constructor. Qed.
@@ -231,18 +244,20 @@ Theorem lw381_rev_wsum0 :
 Proof. vm_compute. constructor. Qed.
 
 (* The per-node bound-family premise in data form, reposed over the       *)
-(* scaled family: every derivative value at every node is bounded by the  *)
-(* family entry at that node.                                             *)
+(* scaled family: every derivative value at every node of the grid is     *)
+(* bounded by the family entry at that node. The grid bounds carry the    *)
+(* decidable Set face NatLe (Id of Nat.leb) in place of the Prop nat      *)
+(* order, so the carrier holds no proposition. *)
 Definition lw381_pnode_fam (p : zpoly) (N m : nat) (Ef : nat -> Q) : Set :=
   forall (j k : nat),
-    Nat.le j (Datatypes.S (lw3_nodecount p N)) ->
-    Nat.lt k (length (lw381_fbuild_scaled p (lw3_deg p) N m)) ->
+    NatLe j (Datatypes.S (lw3_nodecount p N)) ->
+    NatLe (Datatypes.S k) (length (lw381_fbuild_scaled p (lw3_deg p) N m)) ->
     QleT' (Qabs (qpoly_eval
                    (qpoly_deriv_iter k (lw381_fbuild_scaled p (lw3_deg p) N m))
                    (lw2_node j)))
           (Ef j).
 
-(* The joint bearing form of the two-boundary production line, reposed    *)
+(* The joint bearing form of the two-boundary production face, reposed    *)
 (* over the scaled family at explicit scale rank: a bound family covering *)
 (* every node value, whose weighted total stays below one.                *)
 Definition lw381_joint_target (p : zpoly) (N m : nat) : Set :=

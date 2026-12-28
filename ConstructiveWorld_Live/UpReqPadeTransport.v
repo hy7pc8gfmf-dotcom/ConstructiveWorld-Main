@@ -1,27 +1,32 @@
 (* ============================================================
-   UpReqPadeTransport.v —— Q→Real 运输桥族：把 Q 层 Padé 界运到
-   Real 层 cauchy_real_exp 的 eps/Bishop 形，Real 层首获 Padé 精度
-   exp 界。
-   ── 使命：G1① qtr_embed_mono／qtr_embed_le——Q→Real 嵌入保序桥
-   （QltT a b ⟹ real_const a < real_const b；见证 eps := (b−a)/2、
-   N := 0，自建单跳）；G1② qtr_exp_gt_partial／qtr_exp_ge_partial——
-   级数桥：Real 层 e^y 与第 n 部分和嵌入的 eps/Bishop 序（见证
-   eps := (y^{n+1}/(n+1)!)/2、N := n+1）；G2 qtr_mult_eq_compat_l＋
-   qtr_pade_lower_real——运输引擎与 Padé 精度 Real 层下界首件
-   （检验值任取 w ≡ e^y，乘开免除法形，取用 cpl_lower_even）；
-   G2b qtr_pade_lower_extract——Real→逐点证书反射：cpl 的 real_lt
-   见证解包为显式 N/eps 的逐点 QltT 形。
-   ── 依赖：UpReqPadeExp（pade_num/pade_den）、UpReqQExpTail
-   （qtail_*）、UpReqPadeLower（cpl_lower_even 系）、DTPT_Bridge、
-   S01_BaseRing、S02_CauchyComplete、S03_QExp、S07_RealSetoidExpLog；
-   只 Require 不改源。
-   ── 构造性注记：全员 Print Assumptions 预期 Closed（无公理依赖）；
-   纯构造性、零 LPO、零经典极限／积分性质；Set 层假设位全走
-   QltT/QleT（S01 Set 序），无 Prop 假设位。
-   ── 证法风格：除法规避＝乘开形态＋Qmult_inv_r 证书（库内 cpl
-   先例）；Qeq 传递链一律 assert 具名＋apply-with，禁证明槽占位
-   （elaboration 不可推断）。
-   ── 编译配方：coqc -q -Q "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" "" UpReqPadeTransport.v。
+   UpReqPadeTransport.v -- the Q-to-Real transport bridge family:
+   carries the Q-layer Pade bounds into the Real-layer cauchy_real_exp
+   eps/Bishop form, giving Real-layer exp bounds with Pade precision.
+   Mission. G1 qtr_embed_mono / qtr_embed_le -- the Q-to-Real embedding
+   order bridges (QltT a b implies real_const a < real_const b;
+   witnesses eps := (b-a)/2, N := 0). G1 qtr_exp_gt_partial /
+   qtr_exp_ge_partial -- the series bridge: the eps/Bishop order between
+   the Real-layer e^y and the embedding of the n-th partial sum
+   (witnesses eps := (y^(n+1)/(n+1)!)/2, N := n+1). G2
+   qtr_mult_eq_compat_l plus qtr_pade_lower_real -- the transport engine
+   and the first Real-layer Pade-precision lower bound (the check value
+   is an arbitrary w congruent to e^y; the multiplied-out division-free
+   form consumes cpl_lower_even). G2b qtr_pade_lower_extract -- the
+   certificate reflection: the real_lt witness of cpl is unpacked into
+   an explicit N/eps pointwise QltT form.
+   Dependencies. UpReqPadeExp (pade_num/pade_den), UpReqQExpTail
+   (the qtail family), UpReqPadeLower (cpl_lower_even family), DTPT_Bridge,
+   S01_BaseRing, S02_CauchyComplete, S03_QExp, S07_RealSetoidExpLog;
+   read-only Requires, no source changes.
+   Constructivity. Every piece is expected Closed under Print
+   Assumptions; purely constructive, zero LPO, zero classical
+   limit/integral properties; Set-layer assumption positions all go
+   through QltT/QleT (the S01 Set order), no Prop positions.
+   Proof style. Division avoidance = multiplied-out form plus the
+   Qmult_inv_r certificate (the in-library cpl precedent); Qeq transfer
+   chains always use named asserts with apply-with, no proof-slot
+   placeholders (not inferable at elaboration).
+   Build. coqc -q -Q <Live tree> "" UpReqPadeTransport.v
    ============================================================ *)
 
 Require Import UpReqPadeExp.
@@ -35,13 +40,14 @@ Require Import S01_BaseRing.
 Require Import S07_RealSetoidExpLog.
 
 (* ============================================================ *)
-(* B0 桥接件：Q 层小组合件（自持零外部依赖）                          *)
+(* B0 bridge pieces: small Q-layer combinators (self-contained, zero external dependencies) *)
 (* ============================================================ *)
 
-(* a < b ⟹ 0 < b − a（QltT 面）。
-   证法：Qplus_lt_r（z+x < z+y <-> x<y，z := −a）+ Qplus_opp_r/
-   Qplus_comm setoid 换形；Qminus b a 定义性 == b + (−a)。
-   （destruct-lia 不可行：分母正性不在 lia 可达面。） *)
+(* a < b implies 0 < b - a (QltT face).
+   Proof route: Qplus_lt_r (z+x < z+y iff x < y with z := -a) plus
+   Qplus_opp_r / Qplus_comm setoid recasts; Qminus b a is definitionally
+   b + (-a). (destruct-lia is not viable: the denominator positivity is
+   outside lia's reachable face.) *)
 Lemma qtr_qlt_sub : forall a b : Q, QltT a b -> QltT 0 (b - a).
 Proof.
   intros a b H.
@@ -55,9 +61,10 @@ Proof.
   exact H1.
 Qed.
 
-(* 0 < x ⟹ x/2 < x（半额严格收缩）。
-   destruct-lia：H 多项式形 0 < nx·dx，目标 −(nx·dx) < 2·(nx·dx)，
-   线性于 P := nx·dx（micromega 环形范化；cpl_qlt_le 同族）。 *)
+(* 0 < x implies x/2 < x (strict halving contraction).
+   destruct-lia: H has the polynomial form 0 < nx*dx and the goal is
+   -(nx*dx) < 2*(nx*dx), linear in P := nx*dx (micromega ring
+   normalization; same family as cpl_qlt_le). *)
 Lemma qtr_div2_lt : forall x : Q, Qlt 0 x -> Qlt (x / 2) x.
 Proof.
   intro x. unfold Qlt in *.
@@ -70,7 +77,7 @@ Proof.
   apply QltT_to_Qlt. exact H.
 Qed.
 
-(* 约分证书：m ≠ 0 ⟹ (a/m)·m == a（Qmult_inv_r，零除法目标面） *)
+(* Cancellation certificate: m != 0 implies (a/m)*m == a (Qmult_inv_r, zero division-goal face) *)
 Lemma qtr_div_cancel : forall a m : Q, ~ (m == 0) -> a / m * m == a.
 Proof.
   intros a m Hm. unfold Qdiv.
@@ -81,11 +88,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* G1① 嵌入保序桥：Q 层序 ⟹ Real 层嵌入序                          *)
+(* G1(1) embedding order bridge: Q-layer order implies Real-layer embedding order *)
 (* ============================================================ *)
 
-(* 严格形：a < b ⟹ real_const a < real_const b。
-   见证 eps := (b−a)/2 > 0、N := 0（常值序列逐点合同）。 *)
+(* Strict form: a < b implies real_const a < real_const b.
+   Witness eps := (b-a)/2 > 0 and N := 0 (pointwise congruence of the constant sequence). *)
 Theorem qtr_embed_mono : forall a b : Q, QltT a b ->
   real_lt (real_const a) (real_const b).
 Proof.
@@ -100,14 +107,14 @@ Proof.
   - exists 0%nat. intros n _.
     assert (Hraw : projT1 (real_const b) n - projT1 (real_const a) n
                    == b - a).
-    { apply Qminus_comp; apply real_const_proj. }
+    { apply Qminus_comp; apply qeqT_imp_qeq; apply real_const_proj. }
     apply qltT_eq_compat_r with (a' := (b - a)%Q).
-    + exact Hraw.
+    + exact (qeq_imp_qeqT _ _ Hraw).
     + exact Hhalf.
 Qed.
 
-(* 弱形：a ≤ b ⟹ real_const a ≤ real_const b（real_le 三形：
-   严格支走嵌入桥；Id 等值支走 Qabs 零合同）。 *)
+(* Weak form: a <= b implies real_const a <= real_const b (the real_le three-form:
+   the strict branch goes through the embedding bridge; the Id-equality branch goes through the Qabs zero congruence). *)
 Theorem qtr_embed_le : forall a b : Q, QleT a b ->
   real_le (real_const a) (real_const b).
 Proof.
@@ -119,22 +126,22 @@ Proof.
     assert (Habs0 : Qabs (projT1 (real_const a) n
                           - projT1 (real_const b) n) == 0).
     { apply Qeq_trans with (y := Qabs (a - b)).
-      - apply Qabs_wd. apply Qminus_comp; apply real_const_proj.
+      - apply Qabs_wd. apply Qminus_comp; apply qeqT_imp_qeq; apply real_const_proj.
       - apply Qeq_trans with (y := Qabs 0).
         + apply Qabs_wd. exact Hab0.
         + apply Qeq_refl. }
     apply qltT_eq_compat_l with (a := 0%Q).
-    + apply Qeq_sym. exact Habs0.
+    + exact (qeq_imp_qeqT _ _ (Qeq_sym _ _ Habs0)).
     + exact Heps.
 Qed.
 
 (* ============================================================ *)
-(* G1② 级数桥墩：Q 层部分和尾差下界（e^y ≥ 部分和 的 Q 内核）        *)
+(* G1(2) series pier: the Q-layer partial-sum tail-difference lower bound (the Q kernel of e^y >= partial sum) *)
 (* ============================================================ *)
 
-(* 尾差首项下界：0 ≤ y、d ≥ 0 ⟹
+(* Tail first-term lower bound: 0 <= y and d >= 0 imply
    y^{n+1}/(n+1)! ≤ E_{n+1+d}(y) − E_n(y)。
-   归纳不变式：每步追加非负项 y^k/k!（q_pow_fact_nonneg）。 *)
+   Induction invariant: each step appends the nonnegative term y^k/k! (q_pow_fact_nonneg). *)
 Lemma qtr_partial_gap : forall (y : Q) (n d : nat), QleT 0 y ->
   Qle (q_pow y (Datatypes.S n) / q_fact (Datatypes.S n))
       (exp_partial (Datatypes.S n + d) y - exp_partial n y).
@@ -145,9 +152,9 @@ Proof.
   - replace (Datatypes.S n + 0)%nat with (Datatypes.S n)%nat by lia.
     change (exp_partial (Datatypes.S n) y) with
       (exp_partial n y + q_pow y (Datatypes.S n) / q_fact (Datatypes.S n)).
-    (* 除法原子化：ring 不吃 Qdiv 原子（库内同款坑） *)
+    (* Division atomization: ring does not consume Qdiv atoms (the in-library pitfall) *)
     set (T := q_pow y (Datatypes.S n) / q_fact (Datatypes.S n)).
-    apply qeq_imp_qle. ring.
+    apply QleT'_to_Qle. apply qeq_leT'. apply qeq_imp_qeqT. ring.
   - replace (Datatypes.S n + Datatypes.S d)%nat
       with (Datatypes.S (Datatypes.S n + d))%nat by lia.
     change (exp_partial (Datatypes.S (Datatypes.S n + d)) y) with
@@ -158,31 +165,31 @@ Proof.
                  / q_fact (Datatypes.S (Datatypes.S n + d))).
     apply (Qle_trans _
              ((exp_partial (Datatypes.S n + d) y - exp_partial n y) + T2)%Q _).
-    + (* 首项 ≤ 旧尾差 ≤ 旧尾差 + 非负新项 *)
+    + (* first term <= old tail difference <= old tail difference + the nonneg new term *)
       apply (Qle_trans _ (exp_partial (Datatypes.S n + d) y - exp_partial n y) _).
       * exact IH.
-      * apply qtail_le_plus_r.
-        unfold T2. apply q_pow_fact_nonneg. exact Hy0.
-    + (* 换形：(E − F) + T2 == E + T2 − F（ring，除法已原子化） *)
-      apply qeq_imp_qle. ring.
+      * apply QleT'_to_Qle. apply qtail_le_plus_r.
+        unfold T2. apply QleT'_to_Qle. apply q_pow_fact_nonneg. apply Qle_to_QleT'. exact Hy0.
+    + (* recast: (E - F) + T2 == E + T2 - F (ring, division atomized) *)
+      apply QleT'_to_Qle. apply qeq_leT'. apply qeq_imp_qeqT. ring.
 Qed.
 
 (* ============================================================ *)
-(* G1② 级数桥：Real 层 e^y ≥ 第 n 部分和（eps/Bishop 形）           *)
+(* G1(2) series bridge: Real-layer e^y >= the n-th partial sum (eps/Bishop form) *)
 (* ============================================================ *)
 
-(* 严格形：y > 0 ⟹ real_const(E_n(y)) < e^y。
-   见证 eps := (y^{n+1}/(n+1)!)/2 > 0、N := n+1；逐点差
-   E_m(y) − E_n(y) ≥ y^{n+1}/(n+1)! > eps（m ≥ n+1，尾差递增）。 *)
+(* Strict form: y > 0 implies real_const(E_n(y)) < e^y.
+   Witness eps := (y^(n+1)/(n+1)!)/2 > 0 and N := n+1; the pointwise
+   difference E_m(y) - E_n(y) >= y^(n+1)/(n+1)! > eps (m >= n+1, tail
+   difference increasing). *)
 Theorem qtr_exp_gt_partial : forall (y : Q) (n : nat), QltT 0 y ->
   real_lt (real_const (exp_partial n y)) (cauchy_real_exp (real_const y)).
 Proof.
   intros y n Hy.
   assert (Hterm : QltT 0 (q_pow y (Datatypes.S n) / q_fact (Datatypes.S n))).
   { apply qltT_div_pos.
-    - apply Qlt_to_QltT. apply (cpl_qpow_pos y (Datatypes.S n)).
-      apply QltT_to_Qlt. exact Hy.
-    - apply Qlt_to_QltT. apply q_fact_pos. }
+    - exact (cpl_qpow_pos y (Datatypes.S n) (QltT_to_Qlt _ _ Hy)).
+    - apply q_fact_pos. }
   unfold real_lt.
   exists (q_pow y (Datatypes.S n) / q_fact (Datatypes.S n) / 2)%Q.
   split.
@@ -195,8 +202,8 @@ Proof.
                    - projT1 (real_const (exp_partial n y)) m
                    == exp_partial m y - exp_partial n y).
     { apply Qminus_comp.
-      - apply exp_const_proj.
-      - apply real_const_proj. }
+      - apply qeqT_imp_qeq; apply exp_const_proj.
+      - apply qeqT_imp_qeq; apply real_const_proj. }
     assert (Hgap : Qle (q_pow y (Datatypes.S n) / q_fact (Datatypes.S n))
                        (exp_partial m y - exp_partial n y)).
     { replace m with (Datatypes.S n + (m - Datatypes.S n))%nat by lia.
@@ -209,13 +216,14 @@ Proof.
       - apply qtr_div2_lt. apply QltT_to_Qlt. exact Hterm.
       - exact Hgap. }
     apply qltT_eq_compat_r with (a' := (exp_partial m y - exp_partial n y)%Q).
-    + exact Hraw.
+    + exact (qeq_imp_qeqT _ _ Hraw).
     + exact HgapT.
 Qed.
 
-(* 弱形：y ≥ 0 ⟹ real_const(E_n(y)) ≤ e^y（real_le 三形：
-   严格支走级数桥；y == 0 支走全 1 部分和的 real_eq 合同，
-   Id 分支经 destruct 收 Qeq）。 *)
+(* Weak form: y >= 0 implies real_const(E_n(y)) <= e^y (the real_le three-form:
+   the strict branch goes through the series bridge; the y == 0 branch
+   goes through the real_eq congruence of the all-ones partial sum, with
+   the Id branch discharged by destruct). *)
 Theorem qtr_exp_ge_partial : forall (y : Q) (n : nat), QleT 0 y ->
   real_le (real_const (exp_partial n y)) (cauchy_real_exp (real_const y)).
 Proof.
@@ -224,12 +232,12 @@ Proof.
   - assert (H0q : 0 == y) by (destruct H0; apply Qeq_refl).
     assert (Hn1 : exp_partial n y == 1%Q).
     { apply Qeq_trans with (y := exp_partial n 0).
-      - apply Qeq_sym. apply (cpl_ep_ext n 0 y H0q).
-      - apply exp_partial_zero. }
+      - apply Qeq_sym. apply qeqT_imp_qeq. apply (cpl_ep_ext n 0 y H0q).
+      - apply qeqT_imp_qeq. apply exp_partial_zero. }
     assert (Hk1 : forall k : nat, exp_partial k y == 1%Q).
     { intro k. apply Qeq_trans with (y := exp_partial k 0).
-      - apply Qeq_sym. apply (cpl_ep_ext k 0 y H0q).
-      - apply exp_partial_zero. }
+      - apply Qeq_sym. apply qeqT_imp_qeq. apply (cpl_ep_ext k 0 y H0q).
+      - apply qeqT_imp_qeq. apply exp_partial_zero. }
     right. intros eps Heps. exists 0%nat. intros k _.
     assert (Habs0 : Qabs (projT1 (real_const (exp_partial n y)) k
                           - projT1 (cauchy_real_exp (real_const y)) k) == 0).
@@ -237,28 +245,28 @@ Proof.
       - apply Qabs_wd.
         apply Qminus_comp.
         + apply Qeq_trans with (y := exp_partial n y).
-          * apply real_const_proj.
+          * apply qeqT_imp_qeq; apply real_const_proj.
           * exact Hn1.
         + apply Qeq_trans with (y := exp_partial k y).
-          * apply exp_const_proj.
+          * apply qeqT_imp_qeq; apply exp_const_proj.
           * apply Hk1.
       - apply Qeq_trans with (y := Qabs 0).
         + apply Qabs_wd. ring.
         + apply Qeq_refl. }
     apply qltT_eq_compat_l with (a := 0%Q).
-    + apply Qeq_sym. exact Habs0.
+    + exact (qeq_imp_qeqT _ _ (Qeq_sym _ _ Habs0)).
     + exact Heps.
 Qed.
 
 (* ============================================================ *)
-(* G2 核心：real_mult 对 real_eq 的左合同（运输引擎）                *)
+(* G2 core: left congruence of real_mult over real_eq (the transport engine) *)
 (* ============================================================ *)
 
-(* 约分证书已备（qtr_div_cancel）。
-   左合同：x ≡ z ⟹ x·v ≡ z·v（real_eq 面）。
-   证法：real_norm_bounded 取 |v| ≤ Mv，半额松弛 eps/2：
+(* Cancellation certificate ready (qtr_div_cancel).
+   Left congruence: x congruent z implies x*v congruent z*v (real_eq face).
+   Proof route: real_norm_bounded takes |v| <= Mv with the halved slack eps/2:
    |u_n−z_n|·|w_n| ≤ (eps/2/Mv')·Mv' == eps/2 < eps
-   （Qmult_le_compat_nonneg + Qmult_inv_r 证书；零除法目标面）。 *)
+   (Qmult_le_compat_nonneg plus the Qmult_inv_r certificate; zero division-goal face). *)
 Lemma qtr_mult_eq_compat_l : forall x z v : Real,
   real_eq x z -> real_eq (real_mult x v) (real_mult z v).
 Proof.
@@ -272,7 +280,7 @@ Proof.
     - reflexivity.
     - apply Qle_plus_nonneg_r. apply Qabs_nonneg. }
   assert (HMv'posT : QltT 0 Mv') by (apply Qlt_to_QltT; exact HMv'0).
-  (* 半额放大：以 eps/2 喂 Heq，末段 eps/2 < eps 补严格性 *)
+  (* Halving amplification: feed eps/2 into Heq; the tail eps/2 < eps restores strictness *)
   destruct (Heq (eps / 2 / Mv')
     (qltT_div_pos (eps / 2) Mv'
        (qltT_div_pos eps 2%Q Heps qltT_0_2) HMv'posT)) as [N HN].
@@ -285,7 +293,7 @@ Proof.
     - apply (Qle_trans _ (Qabs Mv) _).
       + apply Qle_Qabs.
       + apply Qle_plus_nonneg_r.
-        (* 0 <= 1：Qle 展开后 lia（Z 层平凡） *)
+        (* 0 <= 1: unfold Qle then lia (trivial at the Z layer) *)
         unfold Qle. simpl. lia. }
   assert (Hle2 : Qle (Qabs (u n - z n) * Qabs (w n))
                      ((eps / 2 / Mv') * Mv')).
@@ -307,23 +315,24 @@ Proof.
     apply (Qle_lt_trans _ (eps / 2) eps).
     - apply (Qle_trans _ ((eps / 2 / Mv') * Mv')).
       + exact Hle2.
-      + apply qeq_imp_qle.
-        apply qtr_div_cancel. apply qtail_neq0. exact HMv'0.
+      + apply QleT'_to_Qle. apply qeq_leT'. apply qeq_imp_qeqT.
+        apply qtr_div_cancel. intro Hmz.
+        exact (match qtail_neq0 Mv' HMv'0 (qeq_imp_qeqT _ _ Hmz) with end).
     - apply qtr_div2_lt.
       apply QltT_to_Qlt. exact Heps. }
   apply qltT_eq_compat_l with (a := Qabs (u n - z n) * Qabs (w n)).
-  - apply Qeq_sym. exact Hab.
+  - exact (S02_CauchyComplete.qeq_imp_qeqT _ _ (Qeq_sym _ _ Hab)).
   - exact Hchain.
 Qed.
 
 (* ============================================================ *)
-(* G2 主件：Padé 精度 Real 层下界首件（检验值任取）                    *)
+(* G2 main piece: the first Real-layer Pade-precision lower bound (arbitrary check value) *)
 (* ============================================================ *)
 
-(* y > 0、w ≡ e^y（real_eq 意义下任意 Real 检验值）⟹
-   P₂(y) < w·Q₂(y)（乘开免除法形）。
-   运输路径：cpl_lower_even（特定对角见证）→ real_lt_eq_lt +
-   real_mult 左合同（qtr_mult_eq_compat_l）→ 任意检验值。 *)
+(* y > 0 and w congruent to e^y (an arbitrary Real check value in the real_eq sense) imply
+   P2(y) < w*Q2(y) (the multiplied-out division-free form).
+   Transport path: cpl_lower_even (the specific diagonal witness), then real_lt_eq_lt plus
+   the real_mult left congruence (qtr_mult_eq_compat_l), then the arbitrary check value. *)
 Theorem qtr_pade_lower_real : forall (y : Q) (w : Real), QltT 0 y ->
   real_eq w (cauchy_real_exp (real_const y)) ->
   real_lt (real_const (pade_num 2%nat y))
@@ -336,9 +345,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* G2b 反桥：real_lt 证书解包为显式 N/eps 的逐点 QltT 形              *)
-(* （eps/Bishop 见证反射：Real 层语句 ⟹ 逐点 Q 层精度账；            *)
-(*   N/eps 由 cpl 的 sigT 见证原样透传：y⁵/720、N := 6）             *)
+(* G2b reverse bridge: the real_lt certificate unpacked into the explicit N/eps pointwise QltT form *)
+(*   the eps/Bishop witness reflection: the Real-layer statement implies the pointwise Q-layer precision ledger; *)
+(*   N/eps are carried through verbatim from the cpl sigT witness: y^5/720, N := 6) *)
 (* ============================================================ *)
 
 Theorem qtr_pade_lower_extract : forall y : Q, QltT 0 y ->
@@ -359,13 +368,13 @@ Proof.
     { apply Qeq_trans with
         (y := projT1 (cauchy_real_exp (real_const y)) m
               * projT1 (real_const (pade_den 2%nat y)) m).
-      - apply real_mult_proj.
+      - apply qeqT_imp_qeq; apply real_mult_proj.
       - apply Qmult_comp.
-        + apply exp_const_proj.
-        + apply real_const_proj. }
+        + apply qeqT_imp_qeq; apply exp_const_proj.
+        + apply qeqT_imp_qeq; apply real_const_proj. }
     assert (Hconst : projT1 (real_const (pade_num 2%nat y)) m
                      == pade_num 2%nat y).
-    { apply real_const_proj. }
+    { apply qeqT_imp_qeq; apply real_const_proj. }
     assert (Hraw : projT1 (real_mult (cauchy_real_exp (real_const y))
                                      (real_const (pade_den 2%nat y))) m
                    - projT1 (real_const (pade_num 2%nat y)) m
@@ -374,10 +383,10 @@ Proof.
     { apply Qminus_comp.
       - exact Hmult.
       - exact Hconst. }
-    exact (qltT_eq_compat_r _ _ _ (Qeq_sym _ _ Hraw) HN).
+    exact (qltT_eq_compat_r _ _ _ (qeq_imp_qeqT _ _ (Qeq_sym _ _ Hraw)) HN).
 Qed.
 
-(* 弱形补全（real_le 三形）：y > 0、w ≡ e^y ⟹ P₂(y) ≤ w·Q₂(y)。 *)
+(* Weak-form completion (the real_le three-form): y > 0 and w congruent to e^y imply P2(y) <= w*Q2(y). *)
 Theorem qtr_pade_lower_real_le : forall (y : Q) (w : Real), QltT 0 y ->
   real_eq w (cauchy_real_exp (real_const y)) ->
   real_le (real_const (pade_num 2%nat y))
@@ -388,7 +397,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 认证面（公理面：预期全员 Closed）                                *)
+(* Certification face (assumption face: all pieces expected Closed) *)
 (* ============================================================ *)
 
 Print Assumptions qtr_embed_mono.

@@ -1,64 +1,87 @@
-(* ===================================================================== *)
-(*  gcl_cert.v —— 积分族界③肢 0 ≤ Isum^sym 全额机内化                       *)
-(*  模块名：gcl_cert。                                                     *)
-(*  使命：承 gcl_isumsym 闭式和 gcl_isym_closed＝交替二项滤波 altsum(m+2, D)， *)
-(*        D_j := gcl_isum_kl 1 m j M，建立 CM 梯：                           *)
-(*          · gcl_altsum＝交替二项滤波（与 gcl_isym_closed 逐字对齐）；       *)
-(*          · gcl_telesum 望远镜和＋Pascal 移位/双移；                       *)
-(*          · gcl_dfa＝交替差分叠；(−1)^iΔ^i u 的升阶乘闭式 gcl_cmval；       *)
-(*          · gcl_glb＝Leibniz 卷积（df 深度递归形·免重排免 bkC 行）；        *)
-(*          · CM(D) 经 k-和交换；梯终态 altsum ≥ 0。                        *)
-(*        主定理【③肢消解】gcl_Isum_sym_ge0：QleT' 0 (gcl_Isum_sym m M)     *)
-(*        无条件成立——供给链五肢之③零前提化；                               *)
-(*        附【③消解版装配主件】gcl_supply_sym_weld3（③肢零前提焊接）；        *)
-(*        附【④肢半程】gcl_Isum_le_D0：Isum^sym ≤ D_0（滤波单调链）          *)
-(*        ——④残位收缩为纯单项式界 D_0 ≤ (1/4)(1/12)^m。                     *)
-(*  数学核（独立复算在卷）：                                                *)
-(*    · 交替二项滤波作用于完全单调序列非负（telesum＋两步 Pascal·偶/奇双梯）； *)
-(*    · u := B(m+1+r,m+1) 为 Hausdorff 矩序列：(−1)^iΔ^i u(r) =             *)
-(*      u(r)·Π_{l<i}(m+2+l)/Π_{l<i}(2m+4+r+l) > 0（升阶乘闭式·乘法形）；      *)
-(*    · u² 的完全单调＝Leibniz 卷积 gcl_glb（角点消除核心 gcl_leib_core）；    *)
-(*    · D 完全单调＝Σ_k C(m+1+k,m+1)·CM(u²)（k-和交换）。                    *)
-(*    · binometric 部分和 S(r,M)=ΣC(r+k,k)(4/9)^k ≤ (9/5)^(S r)              *)
-(*      （course-of-values 双归纳·递归核 Pascal 换位）。                      *)
-(*  依赖：Stdlib；S01/S02/S03/BeukersLists/PolyIntegral；abl_z2_itg_carrier； *)
-(*        GCL 冻结件 gcl_isumsym。零承认。                                  *)
-(*  诚实边界：④肢全额（D_0 ≤ weight 的滤波单调链＋Hanson 熵 lcm(1..n) ≤     *)
-(*        3^n 素数面）本件不含——④肢 binometric 引理已铸（gcl_bins_main/     *)
-(*        gcl_binom_bound），D_0 链与熵面如实刻形（熵界由同批 gcl_hent       *)
-(*        有界窗形部分兑现）。                                              *)
-(*  构造性注记：全件 Qed/Defined，零承认、零 Abort、零全局假设、零经典逻辑；   *)
-(*        主语句结构化收尾零 solver。                                       *)
-(*  编译配方：rocq c -native-compiler no -q -Q . "" gcl_cert.v              *)
-(* ===================================================================== *)
+(* ========================================================================= *)
+(* Module   : gcl_cert                                                       *)
+(* Mission.  Discharge the nonnegativity face 0 <= gcl_Isum_sym m M of the   *)
+(*           symmetrized Beukers zeta(2) truncation family unconditionally   *)
+(*           through completely monotone sequences, rising-factorial closed  *)
+(*           forms, and Leibniz convolution; assemble the welded supply      *)
+(*           certificate gcl_supply_sym_weld3; prove the binometric partial  *)
+(*           sum bound sum_{k<=M} C(m+1+k,k)(4/9)^k <= (9/5)^(m+2).          *)
+(* Dependencies.  Stdlib QArith/ZArith/Arith/Lia/Setoid/List; S01_BaseRing,  *)
+(*           S02_CauchyComplete (QeqT/QltT/QleT'), S03_QExp, BeukersLists,   *)
+(*           PolyIntegral, abl_z2_truncfam, abl_z2_itg_carrier, HansonLcm,   *)
+(*           gcl_coefficient, gcl_famsym, gcl_isumsym.                       *)
+(* References.  Beukers, Bull. LMS 11 (1979); Rhin-Viola, Acta Arith. 77     *)
+(*           (1996); Hanson, Amer. Math. Monthly 79 (1972).                  *)
+(* Constructivity.  All conclusions live in Set (QeqT, QleT', QltT, Id,      *)
+(*           NatLe, Not, sigT, sum); all proofs are constructive and end     *)
+(*           with Defined; zero classical extensions, assumption-free.       *)
+(* Build.  rocq c -native-compiler no -q -Q <tree root> "" gcl_cert.v        *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia Setoid.
 From Stdlib Require Import Lists.List.
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp BeukersLists
-              PolyIntegral PintMono.
+              PolyIntegral.
 Require Import abl_z2_truncfam abl_z2_itg_carrier HansonLcm.
 Require Import gcl_coefficient gcl_famsym gcl_isumsym.
 
 Open Scope Q_scope.
 Open Scope list_scope.
 
-(* ============================================================ *)
-(* §0 小件舱                                                                  *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 0. Rational, binomial, and indexed-sum utilities                  *)
+(* ========================================================================= *)
 
-Lemma gcl_oneQ : (Z.of_nat 1 # 1) == 1.
-Proof. reflexivity. Qed.
+Lemma gcl_oneQ : QeqT (Z.of_nat 1 # 1) 1.
+Proof. apply qeq_imp_qeqT. reflexivity. Defined.
 
-Lemma gcl_zeroQ : (Z.of_nat 0 # 1) == 0.
-Proof. reflexivity. Qed.
+Lemma gcl_zeroQ : QeqT (Z.of_nat 0 # 1) 0.
+Proof. apply qeq_imp_qeqT. reflexivity. Defined.
+
+(* Symmetry of the decidable Q equality face. *)
+Lemma gcl_qeqT_sym : forall x y : Q, QeqT x y -> QeqT y x.
+Proof.
+  intros x y H. apply qeq_imp_qeqT. symmetry.
+  apply qeqT_imp_qeq. exact H.
+Defined.
+
+Lemma gcl_sgn_succ : forall j : nat,
+  QeqT (gcl_sgn (Datatypes.S j)) ((0 - 1) * gcl_sgn j).
+Proof. intro j. apply qeq_imp_qeqT. cbn [gcl_sgn]. ring. Defined.
+
+Lemma gcl_bkC_zero : forall n : nat, Id (bkC n 0%nat) 1%nat.
+Proof. intro n. destruct n as [| n']; exact id_refl. Defined.
+
+Lemma gcl_natQ_add : forall a b : nat,
+  QeqT (Z.of_nat (a + b) # 1) ((Z.of_nat a # 1) + (Z.of_nat b # 1)).
+Proof.
+  intros a b. apply qeq_imp_qeqT. unfold Qeq, Qplus.
+  cbn [Qnum Qden Pos.mul]. rewrite Nat2Z.inj_add. lia.
+Defined.
+
+Lemma gcl_natQ_le : forall a b : nat,
+  NatLe a b -> QleT' (Z.of_nat a # 1) (Z.of_nat b # 1).
+Proof.
+  intros a b Hab. pose proof (NatLe_drop a b Hab) as H.
+  apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia.
+Defined.
+
+Lemma gcl_bkC_pascal_Q : forall n j : nat,
+  QeqT (Z.of_nat (bkC (Datatypes.S n) (Datatypes.S j)) # 1)
+       ((Z.of_nat (bkC n j) # 1) + (Z.of_nat (bkC n (Datatypes.S j)) # 1)).
+Proof.
+  intros n j. apply qeq_imp_qeqT. cbn [bkC].
+  exact (qeqT_imp_qeq _ _ (gcl_natQ_add (bkC n j) (bkC n (Datatypes.S j)))).
+Defined.
 
 Lemma gcl_jsum_add2 : forall (f g : nat -> Q) (n : nat),
-  gcl_jsum (fun j => f j + g j) n == gcl_jsum f n + gcl_jsum g n.
+  QeqT (gcl_jsum (fun j => f j + g j) n) (gcl_jsum f n + gcl_jsum g n).
 Proof.
-  intros f g n. induction n as [| n IH].
+  intros f g n. apply qeq_imp_qeqT.
+  induction n as [| n IH].
   - cbn [gcl_jsum]. ring.
   - cbn [gcl_jsum]. rewrite IH. ring.
-Qed.
+Defined.
 
 Lemma gcl_jsum_ge02 : forall (f : nat -> Q) (n : nat),
   (forall j : nat, QleT' 0 (f j)) -> QleT' 0 (gcl_jsum f n).
@@ -69,157 +92,193 @@ Proof.
     apply (qleT'_plus_compat 0 (gcl_jsum f n) 0 (f (Datatypes.S n))).
     + exact IH.
     + apply H.
-Qed.
+Defined.
 
-Lemma gcl_qle_wd_r : forall x y z : Q, x == y -> QleT' z x -> QleT' z y.
+Lemma gcl_qle_wd_r : forall x y z : Q, QeqT x y -> QleT' z x -> QleT' z y.
 Proof.
   intros x y z Hxy Hzx. apply Qle_to_QleT'.
-  rewrite <- Hxy. apply QleT'_to_Qle. exact Hzx.
-Qed.
+  rewrite <- (qeqT_imp_qeq _ _ Hxy). apply QleT'_to_Qle. exact Hzx.
+Defined.
 
 Lemma gcl_qleT_trans : forall x y z : Q, QleT' x y -> QleT' y z -> QleT' x z.
 Proof.
-  intros x y z H1 H2. apply Qle_to_QleT'.
-  apply (Qle_trans x y z).
-  - apply QleT'_to_Qle. exact H1.
-  - apply QleT'_to_Qle. exact H2.
-Qed.
+  intros x y z H1 H2. exact (qleT'_trans x y z H1 H2).
+Defined.
 
-Lemma gcl_natQ_ge0 : forall x : nat, (1 <= x)%nat -> QleT' 0 (Z.of_nat x # 1).
+Lemma gcl_natQ_ge0 : forall x : nat, NatLe 1%nat x -> QleT' 0 (Z.of_nat x # 1).
 Proof.
-  intro x. intros Hx. apply (gcl_qleT_trans _ (Z.of_nat 1 # 1)).
+  intros x Hx. apply (gcl_qleT_trans _ (Z.of_nat 1 # 1)).
   - apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia.
   - apply gcl_natQ_le. exact Hx.
-Qed.
+Defined.
 
-Lemma gcl_natQ_lt : forall x : nat, (1 <= x)%nat -> Qlt 0 (Z.of_nat x # 1).
+Lemma gcl_natQ_lt : forall x : nat, NatLe 1%nat x -> QltT 0 (Z.of_nat x # 1).
 Proof.
-  intros x Hx. unfold Qlt. cbn [Qnum Qden].
-  pose proof (proj1 (Nat2Z.inj_lt 0 x)). lia.
-Qed.
+  intros x Hx. pose proof (NatLe_drop 1%nat x Hx) as H.
+  apply Qlt_to_QltT. unfold Qlt. cbn [Qnum Qden]. lia.
+Defined.
 
-Lemma gcl_pascal1 : forall n i : nat, bkC (Datatypes.S n) (Datatypes.S i) = (bkC n i + bkC n (Datatypes.S i))%nat.
+Lemma gcl_pascal1 : forall n i : nat,
+  Id (bkC (Datatypes.S n) (Datatypes.S i)) (bkC n i + bkC n (Datatypes.S i))%nat.
 Proof.
-  intros n i. pose proof (bkC_pascal_shift n (Datatypes.S i)) as H. cbn in H. exact H.
-Qed.
+  intros n i. cbn [bkC]. exact id_refl.
+Defined.
 
-Lemma gcl_bkC_n1 : forall n : nat, bkC n 1%nat = n.
+Lemma gcl_bkC_n1 : forall n : nat, Id (bkC n 1%nat) n.
 Proof.
   induction n as [| n IH].
-  - reflexivity.
-  - pose proof (gcl_pascal1 n 0%nat) as H.
-    rewrite gcl_bkC_zero in H. rewrite H. rewrite IH. lia.
-Qed.
+  - exact id_refl.
+  - assert (Heq : bkC (Datatypes.S n) 1%nat = Datatypes.S n).
+    { pose proof (match gcl_pascal1 n 0%nat in (Id _ y)
+                    return bkC (Datatypes.S n) 1%nat = y with
+                  | id_refl => eq_refl
+                  end) as Hp.
+      pose proof (match gcl_bkC_zero n in (Id _ y)
+                    return bkC n 0%nat = y with
+                  | id_refl => eq_refl
+                  end) as Hz.
+      pose proof (match IH in (Id _ y)
+                    return bkC n 1%nat = y with
+                  | id_refl => eq_refl
+                  end) as Hih.
+      lia. }
+    exact (match Heq in (_ = y) return Id (bkC (Datatypes.S n) 1%nat) y with
+           | eq_refl => id_refl
+           end).
+Defined.
 
 Lemma gcl_jsum_shift_neg : forall (T : nat -> Q) (n : nat),
-  gcl_jsum (fun i => (0 - 1) * T (Datatypes.S i)) n
-  == T 0%nat - gcl_jsum T (Datatypes.S n).
+  QeqT (gcl_jsum (fun i => (0 - 1) * T (Datatypes.S i)) n)
+       (T 0%nat - gcl_jsum T (Datatypes.S n)).
 Proof.
   intros T n. induction n as [| n IH].
-  - cbn [gcl_jsum]. ring.
-  - cbn [gcl_jsum]. rewrite IH.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum]. ring.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum].
+    rewrite (qeqT_imp_qeq _ _ IH).
     replace (gcl_jsum T (Datatypes.S n))
       with (gcl_jsum T n + T (Datatypes.S n)) by reflexivity.
     ring.
-Qed.
+Defined.
 
 Lemma gcl_jsum_sub : forall (f g : nat -> Q) (n : nat),
-  gcl_jsum (fun j => f j - g j) n == gcl_jsum f n - gcl_jsum g n.
+  QeqT (gcl_jsum (fun j => f j - g j) n) (gcl_jsum f n - gcl_jsum g n).
 Proof.
   intros f g n. induction n as [| n IH].
-  - cbn [gcl_jsum]. ring.
-  - cbn [gcl_jsum]. rewrite IH. ring.
-Qed.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum]. ring.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum].
+    rewrite (qeqT_imp_qeq _ _ IH). ring.
+Defined.
 
 Lemma gcl_jsum_tail : forall (h : nat -> Q) (n : nat),
-  gcl_jsum (fun l => match l with 0%nat => 0 | Datatypes.S j => h j end) n
-  == gcl_jsum h n - h n.
+  QeqT (gcl_jsum (fun l => match l with 0%nat => 0 | Datatypes.S j => h j end) n)
+       (gcl_jsum h n - h n).
 Proof.
   intros h n. induction n as [| n IH].
-  - cbn [gcl_jsum]. ring.
-  - cbn [gcl_jsum]. rewrite IH. ring.
-Qed.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum]. ring.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum].
+    rewrite (qeqT_imp_qeq _ _ IH). ring.
+Defined.
 
 Lemma gcl_jsum_pred : forall (h : nat -> Q) (n : nat),
-  gcl_jsum (fun l => match l with 0%nat => 0 | Datatypes.S j => h j end) (Datatypes.S n)
-  == gcl_jsum h n.
+  QeqT (gcl_jsum (fun l => match l with 0%nat => 0 | Datatypes.S j => h j end) (Datatypes.S n))
+       (gcl_jsum h n).
 Proof.
-  intros h n. cbn [gcl_jsum]. rewrite gcl_jsum_tail. ring.
-Qed.
+  intros h n. apply qeq_imp_qeqT. cbn [gcl_jsum].
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_tail h n)). ring.
+Defined.
 
 Lemma gcl_jsum_succ_split : forall (h : nat -> Q) (n : nat),
-  gcl_jsum h (Datatypes.S n) == h 0%nat + gcl_jsum (fun i => h (Datatypes.S i)) n.
+  QeqT (gcl_jsum h (Datatypes.S n))
+       (h 0%nat + gcl_jsum (fun i => h (Datatypes.S i)) n).
 Proof.
   intros h n. induction n as [| n IH].
-  - cbn [gcl_jsum]. ring.
-  - cbn [gcl_jsum]. rewrite IH. ring.
-Qed.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum]. ring.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum].
+    rewrite (qeqT_imp_qeq _ _ IH). ring.
+Defined.
 
 Lemma gcl_jsum_ext_le : forall (f g : nat -> Q) (n : nat),
-  (forall j : nat, (j <= n)%nat -> f j == g j) -> gcl_jsum f n == gcl_jsum g n.
+  (forall j : nat, NatLe j n -> QeqT (f j) (g j)) ->
+  QeqT (gcl_jsum f n) (gcl_jsum g n).
 Proof.
   intros f g n. induction n as [| n IH]; intros H.
-  - cbn [gcl_jsum]. apply H. lia.
-  - cbn [gcl_jsum]. setoid_rewrite IH.
-    rewrite (H (Datatypes.S n) (Nat.le_refl (Datatypes.S n))).
+  - apply qeq_imp_qeqT. cbn [gcl_jsum].
+    apply qeqT_imp_qeq. apply H. apply NatLe_lift. lia.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum].
+    rewrite (qeqT_imp_qeq _ _ (IH (fun j Hj =>
+      H j (NatLe_lift j (Datatypes.S n)
+             (le_S j n (NatLe_drop j n Hj)))))).
+    rewrite (qeqT_imp_qeq _ _
+      (H (Datatypes.S n) (NatLe_lift _ _ (Nat.le_refl (Datatypes.S n))))).
     reflexivity.
-    intros j Hj. apply H. lia.
-Qed.
+Defined.
 
 Lemma gcl_jsum_pascal : forall (f : nat -> Q) (n : nat),
-  gcl_jsum (fun l => (Z.of_nat (bkC (Datatypes.S n) l) # 1) * f l) (Datatypes.S n)
-  == gcl_jsum (fun l => (Z.of_nat (bkC n l) # 1) * f l) n
-     + gcl_jsum (fun j => (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n.
+  QeqT (gcl_jsum (fun l => (Z.of_nat (bkC (Datatypes.S n) l) # 1) * f l) (Datatypes.S n))
+       (gcl_jsum (fun l => (Z.of_nat (bkC n l) # 1) * f l) n
+        + gcl_jsum (fun j => (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n).
 Proof.
-  intros f n.
+  intros f n. apply qeq_imp_qeqT.
   assert (Hpt : forall k : nat,
-    (Z.of_nat (bkC (Datatypes.S n) k) # 1) * f k
-    == (Z.of_nat (bkC n k) # 1) * f k
-       + (match k with
-          | 0%nat => 0
-          | Datatypes.S j => (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)
-          end)).
-  { intro k. destruct k as [| j].
-    - cbn [bkC]. rewrite (gcl_bkC_zero n), gcl_oneQ. ring.
-    - rewrite gcl_bkC_pascal_Q. ring. }
-  rewrite (gcl_jsum_ext
+    QeqT ((Z.of_nat (bkC (Datatypes.S n) k) # 1) * f k)
+         ((Z.of_nat (bkC n k) # 1) * f k
+          + (match k with
+             | 0%nat => 0
+             | Datatypes.S j => (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)
+             end))).
+  { intro k. apply qeq_imp_qeqT. destruct k as [| j].
+    - cbn [bkC].
+      rewrite (match gcl_bkC_zero n in (Id _ y) return bkC n 0%nat = y with
+               | id_refl => eq_refl
+               end).
+      rewrite (qeqT_imp_qeq _ _ gcl_oneQ). ring.
+    - rewrite (qeqT_imp_qeq _ _ (gcl_bkC_pascal_Q n j)). ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext
              (fun k => (Z.of_nat (bkC (Datatypes.S n) k) # 1) * f k)
              (fun k => (Z.of_nat (bkC n k) # 1) * f k
                        + match k with
                          | 0%nat => 0
                          | Datatypes.S j => (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)
-                         end) (Datatypes.S n) Hpt).
-  rewrite (gcl_jsum_add2
+                         end) (Datatypes.S n) Hpt)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_add2
              (fun k => (Z.of_nat (bkC n k) # 1) * f k)
              (fun k => match k with
                       | 0%nat => 0
                       | Datatypes.S j => (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)
-                      end) (Datatypes.S n)).
-  rewrite (gcl_jsum_pred (fun j => (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n).
+                      end) (Datatypes.S n))).
+  rewrite (qeqT_imp_qeq _ _
+             (gcl_jsum_pred (fun j => (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n)).
   cbn [gcl_jsum].
-  rewrite (bkC_out n (Datatypes.S n)) by lia.
-  rewrite gcl_zeroQ. ring.
-Qed.
+  rewrite (match bkC_out n (Datatypes.S n) (NatLe_lift _ _ (Nat.le_refl (Datatypes.S n)))
+             in (Id _ y) return bkC n (Datatypes.S n) = y with
+           | id_refl => eq_refl
+           end).
+  rewrite (qeqT_imp_qeq _ _ gcl_zeroQ). ring.
+Defined.
 
 Lemma gcl_jsum_pascal_sgn : forall (f : nat -> Q) (n : nat),
-  gcl_jsum (fun l => gcl_sgn l * (Z.of_nat (bkC (Datatypes.S n) l) # 1) * f l) (Datatypes.S n)
-  == gcl_jsum (fun l => gcl_sgn l * (Z.of_nat (bkC n l) # 1) * f l) n
-     + gcl_jsum (fun j => gcl_sgn (Datatypes.S j) * (Z.of_nat (bkC n j) # 1)
-                         * f (Datatypes.S j)) n.
+  QeqT (gcl_jsum (fun l => gcl_sgn l * (Z.of_nat (bkC (Datatypes.S n) l) # 1) * f l) (Datatypes.S n))
+       (gcl_jsum (fun l => gcl_sgn l * (Z.of_nat (bkC n l) # 1) * f l) n
+        + gcl_jsum (fun j => gcl_sgn (Datatypes.S j) * (Z.of_nat (bkC n j) # 1)
+                             * f (Datatypes.S j)) n).
 Proof.
-  intros f n.
+  intros f n. apply qeq_imp_qeqT.
   assert (Hpt : forall k : nat,
-    gcl_sgn k * (Z.of_nat (bkC (Datatypes.S n) k) # 1) * f k
-    == gcl_sgn k * (Z.of_nat (bkC n k) # 1) * f k
-       + (match k with
-          | 0%nat => 0
-          | Datatypes.S j =>
-              gcl_sgn (Datatypes.S j) * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)
-          end)).
-  { intro k. destruct k as [| j].
-    - cbn [bkC]. rewrite (gcl_bkC_zero n). cbn [gcl_sgn]. rewrite gcl_oneQ. ring.
-    - rewrite gcl_bkC_pascal_Q. ring. }
-  rewrite (gcl_jsum_ext
+    QeqT (gcl_sgn k * (Z.of_nat (bkC (Datatypes.S n) k) # 1) * f k)
+         (gcl_sgn k * (Z.of_nat (bkC n k) # 1) * f k
+          + (match k with
+             | 0%nat => 0
+             | Datatypes.S j =>
+                 gcl_sgn (Datatypes.S j) * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)
+             end))).
+  { intro k. apply qeq_imp_qeqT. destruct k as [| j].
+    - cbn [bkC gcl_sgn].
+      rewrite (match gcl_bkC_zero n in (Id _ y) return bkC n 0%nat = y with
+               | id_refl => eq_refl
+               end).
+      rewrite (qeqT_imp_qeq _ _ gcl_oneQ). ring.
+    - rewrite (qeqT_imp_qeq _ _ (gcl_bkC_pascal_Q n j)). ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext
              (fun k => gcl_sgn k * (Z.of_nat (bkC (Datatypes.S n) k) # 1) * f k)
              (fun k => gcl_sgn k * (Z.of_nat (bkC n k) # 1) * f k
                        + match k with
@@ -227,112 +286,145 @@ Proof.
                          | Datatypes.S j =>
                              gcl_sgn (Datatypes.S j) * (Z.of_nat (bkC n j) # 1)
                              * f (Datatypes.S j)
-                         end) (Datatypes.S n) Hpt).
-  rewrite (gcl_jsum_add2
+                         end) (Datatypes.S n) Hpt)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_add2
              (fun k => gcl_sgn k * (Z.of_nat (bkC n k) # 1) * f k)
              (fun k => match k with
                       | 0%nat => 0
                       | Datatypes.S j =>
                           gcl_sgn (Datatypes.S j) * (Z.of_nat (bkC n j) # 1)
                           * f (Datatypes.S j)
-                      end) (Datatypes.S n)).
-  rewrite (gcl_jsum_pred (fun j => gcl_sgn (Datatypes.S j)
-                                    * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n).
+                      end) (Datatypes.S n))).
+  rewrite (qeqT_imp_qeq _ _
+             (gcl_jsum_pred (fun j => gcl_sgn (Datatypes.S j)
+                                      * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n)).
   cbn [gcl_jsum].
-  rewrite (bkC_out n (Datatypes.S n)) by lia.
-  rewrite gcl_zeroQ. ring.
-Qed.
+  rewrite (match bkC_out n (Datatypes.S n) (NatLe_lift _ _ (Nat.le_refl (Datatypes.S n)))
+             in (Id _ y) return bkC n (Datatypes.S n) = y with
+           | id_refl => eq_refl
+           end).
+  rewrite (qeqT_imp_qeq _ _ gcl_zeroQ). ring.
+Defined.
 
-(* ============================================================ *)
-(* §1 交替二项滤波 altsum：telesum 与 Pascal 移位/双移                          *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 1. Alternating binomial filter: telescoping and Pascal shifts     *)
+(* ========================================================================= *)
 
 Definition gcl_altsum (f : nat -> Q) (n : nat) : Q :=
   gcl_jsum (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j) n.
 
 Lemma gcl_telesum : forall (n : nat) (f : nat -> Q),
-  gcl_jsum (fun i => gcl_sgn i * (Z.of_nat (bkC n i) # 1) * f i
-                 + gcl_sgn i * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i)) n == f 0%nat.
+  QeqT (gcl_jsum (fun i => gcl_sgn i * (Z.of_nat (bkC n i) # 1) * f i
+                           + gcl_sgn i * (Z.of_nat (bkC n (Datatypes.S i)) # 1)
+                             * f (Datatypes.S i)) n)
+       (f 0%nat).
 Proof.
-  intros n f.
-  rewrite (gcl_jsum_add2
+  intros n f. apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_add2
              (fun i => gcl_sgn i * (Z.of_nat (bkC n i) # 1) * f i)
-             (fun i => gcl_sgn i * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i))).
-  rewrite (gcl_jsum_ext
+             (fun i => gcl_sgn i * (Z.of_nat (bkC n (Datatypes.S i)) # 1)
+                       * f (Datatypes.S i)) n)).
+  assert (Hneg : forall i : nat,
+    QeqT (gcl_sgn i * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i))
+         ((0 - 1) * (gcl_sgn (Datatypes.S i)
+                     * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i)))).
+  { intro i. apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (gcl_sgn_succ i)). ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext
              (fun i => gcl_sgn i * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i))
              (fun i => (0 - 1) * (gcl_sgn (Datatypes.S i)
-                                  * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i))) n)
-    by (intro i; rewrite gcl_sgn_succ; ring).
-  rewrite (gcl_jsum_scale (0 - 1)
+                                  * (Z.of_nat (bkC n (Datatypes.S i)) # 1)
+                                  * f (Datatypes.S i))) n Hneg)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_scale (0 - 1)
              (fun i => gcl_sgn (Datatypes.S i)
-                       * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i)) n).
+                       * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i)) n)).
   assert (Hh : gcl_jsum (fun i => gcl_sgn (Datatypes.S i)
                                    * (Z.of_nat (bkC n (Datatypes.S i)) # 1) * f (Datatypes.S i)) n
                == gcl_jsum (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j) (Datatypes.S n)
                   - gcl_sgn 0%nat * (Z.of_nat (bkC n 0%nat) # 1) * f 0%nat).
-  { rewrite (gcl_jsum_succ_split
-               (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j) n).
+  { rewrite (qeqT_imp_qeq _ _ (gcl_jsum_succ_split
+               (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j) n)).
     cbn beta. ring. }
   rewrite Hh.
   replace (gcl_jsum (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j) (Datatypes.S n))
     with (gcl_jsum (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j) n
           + gcl_sgn (Datatypes.S n) * (Z.of_nat (bkC n (Datatypes.S n)) # 1) * f (Datatypes.S n))
     by reflexivity.
-  rewrite (bkC_out n (Datatypes.S n)) by lia.
-  rewrite gcl_zeroQ, (gcl_bkC_zero n), gcl_oneQ.
+  rewrite (match bkC_out n (Datatypes.S n) (NatLe_lift _ _ (Nat.le_refl (Datatypes.S n)))
+             in (Id _ y) return bkC n (Datatypes.S n) = y with
+           | id_refl => eq_refl
+           end).
+  rewrite (match gcl_bkC_zero n in (Id _ y) return bkC n 0%nat = y with
+           | id_refl => eq_refl
+           end).
+  rewrite (qeqT_imp_qeq _ _ gcl_zeroQ), (qeqT_imp_qeq _ _ gcl_oneQ).
   cbn [gcl_sgn]. ring.
-Qed.
+Defined.
 
 Lemma gcl_altsum_pascal : forall (n : nat) (f : nat -> Q),
-  gcl_altsum f (Datatypes.S n) == gcl_altsum f n - gcl_altsum (fun j => f (Datatypes.S j)) n.
+  QeqT (gcl_altsum f (Datatypes.S n))
+       (gcl_altsum f n - gcl_altsum (fun j => f (Datatypes.S j)) n).
 Proof.
-  intros n f. unfold gcl_altsum. cbn beta.
-  rewrite (gcl_jsum_pascal_sgn f n).
-  rewrite (gcl_jsum_ext
+  intros n f. apply qeq_imp_qeqT. unfold gcl_altsum. cbn beta.
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_pascal_sgn f n)).
+  assert (Hneg : forall j : nat,
+    QeqT (gcl_sgn (Datatypes.S j) * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j))
+         ((0 - 1) * (gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)))).
+  { intro j. apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (gcl_sgn_succ j)). ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext
              (fun j => gcl_sgn (Datatypes.S j) * (Z.of_nat (bkC n j) # 1)
                        * f (Datatypes.S j))
              (fun j => (0 - 1) * (gcl_sgn j * (Z.of_nat (bkC n j) # 1)
-                                  * f (Datatypes.S j))) n)
-    by (intro j; rewrite gcl_sgn_succ; ring).
-  rewrite (gcl_jsum_scale (0 - 1)
-             (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n).
+                                  * f (Datatypes.S j))) n Hneg)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_scale (0 - 1)
+             (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n)).
   ring.
-Qed.
+Defined.
 
 Lemma gcl_altsum_pascal2 : forall (n : nat) (f : nat -> Q),
-  gcl_altsum f (Datatypes.S (Datatypes.S n))
-  == gcl_altsum (fun j => f j - 2 * (f (Datatypes.S j)) + f (Datatypes.S (Datatypes.S j))) n.
+  QeqT (gcl_altsum f (Datatypes.S (Datatypes.S n)))
+       (gcl_altsum (fun j => f j - 2 * f (Datatypes.S j)
+                             + f (Datatypes.S (Datatypes.S j))) n).
 Proof.
-  intros n f.
-  setoid_rewrite (gcl_altsum_pascal (Datatypes.S n) f).
-  rewrite (gcl_altsum_pascal n f).
-  rewrite (gcl_altsum_pascal n (fun j => f (Datatypes.S j))).
+  intros n f. apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (gcl_altsum_pascal (Datatypes.S n) f)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_altsum_pascal n f)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_altsum_pascal n (fun j => f (Datatypes.S j)))).
   unfold gcl_altsum. cbn beta.
-  rewrite (gcl_jsum_ext
+  assert (Hpt : forall j : nat,
+    QeqT (gcl_sgn j * (Z.of_nat (bkC n j) # 1)
+          * (f j - 2 * f (Datatypes.S j) + f (Datatypes.S (Datatypes.S j))))
+         (gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j
+          + ((0 - 2) * (gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j))
+             + gcl_sgn j * (Z.of_nat (bkC n j) # 1)
+               * f (Datatypes.S (Datatypes.S j))))).
+  { intro j. apply qeq_imp_qeqT. ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext
              (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1)
-                       * (f j - 2 * (f (Datatypes.S j)) + f (Datatypes.S (Datatypes.S j))))
+                       * (f j - 2 * f (Datatypes.S j)
+                          + f (Datatypes.S (Datatypes.S j))))
              (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j
                        + ((0 - 2) * (gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j))
                           + gcl_sgn j * (Z.of_nat (bkC n j) # 1)
-                            * f (Datatypes.S (Datatypes.S j)))) n)
-    by (intro j; ring).
-  rewrite (gcl_jsum_add2
+                            * f (Datatypes.S (Datatypes.S j)))) n Hpt)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_add2
              (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f j)
              (fun j => (0 - 2) * (gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j))
                        + gcl_sgn j * (Z.of_nat (bkC n j) # 1)
-                         * f (Datatypes.S (Datatypes.S j))) n).
-  rewrite (gcl_jsum_add2
+                         * f (Datatypes.S (Datatypes.S j))) n)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_add2
              (fun j => (0 - 2) * (gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)))
              (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1)
-                       * f (Datatypes.S (Datatypes.S j))) n).
-  rewrite (gcl_jsum_scale (0 - 2)
-             (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n).
+                       * f (Datatypes.S (Datatypes.S j))) n)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_scale (0 - 2)
+             (fun j => gcl_sgn j * (Z.of_nat (bkC n j) # 1) * f (Datatypes.S j)) n)).
   ring.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* §2 交替差分叠 dfa                                                           *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 2. Iterated alternating difference operator gcl_dfa               *)
+(* ========================================================================= *)
 
 Fixpoint gcl_dfa (i : nat) (f : nat -> Q) : nat -> Q :=
   match i with
@@ -341,156 +433,194 @@ Fixpoint gcl_dfa (i : nat) (f : nat -> Q) : nat -> Q :=
   end.
 
 Lemma gcl_dfa_ext : forall (i : nat) (f g : nat -> Q) (j : nat),
-  (forall k : nat, f k == g k) -> gcl_dfa i f j == gcl_dfa i g j.
+  (forall k : nat, QeqT (f k) (g k)) ->
+  QeqT (gcl_dfa i f j) (gcl_dfa i g j).
 Proof.
   intros i. induction i as [| i IH]; intros f g j H.
   - apply H.
-  - cbn [gcl_dfa]. rewrite (IH f g j H), (IH f g (Datatypes.S j) H). ring.
-Qed.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa].
+    rewrite (qeqT_imp_qeq _ _ (IH f g j H)),
+            (qeqT_imp_qeq _ _ (IH f g (Datatypes.S j) H)).
+    ring.
+Defined.
 
 Lemma gcl_dfa_scale : forall (i : nat) (a : Q) (f : nat -> Q) (j : nat),
-  gcl_dfa i (fun k => a * f k) j == a * gcl_dfa i f j.
+  QeqT (gcl_dfa i (fun k => a * f k) j) (a * gcl_dfa i f j).
 Proof.
   intros i. induction i as [| i IH]; intros a f j.
-  - reflexivity.
-  - cbn [gcl_dfa]. rewrite (IH a f j), (IH a f (Datatypes.S j)). ring.
-Qed.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa].
+    rewrite (qeqT_imp_qeq _ _ (IH a f j)),
+            (qeqT_imp_qeq _ _ (IH a f (Datatypes.S j))).
+    ring.
+Defined.
 
 Lemma gcl_dfa_add : forall (i : nat) (f g : nat -> Q) (j : nat),
-  gcl_dfa i (fun k => f k + g k) j == gcl_dfa i f j + gcl_dfa i g j.
+  QeqT (gcl_dfa i (fun k => f k + g k) j) (gcl_dfa i f j + gcl_dfa i g j).
 Proof.
   intros i. induction i as [| i IH]; intros f g j.
-  - reflexivity.
-  - cbn [gcl_dfa]. rewrite (IH f g j), (IH f g (Datatypes.S j)). ring.
-Qed.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa].
+    rewrite (qeqT_imp_qeq _ _ (IH f g j)),
+            (qeqT_imp_qeq _ _ (IH f g (Datatypes.S j))).
+    ring.
+Defined.
 
 Lemma gcl_dfa_jsum : forall (i : nat) (H : nat -> nat -> Q) (M j : nat),
-  gcl_dfa i (fun j => gcl_jsum (fun k => H j k) M) j
-  == gcl_jsum (fun k => gcl_dfa i (fun j => H j k) j) M.
+  QeqT (gcl_dfa i (fun j' => gcl_jsum (fun k => H j' k) M) j)
+       (gcl_jsum (fun k => gcl_dfa i (fun j' => H j' k) j) M).
 Proof.
   intros i H M j. induction M as [| M IH].
-  - reflexivity.
-  - cbn [gcl_jsum]. rewrite gcl_dfa_add, IH. reflexivity.
-Qed.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum].
+    rewrite (qeqT_imp_qeq _ _ (gcl_dfa_add i (fun j' => gcl_jsum (fun k => H j' k) M)
+                                 (fun j' => H j' (Datatypes.S M)) j)).
+    rewrite (qeqT_imp_qeq _ _ IH). reflexivity.
+Defined.
 
 Lemma gcl_dfa_shiftfun : forall (i : nat) (f : nat -> Q) (j : nat),
-  gcl_dfa i (fun k => f (Datatypes.S k)) j == gcl_dfa i f (Datatypes.S j).
+  QeqT (gcl_dfa i (fun k => f (Datatypes.S k)) j) (gcl_dfa i f (Datatypes.S j)).
 Proof.
   intros i. induction i as [| i IH]; intros f j.
-  - reflexivity.
-  - cbn [gcl_dfa]. rewrite (IH f j), (IH f (Datatypes.S j)). reflexivity.
-Qed.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa].
+    rewrite (qeqT_imp_qeq _ _ (IH f j)),
+            (qeqT_imp_qeq _ _ (IH f (Datatypes.S j))).
+    reflexivity.
+Defined.
 
 Lemma gcl_dfa_addk : forall (i k : nat) (h : nat -> Q) (j : nat),
-  gcl_dfa i (fun t => h (t + k)%nat) j == gcl_dfa i h (j + k)%nat.
+  QeqT (gcl_dfa i (fun t => h (t + k)%nat) j) (gcl_dfa i h (j + k)%nat).
 Proof.
   intros i. induction i as [| i IH]; intros k h j.
-  - reflexivity.
-  - cbn [gcl_dfa]. rewrite (IH k h j), (IH k h (Datatypes.S j)).
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa].
+    rewrite (qeqT_imp_qeq _ _ (IH k h j)),
+            (qeqT_imp_qeq _ _ (IH k h (Datatypes.S j))).
     replace (Datatypes.S j + k)%nat with (Datatypes.S (j + k))%nat by lia.
     reflexivity.
-Qed.
+Defined.
 
 Lemma gcl_dfa_df : forall (k : nat) (f : nat -> Q) (j : nat),
-  gcl_dfa k (fun x => f x - f (Datatypes.S x)) j == gcl_dfa (Datatypes.S k) f j.
+  QeqT (gcl_dfa k (fun x => f x - f (Datatypes.S x)) j) (gcl_dfa (Datatypes.S k) f j).
 Proof.
   intro k. induction k as [| k IH]; intros f j.
-  - reflexivity.
-  - cbn [gcl_dfa]. rewrite (IH f j), (IH f (Datatypes.S j)). reflexivity.
-Qed.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa].
+    rewrite (qeqT_imp_qeq _ _ (IH f j)),
+            (qeqT_imp_qeq _ _ (IH f (Datatypes.S j))).
+    reflexivity.
+Defined.
 
 Lemma gcl_dfa_df2 : forall (i : nat) (f : nat -> Q) (j : nat),
-  gcl_dfa i (fun k => f k - 2 * (f (Datatypes.S k)) + f (Datatypes.S (Datatypes.S k))) j
-  == gcl_dfa (i + 2)%nat f j.
+  QeqT (gcl_dfa i (fun k => f k - 2 * f (Datatypes.S k)
+                            + f (Datatypes.S (Datatypes.S k))) j)
+       (gcl_dfa (i + 2)%nat f j).
 Proof.
   intros i. induction i as [| i IH]; intros f j.
-  - cbn [gcl_dfa Nat.add]. ring.
-  - replace (Datatypes.S i + 2)%nat with (Datatypes.S (i + 2))%nat by lia.
-    cbn [gcl_dfa]. rewrite (IH f j), (IH f (Datatypes.S j)). ring.
-Qed.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa Nat.add]. ring.
+  - apply qeq_imp_qeqT.
+    replace (Datatypes.S i + 2)%nat with (Datatypes.S (i + 2))%nat by lia.
+    cbn [gcl_dfa].
+    rewrite (qeqT_imp_qeq _ _ (IH f j)),
+            (qeqT_imp_qeq _ _ (IH f (Datatypes.S j))).
+    ring.
+Defined.
 
-(* ============================================================ *)
-(* §3 梯机：完全单调 ⟹ altsum ≥ 0（偶/奇双梯）                                  *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 3. Completely monotone ladder: even/odd induction to altsum >= 0  *)
+(* ========================================================================= *)
 
 Lemma gcl_altsum_even : forall (k : nat) (f : nat -> Q),
-  (forall i j : nat, (i <= 2 * k)%nat -> QleT' 0 (gcl_dfa i f j)) ->
+  (forall i j : nat, NatLe i (2 * k)%nat -> QleT' 0 (gcl_dfa i f j)) ->
   QleT' 0 (gcl_altsum f (2 * k)%nat).
 Proof.
   induction k as [| k IH]; intros f H.
   - replace (2 * 0)%nat with 0%nat by lia.
-    unfold gcl_altsum. cbn [gcl_jsum gcl_sgn].
-    rewrite bkC_diag.
+    unfold gcl_altsum. cbn [gcl_jsum gcl_sgn bkC].
     apply (gcl_qle_wd_r (gcl_dfa 0%nat f 0%nat)).
-    + rewrite gcl_oneQ. cbn [gcl_dfa]. ring.
-    + apply H. lia.
+    + apply qeq_imp_qeqT. rewrite (qeqT_imp_qeq _ _ gcl_oneQ). cbn [gcl_dfa]. ring.
+    + apply H. apply NatLe_lift. lia.
   - replace (2 * Datatypes.S k)%nat
       with (Datatypes.S (Datatypes.S (2 * k)))%nat by lia.
     apply (gcl_qle_wd_r
-             (gcl_altsum (fun j => f j - 2 * (f (Datatypes.S j))
-                          + f (Datatypes.S (Datatypes.S j))) (2 * k)%nat)).
-    + setoid_rewrite (gcl_altsum_pascal2 (2 * k)%nat f). reflexivity.
+             (gcl_altsum (fun j => f j - 2 * f (Datatypes.S j)
+                                   + f (Datatypes.S (Datatypes.S j))) (2 * k)%nat)).
+    + apply qeq_imp_qeqT.
+      rewrite (qeqT_imp_qeq _ _ (gcl_altsum_pascal2 (2 * k)%nat f)). reflexivity.
     + apply IH. intros i j Hi.
       apply (gcl_qle_wd_r (gcl_dfa (i + 2)%nat f j)).
-      * setoid_rewrite (gcl_dfa_df2 i f j). reflexivity.
-      * apply H. lia.
-Qed.
+      * apply qeq_imp_qeqT.
+        rewrite (qeqT_imp_qeq _ _ (gcl_dfa_df2 i f j)). reflexivity.
+      * apply H. apply NatLe_lift. pose proof (NatLe_drop _ _ Hi). lia.
+Defined.
 
 Lemma gcl_altsum_odd : forall (k : nat) (f : nat -> Q),
-  (forall i j : nat, (i <= Datatypes.S (2 * k))%nat -> QleT' 0 (gcl_dfa i f j)) ->
+  (forall i j : nat, NatLe i (Datatypes.S (2 * k))%nat -> QleT' 0 (gcl_dfa i f j)) ->
   QleT' 0 (gcl_altsum f (Datatypes.S (2 * k))%nat).
 Proof.
   induction k as [| k IH]; intros f H.
   - replace (Datatypes.S (2 * 0))%nat with 1%nat by lia.
-    unfold gcl_altsum. cbn [gcl_jsum gcl_sgn].
-    rewrite gcl_bkC_zero, bkC_diag.
+    unfold gcl_altsum. cbn [gcl_jsum gcl_sgn bkC Nat.add].
     apply (gcl_qle_wd_r (gcl_dfa 1%nat f 0%nat)).
-    + rewrite gcl_oneQ. cbn [gcl_dfa]. ring.
-    + apply H. lia.
+    + apply qeq_imp_qeqT. rewrite (qeqT_imp_qeq _ _ gcl_oneQ). cbn [gcl_dfa]. ring.
+    + apply H. apply NatLe_lift. lia.
   - replace (Datatypes.S (2 * Datatypes.S k))%nat
       with (Datatypes.S (Datatypes.S (Datatypes.S (2 * k))))%nat by lia.
     apply (gcl_qle_wd_r
-             (gcl_altsum (fun j => f j - 2 * (f (Datatypes.S j))
-                          + f (Datatypes.S (Datatypes.S j))) (Datatypes.S (2 * k))%nat)).
-    + setoid_rewrite (gcl_altsum_pascal2 (Datatypes.S (2 * k))%nat f). reflexivity.
+             (gcl_altsum (fun j => f j - 2 * f (Datatypes.S j)
+                                   + f (Datatypes.S (Datatypes.S j)))
+                         (Datatypes.S (2 * k))%nat)).
+    + apply qeq_imp_qeqT.
+      rewrite (qeqT_imp_qeq _ _ (gcl_altsum_pascal2 (Datatypes.S (2 * k))%nat f)).
+      reflexivity.
     + apply IH. intros i j Hi.
       apply (gcl_qle_wd_r (gcl_dfa (i + 2)%nat f j)).
-      * setoid_rewrite (gcl_dfa_df2 i f j). reflexivity.
-      * apply H. lia.
-Qed.
+      * apply qeq_imp_qeqT.
+        rewrite (qeqT_imp_qeq _ _ (gcl_dfa_df2 i f j)). reflexivity.
+      * apply H. apply NatLe_lift. pose proof (NatLe_drop _ _ Hi). lia.
+Defined.
 
-(* 奇偶二分（Set 承载 sigT-sum） *)
+(* Set-carried parity split using sigT and Id *)
 Lemma gcl_even_or_odd : forall n : nat,
-  {k : nat & n = (2 * k)%nat} + {k : nat & n = Datatypes.S (2 * k)%nat}.
+  ({k : nat & Id n (2 * k)%nat} + {k : nat & Id n (Datatypes.S (2 * k))%nat})%type.
 Proof.
   intro n. induction n as [| n IH].
-  - left. exists 0%nat. reflexivity.
+  - left. exists 0%nat. exact id_refl.
   - destruct IH as [[k Hk] | [k Hk]].
-    + right. exists k. rewrite Hk. reflexivity.
-    + left. exists (Datatypes.S k). rewrite Hk.
-      replace (2 * Datatypes.S k)%nat
-        with (Datatypes.S (Datatypes.S (2 * k)))%nat by lia.
-      reflexivity.
-Qed.
+    + right. exists k. exact (id_cong Datatypes.S Hk).
+    + left. exists (Datatypes.S k).
+      assert (Heq : Datatypes.S n = (2 * Datatypes.S k)%nat).
+      { pose proof (match Hk in (Id _ y) return n = y with id_refl => eq_refl end).
+        lia. }
+      exact (match Heq in (_ = y) return Id (Datatypes.S n) y with
+             | eq_refl => id_refl
+             end).
+Defined.
 
 Lemma gcl_altsum_cm : forall (n : nat) (f : nat -> Q),
-  (forall i j : nat, (i <= n)%nat -> QleT' 0 (gcl_dfa i f j)) ->
+  (forall i j : nat, NatLe i n -> QleT' 0 (gcl_dfa i f j)) ->
   QleT' 0 (gcl_altsum f n).
 Proof.
-  intro n. intros f H.
+  intros n f H.
   destruct (gcl_even_or_odd n) as [[k Hk] | [k Hk]].
-  - rewrite Hk. apply gcl_altsum_even. intros i j Hi. apply H. lia.
-  - rewrite Hk. apply gcl_altsum_odd. intros i j Hi. apply H. lia.
-Qed.
+  - pose proof (match Hk in (Id _ y) return n = y with id_refl => eq_refl end) as Hn.
+    subst n. apply gcl_altsum_even. intros i j Hi. apply H. exact Hi.
+  - pose proof (match Hk in (Id _ y) return n = y with id_refl => eq_refl end) as Hn.
+    subst n. apply gcl_altsum_odd. intros i j Hi. apply H. exact Hi.
+Defined.
 
-(* ============================================================ *)
-(* §4 u 的升阶乘闭式（定式 A）：ppi/ppi2 乘法形＋shift 恒等式＋dfa_u                 *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 4. Rising-factorial closed form for the Hausdorff sequence gcl_u  *)
+(* ========================================================================= *)
 
-(* Hausdorff 矩序列 u(m,r) := B(m+1+r, m+1) *)
-Definition gcl_u (m r : nat) : Q := gcl_beta2 (Datatypes.S m + r)%nat (Datatypes.S m).
+(* Hausdorff moment sequence u(m, r) := B(m + 1 + r, m + 1) *)
+Definition gcl_u (m r : nat) : Q :=
+  gcl_beta2 (Datatypes.S m + r)%nat (Datatypes.S m).
 
-(* 升阶乘积：ppi2(i,m) = Π_{l<i}(m+2+l)；ppi(i,m,r) = Π_{l<i}(2m+4+r+l) *)
+(* Rising factorial products:
+   gcl_ppi2 i m   = prod_{l < i} (m + 2 + l)
+   gcl_ppi  i m r = prod_{l < i} (2 * m + 4 + r + l) *)
 Fixpoint gcl_ppi2 (i m : nat) : nat :=
   match i with
   | 0%nat => 1%nat
@@ -504,140 +634,181 @@ Fixpoint gcl_ppi (i m r : nat) : nat :=
   end.
 
 Lemma gcl_natQ_mul : forall a b : nat,
-  (Z.of_nat (a * b) # 1) == (Z.of_nat a # 1) * (Z.of_nat b # 1).
+  QeqT (Z.of_nat (a * b) # 1) ((Z.of_nat a # 1) * (Z.of_nat b # 1)).
 Proof.
-  intros a b. unfold Qeq, Qmult. cbn [Qnum Qden Qmult Pos.mul].
-  rewrite Nat2Z.inj_mul. lia.
-Qed.
+  intros a b. apply qeq_imp_qeqT. unfold Qeq, Qmult.
+  cbn [Qnum Qden Pos.mul]. rewrite Nat2Z.inj_mul. lia.
+Defined.
 
 Lemma gcl_ppi_shift : forall i m r : nat,
-  (gcl_ppi i m (Datatypes.S r) * (2 * m + 4 + r)%nat
-   = gcl_ppi i m r * (2 * m + 4 + r + i)%nat)%nat.
+  Id (gcl_ppi i m (Datatypes.S r) * (2 * m + 4 + r)%nat)%nat
+     (gcl_ppi i m r * (2 * m + 4 + r + i)%nat)%nat.
 Proof.
   intros i. induction i as [| i IH]; intros m r.
-  - cbn [gcl_ppi]. lia.
-  - cbn [gcl_ppi]. rewrite <- (IH m r). ring.
-Qed.
+  - assert (Heq : (gcl_ppi 0%nat m (Datatypes.S r) * (2 * m + 4 + r)%nat
+                   = gcl_ppi 0%nat m r * (2 * m + 4 + r + 0%nat)%nat)%nat).
+    { cbn [gcl_ppi]. lia. }
+    exact (match Heq in (_ = y)
+             return Id (gcl_ppi 0%nat m (Datatypes.S r) * (2 * m + 4 + r)%nat)%nat y with
+           | eq_refl => id_refl
+           end).
+  - assert (Heq : (gcl_ppi (Datatypes.S i) m (Datatypes.S r) * (2 * m + 4 + r)%nat
+                   = gcl_ppi (Datatypes.S i) m r * (2 * m + 4 + r + Datatypes.S i)%nat)%nat).
+    { cbn [gcl_ppi].
+      pose proof (match IH m r in (Id _ y)
+                    return (gcl_ppi i m (Datatypes.S r) * (2 * m + 4 + r)%nat)%nat = y with
+                  | id_refl => eq_refl
+                  end) as Hih.
+      replace (2 * m + 4 + Datatypes.S r + i)%nat
+        with (2 * m + 4 + r + Datatypes.S i)%nat by lia.
+      rewrite <- Nat.mul_assoc, (Nat.mul_comm (2 * m + 4 + r + Datatypes.S i)%nat
+                                              (2 * m + 4 + r)%nat).
+      rewrite Nat.mul_assoc, Hih. ring. }
+    exact (match Heq in (_ = y)
+             return Id (gcl_ppi (Datatypes.S i) m (Datatypes.S r) * (2 * m + 4 + r)%nat)%nat y with
+           | eq_refl => id_refl
+           end).
+Defined.
 
-Lemma gcl_natQ_nz : forall n : nat, (1 <= n)%nat -> ~ ((Z.of_nat n # 1) == 0).
+Lemma gcl_natQ_nz : forall n : nat,
+  NatLe 1%nat n -> Not (QeqT (Z.of_nat n # 1) 0).
 Proof.
-  intros n Hn Heq. unfold Qeq in Heq. cbn [Qnum Qden Qmult] in Heq.
-  pose proof (proj1 (Nat2Z.inj_lt 0 n) Hn) as Hz.
-  lia.
-Qed.
+  intros n Hn Heq. exfalso.
+  pose proof (NatLe_drop 1%nat n Hn) as H1.
+  pose proof (qeqT_imp_qeq _ _ Heq) as Hq.
+  unfold Qeq in Hq. cbn [Qnum Qden Qmult] in Hq. lia.
+Defined.
 
-Lemma gcl_mult_pos : forall a b : Q, Qlt 0 a -> Qlt 0 b -> Qlt 0 (a * b).
+Lemma gcl_mult_pos : forall a b : Q, QltT 0 a -> QltT 0 b -> QltT 0 (a * b).
 Proof.
-  intros a b Ha Hb.
-  pose proof (Qmult_lt_compat_r 0 a b Hb Ha) as H.
+  intros a b Ha Hb. apply Qlt_to_QltT.
+  pose proof (Qmult_lt_compat_r 0 a b (QltT_to_Qlt _ _ Hb) (QltT_to_Qlt _ _ Ha)) as H.
   rewrite Qmult_0_l in H. exact H.
-Qed.
+Defined.
 
-Lemma gcl_u_pos : forall m r : nat, Qlt 0 (gcl_u m r).
+Lemma gcl_u_pos : forall m r : nat, QltT 0 (gcl_u m r).
 Proof.
   intros m r. unfold gcl_u, gcl_beta2, Qdiv.
   apply gcl_mult_pos.
   - apply gcl_mult_pos; apply q_fact_pos.
-  - apply Qinv_lt_0_compat. apply q_fact_pos.
-Qed.
+  - apply Qlt_to_QltT. apply Qinv_lt_0_compat. apply QltT_to_Qlt. apply q_fact_pos.
+Defined.
 
-Lemma gcl_qinv_cancel : forall A B D : Q, ~ D == 0 ->
-  A * (Qinv D * Qinv B) * D == A * Qinv B.
+Lemma gcl_qinv_cancel : forall A B D : Q,
+  Not (QeqT D 0) -> QeqT (A * (Qinv D * Qinv B) * D) (A * Qinv B).
 Proof.
-  intros A B D HD.
-  pose proof (Qmult_inv_r D HD) as H1.
+  intros A B D HD. apply qeq_imp_qeqT.
+  assert (HD' : ~ D == 0).
+  { intro H. exact (match HD (qeq_imp_qeqT _ _ H) with end). }
+  pose proof (Qmult_inv_r D HD') as H1.
   rewrite (Qmult_comm D (Qinv D)) in H1.
   transitivity ((A * Qinv B) * (Qinv D * D)).
   - ring.
   - rewrite H1. ring.
-Qed.
+Defined.
 
-(* beta2 的首参移位：B(S a, b)·(a+b+2) == B(a,b)·(S a) *)
+(* First-argument shift for Beta: B(S a, b) * (a + b + 2) == B(a, b) * (S a) *)
 Lemma gcl_beta2_shift : forall a b : nat,
-  gcl_beta2 (Datatypes.S a) b * (Z.of_nat (a + b + 2)%nat # 1)
-  == gcl_beta2 a b * (Z.of_nat (Datatypes.S a) # 1).
+  QeqT (gcl_beta2 (Datatypes.S a) b * (Z.of_nat (a + b + 2)%nat # 1))
+       (gcl_beta2 a b * (Z.of_nat (Datatypes.S a) # 1)).
 Proof.
-  intros a b. unfold gcl_beta2, Qdiv.
+  intros a b. apply qeq_imp_qeqT. unfold gcl_beta2, Qdiv.
   replace (Datatypes.S a + b + 1)%nat with (Datatypes.S (a + b + 1))%nat by reflexivity.
-  rewrite (q_fact_succ a).
-  rewrite (q_fact_succ (a + b + 1)%nat).
+  rewrite (qeqT_imp_qeq _ _ (q_fact_succ a)).
+  rewrite (qeqT_imp_qeq _ _ (q_fact_succ (a + b + 1)%nat)).
   rewrite (Qinv_mult_distr (Z.of_nat (Datatypes.S (a + b + 1)) # 1)
                            (q_fact (a + b + 1)%nat)).
   replace (Datatypes.S (a + b + 1))%nat with (a + b + 2)%nat by lia.
   transitivity (((Z.of_nat (Datatypes.S a) # 1) * q_fact a * q_fact b)
                 * Qinv (q_fact (a + b + 1)%nat)).
-  - apply (gcl_qinv_cancel
+  - apply qeqT_imp_qeq.
+    apply (gcl_qinv_cancel
              ((Z.of_nat (Datatypes.S a) # 1) * q_fact a * q_fact b)
              (q_fact (a + b + 1)%nat)
              (Z.of_nat (a + b + 2)%nat # 1)).
-    apply gcl_natQ_nz. lia.
+    apply gcl_natQ_nz. apply NatLe_lift. lia.
   - ring.
-Qed.
+Defined.
 
-(* u 的 r-移位：u(m,S r)·(2m+4+r) == u(m,r)·(m+2+r) *)
+(* Index shift for u: u(m, S r) * (2*m + 4 + r) == u(m, r) * (m + 2 + r) *)
 Lemma gcl_u_shift : forall m r : nat,
-  gcl_u m (Datatypes.S r) * (Z.of_nat (2 * m + 4 + r)%nat # 1)
-  == gcl_u m r * (Z.of_nat (m + 2 + r)%nat # 1).
+  QeqT (gcl_u m (Datatypes.S r) * (Z.of_nat (2 * m + 4 + r)%nat # 1))
+       (gcl_u m r * (Z.of_nat (m + 2 + r)%nat # 1)).
 Proof.
-  intros m r.
-  pose proof (gcl_beta2_shift (Datatypes.S m + r)%nat (Datatypes.S m)) as H.
+  intros m r. apply qeq_imp_qeqT.
+  pose proof (qeqT_imp_qeq _ _ (gcl_beta2_shift (Datatypes.S m + r)%nat (Datatypes.S m))) as H.
   replace (Datatypes.S m + r + Datatypes.S m + 2)%nat with (2 * m + 4 + r)%nat in H by lia.
   replace (Datatypes.S (Datatypes.S m + r))%nat with (m + 2 + r)%nat in H by lia.
   unfold gcl_u.
   replace (Datatypes.S m + Datatypes.S r)%nat with (m + 2 + r)%nat by lia.
   exact H.
-Qed.
+Defined.
 
-Lemma gcl_ppi2_ge1 : forall i m : nat, (1 <= gcl_ppi2 i m)%nat.
+Lemma gcl_ppi2_ge1 : forall i m : nat, NatLe 1%nat (gcl_ppi2 i m).
 Proof.
   intros i. induction i as [| i IH]; intro m.
-  - cbn [gcl_ppi2]. lia.
-  - cbn [gcl_ppi2].
+  - cbn [gcl_ppi2]. apply NatLe_lift. lia.
+  - cbn [gcl_ppi2]. apply NatLe_lift.
+    pose proof (NatLe_drop _ _ (IH m)) as Hih.
     assert (H2 : (1 <= 1 * (m + 2 + i)%nat)%nat) by (rewrite Nat.mul_1_l; lia).
     pose proof (Nat.mul_le_mono_nonneg_r 1 (gcl_ppi2 i m) (m + 2 + i)%nat
-                  (Nat.le_0_l _) (IH m)) as H.
+                  (Nat.le_0_l _) Hih) as H.
     apply (Nat.le_trans _ (1 * (m + 2 + i)%nat)%nat); assumption.
-Qed.
+Defined.
 
-Lemma gcl_ppi_ge1 : forall i m r : nat, (1 <= gcl_ppi i m r)%nat.
+Lemma gcl_ppi_ge1 : forall i m r : nat, NatLe 1%nat (gcl_ppi i m r).
 Proof.
   intros i. induction i as [| i IH]; intros m r.
-  - cbn [gcl_ppi]. lia.
-  - cbn [gcl_ppi].
+  - cbn [gcl_ppi]. apply NatLe_lift. lia.
+  - cbn [gcl_ppi]. apply NatLe_lift.
+    pose proof (NatLe_drop _ _ (IH m r)) as Hih.
     assert (H2 : (1 <= 1 * (2 * m + 4 + r + i)%nat)%nat)
       by (rewrite Nat.mul_1_l; lia).
     pose proof (Nat.mul_le_mono_nonneg_r 1 (gcl_ppi i m r) (2 * m + 4 + r + i)%nat
-                  (Nat.le_0_l _) (IH m r)) as H.
+                  (Nat.le_0_l _) Hih) as H.
     apply (Nat.le_trans _ (1 * (2 * m + 4 + r + i)%nat)%nat); assumption.
-Qed.
+Defined.
 
-Lemma gcl_lt_mul_cancel_r : forall a b : Q, Qlt 0 a -> Qlt 0 (a * b) -> Qlt 0 b.
+Lemma gcl_lt_mul_cancel_r : forall a b : Q, QltT 0 a -> QltT 0 (a * b) -> QltT 0 b.
 Proof.
-  intros a b Ha Hab. destruct (Qlt_le_dec 0 b) as [Hb | Hb].
+  intros a b Ha Hab. apply Qlt_to_QltT.
+  pose proof (QltT_to_Qlt _ _ Ha) as Haq.
+  pose proof (QltT_to_Qlt _ _ Hab) as Habq.
+  destruct (Qlt_le_dec 0 b) as [Hb | Hb].
   - exact Hb.
   - exfalso.
-    pose proof (Qmult_le_compat_r b 0 a Hb (Qlt_le_weak _ _ Ha)) as Hle.
+    pose proof (Qmult_le_compat_r b 0 a Hb (Qlt_le_weak _ _ Haq)) as Hle.
     rewrite Qmult_0_l in Hle.
-    rewrite (Qmult_comm a b) in Hab.
-    exact (Qlt_not_le 0 (b * a) Hab Hle).
-Qed.
+    rewrite (Qmult_comm a b) in Habq.
+    exact (Qlt_not_le 0 (b * a) Habq Hle).
+Defined.
 
-(* 主定理 A【升阶乘闭式·乘法形】：(−1)^iΔ^i u(r)·ppi(i,m,r) == u(r)·ppi2(i,m) *)
+(* Rising-factorial closed form in multiplicative shape:
+   gcl_dfa i (gcl_u m) r * gcl_ppi i m r == gcl_u m r * gcl_ppi2 i m *)
 Lemma gcl_dfa_u : forall i m r : nat,
-  gcl_dfa i (gcl_u m) r * (Z.of_nat (gcl_ppi i m r) # 1)
-  == gcl_u m r * (Z.of_nat (gcl_ppi2 i m) # 1).
+  QeqT (gcl_dfa i (gcl_u m) r * (Z.of_nat (gcl_ppi i m r) # 1))
+       (gcl_u m r * (Z.of_nat (gcl_ppi2 i m) # 1)).
 Proof.
   intros i. induction i as [| i IH]; intros m r.
-  - cbn [gcl_dfa gcl_ppi gcl_ppi2]. rewrite !gcl_oneQ. ring.
-  - cbn [gcl_dfa gcl_ppi gcl_ppi2].
-    rewrite (gcl_natQ_mul (gcl_ppi i m r) (2 * m + 4 + r + i)%nat).
-    rewrite (gcl_natQ_mul (gcl_ppi2 i m) (m + 2 + i)%nat).
+  - apply qeq_imp_qeqT. cbn [gcl_dfa gcl_ppi gcl_ppi2].
+    rewrite (qeqT_imp_qeq _ _ gcl_oneQ). ring.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa gcl_ppi gcl_ppi2].
+    rewrite (qeqT_imp_qeq _ _ (gcl_natQ_mul (gcl_ppi i m r) (2 * m + 4 + r + i)%nat)).
+    rewrite (qeqT_imp_qeq _ _ (gcl_natQ_mul (gcl_ppi2 i m) (m + 2 + i)%nat)).
     assert (HshiftQ : (Z.of_nat (gcl_ppi i m (Datatypes.S r)) # 1)
                       * (Z.of_nat (2 * m + 4 + r)%nat # 1)
                       == (Z.of_nat (gcl_ppi i m r) # 1)
                          * (Z.of_nat (2 * m + 4 + r + i)%nat # 1)).
-    { rewrite <- !gcl_natQ_mul. rewrite gcl_ppi_shift. reflexivity. }
-    pose proof (gcl_u_shift m r) as Hush.
+    { rewrite <- (qeqT_imp_qeq _ _ (gcl_natQ_mul (gcl_ppi i m (Datatypes.S r))
+                                                 (2 * m + 4 + r)%nat)).
+      rewrite <- (qeqT_imp_qeq _ _ (gcl_natQ_mul (gcl_ppi i m r)
+                                                 (2 * m + 4 + r + i)%nat)).
+      rewrite (match gcl_ppi_shift i m r in (Id _ y)
+                 return (gcl_ppi i m (Datatypes.S r) * (2 * m + 4 + r)%nat)%nat = y with
+               | id_refl => eq_refl
+               end).
+      reflexivity. }
+    pose proof (qeqT_imp_qeq _ _ (gcl_u_shift m r)) as Hush.
     rewrite <- HshiftQ.
     assert (Hd : (gcl_dfa i (gcl_u m) r - gcl_dfa i (gcl_u m) (Datatypes.S r))
                  * ((Z.of_nat (gcl_ppi i m (Datatypes.S r)) # 1)
@@ -653,7 +824,7 @@ Proof.
     rewrite (Qmult_assoc (gcl_dfa i (gcl_u m) (Datatypes.S r))
                (Z.of_nat (gcl_ppi i m (Datatypes.S r)) # 1)
                (Z.of_nat (2 * m + 4 + r)%nat # 1)).
-    rewrite (IH m (Datatypes.S r)).
+    rewrite (qeqT_imp_qeq _ _ (IH m (Datatypes.S r))).
     rewrite (Qmult_comm (gcl_u m (Datatypes.S r)) (Z.of_nat (gcl_ppi2 i m) # 1)).
     rewrite <- (Qmult_assoc (Z.of_nat (gcl_ppi2 i m) # 1)
                             (gcl_u m (Datatypes.S r))
@@ -663,118 +834,144 @@ Proof.
     rewrite (Qmult_assoc (gcl_dfa i (gcl_u m) r)
                (Z.of_nat (gcl_ppi i m r) # 1)
                (Z.of_nat (2 * m + 4 + r + i)%nat # 1)).
-    rewrite (IH m r).
+    rewrite (qeqT_imp_qeq _ _ (IH m r)).
     replace (2 * m + 4 + r + i)%nat
       with ((m + 2 + r + (m + 2 + i))%nat) by lia.
-    rewrite (gcl_natQ_add (m + 2 + r)%nat (m + 2 + i)%nat).
+    rewrite (qeqT_imp_qeq _ _ (gcl_natQ_add (m + 2 + r)%nat (m + 2 + i)%nat)).
     ring.
-Qed.
+Defined.
 
-Lemma gcl_dfa_u_pos : forall i m r : nat, Qlt 0 (gcl_dfa i (gcl_u m) r).
+Lemma gcl_dfa_u_pos : forall i m r : nat, QltT 0 (gcl_dfa i (gcl_u m) r).
 Proof.
   intros i m r.
-  pose proof (gcl_dfa_u i m r) as Hid.
+  pose proof (qeqT_imp_qeq _ _ (gcl_dfa_u i m r)) as Hid.
   pose proof (gcl_u_pos m r) as Hu.
-  assert (Hq2 : Qlt 0 (Z.of_nat (gcl_ppi2 i m) # 1))
+  assert (Hq2 : QltT 0 (Z.of_nat (gcl_ppi2 i m) # 1))
     by (apply gcl_natQ_lt, gcl_ppi2_ge1).
-  assert (Hrhs : Qlt 0 (gcl_u m r * (Z.of_nat (gcl_ppi2 i m) # 1)))
+  assert (Hrhs : QltT 0 (gcl_u m r * (Z.of_nat (gcl_ppi2 i m) # 1)))
     by (apply gcl_mult_pos; assumption).
-  rewrite <- Hid in Hrhs.
-  rewrite (Qmult_comm (gcl_dfa i (gcl_u m) r) (Z.of_nat (gcl_ppi i m r) # 1)) in Hrhs.
+  assert (Hlhs : QltT 0 ((Z.of_nat (gcl_ppi i m r) # 1) * gcl_dfa i (gcl_u m) r)).
+  { apply Qlt_to_QltT.
+    rewrite (Qmult_comm (Z.of_nat (gcl_ppi i m r) # 1) (gcl_dfa i (gcl_u m) r)).
+    rewrite Hid. exact (QltT_to_Qlt _ _ Hrhs). }
   exact (gcl_lt_mul_cancel_r _ _
-           (gcl_natQ_lt (gcl_ppi i m r) (gcl_ppi_ge1 i m r)) Hrhs).
-Qed.
+           (gcl_natQ_lt (gcl_ppi i m r) (gcl_ppi_ge1 i m r)) Hlhs).
+Defined.
 
 Lemma gcl_dfa_u_ge0 : forall i m r : nat, QleT' 0 (gcl_dfa i (gcl_u m) r).
 Proof.
-  intros i m r. apply Qle_to_QleT'. apply Qlt_le_weak. apply gcl_dfa_u_pos.
-Qed.
+  intros i m r. apply qltT_leT'. apply gcl_dfa_u_pos.
+Defined.
 
 Lemma gcl_natQ_ge0_all : forall n : nat, QleT' 0 (Z.of_nat n # 1).
 Proof.
   intro n. destruct n as [| n'].
-  - reflexivity.
-  - apply gcl_natQ_ge0. lia.
-Qed.
+  - exact id_refl.
+  - apply gcl_natQ_ge0. apply NatLe_lift. lia.
+Defined.
 
 Lemma gcl_mul_ge0 : forall a b : Q, QleT' 0 a -> QleT' 0 b -> QleT' 0 (a * b).
 Proof.
   intros a b Ha Hb. apply Qle_to_QleT'.
   apply Qmult_le_0_compat; apply QleT'_to_Qle; assumption.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* §5 Leibniz 卷积的角点消除核心（定式 B）                                            *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 5. Leibniz convolution for iterated alternating differences       *)
+(* ========================================================================= *)
 
 Lemma gcl_leib_core : forall (D Ds E E' Zc : nat -> Q) (n : nat),
-  (forall l : nat, D (Datatypes.S l) == D l - Ds l) ->
-  (forall l : nat, (l <= n)%nat -> E l == E' l - Zc l) ->
-  (forall l : nat, (l <= n)%nat -> E (Datatypes.S l) == Zc l) ->
-  gcl_jsum (fun l => (Z.of_nat (bkC (Datatypes.S n) l) # 1) * (D l * E l)) (Datatypes.S n)
-  == gcl_jsum (fun l => (Z.of_nat (bkC n l) # 1) * (D l * E' l)) n
-     - gcl_jsum (fun l => (Z.of_nat (bkC n l) # 1) * (Ds l * Zc l)) n.
+  (forall l : nat, QeqT (D (Datatypes.S l)) (D l - Ds l)) ->
+  (forall l : nat, NatLe l n -> QeqT (E l) (E' l - Zc l)) ->
+  (forall l : nat, NatLe l n -> QeqT (E (Datatypes.S l)) (Zc l)) ->
+  QeqT (gcl_jsum (fun l => (Z.of_nat (bkC (Datatypes.S n) l) # 1) * (D l * E l))
+                 (Datatypes.S n))
+       (gcl_jsum (fun l => (Z.of_nat (bkC n l) # 1) * (D l * E' l)) n
+        - gcl_jsum (fun l => (Z.of_nat (bkC n l) # 1) * (Ds l * Zc l)) n).
 Proof.
-  intros D Ds E E' Zc n H1 H2 H3.
-  rewrite (gcl_jsum_pascal (fun l => D l * E l) n).
-  rewrite (gcl_jsum_ext_le
+  intros D Ds E E' Zc n H1 H2 H3. apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_pascal (fun l => D l * E l) n)).
+  assert (Hrhs1 : forall j : nat, NatLe j n ->
+    QeqT ((Z.of_nat (bkC n j) # 1) * (D (Datatypes.S j) * E (Datatypes.S j)))
+         ((Z.of_nat (bkC n j) # 1) * ((D j - Ds j) * Zc j))).
+  { intros j Hj. apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (H3 j Hj)), (qeqT_imp_qeq _ _ (H1 j)). ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext_le
              (fun j => (Z.of_nat (bkC n j) # 1) * (D (Datatypes.S j) * E (Datatypes.S j)))
-             (fun j => (Z.of_nat (bkC n j) # 1) * ((D j - Ds j) * Zc j)) n)
-    by (intros j Hj; rewrite (H3 j Hj), (H1 j); ring).
-  rewrite (gcl_jsum_ext
+             (fun j => (Z.of_nat (bkC n j) # 1) * ((D j - Ds j) * Zc j)) n Hrhs1)).
+  assert (Hrhs2 : forall j : nat,
+    QeqT ((Z.of_nat (bkC n j) # 1) * ((D j - Ds j) * Zc j))
+         ((Z.of_nat (bkC n j) # 1) * (D j * Zc j)
+          - (Z.of_nat (bkC n j) # 1) * (Ds j * Zc j))).
+  { intro j. apply qeq_imp_qeqT. ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext
              (fun j => (Z.of_nat (bkC n j) # 1) * ((D j - Ds j) * Zc j))
              (fun j => (Z.of_nat (bkC n j) # 1) * (D j * Zc j)
-                       - (Z.of_nat (bkC n j) # 1) * (Ds j * Zc j)) n)
-    by (intro j; ring).
-  rewrite gcl_jsum_sub.
-  rewrite (gcl_jsum_ext_le
+                       - (Z.of_nat (bkC n j) # 1) * (Ds j * Zc j)) n Hrhs2)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_sub
+             (fun j => (Z.of_nat (bkC n j) # 1) * (D j * Zc j))
+             (fun j => (Z.of_nat (bkC n j) # 1) * (Ds j * Zc j)) n)).
+  assert (Hlhs1 : forall l : nat, NatLe l n ->
+    QeqT ((Z.of_nat (bkC n l) # 1) * (D l * E l))
+         ((Z.of_nat (bkC n l) # 1) * (D l * (E' l - Zc l)))).
+  { intros l Hl. apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (H2 l Hl)). ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext_le
              (fun l => (Z.of_nat (bkC n l) # 1) * (D l * E l))
-             (fun l => (Z.of_nat (bkC n l) # 1) * (D l * (E' l - Zc l))) n)
-    by (intros l Hl; rewrite (H2 l Hl); ring).
-  rewrite (gcl_jsum_ext
+             (fun l => (Z.of_nat (bkC n l) # 1) * (D l * (E' l - Zc l))) n Hlhs1)).
+  assert (Hlhs2 : forall l : nat,
+    QeqT ((Z.of_nat (bkC n l) # 1) * (D l * (E' l - Zc l)))
+         ((Z.of_nat (bkC n l) # 1) * (D l * E' l)
+          - (Z.of_nat (bkC n l) # 1) * (D l * Zc l))).
+  { intro l. apply qeq_imp_qeqT. ring. }
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext
              (fun l => (Z.of_nat (bkC n l) # 1) * (D l * (E' l - Zc l)))
              (fun l => (Z.of_nat (bkC n l) # 1) * (D l * E' l)
-                       - (Z.of_nat (bkC n l) # 1) * (D l * Zc l)) n)
-    by (intro l; ring).
-  rewrite gcl_jsum_sub.
+                       - (Z.of_nat (bkC n l) # 1) * (D l * Zc l)) n Hlhs2)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_sub
+             (fun l => (Z.of_nat (bkC n l) # 1) * (D l * E' l))
+             (fun l => (Z.of_nat (bkC n l) # 1) * (D l * Zc l)) n)).
   ring.
-Qed.
+Defined.
 
-(* Leibniz 卷积恒等式：Δ^i(f·g)(j) == Σ_{l≤i} C(i,l)·Δ^l f(j)·Δ^{i−l} g(j+l) *)
+(* Leibniz convolution identity for alternating differences *)
 Lemma gcl_glb : forall (i : nat) (f g : nat -> Q) (j : nat),
-  gcl_dfa i (fun t => f t * g t) j
-  == gcl_jsum (fun l => (Z.of_nat (bkC i l) # 1)
-                        * (gcl_dfa l f j * gcl_dfa (i - l)%nat g (j + l)%nat)) i.
+  QeqT (gcl_dfa i (fun t => f t * g t) j)
+       (gcl_jsum (fun l => (Z.of_nat (bkC i l) # 1)
+                           * (gcl_dfa l f j * gcl_dfa (i - l)%nat g (j + l)%nat)) i).
 Proof.
   intros i. induction i as [| i IH]; intros f g j.
-  - cbn [gcl_dfa gcl_jsum bkC].
+  - apply qeq_imp_qeqT. cbn [gcl_dfa gcl_jsum bkC].
     replace (0 - 0)%nat with 0%nat by lia.
     cbn [gcl_dfa].
     replace (j + 0)%nat with j by lia.
-    rewrite gcl_oneQ. ring.
-  - cbn [gcl_dfa].
-    rewrite (IH f g j), (IH f g (Datatypes.S j)).
-    symmetry.
+    rewrite (qeqT_imp_qeq _ _ gcl_oneQ). ring.
+  - apply qeq_imp_qeqT. cbn [gcl_dfa].
+    rewrite (qeqT_imp_qeq _ _ (IH f g j)),
+            (qeqT_imp_qeq _ _ (IH f g (Datatypes.S j))).
+    symmetry. apply qeqT_imp_qeq.
     apply (gcl_leib_core
              (fun l => gcl_dfa l f j)
              (fun l => gcl_dfa l f (Datatypes.S j))
              (fun l => gcl_dfa (Datatypes.S i - l)%nat g (j + l)%nat)
              (fun l => gcl_dfa (i - l)%nat g (j + l)%nat)
              (fun l => gcl_dfa (i - l)%nat g (Datatypes.S j + l)%nat) i).
-    + intro l. cbn [gcl_dfa]. reflexivity.
-    + intros l Hl.
+    + intro l. apply qeq_imp_qeqT. cbn [gcl_dfa]. reflexivity.
+    + intros l Hl. apply qeq_imp_qeqT.
+      pose proof (NatLe_drop _ _ Hl).
       replace (Datatypes.S i - l)%nat with (Datatypes.S (i - l))%nat by lia.
       replace (Datatypes.S j + l)%nat with (Datatypes.S (j + l))%nat by lia.
       cbn [gcl_dfa]. reflexivity.
-    + intros l Hl.
+    + intros l Hl. apply qeq_imp_qeqT.
+      pose proof (NatLe_drop _ _ Hl).
       replace (Datatypes.S i - Datatypes.S l)%nat with (i - l)%nat by lia.
       replace (j + Datatypes.S l)%nat with (Datatypes.S j + l)%nat by lia.
       reflexivity.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* §6 CM 梯组装：u² 的完全单调与 D 的完全单调                                        *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 6. Complete monotonicity of u^2 and of the k-sum sequence D       *)
+(* ========================================================================= *)
 
 Lemma gcl_dfa_u2_pos : forall m i r : nat,
   QleT' 0 (gcl_dfa i (fun t => gcl_u m t * gcl_u m t) r).
@@ -782,33 +979,35 @@ Proof.
   intros m i r.
   apply (gcl_qle_wd_r
            (gcl_jsum (fun l => (Z.of_nat (bkC i l) # 1)
-                              * (gcl_dfa l (gcl_u m) r
-                                 * gcl_dfa (i - l)%nat (gcl_u m) (r + l)%nat)) i)).
-  - setoid_rewrite (gcl_glb i (gcl_u m) (gcl_u m) r). reflexivity.
+                               * (gcl_dfa l (gcl_u m) r
+                                  * gcl_dfa (i - l)%nat (gcl_u m) (r + l)%nat)) i)).
+  - apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (gcl_glb i (gcl_u m) (gcl_u m) r)). reflexivity.
   - apply gcl_jsum_ge02. intro l.
     apply gcl_mul_ge0.
     + apply gcl_natQ_ge0_all.
     + apply gcl_mul_ge0; apply gcl_dfa_u_ge0.
-Qed.
+Defined.
 
 Lemma gcl_isum_kl_jsum : forall m M j : nat,
-  gcl_isum_kl 1 m j M
-  == gcl_jsum (fun k => (Z.of_nat (bkC (Datatypes.S m + k) (Datatypes.S m)) # 1)
-                        * (gcl_u m (j + k)%nat * gcl_u m (j + k)%nat)) M.
+  QeqT (gcl_isum_kl 1 m j M)
+       (gcl_jsum (fun k => (Z.of_nat (bkC (Datatypes.S m + k) (Datatypes.S m)) # 1)
+                           * (gcl_u m (j + k)%nat * gcl_u m (j + k)%nat)) M).
 Proof.
-  intros m. induction M as [| M IH]; intros j.
-  - cbn [gcl_isum_kl gcl_jsum].
+  intros m M. induction M as [| M IH]; intros j.
+  - apply qeq_imp_qeqT. cbn [gcl_isum_kl gcl_jsum].
     replace (Datatypes.S m + 0)%nat with (Datatypes.S m)%nat by lia.
     replace (j + 0)%nat with j by lia.
     unfold gcl_u. ring.
-  - cbn [gcl_isum_kl gcl_jsum]. rewrite (IH j).
+  - apply qeq_imp_qeqT. cbn [gcl_isum_kl gcl_jsum].
+    rewrite (qeqT_imp_qeq _ _ (IH j)).
     unfold gcl_u.
     replace (Datatypes.S m + j + Datatypes.S M)%nat
       with (Datatypes.S m + (j + Datatypes.S M))%nat by lia.
     ring.
-Qed.
+Defined.
 
-(* D 的完全单调：dfa i (fun j => D_j) j ≥ 0（k-和交换＋u² 逐项 CM） *)
+(* Complete monotonicity of D_j := gcl_isum_kl 1 m j M by k-sum exchange *)
 Lemma gcl_D_cm : forall m M i j : nat,
   QleT' 0 (gcl_dfa i (fun j' => gcl_isum_kl 1 m j' M) j).
 Proof.
@@ -817,66 +1016,61 @@ Proof.
            (gcl_jsum (fun k => gcl_dfa i (fun j' =>
               (Z.of_nat (bkC (Datatypes.S m + k) (Datatypes.S m)) # 1)
               * (gcl_u m (j' + k)%nat * gcl_u m (j' + k)%nat)) j) M)).
-  - setoid_rewrite (gcl_dfa_ext i (fun j' => gcl_isum_kl 1 m j' M)
+  - apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (gcl_dfa_ext i (fun j' => gcl_isum_kl 1 m j' M)
               (fun j' => gcl_jsum (fun k =>
                  (Z.of_nat (bkC (Datatypes.S m + k) (Datatypes.S m)) # 1)
                  * (gcl_u m (j' + k)%nat * gcl_u m (j' + k)%nat)) M) j
-              (fun k => gcl_isum_kl_jsum m M k)).
-    setoid_rewrite (gcl_dfa_jsum i
+              (fun k => gcl_isum_kl_jsum m M k))).
+    rewrite (qeqT_imp_qeq _ _ (gcl_dfa_jsum i
                (fun j' k => (Z.of_nat (bkC (Datatypes.S m + k) (Datatypes.S m)) # 1)
-                            * (gcl_u m (j' + k)%nat * gcl_u m (j' + k)%nat)) M j).
+                            * (gcl_u m (j' + k)%nat * gcl_u m (j' + k)%nat)) M j)).
     reflexivity.
   - apply gcl_jsum_ge02. intro k.
     apply (gcl_qle_wd_r ((Z.of_nat (bkC (Datatypes.S m + k) (Datatypes.S m)) # 1)
                          * gcl_dfa i (fun t => gcl_u m t * gcl_u m t) (j + k)%nat)).
-    + setoid_rewrite (gcl_dfa_scale i (Z.of_nat (bkC (Datatypes.S m + k) (Datatypes.S m)) # 1)
-                        (fun j' => gcl_u m (j' + k)%nat * gcl_u m (j' + k)%nat) j).
-      setoid_rewrite (gcl_dfa_addk i k (fun t => gcl_u m t * gcl_u m t) j). reflexivity.
+    + apply qeq_imp_qeqT.
+      rewrite (qeqT_imp_qeq _ _ (gcl_dfa_scale i
+                 (Z.of_nat (bkC (Datatypes.S m + k) (Datatypes.S m)) # 1)
+                 (fun j' => gcl_u m (j' + k)%nat * gcl_u m (j' + k)%nat) j)).
+      rewrite (qeqT_imp_qeq _ _ (gcl_dfa_addk i k
+                 (fun t => gcl_u m t * gcl_u m t) j)).
+      reflexivity.
     + apply gcl_mul_ge0.
       * apply gcl_natQ_ge0_all.
       * apply gcl_dfa_u2_pos.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* §7 ③肢主定理：Isum^sym ≥ 0 与③消解版供给链焊接                                       *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 7. Unconditional nonnegativity of gcl_Isum_sym and supply weld    *)
+(* ========================================================================= *)
 
-(* 主定理【③肢消解】：Isum^sym 无条件非负——供给链五肢之③零前提化 *)
+(* Unconditional nonnegativity of the symmetrized integral sequence *)
 Theorem gcl_Isum_sym_ge0 : forall m M : nat, QleT' 0 (gcl_Isum_sym m M).
 Proof.
   intros m M.
   apply (gcl_qle_wd_r (gcl_isym_closed m M)).
-  - setoid_rewrite (gcl_Isum_sym_closed m M). reflexivity.
+  - apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (gcl_Isum_sym_closed m M)). reflexivity.
   - unfold gcl_isym_closed.
     apply (gcl_altsum_cm (Datatypes.S (Datatypes.S m)) (fun j => gcl_isum_kl 1 m j M)).
     intros i j Hij. apply gcl_D_cm.
-Qed.
+Defined.
 
-(* ③消解版供给链装配主件：Hanson 熵前提＋④肢族界（在句）给定 ⟹ 供给链 inhabited *)
+(* Welded supply certificate with the nonnegativity premise discharged *)
 Theorem gcl_supply_sym_weld3 : forall (m M : nat),
   (3 <= m)%nat ->
   (hl_lcm_upto (Datatypes.S m) <= 3 ^ (Datatypes.S m))%nat ->
   QleT' (gcl_Isum_sym m M) (gcl_weight_G m) ->
   gcl_supply_sym m M.
 Proof.
-  intros m M Hm HL HI1. unfold gcl_supply_sym.
-  exists (gcl_dmod m).
-  split.
-  - apply gcl_dmod_ge0.
-  - split.
-    + apply gcl_dmod_bound. exact HL.
-    + split.
-      * apply gcl_Isum_sym_ge0.
-      * split.
-        -- exact HI1.
-        -- exact (gcl_sep_generic (fun _ : nat => gcl_Isum_sym m M) m (gcl_dmod m)
-                    Hm (gcl_dmod_ge0 m) (gcl_dmod_bound m HL)
-                    (gcl_Isum_sym_ge0 m M) HI1).
+  intros m M Hm HL HI1.
+  exact (gcl_supply_sym_weld m M Hm HL (gcl_Isum_sym_ge0 m M) HI1).
 Defined.
 
-(* ============================================================ *)
-(* §8 ④肢 binometric 部分和引理（course-of-values 双归纳）                             *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 8. Binometric partial-sum bound by course-of-values induction     *)
+(* ========================================================================= *)
 
 Lemma gcl_mul_ge1 : forall a b : Q, QleT' 1 a -> QleT' 1 b -> QleT' 1 (a * b).
 Proof.
@@ -888,14 +1082,14 @@ Proof.
     + apply (Qle_trans 0 1 b).
       * unfold Qle. cbn [Qnum Qden]. lia.
       * apply QleT'_to_Qle. exact Hb.
-Qed.
+Defined.
 
 Lemma gcl_qpow_ge1 : forall (x : Q) (k : nat), QleT' 1 x -> QleT' 1 (q_pow x k).
 Proof.
   intros x k H. induction k as [| k IH].
-  - reflexivity.
+  - exact id_refl.
   - cbn [q_pow]. apply gcl_mul_ge1; assumption.
-Qed.
+Defined.
 
 Lemma gcl_le1_sub : forall T : Q, QleT' 0 T -> QleT' (1 - T) 1.
 Proof.
@@ -905,65 +1099,68 @@ Proof.
   - apply (Qle_trans _ (Qopp 0)).
     + apply Qopp_le_compat. apply QleT'_to_Qle. exact HT.
     + apply Qle_refl.
-Qed.
+Defined.
 
-(* 几何和：(5/9)·Σ_{k≤M}(4/9)^k == 1 − (4/9)^(M+1)（免负幂） *)
+(* Geometric sum identity: (5/9) * sum_{k<=M} (4/9)^k == 1 - (4/9)^(M+1) *)
 Lemma gcl_geo_sum : forall M : nat,
-  (5#9) * gcl_jsum (fun k => q_pow (4#9) k) M == 1 - q_pow (4#9) (Datatypes.S M).
+  QeqT ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M)
+       (1 - q_pow (4#9) (Datatypes.S M)).
 Proof.
   induction M as [| M IH].
-  - cbn [gcl_jsum q_pow]. ring.
-  - cbn [gcl_jsum]. rewrite (q_pow_succ (4#9) (Datatypes.S M)).
+  - apply qeq_imp_qeqT. cbn [gcl_jsum q_pow]. ring.
+  - apply qeq_imp_qeqT. cbn [gcl_jsum].
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (4#9) (Datatypes.S M))).
     rewrite (Qmult_plus_distr_r (5#9)
                (gcl_jsum (fun k => q_pow (4#9) k) M)
                (q_pow (4#9) (Datatypes.S M))).
-    rewrite IH. ring.
-Qed.
+    rewrite (qeqT_imp_qeq _ _ IH). ring.
+Defined.
 
-(* Qeq 传递与右乘保序的 Qle 迁移引理 *)
-Lemma gcl_qle_of_eq : forall x y z : Q, x == y -> Qle x z -> Qle y z.
+Lemma gcl_qle_of_eq : forall x y z : Q, QeqT x y -> QleT' x z -> QleT' y z.
 Proof.
-  intros x y z Hxy Hz. apply (proj1 (Qle_comp x y Hxy z z (Qeq_refl z))). exact Hz.
-Qed.
+  intros x y z Hxy Hz. apply Qle_to_QleT'.
+  apply (proj1 (Qle_comp x y (qeqT_imp_qeq _ _ Hxy) z z (Qeq_refl z))).
+  exact (QleT'_to_Qle _ _ Hz).
+Defined.
 
-Lemma gcl_qle_of_eq_l : forall x y z : Q, x == y -> Qle z x -> Qle z y.
+Lemma gcl_qle_of_eq_l : forall x y z : Q, QeqT x y -> QleT' z x -> QleT' z y.
 Proof.
-  intros x y z Hxy Hz. apply (proj1 (Qle_comp z z (Qeq_refl z) x y Hxy)). exact Hz.
-Qed.
+  intros x y z Hxy Hz. apply Qle_to_QleT'.
+  apply (proj1 (Qle_comp z z (Qeq_refl z) x y (qeqT_imp_qeq _ _ Hxy))).
+  exact (QleT'_to_Qle _ _ Hz).
+Defined.
 
-Lemma gcl_qle_mul_compat : forall a b c : Q, QleT' a b -> (0 <= c)%Q -> Qle (a * c) (b * c).
+Lemma gcl_qle_mul_compat : forall a b c : Q,
+  QleT' a b -> QleT' 0 c -> QleT' (a * c) (b * c).
 Proof.
-  intros a b c H Hc. apply (Qmult_le_compat_r a b c).
+  intros a b c H Hc. apply Qle_to_QleT'.
+  apply (Qmult_le_compat_r a b c).
   - apply QleT'_to_Qle. exact H.
-  - exact Hc.
-Qed.
+  - apply QleT'_to_Qle. exact Hc.
+Defined.
 
-(* Qeq 到 QleT' 的等式传递桥 *)
-Lemma gcl_qleT_of_eq : forall x y : Q, x == y -> QleT' x y.
+Lemma gcl_qleT_of_eq : forall x y : Q, QeqT x y -> QleT' x y.
 Proof.
-  intros x y Hxy. apply Qle_to_QleT'. apply qeq_imp_qle. exact Hxy.
-Qed.
+  intros x y Hxy. exact (qeq_imp_qle x y Hxy).
+Defined.
 
-(* Qeq 到 QleT' 的左端传递桥 *)
-Lemma gcl_qle_wd_l : forall x y z : Q, x == y -> QleT' y z -> QleT' x z.
+Lemma gcl_qle_wd_l : forall x y z : Q, QeqT x y -> QleT' y z -> QleT' x z.
 Proof.
   intros x y z Hxy H. apply (gcl_qleT_trans x y z).
   - apply gcl_qleT_of_eq. exact Hxy.
   - exact H.
-Qed.
+Defined.
 
-(* QleT' 的左乘保序桥（Qeq 传递三段） *)
-Lemma gcl_qle_mul_compat_l : forall a b c : Q, QleT' a b -> (0 <= c)%Q -> Qle (c * a) (c * b).
+Lemma gcl_qle_mul_compat_l : forall a b c : Q,
+  QleT' a b -> QleT' 0 c -> QleT' (c * a) (c * b).
 Proof.
   intros a b c H Hc.
   apply (gcl_qle_of_eq (a * c) (c * a) (c * b)).
-  - ring.
+  - apply qeq_imp_qeqT. ring.
   - apply (gcl_qle_of_eq_l (b * c) (c * b) (a * c)).
-    + ring.
-    + apply (Qmult_le_compat_r a b c).
-      -- apply QleT'_to_Qle. exact H.
-      -- exact Hc.
-Qed.
+    + apply qeq_imp_qeqT. ring.
+    + exact (gcl_qle_mul_compat a b c H Hc).
+Defined.
 
 Lemma gcl_geo_bound : forall M : nat,
   QleT' (gcl_jsum (fun k => q_pow (4#9) k) M) (9#5).
@@ -973,57 +1170,60 @@ Proof.
   { apply (gcl_qleT_trans
              ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M)
              (1 - q_pow (4#9) (Datatypes.S M)) 1).
-    - apply (gcl_qle_wd_r ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M)).
-      + exact (gcl_geo_sum M).
-      + apply Qle_to_QleT'. apply Qle_refl.
-    - apply gcl_le1_sub.
-      apply Qle_to_QleT'. apply q_pow_nonneg.
-      unfold Qle. cbn [Qnum Qden]. lia. }
-  apply Qle_to_QleT'.
+    - apply gcl_qleT_of_eq. exact (gcl_geo_sum M).
+    - apply gcl_le1_sub. apply q_pow_nonneg. exact id_refl. }
   apply (gcl_qle_of_eq
            ((9#5) * ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M))
            (gcl_jsum (fun k => q_pow (4#9) k) M) (9#5)).
-  - ring.
-  - apply (Qle_trans _ ((9#5) * ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M))).
-    + apply Qle_refl.
-    + apply (gcl_qle_of_eq
-               ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M * (9#5))
-               ((9#5) * ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M)) (9#5)).
-      * ring.
-      * apply (gcl_qle_of_eq_l (1 * (9#5)) (9#5)
-                 ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M * (9#5))).
-        -- ring.
-        -- apply (gcl_qle_mul_compat ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M) 1 (9#5)).
-           ** exact HA.
-           ** unfold Qle. cbn [Qnum Qden]. lia.
-Qed.
+  - apply qeq_imp_qeqT. ring.
+  - apply (gcl_qle_of_eq
+             ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M * (9#5))
+             ((9#5) * ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M)) (9#5)).
+    + apply qeq_imp_qeqT. ring.
+    + apply (gcl_qle_of_eq_l (1 * (9#5)) (9#5)
+               ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M * (9#5))).
+      * apply qeq_imp_qeqT. ring.
+      * exact (gcl_qle_mul_compat
+                 ((5#9) * gcl_jsum (fun k => q_pow (4#9) k) M) 1 (9#5)
+                 HA id_refl).
+Defined.
 
-(* binometric 部分和：S(r,M) := Σ_{k≤M} C(r+k,k)·(4/9)^k *)
+(* Binometric partial sum: S(r, M) := sum_{k<=M} C(r + k, k) * (4/9)^k *)
 Definition gcl_bins (r M : nat) : Q :=
   gcl_jsum (fun k => (Z.of_nat (bkC (r + k) k) # 1) * q_pow (4#9) k) M.
 
-(* 递归核（Pascal 换位）：S(S r, S M) == S(r, S M) + (4/9)·S(S r, M) *)
+(* Pascal recurrence: S(S r, S M) == S(r, S M) + (4/9) * S(S r, M) *)
 Lemma gcl_bins_pascal : forall r M : nat,
-  gcl_bins (Datatypes.S r) (Datatypes.S M)
-  == gcl_bins r (Datatypes.S M) + (4#9) * gcl_bins (Datatypes.S r) M.
+  QeqT (gcl_bins (Datatypes.S r) (Datatypes.S M))
+       (gcl_bins r (Datatypes.S M) + (4#9) * gcl_bins (Datatypes.S r) M).
 Proof.
-  intros r M. unfold gcl_bins. cbn [gcl_jsum].
+  intros r M. apply qeq_imp_qeqT. unfold gcl_bins. cbn [gcl_jsum].
   assert (Hpt : forall k : nat,
-    (Z.of_nat (bkC (Datatypes.S r + k) k) # 1) * q_pow (4#9) k
-    == (Z.of_nat (bkC (r + k) k) # 1) * q_pow (4#9) k
-       + (match k with
-          | 0%nat => 0
-          | Datatypes.S j =>
-              (4#9) * ((Z.of_nat (bkC (Datatypes.S r + j) j) # 1) * q_pow (4#9) j)
-          end)).
-  { intro k. destruct k as [| j].
-    - cbn [Nat.add bkC q_pow]. rewrite (gcl_bkC_zero (r + 0)%nat), gcl_oneQ. ring.
+    QeqT ((Z.of_nat (bkC (Datatypes.S r + k) k) # 1) * q_pow (4#9) k)
+         ((Z.of_nat (bkC (r + k) k) # 1) * q_pow (4#9) k
+          + (match k with
+             | 0%nat => 0
+             | Datatypes.S j =>
+                 (4#9) * ((Z.of_nat (bkC (Datatypes.S r + j) j) # 1) * q_pow (4#9) j)
+             end))).
+  { intro k. apply qeq_imp_qeqT. destruct k as [| j].
+    - cbn [Nat.add bkC q_pow].
+      rewrite (match gcl_bkC_zero (r + 0)%nat in (Id _ y)
+                 return bkC (r + 0)%nat 0%nat = y with
+               | id_refl => eq_refl
+               end).
+      rewrite (qeqT_imp_qeq _ _ gcl_oneQ). ring.
     - replace (Datatypes.S r + Datatypes.S j)%nat
         with (Datatypes.S (r + Datatypes.S j))%nat by reflexivity.
-      rewrite (gcl_pascal1 (r + Datatypes.S j) j).
-      rewrite gcl_natQ_add.
+      rewrite (match gcl_pascal1 (r + Datatypes.S j) j in (Id _ y)
+                 return bkC (Datatypes.S (r + Datatypes.S j)) (Datatypes.S j) = y with
+               | id_refl => eq_refl
+               end).
+      rewrite (qeqT_imp_qeq _ _
+                 (gcl_natQ_add (bkC (r + Datatypes.S j) j)
+                               (bkC (r + Datatypes.S j) (Datatypes.S j)))).
       replace (Datatypes.S r + j)%nat with (r + Datatypes.S j)%nat by lia.
-      rewrite q_pow_succ. ring. }
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ (4#9) j)). ring. }
   assert (HptS : forall j : nat,
     (Z.of_nat (bkC (Datatypes.S r + Datatypes.S j) (Datatypes.S j)) # 1)
     * q_pow (4#9) (Datatypes.S j)
@@ -1033,19 +1233,24 @@ Proof.
   { intro j.
     replace (Datatypes.S r + Datatypes.S j)%nat
       with (Datatypes.S (r + Datatypes.S j))%nat by reflexivity.
-    rewrite (gcl_pascal1 (r + Datatypes.S j) j).
-    rewrite gcl_natQ_add.
+    rewrite (match gcl_pascal1 (r + Datatypes.S j) j in (Id _ y)
+               return bkC (Datatypes.S (r + Datatypes.S j)) (Datatypes.S j) = y with
+             | id_refl => eq_refl
+             end).
+    rewrite (qeqT_imp_qeq _ _
+               (gcl_natQ_add (bkC (r + Datatypes.S j) j)
+                             (bkC (r + Datatypes.S j) (Datatypes.S j)))).
     replace (Datatypes.S r + j)%nat with (r + Datatypes.S j)%nat by lia.
-    rewrite q_pow_succ. ring. }
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (4#9) j)). ring. }
   assert (Hh : gcl_jsum (fun j => (4#9) * ((Z.of_nat (bkC (Datatypes.S r + j) j) # 1)
                                            * q_pow (4#9) j)) M
                == (4#9) * gcl_jsum (fun k => (Z.of_nat (bkC (Datatypes.S r + k) k) # 1)
                                              * q_pow (4#9) k) M).
-  { rewrite (gcl_jsum_scale (4#9)
-              (fun k => (Z.of_nat (bkC (Datatypes.S r + k) k) # 1) * q_pow (4#9) k) M).
-    reflexivity. }
+  { exact (qeqT_imp_qeq _ _ (gcl_jsum_scale (4#9)
+              (fun k => (Z.of_nat (bkC (Datatypes.S r + k) k) # 1)
+                        * q_pow (4#9) k) M)). }
   rewrite <- Hh.
-  rewrite (gcl_jsum_ext
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_ext
              (fun k => (Z.of_nat (bkC (Datatypes.S r + k) k) # 1) * q_pow (4#9) k)
              (fun k => (Z.of_nat (bkC (r + k) k) # 1) * q_pow (4#9) k
                        + match k with
@@ -1053,88 +1258,102 @@ Proof.
                          | Datatypes.S j =>
                              (4#9) * ((Z.of_nat (bkC (Datatypes.S r + j) j) # 1)
                                       * q_pow (4#9) j)
-                         end) M Hpt).
-  rewrite (gcl_jsum_add2
+                         end) M Hpt)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_add2
              (fun k => (Z.of_nat (bkC (r + k) k) # 1) * q_pow (4#9) k)
              (fun k => match k with
                       | 0%nat => 0
                       | Datatypes.S j =>
                           (4#9) * ((Z.of_nat (bkC (Datatypes.S r + j) j) # 1)
                                    * q_pow (4#9) j)
-                      end) M).
-  rewrite (gcl_jsum_tail
+                      end) M)).
+  rewrite (qeqT_imp_qeq _ _ (gcl_jsum_tail
              (fun j => (4#9) * ((Z.of_nat (bkC (Datatypes.S r + j) j) # 1)
-                                * q_pow (4#9) j)) M).
-  rewrite (HptS M).
-  ring.
-Qed.
+                                * q_pow (4#9) j)) M)).
+  rewrite (HptS M). ring.
+Defined.
 
-(* 主定理 C【④肢 binometric 引理·course-of-values 双归纳】：
-   S(r,M) ≤ (9/5)^(S r) 对一切 r, M 成立（步判据 1 + 4/5 == 9/5 恒等闭合） *)
-Lemma gcl_bins_main : forall n r M : nat, (r + M)%nat = n ->
+(* Binometric partial-sum bound: S(r, M) <= (9/5)^(S r) for all r, M *)
+Lemma gcl_bins_main : forall n r M : nat, Id (r + M)%nat n ->
   QleT' (gcl_bins r M) (q_pow (9#5) (Datatypes.S r)).
 Proof.
   intros n. induction n as [| n IH]; intros r M Heq.
-  - assert (Hr : r = 0%nat) by lia. assert (HM : M = 0%nat) by lia.
-    subst r. subst M. unfold gcl_bins. vm_compute. reflexivity.
+  - pose proof (match Heq in (Id _ y) return (r + M)%nat = y with id_refl => eq_refl end) as H0.
+    assert (Hr : r = 0%nat) by lia. assert (HM : M = 0%nat) by lia.
+    subst r M. unfold gcl_bins. cbn [gcl_jsum bkC q_pow]. exact id_refl.
   - destruct r as [| r'].
     + unfold gcl_bins.
       apply (gcl_qle_wd_r (9#5)).
-      * reflexivity.
+      * apply qeq_imp_qeqT. cbn [q_pow]. ring.
       * assert (Hext : forall k : nat,
-                 (Z.of_nat (bkC (0 + k) k) # 1) * q_pow (4#9) k == q_pow (4#9) k)
-            by (intro k; rewrite bkC_diag, gcl_oneQ; ring).
+                 QeqT ((Z.of_nat (bkC (0 + k) k) # 1) * q_pow (4#9) k)
+                      (q_pow (4#9) k)).
+        { intro k. apply qeq_imp_qeqT. cbn [Nat.add].
+          rewrite (match bkC_diag k in (Id _ y) return bkC k k = y with
+                   | id_refl => eq_refl
+                   end).
+          rewrite (qeqT_imp_qeq _ _ gcl_oneQ). ring. }
         apply (gcl_qle_wd_l
                  (gcl_jsum (fun k => (Z.of_nat (bkC (0 + k) k) # 1) * q_pow (4#9) k) M)
                  (gcl_jsum (fun k => q_pow (4#9) k) M) (9#5)).
-        -- setoid_rewrite (gcl_jsum_ext
-                             (fun k => (Z.of_nat (bkC (0 + k) k) # 1) * q_pow (4#9) k)
-                             (fun k => q_pow (4#9) k) M Hext).
-           reflexivity.
+        -- exact (gcl_jsum_ext
+                    (fun k => (Z.of_nat (bkC (0 + k) k) # 1) * q_pow (4#9) k)
+                    (fun k => q_pow (4#9) k) M Hext).
         -- apply gcl_geo_bound.
     + destruct M as [| M'].
       * unfold gcl_bins. cbn [gcl_jsum].
         replace (Datatypes.S r' + 0)%nat with (Datatypes.S r')%nat by lia.
         cbn [Nat.add bkC q_pow].
         apply (gcl_qleT_trans ((Z.of_nat 1 # 1) * 1) 1
-                 (q_pow (9#5) (Datatypes.S (Datatypes.S r')))).
-        -- apply (gcl_qle_wd_r 1). reflexivity.
-           apply (gcl_qleT_of_eq ((Z.of_nat 1 # 1) * 1) 1).
-           rewrite gcl_oneQ. ring.
-        -- apply gcl_qpow_ge1. apply Qle_to_QleT'.
-           unfold Qle. cbn [Qnum Qden Qmult]. lia.
+                 ((9#5) * ((9#5) * q_pow (9#5) r'))).
+        -- apply gcl_qleT_of_eq. apply qeq_imp_qeqT.
+           rewrite (qeqT_imp_qeq _ _ gcl_oneQ). ring.
+        -- exact (gcl_qpow_ge1 (9#5) (Datatypes.S (Datatypes.S r')) id_refl).
       * apply (gcl_qle_wd_l (gcl_bins (Datatypes.S r') (Datatypes.S M'))
                  (gcl_bins r' (Datatypes.S M') + (4#9) * gcl_bins (Datatypes.S r') M')).
         -- exact (gcl_bins_pascal r' M').
         -- apply (gcl_qle_wd_r
                     (q_pow (9#5) (Datatypes.S r')
                      + (4#9) * q_pow (9#5) (Datatypes.S (Datatypes.S r')))).
-           ++ rewrite (q_pow_succ (9#5) (Datatypes.S r')). ring.
-           ++ apply Qle_to_QleT'.
-              apply (Qplus_le_compat
-                       (gcl_bins r' (Datatypes.S M')) (q_pow (9#5) (Datatypes.S r'))
-                       ((4#9) * gcl_bins (Datatypes.S r') M')
-                       ((4#9) * q_pow (9#5) (Datatypes.S (Datatypes.S r')))).
-              --- apply QleT'_to_Qle. apply (IH r' (Datatypes.S M')). lia.
+           ++ apply qeq_imp_qeqT.
+              rewrite (qeqT_imp_qeq _ _ (q_pow_succ (9#5) (Datatypes.S r'))). ring.
+           ++ apply qleT'_plus_compat.
+              --- apply (IH r' (Datatypes.S M')).
+                  assert (H1 : (r' + Datatypes.S M')%nat = n).
+                  { pose proof (match Heq in (Id _ y)
+                                  return (Datatypes.S r' + Datatypes.S M')%nat = y with
+                                | id_refl => eq_refl
+                                end). lia. }
+                  exact (match H1 in (_ = y) return Id (r' + Datatypes.S M')%nat y with
+                         | eq_refl => id_refl
+                         end).
               --- apply (gcl_qle_mul_compat_l (gcl_bins (Datatypes.S r') M')
                            (q_pow (9#5) (Datatypes.S (Datatypes.S r'))) (4#9)).
-                  +++ apply (IH (Datatypes.S r') M'). lia.
-                  +++ unfold Qle. cbn [Qnum Qden]. lia.
-Qed.
+                  +++ apply (IH (Datatypes.S r') M').
+                      assert (H2 : (Datatypes.S r' + M')%nat = n).
+                      { pose proof (match Heq in (Id _ y)
+                                      return (Datatypes.S r' + Datatypes.S M')%nat = y with
+                                    | id_refl => eq_refl
+                                    end). lia. }
+                      exact (match H2 in (_ = y) return Id (Datatypes.S r' + M')%nat y with
+                             | eq_refl => id_refl
+                             end).
+                  +++ exact id_refl.
+Defined.
 
-(* 主定理 C 具名推论：Σ_{k≤M} C(m+1+k,m+1)·(4/9)^k ≤ (9/5)^(m+2) *)
+(* Named corollary: sum_{k<=M} C(m + 1 + k, k) * (4/9)^k <= (9/5)^(m + 2) *)
 Theorem gcl_binom_bound : forall m M : nat,
   QleT' (gcl_jsum (fun k => (Z.of_nat (bkC (Datatypes.S m + k) k) # 1)
                             * q_pow (4#9) k) M)
         (q_pow (9#5) (Datatypes.S (Datatypes.S m))).
 Proof.
   intros m M.
-  exact (gcl_bins_main (Datatypes.S m + M)%nat (Datatypes.S m) M eq_refl).
-Qed.
+  exact (gcl_bins_main (Datatypes.S m + M)%nat (Datatypes.S m) M id_refl).
+Defined.
 
-(* ============================================================ *)
-(* 提取与假设审计                                                                 *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 9. Extraction and verification                                    *)
+(* ========================================================================= *)
 
 Print Assumptions gcl_altsum_cm.
 Print Assumptions gcl_altsum_pascal2.

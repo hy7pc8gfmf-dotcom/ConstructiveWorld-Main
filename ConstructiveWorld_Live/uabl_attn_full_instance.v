@@ -1,14 +1,27 @@
-(* uabl_attn_full_instance.v — BoundedSoftmax 接口十九字段的 Fin2 默认实例与单入口聚合导出面。 *)
-(* 模块使命：Require 一行后，十九字段（expf 六槽/诚实接口三件/世界数据位与证书）以 uabl_ 前缀具名行全部在位，另附 Id 面条件形两件（任一装可判定序的模型给 RI DO 两参即得）。 *)
-(* 依赖：CW_ConstructiveWorld_219、AttnDoeblin、UpReqConcFin2、UpReqConcB1、UpAblD1_expf_pack、UpReqSampling、fa53_compat_abs（全部只读引用，基座件零改）。 *)
-(* 构造性注记：全件 Set 层承载、零承认位、可提取。DecidableOrder 于柯西实数载体的整体判定实例不存在（属受限线性全称等价族，lt_dec/ord_le_dec/eq_dec 为整体判定槽，UpReqLpoEquiv.v:448 lpn_equivalence 已机器双向归约），故不构造之；值载体侧 bs_abs/bs_lpc 走具体层无条件供件（UpReqConcB1:128、S07:6147），Id 面取条件形由使用方提供实例。 *)
-(* 编译配方：ASCII .cmd、COQLIB/ROCQLIB 置空、coqc 9.1 -native-compiler no -Q <库树> ""。 *)
+(* ========================================================================= *)
+(* Module   : uabl_attn_full_instance                                        *)
+(* Mission. Single-entry export surface for the nineteen BoundedSoftmax      *)
+(*   interface fields over the two-point (Fin2) world: the expf family on    *)
+(*   the Cauchy real carrier, three honest-interface facts, and the world    *)
+(*   data slots with their certificates, all named with the uabl_ prefix,    *)
+(*   plus two Id-face theorems discharged conditionally on a decidable       *)
+(*   order instance.                                                         *)
+(* Dependencies. Stdlib List and Extraction; upstream Set modules            *)
+(*   S01_BaseRing through S15_TailFEPUp, AttnDoeblin, UpReqConcFin2,         *)
+(*   UpReqConcB1, UpAblD1_expf_pack, UpReqSampling, fa53_compat_abs.         *)
+(* References. UpReqConcB1 for the unconditional absolute-value face;        *)
+(*   UpAblD1_expf_pack for the expf certificates; S07_RealSetoidExpLog for   *)
+(*   the Cauchy real carrier.                                                *)
+(* Constructivity. All conclusions live in Set; proofs are constructive,     *)
+(*   ending Defined; zero axioms, zero admits, no classical extensions.      *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" uabl_attn_full_instance.v *)
+(* ========================================================================= *)
 
 From Stdlib Require Import List.
 Import ListNotations.
 
-(* 单入口 Export 面：下游 Require Import uabl_attn_full_instance 一行， *)
-(* 即得下列全部名字空间与十九字段具名定义行。                          *)
+(* Single-entry Export face: one downstream Require Import line of this     *)
+(* module brings in every namespace below and all nineteen named fields.    *)
 Require Export S01_BaseRing.
 Require Export S02_CauchyComplete.
 Require Export S03_QExp.
@@ -30,12 +43,13 @@ Require Export UpReqConcB1.
 Require Export UpAblD1_expf_pack.
 Require Export UpReqSampling.
 
-
-(* 条件形实例化消解源文件（Part E 引用；本件内部 Require 零改） *)
+(* Source module for the conditional-form discharge (used in Section 5);    *)
+(* the Require lines of this file are kept unchanged.                       *)
 Require Import fa53_compat_abs.
 
 (* ============================================================ *)
-(* Part A：行1-6 expf 族（cauchy_real_exp 载体，五证书逐行具名）      *)
+(* Section 1: roster lines 1-6, the expf family on the          *)
+(*   Cauchy real_exp carrier, five certificates named in full.  *)
 (* ============================================================ *)
 
 Definition uabl_expf : Real -> Real := uabd1x_expf.
@@ -60,7 +74,9 @@ Definition uabl_expf_mono_le :
   := uabd1x_expf_mono_le.
 
 (* ============================================================ *)
-(* Part B：行7-9 诚实接口三件（具体层无条件供件，零 DO 前提）         *)
+(* Section 2: roster lines 7-9, three honest-interface facts    *)
+(*   supplied unconditionally at the concrete layer, with no    *)
+(*   decidable-order premise.                                   *)
 (* ============================================================ *)
 
 Definition uabl_bs_swap :
@@ -79,7 +95,8 @@ Definition uabl_bs_lpc :
   := real_lt_plus_compat_lt_le.
 
 (* ============================================================ *)
-(* Part C：行10-19 世界数据位＋证书（Fin2 世界，全部既有 cf2 直引）   *)
+(* Section 3: roster lines 10-19, world data slots with their   *)
+(*   certificates over the Fin2 world, all direct cf2 reuses.   *)
 (* ============================================================ *)
 
 Definition uabl_sumf (f : bool -> Real) : Real := cf2_sumf f.
@@ -105,13 +122,23 @@ Definition uabl_z_ub := cf2_z_ub.
 Definition uabl_sum_eq_list := cf2_sum_eq_list.
 
 (* ============================================================ *)
-(* Part D：单对象装箱注记——十九字段以 uabl_ 前缀具名行供给（上文 A-C 区），  *)
-(*   下游 Require 一行后经 Check/参数位逐行取用；不再另立嵌套装箱大对象，     *)
-(*   使每行语句面与其上游源文件逐字同面（零换面转换税）。                     *)
-
-(* Part E：Id 面条件形实例化消解件（(RI DO) 显式前提随件形态）              *)
-(*   任一未来装 DecidableOrder 的模型：Require 本件＋给 RI DO 两参，  *)
-(*   bs_abs/bs_lpc 两 Id 面槽即实例化消解，零证明体。 *)
+(* Section 4: single-object packing note. The nineteen fields   *)
+(*   are supplied as named uabl_-prefixed lines in Sections      *)
+(*   1-3 above; a consumer takes them one line at a time through *)
+(*   Check or argument positions, so no nested packed record is  *)
+(*   built and every statement stays byte-identical to its       *)
+(*   upstream source, with zero face-conversion overhead.        *)
+(*                                                              *)
+(* Section 5: Id-face conditional discharge. The two Id-face    *)
+(*   slots (bs_abs, bs_lpc) are stated with the decidable-order *)
+(*   premise carried explicitly. Any model equipped with a      *)
+(*   DecidableOrder instance takes this file plus the RI and DO *)
+(*   arguments and both slots discharge with no proof body. No  *)
+(*   global decidable-order instance is built here for the      *)
+(*   Cauchy real carrier; the value-layer slots bs_abs and      *)
+(*   bs_lpc are already supplied unconditionally in Section 2,  *)
+(*   and the Id-face forms stay conditional on an instance      *)
+(*   given by the consumer.                                     *)
 (* ============================================================ *)
 
 Section UablIdFaceDischarge.
@@ -120,24 +147,27 @@ Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 Context {DO : DecidableOrder RI}.
 
-Theorem uabl_bs_abs_id : forall a : R, le zero a -> Id (abs a) a.
+Theorem uabl_bs_abs_id :
+  forall a : S01_BaseRing.R, le zero a -> Id (abs a) a.
 Proof.
   intros a Ha.
   exact (@fa53_abs_ge_zero_id_dec RI DO a Ha).
-Qed.
+Defined.
 
 Theorem uabl_bs_lpc_id :
-  forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d).
+  forall a b c d : S01_BaseRing.R,
+    lt a b -> le c d -> lt (plus a c) (plus b d).
 Proof.
   intros a b c d Hab Hcd.
   exact (@fa53_lt_plus_compat_lt_le_dec RI DO a b c d Hab Hcd).
-Qed.
+Defined.
 
 End UablIdFaceDischarge.
 
 (* ============================================================ *)
-(* 证据段： Closed 判读＋提取检验（本件编译运行目录产出 .ml，        *)
-(*   魔数判读按工程规程执行）                                        *)
+(* Evidence: Print Assumptions readings for the Id-face         *)
+(*   theorems and the exported certificates, followed by        *)
+(*   Separate Extraction of the value layer.                    *)
 (* ============================================================ *)
 
 Print Assumptions uabl_bs_abs_id.

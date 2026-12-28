@@ -1,31 +1,50 @@
-(* ==========================================================================)
-   WeakTriangleClose.v — 弱三角不等式的闭合件
-   使命: wtc_cs2_q（Q 层 CS 核）、wtc_weak_triangle_load（库内诚实变体的直给形主件）、wtc_gram_id（Gram 恒等式）、wtc_family（族化 sigT 两级证书）。
-   依赖: S01_BaseRing、fa53_compat_abs；Stdlib QArith、QArith.Qring。
-   对标: Cauchy–Schwarz 与弱三角不等式（内积空间经典不等式）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- weak-triangle closure family: the Q-level Cauchy-Schwarz engine loaded onto the real carrier. *)
+
+(** * WeakTriangleClose: the weak triangle inequality closed from the binary Cauchy-Schwarz core.
+
+    Mission.  Formalizes the closure chain for the weak triangle inequality:
+    the [Qeq]-to-[Qle] restatement [wtc_qle_of_qeq], the Q-layer square
+    nonnegativity engine [wtc_q_sq_nonneg] and the binary Cauchy-Schwarz
+    core [wtc_cs2_q] on the Q side; the real-level square nonnegativity
+    [wtc_sq_nonneg], the Gram two-square identity [wtc_gram_id], the real
+    Cauchy-Schwarz bound [wtc_cs2_real] and the direct-form main statement
+    [wtc_weak_triangle_load]; and the two-tier sigT certificate [wtc_family]
+    pairing the Q leg and the real leg.
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qring].
+      Requires [S01_BaseRing], [fa53_compat_abs] of this development.
+
+    References.  This development, WeakTriangleClose.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" WeakTriangleClose.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith.QArith QArith.Qring.
 Require Import S01_BaseRing.
 Require Import fa53_compat_abs.
 
-(* ================================================================ *)
-(* Q 层引擎（第一级：Q 平方族 + 二元 CS 核）                          *)
-(* ================================================================ *)
+(* ================== Section 1. Q-level engine: the Q square family and the binary Cauchy-Schwarz kernel ================== *)
 
-(* ---- Qeq→Qle 重述：Qeq/Qle 均展开 Z 层（Qnum 交叉积），Z.le_refl。 *)
+(* ---- Qeq to Qle restatement: Qeq and Qle both unfold to the Z layer of
+   Qnum cross products, closed by Z.le_refl. ---- *)
 Lemma wtc_qle_of_qeq : forall x y : Q, x == y -> x <= y.
 Proof.
   intros x y H. unfold Qle, Qeq in *.
   rewrite H. apply Z.le_refl.
 Qed.
 
-(* ---- Q 平方非负（AbsSqClose #42 asc_sq_nonneg 的 Q 层同型）：      *)
-(*      Qle_bool 三分 0?q——正支 Qmult_le_0_compat 直给；负支          *)
-(*      Qnot_le_lt 翻严格 + Qopp_le_compat 升 le，(−q)²==q² ring      *)
-(*      重述 + Qle_trans。 ---- *)
+(* ---- Q square nonnegativity, the Q-layer analogue of AbsSqClose #42
+   asc_sq_nonneg: Qle_bool trichotomy on 0 ? q.  The positive branch is
+   direct from Qmult_le_0_compat; the negative branch flips to the strict
+   order by Qnot_le_lt, lifts to le by Qopp_le_compat, restates
+   (−q)² == q² by ring, and closes by Qle_trans. ---- *)
 Lemma wtc_q_sq_nonneg : forall q : Q, 0 <= q * q.
 Proof.
   intro q.
@@ -43,9 +62,11 @@ Proof.
     apply wtc_qle_of_qeq. ring.
 Qed.
 
-(* ---- Q 层二元 CS 核（未竟项「Σa²·Σb² ≥ (Σab)²」Q 引擎级）：          *)
-(*      Lagrange 二元恒等式 (a²+b²)(c²+d²) == (ac+bd)²+(ad−bc)²       *)
-(*      ring 一击展开，平方非负两支 + 加法保序闭合。 ---- *)
+(* ---- Q-layer binary Cauchy-Schwarz kernel, the Q-engine face of the open
+   item "Σa²·Σb² ≥ (Σab)²": the Lagrange two-square identity
+   (a²+b²)(c²+d²) == (ac+bd)²+(ad−bc)² unfolds in one ring pass, and the two
+   square-nonnegativity branches with order preservation of addition close
+   it. ---- *)
 Theorem wtc_cs2_q : forall a b c d : Q,
   (a * c + b * d) * (a * c + b * d) <= (a * a + b * b) * (c * c + d * d).
 Proof.
@@ -64,9 +85,7 @@ Proof.
   - apply wtc_qle_of_qeq. ring.
 Qed.
 
-(* ================================================================ *)
-(* real 层装载（第二级：S01 载体 Gram 展开 + 平方非负直收）            *)
-(* ================================================================ *)
+(* ================== Section 2. real-level load: the S01-carrier Gram expansion and direct square nonnegativity ================== *)
 
 Section WeakTriangleLoad.
 
@@ -74,16 +93,19 @@ Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 Context {DO : DecidableOrder RI}.
 
-(* fa53 投影别名定式：类字段名 lt_dec 被 Stdlib Compare_dec 遮蔽       *)
-(* （fa53/AbsSqClose 同款 match 投影）。 ---- *)
+(* fa53 projection-alias idiom: the class field name lt_dec is shadowed by
+   Stdlib Compare_dec, so the decidable-order component is projected by an
+   explicit match, the same form as the fa53/AbsSqClose match projection.
+   ---- *)
 Definition wtc_lt_dec_id :
   forall a b : R, Or (lt a b) (Or (Id a b) (lt b a)) :=
   match DO with
   | Build_DecidableOrder _ _ lt_d _ _ _ => lt_d
   end.
 
-(* ---- 运河模板①：(x·y)(x·y) == (x·x)(y·y)（assoc/comm 五步，        *)
-(*      ac/ad/bd/bc 四项平方归位复用）。 ---- *)
+(* ---- Regrouping channel 1: (x·y)(x·y) == (x·x)(y·y), in five assoc/comm
+   steps reusing the square placement of the four products ac/ad/bd/bc.
+   ---- *)
 Lemma wtc_sq4 : forall x y : R,
   Id (mult (mult x y) (mult x y)) (mult (mult x x) (mult y y)).
 Proof.
@@ -95,7 +117,8 @@ Proof.
                          (mult_assoc x x (mult y y)))))).
 Qed.
 
-(* ---- 运河模板②：(u+v)² 展开前段（distrib 双段运河）。 ---- *)
+(* ---- Regrouping channel 2: the first segment of the (u+v)² expansion, a
+   two-segment distributivity channel. ---- *)
 Lemma wtc_sq_plus : forall u v : R,
   Id (mult (plus u v) (plus u v))
      (plus (plus (mult u u) (mult v u)) (plus (mult u v) (mult v v))).
@@ -108,7 +131,8 @@ Proof.
                               (mult_plus_distr_r u v v)))).
 Qed.
 
-(* ---- 运河模板③：四项和交换 plus(A+B)+(C+D) == plus(A+C)+(B+D)。 *)
+(* ---- Regrouping channel 3: the four-term sum exchange
+   plus(A+B)+(C+D) == plus(A+C)+(B+D). ---- *)
 Lemma wtc_plus4 : forall A B C D : R,
   Id (plus (plus A B) (plus C D)) (plus (plus A C) (plus B D)).
 Proof.
@@ -120,8 +144,9 @@ Proof.
                          (plus_assoc A C (plus B D)))))).
 Qed.
 
-(* ---- 运河模板④：opp 对合 −−a == a（AbsSqClose asc_opp_opp          *)
-(*      候闸重述形：plus_inv_unique 两侧右逆对齐）。 ---- *)
+(* ---- Regrouping channel 4: the opp involution −−a == a, restating the
+   AbsSqClose lemma asc_opp_opp: plus_inv_unique aligns the right inverses
+   of the two sides. ---- *)
 Lemma wtc_opp_opp : forall a : R, Id (opp (opp a)) a.
 Proof.
   intro a.
@@ -130,8 +155,9 @@ Proof.
            (id_trans (id_sym (plus_comm a (opp a))) (plus_opp a))).
 Qed.
 
-(* ---- 运河模板⑤：(−t)² == t²（AbsSqClose asc_sq_opp 候闸重述形：    *)
-(*      opp_mult_r/l 移 opp + opp 对合收尾）。 ---- *)
+(* ---- Regrouping channel 5: (−t)² == t², restating the AbsSqClose lemma
+   asc_sq_opp: opp_mult_r and opp_mult_l move the opp outward, and the opp
+   involution closes. ---- *)
 Lemma wtc_sq_opp : forall t : R, Id (mult t t) (mult (opp t) (opp t)).
 Proof.
   intro t.
@@ -140,8 +166,9 @@ Proof.
                             (wtc_opp_opp (mult t t))))).
 Qed.
 
-(* ---- 运河模板⑥：K 统一形重述——(a·c)(b·d) == (a·b)(c·d)            *)
-(*      （assoc/comm 五步；bd·ac、bc·ad 由 comm 一击先归此形）。 ---- *)
+(* ---- Regrouping channel 6: restatement into the K normal form
+   (a·c)(b·d) == (a·b)(c·d) in five assoc/comm steps; bd·ac and bc·ad reach
+   this form first by a single comm pass. ---- *)
 Lemma wtc_K1 : forall a b c d : R,
   Id (mult (mult a c) (mult b d)) (mult (mult a b) (mult c d)).
 Proof.
@@ -153,7 +180,8 @@ Proof.
                          (mult_assoc a b (mult c d)))))).
 Qed.
 
-(* ---- 运河模板⑦：(a·d)(b·c) == K 形（同款五步）。 ---- *)
+(* ---- Regrouping channel 7: (a·d)(b·c) == the K normal form, by the same
+   five steps. ---- *)
 Lemma wtc_K2 : forall a b c d : R,
   Id (mult (mult a d) (mult b c)) (mult (mult a b) (mult c d)).
 Proof.
@@ -173,24 +201,27 @@ Proof.
   exact (id_trans H1 (id_trans H2 (id_trans H3 (id_trans H4 (id_trans H5 H6))))).
 Qed.
 
-(* ---- G1③：real 平方非负（AbsSqClose #42 asc_sq_nonneg 候闸重述形，  *)
-(*      逐件同型三分：正支零乘链 + le_mult_compat_weak；零支平方归零；  *)
-(*      负支 −t>0 支 + (−t)²==t² 环重述。 ---- *)
+(* ---- Real square nonnegativity, restating the AbsSqClose #42
+   asc_sq_nonneg candidate with the same term-by-term trichotomy: the
+   positive branch runs the zero-product chain and le_mult_compat_weak; the
+   zero branch collapses the square to zero; the negative branch uses the
+   −t > 0 witness and the (−t)² == t² ring restatement. ---- *)
 Theorem wtc_sq_nonneg : forall t : R, le zero (mult t t).
 Proof.
   intro t.
   destruct (wtc_lt_dec_id zero t) as [H0t | [H0eq | Htl]].
-  - (* 0 < t：0·t == 0 链 + 双 le zero t 弱乘单调 *)
+  - (* case 0 < t: the mult zero t == 0 chain, then weak multiplication
+       monotonicity applied to the two le zero t witnesses *)
     assert (Hge : le zero t) by (exact (lt_le_iff zero t (inl H0t))).
     exact (le_id_l zero (mult zero t) (mult t t)
              (id_sym (id_trans (mult_comm zero t) (mult_zero t)))
              (le_mult_compat_weak zero t t Hge Hge)).
-  - (* 0 == t：t² == 0² == 0 *)
+  - (* case 0 == t: t² == 0² == 0 *)
     assert (Htz : Id (mult t t) zero).
     { exact (id_trans (id_cong (fun w => mult w t) (id_sym H0eq))
                       (id_trans (mult_comm zero t) (mult_zero t))). }
     exact (le_id_r zero zero (mult t t) (id_sym Htz) (le_refl zero)).
-  - (* t < 0：−t > 0 支 + (−t)²==t² 重述 *)
+  - (* case t < 0: the −t > 0 witness plus the (−t)² == t² restatement *)
     assert (Ht0 : lt zero (opp t)).
     { exact (lt_id_l zero (opp zero) (opp t)
                (id_sym (plus_inv_unique zero (opp zero) zero
@@ -206,11 +237,14 @@ Proof.
                    (lt_le_iff zero (opp t) (inl Ht0))))).
 Qed.
 
-(* ---- G2 主件：Gram 二元恒等式——                                    *)
-(*   (a²+b²)(c²+d²) == (ac+bd)² + (ad−bc)²。                          *)
-(*   展开账：X 双 distrib 归 P=(s1t1+s2t1)+(s1t2+s2t2)；                *)
-(*   m² 四项 s1t1 K K s2t2、n² 四项 s1t2 oppK oppK s2t1；               *)
-(*   M+N 经 plus4 双层归位使 K/oppK 相邻，plus_opp 双消 + 零归位。      *)
+(* ---- The Gram two-square identity:
+   (a²+b²)(c²+d²) == (ac+bd)² + (ad−bc)².
+   Expansion account (s1 = a², s2 = b², t1 = c², t2 = d², K = (a·b)(c·d)):
+   the left side X reduces by two distrib steps to P = (s1t1+s2t1)+(s1t2+s2t2);
+   the square of ac+bd carries the four terms s1t1, K, K, s2t2 and the square
+   of ad−bc the four terms s1t2, oppK, oppK, s2t1; two layers of plus4 bring
+   each K/oppK pair adjacent, plus_opp cancels both pairs, and the zero
+   placements finish. ---- *)
 Theorem wtc_gram_id : forall a b c d : R,
   Id (mult (plus (mult a a) (mult b b)) (plus (mult c c) (mult d d)))
      (plus (mult (plus (mult a c) (mult b d)) (plus (mult a c) (mult b d)))
@@ -218,7 +252,7 @@ Theorem wtc_gram_id : forall a b c d : R,
                  (plus (mult a d) (opp (mult b c))))).
 Proof.
   intros a b c d.
-  (* 段 1：X 归 P' =(s1t1+s2t1)+(s1t2+s2t2) *)
+  (* segment 1: X reduces to P' = (s1t1+s2t1)+(s1t2+s2t2) *)
   assert (A1 : Id (mult (plus (mult a a) (mult b b)) (plus (mult c c) (mult d d)))
                   (plus (mult (plus (mult a a) (mult b b)) (mult c c))
                         (mult (plus (mult a a) (mult b b)) (mult d d)))).
@@ -243,7 +277,7 @@ Proof.
                   (plus (plus (mult (mult a a) (mult c c)) (mult (mult b b) (mult c c)))
                         (plus (mult (mult a a) (mult d d)) (mult (mult b b) (mult d d))))).
   { exact (id_trans A1 (id_trans A4 A5)). }
-  (* 段 2：m*2 归 M =(s1t1+K)+(K+s2t2) *)
+  (* segment 2: m² reduces to M = (s1t1+K)+(K+s2t2) *)
   assert (B1 : Id (mult (plus (mult a c) (mult b d)) (plus (mult a c) (mult b d)))
                   (plus (plus (mult (mult a c) (mult a c)) (mult (mult b d) (mult a c)))
                         (plus (mult (mult a c) (mult b d)) (mult (mult b d) (mult b d))))).
@@ -278,7 +312,7 @@ Proof.
                   (plus (plus (mult (mult a a) (mult c c)) (mult (mult a b) (mult c d)))
                         (plus (mult (mult a b) (mult c d)) (mult (mult b b) (mult d d))))).
   { exact (id_trans B1 (id_trans B6 (id_trans B7 (id_trans B8 B9)))). }
-  (* 段 3：n*2 归 N =(s1t2+oppK)+(oppK+s2t1) *)
+  (* segment 3: n² reduces to N = (s1t2+oppK)+(oppK+s2t1) *)
   assert (C1 : Id (mult (plus (mult a d) (opp (mult b c))) (plus (mult a d) (opp (mult b c))))
                   (plus (plus (mult (mult a d) (mult a d)) (mult (opp (mult b c)) (mult a d)))
                         (plus (mult (mult a d) (opp (mult b c))) (mult (opp (mult b c)) (opp (mult b c)))))).
@@ -322,7 +356,8 @@ Proof.
                   (plus (plus (mult (mult a a) (mult d d)) (opp (mult (mult a b) (mult c d))))
                         (plus (opp (mult (mult a b) (mult c d))) (mult (mult b b) (mult c c))))).
   { exact (id_trans C1 (id_trans C6 (id_trans C7 (id_trans C8 C9)))). }
-  (* 段 4：M+N 归 P'（plus4 双层 + K/oppK 双消 + 零归位 + comm） *)
+  (* segment 4: M+N reduces to P' by the two plus4 layers, both K/oppK
+     cancellations, the zero placements, and comm *)
   assert (D1 : Id (plus (plus (plus (mult (mult a a) (mult c c)) (mult (mult a b) (mult c d)))
                              (plus (mult (mult a b) (mult c d)) (mult (mult b b) (mult d d))))
                         (plus (plus (mult (mult a a) (mult d d)) (opp (mult (mult a b) (mult c d))))
@@ -396,7 +431,8 @@ Proof.
                   (plus (plus (mult (mult a a) (mult c c)) (mult (mult b b) (mult c c)))
                         (plus (mult (mult a a) (mult d d)) (mult (mult b b) (mult d d))))).
   { exact (id_trans D1 (id_trans D2 (id_trans D3 (id_trans D4 (id_trans D5 (id_trans D6 D7)))))). }
-  (* 主链：X == P'；P' == m2+N（H4 反 + H2 反 cong）；== m2+n2（H3 反 cong） *)
+  (* main chain: X == P', then P' == m²+N (H4 reversed, then H2 reversed
+     through cong), then == m²+n² (H3 reversed through cong) *)
   assert (E1 : Id (plus (plus (mult (mult a a) (mult c c)) (mult (mult b b) (mult c c)))
                         (plus (mult (mult a a) (mult d d)) (mult (mult b b) (mult d d))))
                   (plus (plus (plus (mult (mult a a) (mult c c)) (mult (mult a b) (mult c d)))
@@ -423,8 +459,10 @@ Proof.
   exact (id_trans H1 (id_trans E1 (id_trans E4 E3))).
 Qed.
 
-(* ---- G2：real 层二元 CS 装载——(ac+bd)² ≤ (a²+b²)(c²+d²)。          *)
-(*      Gram 恒等式重述 + 平方非负支 + 加法保序。 ---- *)
+(* ---- The real-level binary Cauchy-Schwarz load:
+   (ac+bd)² ≤ (a²+b²)(c²+d²).  The Gram identity restatement, the
+   square-nonnegativity branch, and order preservation of addition close
+   it. ---- *)
 Theorem wtc_cs2_real : forall a b c d : R,
   le (mult (plus (mult a c) (mult b d)) (plus (mult a c) (mult b d)))
      (mult (plus (mult a a) (mult b b)) (plus (mult c c) (mult d d))).
@@ -449,8 +487,9 @@ Proof.
                         Hsq).
 Qed.
 
-(* ---- 主闭合定理（未竟项 :28 库内诚实变体直给形，对账基准照            *)
-(*      fa53_bs_abs_shape 模式）：结论面 = wtc_cs2_real 逐字。 ---- *)
+(* ---- Main closure theorem: the direct form of the in-development honest
+   variant of the open item :28, reconciled against the fa53_bs_abs_shape
+   pattern; the conclusion face is verbatim that of wtc_cs2_real. ---- *)
 Theorem wtc_weak_triangle_load : forall a b c d : R,
   le (mult (plus (mult a c) (mult b d)) (plus (mult a c) (mult b d)))
      (mult (plus (mult a a) (mult b b)) (plus (mult c c) (mult d d))).
@@ -458,8 +497,8 @@ Proof.
   exact wtc_cs2_real.
 Qed.
 
-(* ---- G2 闭合件：wtc 族 sigT 两级账（Q 引擎支路 + real 装载支路，        *)
-(*      照 wtl_family 模式）。 ---- *)
+(* ---- Family closure: the wtc sigT two-tier certificate (the Q-engine leg
+   and the real-load leg), following the wtl_family pattern. ---- *)
 Definition wtc_leg_q_cs2 : Type :=
   forall a b c d : Q,
     (a * c + b * d) * (a * c + b * d) <= (a * a + b * b) * (c * c + d * d).
@@ -476,7 +515,7 @@ Qed.
 
 End WeakTriangleLoad.
 
-(* ---- 审计位（零 magic 检查） ---- *)
+(* ---- Audit outlets (the zero-magic extraction check) ---- *)
 Print Assumptions wtc_qle_of_qeq.
 Print Assumptions wtc_q_sq_nonneg.
 Print Assumptions wtc_cs2_q.

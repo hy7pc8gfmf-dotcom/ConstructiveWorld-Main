@@ -1,50 +1,57 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。 *)
-(* ============================================================ *)
-(* Paper1Ablation.v —— 位 CZD11（组 E-STAGING-CZD11）        *)
-(* 论文1《构造性ML对齐统一形式化》可消融 C 类槽施工              *)
-(*                                                              *)
-(* 前缀 pa1_（防撞 grep）；基座 ConstructiveWorld_vo_901（268）  *)
-(*                                                              *)
-(* 槽1 pa1_grpo_unit_moment_pop：论文 §10.2 第1项(c) 开口        *)
-(*     「单位矩全装配 (1/G)·Σ(A_i/σ)² == 1」population 形。      *)
-(*     库内 UpGRPO.real_grpo_standardized_unit_moment 为未归一形 *)
-(*     Σ(A_i/σ)²==1；论文表2 自认 population 形未装配。本件装配： *)
-(*     使用 real_list_sum_g_linear/ext、real_mult_exchange、     *)
-(*     real_inv_pos_correct，零新增接口前提。                    *)
-(* 槽2 pa1_dpo_reward_relative_exact：论文 §9.2 开口清单         *)
-(*     「DPO 相对精确 5.5/5.6 尚未有 Real 层版本」之 5.6 对偶：   *)
-(*     π★ 处隐式奖励差分 == 真实奖励差分。使用 S08 的 5.9 件     *)
-(*     real_dpo_reward_recovers_up_to_baseline（已证 Closed）。  *)
-(* 槽3 pa1_raw_second_moment_decomp：论文 §9.2 阻碍分析          *)
-(*     「GRPO 方差族 7.4/7.5 尚未有 Real 层版本」之 7.4 恒等对偶：*)
-(*     Σ r_i² == Σ A_i² + G·μ²（未归一中心二阶矩分解；A 为组内   *)
-(*     中心化优势）。使用 S08 real_grpo_advantage_zero_mean +    *)
-(*     real_list_sum_g_linear/add/const。                        *)
-(*                                                              *)
-(* 红线：纯构造性零公理、Set 层零 Prop 泄露、全 Qed 非平凡真证。 *)
-(* 验收：G1 禁词0 / G2 EXIT=0 / Print Assumptions 全 Closed。    *)
-(* ============================================================ *)
+(* Paper1Ablation.v - ablation C-slot construction bit CZD11 (group
+   E-STAGING-CZD11) of paper 1 "Constructive ML Alignment: A Unified
+   Formalization" (standalone module; zero edits to the source tree).
+   pa1_ prefix guards name collisions; base ConstructiveWorld_vo_901 (268).
+   Mission.  Formalize the properties stated by the five theorem/lemma
+     declaration faces: three Real-layer paper openings, zero added
+     interface premises.  Slot 1 pa1_grpo_unit_moment_pop (paper sec. 10.2
+     item 1c): population-form unit moment (1/G) * sum (A_i/sigma)^2 == 1;
+     the in-tree UpGRPO.real_grpo_standardized_unit_moment is the
+     unnormalized form; assembled via real_list_sum_g_linear/ext,
+     real_mult_exchange, real_inv_pos_correct.  Slot 2
+     pa1_dpo_reward_relative_exact (sec. 9.2 opening 5.6 dual): at pi-star
+     the implicit reward difference equals the true reward difference,
+     via S08 real_dpo_reward_recovers_up_to_baseline (proved, Closed).
+     Slot 3 pa1_raw_second_moment_decomp (sec. 9.2 obstruction 7.4 dual):
+     sum r_i^2 == sum A_i^2 + G*mu^2 (unnormalized central second moment;
+     A the within-group centered advantage), via S08
+     real_grpo_advantage_zero_mean + real_list_sum_g_linear/add/const.
+   Dependencies.  Stdlib List; tree modules S08_RealMainlineDPO, S03_QExp,
+     S09_EntropyReal, S07_RealSetoidExpLog, S02_CauchyComplete,
+     S01_BaseRing (read-only; import face exactly the source face, no
+     added imports -- guards against mixed-generation .vo hazards).
+   References.  The five declaration faces: pa1_opp_eq_compat (src line
+     35), pa1_mult_exchange (71), pa1_grpo_unit_moment_pop (117),
+     pa1_raw_second_moment_decomp (201), pa1_dpo_reward_relative_exact (389).
+   Constructivity.  axiom-free by construction: purely constructive Set-
+     layer statements, zero Prop leakage, all Qed-closed nontrivial; the
+     trailing Print Assumptions census attests zero-assumption closure.
+   Build.  rocq c -native-compiler no -q -Q . "" (Rocq 9.1 toolchain).
+*)
 
 From Stdlib Require Import List.
 Require Import S08_RealMainlineDPO S03_QExp S09_EntropyReal
                S07_RealSetoidExpLog S02_CauchyComplete S01_BaseRing.
 
-(* ############ 第0件：opp 的等式兼容（槽2 装配基元） ############ *)
-(* 库内缺 real_opp 等式兼容件（仅有序兼容 opp_le_compat）；        *)
-(* 本件以 plus_opp/plus_zero/assoc 纯代数链自证，不触 Q 层逐点。   *)
+(* ############ Piece 0: equality compatibility of opp (slot-2
+   assembly primitive) ############ *)
+(* The tree lacks a real_opp equality-compatibility piece (only the
+   order-facing opp_le_compat exists); this file self-proves it by a
+   pure algebra chain over plus_opp/plus_zero/assoc, never touching the
+   Q layer pointwise. *)
 Lemma pa1_opp_eq_compat : forall a b : Real,
   real_eq a b -> real_eq (real_opp a) (real_opp b).
 Proof.
   intros a b Hab.
   apply (real_eq_trans _ (real_plus (real_opp a) (real_plus b (real_opp b))) _).
-  - (* opp a == opp a + (b + opp b)：右端括号项 == 0 *)
+  - (* opp a == opp a + (b + opp b): the bracketed right summand == 0 *)
     apply (real_eq_trans _ (real_plus (real_opp a) real_zero) _).
     + apply (real_eq_sym _ _ (real_plus_zero (real_opp a))).
     + apply (RealSetoid.real_eq_plus_compat (real_opp a) real_zero
                (real_opp a) (real_plus b (real_opp b))
                (real_eq_refl (real_opp a))
                (real_eq_sym _ _ (real_plus_opp b))).
-  - (* opp a + (b + opp b) == opp b：(opp a + b) 项换 a、(opp a + a) 项归零 *)
+  - (* opp a + (b + opp b) == opp b: swap a into the (opp a + b) term, zero the (opp a + a) term *)
     apply (real_eq_trans _ (real_plus (real_plus (real_opp a) b) (real_opp b)) _).
     + apply real_plus_assoc.
     + apply (real_eq_trans _ (real_plus (real_plus (real_opp a) a) (real_opp b)) _).
@@ -65,9 +72,11 @@ Proof.
            ++ apply real_plus_zero.
 Qed.
 
-(* ############ 第0.5件：乘法四因子交换（自足内联，卸 UpGRPO 依赖） ############ *)
-(* 与 UpGRPO.real_mult_exchange 同构；为使本稿只依赖 czc10 +2 件集，   *)
-(* 以 monolith/S02 基元代数自证内联。 *)
+(* ############ Piece 0.5: four-factor multiplication exchange
+   (self-contained inline, dropping the UpGRPO dependency) ############ *)
+(* Isomorphic to UpGRPO.real_mult_exchange; so that this draft rides
+   only the czc10+2 piece set, it is inlined and self-proven by the
+   monolith/S02 base algebra. *)
 Lemma pa1_mult_exchange : forall a b c d : Real,
   real_eq (real_mult (real_mult a c) (real_mult b d))
           (real_mult (real_mult a b) (real_mult c d)).
@@ -95,7 +104,7 @@ Proof.
         (real_mult_assoc a b (real_mult c d))).
 Qed.
 
-(* ############ 槽1 + 槽3：GRPO population 单位矩 与 7.4 恒等对偶 ############ *)
+(* ############ Slot 1 + Slot 3: GRPO population unit moment and the 7.4 identity dual ############ *)
 Section PA1Grpo.
 
 Variable Grp : Set.
@@ -111,9 +120,11 @@ Let A (i : Grp) : Real := real_plus (reward_grp i) (real_opp mean).
 Let Var : Real :=
   real_list_sum_g Grp (fun i : Grp => real_mult (A i) (A i)) grp_enum.
 
-(* ---------- 槽1 主定理：population 形单位矩 ---------- *)
-(* 前提面诚实最小化：σ 与 σ²==invG·Var 显式给出（σ 的存在性由    *)
-(* AttnSqrt real_sqrt_exists 一族另供给；此处只装配单位矩本身）。 *)
+(* ---------- Slot 1 main theorem: population-form unit moment ---------- *)
+(* Honest-minimal premise face: sigma and sigma^2 == invG*Var are given
+   explicitly (the existence of sigma is supplied elsewhere by the
+   AttnSqrt real_sqrt_exists family; only the unit moment itself is
+   assembled here). *)
 Theorem pa1_grpo_unit_moment_pop :
   forall (sig : Real) (Hsig : real_lt real_zero sig)
          (Hsq : real_eq (real_mult sig sig) (real_mult invG Var)),
@@ -128,7 +139,7 @@ Theorem pa1_grpo_unit_moment_pop :
 Proof.
   intros sig Hsig Hsq.
   set (u := real_inv_pos sig Hsig).
-  (* 步A：和内逐项交换 + 线性提取，Σ((A·u)·(A·u)) == (u·u)·Var *)
+  (* Step A: per-term exchange inside the sum + linear pull-out, sum((A*u)*(A*u)) == (u*u)*Var *)
   assert (Hsum : real_eq
            (real_list_sum_g Grp
               (fun i : Grp =>
@@ -152,7 +163,7 @@ Proof.
           intro i. apply real_mult_comm.
         * apply real_list_sum_g_linear.
       + apply real_eq_refl. }
-  (* 步B：标量恒等 invG·((u·u)·Var) == 1（Hsq 吸收 + inv 正确性） *)
+  (* Step B: scalar identity invG*((u*u)*Var) == 1 (Hsq absorption + inv correctness) *)
   assert (Hscal : real_eq
            (real_mult invG (real_mult (real_mult u u) Var)) real_one).
   { apply (real_eq_trans _ (real_mult (real_mult (real_mult u u) invG) Var) _).
@@ -183,7 +194,7 @@ Proof.
                          (real_inv_pos_correct sig Hsig)
                          (real_inv_pos_correct sig Hsig)).
              ++ apply real_mult_one. }
-  (* 主链：invG·Σ == invG·((u·u)·Var) == 1 *)
+  (* Main chain: invG*sum == invG*((u*u)*Var) == 1 *)
   apply (real_eq_trans _ (real_mult invG (real_mult (real_mult u u) Var)) _).
   - apply (RealSetoid.real_eq_mult_compat invG
              (real_list_sum_g Grp
@@ -194,17 +205,20 @@ Proof.
   - exact Hscal.
 Qed.
 
-(* ---------- 槽3 主定理：7.4 恒等 Real 对偶（未归一形） ---------- *)
-(* Σ r_i² == Σ A_i² + G·μ²；G := 组大小，μ := 组均值，A := r − μ。 *)
-(* 装配：逐点平方展开（distrib_r + distrib）+ 求和三分 +          *)
-(*       零均值（使用 S08 real_grpo_advantage_zero_mean）+ 常数和。 *)
+(* ---------- Slot 3 main theorem: Real dual of the 7.4 identity
+   (unnormalized form) ---------- *)
+(* sum r_i^2 == sum A_i^2 + G*mu^2; G := group size, mu := group mean,
+   A := r - mu. *)
+(* Assembly: pointwise square expansion (distrib_r + distrib) + sum
+   three-way split + zero mean (uses S08 real_grpo_advantage_zero_mean)
+   + constant sum. *)
 Theorem pa1_raw_second_moment_decomp :
   real_eq
     (real_list_sum_g Grp
        (fun i : Grp => real_mult (reward_grp i) (reward_grp i)) grp_enum)
     (real_plus Var (real_mult sizeR (real_mult mean mean))).
 Proof.
-  (* 零均值：Σ A == 0（S08 主定理件 + mult_one 运送） *)
+  (* Zero mean: sum A == 0 (S08 main-theorem piece + mult_one transport) *)
   assert (Hz : real_eq (real_list_sum_g Grp A grp_enum) real_zero).
   { pose proof (S08_RealMainlineDPO.real_grpo_advantage_zero_mean
                   Grp grp_enum real_size_pos reward_grp real_one) as Hz1.
@@ -213,7 +227,7 @@ Proof.
     - apply real_list_sum_g_ext.
       intro i. apply (real_eq_sym _ _ (real_mult_one (A i))).
     - exact Hz1. }
-  (* 左标量缩放和：Σ(c·A) == c·ΣA == c·0 == 0 *)
+  (* Left-scaled sum: sum(c*A) == c*sum A == c*0 == 0 *)
   assert (Hzl : forall c : Real,
            real_eq
              (real_list_sum_g Grp
@@ -225,7 +239,7 @@ Proof.
       + apply (RealSetoid.real_eq_mult_compat c (real_list_sum_g Grp A grp_enum)
                  c real_zero (real_eq_refl c) Hz).
       + apply real_mult_zero. }
-  (* 右标量缩放和：Σ(A·c) == Σ(c·A) == 0 *)
+  (* Right-scaled sum: sum(A*c) == sum(c*A) == 0 *)
   assert (Hzr : forall c : Real,
            real_eq
              (real_list_sum_g Grp
@@ -236,7 +250,7 @@ Proof.
     - apply real_list_sum_g_ext.
       intro i. apply real_mult_comm.
     - apply Hzl. }
-  (* 逐点：r·r == (A·A + A·mean) + (mean·A + mean·mean) *)
+  (* Pointwise: r*r == (A*A + A*mean) + (mean*A + mean*mean) *)
   assert (Hpt : forall i : Grp,
            real_eq (real_mult (reward_grp i) (reward_grp i))
                    (real_plus (real_plus (real_mult (A i) (A i))
@@ -244,7 +258,7 @@ Proof.
                               (real_plus (real_mult mean (A i))
                                          (real_mult mean mean)))).
   { intro i.
-    (* r == A + mean（中心化恒等：r == (r − mean) + mean） *)
+    (* r == A + mean (centering identity: r == (r - mean) + mean) *)
     assert (Hra : real_eq (reward_grp i) (real_plus (A i) mean)).
     { apply (real_eq_trans _ (real_plus (reward_grp i) real_zero) _).
       - apply (real_eq_sym _ _ (real_plus_zero (reward_grp i))).
@@ -257,7 +271,7 @@ Proof.
           * apply (real_eq_sym _ _ (real_plus_opp mean)).
           * apply (real_plus_comm mean (real_opp mean)).
         + apply real_plus_assoc. }
-    (* 平方展开：r·r == (A+mean)·(A+mean) == A·(A+mean) + mean·(A+mean) *)
+    (* Square expansion: r*r == (A+mean)*(A+mean) == A*(A+mean) + mean*(A+mean) *)
     apply (real_eq_trans _
       (real_mult (real_plus (A i) mean) (real_plus (A i) mean)) _).
     - apply (RealSetoid.real_eq_mult_compat (reward_grp i) (reward_grp i)
@@ -273,7 +287,7 @@ Proof.
                  (real_plus (real_mult mean (A i)) (real_mult mean mean))
                  (real_distrib (A i) (A i) mean)
                  (real_distrib mean (A i) mean)). }
-  (* 求和三分：Σ r² == (ΣX + ΣY) + (ΣZ + ΣW)，X=A² Y=A·mean Z=mean·A W=mean² *)
+  (* Sum three-way split: sum r^2 == (sumX + sumY) + (sumZ + sumW), X=A^2 Y=A*mean Z=mean*A W=mean^2 *)
   apply (real_eq_trans _
     (real_list_sum_g Grp
        (fun i : Grp =>
@@ -329,7 +343,7 @@ Proof.
               (real_list_sum_g_add Grp
                  (fun i : Grp => real_mult mean (A i))
                  (fun i : Grp => real_mult mean mean) grp_enum))).
-    + (* 零项消去 + 常数项：== Var + G·mean² *)
+      + (* zero-term elimination + constant term: == Var + G*mean^2 *)
       apply (real_eq_trans _
         (real_plus (real_plus Var real_zero)
                    (real_plus real_zero
@@ -373,7 +387,7 @@ Qed.
 
 End PA1Grpo.
 
-(* ############ 槽2：DPO 相对精确 5.6 Real 对偶 ############ *)
+(* ############ Slot 2: DPO relative exactness 5.6 Real dual ############ *)
 Section PA1Dpo.
 
 Variable S : Type.
@@ -385,7 +399,7 @@ Variable pi_ref_pos : forall s : S, real_lt real_zero (pi_ref s).
 Variable Z_align : Real.
 Variable Z_align_pos : real_lt real_zero Z_align.
 
-(* 论文 5.6：π★ 处隐式奖励差分 == 真实奖励差分（基线 β·log Z 对消）。 *)
+(* Paper 5.6: at pi-star the implicit reward difference equals the true reward difference (the baseline beta*log Z cancels). *)
 Theorem pa1_dpo_reward_relative_exact : forall s_w s_l : S,
   real_eq
     (real_plus
@@ -416,7 +430,7 @@ Proof.
                (real_pi_star S reward beta beta_pos pi_ref Z_align Z_align_pos)
                (real_pi_star_pos S reward beta beta_pos pi_ref pi_ref_pos
                   Z_align Z_align_pos) s_l) in *.
-  (* Hw : uw == r_w − M；Hl : ul == r_l − M *)
+  (* Hw : uw == r_w - M; Hl : ul == r_l - M *)
   apply (real_eq_trans _
     (real_plus (real_plus (reward s_w) (real_opp M))
                (real_opp (real_plus (reward s_l) (real_opp M)))) _).
@@ -426,7 +440,7 @@ Proof.
              (real_opp (real_plus (reward s_l) (real_opp M)))
              Hw (pa1_opp_eq_compat ul
                    (real_plus (reward s_l) (real_opp M)) Hl)).
-  - (* (r_w − M) + opp(r_l − M) == r_w − r_l：基线 M 对消 *)
+    - (* (r_w - M) + opp(r_l - M) == r_w - r_l: the baseline M cancels *)
     apply (real_eq_trans _
       (real_plus (real_plus (reward s_w) (real_opp M))
                  (real_plus (real_opp (reward s_l)) (real_opp (real_opp M)))) _).
@@ -442,7 +456,7 @@ Proof.
                               (real_opp (reward s_l)))
                    (real_opp (real_opp M))) _).
       * apply real_plus_assoc.
-      * (* ((r_w − M) + opp r_l) + opp(opp M) == r_w + opp r_l *)
+        * (* ((r_w - M) + opp r_l) + opp(opp M) == r_w + opp r_l *)
         apply (real_eq_trans _
           (real_plus (real_plus (reward s_w)
                                 (real_plus (real_opp (reward s_l)) (real_opp M)))
@@ -467,7 +481,7 @@ Proof.
                           (real_eq_refl (reward s_w))
                           (real_plus_comm (real_opp M) (real_opp (reward s_l)))))
                     (real_eq_refl (real_opp (real_opp M)))).
-        -- (* r_w + (opp r_l − M) + opp(opp M) == r_w + opp r_l *)
+           -- (* r_w + (opp r_l - M) + opp(opp M) == r_w + opp r_l *)
            apply (real_eq_trans _
              (real_plus (reward s_w)
                         (real_plus (real_opp (reward s_l))
@@ -515,7 +529,7 @@ Qed.
 
 End PA1Dpo.
 
-(* ############ 验收：Print Assumptions（G4 口径） ############ *)
+(* ############ Acceptance census: Print Assumptions (G4 caliber) ############ *)
 Print Assumptions pa1_opp_eq_compat.
 Print Assumptions pa1_grpo_unit_moment_pop.
 Print Assumptions pa1_raw_second_moment_decomp.

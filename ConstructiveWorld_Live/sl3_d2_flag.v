@@ -1,29 +1,34 @@
-(* ================================================================= *)
-(* sl3_d2_flag.v - SL3 debt D-SL3-2: the n >= 3 finite flag.           *)
-(* Mission.: Z-exact direct-ratio finite flag over the kernel-sum      *)
-(*   table A_{n,j} (piu_zz_Aj), parameterized by the sigma slot s.     *)
-(*   The in-tree flag piu_zz_n2c_finite_le17_flag (n2c:129-132)        *)
-(*   stalls under vm_compute at n = 3 on the unary zz_Tnat products    *)
-(*   (n2c:150-156); this unit recasts the flag over a Z-domain         *)
-(*   binary carrier (sl3_binomZ / sl3_Tbin / sl3_coef_bin /            *)
-(*   sl3_term_bin / sl3_aj_bin), proves the carrier agreement chain    *)
-(*   against piu_zz_Aj, welds the binary flag to the PROVEN tree       *)
-(*   spec piu_zz_n2c_finite_le17_spec (n2c:135-148), and lands the     *)
-(*   discharged s = 17 composite sl3_aj_flag_spec_at_17.               *)
-(* Faces. Born (SL3 slot draft section 1.2, verbatim, unproven):       *)
-(*   sl3_aj_finite_flag_body, sl3_aj_finite_flag_spec.  Proven here:   *)
-(*   the carrier agreement chain, the Qle_bool congruence pair, the    *)
-(*   flag welds, sl3_aj_flag_spec_at_17, n = 1,2 certificates.         *)
-(* Dependencies.: S02_CauchyComplete; piu_zz_gauss_pair;               *)
-(*   piu_zz_kernel_sum; piu_zz_n2c_sigma_assembly (proven spec).       *)
-(* Constructivity.: all statements Set-carried; zero new Prop          *)
-(*   surface; zero axioms, zero admitted proofs; exact Q order test    *)
-(*   over Z-domain binary arithmetic; Qred per fold step.              *)
-(* Build.: coqc -native-compiler no -q -Q ConstructiveWorld_Live ""    *)
-(*   -Q sl3_sbx/_d2out "" sl3_d2_flag.v (Rocq 9.3.0).                  *)
-(* ================================================================= *)
+(* ========================================================================= *)
+(* Module  : sl3_d2_flag                                                     *)
+(* Mission. The finite flag |A_{n,j}| <= 2^{s*n} over the kernel-sum table   *)
+(*   A_{n,j} (piu_zz_Aj), specialized by the exponent s: the body face is  *)
+(*   the decidable Qle_bool conjunction over zz_seq (3n+1); a true flag      *)
+(*   discharges the bound pointwise.  The landed unary-nat binomial products *)
+(*   stall from depth n = 3 on; this unit recasts them over a binary Z       *)
+(*   carrier (sl3_binomZ/sl3_Tbin/sl3_coef_bin/sl3_term_bin/sl3_aj_bin),     *)
+(*   proves the carrier agreement chain against piu_zz_Aj in qeqT, and ties  *)
+(*   the binary flag to the landed spec piu_zz_finite_le17_spec, landing the *)
+(*   s = 17 composite sl3_aj_flag_spec_at_17 with n = 1, 2 certificates.     *)
+(* Dependencies. S02_CauchyComplete (QleT' :201); piu_zz_gauss_pair (qeqT    *)
+(*   :90, intro/refl/sym/trans/mul_r); piu_zz_kernel_sum (binomP :213,       *)
+(*   zz_seq :291, piu_zz_T :265, zz_coef :583, zz_big :589, zz_term :593,    *)
+(*   zz_terms :605, piu_zz_Aj :609, zz_Qsum :683, piu_zz_Aj_rational         *)
+(*   :1031); piu_zz_n2c_sigma_assembly (piu_zz_finite_le17_flag :91,         *)
+(*   piu_zz_finite_le17_spec :97); stdlib QArith/ZArith/Arith/Lia/List/Qabs  *)
+(*   /Qring.                                                                 *)
+(* References. Zeilberger-Zudilin multiple sum for A_{n,j}; landed modules   *)
+(*   piu_zz_kernel_sum and piu_zz_n2c_sigma_assembly.                        *)
+(* Constructivity. Every conclusion face is Set-carried: flag bodies are     *)
+(*   boolean, spec and agreement faces conclude in QleT'/qeqT (decidable     *)
+(*   boolean identities); the obligation face sl3_aj_finite_flag_spec keeps  *)
+(*   its certificate and range premises as decidable premise faces (the   *)
+(*   piu_zz_finite_le17_spec shape); plain-eq faces (agreement chain,        *)
+(*   Qle_bool congruence, flag ties, pins) are computational bridges over    *)
+(*   bool/Z; vm_compute confined to concrete numeric pins; all declarations  *)
+(*   close Defined; zero axioms, zero classical logic, zero admits.          *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" sl3_d2_flag.v      *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith ZArith Arith Lia List QArith.Qabs Qring.
-From Stdlib Require Import Morphisms Setoid.
 Import ListNotations.
 Require Import S02_CauchyComplete.
 Require Import piu_zz_gauss_pair.
@@ -31,11 +36,10 @@ Require Import piu_zz_kernel_sum.
 Require Import piu_zz_n2c_sigma_assembly.
 
 (* ================================================================= *)
-(* Section 1. Born statement faces (SL3 slot draft section 1.2,        *)
-(* verbatim).  The body face is the flag; the spec face is the         *)
-(* discharge contract carried as a born statement (honestly            *)
-(* unproven; at s = 17 the composite over the binary flag is           *)
-(* discharged below via the weld sl3_aj_flag_spec_at_17).              *)
+(* Section 1. Statement faces.  The body face is the finite flag: a   *)
+(* decidable Qle_bool conjunction over the index list zz_seq (3n+1).  *)
+(* The spec face is the discharge contract: a true certificate at     *)
+(* exponent s discharges the bound pointwise over j <= 3n.            *)
 (* ================================================================= *)
 
 Definition sl3_aj_finite_flag_body (s : nat) (n : nat) : bool :=
@@ -49,27 +53,27 @@ Definition sl3_aj_finite_flag_spec (s : nat) : Set :=
     S02_CauchyComplete.QleT' (Qabs (piu_zz_Aj n j))
       (Qpower (inject_Z 2) (Z.of_nat (s * n))).
 
-(* At s = 17 the born body face is definitionally the tree flag. *)
-Lemma sl3_draft_body_agrees_tree_flag : forall n : nat,
-  sl3_aj_finite_flag_body 17 n = piu_zz_n2c_finite_le17_flag n.
+(* At s = 17 the body face is definitionally the landed certificate flag. *)
+Lemma sl3_body_agrees_certificate_flag : forall n : nat,
+  sl3_aj_finite_flag_body 17 n = piu_zz_finite_le17_flag n.
 Proof. intros n. reflexivity. Defined.
 
-(* the born body face itself certifies on the tree-side domain n = 1,2 *)
+(* the body face itself certifies on the computed domain n = 1, 2,       *)
+(* through the landed certificates                                       *)
 Lemma sl3_aj_finite_flag_body_17_n1 : sl3_aj_finite_flag_body 17 1 = true.
-Proof. vm_compute. reflexivity. Defined.
+Proof. rewrite sl3_body_agrees_certificate_flag. apply piu_zz_finite_le17_n1. Defined.
 
 Lemma sl3_aj_finite_flag_body_17_n2 : sl3_aj_finite_flag_body 17 2 = true.
-Proof. vm_compute. reflexivity. Defined.
+Proof. rewrite sl3_body_agrees_certificate_flag. apply piu_zz_finite_le17_n2. Defined.
 
 (* ================================================================= *)
-(* Section 2. Z-exact binary carrier.  Same mathematical table as      *)
-(* piu_zz_Aj, every arithmetic step in binary Z: the binomial is the   *)
-(* Pascal recursion over Z (binary adds), the powers are Z.pow, and    *)
-(* the fold reduces with Qred per step so the accumulator cannot       *)
-(* blow up unreduced denominators.  The index enumeration zz_Mj and    *)
-(* the Gauss product zz_big are reused from the tree unchanged, so     *)
-(* the carrier differs from piu_zz_Aj only where the unary nat trap    *)
-(* lives.                                                              *)
+(* Section 2. The Z-exact binary carrier.  Same mathematical table as *)
+(* piu_zz_Aj, every arithmetic step in binary Z: the binomial is the  *)
+(* Pascal recursion over Z, the powers are Z.pow, and the fold reduces *)
+(* with Qred per step so the accumulator cannot blow up unreduced     *)
+(* denominators.  The index enumeration zz_Mj and the Gauss product   *)
+(* zz_big are reused unchanged, so the carrier differs from piu_zz_Aj *)
+(* only where the unary nat products live.                            *)
 (* ================================================================= *)
 
 Fixpoint sl3_binomZ (n k : nat) {struct n} : Z :=
@@ -118,9 +122,9 @@ Definition sl3_bin_flag_body (s n : nat) : bool :=
           (zz_seq (3 * n + 1)).
 
 (* ================================================================= *)
-(* Section 3. The agreement chain: every step is a proven lemma; the   *)
-(* chain welds the binary flag to the draft flag and the draft flag    *)
-(* to the proven tree spec.                                            *)
+(* Section 3. The agreement chain.  Every step is a proven lemma; the *)
+(* chain ties the binary flag to the statement flag through the       *)
+(* Set-valued equality qeqT and Qle_bool congruence.                  *)
 (* ================================================================= *)
 
 (* the binomial identity: the unary Pascal recursion and the binary    *)
@@ -147,10 +151,8 @@ Proof.
     reflexivity.
 Defined.
 
-(* component-unpacked form (the zz_T_nat_le statement precedent,       *)
-(* kernel_sum:293): Rocq 9.3 rejects the nested-bracket intro pattern  *)
-(* for the six-fold product, so the components are quantified          *)
-(* directly and the index tuple is reconstructed inside the statement. *)
+(* component-unpacked form: the index tuple is reconstructed inside    *)
+(* the statement so the six-fold product rewrites elementwise.         *)
 Lemma sl3_Tbin_ok : forall (n m0 m1 m2 m3 m4 m5 : nat),
   piu_zz_T n (m0, m1, m2, m3, m4, m5) = sl3_Tbin n (m0, m1, m2, m3, m4, m5).
 Proof.
@@ -166,7 +168,7 @@ Proof.
   reflexivity.
 Defined.
 
-(* the propositional projection of the Set-carried equality            *)
+(* the propositional read-out of the Set-carried equality              *)
 Lemma sl3_qeqT_imp_eq : forall a b : Q, qeqT a b -> (a == b)%Q.
 Proof.
   intros a b h. destruct h as [a0 b0 e].
@@ -250,12 +252,19 @@ Proof.
     + apply qeqT_sym. apply piu_zz_Aj_rational.
 Defined.
 
+(* propositional order read-out from propositional Q-equality, on the  *)
+(* Z cross-product face                                                *)
+Lemma sl3_qeq_le : forall a b : Q, (a == b)%Q -> (a <= b)%Q.
+Proof.
+  intros [na da] [nb db] Hab.
+  unfold Qeq, Qle in *. simpl in Hab |- *. lia.
+Defined.
+
 (* ================================================================= *)
 (* Qle_bool congruence under Qeq, both argument positions.  The        *)
-(* comparison is S02's Qcompare-reflecting Qle_bool, so the case       *)
-(* analysis goes through Qcompare_spec (the same three-way shape the   *)
-(* S02 bridge lemmas use); every contradiction case is closed with     *)
-(* Q-level order chains, no arithmetic on raw Z products.              *)
+(* comparison is the Qcompare-reflecting Qle_bool, so the case         *)
+(* analysis goes through Qcompare_spec; every contradiction case is    *)
+(* closed with Q-level order chains, no arithmetic on raw Z products.  *)
 (* ================================================================= *)
 
 Lemma sl3_qle_bool_left : forall a b c : Q,
@@ -266,23 +275,23 @@ Proof.
   destruct (Qcompare_spec a c) as [Eac | Haltc | Hclta];
   destruct (Qcompare_spec b c) as [Ebc | Haltb | Hcltb]; try reflexivity.
   - exfalso.
-    assert (Hba : (b <= a)%Q) by (apply qeq_imp_qle; apply Qeq_sym; exact Hab).
+    assert (Hba : (b <= a)%Q) by (apply sl3_qeq_le; apply Qeq_sym; exact Hab).
     assert (Hlt : (a < b)%Q).
-    { apply (Qle_lt_trans a c b). apply qeq_imp_qle. exact Eac. exact Hcltb. }
+    { apply (Qle_lt_trans a c b). apply sl3_qeq_le. exact Eac. exact Hcltb. }
     exact (Qlt_irrefl a (Qlt_le_trans a b a Hlt Hba)).
   - exfalso.
-    assert (Hba : (b <= a)%Q) by (apply qeq_imp_qle; apply Qeq_sym; exact Hab).
+    assert (Hba : (b <= a)%Q) by (apply sl3_qeq_le; apply Qeq_sym; exact Hab).
     assert (Hlt : (a < b)%Q) by exact (Qlt_trans a c b Haltc Hcltb).
     exact (Qlt_irrefl a (Qlt_le_trans a b a Hlt Hba)).
   - exfalso.
     assert (Hb : (b < a)%Q).
-    { apply (Qle_lt_trans b c a). apply qeq_imp_qle. exact Ebc. exact Hclta. }
+    { apply (Qle_lt_trans b c a). apply sl3_qeq_le. exact Ebc. exact Hclta. }
     apply (Qlt_irrefl b).
-    apply (Qlt_le_trans b a b). exact Hb. apply qeq_imp_qle. exact Hab.
+    apply (Qlt_le_trans b a b). exact Hb. apply sl3_qeq_le. exact Hab.
   - exfalso.
     assert (Hb : (b < a)%Q) by exact (Qlt_trans b c a Haltb Hclta).
     apply (Qlt_irrefl b).
-    apply (Qlt_le_trans b a b). exact Hb. apply qeq_imp_qle. exact Hab.
+    apply (Qlt_le_trans b a b). exact Hb. apply sl3_qeq_le. exact Hab.
 Defined.
 
 Lemma sl3_qle_bool_right : forall a c d : Q,
@@ -293,26 +302,29 @@ Proof.
   destruct (Qcompare_spec a c) as [Eac | Haltc | Hclta];
   destruct (Qcompare_spec a d) as [Ead | Haltd | Hdlta]; try reflexivity.
   - exfalso.
-    assert (Hac : (a <= c)%Q) by (apply qeq_imp_qle; exact Eac).
-    assert (Hcd2 : (c <= d)%Q) by (apply qeq_imp_qle; exact Hcd).
+    assert (Hac : (a <= c)%Q) by (apply sl3_qeq_le; exact Eac).
+    assert (Hcd2 : (c <= d)%Q) by (apply sl3_qeq_le; exact Hcd).
     assert (Had : (a <= d)%Q) by exact (Qle_trans a c d Hac Hcd2).
     exact (Qlt_irrefl d (Qlt_le_trans d a d Hdlta Had)).
   - exfalso.
     assert (Had : (a <= d)%Q).
     { apply (Qle_trans a c d). apply Qlt_le_weak. exact Haltc.
-      apply qeq_imp_qle. exact Hcd. }
+      apply sl3_qeq_le. exact Hcd. }
     exact (Qlt_irrefl d (Qlt_le_trans d a d Hdlta Had)).
   - exfalso.
-    assert (Had : (a <= d)%Q) by (apply qeq_imp_qle; exact Ead).
+    assert (Had : (a <= d)%Q) by (apply sl3_qeq_le; exact Ead).
     assert (Hlt : (c < d)%Q) by exact (Qlt_le_trans c a d Hclta Had).
-    exact (Qlt_irrefl c (Qlt_le_trans c d c Hlt (qeq_imp_qle d c (Qeq_sym c d Hcd)))).
+    exact (Qlt_irrefl c
+      (Qlt_le_trans c d c Hlt (sl3_qeq_le d c (Qeq_sym c d Hcd)))).
   - exfalso.
-    assert (Hlt : (c < d)%Q) by exact (Qlt_le_trans c a d Hclta (Qlt_le_weak a d Haltd)).
-    exact (Qlt_irrefl c (Qlt_le_trans c d c Hlt (qeq_imp_qle d c (Qeq_sym c d Hcd)))).
+    assert (Hlt : (c < d)%Q)
+      by exact (Qlt_le_trans c a d Hclta (Qlt_le_weak a d Haltd)).
+    exact (Qlt_irrefl c
+      (Qlt_le_trans c d c Hlt (sl3_qeq_le d c (Qeq_sym c d Hcd)))).
 Defined.
 
 (* ================================================================= *)
-(* Flag-level welds.                                                   *)
+(* Flag-level ties.                                                    *)
 (* ================================================================= *)
 
 Lemma sl3_flag_pointwise : forall (s n j : nat),
@@ -346,7 +358,7 @@ Proof.
 Defined.
 
 (* the discharged composite at s = 17: a true binary flag discharges   *)
-(* the sharp face pointwise, via the PROVEN tree spec                  *)
+(* the sharp bound pointwise, through the landed certificate spec      *)
 Lemma sl3_aj_flag_spec_at_17 :
   forall n j : nat, (j <= 3 * n)%nat ->
     sl3_bin_flag_body 17 n = true ->
@@ -354,13 +366,13 @@ Lemma sl3_aj_flag_spec_at_17 :
       (Qpower (inject_Z 2) (Z.of_nat (17 * n))).
 Proof.
   intros n j Hj H.
-  apply (piu_zz_n2c_finite_le17_spec n j Hj).
+  apply (piu_zz_finite_le17_spec n j Hj).
   change (sl3_aj_finite_flag_body 17 n = true).
   rewrite <- (sl3_bin_flag_eq_draft 17 n).
   exact H.
 Defined.
 
-(* binary-carrier sanity anchors on the tree-side domain n = 1,2       *)
+(* binary-carrier certificates on the computed domain n = 1, 2         *)
 Lemma sl3_bin_flag_17_n1 : sl3_bin_flag_body 17 1 = true.
 Proof. vm_compute. reflexivity. Defined.
 
@@ -371,22 +383,25 @@ Proof. vm_compute. reflexivity. Defined.
 (* Section 4. Assumption audit.                                        *)
 (* ================================================================= *)
 
+Print Assumptions sl3_body_agrees_certificate_flag.
+Print Assumptions sl3_aj_finite_flag_body_17_n1.
+Print Assumptions sl3_aj_finite_flag_body_17_n2.
 Print Assumptions sl3_binomZ_nat_ok.
 Print Assumptions sl3_znat_pow_ok.
 Print Assumptions sl3_Tbin_ok.
+Print Assumptions sl3_qeqT_imp_eq.
 Print Assumptions sl3_coef_bin_agree.
+Print Assumptions sl3_gz_scale_re.
 Print Assumptions sl3_term_re_agree.
 Print Assumptions sl3_qsum_red_correct.
 Print Assumptions sl3_qsum_map_ext.
 Print Assumptions sl3_aj_bin_agree.
+Print Assumptions sl3_qeq_le.
 Print Assumptions sl3_qle_bool_left.
 Print Assumptions sl3_qle_bool_right.
 Print Assumptions sl3_flag_pointwise.
 Print Assumptions sl3_forallb_ext.
 Print Assumptions sl3_bin_flag_eq_draft.
-Print Assumptions sl3_draft_body_agrees_tree_flag.
 Print Assumptions sl3_aj_flag_spec_at_17.
-Print Assumptions sl3_aj_finite_flag_body_17_n1.
-Print Assumptions sl3_aj_finite_flag_body_17_n2.
 Print Assumptions sl3_bin_flag_17_n1.
 Print Assumptions sl3_bin_flag_17_n2.

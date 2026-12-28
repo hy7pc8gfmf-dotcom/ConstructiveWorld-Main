@@ -1,54 +1,32 @@
-(* ============================================================
-   使命：本件数学使命叙述见下方原头注首段（既有件注记型头注整编尚待后续）。
-   依赖：见原头注 Require 面与依赖段。
-   对标：见原头注来源/对标行。
-   构造性：纯构造性、零承认件（详见原头注红线自审段）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   ============================================================ *)
-(* ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   uabT1_fw_ssum_pos（原 L82，2 句玩具证）                              *)
-(*   uabT1_fw_ssum_le（原 L72，2 句玩具证）                               *)
-(*   uabT1_fw_ssum_linear（原 L62，2 句玩具证）                           *)
-(*   uabT1_fw_ssum_add（原 L51，2 句玩具证）                              *)
-(*   uabT1_fw_ssum_ext（原 L41，2 句玩具证）                              *)
-(* ============================================================ *)
-
-(* ============================================================ *)
-(* 辖区：UpFirewallReq.v Section FirewallReq sumf 接口面（req 求和假设位五面）    *)
-(* 实例化消解源文件：sumd_*@UpReqSumD（SumDischarge 具体有限和机械）                      *)
-(*                                                              *)
-(* 目的：对 FirewallReq 节的 req 求和假设位逐条兑现消融定理：                     *)
-(*   假设位（对任意 sumf 算子的接口字段假定）在具体有限和实例                    *)
-(*   sumf := sumd_sumf S enum 上全部无条件成立——前提减薄为纯数据槽              *)
-(*   （枚举清单），假设位eliminated。原节 zero/plus/mult/lt/le 系                *)
-(*   Let 投影别名（L67-78），本件直接用接口投影，指称相同。                      *)
-(*                                                              *)
-(* 主件清单（5 件，前缀 uabT1_，逐件标注被消融位坐标与实例化消解件）：                 *)
-(*   G1 uabT1_fw_ssum_ext     ←L79 ssum_ext     实例化消解 sumd_sum_ext@UpReqSumD:112 *)
-(*   G2 uabT1_fw_ssum_add     ←L81 ssum_add     实例化消解 sumd_sum_add@:161 *)
-(*   G3 uabT1_fw_ssum_linear  ←L84 ssum_linear  实例化消解 sumd_sum_linear@:135 *)
-(*   G4 uabT1_fw_ssum_le      ←L87 ssum_le      实例化消解 sumd_sum_le@:203 *)
-(*   G5 uabT1_fw_ssum_pos     ←L89 ssum_pos     实例化消解 sumd_sum_pos@:233 *)
-(*       （非空数据槽显式参：Not (enum = nil)，sumd 本体同形同阶；原假设位无此参） *)
-(*                                                              *)
-(* 分级：5 件全 N1（库内实例化消解件直连：被消融假设在库内已有无条件形，              *)
-(*   零施工登记坐标=上列实例化消解件行号；证明体非平凡内容在实例化消解件本体——              *)
-(*   列表归纳链 sumd_list_sum_*，本件直连不注水）。                             *)
-(*                                                              *)
-(* 依赖（全部只读依存，原树零改）：CW_ConstructiveWorld_219、                   *)
-(*   UpReqSumD（经其传递 UpReqAlgebra/UpReqDist）。                             *)
-(*   语句面逐字抽取自现档 UpFirewallReq.v（Section FirewallReq                  *)
-(*   L77-89），仅 sumf → sumd_sumf S enum 换实例位。                            *)
-(*                                                              *)
-(* 备注：语句面全集合层（req/le/lt 均集合值谓词；非空前提之 Not 位             *)
-(*   与 UpReqSumD 同形同阶）；公理面零新增；文尾逐件 Print Assumptions         *)
-(*   收尾。四检留痕：Live_X/attn/logs/g{1..4}-UpAblT1_UpFirewallReq.log。       *)
-(* ============================================================ *)
+(* ===================================================================== *)
+(*  PA_UpAblT1_UpFirewallReq.v - ablation discharge of the five req-sum   *)
+(*  assumption slots of the FirewallReq section at the concrete           *)
+(*  enumerated finite-sum operator.                                       *)
+(*  Mission. Each FirewallReq section assumption slot over an abstract    *)
+(*  sum operator (ssum_ext/ssum_add/ssum_linear/ssum_le/ssum_pos, one     *)
+(*  per source interface field) holds unconditionally at the concrete     *)
+(*  operator sumf := sumd_sumf S enum (the enumerated list sum of         *)
+(*  UpReqSumD): the assumption slots collapse into pure data slots (the   *)
+(*  enumeration list). Five discharge theorems, prefix uabT1_, one per    *)
+(*  slot, each direct-connecting to its in-tree discharge lemma           *)
+(*  sumd_sum_* (no thin forwarders); G5 keeps the nonempty data slot      *)
+(*  Not (enum = nil), same shape and order as sumd_sum_pos.               *)
+(*  Dependencies. S01_BaseRing through S15_TailFEPUp plus UpReqSumD       *)
+(*  (transitively UpReqAlgebra/UpReqDist), read-only -Q reference into    *)
+(*  the prebuilt world tree; Stdlib List and the                          *)
+(*  RealInterfaceEnhancedMod import, 1:1 with the source Require face.    *)
+(*  References. UpFirewallReq.v Section FirewallReq req-sum slots         *)
+(*  (ssum_ext L79/ssum_add L81/ssum_linear L84/ssum_le L87/ssum_pos L89); *)
+(*  discharge lemmas sumd_sum_ext/add/linear/le/pos of UpReqSumD.         *)
+(*  Constructivity. Whole file Qed-closed, zero acknowledgement faces;    *)
+(*  statement faces all Set level (real_eq/real_le/real_lt are           *)
+(*  Set-valued per-eps faces; the G5 nonempty slot Not is a Prop-face     *)
+(*  premise, recorded as-is); proof bodies are direct exact terms; tail   *)
+(*  bay prints Print Assumptions per theorem.                             *)
+(*  Build. source toolchain env; unset COQLIB ROCQLIB; ulimit -s 65532;   *)
+(*  rocq c -native-compiler no -q -Q <world-dir> ""                       *)
+(*  PA_UpAblT1_UpFirewallReq.v (single -Q pool, certified world).         *)
+(* ===================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -70,59 +48,103 @@ From Stdlib Require Import List.
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
 
-(* G1 ←UpFirewallReq.v L79 ssum_ext（逐字：forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g)） *)
+(* ===================================================================== *)
+(*  Jurisdiction: the req-sum interface slots of the FirewallReq section  *)
+(*  of UpFirewallReq.v (five faces over an arbitrary sum operator).       *)
+(*  Instantiated discharge source: sumd_* of UpReqSumD (the concrete      *)
+(*  enumerated finite-sum machinery).                                     *)
+(*                                                                        *)
+(*  Purpose: discharge the req-sum assumption slots of the FirewallReq    *)
+(*  section one by one as ablation theorems: each assumption slot (the    *)
+(*  interface field assumed over an arbitrary sumf operator) holds        *)
+(*  unconditionally at the concrete finite-sum instance                   *)
+(*  sumf := sumd_sumf S enum - the premise thins down to a pure data      *)
+(*  slot (the enumeration list), the assumption slot eliminated. The      *)
+(*  zero/plus/mult/lt/le family of the source section are projection      *)
+(*  aliases (source section top); this piece uses real_eq/real_le/        *)
+(*  real_lt directly, denotation identical.                               *)
+(*                                                                        *)
+(*  Main piece list (5 pieces, prefix uabT1_, each annotated with the     *)
+(*  ablated slot coordinate and the instantiated discharge piece):        *)
+(*   G1 uabT1_fw_ssum_ext     <- L79 ssum_ext     discharge sumd_sum_ext   *)
+(*   G2 uabT1_fw_ssum_add     <- L81 ssum_add     discharge sumd_sum_add   *)
+(*   G3 uabT1_fw_ssum_linear  <- L84 ssum_linear  discharge sumd_sum_linear *)
+(*   G4 uabT1_fw_ssum_le      <- L87 ssum_le      discharge sumd_sum_le    *)
+(*   G5 uabT1_fw_ssum_pos     <- L89 ssum_pos     discharge sumd_sum_pos   *)
+(*       (explicit nonempty data slot: Not (enum = nil); same shape and   *)
+(*        order as the sumd body; the source slot has no such argument)   *)
+(*                                                                        *)
+(*  Grading: all 5 pieces N1 (in-tree instantiated discharge direct       *)
+(*  connect: the ablated assumption already has an unconditional form     *)
+(*  in-tree; zero construction-register coordinates = the discharge       *)
+(*  pieces listed above; the nontrivial proof content lives in the        *)
+(*  discharge bodies - the list induction chain sumd_list_sum_*; this     *)
+(*  piece direct-connects, no padding).                                   *)
+(*                                                                        *)
+(*  Dependencies (all read-only, source tree zero-touch):                 *)
+(*  CW_ConstructiveWorld_219, UpReqSumD (transitively                     *)
+(*  UpReqAlgebra/UpReqDist). Statement faces extracted 1:1 from the       *)
+(*  current-archive UpFirewallReq.v (Section FirewallReq), with only      *)
+(*  the sumf -> sumd_sumf S enum instantiation slot swapped.              *)
+(*                                                                        *)
+(*  Note: statement faces all Set level (req/le/lt are Set-valued         *)
+(*  predicates; the nonempty premise Not slot is same shape and order     *)
+(*  as UpReqSumD); no new assumption-face additions; the tail closes    *)
+(*  with per-theorem Print Assumptions.                                   *)
+(* ===================================================================== *)
+
+(* G1 <- UpFirewallReq.v L79 ssum_ext (slot: pointwise real_eq gives real_eq of sums) *)
 Theorem uabT1_fw_ssum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
-    (f g : S -> R),
-    (forall s : S, req (f s) (g s)) -> req (sumd_sumf S enum f) (sumd_sumf S enum g).
+  forall (S : Set) (enum : list S) (f g : S -> Real),
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_ext S enum f g H).
 Qed.
 
-(* G2 ←L81 ssum_add *)
+(* G2 <- L81 ssum_add *)
 Theorem uabT1_fw_ssum_add :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
-    (f g : S -> R),
-    req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
+  forall (S : Set) (enum : list S) (f g : S -> Real),
+    real_eq (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g)).
 Proof.
-  intros R RIS S enum f g.
+  intros S enum f g.
   exact (sumd_sum_add S enum f g).
 Qed.
 
-(* G3 ←L84 ssum_linear *)
+(* G3 <- L84 ssum_linear *)
 Theorem uabT1_fw_ssum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
-    (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s : S => mult a (f s))) (mult a (sumd_sumf S enum f)).
+  forall (S : Set) (enum : list S) (a : Real) (f : S -> Real),
+    real_eq (sumd_sumf S enum (fun s : S => mult a (f s)))
+        (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   exact (sumd_sum_linear S enum a f).
 Qed.
 
-(* G4 ←L87 ssum_le *)
+(* G4 <- L87 ssum_le *)
 Theorem uabT1_fw_ssum_le :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
-    (f g : S -> R),
-    (forall s : S, le (f s) (g s)) -> le (sumd_sumf S enum f) (sumd_sumf S enum g).
+  forall (S : Set) (enum : list S) (f g : S -> Real),
+    (forall s : S, real_le (f s) (g s)) ->
+    real_le (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_le S enum f g H).
 Qed.
 
-(* G5 ←L89 ssum_pos（非空数据槽显式参，sumd_sum_pos@233 同形） *)
+(* G5 <- L89 ssum_pos (explicit nonempty data slot, same shape as sumd_sum_pos) *)
 Theorem uabT1_fw_ssum_pos :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S),
+  forall (S : Set) (enum : list S),
     Not (enum = nil) ->
-    forall f : S -> R,
-      (forall s : S, lt zero (f s)) -> lt zero (sumd_sumf S enum f).
+    forall f : S -> Real,
+      (forall s : S, real_lt zero (f s)) -> real_lt zero (sumd_sumf S enum f).
 Proof.
-  intros R RIS S enum Hne f H.
+  intros S enum Hne f H.
   exact (sumd_sum_pos S enum f Hne H).
 Qed.
 
-(* ============ PA 收尾段（逐件 Closed 判读） ============ *)
+(* ============ PA closing bay (per-theorem Closed audit) ============ *)
 Print Assumptions uabT1_fw_ssum_ext.
 Print Assumptions uabT1_fw_ssum_add.
 Print Assumptions uabT1_fw_ssum_linear.

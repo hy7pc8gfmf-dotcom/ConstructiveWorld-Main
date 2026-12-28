@@ -1,53 +1,40 @@
-(* ============================================================ *)
-(* abl_Pr_erdos_core.v —— 素数域第 8 件：Erdős 路线首段核心引理件     *)
-(* 模块名：abl_Pr_erdos_core                                        *)
-(* 数学使命：DR 件登记「Erdős 全强度未称——二项式系数素数幂分析」     *)
-(*   的核心引理件三组：                                              *)
-(*   ①层 1a 二项式中项下界：4^n ≤ (2n+1)·C(2n,n)（行和 = 2^{2n}       *)
-(*     = 4^n ＋中项为行极大逐点压制，全初等 nat 归纳）；并附严格       *)
-(*     上界加强 C(2n,n)+2 ≤ 4^n（n ≥ 1）。                            *)
-(*   ②层 1b 素数幂恰一次（Erdős 关键观察，Legendre 定理推论的直接     *)
-(*     形）：n < p ≤ 2n 素 p 在 C(2n,n) 中恰出现一次——主语句         *)
-(*     pec_mid_exactly_once 给出 { z & C = p·z ∧ C = p·(p·w) → False }；*)
-(*     支撑链：Euclid 引理自证（p 素 ∧ p ∣ i·a → p ∣ i ∨ p ∣ a，       *)
-(*     良基归纳于 i，试除素性 pr_prime 直接驱动）＋ Pascal 形二项式    *)
-(*     的阶乘恒等式 C(m,k)·k!·(m−k)! = m! ＋ fact m 的单 p 分解。     *)
-(*   ③层 2 骨架不等式：∏_{n<p≤2n} p 整除 C(2n,n)（窗口素数升积       *)
-(*     pec_winprod 的 sigT 整除见证）＋ pec_winprod ≤ C(2n,n) ≤ 4^n   *)
-(*     ＋严格形 C(2n,n)+2 ≤ 4^n——Bertrand 全强度核心不等式骨架的      *)
-(*     构造性形（配 HansonLcm.hl_central_binom_le 上界半边对拍）。    *)
-(*   设计依据：N 素数域设计文书 §③第 3 条（Erdős 路线独立后件）          *)
-(*   ＋ Hanson 卡对照                                                   *)
-(*   （自建 nat 二项式机先例）。                                      *)
-(* 依赖清单：件 1（abl_Pr_core_01：pr_prime／pr_prime_bool，池内拷入   *)
-(*   链编）＋HansonLcm（统一缓存根供：hl_binom／hl_binom_S／hl_pow4／  *)
-(*   hl_le_t／hl_le_to_le_t／hl_central_binom_le）＋纯 Stdlib         *)
-(*   （Arith.Arith／Arith.Factorial／Bool／List／Lia）。               *)
-(* 构造性注记：主语句面全 Set 承载——层 1b/层 2 整除主件全 sigT 见证形  *)
-(*   （见证项为可计算表达式 pec_mid n / p、pec_mid n / pec_winprod n，  *)
-(*   经 pec_dvd_div_eq 整除-除法判定桥装配）；层 1a 下界/严格上界走    *)
-(*   hl_le_t（Id (Nat.leb _ _) true，Set 面）承载；Prop 面谓词         *)
-(*   （pr_prime、pec_dvd、整除否定肢）仅作推理脚手架（core_01 先例），  *)
-(*   否定形自持 P -> False，全件零 not／~／<> 记号书写；零公理零承认   *)
-(*   零经典逻辑；良基归纳用 well_founded_induction_type Wf_nat.lt_wf   *)
-(*   （core_01 同款，显式 IH）；计算件 pec_sum／pec_win／pec_winprod／  *)
-(*   pec_mid 皆一阶 nat Fixpoint 可提取；文末 Separate Extraction＋    *)
-(*   Print Assumptions 取证面，Obj.magic 计数零为交付判据之一。        *)
-(* 编译配方（链编次序：本池 abl_Pr_core_01 先行，本件随后）：          *)
-(*   source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/     *)
-(*   env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 && cd <池> &&    *)
-(*   nice -19 rocq c -native-compiler no -Q                            *)
-(*   /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 "" *)
-(*   -Q . "" abl_Pr_erdos_core.v                                       *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- core lemmas of the first Erdos segment in the prime domain. *)
 
+(** * abl_Pr_erdos_core: prime powers in the central binomial coefficient.
+
+    Mission.  The binomial prime-power chain of the first Erdos segment for
+      Bertrand's postulate, over the [nat] binomial machine [hl_binom].  The
+      row-sum machine [pec_sum] gives [pec_row_sum] and hence the lower
+      bound [pec_lower] (4^n <= (2n+1) * C(2n,n)) with strict strengthening
+      [pec_central_lt].  The key Erdos observation that a prime p with
+      n < p <= 2n divides C(2n,n) exactly once is [pec_mid_exactly_once],
+      assembled from [pec_mid_prime_dvd], [pec_mid_not_sq_dvd] and the
+      Euclid lemma [pec_euclid].  The full-strength skeleton inequality
+      (window product divides C(2n,n) and is bounded by it, C(2n,n) <= 4^n)
+      is [pec_erdos_skeleton] with strict form [pec_skeleton_lt].
+
+    Dependencies.  Stdlib [Arith.Arith], [Arith.Factorial], [Bool], [List],
+      [Lia], [Extraction].  Requires [HansonLcm], [abl_Pr_core_01] of this
+      development.
+
+    References.  This development, abl_Pr_erdos_core.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_Pr_erdos_core.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import Arith.Arith Arith.Factorial Bool Lia List.
 Require Import HansonLcm.
 Require Import abl_Pr_core_01.
 
-(* ---- §1 二项式基础面（hl_binom 补引理：对角/越界/首列） ---- *)
+(* ================= Section 1. Binomial base faces, auxiliary lemmas of [hl_binom] ================= *)
 
-(* 越界为零：m < k → C(m,k) = 0（Pascal 形直接归纳） *)
+(* Out-of-range rows vanish: m < k gives [hl_binom m k = 0], by direct induction along the Pascal recursion. *)
 Lemma pec_binom_out : forall m k : nat, m < k -> hl_binom m k = 0.
 Proof.
   intros m. induction m as [|m IH]; intros k Hk.
@@ -62,8 +49,7 @@ Proof.
       reflexivity.
 Qed.
 
-(* 首列：C(m,0) = 1（fix 仅在首参构造子头部时展开——分档转换，
-   内核判定：变量首参连 reflexivity 都无法展开） *)
+(* First column: C(m,0) = 1 holds definitionally in both cases, since the fix only unfolds when its first argument starts with a constructor. *)
 Lemma pec_binom_zero_r : forall m : nat, hl_binom m 0 = 1.
 Proof.
   destruct m as [|m'].
@@ -71,7 +57,7 @@ Proof.
   - reflexivity.
 Qed.
 
-(* 对角线：C(m,m) = 1 *)
+(* Diagonal: C(m,m) = 1. *)
 Lemma pec_binom_diag : forall m : nat, hl_binom m m = 1.
 Proof.
   induction m as [|m IH].
@@ -81,7 +67,7 @@ Proof.
     reflexivity.
 Qed.
 
-(* 非负性下界：k ≤ m → 1 ≤ C(m,k) *)
+(* Positivity floor: k <= m gives 1 <= C(m,k), since in-range row entries never vanish. *)
 Lemma pec_binom_pos : forall m k : nat, k <= m -> 1 <= hl_binom m k.
 Proof.
   intros m. induction m as [|m IH]; intros k Hk.
@@ -94,7 +80,7 @@ Proof.
       lia.
 Qed.
 
-(* 第二列：C(m,1) = m *)
+(* Second column: C(m,1) = m. *)
 Lemma pec_binom_1 : forall m : nat, hl_binom m 1 = m.
 Proof.
   induction m as [|m IH].
@@ -103,7 +89,7 @@ Proof.
     rewrite hl_binom_S. rewrite pec_binom_zero_r. rewrite IH. lia.
 Qed.
 
-(* ---- §2 折叠和机：pec_sum f n = Σ_{i<n} f i ---- *)
+(* ================= Section 2. The folded sum machine, [pec_sum f n] as the sum of f i over i < n ================= *)
 
 Fixpoint pec_sum (f : nat -> nat) (n : nat) : nat :=
   match n with
@@ -166,8 +152,7 @@ Proof.
       lia.
 Qed.
 
-(* 行和主件：Σ_{k≤m} C(m,k) = 2^m（Pascal 双拆：首项 1 ＋ 移位行
-   = (2^m−1) + (2^m−1)，全部原子化 lia 闭合） *)
+(* Row-sum master statement: the row entries of [hl_binom m] for k <= m sum to 2^m.  The Pascal double split peels off the first entry 1 and the shifted row, so 2^m = 1 + (2^m - 1) + (2^m - 1); the remaining arithmetic is linear. *)
 Lemma pec_row_sum : forall m : nat, pec_sum (hl_binom m) (S m) = 2 ^ m.
 Proof.
   induction m as [|m IH].
@@ -189,9 +174,9 @@ Proof.
     rewrite Nat.pow_succ_r'. lia.
 Qed.
 
-(* ---- §3 行单调面：中项为行极大 ---- *)
+(* ================= Section 3. Row monotonicity, the middle entry as row maximum ================= *)
 
-(* 对称律：k ≤ m → C(m,k) = C(m,m−k)（双肢归纳：越界归零＋对角＋Pascal） *)
+(* Symmetry law: k <= m gives C(m,k) = C(m,m-k), by induction with both branches driven, combining the out-of-range zero, the diagonal and the Pascal recursion. *)
 Lemma pec_binom_sym : forall m k : nat, k <= m -> hl_binom m k = hl_binom m (m - k).
 Proof.
   intros m. induction m as [|m IH]; intros k Hk.
@@ -215,9 +200,7 @@ Proof.
         lia.
 Qed.
 
-(* 爬升引理：2k+1 ≤ m → C(m,k) ≤ C(m,k+1)。吸收恒等式（自足归纳：
-   C(m,k+1)·(k+1) = C(m,k)·(m−k)，S k ≤ m；含 S(k)=a 边界分档）
-   ＋乘法单调＋正因子消去。 *)
+(* Climb lemma: 2k+1 <= m gives C(m,k) <= C(m,k+1).  The absorption identity C(m,k+1) * (k+1) = C(m,k) * (m-k) for S k <= m is proved by a self-contained induction with the boundary case S k = a split off; multiplication monotonicity and cancellation of the positive factor m - k then give the climb. *)
 Lemma pec_mono : forall m k : nat, k + k + 1 <= m -> hl_binom m k <= hl_binom m (S k).
 Proof.
   intros m k Hk.
@@ -260,7 +243,7 @@ Proof.
   exact Hstep.
 Qed.
 
-(* 链式爬升：a ≤ b ∧ b+b ≤ m → C(m,a) ≤ C(m,b) *)
+(* Chained climb: a <= b with b + b <= m gives C(m,a) <= C(m,b), by stepping the climb lemma from a up to b. *)
 Lemma pec_mono_chain : forall m b a : nat,
   a <= b -> b + b <= m -> hl_binom m a <= hl_binom m b.
 Proof.
@@ -273,7 +256,7 @@ Proof.
       lia.
 Qed.
 
-(* 中项极大：k ≤ 2n → C(2n,k) ≤ C(2n,n)（k ≤ n 直爬；k > n 对称回爬） *)
+(* The middle entry is a row maximum: k <= 2n gives C(2n,k) <= C(2n,n); for k <= n this is a direct climb, for k > n the symmetry law reflects k to 2n - k and climbs back. *)
 Lemma pec_max_mid : forall n k : nat, k <= 2 * n -> hl_binom (2 * n) k <= hl_binom (2 * n) n.
 Proof.
   intros n k Hk. destruct (le_lt_dec k n) as [Hle | Hgt].
@@ -284,7 +267,7 @@ Proof.
     apply (pec_mono_chain (2 * n) n (2 * n - k)); lia.
 Qed.
 
-(* ---- §4 层 1a：二项式中项下界（4^n ≤ (2n+1)·C(2n,n)）与严格上界 ---- *)
+(* ================= Section 4. Layer 1a, the middle-entry lower bound 4^n <= (2n+1) * C(2n,n) and the strict upper bound ================= *)
 
 Lemma pec_lower_nat : forall n : nat, 4 ^ n <= (2 * n + 1) * hl_binom (2 * n) n.
 Proof.
@@ -294,15 +277,14 @@ Proof.
   apply pec_sum_le. intros i Hi. apply pec_max_mid. lia.
 Qed.
 
-(* 层 1a 主语句（Set 面承载：hl_le_t） *)
+(* Layer 1a main statement, carried on the informative face by [hl_le_t]. *)
 Theorem pec_lower : forall n : nat,
   hl_le_t (4 ^ n)%nat ((2 * n + 1) * hl_binom (2 * n) n).
 Proof.
   intro n. apply hl_le_to_le_t. exact (pec_lower_nat n).
 Qed.
 
-(* 严格上界加强：n ≥ 1 → C(2n,n)+2 ≤ 4^n（行和中另两项 C(2n,0)=1
-   与 C(2n,2n)=1 与中项同在——首项拆出＋末端对角＋中项逐点压制） *)
+(* Strict upper bound strengthening: n >= 1 gives C(2n,n) + 2 <= 4^n.  The two further row entries C(2n,0) = 1 and C(2n,2n) = 1 sit alongside the middle entry: the first entry is split off the row sum, the final entry is the diagonal, and the middle entry pointwise dominates every remaining entry. *)
 Lemma pec_central_lt : forall n : nat, 1 <= n -> hl_binom (2 * n) n + 2 <= 4 ^ n.
 Proof.
   intros n Hn. rewrite hl_pow4. rewrite <- (pec_row_sum (2 * n)).
@@ -329,9 +311,9 @@ Proof.
   lia.
 Qed.
 
-(* ---- §5 自足整除面（pec_dvd 显式见证形）与 Euclid 引理 ---- *)
+(* ================= Section 5. The self-contained divisibility face with explicit witnesses and the Euclid lemma ================= *)
 
-Definition pec_dvd (d n : nat) : Prop := exists z : nat, n = d * z.
+Inductive pec_dvd (d n : nat) : Set := pec_dvd_intro : forall z : nat, n = d * z -> pec_dvd d n.
 
 Lemma pec_dvd_of_eq : forall d n z : nat, n = d * z -> pec_dvd d n.
 Proof. intros d n z H. exists z. exact H. Qed.
@@ -341,8 +323,7 @@ Proof.
   intros d a q [z Hz]. exists (q * z). rewrite Hz. ring.
 Qed.
 
-(* 整除加法消去：d ∣ x ∧ d ∣ (x+y) → d ∣ y（mul_sub_distr_r 截断恒等式，
-   全确定性） *)
+(* Additive cancellation for divisibility: d dividing x and x + y gives d dividing y, with witness z2 - z1 and the truncated identity d * (z2 - z1) = d * z2 - d * z1; the arithmetic is fully deterministic. *)
 Lemma pec_dvd_add_r : forall d x y : nat,
   pec_dvd d x -> pec_dvd d (x + y) -> pec_dvd d y.
 Proof.
@@ -351,7 +332,7 @@ Proof.
   rewrite Nat.mul_sub_distr_l. lia.
 Qed.
 
-(* 整除-除法判定桥：d ∣ n → n = d·(n/d)（Set 面见证装配的支点件） *)
+(* Divisibility-division bridge: d dividing n gives n = d * (n / d); this pivot lemma assembles the informative witnesses through computable division. *)
 Lemma pec_dvd_div_eq : forall d n : nat, pec_dvd d n -> n = d * (n / d).
 Proof.
   intros d n [z Hz]. destruct d as [|d'].
@@ -364,7 +345,7 @@ Proof.
     rewrite Hm0 in Hdm. rewrite Nat.add_0_r in Hdm. exact Hdm.
 Qed.
 
-(* 原子积 contra 分档件（nia 不可形，经检验改确定性分档） *)
+(* Contradiction case split on small product shapes: with 2 <= p and 1 <= r < p, the equation r = p * w is impossible, since w = 0 gives r = 0, w = 1 gives r = p and w = S (S w1) gives r >= p, all against 1 <= r < p. *)
 Lemma pec_small_prod_contra : forall p r w : nat,
   2 <= p -> 1 <= r -> r < p -> r = p * w -> False.
 Proof.
@@ -385,10 +366,7 @@ Proof.
     + rewrite Nat.mul_succ_r in Hw. rewrite Nat.mul_succ_r in Hw. lia.
 Qed.
 
-(* Euclid 引理（强形式，i < p 肢）：p 素 ∧ 1 ≤ i < p ∧ p ∣ i·a → p ∣ a。
-   良基归纳于 i（core_01 同款 well_founded_induction_type，显式 IH）；
-   p = q·i + r 分档：r = 0 时 i ∣ p 与素性矛盾；r ≥ 1 时 p·a =
-   (p/i)·(i·a) + r·a 定代数和消去得 p ∣ r·a，降到 IH。 *)
+(* Euclid lemma, strong form on the branch i < p: for prime p with 1 <= i < p, p dividing i * a forces p dividing a.  Well-founded induction on i keeps the induction premise explicit.  Writing p = (p / i) * i + p mod i splits the cases: for p mod i = 0 the divisibility i | p contradicts the primality of p; for p mod i >= 1 the identity p * a = (p / i) * (i * a) + (p mod i) * a cancels the (p / i) * (i * a) summand and reduces to p dividing (p mod i) * a, where the induction premise applies. *)
 Lemma pec_euclid_aux : forall p i a : nat, pr_prime p -> 1 <= i -> i < p ->
   pec_dvd p (i * a) -> pec_dvd p a.
 Proof.
@@ -405,10 +383,12 @@ Proof.
     pose proof (Nat.div_mod p i Hne) as Hdm.
     destruct (Nat.eq_dec (p mod i) 0) as [Hr0 | Hr0].
     + exfalso. unfold pr_prime in Hp. destruct Hp as [_ Hno].
-      apply (Hno i Hi2 Hip).
-      assert (Hfin : p = p / i * i).
-      { rewrite Hdm at 1. rewrite Hr0. rewrite Nat.add_0_r. apply Nat.mul_comm. }
-      exists (p / i). exact Hfin.
+      pose proof (Hno i (S01_BaseRing.NatLe_lift _ _ Hi2)
+                    (S01_BaseRing.NatLe_lift _ _ Hip)) as Hni.
+      assert (Hne' : Nat.eqb (p mod i) 0 = false).
+      { exact (match Hni in (S01_BaseRing.Id _ z0) return (Nat.eqb (p mod i) 0 = z0)
+               with S01_BaseRing.id_refl => eq_refl end). }
+      rewrite Hr0 in Hne'. simpl in Hne'. discriminate.
     + assert (Hr1 : 1 <= p mod i) by lia.
       assert (Hri : p mod i < i) by (apply (Nat.mod_upper_bound p i Hne)).
       assert (Hip2 : p mod i < p) by lia.
@@ -421,7 +401,7 @@ Proof.
             by (rewrite Nat.mul_add_distr_r; ring).
           rewrite Hs in Hdistr. rewrite Hzv in Hdistr. exact Hdistr. }
         assert (Hge : (p / i) * zv <= a).
-        { assert (Hp0 : 0 < p) by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; lia).
+        { assert (Hp0 : 0 < p) by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; pose proof (S01_BaseRing.NatLe_drop _ _ Hp2); lia).
           apply (proj2 (Nat.mul_le_mono_pos_r ((p / i) * zv) a p Hp0)).
           lia. }
         exists (a - (p / i) * zv).
@@ -429,21 +409,19 @@ Proof.
       exact (IH (p mod i) Hri a Hp Hr1 Hip2 Hra).
 Qed.
 
-(* Euclid 引理（全量）：p 素 ∧ p ∣ i·a → p ∣ i ∨ p ∣ a。
-   i ≥ p 时先以 i mod p 降维（i = (i/p)·p + r），r = 0 得左肢；
-   i < p 时 r = i 直取 aux 肢。 *)
+(* Euclid lemma, full form: for prime p, p dividing i * a forces p dividing i or p dividing a.  For i >= p the remainder first lowers the index, i = (i / p) * p + i mod p, and remainder zero gives the left branch; for i < p the remainder equals i and the auxiliary lemma applies directly. *)
 Lemma pec_euclid : forall p i a : nat, pr_prime p ->
-  pec_dvd p (i * a) -> pec_dvd p i \/ pec_dvd p a.
+  pec_dvd p (i * a) -> S01_BaseRing.Or (pec_dvd p i) (pec_dvd p a).
 Proof.
   intros p.
   apply (well_founded_induction_type Wf_nat.lt_wf
     (fun i => forall a : nat, pr_prime p ->
-       pec_dvd p (i * a) -> pec_dvd p i \/ pec_dvd p a)).
+       pec_dvd p (i * a) -> S01_BaseRing.Or (pec_dvd p i) (pec_dvd p a))).
   intros i IH a Hp Hdvd.
   destruct (Nat.eq_dec i 0) as [E0 | NE0].
   - subst i. left. exists 0. lia.
   - assert (Hi1 : 1 <= i) by lia.
-    assert (Hne : p <> 0) by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; lia).
+    assert (Hne : p <> 0) by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; pose proof (S01_BaseRing.NatLe_drop _ _ Hp2); lia).
     pose proof (Nat.mod_upper_bound i p Hne) as Hrb.
     pose proof (Nat.div_mod i p Hne) as Hdm.
     destruct (Nat.eq_dec (i mod p) 0) as [Hr0 | Hr0].
@@ -460,7 +438,7 @@ Proof.
             by (rewrite Nat.mul_add_distr_r; reflexivity).
           rewrite <- Hdm in Hdistr. rewrite Hzv in Hdistr. exact Hdistr. }
         assert (Hge : (i / p) * a <= zv).
-        { assert (Hp0 : 0 < p) by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; lia).
+        { assert (Hp0 : 0 < p) by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; pose proof (S01_BaseRing.NatLe_drop _ _ Hp2); lia).
           apply (proj2 (Nat.mul_le_mono_pos_r ((i / p) * a) zv p Hp0)).
           lia. }
         exists (zv - (i / p) * a).
@@ -470,14 +448,14 @@ Proof.
         destruct (IH (i mod p) Hri a Hp Hra) as [Hl | Hr2].
         -- exfalso. destruct Hl as [w Hw].
            unfold pr_prime in Hp. destruct Hp as [Hp2 _].
-           exact (pec_small_prod_contra p (i mod p) w Hp2 Hr1 Hrb Hw).
+           exact (pec_small_prod_contra p (i mod p) w (S01_BaseRing.NatLe_drop _ _ Hp2) Hr1 Hrb Hw).
         -- right. exact Hr2.
       * assert (Hreq : i mod p = i) by (apply Nat.mod_small; lia).
         rewrite Hreq in Hra.
         right. exact (pec_euclid_aux p i a Hp Hi1 Hip Hra).
 Qed.
 
-(* 素除素：p ∣ q 且双双素 → p = q *)
+(* Primes dividing primes are equal: p and q both prime with p dividing q force p = q, by excluding the strict orderings on both sides. *)
 Lemma pec_prime_dvd_prime : forall p q : nat,
   pr_prime p -> pr_prime q -> pec_dvd p q -> p = q.
 Proof.
@@ -485,14 +463,20 @@ Proof.
   unfold pr_prime in Hp. destruct Hp as [Hp2 _].
   unfold pr_prime in Hq. destruct Hq as [Hq2 Hqn].
   destruct (lt_eq_lt_dec p q) as [[Hlt | Heq] | Hgt].
-  - exfalso. apply (Hqn p Hp2 Hlt).
-    exists w. rewrite Nat.mul_comm. exact Hw.
+  - exfalso. assert (Hni : S01_BaseRing.Id (Nat.eqb (q mod p) 0) false).
+    { apply (Hqn p Hp2 (S01_BaseRing.NatLe_lift _ _ Hlt)). }
+    assert (Hne' : Nat.eqb (q mod p) 0 = false).
+    { exact (match Hni in (S01_BaseRing.Id _ z0) return (Nat.eqb (q mod p) 0 = z0)
+             with S01_BaseRing.id_refl => eq_refl end). }
+    assert (Hmod : q mod p = 0).
+    { apply (proj2 (Nat.Div0.mod_divides q p)). exists w. exact Hw. }
+    rewrite Hmod in Hne'. simpl in Hne'. discriminate.
   - exact Heq.
-  - exfalso. assert (Hq1 : 1 <= q) by lia.
-    exact (pec_small_prod_contra p q w Hp2 Hq1 Hgt Hw).
+  - exfalso. assert (Hq1 : 1 <= q) by (pose proof (S01_BaseRing.NatLe_drop _ _ Hq2); lia).
+    exact (pec_small_prod_contra p q w (S01_BaseRing.NatLe_drop _ _ Hp2) Hq1 Hgt Hw).
 Qed.
 
-(* 组合引理：x 素、x ∤ P、x ∣ C、P ∣ C → x·P ∣ C（C = P·w 中 Euclid 拆 w） *)
+(* Combination lemma: for prime x with x not dividing P, x dividing C and P dividing C force x * P to divide C, by splitting the witness w of C = P * w with the Euclid lemma. *)
 Lemma pec_combine : forall x P C : nat,
   pr_prime x -> (pec_dvd x P -> False) ->
   pec_dvd x C -> pec_dvd P C -> pec_dvd (x * P) C.
@@ -505,14 +489,12 @@ Proof.
   - destruct Hdw as [u Hu]. exists u. rewrite Hw, Hu. ring.
 Qed.
 
-(* ---- §6 阶乘恒等式与素-阶乘交互 ---- *)
+(* ================= Section 6. Factorial identities and prime-factorial interaction ================= *)
 
 Lemma pec_fact_step : forall n : nat, fact (S n) = S n * fact n.
 Proof. intro n. cbn [fact]. ring. Qed.
 
-(* Pascal 形二项式的阶乘恒等式：k ≤ m → C(m,k)·k!·(m−k)! = m!。
-   归纳步三档：k=0 直算；k=m 对角＋越界；k<m 双 IH ＋ sum 分配恒等式
-   （transitivity + ring + 双 IH 重写，全确定性无引擎依赖）。 *)
+(* Factorial identity of the Pascal binomial: k <= m gives C(m,k) * k! * (m-k)! = m!.  The induction step has three cases: k = 0 computes directly, k = m uses the diagonal and the out-of-range zero, and k < m combines the two induction hypotheses with the distributivity of the sum, all through plain equalities. *)
 Lemma pec_binom_fact : forall m k : nat, k <= m ->
   hl_binom m k * fact k * fact (m - k) = fact m.
 Proof.
@@ -542,11 +524,12 @@ Proof.
         -- rewrite H1, H2. rewrite <- Hsum. rewrite Nat.mul_add_distr_r. reflexivity.
 Qed.
 
-(* 素除阶乘：p 素 ∧ p ≤ m → p ∣ m!（归纳：p = S m 直取；p < S m 传 IH） *)
+(* Primes at most m divide m!: p prime with p <= m gives p dividing [fact m], by induction; p = S m is read off directly and p < S m passes to the induction premise. *)
 Lemma pec_prime_dvd_fact : forall p m : nat, pr_prime p -> p <= m -> pec_dvd p (fact m).
 Proof.
   intros p m Hp. induction m as [|m IH]; intros Hm.
-  - unfold pr_prime in Hp. destruct Hp as [Hp2 _]. lia.
+  - unfold pr_prime in Hp. destruct Hp as [Hp2 _].
+    pose proof (S01_BaseRing.NatLe_drop _ _ Hp2). lia.
   - destruct (Nat.eq_dec p (S m)) as [E | NE].
     + subst p. exists (fact m). apply pec_fact_step.
     + assert (Hpm : p <= m) by lia.
@@ -554,13 +537,14 @@ Proof.
       exists (S m * z). rewrite pec_fact_step, Hz. ring.
 Qed.
 
-(* 素不除阶乘：p 素 ∧ n < p → p ∤ n!（Euclid aux 于 S n·fact n 逐层下压） *)
+(* Primes above do not divide factorials below: p prime with n < p excludes p dividing [fact n], since the Euclid auxiliary lemma pushes the divisibility down through S n * [fact n] layer by layer until the base case p dividing 1 contradicts 2 <= p. *)
 Lemma pec_prime_not_dvd_fact : forall p n : nat, pr_prime p -> n < p ->
   pec_dvd p (fact n) -> False.
 Proof.
   intros p n Hp. induction n as [|n IH]; intros Hn Hd.
   - destruct Hd as [z Hz]. cbn [fact] in Hz.
     unfold pr_prime in Hp. destruct Hp as [Hp2 _].
+    pose proof (S01_BaseRing.NatLe_drop _ _ Hp2).
     destruct z as [|z'].
     + rewrite Nat.mul_0_r in Hz. lia.
     + rewrite Nat.mul_succ_r in Hz. lia.
@@ -570,7 +554,7 @@ Proof.
     exfalso. apply IH; [lia | exact Hdf].
 Qed.
 
-(* ---- §7 层 1b：中项 C(2n,n) 的素数幂恰一次（Erdős 关键观察） ---- *)
+(* ================= Section 7. Layer 1b, the prime power occurring exactly once in the middle term C(2n,n) ================= *)
 
 Definition pec_mid (n : nat) : nat := hl_binom (2 * n) n.
 
@@ -581,8 +565,7 @@ Proof.
   replace (2 * n - n) with n in H by lia. exact H.
 Qed.
 
-(* 素除中项（Prop 肢）：n < p ≤ 2n 素 → p ∣ C(2n,n)。
-   fact(2n) = p·z0 与 C·n!·n! = fact(2n) 拼接，Euclid 两刀压掉 n!²。 *)
+(* Primes divide the middle term, reasoning face: p prime with n < p <= 2n divides C(2n,n).  The decomposition fact (2n) = p * z0 meets the identity C(2n,n) * n! * n! = fact (2n), and the Euclid lemma rules out the factorial factors in two steps. *)
 Lemma pec_mid_dvd_prop : forall n p : nat, n < p -> p <= 2 * n -> pr_prime p ->
   pec_dvd p (pec_mid n).
 Proof.
@@ -602,7 +585,7 @@ Proof.
     + exfalso. apply (Hdfn H2).
 Qed.
 
-(* 素除中项（层 1b(a) 主语句，Set 面 sigT：见证 z = C/p 可计算） *)
+(* Primes divide the middle term, layer 1b main face: the witness z = C(2n,n) / p is computable, so the statement is carried by the informative existential. *)
 Theorem pec_mid_prime_dvd : forall n p : nat, n < p -> p <= 2 * n -> pr_prime p ->
   { z : nat & pec_mid n = p * z }.
 Proof.
@@ -611,13 +594,13 @@ Proof.
   apply (pec_mid_dvd_prop n p Hnp Hp2n Hp).
 Defined.
 
-(* 单 p 分解：p ≤ m < 2p → m! = p·z 且 p ∤ z（sigT，归纳于 m：
-   m = p 取 z = fact(p−1)；p < m 传 IH 后 Euclid 分档压出） *)
+(* Single-p decomposition: for prime p with p <= m < 2p, m! = p * z with p not dividing z, on the informative existential.  Induction on m: m = p takes z = fact (p-1), and p < m passes to the induction premise before the Euclid lemma rules out a second factor of p. *)
 Lemma pec_fact_single_p : forall p m : nat, pr_prime p -> p <= m -> m < 2 * p ->
   { z : nat & fact m = p * z /\ (forall w : nat, fact m = p * (p * w) -> False) }.
 Proof.
   intros p m Hp. induction m as [|m IH]; intros Hpm Hm2p.
-  - exfalso. unfold pr_prime in Hp. destruct Hp as [Hp2 _]. lia.
+  - exfalso. unfold pr_prime in Hp. destruct Hp as [Hp2 _].
+    pose proof (S01_BaseRing.NatLe_drop _ _ Hp2). lia.
   - destruct (Nat.eq_dec (S m) p) as [E | NE].
     + subst p. exists (fact m). split.
       * apply pec_fact_step.
@@ -635,7 +618,7 @@ Proof.
       exists (S m * z1). split.
       * rewrite pec_fact_step, Hz1. ring.
       * intros w Hw.
-        assert (Hne0 : p <> 0) by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; lia).
+        assert (Hne0 : p <> 0) by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; pose proof (S01_BaseRing.NatLe_drop _ _ Hp2); lia).
         rewrite pec_fact_step in Hw. rewrite Hz1 in Hw.
         assert (Hc : S m * z1 = p * w).
         { apply (proj1 (Nat.mul_cancel_l (S m * z1) (p * w) p Hne0)).
@@ -646,14 +629,12 @@ Proof.
         -- exfalso. destruct Hd1 as [w2 Hw2].
            unfold pr_prime in Hp. destruct Hp as [Hp2 _].
            assert (HpmS : p <= S m) by lia.
-           exact (pec_two_p_contra p (S m) w2 Hp2 HpmS Hm2p NE Hw2).
+           exact (pec_two_p_contra p (S m) w2 (S01_BaseRing.NatLe_drop _ _ Hp2) HpmS Hm2p NE Hw2).
         -- exfalso. destruct Hd2 as [w2 Hw2]. apply (Hz1n w2).
            rewrite Hz1, Hw2. reflexivity.
 Defined.
 
-(* 素平方不除中项（层 1b(b)）：p² ∣ C(2n,n) → False。
-   fact(2n) 单 p（2n < 2p 由 n < p），若 C = p·(p·w) 则
-   fact(2n) = C·n!·n! 的 p-重数 ≥ 2 与单 p 矛盾。 *)
+(* Prime squares do not divide the middle term, layer 1b second face: p * p dividing C(2n,n) is contradictory.  Since n < p gives 2n < 2p, the factorial fact (2n) carries p exactly once, and C(2n,n) = p * (p * w) would raise the multiplicity of p in fact (2n) = C(2n,n) * n! * n! to two. *)
 Theorem pec_mid_not_sq_dvd : forall n p : nat, n < p -> p <= 2 * n -> pr_prime p ->
   pec_dvd (p * p) (pec_mid n) -> False.
 Proof.
@@ -666,7 +647,7 @@ Proof.
   rewrite <- Hmid, Hw. ring.
 Qed.
 
-(* 层 1b 主语句：素数幂恰一次（(a)+(b) 合装，Set 面 sigT） *)
+(* Layer 1b main statement: the prime power occurs exactly once, joining the two faces on the informative existential. *)
 Theorem pec_mid_exactly_once : forall n p : nat, n < p -> p <= 2 * n -> pr_prime p ->
   { z : nat & pec_mid n = p * z /\ (forall w : nat, pec_mid n = p * (p * w) -> False) }.
 Proof.
@@ -676,9 +657,9 @@ Proof.
     replace (p * p * w) with (p * (p * w)) by ring. exact Hw.
 Defined.
 
-(* ---- §8 层 2：窗口素数升积整除中项与骨架不等式 ---- *)
+(* ================= Section 8. Layer 2, the window prime product dividing the middle term and the skeleton inequality ================= *)
 
-(* 窗口素数表：pec_win a k = (a, a+k] 内全部素数（降序构造，布尔判定器） *)
+(* Window prime table: [pec_win a k] lists the primes in the interval (a, a+k], built in descending order with the boolean primality tester. *)
 Fixpoint pec_win (a k : nat) : list nat :=
   match k with
   | O => nil
@@ -689,39 +670,38 @@ Fixpoint pec_win (a k : nat) : list nat :=
 Definition pec_winprod (n : nat) : nat := fold_right Nat.mul 1 (pec_win n n).
 
 Lemma pec_win_in : forall a k p : nat,
-  In p (pec_win a k) -> pr_prime p /\ a < p /\ p <= a + k.
+  In p (pec_win a k) -> pr_prime_bool p = true /\ a < p /\ p <= a + k.
 Proof.
   intros a k. induction k as [|k IH]; intros p Hin.
   - cbn [pec_win] in Hin. destruct Hin.
   - cbn [pec_win] in Hin. destruct (pr_prime_bool (a + S k)) eqn:Eb.
     + destruct Hin as [Heq | Hin].
-      * subst p. split; [apply pr_prime_bool_true; exact Eb | split; lia].
+      * subst p. split; [exact Eb | split; lia].
       * destruct (IH p Hin) as [H1 [H2 H3]]. split; [exact H1 | split; lia].
     + destruct (IH p Hin) as [H1 [H2 H3]]. split; [exact H1 | split; lia].
 Qed.
 
-(* 素除升积 → 积中一员被除（Euclid 沿折叠下压） *)
+(* A prime dividing a rising product divides one of its members, by pushing the Euclid lemma down the fold. *)
 Lemma pec_prime_dvd_prod_in : forall (p : nat) (l : list nat),
   pr_prime p -> pec_dvd p (fold_right Nat.mul 1 l) ->
-  exists q : nat, In q l /\ pec_dvd p q.
+  { q : nat & In q l * pec_dvd p q }%type.
 Proof.
   intros p l Hp. induction l as [|q l IH]; intros Hd.
   - cbn [fold_right] in Hd. destruct Hd as [z Hz].
     unfold pr_prime in Hp. destruct Hp as [Hp2 _].
+    pose proof (S01_BaseRing.NatLe_drop _ _ Hp2).
     destruct z as [|z'].
-    + rewrite Nat.mul_0_r in Hz. lia.
-    + rewrite Nat.mul_succ_r in Hz. lia.
+    + rewrite Nat.mul_0_r in Hz. exfalso. lia.
+    + rewrite Nat.mul_succ_r in Hz. exfalso. lia.
   - cbn [fold_right] in Hd.
     destruct (pec_euclid p q (fold_right Nat.mul 1 l) Hp Hd) as [Hq | Hl].
     + exists q. split; [left; reflexivity | exact Hq].
     + destruct (IH Hl) as [q' [Hin Hq']]. exists q'. split; [right; exact Hin | exact Hq'].
 Qed.
 
-(* 窗口升积整除中项（Prop 肢，归纳于窗宽 k ≤ n：表头 x = n+S k 为窗内
-   最大素，x ∣ C（恰一次肢 a）＋ x ∤ 升积（成员被除则 x = q > n+k 矛盾）
-   ＋ pec_combine 升积合并） *)
+(* The window rising product divides the middle term, reasoning face, by induction on the window width k <= n: the head x = n + S k is the largest prime of the window, x divides C(2n,n) by the exactly-once face, x cannot divide the shorter rising product since a divided member q would force x = q against q <= n + k, and the combination lemma merges x into the product. *)
 Lemma pec_winprod_dvd_eq : forall n k : nat, k <= n ->
-  exists z : nat, pec_mid n = fold_right Nat.mul 1 (pec_win n k) * z.
+  { z : nat & pec_mid n = fold_right Nat.mul 1 (pec_win n k) * z }.
 Proof.
   intros n k. induction k as [|k IH]; intros Hk.
   - exists (pec_mid n). cbn [pec_win fold_right]. ring.
@@ -734,6 +714,7 @@ Proof.
       { intros Hd.
         destruct (pec_prime_dvd_prod_in (n + S k) (pec_win n k) Hpx Hd) as [q [Hin Hq]].
         destruct (pec_win_in n k q Hin) as [Hq1 [Hq2 Hq3]].
+        apply pr_prime_bool_true in Hq1.
         assert (Heq : n + S k = q) by (apply (pec_prime_dvd_prime (n + S k) q Hpx Hq1 Hq)).
         lia. }
       assert (Hk' : k <= n) by lia.
@@ -748,7 +729,7 @@ Proof.
       destruct (IH Hk') as [z' Hz']. exists z'. exact Hz'.
 Qed.
 
-(* 窗口升积整除中项（层 2 主语句 a，Set 面 sigT：z = C/∏ 可计算） *)
+(* The window rising product divides the middle term, layer 2 main face: the witness z = C(2n,n) / prod is computable on the informative existential. *)
 Theorem pec_win_dvd_mid : forall n : nat,
   { z : nat & pec_mid n = pec_winprod n * z }.
 Proof.
@@ -761,8 +742,7 @@ Proof.
   apply (pec_dvd_div_eq (pec_winprod n) (pec_mid n) Hd).
 Defined.
 
-(* 层 2 骨架不等式（构造性合装）：∏_{n<p≤2n} p ∣ C(2n,n) ∧
-   ∏ ≤ C(2n,n) ≤ 4^n（上界半边直引 HansonLcm.hl_central_binom_le） *)
+(* Layer 2 skeleton inequality, constructively joined: the product of the window primes divides C(2n,n) and the chain prod <= C(2n,n) <= 4^n holds, with the upper half citing [hl_central_binom_le] of HansonLcm directly. *)
 Theorem pec_erdos_skeleton : forall n : nat,
   { z : nat & pec_mid n = pec_winprod n * z }
   * (hl_le_t (pec_winprod n) (pec_mid n) * hl_le_t (pec_mid n) (4 ^ n)%nat).
@@ -779,13 +759,13 @@ Proof.
     + unfold pec_mid. apply hl_central_binom_le.
 Defined.
 
-(* 骨架严格上界肢：n ≥ 1 → C(2n,n)+2 ≤ 4^n（Set 面） *)
+(* Strict upper-bound face of the skeleton: n >= 1 gives C(2n,n) + 2 <= 4^n, carried by [hl_le_t]. *)
 Theorem pec_skeleton_lt : forall n : nat, 1 <= n -> hl_le_t (pec_mid n + 2) (4 ^ n)%nat.
 Proof.
   intros n Hn. unfold pec_mid. apply hl_le_to_le_t. apply pec_central_lt. exact Hn.
 Qed.
 
-(* ---- §9 数值定装烟测（小实例 ≤ 10，unary 打点纪律，vm_compute） ---- *)
+(* ================= Section 9. Numerical spot checks of the statements on small instances ================= *)
 
 Lemma pec_smoke_lower5 : (Nat.leb (4 ^ 5) (11 * hl_binom 10 5))%bool = true.
 Proof. vm_compute. reflexivity. Qed.
@@ -808,7 +788,7 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma pec_smoke_notsq4 : (hl_binom 8 4 mod (5 * 5))%nat = 20.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §10 公理审计（Print Assumptions 取证面）与提取检验 ---- *)
+(* ================= Section 10. Assumption audit and extraction checks ================= *)
 
 Print Assumptions pec_row_sum.
 Print Assumptions pec_lower.

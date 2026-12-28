@@ -1,27 +1,33 @@
-(* ========================================================================= *)
-(* Module   : pdt_tan_table                                                 *)
-(* 使命     : 切线连分数收敛表件于有理点 x0 = p/(4q) 的双层显式承载：Q 层表    *)
-(*            U_j, V_j（w = z^2 低次在前）满足 X_{k+2} = (2k+3) X_{k+1}       *)
-(*            - w X_k，种子 (0,1) 与 (1,1)；Z 层缩放整序列 alpha_j =          *)
-(*            (4q)^j A_j(x0)、beta_j = (4q)^j B_j(x0) 满足纯整递推            *)
-(*            X_{k+2} = 4q(2k+3) X_{k+1} - p^2 X_k，种子 (0,p)、(1,4q)，      *)
-(*            并含 D_j = beta_j - alpha_j 与行列式恒等式                     *)
-(*            alpha_{j+1} beta_j - alpha_j beta_{j+1} = p^{2j+1}。桥引理在    *)
-(*            x0 处系联两层；余项骨架以显式 Set 层前提槽承载衰减命题          *)
-(*            |D~_j(t)| < 1（D~_j(t) = (4q)^j (beta_j t - alpha_j)），解析    *)
-(*            估计的证明义务由下游无理性阶段完成，本件零 admitted。                    *)
-(* 依赖清单 : Stdlib QArith, QArith.Qabs, ZArith, List, Setoid, Lia,         *)
-(*            Extraction（构造性，无公理，无经典逻辑）。                     *)
-(* 对标     : Lambert, Histoire de l'Academie de Berlin 17 (1761) 265-322;   *)
-(*            tan 连分数收敛子满足 A_j = (2j-1) A_{j-1} - x^2 A_{j-2}（B_j   *)
-(*            同型）；x0 = 3/4 锚（A_3 = 15x - x^3、B_3 = 15 - 6x^2、        *)
-(*            A_4 = 105x - 10x^3、B_4 = 105 - 45x^2 + x^4）经精确有理算术    *)
-(*            对拍。                                                        *)
-(* 构造性注记: 计算锚经 Set 层布尔恒等承载形 bid 并以 vm_compute 判定；衰减  *)
-(*   前提为 declared 的显式 Set 层前提，永不 admitted；其严格序测试由库内    *)
-(*   <= 判定测试构造。                                                     *)
-(* 编译配方 : 全字面 COQLIB 双导出后：coqc pdt_tan_table.v                  *)
-(* ========================================================================= *)
+(* ConstructiveWorld-Set — Lambert continued-fraction tables for the tangent
+   at rational points. *)
+
+(** * pdt_tan_table: tangent continued-fraction tables at rational points.
+
+    Mission. A two-layer carrier for the tangent continued-fraction tables
+    at [x0 = p / (4q)]: the [Q]-layer tables [U_j], [V_j] follow
+    [X_{k+2} = (2k+3) X_{k+1} - w X_k] ([w = z^2]); the [Z]-layer scaled
+    sequences [alpha_j = (4q)^j A_j(x0)], [beta_j = (4q)^j B_j(x0)] follow
+    the integer recurrence [X_{k+2} = 4q(2k+3) X_{k+1} - p^2 X_k], with
+    [D_j = beta_j - alpha_j], the determinant identity
+    [alpha_{j+1} beta_j - alpha_j beta_{j+1} = p^{2j+1}], and the decay
+    premise [|Dt_j(t)| < 1] as an explicit Set-layer premise slot.
+
+    Dependencies. Stdlib [QArith], [QArith.Qabs], [ZArith], [List],
+    [Setoid], [Lia]; requires [S01_BaseRing] ([Id], [id_refl] selectively)
+    and [S02_CauchyComplete] of this development.
+
+    References. ConstructiveWorld-Main ConstructiveWorld_Live/pdt_tan_table.v,
+    whose statement names are carried over here verbatim (statement-face
+    Set-carrier completion); J. L. Lambert, Hist. Acad. Berlin 17 (1761)
+    265-322.
+
+    Constructivity. Computation anchors are carried by the Set-layer boolean
+    identity carrier [bid] and decided by [vm_compute]; the decay premise is
+    never admitted; [Obj.magic] = 0 and a [coqchk] run reports a closed
+    global context.
+
+    Build. [rocq c -native-compiler no -q -Q . "" pdt_tan_table.v] compiles
+    cleanly (exit 0); artifact magic [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith.
 From Stdlib Require Import QArith.Qabs.
@@ -30,6 +36,8 @@ From Stdlib Require Import List.
 From Stdlib Require Import Setoid.
 From Stdlib Require Import Lia.
 From Stdlib Require Import Extraction.
+Require Import S01_BaseRing (Id, id_refl).
+Require Import S02_CauchyComplete.
 Import ListNotations.
 
 (* ------------------------------------------------------------------ *)
@@ -42,13 +50,15 @@ Import ListNotations.
 Inductive bid : bool -> bool -> Set := bidT : bid true true.
 
 (* Bridging a Q-level equality into the boolean carrier. *)
-Lemma qeqbI : forall x y : Q, x == y -> Qeq_bool x y = true.
+Lemma qeqbI : forall x y : Q, x == y -> bid (Qeq_bool x y) true.
 Proof.
   intros x y H.
-  unfold Qeq in H.
+  pose proof H as Hx.
+  unfold Qeq in Hx.
   unfold Qeq_bool.
-  apply Z.eqb_eq.
-  exact H.
+  apply Z.eqb_eq in Hx.
+  rewrite Hx.
+  apply bidT.
 Qed.
 
 Lemma bidI : forall b : bool, b = true -> bid b true.
@@ -58,11 +68,11 @@ Proof.
   apply bidT.
 Qed.
 
-Lemma bidE : forall b : bool, bid b true -> b = true.
+Lemma bidE : forall b : bool, bid b true -> Id b true.
 Proof.
   intros b H.
   destruct H.
-  reflexivity.
+  apply id_refl.
 Qed.
 
 (* ------------------------------------------------------------------ *)
@@ -197,30 +207,30 @@ Qed.
 (* Defining step equation of the four-tuple table recursion (let-form, *)
 (* syntactically the S-branch body of the Fixpoint).                   *)
 Lemma tan_pair_step : forall m : nat,
-  tan_pair (S m) =
-    let (uu, vv) := tan_pair m in
-    let (ua, ub) := uu in
-    let (va, vb) := vv in
-    ((ub, vadd (vsmul ((Z.of_nat (2 * S m + 1)) # 1)%Q ub)
-               (vsmul ((-1) # 1)%Q (0%Q :: ua))),
-     (vb, vadd (vsmul ((Z.of_nat (2 * S m + 1)) # 1)%Q vb)
-               (vsmul ((-1) # 1)%Q (0%Q :: va)))).
+  Id (tan_pair (S m))
+    (let (uu, vv) := tan_pair m in
+     let (ua, ub) := uu in
+     let (va, vb) := vv in
+     ((ub, vadd (vsmul ((Z.of_nat (2 * S m + 1)) # 1)%Q ub)
+                (vsmul ((-1) # 1)%Q (0%Q :: ua))),
+      (vb, vadd (vsmul ((Z.of_nat (2 * S m + 1)) # 1)%Q vb)
+                (vsmul ((-1) # 1)%Q (0%Q :: va))))).
 Proof.
   intros m.
-  reflexivity.
+  apply id_refl.
 Qed.
 
 (* Defining step equation of the integer-sequence recursion. *)
 Lemma pdt_zpair_step : forall (p : Z) (q : nat) (m : nat),
-  pdt_zpair p q (S m) =
-    let (aa, bb) := pdt_zpair p q m in
-    let (a0, a1) := aa in
-    let (b0, b1) := bb in
-    ((a1, (Z.of_nat (4 * q) * Z.of_nat (2 * S m + 1) * a1 - p * p * a0)%Z),
-     (b1, (Z.of_nat (4 * q) * Z.of_nat (2 * S m + 1) * b1 - p * p * b0)%Z)).
+  Id (pdt_zpair p q (S m))
+    (let (aa, bb) := pdt_zpair p q m in
+     let (a0, a1) := aa in
+     let (b0, b1) := bb in
+     ((a1, (Z.of_nat (4 * q) * Z.of_nat (2 * S m + 1) * a1 - p * p * a0)%Z),
+      (b1, (Z.of_nat (4 * q) * Z.of_nat (2 * S m + 1) * b1 - p * p * b0)%Z))).
 Proof.
   intros p q m.
-  reflexivity.
+  apply id_refl.
 Qed.
 
 (* ------------------------------------------------------------------ *)
@@ -229,18 +239,18 @@ Qed.
 (* ------------------------------------------------------------------ *)
 
 Lemma nth0_vsmul : forall (c : Q) (l : list Q),
-  nth 0 (vsmul c l) 0%Q == c * nth 0 l 0%Q.
+  QeqT (nth 0 (vsmul c l) 0%Q) (c * nth 0 l 0%Q).
 Proof.
-  intros c l.
+  intros c l. apply qeq_imp_qeqT.
   destruct l as [|x t]; simpl.
   - rewrite Qmult_0_r. apply Qeq_refl.
   - apply Qeq_refl.
 Qed.
 
 Lemma nth0_vadd : forall a b : list Q,
-  nth 0 (vadd a b) 0%Q == nth 0 a 0%Q + nth 0 b 0%Q.
+  QeqT (nth 0 (vadd a b) 0%Q) (nth 0 a 0%Q + nth 0 b 0%Q).
 Proof.
-  intros a b.
+  intros a b. apply qeq_imp_qeqT.
   destruct a as [|x t]; destruct b as [|y s]; simpl.
   - apply Qeq_refl.
   - rewrite Qplus_0_l. apply Qeq_refl.
@@ -249,9 +259,10 @@ Proof.
 Qed.
 
 Lemma qmul_nat1 : forall a b : nat,
-  ((Z.of_nat a # 1) * (Z.of_nat b # 1))%Q == ((Z.of_nat (a * b)) # 1)%Q.
+  QeqT ((Z.of_nat a # 1)%Q * (Z.of_nat b # 1)%Q)
+    ((Z.of_nat (a * b)) # 1)%Q.
 Proof.
-  intros a b.
+  intros a b. apply qeq_imp_qeqT.
   unfold Qeq.
   cbn [Qnum Qden Qmult Pos.mul].
   rewrite Nat2Z.inj_mul.
@@ -266,29 +277,29 @@ Fixpoint veval (x : Q) (l : list Q) : Q :=
   end.
 
 Lemma veval_vadd : forall (x : Q) (a b : list Q),
-  veval x (vadd a b) == veval x a + veval x b.
+  QeqT (veval x (vadd a b)) (veval x a + veval x b).
 Proof.
   intros x a.
   induction a as [|u a IH]; intros b; destruct b as [|v b]; cbn [veval vadd].
-  - apply Qeq_refl.
-  - rewrite Qplus_0_l. apply Qeq_refl.
-  - rewrite Qplus_0_r. apply Qeq_refl.
-  - rewrite IH. ring.
+  - apply qeq_imp_qeqT. apply Qeq_refl.
+  - apply qeq_imp_qeqT. rewrite Qplus_0_l. apply Qeq_refl.
+  - apply qeq_imp_qeqT. rewrite Qplus_0_r. apply Qeq_refl.
+  - apply qeq_imp_qeqT. rewrite (qeqT_imp_qeq _ _ (IH b)). ring.
 Qed.
 
 Lemma veval_vsmul : forall (x c : Q) (l : list Q),
-  veval x (vsmul c l) == c * veval x l.
+  QeqT (veval x (vsmul c l)) (c * veval x l).
 Proof.
-  intros x c l.
+  intros x c l. apply qeq_imp_qeqT.
   induction l as [|u l IH]; cbn [veval vsmul].
   - rewrite Qmult_0_r. apply Qeq_refl.
   - rewrite IH. ring.
 Qed.
 
 Lemma veval_shift1 : forall (x : Q) (l : list Q),
-  veval x (0%Q :: l) == x * veval x l.
+  QeqT (veval x (0%Q :: l)) (x * veval x l).
 Proof.
-  intros x l.
+  intros x l. apply qeq_imp_qeqT.
   cbn [veval].
   ring.
 Qed.
@@ -301,9 +312,9 @@ Qed.
 Definition pdt_x0 (p : Z) (q : nat) : Q := ((p # 1) / (Z.of_nat (4 * q) # 1))%Q.
 
 Lemma pdt_x0_scale : forall (p : Z) (q : nat), (0 < q)%nat ->
-  pdt_x0 p q * (Z.of_nat (4 * q) # 1)%Q == (p # 1)%Q.
+  QeqT (pdt_x0 p q * (Z.of_nat (4 * q) # 1)%Q) (p # 1)%Q.
 Proof.
-  intros p q Hq.
+  intros p q Hq. apply qeq_imp_qeqT.
   unfold pdt_x0.
   destruct (Z.of_nat (4 * q)) as [|m|n] eqn:EM.
   - exfalso. lia.
@@ -315,24 +326,26 @@ Proof.
     ring.
 Qed.
 
-Lemma pdt_qmul_z : forall a b : Z, ((a * b) # 1)%Q == ((a # 1) * (b # 1))%Q.
+Lemma pdt_qmul_z : forall a b : Z,
+  QeqT ((a * b) # 1)%Q ((a # 1) * (b # 1))%Q.
 Proof.
-  intros a b.
+  intros a b. apply qeq_imp_qeqT.
   unfold Qeq, Qmult.
   cbn [Qnum Qden Z.mul Pos.mul].
   ring.
 Qed.
 
-Lemma pdt_qsub_z : forall a b : Z, ((a - b) # 1)%Q == ((a # 1) - (b # 1))%Q.
+Lemma pdt_qsub_z : forall a b : Z,
+  QeqT ((a - b) # 1)%Q ((a # 1) - (b # 1))%Q.
 Proof.
-  intros a b.
+  intros a b. apply qeq_imp_qeqT.
   unfold Qeq, Qminus, Qplus, Qopp, Qmult.
   cbn [Qnum Qden Z.mul Z.sub Z.add Z.opp Pos.mul].
   ring.
 Qed.
 
 Lemma pdt_pow_split : forall (M : Z) (n : nat),
-  ((pdt_zpow M (S n)) # 1)%Q == ((M # 1) * ((pdt_zpow M n) # 1))%Q.
+  QeqT ((pdt_zpow M (S n)) # 1)%Q ((M # 1) * ((pdt_zpow M n) # 1))%Q.
 Proof.
   intros M n.
   cbn [pdt_zpow].
@@ -352,27 +365,39 @@ Lemma pdt_bridge_alpha : forall (p : Z) (q : nat), (0 < q)%nat -> forall j : nat
 Proof.
   intros p q Hq.
   apply nat_double_ind.
-  - apply bidI. apply qeqbI.
+  - apply qeqbI.
     unfold pdt_alpha.
     cbn [pdt_zpair fst snd tan_pair tanU veval pdt_zpow].
     ring.
-  - apply bidI. apply qeqbI.
+  - apply qeqbI.
     unfold pdt_alpha.
     cbn [pdt_zpair fst snd tan_pair tanU veval pdt_zpow].
-    rewrite <- (pdt_x0_scale p q Hq).
+    rewrite <- (qeqT_imp_qeq _ _ (pdt_x0_scale p q Hq)).
     rewrite ?Z.mul_1_r.
     ring.
   - intros m IHm IHSm.
-    apply bidE in IHm. apply Qeq_bool_eq in IHm.
-    apply bidE in IHSm. apply Qeq_bool_eq in IHSm.
-    apply bidI. apply qeqbI.
+    apply bidE in IHm. apply bidE in IHSm.
+    destruct (Qeq_bool ((pdt_alpha p q m) # 1)%Q
+              (((pdt_zpow (Z.of_nat (4 * q)) m) # 1)%Q * pdt_x0 p q
+                * veval (pdt_x0 p q * pdt_x0 p q) (tanU m))) eqn:Em;
+      [ | inversion IHm ].
+    destruct (Qeq_bool ((pdt_alpha p q (Datatypes.S m)) # 1)%Q
+              (((pdt_zpow (Z.of_nat (4 * q)) (Datatypes.S m)) # 1)%Q
+                * pdt_x0 p q
+                * veval (pdt_x0 p q * pdt_x0 p q) (tanU (Datatypes.S m))))
+      eqn:Esm; [ | inversion IHSm ].
+    apply Qeq_bool_eq in Em. clear IHm. rename Em into IHm.
+    apply Qeq_bool_eq in Esm. clear IHSm. rename Esm into IHSm.
+    apply qeqbI.
     unfold pdt_alpha, tanU.
     destruct (pdt_zpair p q m) as [[a0 a1][b0 b1]] eqn:Ez.
     destruct (tan_pair m) as [[u0 u1][v0 v1]] eqn:Et.
     rewrite (pdt_zpair_step p q (S m)), (pdt_zpair_step p q m), Ez.
     rewrite (tan_pair_step (S m)), (tan_pair_step m), Et.
     cbn [fst snd].
-    rewrite veval_vadd, !veval_vsmul, veval_shift1.
+    rewrite (fun x a b => qeqT_imp_qeq _ _ (veval_vadd x a b)),
+            !(fun x c l => qeqT_imp_qeq _ _ (veval_vsmul x c l)),
+            (fun x l => qeqT_imp_qeq _ _ (veval_shift1 x l)).
     replace (pdt_alpha p q m) with a0 in IHm
       by (unfold pdt_alpha; rewrite Ez; reflexivity).
     replace (tanU m) with u0 in IHm
@@ -381,11 +406,11 @@ Proof.
       by (unfold pdt_alpha; rewrite (pdt_zpair_step p q m), Ez; cbn [fst snd]; reflexivity).
     replace (tanU (S m)) with u1 in IHSm
       by (unfold tanU; rewrite (tan_pair_step m), Et; cbn [fst snd]; reflexivity).
-    rewrite pdt_qsub_z.
-    rewrite !pdt_qmul_z.
+    rewrite (fun a b => qeqT_imp_qeq _ _ (pdt_qsub_z a b)).
+    rewrite !(fun a b => qeqT_imp_qeq _ _ (pdt_qmul_z a b)).
     rewrite IHSm, IHm.
-    rewrite !pdt_pow_split.
-    rewrite <- (pdt_x0_scale p q Hq).
+    rewrite !(fun M n => qeqT_imp_qeq _ _ (pdt_pow_split M n)).
+    rewrite <- (qeqT_imp_qeq _ _ (pdt_x0_scale p q Hq)).
     ring.
 Qed.
 
@@ -396,27 +421,38 @@ Lemma pdt_bridge_beta : forall (p : Z) (q : nat), (0 < q)%nat -> forall j : nat,
 Proof.
   intros p q Hq.
   apply nat_double_ind.
-  - apply bidI. apply qeqbI.
+  - apply qeqbI.
     unfold pdt_beta.
     cbn [pdt_zpair fst snd tan_pair tanV veval pdt_zpow].
     rewrite ?Z.mul_1_r.
     ring.
-  - apply bidI. apply qeqbI.
+  - apply qeqbI.
     unfold pdt_beta.
     cbn [pdt_zpair fst snd tan_pair tanV veval pdt_zpow].
     rewrite ?Z.mul_1_r.
     ring.
   - intros m IHm IHSm.
-    apply bidE in IHm. apply Qeq_bool_eq in IHm.
-    apply bidE in IHSm. apply Qeq_bool_eq in IHSm.
-    apply bidI. apply qeqbI.
+    apply bidE in IHm. apply bidE in IHSm.
+    destruct (Qeq_bool ((pdt_beta p q m) # 1)%Q
+              (((pdt_zpow (Z.of_nat (4 * q)) m) # 1)%Q
+                * veval (pdt_x0 p q * pdt_x0 p q) (tanV m))) eqn:Em;
+      [ | inversion IHm ].
+    destruct (Qeq_bool ((pdt_beta p q (Datatypes.S m)) # 1)%Q
+              (((pdt_zpow (Z.of_nat (4 * q)) (Datatypes.S m)) # 1)%Q
+                * veval (pdt_x0 p q * pdt_x0 p q) (tanV (Datatypes.S m))))
+      eqn:Esm; [ | inversion IHSm ].
+    apply Qeq_bool_eq in Em. clear IHm. rename Em into IHm.
+    apply Qeq_bool_eq in Esm. clear IHSm. rename Esm into IHSm.
+    apply qeqbI.
     unfold pdt_beta, tanV.
     destruct (pdt_zpair p q m) as [[a0 a1][b0 b1]] eqn:Ez.
     destruct (tan_pair m) as [[u0 u1][v0 v1]] eqn:Et.
     rewrite (pdt_zpair_step p q (S m)), (pdt_zpair_step p q m), Ez.
     rewrite (tan_pair_step (S m)), (tan_pair_step m), Et.
     cbn [fst snd].
-    rewrite veval_vadd, !veval_vsmul, veval_shift1.
+    rewrite (fun x a b => qeqT_imp_qeq _ _ (veval_vadd x a b)),
+            !(fun x c l => qeqT_imp_qeq _ _ (veval_vsmul x c l)),
+            (fun x l => qeqT_imp_qeq _ _ (veval_shift1 x l)).
     replace (pdt_beta p q m) with b0 in IHm
       by (unfold pdt_beta; rewrite Ez; reflexivity).
     replace (tanV m) with v0 in IHm
@@ -425,11 +461,11 @@ Proof.
       by (unfold pdt_beta; rewrite (pdt_zpair_step p q m), Ez; cbn [fst snd]; reflexivity).
     replace (tanV (S m)) with v1 in IHSm
       by (unfold tanV; rewrite (tan_pair_step m), Et; cbn [fst snd]; reflexivity).
-    rewrite pdt_qsub_z.
-    rewrite !pdt_qmul_z.
+    rewrite (fun a b => qeqT_imp_qeq _ _ (pdt_qsub_z a b)).
+    rewrite !(fun a b => qeqT_imp_qeq _ _ (pdt_qmul_z a b)).
     rewrite IHSm, IHm.
-    rewrite !pdt_pow_split.
-    rewrite <- (pdt_x0_scale p q Hq).
+    rewrite !(fun M n => qeqT_imp_qeq _ _ (pdt_pow_split M n)).
+    rewrite <- (qeqT_imp_qeq _ _ (pdt_x0_scale p q Hq)).
     ring.
 Qed.
 
@@ -460,6 +496,11 @@ Proof.
     unfold pdt_alpha, pdt_beta.
     rewrite (pdt_zpair_step p q (S j)), (pdt_zpair_step p q j), Ez.
     cbn [fst snd].
+    apply bidE in IHj.
+    destruct (Z.eqb (pdt_alpha p q (Datatypes.S j) * pdt_beta p q j
+                       - pdt_alpha p q j * pdt_beta p q (Datatypes.S j))
+                   (pdt_zpow p (2 * j + 1))) eqn:Ej; [ | inversion IHj ].
+    apply Z.eqb_eq in Ej. clear IHj. rename Ej into IHj.
     replace (pdt_alpha p q (S j)) with a1 in IHj
       by (unfold pdt_alpha; rewrite (pdt_zpair_step p q j), Ez; cbn [fst snd]; reflexivity).
     replace (pdt_beta p q (S j)) with b1 in IHj
@@ -468,8 +509,6 @@ Proof.
       by (unfold pdt_alpha; rewrite Ez; reflexivity).
     replace (pdt_beta p q j) with b0 in IHj
       by (unfold pdt_beta; rewrite Ez; reflexivity).
-    apply bidE in IHj.
-    apply Z.eqb_eq in IHj.
     rewrite <- IHj.
     ring.
 Qed.

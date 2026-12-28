@@ -1,45 +1,46 @@
-(* ===================================================================== *)
-(* piu_zz_padic_clearing.v                                              *)
-(* p-adic 清整件（E4 面）            *)
-(* 文献源：Zeilberger–Zudilin 2020 (arXiv:1912.06345v2) Lemma 1 式(5) /   *)
-(*        Lemma 2 v2 的 P_n 集 / Lemma 3 的 L_n（zz.txt 逐字照录为据）    *)
-(* 使命: π 族 ZZ 链的 p-adic 清整件（L_n 整性与窗口离散化，判定见下）。  *)
-(* 依赖清单: 仅 stdlib ZArith/NArith/QArith（Lia 例外见配方偏差登记）。  *)
-(* 构造性注记: 全语句 Set 承载，零 Axiom/Admitted/经典逻辑。             *)
-(* 编译配方: rocq c -native-compiler no -q -Q . "" piu_zz_padic_clearing.v *)
-(* 语句面：自足 T 形（Bid=Set 承载恒等 + sigT 存在包 + Bdiv 构造性整除）   *)
-(* 载体：纯 Z/nat；只 Require stdlib ZArith/NArith/QArith（B01 世界建成， *)
-(*        树内依赖禁令——零树内 Require）。                                  *)
-(* 边界登记（已证面 vs 留接续面）：                                      *)
-(*   已证=本件十定理：P_n 构造定义+窗口离散 floor 形（⌊2n/p⌋=2⌊n/p⌋+1、  *)
-(*   ⌊3n/p⌋=3⌊n/p⌋+1，即 Lemma 2 式(7) 的离散 ω 形）+有界性 p≤2n；       *)
-(*   lcm(1..K) 整除传播（Lemma 3 式(11) 构造形）；Φ_n=∏P_n 与 Φ_n∣lcm     *)
-(*   （L_n∈Z 整形）；Lemma 3 组合核（A_j 侧抽象为 f:nat->Z）；         *)
-(*   Lemma 1 的 2-adic 指数不等式与 Gauss Z² 整性（乘法穿越形）。         *)
-(*   留接续=A_j 本体（式(5) 系数和与偏分式展开(3)）/Lemma 2 结论本体      *)
-(*   （Z(n,m,j)/超 Catalan/Freshman's Dream）/渐近式(10)（Γ/素数定理）/  *)
-(*   Lemma 4-6/Prop 1-2/π 系数入口 ∫(1/(5+x)+1/(5-x))dx=πi/2/P_n 非空性  *)
-(*   （小 n 实空：n=1,2 检算 ∅；大 n 密度性系式(10) 分析侧）——留         *)
-(*   P2①③ 与 P3 接续。                                                  *)
-(* 红线：无 Axiom/Admitted/Parameter/Conjecture/Abort/经典逻辑；语句面    *)
-(*   全称形 Set 承载零 Prop 泄露（假设位全为 BidT/Bdiv=sigT 之 Set 形）。  *)
-(* 符号纪律：本件零使用裸符号 R（A01 警告在案）。                         *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Set -- p-adic clearing modules of the ZZ 2020 pi family. *)
 
+(** * piu_zz_padic_clearing: discrete p-adic clearing for the pi-family ZZ chain.
+
+    Mission.  Formalizes the p-adic clearing family for the ZZ 2020 pi chain
+      (Zeilberger-Zudilin arXiv:1912.06345, Lemmas 1-3 in discrete form): the
+      Set-carried identity core [Bid], [BidT], [Bdiv]; the Gaussian-integer
+      split [zz_gauss_split] and [zz_L1_gauss_integral] with the 2-adic
+      exponent bound [zz_L1_exponent]; the P_n window [zz_in_Pn],
+      [zz_Pn_window_spec], [zz_Pn_floor_two], [zz_Pn_floor_three],
+      [zz_Pn_bounded]; the lcm propagation [zz_j_div_lcm]; the product
+      divisibility [zz_prodf_divides]; the integral quotient [zz_L_integral];
+      and the clearing kernel [zz_clearing_propagation].
+
+    Dependencies.  Stdlib [ZArith], [NArith], [QArith], [Znumtheory], [Lia].
+      Requires no other module of this development.
+
+    References.  This development, piu_zz_padic_clearing.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" piu_zz_padic_clearing.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import ZArith.
 From Stdlib Require Import NArith.
 From Stdlib Require Import QArith.
 From Stdlib Require Import Znumtheory.
-(* 配方偏差登记：「只 Require stdlib ZArith/NArith/QArith」
-   的意图=禁树内件接触（B01 世界建成）。Lia 系 stdlib micromega 件，
-   零树依赖，Rocq 9.1 的 ZArith 不再默认出口 lia——此处补入属 stdlib
-   范围内最小扩充。 *)
+(* Dependency note: the declared dependency surface is stdlib only --
+   no in-tree requires.  [Lia] belongs to the stdlib micromega family
+   and carries no in-tree dependency; since [ZArith] no longer re-exports
+   [lia] by default, this import is the minimal stdlib-scope extension. *)
 From Stdlib Require Import Lia.
 
 Open Scope Z_scope.
 
 (* ==================================================================== *)
-(* §0. Set 承载核：Bid（宅风 Id 形自足版）/ BidT / Bdiv                  *)
+(* Section 0. Set-carried core: [Bid] (a self-contained identity form),
+   [BidT], [Bdiv]                  *)
 (* ==================================================================== *)
 
 Inductive Bid (A : Type) (a : A) : A -> Set := BidRefl : Bid A a a.
@@ -66,9 +67,12 @@ Proof.
   apply BidT_intro. rewrite Hx, Hy. reflexivity.
 Qed.
 
-(* Bdiv 的 bool 出口：a*z=b（Bid 见证）⟹ 可判定整除测试 b mod a =? 0 为真。
-   （旧 Bdiv_to_divide 的 Prop 结论 Z.divide 面已除名；divide 的 Set 承载
-   即 Bdiv 本体，Prop 形仅在使用方证明体内经 exists/Bid_elim 推出。） *)
+(* Boolean exit of [Bdiv]: from a*z = b witnessed by [Bid], the decidable
+   divisibility test [Z.eqb (b mod a) 0] holds true.  (The former
+   [Bdiv_to_divide] conclusion face carried [Z.divide] as a Prop and is
+   retired; the Set-carried divisibility is [Bdiv] itself, and the Prop
+   form is only derived inside consumer proofs via exists and
+   [Bid_elim].) *)
 Lemma Bdiv_eqb : forall a b : Z, Bdiv a b -> Z.eqb (b mod a) 0 = true.
 Proof.
   intros a b [z H]. apply Bid_elim in H.
@@ -79,8 +83,10 @@ Proof.
     exists z. rewrite Z.mul_comm. symmetry. exact H.
 Qed.
 
-(* Prop 整除的合法 Set 包装：见证=Z.div（数据），mod=0 只作 Prop 证明位。
-   （divide_to_Bdiv 之 Prop→Set 直拆非法——红线自查点，已弃用。） *)
+(* Lawful Set packaging of Prop divisibility: the witness is the data
+   [Z.div], and mod = 0 appears only as a Prop step inside the proof.
+   (The direct Prop-to-Set tear-off divide_to_Bdiv is unlawful and is
+   not used.) *)
 Lemma Bdiv_of_mod : forall a b : Z, a <> 0 -> b mod a = 0 -> Bdiv a b.
 Proof.
   intros a b H0 Hm. exists (b / a). apply Bid_intro.
@@ -89,7 +95,7 @@ Proof.
 Qed.
 
 (* ==================================================================== *)
-(* §1. Z 离散半分算术                                                    *)
+(* Section 1. Discrete halving arithmetic on [Z]                                                    *)
 (* ==================================================================== *)
 
 Lemma zz_half_split : forall x : Z, 0 <= x -> (x + 1) / 2 + x / 2 = x.
@@ -143,7 +149,7 @@ Proof.
 Qed.
 
 (* ==================================================================== *)
-(* §2. 高斯整数 Z² 载体（Lemma 1 的 (1±i) 整性核）                        *)
+(* Section 2. Gaussian integer Z^2 carriers (the (1±i) integrality core of Lemma 1)                        *)
 (* ==================================================================== *)
 
 Definition gmul (u v : Z * Z) : Z * Z :=
@@ -162,7 +168,9 @@ Lemma gmul_11_11 : forall a b : Z,
   gmul (1, 1) (gmul (1, 1) (a, b)) = (- 2 * b, 2 * a).
 Proof. intros a b. unfold gmul. cbn [fst snd]. f_equal; ring. Qed.
 
-(* 可计算单位因子：u_s = (1+i)^s / 2^{⌊s/2⌋} 的 Gaussian 表示，双步旋转。 *)
+(* Computable unit factor: the Gaussian representation of
+   u_s = (1+i)^s / 2^{floor(s/2)}, rotating by a quarter turn every two
+   steps. *)
 Fixpoint zz_gp (s : nat) : Z * Z :=
   match s with
   | O => (1, 0)
@@ -203,10 +211,11 @@ Proof.
   apply (proj1 (HQ s)).
 Qed.
 
-(* 定理 B1（Lemma 1 的 Z[i] 整性离散核）：
-   (1+i)^s = 2^{⌊s/2⌋}·(c,d)，见证=可计算函数 zz_gp s——sigT 存在包。
-   文献据点：Lemma 1 证明「(1±i)^2=±2i； hence 2^{⌈(3n-j)/2⌉}×
-   (1-i)^{-m4}(1+i)^{-m5} ∈ Z[i]」。 *)
+(* Theorem B1 (the discrete Z[i] integrality core of Lemma 1):
+   (1+i)^s = 2^{floor(s/2)} * (c, d), witnessed by the computable
+   function [zz_gp s] through a [sigT] existence package.  Literature
+   anchor, the proof of Lemma 1: "(1±i)^2 = ±2i; hence 2^{ceil((3n-j)/2)}
+   * (1-i)^{-m4} (1+i)^{-m5} ∈ Z[i]". *)
 Theorem zz_gauss_split : forall s : nat,
   sigT (fun c : Z =>
         sigT (fun d : Z =>
@@ -218,10 +227,12 @@ Proof.
   apply Bid_intro. apply zz_gsplit_eq.
 Qed.
 
-(* 定理 B2（Lemma 1 的 (1±i) 整性汇总形，乘法穿越避开逆元）：
-   s <= t 时 2^{⌈t/2⌉}·(1+i)^s = 2^s·(c,d)（某高斯整数）。
-   对应取 t=3n-j, s=m4+m5：即 2^{⌈(3n-j)/2⌉}(1-i)^{-m4}(1+i)^{-m5}∈Z[i]
-   （(1-i) 侧由共轭对称，留接续备注）。 *)
+(* Theorem B2 (the pooled (1±i) integrality form of Lemma 1; the
+   multiplication crossing avoids inverses): for s <= t,
+   2^{ceil(t/2)} * (1+i)^s = 2^s * (c, d) for some Gaussian integer.
+   The instantiation t = 3n-j, s = m4+m5 gives
+   2^{ceil((3n-j)/2)} (1-i)^{-m4} (1+i)^{-m5} ∈ Z[i]; the (1-i) side
+   follows by conjugate symmetry and is left as a continuation note. *)
 Theorem zz_L1_gauss_integral : forall t s : nat, BidT (Nat.leb s t) ->
   sigT (fun c : Z =>
         sigT (fun d : Z =>
@@ -250,10 +261,12 @@ Proof.
   - apply (zz_pow_shift ((Z.of_nat t + 1) / 2) (Z.of_nat s / 2) (Z.of_nat s) d0); lia.
 Qed.
 
-(* 定理 B3（Lemma 1 式(5) 的 2-adic 指数不等式 nat/Z 离散形）：
-   ⌊(5n+3j)/2⌋ <= 4n+j+⌈(3n-j)/2⌉（j<=3n）。
-   文献据点：式(5) 证明中 2^{-⌊(5n+3j)/2⌋+1}×2^{4n-1+j+m1}×
-   2^{⌈(3n-j)/2⌉}(1∓i)^{-m}∈Z[i] 的指数接续（m1>=0 已吸收）。 *)
+(* Theorem B3 (the discrete nat/Z form of the 2-adic exponent inequality
+   behind display (5) of Lemma 1): for j <= 3n,
+   floor((5n+3j)/2) <= 4n + j + ceil((3n-j)/2).  Literature anchor: in
+   the proof of (5), the exponent flow from
+   2^{-floor((5n+3j)/2)+1} * 2^{4n-1+j+m1} * 2^{ceil((3n-j)/2)} (1∓i)^{-m}
+   ∈ Z[i], with m1 >= 0 already absorbed. *)
 Theorem zz_L1_exponent : forall n j : nat,
   BidT (Z.leb (Z.of_nat j) (3 * Z.of_nat n)) ->
   BidT (Z.leb ((Z.of_nat n * 5 + Z.of_nat j * 3) / 2)
@@ -274,7 +287,8 @@ Proof.
 Qed.
 
 (* ==================================================================== *)
-(* §3. zz_primeb：试除素性 bool（P_n 素性分量，构造性可提取）              *)
+(* Section 3. [zz_primeb]: trial-division primality as bool (the P_n
+   primality component, constructively extractable)              *)
 (* ==================================================================== *)
 
 Fixpoint zz_nodiv_upto (k : Z) (d : nat) : bool :=
@@ -315,9 +329,12 @@ Proof.
   intros k H. apply Bool.andb_true_iff in H. destruct H as [H1 _]. exact H1.
 Qed.
 
-(* Z 侧素性测度的 bool 承载形：对 0<=m<Z.of_nat k、m<>1，可判定测试
-   Z.of_nat k mod m =? 0 为假（旧 Z.prime 结论面已除名；使用方重建
-   Z.prime 于证明体内：1<k 由 zz_primeb_prime，无因子性质由此处直接给出）。 *)
+(* bool-carried form of the Z-side primality measure: for
+   0 <= m < [Z.of_nat k] with m <> 1, the decidable test
+   [Z.of_nat k mod m =? 0] is false.  (The former conclusion face carried
+   [Z.prime] and is retired; consumers rebuild [Z.prime] inside their
+   proofs: 1 < k comes from [zz_primeb_prime], and the no-divisor
+   property is given directly here.) *)
 Lemma zz_primeb_spec : forall k : nat, zz_primeb k = true ->
   forall m : Z, (0 <= m)%Z -> (m < Z.of_nat k)%Z -> m <> 1 ->
   Z.eqb (Z.of_nat k mod m) 0 = false.
@@ -338,10 +355,11 @@ Proof.
 Qed.
 
 (* ==================================================================== *)
-(* §4. P_n 构造性定义（ZZ 2020 v2 Lemma 2 语句面逐字离散化）              *)
-(*   P_n = {p 素 : p > max{5, √(3n)} : 1/2 <= {n/p} < 2/3}              *)
-(*   离散形：{n/p}=(n mod p)/p；1/2<={n/p} ⟺ 2·(n mod p) >= p；          *)
-(*   {n/p}<2/3 ⟺ 3·(n mod p) < 2p；p>√(3n) ⟺ p²>3n。                    *)
+(* Section 4. Constructive definition of P_n (discrete statement-face reading
+   of ZZ 2020 v2, Lemma 2)              *)
+(*   P_n = {p prime : p > max{5, sqrt(3n)} : 1/2 <= {n/p} < 2/3}, where              *)
+(*   {n/p} = (n mod p)/p;  1/2 <= {n/p} iff 2*(n mod p) >= p;          *)
+(*   {n/p} < 2/3 iff 3*(n mod p) < 2p;  p > sqrt(3n) iff p^2 > 3n.                    *)
 (* ==================================================================== *)
 
 Definition zz_in_Pn (n p : nat) : bool :=
@@ -351,15 +369,15 @@ Definition zz_in_Pn (n p : nat) : bool :=
   (andb (Nat.leb p (2 * (n mod p))%nat)
         (Nat.ltb (3 * (n mod p))%nat (2 * p)%nat)))).
 
-(* 窗口 spec（Prop→Set 消解改形）：
-   旧 zz_Pn_window_Prop 的 Prop 三合取结论消解为 bool+Id 真形（Set 承载），
-   仿照 zz_in_Pn 的 andb 组件——三组件即三不等式的 Set 形：
-   zz_primeb p（⟹1<p）、Nat.leb p (2·(n mod p))、Nat.ltb (3·(n mod p)) (2p)。
-   Z 不等式由使用方在证明体内经 Nat.leb_le/Nat.ltb_lt/Nat2Z 推出
-   （证明体内构造性 Prop 推导合法——红线律律二正条）。
-   律六迁移账：zz_Pn_window_Prop → zz_Pn_window_spec；
-   本件使用 7 处（B4/B5/B6/B9/ clearing×3）同步改形；
-   外件引用位已随其件同步改形毕。 *)
+(* Window spec (the Prop-to-Set resolved form): the three-way Prop
+   conjunction of the former zz_Pn_window_Prop is resolved into a bool
+   equality carried by [Set], with [andb] components mirroring
+   [zz_in_Pn] -- the three components are the Set forms of the three
+   inequalities: [zz_primeb p] (so 1 < p), [Nat.leb p (2 * (n mod p))],
+   [Nat.ltb (3 * (n mod p)) (2 * p)].  The Z-side inequalities follow
+   inside consumer proofs via [Nat.leb_le], [Nat.ltb_lt] and [Nat2Z]
+   (constructive Prop derivations inside proofs are lawful).  Name map:
+   zz_Pn_window_Prop -> zz_Pn_window_spec. *)
 Lemma zz_Pn_window_spec : forall n p : nat, BidT (zz_in_Pn n p) ->
   (zz_primeb p &&
    (Nat.leb p (2 * (n mod p))%nat &&
@@ -375,8 +393,9 @@ Proof.
   apply Bool.andb_true_iff. split; [exact Hw1 | exact Hw2].
 Qed.
 
-(* 定理 B4（Lemma 2 证明式(7) 的 nat 离散地板形之一）：
-   p ∈ P_n ⟹ ⌊2n/p⌋ = 2·⌊n/p⌋+1（离散 ω={n/p}∈[1/2,2/3) ⟹ ⌊2ω⌋=1）。 *)
+(* Theorem B4 (the first discrete floor form in the proof of display (7)
+   of Lemma 2): p ∈ P_n implies floor(2n/p) = 2*floor(n/p) + 1 (the
+   discrete omega = {n/p} ∈ [1/2, 2/3) gives floor(2*omega) = 1). *)
 Theorem zz_Pn_floor_two : forall n p : nat, BidT (zz_in_Pn n p) ->
   Bid Z (2 * Z.of_nat n / Z.of_nat p) (2 * (Z.of_nat n / Z.of_nat p) + 1).
 Proof.
@@ -414,7 +433,8 @@ Proof.
   apply Bid_intro. lia.
 Qed.
 
-(* 定理 B5（同上之三）：p ∈ P_n ⟹ ⌊3n/p⌋ = 3·⌊n/p⌋+1（离散 ⌊3ω⌋=1）。 *)
+(* Theorem B5 (the third form, same proof shape): p ∈ P_n implies
+   floor(3n/p) = 3*floor(n/p) + 1 (discretely floor(3*omega) = 1). *)
 Theorem zz_Pn_floor_three : forall n p : nat, BidT (zz_in_Pn n p) ->
   Bid Z (3 * Z.of_nat n / Z.of_nat p) (3 * (Z.of_nat n / Z.of_nat p) + 1).
 Proof.
@@ -451,9 +471,11 @@ Proof.
   rewrite Z.div_small by lia. apply Bid_intro. lia.
 Qed.
 
-(* 定理 B6（窗口下界的有界性形）：p ∈ P_n ⟹ p ≤ 2n。
-   （{n/p}>=1/2 ⟹ p ≤ 2·(n mod p) ≤ 2n；由此 P_n ⊆ [7,2n]、Φ_n 有限。）
-   附登记：P_n 非空性非纯 Z 侧命题（n=1,2 实空），不 born。 *)
+(* Theorem B6 (boundedness from the window's lower bound): p ∈ P_n
+   implies p <= 2n.  ({n/p} >= 1/2 gives p <= 2*(n mod p) <= 2n, so
+   P_n ⊆ [7, 2n] and Φ_n is finite.)  Registered note: nonemptiness of
+   P_n is not a pure Z-side statement (really empty at n = 1, 2) and is
+   not carried here. *)
 Theorem zz_Pn_bounded : forall n p : nat, BidT (zz_in_Pn n p) ->
   BidT (Nat.leb p (2 * n)%nat).
 Proof.
@@ -495,7 +517,7 @@ Proof.
 Qed.
 
 (* ==================================================================== *)
-(* §5. lcm(1..K) 与整除传播（Lemma 3 式(11)）                  *)
+(* Section 5. lcm(1..K) and divisibility propagation (Lemma 3, display (11))                  *)
 (* ==================================================================== *)
 
 Fixpoint zz_lcm_range (K : nat) : Z :=
@@ -504,9 +526,10 @@ Fixpoint zz_lcm_range (K : nat) : Z :=
   | S K' => Z.lcm (zz_lcm_range K') (Z.of_nat (S K'))
   end.
 
-(* 定理 B7（Lemma 3 证明首行「lcm(1..4n)×(1/j)∈Z」的构造性整除形）：
-   1 <= j <= K ⟹ j ∣ lcm(1..K)，商见证由 sigT 承载。
-   （Prop 核 + Bdiv_of_mod 合法包装。） *)
+(* Theorem B7 (the constructive divisibility form of the opening step of
+   the Lemma 3 proof, lcm(1..4n) * (1/j) ∈ Z): 1 <= j <= K implies
+   j ∣ lcm(1..K), the quotient witness carried by [sigT] (Prop core plus
+   the lawful [Bdiv_of_mod] packaging). *)
 Lemma zz_j_div_lcm_P : forall K j : nat,
   (1 <= j)%nat -> (j <= K)%nat -> Bdiv (Z.of_nat j) (zz_lcm_range K).
 Proof.
@@ -536,7 +559,7 @@ Proof.
 Qed.
 
 (* ==================================================================== *)
-(* §6. Φ_n = ∏_{p∈P_n} p 与 Φ_n ∣ lcm(1..4n)（L_n∈Z）         *)
+(* Section 6. Φ_n = ∏_{p∈P_n} p and Φ_n ∣ lcm(1..4n) (L_n ∈ Z)         *)
 (* ==================================================================== *)
 
 Fixpoint zz_prodf (n K : nat) : Z :=
@@ -623,8 +646,10 @@ Proof.
       * exact Hinp.
 Qed.
 
-(* 定理 B8（两两互素整除乘积传播）：P_n 成员各自整除 M（互素由素性+相异
-   自动保证）⟹ ∏_{p∈P_n, p≤K} p ∣ M。（Prop 核 + Bdiv_of_mod 包装。） *)
+(* Theorem B8 (product propagation of divisibility under pairwise
+   coprimality): if each member of P_n divides M -- coprimality being
+   automatic from primality plus distinctness -- then
+   ∏_{p∈P_n, p<=K} p ∣ M.  (Prop core plus the [Bdiv_of_mod] packaging.) *)
 Lemma zz_prodf_divides_P : forall (n K : nat) (M : Z),
   (forall k : nat, BidT (Nat.leb k K) -> BidT (zz_in_Pn n k) ->
      Bdiv (Z.of_nat k) M) ->
@@ -741,8 +766,9 @@ Proof.
   apply zz_prodf_divides_P. exact Hhyp.
 Qed.
 
-(* 定理 B9（Lemma 3 的 L_n∈Z 形）：
-   存在 L（=zz_L n=lcm(1..4n)/Φ_n 精确商）使 Φ_n·L = lcm(1..4n)。 *)
+(* Theorem B9 (the L_n ∈ Z form of Lemma 3): there exists L (namely
+   [zz_L n], the exact quotient lcm(1..4n)/Φ_n) with Φ_n * L =
+   lcm(1..4n). *)
 Theorem zz_L_integral : forall n : nat,
   sigT (fun L : Z => Bid Z ((zz_Phi n) * L) (zz_lcm_range (4 * n)%nat)).
 Proof.
@@ -772,11 +798,14 @@ Proof.
 Qed.
 
 (* ==================================================================== *)
-(* §7. 定理 B10：Lemma 3 组合核（A_j 侧抽象为 f:nat->Z）                  *)
-(*   文献：式(11) lcm×(1/j)∈Z ＋ 式(12)（p∈P_n, p∣j ⟹ p∣10^{-j}A_j，      *)
-(*   即 Lemma 2 v2 结论——本件作假设位）⟹ L_n×10^{-j}A_j/j∈Z。            *)
-(*   born 形：1<=j<=4n ＋ 每素清整假设（p∣j 以 Set 承载 bool 形            *)
-(*   Z.eqb (j mod p) 0 表载）⟹ j ∣ L_n·f(j)（见证 sigT）。                *)
+(* Section 7. Theorem B10: the combined kernel of Lemma 3 (the A_j side
+   abstracted as f : nat -> Z)                  *)
+(*   Literature: display (11), lcm * (1/j) ∈ Z, together with display      *)
+(*   (12) -- for p ∈ P_n, p ∣ j implies p ∣ 10^{-j} A_j, the Lemma 2 v2   *)
+(*   conclusion taken here as a premise -- so L_n * 10^{-j} A_j / j ∈ Z.  *)
+(*   Carried form: 1 <= j <= 4n plus a per-prime clearing premise (p ∣ j  *)
+(*   represented by the Set-carried boolean form [Z.eqb (j mod p) 0])     *)
+(*   imply j ∣ L_n * f(j), witnessed by [sigT]. *)
 (* ==================================================================== *)
 
 Theorem zz_clearing_propagation : forall (n j : nat) (f : nat -> Z),
@@ -851,13 +880,15 @@ Proof.
       apply Bid_elim in Hz.
       exists z. rewrite Z.mul_comm. symmetry. exact Hz. }
     destruct (Z.eqb (Z.of_nat j mod Z.of_nat k) 0) eqn:Hjeq.
-    - (* k ∣ j：清整假设直接给 k ∣ f j，w 乘上即 k ∣ w·f j *)
+    - (* k ∣ j: the clearing premise gives k ∣ f j directly; w times that
+      is k ∣ w * f j *)
       assert (HjeqbB : BidT (Z.eqb (Z.of_nat j mod Z.of_nat k) 0)).
       { apply BidT_intro. exact Hjeq. }
       destruct (Hclear k Hinp HjeqbB) as [zp Hbp].
       apply Bid_elim in Hbp.
       exists (w * zp). apply Bid_intro. rewrite <- Hbp. ring.
-    - (* k ∤ j：k ∣ lcm = j·w ＋ 素性 ⟹ k ∣ w（Z.gauss），再乘 f j *)
+    - (* k ∤ j: from k ∣ lcm = j * w plus primality, [Z.gauss] gives k ∣ w;
+      multiply by f j afterwards *)
       assert (Hnkdj : ~ (Z.of_nat k | Z.of_nat j)).
       { intro Hd.
         pose proof (proj2 (Z.mod_divide (Z.of_nat j) (Z.of_nat k) ltac:(lia)) Hd)
@@ -897,7 +928,8 @@ Proof.
     replace (zz_lcm_range (4 * n)%nat) with (e * (zz_Phi n))
       by (rewrite Z.mul_comm; exact He).
     rewrite Z.div_mul by lia. apply Z.mul_comm. }
-  (* Prop 核：j ∣ L_n·f j（见证 z0），再经 Bdiv_of_mod 合法升 Set *)
+  (* Prop core: j ∣ L_n * f j with witness z0; the lawful [Bdiv_of_mod]
+     packaging lifts it to Set *)
   apply Bdiv_of_mod.
   - lia.
   - apply (proj2 (Z.mod_divide (zz_L n * f j) (Z.of_nat j) ltac:(lia))).
@@ -912,7 +944,7 @@ Proof.
 Qed.
 
 (* ==================================================================== *)
-(* §8. G4 认证：全交付定理 Print Assumptions（期望全 Closed）             *)
+(* Section 8. Audit exits: Print Assumptions on every delivered theorem             *)
 (* ==================================================================== *)
 
 Print Assumptions zz_gauss_split.

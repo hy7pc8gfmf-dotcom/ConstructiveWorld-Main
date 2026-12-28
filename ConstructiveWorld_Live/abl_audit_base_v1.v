@@ -1,10 +1,29 @@
-(* ==========================================================================)
-   abl_audit_base_v1.v -- 基座面裸奔位独立审计载体件（甲形态·零级联）
-   使命：本件形式化以下命题族：aba_qlt_eps_sub、aba_cauchy_limit_raw、aba_const_seq_convergent、aba_gibbs_softmax_explicit——以两条轻量使用面载体定理真使用裸奔主定理 S02 real_cauchy_complete（裸奔 Top #1，入度 493 零直审）与 S06 attention_is_gibbs（裸奔 Top #2，论文 2 主张核心），尾舱对两裸奔主定理做跨件 qualified 直审（Print Assumptions 追审型载体，Z 规格书 2.1/2.4 口径）。
-   依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、S04_RealExpLogConv、S05_AlignmentGRPO、S06_DiffSamplingGibbs（Require 全链透传）＋Stdlib（QArith、List、Bool、Arith、Setoid、Morphisms）。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（sigT／And／QltT／real_lt／Id 均 Set 型），零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q <缓存根> ""，nice 限载（照池内既有配方）。
-   ========================================================================== *)
+(* ========================================================================== *)
+(*  abl_audit_base_v1.v - base-face bare-position independent audit carrier    *)
+(*  file (form A, zero cascade).                                              *)
+(*  Mission. Formalizes the carrier family aba_qlt_eps_sub,                   *)
+(*  aba_cauchy_limit_raw, aba_const_seq_convergent, aba_gibbs_softmax_explicit *)
+(*  - two light-use carriers that wrap the two bare main theorems in true use: *)
+(*  S02 real_cauchy_complete (bare Top #1, in-degree 493, zero direct audit)  *)
+(*  and S06 attention_is_gibbs (bare Top #2, the core claim of paper 2); the  *)
+(*  tail bay runs a cross-file qualified direct audit of both bare main       *)
+(*  theorems (Print Assumptions follow-up audit, per the Z-spec 2.1/2.4       *)
+(*  reading).                                                                 *)
+(*  Dependencies. S01_BaseRing S02_CauchyComplete S03_QExp S04_RealExpLogConv *)
+(*  S05_AlignmentGRPO S06_DiffSamplingGibbs (Require full-chain pass-through) *)
+(*  plus Stdlib QArith List Bool Arith Setoid Morphisms.                      *)
+(*  References. S02:1476 q_half_lt, in-tree signature measured this session   *)
+(*  (QltT 0 eps -> QltT (eps / 2) eps); the consumption site wraps it with    *)
+(*  QltT_to_Qlt. S02:3180 real_cauchy_complete; S06:3840 attention_is_gibbs;  *)
+(*  S02:1436 and S02:982 in-tree precedent shapes cited at their use sites.   *)
+(*  Constructivity. Whole file Qed-closed, zero acknowledgement faces, no     *)
+(*  classical logic; statement faces carried at Set level (sigT / S01.And /   *)
+(*  QltT / real_lt / Id all Set-typed), zero Prop leakage; the three nat-le   *)
+(*  slots of aba_cauchy_limit_raw sit in premise positions (lawful keep).     *)
+(*  Build. source toolchain env; unset COQLIB ROCQLIB; ulimit -s 65532;       *)
+(*  rocq c -native-compiler no -q -Q <world-dir> "" abl_audit_base_v1.v       *)
+(*  (single -Q pool; world supplied by the Live tree generation).             *)
+(* ========================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -17,15 +36,20 @@ From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
 From Stdlib Require Import Setoid Morphisms.
 
 (* ============================================================ *)
-(* §1 裸奔位一（S02 real_cauchy_complete）使用面包装            *)
-(*   载体定理把完备性主定理的结论从 real_lim 包装层降到          *)
-(*   原始 eps/N 双向夹逼形（dist 收敛包装），并给出常值列        *)
-(*   这一具体应用实例——两条均直引主定理本体现闭合。            *)
+(* Section 1 - bare position 1 (S02 real_cauchy_complete)        *)
+(*   use-face wrapping. The carrier theorems lower the           *)
+(*   completeness main theorem's conclusion from the real_lim    *)
+(*   wrapper layer down to the raw eps/N two-sided sandwich      *)
+(*   form (dist convergence wrapper), and give the constant      *)
+(*   sequence as a concrete application instance - both close    *)
+(*   by directly exercising the main theorem body.               *)
 (* ============================================================ *)
 
-(* Q 层辅助：0 < eps ⟹ eps/2 < eps − (q + (−q))                 *)
-(* （常值列柯西假设双向目标的逐点核；q + (−q) 经 Qcompare_comp  *)
-(*   换形到 eps，再用 S02 q_half_lt 闭合——照 S02:1436 判例形） *)
+(* Q-layer helper: 0 < eps gives eps/2 < eps - (q + (-q)).       *)
+(* (Pointwise kernel of the two-sided Cauchy-premise targets of  *)
+(*  the constant sequence; q + (-q) is transported onto eps via  *)
+(*  Qcompare_comp, then closed by S02 q_half_lt - following the  *)
+(*  S02:1436 precedent shape.)                                   *)
 Lemma aba_qlt_eps_sub :
   forall (q eps : Q), S02_CauchyComplete.QltT 0%Q eps ->
     S02_CauchyComplete.QltT (eps / 2)%Q (eps - (q + - q)%Q).
@@ -34,7 +58,8 @@ Proof.
   assert (H0lt : Qlt 0%Q eps)
     by (apply S02_CauchyComplete.QltT_to_Qlt; exact Heps).
   assert (Hhalf : Qlt (eps / 2)%Q eps)
-    by exact (S02_CauchyComplete.q_half_lt eps H0lt).
+    by exact (S02_CauchyComplete.QltT_to_Qlt _ _
+                (S02_CauchyComplete.q_half_lt eps Heps)).
   assert (Hcmp0 : Qcompare (eps / 2)%Q eps = Lt)
     by (apply Qlt_alt; exact Hhalf).
   assert (Hsub : (eps - (q + - q))%Q == eps) by ring.
@@ -46,9 +71,12 @@ Proof.
   unfold S02_CauchyComplete.QltT, Qlt_bool. rewrite Hcmp. reflexivity.
 Qed.
 
-(* 载体件一：柯西完备性的原始 eps/N 形包装（dist 收敛包装）。     *)
-(*   从柯西假设直接取得极限 l 及其双向 eps/N 夹逼——语句面不再    *)
-(*   出现 real_lim 包装层，下游拿到的即是逐 eps 见证形。          *)
+(* Carrier 1: the raw eps/N-form wrapper of Cauchy completeness   *)
+(*   (dist convergence wrapper). The limit l together with its    *)
+(*   two-sided eps/N sandwich is obtained straight from the       *)
+(*   Cauchy premise - the statement face no longer shows the      *)
+(*   real_lim wrapper layer; downstream receives the per-eps      *)
+(*   witness form directly.                                       *)
 Theorem aba_cauchy_limit_raw :
   forall (u : nat -> S02_CauchyComplete.Real),
     (forall eps : Q, S02_CauchyComplete.QltT 0%Q eps ->
@@ -75,10 +103,13 @@ Proof.
   exact (S02_CauchyComplete.real_cauchy_complete u Hcau).
 Qed.
 
-(* 载体件二：完备性的具体应用实例——常值实数列收敛。             *)
-(*   把主定理实例化到 u := fun _ => real_const q，柯西假设以     *)
-(*   N := 0、阈值 eps/2 显式见证（逐点差恒 q + (−q)，            *)
-(*   projT1 逐点展开照 S02:982 判例），真使用主定理本体。         *)
+(* Carrier 2: a concrete application instance of completeness -   *)
+(*   the constant real sequence converges. The main theorem is    *)
+(*   instantiated at u := fun _ => real_const q, with the Cauchy  *)
+(*   premise witnessed explicitly at N := 0 and threshold eps/2   *)
+(*   (the pointwise difference is q + (-q) identically; the       *)
+(*   projT1 pointwise unfolding follows the S02:982 precedent),   *)
+(*   genuinely exercising the main theorem body.                  *)
 Theorem aba_const_seq_convergent :
   forall (q : Q),
     sigT (fun l : S02_CauchyComplete.Real =>
@@ -102,9 +133,11 @@ Proof.
               (S02_CauchyComplete.real_const q)
               (S02_CauchyComplete.real_opp (S02_CauchyComplete.real_const q))) k)%Q).
   { intro k.
-    (* projT1 (real_const eps) k ≡ eps、projT1 (real_plus ...) k ≡ q + (−q)   *)
-    (* 皆定义性归约（real_const_proj 本身即 reflexivity 判例），故逐点目标      *)
-    (* 经转换检查直接交给 Q 层辅助件闭合。                                     *)
+    (* projT1 (real_const eps) k reduces to eps and projT1          *)
+    (* (real_plus ...) k reduces to q + (-q), both definitionally   *)
+    (* (the real_const projection itself closes by reflexivity), so *)
+    (* the pointwise goal goes to the Q-layer helper after          *)
+    (* conversion checking.                                         *)
     exact (aba_qlt_eps_sub q eps Heps). }
   exists 0%nat. intros m n Hm Hn. split.
   - exists (eps / 2)%Q. split.
@@ -116,11 +149,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 裸奔位二（S06 attention_is_gibbs）使用面特化              *)
-(*   载体定理把「softmax = Boltzmann 记号形」特化到原始接口      *)
-(*   基元形：softmax z s == e^(−z_s) · Z^(−1)（Gibbs 规范式），  *)
-(*   语句面不再出现 boltzmann_dist_attn／boltzmann_factor／     *)
-(*   Z_thermo 等 S06 节内缩写——真使用主定理本体。               *)
+(* Section 2 - bare position 2 (S06 attention_is_gibbs)          *)
+(*   use-face specialization. The carrier theorem specializes    *)
+(*   the "softmax = Boltzmann notation form" down to the raw     *)
+(*   interface primitives: softmax z s = e^(-z_s) * Z^(-1)       *)
+(*   (Gibbs normal form); the conclusion face no longer shows    *)
+(*   the S06 section abbreviations boltzmann_dist_attn /         *)
+(*   boltzmann_factor - genuinely exercising the main theorem    *)
+(*   body.                                                       *)
 (* ============================================================ *)
 
 Theorem aba_gibbs_softmax_explicit :
@@ -147,7 +183,7 @@ Proof.
   intros RI SS SO Hsum D D_pos energy z HD Henergy HZ s.
   pose proof (@S06_DiffSamplingGibbs.attention_is_gibbs
                 RI SS SO Hsum D D_pos energy z HD Henergy HZ s) as HG.
-  (* HG : Id (softmax Hsum z s) (boltzmann_dist_attn Hsum D D_pos energy s) *)
+  (* HG : Id (softmax ...) (boltzmann_dist_attn ...) *)
   unfold S06_DiffSamplingGibbs.boltzmann_dist_attn,
          S06_DiffSamplingGibbs.boltzmann_factor in HG.
   rewrite HD in HG.
@@ -169,7 +205,8 @@ Proof.
                 (@S06_DiffSamplingGibbs.partition_function_pos RI SS SO Hsum z)
                 HZ).
   rewrite Hie in HG.
-  (* HG : Id (softmax ...) (mult (inv ...) (exp_neg (opp (z s))))——换序即得 Gibbs 规范式 *)
+  (* HG : Id (softmax ...) (mult (inv ...) (exp_neg (opp (z s)))) -  *)
+  (* swap the product order and the Gibbs normal form follows.       *)
   exact (id_trans HG
            (id_sym (mult_comm (@exp_neg RI (@opp RI (z s)))
                               (@inv_pos RI
@@ -178,11 +215,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 尾舱：公理审计面（跨件 qualified 直审 ＋ 自审）               *)
-(*   判读判据：以下 6 条输出均须为 Closed under the global       *)
-(*   context。前三条为对上游裸奔主定理的直审（Z 规格书跨件追审   *)
-(*   形态——裸奔 Top #1/#2 主张就此进入随编译自动复核面）；       *)
-(*   后三条为对本件载体语句的自审（PA≥1 下限之上）。             *)
+(* Tail bay: assumption-audit face (cross-file qualified direct   *)
+(*   plus self-audit). Reading rule: all 6 outputs below must be  *)
+(*   "Closed under the global context". The first three are       *)
+(*   direct audits of the upstream bare main theorems (the        *)
+(*   cross-file follow-up audit form - the bare Top #1/#2 claims  *)
+(*   thereby enter the automatic recheck face that runs at every  *)
+(*   compile); the last three are self-audits of this file's      *)
+(*   carrier statements (above the PA >= 1 floor).                *)
 (* ============================================================ *)
 Print Assumptions S02_CauchyComplete.real_cauchy_complete.
 Print Assumptions S06_DiffSamplingGibbs.attention_is_gibbs.

@@ -1,37 +1,40 @@
-(* sl1_lzn_assembly.v - the L_n band assembly from the two band faces.
-   Ticket: SL12 ticket SL1 (psi band + Phi window construction seat).
-   Mission: prove the assembly theorem of the SL1 topology: the lcm
-   band at base B, the Phi-window band at base C from the offset N,
-   and the exact division planb4_LZn = planb4_L / planb4_Phi jointly
-   yield the L_n band at base B / C. Every premise is a Set-carried
-   certificate; the two heavy band certificates remain honestly open
-   debts. The Q-side toolkit (power step, monotonicity, power division,
-   inverse monotonicity, sign transfers) is built transparently from
-   stdlib Q lemmas; one field identity closes by the field normalizer
-   as bookkeeping.
-   Inventory: 1 Theorem (sl1_lzn_from_bands, Defined) + 11 lemmas,
-   1 anchor Example.
-   Dependencies: S02_CauchyComplete; planb4_g1_witness; sl1_phase_faces;
-   sl1_phi_divides_L; stdlib QArith, ZArith, Qpower, List, Lia,
-   QArith.Qring (field normalizer on the auxiliary identity only).
-   References: slot statement draft SL12 section 1 (joint topology);
-   survey volume sections 4.1/5 (budget coupling; integer pairing
-   B = 65, C = 34/25, B/C = 1625/34 <= 48).
-   NOT claimed: no band certificate is supplied; they are hypotheses.
-   Constructivity: Set-carried; zero global assumptions; solvers only
-   as bookkeeping (nat/Z lia, one auxiliary Q field identity); the
-   mission theorem closes by explicit combinator chains, Defined.
-   Build: coqc -native-compiler no -q -Q world "" -Q out_sl1 ""
-   sl1_lzn_assembly.v (E952 script form; after faces + divisibility). *)
+(* ===============================================================================================*)
+(* Mission. prove the assembly theorem of the SL1 topology: the lcm band at base B, the Phi-window*)
+(* band at base C from the offset N, and the exact division planb4_LZn = planb4_L / planb4_Phi    *)
+(* jointly yield the L_n band at base B / C.  Every premise is a Set-carried certificate; the two *)
+(* heavy band certificates are not supplied here and enter as premises. The Q-side toolkit (power *)
+(* step, monotonicity, power division, inverse monotonicity) is built from the stdlib Q lemmas.   *)
+(* Inventory: 1 Theorem + 11 lemmas + 1 anchor example, all Defined.                              *)
+(* Dependencies. S02_CauchyComplete (QltT/QleT/QeqT bridges), planb4_g1_witness (planb4_L,        *)
+(* planb4_Phi, planb4_LZn), sl1_phase_faces (the three band faces), sl1_phi_divides_L             *)
+(* (sl1_lzn_exact and the positivity faces), piu_zz_padic_clearing (Bid/BidT), S01_BaseRing (Not);*)
+(* stdlib QArith, ZArith, Qpower, List, Lia, QArith.Qring (field normalizer, auxiliary identity   *)
+(* only).                                                                                         *)
+(* References. SL12 statement draft section 1 (joint topology); survey volume sections 4.1/5      *)
+(* (budget coupling; integer pairing B = 65, C = 34/25, B/C = 1625/34 <= 48).                     *)
+(* Constructivity. every statement face is Set-typed with no Prop atom in any statement or        *)
+(* premise: Q identities via QeqT, Q order via QltT/QleT, non-zero premises via Not over QeqT, the*)
+(* Z identity premise via Bid. Zero axioms, zero admits, no classical logic; Prop derivations stay*)
+(* inside proof bodies, which all end in Defined; vm_compute touches only the concrete anchor pin *)
+(* and two closed contradictory identities.                                                       *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> with an empty logical name, on         *)
+(* sl1_lzn_assembly.v with the dependencies seeded.                                               *)
+(* ===============================================================================================*)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import ZArith Arith.Arith Lia.
 From Stdlib Require Import Qpower List.
 From Stdlib Require Import QArith.Qring.
+Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
+Require Import piu_zz_padic_clearing.
 Require Import planb4_g1_witness.
 Require Import sl1_phase_faces.
 Require Import sl1_phi_divides_L.
+
+(* the padic-clearing module leaves the integer scope on top; rational
+   arithmetic notation is restored locally for this file only *)
+Local Open Scope Q_scope.
 
 (* ==== Section 0: the head positivity anchor ==== *)
 
@@ -39,30 +42,40 @@ Require Import sl1_phi_divides_L.
    of B through the lcm face at n = 1. *)
 Example sl1_L1_pos :
   S02_CauchyComplete.QltT 0 (inject_Z (Z.abs (planb4_L 1))).
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Defined.
 
 (* ==== Section 1: Q-side power toolkit ==== *)
 
-Lemma sl1_qpower_1 : forall x : Q, Qpower x 1 == x.
-Proof. intros x. reflexivity. Defined.
+Lemma sl1_qpower_1 : forall x : Q, S02_CauchyComplete.QeqT (Qpower x 1) x.
+Proof. intros x. apply S02_CauchyComplete.qeq_imp_qeqT. reflexivity. Defined.
 
+(* a strictly positive rational is not zero: the non-zero premise is the
+   Set-sorted negation of the decidable Q identity *)
 Lemma sl1_qneq0_of_qltT0 :
-  forall x : Q, S02_CauchyComplete.QltT 0 x -> ~ (x == 0)%Q.
+  forall x : Q,
+    S02_CauchyComplete.QltT 0 x ->
+    Not (S02_CauchyComplete.QeqT x 0).
 Proof.
-  intros x H Hx0.
-  pose proof (S02_CauchyComplete.qeq_ltT x 0 Hx0 H) as H0.
-  vm_compute in H0. inversion H0.
+  intros x Hx0.
+  exact (S02_CauchyComplete.qltT_not_eq_zero x Hx0).
 Defined.
 
 Lemma sl1_qpower_step :
-  forall (x : Q) (k : nat), ~ (x == 0)%Q ->
-    Qpower x (Z.of_nat (S k)) == Qpower x (Z.of_nat k) * x.
+  forall (x : Q) (k : nat),
+    Not (S02_CauchyComplete.QeqT x 0) ->
+    S02_CauchyComplete.QeqT
+      (Qpower x (Z.of_nat (Datatypes.S k)))
+      (Qpower x (Z.of_nat k) * x).
 Proof.
   intros x k Hx.
+  assert (Hx' : ~ (x == 0)%Q).
+  { intro Hz. destruct (Hx (S02_CauchyComplete.qeq_imp_qeqT x 0 Hz)). }
+  apply S02_CauchyComplete.qeq_imp_qeqT.
   rewrite Nat2Z.inj_succ.
   replace (Z.succ (Z.of_nat k)) with (Z.of_nat k + 1)%Z by lia.
-  rewrite (Qpower_plus x (Z.of_nat k) 1 Hx).
-  rewrite sl1_qpower_1. reflexivity.
+  rewrite (Qpower_plus x (Z.of_nat k) 1 Hx').
+  rewrite (S02_CauchyComplete.qeqT_imp_qeq _ _ (sl1_qpower_1 x)).
+  reflexivity.
 Defined.
 
 Lemma sl1_qpower_pos_of_pos :
@@ -77,24 +90,31 @@ Proof.
     + exact S02_CauchyComplete.qltT_0_1.
   - pose proof (S02_CauchyComplete.qeq_ltT
                   (Qpower x (Z.of_nat k) * x)
-                  (Qpower x (Z.of_nat (S k)))) as Hq.
+                  (Qpower x (Z.of_nat (Datatypes.S k)))) as Hq.
     apply Hq.
-    + symmetry. exact (sl1_qpower_step x k (sl1_qneq0_of_qltT0 x Hx)).
+    + apply S02_CauchyComplete.qeq_imp_qeqT.
+      symmetry.
+      apply S02_CauchyComplete.qeqT_imp_qeq.
+      exact (sl1_qpower_step x k (sl1_qneq0_of_qltT0 x Hx)).
     + apply S02_CauchyComplete.qmult_ltT_0_compat; assumption.
 Defined.
 
 Lemma sl1_qpower_neq0 :
   forall (x : Q) (k : nat),
-    ~ (x == 0)%Q -> ~ (Qpower x (Z.of_nat k) == 0)%Q.
+    Not (S02_CauchyComplete.QeqT x 0) ->
+    Not (S02_CauchyComplete.QeqT (Qpower x (Z.of_nat k)) 0).
 Proof.
   intros x k Hx. induction k as [|k IH].
   - intro Hz. vm_compute in Hz. inversion Hz.
   - intro Hz.
-    rewrite (sl1_qpower_step x k Hx) in Hz.
+    apply (False_rect Empty_set).
+    apply S02_CauchyComplete.qeqT_imp_qeq in Hz.
+    rewrite (S02_CauchyComplete.qeqT_imp_qeq _ _
+               (sl1_qpower_step x k Hx)) in Hz.
     apply Qmult_integral in Hz.
     destruct Hz as [H1 | H2].
-    + apply (IH H1).
-    + contradiction.
+    + destruct (IH (S02_CauchyComplete.qeq_imp_qeqT _ _ H1)).
+    + destruct (Hx (S02_CauchyComplete.qeq_imp_qeqT x 0 H2)).
 Defined.
 
 Lemma sl1_qpower_le_mono :
@@ -126,7 +146,9 @@ Proof.
               apply sl1_qpower_pos_of_pos. exact Hv.
            ++ exact Huv.
         -- apply S02_CauchyComplete.qeq_leT'.
+           apply S02_CauchyComplete.qeq_imp_qeqT.
            symmetry.
+           apply S02_CauchyComplete.qeqT_imp_qeq.
            exact (sl1_qpower_step v k (sl1_qneq0_of_qltT0 v Hv)).
 Defined.
 
@@ -144,18 +166,25 @@ Defined.
 
 Lemma sl1_qmul_div_cancel :
   forall x y : Q,
-    ~ (x == 0)%Q -> ~ (y == 0)%Q -> y * / (x * y) == / x.
+    Not (S02_CauchyComplete.QeqT x 0) ->
+    Not (S02_CauchyComplete.QeqT y 0) ->
+    S02_CauchyComplete.QeqT (y * / (x * y)) (/ x).
 Proof.
   intros x y Hx Hy.
+  assert (Hx' : ~ (x == 0)%Q).
+  { intro Hz. destruct (Hx (S02_CauchyComplete.qeq_imp_qeqT x 0 Hz)). }
+  assert (Hy' : ~ (y == 0)%Q).
+  { intro Hz. destruct (Hy (S02_CauchyComplete.qeq_imp_qeqT y 0 Hz)). }
+  apply S02_CauchyComplete.qeq_imp_qeqT.
   assert (Hprem : x * (y * / (x * y)) == x * / x).
   { rewrite Qmult_assoc.
     rewrite (Qmult_inv_r (x * y))
       by (intro Hz; apply Qmult_integral in Hz;
           destruct Hz as [H1 | H2];
           [ contradiction | contradiction ]).
-    rewrite (Qmult_inv_r x) by exact Hx.
+    rewrite (Qmult_inv_r x) by exact Hx'.
     reflexivity. }
-  exact (proj1 (Qmult_inj_l (y * / (x * y)) (/ x) x Hx) Hprem).
+  exact (proj1 (Qmult_inj_l (y * / (x * y)) (/ x) x Hx') Hprem).
 Defined.
 
 Lemma sl1_qinv_le :
@@ -174,7 +203,9 @@ Proof.
     exact Hxy0. }
   apply S02_CauchyComplete.qleT'_trans with (y * / (x * y)).
   - apply S02_CauchyComplete.qeq_leT'.
+    apply S02_CauchyComplete.qeq_imp_qeqT.
     symmetry.
+    apply S02_CauchyComplete.qeqT_imp_qeq.
     exact (sl1_qmul_div_cancel x y
              (sl1_qneq0_of_qltT0 x Hx) (sl1_qneq0_of_qltT0 y Hy)).
   - apply S02_CauchyComplete.qleT'_trans with (x * / (x * y)).
@@ -182,7 +213,9 @@ Proof.
       * exact Hm.
       * exact Hyx.
     + apply S02_CauchyComplete.qeq_leT'.
+      apply S02_CauchyComplete.qeq_imp_qeqT.
       rewrite (Qmult_comm x y).
+      apply S02_CauchyComplete.qeqT_imp_qeq.
       exact (sl1_qmul_div_cancel y x
                (sl1_qneq0_of_qltT0 y Hy) (sl1_qneq0_of_qltT0 x Hx)).
 Defined.
@@ -192,50 +225,74 @@ Defined.
 
 Lemma sl1_qdiv_mul_eq :
   forall a b c d : Q,
-    ~ (c == 0)%Q -> ~ (d == 0)%Q ->
-    (a / c) * (b / d) == (a * b) / (c * d).
+    Not (S02_CauchyComplete.QeqT c 0) ->
+    Not (S02_CauchyComplete.QeqT d 0) ->
+    S02_CauchyComplete.QeqT
+      ((a / c) * (b / d)) ((a * b) / (c * d)).
 Proof.
-  intros a b c d Hc Hd. field.
+  intros a b c d Hc Hd.
+  assert (Hc' : ~ (c == 0)%Q).
+  { intro Hz. destruct (Hc (S02_CauchyComplete.qeq_imp_qeqT c 0 Hz)). }
+  assert (Hd' : ~ (d == 0)%Q).
+  { intro Hz. destruct (Hd (S02_CauchyComplete.qeq_imp_qeqT d 0 Hz)). }
+  apply S02_CauchyComplete.qeq_imp_qeqT.
+  field.
   split.
-  - exact Hd.
-  - exact Hc.
+  - exact Hd'.
+  - exact Hc'.
 Defined.
 
 Lemma sl1_qpower_div_eq :
   forall (B C : Q) (k : nat),
-    ~ (B == 0)%Q -> ~ (C == 0)%Q ->
-    Qpower (B / C) (Z.of_nat k)
-    == Qpower B (Z.of_nat k) / Qpower C (Z.of_nat k).
+    Not (S02_CauchyComplete.QeqT B 0) ->
+    Not (S02_CauchyComplete.QeqT C 0) ->
+    S02_CauchyComplete.QeqT
+      (Qpower (B / C) (Z.of_nat k))
+      (Qpower B (Z.of_nat k) / Qpower C (Z.of_nat k)).
 Proof.
   intros B C k HB HC.
+  apply S02_CauchyComplete.qeq_imp_qeqT.
+  assert (HB' : ~ (B == 0)%Q).
+  { intro Hz. destruct (HB (S02_CauchyComplete.qeq_imp_qeqT B 0 Hz)). }
+  assert (HC' : ~ (C == 0)%Q).
+  { intro Hz. destruct (HC (S02_CauchyComplete.qeq_imp_qeqT C 0 Hz)). }
   assert (HBC : ~ (B / C == 0)%Q).
   { intro Hz.
     unfold Qdiv in Hz.
     apply Qmult_integral in Hz.
     destruct Hz as [H1 | H2].
     - contradiction.
-    - assert (Hc1 : (C * / C == 1)%Q) by (apply Qmult_inv_r; exact HC).
+    - assert (Hc1 : (C * / C == 1)%Q) by (apply Qmult_inv_r; exact HC').
       rewrite H2 in Hc1.
       rewrite Qmult_0_r in Hc1.
       vm_compute in Hc1. inversion Hc1. }
+  assert (HBC' : Not (S02_CauchyComplete.QeqT (B / C) 0)).
+  { intro Hz. destruct (HBC (S02_CauchyComplete.qeqT_imp_qeq (B / C) 0 Hz)). }
   induction k as [|k IH].
   - reflexivity.
-  - rewrite (sl1_qpower_step (B / C) k HBC).
-    rewrite (sl1_qpower_step B k HB).
-    rewrite (sl1_qpower_step C k HC).
+  - rewrite (S02_CauchyComplete.qeqT_imp_qeq _ _
+               (sl1_qpower_step (B / C) k HBC')).
+    rewrite (S02_CauchyComplete.qeqT_imp_qeq _ _
+               (sl1_qpower_step B k HB)).
+    rewrite (S02_CauchyComplete.qeqT_imp_qeq _ _
+               (sl1_qpower_step C k HC)).
     rewrite IH.
-    rewrite (sl1_qdiv_mul_eq (Qpower B (Z.of_nat k)) B
-               (Qpower C (Z.of_nat k)) C
-               (sl1_qpower_neq0 C k HC) HC).
-    reflexivity.
+    exact (S02_CauchyComplete.qeqT_imp_qeq _ _
+             (sl1_qdiv_mul_eq (Qpower B (Z.of_nat k)) B
+                (Qpower C (Z.of_nat k)) C
+                (sl1_qpower_neq0 C k HC) HC)).
 Defined.
 
 (* ==== Section 4: injectivity bridge ==== *)
 
+(* the forward direction: a Set-carried Z identity maps to the Q identity;
+   the reverse direction is sl1_inject_Z_eq *)
 Lemma sl1_inject_Z_of_eq :
-  forall a b : Z, a = b -> inject_Z a == inject_Z b.
+  forall a b : Z,
+    Bid Z a b -> S02_CauchyComplete.QeqT (inject_Z a) (inject_Z b).
 Proof.
-  intros a b H. subst. apply Qeq_refl.
+  intros a b H. destruct H.
+  apply S02_CauchyComplete.qeq_imp_qeqT. apply Qeq_refl.
 Defined.
 
 (* ==== Section 5: the assembly theorem (the SL1 conditional core) === *)
@@ -253,32 +310,44 @@ Proof.
   assert (HPhi0 : S02_CauchyComplete.QltT 0 (inject_Z (planb4_Phi n)))
     by apply sl1_phi_pos.
   assert (HB1lt : S02_CauchyComplete.QltT 0 (Qpower B (Z.of_nat 1))).
-  { apply (S02_CauchyComplete.qltT_leT'_ltT 0 (inject_Z (Z.abs (planb4_L 1))) (Qpower B (Z.of_nat 1))).
+  { apply (S02_CauchyComplete.qltT_leT'_ltT 0
+             (inject_Z (Z.abs (planb4_L 1))) (Qpower B (Z.of_nat 1))).
     - exact sl1_L1_pos.
     - apply Hcm. }
   assert (HBpos : S02_CauchyComplete.QltT 0 B).
   { pose proof (S02_CauchyComplete.qeq_ltT (Qpower B (Z.of_nat 1)) B) as Hq.
     apply Hq.
-    - apply sl1_qpower_1.
+    - exact (sl1_qpower_1 B).
     - exact HB1lt. }
-  assert (HBne : ~ (B == 0)%Q) by (apply (sl1_qneq0_of_qltT0 B HBpos)).
-  assert (HCne : ~ (C == 0)%Q) by (apply (sl1_qneq0_of_qltT0 C Hc0)).
+  assert (HBne : Not (S02_CauchyComplete.QeqT B 0))
+    by exact (sl1_qneq0_of_qltT0 B HBpos).
+  assert (HCne : Not (S02_CauchyComplete.QeqT C 0))
+    by exact (sl1_qneq0_of_qltT0 C Hc0).
   assert (HBn0 : (0 <= Qpower B (Z.of_nat n))%Q).
   { apply S02_CauchyComplete.QleT'_to_Qle.
     apply S02_CauchyComplete.qleT'_trans
       with (inject_Z (Z.abs (planb4_L n))).
     - apply sl1_abs_L_nonneg.
     - apply Hcm. }
-  assert (HabsL : inject_Z (Z.abs (planb4_L n)) == inject_Z (planb4_L n)).
+  assert (HabsL : S02_CauchyComplete.QeqT
+                    (inject_Z (Z.abs (planb4_L n)))
+                    (inject_Z (planb4_L n))).
   { apply sl1_inject_Z_of_eq.
+    apply Bid_intro.
     apply Z.abs_eq.
-    pose proof (sl1_lcm_ge1 n). lia. }
+    pose proof (sl1_lcm_ge1 n) as Hb.
+    apply BidT_elim in Hb.
+    apply (proj1 (Z.leb_le 1 (planb4_L n))) in Hb.
+    lia. }
   assert (HLle : (inject_Z (planb4_L n) <= Qpower B (Z.of_nat n))%Q).
   { apply S02_CauchyComplete.QleT'_to_Qle.
     apply S02_CauchyComplete.qleT'_trans
       with (inject_Z (Z.abs (planb4_L n))).
     - apply S02_CauchyComplete.qeq_leT'.
-      symmetry. exact HabsL.
+      apply S02_CauchyComplete.qeq_imp_qeqT.
+      symmetry.
+      apply S02_CauchyComplete.qeqT_imp_qeq.
+      exact HabsL.
     - apply Hcm. }
   assert (HCle : (Qpower C (Z.of_nat n) <= inject_Z (planb4_Phi n))%Q)
     by (apply S02_CauchyComplete.QleT'_to_Qle; apply Hph; exact Hn).
@@ -293,27 +362,49 @@ Proof.
   { apply S02_CauchyComplete.QleT'_to_Qle.
     apply S02_CauchyComplete.qltT_leT'.
     apply sl1_qinv_pos. exact HPhi0. }
-  assert (HabsZ : inject_Z (Z.abs (planb4_LZn n)) == inject_Z (planb4_LZn n)).
+  assert (HabsZ : S02_CauchyComplete.QeqT
+                    (inject_Z (Z.abs (planb4_LZn n)))
+                    (inject_Z (planb4_LZn n))).
   { apply sl1_inject_Z_of_eq.
+    apply Bid_intro.
     apply Z.abs_eq.
-    pose proof (sl1_lzn_ge1 n). lia. }
+    pose proof (sl1_lzn_ge1 n) as Hb.
+    apply BidT_elim in Hb.
+    apply (proj1 (Z.leb_le 1 (planb4_LZn n))) in Hb.
+    lia. }
   apply S02_CauchyComplete.Qle_to_QleT'.
-  rewrite (sl1_qpower_div_eq B C n HBne HCne).
-  rewrite HabsZ, sl1_lzn_exact.
+  rewrite (S02_CauchyComplete.qeqT_imp_qeq _ _
+             (sl1_qpower_div_eq B C n HBne HCne)).
+  rewrite (S02_CauchyComplete.qeqT_imp_qeq _ _ HabsZ).
+  rewrite (S02_CauchyComplete.qeqT_imp_qeq _ _ (sl1_lzn_exact n)).
   unfold Qdiv.
   apply Qle_trans
     with (Qpower B (Z.of_nat n) * / inject_Z (planb4_Phi n)).
   - apply Qmult_le_compat_r.
     + exact HLle.
     + exact Hinv0.
-  - rewrite (Qmult_comm (Qpower B (Z.of_nat n)) (/ inject_Z (planb4_Phi n))).
-    rewrite (Qmult_comm (Qpower B (Z.of_nat n)) (/ Qpower C (Z.of_nat n))).
+  - rewrite (Qmult_comm (Qpower B (Z.of_nat n))
+                        (/ inject_Z (planb4_Phi n))).
+    rewrite (Qmult_comm (Qpower B (Z.of_nat n))
+                        (/ Qpower C (Z.of_nat n))).
     apply Qmult_le_compat_r.
     + exact Hinv.
     + exact HBn0.
 Defined.
 
-Print Assumptions sl1_lzn_from_bands.
-Print Assumptions sl1_qinv_le.
+(* ==== Section 6: assumption audit, one line per named proof face ==== *)
+
+Print Assumptions sl1_L1_pos.
+Print Assumptions sl1_qpower_1.
+Print Assumptions sl1_qneq0_of_qltT0.
+Print Assumptions sl1_qpower_step.
+Print Assumptions sl1_qpower_pos_of_pos.
+Print Assumptions sl1_qpower_neq0.
 Print Assumptions sl1_qpower_le_mono.
+Print Assumptions sl1_qinv_pos.
+Print Assumptions sl1_qmul_div_cancel.
+Print Assumptions sl1_qinv_le.
+Print Assumptions sl1_qdiv_mul_eq.
 Print Assumptions sl1_qpower_div_eq.
+Print Assumptions sl1_inject_Z_of_eq.
+Print Assumptions sl1_lzn_from_bands.

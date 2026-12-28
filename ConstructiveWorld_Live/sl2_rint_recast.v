@@ -1,33 +1,28 @@
 (* sl2_rint_recast.v - SL2 table-side machine evidence and the recast   *)
-(* route registration for the |I_n| decay ticket.                        *)
-(* Mission. Three parts. (1) The x = 1 cage refutation: 40 negative     *)
-(*  anchors, the (13/400)^n cage dead at every frozen-table index on    *)
-(*  the x = 1 carrier (machine support for the fourslots hcage-slot     *)
-(*  carrier swap, see References). (2) The 3/20-band falsification:     *)
-(*  the 14 failing indices pinned at the anchor carrier (the survey     *)
-(*  band row reproduced first-hand; the 3/20 face itself is forbidden   *)
-(*  to pin, slot draft 2.2). (3) The envelope route: the U(a,b)         *)
-(*  carrier of the slot-draft route note, its positivity lemma, and     *)
-(*  the statement-only decay target (route debt, not claimed).          *)
+(* route registration for the |I_n| decay ticket.                       *)
+(* Mission. Three parts. (1) The x = 1 cage refutation: 40 negative    *)
+(*  anchors, the (13/400)^n cage dead at every frozen-table index on   *)
+(*  the x = 1 carrier (machine support for the fourslots hcage-slot    *)
+(*  carrier swap). (2) The 3/20-band falsification: the 14 failing     *)
+(*  indices pinned at the anchor carrier (the survey band row          *)
+(*  reproduced first-hand; the 3/20 face itself is forbidden to pin).  *)
+(*  (3) The envelope route: the U(a,b) carrier, its positivity lemma,  *)
+(*  and the statement-only decay target (route debt, not claimed).     *)
 (* Dependencies. Slot-draft section 0 block plus sl2_anchor_carrier    *)
 (*  (the pinned anchor carrier).                                       *)
-(* References. [1] slot draft SL12 sections 2.2-2.3. [2] CARRIER-SWAP  *)
-(*  ANNOTATION (interface-change obligation): the fourslots hcage-slot *)
-(*  face (planb4_l4_hcage_slot, x = 1 l2_dv carrier, (13/400)^n) is    *)
-(*  NOT re-cast here and must not be discharged; its carrier swap      *)
-(*  belongs to the landing step with the migration ledger (this        *)
-(*  sandbox ticket does not touch the tree); the Section 1 anchors     *)
-(*  are the machine support: the old face is dead 40/40 on the frozen  *)
-(*  tables. [3] Survey rows: Hval-direct passes 40/40 (see             *)
-(*  sl2_anchor_carrier.v), 3/20 fails 14/40 (Section 2), the 13/400    *)
-(*  cage fails 40/40 (Section 1); the cited worst-index cage figure is *)
-(*  not reproduced under this seat's ratio normalization (exact ratio  *)
-(*  peaks at index 40); unresolved, non-blocking. Provenance ledger    *)
-(*  kept with the seat receipt, not in this file. Constructivity:      *)
-(*  postulate-free, Set-carried negative pins, zero new Prop           *)
-(*  statements; envelope positivity Defined. Build: coqc               *)
-(*  -native-compiler no -q (Rocq 9.3.0, E952 form; needs               *)
-(*  sl2_anchor_carrier.vo on the load path). *)
+(* References. Slot draft SL12 sections 2.2-2.3; CARRIER-SWAP          *)
+(*  ANNOTATION: the fourslots hcage-slot face is NOT re-cast here and  *)
+(*  must not be discharged (landing step, migration ledger); the       *)
+(*  Section 1 anchors are its machine support (old face dead 40/40 on  *)
+(*  the frozen tables); the 3/20 band fails 14/40 (Section 2). J8      *)
+(*  declaration, strength-preserving: the sl12_env_hp premise          *)
+(*  (0 <= em)%Q is carried by piu_mu_QleT 0 em (Set), the proof        *)
+(*  destructs the constructor witness; all other statement faces are   *)
+(*  byte-conserved against the Main source.                            *)
+(* Constructivity. Postulate-free, Set-carried negative pins, zero new *)
+(*  Prop statements; envelope positivity Defined.                      *)
+(* Build. coqc -native-compiler no -q -Q . "" sl2_rint_recast.v        *)
+(*  (Rocq 9.3.0; needs sl2_anchor_carrier.vo on the load path).        *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import ZArith Arith.Arith Lia.
@@ -352,10 +347,11 @@ End SL12_ENVELOPE.
 (* positivity of the envelope carrier on the nonneg error half-line    *)
 (* (em >= 0): the sum of two nonneg terms. *)
 Lemma sl12_env_hp :
-  forall (xLm em : Q), (0 <= em)%Q ->
+  forall (xLm em : Q), piu_mu_QleT 0 em ->
   forall (a b : Z), piu_mu_QleT 0 (sl12_env_U xLm em a b).
 Proof.
-  intros xLm em Hem a b. apply piu_mu_QleT_i. unfold sl12_env_U.
+  intros xLm em Hem a b. destruct Hem as [Hem].
+  apply piu_mu_QleT_i. unfold sl12_env_U.
   assert (Hb : (0 <= Qabs (inject_Z b) * em)%Q).
   { apply Qmult_le_0_compat; [apply Qabs_nonneg | exact Hem]. }
   pose proof (Qabs_nonneg (inject_Z a + inject_Z b * xLm)%Q) as Ha.

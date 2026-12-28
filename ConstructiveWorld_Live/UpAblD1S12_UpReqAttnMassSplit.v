@@ -1,29 +1,33 @@
-(* ============================================================ *)
-(* UpAblD1S12_UpReqAttnMassSplit.v —— AmsMassSplit 8 参数位供给模块         *)
-(*   ｜独立模块·原树零改｜零 Require 上游源件（防混代际 .vo 冲突）        *)
-(* 使命：AmsMassSplit 八参数位接口的实例供给（辖区见下）。 *)
-(* 构造性注记：零承认语句，纯构造证明，全字段 Set 层。 *)
-(* 编译配方：coqc -q -Q . "" UpAblD1S12_UpReqAttnMassSplit.v（9.1 工具链）。 *)
-(*                                                              *)
-(* 辖区：UpReqAttnMassSplit.v Section AmsMassSplit 全 9 位（本模块整体认领）。      *)
-(*   供给 8 参数位：Token:63｜vocab:64｜vocab_nonempty:65｜z:67｜m:68｜              *)
-(*     m_in_vocab:69｜gamma:70｜gap_le:71-72                                    *)
-(*   阻隔清单 1 位（可判等墙·高使用 158 位·不入包·接口内不导出）：      *)
-(*     token_eq_dec:66 —— 本件供给支以 Token:=bool 具体有限集实例绕行，          *)
-(*     直接取其分讨效果（if x then/else 直取），该阻隔前提本体不导入。          *)
-(*                                                              *)
-(* 形态：供给记录型（参数位语句逐字对照源文件）；Set 排序（Real:Set@S02:394，bool:Set，     *)
-(*   全字段 Set 层）。与同族件 UniformLimit 同实例族（bool 两点/单元素表）。         *)
-(* 实例供给：Token:=bool｜vocab:=cons true nil｜vocab_nonempty:=cons/nil 构造子头 *)
-(*   不相交（inversion 一行）｜z:=fun x => if x then real_one else real_zero｜   *)
-(*   m:=true｜gamma:=real_one；gap_le 供给支＝bool 分讨：真支 Set 层 Not（A->Empty_set）以 id_refl 爆 Empty_set 零构造         *)
-(*   False_rect，假支 0+1≤1＝comm+zero 两段 trans 链。                           *)
-(* Fixpoint 折叠发散坑兑现：供给支全钉具体实例常量级，无符号表归纳面。            *)
-(* 供给级：入包 8 参数位均为机械供给级                    *)
-(*   （ams_pack8_supplied 一件统一供给）。                              *)
-(* 依赖：CW_ConstructiveWorld_219（S01 Id:61/InT:97｜S02 环律｜S07 序桥，         *)
-(*   只读使用）；零注册面变动。                                *)
-(* ============================================================ *)
+(* UpAblD1S12_UpReqAttnMassSplit.v - data-supply package for the eight
+   slots of Section AmsMassSplit of the upstream file
+   UpReqAttnMassSplit.v (standalone auxiliary module; zero edits to
+   the source tree).
+   Mission.  Package the eight-slot supply interface of that section
+     as one Set-sorted record: Token, vocab, vocab_nonempty, z, m,
+     m_in_vocab, gamma, and gap_le binding every non-marked token x
+     by real_plus (z x) gamma <= z m, all eight slots discharged by
+     one witness theorem on the bool two-point instance.  The
+     remaining slot token_eq_dec (upstream line 66) is the
+     decidable-equality wall and stays unpackaged; the bypass is
+     described at the record banner.
+   Dependencies.  Stdlib List; registered tree modules S01_BaseRing
+     through S15_TailFEPUp (read-only; the import face is exactly the
+     source face, no added imports, no source-version imports --
+     guards against mixed-generation .vo hazards).
+   References.  Upstream lines 63-72, eight slots verbatim: Token:63,
+     vocab:64, vocab_nonempty:65, z:67, m:68, m_in_vocab:69, gamma:70,
+     gap_le:71-72.  Instance: Token := bool; vocab := cons true nil;
+     z := fun x => if x then real_one else real_zero; m := true
+     (membership by InT_here); gamma := real_one; gap_le := the bool
+     two-case split (true case: the premise explodes by its own
+     application; false case: 0+1 <= 1 by commutativity plus right
+     zero).
+   Constructivity.  All statements informative; predicates ride the
+     real-layer Set carriers of the tree; mechanically checked
+     constructive proofs only; assumption-free closure attested by
+     the trailing Print Assumptions census.
+   Build.  rocq c -native-compiler no -q -Q . ""
+  *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -42,13 +46,13 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 
-(* ============ 供给支基础（机械直接匹配，与源文件零耦合） ============ *)
+(* ============ Supply-limb base lemmas: mechanical direct matches, zero coupling with the upstream file ============ *)
 
-(* 表非空：cons/nil 构造子头不相交 *)
+(* List nonempty: cons/nil constructor heads are disjoint. *)
 Lemma uabd1s12_ams_vocabne : Not (Id (cons true (@nil bool)) (@nil bool)).
 Proof. intro H. inversion H. Qed.
 
-(* 假支核：0+1 ≤ 1 *)
+(* False-case core: 0+1 <= 1. *)
 Lemma uabd1s12_ams_gap_zero_one : real_le (real_plus real_zero real_one) real_one.
 Proof.
   apply RealSetoid.real_eq_le.
@@ -57,28 +61,28 @@ Proof.
   - apply real_plus_zero.
 Qed.
 
-(* m_in_vocab 基础引理：InT_here（tactic 形对参数显隐免疫） *)
+(* Base lemma for m_in_vocab: InT_here (tactic form is immune to argument explicitness). *)
 Lemma uabd1s12_ams_mvin : InT true (cons true (@nil bool)).
 Proof. apply InT_here. Qed.
 
-(* ============ 供给记录型：8 参数位语句逐字对照源文件 L63-72 ============ *)
+(* ============ Supply record: the eight slot statements enter verbatim (upstream lines 63-72) ============ *)
 
-(* 构造注记：Set 级 Inductive 构造子内不可量化 Token : Set（Set+1≤Set 拒绝）， *)
-(* Token 升为 Inductive 参数（参数在 Set 层合法），排序与 G3 magic=0 通道双保。 *)
+(* Constructivity note: a Set-sorted Inductive constructor cannot quantify Token : Set *)
+(* (Set+1<=Set is refused), so Token rises from the constructor into the Inductive's declaration-level binder (binders of that position may live in Set): sort placement and the magic-free extraction channel are preserved together. *)
 Inductive uabd1s12_ams_pack8 (Token : Set) : Set :=
 | uabd1s12_ams_pack8_intro :
-    forall vocab : list Token,                             (* 源文件 L64 *)
-      (Not (Id vocab nil)) ->                              (* 源文件 L65 *)
-      forall z : Token -> Real,                            (* 源文件 L67 *)
-        forall m : Token,                                  (* 源文件 L68 *)
-          forall m_in_vocab : InT m vocab,                 (* 源文件 L69 *)
-            forall gamma : Real,                           (* 源文件 L70 *)
-              (forall x : Token, Not (Id x m) ->           (* 源文件 L71-72 *)
+    forall vocab : list Token,                             (* upstream L64 *)
+      (Not (Id vocab nil)) ->                              (* upstream L65 *)
+      forall z : Token -> Real,                            (* upstream L67 *)
+        forall m : Token,                                  (* upstream L68 *)
+          forall m_in_vocab : InT m vocab,                 (* upstream L69 *)
+            forall gamma : Real,                           (* upstream L70 *)
+              (forall x : Token, Not (Id x m) ->           (* upstream L71-72 *)
                  real_le (real_plus (z x) gamma) (z m)) ->
               uabd1s12_ams_pack8 Token.
-(* Token 参数位语句＝参数形（源文件 L63，词面入参注记） *)
+(* The Token slot enters as the Inductive's declaration-level binder (upstream line 63, literal slot annotation). *)
 
-(* ============ 实例供给：bool 两点实例一次喂定 8 槽 ============ *)
+(* ============ Witness: the bool two-point instance feeds all eight slots at once ============ *)
 
 Theorem uabd1s12_ams_pack8_supplied : uabd1s12_ams_pack8 bool.
 Proof.
@@ -87,12 +91,12 @@ Proof.
            (fun x : bool => if x then real_one else real_zero)
            true uabd1s12_ams_mvin real_one).
   intros x Hx. destruct x.
-  - (* x = true：前提 Not(Id true true) 自爆 *)
+  - (* x = true: the premise Not(Id true true) explodes by its own application. *)
     destruct (Hx id_refl).
-  - (* x = false：0+1 ≤ 1 *)
+  - (* x = false: 0+1 <= 1. *)
     exact uabd1s12_ams_gap_zero_one.
 Qed.
 
-(* ============ 假设面闭合申报 ============ *)
+(* ============ Global-context closure census ============ *)
 
 Print Assumptions uabd1s12_ams_pack8_supplied.

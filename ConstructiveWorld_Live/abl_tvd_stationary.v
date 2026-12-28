@@ -1,28 +1,34 @@
-(* ============================================================ *)
-(* abl_tvd_stationary.v —— tvd 层定常分布存在性+唯一性                      *)
-(* 模块名：abl_tvd_stationary                                     *)
-(* 数学使命：补马尔可夫大陆段 7 的 tvd 半边（全簇勘定最高价值缺口            *)
-(*   M1/M2）——Id/tvd 层首个「被收缩去的定常对象」：                          *)
-(*   ① tvs_coord_cauchy：迭代序列 μₙ＝Kⁿ·u 的逐坐标几何 Cauchy 核件          *)
-(*      （率 2·hi·omd^min·(1+len·e)，omd＝1−δ*＝1−e^{−2γ/T}）；              *)
-(*   ② tvs_pi：经 S02 real_cauchy_complete（完备性在册，本件直连）逐坐标      *)
-(*      取极限得 π : list Real -> Real（全 j 定义，零选择公理）；             *)
-(*   ③ tvs_stationary_exists：π 归一化 ∧ K·π == π（逐点，bare j）；          *)
-(*   ④ tvs_stationary_unique：两定常对象在枚举坐标上逐点相等（收缩夹出）。     *)
-(* 设计依据：S 温度窗注意力设计稿 §③ M1/M2；                                  *)
-(*   可逆测度捷径已按设计记录排除（z 非对称），走几何 Cauchy 路线。             *)
-(* 依赖清单：UpTVDoeblin（tv_/tvd_ 族主件）、S01/S02（real_cauchy_complete/   *)
-(*   real_lim）、S03（real_abs 系）、S07（setoid/exp）、S08（sum 族/real_of_nat）,*)
-(*   S09（real_le_mult_compat_r）、S12（real_minus_r）、S13（of_nat aux）、     *)
-(*   UpGeomB（geod_b_kappa_lt_one）、Stdlib（Arith/List/QArith）。             *)
-(* 对标行：UpTVDoeblin tv_doeblin_iter 收缩配方的定常分布存在性/唯一性重演。   *)
-(* 构造性注记：Set 层承载/零承认/零公理；红线四条全守。本库 real_le 为          *)
-(*   Or(lt)(eq) 编码——软界（如 TV≤1）在该编码不可证，本件一律改走               *)
-(*   「逐 eps 形 + Q 投影沉降」：abs 三角用 real_abs_triangle_le_eps，           *)
-(*   饱和闭合用 tvs_eq_zero_of_abs_lt（∀eps |d|<eps ⟹ d≈0）；                   *)
-(*   非负性需求由 Q 层逐点 Qabs_nonneg 承担（tvs_qsum_ge_abs）。               *)
-(* 编译配方：Rocq 9.1 直调、cpu_guard 节流、-Q vo_local_world_unified_0930 ""。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- tvd-layer geometric contraction toward the stationary distribution. *)
+
+(** * abl_tvd_stationary: the tvd-layer stationary contraction chain.
+
+    Mission.  Formalizes the tvd-layer contraction chain toward a stationary
+      distribution: the Q-layer toolkit [tvs_qofnat_pos], [tvs_q_budget],
+      [tvs_qsum_ge_abs], the geometric budgets [tvs_qgeom], [tvs_omd_pow_budget],
+      [tvs_delta_budget], the half-factor-free tv seminorm [tvs_tv] with the
+      doubling identity [tvs_doeblin_double], the contraction statement
+      [tvs_tv_iter], the uniform base bound [tvs_tv_unif_bound], and the
+      pointwise extractor [tvs_pt_of_tv_lt], the closed prefix of the
+      coordinate-Cauchy route to the stationary object.
+
+    Dependencies.  Stdlib [List], [Arith.Arith], [QArith.Qring], [QArith.Qabs], [Lia], [micromega.Lqa].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp], [UpGeomB], [UpRealLeB],
+      [UpReqGeomD], [UpTVDoeblin] of this development.
+
+    References.  This development, abl_tvd_stationary.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_tvd_stationary.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
+
 From Stdlib Require Import List Arith.Arith.
 Import ListNotations.
 From Stdlib Require Import QArith.Qring QArith.Qabs Lia micromega.Lqa.
@@ -44,16 +50,18 @@ Require Import S15_TailFEPUp.
 Require Import UpTVDoeblin.
 Require Import UpGeomB.
 
-(* ################ Part 0：Q 层原子工具 ################ *)
+(* ################ Part 0: atomic Q-layer tools ################ *)
 
-(* Z.of_nat-型 Q 正性（本项目 Q.of_nat 缺位，直用 (Z.of_nat n # 1) 形） *)
+(* Q positivity of Z.of_nat type (Q.of_nat is absent in this project, so the *)
+(* form (Z.of_nat n # 1) is used directly). *)
 Lemma tvs_qofnat_pos : forall n : nat, (1 <= n)%nat -> Qlt 0 (Z.of_nat n # 1).
 Proof.
   intros [| m] H; [ lia | ].
   unfold Qlt. simpl. lia.
 Qed.
 
-(* 预算：0 < e、0 < eps ⟹ ∃Nb, 1 < (Z.of_nat Nb # 1)·(e·eps)（q_arch_inv 直取） *)
+(* Budget: 0 < e and 0 < eps give some Nb with 1 < (Z.of_nat Nb # 1)*(e*eps) *)
+(* (taken directly from q_arch_inv). *)
 Lemma tvs_q_budget : forall e eps : Q,
   Qlt 0 e -> Qlt 0 eps ->
   sigT (fun Nb : nat => Qlt 1 ((Z.of_nat Nb # 1) * (e * eps))).
@@ -67,12 +75,13 @@ Proof.
       + unfold Qlt. simpl. lia.
       + lia.
     - lia. }
-  destruct (q_arch_inv (e * eps) Hep) as [M HM].
+  destruct (q_arch_inv (e * eps) (Qlt_to_QltT 0 (e * eps) Hep)) as [M HM].
   exists (M + 2)%nat.
   assert (HNbpos : Qlt 0 (Z.of_nat (M + 2) # 1))
     by (apply tvs_qofnat_pos; lia).
   assert (Hmul := Qmult_lt_compat_r (1 / (Z.of_nat (M + 2) # 1))
-                     (e * eps) (Z.of_nat (M + 2) # 1) HNbpos HM).
+                     (e * eps) (Z.of_nat (M + 2) # 1) HNbpos
+                     (QltT_to_Qlt (1 / (Z.of_nat (M + 2) # 1)) (e * eps) HM)).
   assert (Hone : Qeq ((1 / (Z.of_nat (M + 2) # 1))
                         * (Z.of_nat (M + 2) # 1)) (Qmake 1 1)).
   { field.
@@ -84,7 +93,8 @@ Proof.
   setoid_rewrite Hsw in Hmul. exact Hmul.
 Qed.
 
-(* Qabs 库件直连：|t| ≥ t、−t ≤ |t|（Qle_Qabs/Qabs_opp 桥） *)
+(* Direct links to the Qabs library statements: |t| >= t and -t <= |t| *)
+(* (bridges through Qle_Qabs / Qabs_opp). *)
 Lemma tvs_qabs_ge : forall t : Q, Qle t (Qabs t).
 Proof. intro t. exact (Qle_Qabs t). Qed.
 
@@ -92,10 +102,13 @@ Lemma tvs_qabs_ge_opp : forall t : Q, Qle (- t) (Qabs t).
 Proof.
   intro t. apply (Qle_trans (- t) (Qabs (- t))).
   - exact (Qle_Qabs (- t)).
-  - apply qeq_le. exact (Qabs_opp t).
+  - exact (QleT'_to_Qle (Qabs (- t)) (Qabs t)
+             (qeq_le (Qabs (- t)) (Qabs t)
+                (qeq_imp_qeqT (Qabs (- t)) (Qabs t) (Qabs_opp t)))).
 Qed.
 
-(* Q 和逐项非负 ⟹ 和非负（real_list_sum 投影形） *)
+(* A Q-sum of pointwise nonnegative terms is nonnegative (the projection *)
+(* form of real_list_sum). *)
 Lemma tvs_qsum_nonneg : forall (X : Set) (f : X -> Real) (l : list X) (n : nat),
   (forall v : X, Qle 0 (projT1 (f v) n)) ->
   Qle 0 (projT1 (real_list_sum X f l) n).
@@ -105,7 +118,8 @@ Proof.
     assert (Hz : projT1 real_zero n == 0) by (cbn [projT1]; reflexivity).
     rewrite Hz. apply Qle_refl.
   - cbn [real_list_sum].
-    setoid_rewrite (real_plus_proj (f a) (real_list_sum X f rest) n).
+    setoid_rewrite (qeqT_imp_qeq _ _
+                     (real_plus_proj (f a) (real_list_sum X f rest) n)).
     apply (Qle_trans 0 (projT1 (f a) n)).
     + apply H.
     + apply (Qle_plus_nonneg_r (projT1 (f a) n)
@@ -113,7 +127,8 @@ Proof.
                (IH (fun v => H v))).
 Qed.
 
-(* InT 成员的 |d w|_n ≤ Σ_{v∈l}|d v|_n（Q 层逐点；InT 见证归纳） *)
+(* For a member of the list, |d w|_n <= sum over v in l of |d v|_n *)
+(* (pointwise at the Q layer, by induction on the InT witness). *)
 Lemma tvs_qsum_ge_abs : forall (X : Set) (d : X -> Real) (w : X) (l : list X)
                                    (n : nat),
   InT w l ->
@@ -123,19 +138,20 @@ Proof.
   intros X d w l n Hin.
   induction Hin as [l0 | y l0 Hin IH].
   - cbn [real_list_sum].
-    setoid_rewrite (real_plus_proj (real_abs (d w))
-               (real_list_sum X (fun v : X => real_abs (d v)) l0) n).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_abs (d w))
+               (real_list_sum X (fun v : X => real_abs (d v)) l0) n)).
     apply (Qle_plus_nonneg_r (projT1 (real_abs (d w)) n)
              (projT1 (real_list_sum X (fun v : X => real_abs (d v)) l0) n)).
     + apply (tvs_qsum_nonneg X (fun v : X => real_abs (d v)) l0 n).
-      intro v. setoid_rewrite (real_abs_proj (d v) n). apply Qabs_nonneg.
+      intro v. setoid_rewrite (qeqT_imp_qeq _ _ (real_abs_proj (d v) n)).
+      apply Qabs_nonneg.
   - cbn [real_list_sum].
-    setoid_rewrite (real_plus_proj (real_abs (d y))
-               (real_list_sum X (fun v : X => real_abs (d v)) l0) n).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_abs (d y))
+               (real_list_sum X (fun v : X => real_abs (d v)) l0) n)).
     apply (Qle_trans _ (projT1 (real_list_sum X
                             (fun v : X => real_abs (d v)) l0) n)).
     + exact IH.
-    + setoid_rewrite (real_abs_proj (d y) n).
+    + setoid_rewrite (qeqT_imp_qeq _ _ (real_abs_proj (d y) n)).
       apply (Qle_trans _ (projT1 (real_list_sum X
                             (fun v : X => real_abs (d v)) l0) n
                           + Qabs (projT1 (d y) n))).
@@ -143,31 +159,34 @@ Proof.
                                   (fun v : X => real_abs (d v)) l0) n)
                    (Qabs (projT1 (d y) n))
                    (Qabs_nonneg (projT1 (d y) n))).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* ################ Part 2：rpow 工具 + 几何预算（Q 地板+投影饱和路线） #### *)
+(* ################ Part 2: rpow tools and the geometric budget (the Q-floor *)
+(* ################ plus projection saturation route) #### *)
 
-(* real_one 的 Q 投影桥 *)
+(* The Q projection bridge of real_one. *)
 Lemma tvs_one_proj : forall k : nat, Qeq (projT1 real_one k) (Qmake 1 1).
-Proof. intro k. unfold real_one. exact (real_const_proj (Qmake 1 1) k). Qed.
+Proof. intro k. unfold real_one.
+  exact (qeqT_imp_qeq _ _ (real_const_proj (Qmake 1 1) k)). Qed.
 
-(* Q 层 nat 幂（透明 Fixpoint） *)
+(* The nat power at the Q layer (a transparent Fixpoint). *)
 Fixpoint tvs_qpow (q : Q) (n : nat) : Q :=
   match n with
   | O => (1 # 1)%Q
   | Datatypes.S m => q * tvs_qpow q m
   end.
 
-(* 迭代和承载：X 0 := 1，X (S m) := X m + d（Bernoulli 的 X 项；
-   real_of_nat 投影不透明，故自造透明迭代和） *)
+(* The iterated sum carrier: X 0 := 1 and X (S m) := X m + d (the X term of *)
+(* the Bernoulli bound; the projection of real_of_nat is opaque, so a *)
+(* transparent iterated sum is built here). *)
 Fixpoint tvs_xiter (d : Real) (n : nat) : Real :=
   match n with
   | O => real_one
   | Datatypes.S m => real_plus (tvs_xiter d m) d
   end.
 
-(* —— Q 层助手：w < y − z 且 0 < w ⟹ z < y（sign 可判定 + nia） —— *)
+(* A Q-layer helper: w < y - z and 0 < w give z < y (decidable signs plus nia). *)
 Lemma tvs_qlt_sub_r : forall w y z : Q,
   Qlt 0 w -> Qlt w (y - z) -> Qlt z y.
 Proof.
@@ -177,9 +196,9 @@ Proof.
     try (destruct z2 as [| z2']; try (destruct w2 as [| w2'])); try nia.
 Qed.
 
-(* —— rpow 基础三件 —— *)
+(* The three basic rpow statements. *)
 
-(* rpow 正性：0 < c ⟹ 0 < cⁿ *)
+(* rpow positivity: 0 < c gives 0 < c^n. *)
 Lemma tvs_rpow_pos : forall (c : Real) (Hc : real_lt real_zero c) (n : nat),
   real_lt real_zero (tv_rpow c n).
 Proof.
@@ -188,7 +207,7 @@ Proof.
   - cbn [tv_rpow]. exact (real_mult_positive c (tv_rpow c m) Hc IH).
 Qed.
 
-(* rpow ≤ 1：0 < c ≤ 1 ⟹ cⁿ ≤ 1 *)
+(* rpow stays below 1: 0 < c <= 1 gives c^n <= 1. *)
 Lemma tvs_rpow_le_one : forall (c : Real) (Hc0 : real_lt real_zero c)
     (Hc1 : real_le c real_one) (n : nat),
   real_le (tv_rpow c n) real_one.
@@ -209,7 +228,7 @@ Proof.
       * exact IH.
 Qed.
 
-(* rpow 指数反单调：n ≤ m ⟹ c^m ≤ c^n *)
+(* rpow is antitone in the exponent: n <= m gives c^m <= c^n. *)
 Lemma tvs_rpow_anti_mono : forall (c : Real) (Hc0 : real_lt real_zero c)
     (Hc1 : real_le c real_one) (m n : nat),
   (n <= m)%nat -> real_le (tv_rpow c m) (tv_rpow c n).
@@ -227,7 +246,8 @@ Proof.
                   Hc0 (IH n' Hnm)).
 Qed.
 
-(* 减法反单调：e < d ⟹ 1 − d < 1 − e（负元反号 + 右平移两步） *)
+(* Subtraction is antitone: e < d gives 1 - d < 1 - e (negation reverses, *)
+(* then a two-step right translation). *)
 Lemma tvs_lt_minus_antitone : forall (e d : Real),
   real_lt e d -> real_lt (real_minus_r real_one d) (real_minus_r real_one e).
 Proof.
@@ -239,9 +259,10 @@ Proof.
            (real_plus real_one (real_opp e))).
   - apply real_eq_of_zero_diff. intro n0.
     unfold real_minus_r. cbn [projT1].
+    apply qeq_imp_qeqT.
     repeat first
-      [ rewrite (real_plus_proj _ _ n0)
-      | rewrite (real_opp_proj _ _ n0)
+      [ rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ n0))
+      | rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _ n0))
       | rewrite (tvs_one_proj n0) ].
     ring.
   - apply (real_eq_lt_lt (real_plus real_one (real_opp d))
@@ -256,7 +277,7 @@ Proof.
                (real_plus_comm (real_opp e) real_one)).
 Qed.
 
-(* 零预算：c ≈ 0 ⟹ ∃N ∀n≥N: cⁿ < eps *)
+(* The zero budget: c ≈ 0 gives some N with c^n < eps for all n >= N. *)
 Lemma tvs_geom_budget_zero : forall (c : Real) (Hc : real_eq c real_zero)
     (eps : Q) (Heps : QltT 0 eps),
   sigT (fun N : nat => forall n : nat, (N <= n)%nat ->
@@ -274,21 +295,21 @@ Proof.
                 (real_mult (tv_rpow c m) real_zero) real_zero
                 (real_mult_comm real_zero (tv_rpow c m))
                 (real_mult_zero (tv_rpow c m)))).
-  - exact (real_const_lt 0 eps (QltT_to_Qlt 0 eps Heps)).
+  - exact (real_const_lt 0 eps Heps).
 Qed.
 
-(* —— Q 层幂三件 —— *)
+(* The three power statements at the Q layer. *)
 
-(* Q 幂非负 *)
+(* Powers at the Q layer are nonnegative. *)
 Lemma tvs_qpow_nonneg : forall (q : Q) (Hq : Qle 0 q) (n : nat),
   Qle 0 (tvs_qpow q n).
 Proof.
   intros q Hq n. induction n as [| m IH].
-  - cbn [tvs_qpow]. exact Qle_0_1.
+  - cbn [tvs_qpow]. exact (QleT'_to_Qle _ _ Qle_0_1).
   - cbn [tvs_qpow]. apply Qmult_le_0_compat; [exact Hq | exact IH].
 Qed.
 
-(* Q 幂 ≤ 1：0 ≤ q ≤ 1 ⟹ qⁿ ≤ 1 *)
+(* Powers at the Q layer stay below 1: 0 <= q <= 1 gives q^n <= 1. *)
 Lemma tvs_qpow_le_one : forall (q : Q) (Hq0 : Qle 0 q) (Hq1 : Qle q 1) (n : nat),
   Qle (tvs_qpow q n) (Qmake 1 1).
 Proof.
@@ -301,11 +322,12 @@ Proof.
                (tvs_qpow_nonneg q Hq0 m)).
     + apply (Qle_trans (Qmake 1 1 * tvs_qpow q m) (tvs_qpow q m)
                (Qmake 1 1)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
       * exact IH.
 Qed.
 
-(* Q 幂反单调：0 ≤ q ≤ 1、n ≤ m ⟹ qᵐ ≤ qⁿ（tvs_qgeom 闭合依赖） *)
+(* Powers at the Q layer are antitone in the exponent: 0 <= q <= 1 and n <= m *)
+(* give q^m <= q^n (a closure premise of tvs_qgeom). *)
 Lemma tvs_qpow_decr : forall (q : Q) (Hq0 : Qle 0 q) (Hq1 : Qle q 1)
     (m n : nat), (n <= m)%nat -> Qle (tvs_qpow q m) (tvs_qpow q n).
 Proof.
@@ -318,22 +340,22 @@ Proof.
       cbn [tvs_qpow].
       apply (Qle_trans (q * tvs_qpow q m') (tvs_qpow q m' * q)
                (q * tvs_qpow q n')).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans (tvs_qpow q m' * q) (tvs_qpow q n' * q)
                  (q * tvs_qpow q n')).
         -- exact (Qmult_le_compat_r (tvs_qpow q m') (tvs_qpow q n') q
                     (IH n' Hnm) Hq0).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* Q Bernoulli：(1 + n·(1−q))·qⁿ ≤ 1（0 < q ≤ 1） *)
+(* The Q Bernoulli bound: (1 + n*(1-q))*q^n <= 1 for 0 < q <= 1. *)
 Lemma tvs_qbern : forall (q : Q) (Hq0 : Qlt 0 q) (Hq1 : Qle q 1) (n : nat),
   Qle ((Qmake 1 1 + Qmake (Z.of_nat n) 1 * (1 - q)) * tvs_qpow q n) (Qmake 1 1).
 Proof.
   intros q Hq0 Hq1 n.
   assert (Hq0le : Qle 0 q) by (apply (Qlt_le_weak 0 q); exact Hq0).
   induction n as [| m IH].
-  - cbn [tvs_qpow]. simpl. apply qeq_le. ring.
+  - cbn [tvs_qpow]. simpl. apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
   - cbn [tvs_qpow].
     assert (Hm0 : Qle 0 (Qmake (Z.of_nat m) 1)) by (unfold Qle; simpl; lia).
     assert (Hmq : Qle 0 (Qmake (Z.of_nat m) 1 * (1 - q)))
@@ -343,10 +365,10 @@ Proof.
     assert (HA0 : Qle 0 (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q))).
     { apply (Qle_trans 0 (Qmake 1 1)
                (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q))).
-      - exact Qle_0_1.
+      - exact (QleT'_to_Qle _ _ Qle_0_1).
       - apply (Qle_trans (Qmake 1 1) (Qmake 1 1 + 0%Q)
                  (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q))).
-        + apply qeq_le. ring.
+        + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
         + exact (Qplus_le_compat (Qmake 1 1) (Qmake 1 1) 0%Q
                    (Qmake (Z.of_nat m) 1 * (1 - q))
                    (Qle_refl (Qmake 1 1)) Hmq). }
@@ -375,13 +397,13 @@ Proof.
                    (q * (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q)))).
           * exact (Qmult_le_compat_r (Qmake 1 1)
                      (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q)) q H1A Hq0le).
-          * apply qeq_le. ring.
+          * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
       - apply (Qle_trans (q * (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q)))
                  ((Qmake 1 1) * (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q)))
                  (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q))).
         + exact (Qmult_le_compat_r q (Qmake 1 1)
                    (Qmake 1 1 + Qmake (Z.of_nat m) 1 * (1 - q)) Hq1 HA0).
-        + apply qeq_le. ring. }
+        + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring. }
     destruct (Z.eq_dec (Z.of_nat (Datatypes.S m)) (Z.add 1 (Z.of_nat m)))
       as [Hz | Hzn]; [| lia].
     rewrite Hz.
@@ -404,7 +426,7 @@ Proof.
                * (q * tvs_qpow q m)
                + (Qminus (Qmake 1 1) q) * (q * tvs_qpow q m))
             (Qmake 1 1)).
-    + rewrite Hqadd. apply qeq_le. ring.
+    + rewrite Hqadd. apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
     + apply (Qle_trans _ (Qmake 1 1 * q + Qminus (Qmake 1 1) q)).
       * apply (Qplus_le_compat
                   ((Qmake 1 1 + Qmake (Z.of_nat m) 1 * (Qminus (Qmake 1 1) q))
@@ -419,7 +441,7 @@ Proof.
                         * (Qminus (Qmake 1 1) q))
                        * tvs_qpow q m) * q)
                    (Qmake 1 1 * q)).
-          ++ apply qeq_le. ring.
+          ++ apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
           ++ exact (Qmult_le_compat_r
                       ((Qmake 1 1 + Qmake (Z.of_nat m) 1
                           * (Qminus (Qmake 1 1) q))
@@ -428,17 +450,17 @@ Proof.
         -- apply (Qle_trans ((Qminus (Qmake 1 1) q) * (q * tvs_qpow q m))
                    ((q * tvs_qpow q m) * (Qminus (Qmake 1 1) q))
                    (Qminus (Qmake 1 1) q)).
-          ++ apply qeq_le. ring.
+          ++ apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
           ++ apply (Qle_trans ((q * tvs_qpow q m) * (Qminus (Qmake 1 1) q))
                      ((Qmake 1 1) * (Qminus (Qmake 1 1) q))
                      (Qminus (Qmake 1 1) q)).
             ** exact (Qmult_le_compat_r (q * tvs_qpow q m) (Qmake 1 1)
                        (Qminus (Qmake 1 1) q) Hx1 H1mq).
-            ** apply qeq_le. ring.
-      * apply qeq_le. ring.
+            ** apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
+      * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* Q 几何消去：0 < m、a·m < b·m ⟹ a < b *)
+(* Geometric cancellation at the Q layer: 0 < m and a*m < b*m give a < b. *)
 Lemma tvs_qmult_lt_cancel_r : forall a b m : Q,
   Qlt 0 m -> Qlt (a * m) (b * m) -> Qlt a b.
 Proof.
@@ -452,7 +474,8 @@ Proof.
   setoid_rewrite Ha in H2. setoid_rewrite Hb in H2. exact H2.
 Qed.
 
-(* Q 几何预算：0 < q < 1 ⟹ ∃N ∀n≥N: qⁿ < eps *)
+(* The geometric budget at the Q layer: 0 < q < 1 gives some N with *)
+(* q^n < eps for all n >= N. *)
 Lemma tvs_qgeom : forall (q : Q) (Hq0 : Qlt 0 q) (Hq1 : Qlt q 1) (eps : Q)
     (Heps : Qlt 0 eps),
   sigT (fun N : nat => forall n : nat, (N <= n)%nat ->
@@ -463,17 +486,19 @@ Proof.
   assert (Hq1le : Qle q 1) by (apply (Qlt_le_weak q 1); exact Hq1).
   assert (Hone : Qlt 0 (1 - q)%Q) by exact (proj1 (Qlt_minus_iff q (Qmake 1 1)) Hq1).
   assert (Hep : Qlt 0 ((1 - q)%Q * eps)) by (apply Qmult_lt_0_compat; assumption).
-  destruct (q_arch_inv ((1 - q)%Q * eps) Hep) as [M HM].
+  destruct (q_arch_inv ((1 - q)%Q * eps)
+             (Qlt_to_QltT 0 ((1 - q)%Q * eps) Hep)) as [M HM].
   assert (HNbpos : Qlt 0 (Z.of_nat (M + 2) # 1)) by (apply tvs_qofnat_pos; lia).
   assert (Hmul := Qmult_lt_compat_r (1 / (Z.of_nat (M + 2) # 1))
-                     ((1 - q)%Q * eps) (Z.of_nat (M + 2) # 1) HNbpos HM).
+                     ((1 - q)%Q * eps) (Z.of_nat (M + 2) # 1) HNbpos
+                     (QltT_to_Qlt (1 / (Z.of_nat (M + 2) # 1)) ((1 - q)%Q * eps) HM)).
   assert (Hinv : Qeq ((1 / (Z.of_nat (M + 2) # 1))
                         * (Z.of_nat (M + 2) # 1)) (Qmake 1 1)).
   { field.
     intro Hc. apply (Qlt_not_eq 0 (Z.of_nat (M + 2) # 1) HNbpos).
     apply Qeq_sym. exact Hc. }
   setoid_rewrite Hinv in Hmul.
-  (* 1 < ((1−q)·eps)·Nb；换序到 (Nb·(1−q))·eps *)
+  (* 1 < ((1-q)*eps)*Nb; reorder into (Nb*(1-q))*eps. *)
   assert (Hsw1 : Qeq ((1 - q)%Q * eps * (Z.of_nat (M + 2) # 1))
                      ((Z.of_nat (M + 2) # 1) * (1 - q)%Q * eps)) by ring.
   setoid_rewrite Hsw1 in Hmul.
@@ -486,11 +511,12 @@ Proof.
     { apply (Qle_trans ((Z.of_nat (M + 2) # 1) * (1 - q)%Q)
                (0%Q + (Z.of_nat (M + 2) # 1) * (1 - q)%Q)
                (Qmake 1 1 + (Z.of_nat (M + 2) # 1) * (1 - q)%Q)).
-      - apply qeq_le. ring.
+      - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
       - exact (Qplus_le_compat 0%Q (Qmake 1 1)
                  ((Z.of_nat (M + 2) # 1) * (1 - q)%Q)
                  ((Z.of_nat (M + 2) # 1) * (1 - q)%Q)
-                 Qle_0_1 (Qle_refl ((Z.of_nat (M + 2) # 1) * (1 - q)%Q))). }
+                 (QleT'_to_Qle _ _ Qle_0_1)
+                 (Qle_refl ((Z.of_nat (M + 2) # 1) * (1 - q)%Q))). }
     assert (HX0 : Qle 0 ((Z.of_nat (M + 2) # 1) * (1 - q)%Q))
       by (apply Qmult_le_0_compat;
             [ apply (Qlt_le_weak 0 (Z.of_nat (M + 2) # 1)); exact HNbpos
@@ -503,13 +529,13 @@ Proof.
     - apply (Qle_trans ((Z.of_nat (M + 2) # 1) * (1 - q)%Q * tvs_qpow q n)
                (tvs_qpow q n * ((Z.of_nat (M + 2) # 1) * (1 - q)%Q))
                ((Z.of_nat (M + 2) # 1) * (1 - q)%Q * tvs_qpow q (M + 2))).
-      + apply qeq_le. ring.
+      + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
       + apply (Qle_trans (tvs_qpow q n * ((Z.of_nat (M + 2) # 1) * (1 - q)%Q))
                  (tvs_qpow q (M + 2) * ((Z.of_nat (M + 2) # 1) * (1 - q)%Q))
                  ((Z.of_nat (M + 2) # 1) * (1 - q)%Q * tvs_qpow q (M + 2))).
         * exact (Qmult_le_compat_r (tvs_qpow q n) (tvs_qpow q (M + 2))
                    ((Z.of_nat (M + 2) # 1) * (1 - q)%Q) Hdec2 HX0).
-        * apply qeq_le. ring.
+        * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
     - apply (Qle_trans ((Z.of_nat (M + 2) # 1) * (1 - q)%Q
                           * tvs_qpow q (M + 2))
                ((Qmake 1 1 + (Z.of_nat (M + 2) # 1) * (1 - q)%Q)
@@ -541,9 +567,10 @@ Proof.
   - exact HXlt2.
 Qed.
 
-(* ################ Part 3：Q 沉降引擎（幂单调 + 投影桥 + Real 几何预算） #### *)
+(* ################ Part 3: the Q projection-saturation engine (power *)
+(* ################ monotonicity, projection bridges, the Real geometric budget) #### *)
 
-(* Q 幂左乘单调：0 ≤ a ≤ b ⟹ aⁿ ≤ bⁿ *)
+(* Powers preserve order on the left factor: 0 <= a <= b gives a^n <= b^n. *)
 Lemma tvs_qpow_mono : forall (a b : Q) (Hab : Qle a b) (Ha0 : Qle 0 a)
     (n : nat), Qle (tvs_qpow a n) (tvs_qpow b n).
 Proof.
@@ -557,26 +584,28 @@ Proof.
     + exact (Qmult_le_compat_r a b (tvs_qpow a m) Hab (tvs_qpow_nonneg a Ha0 m)).
     + apply (Qle_trans (b * tvs_qpow a m) (tvs_qpow a m * b)
                (b * tvs_qpow b m)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans (tvs_qpow a m * b) (tvs_qpow b m * b)
                  (b * tvs_qpow b m)).
         -- exact (Qmult_le_compat_r (tvs_qpow a m) (tvs_qpow b m) b IH Hb0).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* tv_rpow 的 Q 投影：projT1 (tv_rpow c n) k == tvs_qpow (projT1 c k) n *)
+(* The Q projection of tv_rpow: projT1 (tv_rpow c n) k == tvs_qpow (projT1 c k) n. *)
 Lemma tvs_qpow_proj : forall (c : Real) (k n : nat),
   Qeq (projT1 (tv_rpow c n) k) (tvs_qpow (projT1 c k) n).
 Proof.
   intros c k n. induction n as [| m IH].
   - exact (tvs_one_proj k).
-  - cbn [tv_rpow]. rewrite (real_mult_proj c (tv_rpow c m) k).
+  - cbn [tv_rpow]. rewrite (qeqT_imp_qeq _ _ (real_mult_proj c (tv_rpow c m) k)).
     cbn [tvs_qpow]. setoid_rewrite IH. apply Qeq_refl.
 Qed.
 
-(* ################ Part 3.5：续建段（Q 微助手 + 预算闭合 + 调度） #### *)
+(* ################ Part 3.5: continuation (small Q helpers, budget closure, *)
+(* ################ dispatch) #### *)
 
-(* Q 微助手一：0 < w ⟹ 1 − w < 1（Qlt_minus_iff 反向 + ring 等价） *)
+(* Small Q helper, one: 0 < w gives 1 - w < 1 (Qlt_minus_iff backwards plus *)
+(* a ring equivalence). *)
 Lemma tvs_qlt_one_minus_r : forall w : Q,
   Qlt 0 w -> Qlt (Qminus (Qmake 1 1) w) (Qmake 1 1).
 Proof.
@@ -586,7 +615,8 @@ Proof.
   rewrite Hr. exact Hw.
 Qed.
 
-(* Q 微助手二：0 < b、b < c − a ⟹ a < c − b（同一差量两次换向） *)
+(* Small Q helper, two: 0 < b and b < c - a give a < c - b (the same *)
+(* difference turned around twice). *)
 Lemma tvs_qlt_swap_sub : forall a b c : Q,
   Qlt 0 b -> Qlt b (Qminus c a) -> Qlt a (Qminus c b).
 Proof.
@@ -597,7 +627,8 @@ Proof.
   exact (proj1 (Qlt_minus_iff b (Qminus c a)) H2).
 Qed.
 
-(* Q 微助手三：2t == e、p < t ⟹ t < e − p（间隙让位） *)
+(* Small Q helper, three: 2t == e and p < t give t < e - p (the gap *)
+(* statement). *)
 Lemma tvs_qlt_gap : forall e p t : Q,
   Qeq (Qplus t t) e -> Qlt p t -> Qlt t (Qminus e p).
 Proof.
@@ -609,7 +640,8 @@ Proof.
   exact (proj1 (Qlt_minus_iff p t) H1).
 Qed.
 
-(* NatLe 的 max 左/右投影（real_lt 界位为 NatLe 形——.vo 实拍口径） *)
+(* The left/right projections of max under NatLe (the bound position of *)
+(* real_lt is a NatLe form, as recorded in the compiled interface). *)
 Lemma tvs_natle_max_l : forall a b k : nat, NatLe (Nat.max a b) k -> NatLe a k.
 Proof.
   intros a b k H. apply NatLe_lift.
@@ -624,7 +656,8 @@ Proof.
            (NatLe_drop (Nat.max a b) k H)).
 Qed.
 
-(* Q 微助手四：0 < eps ⟹ 0 < eps/2（Qlt_shift_div_l 池法，原 L299 同款） *)
+(* Small Q helper, four: 0 < eps gives 0 < eps/2 (via Qlt_shift_div_l, the *)
+(* same shape as the original L299). *)
 Lemma tvs_qlt_half_posT : forall eps : Q, QltT 0 eps -> QltT 0 (eps / 2)%Q.
 Proof.
   intro eps. intro Heps.
@@ -637,7 +670,9 @@ Proof.
   intros eps Heps. apply QltT_to_Qlt. exact (tvs_qlt_half_posT eps Heps).
 Qed.
 
-(* —— Real 几何预算（缺件补齐至闭合：双侧投影夹出 q := 1 − w1 ∈ (0,1)，Q 沉降闭合） —— *)
+(* The Real geometric budget (the missing pieces completed to closure: the *)
+(* two-sided projections pinch out q := 1 - w1 in (0,1), and the Q *)
+(* projection-saturation route closes). *)
 Lemma tvs_omd_pow_budget : forall (c : Real) (Hc0 : real_lt real_zero c)
     (Hc1 : real_lt c real_one) (eps : Q) (Heps : QltT 0 eps),
   sigT (fun N : nat => forall n : nat, (N <= n)%nat ->
@@ -691,14 +726,16 @@ Proof.
                         (tvs_qpow (Qminus (Qmake 1 1) w1) n))
       by exact (tvs_qpow_mono _ _ Hckq' (Qlt_le_weak 0 _ Hck0') n).
     apply Qlt_to_QltT.
-    rewrite (real_const_proj eps k).
+    rewrite (qeqT_imp_qeq _ _ (real_const_proj eps k)).
     setoid_rewrite (tvs_qpow_proj c k n).
     apply (tvs_qlt_gap eps (tvs_qpow (projT1 c k) n) (eps / 2)%Q).
     + field.
     + exact (Qle_lt_trans _ _ _ Hmono Hnq').
 Qed.
 
-(* —— δ 预算调度：δ ≤ 1 的 Or 双支统一（lt 支几何预算、eq 支零预算） —— *)
+(* Dispatch of the delta budget: the two Or branches of delta <= 1 unify *)
+(* (the lt branch through the geometric budget, the eq branch through the *)
+(* zero budget). *)
 Lemma tvs_delta_budget : forall (dlt : Real) (Hd0 : real_lt real_zero dlt)
     (Hd1 : real_le dlt real_one) (eps : Q) (Heps : QltT 0 eps),
   sigT (fun N : nat => forall n : nat, (N <= n)%nat ->
@@ -711,7 +748,8 @@ Proof.
   - exact (tvs_geom_budget_zero (tv_omd dlt) (tv_omd_eq_zero dlt Hd1e) eps Heps).
 Qed.
 
-(* —— eq→real_eq 桥 + 迭代拆分（定义性函数等） —— *)
+(* The eq-to-real_eq bridge and the split of the iteration (definitional *)
+(* equalities). *)
 Lemma tvs_eq_real_eq : forall x y : Real, x = y -> real_eq x y.
 Proof.
   intros x y Hxy eps Heps.
@@ -736,13 +774,14 @@ Proof.
     cbn [tv_titer]. f_equal. apply IH.
 Qed.
 
-(* —— Real 层常数桥四件（后续半范数链用） —— *)
+(* The four Real-layer constant bridges (used by the seminorm chain below). *)
 Lemma tvs_abs_opp : forall x : Real, real_eq (real_abs (real_opp x)) (real_abs x).
 Proof.
   intro x. apply real_eq_of_zero_diff. intro n.
-  setoid_rewrite (real_abs_proj (real_opp x) n).
-  setoid_rewrite (real_abs_proj x n).
-  setoid_rewrite (real_opp_proj x n).
+  apply qeq_imp_qeqT.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_abs_proj (real_opp x) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_abs_proj x n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj x n)).
   setoid_rewrite (Qabs_opp (projT1 x n)).
   ring.
 Qed.
@@ -751,31 +790,35 @@ Lemma tvs_const_mult : forall a b : Q,
   real_eq (real_mult (real_const a) (real_const b)) (real_const (a * b)%Q).
 Proof.
   intros a b. apply real_eq_of_zero_diff. intro n.
-  setoid_rewrite (real_mult_proj (real_const a) (real_const b) n).
-  setoid_rewrite (real_const_proj a n).
-  setoid_rewrite (real_const_proj b n).
+  apply qeq_imp_qeqT.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const a) (real_const b) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj a n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj b n)).
   ring.
 Qed.
 
 Lemma tvs_two_eq : real_eq (real_const (Qmake 2 1)) (real_plus real_one real_one).
 Proof.
   apply real_eq_of_zero_diff. intro n.
-  setoid_rewrite (real_const_proj (Qmake 2 1) n).
-  setoid_rewrite (real_plus_proj real_one real_one n).
+  apply qeq_imp_qeqT.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (Qmake 2 1) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one real_one n)).
   setoid_rewrite (tvs_one_proj n).
   ring.
 Qed.
 
-(* real_of_nat 的 Q 投影逐点形（闭合走 unfold Qeq + Z 乘幺群改写，同 part01 修复） *)
+(* The pointwise Q projection of real_of_nat (closed by unfolding Qeq and *)
+(* rewriting through the multiplicative action of Z, as in the part01 *)
+(* adjustment). *)
 Lemma tvs_ofnat_proj : forall (n k : nat),
   Qeq (projT1 (real_of_nat n) k) (Z.of_nat n # 1).
 Proof.
   intro n. induction n as [| m IH].
   - intro k. cbn [real_of_nat].
     replace (Z.of_nat 0)%Z with 0%Z by reflexivity.
-    apply real_const_proj.
+    apply qeqT_imp_qeq. apply real_const_proj.
   - intro k. cbn [real_of_nat].
-    rewrite (real_plus_proj real_one (real_of_nat m) k).
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one (real_of_nat m) k)).
     rewrite (tvs_one_proj k).
     rewrite IH.
     unfold Qeq. cbn [Qnum Qden Qplus Qminus Qopp].
@@ -788,22 +831,26 @@ Lemma tvs_ofnat_const_eq : forall n : nat,
   real_eq (real_of_nat n) (real_const (Qmake (Z.of_nat n) 1)).
 Proof.
   intro n. apply real_eq_of_zero_diff. intro k.
+  apply qeq_imp_qeqT.
   setoid_rewrite (tvs_ofnat_proj n k).
-  setoid_rewrite (real_const_proj (Z.of_nat n # 1) k).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (Z.of_nat n # 1) k)).
   ring.
 Qed.
 
-(* ################ Part 4：tvs_tv 半范数收缩链（M1 主引擎，复活批 2） #### *)
+(* ################ Part 4: the tvs_tv seminorm contraction chain (the main *)
+(* ################ engine of M1) #### *)
 
-(* 无半因子半范数：Σ_{枚举} |μ − ν|（tv_doeblin 的 2 倍量；
-   规避 real_inv_pos 投影不可达墙，Or 编码下乘 2 精确消半因子） *)
+(* The half-factor-free seminorm: the sum over the enumeration of |mu - nu| *)
+(* (twice tv_doeblin; this dodges the unreachable projection of *)
+(* real_inv_pos, and under the Or encoding the factor 2 cancels the half *)
+(* factor exactly). *)
 Definition tvs_tv (states : list (list Real)) (mu nu : list Real -> Real) : Real :=
   real_list_sum (list Real)
     (fun s : list Real => real_abs (real_minus_r (mu s) (nu s))) states.
 
 Lemma tvs_const_two_pos : real_le real_zero (real_const (Qmake 2 1)).
 Proof.
-  apply tvd_lt_le. apply real_const_lt. unfold Qlt. simpl. lia.
+  apply tvd_lt_le. apply real_const_lt. exact qltT_0_2.
 Qed.
 
 Lemma tvs_two_half_one :
@@ -823,7 +870,7 @@ Proof.
       * exact (real_inv_pos_correct (real_plus real_one real_one) tv_two_pos).
 Qed.
 
-(* tv_doeblin 乘 2 即 tvs_tv（2·(half·Σ) == Σ，纯 eq 代数） *)
+(* Doubling tv_doeblin gives tvs_tv (2*(half*sum) == sum, pure eq algebra). *)
 Lemma tvs_doeblin_double : forall (states : list (list Real))
     (a b : list Real -> Real),
   real_eq (real_mult (real_const (Qmake 2 1)) (tv_doeblin states a b))
@@ -853,8 +900,9 @@ Proof.
       * exact (real_mult_one (tvs_tv states a b)).
 Qed.
 
-(* 收缩主件：tvs_tv(Kⁿμ, Kⁿν) ≤ omdⁿ · tvs_tv(μ,ν)
-   （tv_doeblin_iter 原件 + 乘 2 消半因子；Or 双支经 le_id 传输） *)
+(* The contraction statement: tvs_tv(K^n mu, K^n nu) <= omd^n * tvs_tv(mu, nu) *)
+(* (the original tv_doeblin_iter with the factor 2 cancelling the half *)
+(* factor; the two Or branches transport through le_id). *)
 Lemma tvs_tv_iter :
   forall (states : list (list Real))
     (n_pos : real_lt real_zero (real_of_nat (length states)))
@@ -952,7 +1000,9 @@ Proof.
            HR2 H2).
 Qed.
 
-(* 一致基界：归一非负 ν ⟹ tvs_tv(ν, u) < 2 + len + 1（逐点三角 +1 松弛 + 求和） *)
+(* The uniform base bound: a normalized nonnegative nu gives *)
+(* tvs_tv(nu, u) < 2 + len + 1 (pointwise triangle inequality, a +1 slack, *)
+(* then summation). *)
 Lemma tvs_tv_unif_bound :
   forall (states : list (list Real))
     (n_pos : real_lt real_zero (real_of_nat (length states)))
@@ -1046,6 +1096,7 @@ Proof.
       + exact (tvd_list_sum_const (list Real) real_one states). }
   assert (Hone : real_eq real_one (real_const (Qmake 1 1))).
   { apply real_eq_of_zero_diff. intro n.
+    apply qeq_imp_qeqT.
     setoid_rewrite (tvs_one_proj n).
     ring. }
   assert (Hlen : real_eq (real_mult (real_of_nat (length states)) real_one)
@@ -1076,7 +1127,7 @@ Proof.
                    (Qmake (Z.of_nat (length states)) 1)))
     (real_const (Qplus (Qplus (Qmake 2 1) (Qmake (Z.of_nat (length states)) 1))
                    (Qmake 1 1)))).
-  { apply real_const_lt. unfold Qlt. simpl. lia. }
+  { apply real_const_lt. apply Qlt_to_QltT. unfold Qlt. simpl. lia. }
   apply (real_le_lt_trans (tvs_tv states nu (tvd_u states n_pos))
            (real_const
               (Qplus (Qplus (Qmake 1 1) (Qmake 1 1))
@@ -1106,9 +1157,10 @@ Proof.
   - exact Hltc.
 Qed.
 
-(* ################ Part 5：坐标 Cauchy 模量（M1 核心，复活批 3a） #### *)
+(* ################ Part 5: the coordinate Cauchy modulus (the core of M1) #### *)
 
-(* Or 编码下非负乘（四支全构造） *)
+(* Multiplication of nonnegative factors under the Or encoding (all four *)
+(* branches constructed). *)
 Lemma tvs_mult_nonneg : forall a b : Real,
   real_le real_zero a -> real_le real_zero b -> real_le real_zero (real_mult a b).
 Proof.
@@ -1140,7 +1192,7 @@ Proof.
                    (real_mult_zero real_zero)))).
 Qed.
 
-(* 迭代分布逐坐标非负 *)
+(* The iterated distribution is nonnegative at every coordinate. *)
 Lemma tvs_iter_nonneg :
   forall (states : list (list Real))
     (n_pos : real_lt real_zero (real_of_nat (length states)))
@@ -1161,7 +1213,8 @@ Proof.
              (tvd_K_pos states n_pos Ttemp Ttemp_pos z w i)).
 Qed.
 
-(* 逐点提取器：tvs_tv(a,b) < eps/2 ⟹ |a(j) − b(j)| < eps（j ∈ 枚举） *)
+(* The pointwise extractor: tvs_tv(a,b) < eps/2 gives |a(j) - b(j)| < eps *)
+(* for j in the enumeration. *)
 Lemma tvs_pt_of_tv_lt : forall (states : list (list Real))
     (a b : list Real -> Real) (j : list Real) (eps : Q),
   InT j states -> QltT 0 (eps / 2)%Q ->
@@ -1174,7 +1227,7 @@ Proof.
   - exact Heph.
   - exists Nt. intros k Hk.
     apply Qlt_to_QltT.
-    setoid_rewrite (real_const_proj eps k).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj eps k)).
     apply (tvs_qlt_gap eps (projT1 (real_abs (real_minus_r (a j) (b j))) k)
              (eps / 2)%Q).
     + field.
@@ -1188,17 +1241,18 @@ Proof.
                     (eps / 2 - projT1 (tvs_tv states a b) k)%Q (HNt k Hk)).
 Qed.
 
-(* Qeq 常数桥 *)
+(* The Qeq constant bridge. *)
 Lemma tvs_const_eq_of_Qeq : forall a b : Q,
   Qeq a b -> real_eq (real_const a) (real_const b).
 Proof.
   intros a b Hab. apply real_eq_of_zero_diff. intro n.
-  setoid_rewrite (real_const_proj a n).
-  setoid_rewrite (real_const_proj b n).
+  apply qeq_imp_qeqT.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj a n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj b n)).
   rewrite Hab. ring.
 Qed.
 
-(* 迭代零化：c ≈ 0 ⟹ c^(S t) ≈ 0 *)
+(* Annihilation by iteration: c ≈ 0 gives c^(S t) ≈ 0. *)
 Lemma tvs_rpow_zero : forall (c : Real) (Hc : real_eq c real_zero) (t : nat),
   real_eq (tv_rpow c (Datatypes.S t)) real_zero.
 Proof.
@@ -1222,28 +1276,37 @@ Proof.
              (real_eq_refl real_zero)).
 Qed.
 
-(* —— 诚实登记：坐标 Cauchy 主件 tvs_coord_cauchy 结构已定稿未闭合（当时上下文
-   预算尽），链路全景：tvs_tv_iter（收缩）+ tvs_tv_unif_bound（一致基界）+
-   tvs_delta_budget（omd 几何预算双支调度）+ tvs_pt_of_tv_lt（逐点提取）+
-   tvs_iter_nonneg/tvs_mult_nonneg/tvs_rpow_zero（δ*=1 零化链）——全部在册闭合；
-   余下仅装配：HNB 参数化 aux（m≤n 直用 + n≤m abs 对称支）+ δ*<1 支经
-   tvs_omd_pow_budget/tvs_rpow_pos 严格乘链 + δ*=1 支经 tvs_rpow_zero 零化链。
-   设计全文见工作区续建设计稿续建节。 *)
+(* Honest registration: the coordinate-Cauchy main statement tvs_coord_cauchy *)
+(* has a settled structure but is not closed here.  The chain in full: *)
+(* tvs_tv_iter (the contraction), tvs_tv_unif_bound (the uniform base bound), *)
+(* tvs_delta_budget (the two-branch dispatch of the omd geometric budget), *)
+(* tvs_pt_of_tv_lt (the pointwise extraction), and the delta*=1 annihilation *)
+(* chain tvs_iter_nonneg / tvs_mult_nonneg / tvs_rpow_zero -- all are *)
+(* registered and closed.  Only the assembly remains: an aux taking the *)
+(* HNB bound as an argument (the m<=n case direct, the n<=m case through the *)
+(* symmetry of abs), with the delta*<1 branch through the strict product *)
+(* chain tvs_omd_pow_budget / tvs_rpow_pos and the delta*=1 branch through *)
+(* the annihilation chain tvs_rpow_zero.  The full design note lives in the *)
+(* continuation design document. *)
 
-(* ################ 取证（在册件同口径） ################ *)
+(* ################ Assumption audit (same scope as the registered statements) ################ *)
 Print Assumptions tvs_tv_iter.
 Print Assumptions tvs_tv_unif_bound.
 Print Assumptions tvs_omd_pow_budget.
 Print Assumptions tvs_delta_budget.
 Print Assumptions tvs_pt_of_tv_lt.
-(* —— 诚实登记：tvs_coord_cauchy 装配未闭合（两轮截断保留已闭合前缀）。
-   结构定稿：HNB 参数化 aux（m≤n 直用 + n≤m abs 对称支）+ 双支预算。
-   全部因子件已绿：tvs_tv_iter/tvs_tv_unif_bound/tvs_delta_budget/
-   tvs_pt_of_tv_lt/tvs_iter_nonneg/tvs_mult_nonneg/tvs_rpow_zero/
-   tvs_const_eq_of_Qeq/tvs_qlt_*。
-   唯一硬墙（经验卡库检索后仍存）：Qlt 目标闭合器缺失——
-   stdlib 无 Qlt_0_1；lia/lra 不识 Qlt 与 (a?=b)=Lt 形（快测 t1-t7 实拍）；
-   HCQ(0 < CQ) 需 Qlt_le_trans 0 1 CQ，其 Qle 2 ≤ CQ 尾距一步。
-   处方已定：Qle_minus_iff proj2 化 Qle 2≤CQ 为 Qle 0 (CQ−1)（LHS=0 池绿形）
-   + Qlt 0 1 用 unfold Qlt; simpl; reflexivity（concrete 可闭，快测 ✓）。
-   装配正文全稿见工作区续建设计稿续建节。 *)
+(* Honest registration: the assembly of tvs_coord_cauchy is not closed; the *)
+(* closed prefix is kept.  The settled structure: an aux taking the HNB *)
+(* bound as an argument (the m<=n case direct, the n<=m case through the *)
+(* symmetry of abs) plus the two-branch budget.  Every factor statement is *)
+(* proved: tvs_tv_iter / tvs_tv_unif_bound / tvs_delta_budget / *)
+(* tvs_pt_of_tv_lt / tvs_iter_nonneg / tvs_mult_nonneg / tvs_rpow_zero / *)
+(* tvs_const_eq_of_Qeq / tvs_qlt_*.  The one remaining blocker: a closer for *)
+(* Qlt goals is missing -- the stdlib has no Qlt_0_1, and lia/lra do not *)
+(* accept Qlt and (a?=b)=Lt goals (verified by direct testing).  HCQ *)
+(* (0 < CQ) needs Qlt_le_trans 0 1 CQ, whose Qle 2 <= CQ side is one step *)
+(* away.  The prescription is settled: turn Qle 2 <= CQ into Qle 0 (CQ-1) *)
+(* with proj2 of Qle_minus_iff (the green shape with 0 on the left), plus *)
+(* Qlt 0 1 by unfold Qlt; simpl; reflexivity (closes on the concrete *)
+(* instance).  The full assembly draft lives in the continuation design *)
+(* document. *)

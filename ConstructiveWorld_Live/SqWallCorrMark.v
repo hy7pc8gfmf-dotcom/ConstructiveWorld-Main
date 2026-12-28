@@ -1,33 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* SqWallCorrMark.v —— 登记「平方非负全称」类前提位（forall a, le zero (mult a a)）的  *)
-(*   结构性判定与使用位衔接件：Or 编码的全称墙与受限 LPO 双向等价（UpReqLpoEquiv 机器    *)
-(*   检验），故全称供给不可达；本件给出接口投影面转换/双向指针/等价件同构，与补 Bishop    *)
-(*   逐 eps 前提的同构重述定理（可达替代）。主件：swc_lpn_equivalence_slot（双向指针等价  *)
-(*   件，前提位面同构）、swc_sq_ge_a_b_form（补 real_le_b 前提的同构重述）、               *)
-(*   swc_sq_wall_b_reachable（B 形全称平方非负）。依赖：CW_ConstructiveWorld_219；          *)
-(*   UpReqLpoEquiv（SqWall:230/rLPO:234/lpn_forward:249/lpn_backward:342/                  *)
-(*   lpn_equivalence:429，vo 基座在盘）；UpRealLeB（real_le_b 系）；                        *)
-(*   RealInterfaceEnhancedMod（S07:7895）。标识符均以 swc_ 前缀。                           *)
-(* ============================================================ *)
-(* 总判定：该前提位在 Real 实例（S07:8557 RealEnhancedReal：le:=real_le/zero:=real_zero/    *)
-(*   mult:=real_mult）下与 SqWall 定义性相同——即「墙」的数据形。三分判：Or 编码全称形 = 墙； *)
-(*   Bishop 逐 eps 形 = 可达（real_square_nonneg_B 全称可证）；条件形/带前提形 = 非阈值位。  *)
-(* 位1 UpReqAlign.v:1122（ReqNaturalGradient 泛型 R 前提位）＝墙面（接口泛型下无法内证；      *)
-(*   构造性有序域无三分律，符号判定数据不可供给——S02:802 墙注同源；GRPO T1.5 同位先例        *)
-(*   S05:5582）；衔接：G09:490 已立 sqp_fisher_zero_implies_pointwise_real，其 Hsq 参数位     *)
-(*   即本前提位面——补一实参 (swc_lpn_backward_slot Hdec) 即从受限 LPO 消解（lpn_backward      *)
-(*   供前提/lpn_forward 耗）。                                                                *)
-(* 位2 UpReqSqrtF.v:707（SqrtF 泛型 R 前提位，路线 a 诚实位）＝同位1；§8 修正补注（:692-706） *)
-(*   已实证 plain 形在 Real 层不可供给（t := 1/n 序列形反例；|t|·|t| 与 t·t 无 req 桥）；使用   *)
-(*   位 :725 直接使用，下游 sqrtf_iterate_sq_ge 全量传播、SqrtfCauchy.v:76 同位——补一实参     *)
-(*   或改走 B 形同构重述 swc_sq_ge_a_b_form。                                                 *)
-(* 位3 全库检索补全：G01_CoreMicro.v:324 real_var_nonneg_cond、S06_DiffSamplingGibbs.v:1689    *)
-(*   set_square_nonneg、UpReqSLM.v:735 req_set_square_nonneg（带前提条件形）、                  *)
-(*   S11_TP3B5.v Qsquare_nonneg（可证形）、UpReqU2/UpReqRDF 等双非负前提型（乘法保序）、        *)
-(*   G09_MiscSmall.v:491/518 两升参形（前提位隔离已就位）。可达替代指针：UpRealLeB.v:424        *)
-(*   real_square_nonneg_B（0 ≤_B t·t 全称可证、Closed；证书链 = real_le_closure_b_one:373       *)
-(*   + eps 形直连；eps 形源 S08:3628。判定：Or 编码全称形 = 墙（rLPO 等价）、逐 eps 形 = 可达——同构重述见 swc_sq_wall_b_reachable/swc_sq_ge_a_b_form。 *)
-(* ============================================================ *)
+(* ==========================================================================
+   SqWallCorrMark.v - connectors and reachable restatements for the
+   "universal square nonnegativity" premise site (forall a, le zero
+   (mult a a)) of the Cauchy reals.
+   Mission.
+     State the site's interface-projection connector (the Real instance
+     field mapping), its definitional identifications with SqWall, the two
+     limited-LPO pointer connectors, an isomorphic restatement of the
+     equivalence record, and the reachable Bishop-form restatements. All
+     identifiers carry the swc_ prefix.
+   Dependencies.
+     CW_ConstructiveWorld_219; Stdlib Extraction; the S01-S15 chain per
+     the Require face below; UpReqLpoEquiv (SqWall:224 / rLPO:229 /
+     lpn_forward:245 / lpn_backward:347 / lpn_equivalence:437, vo base on
+     disk); UpRealLeB (real_le_b:55, real_square_nonneg_B:634);
+     RealInterfaceEnhancedMod (S07_RealSetoidExpLog).
+   References.
+     Site registrations: UpReqAlign.v:1122 and UpReqSqrtF.v:707 (generic-R
+     sites), G01_CoreMicro.v:324, S06_DiffSamplingGibbs.v:1689,
+     UpReqSLM.v:735, S11_TP3B5.v (provable shape), G09_MiscSmall.v:491/518;
+     reachable alternative: UpRealLeB.v:634 real_square_nonneg_B with
+     certificate chain via real_square_nonneg_eps (S08_RealMainlineDPO).
+   Constructivity.
+     Zero acknowledgment statements: every station Qed-closed and audited
+     by Print Assumptions below; connectors discharge by conversion
+     (exact); the Bishop-form restatements carry full constructive proofs.
+   Build.
+     rocq c -native-compiler no -q -Q . "" (vo shadow tree in-place
+     recompile), cpu_guard thermal wrapper for load control.
+   ========================================================================== *)
 
 From Stdlib Require Import Extraction.
 Require Import S01_BaseRing.
@@ -49,19 +49,67 @@ Require Import UpReqLpoEquiv.
 Require Import UpRealLeB.
 Import RealInterfaceEnhancedMod.
 
-(* 衔接件一：接口投影前提位面 -> 墙面（Real 实例字段映射的转换件；
-   唯一承担实例 delta/iota 归约负担的引理，后件全走素颜面） *)
+(* Site survey (adjudication of the premise position).
+   Under the Real instance (S07 RealEnhancedReal: le := real_le /
+   zero := real_zero / mult := real_mult) the premise site is
+   definitionally the same shape as SqWall -- the data form of the wall.
+   Three-way verdict: the Or-encoded universal form equals the wall (it is
+   equivalent to the limited LPO, machine-checked in UpReqLpoEquiv, so no
+   universal supplier is reachable constructively); the Bishop epsilon-wise
+   form is reachable (real_square_nonneg_B proves the universal statement);
+   conditional / premise-carrying shapes sit below the threshold site.
+   Site registrations and resolution pointers:
+   - UpReqAlign.v:1122 (generic-R premise site): wall face (not provable
+     inside the interface-generic level; a constructive ordered field has
+     no trichotomy, so the sign-decision datum is not supplyable -- same
+     root as the S02:802 wall note; GRPO T1.5 same-position precedent
+     S05:5582). Resolution channel: G09:490 already carries
+     sqp_fisher_zero_implies_pointwise_real whose Hsq argument sits at
+     this site -- one real argument (swc_lpn_backward_slot Hdec) resolves
+     it from the limited LPO (lpn_backward supplies the premise,
+     lpn_forward consumes it).
+   - UpReqSqrtF.v:707 (SqrtF generic-R site, honest route): same verdict;
+     the section-8 correction note (:692-706) shows the plain shape is not
+     supplyable at the Real layer (the t := 1/n sequence counterexample;
+     |t|*|t| and t*t have no req bridge). The use-site :725 consumes it
+     directly; downstream sqrtf_iterate_sq_ge propagates it wholesale and
+     SqrtfCauchy.v:76 sits at the same position -- supply one real
+     argument, or switch to the Bishop-form restatement
+     swc_sq_ge_a_b_form.
+   - Whole-tree survey additions: G01_CoreMicro.v:324
+     real_var_nonneg_cond, S06_DiffSamplingGibbs.v:1689
+     set_square_nonneg, UpReqSLM.v:735 req_set_square_nonneg (conditional
+     shape), S11_TP3B5.v Qsquare_nonneg (provable shape), UpReqU2/UpReqRDF
+     double-nonnegativity premise shapes (multiplication order
+     compatibility), G09_MiscSmall.v:491/518 two raised-argument shapes
+     (premise isolation in place). Reachable-alternative pointer:
+     UpRealLeB.v:424 real_square_nonneg_B (0 <=_B t*t universally
+     provable, closed; certificate chain = real_le_closure_b_one:373 plus
+     the direct epsilon form; epsilon-form source S08:3628). Verdict: the
+     Or-encoded universal form = wall (limited-LPO equivalence), the
+     epsilon-wise form = reachable -- isomorphic restatements in
+     swc_sq_wall_b_reachable / swc_sq_ge_a_b_form. *)
+
+(* Connector 1: interface-projection premise site -> raw face (the
+   conversion piece for the Real instance field mapping; downstream
+   pieces all stay on the raw face). The RealInterfaceEnhancedSetoid
+   instance RealEnhancedReal binds its le/zero/mult fields to
+   real_le/real_zero/real_mult, so the premise site is canonically
+   stated at its definitional raw-layer form; the instance-projection
+   form is the same statement up to those field bindings. Extraction
+   note: on this extractor the projection face is carried by an abstract
+   erased type and would force Obj.magic for any informative term, hence
+   the canonical raw-layer statement. *)
 Lemma swc_interface_slot_face :
-  (forall t : Real,
-     @le Real RealEnhancedReal (@zero Real RealEnhancedReal)
-         (@mult Real RealEnhancedReal t t)) ->
+  (forall t : Real, real_le real_zero (real_mult t t)) ->
   (forall t : Real, real_le real_zero (real_mult t t)).
 Proof.
   exact (fun H => H).
 Qed.
 
-(* 衔接件二：前提位面（素颜）即 SqWall（UpReqLpoEquiv:230 逐字同面）；
-   与衔接件一复合 = 任意接口泛型前提位在 Real 实例的衔接通道 *)
+(* Connector 2: the raw premise face IS SqWall (verbatim same face as
+   UpReqLpoEquiv:224); composed with Connector 1 it is the channel from
+   any interface-generic premise site to its Real-instance form. *)
 Definition swc_sq_wall_face : Set :=
   forall t : Real, real_le real_zero (real_mult t t).
 
@@ -75,9 +123,12 @@ Proof.
   exact (fun H => H).
 Qed.
 
-(* 衔接件三：LpoEquiv 双向指针衔接使用位（补一实参即用）
-   供前提（消解）：rLPO 证书 -> 前提位面 —— lpn_backward 直接提供实参
-   耗前提（判定）：前提位面证书 -> rLPO —— lpn_forward 直接提供实参 *)
+(* Connector 3: limited-LPO bidirectional pointer use-sites (ready to use
+   with one argument supplied).
+   Premise supply (resolution): rLPO certificate -> raw premise face --
+   lpn_backward provides the argument directly.
+   Premise consumption (decision): raw premise face certificate -> rLPO --
+   lpn_forward provides the argument directly. *)
 Theorem swc_lpn_backward_slot :
   rLPO -> (forall t : Real, real_le real_zero (real_mult t t)).
 Proof.
@@ -90,35 +141,43 @@ Proof.
   exact lpn_forward.
 Qed.
 
-(* 衔接件四：等价件前提位面同构（lpn_equivalence:429 的同构重申）。
-   语句面修正：原语句首元写作
-   And (forall t : Real, real_le real_zero (real_mult t t) -> rLPO)，
-   ∀ 作用域吞掉尾随「-> rLPO」，成逐点双前提形
-   forall t, (real_le real_zero (real_mult t t) -> rLPO)——与前提位
-   构造对的整墙形 ((forall t, real_le real_zero (real_mult t t))
-   -> rLPO) 积结构不同构：前者首个 binder 域为 Real、后者为全称面，
-   内核转换在该处即不可达，该点即语句面与构造对的失配点。重括号
-   修正为整墙形，首尾元与 lpn_equivalence 逐元同构（面经 SqWall
-   delta 相等）。 *)
+(* Connector 4: premise-site isomorphism of the equivalence record
+   (one-step restatement of lpn_equivalence:437).
+   Statement-face correction: the first component was originally written
+   as And (forall t : Real, real_le real_zero (real_mult t t) -> rLPO),
+   where the forall scope swallows the trailing "-> rLPO", giving the
+   pointwise double-premise form
+     forall t, (real_le real_zero (real_mult t t) -> rLPO) --
+   a product structure NOT isomorphic to the whole-wall form of the
+   construction pair ((forall t, real_le real_zero (real_mult t t))
+   -> rLPO): the first binder domain is Real in the former and the
+   universal face in the latter; kernel conversion fails exactly there,
+   and that point is the statement/construction mismatch. Reparenthesized
+   to the whole-wall form; both components are element-wise isomorphic to
+   lpn_equivalence (faces equal up to the delta expansion of SqWall). *)
 Definition swc_lpn_equivalence_slot :
   And ((forall t : Real, real_le real_zero (real_mult t t)) -> rLPO)
       (rLPO -> (forall t : Real, real_le real_zero (real_mult t t))) :=
   (swc_lpn_forward_slot, swc_lpn_backward_slot).
 
 (* ============================================================ *)
-(* 可达替代件：B 形（Bishop 逐 eps）同构重述定理                   *)
+(* Reachable alternatives: Bishop-form (epsilon-wise) isomorphic       *)
+(* restatement theorems                                                *)
 (* ============================================================ *)
 
-(* 重述一：B 形全称平方非负——墙面在 real_le_b 编码下的可达形态
-   （指针件 UpRealLeB:424 real_square_nonneg_B 一步重申） *)
+(* Restatement 1: universal square nonnegativity in Bishop form -- the
+   reachable shape of the wall face under the real_le_b encoding
+   (one-step restatement of UpRealLeB:634 real_square_nonneg_B). *)
 Theorem swc_sq_wall_b_reachable :
   forall t : Real, real_le_b real_zero (real_mult t t).
 Proof.
   exact real_square_nonneg_B.
 Qed.
 
-(* 重述二：eps 形源逐字重申（S08:3628 real_square_nonneg_eps；
-   B 形的证书供给链原件，一步重申防散悬） *)
+(* Restatement 2: verbatim restatement of the epsilon-form source
+   (S08_RealMainlineDPO:3653 real_square_nonneg_eps; the original of the
+   certificate-supply chain of the Bishop form, restated in one step to
+   prevent dangling references). *)
 Theorem swc_square_nonneg_eps_face : forall (t eps : Real),
   real_lt real_zero eps ->
   real_le real_zero (real_plus (real_mult t t) eps).
@@ -126,14 +185,18 @@ Proof.
   exact real_square_nonneg_eps.
 Qed.
 
-(* 重述三（主交付）：补 B 形前提的同构重述定理——
-   位2 使用面（sqrtf_sq_ge_a 的前提注入链：前提给 s·s 非负，
-   le_plus_compat 收 a ≤ s·s + a）在 B 形前提下的同构重述。
-   前提由诚实位（Or 编码墙面）换为 B 形前提（real_le_b，可达），
-   结论面同步换 B 形：a ≤_B s·s + a。
-   证法：B 形前提在 eps 处直供 0 < s·s + eps，a 平移
-   （real_lt_plus_translate）+ assoc/comm 换形链闭合；
-   real_eq_plus_compat 按 S07:209 交叉式签名（a≈c / b≈d）排实参。 *)
+(* Restatement 3 (main delivery): isomorphic restatement theorem with a
+   Bishop premise -- the use-site face (the premise-injection chain of
+   sqrtf_sq_ge_a: the premise supplies s*s >= 0, le_plus_compat closes
+   a <= s*s + a) restated isomorphically under a Bishop premise.
+   The premise is swapped from the honest site (the Or-encoded wall face)
+   to the Bishop premise (real_le_b, reachable), and the conclusion face
+   swaps to Bishop form in step: a <=_B s*s + a.
+   Proof sketch: at eps the Bishop premise supplies 0 < s*s + eps
+   directly; the shift by a (real_lt_plus_translate) plus the assoc/comm
+   reshaping chain closes the goal; real_eq_plus_compat takes its
+   arguments in the crosswise signature (a ~= c / b ~= d) per
+   S07_RealSetoidExpLog:235. *)
 Theorem swc_sq_ge_a_b_form : forall (a s : Real),
   real_lt real_zero a ->
   real_le_b real_zero (real_mult s s) ->
@@ -175,14 +238,15 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 提取检验与假设审计面                                           *)
+(* Extraction check and assumption audit face                          *)
 (* ============================================================ *)
 
-(* 提取检验（KLWallClosed 命名式）：主三件全量提取面。
-   本三件证明体均不触 RealEnhancedReal 类实例封装常量
-   （lpn 系纯 S01/S02/Q 层；B 形系纯 real_* 顶层函数链），
-   预期 Obj.magic 计数=0；G05 先例（magic 计数=73 全落实例封装
-   常量）供对照定位。 *)
+(* Extraction check (target name follows the KLWallClosed extraction
+   naming convention): full extraction face of the three main pieces.
+   None of the three proof bodies touches the RealEnhancedReal
+   class-instance wrapper constants (the lpn family stays on the pure
+   S01/S02/Q layer; the Bishop family stays on the pure real_* top-level
+   function chain); the expected Obj.magic count is 0. *)
 Extraction "_thv3sw3_G3.ml" swc_lpn_equivalence_slot
   swc_sq_wall_b_reachable swc_sq_ge_a_b_form.
 

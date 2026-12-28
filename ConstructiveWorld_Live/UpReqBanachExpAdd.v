@@ -1,10 +1,20 @@
-(* ==========================================================================)
-   UpReqBanachExpAdd.v — Banach 指数加法公式与 esp 连接
-   使命: bxadd_prod_diff_join（乘积差合并）、bxadd_esp_join（误差份额连接）、bxadd_bmult_lim（有界乘法极限）与 esp_prod_blim 推论；Q 层算术支撑件。
-   依赖: S01_BaseRing、S02_CauchyComplete、S03_QExp、UpReqBanachExp、UpReqBanachExpDef、UpReqBanachInvPre；Stdlib QArith、Arith、Lia、Setoid、Morphisms。
-   对标: 指数律 exp(a+b)=exp(a)exp(b) 的误差控制版本（Banach 代数指数）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
+(* ==========================================================================
+   UpReqBanachExpAdd.v — Banach exponential addition law and esp junctions.
+   Mission. bxadd_prod_diff_join (product-difference joining),
+            bxadd_esp_join (error-share joining),
+            bxadd_bmult_lim (bounded-multiplication limit of products) and
+            the corollary bxadd_esp_prod_blim; Q-layer arithmetic support.
+   Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp,
+                 UpReqBanachExp, UpReqBanachExpDef, UpReqBanachInvPre;
+                 Stdlib QArith, Arith, Lia, Setoid, Morphisms.
+   References. Error-controlled form of the exponential law
+               exp(a+b) = exp(a)*exp(b) for Banach-algebra exponentials.
+   Constructivity. Every proof is closed with Qed and no proof is left
+               unfinished; no classical logic; statements are carried at
+               the Set level (order predicates and equalities are
+               Set-valued; conclusion positions stay free of Prop).
+   Build. Rocq 9.1, rocq c -q -native-compiler no with -Q . "" — the
+               module recompiles in place against one load path.
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -18,7 +28,8 @@ From Stdlib Require Import Lia.
 From Stdlib Require Import Setoid Morphisms.
 
 (* ============================================================ *)
-(* 一、Q 层工具件（eps 核算与 Qmin 便利面；全手工，零 lia）       *)
+(* I. Q-layer utilities (eps accounting and Qmin conveniences;   *)
+(*    all hand-derived, zero lia)                                *)
 (* ============================================================ *)
 
 Lemma bxadd_qpos_plus_one : forall u : Q, Qle 0 u -> QltT 0 (u + 1)%Q.
@@ -34,23 +45,28 @@ Lemma bxadd_qmin_pos : forall a b : Q, QltT 0 a -> QltT 0 b -> QltT 0 (Qmin a b)
 Proof.
   intros a b Ha Hb.
   destruct (Q.min_dec a b) as [Hq | Hq].
-  - exact (qeq_ltT a (Qmin a b) (Qeq_sym (Qmin a b) a Hq) Ha).
-  - exact (qeq_ltT b (Qmin a b) (Qeq_sym (Qmin a b) b Hq) Hb).
+  - exact (qeq_ltT a (Qmin a b)
+             (qeq_imp_qeqT a (Qmin a b) (Qeq_sym (Qmin a b) a Hq)) Ha).
+  - exact (qeq_ltT b (Qmin a b)
+             (qeq_imp_qeqT b (Qmin a b) (Qeq_sym (Qmin a b) b Hq)) Hb).
 Qed.
 
-Lemma bxadd_qmin_le_l : forall a b : Q, Qle (Qmin a b) a.
-Proof. exact Q.le_min_l. Qed.
+Lemma bxadd_qmin_le_l : forall a b : Q, QleT' (Qmin a b) a.
+Proof. intros a b. apply Qle_to_QleT'. apply Q.le_min_l. Qed.
 
-Lemma bxadd_qmin_le_r : forall a b : Q, Qle (Qmin a b) b.
-Proof. exact Q.le_min_r. Qed.
+Lemma bxadd_qmin_le_r : forall a b : Q, QleT' (Qmin a b) b.
+Proof. intros a b. apply Qle_to_QleT'. apply Q.le_min_r. Qed.
 
-(* 除法上界迁移：0 < b 且 a ≤ b·c ⟹ a/b ≤ c *)
+(* Division upper-bound transfer: 0 < b and a ≤ b·c imply a/b ≤ c *)
 Lemma bxadd_div_mul_le : forall a b c : Q,
-  QltT 0 b -> Qle a (b * c) -> Qle (a / b) c.
+  QltT 0 b -> Qle a (b * c) -> QleT' (a / b) c.
 Proof.
   intros a b c Hb Hac.
   assert (Hneq : ~ (b == 0)%Q)
-    by (intro Hzz; exact (qltT_not_eq_zero b Hb Hzz)).
+    by (intro Hzz;
+        exact (match qltT_not_eq_zero b Hb (qeq_imp_qeqT b 0 Hzz)
+               with end)).
+  apply Qle_to_QleT'.
   apply (proj1 (Qmult_le_r (a / b) c b (QltT_to_Qlt 0%Q b%Q Hb))).
   assert (Eab : ((a / b) * b == a)%Q).
   { unfold Qdiv. rewrite <- Qmult_assoc. rewrite (Qmult_comm (/ b) b).
@@ -58,12 +74,14 @@ Proof.
   rewrite (Qmult_comm b c) in Hac. rewrite Eab. exact Hac.
 Qed.
 
-(* 三四折严格：0 < e ⟹ 3·(e/4) < e *)
+(* Strict three-quarters: 0 < e implies 3·(e/4) < e *)
 Lemma bxadd_three_quarter_lt : forall e : Q, QltT 0 e -> QltT (3 * (e / 4))%Q e.
 Proof.
   intros e He. apply Qlt_to_QltT.
   assert (H4 : ~ (4 == 0)%Q)
-    by (intro Hfz; exact (qltT_not_eq_zero 4%Q qltT_0_4 Hfz)).
+    by (intro Hfz;
+        exact (match qltT_not_eq_zero 4%Q qltT_0_4 (qeq_imp_qeqT 4%Q 0 Hfz)
+               with end)).
   assert (H4pos : Qlt 0 4%Q) by exact (QltT_to_Qlt 0%Q 4%Q qltT_0_4).
   assert (H34 : Qlt 3 4).
   { assert (H34T : QltT 3 4) by reflexivity.
@@ -79,132 +97,146 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 二、Banach 面：负元分配与差式拼接（bae 等词面）               *)
+(* II. Banach side: distributing negation over multiplication    *)
+(*     and difference joining (bae equality carrier)             *)
 (* ============================================================ *)
 
-(* z·(−x) ≡ −(z·x)（一般形；binv_mult_opp_r 只有 x·(−x) 特形） *)
-Lemma bxadd_bmult_opp_r : forall (B : BanachAlg) (x z : (@BA B)),
-  @bae B (@bmult B z (@bopp B x)) (@bopp B (@bmult B z x)).
+(* z·(−x) is bae-equal to −(z·x) (general form; binv_mult_opp_r
+   covers only the special shape x·(−x)) *)
+Lemma bxadd_bmult_opp_r : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (x z : BA),
+  bae (@bmult BA bae B z (@bopp BA bae B x)) (@bopp BA bae B (@bmult BA bae B z x)).
 Proof.
-  intros B x z.
-  apply (@bopp_unique B (@bmult B z (@bopp B x)) (@bmult B z x)).
+  intros BA bae B x z.
+  apply (@bopp_unique BA bae B (@bmult BA bae B z (@bopp BA bae B x)) (@bmult BA bae B z x)).
   eapply bae_trans.
-  - apply (@bae_sym B). exact (@bdistrib_l B z (@bopp B x) x).
+  - apply (@bae_sym BA bae B). exact (@bdistrib_l BA bae B z (@bopp BA bae B x) x).
   - eapply bae_trans.
-    + apply (@bmult_wd B z (@bplus B (@bopp B x) x) z (@bzero B)).
-      * apply (@bae_refl B).
-      * apply (@bae_trans B _ (@bplus B x (@bopp B x)) _).
-        -- exact (@bplus_comm B (@bopp B x) x).
-        -- exact (@bplus_opp B x).
-    + exact (@bmult_zero B z).
+    + apply (@bmult_wd BA bae B z (@bplus BA bae B (@bopp BA bae B x) x) z (@bzero BA bae B)).
+      * apply (@bae_refl BA bae B).
+      * apply (@bae_trans BA bae B _ (@bplus BA bae B x (@bopp BA bae B x)) _).
+        -- exact (@bplus_comm BA bae B (@bopp BA bae B x) x).
+        -- exact (@bplus_opp BA bae B x).
+    + exact (@bmult_zero BA bae B z).
 Qed.
 
-(* x·z − y·z ≡ (x−y)·z *)
-Lemma bxadd_bminus_mult_l : forall (B : BanachAlg) (x y z : (@BA B)),
-  @bae B (@bplus B (@bmult B x z) (@bopp B (@bmult B y z)))
-         (@bmult B (@bplus B x (@bopp B y)) z).
+(* x·z − y·z is bae-equal to (x−y)·z *)
+Lemma bxadd_bminus_mult_l : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (x y z : BA),
+  bae (@bplus BA bae B (@bmult BA bae B x z) (@bopp BA bae B (@bmult BA bae B y z)))
+         (@bmult BA bae B (@bplus BA bae B x (@bopp BA bae B y)) z).
 Proof.
-  intros B x y z.
+  intros BA bae B x y z.
   eapply bae_trans.
-  - apply (@bplus_wd_r B (@bopp B (@bmult B y z)) (@bmult B (@bopp B y) z)
-             (@bmult B x z)).
-    apply (@bae_sym B). exact (binv_bmult_opp_l B y z).
-  - apply (@bae_sym B). exact (@bdistrib_r B x (@bopp B y) z).
+  - apply (@bplus_wd_r BA bae B (@bopp BA bae B (@bmult BA bae B y z)) (@bmult BA bae B (@bopp BA bae B y) z)
+             (@bmult BA bae B x z)).
+    apply (@bae_sym BA bae B). exact (binv_bmult_opp_l BA bae B y z).
+  - apply (@bae_sym BA bae B). exact (@bdistrib_r BA bae B x (@bopp BA bae B y) z).
 Qed.
 
-(* z·x − z·y ≡ z·(x−y) *)
-Lemma bxadd_bminus_mult_r : forall (B : BanachAlg) (x y z : (@BA B)),
-  @bae B (@bplus B (@bmult B z x) (@bopp B (@bmult B z y)))
-         (@bmult B z (@bplus B x (@bopp B y))).
+(* z·x − z·y is bae-equal to z·(x−y) *)
+Lemma bxadd_bminus_mult_r : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (x y z : BA),
+  bae (@bplus BA bae B (@bmult BA bae B z x) (@bopp BA bae B (@bmult BA bae B z y)))
+         (@bmult BA bae B z (@bplus BA bae B x (@bopp BA bae B y))).
 Proof.
-  intros B x y z.
+  intros BA bae B x y z.
   eapply bae_trans.
-  - apply (@bplus_wd_r B (@bopp B (@bmult B z y)) (@bmult B z (@bopp B y))
-             (@bmult B z x)).
-    apply (@bae_sym B). exact (bxadd_bmult_opp_r B y z).
-  - apply (@bae_sym B). exact (@bdistrib_l B z x (@bopp B y)).
+  - apply (@bplus_wd_r BA bae B (@bopp BA bae B (@bmult BA bae B z y)) (@bmult BA bae B z (@bopp BA bae B y))
+             (@bmult BA bae B z x)).
+    apply (@bae_sym BA bae B). exact (bxadd_bmult_opp_r BA bae B y z).
+  - apply (@bae_sym BA bae B). exact (@bdistrib_l BA bae B z x (@bopp BA bae B y)).
 Qed.
 
-(* (−a) + (a + b) ≡ b（中间消去） *)
-Lemma bxadd_opp_plus_cancel : forall (B : BanachAlg) (a b : (@BA B)),
-  @bae B (@bplus B (@bopp B a) (@bplus B a b)) b.
+(* (−a) + (a + b) is bae-equal to b (middle cancellation) *)
+Lemma bxadd_opp_plus_cancel : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (a b : BA),
+  bae (@bplus BA bae B (@bopp BA bae B a) (@bplus BA bae B a b)) b.
 Proof.
-  intros B a b.
+  intros BA bae B a b.
   eapply bae_trans.
-  - exact (@bplus_assoc B (@bopp B a) a b).
+  - exact (@bplus_assoc BA bae B (@bopp BA bae B a) a b).
   - eapply bae_trans.
-    + apply (@bplus_wd B).
-      * apply (@bae_trans B _ (@bplus B a (@bopp B a)) _).
-        -- exact (@bplus_comm B (@bopp B a) a).
-        -- exact (@bplus_opp B a).
-      * apply (@bae_refl B).
-    + exact (@bplus_zero_l B b).
+    + apply (@bplus_wd BA bae B).
+      * apply (@bae_trans BA bae B _ (@bplus BA bae B a (@bopp BA bae B a)) _).
+        -- exact (@bplus_comm BA bae B (@bopp BA bae B a) a).
+        -- exact (@bplus_opp BA bae B a).
+      * apply (@bae_refl BA bae B).
+    + exact (@bplus_zero_l BA bae B b).
 Qed.
 
-(* x·y − lx·ly ≡ (x·y − lx·y) + (lx·y − lx·ly)（两点插角） *)
-Lemma bxadd_prod_diff_join : forall (B : BanachAlg) (x y lx ly : (@BA B)),
-  @bae B (@bplus B (@bmult B x y) (@bopp B (@bmult B lx ly)))
-         (@bplus B (@bplus B (@bmult B x y) (@bopp B (@bmult B lx y)))
-                  (@bplus B (@bmult B lx y) (@bopp B (@bmult B lx ly)))).
+(* x·y − lx·ly is bae-equal to (x·y − lx·y) + (lx·y − lx·ly)
+   (two-point interpolation) *)
+Lemma bxadd_prod_diff_join : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (x y lx ly : BA),
+  bae (@bplus BA bae B (@bmult BA bae B x y) (@bopp BA bae B (@bmult BA bae B lx ly)))
+         (@bplus BA bae B (@bplus BA bae B (@bmult BA bae B x y) (@bopp BA bae B (@bmult BA bae B lx y)))
+                  (@bplus BA bae B (@bmult BA bae B lx y) (@bopp BA bae B (@bmult BA bae B lx ly)))).
 Proof.
-  intros B x y lx ly.
-  apply (@bae_sym B).
+  intros BA bae B x y lx ly.
+  apply (@bae_sym BA bae B).
   eapply bae_trans.
-  - apply (@bae_sym B).
-    exact (@bplus_assoc B (@bmult B x y) (@bopp B (@bmult B lx y))
-             (@bplus B (@bmult B lx y) (@bopp B (@bmult B lx ly)))).
-  - apply (@bplus_wd_r B
-             (@bplus B (@bopp B (@bmult B lx y))
-                (@bplus B (@bmult B lx y) (@bopp B (@bmult B lx ly))))
-             (@bopp B (@bmult B lx ly)) (@bmult B x y)).
-    exact (bxadd_opp_plus_cancel B (@bmult B lx y) (@bopp B (@bmult B lx ly))).
+  - apply (@bae_sym BA bae B).
+    exact (@bplus_assoc BA bae B (@bmult BA bae B x y) (@bopp BA bae B (@bmult BA bae B lx y))
+             (@bplus BA bae B (@bmult BA bae B lx y) (@bopp BA bae B (@bmult BA bae B lx ly)))).
+  - apply (@bplus_wd_r BA bae B
+             (@bplus BA bae B (@bopp BA bae B (@bmult BA bae B lx y))
+                (@bplus BA bae B (@bmult BA bae B lx y) (@bopp BA bae B (@bmult BA bae B lx ly))))
+             (@bopp BA bae B (@bmult BA bae B lx ly)) (@bmult BA bae B x y)).
+    exact (bxadd_opp_plus_cancel BA bae B (@bmult BA bae B lx y) (@bopp BA bae B (@bmult BA bae B lx ly))).
 Qed.
 
-(* u ≡ (u − l) + l（元素自拼接，供范数次可加依存） *)
-Lemma bxadd_esp_join : forall (B : BanachAlg) (u l : (@BA B)),
-  @bae B u (@bplus B (@bplus B u (@bopp B l)) l).
+(* u is bae-equal to (u − l) + l (self-joining of an element,
+   used by the subadditivity chain of the norm) *)
+Lemma bxadd_esp_join : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (u l : BA),
+  bae u (@bplus BA bae B (@bplus BA bae B u (@bopp BA bae B l)) l).
 Proof.
-  intros B u l.
+  intros BA bae B u l.
   eapply bae_trans.
-  - apply (@bae_sym B). exact (@bplus_zero B u).
-  - apply (@bae_trans B (@bplus B u (@bzero B))
-             (@bplus B u (@bplus B (@bopp B l) l))
-             (@bplus B (@bplus B u (@bopp B l)) l)).
-    + apply (@bplus_wd_r B (@bzero B) (@bplus B (@bopp B l) l) u).
-      apply (@bae_trans B (@bzero B) (@bplus B l (@bopp B l))
-               (@bplus B (@bopp B l) l)).
-      * apply (@bae_sym B). exact (@bplus_opp B l).
-      * apply (@bae_sym B). exact (@bplus_comm B (@bopp B l) l).
-    + exact (@bplus_assoc B u (@bopp B l) l).
+  - apply (@bae_sym BA bae B). exact (@bplus_zero BA bae B u).
+  - apply (@bae_trans BA bae B (@bplus BA bae B u (@bzero BA bae B))
+             (@bplus BA bae B u (@bplus BA bae B (@bopp BA bae B l) l))
+             (@bplus BA bae B (@bplus BA bae B u (@bopp BA bae B l)) l)).
+    + apply (@bplus_wd_r BA bae B (@bzero BA bae B) (@bplus BA bae B (@bopp BA bae B l) l) u).
+      apply (@bae_trans BA bae B (@bzero BA bae B) (@bplus BA bae B l (@bopp BA bae B l))
+               (@bplus BA bae B (@bopp BA bae B l) l)).
+      * apply (@bae_sym BA bae B). exact (@bplus_opp BA bae B l).
+      * apply (@bae_sym BA bae B). exact (@bplus_comm BA bae B (@bopp BA bae B l) l).
+    + exact (@bplus_assoc BA bae B u (@bopp BA bae B l) l).
 Qed.
 
 (* ============================================================ *)
-(* 三、关键引理主件：极限乘法连续性                                 *)
-(*   x_n → lx 且 y_n → ly ⟹ x_n·y_n → lx·ly（blim 邻域形）      *)
-(*   构造性三角展开：‖x_n y_n − lx ly‖ ≤ ‖x_n−lx‖‖y_n‖          *)
-(*     + ‖lx‖‖y_n−ly‖；eb = min(eps/4,1) 封顶 + 除式换界核算。   *)
+(* III. Main lemma: multiplication continuity of limits.         *)
+(*   x_n → lx and y_n → ly imply x_n·y_n → lx·ly                 *)
+(*   (blim neighbourhood form).  Constructive triangle           *)
+(*   expansion: ‖x_n·y_n − lx·ly‖ ≤ ‖x_n−lx‖·‖y_n‖               *)
+(*   + ‖lx‖·‖y_n−ly‖; the cap eb = min(eps/4,1) closes over      *)
+(*   the division re-bounding accounting.                        *)
 (* ============================================================ *)
 
-Lemma bxadd_bmult_lim : forall (B : BanachAlg) (x y : nat -> (@BA B))
-                                     (lx ly : (@BA B)),
-  blim B x lx -> blim B y ly ->
-  blim B (fun n : nat => @bmult B (x n) (y n)) (@bmult B lx ly).
+Lemma bxadd_bmult_lim : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae)
+                                     (x y : nat -> BA) (lx ly : BA),
+  blim BA bae B x lx -> blim BA bae B y ly ->
+  blim BA bae B (fun n : nat => @bmult BA bae B (x n) (y n)) (@bmult BA bae B lx ly).
 Proof.
-  intros B x y lx ly Hx Hy eps Heps.
-  set (nlx := @bnorm B lx).
-  set (nly := @bnorm B ly).
-  assert (Hlx0 : Qle 0 nlx) by (apply QleT'_to_Qle; exact (@bnorm_pos B lx)).
-  assert (Hly0 : Qle 0 nly) by (apply QleT'_to_Qle; exact (@bnorm_pos B ly)).
+  intros BA bae B x y lx ly Hx Hy eps Heps.
+  set (nlx := @bnorm BA bae B lx).
+  set (nly := @bnorm BA bae B ly).
+  assert (Hlx0 : Qle 0 nlx) by (apply QleT'_to_Qle; exact (@bnorm_pos BA bae B lx)).
+  assert (Hly0 : Qle 0 nly) by (apply QleT'_to_Qle; exact (@bnorm_pos BA bae B ly)).
   assert (Hlx1 : Qle nlx (nlx + 1)%Q)
-    by (exact (Qle_plus_nonneg_r nlx 1%Q Qle_0_1)).
+    by (exact (Qle_plus_nonneg_r nlx 1%Q (QleT'_to_Qle 0%Q 1%Q Qle_0_1))).
   assert (Hly1 : Qle nly (nly + 1)%Q)
-    by (exact (Qle_plus_nonneg_r nly 1%Q Qle_0_1)).
+    by (exact (Qle_plus_nonneg_r nly 1%Q (QleT'_to_Qle 0%Q 1%Q Qle_0_1))).
   assert (Hcx0 : QltT 0 (nlx + 1)%Q) by (apply bxadd_qpos_plus_one; exact Hlx0).
   assert (Hcy0 : QltT 0 (nly + 1)%Q) by (apply bxadd_qpos_plus_one; exact Hly0).
   assert (Hcxne : ~ ((nlx + 1) == 0)%Q)
-    by (intro Hzz; exact (qltT_not_eq_zero (nlx + 1)%Q Hcx0 Hzz)).
+    by (intro Hzz;
+        exact (match
+                 qltT_not_eq_zero (nlx + 1)%Q Hcx0
+                   (qeq_imp_qeqT (nlx + 1)%Q 0 Hzz)
+               with end)).
   assert (Hcyne : ~ ((nly + 1) == 0)%Q)
-    by (intro Hzz; exact (qltT_not_eq_zero (nly + 1)%Q Hcy0 Hzz)).
+    by (intro Hzz;
+        exact (match
+                 qltT_not_eq_zero (nly + 1)%Q Hcy0
+                   (qeq_imp_qeqT (nly + 1)%Q 0 Hzz)
+               with end)).
   assert (Hone_cx : Qle 1 (nlx + 1)%Q).
   { assert (Ec : ((nlx + 1) == 1 + nlx)%Q) by ring.
     rewrite Ec. exact (Qle_plus_nonneg_r 1%Q nlx Hlx0). }
@@ -215,8 +247,10 @@ Proof.
     by (apply qltT_div_pos; [exact Heps | exact qltT_0_4]).
   set (eb := Qmin (eps / 4) 1%Q).
   assert (Heb0 : QltT 0 eb) by (apply bxadd_qmin_pos; [exact He4 | exact qltT_0_1]).
-  assert (Heb1 : Qle eb 1%Q) by (apply bxadd_qmin_le_r).
-  assert (Heb4 : Qle eb (eps / 4)%Q) by (apply bxadd_qmin_le_l).
+  assert (Heb1 : Qle eb 1%Q)
+    by (exact (QleT'_to_Qle _ _ (bxadd_qmin_le_r (eps / 4) 1%Q))).
+  assert (Heb4 : Qle eb (eps / 4)%Q)
+    by (exact (QleT'_to_Qle _ _ (bxadd_qmin_le_l (eps / 4) 1%Q))).
   assert (Heb_bx : Qle eb (nlx + 1)%Q).
   { apply (Qle_trans eb 1%Q (nlx + 1)%Q); [exact Heb1 | exact Hone_cx]. }
   assert (Heb_by : Qle eb (nly + 1)%Q).
@@ -224,16 +258,17 @@ Proof.
   assert (He1d : QltT 0 (eb / (nly + 1))%Q)
     by (apply qltT_div_pos; [exact Heb0 | exact Hcy0]).
   assert (Hcx1 : Qle (eb / (nlx + 1)) 1%Q).
-  { apply (bxadd_div_mul_le eb (nlx + 1) 1%Q).
+  { apply QleT'_to_Qle. apply (bxadd_div_mul_le eb (nlx + 1) 1%Q).
     - exact Hcx0.
     - assert (E1 : ((nlx + 1) * 1 == nlx + 1)%Q) by ring.
       rewrite E1. exact Heb_bx. }
   assert (Hcy1 : Qle (eb / (nly + 1)) 1%Q).
-  { apply (bxadd_div_mul_le eb (nly + 1) 1%Q).
+  { apply QleT'_to_Qle. apply (bxadd_div_mul_le eb (nly + 1) 1%Q).
     - exact Hcy0.
     - assert (E1 : ((nly + 1) * 1 == nly + 1)%Q) by ring.
       rewrite E1. exact Heb_by. }
-  (* 从 blim 取两路见证（eps 半径：Qmin(eb/(‖ly‖+1),1) 与 eb/(‖lx‖+1)） *)
+  (* Take the two witnesses from blim (radii: Qmin(eb/(‖ly‖+1),1) *)
+  (* and eb/(‖lx‖+1)).                                            *)
   assert (Hpos1 : QltT 0 (Qmin (eb / (nly + 1)) 1%Q))
     by (apply bxadd_qmin_pos; [exact He1d | exact qltT_0_1]).
   assert (Hpos2 : QltT 0 (eb / (nlx + 1))%Q)
@@ -247,51 +282,53 @@ Proof.
   specialize (HNx n (NatLe_lift Nx n Hn1)).
   specialize (HNy n (NatLe_lift Ny n Hn2)).
   (* ‖y_n‖ < eb/(‖lx‖+1) + ‖ly‖ *)
-  assert (Hyn : QltT (@bnorm B (y n)) (eb / (nlx + 1) + nly)%Q).
+  assert (Hyn : QltT (@bnorm BA bae B (y n)) (eb / (nlx + 1) + nly)%Q).
   { eapply (QeqT_Qlt_bool_cong _ _ _
-      (qeqT_sym_hw _ _ (@bnorm_wd B (y n)
-              (@bplus B (@bplus B (y n) (@bopp B ly)) ly)
-              (bxadd_esp_join B (y n) ly)))).
-    apply (qleT'_ltT_ltT _ (@bnorm B (@bplus B (y n) (@bopp B ly))
-                              + @bnorm B ly)%Q _).
-    - exact (@bnorm_plus B (@bplus B (y n) (@bopp B ly)) ly).
+      (qeqT_sym_hw _ _ (@bnorm_wd BA bae B (y n)
+              (@bplus BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)) ly)
+              (bxadd_esp_join BA bae B (y n) ly)))).
+    apply (qleT'_ltT_ltT _ (@bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly))
+                              + @bnorm BA bae B ly)%Q _).
+    - exact (@bnorm_plus BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)) ly).
     - exact (qltT_plus_leT'_ltT
-               (@bnorm B (@bplus B (y n) (@bopp B ly)))
-               (eb / (nlx + 1)) (@bnorm B ly) (@bnorm B ly)
-               HNy (qleT'_refl (@bnorm B ly))). }
-  (* 第一项：‖x_n·y_n − lx·y_n‖ < 2·eb *)
-  assert (Hd1 : QltT (@bnorm B (@bplus B (@bmult B (x n) (y n))
-                                (@bopp B (@bmult B lx (y n)))))
+               (@bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)))
+               (eb / (nlx + 1)) (@bnorm BA bae B ly) (@bnorm BA bae B ly)
+               HNy (qleT'_refl (@bnorm BA bae B ly))). }
+  (* First term: ‖x_n·y_n − lx·y_n‖ < 2·eb *)
+  assert (Hd1 : QltT (@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n))
+                                (@bopp BA bae B (@bmult BA bae B lx (y n)))))
                      (2 * eb)%Q).
   { eapply (QeqT_Qlt_bool_cong _ _ _
-      (qeqT_sym_hw _ _ (@bnorm_wd B
-        (@bplus B (@bmult B (x n) (y n)) (@bopp B (@bmult B lx (y n))))
-        (@bmult B (@bplus B (x n) (@bopp B lx)) (y n))
-        (bxadd_bminus_mult_l B (x n) lx (y n))))).
-    (* ‖(x_n−lx)·y_n‖ ≤ e1·‖y_n‖ ≤ (eb/(‖ly‖+1))·‖y_n‖ < (eb/(‖ly‖+1))·(eb/(‖lx‖+1)+‖ly‖) ≤ 2eb *)
-    assert (Hstep1 : QleT' (@bnorm B (@bmult B (@bplus B (x n) (@bopp B lx)) (y n)))
-                           ((Qmin (eb / (nly + 1)) 1%Q) * @bnorm B (y n))%Q).
-    { apply (qleT'_trans _ (@bnorm B (@bplus B (x n) (@bopp B lx))
-                              * @bnorm B (y n))%Q _).
-      - exact (@bnorm_mult B (@bplus B (x n) (@bopp B lx)) (y n)).
+      (qeqT_sym_hw _ _ (@bnorm_wd BA bae B
+        (@bplus BA bae B (@bmult BA bae B (x n) (y n)) (@bopp BA bae B (@bmult BA bae B lx (y n))))
+        (@bmult BA bae B (@bplus BA bae B (x n) (@bopp BA bae B lx)) (y n))
+        (bxadd_bminus_mult_l BA bae B (x n) lx (y n))))).
+    (* ‖(x_n−lx)·y_n‖ ≤ e1·‖y_n‖ ≤ (eb/(‖ly‖+1))·‖y_n‖ *)
+    (* < (eb/(‖ly‖+1))·(eb/(‖lx‖+1)+‖ly‖) ≤ 2eb *)
+    assert (Hstep1 : QleT' (@bnorm BA bae B (@bmult BA bae B (@bplus BA bae B (x n) (@bopp BA bae B lx)) (y n)))
+                           ((Qmin (eb / (nly + 1)) 1%Q) * @bnorm BA bae B (y n))%Q).
+    { apply (qleT'_trans _ (@bnorm BA bae B (@bplus BA bae B (x n) (@bopp BA bae B lx))
+                              * @bnorm BA bae B (y n))%Q _).
+      - exact (@bnorm_mult BA bae B (@bplus BA bae B (x n) (@bopp BA bae B lx)) (y n)).
       - apply Qle_to_QleT'.
         exact (Qmult_le_compat_r
-                 (@bnorm B (@bplus B (x n) (@bopp B lx)))
-                 (Qmin (eb / (nly + 1)) 1%Q) (@bnorm B (y n))
-                 (QleT'_to_Qle (@bnorm B (@bplus B (x n) (@bopp B lx)))
+                 (@bnorm BA bae B (@bplus BA bae B (x n) (@bopp BA bae B lx)))
+                 (Qmin (eb / (nly + 1)) 1%Q) (@bnorm BA bae B (y n))
+                 (QleT'_to_Qle (@bnorm BA bae B (@bplus BA bae B (x n) (@bopp BA bae B lx)))
                     (Qmin (eb / (nly + 1)) 1%Q)
-                    (qltT_leT' (@bnorm B (@bplus B (x n) (@bopp B lx)))
+                    (qltT_leT' (@bnorm BA bae B (@bplus BA bae B (x n) (@bopp BA bae B lx)))
                        (Qmin (eb / (nly + 1)) 1%Q) HNx))
-                 (QleT'_to_Qle 0%Q (@bnorm B (y n))
-                    (@bnorm_pos B (y n)))). }
-    assert (Hstep2 : QleT' ((Qmin (eb / (nly + 1)) 1%Q) * @bnorm B (y n))%Q
-                           ((eb / (nly + 1)) * @bnorm B (y n))%Q).
+                 (QleT'_to_Qle 0%Q (@bnorm BA bae B (y n))
+                    (@bnorm_pos BA bae B (y n)))). }
+    assert (Hstep2 : QleT' ((Qmin (eb / (nly + 1)) 1%Q) * @bnorm BA bae B (y n))%Q
+                           ((eb / (nly + 1)) * @bnorm BA bae B (y n))%Q).
     { apply Qle_to_QleT'.
       exact (Qmult_le_compat_r (Qmin (eb / (nly + 1)) 1%Q)
-               (eb / (nly + 1)) (@bnorm B (y n))
-               (bxadd_qmin_le_l (eb / (nly + 1)) 1%Q)
-               (QleT'_to_Qle 0%Q (@bnorm B (y n))
-                  (@bnorm_pos B (y n)))). }
+               (eb / (nly + 1)) (@bnorm BA bae B (y n))
+               (QleT'_to_Qle (Qmin (eb / (nly + 1)) 1%Q) (eb / (nly + 1))
+                  (bxadd_qmin_le_l (eb / (nly + 1)) 1%Q))
+               (QleT'_to_Qle 0%Q (@bnorm BA bae B (y n))
+                  (@bnorm_pos BA bae B (y n)))). }
     assert (Hsum : Qle (eb / (nlx + 1) + nly)
                        ((nly + 1) + (nly + 1))%Q).
     { apply (Qle_trans (eb / (nlx + 1) + nly) (1%Q + (nly + 1))
@@ -300,16 +337,16 @@ Proof.
                  Hcx1 Hly1).
       - exact (Qplus_le_compat 1%Q (nly + 1) (nly + 1) (nly + 1)
                  Hone_cy (Qle_refl (nly + 1))). }
-    apply (qleT'_ltT_ltT _ ((eb / (nly + 1)) * @bnorm B (y n))%Q _).
+    apply (qleT'_ltT_ltT _ ((eb / (nly + 1)) * @bnorm BA bae B (y n))%Q _).
     - exact (qleT'_trans
-               (@bnorm B (@bmult B (@bplus B (x n) (@bopp B lx)) (y n)))
-               ((Qmin (eb / (nly + 1)) 1%Q) * @bnorm B (y n))
-               ((eb / (nly + 1)) * @bnorm B (y n))
+               (@bnorm BA bae B (@bmult BA bae B (@bplus BA bae B (x n) (@bopp BA bae B lx)) (y n)))
+               ((Qmin (eb / (nly + 1)) 1%Q) * @bnorm BA bae B (y n))
+               ((eb / (nly + 1)) * @bnorm BA bae B (y n))
                Hstep1 Hstep2).
-    - assert (Hcomm : QleT' ((eb / (nly + 1)) * @bnorm B (y n))
-                             (@bnorm B (y n) * (eb / (nly + 1)))).
-      { apply qeq_leT'.
-        exact (Qmult_comm (eb / (nly + 1)) (@bnorm B (y n))). }
+    - assert (Hcomm : QleT' ((eb / (nly + 1)) * @bnorm BA bae B (y n))
+                             (@bnorm BA bae B (y n) * (eb / (nly + 1)))).
+      { apply qeq_leT'. apply qeq_imp_qeqT.
+        exact (Qmult_comm (eb / (nly + 1)) (@bnorm BA bae B (y n))). }
       assert (Hringc : QleT' ((eb / (nlx + 1) + nly) * (eb / (nly + 1)))
                               (2 * eb)%Q).
       { apply Qle_to_QleT'.
@@ -320,48 +357,49 @@ Proof.
                    (QleT'_to_Qle 0%Q (eb / (nly + 1))
                       (qltT_leT' 0%Q (eb / (nly + 1))
                          (qltT_div_pos eb (nly + 1) Heb0 Hcy0)))).
-        - apply qeq_imp_qle.
+        - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
           unfold Qdiv. rewrite Qmult_plus_distr_l.
           rewrite !(Qmult_comm (nly + 1) (eb * / (nly + 1))).
           rewrite <- !Qmult_assoc.
           rewrite !(Qmult_comm (/ (nly + 1)) (nly + 1)).
           rewrite (Qmult_inv_r (nly + 1) Hcyne). rewrite !Qmult_1_r.
           ring. }
-      exact (qleT'_ltT_ltT ((eb / (nly + 1)) * @bnorm B (y n))
-               (@bnorm B (y n) * (eb / (nly + 1))) (2 * eb)
+      exact (qleT'_ltT_ltT ((eb / (nly + 1)) * @bnorm BA bae B (y n))
+               (@bnorm BA bae B (y n) * (eb / (nly + 1))) (2 * eb)
                Hcomm
-               (qltT_leT'_ltT (@bnorm B (y n) * (eb / (nly + 1)))
+               (qltT_leT'_ltT (@bnorm BA bae B (y n) * (eb / (nly + 1)))
                   ((eb / (nlx + 1) + nly) * (eb / (nly + 1))) (2 * eb)
-                  (qltT_mult_ltT_compat_r (@bnorm B (y n))
+                  (qltT_mult_ltT_compat_r (@bnorm BA bae B (y n))
                      (eb / (nlx + 1) + nly) (eb / (nly + 1))
                      (qltT_div_pos eb (nly + 1) Heb0 Hcy0) Hyn)
                   Hringc)). }
-  (* 第二项：‖lx·y_n − lx·ly‖ < eb *)
-  assert (Hd2 : QltT (@bnorm B (@bplus B (@bmult B lx (y n))
-                                (@bopp B (@bmult B lx ly))))
+  (* Second term: ‖lx·y_n − lx·ly‖ < eb *)
+  assert (Hd2 : QltT (@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B lx (y n))
+                                (@bopp BA bae B (@bmult BA bae B lx ly))))
                      eb%Q).
   { eapply (QeqT_Qlt_bool_cong _ _ _
-      (qeqT_sym_hw _ _ (@bnorm_wd B
-        (@bplus B (@bmult B lx (y n)) (@bopp B (@bmult B lx ly)))
-        (@bmult B lx (@bplus B (y n) (@bopp B ly)))
-        (bxadd_bminus_mult_r B (y n) ly lx)))).
-    (* ‖lx·(y_n−ly)‖ ≤ ‖lx‖·‖y_n−ly‖ ≤ (‖lx‖+1)·‖y_n−ly‖ < (‖lx‖+1)·(eb/(‖lx‖+1)) == eb *)
-    assert (Hstep1 : QleT' (@bnorm B (@bmult B lx (@bplus B (y n) (@bopp B ly))))
-                           (nlx * @bnorm B (@bplus B (y n) (@bopp B ly)))%Q).
-    { exact (@bnorm_mult B lx (@bplus B (y n) (@bopp B ly))). }
-    assert (Hstep2 : QleT' (nlx * @bnorm B (@bplus B (y n) (@bopp B ly)))%Q
-                           ((nlx + 1) * @bnorm B (@bplus B (y n) (@bopp B ly)))%Q).
+      (qeqT_sym_hw _ _ (@bnorm_wd BA bae B
+        (@bplus BA bae B (@bmult BA bae B lx (y n)) (@bopp BA bae B (@bmult BA bae B lx ly)))
+        (@bmult BA bae B lx (@bplus BA bae B (y n) (@bopp BA bae B ly)))
+        (bxadd_bminus_mult_r BA bae B (y n) ly lx)))).
+    (* ‖lx·(y_n−ly)‖ ≤ ‖lx‖·‖y_n−ly‖ ≤ (‖lx‖+1)·‖y_n−ly‖ *)
+    (* < (‖lx‖+1)·(eb/(‖lx‖+1)) == eb *)
+    assert (Hstep1 : QleT' (@bnorm BA bae B (@bmult BA bae B lx (@bplus BA bae B (y n) (@bopp BA bae B ly))))
+                           (nlx * @bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)))%Q).
+    { exact (@bnorm_mult BA bae B lx (@bplus BA bae B (y n) (@bopp BA bae B ly))). }
+    assert (Hstep2 : QleT' (nlx * @bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)))%Q
+                           ((nlx + 1) * @bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)))%Q).
     { apply Qle_to_QleT'.
       exact (Qmult_le_compat_r nlx (nlx + 1)
-               (@bnorm B (@bplus B (y n) (@bopp B ly))) Hlx1
-               (QleT'_to_Qle 0%Q (@bnorm B (@bplus B (y n) (@bopp B ly)))
-                  (@bnorm_pos B (@bplus B (y n) (@bopp B ly))))). }
+               (@bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly))) Hlx1
+               (QleT'_to_Qle 0%Q (@bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)))
+                  (@bnorm_pos BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly))))). }
     apply (qleT'_ltT_ltT _
-             ((nlx + 1) * @bnorm B (@bplus B (y n) (@bopp B ly)))%Q _).
+             ((nlx + 1) * @bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)))%Q _).
     - exact (qleT'_trans
-               (@bnorm B (@bmult B lx (@bplus B (y n) (@bopp B ly))))
-               (nlx * @bnorm B (@bplus B (y n) (@bopp B ly)))
-               ((nlx + 1) * @bnorm B (@bplus B (y n) (@bopp B ly)))
+               (@bnorm BA bae B (@bmult BA bae B lx (@bplus BA bae B (y n) (@bopp BA bae B ly))))
+               (nlx * @bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)))
+               ((nlx + 1) * @bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly)))
                Hstep1 Hstep2).
     - assert (Hcx : ((nlx + 1) * (eb / (nlx + 1)) == eb)%Q).
       { unfold Qdiv.
@@ -370,9 +408,10 @@ Proof.
         rewrite (Qmult_comm (/ (nlx + 1)) (nlx + 1)).
         rewrite (Qmult_inv_r (nlx + 1) Hcxne). rewrite Qmult_1_r.
         reflexivity. }
-      set (w := @bnorm B (@bplus B (y n) (@bopp B ly))) in *.
+      set (w := @bnorm BA bae B (@bplus BA bae B (y n) (@bopp BA bae B ly))) in *.
       assert (Hcomm1 : QleT' ((nlx + 1) * w) (w * (nlx + 1))).
-      { apply qeq_leT'. exact (Qmult_comm (nlx + 1) w). }
+      { apply qeq_leT'. apply qeq_imp_qeqT.
+        exact (Qmult_comm (nlx + 1) w). }
       assert (Hcx2 : ((eb / (nlx + 1)) * (nlx + 1) == eb)%Q).
       { unfold Qdiv. rewrite <- Qmult_assoc.
         rewrite (Qmult_comm (/ (nlx + 1)) (nlx + 1)).
@@ -381,77 +420,80 @@ Proof.
       exact (qleT'_ltT_ltT ((nlx + 1) * w) (w * (nlx + 1)) eb Hcomm1
                (qltT_eq_compat_r eb ((eb / (nlx + 1)) * (nlx + 1))
                   (w * (nlx + 1))
-                  (Qeq_sym ((eb / (nlx + 1)) * (nlx + 1)) eb Hcx2)
+                  (qeq_imp_qeqT eb ((eb / (nlx + 1)) * (nlx + 1))
+                     (Qeq_sym ((eb / (nlx + 1)) * (nlx + 1)) eb Hcx2))
                   (qltT_mult_ltT_compat_r w (eb / (nlx + 1)) (nlx + 1)
                      Hcx0 HNy))).
   }
-  (* 拼装：‖x_n y_n − lx ly‖ ≤ ‖d1‖+‖d2‖ < 3eb ≤ 3·(eps/4) < eps *)
-  assert (Hjoin : QleT' (@bnorm B (@bplus B (@bmult B (x n) (y n))
-                                    (@bopp B (@bmult B lx ly))))
-                        (((@bnorm B (@bplus B (@bmult B (x n) (y n))
-                                     (@bopp B (@bmult B lx (y n)))))
-                            + @bnorm B (@bplus B (@bmult B lx (y n))
-                                          (@bopp B (@bmult B lx ly)))))%Q).
+  (* Assembly: ‖x_n·y_n − lx·ly‖ ≤ ‖d1‖+‖d2‖ < 3eb ≤ 3·(eps/4) < eps *)
+  assert (Hjoin : QleT' (@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n))
+                                    (@bopp BA bae B (@bmult BA bae B lx ly))))
+                        (((@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n))
+                                     (@bopp BA bae B (@bmult BA bae B lx (y n)))))
+                            + @bnorm BA bae B (@bplus BA bae B (@bmult BA bae B lx (y n))
+                                          (@bopp BA bae B (@bmult BA bae B lx ly)))))%Q).
   { eapply (QeqT_Qle_bool_cong _ _ _
-      (qeqT_sym_hw _ _ (@bnorm_wd B
-      (@bplus B (@bmult B (x n) (y n)) (@bopp B (@bmult B lx ly)))
-      (@bplus B (@bplus B (@bmult B (x n) (y n)) (@bopp B (@bmult B lx (y n))))
-               (@bplus B (@bmult B lx (y n)) (@bopp B (@bmult B lx ly))))
-      (bxadd_prod_diff_join B (x n) (y n) lx ly)))).
-    exact (@bnorm_plus B
-             (@bplus B (@bmult B (x n) (y n)) (@bopp B (@bmult B lx (y n))))
-             (@bplus B (@bmult B lx (y n)) (@bopp B (@bmult B lx ly)))). }
-  assert (Hthree : QltT (@bnorm B (@bplus B (@bmult B (x n) (y n))
-                                     (@bopp B (@bmult B lx (y n))))
-                          + @bnorm B (@bplus B (@bmult B lx (y n))
-                                     (@bopp B (@bmult B lx ly))))%Q
+      (qeqT_sym_hw _ _ (@bnorm_wd BA bae B
+      (@bplus BA bae B (@bmult BA bae B (x n) (y n)) (@bopp BA bae B (@bmult BA bae B lx ly)))
+      (@bplus BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n)) (@bopp BA bae B (@bmult BA bae B lx (y n))))
+               (@bplus BA bae B (@bmult BA bae B lx (y n)) (@bopp BA bae B (@bmult BA bae B lx ly))))
+      (bxadd_prod_diff_join BA bae B (x n) (y n) lx ly)))).
+    exact (@bnorm_plus BA bae B
+             (@bplus BA bae B (@bmult BA bae B (x n) (y n)) (@bopp BA bae B (@bmult BA bae B lx (y n))))
+             (@bplus BA bae B (@bmult BA bae B lx (y n)) (@bopp BA bae B (@bmult BA bae B lx ly)))). }
+  assert (Hthree : QltT (@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n))
+                                     (@bopp BA bae B (@bmult BA bae B lx (y n))))
+                          + @bnorm BA bae B (@bplus BA bae B (@bmult BA bae B lx (y n))
+                                     (@bopp BA bae B (@bmult BA bae B lx ly))))%Q
                         (2 * eb + eb)%Q).
   { exact (qltT_plus_ltT
-             (@bnorm B (@bplus B (@bmult B (x n) (y n))
-                          (@bopp B (@bmult B lx (y n))))) (2 * eb)
-             (@bnorm B (@bplus B (@bmult B lx (y n))
-                          (@bopp B (@bmult B lx ly)))) eb
+             (@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n))
+                          (@bopp BA bae B (@bmult BA bae B lx (y n))))) (2 * eb)
+             (@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B lx (y n))
+                          (@bopp BA bae B (@bmult BA bae B lx ly)))) eb
              Hd1 Hd2). }
   assert (Hfin : QltT (2 * eb + eb) eps).
   { apply (qleT'_ltT_ltT _ (3 * (eps / 4))%Q).
     - apply Qle_to_QleT'.
       apply (Qle_trans (2 * eb + eb) (eb * 3) (3 * (eps / 4))).
-      + apply qeq_imp_qle. ring.
+      + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
       + apply (Qle_trans (eb * 3) ((eps / 4) * 3) (3 * (eps / 4))).
         * exact (Qmult_le_compat_r eb (eps / 4) 3%Q Heb4
                    (QleT'_to_Qle 0%Q 3%Q (qltT_leT' 0%Q 3%Q qltT_0_3))).
-        * apply qeq_imp_qle. exact (Qmult_comm (eps / 4) 3).
+        * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+          exact (Qmult_comm (eps / 4) 3).
     - exact (bxadd_three_quarter_lt eps Heps). }
   apply (qleT'_ltT_ltT
-           (@bnorm B (@bplus B (@bmult B (x n) (y n))
-                        (@bopp B (@bmult B lx ly))))
-           ((@bnorm B (@bplus B (@bmult B (x n) (y n))
-                          (@bopp B (@bmult B lx (y n)))))
-              + @bnorm B (@bplus B (@bmult B lx (y n))
-                             (@bopp B (@bmult B lx ly))))%Q).
+           (@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n))
+                        (@bopp BA bae B (@bmult BA bae B lx ly))))
+           ((@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n))
+                          (@bopp BA bae B (@bmult BA bae B lx (y n)))))
+              + @bnorm BA bae B (@bplus BA bae B (@bmult BA bae B lx (y n))
+                             (@bopp BA bae B (@bmult BA bae B lx ly))))%Q).
   - exact Hjoin.
   - exact (qltT_leT'_ltT
-             (((@bnorm B (@bplus B (@bmult B (x n) (y n))
-                          (@bopp B (@bmult B lx (y n)))))
-                 + @bnorm B (@bplus B (@bmult B lx (y n))
-                                (@bopp B (@bmult B lx ly)))))%Q
+             (((@bnorm BA bae B (@bplus BA bae B (@bmult BA bae B (x n) (y n))
+                          (@bopp BA bae B (@bmult BA bae B lx (y n)))))
+                 + @bnorm BA bae B (@bplus BA bae B (@bmult BA bae B lx (y n))
+                                (@bopp BA bae B (@bmult BA bae B lx ly)))))%Q
               (2 * eb + eb) eps Hthree (qltT_leT' (2 * eb + eb) eps Hfin)).
 Qed.
 
 (* ============================================================ *)
-(* 四、即刻推论：e^a·e^b 是 (esp n a·esp n b) 序列的极限           *)
-(*   （装配左半；与 bxdef_exp_spec (a+b) 右半对接位）              *)
+(* IV. Immediate corollary: e^a·e^b is the limit of the sequence *)
+(*   (esp n a)·(esp n b) (left half assembled; joins the right   *)
+(*   half given by bxdef_exp_spec (a+b)).                        *)
 (* ============================================================ *)
 
-Corollary bxadd_esp_prod_blim : forall (B : BanachAlg) (a b : (@BA B)),
-  blim B (fun n : nat => @bmult B (exp_series_partial B a n)
-                                  (exp_series_partial B b n))
-         (@bmult B (bxdef_exp B a) (bxdef_exp B b)).
+Corollary bxadd_esp_prod_blim : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (a b : BA),
+  blim BA bae B (fun n : nat => @bmult BA bae B (exp_series_partial BA bae B a n)
+                                  (exp_series_partial BA bae B b n))
+         (@bmult BA bae B (bxdef_exp BA bae B a) (bxdef_exp BA bae B b)).
 Proof.
-  intros B a b.
-  apply (bxadd_bmult_lim B
-           (fun n : nat => exp_series_partial B a n)
-           (fun n : nat => exp_series_partial B b n)).
-  - exact (bxdef_exp_spec B a).
-  - exact (bxdef_exp_spec B b).
+  intros BA bae B a b.
+  apply (bxadd_bmult_lim BA bae B
+           (fun n : nat => exp_series_partial BA bae B a n)
+           (fun n : nat => exp_series_partial BA bae B b n)).
+  - exact (bxdef_exp_spec BA bae B a).
+  - exact (bxdef_exp_spec BA bae B b).
 Qed.

@@ -1,10 +1,10 @@
-(* Mission: Unconditional-consistency closure deliver face (short-name world).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Unconditional-consistency closure deliver face (short-name world).
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List PeanoNat Lia.
 From Stdlib Require Import QArith.QArith ZArith.
@@ -35,43 +35,52 @@ Definition rsis_slopeI : Z := 1038829.
    order reads back into the carrier. *)
 Lemma rsis_zzNatLeT_imp_le : forall a b : nat, zzNatLeT a b -> (a <= b)%nat.
 Proof.
-  intros a b H. unfold zzNatLeT in H.
-  destruct (Nat.leb a b) eqn:E.
-  - exact (proj1 (Nat.leb_le a b) E).
-  - destruct H.
+  intros a b H.
+  exact (proj1 (Nat.leb_le a b) (rsi_id_eq_true _ H)).
+  (* GRADE: C *)
 Qed.
 
 Lemma rsis_zzNatLeT_of_le : forall a b : nat, (a <= b)%nat -> zzNatLeT a b.
 Proof.
-  intros a b H. unfold zzNatLeT.
-  rewrite (proj2 (Nat.leb_le a b) H). exact tt.
+  intros a b H.
+  exact (rsi_boolT_of (Nat.leb a b) (proj2 (Nat.leb_le a b) H)).
+  (* GRADE: C *)
 Qed.
 
 (* ==================== the integer to rational passages ==================== *)
 
 (* The rational image of the binary integers is monotone, multiplicative
    against the rational image of the naturals, and the scaled slope
-   reads back from the integer track exactly. *)
+   reads back from the integer track exactly.  The order reading is
+   carried by rsiQleT; the equality readings below are carried by the
+   boolean decision Qeq_bool pinned at true by the identity bank. *)
 Lemma rsis_QofZ_mono : forall a b : Z,
-  (a <= b)%Z -> (rsi_QofZ a <= rsi_QofZ b)%Q.
+  (a <= b)%Z -> rsiQleT (rsi_QofZ a) (rsi_QofZ b).
 Proof.
-  intros a b Hab. unfold rsi_QofZ, Qle. cbn [Qnum Qden].
+  intros a b Hab. apply rsi_le_imp_qleT.
+  unfold rsi_QofZ, Qle. cbn [Qnum Qden].
   rewrite !Z.mul_1_r. exact Hab.
+  (* GRADE: T *)
 Qed.
 
 Lemma rsis_QofZ_nat_mul : forall n : nat,
-  (rsi_QofZ (rsis_slopeI * Z.of_nat n) == rsi_QofZ rsis_slopeI * rsi_QofN n)%Q.
+  zzBoolT (Qeq_bool (rsi_QofZ (rsis_slopeI * Z.of_nat n))
+                     (rsi_QofZ rsis_slopeI * rsi_QofN n)).
 Proof.
-  intro n. unfold rsis_slopeI, rsi_QofZ, rsi_QofN, Qmult, Qeq.
+  intro n. unfold zzBoolT. apply rsi_boolT_of. apply Qeq_eq_bool.
+  unfold rsis_slopeI, rsi_QofZ, rsi_QofN, Qmult, Qeq.
   cbn [Qnum Qden Pos.mul]. lia.
+  (* GRADE: M *)
 Qed.
 
 Lemma rsis_scale_pin : forall n : nat,
-  (rsi_QofZ rsis_slopeI * rsi_QofN n
-   == rsis_scaleD * (rsis_slope * rsi_QofN n))%Q.
+  zzBoolT (Qeq_bool (rsi_QofZ rsis_slopeI * rsi_QofN n)
+                     (rsis_scaleD * (rsis_slope * rsi_QofN n))).
 Proof.
-  intro n. unfold rsis_slopeI, rsis_scaleD, rsis_slope, rsi_QofZ, rsi_QofN, Qmult, Qeq.
+  intro n. unfold zzBoolT. apply rsi_boolT_of. apply Qeq_eq_bool.
+  unfold rsis_slopeI, rsis_scaleD, rsis_slope, rsi_QofZ, rsi_QofN, Qmult, Qeq.
   cbn [Qnum Qden Pos.mul]. lia.
+  (* GRADE: M *)
 Qed.
 
 (* ==================== the scaled weight ceiling ==================== *)
@@ -87,9 +96,10 @@ Definition rsis_lambda_ceil (k : nat) : Z :=
       / Z.pos (Qden (rsi_lambda_ub k))))%Z.
 
 Lemma rsis_lambda_ceil_prop : forall k : nat,
-  (rsis_scaleD * rsi_lambda_ub k <= rsi_QofZ (rsis_lambda_ceil k))%Q.
+  rsiQleT (rsis_scaleD * rsi_lambda_ub k) (rsi_QofZ (rsis_lambda_ceil k)).
 Proof.
-  intro k. unfold rsis_lambda_ceil, rsis_scaleD, rsi_QofZ, Qle.
+  intro k. apply rsi_le_imp_qleT.
+  unfold rsis_lambda_ceil, rsis_scaleD, rsi_QofZ, Qle.
   cbn [Qnum Qden Qmult Pos.mul].
   pose proof (Pos2Z.is_pos (Qden (rsi_lambda_ub k))) as Hd.
   assert (Hne : (Z.pos (Qden (rsi_lambda_ub k)) <> 0)%Z) by lia.
@@ -98,6 +108,7 @@ Proof.
   pose proof (Z.mod_pos_bound (- (1000000 * Qnum (rsi_lambda_ub k)))
               (Z.pos (Qden (rsi_lambda_ub k))) Hd) as Hmod.
   lia.
+  (* GRADE: M *)
 Qed.
 
 (* ==================== face psiRange_join, donor PsiWitness.lean 99 ==== *)
@@ -106,7 +117,7 @@ Qed.
    midpoint join into the certified range over the union of the two
    windows.  The proof is the donor proof: the case split on the
    comparison of the point with the midpoint, each case discharged by
-   one of the two parameters. *)
+   one of the two stated premises. *)
 Theorem psiRange_join :
   forall lo mid hi : nat,
     (forall m : nat, zzNatLeT (S lo) m -> zzNatLeT m mid ->
@@ -120,13 +131,14 @@ Proof.
   destruct (Nat.leb m mid) eqn:E.
   - apply hl.
     + exact hlo.
-    + unfold zzNatLeT. rewrite E. exact tt.
+    + exact (rsi_boolT_of _ E).
   - apply hr.
-    + unfold zzNatLeT.
-      assert (Hlt : (mid < m)%nat)
+    + assert (Hlt : (mid < m)%nat)
         by (apply (proj1 (Nat.leb_gt m mid)); exact E).
-      rewrite (proj2 (Nat.leb_le (S mid) m) Hlt). exact tt.
+      exact (rsi_boolT_of (Nat.leb (S mid) m)
+               (proj2 (Nat.leb_le (S mid) m) Hlt)).
     + exact hhi.
+  (* GRADE: T *)
 Qed.
 
 (* ==================== the small window (0, 600] ==================== *)
@@ -148,7 +160,7 @@ Fixpoint rsis_small_march (start count : nat) (acc : Z) : bool :=
 
 (* The kernel decision over the whole small window. *)
 Theorem rsis_small_check : zzBoolT (rsis_small_march 0 600 0).
-Proof. unfold zzBoolT. vm_compute. exact tt. Qed.
+Proof. unfold zzBoolT. vm_compute. exact rsiId_refl. (* GRADE: C *) Qed.
 
 (* Soundness of the march: kernel acceptance lifts the scaled invariant
    along the window, and the per point guard turns it into the slope
@@ -170,7 +182,8 @@ Proof.
     assert (Hinv' : (rsis_scaleD * rsi_psi_ub (S start)
                      <= rsi_QofZ (acc + rsis_lambda_ceil (S start)))%Q).
     { cbn [rsi_psi_ub].
-      pose proof (rsis_lambda_ceil_prop (S start)) as Hceil.
+      pose proof (rsi_qleT_imp_le _ _
+                    (rsis_lambda_ceil_prop (S start))) as Hceil.
       pose proof (rsi_QofZ_add_eq acc (rsis_lambda_ceil (S start))) as Haddeq.
       unfold rsis_scaleD in Hinv, Hceil. unfold rsis_scaleD.
       lra. }
@@ -178,7 +191,7 @@ Proof.
     + subst j. apply rsi_le_imp_qleT.
       assert (Hq : (rsi_QofZ (acc + rsis_lambda_ceil (S start))
                     <= rsi_QofZ (rsis_slopeI * Z.of_nat (S start)))%Q)
-        by (apply rsis_QofZ_mono; exact Hgz).
+        by (apply rsi_qleT_imp_le; apply rsis_QofZ_mono; exact Hgz).
       assert (Hpos : (0 < rsis_scaleD)%Q)
         by (unfold rsis_scaleD, Qlt, Qnum, Qden;
            cbn [Qnum Qden Qmult Pos.mul]; lia).
@@ -186,13 +199,19 @@ Proof.
                       (rsis_slope * rsi_QofN (S start)) rsis_scaleD Hpos)).
       rewrite (Qmult_comm (rsi_psi_ub (S start)) rsis_scaleD).
       rewrite (Qmult_comm (rsis_slope * rsi_QofN (S start)) rsis_scaleD).
-      rewrite <- (rsis_scale_pin (S start)), <- (rsis_QofZ_nat_mul (S start)).
+      pose proof (Qeq_bool_eq _ _
+                    (rsi_id_eq_true _ (rsis_scale_pin (S start)))) as Hpin.
+      pose proof (Qeq_bool_eq _ _
+                    (rsi_id_eq_true _ (rsis_QofZ_nat_mul (S start))))
+        as Hnmul.
+      rewrite <- Hpin, <- Hnmul.
       apply (Qle_trans _ (rsi_QofZ (acc + rsis_lambda_ceil (S start)))).
       * exact Hinv'.
       * exact Hq.
     + assert (Hj2' : (j <= S start + c)%nat) by lia.
       exact (IH (S start) (acc + rsis_lambda_ceil (S start))%Z
                    (rsi_boolT_of _ Htail) Hinv' j ltac:(lia) Hj2').
+  (* GRADE: T *)
 Qed.
 
 (* The small window slope face, the nat grain of the donor small
@@ -210,6 +229,7 @@ Proof.
     cbn [Qnum Qden Qmult Pos.mul]. lia. }
   exact (rsis_small_march_sound 600 0 0 rsis_small_check Hacc0 m
            ltac:(lia) ltac:(lia)).
+  (* GRADE: T *)
 Qed.
 
 (* ==================== face psi_finite_integer, donor PsiFinite.lean 86 ======= *)
@@ -227,7 +247,7 @@ Theorem psi_finite_integer :
       rsiQleT (rsi_psi_ub m) (rsis_slope * rsi_QofN m)%Q) ->
   forall m : nat, zzNatLeT 601 m -> zzNatLeT m 500000 ->
       rsiQleT (rsi_psi_ub m) (rsis_slope * rsi_QofN m)%Q.
-Proof. exact (psiRange_join 600 250600 500000). Qed.
+Proof. exact (psiRange_join 600 250600 500000). (* GRADE: C *) Qed.
 
 (* ==================== face psi_finite, donor Proof.lean 9 ================ *)
 
@@ -263,6 +283,7 @@ Proof.
     apply rsi_le_imp_qleT.
     unfold rsis_c0, rsis_slope, rsis_margin in Hid, Hb.
     unfold rsis_c0, rsis_slope, rsis_margin. lra.
+  (* GRADE: T *)
 Qed.
 
 (* The zero assumption account of the deliverable faces. *)

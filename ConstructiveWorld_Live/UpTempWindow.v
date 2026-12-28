@@ -1,26 +1,31 @@
-(* ============================================================ *)
-(* UpTempWindow.v —— 温度窗口层：硬注意力极限的高温均匀趋近 *)
-(* 使命：本件形式化温度 softmax 分布向均匀分布的高温趋近：list 离散 *)
-(*   状态世界（states 非空，logits z 一致有界 |z(s)| ≤ Δ，Δ > 0）， *)
-(*   w_T(x) = e^{z(x)/T}/Z(T)，uniform(x) = 1/N，TV = Σ_x|w_T(x) − 1/N|， *)
-(*   主定理 temp_window_T_infty：∀eps > 0, ∃T₂ > 0, ∀T > T₂, *)
-(*   tv_unif T ≤ eps。核心不等式（Doeblin 均匀版）： *)
-(*   e^{−2Δ/T}/N ≤ w_T(x) ≤ e^{+2Δ/T}/N ⟹ TV ≤ e^{2Δ/T} − 1， *)
-(*   且 T > T₂ ⟹ 2Δ/T ≤ cw_log(1+eps) ⟹ e^{2Δ/T} ≤ 1+eps。 *)
-(*   窗口核：tw_wT（温度 softmax 权）、tw_ZT 与 tw_ZT_pos（配分函数 *)
-(*   及其正性）、tv_unif（全变差）；前提族 tw_states_len_pos； *)
-(*   另备 Real 层序/环桥引理族（tw_ring_*、tw_le_*、tw_exp_*）与 *)
-(*   Q 层最小值/正性引理族（tw_Q_min_*、tw_Q_pos_min、tw_Q_half_lt）。 *)
-(* 依赖：CW_ConstructiveWorld_219；Stdlib List、Arith、Lia、 *)
-(*   QArith（Qring、Qabs、Qminmax、QOrderedType）。 *)
-(* 对标行：副本设定 AttnHardLimit；Doeblin 有限状态均匀混合经典界的 *)
-(*   构造性算术实例（标准库无直接对应物）。 *)
-(* 构造性注记：语句面全 Set 层（Real/Q 的 Type 版序与等式、sigT 见证）； *)
-(*   零公理、零承认、全件 Qed；词表非空与温度直径正为显式前提； *)
-(*   文末 Print Assumptions 审计。 *)
-(* 编译配方：Rocq 9.1 coqc 直调，-native-compiler no -Q . ""， *)
-(*   先 COQLIB/ROCQLIB 同源双 export；树内 .vo 作信任缓存面。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — temperature-window layer: high-temperature approach to uniformity for the hard-attention limit. *)
+
+(** * UpTempWindow: temperature-window uniformity for hard attention.
+
+    Mission.  The high-temperature approach of a temperature-softmax
+      distribution to the uniform distribution over a nonempty state
+      list with logits [z(s) <= Delta], [Delta > 0]:
+      [w_T(x) = e^{z(x)/T}/Z(T)], [TV = sum |w_T(x) - 1/N|]; main
+      theorem [temp_window_T_infty]: for every [eps > 0] there is
+      [T2 > 0] with [tv_unif T <= eps] for all [T > T2], via the
+      uniform Doeblin bound [e^{-2Delta/T}/N <= w_T <= e^{2Delta/T}/N].
+      Window core [tw_wT], [tw_ZT], [tw_ZT_pos], [tv_unif]; helpers
+      [tw_ring_*], [tw_le_*], [tw_exp_*], [tw_Q_min_*], [tw_Q_half_lt].
+
+    Dependencies.  Stdlib [List], [Arith], [Lia], [QArith] ([Qring],
+      [Qabs], [Qminmax], [QOrderedType]); [S01_BaseRing]-[S15_TailFEPUp].
+
+    References.  This development, [UpTempWindow] in
+      ConstructiveWorld-Main, the baseline module whose statement
+      names are carried over here verbatim; setting parallels [AttnHardLimit].
+
+    Constructivity.  All statements are Set-carried (Type-sorted
+      order/equality, [sigT] witnesses); zero axioms, all proofs end
+      in [Qed]; state-list nonemptiness and diameter positivity are
+      explicit premises; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -Q . "" UpTempWindow.v]
+      compiles cleanly; artifact magic [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -40,24 +45,24 @@ From Stdlib Require Import List Arith Lia.
 From Stdlib Require Import QArith.Qring QArith.Qabs QArith.Qminmax QArith.QOrderedType.
 
 (* ============================================================ *)
-(* 0. 通用桥（Real 层，Section 外，全局可复用）                 *)
+(* 0. General helpers (Real layer, outside any Section, globally reusable) *)
 (* ============================================================ *)
 
-(* lt ⟹ le（real_le 的 Or 编码左支） *)
+(* lt implies le (the left branch of the Or encoding of real_le) *)
 Lemma tw_lt_le : forall a b : Real, real_lt a b -> real_le a b.
 Proof.
   intros a b H.
   exact (inl H).
 Qed.
 
-(* eq ⟹ le（Or 编码右支） *)
+(* eq implies le (the right branch of the Or encoding) *)
 Lemma tw_eq_le : forall a b : Real, real_eq a b -> real_le a b.
 Proof.
   intros a b H.
   exact (inr H).
 Qed.
 
-(* a ≤ b 且 b == c ⟹ a ≤ c *)
+(* a <= b and b == c imply a <= c *)
 Lemma tw_le_eq_r : forall a b c : Real,
   real_le a b -> real_eq b c -> real_le a c.
 Proof.
@@ -65,7 +70,7 @@ Proof.
   exact (real_le_trans a b c Hab (inr Hbc)).
 Qed.
 
-(* a ≤ b 且 a == c ⟹ c ≤ b *)
+(* a <= b and a == c imply c <= b *)
 Lemma tw_le_eq_l : forall a b c : Real,
   real_le a b -> real_eq a c -> real_le c b.
 Proof.
@@ -73,7 +78,7 @@ Proof.
   exact (real_le_trans c a b (inr (real_eq_sym a c Hac)) Hab).
 Qed.
 
-(* 0 ≤ b ⟹ a ≤ a + b *)
+(* 0 <= b implies a <= a + b *)
 Lemma tw_le_plus_nonneg_r : forall a b : Real,
   real_le real_zero b -> real_le a (real_plus a b).
 Proof.
@@ -83,7 +88,7 @@ Proof.
   - apply real_le_plus_compat; [apply real_le_refl | exact Hb].
 Qed.
 
-(* 0 < y ⟹ −y < 0（见证不变，逐点 0−(−y_k) == y_k） *)
+(* 0 < y implies -y < 0 (witness unchanged; pointwise 0 - (-y_k) == y_k) *)
 Lemma tw_lt_opp_l : forall y : Real,
   real_lt real_zero y -> real_lt (real_opp y) real_zero.
 Proof.
@@ -103,16 +108,16 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 1. 纯环原子恒等式族（real_eq_of_zero_diff 逐点 ring，N = 0） *)
-(*   惯例：原子以 Real 变量抽象，destruct 后 simpl 全消 projT1。 *)
+(* 1. Pure ring atomic identity family (real_eq_of_zero_diff pointwise ring, N = 0) *)
+(* Convention: atoms are abstracted over Real variables; after destruct, simpl discharges all projT1. *)
 (* ============================================================ *)
 
-(* 0 + x == x（zero 在左） *)
+(* 0 + x == x (zero on the left) *)
 Lemma tw_ring_zero_plus : forall x : Real,
   real_eq (real_plus real_zero x) x.
 Proof.
   intros x. destruct x as [u Hu].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
 (* (d+d)·e == d·e + d·e *)
@@ -121,136 +126,136 @@ Lemma tw_ring_dd_mult : forall d e : Real,
           (real_plus (real_mult d e) (real_mult d e)).
 Proof.
   intros d e. destruct d as [u Hu]. destruct e as [v Hv].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* (x+y)·z == x·z + y·z（右分配） *)
+(* (x+y)·z == x·z + y·z (right distributivity) *)
 Lemma tw_ring_distrib_r : forall x y z : Real,
   real_eq (real_mult (real_plus x y) z)
           (real_plus (real_mult x z) (real_mult y z)).
 Proof.
   intros x y z. destruct x as [u Hu]. destruct y as [v Hv]. destruct z as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* x·y + (−y) == (x + (−1))·y *)
+(* x·y + (-y) == (x + (-1))·y *)
 Lemma tw_ring_sub_mult : forall x y : Real,
   real_eq (real_plus (real_mult x y) (real_opp y))
           (real_mult (real_plus x (real_opp real_one)) y).
 Proof.
   intros x y. destruct x as [u Hu]. destruct y as [v Hv].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* y + −(x·y) == (1 + −x)·y *)
+(* y + -(x·y) == (1 + -x)·y *)
 Lemma tw_ring_sub_mult_l : forall x y : Real,
   real_eq (real_plus y (real_opp (real_mult x y)))
           (real_mult (real_plus real_one (real_opp x)) y).
 Proof.
   intros x y. destruct x as [u Hu]. destruct y as [v Hv].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* (1+e) + (−1) == e *)
+(* (1+e) + (-1) == e *)
 Lemma tw_ring_one_eps_minus : forall e : Real,
   real_eq (real_plus (real_plus real_one e) (real_opp real_one)) e.
 Proof.
   intros e. destruct e as [v Hv].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* T₂·L == 2Δ·(L·invL) + L，其中 T₂ = 2Δ·invL + 1（翻转链换形） *)
+(* T2·L == 2Delta·(L·invL) + L where T2 = 2Delta·invL + 1 (re-shape of the flip chain) *)
 Lemma tw_ring_t2 : forall d l il : Real,
   real_eq (real_mult l (real_plus (real_mult (real_plus d d) il) real_one))
           (real_plus (real_mult (real_plus d d) (real_mult l il)) l).
 Proof.
   intros d l il. destruct d as [u Hu]. destruct l as [v Hv]. destruct il as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* (2Δ + L)·invT == 2Δ·invT + L·invT *)
+(* (2Delta + L)·invT == 2Delta·invT + L·invT *)
 Lemma tw_ring_ddl : forall d l it : Real,
   real_eq (real_mult (real_plus (real_plus d d) l) it)
           (real_plus (real_mult (real_plus d d) it) (real_mult l it)).
 Proof.
   intros d l it. destruct d as [u Hu]. destruct l as [v Hv]. destruct it as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* u + −(2u) == −u（u = Δ/T，2u = EF） *)
+(* u + -(2u) == -u (u = Delta/T, 2u = EF) *)
 Lemma tw_ring_u_plus_negEF : forall d it : Real,
   real_eq (real_plus (real_mult d it)
                      (real_opp (real_mult (real_plus d d) it)))
           (real_opp (real_mult d it)).
 Proof.
   intros d it. destruct d as [u Hu]. destruct it as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* −u + 2u == u *)
+(* -u + 2u == u *)
 Lemma tw_ring_negu_plus_EF : forall d it : Real,
   real_eq (real_plus (real_opp (real_mult d it))
                      (real_mult (real_plus d d) it))
           (real_mult d it).
 Proof.
   intros d it. destruct d as [u Hu]. destruct it as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* x == (x+x) + (−x)（x+x ~ 0 时归零链用） *)
+(* x == (x+x) + (-x) (for the zeroing chain when x+x ~ 0) *)
 Lemma tw_ring_self_minus : forall x : Real,
   real_eq x (real_plus (real_plus x x) (real_opp x)).
 Proof.
   intros x. destruct x as [u Hu].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* (x+x) 换形：x + x == 2·x 的右分配形态（配 inv_pos_correct(1+1) 用） *)
+(* Re-shape of (x+x): the right-distributivity form of x + x == 2·x (paired with inv_pos_correct(1+1)) *)
 Lemma tw_ring_two_split : forall x h : Real,
   real_eq (real_plus (real_mult x h) (real_mult x h))
           (real_mult x (real_mult (real_plus real_one real_one) h)).
 Proof.
   intros x h. destruct x as [u Hu]. destruct h as [v Hv].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* x + −(−x) == x + x *)
+(* x + -(-x) == x + x *)
 Lemma tw_ring_xopp_x : forall x : Real,
   real_eq (real_plus x (real_opp (real_opp x))) (real_plus x x).
 Proof.
   intros x. destruct x as [u Hu].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* −x·h == −(x·h) *)
+(* -x·h == -(x·h) *)
 Lemma tw_ring_opp_mult : forall x h : Real,
   real_eq (real_mult (real_opp x) h) (real_opp (real_mult x h)).
 Proof.
   intros x h. destruct x as [u Hu]. destruct h as [v Hv].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* −x + x == 0 *)
+(* -x + x == 0 *)
 Lemma tw_ring_opp_plus : forall x : Real,
   real_eq (real_plus (real_opp x) x) real_zero.
 Proof.
   intros x. destruct x as [u Hu].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
 (* ============================================================ *)
-(* 2. Q 层助手：QltT 的构造/传输与 Qmin 事实                    *)
-(*    QltT x y == Id (Qlt_bool x y) true（非集合体，不可 setoid）*)
-(*    ⟹ 一律经 Qcompare = Lt 通道构造，再 Qeq 传输。            *)
+(* 2. Q-layer helpers: construction/transport for QltT and Qmin facts *)
+(* QltT x y == Id (Qlt_bool x y) true (not a setoid; no setoid rewriting) *)
+(* hence always construct through the Qcompare = Lt route, then transport along Qeq. *)
 (* ============================================================ *)
 
-(* Qcompare = Lt ⟹ QltT（unfold 后改写 match 判别式） *)
+(* Qcompare = Lt implies QltT (unfold, then rewrite the match discriminant) *)
 Lemma tw_QltT_from_Qcompare : forall a b : Q, Qcompare a b = Lt -> QltT a b.
 Proof.
   intros a b H. unfold QltT, Qlt_bool. rewrite H. reflexivity.
 Qed.
 
-(* QltT a b 且 b == c ⟹ QltT a c *)
+(* QltT a b and b == c imply QltT a c *)
 Lemma tw_QltT_transport : forall a b c : Q,
   QltT a b -> b == c -> QltT a c.
 Proof.
@@ -262,55 +267,59 @@ Proof.
   exact Hcmp.
 Qed.
 
-(* Qmin 事实（GenericMinMax 经 Qminmax.Q 实例化） *)
-Lemma tw_Q_min_l : forall e1 e2 : Q, e1 <= e2 -> Qmin e1 e2 == e1.
+(* Qmin facts (GenericMinMax instantiated via Qminmax.Q) *)
+Lemma tw_Q_min_l : forall e1 e2 : Q, e1 <= e2 -> QeqT (Qmin e1 e2) e1.
 Proof.
   intros e1 e2 H.
+  apply qeq_imp_qeqT.
   apply Q.min_l.
   exact H.
 Qed.
 
-Lemma tw_Q_min_r : forall e1 e2 : Q, e2 <= e1 -> Qmin e1 e2 == e2.
+Lemma tw_Q_min_r : forall e1 e2 : Q, e2 <= e1 -> QeqT (Qmin e1 e2) e2.
 Proof.
   intros e1 e2 H.
+  apply qeq_imp_qeqT.
   apply Q.min_r.
   exact H.
 Qed.
 
-Lemma tw_Q_le_min_l : forall e1 e2 : Q, Qle (Qmin e1 e2) e1.
+Lemma tw_Q_le_min_l : forall e1 e2 : Q, QleT' (Qmin e1 e2) e1.
 Proof.
   intros e1 e2.
+  apply Qle_to_QleT'.
   destruct (Qlt_le_dec e1 e2) as [H | H].
-  - rewrite (tw_Q_min_l e1 e2 (Qlt_le_weak _ _ H)).
+  - rewrite (qeqT_imp_qeq _ _ (tw_Q_min_l e1 e2 (Qlt_le_weak _ _ H))).
     apply Qle_refl.
-  - rewrite (tw_Q_min_r e1 e2 H).
+  - rewrite (qeqT_imp_qeq _ _ (tw_Q_min_r e1 e2 H)).
     exact H.
 Qed.
 
-Lemma tw_Q_le_min_r : forall e1 e2 : Q, Qle (Qmin e1 e2) e2.
+Lemma tw_Q_le_min_r : forall e1 e2 : Q, QleT' (Qmin e1 e2) e2.
 Proof.
   intros e1 e2.
+  apply Qle_to_QleT'.
   destruct (Qlt_le_dec e1 e2) as [H | H].
-  - rewrite (tw_Q_min_l e1 e2 (Qlt_le_weak _ _ H)).
+  - rewrite (qeqT_imp_qeq _ _ (tw_Q_min_l e1 e2 (Qlt_le_weak _ _ H))).
     apply Qlt_le_weak. exact H.
-  - rewrite (tw_Q_min_r e1 e2 H).
+  - rewrite (qeqT_imp_qeq _ _ (tw_Q_min_r e1 e2 H)).
     apply Qle_refl.
 Qed.
 
-(* 正的 Qmin：两见证皆正 ⟹ min 正 *)
+(* Positivity of Qmin: both witnesses positive implies the minimum positive *)
 Lemma tw_Q_pos_min : forall e1 e2 : Q,
   QltT 0 e1 -> QltT 0 e2 -> QltT 0 (Qmin e1 e2).
 Proof.
   intros e1 e2 He1 He2.
   apply tw_QltT_from_Qcompare.
   destruct (Qlt_le_dec e1 e2) as [H | H].
-  - rewrite (tw_Q_min_l e1 e2 (Qlt_le_weak _ _ H)).
+  - rewrite (qeqT_imp_qeq _ _ (tw_Q_min_l e1 e2 (Qlt_le_weak _ _ H))).
     apply Qlt_alt. apply QltT_to_Qlt. exact He1.
-  - rewrite (tw_Q_min_r e1 e2 H).
+  - rewrite (qeqT_imp_qeq _ _ (tw_Q_min_r e1 e2 H)).
     apply Qlt_alt. apply QltT_to_Qlt. exact He2.
 Qed.
 
-(* 折半：0 < e < 2y 形态 ⟹ e/2 < y（Q 层，经 field + Qlt_irrefl） *)
+(* Halving: from 0 < e < 2y conclude e/2 < y (Q layer, via field + Qlt_irrefl) *)
 Lemma tw_Q_half_lt : forall e y : Q, QltT e (y + y) -> QltT (e / 2) y.
 Proof.
   intros e y H.
@@ -329,15 +338,15 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 3. Real 层见证折半与 exp 恒等式                              *)
-(* 0 < y + y ⟹ 0 < y *)
+(* 3. Real-layer witness halving and exponential identities *)
+(* 0 < y + y implies 0 < y *)
 Lemma tw_lt_half : forall y : Real,
   real_lt real_zero (real_plus y y) -> real_lt real_zero y.
 Proof.
   intros y H. destruct H as [e [He [N HN]]].
   destruct y as [u Hu].
   exists (e / 2)%Q. split.
-  - (* 0 < e/2：反证 e/2 ≤ 0 ⟹ e ≤ 0 与 He 矛盾 *)
+  - (* 0 < e/2: by contradiction, e/2 <= 0 would give e <= 0, contradicting He *)
     destruct (Qlt_le_dec 0 (e / 2)) as [Hyes | Hno].
     + apply Qlt_to_QltT. exact Hyes.
     + exfalso.
@@ -346,10 +355,10 @@ Proof.
       assert (H3 : e / 2 + e / 2 == e) by field.
       assert (H4 : Qle e 0).
       { apply (Qle_trans e (e / 2 + e / 2) 0).
-        - apply qeq_le. apply Qeq_sym. exact H3.
+        - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qeq_sym. exact H3.
         - apply (Qle_trans (e / 2 + e / 2) (0 + 0) 0).
           + exact H2.
-          + apply qeq_le. ring. }
+          + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring. }
       exact (Qlt_irrefl 0 (Qlt_le_trans 0 e 0 (QltT_to_Qlt 0 e He) H4)).
   - exists N. intros n Hn.
     cbn [projT1 real_plus real_zero].
@@ -362,7 +371,7 @@ Proof.
     + ring.
 Qed.
 
-(* 0 < y + y ⟹ −y < 0 *)
+(* 0 < y + y implies -y < 0 *)
 Lemma tw_lt_half_opp : forall y : Real,
   real_lt real_zero (real_plus y y) -> real_lt (real_opp y) real_zero.
 Proof.
@@ -372,7 +381,7 @@ Proof.
   exact H.
 Qed.
 
-(* exp 单调的 le 版（real_le 的 Or 编码分解到 mono/wd） *)
+(* The le-version of exp monotonicity (the Or encoding of real_le split into mono/wd) *)
 Lemma tw_exp_mono_le : forall a b : Real,
   real_le a b -> real_le (cauchy_real_exp a) (cauchy_real_exp b).
 Proof.
@@ -381,7 +390,7 @@ Proof.
   - exact (inr (cauchy_real_exp_wd a b Heq)).
 Qed.
 
-(* e^{−E}·e^{E} == 1（exp_plus + wd + exp_zero 链） *)
+(* e^{-E}·e^{E} == 1 (exp_plus + wd + exp_zero chain) *)
 Lemma tw_exp_opp_prod : forall E : Real,
   real_eq (real_mult (cauchy_real_exp (real_opp E)) (cauchy_real_exp E))
           real_one.
@@ -400,15 +409,15 @@ Lemma tw_ring_zero_plus_one : forall o1 : Real,
   real_eq (real_plus real_zero o1) o1.
 Proof.
   intros o1. destruct o1 as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* (x + −1) + 1 == x *)
+(* (x + -1) + 1 == x *)
 Lemma tw_ring_add_one_back : forall x : Real,
   real_eq (real_plus (real_plus x (real_opp real_one)) real_one) x.
 Proof.
   intros x. destruct x as [u Hu].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
 (* 1·x == x *)
@@ -416,26 +425,26 @@ Lemma tw_ring_mult_one_l : forall x : Real,
   real_eq (real_mult real_one x) x.
 Proof.
   intros x. destruct x as [u Hu].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* −x == −(1·x) *)
+(* -x == -(1·x) *)
 Lemma tw_eq_opp_mult_one : forall x : Real,
   real_eq (real_opp x) (real_opp (real_mult real_one x)).
 Proof.
   intros x. destruct x as [u Hu].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* x·(−1) == −x *)
+(* x·(-1) == -x *)
 Lemma tw_ring_mult_opp_one : forall x : Real,
   real_eq (real_mult x (real_opp real_one)) (real_opp x).
 Proof.
   intros x. destruct x as [u Hu].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 0 < E ⟹ 1 ≤ e^{E}（经 cauchy_real_exp_minus_one_pos） *)
+(* 0 < E implies 1 <= e^{E} (via cauchy_real_exp_minus_one_pos) *)
 Lemma tw_le_expE_one : forall E : Real,
   real_lt real_zero E -> real_le real_one (cauchy_real_exp E).
 Proof.
@@ -458,7 +467,7 @@ Proof.
   - apply tw_ring_zero_plus_one.
 Qed.
 
-(* 0 < E ⟹ e^{−E} ≤ 1（右乘 e^{−E} > 0 保序 + 乘积恒等） *)
+(* 0 < E implies e^{-E} <= 1 (order preservation under right multiplication by e^{-E} > 0, plus the product identity) *)
 Lemma tw_le_exp_oppE_one : forall E : Real,
   real_lt real_zero E ->
   real_le (cauchy_real_exp (real_opp E)) real_one.
@@ -486,7 +495,7 @@ Proof.
     + apply tw_exp_opp_prod.
 Qed.
 
-(* 0 < E ⟹ 1 + −e^{−E} ≤ e^{E} + −1 *)
+(* 0 < E implies 1 + -e^{-E} <= e^{E} + -1 *)
 Lemma tw_one_minus_exp_le : forall E : Real,
   real_lt real_zero E ->
   real_le (real_plus real_one (real_opp (cauchy_real_exp (real_opp E))))
@@ -499,7 +508,7 @@ Proof.
   assert (Halt : real_lt real_zero
                    (real_plus (cauchy_real_exp E) (real_opp real_one)))
     by exact (cauchy_real_exp_minus_one_pos E HE).
-  (* a := e^{−E} < 1（tw_lt_opp_l + exp 单调 + exp_zero + eq 传输） *)
+  (* a := e^{-E} < 1 (tw_lt_opp_l + exp monotonicity + exp_zero + eq transport) *)
   assert (Ha1 : real_lt (cauchy_real_exp (real_opp E)) real_one).
   { apply (real_lt_eq_lt (cauchy_real_exp (real_opp E))
              (cauchy_real_exp real_zero) real_one).
@@ -520,7 +529,7 @@ Proof.
     by exact (real_le_mult_compat real_one (cauchy_real_exp E)
                 (real_plus real_one (real_opp (cauchy_real_exp (real_opp E))))
                 Hc1 Hage).
-  (* b·(1−a) == b + −1：分配右 + 1·b ~ b + −(a·b) ~ b + −1 *)
+  (* b·(1-a) == b + -a·b: distribute on the right + 1·b ~ b + -(a·b) ~ b + -a·b *)
   assert (E2 : real_eq (real_mult (cauchy_real_exp E)
                                   (real_plus real_one
                                              (real_opp (cauchy_real_exp (real_opp E)))))
@@ -572,9 +581,9 @@ Proof.
   - exact E2.
 Qed.
 (* ============================================================ *)
-(* 4. 双侧绝对值引理：|x| ≤ c ⟸ x ≤ c ∧ −x ≤ c                  *)
-(*   四情形（lt/lt；eq/eq；lt/eq；eq/lt），eq 混合支用            *)
-(*   real_abs_neg_req / real_abs_nonneg_req 符号归零。           *)
+(* 4. Two-sided absolute value: |x| <= c follows from x <= c and -x <= c *)
+(* Four cases (lt/lt; eq/eq; lt/eq; eq/lt); the mixed eq branches normalize to zero via *)
+(* real_abs_neg_req / real_abs_nonneg_req. *)
 (* ============================================================ *)
 
 Lemma tw_abs_le : forall x c : Real,
@@ -582,7 +591,7 @@ Lemma tw_abs_le : forall x c : Real,
 Proof.
   intros x c H1 H2.
   destruct H1 as [Hlt1 | Heq1]; destruct H2 as [Hlt2 | Heq2].
-  - (* 双严格：见证 Qmin e1 e2；逐点按 u n 符号取分支 *)
+  - (* Both strict: take the witness Qmin e1 e2; branch pointwise on the sign of u n *)
     left.
     destruct Hlt1 as [e1 [He1 [N1 HN1]]].
     destruct Hlt2 as [e2 [He2 [N2 HN2]]].
@@ -604,18 +613,18 @@ Proof.
           by (apply Qabs_neg; apply Qlt_le_weak; exact Hneg).
         apply Qlt_to_QltT.
         apply (Qle_lt_trans (Qmin e1 e2) e2 (v n - Qabs (u n))).
-        -- apply tw_Q_le_min_r.
+        -- apply QleT'_to_Qle. apply tw_Q_le_min_r.
         -- assert (Hq : v n - Qabs (u n) == v n - - u n).
            { rewrite Habs. reflexivity. }
            rewrite Hq. exact Hb.
       * assert (Habs : Qabs (u n) == u n) by (apply Qabs_pos; exact Hpos).
         apply Qlt_to_QltT.
         apply (Qle_lt_trans (Qmin e1 e2) e1 (v n - Qabs (u n))).
-        -- apply tw_Q_le_min_l.
+        -- apply QleT'_to_Qle. apply tw_Q_le_min_l.
         -- assert (Hq : v n - Qabs (u n) == v n - u n).
            { rewrite Habs. reflexivity. }
            rewrite Hq. exact Ha.
-  - (* x < c ∧ −x == c ⟹ x < −x ⟹ x < 0 ⟹ |x| == −x == c *)
+  - (* x < c and -x == c imply x < -x, hence x < 0, hence |x| == -x == c *)
     assert (Hxox : real_lt x (real_opp x)).
     { exact (real_lt_eq_lt x c (real_opp x) Hlt1
                (real_eq_sym (real_opp x) c Heq2)). }
@@ -625,7 +634,7 @@ Proof.
       + apply tw_lt_half_opp. exact (real_lt_opp_plus x (real_opp x) Hxox). }
     exact (inr (real_eq_trans (real_abs x) (real_opp x) c
                   (real_abs_neg_req x Hx0) Heq2)).
-  - (* x == c ∧ −x < c ⟹ −x < x ⟹ 0 < x ⟹ |x| == x == c *)
+  - (* x == c and -x < c imply -x < x, hence 0 < x, hence |x| == x == c *)
     assert (Hox : real_lt (real_opp x) x).
     { exact (real_lt_eq_lt (real_opp x) c x Hlt2 (real_eq_sym x c Heq1)). }
     assert (Hx0 : real_lt real_zero x).
@@ -635,7 +644,7 @@ Proof.
       + exact (real_lt_opp_plus (real_opp x) x Hox).
       + apply tw_ring_xopp_x. }
     exact (inr (real_eq_trans (real_abs x) x c (real_abs_pos_req x Hx0) Heq1)).
-  - (* x == c ∧ −x == c ⟹ x == −x ⟹ x == 0 ⟹ |x| == 0 == c *)
+  - (* x == c and -x == c imply x == -x, hence x == 0, hence |x| == 0 == c *)
     assert (Hxx : real_eq x (real_opp x)).
     { exact (real_eq_trans x c (real_opp x) Heq1 (real_eq_sym (real_opp x) c Heq2)). }
     pose (h2 := real_inv_pos (real_plus real_one real_one) real_two_pos).
@@ -687,7 +696,7 @@ Qed.
 
 (* ============================================================ *)
 
-(* (a·b)·(c·d) == (a·c)·(b·d)（四因子重排） *)
+(* (a·b)·(c·d) == (a·c)·(b·d) (four-factor rearrangement) *)
 Lemma tw_ring_abcd : forall a b c d : Real,
   real_eq (real_mult (real_mult a b) (real_mult c d))
           (real_mult (real_mult a c) (real_mult b d)).
@@ -695,26 +704,26 @@ Proof.
   intros a b c d.
   destruct a as [u1 Hu1]. destruct b as [u2 Hu2].
   destruct c as [v1 Hv1]. destruct d as [v2 Hv2].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* (a·b)·c == (a·c)·b（中因子换位） *)
+(* (a·b)·c == (a·c)·b (middle-factor swap) *)
 Lemma tw_ring_abc_acb : forall a b c : Real,
   real_eq (real_mult (real_mult a b) c) (real_mult (real_mult a c) b).
 Proof.
   intros a b c. destruct a as [u Hu]. destruct b as [v Hv]. destruct c as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* (−x) + (x + −y) == −y *)
+(* (-x) + (x + -y) == -y *)
 Lemma tw_ring_opp_xplus : forall x y : Real,
   real_eq (real_plus (real_opp x) (real_plus x (real_opp y))) (real_opp y).
 Proof.
   intros x y. destruct x as [u Hu]. destruct y as [v Hv].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. simpl. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 0 < c ⟹ x < x + c（见证 e、N 直传，逐点 ring） *)
+(* 0 < c implies x < x + c (witness e and N passed through; pointwise ring) *)
 Lemma tw_lt_plus_r_zero : forall x c : Real,
   real_lt real_zero c -> real_lt x (real_plus x c).
 Proof.
@@ -730,7 +739,7 @@ Proof.
     rewrite Hz. exact Hq.
 Qed.
 
-(* a ≤ b ⟹ −b ≤ −a（lt 支经差正性 + x < x + c；eq 支 opp 传输） *)
+(* a <= b implies -b <= -a (the lt branch via difference positivity + x < x + c; the eq branch by opp transport) *)
 Lemma tw_le_opp_compat : forall a b : Real,
   real_le a b -> real_le (real_opp b) (real_opp a).
 Proof.
@@ -747,7 +756,7 @@ Proof.
              (RealSetoid.real_eq_opp_compat a b Heq)).
 Qed.
 
-(* 左乘保序：0 < c、a ≤ b ⟹ c·a ≤ c·b（副本 real_le_mult_compat） *)
+(* Left multiplication preserves order: 0 < c and a <= b imply c·a <= c·b (a copy of real_le_mult_compat) *)
 Lemma tw_le_mult_compat_l : forall a b c : Real,
   real_lt real_zero c -> real_le a b -> real_le (real_mult c a) (real_mult c b).
 Proof.
@@ -759,9 +768,9 @@ Proof.
     + apply (real_le_mult_compat a b c Hc Hab).
 Qed.
 
-(* 倒数唯一性：x > 0、x·y == 1 ⟹ inv x == y
-   链：inv x == inv x·1 == inv x·(x·y) == (inv x·x)·y
-       == (x·inv x)·y == 1·y == y *)
+(* Uniqueness of reciprocals: x > 0 and x·y == 1 imply
+inv x == y Chain: inv x == inv x·1 == inv x·(x·y)
+== (inv x·x)·y == (x·inv x)·y == 1·y == y *)
 Lemma tw_inv_unique : forall (x y : Real) (Hx : real_lt real_zero x),
   real_eq (real_mult x y) real_one -> real_eq (real_inv_pos x Hx) y.
 Proof.
@@ -794,10 +803,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 6. list 求和序机器（泛型，Section 外）                        *)
+(* 6. Order machinery for list sums (generic, outside any Section) *)
 (* ============================================================ *)
 
-(* of_nat 非负 *)
+(* of_nat is nonnegative *)
 Lemma tw_of_nat_nonneg : forall k : nat, real_le real_zero (real_of_nat k).
 Proof.
   intro k. induction k as [| k IH].
@@ -815,7 +824,7 @@ Proof.
         -- exact IH.
 Qed.
 
-(* 非空表势正性 *)
+(* Nonempty lists have positive cardinality *)
 Lemma tw_list_len_pos : forall (X : Set) (l : list X),
   Not (Id l nil) -> real_lt real_zero (real_of_nat (length l)).
 Proof.
@@ -834,7 +843,7 @@ Proof.
     + apply real_eq_refl.
 Qed.
 
-(* 逐点正 ⟹ 非空和正 *)
+(* Pointwise positive implies the nonempty sum positive *)
 Lemma tw_sum_pos_nonempty : forall (X : Set) (f : X -> Real) (l : list X),
   (forall y : X, real_lt real_zero (f y)) -> Not (Id l nil) ->
   real_lt real_zero (real_list_sum X f l).
@@ -863,7 +872,7 @@ Proof.
       * apply real_eq_refl.
 Qed.
 
-(* 逐点 ≤ c ⟹ Σ f ≤ N·c（副本 sum_nonneg_le_const_aux） *)
+(* Pointwise <= c implies the sum <= N·c (a copy of sum_nonneg_le_const_aux) *)
 Lemma tw_sum_le_const : forall (X : Set) (f : X -> Real) (c : Real) (l : list X),
   (forall z : X, InT z l -> real_le (f z) c) ->
   real_le (real_list_sum X f l) (real_mult (real_of_nat (length l)) c).
@@ -899,7 +908,7 @@ Proof.
       * apply IH. intros z Hz. apply Hb. exact (InT_next z x rest Hz).
 Qed.
 
-(* 逐点 c ≤ f ⟹ N·c ≤ Σ f（下常数界，tw_sum_le_const 副本） *)
+(* Pointwise c <= f implies N·c <= the sum (lower constant bound, a copy of tw_sum_le_const) *)
 Lemma tw_const_le_sum : forall (X : Set) (f : X -> Real) (c : Real) (l : list X),
   (forall z : X, InT z l -> real_le c (f z)) ->
   real_le (real_mult (real_of_nat (length l)) c) (real_list_sum X f l).
@@ -933,12 +942,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 7. Section TempWindow：list 世界 + T→∞ 均匀极限主定理          *)
+(* 7. Section TempWindow: the list world and the T-to-infinity uniform-limit main theorem *)
 (* ============================================================ *)
 
 Section TempWindow.
 
-(* 世界：list 离散状态非空 + logits 双界（诚实接口，副本 AttnHardLimit） *)
+(* World: a nonempty list of discrete states + two-sided logit bounds (explicit premises, parallel to AttnHardLimit) *)
 Variable Tok : Set.
 Variable states : list Tok.
 Variable states_nonempty : Not (Id states nil).
@@ -948,13 +957,13 @@ Variable Delta_pos : real_lt real_zero Delta.
 Variable Hzz_lo : forall x : Tok, real_le (real_opp Delta) (zz x).
 Variable Hzz_hi : forall x : Tok, real_le (zz x) Delta.
 
-(* ---------- 7.1 温度化 softmax 分布与均匀分布 ---------- *)
+(* ---------- 7.1 The temperature softmax distribution and the uniform distribution ---------- *)
 
-(* 因子 e^{z(x)/T}（副本 factor_T 形态） *)
+(* The factor e^{z(x)/T} (the shape of factor_T) *)
 Definition tw_factor (T : Real) (Ht : real_lt real_zero T) (x : Tok) : Real :=
   cauchy_real_exp (real_mult (real_inv_pos T Ht) (zz x)).
 
-(* 配分函数 Z(T) = Σ states e^{z(x)/T} *)
+(* The partition function Z(T) = sum over states of e^{z(x)/T} *)
 Definition tw_ZT (T : Real) (Ht : real_lt real_zero T) : Real :=
   real_list_sum Tok (tw_factor T Ht) states.
 
@@ -966,7 +975,7 @@ Proof.
   - exact states_nonempty.
 Defined.
 
-(* N = |states| > 0（透明件：进 real_inv_pos 计算位） *)
+(* N = |states| > 0 (kept transparent: it enters the real_inv_pos computation) *)
 Definition tw_states_len_pos : real_lt real_zero (real_of_nat (length states)) :=
   tw_list_len_pos Tok states states_nonempty.
 
@@ -978,12 +987,12 @@ Definition tw_unif_dist : Real :=
 Definition tw_wT (T : Real) (Ht : real_lt real_zero T) (x : Tok) : Real :=
   real_mult (tw_factor T Ht x) (real_inv_pos (tw_ZT T Ht) (tw_ZT_pos T Ht)).
 
-(* TV(w_T, U) = Σ_x |w_T(x) − 1/N| *)
+(* TV(w_T, U) = sum_x |w_T(x) - 1/N| *)
 Definition tv_unif (T : Real) (Ht : real_lt real_zero T) : Real :=
   real_list_sum Tok
     (fun x => real_abs (real_minus_r (tw_wT T Ht x) tw_unif_dist)) states.
 
-(* 规范指数：u = Δ/T、u2 = 2Δ/T 与四个 exp 值 *)
+(* Normalized exponents: u = Delta/T, u2 = 2Delta/T, and the four exponential values *)
 Definition tw_u (T : Real) (Ht : real_lt real_zero T) : Real :=
   real_mult (real_inv_pos T Ht) Delta.
 Definition tw_u2 (T : Real) (Ht : real_lt real_zero T) : Real :=
@@ -997,7 +1006,7 @@ Definition tw_E2 (T : Real) (Ht : real_lt real_zero T) : Real :=
 Definition tw_E2L (T : Real) (Ht : real_lt real_zero T) : Real :=
   cauchy_real_exp (real_opp (tw_u2 T Ht)).
 
-(* ---------- 7.2 正性与指数恒等式 ---------- *)
+(* ---------- 7.2 Positivity and exponential identities ---------- *)
 
 Lemma tw_u2_pos : forall T Ht, real_lt real_zero (tw_u2 T Ht).
 Proof.
@@ -1014,7 +1023,7 @@ Proof.
   - apply real_inv_pos_pos.
 Qed.
 
-(* u + u == u2：invT·Δ + invT·Δ == (Δ+Δ)·invT *)
+(* u + u == u2: invT·Delta + invT·Delta == (Delta+Delta)·invT *)
 Lemma tw_uu_eq_u2 : forall T Ht,
   real_eq (real_plus (tw_u T Ht) (tw_u T Ht)) (tw_u2 T Ht).
 Proof.
@@ -1046,7 +1055,7 @@ Proof.
   - apply cauchy_real_exp_wd. exact (tw_uu_eq_u2 T Ht).
 Qed.
 
-(* e^{−u}·e^{−u} == e^{−u2} *)
+(* e^{-u}·e^{-u} == e^{-u2} *)
 Lemma tw_EL_EL_eq_E2L : forall T Ht,
   real_eq (real_mult (tw_EL T Ht) (tw_EL T Ht)) (tw_E2L T Ht).
 Proof.
@@ -1068,7 +1077,7 @@ Proof.
       exact (tw_uu_eq_u2 T Ht).
 Qed.
 
-(* ---------- 7.3 逐点 exp 夹逼 ---------- *)
+(* ---------- 7.3 Pointwise exponential squeeze ---------- *)
 
 Lemma tw_EL_le_factor : forall (T : Real) (Ht : real_lt real_zero T) (x : Tok),
   real_le (tw_EL T Ht) (tw_factor T Ht x).
@@ -1113,7 +1122,7 @@ Proof.
                (real_mult_comm Delta (real_inv_pos T Ht))).
 Qed.
 
-(* ---------- 7.4 配分函数双侧界与 inv 三明治 ---------- *)
+(* ---------- 7.4 Two-sided bounds on the partition function and the inv sandwich ---------- *)
 
 Lemma tw_ZT_ge_NEL : forall T Ht,
   real_le (real_mult (real_of_nat (length states)) (tw_EL T Ht)) (tw_ZT T Ht).
@@ -1136,7 +1145,7 @@ Proof.
   apply tw_factor_le_EU.
 Qed.
 
-(* inv Z ≤ invN·e^{Δ/T}：Z ≥ N·e^{−Δ/T} 反单调 + inv 唯一性 *)
+(* inv Z <= invN·e^{Delta/T}: from Z >= N·e^{-Delta/T} by order reversal + uniqueness of inverses *)
 Lemma tw_invZ_le_EUinvN : forall T Ht,
   real_le (real_inv_pos (tw_ZT T Ht) (tw_ZT_pos T Ht))
           (real_mult (real_inv_pos (real_of_nat (length states))
@@ -1197,7 +1206,7 @@ Proof.
            Hinv Hid).
 Qed.
 
-(* invN·e^{−Δ/T} ≤ inv Z：Z ≤ N·e^{Δ/T} 反单调 + inv 唯一性 *)
+(* invN·e^{-Delta/T} <= inv Z: from Z <= N·e^{Delta/T} by order reversal + uniqueness of inverses *)
 Lemma tw_ELinvN_le_invZ : forall T Ht,
   real_le (real_mult (real_inv_pos (real_of_nat (length states))
                        tw_states_len_pos) (tw_EL T Ht))
@@ -1261,9 +1270,9 @@ Proof.
            Hinv Hid).
 Qed.
 
-(* ---------- 7.5 逐点 w 界与逐点绝对值界 ---------- *)
+(* ---------- 7.5 Pointwise w bounds and pointwise absolute-value bounds ---------- *)
 
-(* w_T(x) ≤ e^{2Δ/T}·(1/N) *)
+(* w_T(x) <= e^{2Delta/T}·(1/N) *)
 Lemma tw_wT_le_E2invN : forall (T : Real) (Ht : real_lt real_zero T) (x : Tok),
   real_le (tw_wT T Ht x)
           (real_mult (tw_E2 T Ht)
@@ -1336,7 +1345,7 @@ Proof.
   - exact (RealSetoid.real_eq_le _ _ Hid).
 Qed.
 
-(* e^{−2Δ/T}·(1/N) ≤ w_T(x) *)
+(* e^{-2Delta/T}·(1/N) <= w_T(x) *)
 Lemma tw_E2LinvN_le_wT : forall (T : Real) (Ht : real_lt real_zero T) (x : Tok),
   real_le (real_mult (tw_E2L T Ht)
              (real_inv_pos (real_of_nat (length states)) tw_states_len_pos))
@@ -1427,10 +1436,10 @@ Proof.
   - exact H3.
 Qed.
 
-(* 逐点绝对值界：|w_T(x) − 1/N| ≤ (e^{2Δ/T} − 1)/N
-   tw_abs_le 完成：上支 w−1/N ≤ (E2−1)/N（tw_ring_sub_mult 换形）；
-   下支 1/N−w ≤ (1−e^{−2Δ/T})/N ≤ (E2−1)/N
-   （tw_ring_sub_mult_l + tw_one_minus_exp_le） *)
+(* Pointwise absolute-value bound: |w_T(x) - 1/N| <= (e^{2Delta/T} - 1)/N
+tw_abs_le completes: the upper branch w - 1/N <= (E2-1)/N (re-shaped
+by tw_ring_sub_mult); the lower branch 1/N - w <= (1 - e^{-2Delta/T})/N
+<= (E2-1)/N (tw_ring_sub_mult_l + tw_one_minus_exp_le) *)
 Lemma tw_h_le : forall (T : Real) (Ht : real_lt real_zero T) (x : Tok),
   real_le (real_abs (real_minus_r (tw_wT T Ht x) tw_unif_dist))
           (real_mult (real_plus (tw_E2 T Ht) (real_opp real_one))
@@ -1495,7 +1504,7 @@ Proof.
         -- apply real_plus_comm.
 Qed.
 
-(* ---------- 7.6 求和完成：tv_unif ≤ e^{2Δ/T} − 1 ---------- *)
+(* ---------- 7.6 Summation complete: tv_unif <= e^{2Delta/T} - 1 ---------- *)
 
 Lemma tv_unif_le : forall T Ht,
   real_le (tv_unif T Ht) (real_plus (tw_E2 T Ht) (real_opp real_one)).
@@ -1585,10 +1594,10 @@ Proof.
   - exact Hmid.
 Qed.
 
-(* ---------- 7.7 主定理：量词翻转 ---------- *)
+(* ---------- 7.7 The main theorem: quantifier flip ---------- *)
 
-(*   T₂ := 2Δ·inv(cw_log(1+eps)) + 1 > 0；
-     ⟹ tv_unif ≤ e^{2Δ/T} − 1 ≤ (1+eps) − 1 = eps。 *)
+(* T2 := 2Delta·inv(cw_log(1+eps)) + 1 > 0; then tv_unif
+<= e^{2Delta/T} - 1 <= (1+eps) - 1 = eps. *)
 Theorem temp_window_T_infty :
   forall eps : Real, real_lt real_zero eps ->
   sigT (fun T2 => And (real_lt real_zero T2)
@@ -1629,7 +1638,7 @@ Proof.
     by (apply (real_mult_pos_compat twoD invL); [exact H2D | exact HinvL]).
   exists (real_plus (real_mult twoD invL) real_one).
   split.
-  - (* T₂ = 2Δ·invL + 1 > 0：0 < 1 ≤ T₂ *)
+  - (* T2 = 2Delta·invL + 1 > 0: 0 < 1 <= T2 *)
     apply (real_lt_le_trans real_zero real_one
              (real_plus (real_mult twoD invL) real_one) real_lt_zero_one).
     apply (tw_le_eq_l (real_plus real_zero real_one)
@@ -1642,7 +1651,7 @@ Proof.
       * apply real_eq_sym. apply real_plus_zero.
       * apply real_plus_comm.
   - intros T Ht HT2T.
-    (* T·L 与 (2Δ+L) 的竞争：T₂·L == 2Δ + L *)
+    (* The race between T·L and (2Delta+L): T2·L == 2Delta + L *)
     assert (Ha : real_lt (real_mult (real_plus (real_mult twoD invL) real_one) L)
                    (real_mult T L))
       by exact (real_mult_lt_compat
@@ -1694,7 +1703,7 @@ Proof.
       by exact (real_lt_eq_lt (real_mult (real_plus twoD L)
                                    (real_inv_pos T Ht))
                   (real_mult (real_mult T L) (real_inv_pos T Ht)) L Hd He).
-    (* (2Δ+L)·invT == 2Δ/T + L/T，且 L/T > 0 ⟹ 2Δ/T < L *)
+    (* (2Delta+L)·invT == 2Delta/T + L/T, and L/T > 0 implies 2Delta/T < L *)
     assert (HddT : real_eq (real_mult (real_plus twoD L) (real_inv_pos T Ht))
                              (real_plus (tw_u2 T Ht)
                                 (real_mult L (real_inv_pos T Ht))))
@@ -1713,12 +1722,12 @@ Proof.
                (real_plus (tw_u2 T Ht) (real_mult L (real_inv_pos T Ht))) L).
       - apply tw_lt_plus_r_zero. exact HLiT.
       - exact Hh. }
-    (* e^{2Δ/T} < e^L == 1 + eps *)
+    (* e^{2Delta/T} < e^L == 1 + eps *)
     assert (Hj : real_lt (tw_E2 T Ht) U)
       by exact (real_lt_eq_lt (tw_E2 T Ht) (cauchy_real_exp L) U
                   (cauchy_real_exp_mono (tw_u2 T Ht) L Hi)
                   (cw_log_exp_right U HUpos)).
-    (* 完成：tv ≤ E2 − 1 ≤ U − 1 == eps *)
+    (* Completion: tv <= E2 - 1 <= U - 1 == eps *)
     apply (real_le_trans (tv_unif T Ht)
              (real_plus (tw_E2 T Ht) (real_opp real_one)) eps).
     + exact (tv_unif_le T Ht).

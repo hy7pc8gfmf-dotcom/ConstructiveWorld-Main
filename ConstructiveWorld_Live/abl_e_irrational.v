@@ -1,19 +1,33 @@
-(* 五字段指针｜使命：e（自然指数级数和 X = Σ_{k≤n} 1/k! 的极限）的无理性，
-   以可提取余项见证的构造性形式交付：对任意有理数 q = a/b，存在可计算指标 n
-   与正有理数 eps，使自 n 起的一切部分和与 q 的距离恒大于 eps（Set 层 sigT
-   语句，比较面全为布尔形）。机制＝Fourier 1815 论证的构造化：q 与第 n 部分
-   和之距的分子 W_n·b − a·F_n 为整数（显式 Z 见证，递归 W_{n+1} = (n+1)W_n+1），
-   对该整数的三分判定在每一分支给出显式 eps 与显式指标。配套语句：部分和序列
-   具显式模度的 Cauchy 性，以及自可计算指标起无部分和等于 q（布尔等式否定面）；
-   二者合取即级数极限（唯一）为无理数，不构造实数集。
-   依赖：仅 Stdlib（QArith／ZArith／Arith／Setoid／Lia／Extraction）。
-   对标行：L. Euler 1737（e 无理）；J. Fourier 1815（级数证明）；构造性表述
-   遵循库内 pi 与 ln2 无理性件的逃逸见证纪律（显式 sigT 证书）。
-   构造性注记：零公理零承认零经典逻辑；交付语句全信息性（Set 数据上的
-   sigT/prod 与布尔比较面）；Separate Extraction 检验 Obj.magic 计数 = 0，
-   每定理 Print Assumptions Closed。
-   编译配方：coqc -native-compiler no -q -Q . "" -Q <ConstructiveWorld_vo 树> ""。 *)
+(* ConstructiveWorld-Set -- constructive irrationality certificates for classical constants. *)
 
+(** * abl_e_irrational: irrationality of e with explicit computable apartness witnesses.
+
+    Mission.  The irrationality of [e], the limit of the partial sums of the
+      exponential series, delivered constructively: for every rational [q = a/b]
+      there are a computable index [n] and a positive rational [eps] such that
+      every partial sum from index [n] on stays at distance greater than [eps]
+      from [q], as a [Set]-level [sigT] statement with boolean comparison
+      faces.  The mechanism constructivizes the Fourier 1815 argument: the
+      numerator of the distance between [q] and the [n]-th partial sum reduces
+      to the integer [a * F_n - b * W_n], with [W_{n+1} = (n+1) * W_n + 1],
+      and its trichotomy yields an explicit [eps] and index in each branch.
+      Main statements: [eir_e_irrational], [eir_esum_cauchy_modulus].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [QArith.Qring],
+      [Arith.Arith], [ZArith.ZArith], [Setoid], [Lia], [Extraction].
+      Requires no other module of this development.
+
+    References.  This development, abl_e_irrational.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_e_irrational.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qring.
 From Stdlib Require Import Arith.Arith ZArith.ZArith Setoid Lia Extraction.
 

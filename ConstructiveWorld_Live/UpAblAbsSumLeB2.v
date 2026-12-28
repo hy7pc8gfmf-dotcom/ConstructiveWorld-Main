@@ -1,34 +1,32 @@
-(* ============================================================ UpAblAbsSumLeB2 —— 使命行：abs_sum_le 族余项闭合件（同时性反例与抽象折叠）
-(* 使命：本件形式化两余项的构造性闭合： *) (*   余项一＝全余量同时性反例——Q 层柯西证书：                            *)
-(*     X_n := q0 + 1/(n+1)（Y:=real_zero，e:=real_const q0，0<q0）。     *) (*     构造性给出六项：                                                 *)
-(*     ① real_eq X (Y+e)——real_eq 定义的见证构造（与柯西证书同构：      *) (*        阿基米德指标＋单位分数单调夹逼）；                            *)
-(*     ② real_le X (Y+e)——经 eq 支 inr 注入（le 在场）；                *)
-(*     ③ real_lt Y X——反向 strict 与②同时成立（共存反例本体）；          *)
-(*     ④ real_lt X (Y+e) 被精确排除——全余量紧致：余量被 eq 支占满，      *)
-(*        此见证下任何 le 证明必取 eq 支；                              *)
-(*     ⑤ real_lt (Y+2e) X 被精确排除——与倍率 2 不可共存引理一致：        *)
-(*        全余量见证下其前提不可达；                                    *)
-(*     ⑥ ②与③的共存合取（And=集合积）＝同时性语句。                    *)
-(*   余项二＝抽象折叠算子 sumL 的 B 形（list 折叠形的抽象接口版）：       *)
-(*     |Σ sumL f| ≤_B Σ sumL|f|（cons 步逐点核应用                      *)
-(*     real_abs_triangle_le_eps；加权沿用 uabS4_wlen 正性证书与         *)
-(*     real_le_closure_b 闭合）；＋real_list_sum 实例（接口可满足性/    *)
-(*     非空性）。SumOver 字段面到接口层 B 形的直接传输不可达，本件给出   *)
-(*     折叠接口相对形（有限和折叠），接口假设本体保持原状。             *)
-(* 依赖：CW_ConstructiveWorld_219、UpRealLeB、S08_RealMainlineDPO、      *)
-(*   UpAblAbsSumLeB（uabS4_le_add_r/uabS4_wlen/uabS4_wlen_pos/          *)
-(*   uabS4_cons_glue 直接应用）；stdlib List、QArith.Qring、Lia、Lqa。   *)
-(* 对标：mathlib abs_sum_le_sum_abs（和的绝对值三角不等式）；本件为     *)
-(*   Bishop 余量形 ≤_B 的构造性对应物。                                 *)
-(* 构造性注记：全部语句 Set 层值（real_le/real_lt/real_eq/real_le_b/    *)
-(*   QltT/And=集合积），语句面无裸命题；证明全构造（Or 逐支、sigT       *)
-(*   见证直接构造）；单位分数 1/(n+1) 的非负/正性以显式 Z 序引理链      *)
-(*   构造（正性见证 Pos2Z.pos_is_pos，不经一键算术自动战术）；全件      *)
-(*   Qed 闭合，文尾 Print Assumptions 预期全 Closed。                   *)
-(* 编译配方：Rocq 9.1 直调（COQLIB/ROCQLIB 钉 9.1 库根），
-   coqc -q -Q . "" <件名>.v，cpu_guard 分档执行。 *)
-   ============================================================*)
+(* ConstructiveWorld-Set — residual closure pieces of the abs_sum_le family (simultaneity counterexample and abstract fold). *)
 
+(** * UpAblAbsSumLeB2: full-margin simultaneity counterexample and the B-form bound of an abstract fold operator.
+
+    Mission.  Two residual closures of the abs_sum_le family: the full-margin
+      simultaneity counterexample carried by the Q-layer Cauchy certificate
+      [X_n := q0 + 1/(n+1)], with statements [uabS4b_full_margin_eq],
+      [uabS4b_full_margin_le], [uabS4b_full_margin_rev_lt],
+      [uabS4b_full_margin_tight], [uabS4b_full_margin_no_far],
+      [uabS4b_full_margin_coexist]; and the B-form bound of the abstract
+      fold [sumL], [uabS4b_slot_abs_sum_le_B] with [uabS4b_slot_list_le_B].
+
+    Dependencies.  Stdlib [List], [QArith.Qring], [Lia], [Lqa].  Requires
+      [S01_BaseRing] through [S15_TailFEPUp], [UpRealLeB], [UpAblAbsSumLeB]
+      of this development; the fold lemmas [uabS4_le_add_r], [uabS4_wlen],
+      [uabS4_wlen_pos], [uabS4_cons_glue] are applied from [UpAblAbsSumLeB],
+      the real-layer order lemmas from [S08_RealMainlineDPO].
+
+    References.  This development, UpAblAbsSumLeB2.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblAbsSumLeB2.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import Lia.
@@ -53,47 +51,47 @@ Require Import UpAblAbsSumLeB.
 
 
 
-(* ============================================================ *)
-(* §0 库内接口核对（Check 逐项对照真实签名）                              *)
-(* ============================================================ *)
+(* ==================== Section 0. Library interface audit (each Check against the real signature) ==================== *)
 
-Check real_lt.                    (* 类型为 sigT(eps, And(QltT, sigT(N,…)))：存在 eps 与 N 的逐 eps 界 *)
-Check real_eq.                    (* 逐 eps 全称 *)
-Check real_le.                    (* Or(lt, eq) 编码 *)
-Check real_le_b.                  (* Bishop 形 ≤ *)
-Check real_const_proj.            (* real_const 的逐点投影 *)
-Check real_plus_proj.             (* real_plus 的逐点投影 *)
-Check real_eq_of_zero_diff.       (* 由逐点差为零得 real_eq *)
+Check real_lt.                    (* the type is sigT(eps, And(QltT, sigT(N, ...))): an eps together with a per-eps bound N *)
+Check real_eq.                    (* universally quantified over each eps *)
+Check real_le.                    (* encoded as an Or of the strict branch and the equality branch *)
+Check real_le_b.                  (* the Bishop-form order *)
+Check real_const_proj.            (* the pointwise projection of real_const *)
+Check real_plus_proj.             (* the pointwise projection of real_plus *)
+Check real_eq_of_zero_diff.       (* real_eq obtained from a pointwise zero difference *)
 Check QltT_to_Qlt. Check Qlt_to_QltT.
 Check Qlt_alt. Check Qle_alt.
-Check q_abs_lt_two_sided.         (* Q 层双侧绝对值不等式 *)
-Check NatLe_lift. Check NatLe_drop. (* nat ≤ 与 NatLe 往返 *)
-Check real_abs_triangle_le_eps.   (* 两点核逐 eps *)
-Check real_le_closure_b.          (* 带加权正性证书 D 的 B 形闭合 *)
+Check q_abs_lt_two_sided.         (* the two-sided absolute-value bound at the Q layer *)
+Check NatLe_lift. Check NatLe_drop. (* round trips between the nat order and NatLe *)
+Check real_abs_triangle_le_eps.   (* the per-eps triangle bound for a two-point difference *)
+Check real_le_closure_b.          (* the B-form closure with an explicit weight-positivity certificate D *)
 Check real_abs_zero_req.
-Check real_list_sum.              (* list 折叠（X 全称） *)
+Check real_list_sum.              (* the list fold, quantified over X *)
 Check uabS4_le_add_r. Check uabS4_wlen. Check uabS4_wlen_pos. Check uabS4_cons_glue.
 Check real_eq_refl. Check real_eq_sym. Check real_mult_comm. Check real_mult_one.
 Check RealSetoid.real_le_id_l. Check RealSetoid.real_le_id_r.
 Check RealSetoid.real_eq_le. Check RealSetoid.real_eq_abs_compat.
 
-(* ============================================================ *)
-(* §1 余项一：Q 层柯西证书＋全余量同时性反例                               *)
-(* ============================================================ *)
+(* ==================== Section 1. Residual one: the Q-layer Cauchy certificate and the full-margin simultaneity counterexample ==================== *)
 
-(* A.0 单位分数族 1/(n+1)：Q 层非负性＋单调性＋阿基米德性质（柯西证书核心） *)
+(* A.0 The unit-fraction family 1/(n+1): nonnegativity, monotonicity and
+   the archimedean property at the Q layer (the core of the Cauchy
+   certificate). *)
 Lemma uabS4b_null_nonneg : forall n : nat, Qle 0 (1#(Pos.of_succ_nat n)).
 Proof.
   intros n. unfold Qle. cbn [Qnum Qden].
-  (* Z 层化：Qle 展开为 (0 * Z.pos (Pos.of_succ_nat n) <= 1 * 1)%Z，     *)
-  (* 两乘积显式归约后由 Z.lt_le_incl+Pos2Z.pos_is_pos 取正性见证        *)
+  (* at the Z layer the unfolded Qle reads (0 * Z.pos (Pos.of_succ_nat n) <= 1 * 1)%Z; *)
+  (* after both products normalize, Z.lt_le_incl transports the positivity witness     *)
+  (* Pos2Z.pos_is_pos into the required bound. *)
   rewrite Z.mul_0_l, Z.mul_1_r.
   apply Z.lt_le_incl. apply Pos2Z.pos_is_pos.
 Qed.
 
-(* 正指标 Z 桥接（归纳）：Pos.of_succ_nat 的单调性与加一恒等式。
-   （注：本库环境中 zify 对 Z.of_nat (Nat.succ n) 不适用，故走
-   显式归纳＋Nat2Z/Pos2Z 桥接，不依赖该路径。） *)
+(* Z-level bridge for positive indices, by induction: monotonicity of
+   Pos.of_succ_nat and the add-one identity.  In this setting zify does
+   not apply to Z.of_nat (Nat.succ n), so the proof goes through explicit
+   induction with the Nat2Z/Pos2Z bridges and does not rely on that path. *)
 Lemma uabS4b_pos_le : forall m k : nat, (k <= m)%nat ->
   Z.le (Z.pos (Pos.of_succ_nat k)) (Z.pos (Pos.of_succ_nat m)).
 Proof.
@@ -115,8 +113,8 @@ Qed.
 Lemma uabS4b_null_pos : forall n : nat, Qlt 0 (1#(Pos.of_succ_nat n)).
 Proof.
   intros n. unfold Qlt. cbn [Qnum Qden].
-  (* Z 层化：Qlt 展开为 (0 * Z.pos (Pos.of_succ_nat n) < 1 * 1)%Z，      *)
-  (* 两乘积显式归约后由正性见证 Pos2Z.pos_is_pos 直接闭合               *)
+  (* at the Z layer the unfolded Qlt reads (0 * Z.pos (Pos.of_succ_nat n) < 1 * 1)%Z; *)
+  (* after both products normalize, the positivity witness Pos2Z.pos_is_pos closes it. *)
   rewrite Z.mul_0_l, Z.mul_1_r.
   apply Pos2Z.pos_is_pos.
 Qed.
@@ -128,7 +126,8 @@ Proof.
   exact (uabS4b_pos_le m k Hk).
 Qed.
 
-(* 阿基米德指标：N(q) := Z.to_nat(Qnum q)+Z.to_nat(QDen q)，使 1/(N+1) < q *)
+(* the archimedean index: N(q) := Z.to_nat (Qnum q) + Z.to_nat (QDen q),
+   large enough that 1/(N+1) < q *)
 Definition uabS4b_arch_N (q : Q) : nat :=
   Z.to_nat (Qnum q) + Z.to_nat (QDen q).
 
@@ -156,7 +155,9 @@ Proof.
   lia.
 Qed.
 
-(* A.1 反例实数 X：X_n := q0 + 1/(n+1)，柯西证书直接构造（存在 N 后逐点夹逼） *)
+(* A.1 The counterexample real X: X_n := q0 + 1/(n+1), with the Cauchy
+   certificate constructed directly (choose the bound N, then squeeze
+   pointwise) *)
 Definition uabS4b_Xseq (q0 : Q) : nat -> Q :=
   fun n => (q0 + (1#(Pos.of_succ_nat n)))%Q.
 
@@ -177,11 +178,10 @@ Proof.
     by (apply uabS4b_null_mono; exact Hn').
   assert (Hm0 : Qle 0 (1#(Pos.of_succ_nat m))) by apply uabS4b_null_nonneg.
   assert (Hn0 : Qle 0 (1#(Pos.of_succ_nat n))) by apply uabS4b_null_nonneg.
-  apply Qlt_to_QltT.
   unfold uabS4b_Xseq.
-  apply (q_abs_lt_two_sided _ eps (QltT_to_Qlt 0 eps Heps)).
-  - lra.
-  - lra.
+  apply (q_abs_lt_two_sided _ eps Heps).
+  - apply Qlt_to_QltT. lra.
+  - apply Qlt_to_QltT. lra.
 Qed.
 
 Definition uabS4b_X (q0 : Q) : Real :=
@@ -191,24 +191,27 @@ Lemma uabS4b_X_proj : forall (q0 : Q) (n : nat),
   projT1 (uabS4b_X q0) n == uabS4b_Xseq q0 n.
 Proof. intros q0 n. reflexivity. Qed.
 
-(* Y+e 逐点值（0+q0；重写桥接用 Qeq_refl 收束，不依赖环判） *)
+(* the pointwise value of Y+e (0+q0; the rewriting bridge closes by
+   Qeq_refl, with no appeal to a ring decision procedure) *)
 Lemma uabS4b_Ye_proj : forall (q0 : Q) (n : nat),
   projT1 (real_plus real_zero (real_const q0)) n == (0 + q0)%Q.
 Proof.
   intros q0 n.
   assert (Hp : projT1 (real_plus real_zero (real_const q0)) n
                == projT1 real_zero n + projT1 (real_const q0) n)
-    by apply real_plus_proj.
+    by (apply qeqT_imp_qeq; apply real_plus_proj).
   rewrite Hp.
   assert (Hz : projT1 real_zero n == 0) by apply Qeq_refl.
   rewrite Hz.
-  rewrite (real_const_proj q0 n).
+  rewrite (qeqT_imp_qeq _ _ (real_const_proj q0 n)).
   apply Qeq_refl.
 Qed.
 
-(* A.2 ① eq 支真相等在场：real_eq X (Y+e)——X 与 Y+e 非逐点相等
-   （差 1/(n+1) → 0），故走 real_eq 定义的见证构造（与 A.1 柯西证书
-   同构：阿基米德指标＋单位分数单调夹逼），非 real_eq_of_zero_diff。 *)
+(* A.2 (i) the equality branch holds as true equality: real_eq X (Y+e).
+   X and Y+e are not pointwise equal (their difference 1/(n+1) tends to 0),
+   so the proof uses the witness construction of the real_eq definition
+   (isomorphic to the A.1 Cauchy certificate: the archimedean index plus
+   monotone unit-fraction squeezing), not real_eq_of_zero_diff. *)
 Theorem uabS4b_full_margin_eq : forall q0 : Q, QltT 0 q0 ->
   real_eq (uabS4b_X q0) (real_plus real_zero (real_const q0)).
 Proof.
@@ -222,15 +225,16 @@ Proof.
   assert (Hm1 : Qle (1#(Pos.of_succ_nat n)) (1#(Pos.of_succ_nat (uabS4b_arch_N eps))))
     by (apply uabS4b_null_mono; exact Hn').
   assert (Hm0 : Qle 0 (1#(Pos.of_succ_nat n))) by apply uabS4b_null_nonneg.
-  apply Qlt_to_QltT.
-  rewrite (uabS4b_X_proj q0 n). rewrite (uabS4b_Ye_proj q0 n).
+  unfold uabS4b_X, real_plus, real_zero, real_const.
+  cbn [projT1].
   unfold uabS4b_Xseq.
-  apply (q_abs_lt_two_sided _ eps (QltT_to_Qlt 0 eps Heps)).
-  - lra.
-  - lra.
+  apply (q_abs_lt_two_sided _ eps Heps).
+  - apply Qlt_to_QltT. lra.
+  - apply Qlt_to_QltT. lra.
 Qed.
 
-(* A.3 ② le 在场（eq 支 inr 注入）：real_le X (Y+e) *)
+(* A.3 (ii) the order holds through its equality branch (inr injection):
+   real_le X (Y+e) *)
 Theorem uabS4b_full_margin_le : forall q0 : Q, QltT 0 q0 ->
   real_le (uabS4b_X q0) (real_plus real_zero (real_const q0)).
 Proof.
@@ -238,7 +242,8 @@ Proof.
   apply uabS4b_full_margin_eq. exact Hq0.
 Qed.
 
-(* A.4 ③ 反向 strict 在场：real_lt real_zero X（见证 eps:=q0，N:=0） *)
+(* A.4 (iii) the reverse strict order holds: real_lt real_zero X
+   (witnesses eps := q0, N := 0) *)
 Theorem uabS4b_full_margin_rev_lt : forall q0 : Q, QltT 0 q0 ->
   real_lt real_zero (uabS4b_X q0).
 Proof.
@@ -253,8 +258,10 @@ Proof.
     lra.
 Qed.
 
-(* A.5 ④ 全余量紧致：real_lt X (Y+e) 被精确排除
-   （余量被 eq 支占满——本见证下 le 的证明必取 eq 支，lt 支不可用） *)
+(* A.5 (iv) full-margin tightness: real_lt X (Y+e) is exactly excluded.
+   The margin is fully consumed by the equality branch: under this witness
+   every proof of the order must take the equality branch, and the strict
+   branch is unavailable. *)
 Theorem uabS4b_full_margin_tight : forall q0 : Q, QltT 0 q0 ->
   real_lt (uabS4b_X q0) (real_plus real_zero (real_const q0)) -> Empty_set.
 Proof.
@@ -269,9 +276,11 @@ Proof.
     by (apply QltT_to_Qlt; exact (Hall (N + uabS4b_arch_N q0)%nat HN)).
   assert (HV1 : projT1 (real_plus real_zero (real_const q0)) (N + uabS4b_arch_N q0)%nat
                 == (0 + q0)%Q).
-  { rewrite real_plus_proj.
+  { rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_zero (real_const q0)
+                                  (N + uabS4b_arch_N q0)%nat)).
     assert (Hz : projT1 real_zero (N + uabS4b_arch_N q0)%nat == 0) by apply Qeq_refl.
-    rewrite Hz. rewrite (real_const_proj q0 (N + uabS4b_arch_N q0)%nat).
+    rewrite Hz.
+    rewrite (qeqT_imp_qeq _ _ (real_const_proj q0 (N + uabS4b_arch_N q0)%nat)).
     apply Qeq_refl. }
   assert (HV2 : projT1 (uabS4b_X q0) (N + uabS4b_arch_N q0)%nat
                 == (q0 + (1#(Pos.of_succ_nat (N + uabS4b_arch_N q0)%nat)))%Q)
@@ -282,8 +291,10 @@ Proof.
   lra.
 Qed.
 
-(* A.6 ⑤ 倍率 2 前提不可达：real_lt (Y+2e) X 被精确排除
-   （与 uabS4_lt_double_margin_le_half_contr（倍率 2 不可共存引理）一致：全余量见证下乘 2 余量越界） *)
+(* A.6 (v) the doubled-margin premise is unreachable: real_lt (Y+2e) X is
+   exactly excluded, matching uabS4_lt_double_margin_le_half_contr (the
+   incompatibility lemma for the factor 2): under the full-margin witness,
+   doubling the margin overshoots the bound. *)
 Theorem uabS4b_full_margin_no_far : forall q0 : Q, QltT 0 q0 ->
   real_lt (real_plus real_zero (real_plus (real_const q0) (real_const q0)))
           (uabS4b_X q0) -> Empty_set.
@@ -306,14 +317,17 @@ Proof.
   assert (HV2 : projT1 (real_plus real_zero (real_plus (real_const q0) (real_const q0)))
                        (N + uabS4b_arch_N q0)%nat
                 == (0 + (q0 + q0))%Q).
-  { rewrite real_plus_proj.
+  { rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_zero
+                                  (real_plus (real_const q0) (real_const q0))
+                                  (N + uabS4b_arch_N q0)%nat)).
     assert (Hz : projT1 real_zero (N + uabS4b_arch_N q0)%nat == 0) by apply Qeq_refl.
     rewrite Hz.
     assert (Hp2 : projT1 (real_plus (real_const q0) (real_const q0))
                          (N + uabS4b_arch_N q0)%nat
                   == (q0 + q0)%Q).
-    { rewrite real_plus_proj.
-      rewrite (real_const_proj q0 (N + uabS4b_arch_N q0)%nat).
+    { rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_const q0) (real_const q0)
+                                    (N + uabS4b_arch_N q0)%nat)).
+      rewrite (qeqT_imp_qeq _ _ (real_const_proj q0 (N + uabS4b_arch_N q0)%nat)).
       apply Qeq_refl. }
     rewrite Hp2. apply Qeq_refl. }
   assert (Hepos : Qlt 0 eps) by (apply QltT_to_Qlt; exact Hpos).
@@ -325,8 +339,10 @@ Proof.
   lra.
 Qed.
 
-(* A.7 ⑥ 同时性语句：le（eq 支）与反向 strict 的共存合取
-   （And=集合积，Set 层）——全余量同时性反例的构造性收束。 *)
+(* A.7 (vi) the simultaneity statement: the conjunction of the order
+   (through its equality branch) with the reverse strict order (And as the
+   set product, at the Set level) -- the constructive closure of the
+   full-margin simultaneity counterexample. *)
 Theorem uabS4b_full_margin_coexist : forall q0 : Q, QltT 0 q0 ->
   And (real_le (uabS4b_X q0) (real_plus real_zero (real_const q0)))
       (real_lt real_zero (uabS4b_X q0)).
@@ -336,24 +352,29 @@ Proof.
   - apply uabS4b_full_margin_rev_lt. exact Hq0.
 Qed.
 
-(* ============================================================ *)
-(* §2 余项二：抽象折叠算子 sumL 的 B 形（折叠接口相对形）                   *)
-(* ============================================================ *)
+(* ==================== Section 2. Residual two: the B-form of the abstract fold operator sumL (relative fold-interface form) ==================== *)
 
 Section AbstractSumSlot.
 
-(* 抽象折叠算子：sumL 仅被要求尊重 nil/cons 两条 real_eq 接口方程
-   （接口假设相对形如实陈述——Closed 约定指零公理而非零前提：
-   本文件全件 Closed，以下两条为显式量化的相对前提）。 *)
+(* The abstract fold operator: sumL is only required to respect the two
+   real_eq interface equations for nil and cons.  The interface premises
+   are stated honestly in relative form -- the Closed convention refers to
+   zero axioms, not zero premises: every statement of this file is Closed,
+   and the two requirements below are explicitly quantified relative
+   premises. *)
 Variable X : Type.
 Variable sumL : (X -> Real) -> list X -> Real.
 Variable sumL_nil_eq : forall f : X -> Real, real_eq (sumL f nil) real_zero.
 Variable sumL_cons_eq : forall (f : X -> Real) (w : X) (rest : list X),
   real_eq (sumL f (w :: rest)) (real_plus (f w) (sumL f rest)).
 
-(* B.1 加权归纳主体（逐 eps 形）：|Σ sumL f| ≤ Σ sumL|f| + W(l)·e。
-   情形 l=[]：接口方程双向运输得 |0| ≡ 0 后正余量右吸收；
-   归纳步 l 到 w::rest：两点核三角以整单位 e 引入＋尾段由归纳假设同权承担＋uabS4_cons_glue 合成，接口方程双向运输。 *)
+(* B.1 The weighted induction body (per-eps form): |sumL f| <=
+   sumL|f| + W(l)*e.  Case l = []: transporting the interface equations in
+   both directions gives |0| == 0, and the positive margin is absorbed on
+   the right.  Induction step from l to w::rest: the two-point triangle
+   enters with the unit weight e, the tail carries the same weight by the
+   induction premise, and uabS4_cons_glue composes the parts, with the
+   interface equations transported in both directions. *)
 Lemma uabS4b_slot_abs_sum_le_wt : forall (f : X -> Real) (l : list X) (e : Real),
   real_lt real_zero e ->
   real_le (real_abs (sumL f l))
@@ -361,7 +382,8 @@ Lemma uabS4b_slot_abs_sum_le_wt : forall (f : X -> Real) (l : list X) (e : Real)
                      (real_mult (uabS4_wlen X l) e)).
 Proof.
   intros f l. induction l as [| w rest IH]; intros e He.
-  - (* 情形 l=[]：接口方程双向运输得 |0| ≤ 0 ≤ 0 + 1·e *)
+  - (* case l = []: the interface equations transport in both directions,
+       giving |0| <= 0 <= 0 + 1*e *)
     apply (uabS4_le_add_r (real_abs (sumL f nil))
              (sumL (fun x => real_abs (f x)) nil)
              (real_mult (uabS4_wlen X nil) e)).
@@ -381,7 +403,8 @@ Proof.
         apply (real_eq_trans _ _ _ (real_mult_comm real_one e)).
         apply real_mult_one.
       * exact He.
-  - (* 归纳步 l 到 w::rest：eq 运输左端＋右端合成 *)
+  - (* induction step from l to w::rest: transport the left end along the
+       equality and compose the right end *)
     apply (RealSetoid.real_le_id_l (real_abs (sumL f (w :: rest)))
              (real_abs (real_plus (f w) (sumL f rest)))
              (real_plus (sumL (fun x => real_abs (f x)) (w :: rest))
@@ -394,19 +417,22 @@ Proof.
                         (real_mult (real_plus (uabS4_wlen X rest) real_one) e))
              (real_plus (sumL (fun x => real_abs (f x)) (w :: rest))
                         (real_mult (uabS4_wlen X (w :: rest)) e))).
-    + (* 右端 eq：sumL|f|(w::rest) ≡ |f w| + sumL|f| rest（接口方程） *)
+    + (* right-end equality: sumL|f| (w::rest) == |f w| + sumL|f| rest
+         (interface equation) *)
       apply (RealSetoid.real_eq_plus_compat _ _ _ _).
       * apply real_eq_sym.
         exact (sumL_cons_eq (fun x => real_abs (f x)) w rest).
       * apply real_eq_refl.
-    + (* 折叠一步：两点核三角整单位＋尾加权＝uabS4_cons_glue 直接应用 *)
+    + (* the fold step: the two-point triangle with the unit weight plus
+         the weighted tail is exactly the application of uabS4_cons_glue *)
       exact (uabS4_cons_glue (f w) (sumL f rest)
                (sumL (fun x => real_abs (f x)) rest) (uabS4_wlen X rest) e He
                (real_abs_triangle_le_eps (f w) (sumL f rest) e He) (IH e He)).
 Qed.
 
-(* B.2 B 形闭合（抽象折叠算子的 B 形）：|Σ sumL f| ≤_B Σ sumL|f|。
-   real_le_closure_b 以 D := W(l) 显式正性证书闭合加权族。 *)
+(* B.2 B-form closure (the B-form of the abstract fold operator):
+   |sumL f| <=_B sumL|f|.  real_le_closure_b closes the weighted family
+   with the explicit positivity certificate D := W(l). *)
 Theorem uabS4b_slot_abs_sum_le_B : forall (f : X -> Real) (l : list X),
   real_le_b (real_abs (sumL f l)) (sumL (fun x => real_abs (f x)) l).
 Proof.
@@ -417,8 +443,10 @@ Qed.
 
 End AbstractSumSlot.
 
-(* B.3 接口可满足性实例（非空性）：real_list_sum 逐条满足接口方程
-   （nil/cons 皆定义性等式，由 real_eq_refl 直接给出）。 *)
+(* B.3 An instance witnessing satisfiability of the interface
+   (non-emptiness): real_list_sum satisfies both interface equations
+   (nil and cons are definitional equalities, given directly by
+   real_eq_refl). *)
 Theorem uabS4b_slot_instance_list_nil : forall (X : Type) (f : X -> Real),
   real_eq (real_list_sum X f nil) real_zero.
 Proof. intros X f. exact (real_eq_refl (real_list_sum X f nil)). Qed.
@@ -432,8 +460,10 @@ Proof.
   exact (real_eq_refl (real_list_sum X f (w :: rest))).
 Qed.
 
-(* B.4 对照：抽象折叠算子的 B 形以 real_list_sum 实例化＝uabS4_abs_list_sum_le_B 同语句
-   （list 折叠形＝抽象接口版的具象实例）。 *)
+(* B.4 Correspondence: instantiating the abstract fold operator at
+   real_list_sum recovers the statement of uabS4_abs_list_sum_le_B
+   (the list-fold form is the concrete instance of the abstract
+   interface version). *)
 Theorem uabS4b_slot_list_le_B : forall (X : Type) (f : X -> Real) (l : list X),
   real_le_b (real_abs (real_list_sum X f l))
             (real_list_sum X (fun x => real_abs (f x)) l).
@@ -444,9 +474,7 @@ Proof.
            f l).
 Qed.
 
-(* ============================================================ *)
-(* 审计注记：Print Assumptions 预期全 Closed（零外部未证假设）             *)
-(* ============================================================ *)
+(* ==================== Audit note: Print Assumptions is expected to report Closed for every exported statement (no external unproved premises) ==================== *)
 
 Print Assumptions uabS4b_null_lt.
 Print Assumptions uabS4b_X_cauchy.

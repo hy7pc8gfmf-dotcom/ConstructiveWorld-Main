@@ -1,22 +1,33 @@
-(* ===================================================================== *)
-(*  AttnDoeblin.v —— 有界 logits softmax 注意力核的显式 Doeblin 收缩      *)
-(*  使命: Part A（抽象层）u_tv_contraction：双点全变差收缩——参考分布 u     *)
-(*        仅需归一化（无需平稳性/详细平衡），收缩在任意两个归一化分布间    *)
-(*        成立；迭代版 u_tv_iter 给出几何率 (1−δ)ⁿ。Part B（主件）有界     *)
-(*        logits softmax 核：z 双显式界（−Δ ≤ z ≤ Δ）⟹ 核逐点 ≥ δ*·U，     *)
-(*        δ* := lo·lo（lo := e^{−Δ/T}）= e^{−2Δ/T}——温度与 logit 直径的    *)
-(*        显式函数；Part A 实例化 ⟹ 收缩率 (1 − e^{−2Δ/T})ⁿ。Part C：      *)
-(*        real_expf_realizable——cauchy_real_exp 满足 expf 迷你接口全部     *)
-(*        字段，Part B 假设类在具体柯西实数上非空。                        *)
-(*  依赖: CW_ConstructiveWorld_219；Stdlib List、Extraction。              *)
-(*  对标: attention_tv_contraction（库内 Doeblin 节）；显式接口三件与      *)
-(*        库内同款：sum_swap_cc/abs_ge_zero_id_cc/lt_plus_compat，         *)
-(*        另含 sum_eq_list（枚举求和规范化）。                             *)
-(*  构造性: 零承认语句；Set 层语句；全件 Qed 闭合；可提取（提取检验零      *)
-(*        Obj.magic）。求和交换与非负性以显式 Variable 前提声明。          *)
-(*  编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树     *)
-(*        同世界重编），COQLIB/ROCQLIB 全字面环境前缀。                    *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Main -- AttnDoeblin: bounded-logits softmax Doeblin contraction. *)
+(** * AttnDoeblin: explicit Doeblin contraction of the bounded-logits softmax
+    attention kernel, carried on Set.
+
+    Mission.  Part A (abstract layer) [u_tv_contraction]: two-point
+      total-variation contraction -- the reference distribution [u] needs only
+      normalization (no stationarity, no detailed balance) and the contraction
+      holds between any two normalized distributions; the iterated [u_tv_iter]
+      gives the geometric rate (1 - delta)^n.  Part B (main piece): the
+      bounded-logits softmax kernel, under the explicit two-sided logit bound
+      (-Delta <= z <= Delta), is pointwise at least delta* * U with
+      delta* := lo*lo = e^{-2Delta/T} (lo := e^{-Delta/T}) -- an explicit
+      function of temperature and logit diameter; instantiating Part A gives
+      the rate (1 - e^{-2Delta/T})^n.  Part C: [real_expf_realizable] supplies
+      the expf mini-interface on the Cauchy reals, so Part B's assumption
+      class is nonempty.
+
+    Dependencies.  [S01_BaseRing] .. [S15_TailFEPUp] of this development;
+      Stdlib [List] and [Extraction].
+
+    References.  [attention_tv_contraction] (the in-library Doeblin node); the
+      explicit interface members [sum_swap_cc], [abs_ge_zero_id_cc],
+      [lt_plus_compat] are library-style, plus [sum_eq_list].
+
+    Constructivity.  No open statements; everything on [Set]; proofs end in
+      [Qed]; the extraction check reports zero Obj.magic; sum swap and
+      non-negativity are explicit Variable premises; 48 declarations.
+
+    Build.  [rocq c -native-compiler no -q -Q . "" AttnDoeblin.v] compiles
+      cleanly (exit 0, same-world vo-tree rebuild); bytes 1-8: [436f7121 00015ff4]. *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -35,19 +46,19 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 
-(* ################ Part 0：通用代数辅助 ################ *)
+(* ################ Part 0: general algebra helpers ################ *)
 
 Section AlgHelpers.
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-(* Id 上的目标右端改写（Id 单构造子，destruct 消去） *)
+(* Rewriting the goal's right-hand side on Id (single-constructor Id, eliminated by destruct) *)
 Lemma lt_id_r_loc : forall (a b c : R), Id b c -> lt a b -> lt a c.
 Proof.
   intros a b c H Hlt. destruct H. exact Hlt.
 Qed.
 
-(* 四项交换：(a+c)+(b+d) == (a+b)+(c+d) *)
+(* Four-term exchange: (a+c)+(b+d) == (a+b)+(c+d) *)
 Lemma plus_exchange : forall a b c d : R,
   Id (plus (plus a c) (plus b d)) (plus (plus a b) (plus c d)).
 Proof.
@@ -60,7 +71,7 @@ Proof.
   apply (id_sym (plus_assoc (plus a b) c d)).
 Qed.
 
-(* 左公因子相减：(a+b) − (a+c) == b − c *)
+(* Subtracting a left common factor: (a+b) - (a+c) == b - c *)
 Lemma minus_plus_congr_l : forall a b c : R,
   Id (minus (plus a b) (plus a c)) (minus b c).
 Proof.
@@ -72,7 +83,7 @@ Proof.
   apply (plus_zero (plus b (opp c))).
 Qed.
 
-(* 公因子提出相减（k 在前）：k·x − k·y == k·(x−y) *)
+(* Factoring out a common left factor (k in front): k*x - k*y == k*(x-y) *)
 Lemma minus_factor : forall k x y : R,
   Id (minus (mult k x) (mult k y)) (mult k (minus x y)).
 Proof.
@@ -81,7 +92,7 @@ Proof.
   apply (id_sym (distrib k x (opp y))).
 Qed.
 
-(* 公因子提出相减（k 在后）：x·k − y·k == (x−y)·k *)
+(* Factoring out a common left factor (k behind): x*k - y*k == (x-y)*k *)
 Lemma minus_factor_pt : forall x y k : R,
   Id (minus (mult x k) (mult y k)) (mult (minus x y) k).
 Proof.
@@ -92,7 +103,7 @@ Proof.
   apply (mult_comm k (minus x y)).
 Qed.
 
-(* 逆元对乘法分配：inv(a·b) == inv a · inv b（正元） *)
+(* The inverse distributes over multiplication: inv(a*b) == inv a * inv b (positive elements) *)
 Lemma inv_pos_mult_distr : forall (a b : R) (Ha : lt zero a) (Hb : lt zero b),
   Id (inv_pos (mult a b) (mult_positive a b Ha Hb))
      (mult (inv_pos a Ha) (inv_pos b Hb)).
@@ -115,7 +126,7 @@ Proof.
   exact (inv_pos_correct b Hb).
 Qed.
 
-(* nat → R 嵌入与正性 *)
+(* nat -> R embedding and its positivity *)
 Fixpoint nat_to_R (k : nat) : R :=
   match k with
   | 0%nat => zero
@@ -133,7 +144,7 @@ Qed.
 
 End AlgHelpers.
 
-(* ################ Part A：抽象双点 TV 收缩 ################ *)
+(* ################ Part A: abstract two-point TV contraction ################ *)
 
 Section UContraction.
 Context {RI : RealInterfaceEnhanced}.
@@ -167,7 +178,7 @@ Variable lt_plus_compat_lt_le_h : forall a b c d : R,
 
 Let omd := minus one delta.
 
-(* 1−δ > 0 *)
+(* 1 - delta > 0 *)
 Lemma u_omd_pos_next : lt zero omd.
 Proof.
   unfold omd, minus.
@@ -207,7 +218,7 @@ Proof.
   apply (id_trans (mult_comm inv_omd omd) (inv_pos_correct omd u_omd_pos_next)).
 Qed.
 
-(* T == δ·u + (1−δ)·R *)
+(* T == delta*u + (1-delta)*R *)
 Lemma u_tr_decomp : forall s s' : S,
   Id (transition s s')
      (plus (mult delta (u s')) (mult omd (u_r_kernel s s'))).
@@ -227,7 +238,7 @@ Proof.
   apply (id_cong (fun x => plus (mult delta (u s')) x) (id_sym Habs)).
 Qed.
 
-(* δ·a + (1−δ)·a == a *)
+(* delta*a + (1-delta)*a == a *)
 Lemma delta_absorb_u : forall a : R,
   Id (plus (mult delta a) (mult omd a)) a.
 Proof.
@@ -246,7 +257,7 @@ Qed.
 
 Let u_step := @attention_step RI SS SO transition.
 
-(* 单步分解：Tμ == δ·u + (1−δ)·Rμ *)
+(* One-step decomposition: T mu == delta*u + (1-delta)*R mu *)
 Lemma u_step_decomp : forall (mu : S -> R) (s' : S),
   Id (sum_over_S mu) one ->
   Id (u_step mu s')
@@ -285,7 +296,7 @@ Proof.
       (sum_over_S_linear omd (fun s : S => mult (mu s) (u_r_kernel s s'))))).
 Qed.
 
-(* 单步保持归一化 *)
+(* One step preserves normalization *)
 Lemma u_step_norm : forall mu : S -> R,
   Id (sum_over_S mu) one -> Id (sum_over_S (fun s' : S => u_step mu s')) one.
 Proof.
@@ -312,7 +323,7 @@ Proof.
   exact (plus_zero one).
 Qed.
 
-(* |Σ f·R| ≤ Σ |f|·R *)
+(* |sum f*R| <= sum |f|*R *)
 Lemma u_abs_row : forall (f : S -> R) (s' : S),
   le (abs (sum_over_S (fun s : S => mult (f s) (u_r_kernel s s'))))
      (sum_over_S (fun s : S => mult (abs (f s)) (u_r_kernel s s'))).
@@ -328,7 +339,7 @@ Proof.
   - exact (abs_sum_le (fun s : S => mult (f s) (u_r_kernel s s'))).
 Qed.
 
-(* ========== 主定理 A：双点 TV 收缩（无需平稳性） ========== *)
+(* ========== Main theorem A: two-point TV contraction (no stationarity needed) ========== *)
 Theorem u_tv_contraction : forall (mu nu : S -> R),
   Id (sum_over_S mu) one -> Id (sum_over_S nu) one ->
   le (tv (u_step mu) (u_step nu)) (mult omd (tv mu nu)).
@@ -402,7 +413,7 @@ Proof.
     exact (le_refl _).
 Qed.
 
-(* ========== 迭代收缩：几何率 (1−δ)ⁿ ========== *)
+(* ========== Iterated contraction: geometric rate (1-delta)^n ========== *)
 Fixpoint u_titer (n : nat) (mu : S -> R) : S -> R :=
   match n with
   | 0%nat => mu
@@ -439,7 +450,7 @@ Qed.
 
 End UContraction.
 
-(* ################ Part B（主件）：有界 logits softmax 核 ################ *)
+(* ################ Part B (main piece): the bounded-logits softmax kernel ################ *)
 
 Section BoundedSoftmax.
 Context {RI : RealInterfaceEnhanced}.
@@ -456,7 +467,7 @@ Let mult := @mult RI.
 Let sum_over_S := @sum_over_S RI SS SO.
 Let tv := @tv_dist RI SS SO.
 
-(* 有限世界数据 *)
+(* Finite-world data *)
 Variable enum : list S.
 Variable enum_nonempty : Not (Id enum nil).
 Variable temp : R.
@@ -467,7 +478,7 @@ Variable z : S -> S -> R.
 Variable z_lb : forall s s' : S, le (opp Delta) (z s s').
 Variable z_ub : forall s s' : S, le (z s s') Delta.
 
-(* 构造性指数迷你接口（Part C 消解其可满足性） *)
+(* Constructive exponential mini-interface (Part C discharges its satisfiability) *)
 Variable expf : R -> R.
 Variable expf_pos : forall x : R, lt zero (expf x).
 Variable expf_zero : Id (expf zero) one.
@@ -475,7 +486,7 @@ Variable expf_plus : forall a b : R, Id (expf (plus a b)) (mult (expf a) (expf b
 Variable expf_mono_lt : forall a b : R, lt a b -> lt (expf a) (expf b).
 Variable expf_mono_le : forall a b : R, le a b -> le (expf a) (expf b).
 
-(* 显式接口三件（与 Part A 同款，供 Part B 实例化） *)
+(* Three explicit interface members (as in Part A, for instantiation in Part B) *)
 Variable bs_swap : forall f : S -> S -> R,
   Id (sum_over_S (fun s : S => sum_over_S (fun s' : S => f s s')))
      (sum_over_S (fun s' : S => sum_over_S (fun s : S => f s s'))).
@@ -488,7 +499,7 @@ Fixpoint bs_list_sum (f : S -> R) (l : list S) : R :=
   | x :: t => plus (f x) (bs_list_sum f t)
   end.
 
-(* 枚举求和规范化（有限世界公理：抽象求和的规模被 enum 钉住） *)
+(* Enumerated-sum normalization (finite-world axiom: the abstract sum is pinned by enum) *)
 Variable sum_eq_list : forall g : S -> R, Id (sum_over_S g) (bs_list_sum g enum).
 
 Lemma bs_list_const_sum : forall (c : R) (l : list S),
@@ -560,7 +571,7 @@ Proof. exact (expf_pos (mult invT (opp Delta))). Qed.
 Lemma bs_hi_pos : lt zero hi.
 Proof. exact (expf_pos (mult invT Delta)). Qed.
 
-(* opp Δ < Δ（由 Δ > 0） *)
+(* opp Delta < Delta (from Delta > 0) *)
 Lemma bs_opp_lt : lt (opp Delta) Delta.
 Proof.
   apply (le_lt_trans (opp Delta) zero Delta).
@@ -578,7 +589,7 @@ Proof.
                         (inv_pos_pos temp temp_pos) bs_opp_lt).
 Qed.
 
-(* lo·hi == one（exp 同态性，logits 有界的代数核心） *)
+(* lo*hi == one (the exp homomorphism -- the algebraic core of bounded logits) *)
 Lemma bs_lo_hi_eq : Id (mult lo hi) one.
 Proof.
   assert (Hs : Id (plus (mult invT (opp Delta)) (mult invT Delta)) zero).
@@ -608,7 +619,7 @@ Proof.
                   (id_sym (id_trans (mult_comm hi lo) bs_lo_hi_eq))).
 Qed.
 
-(* 因子下界：e^{z/T} ≥ e^{−Δ/T} *)
+(* Factor lower bound: e^{z/T} >= e^{-Delta/T} *)
 Lemma bs_factor_ge_lo : forall s s' : S, le lo (factor s s').
 Proof.
   intros s s'. unfold factor, lo.
@@ -617,7 +628,7 @@ Proof.
            (lt_le_iff _ _ (inl (inv_pos_pos temp temp_pos))) (z_lb s s')).
 Qed.
 
-(* 因子上界：e^{z/T} ≤ e^{Δ/T} *)
+(* Factor upper bound: e^{z/T} <= e^{Delta/T} *)
 Lemma bs_factor_le_hi : forall s s' : S, le (factor s s') hi.
 Proof.
   intros s s'. unfold factor, hi.
@@ -650,7 +661,7 @@ Proof.
                      (mult_positive nR lo bs_nR_pos bs_lo_pos) (bs_Zrow_ge s)).
 Qed.
 
-(* softmax 核（温度 T） *)
+(* The softmax kernel (temperature T) *)
 Definition bs_kernel (s s' : S) : R :=
   mult (factor s s') (inv_pos (Zrow s) (bs_Zrow_pos s)).
 
@@ -678,7 +689,7 @@ Proof.
                   (inv_pos_correct (Zrow s) (bs_Zrow_pos s))).
 Qed.
 
-(* 均匀分布 U ≡ 1/|enum| *)
+(* The uniform distribution U = 1/|enum| *)
 Let Unif : S -> R := fun _ : S => inv_pos nR bs_nR_pos.
 
 Lemma bs_Unif_norm : Id (sum_over_S Unif) one.
@@ -688,8 +699,8 @@ Proof.
   exact (inv_pos_correct nR bs_nR_pos).
 Qed.
 
-(* ===== 主件核心：显式 Doeblin 下界 =====
-   P(s,s') ≥ δ*·U(s')，δ* := lo·lo = e^{−2Δ/T}（精确，无损耗） *)
+(* ===== Main-piece core: the explicit Doeblin lower bound =====
+   P(s,s') >= delta* * U(s'), with delta* := lo*lo = e^{-2Delta/T} (exact, no loss) *)
 Lemma bs_minorization : forall s s' : S,
   le (mult delta_star (Unif s')) (bs_kernel s s').
 Proof.
@@ -733,8 +744,8 @@ Proof.
 exact (le_id_l _ _ _ Heq Hchain).
 Qed.
 
-(* ===== 主定理 1：有界 softmax 核的双点 TV 收缩 =====
-   收缩率显式：1 − e^{−2Δ/T} *)
+(* ===== Main theorem 1: two-point TV contraction of the bounded softmax kernel =====
+   Contraction rate explicit: 1 - e^{-2Delta/T} *)
 Theorem bounded_softmax_tv_contraction : forall (mu nu : S -> R),
   Id (sum_over_S mu) one -> Id (sum_over_S nu) one ->
   le (tv (@attention_step RI SS SO bs_kernel mu) (@attention_step RI SS SO bs_kernel nu))
@@ -747,7 +758,7 @@ Proof.
            bs_swap bs_abs bs_lpc mu nu Hmu Hnu).
 Qed.
 
-(* ===== 主定理 2：迭代收缩，显式几何率 (1 − e^{−2Δ/T})ⁿ ===== *)
+(* ===== Main theorem 2: iterated contraction, explicit geometric rate (1 - e^{-2Delta/T})^n ===== *)
 Theorem bounded_softmax_tv_iter : forall (n : nat) (mu nu : S -> R),
   Id (sum_over_S mu) one -> Id (sum_over_S nu) one ->
   le (tv (@u_titer RI SS SO bs_kernel n mu) (@u_titer RI SS SO bs_kernel n nu))
@@ -763,11 +774,12 @@ Qed.
 End BoundedSoftmax.
 
 
-(* ################ Part C：Real 层消解证据 ################ *)
+(* ################ Part C: Real-layer discharge evidence ################ *)
 
-(* expf 迷你接口在具体柯西实数上的可满足性——Part B 假设类非空：
-   五字段全部由 cauchy_real_exp 的已证定理逐一供给
-   （mono_le 经 real_le = Or (real_lt) (real_eq) 的构造性析取逐支消解）。 *)
+(* Satisfiability of the expf mini-interface on the concrete Cauchy reals -- Part B's
+   assumption class is nonempty: all five fields are supplied one by one by proved
+   theorems about cauchy_real_exp (mono_le is discharged branchwise through the
+   constructive disjunction real_le = Or (real_lt) (real_eq)). *)
 Theorem real_expf_realizable :
   sigT (fun f : Real -> Real => And (forall x : Real, real_lt real_zero (f x))
         (And (real_eq (f real_zero) real_one)
@@ -787,11 +799,11 @@ Proof.
                         end)))))).
 Qed.
 
-(* 提取检验：实层指数构造可提取为 OCaml（零 Obj.magic） *)
+(* Extraction check: the Real-layer exponential constructor extracts to OCaml (zero Obj.magic) *)
 From Stdlib Require Import Extraction.
 Extraction "attn_doeblin.ml" cauchy_real_exp cauchy_real_exp_plus.
 
-(* ---- 替换件承认面自查（文件尾） ---- *)
+(* ---- Replacement-piece admitted-face self-check (file tail) ---- *)
 Print Assumptions plus_exchange.
 Print Assumptions bs_lo_hi_eq.
 Print Assumptions bs_delta_star_lt_one.

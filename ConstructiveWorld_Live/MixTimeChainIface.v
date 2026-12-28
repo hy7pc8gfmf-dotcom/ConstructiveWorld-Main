@@ -1,58 +1,47 @@
-(* ============================================================
-   MixTimeChainIface —— 使命行：本件形式化 BoundedSoftmax 接口层注意力混合
-   时间的可提取步数见证：以 kappa := 1 − (e^(−Delta/T))² ∈ (0,1) 封装为前提包，
-   经参数面适配桥接入 ums_k_select，主定理 mti_amt_attention_mixing_time
-   对任意非负初值 TV0 与正预算返回步数 k 使 kappa^k·TV0 ＜ budget（sigT 形）。
-   依赖：CW_ConstructiveWorld_219、S04_RealExpLogConv、AttnDoeblin、
-   Paper7Ablation、UpReqUMixSelect；载体供给节另引 UpReqConcFin2
-   （cf2_temp_pos/cf2_Delta_pos）与 UpAblD1_expf_pack（real_expf_realizable
-   的逐位拆包引用形，uabd1x_expf 系）。
-   构造性注记：语句面全 Set 层（量词 R/nat；比较全接口 lt/le Set 字段；
-   sigT 步数见证第二分量 lt 值型 Set 层）；六前提位的载体供给节在典范
-   Real 载体 req 面逐位消解（原抽象假设位声明与既有定理签名零改动）；
-   零承认、零经典逻辑、公理面零新增，Print Assumptions 预期全 Closed；
-   主件 Defined 透明可提取。出节实形：ums_k_select 出节首参是
-   lt_plus_compat_lt_le 位（UMixSelect 诚实接口 Variable，
-   forall a b c d, lt a b -> le c d -> lt (plus a c) (plus b d)），
-   其后才是 kappa TV0 budget、四前件（lt zero kappa / lt kappa one /
-   le zero TV0 / lt zero budget）、Arch 位（forall x, le zero x ->
-   sigT (fun N => lt x (ums_scale (S N) one))）；
-   结论 sigT (fun k => lt (mult (r_pow kappa k) TV0) budget)。
-   p7a_omd_pos 无 lo_pos 参：forall lo, lt (mult lo lo) one ->
-   lt zero (minus one (mult lo lo))；p7a_omd_lt_one 以 lo_pos 为前提。
-   编译配方：Rocq 9.1 直调（COQLIB/ROCQLIB 钉 9.1 库根），
-   coqc -q -Q . "" <件名>.v，cpu_guard 分档执行。
-   ============================================================*)
+(* ========================================================================== *)
+(* Module   : MixTimeChainIface                                              *)
+(* Mission. Interface layer for attention mixing time of the bounded-softmax *)
+(*            slice: with T > 0, span Delta > 0 and the shrink factor        *)
+(*            kappa := 1 - (e^(-Delta/T))^2 packaged as (0 < kappa) And      *)
+(*            (kappa < 1), an adapter routes the package into ums_k_select;  *)
+(*            the main theorem returns k with kappa^k * TV0 < budget (sigT   *)
+(*            witness) for every TV0 >= 0 and positive budget, and a carrier *)
+(*            section discharges the six interface premises at the canonical *)
+(*            Real carrier (cf2_temp, cf2_Delta, uabd1x_expf).               *)
+(* Dependencies. S01_BaseRing (RealInterfaceEnhanced :268, DecidableOrder    *)
+(*            :382, Set-layer Id/And/minus); S02_CauchyComplete (Real and    *)
+(*            the real_lt/eq/zero/one/plus/mult faces); S04_RealExpLogConv   *)
+(*            (r_pow :342); Paper7Ablation (p7a_lo_lt_one :108, p7a_omd_pos  *)
+(*            :158, p7a_omd_lt_one :172); UpReqUMixSelect (ums_k_select :561,*)
+(*            ums_scale :97); UpReqConcFin2 (cf2_temp/cf2_Delta :85-91,      *)
+(*            Required unimported (its lt abbreviation); uabd1x_expf :38.    *)
+(* References. AttnDoeblin, Section BoundedSoftmax (delta_star := lo*lo);    *)
+(*            its bs_delta_star_lt_one is stated over the fuller enumeration *)
+(*            interface, so delta_star < 1 is re-derived here on the abstract*)
+(*            order face from lo < 1 via lt_mult_compat: lo*lo < lo < 1.     *)
+(* Constructivity. All statement faces are Set-carried (interface lt/le are  *)
+(*            Set fields, Id/And are S01 Set-layer faces, sigT witnesses     *)
+(*            range over nat with Set second components: no Prop component   *)
+(*            enters a carrier position, no Qlt embedded in sigT). All       *)
+(*            proofs are transparent Defined reference/constructor chains;   *)
+(*            no Qed, hence no Prop proof-bridge exception; zero axioms,     *)
+(*            zero classical logic, zero admits.                             *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" MixTimeChainIface  *)
+(* ========================================================================== *)
 
-From Stdlib Require Import List.
-From Stdlib Require Import PeanoNat.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
-Require Import S03_QExp.
 Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import AttnDoeblin.
 Require Import Paper7Ablation.
 Require Import UpReqUMixSelect.
-Require Import UpReqConcFin2.
+Require UpReqConcFin2.
 Require Import UpAblD1_expf_pack.
 
-(* ################ 6.1 softmax 切片 kappa 前件包 ################ *)
-(* 与 MixTimeChain.v 6.1（MtcKappaPackage）逐字同型的 Let 定义：     *)
-(*   invT := inv_pos temp temp_pos，lo := expf (invT·(−Delta))，     *)
-(*   delta_star := mult lo lo，kappa := minus one delta_star。       *)
-(* 参数面适配桥与主定理同节共存，kappa 包被主定理同面真使用（接口层单层 *)
-(* 自洽，非 mtc 的双层分立形）。                                    *)
+(* ================== softmax-slice kappa premise package ================== *)
+(* Let definitions mirroring the bounded-softmax slice: invT := 1/T,         *)
+(* lo := expf (invT * opp Delta), delta_star := lo * lo,                     *)
+(* kappa := 1 - delta_star.  The adapter and the main theorem share this     *)
+(* single interface section.                                                 *)
 Section MtiIface.
 
 Context {RI : RealInterfaceEnhanced}.
@@ -74,49 +63,45 @@ Let lo := expf (mult invT (opp Delta)).
 Let delta_star := mult lo lo.
 Let kappa := minus one delta_star.
 
-(* lo ＞ 0（expf 正性直给） *)
+(* lo > 0: direct positivity of expf. *)
 Theorem mti_lo_pos_if : lt zero lo.
-Proof.
-  exact (expf_pos (mult invT (opp Delta))).
-Qed.
+Proof. exact (expf_pos (mult invT (opp Delta))). Defined.
 
-(* delta* = lo² ＜ 1（6.1 已证件 bs_delta_star_lt_one 九参全显使用；
-   出节实形经语句形核验后按实形提供实参） *)
+(* lo < 1 at the literal invT := 1/T. *)
+Theorem mti_lo_lt_one_if : lt lo one.
+Proof.
+  exact (@p7a_lo_lt_one RI Delta Delta_pos expf expf_zero expf_mono_lt
+           (inv_pos temp temp_pos) (inv_pos_pos temp temp_pos)).
+Defined.
+
+(* delta* = lo^2 < 1: lo * lo < 1 * lo = lo < 1. *)
 Theorem mti_delta_star_lt_one_if : lt delta_star one.
 Proof.
-  exact (@bs_delta_star_lt_one RI temp temp_pos Delta Delta_pos
-           expf expf_pos expf_zero expf_plus expf_mono_lt).
-Qed.
+  exact (lt_trans (mult lo lo) lo one
+           (lt_id_r (mult lo lo) (mult one lo) lo
+              (id_trans (mult_comm one lo) (mult_one lo))
+              (lt_mult_compat lo one lo mti_lo_pos_if mti_lo_lt_one_if))
+           mti_lo_lt_one_if).
+Defined.
 
-(* kappa ＞ 0（P7A C5 使用：p7a_omd_pos 无 lo_pos 参，语句核验；
-   结论形 lt zero (minus one (mult lo lo)) 与 Let kappa 定义性重合） *)
+(* kappa > 0 (p7a_omd_pos takes no lo_pos premise). *)
 Theorem mti_kappa_pos_if : lt zero kappa.
-Proof.
-  exact (@p7a_omd_pos RI DO lo mti_delta_star_lt_one_if).
-Qed.
+Proof. exact (@p7a_omd_pos RI DO lo mti_delta_star_lt_one_if). Defined.
 
-(* kappa ＜ 1（P7A C6 使用：p7a_omd_lt_one 以 lo_pos 为前提） *)
+(* kappa < 1 (p7a_omd_lt_one carries the lo_pos premise). *)
 Theorem mti_kappa_lt_one_if : lt kappa one.
-Proof.
-  exact (@p7a_omd_lt_one RI DO lo mti_lo_pos_if).
-Qed.
+Proof. exact (@p7a_omd_lt_one RI DO lo mti_lo_pos_if). Defined.
 
-(* 前件包封装形（参数面适配桥单参数位取用） *)
-Theorem mti_kappa_package_if :
-  prod (lt zero kappa) (lt kappa one).
-Proof.
-  exact (pair mti_kappa_pos_if mti_kappa_lt_one_if).
-Qed.
+(* Package form consumed by the adapter's single argument slot. *)
+Theorem mti_kappa_package_if : And (lt zero kappa) (lt kappa one).
+Proof. exact (pair mti_kappa_pos_if mti_kappa_lt_one_if). Defined.
 
-(* ################ 参数面适配桥：kappa 包 → ums_k_select 使用面 ########
-   参数面差位三处：lpc（UMixSelect 诚实接口 lt_plus_compat_lt_le，
-   出节首参）、le zero TV0（接口 le 面，bs 包不带）、Arch 位
-   （nat-尺度 ums_scale (S N) one 形）。桥接引理以抽象 kappa ∈ (0,1)
-   封装形为输入，出 ums_k_select 的 sigT 见证出形 —— 全部差位显式
-   消解，UMixSelect 出节实形由此冻结为具名可用件。 *)
+(* Adapter: the abstract (0 < kappa0 < 1) package, the honest mixed strict  *)
+(* /weak addition monotonicity premise lpc, and the nat-scale Archimedean   *)
+(* premise feed ums_k_select; all face differences discharged explicitly.   *)
 Theorem mti_select_of_package :
   forall kappa0 : R,
-    prod (lt zero kappa0) (lt kappa0 one) ->
+    And (lt zero kappa0) (lt kappa0 one) ->
     forall lpc : forall a b c d : R,
                  lt a b -> le c d -> lt (plus a c) (plus b d),
       forall TV0 budget : R,
@@ -130,11 +115,8 @@ Proof.
   exact (ums_k_select lpc kappa0 TV0 budget Hk1 Hk2 HTV Hb Harch).
 Defined.
 
-(* ################ 主定理：接口层构造路线（6.3 重交付） ##################
-   softmax 切片 kappa 包 → 参数面适配桥 → ums_k_select：对任意 TV0 ≥ 0 与
-   任意正预算，定理【返回】步数 k 使 kappa^k·TV0 ＜ budget。
-   kappa := 1 − (e^(−Delta/T))²，sigT 见证，Defined 透明可提取。
-   lpc/Arch 为接口诚实前件，显式带出（不跨 Id/req 异面横桥）。 *)
+(* Main theorem: the softmax-slice kappa package routed through the adapter *)
+(* returns the step count k with kappa^k * TV0 < budget.                    *)
 Theorem mti_amt_attention_mixing_time :
   forall lpc : forall a b c d : R,
                lt a b -> le c d -> lt (plus a c) (plus b d),
@@ -151,48 +133,46 @@ Defined.
 
 End MtiIface.
 
-(* ################ 六前提位的载体供给节（逐位消解） ################
-   原六假设位（temp_pos/Delta_pos/expf_pos/expf_zero/expf_plus/
-   expf_mono_lt）为 RI 面抽象证书位；本节在典范 Real 载体 req 面
-   逐位供给同构语句（字段映照：lt:=real_lt、req:=real_eq、
-   zero:=real_zero、one:=real_one、plus:=real_plus、mult:=real_mult）。
-   载体：温度=cf2_temp、利差=cf2_Delta（UpReqConcFin2），指数函数=
-   uabd1x_expf（real_expf_realizable 的签名投影，其逐位拆包引用形
-   uabd1x_expf_pos/zero/plus/mono_lt 见 UpAblD1_expf_pack）。
-   原抽象假设位声明与既有定理签名零改动；出节后下游可按本节载体
-   组装零前提实例。 *)
+(* ============ Carrier supply: the six interface premises at the ========== *)
+(* ============ canonical Real carrier (temperature cf2_temp, span ========= *)
+(* ============ cf2_Delta, exponential uabd1x_expf), field by field ======== *)
 Section MtiCarrierSupply.
 
-(* 位 temp_pos：载体温度正性（cf2_temp_pos 全参直引） *)
-Theorem mti_temp_pos_supply : real_lt real_zero cf2_temp.
-Proof. exact (cf2_temp_pos). Qed.
+(* temp_pos slot: carrier temperature positivity. *)
+Theorem mti_temp_pos_supply : real_lt real_zero UpReqConcFin2.cf2_temp.
+Proof. exact UpReqConcFin2.cf2_temp_pos. Defined.
 
-(* 位 Delta_pos：载体利差正性（cf2_Delta_pos 全参直引） *)
-Theorem mti_Delta_pos_supply : real_lt real_zero cf2_Delta.
-Proof. exact (cf2_Delta_pos). Qed.
+(* Delta_pos slot: carrier span positivity. *)
+Theorem mti_Delta_pos_supply : real_lt real_zero UpReqConcFin2.cf2_Delta.
+Proof. exact UpReqConcFin2.cf2_Delta_pos. Defined.
 
-(* 位 expf_pos：载体指数逐点正（uabd1x_expf_pos 直引） *)
+(* expf_pos slot: carrier exponential pointwise positivity. *)
 Theorem mti_expf_pos_supply : forall x : Real, real_lt real_zero (uabd1x_expf x).
-Proof. exact (uabd1x_expf_pos). Qed.
+Proof. exact uabd1x_expf_pos. Defined.
 
-(* 位 expf_zero：载体指数零点幺值（uabd1x_expf_zero 直引） *)
+(* expf_zero slot: carrier exponential unit value. *)
 Theorem mti_expf_zero_supply : real_eq (uabd1x_expf real_zero) real_one.
-Proof. exact (uabd1x_expf_zero). Qed.
+Proof. exact uabd1x_expf_zero. Defined.
 
-(* 位 expf_plus：载体指数和性（uabd1x_expf_plus 直引） *)
+(* expf_plus slot: carrier exponential additivity. *)
 Theorem mti_expf_plus_supply : forall a b : Real,
   real_eq (uabd1x_expf (real_plus a b))
           (real_mult (uabd1x_expf a) (uabd1x_expf b)).
-Proof. exact (uabd1x_expf_plus). Qed.
+Proof. exact uabd1x_expf_plus. Defined.
 
-(* 位 expf_mono_lt：载体指数严格单调（uabd1x_expf_mono_lt 直引） *)
+(* expf_mono_lt slot: carrier exponential strict monotonicity. *)
 Theorem mti_expf_mono_lt_supply : forall a b : Real,
   real_lt a b -> real_lt (uabd1x_expf a) (uabd1x_expf b).
-Proof. exact (uabd1x_expf_mono_lt). Qed.
+Proof. exact uabd1x_expf_mono_lt. Defined.
 
 End MtiCarrierSupply.
 
-(* ################ 审计口（G4：零公理 Closed；G1 min-pa 审计位） #### *)
+(* ============ Assumption audit: one print per theorem ============ *)
+Print Assumptions mti_lo_pos_if.
+Print Assumptions mti_lo_lt_one_if.
+Print Assumptions mti_delta_star_lt_one_if.
+Print Assumptions mti_kappa_pos_if.
+Print Assumptions mti_kappa_lt_one_if.
 Print Assumptions mti_kappa_package_if.
 Print Assumptions mti_select_of_package.
 Print Assumptions mti_amt_attention_mixing_time.

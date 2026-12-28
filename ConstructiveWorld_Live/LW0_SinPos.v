@@ -1,20 +1,28 @@
-(* LW0_SinPos — 正弦函数在开区间 (0, pi) 上的逐点正性。
-   使命：对任意实数 t，由 real_lt real_zero t 与 real_lt t real_pi_geom
-        构造 real_lt real_zero (cauchy_real_sin t) 的显式见证
-        （real_lt 为 Set 层 sigT 双见证形：正精度 eps 与尾控指标 N）。
-   依赖：S01_BaseRing（NatLe、Set 层 And/Or 载体）、S02_CauchyComplete（Real、real_lt/real_eq 序环核心、
-        q_abs_gt_neg、real_eq_of_zero_diff）、S07_RealSetoidExpLog
-        （real_lt_plus_translate、real_opp_lt_compat）、S08_RealMainlineDPO（real_opp_opp）、
-        S09_EntropyReal（real_mult_opp_one_l）、S10_KVQuantTrig
-        （rs_add_sin、real_sin_pos_lt_two、real_sin_opp、real_pi_geom_lt_ten_thirds）、
-        S12_B5RecycleSF（b5p_sin_pi_geom_zero、b5p_cos_pi_geom_neg_one）、
-        UpReqPadeTailPos（qtr_mult_eq_compat_l）；Stdlib QArith/Setoid/Morphisms/Arith。
-   对标：I. Niven, Irrationality of pi, Bulletin of the AMS 53 (1947)，
-        正性预备段：sin 在 (0, pi) 内为正。
-   构造性注记：reflection 由和角公式与 sin(pi)=0、cos(pi)=-1 的库内值装配；
-        gap 二分以 Qcompare 三分与 cauchy 尾控在 1/12 精度显式构造；
-        全部语句 Set 层承载，零 Prop 前提，零承认式。
-   编译配方：coqc -Q "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" "" LW0_SinPos.v *)
+(* ============================================================
+   LW0_SinPos.v -- the pointwise positivity of the sine over the open
+   interval (0, pi).
+   Mission. For any real t, an explicit witness of
+   real_lt real_zero (cauchy_real_sin t) is constructed from
+   real_lt real_zero t and real_lt t real_pi_geom (real_lt is the
+   Set-layer sigT double-witness form: the positive precision eps and
+   the tail-controlled index N).
+   Dependencies. S01_BaseRing (NatLe, the Set-layer And/Or carriers),
+   S02_CauchyComplete (Real, the real_lt/real_eq order-ring core and
+   the projection faces), S07_RealSetoidExpLog, S08_RealMainlineDPO,
+   S09_EntropyReal, S10_KVQuantTrig (cauchy_real_sin, the angle-addition
+   faces, real_pi_geom), S12_B5RecycleSF, UpReqPadeTailPos,
+   UpReqPadeTransport.
+   References. I. Niven, Irrationality of pi, Bulletin of the AMS 53
+   (1947), the positivity preliminary section: sin is positive inside
+   (0, pi).
+   Constructivity. The reflection is assembled from the angle-addition
+   formula with the in-library endpoint values sin(pi)=0 and
+   cos(pi)=-1; the gap bisection is constructed explicitly at 1/12
+   precision with the Qcompare three-way test and the cauchy tail
+   control; every statement is Set-carried, zero Prop premises, zero
+   admissions.
+   Build. coqc -q -Q <tree root> "" LW0_SinPos.v
+   ============================================================ *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs Setoid Morphisms Arith.
 Require Import S01_BaseRing.
@@ -29,8 +37,8 @@ Require Import UpReqPadeTransport.
 
 (* ===== Sine positivity on (0, pi) ===== *)
 
-(* ---- real_eq 对 real_plus 的双边合同 ----
-   逐点三角不等式：|(A+B)-(A'+B')| <= |A-A'| + |B-B'|，半额松弛 eps/2。 *)
+(* ---- The two-sided congruence of real_plus over real_eq ----
+   the pointwise triangle inequality |(A+B)-(A'+B')| <= |A-A'| + |B-B'|, with the halved slack eps/2. *)
 
 Lemma lw0_sin_plus_eq_compat : forall a a' b b' : Real,
   real_eq a a' -> real_eq b b' ->
@@ -79,18 +87,18 @@ Proof.
     exact Hs.
 Qed.
 
-(* ---- 常数差的定义性算术：a + (-b) 逐点等于 a-b ---- *)
+(* ---- Definitional arithmetic of a constant difference: a + (-b) is pointwise a-b ---- *)
 
 Lemma lw0_sin_const_plus_opp_const : forall a b : Q,
   real_eq (real_plus (real_const a) (real_opp (real_const b)))
           (real_const (a - b)).
 Proof.
   intros a b. apply real_eq_of_zero_diff. intro n.
-  change ((a + (- b) - (a - b)) == 0)%Q.
-  ring.
+  cbn [projT1 real_plus real_opp real_const].
+  apply qeq_imp_qeqT. ring.
 Qed.
 
-(* ---- 10/3 - 4/3 == 2：常数桥（gap 二分右岸用） ---- *)
+(* ---- 10/3 - 4/3 == 2: the constant bridge (used by the right bank of the gap bisection) ---- *)
 
 Lemma lw0_sin_ten_thirds_bridge :
   real_eq (real_plus (real_const (10 / 3)) (real_opp (real_const (4 / 3))))
@@ -100,9 +108,10 @@ Proof.
   vm_compute. reflexivity.
 Qed.
 
-(* ---- 由 t < pi_geom 构造 0 < pi_geom - t ----
-   路径：real_lt_plus_translate 给出 (-t) + t < (-t) + pi_geom，
-   左端经 real_plus_opp 等于零，右端经 real_plus_comm 换序。 *)
+(* ---- From t < pi_geom to 0 < pi_geom - t ----
+   route: real_lt_plus_translate gives (-t) + t < (-t) + pi_geom;
+   the left side equals zero via real_plus_opp, the right side is
+   reordered via real_plus_comm. *)
 
 Lemma lw0_sin_zero_lt_pi_minus : forall X : Real,
   real_lt X real_pi_geom ->
@@ -124,7 +133,7 @@ Proof.
     + apply real_plus_comm.
 Qed.
 
-(* ---- 由 4/3 < t 与 pi_geom < 10/3 构造 pi_geom - t < 2 ---- *)
+(* ---- From 4/3 < t and pi_geom < 10/3 to pi_geom - t < 2 ---- *)
 
 Lemma lw0_sin_pi_minus_lt_two : forall X : Real,
   real_lt (real_const (4 / 3)) X ->
@@ -142,9 +151,10 @@ Proof.
   - apply lw0_sin_ten_thirds_bridge.
 Qed.
 
-(* ---- gap 二分：任意实数落在 X < 2 或 4/3 < X 之一 ----
-   在 1/12 精度封住 cauchy 尾，以 t_N 与 5/3 的 Qcompare 三分；
-   5/3 为 4/3 与 2 的中点，两岸各留 1/4 的实数间隙。 *)
+(* ---- The gap bisection: every real lands in X < 2 or 4/3 < X ----
+   the cauchy tail is sealed at 1/12 precision with the Qcompare
+   three-way test of t_N against 5/3; 5/3 is the midpoint of 4/3 and
+   2, leaving a 1/4 real gap to each bank. *)
 
 Lemma lw0_gap_dichotomy : forall X : Real,
   Or (real_lt X (real_const 2)) (real_lt (real_const (4 / 3)) X).
@@ -156,7 +166,7 @@ Proof.
   destruct (Hu (1 # 12)%Q Hpos12) as [N HN].
   assert (HNN : NatLe N N) by (apply NatLe_lift, Nat.le_refl).
   destruct ((u N ?= (5 # 3))%Q) eqn:Hcmp.
-  - (* 情形 u N = 5/3：u m 落在 (5/3 - 1/12, 5/3 + 1/12)，两岸皆通，取右岸 *)
+  - (* case u N = 5/3: u m lands inside (5/3 - 1/12, 5/3 + 1/12), both banks reachable; take the right bank *)
     right. exists (1 # 6)%Q. split.
     + exact Hpos6.
     + exists N. intros m Hm.
@@ -166,9 +176,8 @@ Proof.
       apply Qlt_to_QltT.
       assert (Habs : Qlt (Qabs (u m - u N)) (1 # 12))
         by (apply QltT_to_Qlt; exact HN).
-      assert (Hq12 : Qlt 0 (1 # 12)) by (apply QltT_to_Qlt; exact Hpos12).
       assert (Hlow : Qlt (- (1 # 12)) (u m - u N))
-        by (apply (q_abs_gt_neg _ _ Hq12 Habs)).
+        by (apply QltT_to_Qlt; exact (q_abs_gt_neg _ _ Hpos12 HN)).
       assert (Hum : Qlt (u N + (- (1 # 12))) (u m)).
       { assert (H1 : Qlt ((- (1 # 12)) + u N) ((u m - u N) + u N))
           by (apply (proj2 (Qplus_lt_l _ _ _)); exact Hlow).
@@ -211,7 +220,7 @@ Proof.
       setoid_rewrite Hr4 in Hfin.
       setoid_rewrite Hc43.
       exact Hfin.
-  - (* 情形 u N < 5/3：取左岸 X < 2 *)
+  - (* case u N < 5/3: take the left bank X < 2 *)
     left. exists (1 # 6)%Q. split.
     + exact Hpos6.
     + exists N. intros m Hm.
@@ -221,7 +230,7 @@ Proof.
       apply Qlt_to_QltT.
       assert (Habs : Qlt (Qabs (u m - u N)) (1 # 12))
         by (apply QltT_to_Qlt; exact HN).
-      (* 上岸：d < 0 时 d < 1/12 直接；d >= 0 时 |d| == d 逐字替换 *)
+      (* to the bank: d < 0 gives d < 1/12 directly; d >= 0 replaces |d| by d pointwise *)
       assert (Hub : Qlt (u m - u N) (1 # 12)).
       { destruct (Qlt_le_dec (u m - u N) 0) as [Hnegd | Hnond].
         - apply (Qlt_le_trans _ 0 _).
@@ -260,7 +269,7 @@ Proof.
         setoid_rewrite Hr5.
         exact Hfin. }
       exact (proj1 (Qplus_lt_l _ _ _) Hfin2).
-  - (* 情形 u N > 5/3：取右岸 4/3 < X *)
+  - (* case u N > 5/3: take the right bank 4/3 < X *)
     right. exists (1 # 6)%Q. split.
     + exact Hpos6.
     + exists N. intros m Hm.
@@ -270,9 +279,8 @@ Proof.
       apply Qlt_to_QltT.
       assert (Habs : Qlt (Qabs (u m - u N)) (1 # 12))
         by (apply QltT_to_Qlt; exact HN).
-      assert (Hq12 : Qlt 0 (1 # 12)) by (apply QltT_to_Qlt; exact Hpos12).
       assert (Hlow : Qlt (- (1 # 12)) (u m - u N))
-        by (apply (q_abs_gt_neg _ _ Hq12 Habs)).
+        by (apply QltT_to_Qlt; exact (q_abs_gt_neg _ _ Hpos12 HN)).
       assert (Hum : Qlt (u N + (- (1 # 12))) (u m)).
       { assert (H1 : Qlt ((- (1 # 12)) + u N) ((u m - u N) + u N))
           by (apply (proj2 (Qplus_lt_l _ _ _)); exact Hlow).
@@ -318,8 +326,9 @@ Proof.
 Qed.
 
 (* ---- reflection：sin X == sin(pi_geom - X) ----
-   和角公式一次实例化：sin(pi + (-X)) = sin(pi)cos(-X) + cos(pi)sin(-X)，
-   端点值 sin(pi) = 0、cos(pi) = -1 代入后余
+   one instantiation of the angle-addition formula:
+   sin(pi + (-X)) = sin(pi)cos(-X) + cos(pi)sin(-X); after the endpoint
+   values sin(pi) = 0 and cos(pi) = -1 are substituted there remains
    0·cos(-X) + (-1)·sin(-X) == 0 + (-1)·(-sin X) == sin X。 *)
 
 Lemma lw0_sin_reflection : forall X : Real,
@@ -380,7 +389,7 @@ Proof.
               ** apply (qtr_mult_eq_compat_l (cauchy_real_sin (real_opp X))
                           (real_opp (cauchy_real_sin X)) (real_opp real_one)
                           (real_sin_opp X)).
-        -- (* (−sin X)·(−1) == sin X：负负相消，库内乘法负元引理两级装配 *)
+        -- (* (-sin X)*(-1) == sin X: the double negation cancels, assembled from two in-library multiplication negation lemmas *)
            apply (real_eq_trans
              (real_mult (real_opp (cauchy_real_sin X)) (real_opp real_one))
              (real_opp (real_opp (cauchy_real_sin X)))
@@ -395,10 +404,12 @@ Proof.
       * apply real_plus_zero.
 Qed.
 
-(* ---- 主语句：sin 在 (0, pi_geom) 内逐点为正 ----
-   gap 二分：X < 2 支由库内 (0,2) 段正性直接供给；
-   4/3 < X 支：pi_geom - X < 10/3 - 4/3 = 2 且 pi_geom - X > 0，
-   reflection 把正性从 sin(pi_geom - X) 传回 sin X。 *)
+(* ---- The main statement: sin is pointwise positive inside (0, pi_geom) ----
+   gap bisection: the X < 2 branch is supplied directly by the
+   in-library positivity over the (0,2) segment; the 4/3 < X branch
+   has pi_geom - X < 10/3 - 4/3 = 2 and pi_geom - X > 0, and the
+   reflection carries the positivity from sin(pi_geom - X) back to
+   sin X. *)
 
 Lemma lw0_sin_pos_pi : forall X : Real,
   real_lt real_zero X -> real_lt X real_pi_geom ->
@@ -418,7 +429,7 @@ Proof.
             HY (real_eq_sym _ _ (lw0_sin_reflection X))).
 Qed.
 
-(* 收尾自检：主语句族公理面显式核验（库内 DecBridge6 同款内嵌段） *)
+(* Closing self-check: explicit verification of the assumption face of the main statement family (the in-library DecBridge6 embedded-section style) *)
 Print Assumptions lw0_sin_reflection.
 Print Assumptions lw0_gap_dichotomy.
 Print Assumptions lw0_sin_pos_pi.

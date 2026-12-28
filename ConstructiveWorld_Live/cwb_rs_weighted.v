@@ -1,11 +1,23 @@
-(* Mission: Unconditional-consistency closure deliver face (short-name world).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  The von Mangoldt weight and the factorial certificate face of
+   the weighted track: the running exponential carrier of the Chebyshev
+   sum, the certified artanh bracket pair of its logarithmic reading, the
+   divisibility kit with boolean primality, the von Mangoldt weight Lambda
+   and its floor-product identity T.eq_sum_Lambda, the factorial
+   certificate table with its kernel-pinned numerator values, the scaled
+   weight sum, the weighted difference bound of the psi track, and the
+   balanced factorial majorant with its signed weight sums.
+   Dependencies.  The standard library; the support module
+     cwb_rs_weighted_support.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+   Constructivity.  Every statement closes in a Set-carried comparison
+     carrier (Leibniz identity, boolean order tests, product, sum and
+     sigma pairs); premises may carry standard-library propositions, and
+     the module is free of axiom carriers, proof abandonment and
+     classical imports; every proof carries its grade marker before the
+     closing tactic.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+     leaf order after cwb_rs_weighted_support. *)
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.QArith.
 From Stdlib Require Import ZArith.
@@ -18,48 +30,343 @@ Require Import cwb_rs_weighted_support.
 
 Open Scope Q_scope.
 
+(* ==================== Set-carried Leibniz identity ==================== *)
+
+Inductive Id {A : Set} (x : A) : A -> Set :=
+| id_refl : Id x x.
+
+Arguments id_refl {A} {x}.
+
 (* ==================== Set-carried nat comparison carriers ==================== *)
 
-(* Set-carried boolean equality on the naturals, in the zzNatEqT tree
-   convention: truth branch unit, falsehood branch Empty_set.  An
-   inhabitant exists exactly when the two naturals are equal. *)
+(* Set-carried boolean equality on the naturals: an inhabitant of
+   rsTnatEqT n m exists exactly when the boolean test Nat.eqb n m
+   reduces to true, and the witness is pinned by the Set-carried
+   Leibniz identity Id, whose extraction carries a real face. *)
 Definition rsTnatEqT (n m : nat) : Set :=
-  match Nat.eqb n m with true => unit | false => Empty_set end.
+  Id (Nat.eqb n m) true.
 
-(* The <= twin, written in the same boolean-carrier pattern. *)
+(* The <= twin, written in the same identity-pinned pattern. *)
 Definition rsTnatLeT (n m : nat) : Set :=
-  match Nat.leb n m with true => unit | false => Empty_set end.
+  Id (Nat.leb n m) true.
+
+(* Set-carried divisibility, and strict order on the naturals, in the
+   same identity-pinned pattern. *)
+Definition rsTnatDvdT (a b : nat) : Set :=
+  Id (Nat.eqb (b mod a) 0) true.
+Definition rsTnatLtT (n m : nat) : Set :=
+  Id (Nat.ltb n m) true.
+
+Lemma rsTnatDvdT_of_dvd : forall a b : nat, Nat.divide a b -> rsTnatDvdT a b.
+Proof.
+  intros a b H.
+  assert (He : Nat.eqb (b mod a) 0 = true).
+  { destruct H as [q Hq]. rewrite Hq at 1.
+    rewrite Nat.Div0.mod_mul. reflexivity. }
+  unfold rsTnatDvdT. rewrite He. apply id_refl.
+(* GRADE: T *)
+Qed.
+
+Lemma rsTnatLtT_of_lt : forall n m : nat, (n < m)%nat -> rsTnatLtT n m.
+Proof.
+  intros n m H. unfold rsTnatLtT. rewrite (proj2 (Nat.ltb_lt n m) H).
+  apply id_refl.
+(* GRADE: C *)
+Qed.
 
 (* Bridges between the Set-carried faces and their boolean tests. *)
 Lemma rsTnatEqT_of_eq : forall n m : nat, n = m -> rsTnatEqT n m.
 Proof.
   intros n m H. unfold rsTnatEqT.
   rewrite H, Nat.eqb_refl.
-  exact tt.
-Qed.
-
-Lemma rsTnatEqT_imp_eq : forall n m : nat, rsTnatEqT n m -> n = m.
-Proof.
-  intros n m H. unfold rsTnatEqT in H.
-  destruct (Nat.eqb n m) eqn:E.
-  - apply Nat.eqb_eq. exact E.
-  - destruct H.
+  apply id_refl.
+(* GRADE: C *)
 Qed.
 
 Lemma rsTnatLeT_of_le : forall n m : nat, (n <= m)%nat -> rsTnatLeT n m.
 Proof.
   intros n m H. unfold rsTnatLeT.
   rewrite (proj2 (Nat.leb_le n m) H).
-  exact tt.
+  apply id_refl.
+(* GRADE: C *)
+Qed.
+
+
+(* ==================== the registered face T ==================== *)
+
+(* The donor face name T (Chebyshev.lean, line 29) is registered as the
+   nat-grain carrier of this leaf: T n is the exponential carrier of
+   the donor running sum, the running product of 1..n.  Real-layer
+   reading (annotation): exp(T n) = n!, and the certified Q bracket
+   pair rsT_lb / rsT_ub of this leaf encloses the additive layer, the
+   sum of log k over k = 1..n, at every series depth K.  The carrier
+   constant and its pins are registered at the file end in the module
+   family T, so that the carrier name T and the dotted roster names
+   of this module (T.eq_sum_Lambda) are both resolvable. *)
+
+(* Boolean truth and falsehood as type-level predicates, and transport
+   along the Set-carried Leibniz identity: the definitional doors that
+   read a boolean test off its Id carrier inside proofs. *)
+Definition rsT_is_true (v : bool) : Type := (v = true)%bool.
+Definition rsT_is_false (v : bool) : Type := (v = false)%bool.
+
+Definition rsT_id_transport (P : bool -> Type) (x y : bool) (H : Id x y)
+    (h : P y) : P x :=
+  match H in Id _ y0 return P y0 -> P x with id_refl => fun h0 => h0 end h.
+
+(* The same transport at any Set carrier, in the convention of the
+   support module: an inhabitant of the predicate at y transports along
+   the Set-carried identity to an inhabitant at x. *)
+Definition rsT_id_transportA {A : Set} (P : A -> Type) (x y : A) (H : Id x y)
+    (h : P y) : P x :=
+  match H in Id _ y0 return P y0 -> P x with id_refl => fun h0 => h0 end h.
+
+(* A proposition equality lifts to the Set-carried identity through the
+   standard Type-motive eliminator of the equality. *)
+Definition rsTid_of_eq {A : Set} (x y : A) (H : x = y) : Id x y :=
+  eq_rect x (fun z => Id x z) id_refl y H.
+
+(* Symmetry of the Set-carried identity. *)
+Definition rsTidsym {A : Set} (x y : A) (H : Id x y) : Id y x :=
+  rsT_id_transportA (fun z => Id y z) x y H id_refl.
+
+(* The boolean conjunction carrier lifts pointwise. *)
+Definition rsTandb_true {x y : bool} (Hx : Id x true) (Hy : Id y true)
+    : Id (andb x y) true :=
+  rsT_id_transportA (fun v : bool => Id (andb x v) true) y true Hy
+    (rsT_id_transportA (fun v : bool => Id (andb v true) true) x true Hx
+       id_refl).
+
+Definition rsTopen_true {v : bool} (H : Id v true) : rsT_is_true v :=
+  rsT_id_transport rsT_is_true _ _ H eq_refl.
+
+Definition rsTopen_false {v : bool} (H : Id v false) : rsT_is_false v :=
+  rsT_id_transport rsT_is_false _ _ H eq_refl.
+
+Lemma rsTidT_of_eq : forall b : bool, b = true -> Id b true.
+Proof. intros b H. rewrite H. apply id_refl. (* GRADE: C *) Qed.
+
+Lemma rsTidF_of_eq : forall b : bool, b = false -> Id b false.
+Proof. intros b H. rewrite H. apply id_refl. (* GRADE: C *) Qed.
+
+(* Set-carried equality on the integers, by the boolean test Z.eqb. *)
+Definition rsTZeqT (x y : Z) : Set := Id (Z.eqb x y) true.
+
+Lemma rsT_zidT_of : forall x y : Z, x = y -> rsTZeqT x y.
+Proof.
+  intros x y H. unfold rsTZeqT. rewrite H, Z.eqb_refl. apply id_refl.
+(* GRADE: C *)
+Qed.
+
+(* Definitional bridges from the boolean match carriers to the Id face
+   of their boolean test; each conclusion is the Set-carried identity,
+   and the boolean equation rides the definitional doors above. *)
+Definition rsTnatEqT_eqb {n m : nat} (H : rsTnatEqT n m)
+    : Id (Nat.eqb n m) true.
+Proof.
+  exact H.
+(* GRADE: C *)
+Qed.
+
+Definition rsTnatLeT_leb {n m : nat} (H : rsTnatLeT n m)
+    : Id (Nat.leb n m) true.
+Proof.
+  exact H.
+(* GRADE: C *)
+Qed.
+
+Definition rsTnatDvdT_mod {a b : nat} (H : rsTnatDvdT a b)
+    : Id (Nat.eqb (b mod a) 0) true.
+Proof.
+  exact H.
+(* GRADE: C *)
+Qed.
+
+Definition rsTnatLtT_ltb {n m : nat} (H : rsTnatLtT n m)
+    : Id (Nat.ltb n m) true.
+Proof.
+  exact H.
+(* GRADE: C *)
+Qed.
+
+(* Extraction doors, in the convention of the support module: each one
+   takes a carrier term and adds the matching order or equality fact to
+   the context.  Named statements never carry these conclusions. *)
+Ltac rsTeq X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTnatEqT ?a ?b =>
+      exact (proj1 (Nat.eqb_eq a b) (rsTopen_true (rsTnatEqT_eqb HX)))
+  end.
+
+Ltac rsTnatle X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTnatLeT ?a ?b =>
+      exact (proj1 (Nat.leb_le a b) (rsTopen_true (rsTnatLeT_leb HX)))
+  end.
+
+Ltac rsTdvd X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTnatDvdT ?a ?b =>
+      apply (ex_intro (fun k : nat => (b = (k * a))%nat) (b / a)%nat);
+      pose proof (rsTopen_true (rsTnatDvdT_mod HX)) as Hm0b;
+      pose proof (proj1 (Nat.eqb_eq _ _) Hm0b) as Hm0;
+      pose proof (Nat.div_mod_eq b a) as Hdm;
+      rewrite Hm0, Nat.add_0_r in Hdm;
+      rewrite (Nat.mul_comm a (b / a)) in Hdm; exact Hdm
+  end.
+
+Ltac rsTnatlt X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTnatLtT ?a ?b =>
+      exact (proj1 (Nat.ltb_lt a b) (rsTopen_true (rsTnatLtT_ltb HX)))
+  end.
+
+Lemma rsTnatEqT_sym : forall a b : nat, rsTnatEqT a b -> rsTnatEqT b a.
+Proof.
+  intros a b H. pose proof ltac:(rsTeq H) as H2.
+  apply rsTnatEqT_of_eq. symmetry. exact H2.
+(* GRADE: C *)
+Qed.
+
+Lemma rsTnatEqT_trans : forall a b c : nat,
+  rsTnatEqT a b -> rsTnatEqT b c -> rsTnatEqT a c.
+Proof.
+  intros a b c H1 H2. pose proof ltac:(rsTeq H1) as H1p.
+  pose proof ltac:(rsTeq H2) as H2p.
+  apply rsTnatEqT_of_eq. lia.
+(* GRADE: M *)
+Qed.
+
+Lemma rsTnatEqT_mul_r : forall a b k : nat,
+  rsTnatEqT a b -> rsTnatEqT (a * k) (b * k).
+Proof.
+  intros a b k H. pose proof ltac:(rsTeq H) as H2.
+  apply rsTnatEqT_of_eq. rewrite H2. reflexivity.
+(* GRADE: C *)
+Qed.
+
+(* Rewrite doors in the forward and backward direction: a Set-carried
+   equality premise or lemma is opened through the boolean bridges and
+   installed as an ordinary rewrite equation. *)
+Ltac rsTeqrw X :=
+  rewrite (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb X))).
+Ltac rsTeqrwb X :=
+  rewrite <- (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb X))).
+
+(* Rewrite door for the Leibniz-identity carrier: an inhabited Id is
+   opened into an ordinary rewrite equation through the transport pair. *)
+Ltac rsTidrw X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | Id ?x ?y =>
+      rewrite (rsT_id_transportA (fun t => x = t) y x
+                 (rsTidsym x y HX) (eq_refl x))
+  end.
+
+
+
+(* Set-carried Q order, in the S02_CauchyComplete tree convention:
+   comparisons are decidable boolean tests pinned to their truth values
+   by Id. *)
+Definition rsTQltT (x y : Q) : Set := Id (Qle_bool y x) false.
+
+Definition rsTQleT' (x y : Q) : Set := Id (Qle_bool x y) true.
+
+(* Set-carried rational equality, by the boolean test Qeq_bool. *)
+Definition rsTQeqT' (x y : Q) : Set := Id (Qeq_bool x y) true.
+
+Ltac rsTqle X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTQleT' ?a ?b =>
+      exact (proj1 (Qle_bool_iff a b) (rsTopen_true HX))
+  end.
+
+
+
+Ltac rsTqlt X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTQltT ?a ?b =>
+      exact (Qnot_le_lt b a
+               (fun Hc : (b <= a)%Q =>
+                  Bool.diff_true_false
+                    (eq_trans (eq_sym (proj2 (Qle_bool_iff b a) Hc))
+                       (rsTopen_false HX))))
+  end.
+
+(* The bridge lemmas of the consumer faces: each invented-name call shape
+   of the downstream leaves resolves to the file's own doors. *)
+Lemma rsT_id_eq_true (b : bool) (H : Id b true) : b = true.
+Proof. exact (rsTopen_true H).
+(* GRADE: C *)
+Qed.
+
+Lemma rsTnatEqT_imp_eq : forall n m : nat, rsTnatEqT n m -> n = m.
+Proof.
+  intros n m H. exact (proj1 (Nat.eqb_eq n m) (rsTopen_true (rsTnatEqT_eqb H))).
+(* GRADE: C *)
 Qed.
 
 Lemma rsTnatLeT_imp_le : forall n m : nat, rsTnatLeT n m -> (n <= m)%nat.
 Proof.
-  intros n m H. unfold rsTnatLeT in H.
-  destruct (Nat.leb n m) eqn:E.
-  - apply (proj1 (Nat.leb_le n m)). exact E.
-  - destruct H.
+  intros n m H. exact (proj1 (Nat.leb_le n m) (rsTopen_true (rsTnatLeT_leb H))).
+(* GRADE: C *)
 Qed.
+
+Lemma rsT_qleT_imp_le : forall x y : Q, rsTQleT' x y -> (x <= y)%Q.
+Proof.
+  intros x y H. exact (proj1 (Qle_bool_iff x y) (rsTopen_true H)).
+(* GRADE: C *)
+Qed.
+
+Lemma rsT_qltT_imp_lt : forall x y : Q, rsTQltT x y -> (x < y)%Q.
+Proof.
+  intros x y H.
+  exact (Qnot_le_lt y x
+           (fun Hc : (y <= x)%Q =>
+              Bool.diff_true_false
+                (eq_trans (eq_sym (proj2 (Qle_bool_iff y x) Hc))
+                   (rsTopen_false H)))).
+(* GRADE: C *)
+Qed.
+
+Ltac rsTqeq X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTQeqT' ?a ?b =>
+      exact (Qeq_bool_eq a b (rsTopen_true HX))
+  end.
+
+Ltac rsTzid X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTZeqT ?a ?b =>
+      exact (proj1 (Z.eqb_eq a b) (rsTopen_true HX))
+  end.
+
+Ltac rsTnatleT :=
+  match goal with |- ( ?a <= ?b )%nat =>
+    let Hc := fresh "Hc" in
+    enough (Hc : rsTnatLeT a b)
+      by (exact (proj1 (Nat.leb_le a b) (rsTopen_true (rsTnatLeT_leb Hc))))
+  end.
+
+Ltac rsTdvdT X :=
+  match goal with |- Nat.divide ?a ?b =>
+    let Hc := fresh "Hc" in
+    enough (Hc : rsTnatDvdT a b) by ltac:(rsTdvd Hc)
+  end.
+
+Ltac rsTeqdvdT X :=
+  match goal with |- rsTnatDvdT ?a ?b =>
+    let Hc := fresh "Hc" in
+    enough (Hc : rsTnatDvdT a b) by (exact X)
+  end.
 
 (* ==================== the nat track: exponential carrier of T ==================== *)
 
@@ -75,7 +382,7 @@ Fixpoint rsTexp (n : nat) : nat :=
 (* The unit start: T 0 is the empty sum, whose exponential carrier is
    the multiplicative unit. *)
 Theorem rsTexp_0 : rsTnatEqT (rsTexp 0) 1.
-Proof. exact tt. Qed.
+Proof. exact id_refl. (* GRADE: C *) Qed.
 
 (* The step identity: one more summand multiplies the carrier by the
    new index. *)
@@ -83,6 +390,7 @@ Theorem rsTexp_step : forall n : nat,
     rsTnatEqT (rsTexp (S n)) (rsTexp n * S n).
 Proof.
   intro n. apply rsTnatEqT_of_eq. reflexivity.
+(* GRADE: C *)
 Qed.
 
 (* The carrier is above the multiplicative unit at every point. *)
@@ -91,26 +399,28 @@ Proof.
   induction n as [|n IH].
   - apply rsTnatLeT_of_le. cbn [rsTexp]. lia.
   - apply rsTnatLeT_of_le.
-    pose proof (rsTnatLeT_imp_le 1 (rsTexp n) IH) as Hle.
+    pose proof ltac:(rsTnatle IH) as Hle.
     cbn [rsTexp].
     destruct (rsTexp n) as [|k].
     + lia.
     + change (S k * S n)%nat with (S n + k * S n)%nat.
       lia.
+(* GRADE: T *)
 Qed.
 
 (* The running step of the explicit product encoding: folding the
    multiplication over 1..(S n) extends the fold over 1..n by the last
    factor. *)
 Lemma rsT_fold_step : forall n : nat,
-    fold_left Nat.mul (seq 1%nat (S n)) 1%nat
-    = (fold_left Nat.mul (seq 1%nat n) 1%nat * S n)%nat.
+    Id (fold_left Nat.mul (seq 1%nat (S n)) 1%nat)
+       (fold_left Nat.mul (seq 1%nat n) 1%nat * S n)%nat.
 Proof.
   intro n.
   rewrite seq_S, fold_left_app.
   cbn [fold_left].
   change (1 + n)%nat with (S n).
-  reflexivity.
+  apply id_refl.
+(* GRADE: C *)
 Qed.
 
 (* The running-product display: the carrier equals the explicit fold of
@@ -123,98 +433,77 @@ Proof.
   - cbn [rsTexp seq fold_left].
     apply rsTnatEqT_of_eq. reflexivity.
   - apply rsTnatEqT_of_eq.
-    pose proof (rsTnatEqT_imp_eq (rsTexp n)
-                  (fold_left Nat.mul (seq 1%nat n) 1%nat) IH)
-      as Heq.
     cbn [rsTexp].
-    rewrite rsT_fold_step, Heq.
-    reflexivity.
+    rewrite rsT_fold_step.
+    destruct (Nat.eqb (rsTexp n)
+                  (fold_left Nat.mul (seq 1%nat n) 1%nat)) eqn:E.
+    + apply Nat.eqb_eq in E. rewrite E. reflexivity.
+    + unfold rsTnatEqT in IH. rewrite E in IH.
+      pose proof (rsTopen_true IH) as Hc. unfold rsT_is_true in Hc.
+      discriminate Hc.
+(* GRADE: T *)
 Qed.
-
-(* ==================== the registered face T ==================== *)
-
-(* The donor face name T (Chebyshev.lean, line 29) is registered as the
-   nat-grain carrier of this leaf: T n is the exponential carrier of
-   the donor running sum, the running product of 1..n.  Real-layer
-   reading (annotation): exp(T n) = n!, and the certified Q bracket
-   pair rsT_lb / rsT_ub of this leaf encloses the additive layer, the
-   sum of log k over k = 1..n, at every series depth K.  The carrier
-   constant and its pins are registered at the file end in the module
-   family T, so that the carrier name T and the dotted roster names
-   of this module (T.eq_sum_Lambda) are both resolvable. *)
-
-(* ==================== Set-carried Leibniz identity ==================== *)
-
-Inductive Id {A : Set} (x : A) : A -> Set :=
-| id_refl : Id x x.
-
-Arguments id_refl {A} {x}.
 
 (* ==================== Set-carried Q order faces ==================== *)
 
-(* Set-carried Q order, in the S02_CauchyComplete tree convention:
-   comparisons are decidable boolean tests pinned to their truth values
-   by Id. *)
-Definition rsTQltT (x y : Q) : Set := Id (Qle_bool y x) false.
+Lemma rsT_qeqT_of : forall x y : Q, x == y -> rsTQeqT' x y.
+Proof.
+  intros x y H. unfold rsTQeqT'. rewrite (proj2 (Qeq_bool_iff x y) H).
+  apply id_refl.
+(* GRADE: C *)
+Qed.
 
-Definition rsTQleT' (x y : Q) : Set := Id (Qle_bool x y) true.
-
-Lemma rsT_id_eq_true : forall b : bool, Id b true -> b = true.
-Proof. intros b H. inversion H. reflexivity. Qed.
-
-Lemma rsT_id_eq_false : forall b : bool, Id b false -> b = false.
-Proof. intros b H. inversion H. reflexivity. Qed.
+Lemma rsT_lt_imp_qltT : forall x y : Q, (x < y)%Q -> rsTQltT x y.
+Proof.
+  intros x y H. unfold rsTQltT.
+  destruct (Qle_bool y x) eqn:E.
+  - exfalso. apply (Qlt_not_le x y H). apply (proj1 (Qle_bool_iff y x)). exact E.
+  - apply id_refl.
+(* GRADE: C *)
+Qed.
 
 Lemma rsT_qleT_of : forall x y : Q, Qle_bool x y = true -> rsTQleT' x y.
-Proof. intros x y H. unfold rsTQleT'. rewrite H. apply id_refl. Qed.
-
-Lemma rsT_qleT_imp_le : forall x y : Q, rsTQleT' x y -> (x <= y)%Q.
-Proof.
-  intros x y H. apply (proj1 (Qle_bool_iff x y)). exact (rsT_id_eq_true _ H).
-Qed.
+Proof. intros x y H. unfold rsTQleT'. rewrite H. apply id_refl. (* GRADE: C *) Qed.
 
 Lemma rsT_le_imp_qleT : forall x y : Q, (x <= y)%Q -> rsTQleT' x y.
-Proof. intros x y H. apply rsT_qleT_of. exact (proj2 (Qle_bool_iff x y) H). Qed.
+Proof. intros x y H. apply rsT_qleT_of. exact (proj2 (Qle_bool_iff x y) H). (* GRADE: C *) Qed.
+
+(* The rational equality to order bridge, read on the carrier: equality
+   of two rationals puts the boolean weak test at true. *)
+Definition rsTqeq_le {x y : Q} (H : x == y) : rsTQleT' x y.
+Proof.
+  apply rsT_le_imp_qleT. unfold Qle, Qeq in *.
+  cbn [Qnum Qden]. rewrite H. apply Z.le_refl.
+(* GRADE: C *)
+Qed.
 
 Lemma rsT_qltT_of : forall x y : Q, Qle_bool y x = false -> rsTQltT x y.
-Proof. intros x y H. unfold rsTQltT. rewrite H. apply id_refl. Qed.
-
-Lemma rsT_qltT_imp_lt : forall x y : Q, rsTQltT x y -> (x < y)%Q.
-Proof.
-  intros x y H.
-  assert (Hf : Qle_bool y x = false) by exact (rsT_id_eq_false _ H).
-  apply (Qnot_le_lt y x). intro Hc.
-  assert (Hb : Qle_bool y x = true) by (apply (proj2 (Qle_bool_iff y x)); exact Hc).
-  rewrite Hb in Hf. discriminate.
-Qed.
-
-Lemma rsT_qeq_imp_le : forall x y : Q, x == y -> (x <= y)%Q.
-Proof.
-  intros x y H. unfold Qle, Qeq. cbn [Qnum Qden]. rewrite H. apply Z.le_refl.
-Qed.
+Proof. intros x y H. unfold rsTQltT. rewrite H. apply id_refl. (* GRADE: C *) Qed.
 
 (* ==================== Q kit: natural value and reciprocal ==================== *)
 
 (* The rational carrying a natural value. *)
 Definition rsT_QofN (k : nat) : Q := Qmake (Z.of_nat k) 1%positive.
 
-Lemma rsT_QofN_pos : forall k : nat, (0 < rsT_QofN (S k))%Q.
+Lemma rsT_QofN_pos : forall k : nat, rsTQltT 0 (rsT_QofN (S k)).
 Proof.
-  intro k. unfold rsT_QofN, Qlt. cbn [Qnum Qden].
+  intro k. apply rsT_lt_imp_qltT. unfold rsT_QofN, Qlt. cbn [Qnum Qden].
   change (Z.pos xH) with 1%Z.
   rewrite !Z.mul_1_r.
   assert (H1 : (1 <= S k)%nat) by lia.
   apply (proj1 (Nat2Z.inj_le 1 (S k))) in H1.
   lia.
+(* GRADE: M *)
 Qed.
 
-Lemma rsT_QofN_ge1 : forall k : nat, (1 <= k)%nat -> (1 <= rsT_QofN k)%Q.
+Lemma rsT_QofN_ge1 : forall k : nat, (1 <= k)%nat -> rsTQleT' 1 (rsT_QofN k).
 Proof.
-  intros k Hk. unfold rsT_QofN, Qle. cbn [Qnum Qden].
+  intros k Hk. apply rsT_le_imp_qleT. unfold rsT_QofN, Qle. cbn [Qnum Qden].
   change (Z.pos xH) with 1%Z.
   rewrite !Z.mul_1_r.
   apply (proj1 (Nat2Z.inj_le 1 k)) in Hk.
   lia.
+(* GRADE: M *)
 Qed.
 
 (* The positive reciprocal of the natural value S k: rsT_recipQ k
@@ -222,10 +511,14 @@ Qed.
    its denominator 2 * j + 1 through rsT_recipQ (2 * j). *)
 Definition rsT_recipQ (k : nat) : Q := / rsT_QofN (S k).
 
-Lemma rsT_recipQ_pos : forall k : nat, (0 <= rsT_recipQ k)%Q.
+Lemma rsT_recipQ_pos : forall k : nat, rsTQleT' 0 (rsT_recipQ k).
 Proof.
-  intro k. unfold rsT_recipQ. apply Qinv_le_0_compat.
-  apply Qlt_le_weak. apply rsT_QofN_pos.
+  intro k. apply rsT_le_imp_qleT. unfold rsT_recipQ.
+  apply Qinv_le_0_compat.
+  apply Qlt_le_weak.
+  pose proof ltac:(rsTqlt (rsT_QofN_pos (S k))) as Hp.
+  exact Hp.
+(* GRADE: C *)
 Qed.
 
 (* The power sequence over Q. *)
@@ -236,11 +529,13 @@ Fixpoint rsT_qpow_nat (q : Q) (k : nat) : Q :=
   end.
 
 Lemma rsT_qpow_nat_pos : forall (q : Q) (k : nat), (0 <= q)%Q ->
-      (0 <= rsT_qpow_nat q k)%Q.
+      rsTQleT' 0 (rsT_qpow_nat q k).
 Proof.
-  intros q k Hq. induction k as [|k IH]; cbn [rsT_qpow_nat].
+  intros q k Hq. apply rsT_le_imp_qleT.
+  induction k as [|k IH]; cbn [rsT_qpow_nat].
   - lra.
   - apply Qmult_le_0_compat; assumption.
+(* GRADE: T *)
 Qed.
 
 (* ==================== the atanh bracket kit ==================== *)
@@ -265,23 +560,26 @@ Definition rsT_atanhQ_tail (K : nat) (t : Q) : Q :=
 (* The certified tail bound is nonnegative on the whole substitution
    range. *)
 Lemma rsT_atanhQ_tail_pos : forall (K : nat) (t : Q), (0 <= t)%Q ->
-      (t < 1)%Q -> (0 <= rsT_atanhQ_tail K t)%Q.
+      (t < 1)%Q -> rsTQleT' 0 (rsT_atanhQ_tail K t).
 Proof.
-  intros K t Ht Ht1. unfold rsT_atanhQ_tail.
+  intros K t Ht Ht1. apply rsT_le_imp_qleT. unfold rsT_atanhQ_tail.
   change (rsT_qpow_nat t (2 * K + 1) * rsT_recipQ (2 * K)
           / (1 - rsT_qpow_nat t 2))%Q
     with (rsT_qpow_nat t (2 * K + 1) * rsT_recipQ (2 * K)
           * / (1 - rsT_qpow_nat t 2))%Q.
   apply Qmult_le_0_compat.
   - apply Qmult_le_0_compat.
-    + apply rsT_qpow_nat_pos. exact Ht.
-    + apply rsT_recipQ_pos.
+    + pose proof ltac:(rsTqle (rsT_qpow_nat_pos t (2 * K + 1) Ht)) as Hq0.
+      exact Hq0.
+    + pose proof ltac:(rsTqle (rsT_recipQ_pos (2 * K))) as Hr0.
+      exact Hr0.
   - apply Qinv_le_0_compat.
     assert (H2 : (t * t <= t * 1)%Q)
       by (apply (Qmult_le_compat_nonneg t t t 1%Q); split; lra).
     rewrite (Qmult_1_r t) in H2.
     cbn [rsT_qpow_nat].
     lra.
+(* GRADE: M *)
 Qed.
 
 (* The certified one-step refinement: marching the series depth from K
@@ -304,9 +602,10 @@ Proof.
       rewrite Qmult_1_r in H3.
       lra. }
   assert (Hd : (0 < 1 - rsT_qpow_nat t 2)%Q) by lra.
-  assert (Hw0 : (0 <= w)%Q)
-    by (apply Qmult_le_0_compat;
-        [ apply rsT_qpow_nat_pos; exact Ht | apply rsT_recipQ_pos ]).
+  assert (Hw0 : (0 <= w)%Q).
+  { pose proof ltac:(rsTqle (rsT_qpow_nat_pos t (2 * K + 1) Ht)) as Hp1.
+    pose proof ltac:(rsTqle (rsT_recipQ_pos (2 * K))) as Hp2.
+    exact (Qmult_le_0_compat _ _ Hp1 Hp2). }
   assert (Hshift1 : (w * (1 - rsT_qpow_nat t 2) <= w * 1)%Q)
     by (apply (Qmult_le_compat_nonneg w w (1 - rsT_qpow_nat t 2) 1%Q);
         [ split; lra | split; lra ]).
@@ -314,6 +613,7 @@ Proof.
   pose proof (Qle_shift_div_l w w (1 - rsT_qpow_nat t 2) Hd Hshift1) as Hshift2.
   unfold w in *.
   lra.
+(* GRADE: T *)
 Qed.
 
 (* ==================== the unit fraction and its faces ==================== *)
@@ -330,6 +630,7 @@ Proof.
   apply Qmult_le_0_compat.
   - lra.
   - apply Qinv_le_0_compat. lra.
+(* GRADE: M *)
 Qed.
 
 Lemma rsT_unit_frac_lt_one : forall q : Q, (1 <= q)%Q ->
@@ -345,9 +646,10 @@ Proof.
     unfold rsT_unit_frac in Hmul.
     rewrite (Qmult_comm ((q - 1) / (q + 1)) (q + 1)) in Hmul.
     rewrite (Qmult_div_r (q - 1) (q + 1)) in Hmul
-      by (intro Hc; apply rsT_qeq_imp_le in Hc; lra).
+      by (intro Hc; pose proof ltac:(rsTqle (rsTqeq_le Hc)) as Hcle; lra).
     lra.
   - reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* ==================== the per-term substitution values ==================== *)
@@ -360,13 +662,17 @@ Definition rsT_tq (k : nat) : Q := rsT_unit_frac (rsT_QofN (S k)).
 Lemma rsT_tq_nonneg : forall k : nat, rsTQleT' 0 (rsT_tq k).
 Proof.
   intro k. apply rsT_unit_frac_nonneg.
-  apply rsT_QofN_ge1. lia.
+  pose proof ltac:(rsTqle (rsT_QofN_ge1 (S k) ltac:(lia))) as Hq.
+  exact Hq.
+(* GRADE: M *)
 Qed.
 
 Lemma rsT_tq_lt_one : forall k : nat, rsTQltT (rsT_tq k) 1.
 Proof.
   intro k. apply rsT_unit_frac_lt_one.
-  apply rsT_QofN_ge1. lia.
+  pose proof ltac:(rsTqle (rsT_QofN_ge1 (S k) ltac:(lia))) as Hq.
+  exact Hq.
+(* GRADE: M *)
 Qed.
 
 (* ==================== the sum encoding and the bracket carriers ==================== *)
@@ -386,6 +692,7 @@ Proof.
   - apply Qle_refl.
   - assert (Hk := Hpt M).
     lra.
+(* GRADE: T *)
 Qed.
 
 (* The certified lower bracket carrier of T: the running sum over
@@ -409,6 +716,7 @@ Theorem rsT_lb_stepn : forall K n : nat,
        (2 * rsT_atanhQ_sum K (rsT_tq n) + rsT_lb K n).
 Proof.
   intros K n. apply id_refl.
+(* GRADE: C *)
 Qed.
 
 Theorem rsT_ub_stepn : forall K n : nat,
@@ -417,6 +725,7 @@ Theorem rsT_ub_stepn : forall K n : nat,
              + rsT_atanhQ_tail K (rsT_tq n)) + rsT_ub K n).
 Proof.
   intros K n. apply id_refl.
+(* GRADE: C *)
 Qed.
 
 (* The bracket pair is valid: the lower carrier stays under the upper
@@ -432,10 +741,12 @@ Proof.
               2 * (rsT_atanhQ_sum K (rsT_tq k)
                    + rsT_atanhQ_tail K (rsT_tq k)))).
   intro k.
-  assert (Htq0 : (0 <= rsT_tq k)%Q) by (apply rsT_qleT_imp_le, rsT_tq_nonneg).
-  assert (Htq1 : (rsT_tq k < 1)%Q) by (apply rsT_qltT_imp_lt, rsT_tq_lt_one).
+  pose proof ltac:(rsTqle (rsT_tq_nonneg k)) as Htq0.
+  pose proof ltac:(rsTqlt (rsT_tq_lt_one k)) as Htq1.
   pose proof (rsT_atanhQ_tail_pos K (rsT_tq k) Htq0 Htq1) as Htail.
+  pose proof ltac:(rsTqle Htail) as Htail2.
   lra.
+(* GRADE: T *)
 Qed.
 
 (* Deepening the series keeps the lower carrier under the deepened
@@ -449,13 +760,16 @@ Proof.
            (fun k : nat => 2 * rsT_atanhQ_sum K (rsT_tq k))
            (fun k : nat => 2 * rsT_atanhQ_sum (S K) (rsT_tq k))).
   intro k.
-  assert (Htq0 : (0 <= rsT_tq k)%Q) by (apply rsT_qleT_imp_le, rsT_tq_nonneg).
+  assert (Htq0 : (0 <= rsT_tq k)%Q) by ltac:(rsTqle (rsT_tq_nonneg k)).
   cbn [rsT_atanhQ_sum].
   assert (Hterm : (0 <= rsT_qpow_nat (rsT_tq k) (2 * K + 1)
-                       * rsT_recipQ (2 * K))%Q)
-    by (apply Qmult_le_0_compat;
-        [ apply rsT_qpow_nat_pos; exact Htq0 | apply rsT_recipQ_pos ]).
+                       * rsT_recipQ (2 * K))%Q).
+  { pose proof ltac:(rsTqle (rsT_qpow_nat_pos (rsT_tq k) (2 * K + 1) Htq0))
+      as Hq1.
+    pose proof ltac:(rsTqle (rsT_recipQ_pos (2 * K))) as Hq2.
+    exact (Qmult_le_0_compat _ _ Hq1 Hq2). }
   lra.
+(* GRADE: T *)
 Qed.
 
 (* The certified refinement march: the one-step-deepened lower carrier
@@ -472,13 +786,11 @@ Proof.
               2 * (rsT_atanhQ_sum K (rsT_tq k)
                    + rsT_atanhQ_tail K (rsT_tq k)))).
   intro k.
-  assert (Htq0 : (0 <= rsT_tq k)%Q) by (apply rsT_qleT_imp_le, rsT_tq_nonneg).
-  assert (Htq1 : (rsT_tq k < 1)%Q) by (apply rsT_qltT_imp_lt, rsT_tq_lt_one).
-  pose proof (rsT_qleT_imp_le
-                (rsT_atanhQ_sum (S K) (rsT_tq k))
-                (rsT_atanhQ_sum K (rsT_tq k) + rsT_atanhQ_tail K (rsT_tq k))
-                (rsT_atanhQ_refine K (rsT_tq k) Htq0 Htq1)) as Href.
+  pose proof ltac:(rsTqle (rsT_tq_nonneg k)) as Htq0.
+  pose proof ltac:(rsTqlt (rsT_tq_lt_one k)) as Htq1.
+  pose proof ltac:(rsTqle (rsT_atanhQ_refine K (rsT_tq k) Htq0 Htq1)) as Href.
   lra.
+(* GRADE: M *)
 Qed.
 
 (* ==================== the face theorem ==================== *)
@@ -500,6 +812,7 @@ Proof.
     + split.
       * apply rsT_lb_deepen.
       * apply rsT_refine.
+(* GRADE: C *)
 Qed.
 
 (* ==================== numeric agreement check of the Q track ==================== *)
@@ -533,10 +846,10 @@ Definition rsT_ln2_merc_hi : Q :=
    The reading that the two brackets enclose one and the same real
    number is annotation; the order faces themselves are Q facts. *)
 Theorem rsT_T2_check_lo : rsTQleT' rsT_ln2_merc_lo (rsT_lb 40 2).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Theorem rsT_T2_check_hi : rsTQleT' (rsT_ub 40 2) rsT_ln2_merc_hi.
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 
 (* ======================================================================= *)
@@ -587,89 +900,126 @@ Definition Lambda (m : nat) : nat :=
 (* ==================== divisibility and division kit ==================== *)
 
 Lemma rsTL_divmod_uniq : forall g D M Q M', (0 < g)%nat -> (M < g)%nat ->
-  (M' < g)%nat -> (g * D + M = g * Q + M')%nat -> D = Q /\ M = M'.
+  (M' < g)%nat -> (g * D + M = g * Q + M')%nat ->
+  prod (rsTnatEqT D Q) (rsTnatEqT M M').
 Proof.
   intros g D M Q M' Hg HM HM' Heq.
-  destruct (Nat.le_gt_cases D Q) as [Hle | Hgt].
-  - destruct (Nat.eq_dec D Q) as [Hdeq | Hneq].
-    + subst D. lia.
-    + assert (HS : (S D <= Q)%nat) by lia.
-      assert (Hm : (g * S D <= g * Q)%nat) by (apply Nat.mul_le_mono_l; exact HS).
-      rewrite Nat.mul_succ_r in Hm. lia.
-  - assert (HS : (S Q <= D)%nat) by lia.
-    assert (Hm : (g * S Q <= g * D)%nat) by (apply Nat.mul_le_mono_l; exact HS).
-    rewrite Nat.mul_succ_r in Hm. lia.
+  assert (HD : D = Q%nat).
+  { destruct (Nat.le_gt_cases D Q) as [Hle | Hgt].
+    - destruct (Nat.eq_dec D Q) as [Hdeq | Hneq].
+      + exact Hdeq.
+      + assert (HS : (S D <= Q)%nat) by lia.
+        assert (Hm : (g * S D <= g * Q)%nat)
+          by (apply Nat.mul_le_mono_l; exact HS).
+        rewrite Nat.mul_succ_r in Hm. lia.
+    - assert (HS : (S Q <= D)%nat) by lia.
+      assert (Hm : (g * S Q <= g * D)%nat)
+        by (apply Nat.mul_le_mono_l; exact HS).
+      rewrite Nat.mul_succ_r in Hm. lia. }
+  assert (HM2 : M = M'%nat).
+  { subst D. lia. }
+  split; apply rsTnatEqT_of_eq; assumption.
+(* GRADE: T *)
 Qed.
 
-Lemma rsTL_mod0_dvd : forall d m, Nat.modulo m d = 0%nat -> Nat.divide d m.
+Lemma rsTL_mod0_dvd : forall d m, Nat.modulo m d = 0%nat -> rsTnatDvdT d m.
 Proof.
-  intros d m H. exists (m / d).
+  intros d m H. apply rsTnatDvdT_of_dvd. exists (m / d).
   pose proof (Nat.div_mod_eq m d) as Hdm. rewrite H, Nat.add_0_r in Hdm.
   rewrite Nat.mul_comm. exact Hdm.
+(* GRADE: C *)
 Qed.
 
-Lemma rsTL_dvd_mod0 : forall d m, Nat.divide d m -> Nat.modulo m d = 0%nat.
+Lemma rsTL_dvd_mod0 : forall d m, Nat.divide d m ->
+    Id (Nat.eqb (Nat.modulo m d) 0) true.
 Proof.
-  intros d m [z Hz].
-  destruct d as [| d'].
-  - rewrite Nat.mul_0_r in Hz. rewrite Hz. reflexivity.
-  - pose proof (Nat.div_mod_eq m (S d')) as Hdm.
-    assert (Hb : (m mod S d' < S d')%nat)
-      by (apply Nat.mod_upper_bound; lia).
-    rewrite (Nat.mul_comm z (S d')) in Hz.
-    assert (Heq : S d' * z + 0 = S d' * (m / S d') + m mod S d').
-    { rewrite <- Hz, Nat.add_0_r. exact Hdm. }
-    destruct (rsTL_divmod_uniq (S d') z 0 (m / S d') (m mod S d')
-                ltac:(lia) ltac:(lia) Hb Heq) as [_ HM].
-    symmetry. exact HM.
+  intros d m Hd.
+  assert (HE : Nat.modulo m d = 0%nat).
+  { destruct Hd as [z Hz].
+    destruct d as [| d'].
+    - rewrite Nat.mul_0_r in Hz. rewrite Hz. reflexivity.
+    - pose proof (Nat.div_mod_eq m (S d')) as Hdm.
+      assert (Hb : (m mod S d' < S d')%nat)
+        by (apply Nat.mod_upper_bound; lia).
+      rewrite (Nat.mul_comm z (S d')) in Hz.
+      assert (Heq : S d' * z + 0 = S d' * (m / S d') + m mod S d').
+      { rewrite <- Hz, Nat.add_0_r. exact Hdm. }
+      destruct (rsTL_divmod_uniq (S d') z 0 (m / S d') (m mod S d')
+                  ltac:(lia) ltac:(lia) Hb Heq) as [_ HM].
+      pose proof ltac:(rsTeq HM) as HM2.
+      symmetry. exact HM2. }
+  apply rsTidT_of_eq. apply (proj2 (Nat.eqb_eq _ _)). exact HE.
+(* GRADE: T *)
 Qed.
 
-Lemma rsTL_div_self : forall n, (1 <= n)%nat -> n / n = 1%nat.
+Lemma rsTL_div_self : forall n, (1 <= n)%nat -> rsTnatEqT (n / n) 1%nat.
 Proof.
-  intros n Hn.
+  intros n Hn. apply rsTnatEqT_of_eq.
   pose proof (Nat.div_mod_eq n n) as Hdm.
   assert (Hb : (n mod n < n)%nat) by (apply Nat.mod_upper_bound; lia).
   assert (Heq : (n * 1 + 0 = n * (n / n) + n mod n)%nat).
   { rewrite Nat.mul_1_r, Nat.add_0_r. exact Hdm. }
   destruct (rsTL_divmod_uniq n 1 0 (n / n) (n mod n)
               ltac:(lia) ltac:(lia) Hb Heq) as [HD _].
-  symmetry. exact HD.
+  pose proof ltac:(rsTeq HD) as HD2. symmetry. exact HD2.
+(* GRADE: T *)
 Qed.
 
-Lemma rsTL_dvd_refl : forall n, Nat.divide n n.
-Proof. intro n. exists 1. rewrite Nat.mul_1_l. reflexivity. Qed.
-
-Lemma rsTL_dvd_0 : forall n, Nat.divide n 0%nat.
-Proof. intro n. exists 0. reflexivity. Qed.
-
-Lemma rsTL_dvd_1_inv : forall x, Nat.divide x 1%nat -> x = 1%nat.
+Lemma rsTL_dvd_refl : forall n, rsTnatDvdT n n.
 Proof.
-  intros x [z Hz]. destruct z as [| z'].
-  - rewrite Nat.mul_0_l in Hz. lia.
-  - assert (Hle : (x <= 1)%nat).
-    { rewrite Nat.mul_succ_l in Hz. lia. }
-    destruct x as [| x']. lia. lia.
+  intro n. apply rsTnatDvdT_of_dvd. exists 1.
+  rewrite Nat.mul_1_l. reflexivity.
+(* GRADE: C *)
 Qed.
 
-Lemma rsTL_dvd_le : forall d m, (0 < m)%nat -> Nat.divide d m -> (d <= m)%nat.
+Lemma rsTL_dvd_0 : forall n, rsTnatDvdT n 0%nat.
 Proof.
-  intros d m Hm [z Hz]. destruct z as [| z'].
-  - rewrite Nat.mul_0_l in Hz. lia.
-  - rewrite Hz in *. lia.
+  intro n. apply rsTnatDvdT_of_dvd. exists 0. reflexivity.
+(* GRADE: C *)
+Qed.
+
+Lemma rsTL_dvd_1_inv : forall x, Nat.divide x 1%nat -> rsTnatEqT x 1%nat.
+Proof.
+  intros x Hd.
+  assert (HE : x = 1%nat).
+  { destruct Hd as [z Hz]. destruct z as [| z'].
+    - rewrite Nat.mul_0_l in Hz. lia.
+    - assert (Hle : (x <= 1)%nat).
+      { rewrite Nat.mul_succ_l in Hz. lia. }
+      destruct x as [| x']; lia. }
+  apply rsTnatEqT_of_eq. exact HE.
+(* GRADE: T *)
+Qed.
+
+Lemma rsTL_dvd_le : forall d m, (0 < m)%nat -> Nat.divide d m -> rsTnatLeT d m.
+Proof.
+  intros d m Hm Hd.
+  assert (Hle : (d <= m)%nat).
+  { destruct Hd as [z Hz]. destruct z as [| z'].
+    - rewrite Nat.mul_0_l in Hz. lia.
+    - rewrite Hz in *. lia. }
+  apply rsTnatLeT_of_le. exact Hle.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTL_dvd_add : forall d x y,
-  Nat.divide d x -> Nat.divide d y -> Nat.divide d (x + y).
+  Nat.divide d x -> Nat.divide d y -> rsTnatDvdT d (x + y).
 Proof.
-  intros d x y [a Ha] [b Hb]. exists (a + b).
-  rewrite Nat.mul_add_distr_r, Ha, Hb. reflexivity.
+  intros d x y Hx Hy.
+  assert (Hdv : Nat.divide d (x + y)).
+  { destruct Hx as [a Ha]. destruct Hy as [b Hb]. exists (a + b).
+    rewrite Nat.mul_add_distr_r, Ha, Hb. reflexivity. }
+  apply rsTnatDvdT_of_dvd. exact Hdv.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_dvd_sub : forall d x y,
-  Nat.divide d (x + y) -> Nat.divide d x -> Nat.divide d y.
+  Nat.divide d (x + y) -> Nat.divide d x -> rsTnatDvdT d y.
 Proof.
-  intros d x y [c Hxy] [a Hx].
-  destruct d as [| d'].
+  intros d x y Hxy Hx.
+  assert (Hdv : Nat.divide d y).
+  { destruct Hxy as [c Hxy]. destruct Hx as [a Hx].
+    destruct d as [| d'].
   - assert (Hx0 : (x = 0)%nat) by (rewrite Hx, Nat.mul_0_r; reflexivity).
     exists 0. rewrite Nat.mul_0_r. lia.
   - assert (Hac : (a <= c)%nat).
@@ -677,42 +1027,56 @@ Proof.
       apply (proj2 (Nat.mul_le_mono_pos_l a c (S d') Ha')).
       rewrite (Nat.mul_comm (S d') a), (Nat.mul_comm (S d') c),
         <- Hx, <- Hxy. lia. }
-    exists (c - a). rewrite Nat.mul_sub_distr_r. nia.
+      exists (c - a). rewrite Nat.mul_sub_distr_r. nia. }
+  apply rsTnatDvdT_of_dvd. exact Hdv.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_dvd_mul_r : forall d x y,
-  Nat.divide d x -> Nat.divide d (y * x).
+  Nat.divide d x -> rsTnatDvdT d (y * x).
 Proof.
-  intros d x y [c Hcx]. exists (y * c). rewrite Hcx.
-  rewrite Nat.mul_assoc. reflexivity.
+  intros d x y Hx.
+  assert (Hdv : Nat.divide d (y * x)).
+  { destruct Hx as [c Hcx]. exists (y * c). rewrite Hcx.
+    rewrite Nat.mul_assoc. reflexivity. }
+  apply rsTnatDvdT_of_dvd. exact Hdv.
+(* GRADE: C *)
 Qed.
 
 Lemma rsTL_dvd_mul_cancel : forall p x y, (0 < p)%nat ->
-  Nat.divide (p * x) (p * y) -> Nat.divide x y.
+  Nat.divide (p * x) (p * y) -> rsTnatDvdT x y.
 Proof.
-  intros p x y Hp [c Hc]. exists c.
-  rewrite Nat.mul_assoc, (Nat.mul_comm c p), <- Nat.mul_assoc in Hc.
-  apply (proj1 (Nat.mul_cancel_l y (c * x) p ltac:(lia))) in Hc.
-  exact Hc.
+  intros p x y Hp Hc.
+  assert (Hdv : Nat.divide x y).
+  { destruct Hc as [c Hc].
+    rewrite Nat.mul_assoc, (Nat.mul_comm c p), <- Nat.mul_assoc in Hc.
+    apply (proj1 (Nat.mul_cancel_l y (c * x) p ltac:(lia))) in Hc.
+    exists c. exact Hc. }
+  apply rsTnatDvdT_of_dvd. exact Hdv.
+(* GRADE: M *)
 Qed.
 
 (* ==================== Euclid's lemma and its descendants ==================== *)
 
 Lemma rsTL_find_none_spec : forall (f : nat -> bool) (l : list nat),
-  find f l = None -> forall x, In x l -> f x = false.
+  find f l = None -> forall x, In x l -> Id (f x) false.
 Proof.
   intros f l. induction l as [| a l IH]; intros Hf x Hin.
   - contradiction.
   - cbn [find] in Hf. destruct (f a) eqn:Ef.
     + discriminate.
-    + destruct Hin as [Hx | Hin].
-      * subst x. exact Ef.
-      * apply (IH Hf x Hin).
+    + assert (HF : f x = false).
+      { destruct Hin as [Hx | Hin].
+        - subst x. exact Ef.
+        - pose proof (IH Hf x Hin) as Hx3.
+          exact (rsTopen_false Hx3). }
+      apply rsTidF_of_eq. exact HF.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_find_least : forall (f : nat -> bool) start len x,
   find f (seq start len) = Some x ->
-  forall y, (start <= y < x)%nat -> f y = false.
+  forall y, (start <= y < x)%nat -> Id (f y) false.
 Proof.
   intros f start len. revert start.
   induction len as [| len IH]; intros start x Hfind y Hy.
@@ -721,33 +1085,40 @@ Proof.
     destruct (f start) eqn:Ef.
     + inversion Hfind; subst. lia.
     + destruct (Nat.eq_dec y start) as [Hyeq | Hyne].
-      * subst y. exact Ef.
-      * apply (IH (S start) x Hfind y). lia.
+      * subst y. apply rsTidF_of_eq. exact Ef.
+      * exact (IH (S start) x Hfind y ltac:(lia)).
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_find_seq : forall (f : nat -> bool) start len x,
-  In x (seq start len) -> f x = true ->
-  (forall y, (start <= y < x)%nat -> f y = false) ->
+  In x (seq start len) -> Id (f x) true ->
+  (forall y, (start <= y < x)%nat -> Id (f y) false) ->
   find f (seq start len) = Some x.
 Proof.
   intros f start len. revert start.
   induction len as [| len IH]; intros start x Hin Hfx Hleast.
   - contradiction.
   - cbn [seq find].
+    pose proof (rsTopen_true Hfx) as Hfx2.
     destruct (Nat.eq_dec x start) as [Hxeq | Hxne].
-    + subst x. rewrite Hfx. reflexivity.
+    + subst x. rewrite Hfx2. reflexivity.
     + assert (Hsx : (start < x)%nat).
       { apply in_seq in Hin. destruct Hin as [Hlo _]. lia. }
-      assert (Hfs : f start = false) by (apply Hleast; lia).
+      assert (Hfs : f start = false).
+      { pose proof (Hleast start ltac:(lia)) as Hf0.
+        exact (rsTopen_false Hf0). }
       rewrite Hfs.
       apply (IH (S start) x).
       * apply in_seq in Hin. destruct Hin as [_ Hhi]. apply in_seq. lia.
       * exact Hfx.
       * intros y Hy. apply Hleast. lia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_is_primeb_spec : forall p, is_prime_b p = true ->
-  (2 <= p)%nat /\ (forall d, Nat.divide d p -> d = 1%nat \/ d = p).
+  prod (rsTnatLeT 2 p)
+       (forall d : nat, Nat.divide d p ->
+                       sum (rsTnatEqT d 1%nat) (rsTnatEqT d p)).
 Proof.
   intros p H. unfold is_prime_b in H.
   apply andb_true_iff in H. destruct H as [H2 Hf].
@@ -760,45 +1131,58 @@ Proof.
   clear Hf.
   assert (Hp2 : (2 <= p)%nat) by (apply Nat.leb_le; exact H2).
   split.
-  - exact Hp2.
+  - apply rsTnatLeT_of_le. exact Hp2.
   - intros d Hd. destruct d as [| [| d']].
-    + destruct Hd as [z Hz]. rewrite Nat.mul_0_r in Hz. lia.
-    + left. reflexivity.
-    + destruct (Nat.le_gt_cases (S (S d')) p) as [Hle | Hgt].
-      * destruct Hd as [z Hz]. destruct z as [| [| z'']].
-        -- rewrite Nat.mul_0_l in Hz. lia.
-        -- rewrite Nat.mul_1_l in Hz. right. lia.
-        -- exfalso.
-           rewrite Nat.mul_succ_l, Nat.mul_succ_l in Hz.
-           assert (Hin : In (S (S d')) (seq 2 (p - 2))).
-           { apply in_seq. lia. }
-           specialize (Hf' (S (S d')) Hin).
-           apply negb_true_iff in Hf'.
-           apply Nat.eqb_neq in Hf'.
-           assert (Hdv : Nat.divide (S (S d')) p).
-           { exists (S (S z'')). nia. }
-           rewrite (rsTL_dvd_mod0 (S (S d')) p Hdv) in Hf'.
-           lia.
-      * exfalso.
-        destruct Hd as [z Hz]. destruct z as [| z'].
-        -- rewrite Nat.mul_0_l in Hz. lia.
-        -- cbn [Nat.mul] in Hz. lia.
+    + assert (Hc : sum (rsTnatEqT 0 1%nat) (rsTnatEqT 0 p)).
+      { assert (HF : False).
+        { destruct Hd as [z Hz]. rewrite Nat.mul_0_r in Hz. lia. }
+        exact (False_rect _ HF). }
+      exact Hc.
+    + left. apply rsTnatEqT_of_eq. reflexivity.
+    + assert (Hc : sum (rsTnatEqT (S (S d')) 1%nat)
+                       (rsTnatEqT (S (S d')) p)).
+      { destruct (Nat.eq_dec (S (S d')) p) as [Hpe | Hpne].
+        - right. apply rsTnatEqT_of_eq. exact Hpe.
+        - assert (HF : False).
+          { destruct Hd as [z Hz]. destruct z as [| [| z'']].
+            * rewrite Nat.mul_0_l in Hz. lia.
+            * rewrite Nat.mul_1_l in Hz. lia.
+            * assert (Hlt : (S (S d') < p)%nat).
+              { rewrite Hz. nia. }
+              assert (Hin : In (S (S d')) (seq 2 (p - 2)))
+                by (apply in_seq; lia).
+              specialize (Hf' (S (S d')) Hin).
+              apply negb_true_iff in Hf'. apply Nat.eqb_neq in Hf'.
+              assert (Hdv : Nat.divide (S (S d')) p).
+              { exists (S (S z'')). nia. }
+              pose proof (rsTopen_true (rsTL_dvd_mod0 (S (S d')) p Hdv))
+                as Hm0.
+              pose proof (proj1 (Nat.eqb_eq _ _) Hm0) as Hm1.
+              lia. }
+          exact (False_rect _ HF). }
+      exact Hc.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_is_primeb_true : forall p, (2 <= p)%nat ->
-  (forall d, Nat.divide d p -> d = 1%nat \/ d = p) -> is_prime_b p = true.
+  (forall d, Nat.divide d p -> sum (rsTnatEqT d 1%nat) (rsTnatEqT d p)) ->
+  Id (is_prime_b p) true.
 Proof.
-  intros p Hp Hspec. unfold is_prime_b. apply andb_true_iff. split.
+  intros p Hp Hspec. unfold is_prime_b. apply rsTidT_of_eq.
+  apply andb_true_iff. split.
   - apply Nat.leb_le. exact Hp.
   - apply forallb_forall. intros x Hin. apply in_seq in Hin.
     destruct Hin as [Hlo Hhi].
     apply negb_true_iff. apply Nat.eqb_neq. intro Hmod.
-    apply rsTL_mod0_dvd in Hmod.
-    destruct (Hspec x Hmod) as [E | E]; lia.
+    pose proof (rsTL_mod0_dvd x p Hmod) as Hmd.
+    pose proof ltac:(rsTdvd Hmd) as Hdx.
+    destruct (Hspec x Hdx) as [E | E];
+      pose proof ltac:(rsTeq E) as E2; lia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_euclid : forall p a b, is_prime_b p = true -> (2 <= p)%nat ->
-  Nat.divide p (a * b) -> Nat.divide p a \/ Nat.divide p b.
+  Nat.divide p (a * b) -> sum (rsTnatDvdT p a) (rsTnatDvdT p b).
 Proof.
   intros p a b Hpr Hp Hd.
   destruct b as [| b'].
@@ -810,13 +1194,17 @@ Proof.
       { intros s Hs Hs0.
         assert (Hf := rsTL_find_least (fun r => Nat.eqb (Nat.modulo (a * r) p) 0)
                         1 (S b') r0 Efind s Hs).
-        cbn in Hf. rewrite Hs0 in Hf. cbn in Hf. discriminate. }
+        cbn in Hf.
+        exact (proj1 (Nat.eqb_neq _ _) (rsTopen_false Hf) Hs0). }
       apply find_some in Efind. destruct Efind as [Hin Ht].
       apply in_seq in Hin. destruct Hin as [Hr1 _].
       apply Nat.eqb_eq in Ht.
-      assert (Hdvd : Nat.divide p (a * r0)) by (apply rsTL_mod0_dvd; exact Ht).
-      assert (Hr0b : Nat.divide r0 (S b')).
-      { pose proof (Nat.div_mod_eq (S b') r0) as Hb.
+      assert (Hdvd : Nat.divide p (a * r0)).
+      { pose proof ltac:(rsTdvd (rsTL_mod0_dvd p (a * r0) Ht)) as Hd2.
+        exact Hd2. }
+      assert (Hr0b : rsTnatDvdT r0 (S b')).
+      { apply rsTnatDvdT_of_dvd.
+        pose proof (Nat.div_mod_eq (S b') r0) as Hb.
         assert (Hbb : (S b' mod r0 < r0)%nat)
           by (apply Nat.mod_upper_bound; lia).
         assert (Hs0 : S b' mod r0 = 0%nat).
@@ -826,16 +1214,22 @@ Proof.
             assert (Hsum : a * S b' = a * r0 * (S b' / r0) + a * S n).
             { rewrite Hb at 1. rewrite Nat.mul_add_distr_l, Nat.mul_assoc.
               reflexivity. }
-            assert (Hpas : Nat.divide p (a * S n)).
+            assert (Hpas : rsTnatDvdT p (a * S n)).
             { apply (rsTL_dvd_sub p (a * r0 * (S b' / r0)) (a * S n)).
               - rewrite <- Hsum. exact Hd.
-              - rewrite (Nat.mul_comm (a * r0) (S b' / r0)).
-                apply rsTL_dvd_mul_r. exact Hdvd. }
-            apply rsTL_dvd_mod0 in Hpas.
-            apply (Hleast (S n)); [ lia | exact Hpas ]. }
-        apply rsTL_mod0_dvd. exact Hs0. }
-      assert (Hr0p : Nat.divide r0 p).
-      { pose proof (Nat.div_mod_eq p r0) as Hp'.
+              - destruct Hdvd as [w Hwp].
+                exists (w * (S b' / r0)).
+                rewrite Hwp. nia. }
+            pose proof ltac:(rsTdvd Hpas) as Hpasp.
+            pose proof (rsTopen_true (rsTL_dvd_mod0 p (a * S n) Hpasp))
+              as Hpas0.
+            pose proof (proj1 (Nat.eqb_eq _ _) Hpas0) as Hpas1.
+            apply (Hleast (S n)); [ lia | exact Hpas1 ]. }
+        pose proof ltac:(rsTdvd (rsTL_mod0_dvd r0 (S b') Hs0)) as Hx2.
+        exact Hx2. }
+      assert (Hr0p : rsTnatDvdT r0 p).
+      { apply rsTnatDvdT_of_dvd.
+        pose proof (Nat.div_mod_eq p r0) as Hp'.
         assert (Hpb : (p mod r0 < r0)%nat)
           by (apply Nat.mod_upper_bound; lia).
         assert (Hs0 : p mod r0 = 0%nat).
@@ -845,40 +1239,58 @@ Proof.
             assert (Hsum : a * p = p / r0 * (a * r0) + a * S n).
             { rewrite Hp' at 1. rewrite Nat.mul_add_distr_l, Nat.mul_assoc.
               rewrite (Nat.mul_comm (a * r0) (p / r0)). reflexivity. }
-            assert (Hpas : Nat.divide p (a * S n)).
+            assert (Hpas : rsTnatDvdT p (a * S n)).
             { apply (rsTL_dvd_sub p (p / r0 * (a * r0)) (a * S n)).
               - rewrite <- Hsum. exists a. reflexivity.
-              - apply rsTL_dvd_mul_r. exact Hdvd. }
-            apply rsTL_dvd_mod0 in Hpas.
-            apply (Hleast (S n)); [ lia | exact Hpas ]. }
-        apply rsTL_mod0_dvd. exact Hs0. }
+              - destruct Hdvd as [w Hwp].
+                exists (w * (p / r0)).
+                rewrite Hwp. nia. }
+            pose proof ltac:(rsTdvd Hpas) as Hpasp.
+            pose proof (rsTopen_true (rsTL_dvd_mod0 p (a * S n) Hpasp))
+              as Hpas0.
+            pose proof (proj1 (Nat.eqb_eq _ _) Hpas0) as Hpas1.
+            apply (Hleast (S n)); [ lia | exact Hpas1 ]. }
+        pose proof ltac:(rsTdvd (rsTL_mod0_dvd r0 p Hs0)) as Hx2.
+        exact Hx2. }
       destruct (rsTL_is_primeb_spec p Hpr) as [_ Hspec].
-      destruct (Hspec r0 Hr0p) as [E | E].
-      * subst r0. left. rewrite Nat.mul_1_r in Hdvd. exact Hdvd.
-      * subst r0. right. exact Hr0b.
+      pose proof ltac:(rsTdvd Hr0p) as Hr0pP.
+      destruct (Hspec r0 Hr0pP) as [E | E].
+      * pose proof ltac:(rsTeq E) as E2. subst r0.
+        left. rewrite Nat.mul_1_r in Hdvd.
+        apply rsTnatDvdT_of_dvd. exact Hdvd.
+      * pose proof ltac:(rsTeq E) as E2. subst r0.
+        right. exact Hr0b.
     + exfalso.
       assert (Hin : In (S b') (seq 1 (S b'))) by (apply in_seq; lia).
       assert (Ht : Nat.eqb (Nat.modulo (a * S b') p) 0 = true).
-      { apply Nat.eqb_eq. apply rsTL_dvd_mod0. exact Hd. }
+      { pose proof (rsTL_dvd_mod0 p (a * S b') Hd) as Hmod0.
+        exact (rsTopen_true Hmod0). }
       assert (Hf := rsTL_find_none_spec
                       (fun r : nat => Nat.eqb (Nat.modulo (a * r) p) 0)
                       (seq 1 (S b')) Efind (S b') Hin).
-      cbn in Hf. rewrite Ht in Hf. discriminate.
+      cbn in Hf. pose proof (rsTopen_false Hf) as Hf2.
+      rewrite Ht in Hf2. discriminate.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prime_dvd_pow : forall y j p, is_prime_b y = true ->
-  Nat.divide y (Nat.pow p j) -> (1 <= j)%nat -> Nat.divide y p.
+  Nat.divide y (Nat.pow p j) -> (1 <= j)%nat -> rsTnatDvdT y p.
 Proof.
   intros y j. induction j as [| j IH]; intros p Hpr Hd Hj.
-  - lia.
+  - assert (HF : False) by lia. exact (False_rect _ HF).
   - cbn [Nat.pow] in Hd.
     destruct (rsTL_is_primeb_spec y Hpr) as [Hy2 _].
-    destruct (rsTL_euclid y p (Nat.pow p j) Hpr Hy2 Hd) as [H | H].
-    + apply H.
+    pose proof ltac:(rsTnatle Hy2) as Hy22.
+    destruct (rsTL_euclid y p (Nat.pow p j) Hpr Hy22 Hd) as [H | H].
+    + exact H.
     + destruct j as [| j'].
-      * cbn [Nat.pow] in H. apply rsTL_dvd_1_inv in H.
-        rewrite H. exists p. rewrite Nat.mul_1_r. reflexivity.
-      * apply (IH p Hpr H). lia.
+      * cbn [Nat.pow] in H.
+        pose proof ltac:(rsTdvd H) as H2.
+        pose proof ltac:(rsTeq (rsTL_dvd_1_inv _ H2)) as H3.
+        apply rsTnatDvdT_of_dvd. rewrite H3.
+        exists p. rewrite Nat.mul_1_r. reflexivity.
+      * pose proof ltac:(rsTdvd H) as H2. apply (IH p Hpr H2). lia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_pow_lt : forall p i j, (2 <= p)%nat -> (i < j)%nat ->
@@ -894,24 +1306,30 @@ Proof.
     - lia.
     - assert ((1 < p ^ S d)%nat) by (apply Nat.pow_gt_1; lia). lia. }
   rewrite Hdiff. nia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_pow_inj : forall p i j, (2 <= p)%nat ->
-  Nat.pow p i = Nat.pow p j -> i = j.
+  Nat.pow p i = Nat.pow p j -> rsTnatEqT i j.
 Proof.
   intros p i j Hp Heq.
-  destruct (Nat.le_gt_cases i j) as [Hle | Hgt].
-  - destruct (Nat.eq_dec i j) as [He | Hne]. exact He.
-    exfalso. assert ((p ^ i < p ^ j)%nat) by (apply rsTL_pow_lt; lia). lia.
-  - exfalso. assert ((p ^ j < p ^ i)%nat) by (apply rsTL_pow_lt; lia). lia.
+  assert (HE : i = j%nat).
+  { destruct (le_lt_dec i j) as [Hle | Hgt].
+    - destruct (Nat.eq_dec i j) as [He | Hne]. exact He.
+      assert ((p ^ i < p ^ j)%nat) by (apply rsTL_pow_lt; lia). lia.
+    - assert ((p ^ j < p ^ i)%nat) by (apply rsTL_pow_lt; lia). lia. }
+  apply rsTnatEqT_of_eq. exact HE.
+(* GRADE: T *)
 Qed.
 
 (* Coprime divisor descent, through the constructive Bezout identity of
    the standard gcd. *)
 Lemma rsTL_coprime_dvd : forall x y z, (1 <= x)%nat ->
-  Nat.gcd x y = 1%nat -> Nat.divide x (y * z) -> Nat.divide x z.
+  Nat.gcd x y = 1%nat -> Nat.divide x (y * z) -> rsTnatDvdT x z.
 Proof.
-  intros x y z Hx Hg Hd. destruct Hd as [c Hc].
+  intros x y z Hx Hg Hd.
+  assert (Hdv : Nat.divide x z).
+  { destruct Hd as [c Hc].
   destruct (Nat.gcd_bezout x y) as [Hbz | Hbz];
     unfold Nat.Bezout in Hbz; rewrite Hg in Hbz;
     destruct Hbz as [a [b Hab]].
@@ -922,46 +1340,66 @@ Proof.
     assert (Hkey : (a * x * z = z + b * (c * x))%nat).
     { rewrite Hc in Hmul. exact Hmul. }
     exists ((a * z - b * c)%nat).
-    destruct (Nat.le_gt_cases (b * c) (a * z)) as [Hge | Hgt].
+    destruct (le_lt_dec (b * c) (a * z)) as [Hge | Hgt].
     + rewrite Nat.mul_sub_distr_r. nia.
-    + exfalso. nia.
+    + assert (HF : False) by nia.
+      exact (False_rect _ HF).
   - assert (Hmul : (a * (y * z) = z + b * x * z)%nat).
     { rewrite Nat.mul_assoc, Hab, Nat.mul_add_distr_r, Nat.mul_1_l.
       reflexivity. }
     assert (Hkey : (a * c * x = z + b * x * z)%nat).
     { rewrite Hc in Hmul. rewrite Nat.mul_assoc in Hmul. exact Hmul. }
-    exists ((a * c - b * z)%nat).
-    destruct (Nat.le_gt_cases (b * z) (a * c)) as [Hge | Hgt].
-    + rewrite Nat.mul_sub_distr_r. nia.
-    + exfalso. nia.
+      exists ((a * c - b * z)%nat).
+      destruct (le_lt_dec (b * z) (a * c)) as [Hge | Hgt].
+      + rewrite Nat.mul_sub_distr_r. nia.
+      + assert (HF : False) by nia.
+        exact (False_rect _ HF). }
+  apply rsTnatDvdT_of_dvd. exact Hdv.
+(* GRADE: T *)
 Qed.
 
 (* The standard gcd drops to one as soon as the prime stays away. *)
 Lemma rsTL_gcd_one_of_notdvd : forall p x, is_prime_b p = true ->
-  (2 <= p)%nat -> ~ Nat.divide p x -> Nat.gcd x p = 1%nat.
+  (2 <= p)%nat -> ~ Nat.divide p x -> rsTnatEqT (Nat.gcd x p) 1%nat.
 Proof.
   intros p x Hpr Hp Hnd.
   assert (Hg : Nat.divide (Nat.gcd x p) p) by (apply Nat.gcd_divide_r).
   destruct (rsTL_is_primeb_spec p Hpr) as [_ Hspec].
   destruct (Hspec (Nat.gcd x p) Hg) as [E | E].
   - exact E.
-  - exfalso. apply Hnd. rewrite <- E. apply Nat.gcd_divide_l.
+  - assert (HF : False).
+    { exfalso. apply Hnd.
+      pose proof ltac:(rsTeq E) as E2. rewrite <- E2.
+      apply Nat.gcd_divide_l. }
+    exact (False_rect _ HF).
+(* GRADE: T *)
 Qed.
 
 (* Every divisor of a prime power is itself a power of the prime. *)
 Lemma rsTL_prime_pow_dvd : forall p k x, is_prime_b p = true ->
   (2 <= p)%nat -> Nat.divide x (Nat.pow p k) ->
-  exists i, (i <= k)%nat /\ x = Nat.pow p i.
+  sigT (fun i => prod (rsTnatLeT i k) (rsTnatEqT x (Nat.pow p i))).
 Proof.
   intros p k. induction k as [| k IH]; intros x Hpr Hp Hd.
-  - exists 0. split.
-    + lia.
-    + cbn [Nat.pow] in Hd. apply rsTL_dvd_1_inv. exact Hd.
+  - exists 0%nat. split.
+    + apply rsTnatLeT_of_le. lia.
+    + apply rsTnatEqT_of_eq. cbn [Nat.pow] in Hd.
+      pose proof ltac:(rsTeq (rsTL_dvd_1_inv _ Hd)) as HE. exact HE.
   - cbn [Nat.pow] in Hd.
     destruct (Nat.eqb (Nat.modulo x p) 0) eqn:Epx.
-    + apply Nat.eqb_eq in Epx. apply rsTL_mod0_dvd in Epx.
-      destruct Epx as [z Hz].
-      destruct Hd as [cz Hcz].
+    + apply Nat.eqb_eq in Epx.
+      pose proof (Nat.div_mod_eq x p) as Hz0.
+      rewrite Epx, Nat.add_0_r, (Nat.mul_comm p (x / p)) in Hz0.
+      set (z := x / p) in Hz0.
+      pose proof Hz0 as Hz.
+      assert (HEd : Id (Nat.eqb (Nat.pow p (S k) mod x) 0) true)
+        by exact (rsTL_dvd_mod0 x (Nat.pow p (S k)) Hd).
+      pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true HEd)) as Hczmod.
+      pose proof (Nat.div_mod_eq (Nat.pow p (S k)) x) as Hcz0.
+      rewrite Hczmod, Nat.add_0_r,
+              (Nat.mul_comm x (Nat.pow p (S k) / x)) in Hcz0.
+      set (cz := Nat.pow p (S k) / x) in Hcz0.
+      pose proof Hcz0 as Hcz.
       assert (Hd2 : Nat.divide z (Nat.pow p k)).
       { exists cz.
         rewrite Hz in Hcz.
@@ -972,13 +1410,19 @@ Proof.
         - lia. }
       destruct (IH z Hpr Hp Hd2) as [i [Hik Hix]].
       exists (S i). split.
-      * lia.
-      * rewrite Hz, Hix, Nat.mul_comm. reflexivity.
+      * apply rsTnatLeT_of_le.
+        pose proof ltac:(rsTnatle Hik) as Hik2. lia.
+      * apply rsTnatEqT_of_eq.
+        rewrite Hz. pose proof ltac:(rsTeq Hix) as Hix2.
+        rewrite Hix2, Nat.mul_comm. reflexivity.
     + assert (Hnd : ~ Nat.divide p x).
-      { intro Hc. apply rsTL_dvd_mod0 in Hc.
-        rewrite Hc in Epx. cbn in Epx. discriminate. }
-      assert (Hg1 : Nat.gcd x p = 1%nat)
+      { intro Hc.
+        pose proof (rsTopen_true (rsTL_dvd_mod0 p x Hc)) as Hc2.
+        pose proof (proj1 (Nat.eqb_eq _ _) Hc2) as Hc3.
+        rewrite Hc3 in Epx. cbn in Epx. discriminate. }
+      assert (Hg1T : rsTnatEqT (Nat.gcd x p) 1%nat)
         by (apply rsTL_gcd_one_of_notdvd; assumption).
+      pose proof ltac:(rsTeq Hg1T) as Hg1.
       assert (Hx1 : (1 <= x)%nat).
       { destruct x as [| x'].
         - exfalso. destruct Hd as [cz Hcz].
@@ -992,18 +1436,19 @@ Proof.
             { cbn [Nat.pow]. rewrite Hc, Nat.mul_0_r. reflexivity. }
             exact (Hpn Hz0).
         - lia. }
-      assert (Hd2 : Nat.divide x (Nat.pow p k))
-        by (apply (rsTL_coprime_dvd x p (Nat.pow p k) Hx1 Hg1 Hd)).
+      pose proof ltac:(rsTdvd
+              (rsTL_coprime_dvd x p (Nat.pow p k) Hx1 Hg1 Hd)) as Hd2.
       destruct (IH x Hpr Hp Hd2) as [i [Hik Hix]].
       exists i. split.
-      * lia.
+      * apply rsTnatLeT_of_le. pose proof ltac:(rsTnatle Hik) as Hik2. lia.
       * exact Hix.
+(* GRADE: T *)
 Qed.
 
 (* ==================== the weight characterization ==================== *)
 
 Lemma rsTL_lambda_one : Lambda 1 = 1%nat.
-Proof. unfold Lambda, prime_pow_base, pown_dec. reflexivity. Qed.
+Proof. unfold Lambda, prime_pow_base, pown_dec. reflexivity. (* GRADE: C *) Qed.
 
 Lemma rsTL_two_pow_ge : forall i, (S i <= 2 ^ i)%nat.
 Proof.
@@ -1013,44 +1458,53 @@ Proof.
     assert (H : (2 * S i <= 2 * 2 ^ i)%nat)
       by (apply Nat.mul_le_mono_l; lia).
     lia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_le_pow : forall p i, (2 <= p)%nat -> (1 <= i)%nat ->
-  (i <= p ^ i)%nat.
+  rsTnatLeT i (Nat.pow p i).
 Proof.
-  intros p i Hp Hi.
+  intros p i Hp Hi. apply rsTnatLeT_of_le.
   assert (H2 : (S i <= 2 ^ i)%nat) by (apply rsTL_two_pow_ge).
   assert (H3 : (2 ^ i <= p ^ i)%nat) by (apply Nat.pow_le_mono_l; lia).
   lia.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTL_dvd_pow_self : forall p i, (1 <= i)%nat ->
-  Nat.divide p (Nat.pow p i).
+  rsTnatDvdT p (Nat.pow p i).
 Proof.
-  intros p i Hi. exists (Nat.pow p (i - 1)).
+  intros p i Hi. apply rsTnatDvdT_of_dvd. exists (Nat.pow p (i - 1)).
   replace i with (S (i - 1)) at 1 by lia.
   cbn [Nat.pow]. rewrite Nat.mul_comm. reflexivity.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTL_lt_pow_inv : forall p i j, (2 <= p)%nat ->
-  Nat.divide (Nat.pow p i) (Nat.pow p j) -> (i <= j)%nat.
+  Nat.divide (Nat.pow p i) (Nat.pow p j) -> rsTnatLeT i j.
 Proof.
   intros p i j Hp Hd.
-  destruct (Nat.le_gt_cases i j) as [H | H]. exact H.
-  exfalso.
-  assert (Hlt : (Nat.pow p j < Nat.pow p i)%nat) by (apply rsTL_pow_lt; lia).
-  destruct Hd as [w Hw].
-  assert (Hw0 : ((0 < w)%nat)).
-  { assert ((Nat.pow p j <> 0)%nat) by (apply Nat.pow_nonzero; lia). lia. }
-  rewrite Hw in *. nia.
+  destruct (le_lt_dec i j) as [H | H].
+  - apply rsTnatLeT_of_le. exact H.
+  - assert (HF : False).
+    { assert (Hlt : (Nat.pow p j < Nat.pow p i)%nat)
+        by (apply rsTL_pow_lt; lia).
+      destruct Hd as [w Hw].
+      assert (Hw0 : ((0 < w)%nat)).
+      { assert ((Nat.pow p j <> 0)%nat) by (apply Nat.pow_nonzero; lia). lia. }
+      rewrite Hw in *. nia. }
+    exact (False_rect _ HF).
+(* GRADE: T *)
 Qed.
 Lemma rsTL_pown_dec_pow : forall p i, (2 <= p)%nat -> (1 <= i)%nat ->
-  pown_dec p (Nat.pow p i) = true.
+  Id (pown_dec p (Nat.pow p i)) true.
 Proof.
-  intros p i Hp Hi. unfold pown_dec. apply existsb_exists.
+  intros p i Hp Hi. unfold pown_dec. apply rsTidT_of_eq. apply existsb_exists.
   exists i. split.
-  - pose proof (rsTL_le_pow p i Hp Hi) as Hle. apply in_seq. lia.
+  - pose proof (rsTL_le_pow p i Hp Hi) as Hle.
+    pose proof ltac:(rsTnatle Hle) as Hle2. apply in_seq. lia.
   - apply Nat.eqb_eq. reflexivity.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTL_pow_base_unique : forall p q i j, is_prime_b p = true ->
@@ -1058,44 +1512,83 @@ Lemma rsTL_pow_base_unique : forall p q i j, is_prime_b p = true ->
   Nat.pow p i = Nat.pow q j -> p = q.
 Proof.
   intros p q i j Hpi Hqj Hi Hj Heq.
-  assert (Hqp : (2 <= q)%nat) by (apply rsTL_is_primeb_spec in Hqj; lia).
-  assert (Hdp : Nat.divide p (Nat.pow q j)).
+  assert (Hqp : (2 <= q)%nat).
+  { destruct (rsTL_is_primeb_spec q Hqj) as [Hq2 _].
+    pose proof ltac:(rsTnatle Hq2) as Hq3. lia. }
+  assert (Hdp : rsTnatDvdT p (Nat.pow q j)).
   { rewrite <- Heq. apply rsTL_dvd_pow_self. exact Hi. }
   destruct (rsTL_is_primeb_spec q Hqj) as [_ Hsq].
-  assert (H1 : Nat.divide p q) by (apply (rsTL_prime_dvd_pow p j q Hpi Hdp Hj)).
-  assert (Hdq : Nat.divide q (Nat.pow p i)).
+  assert (H1c : rsTnatDvdT p q)
+    by (pose proof ltac:(rsTdvd Hdp) as HdpP;
+        apply (rsTL_prime_dvd_pow p j q Hpi HdpP Hj)).
+  pose proof ltac:(rsTdvd H1c) as H1.
+  assert (Hdq : rsTnatDvdT q (Nat.pow p i)).
   { rewrite Heq. apply rsTL_dvd_pow_self. exact Hj. }
   destruct (rsTL_is_primeb_spec p Hpi) as [Hp2 _].
-  assert (H2 : Nat.divide q p) by (apply (rsTL_prime_dvd_pow q i p Hqj Hdq Hi)).
-  assert (Hb1 : (p <= q)%nat) by (apply rsTL_dvd_le; [ lia | exact H1 ]).
-  assert (Hb2 : (q <= p)%nat) by (apply rsTL_dvd_le; [ lia | exact H2 ]). lia.
+  assert (H2c : rsTnatDvdT q p)
+    by (pose proof ltac:(rsTdvd Hdq) as HdqP;
+        apply (rsTL_prime_dvd_pow q i p Hqj HdqP Hi)).
+  pose proof ltac:(rsTdvd H2c) as H2.
+  assert (Hb1 : (p <= q)%nat).
+  { assert (H1c2 : rsTnatLeT p q) by (apply rsTL_dvd_le; [ lia | exact H1 ]).
+    pose proof ltac:(rsTnatle H1c2) as H1p. exact H1p. }
+  assert (Hb2 : (q <= p)%nat).
+  { pose proof ltac:(rsTnatle Hp2) as Hp22.
+    assert (H2c2 : rsTnatLeT q p) by (apply rsTL_dvd_le; [ lia | exact H2 ]).
+    pose proof ltac:(rsTnatle H2c2) as H2p. exact H2p. }
+  lia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prime_pow_base_some : forall m q, prime_pow_base m = Some q ->
-  is_prime_b q = true /\ (exists k, (1 <= k)%nat /\ Nat.pow q k = m).
+  prod (Id (is_prime_b q) true)
+       (sigT (fun k => prod (rsTnatLeT 1 k) (rsTnatEqT (Nat.pow q k) m))).
 Proof.
   intros m q H. unfold prime_pow_base in H.
   apply find_some in H. destruct H as [Hin Ht].
   apply andb_true_iff in Ht. destruct Ht as [Hpr Hpw].
-  split. exact Hpr.
-  unfold pown_dec in Hpw. apply existsb_exists in Hpw.
-  destruct Hpw as [k [Hk Hek]]. apply in_seq in Hk.
-  apply Nat.eqb_eq in Hek.
-  destruct Hk as [Hk1 _]. exists k. split. lia. exact Hek.
+  split.
+  - apply rsTidT_of_eq. exact Hpr.
+  - unfold pown_dec in Hpw.
+    assert (Hfin : find (fun k : nat => Nat.eqb (Nat.pow q k) m)
+                       (seq 1 m) <> None).
+    { intro Hnone.
+      assert (Hex : exists k : nat, In k (seq 1 m) /\
+                      Nat.eqb (Nat.pow q k) m = true).
+      { apply existsb_exists in Hpw.
+        destruct Hpw as [k0 [Hek0 Hk0]].
+        exists k0. split. exact Hek0. exact Hk0. }
+      destruct Hex as [k0 [Hk0 Hek0]].
+      pose proof (rsTL_find_none_spec (fun k : nat => Nat.eqb (Nat.pow q k) m)
+                    (seq 1 m) Hnone k0 Hk0) as Hfid.
+      pose proof (rsTopen_false Hfid) as Hfb.
+      rewrite Hfb in Hek0. discriminate. }
+    destruct (find (fun k : nat => Nat.eqb (Nat.pow q k) m) (seq 1 m))
+      as [k |] eqn:Efind.
+    + apply find_some in Efind. destruct Efind as [Hk Hek].
+      apply in_seq in Hk. destruct Hk as [Hk1 _].
+      apply Nat.eqb_eq in Hek.
+      exists k. split.
+      * apply rsTnatLeT_of_le. lia.
+      * apply rsTnatEqT_of_eq. exact Hek.
+    + exfalso. exact (Hfin eq_refl).
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prime_pow_base_pow : forall p i, is_prime_b p = true ->
-  (2 <= p)%nat -> (1 <= i)%nat -> prime_pow_base (Nat.pow p i) = Some p.
+  (2 <= p)%nat -> (1 <= i)%nat -> Id (prime_pow_base (Nat.pow p i)) (Some p).
 Proof.
-  intros p i Hpr Hp Hi.
+  intros p i Hpr Hp Hi. unfold prime_pow_base. apply rsTid_of_eq.
   apply (rsTL_find_seq _ 2 (Nat.pow p i) p).
   - apply in_seq.
     assert (Hle : (Nat.pow p 1 <= Nat.pow p i)%nat)
       by (apply Nat.pow_le_mono_r; [ lia | lia ]).
     rewrite Nat.pow_1_r in Hle.
     pose proof (rsTL_le_pow p i Hp Hi) as Hlp.
-    lia.
-  - apply andb_true_iff. split. exact Hpr. apply rsTL_pown_dec_pow; assumption.
+    pose proof ltac:(rsTnatle Hlp) as Hlp2. lia.
+  - apply rsTandb_true.
+    + apply rsTidT_of_eq. exact Hpr.
+    + apply rsTL_pown_dec_pow. exact Hp. exact Hi.
   - intros y Hy. simpl.
     destruct (is_prime_b y) eqn:Ey.
     + destruct (pown_dec y (Nat.pow p i)) eqn:Ep.
@@ -1111,13 +1604,16 @@ Proof.
          lia.
       -- reflexivity.
     + reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_lambda_pow : forall p i, is_prime_b p = true -> (2 <= p)%nat ->
-  (1 <= i)%nat -> Lambda (Nat.pow p i) = p.
+  (1 <= i)%nat -> rsTnatEqT (Lambda (Nat.pow p i)) p.
 Proof.
-  intros p i Hpr Hp Hi. unfold Lambda.
-  rewrite rsTL_prime_pow_base_pow with (i := i); try reflexivity; assumption.
+  intros p i Hpr Hp Hi. unfold Lambda. apply rsTnatEqT_of_eq.
+  rsTidrw (rsTL_prime_pow_base_pow p i Hpr Hp Hi).
+  reflexivity.
+(* GRADE: C *)
 Qed.
 
 Lemma rsTL_lambda_base : forall m, (2 <= Lambda m)%nat ->
@@ -1127,96 +1623,137 @@ Proof.
   intros m H2. unfold Lambda in H2 |- *.
   destruct (prime_pow_base m) as [q |] eqn:E.
   - destruct (rsTL_prime_pow_base_some m q E) as [Hpr [k [Hk Hpk]]].
-    exists k. split. exact Hk. split. exact Hpk. exact Hpr.
+    pose proof ltac:(rsTnatle Hk) as Hk2.
+    exists k. split. exact Hk2.
+    split. pose proof ltac:(rsTeq Hpk) as Hpk2. exact Hpk2.
+    exact (rsTopen_true Hpr).
   - lia.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTL_lambda_notpp : forall p i e, is_prime_b p = true -> (2 <= p)%nat ->
   (1 <= i)%nat -> (2 <= e)%nat -> ~ Nat.divide p e ->
-  Lambda (Nat.pow p i * e) = 1%nat.
+  rsTnatEqT (Lambda (Nat.pow p i * e)) 1%nat.
 Proof.
   intros p i e Hpr Hp Hi He2 Hnd. unfold Lambda.
   assert (Hne0 : (Nat.pow p i <> 0)%nat) by (apply Nat.pow_nonzero; lia).
   destruct (prime_pow_base (Nat.pow p i * e)) as [q |] eqn:E.
-  - exfalso.
-    destruct (rsTL_prime_pow_base_some _ q E) as [Hqpr [j [Hj Hqj]]].
-    assert (Hqp : (q = p)%nat).
-    { destruct (rsTL_is_primeb_spec p Hpr) as [Hp2 _].
-      assert (Hdp : Nat.divide p (Nat.pow q j)).
-      { apply Nat.divide_trans with (Nat.pow p i).
-        - apply rsTL_dvd_pow_self. exact Hi.
-        - rewrite Hqj, (Nat.mul_comm (Nat.pow p i) e).
-          apply rsTL_dvd_mul_r. apply rsTL_dvd_refl. }
-      assert (Hdpq : Nat.divide p q).
-      { apply (rsTL_prime_dvd_pow p j q Hpr Hdp Hj). }
-      destruct (rsTL_is_primeb_spec q Hqpr) as [_ Hsq].
-      destruct (Hsq p Hdpq) as [Eq1 | Eq1].
-      - lia.
-      - symmetry. exact Eq1. }
-    subst q.
-    assert (Hij : (i <= j)%nat).
-    { apply (rsTL_lt_pow_inv p i j Hp).
-      exists e. rewrite Hqj, Nat.mul_comm. reflexivity. }
-    destruct (Nat.eq_dec i j) as [Heij | Hne].
-    + subst j. nia.
-    + exfalso.
-      assert (Heq2 : e = Nat.pow p (j - i)).
-      { replace (Nat.pow p j) with
-          (Nat.pow p i * Nat.pow p (j - i)) in Hqj
-          by (rewrite <- Nat.pow_add_r; f_equal; lia).
-        apply (proj1 (Nat.mul_cancel_l e (Nat.pow p (j - i)) (Nat.pow p i)
-                        Hne0)).
-        symmetry. exact Hqj. }
-      apply Hnd. rewrite Heq2.
-      apply Nat.divide_trans with (Nat.pow p (j - i)).
-      -- apply rsTL_dvd_pow_self. lia.
-      -- apply rsTL_dvd_refl.
-  - reflexivity.
+  - assert (HF : False).
+    { destruct (rsTL_prime_pow_base_some _ q E) as [Hqpr [j [Hj HqjC]]].
+      pose proof ltac:(rsTeq HqjC) as Hqj.
+      assert (Hqp : (q = p)%nat).
+      { destruct (rsTL_is_primeb_spec p Hpr) as [Hp2 _].
+        pose proof ltac:(rsTnatle Hp2) as Hp22.
+        assert (Hdp : Nat.divide p (Nat.pow q j)).
+        { apply Nat.divide_trans with (Nat.pow p i).
+          - pose proof ltac:(rsTdvd (rsTL_dvd_pow_self p i Hi)) as Hd1.
+            exact Hd1.
+          - rewrite Hqj, (Nat.mul_comm (Nat.pow p i) e).
+            exists e. reflexivity. }
+        assert (Hdpq : Nat.divide p q).
+        { pose proof ltac:(rsTnatle Hj) as Hj2.
+          pose proof ltac:(rsTdvd (rsTL_prime_dvd_pow p j q Hpr Hdp Hj2))
+            as Hx. exact Hx. }
+        pose proof (rsTopen_true Hqpr) as Hqpr2.
+        destruct (rsTL_is_primeb_spec q Hqpr2) as [_ Hsq].
+        destruct (Hsq p Hdpq) as [Eq1 | Eq1].
+        - pose proof ltac:(rsTeq Eq1) as Eq2. lia.
+        - pose proof ltac:(rsTeq Eq1) as Eq2. symmetry. exact Eq2. }
+      subst q.
+      assert (Hijc : rsTnatLeT i j).
+      { apply (rsTL_lt_pow_inv p i j Hp).
+        exists e. rewrite Hqj, Nat.mul_comm. reflexivity. }
+      pose proof ltac:(rsTnatle Hijc) as Hij.
+      destruct (Nat.eq_dec i j) as [Heij | Hne].
+      + subst j. nia.
+      + exfalso.
+        assert (Heq2 : e = Nat.pow p (j - i)).
+        { replace (Nat.pow p j) with
+            (Nat.pow p i * Nat.pow p (j - i)) in Hqj
+            by (rewrite <- Nat.pow_add_r; f_equal; lia).
+          apply (proj1 (Nat.mul_cancel_l e (Nat.pow p (j - i)) (Nat.pow p i)
+                          Hne0)).
+          symmetry. exact Hqj. }
+        apply Hnd. rewrite Heq2.
+        apply Nat.divide_trans with (Nat.pow p (j - i)).
+        -- pose proof ltac:(rsTdvd (rsTL_dvd_pow_self p (j - i) ltac:(lia)))
+             as Hd3.
+           exact Hd3.
+        -- exists 1%nat. rewrite Nat.mul_1_l. reflexivity. }
+    exact (False_rect _ HF).
+  - apply id_refl.
+(* GRADE: T *)
 Qed.
 
 (* The least prime divisor, by bounded scan. *)
 Lemma rsTL_lsp_exists : forall m, (2 <= m)%nat ->
-  exists p, (2 <= p <= m)%nat /\ Nat.divide p m /\ is_prime_b p = true /\
-             (forall e, (2 <= e)%nat -> Nat.divide e m -> p <= e).
+  sigT (fun p => prod (prod (rsTnatLeT 2 p) (rsTnatLeT p m))
+           (prod (rsTnatDvdT p m)
+              (prod (Id (is_prime_b p) true)
+                 (forall e : nat, (2 <= e)%nat -> Nat.divide e m ->
+                    rsTnatLeT p e)))).
 Proof.
   intros m Hm.
   destruct (find (fun d => Nat.eqb (Nat.modulo m d) 0) (seq 2 m))
     as [p |] eqn:Efind.
-  - assert (Hleast : forall e, (2 <= e)%nat -> Nat.divide e m -> p <= e).
+  - assert (Hleast : forall e, (2 <= e)%nat -> Nat.divide e m -> rsTnatLeT p e).
     { intros e He2 Hed.
-      destruct (Nat.le_gt_cases p e) as [H | H]. exact H.
-      exfalso.
-      assert (Hf := rsTL_find_least (fun d => Nat.eqb (Nat.modulo m d) 0)
-                      2 m p Efind e ltac:(lia)).
-      cbn in Hf. apply rsTL_dvd_mod0 in Hed. rewrite Hed in Hf.
-      cbn in Hf. discriminate. }
+      destruct (le_lt_dec p e) as [H | H].
+      - apply rsTnatLeT_of_le. exact H.
+      - exfalso.
+        assert (Hf := rsTL_find_least (fun d => Nat.eqb (Nat.modulo m d) 0)
+                        2 m p Efind e ltac:(lia)).
+        cbn in Hf.
+        pose proof (rsTopen_true (rsTL_dvd_mod0 e m Hed)) as Hed2.
+        pose proof (proj1 (Nat.eqb_eq _ _) Hed2) as Hed3.
+        pose proof (rsTopen_false Hf) as Hfb.
+        rewrite Hed3 in Hfb. discriminate Hfb. }
     apply find_some in Efind. destruct Efind as [Hin Ht].
     apply in_seq in Hin. destruct Hin as [Hlo _].
-    apply Nat.eqb_eq in Ht. apply rsTL_mod0_dvd in Ht.
-    assert (Hpm : (p <= m)%nat) by (apply rsTL_dvd_le; [ lia | exact Ht ]).
+    apply Nat.eqb_eq in Ht.
+    pose proof ltac:(rsTdvd (rsTL_mod0_dvd p m Ht)) as Ht2.
+    assert (Hpm : (p <= m)%nat).
+    { assert (HpmT : rsTnatLeT p m) by (apply rsTL_dvd_le; [ lia | exact Ht2 ]).
+      pose proof ltac:(rsTnatle HpmT) as Hpm2. exact Hpm2. }
     assert (Hspec : forall d, Nat.divide d p -> d = 1%nat \/ d = p).
     { intros d Hd. destruct d as [| [| d']].
       - destruct Hd as [z Hz]. rewrite Nat.mul_0_r in Hz. lia.
       - left. reflexivity.
       - assert (Hdm : Nat.divide (S (S d')) m).
-        { apply Nat.divide_trans with p. exact Hd. exact Ht. }
+        { apply Nat.divide_trans with p. exact Hd. exact Ht2. }
         assert (Hge := Hleast (S (S d')) ltac:(lia) Hdm).
-        assert (Hle := rsTL_dvd_le (S (S d')) p ltac:(lia) Hd).
+        pose proof ltac:(rsTnatle Hge) as Hge2.
+        assert (Hle : rsTnatLeT (S (S d')) p)
+          by (apply rsTL_dvd_le; [ lia | exact Hd ]).
+        pose proof ltac:(rsTnatle Hle) as Hle2.
         right. lia. }
     exists p. split.
-    + split. lia. exact Hpm.
     + split.
-      * exact Ht.
+      * apply rsTnatLeT_of_le. lia.
+      * apply rsTnatLeT_of_le. exact Hpm.
+    + split.
+      * apply rsTnatDvdT_of_dvd. exact Ht2.
       * split.
-        -- apply rsTL_is_primeb_true; [ lia | exact Hspec ].
+        -- apply rsTL_is_primeb_true; [ lia | ].
+           intros d Hd. destruct (Nat.eqb d 1) eqn:Ed1.
+           ++ left. apply rsTnatEqT_of_eq. apply Nat.eqb_eq. exact Ed1.
+           ++ right. apply rsTnatEqT_of_eq.
+              assert (HE : d = p).
+              { destruct (Hspec d Hd) as [E | E].
+                - exfalso. apply (proj1 (Nat.eqb_neq d 1) Ed1). exact E.
+                - exact E. }
+              exact HE.
         -- exact Hleast.
   - exfalso.
     assert (Hin : In m (seq 2 m)) by (apply in_seq; lia).
     assert (Ht : Nat.eqb (Nat.modulo m m) 0 = true).
-    { apply Nat.eqb_eq. apply rsTL_dvd_mod0. apply rsTL_dvd_refl. }
+    { pose proof ltac:(rsTdvd (rsTL_dvd_refl m)) as Hrefl.
+      exact (rsTopen_true (rsTL_dvd_mod0 m m Hrefl)). }
     assert (Hf := rsTL_find_none_spec (fun d => Nat.eqb (Nat.modulo m d) 0)
                (seq 2 m) Efind m Hin).
-    cbn in Hf. rewrite Ht in Hf. cbn in Hf. discriminate.
+    cbn in Hf. pose proof (rsTopen_false Hf) as Hfb.
+    rewrite Ht in Hfb. discriminate Hfb.
+(* GRADE: T *)
 Qed.
 
 (* ==================== list products and divisor lists ==================== *)
@@ -1228,71 +1765,99 @@ Fixpoint rsTL_prod (l : list nat) : nat :=
   end.
 
 Lemma rsTL_prod_app : forall l1 l2,
-  rsTL_prod (l1 ++ l2) = rsTL_prod l1 * rsTL_prod l2.
+  rsTnatEqT (rsTL_prod (l1 ++ l2)) (rsTL_prod l1 * rsTL_prod l2).
 Proof.
   intros l1 l2. induction l1 as [| a l1 IH].
-  - cbn [app rsTL_prod] in *. lia.
-  - cbn [app rsTL_prod]. rewrite IH, Nat.mul_assoc. reflexivity.
+  - apply rsTnatEqT_of_eq. cbn [app rsTL_prod]. lia.
+  - cbn [app rsTL_prod]. apply rsTnatEqT_of_eq.
+    pose proof ltac:(rsTeq IH) as IHp.
+    rewrite IHp. apply Nat.mul_assoc.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prod_perm : forall l1 l2, Permutation l1 l2 ->
-  rsTL_prod l1 = rsTL_prod l2.
+  rsTnatEqT (rsTL_prod l1) (rsTL_prod l2).
 Proof.
-  intros l1 l2 H. induction H as [| x l1 l2 H IH | x y l | l1 lm l2 H1 IHH1 H2 IHH2].
-  - reflexivity.
-  - cbn [rsTL_prod] in *. rewrite IH. reflexivity.
-  - cbn [rsTL_prod] in *. cbn [rsTL_prod]. nia.
-  - rewrite IHH1, IHH2. reflexivity.
+  intros l1 l2 H.
+  assert (Hkey : rsTL_prod l1 = rsTL_prod l2).
+  { induction H as [| x l1 l2 H IH | x y l | l1 lm l2 H1 IHH1 H2 IHH2].
+    - reflexivity.
+    - cbn [rsTL_prod] in *. rewrite IH. reflexivity.
+    - cbn [rsTL_prod] in *. cbn [rsTL_prod]. nia.
+    - rewrite IHH1, IHH2. reflexivity. }
+  apply rsTnatEqT_of_eq. exact Hkey.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prod_map_mul : forall (u v : nat -> nat) (l : list nat),
-  rsTL_prod (map (fun x => u x * v x) l)
-  = rsTL_prod (map u l) * rsTL_prod (map v l).
+  rsTnatEqT (rsTL_prod (map (fun x => u x * v x) l))
+    (rsTL_prod (map u l) * rsTL_prod (map v l)).
 Proof.
-  intros u v l. induction l as [| a l IH]. reflexivity.
-  cbn [map rsTL_prod] in *. rewrite IH. nia.
+  intros u v l. induction l as [| a l IH].
+  - apply rsTnatEqT_of_eq. reflexivity.
+  - cbn [map rsTL_prod] in *. apply rsTnatEqT_of_eq.
+    pose proof ltac:(rsTeq IH) as IHp. rewrite IHp. nia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prod_flat_map : forall (f : nat -> list nat) (l : list nat),
-  rsTL_prod (flat_map f l) = rsTL_prod (map (fun x => rsTL_prod (f x)) l).
+  rsTnatEqT (rsTL_prod (flat_map f l))
+    (rsTL_prod (map (fun x => rsTL_prod (f x)) l)).
 Proof.
-  intros f l. induction l as [| a l IH]. reflexivity.
-  cbn [flat_map rsTL_prod map] in *. rewrite rsTL_prod_app, IH. reflexivity.
+  intros f l. induction l as [| a l IH].
+  - apply rsTnatEqT_of_eq. reflexivity.
+  - cbn [flat_map map] in *. apply rsTnatEqT_of_eq.
+    rsTeqrw (rsTL_prod_app (f a) (flat_map f l)).
+    pose proof ltac:(rsTeq IH) as IHp. rewrite IHp. reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prod_map_ones : forall (f : nat -> nat) (l : list nat),
-  (forall x, In x l -> f x = 1%nat) -> rsTL_prod (map f l) = 1%nat.
+  (forall x, In x l -> f x = 1%nat) ->
+  rsTnatEqT (rsTL_prod (map f l)) 1%nat.
 Proof.
-  intros f l H. induction l as [| a l IH]. reflexivity.
-  cbn [map rsTL_prod].
-  rewrite (H a (or_introl eq_refl)).
-  rewrite IH by (intros x Hx; apply H; right; exact Hx).
-  lia.
+  intros f l H. induction l as [| a l IH].
+  - apply rsTnatEqT_of_eq. reflexivity.
+  - cbn [map rsTL_prod]. apply rsTnatEqT_of_eq.
+    pose proof ltac:(rsTeq (IH (fun x Hx => H x (or_intror Hx)))) as IHp.
+    rewrite (H a (or_introl eq_refl)). lia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_fold_left_gen : forall (l : list nat) acc,
-  fold_left Nat.mul l acc = acc * rsTL_prod l.
+  rsTnatEqT (fold_left Nat.mul l acc) (acc * rsTL_prod l).
 Proof.
   intros l. induction l as [| a l IH].
-  - intro acc. cbn [fold_left rsTL_prod]. lia.
-  - intro acc. cbn [fold_left rsTL_prod]. rewrite IH. nia.
+  - intro acc. apply rsTnatEqT_of_eq. cbn [fold_left rsTL_prod]. lia.
+  - intro acc. apply rsTnatEqT_of_eq. cbn [fold_left rsTL_prod].
+    pose proof ltac:(rsTeq (IH (acc * a)%nat)) as IHp.
+    rewrite IHp. nia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_fold_bridge : forall l : list nat,
-  fold_left Nat.mul l 1%nat = rsTL_prod l.
+  rsTnatEqT (fold_left Nat.mul l 1%nat) (rsTL_prod l).
 Proof.
-  intro l. rewrite rsTL_fold_left_gen, Nat.mul_1_l. reflexivity.
+  intro l. apply rsTnatEqT_trans with (1 * rsTL_prod l)%nat.
+  - exact (rsTL_fold_left_gen l 1%nat).
+  - apply rsTnatEqT_of_eq. apply Nat.mul_1_l.
+(* GRADE: C *)
 Qed.
 
 Lemma rsTL_prod_map_if : forall m (l : list nat),
-  rsTL_prod (map (fun d => if Nat.eqb (Nat.modulo m d) 0 then Lambda d else 1%nat) l)
-  = rsTL_prod (map Lambda (filter (fun d => Nat.eqb (Nat.modulo m d) 0) l)).
+  rsTnatEqT (rsTL_prod (map (fun d => if Nat.eqb (Nat.modulo m d) 0
+                               then Lambda d else 1%nat) l))
+    (rsTL_prod (map Lambda (filter (fun d => Nat.eqb (Nat.modulo m d) 0) l))).
 Proof.
-  intros m l. induction l as [| a l IH]. reflexivity.
-  cbn [map filter rsTL_prod].
-  destruct (Nat.eqb (Nat.modulo m a) 0).
-  - cbn [map filter rsTL_prod]. rewrite IH. reflexivity.
-  - cbn [map filter rsTL_prod]. rewrite IH. lia.
+  intros m l. induction l as [| a l IH].
+  - apply rsTnatEqT_of_eq. reflexivity.
+  - cbn [map filter rsTL_prod]. apply rsTnatEqT_of_eq.
+    destruct (Nat.eqb (Nat.modulo m a) 0).
+    + cbn [map filter rsTL_prod].
+      pose proof ltac:(rsTeq IH) as IHp. rewrite IHp. reflexivity.
+    + cbn [map filter rsTL_prod].
+      pose proof ltac:(rsTeq IH) as IHp. rewrite IHp. lia.
+(* GRADE: T *)
 Qed.
 
 Definition rsTL_divs (m : nat) : list nat :=
@@ -1300,138 +1865,97 @@ Definition rsTL_divs (m : nat) : list nat :=
 
 Definition rsTL_DivProd (m : nat) : nat := rsTL_prod (map Lambda (rsTL_divs m)).
 
-Lemma rsTL_in_divs : forall m d, In d (rsTL_divs m) <->
-  (1 <= d <= m)%nat /\ Nat.modulo m d = 0%nat.
+Definition rsTinT (x : nat) (l : list nat) : Set :=
+  Id (existsb (Nat.eqb x) l) true.
+
+Lemma rsTinT_of : forall x l, In x l -> rsTinT x l.
 Proof.
-  intros m d. unfold rsTL_divs. split.
-  - intro Hin. apply filter_In in Hin. destruct Hin as [Hin Hd].
-    apply in_seq in Hin. apply Nat.eqb_eq in Hd. split. lia. exact Hd.
-  - intros [Hb Hd]. apply filter_In. split.
-    + apply in_seq. lia.
-    + apply Nat.eqb_eq. exact Hd.
+  intros x l Hin. unfold rsTinT.
+  destruct (existsb (Nat.eqb x) l) eqn:Hb.
+  - apply id_refl.
+  - exfalso.
+    assert (Hb2 : existsb (Nat.eqb x) l = true).
+    { apply (proj2 (existsb_exists (Nat.eqb x) l)).
+      exists x. split. exact Hin. apply Nat.eqb_refl. }
+    rewrite Hb in Hb2. discriminate.
+(* GRADE: C *)
 Qed.
+(* Membership gate: a Set-carried membership premise is opened into the
+   standard-library membership proposition on the premise side. *)
+Ltac rsTin X :=
+  let HX := fresh "HX" in pose proof X as HX;
+  match type of HX with
+  | rsTinT ?x ?l =>
+      let Hin := fresh "Hin" in
+      assert (Hin : In x l)
+        by (unfold rsTinT in HX;
+            destruct (existsb (Nat.eqb x) l) eqn:Hbx;
+            [ destruct (proj1 (existsb_exists (Nat.eqb x) l) Hbx)
+                as [x0 [Hin0 Heq0]];
+              apply Nat.eqb_eq in Heq0; subst x0; exact Hin0
+            | pose proof (rsTopen_true HX) as Hc;
+              unfold rsT_is_true in Hc; discriminate Hc ]);
+      exact Hin
+  end.
+
+Lemma rsTL_in_divs_f : forall m d, rsTinT d (rsTL_divs m) ->
+  prod (rsTnatLeT 1 d)
+       (prod (rsTnatLeT d m) (Id (Nat.eqb (Nat.modulo m d) 0) true)).
+Proof.
+  intros m d HinC.
+  pose proof ltac:(rsTin HinC) as Hin.
+  apply filter_In in Hin. destruct Hin as [HinF Hd].
+  apply in_seq in HinF. destruct HinF as [Hlo Hhi].
+  split.
+  + apply rsTnatLeT_of_le. lia.
+  + split.
+    * apply rsTnatLeT_of_le. lia.
+    * apply rsTidT_of_eq. exact Hd.
+(* GRADE: T *)
+Qed.
+
+Lemma rsTL_in_divs_r : forall m d,
+  Id (Nat.eqb (Nat.modulo m d) 0) true ->
+  rsTnatLeT 1 d -> rsTnatLeT d m -> rsTinT d (rsTL_divs m).
+Proof.
+  intros m d Hd H1 H2. apply rsTinT_of.
+  apply filter_In. split.
+  + apply in_seq.
+    pose proof ltac:(rsTnatle H1) as H1p.
+    pose proof ltac:(rsTnatle H2) as H2p. lia.
+  + exact (rsTopen_true Hd).
+(* GRADE: M *)
+Qed.
+
 
 Lemma rsTL_divs_nodup : forall m, NoDup (rsTL_divs m).
 Proof.
   intros m. unfold rsTL_divs. apply NoDup_filter. apply seq_NoDup.
+(* GRADE: C *)
 Qed.
 
-Lemma rsTL_divs_split1 : forall m, rsTL_divs (S m) =
-  1%nat :: filter (fun d => Nat.eqb (Nat.modulo (S m) d) 0) (seq 2 m).
+Lemma rsTL_divs_split1 : forall m,
+  Id (rsTL_divs (S m))
+     (1%nat :: filter (fun d => Nat.eqb (Nat.modulo (S m) d) 0) (seq 2 m)).
 Proof.
   intros m. unfold rsTL_divs. cbn [seq filter].
-  rewrite Nat.mod_1_r. reflexivity.
+  apply rsTid_of_eq. rewrite Nat.mod_1_r. reflexivity.
+(* GRADE: C *)
 Qed.
 (* ==================== the pairs enumeration and its permutation ==================== *)
 
-Lemma rsTL_pair_inj_le : forall p q i1 i2 e1 e2, is_prime_b p = true ->
-  (2 <= p)%nat -> ~ Nat.divide p q -> (i1 <= i2)%nat ->
-  In e1 (rsTL_divs q) -> In e2 (rsTL_divs q) ->
-  Nat.pow p i1 * e1 = Nat.pow p i2 * e2 -> e1 = e2.
-Proof.
-  intros p q i1 i2 e1 e2 Hpr Hp Hnd Hij Hin1 Hin2 Heq.
-  destruct (proj1 (rsTL_in_divs q e1) Hin1) as [Hb1 Hd1].
-  destruct (proj1 (rsTL_in_divs q e2) Hin2) as [Hb2 Hd2].
-  replace i2 with (i1 + (i2 - i1)) in Heq by lia.
-  rewrite Nat.pow_add_r, <- Nat.mul_assoc in Heq.
-  assert (Hne0 : (Nat.pow p i1 <> 0)%nat) by (apply Nat.pow_nonzero; lia).
-  apply (proj1 (Nat.mul_cancel_l e1 (Nat.pow p (i2 - i1) * e2) (Nat.pow p i1)
-                  Hne0)) in Heq.
-  destruct (Nat.eq_dec i1 i2) as [Hei | Hne].
-  - rewrite Hei in Heq. rewrite Nat.sub_diag, Nat.pow_0_r, Nat.mul_1_l in Heq.
-    exact Heq.
-  - exfalso.
-    assert (Hpe1 : Nat.divide p e1).
-    { rewrite Heq, (Nat.mul_comm (Nat.pow p (i2 - i1)) e2).
-      apply rsTL_dvd_mul_r. apply rsTL_dvd_pow_self. lia. }
-    assert (Hpe1q : Nat.divide p q).
-    { apply Nat.divide_trans with e1. exact Hpe1.
-      apply rsTL_mod0_dvd. exact Hd1. }
-    apply Hnd. exact Hpe1q.
-Qed.
-
-Lemma rsTL_pair_inj : forall p q i1 i2 e1 e2, is_prime_b p = true ->
-  (2 <= p)%nat -> ~ Nat.divide p q -> In e1 (rsTL_divs q) -> In e2 (rsTL_divs q) ->
-  Nat.pow p i1 * e1 = Nat.pow p i2 * e2 -> i1 = i2 /\ e1 = e2.
-Proof.
-  intros p q i1 i2 e1 e2 Hpr Hp Hnd Hin1 Hin2 Heq.
-  destruct (proj1 (rsTL_in_divs q e1) Hin1) as [Hb1 Hd1].
-  destruct (proj1 (rsTL_in_divs q e2) Hin2) as [Hb2 Hd2].
-  destruct (Nat.le_gt_cases i1 i2) as [Hle | Hgt].
-  - assert (He1e2 := rsTL_pair_inj_le p q i1 i2 e1 e2 Hpr Hp Hnd Hle Hin1 Hin2 Heq).
-    assert (Hii : (i1 = i2)%nat).
-    { assert (Hne0 : (e1 <> 0)%nat) by lia.
-      rewrite <- He1e2 in Heq.
-      apply (proj1 (Nat.mul_cancel_r (Nat.pow p i1) (Nat.pow p i2) e1 Hne0)) in Heq.
-      apply (rsTL_pow_inj p i1 i2 Hp). exact Heq. }
-    split. exact Hii. exact He1e2.
-  - assert (He2e1 := rsTL_pair_inj_le p q i2 i1 e2 e1 Hpr Hp Hnd
-                       ltac:(lia) Hin2 Hin1 (eq_sym Heq)).
-    assert (Hii : (i1 = i2)%nat).
-    { assert (Hne0 : (e1 <> 0)%nat) by lia.
-      rewrite He2e1 in Heq.
-      apply (proj1 (Nat.mul_cancel_r (Nat.pow p i1) (Nat.pow p i2) e1 Hne0)) in Heq.
-      apply (rsTL_pow_inj p i1 i2 Hp). exact Heq. }
-    split. exact Hii. symmetry. exact He2e1.
-Qed.
-
-Lemma rsTL_div_in_pairs : forall p k q, is_prime_b p = true -> (2 <= p)%nat ->
-  ~ Nat.divide p q -> forall d, (1 <= d)%nat -> Nat.divide d (Nat.pow p k * q) ->
-  exists i e, (i <= k)%nat /\ In e (rsTL_divs q) /\ d = Nat.pow p i * e.
-Proof.
-  intros p k q Hpr Hp Hnd.
-  assert (Hq1 : (1 <= q)%nat).
-  { destruct q as [| q'].
-    - exfalso. apply Hnd. exists 0%nat. reflexivity.
-    - lia. }
-  induction k as [| k' IH]; intros d Hd1 Hdvd.
-  - rewrite Nat.pow_0_r, Nat.mul_1_l in Hdvd.
-    exists 0. exists d. split. lia. split.
-    * assert (Hdle : (d <= q)%nat) by (apply rsTL_dvd_le; [ lia | exact Hdvd ]).
-      apply (proj2 (rsTL_in_divs q d)). split. lia.
-      apply rsTL_dvd_mod0. exact Hdvd.
-    * rewrite Nat.pow_0_r, Nat.mul_1_l. reflexivity.
-  - destruct (Nat.eqb (Nat.modulo d p) 0) eqn:Edp.
-    + assert (Hpd : Nat.divide p d)
-        by (apply rsTL_mod0_dvd; apply Nat.eqb_eq; exact Edp).
-      destruct Hpd as [w Hw]. subst d.
-      cbn [Nat.pow] in Hdvd.
-      assert (Hdw : Nat.divide w (Nat.pow p k' * q)).
-      { destruct Hdvd as [cz Hcz].
-        cbn [Nat.pow] in Hcz.
-        rewrite Nat.mul_assoc in Hcz.
-        rewrite (Nat.mul_comm (cz * w) p) in Hcz.
-        rewrite <- Nat.mul_assoc in Hcz.
-        assert (Hp0 : (p <> 0)%nat) by lia.
-        apply (proj1 (Nat.mul_cancel_l (Nat.pow p k' * q) (cz * w) p Hp0)) in Hcz.
-        exists cz. exact Hcz. }
-      assert (Hw1 : (1 <= w)%nat).
-      { destruct w as [| w']; [ cbn in Hd1 | ]; lia. }
-      destruct (IH w Hw1 Hdw) as [i [e [Hik [Hin_e Hde]]]].
-      exists (S i). exists e. split. lia. split. exact Hin_e.
-      cbn [Nat.pow]. rewrite <- Nat.mul_assoc, <- Hde. apply Nat.mul_comm.
-    + apply Nat.eqb_neq in Edp.
-      assert (Hnpd : ~ Nat.divide p d).
-      { intro Hc. apply rsTL_dvd_mod0 in Hc. rewrite Hc in Edp. lia. }
-      assert (Hg1 : Nat.gcd d p = 1%nat)
-        by (apply rsTL_gcd_one_of_notdvd; [ exact Hpr | lia | exact Hnpd ]).
-      cbn [Nat.pow] in Hdvd.
-      rewrite <- Nat.mul_assoc in Hdvd.
-      assert (Hdq : Nat.divide d (Nat.pow p k' * q))
-        by (apply (rsTL_coprime_dvd d p (Nat.pow p k' * q) Hd1 Hg1 Hdvd)).
-      destruct (IH d Hd1 Hdq) as [i [e [Hik [Hin_e Hde]]]].
-      exists i. exists e. split. lia. split. exact Hin_e. exact Hde.
-Qed.
-
-(* ==================== C3: DivProd m = m and the face ==================== *)
-
 Lemma rsTL_prod_map_ext : forall (u v : nat -> nat) (l : list nat),
-  (forall x, In x l -> u x = v x) -> rsTL_prod (map u l) = rsTL_prod (map v l).
+  (forall x, In x l -> u x = v x) ->
+  rsTnatEqT (rsTL_prod (map u l)) (rsTL_prod (map v l)).
 Proof.
   intros u v l H. induction l as [| a l IH].
-  - reflexivity.
-  - cbn [map rsTL_prod]. rewrite (H a (or_introl eq_refl)).
-    rewrite IH by (intros x Hx; apply H; right; exact Hx). reflexivity.
+  - apply rsTnatEqT_of_eq. reflexivity.
+  - cbn [map rsTL_prod]. apply rsTnatEqT_of_eq.
+    pose proof (proj1 (Nat.eqb_eq _ _)
+                  (rsTopen_true (rsTnatEqT_eqb
+                     (IH (fun x Hx => H x (or_intror Hx)))))) as IHp.
+    rewrite (H a (or_introl eq_refl)). rewrite IHp. reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_nodup_map_inj : forall (f : nat -> nat) (l : list nat),
@@ -1451,6 +1975,7 @@ Proof.
       intros x y Hx Hy Heq.
       apply Hinj; [ right; exact Hx | right; exact Hy | exact Heq ].
       apply (proj2 (proj1 (NoDup_cons_iff a l) Hnd)).
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_nodup_app : forall (A : Type) (l1 l2 : list A),
@@ -1466,6 +1991,7 @@ Proof.
     + apply IH.
       * exact (proj2 (proj1 (NoDup_cons_iff a l1) H1)).
       * intros x Hx. apply (Hd x (or_intror Hx)).
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_nodup_flat_map : forall (f : nat -> list nat) (l : list nat),
@@ -1488,51 +2014,232 @@ Proof.
       assert (Hne' : a <> y').
       { intro Hc. rewrite <- Hc in Hy'. exact (Hna Hy'). }
       exact (Hdisj a y' (or_introl eq_refl) (or_intror Hy') Hne' x Hx Huy').
+(* GRADE: T *)
 Qed.
 
-Lemma rsTL_dvd_mul_intro : forall a b c d,
-  Nat.divide a b -> Nat.divide c d -> Nat.divide (a * c) (b * d).
+Lemma rsTL_div_in_pairs : forall p k q, is_prime_b p = true -> (2 <= p)%nat ->
+  ~ Nat.divide p q -> forall d, (1 <= d)%nat -> rsTnatDvdT d (Nat.pow p k * q) ->
+  sigT (fun i => sigT (fun e => prod (rsTnatLeT i k)
+           (prod (rsTinT e (rsTL_divs q)) (rsTnatEqT d (Nat.pow p i * e))))).
 Proof.
-  intros a b c d [z Hz] [w Hw]. exists (z * w).
+  intros p k q Hpr Hp Hnd.
+  assert (Hq1 : (1 <= q)%nat).
+  { destruct q as [| q'].
+    - exfalso. apply Hnd. exists 0%nat. reflexivity.
+    - lia. }
+  induction k as [| k' IH]; intros d Hd1 Hdvd.
+  - rewrite Nat.pow_0_r, Nat.mul_1_l in Hdvd.
+    exists 0%nat. exists d. split.
+    + apply rsTnatLeT_of_le. lia.
+    + split.
+      * apply rsTL_in_divs_r.
+        -- exact (rsTL_dvd_mod0 d q ltac:(rsTdvd Hdvd)).
+        -- apply rsTnatLeT_of_le. lia.
+        -- exact (rsTL_dvd_le d q ltac:(lia) ltac:(rsTdvd Hdvd)).
+      * apply rsTnatEqT_of_eq. rewrite Nat.pow_0_r, Nat.mul_1_l. reflexivity.
+  - destruct (Nat.eqb (Nat.modulo d p) 0) eqn:Edp.
+    + pose proof (Nat.div_mod_eq d p) as Hdmw.
+      pose proof (proj1 (Nat.eqb_eq _ _) Edp) as Edp2.
+      set (w := d / p) in *.
+      rewrite Edp2, Nat.add_0_r in Hdmw.
+      rewrite (Nat.mul_comm p w) in Hdmw.
+      assert (Hdw : Nat.divide w (Nat.pow p k' * q)).
+      { pose proof ltac:(rsTdvd Hdvd) as Hdvdp.
+        destruct Hdvdp as [cz Hcz].
+        cbn [Nat.pow] in Hcz.
+        rewrite Hdmw in Hcz.
+        rewrite (Nat.mul_comm w p) in Hcz.
+        rewrite (Nat.mul_assoc cz p w) in Hcz.
+        rewrite (Nat.mul_comm cz p) in Hcz.
+        rewrite <- (Nat.mul_assoc p cz w) in Hcz.
+        rewrite (Nat.mul_comm cz w) in Hcz.
+        rewrite <- (Nat.mul_assoc p (Nat.pow p k') q) in Hcz.
+        assert (Hp0 : (p <> 0)%nat) by lia.
+        apply (proj1 (Nat.mul_cancel_l (Nat.pow p k' * q) (w * cz) p Hp0))
+          in Hcz.
+        rewrite (Nat.mul_comm w cz) in Hcz.
+        exists cz. exact Hcz. }
+      assert (Hw1 : (1 <= w)%nat) by nia.
+      destruct (IH w Hw1 (rsTnatDvdT_of_dvd _ _ Hdw))
+        as [i [e [Hik [Hin_e Hde]]]].
+      exists (S i). exists e. split.
+      * apply rsTnatLeT_of_le. pose proof ltac:(rsTnatle Hik) as Hik2. lia.
+      * split. exact Hin_e.
+        cbn [Nat.pow].
+        apply rsTnatEqT_trans with (w * p)%nat.
+        -- apply rsTnatEqT_of_eq. exact Hdmw.
+        -- apply rsTnatEqT_trans with ((Nat.pow p i * e) * p)%nat.
+           ++ exact (rsTnatEqT_mul_r w (Nat.pow p i * e) p Hde).
+           ++ apply rsTnatEqT_of_eq. nia.
+    + apply Nat.eqb_neq in Edp.
+      assert (Hnpd : ~ Nat.divide p d).
+      { intro Hc.
+        pose proof (proj1 (Nat.eqb_eq _ _)
+                      (rsTopen_true (rsTL_dvd_mod0 p d Hc))) as Hcz.
+        rewrite Hcz in Edp. lia. }
+      assert (Hg1T : rsTnatEqT (Nat.gcd d p) 1%nat)
+        by (apply rsTL_gcd_one_of_notdvd; [ exact Hpr | lia | exact Hnpd ]).
+      pose proof ltac:(rsTeq Hg1T) as Hg1.
+      pose proof ltac:(rsTdvd Hdvd) as HdvdP.
+      cbn [Nat.pow] in HdvdP.
+      rewrite <- Nat.mul_assoc in HdvdP.
+      destruct (IH d Hd1
+                  (rsTL_coprime_dvd d p (Nat.pow p k' * q) Hd1 Hg1 HdvdP))
+        as [i [e [Hik [Hin_e Hde]]]].
+      exists i. exists e. split.
+      * apply rsTnatLeT_of_le. pose proof ltac:(rsTnatle Hik) as Hik2. lia.
+      * split. exact Hin_e. exact Hde.
+(* GRADE: T *)
+Qed.
+
+Lemma rsTL_pair_inj_le : forall p q i1 i2 e1 e2, is_prime_b p = true ->
+  (2 <= p)%nat -> ~ Nat.divide p q -> (i1 <= i2)%nat ->
+  In e1 (rsTL_divs q) -> In e2 (rsTL_divs q) ->
+  Nat.pow p i1 * e1 = Nat.pow p i2 * e2 -> rsTnatEqT e1 e2.
+Proof.
+  intros p q i1 i2 e1 e2 Hpr Hp Hnd Hij Hin1 Hin2 Heq.
+  pose proof (rsTinT_of _ _ Hin1) as Cin1.
+  pose proof (rsTinT_of _ _ Hin2) as Cin2.
+  destruct (rsTL_in_divs_f q e1 Cin1) as [Hb1a [Hb1b Hd1c]].
+  destruct (rsTL_in_divs_f q e2 Cin2) as [Hb2a [Hb2b Hd2c]].
+  pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true Hd1c)) as Hd1.
+  pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true Hd2c)) as Hd2.
+  replace i2 with (i1 + (i2 - i1)) in Heq by lia.
+  rewrite Nat.pow_add_r, <- Nat.mul_assoc in Heq.
+  assert (Hne0 : (Nat.pow p i1 <> 0)%nat) by (apply Nat.pow_nonzero; lia).
+  apply (proj1 (Nat.mul_cancel_l e1 (Nat.pow p (i2 - i1) * e2) (Nat.pow p i1)
+                  Hne0)) in Heq.
+  destruct (Nat.eq_dec i1 i2) as [Hei | Hne].
+  - rewrite Hei in Heq. rewrite Nat.sub_diag, Nat.pow_0_r, Nat.mul_1_l in Heq.
+    apply rsTnatEqT_of_eq. exact Heq.
+  - exfalso.
+    assert (Hpe1c : rsTnatDvdT p e1).
+    { rewrite Heq, (Nat.mul_comm (Nat.pow p (i2 - i1)) e2).
+      assert (Hprem : rsTnatDvdT p (Nat.pow p (i2 - i1))).
+      { apply rsTL_dvd_pow_self. lia. }
+      pose proof ltac:(rsTdvd Hprem) as Hprem2.
+      apply rsTL_dvd_mul_r. exact Hprem2. }
+    pose proof ltac:(rsTdvd Hpe1c) as Hpe1.
+    assert (Hpe1q : Nat.divide p q).
+    { apply Nat.divide_trans with e1. exact Hpe1.
+      pose proof ltac:(rsTdvd (rsTL_mod0_dvd e1 q Hd1)) as Hd1d.
+      exact Hd1d. }
+    apply Hnd. exact Hpe1q.
+(* GRADE: T *)
+Qed.
+
+Lemma rsTL_pair_inj : forall p q i1 i2 e1 e2, is_prime_b p = true ->
+  (2 <= p)%nat -> ~ Nat.divide p q -> In e1 (rsTL_divs q) -> In e2 (rsTL_divs q) ->
+  Nat.pow p i1 * e1 = Nat.pow p i2 * e2 ->
+  prod (rsTnatEqT i1 i2) (rsTnatEqT e1 e2).
+Proof.
+  intros p q i1 i2 e1 e2 Hpr Hp Hnd Hin1 Hin2 Heq.
+  pose proof (rsTinT_of _ _ Hin1) as Cin1.
+  pose proof (rsTinT_of _ _ Hin2) as Cin2.
+  destruct (rsTL_in_divs_f q e1 Cin1) as [Hb1a [Hb1b Hd1c]].
+  destruct (rsTL_in_divs_f q e2 Cin2) as [Hb2a [Hb2b Hd2c]].
+  pose proof ltac:(rsTnatle Hb1a) as Hb1.
+  pose proof ltac:(rsTnatle Hb2a) as Hb2.
+  pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true Hd1c)) as Hd1.
+  pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true Hd2c)) as Hd2.
+  destruct (le_lt_dec i1 i2) as [Hle | Hgt].
+  - assert (He1e2 := rsTL_pair_inj_le p q i1 i2 e1 e2 Hpr Hp Hnd Hle Hin1 Hin2 Heq).
+    assert (Hii : rsTnatEqT i1 i2).
+    { assert (Hne0 : (e1 <> 0)%nat) by lia.
+      pose proof ltac:(rsTeq He1e2) as HE12.
+      rewrite <- HE12 in Heq.
+      apply (proj1 (Nat.mul_cancel_r (Nat.pow p i1) (Nat.pow p i2) e1 Hne0)) in Heq.
+      exact (rsTL_pow_inj p i1 i2 Hp Heq). }
+    split. exact Hii. exact He1e2.
+  - assert (He2e1 := rsTL_pair_inj_le p q i2 i1 e2 e1 Hpr Hp Hnd
+                       ltac:(lia) Hin2 Hin1 (eq_sym Heq)).
+    assert (Hii : rsTnatEqT i1 i2).
+    { assert (Hne0 : (e1 <> 0)%nat) by lia.
+      pose proof ltac:(rsTeq He2e1) as HE21.
+      rewrite HE21 in Heq.
+      apply (proj1 (Nat.mul_cancel_r (Nat.pow p i1) (Nat.pow p i2) e1 Hne0)) in Heq.
+      exact (rsTL_pow_inj p i1 i2 Hp Heq). }
+    split. exact Hii. apply rsTnatEqT_sym. exact He2e1.
+(* GRADE: T *)
+Qed.
+
+(* ==================== C3: DivProd m = m and the face ==================== *)
+
+Lemma rsTL_dvd_mul_intro : forall a b c d,
+  Nat.divide a b -> Nat.divide c d -> rsTnatDvdT (a * c) (b * d).
+Proof.
+  intros a b c d Hd1 Hd2. apply rsTnatDvdT_of_dvd.
+  destruct Hd1 as [z Hz]. destruct Hd2 as [w Hw].
+  exists (z * w).
   rewrite Hw, Hz. nia.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTL_dvd_pow_mono : forall p i k, (i <= k)%nat ->
-  Nat.divide (Nat.pow p i) (Nat.pow p k).
+  rsTnatDvdT (Nat.pow p i) (Nat.pow p k).
 Proof.
-  intros p i k Hik. exists (Nat.pow p (k - i)).
+  intros p i k Hik. apply rsTnatDvdT_of_dvd.
+  exists (Nat.pow p (k - i)).
   rewrite <- Nat.pow_add_r. f_equal. lia.
+(* GRADE: M *)
 Qed.
 
 Definition rsTL_pairlist (p q k : nat) : list nat :=
   flat_map (fun i => map (fun e => Nat.pow p i * e) (rsTL_divs q)) (seq 0 (S k)).
 
-Lemma rsTL_pairlist_in : forall p q k x, is_prime_b p = true -> (2 <= p)%nat ->
+
+Lemma rsTL_pairlist_in_f : forall p q k x, is_prime_b p = true -> (2 <= p)%nat ->
   ~ Nat.divide p q ->
-  In x (rsTL_pairlist p q k) <-> (1 <= x)%nat /\ Nat.divide x (Nat.pow p k * q).
+  rsTinT x (rsTL_pairlist p q k) ->
+  prod (rsTnatLeT 1 x) (rsTnatDvdT x (Nat.pow p k * q)).
 Proof.
-  intros p q k x Hpr Hp Hnd. split.
-  - intros Hin. unfold rsTL_pairlist in Hin.
-    apply in_flat_map in Hin. destruct Hin as [i [Hik Hin]].
+  intros p q k x Hpr Hp Hnd HinC.
+  pose proof ltac:(rsTin HinC) as Hin.
+  unfold rsTL_pairlist in Hin.
+  assert (Hkey : (1 <= x)%nat /\ Nat.divide x (Nat.pow p k * q)).
+  { apply in_flat_map in Hin. destruct Hin as [i [Hik Hin]].
     apply in_seq in Hik. destruct Hik as [_ Hik].
     apply in_map_iff in Hin. destruct Hin as [e [Heq Hin]].
-    destruct (proj1 (rsTL_in_divs q e) Hin) as [Hbe Hmd].
+    destruct (rsTL_in_divs_f q e (rsTinT_of _ _ Hin)) as [Hbe [HbeT Hd1c]].
+    pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true Hd1c)) as Hmd.
     split.
-    + rewrite <- Heq. assert (Hpi0 : (Nat.pow p i <> 0)%nat)
+    + rewrite <- Heq.
+      assert (Hpi0 : (Nat.pow p i <> 0)%nat)
         by (apply Nat.pow_nonzero; lia).
+      pose proof ltac:(rsTnatle Hbe) as Hbe2p.
       nia.
-    + rewrite <- Heq. apply rsTL_dvd_mul_intro.
-      * apply rsTL_dvd_pow_mono. lia.
-      * apply rsTL_mod0_dvd. exact Hmd.
-  - intros [Hx1 Hdvd].
-    destruct (rsTL_div_in_pairs p k q Hpr Hp Hnd x Hx1 Hdvd)
-      as [i [e [Hik [Hin_e Hxe]]]].
-    unfold rsTL_pairlist. apply in_flat_map.
-    exists i. split.
-    + apply in_seq. lia.
-    + apply in_map_iff. exists e. split.
-      * rewrite Hxe. reflexivity.
-      * exact Hin_e.
+    + rewrite <- Heq.
+      assert (H1 : Nat.divide (Nat.pow p i) (Nat.pow p k)).
+      { pose proof (rsTL_dvd_pow_mono p i k ltac:(lia)) as C1.
+        pose proof ltac:(rsTdvd C1) as C1p. exact C1p. }
+      assert (H2 : Nat.divide e q).
+      { pose proof (rsTL_mod0_dvd e q Hmd) as C2.
+        pose proof ltac:(rsTdvd C2) as C2p. exact C2p. }
+      destruct H1 as [z Hz]. destruct H2 as [w Hw].
+      exists (z * w).
+      rewrite Hw, Hz. nia. }
+  destruct Hkey as [Hx1 Hdvd].
+  split.
+  + apply rsTnatLeT_of_le. exact Hx1.
+  + apply rsTnatDvdT_of_dvd. exact Hdvd.
+(* GRADE: T *)
+Qed.
+
+Lemma rsTL_pairlist_in_r : forall p q k x, is_prime_b p = true -> (2 <= p)%nat ->
+  ~ Nat.divide p q -> (1 <= x)%nat -> Nat.divide x (Nat.pow p k * q) ->
+  rsTinT x (rsTL_pairlist p q k).
+Proof.
+  intros p q k x Hpr Hp Hnd Hx1 Hdvd.
+  destruct (rsTL_div_in_pairs p k q Hpr Hp Hnd x Hx1
+                (rsTnatDvdT_of_dvd _ _ Hdvd))
+    as [i [e [Hik [Hin_e Hde]]]].
+  apply rsTinT_of. unfold rsTL_pairlist. apply in_flat_map.
+  exists i. split.
+  + apply in_seq. pose proof ltac:(rsTnatle Hik) as Hik2. lia.
+  + apply in_map_iff. exists e. split.
+    * pose proof ltac:(rsTeq Hde) as Hde2. rewrite Hde2. reflexivity.
+    * pose proof ltac:(rsTin Hin_e) as Hine2. exact Hine2.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_pairlist_nodup : forall p q k, is_prime_b p = true -> (2 <= p)%nat ->
@@ -1545,15 +2252,19 @@ Proof.
     + intros e1 e2 He1 He2 Heq.
       destruct (rsTL_pair_inj p q i i e1 e2 Hpr Hp Hnd He1 He2 Heq)
         as [_ He].
-      exact He.
+      pose proof ltac:(rsTeq He) as Heq2. exact Heq2.
     + apply rsTL_divs_nodup.
   - intros i j _ _ Hne u Hu1 Hu2.
     apply in_map_iff in Hu1. apply in_map_iff in Hu2.
     destruct Hu1 as [e1 [Heq1 Hin1]]. destruct Hu2 as [e2 [Heq2 Hin2]].
     assert (Hcon : i = j /\ e1 = e2).
-    { apply (rsTL_pair_inj p q i j e1 e2 Hpr Hp Hnd Hin1 Hin2).
-      rewrite Heq1, Heq2. reflexivity. }
+    { pose proof (rsTL_pair_inj p q i j e1 e2 Hpr Hp Hnd Hin1 Hin2
+                    ltac:(rewrite Heq1, Heq2; reflexivity)) as [Hij Hee].
+      pose proof ltac:(rsTeq Hij) as Hij2.
+      pose proof ltac:(rsTeq Hee) as Hee2.
+      split. exact Hij2. exact Hee2. }
     apply Hne. exact (proj1 Hcon).
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_divs_pairs_perm : forall p q k, is_prime_b p = true -> (2 <= p)%nat ->
@@ -1569,53 +2280,77 @@ Proof.
   apply (NoDup_Permutation (rsTL_divs_nodup (Nat.pow p k * q))
            (rsTL_pairlist_nodup p q k Hpr Hp Hnd)).
   intros x. split.
-  - intros Hin. apply (proj2 (rsTL_pairlist_in p q k x Hpr Hp Hnd)).
-    destruct (proj1 (rsTL_in_divs (Nat.pow p k * q) x) Hin) as [[Hx1 _] Hmd].
-    split. exact Hx1. apply rsTL_mod0_dvd. exact Hmd.
   - intros Hin.
-    destruct (proj1 (rsTL_pairlist_in p q k x Hpr Hp Hnd) Hin) as [Hx1 Hdvd].
-    assert (Hxm : (x <= Nat.pow p k * q)%nat)
-      by (apply rsTL_dvd_le; [ nia | exact Hdvd ]).
-    apply (proj2 (rsTL_in_divs (Nat.pow p k * q) x)). split.
-    + lia.
-    + apply rsTL_dvd_mod0. exact Hdvd.
+    assert (Hx2 : (1 <= x)%nat /\ Nat.divide x (Nat.pow p k * q)).
+    { destruct (rsTL_in_divs_f (Nat.pow p k * q) x (rsTinT_of _ _ Hin))
+        as [Hb1 [Hb2 Hd1c]].
+      pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true Hd1c)) as Hmd.
+      split.
+      + pose proof ltac:(rsTnatle Hb1) as Hb1p. exact Hb1p.
+      + pose proof ltac:(rsTdvd (rsTL_mod0_dvd x (Nat.pow p k * q) Hmd))
+          as Hdv. exact Hdv. }
+    destruct Hx2 as [Hx1 Hdvd].
+    pose proof (rsTL_pairlist_in_r p q k x Hpr Hp Hnd Hx1 Hdvd) as HinT.
+    pose proof ltac:(rsTin HinT) as HinP. exact HinP.
+  - intros Hin.
+    destruct (rsTL_pairlist_in_f p q k x Hpr Hp Hnd (rsTinT_of _ _ Hin))
+      as [Hx1 HdvdT].
+    pose proof ltac:(rsTdvd HdvdT) as Hdvd.
+    assert (Hpos : (0 < Nat.pow p k * q)%nat).
+    { assert (Hpk1 : (1 <= Nat.pow p k)%nat) by lia.
+      nia. }
+    assert (HxmT : rsTnatLeT x (Nat.pow p k * q))
+      by (apply rsTL_dvd_le; [ exact Hpos | exact Hdvd ]).
+    pose proof (rsTL_in_divs_r (Nat.pow p k * q) x
+             (rsTnatDvdT_mod HdvdT) Hx1 HxmT) as Cdiv.
+    pose proof ltac:(rsTin Cdiv) as Hin2. exact Hin2.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prod_pair_group : forall p D l,
-  rsTL_prod (map Lambda (flat_map (fun i => map (fun e => Nat.pow p i * e) D) l)) =
-  rsTL_prod (map (fun i => rsTL_prod (map (fun e => Lambda (Nat.pow p i * e)) D))
-                 l).
+  rsTnatEqT (rsTL_prod (map Lambda (flat_map (fun i => map (fun e => Nat.pow p i * e) D) l)))
+    (rsTL_prod (map (fun i => rsTL_prod (map (fun e => Lambda (Nat.pow p i * e)) D)) l)).
 Proof.
-  intros p D l. induction l as [| a l IH]. reflexivity.
-  cbn [flat_map map rsTL_prod]. rewrite map_app, rsTL_prod_app, IH, map_map.
-  reflexivity.
+  intros p D l. induction l as [| a l IH].
+  - apply rsTnatEqT_of_eq. reflexivity.
+  - cbn [flat_map map rsTL_prod]. apply rsTnatEqT_of_eq.
+    rewrite map_app.
+    rsTeqrw (rsTL_prod_app (map Lambda (map (fun e => p ^ a * e) D))
+              (map Lambda (flat_map (fun i => map (fun e => p ^ i * e) D) l))).
+    pose proof ltac:(rsTeq IH) as IHp. rewrite IHp, map_map. reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_DivProd_pair_split : forall p q k, is_prime_b p = true ->
   (2 <= p)%nat -> ~ Nat.divide p q ->
-  rsTL_DivProd (Nat.pow p k * q) =
-  rsTL_prod (map (fun i => rsTL_prod (map (fun e => Lambda (Nat.pow p i * e))
-                                          (rsTL_divs q)))
-                 (seq 0 (S k))).
+  rsTnatEqT (rsTL_DivProd (Nat.pow p k * q))
+    (rsTL_prod (map (fun i => rsTL_prod (map (fun e => Lambda (Nat.pow p i * e))
+                                            (rsTL_divs q)))
+                   (seq 0 (S k)))).
 Proof.
   intros p q k Hpr Hp Hnd. unfold rsTL_DivProd.
-  rewrite (rsTL_prod_perm _ _
+  rsTeqrw (rsTL_prod_perm _ _
     (Permutation_map Lambda (rsTL_divs_pairs_perm p q k Hpr Hp Hnd))).
   unfold rsTL_pairlist.
-  rewrite rsTL_prod_pair_group. reflexivity.
+  rsTeqrw (rsTL_prod_pair_group p (rsTL_divs q) (seq 0 (S k))).
+  apply rsTnatEqT_of_eq. reflexivity.
+(* GRADE: C *)
 Qed.
 
 Lemma rsTL_col_zero : forall p q,
-  rsTL_prod (map (fun e => Lambda (Nat.pow p 0 * e)) (rsTL_divs q)) =
-  rsTL_DivProd q.
+  rsTnatEqT (rsTL_prod (map (fun e => Lambda (Nat.pow p 0 * e)) (rsTL_divs q)))
+    (rsTL_DivProd q).
 Proof.
-  intros p q. apply (rsTL_prod_map_ext (fun e => Lambda (Nat.pow p 0 * e)) Lambda).
-  intros e _. cbn [Nat.pow]. rewrite Nat.mul_1_l. reflexivity.
+  intros p q.
+  exact (rsTL_prod_map_ext (fun e => Lambda (Nat.pow p 0 * e)) Lambda
+           (rsTL_divs q) (fun e _ => f_equal Lambda (Nat.mul_1_l e))).
+(* GRADE: C *)
 Qed.
 
 Lemma rsTL_col_pos : forall p q i, is_prime_b p = true -> (2 <= p)%nat ->
   ~ Nat.divide p q -> (1 <= i)%nat ->
-  rsTL_prod (map (fun e => Lambda (Nat.pow p i * e)) (rsTL_divs q)) = p%nat.
+  rsTnatEqT (rsTL_prod (map (fun e => Lambda (Nat.pow p i * e)) (rsTL_divs q)))
+    p%nat.
 Proof.
   intros p q i Hpr Hp Hnd Hi1.
   assert (Hq1 : (1 <= q)%nat).
@@ -1623,64 +2358,99 @@ Proof.
     - exfalso. apply Hnd. exists 0%nat. reflexivity.
     - lia. }
   replace q with (S (q - 1)) in Hnd |- * by lia.
-  rewrite rsTL_divs_split1.
+  rsTidrw (rsTL_divs_split1 (q - 1)).
   cbn [map rsTL_prod].
-  assert (Hones : rsTL_prod (map (fun e => Lambda (Nat.pow p i * e))
-    (filter (fun d => Nat.eqb (Nat.modulo (S (q - 1)) d) 0) (seq 2 (q - 1))))
-    = 1%nat).
+  assert (Hones : rsTnatEqT (rsTL_prod (map (fun e => Lambda (Nat.pow p i * e))
+    (filter (fun d => Nat.eqb (Nat.modulo (S (q - 1)) d) 0) (seq 2 (q - 1)))))
+    1%nat).
   { apply rsTL_prod_map_ones. intros e He.
     apply filter_In in He. destruct He as [Hin Heq].
     apply in_seq in Hin. destruct Hin as [Hge _].
-    apply Nat.eqb_eq in Heq. apply rsTL_mod0_dvd in Heq.
-    apply rsTL_lambda_notpp; try assumption.
-    intro Hc. apply Hnd. apply Nat.divide_trans with (m := e); assumption. }
-  rewrite Hones. rewrite Nat.mul_1_r, Nat.mul_1_r. rewrite rsTL_lambda_pow;
-    [ reflexivity | exact Hpr | exact Hp | exact Hi1 ].
+    apply Nat.eqb_eq in Heq.
+    pose proof ltac:(rsTdvd (rsTL_mod0_dvd e (S (q - 1)) Heq)) as Hed.
+    assert (Hnde : ~ Nat.divide p e).
+    { intro Hc. apply Hnd. apply Nat.divide_trans with (m := e); assumption. }
+    pose proof (rsTL_lambda_notpp p i e Hpr Hp Hi1 ltac:(lia) Hnde) as HL.
+    exact (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb HL))). }
+  pose proof ltac:(rsTeq Hones) as Hones2.
+  rewrite Hones2, Nat.mul_1_r, Nat.mul_1_r.
+  rsTeqrw (rsTL_lambda_pow p i Hpr Hp Hi1).
+  apply rsTnatEqT_of_eq. reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_prod_map_const : forall c l,
-  rsTL_prod (map (fun _ : nat => c) l) = Nat.pow c (length l).
+  rsTnatEqT (rsTL_prod (map (fun _ : nat => c) l)) (Nat.pow c (length l)).
 Proof.
-  intros c l. induction l as [| a l IH]. reflexivity.
-  cbn [map rsTL_prod length]. rewrite IH, Nat.pow_succ_r'. reflexivity.
+  intros c l. induction l as [| a l IH].
+  - apply rsTnatEqT_of_eq. reflexivity.
+  - cbn [map rsTL_prod length]. apply rsTnatEqT_of_eq.
+    pose proof ltac:(rsTeq IH) as IHp.
+    rewrite IHp. symmetry. apply Nat.pow_succ_r'.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_DivProd_pair_split2 : forall p q k, is_prime_b p = true ->
   (2 <= p)%nat -> ~ Nat.divide p q ->
-  rsTL_DivProd (Nat.pow p k * q) = Nat.pow p k * rsTL_DivProd q.
+  rsTnatEqT (rsTL_DivProd (Nat.pow p k * q))
+    (Nat.pow p k * rsTL_DivProd q).
 Proof.
   intros p q k Hpr Hp Hnd.
-  rewrite rsTL_DivProd_pair_split by assumption.
+  rsTeqrw (rsTL_DivProd_pair_split p q k Hpr Hp Hnd).
   replace (seq 0 (S k)) with (0%nat :: seq 1 k) by reflexivity.
   cbn [map rsTL_prod].
-  rewrite rsTL_col_zero.
+  rsTeqrw (rsTL_col_zero p q).
   assert (Hpt : forall i, In i (seq 1 k) ->
     rsTL_prod (map (fun e => Lambda (Nat.pow p i * e)) (rsTL_divs q)) = p%nat).
   { intros i Hii. apply in_seq in Hii. destruct Hii as [Hlo _].
-    apply rsTL_col_pos; [ exact Hpr | exact Hp | exact Hnd | exact Hlo ]. }
-  rewrite (rsTL_prod_map_ext
+    pose proof (rsTL_col_pos p q i Hpr Hp Hnd Hlo) as HC.
+    exact (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb HC))). }
+  rsTeqrw (rsTL_prod_map_ext
              (fun i => rsTL_prod (map (fun e => Lambda (Nat.pow p i * e))
                                       (rsTL_divs q)))
              (fun _ => p) (seq 1 k) Hpt).
-  rewrite rsTL_prod_map_const, length_seq. apply Nat.mul_comm.
+  rsTeqrw (rsTL_prod_map_const p (seq 1 k)).
+  rewrite length_seq.
+  apply rsTnatEqT_of_eq. apply Nat.mul_comm.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_pow_extract_aux : forall bound m p, (m <= bound)%nat ->
   (2 <= m)%nat -> is_prime_b p = true -> (2 <= p)%nat -> Nat.divide p m ->
-  exists k q, (1 <= k)%nat /\ Nat.pow p k * q = m /\
-              ~ Nat.divide p q /\ (q < m)%nat.
+  sigT (fun k => sigT (fun q => prod (rsTnatLeT 1 k)
+           (prod (rsTnatEqT (Nat.pow p k * q) m)
+             (prod (Id (Nat.eqb (Nat.modulo q p) 0) false)
+                   (rsTnatLtT q m))))).
 Proof.
   induction bound as [| bound IH]; intros m p Hm H2 Hpr Hp Hdvd.
   - lia.
   - destruct (Nat.eq_dec m p) as [Hme | Hme].
-    + exists 1%nat. exists 1%nat. split. lia. split.
-      * rewrite Hme. cbn [Nat.pow]. rewrite Nat.mul_1_r, Nat.mul_1_r.
-        reflexivity.
+    + exists 1%nat. exists 1%nat. split.
+      * apply rsTnatLeT_of_le. lia.
       * split.
-        -- intro Hc. apply rsTL_dvd_1_inv in Hc. lia.
-        -- lia.
-    + assert (Hpm : (p <= m)%nat) by (apply rsTL_dvd_le; [ lia | exact Hdvd ]).
-      destruct Hdvd as [z Hz].
+        -- apply rsTnatEqT_of_eq.
+           rewrite Hme. cbn [Nat.pow]. rewrite Nat.mul_1_r, Nat.mul_1_r.
+           reflexivity.
+        -- split.
+           ++ apply rsTidF_of_eq. apply (proj2 (Nat.eqb_neq _ _)).
+              intro Hc.
+              pose proof ltac:(rsTdvd (rsTL_mod0_dvd p 1 Hc)) as Hd1p.
+              pose proof ltac:(rsTeq (rsTL_dvd_1_inv p Hd1p)) as Hp1.
+              lia.
+           ++ apply rsTnatLtT_of_lt. lia.
+    + assert (HEd : Id (Nat.eqb (Nat.modulo m p) 0) true)
+        by exact (rsTL_dvd_mod0 p m Hdvd).
+      pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true HEd)) as Hzmod.
+      assert (Hpm : (p <= m)%nat).
+      { destruct Hdvd as [w Hw].
+        assert (Hw1 : (1 <= w)%nat).
+        { destruct w as [| w']; [ rewrite Nat.mul_0_l in Hw; lia | lia ]. }
+        pose proof (Nat.mul_le_mono_r 1 w p Hw1) as HL.
+        rewrite Nat.mul_1_l in HL. rewrite Hw. exact HL. }
+      pose proof (Nat.div_mod_eq m p) as Hz0.
+      rewrite Hzmod, Nat.add_0_r, (Nat.mul_comm p (m / p)) in Hz0.
+      set (z := m / p) in Hz0.
+      pose proof Hz0 as Hz.
       assert (Hz2 : (2 <= z)%nat).
       { destruct z as [| z'].
         - rewrite Hz in Hm. lia.
@@ -1694,37 +2464,47 @@ Proof.
         rewrite Nat.mul_1_r in H1. exact H1. }
       destruct (Nat.eqb (Nat.modulo z p) 0) eqn:Ez.
       * assert (Hdz : Nat.divide p z).
-        { apply rsTL_mod0_dvd. apply Nat.eqb_eq. exact Ez. }
+        { pose proof ltac:(rsTdvd (rsTL_mod0_dvd p z
+              (proj1 (Nat.eqb_eq _ _) Ez))) as Hdz2. exact Hdz2. }
         destruct (IH z p ltac:(lia) Hz2 Hpr Hp Hdz)
           as [k [q [Hk1 [Hkq [Hknd Hkqlt]]]]].
-        exists (S k). exists q. split. lia. split.
-        -- rewrite Hz, Nat.pow_succ_r', <- Nat.mul_assoc, Hkq.
-           apply Nat.mul_comm.
+        exists (S k). exists q. split.
+        -- apply rsTnatLeT_of_le. lia.
         -- split.
-           ++ exact Hknd.
-           ++ assert (Hzp1 : (z * 1 <= z * p)%nat)
-                by (apply (Nat.mul_le_mono_l 1 p z); lia).
-              rewrite Nat.mul_1_r in Hzp1. rewrite Hz. lia.
-      * exists 1%nat. exists z. split. lia. split.
-        -- rewrite Hz. cbn [Nat.pow]. rewrite Nat.mul_1_r. apply Nat.mul_comm.
+           ++ apply rsTnatEqT_of_eq.
+              rewrite Hz, Nat.pow_succ_r', <- Nat.mul_assoc.
+              pose proof ltac:(rsTeq Hkq) as Hkq2. rewrite Hkq2.
+              apply Nat.mul_comm.
+           ++ split.
+              ** exact Hknd.
+              ** apply rsTnatLtT_of_lt.
+                 assert (Hzp1 : (z * 1 <= z * p)%nat)
+                   by (apply (Nat.mul_le_mono_l 1 p z); lia).
+                 rewrite Nat.mul_1_r in Hzp1.
+                 pose proof ltac:(rsTnatlt Hkqlt) as Hkqlt2.
+                 rewrite Hz. lia.
+      * exists 1%nat. exists z. split.
+        -- apply rsTnatLeT_of_le. lia.
         -- split.
-           ++ intro Hc. apply rsTL_dvd_mod0 in Hc. apply Nat.eqb_neq in Ez.
-              rewrite Hc in Ez. lia.
-           ++ exact Hzlt.
+           ++ apply rsTnatEqT_of_eq.
+              rewrite Hz. cbn [Nat.pow]. rewrite Nat.mul_1_r.
+              apply Nat.mul_comm.
+           ++ split.
+              ** apply rsTidF_of_eq. exact Ez.
+              ** apply rsTnatLtT_of_lt. exact Hzlt.
+(* GRADE: T *)
 Qed.
 
-Lemma rsTL_DivProd_one : rsTL_DivProd 1 = 1%nat.
+Lemma rsTL_DivProd_one : rsTnatEqT (rsTL_DivProd 1) 1%nat.
 Proof.
   unfold rsTL_DivProd, rsTL_divs. cbn [seq filter].
-  assert (Hm1 : Nat.modulo 1 1 = 0%nat).
-  { pose proof (Nat.div_mod 1 1 ltac:(lia)) as Hdm.
-    rewrite rsTL_div_self in Hdm by lia. lia. }
-  rewrite Hm1. cbn [Nat.eqb map rsTL_prod]. rewrite rsTL_lambda_one.
-  reflexivity.
+  rewrite Nat.mod_1_r. cbn [Nat.eqb map rsTL_prod].
+  apply rsTnatEqT_of_eq. cbn [Lambda]. reflexivity.
+(* GRADE: C *)
 Qed.
 
 Lemma rsTL_DivProd_eq_aux : forall bound m, (m <= bound)%nat ->
-  (1 <= m)%nat -> rsTL_DivProd m = m.
+  (1 <= m)%nat -> rsTnatEqT (rsTL_DivProd m) m.
 Proof.
   induction bound as [| bound IH]; intros m Hm H1.
   - assert (Heq : (m = 1)%nat) by lia. subst m. exact rsTL_DivProd_one.
@@ -1732,64 +2512,84 @@ Proof.
     + subst m. exact rsTL_DivProd_one.
     + assert (H2 : (2 <= m)%nat) by lia.
       destruct (rsTL_lsp_exists m H2) as [p [[Hp2a Hp2b] [Hpd [Hppr _]]]].
-      destruct (rsTL_pow_extract_aux m m p ltac:(lia) H2 Hppr Hp2a Hpd)
-        as [k [q [Hk1 [Hkm [Hknd _]]]]].
+      pose proof (rsTopen_true Hppr) as Hppr2.
+      pose proof ltac:(rsTnatle Hp2a) as Hp2a2.
+      destruct (rsTL_pow_extract_aux m m p ltac:(lia) H2 Hppr2 Hp2a2
+                  (ltac:(rsTdvd Hpd))) as [k [q [Hk1 [Hkm [Hknd _]]]]].
       assert (Hq1 : (1 <= q)%nat).
       { destruct q as [| q'].
-        - exfalso. apply Hknd. exists 0%nat. reflexivity.
+        - exfalso.
+          pose proof (rsTopen_false Hknd) as Hnz.
+          rewrite Nat.Div0.mod_0_l in Hnz. cbn in Hnz. discriminate Hnz.
         - lia. }
+      pose proof ltac:(rsTnatle Hk1) as Hk1b.
       assert (Hpk0 : (Nat.pow p k <> 0)%nat) by (apply Nat.pow_nonzero; lia).
-      assert (Hpk2 : (2 <= Nat.pow p k)%nat).
-      { apply (Nat.le_trans 2 (Nat.pow p 1) (Nat.pow p k)).
-        - cbn [Nat.pow]. lia.
-        - apply (Nat.pow_le_mono_r p 1 k); lia. }
       assert (Hqm : (q < m)%nat).
-      { rewrite <- Hkm, (Nat.mul_comm (Nat.pow p k) q).
-        assert (Hle : (q * 1 < q * Nat.pow p k)%nat)
-          by (apply (proj1 (Nat.mul_lt_mono_pos_l q 1 (Nat.pow p k) ltac:(lia))); lia).
-        rewrite Nat.mul_1_r in Hle. exact Hle. }
-      rewrite <- Hkm.
-      rewrite rsTL_DivProd_pair_split2; try assumption.
-      rewrite (IH q ltac:(lia) Hq1). reflexivity.
+      { pose proof ltac:(rsTnatle Hp2a) as Hp2.
+        rsTeqrwb Hkm.
+        rewrite (Nat.mul_comm (Nat.pow p k) q).
+        assert (Hpk1 : (1 < Nat.pow p k)%nat).
+        { apply Nat.lt_le_trans with p.
+          - exact Hp2.
+          - rewrite <- (Nat.pow_1_r p) at 1.
+            apply Nat.pow_le_mono_r; [ lia | lia ]. }
+        replace q with (q * 1) at 1 by lia.
+        apply (proj1 (Nat.mul_lt_mono_pos_l q 1 (Nat.pow p k) Hq1)).
+        exact Hpk1. }
+      pose proof (rsTopen_true Hppr) as Hpr2.
+      pose proof ltac:(rsTnatle Hp2a) as Hp2.
+      assert (Hnd2 : ~ Nat.divide p q).
+      { intro Hc.
+        pose proof (rsTopen_true (rsTL_dvd_mod0 p q Hc)) as Hc2.
+        pose proof (rsTopen_false Hknd) as Hk2.
+        exact (Bool.diff_true_false (eq_trans (eq_sym Hc2) Hk2)). }
+      rsTeqrwb Hkm.
+      rsTeqrw (rsTL_DivProd_pair_split2 p q k Hpr2 Hp2 Hnd2).
+      rsTeqrw (IH q ltac:(lia) Hq1).
+      apply rsTnatEqT_of_eq. reflexivity.
+(* GRADE: T *)
 Qed.
 
-Lemma rsTL_DivProd_eq : forall m, (1 <= m)%nat -> rsTL_DivProd m = m.
+Lemma rsTL_DivProd_eq : forall m, (1 <= m)%nat -> rsTnatEqT (rsTL_DivProd m) m.
 Proof.
-  intros m H1. apply (rsTL_DivProd_eq_aux m m ltac:(lia) H1).
+  intros m H1. exact (rsTL_DivProd_eq_aux m m ltac:(lia) H1).
+(* GRADE: M *)
 Qed.
 
 Lemma rsTL_div_succ_case : forall n d, (1 <= d)%nat ->
-  (Nat.divide d (S n) /\ Nat.div (S n) d = S (Nat.div n d))
-  \/ Nat.div (S n) d = Nat.div n d.
+  sum (prod (rsTnatDvdT d (S n))
+            (rsTnatEqT (Nat.div (S n) d) (S (Nat.div n d))))
+      (rsTnatEqT (Nat.div (S n) d) (Nat.div n d)).
 Proof.
   intros n d Hd1.
   pose proof (Nat.mod_upper_bound n d ltac:(lia)) as Hb.
   destruct (Nat.eq_dec (Nat.modulo n d) (d - 1)) as [Hr | Hr].
   - left. split.
-    + exists (S (Nat.div n d)).
+    + apply rsTnatDvdT_of_dvd. exists (S (Nat.div n d)).
       pose proof (Nat.div_mod n d ltac:(lia)) as Hdm. rewrite Hr in Hdm.
       lia.
-    + symmetry. apply (Nat.div_unique (S n) d (S (Nat.div n d)) 0%nat);
-        [ lia | ].
+    + apply rsTnatEqT_of_eq. symmetry.
+      apply (Nat.div_unique (S n) d (S (Nat.div n d)) 0%nat); [ lia | ].
       pose proof (Nat.div_mod n d ltac:(lia)) as Hdm. rewrite Hr in Hdm.
       lia.
   - right.
-    symmetry.
-    apply (Nat.div_unique (S n) d (Nat.div n d) (S (Nat.modulo n d)));
-      [ | ].
+    apply rsTnatEqT_of_eq. symmetry.
+    apply (Nat.div_unique (S n) d (Nat.div n d) (S (Nat.modulo n d))); [ | ].
     + lia.
     + pose proof (Nat.div_mod n d ltac:(lia)) as Hdm. lia.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTL_seq_tail_split : forall n, (1 <= n)%nat ->
-  seq 2 n = seq 2 (n - 1) ++ (S n) :: nil.
+  Id (seq 2 n) (seq 2 (n - 1) ++ (S n) :: nil).
 Proof.
   intros n Hn.
   assert (Hsp : seq 2 ((n - 1) + 1) = seq 2 (n - 1) ++ seq (2 + (n - 1)) 1)
     by (apply seq_app).
   replace ((n - 1) + 1) with n in Hsp by lia.
   replace (2 + (n - 1)) with (S n) in Hsp by lia.
-  rewrite Hsp. cbn [seq]. reflexivity.
+  apply rsTid_of_eq. rewrite Hsp. cbn [seq]. reflexivity.
+(* GRADE: M *)
 Qed.
 
 Definition rsTLamFloor (n : nat) : nat :=
@@ -1797,16 +2597,27 @@ Definition rsTLamFloor (n : nat) : nat :=
                  (seq 2 (Nat.pred n))).
 
 Lemma rsTLamFloor_0 : rsTLamFloor 0 = 1%nat.
-Proof. reflexivity. Qed.
+Proof. reflexivity. (* GRADE: C *) Qed.
 
 Lemma rsTLamFloor_step_pos : forall n, (1 <= n)%nat ->
   rsTLamFloor (S n) = rsTLamFloor n * rsTL_DivProd (S n).
 Proof.
   intros n Hn. unfold rsTLamFloor. cbn [pred].
   replace (Nat.pred n) with (n - 1) by (destruct n as [| m]; lia).
-  rewrite rsTL_seq_tail_split by exact Hn.
-  rewrite map_app, rsTL_prod_app. cbn [map rsTL_prod].
-  rewrite rsTL_div_self by lia.
+  assert (Hstep := rsT_id_transportA
+             (fun l : list nat =>
+                (rsTL_prod (map (fun d => Lambda d ^ (Nat.div (S n) d)) l)
+                 = rsTL_prod (map (fun d => Lambda d ^ (Nat.div (S n) d)) (seq 2 n)))%type)
+             (seq 2 (n - 1) ++ (S n) :: nil) (seq 2 n)
+             (rsTidsym _ _ (rsTL_seq_tail_split n Hn)) eq_refl).
+  rewrite <- Hstep.
+  rewrite map_app.
+  pose proof ltac:(rsTeq (rsTL_prod_app
+        (map (fun d => Lambda d ^ (Nat.div (S n) d)) (seq 2 (n - 1)))
+        (map (fun d => Lambda d ^ (Nat.div (S n) d)) (S n :: nil)))) as Hpa.
+  rewrite Hpa. cbn [map rsTL_prod].
+  pose proof ltac:(rsTeq (rsTL_div_self (S n) ltac:(lia))) as Hds.
+  rewrite Hds.
   rewrite Nat.pow_1_r, Nat.mul_1_r.
   assert (Hpt : forall d, In d (seq 2 (n - 1)) ->
     Nat.pow (Lambda d) (Nat.div (S n) d) =
@@ -1815,9 +2626,11 @@ Proof.
   { intros d Hdin. apply in_seq in Hdin. destruct Hdin as [Hge _].
     destruct (Nat.eqb (Nat.modulo (S n) d) 0) eqn:Em.
     - assert (Hdv : Nat.divide d (S n)).
-      { apply rsTL_mod0_dvd. apply Nat.eqb_eq. exact Em. }
+      { pose proof ltac:(rsTdvd (rsTL_mod0_dvd d (S n)
+            (proj1 (Nat.eqb_eq _ _) Em))) as Hd2. exact Hd2. }
       destruct (rsTL_div_succ_case n d ltac:(lia)) as [[_ Hq] | Hq].
-      + rewrite Hq, Nat.pow_succ_r'. apply Nat.mul_comm.
+      + pose proof ltac:(rsTeq Hq) as Hq2.
+        rewrite Hq2, Nat.pow_succ_r'. apply Nat.mul_comm.
       + exfalso.
         pose proof (Nat.div_mod (S n) d ltac:(lia)) as Hdm1.
         assert (Hm0 : Nat.modulo (S n) d = 0%nat)
@@ -1832,31 +2645,56 @@ Proof.
           destruct c as [| c'].
           - lia.
           - cbn [Nat.mul] in Hc. lia. }
-        rewrite Hnd1, Hcd in Hq. lia.
+        pose proof ltac:(rsTeq Hq) as Hq2.
+        rewrite Hnd1, Hcd in Hq2. lia.
     - destruct (rsTL_div_succ_case n d ltac:(lia)) as [[Hdv _] | Hq].
-      + exfalso. apply Nat.eqb_neq in Em. apply rsTL_dvd_mod0 in Hdv. lia.
-      + rewrite Hq. symmetry. apply Nat.mul_1_r. }
-  rewrite (rsTL_prod_map_ext
-             (fun d => Nat.pow (Lambda d) (Nat.div (S n) d))
-             (fun d => Nat.pow (Lambda d) (Nat.div n d) *
+      + exfalso. apply Nat.eqb_neq in Em.
+        pose proof ltac:(rsTdvd Hdv) as HdvP.
+        pose proof (rsTopen_true (rsTL_dvd_mod0 d (S n) HdvP)) as Hdv2.
+        pose proof (proj1 (Nat.eqb_eq _ _) Hdv2) as Hdv3. lia.
+      + pose proof ltac:(rsTeq Hq) as Hq2.
+        rewrite Hq2. symmetry. apply Nat.mul_1_r. }
+  pose proof ltac:(rsTeq (rsTL_prod_map_ext
+             (fun d => Lambda d ^ (Nat.div (S n) d))
+             (fun d => Lambda d ^ (Nat.div n d) *
                        (if Nat.eqb (Nat.modulo (S n) d) 0
                         then Lambda d else 1%nat))
-             (seq 2 (n - 1)) Hpt).
-  rewrite rsTL_prod_map_mul, rsTL_prod_map_if.
+             (seq 2 (n - 1)) Hpt)) as Hpt2.
+  rewrite Hpt2.
+  pose proof ltac:(rsTeq (rsTL_prod_map_mul
+        (fun d => Lambda d ^ (Nat.div n d))
+        (fun d => if Nat.eqb (Nat.modulo (S n) d) 0 then Lambda d else 1%nat)
+             (seq 2 (n - 1)))) as Hpm2.
+  rewrite Hpm2.
+  pose proof ltac:(rsTeq (rsTL_prod_map_if (S n) (seq 2 (n - 1)))) as Hpi2.
+  rewrite Hpi2.
   assert (Hdiv : rsTL_prod (map Lambda
     (filter (fun d => Nat.eqb (Nat.modulo (S n) d) 0) (seq 2 (n - 1))))
     * Lambda (S n) = rsTL_DivProd (S n)).
-  { unfold rsTL_DivProd. rewrite rsTL_divs_split1.
+  { unfold rsTL_DivProd.
+    rsTidrw (rsTL_divs_split1 n).
     cbn [map rsTL_prod]. rewrite rsTL_lambda_one. rewrite Nat.mul_1_l.
     assert (Hms : Nat.modulo (S n) (S n) = 0%nat).
     { pose proof (Nat.div_mod (S n) (S n) ltac:(lia)) as Hdm.
-      rewrite rsTL_div_self in Hdm by lia. lia. }
-    rewrite (rsTL_seq_tail_split n Hn).
-    rewrite filter_app, map_app, rsTL_prod_app.
+      pose proof ltac:(rsTeq (rsTL_div_self (S n) ltac:(lia))) as Hds2.
+      rewrite Hds2 in Hdm. lia. }
+    assert (Hstep2 := rsT_id_transportA
+             (fun l : list nat =>
+                (rsTL_prod (map Lambda (filter (fun d => Nat.eqb (Nat.modulo (S n) d) 0) l))
+                 = rsTL_prod (map Lambda (filter (fun d => Nat.eqb (Nat.modulo (S n) d) 0) (seq 2 n))))%type)
+             (seq 2 (n - 1) ++ (S n) :: nil) (seq 2 n)
+             (rsTidsym _ _ (rsTL_seq_tail_split n Hn)) eq_refl).
+    rewrite <- Hstep2.
+    rewrite filter_app, map_app.
+    pose proof ltac:(rsTeq (rsTL_prod_app
+          (map Lambda (filter (fun d => Nat.eqb (Nat.modulo (S n) d) 0) (seq 2 (n - 1))))
+          (map Lambda (filter (fun d => Nat.eqb (Nat.modulo (S n) d) 0) (S n :: nil))))) as Hpa2.
+    rewrite Hpa2.
     cbn [filter]. rewrite Hms. cbn [Nat.eqb].
     cbn [map rsTL_prod].
     rewrite Nat.mul_1_r. reflexivity. }
   rewrite <- Nat.mul_assoc, Hdiv. reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTLamFloor_step : forall n,
@@ -1864,8 +2702,10 @@ Lemma rsTLamFloor_step : forall n,
 Proof.
   intro n. destruct n as [| m].
   - unfold rsTLamFloor. cbn [pred seq map rsTL_prod].
-    rewrite rsTL_DivProd_one. reflexivity.
+    pose proof ltac:(rsTeq rsTL_DivProd_one) as Hone.
+    rewrite Hone. reflexivity.
   - apply rsTLamFloor_step_pos. lia.
+(* GRADE: M *)
 Qed.
 
 (* ==================== the face b2-02 ==================== *)
@@ -1894,13 +2734,13 @@ Fixpoint E (nu : nat -> nat) (b x : nat) : nat :=
 
 (* The empty support carries the zero weight sum. *)
 Lemma E_0 : forall nu x, E nu 0 x = 0%nat.
-Proof. intros nu x. reflexivity. Qed.
+Proof. intros nu x. reflexivity. (* GRADE: C *) Qed.
 
 (* The support step: one further weight index adds one weighted floor
    term. *)
 Lemma E_step : forall nu k x,
   E nu (S k) x = E nu k x + nu (S k) * (x / S k).
-Proof. intros nu k x. reflexivity. Qed.
+Proof. intros nu k x. reflexivity. (* GRADE: C *) Qed.
 
 (* The weight enters only through its values on the support: weights
    that agree on 1..b give the same weighted floor sum. *)
@@ -1911,6 +2751,7 @@ Proof.
   - reflexivity.
   - rewrite E_step, E_step. rewrite IH by (intros m Hm; apply H; lia).
     rewrite (H (S k)) by lia. reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* The all-zero weight carries the zero sum. *)
@@ -1919,6 +2760,7 @@ Proof.
   intros b x. induction b as [| k IH].
   - reflexivity.
   - rewrite E_step, IH, Nat.mul_0_l. reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* Monotonicity in the point: floors grow with the point, so the
@@ -1933,6 +2775,7 @@ Proof.
     assert (Hm : (nu (S k) * (x / S k) <= nu (S k) * (y / S k))%nat)
       by (apply Nat.mul_le_mono_l; exact Hd).
     lia.
+(* GRADE: T *)
 Qed.
 
 (* Scaling the weight pointwise scales the weighted floor sum. *)
@@ -1942,6 +2785,7 @@ Proof.
   - rewrite E_0, E_0. symmetry. apply Nat.mul_0_r.
   - rewrite E_step, E_step, IH, Nat.mul_add_distr_l, Nat.mul_assoc.
     reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* The finite-support pin: weights that vanish past b1 give the same
@@ -1957,6 +2801,7 @@ Proof.
     + assert (Hb1 : (b1 <= k)%nat) by lia.
       rewrite E_step, (IH Hb1) by (intros m Hm1 Hm2; apply Hzero; lia).
       rewrite (Hzero (S k)) by lia. symmetry. apply Nat.add_0_r.
+(* GRADE: T *)
 Qed.
 
 (* ==================== the weighted rearrangement kit ==================== *)
@@ -1966,6 +2811,7 @@ Lemma rsTL_one_pow : forall c, Nat.pow 1%nat c = 1%nat.
 Proof.
   intros c. induction c as [| k IH]. reflexivity.
   cbn [Nat.pow]. rewrite IH. reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* Raising a Lambda-power product to a power distributes the power
@@ -1977,6 +2823,7 @@ Proof.
   intros u c l. induction l as [| a l IH].
   - cbn [map rsTL_prod]. symmetry. apply rsTL_one_pow.
   - cbn [map rsTL_prod]. rewrite Nat.pow_mul_l, IH. reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* Products past a vanishing point drop out: when the weight function
@@ -1988,11 +2835,18 @@ Lemma rsTL_prod_ext_past : forall f x y, (y <= x)%nat ->
 Proof.
   intros f x y Hle H1.
   replace x with (y + (x - y)) by lia.
-  rewrite seq_app, map_app, rsTL_prod_app.
-  rewrite (rsTL_prod_map_ones f (seq (1 + y) (x - y)))
-    by (intros n Hn; apply in_seq in Hn; destruct Hn as [Hge Hlt];
-        apply H1; lia).
+  rewrite seq_app, map_app.
+  pose proof ltac:(rsTeq (rsTL_prod_app
+        (map f (seq 1 y))
+        (map f (seq (1 + y) (x - y))))) as Hpa.
+  rewrite Hpa.
+  assert (Hones : (forall n, In n (seq (1 + y) (x - y)) -> f n = 1%nat)).
+  { intros n Hn. apply in_seq in Hn. destruct Hn as [Hge Hlt].
+    apply H1; lia. }
+  pose proof ltac:(rsTeq (rsTL_prod_map_ones f (seq (1 + y) (x - y)) Hones)) as Hones2.
+  rewrite Hones2.
   apply Nat.mul_1_r.
+(* GRADE: T *)
 Qed.
 
 (* The weighted floor-product carrier at a divided point: the product
@@ -2016,10 +2870,11 @@ Proof.
   { intros n Hn. apply in_seq in Hn. destruct Hn as [Hn1 _].
     rewrite Nat.Div0.div_div, Nat.Div0.div_div, (Nat.mul_comm n b).
     reflexivity. }
-  rewrite (rsTL_prod_map_ext
+  pose proof ltac:(rsTeq (rsTL_prod_map_ext
              (fun n => Nat.pow (Lambda n) (Nat.div (Nat.div x n) b))
              (fun n => Nat.pow (Lambda n) (Nat.div (Nat.div x b) n))
-             (seq 1 x) Hpt).
+             (seq 1 x) Hpt)) as Hpt2.
+  rewrite Hpt2.
   assert (Hzero : forall n, (Nat.div x b < n)%nat -> (n <= x)%nat ->
     Nat.pow (Lambda n) (Nat.div (Nat.div x b) n) = 1%nat).
   { intros n Hn1 Hn2.
@@ -2038,6 +2893,7 @@ Proof.
     cbn [map rsTL_prod].
     rewrite rsTL_lambda_one, rsTL_one_pow, Nat.mul_1_l.
     unfold rsTLamFloor. cbn [pred]. reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* ==================== the roster name family T ==================== *)
@@ -2055,11 +2911,13 @@ Module T.
   Proof.
     intro n. induction n as [| n IH].
     - unfold T. rewrite rsTLamFloor_0.
-      exact (rsTnatEqT_imp_eq (rsTexp 0) 1%nat rsTexp_0).
+      exact (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb rsTexp_0))).
     - rewrite rsTLamFloor_step.
-      rewrite rsTL_DivProd_eq by lia.
+      pose proof ltac:(rsTeq (rsTL_DivProd_eq (S n) ltac:(lia))) as Hdpe.
+      rewrite Hdpe.
       rewrite <- IH. unfold T.
-      apply (rsTnatEqT_imp_eq _ _ (rsTexp_step n)).
+      apply (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb (rsTexp_step n)))).
+  (* GRADE: T *)
   Qed.
 
   (* Donor face (Chebyshev.lean, line 133): sum over m of nu(m) times
@@ -2077,36 +2935,53 @@ Module T.
     rsTL_prod (map (fun n => Nat.pow (Lambda n) (E nu b (x / n))) (seq 1 x)).
   Proof.
     intros nu b x. induction b as [| k IH].
-    - cbn [seq map rsTL_prod]. symmetry. apply rsTL_prod_map_ones.
-      intros n Hn. rewrite E_0, Nat.pow_0_r. reflexivity.
+    - cbn [seq map rsTL_prod]. symmetry.
+      assert (Hones : forall n : nat, In n (seq 1 x) ->
+        Nat.pow (Lambda n) (E nu 0 (x / n)) = 1%nat).
+      { intros n Hn. rewrite E_0, Nat.pow_0_r. reflexivity. }
+      pose proof ltac:(rsTeq (rsTL_prod_map_ones
+        (fun n : nat => Nat.pow (Lambda n) (E nu 0 (x / n))) (seq 1 x) Hones))
+        as Hones2.
+      exact Hones2.
     - replace (seq 1 (S k)) with (seq 1 k ++ (S k) :: nil)
         by (rewrite seq_S; reflexivity).
-      rewrite map_app, rsTL_prod_app. cbn [map rsTL_prod].
+      rewrite map_app.
+      pose proof ltac:(rsTeq (rsTL_prod_app
+        (map (fun m : nat => Nat.pow (T (x / m)) (nu m)) (seq 1 k))
+        (map (fun m : nat => Nat.pow (T (x / m)) (nu m))
+             ((S k) :: nil)))) as Hpa.
+      rewrite Hpa. cbn [map rsTL_prod].
       rewrite Nat.mul_1_r.
       assert (Hpt : forall n, In n (seq 1 x) ->
         Nat.pow (Lambda n) (E nu (S k) (x / n))
         = Nat.pow (Lambda n) (E nu k (x / n))
           * Nat.pow (Lambda n) (nu (S k) * (x / n / S k))).
       { intros n _. rewrite E_step, Nat.pow_add_r. reflexivity. }
-      rewrite (rsTL_prod_map_ext
-                 (fun n => Nat.pow (Lambda n) (E nu (S k) (x / n)))
-                 (fun n => Nat.pow (Lambda n) (E nu k (x / n))
+      pose proof ltac:(rsTeq (rsTL_prod_map_ext
+                 (fun n : nat => Nat.pow (Lambda n) (E nu (S k) (x / n)))
+                 (fun n : nat => Nat.pow (Lambda n) (E nu k (x / n))
                            * Nat.pow (Lambda n) (nu (S k) * (x / n / S k)))
-                 (seq 1 x) Hpt).
-      rewrite rsTL_prod_map_mul.
-      rewrite IH.
+                 (seq 1 x) Hpt)) as Hme1.
+      rewrite Hme1.
+      pose proof ltac:(rsTeq (rsTL_prod_map_mul
+        (fun n : nat => Nat.pow (Lambda n) (E nu k (x / n)))
+        (fun n : nat => Nat.pow (Lambda n) (nu (S k) * (x / n / S k)))
+        (seq 1 x))) as Hpm.
+      rewrite Hpm. rewrite IH.
       assert (Hpt2 : forall n, In n (seq 1 x) ->
         Nat.pow (Lambda n) (nu (S k) * (x / n / S k))
         = Nat.pow (Nat.pow (Lambda n) ((x / n) / S k)) (nu (S k))).
       { intros n _. rewrite Nat.mul_comm, Nat.pow_mul_r. reflexivity. }
-      rewrite (rsTL_prod_map_ext
-                 (fun n => Nat.pow (Lambda n) (nu (S k) * (x / n / S k)))
-                 (fun n => Nat.pow (Nat.pow (Lambda n) ((x / n) / S k))
+      pose proof ltac:(rsTeq (rsTL_prod_map_ext
+                 (fun n : nat => Nat.pow (Lambda n) (nu (S k) * (x / n / S k)))
+                 (fun n : nat => Nat.pow (Nat.pow (Lambda n) ((x / n) / S k))
                                    (nu (S k)))
-                 (seq 1 x) Hpt2).
+                 (seq 1 x) Hpt2)) as Hme2.
+      rewrite Hme2.
       rewrite (rsTL_prod_pow_map (fun n => (x / n) / S k) (nu (S k)) (seq 1 x)).
       rewrite (rsTLamFloor_weight (S k) x ltac:(lia)).
       rewrite (eq_sum_Lambda (x / S k)). reflexivity.
+  (* GRADE: T *)
   Qed.
 End T.
 Export T.
@@ -2116,20 +2991,21 @@ Export T.
 Theorem T_eq_runprod : forall n : nat,
     rsTnatEqT (T n) (fold_left Nat.mul (seq 1%nat n) 1%nat).
 Proof.
-  intro n. apply rsTnatEqT_of_eq. apply rsTnatEqT_imp_eq. apply rsTexp_sumL.
+  intro n. exact (rsTexp_sumL n).
+(* GRADE: C *)
 Qed.
 
 (* The flat-name twin of the dotted face, for consumers that name the
    face without the module prefix. *)
 Theorem T_eq_sum_Lambda : forall n : nat, T n = rsTLamFloor n.
-Proof. exact T.eq_sum_Lambda. Qed.
+Proof. exact T.eq_sum_Lambda. (* GRADE: C *) Qed.
 
 (* The flat-name twin of the weighted face, for consumers that name the
    face without the module prefix. *)
 Theorem T_weighted_eq_sum : forall nu b x,
   rsTL_prod (map (fun m => Nat.pow (T (x / m)) (nu m)) (seq 1 b)) =
   rsTL_prod (map (fun n => Nat.pow (Lambda n) (E nu b (x / n))) (seq 1 x)).
-Proof. exact T.weighted_eq_sum. Qed.
+Proof. exact T.weighted_eq_sum. (* GRADE: C *) Qed.
 
 (* ==================== the factorial certificate weights (RS12) ==================== *)
 
@@ -2278,19 +3154,19 @@ Definition factorialWeights : list (nat * Q) :=
 
 (* The support count of the certificate table. *)
 Lemma factorialWeights_length : length factorialWeights = 134%nat.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 (* Every index lies inside one period. *)
 Lemma factorialWeights_period :
   forallb (fun p : nat * Q => andb (Nat.leb 1 (fst p)) (Nat.leb (fst p) 360360))
           factorialWeights = true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 (* Every index divides the period. *)
 Lemma factorialWeights_divides :
   forallb (fun p : nat * Q => Nat.eqb (Nat.modulo 360360 (fst p)) 0)
           factorialWeights = true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 (* ==================== the weighted floor numerator (RS12) ==================== *)
 
@@ -2306,13 +3182,13 @@ Definition floorNumerator (cs : list (nat * Q)) (n : nat) : Q :=
 
 (* The empty table carries the zero numerator. *)
 Lemma floorNumerator_nil : forall n, floorNumerator nil n = 0%Q.
-Proof. intros n. reflexivity. Qed.
+Proof. intros n. reflexivity. (* GRADE: C *) Qed.
 
 (* The table step: one entry adds its weighted floor term. *)
 Lemma floorNumerator_cons : forall m w cs n,
   floorNumerator ((m, w) :: cs) n
   = (w * rsT_QofN (n / m) + floorNumerator cs n)%Q.
-Proof. intros m w cs n. reflexivity. Qed.
+Proof. intros m w cs n. reflexivity. (* GRADE: C *) Qed.
 
 (* The certificate table on this surface, at three kernel-verified
    points: the numerator vanishes at the period end (the boundary
@@ -2320,23 +3196,23 @@ Proof. intros m w cs n. reflexivity. Qed.
    in-period weighted floor counts. *)
 Lemma factorialWeights_floorNumerator_zero :
   floorNumerator factorialWeights 0 = 0%Q.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Lemma factorialWeights_floorNumerator_one :
   floorNumerator factorialWeights 1 = Qmake 1000000%Z 1%positive.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Lemma factorialWeights_floorNumerator_period :
   floorNumerator factorialWeights 360360 = 0%Q.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Lemma factorialWeights_floorNumerator_half :
   floorNumerator factorialWeights 180180 = Qmake 5783392%Z 1%positive.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Lemma factorialWeights_floorNumerator_quarter :
   floorNumerator factorialWeights 72072 = Qmake 9558164%Z 1%positive.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 (* ==================== the RS12 weight scale and the real weights ==================== *)
 
@@ -2349,6 +3225,7 @@ Lemma Qdiv_plus_distr : forall a b c : Q, ((a + b) / c == a / c + b / c)%Q.
 Proof.
   intros a b c. unfold Qdiv.
   rewrite Qmult_plus_distr_l. reflexivity.
+(* GRADE: C *)
 Qed.
 
 (* Multiplication commutes with the division by a common scale. *)
@@ -2356,11 +3233,12 @@ Lemma Qdiv_mult_swap : forall w f s : Q, ((w / s) * f == (w * f) / s)%Q.
 Proof.
   intros w f s. unfold Qdiv.
   rewrite <- Qmult_assoc, (Qmult_comm (Qinv s) f), Qmult_assoc. reflexivity.
+(* GRADE: C *)
 Qed.
 
 (* Zero divided stays zero. *)
 Lemma Qdiv_zero_l : forall s : Q, (0 / s == 0)%Q.
-Proof. intros s. unfold Qdiv. apply Qmult_0_l. Qed.
+Proof. intros s. unfold Qdiv. apply Qmult_0_l. (* GRADE: C *) Qed.
 
 (* Donor face (RosserSchoenfeld/RS12/Period.lean, line 9, namespace
    RS12Factorial): the integer certificate interpreted as the finitely
@@ -2384,6 +3262,7 @@ Proof.
     rewrite Qdiv_plus_distr, IH,
             (Qdiv_mult_swap (snd dw) (f (fst dw)) weightScale).
     reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* The scaled table folds to the scaled table sum: the carrier of
@@ -2396,14 +3275,15 @@ Proof.
   - reflexivity.
   - cbn [realWeights map fold_right fst snd] in *. unfold realWeights in IH.
     rewrite IH. reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* The scaled table keeps the shape of the table. *)
 Lemma realWeights_nil : realWeights nil = nil.
-Proof. reflexivity. Qed.
+Proof. reflexivity. (* GRADE: C *) Qed.
 
 Lemma realWeights_length : forall cs, length (realWeights cs) = length cs.
-Proof. intros cs. apply map_length. Qed.
+Proof. intros cs. apply map_length. (* GRADE: C *) Qed.
 
 (* The scaled weight at an index of the certificate table: the index
    lookup of the scaled table, summing the entries at that index. *)
@@ -2417,17 +3297,17 @@ Definition weightAt (cs : list (nat * Q)) (m : nat) : Q :=
 Lemma realWeights_factorialWeights_one :
   Qeq_bool (weightAt (realWeights factorialWeights) 1)
            (Qmake 1%Z 1%positive) = true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Lemma realWeights_factorialWeights_two :
   Qeq_bool (weightAt (realWeights factorialWeights) 2)
            (Qmake (-1)%Z 1%positive) = true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Lemma realWeights_factorialWeights_index39 :
   Qeq_bool (weightAt (realWeights factorialWeights) 39)
            (Qmake 205578%Z 1000000%positive) = true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 (* ==================== the E of the real weights (RS12) ==================== *)
 
@@ -2443,6 +3323,7 @@ Theorem E_realWeights : forall (cs : list (nat * Q)) (y : nat),
    == floorNumerator cs y / weightScale)%Q.
 Proof.
   intros cs y. apply (realWeights_sum cs (fun m => rsT_QofN (y / m))).
+(* GRADE: C *)
 Qed.
 
 (* Kernel-verified values of the scaled weighted floor sum over the
@@ -2453,13 +3334,13 @@ Lemma E_realWeights_factorialWeights_period :
   Qeq_bool (fold_right (fun dw acc => snd dw * rsT_QofN (360360 / fst dw) + acc)%Q
                         0%Q (realWeights factorialWeights))
            (Qmake 0%Z 1%positive) = true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Lemma E_realWeights_factorialWeights_wall :
   Qeq_bool (fold_right (fun dw acc => snd dw * rsT_QofN (3001 / fst dw) + acc)%Q
                         0%Q (realWeights factorialWeights))
            (Qmake 15152355%Z 1000000%positive) = true.
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 (* ==================== the psi difference bound (RS12) ==================== *)
 
@@ -2469,7 +3350,9 @@ Lemma prime_pow_base_some_ge1 : forall m q,
 Proof.
   intros m q Hq. assert (Hq2 := rsTL_prime_pow_base_some m q Hq).
   destruct Hq2 as [Hpr _].
-  destruct (rsTL_is_primeb_spec q Hpr) as [Hq3 _]. lia.
+  destruct (rsTL_is_primeb_spec q (rsTopen_true Hpr)) as [Hq3 _].
+  pose proof ltac:(rsTnatle Hq3) as Hq5. lia.
+(* GRADE: M *)
 Qed.
 
 (* The von Mangoldt weight is at least one at every index. *)
@@ -2481,6 +3364,7 @@ Proof.
   - assert (Hge := prime_pow_base_some_ge1 m).
     apply Hge. symmetry. exact Eo.
   - lia.
+(* GRADE: M *)
 Qed.
 
 (* Powers of a base of weight at least one are monotone in the
@@ -2489,6 +3373,7 @@ Lemma rsTL_pow_le_mono : forall g e1 e2, (1 <= g)%nat -> (e1 <= e2)%nat ->
   (Nat.pow g e1 <= Nat.pow g e2)%nat.
 Proof.
   intros g e1 e2 Hg He. apply Nat.pow_le_mono_r; lia.
+(* GRADE: M *)
 Qed.
 
 (* Products grow under pointwise growth. *)
@@ -2503,6 +3388,7 @@ Proof.
     apply Nat.mul_le_mono.
     + exact Hle.
     + apply IH. intros n Hn. apply H. right. exact Hn.
+(* GRADE: T *)
 Qed.
 
 (* A power of a product is the product of the powers. *)
@@ -2512,6 +3398,7 @@ Proof.
   intros u l c. induction l as [| a l IH].
   - cbn [map rsTL_prod]. symmetry. apply rsTL_one_pow.
   - cbn [map rsTL_prod]. rewrite Nat.pow_mul_l, IH. reflexivity.
+(* GRADE: T *)
 Qed.
 
 (* The floor bounds at a divisor of the remainder range: for n with
@@ -2538,6 +3425,7 @@ Proof.
       by (apply Nat.mul_le_mono_l; exact Hc).
     rewrite Nat.mul_succ_l in H1, H2.
     lia.
+(* GRADE: T *)
 Qed.
 
 (* The order form of the face over a split range: with the kept-range
@@ -2557,6 +3445,7 @@ Proof.
       by nia.
     apply Nat.mul_le_mono; assumption.
   - nia.
+(* GRADE: M *)
 Qed.
 
 (* Donor face (RosserSchoenfeld/RS12/Factorial.lean, line 13, theorem
@@ -2576,7 +3465,7 @@ Qed.
    exp-carried by the quotient of the carrier product with exponents
    nup by the carrier product with exponents nun, to the power sc;
    and the inequality reads R ^ sc times the negative part at most
-   the positive part.  The donor hypotheses read: E nun at most E nup
+   the positive part.  The donor premises read: E nun at most E nup
    everywhere, and sc + E nun at most E nup on [1, a).  The proof
    mirrors the donor: substitute the weighted identity (the face
    T.weighted_eq_sum) for both parts, split the divisor range at x/a,
@@ -2602,7 +3491,22 @@ Proof.
     with (seq 1 (x / a) ++ seq (1 + x / a) (x - x / a))
     by (rewrite <- (seq_app (x / a) (x - x / a) 1);
         replace (x / a + (x - x / a)) with x by lia; reflexivity).
-  rewrite map_app, rsTL_prod_app, map_app, rsTL_prod_app.
+  rewrite (map_app (fun n : nat => Nat.pow (Lambda n) (E nun b (x / n)))
+                   (seq 1 (x / a)) (seq (1 + x / a) (x - x / a))).
+  pose proof ltac:(rsTeq (rsTL_prod_app
+    (map (fun n : nat => Nat.pow (Lambda n) (E nun b (x / n)))
+         (seq 1 (x / a)))
+    (map (fun n : nat => Nat.pow (Lambda n) (E nun b (x / n)))
+         (seq (1 + x / a) (x - x / a))))) as Hra1.
+  rewrite Hra1.
+  rewrite (map_app (fun n : nat => Nat.pow (Lambda n) (E nup b (x / n)))
+                   (seq 1 (x / a)) (seq (1 + x / a) (x - x / a))).
+  pose proof ltac:(rsTeq (rsTL_prod_app
+    (map (fun n : nat => Nat.pow (Lambda n) (E nup b (x / n)))
+         (seq 1 (x / a)))
+    (map (fun n : nat => Nat.pow (Lambda n) (E nup b (x / n)))
+         (seq (1 + x / a) (x - x / a))))) as Hra2.
+  rewrite Hra2.
   replace (1 + x / a) with (S (x / a)) by reflexivity.
   apply rsTL_prod_split_le.
   - apply rsTL_prod_le. intros n Hn.
@@ -2613,7 +3517,7 @@ Proof.
         Nat.pow (Lambda n) sc * Nat.pow (Lambda n) (E nun b (x / n)))
         (seq (S (x / a)) (x - x / a))))).
     + rewrite <- (rsTL_prod_pow_distr Lambda (seq (S (x / a)) (x - x / a)) sc).
-      rewrite <- (rsTL_prod_map_mul (fun n : nat => Nat.pow (Lambda n) sc)
+      rsTeqrwb (rsTL_prod_map_mul (fun n : nat => Nat.pow (Lambda n) sc)
                    (fun n : nat => Nat.pow (Lambda n) (E nun b (x / n)))
                    (seq (S (x / a)) (x - x / a))).
       reflexivity.
@@ -2624,6 +3528,7 @@ Proof.
       * pose proof (rsTL_lambda_ge1 n). lia.
       * destruct (rsTL_div_range a x n Ha Hge ltac:(lia)) as [Hy1 Hy2].
         specialize (Hfirst (x / n) Hy1 Hy2). lia.
+(* GRADE: T *)
 Qed.
 
 (* The single nat weight case, in the weight convention of the E
@@ -2645,17 +3550,19 @@ Proof.
     - intros y. rewrite E_zero. lia.
     - intros y Hy1 Hy2. rewrite E_zero.
       pose proof (Hfirst y Hy1 Hy2). lia. }
-  assert (H1 : rsTL_prod (map (fun m : nat => Nat.pow (T (x / m)) 0%nat) (seq 1 b))
-               = 1%nat).
+  assert (H1 : rsTnatEqT (rsTL_prod (map (fun m : nat => Nat.pow (T (x / m)) 0%nat)
+                                          (seq 1 b))) 1%nat).
   { apply rsTL_prod_map_ones. intros m Hm. apply Nat.pow_0_r. }
-  rewrite Nat.pow_1_r, H1, Nat.mul_1_r in H. exact H.
+  pose proof ltac:(rsTeq H1) as H1p.
+  rewrite Nat.pow_1_r, H1p, Nat.mul_1_r in H. exact H.
+(* GRADE: T *)
 Qed.
 
 (* The roster face b2-09: the donor inequality with every premise
    and the conclusion carried by the Set comparison carrier rsTnatLeT
    of this leaf.  The weights (nup - nun) / sc, the scale sc >= 1, the
    period bound a >= 1, the support bound b and the point x >= 1 are
-   the parameters; the hypotheses are the donor E_w(y) >= 0 everywhere
+   the arguments; the premises are the donor E_w(y) >= 0 everywhere
    and E_w(y) >= 1 on [1, a). *)
 Theorem psi_diff_le_weighted : forall (nup nun : nat -> nat) (sc a b x : nat),
   rsTnatLeT 1 sc -> rsTnatLeT 1 a -> rsTnatLeT 1 x ->
@@ -2670,15 +3577,18 @@ Proof.
   intros nup nun sc a b x Hsc Ha Hx Hpos Hfirst.
   apply rsTnatLeT_of_le.
   apply rsTL_psi_diff_le_weighted.
-  - apply rsTnatLeT_imp_le. exact Hsc.
-  - apply rsTnatLeT_imp_le. exact Ha.
-  - apply rsTnatLeT_imp_le. exact Hx.
-  - intros y. apply rsTnatLeT_imp_le. apply Hpos.
+  - exact (proj1 (Nat.leb_le 1 sc) (rsTopen_true (rsTnatLeT_leb Hsc))).
+  - exact (proj1 (Nat.leb_le 1 a) (rsTopen_true (rsTnatLeT_leb Ha))).
+  - exact (proj1 (Nat.leb_le 1 x) (rsTopen_true (rsTnatLeT_leb Hx))).
+  - intros y.
+    exact (proj1 (Nat.leb_le (E nun b y) (E nup b y))
+                  (rsTopen_true (rsTnatLeT_leb (Hpos y)))).
   - intros y Hy1 Hy2.
-    apply (rsTnatLeT_imp_le (sc + E nun b y) (E nup b y)).
-    apply Hfirst.
-    + apply rsTnatLeT_of_le. exact Hy1.
-    + apply rsTnatLeT_of_le. exact Hy2.
+    apply (proj1 (Nat.leb_le (sc + E nun b y) (E nup b y))
+                  (rsTopen_true (rsTnatLeT_leb
+                    (Hfirst y (rsTnatLeT_of_le 1 y Hy1)
+                              (rsTnatLeT_of_le (S y) a Hy2))))).
+(* GRADE: C *)
 Qed.
 
 (* ==================== mixed-depth bracket validity ==================== *)
@@ -2692,7 +3602,31 @@ Qed.
 
 (* A strictly positive rational is nonzero. *)
 Lemma rsTQ_neq_0_of_lt : forall x : Q, (0 < x)%Q -> ~ (x == 0)%Q.
-Proof. intros x Hx Hc. pose proof (rsT_qeq_imp_le x 0 Hc) as Hle. lra. Qed.
+Proof. intros x Hx Hc. apply Qeq_sym in Hc. exact (Qlt_not_eq 0 x Hx Hc). (* GRADE: C *) Qed.
+
+(* A strictly positive rational has a strictly positive reciprocal.
+   The field inverse relation plus the case split on the order give
+   the positivity; the linear contradiction closes the nonpositive
+   branch. *)
+Lemma rsTQ_inv_pos : forall b : Q, (0 < b)%Q -> (0 < / b)%Q.
+Proof.
+  intros b Hb.
+  assert (Hnz : ~ (b == 0)%Q).
+  { intros Hc. apply (Qlt_not_eq 0 b Hb). apply Qeq_sym. exact Hc. }
+  assert (Hm : (b * / b == 1)%Q) by (apply Qmult_inv_r; exact Hnz).
+  rewrite (Qmult_comm b (/ b)) in Hm.
+  assert (Hmge : (1 <= / b * b)%Q).
+  { unfold Qeq, Qle in *. cbn [Qnum Qden] in *. lia. }
+  destruct (Qlt_le_dec 0 (/ b)) as [Hpos | Hnon].
+  - exact Hpos.
+  - exfalso.
+    assert (Hle0 : (/ b * b <= 0 * b)%Q).
+    { apply Qmult_le_compat_r. exact Hnon. lra. }
+    rewrite Qmult_0_l in Hle0.
+    pose proof (Qle_trans 1 (/ b * b) 0%Q Hmge Hle0) as Hbad.
+    lra.
+(* GRADE: T *)
+Qed.
 
 (* The reciprocal is antitone on the positive rationals. *)
 Lemma rsTQ_inv_le : forall a b : Q, (0 < a <= b)%Q -> (/ b <= / a)%Q.
@@ -2710,6 +3644,7 @@ Proof.
     reflexivity. }
   apply (proj1 (Qmult_le_r (/ b) (/ a) (a * b) Hab)).
   rewrite E1, E2. lra.
+(* GRADE: T *)
 Qed.
 
 (* The natural value is monotone. *)
@@ -2719,6 +3654,7 @@ Proof.
   intros a b H. unfold rsT_QofN, Qle. cbn [Qnum Qden].
   change (Z.pos xH) with 1%Z. rewrite !Z.mul_1_r.
   apply (proj1 (Nat2Z.inj_le a b)). exact H.
+(* GRADE: C *)
 Qed.
 
 (* The positive reciprocal of a natural value is antitone. *)
@@ -2726,8 +3662,9 @@ Lemma rsT_recipQ_anti : forall k m : nat, (m <= k)%nat ->
     (rsT_recipQ k <= rsT_recipQ m)%Q.
 Proof.
   intros k m H. unfold rsT_recipQ. apply rsTQ_inv_le.
-  assert (Hm : (0 < rsT_QofN (S m))%Q) by apply rsT_QofN_pos.
+  assert (Hm : (0 < rsT_QofN (S m))%Q) by (rsTqlt (rsT_QofN_pos (S m))).
   split. exact Hm. apply rsT_QofN_mono. lia.
+(* GRADE: M *)
 Qed.
 
 (* Two further power factors come out of the power sequence. *)
@@ -2737,6 +3674,7 @@ Proof.
   intros t n. induction n as [| n IH].
   - cbn [Nat.add rsT_qpow_nat]. ring.
   - cbn [Nat.add rsT_qpow_nat]. rewrite IH. cbn [rsT_qpow_nat]. ring.
+(* GRADE: T *)
 Qed.
 
 (* The one-step tightening: the tail-topped upper bracket at depth S K
@@ -2761,10 +3699,9 @@ Proof.
   assert (Hne : ~ (D == 0)%Q) by (apply rsTQ_neq_0_of_lt; exact Hd).
   assert (Hr : (rsT_recipQ (2 * K + 2) <= rsT_recipQ (2 * K))%Q)
     by (apply rsT_recipQ_anti; lia).
-  assert (HP0 : (0 <= rsT_qpow_nat t (2 * K + 1))%Q)
-    by (apply rsT_qpow_nat_pos; exact Ht).
-  assert (Hr0 : (0 <= rsT_recipQ (2 * K))%Q) by apply rsT_recipQ_pos.
-  assert (Hr'0 : (0 <= rsT_recipQ (2 * K + 2))%Q) by apply rsT_recipQ_pos.
+  pose proof ltac:(rsTqle (rsT_qpow_nat_pos t (2 * K + 1) Ht)) as HP0.
+  pose proof ltac:(rsTqle (rsT_recipQ_pos (2 * K))) as Hr0.
+  pose proof ltac:(rsTqle (rsT_recipQ_pos (2 * K + 2))) as Hr'0.
   set (N := (rsT_qpow_nat t (2 * K + 1) * rsT_recipQ (2 * K))%Q).
   set (M := ((rsT_qpow_nat t (2 * K + 1) * rsT_qpow_nat t 2)
              * rsT_recipQ (2 * K + 2))%Q).
@@ -2782,6 +3719,7 @@ Proof.
     unfold N, M, D. lra. }
   pose proof (proj1 (Qmult_le_r (N + M * / D)%Q (N * / D)%Q D Hd) Hstep) as Hmain.
   lra.
+(* GRADE: T *)
 Qed.
 
 (* The tail-topped upper bracket tightens across any number of
@@ -2796,6 +3734,7 @@ Proof.
   - eapply Qle_trans.
     + apply rsT_atanhQ_tighten; assumption.
     + exact IH.
+(* GRADE: T *)
 Qed.
 
 (* The partial sums grow with the depth. *)
@@ -2808,8 +3747,10 @@ Proof.
     assert (Hterm : (0 <= rsT_qpow_nat t (2 * K + 1)
                          * rsT_recipQ (2 * K))%Q)
       by (apply Qmult_le_0_compat;
-          [ apply rsT_qpow_nat_pos; exact Ht | apply rsT_recipQ_pos ]).
+          [ rsTqle (rsT_qpow_nat_pos t (2 * K + 1) Ht)
+          | rsTqle (rsT_recipQ_pos (2 * K)) ]).
     lra.
+(* GRADE: T *)
 Qed.
 
 (* The per-term mixed-depth validity: a partial sum at any depth stays
@@ -2818,12 +3759,13 @@ Lemma rsT_atanhQ_mixed : forall (K K' : nat) (t : Q), (0 <= t)%Q -> (t < 1)%Q ->
   (rsT_atanhQ_sum K t <= rsT_atanhQ_sum K' t + rsT_atanhQ_tail K' t)%Q.
 Proof.
   intros K K' t Ht Ht1. destruct (Nat.le_gt_cases K' K) as [Hle | Hgt].
-  - pose proof (rsT_atanhQ_tail_pos K t Ht Ht1) as Htail.
+  - pose proof ltac:(rsTqle (rsT_atanhQ_tail_pos K t Ht Ht1)) as Htail.
     pose proof (rsT_atanhQ_tight_depth K K' t Hle Ht Ht1) as Htight.
     lra.
-  - pose proof (rsT_atanhQ_tail_pos K' t Ht Ht1) as Htail.
+  - pose proof ltac:(rsTqle (rsT_atanhQ_tail_pos K' t Ht Ht1)) as Htail.
     pose proof (rsT_atanhQ_sum_depth K' K t Ht ltac:(lia)) as Hsum.
     lra.
+(* GRADE: T *)
 Qed.
 
 (* The mixed-depth validity of the bracket pair: the lower carrier at
@@ -2835,9 +3777,10 @@ Theorem rsT_mixed_valid : forall (n K K' : nat),
 Proof.
   intros n K K'. apply rsT_le_imp_qleT. unfold rsT_lb, rsT_ub.
   apply rsT_sumf0_mono. intro k.
-  assert (Htq0 : (0 <= rsT_tq k)%Q) by (apply rsT_qleT_imp_le, rsT_tq_nonneg).
-  assert (Htq1 : (rsT_tq k < 1)%Q) by (apply rsT_qltT_imp_lt, rsT_tq_lt_one).
+  assert (Htq0 : (0 <= rsT_tq k)%Q) by (rsTqle (rsT_tq_nonneg k)).
+  assert (Htq1 : (rsT_tq k < 1)%Q) by (rsTqlt (rsT_tq_lt_one k)).
   pose proof (rsT_atanhQ_mixed K' K (rsT_tq k) Htq0 Htq1) as Hm. lra.
+(* GRADE: M *)
 Qed.
 
 (* ==================== kit of the balanced factorial majorant ==================== *)
@@ -2849,33 +3792,18 @@ Open Scope Q_scope.
 
 (* ---- the kit on the carriers of this leaf ---- *)
 
-(* Set-carried rational equality, by the boolean test Qeq_bool. *)
-Definition rsTQeqT' (x y : Q) : Set := Id (Qeq_bool x y) true.
-
-Lemma rsT_qeqT_of : forall x y : Q, x == y -> rsTQeqT' x y.
-Proof.
-  intros x y H. unfold rsTQeqT'. rewrite (proj2 (Qeq_bool_iff x y) H).
-  apply id_refl.
-Qed.
-
-Lemma rsT_lt_imp_qltT : forall x y : Q, (x < y)%Q -> rsTQltT x y.
-Proof.
-  intros x y H. unfold rsTQltT.
-  destruct (Qle_bool y x) eqn:E.
-  - exfalso. apply (Qlt_not_le x y H). apply (proj1 (Qle_bool_iff y x)). exact E.
-  - apply id_refl.
-Qed.
-
 Lemma rsTqN_nonneg : forall k : nat, rsTQleT' 0 (rsT_QofN k).
 Proof.
   intro k. apply rsT_le_imp_qleT. unfold rsT_QofN, Qle. cbn [Qnum Qden].
   lia.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTqN_pos : forall k : nat, (1 <= k)%nat -> rsTQltT 0 (rsT_QofN k).
 Proof.
   intros k Hk. apply rsT_lt_imp_qltT.
-  pose proof (rsT_QofN_ge1 k Hk) as H1. lra.
+  pose proof ltac:(rsTqle (rsT_QofN_ge1 k Hk)) as H1. lra.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTqN_add : forall a b : nat,
@@ -2883,6 +3811,7 @@ Lemma rsTqN_add : forall a b : nat,
 Proof.
   intros a b. apply rsT_qeqT_of. unfold rsT_QofN, Qeq, Qplus. cbn [Qnum Qden].
   rewrite Nat2Z.inj_add. lia.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTqN_mul : forall a b : nat,
@@ -2890,6 +3819,7 @@ Lemma rsTqN_mul : forall a b : nat,
 Proof.
   intros a b. apply rsT_qeqT_of. unfold rsT_QofN, Qeq, Qmult. cbn [Qnum Qden].
   rewrite Nat2Z.inj_mul. lia.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTpw_add : forall (q : Q) (a b : nat),
@@ -2898,10 +3828,11 @@ Proof.
   intros q a b. apply rsT_qeqT_of. induction a as [| a IH]; cbn [rsT_qpow_nat].
   - rewrite Nat.add_0_l. ring.
   - rewrite Nat.add_succ_l. cbn [rsT_qpow_nat]. rewrite IH. ring.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTpw_zero : forall q : Q, rsTQeqT' (rsT_qpow_nat q 0) 1.
-Proof. intro q. apply rsT_qeqT_of. reflexivity. Qed.
+Proof. intro q. apply rsT_qeqT_of. reflexivity. (* GRADE: C *) Qed.
 
 Lemma rsTpw_prod : forall (q r : Q) (k : nat),
     rsTQeqT' (rsT_qpow_nat (q * r) k) (rsT_qpow_nat q k * rsT_qpow_nat r k).
@@ -2909,6 +3840,7 @@ Proof.
   intros q r k. apply rsT_qeqT_of. induction k as [| k IH]; cbn [rsT_qpow_nat].
   - ring.
   - rewrite IH. ring.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTpw_compat : forall (p q : Q) (k : nat),
@@ -2917,11 +3849,13 @@ Proof.
   intros p q k H. apply rsT_qeqT_of. induction k as [| k IH]; cbn [rsT_qpow_nat].
   - reflexivity.
   - rewrite IH, H. reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsTpw_nonneg : forall (q : Q) (k : nat), (0 <= q)%Q -> rsTQleT' 0 (rsT_qpow_nat q k).
 Proof.
-  intros q k H. apply rsT_le_imp_qleT. apply rsT_qpow_nat_pos. exact H.
+  intros q k H. apply rsT_le_imp_qleT. rsTqle (rsT_qpow_nat_pos q k H).
+(* GRADE: C *)
 Qed.
 
 Lemma rsTpw_pos : forall (q : Q) (k : nat), (0 < q)%Q -> rsTQltT 0 (rsT_qpow_nat q k).
@@ -2931,6 +3865,7 @@ Proof.
   - apply Qmult_lt_0_compat.
     + exact H.
     + exact IH.
+(* GRADE: T *)
 Qed.
 
 (* ---- the ratio, the interlacing base and the factorial carrier ---- *)
@@ -2941,9 +3876,10 @@ Definition rsTiq (a b : nat) : Q := rsT_QofN a / rsT_QofN b.
 Lemma rsT_base_M : forall (M : nat), (1 <= M)%nat -> rsTQleT' 1 (1 + rsTiq 1 M).
 Proof.
   intros M HM. apply rsT_le_imp_qleT. unfold rsTiq, Qdiv. change (rsT_QofN 1) with 1.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos M HM)) as HM0.
+  pose proof ltac:(rsTqlt (rsTqN_pos M HM)) as HM0.
   pose proof (Qinv_le_0_compat (rsT_QofN M) ltac:(lra)) as Hinv.
   pose proof (Qmult_le_0_compat 1 (/ (rsT_QofN M)) ltac:(lra) Hinv) as Hp. lra.
+(* GRADE: M *)
 Qed.
 
 Definition rsTrho (M : nat) : Q := 1 + rsTiq 1 M.
@@ -2953,39 +3889,47 @@ Definition rsTF (n : nat) : Q := rsT_QofN (rsTexp n).
 Lemma rsTF_pos : forall n : nat, rsTQltT 0 (rsTF n).
 Proof.
   intro n. apply rsT_lt_imp_qltT. unfold rsTF, rsT_QofN, Qlt.
-  pose proof (rsTnatLeT_imp_le 1 (rsTexp n) (rsTexp_pos n)) as Hle.
+  pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb (rsTexp_pos n)))) as Hle.
   cbn [Qnum Qden]. lia.
+(* GRADE: M *)
 Qed.
 
 Lemma rsTiq_pos : forall (a b : nat), (1 <= a)%nat -> (1 <= b)%nat -> rsTQltT 0 (rsTiq a b).
 Proof.
   intros a b Ha Hb. apply rsT_lt_imp_qltT. unfold rsTiq, Qdiv.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos a Ha)) as Ha0.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos b Hb)) as Hb0.
+  pose proof ltac:(rsTqlt (rsTqN_pos a Ha)) as Ha0.
+  pose proof ltac:(rsTqlt (rsTqN_pos b Hb)) as Hb0.
   pose proof (Qinv_lt_0_compat (rsT_QofN b) ltac:(lra)) as Hinv.
   exact (Qmult_lt_0_compat _ _ Ha0 Hinv).
+(* GRADE: M *)
 Qed.
 
 Lemma rsTiq_den_mul : forall (a b c : nat), (1 <= b)%nat -> (1 <= c)%nat ->
     rsTQeqT' (rsTiq a (b * c)) (rsTiq a c / rsT_QofN b).
 Proof.
   intros a b c Hb Hc. apply rsT_qeqT_of. unfold rsTiq.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos b Hb)) as Hb0.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos c Hc)) as Hc0.
+  pose proof ltac:(rsTqlt (rsTqN_pos b Hb)) as Hb0.
+  pose proof ltac:(rsTqlt (rsTqN_pos c Hc)) as Hc0.
   assert (Hnb : ~ (rsT_QofN b == 0)%Q) by (apply rsTQ_neq_0_of_lt; exact Hb0).
   assert (Hnc : ~ (rsT_QofN c == 0)%Q) by (apply rsTQ_neq_0_of_lt; exact Hc0).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTqN_mul b c))).
+  assert (Hmul : (rsT_QofN (b * c) == rsT_QofN b * rsT_QofN c)%Q).
+  { pose proof (rsTqN_mul b c) as HX.
+    exact (Qeq_bool_eq (rsT_QofN (b * c)) (rsT_QofN b * rsT_QofN c)
+                  (rsTopen_true HX)). }
+  rewrite Hmul.
   field. repeat split; assumption.
+(* GRADE: T *)
 Qed.
 
 Lemma rsT_base_div : forall (a b : nat), (1 <= b)%nat -> (b <= a)%nat ->
     rsTQleT' 1 (rsTiq a b).
 Proof.
   intros a b Hb Hba. apply rsT_le_imp_qleT. unfold rsTiq.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos b Hb)) as Hb0.
+  pose proof ltac:(rsTqlt (rsTqN_pos b Hb)) as Hb0.
   apply Qle_shift_div_l.
   - exact Hb0.
   - rewrite Qmult_1_l. apply rsT_QofN_mono. exact Hba.
+(* GRADE: C *)
 Qed.
 
 (* ---- the bridges to the support module ---- *)
@@ -2998,20 +3942,23 @@ Lemma rsW_qleT_T : forall x y : Q, rsWQleT' x y -> rsTQleT' x y.
 Proof.
   intros x y H. unfold rsWQleT', rsWQleT, rsTQleT' in *. destruct H.
   apply id_refl.
+(* GRADE: C *)
 Qed.
 
 Lemma rsW_qeqT_T : forall x y : Q, rsWQeqT' x y -> rsTQeqT' x y.
 Proof.
   intros x y H. unfold rsWQeqT', rsTQeqT' in *. destruct H. apply id_refl.
+(* GRADE: C *)
 Qed.
 
 Lemma rsW_qltT_T : forall x y : Q, rsWQltT x y -> rsTQltT x y.
 Proof.
   intros x y H. unfold rsWQltT, rsTQltT in *. destruct H. apply id_refl.
+(* GRADE: C *)
 Qed.
 
 Lemma rsWqN_T : forall k : nat, rsTQeqT' (rsW_QofN k) (rsT_QofN k).
-Proof. intro k. apply rsT_qeqT_of. unfold rsW_QofN, rsT_QofN. reflexivity. Qed.
+Proof. intro k. apply rsT_qeqT_of. unfold rsW_QofN, rsT_QofN. reflexivity. (* GRADE: C *) Qed.
 
 Lemma rsWpw_T : forall (q : Q) (k : nat),
     rsTQeqT' (rsW_qpow_nat q k) (rsT_qpow_nat q k).
@@ -3019,6 +3966,7 @@ Proof.
   intros q k. apply rsT_qeqT_of. induction k as [| k IH]; cbn [rsW_qpow_nat rsT_qpow_nat].
   - reflexivity.
   - rewrite IH. reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsWexp_T : forall n : nat, rsTnatEqT (rsWexp n) (rsTexp n).
@@ -3026,28 +3974,32 @@ Proof.
   induction n as [| n IH].
   - apply rsTnatEqT_of_eq. reflexivity.
   - apply rsTnatEqT_of_eq. cbn [rsWexp].
-    rewrite (rsTnatEqT_imp_eq _ _ IH). reflexivity.
+    rewrite (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb IH))). reflexivity.
+(* GRADE: T *)
 Qed.
 
 Lemma rsWiq_T : forall a b : nat, rsTQeqT' (rsWiq a b) (rsTiq a b).
 Proof.
   intros a b. apply rsT_qeqT_of. unfold rsWiq, rsTiq.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWqN_T a))),
-          (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWqN_T b))).
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWqN_T a))),
+          (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWqN_T b))).
   reflexivity.
+(* GRADE: C *)
 Qed.
 
 Lemma rsWrho_T : forall M : nat, rsTQeqT' (rsWrho M) (rsTrho M).
 Proof.
   intro M. apply rsT_qeqT_of. unfold rsWrho, rsTrho.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWiq_T 1 M))). reflexivity.
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWiq_T 1 M))). reflexivity.
+(* GRADE: C *)
 Qed.
 
 Lemma rsWF_T : forall n : nat, rsTQeqT' (rsWF n) (rsTF n).
 Proof.
   intro n. apply rsT_qeqT_of. unfold rsWF, rsTF.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWqN_T (rsWexp n)))).
-  rewrite (rsTnatEqT_imp_eq _ _ (rsWexp_T n)). reflexivity.
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWqN_T (rsWexp n)))).
+  rewrite (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb (rsWexp_T n)))). reflexivity.
+(* GRADE: C *)
 Qed.
 
 (* A power of the support module, read as a power of this leaf: the base
@@ -3056,9 +4008,9 @@ Lemma rsWpw_conv : forall (q r : Q) (k : nat), rsTQeqT' q r ->
     rsTQeqT' (rsW_qpow_nat q k) (rsT_qpow_nat r k).
 Proof.
   intros q r k H. apply rsT_qeqT_of.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_T q k))).
-  apply (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _
-           (rsTpw_compat q r k (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ H))))).
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_T q k))).
+  apply (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_compat q r k (proj1 (Qeq_bool_iff _ _) (rsTopen_true H))))).
+(* GRADE: C *)
 Qed.
 
 (* ---- the entry inequalities on the carriers of this leaf ---- *)
@@ -3073,16 +4025,17 @@ Lemma rsT_entry_up : forall (M n k E d : nat) (x : Q), (1 <= M)%nat -> (1 <= n)%
              (rsT_qpow_nat x (E + k)).
 Proof.
   intros M n k E d x HM Hn Hk Hnk HEk Hd Hnx Hx. apply rsT_le_imp_qleT.
-  rewrite <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWqN_T n))) in Hnx.
-  rewrite <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWqN_T d))),
-          <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWiq_T E k))) in Hx.
+  rewrite <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWqN_T n))) in Hnx.
+  rewrite <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWqN_T d))),
+          <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWiq_T E k))) in Hx.
   pose proof (proj1 (Qle_bool_iff _ _) (rsW_transport rsW_is_true _ _
              (rsW_entry_up M n k E d x HM Hn Hk Hnk HEk Hd Hnx Hx) eq_refl)) as H.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_conv _ _ _ (rsWF_T n)))),
-          (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_conv _ _ _ (rsWrho_T M)))),
-          (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_conv _ _ _ (rsWqN_T d)))),
-          (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_T x (E + k)))) in H.
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_conv _ _ _ (rsWF_T n)))),
+          (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_conv _ _ _ (rsWrho_T M)))),
+          (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_conv _ _ _ (rsWqN_T d)))),
+          (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_T x (E + k)))) in H.
   exact H.
+(* GRADE: T *)
 Qed.
 
 Lemma rsT_entry_dn : forall (M n k E d : nat) (x : Q), (1 <= M)%nat -> (1 <= n)%nat ->
@@ -3093,49 +4046,22 @@ Lemma rsT_entry_dn : forall (M n k E d : nat) (x : Q), (1 <= M)%nat -> (1 <= n)%
               * rsT_qpow_nat (rsT_QofN d) E * rsT_qpow_nat x k).
 Proof.
   intros M n k E d x HM Hn Hk Hnk HEk Hd Hnx Hx. apply rsT_le_imp_qleT.
-  rewrite <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWqN_T n))) in Hnx.
-  rewrite <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWqN_T d))),
-          <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWiq_T E k))) in Hx.
+  rewrite <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWqN_T n))) in Hnx.
+  rewrite <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWqN_T d))),
+          <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWiq_T E k))) in Hx.
   pose proof (proj1 (Qle_bool_iff _ _) (rsW_transport rsW_is_true _ _
              (rsW_entry_dn M n k E d x HM Hn Hk Hnk HEk Hd Hnx Hx) eq_refl)) as H.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_T x E))),
-          (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_conv _ _ _ (rsWF_T n)))),
-          (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_conv _ _ _ (rsWrho_T M)))),
-          (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_conv _ _ _ (rsWqN_T d)))),
-          (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsWpw_T x k))) in H.
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_T x E))),
+          (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_conv _ _ _ (rsWF_T n)))),
+          (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_conv _ _ _ (rsWrho_T M)))),
+          (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_conv _ _ _ (rsWqN_T d)))),
+          (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsWpw_T x k))) in H.
   exact H.
+(* GRADE: T *)
 Qed.
 
 
 (* ==================== the balanced factorial majorant ==================== *)
-
-(* Set-carried divisibility and strict order on the naturals, and
-   Set-carried equality on the integers. *)
-Definition rsTnatDvdT (a b : nat) : Set :=
-  match Nat.eqb (b mod a) 0 with true => unit | false => Empty_set end.
-Definition rsTnatLtT (n m : nat) : Set :=
-  match Nat.ltb n m with true => unit | false => Empty_set end.
-Definition rsTZeqT (x y : Z) : Set := Id (Z.eqb x y) true.
-
-Lemma rsTnatDvdT_of_dvd : forall a b : nat, Nat.divide a b -> rsTnatDvdT a b.
-Proof.
-  intros a b H.
-  assert (He : Nat.eqb (b mod a) 0 = true).
-  { destruct H as [q Hq]. rewrite Hq at 1.
-    rewrite Nat.Div0.mod_mul. reflexivity. }
-  unfold rsTnatDvdT. rewrite He. exact tt.
-Qed.
-
-Lemma rsTnatLtT_of_lt : forall n m : nat, (n < m)%nat -> rsTnatLtT n m.
-Proof.
-  intros n m H. unfold rsTnatLtT. rewrite (proj2 (Nat.ltb_lt n m) H).
-  exact tt.
-Qed.
-
-Lemma rsT_zidT_of : forall x y : Z, x = y -> rsTZeqT x y.
-Proof.
-  intros x y H. unfold rsTZeqT. rewrite H, Z.eqb_refl. apply id_refl.
-Qed.
 
 (* ---- the per-entry carriers ---- *)
 
@@ -3214,6 +4140,7 @@ Lemma rsT_prod4_nonneg : forall a b c d : Q,
 Proof.
   intros a b c d Ha Hb Hc Hd. apply rsT_le_imp_qleT.
   repeat apply Qmult_le_0_compat; assumption.
+(* GRADE: C *)
 Qed.
 
 Lemma rsT_prod5_nonneg : forall a b c d e : Q,
@@ -3222,6 +4149,7 @@ Lemma rsT_prod5_nonneg : forall a b c d e : Q,
 Proof.
   intros a b c d e Ha Hb Hc Hd He. apply rsT_le_imp_qleT.
   repeat apply Qmult_le_0_compat; assumption.
+(* GRADE: C *)
 Qed.
 
 (* ---- the entry facts ---- *)
@@ -3231,20 +4159,22 @@ Lemma rsTiq_cancel_mul : forall (a b c : nat), (1 <= a)%nat -> (1 <= b)%nat -> (
     rsTQeqT' (rsTiq (c * a) (c * b)) (rsTiq a b).
 Proof.
   intros a b c Ha Hb Hc. apply rsT_qeqT_of. unfold rsTiq.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos a Ha)) as Ha0.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos b Hb)) as Hb0.
+  pose proof ltac:(rsTqlt ((rsTqN_pos a Ha))) as Ha0.
+  pose proof ltac:(rsTqlt ((rsTqN_pos b Hb))) as Hb0.
   assert (Hna : ~ (rsT_QofN a == 0)%Q) by (apply rsTQ_neq_0_of_lt; exact Ha0).
   assert (Hnb : ~ (rsT_QofN b == 0)%Q) by (apply rsTQ_neq_0_of_lt; exact Hb0).
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos c Hc)) as Hc0.
+  pose proof ltac:(rsTqlt ((rsTqN_pos c Hc))) as Hc0.
   assert (Hnc : ~ (rsT_QofN c == 0)%Q) by (apply rsTQ_neq_0_of_lt; exact Hc0).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTqN_mul c a))), (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTqN_mul c b))).
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTqN_mul c a))), (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTqN_mul c b))).
   field. repeat split; assumption.
+(* GRADE: T *)
 Qed.
 
 Lemma wtu_pos_nat_pos : forall q : positive, rsTnatLeT 1 (Pos.to_nat q).
 Proof.
   induction q as [q IH | q IH | ]; apply rsTnatLeT_of_le; cbn [Pos.to_nat];
-    try (pose proof (rsTnatLeT_imp_le _ _ IH)); lia.
+    try (pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb IH)))); lia.
+(* GRADE: T *)
 Qed.
 
 (* The numerator E of x / d is at least K, since x / d >= 1. *)
@@ -3256,6 +4186,7 @@ Proof.
   apply Nat.div_le_lower_bound.
   - nia.
   - apply Nat.mul_le_mono_r. exact HXd.
+(* GRADE: M *)
 Qed.
 
 (* x / d = E / K lies between n and n + 1: n K <= E < (n + 1) K. *)
@@ -3278,6 +4209,7 @@ Proof.
   split.
   - apply rsTnatLeT_of_le. lia.
   - apply rsTnatLtT_of_lt. lia.
+(* GRADE: T *)
 Qed.
 
 (* x / d = E / K as rationals. *)
@@ -3286,8 +4218,8 @@ Lemma wtu_E_ratio : forall (c : nat * Z) (X N K : nat), (1 <= N)%nat ->
     rsTQeqT' (rsTiq (wtuE c X N K) K) (rsTiq X (N * fst c)).
 Proof.
   intros c X N K HN HK Hd Hdiv.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos K HK)) as HK0.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos (N * fst c) ltac:(nia))) as Hb0.
+  pose proof ltac:(rsTqlt ((rsTqN_pos K HK))) as HK0.
+  pose proof ltac:(rsTqlt ((rsTqN_pos (N * fst c) ltac:(nia)))) as Hb0.
   assert (HneK : ~ (rsT_QofN K == 0)%Q) by (apply rsTQ_neq_0_of_lt; exact HK0).
   assert (Hneb : ~ (rsT_QofN (N * fst c) == 0)%Q)
     by (apply rsTQ_neq_0_of_lt; exact Hb0).
@@ -3300,8 +4232,8 @@ Proof.
   { unfold wtuE. lia. }
   assert (Hh : (rsT_QofN (wtuE c X N K) * rsT_QofN (N * fst c)
               == rsT_QofN X * rsT_QofN K)%Q).
-  { rewrite <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTqN_mul (wtuE c X N K) (N * fst c)))),
-            <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTqN_mul X K))).
+  { rewrite <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTqN_mul (wtuE c X N K) (N * fst c)))),
+            <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTqN_mul X K))).
     rewrite (f_equal rsT_QofN Heq). reflexivity. }
   apply rsT_qeqT_of.
   apply (proj1 (Qmult_inj_r _ _ (rsT_QofN K * rsT_QofN (N * fst c))
@@ -3315,6 +4247,7 @@ Proof.
   { unfold rsTiq, Qdiv. field.
     repeat split; assumption. }
   rewrite HL, HR. exact Hh.
+(* GRADE: T *)
 Qed.
 
 (* x / (N d) * d = x at x = X / N. *)
@@ -3322,11 +4255,12 @@ Lemma wtu_XNd : forall (X N d : nat), (1 <= N)%nat -> (1 <= d)%nat ->
     rsTQeqT' (rsTiq X (N * d) * rsT_QofN d) (rsTiq X N).
 Proof.
   intros X N d HN Hd. apply rsT_qeqT_of.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos d Hd)) as Hd0.
+  pose proof ltac:(rsTqlt ((rsTqN_pos d Hd))) as Hd0.
   rewrite (Nat.mul_comm N d) at 1.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTiq_den_mul X d N ltac:(lia) ltac:(lia)))).
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTiq_den_mul X d N ltac:(lia) ltac:(lia)))).
   rewrite (Qmult_comm (rsTiq X N / rsT_QofN d) (rsT_QofN d)).
   apply Qmult_div_r. apply rsTQ_neq_0_of_lt. exact Hd0.
+(* GRADE: M *)
 Qed.
 
 (* The floor n of x / d is at most x. *)
@@ -3335,29 +4269,30 @@ Lemma wtu_N_le : forall (c : nat * Z) (X N : nat), (1 <= N)%nat ->
     rsTQleT' (rsT_QofN (wtuN c X N)) (rsTiq X N).
 Proof.
   intros c X N HN Hd HXd. apply rsT_le_imp_qleT.
-  pose proof (rsT_QofN_ge1 (fst c) Hd) as Hd1.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos (N * fst c) ltac:(nia))) as Hb0.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos (fst c) Hd)) as Hd0.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTqN_pos X ltac:(lia))) as HX0.
+  pose proof ltac:(rsTqle (rsT_QofN_ge1 (fst c) Hd)) as Hd1.
+  pose proof ltac:(rsTqlt ((rsTqN_pos (N * fst c) ltac:(nia)))) as Hb0.
+  pose proof ltac:(rsTqlt ((rsTqN_pos (fst c) Hd))) as Hd0.
+  pose proof ltac:(rsTqlt ((rsTqN_pos X ltac:(lia)))) as HX0.
   (* the floor is at most the quotient *)
   assert (Hdiv : (rsT_QofN (wtuN c X N) <= rsTiq X (N * fst c))%Q).
   { unfold rsTiq.
     apply (Qle_shift_div_l (rsT_QofN (wtuN c X N)) (rsT_QofN X)
                    (rsT_QofN (N * fst c))).
     - exact Hb0.
-    - rewrite <- (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTqN_mul (wtuN c X N) (N * fst c)))).
+    - rewrite <- (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTqN_mul (wtuN c X N) (N * fst c)))).
       apply rsT_QofN_mono.
       unfold wtuN. pose proof (Nat.Div0.mul_div_le X (N * fst c)) as Hle. nia. }
   apply (Qle_trans _ (rsTiq X (N * fst c))).
   - exact Hdiv.
   - assert (E1 : (rsTiq X (N * fst c) * rsT_QofN (fst c) == rsTiq X N)%Q)
-      by (apply (proj1 (Qeq_bool_iff _ _)); apply rsT_id_eq_true; apply wtu_XNd; assumption).
+      by (apply (proj1 (Qeq_bool_iff _ _)); apply rsTopen_true; apply wtu_XNd; assumption).
     assert (Hnn : (0 <= rsTiq X (N * fst c))%Q).
     { unfold rsTiq, Qdiv. apply Qmult_le_0_compat.
       - apply Qlt_le_weak. exact HX0.
       - apply Qinv_le_0_compat. lra. }
     pose proof (Qmult_le_compat_r 1 (rsT_QofN (fst c)) (rsTiq X (N * fst c)) Hd1 Hnn) as Hq.
     rewrite <- E1. lra.
+(* GRADE: T *)
 Qed.
 
 (* (x / d) * d = x. *)
@@ -3366,8 +4301,9 @@ Lemma wtu_E_times : forall (c : nat * Z) (X N K : nat), (1 <= N)%nat ->
     rsTQeqT' (rsTiq (wtuE c X N K) K * rsT_QofN (fst c)) (rsTiq X N).
 Proof.
   intros c X N K HN HK Hd Hdiv. apply rsT_qeqT_of.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (wtu_E_ratio c X N K HN HK Hd Hdiv))).
-  exact (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (wtu_XNd X N (fst c) ltac:(lia) Hd))).
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (wtu_E_ratio c X N K HN HK Hd Hdiv))).
+  exact (proj1 (Qeq_bool_iff _ _) (rsTopen_true (wtu_XNd X N (fst c) ltac:(lia) Hd))).
+(* GRADE: M *)
 Qed.
 
 (* ---- the list invariant and the step identities ---- *)
@@ -3384,14 +4320,15 @@ Proof.
     change (wtuPm (c :: cs)) with (wtuPos (snd c) + wtuPm cs)%nat.
     change (wtuEp (c :: cs) X N K)
       with (wtuPos (snd c) * wtuE c X N K + wtuEp cs X N K)%nat.
-    pose proof (rsTnatLeT_imp_le _ _ (IH X N K HN HK
+    pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb (IH X N K HN HK
                   ltac:(intros c' Hc'; destruct (H c' (or_intror Hc')) as [A B];
-                        split; [ exact A | exact B ]))) as HI.
-    pose proof (rsTnatLeT_imp_le _ _ (wtu_E_ge c X N K HN HK
-                  (proj1 (H c (or_introl eq_refl))) (proj2 (H c (or_introl eq_refl))))) as He.
+                        split; [ exact A | exact B ]))))) as HI.
+    pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb (wtu_E_ge c X N K HN HK
+                  (proj1 (H c (or_introl eq_refl))) (proj2 (H c (or_introl eq_refl))))))) as He.
     pose proof (Nat.mul_le_mono_l K (wtuE c X N K) (wtuPos (snd c)) He) as H1.
     rewrite (Nat.mul_comm (wtuPos (snd c)) K) in H1.
     rewrite Nat.mul_add_distr_l. lia.
+(* GRADE: T *)
 Qed.
 
 Lemma wtuL_cons : forall (M : nat) (c : nat * Z) (cs : list (nat * Z)) (X N K : nat),
@@ -3421,12 +4358,13 @@ Proof.
                   (wtuEp cs X N K - K * wtuPm cs)).
     f_equal. rewrite Hd, Hs1, (Nat.mul_comm K (wtuPos (snd c))). lia. }
   rewrite (f_equal (rsT_qpow_nat (rsTrho M)) Hexp).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_add (rsTrho M)
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_add (rsTrho M)
            (M * (wtuPos (snd c) * (wtuE c X N K - K)))
            (M * (wtuEp cs X N K - K * wtuPm cs))))).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_add (rsTiq X N)
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_add (rsTiq X N)
            (wtuNeg (snd c) * wtuE c X N K) (wtuEm cs X N K)))).
   ring.
+(* GRADE: T *)
 Qed.
 
 Lemma wtuR_cons : forall (M : nat) (c : nat * Z) (cs : list (nat * Z)) (X N K : nat),
@@ -3462,15 +4400,16 @@ Proof.
   rewrite (f_equal (rsT_qpow_nat (rsTrho M)) Hexp).
   rewrite (f_equal (rsT_qpow_nat (rsTiq X N)) Hx1).
   rewrite (f_equal (rsT_qpow_nat (rsTiq X N)) Hx2).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_add (rsTrho M)
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_add (rsTrho M)
            ((M + 1) * (wtuNeg (snd c) * (wtuE c X N K - K))) ((M + 1) * wtuG cs X N K)))).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_add (rsTiq X N)
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_add (rsTiq X N)
            (wtuPos (snd c) * (wtuE c X N K + K)) (wtuEp cs X N K + K * wtuPm cs)))).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_add (rsTiq X N)
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_add (rsTiq X N)
            (wtuEp cs X N K) (K * wtuPm cs)))).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_add (rsTiq X N)
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_add (rsTiq X N)
            (wtuNeg (snd c) * K) (K * wtuMn cs)))).
   ring.
+(* GRADE: T *)
 Qed.
 
 (* ==================== the balanced factorial majorant: the face ==================== *)
@@ -3487,14 +4426,15 @@ Proof.
             * rsT_qpow_nat (rsT_QofN (fst c)) (wtuPos (snd c) * wtuE c X N K)
             * wtuLP cs X N K)%Q.
     apply rsT_le_imp_qleT.
-    pose proof (rsT_qltT_imp_lt _ _ (rsTF_pos (wtuN c X N))) as HF.
-    pose proof (rsT_qleT_imp_le _ _ (rsTqN_nonneg (fst c))) as Hd.
-    pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTFq c X N) (wtuPos (snd c) * K)
-                  ltac:(unfold rsTFq; lra))) as H1.
-    pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsT_QofN (fst c))
-                  (wtuPos (snd c) * wtuE c X N K) ltac:(lra))) as H2.
-    pose proof (rsT_qleT_imp_le _ _ IH) as H3.
+    pose proof ltac:(rsTqlt ((rsTF_pos (wtuN c X N)))) as HF.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTqN_nonneg (fst c)))) as Hd.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTFq c X N) (wtuPos (snd c) * K)
+                  ltac:(unfold rsTFq; lra)))) as H1.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsT_QofN (fst c))
+                  (wtuPos (snd c) * wtuE c X N K) ltac:(lra)))) as H2.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true IH)) as H3.
     repeat apply Qmult_le_0_compat; assumption.
+(* GRADE: T *)
 Qed.
 
 Lemma wtuRP_nonneg : forall (cs : list (nat * Z)) (X N K : nat),
@@ -3507,14 +4447,15 @@ Proof.
             * rsT_qpow_nat (rsT_QofN (fst c)) (wtuNeg (snd c) * wtuE c X N K)
             * wtuRP cs X N K)%Q.
     apply rsT_le_imp_qleT.
-    pose proof (rsT_qltT_imp_lt _ _ (rsTF_pos (wtuN c X N))) as HF.
-    pose proof (rsT_qleT_imp_le _ _ (rsTqN_nonneg (fst c))) as Hd.
-    pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTFq c X N) (wtuNeg (snd c) * K)
-                  ltac:(unfold rsTFq; lra))) as H1.
-    pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsT_QofN (fst c))
-                  (wtuNeg (snd c) * wtuE c X N K) ltac:(lra))) as H2.
-    pose proof (rsT_qleT_imp_le _ _ IH) as H3.
+    pose proof ltac:(rsTqlt ((rsTF_pos (wtuN c X N)))) as HF.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTqN_nonneg (fst c)))) as Hd.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTFq c X N) (wtuNeg (snd c) * K)
+                  ltac:(unfold rsTFq; lra)))) as H1.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsT_QofN (fst c))
+                  (wtuNeg (snd c) * wtuE c X N K) ltac:(lra)))) as H2.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true IH)) as H3.
     repeat apply Qmult_le_0_compat; assumption.
+(* GRADE: T *)
 Qed.
 
 Lemma wtuLc_nonneg : forall (M : nat) (c : nat * Z) (X N K : nat),
@@ -3522,20 +4463,21 @@ Lemma wtuLc_nonneg : forall (M : nat) (c : nat * Z) (X N K : nat),
     rsTQleT' 0 (wtuLc M c X N K).
 Proof.
   intros M c X N K HM HN HX. unfold wtuLc.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTF_pos (wtuN c X N))) as HF.
-  pose proof (rsT_qleT_imp_le _ _ (rsTqN_nonneg (fst c))) as Hd.
-  pose proof (rsT_qleT_imp_le _ _ (rsT_base_M M HM)) as Hr.
-  pose proof (rsT_qleT_imp_le _ _ (rsT_base_div X N HN (rsTnatLeT_imp_le _ _ HX))) as Hx.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTFq c X N) (wtuPos (snd c) * K)
-                ltac:(unfold rsTFq; lra))) as H1.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsT_QofN (fst c))
-                (wtuPos (snd c) * wtuE c X N K) ltac:(lra))) as H2.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTrho M)
+  pose proof ltac:(rsTqlt ((rsTF_pos (wtuN c X N)))) as HF.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTqN_nonneg (fst c)))) as Hd.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsT_base_M M HM))) as Hr.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsT_base_div X N HN (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HX)))))) as Hx.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTFq c X N) (wtuPos (snd c) * K)
+                ltac:(unfold rsTFq; lra)))) as H1.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsT_QofN (fst c))
+                (wtuPos (snd c) * wtuE c X N K) ltac:(lra)))) as H2.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTrho M)
                 (M * (wtuPos (snd c) * (wtuE c X N K - K)))
-                ltac:(unfold rsTrho; lra))) as H3.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTiq X N)
-                (wtuNeg (snd c) * wtuE c X N K) ltac:(lra))) as H4.
+                ltac:(unfold rsTrho; lra)))) as H3.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTiq X N)
+                (wtuNeg (snd c) * wtuE c X N K) ltac:(lra)))) as H4.
   apply (rsT_prod4_nonneg _ _ _ _); assumption.
+(* GRADE: T *)
 Qed.
 
 Lemma wtuRc_nonneg : forall (M : nat) (c : nat * Z) (X N K : nat),
@@ -3543,36 +4485,38 @@ Lemma wtuRc_nonneg : forall (M : nat) (c : nat * Z) (X N K : nat),
     rsTQleT' 0 (wtuRc M c X N K).
 Proof.
   intros M c X N K HM HN HX. unfold wtuRc.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTF_pos (wtuN c X N))) as HF.
-  pose proof (rsT_qleT_imp_le _ _ (rsTqN_nonneg (fst c))) as Hd.
-  pose proof (rsT_qleT_imp_le _ _ (rsT_base_M M HM)) as Hr.
-  pose proof (rsT_qleT_imp_le _ _ (rsT_base_div X N HN (rsTnatLeT_imp_le _ _ HX))) as Hx.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTFq c X N) (wtuNeg (snd c) * K)
-                ltac:(unfold rsTFq; lra))) as H1.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsT_QofN (fst c))
-                (wtuNeg (snd c) * wtuE c X N K) ltac:(lra))) as H2.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTrho M)
+  pose proof ltac:(rsTqlt ((rsTF_pos (wtuN c X N)))) as HF.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTqN_nonneg (fst c)))) as Hd.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsT_base_M M HM))) as Hr.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsT_base_div X N HN (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HX)))))) as Hx.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTFq c X N) (wtuNeg (snd c) * K)
+                ltac:(unfold rsTFq; lra)))) as H1.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsT_QofN (fst c))
+                (wtuNeg (snd c) * wtuE c X N K) ltac:(lra)))) as H2.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTrho M)
                 ((M + 1) * (wtuNeg (snd c) * (wtuE c X N K - K)))
-                ltac:(unfold rsTrho; lra))) as H3.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTiq X N) (wtuNeg (snd c) * K)
-                ltac:(lra))) as H4.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTiq X N)
-                (wtuPos (snd c) * (wtuE c X N K + K)) ltac:(lra))) as H5.
+                ltac:(unfold rsTrho; lra)))) as H3.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTiq X N) (wtuNeg (snd c) * K)
+                ltac:(lra)))) as H4.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTiq X N)
+                (wtuPos (snd c) * (wtuE c X N K + K)) ltac:(lra)))) as H5.
   apply (rsT_prod5_nonneg _ _ _ _ _); assumption.
+(* GRADE: T *)
 Qed.
 
 Lemma wtuL_nonneg : forall (M : nat) (cs : list (nat * Z)) (X N K : nat),
     (1 <= M)%nat -> (1 <= N)%nat -> rsTnatLeT N X -> rsTQleT' 0 (wtuL M cs X N K).
 Proof.
   intros M cs X N K HM HN HX. unfold wtuL. apply rsT_le_imp_qleT.
-  pose proof (rsT_qleT_imp_le _ _ (rsT_base_M M HM)) as Hr.
-  pose proof (rsT_qleT_imp_le _ _ (wtuLP_nonneg cs X N K)) as H1.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTrho M)
-                  (M * (wtuEp cs X N K - K * wtuPm cs)) ltac:(unfold rsTrho; lra))) as H2.
-  pose proof (rsT_qleT_imp_le _ _ (rsT_base_div X N HN (rsTnatLeT_imp_le _ _ HX))) as Hx.
-  pose proof (rsT_qleT_imp_le _ _ (rsTpw_nonneg (rsTiq X N) (wtuEm cs X N K)
-                ltac:(lra))) as H3.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsT_base_M M HM))) as Hr.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (wtuLP_nonneg cs X N K))) as H1.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTrho M)
+                  (M * (wtuEp cs X N K - K * wtuPm cs)) ltac:(unfold rsTrho; lra)))) as H2.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsT_base_div X N HN (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HX)))))) as Hx.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsTpw_nonneg (rsTiq X N) (wtuEm cs X N K)
+                ltac:(lra)))) as H3.
   apply Qmult_le_0_compat; [ apply Qmult_le_0_compat; assumption | assumption ].
+(* GRADE: T *)
 Qed.
 
 (* ---- the per-entry inequality ---- *)
@@ -3596,18 +4540,20 @@ Proof.
   assert (Hlt : forall n m : nat, rsTnatLtT n m -> (n < m)%nat).
   { intros n m H. unfold rsTnatLtT in H. destruct (Nat.ltb n m) eqn:E.
     - apply Nat.ltb_lt. exact E.
-    - destruct H. }
+    - pose proof (rsTopen_true H) as Hc.
+      unfold rsT_is_true in Hc. discriminate Hc. }
   assert (Hdv : Nat.divide (N * d) (X * K)).
   { unfold rsTnatDvdT in Hdiv. apply Hgen.
     destruct (Nat.eqb ((X * K) mod (N * d)) 0) eqn:E.
     - reflexivity.
-    - destruct Hdiv. }
+    - pose proof (rsTopen_true Hdiv) as Hc.
+      unfold rsT_is_true in Hc. discriminate Hc. }
   destruct (wtu_E_bounds (d, b) X N K HN HK Hd Hdv) as [Hb1 Hb2].
-  pose proof (rsTnatLeT_imp_le _ _ Hb1) as Hk1.
+  pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb Hb1))) as Hk1.
   pose proof (Hlt _ _ Hb2) as Hk2.
-  pose proof (rsTnatLeT_imp_le _ _ (wtu_E_ge (d, b) X N K HN HK Hd HXd)) as He1.
-  pose proof (rsT_qleT_imp_le _ _ (wtu_N_le (d, b) X N HN Hd HXd)) as Hnx.
-  pose proof (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (wtu_E_times (d, b) X N K HN HK Hd Hdv))) as Htimes.
+  pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb (wtu_E_ge (d, b) X N K HN HK Hd HXd)))) as He1.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (wtu_N_le (d, b) X N HN Hd HXd))) as Hnx.
+  pose proof (proj1 (Qeq_bool_iff _ _) (rsTopen_true (wtu_E_times (d, b) X N K HN HK Hd Hdv))) as Htimes.
   assert (Hn1 : (1 <= wtuN (d, b) X N)%nat).
   { unfold wtuN. cbn [fst]. apply Nat.div_le_lower_bound.
     - intro H0. apply Nat.mul_eq_0 in H0. lia.
@@ -3618,15 +4564,15 @@ Proof.
     change (wtuPos Z0) with 0%nat. change (wtuNeg Z0) with 0%nat.
     apply rsT_le_imp_qleT.
     rewrite !Nat.mul_0_l, !Nat.mul_0_r.
-    rewrite !(proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_zero _))).
+    rewrite !(proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_zero _))).
     lra.
   - (* positive weight: the upper entry inequality *)
     change (wtuPos (Z.pos q)) with (Pos.to_nat q)%nat.
     change (wtuNeg (Z.pos q)) with 0%nat.
-    pose proof (rsTnatLeT_imp_le _ _ (wtu_pos_nat_pos q)) as Hp.
+    pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb (wtu_pos_nat_pos q)))) as Hp.
     apply rsT_le_imp_qleT.
     rewrite !Nat.mul_0_l, !Nat.mul_0_r.
-    rewrite !(proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_zero _))).
+    rewrite !(proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_zero _))).
     assert (Hk : (1 <= Pos.to_nat q * K)%nat) by nia.
     pose proof (Nat.mul_le_mono_r (wtuN (d, Z.pos q) X N * K)
                   (wtuE (d, Z.pos q) X N K) (Pos.to_nat q) Hk1) as T1.
@@ -3638,13 +4584,12 @@ Proof.
                    < (wtuN (d, Z.pos q) X N + 1) * (Pos.to_nat q * K))%nat) by nia.
     assert (Hx : (rsTiq (Pos.to_nat q * wtuE (d, Z.pos q) X N K)
                   (Pos.to_nat q * K) * rsT_QofN d == rsTiq X N)%Q).
-    { rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _
-               (rsTiq_cancel_mul (wtuE (d, Z.pos q) X N K) K (Pos.to_nat q) ltac:(lia) HK Hp))).
+    { rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTiq_cancel_mul (wtuE (d, Z.pos q) X N K) K (Pos.to_nat q) ltac:(lia) HK Hp))).
       exact Htimes. }
-    pose proof (rsT_qleT_imp_le _ _ (rsT_entry_up M (wtuN (d, Z.pos q) X N)
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsT_entry_up M (wtuN (d, Z.pos q) X N)
                (Pos.to_nat q * K) (Pos.to_nat q * wtuE (d, Z.pos q) X N K) d
                (rsTiq X N)
-               HM Hn1 Hk Hnk HEk Hd Hnx Hx)) as Hup.
+               HM Hn1 Hk Hnk HEk Hd Hnx Hx))) as Hup.
     assert (Hexp : (Pos.to_nat q * wtuE (d, Z.pos q) X N K - Pos.to_nat q * K)%nat
                    = (Pos.to_nat q * (wtuE (d, Z.pos q) X N K - K))%nat)
       by (rewrite Nat.mul_sub_distr_l; reflexivity).
@@ -3665,10 +4610,10 @@ Proof.
   - (* negative weight: the lower entry inequality *)
     change (wtuPos (Z.neg q)) with 0%nat.
     change (wtuNeg (Z.neg q)) with (Pos.to_nat q)%nat.
-    pose proof (rsTnatLeT_imp_le _ _ (wtu_pos_nat_pos q)) as Hp.
+    pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb (wtu_pos_nat_pos q)))) as Hp.
     apply rsT_le_imp_qleT.
     rewrite !Nat.mul_0_l, !Nat.mul_0_r.
-    rewrite !(proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_zero _))).
+    rewrite !(proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_zero _))).
     assert (Hk : (1 <= Pos.to_nat q * K)%nat) by nia.
     pose proof (Nat.mul_le_mono_r (wtuN (d, Z.neg q) X N * K)
                   (wtuE (d, Z.neg q) X N K) (Pos.to_nat q) Hk1) as T1.
@@ -3680,13 +4625,12 @@ Proof.
                    < (wtuN (d, Z.neg q) X N + 1) * (Pos.to_nat q * K))%nat) by nia.
     assert (Hx : (rsTiq (Pos.to_nat q * wtuE (d, Z.neg q) X N K)
                   (Pos.to_nat q * K) * rsT_QofN d == rsTiq X N)%Q).
-    { rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _
-               (rsTiq_cancel_mul (wtuE (d, Z.neg q) X N K) K (Pos.to_nat q) ltac:(lia) HK Hp))).
+    { rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTiq_cancel_mul (wtuE (d, Z.neg q) X N K) K (Pos.to_nat q) ltac:(lia) HK Hp))).
       exact Htimes. }
-    pose proof (rsT_qleT_imp_le _ _ (rsT_entry_dn M (wtuN (d, Z.neg q) X N)
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (rsT_entry_dn M (wtuN (d, Z.neg q) X N)
                (Pos.to_nat q * K) (Pos.to_nat q * wtuE (d, Z.neg q) X N K) d
                (rsTiq X N)
-               HM Hn1 Hk Hnk HEk Hd Hnx Hx)) as Hdn.
+               HM Hn1 Hk Hnk HEk Hd Hnx Hx))) as Hdn.
     assert (Hexp : (Pos.to_nat q * wtuE (d, Z.neg q) X N K - Pos.to_nat q * K)%nat
                    = (Pos.to_nat q * (wtuE (d, Z.neg q) X N K - K))%nat)
       by (rewrite Nat.mul_sub_distr_l; reflexivity).
@@ -3701,6 +4645,7 @@ Proof.
       with (rsT_qpow_nat FF (pp * K) * rsT_qpow_nat (rsTrho M) ((M + 1) * (pp * (ee - K)))
             * rsT_qpow_nat (rsT_QofN d) (pp * ee) * rsT_qpow_nat xx (pp * K)) by ring.
     exact Hdn.
+(* GRADE: T *)
 Qed.
 
 (* ---- the empty list ---- *)
@@ -3710,8 +4655,9 @@ Proof.
   intros M X N K. apply rsT_qeqT_of.
   unfold wtuL, wtuLP, wtuEp, wtuPm, wtuEm. cbn [fold_right].
   rewrite !Nat.mul_0_r.
-  rewrite !(proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_zero _))).
+  rewrite !(proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_zero _))).
   ring.
+(* GRADE: M *)
 Qed.
 
 Lemma wtuR_nil : forall (M : nat) (X N K : nat), rsTQeqT' (wtuR M nil X N K) 1.
@@ -3719,8 +4665,9 @@ Proof.
   intros M X N K. apply rsT_qeqT_of.
   unfold wtuR, wtuRP, wtuEp, wtuPm, wtuMn, wtuG. cbn [fold_right].
   rewrite !Nat.mul_0_r. rewrite !Nat.add_0_l.
-  rewrite !(proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (rsTpw_zero _))).
+  rewrite !(proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_zero _))).
   ring.
+(* GRADE: M *)
 Qed.
 
 (* ---- the raw inequality over the list ---- *)
@@ -3736,26 +4683,26 @@ Proof.
   intros M cs X N K HM HN HX HK H.
   induction cs as [| c cs IH].
   - apply rsT_le_imp_qleT.
-    rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (wtuL_nil M X N K))).
-    rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (wtuR_nil M X N K))).
+    rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (wtuL_nil M X N K))).
+    rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (wtuR_nil M X N K))).
     lra.
   - destruct (H c (or_introl eq_refl)) as [Hc1 [Hc2 Hc3]].
-    pose proof (rsTnatLeT_imp_le _ _ Hc1) as Hd.
-    pose proof (rsTnatLeT_imp_le _ _ Hc2) as HXd.
-    pose proof (rsT_qleT_imp_le _ _ (wtu_entry M c X N K HM HN HK Hd HXd Hc3)) as He.
-    pose proof (rsT_qleT_imp_le _ _ (IH
-                  ltac:(intros c' Hc'; exact (H c' (or_intror Hc'))))) as HI.
-    pose proof (rsT_qleT_imp_le _ _ (wtuL_nonneg M cs X N K HM HN HX)) as HLn.
-    pose proof (rsT_qleT_imp_le _ _ (wtuRc_nonneg M c X N K HM HN HX)) as HRcn.
+    pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb Hc1))) as Hd.
+    pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb Hc2))) as HXd.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (wtu_entry M c X N K HM HN HK Hd HXd Hc3))) as He.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (IH
+                  ltac:(intros c' Hc'; exact (H c' (or_intror Hc')))))) as HI.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (wtuL_nonneg M cs X N K HM HN HX))) as HLn.
+    pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (wtuRc_nonneg M c X N K HM HN HX))) as HRcn.
     pose proof (wtu_E_ge c X N K HN HK Hd HXd) as HKe.
     pose proof (wtu_inv cs X N K HN HK
                   ltac:(intros c' Hc'; destruct (H c' (or_intror Hc')) as [A [B C]];
-                        split; [ exact (rsTnatLeT_imp_le _ _ A)
-                                | exact (rsTnatLeT_imp_le _ _ B) ])) as Hinv.
+                        split; [ exact (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb A)))
+                                | exact (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb B))) ])) as Hinv.
     apply rsT_le_imp_qleT.
-    rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (wtuR_cons M c cs X N K))).
-    rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _ (wtuL_cons M c cs X N K
-              (rsTnatLeT_imp_le _ _ HKe) (rsTnatLeT_imp_le _ _ Hinv)))).
+    rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (wtuR_cons M c cs X N K))).
+    rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (wtuL_cons M c cs X N K
+              (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HKe))) (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb Hinv)))))).
     apply (Qle_trans _ (wtuRc M c X N K * wtuL M cs X N K)).
     + exact (Qmult_le_compat_r _ _ (wtuL M cs X N K) He HLn).
     + setoid_replace (wtuRc M c X N K * wtuL M cs X N K)
@@ -3763,6 +4710,7 @@ Proof.
       setoid_replace (wtuRc M c X N K * wtuR M cs X N K)
         with (wtuR M cs X N K * wtuRc M c X N K) by ring.
       exact (Qmult_le_compat_r _ _ (wtuRc M c X N K) HI HRcn).
+(* GRADE: T *)
 Qed.
 
 (* ---- the roster face ---- *)
@@ -3786,20 +4734,18 @@ Theorem weighted_T_upper : forall (M : nat) (cs : list (nat * Z)) (X N K : nat),
 Proof.
   intros M cs X N K HM HN HX HK Hc Hbal.
   apply rsT_le_imp_qleT.
-  pose proof (rsTnatLeT_imp_le _ _ HN) as HNl.
-  pose proof (rsTnatLeT_imp_le _ _ HX) as HXl.
-  pose proof (rsTnatEqT_imp_eq _ _ Hbal) as Hbal'.
-  pose proof (rsT_qleT_imp_le _ _ (wtu_raw M cs X N K (rsTnatLeT_imp_le _ _ HM)
-                (rsTnatLeT_imp_le _ _ HN) HX (rsTnatLeT_imp_le _ _ HK) Hc)) as Hraw.
+  pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HN))) as HNl.
+  pose proof (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HX))) as HXl.
+  pose proof (proj1 (Nat.eqb_eq _ _) (rsTopen_true (rsTnatEqT_eqb Hbal))) as Hbal'.
+  pose proof (proj1 (Qle_bool_iff _ _) (rsTopen_true (wtu_raw M cs X N K (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HM)))
+                (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HN))) HX (proj1 (Nat.leb_le _ _) (rsTopen_true (rsTnatLeT_leb HK))) Hc))) as Hraw.
   unfold wtuL, wtuR in Hraw.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTiq_pos X N ltac:(lia) HNl)) as Hx0.
-  pose proof (rsT_qltT_imp_lt _ _ (rsTpw_pos (rsTiq X N) (wtuEp cs X N K) Hx0)) as Hxp.
+  pose proof ltac:(rsTqlt ((rsTiq_pos X N ltac:(lia) HNl))) as Hx0.
+  pose proof ltac:(rsTqlt ((rsTpw_pos (rsTiq X N) (wtuEp cs X N K) Hx0))) as Hxp.
   rewrite <- Hbal' in Hraw.
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _
-           (rsTpw_add (rsTiq X N) (wtuEp cs X N K) (K * wtuPm cs)))) in Hraw.
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_add (rsTiq X N) (wtuEp cs X N K) (K * wtuPm cs)))) in Hraw.
   rewrite (f_equal (rsT_qpow_nat (rsTiq X N)) (Nat.mul_add_distr_l K (wtuPm cs) (wtuMn cs))).
-  rewrite (proj1 (Qeq_bool_iff _ _) (rsT_id_eq_true _
-           (rsTpw_add (rsTiq X N) (K * wtuPm cs) (K * wtuMn cs)))).
+  rewrite (proj1 (Qeq_bool_iff _ _) (rsTopen_true (rsTpw_add (rsTiq X N) (K * wtuPm cs) (K * wtuMn cs)))).
   set (Pm := wtuPm cs) in *. set (Mn := wtuMn cs) in *.
   set (xx := rsTiq X N) in *. set (Ep := wtuEp cs X N K) in *.
   apply (proj1 (Qmult_le_r _ _ (rsT_qpow_nat xx Ep) ltac:(lra))).
@@ -3808,6 +4754,7 @@ Proof.
     with (wtuRP cs X N K * rsT_qpow_nat (rsTrho M) ((M + 1) * wtuG cs X N K)
           * (rsT_qpow_nat xx Ep * rsT_qpow_nat xx (K * Pm)) * rsT_qpow_nat xx (K * Mn)) by ring.
   exact Hraw.
+(* GRADE: T *)
 Qed.
 
 (* ---- the weight sums ---- *)
@@ -3822,11 +4769,12 @@ Proof.
   - change (wtuPm (c :: cs)) with (wtuPos (snd c) + wtuPm cs)%nat.
     change (wtuMn (c :: cs)) with (wtuNeg (snd c) + wtuMn cs)%nat.
     change (weightAbsSum (c :: cs)) with (Z.abs (snd c) + weightAbsSum cs)%Z.
-    pose proof (proj1 (Z.eqb_eq _ _) (rsT_id_eq_true _ IH)) as IH'.
+    pose proof (proj1 (Z.eqb_eq _ _) (rsTopen_true IH)) as IH'.
     apply rsT_zidT_of.
     assert (Hent : forall b : Z, (Z.of_nat (wtuPos b) + Z.of_nat (wtuNeg b) = Z.abs b)%Z).
     { intro b. unfold wtuPos, wtuNeg. lia. }
     specialize (Hent (snd c)). lia.
+(* GRADE: T *)
 Qed.
 
 (* The difference of the positive and the negative parts of the weights is
@@ -3839,11 +4787,12 @@ Proof.
   - change (wtuPm (c :: cs)) with (wtuPos (snd c) + wtuPm cs)%nat.
     change (wtuMn (c :: cs)) with (wtuNeg (snd c) + wtuMn cs)%nat.
     change (weightSum (c :: cs)) with (snd c + weightSum cs)%Z.
-    pose proof (proj1 (Z.eqb_eq _ _) (rsT_id_eq_true _ IH)) as IH'.
+    pose proof (proj1 (Z.eqb_eq _ _) (rsTopen_true IH)) as IH'.
     apply rsT_zidT_of.
     assert (Hent : forall b : Z, (Z.of_nat (wtuPos b) - Z.of_nat (wtuNeg b) = b)%Z).
     { intro b. unfold wtuPos, wtuNeg. lia. }
     specialize (Hent (snd c)). lia.
+(* GRADE: T *)
 Qed.
 
 Close Scope Q_scope.

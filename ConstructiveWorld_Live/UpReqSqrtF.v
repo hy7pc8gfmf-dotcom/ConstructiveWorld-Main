@@ -1,12 +1,33 @@
-(* ==========================================================================)
-   UpReqSqrtF.v — req 接口上的函数式平方根
-   使命: sqrtf_sqrt（Newton 迭代平方根，sigT 组装值与正性见证）、sqrtf_fixed_point_correct、收敛链件（sqrtf_sq_ge_a/iterate_sq_ge/step_contract/iterate_mono/lower/slack_contraction）与假设位诚实注记。
-   依赖: CW_ConstructiveWorld_219、UpReqAlgebra。
-   对标: 构造性平方根迭代（Bishop 构造主义的接口化版本）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- constructive numeric constructions over the req setoid interface. *)
 
+(** * UpReqSqrtF: functional Newton square root with explicit slack certificates.
+
+    Mission.  A functional Newton square root on the [req]-setoid ring
+      interface: [sqrtf_newton_dep] iterates values with positivity
+      witnesses in [sigT], [sqrtf_sqrt] returns value, witness and slack
+      term [t] with [req (mult r r) (plus (mult t t) a)],
+      [sqrtf_fixed_point_correct] turns fixed points of the Newton step into
+      square roots, and [sqrtf_sq_ge_a], [sqrtf_iterate_lower],
+      [nsq_slack_contraction] carry the convergence estimates.
+
+    Dependencies.  Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp],
+      [UpReqAlgebra] of this development.
+
+    References.  This development, UpReqSqrtF.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqSqrtF.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -27,49 +48,64 @@ Import RealInterfaceEnhancedMod.
 
 Section SqrtF.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
+(* Tree-face adaptation (registered precedent: UpDebtSqrtAbsReq / UpReqAlgebra;
+   class declaration at S07_RealSetoidExpLog.v L8075 "Class
+   RealInterfaceEnhancedSetoid").  In this tree the interface class is
+   unparameterized: its carrier is the global Real and its sole registered
+   instance is RealEnhancedReal.  The source piece was written against the
+   older parameterized-interface world, so the two Context lines
+   (Context {R : Set} and Context {RIS : RealInterfaceEnhancedSetoid R}) are
+   replaced by the notation below, and the Let bindings re-anchor to that
+   instance.  Statement-face re-anchor (registered precedent: the
+   UpDebtSqrtAbsReq real_eq face): every bare projection token req/lt/le on
+   the statement faces and the assert type faces is rewritten to the
+   concrete faces real_eq/real_lt/real_le (S02_CauchyComplete 409/411/480/484),
+   with statement names unchanged; the two order-field anchor Lets
+   (Let lt / Let le) are removed as no longer needed.  Proof bodies keep
+   zero character changes. *)
+Notation R := Real.
 
-Let zero := @zero R RIS.
-Let one := @one R RIS.
-Let plus := @plus R RIS.
-Let mult := @mult R RIS.
-Let opp := @opp R RIS.
-Let lt := @lt R RIS.
-Let le := @le R RIS.
-Let inv_pos := @inv_pos R RIS.
+Let zero := @zero RealEnhancedReal.
+Let one := @one RealEnhancedReal.
+Let plus := @plus RealEnhancedReal.
+Let mult := @mult RealEnhancedReal.
+Let opp := @opp RealEnhancedReal.
+Let inv_pos := @inv_pos RealEnhancedReal.
 
 (* ============================================================ *)
-(* §1 Newton 常数：two := 1+1、half := inv(two)                  *)
-(*    （UpDebtSqrtAbsReq 同款本地重建，nsq_ 前缀防撞）            *)
+(* Section 1. Newton constants: two := 1+1 and half := inv(two).  *)
+(*   (the same local rebuild as UpDebtSqrtAbsReq; the nsq_ prefix *)
+(*   keeps the names clash-free)                                  *)
 (* ============================================================ *)
 
 Definition nsq_two : R := plus one one.
 
-Lemma nsq_two_pos : lt zero nsq_two.
+Lemma nsq_two_pos : real_lt zero nsq_two.
 Proof.
   exact (plus_positive one one one_pos one_pos).
 Qed.
 
 Definition nsq_half : R := inv_pos nsq_two nsq_two_pos.
 
-Lemma nsq_half_pos : lt zero nsq_half.
+Lemma nsq_half_pos : real_lt zero nsq_half.
 Proof. exact (inv_pos_pos nsq_two nsq_two_pos). Qed.
 
-(* two·half == one（inv_pos_correct 直引——half 的定义性内核） *)
-Lemma nsq_half_two_correct : req (mult nsq_two nsq_half) one.
+(* two * half == one: a direct use of [inv_pos_correct], the defining
+   kernel of half *)
+Lemma nsq_half_two_correct : real_eq (mult nsq_two nsq_half) one.
 Proof. exact (inv_pos_correct nsq_two nsq_two_pos). Qed.
 
 (* ============================================================ *)
-(* §2 Newton 单步：g(y) := half·(y + a·(1/y))                    *)
-(*    正性：half > 0 且 y > 0 且 a·(1/y) > 0 ⟹ 和 > 0 ⟹ 积 > 0  *)
+(* Section 2. one Newton step: g(y) := half * (y + a * (1/y)).    *)
+(*   positivity: half > 0, y > 0 and a * (1/y) > 0 give a positive *)
+(*   sum, hence a positive product.                              *)
 (* ============================================================ *)
 
-Definition sqrtf_step (a y : R) (Ha : lt zero a) (Hy : lt zero y) : R :=
+Definition sqrtf_step (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y) : R :=
   mult nsq_half (plus y (mult a (inv_pos y Hy))).
 
-Lemma sqrtf_step_pos : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
-  lt zero (sqrtf_step a y Ha Hy).
+Lemma sqrtf_step_pos : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
+  real_lt zero (sqrtf_step a y Ha Hy).
 Proof.
   intros a y Ha Hy. unfold sqrtf_step.
   apply mult_positive.
@@ -82,13 +118,15 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 函数式 Newton 迭代（证明携带型依赖 Fixpoint）               *)
-(*   sigT 组合（值, 正性见证），递归逐步产出——正性不变量与       *)
-(*   函数本体同构生成，Set 层零 Prop 出面。                       *)
+(* Section 3. the functional Newton iteration (a dependent        *)
+(*   Fixpoint that carries its proofs).  Each recursive rank      *)
+(*   produces a [sigT] pair (value, positivity witness), so the   *)
+(*   positivity invariant is generated in lockstep with the       *)
+(*   function body, entirely at the [Set] level.                  *)
 (* ============================================================ *)
 
-Fixpoint sqrtf_newton_dep (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
-         (n : nat) {struct n} : sigT (fun y : R => lt zero y) :=
+Fixpoint sqrtf_newton_dep (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
+         (n : nat) {struct n} : sigT (fun y : R => real_lt zero y) :=
   match n with
   | Datatypes.O => existT _ x Hx
   | Datatypes.S m =>
@@ -98,30 +136,36 @@ Fixpoint sqrtf_newton_dep (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
       end
   end.
 
-(* 函数本体：n 步 Newton 迭代（n 为迭代精度控制参量） *)
-Definition sqrtf_newton (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
+(* function body: the n-step Newton iteration (the rank n controls the
+   iteration precision) *)
+Definition sqrtf_newton (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
            (n : nat) : R :=
   projT1 (sqrtf_newton_dep a Ha x Hx n).
 
-(* 正性不变量：任意步迭代严格正（依赖 Fixpoint 第二分量直引）。
-   透明 Definition 而非引理：正性见证进入迭代值位（inv_pos 的
-   见证位是值位，proof-relevant——既有先例），规范见证必须
-   delta 可导以与 Fixpoint 体内 witnesses conversion 对齐。 *)
-Definition sqrtf_newton_pos (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
-           (n : nat) : lt zero (sqrtf_newton a Ha x Hx n) :=
+(* positivity invariant: every iterate is strictly positive (the second
+   component of the dependent Fixpoint, used directly).
+   A transparent Definition rather than a lemma: the positivity witness
+   feeds a value position of the iteration (the witness position of
+   [inv_pos] is itself a value position, proof-relevant, with
+   precedent), and the canonical witness must reduce by delta to stay
+   convertible with the witnesses produced inside the Fixpoint body. *)
+Definition sqrtf_newton_pos (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
+           (n : nat) : real_lt zero (sqrtf_newton a Ha x Hx n) :=
   projT2 (sqrtf_newton_dep a Ha x Hx n).
 
-(* 迭代展开（健全性两件）：0 步返回初值；S n 步 = 单步作用于 n 步 *)
-Lemma sqrtf_newton_zero : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x),
-  req (sqrtf_newton a Ha x Hx 0) x.
+(* unfolding of the iteration (two sanity statements): the rank-0 value
+   returns the initial point; the rank (S n) value is one step applied
+   to the rank-n value *)
+Lemma sqrtf_newton_zero : forall (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x),
+  real_eq (sqrtf_newton a Ha x Hx 0) x.
 Proof.
   intros a Ha x Hx. unfold sqrtf_newton.
   exact (req_refl x).
 Qed.
 
-Lemma sqrtf_newton_succ : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
+Lemma sqrtf_newton_succ : forall (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
                                  (n : nat),
-  req (sqrtf_newton a Ha x Hx (Datatypes.S n))
+  real_eq (sqrtf_newton a Ha x Hx (Datatypes.S n))
       (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                    (sqrtf_newton_pos a Ha x Hx n)).
 Proof.
@@ -133,14 +177,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 Newton 代数引擎（纯项式环代数，req 载体）                    *)
-(*   核心恒等式：g(y)·g(y) == s(y)·s(y) + a，                     *)
-(*   其中 s(y) := half·(y − a/y)（残差方幕：Newton 单步输出的      *)
-(*   平方恰为 a 加一个完全方幕——有限步近似正确性的代数形态）。      *)
+(* Section 4. the Newton algebra engine (pure polynomial ring     *)
+(*   algebra on the [req] carrier).  Core identity:               *)
+(*   g(y) * g(y) == s(y) * s(y) + a with s(y) := half * (y - a/y)  *)
+(*   (the residual square: the square of a Newton output equals a  *)
+(*   plus an exact square -- the algebraic shape of finite-step    *)
+(*   approximate correctness).                                    *)
 (* ============================================================ *)
 
-(* 尾件：half·(X+X) == X（2·half == one 的直接推论） *)
-Lemma nsq_tail : forall X : R, req (mult nsq_half (plus X X)) X.
+(* tail lemma: half * (X+X) == X, a direct consequence of
+   two * half == one *)
+Lemma nsq_tail : forall X : R, real_eq (mult nsq_half (plus X X)) X.
 Proof.
   intro X.
   apply (req_trans (mult nsq_half (plus X X))
@@ -165,9 +212,10 @@ Proof.
                        (mult_comm one X) (mult_one X)).
 Qed.
 
-(* 广义单步差：(h·(p+q)) − (h·(p−q)) == h·(q+q)（req_minus 载体） *)
+(* generalized step difference: h*(p+q) - h*(p-q) == h*(q+q), on the
+   [req_minus] carrier *)
 Lemma nsq_h_minus : forall h p q : R,
-  req (req_minus (mult h (plus p q)) (mult h (plus p (opp q))))
+  real_eq (req_minus (mult h (plus p q)) (mult h (plus p (opp q))))
       (mult h (plus q q)).
 Proof.
   intros h p q. unfold req_minus.
@@ -200,9 +248,9 @@ Proof.
                            (req_refl q) (req_double_neg q)))).
 Qed.
 
-(* 广义单步和：(h·(p+q)) + (h·(p−q)) == h·(p+p) *)
+(* generalized step sum: h*(p+q) + h*(p-q) == h*(p+p) *)
 Lemma nsq_h_plus : forall h p q : R,
-  req (plus (mult h (plus p q)) (mult h (plus p (opp q))))
+  real_eq (plus (mult h (plus p q)) (mult h (plus p (opp q))))
       (mult h (plus p p)).
 Proof.
   intros h p q. unfold req_minus.
@@ -228,13 +276,14 @@ Proof.
                                    (plus_zero (plus p p))))).
 Qed.
 
-(* 广义极化恒等式：p·p == (p−q)·(p+q) + q·q（差平方分解） *)
+(* generalized polarization identity: p*p == (p-q)*(p+q) + q*q (a
+   difference-of-squares decomposition) *)
 Lemma nsq_polarization : forall p q : R,
-  req (mult p p)
+  real_eq (mult p p)
       (plus (mult (req_minus p q) (plus p q)) (mult q q)).
 Proof.
   intros p q. unfold req_minus.
-  assert (Hd : req (mult (plus p (opp q)) (plus p q))
+  assert (Hd : real_eq (mult (plus p (opp q)) (plus p q))
                    (plus (mult p p) (opp (mult q q)))).
   { apply (req_trans
              (mult (plus p (opp q)) (plus p q))
@@ -367,9 +416,9 @@ Proof.
                                             (plus_zero (mult p p)))))).
 Qed.
 
-(* 交叉项：(a·(1/y))·y == a（inv_pos_correct 的换序使用） *)
-Lemma nsq_u_mult_y : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
-  req (mult (mult a (inv_pos y Hy)) y) a.
+(* cross term: (a*(1/y))*y == a, a reordered use of [inv_pos_correct] *)
+Lemma nsq_u_mult_y : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
+  real_eq (mult (mult a (inv_pos y Hy)) y) a.
 Proof.
   intros a y Ha Hy.
   apply (req_trans (mult (mult a (inv_pos y Hy)) y)
@@ -395,16 +444,16 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §5 有限步近似正确性件                                          *)
+(* Section 5. finite-step approximate correctness pieces.        *)
 (* ============================================================ *)
 
-(* 残差项：s(y) := half·(y − a/y)（与 g(y) 配对的 slack 载体） *)
-Definition sqrtf_slack (a y : R) (Ha : lt zero a) (Hy : lt zero y) : R :=
+(* slack term: s(y) := half * (y - a/y), the carrier paired with g(y) *)
+Definition sqrtf_slack (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y) : R :=
   mult nsq_half (plus y (opp (mult a (inv_pos y Hy)))).
 
-(* 单步差：g(y) − s(y) == a/y *)
-Lemma nsq_step_minus_slack : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
-  req (req_minus (sqrtf_step a y Ha Hy) (sqrtf_slack a y Ha Hy))
+(* step difference: g(y) - s(y) == a/y *)
+Lemma nsq_step_minus_slack : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
+  real_eq (req_minus (sqrtf_step a y Ha Hy) (sqrtf_slack a y Ha Hy))
       (mult a (inv_pos y Hy)).
 Proof.
   intros a y Ha Hy.
@@ -415,9 +464,9 @@ Proof.
                    (nsq_tail (mult a (inv_pos y Hy)))).
 Qed.
 
-(* 单步和：g(y) + s(y) == y *)
-Lemma nsq_step_plus_slack : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
-  req (plus (sqrtf_step a y Ha Hy) (sqrtf_slack a y Ha Hy)) y.
+(* step sum: g(y) + s(y) == y *)
+Lemma nsq_step_plus_slack : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
+  real_eq (plus (sqrtf_step a y Ha Hy) (sqrtf_slack a y Ha Hy)) y.
 Proof.
   intros a y Ha Hy.
   exact (req_trans (plus (sqrtf_step a y Ha Hy) (sqrtf_slack a y Ha Hy))
@@ -428,15 +477,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §5 有限步近似正确性件（残差方幕恒等式）                         *)
-(*   g(y)·g(y) == s(y)·s(y) + a：输出平方 = a + 完全方幕。         *)
-(*   分解：p·p == (p−q)(p+q) + q·q（极化）⟹ 代入 p := g(y)、       *)
-(*   q := s(y)，交叉项 (g−s)(g+s) == (a/y)·y == a。               *)
+(* Section 5, continued: the residual square identity behind the  *)
+(*   finite-step correctness pieces.  g(y) * g(y) == s(y) * s(y) + a: *)
+(*   the square of the output equals a plus an exact square.      *)
+(*   Decomposition: p*p == (p-q)*(p+q) + q*q (polarization); with *)
+(*   p := g(y) and q := s(y) the cross term satisfies             *)
+(*   (g-s)*(g+s) == (a/y)*y == a.                                 *)
 (* ============================================================ *)
 
-Lemma sqrtf_step_residual : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
+Lemma sqrtf_step_residual : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
   sigT (fun s : R =>
-        req (mult (sqrtf_step a y Ha Hy) (sqrtf_step a y Ha Hy))
+        real_eq (mult (sqrtf_step a y Ha Hy) (sqrtf_step a y Ha Hy))
             (plus (mult s s) a)).
 Proof.
   intros a y Ha Hy.
@@ -484,16 +535,19 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §6 迭代统一证书 + 函数式平方根（主定理）                          *)
+(* Section 6. the uniform per-step certificate and the functional *)
+(*   square root (main theorem).                                  *)
 (* ============================================================ *)
 
-(* 全步统一证书：第 S n 步迭代 z 满足 z·z == t·t + a（t 为残差项）。
-   —— 有限步近似正确性：任意精度档位（n 越大残差越小，见段2骨架
-   注记）下输出都带显式方幕型余量估计。 *)
-Lemma sqrtf_newton_cert : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
+(* uniform per-step certificate: the iterate at rank (S n) satisfies
+   z*z == t*t + a with t the slack term.  Finite-step approximate
+   correctness: at every precision rank the output carries an explicit
+   square-shaped remainder estimate (a larger n gives a smaller slack;
+   see the part-2 skeleton note). *)
+Lemma sqrtf_newton_cert : forall (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
                                 (n : nat),
   sigT (fun t : R =>
-        req (mult (sqrtf_newton a Ha x Hx (Datatypes.S n))
+        real_eq (mult (sqrtf_newton a Ha x Hx (Datatypes.S n))
                   (sqrtf_newton a Ha x Hx (Datatypes.S n)))
             (plus (mult t t) a)).
 Proof.
@@ -519,26 +573,31 @@ Proof.
   - exact Ht.
 Qed.
 
-(* 主定理（函数式平方根，U3 轴对位陈述）：给定 a > 0、初值 x > 0 与
-   精度档 n，sqrtf_sqrt 产出三元组（值 r、正性见证、残差项 t），
-   满足 r·r == t·t + a——与见证式 sqrt_witness（给定 r 验证 r·r == d）
-   的对位：r 由 Fixpoint 构造性地算出，余量显式入账。
-   嵌套 sigT 承载（正性位升第一见证位， 先例）。 *)
-Definition sqrtf_sqrt (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (n : nat)
+(* main theorem (the functional square root, the statement aligned with
+   the U3 axis): given a > 0, an initial point x > 0 and a precision
+   rank n, [sqrtf_sqrt] produces a triple (value r, positivity witness,
+   slack term t) with r*r == t*t + a.  It is the constructive
+   counterpart of a witness-style square root (given r, verify
+   r*r == d): here r is computed by the Fixpoint and the remainder is
+   carried explicitly.  The nesting is carried by [sigT], with the
+   positivity witness raised to the first witness position. *)
+Definition sqrtf_sqrt (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x) (n : nat)
   : sigT (fun r : R =>
-          sigT (fun _ : lt zero r =>
+          sigT (fun _ : real_lt zero r =>
                 sigT (fun t : R =>
-                      req (mult r r) (plus (mult t t) a)))) :=
+                      real_eq (mult r r) (plus (mult t t) a)))) :=
   existT _ (sqrtf_newton a Ha x Hx (Datatypes.S n))
     (existT _ (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))
               (sqrtf_newton_cert a Ha x Hx n)).
 
-(* 主定理自初值特化：x := a（a > 0 自充正性初值，签名收窄到 (a, Ha, n)） *)
-Lemma sqrtf_sqrt_self_init : forall (a : R) (Ha : lt zero a) (n : nat),
+(* specialization of the main theorem to the initial point x := a: a
+   positive a supplies its own positive initial point, and the
+   signature narrows to (a, Ha, n) *)
+Lemma sqrtf_sqrt_self_init : forall (a : R) (Ha : real_lt zero a) (n : nat),
   sigT (fun r : R =>
-        sigT (fun _ : lt zero r =>
+        sigT (fun _ : real_lt zero r =>
               sigT (fun t : R =>
-                    req (mult r r) (plus (mult t t) a)))).
+                    real_eq (mult r r) (plus (mult t t) a)))).
 Proof.
   intros a Ha n.
   exact (existT _ (sqrtf_newton a Ha a Ha (Datatypes.S n))
@@ -547,19 +606,24 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §7 段2：极限正确件 + 收敛证书骨架（阻塞裁决）                   *)
+(* Section 7. the limit correctness piece and the skeleton of the *)
+(*   convergence certificate.                                    *)
 (* ============================================================ *)
 
-(* 极限正确件：Newton 单步的不动点恰为平方根。
-   z == g(z) ⟹ z·z == a——收敛证书一旦补全（z_n 的 Cauchy 性 + 极限
-   传递），本件立即把极限值升格为真平方根，即 1/√d 绑定所缺的函数式
-   半边。纯项式环代数（不动点方程两端乘 2 化简 + 乘消）。 *)
-Lemma sqrtf_fixed_point_correct : forall (a z : R) (Ha : lt zero a) (Hz : lt zero z),
-  req z (sqrtf_step a z Ha Hz) -> req (mult z z) a.
+(* limit correctness piece: the fixed points of the Newton step are
+   exactly the square roots.  z == g(z) gives z*z == a.  Once the
+   convergence certificate is completed (the Cauchy property of the
+   z_n plus passage to the limit), this lemma promotes the limit value
+   to a true square root -- the missing functional half of the
+   1/sqrt(d) binding.  The proof is pure polynomial ring algebra:
+   multiply both sides of the fixed point equation by two, then
+   cancel. *)
+Lemma sqrtf_fixed_point_correct : forall (a z : R) (Ha : real_lt zero a) (Hz : real_lt zero z),
+  real_eq z (sqrtf_step a z Ha Hz) -> real_eq (mult z z) a.
 Proof.
   intros a z Ha Hz H.
-  (* 第一步：不动点方程 ⟹ two·z == z + a·(1/z) *)
-  assert (H2 : req (mult nsq_two z) (plus z (mult a (inv_pos z Hz)))).
+  (* first step: the fixed point equation gives two * z == z + a * (1/z) *)
+  assert (H2 : real_eq (mult nsq_two z) (plus z (mult a (inv_pos z Hz)))).
   { apply (req_trans (mult nsq_two z)
                      (mult (mult nsq_two nsq_half)
                            (plus z (mult a (inv_pos z Hz))))
@@ -588,14 +652,15 @@ Proof.
                          (plus z (mult a (inv_pos z Hz)))
                          (mult_comm one (plus z (mult a (inv_pos z Hz))))
                          (mult_one (plus z (mult a (inv_pos z Hz))))). }
-  (* 第二步：z + z == z + a/z ⟹ z == a/z（req_plus_cancel_l） *)
-  assert (Hzu : req z (mult a (inv_pos z Hz))).
+  (* second step: z + z == z + a/z gives z == a/z by left cancellation
+     ([req_plus_cancel_l]) *)
+  assert (Hzu : real_eq z (mult a (inv_pos z Hz))).
   { apply (req_plus_cancel_l z z (mult a (inv_pos z Hz))).
     apply (req_trans (plus z z) (mult nsq_two z)
                      (plus z (mult a (inv_pos z Hz)))).
     - exact (req_sym (mult nsq_two z) (plus z z) (req_two_mult z)).
     - exact H2. }
-  (* 第三步：z·z == z·(a/z) == a·(z·(1/z)) == a·one == a *)
+  (* third step: z*z == z*(a/z) == a*(z*(1/z)) == a*one == a *)
   apply (req_trans (mult z z) (mult z (mult a (inv_pos z Hz))) a).
   - exact (req_mult_compat z z z (mult a (inv_pos z Hz))
              (req_refl z) Hzu).
@@ -626,80 +691,127 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 【段2 骨架与阻塞裁决——收敛证书（未完成，诚实显式假设）】            *)
+(* Part 2 skeleton and open point -- the convergence certificate  *)
+(*   (incomplete; the missing ingredient is stated explicitly     *)
+(*   below).                                                     *)
 (*                                                              *)
-(* 目标语句（接口原生 Bishop 逐 eps 形，与 cauchy_complete 前提   *)
-(* 同构，供后续完成后直接喂完备性字段）：                         *)
+(* Target statement (interface-native Bishop per-eps form,        *)
+(*   congruent with the premise of [cauchy_complete] so that a    *)
+(*   later completion feeds the completeness field directly):     *)
 (*   Lemma sqrtf_newton_cauchy : forall (a : R) (Ha : lt zero a)   *)
 (*     (x : R) (Hx : lt zero x) (eps : R), lt zero eps ->          *)
 (*     sigT (fun N : nat => forall m n : nat, NatLe N m ->         *)
 (*       NatLe N n -> lt (metric (sqrtf_newton a Ha x Hx m)        *)
 (*                                (sqrtf_newton a Ha x Hx n)) eps).*)
 (*                                                              *)
-(* 证明计划（三步）：                                             *)
-(*  (1) 残差方幕链：本件 §5 恒等式给出 z_{n+1}·z_{n+1} == a +      *)
-(*      t_n·t_n，t_n := s(z_n) := half·(z_n − a/z_n)；且           *)
-(*      t_{n+1} == t_n·t_n / (2·z_{n+1})（同极化分解的比率形式）。  *)
-(*  (2) 压缩界：z_{n} ≥ m > 0（正性不变量 + 下界槽）⟹              *)
-(*      |t_{n+1}| ≤ |t_n|²/(2m) ⟹ 几何收敛 ⟹ 逐 eps Cauchy。       *)
-(*  (3) 极限升格：Cauchy + cauchy_complete 出极限 l，              *)
-(*      sqrtf_fixed_point_correct（本件 §7）经 req 兼容传递得       *)
-(*      l·l == a——函数式平方根闭环。                              *)
+(* Proof plan (three steps):                                     *)
+(*  (1) residual square chain: the Section 5 identity gives       *)
+(*      z_{n+1} * z_{n+1} == a + t_n * t_n with                   *)
+(*      t_n := s(z_n) := half * (z_n - a/z_n); moreover           *)
+(*      t_{n+1} == t_n * t_n / (2 * z_{n+1}) (the ratio form of    *)
+(*      the same polarization decomposition).                    *)
+(*  (2) contraction bound: z_n >= m > 0 (the positivity invariant *)
+(*      plus a lower bound) gives |t_{n+1}| <= |t_n|^2/(2m), hence *)
+(*      geometric convergence and per-eps Cauchy convergence.    *)
+(*  (3) limit promotion: the Cauchy property plus                 *)
+(*      [cauchy_complete] yields a limit l, and                   *)
+(*      [sqrtf_fixed_point_correct] (Section 7) transports along  *)
+(*      [req] compatibility to l*l == a -- the functional square  *)
+(*      root closes.                                             *)
 (*                                                              *)
-(* 阻塞裁决：第 (2) 步的「残差非负/方幕保序」在本接口层不可构造——    *)
-(*   le zero (mult t t)（平方非负）不是接口定理：库内 GRPO *)
-(*   square_nonneg 同位先例保持显式假设位（UpReqDist 头注登记表第 6   *)
-(*   条），接口无 le↔Or 分解字段亦无 lt 三分（经典公理已移除，      *)
-(*   L173-176 自述）。两条消解路线留后续工作：               *)
-(*   (a) 假设位路线：节内立诚实 Hypothesis nsq_square_nonneg       *)
-(*       （le zero (mult t t)），Real 实例可消解；                  *)
-(*   (b) 具体层路线：real_abs 族（L13473 逐点 Qabs + 柯西）   *)
-(*       具体层证 |x|·|x| == x·x 且 abs ≥ 0，经实例化特化消解。     *)
-(* 本件已就位的段2 资产：sqrtf_fixed_point_correct（极限正确件，    *)
-(*   已完成）+ §5 残差方幕恒等式（压缩链代数核心，已完成）          *)
-(*   + §8 收敛链件（残差非负使用/平方下界/单调/一致下界/压缩比率     *)
-(*   恒等式——假设位诚实形，见 §8 头注修正补注）。                    *)
+(* Open point: the ingredient of step (2), the nonnegativity of   *)
+(*   the residual and the order preservation of the square, is    *)
+(*   not constructible at this interface layer:                   *)
+(*   le zero (mult t t) (nonnegativity of a square) is not an     *)
+(*   interface theorem: the same-position precedent [square_nonneg] *)
+(*   of the GRPO library keeps an explicit premise position       *)
+(*   (entry 6 of the UpReqDist header notes), the interface has   *)
+(*   no le/Or decomposition field and no trichotomy for [lt]      *)
+(*   (the classical axioms were removed, as that module records   *)
+(*   at lines 173-176).  Two resolution routes remain for later   *)
+(*   work:                                                       *)
+(*   (a) the premise route: state the section premise             *)
+(*       [nsq_square_nonneg] (le zero (mult t t)); the Real       *)
+(*       instance can discharge it;                              *)
+(*   (b) the concrete-layer route: the [real_abs] family          *)
+(*       (pointwise Qabs plus Cauchy) proves |x|*|x| == x*x       *)
+(*       and abs >= 0 at the concrete layer, discharged by        *)
+(*       specialization at instantiation.                        *)
+(* Part 2 assets already in place in this module:                 *)
+(*   [sqrtf_fixed_point_correct] (the limit correctness piece,    *)
+(*   complete) + the Section 5 residual square identity (the      *)
+(*   algebraic core of the contraction chain, complete)           *)
+(*   + the Section 8 convergence chain pieces (uses of residual   *)
+(*   nonnegativity, square lower bound, monotonicity, uniform     *)
+(*   lower bound, contraction ratio identity -- in explicit       *)
+(*   premise form; see the Section 8 note).                       *)
 (* ============================================================ *)
 
 (* ============================================================ *)
-(* §8 段2 收敛链（增量完成）——路线 (a) 诚实槽 + 压缩比率恒等式      *)
+(* Section 8. the part-2 convergence chain (assembled in stages): *)
+(*   the explicit premise of route (a) plus the contraction ratio *)
+(*   identity.                                                   *)
 (*                                                              *)
-(* 件清单：                                                       *)
-(*  - nsq_square_nonneg：诚实槽（路线 (a)，GRPO square_nonneg  *)
-(*    同位先例 UpReqDist 登记表 6；节内立槽泛化为引理显式前提位，      *)
-(*    Print Assumptions 仍 Closed 零公理面）；                      *)
-(*  - sqrtf_sq_ge_a：残差非负使用件（槽 + §5 恒等式 ⟹ g(y)^2 ≥ a，  *)
+(* Pieces:                                                        *)
+(*  - [nsq_square_nonneg]: the explicit section premise (route    *)
+(*    (a); same-position precedent [square_nonneg] of the GRPO    *)
+(*    library, entry 6 of the UpReqDist header notes); stated at  *)
+(*    section level and generalized into an explicit premise of   *)
+(*    the lemma; [Print Assumptions] stays Closed with zero axiom *)
+(*    face;                                                      *)
+(*  - [sqrtf_sq_ge_a]: uses of residual nonnegativity (premise +  *)
+(*    the Section 5 identity give g(y)^2 >= a);                  *)
 
-(*  - sqrtf_iterate_sq_ge：全迭代平方下界 z_{S n}^2 ≥ a；           *)
-(*  - sqrtf_inv_le_self：平方下界换倒数上界 a·(1/z) ≤ z；           *)
-(*  - sqrtf_step_contract：单步 le 压缩 g(y) ≤ y；                  *)
-(*  - sqrtf_iterate_mono_step / _from1：迭代自 z_1 起单调不增；      *)
-(*  - sqrtf_iterate_lower：一致下界 m0 := a·(1/z_1) ≤ z_n（n ≥ 1）；*)
-(*  - nsq_two_slack + nsq_slack_contraction：压缩比率恒等式          *)
-(*    2·g(y)·s(g(y)) == s(y)·s(y)（证明计划步 (1) 比率形式完成）。   *)
+(*  - [sqrtf_iterate_sq_ge]: the square lower bound z_{S n}^2 >= a *)
+(*    for every iterate;                                          *)
+(*  - [sqrtf_inv_le_self]: the square lower bound becomes the     *)
+(*    reciprocal upper bound a*(1/z) <= z;                        *)
+(*  - [sqrtf_step_contract]: one-step contraction in [le],        *)
+(*    g(y) <= y;                                                  *)
+(*  - [sqrtf_iterate_mono_step] / _from1: the iterates decrease   *)
+(*    monotonically from z_1 on;                                  *)
+(*  - [sqrtf_iterate_lower]: the uniform lower bound              *)
+(*    m0 := a*(1/z_1) <= z_n for all n >= 1;                      *)
+(*  - [nsq_two_slack] + [nsq_slack_contraction]: the contraction  *)
+(*    ratio identity 2*g(y)*s(g(y)) == s(y)*s(y) (the ratio form  *)
+(*    of plan step (1)).                                          *)
 (*                                                              *)
-(* 假设位裁决修正补注：plain 形 le zero (mult t t) 在 Real 层亦不可    *)
-(* 消解——RealEnhancedReal 的 le := real_le 为 Or (real_lt)          *)
-(* (real_eq) 编码（实例段），t_n^2 无一致正尾部时两支皆假      *)
-(* （t := 1/n 序列形反例）；接口 abs 族字段亦不敷用（|t|·|t| 与      *)
-(* t·t 无 req 桥：符号不可判定且接口无分解字段）。故该槽是收敛链     *)
-(* 的不可消去诚实前提位；路线 (b) 可行残形=具体层逐点重造（Q 层      *)
-(* Qsquare_nonneg 同位，L44850 real_square_nonneg_eps 即       *)
-(* Bishop eps 形同类件），留后续工作。                              *)
+(* Refinement of the premise analysis: the plain form             *)
+(*   le zero (mult t t) cannot be discharged at the Real layer    *)
+(*   either -- the le of RealEnhancedReal is the encoding         *)
+(*   Or (real_lt) (real_eq) (instance section), and both branches *)
+(*   fail for t_n^2 without a uniform positive tail (a t := 1/n   *)
+(*   style sequence is a counterexample); the abs family of the   *)
+(*   interface does not suffice either (there is no [req] bridge  *)
+(*   between |t|*|t| and t*t: the sign is undecidable and the     *)
+(*   interface has no decomposition field).  This premise is      *)
+(*   therefore an irreducible explicit premise of the convergence *)
+(*   chain; the viable remainder of route (b) is a pointwise      *)
+(*   rebuild at the concrete layer (same position as              *)
+(*   [Qsquare_nonneg] at the Q layer; [real_square_nonneg_eps]    *)
+(*   is a per-eps Bishop statement of the same family), left for  *)
+(*   later work.                                                  *)
 (*                                                              *)
-(* 尾程显式假设（精确余量）：Cauchy 证书全件 = 压缩比率恒等式（本节       *)
-(* 已完成）+「存在 K: |s(z_K)| ≤ m0」（取档步，需阿基米德同位槽）     *)
-(* + 几何尾和逐 eps 上界（metric 尾和三角迭代，metric_abs 桥槽）     *)
-(* 三段组装；余段留待后续。                                        *)
+(* Explicit premises of the tail stage (for the exact remainder): *)
+(*   the full Cauchy certificate assembles from three parts --    *)
+(*   the contraction ratio identity (complete in this section)    *)
+(*   + the statement "there is K with |s(z_K)| <= m0" (the        *)
+(*   rank-taking step, which needs an Archimedean same-position   *)
+(*   premise) + a per-eps upper bound for the geometric tail sum  *)
+(*   (triangle iteration on the metric tail sum, via a            *)
+(*   [metric_abs] bridge premise); the remaining stages are left  *)
+(*   for later work.                                              *)
 (* ============================================================ *)
 
-Hypothesis nsq_square_nonneg : forall t : R, le zero (mult t t).
+Hypothesis nsq_square_nonneg : forall t : R, real_le zero (mult t t).
 
-(* 残差非负使用件：s(y)^2 ≥ 0（槽）经 §5 恒等式 ⟹ g(y)^2 ≥ a。
-   le_plus_compat（槽注入 a 侧）+ req 运输（plus zero a ~ a、
-   g·g ~ s^2 + a）三项式组装。 *)
-Lemma sqrtf_sq_ge_a : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
-  le a (mult (sqrtf_step a y Ha Hy) (sqrtf_step a y Ha Hy)).
+(* uses of residual nonnegativity: s(y)^2 >= 0 (the section premise)
+   combined with the Section 5 identity gives g(y)^2 >= a.
+   Assembled from three transports: [le_plus_compat] injects the
+   premise on the a side, [req] compatibility carries
+   plus zero a ~ a and g*g ~ s^2 + a. *)
+Lemma sqrtf_sq_ge_a : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
+  real_le a (mult (sqrtf_step a y Ha Hy) (sqrtf_step a y Ha Hy)).
 Proof.
   intros a y Ha Hy.
   destruct (sqrtf_step_residual a y Ha Hy) as [s Hs].
@@ -714,10 +826,11 @@ Proof.
                           (nsq_square_nonneg s) (le_refl a))).
 Qed.
 
-(* 全迭代平方下界：z_{S n}^2 ≥ a（succ 展开 req 运输 + 上件） *)
-Lemma sqrtf_iterate_sq_ge : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
+(* square lower bound for every iterate: z_{S n}^2 >= a (transport
+   along the succ unfolding by [req] + the previous lemma) *)
+Lemma sqrtf_iterate_sq_ge : forall (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
                                   (n : nat),
-  le a (mult (sqrtf_newton a Ha x Hx (Datatypes.S n))
+  real_le a (mult (sqrtf_newton a Ha x Hx (Datatypes.S n))
              (sqrtf_newton a Ha x Hx (Datatypes.S n))).
 Proof.
   intros a Ha x Hx n.
@@ -741,10 +854,11 @@ Proof.
            (sqrtf_newton_pos a Ha x Hx n)).
 Qed.
 
-(* 平方下界换倒数上界：a ≤ z·z ⟹ a·(1/z) ≤ z
-   （左乘 1/z > 0 + inv_pos_correct 收尾：1/z·(z·z) ~ (1/z·z)·z ~ 1·z ~ z） *)
-Lemma sqrtf_inv_le_self : forall (a z : R) (Ha : lt zero a) (Hz : lt zero z),
-  le a (mult z z) -> le (mult a (inv_pos z Hz)) z.
+(* the square lower bound becomes a reciprocal upper bound:
+   a <= z*z gives a*(1/z) <= z.  Multiply by 1/z > 0 on the left and
+   finish with [inv_pos_correct]: 1/z*(z*z) ~ (1/z*z)*z ~ 1*z ~ z. *)
+Lemma sqrtf_inv_le_self : forall (a z : R) (Ha : real_lt zero a) (Hz : real_lt zero z),
+  real_le a (mult z z) -> real_le (mult a (inv_pos z Hz)) z.
 Proof.
   intros a z Ha Hz H.
   apply (le_trans (mult a (inv_pos z Hz))
@@ -772,10 +886,11 @@ Proof.
            (le_refl (mult (mult z z) (inv_pos z Hz)))).
 Qed.
 
-(* 单步 le 压缩：a ≤ y·y ⟹ g(y) ≤ y
-   （g(y) = half·(y + a/y) ≤ half·(y + y) == y，末步 nsq_tail） *)
-Lemma sqrtf_step_contract : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
-  le a (mult y y) -> le (sqrtf_step a y Ha Hy) y.
+(* one-step contraction in [le]: a <= y*y gives g(y) <= y.
+   Since g(y) = half*(y + a/y) <= half*(y + y) == y, the last step is
+   [nsq_tail]. *)
+Lemma sqrtf_step_contract : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
+  real_le a (mult y y) -> real_le (sqrtf_step a y Ha Hy) y.
 Proof.
   intros a y Ha Hy H.
   apply (le_trans (sqrtf_step a y Ha Hy)
@@ -804,10 +919,11 @@ Proof.
                (le_refl (mult nsq_half (plus y y)))).
 Qed.
 
-(* 迭代单调（单步）：z_{S (S n)} ≤ z_{S n}（使用 z_{S n}^2 ≥ a） *)
-Lemma sqrtf_iterate_mono_step : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
+(* monotonicity of the iterates, single step: z_{S (S n)} <= z_{S n}
+   (uses z_{S n}^2 >= a) *)
+Lemma sqrtf_iterate_mono_step : forall (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
                                        (n : nat),
-  le (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n)))
+  real_le (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n)))
      (sqrtf_newton a Ha x Hx (Datatypes.S n)).
 Proof.
   intros a Ha x Hx n.
@@ -826,10 +942,11 @@ Proof.
            (sqrtf_iterate_sq_ge a Ha x Hx n)).
 Qed.
 
-(* 迭代单调（自 z_1 起一致）：z_{S n} ≤ z_1（归纳 + 单步传递） *)
-Lemma sqrtf_iterate_mono_from1 : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
+(* monotonicity of the iterates, uniform from z_1 on: z_{S n} <= z_1
+   (induction plus the single-step lemma) *)
+Lemma sqrtf_iterate_mono_from1 : forall (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
                                         (n : nat),
-  le (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sqrtf_newton a Ha x Hx 1).
+  real_le (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sqrtf_newton a Ha x Hx 1).
 Proof.
   intros a Ha x Hx n. induction n as [| n IH].
   - exact (le_refl (sqrtf_newton a Ha x Hx 1)).
@@ -840,12 +957,13 @@ Proof.
     + exact IH.
 Qed.
 
-(* 一致下界：m0 := a·(1/z_1) ≤ z_n 对一切 n ≥ 1
-   （z_n ≤ z_1 ⟹ 1/z_1 ≤ 1/z_n（inv 反序）⟹ a/z_1 ≤ a/z_n ≤ z_n
-     （末步 = 平方下界换倒数上界）） *)
-Lemma sqrtf_iterate_lower : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x)
+(* uniform lower bound: m0 := a*(1/z_1) <= z_n for every n >= 1.
+   From z_n <= z_1 the reciprocal reverses the order, 1/z_1 <= 1/z_n,
+   so a/z_1 <= a/z_n <= z_n; the last step is the reciprocal form of
+   the square lower bound. *)
+Lemma sqrtf_iterate_lower : forall (a : R) (Ha : real_lt zero a) (x : R) (Hx : real_lt zero x)
                                    (n : nat),
-  le (mult a (inv_pos (sqrtf_newton a Ha x Hx 1)
+  real_le (mult a (inv_pos (sqrtf_newton a Ha x Hx 1)
                       (sqrtf_newton_pos a Ha x Hx 1)))
      (sqrtf_newton a Ha x Hx (Datatypes.S n)).
 Proof.
@@ -881,10 +999,11 @@ Proof.
              (sqrtf_iterate_sq_ge a Ha x Hx n)).
 Qed.
 
-(* 尾件：nsq_two·s(u) == u − a/u（2·half == one 的 slack 形直推，
-   2·(half·w) ~ (2·half)·w ~ 1·w ~ w，delta 使用 sqrtf_slack 定义形） *)
-Lemma nsq_two_slack : forall (a u : R) (Ha : lt zero a) (Hu : lt zero u),
-  req (mult nsq_two (sqrtf_slack a u Ha Hu))
+(* tail lemma: nsq_two * s(u) == u - a/u, a direct consequence of
+   two * half == one in slack form: 2*(half*w) ~ (2*half)*w ~ 1*w ~ w;
+   delta on [sqrtf_slack] exposes the definitional shape. *)
+Lemma nsq_two_slack : forall (a u : R) (Ha : real_lt zero a) (Hu : real_lt zero u),
+  real_eq (mult nsq_two (sqrtf_slack a u Ha Hu))
       (plus u (opp (mult a (inv_pos u Hu)))).
 Proof.
   intros a u Ha Hu.
@@ -911,10 +1030,12 @@ Proof.
     + exact (req_mult_one_l (plus u (opp (mult a (inv_pos u Hu))))).
 Qed.
 
-(* §5 恒等式的非 sigT 直述形（见证= sqrtf_slack 内联，供收敛链使用；
-   §5 原件的 req 链逐字副本） *)
-Lemma nsq_step_residual_req : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
-  req (mult (sqrtf_step a y Ha Hy) (sqrtf_step a y Ha Hy))
+(* the Section 5 identity stated directly without the [sigT] wrapper
+   (the witness, the [sqrtf_slack] term, is inlined; the lemma serves
+   the convergence chain, and its [req] chain mirrors that of the
+   Section 5 statement) *)
+Lemma nsq_step_residual_req : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
+  real_eq (mult (sqrtf_step a y Ha Hy) (sqrtf_step a y Ha Hy))
       (plus (mult (sqrtf_slack a y Ha Hy) (sqrtf_slack a y Ha Hy)) a).
 Proof.
   intros a y Ha Hy.
@@ -960,21 +1081,23 @@ Proof.
                        (plus_comm (mult (sqrtf_slack a y Ha Hy) (sqrtf_slack a y Ha Hy)) a)).
 Qed.
 
-(* 压缩比率恒等式（收敛链核心件，证明计划步 (1) 的比率形式）：
-   2·g(y)·s(g(y)) == s(y)·s(y)。
-   代数：2·u·s(u) == u·(u − a/u) == u·u + opp a（交叉项 u·(a/u) == a，
-   nsq_u_mult_y 换序使用）⟹ 2·u·s(u) + a == u·u == s(y)^2 + a
-   （§5 恒等式）⟹ 加 a 抵消（req_plus_cancel_l）。 *)
-Lemma nsq_slack_contraction : forall (a y : R) (Ha : lt zero a) (Hy : lt zero y),
-  req (mult (mult nsq_two (sqrtf_step a y Ha Hy))
+(* the contraction ratio identity (core piece of the convergence chain,
+   the ratio form of plan step (1)):
+   2*g(y)*s(g(y)) == s(y)*s(y).
+   Algebra: 2*u*s(u) == u*(u - a/u) == u*u + opp a (the cross term
+   u*(a/u) == a by a reordered [nsq_u_mult_y]), hence
+   2*u*s(u) + a == u*u == s(y)^2 + a by the Section 5 identity, and the
+   added a cancels on the left by [req_plus_cancel_l]. *)
+Lemma nsq_slack_contraction : forall (a y : R) (Ha : real_lt zero a) (Hy : real_lt zero y),
+  real_eq (mult (mult nsq_two (sqrtf_step a y Ha Hy))
             (sqrtf_slack a (sqrtf_step a y Ha Hy) Ha (sqrtf_step_pos a y Ha Hy)))
       (mult (sqrtf_slack a y Ha Hy) (sqrtf_slack a y Ha Hy)).
 Proof.
   intros a y Ha Hy.
   pose proof (nsq_step_residual_req a y Ha Hy) as Hres.
   set (Hu := sqrtf_step_pos a y Ha Hy) in *.
-  (* 支路 A：2·u·s_u == u·u + opp a *)
-  assert (HA : req (mult (mult nsq_two (sqrtf_step a y Ha Hy))
+  (* branch A: 2*u*s_u == u*u + opp a *)
+  assert (HA : real_eq (mult (mult nsq_two (sqrtf_step a y Ha Hy))
                          (sqrtf_slack a (sqrtf_step a y Ha Hy) Ha Hu))
                    (plus (mult (sqrtf_step a y Ha Hy) (sqrtf_step a y Ha Hy))
                          (opp a))).
@@ -1054,7 +1177,8 @@ Proof.
                                                        (mult_comm (sqrtf_step a y Ha Hy)
                                                                   (mult a (inv_pos (sqrtf_step a y Ha Hy) Hu)))
                                                        (nsq_u_mult_y a (sqrtf_step a y Ha Hy) Ha Hu))))) . }
-  (* 汇合：a + 2us == a + u·u == a + s(y)²（req_plus_cancel_l 抵消左侧 a） *)
+  (* confluence: a + 2us == a + u*u == a + s(y)^2; the left a cancels
+     by [req_plus_cancel_l] *)
   apply (req_plus_cancel_l a
            (mult (mult nsq_two (sqrtf_step a y Ha Hy))
                  (sqrtf_slack a (sqrtf_step a y Ha Hy) Ha Hu))
@@ -1104,8 +1228,9 @@ Qed.
 
 End SqrtF.
 
-(* （ToyR 增补·非原件改动）假设面闭合申报节：玩具面逐件申报，
-    全 Closed 为结论标识；基准对照件以同文申报节同法试编比对。 *)
+(* closedness audit section (appended after the section body): each
+    audited statement is declared individually, and [Closed under the
+    global context] on every line is the expected verdict. *)
 Print Assumptions nsq_two_pos.
 Print Assumptions nsq_half_pos.
 Print Assumptions nsq_half_two_correct.
@@ -1116,4 +1241,4 @@ Print Assumptions sqrtf_sqrt_self_init.
 Print Assumptions sqrtf_iterate_sq_ge.
 Print Assumptions sqrtf_inv_le_self.
 Print Assumptions sqrtf_step_contract.
-Print Assumptions sqrtf_iterate_mono_step.
+Print Assumptions sqrtf_iterate_mono_step.

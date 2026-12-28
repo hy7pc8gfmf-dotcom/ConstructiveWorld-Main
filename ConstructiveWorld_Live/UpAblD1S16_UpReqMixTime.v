@@ -1,33 +1,33 @@
-(* UpAblD1S16_UpReqMixTime.v —— 使命：本件形式化 UpReqAttnMixTime 余量 12 位语句的接口 *) (*   封装供给：对任意老层实接口实例 RI，恒可给出 12 位条件形之全部字段。        *)
-(* 依赖：CW_ConstructiveWorld_219——S01 老层接口 RealInterfaceEnhanced，及其     *) (*   StateSpace、SumOver、lt、le、one、one_pos、szero 等字段与常元；            *)
-(*   零 Require 源模块 UpReqAttnMixTime，字段序以源模块声明序为准。                 *) (* 对标：stdlib——恒等类型 Id 的依赖消去、Or 注入 inl、lt_le_iff 换向。          *)
-(* 构造性注记：载体为 Type 层归纳类型 uabd1s16_fmt_pack12；节内以 Context        *) (*   {RI : RealInterfaceEnhanced} 承载，出节即为全称条件形；零公理零承认，      *)
-(*   Print Assumptions 全 Closed；随树可提取。                                  *) (* 编译配方：Rocq 9.1 coqc 直调，cpu_guard 包裹，-o 输出临时目录，树内零写入。   *)
-(* 12 位语句（字段序＝源模块声明序）：                                            *) (*   接口三字段：SS : StateSpace RI，SO : SumOver RI SS（构造子显式参数）；      *)
-(*   数据九字段：enum（状态枚举）、enum_nonempty（枚举非空）、temp（温度）、     *) (*   temp_pos（温度为正）、Delta（步长）、Delta_pos（步长为正）、z（评分函数）、 *)
-(*   z_lb（评分下界：对任意 s s' : S，le (opp Delta) (z s s')）、z_ub（评分上界： *) (*   对任意 s s' : S，le (z s s') Delta）。                                      *)
-(* 数据供给（取单点态空间、单位温度与单位步长）：                               *) (*   enum            := cons szero nil（单点枚举，szero 为 StateSpace 字段）    *)
-(*   enum_nonempty   := 单点枚举构造元不交（独立引理 uabd1s16_fmt_enum_ne）      *) (*   temp / Delta    := one（接口幺元）                                         *)
-(*   temp_pos / Delta_pos := one_pos（幺元为正）                                *) (*   z               := 零函数（fun _ _ => zero）                               *)
-(*   z_lb            := le (opp one) zero，由 lt_zero_opp one one_pos 经        *) (*                      lt_le_iff 与 Or 注入 inl 推得                           *)
-(*   z_ub            := le zero one，由 one_pos 经 lt_le_iff 与 inl 推得        *) (* 一致性注记：供给取 Delta := one，故 z_lb/z_ub 的界 opp one 与 one 恰为        *)
-(*   opp Delta 与 Delta；零函数取值 zero 落于该界内由 one_pos 保证。             *)
-(* 形态注记：老层 RealInterfaceEnhanced 全树无具体实例——库内在册者为 Setoid     *)
-(*   姊妹类实例 RealEnhancedReal，且 Setoid→RI 反向转换不在册；故本件以 RI 全称  *)
-(*   条件形供给，不依赖任何具体实例，此即如实形态。                             *)
-(* 可达锚注明：uabd1s16_fmt_anchor_setoid 具名声明 Setoid 姊妹类实例的类型实存， *)
-(*   属可达面注明，非依赖模块。                                                   *)
-(* 出节全参形：uabd1s16_fmt_pack12_supplied_global 显式量化 RI，供下游按任意    *)
-(*   老层接口实例取用。                                                         *)
-(* 注：可达锚以限定名 RealInterfaceEnhancedMod.RealEnhancedReal 引用，          *)
-(*   避免其记录字段名与 S01 老层同名投影相互遮蔽（详见节首注记）。              *)
-(* 节内实例注记：Local Existing Instance RI_base 使节内类型类字段解析可用；     *)
-(*   出节后由全称条件形显式量化 RI，不依赖节内隐式实例机制。                    *)
-(* 应用面：MixTime 余量 12 位语句的下游模块可依本条件形逐位代入；               *)
-(*   数据九字段的具体值对任意 RI 实例一致，接口三字段由调用方给出。             *)
-(* 边界注记：本件不给出老层 RI 的具体实例构造；此类实例在库内的存在性与         *)
-(*   Setoid→RI 反向转换的可用性属上游命题，非本件供给面。                       *)
-(* 注：z_lb 与 z_ub 为逐点陈述（对任意 s s' : S），依赖模块逐点一致成立。          *)
+(* UpAblD1S16_UpReqMixTime.v -- data-supply pack for the MixTime residual      *)
+(*   12-slot statement, supplied as a conditional form over arbitrary RI.      *)
+(*                                                                             *)
+(* Mission. Formalize the interface face of the residual 12-slot statement of  *)
+(*   UpReqAttnMixTime as a Type-level inductive bundle uabd1s16_fmt_pack12:    *)
+(*   for every old-layer interface instance RI it carries the two interface    *)
+(*   slots SS : StateSpace RI and SO : SumOver RI SS plus the nine data slots  *)
+(*   in source-declaration field order -- enum, enum_nonempty, temp and Delta  *)
+(*   (both strictly positive), z, z_lb/z_ub (pointwise le (opp Delta) (z s s') *)
+(*   and le (z s s') Delta) -- and supplies every data slot for arbitrary RI.  *)
+(* Dependencies. Stdlib List; the declared Require face S01_BaseRing through   *)
+(*   S15_TailFEPUp, all in-tree; the statements consume the S01 old-layer      *)
+(*   RealInterfaceEnhanced and its StateSpace/SumOver/lt/le/zero/opp/one/      *)
+(*   one_pos/szero projections plus lt_zero_opp/lt_le_iff; no Require of the   *)
+(*   source module UpReqAttnMixTime and no import of RealInterfaceEnhancedMod  *)
+(*   (its field names lt/le/zero/opp would shadow the same-name S01            *)
+(*   projections); the reachability anchor cites the Setoid sister-class       *)
+(*   instance as RealInterfaceEnhancedMod.RealEnhancedReal.                    *)
+(* References. The pack mirrors the standard single-point data-supply form:    *)
+(*   enum := cons szero nil, temp := Delta := one, z := the zero function;     *)
+(*   the bounds opp one <= zero <= one follow from one_pos via lt_zero_opp     *)
+(*   and lt_le_iff composed with the Or injection inl.                         *)
+(* Constructivity. The carrier is the Type-level inductive uabd1s16_fmt_pack12;*)
+(*   statements ride Context {RI : RealInterfaceEnhanced} with Local Existing  *)
+(*   Instance RI_base and exit after End as universal conditional forms in RI. *)
+(*   The assumption face is empty: Print Assumptions reports Closed under the  *)
+(*   global context for all four stations. No concrete RI instance exists      *)
+(*   in-tree (only the Setoid sister class), so the conditional form is honest.*)
+(* Build. rocq c -native-compiler no -q -Q . "" UpAblD1S16_UpReqMixTime.v      *)
+(*   (every compile wrapped by the thermal-guard protocol of the CI).          *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -45,12 +45,21 @@ Require Import S12_B5RecycleSF.
 Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
-(* 注记：本件不导入 RealInterfaceEnhancedMod——其字段名（lt/le/zero/opp 等） *)
-(*   会遮蔽 S01 老层同名投影，裸名必须落 S01 老层面；                       *)
-(*   可达锚注明件以限定名引用。 *)
+(* Note: RealInterfaceEnhancedMod is deliberately not imported -- its field    *)
+(*   names (lt/le/zero/opp) would shadow the same-name S01 old-layer           *)
+(*   projections, and bare names in this file must resolve to the S01          *)
+(*   old-layer face; the reachability anchor cites the module by qualified     *)
+(*   name (see the note at the anchor below).                                  *)
 
-(* ============ §1 12 位语句的接口封装条件形（节内 Context，出节全称） ============ *)
-(* 字段序＝源模块声明序：SS/SO 接口字段为构造子显式参数；数据九字段逐一对应。 *)
+(* ======= Section 1: interface conditional form of the 12-slot statement ======= *)
+(* (carried by the section Context, universal form after End)                    *)
+(* Field order = source-declaration order: SS/SO are explicit constructor        *)
+(*   parameters; the nine data slots correspond one-to-one. z_lb and z_ub are    *)
+(*   pointwise statements (for all s s' : S), matching the pointwise obligations *)
+(*   of the source module. Section instance note: Local Existing Instance        *)
+(*   RI_base makes the type-class projections available inside the section;      *)
+(*   after End the exit face quantifies RI explicitly, with no reliance on the   *)
+(*   section-local implicit-instance mechanism.                                  *)
 
 Section UabD1S16Fmt.
 
@@ -71,25 +80,27 @@ Inductive uabd1s16_fmt_pack12 : Type :=
               (forall s s' : S, le (z s s') Delta) ->
               uabd1s16_fmt_pack12.
 
-(* ---- 枚举非空供给（独立引理：单点枚举构造元不交） ---- *)
-(* 注记：S01 幺等 Id 非原始等号，discriminate 不识别； *)
-(*   以依赖消去闭合——指标 nil 给空型、cons 给单型，id_refl 分支落单型。   *)
+(* ---- Enumeration nonemptiness supply (independent lemma: the constructors   *)
+(*   of the single-point enumeration are disjoint).                            ---- *)
+(* Note: the S01 unit equality Id is not the primitive equality, so                *)
+(*   discriminate does not recognize it; the proof transports H along the          *)
+(*   type-constant classifier nil => zero / cons => one (the S01 old-layer R)      *)
+(*   by id_cong and closes by one_neq_zero.                                        *)
 
 Lemma uabd1s16_fmt_enum_ne :
   forall SS : StateSpace RI, Not (Id (cons szero nil) nil).
 Proof.
   intros SS H.
-  exact (match H in Id _ y
-         return (match y return Set with
-                 | nil => Empty_set
-                 | cons _ _ => unit
-                 end)
-         with
-         | id_refl => tt
-         end).
+  exact (one_neq_zero
+          (id_cong (fun l : list S =>
+                      match l return R with
+                      | nil => zero
+                      | cons _ _ => one
+                      end) H)).
 Qed.
 
-(* ---- 供给定理：对任意老层接口实例给出数据九字段 ---- *)
+(* ---- Supply theorem: give the nine data fields for any old-layer interface  *)
+(*   instance.                                                                 ---- *)
 
 Theorem uabd1s16_fmt_pack12_supplied :
   forall (SS : StateSpace RI) (SO : SumOver RI SS), uabd1s16_fmt_pack12.
@@ -108,15 +119,26 @@ Qed.
 
 End UabD1S16Fmt.
 
-(* ============ §2 可达锚注明（具名类型声明，非依赖模块） ============ *)
-(* RealEnhancedReal＝Setoid 姊妹类（req 载体层）在库具体实例的类型实存声明；      *)
-(* Setoid→RI 反向转换库内不在册，老层 RI 具体实例仍为零——本件条件形即如实形态。  *)
+(* ======= Section 2: reachability anchor (named type-existence statement, ======= *)
+(*   non-dependency module). RealEnhancedReal declares the type existence of the    *)
+(*   concrete in-tree instance of the Setoid sister class (the req carrier layer);  *)
+(*   no Setoid-to-RI backward conversion is registered in-tree and concrete         *)
+(*   old-layer RI instances remain at zero, so the conditional form of this file    *)
+(*   is the honest shape. Boundary note: this file does not construct a concrete    *)
+(*   old-layer RI instance; the in-tree existence of such instances and the         *)
+(*   availability of a Setoid-to-RI backward conversion are upstream matters,       *)
+(*   outside this supply face.                                                      *)
 
 Definition uabd1s16_fmt_anchor_setoid := RealInterfaceEnhancedMod.RealEnhancedReal.
 
 Check uabd1s16_fmt_anchor_setoid.
 
-(* ============ §3 出节全参形 ============ *)
+(* ======= Section 3: post-End fully quantified form ======= *)
+(* The global form explicitly quantifies RI, so downstream modules can take the  *)
+(*   pack at any old-layer interface instance. Application face: downstream      *)
+(*   modules of the MixTime residual 12-slot statement substitute slot by slot;  *)
+(*   the nine data values are uniform over every RI instance, and the interface  *)
+(*   trio is supplied by the caller.                                             *)
 
 Theorem uabd1s16_fmt_pack12_supplied_global :
   forall (RI : RealInterfaceEnhanced) (SS : StateSpace RI) (SO : SumOver RI SS),
@@ -126,7 +148,7 @@ Proof.
   exact (uabd1s16_fmt_pack12_supplied (RI := RI) SS SO).
 Qed.
 
-(* ============ §4 假设面审计 ============ *)
+(* ======= Section 4: assumption-face audit ======= *)
 
 Print Assumptions uabd1s16_fmt_pack12_supplied.
 Print Assumptions uabd1s16_fmt_pack12_supplied_global.

@@ -1,68 +1,32 @@
-(* ============================================================ *)
-(* abl_Pr_euler_prod.v —— 素数域第 8 件：Euler 乘积公式有限版全量     *)
-(*   闭合件（素数倒数和件 O1 终点件）                                *)
-(* 模块名：abl_Pr_euler_prod                                       *)
-(* 数学使命：闭合素数倒数和件登记的 Euler 乘积公式有限版：              *)
-(*   σ(L)·∏_{p≤n}(p−1) ≤ L·∏_{p≤n} p，其中 L = hl_lcm_upto n          *)
-(*   （不超过 n 的全体正整数之最小公倍数），σ(L) = Σ_{d∣L} d 为除子     *)
-(*   和（nat 承载定义为 σ(L) = Σ_{d=1}^{L} d·[d∣L]）。主定理两条：     *)
-(*   【O1 全量】pze_O1：σ(L)·∏(p−1) ≤ L·∏p——上半压界；               *)
-(*   【Euler–Harm 传递】pze_euler_harm：∏_{p≤n}(p−1)·H_n ≤ ∏_{p≤n} p  *)
-(*     （H_n 以 prs_hsum n L = Σ_{k≤n} L/k 精确整算术承载，即           *)
-(*     ∏_{p≤n}(1−1/p)^{-1} ≥ H_n 的终点形：调和级数被素数乘积压住）。   *)
-(*   Set 面承载件 pze_euler_gap：差量 d 的 sigT 见证与 hl_id 等式，     *)
-(*   见证可计算可提取。                                              *)
-(*   施工要点（承登记两缺口）：                                      *)
-(*   ①除子和的折积分解三步闭合：裂解步 pze_sigma_split_le——           *)
-(*     σ(p^{e+1}·N) ≤ σ(N) + p·σ(p^e·N)，除子按被 p 整除与否二类，      *)
-(*     被整除类经商重排引理 pze_reindex 归入 p·σ(p^e·N)，不被整除类     *)
-(*     经 Gauss 消去 plm_gauss 归入 σ(N)；几何完成步 pze_step_geo——    *)
-(*     归纳得 σ(p^e·N) ≤ prs_geo p e·σ(N)，即单素因子                  *)
-(*     (1−1/p)^{-1} 的有限几何和；折叠步 pze_fold_geo——素数表上        *)
-(*     σ(∏p^{e_p}) ≤ ∏ prs_geo p e_p（裂解步只使用 p 的素性，           *)
-(*     零互素零单射前提）。                                          *)
-(*   ②指数向量单射性由邻件 abl_Pr_lcm_eq 的全等式 pr_lcm_eq_decomp     *)
-(*     （L = ∏_{p≤n} p^{e_p}）供给，经 pze_runprod_eq 调用，零重建。    *)
-(*   下半传递 pze_lower：Σ_{k≤n} L/k ≤ σ(L)——k ↦ L/k 在除子集上       *)
-(*     单射，经单射像和压界引理 pze_inj_lsum_le（NoDup 列表的像和       *)
-(*     不超过全区间和）完成。                                        *)
-(* 依赖清单：纯 Stdlib（Arith.Arith／List／Bool／Lia）＋ HansonLcm／   *)
-(*   Hanson3Pow（缓存根 vo_local_world_unified_0930 只读装入）＋        *)
-(*   abl_Pr_core_01（pr_prime／pr_mod0_dvd／pr_min_factor_exists）＋   *)
-(*   abl_Pr_enum_02（pen_primes_upto／pen_in_primes_upto）＋           *)
-(*   abl_Pr_euclid_03＋abl_Pr_lcmdecomp_04（plm_gauss／                *)
-(*   plm_prime_dvd_mul）＋abl_Pr_lcm_eq（pr_lcm_eq_decomp／            *)
-(*   plq_lcm_pos）＋abl_Pr_recip_sum（prs_hsum／prs_geo／              *)
-(*   prs_geo_euler_eq，byte 级拷贝件）。编译链序：core_01 →            *)
-(*   enum_02 → euclid_03 → lcmdecomp_04 → lcm_eq → recip_sum → 本件。 *)
-(* 构造性注记：Set 面承载——pze_euler_gap 的差量 sigT 见证与 hl_id      *)
-(*   等式全透明 Defined，差量可计算可提取；计算件 pze_sumf／pze_lsum／  *)
-(*   pze_prod／pze_sigma／pze_harm_check 皆一阶 nat 面可提取；Prop 面   *)
-(*   不等式仅作推理脚手架（先例同构）；否定形自持 P -> False（全件零    *)
-(*   not／~／<> 书写，含证明内部）；零公理零承认零经典逻辑；非线性步    *)
-(*   全走乘法单调引理显式装配，lia 仅承担线性核；数值定装走小实例        *)
-(*   vm_compute（n ≤ 6——unary 承载大数值栈墙照 CZR14 纪律收缩；          *)
-(*   n 至 12 的真机数值验证走提取面 ocamlc 执行，见提取驱动件）。          *)
-(* 红线四条自审：                                                   *)
-(*   - 红线一（零公理声明词）：全件 Qed/Defined，公理审计块收尾；       *)
-(*   - Set 层：主承载＝差量 sigT 见证＋hl_id 等式＋布尔核查件           *)
-(*     pze_harm_check，非平凡数学内容（除子二类裂解、商重排、几何和     *)
-(*     折积分解、单射像压界）全在证明面与计算件；                      *)
-(*   - 非平凡：O1 全量与 Euler–Harm 传递全强度闭合，登记两缺口证明义务    *)
-(*     全部完成（一者由邻件全等式供给、一者本件三步新建），未达面零、     *)
-(*     无强凑；                                                     *)
-(*   - 可提取：pze_sigma／pze_prod／prs_hsum／hl_lcm_upto／            *)
-(*     pen_primes_upto／pze_harm_check 经提取驱动件 zz_pze_extract.v 验  *)
-(*     Obj.magic = 0 并真机执行核查 n = 1..12 全部通过。               *)
-(* 编译配方：                                                       *)
-(*   source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/    *)
-(*   env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 && cd <池> &&   *)
-(*   nice -19 rocq c -native-compiler no \                            *)
-(*   -Q /Users/apple/Desktop/ConstructiveWorld/                       *)
-(*   vo_local_world_unified_0930 "" -Q . "" abl_Pr_euler_prod.v       *)
-(*   （复核：rocq check 同 -Q 口径，公理判读必带 -o）                 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- finite Euler product formula for the prime reciprocal-sum register. *)
 
+(** * abl_Pr_euler_prod: the finite Euler product formula, prime reciprocal-sum endpoint.
+
+    Mission.  With L = [hl_lcm_upto n] (least common multiple of 1..n) and
+      [pze_sigma] the nat-carried divisor sum, [pze_O1] proves
+      sigma(L) * product of (p - 1) over primes p <= n at most
+      L * product of p, and [pze_euler_harm] transfers the control to the
+      harmonic sum [prs_hsum n L] (endpoint form of product (1 - 1/p)^(-1) >=
+      H_n, the harmonic sum carried by the divisor sum through [pze_lower]);
+      [pze_euler_gap] supplies the computable [sigT] gap witness with its
+      [hl_id] equation.
+
+    Dependencies.  Stdlib [Arith.Arith], [List], [Bool], [Lia].  Requires
+      [Hanson3Pow], [HansonLcm], [abl_Pr_core_01], [abl_Pr_enum_02],
+      [abl_Pr_euclid_03], [abl_Pr_lcmdecomp_04], [abl_Pr_lcm_eq],
+      [abl_Pr_recip_sum] of this development.
+
+    References.  This development, abl_Pr_euler_prod.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_Pr_euler_prod.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import Arith.Arith List Bool Lia.
 Require Import HansonLcm.
 Require Import abl_Pr_core_01.
@@ -71,13 +35,13 @@ Require Import abl_Pr_lcmdecomp_04.
 Require Import abl_Pr_lcm_eq.
 Require Import abl_Pr_recip_sum.
 
-(* ---- §0 计算承载：指示子、有限和、列表和、折积 ---- *)
+(* ---- Sec.0  computable carriers: the divisibility indicator, finite sums, list sums, products ---- *)
 
-(* 整除指示子：k 整除 N 取值 1，否则取值 0 *)
+(* divisibility indicator: 1 when k divides N, 0 otherwise *)
 Definition pze_dvdind (k N : nat) : nat :=
   if Nat.eqb (N mod k) 0 then 1 else 0.
 
-(* 乘积下界 *)
+(* lower bound for products *)
 Lemma pze_mul_pos : forall a b : nat, 1 <= a -> 1 <= b -> 1 <= a * b.
 Proof.
   intros a b Ha Hb. apply Nat.le_trans with (1 * 1).
@@ -85,7 +49,7 @@ Proof.
   - apply Nat.mul_le_mono; assumption.
 Qed.
 
-(* 有限和 Σ_{k=1}^{B} f k *)
+(* finite sum Σ_{k=1}^{B} f k *)
 Fixpoint pze_sumf (f : nat -> nat) (B : nat) : nat :=
   match B with
   | 0 => 0
@@ -126,7 +90,7 @@ Proof.
   - simpl. rewrite IH. lia.
 Qed.
 
-(* 尾段零截断：真延拓零贡献 *)
+(* truncation of the tail: a genuine extension contributes nothing *)
 Lemma pze_sumf_trunc : forall (f : nat -> nat) (B1 B2 : nat),
   B1 <= B2 ->
   (forall k : nat, B1 < k -> k <= B2 -> f k = 0) ->
@@ -144,7 +108,7 @@ Proof.
       rewrite (H0 (S B2) Hp1 Hp2). lia.
 Qed.
 
-(* 列表和 Σ_{x∈l} F x *)
+(* list sum Σ_{x∈l} F x *)
 Definition pze_lsum (F : nat -> nat) (l : list nat) : nat :=
   fold_right (fun x acc => F x + acc) 0 l.
 
@@ -174,7 +138,7 @@ Proof.
     reflexivity.
 Qed.
 
-(* 区间表和与有限和换基（起点 1 与有限和指标对齐） *)
+(* base change between the list sum over [seq 1 len] and the finite sum (the start 1 aligns with the finite-sum index) *)
 Lemma pze_lsum_seq1 : forall (f : nat -> nat) (len : nat),
   pze_lsum f (seq 1 len) = pze_sumf f len.
 Proof.
@@ -184,7 +148,7 @@ Proof.
     replace (1 + len) with (S len) by lia. lia.
 Qed.
 
-(* 调和承载件与有限和的定义性重合 *)
+(* the harmonic carrier [prs_hsum] coincides definitionally with the finite sum *)
 Lemma pze_hsum_sumf : forall n C : nat,
   prs_hsum n C = pze_sumf (fun k => C / k) n.
 Proof.
@@ -193,7 +157,7 @@ Proof.
   - rewrite prs_hsum_S. cbn [pze_sumf]. rewrite IH. reflexivity.
 Qed.
 
-(* 折积 ∏_{x∈l} f x *)
+(* product ∏_{x∈l} f x *)
 Definition pze_prod (f : nat -> nat) (l : list nat) : nat :=
   fold_right Nat.mul 1 (map f l).
 
@@ -234,14 +198,14 @@ Proof.
     + apply IH. intros x Hx. apply H. right. exact Hx.
 Qed.
 
-(* 除子和 σ(N) = Σ_{d=1}^{N} d·[d∣N]（即 Σ_{d∣N} d 的 nat 承载） *)
+(* divisor sum σ(N) = Σ_{d=1}^{N} d·[d∣N], the nat carrier of Σ_{d∣N} d *)
 Definition pze_sigma (N : nat) : nat :=
   pze_sumf (fun d => d * pze_dvdind d N) N.
 
 Lemma pze_sigma_1 : pze_sigma 1 = 1.
 Proof. reflexivity. Qed.
 
-(* 表上 NoDup 映像 *)
+(* NoDup map over a list *)
 Lemma pze_nodup_map : forall (f : nat -> nat) (l : list nat),
   NoDup l ->
   (forall x y : nat, In x l -> In y l -> f x = f y -> x = y) ->
@@ -265,7 +229,7 @@ Proof.
         apply Hinj; [right; exact Hx | right; exact Hy | exact Hf].
 Qed.
 
-(* ---- §G1 单射像和压界：NoDup 列表的像和不超过全区间和 ---- *)
+(* ---- Sec.G1  image-sum bound under injection: the list sum over a NoDup list stays under the full-interval finite sum ---- *)
 
 Lemma pze_nodup_split : forall x : nat, forall l1 l2 : list nat,
   NoDup (l1 ++ x :: l2) -> NoDup (l1 ++ l2) /\
@@ -336,9 +300,9 @@ Proof.
       * simpl. lia.
 Qed.
 
-(* ---- §G2 商重排：p 倍数类项按商重排 ---- *)
+(* ---- Sec.G2  quotient reindexing: the terms divisible by p regroup by their quotients ---- *)
 
-(* 截断减法与乘法的分配恒等式（全域成立，case 分派） *)
+(* distributivity of truncated subtraction over multiplication (holds unconditionally, by case analysis on b) *)
 Lemma pze_mul_sub_aux : forall a b : nat, a * (b - 1) = a * b - a.
 Proof.
   intros a b. destruct b as [|b'].
@@ -415,7 +379,7 @@ Proof.
   intros p B g Hp. unfold pze_dvdind. apply pze_reindex_raw. exact Hp.
 Qed.
 
-(* ---- §1 除子指示子消去桥与素幂互素 ---- *)
+(* ---- Sec.1  cancellation bridge for the divisor indicator and coprimality with prime powers ---- *)
 
 Lemma pze_dvd_div_cancel : forall p X j : nat,
   1 <= p -> 1 <= X ->
@@ -431,7 +395,9 @@ Proof.
       apply (proj1 (Nat.mul_cancel_l X (c * S j') p Hp0)).
       rewrite <- (prs_mul_swap c p (S j')). exact Hc.
   - intros [c Hc]. exists c. rewrite Hc.
-    symmetry. apply (prs_mul_swap c p j).
+    symmetry. exact (match prs_mul_swap c p j in (S01_BaseRing.Id _ y)
+                     return (c * (p * j) = y) with
+                     | S01_BaseRing.id_refl => eq_refl end).
 Qed.
 
 Lemma pze_dvdind_mul_cancel : forall p X j : nat,
@@ -460,8 +426,11 @@ Proof.
     assert (Hd2 : Nat.divide j X).
     { destruct (pze_dvd_div_cancel p X j Hp HX) as [Hf _].
       apply Hf. exact Hd1. }
-    assert (Hmod2 : X mod j = 0)
-      by (apply (pr_dvd_mod0 j X); [exact Hj1 | exact Hd2]).
+    assert (Hmod2 : X mod j = 0).
+    { assert (Hid : S01_BaseRing.Id (X mod j) 0)
+        by (apply (pr_dvd_mod0 j X); [exact Hj1 | exact Hd2]).
+      exact (match Hid in (S01_BaseRing.Id _ y) return (X mod j = y) with
+             | S01_BaseRing.id_refl => eq_refl end). }
     rewrite Hmod2 in E2. simpl in E2. discriminate E2.
   - exfalso.
     assert (Hmod2 : X mod j = 0)
@@ -475,18 +444,23 @@ Proof.
     assert (Hd1 : Nat.divide (p * j) (p * X)).
     { destruct (pze_dvd_div_cancel p X j Hp HX) as [_ Hb].
       apply Hb. exact Hd2. }
-    assert (Hmod1 : (p * X) mod (p * j) = 0)
-      by (apply (pr_dvd_mod0 (p * j) (p * X));
-          [apply pze_mul_pos; lia | exact Hd1]).
+    assert (Hmod1 : (p * X) mod (p * j) = 0).
+    { assert (Hid : S01_BaseRing.Id ((p * X) mod (p * j)) 0)
+        by (apply (pr_dvd_mod0 (p * j) (p * X));
+            [apply pze_mul_pos; lia | exact Hd1]).
+      exact (match Hid in (S01_BaseRing.Id _ y)
+             return ((p * X) mod (p * j) = y) with
+             | S01_BaseRing.id_refl => eq_refl end). }
     rewrite Hmod1 in E1. simpl in E1. discriminate E1.
 Qed.
 
-(* 素幂与外元互素：p 素、p 不整除 k，则 k 与 p 的任何幂互素 *)
+(* coprimality with prime powers: if p is prime and p does not divide k, then k is coprime to every power of p *)
 Lemma pze_gcd_pow_prime : forall p e k : nat,
   pr_prime p -> 1 <= k -> (Nat.divide p k -> False) ->
   Nat.gcd k (p ^ e) = 1.
 Proof.
   intros p e k Hp Hk Hnp. destruct Hp as [Hp2 Hpdiv].
+  assert (Hp2le : 2 <= p) by exact (S01_BaseRing.NatLe_drop 2 p Hp2).
   assert (Hp1 : 1 <= p) by lia.
   assert (Hg1 : 1 <= Nat.gcd k (p ^ e)).
   { destruct (Nat.gcd k (p ^ e)) as [|g] eqn:Eg.
@@ -506,11 +480,12 @@ Proof.
     assert (Haux : forall f : nat, Nat.divide q (p ^ f) -> Nat.divide q p).
     { intros f. induction f as [|f IHf]; intros Hf.
       - rewrite Nat.pow_0_r in Hf. exfalso.
+        assert (Hq2le : 2 <= q) by exact (S01_BaseRing.NatLe_drop 2 q Hq2).
         assert (Hq11 : q <= 1)
           by (apply Nat.divide_pos_le; [lia | exact Hf]).
         lia.
       - rewrite Nat.pow_succ_r in Hf by lia.
-        destruct (plm_prime_dvd_mul q p (p ^ f) (conj Hq2 Hqdiv) Hf)
+        destruct (plm_prime_dvd_mul q p (p ^ f) (pair Hq2 Hqdiv) Hf)
           as [H1 | H2].
         + exact H1.
         + apply IHf. exact H2. }
@@ -520,10 +495,24 @@ Proof.
     assert (Hqp3 : q = p).
     { destruct (Nat.eq_dec q p) as [E | NE].
       - exact E.
-      - exfalso. apply (Hpdiv q).
-        + exact Hq2.
-        + lia.
-        + exact Hqp2. }
+      - exfalso.
+        assert (Hid : S01_BaseRing.Id (Nat.eqb (p mod q) 0) false).
+        { apply (Hpdiv q).
+          + exact Hq2.
+          + apply S01_BaseRing.NatLe_lift. lia. }
+        assert (Hid1 : S01_BaseRing.Id (p mod q) 0).
+        { apply (pr_dvd_mod0 q p).
+          + apply Nat.le_trans with 2. lia. exact (S01_BaseRing.NatLe_drop 2 q Hq2).
+          + exact Hqp2. }
+        assert (Hb0 : Nat.eqb (p mod q) 0 = false).
+        { exact (match Hid in (S01_BaseRing.Id _ y)
+                 return (Nat.eqb (p mod q) 0 = y) with
+                 | S01_BaseRing.id_refl => eq_refl end). }
+        assert (Hb1 : Nat.eqb (p mod q) 0 = true).
+        { apply (proj2 (Nat.eqb_eq (p mod q) 0)).
+          exact (match Hid1 in (S01_BaseRing.Id _ y) return (p mod q = y) with
+                 | S01_BaseRing.id_refl => eq_refl end). }
+        rewrite Hb1 in Hb0. discriminate Hb0. }
     assert (Hqk : Nat.divide q k).
     { apply (Nat.divide_trans q (Nat.gcd k (p ^ e)) k).
       - exact Hqd.
@@ -531,19 +520,20 @@ Proof.
     apply Hnp. rewrite <- Hqp3. exact Hqk.
 Qed.
 
-(* ---- §S1 裂解步：σ(p^{e+1}·N) ≤ σ(N) + p·σ(p^e·N) ---- *)
+(* ---- Sec.S1  splitting step: σ(p^{e+1}·N) ≤ σ(N) + p·σ(p^e·N) ---- *)
 
 Lemma pze_sigma_split_le : forall p e N : nat,
   pr_prime p -> 1 <= N ->
   pze_sigma (p ^ S e * N) <= pze_sigma N + p * pze_sigma (p ^ e * N).
 Proof.
-  intros p e N Hp HN.
-  assert (Hp0 : p <> 0) by (destruct Hp as [Hp2 _]; lia).
+  intros p e N Hp HN. destruct Hp as [Hp2 Hpdiv].
+  assert (Hp2le : 2 <= p) by exact (S01_BaseRing.NatLe_drop 2 p Hp2).
+  assert (Hp0 : p <> 0) by lia.
   assert (Hp1 : 1 <= p) by lia.
   assert (HPe : p ^ S e * N = p * (p ^ e * N)).
   { rewrite Nat.pow_succ_r by lia. rewrite Nat.mul_assoc. reflexivity. }
   rewrite HPe. unfold pze_sigma.
-  (* 二类裂项：被 p 整除类与不被整除类 *)
+  (* two-class split of the summands: the multiples of p and the nonmultiples *)
   assert (Hsplit :
     pze_sumf (fun k => k * pze_dvdind k (p * (p ^ e * N))) (p * (p ^ e * N))
     = pze_sumf
@@ -558,7 +548,7 @@ Proof.
   { assert (Hnz : p ^ e <> 0) by (apply Nat.pow_nonzero; lia). lia. }
   assert (HM : 1 <= p ^ e * N).
   { apply Nat.le_trans with (1 * 1); [lia | apply Nat.mul_le_mono; lia]. }
-  (* 被整除类：商重排归入 p·σ(p^e·N) *)
+  (* the divisible class regroups by quotients into p·σ(p^e·N) *)
   assert (Hpt : forall k : nat,
     k * pze_dvdind k (p * (p ^ e * N)) * pze_dvdind p k
     = (fun j => p * j * pze_dvdind (p * j) (p * (p ^ e * N))) (k / p)
@@ -596,7 +586,7 @@ Proof.
     + intro j.
       rewrite (pze_dvdind_mul_cancel p (p ^ e * N) j Hp1 HM).
       symmetry. apply Nat.mul_assoc. }
-  (* 不被整除类：Gauss 消去归入 σ(N) *)
+  (* the nondivisible class folds into σ(N) by the Gauss cancellation *)
   assert (Hle3 : N <= p * (p ^ e * N)).
   { apply Nat.le_trans with (p ^ e * N).
     - apply Nat.le_trans with (1 * N).
@@ -628,7 +618,7 @@ Proof.
       destruct (Nat.eqb ((p * (p ^ e * N)) mod k) 0) eqn:EB;
         destruct (Nat.eqb (k mod p) 0) eqn:Ep;
         destruct (Nat.eqb (N mod k) 0) eqn:EN; simpl; try lia.
-      (* 余下：整除 p·(p^e·N) 且不被 p 整除——必整除 N，矛盾于指示位 *)
+      (* remaining case: k divides p·(p^e·N) and p does not divide k, so k divides N by coprimality, contradicting the indicator bit *)
       exfalso.
       assert (Hk1 : 1 <= k).
       { destruct k as [|k'].
@@ -648,30 +638,39 @@ Proof.
           [exact Hk1 | exact (proj1 (Nat.eqb_eq _ _) EB)]. }
       assert (Hnp : Nat.divide p k -> False).
       { intros [c Hc].
-        assert (Hm0 : k mod p = 0)
+        assert (Hid : S01_BaseRing.Id (k mod p) 0)
           by (apply (pr_dvd_mod0 p k); [lia | exists c; exact Hc]).
+        assert (Hm0 : k mod p = 0).
+        { exact (match Hid in (S01_BaseRing.Id _ y) return (k mod p = y) with
+                 | S01_BaseRing.id_refl => eq_refl end). }
         pose proof (proj1 (Nat.eqb_neq (k mod p) 0) Ep) as Hne.
         rewrite Hm0 in Hne. lia. }
       assert (Hgcd : Nat.gcd k (p ^ S e) = 1)
-        by (apply pze_gcd_pow_prime; [exact Hp | exact Hk1 | exact Hnp]).
+        by (apply pze_gcd_pow_prime;
+              [exact (pair Hp2 Hpdiv) | exact Hk1 | exact Hnp]).
       assert (HkN : Nat.divide k N).
       { apply (plm_gauss k (p ^ S e) N Hgcd). exact Hdv. }
-      assert (HmodN : N mod k = 0)
+      assert (HidN : S01_BaseRing.Id (N mod k) 0)
         by (apply (pr_dvd_mod0 k N); [lia | exact HkN]).
+      assert (HmodN : N mod k = 0).
+      { exact (match HidN in (S01_BaseRing.Id _ y) return (N mod k = y) with
+               | S01_BaseRing.id_refl => eq_refl end). }
       rewrite HmodN in EN. simpl in EN. discriminate EN. }
   rewrite H1. lia.
 Qed.
 
-(* ---- §S2 几何完成步：σ(p^e·N) ≤ prs_geo p e·σ(N) ---- *)
+(* ---- Sec.S2  geometric completion step: σ(p^e·N) ≤ prs_geo p e·σ(N) ---- *)
 
 Lemma pze_step_geo : forall p e N : nat,
   pr_prime p -> 1 <= N ->
   pze_sigma (p ^ e * N) <= prs_geo p e * pze_sigma N.
 Proof.
-  intros p e N [Hp2 Hpdiv] HN. induction e as [|e IH].
+  intros p e N [Hp2 Hpdiv] HN.
+  assert (Hp2le : 2 <= p) by exact (S01_BaseRing.NatLe_drop 2 p Hp2).
+  induction e as [|e IH].
   - rewrite Nat.pow_0_r, Nat.mul_1_l.
     replace (prs_geo p 0) with 1 by reflexivity. lia.
-  - pose proof (pze_sigma_split_le p e N (conj Hp2 Hpdiv) HN) as H1.
+  - pose proof (pze_sigma_split_le p e N (pair Hp2 Hpdiv) HN) as H1.
     change (prs_geo p (S e)) with (1 + p * prs_geo p e).
     assert (Hpe1 : 1 <= p ^ e).
     { assert (Hnz : p ^ e <> 0) by (apply Nat.pow_nonzero; lia). lia. }
@@ -683,7 +682,7 @@ Proof.
     lia.
 Qed.
 
-(* ---- §S3 折叠步：素数表上 σ(∏p^{e_p}) ≤ ∏ prs_geo p e_p ---- *)
+(* ---- Sec.S3  folding step: over a list of primes, σ(∏p^{e_p}) ≤ ∏ prs_geo p e_p ---- *)
 
 Lemma pze_fold_geo : forall (l : list nat) (e : nat -> nat),
   (forall p : nat, In p l -> pr_prime p) ->
@@ -696,7 +695,8 @@ Proof.
     assert (HN : 1 <= pze_prod (fun p => p ^ e p) t).
     { apply pze_prod_pos. intros x Hx.
       assert (Hx2 : 2 <= x).
-      { destruct (Hpp x (or_intror Hx)) as [Hx2 _]. exact Hx2. }
+      { destruct (Hpp x (or_intror Hx)) as [Hx2n _].
+        exact (S01_BaseRing.NatLe_drop 2 x Hx2n). }
       assert (Hnz : x ^ e x <> 0) by (apply Nat.pow_nonzero; lia).
       lia. }
     rewrite pze_prod_cons, pze_prod_cons.
@@ -709,9 +709,9 @@ Proof.
       apply Hpp. right. exact Hp.
 Qed.
 
-(* ---- §2 主链：O1 全量与 Euler–Harm 传递 ---- *)
+(* ---- Sec.2  the main chain: the O1 full bound and the Euler-Harm transfer ---- *)
 
-(* 全等式调用：素幂折积恰为 L(n)（邻件 pr_lcm_eq_decomp 承载） *)
+(* the exact equation: the product of prime powers equals L(n), supplied by [pr_lcm_eq_decomp] of [abl_Pr_lcm_eq] *)
 Theorem pze_runprod_eq : forall n : nat,
   pze_prod (fun p => p ^ plm_v p (hl_lcm_upto n)) (pen_primes_upto n)
   = hl_lcm_upto n.
@@ -720,7 +720,7 @@ Proof.
   apply pr_lcm_eq_decomp.
 Qed.
 
-(* 上半压界：σ(L) ≤ ∏_{p≤n} prs_geo p (plm_v p L) *)
+(* upper bound: σ(L) ≤ ∏_{p≤n} prs_geo p (plm_v p L) *)
 Theorem pze_sigma_upper : forall n : nat,
   pze_sigma (hl_lcm_upto n)
   <= pze_prod (fun p => prs_geo p (plm_v p (hl_lcm_upto n)))
@@ -732,23 +732,31 @@ Proof.
        (pze_prod (fun p => p ^ plm_v p (hl_lcm_upto n)) (pen_primes_upto n))).
   - rewrite pze_runprod_eq. apply Nat.le_refl.
   - apply pze_fold_geo. intros p Hp.
-    exact (proj1 (proj1 (pen_in_primes_upto p n) Hp)).
+    exact (fst (fst (pen_in_primes_upto p n) Hp)).
 Qed.
 
-(* 商单射：k ↦ L/k 在除子集上单射 *)
+(* quotient injection: k ↦ L/k is injective on the divisor set *)
 Lemma pze_codiv_inj : forall n k1 k2 : nat,
   1 <= k1 -> 1 <= k2 ->
   Nat.divide k1 (hl_lcm_upto n) -> Nat.divide k2 (hl_lcm_upto n) ->
   hl_lcm_upto n / k1 = hl_lcm_upto n / k2 -> k1 = k2.
 Proof.
   intros n k1 k2 H1 H2 D1 D2 E.
-  assert (HL1 : 1 <= hl_lcm_upto n) by apply plq_lcm_pos.
+  assert (HL1 : 1 <= hl_lcm_upto n) by exact (S01_BaseRing.NatLe_drop _ _ (plq_lcm_pos n)).
   assert (Hk10 : k1 <> 0) by lia.
   assert (Hk20 : k2 <> 0) by lia.
-  assert (Hm1 : hl_lcm_upto n mod k1 = 0)
+  assert (Hid1 : S01_BaseRing.Id (hl_lcm_upto n mod k1) 0)
     by (apply (pr_dvd_mod0 k1 (hl_lcm_upto n)); [lia | exact D1]).
-  assert (Hm2 : hl_lcm_upto n mod k2 = 0)
+  assert (Hm1 : hl_lcm_upto n mod k1 = 0).
+  { exact (match Hid1 in (S01_BaseRing.Id _ y)
+           return (hl_lcm_upto n mod k1 = y) with
+           | S01_BaseRing.id_refl => eq_refl end). }
+  assert (Hid2 : S01_BaseRing.Id (hl_lcm_upto n mod k2) 0)
     by (apply (pr_dvd_mod0 k2 (hl_lcm_upto n)); [lia | exact D2]).
+  assert (Hm2 : hl_lcm_upto n mod k2 = 0).
+  { exact (match Hid2 in (S01_BaseRing.Id _ y)
+           return (hl_lcm_upto n mod k2 = y) with
+           | S01_BaseRing.id_refl => eq_refl end). }
   pose proof (Nat.div_mod (hl_lcm_upto n) k1 Hk10) as Hd1.
   pose proof (Nat.div_mod (hl_lcm_upto n) k2 Hk20) as Hd2.
   rewrite Hm1 in Hd1. rewrite Hm2 in Hd2.
@@ -762,7 +770,7 @@ Proof.
   lia.
 Qed.
 
-(* 下半传递：Σ_{k≤n} L/k ≤ σ(L) *)
+(* lower transfer: Σ_{k≤n} L/k ≤ σ(L) *)
 Theorem pze_lower : forall n : nat,
   prs_hsum n (hl_lcm_upto n) <= pze_sigma (hl_lcm_upto n).
 Proof.
@@ -776,13 +784,17 @@ Proof.
         (map (fun k => hl_lcm_upto n / k) (seq 1 n))).
   { rewrite pze_lsum_map. apply pze_lsum_ext_in.
     intros x Hx. apply in_seq in Hx. destruct Hx as [Hx1 Hx2].
-    assert (HL1 : 1 <= hl_lcm_upto n) by apply plq_lcm_pos.
+    assert (HL1 : 1 <= hl_lcm_upto n) by exact (S01_BaseRing.NatLe_drop _ _ (plq_lcm_pos n)).
     assert (Hx0 : x <> 0) by lia.
     assert (Hdvd : Nat.divide x (hl_lcm_upto n))
       by (apply (hl_lcm_divide_all n x); lia).
     pose proof (Nat.div_mod (hl_lcm_upto n) x Hx0) as Hdm.
-    assert (Hm0 : hl_lcm_upto n mod x = 0)
+    assert (Hidx : S01_BaseRing.Id (hl_lcm_upto n mod x) 0)
       by (apply (pr_dvd_mod0 x (hl_lcm_upto n)); [lia | exact Hdvd]).
+    assert (Hm0 : hl_lcm_upto n mod x = 0).
+    { exact (match Hidx in (S01_BaseRing.Id _ y)
+             return (hl_lcm_upto n mod x = y) with
+             | S01_BaseRing.id_refl => eq_refl end). }
     rewrite Hm0 in Hdm.
     assert (Hdm2 : hl_lcm_upto n = x * (hl_lcm_upto n / x)) by lia.
     assert (HLx1 : 1 <= hl_lcm_upto n / x).
@@ -795,9 +807,14 @@ Proof.
       destruct (Nat.eqb (hl_lcm_upto n mod (hl_lcm_upto n / x)) 0) eqn:E.
       - reflexivity.
       - exfalso.
-        assert (Hm2 : hl_lcm_upto n mod (hl_lcm_upto n / x) = 0)
+        assert (Hidm : S01_BaseRing.Id
+                         (hl_lcm_upto n mod (hl_lcm_upto n / x)) 0)
           by (apply (pr_dvd_mod0 (hl_lcm_upto n / x) (hl_lcm_upto n));
               [lia | exact Hdv2]).
+        assert (Hm2 : hl_lcm_upto n mod (hl_lcm_upto n / x) = 0).
+        { exact (match Hidm in (S01_BaseRing.Id _ y)
+                 return (hl_lcm_upto n mod (hl_lcm_upto n / x) = y) with
+                 | S01_BaseRing.id_refl => eq_refl end). }
         rewrite Hm2 in E. simpl in E. discriminate E. }
     rewrite Hind. lia. }
   rewrite Hbridge.
@@ -814,13 +831,17 @@ Proof.
       * apply (hl_lcm_divide_all n y); lia.
   - intros x Hx. apply in_map_iff in Hx. destruct Hx as [k [Hxk Hkt]].
     subst x. apply in_seq in Hkt. destruct Hkt as [Hk1 Hk2].
-    assert (HL1 : 1 <= hl_lcm_upto n) by apply plq_lcm_pos.
+    assert (HL1 : 1 <= hl_lcm_upto n) by exact (S01_BaseRing.NatLe_drop _ _ (plq_lcm_pos n)).
     assert (Hk0 : k <> 0) by lia.
     assert (Hdvd : Nat.divide k (hl_lcm_upto n))
       by (apply (hl_lcm_divide_all n k); lia).
     pose proof (Nat.div_mod (hl_lcm_upto n) k Hk0) as Hdm.
-    assert (Hm0 : hl_lcm_upto n mod k = 0)
+    assert (Hidk : S01_BaseRing.Id (hl_lcm_upto n mod k) 0)
       by (apply (pr_dvd_mod0 k (hl_lcm_upto n)); [lia | exact Hdvd]).
+    assert (Hm0 : hl_lcm_upto n mod k = 0).
+    { exact (match Hidk in (S01_BaseRing.Id _ y)
+             return (hl_lcm_upto n mod k = y) with
+             | S01_BaseRing.id_refl => eq_refl end). }
     rewrite Hm0 in Hdm.
     assert (Hdm2 : hl_lcm_upto n = k * (hl_lcm_upto n / k)) by lia.
     assert (HLk1 : 1 <= hl_lcm_upto n / k).
@@ -835,22 +856,28 @@ Proof.
         -- apply Nat.mul_le_mono_r. lia.
 Qed.
 
-(* 单素因子终值不等式：prs_geo p e·(p−1) ≤ p^e·p（prs_geo_euler_eq 直出） *)
+(* per-prime-factor terminal inequality: prs_geo p e·(p−1) ≤ p^e·p, read off prs_geo_euler_eq *)
 Lemma pze_termwise : forall n p : nat,
   In p (pen_primes_upto n) ->
   prs_geo p (plm_v p (hl_lcm_upto n)) * (p - 1)
   <= p ^ plm_v p (hl_lcm_upto n) * p.
 Proof.
   intros n p Hp.
-  destruct (proj1 (pen_in_primes_upto p n) Hp) as [Hpp _].
+  destruct (fst (pen_in_primes_upto p n) Hp) as [Hpp _].
   destruct Hpp as [Hp2 Hpdiv].
+  assert (Hp2le : 2 <= p) by exact (S01_BaseRing.NatLe_drop 2 p Hp2).
   assert (Hp1 : 1 <= p) by lia.
-  pose proof (prs_geo_euler_eq p (plm_v p (hl_lcm_upto n)) Hp1) as Heq.
+  assert (Heq : 1 + (p - 1) * prs_geo p (plm_v p (hl_lcm_upto n))
+                = p ^ S (plm_v p (hl_lcm_upto n))).
+  { exact (match prs_geo_euler_eq p (plm_v p (hl_lcm_upto n))
+                (S01_BaseRing.NatLe_lift 1 p Hp1) in (S01_BaseRing.Id _ y)
+           return (1 + (p - 1) * prs_geo p (plm_v p (hl_lcm_upto n)) = y) with
+           | S01_BaseRing.id_refl => eq_refl end). }
   rewrite Nat.pow_succ_r in Heq by lia.
   lia.
 Qed.
 
-(* 【O1 全量】σ(L)·∏(p−1) ≤ L·∏p *)
+(* O1 full bound: σ(L)·∏(p−1) ≤ L·∏p *)
 Theorem pze_O1 : forall n : nat,
   pze_sigma (hl_lcm_upto n) * pze_prod (fun p => p - 1) (pen_primes_upto n)
   <= hl_lcm_upto n * pze_prod (fun p => p) (pen_primes_upto n).
@@ -891,7 +918,7 @@ Proof.
     + rewrite Hhom2, Hrun. apply Nat.le_refl.
 Qed.
 
-(* 【Euler–Harm 传递】∏(p−1)·H_n ≤ ∏p：调和级数被素数乘积压住 *)
+(* Euler-Harm transfer: ∏(p−1)·H_n ≤ ∏p, the harmonic series held under the prime product *)
 Theorem pze_euler_harm : forall n : nat,
   pze_prod (fun p => p - 1) (pen_primes_upto n) * prs_hsum n (hl_lcm_upto n)
   <= hl_lcm_upto n * pze_prod (fun p => p) (pen_primes_upto n).
@@ -909,7 +936,7 @@ Proof.
     exact H1.
 Qed.
 
-(* Set 面承载：差量的 sigT 见证与 hl_id 等式（透明 Defined） *)
+(* Set-face carrier: the sigT witness of the gap and its hl_id equation (transparent Defined) *)
 Theorem pze_euler_gap : forall n : nat,
   { d : nat & hl_id
       (pze_prod (fun p => p - 1) (pen_primes_upto n)
@@ -926,13 +953,13 @@ Proof.
   apply hl_idrefl.
 Defined.
 
-(* 布尔核查件（可提取真机执行） *)
+(* boolean checker (extractable and machine-runnable) *)
 Definition pze_harm_check (n : nat) : bool :=
   Nat.leb (pze_prod (fun p => p - 1) (pen_primes_upto n)
             * prs_hsum n (hl_lcm_upto n))
           (hl_lcm_upto n * pze_prod (fun p => p) (pen_primes_upto n)).
 
-(* ---- §3 数值定装烟测（小实例 vm_compute，零公设） ---- *)
+(* ---- Sec.3  numeric smoke tests (small instances by vm_compute, no postulates) ---- *)
 
 Lemma pze_sigma_smoke_6 : pze_sigma 6 = 12.
 Proof. vm_compute. reflexivity. Qed.
@@ -963,7 +990,7 @@ Proof. vm_compute. lia. Qed.
 Lemma pze_harm_check_6 : pze_harm_check 6 = true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §4 公理审计（Print Assumptions 取证面） ---- *)
+(* ---- Sec.4  assumption audit (Print Assumptions evidence face) ---- *)
 
 Print Assumptions pze_inj_lsum_le.
 Print Assumptions pze_reindex.

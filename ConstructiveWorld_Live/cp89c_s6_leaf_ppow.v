@@ -1,10 +1,10 @@
-(* Mission: cp89 closure stage face (structural).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission. cp89 closure stage face (structural).
+   Dependencies. the standard library.
+   References. the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith Lia.
 
@@ -114,7 +114,7 @@ Qed.
 
 (* ---------- the exact power of a prime dividing a number ---------- *)
 
-Definition cp89_pex (p f k : N) : Prop := (N.pow p f | k)%N /\ ~ (N.pow p (N.succ f) | k)%N.
+Definition cp89_pex (p f k : N) := (N.pow p f | k)%N /\ ~ (N.pow p (N.succ f) | k)%N.
 
 Lemma cp89_pex_exists : forall p, cp89c_primespec p -> forall n k, (1 <= k)%N -> (k <= n)%N ->
   exists f, cp89_pex p f k.

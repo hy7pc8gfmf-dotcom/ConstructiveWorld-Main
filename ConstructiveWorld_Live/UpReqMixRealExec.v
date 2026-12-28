@@ -1,11 +1,31 @@
-(* ==========================================================================)
-   UpReqMixRealExec.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：mix2_swap_ring、mix2_step_ring、mix2_bernoulli、mix2_budget_at、mix2_pow_budget、mix2_mult_one_l、mix2_k_select、mrx_arch_n、mrx_k_compute。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
-
+(* ========================================================================= *)
+(* Module   : UpReqMixRealExec                                               *)
+(* Mission.  Mixing-time execution family over the constructive reals: the   *)
+(*            ring identities mix2_swap_ring/mix2_step_ring, the kappa-form  *)
+(*            Bernoulli contraction mix2_bernoulli, the gate closer          *)
+(*            mix2_budget_at, the k-selection theorems mix2_pow_budget and   *)
+(*            mix2_k_select with mix2_mult_one_l, and the witness/           *)
+(*            certificate-separated exec pair mrx_k_compute/mrx_k_spec       *)
+(*            (as mrx_k_exec), the nonnegative-TV0 selector                  *)
+(*            mrx_k_select_compute/mrx_k_select_spec (as mrx_k_select_exec), *)
+(*            and the projT1 reduction pins mrx_projT1_exec/                 *)
+(*            mrx_projT1_select_exec.                                        *)
+(* Dependencies. Stdlib ZArith/Lia/QArith.Qring; S01_BaseRing through        *)
+(*            S15_TailFEPUp, UpTVDoeblin, UpReqIterGeomRate, UpReqMixingTime.*)
+(* References.  This development, UpReqMixingTime.v (mix_rring tactic,       *)
+(*            mix_bernoulli_upper, mix_pow_budget, Part 6.5 witness/         *)
+(*            certificate separation); statement faces carried verbatim.     *)
+(* Constructivity. All statement faces are Set-carried (real_lt/real_le/     *)
+(*            real_eq are Set over the QltT/QeqT decidable Q order); the     *)
+(*            selection theorems and exec units close Defined so projT1      *)
+(*            reduces to the transparent nat calculators. Qed is confined    *)
+(*            to proof bridges: real_eq/real_le certificate lemmas (opaque   *)
+(*            data certificates per the UpReqMixingTime Part 6.5 witness/    *)
+(*            certificate separation, so no inductive certificate chain      *)
+(*            enters an extracted witness) and the two nat-equality pins     *)
+(*            (pure Prop faces). Zero axioms, zero assumed facts.            *)
+(* Build.    coqc -native-compiler no -q -Q . "" UpReqMixRealExec.v          *)
+(* ========================================================================= *)
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
 Require Import S01_BaseRing.
@@ -27,12 +47,14 @@ Require Import UpTVDoeblin.
 Require Import UpReqIterGeomRate.
 Require Import UpReqMixingTime.
 
-(* ================= §1 mix2_swap_ring 族 ================= *)
+(* ================= Section 1: the mix2 family ================= *)
 From Stdlib Require Import QArith.Qring.
 
 Local Open Scope Q_scope.
 
-(* 常量环式归一 tactic（承源模块 mix_rring 口径：实元解构+cbn+Q 环） *)
+(* Constant ring normalization tactic (following the mix_rring read face of
+   UpReqMixingTime: destruct the Real carriers, reduce the point faces, then
+   bridge the QeqT goal left by real_eq_of_zero_diff to Qeq for ring). *)
 Ltac mix2_ring :=
   apply real_eq_of_zero_diff; intro n0;
   repeat match goal with
@@ -40,17 +62,18 @@ Ltac mix2_ring :=
          end;
   cbn [projT1 real_plus real_mult real_opp real_minus_r real_one real_zero
        real_const real_of_nat mix_scale tv_omd] in *;
-  ring.
+  apply qeq_imp_qeqT; ring.
 
-(* ============ 常量证书族（提取后 = fun _ _ _ _ => N=0，零成本） ============ *)
+(* ============ constant certificate family (extracts to fun _ _ _ _ => 0,
+   at zero run-time cost) ============ *)
 
-(* 乘换位：(w·q)·c == (w·c)·q —— 替代 mix_mult_swap（其 compat 是性能瓶颈根源） *)
+(* multiplicative swap: (w*q)*c == (w*c)*q. *)
 Lemma mix2_swap_ring : forall w q c : Real,
   real_eq (real_mult (real_mult w q) c) (real_mult (real_mult w c) q).
 Proof. intros w q c. mix2_ring. Qed.
 
-(* 步进环式恒等式：κ·(1+((1−κ)+m)) == (1+m) − ((1−κ)+m)·(1−κ)
-   （κ 形 Bernoulli 归纳步的收缩恒等式；替代 mix_ring_sc 的 κ 形用法） *)
+(* step ring identity: kappa*(1+((1-kappa)+m)) == (1+m) - ((1-kappa)+m)*(1-kappa);
+   the contraction identity of the kappa-form Bernoulli induction step. *)
 Lemma mix2_step_ring : forall c m : Real,
   real_eq
     (real_mult c (real_plus real_one (real_plus (real_minus_r real_one c) m)))
@@ -59,8 +82,9 @@ Lemma mix2_step_ring : forall c m : Real,
                   (real_minus_r real_one c))).
 Proof. intros c m. mix2_ring. Qed.
 
-(* ============ κ 形 Bernoulli 上形式（路线一核心件） ========================
-   κ^k · (1 + k·(1−κ)) ≤ 1（0<κ<1；幂直接在 κ 上，零幂传递）               *)
+(* ============ kappa-form Bernoulli upper form ============================
+   kappa^k * (1 + k*(1-kappa)) <= 1 for 0 < kappa < 1; the power sits
+   directly on kappa, no power transport.                                   *)
 Lemma mix2_bernoulli : forall (kappa : Real) (k : nat),
   real_le real_zero kappa -> real_lt real_zero kappa ->
   real_le kappa real_one -> real_lt kappa real_one ->
@@ -70,7 +94,7 @@ Lemma mix2_bernoulli : forall (kappa : Real) (k : nat),
           real_one.
 Proof.
   intros kappa k Hk0 Hkp Hk1 Hk2. induction k as [| k IH].
-  - (* k = 0：1·(1+0) == 1 *)
+  - (* k = 0: 1*(1+0) == 1 *)
     apply (RealSetoid.real_eq_le).
     apply (real_eq_trans
              (real_mult real_one
@@ -81,8 +105,9 @@ Proof.
                real_one real_one
                (real_eq_refl real_one) (real_plus_zero real_one)).
     + exact (real_mult_one real_one).
-  - (* 归纳步：环式恒等式 κ·(1+(S k)·w) == (1+k·w) − ((S k)·w)·w（w:=1−κ）；
-       子 claim κ·(1+(S k)·w) ≤ 1+k·w；乘 κ^k 接 IH。全常量环式归一。 *)
+  - (* induction step: the ring identity kappa*(1+(S k)*w) == (1+k*w) - ((S k)*w)*w
+       with w := 1-kappa; the subclaim bounds it by 1+k*w; multiplying by
+       kappa^k connects to IH.  All constant ring normalization. *)
     assert (Hbpos : real_lt real_zero (real_minus_r real_one kappa))
       by exact (tv_omd_pos_of_lt kappa Hk2).
     assert (HPk : real_lt real_zero (tv_rpow kappa k))
@@ -111,8 +136,9 @@ Proof.
     { apply (real_le_trans _
                (real_minus_r (real_plus real_one
                                  (mix_scale k (real_minus_r real_one kappa)))
-                  (real_mult (mix_scale (Datatypes.S k) (real_minus_r real_one kappa))
-                             (real_minus_r real_one kappa)))).
+                  (real_mult (mix_scale (Datatypes.S k)
+                                             (real_minus_r real_one kappa))
+                                        (real_minus_r real_one kappa)))).
       - apply (RealSetoid.real_eq_le). exact HeqSC.
       - apply (real_le_trans _
                  (real_plus (real_minus_r (real_plus real_one
@@ -173,9 +199,11 @@ Proof.
     + exact IH'.
 Qed.
 
-(* ============ 路线二：逐层按需交付（k 由外部迭代器给定） ====================
-   门证书 real_lt TV0 (budget·(1+k·(1−κ))) 由 OCaml 侧按层构造（全数据件）；  *)
-(*   本件给出该层闭合定理：门真 ⟹ sigT k（κ^k·TV0 < budget）。               *)
+(* ============ route two: per-layer on-demand delivery (k given by an
+   external iterator) =======================================================
+   The gate certificate real_lt TV0 (budget*(1+k*(1-kappa))) is built
+   layerwise on the data side; this theorem closes the layer: a true gate
+   yields a sigT k with kappa^k * TV0 < budget.                              *)
 Theorem mix2_budget_at : forall (kappa TV0 budget : Real) (k : nat),
   real_lt real_zero kappa -> real_lt kappa real_one ->
   real_lt real_zero TV0 -> real_lt real_zero budget ->
@@ -197,7 +225,8 @@ Proof.
     by exact (mix2_bernoulli kappa k Hk0 Hk1 Hk1le Hk2).
   assert (HPk : real_lt real_zero (tv_rpow kappa k))
     by exact (mix_rpow_pos kappa k Hk1).
-  (* 预算分支：TV0·κ^k < (budget·boost)·κ^k —— lt 数据件 + 常量换位 *)
+  (* budget branch: TV0*kappa^k < (budget*boost)*kappa^k --
+     an lt data certificate plus a constant transposition. *)
   assert (Hstep : real_lt (real_mult TV0 (tv_rpow kappa k))
                     (real_mult (real_mult budget
                                   (real_plus real_one
@@ -230,7 +259,7 @@ Proof.
                 (mix2_swap_ring budget
                    (real_plus real_one
                       (mix_scale k (real_minus_r real_one kappa)))
-                   (tv_rpow kappa k))
+                (tv_rpow kappa k))
                 (real_eq_sym _ _
                    (real_mult_assoc budget
                       (tv_rpow kappa k)
@@ -242,7 +271,7 @@ Proof.
                          (real_plus real_one
                             (mix_scale k (real_minus_r real_one kappa))))))
     by exact (real_lt_eq_lt _ _ _ Hlt1 E2).
-  (* Bernoulli 分支：budget·(κ^k·boost) ≤ budget·1 ≤ budget —— 常量桥 *)
+  (* Bernoulli branch: budget*(kappa^k*boost) <= budget*1 <= budget. *)
   assert (Hbern' : real_le
               (real_mult budget
                  (real_mult (tv_rpow kappa k)
@@ -278,10 +307,10 @@ Proof.
               budget
               Hbern'
               (RealSetoid.real_eq_le _ _ E3))).
-Qed.
+Defined.
 
-(* ============ 路线一主定理：mix2_pow_budget（arch 全自形态，同上游口径）
-   与源模块同构，但主链换 κ 形 Bernoulli + 常量桥尾（去 eq-compat 幂爆炸）         *)
+(* ============ main theorem of route one: mix2_pow_budget (the arch is in
+   its own form, same reading as the upstream module) ======================= *)
 Theorem mix2_pow_budget : forall (kappa TV0 budget : Real),
   real_lt real_zero kappa -> real_lt kappa real_one ->
   real_lt real_zero TV0 -> real_lt real_zero budget ->
@@ -298,13 +327,13 @@ Proof.
              (real_inv_pos (real_mult (real_minus_r real_one kappa) budget)
                 Hwb))) as [N [Hge2 HN]].
   destruct N as [| N'].
-  - exfalso. exact (Nat.nle_succ_0 1%nat Hge2).
+  - exfalso. assert (Hge : (2 <= 0)%nat) by exact (NatLe_drop 2 0 Hge2). lia.
   - set (w := real_minus_r real_one kappa) in *.
     set (wb := real_mult w budget) in *.
     set (Ms := mix_scale (Datatypes.S N') w) in *.
     set (boost := real_plus real_one Ms) in *.
     set (mR := real_const (Z.of_nat (Datatypes.S N') # 1)).
-    (* ---- 预算分支（承源模块，实测瞬时：全 O(N') 数据/常量件） ---- *)
+    (* ---- budget branch: every step an O(N') data or constant face ---- *)
     assert (Hstep : real_lt (real_mult (real_mult TV0
                                    (real_inv_pos wb Hwb)) wb)
                          (real_mult mR wb))
@@ -345,7 +374,7 @@ Proof.
                  (real_plus_comm (real_mult Ms budget) budget)
                  (real_eq_sym _ _ HeqBud)). }
     exists (Datatypes.S N').
-    (* ---- 主链（κ 形 Bernoulli + 常量桥尾，零幂传递零 compat 幂炸） ---- *)
+    (* ---- main chain: kappa-form Bernoulli plus a constant bridge tail ---- *)
     assert (Hk0 : real_le real_zero kappa).
     { apply (RealSetoid.real_lt_le_iff_req real_zero kappa). left. exact Hk1. }
     assert (Hk1le : real_le kappa real_one).
@@ -416,7 +445,7 @@ Proof.
            (real_mult_comm real_one x) (real_mult_one x)).
 Qed.
 
-(* TV0 非负放宽形（同 master 口径） *)
+(* nonnegative-TV0 relaxation, branched on the Or coding of real_le *)
 Theorem mix2_k_select : forall (kappa TV0 budget : Real),
   real_lt real_zero kappa -> real_lt kappa real_one ->
   real_le real_zero TV0 -> real_lt real_zero budget ->
@@ -433,30 +462,21 @@ Proof.
       * exact (RealSetoid.real_eq_mult_compat (tv_rpow kappa 0) TV0
                  real_one TV0 (real_eq_refl real_one) (real_eq_refl TV0)).
       * exact (real_eq_trans (real_mult real_one TV0) TV0 real_zero
-                 (mix_mult_one_l TV0) (real_eq_sym _ _ Haq)).
+                 (mix2_mult_one_l TV0) (real_eq_sym _ _ Haq)).
     + exact Hbudget.
 Defined.
 
-(* ============ G4 审计口（全 Closed 预期） ============================ *)
-Print Assumptions mix2_swap_ring.
-Print Assumptions mix2_step_ring.
-Print Assumptions mix2_bernoulli.
-Print Assumptions mix2_budget_at.
-Print Assumptions mix2_pow_budget.
-Print Assumptions mix2_k_select.
-(* ================= §2 mrx_arch_n 族 ================= *)
-From Stdlib Require Import QArith.Qring.
+(* ================= Section 2: the mrx_arch_n family ================= *)
 
-Local Open Scope Q_scope.
+(* Part 0: computation face (pure computation; extracts to a nat function). *)
 
-(* Part 0：计算面（纯计算，提取后即 OCaml 侧 nat 函数）                    *)
-
-(* Archimedean 见证 nat 面投影：real_arch 外层 sigT 第一分量。 *)
+(* Archimedean witness nat projection: the first sigT component of real_arch. *)
 Definition mrx_arch_n (x : Real) : nat := projT1 (real_arch x).
 
-(* k 计算器：与源文件 mix_pow_budget 同一 arch 锚站（保守上界口径）。
-   N = 0 支不可达（real_arch 保 N ≥ 2），值面取 1 仅作全定义性占位，
-   证明面 mrx_k_spec 中以 Hge2 排除。 *)
+(* k calculator: the same arch anchor station as the upstream mixing-time
+   module (conservative upper reading).  The N = 0 branch is unreachable
+   (real_arch keeps N >= 2); the value face uses 1 as a total-definition
+   placeholder only, and the proof face mrx_k_spec excludes it via Hge2. *)
 Definition mrx_k_compute (kappa TV0 budget : Real)
   (hk1 : real_lt real_zero kappa) (hk2 : real_lt kappa real_one)
   (ha : real_lt real_zero TV0) (hb : real_lt real_zero budget) : nat :=
@@ -468,8 +488,9 @@ Definition mrx_k_compute (kappa TV0 budget : Real)
   | Datatypes.S m => Datatypes.S m
   end.
 
-(* 非负 TV0 放宽形的 k 计算器（对齐源文件 mix_k_select 的 Or 逐支）：      *)
-(*   左支（0 < TV0）走严格支计算器；右支（TV0 == 0）k := 0 一发闭合。     *)
+(* k calculator for the nonnegative-TV0 relaxation, branched like the
+   upstream mix_k_select: the left branch (0 < TV0) runs the strict-form
+   calculator; the right branch (TV0 == 0) closes in one shot with k := 0. *)
 Definition mrx_k_select_compute (kappa TV0 budget : Real)
   (hk1 : real_lt real_zero kappa) (hk2 : real_lt kappa real_one)
   (ha : real_le real_zero TV0) (hb : real_lt real_zero budget) : nat :=
@@ -478,7 +499,8 @@ Definition mrx_k_select_compute (kappa TV0 budget : Real)
   | inr _heq => 0%nat
   end.
 
-(* Part 1：证明面（Qed 封闭；体承 mix2_pow_budget 已验证惰性化形）          *)
+(* Part 1: proof face (opaque certificates; the bodies follow the verified
+   lazy form of mix2_pow_budget). *)
 
 Lemma mrx_k_spec : forall (kappa TV0 budget : Real)
   (hk1 : real_lt real_zero kappa) (hk2 : real_lt kappa real_one)
@@ -494,10 +516,12 @@ Proof.
                    (tv_omd_pos_of_lt kappa Hk2) Hbudget)))) as [N [Hge2 HN]].
   cbn [projT1].
   destruct N as [| N'].
-  - exfalso. exact (Nat.nle_succ_0 1 Hge2).
-  - (* ---- 以下承 mix2_pow_budget 主链（κ 形 Bernoulli + 常量桥尾） ---- *)
-    (* 证书统一面：real_inv_pos 证书 proof-relevant，全链只准使用同一
-       证书应用——把 HN 内拼出的证书应用 remember 为唯一变量 Hwb。 *)
+  - exfalso. assert (Hge : (2 <= 0)%nat) by exact (NatLe_drop 2 0 Hge2). lia.
+  - (* ---- the main chain of mix2_pow_budget ---- *)
+    (* certificate unification: the real_inv_pos certificate is proof-relevant;
+       the whole chain must use one certificate application, so the
+       certificate application assembled inside HN is remembered as the
+       single variable Hwb. *)
     set (w := real_minus_r real_one kappa) in *.
     set (wb := real_mult w budget) in *.
     remember (real_mult_pos_compat w budget
@@ -505,7 +529,7 @@ Proof.
     set (Ms := mix_scale (Datatypes.S N') w) in *.
     set (boost := real_plus real_one Ms) in *.
     set (mR := real_const (Z.of_nat (Datatypes.S N') # 1)).
-    (* ---- 预算支：TV0 < budget·boost（全 O(N') 数据/常量件） ---- *)
+    (* ---- budget branch: TV0 < budget*boost ---- *)
     assert (Hstep : real_lt (real_mult (real_mult TV0
                                    (real_inv_pos wb Hwb)) wb)
                          (real_mult mR wb))
@@ -545,7 +569,7 @@ Proof.
                  (real_mult budget boost)
                  (real_plus_comm (real_mult Ms budget) budget)
                  (real_eq_sym _ _ HeqBud)). }
-    (* ---- 主链（κ 形 Bernoulli + 常量桥尾，零幂传递零 compat 幂炸） ---- *)
+    (* ---- main chain: kappa-form Bernoulli plus a constant bridge tail ---- *)
     assert (Hk0 : real_le real_zero kappa).
     { apply (RealSetoid.real_lt_le_iff_req real_zero kappa). left.
       exact Hk1. }
@@ -611,7 +635,7 @@ Proof.
                 (RealSetoid.real_eq_le _ _ E3))).
 Qed.
 
-(* 非负 TV0 放宽形的证明面（对齐源文件 mix_k_select 的 Or 逐支） *)
+(* proof face of the nonnegative-TV0 relaxation, branched on the Or coding *)
 Lemma mrx_k_select_spec : forall (kappa TV0 budget : Real)
   (hk1 : real_lt real_zero kappa) (hk2 : real_lt kappa real_one)
   (ha : real_le real_zero TV0) (hb : real_lt real_zero budget),
@@ -621,18 +645,19 @@ Proof.
   intros kappa TV0 budget Hk1 Hk2 Ha Hbudget.
   unfold mrx_k_select_compute. destruct Ha as [Hlt | Heq].
   - exact (mrx_k_spec kappa TV0 budget Hk1 Hk2 Hlt Hbudget).
-  - (* TV0 == 0 支：k := 0 一发闭合（承源文件同构） *)
+  - (* TV0 == 0 branch: k := 0 closes in one shot *)
     apply (real_eq_lt_lt (real_mult (tv_rpow kappa 0) TV0) real_zero budget).
     + apply (real_eq_trans (real_mult (tv_rpow kappa 0) TV0)
                (real_mult real_one TV0) real_zero).
       * exact (RealSetoid.real_eq_mult_compat (tv_rpow kappa 0) TV0
                  real_one TV0 (real_eq_refl real_one) (real_eq_refl TV0)).
       * exact (real_eq_trans (real_mult real_one TV0) TV0 real_zero
-                 (mix_mult_one_l TV0) (real_eq_sym _ _ Heq)).
+                 (mix2_mult_one_l TV0) (real_eq_sym _ _ Heq)).
     + exact Hbudget.
 Qed.
 
-(* Part 2：封装面（sigT 组装；计算面与证明面在 existT 下并置）              *)
+(* Part 2: packaging face (sigT assembly; the computation face and the proof
+   face sit side by side under existT). *)
 
 Definition mrx_k_exec (kappa TV0 budget : Real)
   (hk1 : real_lt real_zero kappa) (hk2 : real_lt kappa real_one)
@@ -648,7 +673,9 @@ Definition mrx_k_select_exec (kappa TV0 budget : Real)
   existT _ (mrx_k_select_compute kappa TV0 budget hk1 hk2 ha hb)
            (mrx_k_select_spec kappa TV0 budget hk1 hk2 ha hb).
 
-(*   决定，与第二分量（Qed 封闭的证明面）无关——证明不透明不传染见证。      *)
+(* The first component is decided by the transparent calculator alone and is
+   independent of the second (opaque) component: opacity does not infect the
+   witness. *)
 Lemma mrx_projT1_exec : forall (kappa TV0 budget : Real)
   (hk1 : real_lt real_zero kappa) (hk2 : real_lt kappa real_one)
   (ha : real_lt real_zero TV0) (hb : real_lt real_zero budget),
@@ -665,9 +692,17 @@ Lemma mrx_projT1_select_exec : forall (kappa TV0 budget : Real)
 Proof. intros.
   exact (@eq_refl nat (mrx_k_select_compute kappa TV0 budget hk1 hk2 ha hb)). Qed.
 
-(* 审计口（全 Closed 预期）                                              *)
-
+(* ============ assumption audit (all expected Closed) ============ *)
+Print Assumptions mix2_swap_ring.
+Print Assumptions mix2_step_ring.
+Print Assumptions mix2_bernoulli.
+Print Assumptions mix2_budget_at.
+Print Assumptions mix2_pow_budget.
+Print Assumptions mix2_mult_one_l.
+Print Assumptions mix2_k_select.
+Print Assumptions mrx_arch_n.
 Print Assumptions mrx_k_compute.
+Print Assumptions mrx_k_select_compute.
 Print Assumptions mrx_k_spec.
 Print Assumptions mrx_k_select_spec.
 Print Assumptions mrx_k_exec.

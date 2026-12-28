@@ -1,11 +1,18 @@
-(* ==========================================================================)
-   DTPT.v — 判码真谓词基础库：序列/去重/测度层
-   使命: Module DTPT：insert_q/P0/rot/interleave/Pmid 基础算子、dedup/Qnodup 去重族、N9_ms_perm_inv（置换不变）、H_ms/H_adj 熵面、Q 层算术工具箱、C_gen 排序泛化族、D8 阶乘级数族、LLM 映射层、频数测度层、余零理想 ℐ 计数化、熵相代数、PmidEnd 端点族与 OrgDiff 封闭式族。
-   依赖: Stdlib QArith、List、Arith、Lia、Permutation、Sorting.Sorted（零本库依赖）。
-   对标: 布尔序列上的熵与频数测度的计数化基础（信息论离散层）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ===================================================================== *)
+(*  五字段指针｜使命：DTPT 模块——布尔序列上的判码真谓词基础库：序列/去重/   *)
+(*    测度层。基础算子（insert_q/P0/rot/interleave/Pmid）、去重族          *)
+(*    （dedup/Qnodup）、置换不变（N9_ms_perm_inv）、熵面（H_ms/H_adj）、    *)
+(*    Q 层算术工具箱、排序泛化族（C_gen）、阶乘级数族（D8）、LLM 映射层、    *)
+(*    频数测度层、余零理想 ℐ 计数化、熵相代数、PmidEnd 端点族与 OrgDiff     *)
+(*    封闭式族。依赖：Stdlib QArith/List/Arith/Lia/Permutation/            *)
+(*    Sorting.Sorted，零本库依赖。构造性：全件 Qed 闭合、零承认词面、无     *)
+(*    经典逻辑、魔数净零；语句面 Set/Type 形承载：§0 之 Id/NatLe/QeqT 三族  *)
+(*    加双向桥，及 Qmem/Qnodup/SortedQ 判码真谓词族与 Forall_in/           *)
+(*    Forall_of_pointwise（Q 层定例）；Q 层序谓词（Qle/Qlt）、P3 连接词与   *)
+(*    Permutation 面仍为 Prop 形，未消解处如实登记。编译配方：Rocq 9.1 直调 *)
+(*    rocq c -native-compiler no -Q <world-root> "" DTPT.v（ulimit -s      *)
+(*    65532）。对标：信息论离散层——布尔序列熵与频数测度的计数化基础。      *)
+(* ===================================================================== *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import List.
@@ -16,6 +23,122 @@ Import ListNotations.
 Open Scope Q_scope.
 
 Module DTPT.
+(* ========== §0 语句面 Set 形承载件：Id/NatLe/QeqT 三族与双向桥 ========== *)
+
+Inductive Id {A : Set} (x : A) : A -> Set :=
+| id_refl : Id x x.
+
+Arguments id_refl {A} {x}.
+
+Lemma eq_imp_id {A : Set} {x y : A} (H : x = y) : Id x y.
+Proof. destruct H. apply id_refl. Qed.
+
+Lemma id_imp_eq {A : Set} {x y : A} (H : Id x y) : x = y.
+Proof. destruct H. apply eq_refl. Qed.
+
+Definition NatLe (n m : nat) : Set := Id (Nat.leb n m) true.
+
+(* Pre-recast Prop bridges restored verbatim at their original names        *)
+(* S01 v2 pure-increment correction; twin of the S01_BaseRing               *)
+(* correction block).  Proof faces only.                                    *)
+Lemma NatLe_drop : forall n m : nat, NatLe n m -> (n <= m)%nat.
+Proof.
+  intros n m H. unfold NatLe in H.
+  destruct (Nat.leb n m) eqn:E.
+  - apply (proj1 (Nat.leb_le n m)). exact E.
+  - inversion H.
+Qed.
+
+Lemma NatLe_lift : forall n m : nat, (n <= m)%nat -> NatLe n m.
+Proof.
+  intros n m H. unfold NatLe.
+  destruct (Nat.leb n m) eqn:E.
+  - reflexivity.
+  - exfalso.
+    apply (proj1 (Nat.leb_gt n m)) in E.
+    lia.
+Qed.
+
+(* Native informative direction family over the carrier [NatLe] (I-suffix   *)
+(* names per the pure-increment correction).  The carrier [NatLe n m] is    *)
+(* boolean identity face [Id (Nat.leb n m) true].  The native faces read    *)
+(* and write boundedness certificates as value-level data; both are total   *)
+(* projections, so the extracted code carries no partial branch and no      *)
+(* recomputation of [Nat.leb].  Proof-side reasoning stays on the Prop      *)
+(* faces above and the bridges below; every value-level consumption of the  *)
+(* family goes through the I faces.                                         *)
+(* Read face: boundedness certificate as a boolean identity value. *)
+Lemma NatLe_dropI : forall n m : nat, NatLe n m -> @Id bool (Nat.leb n m) true.
+Proof. intros n m H. exact H. Qed.
+
+(* Write face: mirror of [NatLe_dropI]. *)
+Lemma NatLe_liftI : forall n m : nat, @Id bool (Nat.leb n m) true -> NatLe n m.
+Proof. intros n m H. exact H. Qed.
+
+(* Set-level [Id] to Leibniz equality eliminator (I-suffix family name). *)
+Lemma id_eq_SI : forall (A : Set) (x y : A), Id x y -> x = y.
+Proof.
+  intros A x y H.
+  exact (match H in Id _ z return x = z with id_refl => eq_refl end).
+Qed.
+
+(* Reflection face: [NatLe n n] holds for every n, by direct computation. *)
+Lemma NatLe_refl : forall n : nat, NatLe n n.
+Proof.
+  intros n. unfold NatLe. destruct (Nat.leb n n) eqn:E.
+  - exact id_refl.
+  - exfalso. exact (Nat.lt_irrefl n (proj1 (Nat.leb_gt n n) E)).
+Qed.
+
+(* Prop-faced bridges below serve proof positions only; every value-level   *)
+(* consumption of the family goes through the I faces above.  Bridge pair   *)
+(* (Prop order read-outs): carrier face and raw boolean identity face.      *)
+Lemma NatLe_drop_le : forall n m : nat, NatLe n m -> (n <= m)%nat.
+Proof.
+  intros n m H.
+  apply (proj1 (Nat.leb_le n m)).
+  exact (id_eq_SI bool (Nat.leb n m) true (NatLe_dropI n m H)).
+Qed.
+
+(* Bridge: Prop order face read out of the boolean identity evidence        *)
+(* Pure-increment correction form of the bridge pair. *)
+Lemma NatLe_lift_le : forall n m : nat, @Id bool (Nat.leb n m) true -> (n <= m)%nat.
+Proof.
+  intros n m H.
+  apply (proj1 (Nat.leb_le n m)).
+  exact (id_eq_SI bool (Nat.leb n m) true H).
+Qed.
+
+Definition QeqT (a b : Q) : Set :=
+  Id (match Qcompare a b with
+      | Eq => true
+      | _ => false
+      end) true.
+
+Lemma qeq_imp_qeqT : forall a b : Q, a == b -> QeqT a b.
+Proof.
+  intros a b Hab.
+  unfold QeqT.
+  destruct (Qcompare a b) eqn:E.
+  - reflexivity.
+  - exfalso.
+    assert (Hc : Qcompare a b = Eq).
+    { apply (proj1 (Qeq_alt a b)). exact Hab. }
+    rewrite E in Hc. discriminate.
+  - exfalso.
+    assert (Hc : Qcompare a b = Eq).
+    { apply (proj1 (Qeq_alt a b)). exact Hab. }
+    rewrite E in Hc. discriminate.
+Qed.
+
+Lemma qeqT_imp_qeq : forall a b : Q, QeqT a b -> a == b.
+Proof.
+  intros a b H. unfold QeqT in H. destruct (Qcompare a b) eqn:E.
+  - exact (proj2 (Qeq_alt a b) E).
+  - inversion H.
+  - inversion H.
+Qed.
+
 
 (* ========== §1 数字结构归纳类型 Dig（D1/D2/D9 构造消解） ========== *)
 
@@ -28,7 +151,7 @@ Inductive Dig : Type :=
 | dModel : Dig -> Dig
 | dProofT: Dig -> Dig -> Dig.
 
-(* ========== §2 有穷序列载体与组织算子（D4/D6/D7 构造） ========== *)
+(* ========== §2 有穷序列承载面与组织算子（D4/D6/D7 构造） ========== *)
 
 Fixpoint insert_q (x : Q) (l : list Q) : list Q :=
   match l with
@@ -186,10 +309,15 @@ Proof.
   lia.
 Qed.
 
-Lemma qsub_add : forall a b c : Q, (a - b + (b - c) == a - c)%Q.
+Lemma qsub_add : forall a b c : Q, QeqT (a - b + (b - c)) (a - c).
 Proof.
-  intros [an ad] [bn bd] [cn cd].
-  unfold Qeq, Qminus, Qplus, Qopp; simpl; lia.
+  assert (Hcore : forall a b c : Q, (a - b + (b - c) == a - c)%Q).
+  {
+    intros [an ad] [bn bd] [cn cd].
+    unfold Qeq, Qminus, Qplus, Qopp; simpl; lia.
+  }
+  intros a b c.
+  exact (qeq_imp_qeqT _ _ (Hcore a b c)).
 Qed.
 
 Lemma abs_eq : forall a : Q, 0 <= a -> Qabs a == a.
@@ -201,13 +329,18 @@ Proof.
   - exfalso. lia.
 Qed.
 
-Lemma abs_neg : forall a : Q, a <= 0 -> Qabs a == - a.
+Lemma abs_neg : forall a : Q, a <= 0 -> QeqT (Qabs a) (- a).
 Proof.
-  intros [n d] H. unfold Qle in H. simpl in H. unfold Qeq.
-  destruct n as [| p | p].
-  - simpl. lia.
-  - exfalso. lia.
-  - reflexivity.
+  assert (Hcore : forall a : Q, a <= 0 -> Qabs a == - a).
+  {
+    intros [n d] H. unfold Qle in H. simpl in H. unfold Qeq.
+    destruct n as [| p | p].
+    - simpl. lia.
+    - exfalso. lia.
+    - reflexivity.
+  }
+  intros a Hprem.
+  exact (qeq_imp_qeqT _ _ (Hcore a Hprem)).
 Qed.
 
 Lemma abs_nonneg : forall a : Q, 0 <= Qabs a.
@@ -242,45 +375,90 @@ Qed.
 
 (* ========== 补证段 B2：N9_ms_perm_inv 基建（Qeq 成员 + dedup 特征） ========== *)
 
-Definition Qmem (a : Q) (l : list Q) : Prop :=
-  existsb (fun y => Qeq_bool a y) l = true.
+Definition Qmem (a : Q) (l : list Q) : Set :=
+  Id (existsb (fun y => Qeq_bool a y) l) true.
+
+Lemma Qmem_intro : forall a (l : list Q),
+  existsb (fun y => Qeq_bool a y) l = true -> Qmem a l.
+Proof. intros a l H. exact (eq_imp_id H). Qed.
+
+Lemma Qmem_elim : forall a (l : list Q),
+  Qmem a l -> existsb (fun y => Qeq_bool a y) l = true.
+Proof. intros a l H. exact (id_imp_eq H). Qed.
+
+Lemma bool_id_absurd : forall (b : bool), Id b true -> Id b false -> False.
+Proof.
+  intros b Ht Hf.
+  pose proof (id_imp_eq Ht) as Et.
+  pose proof (id_imp_eq Hf) as Ef.
+  rewrite Et in Ef. discriminate Ef.
+Qed.
+
+Lemma Qmem_nil_elim : forall a : Q, Qmem a [] -> False.
+Proof.
+  intros a H. apply (bool_id_absurd (existsb (fun y => Qeq_bool a y) [])).
+  - exact H.
+  - apply eq_imp_id. reflexivity.
+Qed.
 
 Lemma Qmem_cons : forall a x (l : list Q),
-  Qmem a (x :: l) <-> (Qeq_bool a x = true \/ Qmem a l).
+  Qmem a (x :: l) -> ((Qeq_bool a x = true) + Qmem a l)%type.
 Proof.
-  intros a x l. unfold Qmem. simpl. rewrite orb_true_iff. reflexivity.
+  intros a x l H. unfold Qmem in H. cbn [existsb] in H.
+  destruct (Qeq_bool a x) eqn:E.
+  - left. reflexivity.
+  - right. exact H.
+Qed.
+
+Lemma Qmem_cons_l : forall a x (l : list Q),
+  Qeq_bool a x = true -> Qmem a (x :: l).
+Proof.
+  intros a x l H. apply eq_imp_id. cbn [existsb].
+  rewrite H. reflexivity.
+Qed.
+
+Lemma Qmem_cons_r : forall a x (l : list Q),
+  Qmem a l -> Qmem a (x :: l).
+Proof.
+  intros a x l H. apply eq_imp_id. cbn [existsb].
+  destruct (Qeq_bool a x); [reflexivity | exact (id_imp_eq H)].
 Qed.
 
 Lemma Qmem_refl_cons : forall x (l : list Q), Qmem x (x :: l).
-Proof. intros x l. rewrite Qmem_cons. left. apply Qeq_bool_refl. Qed.
+Proof. intros x l. apply Qmem_cons_l. apply Qeq_bool_refl. Qed.
 
 Lemma Qmem_weaken : forall a b (l : list Q),
   Qmem a l -> Qeq_bool a b = true -> Qmem b l.
 Proof.
-  intros a b l H Hab. unfold Qmem in H. apply existsb_exists in H.
-  destruct H as [w [Hw Hq]].
-  unfold Qmem. apply existsb_exists. exists w. split; [exact Hw|].
-  apply (Qeqb_trans b a w). rewrite (Qeqb_sym b a). exact Hab. exact Hq.
+  intros a b l H Hab.
+  apply (Qmem_intro b l).
+  assert (Hcore : existsb (fun y => Qeq_bool b y) l = true).
+  { pose proof (Qmem_elim _ _ H) as He.
+    apply existsb_exists in He.
+    destruct He as [w [Hw Hq]].
+    apply existsb_exists. exists w. split; [exact Hw|].
+    apply (Qeqb_trans b a w). rewrite (Qeqb_sym b a). exact Hab. exact Hq. }
+  exact Hcore.
 Qed.
 
 Lemma Qmem_dedup_aux_keep : forall a x (l : list Q),
   Qmem a (dedup_aux x l) -> Qmem a l.
 Proof.
-  intros a x l. induction l as [| y ys IH]; simpl.
-  - intros H. discriminate.
+  intros a x l. induction l as [| y ys IH]; cbn [dedup_aux].
+  - intros H. unfold Qmem in H. inversion H.
   - intros H. destruct (Qeq_bool x y).
-    + rewrite Qmem_cons. right. exact (IH H).
-    + rewrite Qmem_cons in H. destruct H as [H|H].
-      * rewrite Qmem_cons. left. exact H.
-      * rewrite Qmem_cons. right. exact (IH H).
+    + apply Qmem_cons_r. exact (IH H).
+    + apply (Qmem_cons a y (dedup_aux x ys)) in H. destruct H as [H|H].
+      * apply Qmem_cons_l. exact H.
+      * apply Qmem_cons_r. exact (IH H).
 Qed.
 
 Lemma Qmem_dedup_aux_drop : forall a x (l : list Q),
   Qmem a l -> Qeq_bool a x = false -> Qmem a (dedup_aux x l).
 Proof.
-  intros a x l. induction l as [| y ys IH]; simpl.
-  - intros H _. discriminate.
-  - intros H Hax. rewrite Qmem_cons in H.
+  intros a x l. induction l as [| y ys IH]; cbn [dedup_aux].
+  - intros H _. unfold Qmem in H. inversion H.
+  - intros H Hax. apply (Qmem_cons a y ys) in H.
     destruct (Qeq_bool x y) eqn:Hxy.
     + destruct H as [H|H].
       * exfalso.
@@ -288,178 +466,321 @@ Proof.
         assert (Hxa : Qeq_bool x a = true) by (apply (Qeqb_trans x y a); assumption).
         rewrite (Qeqb_sym x a) in Hxa. rewrite Hxa in Hax. discriminate.
       * exact (IH H Hax).
-    + rewrite Qmem_cons. destruct H as [H|H].
-      * left. exact H.
-      * right. exact (IH H Hax).
+    + destruct H as [H|H].
+      * apply Qmem_cons_l. exact H.
+      * apply Qmem_cons_r. exact (IH H Hax).
 Qed.
 
 Lemma dedup_aux_duck : forall a (l : list Q),
   Qmem a (dedup_aux a l) -> False.
 Proof.
-  intros a l. induction l as [| y ys IH]; simpl.
-  - discriminate.
+  intros a l. induction l as [| y ys IH]; cbn [dedup_aux].
+  - intros H. unfold Qmem in H. inversion H.
   - destruct (Qeq_bool a y) eqn:E.
     + apply IH.
-    + rewrite Qmem_cons. intros [H|H].
-      * rewrite E in H. discriminate.
-      * apply IH. exact H.
+    + intros Hm. apply (Qmem_cons a y (dedup_aux a ys)) in Hm.
+      destruct Hm as [Hm|Hm].
+      * rewrite E in Hm. discriminate.
+      * apply IH. exact Hm.
 Qed.
 
-Fixpoint Qnodup (l : list Q) : Prop :=
+Definition QmemMiss (a : Q) (l : list Q) : Set :=
+  Id (existsb (fun y => Qeq_bool a y) l) false.
+
+Lemma QmemMiss_intro : forall a (l : list Q),
+  existsb (fun y => Qeq_bool a y) l = false -> QmemMiss a l.
+Proof. intros a l H. exact (eq_imp_id H). Qed.
+
+Lemma QmemMiss_elim_eq : forall a (l : list Q),
+  QmemMiss a l -> existsb (fun y => Qeq_bool a y) l = false.
+Proof. intros a l H. exact (id_imp_eq H). Qed.
+
+Lemma QmemMiss_elim : forall a (l : list Q), Qmem a l -> QmemMiss a l -> False.
+Proof. intros a l Hm Hmiss. exact (bool_id_absurd _ Hm Hmiss). Qed.
+
+Lemma QmemMiss_cons : forall a x (l : list Q),
+  QmemMiss a (x :: l) -> ((Qeq_bool a x = false) + QmemMiss a l)%type.
+Proof.
+  intros a x l H. unfold QmemMiss in H. cbn [existsb] in H.
+  destruct (Qeq_bool a x) eqn:E.
+  - exfalso. exact (bool_id_absurd true (eq_imp_id eq_refl) H).
+  - right. exact H.
+Qed.
+
+Lemma QmemMiss_cons_miss : forall a x (l : list Q),
+  QmemMiss a (x :: l) -> QmemMiss a l.
+Proof.
+  intros a x l H. apply QmemMiss_intro.
+  pose proof (id_imp_eq H) as He. cbn [existsb] in He.
+  destruct (Qeq_bool a x) eqn:E.
+  - simpl in He. discriminate He.
+  - exact He.
+Qed.
+
+Lemma QmemMiss_cons_intro : forall a x (l : list Q),
+  Qeq_bool a x = false -> QmemMiss a l -> QmemMiss a (x :: l).
+Proof.
+  intros a x l Hx Hm. apply eq_imp_id. cbn [existsb].
+  rewrite Hx. exact (id_imp_eq Hm).
+Qed.
+
+Lemma QmemMiss_cons_head : forall a x (l : list Q),
+  QmemMiss a (x :: l) -> Qeq_bool a x = false.
+Proof.
+  intros a x l H.
+  assert (Hc : (Qeq_bool a x || existsb (fun y => Qeq_bool a y) l) = false).
+  { exact (id_imp_eq H). }
+  destruct (Qeq_bool a x) eqn:E; [| reflexivity].
+  simpl in Hc. discriminate Hc.
+Qed.
+
+Lemma QmemMiss_dedup_aux : forall a x (l : list Q),
+  QmemMiss a l -> QmemMiss a (dedup_aux x l).
+Proof.
+  intros a x l. induction l as [| y ys IH]; cbn [dedup_aux].
+  - intros H. exact H.
+  - intros H. destruct (Qeq_bool x y).
+    + apply IH. apply (QmemMiss_cons_miss a y ys). exact H.
+    + pose proof (QmemMiss_cons_head a y ys H) as Ea.
+      apply eq_imp_id. cbn [existsb]. rewrite Ea.
+      exact (id_imp_eq (IH (QmemMiss_cons_miss a y ys H))).
+Qed.
+
+Lemma dedup_aux_miss : forall (x : Q) (l : list Q), QmemMiss x (dedup_aux x l).
+Proof.
+  intros x l. induction l as [| y ys IH]; cbn [dedup_aux].
+  - apply eq_imp_id. reflexivity.
+  - destruct (Qeq_bool x y) eqn:Hxy.
+    + exact IH.
+    + apply eq_imp_id. cbn [existsb]. rewrite Hxy. exact (id_imp_eq IH).
+Qed.
+
+Fixpoint Qnodup (l : list Q) : bool :=
   match l with
-  | [] => True
-  | x :: xs => ~ Qmem x xs /\ Qnodup xs
+  | [] => true
+  | x :: xs => andb (negb (existsb (fun z => Qeq_bool x z) xs)) (Qnodup xs)
   end.
 
-Lemma dedup_aux_Qnodup : forall x (l : list Q), Qnodup l -> Qnodup (dedup_aux x l).
+Lemma Qnodup_nil : Id (Qnodup []) true.
+Proof. apply eq_imp_id. reflexivity. Qed.
+
+Lemma Qnodup_tail : forall x (xs : list Q),
+  Id (Qnodup (x :: xs)) true -> Id (Qnodup xs) true.
 Proof.
-  intros x l. induction l as [| y ys IH]; simpl; [intros _; exact I |].
-  - intros [Hny Hys]. destruct (Qeq_bool x y).
-    + apply IH. exact Hys.
-    + split.
-      * intros Hm. apply Hny. exact (Qmem_dedup_aux_keep y x _ Hm).
-      * apply IH. exact Hys.
+  intros x xs H.
+  pose proof (id_imp_eq H) as Hb. cbn [Qnodup] in Hb.
+  apply (proj1 (andb_true_iff _ _)) in Hb.
+  destruct Hb as [_ Hq].
+  exact (eq_imp_id Hq).
 Qed.
 
-Lemma dedup_Qnodup : forall l : list Q, Qnodup (dedup l).
+Lemma Qnodup_head_miss : forall x (xs : list Q),
+  Id (Qnodup (x :: xs)) true -> QmemMiss x xs.
 Proof.
-  induction l as [| x xs IH]; simpl.
-  - exact I.
-  - split.
-    + intros Hm. exfalso. exact (dedup_aux_duck x (dedup xs) Hm).
+  intros x xs H.
+  pose proof (id_imp_eq H) as Hb. cbn [Qnodup] in Hb.
+  apply (proj1 (andb_true_iff _ _)) in Hb.
+  destruct Hb as [Hn _].
+  apply eq_imp_id. cbn [existsb].
+  apply negb_true_iff in Hn. exact Hn.
+Qed.
+
+Lemma Qnodup_cons_intro : forall x (xs : list Q),
+  QmemMiss x xs -> Id (Qnodup xs) true -> Id (Qnodup (x :: xs)) true.
+Proof.
+  intros x xs Hm Ht. apply eq_imp_id. cbn [Qnodup].
+  apply andb_true_iff. split.
+  - apply negb_true_iff. exact (id_imp_eq Hm).
+  - exact (id_imp_eq Ht).
+Qed.
+
+Lemma dedup_aux_Qnodup : forall x (l : list Q),
+  Id (Qnodup l) true -> Id (Qnodup (dedup_aux x l)) true.
+Proof.
+  intros x l. induction l as [| y ys IH]; cbn [dedup_aux].
+  - intros _. exact Qnodup_nil.
+  - intros Hnd. destruct (Qeq_bool x y).
+    + apply IH. exact (Qnodup_tail y ys Hnd).
+    + apply (Qnodup_cons_intro y (dedup_aux x ys)).
+      * exact (QmemMiss_dedup_aux y x ys (Qnodup_head_miss y ys Hnd)).
+      * apply IH. exact (Qnodup_tail y ys Hnd).
+Qed.
+
+Lemma dedup_Qnodup : forall l : list Q, Id (Qnodup (dedup l)) true.
+Proof.
+  induction l as [| x xs IH]; cbn [dedup].
+  - exact Qnodup_nil.
+  - apply (Qnodup_cons_intro x (dedup_aux x (dedup xs))).
+    + exact (dedup_aux_miss x (dedup xs)).
     + apply dedup_aux_Qnodup. exact IH.
 Qed.
 
 Lemma dedup_Qmem_l : forall (l : list Q) a, Qmem a (dedup l) -> Qmem a l.
 Proof.
-  induction l as [| x xs IH]; intros a; simpl.
-  - discriminate.
-  - rewrite Qmem_cons. intros [H|H].
-    + rewrite Qmem_cons. left. exact H.
-    + rewrite Qmem_cons. right. apply IH.
+  induction l as [| x xs IH]; intros a; cbn [dedup].
+  - intros H. unfold Qmem in H. inversion H.
+  - intros H. apply (Qmem_cons a x (dedup_aux x (dedup xs))) in H.
+    destruct H as [H|H].
+    + apply Qmem_cons_l. exact H.
+    + apply Qmem_cons_r. apply IH.
       exact (Qmem_dedup_aux_keep a x _ H).
 Qed.
 
 Lemma dedup_Qmem_r : forall (l : list Q) a, Qmem a l -> Qmem a (dedup l).
 Proof.
-  induction l as [| x xs IH]; intros a; simpl.
-  - discriminate.
-  - intros H. rewrite Qmem_cons. rewrite Qmem_cons in H.
-    destruct H as [H|H].
-    + left. exact H.
+  induction l as [| x xs IH]; intros a; cbn [dedup].
+  - intros H. unfold Qmem in H. inversion H.
+  - intros H. apply (Qmem_cons a x xs) in H. destruct H as [H|H].
+    + apply Qmem_cons_l. exact H.
     + destruct (Qeq_bool a x) eqn:Hax.
-      * left. reflexivity.
-      * right. apply Qmem_dedup_aux_drop.
+      * apply Qmem_cons_l. exact Hax.
+      * apply Qmem_cons_r. apply Qmem_dedup_aux_drop.
         -- apply IH. exact H.
         -- exact Hax.
 Qed.
 
-Lemma Qmem_perm : forall (l p : list Q) a, Permutation l p -> Qmem a l <-> Qmem a p.
+Lemma Qmem_perm : forall (l p : list Q) a, Permutation l p ->
+  (Qmem a l -> Qmem a p) * (Qmem a p -> Qmem a l).
 Proof.
-  intros l p a Hp. unfold Qmem. rewrite !existsb_exists. split; intros [y [Hy Hq]].
-  - exists y. split; [apply (Permutation_in _ Hp); exact Hy | exact Hq].
-  - exists y. split; [apply (Permutation_in _ (Permutation_sym Hp)); exact Hy | exact Hq].
+  intros l p a Hp.
+  assert (Hcore : forall u v : list Q, Permutation u v ->
+            forall b, existsb (fun y => Qeq_bool b y) u = true ->
+            existsb (fun y => Qeq_bool b y) v = true).
+  { intros u v Huv b He. apply existsb_exists in He.
+    destruct He as [w [Hw Hq]].
+    apply existsb_exists. exists w. split.
+    - apply (Permutation_in _ Huv); exact Hw.
+    - exact Hq. }
+  split.
+  - intros Hl. apply Qmem_intro. apply (Hcore l p Hp).
+    exact (Qmem_elim a l Hl).
+  - intros Hr. apply Qmem_intro. apply (Hcore p l (Permutation_sym Hp)).
+    exact (Qmem_elim a p Hr).
 Qed.
 
 Lemma Qmem_cons_nodup : forall a x (xs : list Q),
-  ~ Qmem x xs -> (Qmem a xs <-> (Qmem a (x :: xs) /\ Qeq_bool a x = false)).
+  (Qmem x xs -> False) ->
+  ((Qmem a xs -> Qmem a (x :: xs) * Id (Qeq_bool a x) false)%type
+   * ((Qmem a (x :: xs) * Id (Qeq_bool a x) false)%type -> Qmem a xs))%type.
 Proof.
   intros a x xs Hx. split.
   - intros Ha. split.
-    + rewrite Qmem_cons. right. exact Ha.
+    + apply Qmem_cons_r. exact Ha.
     + destruct (Qeq_bool a x) eqn:E.
       * exfalso. apply Hx. exact (Qmem_weaken a x xs Ha E).
-      * reflexivity.
-  - intros [Ha Hax]. rewrite Qmem_cons in Ha. destruct Ha as [Ha|Ha].
-    + exfalso. rewrite Ha in Hax. discriminate.
+      * apply eq_imp_id. reflexivity.
+  - intros [Ha Hax]. apply (Qmem_cons a x xs) in Ha. destruct Ha as [Ha|Ha].
+    + exfalso. exact (bool_id_absurd (Qeq_bool a x) (eq_imp_id Ha) Hax).
     + exact Ha.
 Qed.
 
-Lemma remove_one : forall (x : Q) (n : list Q), Qnodup n -> Qmem x n ->
-  exists n' : list Q, length n = S (length n') /\ Qnodup n'
-    /\ (forall a, Qmem a n' <-> (Qmem a n /\ Qeq_bool a x = false)).
+Lemma remove_one : forall (x : Q) (n : list Q),
+  Id (Qnodup n) true -> Qmem x n ->
+  { n' : list Q &
+    ((Id (length n) (S (length n')))
+     * (Id (Qnodup n') true
+        * ((forall a : Q, Qmem a n' -> Qmem a n * Id (Qeq_bool a x) false)
+           * (forall a : Q, (Qmem a n * Id (Qeq_bool a x) false) -> Qmem a n')))) }.
 Proof.
   intros x n. induction n as [| y ys IH]; intros Hn Hx.
-  - exfalso. unfold Qmem in Hx. simpl in Hx. discriminate.
-  - destruct Hn as [Hy Hys]. rewrite Qmem_cons in Hx. destruct Hx as [Hxy|Hx].
+  - exfalso. exact (Qmem_nil_elim x Hx).
+  - pose proof (Qnodup_head_miss y ys Hn) as Hy.
+    pose proof (Qnodup_tail y ys Hn) as Hys.
+    apply (Qmem_cons x y ys) in Hx.
+    destruct Hx as [Hxy|Hx].
     + (* x ~ y：移除头 y *)
-      exists ys. split; [reflexivity | split].
+      apply (existT _ ys). split; [apply eq_imp_id; reflexivity | split].
       * exact Hys.
-      * intros a. split.
-        -- intros Ha. split.
-           ++ rewrite Qmem_cons. right. exact Ha.
+      * split.
+        -- intros a Ha. split.
+           ++ apply Qmem_cons_r. exact Ha.
            ++ destruct (Qeq_bool a x) eqn:E.
               ** exfalso.
                  assert (Hya : Qeq_bool y a = true)
                    by (apply (Qeqb_trans y x a);
                        [rewrite <- (Qeqb_sym x y); exact Hxy | rewrite <- (Qeqb_sym a x); exact E]).
-                 rewrite (Qeqb_sym y a) in Hya. apply Hy. exact (Qmem_weaken a y ys Ha Hya).
-              ** reflexivity.
-        -- intros [Ha Hax]. rewrite Qmem_cons in Ha. destruct Ha as [Ha|Ha].
+                 rewrite (Qeqb_sym y a) in Hya.
+                 exact (QmemMiss_elim y ys (Qmem_weaken a y ys Ha Hya) Hy).
+              ** apply eq_imp_id. reflexivity.
+        -- intros a [Ha Hax]. apply (Qmem_cons a y ys) in Ha.
+           destruct Ha as [Ha|Ha].
            ++ exfalso.
               assert (Hay : Qeq_bool a x = true)
                 by (apply (Qeqb_trans a y x); [exact Ha | rewrite <- (Qeqb_sym x y); exact Hxy]).
-              rewrite Hay in Hax. discriminate.
+              exact (bool_id_absurd (Qeq_bool a x) (eq_imp_id Hay) Hax).
            ++ exact Ha.
     + (* x ∈Q ys：内层递归移除，n' := y :: ys' *)
-      destruct (IH Hys Hx) as [ys' [Hlen [Hnd Hiff]]].
-      exists (y :: ys'). split; [simpl; rewrite Hlen; reflexivity | split].
-      * split.
-        -- intros Hm. exfalso. exact (Hy (proj1 (proj1 (Hiff y) Hm))).
+      destruct (IH Hys Hx) as [ys' [Hlen [Hnd [Hiff1 Hiff2]]]].
+      apply (existT _ (y :: ys')).
+      split; [apply eq_imp_id; simpl; rewrite (id_imp_eq Hlen); reflexivity | split].
+      * apply (Qnodup_cons_intro y ys').
+        -- apply eq_imp_id.
+           destruct (existsb (fun z => Qeq_bool y z) ys') eqn:Eb.
+           ++ exfalso.
+              apply (QmemMiss_elim y ys
+                       (fst (Hiff1 y (Qmem_intro y ys' Eb))) Hy).
+           ++ reflexivity.
         -- exact Hnd.
-      * intros a. split.
-        -- intros Ha. rewrite Qmem_cons in Ha. destruct Ha as [Ha|Ha].
+      * split.
+        -- intros a Ha. apply (Qmem_cons a y ys') in Ha. destruct Ha as [Ha|Ha].
            ++ split.
-              ** rewrite Qmem_cons. left. exact Ha.
+              ** apply Qmem_cons_l. exact Ha.
               ** destruct (Qeq_bool a x) eqn:E.
                  *** exfalso.
                      assert (Hxa : Qeq_bool x a = true)
                        by (rewrite <- (Qeqb_sym a x); exact E).
                      assert (Hxy' : Qeq_bool x y = true)
                        by (apply (Qeqb_trans x a y); [exact Hxa | exact Ha]).
-                     apply Hy. exact (Qmem_weaken x y ys Hx Hxy').
-                 *** reflexivity.
+                     exact (QmemMiss_elim y ys (Qmem_weaken x y ys Hx Hxy') Hy).
+                 *** apply eq_imp_id. reflexivity.
            ++ split.
-              ** rewrite Qmem_cons. right. exact (proj1 (proj1 (Hiff a) Ha)).
-              ** exact (proj2 (proj1 (Hiff a) Ha)).
-        -- intros [Ha Hax].
+              ** apply Qmem_cons_r. exact (fst (Hiff1 a Ha)).
+              ** exact (snd (Hiff1 a Ha)).
+        -- intros a [Ha Hax].
            ++ destruct (Qeq_bool a y) eqn:Hbay.
-              ** rewrite Qmem_cons. left. exact Hbay.
-              ** rewrite Qmem_cons. right.
-                 rewrite Qmem_cons in Ha. destruct Ha as [Ha|Ha].
+              ** apply Qmem_cons_l. exact Hbay.
+              ** apply Qmem_cons_r.
+                 apply (Qmem_cons a y ys) in Ha. destruct Ha as [Ha|Ha].
                  { exfalso. rewrite Ha in Hbay. discriminate. }
-                 { exact (proj2 (Hiff a) (conj Ha Hax)). }
+                 { exact (Hiff2 a (pair Ha Hax)). }
 Qed.
 
 Lemma same_set_length : forall m n : list Q,
-  Qnodup m -> Qnodup n -> (forall a, Qmem a m <-> Qmem a n) -> length m = length n.
+  Id (Qnodup m) true -> Id (Qnodup n) true ->
+  (forall a, (Qmem a m -> Qmem a n) * (Qmem a n -> Qmem a m)) ->
+  length m = length n.
 Proof.
   induction m as [| x xs IH]; intros n Hm Hn Heq.
   - destruct n as [| y ys]; [reflexivity | exfalso].
-    pose proof (proj2 (Heq y) (Qmem_refl_cons y ys)) as Hb.
-    unfold Qmem in Hb. simpl in Hb. discriminate.
+    pose proof (snd (Heq y) (Qmem_refl_cons y ys)) as Hb.
+    exact (Qmem_nil_elim y Hb).
   - destruct n as [| y ys].
     + exfalso.
-      pose proof (proj1 (Heq x) (Qmem_refl_cons x xs)) as Hb.
-      unfold Qmem in Hb. simpl in Hb. discriminate.
+      pose proof (fst (Heq x) (Qmem_refl_cons x xs)) as Hb.
+      exact (Qmem_nil_elim x Hb).
     + assert (Hxs : Qmem x (y :: ys))
-        by (apply (proj1 (Heq x)); apply Qmem_refl_cons).
+        by (apply (fst (Heq x)); apply Qmem_refl_cons).
       destruct (remove_one x (y :: ys) Hn Hxs)
-        as [n' [Hlen1 [Hnd1 Hiff1]]].
-      assert (Hss : forall a, Qmem a xs <-> Qmem a n').
+        as [n' [Hlen1 [Hnd1 [Hiff1f Hiff1b]]]].
+      assert (Hss : forall a, (Qmem a xs -> Qmem a n') * (Qmem a n' -> Qmem a xs)).
       { intros a. split; intros Ha.
-        - assert (Hpair := proj1 (Qmem_cons_nodup a x xs (proj1 Hm)) Ha).
-          apply (proj2 (Hiff1 a)). split.
-          + exact (proj1 (Heq a) (proj1 Hpair)).
-          + exact (proj2 Hpair).
-        - assert (Hpair := proj1 (Hiff1 a) Ha).
-          apply (proj2 (Qmem_cons_nodup a x xs (proj1 Hm))).
+        - assert (Hpair := fst (Qmem_cons_nodup a x xs
+            (fun Hq => QmemMiss_elim x xs Hq
+              (Qnodup_head_miss x xs Hm))) Ha).
+          apply (Hiff1b a). split.
+          + exact (fst (Heq a) (fst Hpair)).
+          + exact (snd Hpair).
+        - assert (Hpair := Hiff1f a Ha).
+          apply (snd (Qmem_cons_nodup a x xs
+            (fun Hq => QmemMiss_elim x xs Hq
+              (Qnodup_head_miss x xs Hm)))).
           split.
-          + exact (proj2 (Heq a) (proj1 Hpair)).
-          + exact (proj2 Hpair). }
+          + exact (snd (Heq a) (fst Hpair)).
+          + exact (snd Hpair). }
       assert (Hlen2 : length xs = length n')
-        by (apply IH; [apply (proj2 Hm) | exact Hnd1 | exact Hss]).
-      simpl. rewrite Hlen2. rewrite <- Hlen1. simpl. reflexivity.
+        by (apply IH; [exact (Qnodup_tail x xs Hm) | exact Hnd1 | exact Hss]).
+      pose proof (id_imp_eq Hlen1) as Hlen1'.
+      simpl. rewrite Hlen2. rewrite <- Hlen1'. simpl. reflexivity.
 Qed.
 
 Theorem N9_ms_perm_inv : forall (l p : list Q),
@@ -471,9 +792,9 @@ Proof.
   - apply dedup_Qnodup.
   - intros a. split; intros H.
     + apply dedup_Qmem_r.
-      apply (proj1 (Qmem_perm l p a Hp)). apply dedup_Qmem_l. exact H.
+      exact (fst (Qmem_perm l p a Hp) (dedup_Qmem_l l a H)).
     + apply dedup_Qmem_r.
-      apply (proj2 (Qmem_perm l p a Hp)). apply dedup_Qmem_l. exact H.
+      exact (snd (Qmem_perm l p a Hp) (dedup_Qmem_l p a H)).
 Qed.
 
 Theorem N9_seq_separates : exists (l1 l2 : list Q),
@@ -579,7 +900,7 @@ Qed.
 
 (* ---------- xq 局部工具：升序谓词与 P0 规范形 ---------- *)
 
-Inductive SortedQ : list Q -> Prop :=
+Inductive SortedQ : list Q -> Set :=
 | sortQ_nil : SortedQ []
 | sortQ_cons : forall x xs,
     SortedQ xs -> Forall (fun z => (x <= z)%Q) xs -> SortedQ (x :: xs).
@@ -1684,11 +2005,17 @@ Qed.
 (* ========== §A interleave 结构定理（保底件） ========== *)
 
 Theorem llm_interleave_length : forall l1 l2 : list Q,
-  length (interleave l1 l2) = (length l1 + length l2)%nat.
+  Id (length (interleave l1 l2)) (length l1 + length l2)%nat.
 Proof.
-  induction l1 as [| x xs IH]; intros l2.
-  - simpl. reflexivity.
-  - destruct l2 as [| y ys]; simpl; rewrite ?IH; lia.
+  assert (Hcore : forall l1 l2 : list Q,
+  length (interleave l1 l2) = (length l1 + length l2)%nat).
+  {
+    induction l1 as [| x xs IH]; intros l2.
+    - simpl. reflexivity.
+    - destruct l2 as [| y ys]; simpl; rewrite ?IH; lia.
+  }
+  intros l1 l2.
+  exact (eq_imp_id (Hcore l1 l2)).
 Qed.
 
 Theorem llm_interleave_perm : forall l1 l2 : list Q,
@@ -1737,24 +2064,36 @@ Qed.
 
 (* 阈值单调：阈值放宽不改变已通过者 *)
 Theorem llm_gate_pass_mono_thr : forall (H t1 t2 : Q), (t1 <= t2)%Q ->
-  gate_pass t1 H = true -> gate_pass t2 H = true.
+  gate_pass t1 H = true -> Id (gate_pass t2 H) true.
 Proof.
+  assert (Hcore : forall (H t1 t2 : Q), (t1 <= t2)%Q ->
+  gate_pass t1 H = true -> gate_pass t2 H = true).
+  {
+    intros H t1 t2 Hle Hp.
+    apply (proj2 (llm_gate_pass_iff t2 H)).
+    apply (Qle_trans H t1 t2).
+    - apply (proj1 (llm_gate_pass_iff t1 H)). exact Hp.
+    - exact Hle.
+  }
   intros H t1 t2 Hle Hp.
-  apply (proj2 (llm_gate_pass_iff t2 H)).
-  apply (Qle_trans H t1 t2).
-  - apply (proj1 (llm_gate_pass_iff t1 H)). exact Hp.
-  - exact Hle.
+  exact (eq_imp_id (Hcore H t1 t2 Hle Hp)).
 Qed.
 
 (* 判据量反单调：值越小越易通过 *)
 Theorem llm_gate_pass_anti_H : forall (H1 H2 t : Q), (H1 <= H2)%Q ->
-  gate_pass t H2 = true -> gate_pass t H1 = true.
+  gate_pass t H2 = true -> Id (gate_pass t H1) true.
 Proof.
+  assert (Hcore : forall (H1 H2 t : Q), (H1 <= H2)%Q ->
+  gate_pass t H2 = true -> gate_pass t H1 = true).
+  {
+    intros H1 H2 t Hle Hp.
+    apply (proj2 (llm_gate_pass_iff t H1)).
+    apply (Qle_trans H1 H2 t).
+    - exact Hle.
+    - apply (proj1 (llm_gate_pass_iff t H2)). exact Hp.
+  }
   intros H1 H2 t Hle Hp.
-  apply (proj2 (llm_gate_pass_iff t H1)).
-  apply (Qle_trans H1 H2 t).
-  - exact Hle.
-  - apply (proj1 (llm_gate_pass_iff t H2)). exact Hp.
+  exact (eq_imp_id (Hcore H1 H2 t Hle Hp)).
 Qed.
 
 (* ========== §C rot 循环旋转理论（主件） ========== *)
@@ -1780,16 +2119,27 @@ Proof.
       rewrite IHn. reflexivity.
 Qed.
 
-Theorem llm_rot_full : forall l : list Q, rot (length l) l = l.
+Theorem llm_rot_full : forall l : list Q, Id (rot (length l) l) l.
 Proof.
-  intros l. exact (llm_rot_id (length l) l).
+  assert (Hcore : forall l : list Q, rot (length l) l = l).
+  {
+    intros l. exact (llm_rot_id (length l) l).
+  }
+  intros l.
+  exact (eq_imp_id (Hcore l)).
 Qed.
 
 (* cyclic 逆元形：rot (length l - n) (rot n l) = l（n <= length l） *)
 Theorem llm_rot_cyclic_inv : forall (n : nat) (l : list Q),
-  (n <= length l)%nat -> rot (length l - n) (rot n l) = l.
+  NatLe n (length l) -> Id (rot (length l - n) (rot n l)) l.
 Proof.
-  intros n l Hn. rewrite !llm_rot_id. reflexivity.
+  assert (Hcore : forall (n : nat) (l : list Q),
+  (n <= length l)%nat -> rot (length l - n) (rot n l) = l).
+  {
+    intros n l Hn. rewrite !llm_rot_id. reflexivity.
+  }
+  intros n l Hprem. apply NatLe_drop_le in Hprem.
+  exact (eq_imp_id (Hcore n l Hprem)).
 Qed.
 
 (* 真循环旋转 skipn n l ++ firstn n l 是 l 的置换 *)
@@ -1802,29 +2152,51 @@ Proof.
 Qed.
 
 Theorem llm_rot_cyclic_length : forall (n : nat) (l : list Q),
-  length (skipn n l ++ firstn n l) = length l.
+  Id (length (skipn n l ++ firstn n l)) (length l).
 Proof.
-  intros n l. exact (Permutation_length (llm_rot_cyclic_perm n l)).
+  assert (Hcore : forall (n : nat) (l : list Q),
+  length (skipn n l ++ firstn n l) = length l).
+  {
+    intros n l. exact (Permutation_length (llm_rot_cyclic_perm n l)).
+  }
+  intros n l.
+  exact (eq_imp_id (Hcore n l)).
 Qed.
 
 (* ========== §D Pmid 端点退化（主件） ========== *)
 
-Theorem llm_P0_length : forall l : list Q, length (P0 l) = length l.
+Theorem llm_P0_length : forall l : list Q, Id (length (P0 l)) (length l).
 Proof.
-  intros l. symmetry. apply (Permutation_length (D5_P0_perm l)).
+  assert (Hcore : forall l : list Q, length (P0 l) = length l).
+  {
+    intros l. symmetry. apply (Permutation_length (D5_P0_perm l)).
+  }
+  intros l.
+  exact (eq_imp_id (Hcore l)).
 Qed.
 
 Theorem llm_Pinf_length : forall (l : list Q) (s : nat),
-  length (Pinf l s) = length l.
+  Id (length (Pinf l s)) (length l).
 Proof.
-  intros l s. unfold Pinf, rot. rewrite firstn_skipn. reflexivity.
+  assert (Hcore : forall (l : list Q) (s : nat),
+  length (Pinf l s) = length l).
+  {
+    intros l s. unfold Pinf, rot. rewrite firstn_skipn. reflexivity.
+  }
+  intros l s.
+  exact (eq_imp_id (Hcore l s)).
 Qed.
 
 (* 端点 lam = 0：Pmid 退化为 Pinf *)
 (* 【弃用注记】本件在 rot=firstn++skipn 恒等基础模块下为恒等推论伪装；操作语义以 DTPT_ROTC/DTPT_Cyc/DTPT_RotSpec 真化层为准。 *)
-Theorem llm_Pmid_zero : forall (l : list Q) (s : nat), Pmid l s 0 = Pinf l s.
+Theorem llm_Pmid_zero : forall (l : list Q) (s : nat), Id (Pmid l s 0) (Pinf l s).
 Proof.
-  intros l s. unfold Pmid, Pinf, rot. exact (@eq_refl _ (firstn (Datatypes.S s) l ++ skipn (Datatypes.S s) l)).
+  assert (Hcore : forall (l : list Q) (s : nat), Pmid l s 0 = Pinf l s).
+  {
+    intros l s. unfold Pmid, Pinf, rot. exact (@eq_refl _ (firstn (Datatypes.S s) l ++ skipn (Datatypes.S s) l)).
+  }
+  intros l s.
+  exact (eq_imp_id (Hcore l s)).
 Qed.
 
 (* 端点 lam = length l：Pmid 退化为 P0 *)
@@ -1844,17 +2216,23 @@ Qed.
 
 (* 端点 lam >= length l：Pmid 恒为 P0 *)
 Theorem llm_Pmid_full : forall (l : list Q) (s lam : nat),
-  (length l <= lam)%nat -> Pmid l s lam = P0 l.
+  NatLe (length l) lam -> Id (Pmid l s lam) (P0 l).
 Proof.
-  intros l s lam Hlen. unfold Pmid, Pinf, rot.
-  rewrite firstn_skipn.
-  assert (HP : length (P0 l) = length l)
-    by (symmetry; apply (Permutation_length (D5_P0_perm l))).
-  assert (H1 : firstn lam (P0 l) = P0 l).
-  { apply llm_firstn_ge_full. rewrite HP. exact Hlen. }
-  assert (H2 : skipn lam l = []).
-  { apply llm_skipn_ge_nil. exact Hlen. }
-  rewrite H1, H2, app_nil_r. reflexivity.
+  assert (Hcore : forall (l : list Q) (s lam : nat),
+  (length l <= lam)%nat -> Pmid l s lam = P0 l).
+  {
+    intros l s lam Hlen. unfold Pmid, Pinf, rot.
+    rewrite firstn_skipn.
+    assert (HP : length (P0 l) = length l)
+      by (symmetry; apply (Permutation_length (D5_P0_perm l))).
+    assert (H1 : firstn lam (P0 l) = P0 l).
+    { apply llm_firstn_ge_full. rewrite HP. exact Hlen. }
+    assert (H2 : skipn lam l = []).
+    { apply llm_skipn_ge_nil. exact Hlen. }
+    rewrite H1, H2, app_nil_r. reflexivity.
+  }
+  intros l s lam Hprem. apply NatLe_drop_le in Hprem.
+  exact (eq_imp_id (Hcore l s lam Hprem)).
 Qed.
 
 (* ========== §E Tex/Tabs 语义桥（加分项） ========== *)
@@ -1877,7 +2255,7 @@ Qed.
 Theorem llm_Tabs_const : forall phi : Dig, Tabs phi.
 Proof.
   intros phi.
-  (* 口径二显式构造：展开真理载体类型别名后逐字给出见证函数——
+  (* 口径二显式构造：展开真理承载面类型别名后逐字给出见证函数——
      对任意模型槽落常量证据节点 evNum 零 *)
   unfold Tabs.
   exact (fun _ : Dig => evNum 0%Q).
@@ -1927,11 +2305,17 @@ Proof. intros l x. lia. Qed.
 
 (* 拼接可加性：频数按表分解线性叠加 *)
 Lemma freq_app : forall (l p : list Q) (x : Q),
-  freq (l ++ p) x = (freq l x + freq p x)%nat.
+  Id (freq (l ++ p) x) (freq l x + freq p x)%nat.
 Proof.
-  induction l as [| y ys IH]; intros p x; simpl.
-  - reflexivity.
-  - destruct (Qeq_bool y x); rewrite IH; reflexivity.
+  assert (Hcore : forall (l p : list Q) (x : Q),
+  freq (l ++ p) x = (freq l x + freq p x)%nat).
+  {
+    induction l as [| y ys IH]; intros p x; simpl.
+    - reflexivity.
+    - destruct (Qeq_bool y x); rewrite IH; reflexivity.
+  }
+  intros l p x.
+  exact (eq_imp_id (Hcore l p x)).
 Qed.
 
 (* 频数对 Qeq 相等元素的同余：判等换名不换频 *)
@@ -1958,18 +2342,18 @@ Qed.
 
 (* 非成员则频数为零 *)
 Lemma freq_zero_of_notQmem : forall (x : Q) (l : list Q),
-  ~ Qmem x l -> freq l x = O.
+  (Qmem x l -> False) -> freq l x = O.
 Proof.
   intros x l. induction l as [| a l IH]; intros Hn.
   - reflexivity.
   - simpl.
     assert (Hax : Qeq_bool a x = false).
     { destruct (Qeq_bool a x) eqn:E.
-      - exfalso. apply Hn. apply (proj2 (Qmem_cons x a l)).
-        left. rewrite (Qeqb_sym x a). exact E.
+      - exfalso. apply Hn. apply Qmem_cons_l.
+        rewrite (Qeqb_sym x a). exact E.
       - reflexivity. }
     rewrite Hax. apply IH.
-    intro Hc. apply Hn. apply (proj2 (Qmem_cons x a l)). right. exact Hc.
+    intro Hc. apply Hn. apply Qmem_cons_r. exact Hc.
 Qed.
 
 (* ========== §2 频数置换不变性（主件） ========== *)
@@ -2010,14 +2394,15 @@ Definition Sigma_freq (l : list Q) : nat := sumf (dedup l) l.
    (x :: l) 计数面——被吞元素（与 x 同频者至多一个）经同余搬账，
    余元素在加头表中频数不变增。 *)
 Lemma sumf_dedup_aux : forall (m : list Q) (x : Q) (l : list Q),
-  Qnodup m ->
+  Id (Qnodup m) true ->
   sumf m l
   = ((if existsb (fun z => Qeq_bool x z) m then freq l x else O)
      + sumf (dedup_aux x m) (x :: l))%nat.
 Proof.
   intros m x l. induction m as [| y m' IH]; intros Hnd.
   - simpl. reflexivity.
-  - simpl in Hnd. destruct Hnd as [Hny Hnd'].
+  - pose proof (Qnodup_head_miss y m' Hnd) as Hny.
+    pose proof (Qnodup_tail y m' Hnd) as Hnd'.
     destruct (Qeq_bool x y) eqn:Hxy.
     + (* 头 y 与 x 同频：被吞，频数经同余搬账 *)
       simpl. rewrite ?Hxy. simpl.
@@ -2026,8 +2411,10 @@ Proof.
         apply (proj1 (Qeq_bool_iff y x)).
         rewrite (Qeqb_sym y x). exact Hxy. }
       destruct (existsb (fun z => Qeq_bool x z) m') eqn:Em'.
-      * exfalso. apply Hny.
-        apply (Qmem_weaken x y m'); [unfold Qmem; exact Em' | exact Hxy].
+      * exfalso.
+        apply (QmemMiss_elim y m'
+                 (Qmem_weaken x y m' (Qmem_intro x m' Em') Hxy)).
+        exact Hny.
       * specialize (IH Hnd'). simpl in IH.
         rewrite Hfeq. rewrite IH. reflexivity.
     + (* 头 y 与 x 异频：留表，加头 x 不增其频 *)
@@ -2049,10 +2436,11 @@ Proof.
     + simpl in Hkey. rewrite IH in Hkey.
       rewrite Hkey. lia.
     + simpl in Hkey. rewrite IH in Hkey.
-      assert (Hnx : ~ Qmem x xs).
+      assert (Hnx : Qmem x xs -> False).
       { intro Hc.
         assert (Hp : Qmem x (dedup xs)) by (apply (dedup_Qmem_r xs x); exact Hc).
-        unfold Qmem in Hp. rewrite Hp in Hb. discriminate. }
+        pose proof (Qmem_elim x (dedup xs) Hp) as Hp'.
+        rewrite Hp' in Hb. discriminate. }
       assert (H0 : freq xs x = O) by (apply freq_zero_of_notQmem; exact Hnx).
       rewrite H0. rewrite Hkey. reflexivity.
 Qed.
@@ -2073,12 +2461,18 @@ Definition mu (l : list Q) (x : Q) : Q :=
 
 (* 均匀测度沿置换不变：频数与表长双不变直接实例化消解 *)
 Theorem mu_perm : forall (l p : list Q) (x : Q),
-  Permutation l p -> mu l x = mu p x.
+  Permutation l p -> Id (mu l x) (mu p x).
 Proof.
+  assert (Hcore : forall (l p : list Q) (x : Q),
+  Permutation l p -> mu l x = mu p x).
+  {
+    intros l p x Hp.
+    assert (Hf : freq l x = freq p x) by (apply (freq_perm l p x Hp)).
+    assert (Hn : length l = length p) by (apply Permutation_length; exact Hp).
+    unfold mu. rewrite Hf, Hn. reflexivity.
+  }
   intros l p x Hp.
-  assert (Hf : freq l x = freq p x) by (apply (freq_perm l p x Hp)).
-  assert (Hn : length l = length p) by (apply Permutation_length; exact Hp).
-  unfold mu. rewrite Hf, Hn. reflexivity.
+  exact (eq_imp_id (Hcore l p x Hp)).
 Qed.
 
 (* #1 形频数表的 Q 求和 = 质量和的 Z 化 *)
@@ -2356,21 +2750,33 @@ Qed.
 
 (* 空区域 ∈ ℐ：常一可观测量处处非零，零点区域为空 *)
 Theorem fiber_one_empty : forall w : list Q,
-  fiber (fun _ : Q => 1) w = [].
+  Id (fiber (fun _ : Q => 1) w) (@nil Q).
 Proof.
-  induction w as [| a t IH]; simpl.
-  - reflexivity.
-  - exact IH.
+  assert (Hcore : forall w : list Q,
+  fiber (fun _ : Q => 1) w = []).
+  {
+    induction w as [| a t IH]; simpl.
+    - reflexivity.
+    - exact IH.
+  }
+  intros w.
+  exact (eq_imp_id (Hcore w)).
 Qed.
 
 (* 全域 ∈ ℐ：常零可观测量处处归零，零点区域为全表
    （ℐ 吞全域的退化面；理想之为「真理想」的排除项见原典 P_mid ∉ ℐ） *)
 Theorem fiber_zero_full : forall w : list Q,
-  fiber (fun _ : Q => 0) w = w.
+  Id (fiber (fun _ : Q => 0) w) w.
 Proof.
-  induction w as [| a t IH].
-  - reflexivity.
-  - unfold fiber in *. simpl in *. rewrite IH. reflexivity.
+  assert (Hcore : forall w : list Q,
+  fiber (fun _ : Q => 0) w = w).
+  {
+    induction w as [| a t IH].
+    - reflexivity.
+    - unfold fiber in *. simpl in *. rewrite IH. reflexivity.
+  }
+  intros w.
+  exact (eq_imp_id (Hcore w)).
 Qed.
 
 (* Q 的 Leibniz 判等器：Q 是 Z×positive 记录，in_dec 需 Leibniz 形判等
@@ -2600,10 +3006,10 @@ Proof.
   reflexivity.
 Qed.
 
-Lemma Forall_in : forall (A : Type) (P : A -> Prop) (l : list A) (z : A),
-  Forall P l -> In z l -> P z.
+Lemma Forall_in : forall (y : Q) (l : list Q) (z : Q),
+  Forall (Qle y) l -> In z l -> (y <= z)%Q.
 Proof.
-  intros A P l. induction l as [| a l IH]; intros z H zH.
+  intros y l. induction l as [| a l IH]; intros z H zH.
   - exfalso. exact zH.
   - pose proof (Forall_inv H) as Ha.
     pose proof (Forall_inv_tail H) as Hl.
@@ -2612,10 +3018,10 @@ Proof.
     + exact (IH z Hl Hin).
 Qed.
 
-Lemma Forall_of_pointwise : forall (A : Type) (P : A -> Prop) (l : list A),
-  (forall z : A, In z l -> P z) -> Forall P l.
+Lemma Forall_of_pointwise : forall (y : Q) (l : list Q),
+  (forall z : Q, In z l -> (y <= z)%Q) -> Forall (fun z => (y <= z)%Q) l.
 Proof.
-  intros A P l. induction l as [| a l IH]; intro Hpw.
+  intros y l. induction l as [| a l IH]; intro Hpw.
   - apply Forall_nil.
   - apply Forall_cons.
     + apply Hpw. apply in_eq.
@@ -2653,14 +3059,14 @@ Proof.
       apply Forall_cons; [ exact E | ].
       apply Forall_of_pointwise.
       intros z Hz. apply (Qle_trans x y z);
-        [ exact E | exact (Forall_in Q (Qle y) ys z Hyall Hz) ].
+        [ exact E | exact (Forall_in y ys z Hyall Hz) ].
     + apply Qle_bool_false_inv in E.
       apply StronglySorted_inv in HS. destruct HS as [HS' Hyall].
       apply SSorted_cons; [ apply IH; exact HS' | ].
       apply Forall_of_pointwise.
       intros z Hz. destruct (in_insert_q x ys z Hz) as [Heq | Hz'].
       * rewrite Heq. exact E.
-      * exact (Forall_in Q (Qle y) ys z Hyall Hz').
+      * exact (Forall_in y ys z Hyall Hz').
 Qed.
 
 Lemma P0_sorted : forall l : list Q, StronglySorted Qle (P0 l).
@@ -2680,7 +3086,7 @@ Proof.
     + reflexivity.
     + assert (E : Qle_bool x y = true).
       { apply (proj2 (Qle_bool_iff x y)).
-        exact (Forall_in Q (Qle x) (y :: ys) y Hxall (in_eq y ys)). }
+        exact (Forall_in x (y :: ys) y Hxall (in_eq y ys)). }
       rewrite insert_q_cons_eq, E. reflexivity.
 Qed.
 
@@ -2803,8 +3209,8 @@ Qed.
 
 (* ========== §C 世界投影（D11 公理 → 定义+往返律） ========== *)
 
-(* 缺项7：W 载体 + 投影 π / 实现 Real
-   W 载体取 list Q 的"多重集指纹"（有序化哈希——有损投影的构造性实现） *)
+(* 缺项7：W 承载面 + 投影 π / 实现 Real
+   W 承载面取 list Q 的"多重集指纹"（有序化哈希——有损投影的构造性实现） *)
 Definition W_carrier : Type := list Q.
 
 Definition proj_W (d : list Q) : W_carrier := P0 d.
@@ -2915,26 +3321,38 @@ Definition phase_classify (l : list Q) (s : nat) : PhaseTag :=
 
 (* 越界恒等：下标越过表长时相邻对换是恒等映射 *)
 Lemma swap_adj_oob : forall (l : list Q) (n : nat),
-  (length l <= n)%nat -> swap_adj l n = l.
+  NatLe (length l) n -> Id (swap_adj l n) l.
 Proof.
-  intros l n. revert l. induction n as [| m IH]; intros l Hlen.
-  - destruct l as [| x xs].
-    + reflexivity.
-    + simpl in Hlen. lia.
-  - destruct l as [| x xs]; simpl.
-    + reflexivity.
-    + f_equal. apply IH. simpl in Hlen. lia.
+  assert (Hcore : forall (l : list Q) (n : nat),
+  (length l <= n)%nat -> swap_adj l n = l).
+  {
+    intros l n. revert l. induction n as [| m IH]; intros l Hlen.
+    - destruct l as [| x xs].
+      + reflexivity.
+      + simpl in Hlen. lia.
+    - destruct l as [| x xs]; simpl.
+      + reflexivity.
+      + f_equal. apply IH. simpl in Hlen. lia.
+  }
+  intros l n Hprem. apply NatLe_drop_le in Hprem.
+  exact (eq_imp_id (Hcore l n Hprem)).
 Qed.
 
 (* 对合律：swap_adj (swap_adj l n) n = l *)
 Theorem swap_adj_invol : forall (l : list Q) (n : nat),
-  swap_adj (swap_adj l n) n = l.
+  Id (swap_adj (swap_adj l n) n) l.
 Proof.
-  intros l n. revert l. induction n as [| m IH]; intro l.
-  - destruct l as [| x [| y rest]]; reflexivity.
-  - destruct l as [| x xs]; simpl.
-    + reflexivity.
-    + rewrite IH. reflexivity.
+  assert (Hcore : forall (l : list Q) (n : nat),
+  swap_adj (swap_adj l n) n = l).
+  {
+    intros l n. revert l. induction n as [| m IH]; intro l.
+    - destruct l as [| x [| y rest]]; reflexivity.
+    - destruct l as [| x xs]; simpl.
+      + reflexivity.
+      + rewrite IH. reflexivity.
+  }
+  intros l n.
+  exact (eq_imp_id (Hcore l n)).
 Qed.
 
 (* ---------- G.2 count_q 数值计数口径（Qeq_bool 判等） ---------- *)
@@ -2996,7 +3414,7 @@ Proof.
       rewrite count_q_self_cons in Hc. cbn [count_q] in Hc. lia.
   - apply StronglySorted_inv in HSa. destruct HSa as [HSa' Hall].
     assert (Hmin : forall z : Q, In z a' -> x <= z).
-    { intros z Hz. exact (Forall_in Q (Qle x) a' z Hall Hz). }
+    { intros z Hz. exact (Forall_in x a' z Hall Hz). }
     assert (Hxb : (1 <= count_q x b)%nat).
     { pose proof (Hcnt x) as Hc. rewrite count_q_self_cons in Hc. lia. }
     destruct (count_q_pos_wit x b Hxb) as [w [Hwin Hwx]].
@@ -3008,7 +3426,7 @@ Proof.
         - subst w. exact Hwx.
         - assert (Hyx : y <= x).
           { exact (proj1 (Qle_comp y y (Qeq_refl y) w x (Qeq_sym _ _ Hwx))
-                     (Forall_in Q (Qle y) b' w Hallb Hwb)). }
+                     (Forall_in y b' w Hallb Hwb)). }
           apply Qle_antisym.
           + assert (Hyb : (1 <= count_q y (x :: a'))%nat).
             { pose proof (Hcnt y) as Hc. rewrite count_q_self_cons in Hc. lia. }
@@ -3090,9 +3508,15 @@ Proof.
 Qed.
 
 Corollary H_adj_swap_adj : forall (l : list Q) (n : nat),
-  (H_adj (P0 (swap_adj l n)) == H_adj (P0 l))%Q.
+  QeqT (H_adj (P0 (swap_adj l n))) (H_adj (P0 l)).
 Proof.
-  intros l n. exact (H_adj_qeq (P0 (swap_adj l n)) (P0 l) (P0_swap_adj_qeq l n)).
+  assert (Hcore : forall (l : list Q) (n : nat),
+  (H_adj (P0 (swap_adj l n)) == H_adj (P0 l))%Q).
+  {
+    intros l n. exact (H_adj_qeq (P0 (swap_adj l n)) (P0 l) (P0_swap_adj_qeq l n)).
+  }
+  intros l n.
+  exact (qeq_imp_qeqT _ _ (Hcore l n)).
 Qed.
 
 (* ---------- G.6 phase_classify 行为件（任务目标 4） ---------- *)
@@ -3248,8 +3672,16 @@ Qed.
 
 (* X1 清单热点 3 原名，同陈述别名件（互查方便） *)
 Corollary Pmid_len_eq_P0 : forall (l : list Q) (s : nat),
-  Pmid l s (length l) = P0 l.
-Proof. exact Pmid_len_endpoint. Qed.
+  Id (Pmid l s (length l)) (P0 l).
+Proof.
+  assert (Hcore : forall (l : list Q) (s : nat),
+  Pmid l s (length l) = P0 l).
+  {
+  exact Pmid_len_endpoint.
+  }
+  intros l s.
+  exact (eq_imp_id (Hcore l s)).
+Qed.
 
 Theorem Pmid_len_perm : forall (l : list Q) (s : nat),
   Permutation l (Pmid l s (length l)).
@@ -3838,6 +4270,52 @@ Print Assumptions llm_view_of_roundtrip.
 Print Assumptions Tex_of_Tabs_premise_trivial.
 Print Assumptions Tex_of_Tabs_premise_trivial_witness.
 Print Assumptions Tex_inhabited.
+
+
+(* ========== 提取面：语句名全量 Separate Extraction（born-clean 载体直出 OCaml） ========== *)
+
+From Stdlib Require Import Extraction.
+
+Separate Extraction
+  eq_imp_id id_imp_eq NatLe NatLe_dropI NatLe_liftI QeqT qeq_imp_qeqT qeqT_imp_qeq
+  insert_q P0 rot Pinf interleave Pmid insert_q_perm_cons D5_P0_perm
+  D5_Pinf_perm D5_support_same dedup_aux dedup H_ms sum_adjdiff H_adj Qle_bool_false_le
+  Qle_dec' qadd_le qopp_le qmul_le_r Qle_0_sub' qsub_le_r qsub_add abs_eq
+  abs_neg abs_nonneg Qeqb_true_of Qeqb_sym Qeqb_trans Qmem Qmem_intro Qmem_elim
+  bool_id_absurd Qmem_nil_elim Qmem_cons Qmem_cons_l Qmem_cons_r Qmem_refl_cons Qmem_weaken Qmem_dedup_aux_keep
+  Qmem_dedup_aux_drop dedup_aux_duck Qnodup dedup_aux_Qnodup dedup_Qnodup dedup_Qmem_l dedup_Qmem_r Qmem_perm
+  Qmem_cons_nodup remove_one same_set_length N9_ms_perm_inv N9_seq_separates qadd_nonneg xq_Qle_bool_le xq_abs_id
+  xq_abs_eq0 xq_minus_self xq_abs_zero xq_abs_eq xq_abs_opp xq_minus_opp xq_abs_sub_comm xq_H_adj_nonneg
+  xq_le_add_abs xq_sortQ_insert xq_P0_sorted lastq xq_lastq_In xq_hd_In_gen xq_P0_cons_ne xq_hd_le_lastq
+  xq_telescope xq_pair_dist_le C_sorted_min_adj nat_fact q_fact Zpos_le_roundtrip nat_fact_ge1 D8_sorted_frac_pos
+  D8_tends_zero Tex Tabs gate_pass cgen_lastq_app cgen_H_adj_snoc cgen_rev_cons_ne cgen_lastq_rev_cons
+  C_gen_sym_rev C_gen C_gen_attained C_gen_sorted n9_l0 spread sorted_hd_le_in sorted_in_le_last
+  spread_pair_le qcoef_step H_adj_pair_bound perm3_cases n9_max n9_max_attained n9_min_is_sorted n9_const_ratio
+  n9_separation_exact n9_naive_bound n9_naive_bound_Hadj nat_fact_pos_Z q_inv_den1 q_fact_ne0 q_fact_recurrence nat_fact_mono
+  nat_fact_le nat_fact_le_Z q_fact_recip_anti D8_mono sum_fact_recip q_recip_step_Z q_fact_step2_le sum_fact_recip_inv
+  q_fact_inv_pos sum_fact_recip_lt3 q_fact_rate q_fact_rate_exists pow2_ge1 nat_fact_pow2_lb q_fact_inv_le_pow2 llm_firstn_ge_full
+  llm_skipn_ge_nil llm_interleave_length llm_interleave_perm llm_gate_pass_iff llm_gate_pass_false_iff llm_gate_pass_mono_thr llm_gate_pass_anti_H llm_rot_id
+  llm_rot_full llm_rot_cyclic_inv llm_rot_cyclic_perm llm_rot_cyclic_length llm_P0_length llm_Pinf_length llm_Pmid_zero llm_Pmid_len_endpoint
+  llm_Pmid_full llm_Tex_fiber llm_Tex_fiber_inv llm_Tabs_const llm_canon_tab llm_canon_tab_eval llm_view_gate_iff freq
+  freq_nonneg freq_app freq_eq_congr freq_zero_of_notQmem freq_swap freq_perm sumf Sigma_freq
+  sumf_dedup_aux sum_freq_dedup qsum mu mu_perm qsum_freq_map qsum_map_div mu_total_mass
+  qeq_le qmul_eq0_fwd qmul_eq0_intro_l qmul_eq0_intro_r qmul_eq0_iff qsq_nonneg qsq_eq0 qsum_sq_zero
+  qsum_sq_zero_intro qmul_fiber_key qsum_sq_fiber_key fiber cozero fiber_in cozero_in fiber_mul_union
+  fiber_sumsq_inter fiber_one_empty fiber_zero_full Q_dec chi_spec fiber_indicator ideal_sub_closed fiber_cozero_length
+  fiber_cozero_disjoint fiber_cozero_cover fiber_cozero_compl Qle_total_q Qle_bool_false_inv insert_q_cons_eq sum_adjdiff_cons_eq sum_adjdiff_single
+  sum_adjdiff_nil_eq length_single length_nil_eq z_of_nat_succ_eq z_of_nat_0_eq Forall_in Forall_of_pointwise in_insert_q
+  insert_sorted P0_sorted sorted_P0_id qmake_succ qmul2 qstep H_adj_bound P0_idempotent
+  swap_adj swap_adj_perm P0_absorbs_Pmid OrgDiff OrgDiff_nonzero_exists W_carrier proj_W real_W
+  proj_real_round Hsup Hsup_S_eq Hsup_mono Hsup_bounded Tneg Tex_of_Tabs phase_classify
+  swap_adj_oob swap_adj_invol count_q count_q_self_cons count_q_perm count_q_pos_wit sorted_perm_count_qeq P0_perm_inv
+  sum_adjdiff_qeq H_adj_qeq H_adj_P0_perm P0_swap_adj_qeq H_adj_swap_adj phase_classify_lam_const phase_classify_P0_spec phase_classify_Mid_spec
+  phase_classify_perm_inv_cond phase_classify_perm_counter pmid_len_l_eq_P0 pmid_len_l_eq_Pinf pmid_len_l_le_P0 pmid_len_Pinf_le_l pmid_firstn_len pmid_skipn_len
+  Pmid_len_endpoint Pmid_len_eq_P0 Pmid_len_perm Pmid_zero_endpoint Pmid_zero_perm Pmid_len_perm_eq Pmid_len_perm_P0_left Pmid_len_spectrum
+  P0_absorbs_Pmid_len OrgDiff_eq OrgDiff_nonneg OrgDiff_nonneg_dec OrgDiff_Pmid_len_zero OrgDiff_Pmid_general_nonzero freq_pos_of_in freq_filter_le
+  sumf_mono_r qsum_map_mu_w mu_fiber_pos mu_fiber_mass_lb dedup_aux_In_l dedup_In_l freq_filter_eq_all freq_w_fiber_eq
+  sumf_ext mu_fiber_mass_eq OrgDiff_s_irrelevant OrgDiff_nonneg_transport llm_view_mk_proj llm_view_eta llm_view_of llm_view_of_marker
+  llm_view_of_gate llm_view_self_consistent llm_view_PhP0_consistent llm_view_PhP0_gate_exact llm_view_roundtrip llm_view_of_roundtrip Tex_of_Tabs_premise_trivial Tex_of_Tabs_premise_trivial_witness
+  Tex_inhabited.
 
 End DTPT.
 

@@ -1,13 +1,33 @@
-(* ============================================================
-   AttnHardLimit218 —— 使命行：本件形式化硬注意力极限的逐固定温度 T 显式
-   不等式刻划：主件 hard_dist/decay_T 给出注意力分布到硬分布的距离随 T 递减的
-   显式衰减界。
-   依赖：CW_ConstructiveWorld_219；Stdlib List、Arith、Lia。
-   构造性注记：Set 层承载/零承认/可提取；词表非空与 token 可判定相等以显式
-   Variable 前提给出，其 Set 重述与具体层供给见文尾节。
-   编译配方：Rocq 9.1 直调（COQLIB/ROCQLIB 钉 9.1 库根），
-   coqc -q -Q . "" <件名>.v，cpu_guard 分档执行。
-   ============================================================*)
+(* ConstructiveWorld-Set — statement-face Set-carrier completions of the Main-source analysis modules. *)
+(** * AttnHardLimit218: an explicit temperature-decay bound for
+      hard-attention distributions.
+
+    Mission.  For a finite vocabulary of tokens with a score function
+      [z], the temperature-softened weights [w_T] are compared with the
+      hard one-hot distribution [hard_dist] at the extremal token [m]:
+      the total-variation functional [tv_hard] admits the explicit bound
+      [tv_hard T <= length vocab * exp(-gamma / T)], uniform in [T].
+      The main statement [hard_attention_limit] upgrades this to a limit:
+      for every tolerance [eps] there is a temperature cap [T0] such that
+      every [T < T0] already satisfies [tv_hard T <= eps].
+
+    Dependencies.  Stdlib [List], [Arith], [Lia].  Requires
+      [S01_BaseRing] through [S15_TailFEPUp] of this development.
+
+    References.  This development, AttnHardLimit218.v, the baseline
+      module in ConstructiveWorld-Main whose statement names are carried
+      over here verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements are carried by [Set]
+      (the function-valued equality [real_eq], the order carriers
+      [real_lt]/[real_le], [Id], [NatLe]); statements extract with
+      [Obj.magic] = 0 and no erasure, and [coqchk] reports [Axioms: none].
+      The section premises (nonempty vocabulary, decidable token equality,
+      single occurrence of [m], explicit gap) are disclosed as section
+      variables and witnessed concretely at the end of the file.
+
+    Build.  [coqc -native-compiler no -q -Q . "" AttnHardLimit218.v]
+      compiles cleanly (exit 0); the artifact starts [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -26,23 +46,21 @@ Require Import S15_TailFEPUp.
 From Stdlib Require Import List Arith Lia.
 Import ListNotations.
 
-(* ============================================================ *)
-(* 0. 通用辅助（Real 层，Section 外，全局可复用）               *)
-(* ============================================================ *)
+(* ================= Section 0. Real-layer helper lemmas ================= *)
 
-(* Id 到 real_eq 的桥（real_eq 是函数型 Set 值等价） *)
+(* Transport [Id] into the Set-valued equality [real_eq]. *)
 Lemma aid_real_eq : forall a b : Real, Id a b -> real_eq a b.
 Proof.
   intros a b H. destruct H. apply real_eq_refl.
 Qed.
 
-(* lt ⟹ le（real_le 的 Or 编码左支） *)
+(* The strict order implies the weak order (left summand of [real_le]). *)
 Lemma real_le_from_lt_aux : forall a b : Real, real_lt a b -> real_le a b.
 Proof.
   intros a b H. exact (inl H).
 Qed.
 
-(* 左乘保序：0<c、a≤b ⟹ c·a≤c·b（副本 real_le_mult_compat） *)
+(* Multiplying by a positive constant from the left preserves order. *)
 Lemma real_le_mult_compat_l_aux : forall a b c : Real,
   real_lt real_zero c -> real_le a b -> real_le (real_mult c a) (real_mult c b).
 Proof.
@@ -54,7 +72,7 @@ Proof.
     + apply (real_le_mult_compat a b c Hc Hab).
 Qed.
 
-(* a ≤ a + b（b ≥ 0） *)
+(* Adding a nonnegative summand grows the left side. *)
 Lemma real_le_plus_nonneg_r_aux : forall a b : Real,
   real_le real_zero b -> real_le a (real_plus a b).
 Proof.
@@ -64,7 +82,7 @@ Proof.
   - apply real_le_plus_compat; [apply real_le_refl | exact Hb].
 Qed.
 
-(* a ≤ b ⟹ 0 ≤ b − a *)
+(* Ordering reformulated: [a <= b] gives [0 <= b - a]. *)
 Lemma real_le_minus_nonneg_aux : forall a b : Real,
   real_le a b -> real_le real_zero (real_plus b (real_opp a)).
 Proof.
@@ -79,14 +97,14 @@ Proof.
     + apply real_plus_opp.
 Qed.
 
-(* u ≤ v ⟹ |u − v| == v − u（abs 恒等式：minus_r 形态） *)
+(* For [u <= v] the absolute difference simplifies: |u - v| = v - u. *)
 Lemma real_abs_minus_r_nonneg_aux : forall u v : Real,
   real_le u v -> real_eq (real_abs (real_minus_r u v)) (real_plus v (real_opp u)).
 Proof.
   intros u v Huv.
   assert (Hd : real_le real_zero (real_plus v (real_opp u)))
     by exact (real_le_minus_nonneg_aux u v Huv).
-  (* u − v == −(v − u) *)
+  (* u - v = -(v - u). *)
   assert (E1 : real_eq (real_minus_r u v)
                        (real_opp (real_plus v (real_opp u)))).
   { apply (real_eq_trans _ (real_plus (real_opp v) u) _).
@@ -116,7 +134,7 @@ Proof.
   - exact E3.
 Qed.
 
-(* e^a·e^{−a} == 1（两种顺序） *)
+(* exp a * exp(-a) = 1, in both argument orders. *)
 Lemma exp_mult_opp_r_aux : forall a : Real,
   real_eq (real_mult (cauchy_real_exp a) (cauchy_real_exp (real_opp a))) real_one.
 Proof.
@@ -139,7 +157,7 @@ Proof.
   - apply exp_mult_opp_r_aux.
 Qed.
 
-(* of_nat 嵌入：非负与单调 *)
+(* The nat embedding is nonnegative and monotone. *)
 Lemma real_of_nat_nonneg_aux : forall k : nat,
   real_le real_zero (real_of_nat k).
 Proof.
@@ -163,12 +181,12 @@ Proof.
   intros k1 k2 H.
   revert k1 H.
   induction k2 as [| k2 IH]; intros k1 H.
-  - (* k1 ≤ 0 ⟹ k1 = 0（le 的 Prop 内消去） *)
+  - (* k1 <= 0 forces k1 = 0. *)
     assert (Hk : k1 = 0%nat) by (inversion H; reflexivity).
     rewrite Hk. apply real_le_refl.
   - destruct (Nat.eq_dec k1 (Datatypes.S k2)) as [Heq | Hne].
     + rewrite Heq. apply real_le_refl.
-    + (* k1 ≤ S k2 且 k1 ≠ S k2 ⟹ k1 ≤ k2（Prop 内推理） *)
+    + (* k1 <= S k2 and k1 <> S k2 give k1 <= k2. *)
       assert (Hle : (k1 <= k2)%nat).
       { inversion H; subst.
         - exfalso. apply Hne. reflexivity.
@@ -188,27 +206,25 @@ Proof.
            ++ apply real_le_plus_compat; [exact (IH k1 Hle) | apply real_le_refl].
 Qed.
 
-(* nat 后继 Id 的可逆性 *)
+(* [Id] on successors is invertible (successor injectivity). *)
 Lemma nat_S_id_inv_aux : forall a b : nat,
   @Id nat (Datatypes.S a) (Datatypes.S b) -> @Id nat a b.
 Proof.
   intros a b H. exact (id_cong Nat.pred H).
 Qed.
 
-(* ============================================================ *)
-(* Section AttnHardLimit：list 词表世界（副本 MinPSampling）    *)
-(* ============================================================ *)
+(* ================= Section 1. Finite-vocabulary attention model ================= *)
 
 Section AttnHardLimit.
 
-(* ---------- 1. 词表基础设施 ---------- *)
+(* ---------- 1. Vocabulary infrastructure ---------- *)
 Variable Token : Set.
 Variable vocab : list Token.
 Variable vocab_nonempty : Not (Id vocab nil).
 Variable token_eq_dec : forall a b : Token, Or (Id a b) (Not (Id a b)).
 Variable z : Token -> Real.
 
-(* m 在 vocab 中的出现次数（token_eq_dec 支撑折叠计数） *)
+(* Occurrence count of a token in a list, folding over the decision. *)
 Fixpoint count_token (t : Token) (l : list Token) : nat :=
   match l with
   | nil => O
@@ -219,7 +235,7 @@ Fixpoint count_token (t : Token) (l : list Token) : nat :=
       end
   end.
 
-(* 首次出现删除 *)
+(* Removal of the first occurrence. *)
 Fixpoint removeT (t : Token) (l : list Token) : list Token :=
   match l with
   | nil => nil
@@ -230,7 +246,7 @@ Fixpoint removeT (t : Token) (l : list Token) : list Token :=
       end
   end.
 
-(* ---------- 2. argmax 见证（诚实接口，见文件头说明） ---------- *)
+(* ---------- 2. Extremal-token witness (explicit premises) ---------- *)
 Variable m : Token.
 Variable m_in_vocab : InT m vocab.
 Variable m_count_one : @Id nat (count_token m vocab) (Datatypes.S O).
@@ -239,15 +255,15 @@ Variable gamma_pos : real_lt real_zero gamma.
 Variable gap_le : forall x : Token, Not (Id x m) ->
   real_le (real_plus (z x) gamma) (z m).
 
-(* ---------- 3. 计数/删除组合学 ---------- *)
-(*   惯例：先 cbn 暴露 match 层，再 destruct token_eq_dec；     *)
-(*   嵌套层逐层处理；矛盾分支用 Empty_set 匹配完成。            *)
+(* ---------- 3. Counting and removal combinatorics ----------
+   The proofs reduce the defining matches with [cbn], split on the
+   token decision, and discharge contradictory branches by inversion. *)
 
 Lemma count_zero_notin : forall (t : Token) (l : list Token),
   @Id nat (count_token t l) O -> not_InT t l.
 Proof.
   intros t l. induction l as [| y rest IH]; intro Hc.
-  - intro Hin. exact (match Hin with end).
+  - intro Hin. inversion Hin.
   - cbn [count_token] in Hc.
     destruct (token_eq_dec y t) as [Hyt | Hnyt].
     + inversion Hc.
@@ -275,7 +291,7 @@ Proof.
   - cbn [count_token] in Hc. cbn [removeT].
     destruct (token_eq_dec y t) as [Hyt | Hnyt].
     + inversion Hc.
-    + (* 目标 Id (count_token t (y :: removeT t rest)) O：暴露 count 层 *)
+    + (* Expose the outer count match on the cons branch. *)
       cbn [count_token].
       destruct (token_eq_dec y t) as [Hyt2 | Hnyt2].
       * exact (match Hnyt Hyt2 with end).
@@ -303,7 +319,7 @@ Lemma remove_notin_aux : forall (t x : Token) (l : list Token),
   InT x (removeT t l) -> Not (Id x t).
 Proof.
   intros t x l. induction l as [| y rest IH]; intro Hin.
-  - exact (match Hin with end).
+  - inversion Hin.
   - cbn [removeT] in Hin.
     destruct (token_eq_dec y t) as [Hyt | Hnyt].
     + exact (IH Hin).
@@ -313,15 +329,17 @@ Proof.
 Qed.
 
 Lemma remove_length_le_aux : forall (t : Token) (l : list Token),
-  (length (removeT t l) <= length l)%nat.
+  NatLe (length (removeT t l)) (length l).
 Proof.
   intros t l. induction l as [| y rest IH].
-  - cbn [length removeT]. lia.
+  - cbn [length removeT]. apply NatLe_lift. lia.
   - cbn [removeT].
-    destruct (token_eq_dec y t) as [Hyt | Hnyt]; cbn [length]; lia.
+    destruct (token_eq_dec y t) as [Hyt | Hnyt]; cbn [length]; apply NatLe_lift.
+    + pose proof (NatLe_drop _ _ IH). lia.
+    + pose proof (NatLe_drop _ _ IH). lia.
 Qed.
 
-(* removeT 在表首的两种展开（一次性证明，供 rewrite 使用） *)
+(* One-step unfolding of [removeT] at the list head, both decisions. *)
 Lemma removeT_cons_self : forall (t x : Token) (l : list Token),
   Id x t -> @Id (list Token) (removeT t (x :: l)) (removeT t l).
 Proof.
@@ -340,7 +358,7 @@ Proof.
   - apply id_refl.
 Qed.
 
-(* 拆分引理：t 恰出现一次 ⟹ Σ l f == f t + Σ (removeT t l) f *)
+(* If [t] occurs exactly once, the sum splits at that occurrence. *)
 Lemma split_count_one : forall (f : Token -> Real) (t : Token) (l : list Token),
   @Id nat (count_token t l) (Datatypes.S O) ->
   real_eq (real_list_sum Token f l)
@@ -394,7 +412,7 @@ Proof.
            ++ apply real_eq_sym. apply real_plus_assoc.
 Qed.
 
-(* ---------- 4. list 求和的序引理（Token 版） ---------- *)
+(* ---------- 4. Order lemmas for list sums ---------- *)
 
 Lemma sum_nonneg_aux : forall (f : Token -> Real) (l : list Token),
   (forall y : Token, real_le real_zero (f y)) ->
@@ -443,7 +461,7 @@ Lemma single_le_sum_aux : forall (f : Token -> Real) (x : Token) (l : list Token
   real_le (f x) (real_list_sum Token f l).
 Proof.
   intros f x l. induction l as [| y rest IH]; intros Hin Hnn.
-  - exact (match Hin with end).
+  - inversion Hin.
   - cbn [real_list_sum]. inversion Hin as [| x0 l0 Hin2]; subst.
     + apply real_le_plus_nonneg_r_aux.
       apply sum_nonneg_aux. apply Hnn.
@@ -492,13 +510,13 @@ Proof.
       * apply IH. intros y Hin. apply Hb. apply (InT_next y x rest Hin).
 Qed.
 
-(* ---------- 5. 温度化 softmax 权重与硬分布 ---------- *)
+(* ---------- 5. Temperature-softened weights and the hard distribution ---------- *)
 
-(* 权重因子：factor_T T Ht x = e^{z(x)/T} *)
+(* Weight factor: [factor_T T x = exp(z x / T)]. *)
 Definition factor_T (T : Real) (Ht : real_lt real_zero T) (x : Token) : Real :=
   cauchy_real_exp (real_mult (real_inv_pos T Ht) (z x)).
 
-(* 配分函数：Z(T) = Σ vocab e^{z(x)/T} *)
+(* Partition function: [Z T = sum over the vocabulary of exp(z x / T)]. *)
 Definition ZT (T : Real) (Ht : real_lt real_zero T) : Real :=
   real_list_sum Token (factor_T T Ht) vocab.
 
@@ -510,22 +528,22 @@ Proof.
   - exact vocab_nonempty.
 Defined.
 
-(* 归一化权重：w_T(x) = e^{z(x)/T}/Z(T) *)
+(* Normalized weight: [w_T x = exp(z x / T) / Z T]. *)
 Definition w_T (T : Real) (Ht : real_lt real_zero T) (x : Token) : Real :=
   real_mult (factor_T T Ht x) (real_inv_pos (ZT T Ht) (ZT_pos T Ht)).
 
-(* 硬分布：δ_m *)
+(* The hard (one-hot) distribution at [m]. *)
 Definition hard_dist (x : Token) : Real :=
   match token_eq_dec x m with
   | inl _ => real_one
   | inr _ => real_zero
   end.
 
-(* 衰减基元：e^{−γ/T} *)
+(* Decay base: [exp(-gamma / T)]. *)
 Definition decay_T (T : Real) (Ht : real_lt real_zero T) : Real :=
   cauchy_real_exp (real_opp (real_mult (real_inv_pos T Ht) gamma)).
 
-(* 总变差：TV(w_T, δ_m) = (1/2)·Σ |w_T(x) − δ_m(x)| *)
+(* Total variation: [tv_hard = (1/2) * sum |w_T x - hard_dist x|]. *)
 Definition tv_hard (T : Real) (Ht : real_lt real_zero T) : Real :=
   real_mult
     (real_inv_pos (real_plus real_one real_one)
@@ -534,7 +552,7 @@ Definition tv_hard (T : Real) (Ht : real_lt real_zero T) : Real :=
     (real_list_sum Token
        (fun x => real_abs (real_minus_r (w_T T Ht x) (hard_dist x))) vocab).
 
-(* ---------- 6. 权重分析 ---------- *)
+(* ---------- 6. Weight analysis ---------- *)
 
 Lemma factor_T_pos : forall (T : Real) (Ht : real_lt real_zero T) (x : Token),
   real_lt real_zero (factor_T T Ht x).
@@ -550,7 +568,7 @@ Proof.
   - apply real_inv_pos_pos.
 Qed.
 
-(* 归一化：Σ vocab w_T == 1 *)
+(* The normalized weights sum to one. *)
 Lemma w_T_sum_one : forall (T : Real) (Ht : real_lt real_zero T),
   real_eq (real_list_sum Token (w_T T Ht) vocab) real_one.
 Proof.
@@ -568,7 +586,7 @@ Proof.
       * apply (real_inv_pos_correct (ZT T Ht) (ZT_pos T Ht)).
 Qed.
 
-(* m 的权重 ≤ 1（单点质量和 ≤ 全和） *)
+(* The extremal weight is at most one (single summand <= total). *)
 Lemma w_T_m_le_one : forall (T : Real) (Ht : real_lt real_zero T),
   real_le (w_T T Ht m) real_one.
 Proof.
@@ -580,7 +598,7 @@ Proof.
     intro y. apply real_le_from_lt_aux. apply w_T_pos.
 Qed.
 
-(* （X·Y)·invX == Y（inv 吸收，用于核心衰减界的换序收尾） *)
+(* Multiplying by an inverse absorbs the factor: (X*Y)*invX = Y. *)
 Lemma eq_mult_inv_absorb : forall (X Y : Real) (HX : real_lt real_zero X)
   (H : real_eq (real_mult X (real_inv_pos X HX)) real_one),
   real_eq (real_mult (real_mult X Y) (real_inv_pos X HX)) Y.
@@ -608,12 +626,12 @@ Proof.
            ++ apply real_mult_one.
 Qed.
 
-(* 核心衰减界：x ≠ m ⟹ w_T(x) ≤ e^{−γ/T}
-   链：z x + γ ≤ z m ⟹ (z x + γ)/T ≤ z m/T
-       ⟹ e^{z x/T} ≤ e^{z m/T}·e^{−γ/T}
-       ⟹ w_T(x) = e^{z x/T}·inv Z ≤ e^{z m/T}·e^{−γ/T}·inv Z
-       ≤ e^{z m/T}·e^{−γ/T}·inv(e^{z m/T}) = e^{−γ/T}
-   （Z ≥ e^{z m/T}：单点质量和；inv 反序）                    *)
+(* Core decay bound: every non-extremal token satisfies
+   [w_T x <= exp(-gamma / T)].  Chain: [z x + gamma <= z m], hence
+   [(z x + gamma)/T <= z m / T] and [exp(z x / T) <= exp(z m / T)] *
+   [exp(-gamma / T)].  The partition function satisfies
+   [Z >= exp(z m / T)] (the single term is below the total sum) and
+   inversion reverses the order, so the factor [1/Z] only helps. *)
 Lemma core_decay_bound : forall (T : Real) (Ht : real_lt real_zero T) (x : Token),
   Not (Id x m) -> real_le (w_T T Ht x) (decay_T T Ht).
 Proof.
@@ -625,14 +643,14 @@ Proof.
   set (g := real_mult invT gamma).
   set (invZ := real_inv_pos (ZT T Ht) (ZT_pos T Ht)).
   set (invF := real_inv_pos (factor_T T Ht m) (factor_T_pos T Ht m)).
-  (* 1. a + g ≤ b（除以 T，分配律展开） *)
+  (* Step 1: [a + g <= b], dividing the gap premise by T. *)
   assert (H1 : real_le (real_plus a g) b).
   { apply (RealSetoid.real_le_id_l (real_plus a g)
              (real_mult invT (real_plus (z x) gamma)) b).
     - apply real_eq_sym. apply real_distrib.
     - apply (real_le_mult_compat_l_aux (real_plus (z x) gamma) (z m) invT
                HinvT (gap_le x Hxm)). }
-  (* 2. a ≤ b − g *)
+  (* Step 2: [a <= b - g]. *)
   assert (H2 : real_le a (real_plus b (real_opp g))).
   { assert (E1 : real_eq a (real_plus a real_zero))
       by exact (real_eq_sym (real_plus a real_zero) a (real_plus_zero a)).
@@ -656,7 +674,7 @@ Proof.
              (real_plus b (real_opp g))).
     - exact E4.
     - apply real_le_plus_compat; [exact H1 | apply real_le_refl]. }
-  (* 3. e^a ≤ e^b·e^{−g} *)
+  (* Step 3: [exp a <= exp b * exp(-g)]. *)
   assert (H3 : real_le (cauchy_real_exp a)
                        (real_mult (cauchy_real_exp b)
                                   (cauchy_real_exp (real_opp g)))).
@@ -664,13 +682,13 @@ Proof.
     - apply real_exp_le_mono. exact H2.
     - apply (RealSetoid.real_eq_le).
       apply (cauchy_real_exp_plus b (real_opp g)). }
-  (* 4. invZ ≤ invF（Z ≥ factor m：单点质量和 + inv 反序） *)
+  (* Step 4: [inv Z <= inv factor], since Z >= the single factor term. *)
   assert (H4 : real_le invZ invF).
   { apply (real_inv_pos_le_compat (factor_T T Ht m) (ZT T Ht)).
     - unfold ZT.
       exact (single_le_sum_aux (factor_T T Ht) m vocab m_in_vocab
                (fun y => real_le_from_lt_aux _ _ (factor_T_pos T Ht y))). }
-  (* 5. 组装：e^a·invZ ≤ (e^b·e^{−g})·invZ ≤ (e^b·e^{−g})·invF = e^{−g} *)
+  (* Step 5: assemble [exp a / Z <= exp b * exp(-g) / factor = exp(-g)]. *)
   unfold w_T, decay_T.
   apply (real_le_trans _
            (real_mult (real_mult (cauchy_real_exp b)
@@ -694,9 +712,10 @@ Proof.
                      (factor_T_pos T Ht m))).
 Qed.
 
-(* ---------- 7. 质量守恒与两段 TV 界 ---------- *)
+(* ---------- 7. Mass conservation and the two-part TV bound ---------- *)
 
-(* 非最优质量恒等式：1 − w_T(m) == Σ_{removeT m vocab} w_T *)
+(* Off-extremal mass identity: [1 - w_T m] equals the sum over the
+   vocabulary with [m] removed. *)
 Lemma nonm_mass_eq : forall (T : Real) (Ht : real_lt real_zero T),
   real_eq (real_plus real_one (real_opp (w_T T Ht m)))
           (real_list_sum Token (w_T T Ht) (removeT m vocab)).
@@ -782,7 +801,7 @@ Proof.
   exact (real_eq_trans _ _ _ Hc Hd).
 Qed.
 
-(* 非最优质量 ≤ N·e^{−γ/T} *)
+(* The off-extremal mass is at most [N * exp(-gamma / T)]. *)
 Lemma nonm_mass_le_bound : forall (T : Real) (Ht : real_lt real_zero T),
   real_le (real_list_sum Token (w_T T Ht) (removeT m vocab))
           (real_mult (real_of_nat (length vocab)) (decay_T T Ht)).
@@ -799,14 +818,14 @@ Proof.
              (real_of_nat (length (removeT m vocab)))
              (real_of_nat (length vocab)) (decay_T T Ht)).
     + apply real_le_from_lt_aux. apply cauchy_real_exp_pos.
-    + apply real_of_nat_le_mono_aux. apply remove_length_le_aux.
+    + apply real_of_nat_le_mono_aux. apply NatLe_drop. apply remove_length_le_aux.
 Qed.
 
-(* 逐点 TV 被积项 *)
+(* The pointwise TV summand. *)
 Definition h_abs (T : Real) (Ht : real_lt real_zero T) (x : Token) : Real :=
   real_abs (real_minus_r (w_T T Ht x) (hard_dist x)).
 
-(* m 项：|w_T(m) − 1| == Σ_{removeT} w_T == 1 − w_T(m) *)
+(* The [m] term: [|w_T m - 1| = 1 - w_T m] via the mass identity. *)
 Lemma h_m_eq_nonm_mass : forall (T : Real) (Ht : real_lt real_zero T),
   real_eq (h_abs T Ht m) (real_list_sum Token (w_T T Ht) (removeT m vocab)).
 Proof.
@@ -837,7 +856,7 @@ Proof.
   intros T Ht. exact (split_count_one (h_abs T Ht) m vocab m_count_one).
 Qed.
 
-(* 非 m 项的 TV 质量 ≤ N·e^{−γ/T} *)
+(* The non-[m] TV mass is at most [N * exp(-gamma / T)]. *)
 Lemma hsum_nonm_le : forall (T : Real) (Ht : real_lt real_zero T),
   real_le (real_list_sum Token (h_abs T Ht) (removeT m vocab))
           (real_mult (real_of_nat (length vocab)) (decay_T T Ht)).
@@ -885,10 +904,10 @@ Proof.
              (real_of_nat (length (removeT m vocab)))
              (real_of_nat (length vocab)) (decay_T T Ht)).
     + apply real_le_from_lt_aux. apply cauchy_real_exp_pos.
-    + apply real_of_nat_le_mono_aux. apply remove_length_le_aux.
+    + apply real_of_nat_le_mono_aux. apply NatLe_drop. apply remove_length_le_aux.
 Qed.
 
-(* 词表势的正性（vocab 非空 ⟹ |vocab| ≥ 1） *)
+(* A nonempty vocabulary has at least one element. *)
 Lemma vocab_len_pos : real_lt real_zero (real_of_nat (length vocab)).
 Proof.
   destruct vocab as [| w rest].
@@ -906,7 +925,7 @@ Proof.
     + apply real_eq_refl.
 Qed.
 
-(* inv2·(X+X) == X（inv2 := inv(2)，用于 TV 的二分之一折叠） *)
+(* Halving folds a doubled sum: [inv 2 * (X + X) = X]. *)
 Lemma eq_inv2_double : forall (X : Real) (HX : real_lt real_zero (real_plus real_one real_one)),
   real_eq (real_mult (real_inv_pos (real_plus real_one real_one) HX)
              (real_plus X X))
@@ -1071,7 +1090,7 @@ Proof.
     set (invT := real_inv_pos T Ht).
     assert (HinvT : real_lt real_zero invT) by apply real_inv_pos_pos.
     set (a := real_mult invT gamma).
-    (* 步1：T·L < γ *)
+    (* Step 1: [T * L < gamma]. *)
     assert (Hs1 : real_lt (real_mult T (cw_log ylog Hy)) gamma).
     { apply (real_lt_eq_lt (real_mult T (cw_log ylog Hy))
                (real_mult (real_mult gamma (real_inv_pos (cw_log ylog Hy) HL))
@@ -1103,7 +1122,7 @@ Proof.
                ++ apply real_eq_refl.
                ++ apply (real_inv_pos_correct (cw_log ylog Hy) HL).
             -- apply real_mult_one. }
-    (* 步2：L < γ/T *)
+    (* Step 2: [L < gamma / T]. *)
     assert (Hs2 : real_lt (cw_log ylog Hy) a).
     { assert (Hmul : real_lt (real_mult invT (real_mult T (cw_log ylog Hy)))
                              (real_mult invT gamma))
@@ -1132,7 +1151,7 @@ Proof.
                      (real_mult_one (cw_log ylog Hy)))).
         * exact Hmul.
       + apply real_eq_refl. }
-    (* 步3：M ≤ e^{γ/T} *)
+    (* Step 3: [M <= exp(gamma / T)]. *)
     assert (Hs3 : real_le M (cauchy_real_exp a)).
     { apply (real_le_trans _ (cauchy_real_exp (cw_log ylog Hy)) _).
       - apply (RealSetoid.real_le_id_r M ylog
@@ -1142,7 +1161,7 @@ Proof.
         + apply real_le_plus_nonneg_r_aux.
           apply real_le_from_lt_aux. apply real_lt_zero_one.
       - apply real_exp_le_mono. exact (real_le_from_lt_aux _ _ Hs2). }
-    (* 步4：N ≤ eps·e^{γ/T} *)
+    (* Step 4: [N <= eps * exp(gamma / T)]. *)
     assert (Hs4 : real_le EN (real_mult eps (cauchy_real_exp a))).
     { apply (RealSetoid.real_le_id_l EN (real_mult eps M) _).
       - exact (real_eq_sym _ _
@@ -1164,7 +1183,7 @@ Proof.
                   (real_mult_one EN)))))).
       - apply (real_le_mult_compat_l_aux M (cauchy_real_exp a) eps
                  Heps Hs3). }
-    (* 步5：e^{−γ/T}·N ≤ eps *)
+    (* Step 5: [exp(-gamma/T) * N <= eps]. *)
     assert (Hs5 : real_le
                     (real_mult (cauchy_real_exp (real_opp a)) EN) eps).
     { apply (RealSetoid.real_le_id_r
@@ -1203,7 +1222,7 @@ Proof.
                  (cauchy_real_exp (real_opp a))).
         + apply cauchy_real_exp_pos.
         + exact Hs4. }
-    (* 完成：tv_hard ≤ N·e^{−γ/T} ≤ e^{−γ/T}·N ≤ eps *)
+    (* Assemble: [tv_hard <= N * exp(-gamma/T) = exp(-gamma/T) * N <= eps]. *)
     apply (real_le_trans _
              (real_mult (real_of_nat (length vocab))
                         (decay_T T Ht)) _).
@@ -1217,31 +1236,39 @@ Qed.
 
 End AttnHardLimit.
 
-(* 提取检验：T0 构造与硬分布可提取为 OCaml（零 Obj.magic） *)
+(* The temperature cap construction and the hard distribution carry
+   computational content and extract to OCaml. *)
 From Stdlib Require Import Extraction.
 Extraction "attn_hardlimit218.ml" count_token removeT hard_dist.
 (* ============================================================ *)
-(* 词表非空位 vocab_nonempty 与 token 可判定相等位 token_eq_dec 的        *)
-(* Set 重述位与具体层供给                                                *)
-(*                                                                     *)
-(* 原两位为 Prop 形（Not (Id vocab nil) 与 forall a b, Or (Id a b)        *)
-(* (Not (Id a b))）；本节将其重述为 Set 层形并给出具体层供给：非空取      *)
-(* sigT 见证形 sigT (fun t => InT t vocab)（见证更强：可提取出具体元素），  *)
-(* 可判定相等取 sigT bool 形——正支给出 Id 相等见证，负支给出              *)
-(* Id a b -> Empty_set 函数（Set 层否定见证，可提取）。二点清单（bool      *)
-(* 载体）上，非空见证由 InT_here 构造子直接给出，可判定相等由构造子四分    *)
-(* 逐一给出（正支 id_refl，负支构造子分裂消去）。原 Prop 形假设位声明与    *)
-(* 既有定理签名零改动。                                                  *)
+(* Concrete-layer witnesses for the two section premises: a nonempty
+   vocabulary and a decidable token equality, both carried by [Set]. *)
+(* The nonemptiness witness has the dependent-pair type
+   [sigT (fun t => InT t vocab)], informative enough to extract the
+   element itself.  The decision certificate [hard_eq_dec_cert] carries
+   the equality witness [Id a b] on its [yes] branch and the refutation
+   [Id a b -> Empty_set] on its [no] branch.  On the two-point list
+   [bool] the nonemptiness witness is given by the [InT_here]
+   constructor, and the decision enumerates the four constructor
+   combinations (the equal pairs by [id_refl], the unequal pairs by
+   index discrimination). *)
 (* ============================================================ *)
 Definition hard_vocab_nonempty_set (X : Set) (vocab : list X) : Set :=
   sigT (fun t : X => InT t vocab).
+(* Uniform-carrier decision certificate: the [true] branch carries the
+   equality witness [Id a b]; the [false] branch carries a refutation
+   [Id a b -> Empty_set].  Both payloads are plain Set data, so the
+   extracted OCaml keeps every branch (a [sigT] payload whose type is a
+   match on the flag cannot be represented by extraction). *)
+Inductive hard_eq_dec_cert (X : Set) (a b : X) : Set :=
+| hard_eq_dec_yes : Id a b -> hard_eq_dec_cert X a b
+| hard_eq_dec_no : (Id a b -> Empty_set) -> hard_eq_dec_cert X a b.
+
+Arguments hard_eq_dec_yes {X a b}.
+Arguments hard_eq_dec_no {X a b}.
+
 Definition hard_token_eq_dec_set (X : Set) : Set :=
-  forall a b : X,
-    sigT (fun d : bool =>
-      match d with
-      | true => Id a b
-      | false => Id a b -> Empty_set
-      end).
+  forall a b : X, hard_eq_dec_cert X a b.
 
 Theorem hard_vocab_nonempty_supply :
   hard_vocab_nonempty_set bool (cons true (cons false nil)).
@@ -1251,18 +1278,10 @@ Theorem hard_token_eq_dec_supply : hard_token_eq_dec_set bool.
 Proof.
   intros a b.
   destruct a; destruct b.
-  - exact (existT _ true (@id_refl bool true)).
-  - refine (existT _ false _).
-    intro H.
-    exact (match H in Id _ y return
-             match y with true => unit | false => Empty_set end with
-           id_refl => tt end).
-  - refine (existT _ false _).
-    intro H.
-    exact (match H in Id _ y return
-             match y with false => unit | true => Empty_set end with
-           id_refl => tt end).
-  - exact (existT _ true (@id_refl bool false)).
+  - exact (hard_eq_dec_yes (id_refl)).
+  - apply hard_eq_dec_no. intro H. inversion H.
+  - apply hard_eq_dec_no. intro H. inversion H.
+  - exact (hard_eq_dec_yes (id_refl)).
 Qed.
 
 Print Assumptions hard_vocab_nonempty_supply.

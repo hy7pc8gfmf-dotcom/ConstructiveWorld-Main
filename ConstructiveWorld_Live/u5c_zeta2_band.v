@@ -1,32 +1,33 @@
 (* ===================================================================== *)
-(* 模块：u5c_zeta2_band                                                  *)
-(* 数学使命：ζ(2) 线逐点封顶量 Wt n j := zb2_term n j·(j+1)·(j+2) 的       *)
-(*   无窗界闭合：∀ m j, 8 ≤ m -> Wt (S m) j ≤ (1/10)^(m+1)。              *)
-(*   路线＝同列跨档迁移（same-k 行迁移）：                                  *)
-(*     · 行比率恒等式 Wt(S n,k)·(2n+k+2)²(2n+k+3)² == Wt(n,k)·(n+1)(n+k+1)³ *)
-(*       （zb2_term 定义直展，清分母与 q_fact 步档展开后，公共正因子        *)
-(*       取消，残式即 Pascal 步档恒等式 C(n+k+1,S n)·(S n) = C(n+k,n)(n+k+1) *)
-(*       的三次幂形）；                                                    *)
-(*     · 迁移不等式 10·(n+1)(n+k+1)³ ≤ (2n+k+2)²(2n+k+3)²（n ≥ 2, k ≤ S n， *)
-(*       最紧点 k = n+1，差 = (n+1)²(n²+56n+64) > 0）；                     *)
-(*     · 封顶步进 cap(n,k) -> cap(S n,k)（cap n k :<=> Wt n k·10^n ≤ 1）；  *)
-(*     · 整行归纳（基座 n = 9 全窗，右缘走降档单调律合拢）。                *)
-(*   数值纪律：行比率、迁移不等式、封顶链与基座边距全部经精确有理数        *)
-(*   独立复算（网格 n < 30 × k < n+10、n ∈ [2,60) × k ≤ n+1、              *)
-(*   n ∈ [9,36) × k ≤ n+2、m ∈ [8,30) × j < 200 均零反例）。               *)
-(* 依赖：缓存根 S01_BaseRing、S02_CauchyComplete、S03_QExp、BeukersLists；  *)
-(*   tmine04 池 abl_z2_itg_carrier；本池 u5c_zeta2_gapA、u5c_zeta2_a1_sign、 *)
-(*   u5c_zeta2_sup（Wt 定义/消去律/降档链）、u5c_zeta2_sup2                 *)
-(*   （Pascal 桥/q_fact 正性/幂逆桥/m=8 全窗）。                            *)
-(* 构造性：纯构造性、零全局假设声明、零承认式语句；语句结论全 Set 层        *)
-(*   （QeqT/QleT'），nat 证书前提为语句假设位非公理位；代数步全走 ring      *)
-(*   整式通路与假设重写（禁 field），系数不等式走 nat 侧 nia。               *)
-(* 编译配方：cd abl_dmw1_pool/A2 &&                                         *)
-(*   coqc -native-compiler no -q -Q . "" -Q _world "" u5c_zeta2_band.v      *)
-(* 对标：Beukers, Bull. London Math. Soc. 11 (1979) 级数估计；              *)
-(*   same-k 行迁移＝逐档同列比率链（同列跨档衰减比 ≤ 1 于全带域）。          *)
+(* Module   : u5c_zeta2_band                                             *)
+(* Mission. Window-free pointwise cap for the zeta(2) line: with Wt n j   *)
+(*   := zb2_term n j * (j+1) * (j+2), prove forall m j, 8 <= m ->         *)
+(*   Wt (S m) j <= (1/10)^(m+1). Route = same-column cross-step transfer: *)
+(*   row-ratio identity Wt(S n,k)*(2n+k+2)^2(2n+k+3)^2 ==                 *)
+(*   Wt(n,k)*(n+1)(n+k+1)^3 (Pascal step identity C(n+k+1,S n)*(S n) =    *)
+(*   C(n+k,n)*(n+k+1) cubed); transfer inequality 10*(n+1)(n+k+1)^3 <=    *)
+(*   (2n+k+2)^2(2n+k+3)^2 on n >= 2, k <= S n; cap step cap(n,k) ->       *)
+(*   cap(S n,k); whole-row induction, base n = 9, right edge fall chain.  *)
+(* Dependencies. S01_BaseRing (NatLe/NatLe_lift/NatLe_drop);              *)
+(*   S02_CauchyComplete (QeqT/QleT'/QltT and Q bridges); S03_QExp         *)
+(*   (q_fact/q_pow); BeukersLists (bkC); abl_z2_itg_carrier (zb2_term);   *)
+(*   u5c_zeta2_gapA; u5c_zeta2_a1_sign (zb2_ia_natpos_lt/ge,              *)
+(*   zb2_ia_natpos_ltP, zb2_ia_cancel_rP); u5c_zeta2_sup (zb2_sup_Wt,     *)
+(*   zb2_sup_qeq_cancel_r, zb2_sup_P4_lt, zb2_sup_fall_chain);            *)
+(*   u5c_zeta2_sup2 (Pascal bridge, q_fact positivity, tenth-power        *)
+(*   inverse, m = 8 window); Stdlib QArith/ZArith/Arith/Lia/Setoid.       *)
+(* References. Beukers, Bull. London Math. Soc. 11 (1979), series         *)
+(*   estimate; same-column decay ratio bounded by 1 on the whole band.    *)
+(* Constructivity. All seven statements are Set-carried on the decidable  *)
+(*   boolean-identity faces QeqT/QleT'/NatLe; zero Prop components in     *)
+(*   any carrier (no sigT forms); nat hypotheses enter statements only    *)
+(*   as NatLe and are dropped inside proof bodies via NatLe_drop; the     *)
+(*   helper zb2b_natq_ge0 is a proof-side Prop bridge only; every item    *)
+(*   is closed Defined (zero Qed); zero axioms, zero admits, zero         *)
+(*   classical logic.                                                     *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> ""                 *)
+(*   u5c_zeta2_band.v (dependency .vo files pre-seeded in the same root). *)
 (* ===================================================================== *)
-
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia.
 From Stdlib Require Import Setoid.
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp BeukersLists.
@@ -36,7 +37,7 @@ Require Import u5c_zeta2_gapA u5c_zeta2_a1_sign u5c_zeta2_sup u5c_zeta2_sup2.
 Open Scope Q_scope.
 
 (* ===================================================================== *)
-(* §1 Pascal 步档：bkC(n+k+1, S n)·(S n) == bkC(n+k, n)·(n+k+1)            *)
+(* Section 1: Pascal step identity bkC(n+k+1,S n)*(S n) == bkC(n+k,n)*(n+k+1) *)
 (* ===================================================================== *)
 
 Lemma zb2b_step1 : forall n k : nat,
@@ -44,10 +45,13 @@ Lemma zb2b_step1 : forall n k : nat,
        ((Z.of_nat (bkC (n + k) n) # 1) * (Z.of_nat (n + k + 1) # 1)).
 Proof.
   intros n k.
-  pose proof (zb2s2_qfact_bkC_bridge (Datatypes.S n + k) (Datatypes.S n) (ltac:(lia))) as HB1.
+  pose proof (zb2s2_qfact_bkC_bridge (Datatypes.S n + k) (Datatypes.S n)
+               (NatLe_lift (Datatypes.S n) (Datatypes.S n + k) ltac:(lia))) as HB1T.
+  pose proof (qeqT_imp_qeq _ _ HB1T) as HB1.
   replace (Datatypes.S n + k - Datatypes.S n)%nat with k%nat in HB1 by lia.
   replace (Datatypes.S n + k)%nat with (n + k + 1)%nat in HB1 by lia.
-  pose proof (zb2s2_qfact_bkC_bridge (n + k) n (ltac:(lia))) as HB0.
+  pose proof (zb2s2_qfact_bkC_bridge (n + k) n (NatLe_lift n (n + k) ltac:(lia))) as HB0T.
+  pose proof (qeqT_imp_qeq _ _ HB0T) as HB0.
   replace (n + k - n)%nat with k%nat in HB0 by lia.
   assert (QS1' : q_fact (Datatypes.S n) == (Z.of_nat (Datatypes.S n) # 1) * q_fact n) by reflexivity.
   assert (QSk1 : q_fact (n + k + 1) == (Z.of_nat (n + k + 1) # 1) * q_fact (n + k)).
@@ -55,16 +59,14 @@ Proof.
   pose proof (zb2s2_qfact_pos (Datatypes.S n)) as Hpa.
   pose proof (zb2s2_qfact_pos n) as Hpb.
   pose proof (zb2s2_qfact_pos k) as Hpc.
-  assert (HWpos : 0 < (q_fact (Datatypes.S n) * (q_fact n * q_fact k))%Q).
-  { apply Qmult_lt_0_compat.
+  assert (HWposT : QltT 0 ((q_fact (Datatypes.S n) * (q_fact n * q_fact k))%Q)).
+  { apply Qlt_to_QltT. apply Qmult_lt_0_compat.
     - apply QltT_to_Qlt. exact Hpa.
     - apply Qmult_lt_0_compat.
       + apply QltT_to_Qlt. exact Hpb.
       + apply QltT_to_Qlt. exact Hpc. }
-  assert (HWne : ~ ((q_fact (Datatypes.S n) * (q_fact n * q_fact k)) == 0)%Q)
-    by (apply zb2_ga_pos_neq0; exact HWpos).
+  apply (zb2_sup_qeq_cancel_r _ _ _ HWposT).
   apply qeq_imp_qeqT.
-  apply (zb2_sup_qeq_cancel_r _ _ _ HWne).
   assert (HregL : ((Z.of_nat (bkC (n + k + 1) (Datatypes.S n)) # 1)
                    * (Z.of_nat (Datatypes.S n) # 1)
                    * (q_fact (Datatypes.S n) * (q_fact n * q_fact k)))
@@ -79,11 +81,10 @@ Proof.
                        * ((q_fact n * q_fact k)
                           * (Z.of_nat (bkC (n + k) n) # 1))))) by ring.
   rewrite HregR, <- HB0, QSk1, QS1'. ring.
-Qed.
+Defined.
 
 (* ===================================================================== *)
-(* §2 同列行比率恒等式：                                                    *)
-(*   Wt(S n,k)·(2n+k+2)²(2n+k+3)² == Wt(n,k)·(S n)·(n+k+1)³                *)
+(* Section 2: same-column row-ratio identity                              *)
 (* ===================================================================== *)
 
 Theorem zb2b_row_ratio : forall n k : nat,
@@ -99,30 +100,28 @@ Proof.
   pose proof (qeqT_imp_qeq _ _ P1T) as P1.
   pose proof (zb2s2_qfact_pos (2 * n + k + 3)) as Hp33.
   pose proof (zb2s2_qfact_pos (2 * n + k + 1)) as Hp31.
-  assert (Hne33 : ~ (q_fact (2 * n + k + 3) == 0)%Q)
-    by (apply zb2_ga_pos_neq0; apply QltT_to_Qlt; exact Hp33).
-  assert (Hne31 : ~ (q_fact (2 * n + k + 1) == 0)%Q)
-    by (apply zb2_ga_pos_neq0; apply QltT_to_Qlt; exact Hp31).
-  assert (HQDpos : 0 < (q_fact (2 * n + k + 3)
-                        * (q_fact (2 * n + k + 3)
-                           * (q_fact (2 * n + k + 1) * q_fact (2 * n + k + 1))))%Q).
-  { apply Qmult_lt_0_compat.
+  pose proof (QltT_to_Qlt _ _ Hp33) as Hp33p.
+  pose proof (QltT_to_Qlt _ _ Hp31) as Hp31p.
+  assert (Hne33 : ~ (q_fact (2 * n + k + 3) == 0)%Q).
+  { intro Heq. rewrite Heq in Hp33p. exact (Qlt_irrefl 0 Hp33p). }
+  assert (Hne31 : ~ (q_fact (2 * n + k + 1) == 0)%Q).
+  { intro Heq. rewrite Heq in Hp31p. exact (Qlt_irrefl 0 Hp31p). }
+  assert (HQDposT : QltT 0 ((q_fact (2 * n + k + 3)
+                             * (q_fact (2 * n + k + 3)
+                                * (q_fact (2 * n + k + 1) * q_fact (2 * n + k + 1))))%Q)).
+  { apply Qlt_to_QltT. apply Qmult_lt_0_compat.
     - apply QltT_to_Qlt. exact Hp33.
     - apply Qmult_lt_0_compat.
       + apply QltT_to_Qlt. exact Hp33.
       + apply Qmult_lt_0_compat.
         * apply QltT_to_Qlt. exact Hp31.
         * apply QltT_to_Qlt. exact Hp31. }
-  assert (HQDne : ~ ((q_fact (2 * n + k + 3)
-                      * (q_fact (2 * n + k + 3)
-                         * (q_fact (2 * n + k + 1) * q_fact (2 * n + k + 1)))) == 0)%Q)
-    by (apply zb2_ga_pos_neq0; exact HQDpos).
   unfold zb2_sup_Wt, zb2_term, Qdiv.
   replace (Datatypes.S n + k + Datatypes.S n + 1)%nat with (2 * n + k + 3)%nat by lia.
   replace (n + k + n + 1)%nat with (2 * n + k + 1)%nat by lia.
   replace (Datatypes.S n + k)%nat with (n + k + 1)%nat by lia.
+  apply (zb2_sup_qeq_cancel_r _ _ _ HQDposT).
   apply qeq_imp_qeqT.
-  apply (zb2_sup_qeq_cancel_r _ _ _ HQDne).
   assert (HP33 : (q_fact (2 * n + k + 3) * / q_fact (2 * n + k + 3))%Q == 1%Q)
     by (apply Qmult_inv_r; exact Hne33).
   assert (HP31 : (q_fact (2 * n + k + 1) * / q_fact (2 * n + k + 1))%Q == 1%Q)
@@ -139,7 +138,6 @@ Proof.
                  * ((Z.of_nat (2 * n + k + 2) # 1) * q_fact (2 * n + k + 1))).
   { replace (2 * n + k + 3)%nat with (Datatypes.S (2 * n + k + 2))%nat by lia.
     cbn [q_fact]. rewrite QS32. reflexivity. }
-  (* 左侧：清分母后 q_fact(2n+k+3)² 与分子逆元对消 *)
   transitivity
     ((Z.of_nat (bkC (n + k + 1) (Datatypes.S n)) # 1)
      * ((q_fact (2 * n + k + 3) * / q_fact (2 * n + k + 3))
@@ -156,7 +154,6 @@ Proof.
                               * (q_fact (2 * n + k + 1) * q_fact (2 * n + k + 1)))))))))))))).
   { ring. }
   rewrite HP33.
-  (* 右侧：对称化后清分母，q_fact(2n+k+1)² 与分子逆元对消 *)
   symmetry.
   transitivity
     ((Z.of_nat (bkC (n + k) n) # 1)
@@ -171,24 +168,27 @@ Proof.
                           * (q_fact (2 * n + k + 3) * q_fact (2 * n + k + 3)))))))))).
   { ring. }
   rewrite QS1'', QS1', QS33, HP31.
-  (* 两翼同归一组正原子，残式经 §1 步档恒等式 P1 终桥合账 *)
   transitivity
     ((((((((Z.of_nat (bkC (n + k) n) # 1) * (Z.of_nat (n + k + 1) # 1)) * (Z.of_nat (n + k + 1) # 1)) * (Z.of_nat (n + k + 1) # 1)) * (Z.of_nat (Datatypes.S n) # 1)) * (Z.of_nat (Datatypes.S k) # 1)) * (Z.of_nat (k + 2) # 1))
     * (((Z.of_nat (2 * n + k + 2) # 1) * ((Z.of_nat (2 * n + k + 2) # 1) * ((Z.of_nat (2 * n + k + 3) # 1) * (Z.of_nat (2 * n + k + 3) # 1)))) * ((q_fact (n + k)) * ((q_fact (n + k)) * ((q_fact n) * (q_fact n)))) * ((q_fact (2 * n + k + 1)) * (q_fact (2 * n + k + 1))))).
   { ring. }
   rewrite <- P1. ring.
-Qed.
+Defined.
 
 (* ===================================================================== *)
-(* §3 迁移不等式：10·(n+1)(n+k+1)³ ≤ (2n+k+2)²(2n+k+3)²（n ≥ 2, k ≤ S n）   *)
-(*   最紧点 k = n+1：差 = (n+1)²(n²+56n+64) > 0。                           *)
+(* Section 3: transfer inequality (tightest at k = n+1, gap               *)
+(*   (n+1)^2*(n^2+56n+64) > 0), stated on the NatLe carrier.              *)
 (* ===================================================================== *)
 
-Theorem zb2b_T : forall n k : nat, (2 <= n)%nat -> (k <= Datatypes.S n)%nat ->
-  (10 * (n + 1) * (n + k + 1) * (n + k + 1) * (n + k + 1)
-   <= (2 * n + k + 2) * (2 * n + k + 2) * (2 * n + k + 3) * (2 * n + k + 3))%nat.
+Theorem zb2b_T : forall n k : nat,
+  NatLe 2 n -> NatLe k (Datatypes.S n) ->
+  NatLe (10 * (n + 1) * (n + k + 1) * (n + k + 1) * (n + k + 1))
+        ((2 * n + k + 2) * (2 * n + k + 2) * (2 * n + k + 3) * (2 * n + k + 3)).
 Proof.
   intros n k Hn Hk.
+  pose proof (NatLe_drop _ _ Hn) as HnP.
+  pose proof (NatLe_drop _ _ Hk) as HkP.
+  apply NatLe_lift.
   remember (Datatypes.S n - k)%nat as u eqn:Eu.
   assert (Hub : (k + u = Datatypes.S n)%nat) by lia.
   assert (Hle : (u <= Datatypes.S n)%nat) by lia.
@@ -198,19 +198,29 @@ Proof.
   assert (Hk2 : k = (Datatypes.S (2 + v) - u)%nat) by lia.
   subst k.
   nia.
-Qed.
+Defined.
+
+(* Prop-face read-out of the natural-quantity leaf, proof-side bridge only. *)
+Lemma zb2b_natq_ge0 : forall k : nat, 0 <= (Z.of_nat k # 1)%Q.
+Proof.
+  intro k. apply QleT'_to_Qle. apply zb2_ia_natpos_ge.
+Defined.
 
 (* ===================================================================== *)
-(* §4 封顶步进：cap(n,k) -> cap(S n,k)（cap n k :<=> Wt n k·10^n ≤ 1）       *)
+(* Section 4: cap step cap(n,k) -> cap(S n,k)                             *)
 (* ===================================================================== *)
 
-Theorem zb2b_transfer : forall n k : nat, (2 <= n)%nat -> (k <= Datatypes.S n)%nat ->
+Theorem zb2b_transfer : forall n k : nat,
+  NatLe 2 n -> NatLe k (Datatypes.S n) ->
   QleT' (zb2_sup_Wt n k * (Z.of_nat (10 ^ n) # 1)) 1%Q ->
   QleT' (zb2_sup_Wt (Datatypes.S n) k * (Z.of_nat (10 ^ Datatypes.S n) # 1)) 1%Q.
 Proof.
   intros n k Hn Hk Hcap.
+  pose proof (NatLe_drop _ _ Hn) as HnP.
+  pose proof (NatLe_drop _ _ Hk) as HkP.
   pose proof (qeqT_imp_qeq _ _ (zb2b_row_ratio n k)) as Hrr.
   pose proof (zb2b_T n k Hn Hk) as HT.
+  pose proof (NatLe_drop _ _ HT) as HTP.
   assert (HTQ : ((Z.of_nat 10 # 1)
                  * ((Z.of_nat (Datatypes.S n) # 1) * (Z.of_nat (n + k + 1) # 1)
                     * (Z.of_nat (n + k + 1) # 1) * (Z.of_nat (n + k + 1) # 1)))
@@ -230,14 +240,16 @@ Proof.
             == (Z.of_nat 10 # 1) * (Z.of_nat (10 ^ n) # 1)).
   { replace (10 ^ Datatypes.S n)%nat with (10 * 10 ^ n)%nat by (cbn [Nat.pow]; lia).
     unfold Qeq. cbn [Qnum Qden Qmult Pos.mul]. rewrite Nat2Z.inj_mul. lia. }
-  assert (HMM2pos : 0 < ((Z.of_nat (2 * n + k + 2) # 1) * (Z.of_nat (2 * n + k + 2) # 1)
-                         * (Z.of_nat (2 * n + k + 3) # 1) * (Z.of_nat (2 * n + k + 3) # 1))%Q).
-  { apply zb2_sup_P4_lt; apply zb2_ia_natpos_lt; lia. }
+  assert (HMM2pos : (0 < ((Z.of_nat (2 * n + k + 2) # 1) * (Z.of_nat (2 * n + k + 2) # 1)
+                          * (Z.of_nat (2 * n + k + 3) # 1)
+                          * (Z.of_nat (2 * n + k + 3) # 1))%Q)).
+  { apply QltT_to_Qlt. apply zb2_sup_P4_lt; apply zb2_ia_natpos_lt; lia. }
   assert (HMM2ne : ~ (((Z.of_nat (2 * n + k + 2) # 1) * (Z.of_nat (2 * n + k + 2) # 1)
-                       * (Z.of_nat (2 * n + k + 3) # 1) * (Z.of_nat (2 * n + k + 3) # 1)) == 0)%Q)
-    by (apply zb2_ga_pos_neq0; exact HMM2pos).
+                       * (Z.of_nat (2 * n + k + 3) # 1)
+                       * (Z.of_nat (2 * n + k + 3) # 1)) == 0)%Q).
+  { intro Heq. rewrite Heq in HMM2pos. exact (Qlt_irrefl 0 HMM2pos). }
   apply Qle_to_QleT'.
-  apply (zb2_ia_cancel_r
+  apply (zb2_ia_cancel_rP
           (zb2_sup_Wt (Datatypes.S n) k * (Z.of_nat (10 ^ Datatypes.S n) # 1)) 1%Q
           ((Z.of_nat (2 * n + k + 2) # 1) * (Z.of_nat (2 * n + k + 2) # 1)
            * (Z.of_nat (2 * n + k + 3) # 1) * (Z.of_nat (2 * n + k + 3) # 1)) HMM2pos).
@@ -264,92 +276,98 @@ Proof.
   - apply Qmult_le_compat_r.
     + apply QleT'_to_Qle. exact Hcap.
     + apply Qmult_le_0_compat.
-      * apply zb2_ia_natpos_ge.
+      * apply zb2b_natq_ge0.
       * apply Qmult_le_0_compat.
         -- apply Qmult_le_0_compat.
            ++ apply Qmult_le_0_compat.
-              ** apply zb2_ia_natpos_ge.
-              ** apply zb2_ia_natpos_ge.
-           ++ apply zb2_ia_natpos_ge.
-        -- apply zb2_ia_natpos_ge.
+              ** apply zb2b_natq_ge0.
+              ** apply zb2b_natq_ge0.
+           ++ apply zb2b_natq_ge0.
+        -- apply zb2b_natq_ge0.
   - rewrite !Qmult_1_l. exact HTQ.
-Qed.
+Defined.
 
 (* ===================================================================== *)
-(* §5 整行封顶：9 ≤ n 时全列 cap（基座 n = 9 全窗，步进＝§4，右缘＝降档链）   *)
+(* Section 5: whole-row cap for 9 <= n                                    *)
 (* ===================================================================== *)
 
-Theorem zb2b_cap_row : forall n : nat, (9 <= n)%nat ->
+Theorem zb2b_cap_row : forall n : nat, NatLe 9 n ->
   forall j : nat, QleT' (zb2_sup_Wt n j * (Z.of_nat (10 ^ n) # 1)) 1%Q.
 Proof.
   intro n. induction n as [| n IH]; intro Hn.
-  - exfalso. lia.
-  - destruct (Nat.eq_dec n 8) as [H8 | Hne].
+  - pose proof (NatLe_drop _ _ Hn) as HnP. exfalso. lia.
+  - pose proof (NatLe_drop _ _ Hn) as HnP.
+    destruct (Nat.eq_dec n 8) as [H8 | Hne].
     + subst n. intro j.
       replace (Datatypes.S 8)%nat with 9%nat by lia.
       pose proof (zb2s2_Hpw_window_m8 j) as HW.
       pose proof (zb2s2_tenth_inv 8) as HTI.
       replace (Datatypes.S 8)%nat with 9%nat in HTI by lia.
+      pose proof (qeqT_imp_qeq _ _ HTI) as HTIq.
       apply Qle_to_QleT'.
       apply (Qle_trans (zb2_sup_Wt 9 j * (Z.of_nat (10 ^ 9) # 1))
                        (((1 # 10) * q_pow (1 # 10) 8) * (Z.of_nat (10 ^ 9) # 1)) 1%Q).
       * apply Qmult_le_compat_r.
         -- apply QleT'_to_Qle. exact HW.
-        -- apply zb2_ia_natpos_ge.
-      * rewrite <- HTI. apply Qle_refl.
+        -- apply zb2b_natq_ge0.
+      * rewrite <- HTIq. apply Qle_refl.
     + assert (Hn9 : (9 <= n)%nat) by lia.
+      assert (H9n : NatLe 9 n) by (apply NatLe_lift; lia).
+      assert (H2n : NatLe 2 n) by (apply NatLe_lift; lia).
       intro j.
       destruct (le_lt_dec j (Datatypes.S n)) as [Hjle | Hjgt].
-      * apply (zb2b_transfer n j); [lia | lia | apply IH; exact Hn9].
+      * apply (zb2b_transfer n j H2n (NatLe_lift _ _ Hjle) (IH H9n j)).
       * apply Qle_to_QleT'.
         assert (Hd : j = (Datatypes.S n + (j - Datatypes.S n))%nat) by lia.
         pose proof (zb2_sup_fall_chain (Datatypes.S n) (j - Datatypes.S n) ltac:(lia)) as Hfc.
         rewrite <- Hd in Hfc.
-        pose proof (zb2b_transfer n (Datatypes.S n) ltac:(lia) ltac:(lia)
-                     (IH Hn9 (Datatypes.S n))) as HcapSn.
+        pose proof (zb2b_transfer n (Datatypes.S n) H2n (NatLe_refl (Datatypes.S n))
+                     (IH H9n (Datatypes.S n))) as HcapSn.
         apply (Qle_trans (zb2_sup_Wt (Datatypes.S n) j * (Z.of_nat (10 ^ Datatypes.S n) # 1))
                          (zb2_sup_Wt (Datatypes.S n) (Datatypes.S n)
                           * (Z.of_nat (10 ^ Datatypes.S n) # 1)) 1%Q).
-        -- apply Qmult_le_compat_r; [exact Hfc | apply zb2_ia_natpos_ge].
+        -- apply Qmult_le_compat_r;
+           [apply QleT'_to_Qle; exact Hfc | apply zb2b_natq_ge0].
         -- apply QleT'_to_Qle. exact HcapSn.
-Qed.
+Defined.
 
-(* 逐点封顶（整行封顶的特例化）。 *)
-Theorem zb2b_cap : forall n k : nat, (9 <= n)%nat ->
+Theorem zb2b_cap : forall n k : nat, NatLe 9 n ->
   QleT' (zb2_sup_Wt n k * (Z.of_nat (10 ^ n) # 1)) 1%Q.
 Proof.
   intros n k Hn. apply (zb2b_cap_row n Hn k).
-Qed.
+Defined.
 
 (* ===================================================================== *)
-(* §6 终形：∀ m j, 8 ≤ m -> Wt(S m, j) ≤ (1/10)^(m+1)（零前提·无窗界）       *)
+(* Section 6: closed form Wt (S m) j <= (1/10)^(m+1) for 8 <= m           *)
 (* ===================================================================== *)
 
-Theorem zb2b_Hpw_closed : forall m j : nat, (8 <= m)%nat ->
+Theorem zb2b_Hpw_closed : forall m j : nat, NatLe 8 m ->
   QleT' (zb2_sup_Wt (Datatypes.S m) j) ((1 # 10) * q_pow (1 # 10) m).
 Proof.
-  intros m j Hm. destruct (Nat.eq_dec m 8) as [H8 | Hne].
+  intros m j Hm. pose proof (NatLe_drop _ _ Hm) as HmP.
+  destruct (Nat.eq_dec m 8) as [H8 | Hne].
   - subst m. replace (Datatypes.S 8)%nat with 9%nat by lia.
     apply (zb2s2_Hpw_window_m8 j).
   - assert (Hm9 : (9 <= m)%nat) by lia.
-    pose proof (zb2b_cap_row (Datatypes.S m) ltac:(lia) j) as Hcap.
+    pose proof (zb2b_cap_row (Datatypes.S m)
+                 (NatLe_lift 9 (Datatypes.S m) ltac:(lia)) j) as Hcap.
     pose proof (zb2s2_tenth_inv m) as HTI.
+    pose proof (qeqT_imp_qeq _ _ HTI) as HTIq.
     apply Qle_to_QleT'.
-    apply (zb2_ia_cancel_r (zb2_sup_Wt (Datatypes.S m) j) ((1 # 10) * q_pow (1 # 10) m)
+    apply (zb2_ia_cancel_rP (zb2_sup_Wt (Datatypes.S m) j) ((1 # 10) * q_pow (1 # 10) m)
              (Z.of_nat (10 ^ Datatypes.S m) # 1)).
-    + apply zb2_ia_natpos_lt.
+    + apply zb2_ia_natpos_ltP.
       assert (Hnz : (10 ^ Datatypes.S m <> 0)%nat) by (apply Nat.pow_nonzero; lia).
       lia.
     + apply (Qle_trans (zb2_sup_Wt (Datatypes.S m) j * (Z.of_nat (10 ^ Datatypes.S m) # 1)) 1%Q
                (((1 # 10) * q_pow (1 # 10) m) * (Z.of_nat (10 ^ Datatypes.S m) # 1))).
       * apply QleT'_to_Qle. exact Hcap.
-      * rewrite <- HTI. apply Qle_refl.
-Qed.
+      * rewrite <- HTIq. apply Qle_refl.
+Defined.
 
-(* ===================================================================== *)
-(* §7 尾舱：语句公理面自检                                                  *)
-(* ===================================================================== *)
+(* Assumption audit: every theorem of this module. *)
 
+Print Assumptions zb2b_natq_ge0.
 Print Assumptions zb2b_step1.
 Print Assumptions zb2b_row_ratio.
 Print Assumptions zb2b_T.

@@ -1,36 +1,44 @@
-(* ==========================================================================)
-   UpAblT2b_PredRelax5.v — 预测面五区两载体层副本的实例化与导出件
-   使命: 热弛豫/涨落标度/跨域标度/Landauer/损失结构五区：G04 R 层副本与 req 载体层副本，每参数位两件——参数位语句在装法实例下成立的实例化形，与模块下游定理在假设位剪除后的导出形（真实构造链）。
-   依赖: CW_ConstructiveWorld_219、S01_BaseRing、fa51_sumpos_id、fa56_id_carrier、fa56b_ext、fa56c_ext、TempSoftmaxInstantiation；Stdlib List、Arith。
-   对标: 指数弛豫、涨落-耗散标度与 Landauer 原理的形式化（预测恒等式/预测保序假设的实例化）。
-   构造性: 语句面全集合层（Set 值谓词）；零新增假设面；前缀 uabt2b_；文尾逐件 Print Assumptions 收尾。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树原地重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : UpAblT2b_PredRelax5                                            *)
+(* Mission.  Five-zone prediction-relaxation instantiation and export piece: *)
+(*   heat relaxation, fluctuation scaling, cross-domain scaling, Landauer    *)
+(*   bound, loss structure. Each zone carries a discharge form (the assembled*)
+(*   carrier equals its unpacked formula, by conversion) and an export form  *)
+(*   (downstream monotonicity/positivity re-proved after pruning). Interface *)
+(*   half: S01 RealInterfaceEnhanced + fa56/fa56b/fa56c carriers. Req half:  *)
+(*   four stations re-anchored to the fixed global Real layer (this tree's   *)
+(*   Setoid class is zero-argument at Real, so the baseline parameterized    *)
+(*   assembly bridge has no counterpart; carriers mount as their definitional*)
+(*   formulas, per abl_tail_sum_pos_bridge / UpPredRelaxReq idiom).          *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete (real_* twins), S03_QExp  *)
+(*   (real_inv_pos), S07_RealSetoidExpLog (real_exp_neg/real_log, module     *)
+(*   RealInterfaceEnhancedMod), fa56_id_carrier, fa56b_ext, fa56c_ext;       *)
+(*   Stdlib Lists.List, Arith.                                               *)
+(* References. G04_ProjFam prediction zones; S05 prediction slots (fa56     *)
+(*   donor headers); UpPredRelaxReq stations 1/2/3/6.                        *)
+(* Constructivity. Statement faces Set-carried throughout: Id/sigT (S01),   *)
+(*   the interface orders le/lt and the fixed-Real twins real_eq/real_le/   *)
+(*   real_lt are all Set-valued, so every predicate face is a Set-order     *)
+(*   carrier of this tree (the Q-layer analogue of QltT/QeqT); zero Prop    *)
+(*   statements, zero Prop components in Set-carrier positions. Proof bodies*)
+(*   use only constructive steps (Stdlib eq_rect/eq_sym on nat indices).    *)
+(*   Every proof closes Defined: statements are Set-carried, so all exits   *)
+(*   are transparent extraction units with no opaque bridge. Section        *)
+(*   Variables are discharged into statements (premises, not assumptions);  *)
+(*   zero axioms/admits; tail Print Assumptions audit covers every theorem. *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" (r237 driver, sandbox-born). *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
 Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import fa51_sumpos_id.
 Require Import fa56_id_carrier.
 Require Import fa56b_ext.
 Require Import fa56c_ext.
-Require TempSoftmaxInstantiation.
 From Stdlib Require Import Lists.List Arith.
-Import ListNotations.
 
-(* ============ 区1 热弛豫·G04 R 层副本（G04_ProjFam.v L1153-1211） ====== *)
+(* ============ Zone 1: heat relaxation, interface half (G04 donor) ========= *)
 
 Section UabT2bG04Heat.
 
@@ -42,7 +50,6 @@ Let mult    := @mult RI.
 Let exp_neg := @exp_neg RI.
 Let le      := @le RI.
 
-(* 数据参数位（假设位剪除后保留的纯供给面，副本 G04:1159-1164） *)
 Variable gamma : R.
 Variable of_nat_R : nat -> R.
 Variable temperature_difference0 : R.
@@ -50,7 +57,8 @@ Variable gamma_nonneg : le zero gamma.
 Variable temperature_difference0_nonneg : le zero temperature_difference0.
 Variable of_nat_mono : forall t : nat, le (of_nat_R t) (of_nat_R (Nat.succ t)).
 
-(* 实例化消解形 ←G04:1171（temperature_difference 装法 = fa56_temp_difference） *)
+(* Discharge form: the fa56 mounting of temperature_difference unpacks
+   definitionally to the relaxation formula. *)
 Theorem uabt2b_g04_heat_discharge :
   forall t : nat,
     Id (fa56_temp_difference gamma of_nat_R temperature_difference0 t)
@@ -59,9 +67,10 @@ Proof.
   intro t.
   exact (@id_refl _
            (mult (exp_neg (mult gamma (of_nat_R t))) temperature_difference0)).
-Qed.
+Defined.
 
-(* 导出形 ←G04:1181 heat_relaxation_decreasing（假设位剪除后重证） *)
+(* Export form: heat_relaxation_decreasing re-proved after pruning the
+   exponential-decay premise. *)
 Theorem uabt2b_g04_heat_decreasing_wo : forall t : nat,
   le (fa56_temp_difference gamma of_nat_R temperature_difference0 (Nat.succ t))
      (fa56_temp_difference gamma of_nat_R temperature_difference0 t).
@@ -96,11 +105,11 @@ Proof.
                    (fa56_temp_difference gamma of_nat_R temperature_difference0 t)).
     + exact (id_sym (uabt2b_g04_heat_discharge t)).
     + exact Hm.
-Qed.
+Defined.
 
 End UabT2bG04Heat.
 
-(* ============ 区2 涨落标度·G04 R 层副本（G04_ProjFam.v L1217-1258） ====== *)
+(* ============ Zone 2: fluctuation scaling, interface half ================= *)
 
 Section UabT2bG04Fluct.
 
@@ -119,7 +128,7 @@ Let lt      := @lt RI.
 Variable k_B : R.
 Variable k_B_pos : lt zero k_B.
 
-(* 实例化消解形 ←G04:1230（prob_negative_entropy 装法 = fa56_prob_neg_entropy） *)
+(* Discharge form: the fa56 mounting of prob_negative_entropy. *)
 Theorem uabt2b_g04_fluctuation_discharge :
   forall N : R,
     Id (fa56_prob_neg_entropy k_B k_B_pos N)
@@ -127,9 +136,9 @@ Theorem uabt2b_g04_fluctuation_discharge :
 Proof.
   intro N.
   exact (@id_refl _ (exp_neg (mult N (inv_pos k_B k_B_pos)))).
-Qed.
+Defined.
 
-(* 导出形 ←G04:1237 fluctuation_scale_decreasing（假设位剪除后重证） *)
+(* Export form: fluctuation_scale_decreasing re-proved after pruning. *)
 Theorem uabt2b_g04_fluctuation_decreasing_wo : forall N : R,
   le (fa56_prob_neg_entropy k_B k_B_pos (plus N one))
      (fa56_prob_neg_entropy k_B k_B_pos N).
@@ -150,11 +159,11 @@ Proof.
                    (fa56_prob_neg_entropy k_B k_B_pos N)).
     + exact (id_sym (uabt2b_g04_fluctuation_discharge N)).
     + exact Hcore.
-Qed.
+Defined.
 
 End UabT2bG04Fluct.
 
-(* ============ 区4 Landauer·G04 R 层副本（G04_ProjFam.v L1265-1297） ====== *)
+(* ============ Zone 4: Landauer bound, interface half ====================== *)
 
 Section UabT2bG04Landauer.
 
@@ -175,15 +184,15 @@ Variable k_B_pos : lt zero k_B.
 Variable T_pos : lt zero T_landauer.
 Variable log_two_pos : lt zero (log (plus one one)).
 
-(* 实例化消解形 ←G04:1283（E_min 装法 = fa56c_E_min） *)
+(* Discharge form: the fa56c mounting of E_min. *)
 Theorem uabt2b_g04_landauer_discharge :
   Id (fa56c_E_min k_B T_landauer)
      (mult k_B (mult T_landauer (log (plus one one)))).
 Proof.
   exact (@id_refl _ (mult k_B (mult T_landauer (log (plus one one))))).
-Qed.
+Defined.
 
-(* 导出形 ←G04:1287 landauer_bound_pos（假设位剪除后重证） *)
+(* Export form: landauer_bound_pos re-proved after pruning. *)
 Theorem uabt2b_g04_landauer_pos_wo :
   lt zero (fa56c_E_min k_B T_landauer).
 Proof.
@@ -194,11 +203,11 @@ Proof.
                               k_B_pos Hinner).
   apply (lt_id_r zero _ (fa56c_E_min k_B T_landauer)
                  (id_sym uabt2b_g04_landauer_discharge) Houter).
-Qed.
+Defined.
 
 End UabT2bG04Landauer.
 
-(* ============ 区3 跨域标度·存在见证副本件（S05:5974-5980 参数位语句形） ====== *)
+(* ============ Zone 3: cross-domain scaling, existence witness ============= *)
 
 Section UabT2bCrossDomain.
 
@@ -215,11 +224,11 @@ Theorem uabt2b_cross_domain_sigT :
 Proof.
   intros power of_nat_R f_N.
   exact (existT _ one (fun N : nat => @id_refl R _)).
-Qed.
+Defined.
 
 End UabT2bCrossDomain.
 
-(* ============ 区5 损失结构·G04 R 层副本（G04_ProjFam.v L1355-1389） ====== *)
+(* ============ Zone 5: loss structure, interface half ====================== *)
 
 Section UabT2bG04LM.
 
@@ -235,7 +244,8 @@ Variable grammar_error : list Token -> R.
 Variable c : R.
 Variable c_pos : lt zero c.
 
-(* 实例化消解形 ←G04:1367（total_loss 装法 = fa56c_total_loss，正标度 c 显式参） *)
+(* Discharge form: the fa56c mounting of total_loss with the explicit
+   positive scale c. *)
 Theorem uabt2b_g04_lm_discharge :
   forall epoch : nat,
     le (grammar_error (model epoch)) (grammar_error (model (Nat.succ epoch))) ->
@@ -253,9 +263,10 @@ Proof.
               (mult_comm (grammar_error (model (Nat.succ epoch))) c)
               (le_mult_compat (grammar_error (model epoch))
                  (grammar_error (model (Nat.succ epoch))) c c_pos H))).
-Qed.
+Defined.
 
-(* 导出形 ←G04:1375 total_loss_multi_epoch_decreasing（假设位剪除后重证） *)
+(* Export form: total_loss_multi_epoch_decreasing re-proved after pruning
+   (nat induction, term-level reshaping along Stdlib equality). *)
 Theorem uabt2b_g04_lm_loss_decreasing_wo : forall (start n : nat),
   (forall k : nat, le (grammar_error (model k))
                      (grammar_error (model (Nat.succ k)))) ->
@@ -279,121 +290,216 @@ Proof.
                             IH
                             (uabt2b_g04_lm_discharge (start + n) (Hg (start + n))))
                   (start + Nat.succ n) (eq_sym (Nat.add_succ_r start n))).
-Qed.
+Defined.
 
 End UabT2bG04LM.
 
-(* ============ req 载体层副本（UpPredRelaxReq.v 四节，装配桥实例化） ====== *)
-(* R 取典范载体、RIS 取装配桥实例（req 幺等）；集合体字段以合格名局部记号    *)
-(* 引用；实例化消解/导出形由 Id 世界同数据证明项经 conversion 整体代入。           *)
+(* ==== Req carrier half, re-anchored to the fixed global Real layer ======== *)
+(* This tree's Setoid interface class is zero-argument at the global Real    *)
+(* carrier, so the four req stations mount their carriers as the definitional*)
+(* formulas they unpack to (the same conversion discharge as the interface   *)
+(* half) and re-run the monotonicity chains on the real_* twins.             *)
 
-Section UabT2bReqZones.
+Import RealInterfaceEnhancedMod.
 
-Context {RI : RealInterfaceEnhanced}.
+Section UabT2bReqHeat.
 
-Local Notation rq := (@S01_BaseRing.R RI).
-Local Notation ris := (TempSoftmaxInstantiation.tsi_rie_setoid RI).
-Local Notation sreq x y := (@RealInterfaceEnhancedMod.req rq ris x y).
-Local Notation sle x y := (@RealInterfaceEnhancedMod.le rq ris x y).
-Local Notation slt x y := (@RealInterfaceEnhancedMod.lt rq ris x y).
-Local Notation szero := (@RealInterfaceEnhancedMod.zero rq ris).
-Local Notation sone := (@RealInterfaceEnhancedMod.one rq ris).
-Local Notation splus x y := (@RealInterfaceEnhancedMod.plus rq ris x y).
-Local Notation smult x y := (@RealInterfaceEnhancedMod.mult rq ris x y).
-Local Notation sexp_neg x := (@RealInterfaceEnhancedMod.exp_neg rq ris x).
-Local Notation sinv_pos x H := (@RealInterfaceEnhancedMod.inv_pos rq ris x H).
-Local Notation slog x H := (@RealInterfaceEnhancedMod.log rq ris x H).
-Local Notation splus_pos a b Ha Hb :=
-  (@RealInterfaceEnhancedMod.plus_positive rq ris a b Ha Hb).
+Let zero := real_zero.
+Let mult := real_mult.
+Let exp_neg := real_exp_neg.
+Let le := real_le.
 
-(* —— 数据参数位（四区共用节，副本 UpPredRelaxReq 各节变量面） —— *)
-Variable gamma : rq.
-Variable of_nat_R : nat -> rq.
-Variable temperature_difference0 : rq.
-Variable gamma_nonneg : sle szero gamma.
-Variable temperature_difference0_nonneg : sle szero temperature_difference0.
-Variable of_nat_mono : forall t : nat, sle (of_nat_R t) (of_nat_R (Nat.succ t)).
-Variable k_B : rq.
-Variable k_B_pos : slt szero k_B.
-Variable T_landauer : rq.
-Variable T_pos : slt szero T_landauer.
-Variable log_two_pos :
-  slt szero (slog (splus sone sone) (splus_pos sone sone
-             (@RealInterfaceEnhancedMod.one_pos rq ris)
-             (@RealInterfaceEnhancedMod.one_pos rq ris))).
-Variable Token : Set.
-Variable model : nat -> list Token.
-Variable grammar_error : list Token -> rq.
-Variable c : rq.
-Variable c_pos : slt szero c.
+Variable gamma : Real.
+Variable of_nat_R : nat -> Real.
+Variable temperature_difference0 : Real.
+Variable gamma_nonneg : le zero gamma.
+Variable temperature_difference0_nonneg : le zero temperature_difference0.
+Variable of_nat_mono : forall t : nat, le (of_nat_R t) (of_nat_R (Nat.succ t)).
 
-(* —— 区1 实例化消解形（req 位 ←UpPredRelaxReq:82） —— *)
+(* Req mounting: temperature_difference as the definitional formula. *)
+Let temp_difference (t : nat) : Real :=
+  mult (exp_neg (mult gamma (of_nat_R t))) temperature_difference0.
+
 Theorem uabt2b_req_heat_discharge :
   forall t : nat,
-    sreq (fa56_temp_difference gamma of_nat_R temperature_difference0 t)
-         (smult (sexp_neg (smult gamma (of_nat_R t))) temperature_difference0).
+    real_eq (temp_difference t)
+            (mult (exp_neg (mult gamma (of_nat_R t))) temperature_difference0).
 Proof.
   intro t.
-  exact (@id_refl _
-           (smult (sexp_neg (smult gamma (of_nat_R t))) temperature_difference0)).
-Qed.
+  exact (real_eq_refl _).
+Defined.
 
-(* —— 区1 导出形（←UpPredRelaxReq:89-137 同链，假设位剪除后重证；     *)
-(*    Id 世界导出件经 conversion 整体代入——装配桥逐字段幺等换算） —— *)
 Theorem uabt2b_req_heat_decreasing_wo : forall t : nat,
-  sle (fa56_temp_difference gamma of_nat_R temperature_difference0 (Nat.succ t))
-      (fa56_temp_difference gamma of_nat_R temperature_difference0 t).
+  le (temp_difference (Nat.succ t)) (temp_difference t).
 Proof.
   intro t.
-  exact (@uabt2b_g04_heat_decreasing_wo RI gamma of_nat_R
-           temperature_difference0 gamma_nonneg
-           temperature_difference0_nonneg of_nat_mono t).
-Qed.
+  assert (Hg : le (mult gamma (of_nat_R t))
+                  (mult gamma (of_nat_R (Nat.succ t)))).
+  { exact (le_id_l (mult gamma (of_nat_R t))
+                   (mult (of_nat_R t) gamma)
+                   (mult gamma (of_nat_R (Nat.succ t)))
+                   (mult_comm gamma (of_nat_R t))
+                   (le_id_r (mult (of_nat_R t) gamma)
+                            (mult (of_nat_R (Nat.succ t)) gamma)
+                            (mult gamma (of_nat_R (Nat.succ t)))
+                            (mult_comm (of_nat_R (Nat.succ t)) gamma)
+                            (le_mult_compat_weak (of_nat_R t)
+                                                 (of_nat_R (Nat.succ t))
+                                                 gamma
+                                                 gamma_nonneg
+                                                 (of_nat_mono t)))). }
+  assert (He : le (exp_neg (mult gamma (of_nat_R (Nat.succ t))))
+                  (exp_neg (mult gamma (of_nat_R t))))
+    by exact (exp_neg_le_decr _ _ Hg).
+  assert (Hm : le (mult (exp_neg (mult gamma (of_nat_R (Nat.succ t))))
+                        temperature_difference0)
+                  (mult (exp_neg (mult gamma (of_nat_R t)))
+                        temperature_difference0))
+    by exact (le_mult_compat_weak _ _ temperature_difference0
+              temperature_difference0_nonneg He).
+  exact (le_id_l (temp_difference (Nat.succ t))
+                 (mult (exp_neg (mult gamma (of_nat_R (Nat.succ t))))
+                       temperature_difference0)
+                 (temp_difference t)
+                 (uabt2b_req_heat_discharge (Nat.succ t))
+                 (le_id_r (mult (exp_neg (mult gamma (of_nat_R (Nat.succ t))))
+                                temperature_difference0)
+                          (mult (exp_neg (mult gamma (of_nat_R t)))
+                                temperature_difference0)
+                          (temp_difference t)
+                          (real_eq_sym _ _ (uabt2b_req_heat_discharge t))
+                          Hm)).
+Defined.
 
-(* —— 区2 实例化消解形（req 位 ←UpPredRelaxReq:161） —— *)
+End UabT2bReqHeat.
+
+Section UabT2bReqFluct.
+
+Let zero := real_zero.
+Let one := real_one.
+Let plus := real_plus.
+Let mult := real_mult.
+Let exp_neg := real_exp_neg.
+Let inv_pos := real_inv_pos.
+Let le := real_le.
+Let lt := real_lt.
+
+Variable k_B : Real.
+Variable k_B_pos : lt zero k_B.
+
+(* Req mounting: prob_negative_entropy as the definitional formula. *)
+Let prob_neg_entropy (N : Real) : Real :=
+  exp_neg (mult N (inv_pos k_B k_B_pos)).
+
 Theorem uabt2b_req_fluctuation_discharge :
-  forall N : rq,
-    sreq (fa56_prob_neg_entropy k_B k_B_pos N)
-         (sexp_neg (smult N (sinv_pos k_B k_B_pos))).
+  forall N : Real,
+    real_eq (prob_neg_entropy N)
+            (exp_neg (mult N (inv_pos k_B k_B_pos))).
 Proof.
   intro N.
-  exact (@id_refl _ (sexp_neg (smult N (sinv_pos k_B k_B_pos)))).
-Qed.
+  exact (real_eq_refl _).
+Defined.
 
-(* —— 区2 导出形（←UpPredRelaxReq:169-202 同链剪除重证） —— *)
-Theorem uabt2b_req_fluctuation_decreasing_wo : forall N : rq,
-  sle (fa56_prob_neg_entropy k_B k_B_pos (splus N sone))
-      (fa56_prob_neg_entropy k_B k_B_pos N).
+Theorem uabt2b_req_fluctuation_decreasing_wo : forall N : Real,
+  le (prob_neg_entropy (plus N one)) (prob_neg_entropy N).
 Proof.
   intro N.
-  exact (@uabt2b_g04_fluctuation_decreasing_wo RI k_B k_B_pos N).
-Qed.
+  assert (Hle01 : le zero one)
+    by exact (lt_le_iff zero one (inl one_pos)).
+  assert (HN1 : le N (plus N one)).
+  { exact (le_id_l N (plus N zero) (plus N one)
+                   (real_eq_sym (plus N zero) N (plus_zero N))
+                   (le_plus_compat N N zero one (le_refl N) Hle01)). }
+  assert (Hcore : le (exp_neg (mult (plus N one) (inv_pos k_B k_B_pos)))
+                     (exp_neg (mult N (inv_pos k_B k_B_pos)))).
+  { exact (exp_neg_le_decr (mult N (inv_pos k_B k_B_pos))
+                           (mult (plus N one) (inv_pos k_B k_B_pos))
+                           (le_mult_compat_weak N (plus N one)
+                                                (inv_pos k_B k_B_pos)
+                                                (lt_le_iff zero
+                                                   (inv_pos k_B k_B_pos)
+                                                   (inl (inv_pos_pos k_B
+                                                         k_B_pos)))
+                                                HN1)). }
+  exact (le_id_l (prob_neg_entropy (plus N one))
+                 (exp_neg (mult (plus N one) (inv_pos k_B k_B_pos)))
+                 (prob_neg_entropy N)
+                 (uabt2b_req_fluctuation_discharge (plus N one))
+                 (le_id_r (exp_neg (mult (plus N one) (inv_pos k_B k_B_pos)))
+                          (exp_neg (mult N (inv_pos k_B k_B_pos)))
+                          (prob_neg_entropy N)
+                          (real_eq_sym _ _
+                             (uabt2b_req_fluctuation_discharge N))
+                          Hcore)).
+Defined.
 
-(* —— 区4 实例化消解形（req 位 ←UpPredRelaxReq:233） —— *)
+End UabT2bReqFluct.
+
+Section UabT2bReqLandauer.
+
+Let zero := real_zero.
+Let one := real_one.
+Let plus := real_plus.
+Let mult := real_mult.
+Let log := real_log.
+Let le := real_le.
+Let lt := real_lt.
+
+Variable k_B : Real.
+Variable T_landauer : Real.
+Variable k_B_pos : lt zero k_B.
+Variable T_pos : lt zero T_landauer.
+(* The req-world log carries its positivity premise explicitly; the 2 > 0
+   witness is inlined via plus_positive one one one_pos one_pos. *)
+Variable log_two_pos :
+  lt zero (log (plus one one) (plus_positive one one one_pos one_pos)).
+
+(* Req mounting: E_min as the definitional formula. *)
+Let e_min : Real :=
+  mult k_B (mult T_landauer
+              (log (plus one one) (plus_positive one one one_pos one_pos))).
+
 Theorem uabt2b_req_landauer_discharge :
-  sreq (fa56c_E_min k_B T_landauer)
-       (smult k_B (smult T_landauer
-          (slog (splus sone sone)
-             (splus_pos sone sone
-                (@RealInterfaceEnhancedMod.one_pos rq ris)
-                (@RealInterfaceEnhancedMod.one_pos rq ris))))).
+  real_eq e_min
+          (mult k_B (mult T_landauer
+             (log (plus one one) (plus_positive one one one_pos one_pos)))).
 Proof.
-  exact (@id_refl _ (smult k_B (smult T_landauer (slog (splus sone sone) (splus_pos sone sone (@RealInterfaceEnhancedMod.one_pos rq ris) (@RealInterfaceEnhancedMod.one_pos rq ris)))))).
-Qed.
+  exact (real_eq_refl _).
+Defined.
 
-(* —— 区4 导出形（←UpPredRelaxReq:240-266 landauer_bound_pos 剪除重证） —— *)
-Theorem uabt2b_req_landauer_pos_wo : slt szero (fa56c_E_min k_B T_landauer).
+Theorem uabt2b_req_landauer_pos_wo : lt zero e_min.
 Proof.
-  exact (@uabt2b_g04_landauer_pos_wo RI k_B T_landauer k_B_pos T_pos
-           log_two_pos).
-Qed.
+  exact (mult_positive k_B
+          (mult T_landauer
+             (log (plus one one) (plus_positive one one one_pos one_pos)))
+          k_B_pos
+          (mult_positive T_landauer
+             (log (plus one one) (plus_positive one one one_pos one_pos))
+             T_pos log_two_pos)).
+Defined.
 
-(* —— 区5 实例化消解形（req 位 ←UpPredRelaxReq:348） —— *)
+End UabT2bReqLandauer.
+
+Section UabT2bReqLM.
+
+Let le := real_le.
+Let lt := real_lt.
+Let zero := real_zero.
+
+Variable Token : Set.
+Variable model : nat -> list Token.
+Variable grammar_error : list Token -> Real.
+Variable c : Real.
+Variable c_pos : lt zero c.
+
+(* Req mounting: total_loss as the definitional formula with the explicit
+   positive scale c. *)
+Let total_lossf (l : list Token) : Real := mult c (grammar_error l).
+
 Theorem uabt2b_req_lm_discharge :
   forall epoch : nat,
-    sle (grammar_error (model epoch)) (grammar_error (model (Nat.succ epoch))) ->
-    sle (fa56c_total_loss Token grammar_error c (model epoch))
-        (fa56c_total_loss Token grammar_error c (model (Nat.succ epoch))).
+    le (grammar_error (model epoch)) (grammar_error (model (Nat.succ epoch))) ->
+    le (total_lossf (model epoch)) (total_lossf (model (Nat.succ epoch))).
 Proof.
   intros epoch H.
   exact (le_id_l (mult c (grammar_error (model epoch)))
@@ -406,23 +512,36 @@ Proof.
               (mult_comm (grammar_error (model (Nat.succ epoch))) c)
               (le_mult_compat (grammar_error (model epoch))
                  (grammar_error (model (Nat.succ epoch))) c c_pos H))).
-Qed.
+Defined.
 
-(* —— 区5 导出形（←UpPredRelaxReq:355-376 多历元链剪除重证） —— *)
 Theorem uabt2b_req_lm_loss_decreasing_wo : forall (start n : nat),
-  (forall k : nat, sle (grammar_error (model k))
-                      (grammar_error (model (Nat.succ k)))) ->
-  sle (fa56c_total_loss Token grammar_error c (model start))
-      (fa56c_total_loss Token grammar_error c (model (start + n))).
+  (forall k : nat, le (grammar_error (model k))
+                     (grammar_error (model (Nat.succ k)))) ->
+  le (total_lossf (model start)) (total_lossf (model (start + n))).
 Proof.
   intros start n Hg.
-  exact (@uabt2b_g04_lm_loss_decreasing_wo RI Token model grammar_error c
-           c_pos start n Hg).
-Qed.
+  induction n as [| n IH].
+  - exact (eq_rect start
+                  (fun m => le (total_lossf (model start))
+                               (total_lossf (model m)))
+                  (le_refl (total_lossf (model start)))
+                  (start + 0) (eq_sym (Nat.add_0_r start))).
+  - exact (eq_rect (Nat.succ (start + n))
+                  (fun m => le (total_lossf (model start))
+                               (total_lossf (model m)))
+                  (le_trans (total_lossf (model start))
+                            (total_lossf (model (start + n)))
+                            (total_lossf (model (Nat.succ (start + n))))
+                            IH
+                            (uabt2b_req_lm_discharge (start + n)
+                               (Hg (start + n))))
+                  (start + Nat.succ n) (eq_sym (Nat.add_succ_r start n))).
+Defined.
 
-End UabT2bReqZones.
+End UabT2bReqLM.
 
-(* ============ PA 收尾段（逐件 Closed 判读） ============ *)
+(* ============ Tail: assumption audit, one line per theorem ================ *)
+
 Print Assumptions uabt2b_g04_heat_discharge.
 Print Assumptions uabt2b_g04_heat_decreasing_wo.
 Print Assumptions uabt2b_g04_fluctuation_discharge.

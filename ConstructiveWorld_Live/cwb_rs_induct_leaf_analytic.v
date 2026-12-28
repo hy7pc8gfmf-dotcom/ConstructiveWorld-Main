@@ -1,25 +1,25 @@
-(* Mission: Unconditional-consistency closure deliver face (short-name world).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Unconditional-consistency closure deliver face (short-name world).
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import QArith.QArith PeanoNat ZArith Lia Lqa.
 
 Require Import cwb_rs_induct_close.
 
-(* ==================== the donor constants ==================== *)
+(* ==================== the source constants ==================== *)
 
-(* The donor constant c0 of RosserSchoenfeldPrime_tables.lean line 14
-   and the donor recurrence slope of PsiRecurrence.lean line 34. *)
+(* The source constant c0 of RosserSchoenfeldPrime_tables.lean line 14
+   and the source recurrence slope of PsiRecurrence.lean line 34. *)
 Definition rsil_c0 : Q := Qmake 103883 100000.
 Definition rsil_slope1021 : Q := Qmake 1021 1000.
 
 (* The exact margin of the numeric closure: the difference between c0
    and the slope pair sum 1021 / 1000 + c0 / 60.  Its positivity turns
-   the numeric face below into the strict reading of the roster name. *)
+   the numeric statement below into the strict reading of the roster name. *)
 Definition rsil_margin : Q := Qmake 3097 6000000.
 
 (* ==================== the carrier bridges ==================== *)
@@ -28,57 +28,67 @@ Definition rsil_margin : Q := Qmake 3097 6000000.
    order reads back into the carrier. *)
 Lemma rsil_zzNatLeT_imp_le : forall a b : nat, zzNatLeT a b -> (a <= b)%nat.
 Proof.
-  intros a b H. unfold zzNatLeT in H.
-  destruct (Nat.leb a b) eqn:E.
-  - exact (proj1 (Nat.leb_le a b) E).
-  - destruct H.
+  intros a b H.
+  exact (proj1 (Nat.leb_le a b) (rsi_id_eq_true _ H)).
+  (* GRADE: C *)
 Qed.
 
 Lemma rsil_zzNatLeT_of_le : forall a b : nat, (a <= b)%nat -> zzNatLeT a b.
 Proof.
-  intros a b H. unfold zzNatLeT.
-  rewrite (proj2 (Nat.leb_le a b) H). exact tt.
+  intros a b H.
+  exact (rsi_boolT_of (Nat.leb a b) (proj2 (Nat.leb_le a b) H)).
+  (* GRADE: C *)
 Qed.
 
 (* ==================== the rational image bridges ==================== *)
 
-(* The rational image rsi_QofN is monotone in its point. *)
+(* The rational image rsi_QofN is monotone in its point; the order
+   reading is carried by rsiQleT. *)
 Lemma rsil_QofN_mono : forall a b : nat, (a <= b)%nat ->
-  (rsi_QofN a <= rsi_QofN b)%Q.
+  rsiQleT (rsi_QofN a) (rsi_QofN b).
 Proof.
-  intros a b H. unfold rsi_QofN, Qle, Qnum, Qden. cbn.
+  intros a b H. apply rsi_le_imp_qleT.
+  unfold rsi_QofN, Qle, Qnum, Qden. cbn.
   rewrite !Z.mul_1_r. apply Nat2Z.inj_le. exact H.
+  (* GRADE: T *)
 Qed.
 
 (* Sixty times the rational image equals the image of the sixty fold.
-   The sixty fold is injected through Nat2Z.inj_mul before any
+   The equality is carried by the boolean decision: Qeq_bool decides
+   the rational equality and the identity bank pins it at true.  The
+   sixty fold is injected through Nat2Z.inj_mul before any
    reduction, so the point atom Z.of_nat (60 * j) never unfolds into a
    numeral fold of additions. *)
 Lemma rsil_QofN_scale60 : forall j : nat,
-  (60 * rsi_QofN j == rsi_QofN (60 * j))%Q.
+  zzBoolT (Qeq_bool (60 * rsi_QofN j) (rsi_QofN (60 * j))).
 Proof.
-  intros j. unfold rsi_QofN. cbn [rsi_QofN].
+  intros j. unfold zzBoolT. apply rsi_boolT_of. apply Qeq_eq_bool.
+  unfold rsi_QofN. cbn [rsi_QofN].
   rewrite Nat2Z.inj_mul. cbn [Z.of_nat Qmult Pos.mul].
   reflexivity.
+  (* GRADE: T *)
 Qed.
 
 (* Sixty times the image of the sixtieth stays under the image of the
    point: the sixtyfold point equals the sixtyfold sixtieth plus the
    remainder, and the remainder stays below sixty. *)
 Lemma rsil_scale_60 : forall k : nat,
-  (60 * rsi_QofN (k / 60) <= rsi_QofN k)%Q.
+  rsiQleT (60 * rsi_QofN (k / 60)) (rsi_QofN k).
 Proof.
-  intros k.
+  intros k. apply rsi_le_imp_qleT.
   apply (Qle_trans _ (rsi_QofN (60 * (k / 60))%nat)).
-  - apply rsi_qeq_imp_le. exact (rsil_QofN_scale60 (k / 60)%nat).
+  - apply rsi_qeq_imp_le.
+    exact (Qeq_bool_eq _ _
+             (rsi_id_eq_true _ (rsil_QofN_scale60 (k / 60)%nat))).
   - pose proof (Nat.div_mod_eq k 60) as Hd.
     pose proof (Nat.mod_upper_bound k 60 ltac:(lia)) as Hm.
-    apply rsil_QofN_mono. lia.
+    apply rsi_qleT_imp_le. apply rsil_QofN_mono. lia.
+  (* GRADE: T *)
 Qed.
 
-(* ==================== the descent face ==================== *)
+(* ==================== the descent statement ==================== *)
 
-(* The donor descent step floor_div_sixty_lt of FiniteBridge.lean line
+(* The source descent step floor_div_sixty_lt of FiniteBridge.lean line
    30, read at the nat point grain: the sixtieth of a point from two on
    is a strictly smaller point. *)
 Theorem descent_floor_div_sixty :
@@ -90,18 +100,19 @@ Proof.
   pose proof (Nat.mod_upper_bound n 60 ltac:(lia)) as Hm.
   assert (Hle : (S (n / 60) <= n)%nat) by lia.
   exact (rsil_zzNatLeT_of_le (S (n / 60)) n Hle).
+  (* GRADE: T *)
 Qed.
 
-(* ==================== the numeric closure face ==================== *)
+(* ==================== the numeric closure statement ==================== *)
 
-(* The numeric content of the donor closing step at Proof.lean line 30:
-   the slope pair sum stays strictly below the donor constant c0.  The
-   face carries the certified rational enclosure with the exact positive
+(* The numeric content of the source closing step at Proof.lean line 30:
+   the slope pair sum stays strictly below the source constant c0.  The
+   statement carries the certified rational enclosure with the exact positive
    margin, and the order decision is kernel-checked on the exact
    rationals under the bytecode machine. *)
 Theorem numeric_closure_1_021_plus_c0_over_60_lt_c0 :
   rsiQleT ((rsil_slope1021 + rsil_c0 / 60 + rsil_margin)%Q) rsil_c0.
-Proof. apply rsi_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsi_qleT_of. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 (* ==================== the certified constant relations ==================== *)
 
@@ -111,22 +122,22 @@ Proof. apply rsi_qleT_of. vm_compute. reflexivity. Qed.
    composition never touches a division. *)
 Lemma rsil_sum_le_cert :
   rsiQleT ((Qmake 1021 1000 + Qmake 103883 6000000)%Q) rsil_c0.
-Proof. apply rsi_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsi_qleT_of. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Lemma rsil_c0_le_60K_cert :
   rsiQleT (rsil_c0) ((60 * Qmake 103883 6000000)%Q).
-Proof. apply rsi_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsi_qleT_of. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 (* ==================== the order composition bridges ==================== *)
 
 (* The descent share: sixty times the descent point image dominating the
    point image bounds the descent share of c0 by the point share of the
-   folded constant. *)
+   folded constant.  The order reading is carried by rsiQleT. *)
 Lemma rsil_share_le :
   forall y x : Q, (60 * y <= x)%Q -> (0 <= y)%Q ->
-  (y * rsil_c0 <= x * Qmake 103883 6000000)%Q.
+  rsiQleT (y * rsil_c0) (x * Qmake 103883 6000000).
 Proof.
-  intros y x Hsc Hy.
+  intros y x Hsc Hy. apply rsi_le_imp_qleT.
   pose proof (rsi_qleT_imp_le _ _ rsil_c0_le_60K_cert) as Hub.
   assert (Hk0 : (0 <= Qmake 103883 6000000)%Q).
   { unfold Qle, Qnum, Qden. cbn. lia. }
@@ -145,6 +156,7 @@ Proof.
   apply (Qle_trans _ ((60 * y) * Qmake 103883 6000000)).
   - exact H1.
   - exact H2.
+  (* GRADE: T *)
 Qed.
 
 (* The composition: the window step and the descent share fold into the
@@ -156,9 +168,9 @@ Lemma rsil_assemble :
   (p60 <= y * rsil_c0)%Q ->
   (y * rsil_c0 <= x * Qmake 103883 6000000)%Q ->
   ((Qmake 1021 1000 + Qmake 103883 6000000) * x <= rsil_c0 * x)%Q ->
-  (pn <= x * rsil_c0)%Q.
+  rsiQleT pn (x * rsil_c0).
 Proof.
-  intros pn p60 x y H1 H2 H3 H4.
+  intros pn p60 x y H1 H2 H3 H4. apply rsi_le_imp_qleT.
   apply (Qle_trans _ (x * Qmake 1021 1000 + p60)).
   - exact H1.
   - apply (Qle_trans _ (x * Qmake 1021 1000 + x * Qmake 103883 6000000)).
@@ -177,9 +189,10 @@ Proof.
       * rewrite (Qmult_comm x (Qmake 1021 1000 + Qmake 103883 6000000)).
         rewrite (Qmult_comm x rsil_c0).
         exact H4.
+  (* GRADE: T *)
 Qed.
 
-(* ==================== the strong induction face ==================== *)
+(* ==================== the strong induction statement ==================== *)
 
 (* The induction runs on a natural number measure: the measure of the
    point bounds the point, and the measure of the descent point is
@@ -222,12 +235,12 @@ Proof.
       specialize (IH (n / 60)%nat (rsil_zzNatLeT_of_le _ _ Hdm)
                      (rsil_zzNatLeT_of_le 1 _ Hd1)).
       pose proof (step n (rsil_zzNatLeT_of_le 500000 n Hge500)) as Hst.
-      apply rsi_le_imp_qleT.
-      pose proof (rsil_scale_60 n) as Hsc.
+      pose proof (rsi_qleT_imp_le _ _ (rsil_scale_60 n)) as Hsc.
       pose proof (rsi_QofN_pos (n / 60)%nat) as Hypos.
       pose proof (rsi_QofN_pos n) as Hxpos.
-      pose proof (rsil_share_le (rsi_QofN (n / 60)) (rsi_QofN n)
-                    Hsc Hypos) as Hshare.
+      pose proof (rsi_qleT_imp_le _ _
+        (rsil_share_le (rsi_QofN (n / 60)) (rsi_QofN n)
+           Hsc Hypos)) as Hshare.
       assert (Hsum : ((Qmake 1021 1000 + Qmake 103883 6000000)
                       * rsi_QofN n <= rsil_c0 * rsi_QofN n)%Q).
       { apply (Qmult_le_compat_r (Qmake 1021 1000 + Qmake 103883 6000000)
@@ -237,11 +250,12 @@ Proof.
       pose proof (rsi_qleT_imp_le _ _ Hst) as Hstp.
       exact (rsil_assemble (rsi_psi_ub n) (rsi_psi_ub (n / 60))
                (rsi_QofN n) (rsi_QofN (n / 60)) Hstp Hih Hshare Hsum).
+  (* GRADE: T *)
 Qed.
 
-(* The strong induction face, the donor induction block of Proof.lean
-   line 18: the window bound and the step bound compose into the slope
-   c0 bound at every nat point from one on. *)
+(* The strong induction statement, the source induction block of
+   Proof.lean line 18: the window bound and the step bound compose into
+   the slope c0 bound at every nat point from one on. *)
 Theorem strong_induction_ladder_floor_y :
   forall (base : forall m : nat, zzNatLeT 1 m -> zzNatLeT m 500000 ->
                  rsiQleT (rsi_psi_ub m) ((rsi_QofN m * rsil_c0)%Q))
@@ -254,9 +268,10 @@ Proof.
   intros base step n Hone.
   exact (rsil_ladder_measure base step n n
            (rsil_zzNatLeT_of_le n n (Nat.le_refl n)) Hone).
+  (* GRADE: C *)
 Qed.
 
-(* The zero assumption account of the deliverable faces. *)
+(* The zero assumption account of the delivered theorems. *)
 Print Assumptions strong_induction_ladder_floor_y.
 Print Assumptions descent_floor_div_sixty.
 Print Assumptions numeric_closure_1_021_plus_c0_over_60_lt_c0.

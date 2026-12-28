@@ -1,25 +1,35 @@
 (* ===================================================================== *)
-(* DeletedLineage643.v — K2 删件谱系注册表（自包含独立数据模块）           *)
-(* 使命：登记 48 个删件 216 个顶层声明的四分类归宿数据（唯一宿主/多宿主/    *)
-(*       真消失/改名），附宿主件名与宿主行号，及逐条普查/检索/自洽函数，    *)
-(*       供目标侧 Require 或摘录。                                          *)
-(* 依赖：零库树 Require；仅标准库 Stdlib.Strings.String 一件（同 K1 范式；  *)
-(*       非库树件、目标侧工具链普适）；list/nat/bool/option 均出自预启环境。*)
-(* 对标：基座前代树 691 件 → 现势树 643 .v；基线数值以件内                  *)
-(*       lineage_baseline 字段为权威。                                      *)
-(* 构造性：纯 Set 层数据 + 全 Defined 函数；无 Axiom/Admitted/Prop 语句；   *)
-(*       提取自检验证 Obj.magic=0（另池）。                                 *)
-(* 编译配方：独立编译 rocq c DeletedLineage643.v（零库树依赖，任何目标池    *)
-(*       可嵌入）。                                                         *)
+(* DeletedLineage643.v — K2 deleted-file lineage registry                 *)
+(* (self-contained standalone data module)                                *)
+(*                                                                        *)
+(* Mission. Register the four-way disposition data of the 216 top-level   *)
+(*   declarations of the 48 deleted files (unique host / multiple hosts / *)
+(*   truly gone / renamed), with host file names and host line numbers,   *)
+(*   plus per-entry census / retrieval / self-consistency functions,      *)
+(*   for target-side Require or excerpting.                               *)
+(* Dependencies. Zero tree Require; only one standard-library module,     *)
+(*   Stdlib.Strings.String (the Rocq 9.1 prelude does not preload string, *)
+(*   which is required to host readable registry data); list / nat /      *)
+(*   bool / option all come from the prelude.                             *)
+(* References. Predecessor base tree 691 .v files -> current live tree    *)
+(*   643 .v files; the baseline numbers are authoritative in the in-file  *)
+(*   lineage_baseline field.                                              *)
+(* Constructivity. Pure Set-layer data plus fully transparent functions;  *)
+(*   axiom-free at the statement level, no Prop statements.               *)
+(* Build. Standalone compile: rocq c -native-compiler no -q               *)
+(*   DeletedLineage643.v (zero tree dependencies; embeddable in any       *)
+(*   target pool). Extraction self-check lives outside this file: an      *)
+(*   isolated-pool probe file (Require this file + Extraction plugin)     *)
+(*   verifies Obj.magic = 0.                                              *)
 (* ===================================================================== *)
 
 From Stdlib.Strings Require Import String.
 
 Inductive DLStatus : Set :=
-  | DlMappedUnique : DLStatus   (* 现势恰一处定义点 *)
-  | DlMappedMulti : DLStatus    (* 现势 ≥2 处定义点 *)
-  | DlGone : DLStatus           (* 真消失=论文侧硬失效面 *)
-  | DlRenamed : DLStatus.       (* 语句体强证据改名 *)
+  | DlMappedUnique : DLStatus   (* exactly one definition site in the live tree *)
+  | DlMappedMulti : DLStatus    (* two or more definition sites in the live tree *)
+  | DlGone : DLStatus           (* truly gone = hard failure surface on the paper side *)
+  | DlRenamed : DLStatus.       (* renamed, per strong evidence from the statement body *)
 
 Definition DLStatus_eqb (a b : DLStatus) : bool :=
   match a, b with
@@ -31,22 +41,22 @@ Definition DLStatus_eqb (a b : DLStatus) : bool :=
 end.
 
 Record DLDecl : Set := mkDL {
-  dld_module : string;      (* 所属删件（去 .v）*)
-  dld_name : string;        (* 声明名 *)
-  dld_kind : string;        (* 声明种别 Theorem/Lemma/Definition/... *)
-  dld_r134_line : nat;      (* 前代树行号 *)
+  dld_module : string;      (* deleted file it belongs to (with .v stripped) *)
+  dld_name : string;        (* declaration name *)
+  dld_kind : string;        (* declaration kind Theorem/Lemma/Definition/... *)
+  dld_r134_line : nat;      (* predecessor-tree line number *)
   dld_status : DLStatus;
-  dld_host : string;        (* 首宿主件（GONE=空串）*)
-  dld_host_line : option nat; (* 首宿主行号 *)
-  dld_nhosts : nat          (* 宿主件数（GONE=0）*)
+  dld_host : string;        (* first host file (empty string when GONE) *)
+  dld_host_line : option nat; (* first host line number *)
+  dld_nhosts : nat          (* number of host files (0 when GONE) *)
 }.
 
 Record DLModule : Set := mkM {
   dlm_module : string;
-  dlm_wave : string;        (* 迁移区间：#144->#146 / #146->643 *)
+  dlm_wave : string;        (* migration interval: #144->#146 / #146->643 *)
   dlm_r134_lines : nat;
   dlm_decl_count : nat;
-  dlm_disposition : string  (* 归宿说明（零语句件在此登记）*)
+  dlm_disposition : string  (* disposition note (zero-declaration items registered here) *)
 }.
 
 Definition lineage_baseline : string :=
@@ -54,7 +64,7 @@ Definition lineage_baseline : string :=
 
 Definition lineage_version : string := "20260927-643".
 
-(* ---- 模块册（48 件）---- *)
+(* ---- Module register (48 entries) ---- *)
 Definition modules_registry : list DLModule :=
   cons (mkM "CW_ConstructiveWorld_219" "#144->#146" 16 0 "zero_decl_shell; Export=S01-S15; R134 consumers 471 files 499 lines (stripped) -> Live 0; S01-S15 all alive") (
   cons (mkM "EngineCeilingK" "#146->643" 231 14 "declarative; dominant hosts: UpReqEngineCeiling.v") (
@@ -106,7 +116,7 @@ Definition modules_registry : list DLModule :=
   cons (mkM "uac_probe1" "#144->#146" 33 0 "zero_decl_probe; at_witness alive 21/21")
   nil))))))))))))))))))))))))))))))))))))))))))))))).
 
-(* ---- 声明册（216 条）---- *)
+(* ---- Declaration register (216 entries) ---- *)
 Definition decls_registry : list DLDecl :=
   cons (mkDL "EngineCeilingK" "eck_z_shift" "Lemma" 51 DlMappedUnique "UpReqEngineCeiling.v" (Some 429) 1) (
   cons (mkDL "EngineCeilingK" "eck_q_pow_neq0" "Lemma" 56 DlMappedUnique "UpReqEngineCeiling.v" (Some 434) 1) (
@@ -326,7 +336,7 @@ Definition decls_registry : list DLDecl :=
   cons (mkDL "ppa_g3" "ppa_g3_witness6" "Definition" 28 DlGone "" None 0)
   nil))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))).
 
-(* ---- 普查与检索（全 Defined，零 Axiom）---- *)
+(* ---- Census and retrieval (all transparent, axiom-free) ---- *)
 Fixpoint reg_length (l : list DLDecl) : nat :=
   match l with nil => 0 | cons _ t => S (reg_length t) end.
 
@@ -355,7 +365,7 @@ Definition census_sum : nat :=
   count_status DlGone decls_registry +
   count_status DlRenamed decls_registry.
 
-(* 自洽三判：状态计数和=总数；模块册 48 件；模块声明数和=声明册长 *)
+(* Self-consistency three checks: the status counts sum to the total; the module register holds 48 entries; the module declaration counts sum to the declaration register length *)
 Definition registry_selfconsistent : bool :=
   andb (Nat.eqb (census_sum) (reg_length decls_registry))
   (andb (Nat.eqb (modules_length modules_registry) 48)
@@ -364,14 +374,14 @@ Definition registry_selfconsistent : bool :=
 Definition decls_total : nat := reg_length decls_registry.
 Definition modules_total : nat := modules_length modules_registry.
 
-(* 按符号名检索（串等用 String.eqb）*)
+(* Retrieve by symbol name (string equality via String.eqb) *)
 Fixpoint lineage_of (nm : string) (l : list DLDecl) : option DLDecl :=
   match l with
   | nil => None
   | cons e t => if String.eqb (dld_name e) nm then Some e else lineage_of nm t
   end.
 
-(* 按删件检索 *)
+(* Retrieve by deleted file *)
 Fixpoint decls_of_module (md : string) (l : list DLDecl) : list DLDecl :=
   match l with
   | nil => nil
@@ -380,7 +390,7 @@ Fixpoint decls_of_module (md : string) (l : list DLDecl) : list DLDecl :=
                 else decls_of_module md t
   end.
 
-(* 硬失效面：GONE 声明清单（滤函数）*)
+(* Hard failure surface: list of GONE declarations (filter function) *)
 Fixpoint gone_list (l : list DLDecl) : list DLDecl :=
   match l with
   | nil => nil

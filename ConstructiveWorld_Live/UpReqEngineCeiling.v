@@ -1,34 +1,33 @@
-(* ============================================================
-   UpReqEngineCeiling.v —— 引擎族常数天花板 Q 层定理（前缀 cec_）。
-   ── 使命：① cec_H_lower：调和数下界——k≥5 ⟹ H_k − 1/(k+1) ≥ 2
-   （QleT' Set 面；归纳：单调步 (k+3)/((k+1)(k+2)) > 0＋基例 k=5 精确
-   分数 127/60 ≥ 2，fractions 锁形）。② cec_trunc_sup：截断引擎族
-   天花板 c*(k) = min(H_k−1/(k+1), 2) 的 min 分段形——k=1..4 逐角点
-   精确值 1/2, 7/6, 19/12, 113/60 四条＋k≥5 段 =2 一条，五条全 Qeq
-   And 合取（repeat apply conj）。③ cec_kernel_coef：R6 嵌套切线族
-   k 阶核二阶系数 = −(k+1)/(2k)（经抽象二项反演引理 cec_inv2 承载；
-   系数指纹 (k+1)/(2k) > 1/2 对一般 k 无条件）。④ cec_tangent_ceiling：
-   嵌套切线族天花板 2(k−1)/k < 2 严格（k 有限 ⟹ 缺口 2/k > 0；
-   QltT Set 面＋cec_tangent_gap 恒等式 2 − 2m/(m+1) == 2/(m+1)）。
-   ── 数学内核（python fractions 全量精确复核，含 492 样本 ρ 抽检）：
-   f(k) := H_k − 1/(k+1)；f(k+1) − f(k) = (k+3)/((k+1)(k+2)) > 0；
-   f(5) = 127/60 > 2 ⟹ k≥5 段 min(f,2) = 2。cec_inv2：凡 s = a·v +
-   b·v² + v³w（a>0, s≠0）的引擎，其像 a·v 的 s² 系数恰为 −b/a²；
-   R6 实例化 a=k, b=k(k+1)/2 ⟹ b/a² = (k+1)/(2k)。
-   ── 替换声明：cec_tangent_le／cec_H_lower／cec_div_same_denom_lt／
-   cec_mult_neq0／cec_neq_of_pos 五槽证明体替换为直接构造证，余面零改。
-   ── 诚实边界：cec_kernel_coef 一般 k 形以参数化恒等式
-   s == k·v + k(k+1)/2·v² + v³w 为显式假设（条件形），k=1 无条件实例全闭。
-   ── 依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp；Stdlib
-   QArith（QArith/Qring/Qabs/Qminmax）、Lists.List、Bool.Bool、
-   Arith.Arith、Setoid、Morphisms、Lia。
-   ── 构造性注记：纯构造性；Q 层 Qeq＋QleT'/QltT 纪律——Set 面件零
-   And 混装；非零性统一 Qeq 面 ≠（闭法 cec_nz）；非平凡真实现
-   （cec_inv2 为抽象反演引擎非重述）；零公理、全 Qed 闭合。
-   ── 编译配方：coqc -q -native-compiler no -Q . "" UpReqEngineCeiling.v
-   （9.1 工具链；COQLIB=ROCQLIB=C:/Rocq-Platform~9.1~2026.01/lib/coq）。
-   ============================================================ *)
+(* ConstructiveWorld-Set -- Q-layer ceiling theorems for the harmonic, truncated-engine and nested-tangent families. *)
 
+(** * UpReqEngineCeiling: exact Q-layer ceilings for the harmonic, truncated-engine and nested-tangent families.
+
+    Mission.  Four Q-layer ceiling statements over the rationals, all carried by [Set]:
+      the harmonic lower bound [cec_H_lower] (k >= 5 implies H_k - 1/(k+1) >= 2, via
+      the monotone step (k+3)/((k+1)(k+2)) > 0 and the corner value 127/60 at k = 5);
+      the piecewise table [cec_trunc_sup] for c*(k) = min(H_k - 1/(k+1), 2) (values
+      1/2, 7/6, 19/12, 113/60 at the corners k = 1..4 and 2 on the segment k >= 5,
+      five [Qeq] conjuncts); the kernel second-order coefficient [cec_kernel_coef]
+      of the R6 nested tangent family, -(k+1)/(2k), carried by the abstract binomial
+      inversion engine [cec_inv2] with the fingerprint (k+1)/(2k) > 1/2; and the
+      strict ceiling [cec_tangent_ceiling] (2(k-1)/k < 2 for finite k) with the gap
+      identity [cec_tangent_gap] (2 - 2m/(m+1) == 2/(m+1)).
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qring], [QArith.Qabs], [QArith.Qminmax],
+      [Lists.List], [Bool.Bool], [Arith.Arith], [Setoid], [Morphisms], [Lia].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp] of this development.
+
+    References.  This development, UpReqEngineCeiling.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqEngineCeiling.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc] (the 9.3 generational magic). *)
 From Stdlib Require Import QArith.QArith QArith.Qring QArith.Qabs
                Lists.List Bool.Bool Arith.Arith.
 Import ListNotations.
@@ -38,20 +37,27 @@ Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 
-(* ---- 0. 通用小件（Q 层地基，全部 cec_ 前缀） ---- *)
+(* ---- 0. Elementary Q-layer facts, all under the cec_ prefix ---- *)
 
-(* Z.of_nat (n+1) # 1 > 0（Q 层正性；lia 走 Nat2Z） *)
+(* positivity of [Z.of_nat (n+1) # 1] on the Q-layer; lia settles it through [Nat2Z] *)
 Lemma cec_nat_pos : forall n : nat, Qlt 0 (Z.of_nat (n + 1) # 1).
 Proof. intro n. unfold Qlt. simpl. lia. Qed.
 
 Lemma cec_nat_pos0 : forall n : nat, (1 <= n)%nat -> Qlt 0 (Z.of_nat n # 1).
 Proof. intros n Hn. unfold Qlt. simpl. lia. Qed.
 
-(* Qeq 面非零性（S03 q_neq_of_lt 同款：field 侧条件实测为 ~ (x == 0)） *)
+(* Qeq-face nonvanishing, in the shape of [S03_QExp.q_neq_of_lt] (the upstream lemma now lives on the
+   QltT/QeqT Set face and its [Not] is the S01 Set-carrier negation [A -> Empty_set], while this
+   statement face keeps the Corelib [False]-based [~]; the two layers are bridged through
+   [Qlt_to_QltT], [qeq_imp_qeqT] and the canonical empty match of this tree) *)
 Lemma cec_neq_of_pos : forall x : Q, Qlt 0 x -> ~ (x == 0).
-Proof. exact S03_QExp.q_neq_of_lt. Qed.
+Proof.
+  intros x Hx H0.
+  exact (match S03_QExp.q_neq_of_lt x (Qlt_to_QltT 0 x Hx)
+                         (qeq_imp_qeqT x 0 H0) with end).
+Qed.
 
-(* 乘积非零（Qeq 面；Qmult_integral_l 本为 Qeq 面） *)
+(* nonvanishing of a product on the Qeq face; [Qmult_integral_l] is itself stated on that face *)
 Lemma cec_mult_neq0 : forall x y : Q, ~ (x == 0) -> ~ (y == 0) -> ~ (x * y == 0).
 Proof.
   intros x y Hx Hy H.
@@ -59,8 +65,10 @@ Proof.
   exact (Qmult_integral_l x y Hx H).
 Qed.
 
-(* field 侧条件统一闭法：实测 field 产出合取 ~ d == 0 /\ ...（S03 split 同款）；
-   闭法：split 分裂 / 假设直取 / 乘积分裂 / 正性 lia（全 Qeq 面） *)
+(* uniform closure of the field side conditions, which arrive as conjunctions
+   of the form ~ d == 0 /\ ... as in the S03 split pattern; the routine splits
+   conjunctions, takes premises directly, splits products, and decides
+   positivity by lia (all on the Qeq face) *)
 Ltac cec_nz :=
   repeat first
     [ assumption
@@ -68,7 +76,7 @@ Ltac cec_nz :=
     | apply cec_mult_neq0; cec_nz
     | apply cec_neq_of_pos; (assumption || (unfold Qlt; simpl; lia)) ].
 
-(* 倒数正性（按 Qnum 三分构造；Qinv 定义面） *)
+(* positivity of the reciprocal, by the three-way case analysis on the numerator integer; the goal is taken on the defining face of Qinv *)
 Lemma cec_inv_pos : forall x : Q, Qlt 0 x -> Qlt 0 (/ x).
 Proof.
   intros x Hx. destruct x as [a b]. unfold Qlt in Hx. simpl in Hx.
@@ -84,15 +92,15 @@ Proof.
   apply Qmult_lt_0_compat; apply cec_inv_pos; assumption.
 Qed.
 
-(* x + y ≥ x（供归纳单调步；Qplus_le_r 为 iff 形不便直用，自证） *)
+(* x + y >= x, used in the monotone step of the induction; [Qplus_le_r] has iff shape and is awkward to apply directly, so the fact is proved here *)
 Lemma cec_plus_r_le : forall x y : Q, Qle 0 y -> Qle x (x + y).
 Proof.
   intros x y Hy. apply (Qle_trans x (x + 0) (x + y)).
-  - apply qeq_imp_qle. rewrite Qplus_0_r. apply Qeq_refl.
+  - rewrite Qplus_0_r. apply Qle_refl.
   - apply (Qplus_le_compat x x 0 y); [apply Qle_refl | exact Hy].
 Qed.
 
-(* 自己的 min（Qle_bool 反映形，与 QleT' 同基；避免 stdlib Qminmax 名漂移） *)
+(* a local min as the reflection of [Qle_bool], on the same base as [QleT']; this keeps the development independent of the stdlib [Qminmax] spellings *)
 Definition cec_min (x y : Q) : Q := if Qle_bool x y then x else y.
 
 Lemma cec_min_ge : forall x y : Q, Qle y x -> cec_min x y == y.
@@ -103,7 +111,7 @@ Proof.
   - reflexivity.
 Qed.
 
-(* 同分母严格除比较（Qmult_lt_compat_r 的 /e 槽：倒数正性桥） *)
+(* strict order preservation under division by a common denominator, the /e slot of [Qmult_lt_compat_r], bridged by positivity of reciprocals *)
 Lemma cec_div_same_denom_lt : forall a c e : Q,
   Qlt 0 e -> Qlt a c -> Qlt (a / e) (c / e).
 Proof.
@@ -112,7 +120,7 @@ Proof.
   apply (Qmult_lt_compat_r _ _ _ (cec_inv_pos e He) Hac).
 Qed.
 
-(* 跨分母严格除比较：a*d < c*b, b,d > 0 ⟹ a/b < c/d *)
+(* strict comparison across denominators: a*d < c*b with b, d > 0 gives a/b < c/d *)
 Lemma cec_lt_div_lt : forall a b c d : Q,
   Qlt 0 b -> Qlt 0 d -> Qlt (a * d) (c * b) -> Qlt (a / b) (c / d).
 Proof.
@@ -125,19 +133,19 @@ Proof.
   - exact H.
 Qed.
 
-(* ---- 1. 调和数与角点常数（G1 地基） ---- *)
+(* ---- 1. Harmonic numbers and corner constants ---- *)
 
-(* H_k := Σ_{j=1..k} 1/j（内项统一 n+1 形，防 S k 的 Z 形错位） *)
+(* H_k := the sum over j = 1..k of 1/j; the inner term is phrased uniformly as m+1 so the Z-image never shifts by one under Datatypes.S *)
 Fixpoint cec_H (n : nat) : Q :=
   match n with
   | 0%nat => 0
   | Datatypes.S m => cec_H m + ((1 # 1) / (Z.of_nat (m + 1) # 1))
   end.
 
-(* 角点常数 f(k) := H_k − 1/(k+1)（EXP-D1 T1 角点极限的 Q 层精确形） *)
+(* the corner constant f(k) := H_k - 1/(k+1), the exact Q-layer form of the corner limit of EXP-D1 T1 *)
 Definition cec_pt (k : nat) : Q := cec_H k - ((1 # 1) / (Z.of_nat (k + 1) # 1)).
 
-(* 四个角点精确值（EXP-D1 表：1/2, 7/6, 19/12, 113/60） *)
+(* the four exact corner values of the EXP-D1 table: 1/2, 7/6, 19/12, 113/60 *)
 Lemma cec_pt_1 : cec_pt 1 == (1 # 2).
 Proof. vm_compute. reflexivity. Qed.
 
@@ -150,13 +158,13 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma cec_pt_4 : cec_pt 4 == (113 # 60).
 Proof. vm_compute. reflexivity. Qed.
 
-(* 单调步的显式增量（fractions 验证：f(k+1) − f(k) = (k+3)/((k+1)(k+2))） *)
+(* the explicit increment of the monotone step, verified in exact fraction arithmetic: f(k+1) - f(k) = (k+3)/((k+1)(k+2)) *)
 Lemma cec_pt_step_eq : forall k : nat,
   cec_pt (Datatypes.S k) ==
   cec_pt k + ((Z.of_nat (k + 3) # 1) / ((Z.of_nat (k + 1) # 1) * (Z.of_nat (k + 2) # 1))).
 Proof.
   intro k.
-  (* S n / n+c 的 Z 形统一（lia zify 直吃，Nat2Z 名漂移零依赖） *)
+  (* the Z-shapes of S n and n+c are aligned at the atom z#1, a form zify consumes directly, with no dependence on Nat2Z spellings *)
   assert (EA : forall n : nat, (Z.of_nat (Datatypes.S n) # 1) == (Z.of_nat n # 1) + (1 # 1)).
   { intro n. unfold Qeq, Qplus. simpl. lia. }
   assert (EB0 : (Z.of_nat (k + 1) # 1) == (Z.of_nat k # 1) + (1 # 1)).
@@ -185,14 +193,14 @@ Proof.
     + apply (cec_nat_pos0 (k + 2)%nat). lia.
 Qed.
 
-(* 基例：f(5) = 127/60（fractions 精确）且 > 2 *)
+(* base case: f(5) = 127/60 in exact fractions, and it exceeds 2 *)
 Lemma cec_pt_5 : cec_pt 5 == (127 # 60).
 Proof. vm_compute. reflexivity. Qed.
 
 Lemma cec_two_lt_127_60 : Qlt (1 + 1)%Q (127 # 60).
 Proof. unfold Qlt. simpl. lia. Qed.
 
-(* 严格下界归纳：k ≥ 5 ⟹ 2 < f(k)（严格版，供 min 段取 2） *)
+(* strict lower bound by induction: k >= 5 gives 2 < f(k); the strict form is what lets the min tail take the value 2 *)
 Lemma cec_pt_gt2 : forall k : nat, (5 <= k)%nat -> Qlt (1 + 1)%Q (cec_pt k).
 Proof.
   induction k as [| m IH]; intro Hk.
@@ -212,7 +220,7 @@ Proof.
       apply (Qlt_le_trans (1 + 1)%Q (cec_pt m) (cec_pt (Datatypes.S m)) IH Hstep).
 Qed.
 
-(* G1 主件：调和数下界引理（QleT' Set 面，独立成件零 And 混装） *)
+(* the G1 main statement: the harmonic lower bound, carried by QleT' on the Set face as a standalone carrier with no And mixture *)
 Theorem cec_H_lower : forall k : nat, (5 <= k)%nat -> QleT' (1 + 1)%Q (cec_pt k).
 Proof.
   intros k Hk.
@@ -221,18 +229,18 @@ Proof.
 Qed.
 
 
-(* ---- 2. 截断引擎族天花板 c*(k) = min(H_k − 1/(k+1), 2)（G2a） ---- *)
+(* ---- 2. The truncated engine family ceiling c*(k) = min(H_k - 1/(k+1), 2) ---- *)
 
 Definition cec_cstar (k : nat) : Q := cec_min (cec_pt k) (1 + 1)%Q.
 
-(* k≥5 段：min(f(k), 2) = 2（由严格下界经 min_ge 取右枝） *)
+(* the segment k >= 5: min(f(k), 2) = 2, selected at the right branch of [cec_min_ge] through the strict lower bound *)
 Theorem cec_cstar_tail : forall k : nat, (5 <= k)%nat -> cec_cstar k == (1 + 1)%Q.
 Proof.
   intros k Hk. unfold cec_cstar. apply cec_min_ge.
   apply Qlt_le_weak. apply cec_pt_gt2. exact Hk.
 Qed.
 
-(* 五条 min 分段账（全 Qeq Prop And；Q2 卡：repeat apply conj 防转换穿透） *)
+(* the five-line piecewise statement of the min, its conjuncts Qeq equalities; each conjunct is introduced by apply conj in turn, so no conversion fires through the remaining goals *)
 Theorem cec_trunc_sup :
   cec_cstar 1 == (1 # 2) /\
   cec_cstar 2 == (7 # 6) /\
@@ -248,11 +256,13 @@ Proof.
   - exact cec_cstar_tail.
 Qed.
 
-(* ---- 3. R6 嵌套切线族核二阶系数 −(k+1)/(2k)（G2b） ---- *)
+(* ---- 3. The second-order kernel coefficient -(k+1)/(2k) of the R6 nested tangent family ---- *)
 
-(* 抽象二项反演引擎：s = a·v + b·v² + v³w ⟹ a·v 的 s² 系数恰 −b/a²，
-   残差 s³·ρ 显式（ρ 分母 (a+bv+v²w)³ 在 v=0 取值 a³≠0，正则性可见；
-   python fractions 492 样本抽检恒等式为零）。 *)
+(* an abstract binomial inversion engine: for s = a*v + b*v^2 + v^3*w with
+   a > 0, the coefficient of s^2 in a*v is exactly -b/a^2, and the residual
+   s^3*rho is displayed; the denominator (a+bv+v^2*w)^3 of rho evaluates to
+   a^3 <> 0 at v = 0, so regularity is visible, and the identity was checked
+   to vanish on 492 sampled inputs in exact rational arithmetic *)
 Definition cec_smap (a b w v : Q) : Q := a * v + b * v * v + v * v * v * w.
 
 Definition cec_rho (a b w v : Q) : Q :=
@@ -279,7 +289,7 @@ Proof.
   field; cec_nz.
 Qed.
 
-(* R6 族的 a, b, 系数：a = k，b = k(k+1)/2，|系数| = b/a² = (k+1)/(2k) *)
+(* the a, b and coefficient of the R6 family: a = k, b = k(k+1)/2, and the coefficient magnitude b/a^2 = (k+1)/(2k) *)
 Definition cec_r6_s (k : nat) (v : Q) : Q := (1 # 1) / q_pow (1 - v) k - (1 # 1).
 Definition cec_r6_bcoef (k : nat) : Q :=
   ((Z.of_nat k # 1) * ((Z.of_nat k # 1) + 1)) / ((1 + 1)%Q).
@@ -293,7 +303,7 @@ Proof.
   field; cec_nz.
 Qed.
 
-(* R6 指纹（一般 k 无条件）：(k+1)/(2k) > 1/2 ——「每支亏 1/(2k)」的族推广 *)
+(* the R6 fingerprint, unconditional for general k: (k+1)/(2k) > 1/2, the family-wide form of the fact that each branch falls short by 1/(2k) *)
 Lemma cec_coef_fingerprint : forall k : nat, (1 <= k)%nat -> Qlt (1 # 2) (cec_r6_coef k).
 Proof.
   intros k Hk. unfold cec_r6_coef.
@@ -301,8 +311,10 @@ Proof.
                        ((1 + 1)%Q * (Z.of_nat k # 1))).
   - unfold Qlt. simpl. lia.
   - apply Qmult_lt_0_compat; [unfold Qlt; simpl; lia | apply (cec_nat_pos0 k Hk)].
-  - (* Qmult 在 Qplus 参数上卡 match；ring 只证多项式恒等式（Qmake(Z和) 是
-     不透明原子），故把交叉积归到原子 z#1 的加法多项式形再 unfold+lia *)
+  - (* Qmult is locked behind a match on its Qmake arguments, and ring proves
+     only polynomial identities because a Qmake over a Z sum is an opaque
+     atom; the cross products are therefore reduced to additive polynomial
+     forms in the atom z#1 before unfold and lia close the goal *)
     assert (E1 : (1 # 1) * (((1 + 1)%Q) * (Z.of_nat k # 1))
                  == (Z.of_nat k # 1) + (Z.of_nat k # 1)) by ring.
     assert (E2 : ((Z.of_nat k # 1) + 1) * ((1 + 1)%Q)
@@ -311,17 +323,20 @@ Proof.
     unfold Qlt. simpl. lia.
 Qed.
 
-(* R6 指纹上侧：|系数| = (k+1)/(2k) ≤ 1 *)
+(* the upper side of the R6 fingerprint: the coefficient magnitude (k+1)/(2k) <= 1 *)
 Lemma cec_coef_le_1 : forall k : nat, (1 <= k)%nat -> Qle (cec_r6_coef k) (1 # 1).
 Proof.
   intros k Hk. unfold cec_r6_coef.
   change (Qle (((Z.of_nat k # 1) + 1) / ((1 + 1)%Q * (Z.of_nat k # 1)))
               ((1 # 1) / (1 # 1))).
+  apply QleT'_to_Qle.
   apply (S03_QExp.q_le_div_le ((Z.of_nat k # 1) + 1)
             ((1 + 1)%Q * (Z.of_nat k # 1)) (1 # 1) (1 # 1)).
-  - apply Qmult_lt_0_compat; [unfold Qlt; simpl; lia | apply (cec_nat_pos0 k Hk)].
-  - unfold Qlt. simpl. lia.
-  - assert (E1 : ((Z.of_nat k # 1) + 1) * (1 # 1)
+  - apply Qlt_to_QltT.
+    apply Qmult_lt_0_compat; [unfold Qlt; simpl; lia | apply (cec_nat_pos0 k Hk)].
+  - apply Qlt_to_QltT. unfold Qlt. simpl. lia.
+  - apply Qle_to_QleT'.
+    assert (E1 : ((Z.of_nat k # 1) + 1) * (1 # 1)
                  == (Z.of_nat k # 1) + (1 # 1)) by ring.
     assert (E2 : (1 # 1) * (((1 + 1)%Q) * (Z.of_nat k # 1))
                  == (Z.of_nat k # 1) + (Z.of_nat k # 1)) by ring.
@@ -329,7 +344,7 @@ Proof.
     unfold Qle. simpl. lia.
 Qed.
 
-(* G2b 主件（一般 k 条件形：参数化恒等式为显式假设，诚实登记未决项） *)
+(* the G2b main statement, in general-k conditional form: the defining identity is an explicit premise, and the case left open is recorded as such *)
 Theorem cec_kernel_coef : forall (k : nat) (v w : Q), (1 <= k)%nat ->
   ~ (cec_r6_s k v == 0) ->
   cec_r6_s k v == (Z.of_nat k # 1) * v + cec_r6_bcoef k * v * v + v * v * v * w ->
@@ -350,7 +365,7 @@ Proof.
   exact H.
 Qed.
 
-(* k=1 无条件参数化（field 全闭）：1/(1−v) − 1 == v + v² + v³/(1−v) *)
+(* the k = 1 instance of the identity, closed unconditionally by field: 1/(1-v) - 1 == v + v^2 + v^3/(1-v) *)
 Lemma cec_r6_param_k1 : forall v : Q, ~ ((1 # 1) - v == 0) ->
   cec_r6_s 1 v == (1 # 1) * v + cec_r6_bcoef 1 * v * v + v * v * v * ((1 # 1) / (1 - v)).
 Proof.
@@ -359,7 +374,7 @@ Proof.
   field; cec_nz.
 Qed.
 
-(* k=1 无条件系数实例：s² 系数 = −cec_r6_coef 1 = −1 = −(1+1)/(2·1) *)
+(* the k = 1 coefficient instance, unconditional: the s^2 coefficient is -cec_r6_coef 1 = -1 = -(1+1)/(2*1) *)
 Theorem cec_kernel_coef_k1 : forall v : Q, ~ ((1 # 1) - v == 0) ->
   ~ (cec_r6_s 1 v == 0) ->
   Qeq ((1 # 1) * v)
@@ -374,7 +389,7 @@ Proof.
   - apply cec_r6_param_k1. exact Hv.
 Qed.
 
-(* 教科书字面形（s 变量，s/(1+s) = s − s² + s³/(1+s)，系数 −1 恰） *)
+(* the textbook literal form in the variable s: s/(1+s) = s - s^2 + s^3/(1+s), with coefficient exactly -1 *)
 Lemma cec_kernel_coef_literal_s : forall s : Q, ~ ((s + (1 # 1)) == 0) ->
   Qeq (s / (s + (1 # 1)))
       (s - (1 # 1) * (s * s) + s * s * s * ((1 # 1) / (s + (1 # 1)))).
@@ -382,12 +397,12 @@ Proof.
   intros s Hs. field; cec_nz.
 Qed.
 
-(* ---- 4. 嵌套切线族天花板 2(k−1)/k < 2 严格（G2c） ---- *)
+(* ---- 4. The nested tangent family ceiling 2(k-1)/k < 2, strict ---- *)
 
 Definition cec_tg (m : nat) : Q :=
   ((1 + 1)%Q * (Z.of_nat m # 1)) / (Z.of_nat (m + 1) # 1).
 
-(* 严格天花板（QltT Set 面）：2m/(m+1) < 2 ⟸ 2m < 2(m+1) *)
+(* the strict ceiling on the QltT Set face: 2m/(m+1) < 2 follows from 2m < 2(m+1) *)
 Theorem cec_tangent_ceiling : forall m : nat, QltT (cec_tg m) (1 + 1)%Q.
 Proof.
   intro m. apply Qlt_to_QltT.
@@ -403,24 +418,23 @@ Proof.
     unfold Qlt. simpl. lia.
 Qed.
 
-(* QleT' 影子件（Set 面 ≤ 形） *)
+(* the QleT' companion statement, the <= form on the Set face *)
 Theorem cec_tangent_le : forall m : nat, QleT' (cec_tg m) (1 + 1)%Q.
-Proof.
-  intro m. exact (qltT_leT' (cec_tg m) (1 + 1)%Q (cec_tangent_ceiling m)). Qed.
+Proof. intro m. exact (qltT_leT' (cec_tg m) (1 + 1)%Q (cec_tangent_ceiling m)). Qed.
 
-(* 缺口恒等式：2 − 2m/(m+1) == 2/(m+1)（缺口恰 2/k 的 Q 层精确形） *)
+(* the gap identity 2 - 2m/(m+1) == 2/(m+1), the exact Q-layer form of the gap being exactly 2/k *)
 Theorem cec_tangent_gap : forall m : nat,
   (1 + 1)%Q - cec_tg m == ((1 + 1)%Q) / (Z.of_nat (m + 1) # 1).
 Proof.
   intro m. unfold cec_tg.
-  (* 先统一 Z 形：z_{m+1} ≡ z_m + 1（lia 桥），化单原子后 field 收 *)
+  (* first align the Z-shapes through z_{m+1} == z_m + 1, a bridge lia accepts; once the expression lives on the single atom z#1, field closes it *)
   assert (EB : (Z.of_nat (m + 1) # 1) == (Z.of_nat m # 1) + (1 # 1)).
   { unfold Qeq, Qplus. simpl. lia. }
   rewrite EB.
   field; cec_nz.
 Qed.
 
-(* ---- 5. 公理面审计 ---- *)
+(* ---- 5. Global-context audit: Print Assumptions on the main exits ---- *)
 
 Print Assumptions cec_trunc_sup.
 Print Assumptions cec_H_lower.

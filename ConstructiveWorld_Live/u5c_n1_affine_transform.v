@@ -1,32 +1,33 @@
-(* 五字段指针｜使命：N1·仿射件——证书的钉定变换代数（仿射首例三族）。
-   承 DM-NEW 探探单 §三 N1（对象级新数学族第 3 件·仿 N5 工艺）：
-   对 √2 闭式分离证书（u5c_sqrt2_closed_measure 五实例统一语句形，
-   常元 1/(12b²) QeqT 钉定），施工三族变换下的钉定提升定理：
-   ①平移 x↦x+k（k:Z）：常元不变 1/(12b²) ↦ 1/(12b²)（钉定恒等式首例）；
-   ②数乘 x↦kx（k:positive）：1/(12b²) ↦ 1/(12·k·b²)；
-   ③倒数 x↦1/x：分母符号三分钉定——a ≤ 0 档常元 1/4（n₀=1 统一窗）、
-     a = p > 0 档常元 1/(36·p·b)（双窗 n₀ ≥ (b+3)+(p+3)，ε = (3/5)e，
-     ρ := 2p/(3b) 符号两案：ρ ≥ 3/5 直取；ρ < 3/5（10p < 9b）以 b 窗
-     e 界 1/(12b²) 收束（D·e ≤ 1/(20b²) ≤ 2c 判据）——对照
-     _mirror_n1.py Fractions 全网格先行 0 违例）。
-   对象级新颖性申报：变换族的「逐字闭式常元映射」为库外不自然对象
-   （经典 Liouville 闭合为存在式非钉定形）；内容初等如实登记（DM-NEW §三
-   N1 低新度条款）。指数层和积复合＝经典开放域（真墙记录档），本件不触；
-   一般 Möbius (a₀x+b₀)/(c₀x+d₀) 全定理＝切片（极点邻近估计为新增难度）。
-   依赖：池内在册件（同根只读引用）：u5c_dm_escape_window、
-   u5c_dm_escape_to_dist_any（边距参数化桥·Defined）、
-   u5c_sqrt2_closed_measure（dmcm 四分支边距核＋dmcm_qle_add_cancel_r）、
-   UpReqSqrt3Irrational（ir2 序列/界/ir2_tail/ir2_vanish）、S02（QltT/
-   QleT'/QeqT/real 面）；Stdlib QArith、Qabs、ZArith、Arith、Bool、Lia、
-   Setoid、Morphisms、Qfield。
-   构造性注记：主语句全 Set 层（sigT/And/QltT/QeqT/real_lt），零 Prop 前提
-   位；证明体内 Prop 推导合法；零承认、零经典逻辑、零全局假设；新定义面
-   零新增（全 lemma/theorem）；主定理装配链非单发空壳（Qeq 恒等式桥＋abs
-   分解＋dmcm 边距核重用＋ρ 两案组装）；数值见证位 vm_compute 合法（复算
-   律，对照 _mirror_n1.py 先行）。
-   编译配方：source Live/toolchain/env.sh 后
-   bash cpu_guard.sh -Front 1 -Mid 1 -- rocq c -native-compiler no -q -Q . ""
-     u5c_n1_affine_transform.v（并发=1·池限域 N54） *)
+(* ========================================================================= *)
+(* Mission. Pinning transforms for the closed-form separation certificate   *)
+(* of the sqrt(2) sequence ir2_x (constant pinned at 1/(12*b^2) by QeqT).   *)
+(* Three pointwise transform families lift the pinning: shift x -> x + k    *)
+(* (k : Z) keeps the constant verbatim; scaling x -> k*x (k : positive)     *)
+(* maps it to 1/(12*k*b^2); reciprocal x -> 1/x splits by sign: a <= 0      *)
+(* pins 1/4 (uniform window n0 = 1); a = p > 0 pins 1/(36*p*b) (double      *)
+(* window n0 >= (b+3) + (p+3), margin (3/5)*e(n0); rho = 2p/(3b) split:     *)
+(* rho >= 3/5 direct, rho < 3/5 (10p < 9b) via e(n0) <= 1/(12*b^2).         *)
+(* Dependencies. S01_BaseRing; S02_CauchyComplete (QltT, QleT', QeqT and    *)
+(* the real face); S03_QExp (real_metric); SumInvFactEscape;                *)
+(* UpReqBanachNormOpp; UpReqIrrationalCriterion (ir2_x, ir2_e and their     *)
+(* tail and bound lemmas); UpReqSqrt3Irrational; u5c_bridge (lic_*          *)
+(* carriers); u5c_dm_escape_window; u5c_dm_escape_to_dist_any;              *)
+(* u5c_sqrt2_closed_measure; Stdlib QArith, Qabs, ZArith, Arith, Bool,      *)
+(* Lia, Setoid, Morphisms, Qfield.                                          *)
+(* References. NsepBudgetVerify.v (header convention, tail Print            *)
+(* Assumptions audit); statement faces byte-for-byte from the source tree.  *)
+(* Constructivity. The four conclusion faces are Set carriers sigT over     *)
+(* And (QltT 0 c) (And (QeqT c _) (real_lt _ _)): witnesses extractable,    *)
+(* predicate positions decidable (QltT/QeqT); the embedded real_lt          *)
+(* mirrors the stdlib real-order form (declared here). The 25 supporting    *)
+(* lemmas are pure Prop proof bridges (Qeq/Qlt/Qle rearrangement via        *)
+(* Z-arithmetic), Qed-closed for that reason; none enters an extraction     *)
+(* unit. vm_compute is confined to the numeric pins x(1) = 3/2,             *)
+(* 1/x(1) = 2/3, e(1) = 1/8. Zero axioms, zero admits, zero classical       *)
+(* logic.                                                                   *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> ""                   *)
+(* u5c_n1_affine_transform.v (single shot, this directory as workdir).      *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -44,10 +45,10 @@ From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
 (* ============================================================ *)
-(* S0：自携微件                                                        *)
+(* S0: local helper lemmas                                                        *)
 (* ============================================================ *)
 
-(* u > 0 档：|u·s| == |u|·s（abs 分解核正半档） *)
+(* Case u > 0: |u*s| == |u|*s (positive half of the abs-splitting core) *)
 Lemma n1_abs_scale_pos : forall (s u : Q), Qlt 0 s -> Qlt 0 u ->
   Qabs (u * s)%Q == (Qabs u * s)%Q.
 Proof.
@@ -60,7 +61,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* |u·s| == |u|·s（s > 0）——数乘/倒数两族 abs 分解核 *)
+(* |u*s| == |u|*s for s > 0: the abs-splitting core for the scaling and reciprocal families *)
 Lemma n1_abs_scale : forall (s u : Q), Qlt 0 s -> Qabs (u * s)%Q == (Qabs u * s)%Q.
 Proof.
   intros s u Hs.
@@ -88,27 +89,29 @@ Proof.
       rewrite Qmult_0_l. reflexivity.
 Qed.
 
-(* 右消：A == (A·w)·Qinv w（w ≠ 0） *)
+(* Right cancellation: A == (A*w)*Qinv w for w <> 0 *)
 Lemma n1_mul_cancel_r : forall (A w : Q), ~ (w == 0%Q) -> A == (A * w) * Qinv w%Q.
 Proof.
   intros A w Hw. rewrite <- Qmult_assoc.
   rewrite (Qmult_inv_r w Hw). symmetry. apply Qmult_1_r.
 Qed.
 
-(* 减法右单调（0 ≤ t ⟹ c − t ≤ c） *)
+(* Right monotonicity of subtraction: 0 <= t gives c - t <= c *)
 Lemma n1_qle_minus_le : forall c t : Q, Qle 0 t -> Qle (c - t)%Q c.
 Proof.
   intros c t Ht.
   apply (Qle_trans (c - t)%Q ((c - t)%Q + t) c).
   - apply (Qle_trans (c - t)%Q ((c - t)%Q + 0%Q) ((c - t)%Q + t)).
-    + apply qeq_imp_qle. symmetry. apply Qplus_0_r.
+    + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+      symmetry. apply Qplus_0_r.
     + apply Qplus_le_compat.
       * apply Qle_refl.
       * exact Ht.
-  - apply qeq_imp_qle. apply lic_qlt_minus_add_r.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+    apply lic_qlt_minus_add_r.
 Qed.
 
-(* 减法右分配（Qeq 环等式的分解微件——ring 对 Qeq 失效域的替代） *)
+(* Right distributivity of subtraction (a Qeq ring identity used where ring does not fire directly) *)
 Lemma n1_opp_mul_distr : forall (y w : Q), ((- y) * w)%Q == Qopp (y * w)%Q.
 Proof.
   intros y w. destruct y as [yn yd]; destruct w as [wn wd].
@@ -123,7 +126,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* Qinv 保正 *)
+(* Qinv preserves positivity *)
 Lemma n1_qinv_pos : forall u : Q, Qlt 0 u -> Qlt 0 (Qinv u).
 Proof.
   intros u Hu. destruct u as [pu pd].
@@ -131,19 +134,19 @@ Proof.
     destruct pu; cbn in *; lia.
 Qed.
 
-(* Z#1 正性 *)
+(* Positivity of (Z.pos p # 1) *)
 Lemma n1_zpos1_pos : forall p : positive, Qlt 0 ((Z.pos p # 1)%Q).
 Proof. intro p. unfold Qlt. cbn [Qnum Qden]. lia. Qed.
 
-(* Qabs 对 Qeq 的同余（变换恒等式入 Qlt/Qle 面的桥） *)
+(* Congruence of Qabs under Qeq (carries transformation identities into the Qlt/Qle faces) *)
 Lemma n1_qabs_comp : forall x y : Q, x == y -> Qabs x == Qabs y.
 Proof. intros x y H. rewrite H. reflexivity. Qed.
 
-(* Qeq 同余入 Qlt/Qle 三桥（Qlt/Qle 头下禁集态重写的替代通路） *)
+(* Three Qeq-congruence bridges into Qlt/Qle (transport under an Qeq head) *)
 Lemma n1_qlt_comp : forall (u v w : Q), u == v -> Qlt v w -> Qlt u w.
 Proof.
   intros u v w Huv Hvw. apply (Qle_lt_trans u v w).
-  - apply qeq_imp_qle. exact Huv.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact Huv.
   - exact Hvw.
 Qed.
 
@@ -151,27 +154,27 @@ Lemma n1_qlt_comp_r : forall (u v w : Q), v == w -> Qlt u v -> Qlt u w.
 Proof.
   intros u v w Hvw Huv. apply (Qlt_le_trans u v w).
   - exact Huv.
-  - apply qeq_imp_qle. exact Hvw.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact Hvw.
 Qed.
 
 Lemma n1_qle_comp_r : forall (u v w : Q), v == w -> Qle u v -> Qle u w.
 Proof.
   intros u v w Hvw Huv. apply (Qle_trans u v w).
   - exact Huv.
-  - apply qeq_imp_qle. exact Hvw.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact Hvw.
 Qed.
 
-(* e(n) ≥ 0 *)
+(* e(n) >= 0 *)
 Lemma n1_e_ge0 : forall n : nat, Qle 0 (ir2_e n).
 Proof.
   intro n. unfold ir2_e.
   apply (Qle_trans 0%Q (((1 # 2) * 0%Q)%Q)).
-  - apply qeq_le. reflexivity.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. reflexivity.
   - apply (ir2_mult_le_compat_l 0%Q (ir2_delta n) (1 # 2));
       [exact (ir2_delta_ge0 n) | unfold Qle; cbn [Qnum Qden]; lia].
 Qed.
 
-(* 正乘非负 *)
+(* A positive factor times a nonnegative one stays nonnegative *)
 Lemma n1_posmul_ge0 : forall (s e : Q), Qlt 0 s -> Qle 0 e -> Qle 0 (s * e)%Q.
 Proof.
   intros s e Hs He.
@@ -183,7 +186,7 @@ Qed.
 
 
 
-(* 数值见证（复算律）：x(1) = 3/2、1/x(1) = 2/3、e(1) = 1/8 *)
+(* Numeric witnesses (recomputation rule): x(1) = 3/2, 1/x(1) = 2/3, e(1) = 1/8 *)
 Lemma n1_x1 : ir2_x 1 == (3 # 2)%Q.
 Proof. vm_compute. reflexivity. Qed.
 
@@ -194,7 +197,7 @@ Lemma n1_e1 : ir2_e 1 == (1 # 8)%Q.
 Proof. unfold ir2_e, ir2_delta. rewrite n1_x1. vm_compute. reflexivity. Qed.
 
 (* ============================================================ *)
-(* S1：平移族 x ↦ x + k（k:Z）——常元 1/(12b²) 钉定不变                  *)
+(* S1: shift family x -> x + k (k : Z) -- constant 1/(12*b^2) pinned unchanged                  *)
 (* ============================================================ *)
 
 Lemma n1_shift_tail : forall k : Z,
@@ -218,7 +221,7 @@ Proof.
   nia.
 Qed.
 
-(* 主定理一（平移）：证书常元逐字不变——钉定恒等式首例 *)
+(* Main theorem 1 (shift): the certificate constant survives verbatim *)
 Theorem n1_shift_measure : forall (k a : Z) (b : positive),
   sigT (fun c : Q => And (QltT 0 c)
     (And (QeqT c ((1 # (12 * (b * b)))%Q))
@@ -237,7 +240,7 @@ Proof.
     apply (Qle_trans (ir2_e n0) (Qinv ((12 * (Z.pos b * Z.pos b)) # 1))
             (1 # (12 * (b * b)))%Q).
     - apply QleT'_to_Qle. exact (dmew_e_bnd b n0 Hn3).
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       replace (12 * (Z.pos b * Z.pos b))%Z with (Z.pos (12 * (b * b)))%Z
         by (rewrite (Pos2Z.inj_mul 12 (b * b)); rewrite (Pos2Z.inj_mul b b);
             reflexivity).
@@ -254,7 +257,7 @@ Proof.
             (Qabs (((a - k * Z.pos b) # b)%Q - ir2_x n0)%Q)
             (Qabs (((a # b)%Q - (ir2_x n0 + (k # 1))%Q)%Q))).
     - apply QltT_to_Qlt. exact Hesc.
-    - apply qeq_imp_qle.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
       rewrite (n1_qabs_comp _ _ HEk). reflexivity. }
   pose proof (dmcm_margin_closed (a - k * Z.pos b) b n0 Hn01 Heb) as HrawT.
   pose proof (QleT'_to_Qle _ _ HrawT) as Hraw.
@@ -274,7 +277,7 @@ Proof.
             ((((Qabs (((a # b)%Q - (ir2_x n0 + (k # 1))%Q)%Q))
                 - ir2_e n0)%Q) + ir2_e n0)%Q).
     - exact Hraw.
-    - apply qeq_imp_qle.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
       rewrite (lic_qlt_minus_add_r
                 (Qabs (((a - k * Z.pos b) # b)%Q - ir2_x n0)%Q) (ir2_e n0)).
       rewrite (lic_qlt_minus_add_r
@@ -294,7 +297,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* S2：数乘族 x ↦ k·x（k:positive）——常元 1/(12·k·b²)                   *)
+(* S2: scaling family x -> k*x (k : positive) -- constant 1/(12*k*b^2)                   *)
 (* ============================================================ *)
 
 Lemma n1_scale_tail : forall k : positive,
@@ -333,7 +336,7 @@ Proof.
   apply (Qlt_le_trans (ir2_e n * (Z.pos k # 1))%Q
            ((eps * Qinv ((Z.pos k # 1))%Q) * (Z.pos k # 1))%Q eps).
   - apply Qmult_lt_compat_r; [exact Hs0 | exact Hlt].
-  - apply qeq_imp_qle.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
     rewrite <- Qmult_assoc.
     rewrite (Qmult_comm (Qinv ((Z.pos k # 1))%Q) ((Z.pos k # 1)%Q)).
     rewrite (Qmult_inv_r _ Hsn0). rewrite Qmult_1_r. apply Qeq_refl.
@@ -360,7 +363,7 @@ Proof.
             (Qinv ((12 * (Z.pos (k * b) * Z.pos (k * b)) # 1)))
             (1 # (12 * ((k * b) * (k * b))))%Q).
     - apply QleT'_to_Qle. exact (dmew_e_bnd (k * b) n0 Hn3).
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       replace (12 * (Z.pos (k * b) * Z.pos (k * b)))%Z
         with (Z.pos (12 * ((k * b) * (k * b))))%Z
         by (rewrite (Pos2Z.inj_mul 12 ((k * b) * (k * b)));
@@ -382,7 +385,7 @@ Proof.
             (Qabs (((a # b)%Q - ir2_x n0 * (Z.pos k # 1))%Q))).
     - rewrite (n1_abs_scale _ _ Hs0).
       apply Qmult_lt_compat_r; [exact Hs0 | apply QltT_to_Qlt; exact Hesc].
-    - apply qeq_imp_qle.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
       rewrite (n1_qabs_comp _ _ HEs). reflexivity. }
   assert (HQ2 : ((Z.pos k # 1)%Q * (1 # (12 * ((k * b) * (k * b))))%Q)
                 == (1 # (12 * k * (b * b)))%Q).
@@ -431,7 +434,7 @@ Proof.
                   ((Qabs (((a # (k * b))%Q - ir2_x n0)%Q)) * (Z.pos k # 1))%Q
                   ((ir2_e n0 * (Z.pos k # 1))%Q)) in HmQ.
       exact HmQ.
-    - apply qeq_imp_qle.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
       rewrite (lic_qlt_minus_add_r
                 ((Qabs (((a # (k * b))%Q - ir2_x n0)%Q)) * (Z.pos k # 1))%Q
                 ((ir2_e n0 * (Z.pos k # 1))%Q)).
@@ -458,10 +461,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* S3：倒数族 x ↦ 1/x——三分钉定                                          *)
+(* S3: reciprocal family x -> 1/x -- three-case pinning                                          *)
 (* ============================================================ *)
 
-(* 倒数序列尾控：|1/x_j − 1/x_n| ≤ |x_j − x_n|·Qinv(x_j·x_n) < (3/5)·e(n) *)
+(* Tail control for the reciprocal sequence: |1/x_j - 1/x_n| <= |x_j - x_n| * Qinv (x_j * x_n) < (3/5) * e(n) *)
 Lemma n1_inv_tail :
   lic_tail_bounded (fun n => Qinv (ir2_x n)) (fun n => ((3 # 5) * ir2_e n)%Q).
 Proof.
@@ -545,13 +548,13 @@ Proof.
            (((3 # 5) * ((5 # 3) * eps))%Q) eps).
   - rewrite (Qmult_comm (3 # 5) (ir2_e n)), (Qmult_comm (3 # 5) ((5 # 3) * eps)).
     apply Qmult_lt_compat_r; [unfold Qlt; cbn; lia | exact Hlt].
-  - apply qeq_imp_qle.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
     assert (Heq : ((3 # 5) * (5 # 3))%Q == 1%Q)
       by (unfold Qeq; cbn [Qnum Qden Qmult]; lia).
     rewrite Qmult_assoc, Heq. apply Qmult_1_l.
 Qed.
 
-(* ---------- 倒数档 1：a ≤ 0（n0 = 1 统一窗·常元 1/4） ---------- *)
+(* ---------- Reciprocal case 1: a <= 0 (uniform window n0 = 1, constant 1/4) ---------- *)
 
 Theorem n1_inv_nonpos_measure : forall (a : Z) (b : positive),
   (a <= 0)%Z ->
@@ -614,9 +617,9 @@ Proof.
              ((a # b)%Q) 1 (Nat.le_refl 1) Hesc' ((1 # 4)%Q) Hc0 Hmargin))).
 Qed.
 
-(* ---------- 倒数档 2：a = p > 0（双窗·常元 1/(36·p·b)） ---------- *)
+(* ---------- Reciprocal case 2: a = p > 0 (double window, constant 1/(36*p*b)) ---------- *)
 
-(* 案 B 尾链：(3/5 − T)·e ≤ (1/(12p))·Qinv(x·b)（1/(20b²) 与 1/(18pb) 双中继） *)
+(* Case B tail chain: ((3/5) - T)*e <= (1/(12p)) * Qinv (x*b), relayed through 1/(20*b^2) and 1/(18*p*b) *)
 Lemma n1_caseB_tail : forall (p b : positive) (n0 : nat),
   (10 * Z.pos p < 9 * Z.pos b)%Z ->
   Qle 0 (ir2_e n0) -> ir2_e n0 <= (1 # (12 * (b * b)))%Q ->
@@ -648,7 +651,7 @@ Proof.
     - apply (Qle_trans _ (((3 # 5)%Q * ir2_e n0)%Q
                              - ((Z.pos p # 1)%Q * (2 # (3 * b))%Q)
                                * ir2_e n0%Q)%Q).
-      * apply qeq_imp_qle.
+      * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
         rewrite <- (n1_mul_sub_distr (3 # 5)
                       ((Z.pos p # 1)%Q * (2 # (3 * b))%Q) (ir2_e n0)).
         reflexivity.
@@ -666,14 +669,15 @@ Proof.
       pose proof (Pos2Z.is_pos b). pose proof (Pos2Z.is_pos p).
       pose proof H109. nia.
     - apply (Qle_trans _ ((1 # (12 * p))%Q * (2 # (3 * b))%Q)).
-      + apply qeq_imp_qle. exact Hq2.
+      + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact Hq2.
       + apply (ir2_mult_le_compat_l (2 # (3 * b))
                   (Qinv (ir2_x n0 * (Z.pos b # 1))) (1 # (12 * p)));
           [ exact HsLB | unfold Qle; cbn; lia ]. }
   apply (Qle_trans _ (1 # (20 * (b * b)))%Q).
   - apply (Qle_trans _ ((3 # 5)%Q * (1 # (12 * (b * b)))%Q)).
     + exact Hhop1.
-    + apply qeq_imp_qle. symmetry. exact Hq1.
+    + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+      symmetry. exact Hq1.
   - exact Hhop2.
 Qed.
 
@@ -704,7 +708,7 @@ Proof.
       cbn [Qnum Qden Qmult Qinv Pos.mul Z.abs_nat]. reflexivity. }
     apply (Qle_trans (2 # (3 * b))%Q (Qinv ((3 # 2) * (Z.pos b # 1))%Q)
              (Qinv (ir2_x n0 * (Z.pos b # 1))%Q)).
-    - apply qeq_imp_qle. exact Hq.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact Hq.
     - apply (ir2_inv_le (ir2_x n0 * (Z.pos b # 1))%Q
                (((3 # 2) * (Z.pos b # 1))%Q)).
       + exact Hxs.
@@ -714,7 +718,7 @@ Proof.
     rewrite ?Pos.mul_1_r. nia. }
   assert (Hx0 : ~ (ir2_x n0 == 0%Q)).
   { intro Hc. apply (Qlt_not_eq 0 _ (ir2_x_pos n0)). apply Qeq_sym. exact Hc. }
-  (* 主恒等式 HEq *)
+  (* Main identity HEq *)
   assert (HEq : ((Z.pos p # b)%Q - Qinv (ir2_x n0))%Q
     == (((Z.pos p # 1)%Q * ir2_x n0 - (Z.pos b # 1)%Q)
         * Qinv (ir2_x n0 * (Z.pos b # 1))%Q)%Q).
@@ -739,13 +743,13 @@ Proof.
                     * Qinv (ir2_x n0 * (Z.pos b # 1)))%Q.
     - apply n1_mul_cancel_r. exact Hsn0.
     - rewrite Hinner. reflexivity. }
-  (* dmcm 于 (Z.pos b, p) *)
+  (* dmcm applied at (Z.pos b, p) *)
   assert (Heb_p : QleT' (ir2_e n0) ((1 # (12 * (p * p)))%Q)).
   { apply Qle_to_QleT'.
     apply (Qle_trans (ir2_e n0) (Qinv ((12 * (Z.pos p * Z.pos p)) # 1))
             (1 # (12 * (p * p)))%Q).
     - apply QleT'_to_Qle. exact (dmew_e_bnd p n0 Hp3).
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       replace (12 * (Z.pos p * Z.pos p))%Z with (Z.pos (12 * (p * p)))%Z
         by (rewrite (Pos2Z.inj_mul 12 (p * p)); rewrite (Pos2Z.inj_mul p p);
             reflexivity).
@@ -782,7 +786,7 @@ Proof.
                            * (Z.pos p # 1))
                           * Qinv (ir2_x n0 * (Z.pos b # 1))%Q)%Q).
   { apply Qmult_le_compat_r; [exact Hstep1x | apply Qlt_le_weak; exact Hs0]. }
-  (* |p·x − b| == |x − b/p|·(p#1) *)
+  (* |p*x - b| == |x - b/p| * (p#1) *)
   assert (HAbp : ((Z.pos p # 1)%Q * (Z.pos b # p)%Q) == (Z.pos b # 1)%Q).
   { unfold Qmult, Qeq. cbn [Qmult Qnum Qden Pos.mul].
     rewrite ?Pos.mul_1_r. nia. }
@@ -794,7 +798,7 @@ Proof.
     { rewrite <- HAbp. ring. }
     rewrite HEq2. rewrite (Qmult_comm (Z.pos p # 1) (ir2_x n0 - (Z.pos b # p))).
     rewrite (n1_abs_scale _ _ Hp1). reflexivity. }
-  (* 展开三段 *)
+  (* Expand into three summands *)
   assert (HE3 : ((((1 # (12 * p))%Q + (1 # (12 * p))%Q
                        + (ir2_e n0 * (Z.pos p # 1))%Q))
                      * Qinv (ir2_x n0 * (Z.pos b # 1))%Q)%Q
@@ -813,7 +817,7 @@ Proof.
               (Qinv (ir2_x n0 * (Z.pos b # 1))) (1 # (12 * p))).
       + exact HsLB.
       + unfold Qle. cbn. lia. }
-  (* 段三：ρ 两案 *)
+  (* Third summand: the two rho cases *)
   assert (He0 : Qle 0 (ir2_e n0)) by exact (n1_e_ge0 n0).
   assert (HsGE : Qle (((Z.pos p # 1)%Q * (2 # (3 * b))%Q) * ir2_e n0%Q)
                      ((ir2_e n0 * (Z.pos p # 1)%Q)
@@ -835,14 +839,15 @@ Proof.
   assert (Hpair : Qle (((1 # (36 * p * b))%Q + (1 # (36 * p * b))%Q))
                       ((1 # (12 * p))%Q * Qinv (ir2_x n0 * (Z.pos b # 1))%Q)).
   { apply (Qle_trans _ ((1 # (12 * p))%Q * (2 # (3 * b))%Q)).
-    - apply qeq_imp_qle. unfold Qle, Qplus, Qmult, Qeq.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+      unfold Qle, Qplus, Qmult, Qeq.
       cbn [Qnum Qden Qplus Qmult]. nia.
     - apply (ir2_mult_le_compat_l (2 # (3 * b))
                 (Qinv (ir2_x n0 * (Z.pos b # 1))) (1 # (12 * p)));
         [ exact HsLB | unfold Qle; cbn; lia ]. }
   destruct (Qlt_le_dec (((Z.pos p # 1)%Q * (2 # (3 * b))%Q)) ((3 # 5)%Q))
     as [HcaseB | HcaseA].
-  - (* 案 B：T2p < 3/5 ⟹ 10p < 9b *)
+  - (* Case B: T2p < 3/5 implies 10p < 9b *)
     assert (H109 : (10 * Z.pos p < 9 * Z.pos b)%Z).
     { pose proof HcaseB as HH. unfold Qlt in HH.
       cbn [Qnum Qden Qmult] in HH. lia. }
@@ -851,7 +856,7 @@ Proof.
       apply (Qle_trans (ir2_e n0) (Qinv ((12 * (Z.pos b * Z.pos b)) # 1))
               (1 # (12 * (b * b)))%Q).
       - apply QleT'_to_Qle. exact (dmew_e_bnd b n0 Hb3).
-      - apply qeq_le.
+      - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
         replace (12 * (Z.pos b * Z.pos b))%Z with (Z.pos (12 * (b * b)))%Z
           by (rewrite (Pos2Z.inj_mul 12 (b * b)); rewrite (Pos2Z.inj_mul b b);
               reflexivity).
@@ -875,7 +880,7 @@ Proof.
       apply (Qle_trans _ ((((Z.pos p # 1)%Q * (2 # (3 * b))%Q) * ir2_e n0%Q)
                + (((3 # 5)%Q - ((Z.pos p # 1)%Q * (2 # (3 * b))%Q)))
                    * ir2_e n0%Q)%Q).
-      - apply qeq_imp_qle. exact HEc.
+      - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact HEc.
       - rewrite (Qplus_comm
                   (((Z.pos p # 1)%Q * (2 # (3 * b))%Q) * ir2_e n0%Q)
                   ((((3 # 5)%Q - ((Z.pos p # 1)%Q * (2 # (3 * b))%Q)))
@@ -908,12 +913,12 @@ Proof.
                   ((ir2_e n0 * (Z.pos p # 1))%Q
                      * Qinv (ir2_x n0 * (Z.pos b # 1))%Q)).
         exact Hstep2.
-      * apply qeq_imp_qle.
+      * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
         rewrite <- Habs2.
         rewrite <- (n1_abs_scale (Qinv (ir2_x n0 * (Z.pos b # 1)))
                       ((Z.pos p # 1)%Q * ir2_x n0 - (Z.pos b # 1)%Q)%Q Hs0).
         rewrite (n1_qabs_comp _ _ (Qeq_sym _ _ HEq)). reflexivity.
-  - (* 案 A：T2p ≥ 3/5 *)
+  - (* Case A: T2p >= 3/5 *)
     assert (H3 : Qle (((3 # 5)%Q * ir2_e n0)%Q)
                    ((((1 # (12 * p))%Q * Qinv (ir2_x n0 * (Z.pos b # 1))%Q)
                       + ((ir2_e n0 * (Z.pos p # 1))%Q
@@ -939,11 +944,13 @@ Proof.
           * apply (Qle_trans _ ((((ir2_e n0 * (Z.pos p # 1))%Q
                                     * Qinv (ir2_x n0 * (Z.pos b # 1))%Q)
                                    + 0%Q)%Q)).
-            -- apply qeq_imp_qle. apply Qeq_sym. apply Qplus_0_r.
+            -- apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+               apply Qeq_sym. apply Qplus_0_r.
             -- apply Qplus_le_compat;
                  [ apply Qle_refl
                  | apply n1_posmul_ge0; [exact Hp1 | apply Qlt_le_weak; exact Hs0] ].
-          * apply qeq_imp_qle. apply Qplus_comm. }
+          * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+            apply Qplus_comm. }
     apply Qle_to_QleT'.
     apply (Qle_trans
             ((((1 # (36 * p * b))%Q + (1 # (36 * p * b))%Q)
@@ -970,7 +977,7 @@ Proof.
                   ((ir2_e n0 * (Z.pos p # 1))%Q
                      * Qinv (ir2_x n0 * (Z.pos b # 1))%Q)).
         exact Hstep2.
-      * apply qeq_imp_qle.
+      * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
         rewrite <- Habs2.
         rewrite <- (n1_abs_scale (Qinv (ir2_x n0 * (Z.pos b # 1)))
                       ((Z.pos p # 1)%Q * ir2_x n0 - (Z.pos b # 1)%Q)%Q Hs0).
@@ -1020,11 +1027,13 @@ Proof.
           -- apply (Qle_trans (1 # (36 * p * b))%Q
                     ((1 # (36 * p * b))%Q + 0%Q)%Q
                     ((1 # (36 * p * b))%Q + (1 # (36 * p * b))%Q)%Q).
-             ++ apply qeq_imp_qle. apply Qeq_sym. apply Qplus_0_r.
+             ++ apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+                apply Qeq_sym. apply Qplus_0_r.
              ++ apply Qplus_le_compat.
                 ** apply Qle_refl.
                 ** apply Qlt_le_weak. apply QltT_to_Qlt. exact Hc0.
-        * apply qeq_imp_qle. apply Qplus_comm.
+        * apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+          apply Qplus_comm.
     - exact (QleT'_to_Qle _ _ HmargT). }
   assert (Hmargin' : QleT' ((1 # (36 * p * b))%Q + (1 # (36 * p * b))%Q)
                       ((Qabs (((Z.pos p # b)%Q - Qinv (ir2_x m))%Q))
@@ -1036,7 +1045,8 @@ Proof.
                 + ((3 # 5) * ir2_e m)%Q) - ((3 # 5) * ir2_e m)%Q)%Q
             ((Qabs (((Z.pos p # b)%Q - Qinv (ir2_x m))%Q))
                - ((3 # 5) * ir2_e m)%Q)%Q).
-    - apply qeq_imp_qle. unfold Qminus.
+    - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+      unfold Qminus.
       rewrite <- Qplus_assoc. rewrite Qplus_opp_r.
       apply Qeq_sym. apply Qplus_0_r.
     - unfold Qminus in Hd |- *.

@@ -97,9 +97,7 @@ Qed.
 Lemma hwin_zzZLeT_imp_le : forall a b : Z, zzZLeT a b -> (a <= b)%Z.
 Proof.
   intros a b H. unfold zzZLeT in H.
-  destruct (Z.leb a b) eqn:E.
-  - exact (proj1 (Z.leb_le a b) E).
-  - destruct H.
+  apply Z.leb_le. exact (rsi_id_eq_true _ H).
 Qed.
 
 (* ==================== Section 2. Prime scan, divisors, Euclid ==================== *)
@@ -422,7 +420,7 @@ Theorem hwin_strips_ok :
           (andb (hwin_strip_check 5%Z 3039%Z 1807%Z)
           (andb (hwin_strip_check 6%Z 453%Z 247%Z)
                 (hwin_strip_check 7%Z 2%Z 1%Z)))))))).
-Proof. vm_compute. exact tt. Defined.
+Proof. vm_compute. exact rsiId_refl. Defined.
 
 (* The depth-20 artanh sum plus its geometric tail sits under hwin_B20p
    for every positive integer argument: the 16-term geometric partial sum
@@ -711,7 +709,7 @@ Proof.
                   <= hwin_B20p (rsi_tq_p p))%Q).
   { apply rsi_qleT_imp_le.
     apply (hwin_carrier_le p).
-    unfold zzZLeT. rewrite (proj2 (Z.leb_le 1%Z p) ltac:(lia)). exact tt. }
+    unfold zzZLeT. rewrite (proj2 (Z.leb_le 1%Z p) ltac:(lia)). apply rsiId_refl. }
   assert (Hmono : (hwin_B20p (rsi_tq_p p) <= hwin_B20p (hwin_strip_t N D))%Q).
   { apply rsi_qleT_imp_le.
     apply (hwin_B20p_mono (rsi_tq_p p) (hwin_strip_t N D)).
@@ -860,50 +858,50 @@ Proof.
   destruct (Z.eq_dec r 0%Z) as [Er0 | N0].
   - apply (hwin_strip_apply p 0%Z 20507%Z 18805%Z Hp2).
     + apply rsi_zEqT_of. unfold r, l in *. lia.
-    + exact tt.
-    + exact tt.
+    + apply rsi_zLeT_of. reflexivity.
+    + apply rsi_zLeT_of. reflexivity.
     + exact (rsi_boolT_of _ Hc0).
   - destruct (Z.eq_dec r 1%Z) as [Er1 | N1].
     + apply (hwin_strip_apply p 1%Z 1785%Z 1501%Z Hp2).
       * apply rsi_zEqT_of. unfold r, l in *. lia.
-      * exact tt.
-      * exact tt.
+      * apply rsi_zLeT_of. reflexivity.
+      * apply rsi_zLeT_of. reflexivity.
       * exact (rsi_boolT_of _ Hc1).
     + destruct (Z.eq_dec r 2%Z) as [Er2 | N2].
       * apply (hwin_strip_apply p 2%Z 1149%Z 886%Z Hp2).
         -- apply rsi_zEqT_of. unfold r, l in *. lia.
-        -- exact tt.
-        -- exact tt.
+        -- apply rsi_zLeT_of. reflexivity.
+        -- apply rsi_zLeT_of. reflexivity.
         -- exact (rsi_boolT_of _ Hc2).
       * destruct (Z.eq_dec r 3%Z) as [Er3 | N3].
         -- apply (hwin_strip_apply p 3%Z 1970%Z 1393%Z Hp2).
            ++ apply rsi_zEqT_of. unfold r, l in *. lia.
-           ++ exact tt.
-           ++ exact tt.
+           ++ apply rsi_zLeT_of. reflexivity.
+           ++ apply rsi_zLeT_of. reflexivity.
            ++ exact (rsi_boolT_of _ Hc3).
         -- destruct (Z.eq_dec r 4%Z) as [Er4 | N4].
            ++ apply (hwin_strip_apply p 4%Z 3069%Z 1990%Z Hp2).
               ** apply rsi_zEqT_of. unfold r, l in *. lia.
-              ** exact tt.
-              ** exact tt.
+              ** apply rsi_zLeT_of. reflexivity.
+              ** apply rsi_zLeT_of. reflexivity.
               ** exact (rsi_boolT_of _ Hc4).
            ++ destruct (Z.eq_dec r 5%Z) as [Er5 | N5].
               ** apply (hwin_strip_apply p 5%Z 3039%Z 1807%Z Hp2).
                  --- apply rsi_zEqT_of. unfold r, l in *. lia.
-                 --- exact tt.
-                 --- exact tt.
+                 --- apply rsi_zLeT_of. reflexivity.
+                 --- apply rsi_zLeT_of. reflexivity.
                  --- exact (rsi_boolT_of _ Hc5).
               ** destruct (Z.eq_dec r 6%Z) as [Er6 | N6].
                  --- apply (hwin_strip_apply p 6%Z 453%Z 247%Z Hp2).
                      +++ apply rsi_zEqT_of. unfold r, l in *. lia.
-                     +++ exact tt.
-                     +++ exact tt.
+                     +++ apply rsi_zLeT_of. reflexivity.
+                     +++ apply rsi_zLeT_of. reflexivity.
                      +++ exact (rsi_boolT_of _ Hc6).
                  --- assert (Er7 : r = 7%Z) by lia.
                      apply (hwin_strip_apply p 7%Z 2%Z 1%Z Hp2).
                      +++ apply rsi_zEqT_of. unfold r, l in *. lia.
-                     +++ exact tt.
-                     +++ exact tt.
+                     +++ apply rsi_zLeT_of. reflexivity.
+                     +++ apply rsi_zLeT_of. reflexivity.
                      +++ exact (rsi_boolT_of _ Hc7).
 Defined.
 
@@ -915,11 +913,11 @@ Lemma hwin_maj_hintUnits_nonneg : forall c : Z,
 Proof.
   intro c. unfold zzZLeT, cwb_hintUnits.
   destruct (Z.eqb (cwb_codeExp c) 0%Z) eqn:E.
-  - exact tt.
+  - apply rsi_zLeT_of. reflexivity.
   - unfold rsi_logUnitsZ.
     pose proof (Z.log2_nonneg (Z.pow (cwb_codeBase c) 8%Z)) as Hln.
     rewrite (proj2 (Z.leb_le 0%Z (Z.log2 (Z.pow (cwb_codeBase c) 8%Z) + 1)%Z) ltac:(lia)).
-    exact tt.
+    apply rsiId_refl.
 Defined.
 
 (* Convert the certified integer slope guard 693148 * acc <= 8310632 * m
@@ -1055,8 +1053,8 @@ Proof.
         pose proof (Z.log2_le_mono _ _ Hpow8) as Hl2. lia. }
       assert (Hpin_p : rsiQleT (rsi_prime_lnub p) (rsi_QofZ (rsi_logUnitsZ p) * rsi_cQ)).
       { apply (hwin_pin p).
-        - unfold zzZLeT. rewrite (proj2 (Z.leb_le 2%Z p) Hp2). exact tt.
-        - unfold zzZLeT. rewrite (proj2 (Z.leb_le p 500001%Z) Hpmax). exact tt. }
+        - unfold zzZLeT. rewrite (proj2 (Z.leb_le 2%Z p) Hp2). apply rsiId_refl.
+        - unfold zzZLeT. rewrite (proj2 (Z.leb_le p 500001%Z) Hpmax). apply rsiId_refl. }
       pose proof (rsi_qleT_imp_le _ _ Hpin_p) as Hpin_q.
       unfold cwb_hintUnits. fold a k. rewrite Ek.
       assert (Hmul_q : (rsi_QofZ (rsi_logUnitsZ p) * rsi_cQ

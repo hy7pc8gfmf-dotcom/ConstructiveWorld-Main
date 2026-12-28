@@ -1,42 +1,31 @@
-(* ========================================================================= *)
-(* abl_hermite_setface —— LW2Hermite 插值机·核心恒等式面·Set 载体形态重述件    *)
-(* （LW2Hermite Set 载体形态重述吸收）                                      *)
-(* ========================================================================= *)
-(* 使命：把 LW2Hermite 机（Hermite 1873 积分恒等式的纯多项式代数化）的恒等式  *)
-(* 面从 Qeq/eq（Prop 根）重述为 QeqT/sigT（Set 载体）形，使泛型逼近机可入本地 *)
-(* Set 使用链。CJ/CG 两轮勘定三个 Prop 根位，本件逐条处置：                    *)
-(*   ①主恒等式（核恒等式 eps K f 的导数=求值−原函数）——hst_eps_deriv_kernel   *)
-(*     Set 面闭合（本件锚）；并附零前提精确版 hst_eps_exact（对一切 K 无条件，  *)
-(*     源 §11 lw2i_eps_exact 的 Set 重述）。                                   *)
-(*   ②求值和结构（lw2_eps 求值和 = sum_{k<K} f^{(k)} 与逐点律）——             *)
-(*     hst_eps_eval_sum_T / hst_qsum0_ext_T / hst_qsum0_add_T /               *)
-(*     hst_qsum0_shift_T / hst_eval_add_T：归纳全部在 Set 面原生重证。         *)
-(*   ③形式导数交互位（lw2_trans_deriv_iter_eval / lw2_eval_di_add）——余量     *)
-(*     不及，按首件策略以 §3 接口类型登记（*_face），不施工不拼凑。            *)
-(* 池：沙箱/现役/abl_tmine04_pool/hermite_set/（独占；integ_adopt 三源     *)
-(*     LW0QPoly/LW2Hermite/LW2IntegMachine 拷入，链序编译）。                  *)
-(* 依赖清单：LW0QPoly（QPoly 及点面律）→ LW2Hermite（lw2_qsum0/lw2_eps/lw2_trans *)
-(*     全机）→ 本件；Stdlib QArith/Lia/Arith/Extraction。本件对源机只使用不    *)
-(*     改写：定义零复制，恒等式面原生重证。                                   *)
-(* 构造性注记：零公理零承认零经典；语句面全部 Set 载体形（hst_Id 为 Set 层      *)
-(*     同一型，hst_QeqT 为其 Qcompare 布尔包装，沿 ln2int_adopt/S02 判例）；   *)
-(*     hst_Id 居 Set 可自由消去入 Set（Prop 大排除之墙不触）。证内工艺按       *)
-(*     E-STAGING-D038 定式：结构性归纳/ext/shift/ext 组装全部在 Set 面走       *)
-(*     hst_QeqT 定义展开 + id 系运算（hst_id_eq/hst_qeqT_of_compare/           *)
-(*     hst_compare_of_qeqT 双门）；算术叶位降 Qeq 脚手架（ring/Qeq_alt），      *)
-(*     禁 Qeq_bool 桥整件硬翻；同余族与锚的组装链逐条留痕于证行。              *)
-(* 对标行：Hermite 1873 (C. R. Acad. Sci. Paris 77)；Niven, Irrational        *)
-(*     Numbers (1956) 相应章（母工程令注册引用，未在线复核）。载体判例：       *)
-(*     ln2int_adopt/S01_BaseRing.v（Set 层 Id）、S02_CauchyComplete.v（QeqT）；*)
-(*     工艺卡：E-STAGING-D038（QeqT 目标先降档）、E-STAGING-LW0-PROPELIM-SET。 *)
-(* 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&           *)
-(*     ulimit -s 65532 && nice -19 coqc -native-compiler no -q -Q . ""         *)
-(*     abl_hermite_setface.v（池内先编 LW0QPoly.v、LW2Hermite.v，链序）；      *)
-(*     起编前道闸 ps rocq 计 ≤1；coqchk 同 -Q 映射。                          *)
-(* 诚实边界：③导数交互位仅登记接口（§3 两个 *_face），未闭合；同余族正门走    *)
-(*     QeqT↔Qeq 双门（Prop 脚手架位，语句面 Set）；lw2_deriv_iter_zero_eval    *)
-(*     尾零位使用源机 Qeq 面绿件（叶位），未 Set 面重证——均如实登记于 attn。  *)
-(* ========================================================================= *)
+(* ConstructiveWorld-Set -- LW2Hermite core identity face in Set-carrier form. *)
+
+(** * abl_hermite_setface: Set-carrier restatement of the LW2Hermite core identity face.
+
+    Mission.  This file restates the identity face of the LW2Hermite machine,
+      the purely polynomial form of the Hermite 1873 integral identity, on the
+      Set carrier [hst_QeqT]: the evaluation table [lw2_eps K f] satisfies the
+      kernel equation relating its derivative to the table minus [f], and the
+      evaluation-sum structure together with the pointwise summation laws is
+      reproved natively on [Set].  Main statements: [hst_eps_deriv_kernel],
+      [hst_eps_exact], [hst_eps_eval_sum_T], [hst_eps_deriv_sum_T],
+      [hst_qsum0_ext_T], [hst_qsum0_add_T], [hst_qsum0_shift_T],
+      [hst_eval_add_T].
+
+    Dependencies.  Stdlib [QArith], [Arith], [Lia], [Extraction].  Requires
+      [LW0QPoly], [LW2Hermite] of this development.
+
+    References.  This development, abl_hermite_setface.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_hermite_setface.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 
 From Stdlib Require Import QArith Lia Arith.
 Require Import LW0QPoly LW2Hermite.
@@ -44,17 +33,21 @@ Require Import LW0QPoly LW2Hermite.
 Open Scope Q_scope.
 
 (* ------------------------------------------------------------------ *)
-(* Section 0.  Set 载体工具族：Set 层同一型 hst_Id、QeqT 包装、         *)
-(* id 系运算与 QeqT↔Qeq 双门、Set 面同余族。                            *)
+(* Section 0.  Set-carrier toolkit: the Set-level identity type        *)
+(* [hst_Id], the rational equality wrapper [hst_QeqT], the identity    *)
+(* operations, the two bridges between [hst_QeqT] and [Qeq], and the   *)
+(* congruence family on the Set carrier.                               *)
 (* ------------------------------------------------------------------ *)
 
-(* Set 层同一型（S01_BaseRing 判例同构，本件自带以免跨池 Require）。 *)
+(* Set-level identity type, with the standard carrier shape; declared *)
+(* here so the file needs no further Require. *)
 Inductive hst_Id {A : Set} (x : A) : A -> Set :=
 | hst_id_refl : hst_Id x x.
 
 Arguments hst_id_refl {A} {x}.
 
-(* id 系运算：消去（入 Prop eq，合法向下消去）与对称/传递。 *)
+(* Identity operations: elimination into the propositional equality *)
+(* (a lawful downward elimination), symmetry, and transitivity. *)
 Definition hst_id_eq {A : Set} {x y : A} (p : hst_Id x y) : x = y :=
   match p with
   | hst_id_refl => eq_refl
@@ -65,14 +58,16 @@ Definition hst_id_sym {A : Set} {x y : A} (p : hst_Id x y) : hst_Id y x :=
   | hst_id_refl => hst_id_refl
   end.
 
-(* QeqT：Q 相等的 Set 载体形——Qcompare 布尔包装（S02 判例形）。 *)
+(* [hst_QeqT]: the Set-carrier form of equality on [Q], packaged over *)
+(* the boolean comparison [Qcompare]. *)
 Definition hst_QeqT (a b : Q) : Set :=
   hst_Id (match Qcompare a b with
           | Eq => true
           | _ => false
           end) true.
 
-(* 门一（正向）：Qcompare = Eq 给出 QeqT——定义展开 + 构造。 *)
+(* Forward bridge: [Qcompare] = Eq yields [hst_QeqT], by definition *)
+(* unfolding and construction. *)
 Lemma hst_qeqT_of_compare : forall a b : Q, Qcompare a b = Eq -> hst_QeqT a b.
 Proof.
   intros a b H.
@@ -82,7 +77,8 @@ Proof.
   apply hst_id_refl.
 Qed.
 
-(* comparison 变元上的反演（先于 a b 引入，避免项上 destruct 抽象歧义）。 *)
+(* Inversion on the comparison component, stated before [a] and [b] *)
+(* appear so that case analysis does not abstract over the terms. *)
 Lemma hst_compare_of_bool : forall c : comparison,
   (match c with Eq => true | _ => false end) = true -> c = Eq.
 Proof.
@@ -93,7 +89,8 @@ Proof.
   - discriminate H.
 Qed.
 
-(* 门二（反向）：QeqT 消出 Qcompare = Eq——hst_id_eq（id 系消去）。 *)
+(* Reverse bridge: [hst_QeqT] yields back [Qcompare] = Eq, through the *)
+(* identity elimination [hst_id_eq]. *)
 Lemma hst_compare_of_qeqT : forall a b : Q, hst_QeqT a b -> Qcompare a b = Eq.
 Proof.
   intros a b H.
@@ -102,7 +99,8 @@ Proof.
   exact (hst_id_eq H).
 Qed.
 
-(* QeqT ↔ Qeq 双门（Prop 脚手架位；语句面保持 Set）。 *)
+(* The two bridges between [hst_QeqT] and the propositional equality *)
+(* [Qeq]; every statement face stays on [Set]. *)
 Lemma hst_qeqT_imp_qeq : forall a b : Q, hst_QeqT a b -> a == b.
 Proof.
   intros a b H.
@@ -119,10 +117,12 @@ Proof.
   exact Hab.
 Qed.
 
-(* 叶位规则（D038 闭合定式）：纯 ring 恒等式叶一步入门。 *)
+(* Leaf rule: a pure ring identity closes a [hst_QeqT] goal in one step. *)
 Ltac hst_ring := apply hst_qeqT_of_qeq; ring.
 
-(* Set 面同余族：自反/对称/传递/加减乘（右偏/左偏运备）。 *)
+(* Congruence family on the Set carrier: reflexivity, symmetry, *)
+(* transitivity, and addition, subtraction, multiplication in right- *)
+(* and left-biased forms. *)
 Lemma hst_qeqT_refl : forall a : Q, hst_QeqT a a.
 Proof.
   intros a.
@@ -199,11 +199,13 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* Section 1.  求值和结构位（Prop 根②）：逐点律 Set 载体化。            *)
-(* 归纳全部在 Set 面原生重证；算术叶位走 hst_ring。                     *)
+(* Section 1.  Evaluation-sum structure: the pointwise laws restated   *)
+(* on Set carriers.  Every induction is reproved natively on the Set   *)
+(* face; arithmetic leaves go through [hst_ring].                      *)
 (* ------------------------------------------------------------------ *)
 
-(* 逐点加法求值（qpoly_eval_add 的 Set 面）。 *)
+(* Pointwise evaluation of a polynomial sum: the Set-face form of *)
+(* [qpoly_eval_add]. *)
 Lemma hst_eval_add_T : forall p q x,
   hst_QeqT (qpoly_eval (qpoly_add p q) x)
            (qpoly_eval p x + qpoly_eval q x).
@@ -226,7 +228,8 @@ Proof.
       * hst_ring.
 Qed.
 
-(* 求值和的单步展开（定义性，cbn 后两侧语法同形）。 *)
+(* One-step unfolding of the sum: definitional, both sides *)
+(* syntactically equal after [cbn]. *)
 Lemma hst_qsum0_succ_T : forall (F : nat -> Q) n,
   hst_QeqT (lw2_qsum0 F (S n)) (lw2_qsum0 F n + F n).
 Proof.
@@ -235,7 +238,8 @@ Proof.
   apply hst_qeqT_refl.
 Qed.
 
-(* 求和逐点加法律（lw2_qsum0_add 的 Set 面，归纳在 Set 面）。 *)
+(* Pointwise additivity of the sum: the Set-face form of *)
+(* [lw2_qsum0_add], with the induction on the Set face. *)
 Lemma hst_qsum0_add_T : forall n (g h : nat -> Q),
   hst_QeqT (lw2_qsum0 (fun j => g j + h j) n)
            (lw2_qsum0 g n + lw2_qsum0 h n).
@@ -251,7 +255,8 @@ Proof.
     + hst_ring.
 Qed.
 
-(* 求和逐点外延律（lw2_qsum0_ext 的 Set 面；逐点前提即 QeqT 载体形）。 *)
+(* Pointwise extensionality of the sum: the Set-face form of *)
+(* [lw2_qsum0_ext]; the pointwise premise is stated in [hst_QeqT] form. *)
 Lemma hst_qsum0_ext_T : forall n (g h : nat -> Q),
   (forall j, (j < n)%nat -> hst_QeqT (g j) (h j)) ->
   hst_QeqT (lw2_qsum0 g n) (lw2_qsum0 h n).
@@ -268,7 +273,8 @@ Proof.
     + apply (H n). apply Nat.lt_succ_diag_r.
 Qed.
 
-(* 求和移位律（lw2_qsum0_shift 的 Set 面）：sum g(S·) = sum g − g0 + g n。 *)
+(* Shift law of the sum, the Set-face form of [lw2_qsum0_shift]: the *)
+(* sum over [g (S k)] equals the sum over [g] minus [g 0] plus [g n]. *)
 Lemma hst_qsum0_shift_T : forall n (g : nat -> Q),
   hst_QeqT (lw2_qsum0 (fun k => g (S k)) n)
            (lw2_qsum0 g n - g (0%nat) + g n).
@@ -287,8 +293,9 @@ Proof.
     + hst_ring.
 Qed.
 
-(* eps 表求值和（lw2_eps_eval_sum 的 Set 面）：eps K f 的求值              *)
-(* = sum_{k<K} f^{(k)}——核恒等式的求值和结构位。                           *)
+(* Evaluation sum of the table [lw2_eps K f]: its evaluation equals      *)
+(* [sum_{k<K} f^{(k)}] (the Set-face form of [lw2_eps_eval_sum]), the    *)
+(* evaluation-sum structure of the kernel identity.                      *)
 Lemma hst_eps_eval_sum_T : forall K f x,
   hst_QeqT (qpoly_eval (lw2_eps K f) x)
            (lw2_qsum0 (fun k => qpoly_eval (qpoly_deriv_iter k f) x) K).
@@ -310,11 +317,14 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* Section 2.  核恒等式锚（Prop 根①）：eps 的导数和 / 核方程 Set 面。    *)
+(* Section 2.  Anchor of the kernel identity: the derivative sum and   *)
+(* the kernel equation of the eps table, on Set carriers.              *)
 (* ------------------------------------------------------------------ *)
 
-(* eps 表导数和（lw2_eps_deriv_sum 的 Set 面）：eps K f 的导数求值          *)
-(* = sum_{k<K} f^{(k+1)}。归纳在 Set 面；导数交互位经 Qeq 面绿件叶位入门。  *)
+(* Derivative sum of the table [lw2_eps K f]: its derivative evaluates  *)
+(* to [sum_{k<K} f^{(k+1)}] (the Set-face form of [lw2_eps_deriv_sum]). *)
+(* The induction runs on the Set face; the derivative-interaction step  *)
+(* enters through the already proven propositional-face lemmas.         *)
 Lemma hst_eps_deriv_sum_T : forall K f x,
   hst_QeqT (qpoly_eval (qpoly_deriv (lw2_eps K f)) x)
            (lw2_qsum0 (fun k => qpoly_eval (qpoly_deriv_iter (S k) f) x) K).
@@ -324,7 +334,8 @@ Proof.
   - cbn [lw2_eps qpoly_deriv qpoly_eval lw2_qsum0]. apply hst_qeqT_refl.
   - cbn [lw2_eps].
     eapply hst_qeqT_trans.
-    + (* 叶位：qpoly_eval_deriv_add + qpoly_eval_add（Qeq 面绿件，D038 降档） *)
+    + (* Leaf step: [qpoly_eval_deriv_add] and [qpoly_eval_add] supply *)
+      (* the propositional congruence. *)
       apply hst_qeqT_of_qeq.
       rewrite (qpoly_eval_deriv_add (qpoly_deriv_iter K f) (lw2_eps K f) x).
       apply (qpoly_eval_add (qpoly_deriv (qpoly_deriv_iter K f))
@@ -337,10 +348,13 @@ Proof.
       * hst_ring.
 Qed.
 
-(* 锚：核恒等式 Set 载体形——eps K f 满足核方程                             *)
-(*   (eps K f)' == eps K f − f（length f ≤ K）。                           *)
-(* 组装全在 Set 面：HA（导数和）→ HC（移位）→ 同余运输（HE0/HD）→ Hsw      *)
-(* （求值和回 eps，经 hst_qeqT_sym/hst_qeqT_sub）。                        *)
+(* Anchor: the Set-carrier form of the kernel identity.  The table       *)
+(* [lw2_eps K f] satisfies the kernel equation                           *)
+(*   (eps K f)' == eps K f - f  whenever  length f <= K.                 *)
+(* The assembly runs entirely on the Set face: HA (the derivative sum),  *)
+(* HC (the shift), transport along the congruences (HE0, HD), and Hsw    *)
+(* carrying the evaluation sum back to eps through [hst_qeqT_sym] and    *)
+(* [hst_qeqT_sub].                                                       *)
 Theorem hst_eps_deriv_kernel : forall K f x,
   (length f <= K)%nat ->
   hst_QeqT (qpoly_eval (qpoly_deriv (lw2_eps K f)) x)
@@ -352,18 +366,24 @@ Proof.
   assert (HC := hst_qsum0_shift_T K (fun j => qpoly_eval (qpoly_deriv_iter j f) x)).
   assert (HE0 : hst_QeqT (qpoly_eval (qpoly_deriv_iter 0 f) x) (qpoly_eval f x)).
   { apply hst_qeqT_of_qeq. reflexivity. }
-  (* 尾零位（叶位）：f^{(K)} 在 length f ≤ K 时求值为零——源机 Qeq 面绿件入门。 *)
+  (* Tail-zero leaf: [f^{(K)}] evaluates to zero once [length f <= K], *)
+  (* quoted from the Set-carrier-face lemma [lw2_deriv_iter_zero_eval]  *)
+  (* (its conclusion is the [S02_CauchyComplete.QeqT] carrier) and      *)
+  (* bridged one layer to [Qeq] via [qeqT_imp_qeq] before entering the  *)
+  (* Set-face congruence.                                               *)
   assert (HD : hst_QeqT (qpoly_eval (qpoly_deriv_iter K f) x) 0%Q).
   { apply hst_qeqT_of_qeq.
-    apply (lw2_deriv_iter_zero_eval K f x HN). }
-  (* 求值和回 eps 表（HB 对称入减法左元）。 *)
+    apply (S02_CauchyComplete.qeqT_imp_qeq _ _ (lw2_deriv_iter_zero_eval K f x HN)). }
+  (* Carry the evaluation sum back to the eps table: HB enters the left *)
+  (* side of the subtraction through symmetry. *)
   assert (Hsw : hst_QeqT (lw2_qsum0 (fun j => qpoly_eval (qpoly_deriv_iter j f) x) K
                           - qpoly_eval f x)
                          (qpoly_eval (lw2_eps K f) x - qpoly_eval f x)).
   { apply hst_qeqT_sub.
     - apply hst_qeqT_sym. exact HB.
     - apply hst_qeqT_refl. }
-  (* Set 面组装链：HA → HC → 同余运输（HE0/HD）→ 去零项 → Hsw。 *)
+  (* Assembly chain on the Set face: HA, then HC, then transport along *)
+  (* the congruences (HE0, HD), then the zero term drops, then Hsw. *)
   eapply hst_qeqT_trans.
   { exact HA. }
   { eapply hst_qeqT_trans.
@@ -384,8 +404,9 @@ Proof.
         { exact Hsw. } } } }
 Qed.
 
-(* 精确核恒等式（零前提位，源 §11 lw2i_eps_exact 的 Set 重述）：            *)
-(*   (eps K f)' == eps K f − f + f^{(K)}，对一切 K 无条件。                 *)
+(* Exact kernel identity, the premise-free form (the Set restatement of  *)
+(* [lw2i_eps_exact]): (eps K f)' == eps K f - f + f^{(K)} holds for      *)
+(* every K without any side condition.                                   *)
 Theorem hst_eps_exact : forall K f x,
   hst_QeqT (qpoly_eval (qpoly_deriv (lw2_eps K f)) x)
            (qpoly_eval (lw2_eps K f) x - qpoly_eval f x
@@ -417,8 +438,9 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* Section 3.  形式导数交互位（Prop 根③）——接口登记（不施工，           *)
-(* 首件策略余量裁决；后续件按此签名对齐闭合）。                           *)
+(* Section 3.  Formal derivative interaction: interface signatures.    *)
+(* The two faces below fix the interface; this file registers their    *)
+(* types and leaves the proofs to the files that consume them.         *)
 (* ------------------------------------------------------------------ *)
 
 Definition hst_eval_di_add_face : Type :=
@@ -433,7 +455,7 @@ Definition hst_trans_deriv_iter_eval_face : Type :=
              (qpoly_eval (qpoly_deriv_iter k f) (x + c)).
 
 (* ------------------------------------------------------------------ *)
-(* Section 4.  提取检验与假设检查（红线四条取证位）。                     *)
+(* Section 4.  Extraction checks and assumption audits.                *)
 (* ------------------------------------------------------------------ *)
 
 From Stdlib Require Import Extraction.

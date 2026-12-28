@@ -1,40 +1,43 @@
-(* ============================================================ *)
-(* u5c_pr_lcm_absorb.v —— lcm(1..n) 的 p-adic 赋值特征面＋逐素幂环带吸收步 *)
-(* 模块名：u5c_pr_lcm_absorb                                      *)
-(* 数学使命：Hanson 1972 路线基建——lcm(1..n) 赋值特征与 L(2m) 分裂的逐素幂吸收步。 *)
-(*   主件 A（Set 面）：plw_v_lcm_upto_id——素 p 的 L(n) 赋值等于「不超过 n 的最大 p 幂指数」 *)
-(*     （plw_maxpow 爬攀机），即 Hanson 分解 L(n)=Π_{p≤n} p^{max{w:p^w≤n}} 的赋值特征面； *)
-(*     两侧皆一阶 nat 可计算，hl_id Set 面承载（abl_Pr_lcm_eq 指数位为自指形，本件升为显式形）。 *)
-(*     A'（Prop spec）：plw_pow_dvd_lcm_iff——p^w∣L(n) ⟺ p^w≤n（p 素，1≤n）。 *)
-(*   主件 B（逐素幂环带吸收步）：plw_annulus_pow_dvd——素幂 p^w 落于环带 (m,2m] ⟹ *)
-(*     p^w ∣ C(2m,m)·L(m)·p：w=1（素数位）由免 Legendre 的素环带计数闭合（p>m ⟹ p∤m!， *)
-(*     plm_gauss 吸收入二项式）；w≥2（素数幂位）由 p^{w-1}≤m 的幂预算吸收入 L(m)。 *)
-(*     此即 L(2m)∣C(2m,m)·L(m) 的逐素幂形式。B'（逐素点态形）：plw_lcm2m_v_le_carry—— *)
-(*     v_p(L(2m)) ≤ v_p(C(2m,m)·L(m)·p)。 *)
-(*   诚实边界：3^n（Hanson 档）本件未闭合——半程分裂链 L(n)∣C(n,⌊n/2⌋)·L(⌈n/2⌉) 配 C(2m,m)≤4^m *)
-(*     的链式上限为 4^n（Nagell 档），距 3^n 差 (4/3)^{n/2}，二项式链式容器不可达 3^n； *)
-(*     3^n 需全素幂 Kummer/Legendre 计数（v_p(C(2m,m)) 的 ⌊2m/p^j⌋−2⌊m/p^j⌋ 逐层结构）。 *)
-(*     升级方向：主件 B 的跨素合并（枚举表＋相异位互素合并）得 L(2m)∣C(2m,m)·L(m)，再接 Hanson ψ 分解。 *)
-(* 依赖清单：HansonLcm（hl_id/hl_le_t/hl_lcm_upto/hl_lcm_divide_all/hl_binom）＋Hanson3Pow *)
-(*   （h3_prod_from/h3_prod_divide/h3_prod_binom_fact）＋abl_Pr_core_01（pr_prime）＋ *)
-(*   abl_Pr_lcmdecomp_04（plm_v/plm_v_dvd/plm_v_max/plm_gauss/plm_prime_dvd_mul）＋纯 Stdlib（Arith.Arith/Lia）。 *)
-(* 构造性注记：Set 面承载——主件 A 为两 nat 闭式之 hl_id（Set 值等式归纳型）；plw_maxpow 为 *)
-(*   一阶 nat Fixpoint 可提取；Prop 面谓词仅推理脚手架；否定面全走 -> False 形（全件零否定记号书写，含证明内部）； *)
-(*   零公理零承认零经典逻辑；主定理收尾零 solver（lia 仅限支撑算术位）；数值定装走小实例 vm_compute。 *)
-(* 编译配方：source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/env.sh && unset COQLIB ROCQLIB && *)
-(*   ulimit -s 65532 && cd <池> && nice -19 rocq c -native-compiler no -q -Q . "" u5c_pr_lcm_absorb.v *)
-(*   （依赖件 vo 经 -Q 映射挂源根，只读引用） *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- Hanson lcm valuation faces with the per-prime-power annulus absorption step. *)
 
+(** * u5c_pr_lcm_absorb: p-adic valuations of lcm(1..n) and the annulus absorption step.
+
+    Mission.  Hanson route groundwork: the p-adic valuation characterization
+      of the lcm [L n = hl_lcm_upto n] and the per-prime-power absorption
+      step for the half splitting of [L (2 * m)]; Piece A carries
+      [plw_v_lcm_upto_id] with the pointwise spec [plw_pow_dvd_lcm_iff],
+      Piece B carries [plw_annulus_pow_dvd] and [plw_lcm2m_v_le_carry].
+
+    Dependencies.  Stdlib [Arith.Arith], [Arith.Factorial], [Lia];
+      requires [Hanson3Pow], [HansonLcm], [abl_Pr_core_01],
+      [abl_Pr_euclid_03], [abl_Pr_lcmdecomp_04], plus the [S01_BaseRing]
+      carrier names [Id], [id_refl], [NatLe], [NatLe_lift], [NatLe_drop],
+      [And] (the [pr_prime] premise face).
+
+    References.  This development, u5c_pr_lcm_absorb.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  Per-item carrier disclosure: [plw_maxpow] is a nat-valued
+      [Fixpoint] (Set face) and [plw_v_lcm_upto_id] is carried by the Set-level
+      [hl_id] of HansonLcm, so both extract with no [Obj.magic] and no erasure;
+      the remaining named statements (divisibility and valuation faces,
+      support lemmas, smoke equations) are Prop faces for reasoning only;
+      [Print Assumptions] reports all thirteen audited names [Closed under
+      the global context] and [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" u5c_pr_lcm_absorb.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import Arith.Arith Arith.Factorial Lia.
+Require Import S01_BaseRing (Id, id_refl, NatLe, NatLe_lift, NatLe_drop, And).
 Require Import HansonLcm.
 Require Import Hanson3Pow.
 Require Import abl_Pr_core_01.
 Require Import abl_Pr_lcmdecomp_04.
 
-(* ---- §0 零星元件 ---- *)
+(* ================= Section 0. Assorted lemmas ================= *)
 
-(* 幂单调整除：e ≤ f ⟹ p^e ∣ p^f（1 ≤ p） *)
+(* Powers divide along exponents: e <= f gives p ^ e divides p ^ f for 1 <= p. *)
 Lemma plw_pow_le_dvd : forall p e f : nat,
   1 <= p -> e <= f -> Nat.divide (p ^ e) (p ^ f).
 Proof.
@@ -42,7 +45,7 @@ Proof.
   rewrite <- Nat.pow_add_r. f_equal. lia.
 Qed.
 
-(* 乘积整除双乘：a∣b ⟹ c∣d ⟹ a·c∣b·d *)
+(* Divisibility is multiplicative in both factors: a divides b and c divides d give a * c divides b * d. *)
 Lemma plw_dvd_mul_mono : forall a b c d : nat,
   Nat.divide a b -> Nat.divide c d -> Nat.divide (a * c) (b * d).
 Proof.
@@ -50,12 +53,12 @@ Proof.
   rewrite Hq, Hr. ring.
 Qed.
 
-(* 乘法左消去（stdlib Nat.mul_cancel_l IFF 包装） *)
+(* Left cancellation for multiplication, packaged from the Stdlib iff [Nat.mul_cancel_l]. *)
 Lemma plw_mul_cancel_l : forall a x y : nat,
   a <> 0 -> a * x = a * y -> x = y.
 Proof. intros a x y Ha H. exact (proj1 (Nat.mul_cancel_l x y a Ha) H). Qed.
 
-(* 幂非零正座：1 ≤ p ⟹ 1 ≤ p^e *)
+(* Powers of a positive base stay positive: 1 <= p gives 1 <= p ^ e. *)
 Lemma plw_pow_pos : forall p e : nat,
   1 <= p -> 1 <= p ^ e.
 Proof.
@@ -66,8 +69,9 @@ Proof.
   lia.
 Qed.
 
-(* 幂严格单调（反向座）：e < f ⟹ p^e < p^f（2 ≤ p）——经
-   Nat.pow_le_mono_r 步进座闭合，免依赖 pow_lt_mono_r 签名 *)
+(* Strict monotonicity of powers: e < f gives p ^ e < p ^ f for 2 <= p, closed
+   by stepping through [Nat.pow_le_mono_r] rather than quoting the
+   [pow_lt_mono_r] signature. *)
 Lemma plw_pow_lt_mono : forall p e f : nat,
   2 <= p -> e < f -> p ^ e < p ^ f.
 Proof.
@@ -82,9 +86,10 @@ Proof.
   lia.
 Qed.
 
-(* ---- §1 赋值特征核：plm_v 的完整刻画 ---- *)
+(* ================= Section 1. Valuation characterization core for [plm_v] ================= *)
 
-(* 赋值上界肢：e ≤ plm_v p k ⟹ p^e ∣ k（由 plm_v_dvd 幂缩减） *)
+(* Upper arm: e <= plm_v p k gives p ^ e divides k, by trimming the exponent
+   in [plm_v_dvd]. *)
 Lemma plw_v_dvd_le : forall p k e : nat,
   1 <= p ->
   Nat.divide (p ^ plm_v p k) k -> e <= plm_v p k ->
@@ -96,8 +101,9 @@ Proof.
   - exact Hd.
 Qed.
 
-(* 赋值下界肢：p^e ∣ k ∧ 1 ≤ k ∧ 1 < p ⟹ e ≤ plm_v p k
-   （超界幂 p^{S v}∣p^e∣k 破 plm_v 最大性） *)
+(* Lower arm: p ^ e divides k with 1 <= k and 1 < p gives e <= plm_v p k,
+   since an overshooting power p ^ (S v) dividing k would break maximality
+   of [plm_v]. *)
 Lemma plw_v_le_dvd : forall p k e : nat,
   1 < p -> 1 <= k -> Nat.divide (p ^ e) k -> e <= plm_v p k.
 Proof.
@@ -111,7 +117,7 @@ Proof.
     + exact Hd.
 Qed.
 
-(* 赋值特征（⟺，1 ≤ k）：p^e ∣ k ⟺ e ≤ plm_v p k *)
+(* The full characterization for 1 <= k: p ^ e divides k iff e <= plm_v p k. *)
 Lemma plw_v_char : forall p k e : nat,
   1 < p -> 1 <= k ->
   Nat.divide (p ^ e) k <-> e <= plm_v p k.
@@ -124,8 +130,10 @@ Proof.
     + exact Hle.
 Qed.
 
-(* 素底赋值定点：plm_v p (p^e) = e（1 < p）
-   ≤ 肢：p^v∣p^e ⟹ p^v≤p^e ⟹ v≤e；≥ 肢：v<e ⟹ p^{S v}∣p^e 破最大性 *)
+(* Valuation fixed point on prime powers: plm_v p (p ^ e) = e for 1 < p.
+   The <= arm reads p ^ v dividing p ^ e as p ^ v <= p ^ e hence v <= e;
+   for the >= arm, v < e would let p ^ (S v) divide p ^ e and break
+   maximality. *)
 Lemma plw_pow_v_eq : forall p e : nat,
   1 < p -> plm_v p (p ^ e) = e.
 Proof.
@@ -149,9 +157,10 @@ Proof.
       apply (plw_pow_le_dvd p (S (plm_v p (p ^ e))) e); lia.
 Qed.
 
-(* ---- §2 乘积/gcd/lcm 赋值核（素底） ---- *)
+(* ================= Section 2. Valuation calculus for products, gcds and lcms over primes ================= *)
 
-(* 尾因子无素性：a = p^v·a' ∧ p^{S v}∤a ⟹ p∤a' *)
+(* The tail factor escapes p: a = p ^ v * a' with p ^ (S v) not dividing a
+   gives p not dividing a'. *)
 Lemma plw_tail_nop : forall p v a t : nat,
   1 < p -> a = p ^ v * t ->
   (Nat.divide (p ^ S v) a -> False) ->
@@ -162,18 +171,22 @@ Proof.
   rewrite Nat.pow_succ_r'. ring.
 Qed.
 
-(* 乘积赋值：plm_v p (a·b) = plm_v p a + plm_v p b（p 素，a,b≥1） *)
+(* Valuations add over products: plm_v p (a * b) = plm_v p a + plm_v p b
+   for p prime and a, b >= 1. *)
 Lemma plw_v_mul : forall p a b : nat,
   pr_prime p -> 1 <= a -> 1 <= b ->
   plm_v p (a * b) = plm_v p a + plm_v p b.
 Proof.
   intros p a b Hpp Ha Hb.
-  destruct Hpp as [Hp2 Hpd].
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
+  pose proof (snd Hpp) as Hpd.
   assert (Hp1 : 1 < p) by lia.
   assert (Hab : 1 <= a * b) by (apply (Nat.mul_le_mono 1 a 1 b); lia).
   apply Nat.le_antisymm.
-  - (* ≤：p^{v_ab}∣ab，剥 p^{va}·p^{vb} 后余部无 p，若 v_ab 超和则
-       p∣余部 经素分解破 a 或 b 的最大性 *)
+  - (* The <= direction: p ^ v_ab divides a * b; after peeling
+       p ^ va * p ^ vb the remainder carries no factor p, and an excess
+       v_ab would put p into that remainder, breaking maximality on a or
+       b through the primality split. *)
     assert (Hd : Nat.divide (p ^ plm_v p (a * b)) (a * b))
       by apply plm_v_dvd.
     destruct Hd as [q Hq].
@@ -191,14 +204,16 @@ Proof.
                 (plm_v p a + plm_v p b)) as [| Hlt].
     + lia.
     + exfalso.
-      (* p^{S(va+vb)} ∣ ab（v_ab ≥ S(va+vb) 传递） *)
+      (* p ^ (S (va + vb)) divides a * b, transferred from
+         v_ab >= S (va + vb). *)
       assert (Hdd : Nat.divide (p ^ S (plm_v p a + plm_v p b)) (a * b)).
       { apply (Nat.divide_trans (p ^ S (plm_v p a + plm_v p b))
                   (p ^ plm_v p (a * b)) (a * b)).
         - apply plw_pow_le_dvd; lia.
         - apply plm_v_dvd. }
       destruct Hdd as [u Hu].
-      (* 剥幂方程：p^{va+vb}·(a'·b') = p^{S(va+vb)}·u ⟹ 消去 ⟹ p∣a'·b' *)
+      (* Peeling equation: p ^ (va + vb) * (a' * b')
+         = p ^ (S (va + vb)) * u; cancelling leaves p dividing a' * b'. *)
       assert (Hab2 : a * b
                      = p ^ (plm_v p a + plm_v p b) * (a' * b')).
       { rewrite Ha' at 1. rewrite Hb' at 1. rewrite Nat.pow_add_r. ring. }
@@ -213,11 +228,12 @@ Proof.
         - exact Hq2. }
       assert (Hdv : Nat.divide p (a' * b')).
       { exists u. rewrite Hcancel. ring. }
-      destruct (plm_prime_dvd_mul p a' b' (conj Hp2 Hpd) Hdv)
+      destruct (plm_prime_dvd_mul p a' b' Hpp Hdv)
         as [Hda | Hdb].
       * exact (Hta Hda).
       * exact (Htb Hdb).
-  - (* ≥：p^{va}∣a, p^{vb}∣b ⟹ p^{va+vb}∣ab *)
+  - (* The >= direction: p ^ va divides a and p ^ vb divides b give
+       p ^ (va + vb) dividing a * b. *)
     apply (plw_v_le_dvd p (a * b) (plm_v p a + plm_v p b) Hp1 Hab).
     rewrite Nat.pow_add_r.
     apply (plw_dvd_mul_mono (p ^ plm_v p a) a (p ^ plm_v p b) b).
@@ -225,12 +241,14 @@ Proof.
     + apply plm_v_dvd.
 Qed.
 
-(* gcd 赋值：plm_v p (gcd a b) = min（p 素，a,b≥1） *)
+(* Valuation of the gcd: plm_v p (Nat.gcd a b) = min for p prime and
+   a, b >= 1. *)
 Lemma plw_v_gcd : forall p a b : nat,
   pr_prime p -> 1 <= a -> 1 <= b ->
   plm_v p (Nat.gcd a b) = Nat.min (plm_v p a) (plm_v p b).
 Proof.
-  intros p a b Hpp Ha Hb. destruct Hpp as [Hp2 Hpd].
+  intros p a b Hpp Ha Hb.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
   assert (Hp1 : 1 < p) by lia.
   assert (Hga : 1 <= Nat.gcd a b).
   { apply Nat.neq_0_lt_0. intro Hz.
@@ -263,7 +281,8 @@ Proof.
       * apply Nat.le_min_r.
 Qed.
 
-(* lcm·gcd = a·b（stdlib lcm 展开形 a·(b/gcd) 直算，含零边） *)
+(* lcm * gcd = a * b, computed directly on the Stdlib unfolding
+   lcm a b = a * (b / gcd a b), zero edges included. *)
 Lemma plw_lcm_gcd_mul : forall a b : nat,
   Nat.lcm a b * Nat.gcd a b = a * b.
 Proof.
@@ -288,7 +307,8 @@ Proof.
     rewrite <- Hb0. reflexivity.
 Qed.
 
-(* lcm 正性（1 ≤ a,b）：经 lcm·gcd = a·b 反证 *)
+(* Positivity of the lcm for 1 <= a and 1 <= b, by contradiction through
+   lcm * gcd = a * b. *)
 Lemma plw_lcm_pos_gen : forall a b : nat,
   1 <= a -> 1 <= b -> 1 <= Nat.lcm a b.
 Proof.
@@ -300,13 +320,16 @@ Proof.
   lia.
 Qed.
 
-(* lcm 赋值：plm_v p (lcm a b) = max（p 素，a,b≥1）
-   经 lcm·gcd=a·b 方程：v(lcm)+v(gcd)=v(a)+v(b)，gcd=min ⟹ lcm=max *)
+(* Valuation of the lcm: plm_v p (Nat.lcm a b) = max for p prime and
+   a, b >= 1.  The equation lcm * gcd = a * b gives
+   v(lcm) + v(gcd) = v(a) + v(b), and v(gcd) = min forces v(lcm) = max. *)
 Lemma plw_v_lcm : forall p a b : nat,
   pr_prime p -> 1 <= a -> 1 <= b ->
   plm_v p (Nat.lcm a b) = Nat.max (plm_v p a) (plm_v p b).
 Proof.
-  intros p a b Hpp Ha Hb. destruct Hpp as [Hp2 Hpd].
+  intros p a b Hpp Ha Hb.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
+  pose proof (snd Hpp) as Hpd.
   assert (Hp1 : 1 < p) by lia.
   assert (Hg1 : 1 <= Nat.gcd a b).
   { apply Nat.neq_0_lt_0. intro Hz.
@@ -316,17 +339,17 @@ Proof.
     by (apply plw_lcm_pos_gen; assumption).
   assert (Hvl : plm_v p (Nat.lcm a b) + plm_v p (Nat.gcd a b)
                 = plm_v p a + plm_v p b).
-  { rewrite <- (plw_v_mul p (Nat.lcm a b) (Nat.gcd a b) (conj Hp2 Hpd)
-                  Hl1 Hg1).
+  { rewrite <- (plw_v_mul p (Nat.lcm a b) (Nat.gcd a b) Hpp Hl1 Hg1).
     rewrite (plw_lcm_gcd_mul a b).
-    apply (plw_v_mul p a b (conj Hp2 Hpd) Ha Hb). }
-  rewrite (plw_v_gcd p a b (conj Hp2 Hpd) Ha Hb) in Hvl.
+    apply (plw_v_mul p a b Hpp Ha Hb). }
+  rewrite (plw_v_gcd p a b Hpp Ha Hb) in Hvl.
   lia.
 Qed.
 
-(* ---- §3 主件 A：L(n) 的 p-adic 赋值特征（Hanson 分解赋值面） ---- *)
+(* ================= Section 3. Piece A: the p-adic valuation characterization of L(n), the Hanson decomposition valuation face ================= *)
 
-(* lcm 折叠正性：1 ≤ L(n)（lcm=a·(b/g) 展开形归纳） *)
+(* Positivity of the folded lcm: 1 <= L n, by induction on the unfolding
+   lcm a b = a * (b / gcd a b). *)
 Lemma plw_lcm_pos : forall n : nat, 1 <= hl_lcm_upto n.
 Proof.
   induction n as [| n IH].
@@ -335,7 +358,8 @@ Proof.
     apply plw_lcm_pos_gen; [exact IH | lia].
 Qed.
 
-(* 折叠步赋值：v_p(L(S n)) = max(v_p(L n), v_p(S n))（p 素） *)
+(* Valuation of the folding step: v_p (L (S n)) = max (v_p (L n)) (v_p (S n))
+   for p prime. *)
 Lemma plw_v_lcm_upto_S : forall p n : nat,
   pr_prime p ->
   plm_v p (hl_lcm_upto (S n))
@@ -347,16 +371,20 @@ Proof.
   - lia.
 Qed.
 
-(* 【主件 A'】L 的整除特征：p^w ∣ L(n) ⟺ p^w ≤ n（p 素，1≤n）。
-   ⟸：hl_lcm_divide_all（p^w 本身是 1..n 成员）；⟹：归纳，步位
-   w ≤ max(v(L m), v(S m)) 分半——w≤v(L m) 回归纳，w≤v(S m) 直出。 *)
+(* Piece A', the divisibility characterization of L: p ^ w divides L n iff
+   p ^ w <= n, for p prime and 1 <= n.  The if arm is [hl_lcm_divide_all],
+   since p ^ w is itself a member of 1..n; the only-if arm goes by
+   induction, splitting at the step w <= max (v (L m)) (v (S m)):
+   w <= v (L m) returns to the induction premise, and w <= v (S m)
+   comes out directly. *)
 Lemma plw_pow_dvd_lcm_iff : forall p n w : nat,
   pr_prime p -> 1 <= n ->
   Nat.divide (p ^ w) (hl_lcm_upto n) <-> p ^ w <= n.
 Proof.
   intros p n. induction n as [| m IH]; intros w Hpp Hn.
   - exfalso. lia.
-  - destruct Hpp as [Hp2 Hpd].
+  - pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
+    pose proof (snd Hpp) as Hpd.
     assert (Hp1 : 1 < p) by lia.
     assert (Hpw : 1 <= p ^ w) by (apply plw_pow_pos; lia).
     split.
@@ -365,9 +393,9 @@ Proof.
                (plw_lcm_pos (S m))) in Hd.
       assert (Hdmax : w <= Nat.max (plm_v p (hl_lcm_upto m))
                         (plm_v p (S m))).
-      { rewrite <- (plw_v_lcm_upto_S p m (conj Hp2 Hpd)). exact Hd. }
+      { rewrite <- (plw_v_lcm_upto_S p m Hpp). exact Hd. }
       destruct (le_lt_dec w (plm_v p (hl_lcm_upto m))) as [Hc | Hc].
-      * (* w ≤ v(L m)：回归纳 *)
+      * (* w <= v (L m): back to the induction premise. *)
         assert (Hdm : Nat.divide (p ^ w) (hl_lcm_upto m))
           by (apply (plw_v_dvd_le p (hl_lcm_upto m) w);
               [lia | apply plm_v_dvd | exact Hc]).
@@ -375,9 +403,9 @@ Proof.
         -- simpl in Hdm.
            apply Nat.divide_1_r in Hdm.
            rewrite Hdm. lia.
-        -- pose proof (proj1 (IH w (conj Hp2 Hpd) ltac:(lia)) Hdm) as Hle.
+        -- pose proof (proj1 (IH w Hpp ltac:(lia)) Hdm) as Hle.
            lia.
-      * (* w ≤ v(S m)：p^w∣S m 直出 *)
+      * (* w <= v (S m): p ^ w divides S m directly. *)
         assert (Hds : Nat.divide (p ^ w) (S m))
           by (apply (plw_v_dvd_le p (S m) w);
               [lia | apply plm_v_dvd | lia]).
@@ -386,8 +414,9 @@ Proof.
       apply (hl_lcm_divide_all (S m) (p ^ w)); [exact Hpw | exact Hle].
 Qed.
 
-(* maxpow 爬攀机：不超过 n 的最大 p 幂指数（一阶 nat Fixpoint，
-   界 n 保险：p^w≤n ⟹ w≤n；结构与 plm_vmax 同型） *)
+(* The climbing machine: plw_maxpow p n is the largest exponent w with
+   p ^ w <= n, as a first-order nat [Fixpoint].  The bound n is safe
+   because p ^ w <= n forces w <= n; the shape mirrors [plm_vmax]. *)
 Fixpoint plw_maxpow (p n : nat) : nat :=
   match n with
   | 0 => 0
@@ -396,7 +425,7 @@ Fixpoint plw_maxpow (p n : nat) : nat :=
            else plw_maxpow p m
   end.
 
-(* maxpow 肢一：p^{maxpow p n} ≤ n 或 n=0 *)
+(* First arm of the climb: p ^ (plw_maxpow p n) <= n unless n = 0. *)
 Lemma plw_maxpow_dvd_upto : forall p n : nat,
   p ^ plw_maxpow p n <= n \/ n = 0.
 Proof.
@@ -418,7 +447,8 @@ Proof.
         rewrite Nat.pow_0_r. left. lia.
 Qed.
 
-(* maxpow 肢二：n < p^{S(maxpow p n)}（1<p，登攀不越顶） *)
+(* Second arm of the climb: n < p ^ (S (plw_maxpow p n)) for 1 < p, so the
+   climb never overshoots. *)
 Lemma plw_maxpow_ceil : forall p n : nat,
   1 < p -> n < p ^ S (plw_maxpow p n).
 Proof.
@@ -442,12 +472,16 @@ Proof.
     + apply Nat.leb_gt in Eb. exact Eb.
 Qed.
 
-(* 特征装配：v_p(L(n)) = maxpow p n（p 素）
-   n=0 双零直合；n≥1 经 iff 唯一性双 antisymm，幂严格单调两侧夹逼 *)
+(* Assembling the characterization: v_p (L n) = plw_maxpow p n for p prime.
+   At n = 0 both sides are zero; for n >= 1 the two antisymmetry arms
+   squeeze the values together through the iff uniqueness and the strict
+   monotonicity of powers. *)
 Lemma plw_v_lcm_upto : forall p n : nat,
   pr_prime p -> plm_v p (hl_lcm_upto n) = plw_maxpow p n.
 Proof.
-  intros p n Hpp. destruct Hpp as [Hp2 Hpd].
+  intros p n Hpp.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
+  pose proof (snd Hpp) as Hpd.
   assert (Hp1 : 1 < p) by lia.
   assert (Hpos : 1 <= hl_lcm_upto n) by apply plw_lcm_pos.
   destruct n as [| m].
@@ -473,13 +507,13 @@ Proof.
     pose proof (plw_maxpow_ceil p (S m) Hp1) as Hcl.
     assert (Hvd : p ^ plm_v p (hl_lcm_upto (S m)) <= S m).
     { apply (proj1 (plw_pow_dvd_lcm_iff p (S m)
-                    (plm_v p (hl_lcm_upto (S m))) (conj Hp2 Hpd) Hn)).
+                    (plm_v p (hl_lcm_upto (S m))) Hpp Hn)).
       apply plm_v_dvd. }
     assert (Hvc : p ^ S (plm_v p (hl_lcm_upto (S m))) <= S m -> False).
     { intro Hle2.
       apply (plm_v_max p (hl_lcm_upto (S m)) Hp1 Hpos).
       exact (proj2 (plw_pow_dvd_lcm_iff p (S m)
-              (S (plm_v p (hl_lcm_upto (S m)))) (conj Hp2 Hpd) Hn) Hle2). }
+              (S (plm_v p (hl_lcm_upto (S m)))) Hpp Hn) Hle2). }
     apply Nat.le_antisymm.
     + destruct (le_lt_dec (plm_v p (hl_lcm_upto (S m)))
                   (plw_maxpow p (S m))) as [Hle3 | Hgt].
@@ -499,9 +533,11 @@ Proof.
         apply Hvc. lia.
 Qed.
 
-(* 【主件 A·Set 面】L(n) 的 p-adic 赋值 = maxpow 的 hl_id 等式：
-   Hanson 分解 L(n)=Π_{p≤n} p^{max{w:p^w≤n}} 的赋值特征承载
-   （照 pr_lcm_eq_decomp 宿主口径，指数位升显式 maxpow 形） *)
+(* Piece A on the Set face: the p-adic valuation of L n equals
+   plw_maxpow p n, carried as an [hl_id] equation: the valuation face of
+   the Hanson decomposition L(n) = product over p <= n of
+   p ^ max {w : p ^ w <= n}, with the exponent slot lifted to the explicit
+   [plw_maxpow] form after the host statement [pr_lcm_eq_decomp]. *)
 Theorem plw_v_lcm_upto_id : forall p n : nat,
   pr_prime p -> hl_id (plm_v p (hl_lcm_upto n)) (plw_maxpow p n).
 Proof.
@@ -509,35 +545,44 @@ Proof.
   rewrite (plw_v_lcm_upto p n Hpp). apply hl_idrefl.
 Qed.
 
-(* ---- §4 主件 B：逐素幂环带吸收步 ---- *)
+(* ================= Section 4. Piece B: the per-prime-power annulus absorption step ================= *)
 
-(* 素数阶乘无整除：p 素 ∧ m < p ⟹ p∤fact m
-   （p∣阶乘则 p∣某因子 ≤ m < p，破素性；归纳步素分解双定向） *)
+(* A prime above m does not divide fact m: p prime and m < p give p not
+   dividing fact m, since p dividing the factorial would put p into some
+   factor <= m < p against primality; the induction step splits along the
+   product rule for prime divisors. *)
 Lemma plw_nodvd_fact : forall m p : nat,
   pr_prime p -> m < p -> (Nat.divide p (fact m) -> False).
 Proof.
-  intros m p Hpp. destruct Hpp as [Hp2 Hpd].
+  intros m p Hpp.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
   induction m as [| m IH]; intros Hlt Hd.
   - cbn [fact] in Hd. apply Nat.divide_1_r in Hd. lia.
   - cbn [fact] in Hd. rewrite Nat.mul_comm in Hd.
-    destruct (plm_prime_dvd_mul p (fact m) (S m)
-                (conj Hp2 Hpd) Hd) as [H1 | H2].
+    destruct (plm_prime_dvd_mul p (fact m) (S m) Hpp Hd) as [H1 | H2].
     + exact (IH ltac:(lia) H1).
     + assert (Hle : p <= S m)
         by (apply Nat.divide_pos_le; [lia | exact H2]).
       lia.
 Qed.
 
-(* 素数尾互素座：素 p ∧ p∤x ⟹ gcd p x = 1（gcd 三分定向） *)
+(* Coprimality from non-divisibility: p prime and p not dividing x give
+   Nat.gcd p x = 1, via the size trichotomy on the gcd. *)
 Lemma plw_gcd_1_of_nodvd : forall p x : nat,
   pr_prime p -> (Nat.divide p x -> False) -> Nat.gcd p x = 1.
 Proof.
-  intros p x [Hp2 Hpd] Hnd.
+  intros p x Hpp Hnd.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
+  pose proof (snd Hpp) as Hpd.
   destruct (Nat.eq_dec (Nat.gcd p x) 1) as [E1 | NE1].
   - exact E1.
   - exfalso.
     assert (Hgp : Nat.divide (Nat.gcd p x) p) by apply Nat.gcd_divide_l.
     assert (Hgm : Nat.divide (Nat.gcd p x) x) by apply Nat.gcd_divide_r.
+    assert (Hgp0 : 1 <= Nat.gcd p x).
+    { apply Nat.neq_0_lt_0. intro Hz.
+      rewrite Hz in Hgp.
+      apply Nat.divide_0_l in Hgp. lia. }
     assert (Hle : Nat.gcd p x <= p)
       by (apply Nat.divide_pos_le; [lia | exact Hgp]).
     remember (Nat.gcd p x) as g eqn:Eg.
@@ -553,13 +598,28 @@ Proof.
             - exfalso. apply NEg2. apply Nat.le_antisymm;
                 [rewrite <- Eg; exact Hle | rewrite <- Eg; exact Hge].
             - exact Hlt2. }
-          exact (Hpd (S (S g')) ltac:(lia) Hlt2 Hgp). }
+          assert (Hgf : Id (Nat.eqb (p mod (S (S g'))) 0) false)
+            by (apply (Hpd (S (S g')));
+                [apply NatLe_lift; lia | apply NatLe_lift; lia]).
+          assert (Hgfe : Nat.eqb (p mod (S (S g'))) 0 = false)
+            by (exact (match Hgf in (Id _ z)
+                       return (Nat.eqb (p mod (S (S g'))) 0 = z)
+                       with id_refl => eq_refl end)).
+          assert (Hg1 : 1 <= S (S g')) by lia.
+          pose proof (pr_dvd_mod0 (S (S g')) p Hg1 Hgp) as Hmod0.
+          assert (Hmode : p mod (S (S g')) = 0)
+            by (exact (match Hmod0 in (Id _ z)
+                       return (p mod (S (S g')) = z)
+                       with id_refl => eq_refl end)).
+          rewrite Hmode in Hgfe. simpl in Hgfe. discriminate. }
       rewrite Eg, Hg2 in Hgm. apply Hnd. exact Hgm.
 Qed.
 
-(* 素环带吸收（w=1 位）：m < p ≤ 2m 素 ⟹ p ∣ C(2m,m)。
-   免 Legendre：p 是 Π_{m+1}^{2m} 的字面因子（h3_prod_divide）且
-   p>m ⟹ p∤m!（plw_nodvd_fact），plm_gauss 吸收入二项式。 *)
+(* Annulus absorption at the prime slot w = 1: a prime m < p <= 2m divides
+   C(2m, m).  No Legendre counting is needed: p is a literal factor of the
+   product over m+1..2m by [h3_prod_divide], p > m gives p not dividing
+   fact m by [plw_nodvd_fact], and [plm_gauss] absorbs the coprime
+   factorial into the binomial. *)
 Lemma plw_annulus_prime_dvd_binom : forall m p : nat,
   pr_prime p -> m < p -> p <= 2 * m ->
   Nat.divide p (hl_binom (2 * m) m).
@@ -575,28 +635,32 @@ Proof.
   - rewrite Nat.mul_comm. exact Hprod.
 Qed.
 
-(* 【主件 B】逐素幂环带吸收步：素幂 p^w 落于 (m,2m] ⟹
-   p^w ∣ C(2m,m)·L(m)·p。
-   w=0：平凡；w=1：素环带位（plw_annulus_prime_dvd_binom）；
-   w≥2：p^{w-1} ≤ m（p^{w-1}·2 ≤ p^{w-1}·p = p^w ≤ 2m）⟹
-   p^{w-1}∣L(m)（hl_lcm_divide_all），配 p∣p 双乘并入。 *)
+(* Piece B, the per-prime-power annulus absorption step: a prime power
+   p ^ w in the annulus (m, 2m] divides C(2m, m) * L m * p.  The case
+   w = 0 is the unit; the case w = 1 is the prime slot of the annulus by
+   [plw_annulus_prime_dvd_binom]; for w >= 2 the budget p ^ (w-1) <= m,
+   from p ^ (w-1) * 2 <= p ^ (w-1) * p = p ^ w <= 2m, places p ^ (w-1)
+   into L m by [hl_lcm_divide_all], and the factor p divides p joins by
+   multiplicativity. *)
 Theorem plw_annulus_pow_dvd : forall p m w : nat,
   pr_prime p -> m < p ^ w -> p ^ w <= 2 * m ->
   Nat.divide (p ^ w) (hl_binom (2 * m) m * hl_lcm_upto m * p).
 Proof.
   intros p m w Hpp Hlt Hle.
-  destruct Hpp as [Hp2 Hpd].
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
+  pose proof (snd Hpp) as Hpd.
   assert (Hp1 : 1 < p) by lia.
   destruct w as [| w'].
   - rewrite Nat.pow_0_r. apply Nat.divide_1_l.
   - destruct w' as [| w''].
-    + (* w=1：素环带位 *)
+    + (* The case w = 1: the prime slot of the annulus. *)
       rewrite Nat.pow_1_r in Hlt, Hle.
       rewrite Nat.pow_1_r.
-      destruct (plw_annulus_prime_dvd_binom m p (conj Hp2 Hpd) Hlt Hle)
+      destruct (plw_annulus_prime_dvd_binom m p Hpp Hlt Hle)
         as [q Hq].
       exists (q * (hl_lcm_upto m * p)). rewrite Hq. ring.
-    + (* w≥2：p^{S w''} 预算吸收入 L(m)，p∣p 双乘 *)
+    + (* The case w >= 2: the budget p ^ (S w'') absorbs into L m, with
+         the factor p dividing p joined alongside. *)
       assert (Heq : p ^ S (S w'') = p ^ S w'' * p)
         by (rewrite Nat.pow_succ_r'; ring).
       rewrite Heq in Hle. rewrite Heq.
@@ -615,7 +679,8 @@ Proof.
       * exists (hl_binom (2 * m) m). ring.
 Qed.
 
-(* 二项式系数正性：k ≤ n ⟹ 1 ≤ C(n,k)（折叠递归归纳） *)
+(* Positivity of binomial coefficients: k <= n gives 1 <= C(n, k), by
+   induction along the folding recursion. *)
 Lemma plw_binom_pos : forall n k : nat,
   k <= n -> 1 <= hl_binom n k.
 Proof.
@@ -628,18 +693,20 @@ Proof.
       lia.
 Qed.
 
-(* Hanson 半程步的逐素点态形（主件 A' 与主件 B 的直接装配收窄档）：
-   对每个素数 p，L(2m) 的 p-赋值不超过 C(2m,m)·L(m)·p 的 p-赋值，
-   即逐素点态意义下的 L(2m)∣C(2m,m)·L(m)·p（p-adic 路线可闭的准确
-   上界档）。全局跨素合并为单一 divide 形需相异素幂两两互素的合并
-   机制，仍为登记缺口（另案）。 *)
+(* The pointwise per-prime form of the Hanson half step, assembled directly
+   from piece A' and piece B: for each prime p the p-valuation of L(2m)
+   does not exceed the p-valuation of C(2m, m) * L m * p, the exact
+   pointwise upper bound reachable on the p-adic route.  Merging across
+   distinct primes into a single divisibility statement would need
+   pairwise coprimality of distinct prime powers and is left open here. *)
 Theorem plw_lcm2m_v_le_carry : forall p m : nat,
   pr_prime p -> 1 <= m ->
   plm_v p (hl_lcm_upto (2 * m))
   <= plm_v p (hl_binom (2 * m) m * hl_lcm_upto m * p).
 Proof.
   intros p m Hpp Hm.
-  destruct Hpp as [Hp2 Hpd].
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
+  pose proof (snd Hpp) as Hpd.
   assert (Hp1 : 1 < p) by lia.
   assert (Hm2 : 1 <= 2 * m) by lia.
   assert (HL : 1 <= hl_lcm_upto m) by apply plw_lcm_pos.
@@ -656,15 +723,15 @@ Proof.
   assert (Hd2 : Nat.divide (p ^ plm_v p (hl_lcm_upto (2 * m)))
                   (hl_lcm_upto (2 * m))) by apply plm_v_dvd.
   pose proof (proj1 (plw_pow_dvd_lcm_iff p (2 * m)
-              (plm_v p (hl_lcm_upto (2 * m))) (conj Hp2 Hpd) Hm2)
+              (plm_v p (hl_lcm_upto (2 * m))) Hpp Hm2)
               Hd2) as Hle2.
   destruct (le_lt_dec (p ^ plm_v p (hl_lcm_upto (2 * m))) m)
     as [Hcase | Hcase].
-  - (* p^{v} ≤ m：预算吸收入 L(m) *)
+  - (* p ^ v <= m: the budget absorbs into L m. *)
     assert (HdmL : Nat.divide (p ^ plm_v p (hl_lcm_upto (2 * m)))
                     (hl_lcm_upto m)).
     { apply (proj2 (plw_pow_dvd_lcm_iff p m
-              (plm_v p (hl_lcm_upto (2 * m))) (conj Hp2 Hpd) Hm)).
+              (plm_v p (hl_lcm_upto (2 * m))) Hpp Hm)).
       exact Hcase. }
     apply (plw_v_le_dvd p
             (hl_binom (2 * m) m * hl_lcm_upto m * p));
@@ -674,16 +741,15 @@ Proof.
               (hl_binom (2 * m) m * hl_lcm_upto m * p)).
     + exact HdmL.
     + exact HdL.
-  - (* m < p^{v} ≤ 2m：环带吸收（主件 B） *)
+  - (* m < p ^ v <= 2m: annulus absorption, piece B. *)
     apply (plw_v_le_dvd p
             (hl_binom (2 * m) m * hl_lcm_upto m * p));
       [lia | exact Hpos |].
     exact (plw_annulus_pow_dvd p m (plm_v p (hl_lcm_upto (2 * m)))
-             (conj Hp2 Hpd) Hcase Hle2).
+             Hpp Hcase Hle2).
 Qed.
 
-(* ---- §5 数值定装烟测（maxpow 爬攀小实例 vm_compute 零公设；
-   plm_v 大实例耗时长，禁用作定装路径） ---- *)
+(* ================= Section 5. Closed numeric instances (small [plw_maxpow] cases by [vm_compute] with no postulates; large [plm_v] cases are slow and stay off the certification path) ================= *)
 
 Lemma plw_maxpow_smoke_2_6 : plw_maxpow 2 6 = 2.
 Proof. vm_compute. reflexivity. Qed.
@@ -697,12 +763,13 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma plw_maxpow_smoke_2_1 : plw_maxpow 2 1 = 0.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 环带实例：p=3,m=2：3 ∈ (2,4]，3 ∣ C(4,2)·L(2)·3 = 6·2·3 *)
+(* Annulus instance: p = 3, m = 2, so 3 lies in (2, 4] and 3 divides
+   C(4, 2) * L 2 * 3 = 6 * 2 * 3. *)
 Lemma plw_annulus_smoke_3_2 :
   Nat.eqb ((hl_binom (2 * 2) 2 * hl_lcm_upto 2 * 3) mod 3) 0 = true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §6 公理审计（Print Assumptions 取证面） ---- *)
+(* ================= Section 6. Closedness audit (the [Print Assumptions] evidence face) ================= *)
 
 Print Assumptions plw_v_char.
 Print Assumptions plw_pow_v_eq.
@@ -718,7 +785,7 @@ Print Assumptions plw_binom_pos.
 Print Assumptions plw_lcm2m_v_le_carry.
 Print Assumptions plw_maxpow_smoke_2_6.
 
-(* ---- §7 提取检查（Separate Extraction：可执行核 plw_maxpow 直提） ---- *)
+(* ================= Section 7. Extraction check ([Separate Extraction] of the executable core [plw_maxpow]) ================= *)
 
 From Stdlib Require Import Extraction.
 Separate Extraction plw_maxpow.

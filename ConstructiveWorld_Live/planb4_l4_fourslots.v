@@ -1,78 +1,31 @@
 (* ========================================================================= *)
-(* ConstructiveWorld-Main - unif L4 piece: the four-slot interface form.     *)
-(*                                                                           *)
-(* Mission      : W-L3 slot-landing ticket (route volume, section on the     *)
-(*                four-slot ladder).  The six-premise interface of           *)
-(*                piu1932_uncond_zz converges here: limbs Hp and Htri are    *)
-(*                CLOSED in the tree (l2_dv_hp / l2_dv_htri, born proofs    *)
-(*                in planb3_g1_g2_design re-exported by planb4_l2_dv_cast),  *)
-(*                so the four-slot twin consumes them from the pool and      *)
-(*                keeps the four remaining premises as explicitly named      *)
-(*                slot faces.  The four slot faces are born Set-typed        *)
-(*                statements in the verbatim consumption shapes of           *)
-(*                piu1932_uncond_zz at the cast carrier dv := l2_dv; none    *)
-(*                of them is claimed here.  The six-premise original is      *)
-(*                kept untouched as the signature-stability twin target      *)
-(*                (the piu1932_uncond_zz_rateloaded precedent, kept in the   *)
-(*                same file).                                                *)
-(*                Slot ledger (supply-line mapping per the route volume,     *)
-(*                R8 rows; final refinement belongs to the SL12 joint        *)
-(*                survey, per the no-pricing-before-survey law):             *)
-(*                  planb4_l4_hcoef_slot <- SL1 (ln L_n bound;               *)
-(*                    Chebyshev-Sylvester certificate scheme; Gantumur       *)
-(*                    arXiv:2512.02466 constants pending full-text) and      *)
-(*                    SL3 (coefficient-sum N2c chain; see the Hcoef@17      *)
-(*                    registration planb3_g1_g2_design.v:170-180);          *)
-(*                  planb4_l4_hesc_slot  <- SL4 (Delta_n <> 0 witness        *)
-(*                    newness feeding the escape construction; the          *)
-(*                    n = 1..3 machine-false note in u5_carrier_align is     *)
-(*                    the recorded depth warning; the SL4 survey verdict    *)
-(*                    (breakthrough; see the survey volume pointer in the   *)
-(*                    desk receipt ledger) and the table-domain anchors     *)
-(*                    land in planb4_sl4_delta_anchor.v -                   *)
-(*                    D-SL4-1/D-SL4-2);                                     *)
-(*                  planb4_l4_hcage_slot <- SL2 (the |I_n| measure bound;    *)
-(*                    polygonal-contour or real-integral recast);           *)
-(*                  planb4_l4_hexit_slot <- the L6 ledger exit debt          *)
-(*                    (ZZ2020 dual-pairing general anchor or carrier         *)
-(*                    rebinding; planb3_g1_g2_design.v:132-137); the        *)
-(*                    orientation is the consumption-verbatim form,         *)
-(*                    l2_dv (-a) b (the l3 exit slot face stores the         *)
-(*                    carrier-symmetric form l2_dv b (-a); the carrier is   *)
-(*                    the absolute value of a sum, so the two faces agree   *)
-(*                    pointwise - a bridge lemma belongs to the supply       *)
-(*                    ticket, not to this file).                            *)
-(*                Interface-change ledger: this file only ADDS a twin and    *)
-(*                born faces; the certified six-premise signature, the       *)
-(*                gate8 vacuity-sentinel probes, and every existing          *)
-(*                consumer are untouched, so the non-emptiness evidence      *)
-(*                chain is preserved by construction.                       *)
-(* Dependencies : S01_BaseRing (NatLe); S02_CauchyComplete;                 *)
-(*                piu_mu_criterion; LW0MLicBridge; piu_zz_constants;         *)
-(*                piu_zz_e_carrier (the ec_sigma/tau/kappa names);           *)
-(*                piu_zz_bridge_real (piu_zz_C0); piu1932_uncond_zz (the     *)
-(*                six-premise original); planb4_l2_dv_cast (the cast         *)
-(*                carrier and the two closed limbs); tlw1448_rebase;         *)
-(*                tlw1448_transfer (tlw1448_ck);                             *)
-(*                tlw1703_unif_tight_instantiation; LW1PiMeasure.            *)
-(* References   : piu1932_uncond_zz.v:62-108 (the six-premise form and the   *)
-(*                four-slot direct-supply pattern); planb4_l2_dv_cast.v      *)
-(*                (the cast carrier, closed limbs, exit face);               *)
-(*                planb4_l3_limbs_discharge.v (the limbs envelope precedent  *)
-(*                and the exit slot wall registration);                      *)
-(*                planb3_g1_g2_design.v:122-180 (the G2 debts and the        *)
-(*                Hcoef@17 registration); the route volume (the four-slot    *)
-(*                ladder and the R8 slot rows).                              *)
-(* Constructivity: every new statement is Set-carried (piu_mu_QleT,          *)
-(*                piu_mu_ZleT, piu_mu_and2, piu_mu_and3, sigT, QleT');       *)
-(*                the twin proof body is a single application composing      *)
-(*                the closed limbs with the four slots; postulate-free;      *)
-(*                no Parameter, no Conjecture, no Abort anywhere.            *)
-(* Build        : coqc -q -native-compiler no -Q <Live> ""                   *)
-(*                planb4_l4_fourslots.v (Rocq 9.3.0, E952 script form).      *)
+(* ConstructiveWorld - unif L4 piece: the four-slot interface form.          *)
+(* Mission. The six-premise interface of piu1932_uncond_zz converges here:   *)
+(* limbs Hp/Htri are closed born proofs (l2_dv_hp / l2_dv_htri, re-exported  *)
+(* by planb4_l2_dv_cast); the twin keeps the four slots as born Set-typed    *)
+(* faces, verbatim piu1932_uncond_zz shapes at dv := l2_dv; none claimed.    *)
+(* Slot 3 exits via the piu_zz_bridge_rateslot adapter (piu_zz_bridge_       *)
+(* full_v2 face) inside piu1932_uncond_zz; the bare Hmu gate is not used.    *)
+(* J8 vs Main: (1) kernel unit tlw1448_ck reads as wrapped adapter           *)
+(* piu1932_ck_of_q (precedent piu1932_uncond_zz); (2) the Set chain          *)
+(* carries the mirrored Htri/Hexit faces dv (Z.of_nat q) (- p) / dv b        *)
+(* (- a) (piu_zz_e_carrier EC), reverse of the Main slot faces; the twin     *)
+(* bridges at the symmetric carrier l2_dv = |x + y| via born lemmas          *)
+(* planb4_l4_dv_comm / htri_mirror / hexit_mirror.  Dependencies.            *)
+(* S01_BaseRing; S02_CauchyComplete; piu_mu_criterion; LW0MLicBridge;        *)
+(* piu_zz_constants; piu_zz_e_carrier; piu_zz_bridge_real;                   *)
+(* planb3_g1_g2_design; piu1932_tight_bound_instantiated (piu1932_ck_of_q);  *)
+(* piu1932_uncond_zz; planb4_l2_dv_cast; tlw1448_rebase/transfer;            *)
+(* tlw1703_unif_tight_instantiation; LW1PiMeasure; Stdlib Lia (auxiliary     *)
+(* Z algebra slot only).  References. piu1932_uncond_zz.v:55-104;            *)
+(* piu_zz_e_carrier.v EC; the route volume.                                  *)
+(* Constructivity. Set-carried faces; byte-conserved with Main modulo        *)
+(* the two J8 rewrites; postulate-free; twin one application, Defined.       *)
+(* Build. coqc -q -native-compiler no -Q <Live> "" planb4_l4_fourslots.v     *)
 (* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith.
+From Stdlib Require Import Lia.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import piu_mu_criterion.
@@ -80,6 +33,8 @@ Require Import LW0MLicBridge.
 Require Import piu_zz_constants.
 Require Import piu_zz_e_carrier.
 Require Import piu_zz_bridge_real.
+Require Import planb3_g1_g2_design.
+Require Import piu1932_tight_bound_instantiated.
 Require Import piu1932_uncond_zz.
 Require Import planb4_l2_dv_cast.
 Require Import tlw1448_rebase.
@@ -129,6 +84,51 @@ Definition planb4_l4_hexit_slot : Set :=
         (Qabs (inject_Z b * lw0m_xL k - inject_Z a))).
 
 (* ================================================================== *)
+(* Section 1b. J8 mirror bridges: the Set six-premise chain consumes  *)
+(*             the mirrored orientation; the carrier l2_dv = |a + b|  *)
+(*             (Qabs of a sum) is symmetric, so the two faces agree   *)
+(*             pointwise and the bridges are born constructions.      *)
+(* ================================================================== *)
+
+(* The carrier swap: l2_dv x y = |x + y| = |y + x| = l2_dv y x.       *)
+Lemma planb4_l4_dv_comm : forall a b : Z, QeqT (l2_dv a b) (l2_dv b a).
+Proof.
+  intros a b. apply qeq_imp_qeqT.
+  unfold l2_dv, planb3_dv, inject_Z, Qplus, Qabs, Qeq. cbn.
+  f_equal; f_equal; lia.
+Defined.
+
+(* The triangle limb in the Set-chain orientation dv (Z.of_nat q)     *)
+(* (- p): the born limb l2_dv_htri carries dv (- p) (Z.of_nat q);     *)
+(* swap by the carrier symmetry.                                      *)
+Lemma planb4_l4_htri_mirror : forall (a b p : Z) (q : nat), (1 <= q)%nat ->
+  piu_mu_QleT (inject_Z (Z.abs (a * Z.of_nat q + b * p)))
+    ((inject_Z (Z.of_nat q) * l2_dv a b
+      + inject_Z (Z.abs b) * l2_dv (Z.of_nat q) (- p))%Q).
+Proof.
+  intros a b p q Hq.
+  destruct (l2_dv_htri a b p q Hq) as [Hle].
+  apply piu_mu_QleT_i.
+  rewrite (qeqT_imp_qeq _ _ (planb4_l4_dv_comm (Z.of_nat q) (- p)%Z)).
+  exact Hle.
+Defined.
+
+(* The exit limb in the Set-chain orientation dv b (- a): the slot    *)
+(* face carries l2_dv (- a) b; swap by the carrier symmetry.          *)
+Lemma planb4_l4_hexit_mirror :
+  planb4_l4_hexit_slot ->
+  forall (a b : Z), (1 <= b)%Z ->
+    sigT (fun K : nat => forall k : nat, (K <= k)%nat ->
+      S02_CauchyComplete.QleT' (l2_dv b (- a)%Z)
+        (Qabs (inject_Z b * lw0m_xL k - inject_Z a))).
+Proof.
+  intros Hexit a b Hb. destruct (Hexit a b Hb) as [K HK].
+  exists K. intros k Hk. apply Qle_to_QleT'.
+  rewrite <- (qeqT_imp_qeq _ _ (planb4_l4_dv_comm (- a)%Z b)).
+  exact (QleT'_to_Qle _ _ (HK k Hk)).
+Defined.
+
+(* ================================================================== *)
 (* Section 2. The four-slot twin (signature convergence 6 -> 4):      *)
 (*            the closed limbs come from the pool, the four slots     *)
 (*            remain the explicit honest interface.  The proof body   *)
@@ -142,13 +142,13 @@ Theorem piu1932_uncond_zz_fourslots :
   planb4_l4_hcage_slot A B ->
   planb4_l4_hexit_slot ->
   forall q : Q,
-    NatLe (tlw1448_nsep_rebase tlw1448_ck q)
+    NatLe (tlw1448_nsep_rebase piu1932_ck_of_q q)
           (Datatypes.S (tlw1703_unif_bpow_c piu_zz_C0 8 (lw1m_height q))).
 Proof.
   intros A B Hcoef Hesc Hcage Hexit q.
-  exact (piu1932_uncond_zz A B l2_dv l2_dv_hp l2_dv_htri
-           Hcoef Hesc Hcage Hexit q).
-Qed.
+  exact (piu1932_uncond_zz A B l2_dv l2_dv_hp planb4_l4_htri_mirror
+           Hcoef Hesc Hcage (planb4_l4_hexit_mirror Hexit) q).
+Defined.
 
 (* ================================================================== *)
 (* Section 3. Assumption audit (per-statement, tail).                 *)
@@ -159,3 +159,6 @@ Print Assumptions planb4_l4_hesc_slot.
 Print Assumptions planb4_l4_hcage_slot.
 Print Assumptions planb4_l4_hexit_slot.
 Print Assumptions piu1932_uncond_zz_fourslots.
+Print Assumptions planb4_l4_dv_comm.
+Print Assumptions planb4_l4_htri_mirror.
+Print Assumptions planb4_l4_hexit_mirror.

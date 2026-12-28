@@ -1,20 +1,24 @@
 (* ================================================================== *)
-(* ucreal_eq_creal_to_real.v —— 使命：本件形式化标准库 CReal 相等     *)
-(*       到库实数相等的转移，即 CRealEq (ucreal_of_real X)             *)
-(*       (ucreal_of_real Y) -> real_eq X Y。                           *)
-(*                                                                    *)
-(* 依赖：标准库 QArith、Qpower、Qabs、ZArith、Lia、Lqa、QExtra、      *)
-(*       ConstructiveCauchyReals；库内 ucreal_bridge、S01_BaseRing、   *)
-(*       S02_CauchyComplete。                                         *)
-(* 对标：Stdlib.Reals.Cauchy.ConstructiveCauchyReals（CRealEq_diff）。 *)
-(* 构造性注记：语句面 Set/Type 承载——辅助件结论以 sigT 与 QltT 承载，  *)
-(*       主定理结论 real_eq 系 Set 层 sigT 尾差形；深度见证由标准库    *)
-(*       阿基米德引理 QarchimedeanLowExp2_Z 供给，尾项界由 cauchy 的   *)
-(*       sigT 见证供给；Prop 否定形前提 CRealEq 仅经 CRealEq_diff     *)
-(*       正向使用为逐点量化界（证明体内构造性 Prop 推导），全程零公理、 *)
-(*       零承认、零经典逻辑、不引入排中律。                           *)
-(* 编译配方：coqc -native-compiler no -q -Q world ""                  *)
-(*       world\ucreal_eq_creal_to_real.v（cpu_guard 包裹）。          *)
+(* ucreal_eq_creal_to_real.v                                          *)
+(* Mission. Transport stdlib CReal equality (CRealEq, Prop face owned *)
+(*   by the stdlib definition itself) to library real equality        *)
+(*   real_eq: if the ucreal_of_real images of X and Y are CRealEq     *)
+(*   equal, then the pointwise tails of X and Y are eventually below  *)
+(*   every positive eps. Mirror piece: ucreal_eq_real_to_creal.       *)
+(* Dependencies. Stdlib QArith Qpower Qabs ZArith Lia Lqa QExtra      *)
+(*   ConstructiveCauchyReals; tree S01_BaseRing S02_CauchyComplete    *)
+(*   ucreal_bridge.                                                   *)
+(* References. Stdlib.Reals.Cauchy.ConstructiveCauchyReals            *)
+(*   (CRealEq_diff, QarchimedeanLowExp2_Z).                           *)
+(* Constructivity. Conclusions carried on Set faces (QltT/sigT/NatLe/ *)
+(*   real_eq). The premise CRealEq is the stdlib Prop equality, kept  *)
+(*   verbatim (statement-face conservation, no J8 rewrite declared);  *)
+(*   it is consumed only positively via CRealEq_diff as a pointwise   *)
+(*   quantified bound inside the proof body, never to build data      *)
+(*   from Prop. Zero axioms, zero admits, zero classical logic, no    *)
+(*   excluded middle.                                                 *)
+(* Build. cpu_guard wrapped: rocq c -native-compiler no -q -Q . ""    *)
+(*   ucreal_eq_creal_to_real.v                                        *)
 (* ================================================================== *)
 
 From Stdlib Require Import QArith.
@@ -29,13 +33,14 @@ Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import ucreal_bridge.
 
-(* ================= §1 负指数二之幂的深度见证 ================= *)
+(* ================= Section 1. Depth witness of negative powers of two ================= *)
 
-(** 深度见证：对任意正有理数 [e]，存在自然数 [K] 使 [2 ^ (- K)] 小于
-    [e]，结论以 sigT 与 QltT 承载。证明策略：由标准库阿基米德引理
-    [QarchimedeanLowExp2_Z] 取指数 [z]，深度取
-    [Z.to_nat (Z.max (- z) 0)]，再由幂函数单调性 [ucreal_pow2_le_mono]
-    对齐两侧指数。 *)
+(** Depth witness: for every positive rational [e], there is a natural
+    [K] with [2 ^ (- K)] below [e], conclusion carried by sigT and
+    QltT. Strategy: take the exponent [z] from the stdlib Archimedean
+    lemma [QarchimedeanLowExp2_Z], take the depth as
+    [Z.to_nat (Z.max (- z) 0)], and align the two exponents by the
+    power monotonicity [ucreal_pow2_le_mono]. *)
 
 Lemma ucreal_eq_depth_down :
   forall e : Q, QltT 0 e ->
@@ -52,17 +57,20 @@ Proof.
   apply Qlt_to_QltT. lra.
 Qed.
 
-(* ================= §2 尾差界与等式转移主定理 ================= *)
+(* ================= Section 2. Tail bound and the equality transport theorem ================= *)
 
-(** 逐 eps 尾差见证：设转换 [ucreal_of_real] 下 [X] 与 [Y] 的像满足
-    [CRealEq]，则对任意正有理数 [eps] 存在尾界指标 [N]，使 [N] 之后
-    同指标尾差绝对值小于 [eps]，结论以 sigT 与 QltT 承载。证明策略：
-    取公共深度 [K] 为柯西模量与深度见证阈值的最大值，转换在指标
-    [- K] 处的取样位置 [mx = ucreal_mod ux cx K] 与
-    [my = ucreal_mod uy cy K] 兼作柯西公共深点；对任意
-    [n >= max mx my]，三角不等式给出尾差
-    [< eps/4 + 2 * 2 ^ (- K) + eps/4 < eps]；其中 [- K] 处的逐点绝对
-    值界由 [CRealEq_diff] 的正向在证明体内直接实例化。 *)
+(** Per-eps tail witness: if the images of [X] and [Y] under the
+    conversion [ucreal_of_real] satisfy [CRealEq], then for every
+    positive rational [eps] there is a tail index [N] such that beyond
+    [N] the same-index tail difference is below [eps], conclusion
+    carried by sigT and QltT. Strategy: take the common depth [K] as
+    the maximum of the Cauchy moduli and the depth-witness threshold;
+    the samples of the conversion at index [- K], [mx = ucreal_mod ux
+    cx K] and [my = ucreal_mod uy cy K], double as common Cauchy deep
+    points; for any [n >= max mx my] the triangle inequality gives the
+    tail difference [< eps/4 + 2 * 2 ^ (- K) + eps/4 < eps]; the
+    pointwise absolute bound at index [- K] comes from instantiating
+    [CRealEq_diff] positively inside the proof body. *)
 
 Lemma ucreal_eq_tail_eps :
   forall X Y : Real,
@@ -131,9 +139,10 @@ Proof.
   split; lra.
 Qed.
 
-(** 主定理：标准库 [CReal] 相等 [CRealEq] 经转换映射 [ucreal_of_real]
-    转移为库实数相等 [real_eq]，由逐 eps 尾差见证
-    [ucreal_eq_tail_eps] 按定义组装。 *)
+(** Main theorem: the stdlib [CReal] equality [CRealEq] transports
+    through the conversion map [ucreal_of_real] to the library real
+    equality [real_eq], assembled from the per-eps tail witness
+    [ucreal_eq_tail_eps] by definition. *)
 
 Theorem ucreal_eq_creal_to_real :
   forall X Y : Real,
@@ -143,7 +152,7 @@ Proof.
   exact (ucreal_eq_tail_eps X Y Hceq eps Hpos).
 Qed.
 
-(* ================= §3 审计与提取语句 ================= *)
+(* ================= Section 3. Audit and extraction statements ================= *)
 
 Print Assumptions ucreal_eq_depth_down.
 Print Assumptions ucreal_eq_tail_eps.

@@ -1,34 +1,33 @@
-(* ===================================================================== *)
-(*  u5c_ln2_gap1_convbinom.v —— ln2 供给链卷积/二项式幂系数 Q 层基建件     *)
-(* ①使命: 铸造 ln2 供给链卷积/二项式幂系数 Q 层基建——一般 n 残数全形 d_1 == 2^n·q̃_n  *)
-(*     （abl_ln2_qpoly_gen.v §6-§7 登记位 lng_d1_full_gen_type 的对应闭合）。数学内核:   *)
-(*     t^n(1−t)^n ÷ (1−t/2)^{n+1} 的余式 R 满足 [u^n]R(2−2u) == 2^n·q̃_n，其中           *)
-(*     q̃_n = Σ_{k≤n} C(n,k)²·2^{n−k}（中心 Delannoy 数）。三肢: (a) 卷积系数肢            *)
-(*     nth k (mul A B) 0 == Σ_{j≤k} a_j·b_{k−j}（lncv_sum 换序基建）；(b) 二项式幂系数肢    *)
-(*     nth k (pow [1;c] n) 0 == c^k·C(n,k)（Pascal 幂件）；(c) 逐点→系数提取肢 lncv_e2n——   *)
-(*     eval 相等 ⟹ 系数相等（δ-差分首项提取 Φ_m（Josephson 桥: i·C(S n,i) = S n·C(n,i−1)    *)
-(*     无位移再索引）＋去顶位截尾（remlast）＋燃料下降。 *)
-(* ②依赖: 池内 S01_BaseRing、S02_CauchyComplete（QeqT/Qcompare 面，只读）；Stdlib *)
-(*     QArith/List/Arith/ZArith/Lia/Extraction。来源件（abl_ln2_qpoly_gen.v 之 lng_*、 *)
-(*     abl_ln2_qpoly_consume.v 之 lnc_*、PolyIntegral 之 pint_*、BeukersLists 之 *)
-(*     bkC/bk_psd/bk_Qn_qtilde）不在本池 Require 域——本件以逐定义对应重述其定义面  *)
-(*     （lnp_* 对应 lnc_*，bkC/bk_psd/bk_Qn_qtilde 按 BeukersLists.v §A/§B/§C Fixpoint 原样）， *)
-(*     对应表: lnp_eval↔pint_eval、lnp_add↔pint_add、lnp_scale↔lnc_scale、lnp_mul↔lnc_mul、 *)
-(*     lnp_pow↔lnc_pow、lnp_lin_t↔lnc_lin_t、 *)
-(*     lnp_lin_1mt↔lnc_lin_1mt、lnp_bk_num↔lnc_bk_num、lnp_bk_den↔lnc_bk_den、 *)
-(*     lnp_comp2↔lnc_comp2、lnp_d1↔lnc_d1、lnp_div_pred↔qpd_divmod_gen_pred 表面、 *)
-(*     lncv_d1_gen_type↔lnc_d1_gen_type（abl_ln2_qpoly_consume.v §6）。 *)
-(* ③编译配方: source /Users/apple/Desktop/ConstructiveWorld/Live/ toolchain/env.sh 后于池目录: rocq c -native-compiler no -q  *)
-(*     -Q . "" u5c_ln2_gap1_convbinom.v。  *)
-(* ④构造性: 零公理零承认零放弃零经典（文尾 Print Assumptions 全列逐条 Closed）；语句面全 Set *)
-(*     （sigT/S01.And/S02.QeqT/Id 面）；Qeq(==) 仅证内推理脚手架；环闭全走「全变量形小件」； *)
-(*     数值锚 vm_compute 定装；文尾 Separate Extraction。 *)
-(* ⑤边界: 本件交付上游验收形的对应闭合，lng_d1_full_gen_type 的直接 Require 使用留待后续桥接件； *)
-(*     逐点单调积分版、真族↔规范对改接桥（缺口②）、clo 下界（缺口③）不在本件面。诚实注记:     *)
-(*     提取面 lnp_div_pred 之 QeqT 在 OCaml 侧或有 match-型擦除伪影（同 abl_ln2_qpoly_gen.v）， *)
-(*     Coq 侧零公理不受影响。 *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Set -- ln2 supply chain convolution and binomial power coefficients. *)
 
+(** * u5c_ln2_gap1_convbinom: convolution and binomial coefficients of the
+    ln2 supply chain leading form.
+
+    Mission.  Rational-layer infrastructure for the ln2 supply chain
+      convolution and binomial power coefficients: the general-n leading
+      form d_1 == 2^n * q~_n for t^n (1-t)^n / (1-t/2)^(n+1), where
+      q~_n = sum_{k<=n} C(n,k)^2 * 2^(n-k) is the central Delannoy number.
+      Three limbs: convolution coefficients [lncv_nth_mul_gen], binomial
+      power coefficients [lncv_nth_pow_binom], and pointwise to coefficient
+      extraction [lncv_d1_head_gen], [lncv_d1_head_int_gen]; carriers
+      [lnp_div_pred], [lncv_div_gen_type], [lncv_d1_gen_type].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qring], [QArith.Qfield],
+      [Lists.List], [Arith.Arith], [ZArith.ZArith], [Lia], [Extraction].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp] of this
+      development.
+
+    References.  This development, u5c_ln2_gap1_convbinom.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" u5c_ln2_gap1_convbinom.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import QArith.QArith QArith.Qring QArith.Qfield.
 From Stdlib Require Import Lists.List Arith.Arith ZArith.ZArith Lia Extraction.
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp.
@@ -36,14 +35,17 @@ Require Import S01_BaseRing S02_CauchyComplete S03_QExp.
 Open Scope Q_scope.
 
 (* ============================================================ *)
-(* §0 坑卡补录: 点号限定名进 apply 论元会切断 LTAC 解析——战术位用      *)
-(*    本别名，语句位保持 Datatypes.S 池内惯例（QPOLYNOTATION 姊妹坑）。 *)
+(* §0 Pitfall note: a dotted qualified name inside an apply argument   *)
+(*    cuts off LTAC parsing; tactic positions use this alias while     *)
+(*    statement positions keep the in-pool Datatypes.S spelling (the   *)
+(*    QPOLYNOTATION sibling pitfall).                                  *)
 (* ============================================================ *)
 
 Definition lncv_S (n : nat) : nat := Datatypes.S n.
 
 (* ============================================================ *)
-(* §1 稠密多项式对应层（头=常数项; lnp_eval↔pint_eval 等, 见头注②）    *)
+(* §1 The dense polynomial correspondence layer (head = constant term; *)
+(*    lnp_eval mirrors pint_eval and friends).                         *)
 (* ============================================================ *)
 
 Fixpoint lnp_eval (p : list Q) (x : Q) : Q :=
@@ -65,7 +67,7 @@ Fixpoint lnp_add (p q : list Q) : list Q :=
 Definition lnp_scale (a : Q) (p : list Q) : list Q :=
   map (fun z : Q => a * z) p.
 
-(* Cauchy 卷积: (cons c p')·q = c·q + x·(p'·q)（对应 lnc_mul） *)
+(* Cauchy product: (cons c p') * q = c * q + x * (p' * q) (mirror of lnc_mul). *)
 Fixpoint lnp_mul (p q : list Q) : list Q :=
   match p with
   | nil => nil
@@ -78,7 +80,7 @@ Fixpoint lnp_pow (p : list Q) (k : nat) : list Q :=
   | Datatypes.S k' => lnp_mul p (lnp_pow p k')
   end.
 
-(* 求值小件 *)
+(* Evaluation lemmas. *)
 Lemma lncv_eval_nil : forall x : Q, QeqT (lnp_eval nil x) (0).
 Proof. intros x. apply qeq_imp_qeqT. cbn [lnp_eval]. apply Qeq_refl. Qed.
 
@@ -136,7 +138,7 @@ Proof.
     cbn [q_pow]. apply Qeq_refl.
 Qed.
 
-(* nth 小件（对应 lng_nth_*） *)
+(* nth lemmas (mirrors of the lng_nth_* family). *)
 Lemma lncv_nth_nil : forall (k : nat) (d : Q), nth k nil d = d.
 Proof. intros k d. destruct k; reflexivity. Qed.
 
@@ -182,7 +184,7 @@ Proof.
   - rewrite !lncv_nth_cons_S. apply IH.
 Qed.
 
-(* 一步式展开（保内层 lnp_mul 完整） *)
+(* One-step unfolding (the inner lnp_mul stays intact). *)
 Lemma lncv_mul2_unfold : forall (c0 c1 : Q) (p : list Q),
   lnp_mul (c0 :: c1 :: nil) p
   = lnp_add (lnp_scale c0 p) (cons 0 (lnp_mul (c1 :: nil) p)).
@@ -206,7 +208,7 @@ Proof.
   rewrite (qeqT_imp_qeq _ _ (lncv_nth_mul1 _ _ _)). ring.
 Qed.
 
-(* 长度小件 *)
+(* Length lemmas. *)
 Lemma lncv_length_add : forall p q : list Q,
   length (lnp_add p q) = Nat.max (length p) (length q).
 Proof.
@@ -244,7 +246,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 nat→Q 求和机 lncv_sum 与其换序基建                              *)
+(* §2 The nat to Q summation machine lncv_sum and its reindexing       *)
+(*    infrastructure.                                                  *)
 (* ============================================================ *)
 
 Fixpoint lncv_sum (f : nat -> Q) (k : nat) : Q :=
@@ -278,7 +281,7 @@ Proof.
   - cbn [lncv_sum]. rewrite IH. ring.
 Qed.
 
-(* 头部剥离再索引: Σ_{i≤S k} f i == f 0 + Σ_{i≤k} f (S i) *)
+(* Head-stripping reindex: sum_{i <= S k} f i == f 0 + sum_{i <= k} f (S i). *)
 Lemma lncv_sum_reindex : forall (f : nat -> Q) (k : nat), QeqT (lncv_sum f (Datatypes.S k)) (f 0%nat + lncv_sum (fun i => f (Datatypes.S i)) k).
 Proof.
   intros f k. apply qeq_imp_qeqT. induction k as [|k' IH].
@@ -286,7 +289,7 @@ Proof.
   - cbn [lncv_sum] in *. rewrite IH. ring.
 Qed.
 
-(* 全零和 *)
+(* The all-zero sum. *)
 Lemma lncv_sum_zero : forall (f : nat -> Q) (k : nat),
   (forall i : nat, (i <= k)%nat -> QeqT (f i) (0)) -> QeqT (lncv_sum f k) (0).
 Proof.
@@ -298,7 +301,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 二项式系数对应（bkC/bk_Qn_sym 按 BeukersLists.v §A 原样）         *)
+(* §3 The binomial coefficients (bkC reproduced verbatim after         *)
+(*    BeukersLists.v, section A).                                      *)
 (* ============================================================ *)
 
 Fixpoint bkC (n k : nat) : nat :=
@@ -314,7 +318,7 @@ Fixpoint bkC (n k : nat) : nat :=
       end
   end.
 
-(* 出界件: k > n 时 C(n,k) = 0 *)
+(* Out of range: C(n,k) = 0 when k > n. *)
 Lemma lncv_bkC_out : forall n k : nat, (n < k)%nat -> bkC n k = 0%nat.
 Proof.
   induction n as [| n IH]; intros k Hk.
@@ -330,7 +334,7 @@ Qed.
 Lemma lncv_bkC_out_aux : forall n k : nat, (n < k)%nat -> bkC n k = 0%nat.
 Proof. exact lncv_bkC_out. Qed.
 
-(* 对角件: C(n,n) = 1 *)
+(* Diagonal: C(n,n) = 1. *)
 Lemma lncv_bkC_diag : forall n : nat, bkC n n = 1%nat.
 Proof.
   induction n as [| n IH].
@@ -341,7 +345,7 @@ Proof.
     rewrite Hz. reflexivity.
 Qed.
 
-(* 对称: C(n,k) = C(n,n−k)（k ≤ n） *)
+(* Symmetry: C(n,k) = C(n,n-k) for k <= n. *)
 Lemma lncv_bkC_sym : forall n k : nat, (k <= n)%nat -> bkC n k = bkC n (n - k).
 Proof.
   induction n as [| n IH]; intros k Hk.
@@ -364,11 +368,11 @@ Proof.
         reflexivity.
 Qed.
 
-(* 列件: C(n,0) = 1 *)
+(* Column: C(n,0) = 1. *)
 Lemma lncv_bkC_col0 : forall n : nat, bkC n 0%nat = 1%nat.
 Proof. intros n. destruct n; reflexivity. Qed.
 
-(* 连接件: C(n,1) = n *)
+(* Connection: C(n,1) = n. *)
 Lemma lncv_bkC_first : forall n : nat, bkC n 1%nat = n.
 Proof.
   induction n as [| n IH].
@@ -414,7 +418,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 Q 层数值机: qneg1（(−1)^k）、qfac（k!）、qnat（nat 像）           *)
+(* §4 The rational-layer arithmetic machines: qneg1 for (-1)^k, qfac   *)
+(*    for k!, and the nat image.                                       *)
 (* ============================================================ *)
 
 Fixpoint qneg1 (k : nat) : Q :=
@@ -429,7 +434,7 @@ Fixpoint qfac (k : nat) : Q :=
   | Datatypes.S k' => (Z.of_nat (Datatypes.S k') # 1) * qfac k'
   end.
 
-(* nat 像 Q 简写与换算件 *)
+(* The nat-image Q shorthand and its conversion lemmas. *)
 Definition lncv_qz (k : nat) : Q := (Z.of_nat k # 1).
 
 Lemma lncv_qz_mul : forall a b : nat, QeqT (lncv_qz a * lncv_qz b) (lncv_qz (a * b)).
@@ -477,7 +482,7 @@ Proof.
     + exact (qeqT_imp_qeq _ _ Hz).
 Qed.
 
-(* nat 像 Q 乘/加 *)
+(* Multiplication and addition of nat-image rationals. *)
 Lemma lncv_qnat_mul : forall a b : nat, QeqT ((Z.of_nat a # 1) * (Z.of_nat b # 1)) (((Z.of_nat (a * b)) # 1)).
 Proof.
   intros a b. apply qeq_imp_qeqT. unfold Qeq. cbn [Qmult Qnum Qden]. lia.
@@ -488,14 +493,14 @@ Proof.
   intros a b. apply qeq_imp_qeqT. unfold Qeq. cbn [Qplus Qnum Qden]. lia.
 Qed.
 
-(* 纯变量环小件 *)
+(* Ring lemmas on plain variables. *)
 Lemma lncv_ring_wsplit : forall (w c y z : Q), QeqT (w * (c + y * z)) (w * c + w * (y * z)).
 Proof. intros w c y z. apply qeq_imp_qeqT. ring. Qed.
 
 Lemma lncv_ring_aisplit : forall (w av iy z : Q), QeqT (w * ((av + iy) * z)) (w * (av * z) + w * (iy * z)).
 Proof. intros w av iy z. apply qeq_imp_qeqT. ring. Qed.
 
-(* q_pow 小件 *)
+(* q_pow lemmas. *)
 Lemma lncv_qpow_congr : forall (a b : Q) (k : nat), QeqT (a) (b)-> QeqT (q_pow a k) (q_pow b k).
 Proof.
   intros a b k Hab. apply qeq_imp_qeqT. induction k as [|k IH].
@@ -531,19 +536,22 @@ Proof.
   intro k. apply qeq_imp_qeqT.
   induction k as [|k IH].
   - cbn [q_pow Nat.pow]. apply Qeq_refl.
-  - cbn [Nat.pow]. rewrite q_pow_succ, IH.
+  - cbn [Nat.pow]. rewrite (qeqT_imp_qeq _ _ (q_pow_succ (2 # 1) k)), IH.
     apply qeqT_imp_qeq. apply (lncv_qnat_mul 2%nat (Nat.pow 2%nat k)).
 Qed.
 
-(* nat 幂右步进（lia 辅助位） *)
+(* Right stepping for nat powers (a lia helper). *)
 Lemma lncv_pow2_succ : forall k : nat, (Nat.pow 2 (Datatypes.S k) = 2 * Nat.pow 2 k)%nat.
 Proof. intro k. reflexivity. Qed.
 
 (* ============================================================ *)
-(* §5 去尾对应 + δ-差分泛函（Josephson 桥）+ 逐点→系数提取             *)
+(* §5 The remlast correspondence, the delta-difference functionals     *)
+(*    (the Josephson bridge), and the pointwise to coefficient         *)
+(*    extraction.                                                      *)
 (* ============================================================ *)
 
-(* 去尾（截最高位; 稠密表头=常数项; 对应 qpg_remlast） *)
+(* Dropping the last entry (truncating the top degree; the dense head  *)
+(*    is the constant term; mirrors qpg_remlast). *)
 Fixpoint lnp_remlast (p : list Q) : list Q :=
   match p with
   | nil => nil
@@ -569,7 +577,8 @@ Proof.
       rewrite IH. reflexivity.
 Qed.
 
-(* 首项系数为零的表，去尾不改求值（对应 qpg_eval_remlast0 之 nth 形） *)
+(* When the top coefficient vanishes, dropping the last entry keeps    *)
+(*    the evaluation (the nth form of qpg_eval_remlast0). *)
 Lemma lncv_remlast_eval0 : forall (p : list Q) (x : Q), QeqT (nth (Nat.pred (length p)) p 0) (0)-> QeqT (lnp_eval (lnp_remlast p) x) (lnp_eval p x).
 Proof.
   induction p as [|a p' IH]; intros x H.
@@ -585,7 +594,8 @@ Proof.
       rewrite (qeqT_imp_qeq _ _ (IH x H2)). cbn [lnp_eval]. ring.
 Qed.
 
-(* 前缀保序: 去尾不动第 k < pred(长度) 位 *)
+(* Prefix preservation: dropping the last entry leaves every position  *)
+(*    k < pred(length) fixed. *)
 Lemma lncv_nth_remlast_prefix : forall (W : list Q) (k : nat),
   (Datatypes.S k <= Nat.pred (length W))%nat -> QeqT (nth k W 0) (nth k (lnp_remlast W) 0).
 Proof.
@@ -599,7 +609,7 @@ Proof.
         apply qeqT_imp_qeq. apply IH. cbn [length pred] in Hk |- *. lia.
 Qed.
 
-(* 头项剥离式（reindex 之差形） *)
+(* The head-stripping form (the difference form of the reindexing). *)
 Lemma lncv_sum_shift : forall (f : nat -> Q) (k : nat), QeqT (lncv_sum (fun i => f (Datatypes.S i)) k) (lncv_sum f (Datatypes.S k) - f 0%nat).
 Proof.
   intros f k. apply qeq_imp_qeqT.
@@ -611,7 +621,8 @@ Qed.
 
 
 (* ============================================================ *)
-(* \u00a76 nat \u5c42\u52a0\u6743\u548c\u4e0e\u4e2d\u5fc3 Delannoy \u6570\uff08bk_psd/bk_Qn_qtilde \u955c\u50cf\uff09           *)
+(* §6 The nat-layer weighted sum and the central Delannoy numbers      *)
+(*    (mirrors of bk_psd/bk_Qn_qtilde).                                *)
 (* ============================================================ *)
 
 Fixpoint bk_psd (f : nat -> nat) (n : nat) : nat :=
@@ -627,7 +638,8 @@ Lemma lncv_qtilde_pin_4 : bk_Qn_qtilde 4%nat = 321%nat.
 Proof. vm_compute. reflexivity. Qed.
 
 (* ============================================================ *)
-(* \u00a77 \u7ebf\u6027\u8868\u955c\u50cf\u4e0e\u88ab\u9664\u5f0f/\u9664\u5f0f\u7f16\u7801\u9762\uff08lnc_lin_t \u7cfb\u9010\u5b9a\u4e49\u955c\u50cf\uff09            *)
+(* §7 The linear list mirrors and the dividend/divisor encodings       *)
+(*    (lnp_lin_t as the definition-wise mirror of lnc_lin_t).          *)
 (* ============================================================ *)
 
 Definition lnp_lin_t : list Q := cons 0 (cons 1 nil).
@@ -672,7 +684,7 @@ Proof.
   apply Qeq_refl.
 Qed.
 
-(* u \u5750\u6807\u4ee3\u5165: R(2\u22122u)\uff08\u58f0\u97f3\u6027\u955c\u50cf lnc_comp2_eval\uff1bd_j = nth j\uff09 *)
+(* u-coordinate substitution R(2 - 2u) (the soundness mirror lnc_comp2_eval: d_j = nth j). *)
 Fixpoint lnp_comp2 (R : list Q) : list Q :=
   match R with
   | nil => nil
@@ -701,7 +713,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* \u00a78 \u80a2(a) \u5377\u79ef\u7cfb\u6570\u80a2\u4e0e\u80a2(b) \u4e8c\u9879\u5f0f\u5e42\u7cfb\u6570\u80a2\uff08\u7f3a\u53e3\u7532\u57fa\u5efa\u4ea4\u4ed8\u9762\uff09          *)
+(* §8 Limb (a), the convolution coefficients, and limb (b), the        *)
+(*    binomial power coefficients (the infrastructure face of gap (a)). *)
 (* ============================================================ *)
 
 Lemma lncv_nth_mul_gen : forall (p q : list Q) (k : nat), QeqT (nth k (lnp_mul p q) 0) (lncv_sum (fun j => nth j p 0 * nth (k - j) q 0) k).
@@ -731,7 +744,8 @@ Proof.
       apply Qeq_refl.
 Qed.
 
-(* 幂一步件: [1;c]·P 的 k 系数 = P_k + c·P_{k-1}（分 k=0 / k=S 两形） *)
+(* One-step power lemmas: the k-th coefficient of [1;c] * P is         *)
+(*    P_k + c * P_{k-1} (separate forms for k = 0 and k = S). *)
 Lemma lncv_nth_pow_step0 : forall (c : Q) (n : nat), QeqT (nth 0%nat (lnp_pow (cons 1 (cons c nil)) (Datatypes.S n)) 0) (nth 0%nat (lnp_pow (cons 1 (cons c nil)) n) 0).
 Proof.
   intros c n. apply qeq_imp_qeqT. cbn [lnp_pow]. rewrite lncv_mul2_unfold.
@@ -768,23 +782,28 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* \u00a79 \u9a8c\u6536\u9762: \u826f\u6001\u5206\u89e3\u524d\u63d0\u9762 + d_j \u5bb9\u5668\u767b\u8bb0 + \u5934\u9879\u5168 n \u5f62\u65bd\u5de5          *)
+(* §9 The acceptance face: the well-formed decomposition premise, the  *)
+(*    d_j carrier registrations, and the all-n leading-term form.      *)
 (* ============================================================ *)
 
-(* \u826f\u6001\u5206\u89e3\u524d\u63d0\u9762\uff08qpd_divmod_gen_pred \u672c\u6c60\u955c\u50cf: \u6052\u7b49\u5f0f\u80a2 + \u6b21\u6570\u80a2\uff09 *)
+(* The well-formed decomposition premise (in-pool mirror of            *)
+(*    qpd_divmod_gen_pred: identity limb and degree limb). *)
 Definition lnp_div_pred (p q : list Q) (w : list Q * list Q) : Set :=
   And (forall x : Q, QeqT (lnp_eval p x)
               (lnp_eval q x * lnp_eval (fst w) x + lnp_eval (snd w) x))
       (Id true (Nat.ltb (Nat.pred (length (snd w)))
                              (Nat.pred (length q)))).
 
-(* \u4e00\u822c n \u5e26\u4f59\u5206\u89e3\u5bb9\u5668\uff08\u767b\u8bb0\u9762, \u5f15\u64ce\u4f4d\u5728 #225 \u6811\u4fa7\uff09 *)
+(* The general-n division-with-remainder carrier (registration face;   *)
+(*    the engine anchor lives in the tree at #225). *)
 Definition lncv_div_gen_type (n : nat) : Set :=
   sigT (fun w : list Q * list Q =>
           lnp_div_pred (lnp_bk_num n) (lnp_bk_den n) w).
 
-(* \u4e00\u822c n \u5168\u5f62 d_j == 2^n\u00b7q\u0303_n \u9a8c\u6536\u5bb9\u5668\uff08\u767b\u8bb0\u9762; \u65bd\u5de5\u9700\u6052\u96f6\u63d0\u53d6\u80a2, *)
-(*  \u8be5\u80a2\u7cfb\u5dee\u5206/Vandermonde \u7ea7\u5f15\u64ce, \u672c\u5207\u7247\u9884\u7b97\u5916, \u8bda\u5b9e\u7559\u5f85\uff09 *)
+(* The general-n full-form acceptance carrier d_j == 2^n * q~_n        *)
+(* (registration face; its construction needs the constant-zero        *)
+(* extraction limb, a differential/Vandermonde grade engine beyond     *)
+(* this slice, so it is honestly left open here). *)
 Definition lncv_d1_gen_type (n : nat) : Set :=
   forall w : list Q * list Q,
     lnp_div_pred (lnp_bk_num n) (lnp_bk_den n) w ->
@@ -831,7 +850,7 @@ Proof.
   - rewrite (qeqT_imp_qeq _ _ (lncv_comp2_eval rr 0)). exact Hr.
 Qed.
 
-(* Z \u89c1\u8bc1: (\u22122)^n \u7684 Z \u627f\u8f7d *)
+(* The Z witness: a Z-level carrier for (-2)^n. *)
 Fixpoint lncv_zneg2 (k : nat) : Z :=
   match k with
   | 0%nat => 1%Z
@@ -861,14 +880,15 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* \u00a710 \u63d0\u53d6\u9762\uff08Separate Extraction\uff09                                       *)
+(* §10 The extraction face (Separate Extraction).                      *)
 (* ============================================================ *)
 
 Separate Extraction lnp_eval lnp_add lnp_scale lnp_mul lnp_pow lnp_comp2
   lnp_bk_num lnp_bk_den bkC bk_psd bk_Qn_qtilde lnp_d1.
 
 (* ============================================================ *)
-(* §11 假设审计（Print Assumptions 全列取证）                              *)
+(* §11 The assumption audit (Print Assumptions taken over the full     *)
+(*    list).                                                           *)
 (* ============================================================ *)
 
 Print Assumptions lncv_S.

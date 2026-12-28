@@ -1,32 +1,32 @@
 (* ==========================================================================
-   abl_W9_slice34_09.v — 片 3：S11 死规格处置 + 片 4：arctan' 活位落地评估（源件 ConstructiveWorld_Live/S11_TP3B5.v，只读对照）。
-   使命: 其一，B5A_Ode 节三个死规格 Variable（real_arctan_deriv L7588 /
-     real_deriv_bound_lipschitz L7603 / real_deriv_zero_const L7617）与
-     B5A_Item1 重声明（L8606）的处置论证与内容构造性落地其二；其二，
-     B5A_Item1B 节活位 real_arctan_deriv（L11855）的落地评估登记。
-   死规格判定事实：(a) 四个 Variable 名全库零跨件命中，件内命中仅声明位
-     自身——Coq 节泛化语义下零使用 Variable 不进任何定理语句面；
-   (b) real_deriv_bound_lipschitz / real_deriv_zero_const 语句面把 ∃δ 嵌在
-     ∀x 之下（逐点模），逐点模⟹区间整体 Lipschitz 界在构造性框架无有限
-     论证通路（需紧性）——落地须先修规格（δ 提至 ∀x 外层为真均匀模），
-     修复形登记为后继方向，本件不越权代修；
-   (c) real_arctan_deriv 的内容库内已有落地链——real_arctan_deriv_linear
-     （L4586，|x|≤1/2）与 b3rr_real_arctan_deriv_linear（L5521，|x|≤r<1）。
-     本件 Part 2 以库件为基，把死规格自身形状（b5a_one_plus_sq_pos 正性
-     见证 + inv·h 乘序）在两子域构造性落地——据此退役成立。
-   活位评估：活位类型为逐点 |x_n|≤1（闭单位域），库内落地链覆盖
-     |x|≤1/2 与 |x|≤r<1（需一致内界 r），闭域点不能由 b3rr 实例化——
-     活位精确类型不可由库内现成件 inhabits（Part 3 逐字复刻机器可查）。
-     剩余工作两轴：轴一=arctan 加法公式件 + 闭域 Real 层装配；轴二=
-     引用链改域（S12 已完成主体，见 b5c_vdh_pts_r 等闭式化件）。
-   依赖: S01_BaseRing、S02_CauchyComplete、S03_QExp、S07_RealSetoidExpLog、
-     S11_TP3B5；Stdlib QArith、Extraction。
-   构造性: 纯构造性（承认类与经典类语句零字面零实质）；Set 层语句
-     （real_le/real_lt/real_eq/QleT' 全 Set 层）；非平凡（死规格内容经
-     witness 桥在两子域真落地，为库件真组合非转发占位）；可提取（Q 层
-     采样 + 导数项 Real 层信息项，尾验 Print Assumptions 全 Closed）。
-   编译配方：隔离池 /tmp/x9pool（S01-S11 真拷链），cpu_guard 包裹
-     rocq c -q -native-compiler no -Q /tmp/x9pool "" 本件。
+   abl_W9_slice34_09.v - S11 dead-spec disposition (slice 3) + arctan'
+   live-slot landing assessment (slice 4); source piece S11_TP3B5.v read-only.
+   Mission. Part 1 bridges the dead-spec shape (b5a_one_plus_sq_pos witness,
+     inv*h order) and the in-tree landing shape (b3r_one_sq_real_pos witness,
+     h*inv order) at the real_eq layer: derivative-term bridge (inverse along
+     the positivity-proof argument via real_inv_pos_ext), error-term bridge
+     (plus/opp/abs compat pushdown), generic le-swap transfer. Part 2 lands
+     the B5A_Ode dead spec real_arctan_deriv (L7588, redecl L8606)
+     constructively on |x|<=1/2 and |x|<=r<1 over the in-tree chain
+     real_arctan_deriv_linear (L4586) / b3rr_real_arctan_deriv_linear
+     (L5521); the original Variable slots are machine-checkably covered and
+     can retire. Part 3 reparses the B5A_Item1B live-slot exact type (L11855)
+     verbatim as the assessment anchor (closed unit domain vs uniform inner
+     bound r: not inhabitable by any ready in-tree piece).
+   Dependencies. Stdlib QArith.QArith QArith.Qabs QArith.Qround ZArith
+     Extraction; in-tree S01_BaseRing S02_CauchyComplete S03_QExp
+     S07_RealSetoidExpLog S11_TP3B5 (read-only -Q deps; zero registration).
+   References. Dead-spec faces real_arctan_deriv@S11_TP3B5 L7588, kin
+     L7603/L7617/L8606/L11855; landing chain L4586/L5521. The r-dom station
+     keeps its base-lemma premise carriers (Qle 0 r / Qlt r 1) frozen at
+     premise positions (census EXEMPT lawful keep: premise Prop is lawful).
+   Constructivity. Purely constructive, zero classical steps, zero
+     acknowledgement faces; statements Set-carried (real_le/real_lt/real_eq/
+     QleT'); dead-spec content truly landed via the witness bridge as a real
+     composition of in-tree pieces, not a forwarding placeholder; all five
+     Qed faces close under the global context.
+   Build. source toolchain env; unset COQLIB ROCQLIB; ulimit -s 65532;
+     rocq c -native-compiler no -q -Q <world-dir> "" <this-file>
    ========================================================================== *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround ZArith.
@@ -38,16 +38,22 @@ Require Import S07_RealSetoidExpLog.
 Require Import S11_TP3B5.
 
 (* ============================================================ *)
-(* Part 1 · witness 桥（死规格形状 ↔ 库落地件形状）                       *)
-(*   差分三处之二：正性见证（b5a_one_plus_sq_pos vs b3r_one_sq_real_pos）  *)
-(*   与乘序（real_mult inv·h vs real_mult h·inv）。差分之三（arctan x 的   *)
-(*   域见证）由落地件语句面自带（b3r_half_dom/b3rr_dom_r1），不占桥。      *)
+(* Part 1 - witness bridge: dead-spec shape <-> in-tree landing  *)
+(*   shape. Deltas two of three: the positivity witness          *)
+(*   (b5a_one_plus_sq_pos vs b3r_one_sq_real_pos) and the        *)
+(*   product order (real_mult inv*h vs real_mult h*inv). Delta   *)
+(*   three (the arctan x domain witness) is carried by the       *)
+(*   landing-lemma statement faces (b3r_half_dom / b3rr_dom_r1),  *)
+(*   taking no bridge.                                           *)
 (* ============================================================ *)
 
-(* 导数项桥：real_inv_pos 沿正性证明参的 Extensionality（库件 real_inv_pos_ext
-   + real_eq_refl）⟹ 两见证产生的逆元 real_eq 相等；再乘序交换（real_mult_comm）。
-   注意 real_inv_pos 定义体 destruct 证明参（S03:6684），两见证的逆元非转换
-   相等——桥必须走 real_eq 层，此件即本桥的核。 *)
+(* Derivative-term bridge: real_inv_pos along its positivity-proof argument
+   via Extensionality (in-tree real_inv_pos_ext + real_eq_refl): the inverses
+   produced by the two witnesses are real_eq equal; then the product order is
+   swapped (real_mult_comm). Note real_inv_pos destructs its proof argument
+   in its body (S03 L6684), so the two witnesses' inverses are not
+   convertible - the bridge must go through the real_eq layer; this lemma is
+   the core of the bridge. *)
 Lemma abl09_deriv_term_bridge : forall (x h : Real),
   real_eq
     (real_mult (real_inv_pos (real_plus real_one (real_mult x x))
@@ -63,7 +69,8 @@ Proof.
                                      (b3r_one_sq_real_pos x)) h)
            (real_mult h (real_inv_pos (real_plus real_one (real_mult x x))
                                       (b3r_one_sq_real_pos x)))).
-  - (* 同乘数：逆元沿见证参的 ext（同值两证明）*)
+  - (* same multiplier: inverse along the witness argument by ext (two proofs
+       of the same value) *)
     apply (RealSetoid.real_eq_mult_compat
              (real_inv_pos (real_plus real_one (real_mult x x))
                            (b5a_one_plus_sq_pos x)) h
@@ -75,15 +82,17 @@ Proof.
                (b5a_one_plus_sq_pos x) (b3r_one_sq_real_pos x)
                (real_eq_refl (real_plus real_one (real_mult x x)))).
     + apply real_eq_refl.
-  - (* 乘序交换 *)
+  - (* product order swap *)
     exact (real_mult_comm (real_inv_pos (real_plus real_one (real_mult x x))
                                         (b3r_one_sq_real_pos x)) h).
 Qed.
 
-(* 误差项桥：死规格形状（inv·h 乘序+b5a 见证）与库落地件形状（h·inv 乘序+
-   b3r 见证）的 arctan' 误差项在 real_abs 下 real_eq 相等——经 plus/opp/abs
-   三层 compat（库件 RealSetoid.real_eq_plus_compat/RealSetoid.real_eq_opp_compat/RealSetoid.real_eq_abs_compat）
-   逐层下推到导数项桥。 *)
+(* Error-term bridge: the arctan' error term of the dead-spec shape (inv*h
+   order + b5a witness) and of the in-tree landing shape (h*inv order + b3r
+   witness) are real_eq equal under real_abs - pushed down layer by layer
+   through the plus/opp/abs three-layer compat (in-tree
+   RealSetoid.real_eq_plus_compat / RealSetoid.real_eq_opp_compat /
+   RealSetoid.real_eq_abs_compat) to the derivative-term bridge. *)
 Lemma abl09_err_term_bridge :
   forall (x h : Real)
          (Hxh : forall n : nat, QleT' (Qabs (projT1 (real_plus x h) n)) 1)
@@ -120,8 +129,10 @@ Proof.
     + exact (abl09_deriv_term_bridge x h).
 Qed.
 
-(* real_le 沿左目 real_eq 的转移（库件 RealSetoid.real_le_compat 的本件工作形）：
-   库落地件给的是「h·inv 乘序形状 ≤ 界」，本件经桥换得「inv·h 死规格形状 ≤ 同界」。 *)
+(* real_le transfer along real_eq on the left argument (the working form of
+   the in-tree RealSetoid.real_le_compat): the in-tree landing lemma gives
+   "h*inv order shape <= bound"; via the bridge this file turns it into
+   "inv*h dead-spec shape <= the same bound". *)
 Lemma abl09_le_swap_generic :
   forall (x h C : Real)
          (Hxh : forall n : nat, QleT' (Qabs (projT1 (real_plus x h) n)) 1)
@@ -152,13 +163,16 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2 · 片 3 主刀：B5A_Ode 死规格 real_arctan_deriv 内容构造性落地其二   *)
-(*   死规格自身形状（b5a_one_plus_sq_pos 见证 + inv·h 乘序 + Hxh 闭域证书）  *)
-(*   在 |x|≤1/2 与 |x|≤r<1 两子域落地。原 Variable 位（L7588/L8606）至此     *)
-(*   「内容已由库链覆盖」机器可查；退役登记见文件头 (c)。                  *)
+(* Part 2 - slice 3 main cut: content landing of the B5A_Ode      *)
+(*   dead spec real_arctan_deriv, part two: the dead spec's own   *)
+(*   shape (b5a_one_plus_sq_pos witness + inv*h order + Hxh       *)
+(*   closed-domain certificate) lands on the two subdomains       *)
+(*   |x|<=1/2 and |x|<=r<1. The original Variable slots           *)
+(*   (L7588/L8606) are machine-checkably covered by the in-tree   *)
+(*   chain; retirement registration in the file header.           *)
 (* ============================================================ *)
 
-(* 落地件一：|x|≤1/2 子域（库基 real_arctan_deriv_linear，L4586，30 Qed） *)
+(* Landing piece 1: |x|<=1/2 subdomain (in-tree base real_arctan_deriv_linear, L4586) *)
 Theorem abl09_b5a_spec_half_dom :
   forall (x : Real) (Hxb : forall n : nat, QleT' (Qabs (projT1 x n)) (Qinv 2)),
   forall (eps : Real), real_lt real_zero eps ->
@@ -182,8 +196,9 @@ Proof.
              Hxh (b3r_half_dom x Hxb) (Hdh h Hh Hxh eps' Heps')).
 Qed.
 
-(* 落地件二：|x|≤r<1 子域（库基 b3rr_real_arctan_deriv_linear，L5521，20 Qed，
-   S12 已引用的同族件）——任意内界 r，覆盖全部严格内点 *)
+(* Landing piece 2: |x|<=r<1 subdomain (in-tree base b3rr_real_arctan_deriv_linear,
+   L5521, the S12-cited kin lemma) - arbitrary inner bound r, covering all strict
+   interior points *)
 Theorem abl09_b5a_spec_r_dom :
   forall (r : Q) (Hr0 : Qle 0 r) (Hr1 : Qlt r 1),
   forall (x : Real) (Hxb : forall n : nat, QleT' (Qabs (projT1 x n)) r),
@@ -209,10 +224,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 3 · 片 4 评估机器锚：活位精确类型逐字复刻（L11855 原文）            *)
-(*   本 Definition 通过类型检查即证「复刻与源件活位类型逐字一致」；           *)
-(*   其不可由库内现成件 inhabits 的结论（闭域 vs 一致内界 r）见文件头 (b)(c) *)
-(*   ——评估登记形态，非落地件。                                            *)
+(* Part 3 - slice 4 assessment anchor: the live-slot exact type   *)
+(*   reparsed verbatim (L11855 original). That this Definition    *)
+(*   type-checks proves the reparse matches the source live-slot  *)
+(*   type verbatim; the conclusion that no ready in-tree piece    *)
+(*   inhabits it (closed domain vs uniform inner bound r) is in   *)
+(*   the file header - assessment registration form, not a        *)
+(*   landing piece.                                               *)
 (* ============================================================ *)
 
 Definition abl09_item1b_live_spec : Type :=
@@ -230,9 +248,11 @@ Definition abl09_item1b_live_spec : Type :=
                   (real_plus (real_mult eps (real_abs h)) eps'))).
 
 (* ============================================================ *)
-(* Part 4 · 可提取性检验（信息性面 + Obj.magic=0）                           *)
-(*   Q 层采样：arctan' 导数形状 1/(1+t²) 的 Q 采样（本刀消融对象的计算核）。  *)
-(*   Real 层信息项：导数项 real_inv_pos(1+x²) 信息性面（本刀桥对象的计算面）。*)
+(* Part 4 - extractability check (informative faces, zero         *)
+(*   Obj.magic): Q-layer sampling, the 1/(1+t^2) Q sample of the  *)
+(*   arctan' derivative shape (computation core of this cut);     *)
+(*   Real-layer informative term real_inv_pos(1+x^2), the         *)
+(*   informative face of the bridge object.                       *)
 (* ============================================================ *)
 
 Definition abl09_probe_q (t : Q) : Q := Qplus t (Qinv (Qplus (1 # 2) (t * t))).
@@ -244,7 +264,8 @@ Recursive Extraction abl09_probe_q.
 Recursive Extraction abl09_probe_deriv_term.
 
 (* ============================================================ *)
-(* Part 5 · 尾验：Print Assumptions 全件（3 桥 + 2 落地件 = 5 Qed 对账）    *)
+(* Part 5 - tail check: Print Assumptions on all pieces           *)
+(*   (3 bridges + 2 landing pieces = 5 Qed faces accounted)       *)
 (* ============================================================ *)
 
 Print Assumptions abl09_deriv_term_bridge.

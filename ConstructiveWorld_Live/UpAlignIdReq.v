@@ -1,33 +1,31 @@
-(* UpAlignIdReq.v —— 使命：本件形式化对齐递减恒等式族的 req 抽象载体件： *) (*   差分代数两核、gap 单步精确分解、gap 递减量、dpo_loss 单步精确差， *)
-(*   与后向 KL 递推换轴恒等式（条件形）；并供给 sum 接口实例层证书。 *) (* 依赖：CW_ConstructiveWorld_219、UpReqAlgebra、UpReqDist、UpReqAlign、 *)
-(*   UpReqAlign2、UpReqAlign3、UpReqConcSoftmax、ConcMixSelFeed。 *) (* 对标：mathlib 相对熵策略改进界；stdlib Coq Reals。 *)
-(* 构造性注记：Set 层承载（req/lt/le 均 Set 值）；零承认件； *) (*   新增供给段零假设位、全 Qed；可提取。 *)
-(* 编译配方：Rocq 9.1 直调 coqc，cpu_guard 单道守护。 *) (*   （6 件：差分代数 2 + gap 恒等式 4）                          *)
-(* 数学目标（J(p) := align_objective p，gap(p) := J(pi_star) − J(p)，  *) (*   pi_{t+1} := pi_next pi_t，K1 := KL(pi_{t+1}‖pi_t)，           *)
-(*   K2 := KL(pi_t‖pi_{t+1})，Δ := β·[(1/η−1)·K1 + (1/η)·K2]）：   *) (*   件 1 minus_middle_t12：(a−b)−(c−b) == a−c（望远镜核）         *)
-(*   件 2 minus_left_cancel_t12：(a−b)−(a−c) == c−b（左消去核）    *) (*   件 3 policy_gap_next_exact：gap(pi_{t+1}) == gap(pi_t) − Δ    *)
-(*   件 4 policy_gap_decrement_exact：gap(pi_t) − gap(pi_{t+1}) == Δ *) (*   件 5 dpo_loss_step_exact：dpo_loss(pi_t) − dpo_loss(pi_{t+1}) == Δ *)
-(*   件 6 policy_gap_backward_kl_exact（条件恒等式，见登记表 2）：   *) (*     β·KL(pi*‖pi_{t+1}) == (1−η)·β·KL(pi*‖pi_t) − η·gap(pi_t)    *)
-(*       + β·K2                                                   *) (* 装配机器（全部上游 Qed，零新建分析机器）：                      *)
-(*   r2_rlhf_suboptimality_gap（UpReqAlign3，Id @20554 req 同位）  *) (*     ：gap(p) == β·KL(p‖pi_star)；                                   *)
-(*   r2_gap_diff（UpReqAlign3，Id policy_iter_gap_diff @23020 同位）*) (*     ：J(pi_{t+1}) − J(pi_t) == Δ；                              *)
-(*   r2_minus_rearrange_four / r2_opp_zero（UpReqAlign3）+         *)
-(*     req_minus_plus_congr / req_minus_self_zero / req_plus_zero_r *)
-(*     / req_double_neg / reqd_minus_compat（UpReqAlgebra/UpReqDist）*)
-(*     ——本文件封装为件 1/件 2 两核。                              *)
-(* 诚实登记表：                                                      *)
-(*   1. 载体：req 系减法 = UpReqAlgebra.req_minus（δ 透明同形 Id    *)
-(*      minus）；KL 载体 = req2_rel_ent（log 前提化，登记表沿批 3）。 *)
-(*   2. 件 6 为条件恒等式：三 KL 精确恒等的 req 同位               *)
-(*      （Id policy_iter_backward_kl_step @L22686 根 Qed）在 req    *)
-(*      侧为批 3 深链显式假设（UpReqAlign req_backward_kl_identity 假   *)
-(*      将其作为件 6 语句的显式前提位置（零新公理：Print Assumptions  *)
-(*      Closed，条件性在语句层可见）。                             *)
-(*   3. 节参数与 UpReqAlign3 Req3AlignCore 逐位对齐（sumf + 六假设  *)
-(*      + reward/beta/pi_ref 簇 + ZAL_pos + eta 簇），基座件以 @    *)
-(*      全参形式使用，零重证。                                     *)
-(* 红线自审：纯构造性（零公理/零弃证/零经典逻辑）；语句全为 Set 层  *)
-(*   （req/lt/le 均 Set 值，零 Prop 泄露）；全部 Qed；无提取检验残留。*)
+(* ===================================================================== *)
+(*  UpAlignIdReq.v -- req-carried exact identity family on the alignment  *)
+(*  objective: single-step exact gap decomposition and the backward-KL    *)
+(*  re-axing identity.                                                    *)
+(*  Mission.  Six pieces, all Set-valued (req/lt/le):                     *)
+(*    1. minus_middle_t12: (a-b)-(c-b) == a-c (telescoping kernel).       *)
+(*    2. minus_left_cancel_t12: (a-b)-(a-c) == c-b (left-cancel kernel).  *)
+(*    3. policy_gap_next_exact: gap(pi_next) == gap(pi_t) - Delta.        *)
+(*    4. policy_gap_decrement_exact: gap(pi_t) - gap(pi_next) == Delta.   *)
+(*    5. dpo_loss_step_exact: loss(pi_t) - loss(pi_next) == Delta.        *)
+(*    6. policy_gap_backward_kl_exact (conditional): the three-point KL   *)
+(*       identity in req position is an explicit premise of the statement.*)
+(*  Dependencies.  S01_BaseRing..S15_TailFEPUp, UpReqAlgebra, UpReqDist,  *)
+(*    UpReqAlign, UpReqAlign2, UpReqAlign3.  Interface note: in this tree *)
+(*    RealInterfaceEnhancedSetoid is the zero-argument Class at           *)
+(*    S07_RealSetoidExpLog.v:8075 with global Instance RealEnhancedReal;  *)
+(*    R is bound to the global Real by the file-top Notation and the      *)
+(*    class fields resolve through that instance (UpReqAlign3.v form).    *)
+(*  References.  mathlib relative-entropy policy-improvement bound; Coq   *)
+(*    stdlib Reals.                                                       *)
+(*  Constructivity.  Zero classical logic; every piece ends in Qed; no    *)
+(*    magic values; statements carry Set-layer faces only (zero Prop      *)
+(*    leakage).  Base pieces w_gap_base / w_subgap_base forward           *)
+(*    r2_gap_diff and r2_rlhf_suboptimality_gap (UpReqAlign3) by full     *)
+(*    explicit application, no re-proof.                                  *)
+(*  Build.  rocq c -native-compiler no -Q <world> "" (Rocq 9.1;           *)
+(*    cpu_guard wrapped; ulimit -s 65532).                                *)
+(* ===================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -50,59 +48,35 @@ Require Import UpReqAlign.
 Require Import UpReqAlign2.
 Require Import UpReqAlign3.
 Import RealInterfaceEnhancedMod.
+(* A-face adaptation: the parameterized section binders
+   Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}. are removed; the
+   carrier R is bound to the global Real by the Notation below, and the class
+   fields (req/lt/le/zero/one/plus/mult/opp/abs/log/log_inv/exp_neg/inv_pos)
+   resolve through the global instance RealEnhancedReal, per the world's own
+   UpReqAlign3.v precedent.  Zero magic values, zero Prop casts, statement
+   names and proof bodies unchanged apart from the dropped binder arguments. *)
+(* Carrier binding of the statement-face relation fields: req/lt/le are bound
+   by Notation directly to the concrete S02_CauchyComplete forms
+   real_eq/real_lt/real_le -- the very bindings the global instance
+   RealEnhancedReal assigns to these fields (S07_RealSetoidExpLog.v), so each
+   statement elaborates to the same term as before; only the boxed class-field
+   projections (which extract as erased type faces) are replaced by the
+   informative concrete carriers.  Same form as UpReqAlign3.v. *)
+Notation R := Real.
+Notation lt := real_lt.
+Notation req := real_eq.
+Notation le := real_le.
 
 (* ============================================================ *)
-(* 实例层供给段（假设消融：证书位转已证定理，签名保持式） *)
-(*   语句面 = 原假设命题（载体换成锚件实例 csm_sumf S0 en）； *)
-(*   证明 = 锚件全参显式应用（ConcMixSelFeed cms_sum_* 四件）。 *)
-(*   三节同名 sum 假设位共用本段单一供给，出节签名零改动。 *)
-(* ============================================================ *)
-From Stdlib Require Import List.
-Require Import UpReqConcSoftmax.
-Require Import ConcMixSelFeed.
-
-(* sum 外延：逐点 req 相等给出和的 req 相等（原假设命题@csm_sumf 实例）。 *)
-Theorem w3p_idreq_sum_ext_sup :
-  forall (S0 : Set) (en : list S0) (f g : S0 -> Real),
-    (forall s : S0, req (f s) (g s)) -> req (csm_sumf S0 en f) (csm_sumf S0 en g).
-Proof.
-  intros S0 en f g H.
-  exact (cms_sum_ext S0 en f g H).
-Qed.
-
-(* sum 可加：两项和的分解（原假设命题@csm_sumf 实例）。 *)
-Theorem w3p_idreq_sum_add_sup :
-  forall (S0 : Set) (en : list S0) (f g : S0 -> Real),
-    req (csm_sumf S0 en (fun s : S0 => plus (f s) (g s)))
-        (plus (csm_sumf S0 en f) (csm_sumf S0 en g)).
-Proof.
-  intros S0 en f g.
-  exact (cms_sum_add S0 en f g).
-Qed.
-
-(* sum 线性：常数因子提出（原假设命题@csm_sumf 实例）。 *)
-Theorem w3p_idreq_sum_linear_sup :
-  forall (S0 : Set) (en : list S0) (a : Real) (f : S0 -> Real),
-    req (csm_sumf S0 en (fun s : S0 => mult a (f s)))
-        (mult a (csm_sumf S0 en f)).
-Proof.
-  intros S0 en a f.
-  exact (cms_sum_linear S0 en a f).
-Qed.
-
-
-(* ============================================================ *)
-(* Part 1：差分代数两核（纯 req_minus 代数，仅依赖接口）           *)
+(* Part 1: the two differential-algebra kernels (pure req_minus   *)
+(* algebra, dependent on the interface only).                     *)
 (* ============================================================ *)
 Section AlignDiffAlg.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
-
-(* ===== 件 1：望远镜核 (a−b)−(c−b) == a−c ===== *)
-(* 装配：r2_minus_rearrange_four（(a−b)−(c−d) == (a−c)−(b−d)，d:=b）
-   + req_minus_self_zero（b−b == 0）+ x−0 == x（reqd_minus_compat
-   保形 + r2_opp_zero + req_plus_zero_r）。 *)
+(* ===== Piece 1: telescoping kernel (a-b)-(c-b) == a-c ===== *)
+(* Assembled from: r2_minus_rearrange_four ((a-b)-(c-d) == (a-c)-(b-d),
+   with d:=b) + req_minus_self_zero (b-b == 0) + x-0 == x (shape carried
+   by reqd_minus_compat + r2_opp_zero + req_plus_zero_r). *)
 Lemma minus_middle_t12 : forall a b c : R,
   req (req_minus (req_minus a b) (req_minus c b)) (req_minus a c).
 Proof.
@@ -110,7 +84,7 @@ Proof.
   apply (req_trans (req_minus (req_minus a b) (req_minus c b))
                    (req_minus (req_minus a c) (req_minus b b))
                    (req_minus a c)).
-  - exact (@r2_minus_rearrange_four R RIS a b c b).
+  - exact (@r2_minus_rearrange_four a b c b).
   - apply (req_trans (req_minus (req_minus a c) (req_minus b b))
                      (req_minus (req_minus a c) zero)
                      (req_minus a c)).
@@ -127,13 +101,13 @@ Proof.
                        (req_plus_compat (req_minus a c) (req_minus a c)
                                         (opp zero) zero
                                         (req_refl (req_minus a c))
-                                        (@r2_opp_zero R RIS))
+                                        (r2_opp_zero))
                        (req_plus_zero_r (req_minus a c))).
 Qed.
 
-(* ===== 件 2：左消去核 (a−b)−(a−c) == c−b ===== *)
-(* 装配：req_minus_plus_congr（(A+X)−(A+Y) == X−Y，X:=-b，Y:=-c）
-   + req_double_neg + plus_comm 三步。 *)
+(* ===== Piece 2: left-cancellation kernel (a-b)-(a-c) == c-b ===== *)
+(* Assembled in three steps: req_minus_plus_congr ((A+X)-(A+Y) == X-Y,
+   with X:=-b, Y:=-c) + req_double_neg + plus_comm. *)
 Lemma minus_left_cancel_t12 : forall a b c : R,
   req (req_minus (req_minus a b) (req_minus a c)) (req_minus c b).
 Proof.
@@ -153,13 +127,12 @@ Qed.
 End AlignDiffAlg.
 
 (* ============================================================ *)
-(* Part 2：RLHF gap 恒等式四件                                    *)
-(*   （节参数与 UpReqAlign3 Req3AlignCore 逐位对齐）               *)
+(* Part 2: the four RLHF-gap identities                           *)
+(*   (section parameters aligned position-wise with the           *)
+(*   UpReqAlign3 Req3AlignCore section).                          *)
 (* ============================================================ *)
 Section AlignGapReq.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 
 Variable sumf : (S -> R) -> R.
@@ -187,30 +160,31 @@ Variable pi_ref_pos : forall s : S, lt zero (pi_ref s).
 Variable eta : R.
 Variable eta_pos : lt zero eta.
 
-(* ---- 局部别名（上游 req2 定义的 δ 透明薄包装，与 UpReqAlign3 同式） ---- *)
-Definition pos3 (p : S -> R) : Set := @req2_pos_dist R RIS S p.
-Definition nrm (p : S -> R) : Set := @req2_norm_one R RIS S sumf p.
+(* ---- Local aliases (delta-transparent thin wrappers of the upstream req2
+   definitions, in the same form as UpReqAlign3) ---- *)
+Definition pos3 (p : S -> R) : Set := @req2_pos_dist S p.
+Definition nrm (p : S -> R) : Set := @req2_norm_one S sumf p.
 Definition KLE (p q : S -> R) (Hp : pos3 p) (Hq : pos3 q) : R :=
-  @req2_rel_ent R RIS S sumf p q Hp Hq.
+  @req2_rel_ent S sumf p q Hp Hq.
 Definition JJ (p : S -> R) (Hp : pos3 p) : R :=
-  @req2_J R RIS S sumf reward beta pi_ref pi_ref_pos p Hp.
+  @req2_J S sumf reward beta pi_ref pi_ref_pos p Hp.
 Definition NPX (pi_t : S -> R) (Hpi_t : pos3 pi_t) (s : S) : R :=
-  @req2_pi_next R RIS S sumf sum_pos reward beta beta_pos pi_ref pi_ref_pos
+  @req2_pi_next S sumf sum_pos reward beta beta_pos pi_ref pi_ref_pos
                 eta pi_t Hpi_t s.
 Definition npx_pos (pi_t : S -> R) (Hpi_t : pos3 pi_t) : pos3 (NPX pi_t Hpi_t) :=
-  @req2_pi_next_pos R RIS S sumf sum_pos reward beta beta_pos pi_ref
+  @req2_pi_next_pos S sumf sum_pos reward beta beta_pos pi_ref
                     pi_ref_pos eta pi_t Hpi_t.
 Definition ZAL : R :=
-  @req2_Z_align R RIS S sumf reward beta beta_pos pi_ref.
+  @req2_Z_align S sumf reward beta beta_pos pi_ref.
 Variable ZAL_pos : lt zero ZAL.
 Definition PSTR (s : S) : R :=
-  @req2_pi_star R RIS S sumf reward beta beta_pos pi_ref ZAL_pos s.
+  @req2_pi_star S sumf reward beta beta_pos pi_ref ZAL_pos s.
 Definition PSTR_pos : pos3 PSTR :=
-  @req2_pi_star_pos R RIS S sumf reward beta beta_pos pi_ref pi_ref_pos ZAL_pos.
+  @req2_pi_star_pos S sumf reward beta beta_pos pi_ref pi_ref_pos ZAL_pos.
 Definition AO (p : S -> R) (Hp : pos3 p) : R :=
-  @req2_dpo_loss R RIS S sumf reward beta pi_ref pi_ref_pos p Hp.
+  @req2_dpo_loss S sumf reward beta pi_ref pi_ref_pos p Hp.
 
-(* ---- 基座件使用（@ 全参；零重证） ---- *)
+(* ---- Base pieces, consumed by full explicit @-application (no re-proof) ---- *)
 Lemma w_gap_base : forall (pi_t : S -> R) (Hpi_t : pos3 pi_t) (Hn : nrm pi_t),
   req (req_minus (JJ (NPX pi_t Hpi_t) (npx_pos pi_t Hpi_t)) (JJ pi_t Hpi_t))
       (mult beta
@@ -220,7 +194,7 @@ Lemma w_gap_base : forall (pi_t : S -> R) (Hpi_t : pos3 pi_t) (Hn : nrm pi_t),
                         (KLE pi_t (NPX pi_t Hpi_t) Hpi_t (npx_pos pi_t Hpi_t))))).
 Proof.
   intros pi_t Hpi_t Hn.
-  exact (@r2_gap_diff R RIS S sumf sum_ext sum_add sum_linear sum_pos
+  exact (@r2_gap_diff S sumf sum_ext sum_add sum_linear sum_pos
                       log_req_compat log_inv_exp_neg_req
                       reward beta beta_pos pi_ref pi_ref_pos eta eta_pos
                       pi_t Hpi_t Hn).
@@ -231,17 +205,19 @@ Lemma w_subgap_base : forall (p : S -> R) (Hp : pos3 p) (Hn : nrm p),
       (mult beta (KLE p PSTR Hp PSTR_pos)).
 Proof.
   intros p Hp Hn.
-  exact (@r2_rlhf_suboptimality_gap R RIS S sumf sum_ext sum_add sum_linear
+  exact (@r2_rlhf_suboptimality_gap S sumf sum_ext sum_add sum_linear
                                     log_req_compat log_inv_exp_neg_req
                                     reward beta beta_pos pi_ref pi_ref_pos
                                     ZAL_pos p Hp Hn).
 Qed.
 
-(* ===== 件 3（主定理）：gap 的单步精确分解 ===== *)
-(* gap(pi_{t+1}) == gap(pi_t) − Δ
-   装配：minus_middle_t12 的对称形 + reqd_minus_compat（Hgap/Hdiff 保形）。
-   记 G := J(pi_star)，T := J(pi_t)，N := J(pi_{t+1})：
-     G − N == (G − T) − (N − T) == (β·KL_t) − Δ。 *)
+(* ===== Piece 3 (main theorem): the single-step exact decomposition of the
+   gap ===== *)
+(* gap(pi_{t+1}) == gap(pi_t) - Delta.
+   Assembled from: the symmetric form of minus_middle_t12 +
+   reqd_minus_compat (shape carried by Hgap/Hdiff).
+   Write G := J(pi_star), T := J(pi_t), N := J(pi_{t+1}); then
+     G - N == (G - T) - (N - T) == (beta * KL_t) - Delta. *)
 Theorem policy_gap_next_exact :
   forall (pi_t : S -> R) (Hpi_t : pos3 pi_t) (Hn : nrm pi_t),
     req (req_minus (JJ PSTR PSTR_pos)
@@ -294,8 +270,10 @@ Proof.
               (w_gap_base pi_t Hpi_t Hn))).
 Qed.
 
-(* ===== 件 4：gap 递减量的精确恒等式（单调 ≤ 的精确化） ===== *)
-(* gap(pi_t) − gap(pi_{t+1}) == Δ（望远镜核 + Δ 精确值直代）。 *)
+(* ===== Piece 4: the exact identity for the gap decrement (the exact form
+   of the monotone <= statement) ===== *)
+(* gap(pi_t) - gap(pi_{t+1}) == Delta (telescoping kernel + direct
+   substitution of the exact value of Delta). *)
 Corollary policy_gap_decrement_exact :
   forall (pi_t : S -> R) (Hpi_t : pos3 pi_t) (Hn : nrm pi_t),
     req (req_minus (req_minus (JJ PSTR PSTR_pos) (JJ pi_t Hpi_t))
@@ -328,9 +306,11 @@ Proof.
           (w_gap_base pi_t Hpi_t Hn)).
 Qed.
 
-(* ===== 件 5：dpo_loss 单步精确差（换轴并列形态） ===== *)
-(* dpo_loss(p) := opp J(p)（req2_dpo_loss δ 透明）。
-   loss(pi_t) − loss(pi_{t+1}) == (−J_t) − (−J_next) == J_next − J_t == Δ。 *)
+(* ===== Piece 5: the single-step exact difference of dpo_loss (re-axed,
+   juxtaposed form) ===== *)
+(* dpo_loss(p) := opp J(p) (delta-transparent in req2_dpo_loss).
+   loss(pi_t) - loss(pi_{t+1}) == (-J_t) - (-J_next) == J_next - J_t
+   == Delta. *)
 Theorem dpo_loss_step_exact :
   forall (pi_t : S -> R) (Hpi_t : pos3 pi_t) (Hn : nrm pi_t),
     req (req_minus (AO pi_t Hpi_t)
@@ -364,11 +344,15 @@ Proof.
   - exact (w_gap_base pi_t Hpi_t Hn).
 Qed.
 
-(* ===== 件 6（主定理）：后向 KL 递推的换轴精确恒等式（条件形） ===== *)
-(* β·KL(pi*‖pi_{t+1}) == (1−η)·β·KL(pi*‖pi_t) − η·gap(pi_t) + β·K2
-   前提 = 三 KL 精确恒等（req 同位深链显式假设，见文件头登记表 2）；
-   本件结果的构造性内容 = 整体 β 缩放链（mult_assoc/comm/反结合 +
-   req_opp_mult_l + Hgap 精确代换 + distrib 两级分配组装）。 *)
+(* ===== Piece 6 (main theorem): the re-axed exact identity of the backward-KL
+   recursion (conditional form) ===== *)
+(* beta * KL(pi*||pi_{t+1}) == (1-eta) * beta * KL(pi*||pi_t)
+   - eta * gap(pi_t) + beta * K2.
+   The premise is the req-position form of the three-point KL exact identity
+   (an explicit premise slot, visible at the statement layer); the
+   constructive content of this piece is the overall beta-scaling chain
+   (mult_assoc / mult_comm / anti-associativity + req_opp_mult_l + the exact
+   Hgap substitution + a two-level distrib assembly). *)
 Theorem policy_gap_backward_kl_exact :
   forall (pi_t : S -> R) (Hpi_t : pos3 pi_t) (Hn : nrm pi_t),
     req (KLE (NPX pi_t Hpi_t) PSTR (npx_pos pi_t Hpi_t) PSTR_pos)
@@ -389,7 +373,7 @@ Proof.
   assert (Hgap : req (req_minus (JJ PSTR PSTR_pos) (JJ pi_t Hpi_t))
                      (mult beta (KLE pi_t PSTR Hpi_t PSTR_pos)))
     by exact (w_subgap_base pi_t Hpi_t Hn).
-  (* β 缩放核 1：β·(I·KSP) == I·(β·KSP)，I := 1−η *)
+  (* beta-scaling kernel 1: beta * (I * KSP) == I * (beta * KSP), I := 1-eta *)
   assert (Hscale1 : req (mult beta (mult (req_minus one eta)
                                          (KLE PSTR pi_t PSTR_pos Hpi_t)))
                         (mult (req_minus one eta)
@@ -422,7 +406,7 @@ Proof.
                              (KLE PSTR pi_t PSTR_pos Hpi_t))
                        (mult_assoc (req_minus one eta) beta
                                    (KLE PSTR pi_t PSTR_pos Hpi_t))). }
-  (* β 缩放核 2：β·(η·KTS) == η·(β·KTS) *)
+  (* beta-scaling kernel 2: beta * (eta * KTS) == eta * (beta * KTS) *)
   assert (Hswap2 : req (mult beta (mult eta (KLE pi_t PSTR Hpi_t PSTR_pos)))
                        (mult eta (mult beta (KLE pi_t PSTR Hpi_t PSTR_pos)))).
   { apply (req_trans
@@ -442,7 +426,8 @@ Proof.
       + exact (req_sym (mult eta (mult beta (KLE pi_t PSTR Hpi_t PSTR_pos)))
                        (mult (mult eta beta) (KLE pi_t PSTR Hpi_t PSTR_pos))
                        (mult_assoc eta beta (KLE pi_t PSTR Hpi_t PSTR_pos))). }
-  (* β·(opp (η·KTS)) == opp (η·gap(pi_t))：req_opp_mult_l + 核 2 + Hgap 代换 *)
+  (* beta * (opp (eta * KTS)) == opp (eta * gap(pi_t)):
+     req_opp_mult_l + kernel 2 + the Hgap substitution *)
   assert (Hscale2 : req (mult beta (opp (mult eta (KLE pi_t PSTR Hpi_t PSTR_pos))))
                         (opp (mult eta
                                    (req_minus (JJ PSTR PSTR_pos)
@@ -467,7 +452,8 @@ Proof.
                    (req_sym (req_minus (JJ PSTR PSTR_pos) (JJ pi_t Hpi_t))
                             (mult beta (KLE pi_t PSTR Hpi_t PSTR_pos))
                             Hgap))). }
-  (* β 分配到后半树：β·(B + C) == β·B + β·C，B 项换形 *)
+  (* beta distributed over the second half of the tree:
+     beta * (B + C) == beta * B + beta * C, with the B term re-axed *)
   assert (Hscale3 : req (mult beta (plus (opp (mult eta (KLE pi_t PSTR Hpi_t PSTR_pos)))
                                          (KLE pi_t (NPX pi_t Hpi_t)
                                               Hpi_t (npx_pos pi_t Hpi_t))))
@@ -501,7 +487,7 @@ Proof.
                                  Hpi_t (npx_pos pi_t Hpi_t)))
                 Hscale2 (req_refl (mult beta (KLE pi_t (NPX pi_t Hpi_t)
                                               Hpi_t (npx_pos pi_t Hpi_t))))). }
-  (* 全树 β 分配组装 *)
+  (* overall beta distribution assembled over the full tree *)
   assert (Hscale : req
               (mult beta (plus (mult (req_minus one eta)
                                      (KLE PSTR pi_t PSTR_pos Hpi_t))

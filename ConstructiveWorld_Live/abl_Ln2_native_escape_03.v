@@ -1,30 +1,32 @@
-(* ========================================================================== *)
-(* abl_Ln2_native_escape_03.v — ln2 原生逃逸路线首步（独立消融件）             *)
-(* 使命：Ln2Escape.v 头注 :31-36 自报的「lne_B 整性面 × 递推 d_n 做窗内/窗外二分」 *)
-(*   路线首步。lne_B 整性面三件树内已闭合（lne_B_posT/lne_B_le_p4/lne_B_int）；    *)
-(*   本件落地其配对面——递推母线 d_n = 2^n·n! 的整性梯：① abl3_dn_xn_int：d_n·x_n ∈ Z *)
-(*   （sif_d 递推模式原生移植）；② abl3_dn_q_int：n ≥ den q ⟹ d_n·q ∈ Z（v|n! 整除梯）； *)
-(*   ③ abl3_native_gap：q ≠ x_n（Set 面严格分离前提）⟹ |q − x_n| ≥ 1/d_n = 2^{-n}/n!  *)
-(*   （原生间隙地板）；④ abl3_floor_le_window：地板 ≤ 判定窗 2^{-n}（全 n 无条件，因子    *)
-(*   1/n! ≤ 1）——「窗放不进」的形式化证书；⑤ abl3_escape_of_floor_beat：地板击穿窗则单点  *)
-(*   逃逸成立（条件逃逸接口，未来逼近面的挂载位）。与母判据 lic_irrational_criterion 的    *)
-(*   关系：母判据三槽（尾控/逃逸窗/消失）中本件只涉逃逸窗槽 Hw : lic_escape_window         *)
-(*   ln2i_x ln2i_e 的供给难度侧：③+④ 合取即「经 d_n 母线的原生间隙地板在任何指标处都不    *)
-(*   超过判定窗」（v·n! ≥ 1 恒成立），故首步二分在本路线内无法升格为无条件                  *)
-(*   ln2i_escape_spec——与 Ln2Escape 头注 :32-35「窗放不进」数值论证吻合。逃逸窗槽的         *)
-(*   unconditional 闭合须 d_n² 档 Hermite 间隙步（母线×分母方幂与部分和耦合），即一级       *)
-(*   Padé ④⑤ 肢面；实例化 ⑤ 的击穿前提即经 lic_irrational_criterion 得条件形判定。        *)
-(* 数学结论：逃逸窗见证 n(q) 的存在蕴涵 X 与 q 的正分离（尾控夹逼），故无条件逃逸窗 ≡       *)
-(*   对每 q 的构造性分离数据；地板/窗之比 1/n! ≤ 1 不随 n 增长——首步路线数学闭合；升格      *)
-(*   唯 Padé 逼近面。命名：abl3_ 前缀（零撞名）。依赖：S01_BaseRing、S02_CauchyComplete、    *)
-(*   S03_QExp、SumInvFactEscape（sif_d 递推模式基座）、UpReqBanachNormOpp、                  *)
-(*   UpReqIrrationalCriterion（母判据件，只读使用）、UpReqLn2Irrational（ln2i_x/ln2i_e/     *)
-(*   ln2i_p2 序列面）；Stdlib QArith、ZArith、Arith（Factorial）、Lia、Qfield。构造性：      *)
-(*   纯构造性（零经典逻辑、零排中、零认授）；语句面结论全 Set 层（sigT/And/QltT/QleT'/       *)
-(*   QeqT 形）；整除/序型箭头前提（nat/Z 层）为匿名量化前提（C 类，库先例同构）。           *)
-(* 编译配方：rocq c -Q <池> ""。                                                            *)
-(* ========================================================================== *)
+(* ConstructiveWorld-Set -- constructive escape-window and gap-floor certificates for the ln 2 native route. *)
 
+(** * abl_Ln2_native_escape_03: the d_n = 2^n * n! integrality ladder and the native gap floor for ln 2.
+
+    Mission.  First step of the native escape route for ln 2: the master line
+      [abl3_dn] with d_n = 2^n * n!, the integrality ladders [abl3_dn_xn_int]
+      and [abl3_dn_q_int], the native gap floor [abl3_native_gap], the window
+      fit certificate [abl3_floor_le_window], and the conditional escape
+      interface [abl3_escape_of_floor_beat].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [ZArith.ZArith],
+      [Arith.Arith], [Arith.Factorial], [Bool.Bool], [Lia], [Setoid],
+      [Morphisms], [Qfield], [Extraction].  Requires
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [SumInvFactEscape],
+      [UpReqBanachExp], [UpReqBanachInst], [UpReqBanachInstB],
+      [UpReqBanachInstReal], [UpReqBanachNormOpp], [UpReqIrrationalCriterion],
+      [UpReqLn2Irrational] of this development.
+
+    References.  This development, abl_Ln2_native_escape_03.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_Ln2_native_escape_03.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -38,7 +40,7 @@ From Stdlib Require Import Arith.Factorial.
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
 (* ============================================================ *)
-(* §1 递推母线：d_0 = 1，d_{S m} = 2·(S m)·d_m（即 2^n·n!）            *)
+(* Section 1. The master line: d_0 = 1, d_{S m} = 2 * (S m) * d_m, i.e. 2^n * n!. *)
 (* ============================================================ *)
 
 Fixpoint abl3_dn (n : nat) : Q :=
@@ -62,7 +64,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* Z 承载：d_n == (2^n)#1 · (n!)#1 *)
+(* Z-carried form: [abl3_dn n] equals [(2^n)#1] times [(n!)#1]. *)
 Lemma abl3_dn_Z : forall n : nat,
   abl3_dn n == ((Z.of_nat (2 ^ n)) # 1) * ((Z.of_nat (fact n)) # 1).
 Proof.
@@ -82,7 +84,8 @@ Proof.
   - nia.
 Qed.
 
-(* n! 的整除梯：1 ≤ v ≤ n ⟹ n! = v·c（显式商见证） *)
+(* Divisibility ladder for the factorial: for 1 <= v <= n, [fact n] = v * c *)
+(* holds with an explicit quotient witness [c]. *)
 Lemma abl3_fact_dvd : forall v n : nat, (1 <= v)%nat -> (v <= n)%nat ->
   sigT (fun c : nat => fact n = (v * c)%nat).
 Proof.
@@ -96,9 +99,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 整性梯主件：d_n·x_n ∈ Z（sif_d 递推模式原生移植）                  *)
-(*   递推核：d_{S m}·t_{S m} = 2(S m)·d_m/((S m)·2^{S m}) = d_m/2^m       *)
-(*           = m!（整步进，与 e 链 n!·s_{n+1} = (n+1)·n!·s_n + 1 同型）   *)
+(* Section 2. Main integrality ladder: d_n * x_n in Z, carrying over the   *)
+(*   recursion pattern of [sif_d].  Recursion core:                        *)
+(*   d_{S m} * t_{S m} = 2(S m) * d_m / ((S m) * 2^{S m}) = d_m / 2^m = m!, *)
+(*   an integral step of the same shape as the e-chain                     *)
+(*   n! * s_{n+1} = (n+1) * n! * s_n + 1.                                  *)
 (* ============================================================ *)
 
 Lemma abl3_dn_t : forall m : nat,
@@ -132,15 +137,17 @@ Proof.
                   + abl3_dn (Datatypes.S n) * ln2i_t (Datatypes.S n))%Q.
     + ring.
     + rewrite (abl3_dn_t n). rewrite abl3_dn_succ.
-      (* 目标积在 abl3_dn_succ 改写后为左结合，Hzq 模式因结合律错位失配
-         ——先以 Qmult_assoc 重排结合，再改写。 *)
+      (* After the [abl3_dn_succ] rewrite the goal product is left-associated,
+         so the [Hzq] equation mismatches by associativity; reassociate with
+         [Qmult_assoc] first, then rewrite. *)
       rewrite <- (Qmult_assoc ((2 # 1) * ((Z.of_nat (Datatypes.S n)) # 1))
                    (abl3_dn n) (ln2i_x n)). rewrite Hzq.
       unfold Qplus, Qmult, Qeq. cbn [Qnum Qden Pos.mul]. lia.
 Qed.
 
 (* ============================================================ *)
-(* §3 同乘整性：n ≥ den q ⟹ d_n·q ∈ Z                                   *)
+(* Section 3. Integrality by common multiplication: n >= den q implies     *)
+(*   d_n * q in Z.                                                         *)
 (* ============================================================ *)
 
 Theorem abl3_dn_q_int : forall (u : Z) (pv : positive) (n : nat),
@@ -164,8 +171,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 原生间隙地板：q ≠ x_n（Set 面分离前提）⟹ |q − x_n| ≥ 1/d_n          *)
-(*   （1/d_n = 2^{-n}/n!；头注 :26-27「2/(n!·2^n) 级」间隙的母线显式形）    *)
+(* Section 4. Native gap floor: q <> x_n (a Set-level separation premise)  *)
+(*   implies |q - x_n| >= 1/d_n, with 1/d_n = 2^{-n}/n! the explicit       *)
+(*   master-line form of the order-2/(n! * 2^n) gap.                       *)
 (* ============================================================ *)
 
 Theorem abl3_native_gap : forall (u : Z) (pv : positive) (n : nat),
@@ -179,13 +187,14 @@ Proof.
   assert (Hne : ~ (abl3_dn n == 0%Q)).
   { intro E. pose proof (abl3_dn_pos n) as Hp.
     exact (Qlt_not_eq 0%Q (abl3_dn n) Hp (eq_sym E)). }
-  (* 核心缩放等式：d_n·(q − x_n) == (z1 − z2)#1 *)
+  (* Core scaling identity: d_n * (q - x_n) == (z1 - z2)#1. *)
   assert (Hscale : abl3_dn n * ((u # pv)%Q - ln2i_x n)%Q == ((z1 - z2) # 1)%Q).
   { apply qeqT_imp_qeq in Hz1. apply qeqT_imp_qeq in Hz2.
     transitivity ((abl3_dn n * (u # pv)%Q - abl3_dn n * ln2i_x n)%Q).
     { ring. }
     rewrite Hz1. rewrite Hz2.
-    (* Qmake-Z 原子环式 ring 不透视——走 Z 层 unfold。 *)
+    (* The ring tactic does not see through the Qmake-Z atoms here, so the *)
+    (* argument proceeds at the Z level by unfolding. *)
     unfold Qminus, Qplus, Qopp, Qmult, Qeq. cbn [Qnum Qden Pos.mul]. lia. }
   assert (Habs : Qabs (abl3_dn n * ((u # pv)%Q - ln2i_x n)%Q)
                  == abl3_dn n * Qabs (((u # pv)%Q - ln2i_x n)%Q)).
@@ -197,7 +206,7 @@ Proof.
   { apply Qmult_lt_0_compat.
     - exact (abl3_dn_pos n).
     - exact Hposq. }
-  (* 故 |z1 − z2| ≥ 1（非零整数绝对值地板） *)
+  (* Hence |z1 - z2| >= 1, the absolute-value floor of a nonzero integer. *)
   assert (Hzne : ~ ((z1 - z2)%Z = 0%Z)).
   { intro E.
     assert (Habs0 : Qlt 0 (Qabs (abl3_dn n * ((u # pv)%Q - ln2i_x n)%Q))).
@@ -211,7 +220,8 @@ Proof.
   assert (Hchain : Qle (1 # 1) (abl3_dn n * Qabs (((u # pv)%Q - ln2i_x n)%Q))).
   { rewrite <- Habs. rewrite Hscale. rewrite Habsform.
     unfold Qle. cbn [Qnum Qden]. lia. }
-  (* d_n·|g| ≥ 1 ⟹ |g| ≥ 1/d_n（右乘 Qinv d_n） *)
+  (* From d_n * |g| >= 1 the bound |g| >= 1/d_n follows by right             *)
+  (* multiplication with [Qinv (abl3_dn n)].                                 *)
   assert (Hinvpos : Qlt 0 (Qinv (abl3_dn n)))
     by (apply Qinv_lt_0_compat; exact (abl3_dn_pos n)).
   assert (Hdn1 : abl3_dn n * Qinv (abl3_dn n) == 1%Q)
@@ -227,14 +237,19 @@ Proof.
   apply Qle_to_QleT'.
   apply (Qle_trans (Qinv (abl3_dn n)) ((1 # 1) * Qinv (abl3_dn n))
                    (Qabs (((u # pv)%Q - ln2i_x n)%Q))).
-  - apply qeq_le. symmetry. apply Qmult_1_l.
+  - (* qeq_le proves the boolean-carrier QleT' form; the goal here is the *)
+    (* order Qle, so bridge with QleT'_to_Qle before the equality step. *)
+    apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+    symmetry. apply Qmult_1_l.
   - exact H1.
 Qed.
 
 (* ============================================================ *)
-(* §5 窗适配证书：地板 ≤ 判定窗（全 n 无条件）——「窗放不进」形式化          *)
-(*   因子恒等式：1/d_n = (1/n!)·2^{-n}，1/n! ≤ 1 恒成立且不随 n 增长，       *)
-(*   故经 d_n 母线的原生间隙在任何指标处都不超过判定窗 ln2i_e n = 2^{-n}。   *)
+(* Section 5. Window fit certificate: the floor is at most the decision     *)
+(*   window 2^{-n} for every index n, unconditionally.  Factor identity:    *)
+(*   1/d_n = (1/n!) * 2^{-n} with 1/n! <= 1, and 1/n! does not grow with n, *)
+(*   so the native gap through the [abl3_dn] master line never exceeds the  *)
+(*   decision window [ln2i_e n] = 2^{-n} at any index.                      *)
 (* ============================================================ *)
 
 Theorem abl3_floor_le_window : forall n : nat, QleT' (Qinv (abl3_dn n)) (ln2i_e n).
@@ -254,22 +269,26 @@ Proof.
   apply (Qle_trans (Qinv (abl3_dn n))
                    (Qinv (ln2i_p2 n) * Qinv ((Z.of_nat (fact n)) # 1))
                    (Qinv (ln2i_p2 n))).
-  - apply qeq_le.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
     rewrite HZ. rewrite ln2i_p2_Z.
     rewrite (Qinv_mult_distr ((Z.of_nat (2 ^ n)) # 1) ((Z.of_nat (fact n)) # 1)).
     reflexivity.
   - apply (Qle_trans _ (Qinv ((Z.of_nat (fact n)) # 1) * Qinv (ln2i_p2 n))).
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     + apply (Qle_trans _ ((1 # 1) * Qinv (ln2i_p2 n))).
       * exact Hstep.
-      * apply qeq_le. apply Qmult_1_l.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qmult_1_l.
 Qed.
 
 (* ============================================================ *)
-(* §6 条件逃逸接口：地板击穿窗则单点逃逸成立（未来逼近面挂载位）              *)
-(*   逃逸窗槽 lic_escape_window 的单点形。击穿前提（第三前提）在本路线      *)
-(*   内无实例（§4+§5 合取证其与地板恒矛盾于增长向），其真例化=一级          *)
-(*   T1–T7 Padé ④⑤ 肢面——届时本接口即母判据条件形的直接应用位。            *)
+(* Section 6. Conditional escape interface: a window beaten by the floor    *)
+(*   yields the single-point escape (the mounting face of future            *)
+(*   approximation work).  Single-point form of the escape-window slot      *)
+(*   [lic_escape_window].  The beat premise has no instance on this route,  *)
+(*   since Sections 4 and 5 jointly show that it contradicts the floor for  *)
+(*   growing n; a genuine instance belongs to the first-level Pade limb     *)
+(*   face, where this interface becomes the direct application site of the  *)
+(*   conditional form of the master criterion.                              *)
 (* ============================================================ *)
 
 Theorem abl3_escape_of_floor_beat : forall (q : Q) (n : nat), (1 <= n)%nat ->
@@ -282,8 +301,9 @@ Proof.
   exists n. split.
   - exact Hn1.
   - exfalso.
-    (* 击穿前提（窗小于地板）与 §5 地板不超窗恒矛盾（本路线内无实例）
-       ——夹出 Qlt 自反矛盾后以 ex falso 收束。 *)
+    (* The beat premise (window below floor) contradicts the Section 5 bound *)
+    (* floor <= window, so it has no instance on this route; the sandwiched  *)
+    (* chain yields a Qlt self-contradiction, closed by ex falso. *)
     pose proof (abl3_floor_le_window n) as Hfw.
     pose proof (QltT_to_Qlt _ _ Hbeat) as Hblt.
     pose proof (QleT'_to_Qle _ _ Hfw) as Hfle.
@@ -294,7 +314,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §7 提取检验 + 公理面自审                                              *)
+(* Section 7. Extraction check and assumption audit.                       *)
 (* ============================================================ *)
 
 From Stdlib Require Import Extraction.

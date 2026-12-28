@@ -1,10 +1,25 @@
-(* Mission: Zero-axiom closure leaf.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+(* Mission.  the fifth chunk of the cp89 prime-power event table, with the
+   chunk verdict faces and boundary fact, plus the aggregate
+   faces: the full lists, the zip scan, the combined verdicts
+   and the three aggregate counts.
+   Purpose.  a data leaf of the cp89 closure serving the downstream
+     certificate consumers with the chunk tables and their verdicts.
+   Interface.  the event and scaled list definitions, the boolean
+     scanners, and the verdict and count faces named by the closing audit.
+   Recast.  the [verdict = true] faces move to the Set layer as
+     [Id verdict true] over the [Id] type exported by the closure kit,
+     so every verdict extracts as data.
+   Dependencies.  the standard library; the closure kit leaves carried
+     by the Require Export lines below.
+   Evidence.  the Print Assumptions block at the end reports closure
+     for every verdict face; acceptance rides the per-piece compile gate.
+   References.  the closure baseline certificates (tier-2 volumes in
+     this repository's docs and ledger faces).
+   Constructivity.  every statement is closed under the global context;
+     the module is free of axiom carriers, proof abandonment and
+     classical imports.
+   Exit-codes.  none of its own; the leaf defines no process exit code.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith QArith List.
 
@@ -13,6 +28,7 @@ Require Export leaf_events_a.
 Require Export leaf_events_b.
 Require Export leaf_events_c.
 Require Export leaf_events_d.
+Require Export cwb_rs_weighted.
 (* events chunk 5 of 5: prime-power events (q, p) with the      *)
 (* per-prime grid bounds cu = ceil(2^40 * logp_ub p) and         *)
 (* cl = floor(2^40 * logp_lb p) at the fixed scale 2^40.          *)
@@ -1393,29 +1409,33 @@ Definition cp89_data_events_wf_e : bool :=
                    (andb (N.leb q cp89_data_Nbig)
                          (cp89_data_powcheck (20 : nat) q p))
           end) cp89_data_events_scaled_e).
-Lemma cp89_data_events_wf_e_true : cp89_data_events_wf_e = true.
-Proof. vm_compute. reflexivity. Qed.
+(* The verdicts below state their boolean truth as [Id verdict true],
+   the Set-layer data face; the carrier [Id] comes from the closure kit
+   through the Require Export chain, and each verdict proof computes the
+   boolean then closes with its reflexivity constructor. *)
+Lemma cp89_data_events_wf_e_true : Id cp89_data_events_wf_e true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 
 
 Definition cp89_data_scaled_kit_run_e : bool :=
   forallb cp89_data_scaled_kit cp89_data_events_scaled_e.
-Lemma cp89_data_scaled_kit_e_true : cp89_data_scaled_kit_run_e = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_scaled_kit_e_true : Id cp89_data_scaled_kit_run_e true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 
 
 Lemma cp89_data_events_count_e :
-  andb (Nat.eqb (length cp89_data_events_e) (N.to_nat (1940 : N)))
-        (Nat.eqb (length cp89_data_events_scaled_e) (N.to_nat (1940 : N))) = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (andb (Nat.eqb (length cp89_data_events_e) (N.to_nat (1940 : N)))
+        (Nat.eqb (length cp89_data_events_scaled_e) (N.to_nat (1940 : N))) ) true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 (* chunk boundary: strictly ascending across chunks, as a    *)
 (* boolean fact with its discharged re-check. *)
 Definition cp89_data_events_boundary_e : bool :=
   N.ltb (77983 : N) (77999 : N).
-Lemma cp89_data_events_boundary_e_true : cp89_data_events_boundary_e = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_events_boundary_e_true : Id cp89_data_events_boundary_e true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 (* the spec faces: events and events_scaled are the             *)
 (* concatenations of the literal chunks, so the pinned list      *)
@@ -1441,31 +1461,31 @@ Fixpoint cp89_data_scaled_zip (l1 : list (N * N))
 
 Definition cp89_data_scaled_zip_run : bool :=
   cp89_data_scaled_zip events events_scaled.
-Lemma cp89_data_scaled_zip_true : cp89_data_scaled_zip_run = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_scaled_zip_true : Id cp89_data_scaled_zip_run true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 (* combined checks: the conjunction of the five chunk scans plus *)
 (* the four boundary facts. *)
 Definition cp89_data_events_wf : bool := (andb cp89_data_events_wf_a (andb cp89_data_events_wf_b (andb cp89_data_events_wf_c (andb cp89_data_events_wf_d (andb cp89_data_events_wf_e (andb cp89_data_events_boundary_b (andb cp89_data_events_boundary_c (andb cp89_data_events_boundary_d cp89_data_events_boundary_e)))))))).
-Lemma cp89_data_events_wf_true : cp89_data_events_wf = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_events_wf_true : Id cp89_data_events_wf true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 Definition cp89_data_scaled_kit_run : bool := (andb cp89_data_scaled_kit_run_a (andb cp89_data_scaled_kit_run_b (andb cp89_data_scaled_kit_run_c (andb cp89_data_scaled_kit_run_d cp89_data_scaled_kit_run_e)))).
-Lemma cp89_data_scaled_kit_true : cp89_data_scaled_kit_run = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_scaled_kit_true : Id cp89_data_scaled_kit_run true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 
 
-Lemma cp89_data_events_count : Nat.eqb (length events) (N.to_nat (9700 : N)) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_events_count : Id (Nat.eqb (length events) (N.to_nat (9700 : N)) ) true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 Lemma cp89_data_events_count_up :
-  Nat.eqb (length (filter (fun ev => match ev with (q, p) => N.leb (114 : N) q end)
-                         events)) (N.to_nat (9660 : N)) = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Nat.eqb (length (filter (fun ev => match ev with (q, p) => N.leb (114 : N) q end)
+                         events)) (N.to_nat (9660 : N)) ) true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 Lemma cp89_data_events_count_lo :
-  Nat.eqb (length (filter (fun ev => match ev with (q, p) => N.leb (227 : N) q end)
-                         events)) (N.to_nat (9638 : N)) = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Nat.eqb (length (filter (fun ev => match ev with (q, p) => N.leb (227 : N) q end)
+                         events)) (N.to_nat (9638 : N)) ) true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 (* The per-event re-check of the 2.41 segment uses the primary-form      *)
 (* checks of spec 3.2 transcribed to a fixed integer scale 2^40: each     *)
@@ -1484,6 +1504,17 @@ Proof. vm_compute. reflexivity. Qed.
 
 
 
-Print Assumptions cp89_data_scaled_kit_true.
+(* Closing audit: every verdict face of this module prints its
+   global context; each line must report closure under the
+   global context with no axiom carriers. *)
+Print Assumptions cp89_data_scaled_zip_true.
 Print Assumptions cp89_data_events_wf_true.
+Print Assumptions cp89_data_scaled_kit_true.
+Print Assumptions cp89_data_events_count.
+Print Assumptions cp89_data_events_count_up.
+Print Assumptions cp89_data_events_count_lo.
+Print Assumptions cp89_data_events_wf_e_true.
+Print Assumptions cp89_data_scaled_kit_e_true.
+Print Assumptions cp89_data_events_count_e.
+Print Assumptions cp89_data_events_boundary_e_true.
 

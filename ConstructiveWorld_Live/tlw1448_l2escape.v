@@ -1,27 +1,26 @@
-(* ================================================================== *)
-(* TLW1448L2Escape —— 档二参数化上界的组装主定理                          *)
-(*                                                                    *)
-(* 数学使命：给定 0 < c 与 pi_L 到 q 的逐点距离证书（尾段 c < |xL k−q|），*)
-(*   在显式窗阶 n0 := S(pie_modulus(c/2)) 处必有 bool 分离判定器出窗：   *)
-(*   lw5n_sep_dec q n0 = true。证法三步：包络模量界 pie_modulus_bound   *)
-(*   给 4·pie_mag(pie_modulus(c/2)) < c/2；Q 算术桥给窗族 eps_{n0} =     *)
-(*   1/(n0+1) < c；lw1m_dist_outwin（入窗则近距、窗宽小于距离则必出窗）  *)
-(*   即完成证明。此即增长律闭合定理的上界供给（闭合定理与双向带合成另件）。     *)
-(*                                                                    *)
-(* 依赖清单：Stdlib QArith/List/Bool/Arith/Setoid/Morphisms/Lia/Qminmax；*)
-(*   S01_BaseRing S02_CauchyComplete S03_QExp PiEnvelope LW0MLicBridge  *)
-(*   LW0LeibWindow S10_KVQuantTrig S11_TP3B5 LW5SepComplexity           *)
-(*   Local.LW0LeibSeparation LW0PiIrrational LW1PiMeasure               *)
-(*                                                                    *)
-(* 对标行：LW5SepComplexity §4 注记（档二参数化上界：置 lw5n_B c :=      *)
-(*   S(pie_modulus(c/2))，仅注记无定理——本件闭证之）；LW1PiMeasure        *)
-(*   lw1m_dist_outwin（距离-出窗互译核）；PiEnvelope pie_modulus_bound。 *)
-(*                                                                    *)
-(* 构造性注记：全 Set/Type 层；零 Axiom/Admitted；零 Prop 泄露；Q 算术    *)
-(*   走 Qlt 定义性展开＋Z 线性判定（Lia），不引 Reals/经典逻辑。          *)
-(*                                                                    *)
-(* 编译配方：coqc -native-compiler no -q -Q . "" tlw1448_l2escape.v      *)
-(* ================================================================== *)
+(* ========================================================================= *)
+(* Module   : tlw1448_l2escape                                              *)
+(* Mission. Tier-2 parameterized upper-bound assembly: given 0 < c and the distance certificate *)
+(*   lw1m_dist_pt q c, the boolean separator lw5n_sep_dec q n0 leaves the criterion window at the *)
+(*   explicit order n0 := S (pie_modulus (c / 2)), i.e. Id (lw5n_sep_dec q n0) true. Steps: *)
+(*   pie_modulus_bound gives 4 * pie_mag P < c / 2 with P := pie_modulus (c / 2); Q arithmetic gives *)
+(*   eps_{S P} = 1 / (P + 2) < 4 / (2P+1) = 4 * pie_mag P; lw1m_dist_outwin closes. The carrier *)
+(*   tlw1448_l2_order packages the explicit order as a nat value. *)
+(* Dependencies. Stdlib QArith/Qabs/Qround/List/Bool/Arith/Setoid/Morphisms/Lia/Qminmax/Extraction; *)
+(*   landed modules S01_BaseRing S02_CauchyComplete S03_QExp PiEnvelope LW0MLicBridge *)
+(*   LW0LeibWindow S10_KVQuantTrig S11_TP3B5 LW5SepComplexity LW0PiIrrational LW1PiMeasure. No name *)
+(*   of this face resolves into LW0LeibSeparation (not landed here), so it is not Required. *)
+(* References. PiEnvelope.v :85 pie_mag, :52 QltT', :603 pie_modulus, :606 pie_modulus_bound; *)
+(*   LW1PiMeasure.v :187 lw1m_dist_pt, :386 lw1m_dist_outwin; LW5SepComplexity.v :112 lw5n_eps, *)
+(*   :380 lw5n_sep_dec; S01_BaseRing.v :41 Id; S02_CauchyComplete.v :153 QltT_to_Qlt. *)
+(* Constructivity. Statement face fully Set-carried: hypotheses QltT' (Id + Qlt_bool) and *)
+(*   lw1m_dist_pt (sigT + NatLe), conclusion Id (S01 :41); zero Prop statements shipped, zero *)
+(*   axioms, zero admits, no Reals, no classical logic. Qed-terminated proofs carry Set faces *)
+(*   (Qed affects proof-term transparency only); in-proof Q order steps (Qmult_lt_compat_r, *)
+(*   Qlt_trans, lia on Qnum/Qden) are Prop scaffolding discharged inside the proofs. *)
+(* Build. coqc -native-compiler no -q -Q <this tree root> "" tlw1448_l2escape.v (single shot, *)
+(*   this directory as workdir). *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
                Lists.List Bool.Bool Arith.Arith.
@@ -37,30 +36,33 @@ Require Import LW0LeibWindow.
 Require Import S10_KVQuantTrig.
 Require Import S11_TP3B5.
 Require Import LW5SepComplexity.
-Require Import Local.LW0LeibSeparation.
 Require Import LW0PiIrrational.
 Require Import LW1PiMeasure.
 
-(* 档二主定理：距离证书 ⟹ 显式窗阶 S(pie_modulus(c/2)) 处出窗 *)
+(* The tier-2 main theorem: a distance certificate forces the boolean
+   separator out of the criterion window at the explicit order
+   n0 := S (pie_modulus (c / 2)). *)
 Theorem tlw1448_l2_escape : forall (q c : Q), QltT' 0 c ->
   lw1m_dist_pt q c ->
   Id (lw5n_sep_dec q (Datatypes.S (pie_modulus (c / 2)%Q))) true.
 Proof.
   intros q c Hc Hd.
   apply (lw1m_dist_outwin q (Datatypes.S (pie_modulus (c / 2)%Q)) c).
-  - (* 窗族阶：eps_{S P} < c，其中 P := pie_modulus (c/2) *)
+  - (* window-family order: eps_{S P} < c, where P := pie_modulus (c/2) *)
     apply Qlt_to_QltT'.
-    pose proof Hc as HcQ. apply QltT'_to_Qlt in HcQ.
+    pose proof Hc as HcQ.
+    apply QltT'_to_Qlt in HcQ. apply QltT_to_Qlt in HcQ.
     set (P := pie_modulus (c / 2)%Q).
-    (* 半量正性：0 < c/2 *)
+    (* half positivity: 0 < c/2 *)
     assert (Hc2 : Qlt 0 (c / 2)%Q).
     { unfold Qdiv.
       apply (Qmult_lt_0_compat c (/ (2 # 1))).
       - exact HcQ.
       - apply Qinv_lt_0_compat. unfold Qlt. cbn [Qnum Qden]. lia. }
-    (* 包络模量界：4·pie_mag P < c/2（pie_modulus_bound） *)
+    (* envelope modulus bound: 4 * pie_mag P < c/2 (pie_modulus_bound) *)
     pose proof (pie_modulus_bound (c / 2)%Q Hc2) as Hpb.
-    (* 半量传递：c/2 < c（c·(1/2) < c·1，正乘子 c 上的单调性） *)
+    apply QltT_to_Qlt in Hpb.
+    (* half step: c/2 < c (c * (1/2) < c * 1, monotone in the positive factor c) *)
     assert (Hhalf : Qlt (c / 2)%Q c).
     { unfold Qdiv.
       replace (Qinv (2 # 1)%Q) with (1 # 2)%Q by reflexivity.
@@ -70,9 +72,10 @@ Proof.
       rewrite Qmult_1_l in Hm.
       rewrite (Qmult_comm c (1 # 2)%Q).
       exact Hm. }
-    (* Q 算术桥：eps_{S P} = 1/(P+2) < 4/(2P+1) = 4·pie_mag P
-       （交叉乘 2P+1 < 4(P+2)，对 P 恒真；pie_mag 分母的 Z.of_nat 形经
-         S 形定义性归一至 Z.pos 后整式 transport；Nat2Z 链＋Z 判定） *)
+    (* Q arithmetic step: eps_{S P} = 1/(P+2) < 4/(2P+1) = 4 * pie_mag P
+       (the cross product 2P+1 < 4(P+2) holds for every P; the Z.of_nat form
+       of the pie_mag denominator normalizes definitionally to the S shape
+       and transports to Z.pos, then a Z linear decision closes) *)
     assert (Heps : Qlt (lw5n_eps (Datatypes.S P)) (4 * pie_mag P)).
     { unfold lw5n_eps, pie_mag.
       replace (Z.of_nat (2 * P + 1)) with (Z.pos (Pos.of_succ_nat (2 * P))).
@@ -91,13 +94,17 @@ Proof.
   - exact Hd.
 Qed.
 
-(* 换基搜索器实例（接 tlw1448_rebase 模块的参数化形；本件独立重述供审计） *)
+(* The tier-2 search-order carrier (nat-valued explicit window order; the q
+   argument is carried for interface uniformity with the theorem face). *)
 Definition tlw1448_l2_order (q : Q) (c : Q) : nat :=
   Datatypes.S (pie_modulus (c / 2)%Q).
 
-(* ---- 假设审计（应 Closed）---- *)
-Print Assumptions tlw1448_l2_escape.
+(* computation spot-check: a concrete window width pin *)
+Eval vm_compute in (tlw1448_l2_order (22 # 7) (1 # 10)%Q).
 
-(* ---- 提取检验（Obj.magic 计数如实登记）---- *)
+(* the extraction face: the concrete nat carrier and the boolean separator *)
 From Stdlib Require Import Extraction.
-Extraction "tlw1448_l2escape_ext.ml" tlw1448_l2_order lw5n_sep_dec.
+Separate Extraction tlw1448_l2_order lw5n_sep_dec.
+
+(* assumption audit *)
+Print Assumptions tlw1448_l2_escape.

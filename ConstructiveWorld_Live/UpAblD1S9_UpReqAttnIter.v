@@ -1,64 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   uabd1s9_ait_pack22_supplied（原 L189，2 句玩具证）                   *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 上方 ToyR 头注所记「仅将文末清单所列定理之证明体替换为玩具证」，经 *)
-(* 恒等守恒——清单所列 1 槽证明体与 Main 现版原件逐字同文（刀体＝原体， *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- instance-supply record completion for the UpReqAttnIter ReqAttnIter section family. *)
 
-(* ============================================================ *)
-(* UpAblD1S9_UpReqAttnIter.v —— FA-D1S9 数据供给大封装六梯 件①      *)
-(*                                                              *)
-(*   UpReqTopKTVChain；S5＝UpReqDoeblinEntropy＋UpReqEntropyMonoSplit；        *)
-(*   S6＝SecondLawQuantified/UpReqMinPKLChain/UpReqRealFEP/UpReqSteadyThermo； *)
-(*   S7＝UpReqEntropy{MaxTemp,UniqueTemp,DeficitTemp,UniqueNeg}；             *)
-(*   S8＝UpReqPPOPlain＋UpReqTempDefs＋TempSoftmaxInstantiation（施工中落件，   *)
-(*   （L147/L149 lt_plus_compat_{lt,le}_i，T2b 广播件扩槽）与 D1-③ 已切 2 位     *)
-(*   （L152 sum_swap_i／L156 abs_ge_zero_i，判例系），余 22 位按模块整体认领。    *)
-(*                                                              *)
-(* 辖区：UpReqAttnIter.v Section ReqAttnIter（L93 起）22 槽：                    *)
-(*   R,RIS:94｜S:96｜sumf:97｜sum_ext:100｜sum_linear:102｜sum_add:105｜        *)
-(*   sum_le:108｜sum_nonneg_h:111｜abs_sum_le_h:114｜abs_nonneg_h:118（W 墙）｜  *)
-(*   D:121｜D_pos:122｜energy:123｜Z_thermo_i_pos:130｜transition:136｜         *)
-(*   transition_row_i:138｜delta:140｜delta_pos:141｜delta_lt_one:142｜          *)
-(*   minorization:144｜p_steady_i:159｜arch_pow_i:164                           *)
-(*   （Live_X 副本与 ConstructiveWorld-Main 正册 md5 同代核验，零代际漂移）        *)
-(*   real_le 为判别式 Or(real_lt,real_eq)（S02_CauchyComplete.v:469），real_abs    *)
-(*   为逐点 Qabs 构造（S03_QExp.v:6510），全量供给需判定「a≡0 或 |a| 有界远离零」   *)
-(*   ＝LPO/判定墙族；库方同判：UpReqAlgebra.v:911-916「plain 形不可由 eps 形导出    *)
-(*   （无序消去），归入冻结清单」；全库 grep plain 形引理 RC=1（仅 S09:1994 特例    *)
-(*   real_abs_exp_pos 于 |exp x|）。母亲头注 L116-117 自述「Real 实例可满足」与     *)
-(*   Print Assumptions 不受影响）。                                              *)
-(* δ 内联登记（P1S1 sfc_two／S4 件② 同款）：Z_thermo_i（L128）与 boltzmann_dist_i    *)
-(*   （L132-133）为母亲节内定义，pack 语句按其定义体 δ 内联同体（L128/L132 逐字）。    *)
-(* 零 Require 源版本（防 P3S1 坑1 混代际 .vo 地雷）。                                *)
-(*                                                              *)
-(* 形态：P2S1/S4/S7 封装记录型先例（槽语句逐字入包）＋实例供给申报形。               *)
-(* 实例供给：S:=unit（单点态空间）｜sumf:=fun f => f tt（单点求和）｜               *)
-(*   D:=real_one｜energy:=零函数｜transition:=恒一函数｜delta:=半（inv two，         *)
-(*   inv_pos_pos 两个合取肢）｜Z_thermo_i_pos:=exp_neg_pos 一行直接匹配（S4 件②               *)
-(*   rtk_Z_thermo_pos 先例）｜arch_pow_i:=r_arch_pow_attn_real@CW220_Extensions:   *)
-(*   1537 直接喂（req_r_pow 在 Real 实例 δ≡real_pow、req_minus δ≡plus a (opp b)，   *)
-(*   CW220:777 转换喂定）｜transition_row_i/p_steady_i＝单点归一坍缩 mult_one 一行｜  *)
-(*   minorization＝比率归一链（inv_pos_correct+mult_comm+req_mult_compat+mult_one    *)
-(*   +lt_le_iff）机械 6 步。机械位平凡性实测兑现。                                  *)
-(*                                                              *)
-(* 分级（禁注水如实申报）：22 位＝21 喂（全部 T·数据/接口/一行直接匹配供给级，合并申报      *)
-(*   不逐槽计战果）＋1 墙（W·abs_nonneg_h 判定墙族，墙登记不立）。普查 N/N2/N3/N1      *)
-(*   降标 T·供给级口径与 S4/S7 先例同判。                                          *)
-(*                                                              *)
-(* 依赖：CW_ConstructiveWorld_219（S02 序与环律／S07 接口与 inv 反单调:6040／       *)
-(*   S08 real_two_pos:603+real_inv_one_local:1474／CW220_Extensions:777,1537）；    *)
-(*   UpReqAlgebra（req_plus_zero_l:81）；UpReqAlign（req_r_pow:512）；UpReqRDF 零涉。 *)
-(*   零 git、零注册面增量。                                                       *)
-(* 四检留痕：Live_X/attn/logs/g{0..4}-UpAblD1S9_*.{log,exit}                     *)
-(* ============================================================ *)
+(** * UpAblD1S9_UpReqAttnIter: a 22-slot instance-supply record with one-point feeding.
 
+    Mission.  This file formalizes the instance supply for the ReqAttnIter
+      section statement face: the record [uabd1s9_ait_pack22] carries the 22
+      slot statements verbatim, the feeding lemmas [uabd1s9_ait_one_lt_two],
+      [uabd1s9_ait_delta_lt_one_feed] and [uabd1s9_ait_minor_feed] build the
+      arithmetic kernel, and [uabd1s9_ait_pack22_supplied] supplies 21 slots
+      on the one-point instance world, [abs_nonneg_h] carried as a premise.
+
+    Dependencies.  Stdlib [List], [QArith.QArith], [QArith.Qabs],
+      [QArith.Qround].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO],
+      [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog], [S08_RealMainlineDPO],
+      [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp], [UpReqAlgebra],
+      [UpReqAlign], [CW220_Extensions] of this development.
+
+    References.  This development, UpAblD1S9_UpReqAttnIter.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblD1S9_UpReqAttnIter.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround.
 Require Import S01_BaseRing.
@@ -81,7 +50,7 @@ Require Import UpReqAlign.
 Require Import CW220_Extensions.
 Import RealInterfaceEnhancedMod.
 
-(* ============ helper 0：1 < 1+1（delta_lt_one 供给肢前置） ============ *)
+(* ============ helper 0: 1 < 1+1, the premise ingredient for delta_lt_one ============ *)
 
 Lemma uabd1s9_ait_one_lt_two : real_lt real_one (real_plus real_one real_one).
 Proof.
@@ -94,9 +63,9 @@ Proof.
     vm_compute. first [exact I | exact eq_refl].
 Qed.
 
-(* ============ helper 1：半 < 1（delta_lt_one 槽前置引理） ============ *)
-(*   肢：real_inv_pos_lt_contra@S07:6040（inv 反单调）+ real_inv_one_local@       *)
-(*   S08:1474（inv 1==1 运输）——CW220_Extensions:1044 同构链。                   *)
+(* ============ helper 1: half < 1, the feeding lemma for the delta_lt_one slot ============ *)
+(*   ingredients: real_inv_pos_lt_contra (the inverse is antitone) and               *)
+(*   real_inv_one_local (transport of inv 1 = 1), as in the chain of CW220_Extensions. *)
 
 Lemma uabd1s9_ait_delta_lt_one_feed :
   real_lt (real_inv_pos (real_plus real_one real_one) real_two_pos) real_one.
@@ -108,9 +77,10 @@ Proof.
   - exact real_inv_one_local.
 Qed.
 
-(* ============ helper 2：比率归一链（minorization 槽前置引理） ============ *)
-(*   δ·(1/E·E) ≤ 1：inv_pos_correct 归一 + req_mult_compat 提升 + mult_one        *)
-(*   坍缩 + lt_le_iff（inl 位）——机械 6 步。                                    *)
+(* ============ helper 2: the ratio normalization chain, feeding lemma for the minorization slot ============ *)
+(*   delta * (1/E * E) <= 1: the inner product 1/E * E equals one by real_mult_comm    *)
+(*   and real_inv_pos_correct; real_eq_mult_compat with mult_one collapses the outer   *)
+(*   product to delta, and real_le_compat carries the premise at the left injection.   *)
 
 Lemma uabd1s9_ait_minor_feed :
   forall (delta E : Real)
@@ -134,87 +104,96 @@ Proof.
            (inl Hd1)).
 Qed.
 
-(* ============ 封装记录型：22 槽语句逐字入包（对照源版本 L94-164） ============ *)
-(*   槽序＝源版本声明序；Z_thermo_i/boltzmann_dist_i 按母亲 L128/L132-133 δ 内联。     *)
+(* ============ record-style pack: the 22 slot statements carried verbatim ============ *)
+(*   slot order follows the declaration order of the source section; Z_thermo_i and    *)
+(*   boltzmann_dist_i are inlined at their defining bodies in that section.            *)
+(*   Carrier-ization registered (family E3, M34b canon): the one-point carrier [unit]  *)
+(*   and the instance carriers [real_eq/real_le/real_lt] are specialized once here so  *)
+(*   the extraction face carries no [Obj.magic]; the open slot abs_nonneg_h alone      *)
+(*   stays at the interface face [le], type-exact with the supply theorem's premise.   *)
 
 Inductive uabd1s9_ait_pack22 : Type :=
 | uabd1s9_ait_pack22_intro :
-    forall S : Set,
-      forall sumf : (S -> Real) -> Real,
+    forall sumf : (unit -> Real) -> Real,
         (* L100 sum_ext *)
-        (forall f g : S -> Real,
-            (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g)) ->
+        (forall f g : unit -> Real,
+            (forall s : unit, real_eq (f s) (g s)) ->
+            real_eq (sumf f) (sumf g)) ->
         (* L102 sum_linear *)
-        (forall (a : Real) (f : S -> Real),
-            req (sumf (fun s : S => mult a (f s))) (mult a (sumf f))) ->
+        (forall (a : Real) (f : unit -> Real),
+            real_eq (sumf (fun s : unit => mult a (f s)))
+                    (mult a (sumf f))) ->
         (* L105 sum_add *)
-        (forall f g : S -> Real,
-            req (sumf (fun s : S => plus (f s) (g s)))
-                (plus (sumf f) (sumf g))) ->
+        (forall f g : unit -> Real,
+            real_eq (sumf (fun s : unit => plus (f s) (g s)))
+                    (plus (sumf f) (sumf g))) ->
         (* L108 sum_le *)
-        (forall f g : S -> Real,
-            (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g)) ->
+        (forall f g : unit -> Real,
+            (forall s : unit, real_le (f s) (g s)) ->
+            real_le (sumf f) (sumf g)) ->
         (* L111 sum_nonneg_h *)
-        (forall f : S -> Real,
-            (forall s : S, le zero (f s)) -> le zero (sumf f)) ->
+        (forall f : unit -> Real,
+            (forall s : unit, real_le zero (f s)) ->
+            real_le zero (sumf f)) ->
         (* L114 abs_sum_le_h *)
-        (forall f : S -> Real,
-            le (abs (sumf f)) (sumf (fun s : S => abs (f s)))) ->
-        (* L118 abs_nonneg_h（W 阻隔位·原语句保留） *)
+        (forall f : unit -> Real,
+            real_le (abs (sumf f)) (sumf (fun s : unit => abs (f s)))) ->
+        (* slot abs_nonneg_h: the genuinely open slot, kept as stated *)
         (forall a : Real, le zero (abs a)) ->
         (* L121 D *)
         forall D : Real,
           (* L122 D_pos *)
-          forall D_pos : lt zero D,
+          forall D_pos : real_lt zero D,
           (* L123 energy *)
-          forall energy : S -> Real,
-          (* L130 Z_thermo_i_pos（Z_thermo_i＝sumf boltzmann_factor_i，L128 δ 内联） *)
-          forall Z_thermo_i_pos : lt zero (sumf (fun s : S =>
+          forall energy : unit -> Real,
+          (* slot Z_thermo_i_pos: Z_thermo_i inlined as the sumf of the boltzmann factor *)
+          forall Z_thermo_i_pos : real_lt zero (sumf (fun s : unit =>
                     exp_neg (mult (inv_pos D D_pos) (energy s)))),
           (* L136 transition *)
-          forall transition : S -> S -> Real,
+          forall transition : unit -> unit -> Real,
           (* L138 transition_row_i *)
-          (forall s : S, req (sumf (fun s' : S => transition s s')) one) ->
+          (forall s : unit,
+              real_eq (sumf (fun s' : unit => transition s s')) one) ->
           (* L140 delta *)
           forall delta : Real,
             (* L141 delta_pos *)
-            lt zero delta ->
+            real_lt zero delta ->
             (* L142 delta_lt_one *)
-            lt delta one ->
-            (* L144 minorization（boltzmann_dist_i＝inv Z·boltz，L132-133 δ 内联） *)
-            (forall s s' : S,
-                le (mult delta
-                       (mult (inv_pos (sumf (fun s0 : S =>
+            real_lt delta one ->
+            (* slot minorization: boltzmann_dist_i inlined as inv Z times the boltzmann factor *)
+            (forall s s' : unit,
+                real_le (mult delta
+                       (mult (inv_pos (sumf (fun s0 : unit =>
                                  exp_neg (mult (inv_pos D D_pos) (energy s0)))) Z_thermo_i_pos)
                              (exp_neg (mult (inv_pos D D_pos) (energy s')))))
                    (transition s s')) ->
-            (* L159 p_steady_i（同上 δ 内联双位） *)
-            (forall s' : S,
-                req (sumf (fun s : S =>
-                        mult (mult (inv_pos (sumf (fun s0 : S =>
+            (* slot p_steady_i: the same inlining applied at both positions *)
+            (forall s' : unit,
+                real_eq (sumf (fun s : unit =>
+                        mult (mult (inv_pos (sumf (fun s0 : unit =>
                                   exp_neg (mult (inv_pos D D_pos) (energy s0)))) Z_thermo_i_pos)
                                 (exp_neg (mult (inv_pos D D_pos) (energy s))))
                              (transition s s')))
-                    (mult (inv_pos (sumf (fun s0 : S =>
+                    (mult (inv_pos (sumf (fun s0 : unit =>
                               exp_neg (mult (inv_pos D D_pos) (energy s0)))) Z_thermo_i_pos)
                           (exp_neg (mult (inv_pos D D_pos) (energy s'))))) ->
-            (* L164 arch_pow_i（req_r_pow/req_minus 为模块级定义，逐字同体） *)
-            (forall (a : Real), lt zero a ->
-                forall eps : Real, lt zero eps ->
+            (* slot arch_pow_i: req_r_pow and req_minus are module-level definitions, quoted verbatim *)
+            (forall (a : Real), real_lt zero a ->
+                forall eps : Real, real_lt zero eps ->
                   sigT (fun N : nat =>
-                    lt (mult a (req_r_pow (req_minus one delta) N)) eps)) ->
+                    real_lt (mult a (req_r_pow (req_minus one delta) N)) eps)) ->
             uabd1s9_ait_pack22.
 
-(* ============ 前置引理：单点实例一次喂定 21 槽＋1 墙显式参承担 ============ *)
+(* ============ feeding theorem: the one-point instance supplies 21 slots at once, the remaining open slot carried as an explicit premise ============ *)
 
 Theorem uabd1s9_ait_pack22_supplied :
   forall (Habnn : forall a : Real, le zero (abs a)),
     uabd1s9_ait_pack22.
 Proof.
   intro Habnn.
-  exact (uabd1s9_ait_pack22_intro unit           (fun (f : unit -> Real) => f tt)           (fun (f g : unit -> Real)              (H : forall s : unit, req (f s) (g s)) => H tt)           (fun (a : Real) (f : unit -> Real) =>              req_refl (mult a (f tt)))           (fun (f g : unit -> Real) =>              req_refl (plus (f tt) (g tt)))           (fun (f g : unit -> Real)              (H : forall s : unit, le (f s) (g s)) => H tt)           (fun (f : unit -> Real)              (H : forall s : unit, le zero (f s)) => H tt)           (fun (f : unit -> Real) => le_refl (abs (f tt)))           Habnn           real_one real_lt_zero_one           (fun _ : unit => real_zero)           (exp_neg_pos (mult (inv_pos real_one real_lt_zero_one) real_zero))           (fun _ _ : unit => real_one)           (fun _ : unit => req_refl real_one)           (inv_pos (plus one one) real_two_pos)           (inv_pos_pos (plus one one) real_two_pos)           uabd1s9_ait_delta_lt_one_feed           (fun _ _ : unit =>              uabd1s9_ait_minor_feed                (inv_pos (plus one one) real_two_pos)                (exp_neg (mult (inv_pos real_one real_lt_zero_one) real_zero))                uabd1s9_ait_delta_lt_one_feed                (exp_neg_pos                   (mult (inv_pos real_one real_lt_zero_one) real_zero)))           (fun _ : unit => mult_one _)           (fun (a : Real) (Ha : lt zero a) (eps : Real) (Heps : lt zero eps) =>              r_arch_pow_attn_real                (inv_pos (plus one one) real_two_pos)                (inv_pos_pos (plus one one) real_two_pos)                uabd1s9_ait_delta_lt_one_feed a Ha eps Heps)).
+  exact (uabd1s9_ait_pack22_intro           (fun (f : unit -> Real) => f tt)           (fun (f g : unit -> Real)              (H : forall s : unit, real_eq (f s) (g s)) => H tt)           (fun (a : Real) (f : unit -> Real) =>              req_refl (mult a (f tt)))           (fun (f g : unit -> Real) =>              req_refl (plus (f tt) (g tt)))           (fun (f g : unit -> Real)              (H : forall s : unit, real_le (f s) (g s)) => H tt)           (fun (f : unit -> Real)              (H : forall s : unit, real_le zero (f s)) => H tt)           (fun (f : unit -> Real) => le_refl (abs (f tt)))           Habnn           real_one real_lt_zero_one           (fun _ : unit => real_zero)           (exp_neg_pos (mult (inv_pos real_one real_lt_zero_one) real_zero))           (fun _ _ : unit => real_one)           (fun _ : unit => req_refl real_one)           (inv_pos (plus one one) real_two_pos)           (inv_pos_pos (plus one one) real_two_pos)           uabd1s9_ait_delta_lt_one_feed           (fun _ _ : unit =>              uabd1s9_ait_minor_feed                (inv_pos (plus one one) real_two_pos)                (exp_neg (mult (inv_pos real_one real_lt_zero_one) real_zero))                uabd1s9_ait_delta_lt_one_feed                (exp_neg_pos                   (mult (inv_pos real_one real_lt_zero_one) real_zero)))           (fun _ : unit => mult_one _)           (fun (a : Real) (Ha : real_lt zero a) (eps : Real) (Heps : real_lt zero eps) =>              r_arch_pow_attn_real                (inv_pos (plus one one) real_two_pos)                (inv_pos_pos (plus one one) real_two_pos)                uabd1s9_ait_delta_lt_one_feed a Ha eps Heps)).
 Qed.
 
-(* ============ 假设面闭合申报 ============ *)
+(* ============ assumption audit for the supply theorem ============ *)
 
 Print Assumptions uabd1s9_ait_pack22_supplied.

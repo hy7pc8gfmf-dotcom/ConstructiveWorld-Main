@@ -25,16 +25,18 @@ Require Import cwb_rs_balanced_leaf_period.
 (* ==================== the order transport step ==================== *)
 
 (* The order test is invariant under the rational equality on both of
-   its arguments.  The proof is the application of the standard library
-   morphism instance Qleb_comp, which carries the test through the
-   equality as a Leibniz equation on booleans. *)
+   its arguments, carried in the Set-bound face of the kit.  The proof
+   is the application of the standard library morphism instance
+   Qleb_comp, which carries the test through the equality as a Leibniz
+   equation on booleans, lifted into the Set face by the kit bridge. *)
 Lemma rec60_qle_transport : forall a b c d : Q,
-  Qeq a b -> Qeq c d ->
-  Qle_bool a c = true -> Qle_bool b d = true.
+  Qeq a b -> Qeq c d -> Qle_bool a c = true -> rsTQleT' b d.
 Proof.
   intros a b c d Hab Hcd H.
+  apply rsT_qleT_of.
   rewrite <- (Qleb_comp a b Hab c d Hcd).
   exact H.
+(* GRADE: T *)
 Qed.
 
 (* ==================== Nonnegativity of E(factorialWeights, y) ==================== *)
@@ -103,16 +105,14 @@ Proof.
                                (y mod 360360%nat))
              (Qinv weightScale) Hfn Hsnn). }
   (* Order comparison at the fold point *)
-  pose proof (rec60_qle_transport 0%Q 0%Q
-                (Qdiv (floorNumerator factorialWeights (y mod 360360%nat))
-                      weightScale)
-                (fold_right (fun dw acc =>
-                               (snd dw * rsT_QofN (y / fst dw) + acc)%Q)
-                            0%Q (realWeights factorialWeights))
-                (Qeq_refl 0%Q) (Qeq_sym _ _ Hchain) Hdiv) as Htest.
-  apply (rsT_qleT_of 0%Q
-           (fold_right (fun dw acc => (snd dw * rsT_QofN (y / fst dw) + acc)%Q)
-                       0%Q (realWeights factorialWeights)) Htest).
+  exact (rec60_qle_transport 0%Q 0%Q
+           (Qdiv (floorNumerator factorialWeights (y mod 360360%nat))
+                 weightScale)
+           (fold_right (fun dw acc =>
+                          (snd dw * rsT_QofN (y / fst dw) + acc)%Q)
+                       0%Q (realWeights factorialWeights))
+           (Qeq_refl 0%Q) (Qeq_sym _ _ Hchain) Hdiv).
+(* GRADE: T *)
 Qed.
 
 (* ==================== the first multiplicative interval ==================== *)
@@ -138,7 +138,8 @@ Proof.
   assert (Hhiy : (y < 60)%nat).
   { unfold rsTnatLtT in Hhi. destruct (Nat.ltb y 60%nat) eqn:E.
     - apply Nat.ltb_lt. exact E.
-    - destruct Hhi. }
+    - pose proof (rsTopen_true Hhi) as Hcf.
+      unfold rsT_is_true in Hcf. discriminate Hcf. }
   (* The point sits below the period *)
   assert (Hlt360 : (y < 360360%nat)%nat).
   { apply (Nat.lt_trans y 60%nat 360360%nat Hhiy).
@@ -185,17 +186,14 @@ Proof.
   { apply (Qeq_sym _ _).
     exact (Qeq_trans _ _ _ Hfold (Qeq_refl _)). }
   (* Order comparison at the fold point *)
-  pose proof (rec60_qle_transport (Qmult weightScale (Qinv weightScale)) 1%Q
-                (Qmult (floorNumerator factorialWeights y)
-                       (Qinv weightScale))
-                (fold_right (fun dw acc =>
-                               (snd dw * rsT_QofN (y / fst dw) + acc)%Q)
-                            0%Q (realWeights factorialWeights))
-                Hinv Hcd Hprod)
-    as Htest.
-  apply (rsT_qleT_of 1%Q
-           (fold_right (fun dw acc => (snd dw * rsT_QofN (y / fst dw) + acc)%Q)
-                       0%Q (realWeights factorialWeights)) Htest).
+  exact (rec60_qle_transport (Qmult weightScale (Qinv weightScale)) 1%Q
+           (Qmult (floorNumerator factorialWeights y)
+                  (Qinv weightScale))
+           (fold_right (fun dw acc =>
+                          (snd dw * rsT_QofN (y / fst dw) + acc)%Q)
+                       0%Q (realWeights factorialWeights))
+           Hinv Hcd Hprod).
+(* GRADE: T *)
 Qed.
 
 (* ==================== Rational logarithm bounds for primes 2 through 13 ==================== *)
@@ -211,7 +209,9 @@ Qed.
    premise here. *)
 Theorem kernel_log_two :
   rsTQleT' (rsT_ub 40 2) (Qmake 693148%Z 1000000%positive).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity.
+(* GRADE: C *)
+Qed.
 
 (* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
    RS12Factorial, kernel_log_three): log 3 <= 1098613 / 1000000.  Using the
@@ -224,7 +224,9 @@ Theorem kernel_log_three :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 2))
                            (rsT_atanhQ_tail 40 (rsT_tq 2))))
            (Qmake 1098613%Z 1000000%positive).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity.
+(* GRADE: C *)
+Qed.
 
 (* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
    RS12Factorial, kernel_log_five): log 5 <= 1609438 / 1000000.  Using the
@@ -235,7 +237,9 @@ Theorem kernel_log_five :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 4))
                            (rsT_atanhQ_tail 40 (rsT_tq 4))))
            (Qmake 1609438%Z 1000000%positive).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity.
+(* GRADE: C *)
+Qed.
 
 (* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
    RS12Factorial, kernel_log_seven): log 7 <= 1945911 / 1000000.  Using the
@@ -246,7 +250,9 @@ Theorem kernel_log_seven :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 6))
                            (rsT_atanhQ_tail 40 (rsT_tq 6))))
            (Qmake 1945911%Z 1000000%positive).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity.
+(* GRADE: C *)
+Qed.
 
 (* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
    RS12Factorial, kernel_log_eleven): log 11 <= 2397896 / 1000000.  Using the
@@ -257,7 +263,9 @@ Theorem kernel_log_eleven :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 10))
                            (rsT_atanhQ_tail 40 (rsT_tq 10))))
            (Qmake 2397896%Z 1000000%positive).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity.
+(* GRADE: C *)
+Qed.
 
 (* Source theorem (RosserSchoenfeld/RS12/KernelLogs.lean, namespace
    RS12Factorial, kernel_log_thirteen): log 13 <= 2564950 / 1000000.  Using
@@ -269,7 +277,9 @@ Theorem kernel_log_thirteen :
   rsTQleT' (Qmult 2 (Qplus (rsT_atanhQ_sum 40 (rsT_tq 12))
                            (rsT_atanhQ_tail 40 (rsT_tq 12))))
            (Qmake 2564950%Z 1000000%positive).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity.
+(* GRADE: C *)
+Qed.
 
 (* ==================== the factorial slope bound ==================== *)
 
@@ -289,8 +299,8 @@ Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
    recursion of the repeated division. *)
 Fixpoint rsC_padic_f (fuel p d : nat) : nat :=
   match fuel with
-  | 0 => 0
-  | S f => if Nat.eqb (Nat.modulo d p) 0 then S (rsC_padic_f f p (d / p)) else 0
+  | 0%nat => 0%nat
+  | S f => if Nat.eqb (Nat.modulo d p) 0 then S (rsC_padic_f f p (d / p)) else 0%nat
   end.
 
 Definition rsC_padic (p d : nat) : nat := rsC_padic_f d p d.
@@ -306,27 +316,39 @@ Definition rsC_coeff (p : nat) : Q :=
    factorialWeights. *)
 Theorem rsC_coeff_two :
   rsTQeqT' (rsC_coeff 2%nat) (Qmake 545344013%Z 1407656250%positive).
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl.
+(* GRADE: C *)
+Qed.
 
 Theorem rsC_coeff_three :
   rsTQeqT' (rsC_coeff 3%nat) (Qmake 373769261%Z 1601600000%positive).
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl.
+(* GRADE: C *)
+Qed.
 
 Theorem rsC_coeff_five :
   rsTQeqT' (rsC_coeff 5%nat) (Qmake 7979349347%Z 72072000000%positive).
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl.
+(* GRADE: C *)
+Qed.
 
 Theorem rsC_coeff_seven :
   rsTQeqT' (rsC_coeff 7%nat) (Qmake 341042921%Z 5148000000%positive).
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl.
+(* GRADE: C *)
+Qed.
 
 Theorem rsC_coeff_eleven :
   rsTQeqT' (rsC_coeff 11%nat) (Qmake 616779211%Z 10920000000%positive).
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl.
+(* GRADE: C *)
+Qed.
 
 Theorem rsC_coeff_thirteen :
   rsTQeqT' (rsC_coeff 13%nat) (Qmake 34588759%Z 1848000000%positive).
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl.
+(* GRADE: C *)
+Qed.
 
 (* Rational upper endpoints of the six logarithm bounds above. *)
 Definition rsC_end_two : Q := Qmake 693148%Z 1000000%positive.
@@ -431,6 +453,7 @@ Proof.
                   <= Qmake 1016%Z 1000%positive)%Q)
     by (apply (proj1 (Qle_bool_iff _ _)); vm_compute; reflexivity).
   exact (Qle_trans _ _ _ Sall Hfin).
+(* GRADE: T *)
 Qed.
 
 (* Slope bound: the rational linear combination of the six endpoints weighted
@@ -442,7 +465,9 @@ Theorem factorial_slope_le :
         + (rsC_coeff 11%nat * rsC_end_eleven
            + rsC_coeff 13%nat * rsC_end_thirteen)))
     (Qmake 1016%Z 1000%positive).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity.
+(* GRADE: C *)
+Qed.
 
 (* ==================== the absolute weight sum bound ==================== *)
 
@@ -461,7 +486,9 @@ Definition rsC_weightAbsSumQ : Q :=
 
 Theorem factorial_weight_abs_sum_le :
   rsTQleT' rsC_weightAbsSumQ (Qmake 170000000%Z 1%positive).
-Proof. apply rsT_qleT_of. vm_compute. reflexivity. Qed.
+Proof. apply rsT_qleT_of. vm_compute. reflexivity.
+(* GRADE: C *)
+Qed.
 
 (* ==================== the factorial majorant composition ==================== *)
 
@@ -500,6 +527,7 @@ Proof.
                   <= Qmake 14%Z 1%positive)%Q)
     by (apply (proj1 (Qle_bool_iff _ _)); vm_compute; reflexivity).
   exact (Qle_trans _ _ _ S Hfin).
+(* GRADE: T *)
 Qed.
 
 Theorem factorial_upper :
@@ -527,6 +555,7 @@ Proof.
                   <= Qmake 1021%Z 1000%positive)%Q)
     by (apply (proj1 (Qle_bool_iff _ _)); vm_compute; reflexivity).
   exact (Qle_trans _ _ _ S Hfin).
+(* GRADE: T *)
 Qed.
 
 (* ==================== the psi factorial recurrence ==================== *)
@@ -552,8 +581,9 @@ Definition rsC_nu (m : nat) : nat :=
 
 (* Lower bound at index 1: the sum E nu b y over any support b >= 1 is at
    least nu 1 * y, since each step of E adds a nonnegative natural number. *)
-Lemma rec60_E_ge_anchor : forall nu b y, (1 <= b)%nat -> (1 <= y)%nat ->
-  rsTnatLeT (nu 1 * y) (E nu b y).
+Lemma rec60_E_ge_anchor : forall (nu : nat -> nat) b y,
+  (1 <= b)%nat -> (1 <= y)%nat ->
+  rsTnatLeT (nu 1%nat * y) (E nu b y).
 Proof.
   intros nu b y Hb Hy. apply rsTnatLeT_of_le.
   assert (Hbase : (nu 1 * y <= E nu 1 y)%nat).
@@ -568,9 +598,10 @@ Proof.
       + subst k. rewrite E_0, Nat.div_1_r in Hs. lia.
       + assert (IHa : (E nu 1 y <= E nu k y)%nat) by (apply IH; lia).
         lia. }
-  apply (Nat.le_trans (nu 1 * y) (E nu 1 y) (E nu b y)).
+  apply (Nat.le_trans (nu 1%nat * y) (E nu 1 y) (E nu b y)).
   - exact Hbase.
   - apply (Hmono b Hb (Nat.le_refl b)).
+(* GRADE: T *)
 Qed.
 
 Theorem psi_factorial_recurrence :
@@ -609,7 +640,7 @@ Proof.
            (Nat.pow (rsTL_prod (map Lambda (seq (S (x / 60)) (x - x / 60)))) 1
             * rsTL_prod (map (fun m : nat => Nat.pow (T (x / m)) 0%nat)
                             (seq 1 360360)))
-           (rsTL_prod (map (fun m => Nat.pow (T (x / m)) (rsC_nu m))
+           (rsTL_prod (map (fun m : nat => Nat.pow (T (x / m)) (rsC_nu m))
                            (seq 1 360360)))).
     { apply (psi_diff_le_weighted rsC_nu (fun _ : nat => 0%nat) 1 60 360360 x).
       - apply rsTnatLeT_of_le. lia.
@@ -638,11 +669,14 @@ Proof.
             -- exact (Nat.mul_le_mono_r 1 (rsC_nu 1) y
                         (rsTnatLeT_imp_le 1 (rsC_nu 1) Hone)).
           + exact (rsTnatLeT_imp_le _ _ Hge). }
-    assert (H1 : rsTL_prod
-                   (map (fun m : nat => Nat.pow (T (x / m)) 0%nat)
-                        (seq 1 360360)) = 1%nat).
+    assert (H1 : rsTnatEqT
+                   (rsTL_prod
+                      (map (fun m : nat => Nat.pow (T (x / m)) 0%nat)
+                           (seq 1 360360)))
+                   1%nat).
     { apply rsTL_prod_map_ones. intros m Hm. apply Nat.pow_0_r. }
-    rewrite Nat.pow_1_r, H1, Nat.mul_1_r in Hh. exact Hh.
+    pose proof ltac:(rsTeq H1) as H1p.
+    rewrite Nat.pow_1_r, H1p, Nat.mul_1_r in Hh. exact Hh.
   - split.
     + exact factorial_upper.
     + split.
@@ -650,6 +684,7 @@ Proof.
       * exact (factorial_E_first 30
                  (rsTnatLeT_of_le 1 30 ltac:(lia))
                  (rsTnatLtT_of_lt 30 60 ltac:(lia))).
+(* GRADE: T *)
 Qed.
 
 (* Assumption-free verification of the recurrence theorems and supporting

@@ -1,32 +1,33 @@
-(* ============================================================ *)
-(* abl_div_tv_kl_channel.v                                        *)
-(* 模块名：abl_div_tv_kl_channel                                   *)
-(* 数学使命：f-散度海峡闭合件（成桥接件单第 5 件）——两点 TV²-KL 双向    *)
-(*   夹逼通道：下臂 TV² ≤_B KL₂（pnk2_pinsker_one 的壹倍运输两点形）+  *)
-(*   上臂 KL₂ ≤_B 贰·TV²/m（逆 Pinsker 两点形：件 2 主件 dkc_kl2_le_cs  *)
-(*   与件 1d div2_cs_le_tvsq_over_m 经 real_le_b_trans 一钉合流）+     *)
-(*   夹逼封装件与四件合订通道链（TV²≤KL₂≤χ²≤贰·TV²/m 逐段引用）+      *)
-(*   贰·inv(肆)==捌 ¼ 档常数桥（P 草案「无条件版」订正为 q∈[¼,¾] 条件档，  *)
-(*   见头注构造性注记）+ Doeblin 窗接入位（陈述级挂点：minorization    *)
-(*   迭代质量下臂 m_k 证书由候补件供给，本件申报窗口形状并闭合）。    *)
-(* 依赖清单：件 1 abl_div_chisq_twopoint（div2_cs/div2_cs_le_tvsq_    *)
-(*   over_m/d2_two/d2_four/d2_four_pos/d2_ring_eq）、件 2             *)
-(*   abl_div_kl_chisq_twopoint（dkc_kl2_le_cs 主件）、PinskerTwoPoint  *)
-(*   （p2_tvsq/p2_one_minus/p2_kl2）、UpReqPinskerCore（pnk2_pinsker_  *)
-(*   one 下臂原件）、UpRealLeB/UpRealLeB2（real_le_b/real_le_b_trans、 *)
-(*   UpRealLeB3（leb3_eq_l/eq_r 运输件族）、S01/S02/S03/S07/S08 基座。 *)
-(* 构造性注记：全件 Set 层出口；非严格序一律 Bishop 形 real_le_b（零 Or  *)
-(*   形平方非负位；Hne/Hmq/Hmq1 沿前件既定 Or/le 形证书随行）；封装与   *)
-(*   窗接入用嵌套 sigT 装载（And 不载 Set 分量）；零承认式语句、零经典   *)
-(*   公理、全部 Qed 闭合。订正在案：P 草案件 5 草案「无条件版 m:=¼ 即     *)
-(*   KL₂ ≤ 捌·TV² 无条件」不成立——q 可任意接近零时一致正 m 不存在       *)
-(*   （反例 p=½、q=10⁻⁴：KL₂≈3.91 > 捌·TV²≈2.00），本件按实况交付       *)
-(*   条件档（壹/肆 ≤ q ≤ 叁/肆 双质量证书），m 语义与件 1d 实文统一。    *)
-(* 编译配方：                                                       *)
-(*   source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&        *)
-(*   ulimit -s 65532 && cd <池> && nice -19 rocq c -native-compiler  *)
-(*   no -Q <缓存根> "" abl_div_tv_kl_channel.v                        *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Module   : abl_div_tv_kl_channel                                         *)
+(* Mission.  Two-point TV2-KL strait closure: lower arm TV2 <=_B KL2 (one-  *)
+(*   fold transport of the two-point Pinsker core), upper arm KL2 <=_B      *)
+(*   2*TV2/m (the KL2 <=_B chi2 main bridge pinned to the chi2 <=_B 2*TV2/m *)
+(*   conditional arm), the sandwich package, the four-piece chain           *)
+(*   TV2 <= KL2 <= chi2 <= 2*TV2/m, the quarter-step constant bridge        *)
+(*   2*inv(4) == 8 with the conditional 8*TV2 arm (no uniform m exists as   *)
+(*   q approaches zero, so it runs under 1/4 <= q and 1/4 <= 1-q), and the  *)
+(*   Doeblin window access face: an iterate mass bound mk (0 < mk, mk <= q, *)
+(*   mk <= 1-q) closes all three windows at once.                           *)
+(* Dependencies. abl_div_chisq_twopoint (d2_*/div2_cs family, d2_ring_eq),  *)
+(*   abl_div_kl_chisq_twopoint (dkc_kl2_le_cs), PinskerTwoPoint (p2 family),*)
+(*   UpReqPinskerCore (pnk2_pinsker_one), UpRealLeB/B2/B3 (real_le_b,       *)
+(*   real_le_b_trans, leb3_le_b_eq_l/eq_r), S01/S02/S03/S07/S08 backbone;  *)
+(*   Stdlib QArith.Qring/QArith.Qfield (Q ring/field tactic base).          *)
+(* References. ConstructiveWorld-Main baseline module of the same name      *)
+(*   (statement names and proof bodies carried verbatim).                   *)
+(* Constructivity. Every statement face is Set-carried: real_lt/real_eq are *)
+(*   Set-sorted witness bundles, the exit order is the Bishop real_le_b,    *)
+(*   the disjunctive premise is the Set-sorted Or, and the three sigT       *)
+(*   carriers (sandwich / channel chain / Doeblin window) embed real_le_b   *)
+(*   faces only, so zero Prop component enters a Set carrier (Or-face       *)
+(*   precedent: the in-service p2_kl2_pos).  Proof bodies may use           *)
+(*   constructive Prop reasoning and carry no conclusion face; Qed closures *)
+(*   are proof-only (Definitions stay transparent); zero axioms, zero       *)
+(*   admission-style statements; the tail Print Assumptions audit closes.   *)
+(* Build. python3 -I r237_compile.py <sandbox>/abl_div_tv_kl_channel.v      *)
+(*   (rocq c -native-compiler no -q -Q <Set Live root> ""); machine-judged. *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.Qring QArith.Qfield.
 Require Import S01_BaseRing.
@@ -42,9 +43,10 @@ Require Import UpReqPinskerCore.
 Require Import abl_div_chisq_twopoint.
 Require Import abl_div_kl_chisq_twopoint.
 
-(* ---- 1. 下臂两点形：TV² ≤_B KL₂（pnk2_pinsker_one 壹倍运输） ---- *)
+(* ---- 1. Lower arm, two-point form: TV2 <=_B KL2 (one-fold transport of the
+           two-point Pinsker core) ---- *)
 
-(* 壹乘恒等：壹·X == X（comm + real_mult_one 纯环链） *)
+(* One-fold identity: 1*X == X (comm plus real_mult_one, a pure ring chain). *)
 Lemma dtv_one_mult_eq : forall (X : Real),
   real_eq (real_mult real_one X) X.
 Proof.
@@ -54,9 +56,10 @@ Proof.
   - apply real_mult_one.
 Qed.
 
-(* 下臂两点形：Hne 证书下 TV² ≤_B KL₂。
-   （原件 pnk2_pinsker_one 出口带壹倍壳，leb3_le_b_eq_l 左运输剥壳；
-     对照位不重列——阶梯 climb 面仍归 UpReqPinskerCore。） *)
+(* Lower arm two-point form: under the disjunctive certificate Hne,
+   TV2 <=_B KL2.
+   (The core exit pnk2_pinsker_one carries the one-fold shell;
+   leb3_le_b_eq_l transports it away on the left.) *)
 Theorem dtv_tvsq_le_kl2 : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -71,10 +74,12 @@ Proof.
   - exact (pnk2_pinsker_one p q Hp Hq Hp1 Hq1 Hne).
 Qed.
 
-(* ---- 2. 上臂（逆 Pinsker 两点形）：KL₂ ≤_B 贰·TV²/m ---- *)
-(*   两已闭臂一钉闭合：件 2 主件（KL₂ ≤_B χ²）+ 件 1d 条件上臂          *)
-(*   （χ² ≤_B 贰·TV²/m）经 real_le_b_trans 合流——零新分析。m 语义与    *)
-(*   件 1d 实文逐字统一（同一最小质量证书位 Hm/Hmq/Hmq1）。             *)
+(* ---- 2. Upper arm (inverse Pinsker two-point form): KL2 <=_B 2*TV2/m ----
+   Two closed arms pinned in one step: the KL2 <=_B chi2 main bridge
+   (dkc_kl2_le_cs) and the conditional upper arm chi2 <=_B 2*TV2/m
+   (div2_cs_le_tvsq_over_m) merge through real_le_b_trans -- no new
+   analysis.  The meaning of m matches div2_cs_le_tvsq_over_m verbatim
+   (the same minimal-mass certificate positions Hm/Hmq/Hmq1). *)
 
 Theorem dtv_kl2_le_tvsq_over_m : forall (p q m : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -95,7 +100,8 @@ Proof.
   - exact (div2_cs_le_tvsq_over_m p q m Hq Hq1 Hm Hmq Hmq1).
 Qed.
 
-(* ---- 3. 上臂 eps 形出口：KL₂ < 贰·TV²/m + eps 逐 eps 显式形 ---- *)
+(* ---- 3. Upper arm, eps-form exit: KL2 < 2*TV2/m + eps, per-eps explicit
+           form ---- *)
 
 Theorem dtv_kl2_le_tvsq_over_m_eps : forall (p q m : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -113,7 +119,7 @@ Proof.
   exact (dtv_kl2_le_tvsq_over_m p q m Hp Hq Hp1 Hq1 Hm Hmq Hmq1 eps Heps).
 Qed.
 
-(* ---- 4. 夹逼封装件：TV² ≤_B KL₂ ≤_B 贰·TV²/m（嵌套 sigT 装载） ---- *)
+(* ---- 4. Sandwich package: TV2 <=_B KL2 <=_B 2*TV2/m (nested sigT load) ---- *)
 
 Definition dtv_sandwich : Set :=
   forall (p q m : Real)
@@ -140,9 +146,10 @@ Proof.
            (dtv_kl2_le_tvsq_over_m p q m Hp Hq Hp1 Hq1 Hm Hmq Hmq1)).
 Qed.
 
-(* ---- 5. 四件合订通道链：TV² ≤_B KL₂ ≤_B χ² ≤_B 贰·TV²/m ---- *)
-(*   （件 1c/件 1d/件 2 主件/下臂原件逐段引用合订；中间跨 KL₂≤_B χ²     *)
-(*     即件 2 主件原文，右跨即件 1d 原文——合订零新分析。）             *)
+(* ---- 5. Four-piece channel chain: TV2 <=_B KL2 <=_B chi2 <=_B 2*TV2/m ----
+   (Assembled by segment-wise quotation: the KL2 <=_B chi2 span is the
+   main bridge verbatim and the right span is the conditional upper arm
+   verbatim -- no new analysis.) *)
 
 Definition dtv_channel_chain : Set :=
   forall (p q m : Real)
@@ -157,7 +164,8 @@ Definition dtv_channel_chain : Set :=
                              (div2_cs p q Hq Hq1) =>
                 real_le_b (div2_cs p q Hq Hq1)
                           (real_mult d2_two
-                             (real_mult (p2_tvsq p q) (real_inv_pos m Hm))))).
+                             (real_mult (p2_tvsq p q)
+                                        (real_inv_pos m Hm))))).
 
 Lemma dtv_channel_chain_def : dtv_channel_chain.
 Proof.
@@ -176,23 +184,28 @@ Proof.
                                  (div2_cs p q Hq Hq1) =>
                real_le_b (div2_cs p q Hq Hq1)
                          (real_mult d2_two
-                            (real_mult (p2_tvsq p q) (real_inv_pos m Hm))))
+                            (real_mult (p2_tvsq p q)
+                                       (real_inv_pos m Hm))))
               (dkc_kl2_le_cs p q Hp Hq Hp1 Hq1)
               (div2_cs_le_tvsq_over_m p q m Hq Hq1 Hm Hmq Hmq1))).
 Qed.
 
-(* ---- 6. ¼ 档：贰·inv(肆)==捌 常数桥与捌·TV² 条件上臂 ---- *)
-(*   订正在案（头注）：P 草案「无条件版」不成立；本档实为 q∈[¼,¾]        *)
-(*   条件档（壹/肆 ≤ q 且 壹/肆 ≤ 壹−q 双质量证书），常数档样例。        *)
+(* ---- 6. Quarter step: the constant bridge 2*inv(4) == 8 and the
+           conditional upper arm 8*TV2 ----
+   The arm is conditional on the mass certificates 1/4 <= q and
+   1/4 <= 1-q; it is the constant-step sample of the upper arm at
+   m := 1/4. *)
 
 Definition dtv_quarter : Real := real_inv_pos d2_four d2_four_pos.
 Definition dtv_quarter_pos : real_lt real_zero dtv_quarter :=
   real_inv_pos_pos d2_four d2_four_pos.
 Definition dtv_eight : Real := real_plus d2_four d2_four.
 
-(* 常数桥：贰·inv(肆) == 捌。
-   路线：inv(inv 肆) == 肆（inv 唯一性，公共乘子肆两侧乘出壹），
-   壹/肆 恒等回代后余式纯环——inv 项全程不拆解（环闭原子位避开）。 *)
+(* Constant bridge: 2*inv(4) == 8.
+   Route: inv(inv 4) == 4 (uniqueness of the inverse: multiplying both
+   sides by the common factor 4 yields 1); after substituting the
+   1/4 identity the remainder is a pure ring computation.  The inv term
+   is never expanded -- it stays a closed atom inside the ring. *)
 Lemma dtv_two_inv_quarter_eq :
   real_eq (real_mult d2_two (real_inv_pos dtv_quarter dtv_quarter_pos))
           dtv_eight.
@@ -201,7 +214,7 @@ Proof.
   { apply (real_inv_unique dtv_quarter
              (real_inv_pos dtv_quarter dtv_quarter_pos) d2_four).
     - exact (real_inv_pos_correct dtv_quarter dtv_quarter_pos).
-    - (* 肆·inv(肆) == 壹 的 comm 换形（dtv_quarter·肆 == 壹） *)
+    - (* the comm shape of 4*inv(4) == 1 (i.e. dtv_quarter*4 == 1) *)
       apply (real_eq_trans (real_mult dtv_quarter d2_four)
                (real_mult d2_four dtv_quarter) real_one).
       + apply real_mult_comm.
@@ -217,9 +230,10 @@ Proof.
   - unfold dtv_eight. d2_ring_eq.
 Qed.
 
-(* 全变量形缩放换算小件：a·(T·J) == (a·J)·T
-   （环闭原子位复合项避开——AX 定式同款：全变量形独立纯环件，
-     调用位以复合项直取代参；J 取 inv 项时环内为不透明原子。） *)
+(* Small all-variable reshaping piece: a*(T*J) == (a*J)*T
+   (a compound-term-avoiding independent pure ring piece; at call sites
+   the compound term is substituted directly for the argument, and when
+   J is an inv term it is an opaque atom inside the ring). *)
 Lemma dtv_swap_scale : forall (a T J : Real),
   real_eq (real_mult a (real_mult T J))
           (real_mult (real_mult a J) T).
@@ -227,8 +241,9 @@ Proof.
   intros a T J. d2_ring_eq.
 Qed.
 
-(* 捌·TV² 条件上臂：壹/肆 ≤ q 且 壹/肆 ≤ 壹−q 给 KL₂ ≤_B 捌·TV²。
-   （上臂 m:=壹/肆 实例化 + 常数桥右运输；d2_ring_eq 不动 inv 项。） *)
+(* Conditional upper arm 8*TV2: 1/4 <= q and 1/4 <= 1-q give KL2 <=_B 8*TV2.
+   (Instantiate the upper arm at m := 1/4 and transport on the right
+   through the constant bridge; d2_ring_eq leaves the inv term alone.) *)
 Theorem dtv_kl2_le_eight_tvsq : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -267,12 +282,15 @@ Proof.
       * apply real_eq_refl.
 Qed.
 
-(* ---- 7. Doeblin 窗接入位（陈述级挂点，接入施工候补件） ---- *)
-(*   窗形：候补件供 Doeblin minorization 迭代质量下臂 m_k 的两点逐坐标    *)
-(*   证书（0<m_k、m_k≤q、m_k≤壹−q；m_k:=壹−(壹−δ)^k 的显式迭代代数在     *)
-(*   tvd_/doe_ 面，本件不内置），即得三窗口同束：下臂 TV²≤_B KL₂、上臂     *)
-(*   KL₂≤_B 贰·TV²/m_k、χ²≤_B 贰·TV²/m_k——UpReqDoeblinEntropy「Pinsker  *)
-(*   型定量面」单侧升双侧的挂点位（直接 Require 替换点）。                *)
+(* ---- 7. Doeblin window access face (statement-level mount; the window is
+           supplied by the companion piece) ----
+   Window shape: given a two-point coordinate-wise minorization mass
+   bound mk for the iterated Doeblin chain (0 < mk, mk <= q,
+   mk <= 1-q; the explicit iteration algebra of mk := 1-(1-d)^k lives
+   in the companion face and is not built here), all three windows
+   close at once: lower arm TV2 <=_B KL2, upper arm KL2 <=_B 2*TV2/mk,
+   and chi2 <=_B 2*TV2/mk.  This is the mount point where a one-sided
+   quantitative face upgrades to two-sided. *)
 
 Definition dtv_doeblin_kl_window : Set :=
   forall (p q mk : Real)
@@ -318,12 +336,14 @@ Proof.
               (div2_cs_le_tvsq_over_m p q mk Hq Hq1 Hmk Hmq Hmq1))).
 Qed.
 
-(* ---- 99. 尾检 ---- *)
+(* ---- 99. tail audit: one Print Assumptions line per named result ---- *)
+Print Assumptions dtv_one_mult_eq.
 Print Assumptions dtv_tvsq_le_kl2.
 Print Assumptions dtv_kl2_le_tvsq_over_m.
 Print Assumptions dtv_kl2_le_tvsq_over_m_eps.
 Print Assumptions dtv_sandwich_def.
 Print Assumptions dtv_channel_chain_def.
 Print Assumptions dtv_two_inv_quarter_eq.
+Print Assumptions dtv_swap_scale.
 Print Assumptions dtv_kl2_le_eight_tvsq.
 Print Assumptions dtv_doeblin_kl_window_def.

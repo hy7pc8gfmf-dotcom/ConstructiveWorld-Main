@@ -1,33 +1,28 @@
 (* sl2_anchor_carrier.v - SL2 supply faces: the (B) Hval-direct live    *)
-(* consumption shape, the pi-anchored decay carrier and its discharge   *)
+(* consumption shape, the pi-anchored decay carrier, its discharge      *)
 (* lemmas, and head-side machine anchors over the frozen tables.        *)
-(* Mission. Slot-draft SL12 section 2 statement faces: the live        *)
-(*  consumption face (verbatim (B) Hval-direct isomorph); the anchor-  *)
-(*  parametric decay carrier and the joint assembly-topology face; the *)
-(*  Hp and Htri discharge lemmas at the anchor carrier; the band-end   *)
-(*  bridge (decay at crho <= 1/4 discharges Hval-direct); the pinned   *)
-(*  pi-bracket anchor with window faces; 40 vm_compute head anchors    *)
-(*  (pass 40/40, worst margin 5.9e-12); the forall-n decay face is NOT *)
-(*  claimed.                                                           *)
-(* Dependencies. Slot-draft section 0 block verbatim: Stdlib QArith,   *)
-(*  Qabs, ZArith, Arith, Lia, Qpower; S02_CauchyComplete,              *)
-(*  piu_mu_criterion, piu_zz_e_carrier, planb4_g1_witness,             *)
-(*  planb4_l2_dv_cast, planb3_g1_g2_design, planb1_hcage,              *)
-(*  planb3_g1_calib.                                                   *)
-(* References. [1] slot draft SL12 section 2. [2] planb1:386-389 the   *)
-(*  (B) Hval-direct face (zero-touch semantics). [3] CARRIER-SWAP      *)
-(*  ANNOTATION (interface-change obligation): the fourslots hcage-slot *)
-(*  face (planb4_l4_hcage_slot, x = 1 l2_dv carrier, (13/400)^n) is    *)
-(*  NOT re-cast here and must not be discharged; the live consumption  *)
-(*  position is the (B) Hval-direct face only; the slot's carrier swap *)
-(*  belongs to the landing step with the migration ledger (this        *)
-(*  sandbox ticket does not touch the tree; machine support:           *)
-(*  sl2_rint_recast.v pins the x = 1 cage refutation 40/40). [4]       *)
-(*  design.v:74-103 x = 1 Hp/Htri precedents. Provenance ledger kept   *)
-(*  with the seat receipt, not in this file. Constructivity:           *)
-(*  postulate-free, all faces Set-carried, zero new Prop statements,   *)
-(*  lemmas Defined transparent, anchors vm_compute-closed pins.        *)
-(*  Build: coqc -native-compiler no -q (Rocq 9.3.0, E952 script form). *)
+(* Mission. The live consumption face (verbatim (B) Hval-direct         *)
+(*  isomorph); the anchor-parametric decay carrier and assembly-        *)
+(*  topology face; the Hp and Htri discharge lemmas; the band-end       *)
+(*  bridge (crho <= 1/4 decay discharges Hval-direct); the pinned       *)
+(*  pi-bracket anchor with window faces; 40 head anchors. The forall-n  *)
+(*  decay face is NOT claimed.                                          *)
+(* Dependencies. Stdlib QArith, Qabs, ZArith, Arith, Lia, Qpower;       *)
+(*  S02_CauchyComplete, piu_mu_criterion, piu_zz_e_carrier,             *)
+(*  planb4_g1_witness, planb4_l2_dv_cast, planb3_g1_g2_design,          *)
+(*  planb1_hcage_zerotouch_prescription, planb3_g1_calib.               *)
+(* References. Slot draft SL12 section 2; the planb1 (B) Hval-direct    *)
+(*  face; CARRIER-SWAP ANNOTATION: the fourslots hcage-slot face is     *)
+(*  NOT re-cast and must not be discharged (landing step, ledger;       *)
+(*  sl2_rint_recast.v pins the x = 1 cage dead 40/40). J8 records the   *)
+(*  strength-preserving Set-face recasts vs the Main source:            *)
+(*  sl12_Qpower_le_mono_nonneg premises/conclusion via piu_mu_QleT;     *)
+(*  sl12_dval_pi_htri premise via piu_mu_NleT 1 q;                      *)
+(*  sl12_quarter_times_four conclusion via S02 QeqT, consumer via       *)
+(*  qeqT_imp_qeq.                                                       *)
+(* Constructivity. Postulate-free, all faces Set-carried, zero new Prop *)
+(*  statements, lemmas Defined, anchors vm_compute-closed pins.         *)
+(* Build. coqc -native-compiler no -q -Q . "" sl2_anchor_carrier.v.     *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import ZArith Arith.Arith Lia.
@@ -95,10 +90,11 @@ End SL12_DECAY.
 (* end bridge needs; plain mult-compat induction). *)
 Lemma sl12_Qpower_le_mono_nonneg :
   forall (x y : Q) (n : nat),
-  (0 <= x)%Q -> x <= y ->
-  Qpower x (Z.of_nat n) <= Qpower y (Z.of_nat n).
+  piu_mu_QleT 0 x -> piu_mu_QleT x y ->
+  piu_mu_QleT (Qpower x (Z.of_nat n)) (Qpower y (Z.of_nat n)).
 Proof.
-  intros x y n Hx0 Hxy.
+  intros x y n Hx0 Hxy. destruct Hx0 as [Hx0]. destruct Hxy as [Hxy].
+  apply piu_mu_QleT_i.
   assert (Hy0 : (0 <= y)%Q).
   { apply (Qle_trans 0 x y); [exact Hx0 | exact Hxy]. }
   induction n as [|k IHk].
@@ -139,14 +135,15 @@ Defined.
 (* a*q + b*p = q*(a + b*xpi) + (-b)*(-p + q*xpi) (the xpi terms       *)
 (* cancel); the x = 1 precedent planb3_dv_htri transfers verbatim.    *)
 Lemma sl12_dval_pi_htri :
-  forall (xpi : Q) (a b p : Z) (q : nat), (1 <= q)%nat ->
+  forall (xpi : Q) (a b p : Z) (q : nat), piu_mu_NleT 1 q ->
   piu_mu_QleT (inject_Z (Z.abs (a * Z.of_nat q + b * p)))
     ((inject_Z (Z.of_nat q) * sl12_dval_pi xpi a b
       + inject_Z (Z.abs b) * sl12_dval_pi xpi (- p)%Z (Z.of_nat q))%Q).
 Proof.
-  intros xpi0 a b p q Hq. destruct xpi0 as [nx dx].
+  intros xpi0 a b p q Hq. destruct Hq as [Hq]. destruct xpi0 as [nx dx].
   apply piu_mu_QleT_i. unfold sl12_dval_pi.
-  rewrite (planb3_inj_zabs_qabs (a * Z.of_nat q + b * p)).
+  rewrite (qeqT_imp_qeq _ _
+    (planb3_inj_zabs_qabs (a * Z.of_nat q + b * p))).
   assert (Habsb : (Qabs (inject_Z (- b)) == inject_Z (Z.abs b))%Q).
   { unfold Qabs, inject_Z, Qeq. cbn. rewrite Z.abs_opp. lia. }
   assert (Hid : inject_Z (a * Z.of_nat q + b * p)
@@ -166,7 +163,7 @@ Proof.
              * (inject_Z (- p) + inject_Z (Z.of_nat q) * (nx # dx)%Q)))%Q).
   - exact Htri0.
   - rewrite (Qabs_Qmult (inject_Z (Z.of_nat q)) (inject_Z a + inject_Z b * (nx # dx)%Q)).
-    rewrite (planb3_qabs_inj_nat q).
+    rewrite (qeqT_imp_qeq _ _ (planb3_qabs_inj_nat q)).
     rewrite (Qabs_Qmult (inject_Z (- b))
               (inject_Z (- p) + inject_Z (Z.of_nat q) * (nx # dx)%Q)).
     rewrite Habsb.
@@ -184,8 +181,9 @@ Proof.
 Defined.
 
 (* the base identity the band-end assembly needs (1/4 * 4 == 1). *)
-Lemma sl12_quarter_times_four : ((1 # 4)%Q * (4 # 1)%Q) == (1 # 1)%Q.
-Proof. unfold Qeq, Qmult, Qnum, Qden. cbn. lia. Qed.
+Lemma sl12_quarter_times_four :
+  S02_CauchyComplete.QeqT ((1 # 4)%Q * (4 # 1)%Q) (1 # 1)%Q.
+Proof. apply qeq_imp_qeqT. unfold Qeq, Qmult, Qnum, Qden. cbn. lia. Defined.
 
 (* the band-end discharge bridge: decay at crho inside (0, 1/4]       *)
 (* discharges the (B) Hval-direct face at the anchor carrier (the     *)
@@ -207,7 +205,10 @@ Proof.
     { unfold sl12_dval_pi. apply Qabs_nonneg. }
     pose proof (S02_CauchyComplete.QleT'_to_Qle _ _ (Hdecay 1%nat)) as H1.
     exact (Qle_trans _ _ _ H0 H1). }
-  pose proof (sl12_Qpower_le_mono_nonneg crho (1 # 4)%Q n Hpos HB) as Hmono.
+  pose proof (sl12_Qpower_le_mono_nonneg crho (1 # 4)%Q n
+    (piu_mu_QleT_i 0 crho Hpos)
+    (piu_mu_QleT_i crho (1 # 4)%Q HB)) as HmonoP.
+  destruct HmonoP as [Hmono].
   apply piu_mu_QleT_i. unfold piu_mu_epos.
   rewrite <- (qeqT_imp_qeq _ _ (piu_zz_ec_inject_pow 2 (2 * n)%nat ltac:(lia))).
   assert (Hs2 : (Z.of_nat (2 * n) = Z.of_nat n + Z.of_nat n)%Z) by lia.
@@ -229,7 +230,7 @@ Proof.
     + apply Qmult_le_compat_r; [exact Hmono |].
       apply Qpower_0_le. unfold Qle. cbn. lia.
     + rewrite <- (Qmult_power (1 # 4)%Q (4 # 1)%Q (Z.of_nat n)).
-      rewrite sl12_quarter_times_four.
+      rewrite (qeqT_imp_qeq _ _ sl12_quarter_times_four).
       assert (Hqone : Qpower (1 # 1)%Q (Z.of_nat n) == (1 # 1)%Q).
       { change (Qpower (inject_Z 1%Z) (Z.of_nat n) == inject_Z 1%Z).
         rewrite (qeqT_imp_qeq _ _ (piu_zz_ec_inject_pow 1 n%nat ltac:(lia))).

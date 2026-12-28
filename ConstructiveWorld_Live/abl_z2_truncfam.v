@@ -1,31 +1,33 @@
-(* ===================================================================== *)
-(*  abl_z2_truncfam.v —— ζ(2) 有理性二重积分族的 Taylor 截断展开与余项分离面   *)
-(*  模块名：abl_z2_truncfam。                                            *)
-(*  使命：对几何级数与二项阶系数的部分和母恒等式建立有理算术表述。对          *)
-(*        n,M ≥ 0 与有理数 t，记 A(n,M,t) = Σ_{m≤M} C(n+m,n)·t^m（zb2_ps）、  *)
-(*        U(n,M,t) = Σ_{m≤M} C(n+m,n+1)·t^m（zb2_psu）、                   *)
-(*        P(n,M,t) = Σ_{i≤n} C(M+i,i)·(1−t)^i（zb2_pq）。证得：            *)
-(*        ① 几何档 (1−t)·A(0,M,t) = 1 − t^{M+1}；② Pascal 档              *)
-(*        A(n+1,M,t) = A(n,M,t) + U(n,M,t)；③ 位移档（对 M 归纳）          *)
-(*        t·A − (1−t)·U = t^{M+1}·C(n+M+1,n+1)，其 Pascal 步              *)
-(*        C(N,n)+C(N,n+1) = C(N+1,n+1) 由显式组合恒等式证书闭合；           *)
-(*        ④ 母恒等式（对 n 归纳、M 泛化）：在 0 ≤ t ≤ 1 上                 *)
-(*        (1−t)^{n+1}·A + t^{M+1}·P = 1，即截断 Taylor 和的除法自由形，     *)
-(*        等价读法为 1 − (1−t)^{n+1}·A = t^{M+1}·P（余项显式分离面）；      *)
-(*        ⑤ 序面：P ≥ 0 且 (1−t)^{n+1}·A ≤ 1（Set 层 QleT' 见证）。        *)
-(*  依赖：Stdlib（QArith/ZArith/Arith/Lia）；缓存根 S01_BaseRing、          *)
-(*        S02_CauchyComplete（QleT' 桥与传递族）、S03_QExp（q_pow）、        *)
-(*        BeukersLists（bkC 二项阶系数与 bk_psQ 指标和）。零外部证书器、      *)
-(*        零实数层、零经典逻辑。                                          *)
-(*  构造性：纯构造性、零假设声明、零承认式语句、零悬置假设；主语句面为        *)
-(*        Qeq 等式与 Set 层序见证 QleT'；非线性组合步以显式 Pascal 恒等式     *)
-(*        证书闭合，未引入任何有序域决策程序。                              *)
-(*  编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&      *)
-(*        ulimit -s 65532 && nice -19 rocq c -native-compiler no           *)
-(*        -Q vo_local_world_unified_0930 "" -Q . "" abl_z2_truncfam.v。    *)
-(*  对标：Beukers, A note on the irrationality of ζ(2) and ζ(3), Bull.    *)
-(*        London Math. Soc. 11 (1979) 中多项式族的 Taylor 截断构造步。       *)
-(* ===================================================================== *)
+(* abl_z2_truncfam.v -- Taylor truncation and remainder separation for  *)
+(* the zeta(2) irrationality double-integral family (Beukers).          *)
+(** * abl_z2_truncfam: Taylor truncation and remainder separation for the
+    Beukers zeta(2) polynomial family.
+    Mission.  For n, M >= 0 and rational t, write A(n,M,t) = sum_{m<=M}
+    C(n+m,n)*t^m (zb2_ps), U(n,M,t) = sum_{m<=M} C(n+m,n+1)*t^m
+    (zb2_psu), P(n,M,t) = sum_{i<=n} C(M+i,i)*(1-t)^i (zb2_pq), C the
+    binomial coefficient.  Proved: (1) geometric case (1-t)*A(0,M,t) =
+    1 - t^(M+1); (2) Pascal case A(n+1,M,t) = A(n,M,t) + U(n,M,t);
+    (3) shift case, by induction on M: t*A - (1-t)*U =
+    t^(M+1)*C(n+M+1,n+1), its Pascal step C(N,n) + C(N,n+1) =
+    C(N+1,n+1) closed by an explicit combinatorial certificate;
+    (4) master identity (induction on n, M generalized): on 0 <= t <= 1,
+    (1-t)^(n+1)*A + t^(M+1)*P = 1, the division-free form of the
+    truncated Taylor sum, read as 1 - (1-t)^(n+1)*A = t^(M+1)*P;
+    (5) order facts P >= 0 and (1-t)^(n+1)*A <= 1 (Set-level QleT').
+    Dependencies.  Stdlib (QArith, ZArith, Arith, Lia); S01_BaseRing;
+    S02_CauchyComplete (QleT' bridge, transfer family); S03_QExp (q_pow);
+    BeukersLists (bkC binomial coefficients, bk_psQ indexed sums).
+    No external certificate checkers, no real-number layer, no classical logic.
+    References.  Beukers, A note on the irrationality of zeta(2) and
+    zeta(3), Bull. London Math. Soc. 11 (1979): Taylor truncation step
+    of the polynomial family.
+    Constructivity.  Purely constructive, no assumption-bearing
+    statements; main statement surface is Qeq equalities and Set-level
+    order witnesses QleT'; nonlinear combinatorial steps are closed
+    by explicit Pascal-identity certificates; no ordered-field
+    decision procedure.
+    Build.  rocq c -native-compiler no -q -Q <world root> ""
+    abl_z2_truncfam.v (Rocq 9.1.0, load-wrapped, single -Q root). *)
 
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia.
 From Stdlib Require Import Setoid.
@@ -34,10 +36,11 @@ Require Import S01_BaseRing S02_CauchyComplete S03_QExp BeukersLists.
 Open Scope Q_scope.
 
 (* ============================================================ *)
-(* §0 基础小件：零档二项系数、有理像的和与 Pascal 恒等式                *)
+(* Section 0.  Elementary pieces: the zero case of the binomial
+   coefficient, rational images of sums, and the Pascal identity. *)
 (* ============================================================ *)
 
-(* 二项系数零档：C(n,0) = 1（对全体 n） *)
+(* Zero case of the binomial coefficient: C(n,0) = 1 for all n. *)
 Lemma zb2_bkC_zero : forall n : nat, bkC n 0 = 1%nat.
 Proof.
   intros n. destruct n as [| n'].
@@ -45,7 +48,8 @@ Proof.
   - reflexivity.
 Qed.
 
-(* 有理像系数和：单项分母 1 的 Q 像对 nat 加法分配 *)
+(* Rational image of a coefficient sum: Q images with unit
+   denominator distribute over nat addition. *)
 Lemma zb2_ofC_add : forall a b : nat,
   (Z.of_nat (a + b) # 1) == ((Z.of_nat a # 1) + (Z.of_nat b # 1))%Q.
 Proof.
@@ -53,38 +57,46 @@ Proof.
   rewrite !Z.mul_1_r, !Nat2Z.inj_add. reflexivity.
 Qed.
 
-(* Pascal 恒等式的有理像：C(N+1,n+1) = C(N,n) + C(N,n+1) *)
+(* Rational image of the Pascal identity: C(N+1,n+1) = C(N,n) + C(N,n+1). *)
 Lemma zb2_pascalC : forall N n : nat,
   (Z.of_nat (bkC (Datatypes.S N) (Datatypes.S n)) # 1)
   == ((Z.of_nat (bkC N n) # 1) + (Z.of_nat (bkC N (Datatypes.S n)) # 1))%Q.
 Proof.
   intros N n.
-  assert (Hc := bkC_pascal_shift N (Datatypes.S n)).
-  change ((bkC N n + bkC N (Datatypes.S n))%nat
-          = bkC (Datatypes.S N) (Datatypes.S n)) in Hc.
-  rewrite <- zb2_ofC_add. rewrite Hc. reflexivity.
+  (* tree-gen bridge: the Pascal shift lemma is Id-shaped (BeukersLists
+     L104); consume the Id form directly, no eq write-back. *)
+  pose proof (bkC_pascal_shift N (Datatypes.S n)
+              : Id ((bkC N n + bkC N (Datatypes.S n))%nat)
+                   (bkC (Datatypes.S N) (Datatypes.S n))) as Hc.
+  rewrite <- zb2_ofC_add.
+  rewrite (S07_RealSetoidExpLog.RealSetoid.Id_eq _ _ Hc). reflexivity.
 Qed.
 
-(* 二项系数有理像的非负性（Set 层见证） *)
+(* Nonnegativity of the rational image of binomial coefficients
+   (Set-level witness). *)
 Lemma zb2_bkC_Q_nonneg : forall n k : nat, QleT' 0 ((Z.of_nat (bkC n k) # 1)%Q).
 Proof.
   intros n k. apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden Qmult Pos.mul].
   destruct (le_lt_dec k n) as [Hle | Hlt].
-  - assert (Hb : (1 <= bkC n k)%nat) by (apply bkC_pos; exact Hle).
+  - assert (Hb : (1 <= bkC n k)%nat)
+      by (apply NatLe_drop, bkC_pos, NatLe_lift; exact Hle).
     lia.
-  - rewrite (bkC_out n k Hlt). cbn [Z.of_nat]. lia.
+  - rewrite (S07_RealSetoidExpLog.RealSetoid.Id_eq _ _
+               (bkC_out n k (NatLe_lift _ _ Hlt))). cbn [Z.of_nat]. lia.
 Qed.
 
-(* Set 层序见证的右端换形：x == y、0 端任意 z 的 QleT' z x ⟹ QleT' z y *)
+(* Right-hand rewriting for Set-level order witnesses: from x == y,
+   QleT' z x implies QleT' z y for any z. *)
 Lemma zb2_qleT'_wd_r : forall x y z : Q, x == y -> QleT' z x -> QleT' z y.
 Proof.
   intros x y z Hxy Hz. apply Qle_to_QleT'.
   apply (Qle_trans z x y).
   - apply QleT'_to_Qle. exact Hz.
-  - apply qeq_imp_qle. exact Hxy.
+  - exact (QleT'_to_Qle _ _ (qeq_imp_qle _ _ (qeq_imp_qeqT _ _ Hxy))).
 Qed.
 
-(* 指标和的逐点加法外延：逐项 f = g + h 蕴含 Σf = Σg + Σh *)
+(* Pointwise-addition extensionality of indexed sums: f k == (g k + h k)
+   termwise implies sum f == sum g + sum h. *)
 Lemma zb2_bk_psQ_add : forall (f g h : nat -> Q) (N : nat) (z : Q),
   (forall k : nat, (k < N)%nat -> f k == (g k + h k)%Q) ->
   bk_psQ f N z == (bk_psQ g N z + bk_psQ h N z)%Q.
@@ -98,7 +110,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §1 截断族三定义（接口面，签名定死）                                  *)
+(* Section 1.  The three truncation-family definitions
+   (interface surface, signatures fixed). *)
 (* ============================================================ *)
 
 Definition zb2_ps (n M : nat) (t : Q) : Q :=
@@ -110,7 +123,8 @@ Definition zb2_psu (n M : nat) (t : Q) : Q :=
 Definition zb2_pq (n M : nat) (t : Q) : Q :=
   bk_psQ (fun i => (Z.of_nat (bkC (M + i) i) # 1)) (Datatypes.S n) (1 - t).
 
-(* 末项剥离（定义性）：A(n,M+1,t) = A(n,M,t) + C(n+M+1,n)·t^{M+1} *)
+(* Peeling the last term (definitional): A(n,M+1,t) = A(n,M,t) +
+   C(n+M+1,n)*t^(M+1). *)
 Lemma zb2_ps_unfold : forall n M t,
   zb2_ps n (Datatypes.S M) t
   == (zb2_ps n M t
@@ -119,7 +133,8 @@ Proof.
   intros n M t. unfold zb2_ps. cbn [bk_psQ]. reflexivity.
 Qed.
 
-(* 末项剥离（定义性）：U(n,M+1,t) = U(n,M,t) + C(n+M+1,n+1)·t^{M+1} *)
+(* Peeling the last term (definitional): U(n,M+1,t) = U(n,M,t) +
+   C(n+M+1,n+1)*t^(M+1). *)
 Lemma zb2_psu_unfold : forall n M t,
   zb2_psu n (Datatypes.S M) t
   == (zb2_psu n M t
@@ -130,10 +145,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 等式面：几何档、Pascal 档、位移档                                 *)
+(* Section 2.  Equality surface: the geometric, Pascal, and shift cases. *)
 (* ============================================================ *)
 
-(* 几何档：(1−t)·Σ_{m≤M} t^m = 1 − t^{M+1} *)
+(* Geometric case: (1-t)*sum_{m<=M} t^m = 1 - t^(M+1). *)
 Lemma zb2_ps_geom : forall M t,
   (1 - t) * zb2_ps 0 M t == 1 - q_pow t (Datatypes.S M).
 Proof.
@@ -147,10 +162,10 @@ Proof.
     + rewrite IH.
       replace (Z.of_nat (bkC (0 + Datatypes.S M) 0) # 1) with (1 # 1)%Q
         by (rewrite zb2_bkC_zero; reflexivity).
-      rewrite (q_pow_succ t (Datatypes.S M)). ring.
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ t (Datatypes.S M))). ring.
 Qed.
 
-(* Pascal 档：A(n+1,M,t) = A(n,M,t) + U(n,M,t) *)
+(* Pascal case: A(n+1,M,t) = A(n,M,t) + U(n,M,t). *)
 Lemma zb2_ps_pascal : forall n M t,
   zb2_ps (Datatypes.S n) M t == (zb2_ps n M t + zb2_psu n M t)%Q.
 Proof.
@@ -159,7 +174,8 @@ Proof.
   rewrite (zb2_pascalC (n + k) n). ring.
 Qed.
 
-(* Pascal 步（定义性）：P(n+1,M,t) = P(n,M,t) + C(M+n+1,n+1)·(1−t)^{n+1} *)
+(* Pascal step (definitional): P(n+1,M,t) = P(n,M,t) +
+   C(M+n+1,n+1)*(1-t)^(n+1). *)
 Lemma zb2_pq_step : forall n M t,
   zb2_pq (Datatypes.S n) M t
   == (zb2_pq n M t
@@ -169,8 +185,9 @@ Proof.
   intros n M t. unfold zb2_pq. cbn [bk_psQ]. reflexivity.
 Qed.
 
-(* 位移档：t·A − (1−t)·U = t^{M+1}·C(n+M+1,n+1)（对 M 归纳；
-   基档出界件 C(n,n+1)=0 与对角件，步档 Pascal 恒等式证书） *)
+(* Shift case: t*A - (1-t)*U = t^(M+1)*C(n+M+1,n+1), by induction on M;
+   the base case uses the out-of-range fact C(n,n+1) = 0 and the
+   diagonal fact, the step case the Pascal-identity certificate. *)
 Lemma zb2_shift : forall n M t,
   t * zb2_ps n M t - (1 - t) * zb2_psu n M t
   == (q_pow t (Datatypes.S M)
@@ -179,10 +196,13 @@ Proof.
   intros n M. revert n.
   induction M as [| M IH]; intros n t.
   - unfold zb2_ps, zb2_psu. cbn [bk_psQ q_pow].
-    rewrite Nat.add_0_r. rewrite (bkC_diag n).
-    rewrite (bkC_out n (Datatypes.S n)) by lia.
+    rewrite Nat.add_0_r.
+    rewrite (S07_RealSetoidExpLog.RealSetoid.Id_eq _ _ (bkC_diag n)).
+    rewrite (S07_RealSetoidExpLog.RealSetoid.Id_eq _ _
+               (bkC_out n (Datatypes.S n)
+                  (NatLe_lift _ _ (Nat.lt_succ_diag_r n)))).
     replace (n + Datatypes.S 0)%nat with (Datatypes.S n)%nat by lia.
-    rewrite (bkC_diag (Datatypes.S n)).
+    rewrite (S07_RealSetoidExpLog.RealSetoid.Id_eq _ _ (bkC_diag (Datatypes.S n))).
     cbn [Z.of_nat]. ring.
   - rewrite zb2_ps_unfold. rewrite zb2_psu_unfold.
     transitivity (((t * zb2_ps n M t - (1 - t) * zb2_psu n M t)
@@ -197,15 +217,16 @@ Proof.
       replace (n + Datatypes.S (Datatypes.S M))%nat
         with (Datatypes.S (n + Datatypes.S M))%nat by lia.
       rewrite (zb2_pascalC (n + Datatypes.S M) n).
-      rewrite (q_pow_succ t (Datatypes.S M)). ring.
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ t (Datatypes.S M))). ring.
 Qed.
 
 (* ============================================================ *)
-(* §3 母恒等式与序面                                                    *)
+(* Section 3.  Master identity and order surface. *)
 (* ============================================================ *)
 
-(* 上界用辅助恒等式：(1−t)·U = t·(s'·A) − s'·(t^{M+1}·C(n+M+1,n+1))，
-   其中 s' = (1−t)^{n+1}；由位移档换形。 *)
+(* Auxiliary identity for the upper bound, with s' = (1-t)^(n+1):
+   (1-t)*s'*U = t*(s'*A) - s'*(t^(M+1)*C(n+M+1,n+1)); a rewrite
+   of the shift case. *)
 Lemma zb2_shift_su : forall n M t,
   (1 - t) * q_pow (1 - t) (Datatypes.S n) * zb2_psu n M t
   == (t * (q_pow (1 - t) (Datatypes.S n) * zb2_ps n M t)
@@ -216,10 +237,12 @@ Proof.
   intros n M t. rewrite <- (zb2_shift n M t). ring.
 Qed.
 
-(* 母恒等式：0 ≤ t ≤ 1 上 (1−t)^{n+1}·A + t^{M+1}·P = 1。
-   代数读法：1 − (1−t)^{n+2}(A+U) = [1−(1−t)^{n+1}A] + (1−t)^{n+1}[tA−(1−t)U]，
-   右端第一括号由归纳假设换为 t^{M+1}P，第二括号由位移档换为
-   t^{M+1}C(n+M+1,n+1)，与 Pascal 步的新增项相消。 *)
+(* Master identity: on 0 <= t <= 1, (1-t)^(n+1)*A + t^(M+1)*P = 1.
+   Algebraic reading: 1 - (1-t)^(n+2)*(A+U) = [1 - (1-t)^(n+1)*A] +
+   (1-t)^(n+1)*[t*A - (1-t)*U]; the first bracket on the right becomes
+   t^(M+1)*P by the induction assumption, the second becomes
+   t^(M+1)*C(n+M+1,n+1) by the shift case, cancelling the new term
+   of the Pascal step. *)
 Lemma zb2_master : forall n M t, 0 <= t <= 1 ->
   q_pow (1 - t) (Datatypes.S n) * zb2_ps n M t
   + q_pow t (Datatypes.S M) * zb2_pq n M t == 1.
@@ -236,7 +259,7 @@ Proof.
     ring.
   - assert (E := zb2_shift_su n M t).
     rewrite zb2_ps_pascal. rewrite zb2_pq_step.
-    rewrite (q_pow_succ (1 - t) (Datatypes.S n)).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (1 - t) (Datatypes.S n))).
     replace (Z.of_nat (bkC (M + Datatypes.S n) (Datatypes.S n)) # 1)
       with (Z.of_nat (bkC (n + Datatypes.S M) (Datatypes.S n)) # 1)
       by (replace (M + Datatypes.S n)%nat with (n + Datatypes.S M)%nat by lia;
@@ -252,7 +275,7 @@ Proof.
     + rewrite (IH M). rewrite E. ring.
 Qed.
 
-(* P 的非负性：逐项 C(M+i,i)·(1−t)^i ≥ 0 *)
+(* Nonnegativity of P: termwise C(M+i,i)*(1-t)^i >= 0. *)
 Lemma zb2_pq_ge0 : forall n M t, 0 <= t <= 1 -> QleT' 0 (zb2_pq n M t).
 Proof.
   intros n. induction n as [| n IH]; intros M t Ht.
@@ -278,11 +301,13 @@ Proof.
       * apply QleT'_to_Qle. apply IH. split; assumption.
       * apply Qmult_le_0_compat.
         -- apply QleT'_to_Qle. apply zb2_bkC_Q_nonneg.
-        -- apply (q_pow_nonneg (1 - t) (Datatypes.S n)). exact Hsub.
+        -- apply QleT'_to_Qle. apply (q_pow_nonneg (1 - t) (Datatypes.S n)).
+           apply Qle_to_QleT'. exact Hsub.
 Qed.
 
-(* 部分和的除法自由上界：(1−t)^{n+1}·A ≤ 1。
-   由母恒等式 1 = (1−t)^{n+1}A + t^{M+1}P 与 t^{M+1}P ≥ 0。 *)
+(* Division-free upper bound for the partial sum: (1-t)^(n+1)*A <= 1,
+   from the master identity 1 = (1-t)^(n+1)*A + t^(M+1)*P and the
+   fact t^(M+1)*P >= 0. *)
 Lemma zb2_ps_bound : forall n M t, 0 <= t <= 1 ->
   QleT' (q_pow (1 - t) (Datatypes.S n) * zb2_ps n M t) 1.
 Proof.
@@ -294,19 +319,20 @@ Proof.
   - exact (zb2_master n M t Ht).
   - apply qleT'_plus_nonneg_rT.
     apply Qle_to_QleT'. apply Qmult_le_0_compat.
-    + apply (q_pow_nonneg t (Datatypes.S M)).
-      destruct Ht as [Ht0 _]. exact Ht0.
+    + apply QleT'_to_Qle. apply (q_pow_nonneg t (Datatypes.S M)).
+      apply Qle_to_QleT'. destruct Ht as [Ht0 _]. exact Ht0.
     + apply QleT'_to_Qle. apply zb2_pq_ge0. exact Ht.
 Qed.
 
-(* 数值锚：A(1,1,1/2) = C(1,1) + C(2,1)·(1/2) = 1 + 1 = 2 *)
+(* Numerical anchor: A(1,1,1/2) = C(1,1) + C(2,1)*(1/2) = 1 + 1 = 2. *)
 Lemma zb2_ps_anchor1 : zb2_ps 1 1 (1 # 2) == 2.
 Proof.
   vm_compute. reflexivity.
 Qed.
 
 (* ============================================================ *)
-(* §4 尾舱：主语句公理面自检                                            *)
+(* Section 4.  Tail block: dependency self-audit of the main
+   statements (Print Assumptions). *)
 (* ============================================================ *)
 
 Print Assumptions zb2_ps_geom.

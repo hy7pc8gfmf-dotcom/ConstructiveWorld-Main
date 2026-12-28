@@ -1,30 +1,32 @@
 (* ==========================================================================
-   abl_tbe_invpos.v —— logrest/logbridge 反正性前件六参数升格供给。
-   ── 使命：abl_tbase_logrest／abl_tbase_logbridge 两宿主内六处
-   Hi : lt zero (inv_pos x Hx) 前件（与在役类字段 inv_pos_pos 逐字同形）
-   逐参数消解：T 1 枚 A 直供（tbe_inv_pos_pos，类字段直引
-   exact (inv_pos_pos x Hx)）＋P′ 6 枚 B 型应用形（六宿主语句无 Hi 精简
-   版·签名保持式，Hi 参数由 T 喂定消去）；宿主两件零字节动零级联。
-   ── 依赖：S01_BaseRing 至 S07_RealSetoidExpLog 基座链（库序禁逆向）＋
-   abl_tbase_logrest／abl_tbase_logbridge（只读 Require，P′ 使用面）＋
-   Stdlib Extraction（件尾检验区）；裸名解析＝Import
-   RealInterfaceEnhancedMod（lt/zero/inv_pos/req/log/opp 经
-   RealEnhancedReal 实例解析）。
-   ── 对标行：T 正本＝类字段 inv_pos_pos@S07_RealSetoidExpLog（实例绑定
-   real_inv_pos_pos@S03_QExp 真证在役）；P′ 配方正本＝
-   tbn_b_abls_InT_H_wo@参考_abl_tbn_supply_b（原定理全实参显式应用＋前件
-   参数喂定消去·签名保持式）。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明（承认式英文禁词全族零
-   字面）、零悬置前提、零经典逻辑；语句面承载位全 Set 形（req/lt/inv_pos/
-   Real 皆 Set 值字段/型，全文件零 Prop 位、无裸 exists/<>、无 -> False）；
-   尾置逐件 Print Assumptions Closed＋单条 Separate Extraction，Obj.magic
-   分段如实计数归桶。
-   ── 编译配方：池 cwd＝沙箱/现役/abl_r85_supply_pool；source Live 库根
-   toolchain/env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 后 nice -19
-   rocq c -native-compiler no
-   -Q /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 ""
-   abl_tbe_invpos.v；绿判＝EXIT=0／日志零 Error／.vo 头 8 字节
-   436f7121 00015ff4／.vo 新于 .v；第五证 rocq check；产物只落本池。
+   abl_tbe_invpos.v - positive-side supply for the inverse-position premises
+   of abl_tbase_logrest and abl_tbase_logbridge.
+   Mission. Six host theorems in abl_tbase_logrest and abl_tbase_logbridge
+   take the premise Hi : lt zero (inv_pos x Hx), verbatim the class field
+   inv_pos_pos. This module dissolves that premise host by host: one direct
+   theorem states the class field via its instance body, and six
+   application-form theorems pass it as the Hi argument, giving premise-free
+   statements with the signatures kept and zero byte changes to the hosts.
+   Dependencies. S01_BaseRing through S07_RealSetoidExpLog in library order,
+   abl_tbase_logrest, abl_tbase_logbridge (read-only Require), S14_B5BatchBlock,
+   G01_CoreMicro, G05_LogSmall (bare names resolve over the same real-level
+   carriers as in the hosts), plus Stdlib Extraction.
+   References. tbe_inv_pos_pos states the class field inv_pos_pos of
+   S07_RealSetoidExpLog (instance-bound to real_inv_pos_pos of S03_QExp) and
+   quotes the instance body; the six application-form theorems follow the
+   supply template of an applied host theorem with all arguments explicit.
+   Constructivity. Pure constructive: zero axioms, zero hypotheses, zero
+   skipped proofs, zero admissions, zero Prop leakage. Every statement is
+   carried by Set values (Real, lt, req, inv_pos); proofs are transparent
+   (Defined). No vm_compute, no map/fold/seq/nth pipelines, no giant numeric
+   literals.
+   Build. Rocq 9.3.0 from a scratch directory holding only this file, with
+   the ConstructiveWorld-Set trust cache (vo magic 436f7121000160bc) as the
+   single load path root:
+     coqc -native-compiler no -q -Q <SetLive-root> "" abl_tbe_invpos.v
+   Green verdict: EXIT=0, zero Error lines, vo first 8 bytes 436f7121 000160bc,
+   vo newer than v, all Print Assumptions Closed under the global context;
+   extraction witness lands under _log/tbe_t14.
    ========================================================================== *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -33,93 +35,98 @@ Require Import S04_RealExpLogConv.
 Require Import S05_AlignmentGRPO.
 Require Import S06_DiffSamplingGibbs.
 Require Import S07_RealSetoidExpLog.
-Import RealInterfaceEnhancedMod.
 Require Import abl_tbase_logrest.
 Require Import abl_tbase_logbridge.
+Require Import S14_B5BatchBlock.
+Require Import G01_CoreMicro.
+Require Import G05_LogSmall.
 From Stdlib Require Import Extraction.
 
 (* ============================================================ *)
-(* 段 T：A 直供 1 枚——类字段 inv_pos_pos 直引（S07:8005 逐字同形；    *)
-(*   实例绑定 inv_pos_pos := real_inv_pos_pos（S07:8649），本体        *)
-(*   real_inv_pos_pos（S03:6799 非平凡真证）——宿主 Require 后推导     *)
-(*   零数据义务。绑定名照升格清单 §四 T 行原形（x/Hx）。               *)
+(* Section T: one direct theorem stating the class field          *)
+(*   inv_pos_pos of S07_RealSetoidExpLog, quoting its instance    *)
+(*   body real_inv_pos_pos of S03_QExp directly. After the host   *)
+(*   Require, the derivation carries no data obligation.          *)
 (* ============================================================ *)
 
 Theorem tbe_inv_pos_pos :
   forall (x : Real) (Hx : lt zero x), lt zero (inv_pos x Hx).
 Proof.
   intros x Hx.
-  exact (inv_pos_pos x Hx).
-Qed.
+  exact (real_inv_pos_pos x Hx).
+Defined.
 
 (* ============================================================ *)
-(* 段 P' 一：B 型应用形 2 枚（宿主件  辖区，参数 1-2；    *)
-(*   语句面＝宿主无 Hi 精简版·签名保持式，Hi 参数由 T 喂定消去；         *)
-(*   配方＝tbn_b_abls_InT_H_wo 逐字同款：原定理全实参显式应用）              *)
+(* Section P1: two application-form theorems over abl_tbase_logrest *)
+(*   (parameters 1 and 2). Each statement is the host statement   *)
+(*   without the Hi premise, signature kept; Hi is supplied by    *)
+(*   tbe_inv_pos_pos.                                             *)
 (* ============================================================ *)
 
-(* 参数 1：（:84-87） *)
+(* Parameter 1: host theorem tblr_ufw_log_inv_one_inv. *)
 Theorem tbe_b_ufw_log_inv_one_inv_wo :
   forall (x : Real) (Hx : lt zero x),
     req (log (inv_pos x Hx) (tbe_inv_pos_pos x Hx)) (opp (log x Hx)).
 Proof.
   intros x Hx.
   exact (tblr_ufw_log_inv_one_inv x Hx (tbe_inv_pos_pos x Hx)).
-Qed.
+Defined.
 
-(* 参数 2：（:97-100） *)
+(* Parameter 2: host theorem tblr_ut1c_log_inv_one_inv. *)
 Theorem tbe_b_ut1c_log_inv_one_inv_wo :
   forall (x : Real) (Hx : lt zero x),
     req (log (inv_pos x Hx) (tbe_inv_pos_pos x Hx)) (opp (log x Hx)).
 Proof.
   intros x Hx.
   exact (tblr_ut1c_log_inv_one_inv x Hx (tbe_inv_pos_pos x Hx)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 段 P' 二：B 型应用形 4 枚（宿主件  辖区，参数 3-6；   *)
-(*   语句面同上无 Hi 精简版·签名保持式）                               *)
+(* Section P2: four application-form theorems over abl_tbase_logbridge *)
+(*   (parameters 3 through 6). Statement shape as in Section P1.  *)
 (* ============================================================ *)
 
-(* 参数 3：（:99-101） *)
+(* Parameter 3: host theorem tblb_udist_log_inv_one_inv. *)
 Theorem tbe_b_udist_log_inv_one_inv_wo :
   forall (x : Real) (Hx : lt zero x),
     req (log (inv_pos x Hx) (tbe_inv_pos_pos x Hx)) (opp (log x Hx)).
 Proof.
   intros x Hx.
   exact (tblb_udist_log_inv_one_inv x Hx (tbe_inv_pos_pos x Hx)).
-Qed.
+Defined.
 
-(* 参数 4：（:118-120） *)
+(* Parameter 4: host theorem tblb_ute_log_inv_one_inv. *)
 Theorem tbe_b_ute_log_inv_one_inv_wo :
   forall (x : Real) (Hx : lt zero x),
     req (log (inv_pos x Hx) (tbe_inv_pos_pos x Hx)) (opp (log x Hx)).
 Proof.
   intros x Hx.
   exact (tblb_ute_log_inv_one_inv x Hx (tbe_inv_pos_pos x Hx)).
-Qed.
+Defined.
 
-(* 参数 5：（:138-140） *)
+(* Parameter 5: host theorem tblb_ufepa1_log_inv_one_inv. *)
 Theorem tbe_b_ufepa1_log_inv_one_inv_wo :
   forall (x : Real) (Hx : lt zero x),
     req (log (inv_pos x Hx) (tbe_inv_pos_pos x Hx)) (opp (log x Hx)).
 Proof.
   intros x Hx.
   exact (tblb_ufepa1_log_inv_one_inv x Hx (tbe_inv_pos_pos x Hx)).
-Qed.
+Defined.
 
-(* 参数 6：（:153-155） *)
+(* Parameter 6: host theorem tblb_ufepa2_log_inv_one_inv. *)
 Theorem tbe_b_ufepa2_log_inv_one_inv_wo :
   forall (x : Real) (Hx : lt zero x),
     req (log (inv_pos x Hx) (tbe_inv_pos_pos x Hx)) (opp (log x Hx)).
 Proof.
   intros x Hx.
   exact (tblb_ufepa2_log_inv_one_inv x Hx (tbe_inv_pos_pos x Hx)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 检验区：逐定理 Check＋Print Assumptions（全 Closed 判据）；         *)
-(*   对标锚三面对拍 Check（类字段／实例本体）                          *)
+(* Verification block: one Check per theorem plus the two anchors *)
+(*   (the class field and its instance body); one Print           *)
+(*   Assumptions per theorem, each expected to report the module  *)
+(*   closes under the global context.                             *)
 (* ============================================================ *)
 
 Check tbe_inv_pos_pos.
@@ -140,9 +147,9 @@ Print Assumptions tbe_b_ute_log_inv_one_inv_wo.
 Print Assumptions tbe_b_ufepa1_log_inv_one_inv_wo.
 Print Assumptions tbe_b_ufepa2_log_inv_one_inv_wo.
 
-(* ── 提取检验区（G3 归桶： 专属桶；单条 Separate Extraction
-     防   同文件覆写；Obj.magic 逐桶计数归因登记于交付报告；
-     G3 对照＝ 库层基线臂） ── *)
+(* Extraction witness block: a single Separate Extraction command carrying
+   all seven names, so each output file holds the whole batch (repeating the
+   command would overwrite earlier outputs). *)
 Set Extraction Output Directory "_log/tbe_t14".
 Separate Extraction tbe_inv_pos_pos
   tbe_b_ufw_log_inv_one_inv_wo tbe_b_ut1c_log_inv_one_inv_wo

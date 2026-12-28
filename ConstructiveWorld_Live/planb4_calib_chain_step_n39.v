@@ -1,20 +1,38 @@
 (* ===================================================================== *)
-(* ConstructiveWorld-Main - calibwin small-step chain: step certificates at the window point n = 39 *)
-(** * planb4_calib_chain_step_n39: the Laurent chains of planb4_g1_poleA/poleB 39 cut into 15 block certificates: point 39 carries K = 3n+1 = 118 stepper steps per channel, split into blocks of widths [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 6].  For each channel and block i, a remainder-state literal (block 0 stays symbolic: the numerator state planb4_g1_shp/shm 39) and one Example: the w_i-step readout from that state equals its literal, closed by one vm_compute bite over w_i steps.  A build consumer assembles these through planb4_calib_chain_glue_laur instead of re-biting the whole chain.
-
-    Mission.  the Laurent chains of planb4_g1_poleA/poleB 39 cut into 15 block certificates: point 39 carries K = 3n+1 = 118 stepper steps per channel, split into blocks of widths [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 6].  For each channel and block i, a remainder-state literal (block 0 stays symbolic: the numerator state planb4_g1_shp/shm 39) and one Example: the w_i-step readout from that state equals its literal, closed by one vm_compute bite over w_i steps.  A build consumer assembles these through planb4_calib_chain_glue_laur instead of re-biting the whole chain.
-
-    Dependencies.  zzm1_gauss (zzId carrier); planb4_g1_laur_extract (planb4_g1_laur_go, planb4_g1_shp, planb4_g1_shm, planb4_g1_denw); stdlib QArith, List.
-
-    References.  planb4_g1_laur_extract.v:73-112 (stepper and family faces); zzphi_e_leaf00.v:21-23 (one certificate per leaf precedent); planb4_g1_calibwin_b1.v (the landed naive-bite face this chain decomposes).
-
-    Constructivity.  Every statement is Set-borne (zzId on list Q); each Example is one w_i-step vm_compute bite; every bite carries its own Print Assumptions; no axioms, no admits.
-
-    Build.  coqc -native-compiler no -time -q -Q <this sandbox> "" -Q <tree ConstructiveWorld_Live> "" @NAME@.v (Rocq 9.3.0; cpu_guard_v3 wrapped; products stay in this sandbox, the module tree is read-only). *)
+(*  planb4_calib_chain_step_n39.v - block certificates for the Laurent    *)
+(*  readout chain at the window point n = 39, on the zzId Set carrier.    *)
+(*                                                                       *)
+(*  Mission.  The 118-step Laurent readout of the two pole channels at the window *)
+(*            point n = 39 is cut into fifteen consecutive blocks per channel, of *)
+(*            widths eight (blocks 1 to 14) followed by six (block 15). Block 1 *)
+(*            starts from the symbolic numerator state; every later block starts *)
+(*            from a pinned remainder-state literal. One certificate per channel *)
+(*            and block: the w_i-step readout planb4_g1_laur_go taken from that *)
+(*            state agrees with the segment literal, the agreement decided by the *)
+(*            pointwise boolean equality plq_eqb and pinned to true. *)
+(*  Dependencies.  zzm1_gauss (zzId Set carrier, constructor zzIdR); zzm2_qpoly *)
+(*            (plq_eqb, the pointwise Qeq_bool equality on list Q with a length *)
+(*            guard); planb4_g1_laur_extract (planb4_g1_laur_go, planb4_g1_shp, *)
+(*            planb4_g1_shm, planb4_g1_denw); stdlib QArith, Qcanon, ZArith, List. *)
+(*  References.  planb4_g1_laur_extract.v:73-97 (stepper and state families); *)
+(*            zzm2_qpoly.v:44-48 (plq_eqb); planb4_calib_chain_step_n10.v (the *)
+(*            same per-block certificate shape at the window point n = 10). *)
+(*  Constructivity.  Every statement face is Set-borne: zzId carried on booleans, *)
+(*            with the decidable list-Q equality plq_eqb in the predicate position; *)
+(*            states and segment literals are list Q; no Prop statement and no Prop *)
+(*            component inside the Set carrier. Each proof is one vm_compute *)
+(*            reduction of the concrete n = 39 pin to the constructor zzIdR, closed *)
+(*            with Defined (Set-valued, extractable). Qed is not used anywhere in *)
+(*            this module, so no Qed exemption is declared. Axiom-free; the tail *)
+(*            audit reports Closed under the global context for all thirty certificates. *)
+(*  Build.  coqc -native-compiler no -q -Q <module tree root> "" *)
+(*            planb4_calib_chain_step_n39.v (Rocq 9.3). *)
+(* ===================================================================== *)
 
 From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith List.
 Import ListNotations.
 Require Import zzm1_gauss.
+Require Import zzm2_qpoly.
 Require Import planb4_g1_laur_extract.
 
 Open Scope Q_scope.
@@ -80,125 +98,113 @@ Definition pb4cwin_lit_segA_n39_i13 : list Q :=
 Definition pb4cwin_lit_segA_n39_i14 : list Q :=
   [(82123965222320117117575165501907662374191839790140210941121741873101733728363208426852444904671554602765327260907859659068954525824797462095435593486252903425585971200000#1)%Q; (-27673175418613937667312503659333284355445514112727882121871232129314248657543886982431090886942849442103986644358978490461645783444097738867940324078705163733051637760000#1)%Q; (9195405539996849554894353441518294957592685539152159907420132242316010744454372099478988237671821920380736488830264585228156010273075388441073163494248190151286063104000#1)%Q; (-3013171707667621179214372148904958901707543073334155142011721877368276702651355136773598398764703445022833293500487763882778345810885115610982508737865962343332682137600#1)%Q; (973723171767348204647527835785831480076537141361882942119806006146233351461360346808216842425726672113236426065012243715308395941430771525619495614384932053045204746240#1)%Q; (-310329121255291454183561601504082275000077774446608657779593702688293327727689678532256897049722818928946859747915234738515256352406628995081110177041139005396468367360#1)%Q].
 
-Example pb4cwin_segA_n39_i0 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              (planb4_g1_shp 39))
-       pb4cwin_lit_segA_n39_i0.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i0.
+(* Channel A certificates: each block readout agrees with its segment literal, *)
+(* decided by the pointwise boolean equality on list Q.                       *)
 
-Example pb4cwin_segA_n39_i1 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i1)
-       pb4cwin_lit_segA_n39_i1.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i1.
+Lemma pb4cwin_segA_n39_i0 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i0)
+            pb4cwin_lit_segA_n39_i0) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i2 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i2)
-       pb4cwin_lit_segA_n39_i2.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i2.
+Lemma pb4cwin_segA_n39_i1 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i1)
+            pb4cwin_lit_segA_n39_i1) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i3 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i3)
-       pb4cwin_lit_segA_n39_i3.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i3.
+Lemma pb4cwin_segA_n39_i2 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i2)
+            pb4cwin_lit_segA_n39_i2) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i4 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i4)
-       pb4cwin_lit_segA_n39_i4.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i4.
+Lemma pb4cwin_segA_n39_i3 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i3)
+            pb4cwin_lit_segA_n39_i3) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i5 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i5)
-       pb4cwin_lit_segA_n39_i5.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i5.
+Lemma pb4cwin_segA_n39_i4 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i4)
+            pb4cwin_lit_segA_n39_i4) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i6 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i6)
-       pb4cwin_lit_segA_n39_i6.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i6.
+Lemma pb4cwin_segA_n39_i5 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i5)
+            pb4cwin_lit_segA_n39_i5) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i7 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i7)
-       pb4cwin_lit_segA_n39_i7.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i7.
+Lemma pb4cwin_segA_n39_i6 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i6)
+            pb4cwin_lit_segA_n39_i6) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i8 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i8)
-       pb4cwin_lit_segA_n39_i8.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i8.
+Lemma pb4cwin_segA_n39_i7 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i7)
+            pb4cwin_lit_segA_n39_i7) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i9 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i9)
-       pb4cwin_lit_segA_n39_i9.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i9.
+Lemma pb4cwin_segA_n39_i8 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i8)
+            pb4cwin_lit_segA_n39_i8) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i10 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i10)
-       pb4cwin_lit_segA_n39_i10.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i10.
+Lemma pb4cwin_segA_n39_i9 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i9)
+            pb4cwin_lit_segA_n39_i9) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i11 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i11)
-       pb4cwin_lit_segA_n39_i11.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i11.
+Lemma pb4cwin_segA_n39_i10 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i10)
+            pb4cwin_lit_segA_n39_i10) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i12 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i12)
-       pb4cwin_lit_segA_n39_i12.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i12.
+Lemma pb4cwin_segA_n39_i11 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i11)
+            pb4cwin_lit_segA_n39_i11) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i13 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_state_n39_i13)
-       pb4cwin_lit_segA_n39_i13.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i13.
+Lemma pb4cwin_segA_n39_i12 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i12)
+            pb4cwin_lit_segA_n39_i12) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Example pb4cwin_segA_n39_i14 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 6%nat
-              pb4cwin_state_n39_i14)
-       pb4cwin_lit_segA_n39_i14.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n39_i14.
+Lemma pb4cwin_segA_n39_i13 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_state_n39_i13)
+            pb4cwin_lit_segA_n39_i13) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segA_n39_i14 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 6%nat
+                      pb4cwin_state_n39_i14)
+            pb4cwin_lit_segA_n39_i14) true.
+Proof. vm_compute. reflexivity. Defined.
 
 (* B channel (numerator N(w-5), planb4_g1_shm 39 39): block states, then segment literals. *)
 Definition pb4cwin_stateB_n39_i0 : list Q := planb4_g1_shm 39.
@@ -261,122 +267,145 @@ Definition pb4cwin_lit_segB_n39_i13 : list Q :=
 Definition pb4cwin_lit_segB_n39_i14 : list Q :=
   [(82123965222320117117575165501907662374191839790140210941121741873101733728363208426852444904671554602765327260907859659068954525824797462095435593486252903425585971200000#1)%Q; (-27673175418613937667312503659333284355445514112727882121871232129314248657543886982431090886942849442103986644358978490461645783444097738867940324078705163733051637760000#1)%Q; (9195405539996849554894353441518294957592685539152159907420132242316010744454372099478988237671821920380736488830264585228156010273075388441073163494248190151286063104000#1)%Q; (-3013171707667621179214372148904958901707543073334155142011721877368276702651355136773598398764703445022833293500487763882778345810885115610982508737865962343332682137600#1)%Q; (973723171767348204647527835785831480076537141361882942119806006146233351461360346808216842425726672113236426065012243715308395941430771525619495614384932053045204746240#1)%Q; (-310329121255291454183561601504082275000077774446608657779593702688293327727689678532256897049722818928946859747915234738515256352406628995081110177041139005396468367360#1)%Q].
 
-Example pb4cwin_segB_n39_i0 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              (planb4_g1_shm 39))
-       pb4cwin_lit_segB_n39_i0.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+(* Channel B certificates: same shape as channel A, numerator state family *)
+(* planb4_g1_shm 39.                                                       *)
+
+Lemma pb4cwin_segB_n39_i0 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i0)
+            pb4cwin_lit_segB_n39_i0) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i1 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i1)
+            pb4cwin_lit_segB_n39_i1) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i2 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i2)
+            pb4cwin_lit_segB_n39_i2) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i3 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i3)
+            pb4cwin_lit_segB_n39_i3) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i4 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i4)
+            pb4cwin_lit_segB_n39_i4) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i5 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i5)
+            pb4cwin_lit_segB_n39_i5) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i6 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i6)
+            pb4cwin_lit_segB_n39_i6) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i7 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i7)
+            pb4cwin_lit_segB_n39_i7) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i8 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i8)
+            pb4cwin_lit_segB_n39_i8) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i9 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i9)
+            pb4cwin_lit_segB_n39_i9) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i10 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i10)
+            pb4cwin_lit_segB_n39_i10) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i11 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i11)
+            pb4cwin_lit_segB_n39_i11) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i12 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i12)
+            pb4cwin_lit_segB_n39_i12) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i13 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 8%nat
+                      pb4cwin_stateB_n39_i13)
+            pb4cwin_lit_segB_n39_i13) true.
+Proof. vm_compute. reflexivity. Defined.
+
+Lemma pb4cwin_segB_n39_i14 :
+  zzId (plq_eqb (planb4_g1_laur_go (planb4_g1_denw 39)
+                      (hd 0%Q (planb4_g1_denw 39)) 6%nat
+                      pb4cwin_stateB_n39_i14)
+            pb4cwin_lit_segB_n39_i14) true.
+Proof. vm_compute. reflexivity. Defined.
+
+(* ===================================================================== *)
+(* Assumption audit: one line per certificate.                            *)
+(* ===================================================================== *)
+
+Print Assumptions pb4cwin_segA_n39_i0.
+Print Assumptions pb4cwin_segA_n39_i1.
+Print Assumptions pb4cwin_segA_n39_i2.
+Print Assumptions pb4cwin_segA_n39_i3.
+Print Assumptions pb4cwin_segA_n39_i4.
+Print Assumptions pb4cwin_segA_n39_i5.
+Print Assumptions pb4cwin_segA_n39_i6.
+Print Assumptions pb4cwin_segA_n39_i7.
+Print Assumptions pb4cwin_segA_n39_i8.
+Print Assumptions pb4cwin_segA_n39_i9.
+Print Assumptions pb4cwin_segA_n39_i10.
+Print Assumptions pb4cwin_segA_n39_i11.
+Print Assumptions pb4cwin_segA_n39_i12.
+Print Assumptions pb4cwin_segA_n39_i13.
+Print Assumptions pb4cwin_segA_n39_i14.
 Print Assumptions pb4cwin_segB_n39_i0.
-
-Example pb4cwin_segB_n39_i1 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i1)
-       pb4cwin_lit_segB_n39_i1.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i1.
-
-Example pb4cwin_segB_n39_i2 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i2)
-       pb4cwin_lit_segB_n39_i2.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i2.
-
-Example pb4cwin_segB_n39_i3 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i3)
-       pb4cwin_lit_segB_n39_i3.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i3.
-
-Example pb4cwin_segB_n39_i4 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i4)
-       pb4cwin_lit_segB_n39_i4.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i4.
-
-Example pb4cwin_segB_n39_i5 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i5)
-       pb4cwin_lit_segB_n39_i5.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i5.
-
-Example pb4cwin_segB_n39_i6 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i6)
-       pb4cwin_lit_segB_n39_i6.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i6.
-
-Example pb4cwin_segB_n39_i7 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i7)
-       pb4cwin_lit_segB_n39_i7.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i7.
-
-Example pb4cwin_segB_n39_i8 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i8)
-       pb4cwin_lit_segB_n39_i8.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i8.
-
-Example pb4cwin_segB_n39_i9 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i9)
-       pb4cwin_lit_segB_n39_i9.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i9.
-
-Example pb4cwin_segB_n39_i10 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i10)
-       pb4cwin_lit_segB_n39_i10.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i10.
-
-Example pb4cwin_segB_n39_i11 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i11)
-       pb4cwin_lit_segB_n39_i11.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i11.
-
-Example pb4cwin_segB_n39_i12 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i12)
-       pb4cwin_lit_segB_n39_i12.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i12.
-
-Example pb4cwin_segB_n39_i13 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 8%nat
-              pb4cwin_stateB_n39_i13)
-       pb4cwin_lit_segB_n39_i13.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i13.
-
-Example pb4cwin_segB_n39_i14 :
-  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
-              (hd 0%Q (planb4_g1_denw 39)) 6%nat
-              pb4cwin_stateB_n39_i14)
-       pb4cwin_lit_segB_n39_i14.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
 Print Assumptions pb4cwin_segB_n39_i14.

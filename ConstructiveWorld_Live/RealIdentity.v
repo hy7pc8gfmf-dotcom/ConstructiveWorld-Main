@@ -1,12 +1,27 @@
-(* ==========================================================================)
-   RealIdentity.v — ln2 逼近恒等式的实数层语句化与装配
-   使命: I_n = 2^{n+1}·q̃_n·ln2 − r_n 的实数承载接口 ri_Iface、核心代数 c_n·|X_k − x′_n| == |c_n·X_k − r_n|、目标恒等式的条件形装配 ri_identity_assembly 与上界转移 ri_upper_transfer；数值锚组四件。
-   依赖: QArith、QArith.Qabs、Arith、ZArith、Lia、Setoid、Morphisms；S01_BaseRing、S02_CauchyComplete、S03_QExp、UpReqIrrationalCriterion、UpReqLn2Irrational、BeukersLists、BeukersVariant、TrueNumerator。
-   对标: Apéry 型收敛加速与 ln2 无理性证明的实数层恒等式（有理逼近论）。
-   构造性: 全件 Qed、零承认词面；语句面全 Set（QeqT/real_eq/real_le/sigT）；可提取；文末 Print Assumptions 复核。
-   编译配方: coqc 9.1 直调（无 -Q），cpu_guard 包裹，-o 输出临时目录，树内 .vo 不重写。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- RealIdentity: the Real-layer statement face and assembly of the ln2 approximation identity. *)
 
+(** * RealIdentity: statement face and assembly over the Real layer for the ln2 approximation identity.
+
+    Mission.  The Real-carrier input interface ri_Iface (nat -> Real) for I_n = 2^{n+1} * q~_n * ln2 - r_n,
+      the pointwise exact core algebra c_n * |X_k - x'_n| == |c_n * X_k - r_n| (ri_core_pt), the
+      conditional assembly ri_identity_assembly of the target identity
+      real_metric X (real_const x'_n) == I_n/c_n, the upper-bound transfer ri_upper_transfer, and
+      the four-piece numerical anchor group.
+
+    Dependencies.  QArith, QArith.Qabs, Arith, ZArith, Lia, Setoid, Morphisms; S01_BaseRing,
+      S02_CauchyComplete, S03_QExp; UpReqIrrationalCriterion, UpReqLn2Irrational; BeukersLists,
+      BeukersVariant, TrueNumerator.
+
+    References.  Apéry-type convergence acceleration and the Real-layer identity behind the
+      irrationality proofs of ln2 (rational approximation theory); interface-generation
+      alignment per UpReqMisc5B precedent (NatLe_drop bridge).
+
+    Constructivity.  Every proof closes in Qed with zero admission lexicon; the statement face is
+      all Set (QeqT / real_eq / real_le / sigT); extractable; the Print Assumptions audit at the
+      file end re-checks zero dependencies.
+
+    Build.  coqc 9.1 direct invocation (no -Q), wrapped in cpu_guard, -o into a scratch output
+      directory, in-tree .vo untouched; the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith ZArith.ZArith Lia.
 From Stdlib Require Import Setoid Morphisms.
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp.
@@ -16,11 +31,12 @@ Require Import BeukersLists BeukersVariant TrueNumerator.
 Open Scope nat_scope.
 
 (* ============================================================ *)
-(* §A real 承载与 x'_n 语句化（Q 常数实嵌入）                             *)
+(* §A the Real carrier and the statement face of x'_n (real embedding of Q constants)                             *)
 (* ============================================================ *)
 
-(* ln2 实数承载：ln2i_x 的柯西极限（尾控与消失两肢由源模块供给；
-   与 Ln2Bridge.ln2b_X 同一定义面，独立命名以免跨文件重名） *)
+(* the Real carrier of ln2: the Cauchy limit of ln2i_x (its tail-control and vanishing
+   certificates are supplied by the source module; same defining face as Ln2Bridge.ln2b_X,
+   named independently to avoid cross-file name clashes) *)
 Definition ri_real : Real :=
   existT (fun u : Qseq => cauchy u) ln2i_x
     (lic_seq_cauchy ln2i_x ln2i_e ln2i_tail ln2i_vanish).
@@ -28,10 +44,10 @@ Definition ri_real : Real :=
 Lemma ri_real_proj : forall k : nat, projT1 ri_real k == ln2i_x k.
 Proof. intro k. exact (Qeq_refl (ln2i_x k)). Qed.
 
-(* ri_x：x'_n := p_n/q̃_n（即 bv_x；Q 常数，待 real_const 实嵌入） *)
+(* ri_x: x'_n := p_n/q~_n (that is, bv_x; a Q constant, embedded into the Real layer via real_const) *)
 Definition ri_x (n : nat) : Q := bv_x n.
 
-(* ri_x_eq_pn_qn：ri_x n == bv_p n / q̃_n *)
+(* ri_x_eq_pn_qn: ri_x n == bv_p n / q~_n *)
 Lemma ri_x_eq_pn_qn : forall n : nat,
   QeqT (ri_x n) (bv_p n / (Z.of_nat (bk_Qn_qtilde n) # 1)%Q).
 Proof.
@@ -41,7 +57,7 @@ Proof.
   exact (Qeq_refl (bv_p n / (Z.of_nat (bk_Qn_qtilde n) # 1)%Q)).
 Qed.
 
-(* ri_x_eq_tn：ri_x n == tn_x n（由 tn_x_eq_bv_x 经 Qeq 桥反接） *)
+(* ri_x_eq_tn: ri_x n == tn_x n (read backwards from tn_x_eq_bv_x across the Qeq bridge) *)
 Lemma ri_x_eq_tn : forall n : nat, QeqT (ri_x n) (tn_x n).
 Proof.
   intro n. unfold ri_x. apply qeq_imp_qeqT. symmetry.
@@ -49,7 +65,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §B 归一因子面：c_n := 2^{n+1}·q̃_n                                     *)
+(* §B the normalization-factor face: c_n := 2^{n+1} * q~_n                                     *)
 (* ============================================================ *)
 
 Definition ri_qnorm (n : nat) : Q :=
@@ -64,7 +80,7 @@ Qed.
 
 Lemma ri_qtilde_ge1 : forall n : nat, (1 <= bk_Qn_qtilde n)%nat.
 Proof.
-  intro n. pose proof (bk_Qn_ge_3pow_nat n) as H3.
+  intro n. pose proof (NatLe_drop (3 ^ n) (bk_Qn_qtilde n) (bk_Qn_ge_3pow_nat n)) as H3.
   pose proof (ri_pow3_ge1 n) as H1. lia.
 Qed.
 
@@ -103,15 +119,15 @@ Lemma ri_qnorm_ne0 : forall n : nat, ~ (ri_qnorm n == 0%Q).
 Proof.
   intros n Hc. unfold ri_qnorm in Hc.
   apply (Qmult_integral _ _) in Hc. destruct Hc as [H1 | H2].
-  - exact (tn_qpow2_ne (Datatypes.S n) H1).
+  - exact (match (tn_qpow2_ne (Datatypes.S n) (qeq_imp_qeqT _ _ H1)) with end).
   - exact (ri_qtilde_ne0 n H2).
 Qed.
 
 (* ============================================================ *)
-(* §C 度量面（lic_metric_proj 投影）+ 线面 + 逐点精确代数核                  *)
+(* §C the metric face (projection via lic_metric_proj), the line face, and the pointwise exact algebra core                  *)
 (* ============================================================ *)
 
-(* ri_metric：real_metric ri_real (real_const x'_n) 的投影对象 *)
+(* ri_metric: the projection object of real_metric ri_real (real_const x'_n) *)
 Definition ri_metric (n : nat) : Real :=
   real_metric ri_real (real_const (ri_x n)).
 
@@ -122,8 +138,9 @@ Proof.
   rewrite lic_metric_proj. rewrite ri_real_proj. reflexivity.
 Qed.
 
-(* ri_lineabs：线面 |c_n·X − r_n|（I_n 的实数面逐点语义；
-   有理常数版——supply 整系数线面的 p_n/q̃_n 归一对照形，见 §E） *)
+(* ri_lineabs: the line face |c_n * X - r_n| (the pointwise Real-layer reading of I_n;
+   the rational-constant form -- the p_n/q~_n-normalized counterpart of the integer-coefficient
+   line face consumed by the supply side, see §E) *)
 Definition ri_lineabs (n : nat) : Real :=
   real_abs (real_plus (real_mult (real_const (ri_qnorm n)) ri_real)
                       (real_opp (real_const (tn_r n)))).
@@ -132,12 +149,13 @@ Lemma ri_lineabs_proj : forall (n k : nat),
   projT1 (ri_lineabs n) k == Qabs ((ri_qnorm n * ln2i_x k - tn_r n)%Q).
 Proof.
   intros n k. unfold ri_lineabs.
-  rewrite real_abs_proj, real_plus_proj, real_mult_const_proj, real_opp_proj,
-          real_const_proj, ri_real_proj.
+  rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)), (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)),
+          (qeqT_imp_qeq _ _ (real_mult_const_proj _ _ _)), (qeqT_imp_qeq _ _ (real_opp_proj _ _)),
+          (qeqT_imp_qeq _ _ (real_const_proj _ _)), ri_real_proj.
   reflexivity.
 Qed.
 
-(* 归一乘法闭合：c_n·x'_n == r_n（x'_n = r_n/c_n 的 Q 层定形） *)
+(* closure under the normalized product: c_n * x'_n == r_n (the Q-layer form of x'_n = r_n/c_n) *)
 Lemma ri_cx_eq_r : forall n : nat, (ri_qnorm n * ri_x n)%Q == tn_r n.
 Proof.
   intro n. unfold ri_qnorm, ri_x, bv_x, Qdiv.
@@ -149,8 +167,8 @@ Proof.
     rewrite Qmult_1_r. reflexivity.
 Qed.
 
-(* ri_core_pt（纯 Q 层，逐点精确）：c_n·|X_k − x'_n| == |c_n·X_k − r_n|
-   ——修正恒等式实数层的代数本体（等式面的核心） *)
+(* ri_core_pt (purely Q-layer, pointwise exact): c_n * |X_k - x'_n| == |c_n * X_k - r_n|
+   -- the algebraic body of the corrected identity at the Real layer (the core of the equality face) *)
 Lemma ri_core_pt : forall (n k : nat),
   (ri_qnorm n * Qabs ((ln2i_x k - ri_x n)%Q))%Q
   == Qabs ((ri_qnorm n * ln2i_x k - tn_r n)%Q).
@@ -165,7 +183,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* ri_metric_line_scale：线面 == c_n·度量面（逐点；supply 输入形） *)
+(* ri_metric_line_scale: the line face == c_n * the metric face (pointwise; the input form consumed by the supply side) *)
 Lemma ri_metric_line_scale : forall (n k : nat),
   projT1 (ri_lineabs n) k == (ri_qnorm n * projT1 (ri_metric n) k)%Q.
 Proof.
@@ -174,26 +192,27 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §D 目标恒等式的实数层语句（条件形）与装配：ri_identity_assembly         *)
+(* §D the Real-layer statement (conditional form) of the target identity and its assembly: ri_identity_assembly         *)
 (* ============================================================ *)
 
-(* ri_Iface：I_n 侧实数面输入形（nat → Real）；
-   I_n 本体积表面（部分分式分解）尚在库外，见文件头范围注记 *)
+(* ri_Iface: the Real-layer input face on the I_n side (nat -> Real);
+   the volume face of I_n itself (the partial-fraction decomposition) still lies outside the
+   library, see the scope note in the file header *)
 Definition ri_Iface : Set := nat -> Real.
 
-(* ri_identity_leg（输入面）：Ireal_n == |c_n·X − r_n| == I_n（实数层） *)
+(* ri_identity_leg (the input face): Ireal_n == |c_n * X - r_n| == I_n (Real layer) *)
 Definition ri_identity_leg (Ireal : ri_Iface) : Set :=
   forall n : nat, real_eq (Ireal n) (ri_lineabs n).
 
-(* ri_identity_spec（目标恒等式）：
-   real_metric X (real_const x'_n) == I_n/(2^{n+1}·q̃_n)（实数层） *)
+(* ri_identity_spec (the target identity):
+   real_metric X (real_const x'_n) == I_n/(2^{n+1} * q~_n) (Real layer) *)
 Definition ri_identity_spec (Ireal : ri_Iface) : Set :=
   forall n : nat,
     real_eq (ri_metric n)
             (real_mult (Ireal n) (real_const (Qinv (ri_qnorm n)))).
 
-(* ri_eps_core（纯 Q 层支撑）：c·m == L、0 < c、|I − L| < c·eps
-   ⟹ |m − I·c⁻¹| < eps（恒等式装配的全部剩余代数） *)
+(* ri_eps_core (purely Q-layer support): c * m == L, 0 < c, |I - L| < c * eps
+   imply |m - I * c^-1| < eps (all the remaining algebra of the identity assembly) *)
 Lemma ri_eps_core : forall c m I L eps : Q,
   (c * m == L)%Q -> Qlt 0 c -> Qlt (Qabs (I - L)) (c * eps)%Q ->
   Qlt (Qabs (m - I * Qinv c)%Q) eps.
@@ -223,9 +242,11 @@ Proof.
   exact Hlt.
 Qed.
 
-(* ri_identity_assembly：Ireal 输入面一经供给，目标恒等式实数层实例化消解。
-   路径：逐点核（ri_core_pt 精确）+ 输入面 eps 读数除以 c_n。
-   （QltT 目标先降为 Qlt 推理面再改写，lic_tail_e 同款写法） *)
+(* ri_identity_assembly: once the Ireal input face is supplied, the Real-layer instance of the
+   target identity dissolves.  route: the pointwise core (exact, via ri_core_pt) plus reading
+   the eps witness off the input face and dividing by c_n.
+   (a QltT goal is first lowered to the Qlt reasoning face and then rewritten, in the style of
+   lic_tail_e) *)
 Theorem ri_identity_assembly : forall Ireal : ri_Iface,
   ri_identity_leg Ireal -> ri_identity_spec Ireal.
 Proof.
@@ -239,7 +260,7 @@ Proof.
   pose proof (QltT_to_Qlt _ _ (HN k Hk)) as HNk.
   apply Qlt_to_QltT.
   rewrite ri_metric_proj.
-  rewrite real_mult_proj, real_const_proj.
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)), (qeqT_imp_qeq _ _ (real_const_proj _ _)).
   apply (ri_eps_core (ri_qnorm n) (Qabs ((ln2i_x k - ri_x n)%Q))
                      (projT1 (Ireal n) k) (projT1 (ri_lineabs n) k) eps).
   - transitivity (Qabs ((ri_qnorm n * ln2i_x k - tn_r n)%Q)).
@@ -250,20 +271,23 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §E supply 接口对齐（接口登记）                                         *)
+(* §E alignment with the supply interface (interface registration)                                         *)
 (* ============================================================ *)
-(* 接口事实：ln2b_delta_of_supply 的 real_metric 面所需形式为              *)
-(*   |A_n·X − B_n|（ln2b_line，A B : nat -> Z 整系数）。装配件输出          *)
-(*   （度量面 ri_metric + 归一因子 ri_qnorm + 有理常数线面 ri_lineabs）     *)
-(*   经 ri_metric_line_scale 恰为其逐点缩放像：                            *)
-(*     lineabs_n == c_n·metric_n（逐点精确），                            *)
-(* 即 supply 面 clo/θ 判据（clo_n ≤ |A_n X − B_n| ≤ θ^n）的输入形可从装配   *)
-(* 输出逐点直读。后续工作：x' 族的 B_n := p_n 自 n=3 起非整（整性事实       *)
-(*   见 TrueNumerator 文件头），整系数重整是 supply 实例化的前置工作；       *)
-(* A/B 整化与 supply 装配另案。                                          *)
+(* interface fact: the real_metric face of ln2b_delta_of_supply consumes the form *)
+(*   |A_n * X - B_n| (ln2b_line with A B : nat -> Z integer coefficients).  the output *)
+(*   of the assembly (the metric face ri_metric + the normalization factor ri_qnorm + *)
+(*   the rational-constant line face ri_lineabs) is, via ri_metric_line_scale, exactly *)
+(*   its pointwise scaled image: *)
+(*     lineabs_n == c_n * metric_n (pointwise exact), *)
+(* so the input form of the supply-side clo/theta criteria (clo_n <= |A_n X - B_n| <= theta^n) *)
+(* reads off pointwise directly from the assembly output.  future work: for the x' family *)
+(*   the B_n := p_n cease to be integral from n = 3 on (the integrality fact is recorded in *)
+(*   the TrueNumerator file header); integer-coefficient renormalization is the prerequisite *)
+(* of the supply instantiation; the A/B integrality and the supply assembly are separate work. *)
 
-(* ri_upper_transfer（上界面转移）：Ireal_n/c_n ≤ θ^n ⟹ |X − x'_n| ≤ θ^n
-   （real_eq 经右支入 real_le + real_le 传递——supply 上界判据的输入形） *)
+(* ri_upper_transfer (upper-bound face transfer): Ireal_n/c_n <= theta^n implies |X - x'_n| <= theta^n
+   (real_eq enters real_le through the right branch, then real_le transitivity -- the input form of
+   the supply-side upper-bound criteria) *)
 Theorem ri_upper_transfer : forall (Ireal : ri_Iface) (th : Q),
   ri_identity_spec Ireal ->
   (forall n : nat, real_le (real_mult (Ireal n) (real_const (Qinv (ri_qnorm n))))
@@ -279,32 +303,33 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §F 数值锚组（各锚由 vm_compute 经投影引理精确判定）                       *)
+(* §F the numerical anchor group (each anchor decided exactly by vm_compute through the projection lemmas)                       *)
 (* ============================================================ *)
 
-(* 归一因子锚：c_1 = 2²·q̃_1 = 4·3 = 12 *)
+(* normalization-factor anchor: c_1 = 2^2 * q~_1 = 4 * 3 = 12 *)
 Theorem ri_qnorm1_anchor : QeqT (ri_qnorm 1) (12 # 1)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* r 族锚：c_2·x'_2 == r_2 = 72 *)
+(* r-family anchor: c_2 * x'_2 == r_2 = 72 *)
 Theorem ri_cx2_anchor : QeqT ((ri_qnorm 2 * ri_x 2)%Q) (72 # 1)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* 度量面锚：|X_5 − x'_1| == |661/960 − 2/3| == 7/320（X_k := ln2i_x k） *)
+(* metric-face anchor: |X_5 - x'_1| == |661/960 - 2/3| == 7/320 (X_k := ln2i_x k) *)
 Theorem ri_metric15_anchor : QeqT (projT1 (ri_metric 1) 5) (7 # 320)%Q.
 Proof.
   apply qeq_imp_qeqT. rewrite ri_metric_proj. vm_compute. reflexivity.
 Qed.
 
-(* 线面锚：|c_1·X_5 − r_1| == |12·(661/960) − 8| == 21/80 = 12·(7/320)
-   ——与度量面锚构成 ri_core_pt 比例双锚（c_1 = 12） *)
+(* line-face anchor: |c_1 * X_5 - r_1| == |12 * (661/960) - 8| == 21/80 = 12 * (7/320)
+   -- together with the metric-face anchor this forms the proportional pair of anchors for
+   ri_core_pt (c_1 = 12) *)
 Theorem ri_lineabs15_anchor : QeqT (projT1 (ri_lineabs 1) 5) (21 # 80)%Q.
 Proof.
   apply qeq_imp_qeqT. rewrite ri_lineabs_proj. vm_compute. reflexivity.
 Qed.
 
 (* ============================================================ *)
-(* 假设审计：以下 Print Assumptions 输出应为零依赖（零承认复核）。          *)
+(* assumption audit: the Print Assumptions output below should report zero dependencies (the zero-admission re-check).          *)
 (* ============================================================ *)
 
 Print Assumptions ri_x_eq_tn.

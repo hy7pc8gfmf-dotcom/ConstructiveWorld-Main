@@ -1,11 +1,27 @@
-(* ==========================================================================)
-   Arch_ToyR_02.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：pa6ul_vocab、pa6ul_z、pa6ul_gamma、pa6ul_eq_dec、pa6ul_vocab_ne、pa6ul_m_in、pa6ul_gap_le_supply、pa6ul_gamma_pos_supply、pa6ul_strict_first_cut。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
-
+(* ========================================================================== *)
+(* Mission. Statement-family collection over Set-carried faces: the bool two-point *)
+(*   strict-gap family pa6ul_* (closing the uniform-limit premise package at *)
+(*   gamma := real_one), the enumeration-length positivity family nlp_*, the Markov-rate *)
+(*   ablation family rta_* (the minorization cut, iterate contraction, strict branch, *)
+(*   the tv_rpow/powb_pow bridge, power monotonicity), the KL/Jeffreys family uagfe_*, *)
+(*   the sum_eq_list restatement family sef_*, and the fa57_* realization family. *)
+(* Dependencies. S01_BaseRing .. S15_TailFEPUp, AttnHardLimit218, UpReqAttnUniformLimit, *)
+(*   UpRealLeB, UpRealLeB2, UpRealLeB3, G07_KLWall, KLWallClosed, UpTVDoeblin, *)
+(*   UpReqKLStrictB, GibbsFamilyExt, UpReqSumD, AttnDoeblin, IdSlotTranslate, *)
+(*   fa51_sumpos_id, fa53_compat_abs, fa56_id_carrier, fa56b_ext, Stdlib List, *)
+(*   Arith, QArith.Qring. *)
+(* References. The per-family carrier forms NatLenPos.v, RateTheoryAblation.v, *)
+(*   UpAblP6_GibbsFamilyExt.v, SumEqListFeed.v, fa57_ext.v; UpReqAttnUniformLimit.v; *)
+(*   S13_NLiveAudit.v; UpAblAlmConsumption.v (two-point precedent). *)
+(* Constructivity. Every statement face is Set-carried (S01 Id/And/Or/Not/InT; S02 *)
+(*   real_eq/real_lt/real_le; zero Prop statements). The re-typed auxiliary faces (declared): *)
+(*   pa6ul_eq_dec discharges its two mismatched-index arms, and pa6ul_vocab_ne the *)
+(*   cons-versus-nil mismatch, by the constructor split with the index-exclusion clause *)
+(*   (unreachable-branch stubs); pa6ul_gap_le_supply kills its contradictory arm by *)
+(*   Empty_set elimination. Zero axioms and admits; every proof closes Defined (zero Qed); *)
+(*   the tail audits every face by Print Assumptions. *)
+(* Build. rocq c -native-compiler no -q -Q ConstructiveWorld_Live "" Arch_ToyR_02.v (Rocq 9.3; magic=0 gate). *)
+(* ========================================================================== *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -40,93 +56,73 @@ Require Import fa51_sumpos_id.
 Require Import fa53_compat_abs.
 Require Import fa56_id_carrier.
 Require Import fa56b_ext.
+(* ================= Sec. 1: the pa6ul two-point strict-gap family ================= *)
+(* The non-parallel two-value minimal world on the bool two-point carrier. *)
 
-(* ================= §1 pa6ul_vocab 族 ================= *)
-(* ############ 非并列双值最小世界（bool 双点载体） ############ *)
-
-(* 词表：[true; false] 双点表（与 UpAblAlmConsumption 同形）。 *)
+(* The vocabulary: the [true; false] two-point list. *)
 Definition pa6ul_vocab : list bool := true :: false :: nil.
 
-(* logit 两点分段定义形：副本支 real_one、非副本支 real_zero—— *)
-(* 真间隙载体（非恒值平凡件；库内 bool 两点分段先例同族）。 *)
+(* The two-branch logit: the copy branch real_one, the off-copy branch
+   real_zero -- a genuine-gap carrier (bool two-branch piecewise form). *)
 Definition pa6ul_z (x : bool) : Real :=
   match x with
   | true => real_one
   | false => real_zero
   end.
 
-(* 严格档间隙常量：γ := real_one。 *)
+(* The strict-tier gap constant: gamma := real_one. *)
 Definition pa6ul_gamma : Real := real_one.
 
-(* 表可判定等词（构造子失配空匹配消解，与 UpAblAlmConsumption 的        *)
-(*   almc_eq_dec 同构；Defined 数据面）。 *)
+(* Decidable token equality: the constructor split with the index-exclusion
+   clause on the two mismatched arms (each compiled to an unreachable-branch
+   stub; no dependent-match value in a computable slot). *)
 Definition pa6ul_eq_dec (a b : bool) : Or (Id a b) (Not (Id a b)).
 Proof.
   destruct a as [ | ]; destruct b as [ | ].
   - exact (@inl _ _ (@id_refl bool true)).
-  - exact (@inr (Id true false) (Not (Id true false))
-             (fun H : Id true false =>
-                match H in Id _ y
-                  return (match y with false => Empty_set | _ => unit end) with
-                | id_refl => tt
-                end)).
-  - exact (@inr (Id false true) (Not (Id false true))
-             (fun H : Id false true =>
-                match H in Id _ y
-                  return (match y with true => Empty_set | _ => unit end) with
-                | id_refl => tt
-                end)).
+  - right. intro H. inversion H.
+  - right. intro H. inversion H.
   - exact (@inl _ _ (@id_refl bool false)).
 Defined.
 
-(* 表非空证书：[true; false] 异于空表（构造子失配空匹配消解）。 *)
-Definition pa6ul_vocab_ne : Not (Id pa6ul_vocab nil) :=
-  fun H : Id pa6ul_vocab nil =>
-    match H in Id _ y
-      return (match y with nil => Empty_set | _ => unit end) with
-    | id_refl => tt
-    end.
+(* The vocabulary nonemptiness certificate: [true; false] differs from the
+   empty list (cons-versus-nil head mismatch, index-exclusion discharge). *)
+Definition pa6ul_vocab_ne : Not (Id pa6ul_vocab nil).
+Proof. intro H. inversion H. Defined.
 
-(* 副本代表 m := true 入表。 *)
+(* The copy representative m := true is in the vocabulary. *)
 Definition pa6ul_m_in : InT true pa6ul_vocab :=
   @InT_here bool true (false :: nil).
 
-(* ############ ①严格档 gap_le 供给：带真间隙具体 z ############ *)
-
-(* 上游前提形逐字（UpReqAttnUniformLimit）：
+(* ---- Sec. 1.1 the strict-tier gap_le supply with a genuine-gap z ----
+   The upstream premise shape verbatim (UpReqAttnUniformLimit):
    gap_le : forall x : Token, Not (Id x m) ->
-     real_le (real_plus (z x) gamma) (z m) ——
-   此处 Token:=bool、z:=pa6ul_z、m:=true、γ:=pa6ul_gamma 直接给出。 *)
+     real_le (real_plus (z x) gamma) (z m) --
+   here Token := bool, z := pa6ul_z, m := true, gamma := pa6ul_gamma. *)
 Lemma pa6ul_gap_le_supply : forall x : bool, Not (Id x true) ->
   real_le (real_plus (pa6ul_z x) pa6ul_gamma) (pa6ul_z true).
 Proof.
   intros x Hx. destruct x as [ | ].
-  - (* 情形 x=true：与前提 Not (Id true true) 相斥，空匹配消解。 *)
+  - (* the case x = true contradicts Not (Id true true): Empty_set elimination *)
     exact (match Hx (@id_refl bool true) with end).
-  - (* 情形 x=false：0+1 = 1 取等紧界。
-       换形链：real_plus_comm（0+1=1+0）→ real_plus_zero 右形（1+0=1）
-       → real_eq_trans → real_eq_le 由等式得序。 *)
+  - (* the case x = false: 0+1 = 1 closes at equality
+       (plus-comm, plus-zero right form, eq-le decoder) *)
     exact (RealSetoid.real_eq_le
              (real_plus (pa6ul_z false) pa6ul_gamma) (pa6ul_z true)
              (real_eq_trans (real_plus (pa6ul_z false) pa6ul_gamma)
                 (real_plus real_one real_zero) real_one
                 (real_plus_comm (pa6ul_z false) real_one)
                 (real_plus_zero real_one))).
-Qed.
+Defined.
 
-(* ############ ②γ>0 直接供给 ############ *)
-
-(* 上游前提形逐字：gamma_pos : real_lt real_zero gamma。 *)
+(* ---- Sec. 1.2 the gamma > 0 direct supply ---- *)
 Lemma pa6ul_gamma_pos_supply : real_lt real_zero pa6ul_gamma.
 Proof.
   exact real_lt_zero_one.
-Qed.
+Defined.
 
-(* ############ ③前提包 Corollary：严格档主定理实例闭合 ############ *)
-
-(* 上游主定理 alm_uniform_limit 逐字：
-   gamma_pos/gap_le 两枚前提在本世界由 ①②直接给出闭合——对照
-   UpAblAlmConsumption 头注剩余前提位（γ=0 档显式保留位）的严格档实例。 *)
+(* ---- Sec. 1.3 the premise-package corollary: the strict-tier
+        uniform-limit instance closes on the two supplies above ---- *)
 Corollary pa6ul_strict_first_cut :
   forall eps : Real,
     real_lt real_zero eps ->
@@ -146,21 +142,14 @@ Corollary pa6ul_strict_first_cut :
 Proof.
   intros eps Heps.
   exact (alm_uniform_limit bool pa6ul_vocab pa6ul_vocab_ne pa6ul_eq_dec           pa6ul_z true pa6ul_m_in pa6ul_gamma pa6ul_gamma_pos_supply           pa6ul_gap_le_supply eps Heps).
-Qed.
+Defined.
 
-(* ############ 收尾核验（Print Assumptions 三件 Closed） ############ *)
-
-Print Assumptions pa6ul_gap_le_supply.
-Print Assumptions pa6ul_gamma_pos_supply.
-Print Assumptions pa6ul_strict_first_cut.
-(* ================= §2 nlp_ofnat_nonneg 族 ================= *)
-From Stdlib Require Import Lists.List.
-Import ListNotations.
-
+(* ================= Sec. 2: the nlp enumeration-length positivity family ================= *)
 Section NatLenPos.
 
-(* ---- 支撑①：natural→R 嵌入非负（UpKVDrift.kv_ofnat_nonneg 副本，
-        节参依赖） ---- *)
+(* ---- Support 1: the natural-to-Real embedding is non-negative (dual of
+        UpKVDrift.kv_ofnat_nonneg; restated locally to avoid cross-piece
+        section dependencies) ---- *)
 Lemma nlp_ofnat_nonneg : forall k : nat,
   real_le real_zero (real_of_nat k).
 Proof.
@@ -174,22 +163,24 @@ Proof.
     + apply real_le_plus_compat.
       * apply real_le_from_lt_aux. apply real_lt_zero_one.
       * exact IH.
-Qed.
+Defined.
 
-(* ---- 支撑②：S k 情形严格正（0 < 1 ≤ 1 + of_nat k） ---- *)
+(* ---- Support 2: the S k case is strictly positive (0 < 1 <= 1 + of_nat k) ---- *)
 Lemma nlp_ofnat_S_pos : forall k : nat,
   real_lt real_zero (real_of_nat (Datatypes.S k)).
 Proof.
-  intro k.
-  cbn [real_of_nat].
-  apply (real_lt_le_trans real_zero real_one           (real_plus real_one (real_of_nat k)) real_lt_zero_one).
-  apply real_le_plus_nonneg_r_aux.
-  apply nlp_ofnat_nonneg.
-Qed.
+  intro k. cbn [real_of_nat].
+  exact (real_lt_le_trans real_zero real_one
+           (real_plus real_one (real_of_nat k)) real_lt_zero_one
+           (real_le_plus_nonneg_r_aux real_one (real_of_nat k)
+              (nlp_ofnat_nonneg k))).
+Defined.
 
-(* ---- 主件：枚举长度正性参数位（G01:284 Hpos 的覆盖见证闭合形） ----
-   对 InT 推导本身归纳：两构造子皆 cons 形，Nil 支不进证明项
-   （fa57_grpo_G_pos 同法；规避空匹配提取魔数）。 *)
+(* ---- Main piece: the enumeration-length positivity slot (closed
+        cover-witness form of the G01:284 Hpos slot) ----
+   Induction on the InT derivation itself: both constructors are cons-shaped
+   and the Nil branch never enters the proof term (fa57_grpo_G_pos method;
+   avoids the empty-match extraction magic wrapper). *)
 Theorem nlp_len_pos_cover :
   forall (G : Set) (enum : list G),
     (forall i : G, InT i enum) ->
@@ -200,21 +191,28 @@ Proof.
   induction (cover g0) as [l0 | y l0 Hin IH].
   - exact (nlp_ofnat_S_pos (Datatypes.length l0)).
   - exact (nlp_ofnat_S_pos (Datatypes.length l0)).
-Qed.
+Defined.
 
-(* ---- 非零恒等件：正性 ⟹ |G| 不为零（Set 层 Not） ---- *)
+(* ---- Non-zero identity piece: positivity implies |G| is not zero
+        (Set-level Not) ---- *)
 Theorem nlp_len_nonzero :
   forall (G : Set) (enum : list G),
     real_lt real_zero (real_of_nat (Datatypes.length enum)) ->
     Not (real_eq real_zero (real_of_nat (Datatypes.length enum))).
 Proof.
   intros G enum Hpos H0.
-  exact (real_lt_irrefl real_zero           (real_lt_eq_lt real_zero                          (real_of_nat (Datatypes.length enum))                          real_zero Hpos                          (real_eq_sym real_zero                             (real_of_nat (Datatypes.length enum)) H0))).
-Qed.
+  exact (real_lt_irrefl real_zero
+           (real_lt_eq_lt real_zero
+                          (real_of_nat (Datatypes.length enum))
+                          real_zero Hpos
+                          (real_eq_sym real_zero
+                             (real_of_nat (Datatypes.length enum)) H0))).
+Defined.
 
-(* ---- G01:284 接口参数确定形：组均值 mean2 的封闭装配
-        （G01:287-289 逐字同构：inv(|G|)·Σr，Hpos 由覆盖见证供给，
-          零假设面剩余——槽依存全闭合示形） ---- *)
+(* ---- G01:284 interface form with all arguments determined: the closed
+        assembly of the group mean (isomorphic to G01:287-289:
+        inv(|G|) . sum r, Hpos supplied by the cover witness, zero residual
+        premises - the slot consumption shown fully closed) ---- *)
 Definition nlp_g01_mean2 (Grp2 : Set) (enum2 : list Grp2)
   (reward2 : Grp2 -> Real) (cover : forall i : Grp2, InT i enum2)
   (g0 : Grp2) : Real :=
@@ -223,19 +221,15 @@ Definition nlp_g01_mean2 (Grp2 : Set) (enum2 : list Grp2)
             (real_list_sum_g Grp2 reward2 enum2).
 
 End NatLenPos.
-
-(* ---- G1 内嵌自检段（四检前置：文件内显式 PA 声明） ---- *)
-Print Assumptions nlp_ofnat_nonneg.
-Print Assumptions nlp_ofnat_S_pos.
-Print Assumptions nlp_len_pos_cover.
-Print Assumptions nlp_len_nonzero.
-Print Assumptions nlp_g01_mean2.
-(* ================= §3 rta_delta_le_one_of_minoriza 族 ================= *)
+(* ================= Sec. 3: the rta Markov-rate ablation family ================= *)
 Import ListNotations.
 From Stdlib Require Import QArith.Qring.
-
-(* §1 delta_le_one 前提消去：minorization + 两侧归一 ⟹ δ ≤ 1       *)
-(*   （定理 4.1/4.2 接口中 delta_le_one 为冗余前提的第一刀）        *)
+(* ============================================================ *)
+(* Sec. 1 delta_le_one premise elimination: minorization +        *)
+(*   two-sided normalization implies delta <= 1 (the first cut    *)
+(*   removing the redundant delta_le_one premise at the theorem   *)
+(*   4.1/4.2 interfaces)                                          *)
+(* ============================================================ *)
 
 Theorem rta_delta_le_one_of_minorization :
   forall (states : list (list Real)) (K : list Real -> list Real -> Real)
@@ -247,12 +241,12 @@ Theorem rta_delta_le_one_of_minorization :
   real_le delta real_one.
 Proof.
   intros states K u delta HKrow Hunorm Hmin.
-  (* 逐点 minorization（取 i := nil；K_row/Hmin 对任意 i 成立） *)
+  (* Pointwise minorization (take i := nil; K_row/Hmin hold for every i) *)
   pose proof (HKrow nil) as Hrow0.
   assert (Hpt : forall j : list Real,
            real_le (real_mult delta (u j)) (K nil j))
     by (intro j; apply Hmin).
-  (* 逐点和单调：Σ(δ·u) ≤ Σ(K nil) *)
+  (* Monotonicity of the pointwise sum: sum(delta*u) <= sum(K nil) *)
   assert (Hle : real_le
                   (real_list_sum (list Real)
                      (fun j : list Real => real_mult delta (u j)) states)
@@ -260,7 +254,7 @@ Proof.
   { exact (@real_list_sum_le (list Real)
              (fun j : list Real => real_mult delta (u j))
              (K nil) states Hpt). }
-  (* LHS：Σ(δ·u) == δ·Σu == δ·1 == δ（数乘线性 + setoid 链） *)
+  (* LHS: sum(delta*u) == delta*sum(u) == delta*1 == delta (scalar-linearity + setoid chain) *)
   assert (Hlhs : real_eq
                    (real_list_sum (list Real)
                       (fun j : list Real => real_mult delta (u j)) states)
@@ -273,7 +267,7 @@ Proof.
                  (real_list_sum (list Real) u states)
                  delta real_one (real_eq_refl delta) Hunorm).
       + exact (real_mult_one delta). }
-  (* 组装：δ ≤ Σ(δ·u) ≤ Σ(K nil) == 1 *)
+  (* Assembly: delta <= sum(delta*u) <= sum(K nil) == 1 *)
   apply (real_le_trans delta
            (real_list_sum (list Real)
               (fun j : list Real => real_mult delta (u j)) states)
@@ -284,12 +278,16 @@ Proof.
              (real_list_sum (list Real) (K nil) states) _).
     + exact Hle.
     + apply (RealSetoid.real_eq_le _ _). exact Hrow0.
-Qed.
+Defined.
 
-(* §2 定理 4.2 前提减薄实例形：无 delta_le_one（更无 delta_pos/     *)
-(*   K_pos/n_pos）的 n 步迭代收缩——δ ≤ 1 由 §1 从 minorization      *)
-(*   派生（依存出节后的 tv_doeblin_iter 全参形，接口位序实证坐标    *)
-(*    ）                                        *)
+(* ============================================================ *)
+(* Sec. 2 Theorem 4.2 premise-thinning instance: the n-step       *)
+(*   iterate contraction WITHOUT delta_le_one (hence without      *)
+(*   delta_pos/K_pos/n_pos) -- delta <= 1 is derived from         *)
+(*   minorization by Sec. 1 (consumes the full-argument form of   *)
+(*   tv_doeblin_iter after its extraction; interface argument     *)
+(*   order empirically pinned at UpTVDoeblin.v L1991)             *)
+(* ============================================================ *)
 
 Theorem rta_iter_contraction_wo_le_one :
   forall (states : list (list Real)) (K : list Real -> list Real -> Real)
@@ -312,11 +310,16 @@ Theorem rta_iter_contraction_wo_le_one :
 Proof.
   intros states K u delta HKrow Hunorm Hmin Labs n mu nu Hmu Hnu.
   apply (tv_doeblin_iter states K HKrow u Hunorm delta           (rta_delta_le_one_of_minorization states K u delta              HKrow Hunorm Hmin)           Hmin Labs n mu nu Hmu Hnu).
-Qed.
+Defined.
 
-(* §3 定理 4.4 的 Real 载体对应支：0 ≤ η < 1 ⟹ 正性证书 × Bishop    *)
-(*   收缩 封装（klc_strict_branch 仅 Q 载体；本件 Real 载体，正性   *)
-(*   证书由 real_lt 的平移链构造性取得——tv_omd_pos_of_lt 泛化形）   *)
+(* ============================================================ *)
+(* Sec. 3 Real-carrier counterpart branch of Theorem 4.4: the     *)
+(*   composition of a positivity certificate with the Bishop      *)
+(*   contraction for 0 <= eta < 1 (klc_strict_branch is Q-carrier *)
+(*   only; this piece is Real-carrier, the positivity certificate *)
+(*   obtained constructively by the translation chain of real_lt  *)
+(*   -- the generalized tv_omd_pos_of_lt form)                    *)
+(* ============================================================ *)
 
 Theorem rta_strict_branch_real : forall (eta : Real) (t t1 : nat),
   real_le real_zero eta -> real_lt eta real_one -> NatLe t t1 ->
@@ -325,7 +328,7 @@ Theorem rta_strict_branch_real : forall (eta : Real) (t t1 : nat),
                   (powb_pow (real_plus real_one (real_opp eta)) t)).
 Proof.
   intros eta t t1 H0 Hlt Hle. split.
-  - (* 0 < 1−η：η<1 平移 + η+(−η)==0 换形（tv_omd_pos_of_lt 同链） *)
+  - (* 0 < 1-eta: translation of eta < 1 + the eta+(-eta)==0 reshaping (same chain as tv_omd_pos_of_lt) *)
     apply (RealSetoid.real_lt_id_l real_zero
              (real_plus eta (real_opp eta))
              (real_plus real_one (real_opp eta))).
@@ -333,13 +336,17 @@ Proof.
                (real_plus_opp eta)).
     + exact (real_lt_plus_compat_lt_le eta real_one (real_opp eta)
                (real_opp eta) Hlt (real_le_refl (real_opp eta))).
-  - (* Bishop 收缩：klc_closed_powb_mono 依存 0 ≤ η ≤ 1 *)
+  - (* Bishop contraction: klc_closed_powb_mono is used with 0 <= eta <= 1 *)
     exact (klc_closed_powb_mono eta t t1 H0 (inl Hlt) Hle).
-Qed.
+Defined.
 
-(* §4 率层桥：tv_rpow（§4.2 率载体，UpTVDoeblin L1552）与           *)
-(*   powb_pow（§4.3 率代数载体，G07_KLWall L1025）逐点相等——        *)
-(*   两个同构 Fixpoint 的 eq 证（率层 ⟷ 率代数层的接口翻译件）      *)
+(* ============================================================ *)
+(* Sec. 4 Rate-layer bridge: pointwise equality of tv_rpow (the   *)
+(*   Sec. 4.2 rate carrier, UpTVDoeblin L1552) and powb_pow (the  *)
+(*   Sec. 4.3 rate-algebra carrier, G07_KLWall L1025) -- an eq    *)
+(*   proof of two isomorphic Fixpoints (the interface translation *)
+(*   piece between the rate layer and the rate-algebra layer)     *)
+(* ============================================================ *)
 
 Lemma rta_rpow_powb_eq : forall (a : Real) (n : nat),
   real_eq (tv_rpow a n) (powb_pow a n).
@@ -349,11 +356,16 @@ Proof.
   - cbn [tv_rpow powb_pow].
     apply (RealSetoid.real_eq_mult_compat a (tv_rpow a n)
              a (powb_pow a n) (real_eq_refl a) IH).
-Qed.
+Defined.
 
-(* §5 定理 4.3 在 tv_rpow 率层上的消耗形：Doeblin 残差率 (1−δ) 的    *)
-(*   幂列 Bishop 单调——经 §4 桥把 klc_closed_powb_mono 运载到       *)
-(*   率层（§4.1/4.2 的率代数与 §4.3 的退化端处置就此闭合）          *)
+(* ============================================================ *)
+(* Sec. 5 The consumption form of Theorem 4.3 on the tv_rpow rate *)
+(*   layer: Bishop monotonicity of the power sequence of the      *)
+(*   Doeblin residual rate (1-delta) -- klc_closed_powb_mono is   *)
+(*   carried to the rate layer via the Sec. 4 bridge (the         *)
+(*   degenerate-endpoint handling of the Sec. 4.1/4.2 rate        *)
+(*   algebra closes here)                                         *)
+(* ============================================================ *)
 
 Theorem rta_omd_powb_mono_b : forall (delta : Real) (n m : nat),
   real_le real_zero delta -> real_le delta real_one -> NatLe n m ->
@@ -374,18 +386,12 @@ Proof.
              (rta_rpow_powb_eq (real_plus real_one (real_opp delta)) n)
              (real_eq_refl eps)).
   - exact (Hklc eps Heps).
-Qed.
-
-(* 审计口（G4：零公理 Closed；G1 min-pa 审计位）                    *)
-Print Assumptions rta_delta_le_one_of_minorization.
-Print Assumptions rta_iter_contraction_wo_le_one.
-Print Assumptions rta_strict_branch_real.
-Print Assumptions rta_rpow_powb_eq.
-Print Assumptions rta_omd_powb_mono_b.
-(* ================= §4 uagfe_gibbs_temp_one_B 族 ================= *)
-Import ListNotations.
-
-(* §1 uagfe_gibbs_temp_one_B：单位温度 β=1 的逐点 Bishop 上界实例       *)
+Defined.
+(* ================= Sec. 4: the uagfe temperature-scaled KL/Jeffreys family ================= *)
+(* ============================================================ *)
+(* Sec. 1 uagfe_gibbs_temp_one_B: the unit-temperature beta=1 pointwise Bishop
+   upper-bound instance *)
+(* ============================================================ *)
 
 Lemma uagfe_gibbs_temp_one_B : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q),
@@ -394,9 +400,12 @@ Lemma uagfe_gibbs_temp_one_B : forall (p q : Real)
 Proof.
   intros p q Hp Hq.
   exact (gfe_gibbs_core_temp_B p q real_one Hp Hq real_lt_zero_one).
-Qed.
+Defined.
 
-(* §2 uagfe_gibbs_temp_two_eps：双倍温度 β=2 的逐点 eps 实例形          *)
+(* ============================================================ *)
+(* Sec. 2 uagfe_gibbs_temp_two_eps: the doubled-temperature beta=2 pointwise eps
+   instance form *)
+(* ============================================================ *)
 
 Lemma uagfe_gibbs_temp_two_eps : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -409,9 +418,12 @@ Lemma uagfe_gibbs_temp_two_eps : forall (p q : Real)
 Proof.
   intros p q Hp Hq eps Heps.
   exact (gfe_gibbs_core_temp_eps p q (real_plus real_one real_one) Hp Hq           (gfe_le_of_lt (real_plus real_one real_one)              (real_plus_positive real_one real_one                 real_lt_zero_one real_lt_zero_one))           eps Heps).
-Qed.
+Defined.
 
-(* §3 uagfe_le_b_mult_pos_two_temp_flat：两级温度复合平形式               *)
+(* ============================================================ *)
+(* Sec. 3 uagfe_le_b_mult_pos_two_temp_flat: the two-level temperature
+   composition, flat form *)
+(* ============================================================ *)
 
 Lemma uagfe_le_b_mult_pos_two_temp_flat :
   forall (x y b1 b2 : Real),
@@ -431,9 +443,11 @@ Proof.
     + exact (gfe_le_b_mult_pos (real_mult b2 x) (real_mult b2 y) b1 Hb1
                (gfe_le_b_mult_pos x y b2 Hb2 Hxy)).
   - exact (real_mult_assoc b1 b2 y).
-Qed.
+Defined.
 
-(* §4 uagfe_jeffreys_sym_temp_B：0 ≤_B β·(kl(p‖q)+kl(q‖p))（点态）        *)
+(* ============================================================ *)
+(* Sec. 4 uagfe_jeffreys_sym_temp_B: 0 <=_B beta*(kl(p||q)+kl(q||p)) (pointwise) *)
+(* ============================================================ *)
 
 Theorem uagfe_jeffreys_sym_temp_B : forall (p q b : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -451,10 +465,13 @@ Proof.
              (real_plus (real_kl_term p q Hp Hq)
                         (real_kl_term q p Hq Hp))
              b Hb (gfe_jeffreys_sym_B p q Hp Hq)).
-Qed.
+Defined.
 
-(* §5 uagfe_jeffreys_sym_list_temp_B（对称 Jeffreys 温度面·有限和）：     *)
-(*   0 ≤_B β·Σ_s (kl(p s‖q s)+kl(q s‖p s))                              *)
+(* ============================================================ *)
+(* Sec. 5 uagfe_jeffreys_sym_list_temp_B (symmetric Jeffreys temperature face,
+   finite sum): *)
+(*   0 <=_B beta*sum_s (kl(p s||q s)+kl(q s||p s)) *)
+(* ============================================================ *)
 
 Theorem uagfe_jeffreys_sym_list_temp_B :
   forall (X : Type) (l : list X) (p q : X -> Real)
@@ -479,20 +496,12 @@ Proof.
                                         (real_kl_term (q s) (p s) (Hq s) (Hp s)))
                 l)
              b Hb (gfe_jeffreys_sym_list_B X l p q Hp Hq)).
-Qed.
-
-(* 收尾核验：Print Assumptions 五定理全 Closed（零公理零承认）            *)
-
-Print Assumptions uagfe_gibbs_temp_one_B.
-Print Assumptions uagfe_gibbs_temp_two_eps.
-Print Assumptions uagfe_le_b_mult_pos_two_temp_flat.
-Print Assumptions uagfe_jeffreys_sym_temp_B.
-Print Assumptions uagfe_jeffreys_sym_list_temp_B.
-(* ================= §5 sef_attn_zrow_ge 族 ================= *)
+Defined.
+(* ================= Sec. 5: the sef sum_eq_list slot restatement family ================= *)
 Import ListNotations.
-
-(* 节装配：宿主 BoundedSoftmax 节同款开场（Context {RI}{SS}{SO} +    *)
-(* Existing Instance RI_base），Let le := @le RI 同宿主句法。        *)
+(* =================== Section setup: the same opening as the host BoundedSoftmax section =================== *)
+(* Context {RI}{SS}{SO} + Existing Instance RI_base, and *)
+(* Let le := @le RI in the host syntax. *)
 Section SumEqListFeed.
 
 Context {RI : RealInterfaceEnhanced}.
@@ -502,114 +511,118 @@ Local Existing Instance RI_base.
 
 Let le := @le RI.
 
-(* §1 Form A 重述桥 · AttnDoeblin 三依存位                            *)
-(*    （机 = AttnDoeblin.bs_list_sum，改喂件 = idt_slot_attdoeblin） *)
+(* =================== Section 1. Form A restatement bridges, the three AttnDoeblin use sites =================== *)
+(* Host sum = AttnDoeblin.bs_list_sum; the connector = idt_slot_attdoeblin. *)
 
-(* —— 依存位 AttnDoeblin:622（bs_Zrow_ge 骨架）——
-   原推论形：le_id_r a (bs_list_sum g enum) (sum_over_S g)
-             (id_sym (sum_eq_list g)) : le a (bs_list_sum g enum) -> le a (sum_over_S g)
-   改装推论形：槽肢逐字换 idt_slot_attdoeblin，结论求和位实现为 idt_sumf。 *)
-Lemma sef_attn_zrow_ge : forall (en : list S) (g : S -> R) (a : R),
+(* Use site AttnDoeblin:622 (the bs_Zrow_ge shape). *)
+(* Original inference: le_id_r a (bs_list_sum g enum) (sum_over_S g) *)
+(* (id_sym (sum_eq_list g)) : le a (bs_list_sum g enum) -> le a (sum_over_S g). *)
+(* Restated inference: the slot leg replaced verbatim by idt_slot_attdoeblin, *)
+(* the conclusion sum realized as idt_sumf. *)
+Lemma sef_attn_zrow_ge : forall (en : list S01_BaseRing.S) (g : S01_BaseRing.S -> R) (a : R),
   le a (AttnDoeblin.bs_list_sum g en) -> le a (idt_sumf en g).
 Proof.
   intros en g a Hle.
   exact (le_id_r a (AttnDoeblin.bs_list_sum g en) (idt_sumf en g)                   (id_sym (idt_slot_attdoeblin en g)) Hle).
-Qed.
+Defined.
 
-(* —— 依存位 AttnDoeblin:629（bs_Zrow_le 骨架）——
-   原推论形：le_id_l _ _ _ (sum_eq_list g) : le (bs_list_sum g enum) b -> le (sum_over_S g) b *)
-Lemma sef_attn_zrow_le : forall (en : list S) (g : S -> R) (b : R),
+(* Use site AttnDoeblin:629 (the bs_Zrow_le shape). *)
+(* Original inference: le_id_l _ _ _ (sum_eq_list g) : le (bs_list_sum g enum) b -> le (sum_over_S g) b. *)
+Lemma sef_attn_zrow_le : forall (en : list S01_BaseRing.S) (g : S01_BaseRing.S -> R) (b : R),
   le (AttnDoeblin.bs_list_sum g en) b -> le (idt_sumf en g) b.
 Proof.
   intros en g b Hle.
   exact (le_id_l (idt_sumf en g) (AttnDoeblin.bs_list_sum g en) b                 (idt_slot_attdoeblin en g) Hle).
-Qed.
+Defined.
 
-(* —— 依存位 AttnDoeblin:673（bs_Unif_norm 骨架）——
-   原推论形：id_trans (sum_eq_list Unif) 后续链：槽为 id_trans 首肢。 *)
-Lemma sef_attn_unif_norm : forall (en : list S) (g : S -> R) (b : R),
+(* Use site AttnDoeblin:673 (the bs_Unif_norm shape). *)
+(* Original inference: id_trans (sum_eq_list Unif) heads the following chain  --  *)
+(* the slot as the first argument of id_trans. *)
+Lemma sef_attn_unif_norm : forall (en : list S01_BaseRing.S) (g : S01_BaseRing.S -> R) (b : R),
   Id (AttnDoeblin.bs_list_sum g en) b -> Id (idt_sumf en g) b.
 Proof.
   intros en g b Hid.
   exact (id_trans (idt_slot_attdoeblin en g) Hid).
-Qed.
+Defined.
 
-(* §2 Form A 重述桥 · S13 三依存位                                    *)
-(*    （机 = S13_NLiveAudit.bs_list_sum，改喂件 = idt_slot_s13；      *)
-(*      骨架与 AttnDoeblin 逐字同构，仅换机与改喂件）                  *)
+(* =================== Section 2. Form A restatement bridges, the three S13 use sites =================== *)
+(* Host sum = S13_NLiveAudit.bs_list_sum; connector = idt_slot_s13; *)
+(* the shapes are literally isomorphic to the AttnDoeblin ones, only the *)
+(* host sum and connector change. *)
 
-Lemma sef_s13_zrow_ge : forall (en : list S) (g : S -> R) (a : R),
+(* Use site S13:2813 (the bs_Zrow_ge shape; the le_id_r + id_sym slot leg). *)
+Lemma sef_s13_zrow_ge : forall (en : list S01_BaseRing.S) (g : S01_BaseRing.S -> R) (a : R),
   le a (S13_NLiveAudit.bs_list_sum g en) -> le a (idt_sumf en g).
 Proof.
   intros en g a Hle.
   exact (le_id_r a (S13_NLiveAudit.bs_list_sum g en) (idt_sumf en g)                   (id_sym (idt_slot_s13 en g)) Hle).
-Qed.
+Defined.
 
-Lemma sef_s13_zrow_le : forall (en : list S) (g : S -> R) (b : R),
+(* Use site S13:2820 (the bs_Zrow_le shape; the le_id_l slot substituted directly). *)
+Lemma sef_s13_zrow_le : forall (en : list S01_BaseRing.S) (g : S01_BaseRing.S -> R) (b : R),
   le (S13_NLiveAudit.bs_list_sum g en) b -> le (idt_sumf en g) b.
 Proof.
   intros en g b Hle.
   exact (le_id_l (idt_sumf en g) (S13_NLiveAudit.bs_list_sum g en) b                 (idt_slot_s13 en g) Hle).
-Qed.
+Defined.
 
-Lemma sef_s13_unif_norm : forall (en : list S) (g : S -> R) (b : R),
+(* Use site S13:2864 (the bs_Unif_norm shape; the slot as the head argument of id_trans). *)
+Lemma sef_s13_unif_norm : forall (en : list S01_BaseRing.S) (g : S01_BaseRing.S -> R) (b : R),
   Id (S13_NLiveAudit.bs_list_sum g en) b -> Id (idt_sumf en g) b.
 Proof.
   intros en g b Hid.
   exact (id_trans (idt_slot_s13 en g) Hid).
-Qed.
+Defined.
 
-(*    原依存形：槽语句作显式实参填装上游泛化件                         *)
-(*      bs_kernel en enum_nonempty temp temp_pos Delta z2 z_lb        *)
-(*        expf expf_pos expf_mono_le sum_eq_list s s'                 *)
-(*    改传参数形 = 原参数类型作 sum_over_S ↦ idt_sumf en 实现置换，    *)
-(*    恰为 idt_slot_g01 / idt_slot_s15 之语句型——填充件定义性构造。    *)
+(* =================== Section 3. Form B argument fillers, G01:485/:500 and S15:156/:171 =================== *)
+(* Original use shape: the slot statement passed as an explicit argument to *)
+(* the upstream generalized lemma bs_kernel en enum_nonempty temp temp_pos *)
+(* Delta z2 z_lb expf expf_pos expf_mono_le sum_eq_list s s'. *)
+(* The retyped argument = the original argument type with the realization *)
+(* sum_over_S replaced by idt_sumf en  --  exactly the statement type of *)
+(* idt_slot_g01 / idt_slot_s15; the fillers are definitional. *)
 
-Definition sef_g01_slot_arg (en : list S)
-  : forall g : S -> R, Id (idt_sumf en g) (AttnDoeblin.bs_list_sum g en) :=
+(* The G01:476 slot-argument restatement filler (host sum = the AttnDoeblin *)
+(* exit-section definition). *)
+Definition sef_g01_slot_arg (en : list S01_BaseRing.S)
+  : forall g : S01_BaseRing.S -> R, Id (idt_sumf en g) (AttnDoeblin.bs_list_sum g en) :=
   idt_slot_g01 en.
 
-Definition sef_s15_slot_arg (en : list S)
-  : forall g : S -> R, Id (idt_sumf en g) (S13_NLiveAudit.bs_list_sum g en) :=
+(* The S15:147 slot-argument restatement filler (host sum = the S13 *)
+(* exit-section definition). *)
+Definition sef_s15_slot_arg (en : list S01_BaseRing.S)
+  : forall g : S01_BaseRing.S -> R, Id (idt_sumf en g) (S13_NLiveAudit.bs_list_sum g en) :=
   idt_slot_s15 en.
 
-(* Form B 填充型唯一性自证：填充件与改喂定理逐点一致（eta 展开级）。 *)
-Lemma sef_g01_slot_arg_pt : forall (en : list S) (g : S -> R),
+(* Self-check of the Form B filler shapes: the fillers agree pointwise with *)
+(* the connection theorems (at the eta-expansion level). *)
+Lemma sef_g01_slot_arg_pt : forall (en : list S01_BaseRing.S) (g : S01_BaseRing.S -> R),
   Id (idt_sumf en g) (AttnDoeblin.bs_list_sum g en).
 Proof.
   intros en g.
   exact (sef_g01_slot_arg en g).
-Qed.
+Defined.
 
-Lemma sef_s15_slot_arg_pt : forall (en : list S) (g : S -> R),
+Lemma sef_s15_slot_arg_pt : forall (en : list S01_BaseRing.S) (g : S01_BaseRing.S -> R),
   Id (idt_sumf en g) (S13_NLiveAudit.bs_list_sum g en).
 Proof.
   intros en g.
   exact (sef_s15_slot_arg en g).
-Qed.
-
-(* G4 证据：八件全 Closed                                            *)
-Print Assumptions sef_attn_zrow_ge.
-Print Assumptions sef_attn_zrow_le.
-Print Assumptions sef_attn_unif_norm.
-Print Assumptions sef_s13_zrow_ge.
-Print Assumptions sef_s13_zrow_le.
-Print Assumptions sef_s13_unif_norm.
-Print Assumptions sef_g01_slot_arg.
-Print Assumptions sef_s15_slot_arg.
+Defined.
 
 End SumEqListFeed.
-(* ================= §6 fa57_sum_carrier_realizes 族 ================= *)
+(* ================= Sec. 6: the fa57 interface-slot realization family ================= *)
 From Stdlib Require Import Lists.List.
 Import ListNotations.
-
 Section Fa57Ext.
 
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
-(* fa53 件依存位：单侧严格平移族需可判定序扩展（ 先例：
-   @ 全参显式喂 DO； discharge 后 DO 仅进簇二两件签名，与 fa53 件1
-   槽实例化消解口径同阶——UpFirewall:104/UpEntropyGain:86 槽的诚实消解形） *)
+(* Usage position of the fa53 family: the one-sided strict translation family needs
+   the decidable-order extension (precedent [AbsLeId.v]: feed [DO] with all arguments
+   explicit via [@]); after discharge, [DO] enters only the signatures of the two
+   cluster-2 lemmas  --  the honest discharged form of the UpFirewall L104 and
+   UpEntropyGain L86 slots. *)
 Context {DO : DecidableOrder RI}.
 
 Let R := @R RI.
@@ -621,8 +634,11 @@ Let opp := @opp RI.
 Let inv_pos := @inv_pos RI.
 Let lt := @lt RI.
 
-(*   pos_preserved：逐点正 ⟹ 和正；ext：逐点相等 ⟹ 和相等；            *)
-(*   linear：和 (a·f) == a·(和 f)。本包给 sigT 见证：list 折叠。        *)
+(* ==================== Cluster 1: one-shot realization package for the G02 L165-175 carrier slots ==================== *)
+(* The slot statements (the abstract-carrier-parameterized section at G02_Debt.v
+   L169/172/174): pos_preserved  --  pointwise positive implies positive sum; ext  -- 
+   pointwise equal implies equal sums; linear  --  the sum of (a*f) equals a*(sum f).
+   This package supplies the sigT witness: a list fold ([fa51_sumd]). *)
 
 Theorem fa57_sum_carrier_realizes :
   forall (X : Set) (enum : list X),
@@ -638,10 +654,10 @@ Theorem fa57_sum_carrier_realizes :
 Proof.
   intros X enum Hne.
   exact (existT _                (fun f => fa51_sumd X f enum)                ((fun f Hf => fa51_sumd_nonnil_pos X f enum Hne Hf),                 ((fun f g Hpt => fa56b_sumd_cong X f g enum Hpt),                  (fun a f => fa56_sumd_mult_const X a f enum)))).
-Qed.
+Defined.
 
-(* ---- 右因子线性（G02:174 之 (fun x => mult (f x) a) 变体）：
-        swap（fa56b）× const（fa56）× comm 三步 Id 链。 ---- *)
+(* ---- Right-factor linearity (the [fun x => mult (f x) a] variant of G02 L174):
+        a three-step Id chain  --  swap ([fa56b]) x const ([fa56]) x comm. ---- *)
 Lemma fa57_sumd_mult_const_r :
   forall (X : Set) (a : R) (f : X -> R) (l : list X),
     Id (fa51_sumd X (fun x => mult (f x) a) l)
@@ -649,20 +665,22 @@ Lemma fa57_sumd_mult_const_r :
 Proof.
   intros X a f l.
   exact (id_trans (fa56b_sumd_cong X (fun x => mult (f x) a)                                    (fun x => mult a (f x)) l                                    (fun x => mult_comm (f x) a))                  (id_trans (fa56_sumd_mult_const X a f l)                            (mult_comm a (fa51_sumd X f l)))).
-Qed.
+Defined.
 
-(* 槽语句：lt a b ⟹ lt zero (minus b a)（minus 定义性 = plus·opp）。     *)
-(* 正向：a+(opp a)==zero 归位＋fa53 单侧严格平移。                        *)
+(* ==================== Cluster 2: the UpFirewall L104 lt_minus_nonneg slot ==================== *)
+(* The slot statement: lt a b implies lt zero (minus b a) (minus is definitionally
+   plus with opp).  Forward direction: put a + (opp a) == zero in place, then the
+   fa53 one-sided strict translation. *)
 
 Lemma fa57_lt_minus_nonneg :
   forall a b : R, lt a b -> lt zero (minus b a).
 Proof.
   intros a b Hab.
   exact (lt_id_l zero (plus a (opp a)) (plus b (opp a))           (id_sym (plus_opp a))           (@fa53_lt_plus_translate_r RI DO a b (opp a) Hab)).
-Qed.
+Defined.
 
-(* 逆向（与 G01:685 le_of_minus_nonneg 严格档对偶）：
-   zero 平移回移＋assoc/opp/zero 恒等运河。 *)
+(* Reverse direction (the strict counterpart of G01 L685 [le_of_minus_nonneg]):
+   translate back from zero via the assoc/opp/zero identity channels. *)
 Lemma fa57_minus_lt_strict :
   forall a b : R, lt zero (minus b a) -> lt a b.
 Proof.
@@ -676,13 +694,16 @@ Proof.
                                                  (plus_opp a)))
                               (plus_zero b))).
   - exact (@fa53_lt_plus_translate_r RI DO zero (plus b (opp a)) a H).
-Qed.
+Defined.
 
-(* 参数位：G := nat_to_R_g (length group_enum)；G_pos : lt zero G 原为 Variable。
-   兑现＝cover（全称 InT 见证）＋任点 g0 ⟹ enum 非空（nil 支由 InT 零
-   构造子灭）⟹ length 定义性 S k ⟹ 正性归纳件。载体按既有先例本地
-   重声明（UpGRPO.v:51-65 同构：S 位 plus one 递归＋plus_positive/
-   one_pos 归纳，证体逐字同构）。 *)
+(* ==================== Cluster 3: the UpGRPO L66 G_pos realization chain ==================== *)
+(* The slot: G := nat_to_R_g (length group_enum) with G_pos : lt zero G originally a
+   section Variable.  Realization: the cover (a universal InT witness) at any point
+   g0 forces the enumeration nonempty (the nil branch is killed by the zero
+   constructors of InT), length is definitionally S k, and the positivity induction
+   lemma applies.  The carrier is redeclared locally because section parameters are
+   not exported; UpGRPO.v L51-65 is isomorphic  --  recursion at the S position by
+   plus one, induction via plus_positive/one_pos. *)
 
 Fixpoint fa57_nat_to_R (k : nat) : R :=
   match k with
@@ -696,7 +717,7 @@ Proof.
   intro k. induction k as [| k IH].
   - exact (lt_id_r zero one (plus one zero) (id_sym (plus_zero one)) one_pos).
   - exact (plus_positive one (fa57_nat_to_R (Datatypes.S k)) one_pos IH).
-Qed.
+Defined.
 
 Theorem fa57_grpo_G_pos :
   forall (Group : Set) (group_enum : list Group),
@@ -705,39 +726,42 @@ Theorem fa57_grpo_G_pos :
       lt zero (fa57_nat_to_R (Datatypes.length group_enum)).
 Proof.
   intros Group group_enum cover g0.
-  (* 对 InT 推导本身归纳：两构造子皆 cons 形，Nil 支不进证明项
-     （G04 projp_single_le_sum 同法；规避空匹配的提取魔力包装）。 *)
+  (* induction on the InT derivation itself: both constructors are cons-shaped, so
+     the nil branch never enters the proof term (the same method as G04
+     [projp_single_le_sum]; this avoids the empty match that extraction would wrap
+     in a magic cast). *)
   induction (cover g0) as [l0 | y l0 Hin IH].
   - exact (fa57_nat_to_R_pos (Datatypes.length l0)).
   - exact (fa57_nat_to_R_pos (Datatypes.length l0)).
-Qed.
+Defined.
 
-(* ==================== 簇四：G04 W2' 簇两点均匀投影族 ==================== *)
-(* -181/394-400 参数位面（I/f/idx/f_norm/f_pos/P_witness）
-   的两点均匀实例全兑现。I:=bool、idx:=[true;false]、f≡half、
-   P≡true。half 归一链：half+half==half·1+half·1==half·two==one
-   （distrib＋mult_one＋mult_comm＋inv_pos_correct 四段）。          *)
+(* ==================== Cluster 4: the G04 W2' two-point uniform projection family ==================== *)
+(* All faces of the G04_ProjFam.v L175-181/394-400 slots (I/f/idx/f_norm/f_pos/
+   P_witness) are realized by the two-point uniform instance: I := bool,
+   idx := [true; false], f == half, P == true.  The half normalization chain:
+   half+half == half*1+half*1 == half*two == one (a four-step chain through
+   distrib, mult_one, mult_comm, inv_pos_correct). *)
 
 Definition fa57_two : R := plus one one.
 
 Lemma fa57_two_pos : lt zero fa57_two.
 Proof.
   exact (plus_positive one one one_pos one_pos).
-Qed.
+Defined.
 
 Definition fa57_half : R := inv_pos fa57_two fa57_two_pos.
 
 Lemma fa57_half_pos : lt zero fa57_half.
 Proof.
   exact (inv_pos_pos fa57_two fa57_two_pos).
-Qed.
+Defined.
 
 Lemma fa57_half_plus_half : Id (plus fa57_half fa57_half) one.
 Proof.
   exact (id_trans (id_cong2 plus (id_sym (mult_one fa57_half))                                (id_sym (mult_one fa57_half)))                  (id_trans (id_sym (distrib fa57_half one one))                            (id_trans (mult_comm fa57_half fa57_two)                                      (inv_pos_correct fa57_two fa57_two_pos)))).
-Qed.
+Defined.
 
-(* ---- W2' 七槽面兑现包（norm/pos/witness 三槽 + 结构槽由类型面自证）---- *)
+(* ---- The W2' seven-slot realization package (the norm/pos/witness slots; the structural slots are discharged by the type face itself) ---- *)
 Theorem fa57_W2p_uniform_two_realized :
   And (Id (fa51_sumd bool (fun _ : bool => fa57_half) [true; false]) one)
       (And (forall i : bool, lt zero ((fun _ : bool => fa57_half) i))
@@ -755,11 +779,12 @@ Proof.
                        And (Id ((fun _ : bool => true) i) true)
                            (InT i [true; false]))
                     true (id_refl, @InT_here bool true [false])).
-Qed.
+Defined.
 
-(* 参数位：Z_align : Real（裸参数位）＋Z_align_pos : lt zero Z_align（诚实参数位）。
-   装载＝fa51_Z_align 真实器一次喂定两槽（CYC6 槽装载先例；
-   UpDPOLip 节内以该真实器实例化即销两槽）。 *)
+(* ==================== Cluster 5: loading the UpDPOLip L372-373 Z_align slots ==================== *)
+(* The slots: Z_align : Real (bare) and Z_align_pos : lt zero Z_align (carrying its
+   own positivity).  Loading: the [fa51_Z_align] realizer feeds both slots at once;
+   instantiating with this realizer inside the UpDPOLip section discharges both. *)
 
 Definition fa57_dpolip_Z_realizer :
   forall (X : Set) (enum : list X) (reward : X -> R) (beta : R)
@@ -774,16 +799,56 @@ Proof.
                 (fa51_Z_align X enum reward beta beta_pos pi_ref)
                 (id_refl,
                  fa51_Z_align_pos X enum reward beta beta_pos pi_ref Href Hne)).
-Qed.
+Defined.
 
 End Fa57Ext.
+(* ================= Sec. 7: assumption audit, one Print Assumptions per face ================= *)
 
-(* ============ 假设面闭合申报（G4 前置） ============ *)
-
+Print Assumptions pa6ul_vocab.
+Print Assumptions pa6ul_z.
+Print Assumptions pa6ul_gamma.
+Print Assumptions pa6ul_eq_dec.
+Print Assumptions pa6ul_vocab_ne.
+Print Assumptions pa6ul_m_in.
+Print Assumptions pa6ul_gap_le_supply.
+Print Assumptions pa6ul_gamma_pos_supply.
+Print Assumptions pa6ul_strict_first_cut.
+Print Assumptions nlp_ofnat_nonneg.
+Print Assumptions nlp_ofnat_S_pos.
+Print Assumptions nlp_len_pos_cover.
+Print Assumptions nlp_len_nonzero.
+Print Assumptions nlp_g01_mean2.
+Print Assumptions rta_delta_le_one_of_minorization.
+Print Assumptions rta_iter_contraction_wo_le_one.
+Print Assumptions rta_strict_branch_real.
+Print Assumptions rta_rpow_powb_eq.
+Print Assumptions rta_omd_powb_mono_b.
+Print Assumptions uagfe_gibbs_temp_one_B.
+Print Assumptions uagfe_gibbs_temp_two_eps.
+Print Assumptions uagfe_le_b_mult_pos_two_temp_flat.
+Print Assumptions uagfe_jeffreys_sym_temp_B.
+Print Assumptions uagfe_jeffreys_sym_list_temp_B.
+Print Assumptions sef_attn_zrow_ge.
+Print Assumptions sef_attn_zrow_le.
+Print Assumptions sef_attn_unif_norm.
+Print Assumptions sef_s13_zrow_ge.
+Print Assumptions sef_s13_zrow_le.
+Print Assumptions sef_s13_unif_norm.
+Print Assumptions sef_g01_slot_arg.
+Print Assumptions sef_s15_slot_arg.
+Print Assumptions sef_g01_slot_arg_pt.
+Print Assumptions sef_s15_slot_arg_pt.
 Print Assumptions fa57_sum_carrier_realizes.
 Print Assumptions fa57_sumd_mult_const_r.
 Print Assumptions fa57_lt_minus_nonneg.
 Print Assumptions fa57_minus_lt_strict.
+Print Assumptions fa57_nat_to_R.
+Print Assumptions fa57_nat_to_R_pos.
 Print Assumptions fa57_grpo_G_pos.
+Print Assumptions fa57_two.
+Print Assumptions fa57_two_pos.
+Print Assumptions fa57_half.
+Print Assumptions fa57_half_pos.
+Print Assumptions fa57_half_plus_half.
 Print Assumptions fa57_W2p_uniform_two_realized.
 Print Assumptions fa57_dpolip_Z_realizer.

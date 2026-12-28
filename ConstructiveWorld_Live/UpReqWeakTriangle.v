@@ -1,12 +1,38 @@
-(* ==========================================================================)
-   UpReqWeakTriangle.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：fkl_lin_opp、fkl_lin_path、fkl_lin_expand、fkl_kl_term_expand、fkl_pt_split_flip、fkl_pt_split_second_cross、fkl_path_split_pt、fkl_path_split_sum、fkl_dp_group_b。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* UpReqWeakTriangle.v -- forward-KL identity family and the conditional    *)
+(*   weak triangle with a computable min-ratio certificate, on the Set layer *)
+(* Mission. Family 1 (forward KL): ring rearrangements of weighted log      *)
+(*   sums, the KL-term expansion into the atom p*(opp(log q)+log p), the    *)
+(*   two-point splits against first- and second-reference coefficients      *)
+(*   (the second-reference form stated with its explicit cross residual     *)
+(*   terms), the pointwise and list-level path splits KL(p,r) == KL(p,q) +  *)
+(*   sum p*(log q - log r), the grouped-DP bound from the list path split   *)
+(*   plus the two-point DP inequality, and the three-leg sigT assembly.     *)
+(*   Family 2 (conditional weak triangle): for c = min_s(r_s/q_s) with      *)
+(*   c*q_s <= r_s pointwise, sum KL(p,r) <=_B sum KL(p,q) + sum KL(q,r) +   *)
+(*   log(inv c), built from the computable Q-layer scan minimum, its        *)
+(*   positivity and lower-bound certificates, and the sigT assembly.        *)
+(* Dependencies. Stdlib List, QArith (Qring/QArith/Qabs/Qround); landed     *)
+(*   modules S01_BaseRing..S15_TailFEPUp, UpRealLeB, UpReqPinskerTransport. *)
+(* References. S02 comparison bridges (QltT/QleT'/QeqT as Id over          *)
+(*   Qcompare-reflected booleans; Qle_to_QleT', qleT'_trans, qltT_div_pos); *)
+(*   S08 real_list_sum algebra, real_log_div; S14 real_log_le_mono; S07    *)
+(*   RealSetoid compat laws.                                                *)
+(* Constructivity. Statement faces carry zero Prop statements: Real-layer   *)
+(*   predicates are Set-carried (real_eq, real_lt, real_le, Bishop          *)
+(*   real_le_b), Q-layer predicate faces are the decidable Set forms        *)
+(*   QltT/QleT', list membership uses Set-carried InT, so every sigT        *)
+(*   carrier embeds only Set components. Qed closures are proof-term        *)
+(*   opacity only (bodies stay extractable); proofs may use stdlib QArith   *)
+(*   Prop lemmas internally (decidable order, discharged constructively);   *)
+(*   zero axioms, zero classical logic; Definitions transparent.            *)
+(* Build. coqc -native-compiler no -q -Q <tree root> "" UpReqWeakTriangle.v *)
+(* ========================================================================= *)
 
 From Stdlib Require Import List.
+Import ListNotations.
+From Stdlib Require Import QArith.Qring.
+From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -24,52 +50,14 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import UpRealLeB.
 Require Import UpReqPinskerTransport.
-From Stdlib Require Import Lia.
 
-(* ================= §1 fkl_lin_opp 族 ================= *)
-Set Printing Width 500.
-(*   文尾 Print Assumptions 审计；红线四条自审通过。                    *)
-(*   pi_star X == KL(pi_star‖X)，pi_star 互核第一参数位（首参数位参照系）。      *)
-(*   本文件前向族 = 对该基准系施加方向翻转（KL(p‖q) ↦ KL(q‖p)，或拆分    *)
-(*   权从第一参数位参照翻转为第二参数位参照）后诚实可达的形态，逐件语句面以符号  *)
-(*   顺序定义方向：                                                   *)
-(*     · fkl_pt_split_flip 主项 real_kl_term q p（q 首参数位）——            *)
-(*       pnt_kl_pt_split（KL(p‖q) 框架）的方向翻转副本，非冒充件；       *)
-(*     · fkl_pt_split_second_cross 拆分权取第二参数位参照 b——干净第二权      *)
-(*       拆分结构性不达（无恒等式），本件=显式残差诚实形；               *)
-(*     · fkl_path_split_pt/sum 链式残差 Σ f·(log g+opp(log h))          *)
-(*       == E_f[log g − log h]：前向（第二参照）交叉熵差；               *)
-(*     · fkl_dp_group_b 主项=分组 DP 界依存，方向随 pnt_dp_two_point。   *)
-(*   全文逐处核对：无一处 backward 副本件冒充 forward 件。               *)
-(*      → 结构性不达：翻转方向无 κ-线性收缩恒等（(1−η) 项翻转为非线性    *)
-(*      因子，库内无引擎）；领地 UpReqIterGeomRate 勿碰。遗留。          *)
-(*      → 结构性不达（残差 E_f[log g−log h] 无定号，≤ 形不闭合）；        *)
-(*      → 前向对偶 rlhf_suboptimality_gap 形（J*−J==β·KL(π‖π＊)）属 S05    *)
-(*   附账（任务 G1②③ 双验结论，防重复上报）：                            *)
-(*   · 前向 Gibbs 逐点 B 形：库缺不成立——gibbsd_gibbs_pointwise_B        *)
-(*   · 前向三角上界 KL(p,r) ≤_B f(KL(p,q),KL(q,r))：结构性不达——反向     *)
-(*     Pinsker 不存在，残差无上界化引擎；定理化=遗留（障碍账）。诚实替代 *)
-(*     交付=fkl_path_split_pt/sum（残差显式恒等）+fkl_dp_group_b。        *)
-(*   支撑  fkl_kl_term_expand       kl_term 换形 p·(opp(log q)+log p)     *)
-(*   G1①  fkl_pt_split_flip        两点积拆分·方向翻转副本    [非平凡低]   *)
-(*   G1①' fkl_pt_split_second_cross 第二权拆分+显式残差交叉项  [非平凡高]  *)
-(*   G1②  fkl_path_split_pt        逐点加法链式（三角替代形）  [非平凡中]   *)
-(*   G1②  fkl_path_split_sum       list 级加法链式主件        [非平凡中]   *)
-(*   G3    fkl_dp_group_b           pnt_dp_two_point×链式依存  [非平凡中]   *)
-(*   G2    fkl_family               sigT 四件闭合账                        *)
-(*   real_list_sum 系）；UpRealLeB real_le_b；UpReqPinskerTransport      *)
-(*   （pnt_kl_pt_split/pnt_dp_two_point/pnt 组合件+pnt_ring_eq，四检绿    *)
-(*   在盘）。禁碰件未 Require：UpReqIrrationalCriterion/UpReqMixingTime/  *)
-(*   UpReqEnvelopeDual/UpReqIterGeomRate。                              *)
-(* 编译：coqc（9.1 钉源 COQLIB=ROCQLIB=C:/Rocq-Platform~9.1~.01/     *)
-(*   lib/coq）-q -native-compiler no -Q . "" UpReqForwardKLFamily        *)
-(*   （cwd=Live_X）。                                                    *)
+(* ================= Section 1: the forward-KL identity family ================= *)
+(*   Notation anchor: pi_star X == KL(pi_star, X), first argument is the      *)
+(*   weighted reference; the family below states the direction-flipped and    *)
+(*   second-reference forms reachable by honest identities, each declared in  *)
+(*   its comment.                                                             *)
 
-Import ListNotations.
-From Stdlib Require Import QArith.Qring.
-From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround.
-
-(* ---- 0- 抽象线性闭肢（纯变量骨架：pnt_ring_eq 合法依存位） ---- *)
+(* ---- 1.0 Abstract linear limbs (pure-variable skeletons) ---- *)
 Lemma fkl_lin_opp : forall (U V : Real),
   real_eq (real_plus (real_opp U) (real_opp (real_opp V)))
           (real_plus (real_opp U) V).
@@ -97,8 +85,7 @@ Lemma fkl_lin_expand : forall (P X B Y A LP LQ LA LB : Real),
                         (real_plus LA (real_opp LB)))))).
 Proof. intros P X B Y A LP LQ LA LB. pnt_ring_eq. Qed.
 
-(* ---- 0. 支撑：kl_term 换形为「系数·(opp(log q)+log p)」原子形 ---- *)
-(*   real_kl_term p q == p·(log p − log q)（方向以符号顺序呈现：首参数 p） *)
+(* ---- 1.1 Support: KL-term reshaped into the atom p*(opp(log q)+log p) ---- *)
 Lemma fkl_kl_term_expand : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q),
   real_eq (real_kl_term p q Hp Hq)
@@ -128,10 +115,9 @@ Proof.
     - exact (fkl_lin_opp (real_log q Hq) (real_log p Hp)). }
 Qed.
 
-(* ---- 1. G1① 前向两点积拆分（方向翻转副本件） ---- *)
-(*   方向声明：主项 real_kl_term q p（q 首参数位）== b·KL(q/b‖p/a)           *)
-(*   + (q/b)·KL(b‖a)。pnt_kl_pt_split（KL(p‖q) 框架，第一参数位加权）的      *)
-(*   变换像：p↔q、a↔b 全翻转；非平凡性低（副本直引，诚实标注）。         *)
+(* ---- 1.2 Two-point product split, direction-flipped copy ---- *)
+(*   Main term real_kl_term q p (q first) == b*KL(q/b, p/a) + (q/b)*KL(b,a);  *)
+(*   the transform image of the first-reference split with p<->q, a<->b.      *)
 Lemma fkl_pt_split_flip : forall (p q a b : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
@@ -151,11 +137,11 @@ Proof.
   exact (pnt_kl_pt_split q p b a Hq Hp Hb Ha).
 Qed.
 
-(* ---- 2. G1①' 前向第二权拆分（真新件·障碍账定理化） ---- *)
-(*   方向声明：主项 KL(p‖q)；拆分权取第二参数位参照系数 b（非第一参数 a）。     *)
-(*   干净第二权分解 kl(p,q) == b·kl(p/a,q/b) + (q/b)·kl(a,b) 结构性不达  *)
-(*   （取 p=a,q=b 即见多出交叉项）；本件=显式残差诚实形：                  *)
-(*   C1=(p−bp/a)·(log p−log q)，C2=(bp/a−aq/b)·(log a−log b)。           *)
+(* ---- 1.3 Second-reference weight split with explicit cross residual ---- *)
+(*   The clean second-weight decomposition KL(p,q) == b*KL(p/a,q/b) + (q/b)*  *)
+(*   KL(a,b) fails structurally (p=a, q=b exposes a leftover cross term);     *)
+(*   this member states the honest residual form:                             *)
+(*   C1 = (p - b*p/a)*(log p - log q), C2 = (b*p/a - a*q/b)*(log a - log b).  *)
 Lemma fkl_pt_split_second_cross : forall (p q a b : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
@@ -215,10 +201,10 @@ Proof.
     + apply real_eq_refl.
 Qed.
 
-(* ---- 3. G1② 前向逐点加法链式（三角替代形·真新件） ---- *)
-(*   方向声明：KL(p‖r) == KL(p‖q) + p·(log q+opp(log r))。第三肢为        *)
-(*   前向交叉熵差 E_p[log q − log r]（第二参照），非 KL(q‖r)——诚实形：   *)
-(*   KL 无三角不等式的结构性原因在本恒等式显形。                          *)
+(* ---- 1.4 Pointwise path split (the triangle surrogate identity) ---- *)
+(*   KL(p,r) == KL(p,q) + p*(log q - log r); the third limb is the forward    *)
+(*   cross-entropy difference against the second reference, not KL(q,r) --    *)
+(*   the identity displays why no triangle inequality for KL exists.          *)
 Lemma fkl_path_split_pt : forall (p q r : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hr : real_lt real_zero r),
@@ -244,9 +230,8 @@ Proof.
     - apply real_eq_refl. }
 Qed.
 
-(* ---- 4. G1② 前向 list 级加法链式（主件） ---- *)
-(*   方向声明：Σ KL(f‖h) == Σ KL(f‖g) + Σ f·(log g+opp(log h))。          *)
-(*   （gibbsd_cross_entropy_decomp）；本件为 KL-路径形独立重排             *)
+(* ---- 1.5 List-level path split (main chain member) ---- *)
+(*   sum KL(f,h) == sum KL(f,g) + sum f*(log g - log h).                      *)
 Lemma fkl_path_split_sum : forall (Y : Type) (m : list Y)
   (f g h : Y -> Real)
   (Hf : forall s : Y, real_lt real_zero (f s))
@@ -292,10 +277,7 @@ Proof.
   { apply real_eq_refl. }
 Qed.
 
-(* ---- 5. G3 依存件：pnt_dp_two_point × 前向链式合成 ---- *)
-(*   方向声明：主项=分组 DP 界（随 pnt_dp_two_point KL(·‖·) 框架），        *)
-(*   右端经 fkl_path_split_sum 换形为「Σ KL(f‖g) + 前向残差」显式形——     *)
-(*   PNSKB pnt 系与本草前向族的复用/分工：分组机制归 pnt 系，链式残差归    *)
+(* ---- 1.6 Grouped-DP bound: two-point DP inequality times the path split ---- *)
 Theorem fkl_dp_group_b : forall (X : Type) (l : list X)
   (f g h : X -> Real)
   (Hf : forall s : X, real_lt real_zero (f s))
@@ -334,75 +316,33 @@ Proof.
   - exact (pnt_dp_two_point X l f h Hf Hh Hnf Hnh fb HAf HAh HBf HBh).
 Qed.
 
-(* ---- 6. G2 闭合件：前向族 sigT 四件账 ---- *)
-(*   方向声明：四肢方向逐件见上文声明段；本件为装配账，无新语句面。        *)
-(*   肢定义=四件主语句面（Set 层）的逐字引用，闭合件只做 sigT 装配。      *)
+(* ---- 1.7 Closure: the forward family sigT assembly ---- *)
+(*   The legs are the verbatim statement faces of the members above; the      *)
+(*   closure only packages the theorem values into a sigT record.             *)
 Definition fkl_leg_flip : Set := forall (p q a b : Real) (Hp : real_lt real_zero p) (Hq : real_lt real_zero q) (Ha : real_lt real_zero a) (Hb : real_lt real_zero b), real_eq (real_kl_term q p Hq Hp) (real_plus (real_mult b (real_kl_term (real_mult q (real_inv_pos b Hb)) (real_mult p (real_inv_pos a Ha)) (real_mult_positive q (real_inv_pos b Hb) Hq (real_inv_pos_pos b Hb)) (real_mult_positive p (real_inv_pos a Ha) Hp (real_inv_pos_pos a Ha)))) (real_mult (real_mult q (real_inv_pos b Hb)) (real_kl_term b a Hb Ha))).
 Definition fkl_leg_second_cross : Set := forall (p q a b : Real) (Hp : real_lt real_zero p) (Hq : real_lt real_zero q) (Ha : real_lt real_zero a) (Hb : real_lt real_zero b), real_eq (real_kl_term p q Hp Hq) (real_plus (real_mult b (real_kl_term (real_mult p (real_inv_pos a Ha)) (real_mult q (real_inv_pos b Hb)) (real_mult_positive p (real_inv_pos a Ha) Hp (real_inv_pos_pos a Ha)) (real_mult_positive q (real_inv_pos b Hb) Hq (real_inv_pos_pos b Hb)))) (real_plus (real_mult (real_mult q (real_inv_pos b Hb)) (real_kl_term a b Ha Hb)) (real_plus (real_mult (real_plus p (real_opp (real_mult b (real_mult p (real_inv_pos a Ha))))) (real_plus (real_log p Hp) (real_opp (real_log q Hq)))) (real_mult (real_plus (real_mult b (real_mult p (real_inv_pos a Ha))) (real_opp (real_mult a (real_mult q (real_inv_pos b Hb))))) (real_plus (real_log a Ha) (real_opp (real_log b Hb))))))).
-Definition fkl_leg_path_sum : Type := forall (Y : Type) (m : list Y) (f g h : Y -> Real) (Hf : forall s : Y, real_lt real_zero (f s)) (Hg : forall s : Y, real_lt real_zero (g s)) (Hh : forall s : Y, real_lt real_zero (h s)), real_eq (real_list_sum Y (fun s : Y => real_kl_term (f s) (h s) (Hf s) (Hh s)) m) (real_plus (real_list_sum Y (fun s : Y => real_kl_term (f s) (g s) (Hf s) (Hg s)) m) (real_list_sum Y (fun s : Y => real_mult (f s) (real_plus (real_log (g s) (Hg s)) (real_opp (real_log (h s) (Hh s))))) m)).
 Definition fkl_leg_path_pt : Set := forall (p q r : Real) (Hp : real_lt real_zero p) (Hq : real_lt real_zero q) (Hr : real_lt real_zero r), real_eq (real_kl_term p r Hp Hr) (real_plus (real_kl_term p q Hp Hq) (real_mult p (real_plus (real_log q Hq) (real_opp (real_log r Hr))))).
+(*   The list-level leg quantifies over (Y : Type), so it lands in Type       *)
+(*   (same shape as pnt_dp_two_point); the closure packs the three Set legs.  *)
+Definition fkl_leg_path_sum : Type := forall (Y : Type) (m : list Y) (f g h : Y -> Real) (Hf : forall s : Y, real_lt real_zero (f s)) (Hg : forall s : Y, real_lt real_zero (g s)) (Hh : forall s : Y, real_lt real_zero (h s)), real_eq (real_list_sum Y (fun s : Y => real_kl_term (f s) (h s) (Hf s) (Hh s)) m) (real_plus (real_list_sum Y (fun s : Y => real_kl_term (f s) (g s) (Hf s) (Hg s)) m) (real_list_sum Y (fun s : Y => real_mult (f s) (real_plus (real_log (g s) (Hg s)) (real_opp (real_log (h s) (Hh s))))) m)).
 
-(*   注：fkl_leg_path_sum 含 (Y : Type) 量词，落 Type 层（与             *)
-(*   pnt_dp_two_point 同型）；闭合件收 Set 三肢，list 级延伸件独立在案。  *)
 Theorem fkl_family :
   sigT (fun _ : fkl_leg_flip =>
     sigT (fun _ : fkl_leg_second_cross => fkl_leg_path_pt)).
 Proof.
-  exact (existT _ fkl_pt_split_flip           (existT _ fkl_pt_split_second_cross fkl_path_split_pt)).
+  exact (existT _ fkl_pt_split_flip
+           (existT _ fkl_pt_split_second_cross fkl_path_split_pt)).
 Qed.
 
-(* ---- 审计位 ---- *)
-Print Assumptions fkl_kl_term_expand.
-Print Assumptions fkl_pt_split_flip.
-Print Assumptions fkl_pt_split_second_cross.
-Print Assumptions fkl_path_split_pt.
-Print Assumptions fkl_path_split_sum.
-Print Assumptions fkl_dp_group_b.
-Print Assumptions fkl_family.
-(* ================= §2 wtl_min_ratio 族 ================= *)
-Set Printing Width 500.
-(*   文尾 Print Assumptions 审计（零 magic=零公理）。红线四条自审通过。   *)
-(*   Q=(1/2,1/2), R=(9/10,1/10), P=(0,1) 使 RHS-LHS=ln(3/5)<0，           *)
-(*   近退化采样违反 77/3000（attn/_texpd3_sanity.py 第 1/3 节）。          *)
-(*   真形（EXPD1 报告 2.2 文字段）：                                      *)
-(*     KL(p||r) <=_B KL(p||q) + KL(q||r) + log(1/c)，c := min_s(r_s/q_s)， *)
-(*   证书取逐点乘法形 c·q_s <= r_s（Real 层 real_le 形，免除法）。         *)
-(*   修正版压测违反 0/20000（同脚本第 2 节）。逐点路线：q_s/r_s <= 1/c    *)
-(*   ⟹ log 单调（real_log_le_mono）⟹ 加权求和保序（real_list_sum_le）。   *)
-(*   KL 符号顺序逐处核对：kl_term 首参数位=加权分布（p 或 q），全部前向。      *)
-(*   G1①  wtl_qdiv_pos             Q 层除法正性             [非平凡低]    *)
-(*   G1①  wtl_min_ratio_lb         min 证书下界（Prop）     [非平凡低]    *)
-(*   G1①  wtl_min_ratio_pos        min 证书正性（Prop）     [非平凡低]    *)
-(*   G1②  wtl_ratio_cert + wtl_min_ratio_cert_set  sigT 交付账 [非平凡低] *)
-(*   G2    wtl_cond_triangle       条件化弱三角主件         [非平凡中]    *)
-(*   G2    wtl_family              sigT 闭合账              [装配]        *)
-(*   G3    CS 权渡形/unique-max 特例：遗留（需 Real 平方族引擎，          *)
-(*   1. Qlt_bool/Qlt_bool_iff/Qle_ltb 不在 QArith_base（仅 micromega 有   *)
-(*      Qlt_bool，避重不 Require）：正性证改 Qlt 0 c（Prop）；             *)
-(*   2. Qmult_inv_r 前提为 Qeq 形 ~ x == 0（非 Leibniz <>），Hq0 同形。    *)
-(*   3. G1 sigT 交付件正性证用 Qlt 0 c（Prop 件）；可计算部分=witness c    *)
-(*      （wtl_min_ratio l）+ Qle_bool 逐点下界检查，诚实标注。            *)
-(*   real_log_div/real_list_sum_le/real_list_sum_linear_r；S07 RealSetoid  *)
-(*   （real_le_compat/real_le_id_l/real_le_id_r/real_eq_mult_compat/      *)
-(*   real_eq_plus_compat）+ 顶层 real_le_mult_compat/real_le_plus_compat/ *)
-(*   real_mult_positive；S02 real_mult_comm/assoc/one、real_plus_assoc/   *)
-(*   comm；G01 real_log_le_mono；UpRealLeB real_le_b/real_le_to_le_b；     *)
-(*   UpReqPinskerTransport pnt_le_b_refl/eq_r/trans/add_r/pnt_mult_inv_r/  *)
-(*   pnt_list_gibbs_b；UpReqForwardKLFamily fkl_path_split_sum（依存供体）。*)
-(*   禁碰件未 Require。                                                   *)
-(* 编译：coqc（9.1 钉源 COQLIB=ROCQLIB=C:/Rocq-Platform~9.1~2026.01/      *)
-(*   lib/coq）-q -native-compiler no -Q . "" UpReqWeakTriangle（cwd=Live_X，*)
-(*   cpu_guard 包装）。                                                   *)
-
-Import ListNotations.
-From Stdlib Require Import QArith.Qring.
-From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround.
+(* ================= Section 2: the conditional weak triangle family ================= *)
+(*   KL(p,r) <=_B KL(p,q) + KL(q,r) + log(1/c) under the pointwise           *)
+(*   certificate c*q_s <= r_s, where c is the computable scan minimum        *)
+(*   min_s(r_s/q_s) over the sample list.                                    *)
 
 Open Scope Q_scope.
 
-(* G1：Q 层 min 证书（c := min_s(r_s/q_s) 的构造性下界与正性）        *)
-
-(* ---- 0. 证书量：l 上逐点比 r/q 的扫描最小值（nil 支取 1，空载退化） ---- *)
+(* ---- 2.0 Certificate quantities ---- *)
+(*   wtl_min_ratio scans the pointwise ratios r/q (nil answers 1).           *)
 Fixpoint wtl_min_ratio (l : list (Q * Q)) : Q :=
   match l with
   | nil => 1
@@ -413,82 +353,77 @@ Fixpoint wtl_min_ratio (l : list (Q * Q)) : Q :=
 
 Definition wtl_qrat (qr : Q * Q) : Q := (snd qr) / (fst qr).
 
-(* ---- 1. 除法正性：0<q、0<r ⟹ 0<r/q（Qmult_lt_r×Qmult_inv_r 机械链） ---- *)
-Lemma wtl_qdiv_pos : forall q r : Q, Qlt 0 q -> Qlt 0 r -> Qlt 0 (r / q).
+(* ---- 2.1 Division positivity on Q ---- *)
+Lemma wtl_qdiv_pos : forall q r : Q, QltT 0 q -> QltT 0 r -> QltT 0 (r / q).
 Proof.
-  intros q r Hq Hr. unfold Qdiv.
-  assert (Hq0 : ~ q == 0).
-  { intro Hz. exact (Qlt_not_eq 0 q Hq (Qeq_sym q 0 Hz)). }
-  assert (Hinv : / q * q == 1).
-  { apply (Qeq_trans (/ q * q) (q * / q) 1).
-    - apply Qmult_comm.
-    - apply Qmult_inv_r. exact Hq0. }
-  apply (proj1 (Qmult_lt_r 0 (r * / q) q Hq)).
-  rewrite <- Qmult_assoc. rewrite Hinv.
-  rewrite (Qmult_0_l q). rewrite (Qmult_1_r r). exact Hr.
+  intros q r Hq Hr.
+  exact (qltT_div_pos r q Hr Hq).
 Qed.
 
-(* ---- 2. min 证书下界：qr ∈ l ⟹ wtl_min_ratio l ≤ r_q/q_q ---- *)
+(* ---- 2.2 Certificate lower bound: qr in l implies the scan min <= r_q/q_q ---- *)
 Lemma wtl_min_ratio_lb : forall (l : list (Q * Q)) (qr : Q * Q),
-  In qr l -> Qle (wtl_min_ratio l) (wtl_qrat qr).
+  InT qr l -> QleT' (wtl_min_ratio l) (wtl_qrat qr).
 Proof.
   intros l. induction l as [| [a b] rest IH]; intros qr Hin.
-  - destruct Hin.
-  - simpl in Hin. simpl. destruct Hin as [Heq | Hin].
-    + replace (wtl_qrat qr) with (b / a)
-        by (unfold wtl_qrat; rewrite <- Heq; reflexivity).
+  - inversion Hin.
+  - cbn [wtl_min_ratio]. inversion Hin.
+    + unfold wtl_qrat. cbn [fst snd].
       destruct (Qle_bool (b / a) (wtl_min_ratio rest)) eqn:E.
-      * apply Qle_refl.
-      * apply Qlt_le_weak. unfold Qlt.
-        unfold Qle_bool in E. apply Z.leb_gt in E. exact E.
+      * apply Qle_to_QleT'. apply Qle_refl.
+      * assert (Hc : Qcompare (b / a) (wtl_min_ratio rest) = Gt).
+        { unfold Qle_bool in E.
+          destruct (Qcompare (b / a) (wtl_min_ratio rest)) eqn:Hc0;
+            simpl in E.
+          -- discriminate E.
+          -- discriminate E.
+          -- reflexivity. }
+        apply Qle_to_QleT'. apply Qlt_le_weak.
+        apply (proj2 (Qlt_alt (wtl_min_ratio rest) (b / a))).
+        rewrite <- Qcompare_antisym. rewrite Hc. reflexivity.
     + destruct (Qle_bool (b / a) (wtl_min_ratio rest)) eqn:E.
-      * eapply Qle_trans.
-        -- apply Qle_bool_iff. exact E.
-        -- apply IH. exact Hin.
-      * apply IH. exact Hin.
+      * apply (qleT'_trans (b / a) (wtl_min_ratio rest) (wtl_qrat qr)).
+        -- unfold QleT'. rewrite E. apply id_refl.
+        -- apply IH. assumption.
+      * apply IH. assumption.
 Qed.
 
-(* ---- 3. min 证书正性：逐点正 ⟹ 0 < wtl_min_ratio l ---- *)
+(* ---- 2.3 Certificate positivity: pointwise positive implies 0 < scan min ---- *)
 Lemma wtl_min_ratio_pos : forall l : list (Q * Q),
-  (forall qr : Q * Q, In qr l -> Qlt 0 (fst qr)) ->
-  (forall qr : Q * Q, In qr l -> Qlt 0 (snd qr)) ->
-  Qlt 0 (wtl_min_ratio l).
+  (forall qr : Q * Q, InT qr l -> QltT 0 (fst qr)) ->
+  (forall qr : Q * Q, InT qr l -> QltT 0 (snd qr)) ->
+  QltT 0 (wtl_min_ratio l).
 Proof.
   intros l. induction l as [| [a b] rest IH]; intros Hq Hr.
-  - unfold Qlt. simpl. lia.
-  - simpl. destruct (Qle_bool (b / a) (wtl_min_ratio rest)) eqn:E.
-    + exact (wtl_qdiv_pos a b (Hq (a, b) (or_introl eq_refl))
-                         (Hr (a, b) (or_introl eq_refl))).
+  - cbn [wtl_min_ratio]. exact qltT_0_1.
+  - cbn [wtl_min_ratio]. destruct (Qle_bool (b / a) (wtl_min_ratio rest)) eqn:E.
+    + exact (wtl_qdiv_pos a b (Hq (a, b) (InT_here (a, b) rest))
+                         (Hr (a, b) (InT_here (a, b) rest))).
     + apply IH.
-      * intros qr0 Hin0. exact (Hq qr0 (or_intror Hin0)).
-      * intros qr0 Hin0. exact (Hr qr0 (or_intror Hin0)).
+      * intros qr0 Hin0. exact (Hq qr0 (InT_next qr0 (a, b) rest Hin0)).
+      * intros qr0 Hin0. exact (Hr qr0 (InT_next qr0 (a, b) rest Hin0)).
 Qed.
 
-(* ---- 4. G1 Set/sigT 交付账：正性 + 逐点 Qle_bool 下界可计算证书 ---- *)
-(*   witness=可计算 Q（wtl_min_ratio l）；正性证=Qlt（Prop，诚实标注）；   *)
-(*   下界证=逐点 Qle_bool 等式（bool 可计算检查）。                       *)
+(* ---- 2.4 Set-carried certificate record: positivity plus pointwise bound ---- *)
+(*   witness = the computable scan minimum; every component is Set-carried    *)
+(*   (QltT, InT, QleT'), so the sigT embeds no Prop component.                *)
 Definition wtl_ratio_cert (l : list (Q * Q)) : Type :=
   sigT (fun c : Q =>
-    sigT (fun _ : Qlt 0 c =>
-      forall qr : Q * Q, In qr l -> Qle_bool c (wtl_qrat qr) = true)).
+    sigT (fun _ : QltT 0 c =>
+      forall qr : Q * Q, InT qr l -> QleT' c (wtl_qrat qr))).
 
 Theorem wtl_min_ratio_cert_set : forall l : list (Q * Q),
-  (forall qr : Q * Q, In qr l -> Qlt 0 (fst qr)) ->
-  (forall qr : Q * Q, In qr l -> Qlt 0 (snd qr)) ->
+  (forall qr : Q * Q, InT qr l -> QltT 0 (fst qr)) ->
+  (forall qr : Q * Q, InT qr l -> QltT 0 (snd qr)) ->
   wtl_ratio_cert l.
 Proof.
   intros l Hq Hr.
   refine (existT _ (wtl_min_ratio l) (existT _ _ _)).
   - exact (wtl_min_ratio_pos l Hq Hr).
   - intros qr Hin.
-    exact (proj2 (Qle_bool_iff (wtl_min_ratio l) (wtl_qrat qr))
-                  (wtl_min_ratio_lb l qr Hin)).
+    exact (wtl_min_ratio_lb l qr Hin).
 Qed.
 
-(* G2：Real 层条件化弱三角主件                                        *)
-(*   KL(p||r) <=_B KL(p||q) + KL(q||r) + log(1/c)，证书 c·q_s ≤ r_s。  *)
-(*   （c := min_s(r_s/q_s) 的逻辑内容；系数层由 G1 证书供给。）        *)
-
+(* ---- 2.5 The conditional weak triangle main bound ---- *)
 Theorem wtl_cond_triangle : forall (Y : Type) (m : list Y) (p q r : Y -> Real)
   (c : Real)
   (Hp : forall s : Y, real_lt real_zero (p s))
@@ -510,10 +445,10 @@ Proof.
   intros Y m p q r c Hp Hq Hr Hnp Hnq Hnr Hc Hcert.
   set (L := real_inv_pos c Hc).
   set (Llog := real_log L (real_inv_pos_pos c Hc)).
-  (* 步 1a：证书消 inv —— q_s·inv(r_s) ≤ L := inv(c)。
-     路线：c·q_s ≤ r_s 两边乘 L·inv(r_s)（正性证书 real_mult_positive），
-     左端 (c·q_s)·(L·ir) == c·((q_s·ir)·L) == q_s·ir（pnt_mult_inv_r），
-     右端 r_s·(L·ir) == L（pnt_mult_inv_r）。 *)
+  (* Step 1a: the certificate kills the inverse -- q_s*inv(r_s) <= L := inv(c).
+     Multiply c*q_s <= r_s by the positive L*inv(r_s); the left side
+     (c*q_s)*(L*ir) == c*((q_s*ir)*L) == q_s*ir (pnt_mult_inv_r), and the
+     right side r_s*(L*ir) == L (pnt_mult_inv_r). *)
   assert (HqrL : forall s : Y,
     real_le (real_mult (q s) (real_inv_pos (r s) (Hr s))) L).
   { intro s.
@@ -523,8 +458,7 @@ Proof.
              (real_mult (q s) (real_inv_pos (r s) (Hr s)))
              (real_mult (r s) (real_mult L (real_inv_pos (r s) (Hr s))))
              L).
-    - (* (c·q_s)·(L·ir) == q_s·ir：assoc/comm 三步 + pnt_mult_inv_r *)
-      apply (real_eq_trans
+    - apply (real_eq_trans
                (real_mult (real_mult c (q s))
                           (real_mult L (real_inv_pos (r s) (Hr s))))
                (real_mult c
@@ -566,17 +500,15 @@ Proof.
             ++ exact (real_mult_assoc (q s) (real_inv_pos (r s) (Hr s)) L).
           -- exact (pnt_mult_inv_r c
                      (real_mult (q s) (real_inv_pos (r s) (Hr s))) Hc).
-    - (* r_s·(L·ir) == L（逐字 pnt_mult_inv_r） *)
-      exact (pnt_mult_inv_r (r s) L (Hr s)).
-    - (* 证书原形 c·q_s ≤ r_s 两边乘正量 L·ir *)
-      exact (real_le_mult_compat (real_mult c (q s)) (r s)
+    - exact (pnt_mult_inv_r (r s) L (Hr s)).
+    - exact (real_le_mult_compat (real_mult c (q s)) (r s)
                (real_mult L (real_inv_pos (r s) (Hr s)))
                (real_mult_positive L (real_inv_pos (r s) (Hr s))
                   (real_inv_pos_pos c Hc) (real_inv_pos_pos (r s) (Hr s)))
                (Hcert s)). }
-  (* 步 1b：逐点 log 单调升权 —— p_s·(log q_s − log r_s) ≤ p_s·log(1/c)。
-     路线：real_le_mult_compat（权 p_s>0）+ real_log_div 换形 +
-     real_log_le_mono（q_s·inv r_s ≤ L 由步 1a）。 *)
+  (* Step 1b: pointwise log monotonicity under the positive weight --
+     p_s*(log q_s - log r_s) <= p_s*log(1/c), via real_le_mult_compat and
+     real_log_le_mono on q_s*inv(r_s) <= L from Step 1a. *)
   assert (Hpt : forall s : Y,
     real_le (real_mult (p s)
                (real_plus (real_log (q s) (Hq s))
@@ -615,7 +547,7 @@ Proof.
                      (Hq s) (real_inv_pos_pos (r s) (Hr s)))
                   (real_inv_pos_pos c Hc)
                   (HqrL s))). }
-  (* 步 2：求和保序 ΣRes ≤ Σ(p·log(1/c)) *)
+  (* Step 2: summation preserves order, sum Res <= sum (p*log(1/c)). *)
   assert (Hs2 : real_le
     (real_list_sum Y (fun s : Y =>
        real_mult (p s)
@@ -623,7 +555,8 @@ Proof.
                     (real_opp (real_log (r s) (Hr s))))) m)
     (real_list_sum Y (fun s : Y => real_mult (p s) Llog) m)).
   { apply real_list_sum_le. intro s. exact (Hpt s). }
-  (* 步 3：归一化收肢 Σ(p·log(1/c)) == log(1/c)（real_list_sum_linear_r + Hnp） *)
+  (* Step 3: normalization collapses sum (p*log(1/c)) == log(1/c)
+     (real_list_sum_linear_r plus Hnp). *)
   assert (Hs3 : real_eq
     (real_list_sum Y (fun s : Y => real_mult (p s) Llog) m) Llog).
   { apply (real_eq_trans
@@ -649,7 +582,8 @@ Proof.
                              (real_opp (real_log (r s) (Hr s))))) m)
              (real_list_sum Y (fun s : Y => real_mult (p s) Llog) m)
              Llog Hs3 Hs2). }
-  (* 步 4+5：fkl_path_split_sum 链式 + 加法保序 ⟹ ΣKL(p||r) ≤ ΣKL(p||q)+log(1/c) *)
+  (* Steps 4+5: the path split chain plus additive order preservation
+     give sum KL(p,r) <= sum KL(p,q) + log(1/c). *)
   assert (Hs5 : real_le
     (real_list_sum Y (fun s : Y => real_kl_term (p s) (r s) (Hp s) (Hr s)) m)
     (real_plus
@@ -711,7 +645,7 @@ Proof.
                   (real_list_sum Y
                      (fun s : Y => real_kl_term (p s) (q s) (Hp s) (Hq s)) m))
                Hs4). }
-  (* 步 7a：重排 (A+log(1/c))+C == A+(C+log(1/c))（assoc+comm 显式链） *)
+  (* Step 7a: reassociate (A + log(1/c)) + C == A + (C + log(1/c)). *)
   assert (Hreord : real_eq
     (real_plus
        (real_plus
@@ -772,7 +706,7 @@ Proof.
                   (real_list_sum Y
                      (fun s : Y => real_kl_term (q s) (r s) (Hq s) (Hr s))
                      m))). }
-  (* 步 6+7b：升 Bishop + Gibbs 非负肢 + pnt 组合闭合 *)
+  (* Steps 6+7b: lift the Bishop order and close with the Gibbs nonneg limb. *)
   apply (pnt_le_b_trans
            (real_list_sum Y
               (fun s : Y => real_kl_term (p s) (r s) (Hp s) (Hr s)) m)
@@ -829,13 +763,14 @@ Proof.
                       Llog)))).
 Qed.
 
-(* G2 闭合件：wtl 族 sigT 账（照 fkl_family 模式）                    *)
+(* ---- 2.6 Closure: the conditional weak triangle sigT assembly ---- *)
 Definition wtl_leg_min_cert : Type := forall l : list (Q * Q),
-  (forall qr : Q * Q, In qr l -> Qlt 0 (fst qr)) ->
-  (forall qr : Q * Q, In qr l -> Qlt 0 (snd qr)) ->
+  (forall qr : Q * Q, InT qr l -> QltT 0 (fst qr)) ->
+  (forall qr : Q * Q, InT qr l -> QltT 0 (snd qr)) ->
   wtl_ratio_cert l.
 
-(* 注：含 (Y : Type) 量词，落 Type 层（与 fkl_leg_path_sum 同型注记）。 *)
+(*   The main bound quantifies over (Y : Type), so it lands in Type (same      *)
+(*   shape as fkl_leg_path_sum).                                               *)
 Definition wtl_leg_cond_triangle : Type := forall (Y : Type) (m : list Y)
   (p q r : Y -> Real) (c : Real)
   (Hp : forall s : Y, real_lt real_zero (p s))
@@ -860,7 +795,17 @@ Proof.
   exact (existT _ wtl_min_ratio_cert_set wtl_cond_triangle).
 Qed.
 
-(* ---- 审计位（零 magic 检查） ---- *)
+(* ================= Assumption audit ================= *)
+Print Assumptions fkl_lin_opp.
+Print Assumptions fkl_lin_path.
+Print Assumptions fkl_lin_expand.
+Print Assumptions fkl_kl_term_expand.
+Print Assumptions fkl_pt_split_flip.
+Print Assumptions fkl_pt_split_second_cross.
+Print Assumptions fkl_path_split_pt.
+Print Assumptions fkl_path_split_sum.
+Print Assumptions fkl_dp_group_b.
+Print Assumptions fkl_family.
 Print Assumptions wtl_qdiv_pos.
 Print Assumptions wtl_min_ratio_lb.
 Print Assumptions wtl_min_ratio_pos.

@@ -1,43 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ═════════════════════════════════════════════════════════════════════ *
- * 组件E·切片三 同名替换件：UpReqBanachInstReal（记录 组 续作，切片三） *
- * 本稿＝原件全文逐字保留，仅按玩具清单逐条换写下列证明体（同一陈述、          *
- * 同一符号、零新增 Require、零承认件、全中文头注）。                        *
- * 替换清单（11 件）：bxra_head_cR／bxra_head_bplus／bxra_head_bmult／       *
- *   bxra_head_bopp／bxra_f_coef_zero／bxra_f_coef_one／bxra_f_norm_zero／  *
- *   bxra_f_norm_one／bxra_inst_smoke_bone／bxra_inst_smoke_norm_coef／     *
- *   bxra_inst_smoke_norm_wd                                               *
- * 三口径：①定义层受控展开（head→projT1 首项投影 iota、coef/zero/one→       *
- *   规范链 head_cR→qnorm_fix_id 两级回位、bnorm→Qabs 形）＋②显式见证        *
- * （smoke 件以 change 逐位把库类投影还原到实例字段原基，直接使用本件 *
- *   具体证明 bxra_f_coef_one／bxra_norm_coef_qeqt／bxra_norm_wd_qeqt，     *
- *   消除 bxin_bcoef_one／bxin_bnorm_coef／bxin_bnorm_wd 类字段中转跳）      *
- *   ＋③结构性推导（实例投影 iota 回原基的三段 staged change 链）。           *
- *   bxra_norm_wd_qeqt／bxra_f_refl／bxra_f_sym／bxra_f_trans／             *
- *   bxra_f_norm_pos／bxra_bridge_smoke（恒等三律为单点公理面、bridge 为      *
- * 纪律：纯构造性；Set 层零 Prop 泄露；Proof./Qed. 配平；真 Qed。            *
- * ═════════════════════════════════════════════════════════════════════ *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 使命：AA1 普查已证结论「实例非空性 0%→100%」——把 S02 Real 载体装配  *)
-(*   进库类 bxin_BanachAlgPre（UpReqBanachInst.v 39 字段弱化类），  *)
-(*   产出全库首个库类具体实例 bxra_real_pre。                      *)
-(* 架构＝承 INST3/INST5 已证机器（UpReqBanachInstPre.v 改名复用）： *)
-(*   载体 := Real（sigT(序列,柯西见证)）；bae := 规范种型等价       *)
-(*   Id(qnorm(head a))(qnorm(head b))；运算＝首项有理运算规范化；   *)
-(*   范数 := Qabs ∘ qnorm ∘ head（bxib_qnorm 处方定形）。           *)
-(*      ggcd 机器符号参卡壳），Z 层引理链闭合（Z.gcd_opp_l +        *)
-(*      bxib_div_exact + Z.abs_opp，eq 桥回 Id）；                  *)
-(*   ② bxra_qltT_wd——QeqT 传递件（qleT'_ltT_ltT 组装），获取      *)
-(*      完备性红利用；                                             *)
-(*   ③ 完备性红利半获取：head 列本身是 Q-Cauchy（bxra_head_col_    *)
-(*      cauchy），极限【元素】在载体上构造可得（bxra_cauchy_limit_ *)
-(*      elem）——载体红利内建实测；唯 head 盲区使收敛语句（范数读   *)
-(*      第 0 项）不可闭合，诚实留记（INST3 已证结论维持，零强造）。     *)
-(* 公理面自审：全件零 公理 零 参数 零 猜想 零 承认件  *)
-(*   零 Variable 零 Hypothesis；语句面零 Props 泄露（结论全 Set、   *)
-(*   Id、QeqT、QleT' 形）；主件出口 Print Assumptions Closed。      *)
-(*   文件未动一字；禁 git。                                        *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — the Real-carrier instance of the Banach algebra pre-class. *)
+(** * UpReqBanachInstReal: the Banach-algebra pre-class instantiated over the Real carrier.
+
+    Mission.  Assembles the development's [Real] carrier (a dependent pair of a rational
+      sequence and its Cauchy witness) into the 39-field weak pre-class [bxin_BanachAlgPre]
+      of [UpReqBanachInst], producing [bxra_real_pre].  Carrier [Real]; equality face
+      [bxra_bae_germ] equates canonical germs ([Id (bxib_qnorm (head a))
+      (bxib_qnorm (head b))]); operations act on head rationals and renormalize; norm
+      [Qabs ∘ bxib_qnorm ∘ head].  Main statements: [bxra_real_pre], [bxra_norm_wd],
+      [bxra_norm_coef_qeqt], [bxra_f_norm_opp], [bxra_raw_pin_wall] (the original pinning
+      [Id (Qabs q) (Qabs (bxib_qnorm q))] is unsatisfiable), and the completeness dividends
+      [bxra_head_col_cauchy], [bxra_cauchy_limit_elem] (the head column of a pre-Cauchy
+      sequence is Q-Cauchy; the limit element is constructible in the carrier).
+
+    Dependencies.  Stdlib [QArith], [QArith.Qabs], [ZArith], [Lia]; requires
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [UpReqBanachExp],
+      [UpReqBanachInstB], [UpReqBanachInst] of this development.
+
+    References.  This development; the ConstructiveWorld-Main baseline module of the same
+      name, statement names carried over verbatim.
+
+    Constructivity.  No axioms, parameters, conjectures, admits, Variables or Hypotheses;
+      conclusions carried by [Set]/[Id]/[QeqT]/[QleT'].  The convergence statement whose
+      norm reads the head term (the inner face of [bxin_pre_complete]) is honestly left
+      open: the limit element's head term would be the (constructively unnamed) limit of
+      the head column — the rational-sequence completeness obstruction; no forcing.
+      Extraction probes report [Obj.magic] = 0; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqBanachInstReal.v] compiles cleanly
+      (exit 0); artifact starts with [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -48,14 +38,13 @@ Require Import UpReqBanachInst.
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith.
 From Stdlib Require Import Lia.
 
-(* ============================================================ *)
-(* S0：载体面工具（head 评估 / 常值规范实数 / 种型等价 / 范数）      *)
-(* ============================================================ *)
+(* ================= Section 1. Carrier-face tools: head evaluation,
+   canonical constant reals, germ equality, norm ================= *)
 
-(* 首项评估：Real -> Q（定义级） *)
+(* Head evaluation: [Real -> Q] (definitional). *)
 Definition bxra_head (x : Real) : Q := projT1 x 0%nat.
 
-(* 常值实数构造器（S02 real_const 透明：head 定义级还原） *)
+(* Constant-real constructor ([real_const] of S02 is transparent: the head reduces definitionally). *)
 Definition bxra_cR (q : Q) : Real := real_const q.
 
 Lemma bxra_head_cR : forall q : Q, Id (bxra_head (bxra_cR q)) q.
@@ -64,14 +53,14 @@ Proof.
   cbn [projT1]. apply id_refl.
 Qed.
 
-(* 种型等价：规范种型 *)
+(* Germ equality: canonical germs. *)
 Definition bxra_bae_germ (a b : Real) : Set :=
   Id (bxib_qnorm (bxra_head a)) (bxib_qnorm (bxra_head b)).
 
-(* 范数：Qabs∘qnorm∘head（处方定形） *)
+(* The norm: [Qabs ∘ bxib_qnorm ∘ head]. *)
 Definition bxra_bnorm_f (x : Real) : Q := Qabs (bxib_qnorm (bxra_head x)).
 
-(* 运算面：首项有理运算后规范化，包常值实数 *)
+(* Operations: rational arithmetic on heads, then renormalization (constants included). *)
 Definition bxra_bplus_f (x y : Real) : Real :=
   bxra_cR (bxib_qnorm (bxra_head x + bxra_head y)%Q).
 Definition bxra_bmult_f (x y : Real) : Real :=
@@ -82,7 +71,7 @@ Definition bxra_bzero_f : Real := bxra_cR 0%Q.
 Definition bxra_bone_f : Real := bxra_cR 1%Q.
 Definition bxra_bcoef_f (q : Q) : Real := bxra_cR (bxib_qnorm q).
 
-(* head 面还原（运算输出位定义级消化） *)
+(* Head-face restoration (operation outputs reduce definitionally). *)
 Lemma bxra_head_bplus : forall x y : Real,
   Id (bxra_head (bxra_bplus_f x y)) (bxib_qnorm (bxra_head x + bxra_head y)%Q).
 Proof.
@@ -104,11 +93,10 @@ Proof.
   cbn [projT1]. apply id_refl.
 Qed.
 
-(* ============================================================ *)
-(* S1：Q 层工作件（QeqT 合同 / Qabs 助件 / 非负 / 传递桥）          *)
-(* ============================================================ *)
+(* ================= Section 2. Q-layer working pieces (QeqT contracts /
+   Qabs helpers / nonnegativity / transfer bridges) ================= *)
 
-(* QeqT 乘法合同（cong 机器补位） *)
+(* QeqT congruence of multiplication. *)
 Lemma bxra_qeqT_cong_mult : forall a b c d : Q,
   QeqT a b -> QeqT c d -> QeqT (a * c)%Q (b * d)%Q.
 Proof.
@@ -118,15 +106,15 @@ Proof.
   apply Qeq_refl.
 Qed.
 
-(* |xy| = |x||y|（stdlib 缺 Qabs_mult 名，自建） *)
-Lemma bxra_qabs_mult : forall x y : Q, Qabs (x * y)%Q == Qabs x * Qabs y%Q.
+(* [Qabs (x*y) = Qabs x * Qabs y] (built here; the stdlib name is absent). *)
+Lemma bxra_qabs_mult : forall x y : Q, QeqT (Qabs (x * y)%Q) (Qabs x * Qabs y%Q).
 Proof.
   intros [n d] [m e].
-  unfold Qabs, Qmult, Qeq; simpl.
+  apply qeq_imp_qeqT. unfold Qabs, Qmult, Qeq; simpl.
   rewrite Z.abs_mul. ring.
 Qed.
 
-(* Qabs 非负（QleT' 叶） *)
+(* [Qabs] is nonnegative ([QleT'] leaf). *)
 Lemma bxra_qleT_zero_abs_qn : forall x : Q, QleT' 0 (Qabs (bxib_qnorm x)).
 Proof.
   intros [n d]. destruct n as [|p|p];
@@ -137,17 +125,18 @@ Lemma bxra_qltT_wd : forall a b c : Q, QeqT a b -> QltT a c -> QltT b c.
 Proof.
   intros a b c Hab H.
   apply (qleT'_ltT_ltT b a c).
-  - apply Qle_to_QleT'. apply qeq_imp_qle.
-    apply qeqT_imp_qeq. apply bxib_qeqT_sym. exact Hab.
+  - apply qeq_imp_qle.
+    apply bxib_qeqT_sym. exact Hab.
   - exact H.
 Qed.
 
 (* ============================================================ *)
 (* ============================================================ *)
 
-(* Qabs-范数不变（Id 形）。攻法已证结论：纯 iota 不达（Z.gcd 展开 ggcd  *)
-(* 机器符号参卡壳），Z 层引理链闭合——Z.gcd_opp_l + bxib_div_exact  *)
-(* + Z.abs_opp；eq 桥回 Id。                                        *)
+(* Qabs-norm invariance in [Id] form. Direct iota reduction does not close
+   it (the [Z.gcd] machine gets stuck on symbolic arguments); a Z-level
+   lemma chain closes it — [Z.gcd_opp_l] + [bxib_div_exact] + [Z.abs_opp] —
+   and an eq bridge returns to [Id]. *)
 Lemma bxra_id_of_eq : forall (A : Set) (x y : A), x = y -> Id x y.
 Proof.
   intros A x y H.
@@ -156,16 +145,20 @@ Proof.
          end).
 Qed.
 
-(* Z 核：整除下取负的绝对值不变（div_opp 的代数路线，零 mod 条件） *)
+(* Z-level core: the absolute value of a divided negation is unchanged (an algebraic route through div_opp, with no modulo side condition). *)
 Lemma bxra_zabs_div_opp : forall p g : Z,
   g <> 0%Z -> Z.divide g p -> Z.divide g (Z.opp p) ->
-  Z.abs (Z.div (Z.opp p) g) = Z.abs (Z.div p g)%Z.
+  @Id Z (Z.abs (Z.div (Z.opp p) g)) (Z.abs (Z.div p g)).
 Proof.
   intros p g Hg0 Hp Hn.
   assert (Hdp : (p = Z.mul g (Z.div p g))%Z)
-    by (eapply bxib_div_exact; assumption).
+    by (exact (match bxib_div_exact p g Hg0 Hp
+               in (@Id _ _ y) return (p = y)
+               with id_refl => eq_refl end)).
   assert (Hdn : (Z.opp p = Z.mul g (Z.div (Z.opp p) g))%Z)
-    by (eapply bxib_div_exact; assumption).
+    by (exact (match bxib_div_exact (Z.opp p) g Hg0 Hn
+               in (@Id _ _ y) return (Z.opp p = y)
+               with id_refl => eq_refl end)).
   assert (Hq : (Z.div (Z.opp p) g = Z.opp (Z.div p g))%Z).
   { apply (Z.mul_reg_l (Z.div (Z.opp p) g) (Z.opp (Z.div p g)) g Hg0).
     rewrite <- Hdn. replace p with (Z.mul g (Z.div p g)) at 1
@@ -190,10 +183,14 @@ Proof.
     { intro H0.
       destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
       rewrite H0, Z.mul_0_r in Hk. discriminate Hk. }
-    apply bxra_zabs_div_opp;
-      [ exact Hg0 | exact (Z.gcd_divide_l (Zpos p) (Z.pos d)) | ].
-    destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
-    exists (-k)%Z. rewrite Hk at 1. ring.
+    assert (Hid : @Id Z (Z.abs (Z.div (Z.opp (Zpos p)) (Z.gcd (Zpos p) (Z.pos d))))
+                      (Z.abs (Z.div (Zpos p) (Z.gcd (Zpos p) (Z.pos d))))).
+    { apply bxra_zabs_div_opp.
+      - exact Hg0.
+      - exact (Z.gcd_divide_l (Zpos p) (Z.pos d)).
+      - destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
+        exists (-k)%Z. rewrite Hk at 1. ring. }
+    exact (match Hid with id_refl => eq_refl end).
   - change (Qopp (Qmake (Zneg p) d)) with (Qmake (Zpos p) d).
     rewrite bxib_qnorm_pos_shape, bxib_qnorm_neg_shape.
     unfold Qabs. cbn [Qnum Qden].
@@ -204,13 +201,17 @@ Proof.
     { intro H0.
       destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
       rewrite H0, Z.mul_0_r in Hk. discriminate Hk. }
-    symmetry. apply bxra_zabs_div_opp;
-      [ exact Hg0 | exact (Z.gcd_divide_l (Zpos p) (Z.pos d)) | ].
-    destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
-    exists (-k)%Z. rewrite Hk at 1. ring.
+    assert (Hid : @Id Z (Z.abs (Z.div (Z.opp (Zpos p)) (Z.gcd (Zpos p) (Z.pos d))))
+                      (Z.abs (Z.div (Zpos p) (Z.gcd (Zpos p) (Z.pos d))))).
+    { apply bxra_zabs_div_opp.
+      - exact Hg0.
+      - exact (Z.gcd_divide_l (Zpos p) (Z.pos d)).
+      - destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
+        exists (-k)%Z. rewrite Hk at 1. ring. }
+    symmetry. exact (match Hid with id_refl => eq_refl end).
 Qed.
 
-(* 墙一 discharge（库类 QeqT 形）：种型等价的范数良定（Id 中转） *)
+(* Discharge of the first obstruction (library-class [QeqT] form): well-definedness of the norm on germ equality (through [Id]). *)
 Lemma bxra_norm_wd : forall a b : Real,
   bxra_bae_germ a b -> Id (bxra_bnorm_f a) (bxra_bnorm_f b).
 Proof.
@@ -222,7 +223,7 @@ Lemma bxra_norm_wd_qeqt : forall a b : Real,
   bxra_bae_germ a b -> QeqT (bxra_bnorm_f a) (bxra_bnorm_f b).
 Proof. intros a b Hab. apply bxib_qeqT_of_id. apply bxra_norm_wd. exact Hab. Qed.
 
-(* 墙二 discharge（库类 QeqT 形）：钉定面到原始 Qabs q *)
+(* Discharge of the second obstruction (library-class [QeqT] form): the pinning face reduces to the original [Qabs q]. *)
 Lemma bxra_norm_coef_qeqt : forall q : Q,
   QeqT (bxra_bnorm_f (bxra_bcoef_f q)) (Qabs q).
 Proof.
@@ -238,7 +239,7 @@ Proof.
     + apply Qeq_refl.
 Qed.
 
-(* bnorm_opp 字段 discharge（库类 Id 形）＝新增①的使用位 *)
+(* Discharge of the [bnorm_opp] field (library-class [Id] form): the consumer of the preceding lemma. *)
 Lemma bxra_f_norm_opp : forall a : Real,
   Id (bxra_bnorm_f (bxra_bopp_f a)) (bxra_bnorm_f a).
 Proof.
@@ -249,7 +250,7 @@ Proof.
   apply bxra_qabs_opp_norm.
 Qed.
 
-(* 原始钉定墙固化（诚实标注：Id 形原始 Qabs 钉定不可满足） *)
+(* The original pinning obstruction, made precise (honest note: the original [Qabs] pinning in [Id] form is unsatisfiable). *)
 Lemma bxra_raw_pin_wall :
   Id (bxra_bnorm_f (bxra_bcoef_f (2#4)%Q)) (Qabs (2#4)%Q) ->
   Id (1#2)%Q (2#4)%Q.
@@ -260,11 +261,10 @@ Proof.
   exact H.
 Qed.
 
-(* ============================================================ *)
-(* S3：字段 discharge 件（库类 39 字段逐位）                        *)
-(* ============================================================ *)
+(* ================= Section 3. Field-by-field discharges of the library
+   class (39 fields) ================= *)
 
-(* ---- 等价三律 ---- *)
+(* ---- The three equivalence laws ---- *)
 
 Lemma bxra_f_refl : forall a : Real, bxra_bae_germ a a.
 Proof. intro a. apply id_refl. Qed.
@@ -276,7 +276,7 @@ Lemma bxra_f_trans : forall a b c : Real,
   bxra_bae_germ a b -> bxra_bae_germ b c -> bxra_bae_germ a c.
 Proof. intros a b c H1 H2. apply (id_trans H1 H2). Qed.
 
-(* ---- 加法群（保底件） ---- *)
+(* ---- Additive group (base piece) ---- *)
 
 Lemma bxra_f_plus_assoc : forall a b c : Real,
   bxra_bae_germ (bxra_bplus_f a (bxra_bplus_f b c))
@@ -340,7 +340,7 @@ Proof.
   - apply qeq_imp_qeqT. apply Qplus_opp_r.
 Qed.
 
-(* ---- 乘法群 ---- *)
+(* ---- Multiplicative group ---- *)
 
 Lemma bxra_f_mult_assoc : forall a b c : Real,
   bxra_bae_germ (bxra_bmult_f a (bxra_bmult_f b c))
@@ -386,7 +386,7 @@ Proof.
   apply qeq_imp_qeqT. apply Qmult_1_r.
 Qed.
 
-(* ---- 分配律 ---- *)
+(* ---- Distributivity ---- *)
 
 Lemma bxra_f_distrib_l : forall a b c : Real,
   bxra_bae_germ (bxra_bmult_f a (bxra_bplus_f b c))
@@ -444,7 +444,7 @@ Proof.
   apply qeq_imp_qeqT. apply Qmult_0_r.
 Qed.
 
-(* ---- 良定三件 ---- *)
+(* ---- Well-definedness trio ---- *)
 
 Lemma bxra_f_plus_wd : forall a b c d : Real,
   bxra_bae_germ a c -> bxra_bae_germ b d ->
@@ -506,7 +506,7 @@ Proof.
     + apply bxib_qnorm_fix.
 Qed.
 
-(* ---- 标量嵌入面 ---- *)
+(* ---- Scalar embedding face ---- *)
 
 Lemma bxra_f_coef_zero : bxra_bae_germ (bxra_bcoef_f 0%Q) bxra_bzero_f.
 Proof.
@@ -556,7 +556,7 @@ Proof.
   apply qeq_imp_qeqT. apply Qmult_comm.
 Qed.
 
-(* ---- W6a 二字段 ---- *)
+(* ---- The two remaining fields ---- *)
 
 Lemma bxra_f_coef_plus : forall q r : Q,
   bxra_bae_germ (bxra_bplus_f (bxra_bcoef_f q) (bxra_bcoef_f r))
@@ -582,7 +582,7 @@ Proof.
   apply qeq_imp_qeqT. exact Hqr.
 Qed.
 
-(* ---- 范数面 ---- *)
+(* ---- Norm face ---- *)
 
 Lemma bxra_f_norm_zero : Id (bxra_bnorm_f bxra_bzero_f) 0%Q.
 Proof.
@@ -612,12 +612,12 @@ Proof.
   rewrite (bxib_qnorm_fix_id (bxra_head a + bxra_head b)%Q).
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs (bxra_head a + bxra_head b)%Q)).
-  - apply qeq_imp_qle.
-    apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
+  - apply QleT'_to_Qle. apply qeq_imp_qle.
+    apply qeq_imp_qeqT. apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
   - apply (Qle_trans _ (Qabs (bxra_head a) + Qabs (bxra_head b))%Q).
     + apply Qabs_triangle.
-    + apply qeq_imp_qle.
-      apply (@Qplus_comp (Qabs (bxra_head a)) (Qabs (bxib_qnorm (bxra_head a)))
+    + apply QleT'_to_Qle. apply qeq_imp_qle.
+      apply qeq_imp_qeqT. apply (@Qplus_comp (Qabs (bxra_head a)) (Qabs (bxib_qnorm (bxra_head a)))
            (Qeq_sym (Qabs (bxib_qnorm (bxra_head a))) (Qabs (bxra_head a))
                 (Qabs_wd (bxib_qnorm (bxra_head a)) (bxra_head a)
                      (qeqT_imp_qeq (bxib_qnorm (bxra_head a)) (bxra_head a)
@@ -638,14 +638,14 @@ Proof.
   rewrite (bxib_qnorm_fix_id (bxra_head a * bxra_head b)%Q).
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs (bxra_head a) * Qabs (bxra_head b))%Q).
-  - apply qeq_imp_qle.
-    apply (Qeq_trans (Qabs (bxib_qnorm (bxra_head a * bxra_head b)%Q))
+  - apply QleT'_to_Qle. apply qeq_imp_qle.
+    apply qeq_imp_qeqT. apply (Qeq_trans (Qabs (bxib_qnorm (bxra_head a * bxra_head b)%Q))
                      (Qabs (bxra_head a * bxra_head b)%Q)
                      (Qabs (bxra_head a) * Qabs (bxra_head b))%Q).
     + apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
-    + apply bxra_qabs_mult.
-  - apply qeq_imp_qle.
-    apply (@Qmult_comp (Qabs (bxra_head a)) (Qabs (bxib_qnorm (bxra_head a)))
+    + apply qeqT_imp_qeq. apply bxra_qabs_mult.
+  - apply QleT'_to_Qle. apply qeq_imp_qle.
+    apply qeq_imp_qeqT. apply (@Qmult_comp (Qabs (bxra_head a)) (Qabs (bxib_qnorm (bxra_head a)))
          (Qeq_sym (Qabs (bxib_qnorm (bxra_head a))) (Qabs (bxra_head a))
               (Qabs_wd (bxib_qnorm (bxra_head a)) (bxra_head a)
                    (qeqT_imp_qeq (bxib_qnorm (bxra_head a)) (bxra_head a)
@@ -657,9 +657,8 @@ Proof.
                         (bxib_qnorm_fix (bxra_head b)))))).
 Qed.
 
-(* ============================================================ *)
-(* S4：库类全字段装配——全库首个 bxin_BanachAlgPre 具体实例          *)
-(* ============================================================ *)
+(* ================= Section 4. Full class assembly — the concrete
+   instance ================= *)
 
 Instance bxra_real_pre : bxin_BanachAlgPre := {|
   bxin_BA := Real;
@@ -703,7 +702,7 @@ Instance bxra_real_pre : bxin_BanachAlgPre := {|
   bxin_bnorm_coef := bxra_norm_coef_qeqt;
 |}.
 
-(* 装配冒烟：库类投影面（实例非空性 0%→100% 的点态确认） *)
+(* Assembly smoke test: through the class projections (the pointwise confirmation that the instance is populated). *)
 Lemma bxra_inst_smoke_bone :
   @bxin_bae bxra_real_pre
     (@bxin_bcoef bxra_real_pre 1%Q)
@@ -736,11 +735,10 @@ Proof.
   apply bxra_norm_wd_qeqt. exact H.
 Qed.
 
-(* ============================================================ *)
-(* S5：完备性红利半获取（bcauchy 优先吃位）＋ 诚实留记              *)
-(* ============================================================ *)
+(* ================= Section 5. Completeness dividends (the [bcauchy]
+   consumer face) and honest notes ================= *)
 
-(* 范数差换算：bnorm(u m ⊖ u n) 的 Qeq 值＝首项列差绝对值 *)
+(* Norm-difference reduction: the [Qeq] value of [bnorm (u m ⊖ u n)] equals the absolute head-column difference. *)
 Lemma bxra_norm_diff_head : forall (u : nat -> Real) (m n : nat),
   QeqT (bxra_bnorm_f (bxra_bplus_f (u m) (bxra_bopp_f (u n))))
        (Qabs (bxra_head (u m) - bxra_head (u n))%Q).
@@ -760,7 +758,7 @@ Proof.
   - apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
 Qed.
 
-(* 红利获取①：Pre-柯西列的首项列本身是 S02 意义的 Q-Cauchy 列 *)
+(* Dividend 1: the head column of a pre-Cauchy sequence is itself a Q-Cauchy sequence in the sense of S02. *)
 Lemma bxra_head_col_cauchy : forall u : nat -> Real,
   (forall eps : Q, QltT 0 eps ->
     sigT (fun N : nat => forall m n : nat,
@@ -777,9 +775,10 @@ Proof.
   - apply HN; assumption.
 Qed.
 
-(* 红利获取②：极限【元素】在 Real 载体上构造可得                *)
-(* （载体内建完备性红利的实测形：柯西见证由首项列自供，          *)
-(*   existT 包装即得真 Real 元素——载体侧零缺口。）               *)
+(* Dividend 2: the limit element is constructible in the [Real] carrier
+   (the carrier's built-in completeness dividend: the Cauchy witness is
+   supplied by the head column itself; wrapping in [existT] yields a
+   genuine [Real] element — no gap on the carrier side). *)
 Definition bxra_cauchy_limit_elem (u : nat -> Real)
   (Hu : forall eps : Q, QltT 0 eps ->
     sigT (fun N : nat => forall m n : nat,
@@ -789,32 +788,33 @@ Definition bxra_cauchy_limit_elem (u : nat -> Real)
   existT (fun s : Qseq => cauchy s)
          (fun k => bxra_head (u k)) (bxra_head_col_cauchy u Hu).
 
-(* 诚实留记：收敛语句（bxin_pre_complete 的内层）——范数读第 0 项， *)
-(* 极限元素的第 0 项须为（构造性不可命名的）首项列极限值，        *)
-(* ＝Q 列完备墙（INST3 已证结论维持，零强造；余项逐条见交付报告）。    *)
+(* Honest note on the convergence statement (the inner face of
+   [bxin_pre_complete]): the norm reads the head term, and the head term of
+   the limit element would have to be the (constructively unnamed) limit
+   value of the head column — the rational-sequence completeness
+   obstruction; left open, no forcing. *)
 Definition bxra_pre_complete_real : Set :=
   bxin_pre_complete bxra_real_pre.
 
-(* 装配桥连接（条件形：完备性输入就位即得完整 BanachAlg） *)
+(* The assembly bridge (conditional form: with a completeness input in place, the full [BanachAlg] follows). *)
 Definition bxra_BanachAlg_of_real
-  (Hc : bxin_pre_complete bxra_real_pre) : BanachAlg :=
+  (Hc : bxin_pre_complete bxra_real_pre) : BanachAlg (@bxin_BA bxra_real_pre) (@bxin_bae bxra_real_pre) :=
   bxin_BanachAlg_of_pre bxra_real_pre Hc.
 
 Lemma bxra_bridge_smoke : forall Hc : bxin_pre_complete bxra_real_pre,
-  @bae (bxra_BanachAlg_of_real Hc)
-       (@bcoef (bxra_BanachAlg_of_real Hc) 1%Q)
-       (@bone (bxra_BanachAlg_of_real Hc)).
+  @bxin_bae bxra_real_pre
+       (@bcoef _ _ (bxra_BanachAlg_of_real Hc) 1%Q)
+       (@bone _ _ (bxra_BanachAlg_of_real Hc)).
 Proof. intro Hc. apply bxin_bone_is_one. Qed.
 
-(* ============================================================ *)
-(* S6：提取检验 + 假设面自审（G3 面）                              *)
-(* ============================================================ *)
+(* ================= Section 6. Extraction audit and assumption review ================= *)
 
 From Stdlib Require Import Extraction.
-(* 提取检验（INST5 同款纪律：标量/引理级件，依赖载体项不提取——   *)
-(*   existT/记录提取 inherent Obj.magic 属提取器特性，非语句负债； *)
-(*   依赖项 bxra_cauchy_limit_elem/bxra_BanachAlg_of_real 以       *)
-(*   Print Assumptions Closed 承担假设面自审）。                   *)
+(* Extraction discipline: scalar and lemma-level statements are extracted;
+   carrier-dependent items are not (the inherent [Obj.magic] of existT and
+   record extraction is an extractor property, not a statement debt); the
+   carrier-dependent items carry their assumption review through
+   [Print Assumptions]. *)
 Separate Extraction bxra_qabs_opp_norm bxra_norm_wd_qeqt bxra_norm_coef_qeqt
   bxra_f_norm_opp bxra_f_plus_opp bxra_f_norm_mult bxra_raw_pin_wall
   bxra_qabs_mult bxra_qleT_zero_abs_qn bxra_qltT_wd bxra_norm_diff_head.
@@ -831,7 +831,7 @@ Print Assumptions bxra_real_pre.
 Print Assumptions bxra_inst_smoke_bone.
 Print Assumptions bxra_bridge_smoke.
 
-(* —— 替换件假设面自审（切片三，全部应 Closed under the global context） —— *)
+(* Assumption audit of the statements above (each should print Closed under the global context). *)
 Print Assumptions bxra_head_cR.
 Print Assumptions bxra_head_bplus.
 Print Assumptions bxra_head_bmult.

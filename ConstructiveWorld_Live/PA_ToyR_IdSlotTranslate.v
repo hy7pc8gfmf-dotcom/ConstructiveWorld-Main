@@ -1,11 +1,32 @@
-(* ==========================================================================)
-   PA_ToyR_IdSlotTranslate.v — sum_eq_list 四同型槽（Id 形）的接口翻译与逐槽实例化
-   使命: RI→Setoid 接口翻译桥 idt_sum_eq_list 与宿主真机一致桥两件，及四宿主核验定理 idt_slot_attdoeblin/g01/s13/s15——每槽以 sum_over_S := idt_sumf 定义性实例化闭合。
-   依赖: CW_ConstructiveWorld_219、UpReqSumD、AttnDoeblin、S13_NLiveAudit、List。
-   对标: 求和算子接口的翻译/重述层（列表折叠同构定理）。
-   构造性: 全 Set 层（Id 为 Set 值归纳型）；纯构造性零承认词面；列表归纳 id_cong2 同余桥不押 conversion；Print Assumptions 七件。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树原地重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* PA_ToyR_IdSlotTranslate.v - interface translation and per-slot
+   instantiation of the four sum_eq_list slots in Id form.
+   Mission.  An Id-form interface-translation bridge pair plus four host
+     verification theorems.  idt_sum_eq_list: the local list folder
+     idt_list_sum agrees with its definitional wrapper idt_sumf.
+     idt_bs_list_sum_attn_agree / idt_bs_list_sum_s13_agree: the local
+     folder agrees with the exported host folds AttnDoeblin.bs_list_sum
+     and S13_NLiveAudit.bs_list_sum.  idt_slot_attdoeblin / idt_slot_g01
+     / idt_slot_s13 / idt_slot_s15: the four host slots (each slot's
+     sum_over_S := idt_sumf definitional instance) are realized against
+     the matching host fold.
+   Dependencies.  Tree modules S01_BaseRing through S15_TailFEPUp,
+     UpReqSumD, AttnDoeblin; Stdlib [List] with [ListNotations]; the
+     RealInterfaceEnhancedMod field view is imported so the bare [R] /
+     [S] names resolve on the section carrier.
+   References.  Declaration faces: idt_list_sum (L46), idt_sumf (L53),
+     idt_sum_eq_list (L58), idt_bs_list_sum_attn_agree (L74),
+     idt_bs_list_sum_s13_agree (L83), idt_slot_attdoeblin (L101),
+     idt_slot_g01 (L110), idt_slot_s13 (L119), idt_slot_s15 (L128);
+     host folds bs_list_sum at AttnDoeblin L496 and S13_NLiveAudit
+     L2765.
+   Constructivity.  All of the Set layer: Id is a Set-valued inductive
+     family; purely constructive statements, zero-assumption closure;
+     the nil step closes by id_refl, the cons step by the id_cong2
+     congruence bridge (nothing rests on conversion of neutral
+     arguments); the trailing Print Assumptions census covers all seven
+     named pieces.
+   Build.  rocq c -native-compiler no -q -Q . "" (Rocq 9.1 toolchain).
+*)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -29,8 +50,9 @@ Import ListNotations.
 Import RealInterfaceEnhancedMod.
 
 (* ============================================================ *)
-(* Section：载体上下文与四槽同款（Context {RI}{SS} 裸名句法 =       *)
-(* 宿主文件自身已证句法，S13/S15 RowView 同款）                     *)
+(* Section: carrier context and the four same-shape slots.  The bare   *)
+(* names bound by Context {RI}{SS} are the host files' own proved      *)
+(* syntax (the RowView style of S13/S15).                              *)
 (* ============================================================ *)
 Section IdSlotTranslate.
 
@@ -38,10 +60,11 @@ Context {RI : RealInterfaceEnhanced}.
 Context {SS : StateSpace RI}.
 Local Existing Instance RI_base.
 
-(* ============ 桥 1：RI 载体列表折叠机 + 定义性实例化消解实例 ============ *)
-(* sumd_list_sum@UpReqSumD:61 与 sumd_sumf:68 之 RealInterface-     *)
-(* Enhanced 载体副本（字面同构翻译）；裸 zero/plus = @zero RI /     *)
-(* @plus RI（宿主真机同接口）。                                     *)
+(* ============ Bridge 1: the RI-carrier list folder plus the ============ *)
+(* definitional instance resolving the sum_over_S interface argument.   *)
+(* Carrier-side copies of sumd_list_sum (UpReqSumD L61) and sumd_sumf   *)
+(* (UpReqSumD L68), translated literally; bare zero/plus = @zero RI /   *)
+(* @plus RI (the same interface the host folds use).                    *)
 
 Fixpoint idt_list_sum (f : S -> R) (l : list S) : R :=
   match l with
@@ -49,12 +72,13 @@ Fixpoint idt_list_sum (f : S -> R) (l : list S) : R :=
   | x :: t => @S01_BaseRing.plus RI (f x) (idt_list_sum f t)
   end.
 
-(* sum_over_S 接口参数的定义性实例化消解实例（sumd_sumf 同位副本） *)
+(* Definitional resolver of the sum_over_S interface argument (same-position copy of sumd_sumf). *)
 Definition idt_sumf (enum : list S) (f : S -> R) : R :=
   idt_list_sum f enum.
 
-(* 桥 1 本体：Id 形钥匙桥——id_refl 定义性坍缩（零归纳零 rewrite；   *)
-(* 与 CWE5 定理2 之 Id 载体同构件）。                               *)
+(* Bridge 1 body: the Id-form key bridge - a definitional collapse by   *)
+(* id_refl (zero induction, zero rewrite; the same construction as the  *)
+(* Id-carrier lemmas of S01_BaseRing).                                  *)
 Lemma idt_sum_eq_list :
   forall (enum : list S) (g : S -> R),
     Id (idt_sumf enum g) (idt_list_sum g enum).
@@ -63,13 +87,16 @@ Proof.
   exact id_refl.
 Qed.
 
-(* ============ 桥 2：宿主出节真机一致桥（接口翻译件机侧） =========== *)
-(* 出节机在 cons 具体形上 delta/zeta/iota 化简与在写机同构，         *)
-(* id_cong2 逐步同余；nil 具体形 id_refl（转换墙免疫：不押中性       *)
-(* 变元 conversion）。两宿主真机各一件：                             *)
-(*   AttnDoeblin.bs_list_sum（供槽 AttnDoeblin:485 / G01:476）       *)
-(*   S13_NLiveAudit.bs_list_sum（供槽 S13:2676 / S15:147）。          *)
-(* 裸名应用 = 出节隐式参 {RI}{SS}（G01:476 槽行自身同款句法）。       *)
+(* ============ Bridge 2: host-fold agreement bridges (the fold side === *)
+(* of the interface translation).  On the concrete cons shape the       *)
+(* exported fold reduces by delta/zeta/iota in step with the local one; *)
+(* id_cong2 carries the congruence step by step; the nil shape is       *)
+(* id_refl (immune to the conversion wall: nothing rests on conversion  *)
+(* of neutral arguments).  One bridge per host fold:                    *)
+(*   AttnDoeblin.bs_list_sum (serving slots AttnDoeblin:485 / G01:476)  *)
+(*   S13_NLiveAudit.bs_list_sum (serving slots S13:2676 / S15:147).     *)
+(* Bare-name application = the exported implicit arguments {RI}{SS}     *)
+(* (the same syntax as the slot row at G01:476 itself).                 *)
 
 Lemma idt_bs_list_sum_attn_agree :
   forall (f : S -> R) (l : list S),
@@ -89,15 +116,18 @@ Proof.
   - exact (id_cong2 (@S01_BaseRing.plus RI) id_refl IH).
 Qed.
 
-(* ============ 四宿主核验定理（每槽一个） =========== *)
-(* 语句 = 槽语句（sum_over_S := idt_sumf 实例化消解实例）对宿主出节真机；  *)
-(* enum 由槽节 Variable 位升格为显式全称（更强诚实形）。喂法 =       *)
-(* 桥 2 特化（idt_sumf 经 delta/beta 坍缩为 idt_list_sum，桥 1 同    *)
-(* 式）。四定理即四槽 sum_eq_list 之可实现 witnesses，四依存位       *)
-(* （G01:485/:500、AttnDoeblin:622/:629/:673、S13:2813/:2820/:2864、 *)
-(* S15:156/:171）按此实例代入。                                     *)
+(* ============ Four host verification theorems (one per slot) =========== *)
+(* Statement = the slot statement (with sum_over_S := idt_sumf resolved *)
+(* definitionally) against the exported host fold; enum is promoted     *)
+(* from the slot-section Variable position to an explicit universal     *)
+(* (the stronger honest form).  Assembly = Bridge 2 specialized         *)
+(* (idt_sumf collapses to idt_list_sum by delta/beta, as in Bridge 1).  *)
+(* The four theorems are realizable witnesses for the four slots'       *)
+(* sum_eq_list; the four dependency positions (G01:485/:500,            *)
+(* AttnDoeblin:622/:629/:673, S13:2813/:2820/:2864, S15:156/:171)       *)
+(* instantiate along them.                                              *)
 
-(* 槽 AttnDoeblin:485（BoundedSoftmax 节） *)
+(* slot AttnDoeblin:485 (BoundedSoftmax section) *)
 Theorem idt_slot_attdoeblin :
   forall (enum : list S) (g : S -> R),
     Id (idt_sumf enum g) (AttnDoeblin.bs_list_sum g enum).
@@ -106,7 +136,7 @@ Proof.
   exact (idt_bs_list_sum_attn_agree g enum).
 Qed.
 
-(* 槽 G01_CoreMicro:476（RowView 节；机 = AttnDoeblin 出节件，:362） *)
+(* slot G01_CoreMicro:476 (RowView section; the fold is the AttnDoeblin exported piece, :362) *)
 Theorem idt_slot_g01 :
   forall (enum : list S) (g : S -> R),
     Id (idt_sumf enum g) (AttnDoeblin.bs_list_sum g enum).
@@ -115,7 +145,7 @@ Proof.
   exact (idt_bs_list_sum_attn_agree g enum).
 Qed.
 
-(* 槽 S13_NLiveAudit:2676（自有真机 :2669） *)
+(* slot S13_NLiveAudit:2676 (its own fold, :2669) *)
 Theorem idt_slot_s13 :
   forall (enum : list S) (g : S -> R),
     Id (idt_sumf enum g) (S13_NLiveAudit.bs_list_sum g enum).
@@ -124,7 +154,7 @@ Proof.
   exact (idt_bs_list_sum_s13_agree g enum).
 Qed.
 
-(* 槽 S15_TailFEPUp:147（RowView 节；机 = S13 出节件，S15:26） *)
+(* slot S15_TailFEPUp:147 (RowView section; the fold is the S13 exported piece, S15:26) *)
 Theorem idt_slot_s15 :
   forall (enum : list S) (g : S -> R),
     Id (idt_sumf enum g) (S13_NLiveAudit.bs_list_sum g enum).
@@ -133,7 +163,7 @@ Proof.
   exact (idt_bs_list_sum_s13_agree g enum).
 Qed.
 
-(* ============ G4 证据：七件全 Closed ============ *)
+(* ============ Acceptance census: all seven named pieces Closed ============ *)
 Print Assumptions idt_sum_eq_list.
 Print Assumptions idt_bs_list_sum_attn_agree.
 Print Assumptions idt_bs_list_sum_s13_agree.

@@ -1,48 +1,33 @@
-(* ==========================================================================)
-   abl_tail_supply_66.v — 尾百供给施工组 B（尾百假设消解专项·第二批·PA_04 余槽件）
-   ── 使命：三态判定册·上编卡 9（Arch_PA_04 一线推导 3 槽）之收尾件。三槽分工
-      如下（与 abl_tail_supply_64 不重复供给）：partition_function_temp_pos 与
-      Z_thermo_pos 两槽已由 64 件落为条件闭形（tsp_pa04_partition_function_
-      temp_pos／tsp_pa04_Z_thermo_pos，本件不再供给）；本件供给余下第三槽——
-      ReqGibbsPilot 节接口缺口桥 req_exp_neg_ext（Arch_PA_04.v:1356 现档逐字：
-      forall x y : R, req x y -> req (exp_neg x) (exp_neg y)；RealInterface-
-      EnhancedSetoid 有 exp_neg 字段而无其 req 外延字段，原件 :1347–1350 件头
-      自证 Real 实例由 cauchy_real_exp_wd 满足）的 Real 特化闭形
-      tsp_pa04_req_exp_neg_ext；再以出节全参喂形得精简版
-      tsp_pa04_req_attention_is_gibbs_temp_wo——原定理
-      SigMigrate.req_attention_is_gibbs_temp 出节形（探查件 About 实测签名：
-      {R}{RIS} S sumf req_exp_neg_ext T T_pos D D_pos energy z
-      partition_function_temp_pos Z_thermo_pos 三前提）仅喂 req_exp_neg_ext
-      一槽，两正性槽按原样保留为显式前提：其输入需 sum_pos 证书，而原定理
-      出节签名不含 sum_pos（未使用即未随节消失），加前提即弱化语句面，禁硬喂。
-   ── 依赖：S01_BaseRing 至 S15_TailFEPUp 基座链与 UpConstitution（副本
-      Arch_PA_04 头序）、Arch_PA_04 本体（SigMigrate.req_attention_is_gibbs_
-      temp 及节内定义，只读使用其导出面）、Stdlib Extraction——全部只读
-      引用，既有件零字节不动、零级联；本件不 Require 64 件（零使用其名，
-      分工以头注与本件交付报告登记）。
-   ── 对标行：同型使用先例三处现档——Arch_PA_02.v:314、Arch_Up_01.v:1589
-      （unfold real_exp_neg 后 apply cauchy_real_exp_wd 同款两步）、
-      CW220_Extensions.v:664；cauchy_real_exp_wd 本体=S07_RealSetoidExpLog
-      :2595（real_eq a b -> real_eq (cauchy_real_exp a) (cauchy_real_exp b)）；
-      Real 实例字段实现形=S07_RealSetoidExpLog:8596 Instance RealEnhancedReal
-      （req := real_eq、exp_neg := real_exp_neg、req_opp_compat :=
-      real_eq_opp_compat），real_exp_neg = cauchy_real_exp ∘ real_opp
-      （S07:7801）；本件出节喂形以正文定理自证；实现形 Check
-      实测=本池 _log/probe_pa04_66.log（About 六名＋Check 三式）。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明、零悬置前提、零经典逻辑；
-      语句面承载位全 Set 形（req／lt 皆 Set 值，零 Prop 泄露）；供给定理只
-      使用目标件已导出内容与库内已证件，零接口外新前提；每定理前提面审计
-      取全 Closed 判据；文件尾提取探查件取 Obj.magic 计 0 判据（若触提取器
-      硬错或闭包固有形，照池内豁免先例处置并逐条登记，禁虚报通过）。
-   ── 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-      ulimit -s 65532 && cd 本池；道闸核 rocq 进程数 ≤1 后单道执行
-      nice -19 rocq c -native-compiler no -Q <统一缓存根> "" abl_tail_supply_66.v
-      （统一缓存只读指向，输出 .vo 落本池 cwd；绿判四要素：EXIT=0／日志
-      真错行 0／vo 头 8 字节 436f7121 00015ff4／vo 新于 v）。
-   ── 交付声明：本件为中文声明的零承认件：全文件零承认式声明、零悬置前提、
-      零经典逻辑，全部结论 Qed 真构造闭合。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- tail-slot supply pieces closing the PA_04 Gibbs pilot interface. *)
 
+(** * abl_tail_supply_66: the Real specialization closure of the req_exp_neg_ext interface slot and the trimmed exit-shape form of the Gibbs temperature statement.
+
+    Mission.  Supplies the remaining interface slot of the [ReqGibbsPilot]
+      section of [Arch_PA_04]: [tsp_pa04_req_exp_neg_ext] closes
+      [req_exp_neg_ext] over [Real] (instance [RealEnhancedReal]) as
+      [forall x y : Real, req x y -> req (exp_neg x) (exp_neg y)], and
+      [tsp_pa04_req_attention_is_gibbs_temp_wo] restates the exit shape of
+      [SigMigrate.req_attention_is_gibbs_temp] fed only that slot.
+
+    Dependencies.  Stdlib [List] and [Extraction] (extraction audit).
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit],
+      [S14_B5BatchBlock], [S15_TailFEPUp], [UpConstitution] and
+      [Arch_PA_04] of this development.
+
+    References.  This development, abl_tail_supply_66.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_tail_supply_66.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc] (the 9.3 world convention). *)
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -62,15 +47,27 @@ Require Import S15_TailFEPUp.
 Require Import UpConstitution.
 Require Import Arch_PA_04.
 Import RealInterfaceEnhancedMod.
+(* Interface adaptation (file-scoped): the interface class in this tree is unparameterized;
+   its carrier is the global Real; the field names resolve through the concrete global twins
+   (the bindings the Instance RealEnhancedReal assigns) via the Abbreviation vernacular
+   (the Arch_PA_04 SigMigrate module-scoped precedent), so the statement faces elaborate on
+   the concrete real_eq/real_lt carriers and extract without casts. *)
+Abbreviation req := real_eq.
+Abbreviation req_opp_compat := RealSetoid.real_eq_opp_compat.
+Abbreviation zero := real_zero.
+Abbreviation lt := real_lt.
+Abbreviation opp := real_opp.
+Abbreviation inv_pos := real_inv_pos.
+Abbreviation exp_neg := real_exp_neg.
 
 (* ============================================================ *)
-(* 一、接口缺口桥供给：req_exp_neg_ext 的 Real 特化闭形             *)
-(*    槽现档 Arch_PA_04.v:1356（ReqGibbsPilot 节 :1350 内        *)
-(*    Hypothesis）：forall x y : R, req x y -> req (exp_neg x)     *)
-(*    (exp_neg y)。抽象泛型位不可树内消解（接口无该外延字段），      *)
-(*    消解形＝Real 特化闭形（R := Real，实例 RealEnhancedReal）。    *)
-(*    证路两步：req 外延经 req_opp_compat 抬升到 opp 位，再由       *)
-(*    cauchy_real_exp_wd 闭合（Arch_Up_01.v:1589 同款两步形）。     *)
+(* Section 1. interface gap bridge: the Real specialization closure of             *)
+(*    req_exp_neg_ext.  the slot is recorded at Arch_PA_04.v:1356 (inside the        *)
+(*    ReqGibbsPilot section :1350, as a section premise): forall x y : R,     *)
+(*    req x y -> req (exp_neg x) (exp_neg y).  the abstract generic position      *)
+(*    cannot be resolved in-tree (the interface carries no such field); the    *)
+(*    resolved form is the Real specialization with [R := Real] and instance       *)
+(*    [RealEnhancedReal]; the proof lifts req over opp via req_opp_compat, closed by cauchy_real_exp_wd.     *)
 (* ============================================================ *)
 
 Theorem tsp_pa04_req_exp_neg_ext :
@@ -81,12 +78,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 二、出节全参喂形精简版：原定理仅喂 req_exp_neg_ext 一槽           *)
-(*    语句面与 SigMigrate.req_attention_is_gibbs_temp 出节形同构    *)
-(*    （探查件 About 实测），唯一差异＝req_exp_neg_ext 槽以本件       *)
-(*    供给一入位后消失；S／sumf／T／T_pos／D／D_pos／energy／z／     *)
-(*    partition_function_temp_pos／Z_thermo_pos 与三前提全数保留     *)
-(*    （两正性槽为原件显式前提位，非本件槽，原样参照传）。            *)
+(* Section 2. trimmed exit-shape form: the original theorem is fed only the           *)
+(*    req_exp_neg_ext slot.  the statement face is isomorphic to the exit    *)
+(*    shape of [SigMigrate.req_attention_is_gibbs_temp] (About-probed); the       *)
+(*    only change is that the [req_exp_neg_ext] slot disappears once this     *)
+(*    supply is plugged in, while [S], [sumf], [T], [T_pos], [D], [D_pos],     *)
+(*    [energy], [z] and the three premises stay verbatim (the two positivity slots are explicit premise positions of the original theorem).            *)
 (* ============================================================ *)
 
 Theorem tsp_pa04_req_attention_is_gibbs_temp_wo :
@@ -114,15 +111,15 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 三、假设审计（逐件 Closed 判读）                                  *)
+(* Section 3. assumption audit (each exit judged Closed)                                  *)
 (* ============================================================ *)
 Print Assumptions tsp_pa04_req_exp_neg_ext.
 Print Assumptions tsp_pa04_req_attention_is_gibbs_temp_wo.
 
 (* ============================================================ *)
-(* 四、提取检验（判据＝输出 Obj.magic 计 0；输出目录为本池检验区）    *)
-(*    两件均为证明承载位件（req 语句面），闭包含 SigMigrate 试点      *)
-(*    证明项与 cauchy_real_exp 计算层；如实计数登记，禁虚报。         *)
+(* Section 4. extraction check (criterion: the printed output counts zero    *)
+(*    [Obj.magic]; output goes to the local check area).  both statements are      *)
+(*    proof-carried (req statement face); the closure contains the SigMigrate pilot proof terms and the cauchy_real_exp computation layer; counts are reported as measured.         *)
 (* ============================================================ *)
 From Stdlib Require Import Extraction.
 Set Extraction Output Directory "_log/extraction".

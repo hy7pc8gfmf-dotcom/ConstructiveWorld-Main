@@ -1,17 +1,29 @@
-(* ==========================================================================)
-   UpReqLogRDF —— lrdf_req_minus_unfold / lrdf_inv_le_of_one_le_mul / lrdf_mult_opp_r 语句面；同域语句面
-   使命：本件形式化lrdf_req_minus_unfold / lrdf_inv_le_of_one_le_mul / lrdf_mult_opp_r 语句面。
-   本件并载：严格恒等式 2 的复合重建件；QltT / QltT / Qlt_to_QltT 语句面；C1 LogZWall 第四面墙定理化；件位 CZB12（组 E-STAGING-CZB12）。
-   依赖：S01_BaseRing, S02_CauchyComplete, S03_QExp, S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs, S07_RealSetoidExpLog, S08_RealMainlineDPO
-     S09_EntropyReal, S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit, S14_B5BatchBlock, S15_TailFEPUp, UpRealLeB,
-     G05_LogSmall, UpReqLogCompD, UpReqAlgebra, List, UpReqSLM, UpReqRDF, Setoid, Morphisms,
-     Lia, QArith.Qminmax, QArith.QArith, QArith.Qabs, Lqa, UpReqGeomD, UpReqLpoEquiv, UpReqEnvelopeDual,
-     UpReqConstEnvelope, UpReqDyadicLog, Arith.PeanoNat。
-   构造性：零公理、零承认式语句；语句面 Set 层承载，Print Assumptions 全 Closed。
-   编译配方：Rocq 9.1 coqc -native-compiler no -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- the strict-identity-2 composite, the LRDF log-differential face, the alternating log-2 Q-series, the LogZWall fourth wall, the log-two carrier.
+   Mission.  Statement-face carrier completion of Main UpReqLogRDF.v: the logc2
+     temperature composite family, the lrdf log root and chain-rule pieces
+     [lrdf_log_root]/[lrdf_rdf_log_diff], the l2e alternating-series face with QltT'
+     and QleT' Set exits [l2e_alt_two_sided]/[l2e_cauchy_modulus], the lgz LogZ wall
+     equivalence block [lgz_log_z_wall_lpo]/[lgz_lpo_zle]/[lgz_equivalence], and the
+     ltb log-two carrier family [ltb_log_two_eq_ln2]/[ltb_log_two_machine_bounds].
+   Dependencies.  S01_BaseRing through S15_TailFEPUp; UpRealLeB, G05_LogSmall,
+     UpReqLogCompD, UpReqAlgebra, UpReqSLM, UpReqRDF, UpReqGeomD, UpReqLpoEquiv,
+     UpReqEnvelopeDual, UpReqConstEnvelope, UpReqDyadicLog; Stdlib List, QArith,
+     ZArith, Arith, Bool, Setoid, Morphisms, Lia, Lqa, PeanoNat.
+   References.  ConstructiveWorld-Main UpReqLogRDF.v (statement names carried over
+     verbatim); UpReqLogCompD carrier-pinning precedent; UpReqRDF/UpReqSLM zero-arg
+     premise classes; UpReqLpoEquiv rLPO.
+   Constructivity.  Axioms: none; the closing Print Assumptions faces report Closed
+     under the global context.  Statement faces are Set-carried (req/lt/le on Real;
+     QltT', QleT', QeqT, sigT, Or on Q; the ltb_log_two_rate and ltb_two_Qpos tails
+     complete to the QltT face).  J8 deviations, all interface-following: (1)
+     RealInterfaceEnhancedMod import replaced by explicit Notation pins of the
+     interface fields to concrete globals, zero boxed projections; (2) the Main
+     section binder pairs and the carrier-bound premise-class forms carrier-ized
+     to this tree's zero-argument classes; (3) Stdlib Lqa added so the baseline
+     [lra] calls resolve to the Q-domain solver, no Reals axioms; QArith.Qring
+     and QArith.Qfield added for ring and field on Q.
+   Build.  rocq c -native-compiler no -q -Q . "" born-in-place under the load wrapper; artifact magic 436f7121 000160bc. *)
 
-(* ============================ §1 严格恒等式 2 的复合重建件 ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -29,20 +41,58 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import UpRealLeB.
 Require Import G05_LogSmall.
-Require Import G05_LogSmall.
 Require Import UpReqLogCompD.
 Require Import UpReqAlgebra.
 From Stdlib Require Import List.
-Import RealInterfaceEnhancedMod.
+
+(* Carrier pinning (the [UpReqLogCompD] precedent): the Main-baseline
+   [Import RealInterfaceEnhancedMod] is replaced by explicit Notation pins of the
+   interface fields to their concrete globals; statement names verbatim unchanged. *)
+Notation abs := real_abs.
+Notation abs_mult := real_abs_mult_req.
+Notation abs_pos := real_abs_pos_req.
+Notation req_abs_compat := RealSetoid.real_eq_abs_compat.
+Notation min := real_min.
+Notation min_pos := real_min_pos.
+Notation le_refl := real_le_refl.
+Notation le_trans := real_le_trans.
+Notation le_id_l := RealSetoid.real_le_id_l.
+Notation le_lt_trans := real_le_lt_trans.
+Notation lt_le_trans := real_lt_le_trans.
+Notation lt_trans := real_lt_trans.
+Notation lt_id_l := RealSetoid.real_lt_id_l.
+Notation lt_id_r := RealSetoid.real_lt_id_r.
+Notation le_plus_compat := real_le_plus_compat.
+Notation le_mult_compat := real_le_mult_compat.
+Notation le_mult_compat_weak := real_le_mult_compat_weak.
+Notation inv_pos_ext := real_inv_pos_ext.
+Notation plus_positive := real_plus_positive.
+Notation req_mult_compat := RealSetoid.real_eq_mult_compat_adapt.
+Notation mult_assoc := real_mult_assoc.
+Notation mult_one := real_mult_one.
+Notation mult_zero := real_mult_zero.
+Notation distrib := real_distrib.
+Notation inv_pos_pos := real_inv_pos_pos.
+From Stdlib Require Import QArith.Qring QArith.Qfield.
+
+(* Local interface adapter: the Main baseline strict order-mult compat reads with
+   the positivity premise first; this tree's [real_mult_lt_compat] carries it last.
+   Auxiliary proof-face adapter only; no statement face of the Main baseline. *)
+Lemma lt_mult_compat_aux : forall a b c : R,
+  lt zero c -> lt a b -> lt (mult a c) (mult b c).
+Proof.
+  intros a b c Hc Hab.
+  exact (real_mult_lt_compat a b c Hab Hc).
+Qed.
+Notation lt_mult_compat := lt_mult_compat_aux.
 
 (* ============================================================ *)
-(* Part 0：置换助件（泛型 RIS；纯 req 代数，零供给前提）                         *)
+
 (* ============================================================ *)
 
 Section LogcAlg2.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 
-(* P1：中项换位 (a+b)+c ≡ (a+c)+b *)
+
 Lemma logc2_plus_swap_mid : forall a b c : R,
   req (plus (plus a b) c) (plus (plus a c) b).
 Proof.
@@ -56,7 +106,7 @@ Proof.
     + exact (plus_assoc a c b).
 Qed.
 
-(* P2：四项交叉置换 ((a+b)+(c+d)) ≡ ((a+c)+(b+d)) *)
+
 Lemma logc2_plus_exchange : forall a b c d : R,
   req (plus (plus a b) (plus c d)) (plus (plus a c) (plus b d)).
 Proof.
@@ -89,7 +139,7 @@ Proof.
         -- exact (plus_assoc a c (plus b d)).
 Qed.
 
-(* P3：对消零件 (x-y)+(y-x) ≡ 0（logZ 双抵消核） *)
+
 Lemma logc2_logpair_zero : forall x y : R,
   req (plus (plus x (opp y)) (plus y (opp x))) zero.
 Proof.
@@ -112,18 +162,17 @@ Proof.
               ** exact (req_trans (plus (opp y) y) (plus y (opp y)) zero
                                     (plus_comm (opp y) y) (plus_opp y)).
               ** apply req_refl.
-           ++ exact (logd_req_plus_zero_l R RIS (opp x)).
+           ++ exact (logd_req_plus_zero_l (opp x)).
     + exact (plus_opp x).
 Qed.
 
 End LogcAlg2.
 
 (* ============================================================ *)
-(* Part 1：温度节（供给前提与 UpReqLogCompD LogcTemp 节同位，零新增）            *)
+
 (* ============================================================ *)
 
 Section LogcTemp2.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 
 Variable sumf : (S -> R) -> R.
@@ -138,12 +187,12 @@ Hypothesis tsum_linear :
 
 Variable energy : S -> R.
 Variable Z_temp : R -> R.
-(* req_Z_temp_spec 前提（UpFirewallReq 同位） *)
+
 Hypothesis zt_spec : forall (t : R) (Ht : lt zero t),
   req (Z_temp t) (sumf (fun s => exp_neg (mult (inv_pos t Ht) (energy s)))).
-(* zt_pos 前提 = UpReqTempEntropy req_Z_temp_pos 产物位 *)
+
 Hypothesis zt_pos : forall (t : R) (Ht : lt zero t), lt zero (Z_temp t).
-(* B1/B2 供给前提（同 UpReqLogCompD LogcTemp） *)
+
 Hypothesis tsup_compat : forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
   req x y -> req (log x Hx) (log y Hy).
 Hypothesis tsup_log_exp_neg : forall u : R,
@@ -171,7 +220,7 @@ Proof.
             (log (Z_temp t) (zt_pos t Ht))).
 Qed.
 
-(* Q2【T6 例一 + T5 换形 + 置换】：                                           *)
+
 
 Lemma logc2_kl21_temp_swap :
   forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
@@ -246,7 +295,7 @@ Proof.
               ** exact (plus_comm (opp L2) L1).
 Qed.
 
-(* Q3【T6 例二 + T5 换形 + 置换】：                                           *)
+
 
 Lemma logc2_kl12_temp_swap :
   forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
@@ -321,9 +370,9 @@ Proof.
               ** exact (plus_comm (opp L1) L2).
 Qed.
 
-(* Q4【参数位 7 消解件】：KL(t2‖t1)+KL(t1‖t2) ≡ (1/t1-1/t2)·(E2-E1)              *)
-(*   （req_temp_strict_ident2@UpFirewallReq:144 复合重建；req_minus δ 透明，   *)
-(*   证内 unfold 换 plus/opp 形后 8 项置换坍缩 + distrib 完成）                *)
+
+
+
 Lemma logc_temp_strict_ident2 :
   forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
   req (plus (logc_t_kl S sumf energy Z_temp zt_pos t2 t1 Ht2 Ht1)
@@ -340,13 +389,13 @@ Proof.
   set (E2 := logc_t_et S sumf energy Z_temp zt_pos t2 Ht2).
   set (L1 := log (Z_temp t1) (zt_pos t1 Ht1)).
   set (L2 := log (Z_temp t2) (zt_pos t2 Ht2)).
-  (* 主链：KL 和 → 4 项数缩形 → X·(E2-E1)，X = 1/t1 - 1/t2 *)
+  
   apply (req_trans (plus (logc_t_kl S sumf energy Z_temp zt_pos t2 t1 Ht2 Ht1)
                          (logc_t_kl S sumf energy Z_temp zt_pos t1 t2 Ht1 Ht2))
                    (plus (plus (mult A E2) (opp (mult B E2)))
                          (plus (mult B E1) (opp (mult A E1))))
                    (mult (plus A (opp B)) (plus E2 (opp E1)))).
-  - (* 8 项置换坍缩：两翼并置 → logZ 双抵消 → 4 项数缩形 *)
+  - 
     apply (req_trans (plus (logc_t_kl S sumf energy Z_temp zt_pos t2 t1 Ht2 Ht1)
                            (logc_t_kl S sumf energy Z_temp zt_pos t1 t2 Ht1 Ht2))
                      (plus (plus (plus (mult A E2) (opp (mult B E2)))
@@ -392,7 +441,7 @@ Proof.
            ++ exact (logc2_logpair_zero L1 L2).
         -- exact (plus_zero (plus (plus (mult A E2) (opp (mult B E2)))
                     (plus (mult B E1) (opp (mult A E1))))).
-  - (* distrib 完成：X·(E2-E1) ≡ X·E2 + X·(-E1) ≡ 4 项数缩形（反向链） *)
+  - 
     apply req_sym.
     assert (HXE : forall E : R,
               req (mult (plus A (opp B)) E) (plus (mult A E) (opp (mult B E)))).
@@ -444,7 +493,7 @@ Proof.
                      +++ apply (req_plus_compat (opp (mult A E1)) (opp (mult A E1))
                                    (opp (opp (mult B E1))) (mult B E1)).
                          *** apply req_refl.
-                         *** exact (logd_req_opp_opp R RIS (mult B E1)).
+                         *** exact (logd_req_opp_opp (mult B E1)).
                      +++ exact (plus_comm (opp (mult A E1)) (mult B E1)).
                  --- apply req_refl.
 Qed.
@@ -452,7 +501,7 @@ Qed.
 End LogcTemp2.
 
 (* ============================================================ *)
-(* 闭合性审计（G2 关：Print Assumptions 全 Closed）                           *)
+
 (* ============================================================ *)
 Print Assumptions logc_temp_strict_ident2.
 Print Assumptions logc2_kl21_temp_swap.
@@ -462,58 +511,39 @@ Print Assumptions logc2_plus_swap_mid.
 Print Assumptions logc2_plus_exchange.
 Print Assumptions logc2_logpair_zero.
 
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import UpReqAlgebra.
 Require Import UpReqSLM.
 Require Import UpReqRDF.
-From Stdlib Require Import List.
-Import RealInterfaceEnhancedMod.
 
 (* ============================================================ *)
-(* Part 0：节假设位组（三申报参数 S1-S3 + 三类参数位给出）                              *)
+
 (* ============================================================ *)
 
 Section LRDF.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-Context {RNN : ReqNonnegPlain R}.
-Context {RDP : ReqDiffPlain R}.
-Context {RLL : ReqLogPlain R}.
+Context {RNN : ReqNonnegPlain}.
+Context {RDP : ReqDiffPlain}.
+Context {RLL : ReqLogPlain}.
 
-(* S1：|a| < c ⟹ 0 < c + a（real_abs_lt_lower req 参数形，正和形） *)
+
 Hypothesis lrdf_abs_lower_pos :
   forall (a c : R), lt (abs a) c -> lt zero (plus c a).
 
-(* S2：u ≤ w ∧ −u ≤ w ⟹ |u| ≤ w（real_abs_le_quad_eps 核 req 参数形） *)
+
 Hypothesis lrdf_abs_le_intro :
   forall (u w : R), le u w -> le (opp u) w -> le (abs u) w.
 
-(* S3a：0 ≤ t²（Qsquare_nonneg 逐点事实 req 参数形） *)
+
 Hypothesis lrdf_sq_nonneg : forall t : R, le zero (mult t t).
 
-(* S3b：t² ≤ |t|²（q_sq_abs@46130 req 参数形） *)
+
 Hypothesis lrdf_sq_le_abs_sq : forall t : R,
   le (mult t t) (mult (abs t) (abs t)).
 
 (* ============================================================ *)
-(* Part 0.5：纯接口小件（零参数位；环/序/inv 机）                                   *)
+
 (* ============================================================ *)
 
-(* 0.0：req_minus 展开机（req_minus δ 透明；unification 位显式换形用） *)
+
 Lemma lrdf_req_minus_unfold : forall a b : R,
   req (req_minus a b) (plus a (opp b)).
 Proof.
@@ -521,7 +551,7 @@ Proof.
   exact (req_refl (plus a (opp b))).
 Qed.
 
-(* 0.1：1 ≤ c·w ⟹ inv c ≤ w（inv 放缩机） *)
+
 Lemma lrdf_inv_le_of_one_le_mul : forall (c w : R) (Hc : lt zero c),
   le one (mult c w) -> le (inv_pos c Hc) w.
 Proof.
@@ -559,7 +589,7 @@ Proof.
   - exact (le_mult_compat one (mult c w) (inv_pos c Hc) (inv_pos_pos c Hc) Hle).
 Qed.
 
-(* 0.2：a·(opp b) ≡ opp (a·b)（opp 出分配；UpReqLogCompD A2 同形独立重建） *)
+
 Lemma lrdf_mult_opp_r : forall a b : R, req (mult a (opp b)) (opp (mult a b)).
 Proof.
   intros a b.
@@ -584,7 +614,7 @@ Proof.
                         (plus_comm (opp (mult a b)) (mult a b)) (plus_opp (mult a b)))).
 Qed.
 
-(* 0.3：(u + w) − u ≡ w（右消去） *)
+
 Lemma lrdf_cancel_r : forall u w : R, req (plus (plus u w) (opp u)) w.
 Proof.
   intros u w.
@@ -599,7 +629,7 @@ Proof.
       * exact (plus_zero w).
 Qed.
 
-(* 0.4：(opp u) + (u + w) ≡ w（左 opp 消去） *)
+
 Lemma lrdf_cancel_l_opp : forall u w : R, req (plus (opp u) (plus u w)) w.
 Proof.
   intros u w.
@@ -613,7 +643,7 @@ Proof.
     + exact (req_trans (plus zero w) (plus w zero) w (plus_comm zero w) (plus_zero w)).
 Qed.
 
-(* 0.5：|a·inv x| ≡ |a|·inv x（x>0；abs_mult + abs_pos） *)
+(* 0.5: |a * inv x| == |a| * inv x (x > 0; abs_mult + abs_pos) *)
 Lemma lrdf_t_abs_eq : forall (x a : R) (Hx : lt zero x),
   req (abs (mult a (inv_pos x Hx))) (mult (abs a) (inv_pos x Hx)).
 Proof.
@@ -626,7 +656,7 @@ Proof.
              (req_refl (abs a)) (abs_pos (inv_pos x Hx) (inv_pos_pos x Hx))).
 Qed.
 
-(* 0.6：|a| < b·x ⟹ |a·inv x| < b（x>0；t 小化机，一式两用） *)
+
 Lemma lrdf_t_lt_of : forall (x a b : R) (Hx : lt zero x),
   lt (abs a) (mult b x) -> lt (abs (mult a (inv_pos x Hx))) b.
 Proof.
@@ -649,7 +679,7 @@ Proof.
   - exact (lt_mult_compat (abs a) (mult b x) (inv_pos x Hx) (inv_pos_pos x Hx) Hlt).
 Qed.
 
-(* 0.7：A ≡ tt + B 形换形：tt ≡ A + B ⟹ opp A ≡ (opp tt) + B（误差分裂机） *)
+
 Lemma lrdf_opp_split_eq : forall (A B tt : R),
   req tt (plus A B) -> req (opp A) (plus (opp tt) B).
 Proof.
@@ -675,7 +705,7 @@ Proof.
                (req_refl B)).
 Qed.
 
-(* 0.8：x + h ≡ x·(1 + h·inv x)（x>0；复合换元母恒等） *)
+
 Lemma lrdf_xh_eq : forall (x h : R) (Hx : lt zero x),
   req (plus x h) (mult x (plus one (mult h (inv_pos x Hx)))).
 Proof.
@@ -712,7 +742,7 @@ Proof.
                           (mult_one h))).
 Qed.
 
-(* 0.9：A ≡ s + (A − s)（minus 对拆） *)
+
 Lemma lrdf_plus_minus : forall (A s : R),
   req A (plus s (req_minus A s)).
 Proof.
@@ -722,7 +752,7 @@ Proof.
   - exact (plus_comm (req_minus A s) s).
 Qed.
 
-(* 0.10：s + u ≡ s·(1 + u·inv s)（s·inv ≡ 1 一般化换元母恒等） *)
+
 Lemma lrdf_s_plus_eq : forall (s uu inv : R) (Hc : req (mult s inv) one),
   req (plus s uu) (mult s (plus one (mult uu inv))).
 Proof.
@@ -758,7 +788,7 @@ Proof.
                           (mult_one uu))).
 Qed.
 
-(* 0.11：(a·b)·inv ≡ a（b·inv ≡ 1 消去） *)
+
 Lemma lrdf_mul_inv_one : forall (a b inv : R) (Hb : req (mult b inv) one),
   req (mult (mult a b) inv) a.
 Proof.
@@ -770,7 +800,7 @@ Proof.
     + exact (mult_one a).
 Qed.
 
-(* 0.11b：(a·b)·inv ≡ (a·inv)·b（同因子双换位；HB 尾链换元用） *)
+
 Lemma lrdf_mul_h_inv : forall a b inv : R,
   req (mult (mult a b) inv) (mult (mult a inv) b).
 Proof.
@@ -782,8 +812,8 @@ Qed.
 
 (* ============================================================ *)
 
-(* 1.1：环恒等 1 − inv(1+t) ≡ (t)·inv(1+t)（对标 real_succ_minus_one +       *)
-(*      real_inv_minus_one_opp_noHt 组合内件） *)
+
+
 Lemma lrdf_inner_one_opp_inv : forall (t : R) (Hs : lt zero (plus one t)),
   req (plus one (opp (inv_pos (plus one t) Hs)))
       (mult (plus (plus one t) (opp one)) (inv_pos (plus one t) Hs)).
@@ -827,9 +857,9 @@ Proof.
       * exact (mult_comm (inv_pos (plus one t) Hs) (plus (plus one t) (opp one))).
 Qed.
 
-(* 1.2：环恒等 t + (inv(1+t) − 1) ≡ t²·inv(1+t)（对标 real_t_plus_inv_      *)
-(*      minus_one@:44952；链 = req_set_inv_minus_one_opp@UpReqSLM 反向   *)
-(*      + distrib + req_ld3_minus_one_plus_t） *)
+
+
+(*      + distrib + req_ld3_minus_one_plus_t) *)
 Lemma lrdf_t_plus_inv_minus_one : forall (t : R) (Hs : lt zero (plus one t)),
   req (plus t (req_minus (inv_pos (plus one t) Hs) one))
       (mult (mult t t) (inv_pos (plus one t) Hs)).
@@ -906,7 +936,7 @@ Proof.
            ++ exact (mult_assoc t t (inv_pos (plus one t) Hs)).
 Qed.
 
-(* 1.3：|t| < 1/2 ⟹ 1/2 ≤ 1+t（S1 参数位 + 左 opp 消去 + one ≡ 1 − 1/2 链） *)
+
 Lemma lrdf_half_le_one_t : forall t : R,
   lt (abs t) (inv_pos (plus one one) req_two_pos) ->
   le (inv_pos (plus one one) req_two_pos) (plus one t).
@@ -1012,8 +1042,8 @@ Proof.
                     (le_refl one) Hoeq)).
 Qed.
 
-(* 1.4：核定理（缺件 A/B 共享）：0 < 1+t ∧ 1/2 ≤ 1+t ∧ |t| ≤ eps/2 ⟹          *)
-(*      |log(1+t) − t| ≤ eps·|t|（主定理 X 双臂的无 eps 化）             *)
+
+
 Lemma lrdf_core_abs_bound :
   forall (t eps : R)
     (H1t : lt zero (plus one t))
@@ -1034,7 +1064,7 @@ Proof.
              (req_log_one_plus_le t H1t) (le_refl (opp t))). }
   assert (HA2 : le (plus (log (plus one t) H1t) (opp t)) (mult eps (abs t))).
   { exact (le_trans (plus (log (plus one t) H1t) (opp t)) zero (mult eps (abs t))
-              HA (req_rdf_zero_le_mult_abs eps t Heps)). }
+              HA (req_rdf_zero_le_mult_abs abs_nonneg_plain eps t Heps)). }
   assert (HreqX : req (opp (plus (log (plus one t) H1t) (opp t)))
                       (plus t (opp (log (plus one t) H1t)))).
   { exact (req_trans (opp (plus (log (plus one t) H1t) (opp t)))
@@ -1189,8 +1219,8 @@ Qed.
 
 (* ============================================================ *)
 
-(*   df y := inv y；delta := min(x/2, (eps·x/2)·x)；                            *)
-(*   上界 D ≤ 0（req_log_one_plus_le 精确切线）+ 下界 |D| ≤ 2t² ≤ eps·|h|。      *)
+(*   df y := inv y; delta := min(x/2, (eps * x/2) * x);                        *)
+
 (* ============================================================ *)
 
 Theorem lrdf_log_root : forall (Hpos : forall y : R, lt zero y),
@@ -1443,8 +1473,8 @@ Qed.
 (* ============================================================ *)
 
 
-(*   df z := inv(g z)·dg z；tt := (g(z+h)−g z)·inv(g z)；                      *)
-(*   误差 ≡ X + err·inv（lrdf_opp_split_eq 分裂）；budget 双 (eps/2)|h|。      *)
+(*   df z := inv(g z) * dg z; tt := (g(z+h) - g z) * inv(g z);                 *)
+
 (* ============================================================ *)
 
 Theorem lrdf_rdf_log_diff :
@@ -2034,33 +2064,40 @@ Qed.
 
 End LRDF.
 
-(* ============================ §2 QltT / QltT / Qlt_to_QltT 语句面 ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
+
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
                ZArith.ZArith Arith.Arith Bool.Bool Lists.List.
 From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Lia QArith.Qminmax.
 
 (* ============================================================ *)
-(* §0 Set 层出口件：QltT'（Qlt_bool 反映形，Id-of-bool，同 QltT） *)
+
 (* ============================================================ *)
-(* 库内已有 QltT/QleT'（S02）；本件按同形语句面命名补 QltT'。      *)
+
 
 Definition QltT' (x y : Q) : Set := Id (Qlt_bool x y) true.
+
+(* Local face adapter for the S02 [qeq_le] face shift (proof-face only;
+   the statement faces below stay byte-conserved with the baseline). *)
+Lemma qeq_le_prop : forall x y : Q, x == y -> Qle x y.
+Proof.
+  intros x y H.
+  apply QleT'_to_Qle.
+  apply (qeq_le x y).
+  exact (qeq_imp_qeqT x y H).
+Qed.
+
+(* Local face adapter: this tree's [q_pow_succ] (S03:78) is QeqT-faced;
+   the Qeq-faced form keeps the baseline rewrite chain intact. *)
+Lemma q_pow_succ_eq : forall (a : Q) (n : nat),
+  q_pow a (Datatypes.S n) == a * q_pow a n.
+Proof. intros a n. exact (qeqT_imp_qeq _ _ (q_pow_succ a n)). Qed.
+
+(* Local face adapters for the S11 sign lemmas (QeqT-faced in this tree). *)
+Lemma atan_sign_even_eq : forall k : nat, q_pow (-1) (2 * k) == 1.
+Proof. intro k. exact (qeqT_imp_qeq _ _ (atan_sign_even k)). Qed.
+Lemma atan_sign_odd_eq : forall k : nat, q_pow (-1) (2 * k + 1) == -1.
+Proof. intro k. exact (qeqT_imp_qeq _ _ (atan_sign_odd k)). Qed.
 
 Lemma QltT'_to_Qlt : forall x y : Q, QltT' x y -> Qlt x y.
 Proof. intros x y H. apply (QltT_to_Qlt x y). exact H. Qed.
@@ -2071,31 +2108,31 @@ Proof. intros x y H. exact (Qlt_to_QltT x y H). Qed.
 Lemma qleT'_weaken : forall a b c : Q, Qle a b -> b == c -> QleT' a c.
 Proof.
   intros a b c H Hbc.
-  apply Qle_to_QleT'.
-  apply (Qle_trans a b c H).
-  apply qeq_le.
-  exact Hbc.
+  apply (qleT'_trans a b c).
+  - exact (Qle_to_QleT' a b H).
+  - apply (qeq_le b c).
+    exact (qeq_imp_qeqT b c Hbc).
 Qed.
 
 (* ============================================================ *)
-(* §1 定义（四段式之一：定义）                                    *)
+
 (* ============================================================ *)
 
-(* ---- 项 t_k := (−1)^k/(k+1) ---- *)
+
 Definition l2e_term (k : nat) : Q :=
   q_pow (-1) k / (Z.of_nat (Datatypes.S k) # 1).
 
-(* ---- 部分和 S_n := Σ_{k=0}^{n−1} t_k（n 项） ---- *)
+
 Fixpoint l2e_alt_partial (n : nat) : Q :=
   match n with
   | 0%nat => 0
   | Datatypes.S m => l2e_alt_partial m + l2e_term m
   end.
 
-(* ---- 项模量 m_k := 1/(k+1)（|t_k| 的闭式；对照 atan_mag） ---- *)
+
 Definition l2e_mag (k : nat) : Q := 1 / (Z.of_nat (Datatypes.S k) # 1).
 
-(* ---- 一步差：S_{n+1} − S_n == t_n；两步差 S_{n+2} − S_n == t_n + t_{n+1} ---- *)
+
 Lemma l2e_gap1 : forall n : nat,
   l2e_alt_partial (Datatypes.S n) - l2e_alt_partial n == l2e_term n.
 Proof. intro n. simpl. ring. Qed.
@@ -2106,23 +2143,28 @@ Lemma l2e_gap2 : forall n : nat,
 Proof. intro n. simpl. ring. Qed.
 
 (* ============================================================ *)
-(* §2 模量序结构（四段式之二/之三：恒等 + 单调）                   *)
+
 (* ============================================================ *)
 
 Lemma l2e_den_pos : forall k : nat, Qlt 0 (Z.of_nat (Datatypes.S k) # 1).
 Proof.
   intro k. unfold Qlt. cbn [Qnum Qden].
-  (* Z 层化：乘积归约后 Z.of_nat (S k) 依定义化为 Z.pos (Pos.of_succ_nat *)
-  (* k)，取正性见证 Pos2Z.pos_is_pos                                    *)
+  
+  
   rewrite Z.mul_0_l, Z.mul_1_r.
   change (Z.of_nat (Datatypes.S k)) with (Z.pos (Pos.of_succ_nat k)).
   apply Pos2Z.pos_is_pos.
 Qed.
 
 Lemma l2e_den_neq : forall k : nat, ~ ((Z.of_nat (Datatypes.S k) # 1) == 0).
-Proof. intro k. apply q_neq_of_lt. apply l2e_den_pos. Qed.
+Proof.
+  intro k. intro H.
+  exact (Qlt_not_eq 0 (Z.of_nat (Datatypes.S k) # 1)
+            (l2e_den_pos k)
+            (Qeq_sym (Z.of_nat (Datatypes.S k) # 1) 0 H)).
+Qed.
 
-(* ---- 1/d == /d 桥（Qdiv 展平） ---- *)
+
 Lemma l2e_mag_inv : forall k : nat, l2e_mag k == / (Z.of_nat (Datatypes.S k) # 1).
 Proof. intro k. unfold l2e_mag, Qdiv. apply Qmult_1_l. Qed.
 
@@ -2142,7 +2184,7 @@ Proof.
   apply l2e_mag_pos.
 Qed.
 
-(* ---- 严格递减：m_{k+1} < m_k（倒数反序；对照 atan_mag_decr 证明芯） ---- *)
+
 Lemma l2e_mag_lt : forall k : nat, Qlt (l2e_mag (Datatypes.S k)) (l2e_mag k).
 Proof.
   intro k.
@@ -2153,13 +2195,13 @@ Proof.
   apply (proj1 (Qinv_lt_contravar (Z.of_nat (Datatypes.S k) # 1)
                                   (Z.of_nat (Datatypes.S (Datatypes.S k)) # 1)
                                   (l2e_den_pos k) (l2e_den_pos (Datatypes.S k)))).
-  (* 收束：倒数反序的核=S k < S (S k)，Z 层由 inj_succ 化为后继一步严格序 *)
+  
   unfold Qlt. cbn [Qnum Qden].
   rewrite (Znat.Nat2Z.inj_succ (Datatypes.S k)), !Z.mul_1_r.
   exact (Z.lt_succ_diag_r (Z.of_nat (Datatypes.S k))).
 Qed.
 
-(* ---- 模量差为正：m_k − m_{k+1} > 0 ---- *)
+
 Lemma l2e_pair_diff_pos : forall k : nat,
   Qlt 0 (l2e_mag k - l2e_mag (Datatypes.S k)).
 Proof.
@@ -2168,7 +2210,7 @@ Proof.
   apply l2e_mag_lt.
 Qed.
 
-(* ---- 模量反序（N ≤ M ⟹ m_M ≤ m_N；对照 atan_inv_chain） ---- *)
+
 Lemma l2e_mag_antitone : forall a b : nat, (a <= b)%nat -> Qle (l2e_mag b) (l2e_mag a).
 Proof.
   intros a b Hab.
@@ -2176,20 +2218,20 @@ Proof.
   - subst b. apply Qle_refl.
   - assert (Hlt : (a < b)%nat) by lia.
     apply (Qle_trans _ (/ (Z.of_nat (Datatypes.S b) # 1)) _).
-    + apply qeq_le. apply (l2e_mag_inv b).
+    + apply qeq_le_prop. apply (l2e_mag_inv b).
     + apply Qlt_le_weak.
       setoid_replace (l2e_mag a) with (/ (Z.of_nat (Datatypes.S a) # 1))
         by (apply (l2e_mag_inv a)).
       apply (proj1 (Qinv_lt_contravar (Z.of_nat (Datatypes.S a) # 1)
                                       (Z.of_nat (Datatypes.S b) # 1)
                                       (l2e_den_pos a) (l2e_den_pos b))).
-      (* 收束：a < b 经后继单调（Z.succ_lt_mono）平移到 Z 层分母序 *)
+      
       unfold Qlt. cbn [Qnum Qden]. rewrite !Znat.Nat2Z.inj_succ, !Z.mul_1_r.
       exact (proj1 (Z.succ_lt_mono (Z.of_nat a) (Z.of_nat b))
                    (proj1 (Znat.Nat2Z.inj_lt a b) Hlt)).
 Qed.
 
-(* ---- 单调：m_{k+1} ≤ m_k（对照 atan_mag_decr） ---- *)
+
 Lemma l2e_mag_decr : forall k : nat, Qle (l2e_mag (Datatypes.S k)) (l2e_mag k).
 Proof. intro k. apply l2e_mag_antitone. lia. Qed.
 
@@ -2201,16 +2243,18 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 项恒等（|t_k|==m_k；成对项 |t_k+t_{k+1}|==m_k−m_{k+1}）      *)
+
 (* ============================================================ *)
 
-(* ---- |t_k| == m_k（对照 arctan_term_abs） ---- *)
+
 Lemma l2e_term_abs : forall k : nat, Qabs (l2e_term k) == l2e_mag k.
 Proof.
   intro k.
   unfold l2e_term, Qdiv.
   setoid_rewrite Qabs_Qmult.
-  setoid_rewrite sc_abs_sign.
+  assert (Hs : Qabs (q_pow (-1) k) == 1)
+    by exact (qeqT_imp_qeq _ _ (sc_abs_sign k)).
+  setoid_rewrite Hs.
   setoid_rewrite Qabs_Qinv.
   assert (Hd : Qabs (Z.of_nat (Datatypes.S k) # 1) ==
                (Z.of_nat (Datatypes.S k) # 1)).
@@ -2220,18 +2264,18 @@ Proof.
   ring.
 Qed.
 
-(* ---- 成对项代数分解（对照 atan_pair_factor） ---- *)
+
 Lemma l2e_pair_factor : forall k : nat,
   l2e_term k + l2e_term (Datatypes.S k) ==
   q_pow (-1) k * (l2e_mag k - l2e_mag (Datatypes.S k)).
 Proof.
   intro k.
   unfold l2e_term, l2e_mag, Qdiv.
-  rewrite (q_pow_succ (-1) k).
+  rewrite (q_pow_succ_eq (-1) k).
   ring.
 Qed.
 
-(* ---- 成对项界：|t_k + t_{k+1}| == m_k − m_{k+1}（对照 atan_pair_abs） ---- *)
+
 Lemma l2e_pair_abs : forall k : nat,
   Qabs (l2e_term k + l2e_term (Datatypes.S k)) ==
   l2e_mag k - l2e_mag (Datatypes.S k).
@@ -2242,7 +2286,9 @@ Proof.
                    (q_pow (-1) k * (l2e_mag k - l2e_mag (Datatypes.S k)))).
     apply l2e_pair_factor.
   - setoid_rewrite Qabs_Qmult.
-    setoid_rewrite sc_abs_sign.
+    assert (Hs : Qabs (q_pow (-1) k) == 1)
+      by exact (qeqT_imp_qeq _ _ (sc_abs_sign k)).
+    setoid_rewrite Hs.
     assert (Hd : Qabs (l2e_mag k - l2e_mag (Datatypes.S k)) ==
                  l2e_mag k - l2e_mag (Datatypes.S k)).
     { apply Qabs_pos.
@@ -2253,13 +2299,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 奇偶双边夹逼（对照 atan_sign_even/odd）                     *)
-(*   两翼：偶列不减（l2e_even_mono）、奇列不增（l2e_odd_mono）；   *)
-(*   夹口：任一偶部分和 ≤ 任一奇部分和（l2e_even_le_odd），        *)
-(*   隙宽显式：S_{2m+1} − S_{2m} == 1/(2m+1)（l2e_parity_gap）。   *)
+
+
+
+
 (* ============================================================ *)
 
-(* ---- 界步：S_{2j} ≤ S_{2j+1}（差 == t_{2j} == m_{2j} > 0） ---- *)
+
 Lemma l2e_boundary : forall j : nat, Qle (l2e_alt_partial (2 * j)) (l2e_alt_partial (2 * j + 1)).
 Proof.
   intro j.
@@ -2269,9 +2315,9 @@ Proof.
   { rewrite (l2e_gap1 (2 * j)).
     apply (Qle_trans _ (l2e_mag (2 * j)) _).
     - apply (Qlt_le_weak 0 (l2e_mag (2 * j))). apply l2e_mag_pos.
-    - apply qeq_le.
+    - apply qeq_le_prop.
       unfold l2e_term.
-      rewrite (atan_sign_even j).
+      rewrite (atan_sign_even_eq j).
       unfold l2e_mag, Qdiv.
       ring. }
   apply (proj2 (Qle_minus_iff (l2e_alt_partial (2 * j))
@@ -2279,7 +2325,7 @@ Proof.
   exact Hpos.
 Qed.
 
-(* ---- 反向界步：S_{2j} ≤ S_{2j−1}（j=0 时 nat 截断为平凡） ---- *)
+
 Lemma l2e_boundary_rev : forall j : nat,
   Qle (l2e_alt_partial (2 * j)) (l2e_alt_partial (2 * j - 1)).
 Proof.
@@ -2297,7 +2343,7 @@ Proof.
         - pose proof (l2e_gap1 (2 * j' + 1)) as Hg.
           rewrite <- Hg. ring.
         - unfold l2e_term.
-          rewrite (atan_sign_odd j').
+          rewrite (atan_sign_odd_eq j').
           unfold l2e_mag, Qdiv.
           ring. }
       rewrite Hd. apply l2e_mag_nonneg. }
@@ -2306,16 +2352,16 @@ Proof.
     exact Hpos.
 Qed.
 
-(* ---- 偶步：S_{2j} ≤ S_{2j+2}（差 == 成对项 == m_{2j}−m_{2j+1} ≥ 0） ---- *)
-(* ---- 偶对恒等（纯代数）：t_{2j}+t_{2j+1} == m_{2j}−m_{2j+1} ---- *)
+
+
 Lemma l2e_even_pair_factor : forall j : nat,
   l2e_mag (2 * j) - l2e_mag (Datatypes.S (2 * j)) ==
   l2e_term (2 * j) + l2e_term (Datatypes.S (2 * j)).
 Proof.
   intro j.
   unfold l2e_term, l2e_mag, Qdiv.
-  rewrite (q_pow_succ (-1) (2 * j)).
-  rewrite (atan_sign_even j).
+  rewrite (q_pow_succ_eq (-1) (2 * j)).
+  rewrite (atan_sign_even_eq j).
   ring.
 Qed.
 
@@ -2329,13 +2375,13 @@ Proof.
   { rewrite (l2e_gap2 (2 * j)).
     apply (Qle_trans _ (l2e_mag (2 * j) - l2e_mag (Datatypes.S (2 * j))) _).
     - apply l2e_mag_decr_pos_step.
-    - apply qeq_le. apply l2e_even_pair_factor. }
+    - apply qeq_le_prop. apply l2e_even_pair_factor. }
   apply (proj2 (Qle_minus_iff (l2e_alt_partial (2 * j))
                               (l2e_alt_partial (Datatypes.S (Datatypes.S (2 * j)))))).
   exact Hpos.
 Qed.
 
-(* ---- 奇步：S_{2j+3} ≤ S_{2j+1}（差反向：−成对项 == m_{2j+1}−m_{2j+2} ≥ 0） ---- *)
+
 Lemma l2e_odd_step : forall j : nat, Qle (l2e_alt_partial (2 * j + 3)) (l2e_alt_partial (2 * j + 1)).
 Proof.
   intro j.
@@ -2350,8 +2396,8 @@ Proof.
       assert (Hpf : l2e_term (2 * j + 1) + l2e_term (Datatypes.S (2 * j + 1)) ==
                     - (l2e_mag (2 * j + 1) - l2e_mag (Datatypes.S (2 * j + 1)))).
       { unfold l2e_term, l2e_mag, Qdiv.
-        rewrite (q_pow_succ (-1) (2 * j + 1)).
-        rewrite (atan_sign_odd j).
+        rewrite (q_pow_succ_eq (-1) (2 * j + 1)).
+        rewrite (atan_sign_odd_eq j).
         ring. }
       apply (Qeq_trans _ (- (l2e_term (2 * j + 1) + l2e_term (Datatypes.S (2 * j + 1)))) _).
       - rewrite <- (l2e_gap2 (2 * j + 1)). ring.
@@ -2363,7 +2409,7 @@ Proof.
   exact Hpos.
 Qed.
 
-(* ---- 偶列单调（沿 d 不减） ---- *)
+
 Lemma l2e_even_mono : forall d j : nat,
   Qle (l2e_alt_partial (2 * j)) (l2e_alt_partial (2 * (j + d))).
 Proof.
@@ -2375,7 +2421,7 @@ Proof.
     + exact (l2e_even_step (j + d)).
 Qed.
 
-(* ---- 奇列单调（沿 d 不增） ---- *)
+
 Lemma l2e_odd_mono : forall d k : nat,
   Qle (l2e_alt_partial (2 * (k + d) + 1)) (l2e_alt_partial (2 * k + 1)).
 Proof.
@@ -2387,25 +2433,25 @@ Proof.
     + exact IH.
 Qed.
 
-(* ---- 夹逼核心：任一偶部分和 ≤ 任一奇部分和 ---- *)
+
 Lemma l2e_even_le_odd : forall j k : nat,
   Qle (l2e_alt_partial (2 * j)) (l2e_alt_partial (2 * k + 1)).
 Proof.
   intros j k.
   destruct (le_lt_dec j k) as [Hjk | Hkj].
-  - (* j ≤ k：S_{2j} ≤_{偶列} S_{2k} ≤_{界步} S_{2k+1} *)
+  - 
     replace (2 * k + 1)%nat with (2 * (j + (k - j)) + 1)%nat by lia.
     apply (Qle_trans _ (l2e_alt_partial (2 * (j + (k - j)))) _).
     + exact (l2e_even_mono (k - j) j).
     + exact (l2e_boundary (j + (k - j))).
-  - (* k < j：S_{2j} ≤_{反向界步} S_{2j−1} ≤_{奇列} S_{2k+1} *)
+  - 
     apply (Qle_trans _ (l2e_alt_partial (2 * j - 1)) _).
     + exact (l2e_boundary_rev j).
     + replace (2 * j - 1)%nat with (2 * (k + (j - k - 1)) + 1)%nat by lia.
       exact (l2e_odd_mono (j - k - 1) k).
 Qed.
 
-(* ---- 隙宽显式：S_{2m+1} − S_{2m} == 1/(2m+1) ---- *)
+
 Lemma l2e_parity_gap : forall m : nat,
   l2e_alt_partial (2 * m + 1) - l2e_alt_partial (2 * m) == l2e_mag (2 * m).
 Proof.
@@ -2414,14 +2460,14 @@ Proof.
   rewrite H1.
   rewrite (l2e_gap1 (2 * m)).
   unfold l2e_term.
-  rewrite (atan_sign_even m).
+  rewrite (atan_sign_even_eq m).
   unfold l2e_mag, Qdiv.
   ring.
 Qed.
 
 (* ============================================================ *)
-(* §5 尾界（四段式之四：Leibniz 余项；对照 atan_tail_bound）       *)
-(*   m ≤ n ⟹ |S_n − S_m| ≤ m_m == 1/(m+1)（显式公式）            *)
+
+
 (* ============================================================ *)
 
 Lemma l2e_tail_bound : forall m n : nat, (m <= n)%nat ->
@@ -2432,11 +2478,11 @@ Proof.
   { induction d as [d IH] using lt_wf_ind.
     intros m n Hmn Hd.
     destruct (Nat.leb (Datatypes.S (Datatypes.S m)) n) eqn:E2.
-    - (* m + 2 ≤ n：三角拆分 + 成对项 + 归纳（下界 m+2） *)
+    - 
       apply Nat.leb_le in E2.
       apply (Qle_trans _ (Qabs ((l2e_alt_partial n - l2e_alt_partial (Datatypes.S (Datatypes.S m))) +
                                 (l2e_alt_partial (Datatypes.S (Datatypes.S m)) - l2e_alt_partial m))) _).
-      + apply qeq_le.
+      + apply qeq_le_prop.
         apply (Qabs_wd (l2e_alt_partial n - l2e_alt_partial m)
                        ((l2e_alt_partial n - l2e_alt_partial (Datatypes.S (Datatypes.S m))) +
                         (l2e_alt_partial (Datatypes.S (Datatypes.S m)) - l2e_alt_partial m))).
@@ -2447,40 +2493,40 @@ Proof.
         * apply (Qle_trans _ (l2e_mag (Datatypes.S (Datatypes.S m)) +
                               (l2e_mag m - l2e_mag (Datatypes.S m))) _).
           -- apply Qplus_le_compat.
-             ++ (* |S_n − S_{m+2}| ≤ m_{m+2}（IH，下界 m+2） *)
+             ++ 
                 apply (IH (n - Datatypes.S (Datatypes.S m))%nat).
                 ** lia.
                 ** lia.
                 ** reflexivity.
-             ++ (* |S_{m+2} − S_m| == |t_m + t_{m+1}| == m_m − m_{m+1} *)
-                apply qeq_le.
+             ++ (* |S_{m+2} - S_m| == |t_m + t_{m+1}| == m_m - m_{m+1} *)
+                apply qeq_le_prop.
                 apply (Qeq_trans _ (Qabs (l2e_term m + l2e_term (Datatypes.S m))) _).
                 ** apply (Qabs_wd (l2e_alt_partial (Datatypes.S (Datatypes.S m)) -
                                    l2e_alt_partial m)
                                   (l2e_term m + l2e_term (Datatypes.S m))).
                    exact (l2e_gap2 m).
                 ** apply l2e_pair_abs.
-          -- (* m_{m+2} ≤ m_{m+1} ⟹ 和 ≤ m_{m+1} + (m_m − m_{m+1}) == m_m *)
+          -- 
              apply (Qle_trans _ (l2e_mag (Datatypes.S m) +
                                  (l2e_mag m - l2e_mag (Datatypes.S m))) _).
              ++ apply Qplus_le_compat.
                 ** apply l2e_mag_decr.
                 ** apply Qle_refl.
-             ++ apply qeq_le. ring.
-    - (* n ≤ S m：n = m 或 n = S m *)
+             ++ apply qeq_le_prop. ring.
+    - 
       apply Nat.leb_gt in E2.
       destruct (Nat.eq_dec m n) as [Heq | Hne].
-      + (* n = m：差 0 ≤ m_m *)
+      + 
         subst n.
         apply (Qle_trans _ 0 _).
-        * apply qeq_le.
+        * apply qeq_le_prop.
           apply (Qabs_wd (l2e_alt_partial m - l2e_alt_partial m) 0).
           ring.
         * apply l2e_mag_nonneg.
-      + (* n = S m：差 == |t_m| == m_m *)
+      + 
         assert (Hn : n = Datatypes.S m) by lia.
         subst n.
-        apply qeq_le.
+        apply qeq_le_prop.
         apply (Qeq_trans _ (Qabs (l2e_term m)) _).
         * apply (Qabs_wd (l2e_alt_partial (Datatypes.S m) - l2e_alt_partial m) (l2e_term m)).
           exact (l2e_gap1 m).
@@ -2491,7 +2537,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §6 出口二（QleT' 化）：l2e_alt_two_sided                       *)
+
 (* ============================================================ *)
 
 Theorem l2e_alt_two_sided : forall m n : nat, (m <= n)%nat ->
@@ -2505,9 +2551,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §7 出口三：显式模量 N := S(ceil(1/eps))（Qceiling）+ sigT 柯西件 *)
-(*   （对照 arctan_partial_cauchy；见证 N 由 Qround 的            *)
-(*   Qceiling 显式给出，可抽取）                                  *)
+
+
+
 (* ============================================================ *)
 
 Definition l2e_modulus (eps : Q) : nat :=
@@ -2543,7 +2589,7 @@ Proof.
   assert (Hd1 : Qlt 0 (Z.of_nat (l2e_modulus eps) # 1)).
   { unfold Qlt. cbn [Qnum Qden]. rewrite Z.mul_0_l, Z.mul_1_r.
     assert (Hge : (1 <= Z.of_nat (l2e_modulus eps))%Z).
-    { (* 模量=S(Z.to_nat _)：非负性（Nat2Z.is_nonneg）经后继单调前向给出 1<=_ *)
+    { 
       unfold l2e_modulus. rewrite Znat.Nat2Z.inj_succ.
       exact (proj1 (Z.succ_le_mono 0 (Z.of_nat (Z.to_nat (Qceiling (Qinv eps)))))
                    (Znat.Nat2Z.is_nonneg (Z.to_nat (Qceiling (Qinv eps))))). }
@@ -2569,7 +2615,7 @@ Proof.
     + exact Hmul.
 Qed.
 
-(* ---- 出口三：sigT 柯西模量（N 显式：ceil(1/eps)+1，可抽取） ---- *)
+
 Theorem l2e_cauchy_modulus : forall eps : Q, QltT' 0 eps ->
   sigT (fun N : nat => forall m n : nat, NatLe N m -> NatLe N n ->
     QltT' (Qabs (l2e_alt_partial n - l2e_alt_partial m)) eps).
@@ -2580,7 +2626,7 @@ Proof.
   intros m n HNm HNn.
   apply Qlt_to_QltT'.
   destruct (Nat.leb m n) eqn:E.
-  - (* m ≤ n：|S_n − S_m| ≤ m_m ≤ m_N < eps *)
+  - (* m <= n: |S_n - S_m| <= m_m <= m_N < eps *)
     apply Nat.leb_le in E.
     apply (Qle_lt_trans _ (l2e_mag (l2e_modulus eps)) _).
     + apply (Qle_trans _ (l2e_mag m) _).
@@ -2588,7 +2634,7 @@ Proof.
       * apply l2e_mag_antitone.
         apply NatLe_drop in HNm. exact HNm.
     + exact (l2e_modulus_bound eps Hlt).
-  - (* n < m：Qabs_Qminus 对折后同链（用 n） *)
+  - 
     apply Nat.leb_gt in E.
     apply (Qle_lt_trans _ (l2e_mag (l2e_modulus eps)) _).
     + apply (Qle_trans _ (l2e_mag n) _).
@@ -2599,7 +2645,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §8 审计注记（文末 Print Assumptions 追印）                     *)
+
 (* ============================================================ *)
 
 Print Assumptions l2e_alt_two_sided.
@@ -2607,34 +2653,37 @@ Print Assumptions l2e_cauchy_modulus.
 Print Assumptions l2e_parity_gap.
 Print Assumptions l2e_even_le_odd.
 
-(* ============================ §3 C1 LogZWall 第四面墙定理化 ============================ *)
+
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import Lia.
 From Stdlib Require Import Lqa.
-From Stdlib Require Import List.
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import UpRealLeB.
 Require Import UpReqGeomD.
 Require Import UpReqLpoEquiv.
 
 Local Open Scope Q_scope.
 
+(* Local face adapter: [q_abs_congr] is QeqT-faced in this tree
+   (UpReqLpoEquiv); the Qeq-faced form serves the baseline chains. *)
+Lemma q_abs_congr_eq : forall a b : Q, a == b -> Qabs a == Qabs b.
+Proof. intros a b H. exact (qeqT_imp_qeq _ _ (q_abs_congr a b H)). Qed.
+
+(* Local face adapters for the S02 projection lemmas (QeqT-faced in this
+   tree, S02:1436-1456); the Qeq-faced forms serve the baseline rewrites. *)
+Lemma real_plus_proj_eq : forall (x y : Real) (k : nat),
+  projT1 (real_plus x y) k == projT1 x k + projT1 y k.
+Proof. intros x y k. exact (qeqT_imp_qeq _ _ (real_plus_proj x y k)). Qed.
+Lemma real_mult_proj_eq : forall (x y : Real) (k : nat),
+  projT1 (real_mult x y) k == projT1 x k * projT1 y k.
+Proof. intros x y k. exact (qeqT_imp_qeq _ _ (real_mult_proj x y k)). Qed.
+Lemma real_opp_proj_eq : forall (x : Real) (k : nat),
+  projT1 (real_opp x) k == - projT1 x k.
+Proof. intros x k. exact (qeqT_imp_qeq _ _ (real_opp_proj x k)). Qed.
+Lemma real_const_proj_eq : forall (c : Q) (k : nat),
+  projT1 (real_const c) k == c.
+Proof. intros c k. exact (qeqT_imp_qeq _ _ (real_const_proj c k)). Qed.
+
 (* ============================================================ *)
-(* Part 1：Q 层小桥（Qlt_alt 破形 + 位移 helper + Qabs 界）          *)
+
 (* ============================================================ *)
 
 Lemma lgz_q_pos_half : Qlt 0 (1#2).
@@ -2655,7 +2704,7 @@ Proof.
 Qed.
 
 
-(* 位移三件与 Qabs 界拆分（lra 闭合；非线性单项式按原子抽象） *)
+
 Lemma lgz_q_lt_add_l : forall a b c : Q, a + b < c -> a < c - b.
 Proof.
   intros a b c H.
@@ -2680,7 +2729,7 @@ Proof.
   lra.
 Qed.
 
-(* Qabs 界拆分：0 < b ∧ |a| < b ⟹ a < b（上界）/ −b < a（下界） *)
+
 Lemma lgz_q_abs_lt_bounds_ub : forall a b : Q,
   0 < b -> Qabs a < b -> a < b.
 Proof.
@@ -2703,13 +2752,23 @@ Proof.
     lra.
 Qed.
 
-(* Qeq 位移四件：Qlt/Qabs 位换形（q_eq_le/q_abs_congr 桥）——
-   Qeq 集合重写只在 Qeq-目标内可用（AA22 先例），Qlt/Id 位经此四件迁移 *)
+(* QeqT transport of the strict order (used to re-anchor projection faces) *)
+Lemma lgz_qltT_eq_compat_r : forall x y z : Q, QeqT y z -> QltT x y -> QltT x z.
+Proof.
+  intros x y z Hyz Hxy.
+  apply Qlt_to_QltT.
+  apply (Qlt_le_trans x y z).
+  - exact (QltT_to_Qlt _ _ Hxy).
+  - apply QleT'_to_Qle. apply q_eq_le. exact (qeqT_imp_qeq _ _ Hyz).
+Defined.
+
+
 Lemma lgz_qlt_shift : forall u u' w : Q, u == u' -> Qlt u w -> Qlt u' w.
 Proof.
   intros u u' w Huu H.
   apply (Qle_lt_trans u' u w).
-  - apply q_eq_le.
+  - apply QleT'_to_Qle.
+    apply q_eq_le.
     apply Qeq_sym.
     exact Huu.
   - exact H.
@@ -2720,7 +2779,8 @@ Proof.
   intros w u u' Huu H.
   apply (Qlt_le_trans w u u').
   - exact H.
-  - apply q_eq_le.
+  - apply QleT'_to_Qle.
+    apply q_eq_le.
     exact Huu.
 Qed.
 
@@ -2729,8 +2789,9 @@ Lemma lgz_qlt_abs_shift : forall a a' w : Q,
 Proof.
   intros a a' w Haa H.
   apply (Qle_lt_trans (Qabs a') (Qabs a) w).
-  - apply q_eq_le.
-    apply q_abs_congr.
+  - apply QleT'_to_Qle.
+    apply q_eq_le.
+    apply q_abs_congr_eq.
     apply Qeq_sym.
     exact Haa.
   - exact H.
@@ -2742,12 +2803,13 @@ Proof.
   intros w u u' Huu H.
   apply (Qlt_le_trans w (Qabs u) (Qabs u')).
   - exact H.
-  - apply q_eq_le.
-    apply q_abs_congr.
+  - apply QleT'_to_Qle.
+    apply q_eq_le.
+    apply q_abs_congr_eq.
     exact Huu.
 Qed.
 
-(* 解码闭合（lt 支）：ε>0 ∧ ε < 1−a ∧ |a−(1−b)| < ε/2 ⟹ ε/2 < b *)
+
 Lemma lgz_q_decode_lt : forall eps a b : Q,
   0 < eps -> Qlt eps (1 - a) ->
   Qlt (Qabs (a - (1 - b))) (eps * (1#2)) ->
@@ -2761,7 +2823,7 @@ Proof.
     lra.
 Qed.
 
-(* 解码闭合（eq 支）：|a−(1−b)| < δ/2 ∧ |a−1| < δ/2 ⟹ |0−b| < δ *)
+
 Lemma lgz_q_decode_eq : forall del a b : Q,
   Qlt (Qabs (a - (1 - b))) (del * (1#2)) ->
   Qlt (Qabs (a - 1)) (del * (1#2)) ->
@@ -2776,19 +2838,20 @@ Proof.
     + assert (H1' : Qlt (Qabs ((1 - b) + (- a))) (del * (1#2))).
       { apply (Qle_lt_trans (Qabs ((1 - b) + (- a)))
                  (Qabs (a - (1 - b))) (del * (1#2))).
-        - apply q_eq_le.
+        - apply QleT'_to_Qle.
+          apply q_eq_le.
           rewrite <- (Qabs_opp (a - (1 - b))).
-          apply q_abs_congr.
+          apply q_abs_congr_eq.
           ring.
         - exact H1. }
       lra.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：Real 层小桥 + 半量机 lgz_half                             *)
+
 (* ============================================================ *)
 
-(* le + lt 拼接（geod_b_le_lt_trans 同体） *)
+
 Lemma lgz_le_lt_trans : forall x y z : Real,
   real_le x y -> real_lt y z -> real_lt x z.
 Proof.
@@ -2798,7 +2861,7 @@ Proof.
   - exact (real_eq_lt_lt x y z Heq Hlt).
 Qed.
 
-(* 半量：inv2 := 1/(1+1)（正性证书内嵌） *)
+
 Definition lgz_half : Real :=
   real_inv_pos (real_plus real_one real_one)
     (real_plus_positive real_one real_one real_lt_zero_one real_lt_zero_one).
@@ -2809,7 +2872,7 @@ Proof.
   exact (real_inv_pos_correct (real_plus real_one real_one)           (real_plus_positive real_one real_one real_lt_zero_one real_lt_zero_one)).
 Qed.
 
-(* half < 1：隙 3/8 *)
+
 Lemma lgz_half_lt_one : real_lt lgz_half real_one.
 Proof.
   exists (3#8). split.
@@ -2822,7 +2885,7 @@ Proof.
     apply QltT_to_Qlt in HNb.
     assert (Hpj : projT1 (real_mult (real_plus real_one real_one) lgz_half) m
                   == (1 + 1) * projT1 lgz_half m).
-    { rewrite (real_mult_proj (real_plus real_one real_one) lgz_half m).
+    { rewrite (real_mult_proj_eq (real_plus real_one real_one) lgz_half m).
       reflexivity. }
     rewrite Hpj in HNb.
     assert (Hone : projT1 real_one m == 1) by reflexivity.
@@ -2853,7 +2916,7 @@ Proof.
       exact Hg.
 Qed.
 
-(* half 投影的一致 5/8 上界（事件形，供反向解码） *)
+
 Lemma lgz_half_eventual_ub :
   sigT (fun N : nat => forall m : nat, NatLe N m ->
     Qlt (projT1 lgz_half m) (5#8)).
@@ -2864,7 +2927,7 @@ Proof.
   apply QltT_to_Qlt in Hb.
   assert (Hpj : projT1 (real_mult (real_plus real_one real_one) lgz_half) m
                 == (1 + 1) * projT1 lgz_half m).
-  { rewrite (real_mult_proj (real_plus real_one real_one) lgz_half m).
+  { rewrite (real_mult_proj_eq (real_plus real_one real_one) lgz_half m).
     reflexivity. }
   rewrite Hpj in Hb.
   assert (Hone : projT1 real_one m == 1) by reflexivity.
@@ -2885,7 +2948,7 @@ Proof.
   exact H1b.
 Qed.
 
-(* ε/2 < ε（严格，ε>0） *)
+
 Lemma lgz_half_lt_eps : forall eps : Real,
   real_lt real_zero eps -> real_lt (real_mult eps lgz_half) eps.
 Proof.
@@ -2895,7 +2958,7 @@ Proof.
   - exact (real_mult_one eps).
 Qed.
 
-(* (1 + ε/2) < (1 + ε) *)
+(* (1 + eps/2) < (1 + eps) *)
 Lemma lgz_one_half_lt_one : forall eps : Real,
   real_lt real_zero eps ->
   real_lt (real_plus real_one (real_mult eps lgz_half)) (real_plus real_one eps).
@@ -2911,7 +2974,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 3：具体墙语句面（Z ≤ 1 精确判定形）                          *)
+
 (* ============================================================ *)
 
 Definition lgz_LogZWall : Set :=
@@ -2924,28 +2987,26 @@ Definition lgz_LogZWall : Set :=
   real_le (real_interp_Z n p r eta Hp Hr) real_one.
 
 (* ============================================================ *)
-(* Part 4：泛型槽段（AA22 GibbMechanism 范式）——主件                 *)
+
 (* ============================================================ *)
 
 Section LogZMechanism.
 
 Variable ZWf : Real -> Real.
 
-(* 槽：载体编码——任意 x 的 1−x² 形可编码进 ZWf 值域。
-   注：族内逐点正（配分语义位）在 Z-形正向中不被使用（log 形接口才需要），
-   故不入段（段封闭会丢弃未使用槽），如实移除。 *)
+
 Hypothesis lgmech_carr : forall x : Real,
   sigT (fun xi : Real =>
     real_eq (ZWf xi) (real_plus real_one (real_opp (real_mult x x)))).
 
-(* 泛型墙 plain-le 形 ⟹ SqWall（解码双侧透明） *)
+
 Theorem lgmech_wall_zle :
   (forall x : Real, real_le (ZWf x) real_one) -> SqWall.
 Proof.
   intros Hwall x.
   destruct (lgmech_carr x) as [xi Heq].
   destruct (Hwall xi) as [Hlt | Heq1].
-  - (* 左支：ZWf ξ < 1 带隙 ε ⟹ x·x 有隙（δ := ε/2） *)
+  - 
     apply inl.
     destruct Hlt as [eps [Heps [N HN]]].
     assert (Hq2 : QltT 0 (eps * (1#2))).
@@ -2968,7 +3029,7 @@ Proof.
         pose proof (NatLe_drop _ _ Hn) as Hdn.
         lia. }
       assert (Hone : projT1 real_one n == 1) by reflexivity.
-      (* H1 换形：eps < 1 − a（Qeq 位移桥） *)
+      
       assert (H1 : Qlt eps (1 - projT1 (ZWf xi) n)).
       { pose proof (HN n Hmn) as HNn.
         pose proof (QltT_to_Qlt eps
@@ -2978,7 +3039,7 @@ Proof.
         - rewrite Hone.
           ring.
         - exact HNn'. }
-      (* H2 换形：|a − (1−b)| < ε/2（Qeq 位移桥） *)
+      
       assert (H2 : Qlt (Qabs (projT1 (ZWf xi) n
                                 - (1 - projT1 x n * projT1 x n)))
                        (eps * (1#2))).
@@ -2996,9 +3057,9 @@ Proof.
                  (projT1 (ZWf xi) n
                     - (1 - projT1 x n * projT1 x n))
                  (eps * (1#2))).
-        - rewrite (real_plus_proj real_one (real_opp (real_mult x x)) n).
-          rewrite (real_opp_proj (real_mult x x) n).
-          rewrite (real_mult_proj x x n).
+        - rewrite (real_plus_proj_eq real_one (real_opp (real_mult x x)) n).
+          rewrite (real_opp_proj_eq (real_mult x x) n).
+          rewrite (real_mult_proj_eq x x n).
           rewrite Hone.
           ring.
         - exact HN2n'. }
@@ -3006,17 +3067,17 @@ Proof.
       assert (Hfin : Qlt (eps * (1#2)) (projT1 x n * projT1 x n))
         by (apply (lgz_q_decode_lt eps (projT1 (ZWf xi) n)
                      (projT1 x n * projT1 x n) HepsQ H1 H2)).
-      (* 终局迁移：目标位 projT1 (real_mult x x) n − projT1 real_zero n *)
+      
       apply Qlt_to_QltT.
       apply (lgz_qlt_shift2_r (eps * (1#2))
                (projT1 x n * projT1 x n)
                (projT1 (real_mult x x) n - projT1 real_zero n)).
-      * rewrite (real_mult_proj x x n).
+      * rewrite (real_mult_proj_eq x x n).
         assert (Hz0 : projT1 real_zero n == 0) by reflexivity.
         rewrite Hz0.
         ring.
       * exact Hfin.
-  - (* 右支：ZWf ξ == 1 ⟹ x·x 逐点归零（容差半分 + 三角不等式） *)
+  - 
     apply inr.
     intros del Hdel.
     assert (Hq2 : QltT 0 (del * (1#2))).
@@ -3038,7 +3099,7 @@ Proof.
       pose proof (NatLe_drop _ _ Hn) as Hdn.
       lia. }
     assert (Hone : projT1 real_one n == 1) by reflexivity.
-    (* H1r 换形：|a − (1−b)| < δ/2 *)
+    
     assert (H1r : Qlt (Qabs (projT1 (ZWf xi) n
                                 - (1 - projT1 x n * projT1 x n)))
                        (del * (1#2))).
@@ -3056,13 +3117,13 @@ Proof.
                (projT1 (ZWf xi) n
                   - (1 - projT1 x n * projT1 x n))
                (del * (1#2))).
-      - rewrite (real_plus_proj real_one (real_opp (real_mult x x)) n).
-        rewrite (real_opp_proj (real_mult x x) n).
-        rewrite (real_mult_proj x x n).
+      - rewrite (real_plus_proj_eq real_one (real_opp (real_mult x x)) n).
+        rewrite (real_opp_proj_eq (real_mult x x) n).
+        rewrite (real_mult_proj_eq x x n).
         rewrite Hone.
         ring.
       - exact HN1n'. }
-    (* H2r 换形：|a − 1| < δ/2 *)
+    
     assert (H2r : Qlt (Qabs (projT1 (ZWf xi) n - 1)) (del * (1#2))).
     { pose proof (HN2 n Hmn2) as HN2n.
       pose proof (QltT_to_Qlt
@@ -3075,11 +3136,11 @@ Proof.
       - rewrite Hone.
         ring.
       - exact HN2n'. }
-    (* 终局迁移 *)
+    
     apply Qlt_to_QltT.
     apply (lgz_qlt_abs_shift (0 - projT1 x n * projT1 x n)
              (projT1 real_zero n - projT1 (real_mult x x) n) del).
-    * rewrite (real_mult_proj x x n).
+    * rewrite (real_mult_proj_eq x x n).
       assert (Hz0 : projT1 real_zero n == 0) by reflexivity.
       rewrite Hz0.
       ring.
@@ -3087,7 +3148,7 @@ Proof.
                (projT1 x n * projT1 x n) H1r H2r).
 Qed.
 
-(* 主件：泛型墙 plain-le 形 ⟹ 受限 LPO（lpn_forward 升维） *)
+
 Theorem lgz_log_z_wall_lpo :
   (forall x : Real, real_le (ZWf x) real_one) -> rLPO.
 Proof.
@@ -3098,10 +3159,10 @@ Qed.
 End LogZMechanism.
 
 (* ============================================================ *)
-(* Part 5：对角双参数位（具体内容位）——r := p ⟹ Z == 1 与左支灭绝         *)
+
 (* ============================================================ *)
 
-(* 逐点幂拆：p^{1−η}·p^η == p（exp 加法性 + exp-wd + 分布律环链） *)
+
 Lemma lgz_pow_split : forall (y : Real) (Hy : real_lt real_zero y) (eta : Real),
   real_eq (real_mult (real_pow_pos y (real_plus real_one (real_opp eta)) Hy)
                      (real_pow_pos y eta Hy))
@@ -3171,12 +3232,13 @@ Proof.
          apply real_eq_of_zero_diff.
          intro k.
          simpl.
+         apply qeq_imp_qeqT.
          ring.
     -- exact (real_mult_one (cw_log y Hy)).
   * exact (cw_log_exp_right y Hy).
 Qed.
 
-(* 对角单位槽：r := p ⟹ Z == 1（AA22 gwe_diag_zero 的 LogZ 对偶形） *)
+
 Lemma lgz_diag_one : forall (n : nat) (p : nat -> Real) (eta : Real)
     (Hp : forall i : nat, real_lt real_zero (p i))
     (Hnp : real_eq (real_list_sum nat p (List.seq 0 n)) real_one),
@@ -3198,7 +3260,7 @@ Proof.
   - exact Hnp.
 Qed.
 
-(* 对角左支灭绝：r := p 时 real_lt Z 1 驳斥（AA22 gwe_diag_no_gap 对偶形） *)
+
 Lemma lgz_diag_no_gap : forall (n : nat) (p : nat -> Real) (eta : Real)
     (Hp : forall i : nat, real_lt real_zero (p i))
     (Hnp : real_eq (real_list_sum nat p (List.seq 0 n)) real_one),
@@ -3210,10 +3272,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 6：弱严格上界 + 具体反向（rLPO ⟹ 墙）                        *)
+
 (* ============================================================ *)
 
-(* 弱严格上界：∀eps>0, Z < 1+eps（real_interp_Z_le_one_eps 的 Or 两支各通） *)
+
 Lemma lgz_zle_weak_lt :
   forall (n : nat) (p r : nat -> Real) (eta : Real)
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -3242,7 +3304,7 @@ Proof.
              (real_plus real_one eps) (RealSetoid.real_eq_le _ _ Heq) Hstep).
 Qed.
 
-(* 具体反向：受限 LPO ⟹ LogZ 墙（Z ≤ 1 精确判定形） *)
+
 Theorem lgz_lpo_zle : rLPO -> lgz_LogZWall.
 Proof.
   intros Hdec n p r eta Hp Hr Hnp Hnr Heta Hetale.
@@ -3254,7 +3316,7 @@ Proof.
   destruct (Hdec (real_plus real_one
                     (real_opp (real_interp_Z n p r eta Hp Hr))))
     as [[c [Hc [N HN]]] | Hz].
-  - (* |1−Z| ≥ c ⟹ Z < 1（Q 层两分消去 ≥1 支） *)
+  - 
     apply inl.
     assert (Hcpos : Qlt 0 c) by (apply QltT_to_Qlt; exact Hc).
     assert (Hcp : real_lt real_zero (real_const c)).
@@ -3294,7 +3356,7 @@ Proof.
       assert (Hone : projT1 real_one m == 1) by reflexivity.
       assert (Hcz : projT1 (real_const c) m == c) by reflexivity.
       set (Zm := projT1 (real_interp_Z n p r eta Hp Hr) m) in *.
-      (* HN 换形：c < |1 − Zm|（Qeq 位移桥） *)
+      
       assert (Habs1 : Qlt c (Qabs (1 - Zm))).
       { pose proof (HN m HmN) as HNn.
         pose proof (QltT_to_Qlt c
@@ -3306,14 +3368,14 @@ Proof.
                             (real_opp (real_interp_Z n p r eta Hp Hr))) m)
                  (1 - Zm)).
         - unfold Zm.
-          rewrite (real_plus_proj real_one
+          rewrite (real_plus_proj_eq real_one
                      (real_opp (real_interp_Z n p r eta Hp Hr)) m).
-          rewrite (real_opp_proj (real_interp_Z n p r eta Hp Hr) m).
+          rewrite (real_opp_proj_eq (real_interp_Z n p r eta Hp Hr) m).
           lra.
         - exact HNn'. }
       pose proof (HN2 m HmN2) as H2r.
       pose proof (HNv m HmNv) as H58.
-      (* H2r 换形：eps2 < 1 + c·half_m − Zm *)
+      
       assert (H2r' : Qlt eps2 (1 + c * projT1 lgz_half m - Zm)).
       { pose proof (QltT_to_Qlt eps2
                       (projT1 (real_plus real_one
@@ -3325,14 +3387,14 @@ Proof.
                   projT1 (real_interp_Z n p r eta Hp Hr) m)
                  (1 + c * projT1 lgz_half m - Zm)).
         - unfold Zm.
-          rewrite (real_plus_proj real_one
+          rewrite (real_plus_proj_eq real_one
                      (real_mult (real_const c) lgz_half) m).
-          rewrite (real_mult_proj (real_const c) lgz_half m).
+          rewrite (real_mult_proj_eq (real_const c) lgz_half m).
           rewrite Hcz.
           rewrite Hone.
           lra.
         - exact H2r'. }
-      (* 半量桥：c·half_m < c *)
+      
       assert (Hchc : Qlt (c * projT1 lgz_half m) c).
       { assert (H1 : Qlt (projT1 lgz_half m * c) ((5#8) * c))
           by (apply (Qmult_lt_compat_r (projT1 lgz_half m) (5#8) c);
@@ -3347,7 +3409,7 @@ Proof.
                  (c * projT1 lgz_half m) c).
         - exact Hr4.
         - exact (Qlt_trans _ _ _ H1 H2). }
-      (* Zm < 1 + c·half_m（弱严格上界的直接读出） *)
+      
       assert (Hs1 : Qlt Zm (1 + c * projT1 lgz_half m)).
       { assert (Hpos2 : Qlt 0 eps2) by (apply QltT_to_Qlt; exact Heps2).
         lra. }
@@ -3357,7 +3419,7 @@ Proof.
         - apply (lgz_q_plus_lt_l (c * projT1 lgz_half m) c 1).
           exact Hchc. }
       destruct (Qlt_le_dec Zm 1) as [Hlt1 | Hge1].
-      { (* Z_m < 1：c < 1 − Z_m 直得 *)
+      { 
         apply Qlt_to_QltT.
         assert (Habsp : Qabs (1 - Zm) == 1 - Zm)
           by (apply Qabs_pos; lra).
@@ -3365,11 +3427,11 @@ Proof.
         { rewrite Hone.
           ring. }
         { exact (lgz_qlt_shift2_r c (Qabs (1 - Zm)) (1 - Zm) Habsp Habs1). } }
-      { (* Z_m ≥ 1：与 HN 矛盾，消去 *)
+      { 
         exfalso.
         assert (Hle : Qle (1 - Zm) 0) by lra.
         assert (Habsp : Qabs (1 - Zm) == - (1 - Zm))
-          by (apply q_abs_neg_eq; exact Hle).
+          by (apply qeqT_imp_qeq; apply q_abs_neg_eq; exact Hle).
         assert (HN2c : Qlt c (- (1 - Zm)))
           by (apply (lgz_qlt_shift2_r c (Qabs (1 - Zm)) (- (1 - Zm)));
               [ exact Habsp | exact Habs1 ]).
@@ -3379,7 +3441,7 @@ Proof.
           - ring.
           - exact HN2c. }
         { lra. } }
-  - (* 1−Z 逐点归零 ⟹ Z == 1（右支） *)
+  - 
     apply inr.
     intros del Hdel.
     destruct (Hz del Hdel) as [N HN].
@@ -3388,9 +3450,10 @@ Proof.
     apply Qlt_to_QltT.
     apply (Qle_lt_trans (Qabs (projT1 (real_interp_Z n p r eta Hp Hr) m - projT1 real_one m))
              (Qabs (projT1 real_one m - projT1 (real_interp_Z n p r eta Hp Hr) m)) del).
-    + apply q_eq_le.
+    + apply QleT'_to_Qle.
+      apply q_eq_le.
       rewrite <- (Qabs_opp (projT1 real_one m - projT1 (real_interp_Z n p r eta Hp Hr) m)).
-      apply q_abs_congr.
+      apply q_abs_congr_eq.
       ring.
     + pose proof (HN m Hm) as HNn.
       pose proof (QltT_to_Qlt
@@ -3401,16 +3464,16 @@ Proof.
                (projT1 (real_plus real_one
                           (real_opp (real_interp_Z n p r eta Hp Hr))) m)
                (projT1 real_one m - projT1 (real_interp_Z n p r eta Hp Hr) m) del).
-      { rewrite (real_plus_proj real_one
+      { rewrite (real_plus_proj_eq real_one
                    (real_opp (real_interp_Z n p r eta Hp Hr)) m).
-        rewrite (real_opp_proj (real_interp_Z n p r eta Hp Hr) m).
+        rewrite (real_opp_proj_eq (real_interp_Z n p r eta Hp Hr) m).
         rewrite Hone.
         ring. }
       { exact HNn'. }
 Qed.
 
 (* ============================================================ *)
-(* Part 7：判定件——合账（泛型正向 + 具体反向）                        *)
+
 (* ============================================================ *)
 
 Definition lgz_equivalence :
@@ -3424,7 +3487,7 @@ Definition lgz_equivalence :
   (lgz_log_z_wall_lpo, lgz_lpo_zle).
 
 (* ============================================================ *)
-(* 判定打印                                                         *)
+
 (* ============================================================ *)
 
 Print Assumptions lgz_log_z_wall_lpo.
@@ -3433,49 +3496,44 @@ Print Assumptions lgz_equivalence.
 Print Assumptions lgz_diag_one.
 Print Assumptions lgz_diag_no_gap.
 
-(* ============================ §4 件位 CZB12（组 E-STAGING-CZB12） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
+
 Require Import UpRealLeB UpReqEnvelopeDual UpReqConstEnvelope UpReqDyadicLog.
+
+(* Local face adapters for the dyadic projections (QeqT-faced in this tree);
+   [dyd_one_proj_eq] is supplied locally, reflexivity proof as in the Main
+   baseline UpReqDyadicLog:55. *)
+Lemma dyd_one_proj_eq : forall n : nat, projT1 real_one n == 1%Q.
+Proof. intro n. exact (Qeq_refl (projT1 real_one n)). Qed.
+Lemma dyd_const_inv_proj_eq : forall (m : Q) (Hm : QltT 0 m) (n : nat),
+  projT1 (real_inv_pos (real_const m) (dyd_const_pos m Hm)) n == (1 / m)%Q.
+Proof. intros m Hm n. exact (qeqT_imp_qeq _ _ (dyd_const_inv_proj m Hm n)). Qed.
 From Stdlib Require Import QArith.QArith QArith.Qabs Arith.PeanoNat Lia.
 
 (* ============================================================ *)
-(* §1 log 2 载体：−log(1/2) = −(1·(−ln2))，二进制有理点 1/2 轴的取反    *)
+
 (* ============================================================ *)
 Definition ltb_log_two : Real := real_opp (dyd_axis_neg 0).
 
 (* ============================================================ *)
-(* §2 相容性：与既有 inline 常数面（c3e_ln2_real，交错调和柯西实数）      *)
-(*    逐点同一（real_eq），即 dyd_ln2 的取反翻转让两面相容。              *)
+
+
 (* ============================================================ *)
 Theorem ltb_log_two_eq_ln2 : real_eq ltb_log_two dyd_ln2.
 Proof.
   apply real_eq_of_zero_diff. intro n.
+  apply qeq_imp_qeqT.
   unfold ltb_log_two, dyd_axis_neg.
-  repeat rewrite real_opp_proj.
-  repeat rewrite real_mult_proj.
-  repeat rewrite real_const_proj.
-  repeat rewrite real_opp_proj.
+  repeat rewrite real_opp_proj_eq.
+  repeat rewrite real_mult_proj_eq.
+  repeat rewrite real_const_proj_eq.
+  repeat rewrite real_opp_proj_eq.
   assert (Hz1 : (Z.of_nat (Nat.succ 0) # 1) == (1#1)%Q) by reflexivity.
   rewrite Hz1.
   ring.
 Qed.
 
 (* ============================================================ *)
-(* §3 log 2 闭式双边包络（ln(1/2) 上/下包络取反翻转装载；宽 2·t2 n）      *)
+
 (* ============================================================ *)
 Theorem ltb_log_two_env : forall n : nat,
   sigT (fun lo : Q => sigT (fun hi : Q =>
@@ -3488,16 +3546,16 @@ Proof.
   exists ((- hi0)%Q). exists ((- lo0)%Q).
   unfold ltb_log_two.
   split.
-  - (* 下端 −hi0：Hhi 取反翻转 + const 负号归一 *)
+  - 
     apply (dyd_le_b_eq_l _ _ _
              (dyd_le_b_opp_flip _ _ Hhi)
              (real_eq_sym _ _ (dyd_opp_const_eq hi0))).
   - split.
-    + (* 上端 −lo0：Hlo 取反翻转 + const 负号归一 *)
+    + 
       apply (dyd_le_b_eq_r _ _ _
                (dyd_le_b_opp_flip _ _ Hlo)
                (dyd_opp_const_eq lo0)).
-    + (* 宽：(−lo0)−(−hi0) == hi0−lo0 == 2·(1·t2 n) == 2·t2 n *)
+    + 
       apply qeq_imp_qeqT. apply qeqT_imp_qeq in Hw.
       setoid_replace ((- lo0) - (- hi0))%Q with (hi0 - lo0)%Q by ring.
       rewrite Hw.
@@ -3506,21 +3564,21 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 Q 层速率：包络宽 2·t2 n = 1/(n+1) 构造性收敛（c3e_env_rate_ln2      *)
-(*    逐字实例；t2 为定义性同项）。                                       *)
+
+
 (* ============================================================ *)
 Theorem ltb_log_two_rate : forall eps : Q, Qlt 0 eps ->
   sigT (fun N : nat => forall n : nat, (N <= n)%nat ->
-    Qlt (2 * t2 n) eps).
+    QltT (2 * t2 n) eps).
 Proof. intros eps Heps. exact (c3e_env_rate_ln2 eps Heps). Qed.
 
 (* ============================================================ *)
-(* §5 机面：real_log 2（dyd_const_pos 正性见证位）闭式夹逼 [1/2, 1]。      *)
-(*    下件 = evd_log_ge_inv_one_B（1 − 1/m 形，端点经 real_inv_pos        *)
-(*    常数投影归一）；上件 = real_log_le_linear_B（m − 1 形）。            *)
+
+
+
 (* ============================================================ *)
-Lemma ltb_two_Qpos : Qlt 0 (2#1)%Q.
-Proof. unfold Qlt, Qlt_bool. exact eq_refl. Qed.
+Lemma ltb_two_Qpos : QltT 0 (2#1)%Q.
+Proof. unfold QltT. exact id_refl. Qed.
 
 Theorem ltb_log_two_machine_bounds :
   sigT (fun lo : Q => sigT (fun hi : Q =>
@@ -3538,39 +3596,41 @@ Proof.
                           (dyd_const_pos (2#1)%Q ltb_two_Qpos))))
             (real_const (1#2)%Q)).
   { apply real_eq_of_zero_diff. intro n.
-    repeat rewrite real_plus_proj.
-    repeat rewrite real_opp_proj.
-    rewrite dyd_one_proj.
-    rewrite (dyd_const_inv_proj (2#1)%Q ltb_two_Qpos n).
-    repeat rewrite real_const_proj.
+    apply qeq_imp_qeqT.
+    repeat rewrite real_plus_proj_eq.
+    repeat rewrite real_opp_proj_eq.
+    rewrite dyd_one_proj_eq.
+    rewrite (dyd_const_inv_proj_eq (2#1)%Q ltb_two_Qpos n).
+    repeat rewrite real_const_proj_eq.
     assert (Hhalf : (1 / (2#1)%Q) == (1#2)%Q) by reflexivity.
     rewrite Hhalf. ring. }
   assert (Hnorm_hi :
     real_eq (real_plus (real_const (2#1)%Q) (real_opp real_one))
             (real_const (1#1)%Q)).
   { apply real_eq_of_zero_diff. intro n.
-    repeat rewrite real_plus_proj.
-    repeat rewrite real_opp_proj.
-    repeat rewrite real_const_proj.
-    rewrite dyd_one_proj. ring. }
+    apply qeq_imp_qeqT.
+    repeat rewrite real_plus_proj_eq.
+    repeat rewrite real_opp_proj_eq.
+    repeat rewrite real_const_proj_eq.
+    rewrite dyd_one_proj_eq. ring. }
   exists ((1#2)%Q). exists ((1#1)%Q). split.
-  - (* 下：1 − 1/2 = 1/2 *)
+  - 
     apply (dyd_le_b_eq_l _ _ _
              (evd_log_ge_inv_one_B (real_const (2#1)%Q)
                 (dyd_const_pos (2#1)%Q ltb_two_Qpos))
              Hnorm_lo).
   - split.
-    + (* 上：2 − 1 = 1 *)
+    + 
       apply (dyd_le_b_eq_r _ _ _
                (real_log_le_linear_B (real_const (2#1)%Q)
                   (dyd_const_pos (2#1)%Q ltb_two_Qpos))
                Hnorm_hi).
-    + (* 宽：1 − 1/2 自证 *)
+    + 
       apply qeq_imp_qeqT. apply Qeq_refl.
 Qed.
 
 (* ============================================================ *)
-(* §6 公理面留痕（Print Assumptions 全主件核验 Closed）                    *)
+
 (* ============================================================ *)
 Print Assumptions ltb_log_two_eq_ln2.
 Print Assumptions ltb_log_two_env.

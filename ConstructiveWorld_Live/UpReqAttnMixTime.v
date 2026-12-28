@@ -1,20 +1,29 @@
-(* ============================================================
-   UpReqAttnMixTime —— 使命行：本件形式化有界 softmax 注意力核的混合时间性质：
-(*   对任意归一化行分布 mu nu 与正预算 budget，构造性给出迭代步数 k 使     *)
-(*   TV(T^k mu, T^k nu) < budget（及 <= 版），几何率 1-delta* 的 k 次幂，  *)
-(*   delta* = e^{-2Delta/T} = lo*lo（lo = e^{-Delta/T}，精确无损耗）。     *)
-(*   主件：amt_attention_mixing_time / amt_attention_mixing_time_le。     *)
-(*   另附接口证书位的就地消解定理（amtr_ 系：bs_swap 由 sum_eq_list 参数位    *)
-(*   整体导出、bs_abs/bs_lpc 由实数层已证件供给）与 expf 五字段封装投影、  *)
-(*   Fin 2 非退化实例读法、列表折叠实现化读法等具体层消解供给。           *)
-(* 依赖：CW_ConstructiveWorld_219、AttnDoeblin、UpReqUMixSelect、         *)
-(*   fa53_compat_abs、AbsLeId、P7BoundedSoftmaxDeep、UpReqConcFin2。      *)
-(* 对标：mathlib Doeblin 条件混合时间定量界的构造性 Set 层对应物。        *)
-(* 构造性注记：Set 层承载，零承认；主件 Defined 可提取；消解定理全由      *)
-(*   库内已证件以显式实参供给，可提取面零 Prop 残留。                     *)
-(* 编译配方：Rocq 9.1 直调（COQLIB/ROCQLIB 钉 9.1 库根），
-   coqc -q -Q . "" <件名>.v，cpu_guard 分档执行。 *)
-   ============================================================*)
+(* ========================================================================= *)
+(* Module   : UpReqAttnMixTime                                               *)
+(* Mission. For normalized row distributions mu nu and a positive budget,   *)
+(*   this module builds an iterate count k with                            *)
+(*   TV(T^k mu, T^k nu) < budget, together with a non-strict variant,      *)
+(*   at geometric rate one - delta_star, where                             *)
+(*   delta_star = exp(-2 Delta / T) = lo * lo and lo = exp(-Delta / T),    *)
+(*   the exact two-sided contraction. It also discharges the interface     *)
+(*   slots bs_swap, bs_abs, bs_lpc in place, projects the five expf        *)
+(*   fields from the canonical exponential package, and reads the Fin 2    *)
+(*   example slots with explicit witnesses.                                *)
+(*   Closing theorems: amt_attention_mixing_time,                          *)
+(*   amt_attention_mixing_time_le.                                         *)
+(* Dependencies. Stdlib List; S01_BaseRing, S02_CauchyComplete, S03_QExp,  *)
+(*   S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs,         *)
+(*   S07_RealSetoidExpLog, S08_RealMainlineDPO, S09_EntropyReal,           *)
+(*   S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit,          *)
+(*   S14_B5BatchBlock, S15_TailFEPUp, AttnDoeblin, UpReqUMixSelect,        *)
+(*   fa53_compat_abs, AbsLeId, P7BoundedSoftmaxDeep, UpReqConcFin2.        *)
+(* References. Doeblin condition mixing time bounds; bounded softmax       *)
+(*   kernel contraction of AttnDoeblin; classical counterpart in mathlib.  *)
+(* Constructivity. All conclusions live in Set; proofs are constructive,   *)
+(*   ending Defined; zero axioms, zero admits, no classical extensions.    *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> ""              *)
+(*   UpReqAttnMixTime.v                                                    *)
+(* ========================================================================= *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -55,7 +64,7 @@ Let mult := @mult RI.
 Let sum_over_S := @sum_over_S RI SS SO.
 Let tv := @tv_dist RI SS SO.
 
-(* ---- BoundedSoftmax 接口全集（照 AttnDoeblin.v L453-485 逐一照抄） ---- *)
+(* ===== Section 1 : BoundedSoftmax interface slots ===== *)
 Variable enum : list S.
 Variable enum_nonempty : Not (Id enum nil).
 Variable temp : R.
@@ -78,7 +87,7 @@ Variable bs_abs : forall a : R, le zero a -> Id (abs a) a.
 Variable bs_lpc : forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d).
 Variable sum_eq_list : forall g : S -> R, Id (sum_over_S g) (bs_list_sum g enum).
 
-(* ---- 核实例（消解 bs_kernel 的 11 参重装） ---- *)
+(* ===== Section 2 : kernel instance from the section data ===== *)
 Let invT := inv_pos temp temp_pos.
 Let lo := expf (mult invT (opp Delta)).
 Let delta_star := mult lo lo.
@@ -88,30 +97,30 @@ Let amt_kernel : S -> S -> R :=
   bs_kernel enum enum_nonempty temp temp_pos Delta z z_lb expf expf_pos
             expf_mono_le sum_eq_list.
 
-(* ================= B 档：消解件使用桥 ================= *)
+(* ===== Section 3 : bridges to existing library results ===== *)
 
-(* δ* < 1（使用 bs_delta_star_lt_one，参量序照 _tat2_probe1 实测） *)
+(* delta_star < one, by bs_delta_star_lt_one in its declared argument order. *)
 Lemma amt_ds_lt_one : lt delta_star one.
 Proof.
   exact (bs_delta_star_lt_one temp temp_pos Delta Delta_pos expf expf_pos
            expf_zero expf_plus expf_mono_lt).
-Qed.
+Defined.
 
-(* 1 − δ* > 0（使用 u_omd_pos_next，lpc 参数位同位传入 bs_lpc） *)
+(* one - delta_star > 0, by u_omd_pos_next with the section order slot. *)
 Lemma amt_omd_pos : lt zero omd.
 Proof.
   exact (u_omd_pos_next delta_star amt_ds_lt_one bs_lpc).
-Qed.
+Defined.
 
-(* TV₀ ≥ 0（使用 S06 tv_dist_nonneg 直连） *)
+(* TV >= 0, directly tv_dist_nonneg. *)
 Lemma amt_tv_nonneg : forall mu nu : S -> R, le zero (tv mu nu).
 Proof.
   intros mu nu. exact (tv_dist_nonneg mu nu).
-Qed.
+Defined.
 
-(* ================= A 档：自证胶水（退化端严格性） ================= *)
+(* ===== Section 4 : auxiliary lemmas proved here ===== *)
 
-(* one = 1−δ*+δ*（五段 id 链） *)
+(* one = (one - delta_star) + delta_star, by an explicit identity chain. *)
 Lemma amt_one_eq : Id one (plus (minus one delta_star) delta_star).
 Proof.
   unfold minus.
@@ -119,9 +128,9 @@ Proof.
     (id_trans (id_cong (fun w : R => plus one w)
       (id_trans (plus_comm (opp delta_star) delta_star) (plus_opp delta_star)))
     (plus_zero one)))).
-Qed.
+Defined.
 
-(* 1−δ* < one：δ* > 0 退化端（对照具体层 mix_omd_lt_one 语义） *)
+(* one - delta_star < one, from delta_star > 0. *)
 Lemma amt_omd_lt_one : lt omd one.
 Proof.
   unfold omd, minus.
@@ -142,11 +151,11 @@ Proof.
                                  (plus_zero (plus one (opp delta_star)))))
                Hcore)). }
   exact (lt_id_r_loc _ _ _ (id_sym amt_one_eq) Hshift).
-Qed.
+Defined.
 
-(* ================= C 档：闭合主件 ================= *)
+(* ===== Section 5 : closing theorems ===== *)
 
-(* 闭合定理（严格版）：TV(T^k μ, T^k ν) < budget *)
+(* Strict form: TV(T^k mu, T^k nu) < budget. *)
 Theorem amt_attention_mixing_time :
   forall mu nu : S -> R,
   Id (sum_over_S mu) one -> Id (sum_over_S nu) one ->
@@ -170,7 +179,7 @@ Proof.
            Hk).
 Defined.
 
-(* 闭合定理（非严格版）：TV(T^k μ, T^k ν) ≤ budget *)
+(* Non-strict form: TV(T^k mu, T^k nu) <= budget. *)
 Theorem amt_attention_mixing_time_le :
   forall mu nu : S -> R,
   Id (sum_over_S mu) one -> Id (sum_over_S nu) one ->
@@ -194,10 +203,10 @@ Proof.
   - exact (lt_le_iff _ _ (inl Hk)).
 Defined.
 
-
-(* ================= 证书位就地消解（签名保持式） ===================== *)
-(* bs_swap 参数位：由 sum_eq_list 参数位与列表 Fubini 组合学整体导出             *)
-(*   （p7d_swap_of_sum_eq_list 全参显式供给，本参数位非独立接口位）。        *)
+(* ===== Section 6 : in-place discharge of the certificate slots ===== *)
+(* The bs_swap slot is derived wholesale from the sum_eq_list slot plus   *)
+(* list interchange combinatorics; bs_abs and bs_lpc are supplied by      *)
+(* existing real-layer certificates.                                      *)
 
 Context {DO : DecidableOrder RI}.
 
@@ -207,62 +216,62 @@ Theorem amtr_bs_swap : forall f : S -> S -> R,
 Proof.
   intro f.
   exact (p7d_swap_of_sum_eq_list enum sum_eq_list f).
-Qed.
+Defined.
 
-(* bs_abs 参数位：abs 非负恒等（ali_abs_ge_zero_id 供给，S01/fa53 深链） *)
+(* bs_abs slot: abs equals its argument at nonnegative reals. *)
 Theorem amtr_bs_abs : forall a : R, le zero a -> Id (abs a) a.
 Proof.
   intros a Ha.
   exact (ali_abs_ge_zero_id a Ha).
-Qed.
+Defined.
 
-(* bs_lpc 参数位：lt 与 le 混合加法严格保序（fa53_lt_plus_compat_lt_le_dec） *)
+(* bs_lpc slot: strict order preserved by addition with mixed lt/le. *)
 Theorem amtr_bs_lpc : forall a b c d : R,
   lt a b -> le c d -> lt (plus a c) (plus b d).
 Proof.
   intros a b c d Hab Hcd.
   exact (@fa53_lt_plus_compat_lt_le_dec RI DO a b c d Hab Hcd).
-Qed.
+Defined.
 
 End BoundedSoftmaxMixTime.
 
-(* ================= 具体实现化读法消解块 ============================= *)
+(* ===== Section 7 : realized readings of the abstract slots ===== *)
 
-(* expf 参数位五字段：real_expf_realizable 封装投影（uabd1x 拆件形）。
-   Id 面参数位（expf_zero/plus）在典范载体 req 幺等下取 req 形。 *)
+(* expf slot, five fields: projections of the real_expf_realizable       *)
+(* package; the identity-faced fields are read in canonical form.        *)
 Definition amtr_expf : Real -> Real := projT1 real_expf_realizable.
 
 Theorem amtr_expf_pos : forall x : Real, real_lt real_zero (amtr_expf x).
 Proof.
   intro x.
   exact (fst (projT2 real_expf_realizable) x).
-Qed.
+Defined.
 
 Theorem amtr_expf_zero : real_eq (amtr_expf real_zero) real_one.
 Proof.
   exact (fst (snd (projT2 real_expf_realizable))).
-Qed.
+Defined.
 
 Theorem amtr_expf_plus : forall a b : Real,
   real_eq (amtr_expf (real_plus a b)) (real_mult (amtr_expf a) (amtr_expf b)).
 Proof.
   exact (fst (snd (snd (projT2 real_expf_realizable)))).
-Qed.
+Defined.
 
 Theorem amtr_expf_mono_lt : forall a b : Real,
   real_lt a b -> real_lt (amtr_expf a) (amtr_expf b).
 Proof.
   exact (fst (snd (snd (snd (projT2 real_expf_realizable))))).
-Qed.
+Defined.
 
 Theorem amtr_expf_mono_le : forall a b : Real,
   real_le a b -> real_le (amtr_expf a) (amtr_expf b).
 Proof.
   exact (snd (snd (snd (snd (projT2 real_expf_realizable))))).
-Qed.
+Defined.
 
+(* ===== Section 8 : the abstract summation slot realized as a list fold ===== *)
 
-(*   折叠机与出节真机 bs_list_sum 逐元素一致，en 上归纳）。           *)
 Section AmtResSumEqListIdt.
 
 Context {RI : RealInterfaceEnhanced}.
@@ -278,6 +287,7 @@ Fixpoint amtr_idt_list_sum (f : S -> R) (l : list S) : R :=
 Definition amtr_idt_sumf (en : list S) (f : S -> R) : R :=
   amtr_idt_list_sum f en.
 
+(* The realized fold equals AttnDoeblin.bs_list_sum on every list. *)
 Theorem amtr_sum_eq_list : forall (en : list S) (g : S -> R),
   Id (amtr_idt_sumf en g) (AttnDoeblin.bs_list_sum g en).
 Proof.
@@ -286,44 +296,44 @@ Proof.
   induction en as [| x t IH].
   - exact id_refl.
   - simpl. exact (id_cong2 (@plus RI) id_refl IH).
-Qed.
+Defined.
 
 End AmtResSumEqListIdt.
 
 Import RealInterfaceEnhancedMod.
 
-(* temp/Delta/z/enum 参数位：Fin 2 非退化实例读法（cf2 模块直接引用） *)
+(* ===== Section 9 : Fin 2 example reads of the remaining slots ===== *)
+(* These four read the example certificates at the Real-face orders       *)
+(* real_lt / real_le, the very faces UpReqConcFin2 supplies them at.      *)
 
-Theorem amtr_temp_pos : lt zero cf2_temp.
+Theorem amtr_temp_pos : real_lt zero cf2_temp.
 Proof.
   exact cf2_temp_pos.
-Qed.
+Defined.
 
-Theorem amtr_Delta_pos : lt zero cf2_Delta.
+Theorem amtr_Delta_pos : real_lt zero cf2_Delta.
 Proof.
   exact cf2_Delta_pos.
-Qed.
+Defined.
 
-Theorem amtr_z_lb : forall s s' : bool, le (opp cf2_Delta) (cf2_z s s').
+Theorem amtr_z_lb : forall s s' : bool, real_le (opp cf2_Delta) (cf2_z s s').
 Proof.
   exact cf2_z_lb.
-Qed.
+Defined.
 
-Theorem amtr_z_ub : forall s s' : bool, le (cf2_z s s') cf2_Delta.
+Theorem amtr_z_ub : forall s s' : bool, real_le (cf2_z s s') cf2_Delta.
 Proof.
   exact cf2_z_ub.
-Qed.
+Defined.
 
-(* enum 参数位非空性的 Set 层 sigT 见证重述（InT 载体，见证 true） *)
+(* Non-emptiness of the enum slot as a sigT witness over the InT carrier. *)
 Theorem amtr_enum_nonempty : sigT (fun t : bool => InT t cf2_enum2).
 Proof.
   exact (existT _ true (InT_here true (false :: nil))).
-Qed.
+Defined.
 
-(* sum_eq_list 参数位：列表折叠实现化读法（抽象求和参数位实现为列表折叠机， *)
-
-
-(* ================= 消解件假设面核验（预期全 Closed） =============== *)
+(* ===== Section 10 : assumption audit of the discharged slots ===== *)
+(* Expected: every entry reports Closed under the global context. *)
 
 Print Assumptions amtr_bs_swap.
 Print Assumptions amtr_bs_abs.

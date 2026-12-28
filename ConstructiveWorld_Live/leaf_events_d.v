@@ -1,10 +1,24 @@
-(* Mission: Zero-axiom closure leaf.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+(* Mission.  the fourth chunk of the cp89 prime-power event table, with the
+   chunk verdict faces and the boundary fact across the third to
+   fourth chunk hand-over.
+   Purpose.  a data leaf of the cp89 closure serving the downstream
+     certificate consumers with the chunk tables and their verdicts.
+   Interface.  the event and scaled list definitions, the boolean
+     scanners, and the verdict and count faces named by the closing audit.
+   Recast.  the [verdict = true] faces move to the Set layer as
+     [Id verdict true] over the [Id] type exported by the closure kit,
+     so every verdict extracts as data.
+   Dependencies.  the standard library; the closure kit leaves carried
+     by the Require Export lines below.
+   Evidence.  the Print Assumptions block at the end reports closure
+     for every verdict face; acceptance rides the per-piece compile gate.
+   References.  the closure baseline certificates (tier-2 volumes in
+     this repository's docs and ledger faces).
+   Constructivity.  every statement is closed under the global context;
+     the module is free of axiom carriers, proof abandonment and
+     classical imports.
+   Exit-codes.  none of its own; the leaf defines no process exit code.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith QArith List.
 
@@ -12,6 +26,7 @@ Require Export leaf_splits_d.
 Require Export leaf_events_a.
 Require Export leaf_events_b.
 Require Export leaf_events_c.
+Require Export cwb_rs_weighted.
 (* events chunk 4 of 5: prime-power events (q, p) with the      *)
 (* per-prime grid bounds cu = ceil(2^40 * logp_ub p) and         *)
 (* cl = floor(2^40 * logp_lb p) at the fixed scale 2^40.          *)
@@ -1392,27 +1407,38 @@ Definition cp89_data_events_wf_d : bool :=
                    (andb (N.leb q cp89_data_Nbig)
                          (cp89_data_powcheck (20 : nat) q p))
           end) cp89_data_events_scaled_d).
-Lemma cp89_data_events_wf_d_true : cp89_data_events_wf_d = true.
-Proof. vm_compute. reflexivity. Qed.
+(* The verdicts below state their boolean truth as [Id verdict true],
+   the Set-layer data face; the carrier [Id] comes from the closure kit
+   through the Require Export chain, and each verdict proof computes the
+   boolean then closes with its reflexivity constructor. *)
+Lemma cp89_data_events_wf_d_true : Id cp89_data_events_wf_d true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 
 
 Definition cp89_data_scaled_kit_run_d : bool :=
   forallb cp89_data_scaled_kit cp89_data_events_scaled_d.
-Lemma cp89_data_scaled_kit_d_true : cp89_data_scaled_kit_run_d = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_scaled_kit_d_true : Id cp89_data_scaled_kit_run_d true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 
 
 Lemma cp89_data_events_count_d :
-  andb (Nat.eqb (length cp89_data_events_d) (N.to_nat (1940 : N)))
-        (Nat.eqb (length cp89_data_events_scaled_d) (N.to_nat (1940 : N))) = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (andb (Nat.eqb (length cp89_data_events_d) (N.to_nat (1940 : N)))
+        (Nat.eqb (length cp89_data_events_scaled_d) (N.to_nat (1940 : N))) ) true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
 (* chunk boundary: strictly ascending across chunks, as a    *)
 (* boolean fact with its discharged re-check. *)
 Definition cp89_data_events_boundary_d : bool :=
   N.ltb (56519 : N) (56527 : N).
-Lemma cp89_data_events_boundary_d_true : cp89_data_events_boundary_d = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_events_boundary_d_true : Id cp89_data_events_boundary_d true.
+Proof. vm_compute. exact (@id_refl bool true). (* GRADE: C *) Defined.
 
+(* Closing audit: every verdict face of this module prints its
+   global context; each line must report closure under the
+   global context with no axiom carriers. *)
+Print Assumptions cp89_data_events_wf_d_true.
+Print Assumptions cp89_data_scaled_kit_d_true.
+Print Assumptions cp89_data_events_count_d.
+Print Assumptions cp89_data_events_boundary_d_true.

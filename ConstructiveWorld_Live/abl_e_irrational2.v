@@ -1,52 +1,32 @@
 (* ===================================================================== *)
-(*  abl_e_irrational2.v —— e 无理性第二段施工（层1+层2 连体首装）        *)
-(*  【命名注记】eir_ 前缀与 abl_e_irrational 模块名位已被在册同名件占用     *)
-(*  （在册占用勘定在卷），依「勘后共用或分池自建」命名纪律                *)
-(*  分池 e_irr2/，前缀 eir2_，模块名 abl_e_irrational2。本件与 eir_ 件的   *)
-(*  Stdlib-only 路线互补：本件使用生态契面 S01/S02（QeqT/QltT/NatLe/And   *)
-(*  Set 面），语句面与 π 塔 LW0PiIrrational 主定理形态逐位同构。           *)
-(*  模块名：abl_e_irrational2.                                            *)
-(*  使命: e 无理性三塔纲领第二座的整性矛盾核（Fourier 1815 构造性核）      *)
-(*    层1 级数构造面——eir2_q_fact（Q 层真 Fixpoint 阶乘，正性面+值等于    *)
-(*      Z.of_nat(fact n) 的 Qeq 面）＋eir2_s（部分和真 Fixpoint，递推/    *)
-(*      正性/单调）＋整性面：eir2_s_fact_int——n!·s_n 恒有显式整数见证     *)
-(*      z（sigT 形，QeqT 语句面）；                                       *)
-(*    层2 无理性矛盾核——给定 a:Z、b:nat（NatLe 1 b），取 n:=b，量        *)
-(*      N:=b·n!·(a/b−s_n)（eir2_core_qty，显式可计算）的不可满足见证形：  *)
-(*      N==(z#1) 为整数且 0<N<1（eir2_kernel_witness，sigT×2+And 链），   *)
-(*      并收网为矛盾核 eir2_irrational_core : False——经典「b·n!·(e−s_n)  *)
-(*      为正整数且落于 (0,1)」论证的零实数对象 Q 层闭合：「e=a/b」以两支  *)
-(*      Q 序假设 eir2_hyp（Set 结构参数化位，层3 实层供）进入。            *)
-(*  新数学: ①核语句新形——经典论证的「正整数落于 (0,1/b)」改铸为 Set 层    *)
-(*    双 sigT 显式见证链 {n & {z & NatLe 1 n ∧ QeqT(N,z#1) ∧ 0<z#1 ∧     *)
-(*    z#1<1}}，N:=b·n!·(a/b−s_n) 全程可计算（提取为 OCaml 整数程序）；    *)
-(*    ②整除结构消解——经典论证需 b∣n!（n 取 b 倍数），本件以               *)
-(*    eir2_s_fact_int（n!·s_n ∈ Z 对一切 n 归纳成立）＋b 因子一次外拉     *)
-(*    （b·(n!·s_n) 型）把整除前提整型化为零前提——b∤n! 情形亦闭合，       *)
-(*    强于经典陈述的消解点（「0<N<1/b」亦无损弱化为「0<N<1」，正整数      *)
-(*    落 (0,1) 已足矛盾）；③层1 整性见证递归构造——n:=S k 步              *)
-(*    fact(S k)·s(S k) = (S k)·(fact k·s k) + fact(S k)·(1/fact(S k))     *)
-(*    = (S k)·z_k + 1 的 Qeq 链（Qmult_assoc/Qmult_comp/                  *)
-(*    Qmult_plus_distr_r）＋Q 倒数自乘核 eir2_qdiv_mul_inv（QDen 分母位   *)
-(*    positive 组件化后 lia 直证，零 Qinv/零 Qmult_inv_r 依赖）。          *)
-(*  依赖: Stdlib QArith/Arith.Arith/Arith.Factorial(fact 面)/Lia/Setoid；  *)
-(*    生态塔 S01_BaseRing（And/Id/NatLe Set 面）＋S02_CauchyComplete     *)
-(*    （QeqT/QltT 面、qltT_0_1、qeq_imp_qeqT/qeqT_imp_qeq/qeq_imp_qle）   *)
-(*    ——vo_local_world_unified_0930 编译缓存只读使用。                    *)
-(*  对标: Fourier 1815/1826 e 无理性证明的构造性核；π 塔 LW0PiIrrational  *)
-(*    主定理陈述形态（sigT+And+QltT，#187 Live 13830 行）为层3 接口样板；  *)
-(*    ln2 塔 abl_ln2_integmachine_bridge 的假设消解纪律（零前提重述）。    *)
-(*  构造性: 纯构造性、零公理/零承认件；语句面全 Set（sigT/And（S01 积）/  *)
-(*    QeqT/QltT（S02 单态叶）/NatLe（S01 判定），零 Prop 载体位）；载体面  *)
-(*    全 Set（Q/nat/Z）；Prop 面（Qlt/Qeq/<=）仅证体内作推理使用、经      *)
-(*    Qlt_to_QltT/qeq_imp_qeqT/NatLe_lift 吸收入语句面；新立假设位=0      *)
-(*    （eir2_hyp 为 Set 结构参数化位，层3 供件）；两个真 Fixpoint         *)
-(*    （eir2_q_fact/eir2_s）＋多归纳构造非平凡；文尾 Print Assumptions    *)
-(*    全 Closed＋Separate Extraction 独立提取验证。                        *)
-(*  编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&     *)
-(*    ulimit -s 65532 && nice -19 rocq c -native-compiler no              *)
-(*    -Q <vo_local_world_unified_0930> "" -Q . "" abl_e_irrational2.v     *)
-(*    （cwd=本池 e_irr2/；道闸≤1 单件串行）。                             *)
+(*  abl_e_irrational2.v -- constructive kernel for the irrationality of e *)
+(*  (Fourier 1815; Q closure). Pool e_irr2/prefix eir2_ (slots in-reg).   *)
+(*  Mission. Second tower of the e-irrationality program. Layer 1:        *)
+(*    eir2_q_fact (true Q Fixpoint factorial; positivity and QeqT value   *)
+(*    face vs Z.of_nat (fact n)); eir2_s (true Fixpoint partial sums with *)
+(*    step/positivity/monotonicity); eir2_s_fact_int: n! * s_n has an     *)
+(*    explicit integer witness z for every n (sigT). Layer 2: given       *)
+(*    a : Z, b : nat (NatLe 1 b), n := b: N := b*n!*(a/b - s_n)           *)
+(*    (eir2_core_qty, computable) has witness z with N == (z#1) integer   *)
+(*    and 0 < N < 1 (eir2_kernel_witness, sigT x2 + And), closed into     *)
+(*    eir2_irrational_core : False. "e = a/b" enters as the two-branch    *)
+(*    Q-order slot eir2_hyp (Set-level; layer-3 real tower supplies it).  *)
+(*    it). The b | n! side condition dissolves (b pulled out once);       *)
+(*    (0, N < 1/b) weakens losslessly to (0, N < 1); the n := S k step    *)
+(*    runs on the Qeq chain + eir2_qdiv_mul_inv (lia, no Qinv).           *)
+(*  Dependencies. Stdlib QArith/Arith.Arith/ZArith.ZArith/Lia/Setoid/     *)
+(*    Arith.Factorial; S01_BaseRing (And/Id/NatLe Set faces);             *)
+(*    S02_CauchyComplete (QeqT/QltT, qltT_0_1, bridges qeq_imp_qeqT /     *)
+(*    qeqT_imp_qeq / qeq_imp_qle / QleT'_to_Qle).                         *)
+(*  References. Fourier 1815/1826; LW0PiIrrational (sigT+And+QltT) as     *)
+(*    layer-3 interface model; abl_ln2_integmachine_bridge discipline.    *)
+(*  Constructivity. Statement faces all Set (sigT/And (S01)/QeqT/QltT     *)
+(*    (S02)/NatLe (S01)); Prop only inside proof bodies, absorbed via     *)
+(*    Qlt_to_QltT/qeq_imp_qeqT/NatLe_lift; two true Fixpoints; Print      *)
+(*    Assumptions all Closed; Separate Extraction validated.              *)
+(*  Build. env.sh; unset COQLIB ROCQLIB; ulimit -s 65532; cd world;       *)
+(*    cpu_guard -Reg /tmp/cw_reg_nw1 -Front 0 -Mid 1 -MaxWaitSec 600      *)
+(*    rocq c -native-compiler no -q -Q . "" abl_e_irrational2.v           *)
 (* ===================================================================== *)
 
 Require Import S01_BaseRing.
@@ -55,10 +35,10 @@ From Stdlib Require Import QArith.QArith Arith.Arith ZArith.ZArith Lia Setoid.
 From Stdlib Require Import Arith.Factorial.
 
 (* ============================================================ *)
-(* §0 Z↔Q 边界与 Q 序运算件（Prop 体内推理，语句面 Set 闭合）   *)
+(* S0. Z<->Q boundary and Q order lemmas (proof-body reasoning; Set faces) *)
 (* ============================================================ *)
 
-(* 单分母 Q 的序判读：z#1 的正性/小于 1 往返 Z 层 lia *)
+(* order reading of single-denominator Q: positivity / <1 of z#1 via Z-level lia *)
 Lemma eir2_zq_pos_of : forall z : Z, (0 < z)%Z -> QltT 0 (z#1).
 Proof.
   intros z Hz.
@@ -83,23 +63,26 @@ Proof.
   lia.
 Qed.
 
-(* Qeq 在 Z 单分母上的三则（分量展开 lia 直证） *)
-Lemma eir2_zq_zq_plus : forall u v : Z, Qeq ((u#1) + (v#1)) ((u+v)#1).
+(* three Qeq facts on Z single denominators (component unfolding + lia) *)
+Lemma eir2_zq_zq_plus : forall u v : Z, QeqT ((u#1) + (v#1)) ((u+v)#1).
 Proof.
-  intros u v. unfold Qeq, Qplus. cbn [Qnum Qden]. lia.
+  intros u v. apply qeq_imp_qeqT.
+  unfold Qeq, Qplus. cbn [Qnum Qden]. lia.
 Qed.
 
-Lemma eir2_zq_zq_mult : forall u v : Z, Qeq ((u#1) * (v#1)) ((u*v)#1).
+Lemma eir2_zq_zq_mult : forall u v : Z, QeqT ((u#1) * (v#1)) ((u*v)#1).
 Proof.
-  intros u v. unfold Qeq, Qmult. cbn [Qnum Qden]. lia.
+  intros u v. apply qeq_imp_qeqT.
+  unfold Qeq, Qmult. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 带消缩放核：w≠0 时 ((w#1)·(v#1))·(c/w) == (v·c)#1（Qinv 三分组件化，   *)
-(* 分母 positive 化后 lia 直证——F·(a/b) 型消去核）                        *)
+(* cancellation-with-scale core: for w <> 0, ((w#1)*(v#1))*((c#1)/(w#1)) == (v*c)#1 *)
+(* (Qinv three-way split, denominators made positive, then lia: F*(a/b) cancel core) *)
 Lemma eir2_qscale_div : forall v c w : Z, w <> 0%Z ->
-  Qeq (((w#1) * (v#1)) * ((c#1) / (w#1))%Q) ((v*c)#1).
+  QeqT (((w#1) * (v#1)) * ((c#1) / (w#1))%Q) ((v*c)#1).
 Proof.
   intros v c w Hw.
+  apply qeq_imp_qeqT.
   destruct w as [| p | p].
   - exfalso. apply Hw. reflexivity.
   - unfold Qeq. cbn [Qmult Qdiv Qinv Qnum Qden].
@@ -108,7 +91,7 @@ Proof.
     rewrite ?Pos.mul_1_l, ?Pos.mul_1_r. lia.
 Qed.
 
-(* 倒数保正：0 < x -> 0 < 1/x（Qinv 按 Qnum 三分，组件化 lia/nia） *)
+(* reciprocal keeps positivity: 0 < x -> 0 < 1/x (Qinv split on Qnum; lia/nia) *)
 Lemma eir2_qdiv_pos : forall x : Q, QltT 0 x -> QltT 0 ((1#1) / x).
 Proof.
   intros [xn xd] Hx.
@@ -128,7 +111,7 @@ Proof.
     exfalso. nia.
 Qed.
 
-(* 正×正保正（乘法）：分量展开 nia 直证 *)
+(* positive times positive stays positive (mult): component-wise nia *)
 Lemma eir2_qmult_pos : forall x y : Q, QltT 0 x -> QltT 0 y -> QltT 0 (x * y).
 Proof.
   intros [xn xd] [yn yd] Hx Hy.
@@ -139,7 +122,7 @@ Proof.
   nia.
 Qed.
 
-(* 正×正保正（加法）：分量展开 nia 直证 *)
+(* positive times positive stays positive (add): component-wise nia *)
 Lemma eir2_qplus_pos : forall x y : Q, QltT 0 x -> QltT 0 y -> QltT 0 (x + y).
 Proof.
   intros [xn xd] [yn yd] Hx Hy.
@@ -150,18 +133,20 @@ Proof.
   nia.
 Qed.
 
-(* 乘负号分配（右）：分量展开 lia 直证 *)
-Lemma eir2_qmult_opp_r : forall x y : Q, Qeq (x * (-y)) (-(x * y)).
+(* right sign distribution of multiplication: component-wise lia *)
+Lemma eir2_qmult_opp_r : forall x y : Q, QeqT (x * (-y)) (-(x * y)).
 Proof.
   intros [xn xd] [yn yd].
+  apply qeq_imp_qeqT.
   unfold Qmult, Qopp, Qeq. cbn [Qnum Qden].
   lia.
 Qed.
 
-(* 倒数自乘核：z·(1/z) == 1（Qinv 按 Qnum 三分；零 Qmult_inv_r 依赖） *)
-Lemma eir2_qdiv_mul_inv : forall z : Q, QltT 0 z -> Qeq (z * ((1#1) / z)) (1#1).
+(* reciprocal square core: z*(1/z) == 1 (Qinv split on Qnum; no Qmult_inv_r use) *)
+Lemma eir2_qdiv_mul_inv : forall z : Q, QltT 0 z -> QeqT (z * ((1#1) / z)) (1#1).
 Proof.
   intros [xn xd] Hx.
+  apply qeq_imp_qeqT.
   apply QltT_to_Qlt in Hx.
   destruct xn as [| p | p].
   - unfold Qlt in Hx. cbn [Qnum Qden] in Hx.
@@ -172,22 +157,25 @@ Proof.
     exfalso. nia.
 Qed.
 
-(* QeqT 横向传递两支（经 S02 的 qeq_imp_qle，零 setoid 依赖） *)
+(* QeqT sideways transfer, two branches (via S02 bridges; no setoid dependency) *)
 Lemma eir2_qltT_eq_l : forall a a' b : Q, Qeq a a' -> QltT a' b -> QltT a b.
 Proof.
   intros a a' b Ha H.
   exact (Qlt_to_QltT _ _
-    (Qle_lt_trans a a' b (qeq_imp_qle a a' Ha) (QltT_to_Qlt _ _ H))).
+    (Qle_lt_trans a a' b
+       (QleT'_to_Qle _ _ (qeq_imp_qle _ _ (qeq_imp_qeqT _ _ Ha)))
+       (QltT_to_Qlt _ _ H))).
 Qed.
 
 Lemma eir2_qltT_eq_r : forall a b b' : Q, Qeq b b' -> QltT a b -> QltT a b'.
 Proof.
   intros a b b' Hb Hab.
   exact (Qlt_to_QltT _ _
-    (Qlt_le_trans a b b' (QltT_to_Qlt _ _ Hab) (qeq_imp_qle b b' Hb))).
+    (Qlt_le_trans a b b' (QltT_to_Qlt _ _ Hab)
+       (QleT'_to_Qle _ _ (qeq_imp_qle _ _ (qeq_imp_qeqT _ _ Hb))))).
 Qed.
 
-(* 整性面（Set 层 sigT 见证）对加法/取负封闭 *)
+(* the integrality witness face (Set-level sigT) is closed under + and negation *)
 Lemma eir2_intq_add : forall x y : Q,
   (sigT (fun z : Z => QeqT x (z#1))) ->
   (sigT (fun z : Z => QeqT y (z#1))) ->
@@ -199,7 +187,7 @@ Proof.
   apply (Qeq_trans _ ((u#1) + (v#1))%Q _).
   - exact (Qplus_comp x (u#1) (qeqT_imp_qeq x (u#1) Hu)
                    y (v#1) (qeqT_imp_qeq y (v#1) Hv)).
-  - apply eir2_zq_zq_plus.
+  - apply qeqT_imp_qeq. apply eir2_zq_zq_plus.
 Qed.
 
 Lemma eir2_intq_opp : forall x : Q,
@@ -213,7 +201,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §1 层1·阶乘面：Q 层真 Fixpoint + 正性 + 值面                 *)
+(* S1. Layer 1, factorial face: true Q-level Fixpoint + positivity + value face *)
 (* ============================================================ *)
 
 Fixpoint eir2_q_fact (n : nat) : Q :=
@@ -232,22 +220,24 @@ Proof.
     + exact IH.
 Qed.
 
-Lemma eir2_q_fact_val : forall n : nat, Qeq (eir2_q_fact n) ((Z.of_nat (fact n))#1).
+Lemma eir2_q_fact_val : forall n : nat, QeqT (eir2_q_fact n) ((Z.of_nat (fact n))#1).
 Proof.
   induction n as [| k IH].
-  - reflexivity.
-  - cbn [eir2_q_fact].
+  - apply qeq_imp_qeqT. apply Qeq_refl.
+  - apply qeq_imp_qeqT.
+    cbn [eir2_q_fact].
     apply (Qeq_trans _ (((Z.of_nat (Datatypes.S k))#1) * ((Z.of_nat (fact k))#1))%Q _).
     + exact (Qmult_comp ((Z.of_nat (Datatypes.S k))#1) ((Z.of_nat (Datatypes.S k))#1)
                         (Qeq_refl ((Z.of_nat (Datatypes.S k))#1))
-                        (eir2_q_fact k) ((Z.of_nat (fact k))#1) IH).
+                        (eir2_q_fact k) ((Z.of_nat (fact k))#1)
+                        (qeqT_imp_qeq _ _ IH)).
     + change (fact (Datatypes.S k)) with (Datatypes.S k * fact k)%nat.
       rewrite Nat2Z.inj_mul.
-      apply eir2_zq_zq_mult.
+      apply qeqT_imp_qeq. apply eir2_zq_zq_mult.
 Qed.
 
 (* ============================================================ *)
-(* §2 层1·级数面：部分和真 Fixpoint + 递推 + 正性 + 单调        *)
+(* S2. Layer 1, series face: true Fixpoint partial sums + step + positivity + mono *)
 (* ============================================================ *)
 
 Definition eir2_term (n : nat) : Q := (1#1) / eir2_q_fact n.
@@ -265,7 +255,7 @@ Proof.
   apply qeq_imp_qeqT. apply Qeq_refl.
 Qed.
 
-(* 项正性：1/fact(n) > 0（经倒数保正件） *)
+(* term positivity: 1/fact(n) > 0 (via the reciprocal positivity lemma) *)
 Lemma eir2_term_pos : forall n : nat, QltT 0 (eir2_term n).
 Proof.
   intro n.
@@ -295,7 +285,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 层1·整性面：n!·s_n 的显式整数见证（sigT 形，归纳构造）    *)
+(* S3. Layer 1, integrality face: explicit integer witness for n!*s_n (sigT, induction) *)
 (* ============================================================ *)
 
 Theorem eir2_s_fact_int :
@@ -320,11 +310,12 @@ Proof.
         + exact (Qmult_comp ((Z.of_nat (Datatypes.S k))#1) ((Z.of_nat (Datatypes.S k))#1)
                    (Qeq_refl ((Z.of_nat (Datatypes.S k))#1))
                    (eir2_q_fact k * eir2_s k) (z0#1) Hz0q).
-        + apply eir2_zq_zq_mult. }
+        + apply qeqT_imp_qeq. apply eir2_zq_zq_mult. }
     assert (H2 : Qeq ((((Z.of_nat (Datatypes.S k))#1) * eir2_q_fact k) *
                       ((1#1) / (((Z.of_nat (Datatypes.S k))#1) * eir2_q_fact k)))
                       (1#1)).
-    { apply eir2_qdiv_mul_inv.
+    { apply qeqT_imp_qeq.
+      apply eir2_qdiv_mul_inv.
       apply eir2_qmult_pos.
       - apply eir2_zq_pos_of. lia.
       - apply eir2_q_fact_pos. }
@@ -338,30 +329,30 @@ Proof.
                ((1#1) / (((Z.of_nat (Datatypes.S k))#1) * eir2_q_fact k))).
     + apply (Qeq_trans _ (Qplus ((Z.of_nat (Datatypes.S k) * z0)#1) 1)%Q _).
       * exact (Qplus_comp _ _ H1 _ _ H2).
-      * apply eir2_zq_zq_plus.
+      * apply qeqT_imp_qeq. apply eir2_zq_zq_plus.
 Qed.
 
 (* ============================================================ *)
-(* §4 层2·整性矛盾核：eir2_hyp 参数化位 + 显式见证 + 收网       *)
+(* S4. Layer 2, integrality contradiction kernel: eir2_hyp slot + witness + net *)
 (* ============================================================ *)
 
-(* 间隙 g_n := a/b − s_n（假设位供其两支序；a/b 以 Qdiv 除式表示） *)
+(* gap g_n := a/b - s_n (the slot supplies both order branches; a/b as a Qdiv term) *)
 Definition eir2_gap (a : Z) (b n : nat) : Q :=
   (((a#1) / ((Z.of_nat b)#1))%Q - eir2_s n)%Q.
 
-(* 核量 N_{a,b,n} := n'·n!·(a/b − s_n)，n' := Z.of_nat n —— 取 n:=b 时   *)
-(* 即为经典量 b·b!·(a/b−s_b)（n' 因子由 n:=b 一步到位）                   *)
+(* core quantity N_{a,b,n} := n'*n!*(a/b - s_n), n' := Z.of_nat n; at n := b *)
+(* this is exactly the classic b*b!*(a/b - s_b) (the n' factor lands in one step) *)
 Definition eir2_core_qty (a : Z) (b n : nat) : Q :=
   ((Z.of_nat n)#1) * eir2_q_fact n * eir2_gap a b n.
 
-(* 假设位（Set 结构参数化）：n≥1 时 0 < a/b−s_n < 1/(n·n!)——层3 实层供 *)
+(* slot (Set-level): for n >= 1, 0 < a/b - s_n < 1/(n*n!) -- supplied by the layer-3 real tower *)
 Definition eir2_hyp (a : Z) (b : nat) : Set :=
   forall n : nat, NatLe 1 n ->
     And (QltT 0 (eir2_gap a b n))
         (QltT (eir2_gap a b n)
               ((1#1) / (((Z.of_nat n)#1) * eir2_q_fact n))).
 
-(* 显式见证形：n:=b，N:=b·b!·(a/b−s_b) 有整数见证 z 且 0<z#1<1 *)
+(* explicit witness shape: at n := b, N := b*b!*(a/b - s_b) has witness z, 0<z#1<1 *)
 Theorem eir2_kernel_witness : forall (a : Z) (b : nat), NatLe 1 b -> eir2_hyp a b ->
   sigT (fun n : nat => sigT (fun z : Z =>
     And (NatLe 1 n)
@@ -384,7 +375,7 @@ Proof.
     apply (eir2_qltT_eq_r _
              ((((Z.of_nat b)#1) * eir2_q_fact b) *
               ((1#1) / (((Z.of_nat b)#1) * eir2_q_fact b)))%Q 1%Q).
-    - apply eir2_qdiv_mul_inv. exact HF.
+    - apply qeqT_imp_qeq. apply eir2_qdiv_mul_inv. exact HF.
     - apply Qlt_to_QltT.
       rewrite (Qmult_comm (((Z.of_nat b)#1) * eir2_q_fact b) (eir2_gap a b b)).
       rewrite (Qmult_comm (((Z.of_nat b)#1) * eir2_q_fact b)
@@ -413,16 +404,19 @@ Proof.
                  (((Z.of_nat b)#1) * ((Z.of_nat (fact b))#1))
                  (Qmult_comp ((Z.of_nat b)#1) ((Z.of_nat b)#1)
                     (Qeq_refl ((Z.of_nat b)#1))
-                    (eir2_q_fact b) ((Z.of_nat (fact b))#1) (eir2_q_fact_val b))
+                    (eir2_q_fact b) ((Z.of_nat (fact b))#1)
+                    (qeqT_imp_qeq (eir2_q_fact b) ((Z.of_nat (fact b))#1)
+                       (eir2_q_fact_val b)))
                  (((a#1) / ((Z.of_nat b)#1))%Q)
                  (((a#1) / ((Z.of_nat b)#1))%Q)
                  (Qeq_refl (((a#1) / ((Z.of_nat b)#1))%Q))).
-      - exact (eir2_qscale_div (Z.of_nat (fact b)) a (Z.of_nat b) Hw0). }
+      - exact (qeqT_imp_qeq _ _
+                 (eir2_qscale_div (Z.of_nat (fact b)) a (Z.of_nat b) Hw0)). }
     assert (H2 : Qeq (((Z.of_nat b)#1) * eir2_q_fact b * (-(eir2_s b)))
                       ((- (Z.of_nat b * z0))#1)).
     { apply (Qeq_trans _
                (- (((Z.of_nat b)#1) * eir2_q_fact b * eir2_s b))%Q _).
-      - apply eir2_qmult_opp_r.
+      - apply qeqT_imp_qeq. apply eir2_qmult_opp_r.
       - assert (HFz : Qeq (((Z.of_nat b)#1) * eir2_q_fact b * eir2_s b)
                            ((Z.of_nat b * z0)#1)).
         { apply (Qeq_trans _ (((Z.of_nat b)#1) *
@@ -432,7 +426,7 @@ Proof.
             + exact (Qmult_comp ((Z.of_nat b)#1) ((Z.of_nat b)#1)
                        (Qeq_refl ((Z.of_nat b)#1))
                        (eir2_q_fact b * eir2_s b) (z0#1) Hz0q).
-            + apply eir2_zq_zq_mult. }
+            + apply qeqT_imp_qeq. apply eir2_zq_zq_mult. }
         exact (Qopp_comp _ _ HFz). }
     apply qeq_imp_qeqT.
     apply (Qeq_trans _
@@ -445,9 +439,10 @@ Proof.
                (((Z.of_nat b)#1) * eir2_q_fact b)
                (((a#1) / ((Z.of_nat b)#1))%Q) (-(eir2_s b))).
     + rewrite H1, H2.
-      exact (eir2_zq_zq_plus
+      exact (qeqT_imp_qeq _ _
+               (eir2_zq_zq_plus
                (Z.of_nat (fact b) * a)
-               (- (Z.of_nat b * z0))). }
+               (- (Z.of_nat b * z0)))). }
   destruct Hqty_int as [z Hz].
   exists z.
   split; [ exact Hb | ].
@@ -462,7 +457,7 @@ Proof.
       * exact Hqty_lt.
 Qed.
 
-(* 收网矛盾核：正整数落于 (0,1) 不可能——经典 e 无理性核 *)
+(* the net: a positive integer cannot fall in (0,1) -- the classic e-irrationality kernel *)
 Theorem eir2_irrational_core : forall (a : Z) (b : nat), NatLe 1 b -> eir2_hyp a b -> False.
 Proof.
   intros a b Hb H.
@@ -473,7 +468,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 取证块：Print Assumptions + Separate Extraction              *)
+(* evidence block: Print Assumptions + Separate Extraction      *)
 (* ============================================================ *)
 
 From Stdlib Require Import Extraction.

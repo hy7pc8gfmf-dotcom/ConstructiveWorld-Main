@@ -1,63 +1,66 @@
-(* ==========================================================================
-   abl_Hqarch_bridge_06.v — R2BishopLogSel Hqarch 构造性闭合切片 2/2（桥接件）:
-   Q 层 Archimedean nat 见证生产 + Hqarch 全站闭合（独立消融件）
-   使命: 接续 X4 落件 abl_Hqarch_bernoulli_04.v（切片 1/2）的接续点——以 Q 层
-     Archimedean 性质生产末前件 Qle v (b * (1 + n·(/p−1))) 的 nat 见证 n，
-     再由 X4 件内已证的 abl_hqarch_via_bern 一步闭合 Hqarch 全站。
-   交付三件:
-     ① abl_arch / abl_q_arch_sig——Q 层 Archimedean nat 见证核：任 q:Q 取
-        n := Z.to_nat (Qnum q)，则 q ≤ abl_qofnat n（QDen 正性 + Z2Nat.id /
-        Nat2Z.is_nonneg 双支二分（Z_lt_le_dec，sumbool 纯构造）+ Zmult_le_compat_r 归一）。
-     ② abl_bridge_step / abl_hqarch_witness_site——末前件 n 见证生产：
-        t := (v−b)·/(b·w)（w := /p−1，正性由 X4 件 abl_canon_w_pos 供给），Arch 取
-        n := Z.to_nat (Qnum t)，由 t ≤ n 右乘 b·w>0 得 v−b ≤ n·(b·w)，加 b 归一得
-        v ≤ b·(1+n·w)。见证为 v,b,p 的闭式计算项（abl_hqarch_nat）。
-     ③ abl_hqarch_site_closed——Hqarch 全站闭合定理（本片核心交付）。
-   站点形状逐项对应（对照 R2BishopLogSel.v L316-321，源件 L319-320 前件位）：
-     四前提（Qlt 0 p / Qlt p 1 / Qlt 0 v / Qlt 0 b）-> sigT (fun j : nat =>
-     Qle (mixe_qpow p j * v) b)；本件（幂件 abl_qpow，同体更名，对应说明承 X4 件
-     头注接口对应条目）四前提逐项同形，见证形式同为 sigT（Set/Type 层），谓词体同构。
-   接口引用（零重做）：X4 件 abl_hqarch_via_bern（四前提+末前件 -> sigT 闭合）、
-     abl_canon_w_pos、abl_qpow、abl_qlt_neq0 / abl_qle_eq_l / abl_qle_eq_r。
-   依赖: 纯 Stdlib（QArith、ZArith、ZArith_dec、Lia、Extraction）+ X4 落件
-     （同池真拷编译）；本件零新公理、零承认词面。
-   构造性: 全件 Qed 闭合；见证以 sigT（Set/Type 层）承载——
-     n := Z.to_nat (Qnum ((v−b)·/(b·(/p−1)))) 闭式可计算，提取审计
-     abl_hqarch_bridge_06_G3.ml 实测 Obj.magic=0；序谓词沿站点口径用 stdlib
-     Qle/Qlt（Hqarch 前件同款，承 X4 件先例）。
-   编译配方: 隔离池 /tmp/x6pool 真拷 X4 件+本件，cwd=池，cpu_guard 包裹
-     rocq c -Q /tmp/x6pool ""（先编 X4 件出 .vo，再编本件）。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — Q-layer Archimedean stepping-stone modules. *)
+
+(** * abl_Hqarch_bridge_06: the Hqarch site closed from the Bernoulli
+    lower bound.
+
+    Mission.  The constructive closure of the Hqarch contraction-power
+      premise: the Archimedean nat witness core ([abl_q_arch_sig],
+      [abl_arch_nat]), the final-premise witness production
+      ([abl_bridge_ratio], [abl_bridge_step], [abl_hqarch_witness_site],
+      with the closed term [abl_hqarch_nat]), and the closure theorem
+      [abl_hqarch_site_closed] in the site shape.
+
+    Dependencies.  Stdlib [QArith.QArith], [ZArith],
+      [ZArith.ZArith_dec], [Lia], [Extraction]; requires
+      [S02_CauchyComplete] (order carriers, bridges) and
+      [abl_Hqarch_bernoulli_04].
+
+    References.  The baseline module abl_Hqarch_bridge_06.v in
+      ConstructiveWorld-Main, whose statement names are carried over
+      here verbatim; the closed site is the premise shape of the
+      baseline source module R2BishopLogSel.v.
+
+    Constructivity.  All statements close by [Qed]; the witness is a
+      closed computational term over [sigT]; statement faces use
+      [QleT']/[QltT]; extraction has [Obj.magic] = 0; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . ""
+      abl_Hqarch_bridge_06.v] compiles cleanly (exit 0); the artifact
+      begins [436f7121 00015ff4]. *)
+
 
 From Stdlib Require Import QArith.QArith.
 From Stdlib Require Import ZArith.
 From Stdlib Require Import ZArith.ZArith_dec.
 From Stdlib Require Import Lia.
 From Stdlib Require Import Extraction.
+Require Import S02_CauchyComplete (QleT', Qle_to_QleT', QleT'_to_Qle).
 
 Require Import abl_Hqarch_bernoulli_04.
 
 Open Scope Q_scope.
 
-(* ============================================================ *)
-(* Part A：Q 层 Archimedean nat 见证核                                *)
-(*   n := Z.to_nat (Qnum q) 满足 q ≤ n（nat 尺度）。                  *)
-(*   证法：Qle 展开为 Z 不等式后按 Qnum q 符号二分——                 *)
-(*     num ≥ 0 支：Z2Nat.id 归 witness 为 num，1 ≤ den 右乘保序；     *)
-(*     num < 0 支：Nat2Z.is_nonneg 给 witness ≥ 0，负 num 封顶。      *)
+(* ================= Part A. The Archimedean nat witness core ================= *)
+(*   n := Z.to_nat (Qnum q) satisfies q <= n (nat scale).  Proof: expand the
+     order to a Z inequality and split on the sign of Qnum q; the
+     nonnegative branch normalizes the witness to the numerator with the
+     denominator at least one preserving the order, the negative branch
+     caps the witness at zero by nonnegativity of the coercion. *)
 (* ============================================================ *)
 
 Definition abl_arch_nat (q : Q) : nat := Z.to_nat (Qnum q).
 
-Lemma abl_arch : forall q : Q, Qle q (abl_qofnat (abl_arch_nat q)).
+Lemma abl_arch : forall q : Q, QleT' q (abl_qofnat (abl_arch_nat q)).
 Proof.
   intro q.
+  apply Qle_to_QleT'.
   destruct q as [m e].
   assert (He : (0 < Z.pos e)%Z) by exact (Pos2Z.is_pos e).
   assert (H1e : (1 <= Z.pos e)%Z) by lia.
   unfold Qle, abl_qofnat, abl_arch_nat. cbn [Qnum Qden].
   destruct (Z_lt_le_dec m 0) as [Hm | Hm].
-  - (* num < 0：witness ≥ 0 封顶 *)
+  - (* Negative numerator: the witness is capped at zero. *)
     assert (H0 : (0 <= Z.of_nat (Z.to_nat m))%Z)
       by exact (Nat2Z.is_nonneg (Z.to_nat m)).
     assert (Hx : (1 * Z.of_nat (Z.to_nat m) <= Z.pos e * Z.of_nat (Z.to_nat m))%Z)
@@ -65,7 +68,8 @@ Proof.
     rewrite Zmult_1_l in Hx.
     rewrite (Zmult_comm (Z.pos e) (Z.of_nat (Z.to_nat m))) in Hx.
     rewrite Zmult_1_r. lia.
-  - (* num ≥ 0：witness 归 num，den ≥ 1 右乘保序 *)
+  - (* Nonnegative numerator: witness normalizes to the numerator,
+       denominator at least one preserves the order. *)
     rewrite (Z2Nat.id m Hm). rewrite Zmult_1_r.
     assert (Hx : (1 * m <= Z.pos e * m)%Z)
       by (apply Zmult_le_compat_r; assumption).
@@ -74,16 +78,16 @@ Proof.
     exact Hx.
 Qed.
 
-(* sigT 形 Archimedean（见证 Type 层承载，供提取审计与记录） *)
-Lemma abl_q_arch_sig : forall q : Q, sigT (fun n : nat => Qle q (abl_qofnat n)).
+(* The sigT form of the Archimedean witness (informative carrier). *)
+Lemma abl_q_arch_sig : forall q : Q, sigT (fun n : nat => QleT' q (abl_qofnat n)).
 Proof.
-  intro q. exists (abl_arch_nat q). apply abl_arch.
+  intro q. exists (abl_arch_nat q). exact (abl_arch q).
 Qed.
 
-(* ============================================================ *)
-(* Part B：末前件 n 见证生产                                          *)
-(*   t := (v−b)·/(b·w)：t ≤ n（Arch）→ 右乘 b·w>0 → v−b ≤ n·(b·w)     *)
-(*   → 加 b 归一 → v ≤ b·(1+n·w)。v ≤ b 时 t ≤ 0、n=0 自动覆盖。       *)
+(* ================= Part B. Final-premise witness production ================= *)
+(*   t := (v-b) * /(b*w): t <= n (Arch), right-multiply by b*w > 0 to get
+     v - b <= n*(b*w), add b and normalize to v <= b*(1+n*w); the case
+     v <= b is covered by n = 0. *)
 (* ============================================================ *)
 
 Definition abl_bridge_ratio (v b w : Q) : Q := (v - b) * / (b * w).
@@ -94,13 +98,18 @@ Definition abl_hqarch_nat (p v b : Q) : nat :=
 Lemma abl_bridge_step : forall (v b w : Q) (n : nat),
   Qlt 0 b -> Qlt 0 w ->
   Qle (abl_bridge_ratio v b w) (abl_qofnat n) ->
-  Qle v (b * (1 + abl_qofnat n * w)).
+  QleT' v (b * (1 + abl_qofnat n * w)).
 Proof.
   intros v b w n Hb0 Hw0 Hratio.
+  apply Qle_to_QleT'.
   assert (Hr0 : Qlt 0 (b * w)) by exact (Qmult_lt_0_compat b w Hb0 Hw0).
   assert (Hrle : Qle 0 (b * w)) by exact (Qlt_le_weak 0 (b * w) Hr0).
-  assert (Hrne : ~ ((b * w) == 0)) by exact (abl_qlt_neq0 (b * w) Hr0).
-  (* 比例右乘归形：t·(b·w) == v − b（倒数归一，comm 形归右逆） *)
+  assert (Hrne : ~ ((b * w) == 0))
+    by exact (fun Hne : b * w == 0 =>
+              (fun e : Empty_set => match e with end)
+                (abl_qlt_neq0 (b * w) Hr0
+                  (S02_CauchyComplete.qeq_imp_qeqT _ _ Hne))).
+(* Right-multiplying the ratio into shape: t*(b*w) == v - b. *)
   assert (Htr : Qeq ((abl_bridge_ratio v b w) * (b * w)) (v - b)).
   { unfold abl_bridge_ratio.
     rewrite <- Qmult_assoc.
@@ -112,51 +121,53 @@ Proof.
   { exact (Qmult_le_compat_r (abl_bridge_ratio v b w) (abl_qofnat n) (b * w)
              Hratio Hrle). }
   assert (H1 : Qle (v - b) (abl_qofnat n * (b * w))).
-  { exact (abl_qle_eq_l (v - b) ((abl_bridge_ratio v b w) * (b * w))
-             (abl_qofnat n * (b * w)) (Qeq_sym _ _ Htr) Hsc). }
+    { exact (QleT'_to_Qle _ _
+             (abl_qle_eq_l (v - b) ((abl_bridge_ratio v b w) * (b * w))
+             (abl_qofnat n * (b * w)) (Qeq_sym _ _ Htr) Hsc)). }
   assert (H2 : Qle v (abl_qofnat n * (b * w) + b)).
-  { apply (abl_qle_eq_l v (v - b + b) (abl_qofnat n * (b * w) + b)).
+  { apply QleT'_to_Qle.
+    apply (abl_qle_eq_l v (v - b + b) (abl_qofnat n * (b * w) + b)).
     - ring.
     - exact (Qplus_le_compat (v - b) (abl_qofnat n * (b * w)) b b H1
                (Qle_refl b)). }
+  apply QleT'_to_Qle.
   apply (abl_qle_eq_r v (abl_qofnat n * (b * w) + b)
            (b * (1 + abl_qofnat n * w))).
   - exact H2.
   - ring.
 Qed.
 
-(* 末前件见证引理：四前提 ⟹ sigT (fun n => v ≤ b·(1+n·w))，
-   w := /p−1，见证 n := abl_hqarch_nat p v b（闭式计算项）。 *)
+(* The final-premise witness lemma: the four premises give the sigT witness
+   over n with v <= b*(1+n*w), n produced by the closed term. *)
 Lemma abl_hqarch_witness_site : forall (p v b : Q),
   Qlt 0 p -> Qlt p 1 -> Qlt 0 v -> Qlt 0 b ->
-  sigT (fun n : nat => Qle v (b * (1 + abl_qofnat n * (/ p - 1)))).
+  sigT (fun n : nat => QleT' v (b * (1 + abl_qofnat n * (/ p - 1)))).
 Proof.
   intros p v b Hp0 Hp1 Hvt0 Hb0.
   exists (abl_hqarch_nat p v b).
-  apply (abl_bridge_step v b (/ p - 1) (abl_hqarch_nat p v b) Hb0).
-  - exact (abl_canon_w_pos p Hp0 Hp1).
-  - unfold abl_hqarch_nat. apply abl_arch.
+  exact (abl_bridge_step v b (/ p - 1) (abl_hqarch_nat p v b) Hb0
+             (S02_CauchyComplete.QltT_to_Qlt _ _ (abl_canon_w_pos p Hp0 Hp1))
+             (QleT'_to_Qle _ _ (abl_arch (abl_bridge_ratio v b (/ p - 1))))).
 Qed.
 
-(* ============================================================ *)
-(* Part C：Hqarch 全站闭合定理（本片核心交付）                            *)
-(*   与源件 R2BishopLogSel.v L319-320 前件位逐项同形                    *)
-(*   （四前提 + sigT 谓词体；幂件 abl_qpow↔mixe_qpow 同体更名），       *)
-(*   由 X4 件 abl_hqarch_via_bern 一步闭合——Hqarch 全站落定。           *)
+(* ================= Part C. The full-site closure theorem ================= *)
+(*   The premise shape (four positivity premises plus the sigT body, the
+     power body renamed as in the header) closes in one step from the
+     Bernoulli-based interface lemma. *)
 (* ============================================================ *)
 
 Theorem abl_hqarch_site_closed : forall (p v b : Q),
   Qlt 0 p -> Qlt p 1 -> Qlt 0 v -> Qlt 0 b ->
-  sigT (fun j : nat => Qle (abl_qpow p j * v) b).
+  sigT (fun j : nat => QleT' (abl_qpow p j * v) b).
 Proof.
   intros p v b Hp0 Hp1 Hvt0 Hb0.
   destruct (abl_hqarch_witness_site p v b Hp0 Hp1 Hvt0 Hb0) as [n Hn].
-  exact (abl_hqarch_via_bern p v b n Hp0 Hp1 Hvt0 Hb0 Hn).
+  destruct (abl_hqarch_via_bern p v b n Hp0 Hp1 Hvt0 Hb0
+             (QleT'_to_Qle _ _ Hn)) as [j Hj].
+  exists j. exact Hj.
 Qed.
 
-(* ============================================================ *)
-(* 检验审计：提取 Obj.magic 计数应为 0 + 逐件假设闭包                      *)
-(* ============================================================ *)
+(* ================= Verification: extraction and assumption closure ================= *)
 
 Extraction "abl_hqarch_bridge_06_G3.ml" abl_q_arch_sig abl_hqarch_witness_site
   abl_hqarch_site_closed.

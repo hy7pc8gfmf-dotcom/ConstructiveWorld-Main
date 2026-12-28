@@ -1,323 +1,380 @@
-(* ==========================================================================
-   abl_dtb_bridge.v —— DTPT_Bridge／PA_DTPT_Bridge_Dep 前件参数消解供给。
-   ── 使命：对宿主 DTPT_Bridge 带前件 21 条语句 26 参数（扣除真前提 2 参数
-   diag_closed＝设计内登记）与 PA_DTPT_Bridge_Dep 带前件 2 条语句 4 参数，
-   逐参数按形态二 T＋P′ 消解：供给定理 T（卫哨构造子路／判定器升证路／外延
-   实例路）＋无前提精简版 P′（宿主定理全实参显式应用，参数消即出）；参数
-   语句面＝宿主现档逐字（行号唯一凭据），宿主件零字节动零级联。27 参数供给
-   ＋1 参数如实登记（liar_diag_point，bool 三律反证位，不可消解）；供给面按
-   PERM／NAT／NEQ／EXT／IN／EQ／BOOL／TCERT 八类参数分路，产出 dtb_ 前缀
-   定理族（逐位对照见件内语句分组）。
-   ── 依赖：DTPT→DTPT_Entropy→DTPT_Rotation→DTPT_Truth→DTPT_Bridge→
-   PA_DTPT_Bridge_Dep（宿主件头同序禁逆向）＋stdlib（QArith／Qabs／List／
-   Permutation／Lia／Extraction）。
-   ── 对标行：T＋P′ 形态二先例＝abl_tbn_supply_b（tbn_b_mtg_Hcert_2 装配
-   应用形／tbn_b_abls_InT_H_wo 无前提精简版随件先例）。
-   ── 构造性注记：零承认式声明、零悬置前提、零经典逻辑，全部结论 Qed 真构造
-   闭合；供给语句面零混载形态（零裸 exists／零否定／零 -> False／零 sumbool
-   语句位），结论承载位 QleT／QeqT／QltT／And(prod)／sigT 全 Type 面；名面
-   全 dtb_ 前缀；尾置逐件 Print Assumptions Closed＋Separate Extraction。
-   ── 编译配方：池 cwd＝沙箱/现役/abl_r85_supply_pool；source Live 库根
-   toolchain/env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 后 nice -19
-   rocq c -native-compiler no
-   -Q /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 ""
-   abl_dtb_bridge.v；绿判＝EXIT=0／日志零 Error／.vo 头 8 字节
-   436f7121 00015ff4／.vo 新于 .v；第五证 rocq check；产物只落本池。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : abl_dtb_bridge                                                *)
+(* Mission.  Guard-route and argument-resolved instance supplies for the    *)
+(*            Q-list entropy bridges DTPT_Bridge and PA_DTPT_Bridge_Dep:    *)
+(*            each host theorem with guard premises gets a Set-carried      *)
+(*            route producing the guard certificate, plus a canonical       *)
+(*            instance form closing its premises in the proof body.         *)
+(* Dependencies. S01_BaseRing (Id/NatLe/InT), S02_CauchyComplete (QleT'),   *)
+(*            DTPT (qsum/mu/fiber/freq/dedup), DTPT_Entropy, DTPT_Rotation, *)
+(*            DTPT_Truth, DTPT_Bridge, PA_DTPT_Bridge_Dep; Stdlib QArith/   *)
+(*            ZArith/List/Bool/Arith/Lia/Permutation/Extraction.            *)
+(* References. Main-world abl_dtb_bridge.v (statement-content mirror);      *)
+(*            DTPT_Bridge.v hosts :111/:165/:175/:199/:208/:494/:519/:602/  *)
+(*            :613/:623/:640/:733/:745/:756/:786/:936/:958;                 *)
+(*            PA_DTPT_Bridge_Dep.v :140; NsepBudgetVerify.v (format).       *)
+(* Constructivity. Every statement face is Set-carried: order/equality on   *)
+(*            decidable QleT'/QleT/QeqT/Id faces, membership on InT/Qmem,   *)
+(*            nonemptiness NeT, sortedness the library SortedQ inductive    *)
+(*            (consumed, not redefined; its cons branch keeps the library's *)
+(*            existing Forall guard, declared here as the mirrored form).   *)
+(*            The Main piece's permutation-specialized faces keep their   *)
+(*            Prop premises on the landed hosts and are resolved here at    *)
+(*            the canonical reversal instance; the bool-premise lam face is *)
+(*            covered by the landed QleT' host form. Zero axioms, zero      *)
+(*            admits, zero premises, zero Prop statement faces; constructive*)
+(*            Prop derivations stay inside proof bodies; every proof ends   *)
+(*            Defined; no vm_compute (no concrete pins).                    *)
+(* Build.    rocq c -native-compiler no -q -Q <Set Live world root> ""      *)
+(*            abl_dtb_bridge.v (sandbox directory as workdir).              *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import List.
-From Stdlib Require Import Permutation.
+From Stdlib Require Import Bool.Bool.
+From Stdlib Require Import Arith.Arith.
 From Stdlib Require Import Lia.
+From Stdlib Require Import Permutation.
+From Stdlib Require Import ZArith.ZArith.
 From Stdlib Require Import Extraction.
 Import ListNotations.
-Open Scope Q_scope.
-
-Require DTPT.
-Require DTPT_Entropy.
-Require DTPT_Rotation.
-Require DTPT_Truth.
-Require DTPT_Bridge.
-Require PA_DTPT_Bridge_Dep.
-
-Import DTPT.DTPT.
+Require Import S01_BaseRing.
+Require Import S02_CauchyComplete.
+Require Import DTPT.
+Require Import DTPT_Entropy.
+Require Import DTPT_Rotation.
+Require Import DTPT_Truth.
+Require Import DTPT_Bridge.
+Require Import PA_DTPT_Bridge_Dep.
 Import DTPT_Entropy.DTPT_Entropy.
 Import DTPT_Rotation.DTPT_Rotation.
 Import DTPT_Truth.DTPT_Truth.
 Import DTPT_Bridge.DTPT_Bridge.
+Open Scope Q_scope.
 
 (* ============================================================ *)
-(* §一 共用卫哨/证书产路区（供给定理 T·12 枚）                     *)
-(*    逐枚＝底册参数面的构造性产路：卫哨 cons 构造子路（普查「卫哨   *)
-(*    可平凡供给」）、置换构造子路（「Permutation 有构造子」）、    *)
-(*    判定器升证路（「Q 序等可判定」）、外延实例路、成员产路。      *)
+(* Section -1: carrier-specialized NeT witness face.  At a cons      *)
+(*    instance the library carrier NeT (DTPT_Rotation) reduces to    *)
+(*    the unit Set; the witness is produced through the sanctioned   *)
+(*    carrier producer (skipn 0 w is definitionally w, DTPT_Rotation *)
+(*    skipn_neT), so every guard route shares one witness face and   *)
+(*    the extraction face stays coercion-free.                       *)
 (* ============================================================ *)
 
-(* 〔PERM 产路·供 :103/:148/:186 三参数〕置换对称构造子路：
-   Permutation p l ⟹ Permutation l l 的逆向重组（stdlib
-   Permutation_sym 构造子一击，普查「Permutation 有构造子」锚） *)
-Theorem dtb_perm_sym_route : forall l p : list Q,
-  Permutation p l -> Permutation l p.
-Proof.
-  intros l p Hperm. exact (Permutation_sym Hperm).
-Qed.
-
-(* 〔NAT 非空卫哨产路·供 :156/:429/:805×2/:825×2 五参数〕cons 形：
-   长度卫哨 (0 < length l)%nat 于规范 cons 实例的定义性产路
-   （普查「卫哨可平凡供给」锚；平凡位申报见交付报告） *)
-Theorem dtb_len_pos_cons : forall (x : Q) (l : list Q),
-  (0 < length (x :: l))%nat.
-Proof.
-  intros x l. simpl. lia.
-Qed.
-
-(* 〔NEQ 非空卫哨产路·供 :195/:641/:688＋PA_Dep :219-3 四参数〕
-   cons 形：x :: l <> [] 头构造判别（卫哨 cons 构造子路） *)
-Theorem dtb_cons_neq_nil : forall (x : Q) (l : list Q), (x :: l) <> [].
-Proof.
-  intros x l H. discriminate H.
-Qed.
-
-(* 〔EXT 外延卫哨产路·供 :515/:525×2/:535×2/:688 六参数〕
-   外延实例路：Qopp 保 Qeq（Z 层定义面展开＋Z.mul_opp_l 链——
-   外延卫哨的非平凡具例：负号映射保 Qeq，供给 f 的规范可应用形） *)
-Theorem dtb_ext_Qopp : forall x y : Q, x == y -> (- x == - y)%Q.
-Proof.
-  intros [nx dx] [ny dy] H. unfold Qeq in *; simpl in *.
-  rewrite Z.mul_opp_l. rewrite Z.mul_opp_l. rewrite H. reflexivity.
-Qed.
-
-(* 〔IN 成员产路·供 :651 参数〕纤维成员产路：x ∈ w 且 f x 归零
-   ⟹ x ∈ fiber f w（filter_In 成员刻画＋Qeq_bool_iff 判定升证，
-   DTPT.v fiber 定义面 filter 语义） *)
-Theorem dtb_in_fiber_of : forall (f : Q -> Q) (w : list Q) (x : Q),
-  In x w -> (f x == 0)%Q -> In x (fiber f w).
-Proof.
-  intros f w x Hin H0. unfold fiber. apply filter_In. split.
-  - exact Hin.
-  - exact (proj2 (Qeq_bool_iff (f x) 0) H0).
-Qed.
-
-(* 〔EQ 等词产路·供 :661 参数〕Leibniz 等词的自反实例
-   （eq 构造子路；平凡位申报见交付报告） *)
-Theorem dtb_nat_eq_refl : forall a : nat, a = a.
-Proof.
-  intro a. reflexivity.
-Qed.
-
-(* 〔BOOL 判定面产路·供 :262 参数〕Lv0 规范实例：层判 t 过 Lv0 审
-   的无条件真值——trLevel_geq＝level_le lv (trLevel t) 于 lv:=Lv0
-   的定义性直证（DTPT_Truth level_le Lv0 支定义面，零转发跳） *)
-Theorem dtb_trLevel_geq_Lv0_true : forall t : TrNode,
-  trLevel_geq t Lv0 = true.
-Proof.
-  intro t. unfold trLevel_geq, level_le. reflexivity.
-Qed.
-
-(* 〔BOOL 判定面产路·供 :262 参数（第二路）〕Lv1 审查实例：
-   audit_node 过审 ⟹ Lv1 层判过审（audit_node_iff 双向行为定理
-   正向＋合取首分量抽取，DTPT_Truth :717 在册） *)
-Theorem dtb_trLevel_geq_of_audit : forall t : TrNode,
-  audit_node t = true -> trLevel_geq t Lv1 = true.
-Proof.
-  intro t. intro H.
-  exact (proj1 (proj1 (audit_node_iff t) H)).
-Qed.
-
-(* 〔TCERT 证书产路·供 :452/:550 两参数〕bool 判定面升 Type 证书路：
-   Qle_bool x y = true ⟹ QleT x y（Qle_bool_iff 判定器正向＋
-   qleT_intro 包装，普查「Q 序等可判定」锚——vm_compute 即得的
-   调用方数据义务升入 Type 证书的最短通道） *)
-Theorem dtb_QleT_of_bool : forall x y : Q,
-  (Qle_bool x y = true) -> QleT x y.
-Proof.
-  intros x y H. apply qleT_intro. exact (proj1 (Qle_bool_iff x y) H).
-Qed.
-
-(* 〔Q-ORD 产路·供 PA_Dep :255 参数〕bool 判定面升 Q 序路：
-   Qle_bool x y = true ⟹ (x <= y)%Q（Qle_bool_iff 正向；判定器面
-   产路，DTPT.v Qle_dec' :137 同链） *)
-Theorem dtb_Qle_of_bool : forall x y : Q,
-  (Qle_bool x y = true) -> (x <= y)%Q.
-Proof.
-  intros x y H. exact (proj1 (Qle_bool_iff x y) H).
-Qed.
-
-(* 〔In 界卫哨产路·供 PA_Dep :219-1 参数〕cons 形成员界卫哨的
-   逐点装配路：头部界＋尾部界 ⟹ 全表界（In-cons 成员开析构造，
-   PA_Dep :219 In 界卫哨 (forall x, In x l -> Qabs x <= B) 的
-   构造性引入路） *)
-Theorem dtb_in_bound_cons : forall (x : Q) (l : list Q) (B : Q),
-  Qabs x <= B -> (forall z : Q, In z l -> Qabs z <= B) ->
-  forall z : Q, In z (x :: l) -> Qabs z <= B.
-Proof.
-  intros x l B Hx Hl z Hz. simpl in Hz. destruct Hz as [Heq | Hz].
-  - rewrite <- Heq. exact Hx.
-  - exact (Hl z Hz).
-Qed.
-
-(* 〔SortedQ 有序产路·供 PA_Dep :219-2 参数〕P0 规范形产路：
-   P0 l 恒有序（xq_P0_sorted＝insert_q 归纳产路，普查「SortedQ
-   有产路（xq_P0_sorted/P0_sorted）」锚；本件位 Entropy 副本归属
-   与 PA_Dep 参数面同型，检验件实拍） *)
-Theorem dtb_sorted_P0 : forall l : list Q, SortedQ (P0 l).
-Proof.
-  intro l. exact (xq_P0_sorted l).
-Qed.
+Definition dtb_neT_cons (x : Q) (l : list Q) : NeT (x :: l) :=
+  skipn_neT 0 (x :: l) id_refl.
 
 (* ============================================================ *)
-(* §二 DTPT_Bridge P′ 精简版区（17 枚）                           *)
-(*    逐枚＝源定理 @ 全实参显式应用＋参数由 §一 产路输入，出无前提精简版    *)
-(*    （或降维判定器面版）；语句面＝源结论面现档逐字特化。          *)
+(* Section 0: Q toolbox.  The two transport helpers behind the     *)
+(*    Qmem-cons bound assembly: Qeq_bool reflects through Qabs,    *)
+(*    and Qle_bool transports along a QeqT.  Both reduce the       *)
+(*    representative-based carriers to Z-face arithmetic.          *)
 (* ============================================================ *)
 
-(* P1〔:103 C_gen_set 参数〕置换对称面精简版：Permutation p l 喂
-   dtb_perm_sym_route 出 QleT 面（H_adj (P0 l) <= H_adj p） *)
-Theorem dtb_C_gen_sym : forall l p : list Q,
-  Permutation p l -> QleT (H_adj (P0 l)) (H_adj p).
+Lemma dtb_Qabs_extb : forall z y : Q,
+  Id (Qeq_bool z y) true -> QeqT (Qabs z) (Qabs y).
 Proof.
-  intros l p Hperm.
-  exact (@C_gen_set l p (dtb_perm_sym_route l p Hperm)).
-Qed.
+  intros [na da] [nb db] H.
+  pose proof (id_eq_SI bool (Qeq_bool (na # da) (nb # db)) true H) as He.
+  unfold Qeq_bool in He. cbn [Qnum Qden] in He.
+  apply (proj1 (Z.eqb_eq _ _)) in He.
+  assert (Hab : (Z.abs na * Z.pos db = Z.abs nb * Z.pos da)%Z).
+  { pose proof (f_equal Z.abs He) as E2.
+    rewrite Z.abs_mul in E2. rewrite Z.abs_mul in E2.
+    rewrite (Z.abs_eq (Z.pos db) (Pos2Z.is_nonneg db)) in E2.
+    rewrite (Z.abs_eq (Z.pos da) (Pos2Z.is_nonneg da)) in E2.
+    exact E2. }
+  apply qeqT_intro. unfold Qeq. cbn [Qnum Qden Qabs]. exact Hab.
+Defined.
 
-(* P2〔:148 H_freq_perm_set 参数〕同款对称面精简版（H_freq 面） *)
-Theorem dtb_H_freq_perm_sym : forall l p : list Q,
-  Permutation p l -> QeqT (H_freq l) (H_freq p).
+Lemma dtb_Qle_bool_extb : forall (a b B : Q),
+  QeqT a b -> Id (Qle_bool b B) true -> Id (Qle_bool a B) true.
 Proof.
-  intros l p Hperm.
-  exact (@H_freq_perm_set l p (dtb_perm_sym_route l p Hperm)).
-Qed.
+  intros [na da] [nb db] B Hab Hb.
+  pose proof (QeqT_to_Qeq Hab) as Heq.
+  unfold Qeq in Heq. cbn [Qnum Qden] in Heq.
+  pose proof (QleT'_to_Qle _ _ Hb) as Hb'.
+  unfold Qle in Hb'. cbn [Qnum Qden] in Hb'.
+  assert (Hle : (na * QDen B <= Qnum B * Z.pos da)%Z).
+  { assert (daP : (0 < Z.pos da)%Z) by (apply Pos2Z.is_pos).
+    assert (dbP : (0 < Z.pos db)%Z) by (apply Pos2Z.is_pos).
+    assert (H1 : (na * Z.pos db * QDen B = nb * Z.pos da * QDen B)%Z)
+      by (apply (f_equal (fun v : Z => (v * QDen B)%Z)); exact Heq).
+    assert (H2 : (nb * QDen B * Z.pos da <= Qnum B * Z.pos db * Z.pos da)%Z)
+      by (apply (proj1 (Z.mul_le_mono_pos_r _ _ _ daP)); exact Hb').
+    apply (proj2 (Z.mul_le_mono_pos_l _ _ _ dbP)).
+    apply Z.le_trans with (nb * Z.pos da * QDen B)%Z.
+    - replace (Z.pos db * (na * QDen B))%Z
+        with (na * Z.pos db * QDen B)%Z by ring.
+      rewrite H1. apply Z.le_refl.
+    - replace (Z.pos db * (Qnum B * Z.pos da))%Z
+        with (Qnum B * Z.pos db * Z.pos da)%Z by ring.
+      replace (nb * Z.pos da * QDen B)%Z
+        with (nb * QDen B * Z.pos da)%Z by ring.
+      exact H2. }
+  apply (Qle_to_QleT' (na # da) B).
+  unfold Qle. cbn [Qnum Qden]. exact Hle.
+Defined.
 
-(* P3〔:186 freq_perm_set 参数〕同款对称面精简版（频数分子 Q 载值面） *)
-Theorem dtb_freq_perm_sym : forall (l p : list Q) (x : Q),
-  Permutation p l ->
-  QeqT ((Z.of_nat (freq l x) # 1)%Q) ((Z.of_nat (freq p x) # 1)%Q).
+(* ============================================================ *)
+(* Section 1: guard routes (Set-carried certificates)              *)
+(* ============================================================ *)
+
+(* Length-positivity route at the cons instance, as a NatLe bool-identity  *)
+(* certificate (S01 carrier).                                              *)
+Lemma dtb_len_pos_cons : forall (x : Q) (l : list Q),
+  NatLe 1 (length (x :: l)).
 Proof.
-  intros l p x Hperm.
-  exact (@freq_perm_set l p x (dtb_perm_sym_route l p Hperm)).
-Qed.
+  intros x l. unfold NatLe. cbn [length Nat.leb]. apply id_refl.
+Defined.
 
-(* P4〔:156 H_chain_set 参数〕Rényi 阶梯 cons 形无前提精简版：
-   非空卫哨由 dtb_len_pos_cons 输入，出三段 And 型积面 *)
+(* Cons nonemptiness in the Set carrier NeT (DTPT_Rotation :63). *)
+Lemma dtb_cons_NeT : forall (x : Q) (l : list Q), NeT (x :: l).
+Proof.
+  intros x l.
+  (* The NeT carrier family is extraction-opaque: its list-indexed match
+     renders as an abstract type on the extraction face, so a literal
+     inhabitant would surface as a carrier coercion there.  Produce the
+     certificate through the sanctioned carrier producer instead: skipn
+     0 w is definitionally w, hence this call carries exactly the target
+     face with no coercion at this module's extraction face. *)
+  exact (skipn_neT 0 (x :: l) id_refl).
+Defined.
+
+(* Extensionality route for the negation map on the decidable carrier:     *)
+(* QeqT x y gives QeqT (- x) (- y) (Z.mul_opp_l chain at the Z face).      *)
+Lemma dtb_ext_Qopp : forall x y : Q, QeqT x y -> QeqT (- x) (- y).
+Proof.
+  intros [nx dx] [ny dy] H.
+  destruct H as [Hq]. unfold Qeq in Hq. cbn [Qnum Qden] in Hq.
+  apply qeqT_intro. unfold Qeq. cbn [Qnum Qden Qopp].
+  rewrite Z.mul_opp_l. rewrite Z.mul_opp_l. rewrite Hq. reflexivity.
+Defined.
+
+(* Fiber-membership route: InT x w with f x zero-valued places x in the    *)
+(* fiber (the filter semantics of DTPT.fiber), carried in Set via InT.     *)
+Lemma dtb_in_fiber_InT : forall (f : Q -> Q) (w : list Q) (x : Q),
+  InT x w -> QeqT (f x) 0 -> InT x (DTPT.DTPT.fiber f w).
+Proof.
+  intros f w x Hin H0. revert H0. revert Hin. revert x.
+  intros x Hin. induction Hin as [l0 | y l0 Hin IH]; intros H0.
+  - unfold DTPT.DTPT.fiber. cbn [filter].
+    destruct (Qeq_bool (f x) 0) eqn:E.
+    + apply InT_here.
+    + exfalso.
+      pose proof (proj2 (Qeq_bool_iff (f x) 0) (QeqT_to_Qeq H0)) as E'.
+      rewrite E' in E. discriminate E.
+  - unfold DTPT.DTPT.fiber. cbn [filter].
+    destruct (Qeq_bool (f y) 0).
+    + apply InT_next. exact (IH H0).
+    + exact (IH H0).
+Defined.
+
+(* Bool-certificate route: Qle_bool x y = true as an Id certificate lifts   *)
+(* to the QleT face.                                                       *)
+Lemma dtb_QleT_of_bool_id : forall x y : Q,
+  Id (Qle_bool x y) true -> QleT x y.
+Proof.
+  intros x y H.
+  exact (QleT_of_Qle (QleT'_to_Qle _ _ H)).
+Defined.
+
+(* Level-judge computation law: the Lv0 judge is unconditionally true      *)
+(* (level_le matches on its first argument).                               *)
+Lemma dtb_trLevel_geq_Lv0_true : forall t : TrNode,
+  Id (trLevel_geq t Lv0) true.
+Proof.
+  intro t. unfold trLevel_geq, level_le. cbn. apply id_refl.
+Defined.
+
+(* Auditor route: a passing node audit certifies the Lv1 level judge       *)
+(* (audit_node is the conjunction of that judge with a size test).         *)
+Lemma dtb_trLevel_geq_of_audit : forall t : TrNode,
+  Id (audit_node t) true -> Id (trLevel_geq t Lv1) true.
+Proof.
+  intros t Ha.
+  pose proof (id_eq_SI bool (audit_node t) true Ha) as He.
+  unfold audit_node in He.
+  destruct (proj1 (Bool.andb_true_iff _ _) He) as [He1 _].
+  rewrite He1. apply id_refl.
+Defined.
+
+(* Cons-assembly route for the bounded guard: a head bound and a tail      *)
+(* bound assemble the bound over the cons list, on the Qmem carrier.       *)
+Lemma dtb_in_bound_cons : forall (x : Q) (l : list Q) (B : Q),
+  QleT' (Qabs x) B ->
+  (forall z : Q, Qmem z l -> QleT' (Qabs z) B) ->
+  forall z : Q, Qmem z (x :: l) -> QleT' (Qabs z) B.
+Proof.
+  intros x l B Hx Hl z Hz.
+  destruct (fst (Qmem_cons z x l) Hz) as [He | Ht].
+  - apply (dtb_Qle_bool_extb (Qabs z) (Qabs x) B).
+    + exact (dtb_Qabs_extb z x He).
+    + exact Hx.
+  - exact (Hl z Ht).
+Defined.
+
+(* ============================================================ *)
+(* Section 2: DTPT_Bridge instance supplies                         *)
+(* ============================================================ *)
+
+(* Permutation-specialized faces, resolved at the canonical reversal     *)
+(* instance (the general forms keep their Prop premises on the landed      *)
+(* hosts C_gen_set / H_freq_perm_set / freq_perm_set).                     *)
+Theorem dtb_C_gen_rev : forall l : list Q,
+  QleT (DTPT.DTPT.H_adj (DTPT.DTPT.P0 l)) (DTPT.DTPT.H_adj (rev l)).
+Proof.
+  intro l.
+  exact (@DTPT_Bridge.DTPT_Bridge.C_gen_set l (rev l)
+           (Permutation_rev l)).
+Defined.
+
+Theorem dtb_H_freq_perm_rev : forall l : list Q,
+  QeqT (H_freq l) (H_freq (rev l)).
+Proof.
+  intro l.
+  exact (@H_freq_perm_set l (rev l) (Permutation_rev l)).
+Defined.
+
+Theorem dtb_freq_perm_rev : forall (l : list Q) (x : Q),
+  QeqT ((Z.of_nat (DTPT.DTPT.freq l x) # 1)%Q)
+       ((Z.of_nat (DTPT.DTPT.freq (rev l) x) # 1)%Q).
+Proof.
+  intros l x.
+  exact (@freq_perm_set l (rev l) x (Permutation_rev l)).
+Defined.
+
+(* Renyi-ladder cons instance: all three rungs over x :: l. *)
 Theorem dtb_H_chain_cons : forall (x : Q) (l : list Q),
   And (QleT (1 / qn (length (x :: l))) (collide (x :: l)))
       (And (QleT (collide (x :: l)) (maxfreq (x :: l)))
            (QleT (maxfreq (x :: l)) 1)).
 Proof.
-  intros x l. exact (@H_chain_set (x :: l) (dtb_len_pos_cons x l)).
-Qed.
+  intros x l.
+  assert (Hl : (0 < length (x :: l))%nat) by (cbn [length]; lia).
+  exact (@H_chain_set (x :: l) Hl).
+Defined.
 
-(* P5〔:195 mu_total_mass_set 参数〕总质量一 cons 形无前提精简版 *)
+(* Total-mass-one cons instance. *)
 Theorem dtb_mu_total_mass_cons : forall (x : Q) (l : list Q),
-  QeqT (qsum (map (mu (x :: l)) (dedup (x :: l)))) 1.
+  QeqT (DTPT.DTPT.qsum (map (DTPT.DTPT.mu (x :: l)) (DTPT.DTPT.dedup (x :: l)))) 1.
 Proof.
-  intros x l. exact (@mu_total_mass_set (x :: l) (dtb_cons_neq_nil x l)).
-Qed.
+  intros x l.
+  assert (Hne : (x :: l) <> []) by (intro Hc; discriminate Hc).
+  exact (@mu_total_mass_set (x :: l) Hne).
+Defined.
 
-(* P6〔:429 collide_lower_set 参数〕collide 下界 cons 形无前提精简版 *)
+(* Collide lower-bound cons instance. *)
 Theorem dtb_collide_lower_cons : forall (x : Q) (l : list Q),
   QleT (1 / qn (length (x :: l))) (collide (x :: l)).
 Proof.
-  intros x l. exact (@collide_lower_set (x :: l) (dtb_len_pos_cons x l)).
-Qed.
+  intros x l.
+  assert (Hl : (0 < length (x :: l))%nat) by (cbn [length]; lia).
+  exact (@collide_lower_set (x :: l) Hl).
+Defined.
 
-(* P7〔:452 H_max_q_anti_set 参数〕反变单调判定器面精简版：
-   Qle_bool (maxfreq l) (maxfreq p) = true（调用方 vm_compute 即得）
-   喂 dtb_QleT_of_bool 升 Type 证书后喂宿主，出 QleT 面 *)
+(* Contravariant H_max_q monotonicity from the bool decider certificate. *)
 Theorem dtb_H_max_q_anti_bool : forall l p : list Q,
-  (Qle_bool (maxfreq l) (maxfreq p) = true) -> QleT (H_max_q p) (H_max_q l).
+  Id (Qle_bool (maxfreq l) (maxfreq p)) true -> QleT (H_max_q p) (H_max_q l).
 Proof.
   intros l p Hb.
-  exact (@H_max_q_anti_set l p (dtb_QleT_of_bool (maxfreq l) (maxfreq p) Hb)).
-Qed.
+  apply (@H_max_q_anti_set l p).
+  apply dtb_QleT_of_bool_id. exact Hb.
+Defined.
 
-(* P8〔:515 H_freq_dpi_set 参数〕DPI 精简版·Qopp 实例：
-   外延卫哨参数喂 dtb_ext_Qopp（f := 负号映射），出逐点负号粗粒化
-   不增熵的 QleT 无条件面 *)
+(* DPI instance for the negation map: coarse-graining by x ↦ -x does not   *)
+(* increase H_freq; the extensionality guard is built in the proof body.   *)
 Theorem dtb_H_freq_dpi_opp : forall l : list Q,
   QleT (H_freq (map (fun x : Q => - x) l)) (H_freq l).
 Proof.
   intro l.
   exact (@H_freq_dpi_set (fun x : Q => - x)
-           (fun x y H => dtb_ext_Qopp x y H) l).
-Qed.
+           (fun x y H => QeqT_to_Qeq (dtb_ext_Qopp x y (QeqT_of_Qeq H))) l).
+Defined.
 
-(* P9〔:525 H_freq_map_twice_set 双参数〕两步复合精简版·Qopp 双实例：
-   两外延卫哨参数均喂 dtb_ext_Qopp，出二次负号映射仍不增的 QleT 面 *)
+(* Two-step composition instance: negating twice still does not increase   *)
+(* at the intermediate stage. *)
 Theorem dtb_H_freq_map_twice_opp : forall l : list Q,
   QleT (H_freq (map (fun x : Q => - x) (map (fun x : Q => - x) l)))
        (H_freq (map (fun x : Q => - x) l)).
 Proof.
   intro l.
   exact (@H_freq_map_twice_set (fun x : Q => - x) (fun x : Q => - x)
-           (fun x y H => dtb_ext_Qopp x y H)
-           (fun x y H => dtb_ext_Qopp x y H) l).
-Qed.
+           (fun x y H => QeqT_to_Qeq (dtb_ext_Qopp x y (QeqT_of_Qeq H)))
+           (fun x y H => QeqT_to_Qeq (dtb_ext_Qopp x y (QeqT_of_Qeq H))) l).
+Defined.
 
-(* P10〔:535 H_freq_map_chain_set 双参数〕链式精简版·Qopp 双实例：
-   出 map Qopp ∘ map Qopp 一次到底不增 H_freq 的 QleT 面 *)
+(* Chained instance: map-negation applied twice in one pass does not       *)
+(* increase H_freq. *)
 Theorem dtb_H_freq_map_chain_opp : forall l : list Q,
   QleT (H_freq (map (fun x : Q => - x) (map (fun x : Q => - x) l)))
        (H_freq l).
 Proof.
   intro l.
   exact (@H_freq_map_chain_set (fun x : Q => - x) (fun x : Q => - x)
-           (fun x y H => dtb_ext_Qopp x y H)
-           (fun x y H => dtb_ext_Qopp x y H) l).
-Qed.
+           (fun x y H => QeqT_to_Qeq (dtb_ext_Qopp x y (QeqT_of_Qeq H)))
+           (fun x y H => QeqT_to_Qeq (dtb_ext_Qopp x y (QeqT_of_Qeq H))) l).
+Defined.
 
-(* P11〔:550 H_min_q_anti_set 参数〕反变单调判定器面精简版（H_min_q 面） *)
+(* Contravariant H_min_q monotonicity from the bool decider certificate. *)
 Theorem dtb_H_min_q_anti_bool : forall l p : list Q,
-  (Qle_bool (collide l) (collide p) = true) -> QleT (H_min_q p) (H_min_q l).
+  Id (Qle_bool (collide l) (collide p)) true -> QleT (H_min_q p) (H_min_q l).
 Proof.
   intros l p Hb.
-  exact (@H_min_q_anti_set l p (dtb_QleT_of_bool (collide l) (collide p) Hb)).
-Qed.
+  apply (@H_min_q_anti_set l p).
+  apply dtb_QleT_of_bool_id. exact Hb.
+Defined.
 
-(* P12〔:641 mu_fiber_mass_lb_set 参数〕纤维质量下界 cons 形无前提精简版 *)
+(* Fiber mass lower bound at the cons instance. *)
 Theorem dtb_mu_fiber_mass_lb_cons : forall (f : Q -> Q) (x : Q) (l : list Q),
-  QleT (((Z.of_nat (length (fiber f (x :: l))) # 1)
+  QleT (((Z.of_nat (length (DTPT.DTPT.fiber f (x :: l))) # 1)
          / (Z.of_nat (length (x :: l)) # 1))%Q)
-       (qsum (map (mu (x :: l)) (dedup (fiber f (x :: l))))).
+       (DTPT.DTPT.qsum
+          (map (DTPT.DTPT.mu (x :: l))
+               (DTPT.DTPT.dedup (DTPT.DTPT.fiber f (x :: l))))).
 Proof.
   intros f x l.
-  exact (@mu_fiber_mass_lb_set f (x :: l) (dtb_cons_neq_nil x l)).
-Qed.
+  assert (Hne : (x :: l) <> []) by (intro Hc; discriminate Hc).
+  exact (@mu_fiber_mass_lb_set f (x :: l) Hne).
+Defined.
 
-(* P13〔:651 mu_fiber_pos_set 参数〕判零会员测度正性产路精简版：
-   成员参数由 dtb_in_fiber_of 输入，出 In x w ∧ f x 归零 ⟹ 0 < mu 的
-   QltT 面（卫哨降维为可构造数据义务） *)
+(* Strict positivity of the membership measure from Set-carried premises:  *)
+(* InT membership and the QeqT zero test lift to the fiber membership the  *)
+(* host consumes. *)
 Theorem dtb_mu_fiber_pos_of : forall (f : Q -> Q) (w : list Q) (x : Q),
-  In x w -> (f x == 0)%Q -> QltT 0 (mu w x).
+  InT x w -> QeqT (f x) 0 -> QltT 0 (DTPT.DTPT.mu w x).
 Proof.
   intros f w x Hin H0.
-  exact (@mu_fiber_pos_set f w x (dtb_in_fiber_of f w x Hin H0)).
-Qed.
+  apply (@mu_fiber_pos_set f w x).
+  apply (proj2 (DTPT.DTPT.fiber_in f w x)). split.
+  - induction Hin as [l0 | y l0 Hin IH].
+    + left. reflexivity.
+    + right. exact IH.
+  - exact (proj2 (Qeq_bool_iff (f x) 0) (QeqT_to_Qeq H0)).
+Defined.
 
-(* P14〔:661 QeqT_of_nat_eq 参数〕nat 等词自反实例的 QeqT 升证面
-   （eq 参数喂 dtb_nat_eq_refl；隐式参应用形照检验实证） *)
+(* The nat-equality lift at the reflexive instance. *)
 Theorem dtb_QeqT_of_nat_refl : forall a : nat,
   QeqT ((Z.of_nat a # 1)%Q) ((Z.of_nat a # 1)%Q).
 Proof.
-  intro a. exact (QeqT_of_nat_eq (eq_refl a)).
-Qed.
+  intro a. exact (@QeqT_of_nat_eq a a (eq_refl a)).
+Defined.
 
-(* P15〔:688 mu_fiber_mass_eq_set 双参数〕质量守恒取等 cons+Qopp 形
-   无前提精简版：非空卫哨喂 dtb_cons_neq_nil、外延卫哨喂
-   dtb_ext_Qopp（f := 负号映射），出双参数全消的 QeqT 面 *)
+(* Mass-conservation identity at the cons instance with the negation map. *)
 Theorem dtb_mu_fiber_mass_eq_cons_opp : forall (x : Q) (l : list Q),
-  QeqT (qsum (map (mu (x :: l)) (dedup (fiber (fun z : Q => - z) (x :: l)))))
-       (((Z.of_nat (length (fiber (fun z : Q => - z) (x :: l))) # 1)
+  QeqT (DTPT.DTPT.qsum
+          (map (DTPT.DTPT.mu (x :: l))
+               (DTPT.DTPT.dedup
+                  (DTPT.DTPT.fiber (fun z : Q => - z) (x :: l)))))
+       (((Z.of_nat (length (DTPT.DTPT.fiber (fun z : Q => - z) (x :: l))) # 1)
          / (Z.of_nat (length (x :: l)) # 1))%Q).
 Proof.
   intros x l.
-  exact (@mu_fiber_mass_eq_set (fun z : Q => - z) (x :: l)
-           (dtb_cons_neq_nil x l)
-           (fun a b Hab => dtb_ext_Qopp a b Hab)).
-Qed.
+  assert (Hne : (x :: l) <> []) by (intro Hc; discriminate Hc).
+  apply (@mu_fiber_mass_eq_set (fun z : Q => - z) (x :: l) Hne).
+  intros a b Hab. exact (QeqT_to_Qeq (dtb_ext_Qopp a b (QeqT_of_Qeq Hab))).
+Defined.
 
-(* P16〔:805 collide_app_eq_set 双参数〕collide 拼接卷积双 cons 形
-   无前提精简版：双非空卫哨参数均喂 dtb_len_pos_cons，出双参数全消的
-   加权平方组合+交叉修正 QeqT 面（源结论面现档逐字特化） *)
+(* Collide append convolution at the double-cons instance. *)
 Theorem dtb_collide_app_eq_cons_cons : forall (a1 : Q) (t1 : list Q)
     (a2 : Q) (t2 : list Q),
   QeqT (collide ((a1 :: t1) ++ (a2 :: t2)))
@@ -333,13 +390,12 @@ Theorem dtb_collide_app_eq_cons_cons : forall (a1 : Q) (t1 : list Q)
          * qn (length (a1 :: t1) + length (a2 :: t2))%nat))%Q.
 Proof.
   intros a1 t1 a2 t2.
-  exact (@collide_app_eq_set (a1 :: t1) (a2 :: t2)
-           (dtb_len_pos_cons a1 t1) (dtb_len_pos_cons a2 t2)).
-Qed.
+  assert (H1 : (0 < length (a1 :: t1))%nat) by (cbn [length]; lia).
+  assert (H2 : (0 < length (a2 :: t2))%nat) by (cbn [length]; lia).
+  exact (@collide_app_eq_set (a1 :: t1) (a2 :: t2) H1 H2).
+Defined.
 
-(* P17〔:825 H_freq_app_eq_set 双参数〕熵族拼接卷积双 cons 形无前提
-   精简版：同 P16 配方（源结论面现档逐字特化，w1²/w2²/2w1w2−X/n²
-   完整恒等式） *)
+(* H_freq append convolution at the double-cons instance. *)
 Theorem dtb_H_freq_app_eq_cons_cons : forall (a1 : Q) (t1 : list Q)
     (a2 : Q) (t2 : list Q),
   QeqT (H_freq ((a1 :: t1) ++ (a2 :: t2)))
@@ -357,164 +413,95 @@ Theorem dtb_H_freq_app_eq_cons_cons : forall (a1 : Q) (t1 : list Q)
          * qn (length (a1 :: t1) + length (a2 :: t2))%nat))%Q.
 Proof.
   intros a1 t1 a2 t2.
-  exact (@H_freq_app_eq_set (a1 :: t1) (a2 :: t2)
-           (dtb_len_pos_cons a1 t1) (dtb_len_pos_cons a2 t2)).
-Qed.
+  assert (H1 : (0 < length (a1 :: t1))%nat) by (cbn [length]; lia).
+  assert (H2 : (0 < length (a2 :: t2))%nat) by (cbn [length]; lia).
+  exact (@H_freq_app_eq_set (a1 :: t1) (a2 :: t2) H1 H2).
+Defined.
 
 (* ============================================================ *)
-(* §三 PA_DTPT_Bridge_Dep P′ 精简版区（3 枚）                      *)
-(*    卫哨透传纪律（宿主件注 §4）：三卫哨不硬证，由 §一 产路        *)
-(*    （//）构造输入或按更细数据义务分解透传。              *)
+(* Section 3: PA_DTPT_Bridge_Dep instance supplies                  *)
 (* ============================================================ *)
 
-(* P18〔PA_Dep :219 三参数〕处置完备性 cons 形精简版：
-   SortedQ 参数经 sortQ_cons 分解透传（尾有序＋头界双数据义务）、
-   In 界参数由 dtb_in_bound_cons 构造、非空参数由 dtb_cons_neq_nil
-   构造——三卫哨全由更细数据义务构造喂定，出九分量 Type 积面
-   （源结论面现档逐字特化 l := x :: l；QleT/QeqT 取宿主本地副本
-   全路径名，检验件实证） *)
+(* Coverage certificate at the cons instance: the three host guards (the   *)
+(* Qmem bounded guard, SortedQ, NeT) are assembled from tail-side data     *)
+(* obligations. *)
 Theorem dtb_deprecated_cluster_cons : forall (x : Q) (l : list Q) (B : Q)
     (s k n : nat),
-  SortedQ l -> (forall z : Q, In z l -> x <= z) ->
-  Qabs x <= B -> (forall z : Q, In z l -> Qabs z <= B) ->
-  ({w : list Q & Pinf (x :: l) s = w} *
-  {w : list Q & Pinf_c (x :: l) s = w} *
-  ({w : list Q & Pmid (x :: l) s 0%nat = w} *
-   PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QeqT
-     (H_adj (Pmid (x :: l) s 0%nat)) (H_adj (x :: l))) *
-  {w : list Q & P0 (Pmid (x :: l) s k) = w} *
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (Hsup (x :: l) n) (Hsup (x :: l) (S n)) *
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (Hsup (x :: l) n) (((Z.of_nat (length (x :: l)) # 1)%Q * B * 2)%Q) *
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (Hsup_cyc (x :: l) n) ((3 * (lastq (x :: l) - hd 0 (x :: l)))%Q) *
-  (PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (H_adj (P0 (x :: l))) (H_adj (Pinf (x :: l) s)) *
-  (PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (H_adj (P0 (x :: l))) (H_adj (rotc k (x :: l))) *
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (H_adj (P0 (x :: l))) (H_adj (Pinf_c (x :: l) s)))) *
-  ({v : nat & phase_side (x :: l) s = v} *
-   PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-     (H_adj (P0 (x :: l))) (H_adj (rotc s (x :: l)))))%type.
+  SortedQ l -> (forall z : Q, Qmem z l -> QleT' x z) ->
+  QleT' (Qabs x) B -> (forall z : Q, Qmem z l -> QleT' (Qabs z) B) ->
+  ({w : list Q & Id (Pinf (x :: l) s) w} *
+  {w : list Q & Id (Pinf_c (x :: l) s) w} *
+  ({w : list Q & Id (Pmid (x :: l) s 0%nat) w} *
+   S02_CauchyComplete.QeqT (H_adj (Pmid (x :: l) s 0%nat)) (H_adj (x :: l))) *
+  {w : list Q & Id (P0 (Pmid (x :: l) s k)) w} *
+  QleT' (Hsup (x :: l) n) (Hsup (x :: l) (S n)) *
+  QleT' (Hsup (x :: l) n) (((Z.of_nat (length (x :: l)) # 1)%Q * B * 2)%Q) *
+  QleT' (Hsup_cyc (x :: l) n) ((3 * (lastq (x :: l) - hd 0 (x :: l)))%Q) *
+  (QleT' (H_adj (P0 (x :: l))) (H_adj (Pinf (x :: l) s)) *
+  (QleT' (H_adj (P0 (x :: l))) (H_adj (rotc k (x :: l))) *
+  QleT' (H_adj (P0 (x :: l))) (H_adj (Pinf_c (x :: l) s)))) *
+  ({v : nat & Id (phase_side (x :: l) s) v} *
+   QleT' (H_adj (P0 (x :: l))) (H_adj (rotc s (x :: l)))))%type.
 Proof.
   intros x l B s k n HSort HHead Hx Hl.
-  apply (PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.deprecated_cluster_fully_covered
-           (x :: l) s k n B).
+  apply (deprecated_cluster_fully_covered (x :: l) s k n B).
   - exact (dtb_in_bound_cons x l B Hx Hl).
-  - apply sortQ_cons.
-    + exact HSort.
-    + rewrite Forall_forall. exact HHead.
-  - exact (dtb_cons_neq_nil x l).
-Qed.
+  - apply sortQ_cons; [ exact HSort | ].
+    rewrite Forall_forall. intros z Hz0.
+    apply QleT'_to_Qle. apply HHead. apply xq_In_Qmem. exact Hz0.
+  - exact (dtb_cons_NeT x l).
+Defined.
 
-(* P19〔PA_Dep :219 三参数·全消主定理〕处置完备性单点形零前提精简版：
-   l := [y]、B := Qabs y 规范实例——In 界参数逐点自反构造、SortedQ
-   参数 sortQ_cons/nil 定义性构造、非空参数判别构造，三卫哨全消，
-   出零数据前提的九分量 Type 积面（升级方向：一般有序表的
-   P0 规范形实例化随 B-2 卷供应） *)
+(* Coverage certificate at the closed single-point instance: every guard   *)
+(* is discharged in the proof body, leaving zero data premises. *)
 Theorem dtb_deprecated_cluster_single : forall (y : Q) (s k n : nat),
-  ({w : list Q & Pinf (y :: nil) s = w} *
-  {w : list Q & Pinf_c (y :: nil) s = w} *
-  ({w : list Q & Pmid (y :: nil) s 0%nat = w} *
-   PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QeqT
-     (H_adj (Pmid (y :: nil) s 0%nat)) (H_adj (y :: nil))) *
-  {w : list Q & P0 (Pmid (y :: nil) s k) = w} *
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (Hsup (y :: nil) n) (Hsup (y :: nil) (S n)) *
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (Hsup (y :: nil) n)
+  ({w : list Q & Id (Pinf (y :: nil) s) w} *
+  {w : list Q & Id (Pinf_c (y :: nil) s) w} *
+  ({w : list Q & Id (Pmid (y :: nil) s 0%nat) w} *
+   S02_CauchyComplete.QeqT (H_adj (Pmid (y :: nil) s 0%nat)) (H_adj (y :: nil))) *
+  {w : list Q & Id (P0 (Pmid (y :: nil) s k)) w} *
+  QleT' (Hsup (y :: nil) n) (Hsup (y :: nil) (S n)) *
+  QleT' (Hsup (y :: nil) n)
     (((Z.of_nat (length (y :: nil)) # 1)%Q * Qabs y * 2)%Q) *
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (Hsup_cyc (y :: nil) n) ((3 * (lastq (y :: nil) - hd 0 (y :: nil)))%Q) *
-  (PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (H_adj (P0 (y :: nil))) (H_adj (Pinf (y :: nil) s)) *
-  (PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (H_adj (P0 (y :: nil))) (H_adj (rotc k (y :: nil))) *
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-    (H_adj (P0 (y :: nil))) (H_adj (Pinf_c (y :: nil) s)))) *
-  ({v : nat & phase_side (y :: nil) s = v} *
-   PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT
-     (H_adj (P0 (y :: nil))) (H_adj (rotc s (y :: nil)))))%type.
+  QleT' (Hsup_cyc (y :: nil) n) ((3 * (lastq (y :: nil) - hd 0 (y :: nil)))%Q) *
+  (QleT' (H_adj (P0 (y :: nil))) (H_adj (Pinf (y :: nil) s)) *
+  (QleT' (H_adj (P0 (y :: nil))) (H_adj (rotc k (y :: nil))) *
+  QleT' (H_adj (P0 (y :: nil))) (H_adj (Pinf_c (y :: nil) s)))) *
+  ({v : nat & Id (phase_side (y :: nil) s) v} *
+   QleT' (H_adj (P0 (y :: nil))) (H_adj (rotc s (y :: nil)))))%type.
 Proof.
   intros y s k n.
-  apply (PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.deprecated_cluster_fully_covered
-           (y :: nil) s k n (Qabs y)).
-  - intros z Hz. simpl in Hz. destruct Hz as [Heq | Hc].
-    + rewrite <- Heq. apply Qle_refl.
-    + destruct Hc.
+  apply (deprecated_cluster_fully_covered (y :: nil) s k n (Qabs y)).
+  - intros z Hz.
+    destruct (fst (Qmem_cons z y nil) Hz) as [He | Ht].
+    + apply (dtb_Qle_bool_extb (Qabs z) (Qabs y) (Qabs y)).
+      * exact (dtb_Qabs_extb z y He).
+      * exact (Qle_to_QleT' (Qabs y) (Qabs y) (Qle_refl (Qabs y))).
+    + unfold Qmem in Ht.
+      pose proof (id_eq_SI bool
+        (existsb (fun y0 : Q => Qeq_bool z y0) []) true Ht) as Hf.
+      simpl in Hf. discriminate Hf.
   - apply sortQ_cons; [ apply sortQ_nil | apply Forall_nil ].
-  - intros Hc. discriminate Hc.
-Qed.
-
-(* P20〔PA_Dep :255 参数〕λ-反单调判定器面精简版：Q-ORD 参数降维为
-   Qle_bool lam1 lam2 = true（调用方 vm_compute 即得）经
-   dtb_Qle_of_bool 升 Q 序后喂宿主，出 QleT 信息性面（源结论面
-   现档逐字；QleT 取宿主本地副本全路径名） *)
-Theorem dtb_H_lam_anti_mono_bool : forall (l : list Q) (s : nat)
-    (lam1 lam2 : Q),
-  (Qle_bool lam1 lam2 = true) ->
-  PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.QleT (H_lam l s lam2) (H_lam l s lam1).
-Proof.
-  intros l s lam1 lam2 Hb.
-  exact (PA_DTPT_Bridge_Dep.DTPT_Bridge_Dep.H_lam_anti_mono_real_set
-           l s lam1 lam2 (dtb_Qle_of_bool lam1 lam2 Hb)).
-Qed.
+  - exact (dtb_cons_NeT y nil).
+Defined.
 
 (* ============================================================ *)
-(* §四 尾置验印区（文件最尾）：Check 印＋逐件承认面验印，          *)
-(*     名清单=供给定理数=32 零差                                   *)
+(* Section 4: assumption audit (one line per theorem)               *)
 (* ============================================================ *)
 
-Check dtb_perm_sym_route.
-Check dtb_len_pos_cons.
-Check dtb_cons_neq_nil.
-Check dtb_ext_Qopp.
-Check dtb_in_fiber_of.
-Check dtb_nat_eq_refl.
-Check dtb_trLevel_geq_Lv0_true.
-Check dtb_trLevel_geq_of_audit.
-Check dtb_QleT_of_bool.
-Check dtb_Qle_of_bool.
-Check dtb_in_bound_cons.
-Check dtb_sorted_P0.
-Check dtb_C_gen_sym.
-Check dtb_H_freq_perm_sym.
-Check dtb_freq_perm_sym.
-Check dtb_H_chain_cons.
-Check dtb_mu_total_mass_cons.
-Check dtb_collide_lower_cons.
-Check dtb_H_max_q_anti_bool.
-Check dtb_H_freq_dpi_opp.
-Check dtb_H_freq_map_twice_opp.
-Check dtb_H_freq_map_chain_opp.
-Check dtb_H_min_q_anti_bool.
-Check dtb_mu_fiber_mass_lb_cons.
-Check dtb_mu_fiber_pos_of.
-Check dtb_QeqT_of_nat_refl.
-Check dtb_mu_fiber_mass_eq_cons_opp.
-Check dtb_collide_app_eq_cons_cons.
-Check dtb_H_freq_app_eq_cons_cons.
-Check dtb_deprecated_cluster_cons.
-Check dtb_deprecated_cluster_single.
-Check dtb_H_lam_anti_mono_bool.
-
-Print Assumptions dtb_perm_sym_route.
+Print Assumptions dtb_Qabs_extb.
+Print Assumptions dtb_Qle_bool_extb.
 Print Assumptions dtb_len_pos_cons.
-Print Assumptions dtb_cons_neq_nil.
+Print Assumptions dtb_cons_NeT.
 Print Assumptions dtb_ext_Qopp.
-Print Assumptions dtb_in_fiber_of.
-Print Assumptions dtb_nat_eq_refl.
+Print Assumptions dtb_in_fiber_InT.
+Print Assumptions dtb_QleT_of_bool_id.
 Print Assumptions dtb_trLevel_geq_Lv0_true.
 Print Assumptions dtb_trLevel_geq_of_audit.
-Print Assumptions dtb_QleT_of_bool.
-Print Assumptions dtb_Qle_of_bool.
 Print Assumptions dtb_in_bound_cons.
-Print Assumptions dtb_sorted_P0.
-Print Assumptions dtb_C_gen_sym.
-Print Assumptions dtb_H_freq_perm_sym.
-Print Assumptions dtb_freq_perm_sym.
+Print Assumptions dtb_C_gen_rev.
+Print Assumptions dtb_H_freq_perm_rev.
+Print Assumptions dtb_freq_perm_rev.
 Print Assumptions dtb_H_chain_cons.
 Print Assumptions dtb_mu_total_mass_cons.
 Print Assumptions dtb_collide_lower_cons.
@@ -531,20 +518,14 @@ Print Assumptions dtb_collide_app_eq_cons_cons.
 Print Assumptions dtb_H_freq_app_eq_cons_cons.
 Print Assumptions dtb_deprecated_cluster_cons.
 Print Assumptions dtb_deprecated_cluster_single.
-Print Assumptions dtb_H_lam_anti_mono_bool.
 
-(* ── 提取检验区（G3 归桶： 专属桶，Separate Extraction
-     逐件 .ml，Obj.magic 逐件计数归因登记于交付报告） ── *)
-Set Extraction Output Directory "_log/dtb_t1".
-Separate Extraction dtb_perm_sym_route
-  dtb_len_pos_cons dtb_cons_neq_nil dtb_ext_Qopp dtb_in_fiber_of
-  dtb_nat_eq_refl dtb_trLevel_geq_Lv0_true dtb_trLevel_geq_of_audit
-  dtb_QleT_of_bool dtb_Qle_of_bool dtb_in_bound_cons dtb_sorted_P0
-  dtb_C_gen_sym dtb_H_freq_perm_sym dtb_freq_perm_sym dtb_H_chain_cons
-  dtb_mu_total_mass_cons dtb_collide_lower_cons dtb_H_max_q_anti_bool
-  dtb_H_freq_dpi_opp dtb_H_freq_map_twice_opp dtb_H_freq_map_chain_opp
-  dtb_H_min_q_anti_bool dtb_mu_fiber_mass_lb_cons dtb_mu_fiber_pos_of
-  dtb_QeqT_of_nat_refl dtb_mu_fiber_mass_eq_cons_opp
-  dtb_collide_app_eq_cons_cons dtb_H_freq_app_eq_cons_cons
-  dtb_deprecated_cluster_cons dtb_deprecated_cluster_single
-  dtb_H_lam_anti_mono_bool.
+(* ============================================================ *)
+(* Section 5: extraction self-check of the value faces              *)
+(* ============================================================ *)
+
+Set Extraction Output Directory ".".
+Extraction "abl_dtb_bridge_ext.ml"
+  dtb_len_pos_cons dtb_cons_NeT dtb_ext_Qopp dtb_QleT_of_bool_id
+  dtb_H_chain_cons dtb_mu_total_mass_cons dtb_collide_lower_cons
+  dtb_H_freq_dpi_opp dtb_mu_fiber_pos_of dtb_QeqT_of_nat_refl
+  dtb_deprecated_cluster_single.

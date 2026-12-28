@@ -1,10 +1,10 @@
-(* Mission: cp89 closure stage face (structural).
-   Dependencies: the standard library.
+(* Mission. cp89 closure stage face (structural).
+   Dependencies. the standard library.
    References: the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith List Bool Lia.
 
@@ -74,7 +74,7 @@ Qed.
 
 Lemma cp89_events_eq_map : events =
   map (fun e : N * N * N * N => match e with (q, p, _, _) => (q, p) end) events_scaled.
-Proof. exact (cp89_zip_spec events events_scaled cp89_data_scaled_zip_true). Qed.
+Proof. exact (cp89_zip_spec events events_scaled (rsT_id_eq_true _ cp89_data_scaled_zip_true)). Qed.
 
 Lemma cp89_events_eq : events = cp89_events_qp.
 Proof. exact cp89_events_eq_map. Qed.
@@ -84,20 +84,20 @@ Proof. exact cp89_events_eq_map. Qed.
 Lemma cp89_scaled_count : Nat.eqb (length events_scaled) (N.to_nat 9700) = true.
 Proof.
   rewrite <- length_map with (f := fun e : N * N * N * N => match e with (q, p, _, _) => (q, p) end).
-  rewrite <- cp89_events_eq_map. exact cp89_data_events_count.
+  rewrite <- cp89_events_eq_map. exact (rsT_id_eq_true _ cp89_data_events_count).
 Qed.
 
 Lemma cp89_sweep_count : Nat.eqb (length cp89_expected_pps) (N.to_nat 9700) = true.
-Proof. rewrite cp89_sweep_eq, <- cp89_events_eq. exact cp89_data_events_count. Qed.
+Proof. rewrite cp89_sweep_eq, <- cp89_events_eq. exact (rsT_id_eq_true _ cp89_data_events_count). Qed.
 
 Lemma cp89_sweep_count_up :
   Nat.eqb (length (filter (fun ev : N * N => match ev with (q, p) => N.leb 114 q end)
                           cp89_expected_pps))
           (N.to_nat 9660) = true.
-Proof. rewrite cp89_sweep_eq, <- cp89_events_eq. exact cp89_data_events_count_up. Qed.
+Proof. rewrite cp89_sweep_eq, <- cp89_events_eq. exact (rsT_id_eq_true _ cp89_data_events_count_up). Qed.
 
 Lemma cp89_sweep_count_lo :
   Nat.eqb (length (filter (fun ev : N * N => match ev with (q, p) => N.leb 227 q end)
                           cp89_expected_pps))
           (N.to_nat 9638) = true.
-Proof. rewrite cp89_sweep_eq, <- cp89_events_eq. exact cp89_data_events_count_lo. Qed.
+Proof. rewrite cp89_sweep_eq, <- cp89_events_eq. exact (rsT_id_eq_true _ cp89_data_events_count_lo). Qed.

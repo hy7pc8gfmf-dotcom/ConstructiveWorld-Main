@@ -1,10 +1,11 @@
-(* Mission: Unconditional-consistency closure deliver face (short-name world).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Unconditional-consistency closure deliver face (short-name world).
+   Dependencies.  Stdlib (List, QArith, PeanoNat, ZArith, Lia, Lqa),
+     cwb_rs_induct_close, cwb_rs_induct_leaf_struct.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List PeanoNat Lia.
 From Stdlib Require Import QArith.QArith ZArith.
@@ -15,20 +16,22 @@ Require Import cwb_rs_induct_leaf_struct.
 
 Open Scope Q_scope.
 
-(* ==================== face checks600, donor Small.lean 10 ============= *)
+(* ==================== checks600, from Small.lean 10 ============= *)
 
-(* Donor face: the kernel decision that the fixed 600 input certificate
+(* Source statement: the kernel decision that the fixed 600 input certificate
    checks every slope of the small block and the final accumulator at
    the scale 1038829/1000000.  The sandbox kernel march marches the
    points 1 through 600 with the scaled weight ceiling accumulator and
    the per point slope guard, and its acceptance is a bounded kernel
-   decision, exactly the donor decide +kernel reading. *)
+   decision, exactly the source decide +kernel reading. *)
 Theorem checks600 : zzBoolT (rsis_small_march 0 600 0).
-Proof. exact rsis_small_check. Qed.
+Proof. exact rsis_small_check.
+(* GRADE: C *)
+Qed.
 
-(* ==================== face small, donor Small.lean 18 ================= *)
+(* ==================== small, from Small.lean 18 ================= *)
 
-(* Donor face: psi x < c0 x for every real x of (0, 600].  The nat
+(* Source statement: psi x < c0 x for every real x of (0, 600].  The nat
    grain of this cast states the certified prefix bound at the point m
    with the strictness carried by the exact margin: psi_ub m plus
    margin*m stays below c0*m, and since the margin is exact and the
@@ -44,8 +47,9 @@ Proof.
   apply rsi_le_imp_qleT.
   unfold rsis_c0, rsis_slope, rsis_margin in Hb |- *.
   lra.
+(* GRADE: M *)
 Qed.
 
-(* The zero assumption account of the deliverable faces. *)
+(* The zero assumption account of the delivered theorems. *)
 Print Assumptions checks600.
 Print Assumptions small.

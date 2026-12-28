@@ -1,33 +1,33 @@
-(* 五字段指针｜使命：√5 闭式分离常元主定理——√2 首件闭式无理性测度向 √5 的
-   全套推广。对任意有理数 q = a/b（b 为正分母），显式常元 c(q) = 1/(16·b²) 满足 QltT 0 c 且 real_const c < |√5 − q|（Newton 序列 x(0)=9/4、
-   x(n+1)=(x(n)+5/x(n))/2 之极限的实度量）。此为 Liouville 型下界 |√5 − a/b| > C/b² 的构造性显式实现，常元由 Qeq 确定、可提取可复算。
-   常元确定链（诚实申报）：确定 C=16。自建锐衰减 dms5_e_sharp （e(n)·5184·2^n ≤ 1，基底值 e(1)=1/10368 精确值逐半推进，较通用
-   2^-(n+1) 形锐 2592 倍）+ u5c_pow4（4k² ≤ 2^(k+3)）得统一 e 界 e(n0) ≤ 1/(16b²)（16b² ≤ 4·2^(b+3) ≤ 5184·2^(b+3)）；
-   四分支边距归一为 3/(16b²) ≤ |q−x(n0)|：分支一 q≤0 需 3/16 ≤ 9/5 ✓； 分支二 0<q 且 q²<5 需 3/16 ≤ 2/9（27 ≤ 32 ✓，点态下界 (5−q²)·2/9，
-   整隙 5b²−a² ≥ 1）；分支三 5<q²≤(9/4)² 需 3/16 ≤ 7/36（108 ≤ 112 ✓， 由 q−x = (μ−δ)/(q+x) ≥ (2/9)(μ−δ)、μ ≥ 1/b² 整隙、δ=2e ≤ 1/(8b²)
-   得 μ−δ ≥ 7/(8b²)）；分支四 q>9/4 需 3/16 ≤ 1/(4b)（12b ≤ 16b² ✓， 整隙 4a−9b ≥ 1）。拒 12 档申报：C=12 时分支二需 1/4 ≤ 2/9 即
-   9 ≤ 8，假——12 档数学不可达，非工程妥协；16 档全分支成立。 证明结构：①统一逃逸窗口 dms5_escape_closed_window：n0 := Z.to_nat (Z.pos b) + 3
-   四分支给出 e(n0) < |q−x(n0)|；②三倍边距核 dms5_margin_trine： 3/(16b²) ≤ |q−x(n0)|（四分支 Qle 链、证体内 Prop 合法）；③边距成形：
-   c+c+e(n0) ≤ 3/(16b²) ≤ |q−x(n0)| 经 lic_qlt_minus_add_r 移项与 u5c_qle_add_cancel_r 右端消去得 QleT' (c+c) (|q−x(n0)|−e(n0))；
-   ④装配边距参数化通用桥 dmec_escape_to_dist_any（任意 c ≤ 边距/2 皆分离）与 Qeq_refl 确定。推论 u5c_sqrt5_closed_measure_q
-   重述为任意 Q 的 q 形（QDen 确定）。自携 dms5_ 前缀副本之语句面逐条对应上游 √5 实例件 u5c_inst_sqrt5.v（该件居上游树、不在本池
-   加载路径，故自携副本；衰减/幂界按 √5 实际命名面实例化并增锐化段）。 依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、SumInvFactEscape、
-   UpReqBanachNormOpp、UpReqIrrationalCriterion、UpReqSqrt3Irrational、 u5c_aux_natpow（已完成：u5c_pow4/u5c_qle_add_cancel_r 复用）、
-   u5c_dm_escape_to_dist_any（已完成：通用桥复用）；Stdlib
-   QArith、Qabs、ZArith、Arith、Bool、Lia、Setoid、Morphisms、Qfield。
-   对标行：#225/ConstructiveWorld_vo/u5c_inst_sqrt5.v（is5_ 命名面逐条
-   对应表：dms5_x/delta/e/x_pos/x_lb/x_ub/sq_ge5/mono_le/delta_step/
-   sixteenth/e_step/decay/gap_lower/tail/vanish/no_sqrtZ/no_sqrt5）；
-   u5c_sqrt2_closed_measure.v（√2 冻结版主定理形态）；
-   u5c_dm_escape_to_dist_any.v dmec_escape_to_dist_any（装配桥）。
-   构造性注记：语句面全 Set 层（sigT/prod/QltT/QleT'/real_lt），零 Prop
-   前提位；证明体内 Prop 推导合法（Qle 链与整数整隙）；常元正性
-   0 < 1/(16b²) 与四分支边距全为具体数值计算（cbn + nia/lia），零经典
-   逻辑、零承认、零全局假设；新定义面仅 dms5_escape_closed_window
-   （Defined 透明）与序列 Fixpoint，无新 Inductive；主定理装配链
-   非单发空壳（四分支 + 衰减归纳 + 整隙 mod-5 下降实质推导）。
-   编译配方：source Live/toolchain/env.sh 后
-   rocq c -native-compiler no -q -Q . "" u5c_sqrt5_closed_measure.v。 *)
+(* u5c_sqrt5_closed_measure.v -- closed-form constructive separation constant
+   for sqrt(5).
+Mission. For q = a/b (a : Z, b : positive) the explicit constant c(q) =
+   1/(16*b^2) satisfies QltT 0 c, the pinned identity QeqT c (1/(16*b^2)),
+   and the strict gap real_const c < real_metric (Cauchy limit of the
+   Newton sequence x(0) = 9/4, x(n+1) = (x(n)+5/x(n))/2) < real_const q:
+   the Liouville-type bound |sqrt(5) - a/b| > 1/(16*b^2) at escape point
+   n0 = den(q) + 3. Pin chain: sharp decay dms5_e_sharp (e(n)*5184*2^n <= 1,
+   n >= 1, base e(1) = 1/10368 by exact half-steps) plus u5c_pow4 give
+   e(n0) <= 1/(16*b^2); the four-branch margin core normalizes each branch
+   to 3/(16*b^2) <= |q - x(n0)| (numerics 15 <= 144*b^2, 27 <= 32,
+   108 <= 112, 12*b <= 16*b^2); the 12 candidate fails branch two (would
+   need 9 <= 8), so 16 is a mathematical pin, not a compromise.
+Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp, SumInvFactEscape,
+   UpReqBanachNormOpp, UpReqIrrationalCriterion, UpReqSqrt3Irrational,
+   u5c_aux_natpow (u5c_pow4, u5c_qle_add_cancel_r),
+   u5c_dm_escape_to_dist_any (dmec_escape_to_dist_any bridge); Stdlib
+   QArith, Qabs, ZArith, Arith, Bool, Lia, Setoid, Morphisms, Qfield.
+References. u5c_inst_sqrt5.v (upstream is5_ faces mirrored by the local dms5_
+   copies: x/delta/e/x_pos/x_lb/x_ub/sq_ge5/mono_le/delta_step/sixteenth/
+   e_step/decay/gap_lower/tail/vanish/no_sqrtZ/no_sqrt5);
+   u5c_sqrt2_closed_measure.v; u5c_dm_escape_to_dist_any.v (bridge).
+Constructivity. statement faces all Set-layer (sigT, And, QltT, QleT',
+   QeqT, real_lt); proof bodies run constructive Prop derivations behind
+   the S02 bridges; margins close by cbn with nia/lia; zero classical
+   logic; no new Inductive; no vm_compute; Print Assumptions closed on
+   both theorems. Qed only on the pure-Prop refutation bridges
+   dms5_mod5_sq, dms5_no_sqrtZ, dms5_no_sqrt5 (declared here); all other
+   proof bodies end Defined for extraction.
+Build. rocq c -native-compiler no -q -Q . "" u5c_sqrt5_closed_measure.v (Rocq 9.3). *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -42,8 +42,8 @@ From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
   Arith.Arith Bool.Bool.
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
-(* 平方余态：z² ≡ 0 (mod 5) 则 z ≡ 0 (mod 5)——
-   剩余 1..4 的平方各为 1 或 4（mod 5），逐格枚举 *)
+(* Square remainder fact: z^2 = 0 mod 5 forces z = 0 mod 5; the residues
+   1..4 have squares 1 or 4 mod 5, checked residue by residue. *)
 Lemma dms5_mod5_sq : forall z : Z, ((z * z) mod 5 = 0)%Z -> (z mod 5 = 0)%Z.
 Proof.
   intros z H.
@@ -51,7 +51,7 @@ Proof.
                (z mod 5 = 3)%Z \/ (z mod 5 = 4)%Z).
   { pose proof (Z.mod_pos_bound z 5 (ltac:(lia))) as Hb. lia. }
   destruct Hr as [Hr | [Hr | [Hr | [Hr | Hr]]]]; [exact Hr | | | | ].
-  - (* z = 5k+1：z² = 5·(5k²+2k)+1 *)
+  - (* z = 5k+1: z^2 = 5*(5k^2+2k)+1 *)
     exfalso.
     pose proof (Z.div_mod z 5 (ltac:(lia))) as Hz.
     rewrite Hr in Hz.
@@ -62,7 +62,7 @@ Proof.
     assert (Hm : ((z * z) mod 5 = 1)%Z).
     { symmetry. apply (Zmod_unique ((z * z)%Z) 5%Z ((5 * k * k + 2 * k)%Z) 1%Z); lia. }
     rewrite Hsq in Hm. rewrite Hm in H. lia.
-  - (* z = 5k+2：z² = 5·(5k²+4k)+4 *)
+  - (* z = 5k+2: z^2 = 5*(5k^2+4k)+4 *)
     exfalso.
     pose proof (Z.div_mod z 5 (ltac:(lia))) as Hz.
     rewrite Hr in Hz.
@@ -73,7 +73,7 @@ Proof.
     assert (Hm : ((z * z) mod 5 = 4)%Z).
     { symmetry. apply (Zmod_unique ((z * z)%Z) 5%Z ((5 * k * k + 4 * k)%Z) 4%Z); lia. }
     rewrite Hsq in Hm. rewrite Hm in H. lia.
-  - (* z = 5k+3：z² = 5·(5k²+6k+1)+4 *)
+  - (* z = 5k+3: z^2 = 5*(5k^2+6k+1)+4 *)
     exfalso.
     pose proof (Z.div_mod z 5 (ltac:(lia))) as Hz.
     rewrite Hr in Hz.
@@ -84,7 +84,7 @@ Proof.
     assert (Hm : ((z * z) mod 5 = 4)%Z).
     { symmetry. apply (Zmod_unique ((z * z)%Z) 5%Z ((5 * k * k + 6 * k + 1)%Z) 4%Z); lia. }
     rewrite Hsq in Hm. rewrite Hm in H. lia.
-  - (* z = 5k+4：z² = 5·(5k²+8k+3)+1 *)
+  - (* z = 5k+4: z^2 = 5*(5k^2+8k+3)+1 *)
     exfalso.
     pose proof (Z.div_mod z 5 (ltac:(lia))) as Hz.
     rewrite Hr in Hz.
@@ -97,8 +97,9 @@ Proof.
     rewrite Hsq in Hm. rewrite Hm in H. lia.
 Qed.
 
-(* 整除下降：a² = 5b²（b > 0）不可能——5|a ⟹ 25|a² ⟹ 5|b，
-   对 Z.to_nat b 归纳，b 严格缩减；全构造，无经典逻辑 *)
+(* Integer descent: a^2 = 5*b^2 with b > 0 is impossible; 5 | a gives
+   25 | a^2 hence 5 | b, induct on Z.to_nat b with a strictly shrinking
+   denominator; fully constructive, no classical step. *)
 Lemma dms5_no_sqrtZ : forall a b : Z, (0 < b)%Z -> (a * a = 5 * (b * b))%Z -> False.
 Proof.
   assert (Hgen : forall n : nat, forall a b : Z, (0 < b)%Z ->
@@ -109,7 +110,7 @@ Proof.
         apply Nat.le_0_r in Hn. rewrite Hn in Hzz. cbn in Hzz.
         symmetry. exact Hzz. }
       lia.
-    - (* 5|a、5|b、b 严格降 *)
+    - (* 5 | a, 5 | b, strictly shrinking denominator *)
       assert (Ham : ((a * a) mod 5 = 0)%Z).
       { rewrite Heq.
         symmetry. apply (Zmod_unique ((5 * (b * b))%Z) 5%Z ((b * b)%Z) 0%Z); lia. }
@@ -155,7 +156,7 @@ Proof.
   exact (dms5_no_sqrtZ a (Z.pos b) Hb Heq).
 Qed.
 (* ============================================================ *)
-(* S3：Newton 序列（x_0=9/4，步 (x+5/x)/2）及其 Q 层基本量              *)
+(* S3: Newton sequence (x_0 = 9/4, step (x + 5/x)/2) and its Q-layer basics *)
 (* ============================================================ *)
 
 Fixpoint dms5_x (n : nat) : Q :=
@@ -168,8 +169,8 @@ Definition dms5_delta (n : nat) : Q := dms5_x n * dms5_x n - 5%Q.
 Definition dms5_e (n : nat) : Q := (1 # 2) * dms5_delta n.
 
 Lemma dms5_x1 : QeqT (dms5_x 1) (161 # 72).
-Proof. apply qeq_imp_qeqT. reflexivity. Qed.
-(* 序列基本性质（正性/下界 9/5/单调/δ 代数） *)
+Proof. apply qeq_imp_qeqT. reflexivity. Defined.
+(* sequence basics: positivity / lower bound 9/5 / monotonicity / delta algebra *)
 
 Lemma dms5_div5_pos : forall v : Q, QltT 0 v -> QltT 0 (5%Q / v).
 Proof.
@@ -178,7 +179,7 @@ Proof.
   apply (Qmult_lt_0_compat (5#1) (Qinv v)).
   - unfold Qlt. cbn [Qnum Qden]. lia.
   - apply (Qinv_lt_0_compat v Hv).
-Qed.
+Defined.
 
 Lemma dms5_x_pos : forall n : nat, QltT 0 (dms5_x n).
 Proof.
@@ -188,7 +189,7 @@ Proof.
     + apply ir2_qpos_add;
         [exact (QltT_to_Qlt _ _ IH) | exact (QltT_to_Qlt _ _ (dms5_div5_pos _ IH))].
     + unfold Qlt. cbn [Qnum Qden]. lia.
-Qed.
+Defined.
 
 Lemma dms5_delta_succ_mul : forall n : nat,
   QeqT (dms5_delta (Datatypes.S n) * (4 * (dms5_x n * dms5_x n)))
@@ -198,7 +199,7 @@ Proof.
   field.
   intro Heq. apply (Qlt_not_eq 0%Q (dms5_x n) (QltT_to_Qlt _ _ (dms5_x_pos n))).
   apply Qeq_sym. exact Heq.
-Qed.
+Defined.
 
 Lemma dms5_delta_ge0 : forall n : nat, QleT' 0 (dms5_delta n).
 Proof.
@@ -218,7 +219,7 @@ Proof.
       unfold Qle, Qmult. rewrite ?Ed. cbn [Qnum Qden]. nia. }
     apply (ir2_ge0_of_mul _ _ HM).
     rewrite Hmul. exact Hsq.
-Qed.
+Defined.
 
 Lemma dms5_delta_pos : forall n : nat, QltT 0 (dms5_delta n).
 Proof.
@@ -233,7 +234,7 @@ Proof.
   - destruct (Qlt_le_dec 0%Q (dms5_delta n)) as [Hlt | Hle].
     + exact Hlt.
     + exfalso. apply Hne. apply (Qle_antisym (dms5_delta n) 0%Q Hle Hge).
-Qed.
+Defined.
 
 Lemma dms5_sq_ge5 : forall n : nat, QleT' 5%Q (dms5_x n * dms5_x n).
 Proof.
@@ -245,7 +246,7 @@ Proof.
   apply (Qle_trans 5%Q (0%Q + 5%Q)%Q ((dms5_x n * dms5_x n - 5%Q)%Q + 5%Q)%Q).
   - rewrite Qplus_0_l. apply Qle_refl.
   - apply Qplus_le_compat; [exact H | apply Qle_refl].
-Qed.
+Defined.
 
 Lemma dms5_x_lb : forall n : nat, QleT' (9 # 5) (dms5_x n).
 Proof.
@@ -268,7 +269,7 @@ Proof.
     + exact H3.
     + exact (QleT'_to_Qle _ _ (dms5_sq_ge5 n)).
   - exact Hle.
-Qed.
+Defined.
 
 Lemma dms5_mono : forall n : nat, QleT' (dms5_x (Datatypes.S n)) (dms5_x n).
 Proof.
@@ -283,15 +284,14 @@ Proof.
   assert (Hne : ~ ((a # b) == 0%Q)).
   { intro Hc. apply (Qlt_not_eq 0%Q (a # b) Hxp).
     apply Qeq_sym. exact Hc. }
-  assert (Hbb : ((a # b) * Qinv (a # b))%Q == 1%Q).
-  { pose proof (bno_mul_div_self (a # b) Hne) as Hbb0.
-    unfold Qdiv in Hbb0. rewrite Qmult_1_l in Hbb0. exact Hbb0. }
+  assert (Hbb : ((a # b) * Qinv (a # b))%Q == 1%Q)
+    by (apply Qmult_inv_r; exact Hne).
   assert (Hivp : Qle 0%Q (Qinv (a # b)))
     by (apply ir2_inv_pos; exact Hxp).
   assert (Hinv : Qle (5%Q / (a # b)) (a # b)).
   { apply (Qle_trans _ (((a # b) * (a # b)) * Qinv (a # b))%Q).
     - apply Qmult_le_compat_r; [exact H5 | exact Hivp].
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       rewrite <- (Qmult_assoc (a # b) (a # b) (Qinv (a # b))).
       rewrite Hbb. apply Qmult_1_r. }
   apply (Qle_trans _ (((a # b) + (a # b)) * (1 # 2))%Q).
@@ -303,7 +303,7 @@ Proof.
   - assert (Hr : ((((a # b) + (a # b)) * (1 # 2))
                    == (a # b))%Q) by ring.
     rewrite Hr. apply Qle_refl.
-Qed.
+Defined.
 
 Lemma dms5_mono_le : forall n k : nat, (1 <= n)%nat -> (n <= k)%nat ->
   QleT' (dms5_x k) (dms5_x n).
@@ -318,9 +318,10 @@ Proof.
       + exact IHd. }
   replace k with (n + (k - n))%nat by lia.
   apply Hgen.
-Qed.
+Defined.
 
-(* 上界 9/4 对全体 n 成立（种子即 9/4，全列单调降） *)
+(* the upper bound 9/4 holds for all n (the seed is 9/4 and the whole
+   sequence is non-increasing) *)
 Lemma dms5_x_ub : forall n : nat, QleT' (dms5_x n) (9 # 4).
 Proof.
   intro n. apply Qle_to_QleT'. destruct n as [|n'].
@@ -329,9 +330,10 @@ Proof.
     + exact (QleT'_to_Qle _ _
                (dms5_mono_le 1 (Datatypes.S n') (ltac:(lia)) (ltac:(lia)))).
     + rewrite (qeqT_imp_qeq _ _ dms5_x1). unfold Qle. cbn [Qnum Qden]. lia.
-Qed.
+Defined.
 (* ============================================================ *)
-(* S4：误差窗口衰减（δ ≤ 1/16；δ(Sn) ≤ δn/192；e_n ≤ 1/2^{n+1}）       *)
+(* S4: error-window decay (delta <= 1/16; delta(S n) <= delta n / 192;        *)
+(*     e_n <= 1/2^(n+1) in the generic form)                                   *)
 (* ============================================================ *)
 
 Lemma dms5_delta_step : forall n : nat, (1 <= n)%nat -> QleT' (dms5_delta n) (1#16) ->
@@ -369,8 +371,8 @@ Proof.
     + unfold Qlt. cbn [Qnum Qden]. lia.
     + rewrite (Qmult_comm (dms5_delta (Datatypes.S n)) (12#1)). exact Hc.
   - assert (Hc2 : Qinv (12#1) == (1#12)%Q) by reflexivity.
-    rewrite Hc2. apply qeq_le. ring.
-Qed.
+    rewrite Hc2. apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
+Defined.
 
 Lemma dms5_sixteenth : forall n : nat, (1 <= n)%nat -> QleT' (dms5_delta n) (1#16).
 Proof.
@@ -388,7 +390,7 @@ Proof.
         -- apply ir2_mult_le_compat_l;
              [exact (QleT'_to_Qle _ _ Hdu) | unfold Qle; cbn; lia].
         -- unfold Qle, Qmult. cbn [Qnum Qden]. lia.
-Qed.
+Defined.
 
 Lemma dms5_e_step : forall n : nat, (1 <= n)%nat ->
   QleT' (dms5_e (Datatypes.S n)) ((1#2) * dms5_e n).
@@ -406,7 +408,7 @@ Proof.
     unfold Qle in Hge. cbn [Qnum Qden] in Hge.
     assert (Hdd : (0 < Z.pos dd)%Z) by apply Pos2Z.is_pos.
     unfold Qle, Qmult. cbn [Qnum Qden]. nia.
-Qed.
+Defined.
 Lemma dms5_decay : forall n : nat,
   QleT' (dms5_e (Datatypes.S n) * ir2_qp (Datatypes.S (Datatypes.S n))) 1%Q.
 Proof.
@@ -424,19 +426,20 @@ Proof.
         apply (Qmult_lt_0_compat (2#1) (ir2_qp (Datatypes.S (Datatypes.S n)))).
         -- unfold Qlt. cbn [Qnum Qden]. lia.
         -- apply ir2_qp_pos.
-    + rewrite ir2_qp_def.
-      assert (Hr : ((((1#2) * dms5_e (Datatypes.S n))
+    + assert (Hr : ((((1#2) * dms5_e (Datatypes.S n))
                       * ((2#1) * ir2_qp (Datatypes.S (Datatypes.S n))))
                      == (dms5_e (Datatypes.S n)
                           * ir2_qp (Datatypes.S (Datatypes.S n))))%Q) by ring.
       rewrite Hr. exact (QleT'_to_Qle _ _ IH).
-Qed.
+Defined.
 (* ============================================================ *)
-(* S4'：锐衰减链（e(n) ≤ 1/(5184·2^n)，n ≥ 1）与闭式常元 e 界确定       *)
+(* S4': sharp decay chain (e(n) <= 1/(5184*2^n) for n >= 1) and the          *)
+(*      closed-form constant e-bound pin                                      *)
 (* ============================================================ *)
 
-(* 锐衰减：e(n)·(5184·2^n) ≤ 1（n ≥ 1）——基底值 e(1)=1/10368 精确值
-   逐半衰变推进；较 2^-(n+1) 通用形锐 2592 倍，是常元 16 档的钥匙 *)
+(* sharp decay: e(n) * (5184 * 2^n) <= 1 for n >= 1, with the exact base
+   value e(1) = 1/10368 advanced by half-steps; 2592x sharper than the
+   generic 2^-(n+1) form, the key to the constant pin at 16 *)
 Lemma dms5_e_sharp : forall n : nat, (1 <= n)%nat ->
   QleT' (dms5_e n * (5184 * ir2_qp n)) 1%Q.
 Proof.
@@ -464,10 +467,11 @@ Proof.
                        == (dms5_e (Datatypes.S n)
                             * (5184 * ir2_qp (Datatypes.S n))))%Q) by ring.
         rewrite Hr. exact (QleT'_to_Qle _ _ (IH Hn')).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S4''：统一 e 界：n ≥ den+3 时 e(n) ≤ 1/(16b²)——常元确定 C=16 的供给引理 *)
+(* S4'': uniform e-bound: e(n) <= 1/(16*b^2) once n >= den + 3; the          *)
+(*       supply lemma that pins the constant at 16                             *)
 (* ============================================================ *)
 
 Lemma dms5_e_bnd : forall (b : positive) (n : nat),
@@ -487,7 +491,7 @@ Proof.
                  <= 5184 * 2 ^ (Z.to_nat (Z.pos b) + 3))%nat).
   { pose proof (u5c_pow4 (Z.to_nat (Z.pos b)) Hb1) as Hp4.
     pose proof (Nat.mul_le_mono_l (4 * Z.to_nat (Z.pos b) * Z.to_nat (Z.pos b))
-                  (2 ^ (Z.to_nat (Z.pos b) + 3)) 4 Hp4) as Hm1.
+                  (2 ^ (Z.to_nat (Z.pos b) + 3)) 4 (NatLe_drop _ _ Hp4)) as Hm1.
     apply (Nat.le_trans _ (4 * 2 ^ (Z.to_nat (Z.pos b) + 3))%nat).
     - exact Hm1.
     - rewrite (Nat.mul_comm 4 (2 ^ (Z.to_nat (Z.pos b) + 3))).
@@ -498,7 +502,8 @@ Proof.
                 <= 5184 * Z.of_nat (2 ^ (Z.to_nat (Z.pos b) + 3)))%Z).
   { pose proof (proj1 (Nat2Z.inj_le _ _) H16) as H.
     rewrite !Nat2Z.inj_mul in H. rewrite Hkb in H. cbn [Z.of_nat] in H.
-    (* lia 对非线性积作句法原子化（(4b)·b ≠ b·b），故走等式 replace+exact *)
+    (* lia atomizes the nonlinear product ((4*b)*b vs b*b), so route
+       through an equality replace plus exact *)
     replace (16 * (Z.pos b * Z.pos b))%Z
       with (4 * (4 * Z.pos b * Z.pos b))%Z by lia.
     exact H. }
@@ -508,7 +513,7 @@ Proof.
   assert (Hen : Qle 0%Q (dms5_e n)).
   { unfold dms5_e.
     apply (Qle_trans _ (((1#2) * 0%Q)%Q)).
-    - apply qeq_le. reflexivity.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     - apply (ir2_mult_le_compat_l 0%Q (dms5_delta n) (1#2));
         [exact (QleT'_to_Qle _ _ (dms5_delta_ge0 n))
          | unfold Qle; cbn [Qnum Qden]; lia]. }
@@ -539,18 +544,21 @@ Proof.
     - apply (ir2_inv_le ((Z.pos (16 * (b * b))) # 1)%Q
                ((5184 * Z.of_nat (2 ^ (Z.to_nat (Z.pos b) + 3))) # 1)%Q).
       + unfold Qlt. cbn [Qnum Qden]. pose proof (Pos2Z.is_pos b). lia.
-      + unfold Qle, Qmult. cbn [Qnum Qden].
-        rewrite ?Pos2Z.inj_mul. rewrite !Z.mul_1_r.
-        change (Z.pos 16) with 16%Z.
+      + unfold Qle. cbn [Qnum Qden].
+        rewrite !Z.mul_1_r.
+        replace (Z.pos (16 * (b * b)))%Z with (16 * (Z.pos b * Z.pos b))%Z
+          by (rewrite ?Pos2Z.inj_mul; ring).
         exact HZ.
-    - apply qeq_le. reflexivity. }
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. reflexivity. }
   exact (Qle_trans _ _ _ HC HD).
-Qed.
+Defined.
 (* ============================================================ *)
-(* S5：逃逸间隙引理（√5 与任一有理数的 Q 层可判间隙）                    *)
+(* S5: escape gap lemmas (decidable Q-layer gap between sqrt(5) and any       *)
+(*     rational)                                                               *)
 (* ============================================================ *)
 
-(* 下侧间隙：q²<5 时 (5−q²)·(2/9) ≤ x_N−q（x_N ≤ 9/4 ⟹ 1/(x_N+q) ≥ 2/9） *)
+(* lower-side gap: q^2 < 5 gives (5 - q^2)*(2/9) <= x_N - q
+   (x_N <= 9/4 makes 1/(x_N + q) >= 2/9) *)
 Lemma dms5_gap_lower : forall u v : Q,
   QleT' 0 v -> QleT' v u -> QleT' u (9#4) -> QleT' 5 (u*u) -> QltT (v*v) 5 ->
   QleT' ((5 - v*v) * (2#9)) (u - v).
@@ -569,7 +577,8 @@ Proof.
     - exfalso.
       assert (Huu : Qle u (u + v)).
       { apply (Qle_trans u (u + 0%Q) (u + v)).
-        - apply qeq_le. symmetry. apply Qplus_0_r.
+        - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+          symmetry. apply Qplus_0_r.
         - apply (Qplus_le_compat u u 0%Q v); [apply Qle_refl | exact Hv0]. }
       assert (Hu : u == 0%Q).
       { apply (Qle_antisym u 0%Q).
@@ -581,8 +590,8 @@ Proof.
   assert (Hne : ~ ((u + v)%Q == 0%Q))
     by (intro Hc; apply (Qlt_not_eq 0%Q (u + v) Huv0); rewrite Hc; apply Qeq_refl).
   assert (Hbridge : ((u - v) == (u*u - v*v) * Qinv (u + v))%Q).
-  { pose proof (bno_mul_div_self (u + v) Hne) as Hb.
-    unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
+  { assert (Hb : ((u + v) * Qinv (u + v))%Q == 1%Q)
+      by (apply Qmult_inv_r; exact Hne).
     assert (Hpm : ((((u - v) * (u + v)) * Qinv (u + v)) == (u - v))%Q).
     { rewrite <- (Qmult_assoc (u - v) (u + v) (Qinv (u + v))).
       rewrite Hb. apply Qmult_1_r. }
@@ -606,9 +615,10 @@ Proof.
       * unfold Qminus. apply ir2_add_le_r. exact H5.
       * exact Hivp.
   - apply Qle_refl.
-Qed.
+Defined.
 (* ============================================================ *)
-(* S6：源定理三前件实例（尾控/窗口宽消失/逃逸窗口）                        *)
+(* S6: the three premise instances of the source theorem (tail control /      *)
+(*     window-width vanishing / escape window)                                 *)
 (* ============================================================ *)
 
 Definition dms5_tail : lic_tail_bounded dms5_x dms5_e.
@@ -632,8 +642,8 @@ Proof.
         rewrite Hc; apply Qeq_refl).
   assert (Hbridge : (((dms5_x n - dms5_x k)
                       == (dms5_delta n - dms5_delta k) * Qinv (dms5_x n + dms5_x k))%Q)).
-  { pose proof (bno_mul_div_self (dms5_x n + dms5_x k) Hsumne) as Hb.
-    unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
+  { assert (Hb : ((dms5_x n + dms5_x k) * Qinv (dms5_x n + dms5_x k))%Q == 1%Q)
+      by (apply Qmult_inv_r; exact Hsumne).
     assert (Hpm : ((((dms5_x n - dms5_x k) * (dms5_x n + dms5_x k))
                     * Qinv (dms5_x n + dms5_x k)) == (dms5_x n - dms5_x k))%Q).
     { rewrite <- (Qmult_assoc (dms5_x n - dms5_x k) (dms5_x n + dms5_x k)
@@ -647,7 +657,7 @@ Proof.
   apply Qlt_to_QltT. rewrite Habs. rewrite Hbridge.
   assert (Hsumb : Qle ((18#5)) (dms5_x n + dms5_x k)).
   { apply (Qle_trans _ ((9#5) + (9#5))%Q).
-    - apply qeq_le. reflexivity.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     - apply (Qplus_le_compat (9#5) (dms5_x n) (9#5) (dms5_x k));
         [exact (QleT'_to_Qle _ _ (dms5_x_lb n))
          | exact (QleT'_to_Qle _ _ (dms5_x_lb k))]. }
@@ -724,14 +734,16 @@ Proof.
            pose proof (proj1 (Nat2Z.inj_le _ _) (ir2_pow_ge (n' + 2))) as Hpg.
            unfold Qlt. cbn [Qnum Qden]. lia.
       * unfold Qle, Qinv. cbn [Qnum Qden]. nia.
-Qed.
+Defined.
 (* ============================================================ *)
-(* S7：三倍边距核：3/(16b²) ≤ |q − x(n0)|（四分支，常元确定链核心）        *)
+(* S7: trine margin core: 3/(16*b^2) <= |q - x(n0)| over four branches        *)
+(*     (the heart of the constant pin chain)                                   *)
 (* ============================================================ *)
 
-(* 四分支边距核（除 e 界假设外全自足；数值链经预检：分支二 3/16 ≤ 2/9
-   即 27 ≤ 32；分支三 3/16 ≤ 7/36 即 108 ≤ 112；分支四 12b ≤ 16b²；
-   分支一 15 ≤ 144b²） *)
+(* four-branch margin core (self-contained beyond the e-bound premise; the
+   numeric chains pre-check as: branch two 3/16 <= 2/9 i.e. 27 <= 32;
+   branch three 3/16 <= 7/36 i.e. 108 <= 112; branch four 12*b <= 16*b^2;
+   branch one 15 <= 144*b^2) *)
 Lemma dms5_margin_trine : forall (a : Z) (b : positive) (n0 : nat),
   (1 <= n0)%nat -> QleT' (dms5_e n0) ((1 # (16 * (b * b)))%Q) ->
   QleT' ((3 # (16 * (b * b)))%Q) (Qabs (((a # b)%Q - dms5_x n0)%Q)).
@@ -746,7 +758,7 @@ Proof.
   pose proof (QltT_to_Qlt _ _ (dms5_x_pos n0)) as Hxpos.
   destruct (Qlt_le_dec 0%Q (a # b)%Q) as [Hq0 | Hq0].
   - destruct (Qlt_le_dec ((a # b)%Q * (a # b)%Q) 5%Q) as [Hlt5 | Hge5].
-    + (* 分支二：0 < q 且 q² < 5 *)
+    + (* branch two: 0 < q and q^2 < 5 *)
       assert (Hqx : Qle (a # b)%Q (dms5_x n0)).
       { destruct (Qlt_le_dec (dms5_x n0) (a # b)%Q) as [Hxq | Hle].
         - exfalso.
@@ -774,7 +786,7 @@ Proof.
                (Qlt_to_QltT _ _ Hlt5))).
     + destruct (Qle_lt_or_eq 5%Q ((a # b)%Q * (a # b)%Q) Hge5) as [Hlt5 | Heq].
       * destruct (Qlt_le_dec (9#4) (a # b)%Q) as [Hqgt | Hq32].
-        -- (* 分支四：q > 9/4 *)
+        -- (* branch four: q > 9/4 *)
            assert (Hside : Qle (dms5_x n0) (a # b)%Q).
            { apply (Qle_trans (dms5_x n0) (9#4) (a # b)%Q);
                [exact (QleT'_to_Qle _ _ Hxub) | apply Qlt_le_weak; exact Hqgt]. }
@@ -797,7 +809,7 @@ Proof.
            { apply Qle_refl. }
            { apply (Qopp_le_compat (dms5_x n0) (9#4)%Q
                       (QleT'_to_Qle _ _ Hxub)). }
-        -- (* 分支三：5 < q² 且 q ≤ 9/4 *)
+        -- (* branch three: 5 < q^2 and q <= 9/4 *)
            assert (Hzpos : (5 * (Z.pos b * Z.pos b) < a * a)%Z).
            { pose proof Hlt5 as Hh. unfold Qlt, Qmult in Hh.
              cbn [Qnum Qden] in Hh. rewrite (Pos2Z.inj_mul b b) in Hh. nia. }
@@ -812,7 +824,8 @@ Proof.
              - apply (ir2_mult_le_compat_l (dms5_e n0)
                         ((1 # (16 * (b * b)))%Q) (2#1));
                  [exact Heb | unfold Qle; cbn [Qnum Qden]; lia].
-             - apply qeq_le. unfold Qeq, Qmult;
+             - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+               unfold Qeq, Qmult;
                  cbn [Qnum Qden Qmult]; rewrite ?Pos2Z.inj_mul; ring. }
            assert (Hmud : Qle (((1 # (b * b))%Q - (1 # (8 * (b * b)))%Q))
                               ((((a # b)%Q * (a # b)%Q - 5%Q)
@@ -841,8 +854,9 @@ Proof.
            assert (Hbridge : (((a # b)%Q - dms5_x n0) ==
               ((((a # b)%Q * (a # b)%Q - 5%Q) - dms5_delta n0)%Q
                 * Qinv ((a # b)%Q + dms5_x n0)))%Q).
-           { pose proof (bno_mul_div_self ((a # b)%Q + dms5_x n0) Hqxn) as Hbd.
-             unfold Qdiv in Hbd. rewrite Qmult_1_l in Hbd.
+           { assert (Hbd : (((a # b)%Q + dms5_x n0)
+                             * Qinv ((a # b)%Q + dms5_x n0))%Q == 1%Q)
+               by (apply Qmult_inv_r; exact Hqxn).
              assert (Hpm : (((((a # b)%Q - dms5_x n0) * ((a # b)%Q + dms5_x n0))
                               * Qinv ((a # b)%Q + dms5_x n0))
                              == ((a # b)%Q - dms5_x n0))%Q).
@@ -860,7 +874,7 @@ Proof.
            { apply (Qle_trans _ (((9#4) + (9#4))%Q)).
              - apply (Qplus_le_compat (a # b)%Q (9#4)%Q (dms5_x n0) (9#4)%Q);
                  [exact Hq32 | exact (QleT'_to_Qle _ _ Hxub)].
-             - apply qeq_le. reflexivity. }
+             - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring. }
            assert (Hinv : Qle (Qinv (9#2)) (Qinv ((a # b)%Q + dms5_x n0))).
            { apply (ir2_inv_le ((a # b)%Q + dms5_x n0) (9#2)%Q);
                [exact Hqxp | exact Hqxb]. }
@@ -905,14 +919,14 @@ Proof.
                + apply (Qplus_le_compat 0%Q ((a # b)%Q - dms5_x n0)%Q
                           (dms5_x n0) (dms5_x n0));
                    [exact Hge0 | apply Qle_refl].
-             - apply qeq_le.
+             - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
                unfold Qeq, Qminus, Qplus, Qopp;
                  cbn [Qnum Qden Qplus Qopp];
                  rewrite ?Pos2Z.inj_mul; ring. }
            rewrite (ir2_abs_sub (a # b)%Q (dms5_x n0) Hside).
            exact (Qle_trans _ _ _ Hd3 Hbige).
       * exfalso. exact (dms5_no_sqrt5 (a # b)%Q (qeq_imp_qeqT _ _ (Qeq_sym _ _ Heq))).
-  - (* 分支一：q ≤ 0 *)
+  - (* branch one: q <= 0 *)
     assert (Hqx : Qle (a # b)%Q (dms5_x n0)).
     { apply (Qle_trans (a # b)%Q 0%Q (dms5_x n0)).
       - exact Hq0.
@@ -933,10 +947,11 @@ Proof.
         -- rewrite Qplus_0_r. apply Qle_refl.
         -- apply (Qplus_le_compat (dms5_x n0) (dms5_x n0) 0%Q
                    (- (a # b))%Q); [apply Qle_refl | exact Hnq].
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S8：统一逃逸窗（n0 := den(q)+3 四分支）与边距成形包裹                   *)
+(* S8: uniform escape window (n0 := den(q)+3, four branches) and the          *)
+(*     margin-shaping wrapper                                                  *)
 (* ============================================================ *)
 
 Definition dms5_escape_closed_window : forall (a : Z) (b : positive),
@@ -983,14 +998,16 @@ Proof.
                           + (1 # (16 * (b * b)))%Q
                           + (1 # (16 * (b * b)))%Q)%Q)).
     + apply Qplus_le_compat; [apply Qle_refl | exact Heb].
-    + apply qeq_le. unfold Qeq, Qplus, Qmult.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+      unfold Qeq, Qplus, Qmult.
       cbn [Qnum Qden Qplus Qmult]. rewrite ?Pos2Z.inj_mul. ring.
   - exact (QleT'_to_Qle _ _
              (dms5_margin_trine a b n0 Hn01 (Qle_to_QleT' _ _ Heb))).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S9：主定理（闭式常元 1/(16b²) + Qeq 确定 + 实度量分离）与 q 形推论       *)
+(* S9: main theorem (closed-form constant 1/(16*b^2) with Qeq pin and the     *)
+(*     real-metric separation) and the q-form corollary                        *)
 (* ============================================================ *)
 
 Theorem u5c_sqrt5_closed_measure : forall (a : Z) (b : positive),
@@ -1026,14 +1043,16 @@ Proof.
     + exact (snd (projT2 (dmec_escape_to_dist_any dms5_x dms5_e dms5_tail
                 dms5_vanish (a # b)%Q n0 Hn01 Hesc
                 ((1 # (16 * (b * b)))%Q) Hc0 Hmargin))).
-Qed.
+Defined.
 
-(* 推论（q 形：QDen 确定）。语句面最小修复申报：原正分母形
-   (1 # (16 * (QDen q * QDen q)))%Q 无法 typecheck（# 记号右元须为
-   positive，而 QDen q : Z），依任务指令先例改 Z 分母除法形
-   (1#1) / ((16 * (QDen q * QDen q))%Z # 1)（有理数值恒同，即
-   1/(16·QDen q²)）；Ekey 以 Pos2Z.inj_mul 双步归束 Qinv 后
-   conversion 反射收尾。 *)
+(* Corollary (q-form: the denominator from QDen). Statement-face minimal
+   repair note: the original positive-denominator form
+   (1 # (16 * (QDen q * QDen q)))%Q cannot typecheck (the # notation needs
+   a positive on the right while QDen q : Z), so per the registered
+   precedent the statement uses the Z-denominator division form
+   (1#1) / ((16 * (QDen q * QDen q))%Z # 1), the same rational value
+   1/(16*QDen q^2). The key route applies Pos2Z.inj_mul in two steps and
+   finishes by conversion reflection. *)
 Theorem u5c_sqrt5_closed_measure_q : forall q : Q,
   sigT (fun c : Q => And (QltT 0 c)
     (And (QeqT c (((1 # 1)%Q / ((16 * (QDen q * QDen q))%Z # 1)%Q)%Q))
@@ -1057,7 +1076,7 @@ Proof.
       unfold Qdiv. rewrite EQd. rewrite Qmult_1_l. rewrite Ekey.
       exact (qeqT_imp_qeq _ _ Heq).
     + exact Hlt.
-Qed.
+Defined.
 
 From Stdlib Require Import Extraction.
 Separate Extraction u5c_sqrt5_closed_measure u5c_sqrt5_closed_measure_q.

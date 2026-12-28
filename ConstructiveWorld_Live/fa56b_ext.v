@@ -1,60 +1,30 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   fa56b_cross_domain_linear（原 L245，3 句玩具证）                     *)
-(*   fa56b_cross_domain_scaling（原 L232，2 句玩具证）                    *)
-(*   fa56b_boltzmann_stationary（原 L201，2 句玩具证）                    *)
-(*   fa56b_detailed_balance（原 L186，2 句玩具证）                        *)
-(*   fa56b_sumd_swap_mult（原 L157，2 句玩具证）                          *)
-(*   fa56b_le_transport（原 L135，2 句玩具证）                            *)
-(*   fa56b_lt_transport（原 L127，2 句玩具证）                            *)
-(*   fa56b_cons_nonempty（原 L99，2 句玩具证）                            *)
-(*   fa56b_singleton_nonempty（原 L92，2 句玩具证）                       *)
+(* ============================================================ *)
+(*  fa56b_ext.v - constructive companions over an Id-based real   *)
+(*  carrier: transport, list nonemptiness, sums, balance, scale.  *)
 (* ============================================================ *)
 
-(* ============================================================ *)
-(*                                                               *)
-(*       的 S04/S05 Id 载体槽，补四簇非平凡真证。                 *)
-(*                                                               *)
-(* 选槽清单（语句原文坐标，全经 grep 核对；VA 对账 §3/§4 判 B，    *)
-(* fa51/fa56 均未覆盖）：                                         *)
-(*  槽VI  S04_RealExpLogConv.v:1588-1589（LM 节 vocab/vocab_       *)
-(*        nonempty，先例形 Not (Id vocab nil)）——fa51/fa56 引擎    *)
-(*        一直把「enum 非空」当诚实降级**前提**使用，从未证明该     *)
-(*        谓词类的居民性与闭包。本件首次构造兑现：J 消去器 +       *)
-(*        list 判别核 + singleton/cons/append 非空族（槽语句实例   *)
-(*        化：任取 t0，vocab := [t0] 即满足 vocab_nonempty）。     *)
-(*  槽VII 引擎扩展：逐点 Id ⟹ 和 Id（fa51 引擎没有和相合方向；    *)
-(*        S04:1921 steady_state_boltzmann 证明内使用 sum_over_S_   *)
-(*        ext 的对应位，fa51_sumd 列表载体侧同构）。               *)
-(*  槽VIII S04:1905-1907 detailed_balance 槽（fa56 槽II 只做        *)
-(*        transition_nonneg/normalization，平衡槽未盖）+           *)
-(*        S04:1913 steady_state_boltzmann 之 Id 载体（fa51_sumd    *)
-(*        列表折叠）同构——独立于 transfer 槽的平稳分布定理：       *)
-(*        逐点平衡 + 行归一 ⟹ Σ_s π(s)k(s,s') = π(s)。            *)
-(*  槽IX  S05_AlignmentGRPO.v:5968-5983（Prediction5 节            *)
-(*        cross_domain_scaling 槽）——sigT 形：槽注记原话「谓词     *)
-(*        返回 Set，必须改用 sigT」。装法：loss_drop 取定义为      *)
-(*        幂律形式，槽语句的 sigT 见证由 existT 直接装配；alpha:=  *)
-(*        one、power:=mult 特化伴件走 mult_one 归一链（非平凡）。  *)
-(*                                                               *)
-(* 对账口径：同 fa56——抽象 SumOver 类载体无列表结构（G12 头注      *)
-(* 「Id 系载体……留 real 同构模块」），本件即同构；语句面 Set 层    *)
-(* （Not 为 S01:68 Set 层定义 A -> Empty_set；lt/le/Id 均 Set 值）， *)
-(* 零 Prop 泄露。S04:1913 steady_state_boltzmann 为抽象 SumOver     *)
-(* 载体在库正件（如实登记 A 邻接），本件做列表载体同构，同 fa56_    *)
-(* markov_kernel_normalized 之于 S04 boltzmann_dist_temp_normalized *)
-(* 先例口径。                                                     *)
-(*                                                               *)
-(* 使用：S01_BaseRing（vo 基座）+ fa51_sumpos_id + fa56_id_carrier  *)
-(* （消融50 侧，均只 Require 不改）。既有文件零改。前缀 fa56b_ 全库 *)
-(* 防撞已核。                                                     *)
-(* 红线：纯构造性零承认位；语句面 Set 层；尾 Print Assumptions 全   *)
-(* Closed。                                                       *)
-(* ============================================================ *)
+(* Mission. Formalize the properties named by the declarations
+   below: Id transport over a Set-level real interface; nonemptiness
+   of lists built on a J-eliminator discriminator; congruence and
+   factor commutation for finite sums over a list carrier; detailed
+   balance and stationarity for an independence proposal kernel; a
+   power-law scaling witness in sigT form with its linear
+   specialization.
+   Dependencies. S01_BaseRing (base interface), fa51_sumpos_id and
+   fa56_id_carrier (finite sums and Id carrier lemmas, Required
+   as-is), plus Stdlib Lists.List with ListNotations.
+   References. vocab_nonempty shape, S04_RealExpLogConv.v:1588-1589;
+   sum_over_S_ext inside steady_state_boltzmann, S04:1921;
+   detailed_balance, S04:1905-1907; steady_state_boltzmann,
+   S04:1913; cross_domain_scaling, S05_AlignmentGRPO.v:5968-5983.
+   Constructivity. All twelve proof bodies are closed terms:
+   dependent matching on Id, an Empty_set-valued list discriminator,
+   explicit witnesses (id_refl, existT), structural list induction;
+   every proof ends in Qed, and the trailing Print Assumptions block
+   covers all fourteen items, each Closed under the global context.
+   Build. rocq c -native-compiler no -q -Q <world> "" fa56b_ext.v
+   with <world> supplying S01_BaseRing.vo, fa51_sumpos_id.vo and
+   fa56_id_carrier.vo (Rocq 9.1.0). *)
 
 Require Import S01_BaseRing.
 Require Import fa51_sumpos_id.
@@ -76,33 +46,49 @@ Let mult     := @mult RI.
 Let le       := @le RI.
 Let lt       := @lt RI.
 
-(* ============ 槽VI：J 消去器 + list 判别核 + 非空构造族 =========== *)
-(* S04:1588-1589 vocab_nonempty 先例形的构造兑现。核心技术：        *)
-(* Id 的依赖匹配消去（本载体首用 J 规则；fa51/fa56 只用过            *)
-(* id_sym/id_trans/id_cong 三件套）。                               *)
+(* ===== Id transport (J eliminator), list discriminator core,   *)
+(* ===== and the nonemptiness construction family.               *)
+(* Constructive realization of the Not (Id vocab nil) precedent   *)
+(* shape (S04_RealExpLogConv.v:1588-1589). Core technique:        *)
+(* dependent matching elimination on Id (the J rule), beyond the  *)
+(* id_sym / id_trans / id_cong used in fa51_sumpos_id and         *)
+(* fa56_id_carrier.                                               *)
 
-(* 通用传输（J 消去器）：p : Id x y 把 Q x 中的元素搬到 Q y。        *)
+(* Generic transport (J eliminator): p : Id x y moves an element of Q x to Q y. *)
 Definition fa56b_id_transport (A : Set) (Q : A -> Set) (x y : A)
                               (p : Id x y) (h : Q x) : Q y :=
   match p in Id _ a return Q a with
   | id_refl => h
   end.
 
-(* list 判别核：nil 与 cons 的 Id 分离（Set 值型别检验函数）。      *)
+(* List discriminator core: Id separation of nil from cons (a Set-valued type test). *)
 Definition fa56b_list_case (T : Set) (l : list T) : Set :=
   match l with
   | nil => unit
   | _ => Empty_set
   end.
 
-(* 判别核引理：Id (t::l) nil 无居民（cons ≠ nil）。                 *)
+(* Discriminator lemma: Id (t::l) nil has no inhabitant (cons differs from nil).
+   Body (carrier relay, S01_BaseRing.v:410 one_neq_zero idiom): the nil/cons
+   separation is lifted into the class carrier by a pre-map inlined into the
+   J motive, so the discriminating elimination runs on the class-field motive
+   lt zero <pre-map a>: the id_refl branch is one_pos and the use site needs
+   lt zero zero, which lt_irrefl turns into Empty_set. The match's extracted
+   face is the erased carrier __, so the extractor mints no Obj.magic cast
+   (Id-data J elimination per E725). *)
 Definition fa56b_cons_nil_id_contra (T : Set) (t : T) (l : list T)
                                     (H : Id (t :: l) nil) : Empty_set :=
-  match id_sym H in Id _ a return fa56b_list_case T a with
-  | id_refl => tt
-  end.
+  lt_irrefl zero
+    (match id_sym H in Id _ a
+           return lt zero
+             (match a with
+              | nil => one
+              | _ :: _ => zero
+              end) with
+    | id_refl => one_pos
+    end).
 
-(* 槽语句实例化：单点词表满足 vocab_nonempty（S04:1589 形）。        *)
+(* Statement instance: a one-element vocabulary satisfies vocab_nonempty (S04:1589 shape). *)
 Theorem fa56b_singleton_nonempty :
   forall (T : Set) (t0 : T), Not (Id (cons t0 (@nil T)) (@nil T)).
 Proof.
@@ -110,7 +96,7 @@ Proof.
   exact (fa56b_cons_nil_id_contra T t0 nil H).
 Qed.
 
-(* 非空闭包·cons：头加元素保非空。                                  *)
+(* Nonemptiness closure, cons: prepending an element keeps the list nonempty. *)
 Theorem fa56b_cons_nonempty :
   forall (T : Set) (t0 : T) (l : list T),
     Not (Id l nil) -> Not (Id (cons t0 l) nil).
@@ -119,7 +105,7 @@ Proof.
   exact (fa56b_cons_nil_id_contra T t0 l H).
 Qed.
 
-(* 非空闭包·append 左：左支非空则并非空。                           *)
+(* Nonemptiness closure, append on the left: a nonempty left part gives a nonempty append. *)
 Theorem fa56b_append_nonempty_l :
   forall (T : Set) (l l' : list T),
     Not (Id l nil) -> Not (Id (l ++ l') nil).
@@ -129,7 +115,7 @@ Proof.
   - exact (fa56b_cons_nil_id_contra T t (r ++ l') H).
 Qed.
 
-(* 非空闭包·append 右：右支非空则并非空（逐支 case）。              *)
+(* Nonemptiness closure, append on the right: a nonempty right part gives a nonempty append (case on the left part). *)
 Theorem fa56b_append_nonempty_r :
   forall (T : Set) (l l' : list T),
     Not (Id l' nil) -> Not (Id (l ++ l') nil).
@@ -139,7 +125,7 @@ Proof.
   - exact (fa56b_cons_nil_id_contra T t (r ++ l') H).
 Qed.
 
-(* 伴件：严格正性的 Id 不变性（引擎前提在 Id 重整下稳定）。          *)
+(* Companion: strict positivity is Id-invariant (fa51/fa56 toolkit premises remain usable under Id re-coercion). *)
 Theorem fa56b_lt_transport :
   forall (a b : R), Id a b -> lt zero a -> lt zero b.
 Proof.
@@ -147,7 +133,7 @@ Proof.
   exact (fa56b_id_transport R (fun w => lt zero w) a b p H).
 Qed.
 
-(* 伴件：非负性的 Id 不变性。                                       *)
+(* Companion: nonnegativity is Id-invariant. *)
 Theorem fa56b_le_transport :
   forall (a b : R), Id a b -> le zero a -> le zero b.
 Proof.
@@ -155,9 +141,10 @@ Proof.
   exact (fa56b_id_transport R (fun w => le zero w) a b p H).
 Qed.
 
-(* ============ 槽VII：引擎扩展——逐点 Id ⟹ 和 Id ==================== *)
-(* S04 steady_state_boltzmann（L1921）使用的 sum_over_S_ext 之       *)
-(* fa51_sumd 列表载体同构；为槽VIII 稳态同构的关键件。               *)
+(* ===== Toolkit extension: pointwise Id gives Id of sums        *)
+(* List-carrier counterpart of sum_over_S_ext as used inside     *)
+(* S04:1921 steady_state_boltzmann (the fa51_sumd folding side);  *)
+(* the key piece for the stationary-distribution theorem below.   *)
 
 Theorem fa56b_sumd_cong :
   forall (f g : S -> R) (l : list S),
@@ -169,7 +156,7 @@ Proof.
   - exact (id_cong2 (fun a b => plus a b) (Hpt x) IH).
 Qed.
 
-(* 乘积换序过和（槽VIII 逐点平衡的批量版）。                         *)
+(* Commuting factors under a finite sum (sum-level form of the pointwise balance below). *)
 Theorem fa56b_sumd_swap_mult :
   forall (f g : S -> R) (l : list S),
     Id (fa51_sumd S (fun s => mult (f s) (g s)) l)
@@ -179,12 +166,16 @@ Proof.
   exact (fa56b_sumd_cong (fun s => mult (f s) (g s))                         (fun s => mult (g s) (f s)) l                         (fun s => mult_comm (f s) (g s))).
 Qed.
 
-(* ============ 槽VIII：S04:1905-1907 detailed_balance 槽 + ========= *)
-(*              S04:1913 steady_state_boltzmann 列表载体同构 ========== *)
-(* 兑现：转移取独立提议核 k(s,s') := π(s')（Boltzmann-Gibbs 稳态分布  *)
-(* 自身），平衡槽由 mult_comm 闭合；稳态件为主定理非平凡件（sumd_cong  *)
-(* + fa56 线性件 + 行归一 + mult_one 四段链）。π 取 fa56_markov_kernel *)
-(* 同项（正性/非负/归一化三伴件由 fa56 已证件直接继承，零重复施工）。 *)
+(* ===== S04:1905-1907 detailed_balance and S04:1913              *)
+(*       steady_state_boltzmann, list-carrier counterparts.        *)
+(* Realization: the transition kernel is the independence proposal *)
+(* k(s,s') := pi(s'), with pi the Boltzmann-Gibbs stationary       *)
+(* distribution itself, so the balance statement closes by         *)
+(* mult_comm. The stationary theorem is the main nontrivial piece  *)
+(* (four-step chain: sumd_cong, fa56 linearity, row normalization, *)
+(* mult_one). pi is the same term as fa56_markov_kernel; its       *)
+(* positivity, nonnegativity and normalization companions are      *)
+(* inherited from the fa56 lemmas already proved there.            *)
 
 Definition fa56b_boltzmann_prob (base_loss : S -> R) (D : R) (D_pos : lt zero D)
                                 (Hne : Not (Id enum nil)) (s : S) : R :=
@@ -196,7 +187,7 @@ Definition fa56b_independence_transition
            (Hne : Not (Id enum nil)) (s s' : S) : R :=
   fa56b_boltzmann_prob base_loss D D_pos Hne s'.
 
-(* S04:1905-1907 槽语句实例：独立提议核逐点满足详细平衡。             *)
+(* Instance of the S04:1905-1907 balance statement: the independence proposal kernel satisfies detailed balance pointwise. *)
 Theorem fa56b_detailed_balance :
   forall (base_loss : S -> R) (D : R) (D_pos : lt zero D)
          (Hne : Not (Id enum nil)) (s s' : S),
@@ -209,8 +200,9 @@ Proof.
   exact (mult_comm (fa56b_boltzmann_prob base_loss D D_pos Hne s)                   (fa56b_boltzmann_prob base_loss D D_pos Hne s')).
 Qed.
 
-(* S04:1913 steady_state_boltzmann 之 fa51_sumd 列表载体同构：        *)
-(* 逐点平衡 + 行归一 ⟹ π 是平稳分布（Σ_{s'} π(s')k(s',s) = π(s)）。  *)
+(* List-carrier counterpart of S04:1913 steady_state_boltzmann:  *)
+(* pointwise balance plus row normalization give stationarity    *)
+(* (sum over s' of pi(s') * k(s',s) equals pi(s)).               *)
 Theorem fa56b_boltzmann_stationary :
   forall (pi : S -> R) (k : S -> S -> R),
     (forall s s' : S,
@@ -223,17 +215,20 @@ Proof.
   exact (id_trans           (fa56b_sumd_cong (fun s' => mult (pi s') (k s' s))                            (fun s' => mult (pi s) (k s s')) enum                            (fun x => Hdb s x))           (id_trans              (fa56_sumd_mult_const S (pi s) (fun s' => k s s') enum)              (id_trans                 (id_cong (fun y => mult (pi s) y) (Hnorm s))                 (mult_one (pi s))))).
 Qed.
 
-(* ============ 槽IX：S05:5968-5983 跨域标度槽（sigT 形） ============ *)
-(* 槽语句：cross_domain_scaling : sigT (fun alpha : R => forall N,    *)
-(*   Id (loss_drop N) (mult (power (of_nat N) alpha) (f_N N)))。      *)
-(* 兑现：loss_drop 装法定义件（幂律形式），槽的 sigT 见证由 existT    *)
-(* 直接装配；alpha:=one、power:=mult 特化伴件走 mult_one 归一链。     *)
+(* ===== S05:5968-5983 cross-domain scaling, sigT form           *)
+(* Statement shape: cross_domain_scaling : sigT (fun alpha : R => *)
+(*   forall N, Id (loss_drop N) (mult (power (of_nat N) alpha)    *)
+(*                                     (f_N N))).                 *)
+(* Realization: loss_drop is defined as the power-law form itself, *)
+(* so the sigT witness assembles directly by existT; the           *)
+(* specialization alpha := one, power := mult degenerates through  *)
+(* a mult_one normalization chain.                                 *)
 
 Definition fa56b_loss_drop (power : R -> R -> R) (of_nat_R : nat -> R)
                            (f_N : nat -> R) (alpha : R) (N : nat) : R :=
   mult (power (of_nat_R N) alpha) (f_N N).
 
-(* 槽语句的 sigT 见证装配（存在性面一次兑现）。                       *)
+(* Assembly of the sigT witness for the statement above (existence, given once). *)
 Theorem fa56b_cross_domain_scaling :
   forall (power : R -> R -> R) (of_nat_R : nat -> R) (f_N : nat -> R)
          (alpha : R),
@@ -245,8 +240,10 @@ Proof.
   exact (existT _ alpha (fun N => @id_refl R _)).
 Qed.
 
-(* 特化伴件：alpha := one、power := mult 时幂律退化线性标度           *)
-(* （mult_one 右单位元经 id_cong 提升进乘积，非平凡归一链）。         *)
+(* Specialized companion: with alpha := one and power := mult the *)
+(* power law degenerates to linear scaling (right-unit mult_one   *)
+(* lifted into the product by id_cong; a nontrivial normalization *)
+(* chain).                                                        *)
 Theorem fa56b_cross_domain_linear :
   forall (of_nat_R : nat -> R) (f_N : nat -> R) (N : nat),
     Id (fa56b_loss_drop mult of_nat_R f_N one N)
@@ -259,7 +256,7 @@ Qed.
 
 End Fa56bExt.
 
-(* ============ 假设面闭合申报 ============ *)
+(* ===== Closure report: Print Assumptions over every item ===== *)
 
 Print Assumptions fa56b_id_transport.
 Print Assumptions fa56b_cons_nil_id_contra.

@@ -192,7 +192,7 @@ Definition rsi_prime_ok (p : Z) : bool :=
    carries its certified upper bracket below the donor per-unit scale.
    Pure rational arithmetic over the binary images, kernel-checked. *)
 Theorem rsi_prime_roster_check : zzBoolT (forallb rsi_prime_ok rsi_primes600).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact rsiId_refl. Qed.
 
 (* The bridge from the kernel decision to the per-prime carrier face. *)
 Theorem rsi_prime_pins_bridge : forall p : Z, In p rsi_primes600 ->

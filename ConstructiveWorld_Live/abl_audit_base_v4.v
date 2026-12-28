@@ -1,40 +1,32 @@
 (* ===================================================================== *)
-(*  abl_audit_base_v4.v —— 审计载体扩容 v4·链式复合载体件                    *)
-(* ===================================================================== *)
-(*  使命: Z 裸奔面 Top3 行两名的链式复合闭合（Z §④候选 1 的 S06 链施工件：    *)
-(*        BX 登记候选 1「只完成前半段原料」、BZ 登记「三链闭合留待并件」，     *)
-(*        本件即闭合位）。载体语句两件，链式三定理一线复合：                  *)
-(*        ① abd_tv_contraction_twice_orbit——单步 TV 收缩主定理               *)
-(*          （attention_tv_contraction）×保持性二件                          *)
-(*          （attention_step_normalized/attention_step_nonneg）的两次迭代    *)
-(*          复合推论沿轨道点一般形：对任意归一化非负 w，                     *)
-(*          tv(step(step w), p_attn) ≤ (1−δ)·(1−δ)·tv(w, p_attn)；           *)
-(*        ② abd_iterate_converges_via_twice——两次迭代复合再接收敛主定理      *)
-(*          （attention_iterate_converges）的链式复合件：同一见证 N 下，      *)
-(*          n 步迭代 TV 距 < eps（收敛面）且 2+n 步迭代 TV 距                *)
-(*          ≤ (1−δ)²·eps（复合面），二面单语句并载。                         *)
-(*        Top4 行（S04 boltzmann_normalized/boltzmann_dist_temp_normalized） *)
-(*        经核验已由 v2 件使用＋直审双覆盖（abb_boltzmann_pair_mass_two），   *)
-(*        本件不重复供给，仅登记核对。                                       *)
-(*  依赖: S01_BaseRing S02_CauchyComplete S03_QExp S04_RealExpLogConv        *)
-(*        S05_AlignmentGRPO S06_DiffSamplingGibbs（-Q 预编译树只读引用）；    *)
-(*        文尾 Stdlib Extraction（出口舱）。                                 *)
-(*  构造性: 零承认语句、零经典逻辑、零 Prop 载体：语句面存在/见证全 sigT      *)
-(*        （Set 层），合取用 S01_BaseRing.And（:= A*B，Set 层），             *)
-(*        比较全 Id/le/lt（Set 型），无 exists/Prop 连词、无否定形书写；      *)
-(*        节内 Variable 位与定理前提位全 Set 型（Id/le/lt/sigT 面）；        *)
-(*        证明体全 exact/apply 显式项直交，两次复合段沿 v2 件已验链形。       *)
-(*  编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&        *)
-(*        ulimit -s 65532 && nice -19 rocq c -native-compiler no             *)
-(*        -Q vo_local_world_unified_0930 "" abl_audit_base_v4.v              *)
-(*        （独占池 audit_base_v4/，道闸≤1，单件无池内链序）。                 *)
-(*  核验注: ①链上五主签名以检验 Check 实拍为准逐一调形——                    *)
-(*        attention_iterate_converges 带 Hltc/Hlec 双加法兼容前提与 Hdecay    *)
-(*        几何衰减见证前提；attention_tv_contraction 仅带 Hd1 不带 Hd0；      *)
-(*        attention_step_normalized 不带 Hmin/Hdb。②iterate 系 S01 自有      *)
-(*        Fixpoint（按 n 归纳，S 侧 = f (iterate f n' x)），故               *)
-(*        iterate f (2+n) x ≡ f (f (iterate f n x)) 定义性成立，             *)
-(*        复合面轨道换位经转换检查直交。③abd_ 前缀全树 grep 零命中。          *)
+(*  abl_audit_base_v4.v - audit-carrier expansion v4: chained composite   *)
+(*  carrier file, S06 chain closure site (Z report Sec.4 candidate 1).    *)
+(*  Mission.: the Z bare-face Top3 row (two names, one row) chained       *)
+(*  composite closure. Two carriers, three chain theorems on one line:    *)
+(*  (1) abd_tv_contraction_twice_orbit, orbit-point form of the           *)
+(*  twice-iterated single-step TV contraction, tv(step(step w),           *)
+(*  p_attn) <= (1-d)*(1-d)*tv(w, p_attn): the contraction main theorem    *)
+(*  (attention_tv_contraction) fires twice along the orbit, mid-state     *)
+(*  norm/nonneg supplied by the preservation pair                         *)
+(*  (attention_step_normalized / attention_step_nonneg); (2)              *)
+(*  abd_iterate_converges_via_twice: the composite fed again into the     *)
+(*  convergence main theorem (attention_iterate_converges) - under one    *)
+(*  witness N, n-step iterate TV distance < eps (convergence face) and    *)
+(*  (2+n)-step iterate TV distance <= (1-d)*(1-d)*eps (composite face);   *)
+(*  the Top4 row is covered by the v2 file, not re-supplied here.         *)
+(*  Dependencies.: S01_BaseRing S02_CauchyComplete S03_QExp               *)
+(*  S04_RealExpLogConv S05_AlignmentGRPO S06_DiffSamplingGibbs (read-only *)
+(*  -Q precompiled tree); tail Stdlib Extraction bay.                     *)
+(*  References.: abl_audit_base_v2, same-family in-tree precedent shape.  *)
+(*  Constructivity.: zero admissible sentences, zero classical logic,     *)
+(*  zero Prop-valued carriers: existence/witnesses at sigT (Set level),   *)
+(*  conjunctions S01_BaseRing.And, comparisons all Id/le/lt (Set-typed);  *)
+(*  the orbit payload keeps its (N <= n) premise slot (Prop premise       *)
+(*  position, lawful), converted at both consumption sites by the         *)
+(*  in-tree NatLe_lift bridge; proof bodies are explicit terms.           *)
+(*  Build.: env.sh sourced, COQLIB/ROCQLIB unset, ulimit -s 65532, then   *)
+(*  rocq c -native-compiler no -q -Q <world-dir> "" abl_audit_base_v4.v   *)
+(*  (exclusive pool audit_base_v4/, gate cap 1, no in-pool chain).        *)
 (* ===================================================================== *)
 
 Require Import S01_BaseRing.
@@ -45,8 +37,27 @@ Require Import S05_AlignmentGRPO.
 Require Import S06_DiffSamplingGibbs.
 
 (* ============================================================ *)
-(* §1 载体语句舱·复合第一段                                       *)
-(*    单步 TV 收缩 × 保持性二件 ⟹ 两次迭代复合（轨道点一般形）      *)
+(*  Verification note: the five main signatures on the chain are   *)
+(*  shaped against Check-measured live closed forms one by one -   *)
+(*  attention_iterate_converges carries the Hltc/Hlec dual         *)
+(*  arithmetic-compatibility premises and the Hdecay geometric      *)
+(*  decay witness premise; attention_tv_contraction carries Hd1     *)
+(*  but not Hd0; attention_step_normalized carries neither Hmin     *)
+(*  nor Hdb. iterate is the S01-own Fixpoint (induction on n,       *)
+(*  S-side = f (iterate f n' x)), so iterate f (2+n) x ==           *)
+(*  f (f (iterate f n x)) holds definitionally and the composite    *)
+(*  face's orbit reindexing closes by conversion checking. The      *)
+(*  abd_ prefix has zero grep hits in the whole tree. Top-level     *)
+(*  statements keep the Section + Context class-argument wrapping   *)
+(*  and carry every former section entry as an explicit premise     *)
+(*  (checked: bare top-level class arguments leave evars open;      *)
+(*  same-family shape as abl_audit_base_v2).                        *)
+(* ============================================================ *)
+
+(* ============================================================ *)
+(*  Sec.1 carrier statement bay, composite first half:              *)
+(*  single-step TV contraction x the preservation pair              *)
+(*  implies the twice-iterated composite (orbit-point general form) *)
 (* ============================================================ *)
 
 Section AbdTvTwiceOrbit.
@@ -70,53 +81,53 @@ Let inv_pos := @inv_pos RI.
 Let exp_neg := @exp_neg RI.
 Let sum_over_S := @sum_over_S RI SS SO.
 
-Variable sum_pos_preserved : forall f : S -> R,
-                             (forall s : S, lt zero (f s)) ->
-                             lt zero (sum_over_S f).
-Variable D : R.
-Variable D_pos : lt zero D.
-Variable energy : @logits RI SS.
-Variable transition : S -> S -> R.
-Variable delta : R.
-Variable Hrow : forall s : S,
-  Id (sum_over_S (fun s' : S => transition s s')) one.
-Variable Hdb : forall s s' : S,
-  Id (mult (boltzmann_dist_attn sum_pos_preserved D D_pos energy s)
-           (transition s s'))
-     (mult (boltzmann_dist_attn sum_pos_preserved D D_pos energy s')
-           (transition s' s)).
-Variable Hd0 : lt zero delta.
-Variable Hd1 : lt delta one.
-Variable Hmin : forall s s' : S,
-  le (mult delta (boltzmann_dist_attn sum_pos_preserved D D_pos energy s'))
-     (transition s s').
-Variable Hltc : forall a b c d : R,
-  lt a b -> le c d -> lt (plus a c) (plus b d).
-Variable Hswap : forall f : S -> S -> R,
-  Id (sum_over_S (fun s : S => sum_over_S (fun s' : S => f s s')))
-     (sum_over_S (fun s' : S => sum_over_S (fun s : S => f s s'))).
-Variable Habs : forall a : R, le zero a -> Id (abs a) a.
-
-(* 载体件一：两次迭代复合（轨道点一般形）。对任意归一化非负 w，两次       *)
-(* 注意力步后的 TV 距以 (1−δ)² 因子收缩——单步收缩主定理沿中态            *)
-(* （step w）与起点 w 各行使一次，中态的归一化/非负由保持性二件供给。      *)
+(* Carrier 1: the twice-iterated composite (orbit-point general form).   *)
+(* For any normalized nonneg w, the TV distance after two attention      *)
+(* steps shrinks by the (1-d)^2 factor - the single-step contraction     *)
+(* main theorem fires once along the mid-state (step w) and once along   *)
+(* the start w, whose normalization/nonneg the preservation pair         *)
+(* supplies.                                                             *)
 Theorem abd_tv_contraction_twice_orbit :
-  forall w : S -> R,
-  Id (sum_over_S w) one ->
-  (forall s : S, le zero (w s)) ->
-  le (tv_dist (attention_step transition (attention_step transition w))
-              (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
-     (mult (minus one delta)
-           (mult (minus one delta)
-                 (tv_dist w
-                    (boltzmann_dist_attn sum_pos_preserved D D_pos energy)))).
+  forall (sum_pos_preserved : forall f : S -> R,
+                              (forall s : S, lt zero (f s)) ->
+                              lt zero (sum_over_S f))
+         (D : R) (D_pos : lt zero D) (energy : @logits RI SS)
+         (transition : S -> S -> R),
+       (forall s : S, Id (sum_over_S (fun s' : S => transition s s')) one) ->
+       (forall s s' : S,
+        Id (mult (boltzmann_dist_attn sum_pos_preserved D D_pos energy s)
+                  (transition s s'))
+           (mult (boltzmann_dist_attn sum_pos_preserved D D_pos energy s')
+                 (transition s' s))) ->
+       forall delta : R,
+       lt zero delta ->
+       lt delta one ->
+       (forall s s' : S,
+        le (mult delta (boltzmann_dist_attn sum_pos_preserved D D_pos energy s'))
+           (transition s s')) ->
+       (forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d)) ->
+       (forall f : S -> S -> R,
+        Id (sum_over_S (fun s : S => sum_over_S (fun s' : S => f s s')))
+           (sum_over_S (fun s' : S => sum_over_S (fun s : S => f s s')))) ->
+       (forall a : R, le zero a -> Id (abs a) a) ->
+       forall w : S -> R,
+       Id (sum_over_S w) one ->
+       (forall s : S, le zero (w s)) ->
+       le (tv_dist (attention_step transition (attention_step transition w))
+                   (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
+          (mult (minus one delta)
+                (mult (minus one delta)
+                      (tv_dist w
+                         (boltzmann_dist_attn sum_pos_preserved D D_pos energy)))).
 Proof.
-  intros w Hw1 Hw2.
+  intros sum_pos_preserved D D_pos energy transition
+         Hrow Hdb delta Hd0 Hd1 Hmin Hltc Hswap Habs w Hw1 Hw2.
   apply (le_trans _
           (mult (minus one delta)
                 (tv_dist (attention_step transition w)
                          (boltzmann_dist_attn sum_pos_preserved D D_pos energy))) _).
-  - (* 第二步：对 (step w) 再收缩一次；中态归一化/非负由保持性二件供给 *)
+  - (* second step: contract (step w) once more; the mid-state's *)
+    (* normalization/nonneg are supplied by the preservation pair *)
     exact (attention_tv_contraction sum_pos_preserved D D_pos energy transition
              Hrow Hdb delta Hd1 Hmin Hltc Hswap Habs
              (attention_step transition w)
@@ -124,7 +135,7 @@ Proof.
                 Hrow delta Hd1 Hltc Hswap w Hw1)
              (attention_step_nonneg sum_pos_preserved D D_pos energy transition delta
                 Hd0 Hd1 Hmin Hltc w Hw1 Hw2)).
-  - (* 第一步因子：0 < 1−δ 入 le_mult_compat_r 放缩                     *)
+  - (* first-step factor: 0 < 1-d feeds the le_mult_compat_r scaling *)
     apply (le_mult_compat_r (minus one delta)
              (tv_dist (attention_step transition w)
                       (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
@@ -138,58 +149,88 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 载体语句舱·复合第二段                                       *)
-(*    两次迭代复合（载体件一）再接收敛主定理——链式闭合件            *)
-(*    （使用 attention_iterate_converges ＋ n 步保持性二件          *)
-(*      iterate_attention_normalized/iterate_attention_nonneg）    *)
+(*  Sec.2 carrier statement bay, composite second half:             *)
+(*  the twice-iterated composite (carrier 1) fed again into the     *)
+(*  convergence main theorem - the chained closure site             *)
+(*  (uses attention_iterate_converges + the n-step preservation     *)
+(*  pair iterate_attention_normalized / iterate_attention_nonneg)   *)
 (* ============================================================ *)
 
-(* 载体件二：同一见证 N 下二面并载——                              *)
-(*   收敛面：n ≥ N 时 tv(iterate n mu0, p_attn) < eps               *)
-(*   （收敛主定理输出原样入位）；                                   *)
-(*   复合面：n ≥ N 时 tv(iterate (2+n) mu0, p_attn)                *)
-(*             ≤ (1−δ)·(1−δ)·eps——载体件一沿轨道点                  *)
-(*   w := iterate n mu0 行使（其归一化/非负由 n 步保持性二件供给），  *)
-(*   再以 0 < 1−δ 两级放缩到 eps。二面证体即链式三定理一线。          *)
+(* Carrier 2: both faces under one shared witness N -                    *)
+(*   convergence face: for n >= N, tv(iterate n mu0, p_attn) < eps       *)
+(*   (the convergence main theorem's output slots in verbatim);          *)
+(*   composite face: for n >= N, tv(iterate (2+n) mu0, p_attn)           *)
+(*             <= (1-d)*(1-d)*eps - carrier 1 fires along the orbit      *)
+(*   point w := iterate n mu0 (its normalization/nonneg supplied by the  *)
+(*   n-step preservation pair), then two scaling rounds bring it to eps. *)
+(*   Both proof faces are the chain of three theorems on one line.       *)
 Theorem abd_iterate_converges_via_twice :
-  forall (Hlec : forall a b c d : R,
-            le a b -> lt c d -> lt (plus a c) (plus b d))
-         (Hdecay : forall a : R,
-                     lt zero a ->
-                     forall eps : R, lt zero eps ->
-                     sigT (fun N : nat =>
-                       lt (mult a (r_pow (minus one delta) N)) eps))
-         (mu0 : S -> R),
-  Id (sum_over_S mu0) one ->
-  (forall s : S, le zero (mu0 s)) ->
-  forall eps : R,
-  lt zero eps ->
-  lt zero (tv_dist mu0
-             (boltzmann_dist_attn sum_pos_preserved D D_pos energy)) ->
-  sigT (fun N : nat => forall n : nat, (N <= n)%nat ->
-    S01_BaseRing.And
-      (lt (tv_dist (iterate (attention_step transition) n mu0)
-                   (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
-          eps)
-      (le (tv_dist (iterate (attention_step transition) (2 + n)%nat mu0)
-                   (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
-          (mult (minus one delta) (mult (minus one delta) eps)))).
+  forall (sum_pos_preserved : forall f : S -> R,
+                              (forall s : S, lt zero (f s)) ->
+                              lt zero (sum_over_S f))
+         (D : R) (D_pos : lt zero D) (energy : @logits RI SS)
+         (transition : S -> S -> R),
+       (forall s : S, Id (sum_over_S (fun s' : S => transition s s')) one) ->
+       (forall s s' : S,
+        Id (mult (boltzmann_dist_attn sum_pos_preserved D D_pos energy s)
+                  (transition s s'))
+           (mult (boltzmann_dist_attn sum_pos_preserved D D_pos energy s')
+                 (transition s' s))) ->
+       forall delta : R,
+       lt zero delta ->
+       lt delta one ->
+       (forall s s' : S,
+        le (mult delta (boltzmann_dist_attn sum_pos_preserved D D_pos energy s'))
+           (transition s s')) ->
+       (forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d)) ->
+       (forall f : S -> S -> R,
+        Id (sum_over_S (fun s : S => sum_over_S (fun s' : S => f s s')))
+           (sum_over_S (fun s' : S => sum_over_S (fun s : S => f s s')))) ->
+       (forall a : R, le zero a -> Id (abs a) a) ->
+       forall (Hlec : forall a b c d : R,
+                 le a b -> lt c d -> lt (plus a c) (plus b d))
+              (Hdecay : forall a : R,
+                          lt zero a ->
+                          forall eps : R, lt zero eps ->
+                          sigT (fun N : nat =>
+                            lt (mult a (r_pow (minus one delta) N)) eps))
+              (mu0 : S -> R),
+       Id (sum_over_S mu0) one ->
+       (forall s : S, le zero (mu0 s)) ->
+       forall eps : R,
+       lt zero eps ->
+       lt zero (tv_dist mu0
+                  (boltzmann_dist_attn sum_pos_preserved D D_pos energy)) ->
+       sigT (fun N : nat => forall n : nat, (N <= n)%nat ->
+         S01_BaseRing.And
+           (lt (tv_dist (iterate (attention_step transition) n mu0)
+                        (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
+               eps)
+           (le (tv_dist (iterate (attention_step transition) (2 + n)%nat mu0)
+                        (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
+               (mult (minus one delta) (mult (minus one delta) eps)))).
 Proof.
-  intros Hlec Hdecay mu0 Hn Hnn eps Heps Hinit.
+  intros sum_pos_preserved D D_pos energy transition
+         Hrow Hdb delta Hd0 Hd1 Hmin Hltc Hswap Habs
+         Hlec Hdecay mu0 Hn Hnn eps Heps Hinit.
   destruct (attention_iterate_converges sum_pos_preserved D D_pos energy transition
               Hrow Hdb delta Hd0 Hd1 Hmin Hltc Hlec Hswap Habs Hdecay
               mu0 Hn Hnn eps Heps Hinit) as [N0 HconvN].
   exists N0. intros n Hn0.
   split.
-  - (* 收敛面：收敛主定理输出原样入位 *)
-    exact (HconvN n Hn0).
-  - (* 复合面：载体件一沿轨道点行使，再两级放缩到 eps                    *)
+  - (* convergence face: the convergence main theorem's output slots in *)
+    (* verbatim; NatLe_lift bridges the payload premise to NatLe form   *)
+    exact (HconvN n (NatLe_lift N0 n Hn0)).
+  - (* composite face: carrier 1 fires along the orbit point, then two  *)
+    (* scaling rounds bring it down to eps                              *)
     apply (le_trans _
             (mult (minus one delta)
                   (mult (minus one delta)
                         (tv_dist (iterate (attention_step transition) n mu0)
                                  (boltzmann_dist_attn sum_pos_preserved D D_pos energy)))) _).
     + exact (abd_tv_contraction_twice_orbit
+               sum_pos_preserved D D_pos energy transition
+               Hrow Hdb delta Hd0 Hd1 Hmin Hltc Hswap Habs
                (iterate (attention_step transition) n mu0)
                (iterate_attention_normalized sum_pos_preserved D D_pos energy transition
                   Hrow delta Hd1 Hltc Hswap mu0 n Hn)
@@ -210,18 +251,24 @@ Proof.
         -- exact (lt_le_iff
                     (tv_dist (iterate (attention_step transition) n mu0)
                              (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
-                    eps (inl (HconvN n Hn0))).
+                    eps (inl (HconvN n (NatLe_lift N0 n Hn0)))).
 Qed.
 
 End AbdTvTwiceOrbit.
 
 (* ============================================================ *)
-(* §3 尾舱·假设审计（链上六面跨件直审＋本件两载体自审）              *)
-(*    判读判据：八条全输出 Closed under the global context。         *)
-(*    前 6 条＝S06 收敛链六面（单步收缩/单步保持性二件/收敛主定理/    *)
-(*    n 步保持性二件）的跨件追审——其中六面此前全树直审为 0（Top3 行）；*)
-(*    后 2 条＝本件两载体自审。载体件二的假设面沿传递依赖自动包含     *)
-(*    载体件一与链上六面的公理面并集（复合审计单调性，Z §④候选 1）。  *)
+(*  Sec.3 tail bay - assumption audit (six cross-file faces of the  *)
+(*  chain + the self-audit of this file's two carriers).            *)
+(*  Reading rule: all eight lines print                             *)
+(*  "Closed under the global context".                              *)
+(*  First 6 = the six faces of the S06 convergence chain (single-   *)
+(*  step contraction / single-step preservation pair / convergence  *)
+(*  main theorem / n-step preservation pair), whose prior direct    *)
+(*  whole-tree audit count is 0 (the Top3 row); last 2 = the two    *)
+(*  carriers of this file. Carrier 2's assumption face includes, by *)
+(*  transitive dependency, the union of the assumption faces of     *)
+(*  carrier 1 and the six chain faces (composite audit              *)
+(*  monotonicity, Z report Sec.4 candidate 1).                      *)
 (* ============================================================ *)
 
 Print Assumptions S06_DiffSamplingGibbs.attention_tv_contraction.
@@ -234,7 +281,8 @@ Print Assumptions abd_tv_contraction_twice_orbit.
 Print Assumptions abd_iterate_converges_via_twice.
 
 (* ============================================================ *)
-(* §4 出口舱：载体兼任提取端口（G3：提取面零魔数）                   *)
+(*  Sec.4 exit bay: the carriers double as extraction ports         *)
+(*  (rule: the extraction face carries zero magic constants)        *)
 (* ============================================================ *)
 
 From Stdlib Require Import Extraction.

@@ -122,6 +122,12 @@ Proof.
   nia.
 Qed.
 
+(* Qeq 升 Qle（本环境 qeq_le 为 QeqT→QleT' 面，经双桥降回 Qle） *)
+Lemma dms3_qle_of_qeq : forall x y : Q, x == y -> Qle x y.
+Proof.
+  intros x y H. apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact H.
+Qed.
+
 (* 边距改形：Qle (cc+e) X → QleT' cc (X−e)（接通用桥的边距输入形） *)
 Lemma dms3_margin_close : forall cc e X : Q, QleT' (cc + e) X -> QleT' cc ((X - e)%Q).
 Proof.
@@ -132,7 +138,7 @@ Proof.
   apply Qle_to_QleT'.
   apply (Qle_trans _ X).
   - exact (QleT'_to_Qle _ _ H).
-  - apply qeq_le. symmetry. apply lic_qlt_minus_add_r.
+  - apply dms3_qle_of_qeq. symmetry. apply lic_qlt_minus_add_r.
 Qed.
 
 (* 2^k 的 Q 形严格正 *)
@@ -286,7 +292,7 @@ Proof.
     ((((Z.of_nat (2 ^ (n + 1))) # 1)%Q * ((2 # 1) * is3_e n))%Q)).
   - rewrite Hd2e. apply Qle_refl.
   - apply (Qle_trans _ ((((Z.of_nat (2 ^ (n + 2))) # 1)%Q * is3_e n)%Q)).
-    + apply qeq_le.
+    + apply dms3_qle_of_qeq.
       unfold Qeq, Qmult. cbn [Qnum Qden].
       assert (Hpow : (2 ^ (n + 2) = 2 * 2 ^ (n + 1))%nat)
         by (replace (n + 2)%nat with (Datatypes.S (n + 1))%nat by lia;
@@ -444,7 +450,7 @@ Proof.
         apply (Qle_trans _
                 ((is3_x (Z.to_nat (Z.pos b) + 3) - (a # b)%Q)%Q)).
         - exact Hsuff.
-        - apply qeq_le. symmetry. apply lic_qlt_minus_add_r. }
+        - apply dms3_qle_of_qeq. symmetry. apply lic_qlt_minus_add_r. }
       exact (Qle_to_QleT' _ _ Hm).
     + pose proof (lic_qlt_bool_false_le ((a # b)%Q * (a # b)%Q) 3%Q H3b) as Hge3.
       destruct (Qeq_dec ((a # b)%Q * (a # b)%Q) 3%Q) as [Heq3 | Hne3].
@@ -506,7 +512,7 @@ Proof.
                 apply (Qle_trans _
                         ((a # b)%Q - is3_x (Z.to_nat (Z.pos b) + 3))%Q).
                 - exact Hsuff.
-                - apply qeq_le. symmetry. apply lic_qlt_minus_add_r. }
+                - apply dms3_qle_of_qeq. symmetry. apply lic_qlt_minus_add_r. }
               exact (Qle_to_QleT' _ _ Hm).
            ++ (* B3：3 < q² 且 q ≤ 7/4 *)
               pose proof (lic_qlt_bool_false_le (7 # 4) ((a # b)%Q) H74b) as H74.
@@ -545,7 +551,7 @@ Proof.
                         ((is3_x (Z.to_nat (Z.pos b) + 3)
                           * is3_x (Z.to_nat (Z.pos b) + 3) - 3%Q) + 3%Q)%Q
                         ((a # b)%Q * (a # b)%Q)).
-                - apply (qeq_le _ _ (Qeq_sym _ _ Hr1)).
+                - apply (dms3_qle_of_qeq _ _ (Qeq_sym _ _ Hr1)).
                 - apply (lic_qlt_comp_r
                           (((a # b)%Q * (a # b)%Q - 3%Q) + 3%Q)%Q
                           ((a # b)%Q * (a # b)%Q)
@@ -575,6 +581,7 @@ Proof.
                                              + is3_x (Z.to_nat (Z.pos b) + 3))))%Q).
               { pose proof (bno_mul_div_self
                              ((a # b)%Q + is3_x (Z.to_nat (Z.pos b) + 3)) Hne) as Hb.
+                apply qeqT_imp_qeq in Hb.
                 unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
                 assert (Hpm : ((((((a # b)%Q - is3_x (Z.to_nat (Z.pos b) + 3)) * ((a # b)%Q + is3_x (Z.to_nat (Z.pos b) + 3))) * Qinv (((a # b)%Q + is3_x (Z.to_nat (Z.pos b) + 3))))) == ((a # b)%Q - is3_x (Z.to_nat (Z.pos b) + 3)))%Q).
                 { rewrite <- (Qmult_assoc ((a # b)%Q - is3_x (Z.to_nat (Z.pos b) + 3))
@@ -591,14 +598,14 @@ Proof.
                 - apply (Qplus_le_compat ((a # b)%Q) (7 # 4)
                            (is3_x (Z.to_nat (Z.pos b) + 3)) (7 # 4));
                     [exact H74 | exact Hxub].
-                - apply qeq_le. reflexivity. }
+                - apply dms3_qle_of_qeq. reflexivity. }
               assert (Hinv : Qle ((2 # 7))
                                   (Qinv ((a # b)%Q
                                          + is3_x (Z.to_nat (Z.pos b) + 3)))%Q).
               { apply (Qle_trans ((2 # 7)) (Qinv (7 # 2))%Q
                          (Qinv ((a # b)%Q
                                 + is3_x (Z.to_nat (Z.pos b) + 3)))%Q).
-                - apply qeq_le. reflexivity.
+                - apply dms3_qle_of_qeq. reflexivity.
                 - apply (ir2_inv_le ((a # b)%Q + is3_x (Z.to_nat (Z.pos b) + 3))
                           (7 # 2));
                     [exact Hsum | exact Hsumub]. }
@@ -678,7 +685,7 @@ Proof.
                 apply (Qle_trans _
                         ((a # b)%Q - is3_x (Z.to_nat (Z.pos b) + 3))%Q).
                 - exact Hsuff.
-                - apply qeq_le. symmetry. apply lic_qlt_minus_add_r. }
+                - apply dms3_qle_of_qeq. symmetry. apply lic_qlt_minus_add_r. }
               exact (Qle_to_QleT' _ _ Hm).
         -- (* ¬(3<q²) 且 3 ≤ q² ⟹ q² == 3，与 is3_no_sqrt3 矛盾 *)
            exfalso. apply Hne3.
@@ -730,7 +737,7 @@ Proof.
       apply (Qle_trans _
               ((is3_x (Z.to_nat (Z.pos b) + 3) - (a # b)%Q)%Q)).
       - exact Hsuff.
-      - apply qeq_le. symmetry. apply lic_qlt_minus_add_r. }
+      - apply dms3_qle_of_qeq. symmetry. apply lic_qlt_minus_add_r. }
     exact (Qle_to_QleT' _ _ Hm).
 Qed.
 
@@ -830,7 +837,7 @@ Proof.
           apply (Qle_trans (Qabs (((a # b)%Q - is3_x (dms3_n0 b))%Q))
                    (Qabs ((((a # b)%Q - is3_x k)
                            + (is3_x k - is3_x (dms3_n0 b)))%Q))).
-          - apply qeq_le. setoid_rewrite Hpre. apply Qeq_refl.
+          - apply dms3_qle_of_qeq. exact (Qabs_wd _ _ Hpre).
           - exact HT. }
         assert (Hlt1 : Qlt (Qabs (((a # b)%Q - is3_x k)%Q)
                              + Qabs ((is3_x k - is3_x (dms3_n0 b))%Q))
@@ -895,7 +902,9 @@ Proof.
                           (real_const ((a # b)%Q))) k
                  - projT1 (real_const ((1 # (12 * (b * b))))) k)
                 ((1 # (12 * (b * b))))).
-        -- rewrite real_const_proj. rewrite HPr.
+        -- rewrite (qeqT_imp_qeq _ _
+                      (real_const_proj ((1 # (12 * (b * b))))%Q k)).
+           rewrite HPr.
            rewrite (Qabs_Qminus ((a # b)%Q) (is3_x k)). reflexivity.
         -- apply Qlt_to_QltT. exact Hfin.
 Qed.

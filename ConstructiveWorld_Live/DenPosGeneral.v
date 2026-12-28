@@ -1,12 +1,30 @@
-(* ==========================================================================)
-   DenPosGeneral.v — Padé 分母严格正性件
-   使命: dpg_den_pos_strict 及其指标平移形 dpg_den_pos_strict_T、推论 dpg_den_pos_strict_le1：Padé 逼近分母 Q̃ 的严格正性（g0<g1 归纳核）；附 vm_compute 数值锚 dpg_den2_one/dpg_den3_quarter。
-   依赖: CW_ConstructiveWorld_219、UpReqPadeExp、UpReqPadeDenPos、UpReqAltSumPos、PadeDenPosB12；Stdlib QArith、Arith、Lia、Setoid。
-   对标: Padé 逼近论中分母多项式的正性引理（Beukers/Apéry 型无理性证明的标准组件）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- strict positivity of the Pade approximant denominators. *)
 
+(** * DenPosGeneral: strict positivity of the Pade denominator [pade_den] on [0, 2).
+
+    Mission.  For the Pade approximant denominators this file carries the
+      first-pair comparison [dpg_g1_lt_g0], the main strict positivity
+      statement [dpg_den_pos_strict] (1 <= n, 0 <= x < 2 give
+      [QltT 0 (pade_den n x)]), its transpose [dpg_den_pos_strict_T] with
+      the nonnegativity premise in [QleT] form, the unit-interval corollary
+      [dpg_den_pos_strict_le1], and the vm_compute numeric anchors
+      [dpg_den2_one] and [dpg_den3_quarter].
+
+    Dependencies.  Stdlib [QArith.QArith], [Arith.Arith], [Lia], [Setoid].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp] of this
+      development.
+
+    References.  This development, DenPosGeneral.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" DenPosGeneral.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -27,9 +45,11 @@ Require Import PadeDenPosB12.
 From Stdlib Require Import QArith.QArith Arith.Arith Lia.
 From Stdlib Require Import Setoid.
 
-(* ===== 件 1：首对严格——x < 2 ≤ R_{n,0} ⟹ g(1) < g(0)（全 n≥1） ===== *)
-(*   pdq_g1_lt_g0（DenPos12:183）前提含 QltT 1 x，仅覆盖 (1,2) 段；     *)
-(*   本件泛化至 [0,2) 全段——低段 [0,1] 严格档缺口正卡在此件。           *)
+(* ===== part 1. first pair strictness: x < 2 <= R_{n,0} gives g(1) < g(0) for all n >= 1 ===== *)
+(*   the upstream comparison pdq_g1_lt_g0 (DenPos12:183) carries the premise QltT 1 x  *)
+(*   and covers only the segment (1,2); the present lemma extends it to the whole      *)
+(*   segment [0,2), exactly where the strict form over the low segment [0,1] was       *)
+(*   missing. *)
 
 Lemma dpg_g1_lt_g0 : forall (n : nat) (x : Q),
   (1 <= n)%nat -> QltT x 2%Q ->
@@ -42,7 +62,7 @@ Proof.
   unfold pdp_g. rewrite E1, E0. cbn [q_pow].
   apply Qlt_to_QltT.
   repeat rewrite Qmult_1_r.
-  rewrite (pdp_coeff_ratio n 0%nat Hk).
+  rewrite (qeqT_imp_qeq _ _ (pdp_coeff_ratio n 0%nat Hk)).
   assert (Hc : x * pade_coeff n (Datatypes.S 0)
                < pdp_R n 0 * pade_coeff n (Datatypes.S 0)).
   { apply (Qmult_lt_compat_r x (pdp_R n 0) (pade_coeff n (Datatypes.S 0))).
@@ -55,18 +75,20 @@ Proof.
   exact Hc.
 Qed.
 
-(* ===== 件 2（主件·严格，库内缺口补齐）：0 ≤ x < 2 ∧ n≥1 ⟹ 0 < Q_n(x) *)
-(*   骨架同 pdpb_den_pos_le2（B12:141），递减一步沿用 pdpb_term_decay  *)
-(*   （x≤2 面），首对一步换用件 1，引擎 altsum_pos_strict 直供 QltT。   *)
+(* ===== part 2. main strict statement, closing a library gap: 0 <= x < 2 and n >= 1 give 0 < Q_n(x) ===== *)
+(*   the skeleton follows pdpb_den_pos_le2 (B12:141); the decay step reuses       *)
+(*   pdpb_term_decay in its x <= 2 form, the first-pair step is replaced by       *)
+(*   part 1, and the strict summability lemma altsum_pos_strict delivers the      *)
+(*   QltT conclusion directly. *)
 
 Theorem dpg_den_pos_strict : forall (n : nat) (x : Q),
   (1 <= n)%nat -> QleT' 0 x -> QltT x 2%Q -> QltT 0 (pade_den n x).
 Proof.
   intros n x Hn Hx Hhi.
   assert (Hb : pade_den n x == altsum (pdp_g n x) (Datatypes.S n))
-    by apply pdp_den_altsum.
+    by apply (qeqT_imp_qeq _ _ (pdp_den_altsum n x)).
   apply (qeq_ltT (altsum (pdp_g n x) (Datatypes.S n)) (pade_den n x)).
-  - apply Qeq_sym. exact Hb.
+  - apply qeq_imp_qeqT. apply Qeq_sym. exact Hb.
   - apply altsum_pos_strict.
     + intro k. apply pdp_g_nonneg. exact Hx.
     + intro k. destruct (Nat.leb (Datatypes.S k) n) eqn:E.
@@ -81,7 +103,7 @@ Proof.
     + lia.
 Qed.
 
-(* ===== 件 3：Or 形假设面适配（pdpb_den_pos_le2_T 同位） ===== *)
+(* ===== part 3. transpose to the QleT form of the nonnegativity premise (same placement as pdpb_den_pos_le2_T) ===== *)
 
 Theorem dpg_den_pos_strict_T : forall (n : nat) (x : Q),
   (1 <= n)%nat -> QleT 0 x -> QltT x 2%Q -> QltT 0 (pade_den n x).
@@ -93,8 +115,9 @@ Proof.
   - exact Hhi.
 Qed.
 
-(* ===== 件 4：[0,1] 主段严格版直系推论（与 pdp_den_pos 语句面          *)
-(*   同前提位、结论面升 QltT——「0<=x 段」的严格兑现）                  ===== *)
+(* ===== part 4. immediate corollary on the main segment [0,1] in strict form:   *)
+(*   premises placed as in pdp_den_pos with the conclusion lifted to QltT, the   *)
+(*   strict realization of the segment 0 <= x ===== *)
 
 Corollary dpg_den_pos_strict_le1 : forall (n : nat) (x : Q),
   (1 <= n)%nat -> QleT 0 x -> QleT x 1 -> QltT 0 (pade_den n x).
@@ -103,15 +126,15 @@ Proof.
   apply dpg_den_pos_strict_T.
   - exact Hn.
   - exact Hx.
-  - (* 目标取 QltT x 2（严格）形；QleT' x 1 与 1<2 经 Qle_lt_trans 严格化 *)
+  - (* the goal takes the strict form QltT x 2; QleT' x 1 with 1 < 2 is strengthened through Qle_lt_trans *)
     apply Qlt_to_QltT.
     apply (Qle_lt_trans x 1 2).
     + apply QleT'_to_Qle. apply altsum_QleT_to_QleT'. exact Hx1.
     + unfold Qlt. simpl. lia.
 Qed.
 
-(* ===== 件 5：低段严格 vm_compute 守卫（对照：pdp_den2_one/            *)
-(*   pdp_den3_one @UpReqPadeDenPos.v:517/520 仅 QleT' 面） ===== *)
+(* ===== part 5. low-segment strict vm_compute anchors (contrast: pdp_den2_one and *)
+(*   pdp_den3_one at UpReqPadeDenPos.v:517/520 carry only the QleT' form) ===== *)
 
 Lemma dpg_den2_one : QltT 0 (pade_den 2%nat 1%Q).
 Proof. vm_compute. reflexivity. Qed.
@@ -119,7 +142,7 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma dpg_den3_quarter : QltT 0 (pade_den 3%nat (1#4)%Q).
 Proof. vm_compute. reflexivity. Qed.
 
-(* ===== 出口件假设审计：全 Closed（证据在编译日志） ===== *)
+(* ===== assumption audit of the exported statements: all Closed (evidence in the build log) ===== *)
 
 Print Assumptions dpg_den_pos_strict.
 Print Assumptions dpg_den_pos_strict_T.

@@ -1,10 +1,33 @@
-(* ==========================================================================)
-   UpAblEps49Body.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：e49f_log_exp_neg、e49f_log_inv_pos、e49f_pi_star_r、e49f_boltzmann_log_decomp、e49f_boltzmann_normalized、e49f_kl_term_equiv、e49f_pi_star_align、e49f_gibbs_sum_eps、e49b_part_Z。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* UpAblEps49Body                                                          *)
+(* Mission. Statement-family collection and instantiation carriers for the  *)
+(*   eps-0.49 ablation body: the logarithm identities e49f_log_exp_neg /    *)
+(*   e49f_log_inv_pos, the policy term e49f_pi_star_r, the Boltzmann        *)
+(*   instances e49f_boltzmann_log_decomp / e49f_boltzmann_normalized, the   *)
+(*   KL term equivalence e49f_kl_term_equiv, the alignment instance         *)
+(*   e49f_pi_star_align, the summed Gibbs bound e49f_gibbs_sum_eps, and     *)
+(*   the list-carrier partition family e49b_part_Z, e49b_part_pos,          *)
+(*   e49b_boltz, e49b_boltz_pos, e49b_real_rlhf_optimal_eps_list.           *)
+(* Dependencies. S01_BaseRing through S15_TailFEPUp and UpAblEps49List of   *)
+(*   this development; Stdlib Extraction.  Name-level consumers:            *)
+(*   S02_CauchyComplete (Real, setoid equality and order), S03_QExp (Q      *)
+(*   exponential and reciprocal carriers), S07_RealSetoidExpLog (log/exp    *)
+(*   lemma faces), S08_RealMainlineDPO (list sum, Boltzmann, KL, free       *)
+(*   energy), UpAblEps49List (discharged list forms).                       *)
+(* References. ConstructiveWorld-Main UpAblEps49Body.v: statement names,    *)
+(*   statements and proof skeletons carried over verbatim (statement-face   *)
+(*   Set-carrier completion of the Main piece).                             *)
+(* Constructivity. Every statement face is Set-carried: Real, real_eq,      *)
+(*   real_lt and real_le are sigT carriers over the decidable Q predicates  *)
+(*   QltT/QeqT/QleT' (S02_CauchyComplete); no statement here is a Prop and  *)
+(*   no Prop component enters a Set carrier; the single Prop face consumed  *)
+(*   anywhere (Not (Id l nil) of e49l_nonempty_of_norm) sits inside a       *)
+(*   proof body only.  No Qed is used: no conclusion is a pure Prop         *)
+(*   bridge, so every proof closes with Defined and stays transparent and   *)
+(*   extractable.  Zero axioms, zero admits, zero classical logic.          *)
+(* Build. coqc -native-compiler no -q -Q <tree root> "" UpAblEps49Body.v    *)
+(*   (single shot, this directory as workdir; extraction writes here).      *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -24,10 +47,10 @@ Require Import S15_TailFEPUp.
 Require Import UpAblEps49List.
 From Stdlib Require Import Extraction.
 
-(* ================= §1 e49f_log_exp_neg 族 ================= *)
-From Stdlib Require Import Lists.List.
+(* ================== Section 1. The e49f_log_exp_neg family ================== *)
 
-(* ============ 辅助引理 1：log e^{−u} == −u（对数证明项为 Defined 构造） ============ *)
+(* Auxiliary lemma 1: log e^{-u} == -u (the logarithm proof term is a       *)
+(* Defined construction).                                                   *)
 Lemma e49f_log_exp_neg : forall u : Real,
   real_eq (real_log (real_exp_neg u) (real_exp_neg_pos u)) (real_opp u).
 Proof.
@@ -41,11 +64,12 @@ Proof.
              (real_eq_refl (real_exp_neg u))).
   - unfold real_log.
     exact (log_inv_exp_neg_thm (real_opp u) (cauchy_real_exp_pos (real_opp u))).
-Qed.
+Defined.
 
-(* ============ 辅助引理 2：log inv x == −log x（锚点法） ============     *)
-(* 锚点：x·inv x == 1（real_inv_pos_correct）经 real_log_mult 收两侧      *)
-(* log，得 log x + log(inv x) == log 1 == 0，加法消去收尾。                *)
+(* Auxiliary lemma 2: log (inv x) == -(log x), by the anchor method.        *)
+(* Anchor: x * inv x == 1 (real_inv_pos_correct), fed through real_log_mult *)
+(* on both sides: log x + log (inv x) == log 1 == 0; additive cancellation  *)
+(* concludes.                                                               *)
 Lemma e49f_log_inv_pos : forall (x : Real) (Hx : real_lt real_zero x),
   real_eq (real_log (real_inv_pos x Hx) (real_inv_pos_pos x Hx))
           (real_opp (real_log x Hx)).
@@ -86,16 +110,17 @@ Proof.
   - exact Hsum.
   - apply (real_eq_sym (real_plus A (real_opp A)) real_zero).
     apply (real_plus_opp A).
-Qed.
+Defined.
 
-(* ============ 实例定义：real_pi_star_r 的换序 softmin 形 ============   *)
+(* Instance definition: the commuted softmin form of real_pi_star_r.        *)
 Definition e49f_pi_star_r (X : Type) (e : X -> Real) (D : Real)
            (Dpos : real_lt real_zero D) (Z : Real) (Zpos : real_lt real_zero Z)
   : X -> Real :=
   fun s => real_mult (real_exp_neg (real_mult (real_inv_pos D Dpos) (e s)))
                      (real_inv_pos Z Zpos).
 
-(* ============ 件 1：Boltzmann 对数分解（real_boltzmann_log_decomp 逐字实例） ============ *)
+(* Piece 1: the Boltzmann log decomposition (verbatim instance of           *)
+(* real_boltzmann_log_decomp).                                              *)
 Theorem e49f_boltzmann_log_decomp :
   forall (X : Type) (e : X -> Real) (D : Real) (Dpos : real_lt real_zero D)
          (Z : Real) (Zpos : real_lt real_zero Z)
@@ -114,7 +139,7 @@ Proof.
                       (real_log (real_exp_neg (real_mult (real_inv_pos D Dpos) (e s))) Hexp))
            (real_opp (real_plus (real_mult (real_inv_pos D Dpos) (e s))
                                 (real_log Z Zpos)))).
-  - (* witness 桥 + real_log_mult + log exp_neg / log inv             *)
+  - (* witness bridge + real_log_mult + log exp_neg / log inv *)
     apply (real_eq_trans
              (real_log (real_boltzmann_dist_r X e D Dpos Z Zpos s) Hpb)
              (real_log (real_boltzmann_dist_r X e D Dpos Z Zpos s)
@@ -132,7 +157,7 @@ Proof.
     + exact (real_log_mult (real_inv_pos Z Zpos)
                (real_exp_neg (real_mult (real_inv_pos D Dpos) (e s)))
                Hinv Hexp).
-  - (* (−log Z) + (−u) == −(u + log Z) *)
+  - (* (-log Z) + (-u) == -(u + log Z) *)
     apply (real_eq_trans
              (real_plus (real_log (real_inv_pos Z Zpos) Hinv)
                         (real_log (real_exp_neg (real_mult (real_inv_pos D Dpos) (e s))) Hexp))
@@ -168,9 +193,10 @@ Proof.
                             (real_log Z Zpos))).
         apply (real_plus_comm (real_log Z Zpos)
                               (real_mult (real_inv_pos D Dpos) (e s))).
-Qed.
+Defined.
 
-(* ============ 件 2：Boltzmann 归一化（real_boltzmann_normalized 实例，HZ 前提显式保留） ============ *)
+(* Piece 2: Boltzmann normalization (instance of real_boltzmann_normalized, *)
+(* the HZ premise kept explicit).                                           *)
 Theorem e49f_boltzmann_normalized :
   forall (X : Type) (l : list X) (e : X -> Real) (D : Real)
          (Dpos : real_lt real_zero D) (Z : Real) (Zpos : real_lt real_zero Z)
@@ -187,7 +213,8 @@ Proof.
                          (fun s => real_exp_neg
                                     (real_mult (real_inv_pos D Dpos) (e s))) l))
            real_one).
-  - (* Σ (invZ·exp) == invZ · Σ exp：real_list_sum_ext 换序 + real_list_sum_linear_r 提出公因子 *)
+  - (* sum (invZ * exp) == invZ * sum exp: reordering by real_list_sum_ext, *)
+    (* factoring by real_list_sum_linear_r *)
     apply (real_eq_trans
              (real_list_sum X (real_boltzmann_dist_r X e D Dpos Z Zpos) l)
              (real_list_sum X
@@ -208,7 +235,7 @@ Proof.
                            (real_exp_neg (real_mult (real_inv_pos D Dpos) (e s))))).
     + exact (real_list_sum_linear_r X (real_inv_pos Z Zpos)
                (fun w => real_exp_neg (real_mult (real_inv_pos D Dpos) (e w))) l).
-  - (* invZ · Σexp == invZ · Z == Z·invZ == 1 *)
+  - (* invZ * sum exp == invZ * Z == Z * invZ == 1 *)
     apply (real_eq_trans
              (real_mult (real_inv_pos Z Zpos)
                         (real_list_sum X
@@ -227,9 +254,10 @@ Proof.
                (real_mult Z (real_inv_pos Z Zpos)) real_one).
       * exact (real_mult_comm (real_inv_pos Z Zpos) Z).
       * exact (real_inv_pos_correct Z Zpos).
-Qed.
+Defined.
 
-(* ============ 件 3：KL 项等价（real_kl_term_equiv 逐字实例） ============ *)
+(* Piece 3: the KL term equivalence (verbatim instance of                   *)
+(* real_kl_term_equiv).                                                     *)
 Theorem e49f_kl_term_equiv :
   forall (X : Type) (e : X -> Real) (D : Real) (Dpos : real_lt real_zero D)
          (Z : Real) (Zpos : real_lt real_zero Z)
@@ -258,7 +286,7 @@ Proof.
                           (real_boltzmann_dist_r_pos X e D Dpos Z Zpos s)
                           (real_inv_pos_pos (p s) (Hp s)))))
            (real_eq_refl (p s))).
-  (* 内层：log p + −log B == −log(B·inv p) *)
+  (* inner step: log p + -log B == -log (B * inv p) *)
   assert (Hsub4 : real_eq
             (real_log (real_mult (real_boltzmann_dist_r X e D Dpos Z Zpos s)
                         (real_inv_pos (p s) (Hp s)))
@@ -299,7 +327,8 @@ Proof.
                (real_eq_refl (real_log (real_boltzmann_dist_r X e D Dpos Z Zpos s)
                             (real_boltzmann_dist_r_pos X e D Dpos Z Zpos s)))
                (e49f_log_inv_pos (p s) (Hp s))). }
-  (* 目标内层 A + (−B) == −(log(B·inv p))：Hsub4 换符号 + HL123 代数链        *)
+  (* inner target A + (-B) == -(log (B * inv p)): Hsub4 with signs flipped  *)
+  (* plus the HL123 algebraic chain                                        *)
   assert (HL123 : real_eq
             (real_opp (real_plus (real_log (real_boltzmann_dist_r X e D Dpos Z Zpos s)
                             (real_boltzmann_dist_r_pos X e D Dpos Z Zpos s))
@@ -378,9 +407,10 @@ Proof.
                    (real_opp (real_log (p s) (Hp s))))
              Hsub4).
   - exact HL123.
-Qed.
+Defined.
 
-(* ============ 件 4：π* 对齐（real_pi_star_align 实例，取 e49f_pi_star_r） ============ *)
+(* Piece 4: the pi-star alignment (instance of real_pi_star_align at        *)
+(* e49f_pi_star_r).                                                         *)
 Theorem e49f_pi_star_align :
   forall (X : Type) (e : X -> Real) (D : Real) (Dpos : real_lt real_zero D)
          (Z : Real) (Zpos : real_lt real_zero Z) (s : X),
@@ -390,9 +420,10 @@ Proof.
   intros X e D Dpos Z Zpos s.
   unfold e49f_pi_star_r, real_boltzmann_dist_r.
   apply real_mult_comm.
-Qed.
+Defined.
 
-(* ============ 件 5：Σ 版 KL ≥ 0 + eps（real_gibbs_sum_eps 实例，直连已证引理） ============ *)
+(* Piece 5: the summed form KL >= 0 + eps (instance of real_gibbs_sum_eps,  *)
+(* straight from the proven list lemma).                                    *)
 Theorem e49f_gibbs_sum_eps :
   forall (X : Type) (l : list X) (e : X -> Real) (D : Real)
          (Dpos : real_lt real_zero D) (Z : Real) (Zpos : real_lt real_zero Z)
@@ -413,20 +444,12 @@ Proof.
            Hp (real_boltzmann_dist_r_pos X e D Dpos Z Zpos)
            Hnormp (e49f_boltzmann_normalized X l e D Dpos Z Zpos HZ)
            eps Heps).
-Qed.
+Defined.
 
-(* ============ 依赖审计：逐定理 Print Assumptions ============          *)
-Print Assumptions e49f_log_exp_neg.
-Print Assumptions e49f_log_inv_pos.
-Print Assumptions e49f_boltzmann_log_decomp.
-Print Assumptions e49f_boltzmann_normalized.
-Print Assumptions e49f_kl_term_equiv.
-Print Assumptions e49f_pi_star_align.
-Print Assumptions e49f_gibbs_sum_eps.
-(* ================= §2 e49b_part_Z 族 ================= *)
-From Stdlib Require Import Lists.List.
+(* ================== Section 2. The e49b_part_Z family ================== *)
 
-(* 配分定义形 Z 与其正性证明项（逐 p 内导非空）                                     *)
+(* The partition Z in its defining form, with its positivity witness        *)
+(* (nonemptiness is derived per p inside the witness).                      *)
 Definition e49b_part_Z (X : Set) (l : list X) (e : X -> Real) (D : Real)
            (D_pos : real_lt real_zero D) : Real :=
   real_list_sum X (fun s : X => real_exp_neg
@@ -438,7 +461,8 @@ Definition e49b_part_pos (X : Set) (l : list X) (e : X -> Real) (D : Real)
   real_lt real_zero (e49b_part_Z X l e D D_pos) :=
   e49l_partition_pos X l (e49l_nonempty_of_norm X l p Hnormp) e D D_pos.
 
-(* 载体上的 Boltzmann 分布词项（证明项一致内联形）                                 *)
+(* The Boltzmann distribution term on the carrier (positivity witness in    *)
+(* the same inlined shape).                                                 *)
 Definition e49b_boltz (X : Set) (l : list X) (e : X -> Real) (D : Real)
            (D_pos : real_lt real_zero D)
            (p : X -> Real) (Hnormp : real_eq (real_list_sum X p l) real_one)
@@ -455,10 +479,14 @@ Definition e49b_boltz_pos (X : Set) (l : list X) (e : X -> Real) (D : Real)
            (e49b_part_Z X l e D D_pos)
            (e49b_part_pos X l e D D_pos p Hnormp) s.
 
-(* 主件：4.9 本体 list 载体无附加接口假设版                                     *)
-(* 语句面与 S08 的 real_rlhf_optimal_eps 逐字同构（载体替换表内联）；前提面＝原形：        *)
-(* X l e D D_pos pi Hpi Hnormpi eps，非空性由 Hnormpi 内导、配分 Z 取       *)
-(* 定义形、正性证明项逐 p 内联（e49b_part_pos）。两处假设位全部替换为已证实例。                *)
+(* Main statement: the list-carrier form of the 4.9 body statement with no  *)
+(* additional interface assumptions.  The statement face is verbatim        *)
+(* isomorphic to real_rlhf_optimal_eps of S08 (carrier substitutions        *)
+(* inlined); the premise face is the original one: X l e D D_pos pi Hpi     *)
+(* Hnormpi eps, with nonemptiness derived inside from Hnormpi, the          *)
+(* partition Z taken in its defining form, and the positivity witness       *)
+(* inlined per p (e49b_part_pos).  Both former interface-assumption slots   *)
+(* are replaced by proven instances.                                        *)
 Theorem e49b_real_rlhf_optimal_eps_list :
   forall (X : Set) (l : list X) (e : X -> Real) (D : Real)
          (D_pos : real_lt real_zero D)
@@ -477,21 +505,24 @@ Proof.
   set (Bpos := e49b_boltz_pos X l e D D_pos pi Hnormpi).
   set (klsum := (e49l_sumf X l)
                   (fun s : X => real_kl_term (pi s) (B s) (Hpi s) (Bpos s))).
-  (* 1. 替换 S08 使用处一：real_kl_decomp_full 假设 → e49l 主件               *)
-  (* （F(π) == F(p_b) + D·Σkl，假设形完全实例）。                             *)
+  (* 1. First S08 usage replaced: the real_kl_decomp_full interface slot    *)
+  (*    goes to the e49l main form (F(pi) == F(p_b) + D * sum kl, the       *)
+  (*    interface shape fully instantiated).                                *)
   assert (Hkl : real_eq (real_free_energy X (e49l_sumf X l) e D pi Hpi)
                         (real_plus (real_free_energy X (e49l_sumf X l) e D B Bpos)
                                    (real_mult D klsum)))
     by exact (e49l_real_kl_decomp_full_list X l e D D_pos pi Hpi Hnormpi).
-  (* 2. 替换 S08 使用处二：real_gibbs_sum_eps 假设 → e49f 件 5               *)
-  (*    （0 ≤ Σkl + eps；HZ 自反：Z 取配分定义形）。                    *)
+  (* 2. Second S08 usage replaced: the real_gibbs_sum_eps interface slot    *)
+  (*    goes to e49f piece 5 (0 <= sum kl + eps; HZ by reflexivity: Z taken *)
+  (*    in its defining partition form).                                    *)
   assert (Hg : real_le real_zero (real_plus klsum eps))
     by exact (e49f_gibbs_sum_eps X l e D D_pos
                (e49b_part_Z X l e D D_pos)
                (e49b_part_pos X l e D D_pos pi Hnormpi)
                (real_eq_refl (e49b_part_Z X l e D D_pos))
                pi Hpi Hnormpi eps Hepspos).
-  (* 3. 0 ≤ D·Σkl + D·eps（D 正乘 + real_distrib）——S08 同款             *)
+  (* 3. 0 <= D * sum kl + D * eps (multiplication by positive D plus        *)
+  (*    real_distrib), the S08 pattern.                                     *)
   assert (Hd : real_le real_zero (real_plus (real_mult D klsum)
                                              (real_mult D eps))).
   {
@@ -513,7 +544,8 @@ Proof.
                                    (real_plus (real_mult D klsum) (real_mult D eps))).
       apply (real_distrib D klsum eps).
   }
-  (* 4. F(p_b) ≤ F(π) + D·eps（real_le_plus_compat + Hkl 反向）——S08 同款 *)
+  (* 4. F(p_b) <= F(pi) + D * eps (real_le_plus_compat with Hkl reversed),  *)
+  (*    the S08 pattern.                                                    *)
   assert (Hf : real_le (real_free_energy X (e49l_sumf X l) e D B Bpos)
                        (real_plus (real_free_energy X (e49l_sumf X l) e D pi Hpi)
                                   (real_mult D eps))).
@@ -521,7 +553,7 @@ Proof.
     apply (real_le_trans _ (real_plus (real_free_energy X (e49l_sumf X l) e D B Bpos)
                                       (real_plus (real_mult D klsum)
                                                  (real_mult D eps))) _).
-    - (* F(p_b) == F(p_b) + 0 ≤ F(p_b) + (D·Σkl + D·eps) *)
+    - (* F(p_b) == F(p_b) + 0 <= F(p_b) + (D * sum kl + D * eps) *)
       apply (real_le_trans _ (real_plus (real_free_energy X (e49l_sumf X l) e D B Bpos)
                                         real_zero) _).
       + apply (RealSetoid.real_eq_le (real_free_energy X (e49l_sumf X l) e D B Bpos)
@@ -533,7 +565,8 @@ Proof.
                                    (real_plus (real_mult D klsum) (real_mult D eps))
                                    (real_le_refl (real_free_energy X (e49l_sumf X l) e D B Bpos))
                                    Hd).
-    - (* F(p_b) + (D·Σkl + D·eps) == F(π) + D·eps（结合 + Hkl 反向） *)
+    - (* F(p_b) + (D * sum kl + D * eps) == F(pi) + D * eps (associativity *)
+      (* with Hkl reversed) *)
       apply (RealSetoid.real_eq_le (real_plus (real_free_energy X (e49l_sumf X l) e D B Bpos)
                                    (real_plus (real_mult D klsum) (real_mult D eps)))
                         (real_plus (real_free_energy X (e49l_sumf X l) e D pi Hpi)
@@ -551,7 +584,7 @@ Proof.
                                               (real_mult D eps)
                                               (real_eq_sym _ _ Hkl) (real_eq_refl _)).
   }
-  (* 5. 取负：J(π) ≤ J(p_b) + D·eps——S08 同款环恒等链                       *)
+  (* 5. Negation: J(pi) <= J(p_b) + D * eps, the S08 ring-identity chain.   *)
   assert (Hopp' : real_le (real_plus (real_opp (real_free_energy X (e49l_sumf X l) e D pi Hpi))
                                      (real_opp (real_mult D eps)))
                           (real_opp (real_free_energy X (e49l_sumf X l) e D B Bpos))).
@@ -574,7 +607,8 @@ Proof.
                                   (real_mult D eps))
                        (real_plus (real_opp (real_free_energy X (e49l_sumf X l) e D B Bpos))
                                   (real_mult D eps))).
-  - (* A == (A + opp C) + C：环恒等（real_plus_assoc 反向 + real_plus_comm 内层 + real_plus_opp + real_plus_zero） *)
+  - (* A == (A + opp C) + C: ring identities (real_plus_assoc reversed,    *)
+    (* inner real_plus_comm, real_plus_opp, real_plus_zero)                 *)
     assert (Hring : real_eq (real_plus (real_plus (real_opp (real_free_energy X (e49l_sumf X l) e D pi Hpi))
                                                   (real_opp (real_mult D eps)))
                                        (real_mult D eps))
@@ -614,22 +648,32 @@ Proof.
                                                        (real_opp (real_mult D eps)))
                                             (real_mult D eps))).
     apply (real_eq_sym _ _ Hring).
-  - (* (A + opp C) + C ≤ B + C：real_le_plus_compat（Hopp' + real_le_refl） *)
+  - (* (A + opp C) + C <= B + C: real_le_plus_compat (Hopp' + real_le_refl) *)
     apply (real_le_plus_compat (real_plus (real_opp (real_free_energy X (e49l_sumf X l) e D pi Hpi))
                                           (real_opp (real_mult D eps)))
                                (real_opp (real_free_energy X (e49l_sumf X l) e D B Bpos))
                                (real_mult D eps) (real_mult D eps)
                                Hopp' (real_le_refl (real_mult D eps))).
-Qed.
+Defined.
 
-(* 依赖审计：零外部未证假设；独立目录提取                                           *)
+(* ================== Extraction audit (output stays in this directory) ================== *)
+
+Set Extraction Output Directory ".".
+(* one command for the whole closure *)
+Separate Extraction e49b_part_Z e49b_part_pos e49b_boltz e49b_boltz_pos
+  e49b_real_rlhf_optimal_eps_list.
+
+(* ================== Assumption audit: one Print Assumptions per theorem ================== *)
+
+Print Assumptions e49f_log_exp_neg.
+Print Assumptions e49f_log_inv_pos.
+Print Assumptions e49f_boltzmann_log_decomp.
+Print Assumptions e49f_boltzmann_normalized.
+Print Assumptions e49f_kl_term_equiv.
+Print Assumptions e49f_pi_star_align.
+Print Assumptions e49f_gibbs_sum_eps.
 Print Assumptions e49b_part_Z.
 Print Assumptions e49b_part_pos.
 Print Assumptions e49b_boltz.
 Print Assumptions e49b_boltz_pos.
 Print Assumptions e49b_real_rlhf_optimal_eps_list.
-
-Set Extraction Output Directory "../_x1_body_extract".
-(* 单条命令合并提取（多条 Separate Extraction 仅存末条闭包）                       *)
-Separate Extraction e49b_part_Z e49b_part_pos e49b_boltz e49b_boltz_pos
-  e49b_real_rlhf_optimal_eps_list.

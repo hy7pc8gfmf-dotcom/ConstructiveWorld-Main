@@ -1,27 +1,48 @@
-(* Mission: Skirt certificate face (b93).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Skirt certificate face (b93).
+     Certify the 25 leaf faces of batch 93: 25 psi-witness blocks of 250
+     consecutive n each, one boolean judgment per block.
+     checkWitnessBlock (start lo target : nat) (codes : list N) : bool
+     through checkFactor, logUnits, factorUnits and hintUnits.
+   Purpose.  the batch-93 skirt certificates of the psi-witness block family:
+     the donor kit logUnits (PsiInteger.lean line 10), factorUnits,
+     hintUnits, checkFactor and checkWitnessBlock (PsiWitness.lean
+     lines 10-12, 14, 49 and 51-58), the 25 hint tables
+     psi_hints_218600 through psi_hints_224600, and the 25 examples
+     psi_check_218600 through psi_check_224600.
+   Interface.  the exported statements of this leaf: the carrier Id, the kit
+     logUnits, factorUnits, hintUnits, checkFactor, checkBlockN and
+     checkWitnessBlock; the hint tables psi_hints_218600 through
+     psi_hints_224600; the 25 examples psi_check_218600 through
+     psi_check_224600.
+   Dependencies.  The standard library (List, NArith).
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
-     leaf order. *)
+   Evidence.  no Print Assumptions block; each of the 25 Examples closes
+     by vm_compute with the identity constructor, and the kernel rechecks
+     the computation at Qed.
+   Constructivity.  every statement is closed under the global context, and
+     the module is free of axiom carriers, proof abandonment and classical
+     imports.
+   Exit-codes.  none of its own; the leaf defines no process exit code, and
+     every command it cites keeps the codes declared by its owning tool.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, leaves checked in
+     topological order; acceptance is coqc success only. *)
 From Stdlib Require Import List NArith.
 
 Import ListNotations.
 
-(* ==================== Set-carried bool identity ==================== *)
+(* Section 1. Set-carried bool identity. *)
 
-(* The statement carrier of every face below: an identity type on bool  *)
-(* with the truth value as the index, living in Set, so no statement    *)
-(* of this module sits in Prop. *)
+(* The statement carrier of every face below: an identity type on bool
+   with the truth value as the index, living in Set, so no statement of
+   this module sits in the proposition sort. *)
 
 Inductive Id {A : Set} (x : A) : A -> Set :=
 | id_refl : Id x x.
 
 Arguments id_refl {A} {x}.
 
-(* ============ witness-block checker (donor dependency closure) ============ *)
+(* Section 2. witness-block checker (source dependency closure). *)
 
 (* logUnits p = log2 (p^8) + 1, PsiInteger.lean line 10: an integer     *)
 (* unit count above the natural logarithm of p. *)
@@ -69,7 +90,7 @@ Local Close Scope N_scope.
 Definition checkWitnessBlock (start lo target : nat) (codes : list N) : bool :=
   checkBlockN (N.of_nat start) codes (N.of_nat lo) (N.of_nat target).
 
-(* ==================== witness tables and faces ==================== *)
+(* Section 3. witness tables and faces. *)
 
 (* Witness codes for the inputs [218600, 218850): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -127,7 +148,7 @@ Definition psi_hints_218600 : list N :=
 
 (* Face for the inputs [218600, 218850), PsiData08.lean:2119. *)
 Example psi_check_218600 : Id (checkWitnessBlock 218600 2531872 2535280 psi_hints_218600) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [218850, 219100): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -185,7 +206,7 @@ Definition psi_hints_218850 : list N :=
 
 (* Face for the inputs [218850, 219100), PsiData08.lean:2148. *)
 Example psi_check_218850 : Id (checkWitnessBlock 218850 2535280 2538546 psi_hints_218850) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [219100, 219350): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -243,7 +264,7 @@ Definition psi_hints_219100 : list N :=
 
 (* Face for the inputs [219100, 219350), PsiData08.lean:2177. *)
 Example psi_check_219100 : Id (checkWitnessBlock 219100 2538546 2540676 psi_hints_219100) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [219350, 219600): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -301,7 +322,7 @@ Definition psi_hints_219350 : list N :=
 
 (* Face for the inputs [219350, 219600), PsiData08.lean:2206. *)
 Example psi_check_219350 : Id (checkWitnessBlock 219350 2540676 2543800 psi_hints_219350) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [219600, 219850): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -359,7 +380,7 @@ Definition psi_hints_219600 : list N :=
 
 (* Face for the inputs [219600, 219850), PsiData08.lean:2235. *)
 Example psi_check_219600 : Id (checkWitnessBlock 219600 2543800 2547634 psi_hints_219600) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [219850, 220100): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -417,7 +438,7 @@ Definition psi_hints_219850 : list N :=
 
 (* Face for the inputs [219850, 220100), PsiData08.lean:2264. *)
 Example psi_check_219850 : Id (checkWitnessBlock 219850 2547634 2550758 psi_hints_219850) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [220100, 220350): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -475,7 +496,7 @@ Definition psi_hints_220100 : list N :=
 
 (* Face for the inputs [220100, 220350), PsiData08.lean:2293. *)
 Example psi_check_220100 : Id (checkWitnessBlock 220100 2550758 2553030 psi_hints_220100) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [220350, 220600): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -533,7 +554,7 @@ Definition psi_hints_220350 : list N :=
 
 (* Face for the inputs [220350, 220600), PsiData08.lean:2322. *)
 Example psi_check_220350 : Id (checkWitnessBlock 220350 2553030 2556309 psi_hints_220350) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [220600, 220850): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -591,7 +612,7 @@ Definition psi_hints_220600 : list N :=
 
 (* Face for the inputs [220600, 220850), PsiData08.lean:2351. *)
 Example psi_check_220600 : Id (checkWitnessBlock 220600 2556309 2558883 psi_hints_220600) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [220850, 221100): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -649,7 +670,7 @@ Definition psi_hints_220850 : list N :=
 
 (* Face for the inputs [220850, 221100), PsiData08.lean:2380. *)
 Example psi_check_220850 : Id (checkWitnessBlock 220850 2558883 2562315 psi_hints_220850) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [221100, 221350): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -707,7 +728,7 @@ Definition psi_hints_221100 : list N :=
 
 (* Face for the inputs [221100, 221350), PsiData08.lean:2409. *)
 Example psi_check_221100 : Id (checkWitnessBlock 221100 2562315 2565032 psi_hints_221100) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [221350, 221600): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -765,7 +786,7 @@ Definition psi_hints_221350 : list N :=
 
 (* Face for the inputs [221350, 221600), PsiData08.lean:2438. *)
 Example psi_check_221350 : Id (checkWitnessBlock 221350 2565032 2567749 psi_hints_221350) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [221600, 221850): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -823,7 +844,7 @@ Definition psi_hints_221600 : list N :=
 
 (* Face for the inputs [221600, 221850), PsiData08.lean:2467. *)
 Example psi_check_221600 : Id (checkWitnessBlock 221600 2567749 2571038 psi_hints_221600) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [221850, 222100): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -881,7 +902,7 @@ Definition psi_hints_221850 : list N :=
 
 (* Face for the inputs [221850, 222100), PsiData08.lean:2496. *)
 Example psi_check_221850 : Id (checkWitnessBlock 221850 2571038 2573755 psi_hints_221850) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [222100, 222350): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -939,7 +960,7 @@ Definition psi_hints_222100 : list N :=
 
 (* Face for the inputs [222100, 222350), PsiData08.lean:2525. *)
 Example psi_check_222100 : Id (checkWitnessBlock 222100 2573755 2577044 psi_hints_222100) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [222350, 222600): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -997,7 +1018,7 @@ Definition psi_hints_222350 : list N :=
 
 (* Face for the inputs [222350, 222600), PsiData08.lean:2554. *)
 Example psi_check_222350 : Id (checkWitnessBlock 222350 2577044 2579332 psi_hints_222350) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [222600, 222850): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1055,7 +1076,7 @@ Definition psi_hints_222600 : list N :=
 
 (* Face for the inputs [222600, 222850), PsiData08.lean:2583. *)
 Example psi_check_222600 : Id (checkWitnessBlock 222600 2579332 2582049 psi_hints_222600) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [222850, 223100): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1113,7 +1134,7 @@ Definition psi_hints_222850 : list N :=
 
 (* Face for the inputs [222850, 223100), PsiData08.lean:2612. *)
 Example psi_check_222850 : Id (checkWitnessBlock 222850 2582049 2585481 psi_hints_222850) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [223100, 223350): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1171,7 +1192,7 @@ Definition psi_hints_223100 : list N :=
 
 (* Face for the inputs [223100, 223350), PsiData08.lean:2641. *)
 Example psi_check_223100 : Id (checkWitnessBlock 223100 2585481 2588913 psi_hints_223100) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [223350, 223600): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1229,7 +1250,7 @@ Definition psi_hints_223350 : list N :=
 
 (* Face for the inputs [223350, 223600), PsiData08.lean:2670. *)
 Example psi_check_223350 : Id (checkWitnessBlock 223350 2588913 2591630 psi_hints_223350) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [223600, 223850): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1287,7 +1308,7 @@ Definition psi_hints_223600 : list N :=
 
 (* Face for the inputs [223600, 223850), PsiData08.lean:2699. *)
 Example psi_check_223600 : Id (checkWitnessBlock 223600 2591630 2594490 psi_hints_223600) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [223850, 224100): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1345,7 +1366,7 @@ Definition psi_hints_223850 : list N :=
 
 (* Face for the inputs [223850, 224100), PsiData08.lean:2728. *)
 Example psi_check_223850 : Id (checkWitnessBlock 223850 2594490 2596635 psi_hints_223850) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [224100, 224350): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1403,7 +1424,7 @@ Definition psi_hints_224100 : list N :=
 
 (* Face for the inputs [224100, 224350), PsiData08.lean:2757. *)
 Example psi_check_224100 : Id (checkWitnessBlock 224100 2596635 2599924 psi_hints_224100) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [224350, 224600): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1461,7 +1482,7 @@ Definition psi_hints_224350 : list N :=
 
 (* Face for the inputs [224350, 224600), PsiData08.lean:2786. *)
 Example psi_check_224350 : Id (checkWitnessBlock 224350 2599924 2602641 psi_hints_224350) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Witness codes for the inputs [224600, 224850): five low bits carry the  *
    exponent and the quotient the base; PsiData08.lean table of the leaf. *)
@@ -1519,4 +1540,4 @@ Definition psi_hints_224600 : list N :=
 
 (* Face for the inputs [224600, 224850), PsiData08.lean:2815. *)
 Example psi_check_224600 : Id (checkWitnessBlock 224600 2602641 2605358 psi_hints_224600) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.

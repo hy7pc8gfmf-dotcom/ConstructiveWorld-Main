@@ -1,10 +1,23 @@
-(* Mission: Skirt certificate face (b108).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Skirt certificate face (b108).
+   Purpose.  the 25 leaf faces of batch 108: 25 psi-witness blocks
+     of 250 consecutive n each, block starts 312350 through 318350, one
+     Id-carried boolean judgment per block.
+   Interface.  the function faces checkFactor (n a k : N) : bool,
+     hintUnits (code : N) : N, and checkWitnessBlock (start : N)
+     (cs : list N) (acc target : N) : bool; the 25 hint lists
+     psi_hints_<start> and the 25 Example faces psi_check_<start>, each
+     Id (checkWitnessBlock start psi_hints_<start> acc target) true.
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Evidence.  every block judgment closes by vm_compute kernel
+     conversion and the id_refl face of the Set-carried Id witness.
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Exit-codes.  none of its own; the leaf defines no process exit
+     code, and every command it cites keeps the codes declared by its
+     owning tool.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith.
 
@@ -104,7 +117,7 @@ Definition psi_hints_312350 : list N :=
 (* Face b1-2701 (donor PsiData12.lean line 1394), inputs (312350, 312600]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_312350 : Id (checkWitnessBlock 312350 psi_hints_312350 3615694 3618487) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_312600 : list N :=
   10003233 :: 64 :: 96 :: 128 :: 160 :: 64 :: 608 :: 1024 :: 96 :: 64 ::
@@ -135,7 +148,7 @@ Definition psi_hints_312600 : list N :=
 (* Face b1-2702 (donor PsiData12.lean line 1423), inputs (312600, 312850]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_312600 : Id (checkWitnessBlock 312600 psi_hints_312600 3618487 3621427) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_312850 : list N :=
   224 :: 128 :: 6176 :: 64 :: 96 :: 256 :: 10011425 :: 64 :: 1696 :: 128 ::
@@ -166,7 +179,7 @@ Definition psi_hints_312850 : list N :=
 (* Face b1-2703 (donor PsiData12.lean line 1452), inputs (312850, 313100]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_312850 : Id (checkWitnessBlock 312850 psi_hints_312850 3621427 3624220) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_313100 : list N :=
   288 :: 64 :: 224 :: 512 :: 160 :: 64 :: 96 :: 128 :: 10019489 :: 64 ::
@@ -197,7 +210,7 @@ Definition psi_hints_313100 : list N :=
 (* Face b1-2704 (donor PsiData12.lean line 1481), inputs (313100, 313350]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_313100 : Id (checkWitnessBlock 313100 psi_hints_313100 3624220 3627601) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_313350 : list N :=
   10027233 :: 256 :: 288 :: 64 :: 160 :: 128 :: 352 :: 64 :: 96 :: 512 ::
@@ -228,7 +241,7 @@ Definition psi_hints_313350 : list N :=
 (* Face b1-2705 (donor PsiData12.lean line 1510), inputs (313350, 313600]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_313350 : Id (checkWitnessBlock 313350 psi_hints_313350 3627601 3630394) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_313600 : list N :=
   1696 :: 64 :: 10035297 :: 128 :: 864 :: 64 :: 224 :: 256 :: 1312 :: 64 ::
@@ -259,7 +272,7 @@ Definition psi_hints_313600 : list N :=
 (* Face b1-2706 (donor PsiData12.lean line 1539), inputs (313600, 313850]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_313600 : Id (checkWitnessBlock 313600 psi_hints_313600 3630394 3633334) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_313850 : list N :=
   96 :: 128 :: 10043297 :: 64 :: 160 :: 16384 :: 288 :: 64 :: 224 :: 128 ::
@@ -290,7 +303,7 @@ Definition psi_hints_313850 : list N :=
 (* Face b1-2707 (donor PsiData12.lean line 1568), inputs (313850, 314100]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_313850 : Id (checkWitnessBlock 313850 psi_hints_313850 3633334 3636715) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_314100 : list N :=
   1312 :: 64 :: 96 :: 256 :: 160 :: 64 :: 10051425 :: 128 :: 288 :: 64 ::
@@ -321,7 +334,7 @@ Definition psi_hints_314100 : list N :=
 (* Face b1-2708 (donor PsiData12.lean line 1597), inputs (314100, 314350]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_314100 : Id (checkWitnessBlock 314100 psi_hints_314100 3636715 3639949) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_314350 : list N :=
   10059233 :: 512 :: 416 :: 64 :: 96 :: 128 :: 10059425 :: 64 :: 10059489 :: 256 ::
@@ -352,7 +365,7 @@ Definition psi_hints_314350 : list N :=
 (* Face b1-2709 (donor PsiData12.lean line 1626), inputs (314350, 314600]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_314350 : Id (checkWitnessBlock 314350 psi_hints_314350 3639949 3643036) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_314600 : list N :=
   96 :: 64 :: 10067297 :: 128 :: 160 :: 64 :: 96 :: 512 :: 6304 :: 64 ::
@@ -383,7 +396,7 @@ Definition psi_hints_314600 : list N :=
 (* Face b1-2710 (donor PsiData12.lean line 1655), inputs (314600, 314850]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_314600 : Id (checkWitnessBlock 314600 psi_hints_314600 3643036 3645682) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_314850 : list N :=
   10075233 :: 128 :: 96 :: 64 :: 160 :: 256 :: 544 :: 64 :: 96 :: 128 ::
@@ -414,7 +427,7 @@ Definition psi_hints_314850 : list N :=
 (* Face b1-2711 (donor PsiData12.lean line 1684), inputs (314850, 315100]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_314850 : Id (checkWitnessBlock 314850 psi_hints_314850 3645682 3648328) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_315100 : list N :=
   2144 :: 64 :: 10083297 :: 1024 :: 96 :: 64 :: 416 :: 128 :: 10083489 :: 64 ::
@@ -445,7 +458,7 @@ Definition psi_hints_315100 : list N :=
 (* Face b1-2712 (donor PsiData12.lean line 1713), inputs (315100, 315350]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_315100 : Id (checkWitnessBlock 315100 psi_hints_315100 3648328 3650533) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_315350 : list N :=
   288 :: 256 :: 736 :: 64 :: 160 :: 128 :: 96 :: 64 :: 352 :: 1024 ::
@@ -476,7 +489,7 @@ Definition psi_hints_315350 : list N :=
 (* Face b1-2713 (donor PsiData12.lean line 1742), inputs (315350, 315600]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_315350 : Id (checkWitnessBlock 315350 psi_hints_315350 3650533 3654208) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_315600 : list N :=
   352 :: 64 :: 864 :: 128 :: 160 :: 64 :: 928 :: 256 :: 96 :: 64 ::
@@ -507,7 +520,7 @@ Definition psi_hints_315600 : list N :=
 (* Face b1-2714 (donor PsiData12.lean line 1771), inputs (315600, 315850]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_315600 : Id (checkWitnessBlock 315600 psi_hints_315600 3654208 3656707) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_315850 : list N :=
   10107233 :: 128 :: 8224 :: 64 :: 288 :: 512 :: 10107425 :: 64 :: 736 :: 128 ::
@@ -538,7 +551,7 @@ Definition psi_hints_315850 : list N :=
 (* Face b1-2715 (donor PsiData12.lean line 1800), inputs (315850, 316100]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_315850 : Id (checkWitnessBlock 315850 psi_hints_315850 3656707 3659794) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_316100 : list N :=
   96 :: 64 :: 608 :: 256 :: 160 :: 64 :: 288 :: 128 :: 10115489 :: 64 ::
@@ -569,7 +582,7 @@ Definition psi_hints_316100 : list N :=
 (* Face b1-2716 (donor PsiData12.lean line 1829), inputs (316100, 316350]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_316100 : Id (checkWitnessBlock 316100 psi_hints_316100 3659794 3662881) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_316350 : list N :=
   224 :: 2048 :: 96 :: 64 :: 160 :: 128 :: 1504 :: 64 :: 864 :: 256 ::
@@ -600,7 +613,7 @@ Definition psi_hints_316350 : list N :=
 (* Face b1-2717 (donor PsiData12.lean line 1858), inputs (316350, 316600]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_316350 : Id (checkWitnessBlock 316350 psi_hints_316350 3662881 3665674) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_316600 : list N :=
   2336 :: 64 :: 224 :: 128 :: 96 :: 64 :: 4384 :: 2048 :: 1184 :: 64 ::
@@ -631,7 +644,7 @@ Definition psi_hints_316600 : list N :=
 (* Face b1-2718 (donor PsiData12.lean line 1887), inputs (316600, 316850]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_316600 : Id (checkWitnessBlock 316600 psi_hints_316600 3665674 3668908) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_316850 : list N :=
   96 :: 128 :: 10139297 :: 64 :: 160 :: 256 :: 96 :: 64 :: 10139489 :: 128 ::
@@ -662,7 +675,7 @@ Definition psi_hints_316850 : list N :=
 (* Face b1-2719 (donor PsiData12.lean line 1916), inputs (316850, 317100]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_316850 : Id (checkWitnessBlock 316850 psi_hints_316850 3668908 3672363) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_317100 : list N :=
   544 :: 64 :: 96 :: 512 :: 160 :: 64 :: 224 :: 128 :: 96 :: 64 ::
@@ -693,7 +706,7 @@ Definition psi_hints_317100 : list N :=
 (* Face b1-2720 (donor PsiData12.lean line 1945), inputs (317100, 317350]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_317100 : Id (checkWitnessBlock 317100 psi_hints_317100 3672363 3674862) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_317350 : list N :=
   10155233 :: 256 :: 10155297 :: 64 :: 96 :: 128 :: 608 :: 64 :: 224 :: 512 ::
@@ -724,7 +737,7 @@ Definition psi_hints_317350 : list N :=
 (* Face b1-2721 (donor PsiData12.lean line 1974), inputs (317350, 317600]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_317350 : Id (checkWitnessBlock 317350 psi_hints_317350 3674862 3678096) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_317600 : list N :=
   7776 :: 64 :: 352 :: 128 :: 160 :: 64 :: 96 :: 256 :: 10163489 :: 64 ::
@@ -755,7 +768,7 @@ Definition psi_hints_317600 : list N :=
 (* Face b1-2722 (donor PsiData12.lean line 2003), inputs (317600, 317850]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_317600 : Id (checkWitnessBlock 317600 psi_hints_317600 3678096 3681477) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_317850 : list N :=
   608 :: 128 :: 288 :: 64 :: 160 :: 1024 :: 10171425 :: 64 :: 96 :: 128 ::
@@ -786,7 +799,7 @@ Definition psi_hints_317850 : list N :=
 (* Face b1-2723 (donor PsiData12.lean line 2032), inputs (317850, 318100]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_317850 : Id (checkWitnessBlock 317850 psi_hints_317850 3681477 3683829) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_318100 : list N :=
   224 :: 64 :: 10179297 :: 256 :: 288 :: 64 :: 10179425 :: 128 :: 42592 :: 64 ::
@@ -817,7 +830,7 @@ Definition psi_hints_318100 : list N :=
 (* Face b1-2724 (donor PsiData12.lean line 2061), inputs (318100, 318350]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_318100 : Id (checkWitnessBlock 318100 psi_hints_318100 3683829 3687945) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_318350 : list N :=
   96 :: 512 :: 1568 :: 64 :: 160 :: 128 :: 864 :: 64 :: 544 :: 256 ::
@@ -848,4 +861,4 @@ Definition psi_hints_318350 : list N :=
 (* Face b1-2725 (donor PsiData12.lean line 2090), inputs (318350, 318600]. *)
 (* Exact kernel verification of this fixed leaf of 250 inputs. *)
 Example psi_check_318350 : Id (checkWitnessBlock 318350 psi_hints_318350 3687945 3690297) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.

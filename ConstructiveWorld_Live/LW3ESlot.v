@@ -1,22 +1,33 @@
-(* LW3ESlot.v                                                          *)
-(* 使命：M3 Real 半边 E-槽接载首件（229 片D 推荐径）。e^X 的有理截断构造形    *)
-(*      （E_Q := exp 部分和）＋逐点尾界（S03 exp_tail_abs 直连）＋几何合成   *)
-(*      （B_N := (|X|^N/N!)·2）＋real_lt 面桥（apartness 出口使用面）＋端点  *)
-(*      泛函标量 Lipschitz（尾界乘 |eps K f (node)| 界的合成机器）＋kills    *)
-(*      缺口位显式前提承载组装＋锚例双向钉。加权/redesign 段（229 片C 裁决   *)
-(*      前置）零触碰。                                                      *)
-(* 依赖：Live_X 正本闭包 S01/S02/S03/LW0/LW1/LW2 系＋LW3ETranscendental      *)
-(*      （vo 只读装载；S03 系经 Main_vo 第二 -Q，digest 谱系承 379 实测）。  *)
-(* 对标：E-STAGING-LW0-GAPASUME（缺口即后续段目标形，逐字承载）；            *)
-(*      E-STAGING-LW3-PROBEPIN（锚例值级 pin 走透明 exp_partial 面）；       *)
-(*      E-STAGING-LW0-NOEVALIFT（桥全走库件引理，零 eval 级拼接）；          *)
-(*      _tlw379 记录 §八尾款（本件使命源）。                                *)
-(* 构造性：语句面全 Set（QltT/QleT' Id-bool 形、real_lt/real_eq 数据形、     *)
-(*      sigT/And 数据组合）；语句与前提位零 Prop；等词面仅证明体内；         *)
-(*      禁引六族零命中；提取并集数据名。                                    *)
-(* 编译配方：SW2 双 export COQLIB/ROCQLIB 全字面；coqc -q -Q . ""            *)
-(*      -Q Main_vo ""；cpu_guard 包裹。                                     *)
+(* ConstructiveWorld-Set -- E-slot family: rational truncations of e^X, uniform tail bounds, real_lt exits. *)
 
+(** * LW3ESlot: tail bounds and the real_lt exit for the rational truncation of e^X.
+
+    Mission.  First E-slot loading piece on the M3 Real half, the weighted
+      and redesign segments untouched: the depth-[N] rational truncation
+      [tlw383_EQ] of e^X by exponential partial sums, the uniform tail
+      bound [tlw383_geom_bound] := (|X|^N / N!) * 2, the pointwise and
+      geometric bounds [tlw383_eslot_pointwise] and [tlw383_eslot_geom],
+      the [real_lt] exit [tlw383_eslot_real_lt], the explicit-premise
+      assemblies [tlw383_eslot_carrier] and [tlw383_eslot_realcarrier],
+      the scalar Lipschitz machine [tlw383_eslot_machine_lip], and the
+      anchor pins [tlw383_eslot_anchor] and [tlw383_eslot_anchor_lt].
+
+    Dependencies.  Stdlib [QArith], [Lia], [Arith], [ZArith], [List],
+      [QArith_base], [QArith.Qabs]; of this development: [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [LW0QPoly], [LW1ZPoly],
+      [LW0FactGrowth], [LW2Hermite], [LW2IntegMachine], [LW3ETranscendental].
+
+    References.  This development, LW3ESlot.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" LW3ESlot.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import QArith Lia Arith ZArith List.
 From Stdlib Require Import QArith_base.
 From Stdlib Require Import QArith.Qabs.
@@ -30,7 +41,7 @@ Require Import LW2Hermite.
 Require Import LW2IntegMachine.
 Require Import LW3ETranscendental.
 
-(* ===== 1. 绝对值乘积恒等（Q 层，Z.abs_mul 直连） ===== *)
+(* ===== 1. absolute-value product identity at the Q layer, direct from Z.abs_mul ===== *)
 
 Lemma tlw383_qabs_mult : forall x y : Q, Qabs (x * y) == Qabs x * Qabs y.
 Proof.
@@ -39,32 +50,33 @@ Proof.
   rewrite Z.abs_mul. reflexivity.
 Qed.
 
-(* ===== 2. E_Q 截断构造形与均匀尾界形 ===== *)
+(* ===== 2. the E_Q truncation supply form and the uniform tail bound form ===== *)
 
-(* e^X 的深度 N 有理截断（E-槽 E_Q 供给形：exp 部分和） *)
+(* the depth-N rational truncation of e^X, the E_Q supply form of the E-slot: an exponential partial sum. *)
 Definition tlw383_EQ (X : Q) (N : nat) : Q := exp_partial N X.
 
-(* 深度 N 均匀尾界 B_N := (|X|^N / N!)·2（几何块收尾形） *)
+(* the depth-N uniform tail bound B_N := (|X|^N / N!) * 2, the geometric-series closure form. *)
 Definition tlw383_geom_bound (X : Q) (N : nat) : Q :=
   (q_pow (Qabs X) N / q_fact N) * (1 + 1)%Q.
 
-(* ===== 3. 逐点投影桥（Defined 透明构造的计算面） ===== *)
+(* ===== 3. pointwise projection bridges: the computational face of the Defined-transparent constructions ===== *)
 
-(* 常值实数的序列投影：projT1 (real_const c) n == c *)
+(* sequence projection of the constant real: projT1 (real_const c) n == c. *)
 Lemma tlw383_realconst_proj : forall (c : Q) (n : nat),
   projT1 (real_const c) n == c.
 Proof. intros c n. unfold real_const. reflexivity. Qed.
 
-(* 有理点实指数的逐点序列：exp_partial n X *)
+(* pointwise sequence of the real exponential at a rational point: exp_partial n X. *)
 Lemma tlw383_realexp_const_proj : forall (X : Q) (n : nat),
   projT1 (cauchy_real_exp (real_const X)) n == exp_partial n X.
 Proof. intros X n. unfold cauchy_real_exp, real_const. reflexivity. Qed.
 
-(* ===== 4. E-槽逐点尾界（229 片D 直连面） ===== *)
+(* ===== 4. pointwise tail bound of the E-slot ===== *)
 
-(* n ≥ N 处 |e_X(n) − E_Q| ≤ exp_tail_abs N n |X|：
-   差恒等式（exp_partial_diff_tail）＋三角压制（exp_tail_abs_le）直连；
-   装配走显式引理链（零 Qeq-rewrite，Qeq_trans 转换闭包一步） *)
+(* at n >= N, |e_X(n) - E_Q| <= exp_tail_abs N n |X|: the difference
+   identity (exp_partial_diff_tail) and the triangle bound (exp_tail_abs_le)
+   apply directly; the assembly runs through an explicit lemma chain with
+   one Qeq_trans conversion step and no Qeq rewriting. *)
 Lemma tlw383_eslot_pointwise : forall (X : Q) (N n : nat), (N <= n)%nat ->
   QleT' (Qabs (projT1 (cauchy_real_exp (real_const X)) n - tlw383_EQ X N))
         (exp_tail_abs N n (Qabs X)).
@@ -75,17 +87,19 @@ Proof.
            (Qabs (projT1 (cauchy_real_exp (real_const X)) n - tlw383_EQ X N))
            (Qabs (exp_tail N n X))
            (exp_tail_abs N n (Qabs X))).
-  - apply qeq_le. apply (Qabs_wd _ _).
+  - apply QleT'_to_Qle. apply qeq_le.
+    apply qeq_imp_qeqT. apply (Qabs_wd _ _).
     apply (Qeq_trans _ (exp_partial n X - exp_partial N X) _).
     + reflexivity.
-    + exact (exp_partial_diff_tail N n X Hn).
-  - apply exp_tail_abs_le.
+    + exact (qeqT_imp_qeq _ _ (exp_partial_diff_tail N n X Hn)).
+  - apply QleT'_to_Qle. apply exp_tail_abs_le.
 Qed.
 
-(* ===== 5. 几何合成 ===== *)
+(* ===== 5. geometric composition ===== *)
 
-(* 2|X| ≤ N+1 时 B_N 均匀压制逐点尾界（exp_tail_abs_geom2 直连；
-   几何前提沿 t ≥ N 单调传递） *)
+(* for 2|X| <= N+1 the uniform bound B_N dominates the pointwise tail
+   (exp_tail_abs_geom2 directly); the geometric premise travels
+   monotonically along t >= N. *)
 Lemma tlw383_eslot_geom : forall (X : Q) (N n : nat),
   QleT' (2 * Qabs X) (lw0_q_of_nat (N + 1)) ->
   (N <= n)%nat ->
@@ -98,23 +112,25 @@ Proof.
            (exp_tail_abs N n (Qabs X))
            (tlw383_geom_bound X N)).
   - apply tlw383_eslot_pointwise. exact Hn.
-  - apply Qle_to_QleT'.
-    apply (exp_tail_abs_geom2 (Qabs X) N n).
-    + exact (QleT'_to_Qle _ _ (qabs_nonnegT X)).
+  - apply (exp_tail_abs_geom2 (Qabs X) N n).
+    + exact (qabs_nonnegT X).
     + intros t Ht.
-      apply (Qle_trans (Qmult (1 + 1)%Q (Qabs X))
+      apply NatLe_drop in Ht.
+      apply (qleT'_trans (Qmult (1 + 1)%Q (Qabs X))
                        (lw0_q_of_nat (N + 1)) ((Z.of_nat (t + 1) # 1))).
-      * exact (QleT'_to_Qle _ _ Hgeo).
-      * unfold lw0_q_of_nat. unfold Qle. cbn [Qnum Qden].
+      * exact Hgeo.
+      * apply Qle_to_QleT'. unfold lw0_q_of_nat. unfold Qle. cbn [Qnum Qden].
         rewrite Z.mul_1_r. rewrite Z.mul_1_r. lia.
     + exact Hn.
 Qed.
 
-(* ===== 6. real_lt 面 E-槽桥（apartness 出口使用面） ===== *)
+(* ===== 6. the real_lt face of the E-slot bridge: the face used at apartness exits ===== *)
 
-(* 给定 slack（B_N < eps）：实指数与截断常数的实距离 < eps。
-   real_lt·real_metric·real_const 模式＝lw3_e_trans_exit 出口同款；
-   内层精度位 δ := (eps − B_N)/2，半严格收尾走 qltT_half_lt_selfT。 *)
+(* given the slack B_N < eps, the real distance between the real
+   exponential and the truncation constant is < eps.  the
+   real_lt / real_metric / real_const pattern is the same exit shape as
+   lw3_e_trans_exit; the inner precision piece is delta := (eps - B_N)/2
+   and the half-strict closure runs through qltT_half_lt_selfT. *)
 Theorem tlw383_eslot_real_lt : forall (X : Q) (N : nat) (eps : Q),
   QleT' (2 * Qabs X) (lw0_q_of_nat (N + 1)) ->
   QltT (tlw383_geom_bound X N) eps ->
@@ -131,16 +147,14 @@ Proof.
                (tlw383_geom_bound X N)).
       + apply qleT'_mult_compat_r.
         * unfold QleT'. vm_compute. reflexivity.
-        * apply Qle_to_QleT'.
-          apply (q_pow_fact_nonneg (Qabs X) N
-                   (QleT'_to_Qle _ _ (qabs_nonnegT X))).
-      + apply qeq_leT'. reflexivity. }
+        * exact (q_pow_fact_nonneg (Qabs X) N (qabs_nonnegT X)).
+      + apply qleT'_refl. }
   assert (HltB : Qlt (tlw383_geom_bound X N) eps)
     by (apply QltT_to_Qlt; exact Hslack).
   assert (Heps0 : Qlt 0 eps)
     by (apply (Qle_lt_trans 0 (tlw383_geom_bound X N) eps);
         [exact (QleT'_to_Qle _ _ HBpos) | exact HltB]).
-  (* 正差严格性：QltT 0 (eps − B_N)（plus-compat＋双侧 qeq 收尾，全库件） *)
+  (* strict positivity of the difference QltT 0 (eps - B_N): plus-compatibility closed by a two-sided qeq step, all lemmas from the library. *)
   assert (HdB0T : QltT 0 (eps - tlw383_geom_bound X N)).
   { assert (H : QltT (tlw383_geom_bound X N + - (tlw383_geom_bound X N))
                      (eps + - (tlw383_geom_bound X N))).
@@ -151,29 +165,29 @@ Proof.
     assert (H2 : QltT 0 (eps + - (tlw383_geom_bound X N))).
     { apply (qltT_eq_compat_l (tlw383_geom_bound X N + - (tlw383_geom_bound X N))
                0 (eps + - (tlw383_geom_bound X N))).
-      - ring.
+      - apply qeq_imp_qeqT. ring.
       - exact H. }
     apply (qltT_eq_compat_r (eps + - (tlw383_geom_bound X N))
              (eps - tlw383_geom_bound X N) 0).
-    - ring.
+    - apply qeq_imp_qeqT. ring.
     - exact H2. }
   exists (((eps - tlw383_geom_bound X N) / 2)%Q). split.
   - apply (qltT_div_pos (eps - tlw383_geom_bound X N) 2).
     + exact HdB0T.
     + exact qltT_0_2.
   - exists N. intros n HnN.
-    (* 逐点界：|Δn| ≤ B_N *)
+    (* the pointwise bound: the difference at n is at most B_N. *)
     assert (Hpd : QleT' (Qabs (exp_partial n X - tlw383_EQ X N))
                         (tlw383_geom_bound X N)).
     { exact (tlw383_eslot_geom X N n Hgeo (NatLe_drop N n HnN)). }
-    (* 目标右位换算到计算面（投影体 Defined 透明，转换闭包） *)
+    (* convert the right side of the goal to the computational face: the projection bodies are Defined-transparent, one conversion step. *)
     apply (qltT_eq_compat_r
              (eps - Qabs (exp_partial n X - tlw383_EQ X N))
              (projT1 (real_const eps) n
               - projT1 (real_metric (cauchy_real_exp (real_const X))
                          (real_const (tlw383_EQ X N))) n)
              ((eps - tlw383_geom_bound X N) / 2)).
-    + reflexivity.
+    + apply qeq_imp_qeqT. reflexivity.
     + apply (qltT_leT'_ltT ((eps - tlw383_geom_bound X N) / 2)
                (eps - tlw383_geom_bound X N)
                (eps - Qabs (exp_partial n X - tlw383_EQ X N))).
@@ -186,21 +200,23 @@ Proof.
         apply (Qle_trans (eps - tlw383_geom_bound X N)
                            (eps + - (tlw383_geom_bound X N))
                            (eps + - Qabs (exp_partial n X - tlw383_EQ X N))).
-        -- apply qeq_imp_qle. ring.
+        -- apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring.
         -- apply (Qle_trans (eps + - (tlw383_geom_bound X N))
                        (eps + - Qabs (exp_partial n X - tlw383_EQ X N))
                        (eps - Qabs (exp_partial n X - tlw383_EQ X N))).
            ++ apply (Qplus_le_compat eps eps (- (tlw383_geom_bound X N))
                         (- Qabs (exp_partial n X - tlw383_EQ X N)));
                 [apply Qle_refl | exact Hneg].
-           ++ apply qeq_imp_qle. apply (Qeq_sym _ _). ring.
+           ++ apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT.
+              apply (Qeq_sym _ _). ring.
 Qed.
 
-(* ===== 7. E-槽组装（kills 缺口位显式前提承载） ===== *)
+(* ===== 7. E-slot assembly: the gap premise carried explicitly ===== *)
 
-(* kills 缺口位（E-槽余程施工目标形，逐字）：
-   ∃M, 2|X| ≤ M+1 ∧ B_M < eps —— 阶乘压制的 eps-实例化，
-   后续段闭合后本组装前提位减一。 *)
+(* the gap premise, verbatim the target shape left open by the E-slot:
+   there is an M with 2|X| <= M+1 and B_M < eps, the eps-instantiation of
+   the factorial suppression; once the later segments close it, this
+   assembly drops that premise. *)
 Theorem tlw383_eslot_carrier : forall (X : Q) (eps : Q),
   QltT 0 eps ->
   (sigT (fun M : nat =>
@@ -216,8 +232,9 @@ Proof.
   exists M. apply tlw383_eslot_real_lt; assumption.
 Qed.
 
-(* 实侧装配：p(e)=0 前件逐字携带（适用域闸；下游 redesign 段使用），
-   节点位 X = −node(S nodecount)。 *)
+(* real-side assembly: the premise p(e) = 0 is carried verbatim (the
+   applicability side-condition; used by the downstream redesign
+   segments), at the node X = -node (S nodecount). *)
 Theorem tlw383_eslot_realcarrier : forall (p : zpoly) (Nn : nat) (eps : Q),
   real_eq (lw3_evalr p lw3_e) real_zero ->
   QltT 0 eps ->
@@ -239,10 +256,12 @@ Proof.
           (- lw2_node (Datatypes.S (lw3_nodecount p Nn))) eps Heps0 Hkills).
 Qed.
 
-(* ===== 8. 端点泛函标量 Lipschitz（尾界乘 |eps K f (node)| 界合成机器） ===== *)
+(* ===== 8. scalar Lipschitz bound for the endpoint functional ===== *)
 
-(* |E₁ − E₂| ≤ T、|eps_K f(X)| ≤ C ⟹ |exp_L(E₁) − exp_L(E₂)| ≤ T·C：
-   机器对标量 E 的 Lipschitz——E-槽截断替换精确标量的偏差合成件 *)
+(* from |E1 - E2| <= T and |eps_K f(X)| <= C to
+   |exp_L(E1) - exp_L(E2)| <= T * C: the Lipschitz bound for a scalar E,
+   the composition lemma that absorbs the deviation of replacing the
+   exact scalar by its E-slot truncation. *)
 Lemma tlw383_eslot_machine_lip : forall (E1 E2 : Q) (K : nat) (f : QPoly)
   (X T C : Q),
   QleT' (Qabs (E1 - E2)) T ->
@@ -263,21 +282,23 @@ Proof.
   { unfold lw2_exp_L. ring. }
   apply (qleT'_trans (Qabs (lw2_exp_L E1 K f X - lw2_exp_L E2 K f X))
              (Qabs ((E2 - E1) * qpoly_eval (lw2_eps K f) X)) (T * C)).
-  - apply qeq_leT'. apply (Qabs_wd _ _). exact Hr.
+  - apply qeq_leT'. apply qeq_imp_qeqT. apply (Qabs_wd _ _). exact Hr.
   - apply (qleT'_trans (Qabs ((E2 - E1) * qpoly_eval (lw2_eps K f) X))
              (Qabs (E2 - E1) * Qabs (qpoly_eval (lw2_eps K f) X)) (T * C)).
     + apply qeq_leT'.
-      exact (tlw383_qabs_mult (E2 - E1) (qpoly_eval (lw2_eps K f) X)).
+      exact (qeq_imp_qeqT _ _
+               (tlw383_qabs_mult (E2 - E1) (qpoly_eval (lw2_eps K f) X))).
     + apply (qleT'_trans (Qabs (E2 - E1) * Qabs (qpoly_eval (lw2_eps K f) X))
                (T * Qabs (qpoly_eval (lw2_eps K f) X)) (T * C)).
       * apply qleT'_mult_compat_r; [apply qabs_nonnegT | exact HT2].
       * apply qleT'_mult_compat_l; [exact HT0 | exact HC].
 Qed.
 
-(* ===== 9. 锚例双向钉 ===== *)
+(* ===== 9. anchor pins in both directions ===== *)
 
-(* 锚例值级 pin：节点 X = −node 2（|X| = 2），深度 N = 5 的均匀尾界
-   B_5 = (2^5/5!)·2 = 8/15 < 1（透明 exp_partial 面值级，PROBEPIN 口径） *)
+(* value-level pin of the anchor: at the node X = -node 2 (so |X| = 2)
+   and depth N = 5, the uniform tail bound is B_5 = (2^5/5!) * 2 = 8/15 < 1,
+   read off the transparent exp_partial value face. *)
 Theorem tlw383_eslot_anchor :
   QltT (tlw383_geom_bound
           (- lw2_node (Datatypes.S (Datatypes.S O)))
@@ -288,8 +309,10 @@ Proof.
   vm_compute. reflexivity.
 Qed.
 
-(* 锚例实侧见证产出：上述 slack 下 e^{-2} 与深度-5 截断的实距离 < 1
-   （tlw379_p2inst 同款产出件口径——E-槽 real_lt 面见证实际产出） *)
+(* real-side witness of the anchor: under the slack above, the real
+   distance between e^{-2} and the depth-5 truncation is < 1, the same
+   witness-production shape as tlw379_p2inst -- the real_lt face of the
+   E-slot producing its witness. *)
 Theorem tlw383_eslot_anchor_lt :
   real_lt (real_metric
              (cauchy_real_exp
@@ -308,7 +331,17 @@ Proof.
   - apply tlw383_eslot_anchor.
 Qed.
 
-(* ===== 10. 提取检核（G3 数据名并集） ===== *)
+(* ===== 10. extraction audit of the data names ===== *)
 
 From Stdlib Require Import Extraction.
 Separate Extraction tlw383_EQ tlw383_geom_bound.
+
+(* assumption audit for the named statements *)
+Print Assumptions tlw383_eslot_pointwise.
+Print Assumptions tlw383_eslot_geom.
+Print Assumptions tlw383_eslot_real_lt.
+Print Assumptions tlw383_eslot_carrier.
+Print Assumptions tlw383_eslot_realcarrier.
+Print Assumptions tlw383_eslot_machine_lip.
+Print Assumptions tlw383_eslot_anchor.
+Print Assumptions tlw383_eslot_anchor_lt.

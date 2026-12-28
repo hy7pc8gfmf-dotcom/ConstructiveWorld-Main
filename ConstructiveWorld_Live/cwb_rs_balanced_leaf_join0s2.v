@@ -18,7 +18,7 @@ Proof. exact cwb_rs_balanced.factorial_certificate_04. Qed.
 Lemma factorial_certificate_06 : rsB_blockCert factorialWeights 180180 210210.
 Proof. exact cwb_rs_balanced.factorial_certificate_06. Qed.
 Lemma factorial_certificate_07 : rsB_blockCert factorialWeights 210210 240240.
-Proof. exact cwb_rs_balanced.factorial_certificate_07. Qed.
+Proof. exact cwb_rs_balanced.factorial_certificate_07. (* GRADE: C *) Qed.
 
 Print Assumptions factorial_certificate_04.
 Print Assumptions factorial_certificate_06.

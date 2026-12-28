@@ -1,26 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpAuditBridge.v *)
-(* 目的： 审计温度配分 Z 的对数桥与审计质量构造（Real 层 list 离散世界）。 *)
-(* 主件： uab_Z_aud_log_bridge：Z 的对数分解桥；配 uab_minp_pos_cert / uab_full_pos_cert 正性证书链。 *)
-(* 依赖： CW_ConstructiveWorld_219。 *)
-(* 备注： 不主张 KL(full 与 minp) 方向：通过集外 minp 取零点，正性前提不成立，为显式排除的语义边界；词表可判定性与温度和正性以 Variable 前提声明。 *)
-(* ============================================================ *)
-(* UpAuditBridge：Min-P 截断采样 = 到通过集的 KL 投影（P8 全量）：桥引理 + list-KL    *)
-(*   分解恒等式 + 精确代价 + eps 最优性 + hlogz。诚实边界（方向纪律）：全部从截断侧    *)
-(*   度量——KL(q‖full)/KL(q‖minp)/KL(minp‖full)；不主张 KL(full‖minp)——通过集外 minp    *)
-(*   取零点，正性前提不在手，诚实拒绝该方向。Z_aud 语义 = 保留集上完整核的质量          *)
-(*   （Z_aud = Σ_keep markov_kernel = temp_sum · inv(Z_full)），即「通过集质量亏损的对数」 *)
-(*   （kept'=Z_aud, dropped'=1−Z_aud，均以完整核为参照；root 无 real_minp_dropped_mass，   *)
-(*   故以 kept-mass 形态陈述，见 real_Z_aud_is_kept_mass）；旧「minp == temp_factor」     *)
-(*   缺 Z_full 定标、代数不闭合，本件按投影语义修正为「minp ==                            *)
-(*   markov_kernel·inv(Z_aud)」。根内既有资产直接使用不重证：real_minp_*                  *)
-(*   （RealMinPMain）、real_list_sum 骨架、real_gibbs/real_kl_term/real_inv_inv/          *)
-(*   real_log_* 单调族；本件为 list 世界对接层（根内无此内容）。编译注记：幻数 90001；    *)
-(*   本机 9.0 编译器直读通过，回退条款解除：Require CW_ConstructiveWorld_219；使用名      *)
-(*   48 项检验核对逐位在位（含 RealSetoid 七字段与 MinP 三机器），声明与定理陈述零数学    *)
-(*   改动。                                                                              *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- Real-layer audit bridges for min-p truncated sampling. *)
 
+(** * UpAuditBridge: the log bridge of the audit temperature partition [uab_Z_aud].
+
+    Mission.  Formalizes the logarithmic bridge of the audit temperature
+      partition [uab_Z_aud] and the audit-quality construction of min-p
+      truncated sampling over the discrete Real-layer list world:
+      [real_minp_kernel_is_projection], [real_Z_aud_is_kept_mass],
+      [real_proj_normalized_list], [uab_log_minp_minus_full],
+      [real_kl_sum_split_list], [real_minp_kl_cost], [real_minp_projection_eps],
+      and the nonnegativity chain [real_Z_aud_le_one], [real_log_Z_aud_le_zero],
+      [real_opp_log_Z_aud_nonneg].
+
+    Dependencies.  Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit],
+      [S14_B5BatchBlock], [S15_TailFEPUp] of this development.
+
+    References.  This development, UpAuditBridge.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAuditBridge.v] compiles
+      cleanly (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -37,9 +44,9 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 
-Section UpAuditBridge.
+Section AuditBridge.
 
-(* ---------- Min-P 机器接口（同构 root RealMinPMain） ---------- *)
+(* ---------- Min-P machine interface (isomorphic to the root RealMinPMain) ---------- *)
 Variable Token : Type.
 Variable vocab : list Token.
 Variable real_temp_factor : Token -> Real.
@@ -47,40 +54,46 @@ Variable real_minp_keep : list Token -> Token -> Set.
 Variable real_minp_keep_dec : forall (prefix : list Token) (w : Token),
   Or (real_minp_keep prefix w) (Not (real_minp_keep prefix w)).
 
-(* 保留分支项：keep ⟹ temp_factor，drop ⟹ 0
-   （定义性 == root real_minp_temp_sum 的求和项） *)
+(* The kept-branch term: keep yields [real_temp_factor], drop yields
+   [real_zero] (definitionally a summand of the root [real_minp_temp_sum]). *)
 Definition uab_branch (prefix : list Token) (w : Token) : Real :=
   match real_minp_keep_dec prefix w with
   | inl _ => real_temp_factor w
   | inr _ => real_zero
   end.
 
-(* 截断质量 temp_sum := Σ_keep temp_factor（root 机器） *)
+(* Truncated mass: [uab_temp_sum] is the kept sum of the temperature factors
+   (the root machine). *)
 Definition uab_temp_sum (prefix : list Token) : Real :=
   real_minp_temp_sum Token vocab real_temp_factor real_minp_keep real_minp_keep_dec prefix.
 
-(* 正性接口（root 诚实接口形态） *)
+(* Positivity interface (the honest-interface shape of the root). *)
 Variable uab_temp_sum_pos : forall prefix : list Token,
   real_lt real_zero (uab_temp_sum prefix).
 
-(* 诚实接口：温度因子逐 token 正（abstract 层由 exp_neg_pos 提供， *)
-(* root RealMinPMain 未假设，KL 项需之，故显式补） *)
+(* Honest interface: the temperature factor is positive at every token (the *)
+(* abstract layer supplies this by [exp_neg_pos]); the root RealMinPMain does *)
+(* not carry it, the KL terms need it, so it is stated explicitly here. *)
 Variable uab_temp_factor_pos : forall w : Token, real_lt real_zero (real_temp_factor w).
 
-(* 完整配分（root Real 层无 real_partition_temp——本次补齐） *)
+(* The full partition function (the root Real layer has no
+   [real_partition_temp]; this module supplies it). *)
 Definition Z_full : Real := real_list_sum Token real_temp_factor vocab.
 Variable uab_Z_full_pos : real_lt real_zero Z_full.
 
-(* 完整核（温度化 Boltzmann，root abstract markov_kernel 的 Real 形态） *)
+(* The full kernel (temperature-scaled Boltzmann; the Real-layer shape of the
+   root abstract [markov_kernel]). *)
 Definition real_markov_kernel (prefix : list Token) (w : Token) : Real :=
   real_mult (real_temp_factor w) (real_inv_pos Z_full uab_Z_full_pos).
 
-(* 审计质量 Z_aud := 完整核的保留质量 == temp_sum · inv(Z_full) *)
+(* The audit quality: [uab_Z_aud] is the kept mass of the full kernel, equal
+   to [uab_temp_sum] times [inv(Z_full)]. *)
 Definition uab_Z_aud (prefix : list Token) : Real :=
   real_mult (uab_temp_sum prefix) (real_inv_pos Z_full uab_Z_full_pos).
 
 
-(*   必须透明以保 delta/iota 转换一致，禁 Qed 封死） ---------- *)
+(* These certificates are transparent definitions (bodies, not Qed seals):
+   they must stay transparent so that delta/iota conversions agree. *)
 Definition uab_minp_pos_cert (prefix : list Token) (w : Token) :
   real_lt real_zero (real_mult (real_temp_factor w)
                                (real_inv_pos (uab_temp_sum prefix) (uab_temp_sum_pos prefix))) :=
@@ -98,13 +111,14 @@ Definition uab_Z_aud_pos_cert (prefix : list Token) :
   real_mult_positive (uab_temp_sum prefix) (real_inv_pos Z_full uab_Z_full_pos)
                      (uab_temp_sum_pos prefix) (real_inv_pos_pos Z_full uab_Z_full_pos).
 
-(* min-p 核（root real_minp_markov_kernel 的本地摘要） *)
+(* The min-p kernel (the local summary of the root [real_minp_markov_kernel]). *)
 Definition uab_minp_kernel (prefix : list Token) (w : Token) : Real :=
   real_minp_markov_kernel Token vocab real_temp_factor real_minp_keep real_minp_keep_dec
                           uab_temp_sum_pos prefix w.
 
-(* min-p 核 keep 支正性（透明 Defined：keep 支即 uab_minp_pos_cert，
-   delta+iota 后与证书项转换一致——不得 Qed 封死） *)
+(* Positivity of the min-p kernel on the keep branch (transparent [Defined]:
+   on the keep branch it is [uab_minp_pos_cert], and after delta+iota it
+   converts with the certificate term, so it must not be sealed with Qed). *)
 Definition uab_minp_keep_pos (prefix : list Token) (w : Token)
   (Hk : real_minp_keep prefix w) : real_lt real_zero (uab_minp_kernel prefix w).
 Proof.
@@ -124,7 +138,7 @@ Proof.
   - apply real_eq_refl.
 Qed.
 
-(* ---------- 基础代数（real_eq 层小工具） ---------- *)
+(* ---------- Basic algebra (small tools at the [real_eq] level) ---------- *)
 
 Lemma uab_one_mult : forall x : Real, real_eq (real_mult real_one x) x.
 Proof.
@@ -157,7 +171,8 @@ Proof.
     + exact IH.
 Qed.
 
-(* 逆的唯一性：x·y == 1 ⟹ y == inv(x)（由 inv_pos_correct + 环代数） *)
+(* Uniqueness of the inverse: [x * y == 1] gives [y == inv(x)] (from
+   [real_inv_pos_correct] and ring algebra). *)
 Lemma uab_inv_unique : forall (x y : Real) (Hx : real_lt real_zero x),
   real_eq (real_mult x y) real_one -> real_eq y (real_inv_pos x Hx).
 Proof.
@@ -181,8 +196,9 @@ Proof.
         -- apply real_mult_one.
 Qed.
 
-(* 逆元对乘法的分配：inv(a·b) == inv(a)·inv(b)（root L95695 abstract 版 *)
-(* 的 Real 层本地复刻；root 该引理在 217 基线快照之外） *)
+(* Distribution of the inverse over multiplication: [inv(a * b) == *)
+(* inv(a) * inv(b)] (a Real-layer local replica of the abstract root version; *)
+(* the root copy of that lemma lies outside the 217 baseline snapshot). *)
 Lemma uab_inv_mult_distr : forall (a b : Real) (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
   real_eq (real_inv_pos (real_mult a b) (real_mult_positive a b Ha Hb))
           (real_mult (real_inv_pos a Ha) (real_inv_pos b Hb)).
@@ -192,7 +208,7 @@ Proof.
                      (real_inv_pos (real_mult a b) (real_mult_positive a b Ha Hb))).
   apply (uab_inv_unique (real_mult a b) (real_mult (real_inv_pos a Ha) (real_inv_pos b Hb))
                         (real_mult_positive a b Ha Hb)).
-  (* 目标：(a·b)·(Ja·Jb) == one *)
+  (* The goal: [(a * b) * (Ja * Jb) == real_one]. *)
   assert (K1 : real_eq (real_mult (real_inv_pos b Hb) (real_mult a b))
                        (real_mult a real_one)).
   { apply (real_eq_trans _ (real_mult (real_mult (real_inv_pos b Hb) a) b) _).
@@ -283,20 +299,20 @@ Proof.
   apply (real_eq_sym _ _ Hdir).
 Qed.
 
-(* 加法尺度拆分：(L + −p) + −(L + −q) == −(p + −q)（A1） *)
+(* Additive scale split: [(L + -p) + -(L + -q) == -(p + -q)] (A1). *)
 Lemma uab_add_scale_split : forall (L p q : Real),
   real_eq (real_plus (real_plus L (real_opp p)) (real_opp (real_plus L (real_opp q))))
           (real_opp (real_plus p (real_opp q))).
 Proof.
   intros L p q.
-  (* S1 : −(L + −q) == −L + q *)
+  (* S1 : [-(L + -q) == -L + q]. *)
   assert (S1 : real_eq (real_opp (real_plus L (real_opp q)))
                        (real_plus (real_opp L) q)).
   { apply (real_eq_trans _ (real_plus (real_opp L) (real_opp (real_opp q))) _).
     - apply (real_opp_plus L (real_opp q)).
     - apply (RealSetoid.real_eq_plus_compat (real_opp L) (real_opp (real_opp q))
                (real_opp L) q (real_eq_refl _) (real_opp_opp q)). }
-  (* S2 : (−p + (−L + q)) == ((−L + −p) + q) *)
+  (* S2 : [(-p + (-L + q)) == ((-L + -p) + q)]. *)
   assert (S2 : real_eq (real_plus (real_opp p) (real_plus (real_opp L) q))
                        (real_plus (real_plus (real_opp L) (real_opp p)) q)).
   { apply (real_eq_trans _ (real_plus (real_plus (real_opp p) (real_opp L)) q) _).
@@ -304,18 +320,18 @@ Proof.
     - apply (RealSetoid.real_eq_plus_compat (real_plus (real_opp p) (real_opp L))
                q (real_plus (real_opp L) (real_opp p)) q
                (real_plus_comm (real_opp p) (real_opp L)) (real_eq_refl q)). }
-  (* S3 : L + (−L + −p) == (L + −L) + −p *)
+  (* S3 : [L + (-L + -p) == (L + -L) + -p]. *)
   assert (S3 : real_eq (real_plus L (real_plus (real_opp L) (real_opp p)))
                        (real_plus (real_plus L (real_opp L)) (real_opp p))).
   { apply (real_plus_assoc L (real_opp L) (real_opp p)). }
-  (* S4 : (L + −L) + −p == zero + −p == −p *)
+  (* S4 : [(L + -L) + -p == zero + -p == -p]. *)
   assert (S4 : real_eq (real_plus (real_plus L (real_opp L)) (real_opp p))
                        (real_opp p)).
   { apply (real_eq_trans _ (real_plus real_zero (real_opp p)) _).
     - apply (RealSetoid.real_eq_plus_compat (real_plus L (real_opp L)) (real_opp p)
                real_zero (real_opp p) (real_plus_opp L) (real_eq_refl _)).
     - apply uab_plus_zero_l. }
-  (* S5 : −p + q == −(p + −q) *)
+  (* S5 : [-p + q == -(p + -q)]. *)
   assert (S5 : real_eq (real_plus (real_opp p) q)
                        (real_opp (real_plus p (real_opp q)))).
   { apply (real_eq_trans _ (real_plus (real_opp p) (real_opp (real_opp q))) _).
@@ -360,10 +376,12 @@ Proof.
                  --- apply S5.
 Qed.
 
-(* 逐点核心（P3）：log(minp形态) − log(full形态) == −log uab_Z_aud
-   （无分支形态：对 inline 乘积陈述，证书全透明一致） *)
-(* uab_Z_aud 与其展开形的 log 转换桥（apply 统一器不展开 Section 内定义，
-   以 exact 的完整转换检查显式过桥） *)
+(* Pointwise core (P3): the log of the min-p shape minus the log of the full
+   shape equals the negative log of [uab_Z_aud] (branch-free form: stated on
+   the inline products, with the certificates fully transparent). *)
+(* Bridge for the log conversion between [uab_Z_aud] and its unfolding (the
+   [apply] unifier does not unfold Section-local definitions, so the crossing
+   is made explicit by an [exact] full conversion check). *)
 Lemma uab_Z_aud_log_bridge : forall prefix : list Token,
   real_eq (real_log (uab_Z_aud prefix) (uab_Z_aud_pos_cert prefix))
           (real_log (real_mult (uab_temp_sum prefix) (real_inv_pos Z_full uab_Z_full_pos))
@@ -478,9 +496,10 @@ Proof.
       * apply (real_eq_sym _ _ Hz).
 Qed.
 
-(* 尺度恒等式（件 1 keep 支核心代数，单引理封装）：
-   x·inv(a) == (x·inv(b))·inv(a·inv(b))
-   经 inv_pos_mult_distr + real_inv_inv + real_inv_pos_correct + 环代数 *)
+(* Scale identity (the keep-branch core algebra of piece 1, packaged as one
+   lemma): [x * inv(a) == (x * inv(b)) * inv(a * inv(b))], via
+   inv_pos_mult_distr, [real_inv_inv], [real_inv_pos_correct] and ring
+   algebra. *)
 Lemma uab_scale_identity : forall (x a b : Real)
   (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
   real_eq (real_mult x (real_inv_pos a Ha))
@@ -502,7 +521,8 @@ Proof.
                (real_inv_pos (real_inv_pos b Hb) (real_inv_pos_pos b Hb))
                (real_inv_pos a Ha) b (real_eq_refl _)
                (real_inv_inv b Hb (real_inv_pos_pos b Hb))). }
-  (* 正向链：x·Ja == x·(Ja·one) == x·(Ja·(Jb·b)) == ... == (x·Jb)·inv(a·Jb) *)
+  (* Forward chain: [x * Ja == x * (Ja * one) == x * (Ja * (Jb * b))] and on
+     to [(x * Jb) * inv(a * Jb)]. *)
   apply (real_eq_trans _ (real_mult x (real_mult (real_inv_pos a Ha) real_one)) _).
   - apply (RealSetoid.real_eq_mult_compat x (real_inv_pos a Ha)
              x (real_mult (real_inv_pos a Ha) real_one)
@@ -558,9 +578,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 件 1（桥引理）：min-p 核 == 投影形态                          *)
-(*   keep 支：minp w == markov_kernel w · inv(uab_Z_aud)             *)
-(*   drop 支：两侧皆零                                           *)
+(* Piece 1 (the bridge lemma): the min-p kernel equals the projection form.   *)
+(*   Keep branch: [minp w == markov_kernel w * inv(uab_Z_aud)].               *)
+(*   Drop branch: both sides are zero.                                        *)
 (* ============================================================ *)
 
 Definition uab_proj_kernel (prefix : list Token) (w : Token) : Real :=
@@ -576,20 +596,23 @@ Proof.
   intros prefix w.
   unfold uab_minp_kernel, real_minp_markov_kernel, uab_proj_kernel.
   destruct (real_minp_keep_dec prefix w) as [Hk | Hd].
-  - (* keep 支：尺度恒等式（uab_Z_aud delta 展开 == S·inv(Z_full)） *)
+  - (* Keep branch: the scale identity (the delta unfolding of [uab_Z_aud] is
+       [uab_temp_sum * inv(Z_full)]). *)
     apply (uab_scale_identity (real_temp_factor w) (uab_temp_sum prefix) Z_full
              (uab_temp_sum_pos prefix) uab_Z_full_pos).
-  - (* drop 支：两侧皆零 *)
+  - (* Drop branch: both sides are zero. *)
     apply real_eq_refl.
 Qed.
 
-(* temp_sum 与其 list 展开形的转换桥（exact 全转换，绕 apply 统一器限制） *)
+(* Conversion bridge between [uab_temp_sum] and its list unfolding (an [exact]
+   full conversion, bypassing the [apply] unifier limitation). *)
 Lemma uab_temp_sum_list_bridge : forall prefix : list Token,
   real_eq (real_list_sum Token (uab_branch prefix) vocab) (uab_temp_sum prefix).
 Proof. intro prefix. exact (real_eq_refl _). Qed.
 
 (* ============================================================ *)
-(* 件 1b：uab_Z_aud == 保留集上完整核质量；投影形态核归一化           *)
+(* Piece 1b: [uab_Z_aud] is the kept mass of the full kernel, and the         *)
+(* projection-form kernel is normalized.                                      *)
 (* ============================================================ *)
 
 Theorem real_Z_aud_is_kept_mass : forall prefix : list Token,
@@ -665,7 +688,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 件 5（hlogz 接入）：uab_Z_aud ≤ 1 ⟹ log uab_Z_aud ≤ 0 ⟹ 代价项非负    *)
+(* Piece 5 (the hlogz interface): [uab_Z_aud <= 1] gives [log uab_Z_aud <= 0], *)
+(* hence a nonnegative cost term.                                             *)
 (* ============================================================ *)
 
 Theorem real_Z_aud_le_one : forall prefix : list Token,
@@ -730,12 +754,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 件 2：list-KL 分解恒等式（kl_sum_split / kl_tail_eval 骨架的   *)
-(*       list Token 世界复刻）                                   *)
-(*   求和项按 keep_dec 分支；drop 支两侧归零；证书全透明          *)
+(* Piece 2: the list-KL decomposition identity (the list Token world replica  *)
+(* of the kl_sum_split / kl_tail_eval skeleton).                              *)
+(*   Summands branch on keep_dec; both sides vanish on the drop branch; the   *)
+(* certificates stay fully transparent.                                       *)
 (* ============================================================ *)
 
-(* KL 求和项（q 对完整核） *)
+(* The KL summand of [q] against the full kernel. *)
 Definition uab_kl_q_full (prefix : list Token) (q : Token -> Real)
   (Hq : forall w : Token, real_minp_keep prefix w -> real_lt real_zero (q w))
   (w : Token) : Real :=
@@ -749,7 +774,7 @@ Definition uab_kl_q_full (prefix : list Token) (q : Token -> Real)
   | inr _ => real_zero
   end.
 
-(* KL 求和项（q 对 min-p 核 keep 支形态） *)
+(* The KL summand of [q] against the keep-branch shape of the min-p kernel. *)
 Definition uab_kl_q_minp (prefix : list Token) (q : Token -> Real)
   (Hq : forall w : Token, real_minp_keep prefix w -> real_lt real_zero (q w))
   (w : Token) : Real :=
@@ -781,7 +806,8 @@ Definition uab_kl_tail (prefix : list Token) (q : Token -> Real)
   | inr _ => real_zero
   end.
 
-(* a − c == (a − b) + (b − c)（real_eq 形态，root kl_minus_split 的 list 版） *)
+(* [a - c == (a - b) + (b - c)] (the [real_eq] form; the list version of the
+   root [kl_minus_split]). *)
 Lemma uab_minus_split : forall a b c : Real,
   real_eq (real_plus a (real_opp c))
           (real_plus (real_plus a (real_opp b)) (real_plus b (real_opp c))).
@@ -817,7 +843,7 @@ Proof.
   intros prefix q Hq w.
   unfold uab_kl_q_full, uab_kl_q_minp, uab_kl_tail.
   destruct (real_minp_keep_dec prefix w) as [Hk | Hd].
-  - (* q·(L − F) == q·((L − M) + (M − F)) == q·(L − M) + q·(M − F) *)
+  - (* [q * (L - F) == q * ((L - M) + (M - F)) == q * (L - M) + q * (M - F)]. *)
     apply (real_eq_trans _
              (real_mult (q w)
                 (real_plus (real_plus (real_log (q w) (Hq w Hk))
@@ -877,7 +903,8 @@ Proof.
   - apply (real_eq_sym _ _ (real_plus_zero real_zero)).
 Qed.
 
-(* 和级分解（尾项未求值形态）：Σ q‖full == Σ q‖minp + Σ tail *)
+(* Sum-level decomposition (unevaluated tail form):
+   [sum q||full == sum q||minp + sum tail]. *)
 Lemma uab_kl_sum_split : forall (prefix : list Token) (q : Token -> Real)
   (Hq_norm : real_eq (real_list_sum Token q vocab) real_one)
   (Hq_pos : forall w : Token, real_minp_keep prefix w -> real_lt real_zero (q w))
@@ -989,10 +1016,11 @@ Qed.
 
 (* ============================================================ *)
 
-(*   即截断代价 = 通过集质量亏损的对数（kept'==uab_Z_aud，参照完整核） *)
+(*   that is, the truncation cost is the log of the kept-mass deficit (with   *)
+(*   kept mass [uab_Z_aud], measured against the full kernel).                *)
 (* ============================================================ *)
 
-(* KL(dist‖dist) == 0（自 KL 归零） *)
+(* The self divergence [KL(dist||dist) == 0] (the self KL vanishes). *)
 Lemma uab_kl_self_zero : forall prefix : list Token,
   real_eq (real_list_sum Token
              (uab_kl_q_minp prefix (uab_minp_kernel prefix) (uab_minp_keep_pos prefix)) vocab)
@@ -1004,7 +1032,8 @@ Proof.
               (uab_kl_q_minp prefix (uab_minp_kernel prefix) (uab_minp_keep_pos prefix))
               (fun _ : Token => real_zero) vocab).
     intro w. unfold uab_kl_q_minp.
-    (* 全部展开暴露 match，再统一 case 分析（避免 delta 隐藏的 o 阻断抽象） *)
+    (* Unfold everything to expose the match, then branch uniformly: this
+       keeps the delta-hidden sum constructor from blocking the abstraction. *)
     unfold uab_minp_kernel, real_minp_markov_kernel, uab_minp_keep_pos.
     destruct (real_minp_keep_dec prefix w) as [Hk | Hd].
     + apply (real_eq_trans _
@@ -1059,9 +1088,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 件 4（eps 最优性）：KL_list(q ‖ minp) ≤ KL_list(q ‖ full) + eps *)
-(*   由件 2 分解 + 尾项 = −log uab_Z_aud ≥ 0（件 5）+ eps 余量；        *)
-(*   方向纪律：仅截断侧度量，不主张 KL(full‖minp)。               *)
+(* Piece 4 (eps-optimality): KL_list(q||minp) <= KL_list(q||full) + eps.      *)
+(*   From the piece 2 decomposition, the tail term -log uab_Z_aud >= 0 (piece *)
+(* 5), and the eps slack.  Direction discipline: only truncated-side          *)
+(* divergences are measured; KL(full||minp) is not claimed.                   *)
 (* ============================================================ *)
 
 Lemma uab_le_plus_nonneg_r : forall a c : Real,
@@ -1125,4 +1155,16 @@ Proof.
            H2 H1).
 Qed.
 
-End UpAuditBridge.
+End AuditBridge.
+
+(* ---- Self-check section: explicit in-file Print Assumptions declarations ---- *)
+Print Assumptions real_minp_kernel_is_projection.
+Print Assumptions real_Z_aud_is_kept_mass.
+Print Assumptions real_proj_normalized_list.
+Print Assumptions uab_log_minp_minus_full.
+Print Assumptions real_kl_sum_split_list.
+Print Assumptions real_minp_kl_cost.
+Print Assumptions real_minp_projection_eps.
+Print Assumptions real_Z_aud_le_one.
+Print Assumptions real_log_Z_aud_le_zero.
+Print Assumptions real_opp_log_Z_aud_nonneg.

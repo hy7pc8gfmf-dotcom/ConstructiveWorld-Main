@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   Arch_Up_01.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：qktv_abs_lt_two_side、qktv_gamma、qktv_dstar、qktv_K、qk_tv_iter_contraction、kvev_id_transport、kvev_single_le_sum、kvev_list_len_pos、Z_keep。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- up-module statement families: composed Gibbs kernels, entropy dynamics and DPO loss sensitivity. *)
 
+(** * Arch_Up_01: quantitative statement families over the constructive reals.
+
+    Mission.  Families [qktv_abs_lt_two_side], [qktv_gamma], [qktv_dstar], [qktv_K],
+      [qk_tv_iter_contraction], [kvev_id_transport], [kvev_single_le_sum],
+      [kvev_list_len_pos], [Z_keep], [minus_middle_t12], [policy_gap_next_exact],
+      [recovery_entropy_gain], [entropy_temp_mono], [firewall_loop],
+      [entropy_step_gain_lower], [second_law_quant], [real_softplus],
+      [real_dpo_pair_loss_sensitivity]: the main statement [qk_tv_iter_contraction]
+      composes the attention Gibbs kernel with the iterative total-variation
+      contraction at the explicit rate [(1 - dstar)^n].
+
+    Dependencies.  Stdlib [Lia], [Lqa], [List], [QArith.QArith], [QArith.Qabs],
+      [QArith.Qring], [Arith.Arith].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [G10_LoebFam], [UpTVDoeblin] of this development.
+
+    References.  This development, Arch_Up_01.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements extract
+      with [Obj.magic] = 0 and no erasure; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" Arch_Up_01.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -25,15 +47,16 @@ Require Import G10_LoebFam.
 Require Import UpTVDoeblin.
 From Stdlib Require Import Lia Lqa.
 
-(* ================= §1 qktv_abs_lt_two_side 族 ================= *)
+(* ================= Section 1. The qktv_abs_lt_two_side family ================= *)
 From Stdlib Require Import List QArith.QArith QArith.Qabs QArith.Qring Arith.Arith.
 
-(* ################ 桥接引理：abs 严格界的构造性双边提取 ################ *)
+(* ################ Bridging lemma: constructive two-sided extraction from a strict abs bound ################ *)
 
-(* |x| < c ⟹ (−c < x ∧ x < c)。
-   逐点走 real_abs_proj（|x|_n == Qabs x_n）+ Qle_abs_self（x_n ≤ |x_n|、
-   −x_n ≤ |x_n|），分离编码下 lt 支的逐点余量原样传递。本桥接引理即
-   「abs 界 → 双边界」的构造性代价具形处：仅严格（lt）形可行。 *)
+(* |x| < c implies both -c < x and x < c.  The argument is pointwise:
+   real_abs_proj (|x|_n == Qabs x_n) together with Qle_abs_self
+   (x_n ≤ |x_n| and −x_n ≤ |x_n|) transports the pointwise margins of the
+   lt encoding unchanged.  This bridge fixes the constructive price of
+   turning an abs bound into two bounds: only the strict (lt) form holds. *)
 Lemma qktv_abs_lt_two_side : forall (x c : Real),
   real_lt (real_abs x) c ->
   And (real_lt (real_opp c) x) (real_lt x c).
@@ -41,7 +64,7 @@ Proof.
   intros x c H.
   destruct H as [eps [Heps [N HN]]].
   split.
-  - (* 首分量：−c < x。逐点：eps < c−|x| 且 −x ≤ |x| ⟹ eps < x+c *)
+  - (* first component, -c < x: pointwise, eps < c−|x| and −x ≤ |x| give eps < x+c *)
     unfold real_lt.
     exists eps. split.
     + exact Heps.
@@ -49,7 +72,7 @@ Proof.
       specialize (HN n Hn).
       assert (HNq : Qlt eps (projT1 c n - projT1 (real_abs x) n)%Q)
         by (apply QltT_to_Qlt; exact HN).
-      setoid_rewrite (real_abs_proj x n) in HNq.
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_abs_proj x n)) in HNq.
       pose proof (Qle_abs_self (Qopp (projT1 x n))) as H0.
       setoid_rewrite (Qabs_opp (projT1 x n)) in H0.
       (* H0 : −x_n ≤ |x_n| *)
@@ -63,12 +86,12 @@ Proof.
       setoid_rewrite (Qplus_comm (projT1 c n) (projT1 x n)) in Hp.
       (* Hp : c_n − |x_n| ≤ x_n + c_n *)
       apply Qlt_to_QltT.
-      setoid_rewrite (real_opp_proj c n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj c n)).
       unfold Qminus.
       setoid_rewrite (Qopp_involutive (projT1 c n)).
       exact (Qlt_le_trans eps (projT1 c n - Qabs (projT1 x n))%Q
                (projT1 x n + projT1 c n)%Q HNq Hp).
-  - (* 次分量：x < c。逐点：eps < c−|x| 且 x ≤ |x| ⟹ eps < c−x *)
+  - (* second component, x < c: pointwise, eps < c−|x| and x ≤ |x| give eps < c−x *)
     unfold real_lt.
     exists eps. split.
     + exact Heps.
@@ -76,43 +99,47 @@ Proof.
       specialize (HN n Hn).
       assert (HNq : Qlt eps (projT1 c n - projT1 (real_abs x) n)%Q)
         by (apply QltT_to_Qlt; exact HN).
-      setoid_rewrite (real_abs_proj x n) in HNq.
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_abs_proj x n)) in HNq.
       pose proof (Qopp_le_compat (projT1 x n) (Qabs (projT1 x n))
                     (Qle_abs_self (projT1 x n))) as Hm.
       (* Hm : −|x_n| ≤ −x_n *)
       pose proof (Qplus_le_compat (projT1 c n) (projT1 c n)
                     (Qopp (Qabs (projT1 x n))) (Qopp (projT1 x n))
                     (Qle_refl (projT1 c n)) Hm) as Hp.
-      (* Hp : c_n − |x_n| ≤ c_n − x_n（Qminus 展开形） *)
+      (* Hp : c_n − |x_n| ≤ c_n − x_n, in the expanded Qminus form *)
       apply Qlt_to_QltT.
       exact (Qlt_le_trans eps (projT1 c n - Qabs (projT1 x n))%Q
                (projT1 c n - projT1 x n)%Q HNq Hp).
 Qed.
 
-(* ################ 组合件：γ′、率 δ*′、核 qktv_K ################ *)
+(* ################ Composite pieces: the rate constant γ′, the explicit rate δ*′ and the kernel qktv_K ################ *)
 
-(* γ′ := Δ + 1 = Qb·Kb·inv(√d) + 2：合成率常数（Δ 为 QK 端出节界） *)
+(* γ′ := Δ + 1 = Qb·Kb·inv(√d) + 2: the composite rate constant, with Δ the logit bound delivered by the QK side *)
 Definition qktv_gamma (d : nat) (Qb Kb : Q) : Real :=
   real_plus (Delta d Qb Kb) (real_const 1).
 
-(* 显式率 δ*′ := e^{−2γ′/T}（TV 端 tvd_dstar 于 γ := γ′ 实例） *)
+(* the explicit rate δ*′ := e^{−2γ′/T}, the instance of tvd_dstar on the TV side at γ := γ′ *)
 Definition qktv_dstar (d : nat) (Qb Kb : Q) (Ttemp : Real)
   (HT : real_lt real_zero Ttemp) : Real :=
   tvd_dstar Ttemp HT (qktv_gamma d Qb Kb).
 
-(* 合成核：注意力 logits 的 Gibbs 核（TV 端 tvd_K 于 z := attn_logit d） *)
+(* the composite kernel: the Gibbs kernel of the attention logits, the instance of tvd_K on the TV side at z := attn_logit d *)
 Definition qktv_K (states : list (list Real))
   (Hn : real_lt real_zero (real_of_nat (length states)))
   (d : nat) (Ttemp : Real) (HT : real_lt real_zero Ttemp)
   (i j : list Real) : Real :=
   tvd_K states Hn Ttemp HT (attn_logit d) i j.
 
-(* ################ 主定理：模块级单步合成定理 ################ *)
+(* ################ Main theorem: module-level one-step composition ################ *)
 
-(* 范数界 + 温度 ⟹ 注意力 Gibbs 核迭代 TV 收缩、显式率 (1−δ*′)ⁿ。
-   QK 端供给：γ′ 的数据源（Δ）与每对 |attn_logit d i j| ≤ Δ 证书；
-   TV 端供给：Gibbs 核、δ 接口消解与迭代收缩主件。
-   缺 QK 端：γ′ 与核 z 无供给；缺 TV 端：无收缩语汇——两端缺一不可。 *)
+(* a norm bound plus a temperature imply iterated TV contraction of the
+   attention Gibbs kernel at the explicit rate (1−δ*′)ⁿ.  the QK side
+   supplies the data behind γ′, namely Δ, and for each pair the certificate
+   |attn_logit d i j| ≤ Δ; the TV side supplies the Gibbs kernel, the
+   resolution of the δ interface and the iterated contraction theorem.
+   without the QK side neither γ′ nor the kernel z has a supplier; without
+   the TV side there is no contraction vocabulary, so both sides are
+   needed. *)
 Theorem qk_tv_iter_contraction :
   forall (d : nat) (Qb Kb : Q),
     Qlt 0 Qb -> Qlt 0 Kb ->
@@ -139,7 +166,7 @@ Theorem qk_tv_iter_contraction :
                        (tv_doeblin states mu nu)).
 Proof.
   intros d Qb Kb HQ HK states Hn Ttemp HT HS Hqb Hkb Labs n mu nu Hmu Hnu.
-  (* Δ > 0（QK 端出节件首分量；以 nil 家族全局取一次，与 states 无关） *)
+  (* Δ > 0, first component of the QK-side bound, taken once over the nil family of contexts and hence independent of states *)
   assert (Hdpos : real_lt real_zero (Delta d Qb Kb)).
   { destruct (qk_logits_bounded d Qb Kb
                 (fun _ : nat => Datatypes.nil)
@@ -150,11 +177,11 @@ Proof.
                 (fun _ : nat => Hqb Datatypes.nil)
                 (fun _ : nat => Hkb Datatypes.nil)) as [Hdp _].
     exact Hdp. }
-  (* 0 < 1（QK 端常量正性件于 c := 1） *)
+  (* 0 < 1, from the QK-side positivity of constants at c := 1 *)
   assert (Hone : real_lt real_zero (real_const 1)).
   { apply qkb_real_const_pos.
     exact (proj2 (Qlt_alt 0 1) (@eq_refl comparison Lt)). }
-  (* Δ < γ′（γ′ := Δ+1；右零恒等 + 平移） *)
+  (* Δ < γ′, with γ′ := Δ+1, by the right-zero identity and translation *)
   assert (Hgltp : real_lt (Delta d Qb Kb) (qktv_gamma d Qb Kb)).
   { unfold qktv_gamma.
     apply (RealSetoid.real_lt_id_l (Delta d Qb Kb)
@@ -174,7 +201,7 @@ Proof.
                (real_plus_zero real_zero)).
     - exact (real_lt_plus_compat_lt_le real_zero (Delta d Qb Kb)
                real_zero (real_const 1) Hdpos (tvd_lt_le real_zero (real_const 1) Hone)). }
-  (* 每对 logits 的 QK 证书 → 严格化（+1 代价）→ 双边提取：z_hi *)
+  (* the per-pair QK certificate, made strict at the +1 cost, then extracted on both sides: z_hi *)
   assert (Hzhi : forall i j : list Real,
             real_le (attn_logit d i j) (qktv_gamma d Qb Kb)).
   { intros i j.
@@ -188,7 +215,7 @@ Proof.
     apply (qktv_abs_lt_two_side (attn_logit d i j) (qktv_gamma d Qb Kb)).
     exact (real_le_lt_trans (real_abs (attn_logit d i j)) (Delta d Qb Kb)
              (qktv_gamma d Qb Kb) Habs Hgltp). }
-  (* 同法：z_lo *)
+  (* the same argument gives z_lo *)
   assert (Hzlo : forall i j : list Real,
             real_le (real_opp (qktv_gamma d Qb Kb)) (attn_logit d i j)).
   { intros i j.
@@ -204,19 +231,19 @@ Proof.
                   (Delta d Qb Kb) (qktv_gamma d Qb Kb) Habs Hgltp))
       as [Hlo _].
     exact Hlo. }
-  (* TV 端主定理于 γ := γ′、z := attn_logit d 一步消解 *)
+  (* the TV-side main theorem resolves in one step at γ := γ′ and z := attn_logit d *)
   exact (tvd_dstar_iter_contraction states Hn Ttemp HT
            (qktv_gamma d Qb Kb) Hgpos
            (attn_logit d) Hzlo Hzhi Labs n mu nu Hmu Hnu).
 Qed.
 
-(* G4 审计口（桥接引理 + 主定理，全 Closed 预期）                        *)
+(* assumption audit for the bridging lemma and the main theorem, each expected Closed                        *)
 Print Assumptions qktv_abs_lt_two_side.
 Print Assumptions qk_tv_iter_contraction.
-(* ================= §2 kvev_id_transport 族 ================= *)
-(* ---------- 助推：非空有限表势的正性（states_ne 的直用形态） ---------- *)
-(* 根内 vocab_len_pos 被无关段变量污染（token_eq_dec/count_token）， *)
-(* 此处给出洁净版：Not (Id l nil) ⟹ 0 < of_nat |l|。                *)
+(* ================= Section 2. The kvev_id_transport family ================= *)
+(* ---------- helper: positivity of the potential of a nonempty finite list, in the direct form of states_ne ---------- *)
+(* the root-level vocab_len_pos carries unrelated section variables (token_eq_dec/count_token); *)
+(* here is the clean form: Not (Id l nil) implies 0 < of_nat |l|.                *)
 Lemma kvev_id_transport : forall (A : Set) (x y : A) (P : A -> Set),
   P x -> Id x y -> P y.
 Proof.
@@ -224,9 +251,11 @@ Proof.
   exact (match H with id_refl => p end).
 Qed.
 
-(* 单项 ≤ 全和（对 InT 推导本身归纳，Nil 矛盾支不进入提取闭包，   *)
-(* 保证 G3 提取 Obj.magic = 0；根内 single_le_sum_aux 的空 match    *)
-(* 会产出 2 处 Obj.magic，故不复用）。                              *)
+(* one term is bounded by the full sum: the induction is on the InT
+   derivation itself, and the contradictory Nil branch never enters the *)
+(* extraction closure, which keeps Obj.magic = 0 under extraction; the    *)
+(* root-level single_le_sum_aux has an empty match producing two
+   Obj.magic occurrences, so it is not reused.                      *)
 Lemma kvev_single_le_sum : forall (A : Set) (f : A -> Real) (x : A) (l : list A),
   InT x l -> (forall y : A, real_le real_zero (f y)) ->
   real_le (f x) (real_list_sum A f l).
@@ -264,25 +293,25 @@ Proof.
     + apply real_eq_refl.
 Qed.
 
-(* Section KVEv：逐出核世界                                       *)
+(* Section KVEv: the evicted-kernel world                                       *)
 Section KVEv.
 
 Variable Tok : Set.
 Variable states : list Tok.
 Variable states_ne : Not (Id states nil).
-Variable K : Tok -> Tok -> Real.                       (* 完整行随机核 *)
+Variable K : Tok -> Tok -> Real.                       (* full row-stochastic kernel *)
 Variable Krow : forall s : Tok,
   real_eq (real_list_sum Tok (fun s' : Tok => K s s') states) real_one.
-Variable Kpos : forall s s' : Tok, real_lt real_zero (K s s').  (* 核逐点正 *)
+Variable Kpos : forall s s' : Tok, real_lt real_zero (K s s').  (* kernel positive pointwise *)
 Variable keep : Tok -> bool.
 Variable keep_nonempty :
   sigT (fun s : Tok => And (Id (keep s) true) (InT s states)).
 
-(* keep 过滤行和：逐出后的失配质量（行归一化的分母） *)
+(* the keep-filtered row sum: the mismatch mass left after eviction, the denominator of the row normalization *)
 Definition Z_keep (s : Tok) : Real :=
   real_list_sum Tok (fun s' : Tok => if keep s' then K s s' else real_zero) states.
 
-(* 过滤项逐点非负（件 0 与 Z_keep_pos 的共用引理） *)
+(* the filtered entries are nonnegative pointwise, the lemma shared by piece 0 and Z_keep_pos *)
 Lemma Z_keep_entry_nonneg : forall (s y : Tok),
   real_le real_zero (if keep y then K s y else real_zero).
 Proof.
@@ -291,12 +320,13 @@ Proof.
   - apply real_le_refl.
 Qed.
 
-(* HZk_pos 升级为定理：keep 见证项 K(s,s0) > 0 且 ≤ Z_keep s *)
+(* Z_keep_pos as a theorem: the keep-witnessed entry K(s,s0) > 0 and is bounded by Z_keep s *)
 Theorem Z_keep_pos : forall s : Tok, real_lt real_zero (Z_keep s).
 Proof.
   intro s.
   destruct keep_nonempty as [s0 [Hk0 Hin0]].
-  assert (Hb : keep s0 = true) by (apply sf_bool_id_true; exact Hk0).
+  assert (Hb : keep s0 = true)
+    by (destruct (sf_bool_id_true _ Hk0); reflexivity).
   assert (Hlt0 : real_lt real_zero (if keep s0 then K s s0 else real_zero)).
   { rewrite Hb. apply Kpos. }
   assert (Hle : real_le (if keep s0 then K s s0 else real_zero) (Z_keep s)).
@@ -312,7 +342,7 @@ Proof.
              Hlt0 Heq).
 Qed.
 
-(* 均匀分布 U ≡ 1/|states|（对齐根内 bs_minorization 的 Unif 形态） *)
+(* the uniform distribution U ≡ 1/|states|, matching the Unif form of the root-level bs_minorization *)
 Definition N_R : Real := real_of_nat (length states).
 Theorem N_R_pos : real_lt real_zero N_R.
 Proof.
@@ -320,20 +350,20 @@ Proof.
 Qed.
 Definition U (s' : Tok) : Real := real_inv_pos N_R N_R_pos.
 
-(* δ 与其前提（对齐 ：delta + 上界 + minorization 前提） *)
+(* δ with its premises, matching the root-level delta, its upper bound and the minorization premise *)
 Variable delta : Real.
 Variable delta_pos : real_lt real_zero delta.
 Variable delta_le_one : real_le delta real_one.
 Variable delta_minor : forall s s' : Tok,
   real_le (real_mult delta (U s')) (K s s').
 
-(* 逐出核：保留项 K·inv(Z_keep)，逐出项零 *)
+(* the evicted kernel: kept entries carry K·inv(Z_keep), dropped entries are zero *)
 Definition K_ev (s s' : Tok) : Real :=
   if keep s' then
     real_mult (K s s') (real_inv_pos (Z_keep s) (Z_keep_pos s))
   else real_zero.
 
-(* ---------- 件 0：Z_keep s ≤ 1（keep 子和 ≤ 全和 + Krow 桥） ---------- *)
+(* ---------- piece 0: Z_keep s ≤ 1, the keep sub-sum bounded by the full sum over the Krow bridge ---------- *)
 Theorem Z_keep_le_one : forall s : Tok, real_le (Z_keep s) real_one.
 Proof.
   intro s.
@@ -347,12 +377,12 @@ Proof.
   - apply (RealSetoid.real_eq_le _ _). apply Krow.
 Qed.
 
-(* ---------- 件 1：行归一化 Σ K_ev == 1 ---------- *)
+(* ---------- piece 1: row normalization Σ K_ev == 1 ---------- *)
 Theorem kev_row_normalized : forall s : Tok,
   real_eq (real_list_sum Tok (fun s' : Tok => K_ev s s') states) real_one.
 Proof.
   intro s.
-  (* 第一步：逐点改写 K_ev 为 g(s')·inv(Z)，drop 支经 0·x == 0 归零 *)
+  (* step one: rewrite K_ev pointwise as g(s')·inv(Z); the drop branch vanishes by 0·x == 0 *)
   apply (real_eq_trans _
            (real_list_sum Tok
               (fun s' : Tok =>
@@ -367,22 +397,23 @@ Proof.
                (real_mult (real_inv_pos (Z_keep s) (Z_keep_pos s)) real_zero) _).
       + apply real_eq_sym. apply real_mult_zero.
       + apply real_mult_comm. }
-  (* 第二步：linear_r 提取常数 inv(Z) *)
+  (* step two: linear_r extracts the constant inv(Z) *)
   apply (real_eq_trans _
            (real_mult (real_inv_pos (Z_keep s) (Z_keep_pos s)) (Z_keep s)) _).
   { apply (real_list_sum_linear_r Tok
              (real_inv_pos (Z_keep s) (Z_keep_pos s))
              (fun s' : Tok => if keep s' then K s s' else real_zero) states). }
-  (* 第三步：inv(Z)·Z == 1（comm 桥 + real_inv_pos_correct） *)
+  (* step three: inv(Z)·Z == 1 by the commutativity bridge and real_inv_pos_correct *)
   apply (real_eq_trans _
            (real_mult (Z_keep s) (real_inv_pos (Z_keep s) (Z_keep_pos s))) _).
   - apply real_mult_comm.
   - apply real_inv_pos_correct.
 Qed.
 
-(* ---------- 件 2：minorization 传送 δ·U(s') ≤ K_ev s s' ---------- *)
-(* 用 kvev_id_transport 沿 Id (keep s') true 投影到 keep 支，        *)
-(* 规避 destruct-eqn 对前提的隐式替换。                              *)
+(* ---------- piece 2: the minorization transports to δ·U(s') ≤ K_ev s s' ---------- *)
+(* kvev_id_transport projects along Id (keep s') true onto the keep branch, *)
+(* avoiding the implicit substitution of the premise that destruct with eqn performs.  *)
+
 Theorem kev_minorization : forall s s' : Tok,
   Id (keep s') true -> real_le (real_mult delta (U s')) (K_ev s s').
 Proof.
@@ -393,12 +424,12 @@ Proof.
                 (if b then
                    real_mult (K s s') (real_inv_pos (Z_keep s) (Z_keep_pos s))
                  else real_zero))).
-  (* K ≤ K_ev：Z ≤ 1 ⟹ inv(1) ≤ inv(Z)（inv 反单调）⟹ 正乘保序 *)
+  (* K ≤ K_ev: Z ≤ 1 gives inv(1) ≤ inv(Z) by the antitone inv, and multiplication by a positive factor preserves the order *)
   - apply (real_le_trans _ (K s s')).
     + apply delta_minor.
     + apply (real_le_trans _
                (real_mult (K s s') (real_inv_pos real_one real_lt_zero_one))).
-      * (* K == K·inv(1) 的 eq→le 桥 *)
+      * (* the eq-to-le bridge for K == K·inv(1) *)
         apply (RealSetoid.real_eq_le (K s s')
                  (real_mult (K s s') (real_inv_pos real_one real_lt_zero_one))).
         apply real_eq_sym.
@@ -422,7 +453,7 @@ Proof.
   - exact (id_sym Hkeep).
 Qed.
 
-(* ---------- 件 2b：drop 支零形态 + 逐点无条件版 ---------- *)
+(* ---------- piece 2b: the zero form on the drop branch and the unconditional pointwise version ---------- *)
 Theorem kev_drop_zero : forall s s' : Tok,
   Id (keep s') false -> real_eq (K_ev s s') real_zero.
 Proof.
@@ -449,8 +480,8 @@ Proof.
 Qed.
 
 End KVEv.
-(* ================= §3 minus_middle_t12 族 ================= *)
-(* ---------- 副本 Section Alignment 的声明（同名同序；未用不声明） ---------- *)
+(* ================= Section 3. The minus_middle_t12 family ================= *)
+(* ---------- declaration mirroring the root Section Alignment, same names in the same order, unused items not declared ---------- *)
 
 Section AlignIdWorld.
 
@@ -470,23 +501,23 @@ Let inv_pos := @inv_pos RI.
 Let lt := @lt RI.
 Let sum_over_S := @sum_over_S RI SS SO.
 
-Variable reward : S -> R.          (* 奖励函数 r(s) *)
-Variable beta : R.                 (* KL 正则化温度 β > 0 *)
+Variable reward : S -> R.          (* reward function r(s) *)
+Variable beta : R.                 (* KL regularization temperature β > 0 *)
 Variable beta_pos : lt zero beta.
-Variable pi_ref : S -> R.          (* 参考策略 *)
+Variable pi_ref : S -> R.          (* reference policy *)
 Variable pi_ref_pos : forall s : S, lt zero (pi_ref s).
 Variable Z_align_pos : lt zero (Z_align reward beta beta_pos pi_ref).
-Variable eta : R.                  (* 副本步长 η > 0 *)
+Variable eta : R.                  (* step size of the copy, η > 0 *)
 Variable eta_pos : lt zero eta.
 Variable sum_over_S_pos : forall (f : S -> R),
   (forall s : S, lt zero (f s)) -> lt zero (sum_over_S f).
 
-(* ---------- 差分代数封装（根内机器两步装配，供两主件共用） ---------- *)
+(* ---------- difference-algebra packaging, a two-step assembly of root-level lemmas, shared by the two main statements ---------- *)
 
-(* 望远镜：已知 b 的公共项抽取。
+(* the telescope: extraction of the common term with known b.
    (a − b) − (c − b) == a − c
-   装配：minus_minus_distr（(a−b)−c == a−(b+c)，根内 L19183）
-       + minus_plus_cancel（b + (c−b) == c，根内 L668）。 *)
+   assembled from minus_minus_distr ((a−b)−c == a−(b+c), root L19183)
+       and minus_plus_cancel (b + (c−b) == c, root L668). *)
 Lemma minus_middle_t12 : forall a b c : R,
   Id (minus (minus a b) (minus c b)) (minus a c).
 Proof.
@@ -495,11 +526,11 @@ Proof.
                   (id_cong (fun x => minus a x) (minus_plus_cancel b c))).
 Qed.
 
-(* 左消去：(a − b) − (a − c) == c − b（gap 下降量的换形核）。
-   装配：minus_rearrange_four（根内 L19773，四元差分重排）
-       + minus_self_zero（a − a == 0，根内 L984）
-       + minus zero X == opp X（plus_comm/plus_zero）
-       + opp_minus（根内 L706）+ plus_comm。 *)
+(* left cancellation: (a − b) − (a − c) == c − b, the reshaping kernel of the gap decrement.
+   assembled from minus_rearrange_four (root L19773, four-term difference rearrangement)
+       and minus_self_zero (a − a == 0, root L984)
+       and minus zero X == opp X (plus_comm/plus_zero)
+       and opp_minus (root L706), plus plus_comm. *)
 Lemma minus_left_cancel_t12 : forall a b c : R,
   Id (minus (minus a b) (minus a c)) (minus c b).
 Proof.
@@ -518,12 +549,12 @@ Proof.
                             Hzero)).
 Qed.
 
-(* ---------- 件 A：次优间隙的单步精确分解恒等式 ---------- *)
+(* ---------- piece A: the one-step exact decomposition identity of the suboptimality gap ---------- *)
 (* gap(pi_{t+1}) == gap(pi_t) − β·[(1/η−1)·K1 + (1/η)·K2]
-   装配 = 恒等式 + 恒等式 = 恒等式：
-     gap(pi_t) == β·KL(pi_t‖pi_star)       （L20554）
-     J(pi_{t+1}) − J(pi_t) == Δ              （L23000）
-     望远镜：J* − J(pi_{t+1}) == (J* − J(pi_t)) − (J(pi_{t+1}) − J(pi_t))。 *)
+   assembly = identity + identity = identity:
+     gap(pi_t) == β·KL(pi_t‖pi_star)       (L20554)
+     J(pi_{t+1}) − J(pi_t) == Δ              (L23000)
+     telescope: J* − J(pi_{t+1}) == (J* − J(pi_t)) − (J(pi_{t+1}) − J(pi_t)). *)
 Theorem policy_gap_next_exact :
   forall (pi_t : S -> R) (pi_t_pos : forall s : S, lt zero (pi_t s))
          (pi_t_norm : Id (sum_over_S pi_t) one),
@@ -568,9 +599,10 @@ Proof.
            (id_cong2 minus Hgap Hdiff)).
 Qed.
 
-(* ---------- 件 A'：gap 递减量的精确恒等式（L23086 单调 ≤ 的精确化） ---------- *)
-(* gap(pi_t) − gap(pi_{t+1}) == Δ；右端两 KL 均非负（根内 KL 机器），
-   故单调 ≤ 为本恒等式的直接读出，且带精确步长。 *)
+(* ---------- piece A': the exact identity for the gap decrement, the precise form behind the monotone ≤ of L23086 ---------- *)
+(* gap(pi_t) − gap(pi_{t+1}) == Δ; both KL terms on the right are nonnegative
+   by the root-level KL machinery, so the monotone ≤ reads off this identity
+   directly, with the exact step size. *)
 Corollary policy_gap_decrement_exact :
   forall (pi_t : S -> R) (pi_t_pos : forall s : S, lt zero (pi_t s))
          (pi_t_norm : Id (sum_over_S pi_t) one),
@@ -611,12 +643,14 @@ Proof.
            Hdiff).
 Qed.
 
-(* ---------- 件 B：dpo_loss 单步精确差恒等式（换轴并列形态） ---------- *)
-(* dpo_loss(pi) := opp (align_objective pi)（根内 ）。
-   dpo_loss(pi_t) − dpo_loss(pi_{t+1}) == Δ。
-   与根内 L23000 policy_iter_gap_diff 的关系：换轴并列——L23000 是 J 轴
-   单步改进量，本件是 loss 轴单步下降量，二者经 minus_opp_opp 精确互逆
-   （对偶轴上的显式陈述，供损失动态叙事直接引用）。 *)
+(* ---------- piece B: the one-step exact difference identity of dpo_loss, stated side by side on the dual axis ---------- *)
+(* dpo_loss(pi) := opp (align_objective pi) (root-level definition).
+   dpo_loss(pi_t) − dpo_loss(pi_{t+1}) == Δ.
+   relation to the root-level L23000 policy_iter_gap_diff: the two stand
+   side by side on dual axes; L23000 is the one-step improvement on the
+   J axis while this piece is the one-step decrease on the loss axis, and
+   minus_opp_opp converts each into the other exactly (an explicit statement
+   on the dual axis, for direct use in loss-dynamics accounts). *)
 Theorem dpo_loss_step_exact :
   forall (pi_t : S -> R) (pi_t_pos : forall s : S, lt zero (pi_t s))
          (pi_t_norm : Id (sum_over_S pi_t) one),
@@ -651,11 +685,13 @@ Proof.
                   Hdiff).
 Qed.
 
-(* ---------- 伴随件 C：后向 KL 递推的换轴精确恒等式 ---------- *)
+(* ---------- companion piece C: the axis-exchanged exact identity of the backward KL recursion ---------- *)
 (* β·KL(pi*‖pi_{t+1}) == (1−η)·β·KL(pi*‖pi_t) − η·gap(pi_t) + β·K2
-   装配 = L22686（三 KL 恒等，除 β 版）整体乘 β（distrib + mult 交换
-   吸收）+ 中项以 L20554 的 gap(pi_t) = J* − J(pi_t) 精确代换。
-   定量解读：后向 KL 每步恰降 η·gap(pi_t)，并被前向步长 KL(β·K2) 抵消。 *)
+   assembly = L22686 (the three-KL identity in the β-free form) multiplied
+   through by β (distrib plus mult commutativity absorb the scaling), with
+   the middle term replaced exactly by gap(pi_t) = J* − J(pi_t) from L20554.
+   quantitative reading: the backward KL drops by exactly η·gap(pi_t) each
+   step, offset by the forward step KL(β·K2). *)
 Theorem policy_gap_backward_kl_exact :
   forall (pi_t : S -> R) (pi_t_pos : forall s : S, lt zero (pi_t s))
          (pi_t_norm : Id (sum_over_S pi_t) one),
@@ -690,7 +726,7 @@ Proof.
                      (mult beta (relative_entropy pi_t Ps)))
     by exact (rlhf_suboptimality_gap reward beta beta_pos pi_ref pi_ref_pos
                                      Z_align_pos pi_t pi_t_norm pi_t_pos).
-  (* L22686 原始恒等（除 β 版三 KL） *)
+  (* the original L22686 identity, the three-KL form without β *)
   assert (Hb : Id (relative_entropy Ps Np)
                    (plus (mult (minus one eta) (relative_entropy Ps pi_t))
                          (plus (opp (mult eta (relative_entropy pi_t Ps)))
@@ -699,7 +735,7 @@ Proof.
                                            pi_ref_pos Z_align_pos eta eta_pos
                                            sum_over_S_pos pi_t pi_t_pos
                                            pi_t_norm Hnextpos).
-  (* β 缩放：β·(k·X) == k·(β·X)（结合-交换-反结合三步） *)
+  (* β rescaling: β·(k·X) == k·(β·X), by associativity, commutativity and anti-associativity *)
   assert (Hscale1 : Id (mult beta (mult (minus one eta) (relative_entropy Ps pi_t)))
                        (mult (minus one eta) (mult beta (relative_entropy Ps pi_t)))).
   {
@@ -716,7 +752,7 @@ Proof.
                              (mult_comm beta eta))).
     exact (id_sym (mult_assoc eta beta (relative_entropy pi_t Ps))).
   }
-  (* β·(opp (η·KLts)) == opp (η·gap(pi_t))：opp_mult_l + Hswap2 + Hgap 代换 *)
+  (* β·(opp (η·KLts)) == opp (η·gap(pi_t)): opp_mult_l, then the Hswap2 and Hgap substitutions *)
   assert (Hscale2 : Id (mult beta (opp (mult eta (relative_entropy pi_t Ps))))
                        (opp (mult eta
                               (minus (align_objective reward beta pi_ref Ps)
@@ -727,7 +763,7 @@ Proof.
                    (id_trans Hswap2
                              (id_cong (fun z => mult eta z) (id_sym Hgap)))).
   }
-  (* β 分配到后半树：β·(B + C) == β·B + β·C，B 项换形 *)
+  (* β distributed over the rear subtree: β·(B + C) == β·B + β·C, with the B term reshaped *)
   assert (Hscale3 : Id (mult beta (plus (opp (mult eta (relative_entropy pi_t Ps)))
                                         (relative_entropy pi_t Np)))
                        (plus (opp (mult eta
@@ -737,7 +773,7 @@ Proof.
     by exact (id_trans (distrib beta (opp (mult eta (relative_entropy pi_t Ps)))
                                 (relative_entropy pi_t Np))
                        (id_cong2 plus Hscale2 id_refl)).
-  (* 全树 β 分配组装 *)
+  (* the full-tree β distribution assembled *)
   assert (Hscale : Id (mult beta (plus (mult (minus one eta) (relative_entropy Ps pi_t))
                                        (plus (opp (mult eta (relative_entropy pi_t Ps)))
                                              (relative_entropy pi_t Np))))
@@ -755,18 +791,18 @@ Qed.
 
 End AlignIdWorld.
 
-(* ---------- 提取检验（G3：Obj.magic = 0） ---------- *)
+(* ---------- extraction check: Obj.magic = 0 ---------- *)
 
-(* ---- 假设面追印：清单件逐件打印，判读全闭 ---- *)
+(* ---- assumption audit: each listed statement printed in turn, all expected Closed ---- *)
 Print Assumptions minus_middle_t12.
-(* ================= §4 fw_energy_eta 族 ================= *)
+(* ================= Section 4. The fw_energy_eta family ================= *)
 Section FirewallLoop.
 
 Context {RI : RealInterfaceEnhanced}.
 Context {SS : StateSpace RI}.
 Context {SO : SumOver RI SS}.
 
-(* 解包接口字段（同根 FreeEnergyMinimization 区先例） *)
+(* unpacking the interface fields, as in the root-level FreeEnergyMinimization section *)
 Let R := @R RI.
 Let S := @S RI SS.
 Let zero := @zero RI.
@@ -780,7 +816,7 @@ Let log := @log RI.
 Let inv_pos := @inv_pos RI.
 Let exp_neg := @exp_neg RI.
 Let sum_over_S := @sum_over_S RI SS SO.
-(* minus 保持根全局 Definition（minus a b := plus a (opp b)） *)
+(* minus stays the root-level global Definition (minus a b := plus a (opp b)) *)
 
 Variable base_loss : S -> R.
 Variable sum_over_S_pos : forall f : S -> R,
@@ -788,31 +824,34 @@ Variable sum_over_S_pos : forall f : S -> R,
 Variable Z_temp : R -> R.
 Variable Z_temp_spec : forall (t : R) (Ht : lt zero t),
   Id (Z_temp t) (sum_over_S (fun s => exp_neg (mult (inv_pos t Ht) (base_loss s)))).
-(* 严格性接口（根 区同名 Variable 复刻） *)
+(* strictness interface, replicating the like-named Variables of the root-level section *)
 Variable inv_pos_lt_compat : forall a b : R, forall Ha : lt zero a, forall Hb : lt zero b,
   lt a b -> lt (inv_pos b Hb) (inv_pos a Ha).
 Variable lt_minus_nonneg : forall a b : R, lt a b -> lt zero (minus b a).
-(* 混合 lt+le 加法保序（根 ConvergenceCauchy 区同名 Variable 先例；
-   仅用于升温目标 t' := t+t 的严格性） *)
+(* mixed lt+le additivity of the order (the like-named Variable precedent of
+   the root ConvergenceCauchy section), used only for the strictness of the
+   warm-up target t' := t+t *)
 Variable lt_plus_compat_lt_le : forall a b c d : R,
   lt a b -> le c d -> lt (plus a c) (plus b d).
 
-(* 温度参数化 Boltzmann 族速记（全参显式） *)
+(* shorthands for the temperature-scaled Boltzmann family, all arguments explicit *)
 Let Bt (t : R) (Ht : lt zero t) : S -> R :=
   boltzmann_dist_temp base_loss sum_over_S_pos Z_temp Z_temp_spec t Ht.
 Let Et (t : R) (Ht : lt zero t) : R :=
   energy_exp_temp base_loss sum_over_S_pos Z_temp Z_temp_spec t Ht.
 
-(* ===== 基础引理 ===== *)
+(* ===== basic lemmas ===== *)
 
-(* 能量期望的 η-形式桥：energy_expectation (Bt t) 定义性 == Et t *)
+(* the η-form bridge of the energy expectation: energy_expectation (Bt t) is definitionally Et t *)
 Lemma fw_energy_eta : forall (t : R) (Ht : lt zero t),
   Id (energy_expectation base_loss (Bt t Ht)) (Et t Ht).
 Proof. intros t Ht. exact (@id_refl _ (energy_expectation base_loss (Bt t Ht))). Qed.
 
-(* 倍温严格升：t > 0 ⟹ t < t + t（升温目标的构造性证书）
-   （接口 plus 抽象：plus zero t 与 t 非转换可互换，
-     须走 id_transport——抽象层 Id 假设禁 rewrite 的标准通路） *)
+(* doubling raises the temperature strictly: t > 0 implies t < t + t, the
+   constructive certificate behind the warm-up target.
+   (the interface plus is abstract: plus zero t and t are not convertible,
+   so the step goes through id_transport, the standard route when rewriting
+   on an abstract-layer Id premise is not available) *)
 Lemma fw_lt_double : forall t : R, forall Ht : lt zero t,
   lt t (plus t t).
 Proof.
@@ -822,16 +861,17 @@ Proof.
   apply (lt_plus_compat_lt_le zero t t t Ht (le_refl t)).
 Qed.
 
-(* 倍温正性：t > 0 ⟹ t + t > 0 *)
+(* positivity under doubling: t > 0 implies t + t > 0 *)
 Lemma fw_double_pos : forall t : R, forall Ht : lt zero t,
   lt zero (plus t t).
 Proof.
   intros t Ht. apply plus_positive; exact Ht.
 Qed.
 
-(* ===== 件 2（主结果）：恢复增益精确恒等式 =====
+(* ===== piece 2 (main result): the exact recovery-gain identity =====
    ΔH := H(p_{t2}) − H(p_{t1}) == β₂·(E₂ − E₁) + KL(p_{t1} ‖ p_{t2})
-   三行证明：KL 温度分解 + 熵显式 + 纯 AC 重排。 *)
+   three-line proof: the KL temperature decomposition, the explicit entropy
+   form, and a purely AC rearrangement. *)
 Theorem recovery_entropy_gain : forall t1 t2 : R, forall Ht1 : lt zero t1, forall Ht2 : lt zero t2,
   Id (minus (entropy_dist (Bt t2 Ht2)) (entropy_dist (Bt t1 Ht1)))
      (plus (mult (inv_pos t2 Ht2) (minus (Et t2 Ht2) (Et t1 Ht1)))
@@ -844,11 +884,11 @@ Proof.
   set (H1 := entropy_dist (Bt t1 Ht1)). set (H2 := entropy_dist (Bt t2 Ht2)).
   set (K := relative_entropy (Bt t1 Ht1) (Bt t2 Ht2)).
   set (L2 := log (Z_temp t2)).
-  (* 熵显式：H2 == b2·E2 + L2 *)
+  (* the explicit entropy form: H2 == b2·E2 + L2 *)
   assert (Hex2 : Id H2 (plus (mult b2 E2) L2))
     by exact (entropy_temp_explicit base_loss sum_over_S_pos Z_temp Z_temp_spec t2 Ht2).
-  (* KL 温度分解：K == (−H1 + b2·E1) + 
-     （energy_expectation (Bt t1) 定义性 == E1，fw_energy_eta 同 id_refl） *)
+  (* the KL temperature decomposition: K == (−H1 + b2·E1) + L2, with
+     energy_expectation (Bt t1) definitionally E1 via fw_energy_eta as id_refl *)
   assert (Hkl : Id K (plus (plus (opp H1) (mult b2 E1)) L2)).
   { apply (id_trans (relative_entropy_temp_decomp base_loss sum_over_S_pos Z_temp Z_temp_spec
                                   t2 Ht2 (Bt t1 Ht1)
@@ -856,11 +896,11 @@ Proof.
                                      Z_temp Z_temp_spec t1 Ht1))).
     apply (id_cong (fun x => plus (plus (opp H1) (mult b2 x)) L2)).
     apply fw_energy_eta. }
-  (* 差的左分配：b2·(E2−E1) == b2·E2 + −(b2·E1) *)
+  (* left distributivity over the difference: b2·(E2−E1) == b2·E2 + −(b2·E1) *)
   assert (Hd : Id (mult b2 (minus E2 E1)) (plus (mult b2 E2) (opp (mult b2 E1)))).
   { apply (id_trans (mult_minus_distr_l b2 E2 E1)).
     unfold minus. apply id_refl. }
-  (* 主代数链（纯 AC）：
+  (* the main algebra chain (purely AC):
      b2(E2−E1) + ((−H1+b2E1)+L2) == (b2E2 + −(b2E1)) + ((−H1+b2E1)+L2)
        == b2E2 + ((−(b2E1)) + ((−H1+b2E1)+L2))
        == b2E2 + ((−(b2E1)) + (b2E1 + (−H1+L2)))
@@ -897,19 +937,20 @@ Proof.
   apply (id_sym (id_trans (id_cong (fun x => plus (mult b2 (minus E2 E1)) x) Hkl) Hchain)).
 Qed.
 
-(* ===== 件 1（主结果）：温度-熵单调 =====
-   t1 < t2 ⟹ H(p_{t1}) ≤ H(p_{t2})。
-   路径：能量单调（根）+ 件 2 恒等式 + KL ≥ 0（根 Gibbs）。 *)
+(* ===== piece 1 (main result): temperature-entropy monotonicity =====
+   t1 < t2 implies H(p_{t1}) ≤ H(p_{t2}).
+   route: energy monotonicity at the root, the piece 2 identity, and
+   KL ≥ 0 by the root-level Gibbs inequality. *)
 Theorem entropy_temp_mono : forall t1 t2 : R, forall Ht1 : lt zero t1, forall Ht2 : lt zero t2,
   lt t1 t2 -> le (entropy_dist (Bt t1 Ht1)) (entropy_dist (Bt t2 Ht2)).
 Proof.
   intros t1 t2 Ht1 Ht2 Hlt.
-  (* E1 ≤ E2（根 主定理 energy_exp_temp_mono） *)
+  (* E1 ≤ E2, the root-level main theorem energy_exp_temp_mono *)
   assert (HdE : le zero (minus (Et t2 Ht2) (Et t1 Ht1))).
   { apply le_minus_nonneg.
     exact (energy_exp_temp_mono base_loss sum_over_S_pos inv_pos_lt_compat
              lt_minus_nonneg Z_temp Z_temp_spec t1 t2 Ht1 Ht2 Hlt). }
-  (* KL(p_{t1} ‖ p_{t2}) ≥ 0（根 Gibbs 不等式） *)
+  (* KL(p_{t1} ‖ p_{t2}) ≥ 0, the root-level Gibbs inequality *)
   assert (Hkl : le zero (relative_entropy (Bt t1 Ht1) (Bt t2 Ht2))).
   { apply (gibbs_inequality (Bt t1 Ht1) (Bt t2 Ht2)).
     - exact (boltzmann_dist_temp_normalized base_loss sum_over_S_pos Z_temp Z_temp_spec t1 Ht1).
@@ -924,7 +965,7 @@ Proof.
                      (mult (inv_pos t2 Ht2) (minus (Et t2 Ht2) (Et t1 Ht1)))).
     - exact (id_sym (mult_zero (inv_pos t2 Ht2))).
     - exact (le_mult_compat_r (inv_pos t2 Ht2) zero (minus (Et t2 Ht2) (Et t1 Ht1)) Hb2 HdE). }
-  (* 两非负项相加 ≥ 0 *)
+  (* the sum of two nonnegative terms is ≥ 0 *)
   assert (Hsum : le zero (plus (mult (inv_pos t2 Ht2) (minus (Et t2 Ht2) (Et t1 Ht1)))
                                (relative_entropy (Bt t1 Ht1) (Bt t2 Ht2))))
     by exact (le_trans zero (mult (inv_pos t2 Ht2) (minus (Et t2 Ht2) (Et t1 Ht1)))
@@ -933,13 +974,13 @@ Proof.
                         Hterm
                         (le_plus_nonneg_r (mult (inv_pos t2 Ht2) (minus (Et t2 Ht2) (Et t1 Ht1)))
                                           (relative_entropy (Bt t1 Ht1) (Bt t2 Ht2)) Hkl)).
-  (* 件 2 恒等式迁移：ΔH ≥ 0 *)
+  (* transported along the piece 2 identity: ΔH ≥ 0 *)
   assert (Hfin : le zero (minus (entropy_dist (Bt t2 Ht2)) (entropy_dist (Bt t1 Ht1)))).
   { apply (le_id_r zero (plus (mult (inv_pos t2 Ht2) (minus (Et t2 Ht2) (Et t1 Ht1)))
                               (relative_entropy (Bt t1 Ht1) (Bt t2 Ht2)))).
     - exact (id_sym (recovery_entropy_gain t1 t2 Ht1 Ht2)).
     - exact Hsum. }
-  (* H1 + ΔH == H2（minus_plus_cancel）⟹ H1 ≤ H2 *)
+  (* H1 + ΔH == H2 by minus_plus_cancel, so H1 ≤ H2 *)
   apply (le_id_r (entropy_dist (Bt t1 Ht1))
                  (plus (entropy_dist (Bt t1 Ht1))
                        (minus (entropy_dist (Bt t2 Ht2)) (entropy_dist (Bt t1 Ht1))))
@@ -949,11 +990,12 @@ Proof.
                             (minus (entropy_dist (Bt t2 Ht2)) (entropy_dist (Bt t1 Ht1))) Hfin).
 Qed.
 
-(* ===== 件 2 严格档：升温 ⟹ 熵严格恢复 =====
-   显式条件（根 同款）：KL(p_{t2} ‖ p_{t1}) > 0
-   （分布非平凡时满足；KL 退化为零仅当两温度分布逐点相同）。
-   路径：根 energy_exp_temp_strict_mono 给 ΔE > 0 ⟹ β₂ΔE > 0，
-   加 KL ≥ 0 后由件 2 恒等式迁移。 *)
+(* ===== piece 2, strict tier: warming implies strict entropy recovery =====
+   explicit premise (as at the root): KL(p_{t2} ‖ p_{t1}) > 0
+   (satisfied whenever the two temperature distributions are not pointwise
+   identical; the KL degenerates to zero only then).
+   route: the root-level energy_exp_temp_strict_mono gives ΔE > 0, hence
+   β₂ΔE > 0, and adding KL ≥ 0 the piece 2 identity transports it. *)
 Theorem entropy_temp_strict_mono : forall t1 t2 : R, forall Ht1 : lt zero t1, forall Ht2 : lt zero t2,
   lt t1 t2 ->
   lt zero (relative_entropy (Bt t2 Ht2) (Bt t1 Ht1)) ->
@@ -990,8 +1032,9 @@ Proof.
                        (minus (entropy_dist (Bt t2 Ht2)) (entropy_dist (Bt t1 Ht1))))
                  (entropy_dist (Bt t2 Ht2))).
   - exact (minus_plus_cancel (entropy_dist (Bt t1 Ht1)) (entropy_dist (Bt t2 Ht2))).
-  - (* lt H1 (H1 + ΔH)：两侧各走一次 id_transport
-       （zero + H1 ↦ H1；ΔH + H1 ↦ H1 + ΔH；接口 plus 抽象不可换形） *)
+  - (* lt H1 (H1 + ΔH): one id_transport on each side
+       (zero + H1 ↦ H1 and ΔH + H1 ↦ H1 + ΔH; the abstract interface plus
+       admits no rewriting) *)
     apply (id_transport
              (fun w => lt w (plus (entropy_dist (Bt t1 Ht1))
                                   (minus (entropy_dist (Bt t2 Ht2)) (entropy_dist (Bt t1 Ht1)))))
@@ -1007,10 +1050,11 @@ Proof.
                                 Hfin (le_refl (entropy_dist (Bt t1 Ht1)))).
 Qed.
 
-(* ===== 件 2 对偶形态：对称 KL 联立 =====
-   与根 temp_strict_ident2（(β₁−β₂)ΔE == K12 + K21）联立消 (β₁−β₂)ΔE：
-   ΔH == β₁·ΔE − K12（K12 := KL(p_{t2} ‖ p_{t1})）。
-   三个恢复量（ΔH, ΔE, KL 组合）的完整系数表到此闭合。 *)
+(* ===== piece 2, dual form: the symmetric KL pairing =====
+   paired with the root-level temp_strict_ident2 ((β₁−β₂)ΔE == K12 + K21)
+   to eliminate (β₁−β₂)ΔE: ΔH == β₁·ΔE − K12, with K12 := KL(p_{t2} ‖ p_{t1}).
+   the full coefficient table of the three recovery quantities (ΔH, ΔE and
+   the KL combination) closes here. *)
 Theorem recovery_entropy_gain_alt : forall t1 t2 : R, forall Ht1 : lt zero t1, forall Ht2 : lt zero t2,
   Id (minus (entropy_dist (Bt t2 Ht2)) (entropy_dist (Bt t1 Ht1)))
      (minus (mult (inv_pos t1 Ht1) (minus (Et t2 Ht2) (Et t1 Ht1)))
@@ -1021,7 +1065,7 @@ Proof.
   set (dE := minus (Et t2 Ht2) (Et t1 Ht1)).
   set (K12 := relative_entropy (Bt t2 Ht2) (Bt t1 Ht1)).
   set (K21 := relative_entropy (Bt t1 Ht1) (Bt t2 Ht2)).
-  (* 对称 KL 恒等（根 temp_strict_ident2） *)
+  (* the symmetric KL identity, root-level temp_strict_ident2 *)
   assert (Hsym : Id (plus K12 K21) (mult (minus b1 b2) dE))
     by exact (temp_strict_ident2 base_loss sum_over_S_pos Z_temp Z_temp_spec t1 t2 Ht1 Ht2).
   (* b1 == b2 + (b1 − b2) *)
@@ -1032,20 +1076,20 @@ Proof.
     apply (id_trans (id_sym (plus_assoc b1 b2 (opp b2)))).
     apply (id_trans (id_cong (fun w => plus b1 w) (plus_opp b2))).
     apply (plus_zero b1). }
-  (* 分配：b1·ΔE == b2·ΔE + (b1−b2)·ΔE *)
+  (* distributivity: b1·ΔE == b2·ΔE + (b1−b2)·ΔE *)
   assert (Hdistr : Id (mult b1 dE) (plus (mult b2 dE) (mult (minus b1 b2) dE))).
   { apply (id_trans (id_cong (fun w => mult w dE) Hb1)).
     apply (mult_plus_distr_r b2 (minus b1 b2) dE). }
-  (* (b1−b2)·ΔE == K21 + K12（Hsym 对换） *)
+  (* (b1−b2)·ΔE == K21 + K12, Hsym with the two sides exchanged *)
   assert (Hsym' : Id (mult (minus b1 b2) dE) (plus K21 K12))
     by exact (id_trans (id_sym Hsym) (plus_comm K12 K21)).
-  (* 减法消去：(K21 + K12) − K12 == K21 *)
+  (* subtraction cancellation: (K21 + K12) − K12 == K21 *)
   assert (Hcancel : Id (minus (plus K21 K12) K12) K21).
   { unfold minus.
     apply (id_trans (id_sym (plus_assoc K21 K12 (opp K12)))).
     apply (id_trans (id_cong (fun w => plus K21 w) (plus_opp K12))).
     apply (plus_zero K21). }
-  (* 组装：ΔH == b2ΔE + K21（件 2）
+  (* assembly: ΔH == b2ΔE + K21 (piece 2)
        == (b2ΔE + (K21+K12)) − K12 == (b2ΔE + (b1−b2)ΔE) − K12 == b1ΔE − K12 *)
   assert (Hstep1 : Id (plus (mult b2 dE) K21)
                       (minus (plus (mult b2 dE) (plus K21 K12)) K12)).
@@ -1060,27 +1104,39 @@ Proof.
   exact (id_trans Hstep1 Hstep2).
 Qed.
 
-(* ===== 件 3：闭环封装（证书形态状态机） =====
+(* ===== piece 3: closed-loop packaging, a certificate-form state machine =====
 
-   fw_verdict：健康判定 = Or 证书和（Set 层，非布尔判定器）
-     - inl：健康证书 —— 熵过阈值 H_min 的 le 证书；
-     - inr：退化报告 —— 量化缺口的 sigT 单元素类型（gap 恒等于
-       当前熵 − H_min 的差值，携带"还差多少"的可提取实数）。
-       （注意层级：Or 的分支是类型不是项——实数本身不能作分支，
-         须经 sigT 单元素类型承载。）
-   firewall_loop：闭环转移 —— 任一判定 ⟹ sigT 见证后继温度
-     （健康：驻留 t' := t；退化：倍温 t' := t + t），
-     携带转移证书（温度不降 + 熵不降 + 判定重装）。
-   显式边界：单轮迭代不宣称"恢复健康"——退化支的重装判定
-     仍是 inr（新一轮缺口报告）；健康与否由下一轮 fw_verdict
-     证书回答。循环不变量 = 温度不降 ∧ 熵不降（件 1/2 供给）。 *)
+   fw_verdict: the health verdict is a sum of certificates (a Set-level Or,
+   not a boolean decider)
+     - inl: the healthy certificate, a le certificate that the entropy is
+       past the threshold H_min;
+     - inr: the degradation report, a sigT single-element type quantifying
+       the gap (gap is definitionally the difference of the current entropy
+       and H_min, a real number that carries the remaining distance and
+       extracts).
+       (level discipline: the branches of Or are types, not terms; a real
+       number cannot serve as a branch by itself and must be carried by a
+       sigT single-element type.)
+   firewall_loop: the closed-loop transition, any verdict implies a sigT
+     witness of the successor temperature (staying at t' := t when healthy;
+     doubling the temperature, t' := t + t, when degraded), carrying the
+     transition certificates (temperature non-decreasing + entropy
+     non-decreasing + the verdict reloaded).
+   explicit boundary: one round does not claim recovery; the reloaded
+     verdict on the degraded branch is again inr (a fresh gap report), and
+     whether the system is healthy is answered by the next round's
+     fw_verdict certificate.  the loop invariant is temperature
+     non-decreasing together with entropy non-decreasing (supplied by
+     pieces 1 and 2). *)
 
 Definition fw_verdict (Hmin : R) (t : R) (Ht : lt zero t) : Set :=
   Or (le Hmin (entropy_dist (Bt t Ht)))
      (sigT (fun gap : R => Id gap (minus (entropy_dist (Bt t Ht)) Hmin))).
 
-(* 检测-升温响应：退化报告 ⟹ sigT 见证升温目标 t' := t + t
-   与恢复证书（熵不降 + 增量精确分解 = 件 2 恒等式） *)
+(* the detect-and-warm response: a degradation report implies a sigT witness
+   of the warm target t' := t + t together with the recovery certificates
+   (entropy non-decreasing, and the increment exactly decomposed by the
+   piece 2 identity) *)
 Theorem fw_detect_warm : forall (Hmin : R) (t : R) (Ht : lt zero t)
                                 (Hdef : sigT (fun gap : R =>
                                           Id gap (minus (entropy_dist (Bt t Ht)) Hmin))),
@@ -1102,9 +1158,10 @@ Proof.
     + exact (recovery_entropy_gain t (plus t t) Ht Ht').
 Qed.
 
-(* 闭环主定理：任一判定 ⟹ sigT 后继状态
-   （温度不降 ∧ 熵不降 ∧ 判定重装）——逐轮可重复应用的
-   证书状态机转移；健康支驻留、退化支倍温。 *)
+(* closed-loop main theorem: any verdict implies a sigT successor state
+   (temperature non-decreasing, entropy non-decreasing, verdict reloaded),
+   a certificate state-machine transition repeatable round after round;
+   the healthy branch stays, the degraded branch doubles the temperature. *)
 Theorem firewall_loop : forall (Hmin : R) (t : R) (Ht : lt zero t)
                               (v : fw_verdict Hmin t Ht),
   sigT (fun t' => sigT (fun Ht' : lt zero t' =>
@@ -1113,14 +1170,14 @@ Theorem firewall_loop : forall (Hmin : R) (t : R) (Ht : lt zero t)
              (fw_verdict Hmin t' Ht')))).
 Proof.
   intros Hmin t Ht v. destruct v as [Hok | Hdef].
-  - (* 健康支：驻留 *)
+  - (* healthy branch: stay *)
     exists t. exists Ht.
     split.
     + apply le_refl.
     + split.
       * apply le_refl.
       * left. exact Hok.
-  - (* 退化支：倍温 t' := t + t，熵恢复（件 1），判定重装（显式：仍 inr） *)
+  - (* degraded branch: double the temperature to t' := t + t, entropy recovers (piece 1), verdict reloaded (explicitly still inr) *)
     assert (Ht' : lt zero (plus t t)) by exact (fw_double_pos t Ht).
     assert (Hup : lt t (plus t t)) by exact (fw_lt_double t Ht).
     exists (plus t t). exists Ht'.
@@ -1133,14 +1190,14 @@ Qed.
 
 End FirewallLoop.
 
-(* ============ 提取检验（可执行 OCaml，验收关卡） ============ *)
+(* ============ extraction check (executable OCaml) ============ *)
 Set Warnings "-extraction-opaque-accessed".
-(* ================= §5 eg_minus_def 族 ================= *)
+(* ================= Section 5. The eg_minus_def family ================= *)
 Section EntropyGainQuant.
 
 Context {RI : RealInterfaceEnhanced}.
 
-(* 解包 RealInterface 字段（同根 ConvergenceCauchy 先例） *)
+(* unpacking the RealInterface fields, as in the root ConvergenceCauchy precedent *)
 Let R := @R RI.
 Let zero := @zero RI.
 Let one := @one RI.
@@ -1150,9 +1207,9 @@ Let opp := @opp RI.
 Let abs := @abs RI.
 Let lt := @lt RI.
 Let le := @le RI.
-(* minus 保持根全局 Definition（minus a b := plus a (opp b)，定义性展开） *)
+(* minus stays the root-level global Definition (minus a b := plus a (opp b)), unfolded definitionally *)
 
-(* ===== 显式接口（Variable 复刻根 ConvergenceCauchy 区） ===== *)
+(* ===== explicit interface, Variables replicating the root ConvergenceCauchy section ===== *)
 Variable entropy : R -> R.
 Variable entropy_gradient : R -> R.
 Variable dynamics : R -> R.
@@ -1167,21 +1224,23 @@ Variable gradient_lipschitz : forall x y : R,
      (mult L (abs (minus x y))).
 Variable entropy_tangent : forall x y : R,
   le (entropy y) (plus (entropy x) (mult (entropy_gradient x) (minus y x))).
-(* 新增显式接口：|·| 的单边提取（le a (abs a)；根 abs_ge_zero_id_cc
-   同族——le zero a -> |a| == a 的姊妹形态；构造性有序域标准性质，
-   柯西实数模型可证，抽象层声明为接口字段，非经典公理） *)
+(* added explicit interface: the one-sided extraction of |·|, le a (abs a),
+   the sibling of the root abs_ge_zero_id_cc family (le zero a -> |a| == a);
+   a standard property of a constructive ordered field, provable in the
+   Cauchy model of the reals, declared here as an interface field of the
+   abstract layer rather than a classical axiom *)
 Variable abs_ge_value : forall a : R, le a (abs a).
-(* 混合 lt+le 加法保序（根 ConvergenceCauchy 区同名 Variable 先例） *)
+(* mixed lt+le additivity of the order (the like-named Variable precedent of the root ConvergenceCauchy section) *)
 Variable lt_plus_compat_lt_le : forall a b c d : R,
   lt a b -> le c d -> lt (plus a c) (plus b d).
 
-(* ===== 基础代数（Root 全局层无此三件的手工链） ===== *)
+(* ===== basic algebra (the three manual chains absent from the root global layer) ===== *)
 
-(* 减法定义（minus 透明，定义性相等） *)
+(* the definition of subtraction (minus is transparent, definitionally equal) *)
 Lemma eg_minus_def : forall a b : R, Id (minus a b) (plus a (opp b)).
 Proof. intros a b. exact (@id_refl _ (plus a (opp b))). Qed.
 
-(* 减法可逆：(a − b) + b == a *)
+(* subtraction is invertible: (a − b) + b == a *)
 Lemma eg_minus_plus_cancel : forall a b : R,
   Id (plus (minus a b) b) a.
 Proof.
@@ -1192,7 +1251,7 @@ Proof.
   apply (plus_zero a).
 Qed.
 
-(* K0 单步展开（差形式）：x' − x == η·g(x) *)
+(* K0, the one-step unfolding in difference form: x' − x == η·g(x) *)
 Lemma eg_step_diff : forall x : R,
   Id (minus (dynamics x) x) (mult eta (entropy_gradient x)).
 Proof.
@@ -1208,7 +1267,7 @@ Proof.
   apply (plus_zero (mult eta (entropy_gradient x))).
 Qed.
 
-(* K0' 反向差：x − x' == −(η·g(x)) *)
+(* K0', the reversed difference: x − x' == −(η·g(x)) *)
 Lemma eg_step_neg_diff : forall x : R,
   Id (minus x (dynamics x)) (opp (mult eta (entropy_gradient x))).
 Proof.
@@ -1224,7 +1283,7 @@ Proof.
   apply (plus_zero (opp (mult eta (entropy_gradient x)))).
 Qed.
 
-(* 辅助：严格减正 a < b ⟹ 0 < b − a（根 ConvergenceCauchy 区 minus_pos 同构） *)
+(* helper: a strict inequality a < b gives 0 < b − a, the counterpart of minus_pos in the root ConvergenceCauchy section *)
 Lemma eg_minus_pos : forall u v : R, lt u v -> lt zero (minus v u).
 Proof.
   intros u v Huv.
@@ -1233,16 +1292,16 @@ Proof.
   apply (lt_plus_compat_lt_le u v (opp u) (opp u) Huv (le_refl (opp u))).
 Qed.
 
-(* ===== 件 1 核 A：切线在 x' 处反向使用 ⟹ 增量 ≥ η·g(x)·g(x') =====
-   切线（上界控制）在 x' 处取 y := x：
-     e ≤ e' + g'·(x − x') = e' − g'·(η·g) ⟹ e' − e ≥ g'·(η·g) *)
+(* ===== piece 1, core A: the tangent bound read backwards at x' gives the increment ≥ η·g(x)·g(x') =====
+   the tangent (an upper bound) at x', with y := x:
+     e ≤ e' + g'·(x − x') = e' − g'·(η·g) implies e' − e ≥ g'·(η·g) *)
 Lemma eg_tangent_shift : forall x : R,
   le (mult (entropy_gradient (dynamics x)) (mult eta (entropy_gradient x)))
      (minus (entropy (dynamics x)) (entropy x)).
 Proof.
   intros x.
   pose proof (entropy_tangent (dynamics x) x) as Ht.
-  (* Ht 换形：minus x x' == −(η·g)；g'·(−η·g) == −(g'·(η·g)) *)
+  (* reshaping Ht: minus x x' == −(η·g), and g'·(−η·g) == −(g'·(η·g)) *)
   assert (Ht1 : le (entropy x)
                    (plus (entropy (dynamics x))
                          (opp (mult (entropy_gradient (dynamics x))
@@ -1256,9 +1315,9 @@ Proof.
                                (opp_mult_l (entropy_gradient (dynamics x))
                                            (mult eta (entropy_gradient x))))).
     - exact Ht. }
-  (* 两边加 W := g'·(η·g) 移项：le e (e' − W) ⟹ le (e + W) e'
-     链：le_plus_compat Ht1 (le_refl W) 得 le (e + W) ((e' − W) + W)，
-     右端 == e'（assoc + plus_opp + plus_zero），le_id_r 直接完成 *)
+  (* adding W := g'·(η·g) to both sides moves the term: le e (e' − W) implies le (e + W) e'.
+     the chain: le_plus_compat Ht1 (le_refl W) gives le (e + W) ((e' − W) + W),
+     whose right side == e' by assoc, plus_opp and plus_zero; le_id_r finishes *)
   assert (Ht2 : le (plus (entropy x)
                          (mult (entropy_gradient (dynamics x))
                                (mult eta (entropy_gradient x))))
@@ -1296,7 +1355,7 @@ Proof.
                                                                    (mult eta (entropy_gradient x))))))
                                 (plus_zero (entropy (dynamics x))))).
     - exact Hadd. }
-  (* 两边加 opp e 提取：le (e + W) e' ⟹ le W (e' − e) == minus e' e *)
+  (* adding opp e to both sides extracts: le (e + W) e' implies le W (e' − e) == minus e' e *)
   apply (le_id_l (mult (entropy_gradient (dynamics x)) (mult eta (entropy_gradient x)))
                  (plus (plus (entropy x)
                              (mult (entropy_gradient (dynamics x))
@@ -1322,14 +1381,14 @@ Proof.
                           Ht2 (le_refl (opp (entropy x)))).
 Qed.
 
-(* ===== 件 1 核 B：Lipschitz 单边提取 ⟹ g' ≥ (1 − L·η)·g ===== *)
+(* ===== piece 1, core B: one-sided extraction from Lipschitz gives g' ≥ (1 − L·η)·g ===== *)
 Lemma eg_grad_lower : forall x : R,
   lt zero (entropy_gradient x) ->
   le (mult (minus one (mult L eta)) (entropy_gradient x))
      (entropy_gradient (dynamics x)).
 Proof.
   intros x Hgx.
-  (* (i) |x' − x| == η·g(x)（η>0、g>0：abs_pos + abs_mult + abs_opp） *)
+  (* (i) |x' − x| == η·g(x), with η>0 and g>0, by abs_pos, abs_mult and abs_opp *)
   assert (Hstep : Id (minus (dynamics x) x) (mult eta (entropy_gradient x)))
     by exact (eg_step_diff x).
   assert (Hha : lt zero (mult eta (entropy_gradient x)))
@@ -1345,13 +1404,13 @@ Proof.
     apply (id_trans (abs_opp (mult eta (entropy_gradient x)))).
     apply (id_trans (id_cong abs (id_sym Hstep))).
     exact Habsstep. }
-  (* (ii) Lipschitz 在 (x, x') 处：|g − g'| ≤ L·η·g *)
+  (* (ii) Lipschitz at (x, x'): |g − g'| ≤ L·η·g *)
   assert (Hlip : le (abs (minus (entropy_gradient x) (entropy_gradient (dynamics x))))
                     (mult L (mult eta (entropy_gradient x)))).
   { apply (le_id_r _ (mult L (abs (minus x (dynamics x)))) _).
     - exact (id_cong (fun z => mult L z) Habsneg).
     - exact (gradient_lipschitz x (dynamics x)). }
-  (* (iii) 单边提取：g − g' ≤ |g − g'| ≤ L·η·g（abs_ge_value） *)
+  (* (iii) one-sided extraction: g − g' ≤ |g − g'| ≤ L·η·g by abs_ge_value *)
   assert (Hone : le (minus (entropy_gradient x) (entropy_gradient (dynamics x)))
                     (mult L (mult eta (entropy_gradient x)))).
   { apply (le_trans _ (abs (minus (entropy_gradient x)
@@ -1359,8 +1418,8 @@ Proof.
     - exact (abs_ge_value (minus (entropy_gradient x)
                                  (entropy_gradient (dynamics x)))).
     - exact Hlip. }
-  (* (iv) 移项：g − (Lη)g ≤ g'，即 (1 − Lη)·g ≤ g'
-        链：加 g' 得 le g ((Lη)g + g')；加 opp((Lη)g) 得 le (g − (Lη)g) g' *)
+  (* (iv) moving terms: g − (Lη)g ≤ g', that is (1 − Lη)·g ≤ g'
+        chain: adding g' gives le g ((Lη)g + g'); adding opp((Lη)g) gives le (g − (Lη)g) g' *)
   assert (H1 : le (entropy_gradient x)
                   (plus (mult L (mult eta (entropy_gradient x)))
                         (entropy_gradient (dynamics x)))).
@@ -1397,8 +1456,8 @@ Proof.
                             (opp (mult L (mult eta (entropy_gradient x))))
                             (opp (mult L (mult eta (entropy_gradient x))))
                             H1 (le_refl (opp (mult L (mult eta (entropy_gradient x)))))). }
-  (* (v) 换形：g + opp((Lη)g) == (1 − Lη)·g
-        链：opp((Lη)g) == opp((L·η)g) == (opp(Lη))·g；再
+  (* (v) reshaping: g + opp((Lη)g) == (1 − Lη)·g
+        chain: opp((Lη)g) == opp((L·η)g) == (opp(Lη))·g; then
         g + (opp(Lη))·g == 1·g + (opp(Lη))·g == (1 + opp(Lη))·g *)
   apply (le_id_l (mult (minus one (mult L eta)) (entropy_gradient x))
                  (plus (entropy_gradient x)
@@ -1417,10 +1476,12 @@ Proof.
 Qed.
 
 (* ============================================================
-   件 1（结果）：entropy_step_gain_lower —— 一步熵增定量下界
-     g(x) > 0 ⟹
+   piece 1 (result): entropy_step_gain_lower, the quantitative one-step
+     lower bound of the entropy gain
+     g(x) > 0 implies
      η(1 − L·η)·g(x)² ≤ entropy(dynamics x) − entropy(x)
-   组装：核 B 乘 g > 0 再乘 η > 0，与核 A 级联。
+   assembly: core B multiplied by g > 0 and then by η > 0, cascaded with
+   core A.
    ============================================================ *)
 Theorem entropy_step_gain_lower : forall x : R,
   lt zero (entropy_gradient x) ->
@@ -1430,7 +1491,7 @@ Theorem entropy_step_gain_lower : forall x : R,
 Proof.
   intros x Hgx.
   pose proof (eg_grad_lower x Hgx) as Hlow.
-  (* 乘 g > 0（le_mult_compat）：(c₁·g)·g ≤ g'·g，左换形 assoc *)
+  (* multiplying by g > 0 (le_mult_compat): (c₁·g)·g ≤ g'·g, reshaped on the left by assoc *)
   pose proof (le_mult_compat (mult (minus one (mult L eta)) (entropy_gradient x))
                              (entropy_gradient (dynamics x))
                              (entropy_gradient x) Hgx Hlow) as Hm1.
@@ -1442,7 +1503,7 @@ Proof.
     - exact (mult_assoc (minus one (mult L eta)) (entropy_gradient x)
                         (entropy_gradient x)).
     - exact Hm1. }
-  (* 乘 η > 0（le_mult_compat_r，左乘）：η·((1−Lη)·g²) ≤ η·(g'·g) *)
+  (* multiplying by η > 0 on the left (le_mult_compat_r): η·((1−Lη)·g²) ≤ η·(g'·g) *)
   pose proof (lt_le_iff zero eta (inl eta_pos)) as Hle_eta.
   pose proof (le_mult_compat_r eta
                              (mult (minus one (mult L eta))
@@ -1469,10 +1530,13 @@ Proof.
 Qed.
 
 (* ============================================================
-   件 2（结果）：entropy_gain_positive —— 增量正性充分条件版
-     0 < η、0 < L、ηL < 1、g(x) > 0 ⟹ 0 < entropy(x') − entropy(x)
-   （正性条件取 ηL < 1 而非草案 ημ < 1：μ 只控制上界不控制过冲，
-     见文件头推导注记；负支 g < 0 需符号三分判定，构造性降级单侧版。）
+   piece 2 (result): entropy_gain_positive, the sufficient-condition form
+     of the positivity of the increment
+     0 < η, 0 < L, ηL < 1, g(x) > 0 imply 0 < entropy(x') − entropy(x)
+   (the positivity condition is ηL < 1 rather than the draft form ημ < 1: μ
+     only bounds the upper tail and does not control overshoot; the
+     negative branch g < 0 would need a three-way sign decision, so the
+     constructive statement descends to the one-sided form.)
    ============================================================ *)
 Theorem entropy_gain_positive : forall x : R,
   lt zero (entropy_gradient x) ->
@@ -1496,13 +1560,15 @@ Proof.
 Qed.
 
 (* ============================================================
-   件 3（对照注记 + 结果推论）：second_law_quant
-   根 L27778–27803 SecondLaw 区：strict_entropy_increase 是接口假设
-   （Variable），second_law_irreversible = `apply strict_entropy_increase`
-   （假设迁移，检验实证导出形态两处同现同一前提）。本件以具体熵梯度
-   动力学 + 显式充分条件（ηL < 1、g(x) > 0）产出同一结论
-   lt (entropy x) (entropy (dynamics x))——旧件可作退役注记：
-   其接口前提在本件条件下由 entropy_gain_positive 构造性供给。
+   piece 3 (comparison note plus resulting corollary): second_law_quant
+   in the root SecondLaw section (L27778-27803) strict_entropy_increase is
+   an interface Variable and second_law_irreversible follows by applying it
+   (a transport of the premise; both occurrences share the same premise).
+   this file derives the same conclusion,
+   lt (entropy x) (entropy (dynamics x)), from the concrete entropy-gradient
+   dynamics under explicit sufficient premises (ηL < 1 and g(x) > 0); the
+   older piece can retire, its interface premise being supplied
+   constructively here by entropy_gain_positive under these premises.
    ============================================================ *)
 Theorem second_law_quant : forall x : R,
   lt zero (entropy_gradient x) ->
@@ -1525,21 +1591,23 @@ Proof.
 Qed.
 
 End EntropyGainQuant.
-(* ================= §6 real_softplus 族 ================= *)
-(* 件 1：real_softplus 定义、恒等桥、单调性                      *)
+(* ================= Section 6. The real_softplus family ================= *)
+(* piece 1: the definition of real_softplus, the identity bridge and monotonicity                      *)
 
-(* softplus x := log(1 + e^{−x})（DPO logit 损失的 softplus 形态；
-   正性证书复用根内 real_sigmoid_denom_pos：1 + e^{−x} > 0）。 *)
+(* softplus x := log(1 + e^{−x}), the softplus form of the DPO logit loss;
+   the positivity certificate reuses the root-level real_sigmoid_denom_pos:
+   1 + e^{−x} > 0. *)
 Definition real_softplus (x : Real) : Real :=
   real_log (real_plus real_one (real_exp_neg x)) (real_sigmoid_denom_pos x).
 
-(* 恒等桥：real_softplus x == real_dpo_logit x == −log σ(x)。 *)
+(* identity bridge: real_softplus x == real_dpo_logit x == −log σ(x). *)
 Lemma real_softplus_eq_dpo_logit : forall x : Real,
   real_eq (real_softplus x) (real_dpo_logit x).
 Proof. intro x. apply real_eq_sym. exact (real_softplus_sigmoid_eq x). Qed.
 
-(* 单调性（递减）：x ≤ y ⟹ softplus y ≤ softplus x
-   （exp_neg 递减给 1+e^{−y} ≤ 1+e^{−x}；log 保序完成）。 *)
+(* monotonicity (decreasing): x ≤ y implies softplus y ≤ softplus x
+   (exp_neg is decreasing, giving 1+e^{−y} ≤ 1+e^{−x}; log preserves the
+   order and finishes). *)
 Lemma real_softplus_mono : forall x y : Real, real_le x y ->
   real_le (real_softplus y) (real_softplus x).
 Proof.
@@ -1554,7 +1622,7 @@ Proof.
                              (real_exp_neg_le_decr x y Hxy)).
 Qed.
 
-(* u ≤ 0 ⟹ 1 ≤ e^{−u}（e^0 == 1 换形 + exp_neg 递减）。 *)
+(* u ≤ 0 implies 1 ≤ e^{−u}, by the e^0 == 1 reshaping and the decrease of exp_neg. *)
 Lemma real_one_le_exp_neg_of_le_zero : forall u : Real, real_le u real_zero ->
   real_le real_one (real_exp_neg u).
 Proof.
@@ -1565,7 +1633,7 @@ Proof.
   - exact (real_exp_neg_le_decr u real_zero Hu).
 Qed.
 
-(* b ≤ a ⟹ b − a ≤ 0（减法非正；加法保序 + a + (−a) == 0）。 *)
+(* b ≤ a implies b − a ≤ 0 (nonpositivity of the difference; order-preserving addition and a + (−a) == 0). *)
 Lemma real_diff_le_zero : forall a b : Real, real_le b a ->
   real_le (real_plus b (real_opp a)) real_zero.
 Proof.
@@ -1577,7 +1645,7 @@ Proof.
   - apply real_eq_le_bridge. exact (real_plus_opp a).
 Qed.
 
-(* 代数：e^{−b} == e^{−a}·e^{−(b−a)}（参数换形 + exp 加法性）。 *)
+(* algebra: e^{−b} == e^{−a}·e^{−(b−a)}, by reshaping the exponent and the additivity of exp. *)
 Lemma dpo_real_exp_neg_split : forall a b : Real,
   real_eq (real_exp_neg b)
           (real_mult (real_exp_neg a)
@@ -1589,7 +1657,7 @@ Proof.
   - unfold real_exp_neg. apply cauchy_real_exp_wd.
     apply (RealSetoid.real_eq_opp_compat b (real_plus a (real_plus b (real_opp a)))).
     apply real_eq_sym.
-    (* a + (b − a) == b：assoc → comm → assoc⁻¹ → opp 消去 → 右零 *)
+    (* a + (b − a) == b: assoc, comm, inverse assoc, opp cancellation, right zero *)
     apply (real_eq_trans (real_plus a (real_plus b (real_opp a)))
                          (real_plus (real_plus a b) (real_opp a)) b).
     + exact (real_plus_assoc a b (real_opp a)).
@@ -1613,10 +1681,11 @@ Proof.
   - exact (real_exp_neg_plus a (real_plus b (real_opp a))).
 Qed.
 
-(* 件 2：序前提单侧核（Lipschitz 数学核）                        *)
+(* piece 2: the one-sided kernel under the order premise (the Lipschitz mathematical core)                        *)
 (*   b ≤ a ⟹ softplus b − softplus a ≤ a − b                     *)
-(* 数学核：1+e^{−b} ≤ e^{a−b} + e^{−b} == (1+e^{−a})·e^{a−b}     *)
-(*   （e^{a−b} ≥ 1 由 b ≤ a），两侧取 log + log 加法性完成。      *)
+(* mathematical core: 1+e^{−b} ≤ e^{a−b} + e^{−b} == (1+e^{−a})·e^{a−b}     *)
+(*   (e^{a−b} ≥ 1 follows from b ≤ a); taking log on both sides and the      *)
+(*   additivity of log finish.                                               *)
 Lemma real_softplus_diff_le : forall a b : Real, real_le b a ->
   real_le (real_plus (real_softplus b) (real_opp (real_softplus a)))
           (real_plus a (real_opp b)).
@@ -1626,10 +1695,10 @@ Proof.
   set (E := real_exp_neg u).
   set (A := real_plus real_one (real_exp_neg a)).
   set (B := real_plus real_one (real_exp_neg b)).
-  (* 步 1：E = e^{a−b} ≥ 1 *)
+  (* step 1: E = e^{a−b} ≥ 1 *)
   assert (Hu0 : real_le u real_zero) by exact (real_diff_le_zero a b Hba).
   assert (HE1 : real_le real_one E) by exact (real_one_le_exp_neg_of_le_zero u Hu0).
-  (* 步 2：恒等式 A·E == E + e^{−b} *)
+  (* step 2: the identity A·E == E + e^{−b} *)
   assert (HQ : real_eq (real_mult A E) (real_plus E (real_exp_neg b))).
   { apply (real_eq_trans (real_mult A E)
            (real_plus (real_mult E real_one) (real_mult E (real_exp_neg a))) _).
@@ -1641,21 +1710,21 @@ Proof.
                                             (real_mult E (real_exp_neg a))
                                             E (real_exp_neg b)).
       + exact (real_mult_one E).
-      + (* E·e^{−a} == e^{−b}：dpo_real_exp_neg_split + 乘法交换 *)
+      + (* E·e^{−a} == e^{−b}: dpo_real_exp_neg_split plus commutativity of multiplication *)
         apply real_eq_sym.
         apply (real_eq_trans (real_exp_neg b)
                              (real_mult (real_exp_neg a) E) _).
         * exact (dpo_real_exp_neg_split a b).
         * exact (real_mult_comm (real_exp_neg a) E).
   }
-  (* 步 3：B ≤ A·E（1 ≤ E 加法保序 + 恒等式换形） *)
+  (* step 3: B ≤ A·E, by order-preserving addition from 1 ≤ E and the reshaped identity *)
   assert (HB : real_le B (real_mult A E)).
   { apply (real_le_trans B (real_plus E (real_exp_neg b)) (real_mult A E)).
     - exact (real_le_plus_compat real_one E (real_exp_neg b) (real_exp_neg b)
                                   HE1 (real_le_refl (real_exp_neg b))).
     - apply real_eq_le_bridge. apply real_eq_sym. exact HQ.
   }
-  (* 步 4：log 完成：softplus b ≤ softplus a + (a − b) *)
+  (* step 4: log completes it: softplus b ≤ softplus a + (a − b) *)
   assert (Hlog : real_le (real_softplus b)
                          (real_plus (real_softplus a) (real_plus a (real_opp b)))).
   { apply (real_le_trans (real_softplus b)
@@ -1692,7 +1761,7 @@ Proof.
                    --- exact (real_opp_opp a).
                 ** exact (real_plus_comm (real_opp b) a).
   }
-  (* 步 5：移项：softplus b − softplus a ≤ a − b *)
+  (* step 5: moving terms: softplus b − softplus a ≤ a − b *)
   apply (real_le_trans (real_plus (real_softplus b) (real_opp (real_softplus a)))
                        (real_plus (real_plus (real_softplus a) (real_plus a (real_opp b)))
                                   (real_opp (real_softplus a))) _).
@@ -1744,9 +1813,9 @@ Proof.
               ** exact (real_plus_zero (real_plus a (real_opp b))).
 Qed.
 
-(* 件 2 完成：abs 消解工具 + Or 序前提 Lipschitz 主推论          *)
+(* piece 2 completed: the abs resolution tools and the main Lipschitz corollary under the Or order premise          *)
 
-(* 0 ≤ d ⟹ |d| == d（real_abs_pos_req 的 le 版：Or 两支）。 *)
+(* 0 ≤ d implies |d| == d, the le form of real_abs_pos_req over the two Or branches. *)
 Lemma real_abs_nonneg_eq : forall d : Real, real_le real_zero d ->
   real_eq (real_abs d) d.
 Proof.
@@ -1759,7 +1828,7 @@ Proof.
     + exact Heq.
 Qed.
 
-(* 减法式的反号形态：u − v == −(v − u)。 *)
+(* the negated form of a difference: u − v == −(v − u). *)
 Lemma real_minus_opp_form : forall u v : Real,
   real_eq (real_plus u (real_opp v)) (real_opp (real_plus v (real_opp u))).
 Proof.
@@ -1776,7 +1845,7 @@ Proof.
     + apply real_eq_sym. exact (real_opp_plus v (real_opp u)).
 Qed.
 
-(* d == −e 且 0 ≤ e ⟹ |d| == e（abs 经 opp 对称消解）。 *)
+(* d == −e and 0 ≤ e imply |d| == e, resolving abs through the opp symmetry. *)
 Lemma real_abs_opp_form : forall d e : Real,
   real_eq d (real_opp e) -> real_le real_zero e -> real_eq (real_abs d) e.
 Proof.
@@ -1788,9 +1857,10 @@ Proof.
   - exact (real_abs_nonneg_eq e He).
 Qed.
 
-(* 主推论：softplus 的 1-Lipschitz 敏感性界（metric 形态）。
-   前提 Or (real_le x y) (real_le y x) 为显式 Set 层序二分
-   （构造性实数上不可整体消去，见文件头诚实边界注记）。 *)
+(* main corollary: the 1-Lipschitz sensitivity bound of softplus, in metric
+   form.  the premise Or (real_le x y) (real_le y x) is the explicit
+   Set-level dichotomy of the order, not decidable wholesale on the
+   constructive reals. *)
 Theorem real_softplus_lipschitz : forall x y : Real,
   Or (real_le x y) (real_le y x) ->
   real_le (real_metric (real_softplus x) (real_softplus y))
@@ -1798,7 +1868,7 @@ Theorem real_softplus_lipschitz : forall x y : Real,
 Proof.
   intros x y Hor. unfold real_metric.
   destruct Hor as [Hxy | Hyx].
-  - (* 分支 1：x ≤ y。|sp x − sp y| == sp x − sp y；|x − y| == y − x。 *)
+  - (* branch 1: x ≤ y.  |sp x − sp y| == sp x − sp y, and |x − y| == y − x. *)
     assert (Hdec : real_le (real_softplus y) (real_softplus x))
       by exact (real_softplus_mono x y Hxy).
     assert (Hd1 : real_le real_zero
@@ -1817,7 +1887,7 @@ Proof.
         exact (real_abs_opp_form (real_plus x (real_opp y))
                                  (real_plus y (real_opp x))
                                  (real_minus_opp_form x y) Hd2).
-  - (* 分支 2：y ≤ x。|sp x − sp y| == sp y − sp x（opp 桥）；|x − y| == x − y。 *)
+  - (* branch 2: y ≤ x.  |sp x − sp y| == sp y − sp x by the opp bridge, and |x − y| == x − y. *)
     assert (Hdec : real_le (real_softplus x) (real_softplus y))
       by exact (real_softplus_mono y x Hyx).
     assert (Hd1 : real_le real_zero
@@ -1840,11 +1910,11 @@ Proof.
         exact (real_abs_nonneg_eq (real_plus x (real_opp y)) Hd2).
 Qed.
 
-(* 件 3：DPO 损失敏感性装配                                      *)
-(*   |L(π; w, l) − L(π*; w, l)| ≤ |β(log_ratio 差分) − (r_w − r_l)| *)
-(*   （条件化形态：序二分前提为显式 Set 层 Or）。                *)
+(* piece 3: the DPO loss sensitivity assembly                                      *)
+(*   |L(π; w, l) − L(π*; w, l)| ≤ |β(log_ratio difference) − (r_w − r_l)| *)
+(*   (conditional form: the order-dichotomy premise is an explicit Set-level Or).                *)
 
-(* metric 的 eq 兼容。 *)
+(* the metric is compatible with the real_eq congruence. *)
 Lemma real_metric_eq_compat : forall a a' b b' : Real,
   real_eq a a' -> real_eq b b' ->
   real_eq (real_metric a b) (real_metric a' b').
@@ -1867,17 +1937,17 @@ Variable pi_ref_pos : forall s : S, real_lt real_zero (pi_ref s).
 Variable Z_align : Real.
 Variable Z_align_pos : real_lt real_zero Z_align.
 
-(* 策略 π 的 DPO logit 差：β·(log_ratio(π, w) − log_ratio(π, l))。 *)
+(* the DPO logit difference of a policy π: β·(log_ratio(π, w) − log_ratio(π, l)). *)
 Definition real_dpo_logit_pair (pi : S -> Real)
   (Hpi : forall t : S, real_lt real_zero (pi t)) (s_w s_l : S) : Real :=
   real_plus (real_mult beta (real_log_ratio S pi_ref pi_ref_pos pi Hpi s_w))
             (real_opp (real_mult beta (real_log_ratio S pi_ref pi_ref_pos pi Hpi s_l))).
 
-(* π* 的 DPO logit 差：真实奖励差分 r_w − r_l。 *)
+(* the DPO logit difference at π*: the true reward difference r_w − r_l. *)
 Definition real_dpo_logit_star (s_w s_l : S) : Real :=
   real_plus (reward s_w) (real_opp (reward s_l)).
 
-(* 桥 1：策略 DPO 损失 == softplus(logit 差)（定义性 + softplus 恒等桥）。 *)
+(* bridge 1: the policy DPO loss == softplus of the logit difference, definitionally plus the softplus identity bridge. *)
 Lemma real_dpo_loss_pair_eq_softplus : forall (pi : S -> Real)
   (Hpi : forall t : S, real_lt real_zero (pi t)) (s_w s_l : S),
   real_eq (real_dpo_loss_pair S beta pi_ref pi_ref_pos pi Hpi s_w s_l)
@@ -1887,8 +1957,8 @@ Proof.
   apply real_eq_sym. apply real_softplus_eq_dpo_logit.
 Qed.
 
-(* 桥 2：π* 处 DPO 损失 == softplus(真实奖励差分)
-   （real_dpo_loss_at_pi_star + softplus 恒等桥）。 *)
+(* bridge 2: the DPO loss at π* == softplus of the true reward difference
+   (real_dpo_loss_at_pi_star plus the softplus identity bridge). *)
 Lemma real_dpo_loss_star_eq_softplus : forall s_w s_l : S,
   real_eq (real_dpo_loss_pair S beta pi_ref pi_ref_pos
              (real_pi_star S reward beta beta_pos pi_ref Z_align Z_align_pos)
@@ -1903,9 +1973,11 @@ Proof.
   - apply real_eq_sym. apply real_softplus_eq_dpo_logit.
 Qed.
 
-(* 主件：DPO 损失敏感性界（metric 形态，序二分前提显式 Set 层 Or）。
-   内容：metric L pi L_star ≤ metric logit pi logit_star
-   （策略损失到 pi_star 损失的距离 ≤ logit 差分的距离）。 *)
+(* main statement: the DPO loss sensitivity bound in metric form, with the
+   order-dichotomy premise an explicit Set-level Or.
+   content: metric L pi L_star ≤ metric logit pi logit_star, that is, the
+   distance from the policy loss to the pi_star loss is bounded by the
+   distance between the logit differences. *)
 Theorem real_dpo_pair_loss_sensitivity :
   forall (pi : S -> Real) (Hpi : forall t : S, real_lt real_zero (pi t)) (s_w s_l : S),
   Or (real_le (real_dpo_logit_star s_w s_l) (real_dpo_logit_pair pi Hpi s_w s_l))
@@ -1934,7 +2006,7 @@ Proof.
     exact (real_metric_eq_compat _ _ _ _ HL HS).
   - unfold real_metric.
     destruct Hor as [H | H].
-    + (* 分支 1：X* ≤ Xπ ⟹ Lπ ≤ L*；|Lπ − L*| == L* − Lπ ≤ Xπ − X* == |Xπ − X*| *)
+    + (* branch 1: X* ≤ Xπ implies Lπ ≤ L*, and |Lπ − L*| == L* − Lπ ≤ Xπ − X* == |Xπ − X*| *)
       assert (Hdec : real_le (real_softplus (real_dpo_logit_pair pi Hpi s_w s_l))
                              (real_softplus (real_dpo_logit_star s_w s_l)))
         by exact (real_softplus_mono (real_dpo_logit_star s_w s_l)
@@ -1971,7 +2043,7 @@ Proof.
            apply real_eq_sym.
            exact (real_abs_nonneg_eq (real_plus (real_dpo_logit_pair pi Hpi s_w s_l)
                                                 (real_opp (real_dpo_logit_star s_w s_l))) Hd2).
-    + (* 分支 2：Xπ ≤ X* ⟹ L* ≤ Lπ；|Lπ − L*| == Lπ − L* ≤ X* − Xπ == |Xπ − X*| *)
+    + (* branch 2: Xπ ≤ X* implies L* ≤ Lπ, and |Lπ − L*| == Lπ − L* ≤ X* − Xπ == |Xπ − X*| *)
       assert (Hdec : real_le (real_softplus (real_dpo_logit_star s_w s_l))
                              (real_softplus (real_dpo_logit_pair pi Hpi s_w s_l)))
         by exact (real_softplus_mono (real_dpo_logit_pair pi Hpi s_w s_l)

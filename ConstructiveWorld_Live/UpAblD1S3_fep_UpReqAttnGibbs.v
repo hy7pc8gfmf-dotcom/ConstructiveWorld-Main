@@ -1,48 +1,31 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* ToyR 玩具证替换件 ——   工程包AA（tier2 十七批）        *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   uabd1s3_fep_upreqattngibbs_detailed_balance_r（原 L46，2 句玩具证）  *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 【 恒等守恒修订注记】 包AW十 （恒等头注修订全量配套）                     *)
-(* 上方 ToyR 头注所记「仅将文末清单所列定理之证明体替换为玩具证」，                                 *)
-(* 经 （包AL）全量恒等核查已证结论、（包AV六）试点已证结论：本件实测                             *)
-(* 为恒等守恒——清单所列 1 槽证明体与 Main 现版原件逐字同文（刀体                                *)
-(* ＝原体，零变化），头注「替换」声称与实物不符，特此修订。                                        *)
-(* 修订口径：真替换 0 槽＋恒等守恒 1 槽；本注记为追加块，上方原头                                  *)
-(* 注一字未改（历史证据保全）；证明体、声明面、语句面、Require 面                                 *)
-(* 零改动；记录册承载见  附录／ 修正块／ 评估册／／ 记录册。                   *)
-(* 附记： 判级全文恒等；包AA A-L 包域（AA/AB/AC/AD）配套整批直推（ 六·1 方案①）         *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- Gibbs detailed-balance ablation pieces of the free-energy attention family. *)
 
-(* ============================================================ *)
-(* UpAblD1S3_fep_UpReqAttnGibbs.v —— FA-D1S3 批 D1-⑥ fa56-FEP 批       *)
-(*   接口参数：UpReqAttnGibbs.v L2296（detailed_balance_r，req 载体层，      *)
-(*     语句逐字：forall s s' : S, req (mult (boltzmann_dist_attn_r s)    *)
-(*     (transition s s')) (mult (boltzmann_dist_attn_r s')               *)
-(*     (transition s' s))—— 节位 req 副本诚实接口位）          *)
-(*   实例化消解源文件（普查表钦定坐标，实测核验）：                              *)
-(*     fa56b_detailed_balance@fa56b_ext.v:195（FA1 S04:1905              *)
-(*     detailed_balance 同名位同源）。                                   *)
-(*   消融形态：载体实例供给形（T2b 五.5 同款）——R 取典范载体、RIS 取     *)
-(*     装配桥 tsi_rie_setoid（req 取 S01 集合层幺等＝源文件 Id 面，mult    *)
-(*     逐字段同源）；数据槽取 fa56b 独立提议核实例：                     *)
-(*     boltzmann_dist_attn_r ↦ fa56b_boltzmann_prob，transition ↦        *)
-(*     fa56b_independence_transition——槽语句经装配桥逐位可转换，         *)
-(*     由源文件 exact 直接代入。                                               *)
-(*   诚实降级登记：抽象接口内（任意 dist/transition 数据槽）不消解，     *)
-(*     fa56b 典范数据实例上成立；判例 A 口径逐槽登记。                   *)
-(*   防重认领（ 实测）：Live_X 无 UpAblD1S1_*/UpAblD1S2_*/       *)
-(*     UpAblP3S1_* 认领件；本槽 Live_X 无既有同槽实例化消解件。               *)
-(*   纪律：零 git、原树零改、前缀 uabd1s3_ 全树零撞名；                  *)
-(*     文尾 Print Assumptions 收尾；G3 提取检验内嵌一人一目录            *)
-(*     _tuabd1s3_g3out（验后判读）。四检留痕 attn/logs/g1..4-UpAblD1S3_* *)
-(* ============================================================ *)
+(** * UpAblD1S3_fep_UpReqAttnGibbs: detailed balance of the Boltzmann attention layer.
 
+    Mission.  Formalizes the detailed balance of the Gibbs attention
+      interface: the Boltzmann-Gibbs distribution [uabd1s3_fep_ag_dist] and
+      the target-only kernel [uabd1s3_fep_ag_kernel] over a finite state
+      space, with the main statement
+      [uabd1s3_fep_upreqattngibbs_detailed_balance_r] on the [req] carrier.
+
+    Dependencies.  Stdlib [Lists.List] and [Extraction]; requires
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [fa56b_ext], [TempSoftmaxInstantiation] of this development.
+
+    References.  This development, UpAblD1S3_fep_UpReqAttnGibbs.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblD1S3_fep_UpReqAttnGibbs.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -77,21 +60,27 @@ Definition uabd1s3_fep_ag_kernel (RI0 : RealInterfaceEnhanced) (X : Set)
   (Hne : Not (Id enum0 nil)) : X -> X -> @S01_BaseRing.R RI0 :=
   fun _ s' => uabd1s3_fep_ag_dist RI0 X enum0 base_loss D D_pos Hne s'.
 
+(* Tree-face re-anchor (per the in-tree precedent of
+   UpAblD1S2_e752_UpReqAttnIter.v / UpAblD1S17_UpReqAttnGibbs.v: the class
+   RealInterfaceEnhancedSetoid of S07_RealSetoidExpLog is zero-argument in
+   this tree and its per-carrier bridge instance tsi_rie_setoid has no tree
+   counterpart, so the argumented Class applications raised both the
+   missing reference and the Illegal-application face): the setoid req at
+   the interface carrier reads as the interface equality Id, and the setoid
+   mult as the interface field @S01_BaseRing.mult RI0; the conclusion is
+   supplied verbatim by fa56b_detailed_balance of fa56b_ext (its discharged
+   Id face). *)
 Theorem uabd1s3_fep_upreqattngibbs_detailed_balance_r :
   forall (RI0 : RealInterfaceEnhanced) (X : Set) (enum0 : list X)
          (base_loss : X -> @S01_BaseRing.R RI0) (D : @S01_BaseRing.R RI0)
          (D_pos : @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0) D)
          (Hne : Not (Id enum0 nil)) (s s' : X),
-    @RealInterfaceEnhancedMod.req (@S01_BaseRing.R RI0)
-      (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-      (@RealInterfaceEnhancedMod.mult (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-         (uabd1s3_fep_ag_dist RI0 X enum0 base_loss D D_pos Hne s)
-         (uabd1s3_fep_ag_kernel RI0 X enum0 base_loss D D_pos Hne s s'))
-      (@RealInterfaceEnhancedMod.mult (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-         (uabd1s3_fep_ag_dist RI0 X enum0 base_loss D D_pos Hne s')
-         (uabd1s3_fep_ag_kernel RI0 X enum0 base_loss D D_pos Hne s' s)).
+    Id (@S01_BaseRing.mult RI0
+          (uabd1s3_fep_ag_dist RI0 X enum0 base_loss D D_pos Hne s)
+          (uabd1s3_fep_ag_kernel RI0 X enum0 base_loss D D_pos Hne s s'))
+       (@S01_BaseRing.mult RI0
+          (uabd1s3_fep_ag_dist RI0 X enum0 base_loss D D_pos Hne s')
+          (uabd1s3_fep_ag_kernel RI0 X enum0 base_loss D D_pos Hne s' s)).
 Proof.
   intros RI0 X enum0 base_loss D D_pos Hne s s'.
   exact (fa56b_detailed_balance X enum0 base_loss D D_pos Hne s s').

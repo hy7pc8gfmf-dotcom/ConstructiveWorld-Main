@@ -1,15 +1,16 @@
-(* Mission: Zero-axiom closure leaf.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Zero-axiom closure leaf.
+   Dependencies.  The standard library and the leaf_wall and leaf_wb_a export faces.
+   References.  the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith QArith List.
 
 Require Export leaf_wall.
 Require Export leaf_wb_a.
+Require Export cwb_rs_weighted.
 Definition cp89_data_wbsums_b : list (N * N) :=
     ((664 : N), (387947173307183 : N)) :: ((665 : N), (380355319549309 : N)) :: ((666 : N), (380355319549309 : N)) :: ((667 : N), (380355319549309 : N)) ::
     ((668 : N), (380355319549309 : N)) :: ((669 : N), (380355319549309 : N)) :: ((670 : N), (380355319549309 : N)) :: ((671 : N), (380355319549309 : N)) ::
@@ -158,8 +159,8 @@ Definition cp89_data_wb_ok_b : bool :=
                             (N.mul s (29614952669346100 : N)))
             end)
            cp89_data_wbsums_b.
-Lemma cp89_data_wb_ok_b_true : cp89_data_wb_ok_b = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_wb_ok_b_true : Id cp89_data_wb_ok_b true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 Definition prod_664 : N := 1716658152877535357345774323624911241242810997852402069851521481116475512118850083963678115540760166337335082649735070169112458209726804904993268275166491%N.
 Definition prod_665 : N := 1721823623748781702453133724799309168749058172369510601656490953978410744351905801367781459920521731531930875275561755435418714352785160386151723445503%N.
@@ -709,16 +710,16 @@ Definition prod_1207 : N := 4770970100932901021612969407835659559778925685642633
 (* direct N-level spot check of the bridge inequality at one    *)
 (* bridge point; the full-segment certificate is the grid scan  *)
 (* above, the spots keep kernel-level anchors. *)
-Lemma wb_904 : (N.leb (N.pow (34 : N) 904)
-                         (N.mul prod_904 (N.pow (25 : N) 904))) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma wb_904 : Id (N.leb (N.pow (34 : N) 904)
+                         (N.mul prod_904 (N.pow (25 : N) 904))) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 (* direct N-level spot check of the bridge inequality at one    *)
 (* bridge point; the full-segment certificate is the grid scan  *)
 (* above, the spots keep kernel-level anchors. *)
-Lemma wb_1207 : (N.leb (N.pow (34 : N) 1207)
-                         (N.mul prod_1207 (N.pow (25 : N) 1207))) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma wb_1207 : Id (N.leb (N.pow (34 : N) 1207)
+                         (N.mul prod_1207 (N.pow (25 : N) 1207))) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 Definition cp89_data_win_entries_b : list (N * N) :=
     ((664 : N), prod_664) :: ((665 : N), prod_665) :: ((666 : N), prod_666) :: ((667 : N), prod_667) ::
@@ -862,8 +863,8 @@ Definition cp89_data_win_entries_b : list (N * N) :=
 Definition cp89_data_win_eq_run_b : bool :=
   andb (cp89_data_win_eq_ok cp89_data_win_entries_b)
        (Nat.eqb (length cp89_data_win_entries_b) (544 : nat)).
-Lemma cp89_data_win_eq_run_b_true : cp89_data_win_eq_run_b = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_win_eq_run_b_true : Id cp89_data_win_eq_run_b true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 Definition cp89_data_bridge_ok_b : list bool :=
     true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true ::
@@ -887,19 +888,18 @@ Definition cp89_data_bridge_ok_b : list bool :=
     true :: true :: true :: true :: nil
 .
 
-Lemma cp89_data_bridge_ok_b_all : forallb (fun b : bool => b)
-                                          cp89_data_bridge_ok_b = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_bridge_ok_b_all : Id (forallb (fun b : bool => b)
+                                          cp89_data_bridge_ok_b) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
-Lemma cp89_data_bridge_ok_b_count :
-  Nat.eqb (length cp89_data_bridge_ok_b) (544 : nat) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_bridge_ok_b_count : Id (Nat.eqb (length cp89_data_bridge_ok_b) (544 : nat)) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 (* combined wb checks over both halves. *)
 Definition cp89_data_wb_ok : bool :=
   andb cp89_data_wb_ok_a cp89_data_wb_ok_b.
-Lemma cp89_data_wb_ok_true : cp89_data_wb_ok = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_wb_ok_true : Id cp89_data_wb_ok true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 Definition cp89_data_win_eq_run : bool :=
   andb cp89_data_win_eq_run_a
@@ -907,20 +907,28 @@ Definition cp89_data_win_eq_run : bool :=
              (Nat.eqb (length (app cp89_data_win_entries_a
                                    cp89_data_win_entries_b))
                       (N.to_nat (1087 : N)))).
-Lemma cp89_data_win_eq_true : cp89_data_win_eq_run = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_win_eq_true : Id cp89_data_win_eq_run true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 Definition bridge_ok : list bool :=
   app cp89_data_bridge_ok_a cp89_data_bridge_ok_b.
 
-Lemma cp89_data_bridge_ok_all : forallb (fun b : bool => b) bridge_ok = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_bridge_ok_all : Id (forallb (fun b : bool => b) bridge_ok) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
-Lemma cp89_data_bridge_ok_count :
-  Nat.eqb (length bridge_ok) (N.to_nat (1087 : N)) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_bridge_ok_count : Id (Nat.eqb (length bridge_ok) (N.to_nat (1087 : N))) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
+
+(* Closing audit: every statement of this leaf is closed under the
+   global context. *)
+Print Assumptions cp89_data_wb_ok_b_true.
+Print Assumptions wb_904.
+Print Assumptions wb_1207.
+Print Assumptions cp89_data_win_eq_run_b_true.
+Print Assumptions cp89_data_bridge_ok_b_all.
+Print Assumptions cp89_data_bridge_ok_b_count.
 Print Assumptions cp89_data_wb_ok_true.
 Print Assumptions cp89_data_win_eq_true.
-Print Assumptions wb_1207.
-
+Print Assumptions cp89_data_bridge_ok_all.
+Print Assumptions cp89_data_bridge_ok_count.

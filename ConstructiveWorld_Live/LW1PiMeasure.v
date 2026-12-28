@@ -1,34 +1,28 @@
-(* 模块：LW1PiMeasure.v —— π 无理性测度（语句面＋距离率互译，B 档）。
-   使命：把分离见证闭式 c(a,b) 定量化为显式率：主语句为幂率形     
-   sigT μ₀ → NatLe 2 μ₀（Set 面）→ sigT C → ∀q, 预算内真分离＋预算界；
-   原案线性增长率已被 π 连分数收敛子 1/q_n² 的事实反驳（文献口径），    
-   本件全文零线性形；候选形（ⅰ）μ:Q→nat 逐点反演列为定义层随件（§2）。 
-   §3b 距离率互译：|π_L − q| ≥ c₀/h(q)^μ₀ 的 Q 投影证书＋预算口径（1 < C·c₀）
-   ⟹ 预算内真分离（lw5n_inwin_close_pt 逆否＋lw5n_find_hit 合成）；主定理由此
-   归并为两前提形，证书面由 lw1m_b_cert_face 单独承载的闭合与后续支配链。
-   局限声明：μ₀/C 具体字面待后续件，主定理以假设位承载（sigT 接口＋率       
-   证书前提），具体数值不在语句外预告；本件无占位见证。
-   依赖：S01_BaseRing（Id/id_refl/And/NatLe/NatLe_lift/NatLe_drop）、
-   S02_CauchyComplete（QltT/QleT/real_lt/real_const）、S03_QExp（real_metric）、
-   S10_KVQuantTrig（real_pi_geom）、LW5SepComplexity（lw5n_find/lw5n_sep_dec/
-   lw5n_find_ub/lw5n_find_hit/lw5n_inwin_close_pt 预算无关机件）、
-   PiEnvelope（QltT'/QltT 互转）、LW0MLicBridge（lw0m_xL 投影列）、LW0LeibSeparation（α 守卫形供件，限定引用）、LW0PiIrrational（阶乘占优与 w0 供件族，限定引用）、
-   Stdlib：QArith/Qabs/Qround/ZArith/Arith/Bool/Lia/Extraction。
-   对标：LW0LeibWindow.v leiblw_lic_escape_window（sigT 嵌套 Set 面同形）；
-   LW0PiIrrational.v lw0_pi_irrational（分离闭式接口形渲染参照）与 lw0_pi_d0_of
-   （分母阈值函数先例）；LW5SepComplexity.v lw5n_find_hit（命中机件包参照）；LW0LeibSeparation.v leibsep_pi_sep_alpha_guarded（真层证书结论形参照）；LW0PiIrrational.v lw0_n_select_dominated（阶乘占优参照）。
-   构造性：零公理/零承认式/零经典逻辑；语句面全 Set（Id＋NatLe＋sigT＋And＋
-   QltT/QltT'），六词面零命中；nat 面线性步显式链，结论位 nat 序仅
-   lw1m_dist_order_ub（lw5n_find_ub 同族，如实注记），Q 面走 Qmult_inv_r/
-   Qmult_lt_compat_r 显式链零 solver 收尾；lw1m_b_cert_face 系闭式接口形     
-   的自持假设位（零内引他件）；现行 Qden : Q -> positive，高度坐标取
-   S(Pos.to_nat(Qden(Qred q)))；提取面 Obj.magic=0；文末假设审计全 Closed。
-   编译配方：coqc -q -native-compiler no，
-   -Q ConstructiveWorld-Main/ConstructiveWorld_vo "" -Q Live_X Local；
-   编译前后查依赖邻件 vo 新鲜度。
-   作用域注记：Q 作用域随 QArith 全局开启（数字字面默认 Q 形），nat 算术
-   逐处 %nat 标注；Datatypes.S 显式拼写防构造子遮蔽。 *)
-
+(* ========================================================================= *)
+(* Module   : LW1PiMeasure                                                   *)
+(* Mission. Explicit irrationality measure for pi in Set: rational height     *)
+(*    h(q)=1+denominator, power budget C*h(q)^mu0+4 driving shared separation *)
+(*    search, and two-way rendering between |pi_L - q| >= c0/h(q)^mu0 and an  *)
+(*    in-budget hit; main statement pins mu0=2, C=2 with growth bound from    *)
+(*    search upper bound; an escape-domain reform, real-layer certificate     *)
+(*    face and factorial-rate anchor faces included.                          *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp,                  *)
+(*    S10_KVQuantTrig, PiEnvelope, LW0LeibWindow, LW0MLicBridge,              *)
+(*    LW5SepComplexity, UpReqIrrationalCriterion, u5c_dm_escape_to_dist_any,  *)
+(*    LW2SepTransport, LW3ExclusionCalc, LW0PiIrrational (qualified); Stdlib  *)
+(*    QArith/ZArith/Arith/Bool/Lia.                                           *)
+(* References. This development; NsepBudgetVerify.v (header/audit format);    *)
+(*    statement faces from same-named ConstructiveWorld-Main tree;            *)
+(*    escape-to-real certificate mirrors landed uacm_pi_sep_alpha_guarded.    *)
+(* Constructivity. All statement faces are Set-carried                        *)
+(*    (Id/NatLe/sigT/And/QltT/QltT'/QleT'/real_lt); zero axioms, zero admits, *)
+(*    zero classical logic; no Prop enters any Set carrier. Qed is confined   *)
+(*    to the pure-Prop mechanical bridges (nat and Z order redirects, Qeq     *)
+(*    redirect laws, equation unfoldings); every Set-face member closes with  *)
+(*    Defined; in-proof Prop scaffolding only (explicit Q steps, lia on nat). *)
+(* Build. coqc -native-compiler no -q -Q <development root> ""                *)
+(*    LW1PiMeasure.v (single shot, no extra flags).                           *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
                ZArith.ZArith.
 From Stdlib Require Import Arith.Arith Bool.Bool Lia.
@@ -37,21 +31,27 @@ Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 Require Import S10_KVQuantTrig.
 Require Import PiEnvelope.
+Require Import LW0LeibWindow.
 Require Import LW0MLicBridge.
 Require Import LW5SepComplexity.
-Require Local.LW0LeibSeparation.
+Require Import UpReqIrrationalCriterion.
+Require Import u5c_dm_escape_to_dist_any.
+Require Import LW2SepTransport.
+Require Import LW3ExclusionCalc.
 Require LW0PiIrrational.
 
-(* ========== §1 定义层（自足：高度坐标＋幂率预算） ==========     *)
+(* ============================================================ *)
+(* Section 1. Height coordinate and the power-rate budget.       *)
+(* ============================================================ *)
 
-(* 有理高度：h(q) := 1 + 分母（正数位直取 nat），恒 ≥ 2 *)
+(* Rational height: h(q) := 1 + denominator (reduced form), always >= 2. *)
 Definition lw1m_height (q : Q) : nat := Datatypes.S (Pos.to_nat (Qden (Qred q))).
 
 Lemma lw1m_height_ge2 : forall q : Q, NatLe 2 (lw1m_height q).
 Proof.
   intro q. apply NatLe_lift. unfold lw1m_height.
   pose proof (Pos2Nat.is_pos (Qden (Qred q))). lia.
-Qed.
+Defined.
 
 Fixpoint lw1m_hpow (q : Q) (mu : nat) : nat :=
   match mu with
@@ -63,13 +63,13 @@ Lemma lw1m_hpow_S : forall (q : Q) (m : nat),
   lw1m_hpow q (Datatypes.S m) = (lw1m_height q * lw1m_hpow q m)%nat.
 Proof. reflexivity. Qed.
 
-(* 预算（搜索器与预算解耦）：fuel := C·h(q)^μ₀ + 4（幂率尾项 +4 留余量）               *)
+(* Budget (decoupled from the searcher): fuel := C*h(q)^mu0 + 4. *)
 Definition lw1m_fuel (q : Q) (mu0 C : nat) : nat := (C * lw1m_hpow q mu0 + 4)%nat.
 
-(* 自有窗阶＝共享搜索机件 × 显式预算（非 lw5n_nsep 预算位）       *)
+(* Window order of this piece = shared search machinery with the explicit budget. *)
 Definition lw1m_nsep (q : Q) (mu0 C : nat) : nat := lw5n_find q 0 (lw1m_fuel q mu0 C).
 
-(* 增长下界引理：h ≥ 2 ⟹ S n ≤ h^(S n)（特征律与主定理增长分量的关键机件） *)
+(* Growth lower bound: h >= 2 gives S n <= h^(S n). *)
 Lemma lw1m_hpow_lb : forall (q : Q) (n : nat),
   (Datatypes.S n <= lw1m_hpow q (Datatypes.S n))%nat.
 Proof.
@@ -85,9 +85,9 @@ Proof.
     lia.
 Qed.
 
-(* ========== §2 测度定义层随件（候选形 ⅰ——逐点反演） ==========    
-   注：逐点测度无全局常数、无定量下界，作主语句则近乎平凡——        
-   不为主语句，作定义层随件保留（对照数值表取用 lw1m_mu）。       *)
+(* ============================================================ *)
+(* Section 2. Pointwise-inversion accessory (definition layer).  *)
+(* ============================================================ *)
 
 Fixpoint lw1m_musearch (q : Q) (mu0 C e fuel : nat) : nat :=
   match fuel with
@@ -110,7 +110,8 @@ Lemma lw1m_musearch_S : forall (q : Q) (mu0 C e f : nat),
    then e else lw1m_musearch q mu0 C (Datatypes.S e) f).
 Proof. reflexivity. Qed.
 
-(* 反演命中：燃料自 e 起给足 nsep 步，返回指数 e′ 必满足 nsep ≤ h^e′（自足）     *)
+(* Hit law of the inversion: with fuel started at e, the returned exponent
+   e' satisfies nsep <= h^e' (self-contained machinery). *)
 Lemma lw1m_musearch_hit : forall (q : Q) (mu0 C fuel e : nat),
   (lw1m_nsep q mu0 C <= lw1m_hpow q (e + fuel))%nat ->
   Id (Nat.leb (lw1m_nsep q mu0 C)
@@ -124,9 +125,9 @@ Proof.
     + rewrite Eb. apply id_refl.
     + rewrite (Nat.add_succ_r e f) in Hle.
       exact (IH (Datatypes.S e) Hle).
-Qed.
+Defined.
 
-(* 特征律：μ 返回的指数必满足 nsep ≤ h^指数（机件级构造即真） *)
+(* Characterization: the returned exponent satisfies nsep <= h^exponent. *)
 Lemma lw1m_mu_char : forall (q : Q) (mu0 C : nat),
   Id (Nat.leb (lw1m_nsep q mu0 C)
               (lw1m_hpow q (lw1m_mu q mu0 C))) true.
@@ -137,20 +138,24 @@ Proof.
     with (Datatypes.S (Datatypes.S (lw1m_nsep q mu0 C))).
   pose proof (lw1m_hpow_lb q (Datatypes.S (lw1m_nsep q mu0 C))) as H.
   lia.
-Qed.
+Defined.
 
-(* ========== §3 主语句面（Set 面；μ₀/C 假设位承载——sigT 接口） ========== *)
+(* ============================================================ *)
+(* Section 3. Main statement faces (Set carriers; mu0 and C sit *)
+(* in assumption slots of sigT interface shape).                 *)
+(* ============================================================ *)
 
-(* 逐 q 命中面：预算内窗阶处真分离（Id＝S01 Set 面等词，bool 承载） *)
+(* Per-q hit face: true separation at the budgeted window order
+   (Id = the S01 Set-face equality, bool carried). *)
 Definition lw1m_hit_face (q : Q) (mu0 C : nat) : Set :=
   Id (lw5n_sep_dec q (lw1m_nsep q mu0 C)) true.
 
-(* 命中前提位置（§3b 距离率互译面闭合，非占位见证）  *)
+(* Hit supply slot (the distance-rate face of Section 3b closes it). *)
 Definition lw1m_hit_supply (mu0 C : nat) : Set :=
   forall q : Q, lw1m_hit_face q mu0 C.
 
-(* 主语句（序约束以 S01 NatLe Set 面承载；                    
-   lw1m_fuel q mu0 C ≡ (C·h(q)^μ₀+4)%nat 展开形） *)
+(* Main statement (order constraints carried by the S01 NatLe Set face;
+   lw1m_fuel q mu0 C is the unfolded form of (C*h(q)^mu0 + 4)%nat). *)
 Definition lw1m_measure_face : Set :=
   sigT (fun mu0 : nat =>
     sigT (fun _ : NatLe 2 mu0 =>
@@ -159,8 +164,8 @@ Definition lw1m_measure_face : Set :=
           sigT (fun _ : lw1m_hit_face q mu0 C =>
             NatLe (lw1m_nsep q mu0 C) (lw1m_fuel q mu0 C))))).
 
-(* 分离闭式接口形（自持假设位——同 lw0_pi_irrational 接口构形；零内引他件；   
-   real_metric 查验在 S03）                    *)
+(* Closed-form interface face (assumption slot in the shape of the
+   landed separation members; the real_metric check lives in S03). *)
 Definition lw1m_b_cert_face : Set :=
   forall a b : Q, QltT 0 (Qabs b) ->
     sigT (fun c : Q =>
@@ -168,18 +173,22 @@ Definition lw1m_b_cert_face : Set :=
           (real_lt (real_const c)
              (real_metric real_pi_geom (real_const (a / b))))).
 
-(* ========== §3b 距离率互译面（|π_L − q| ≥ c₀/h^μ₀ ⟹ 预算内命中） ========== *)
+(* ============================================================ *)
+(* Section 3b. Distance-rate translation:                       *)
+(* |pi_L - q| >= c0/h(q)^mu0 implies an in-budget hit.          *)
+(* ============================================================ *)
 
-(* 距离点证书（Q 投影形）：π_L 投影列尾段逐点与 q 相距不小于 d *)
+(* Distance-point certificate (Q projection shape): the tail of the
+   projection column stays at distance at least d from q. *)
 Definition lw1m_dist_pt (q : Q) (d : Q) : Set :=
   sigT (fun N : nat => forall k : nat, NatLe N k ->
     QltT' d (Qabs (lw0m_xL k - q))).
 
-(* 距离率证书：距离点证书取率阈 d := c₀/h(q)^μ₀ *)
+(* Rate certificate: the distance-point certificate at d := c0/h(q)^mu0. *)
 Definition lw1m_dist_face (q : Q) (mu0 : nat) (c0 : Q) : Set :=
   lw1m_dist_pt q ((c0 / (Z.of_nat (lw1m_hpow q mu0) # 1))%Q).
 
-(* 率阶：对 x 取上取整的显式窗阶 *)
+(* Rate order: the ceiling of x as an explicit window order. *)
 Definition lw1m_dist_order (x : Q) : nat := Z.to_nat (Qceiling x).
 
 Lemma lw1m_zround : forall n : nat, Z.to_nat (Z.of_nat n) = n.
@@ -200,7 +209,7 @@ Proof.
   rewrite !Z.mul_1_r.
   apply (proj1 (Nat2Z.inj_lt 0 (Datatypes.S n))).
   apply Nat.lt_0_succ.
-Qed.
+Defined.
 
 Lemma lw1m_snq_selfinv : forall n : nat,
   ((Z.of_nat (Datatypes.S n) # 1)%Q
@@ -244,12 +253,12 @@ Proof.
   rewrite !Z.mul_1_r.
   pose proof (lw1m_hpow_ge1 q mu0) as H1.
   apply (proj1 (Nat2Z.inj_lt 0 (lw1m_hpow q mu0))). exact H1.
-Qed.
+Defined.
 
 Lemma lw1m_dist_order_lb : forall x : Q, QltT' 0 x ->
   Qle x ((Z.of_nat (lw1m_dist_order x) # 1)%Q).
 Proof.
-  intros x Hx. apply QltT'_to_Qlt in Hx.
+  intros x Hx. apply lw5n_qltT'_qlt in Hx.
   unfold lw1m_dist_order.
   pose proof (Qle_ceiling x) as H.
   assert (H0 : (0 <= Qceiling x)%Z).
@@ -266,7 +275,7 @@ Proof.
   intros x n Hx Hle.
   unfold lw1m_dist_order.
   assert (H0 : (0 <= Qceiling x)%Z).
-  { pose proof (Qlt_le_weak 0 x (QltT'_to_Qlt 0 x Hx)) as Hxle.
+  { pose proof (Qlt_le_weak 0 x (lw5n_qltT'_qlt 0 x Hx)) as Hxle.
     pose proof (Qle_trans 0 x (Qceiling x # 1)%Q Hxle (Qle_ceiling x)) as HH.
     unfold Qle in HH. cbn [Qnum Qden inject_Z] in HH.
     rewrite !Z.mul_1_r in HH. exact HH. }
@@ -281,14 +290,14 @@ Proof.
                   (Nat2Z.is_nonneg n)) Hc).
 Qed.
 
-(* 率阶-窗宽衔接：eps_{阶(hpq/c₀)} < c₀/hpq（率阈与窗族的接缝） *)
+(* Rate-order to window-width seam: eps_(order(hpq/c0)) < c0/hpq. *)
 Lemma lw1m_dist_order_eps : forall (q : Q) (mu0 : nat) (c0 : Q), QltT 0 c0 ->
   QltT' (lw5n_eps (lw1m_dist_order ((Z.of_nat (lw1m_hpow q mu0) # 1) / c0)%Q))
         ((c0 / (Z.of_nat (lw1m_hpow q mu0) # 1))%Q).
 Proof.
   intros q mu0 c0 Hc0.
   pose proof (lw1m_hpowQ_pos q mu0) as Hpq.
-  pose proof (QltT'_to_Qlt 0 ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q) Hpq) as Hpql.
+  pose proof (lw5n_qltT'_qlt 0 ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q) Hpq) as Hpql.
   assert (Hc0lt : Qlt 0 c0) by (exact (QltT_to_Qlt 0 c0 Hc0)).
   assert (Hc0ne : ~ (c0 == 0)).
   { intro He. apply (Qlt_not_eq 0 c0 Hc0lt). apply Qeq_sym. exact He. }
@@ -347,7 +356,7 @@ Proof.
   rewrite Hdx in Hdlt.
   assert (HposQ : Qlt 0 (Qinv ((Z.of_nat (Datatypes.S n0) # 1)%Q))).
   { apply Qinv_lt_0_compat.
-    exact (QltT'_to_Qlt 0 ((Z.of_nat (Datatypes.S n0) # 1)%Q)
+    exact (lw5n_qltT'_qlt 0 ((Z.of_nat (Datatypes.S n0) # 1)%Q)
              (lw1m_snq_pos n0)). }
   pose proof (Qmult_lt_compat_r (1 # 1)%Q
                  ((c0 / (Z.of_nat (lw1m_hpow q mu0) # 1))%Q
@@ -366,26 +375,28 @@ Proof.
         apply Qmult_1_r).
   exact (Qlt_to_QltT (lw5n_eps n0)
            ((c0 / (Z.of_nat (lw1m_hpow q mu0) # 1))%Q) HM).
-Qed.
+Defined.
 
-(* 远距 ⟹ 出窗：入窗则近距（lw5n_inwin_close_pt）与距离证书矛盾，逆否即出窗 *)
+(* Far distance implies out-of-window: in-window would give point-closeness
+   (lw5n_inwin_close_pt), contradicting the distance certificate. *)
 Lemma lw1m_dist_outwin : forall (q : Q) (n : nat) (d : Q),
   QltT' (lw5n_eps n) d -> lw1m_dist_pt q d -> Id (lw5n_sep_dec q n) true.
 Proof.
   intros q n d Hwidth Hcert.
   destruct (lw5n_inwin q n) eqn:Ewin.
   - exfalso.
-    assert (Ein : LW0LeibWindow.leiblw_Id (lw5n_inwin q n) true)
-      by (apply LW0LeibWindow.leiblw_id_eq; exact Ewin).
-    pose proof (lw5n_eps_posT n) as Heps0.
+    assert (Ein : leiblw_Id (lw5n_inwin q n) true)
+      by (apply leiblw_id_eq; exact Ewin).
+    pose proof (lw5n_eps_pos n) as Heps0.
     destruct (lw5n_inwin_close_pt q n (lw5n_eps n) Heps0 Ein) as [N1 Hcl].
     destruct Hcert as [N2 Hcer].
-    pose proof (Hcl (N1 + N2)%nat
-                  (NatLe_lift N1 (N1 + N2)%nat (Nat.le_add_r N1 N2))) as HA.
-    pose proof (Hcer (N1 + N2)%nat
-                  (NatLe_lift N2 (N1 + N2)%nat (Nat.le_add_l N2 N1))) as HB.
-    apply QltT'_to_Qlt in HA. apply QltT'_to_Qlt in HB.
-    apply QltT'_to_Qlt in Hwidth.
+    pose proof (lw5n_qltT'_qlt _ _
+                  (Hcl (N1 + N2)%nat
+                     (NatLe_lift N1 (N1 + N2)%nat (Nat.le_add_r N1 N2)))) as HA.
+    pose proof (lw5n_qltT'_qlt _ _
+                  (Hcer (N1 + N2)%nat
+                     (NatLe_lift N2 (N1 + N2)%nat (Nat.le_add_l N2 N1)))) as HB.
+    apply lw5n_qltT'_qlt in Hwidth.
     assert (Hchain : Qlt d (lw5n_eps n)).
     { apply (Qlt_trans d (Qabs (lw0m_xL (N1 + N2)%nat - q)) (lw5n_eps n)).
       - exact HB.
@@ -393,16 +404,17 @@ Proof.
     exact (Qlt_not_eq d d (Qlt_trans d (lw5n_eps n) d Hchain Hwidth)
              (Qeq_refl d)).
   - unfold lw5n_sep_dec. rewrite Ewin. apply id_refl.
-Qed.
+Defined.
 
-(* 预算内命中：距离率证书＋预算口径（1 < C·c₀）⟹ lw1m_hit_face *)
+(* In-budget hit: the distance-rate certificate plus the budget caliber
+   (1 < C*c0) imply lw1m_hit_face. *)
 Lemma lw1m_dist_to_nsep : forall (mu0 C : nat) (c0 : Q) (q : Q),
   QltT 0 c0 -> QltT (1 # 1) (c0 * (Z.of_nat C # 1)%Q) ->
   lw1m_dist_face q mu0 c0 -> lw1m_hit_face q mu0 C.
 Proof.
   intros mu0 C c0 q Hc0 Hcal Hcert.
   pose proof (lw1m_hpowQ_pos q mu0) as Hpq.
-  pose proof (QltT'_to_Qlt 0 ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q) Hpq) as Hpql.
+  pose proof (lw5n_qltT'_qlt 0 ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q) Hpq) as Hpql.
   assert (Hc0lt : Qlt 0 c0) by (exact (QltT_to_Qlt 0 c0 Hc0)).
   assert (Hc0ne : ~ (c0 == 0)).
   { intro He. apply (Qlt_not_eq 0 c0 Hc0lt). apply Qeq_sym. exact He. }
@@ -458,29 +470,35 @@ Proof.
                 ((c0 / (Z.of_nat (lw1m_hpow q mu0) # 1))%Q)
                 Hwidth0 Hcert) as Hout.
   unfold lw1m_hit_face, lw1m_nsep, lw1m_fuel.
-  assert (Hout' : LW0LeibWindow.leiblw_Id
+  assert (Hout' : leiblw_Id
                     (lw5n_sep_dec q
                        (lw1m_dist_order
                           ((Z.of_nat (lw1m_hpow q mu0) # 1) / c0)%Q)) true).
-  { destruct Hout. apply LW0LeibWindow.leiblw_id_intro. }
+  { destruct Hout. apply leiblw_id_intro. }
   destruct (lw5n_find_hit q (C * lw1m_hpow q mu0 + 4)%nat 0
               (lw1m_dist_order ((Z.of_nat (lw1m_hpow q mu0) # 1) / c0)%Q)
-              (Nat.le_0_l _)
-              Hbudget
+              (NatLe_lift 0
+                 (lw1m_dist_order ((Z.of_nat (lw1m_hpow q mu0) # 1) / c0)%Q)
+                 (Nat.le_0_l _))
+              (NatLe_lift
+                 (lw1m_dist_order ((Z.of_nat (lw1m_hpow q mu0) # 1) / c0)%Q)
+                 (0 + (C * lw1m_hpow q mu0 + 4))%nat Hbudget)
               Hout') as [Hhit _].
-  pose proof (LW0LeibWindow.leiblw_id_inv _ Hhit) as Hhit_eq.
-  rewrite Hhit_eq. apply id_refl.
-Qed.
+  leiblw_id_inv_in Hhit.
+  rewrite Hhit. apply id_refl.
+Defined.
 
-(* 距离率证书的全域前提面：由 lw1m_b_cert_face 单独承载的闭合
-   ＝闭式 c(q) ≥ c₀·h^{−μ₀} 支配链，后续支配链（单前提终形的达成点）      *)
+(* Closed-form closure premise face: the closure carried by lw1m_b_cert_face
+   alone equals the domination chain c(q) >= c0*h^(-mu0). *)
 Definition lw1m_dom_face : Set :=
   forall (Hb : lw1m_b_cert_face) (mu0 C : nat) (c0 : Q),
     QltT 0 c0 -> QltT (1 # 1) (c0 * (Z.of_nat C # 1)%Q) ->
     forall q : Q, lw1m_dist_face q mu0 c0.
 
-(* 主定理：lw1m_b_cert_face 实取用（经证书前提面）＋率阶 μ₀=2/C=2 显式选取；
-   增长界分量机件级闭合（lw5n_find_ub），命中分量经 lw1m_dist_to_nsep *)
+(* Main theorem: actual use of lw1m_b_cert_face (through the premise face)
+   plus the explicit rate order mu0 = 2, C = 2; the growth component closes
+   by the machinery upper bound (lw5n_find_ub), the hit component through
+   lw1m_dist_to_nsep. *)
 Theorem lw1m_measure_main :
   lw1m_b_cert_face -> lw1m_dom_face -> lw1m_measure_face.
 Proof.
@@ -497,74 +515,69 @@ Proof.
             (Datatypes.S (Datatypes.S 0)) (1 # 1)%Q q Hc01 Hcal
             (Hdom Hb (Datatypes.S (Datatypes.S 0))
                (Datatypes.S (Datatypes.S 0)) (1 # 1)%Q Hc01 Hcal q)).
-  apply NatLe_lift. unfold lw1m_nsep, lw1m_fuel.
+  unfold lw1m_nsep, lw1m_fuel.
   pose proof (lw5n_find_ub q
                 (Datatypes.S (Datatypes.S 0)
                  * lw1m_hpow q (Datatypes.S (Datatypes.S 0)) + 4)%nat 0) as Hub.
   rewrite Nat.add_0_l in Hub. exact Hub.
-Qed.
+Defined.
 
-(* ========== §4 在件检验（编译出口核对） ==========     *)
+(* ============================================================ *)
+(* Section 4. Real-layer bridge members for the certificate.    *)
+(* The bridge real packages lw0m_xL under the tail-control and  *)
+(* vanishing members of LW0MLicBridge; it shares its sequence   *)
+(* with cauchy_real_pi_leibniz, so the channel of LW3Exclusion  *)
+(* plus the transport of LW2SepTransport move the separation to *)
+(* the geometric representation.                                *)
+(* ============================================================ *)
 
-Check lw1m_height.
-Check lw1m_nsep.
-Check lw1m_measure_face.
-Check lw1m_b_cert_face.
-Check lw1m_measure_main.
-Check lw1m_dist_face.
-Check lw1m_dist_to_nsep.
-Check lw1m_dom_face.
+Definition lw1m_piL_real : Real :=
+  existT (fun u : Qseq => cauchy u) lw0m_xL
+    (lic_seq_cauchy lw0m_xL lw0m_e lw0m_tail_bounded_pi lw0m_vanish_pi).
 
-(* ========== §5 注记区（后续衔接项与扩展路径） ==========
-   一、μ₀/C 取值义务：vm_compute 检验两发，随后续件——      
-   Eval vm_compute in (lw1m_nsep (22#7) μ₀ C, lw1m_nsep (333#106) μ₀ C)
-   ＋lw0_n_select 对照；确定值另行记录，此前禁语句外预告数值。  
-   二、§3b 互译面：命中面由 lw1m_dist_to_nsep 闭合——前提位置为距离率证书
-   （lw1m_dist_face，|π_L − q| ≥ c₀/h(q)^μ₀ 的 Q 投影形）与预算口径
-   （1 < C·c₀，前提位置参数化）；lw1m_measure_main 归并
-   lw1m_b_cert_face → lw1m_dom_face → lw1m_measure_face，率面 μ₀=2/C=2 显式；
-   lw1m_dom_face 由 lw1m_b_cert_face 单独承载的闭合＝闭式    
-   c(q) ≥ c₀·h^{−μ₀} 支配链，落实即减元为单前提终形。
-   三、签名核对：本件已按现行签名查证落定      
-   （lw5n_find : Q -> nat -> nat -> nat；lw5n_sep_dec : Q -> nat -> bool；
-   lw5n_find_ub 参序 (q fuel n)），零 alias 层；签名再变时再核。     
-   四、Qden 注记：现行 Qden : Q -> positive（直查确认），设计稿曾记    
-   QAbs(Z 形) 作废；Z.abs 不入本件。
-   五、提取范围：提取面＝纯 nat/Q 函数族＋Set 语句面（hit/measure 两
-   face＋供给位＋距离率证书面＋率阶）；lw1m_b_cert_face 与 lw1m_dom_face
-   未入提取值域主张——前提位置接口件，闭式闭合后随支配链提取核算，如实 
-   标注禁合并主张。 *)
+Lemma lw1m_piL_eq_cauchy_piL : real_eq lw1m_piL_real cauchy_real_pi_leibniz.
+Proof.
+  intros eps Heps. exists O. intros n _.
+  unfold lw1m_piL_real. cbn [projT1].
+  unfold lw0m_xL.
+  unfold cauchy_real_pi_leibniz. cbn [projT1].
+  apply (qltT_eq_compat_l 0%Q (Qabs (lp_four * lp_odd n - lp_four * lp_odd n))
+           eps).
+  - apply qeq_imp_qeqT. apply (Qeq_sym _ _).
+    apply (Qeq_trans _ (Qabs 0)%Q 0%Q).
+    + apply Qabs_wd. ring.
+    + apply Qeq_refl.
+  - exact Heps.
+Defined.
 
-(* ========== §6 提取＋假设审计 ========== *)
+Lemma lw1m_piL_eq_pi_geom : real_eq lw1m_piL_real real_pi_geom.
+Proof.
+  apply (real_eq_trans lw1m_piL_real cauchy_real_pi_leibniz real_pi_geom).
+  - exact lw1m_piL_eq_cauchy_piL.
+  - apply real_eq_sym. exact lw3x_channel_f1_closed.
+Defined.
 
-From Stdlib Require Import Extraction.
-Set Extraction Output Directory "D:/ComplexAnalysis/新算法实践/attn/_tlw616_sbx/extract".
-Separate Extraction lw1m_height lw1m_hpow lw1m_fuel lw1m_nsep lw1m_musearch lw1m_mu lw1m_hit_face lw1m_hit_supply lw1m_measure_face lw1m_dist_pt lw1m_dist_face lw1m_dist_order lw1m_dom_face.
-Print Assumptions lw1m_measure_main.
-Print Assumptions lw1m_dist_to_nsep.
-Print Assumptions lw1m_mu_char.
-Print Assumptions lw1m_musearch_hit.
-Print Assumptions lw1m_hpow_lb.
-Print Assumptions lw1m_height_ge2.
+(* ============================================================ *)
+(* Section 5. Escape-domain reform (quantified-domain shrink).  *)
+(* ============================================================ *)
 
-(* ========== §7 出窗域改形（量化域收缩） ========== *)
-
-(* 域谓词：q 在某阶 N 以余量 2*c0 逃出尾控窗。与 LW0LeibSeparation.v
-   leibsep_pi_sep_alpha_guarded 的守卫前提逐字同形（Q 层）。 *)
+(* Domain predicate: q escapes the tail-controlled window at some order N
+   with margin 2*c0. *)
 Definition lw1m_escape_face (q : Q) (c0 : Q) : Set :=
   sigT (fun N : nat =>
     And (NatLe 1 N)
         (QltT (lw0m_e N + 2 * c0) (Qabs ((lw0m_xL N - q)%Q)))).
 
-(* 阈值比较：h(q)^mu0 ≥ 1 给 c0/h(q)^mu0 ≤ c0。倒数单调经析取消除
-   （1 < /h^μ 时两侧乘正 h^μ 归 1 < 1 矛盾），全链显式 Q 步进。 *)
+(* Threshold comparison: h(q)^mu0 >= 1 gives c0/h(q)^mu0 <= c0; the
+   reciprocal monotonicity is discharged by contradiction (1 < 1 after
+   multiplying both sides by the positive h^mu0), explicit Q stepping. *)
 Lemma lw1m_div_hpow_le : forall (q : Q) (mu0 : nat) (c0 : Q),
   QltT 0 c0 ->
   QleT' ((c0 / (Z.of_nat (lw1m_hpow q mu0) # 1))%Q) c0.
 Proof.
   intros q mu0 c0 Hc0.
   pose proof (lw1m_hpowQ_pos q mu0) as Hpq.
-  pose proof (QltT'_to_Qlt 0 ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q) Hpq) as Hpql.
+  pose proof (lw5n_qltT'_qlt 0 ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q) Hpq) as Hpql.
   assert (Hc0lt : Qlt 0 c0) by (exact (QltT_to_Qlt 0 c0 Hc0)).
   assert (Hpne : ~ ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q == 0)).
   { intro He. apply (Qlt_not_eq 0 _ Hpql). apply Qeq_sym. exact He. }
@@ -576,7 +589,7 @@ Proof.
       pose proof (Qmult_lt_compat_r (1 # 1)
                     (Qinv ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q))
                     ((Z.of_nat (lw1m_hpow q mu0) # 1)%Q)
-                    (QltT'_to_Qlt 0 _ Hpq) Hlt) as Hm.
+                    (lw5n_qltT'_qlt 0 _ Hpq) Hlt) as Hm.
       rewrite Qmult_1_l in Hm.
       rewrite <- (Qmult_comm (Z.of_nat (lw1m_hpow q mu0) # 1)
                              (Qinv (Z.of_nat (lw1m_hpow q mu0) # 1))) in Hm.
@@ -592,11 +605,12 @@ Proof.
   rewrite Qmult_1_l in Hle2.
   rewrite (Qmult_comm c0 (Qinv (Z.of_nat (lw1m_hpow q mu0) # 1))).
   exact Hle2.
-Qed.
+Defined.
 
-(* 出窗⟹距离率：尾控给 |xL k − xL N| < e N（k ≥ N），三角不等式给
-   |xL k − q| ≥ |xL N − q| − |xL k − xL N| > (e N + 2*c0) − e N = 2*c0，
-   而 2*c0 > c0 ≥ c0/h(q)^mu0，故尾段每点与 q 相距严格大于阈值。 *)
+(* Escape implies distance-rate: tail control gives |xL k - xL N| < e N
+   (k >= N); the triangle inequality gives |xL k - q| >= |xL N - q| -
+   |xL k - xL N| > (e N + 2*c0) - e N = 2*c0, and 2*c0 > c0 >= c0/h^mu0,
+   so every tail point stays strictly above the threshold. *)
 Lemma lw1m_escape_to_dist : forall (q : Q) (c0 : Q) (mu0 : nat),
   QltT 0 c0 -> lw1m_escape_face q c0 -> lw1m_dist_face q mu0 c0.
 Proof.
@@ -640,16 +654,17 @@ Proof.
     as Hmid.
   apply Qlt_to_QltT'. unfold Qdiv.
   exact (Qle_lt_trans _ c0 _ HthrQ Hmid).
-Qed.
+Defined.
 
-(* dom_face 出窗域版：量化域收缩至出窗面，mu0 位保留参数化。 *)
+(* Escape-domain version of the premise face: the quantified domain shrinks
+   to the escape face, the mu0 slot stays parameterized. *)
 Definition lw1m_dom_face_r2 : Set :=
   forall (mu0 : nat) (c0 : Q),
     QltT 0 c0 ->
     forall q : Q,
       lw1m_escape_face q c0 -> lw1m_dist_face q mu0 c0.
 
-(* 测度语句出窗域版：取定 mu0 = 2, C = 2, c0 = 1。 *)
+(* Measure statement, escape-domain version: mu0 = 2, C = 2, c0 = 1. *)
 Definition lw1m_measure_face_r2 : Set :=
   sigT (fun mu0 : nat =>
     sigT (fun _ : NatLe 2 mu0 =>
@@ -659,8 +674,9 @@ Definition lw1m_measure_face_r2 : Set :=
           sigT (fun _ : lw1m_hit_face q mu0 C =>
             NatLe (lw1m_nsep q mu0 C) (lw1m_fuel q mu0 C))))).
 
-(* 零前提主定理：出窗前提折入 ∀q 的前提位，供给经出窗桥与预算内命中
-   引理闭合；预算界分量沿 lw5n_find_ub。 *)
+(* Premise-free main theorem: the escape premise folds into the per-q slot,
+   supply closes through the escape bridge and the in-budget hit lemma;
+   the budget component follows lw5n_find_ub. *)
 Theorem lw1m_measure_main_r2 : lw1m_measure_face_r2.
 Proof.
   exists (Datatypes.S (Datatypes.S 0)).
@@ -675,41 +691,28 @@ Proof.
             (Datatypes.S (Datatypes.S 0)) (1 # 1)%Q q Hc01 Hcal
             (lw1m_escape_to_dist q (1 # 1)%Q (Datatypes.S (Datatypes.S 0))
                Hc01 Hesc)).
-  apply NatLe_lift. unfold lw1m_nsep, lw1m_fuel.
+  unfold lw1m_nsep, lw1m_fuel.
   pose proof (lw5n_find_ub q
                 (Datatypes.S (Datatypes.S 0)
                  * lw1m_hpow q (Datatypes.S (Datatypes.S 0)) + 4)%nat 0) as Hub.
   rewrite Nat.add_0_l in Hub. exact Hub.
-Qed.
+Defined.
 
-Check lw1m_escape_face.
-Check lw1m_div_hpow_le.
-Check lw1m_escape_to_dist.
-Check lw1m_dom_face_r2.
-Check lw1m_measure_face_r2.
-Check lw1m_measure_main_r2.
+(* ============================================================ *)
+(* Section 6. Real-layer certificate face (escape domain).      *)
+(* ============================================================ *)
 
-Print Assumptions lw1m_measure_main_r2.
-Print Assumptions lw1m_escape_to_dist.
-Print Assumptions lw1m_div_hpow_le.
-
-Set Extraction Output Directory "D:/ComplexAnalysis/新算法实践/attn/_tlw672_sbx/extract".
-Separate Extraction lw1m_escape_face lw1m_div_hpow_le lw1m_escape_to_dist lw1m_dom_face_r2 lw1m_measure_face_r2 lw1m_measure_main_r2.
-
-
-(* ========== §8 真层证书面（出窗域） ========== *)
-
-(* 出窗域真层证书：出窗有理数 q 的显式分离下界升实数层——
-   存在正 Q 常数 c 使 c 严格小于 π_geom 与 q 的实距离。
-   结论形与 leibsep_pi_sep_alpha_guarded 结论位逐字同构
-   （real_const/real_metric/real_lt 全 S02/S03 Set 面）。 *)
+(* Real-layer certificate for escape rationals: an explicit positive Q
+   constant c strictly smaller than the real distance between pi_geom and q. *)
 Definition lw1m_bcert_face (q : Q) : Set :=
   sigT (fun c : Q => And (QltT 0 c)
           (real_lt (real_const c)
              (real_metric real_pi_geom (real_const q)))).
 
-(* 出窗 ⟹ 真层证书：守卫前提即出窗面，供给结论位关于
-   (a / b)，目标 face 位取 q := (a / b)，零换岸。 *)
+(* Escape implies the real-layer certificate: the guard premise is the
+   escape face; the supply closes on landed members (the escape-to-distance
+   member with the bridge real, the same-sequence identity with the Cauchy
+   limit of the Leibniz column, the channel and the transport). *)
 Theorem lw1m_escape_bcert :
   forall (a b : Q) (c0 : Q),
     QltT 0 (Qabs b) ->
@@ -717,22 +720,59 @@ Theorem lw1m_escape_bcert :
     lw1m_escape_face (a / b)%Q c0 -> lw1m_bcert_face (a / b)%Q.
 Proof.
   intros a b c0 Hb Hc0 [N [HN1 Hwin]].
-  destruct (LW0LeibSeparation.leibsep_pi_sep_alpha_guarded a b N c0
-              Hb (NatLe_drop 1 N HN1) Hc0 Hwin) as [c Hc].
-  exists c. exact Hc.
-Qed.
+  pose proof (NatLe_drop 1 N HN1) as HN1n.
+  pose proof (QltT_to_Qlt _ _ Hwin) as HgQ.
+  pose proof (QltT_to_Qlt 0 c0 Hc0) as Hc0Q.
+  assert (Hc2 : Qlt 0 (2 * c0)%Q).
+  { apply (Qmult_lt_0_compat (2 # 1)%Q c0).
+    - unfold Qlt. cbn [Qnum Qden]. lia.
+    - exact Hc0Q. }
+  assert (Hesc : QltT (lw0m_e N) (Qabs ((a / b - lw0m_xL N)%Q))).
+  { apply Qlt_to_QltT.
+    rewrite (Qabs_Qminus (a / b) (lw0m_xL N)).
+    apply (Qle_lt_trans _ (lw0m_e N + 2 * c0)%Q _).
+    - apply Qlt_le_weak.
+      pose proof (proj2 (Qplus_lt_r 0%Q (2 * c0)%Q (lw0m_e N)) Hc2) as Hp.
+      rewrite (Qplus_0_r (lw0m_e N)) in Hp.
+      exact Hp.
+    - exact HgQ. }
+  assert (Hmarg : QleT' ((c0 + c0)%Q)
+                    ((Qabs ((a / b - lw0m_xL N)%Q) - lw0m_e N)%Q)).
+  { apply Qle_to_QleT'.
+    rewrite (Qabs_Qminus (a / b) (lw0m_xL N)).
+    pose proof (proj2 (Qplus_lt_l (lw0m_e N + 2 * c0)%Q
+                        (Qabs ((lw0m_xL N - a / b)%Q)) (- (lw0m_e N)))
+                 HgQ) as Hs.
+    assert (Hcancel : ((lw0m_e N + 2 * c0) + (- (lw0m_e N)) == (2 * c0))%Q)
+      by ring.
+    rewrite Hcancel in Hs.
+    assert (Hcc : ((c0 + c0) == (2 * c0))%Q) by ring.
+    rewrite Hcc.
+    apply Qlt_le_weak. exact Hs. }
+  destruct (dmec_escape_to_dist_any lw0m_xL lw0m_e lw0m_tail_bounded_pi
+              lw0m_vanish_pi (a / b)%Q N HN1n Hesc c0 Hc0 Hmarg)
+    as [c [Hcpos HsepL]].
+  exists (c / 2)%Q. split.
+  - exact (lw3x_c2_pos c Hcpos).
+  - exact (lw2t_sep_transport_sym real_pi_geom lw1m_piL_real (a / b)%Q c Hcpos
+             (real_eq_sym lw1m_piL_real real_pi_geom lw1m_piL_eq_pi_geom)
+             HsepL).
+Defined.
 
-(* ========== §9 阶乘率锚位面 ========== *)
+(* ============================================================ *)
+(* Section 7. Factorial-rate anchor faces.                      *)
+(* ============================================================ *)
 
-(* 阶乘率锚位：分离距离阀取 c0/((h+1)·(2h+22)!)——
-   幂率预算的阶乘-多项式替代形（引擎实形为阶乘率）。 *)
+(* Factorial-rate anchor: the separation threshold is
+   c0/((h+1)*(2h+22)!) - the factorial-rate replacement of the power budget. *)
 Definition lw1m_fface (q : Q) (c0 : Q) : Set :=
   lw1m_dist_pt q
     ((c0 / ((Z.of_nat (lw1m_height q + 1) # 1)%Q
             * q_fact (2 * lw1m_height q + 22))%Q)%Q).
 
-(* 阀值正值：c0 > 0 且 (h+1)·(2h+22)! > 0 给阀 > 0；
-   正性对乘/除封闭，全链显式 Q 步进。 *)
+(* Threshold positivity: c0 > 0 and (h+1)*(2h+22)! > 0 give a positive
+   threshold; positivity is closed under product and quotient, explicit Q
+   stepping throughout. *)
 Lemma lw1m_fface_thr_pos : forall (q : Q) (c0 : Q),
   QltT 0 c0 ->
   QltT 0 ((c0 / ((Z.of_nat (lw1m_height q + 1) # 1)%Q
@@ -759,7 +799,7 @@ Proof.
     pose proof (Qmult_lt_compat_r 0
                   ((Z.of_nat (lw1m_height q + 1) # 1)%Q)
                   (q_fact (2 * lw1m_height q + 22))
-                  HxB HxA) as Hp.
+                  (QltT_to_Qlt _ _ HxB) HxA) as Hp.
     rewrite Qmult_0_l in Hp.
     exact (Qlt_not_le 0 _ Hp Hno). }
   assert (Hxne : ~ (((Z.of_nat (lw1m_height q + 1) # 1)%Q
@@ -788,20 +828,20 @@ Proof.
                         * q_fact (2 * lw1m_height q + 22))%Q))
                 Hinv Hc0lt) as Hfin.
   rewrite Qmult_0_l in Hfin.
-  exact (Qlt_to_QltT' 0 _ Hfin).
-Qed.
+  exact (Qlt_to_QltT 0 _ Hfin).
+Defined.
 
-(* 阶乘占优链：q_pow (10/3) n ≤ q_fact n（n ≥ 22 选取下）——
-   供件阶乘占优件的限定引用直实例化。 *)
+(* Factorial-dominance chain: q_pow (10/3) n <= q_fact n (n >= 22) --
+   direct instantiation of the qualified factorial-dominance supply. *)
 Theorem lw1m_ffact_dominates : forall b k : nat,
   QleT' (q_pow (10 # 3) (LW0PiIrrational.lw0_n_select b k))
         (q_fact (LW0PiIrrational.lw0_n_select b k)).
 Proof.
   intros b k. exact (LW0PiIrrational.lw0_n_select_dominated b k).
-Qed.
+Defined.
 
-(* w0 核心不等式：阶乘-多项式弱界的定量核——
-   供件 lw0_pi_w0_lt1_core 的限定引用直实例化。 *)
+(* w0 core inequality: the quantitative core of the factorial-polynomial
+   weak bound -- direct instantiation of the qualified supply. *)
 Theorem lw1m_w0_lt1 : forall t : nat,
   QltT (q_pow (5 # 9) (22 + 2 * t) * (100 # 9)
         * LW0PiIrrational.lw0_q_of_nat (23 + 2 * t))
@@ -809,26 +849,64 @@ Theorem lw1m_w0_lt1 : forall t : nat,
         * q_pow (LW0PiIrrational.lw0_q_of_nat (11 + t)) (11 + t)).
 Proof.
   intro t. exact (LW0PiIrrational.lw0_pi_w0_lt1_core t).
-Qed.
+Defined.
 
+(* ============================================================ *)
+(* Section 8. Exit checks.                                      *)
+(* ============================================================ *)
+
+Check lw1m_height.
+Check lw1m_nsep.
+Check lw1m_measure_face.
+Check lw1m_b_cert_face.
+Check lw1m_measure_main.
+Check lw1m_dist_face.
+Check lw1m_dist_to_nsep.
+Check lw1m_dom_face.
+Check lw1m_escape_face.
+Check lw1m_escape_to_dist.
+Check lw1m_dom_face_r2.
+Check lw1m_measure_face_r2.
+Check lw1m_measure_main_r2.
 Check lw1m_bcert_face.
 Check lw1m_escape_bcert.
 Check lw1m_fface.
 Check lw1m_fface_thr_pos.
 Check lw1m_ffact_dominates.
 Check lw1m_w0_lt1.
-Check LW0LeibSeparation.leibsep_pi_sep_alpha_guarded.
 Check LW0PiIrrational.lw0_n_select.
 Check LW0PiIrrational.lw0_n_select_dominated.
 Check LW0PiIrrational.lw0_pi_w0_lt1_core.
-Check LW0PiIrrational.lw0_pi_w0n_lt1.
-Check LW0PiIrrational.lw0_pi_b_den_pos.
 
+(* ============================================================ *)
+(* Section 9. Assumption audit: one line per statement carrier. *)
+(* ============================================================ *)
+
+Print Assumptions lw1m_height_ge2.
+Print Assumptions lw1m_hpow_S.
+Print Assumptions lw1m_hpow_lb.
+Print Assumptions lw1m_musearch_0.
+Print Assumptions lw1m_musearch_S.
+Print Assumptions lw1m_musearch_hit.
+Print Assumptions lw1m_mu_char.
+Print Assumptions lw1m_snq_pos.
+Print Assumptions lw1m_snq_selfinv.
+Print Assumptions lw1m_qnat_mul.
+Print Assumptions lw1m_hpow_ge1.
+Print Assumptions lw1m_hpowQ_pos.
+Print Assumptions lw1m_dist_order_lb.
+Print Assumptions lw1m_dist_order_ub.
+Print Assumptions lw1m_dist_order_eps.
+Print Assumptions lw1m_dist_outwin.
+Print Assumptions lw1m_dist_to_nsep.
+Print Assumptions lw1m_measure_main.
+Print Assumptions lw1m_piL_eq_cauchy_piL.
+Print Assumptions lw1m_piL_eq_pi_geom.
+Print Assumptions lw1m_div_hpow_le.
+Print Assumptions lw1m_escape_to_dist.
+Print Assumptions lw1m_measure_main_r2.
 Print Assumptions lw1m_escape_bcert.
 Print Assumptions lw1m_fface_thr_pos.
 Print Assumptions lw1m_ffact_dominates.
 Print Assumptions lw1m_w0_lt1.
-
-(* Extraction of this block is deferred: the real_const/real_metric
-   closure trips the known extraction debt (prod@Prop instance, audit
-   ROOT family); Print Assumptions above carries the closure witness. *)
+Print Assumptions lw1m_zround.

@@ -1,10 +1,10 @@
-(* Mission: cp89 closure stage face (structural).
-   Dependencies: the standard library.
+(* Mission. cp89 closure stage face (structural).
+   Dependencies. the standard library.
    References: the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith QArith List.
 
@@ -17,7 +17,11 @@ Local Open Scope N_scope.
 Lemma fseg_wf_true_d : forall e, In e cp89_data_events_scaled_d -> fseg_wfchk e = true.
 Proof.
   intros e He.
-  pose proof (proj1 (andb_true_iff _ _) cp89_data_events_wf_d_true) as [_ Hf].
+  pose proof (proj1 (andb_true_iff _ _)
+                (match cp89_data_events_wf_d_true in Id _ y
+                 return cp89_data_events_wf_d = y with
+                 | id_refl => eq_refl
+                 end)) as [_ Hf].
   exact (proj1 (forallb_forall
            (fun ev => match ev with
                       | (q, p, cu, cl) =>

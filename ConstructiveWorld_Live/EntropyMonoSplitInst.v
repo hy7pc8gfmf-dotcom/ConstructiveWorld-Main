@@ -1,32 +1,27 @@
 (* ============================================================
-   EntropyMonoSplitInst.v — UpReqEntropyMonoSplit 三证书位装载件。
-   使命：源件 Section EmsEntropyMonoSplit 三证书位（接口假设，全库
-     无根）各出一枚装载定理：槽1 Hpinned:137 能量钉（片上
-     E(p_u) == E_{t*}）→ inst_pinned；槽2 Hkl_right:146 峰右支 KL
-     增长证书（eps 形）→ inst_kl_right；槽3 Hkl_left:153 峰左支
-     KL 衰减证书→ inst_kl_left；另配同构 exact 转换孪生与峰温
-     点零前提装载。
-   证书位匹配结论（核实）：槽2/3 使用面＝已注册同构件
-     real_KL_temp_ge_zero_eps（UpReqEntropyMaxTemp.v:197，全库唯一
-     注册位）：eps 松弛形逐字同构，同构件供「0 ≤ KL+eps」
-     单分布形，槽语句供差分增长形。装载路径两层：(a)
-     同构 exact 转换孪生 emsi_kl_ge_zero_eps_mirror（T:=t* 参数
-     转换，16 参全显直接供给）；(b) 经 emsi_le_diff_ge_zero
-     （a ≤ b 给 0 ≤ b−a）+ emsi_le_plus_eps（eps 松弛提升）两级
-     转换升至槽语句。槽1 使用面＝GibbsAssembly 接口面不足
-     （req2 增强层通篇无能量钉件；源件跨层红线注记明令
-     Id/增强层与 raw Real 层禁混引）——架桥 raw Real 层注册
-     能量钉面 real_energy_exp_temp（UpReqTempDefs.v:199）；小桥
-     两件 emsi_energy_pin_self + 片运输供位；峰温点另给零
-     前提装载 inst_pinned_at_peak。
-   构造性：纯构造性零承认件；Set 层语句零 Prop 泄露（全
-     real_eq/real_lt/real_le sigT-Or 形）；零 Hypothesis（接口位全
-     Variable，供位全显式前提参）；尾嵌 Print Assumptions
-     自检段。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   对标：UpReqEntropyMonoSplit.v 三槽语句面（逐字同形）。
-   依赖：CW219 / UpReqTempDefs / UpReqEntropyDeficitTemp /
-     UpReqEntropyMaxTemp / GibbsAssembly（库内既有件，只读引用）。
+   EntropyMonoSplitInst.v - loader of the three certificate slots
+   of UpReqEntropyMonoSplit (source Section EmsEntropyMonoSplit).
+   Mission.  each of the three slot conclusions (interface slots of
+     the source section, rootless across the library) receives one
+     loading theorem: slot 1 Hpinned:137, the slice energy pin
+     E(p_u) == E_{t*}, loads inst_pinned; slot 2 Hkl_right:146, the
+     right-of-peak KL growth certificate in eps form, loads
+     inst_kl_right; slot 3 Hkl_left:153, the left-of-peak KL decay
+     certificate, loads inst_kl_left; an isomorphic exact-transfer
+     twin and a zero-premise loading at the peak temperature
+     complete the set.
+   Dependencies.  CW219 / UpReqTempDefs / UpReqEntropyDeficitTemp /
+     UpReqEntropyMaxTemp / GibbsAssembly (existing library modules,
+     read-only).
+   References.  UpReqEntropyMonoSplit.v, the three slot statement
+     faces (verbatim same shape).
+   Constructivity.  fully constructive with zero assumptions; all
+     statement faces sit in Set through the sigT-Or forms of
+     real_eq / real_lt / real_le; interface slots are Variables and
+     supplies enter as explicit premises; a trailing Print
+     Assumptions block audits every exit.
+   Build.  coqc -native-compiler no -q -Q . "" ; .vo magic
+     [436f7121 000160bc].
    ============================================================ *)
 
 Require Import S01_BaseRing.
@@ -49,9 +44,12 @@ Require Import UpReqEntropyDeficitTemp.
 Require Import UpReqEntropyMaxTemp.
 
 (* ============================================================ *)
-(* Section EntropyMonoSplitInst：接口面照源件 Section                   *)
-(*   EmsEntropyMonoSplit 同名同序（求和面 7 位 + 峰温 T_star + 能量），  *)
-(*   证书位不作 Hypothesis（本件使命即装载证书，供位走显式前提参）。     *)
+(* Section EntropyMonoSplitInst: the interface face mirrors Section     *)
+(*   EmsEntropyMonoSplit of the source module with the same names in    *)
+(*   the same order (seven summation slots + peak temperature T_star    *)
+(*   + energy); the certificate slots stay Variables, since this module *)
+(*   exists to load the certificates and supplies enter as explicit     *)
+(*   premises.                                                          *)
 (* ============================================================ *)
 Section EntropyMonoSplitInst.
 
@@ -74,9 +72,11 @@ Variable T_star : Real.
 Variable T_star_pos : real_lt real_zero T_star.
 Variable energy : S -> Real.
 
-(* ---- 速记（照源件 Let ems_bt / ems_bt_pos / ems_kl_peak 同形换名，    *)
-(*   保证槽语句转换后逐字对位；KL 方向红线照抄源件：KL(p_u 竖排 p_{t*})  *)
-(*   p_u 占第一分布位，p_{t*} 占参考位，禁倒置。） ---- *)
+(* ---- shorthand (renamed from the source Let ems_bt / ems_bt_pos /    *)
+(*   ems_kl_peak with identical shapes, so the slot statements transfer *)
+(*   verbatim; the KL direction red line is inherited from the source:  *)
+(*   in KL(p_u || p_{t*}) the distribution p_u sits in the first slot   *)
+(*   and p_{t*} is the reference, never swapped) ---- *)
 Let emsi_bt (u : Real) (Hu : real_lt real_zero u) : S -> Real :=
   real_boltzmann_dist_temp S real_sum_over_S real_sum_pos_preserved u Hu energy.
 Let emsi_bt_pos (u : Real) (Hu : real_lt real_zero u) :
@@ -87,11 +87,14 @@ Let emsi_kl (u : Real) (Hu : real_lt real_zero u) : Real :=
                (emsi_bt u Hu) (emsi_bt_pos u Hu).
 
 (* ---------------------------------------------------------- *)
-(* 桥接件一（槽1 小桥·能量钉注册面自钉形）：逐温能量期望自钉。           *)
-(*   real_energy_exp_temp 定义面即 Σ p_T·e（UpReqTempDefs.v:199），     *)
-(*   左端 lambda 经 emsi_bt 换名后定义性合一，real_eq_refl 真装。        *)
-(*   此形与 4.6b 定理 Henergy 槽（UpReqEntropyMaxTemp.v:364-366）       *)
-(*   逐字同形（T := u 任意正温）。                                       *)
+(* bridge lemma one (slot 1 bridge, the registered energy-expectation   *)
+(*   face in its self-pin form): the per-temperature energy expectation *)
+(*   pins itself. the definition face of real_energy_exp_temp is        *)
+(*   Sigma p_T · e (UpReqTempDefs.v:199); after the left side is        *)
+(*   renamed through emsi_bt the two sides unify definitionally, and    *)
+(*   real_eq_refl closes the proof. the shape is verbatim the Henergy   *)
+(*   slot of theorem 4.6b (UpReqEntropyMaxTemp.v:364-366) at an         *)
+(*   arbitrary positive temperature T := u.                             *)
 (* ---------------------------------------------------------- *)
 Lemma emsi_energy_pin_self :
   forall (u : Real) (Hu : real_lt real_zero u),
@@ -105,11 +108,13 @@ Proof.
 Qed.
 
 (* ---------------------------------------------------------- *)
-(* 桥接件二（序代数·差分非负新形）：a ≤ b 给 0 ≤ b − a。                   *)
-(*   raw Real 层注册面只有反方向工作件 real_le_plus_nonneg_r             *)
-(*   （0 ≤ b 给 a ≤ a+b，UpReqEntropyMaxTemp.v:79）；本件补齐差分向：    *)
-(*   real_le_plus_compat 双边同加 −a，再 RealSetoid.real_le_id_l         *)
-(*   经 (a + −a) ≡ 0 换左端。纯项模式真证。                              *)
+(* bridge lemma two (order algebra, the difference form): a ≤ b gives   *)
+(*   0 ≤ b − a. the registered raw Real face only carries the opposite  *)
+(*   direction real_le_plus_nonneg_r (0 ≤ b gives a ≤ a + b,            *)
+(*   UpReqEntropyMaxTemp.v:79); this lemma supplies the difference      *)
+(*   direction: real_le_plus_compat adds −a to both sides, then         *)
+(*   RealSetoid.real_le_id_l rewrites the left side through             *)
+(*   (a + −a) ≡ 0. the proof is a pure term witness.                    *)
 (* ---------------------------------------------------------- *)
 Lemma emsi_le_diff_ge_zero :
   forall a b : Real,
@@ -121,9 +126,10 @@ Proof.
 Qed.
 
 (* ---------------------------------------------------------- *)
-(* 桥接件三（eps 松弛提升形）：0 ≤ X 且 0 < eps 给 0 ≤ X + eps。           *)
-(*   同构件族「0 ≤ KL+eps 形」的序代数内核：compat 双边加 eps，           *)
-(*   左端 (0+0) ≡ 0 转换。                                              *)
+(* bridge lemma three (the eps relaxation lift): 0 ≤ X and 0 < eps give *)
+(*   0 ≤ X + eps. this is the order-algebra core of the registered      *)
+(*   family of shapes "0 ≤ KL + eps": compat adds eps to both sides     *)
+(*   and the left side converts through (0+0) ≡ 0.                      *)
 (* ---------------------------------------------------------- *)
 Lemma emsi_le_plus_eps :
   forall X eps : Real,
@@ -136,13 +142,20 @@ Proof.
 Qed.
 
 (* ---------------------------------------------------------- *)
-(* 同构件 exact 转换孪生（槽2/3 词料种子）：                              *)
-(*   已注册同构件 real_KL_temp_ge_zero_eps（UpReqEntropyMaxTemp.v:197，    *)
-(*   全库唯一注册位）16 参全显直接供给，温度位转换 T := t*。                 *)
-(*   · 槽坐标：源件 :142-144 头注自注「同构件已注册」词料位；            *)
-(*   · 原语义：0 ≤ KL(p 竖排 p_{t*}) + eps（归一 + 逐点正 + eps 正）；   *)
-(*   · 装载路径：出节同构件 16 参全显应用，10 接口位照本节同名同序转换；   *)
-(*   · 定理引用：real_KL_temp_ge_zero_eps（UpReqEntropyMaxTemp.v:197）。 *)
+(* exact-transfer twin of the registered sibling corollary (the seed of *)
+(*   the slot 2/3 statements): the registered sibling corollary         *)
+(*   real_KL_temp_ge_zero_eps (UpReqEntropyMaxTemp.v:197, the only      *)
+(*   registration site in the library) is applied with all 16 arguments *)
+(*   explicit and the temperature slot converted at T := t*.            *)
+(*   - slot coordinates: the source header at :142-144 records that the *)
+(*     sibling corollary is already registered;                         *)
+(*   - original meaning: 0 ≤ KL(p || p_{t*}) + eps (normalization +     *)
+(*     pointwise positivity + eps positive);                            *)
+(*   - loading path: out of the section the sibling corollary is        *)
+(*     applied with 16 explicit arguments, the 10 interface slots       *)
+(*     converted under this section's same names in the same order;     *)
+(*   - theorem cited: real_KL_temp_ge_zero_eps                          *)
+(*     (UpReqEntropyMaxTemp.v:197).                                     *)
 (* ---------------------------------------------------------- *)
 Corollary emsi_kl_ge_zero_eps_mirror :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
@@ -160,16 +173,23 @@ Proof.
 Qed.
 
 (* ---------------------------------------------------------- *)
-(* 装载定理一（槽1 Hpinned，源件 :137-140 逐字结论形）。               *)
-(*   · 槽坐标：UpReqEntropyMonoSplit.v:137（Hpinned 能量钉）；          *)
-(*   · 原语义：约束片上 E(p_u) == E_{t*} 对一切正温 u（C5「约束出现」   *)
-(*     变量的定理化载体）；                                              *)
-(*   · 装载路径：GibbsAssembly 判接口面不足（req2 增强层无能量钉件 +     *)
-(*     源件层红线禁混引），改走 raw Real 层注册面小桥：emsi_energy_pin_  *)
-(*     self（自钉，定义性）经 real_eq_trans 复合片运输供位               *)
-(*     （E_u == E_{t*}，约束内容显式隔离，不藏前提）；                   *)
-(*   · 定理引用：real_energy_exp_temp（UpReqTempDefs.v:199 定义面；      *)
-(*     Henergy 槽同形 UpReqEntropyMaxTemp.v:364）。                      *)
+(* loading theorem one (slot 1 Hpinned, conclusion shape verbatim from  *)
+(*   the source :137-140).                                              *)
+(*   - slot coordinates: UpReqEntropyMonoSplit.v:137 (the Hpinned       *)
+(*     energy pin);                                                     *)
+(*   - original meaning: the slice constraint E(p_u) == E_{t*} for      *)
+(*     every positive temperature u (the theorem carrier of the C5      *)
+(*     "constraint appears" variable);                                  *)
+(*   - loading path: the GibbsAssembly interface face falls short (the  *)
+(*     req2 enhanced layer carries no energy pin and the source-layer   *)
+(*     red line forbids mixed citation), so the bridge runs over the    *)
+(*     registered raw Real face: emsi_energy_pin_self (self-pin,        *)
+(*     definitional) composed through real_eq_trans with the slice      *)
+(*     transport (E_u == E_{t*}); the constraint content stays          *)
+(*     explicit, with no hidden premises;                               *)
+(*   - theorem cited: real_energy_exp_temp (definition face at          *)
+(*     UpReqTempDefs.v:199; the matching Henergy slot shape at          *)
+(*     UpReqEntropyMaxTemp.v:364).                                      *)
 (* ---------------------------------------------------------- *)
 Theorem inst_pinned :
   (forall (u : Real) (Hu : real_lt real_zero u),
@@ -189,8 +209,11 @@ Proof.
 Qed.
 
 (* ---------------------------------------------------------- *)
-(* 装载定理一孪生（峰温点零前提封闭装载）：u := t* 时片运输供位退化      *)
-(*   为自反，槽面即自钉面——零供位真装（装载体闭合性证人）。              *)
+(* twin of loading theorem one (zero-premise closed loading at the peak *)
+(*   temperature): at u := t* the slice transport degenerates to        *)
+(*   reflexivity and the slot face coincides with the self-pin face, a  *)
+(*   genuine proof with zero supplies (the closedness witness of the    *)
+(*   loading carrier).                                                  *)
 (* ---------------------------------------------------------- *)
 Theorem inst_pinned_at_peak :
   real_eq
@@ -203,15 +226,22 @@ Proof.
 Qed.
 
 (* ---------------------------------------------------------- *)
-(* 装载定理二（槽2 Hkl_right，源件 :146-152 逐字结论形）。             *)
-(*   · 槽坐标：UpReqEntropyMonoSplit.v:146（Hkl_right 峰右支）；        *)
-(*   · 原语义：0 ≤ KL_v − KL_u + eps（t* ≤ u ≤ v，「KL 随温增」读向，   *)
-(*     KL_v 在前 KL_u 取 real_opp，禁倒置）；                            *)
-(*   · 装载路径：供位定型 plain growth（KL-V 形右支文义 real_le KL_u     *)
-(*     KL_v）→ emsi_le_diff_ge_zero 差分转换 → emsi_le_plus_eps          *)
-(*     eps 松弛提升；词料面由同构件转换孪生备案（eps 形同构）；            *)
-(*   · 定理引用：real_KL_temp_ge_zero_eps（同构件孪生                      *)
-(*     emsi_kl_ge_zero_eps_mirror 使用位）+ emsi 两级转换桥。            *)
+(* loading theorem two (slot 2 Hkl_right, conclusion shape verbatim     *)
+(*   from the source :146-152).                                         *)
+(*   - slot coordinates: UpReqEntropyMonoSplit.v:146 (the Hkl_right     *)
+(*     branch right of the peak);                                       *)
+(*   - original meaning: 0 ≤ KL_v − KL_u + eps for t* ≤ u ≤ v (the      *)
+(*     "KL grows with temperature" reading; KL_v comes first and KL_u   *)
+(*     enters through real_opp, never swapped);                         *)
+(*   - loading path: the supply is typed plain growth (the literal      *)
+(*     right-branch reading real_le KL_u KL_v of the KL-V shape) →      *)
+(*     the difference conversion emsi_le_diff_ge_zero → the eps         *)
+(*     relaxation lift emsi_le_plus_eps; the statement face is on       *)
+(*     record through the sibling-corollary transfer twin (the eps      *)
+(*     form is isomorphic);                                             *)
+(*   - theorem cited: real_KL_temp_ge_zero_eps (used at the sibling     *)
+(*     twin emsi_kl_ge_zero_eps_mirror) plus the two-stage emsi         *)
+(*     conversion.                                                      *)
 (* ---------------------------------------------------------- *)
 Theorem inst_kl_right :
   (forall (u v : Real) (Hu : real_lt real_zero u) (Hv : real_lt real_zero v),
@@ -229,13 +259,18 @@ Proof.
 Qed.
 
 (* ---------------------------------------------------------- *)
-(* 装载定理三（槽3 Hkl_left，源件 :153-159 逐字结论形）。              *)
-(*   · 槽坐标：UpReqEntropyMonoSplit.v:153（Hkl_left 峰左支）；          *)
-(*   · 原语义：0 ≤ KL_u − KL_v + eps（u ≤ v ≤ t*，「KL 向峰衰减」       *)
-(*     读向，同构件右支，禁倒置）；                                        *)
-(*   · 装载路径：供位定型 plain decay（real_le KL_v KL_u，序前提         *)
-(*     u ≤ v ≤ t*）→ 同一枚差分桥 + eps 松弛桥两级转换；                 *)
-(*   · 定理引用：同槽2（同构件孪生 + emsi 转换桥）。                     *)
+(* loading theorem three (slot 3 Hkl_left, conclusion shape verbatim    *)
+(*   from the source :153-159).                                         *)
+(*   - slot coordinates: UpReqEntropyMonoSplit.v:153 (the Hkl_left      *)
+(*     branch left of the peak);                                        *)
+(*   - original meaning: 0 ≤ KL_u − KL_v + eps for u ≤ v ≤ t* (the      *)
+(*     "KL decays toward the peak" reading, right branch of the sibling *)
+(*     corollary, never swapped);                                       *)
+(*   - loading path: the supply is typed plain decay, real_le KL_v KL_u *)
+(*     under the order premises u ≤ v ≤ t* → the same difference        *)
+(*     bridge plus the eps relaxation bridge in two conversions;        *)
+(*   - theorem cited: as in slot 2 (the sibling twin plus the emsi      *)
+(*     conversion bridge).                                              *)
 (* ---------------------------------------------------------- *)
 Theorem inst_kl_left :
   (forall (u v : Real) (Hu : real_lt real_zero u) (Hv : real_lt real_zero v),
@@ -254,7 +289,8 @@ Qed.
 
 End EntropyMonoSplitInst.
 
-(* ---- G1 内嵌自检段（四检前置：文件内显式 PA 声明） ---- *)
+(* ---- embedded audit block (explicit Print Assumptions statements in  *)
+(*   file, required ahead of the four checks) ---- *)
 Print Assumptions emsi_energy_pin_self.
 Print Assumptions emsi_le_diff_ge_zero.
 Print Assumptions emsi_le_plus_eps.

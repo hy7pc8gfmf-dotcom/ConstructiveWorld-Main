@@ -1,34 +1,50 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。 *)
-(* ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   fa52_dpo_reward_recovery_concrete（原 L75，2 句玩具证）              *)
-(*   fa52_dpo_bounded_both_concrete（原 L51，1 句玩具证）                 *)
-(*   fa52_dpo_reward_spread（原 L42，3 句玩具证）                         *)
-(* ============================================================ *)
-
-(* ===== fa52_dpo_witness.v ===== *)
-(* 消融对象：S08_RealMainlineDPO 节 DpoPairMain 全部 8 个 Variable 前提槽
-   （ConstructiveWorld_Live/S08_RealMainlineDPO.v:1098-1105：
-     S / reward / beta / beta_pos / pi_ref / pi_ref_pos / Z_align / Z_align_pos）。
-   见证（全显式构造，零剩余前提）：
-     S := bool；reward := if s then 2 else 1；beta := 1；
-     pi_ref := 恒 1；Z_align := 1。
-   三处正性槽全由 real_lt_zero_one（S07:6937）兑现；
-   reward 分档 1 < 1+1 由 real_lt_plus_compat_lt_le（S07:6118）自 0<1 复合。
-   使用基座件：End 后主件 real_dpo_loss_pi_star_bounded_both（S08:1512）
-   与 real_dpo_reward_recovers_up_to_baseline（S08:1558）全参特化——
-   该节 DPO 定理在具体见证下闭合为闭语句。
-   红线：零 公理/承认件；非平凡（前提实例化消解 + End 后定理全参特化）。
-   尾注：recovery 语句中 log 1 == 0 闭式化需 real_log_one 桥，列后续候选。 *)
+(* Mission . Formalization of the properties stated by the declaration faces
+   of this file's theorems/lemmas: a concrete-witness closure of the DPO
+   pair-loss bounds and the reward-recovery identity over a boolean state
+   space.
+   Dependencies . The library modules listed by the in-file Require
+   declaration faces: S02_CauchyComplete, S07_RealSetoidExpLog,
+   S08_RealMainlineDPO.
+   References . Ablation drop: the original file text is kept verbatim except
+   that the proof bodies of the listed statements are replaced by toy proofs
+   (substantive non-triviality via controlled definitional unfolding /
+   explicit witness extraction / structural replay, with the engine position
+   surveyed directly); declaration faces and reference faces unchanged, zero
+   new Require, proof-end markers conserved item by item, purely constructive
+   closure, and the original Print Assumptions block retained at the end.
+   List:
+     fa52_dpo_reward_recovery_concrete (original L75, 2-sentence toy proof)
+     fa52_dpo_bounded_both_concrete (original L51, 1-sentence toy proof)
+     fa52_dpo_reward_spread (original L42, 3-sentence toy proof) *)
+(* Constructivity . Statement faces carry no assumption-style declarations
+   (mechanically checked).
+   Build . coqc -native-compiler no -q -Q . "" *)
 Require Import S02_CauchyComplete.
 Require Import S07_RealSetoidExpLog.
 Require Import S08_RealMainlineDPO.
 
-(* ---------- 具体见证 ---------- *)
+(* ===== fa52_dpo_witness.v ===== *)
+(* Ablation target: all eight Variable premise slots of the section
+   DpoPairMain in S08_RealMainlineDPO (S08_RealMainlineDPO.v:1104-1111:
+     S / reward / beta / beta_pos / pi_ref / pi_ref_pos / Z_align /
+     Z_align_pos).
+   Witness (fully explicit construction, zero residual premises):
+     S := bool; reward := if s then 2 else 1; beta := 1;
+     pi_ref := constant 1; Z_align := 1.
+   All three positivity slots are discharged by real_lt_zero_one
+   (S07_RealSetoidExpLog.v:7090); the reward tiering 1 < 1 + 1 is composed
+   from 0 < 1 via real_lt_plus_compat_lt_le (S07_RealSetoidExpLog.v:6259).
+   Base pieces used: after End, the main theorems
+   real_dpo_loss_pi_star_bounded_both (S08_RealMainlineDPO.v:1525) and
+   real_dpo_reward_recovers_up_to_baseline (S08_RealMainlineDPO.v:1571),
+   specialized with all arguments supplied - the section's DPO theorems
+   close as closed statements under the concrete witness.
+   Red line: purely constructive, zero assumption-style pieces; non-trivial
+   (premise instantiation plus post-End full-argument specialization).
+   Tail note: the closed form log 1 == 0 inside the recovery statement
+   needs a real_log_one bridge, kept as a follow-up candidate. *)
+
+(* ---------- Concrete witness ---------- *)
 Definition fa52_dpo_S : Type := bool.
 Definition fa52_dpo_reward : bool -> Real :=
   fun s : bool => if s then real_plus real_one real_one else real_one.
@@ -36,7 +52,7 @@ Definition fa52_dpo_pi_ref : bool -> Real := fun _ : bool => real_one.
 Definition fa52_dpo_pi_ref_pos : forall s : bool, real_lt real_zero (fa52_dpo_pi_ref s) :=
   fun _ : bool => real_lt_zero_one.
 
-(* ---------- 1 < 2（0<1 复合 + 代数归位） ---------- *)
+(* ---------- 1 < 2 (composed from 0 < 1 plus algebraic normalization) ---------- *)
 Lemma fa52_one_two_lt : real_lt real_one (real_plus real_one real_one).
 Proof.
   assert (HL : real_eq (real_plus real_zero real_one) real_one).
@@ -58,7 +74,7 @@ Proof.
   exact fa52_one_two_lt.
 Qed.
 
-(* ---------- 主件一：DPO 损失在 π* 处 (0, ln2) 有界——见证特化闭语句 ---------- *)
+(* ---------- Main piece 1: DPO loss at pi* bounded in (0, ln 2) - witness-specialized closed statement ---------- *)
 Theorem fa52_dpo_bounded_both_concrete :
   S01_BaseRing.And
     (real_lt real_zero
@@ -80,7 +96,7 @@ Proof.
   exact (real_dpo_loss_pi_star_bounded_both bool fa52_dpo_reward real_one           real_lt_zero_one fa52_dpo_pi_ref fa52_dpo_pi_ref_pos           real_one real_lt_zero_one true false fa52_dpo_reward_spread).
 Qed.
 
-(* ---------- 主件二：闭式奖励复用——见证特化（β:=1, Z:=1 分离出 log1 修正项） ---------- *)
+(* ---------- Main piece 2: closed-form reward reuse - witness specialization (beta := 1, Z := 1 factor out the log 1 correction term) ---------- *)
 Theorem fa52_dpo_reward_recovery_concrete : forall s : bool,
   real_eq
     (real_dpo_reward_explicit bool real_one fa52_dpo_pi_ref fa52_dpo_pi_ref_pos

@@ -1,61 +1,46 @@
-(* ============================================================ *)
-(* abl_redischarge_fdiv2_half.v —— 两点 f-散度骨架 q/s/s' 典范参数    *)
-(*   实例化消解件                                                     *)
-(* 模块名：abl_redischarge_fdiv2_half                                 *)
-(* 数学使命：前件 Section FDivTwoPoint（q s s' fa fb f1 cdown cup 系） *)
-(*   在典范参数下的零参数闭式推论：                                   *)
-(*     q := bp_half（=1/2：inv_pos(1+1) 于 kv_two_R_pos），           *)
-(*     s := bp_sp（=3/2：real_plus real_one bp_half），               *)
-(*     s' := bp_half（=1/2），                                        *)
-(*     f 数据取 χ² 典范形（前件 §2.1 df2_inst_chisq_fa：f(u)=(u−1)²，  *)
-(*     fa:=f(3/2)、fb:=f(1/2)、f1:=0），照管斜率 cdown:=cup:=0        *)
-(*     （χ² 平方形在归一化点 u=1 的真切距斜率，前件 §2.1 同款口径）。  *)
-(*   出 df2_half_j_nonneg（J_f ≥ 0 闭式）与 df2_half_j_le_cs          *)
-(*   （超额 ≤ χ²-比值形闭式）两零参数推论；语句面全 Set 层             *)
-(*   （real_eq/real_lt/real_le_b——Bishop ∀eps>0 形，零 Or 零 Prop）。  *)
-(* 依赖清单：前件 abl_div_fdiv2_skeleton（本池拷贝链编，及其三前件     *)
-(*   abl_div_chisq_twopoint/abl_div_kl_chisq_twopoint/                *)
-(*   abl_div_hellinger_twopoint）；PinskerTwoPoint（p2_one_minus）；    *)
-(*   UpRealLeB 系（real_le_b/leb3_le_b_eq_l/real_lt_plus_r_zero）；    *)
-(*   UpKVDrift_P2（kv_two_R_pos/kv_one_mult_l/kv_distrib_r）；         *)
-(*   S02/S07/S08（real_distrib/real_plus_opp/real_plus_assoc/         *)
-(*   real_plus_zero/real_inv_pos_correct/real_inv_pos_pos/            *)
-(*   RealSetoid.real_eq_mult_compat/real_lt_id_l/real_lt_plus_compat）。*)
-(* 构造性注记：零承认／零经典逻辑；全部证书真构造；Hup 证书走前件      *)
-(*   §3.0b 尾消去件 df2_sub_zero_r + leb3_le_b_eq_l 换形 +             *)
-(*   real_lt_plus_r_zero 显式 λ（零承认）；归一化恒等 bp_norm_half     *)
-(*   为本件新证代数链                                                  *)
-(*   （half+half==1 → 1−half==half → half==half²+half² → 照管和对消）。*)
-(* 编译配方：标准配方，四前件先、本件后                                *)
-(*   source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/env.sh *)
-(*   && unset COQLIB ROCQLIB && ulimit -s 65532 && cd <池> && nice -19  *)
-(*   rocq c -native-compiler no -Q                                      *)
-(*   /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 *)
-(*   "" <件>.v（abl_div_chisq_twopoint → kl_chisq → hellinger →          *)
-(*   fdiv2_skeleton → 本件）。                                           *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Module   : abl_redischarge_fdiv2_half                                     *)
+(* Mission. Canonical-argument instance of the generic two-point            *)
+(*            f-divergence skeleton: q := 1/2 (inv_pos(1+1)), s := 3/2       *)
+(*            (1 + 1/2), s' := 1/2; Pearson chi-square generator             *)
+(*            f(u) := (u-1)^2 as f-data (fa := f(3/2), fb := f(1/2),         *)
+(*            f1 := 0) and zero care-slope cdown := cup := 0 (the square     *)
+(*            has tangent slope 0 at u = 1).  Two closed zero-argument      *)
+(*            corollaries: df2_half_j_nonneg (J_f >=_B 0) and                *)
+(*            df2_half_j_le_cs (excess <=_B ratio-form chi-square).          *)
+(* Dependencies. S02_CauchyComplete (real_* setoid ring/order, QeqT/QltT),   *)
+(*            S03_QExp (real_inv_pos family), S07_RealSetoidExpLog           *)
+(*            (RealSetoid compat/lifting), PinskerTwoPoint (p2_one_minus),   *)
+(*            UpRealLeB/UpRealLeB3 (real_le_b, leb3 transports),             *)
+(*            UpKVDrift_P2 (kv_two_R_pos/kv_one_mult_l/kv_distrib_r),        *)
+(*            abl_div_fdiv2_skeleton (skeleton + chi-square instance).       *)
+(* References. Csiszar f-divergence; two-point Pearson chi-square instance.  *)
+(* Constructivity. Statement face entirely Set-sorted: real_eq/real_lt are   *)
+(*            the library's Set-level Cauchy relations over decidable        *)
+(*            QeqT/QltT, real_le_b the Bishop Set-level forall; zero Prop    *)
+(*            statements.  The only sigT/And embeds are the library's        *)
+(*            existing mirror forms (Real := sigT cauchy, And := Set         *)
+(*            product), declared here; no new Prop enters a Set carrier.     *)
+(*            Every proof closes with Defined (no opaque closure exists      *)
+(*            here: no pure-Prop bridge face); proofs are explicit           *)
+(*            certificate terms over concrete Real specializations; zero    *)
+(*            external assumptions and zero classical logic.                 *)
+(* Build. rocq c -native-compiler no -q -Q <library-root> ""                 *)
+(*            abl_redischarge_fdiv2_half.v                                   *)
+(* ========================================================================= *)
 
-From Stdlib Require Import QArith.Qring QArith.Qfield.
-Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
 Require Import PinskerTwoPoint.
 Require Import UpRealLeB.
-Require Import UpRealLeB2.
 Require Import UpRealLeB3.
-Require Import G07_KLWall.
-Require Import G08_Gibbs.
-Require Import UpReqTrainingEquiv.
-Require Import UpReqPinskerTransport.
 Require Import UpKVDrift_P2.
-Require Import abl_div_chisq_twopoint.
-Require Import abl_div_kl_chisq_twopoint.
-Require Import abl_div_hellinger_twopoint.
 Require Import abl_div_fdiv2_skeleton.
 
-(* ---------- §0 典范常数：q := 1/2、s := 3/2、s' := 1/2 ---------- *)
+(* ============================================================ *)
+(* Section 0: canonical constants q := 1/2, s := 3/2, s' := 1/2              *)
+(* ============================================================ *)
 
 Definition bp_half : Real :=
   real_inv_pos (real_plus real_one real_one) kv_two_R_pos.
@@ -63,7 +48,7 @@ Definition bp_half : Real :=
 Definition bp_sp : Real := real_plus real_one bp_half.
 
 Lemma bp_half_pos : real_lt real_zero bp_half.
-Proof. exact (real_inv_pos_pos (real_plus real_one real_one) kv_two_R_pos). Qed.
+Proof. exact (real_inv_pos_pos (real_plus real_one real_one) kv_two_R_pos). Defined.
 
 Lemma bp_sp_pos : real_lt real_zero bp_sp.
 Proof.
@@ -73,11 +58,13 @@ Proof.
   - apply real_lt_plus_compat.
     + exact real_lt_zero_one.
     + exact bp_half_pos.
-Qed.
+Defined.
 
-(* ---------- §1 半位代数三件（典范参数的归一化燃料） ---------- *)
+(* ============================================================ *)
+(* Section 1: half-algebra trio (normalization fuel at the canonical data)   *)
+(* ============================================================ *)
 
-(* ① half + half == 1 *)
+(* (i) half + half == 1 *)
 Lemma bp_half_sum_one : real_eq (real_plus bp_half bp_half) real_one.
 Proof.
   apply (real_eq_trans
@@ -97,9 +84,9 @@ Proof.
                   (kv_one_mult_l bp_half))).
     + apply real_eq_sym. exact (kv_distrib_r real_one real_one bp_half).
   - exact (real_inv_pos_correct (real_plus real_one real_one) kv_two_R_pos).
-Qed.
+Defined.
 
-(* ② half == half² + half² *)
+(* (ii) half == half^2 + half^2 *)
 Lemma bp_half_sq2 :
   real_eq bp_half
           (real_plus (real_mult bp_half bp_half) (real_mult bp_half bp_half)).
@@ -120,9 +107,9 @@ Proof.
                (real_mult_comm bp_half real_one)
                (kv_one_mult_l bp_half)).
   - exact (real_distrib bp_half bp_half bp_half).
-Qed.
+Defined.
 
-(* ③ 1 − half == half *)
+(* (iii) 1 - half == half *)
 Lemma bp_one_minus_half : real_eq (p2_one_minus bp_half) bp_half.
 Proof.
   apply (real_eq_trans
@@ -148,17 +135,20 @@ Proof.
                  (real_plus bp_half (real_opp bp_half)) bp_half real_zero
                  (real_eq_refl bp_half) (real_plus_opp bp_half)).
       * apply real_plus_zero.
-Qed.
+Defined.
 
 Lemma bp_half_one_minus_pos : real_lt real_zero (p2_one_minus bp_half).
 Proof.
   apply (RealSetoid.real_lt_id_r real_zero bp_half (p2_one_minus bp_half)
            (real_eq_sym (p2_one_minus bp_half) bp_half bp_one_minus_half)
            bp_half_pos).
-Qed.
+Defined.
 
-(* ---------- §2 归一化恒等：q·s + (1−q)·s' == 1 于典范参数 ---------- *)
-(*   (1/2)·(3/2) + (1/2)·(1/2) == 3/4 + 1/4 == 1（χ² 比值数据实现）。   *)
+(* ============================================================ *)
+(* Section 2: normalization identity q*s + (1-q)*s' == 1, i.e.               *)
+(*   (1/2)*(3/2) + (1/2)*(1/2) == 3/4 + 1/4 == 1 at the canonical data.      *)
+(* ============================================================ *)
+
 Lemma bp_norm_half :
   real_eq
     (real_plus (real_mult bp_half bp_sp)
@@ -171,8 +161,8 @@ Proof.
            (real_plus (real_plus bp_half (real_mult bp_half bp_half))
                       (real_mult bp_half bp_half))
            real_one).
-  - (* 双 summand 分别换形：half·(1+half) == half + half²；
-       (1−half)·half == half·half（bp_one_minus_half 乘入） *)
+  - (* reshape each summand: half*(1+half) == half + half^2 and
+       (1-half)*half == half*half (multiplication by 1 - half == half) *)
     apply (RealSetoid.real_eq_plus_compat
              (real_mult bp_half bp_sp)
              (real_mult (p2_one_minus bp_half) bp_half)
@@ -195,7 +185,7 @@ Proof.
     + apply (RealSetoid.real_eq_mult_compat
                (p2_one_minus bp_half) bp_half bp_half bp_half
                bp_one_minus_half (real_eq_refl bp_half)).
-  - (* (half + half²) + half² == half + (half² + half²) == half + half == 1 *)
+  - (* (half + half^2) + half^2 == half + (half^2 + half^2) == half + half == 1 *)
     apply (real_eq_trans
              (real_plus (real_plus bp_half (real_mult bp_half bp_half))
                         (real_mult bp_half bp_half))
@@ -219,29 +209,30 @@ Proof.
                                (real_mult bp_half bp_half))
                     bp_half_sq2)).
       * exact bp_half_sum_one.
-Qed.
+Defined.
 
-(* ---------- §3 χ² 典范 f 数据与照管证书（斜率全零，前件 §2.1 口径） --- *)
+(* ============================================================ *)
+(* Section 3: chi-square canonical f-data and zero-slope certificates        *)
+(* ============================================================ *)
 
 Definition bp_fa : Real := df2_inst_chisq_fa bp_sp.
 Definition bp_fb : Real := df2_inst_chisq_fa bp_half.
 
-(* Hlow 双证书：0·(u−1) == 0 ≤_B (u−1)²（前件 df2_inst_chisq_hlow 直引） *)
+(* Lower support pair: 0*(u-1) == 0 <=_B (u-1)^2 (direct chi-square cite). *)
 Lemma bp_Hlow_s :
   real_le_b
     (real_mult real_zero (real_plus bp_sp (real_opp real_one)))
     bp_fa.
-Proof. exact (df2_inst_chisq_hlow bp_sp). Qed.
+Proof. exact (df2_inst_chisq_hlow bp_sp). Defined.
 
 Lemma bp_Hlow_s1 :
   real_le_b
     (real_mult real_zero (real_plus bp_half (real_opp real_one)))
     bp_fb.
-Proof. exact (df2_inst_chisq_hlow bp_half). Qed.
+Proof. exact (df2_inst_chisq_hlow bp_half). Defined.
 
-(* Hup 双证书（cup := 0）：X − half·(0·(u−1)) == X ⟹ ≤_B X
-   （df2_sub_zero_r 尾消去 + real_lt_plus_r_zero 显式 λ；x2 与 y 换算
-   走 fa 定义展开的转换兼容） *)
+(* Upper support pair (cup := 0): X - half*(0*(u-1)) == X implies <=_B X,
+   via the tail cancellation df2_sub_zero_r and left equation transport. *)
 Lemma bp_Hup_s :
   real_le_b
     (real_plus (real_mult bp_half bp_fa)
@@ -270,7 +261,7 @@ Proof.
              (df2_sub_zero_r (real_mult bp_half bp_fa) bp_half
                 (real_plus bp_sp (real_opp real_one)))).
   - exact (leb3_le_b_refl (real_mult bp_half bp_fa)).
-Qed.
+Defined.
 
 Lemma bp_Hup_s1 :
   real_le_b
@@ -301,20 +292,25 @@ Proof.
                 (p2_one_minus bp_half)
                 (real_plus bp_half (real_opp real_one)))).
   - exact (leb3_le_b_refl (real_mult (p2_one_minus bp_half) bp_fb)).
-Qed.
+Defined.
 
-(* ---------- §4 零参数闭式推论（典范参数全消解） ---------- *)
+(* ============================================================ *)
+(* Section 4: closed zero-argument corollaries (canonical data fully        *)
+(*   resolved; conclusions are concrete Real-carrier statements)             *)
+(* ============================================================ *)
 
-(* J_f ≥ 0 于 χ² 典范数据：J = (1/2)·f(3/2) + (1/2)·f(1/2) ≥ 0 *)
+(* J_f >=_B 0 at the chi-square canonical data:
+   J = (1/2)*f(3/2) + (1/2)*f(1/2) >=_B 0. *)
 Theorem df2_half_j_nonneg :
   real_le_b real_zero (df2_j bp_half bp_fa bp_fb).
 Proof.
   exact (df2_j_nonneg bp_half bp_sp bp_half
            bp_half_pos bp_half_one_minus_pos bp_norm_half
            bp_fa bp_fb real_zero bp_Hlow_s bp_Hlow_s1).
-Qed.
+Defined.
 
-(* 超额 ≤ χ²-比值形于典范数据（cup := 0 尾消去形） *)
+(* Excess <=_B ratio-form chi-square divergence at the canonical data
+   (cup := 0 tail-cancelled form). *)
 Theorem df2_half_j_le_cs :
   real_le_b
     (real_plus
@@ -330,15 +326,18 @@ Theorem df2_half_j_le_cs :
 Proof.
   exact (df2_j_le_cs bp_half bp_sp bp_half bp_fa bp_fb real_zero
            bp_Hup_s bp_Hup_s1).
-Qed.
+Defined.
 
-(* ---------- §5 公理审计（Print Assumptions 取证面） ---------- *)
+(* ============================================================ *)
+(* Section 5: assumption audit (every theorem and lemma of this file)        *)
+(* ============================================================ *)
 
 Print Assumptions bp_half_pos.
 Print Assumptions bp_sp_pos.
 Print Assumptions bp_half_sum_one.
 Print Assumptions bp_half_sq2.
 Print Assumptions bp_one_minus_half.
+Print Assumptions bp_half_one_minus_pos.
 Print Assumptions bp_norm_half.
 Print Assumptions bp_Hlow_s.
 Print Assumptions bp_Hlow_s1.

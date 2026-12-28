@@ -1,33 +1,28 @@
 (* ========================================================================= *)
-(* Mission.     SLWAVE3-hexitB1 - L6 exit-debt carrier migration piece       *)
-(*   (hexit slot route B-1, carrier rebinding; accessible survey tier).      *)
-(*   Statement faces (born, verbatim from the slot draft s.1.1-1.2):         *)
-(*   l6_env_L - lower-envelope carrier L(a,b) := |a + b*xLm| - |b|*em;       *)
-(*   l6_hexit_at_env_lower - the consumption-verbatim exit face at it;       *)
-(*   l6_tail_bound_face - the explicit tail-bound premise slot;              *)
-(*   l6_exit_from_tail_bound - PROVEN bridge discharging the exit face from  *)
-(*     the tail-bound face (witness K := m0 uniform in (a,b));               *)
-(*   l6_l2dv_orientation - PROVEN twin-orientation agreement at the l2_dv    *)
-(*     carrier (the bridge lemma the fourslots header assigns to supply).    *)
-(* Dependencies. S02_CauchyComplete (QleT'/QeqT, their Qle bridges);         *)
-(*   LW0MLicBridge (lw0m_xL, lw0m_e); planb4_l2_dv_cast, planb3_g1_g2_design *)
-(*   (the l2_dv carrier the orientation bridge binds; the draft's            *)
-(*   zero-consumption-require rule governs the draft faces only); stdlib     *)
-(*   QArith, ZArith, Arith, Lia, Morphisms/Setoid (the Qabs morphism).       *)
-(* References.   Born faces follow the exit-debt slot draft; the carrier     *)
-(*   mirrors the tree upper envelope sl12_env_U                              *)
-(*   (sl2_rint_recast.v:338-341; +/- is the only textual difference);        *)
-(*   consumption anchors planb4_l4_fourslots.v:122-129 (orientation note at  *)
-(*   its header lines 36-44), planb4_l3_limbs_discharge.v:45-49 (the twin    *)
-(*   symmetric form l2_dv b (-a)), planb3_g1_g2_design.v:132-138.            *)
-(* Constructivity. Every statement is Set-carried (QleT', QeqT, sigT); both  *)
-(*   bridges are transparent (Defined) with real derivation chains;          *)
-(*   postulate-free (tail audit Closed on all; zero admission primitives,    *)
-(*   zero checker weakening; section Context discharged at End).             *)
-(* Build.        coqc -q -native-compiler no -Q <world> ""                   *)
-(*               l6_carrier_migration.v (Rocq 9.3.0; single guard-wrapped    *)
-(*               lane; <world> carries the dependency closure).              *)
-(* ========================================================================= *)
+(* Mission. L6 exit face over lower-envelope carrier l6_env_L: |a + b*xLm| - *)
+(*   |b|*em, pointwise mirror of tree upper envelope sl12_env_U (only        *)
+(*   textual diff: +/- sign). Faces: l6_hexit_at_env_lower - uniform witness *)
+(*   K, carrier at (- a, b) below |b*xL(k) - a| for all k >= K;              *)
+(*   l6_tail_bound_face - tail-bound premise; l6_exit_from_tail_bound -      *)
+(*   discharge bridge, K := m0 uniform in (a,b), consumes tree tail instance *)
+(*   lw0m_tail_bounded_pi; l6_l2dv_orientation - twin orientation agreement  *)
+(*   l2_dv (-a) b = l2_dv b (-a) at l2_dv carrier (fails at l6_env_L: error  *)
+(*   |b|*em breaks a/b symmetry; registered, not discharged). Out of scope:  *)
+(*   abstract-anchor faces and triangle-consistency face.                    *)
+(* Dependencies. S02_CauchyComplete (QleT', QeqT, Qle_to_QleT',              *)
+(*   QleT'_to_Qle, qeq_imp_qeqT); LW0MLicBridge (lw0m_xL, lw0m_e);           *)
+(*   planb4_l2_dv_cast (l2_dv); planb3_g1_g2_design (planb3_dv);             *)
+(*   piu_mu_criterion (piu_mu_ZleT, piu_mu_NleT); Stdlib QArith.QArith,      *)
+(*   QArith.Qabs, ZArith, Arith.Arith, Lia, Morphisms, Setoid.               *)
+(* References. Carrier mirrors sl12_env_U (sl2_rint_recast.v); orientation   *)
+(*   anchors: planb4_l4_fourslots, planb4_l3_limbs_discharge (twin symmetric *)
+(*   form l2_dv b (-a)), planb3_g1_g2_design.                                *)
+(* Constructivity. All statement faces Set-carried; premises and comparators *)
+(*   in decidable Set forms (piu_mu_ZleT, piu_mu_NleT, sigT, QleT', QeqT),   *)
+(*   per family discipline of l2_dv_hexit_face; bridges close Defined; Prop  *)
+(*   reasoning stays in proof bodies; zero axioms, zero admits.              *)
+(* Build. coqc -q -native-compiler no -Q <live root> ""                      *)
+(*   l6_carrier_migration.v (Rocq 9.3.0; live root carries the closure)      *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import ZArith Arith.Arith Lia.
@@ -36,79 +31,62 @@ Require Import S02_CauchyComplete.
 Require Import LW0MLicBridge.
 Require Import planb4_l2_dv_cast.
 Require Import planb3_g1_g2_design.
+Require Import piu_mu_criterion.
 
 (* ================================================================== *)
-(* Orientation ledger (the draft's orientation note, after the        *)
-(* fourslots header lines 36-44 idiom).  The consumption-verbatim     *)
-(* orientation is l6_env_L (- a) b throughout this piece.  The l3     *)
-(* limbs twin stores the carrier-symmetric form l2_dv b (- a)         *)
-(* (planb4_l3_limbs_discharge.v:45-49); at the l2_dv carrier the two  *)
-(* faces agree pointwise (the carrier is the absolute value of a      *)
-(* sum) and the bridge lemma belongs to the supply side - discharged  *)
-(* as l6_l2dv_orientation below.  At the l6_env_L carrier the         *)
-(* pointwise agreement FAILS (the error term Qabs (inject_Z b) * em   *)
-(* breaks the a/b symmetry), so no symmetric twin is cast here and no *)
-(* carrier-L bridge lemma is claimed - the orientation is registered, *)
-(* not discharged.  Out of scope here (kept for their own lines): the *)
-(* abstract-anchor route faces (the breakthrough tier) and the        *)
-(* triangle-consistency registration face at the same carrier (the    *)
-(* shared missing piece).                                             *)
+(* Orientation note. The working orientation is l6_env_L (- a) b      *)
+(* throughout this piece. The limbs twin stores the carrier-symmetric *)
+(* form l2_dv b (- a); at the l2_dv carrier the two faces agree       *)
+(* pointwise (the carrier is the absolute value of a sum) and the     *)
+(* bridge lemma l6_l2dv_orientation below discharges the agreement.   *)
 (* ================================================================== *)
 
 (* ================================================================== *)
-(* Section 1. The lower-envelope carrier and the exit face at it      *)
-(*            (born faces, honestly unproven - the honest interface). *)
-(*            The carrier is the pointwise mirror of the tree upper   *)
-(*            envelope: the +/- sign is the only textual difference,  *)
-(*            and the mirror sits pointwise below the true-pi mirror  *)
-(*            carrier, which is the direction the exit face needs.    *)
+(* Section 1. The lower-envelope carrier and the exit face at it.     *)
 (* ================================================================== *)
 
 Section L6_EXIT.
 
-(* xLm := the xL-bridge midpoint slot (consumption form lw0m_xL m0);   *)
-(* em := the envelope error slot (consumption form lw0m_e m0).         *)
+(* xLm := the xL midpoint of the window (bound form lw0m_xL m0);      *)
+(* em := the envelope error (bound form lw0m_e m0).                   *)
 Context (xLm em : Q).
 
 (* the lower-envelope carrier. *)
 Definition l6_env_L (a b : Z) : Q :=
   Qabs (inject_Z a + inject_Z b * xLm)%Q - Qabs (inject_Z b) * em.
 
-(* the exit face at the lower-envelope carrier: the consumption-       *)
-(* verbatim shape of the tree hexit slot face with the carrier         *)
-(* swapped to l6_env_L.  Discharge topology: the reverse-triangle      *)
-(* inequality plus the tree tail bound give the witness K := m0        *)
-(* uniformly in (a,b); the discharge is constructed in Section 2.      *)
+(* the exit face at the lower-envelope carrier, over the tree hexit   *)
+(* shape with the carrier swapped to l6_env_L.  Discharge topology:   *)
+(* the reverse-triangle inequality plus the tail bound give the       *)
+(* witness K := m0 uniformly in (a,b); the discharge is built in      *)
+(* Section 2.                                                         *)
 Definition l6_hexit_at_env_lower : Set :=
-  forall (a b : Z), (1 <= b)%Z ->
-    sigT (fun K : nat => forall k : nat, (K <= k)%nat ->
+  forall (a b : Z), piu_mu_ZleT 1 b ->
+    sigT (fun K : nat => forall k : nat, piu_mu_NleT K k ->
       S02_CauchyComplete.QleT' (l6_env_L (- a)%Z b)
         (Qabs (inject_Z b * lw0m_xL k - inject_Z a))).
 
 End L6_EXIT.
 
 (* ================================================================== *)
-(* Section 2. The tail-bound transfer topology and its discharge       *)
-(*            bridge.  The tree already carries the tail instance      *)
-(*            lw0m_tail_bounded_pi (PROVEN); the supply side consumes  *)
-(*            it and does not re-prove it.  The premise slot below is  *)
-(*            kept explicit and unnamed-instance-free (the tree        *)
-(*            instance is consumed at construction time, not bound     *)
-(*            here).  The discharge bridge is the supply side's        *)
-(*            ten-line Q-arithmetic chain: reverse triangle plus the   *)
-(*            tail bound, K := m0 uniformly in (a,b).                  *)
+(* Section 2. The tail-bound transfer topology and its discharge      *)
+(*            bridge.  The tree already carries the tail instance     *)
+(*            lw0m_tail_bounded_pi (proven); this piece consumes it   *)
+(*            and does not re-prove it.  The premise face below is    *)
+(*            kept explicit.  The discharge bridge is the ten-line    *)
+(*            Q-arithmetic chain: reverse triangle plus the tail      *)
+(*            bound, K := m0 uniformly in (a,b).                      *)
 (* ================================================================== *)
 
 Definition l6_tail_bound_face (m0 : nat) : Set :=
-  forall k : nat, (m0 <= k)%nat ->
+  forall k : nat, piu_mu_NleT m0 k ->
     S02_CauchyComplete.QleT' (Qabs (lw0m_xL k - lw0m_xL m0)) (lw0m_e m0).
 
-(* the discharge bridge (the draft's assembly-topology face, now       *)
-(* constructed): the exit face at the carrier slots xLm := lw0m_xL m0, *)
-(* em := lw0m_e m0 follows from the tail-bound face.  The explicit     *)
-(* full-parameterization form is chosen (the section-eliminated exit   *)
-(* face applied to the two slots); the two forms are semantically      *)
-(* isomorphic per the draft's notation note.                           *)
+(* the discharge bridge: the exit face at the carrier slots           *)
+(* xLm := lw0m_xL m0, em := lw0m_e m0 follows from the tail-bound     *)
+(* face.  The explicit full-parameterization form is chosen (the      *)
+(* section-eliminated exit face applied to the two slots); the two    *)
+(* forms are semantically isomorphic.                                 *)
 Theorem l6_exit_from_tail_bound :
   forall (m0 : nat),
   l6_tail_bound_face m0 ->
@@ -135,8 +113,8 @@ Proof.
     apply (Qmult_le_compat_r _ _ _).
     - exact Htk.
     - apply Qabs_nonneg. }
-  (* the split identity: the exit-slot right side is the carrier slot  *)
-  (* plus the increment.  The ring tactic over Qeq is shadowed in this *)
+  (* the split identity: the exit right side is the carrier slot plus  *)
+  (* the increment.  The ring tactic over Qeq is shadowed in this      *)
   (* import environment, so the auxiliary algebra fact is rearranged   *)
   (* on field lemmas instead (inline scaffolding, no statement face).  *)
   assert (Hsplit : forall (x y z t : Q),
@@ -172,8 +150,8 @@ Proof.
     apply Qplus_le_compat.
     + apply Qle_refl.
     + apply Qopp_le_compat. exact Hu.
-  - (* the reverse triangle: carrier slot minus increment is at most   *)
-    (* the exit-slot right side.                                       *)
+  - (* the reverse triangle: the carrier slot minus the increment is at  *)
+    (* most the exit right side.                                         *)
     apply (Qle_trans _ (Qabs ((inject_Z (- a)%Z + inject_Z b * lw0m_xL m0)
                               + inject_Z b * (lw0m_xL k - lw0m_xL m0)))).
     + pose proof (Qabs_triangle_reverse
@@ -191,12 +169,11 @@ Proof.
 Defined.
 
 (* ================================================================== *)
-(* Section 3. The orientation bridge at the l2_dv carrier (the        *)
-(*            supply-side obligation registered in the fourslots      *)
-(*            header note: the carrier is the absolute value of a     *)
-(*            sum, so the consumption-verbatim orientation l2_dv      *)
-(*            (-a) b and the twin symmetric form l2_dv b (-a) agree   *)
-(*            pointwise; the agreement is discharged here).           *)
+(* Section 3. The orientation bridge at the l2_dv carrier: the        *)
+(*            carrier is the absolute value of a sum, so the          *)
+(*            orientation l2_dv (-a) b and the twin symmetric form    *)
+(*            l2_dv b (-a) agree pointwise; the agreement is          *)
+(*            discharged here.                                        *)
 (* ================================================================== *)
 
 Lemma l6_l2dv_orientation : forall (a b : Z),

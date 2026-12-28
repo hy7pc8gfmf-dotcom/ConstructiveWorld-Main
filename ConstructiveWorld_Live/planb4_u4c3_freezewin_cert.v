@@ -1,34 +1,32 @@
-(* ConstructiveWorld-Main - U4-C3: the frozen-window n = 1..40 census
-   certificate face plus the independent kernel-sum cross route. *)
-(** * planb4_u4c3_freezewin_cert: the full-window census certificate.
+(** * planb4_u4c3_freezewin_cert: the full-window census certificate
+      (U4-C3: the frozen-window n = 1..40 face plus the kernel-sum
+      cross route).
+
     Mission.  The fold censuses over the declared frozen window:
       [awin]/[bwin] (the pipeline [planb4_g1_A]/[planb4_g1_B] bites
       the frozen [planb3_g1_A]/[planb3_g1_B] arm at every n <= k),
-      [symwin] (antipodal Laurent readouts agree via [zz_lqeqb]),
-      [allb_nz] (assembled-B nonzero mirror of calib.v:228-232);
-      the k = 40 anchors assemble pointwise segment bites (the
-      companions s1..s5 and _40, per rs_assembly.v:226-236) through
-      the intro lemmas below.  The kernel-sum cross
-      [nth j (poleA 1) 0] = [piu_zz_Aj 1 j], j = 0..3, and
-      [nth 0 (poleA 2)] = [piu_zz_Aj 2 0] (disjoint A_j routes);
-      the sigma=17 tension face at n = 5 (honest non-claim:
-      not a supply of planb3_g1_hcoef17_face).  Domain honesty:
-      each census is anchored only at its declared k.
-    Dependencies.  planb4_g1_rs_assembly (general-n A/B lift);
-      planb3_g1_calib; zzm1b_linform_bridge (zz_lqeqb);
-      planb4_g1_laur_extract (poleA/poleB); piu_zz_kernel_sum
-      (piu_zz_Aj, the cross route); the s1..s5 segment bite files.
-    References.  ZZ2020 Prop 1; zzm1b zz_r_1 = 5636/3, zz_s_1 =
-      -598, zz_r_2 = -3078046528/105, zz_s_2 = 9331168; kernel_sum
-      A_{1,0} = -2392, A_{1,3} = 8000 (:1072/:1075); n1_linform
-      A_{1,1} = 6880, A_{1,2} = -11200, A_{2,0} = 37324672
-      (:409-416); calib_cert :27.
-    Constructivity.  Transparent Fixpoint censuses over bool;
-      census-intro Lemmas by induction, vm_compute anchors;
-      admission-free and postulate-free throughout.
+      [symwin] (antipodal Laurent readouts agree entrywise via
+      [zz_lqeqb]) and [allb_nz] (the assembled-B nonzero mirror of
+      the calibration census); the kernel-sum cross pins
+      [nth j (planb4_g1_poleA 1) 0] = [piu_zz_Aj 1 j] (j = 0..3) and
+      [nth 0 (planb4_g1_poleA 2)] = [piu_zz_Aj 2 0] (disjoint routes
+      over one face); the sigma = 17 tension face at n = 5 stays an
+      honest registered tension; each census is anchored at its k.
+    Dependencies.  planb3_g1_calib (the frozen comparison target of
+      record); zzm1b_linform_bridge ([zz_lqeqb]);
+      planb4_g1_laur_extract ([planb4_g1_poleA]/[planb4_g1_poleB]);
+      planb4_g1_rs_assembly (the general-n A/B lift);
+      piu_zz_kernel_sum ([piu_zz_Aj], the cross route).
+    References.  ZZ2020 Prop 1; zzm1b zz_r_1 = 5636/3, zz_s_1 = -598,
+      zz_r_2 = -3078046528/105, zz_s_2 = 9331168; kernel-sum
+      A_{1,0} = -2392, A_{1,3} = 8000; n1_linform A_{1,1} = 6880,
+      A_{1,2} = -11200, A_{2,0} = 37324672.
+    Constructivity.  Transparent Fixpoint censuses over bool; the
+      census-intro lemmas close by induction and end Defined; the
+      numeric anchors close by vm_compute; admission-free and
+      postulate-free throughout.
     Build.  coqc -native-compiler no -q -Q . "" planb4_u4c3_freezewin_cert.v
       (Rocq 9.3.0, single lane under cpu_guard_v3). *)
-
 From Stdlib Require Import QArith.
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Bool.
@@ -96,7 +94,7 @@ Proof. induction k as [|k' IH]; intros Hw Hc.
     + apply IH.
       * apply andb_true_iff in Hw. destruct Hw as [_ Ht]. exact Ht.
       * apply andb_true_iff in Hc. destruct Hc as [_ Ht]. exact Ht.
-Qed.
+Defined.
 
 (* ============================================================ *)
 (* Section 2. The frozen-table nonzero census at k = 40.          *)
@@ -166,8 +164,7 @@ Proof. vm_compute. reflexivity. Qed.
 (* The k = 40 fold anchors are carried by the companion segment
    files planb4_u4c3_freezewin_s1..s5 (per-point vm_compute bites,
    the pointwise discipline registered at planb4_g1_rs_assembly.v
-   :226-236 after the single large kernel evaluation lane stalled
-   on this machine) and assembled by planb4_u4c3_freezewin_40.v.
+   :226-236) and assembled by planb4_u4c3_freezewin_40.v.
    The intro lemmas here are the general induction glue. *)
 
 Lemma planb4_g1_awin_intro : forall k : nat,
@@ -179,7 +176,7 @@ Proof. induction k as [|k' IH]; intros H.
   - cbn [planb4_g1_awin]. apply andb_true_intro. split.
     + apply H; lia.
     + apply IH. intros n H1 H2. apply H; lia.
-Qed.
+Defined.
 
 Lemma planb4_g1_bwin_intro : forall k : nat,
   (forall n : nat, (1 <= n)%nat -> (n <= k)%nat ->
@@ -190,7 +187,7 @@ Proof. induction k as [|k' IH]; intros H.
   - cbn [planb4_g1_bwin]. apply andb_true_intro. split.
     + apply H; lia.
     + apply IH. intros n H1 H2. apply H; lia.
-Qed.
+Defined.
 
 Lemma planb4_g1_symwin_intro : forall k : nat,
   (forall n : nat, (1 <= n)%nat -> (n <= k)%nat ->
@@ -201,7 +198,7 @@ Proof. induction k as [|k' IH]; intros H.
   - cbn [planb4_g1_symwin]. apply andb_true_intro. split.
     + apply H; lia.
     + apply IH. intros n H1 H2. apply H; lia.
-Qed.
+Defined.
 
 (* ============================================================ *)
 (* Section 6. Extraction differential and assumption audit.       *)

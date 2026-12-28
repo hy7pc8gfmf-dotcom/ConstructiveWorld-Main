@@ -1,35 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(*                                                               *)
-(* 目的：PolyIntegral 一期（Q 系数列表线性泛函 pint_integral）之上  *)
-(*       的 P1 积分二期机——单调/正性双机，供候选一 Beukers 主线    *)
-(* 四要素逐件声明（语句面 / 前提面 / 证明面 / 提取面）：            *)
-(*  §1 pm_qleT'_mult_r / pm_qle_wd_l / pm_qle_wd_r：               *)
-(*     语句面 QleT'（Set）；前提面 QleT' 与 Qeq（内部支撑件，       *)
-(*     Qeq 仅证内）；证明面 Q 层单调 + Qeq 重写；提取面纯函数。      *)
-(*  §2 pm_eval_ge0 / pm_eval_le0 / pm_pointwise_le_eval：           *)
-(*     语句面全 QleT'（Set）；前提面逐系数 QleT' 全称 + QleT' 0 x，  *)
-(*     零 Prop；证明面列表归纳 + 乘法右保序；提取面 eval 型纯函数。  *)
-(*  §3 pm_monomial_int_nonpos / pm_integral_from_nonpos /           *)
-(*     pm_pointwise_le_integral：语句面 QleT'（Set）；免等长前提     *)
-(*     （越界系数 0 语义下四分支归纳，强于一期等长版）；证明面       *)
-(*     Qplus_le_compat 双肢；提取面积分型纯函数。                   *)
-(*  §4 pm_monomial_int_pos / pm_integral_from_pos_strict /          *)
-(*     pm_integral_pos_strict / pm_integral_from_pos /              *)
-(*     pm_integral_pos：语句面 QltT（Set）；严格性见证 sigT         *)
-(*     （Set）承载，零 Prop；证明面 Qplus_lt_compat /               *)
-(*     Qplus_lt_le_compat + sigT 索引三分（0/S/空反证灭）；          *)
-(*     提取面积分型纯函数。                                         *)
-(*  §5 pm_scale_mono / pm_add_mono：语句面 QleT'（Set）；前提面     *)
-(*     QleT' + Id (length p) (length q)（Id:Set，S01，非 Prop eq）； *)
-(*     证明面一期 pint_integral_scale / pint_integral_add 线性性    *)
-(*     QeqT 换形 + Qmult_le_compat_r / qleT'_plus_compat；          *)
-(*     提取面积分型纯函数。                                        *)
-(* 红线：假设审计全空（六件主定理 Closed under the global          *)
-(*       context，见文件尾 Print Assumptions 留痕）；无假公理位、    *)
-(*       无未证闭合、无经典逻辑依赖。语句面零 Prop（Qeq/Qle 仅证内）；*)
-(*       一期刊物 pint_integral_* 全部只使用不重编。诚实边界：真      *)
-(*       「段上逐点正而系数任意」面需网格/Sturm 机器，超本期窗口，    *)
-(* ============================================================ *)
+(* ================================================================== *)
+(* PintMono.v -- P1 integral machinery, phase two: monotonicity and    *)
+(* positivity engines for rational polynomial integrals, on top of the *)
+(* phase-one linear functional pint_integral over Q-coefficient lists; *)
+(* preparation for the Beukers mainline.                               *)
+(* ================================================================== *)
+(* Mission.  Formalization of the properties stated by the theorem and *)
+(* lemma declaration surface of this file.                             *)
+(* Dependencies.  Stdlib QArith.QArith, QArith.Qabs, Lists.List,       *)
+(* Arith.Arith, ZArith.ZArith, Lia; library modules S01_BaseRing,      *)
+(* S02_CauchyComplete, PolyIntegral -- exactly the in-file Require     *)
+(* list; phase-one pint_integral_* results are used, never re-proved.  *)
+(* References.  Part 1 pm_qleT'_mult_r / pm_qle_wd_l / pm_qle_wd_r:    *)
+(* QleT' (Set) statements, Qeq premises proof-only, Q-level monotone   *)
+(* rewriting.  Part 2 pm_eval_ge0 / pm_eval_le0 / pm_pointwise_le_eval *)
+(* turns coefficient-wise sign into eval sign under 0 <= x, zero Prop. *)
+(* Part 3 pm_monomial_int_nonpos / pm_integral_from_nonpos /           *)
+(* pm_pointwise_le_integral: integral monotonicity without an          *)
+(* equal-length premise (four-branch induction, out-of-range coeff 0). *)
+(* Part 4 pm_monomial_int_pos / pm_integral_from_pos_strict /          *)
+(* pm_integral_pos_strict / pm_integral_from_pos / pm_integral_pos:    *)
+(* strict positivity, witnesses carried by sigT (Set), zero Prop.      *)
+(* Part 5 pm_scale_mono / pm_add_mono: linearity-based monotonicity,   *)
+(* length premises carried as Id : Set (S01), not Prop eq.             *)
+(* Constructivity.  No admission-style statements (mechanically        *)
+(* audited): all six main theorems report Closed under the global      *)
+(* context through the Print Assumptions block at file end;            *)
+(* statements are Prop-free (Qeq / Qle appear in proofs only).         *)
+(* Build.  rocq c -native-compiler no -q -Q <source-seat world_pm> ""  *)
+(* PintMono.v (Rocq 9.1.0), same-world dependency .vo chain.           *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs Lists.List Arith.Arith
                ZArith.ZArith Lia.
@@ -39,10 +37,12 @@ Require Import S02_CauchyComplete.
 Require Import PolyIntegral.
 
 (* ============================================================ *)
-(* §1 QleT' 运算支撑小件（内部 Q 层，仅证内）                         *)
+(* Part 1. QleT' operation support pieces (internal Q level,    *)
+(* proof-only).                                                 *)
 (* ============================================================ *)
 
-(* QleT' 乘法右保序：a ≤ b、0 ≤ c ⟹ a·c ≤ b·c *)
+(* QleT' multiplicative right order-preservation: a <= b, 0 <= c *)
+(* imply a*c <= b*c *)
 Lemma pm_qleT'_mult_r : forall a b c : Q,
   QleT' a b -> QleT' 0 c -> QleT' (a * c) (b * c).
 Proof.
@@ -52,7 +52,8 @@ Proof.
   - apply QleT'_to_Qle. exact Hc.
 Qed.
 
-(* QleT' 乘法左保序：a ≤ b、0 ≤ c ⟹ c·a ≤ c·b（经 Qmult_comm 桥） *)
+(* QleT' multiplicative left order-preservation: a <= b, 0 <= c *)
+(* imply c*a <= c*b (bridged through Qmult_comm) *)
 Lemma pm_qleT'_mult_l : forall a b c : Q,
   QleT' a b -> QleT' 0 c -> QleT' (c * a) (c * b).
 Proof.
@@ -64,21 +65,25 @@ Proof.
   - apply QleT'_to_Qle. exact Hc.
 Qed.
 
-(* QleT' 左端 Qeq 换形：x == y、QleT' x z ⟹ QleT' y z（内部件） *)
+(* QleT' left-end reshaping under Qeq: x == y, QleT' x z imply *)
+(* QleT' y z (internal piece) *)
 Lemma pm_qle_wd_l : forall x y z : Q, x == y -> QleT' x z -> QleT' y z.
 Proof.
   intros x y z Hxy Hxz. apply Qle_to_QleT'.
   rewrite <- Hxy. apply QleT'_to_Qle. exact Hxz.
 Qed.
 
-(* QleT' 右端 Qeq 换形：x == y、QleT' z x ⟹ QleT' z y（内部件） *)
+(* QleT' right-end reshaping under Qeq: x == y, QleT' z x imply *)
+(* QleT' z y (internal piece) *)
 Lemma pm_qle_wd_r : forall x y z : Q, x == y -> QleT' z x -> QleT' z y.
 Proof.
   intros x y z Hxy Hzx. apply Qle_to_QleT'.
   rewrite <- Hxy. apply QleT'_to_Qle. exact Hzx.
 Qed.
 
-(* 乘法换形三件（wd 桥 + Qmult_comm 组装，绕开 Z 层 rewrite 匹配） *)
+(* Three multiplication reshaping pieces (assembled from the Qeq *)
+(* rewriting bridges + Qmult_comm, sidestepping Z-level rewrite  *)
+(* matching) *)
 Lemma pm_mult_r0_le : forall b c : Q,
   QleT' 0 b -> QleT' 0 c -> QleT' 0 (c * b).
 Proof.
@@ -115,17 +120,20 @@ Proof.
     + exact H.
 Qed.
 
-(* Id (nat) 桥到 Prop eq（前提面 Set 化的唯一通道；仅证内） *)
+(* Bridge from Id (nat) to Prop eq (the only channel that makes the *)
+(* length premises Set-valued; proof-only) *)
 Lemma pm_id_nat_eq : forall n m : nat, Id n m -> n = m.
 Proof.
   intros n m H. case H. reflexivity.
 Qed.
 
 (* ============================================================ *)
-(* §2 逐点求值面：系数级符号 ⟹ eval 符号（[0,1] 左端点非负即可）       *)
+(* Part 2. Pointwise evaluation face: coefficient-wise sign      *)
+(* implies the eval sign (nonnegative at the left endpoint of    *)
+(* [0,1] suffices).                                              *)
 (* ============================================================ *)
 
-(* 正系数 ⟹ eval ≥ 0（0 ≤ x） *)
+(* Nonnegative coefficients imply eval >= 0 (given 0 <= x) *)
 Theorem pm_eval_ge0 : forall p : list Q,
   (forall i : nat, QleT' 0 (pint_coeff p i)) ->
   forall x : Q, QleT' 0 x -> QleT' 0 (pint_eval p x).
@@ -143,7 +151,7 @@ Proof.
       * exact Hx.
 Qed.
 
-(* 负系数（全 ≤ 0）⟹ eval ≤ 0（0 ≤ x） *)
+(* Nonpositive coefficients (all <= 0) imply eval <= 0 (given 0 <= x) *)
 Theorem pm_eval_le0 : forall p : list Q,
   (forall i : nat, QleT' (pint_coeff p i) 0) ->
   forall x : Q, QleT' 0 x -> QleT' (pint_eval p x) 0.
@@ -161,8 +169,11 @@ Proof.
       * exact Hx.
 Qed.
 
-(* 单调主件（逐点面）：逐系数 ≤ ⟹ ∀0≤x，eval p x ≤ eval q x。
-   免等长前提：越界系数 0 语义下四分支归纳（强于一期等长版）。 *)
+(* Main monotonicity result (pointwise face): coefficient-wise <= *)
+(* implies eval p x <= eval q x for every 0 <= x.                 *)
+(* No equal-length premise: four-branch induction under the       *)
+(* out-of-range coefficient = 0 semantics (stronger than the      *)
+(* phase-one equal-length version). *)
 Theorem pm_pointwise_le_eval : forall p q : list Q,
   (forall i : nat, QleT' (pint_coeff p i) (pint_coeff q i)) ->
   forall x : Q, QleT' 0 x -> QleT' (pint_eval p x) (pint_eval q x).
@@ -202,10 +213,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 积分单调面（免等长增强版）：逐系数 ≤ ⟹ ∫p ≤ ∫q                   *)
+(* Part 3. Integral monotonicity (equal-length-free form):       *)
+(* coefficient-wise <= implies integral p <= integral q          *)
 (* ============================================================ *)
 
-(* 单项式非正：a ≤ 0 ⟹ a/(k+1) ≤ 0（同构一期 pint_monomial_int_nonneg） *)
+(* Monomial nonpositive: a <= 0 implies a/(k+1) <= 0 (mirror of *)
+(* the phase-one pint_monomial_int_nonneg) *)
 Lemma pm_monomial_int_nonpos : forall (a : Q) (k : nat),
   QleT' a 0 -> QleT' (pint_monomial_int a k) 0.
 Proof.
@@ -215,11 +228,12 @@ Proof.
                    (0 * (1 / (Z.of_nat (Datatypes.S k) # 1))) 0).
   - apply (Qmult_le_compat_r a 0).
     + apply QleT'_to_Qle. exact Ha.
-    + apply Qlt_le_weak. apply pint_invS_pos.
+    + apply Qlt_le_weak. apply QltT_to_Qlt. apply pint_invS_pos.
   - rewrite Qmult_0_l. apply Qle_refl.
 Qed.
 
-(* 全系数 ≤ 0 ⟹ 偏移积分 ≤ 0（归纳双肢） *)
+(* All coefficients <= 0 imply the shifted integral <= 0 (both *)
+(* induction arms) *)
 Lemma pm_integral_from_nonpos : forall (p : list Q) (k : nat),
   (forall i : nat, QleT' (pint_coeff p i) 0) ->
   QleT' (pint_integral_from p k) 0.
@@ -236,7 +250,8 @@ Proof.
       cbn [pint_coeff] in Hcoeff. exact Hcoeff.
 Qed.
 
-(* 积分单调主件：逐系数 ≤（免等长，四分支）⟹ 偏移积分 ≤ *)
+(* Main integral monotonicity: coefficient-wise <= (no equal-length *)
+(* premise, four-branch) implies the shifted integral <= *)
 Lemma pm_integral_from_mono_gen : forall (p q : list Q) (k : nat),
   (forall i : nat, QleT' (pint_coeff p i) (pint_coeff q i)) ->
   QleT' (pint_integral_from p k) (pint_integral_from q k).
@@ -270,14 +285,15 @@ Proof.
         apply (Qmult_le_compat_r a b).
         -- apply QleT'_to_Qle.
            specialize (Hcoeff 0%nat). cbn [pint_coeff] in Hcoeff. exact Hcoeff.
-        -- apply Qlt_le_weak. apply pint_invS_pos.
+        -- apply Qlt_le_weak. apply QltT_to_Qlt. apply pint_invS_pos.
       * apply IH.
         -- intros i. specialize (Hcoeff (Datatypes.S i)).
            cbn [pint_coeff] in Hcoeff. exact Hcoeff.
 Qed.
 
-(* 组装（0 偏移）：
-   【pm_pointwise_le 主件】逐系数 ≤ ⟹ pint_integral p ≤ pint_integral q *)
+(* Assembly at zero offset:                                           *)
+(* [pm_pointwise_le main result] coefficient-wise <= implies          *)
+(* pint_integral p <= pint_integral q *)
 Theorem pm_pointwise_le_integral : forall p q : list Q,
   (forall i : nat, QleT' (pint_coeff p i) (pint_coeff q i)) ->
   QleT' (pint_integral p) (pint_integral q).
@@ -288,10 +304,15 @@ Qed.
 
 
 (* ============================================================ *)
-(* §4 严格正机（QltT 面；见证 sigT 承载，零 Prop）                     *)
+(* Part 4. Strict positivity machinery (QltT face; witnesses    *)
+(* carried by sigT, zero Prop)                                  *)
+(* Honest boundary: pointwise positivity on a segment with      *)
+(* arbitrary coefficients needs grid/Sturm machinery and stays  *)
+(* beyond this phase's window.                                  *)
 (* ============================================================ *)
 
-(* 单项式严格正：0 < a ⟹ 0 < a/(k+1)（Qmult_lt_compat_r + Qmult_0_l 换左端） *)
+(* Monomial strictly positive: 0 < a implies 0 < a/(k+1)          *)
+(* (Qmult_lt_compat_r + Qmult_0_l to reshape the left side) *)
 Lemma pm_monomial_int_pos : forall (a : Q) (k : nat),
   QltT 0 a -> QltT 0 (pint_monomial_int a k).
 Proof.
@@ -300,13 +321,16 @@ Proof.
   assert (H0 : 0 * (1 / (Z.of_nat (Datatypes.S k) # 1))
                < a * (1 / (Z.of_nat (Datatypes.S k) # 1))).
   { apply (Qmult_lt_compat_r 0 a (1 / (Z.of_nat (Datatypes.S k) # 1))).
-    - apply pint_invS_pos.
+    - apply QltT_to_Qlt. apply pint_invS_pos.
     - apply QltT_to_Qlt. exact Ha. }
   rewrite Qmult_0_l in H0. exact H0.
 Qed.
 
-(* 全系数严格正 ⟹ 偏移积分严格正（归纳；空列表前提 QltT 0 0 型无人居，
-   同型恒等闭合——前提假设即结论型，非爆炸） *)
+(* All coefficients strictly positive imply the shifted integral      *)
+(* strictly positive (induction; for the empty list the premise has   *)
+(* the uninhabited type QltT 0 0 and the case closes by the identity  *)
+(* of that same type -- the premise assumption is exactly the         *)
+(* conclusion type, no explosion). *)
 Lemma pm_integral_from_pos_strict : forall (p : list Q) (k : nat),
   (forall i : nat, QltT 0 (pint_coeff p i)) ->
   QltT 0 (pint_integral_from p k).
@@ -325,7 +349,8 @@ Proof.
       cbn [pint_coeff] in Hcoeff. exact Hcoeff.
 Qed.
 
-(* 组装：全系数严格正 ⟹ ∫p 严格正 *)
+(* Assembly: all coefficients strictly positive imply the integral *)
+(* of p strictly positive *)
 Theorem pm_integral_pos_strict : forall p : list Q,
   (forall i : nat, QltT 0 (pint_coeff p i)) ->
   QltT 0 (pint_integral p).
@@ -335,9 +360,11 @@ Proof.
 Qed.
 
 
-(* 严格正见证的偏移归纳主件：全系数非负 + sigT 见证（某系数严格正）
-   ⟹ 偏移积分严格正。sigT 索引三分（0 ⟹ 头严格；S i' ⟹ 尾归纳；
-   空表 ⟹ 见证型不可满足灭）。 *)
+(* Shifted-induction main result with a strict-positivity witness:   *)
+(* all coefficients nonnegative + a sigT witness (some coefficient   *)
+(* strictly positive) imply the shifted integral strictly positive.  *)
+(* Three-way sigT index split (0: strict head; S i': tail induction; *)
+(* empty list: the witness type is uninhabited, case dismissed). *)
 Lemma pm_integral_from_pos : forall (p : list Q) (k : nat),
   (forall i : nat, QleT' 0 (pint_coeff p i)) ->
   sigT (fun i => QltT 0 (pint_coeff p i)) ->
@@ -347,7 +374,7 @@ Proof.
   - destruct Hwit as [i Hi].
     cbn [pint_integral_from]. cbn [pint_coeff] in Hi. exact Hi.
   - destruct Hwit as [i Hi]. destruct i as [| i].
-    + (* 头严格 + 尾非负 *)
+    + (* strict head + nonnegative tail *)
       cbn [pint_coeff] in Hi. cbn [pint_integral_from].
       apply Qlt_to_QltT.
       apply (Qplus_lt_le_compat 0 (pint_monomial_int a k)
@@ -356,8 +383,10 @@ Proof.
       * apply QleT'_to_Qle. apply pint_integral_from_nonneg.
         intros i'. specialize (Hcoeff (Datatypes.S i')).
         cbn [pint_coeff] in Hcoeff. exact Hcoeff.
-    + (* 头非负 + 尾严格正：Qplus_le_lt 型经 Qplus_comm 重写链落到
-         Qplus_lt_le_compat（stdlib 无 le_lt 版，右端项序固定所致） *)
+    + (* nonnegative head + strictly positive tail: the Qplus_le_lt shape is *)
+(* routed through a Qplus_comm rewrite chain down to Qplus_lt_le_compat *)
+(* (the stdlib has no le-then-lt variant; the right-operand order there *)
+(* is fixed) *)
       cbn [pint_coeff] in Hi. cbn [pint_integral_from].
       assert (Htail : QltT 0 (pint_integral_from p' (Datatypes.S k))).
       { apply IH.
@@ -375,11 +404,16 @@ Proof.
         specialize (Hcoeff 0%nat). cbn [pint_coeff] in Hcoeff. exact Hcoeff.
 Qed.
 
-(* 组装：【pm_pointwise_pos 主件】全系数非负 + 某系数严格正（sigT 见证）
-   ⟹ ∫p 严格正。
-   与 §4 strict 件合构「非负 + 某点严格正」分解的系数级可达面；
-   候选一被积函数 (1−t/2)^{−(n+1)} 的 Taylor 截断为全正系数形，
-   strict 件直接适用；任意位见证由本件 sigT 面承担。 *)
+(* Assembly: [pm_pointwise_pos main result] all coefficients            *)
+(* nonnegative + some coefficient strictly positive (sigT witness)      *)
+(* imply the integral of p strictly positive.                           *)
+(* Together with the Part 4 strict result this forms the                *)
+(* coefficient-level reachable face of the nonnegative + strictly       *)
+(* positive somewhere decomposition; the Taylor truncation of the        *)
+(* Beukers-candidate integrand (1 - t/2)^(-(n+1)) is of                 *)
+(* all-positive-coefficient shape, so the strict result applies         *)
+(* directly; the arbitrary-position witness is carried by the sigT      *)
+(* face of this result. *)
 Theorem pm_integral_pos : forall p : list Q,
   (forall i : nat, QleT' 0 (pint_coeff p i)) ->
   sigT (fun i => QltT 0 (pint_coeff p i)) ->
@@ -391,11 +425,14 @@ Qed.
 
 
 (* ============================================================ *)
-(* §5 线性两件（Beukers 恒等式链用；一期线性性只使用不重编）            *)
+(* Part 5. The two linearity results (for the Beukers identity  *)
+(* chain; phase-one linearity is used, not re-proved)           *)
 (* ============================================================ *)
 
-(* 数乘单调：0 ≤ a、∫p ≤ ∫q ⟹ ∫(a·p) ≤ ∫(a·q)
-   （pint_integral_scale QeqT 双端换形 + Qmult_le_compat_r） *)
+(* Scalar-multiplication monotonicity: 0 <= a and integral p <=       *)
+(* integral q imply integral (a*p) <= integral (a*q)                  *)
+(* (pint_integral_scale QeqT reshaping on both ends +                 *)
+(* Qmult_le_compat_r) *)
 Theorem pm_scale_mono : forall (a : Q) (p q : list Q),
   QleT' 0 a ->
   QleT' (pint_integral p) (pint_integral q) ->
@@ -411,9 +448,11 @@ Proof.
       * exact Ha.
 Qed.
 
-(* 加法单调：add 内部等长（Id:Set 面，p~r 与 q~s 配对）+ ∫p ≤ ∫q、
-   ∫r ≤ ∫s ⟹ ∫(p+r) ≤ ∫(q+s)
-   （pint_integral_add QeqT 双端换形 + qleT'_plus_compat） *)
+(* Addition monotonicity: add carries internal equal lengths (Id :    *)
+(* Set face, p~r and q~s paired) + integral p <= integral q and       *)
+(* integral r <= integral s imply integral (p+r) <= integral (q+s)    *)
+(* (pint_integral_add QeqT reshaping on both ends +                   *)
+(* qleT'_plus_compat) *)
 Theorem pm_add_mono : forall p q r s : list Q,
   Id (length p) (length r) -> Id (length q) (length s) ->
   QleT' (pint_integral p) (pint_integral q) ->
@@ -436,7 +475,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 提取检验 + 假设审计留痕（编译期 stdout，verify 复核）               *)
+(* Extraction check + assumption audit trail (compile-time      *)
+(* stdout; re-checked by the verification step).                *)
 (* ============================================================ *)
 
 Extraction "pintmono_extract.ml"

@@ -1,25 +1,34 @@
-(* ==========================================================================)
-   UpReqGibbsE2.v —— Gibbs 不等式族的 Bishop 形序实例化与 Gibbs 等式的有限具体路线
-   使命：本件形式化两族结果。其一，Gibbs 不等式族的 Bishop 形序（real_le_b）实例
-     化：Bishop 序代数基元（gibbsd_lt_add_opp_r / gibbsd_le_b_opp /
-     gibbsd_le_b_id_l / gibbsd_minus_flip / gibbsd_le_b_mult_pos_r）、逐点 Gibbs
-     切线 gibbsd_gibbs_pointwise_B、KL 非负 gibbsd_gibbs_inequality 与交叉熵分解
-     gibbsd_cross_entropy_decomp（H(p,q) == S[p] + KL(p‖q) 的逐点恒等分解）。
-     其二，Gibbs 等式的有限具体路线：Q 层半分 helper（gibbe2_Q_half_pos /
-     gibbe2_Q_half_lt）、le_b 补层序机（gibbe2_le_b_id_r / gibbe2_le_b_antisym /
-     gibbe2_clamp_head / gibbe2_clamp_head_r）、逐项钳零与有限载体提取
-     （gibbe2_list_sum_zero_extract_bool）、逐点切点等式 gibbe2_kl_zero_tangent_eq，
-     以及主件 gibbe2_gibbs_equality_bool（KL==0 蕴含逐点 p==q）。
-   依赖：S01_BaseRing 至 S15_TailFEPUp 基座链（十五件顺序直调）、UpRealLeB、
-     UpReqDist；Stdlib List、QArith.QArith、QArith.Qabs、QArith.Qround、Lia。
-   对标：Gibbs 不等式 KL(p‖q) ≥ 0 与交叉熵分解 H(p,q) = S[p] + KL(p‖q) 的构造性
-     有限离散对应（Bishop 序谓词形）。
-   构造性：全件 Qed 闭合、零承认词面、零公理；序谓词与等词全 Set 值（real_le_b /
-     real_eq / real_lt），零 Prop 泄露；零 Or 完成、零三分、零 LPO；有限载体
-     可计算提取。诚实边界：log 线性等价桥需强三分/LPO、构造性不可证——
-     gibbe2_gibbs_equality_bool 以显式前提注入该桥，无条件形式不主张。
-   编译配方：Rocq 9.1 直调 coqc -q -Q . "" -native-compiler no，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — Bishop-style order instantiation of the Gibbs family and a finite route to the Gibbs equality condition. *)
+
+(** * UpReqGibbsE2: Bishop-order Gibbs family and finite equality condition.
+
+    Mission.  (1) The Bishop-style order ([real_le_b]) instantiation of
+      the Gibbs inequality family: order algebra primitives, the
+      pointwise Gibbs tangent, KL non-negativity, and the cross-entropy
+      decomposition (pointwise identity [H(p,q) == S[p] + KL(p||q)]).
+      (2) A finite concrete route to the Gibbs equality condition:
+      rational halving helpers and the antisymmetry core
+      [gibbe2_le_b_antisym].
+
+    Dependencies.  Stdlib [QArith], [Lia], [List].  Requires
+      [S01_BaseRing] through [S15_TailFEPUp] and [UpRealLeB] of this
+      development.
+
+    References.  [UpReqGibbsE2] in ConstructiveWorld-Main, the baseline
+      module whose statement names are carried over verbatim.  The
+      premise [dist_log_le_linear] (standing premise of [UpReqDist])
+      is discharged at its use site by [real_log_le_linear_B] of
+      [UpRealLeB].
+
+    Constructivity.  All named statements and fields are carried by
+      [Set] (decidable Q-carriers [QltT]/[QleT']/[QeqT], [Id]); no
+      classical axioms; the equality condition goes through finite
+      eps witnesses; statements extract with [Obj.magic] = 0 and no
+      erasure; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -Q . "" UpReqGibbsE2.v];
+      artifact magic [436f7121 00015ff4]. *)
+
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -40,10 +49,10 @@ From Stdlib Require Import List.
 Import ListNotations.
 
 (* ============================================================ *)
-(* Part 1：Bishop 序代数基元（real_le_b 上的 opp / 数乘 / 换形）        *)
+(* Part 1. Bishop order algebra primitives (opp, scalar multiple and transfer on real_le_b). *)
 (* ============================================================ *)
 
-(* A1：lt 右端 −eps → +eps 平移（opp 反向件地基） *)
+(* A1. Shift of the right end of lt from -eps to +eps (foundation for the opp reversal lemma). *)
 Lemma gibbsd_lt_add_opp_r : forall x y e : Real,
   real_lt real_zero e ->
   real_lt (real_plus x (real_opp e)) y ->
@@ -75,7 +84,7 @@ Proof.
   - exact (real_lt_plus_translate e (real_plus x (real_opp e)) y Hlt).
 Qed.
 
-(* A2：Bishop 序 opp 反向（req 层 opp_le_compat 的 le_b 对位） *)
+(* A2. Bishop order reversal under opp (the real_le_b counterpart of opp_le_compat at the req layer). *)
 Lemma gibbsd_le_b_opp : forall a b : Real,
   real_le_b a b -> real_le_b (real_opp b) (real_opp a).
 Proof.
@@ -91,7 +100,7 @@ Proof.
     + exact (real_opp_lt_compat a (real_plus b eps) (H eps Heps)).
 Qed.
 
-(* A3：Bishop 序左端 real_eq 换形（req 层 le_id_l 的 le_b 对位） *)
+(* A3. Replacement of the left end of the Bishop order by a real_eq identity (the real_le_b counterpart of le_id_l at the req layer). *)
 Lemma gibbsd_le_b_id_l : forall a b c : Real,
   real_eq a b -> real_le_b b c -> real_le_b a c.
 Proof.
@@ -101,7 +110,7 @@ Proof.
            (H eps Heps)).
 Qed.
 
-(* A5：minus 翻转恒等：−(a−b) == b−a（req 层 reqd_minus_one_flip 对位） *)
+(* A5. Minus flip identity: -(a - b) == b - a (the counterpart of reqd_minus_one_flip at the req layer). *)
 Lemma gibbsd_minus_flip : forall a b : Real,
   real_eq (real_opp (real_plus a (real_opp b)))
           (real_plus b (real_opp a)).
@@ -121,7 +130,7 @@ Proof.
                (real_opp_opp b) (real_eq_refl (real_opp a))).
 Qed.
 
-(* A4：Bishop 序右乘正数保序（req 层 req_le_mult_compat_r 的 le_b 对位） *)
+(* A4. Bishop order preserved under right multiplication by a positive scalar (the real_le_b counterpart of req_le_mult_compat_r at the req layer). *)
 Lemma gibbsd_le_b_mult_pos_r : forall c a b : Real,
   real_lt real_zero c -> real_le_b a b ->
   real_le_b (real_mult c a) (real_mult c b).
@@ -176,10 +185,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：逐点参数位消解前置（eq 层恒等）                              *)
+(* Part 2. Pointwise identities preceding the premise discharge (equality layer). *)
 (* ============================================================ *)
 
-(* B0：p·(q/p) == q（分式约分；结合 / 交换 / inv_correct 链） *)
+(* B0. p * (q / p) == q (fraction cancellation via associativity, commutativity and the inv_correct chain). *)
 Lemma gibbsd_p_mult_ratio : forall (p q : Real) (Hp : real_lt real_zero p),
   real_eq (real_mult p (real_mult q (real_inv_pos p Hp))) q.
 Proof.
@@ -210,7 +219,7 @@ Proof.
     + exact (real_mult_one q).
 Qed.
 
-(* B1：p·(1 − q/p) == p − q（req 层 reqd_p_minus_ratio 的 Real 对位） *)
+(* B1. p * (1 - q / p) == p - q (the Real counterpart of reqd_p_minus_ratio at the req layer). *)
 Lemma gibbsd_p_minus_ratio : forall (p q : Real) (Hp : real_lt real_zero p),
   real_eq (real_mult p (real_plus real_one
                          (real_opp (real_mult q (real_inv_pos p Hp)))))
@@ -241,7 +250,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 3：Bishop 和层机（real_list_sum 上的逐点→求和升格）             *)
+(* Part 3. Bishop summation layer (lifting pointwise facts to sums over real_list_sum). *)
 (* ============================================================ *)
 
 Lemma gibbsd_two_pos : real_lt real_zero (real_plus real_one real_one).
@@ -257,7 +266,7 @@ Proof.
   exact (real_inv_pos_pos (real_plus real_one real_one) gibbsd_two_pos).
 Qed.
 
-(* 半分配：e·h + e·h == e（eps 对半拆分下的恒等式） *)
+(* Half-distribution: e * h + e * h == e (the identity under halving eps). *)
 Lemma gibbsd_half_sum : forall e : Real,
   real_eq (real_plus (real_mult e gibbsd_half) (real_mult e gibbsd_half)) e.
 Proof.
@@ -304,8 +313,9 @@ Proof.
     + exact (real_mult_one e).
 Qed.
 
-(* C3：逐点 le_b ⟹ 求和 le_b（req 层 fsum_le 的 Bishop 对位；       *)
-(*   eps 对半归纳：eps 拆 e/2 + e/2，nil 余量走 real_lt_plus_r_zero） *)
+(* C3. Pointwise le_b implies summed le_b (the Bishop counterpart of
+   fsum_le at the req layer; the induction halves eps into e/2 + e/2
+   and the nil remainder uses real_lt_plus_r_zero). *)
 Lemma gibbsd_list_sum_le_b : forall (X : Type) (f g : X -> Real) (l : list X),
   (forall s : X, real_le_b (f s) (g s)) ->
   real_le_b (real_list_sum X f l) (real_list_sum X g l).
@@ -355,7 +365,7 @@ Proof.
     + exact (real_lt_plus_compat _ _ _ _ Ha Ht).
 Qed.
 
-(* C4：Σ(p−q) == Σp − Σq（req 层 fsum_minus 的 Real 对位） *)
+(* C4. The sum of (p - q) equals the difference of the sums (the Real counterpart of fsum_minus at the req layer). *)
 Lemma gibbsd_list_sum_minus : forall (X : Type) (p q : X -> Real) (l : list X),
   real_eq (real_list_sum X (fun s => real_plus (p s) (real_opp (q s))) l)
           (real_plus (real_list_sum X p l)
@@ -378,14 +388,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 4：逐点消解主体                                                 *)
+(* Part 4. Pointwise resolution main body. *)
 (* ============================================================ *)
 
-(* D0【参数位消解】：逐点 Gibbs 切线 p−q ≤_B p·(−log(q/p))。
-   Hypothesis dist_log_le_linear（参数位，10 下游）；此处显式应用
-   real_log_le_linear_B（UpRealLeB:535）一次闭合，无条件。
-   链：参数位 log(q/p) ≤_B q/p−1 → opp 反向 → 1−q/p 换形 →
-   p 左乘保序 → p·(1−q/p)==p−q 换形完成。 *)
+(* D0 (premise discharge at the premise slot): the pointwise
+   Gibbs tangent p - q <=_B p * (-log(q/p)).  The standing premise
+   [dist_log_le_linear] (ten downstream
+   consumers) is discharged here unconditionally by one explicit
+   application of real_log_le_linear_B (UpRealLeB).  Chain:
+   log(q/p) <=_B q/p - 1 at the use site, reversal by opp,
+   transfer to 1 - q/p, order preserved under left multiplication
+   by p, closed by the transfer p * (1 - q/p) == p - q. *)
 Lemma gibbsd_gibbs_pointwise_B : forall (X : Type) (p q : X -> Real) (s : X)
   (Hps : real_lt real_zero (p s)) (Hqs : real_lt real_zero (q s)),
   real_le_b (real_plus (p s) (real_opp (q s)))
@@ -396,7 +409,7 @@ Proof.
   set (Rqp := real_mult (q s) (real_inv_pos (p s) Hps)).
   set (Hr := real_mult_positive (q s) (real_inv_pos (p s) Hps) Hqs
                (real_inv_pos_pos (p s) Hps)).
-  (* —— 参数位消解：req 层 dist_log_le_linear 使用位，B 形引擎显式应用 —— *)
+  (* Premise discharge at the premise slot: explicit application of the direct-form engine at the dist_log_le_linear use site. *)
   assert (Hlin : real_le_b (real_log Rqp Hr)
                            (real_plus Rqp (real_opp real_one))).
   { exact (real_log_le_linear_B Rqp Hr). }
@@ -415,12 +428,16 @@ Proof.
            Hstep3 eps Heps).
 Qed.
 
-(* D1【主件】：Gibbs 不等式 Real 实例化——0 ≤_B Σ_s KL(p s‖q s)。
-   req_gibbs_inequality（UpReqDist:2122，dist_log_le_linear 10 下游）
-   的 Real 实例化消解：归一化前提位照抄 req 层（real_eq 形），求和层
-   real_list_sum 机，序 real_le_b，假设位由 D0 逐点件填充。
-   语句与 E.13 real_gibbs_inequality_B 同形：E.13 走
-   real_gibbs_inequality_eps 完成路，本件走 log 切线参数位消解复演路——双路互证。 *)
+(* D1 (main lemma): Real instantiation of the Gibbs inequality,
+   0 <=_B the sum of KL(p s || q s) over s.  This resolves the Real
+   instantiation of req_gibbs_inequality (UpReqDist; the premise
+   dist_log_le_linear carries ten downstream consumers): the
+   normalization premises mirror the req layer in real_eq form, the
+   summation layer runs on the real_list_sum machine with order
+   real_le_b, and the premise slot is filled by the pointwise lemma D0.
+   The statement has the same shape as E.13 real_gibbs_inequality_B:
+   E.13 takes the eps completion route while this lemma replays the
+   log-tangent premise discharge, so the two routes cross-check. *)
 Theorem gibbsd_gibbs_inequality :
   forall (X : Type) (l : list X) (p q : X -> Real)
     (Hp : forall s : X, real_lt real_zero (p s))
@@ -468,9 +485,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 5：主件——级联首层 cross_entropy_decomp 同法消解                 *)
-(*   （req_cross_entropy_decomp @UpReqDist:2431 的 Real 实例化对位；    *)
-(*     逐点恒等经 log 乘法分解向 q == p·(q/p) 闭合，零 log 逆消去）     *)
+(* Part 5. Main lemma: the first cascade layer cross_entropy_decomp
+   resolved the same way (Real instantiation counterpart of
+   req_cross_entropy_decomp at UpReqDist; the pointwise identity
+   closes toward q == p * (q / p) through the multiplicative
+   decomposition of the log, with no log inverse eliminated). *)
 (* ============================================================ *)
 
 Theorem gibbsd_cross_entropy_decomp :
@@ -547,20 +566,25 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(*   gibbsd_lt_add_opp_r / gibbsd_le_b_opp / gibbsd_le_b_id_l /         *)
-(*   gibbsd_minus_flip / gibbsd_le_b_mult_pos_r —— Bishop 序代数 5 件    *)
-(*   （req 层 opp_le_compat / le_id_l / req_le_mult_compat_r 的          *)
-(*   real_le_b 对位，req 层无此形——B 形引擎显式应用的缺口件）。             *)
-(*   gibbsd_p_mult_ratio / gibbsd_p_minus_ratio —— eq 恒等 2 件。       *)
-(*   gibbsd_two_pos / gibbsd_half / gibbsd_half_pos / gibbsd_half_sum    *)
-(*   + gibbsd_list_sum_le_b / gibbsd_list_sum_minus —— 和层机 6 件      *)
-(*   （fsum_le / fsum_minus 的 Bishop 对位；eps 对半归纳免除法）。      *)
-(*   gibbsd_gibbs_pointwise_B —— 参数位消解（dist_log_le_linear 显式应用）。 *)
-
-(*   gibbsd_cross_entropy_decomp —— 级联首层主件。                      *)
-(*   序异向说明：req 层 Hypothesis 参数位不可由 B 形引擎无条件消解，        *)
-(*   本件以 Real 实例化定理形式显式应用该位（详见 Part 4 首注）。         *)
-(*   配套 Bishop 序代数基元与和层机见 Part 1 与 Part 3。                *)
+(*   Summary banner.  Bishop order algebra five-lemma family:
+   gibbsd_lt_add_opp_r / gibbsd_le_b_opp / gibbsd_le_b_id_l /
+   gibbsd_minus_flip / gibbsd_le_b_mult_pos_r, the real_le_b
+   counterparts of opp_le_compat / le_id_l / req_le_mult_compat_r at
+   the req layer (that layer has no such form; these fill the gap for
+   the explicit application of the direct-form engine).
+   gibbsd_p_mult_ratio / gibbsd_p_minus_ratio: two equality identities.
+   gibbsd_two_pos / gibbsd_half / gibbsd_half_pos / gibbsd_half_sum
+   + gibbsd_list_sum_le_b / gibbsd_list_sum_minus: six summation-layer
+   lemmas (Bishop counterparts of fsum_le / fsum_minus; the eps-halving
+   induction avoids division).
+   gibbsd_gibbs_pointwise_B: premise discharge at the premise slot
+   position (explicit application of dist_log_le_linear).
+   gibbsd_cross_entropy_decomp: main lemma of the first cascade layer.
+   Direction note: the section assumption in the req layer cannot be
+   discharged unconditionally by the direct-form engine, so this file
+   applies it explicitly in the form of a Real instantiation theorem
+   (see the opening note of Part 4).  The companion Bishop order
+   algebra primitives and summation machinery are in Parts 1 and 3. *)
 
 
 
@@ -588,7 +612,7 @@ From Stdlib Require Import Lia.
 Import ListNotations.
 
 (* ============================================================ *)
-(* Part 6：Q 层半分 helper                                                     *)
+(* Part 6. Q-layer halving helpers. *)
 (* ============================================================ *)
 
 Lemma gibbe2_Q_half_pos : forall eps : Q, QltT 0 eps -> QltT 0 (eps * (1#2))%Q.
@@ -598,7 +622,7 @@ Proof.
   - reflexivity.
 Qed.
 
-Lemma gibbe2_Q_half_lt : forall eps : Q, QltT 0 eps -> Qlt (eps * (1#2))%Q eps.
+Lemma gibbe2_Q_half_lt : forall eps : Q, QltT 0 eps -> QltT (eps * (1#2))%Q eps.
 Proof.
   intros eps Heps.
   assert (H1 : Qlt ((1#2) * eps) (1 * eps)).
@@ -607,14 +631,14 @@ Proof.
     - reflexivity. }
   rewrite Qmult_1_l in H1.
   rewrite (Qmult_comm (1#2) eps) in H1.
-  exact H1.
+  apply Qlt_to_QltT. exact H1.
 Qed.
 
 (* ============================================================ *)
-(* Part 7：le_b 补层序机                                                       *)
+(* Part 7. Supplementary le_b order machinery. *)
 (* ============================================================ *)
 
-(* B1：le_b 右端 eq 换形 *)
+(* B1. Transfer of the right end of le_b by an equality. *)
 Lemma gibbe2_le_b_id_r : forall a b c : Real,
   real_le_b a b -> real_eq b c -> real_le_b a c.
 Proof.
@@ -623,7 +647,7 @@ Proof.
   exact (RealSetoid.real_lt_compat a a (real_plus b eps) (real_plus c eps)           (real_eq_refl a)           (RealSetoid.real_eq_plus_compat b eps c eps Hbc (real_eq_refl eps))           (H eps Heps)).
 Qed.
 
-(* B2：le_b 右加平移 *)
+(* B2. Right-addition shift of le_b. *)
 Lemma gibbe2_le_b_translate_r : forall x y z : Real,
   real_le_b x y -> real_le_b (real_plus x z) (real_plus y z).
 Proof.
@@ -659,14 +683,15 @@ Proof.
   - exact (real_lt_plus_translate (real_opp a) a (real_plus b eps) (H eps Heps)).
 Qed.
 
-(* B4【核心新件】：le_b Bishop 序反对称（逐 n 构造，零 Or 完成、零 LPO） *)
+(* B4 (core new lemma): antisymmetry of the Bishop order le_b (constructed pointwise in n, no Or elimination and no LPO). *)
 Lemma gibbe2_le_b_antisym : forall a b : Real,
   real_le_b a b -> real_le_b b a -> real_eq a b.
 Proof.
   intros a b H1 H2 eps Heps.
   assert (He2pos : real_lt real_zero (real_const (eps * (1#2))%Q))
     by (apply real_const_pos; apply gibbe2_Q_half_pos; exact Heps).
-  assert (Hhe : Qlt (eps * (1#2))%Q eps) by (apply gibbe2_Q_half_lt; exact Heps).
+  assert (Hhe : Qlt (eps * (1#2))%Q eps)
+    by (apply QltT_to_Qlt; apply gibbe2_Q_half_lt; exact Heps).
   destruct (H1 _ He2pos) as [g1 [Hg1pos [N1 HN1]]].
   destruct (H2 _ He2pos) as [g2 [Hg2pos [N2 HN2]]].
   exists (max N1 N2).
@@ -679,13 +704,23 @@ Proof.
       [apply Nat.le_max_r | exact (NatLe_drop _ _ Hn)]. }
   specialize (HN1 n Hn1). specialize (HN2 n Hn2).
   apply QltT_to_Qlt in HN1. apply QltT_to_Qlt in HN2.
-  rewrite real_plus_proj in HN1, HN2.
-  rewrite real_const_proj in HN1, HN2.
+  assert (Hp1 : forall k : nat,
+           projT1 (real_plus b (real_const (eps * (1#2))%Q)) k
+           == projT1 b k + projT1 (real_const (eps * (1#2))%Q) k)
+    by (intro k; apply qeqT_imp_qeq; apply real_plus_proj).
+  assert (Hp2 : forall k : nat,
+           projT1 (real_plus a (real_const (eps * (1#2))%Q)) k
+           == projT1 a k + projT1 (real_const (eps * (1#2))%Q) k)
+    by (intro k; apply qeqT_imp_qeq; apply real_plus_proj).
+  assert (Hcst : forall (c : Q) (k : nat), projT1 (real_const c) k == c)
+    by (intros c k; apply qeqT_imp_qeq; apply real_const_proj).
+  rewrite (Hp1 n) in HN1. rewrite (Hcst (eps * (1#2))%Q n) in HN1.
+  rewrite (Hp2 n) in HN2. rewrite (Hcst (eps * (1#2))%Q n) in HN2.
   set (x := projT1 a n - projT1 b n).
   set (h := (eps * (1#2))%Q).
   assert (Hg1q : 0 < g1) by (apply QltT_to_Qlt; exact Hg1pos).
   assert (Hg2q : 0 < g2) by (apply QltT_to_Qlt; exact Hg2pos).
-  (* 上界：x < h（x := a_n − b_n，环归 + lia 完成） *)
+  (* Upper side: x < h where x is a n - b n (ring normalization plus lia). *)
   assert (Hstep1 : projT1 a n - projT1 b n + g1
                    < projT1 a n - projT1 b n
                      + (projT1 b n + eps * (1#2) - projT1 a n)).
@@ -699,9 +734,9 @@ Proof.
   { apply (Qle_lt_trans _ (projT1 a n - projT1 b n + g1) _).
     - rewrite <- (Qplus_0_r (projT1 a n - projT1 b n)) at 1.
       apply (proj2 (Qplus_le_r 0 g1 (projT1 a n - projT1 b n))).
-      exact (b5dH_q_pos_le g1 Hg1q).
+      exact (QleT'_to_Qle _ _ (b5dH_q_pos_le g1 Hg1pos)).
     - exact Hstep1. }
-  (* 下界：−x < h *)
+  (* Lower side: -x < h. *)
   assert (Hstep2 : - (projT1 a n - projT1 b n) + g2
                    < - (projT1 a n - projT1 b n)
                      + (projT1 a n + eps * (1#2) - projT1 b n)).
@@ -715,13 +750,13 @@ Proof.
   { apply (Qle_lt_trans _ ((- (projT1 a n - projT1 b n))%Q + g2) _).
     - rewrite <- (Qplus_0_r (- (projT1 a n - projT1 b n))%Q) at 1.
       apply (proj2 (Qplus_le_r 0 g2 (- (projT1 a n - projT1 b n))%Q)).
-      exact (b5dH_q_pos_le g2 Hg2q).
+      exact (QleT'_to_Qle _ _ (b5dH_q_pos_le g2 Hg2pos)).
     - exact Hstep2. }
-  (* 终判：|x| < eps（符号两案，Q 可判定，零三分律） *)
+  (* Final step: the absolute value of x is below eps (two sign cases, decidable over Q, no trichotomy). *)
   unfold x, h.
   apply Qlt_to_QltT.
   destruct (Qlt_le_dec 0 (projT1 a n - projT1 b n)) as [Hsx | Hsx].
-  - rewrite (Qabs_pos (projT1 a n - projT1 b n) (b5dH_q_pos_le _ Hsx)).
+  - rewrite (Qabs_pos (projT1 a n - projT1 b n) (Qlt_le_weak _ _ Hsx)).
     apply (Qlt_le_trans _ (eps * (1#2)) eps Hub).
     exact (Qlt_le_weak _ _ Hhe).
   - rewrite (Qabs_neg (projT1 a n - projT1 b n) Hsx).
@@ -730,10 +765,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 8：逐项钳零件族                                                        *)
+(* Part 8. Termwise clamp-to-zero family. *)
 (* ============================================================ *)
 
-(* C1：二项和零 ⟹ 首项零 *)
+(* C1. A two-term vanishing sum implies the first term is zero. *)
 Lemma gibbe2_clamp_head : forall a b : Real,
   real_le_b real_zero a -> real_le_b real_zero b ->
   real_eq (real_plus a b) real_zero -> real_eq real_zero a.
@@ -749,7 +784,7 @@ Proof.
              (real_plus_comm b a) Hsum).
 Qed.
 
-(* C2：二项和零 ⟹ 次项零（comm 副本） *)
+(* C2. A two-term vanishing sum implies the second term is zero (commutativity variant). *)
 Lemma gibbe2_clamp_head_r : forall a b : Real,
   real_le_b real_zero a -> real_le_b real_zero b ->
   real_eq (real_plus a b) real_zero -> real_eq real_zero b.
@@ -761,7 +796,7 @@ Proof.
   - exact Hsum.
 Qed.
 
-(* C3【主件】：有限具体载体 [true;false] 逐项和零提取 *)
+(* C3 (main lemma): termwise sum-zero extraction over the finite concrete carrier [true; false]. *)
 Lemma gibbe2_list_sum_zero_extract_bool :
   forall (f : bool -> Real),
     (forall s : bool, real_le_b real_zero (f s)) ->
@@ -789,7 +824,7 @@ Qed.
 
 (* ============================================================ *)
 
-(* D0：和零 ⟹ 项恒等 *)
+(* D0. A vanishing sum implies term identity. *)
 Lemma gibbe2_kl_eq_of_w_zero : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q),
   real_eq (real_plus (real_kl_term p q Hp Hq)
@@ -841,7 +876,7 @@ Proof.
                (real_inv_pos_pos p Hp)).
   set (L := real_log u Hu).
   (* H : p·(−L) == p + −q *)
-  (* 步1：p·L == q + −p（两侧取 opp） *)
+  (* Step 1: p * L == q + -p (apply opp to both sides). *)
   assert (Hs1 : real_eq (real_mult p L) (real_plus q (real_opp p))).
   { apply (real_eq_trans (real_mult p L)
              (real_opp (real_mult p (real_opp L)))
@@ -862,7 +897,7 @@ Proof.
                   (real_plus p (real_opp q)) H)
                (gibbsd_minus_flip p q)).
   }
-  (* 步2：L == (q−p)·inv p *)
+  (* Step 2: L == (q - p) * inv p. *)
   assert (Hs2 : real_eq L (real_mult (real_plus q (real_opp p))
                                         (real_inv_pos p Hp))).
   { apply (real_eq_trans L
@@ -891,7 +926,7 @@ Proof.
                (real_inv_pos p Hp) (real_plus q (real_opp p))
                (real_inv_pos p Hp) Hs1 (real_eq_refl _)).
   }
-  (* 步3：(q−p)·inv p == q·inv p + −1 == u + −1 *)
+  (* Step 3: (q - p) * inv p == q * inv p + -1 == u + -1. *)
   assert (Hs3 : real_eq (real_mult (real_plus q (real_opp p))
                                    (real_inv_pos p Hp))
                         (real_plus u (real_opp real_one))).
@@ -1011,21 +1046,21 @@ Proof.
                    real_zero real_zero (real_eq_refl _) (real_opp_zero)).
         * exact (real_plus_zero real_zero).
   }
-  (* 3. 逐点钳零：D s == 0 *)
+  (* 3. Pointwise clamp: D s == 0. *)
   assert (Hclamp : forall s : bool, real_eq (D s) real_zero).
   { intro s. apply (real_eq_sym _ _).
     apply (gibbe2_list_sum_zero_extract_bool D).
     - intro s0. exact (gibbe2_le_b_nonneg_diff _ _
                          (gibbsd_gibbs_pointwise_B bool p q s0 (Hp s0) (Hq s0))).
     - exact HsumD. }
-  (* 4. 逐点：K s == G s ⟹ 切点等式 *)
+  (* 4. Pointwise: K s == G s implies the tangency equation. *)
   intro s. apply gibbe2_tangent_eq.
   apply gibbe2_kl_eq_of_w_zero.
   exact (Hclamp s).
 Qed.
 
 (* ============================================================ *)
-(* Part 9：主件·eq-linear 桥显式注入的等式件                                   *)
+(* Part 9. Main lemma: the equality lemma with explicit injection of the eq-linear bridge. *)
 (* ============================================================ *)
 
 Theorem gibbe2_gibbs_equality_bool :
@@ -1066,7 +1101,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 尾核：Print Assumptions（G3 零公理见证）                                    *)
+(* Tail check: Print Assumptions (zero-axiom witness). *)
 (* ============================================================ *)
 
 Print Assumptions gibbe2_le_b_antisym.

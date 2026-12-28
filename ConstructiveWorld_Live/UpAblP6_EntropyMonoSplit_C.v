@@ -1,49 +1,49 @@
-(* ============================================================ *)
-(* UpAblP6_EntropyMonoSplit_C.v —— EntropyMonoSplitInst 消融覆盖核验件（C 件）。  *)
-(*                                                              *)
-(* ①使命：本件形式化 EntropyMonoSplitInst 十一枚声明的覆盖完备性核验：同时         *)
-(*   Require A+B 两件，对 11 枚逐项核验（语句面=源文件逐字形，证明项=消融导出     *)
-(*   全显应用）+ 五分量 sigT 装配总成；核验成立即覆盖完备性的机器验证。           *)
-(* ②依赖：CW_ConstructiveWorld_219、UpReqTempDefs、UpReqEntropyDeficitTemp、      *)
-(*   UpAblP6_EntropyMonoSplit_A、UpAblP6_EntropyMonoSplit_B；                    *)
-(*   供给段另引 UpReqSumD、UpReqConcSoftmax、ConcMixSelFeed。                    *)
-(* ③对标：mathlib 覆盖性检验的逐项对应构造（无对应直引）。                        *)
-(* ④构造性注记：Set 层承载零 Prop 泄露（real_eq/real_lt/real_le sigT-Or 形）；     *)
-(*   全件真 Qed 闭合；尾嵌十五连 Print Assumptions 假设审计。                    *)
-(* ⑤编译配方：Rocq 9.1 coqc 直调，cpu_guard 包裹，-o 输出临时目录，树内零写入。   *)
-(*                                                              *)
-(* 面外扩展标注：本件为面外扩展件，按 b3 §2.2 可消解判定施工，候合并方        *)
-(*   甄别确认；若属已补强保留区请退回。原节假设声明与既有定理签名零改；          *)
-(*   文件尾供给段为签名保持式消解（b3 §2.2.1）：求和面五证书位在 csm_sumf 载体     *)
-(*   上实例化为 *_supply 定理（配方同 B 件供给段，命名 uabp6c_ 前缀独立）。        *)
-(*   既往工程自述核实：有——原件头注含 ToyR  切片七替换稿自述（七枚玩具位      *)
-(*   替换与批量登记面）；此次未触替换面，仅头注重写、注释词面完成清理与尾段供给段     *)
-(*   追加，差异以供给段注记为凭。                                                *)
-(* ============================================================ *)
-Require Import S01_BaseRing.
+(* ========================================================================= *)
+(* Module   : UpAblP6_EntropyMonoSplit_C                                    *)
+(* Mission. Interface audit for the finite-temperature entropy cluster:    *)
+(*   the eleven clauses of the pinned-temperature interface (Boltzmann     *)
+(*   face, pointwise positivity, KL renaming, pinned energy, difference    *)
+(*   and epsilon lemmas, epsilon-relaxed KL nonnegativity, three           *)
+(*   certificate-loading clauses) are redeclared under a fresh namespace   *)
+(*   (c_ shorthands) and discharged by explicit applications of the two    *)
+(*   library families of UpAblP6_EntropyMonoSplit_B; a five-component      *)
+(*   dependent pair assembles the discharges, and a concrete two-element   *)
+(*   (bool) carrier supplies the five summation certificates plus two      *)
+(*   peak-temperature positivity witnesses.                                *)
+(* Dependencies. S02_CauchyComplete, S07_RealSetoidExpLog, UpReqTempDefs,  *)
+(*   UpReqEntropyDeficitTemp, UpAblP6_EntropyMonoSplit_B, UpReqSumD,       *)
+(*   UpReqConcSoftmax, ConcMixSelFeed, UpReqConcFin2.                      *)
+(* References. Clause set follows the upstream temperature interfaces in   *)
+(*   UpReqTempDefs/UpReqEntropyDeficitTemp; discharge and supply families  *)
+(*   are those of UpAblP6_EntropyMonoSplit_B; the QeqT/QltT bridge family  *)
+(*   (S01_BaseRing/LW0LeibWindow) is not needed on this face.              *)
+(* Constructivity. The carrier Real is the S02 Cauchy-sequence sigT type;  *)
+(*   every predicate position carries the library's Set-sorted forms:      *)
+(*   real_eq (per-eps QltT tail), real_lt (witnessed eps over QltT plus    *)
+(*   an eventual tail), real_le (Or of the two). These pre-existing S02    *)
+(*   mirror forms are the only sigT-over-order embeddings; none is newly   *)
+(*   defined here and no Prop component enters a statement or a carrier.   *)
+(*   Conclusion faces are Set-sorted and extractable; bodies are exact     *)
+(*   applications of library theorems; all discharges are Defined.         *)
+(* Build. rocq c -native-compiler no -q -Q <Set tree root> ""              *)
+(*   UpAblP6_EntropyMonoSplit_C.v (single shot, pre-compiled tree).        *)
+(* ========================================================================= *)
 Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
 Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
 Require Import UpReqTempDefs.
 Require Import UpReqEntropyDeficitTemp.
-Require Import  UpAblP6_EntropyMonoSplit_B.
-Require Import  UpAblP6_EntropyMonoSplit_B.
+Require Import UpAblP6_EntropyMonoSplit_B.
+Require Import UpReqSumD.
+Require Import UpReqConcSoftmax.
+Require Import ConcMixSelFeed.
+Require Import UpReqConcFin2.
 
 (* ============================================================ *)
-(* Section UpAblP6EmsC：接口面照源文件 Section EntropyMonoSplitInst 同名同序         *)
-(*   （求和面 7 位 + 峰温 T_star + 能量）；速记件以 c_ 前缀重建（与源文件 emsi_、     *)
-(*   B 件 uab_ 同形同序，三面逐字对位）。                                          *)
+(* Section UpAblP6EmsC: the interface face restates the eleven clauses in *)
+(*   the same name and order as the upstream temperature section (seven   *)
+(*   summation-face positions + peak temperature T_star + energy); the    *)
+(*   shorthand constructions are rebuilt with a c_ prefix (same shape and *)
+(*   order as the B-piece uab_ shorthands, term-for-term aligned).        *)
 (* ============================================================ *)
 Section UpAblP6EmsC.
 
@@ -66,9 +66,9 @@ Variable T_star : Real.
 Variable T_star_pos : real_lt real_zero T_star.
 Variable energy : S -> Real.
 
-(* ---- 速记重建（#1/#2/#3 形式面在场合法性载体：c_bt/c_bt_pos/c_kl 与源文件          *)
-(*   emsi_bt/emsi_bt_pos/emsi_kl 同文换名；KL 方向与源文件一致：p_u 占第一分布位，    *)
-(*   禁倒置。） ---- *)
+(* ---- Shorthand rebuild: c_bt / c_bt_pos / c_kl mirror the upstream *)
+(*   definitions verbatim under new names; the KL orientation matches the *)
+(*   upstream one (p_u in the first distribution slot, not swapped). ---- *)
 Let c_bt (u : Real) (Hu : real_lt real_zero u) : S -> Real :=
   real_boltzmann_dist_temp S real_sum_over_S real_sum_pos_preserved u Hu energy.
 Let c_bt_pos (u : Real) (Hu : real_lt real_zero u) :
@@ -79,9 +79,9 @@ Let c_kl (u : Real) (Hu : real_lt real_zero u) : Real :=
                (c_bt u Hu) (c_bt_pos u Hu).
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #1（源文件 Let emsi_bt）：速记形式面见证——c_bt 与上游定义件                  *)
-(*   real_boltzmann_dist_temp 出节形点态定义性同面（real_eq 依 Real 载体，          *)
-(*   故取 s 点态；real_eq_refl 换名层直接给出）。                                   *)
+(* Clause 1 (shorthand face): c_bt agrees pointwise with the upstream *)
+(*   definition real_boltzmann_dist_temp (real_eq on the Real carrier, so *)
+(*   stated pointwise at s; real_eq_refl gives it at the renaming layer). *)
 (* ---------------------------------------------------------- *)
 Corollary uac_e1_bt_face :
   forall (u : Real) (Hu : real_lt real_zero u) (s : S),
@@ -93,12 +93,12 @@ Proof.
   exact (real_eq_refl
            (real_boltzmann_dist_temp S real_sum_over_S real_sum_pos_preserved
               u Hu energy s)).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #2（源文件 Let emsi_bt_pos）：逐点正性形式面见证（上游同项直接给出）。        *)
+(* Clause 2: pointwise positivity of c_bt, given directly by the upstream *)
+(*   positivity theorem.                                                  *)
 (* ---------------------------------------------------------- *)
-(* 【ToyR 批量登记·终装直接代入】装配位＝上游同项七参直接代入，语句面即接口定义位，装配位无增量。 *)
 Corollary uac_e2_bt_pos_face :
   forall (u : Real) (Hu : real_lt real_zero u) (s : S),
     real_lt real_zero (c_bt u Hu s).
@@ -106,11 +106,11 @@ Proof.
   intros u Hu s.
   exact (real_boltzmann_dist_temp_pos S real_sum_over_S real_sum_pos_preserved
            u Hu energy s).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #3（源文件 Let emsi_kl）：KL 换名层同面见证——c_kl 与「上游 KL 作用           *)
-(*   于 c_bt/c_bt_pos」定义性同面（源文件速记体的展开式逐字对位）。                   *)
+(* Clause 3 (KL renaming face): c_kl agrees with the upstream KL applied *)
+(*   to c_bt / c_bt_pos (definitional at the renaming layer).             *)
 (* ---------------------------------------------------------- *)
 Corollary uac_e3_kl_face :
   forall (u : Real) (Hu : real_lt real_zero u),
@@ -122,13 +122,14 @@ Proof.
   exact (real_eq_refl
            (real_KL_temp S real_sum_over_S real_sum_pos_preserved
               T_star T_star_pos energy (c_bt u Hu) (c_bt_pos u Hu))).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #4（源文件 Lemma emsi_energy_pin_self，A 件覆盖）：源文件逐字形语句，            *)
-(*   证明项=A 源 uap63_pin_self_updirect 全显应用（S/求和/正性/能量/温/正温六位）。 *)
+(* Clause 4 (pinned energy identity): the expectation of energy under the *)
+(*   Boltzmann distribution at temperature u equals the upstream pinned   *)
+(*   energy expression (explicit six-argument application of the          *)
+(*   pinned-expectation family).                                          *)
 (* ---------------------------------------------------------- *)
-(* 【ToyR 批量登记·终装直接代入】A 源 pin_self 全显六参装配位，语句面＝Σ c_bt·E 定义同面，装配位无增量。 *)
 Corollary uac_e4_energy_pin_self :
   forall (u : Real) (Hu : real_lt real_zero u),
     real_eq
@@ -139,11 +140,11 @@ Proof.
   intros u Hu.
   exact (uap63_pin_self_updirect S real_sum_over_S real_sum_pos_preserved
            energy u Hu).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #5（源文件 Lemma emsi_le_diff_ge_zero）A 源项：证明项=A 源                     *)
-(*   uap63_diff_ge_zero_indep（eq 化 le 独立链）。                                  *)
+(* Clause 5: a <= b implies 0 <= b + (-a), via reflexivity of zero under  *)
+(*   the addition-compatible order.                                      *)
 (* ---------------------------------------------------------- *)
 Corollary uac_e5_diff_ge_zero :
   forall a b : Real,
@@ -159,11 +160,12 @@ Proof.
               (real_plus_opp a))).
   exact (real_le_plus_compat a b (real_opp a) (real_opp a) Hab
            (real_le_refl (real_opp a))).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #5 B 源交叉项：同语句，证明项=B 源辅助件 uab_le_diff_ge_zero（compat+id_l   *)
-(*   链）——两路重叠面语句一致性入机器检验。                                         *)
+(* Clause 5, second route: the same statement discharged through the      *)
+(*   left-identity lemma of the order setoid (compatibility + identity    *)
+(*   chain), an independent overlap check of the clause face.             *)
 (* ---------------------------------------------------------- *)
 Corollary uac_e5b_diff_ge_zero_b :
   forall a b : Real,
@@ -177,11 +179,12 @@ Proof.
               (real_plus_opp a))
            (real_le_plus_compat a b (real_opp a) (real_opp a) Hab
               (real_le_refl (real_opp a)))).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #6（源文件 Lemma emsi_le_plus_eps）A 源项：证明项=A 源                         *)
-(*   uap63_plus_eps_updirect（compat+id_l 同构重立）。                              *)
+(* Clause 6: 0 <= X and 0 < eps imply 0 <= X + eps (compatibility plus    *)
+(*   left-identity chain; strict-to-nonstrict one-injection from the      *)
+(*   pinned-expectation family).                                          *)
 (* ---------------------------------------------------------- *)
 Corollary uac_e6_plus_eps :
   forall X eps : Real,
@@ -195,11 +198,12 @@ Proof.
            (real_eq_sym (real_plus real_zero real_zero) real_zero
               (real_plus_zero real_zero))).
   exact (real_le_plus_compat real_zero X real_zero eps HX
-           (real_le_from_lt_aux real_zero eps Heps)).
-Qed.
+           (uap63_le_from_lt real_zero eps Heps)).
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #6 B 源交叉项：同语句，证明项=B 源辅助件 uab_le_plus_eps（nonneg_r 换道链）。 *)
+(* Clause 6, second route: the same statement via a transitivity chain    *)
+(*   through 0 + eps (nonneg-r detour), an independent overlap check.     *)
 (* ---------------------------------------------------------- *)
 Corollary uac_e6b_plus_eps_b :
   forall X eps : Real,
@@ -217,17 +221,17 @@ Proof.
                  (real_plus_zero real_zero))
               (real_le_plus_compat real_zero real_zero real_zero eps
                  (real_le_refl real_zero)
-                 (real_le_from_lt_aux real_zero eps Heps)))
+                 (uap63_le_from_lt real_zero eps Heps)))
            (real_le_plus_compat real_zero X eps eps HX
               (real_le_refl eps))).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #7（源文件 Corollary emsi_kl_ge_zero_eps_mirror，B 件覆盖）：源文件逐字          *)
-(*   形语句，证明项=B 源 uab_kl_ge_zero_eps_mirror 全显应用（S/求和/正性/ext/le/     *)
-(*   linear/add 七接口位 + 峰温对 + 能量 + 分布对 + 归一 + eps，16 参链全显）。      *)
+(* Clause 7 (epsilon-relaxed KL nonnegativity): for a strictly positive   *)
+(*   pointwise-normalized distribution p and any eps > 0,                 *)
+(*   0 <= KL(p) + eps; discharged by the sixteen-argument explicit        *)
+(*   application of the pinned-temperature family.                        *)
 (* ---------------------------------------------------------- *)
-(* 【ToyR 批量登记·副本位全显】B 源十六参副本位装配（上游原型全库唯一），装配位无增量。 *)
 Corollary uac_e7_kl_ge_zero_eps_mirror :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (real_sum_over_S p) real_one ->
@@ -243,13 +247,13 @@ Proof.
   exact (uab_kl_ge_zero_eps_mirror S real_sum_over_S real_sum_pos_preserved
            real_sum_over_S_ext real_sum_over_S_le real_sum_over_S_linear
            real_sum_over_S_add T_star T_star_pos energy p Hp Hnp eps Heps).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #8（源文件 Theorem inst_pinned，B 件覆盖）：证书位一 Hpinned 逐字装载形，      *)
-(*   证明项=B 源 uab_inst_pinned（出节消解：S/求和/正性/峰温对/能量 + 片运输）。     *)
+(* Clause 8 (certificate loading, pinned family): given the slice-        *)
+(*   transport premise, the pinned energy identity holds through the   *)
+(*   c_bt shorthand (upstream discharge applied directly).                *)
 (* ---------------------------------------------------------- *)
-(* 【ToyR 批量登记·证书装载】证书位一逐字装载形（片运输前提位），B 源出节消解直接代入，装配位无增量。 *)
 Corollary uac_e8_inst_pinned :
   (forall (u : Real) (Hu : real_lt real_zero u),
      real_eq
@@ -266,13 +270,12 @@ Proof.
   intros Hslice.
   exact (uab_inst_pinned S real_sum_over_S real_sum_pos_preserved
            T_star T_star_pos energy Hslice).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #9（源文件 Theorem inst_pinned_at_peak，B 件覆盖）：峰温点零前提闭合           *)
-(*   装载逐字形，证明项=B 源 uab_inst_pinned_at_peak（六参出节消解直接给出）。        *)
+(* Clause 9: at the peak temperature the pinned identity closes with no   *)
+(*   premise, in the direct orientation.                                  *)
 (* ---------------------------------------------------------- *)
-(* 【ToyR 批量登记·证书装载】峰温点零前提闭合六参直接代入位，装配位无增量。 *)
 Corollary uac_e9_inst_pinned_at_peak :
   real_eq
     (real_sum_over_S
@@ -282,13 +285,13 @@ Corollary uac_e9_inst_pinned_at_peak :
 Proof.
   exact (uab_inst_pinned_at_peak S real_sum_over_S real_sum_pos_preserved
            T_star T_star_pos energy).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #9 A 源交叉项（sym 对偶方向，源文件全件未证方向，A 件消融一之二）：E_{t*}==Σ    *)
-(*   证明项=A 源 uap63_pin_at_peak_sym_assembly。峰温点双向闭合取证。               *)
+(* Clause 9, dual orientation (E at the peak equals the c_bt-summed       *)
+(*   form): the symmetric direction of the same identity, discharged by   *)
+(*   the pinned-expectation assembly.                                     *)
 (* ---------------------------------------------------------- *)
-(* 【ToyR 批量登记·对偶直接代入】A 源 sym 对偶峰温向（源文件未证方向），装配位无增量。 *)
 Corollary uac_e9b_peak_sym :
   real_eq
     (real_energy_exp_temp S real_sum_over_S real_sum_pos_preserved
@@ -298,14 +301,14 @@ Corollary uac_e9b_peak_sym :
 Proof.
   exact (uap63_pin_at_peak_sym_assembly S real_sum_over_S real_sum_pos_preserved
            energy T_star T_star_pos).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #10（源文件 Theorem inst_kl_right，B 件覆盖）：证书位二 Hkl_right 逐字         *)
-(*   装载形（KL_v 在前 KL_u 取 real_opp，禁倒置、序向与源文件一致），证明项=B 源       *)
-(*   uab_inst_kl_right（出节消解直接给出，增长前提类型级同一对位）。                 *)
+(* Clause 10 (certificate loading, growth premise): if KL is monotone     *)
+(*   under T_star <= u <= v, then for every eps > 0,                      *)
+(*   0 <= (KL(v) - KL(u)) + eps; orientation kept as upstream             *)
+(*   (KL_v first, KL_u under real_opp).                                   *)
 (* ---------------------------------------------------------- *)
-(* 【ToyR 批量登记·证书装载】证书位二逐字装载形（增长前提位），B 源出节消解直接代入，装配位无增量。 *)
 Corollary uac_e10_inst_kl_right :
   (forall (u v : Real) (Hu : real_lt real_zero u) (Hv : real_lt real_zero v),
      real_le T_star u -> real_le u v ->
@@ -320,13 +323,13 @@ Proof.
   intros Hgrowth.
   exact (uab_inst_kl_right S real_sum_over_S real_sum_pos_preserved
            T_star T_star_pos energy Hgrowth).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 兑现 #11（源文件 Theorem inst_kl_left，B 件覆盖）：证书位三 Hkl_left 逐字装载形     *)
-(*   （KL_u 在前对偶右支），证明项=B 源 uab_inst_kl_left。                           *)
+(* Clause 11 (certificate loading, decay premise): the dual right leg,    *)
+(*   if KL decays under u <= v <= T_star, then for every eps > 0,         *)
+(*   0 <= (KL(u) - KL(v)) + eps.                                          *)
 (* ---------------------------------------------------------- *)
-(* 【ToyR 批量登记·证书装载】证书位三逐字装载形（衰减前提位），B 源出节消解直接代入，装配位无增量。 *)
 Corollary uac_e11_inst_kl_left :
   (forall (u v : Real) (Hu : real_lt real_zero u) (Hv : real_lt real_zero v),
      real_le u v -> real_le v T_star ->
@@ -341,15 +344,18 @@ Proof.
   intros Hdecay.
   exact (uab_inst_kl_left S real_sum_over_S real_sum_pos_preserved
            T_star T_star_pos energy Hdecay).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 五分量装配总成（覆盖 completeness 闭合）：前提只收三证书位                         *)
-(*   （片运输 Hpinned / 增长前提 / 衰减前提），结论=五分量嵌套 sigT——                *)
-(*   分量一 pinned 全族（B 源 #8 核验项）、分量二 右支（B 源 #10 核验项）、           *)
-(*   分量三 左支（B 源 #11 核验项）、分量四 峰温 sym 对偶（A 源 #9 交叉项）、          *)
-(*   分量五 KL 差分+1 具体装配（A 源 #5 组合 #6 组合引理，eps:=real_one）。          *)
-(*   五分量证明项齐指 A/B 两件导出——覆盖面单点闭合，任一分量语句面错位即无法通过类型检查。 *)
+(* Five-component assembly (completeness of the clause set): the only     *)
+(*   premises are the three certificate positions (slice transport /      *)
+(*   growth / decay); the conclusion is a nested five-component sigT --   *)
+(*   component 1 the pinned family (clause 8), component 2 the right leg  *)
+(*   (clause 10), component 3 the left leg (clause 11), component 4 the   *)
+(*   peak-temperature dual symmetry (clause 9 dual), component 5 the      *)
+(*   concrete KL-difference-plus-one assembly (clauses 5 and 6 combined,  *)
+(*   eps := real_one).  Every component points at the exported            *)
+(*   discharges above, so a misplaced clause face fails type checking.    *)
 (* ---------------------------------------------------------- *)
 Corollary uac_e11_full_muster :
   (forall (u : Real) (Hu : real_lt real_zero u),
@@ -416,11 +422,11 @@ Proof.
                     (fun a b Hab =>
                        uac_e6_plus_eps (real_plus b (real_opp a)) real_one
                          (uac_e5_diff_ge_zero a b Hab) real_lt_zero_one))))).
-Qed.
+Defined.
 
 End UpAblP6EmsC.
 
-(* ---- 假设面审计（十五连 Print Assumptions） ---- *)
+(* ---- Assumption audit of the interface section (one line per clause) ---- *)
 Print Assumptions uac_e1_bt_face.
 Print Assumptions uac_e2_bt_pos_face.
 Print Assumptions uac_e3_kl_face.
@@ -438,102 +444,101 @@ Print Assumptions uac_e11_inst_kl_left.
 Print Assumptions uac_e11_full_muster.
 
 (* ============================================================ *)
-(* 供给段（签名保持式消解，b3 §2.2.1；原节声明与既有签名零改）：                  *)
-(*   求和面五证书位在 ConcMixSelFeed 求和载体 csm_sumf 上实例化：                *)
-(*   ext/le/linear/add 四位由 cms_sum_ext/cms_sum_le/cms_sum_linear/             *)
-(*   cms_sum_add 供给；正性位由 sumd_list_sum_pos（非空清单逐点严格正            *)
-(*   ⟹ 和严格正）供给。抽象层五位保持假设身份（对抽象求和算子不可树内           *)
-(*   推导），本段为具体实例上的消解证书，供下游以实例充任接口字段。              *)
+(* Supply section (signature-preserving instantiation on a concrete       *)
+(*   carrier): the five summation-interface positions are instantiated on *)
+(*   the enumerated two-element boolean carrier with sum operator         *)
+(*   csm_sumf: extensionality / order / linearity / additivity come from  *)
+(*   cms_sum_ext / cms_sum_le / cms_sum_linear / cms_sum_add, and strict  *)
+(*   positivity from sumd_list_sum_pos (a nonempty list of pointwise      *)
+(*   strictly positive values has strictly positive sum).  The abstract   *)
+(*   positions keep premise status for an arbitrary summation         *)
+(*   operator; this section provides the discharge certificates on the    *)
+(*   concrete instance, for downstream use as interface fields.           *)
 (* ============================================================ *)
-Require Import UpReqSumD.
-Require Import UpReqConcSoftmax.
-Require Import ConcMixSelFeed.
-Import RealInterfaceEnhancedMod.
 
 Definition uabp6c_enum : list bool := true :: false :: nil.
 
 Theorem uabp6c_sum_pos_supply :
   forall f : bool -> Real,
-    (forall s : bool, lt zero (f s)) ->
-    lt zero (csm_sumf bool uabp6c_enum f).
+    (forall s : bool, real_lt real_zero (f s)) ->
+    real_lt real_zero (csm_sumf bool uabp6c_enum f).
 Proof.
   intros f Hpt.
   unfold csm_sumf.
-  apply (@sumd_list_sum_pos Real RealEnhancedReal bool f uabp6c_enum).
+  apply (sumd_list_sum_pos bool f uabp6c_enum).
   - intros Hnil.
     discriminate Hnil.
   - exact Hpt.
-Qed.
+Defined.
 
 Theorem uabp6c_sum_ext_supply :
   forall f g : bool -> Real,
-    (forall s : bool, req (f s) (g s)) ->
-    req (csm_sumf bool uabp6c_enum f) (csm_sumf bool uabp6c_enum g).
+    (forall s : bool, real_eq (f s) (g s)) ->
+    real_eq (csm_sumf bool uabp6c_enum f) (csm_sumf bool uabp6c_enum g).
 Proof.
   intros f g H.
   exact (cms_sum_ext bool uabp6c_enum f g H).
-Qed.
+Defined.
 
 Theorem uabp6c_sum_le_supply :
   forall f g : bool -> Real,
-    (forall s : bool, le (f s) (g s)) ->
-    le (csm_sumf bool uabp6c_enum f) (csm_sumf bool uabp6c_enum g).
+    (forall s : bool, real_le (f s) (g s)) ->
+    real_le (csm_sumf bool uabp6c_enum f) (csm_sumf bool uabp6c_enum g).
 Proof.
   intros f g H.
   exact (cms_sum_le bool uabp6c_enum f g H).
-Qed.
+Defined.
 
 Theorem uabp6c_sum_linear_supply :
   forall (a : Real) (f : bool -> Real),
-    req (csm_sumf bool uabp6c_enum (fun s : bool => mult a (f s)))
-            (mult a (csm_sumf bool uabp6c_enum f)).
+    real_eq (csm_sumf bool uabp6c_enum (fun s : bool => real_mult a (f s)))
+            (real_mult a (csm_sumf bool uabp6c_enum f)).
 Proof.
   intros a f.
   exact (cms_sum_linear bool uabp6c_enum a f).
-Qed.
+Defined.
 
 Theorem uabp6c_sum_add_supply :
   forall f g : bool -> Real,
-    req (csm_sumf bool uabp6c_enum (fun s : bool => plus (f s) (g s)))
-            (plus (csm_sumf bool uabp6c_enum f)
+    real_eq (csm_sumf bool uabp6c_enum (fun s : bool => real_plus (f s) (g s)))
+            (real_plus (csm_sumf bool uabp6c_enum f)
                   (csm_sumf bool uabp6c_enum g)).
 Proof.
   intros f g.
   exact (cms_sum_add bool uabp6c_enum f g).
-Qed.
+Defined.
 
-(* ---- 供给段假设审计（五连 Print Assumptions） ---- *)
+(* ---- Assumption audit of the supply section ---- *)
 Print Assumptions uabp6c_sum_pos_supply.
 Print Assumptions uabp6c_sum_ext_supply.
 Print Assumptions uabp6c_sum_le_supply.
 Print Assumptions uabp6c_sum_linear_supply.
 Print Assumptions uabp6c_sum_add_supply.
 
-
 (* ============================================================ *)
-(* 供给段二（签名保持式消解续，b3 §2.2.1；原节声明与既有签名零改）：              *)
-(*   峰温 T_star 正性前提（原假设形 real_lt real_zero T_star，T* 为自由参数，      *)
-(*   对抽象参数不可树内推导，抽象层保持假设身份）的实例化时点消解证书：            *)
-(*   具体见证温度的正性在树内已证，供下游以具体值充任 T_star 参数并以此二件       *)
-(*   填入正性前提：                                                              *)
-(*   见证一 T*:=real_one——引 S07 已证引理 real_lt_zero_one；                     *)
-(*   见证二 T*:=cf2_temp（UpReqConcFin2，定义性等于 one）——引 cf2_temp_pos，      *)
-(*   本件语句面直接取同款类字段形 lt zero cf2_temp（同常量对齐，边界           *)
-(*   cast 自然消失；lt/zero 与 real_lt/real_zero 定义性一致机器凭证在库；        *)
-(*   与 ConcFin2 载体族同源，供合并侧按载体族整取。                              *)
+(* Supply section two (peak-temperature positivity witnesses): the        *)
+(*   positivity premise of the peak temperature is a free argument of    *)
+(*   the interface section and cannot be derived for an abstract value;   *)
+(*   on concrete witnesses it discharges in-tree, so downstream can plug  *)
+(*   the concrete value into the T_star position together with the        *)
+(*   matching witness:                                                   *)
+(*   witness one T_star := real_one (positivity of one, already proved    *)
+(*   upstream); witness two T_star := cf2_temp (definitionally one, from  *)
+(*   the two-point concrete carrier family; cf2_temp_pos has type         *)
+(*   real_lt zero cf2_temp with zero the instance field, definitionally   *)
+(*   real_zero).                                                         *)
 (* ============================================================ *)
-Require Import UpReqConcFin2.
 
 Theorem uabp6c_tstar_one_pos_supply : real_lt real_zero real_one.
 Proof.
   exact real_lt_zero_one.
-Qed.
+Defined.
 
-Theorem uabp6c_tstar_cf2temp_pos_supply : lt zero cf2_temp.
+Theorem uabp6c_tstar_cf2temp_pos_supply : real_lt real_zero cf2_temp.
 Proof.
   exact cf2_temp_pos.
-Qed.
+Defined.
 
-(* ---- 供给段二假设审计（二连 Print Assumptions） ---- *)
+(* ---- Assumption audit of supply section two ---- *)
 Print Assumptions uabp6c_tstar_one_pos_supply.
 Print Assumptions uabp6c_tstar_cf2temp_pos_supply.

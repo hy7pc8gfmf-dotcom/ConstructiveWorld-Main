@@ -1,41 +1,135 @@
-(*
-  piu_zz_poincare_L1.v — Poincaré engine part 2: sub-lemmas L1a + L1b of the
-  root-limit program, consuming the J01 engine as a Require dependency.
+(* ======================================================================= *)
+(* Module   : piu_zz_poincare_L1                                           *)
+(* Mission.  L1a+L1b of the Poincare root-limit analysis of the degree-9   *)
+(*           recurrence coefficient polynomials pzz0..pzz3 (carrier data   *)
+(*           inlined below). L1a: the four power-sum expansions, the       *)
+(*           degree-9 leading coefficients 241684560 / -5281230583980 /    *)
+(*           309499457280 / -4583055360 with the commensuration scale      *)
+(*           2237820 carrying them to the limit indicial coefficients, and *)
+(*           computation spot checks. L1b: for every rational delta > 0 an *)
+(*           explicit N0 with |A(n)-Ainf|, |B(n)-Binf|, |C(n)-Cinf| <      *)
+(*           delta for all n >= N0 (A(n)=p2(n)/p3(n) etc.; Ainf/Binf/Cinf  *)
+(*           the limit coefficients), rate kappa/(26101932480*n),          *)
+(*           kappa = 2011079399899917312.                                  *)
+(* Dependencies. Stdlib QArith/ZArith/Qabs/Arith/Bool/Lia/Extraction;      *)
+(*           S01_BaseRing (Id, NatLe, id_eq_SI, NatLe bridges) and         *)
+(*           S02_CauchyComplete (QeqT/QltT and the Qeq bridge family).     *)
+(* References. oSALIKHOVpi3.txt:86-147; Poincare, Amer. J. Math. 7 (1885); *)
+(*           Elaydi, Difference Equations, 3rd ed. (Poincare chapter).     *)
+(* Constructivity. Statement faces all Set-carried: Z/bool pins as Id over *)
+(*           Set data, Q faces as the decidable S02 QeqT/QltT forms plus a *)
+(*           local decidable QneqT on the same Qcompare reflection, nat    *)
+(*           bounds as NatLe; the sigT carrier embeds zero Prop            *)
+(*           components. Carriers are Defined (extractable; the tail       *)
+(*           Extraction probe re-derives the data module). Qed closes      *)
+(*           proof faces only; bodies use constructive Prop derivations    *)
+(*           (Z sign arithmetic by lia/nia, Q-field algebra by ring),      *)
+(*           axiom-free throughout.                                        *)
+(* Build.    rocq c -native-compiler no -q -Q <development root> ""        *)
+(*           piu_zz_poincare_L1.v (this directory as workdir).             *)
+(* ======================================================================= *)
 
-  使命 (mission): for the degree-9 recurrence coefficient polynomials
-  pzz0..pzz3 (defined in piu_zz_poincare_engine) this file (i) expands all
-  four polynomials to power-sum form and reads off the four degree-9 leading
-  coefficients 241684560 / -5281230583980 / 309499457280 / -4583055360,
-  pinning them to the J01 commensuration quadruple (sub-lemma L1a), and
-  (ii) proves the coefficient convergence statement: for every rational
-  delta > 0 there is an effective N0 with |A(n)-Ainf|, |B(n)-Binf|,
-  |C(n)-Cinf| < delta for all n >= N0, where A(n) = p2(n)/p3(n) etc. and
-  Ainf/Binf/Cinf are the J01 limit coefficients (sub-lemma L1b), carried in
-  Set via sigT and a QltT carrier.
-  依赖 (dependencies): piu_zz_poincare_engine (J01, copied read-only into
-  this directory), Stdlib QArith, Qring, Lia, QArith.Qabs, Extraction.
-  对标 (references): oSALIKHOVpi3.txt:86-147; Poincaré 1885; Elaydi 3rd ed.
-  构造性 (constructive notes): all statements Set-carried (sigT, QltT, QeqT,
-  QneqT, bool-Id); Q nonzero facts in the engine's QneqT carrier; mechanical
-  ring identities declared inline. (26 refit items
-  recast to Set carriers — Qeq→QeqT, neq→QneqT, Zcmp→Z.leb/Z.ltb bool-Id —
-  plus the 8 prescription sites using the engine's new
-  piu_zz_p3_pos bool-Id form; proof bodies minimally migrated behind
-  qeqT_intro / iff-passthrough conversions, derivation chains verbatim.)
-  编译配方 (build): rocq c -native-compiler no -q -Q . "" piu_zz_poincare_L1.v
-*)
-
-From Stdlib Require Import QArith Qring Lia.
-From Stdlib Require Import QArith.Qabs.
+From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qring.
+From Stdlib Require Import ZArith.ZArith Arith.Arith Bool.Bool.
+From Stdlib Require Import Lia.
 From Stdlib Require Import Extraction.
-Require Import piu_zz_poincare_engine.
+Require Import S01_BaseRing S02_CauchyComplete.
 
 (* ================================================================== *)
-(* Section L1a: power-sum expansion and the four leading coefficients. *)
+(* Set-layer bridges used throughout: eq-to-Id over Set data, and the   *)
+(* decidable Q non-equality carrier over the same Qcompare reflection   *)
+(* as the S02 QeqT.                                                     *)
 (* ================================================================== *)
 
-(* The four degree-9 leading coefficients, signed as they occur in
-   pzz3, pzz2, pzz1, pzz0 respectively. *)
+Lemma eq_id : forall (A : Set) (x y : A), x = y -> Id x y.
+Proof. intros A x y H. rewrite H. apply id_refl. Qed.
+
+Definition QneqT (a b : Q) : Set :=
+  Id (match Qcompare a b with Eq => false | _ => true end) true.
+
+Lemma qneq_imp_qneqT : forall a b : Q, ~ (a == b) -> QneqT a b.
+Proof.
+  intros a b Hab. apply eq_id. destruct (Qcompare a b) eqn:E.
+  - exfalso. apply Hab. exact (proj2 (Qeq_alt a b) E).
+  - reflexivity.
+  - reflexivity.
+Qed.
+
+Lemma qneqT_imp_qneq : forall a b : Q, QneqT a b -> ~ (a == b).
+Proof.
+  intros a b H Hab. unfold QneqT in H. destruct (Qcompare a b) eqn:E.
+  - inversion H.
+  - exfalso. pose proof (proj1 (Qeq_alt a b) Hab) as Hc.
+    rewrite E in Hc. discriminate.
+  - exfalso. pose proof (proj1 (Qeq_alt a b) Hab) as Hc.
+    rewrite E in Hc. discriminate.
+Qed.
+
+(* ================================================================== *)
+(* Section 1 (L1a): carrier data, power-sum forms, and the four         *)
+(* leading coefficients.                                                *)
+(* ================================================================== *)
+
+(* The recurrence coefficient polynomials p0..p3, transcribed verbatim  *)
+(* from oSALIKHOVpi3.txt:86-93 (integer polynomials, all of degree 9    *)
+(* in n); carried as Z-valued data.                                     *)
+Definition pzz0 (n : nat) : Z :=
+  (-1024 * (2 * Z.of_nat n + 5) * (2 * Z.of_nat n + 3) * (2 * Z.of_nat n + 1)
+           * (Z.of_nat n + 2) * (Z.of_nat n + 1)
+           * (559455 * Z.of_nat n ^ 4 + 5637736 * Z.of_nat n ^ 3
+              + 21207869 * Z.of_nat n ^ 2 + 35294652 * Z.of_nat n + 21926016))%Z.
+
+Definition pzz1 (n : nat) : Z :=
+  (64 * (2 * Z.of_nat n + 5) * (2 * Z.of_nat n + 3) * (Z.of_nat n + 2)
+       * (1208982255 * Z.of_nat n ^ 6 + 14601112006 * Z.of_nat n ^ 5
+          + 71554462078 * Z.of_nat n ^ 4 + 181444545414 * Z.of_nat n ^ 3
+          + 250049018747 * Z.of_nat n ^ 2 + 176898555884 * Z.of_nat n
+          + 50159702880))%Z.
+
+Definition pzz2 (n : nat) : Z :=
+  (-6 * (2 * Z.of_nat n + 5)
+        * (440102548665 * Z.of_nat n ^ 8 + 7075613606958 * Z.of_nat n ^ 7
+           + 49182254436312 * Z.of_nat n ^ 6 + 192978557313766 * Z.of_nat n ^ 5
+           + 467319046780891 * Z.of_nat n ^ 4 + 714892923466956 * Z.of_nat n ^ 3
+           + 674376299494052 * Z.of_nat n ^ 2 + 358497976451216 * Z.of_nat n
+           + 82191375084672))%Z.
+
+Definition pzz3 (n : nat) : Z :=
+  (3 * (4 * Z.of_nat n + 11) * (3 * Z.of_nat n + 8) * (3 * Z.of_nat n + 7)
+       * (4 * Z.of_nat n + 9) * (Z.of_nat n + 3)
+       * (559455 * Z.of_nat n ^ 4 + 3399916 * Z.of_nat n ^ 3
+          + 7651391 * Z.of_nat n ^ 2 + 7554302 * Z.of_nat n + 2760952))%Z.
+
+(* The shift coefficient never vanishes (all seven factors positive). *)
+Lemma piu_zz_p3_pos : forall n : nat, Id (Z.ltb 0 (pzz3 n)) true.
+Proof.
+  intros n. apply eq_id. apply (proj2 (Z.ltb_lt _ _)). unfold pzz3.
+  assert (Hm : (0 <= Z.of_nat n)%Z) by lia.
+  assert (H2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
+  assert (H3 : (0 <= Z.of_nat n ^ 3)%Z) by (apply Z.pow_nonneg; lia).
+  assert (H4 : (0 <= Z.of_nat n ^ 4)%Z) by (apply Z.pow_nonneg; lia).
+  assert (Hp : (0 < 559455 * Z.of_nat n ^ 4 + 3399916 * Z.of_nat n ^ 3
+                     + 7651391 * Z.of_nat n ^ 2 + 7554302 * Z.of_nat n
+                     + 2760952)%Z) by lia.
+  assert (Ha : (0 < 4 * Z.of_nat n + 11)%Z) by lia.
+  assert (Hb : (0 < 3 * Z.of_nat n + 8)%Z) by lia.
+  assert (Hc : (0 < 3 * Z.of_nat n + 7)%Z) by lia.
+  assert (Hd : (0 < 4 * Z.of_nat n + 9)%Z) by lia.
+  assert (He : (0 < Z.of_nat n + 3)%Z) by lia.
+  assert (Hlit : (0 < 3)%Z) by lia.
+  nia.
+Qed.
+
+Definition zq (z : Z) : Q := (z # 1)%Q.
+
+(* The limit characteristic-polynomial coefficients (the J-equation     *)
+(* indicial reading of oSALIKHOVpi3.txt:138-147, up to sign).           *)
+Definition piu_zz_Ainf : Q := ((-2359989) # 108)%Q.
+Definition piu_zz_Binf : Q := (138304 # 108)%Q.
+Definition piu_zz_Cinf : Q := ((-2048) # 108)%Q.
+
+(* The four degree-9 leading coefficients, signed as they occur in      *)
+(* pzz3, pzz2, pzz1, pzz0 respectively.                                 *)
 Definition piu_zz_L1_lead_p3 : Z := 241684560%Z.
 Definition piu_zz_L1_lead_p2 : Z := (-5281230583980)%Z.
 Definition piu_zz_L1_lead_p1 : Z := 309499457280%Z.
@@ -70,39 +164,48 @@ Definition piu_zz_L1_powsum0 (n : nat) : Z :=
    - 15097169462272 * Z.of_nat n ^ 3 - 10654675961856 * Z.of_nat n ^ 2
    - 4160208642048 * Z.of_nat n - 673567211520)%Z.
 
-(* The expansion extraction: each factor-form definition equals its
-   power-sum form for every n (mechanical ring identities; the leading
-   coefficients are read off the n^9 slots of the Definitions above). *)
-Lemma piu_zz_L1_powsum3_expansion : forall n : nat, pzz3 n = piu_zz_L1_powsum3 n.
-Proof. intros n. unfold pzz3, piu_zz_L1_powsum3, piu_zz_L1_lead_p3. ring. Qed.
+(* The expansion identities: each factor-form polynomial equals its     *)
+(* power-sum form for every n (mechanical ring identities over Set      *)
+(* data, stated as Id).                                                 *)
+Lemma piu_zz_L1_powsum3_expansion : forall n : nat,
+  Id (pzz3 n) (piu_zz_L1_powsum3 n).
+Proof. intros n. apply eq_id.
+  unfold pzz3, piu_zz_L1_powsum3, piu_zz_L1_lead_p3. ring. Qed.
 
-Lemma piu_zz_L1_powsum2_expansion : forall n : nat, pzz2 n = piu_zz_L1_powsum2 n.
-Proof. intros n. unfold pzz2, piu_zz_L1_powsum2, piu_zz_L1_lead_p2. ring. Qed.
+Lemma piu_zz_L1_powsum2_expansion : forall n : nat,
+  Id (pzz2 n) (piu_zz_L1_powsum2 n).
+Proof. intros n. apply eq_id.
+  unfold pzz2, piu_zz_L1_powsum2, piu_zz_L1_lead_p2. ring. Qed.
 
-Lemma piu_zz_L1_powsum1_expansion : forall n : nat, pzz1 n = piu_zz_L1_powsum1 n.
-Proof. intros n. unfold pzz1, piu_zz_L1_powsum1, piu_zz_L1_lead_p1. ring. Qed.
+Lemma piu_zz_L1_powsum1_expansion : forall n : nat,
+  Id (pzz1 n) (piu_zz_L1_powsum1 n).
+Proof. intros n. apply eq_id.
+  unfold pzz1, piu_zz_L1_powsum1, piu_zz_L1_lead_p1. ring. Qed.
 
-Lemma piu_zz_L1_powsum0_expansion : forall n : nat, pzz0 n = piu_zz_L1_powsum0 n.
-Proof. intros n. unfold pzz0, piu_zz_L1_powsum0, piu_zz_L1_lead_p0. ring. Qed.
+Lemma piu_zz_L1_powsum0_expansion : forall n : nat,
+  Id (pzz0 n) (piu_zz_L1_powsum0 n).
+Proof. intros n. apply eq_id.
+  unfold pzz0, piu_zz_L1_powsum0, piu_zz_L1_lead_p0. ring. Qed.
 
-(* The reading: the four leading slots equal the pinned literals, and the
-   J01 commensuration scale sends them exactly to the indicial coefficients. *)
+(* The reading: the four leading slots equal the pinned literals, and   *)
+(* the commensuration scale 2237820 sends them exactly to the limit     *)
+(* indicial coefficients.                                               *)
 Lemma piu_zz_L1_lead_read :
-  ((Z.eqb piu_zz_L1_lead_p3 241684560)%Z
-   && (Z.eqb piu_zz_L1_lead_p2 (-5281230583980))%Z
-   && (Z.eqb piu_zz_L1_lead_p1 309499457280)%Z
-   && (Z.eqb piu_zz_L1_lead_p0 (-4583055360))%Z) = true.
-Proof. reflexivity. Qed.
+  Id ((Z.eqb piu_zz_L1_lead_p3 241684560)%Z
+      && (Z.eqb piu_zz_L1_lead_p2 (-5281230583980))%Z
+      && (Z.eqb piu_zz_L1_lead_p1 309499457280)%Z
+      && (Z.eqb piu_zz_L1_lead_p0 (-4583055360))%Z) true.
+Proof. apply eq_id. reflexivity. Qed.
 
 Lemma piu_zz_L1_comm_bridge :
-  ((Z.eqb (2237820 * 108) piu_zz_L1_lead_p3)%Z
-   && (Z.eqb (2237820 * 2359989) (- piu_zz_L1_lead_p2))%Z
-   && (Z.eqb (2237820 * 138304) piu_zz_L1_lead_p1)%Z
-   && (Z.eqb (2237820 * 2048) (- piu_zz_L1_lead_p0))%Z) = true.
-Proof. reflexivity. Qed.
+  Id ((Z.eqb (2237820 * 108) piu_zz_L1_lead_p3)%Z
+      && (Z.eqb (2237820 * 2359989) (- piu_zz_L1_lead_p2))%Z
+      && (Z.eqb (2237820 * 138304) piu_zz_L1_lead_p1)%Z
+      && (Z.eqb (2237820 * 2048) (- piu_zz_L1_lead_p0))%Z) true.
+Proof. apply eq_id. reflexivity. Qed.
 
-(* vm_compute cross-check of the four expansions at sample points
-   (guards against transcription slips; bool is Set-carried). *)
+(* Computation cross-check of the four expansions at sample points      *)
+(* (guards against transcription slips; bool data is Set-carried).      *)
 Definition piu_zz_L1_spotcheck : bool :=
   (Z.eqb (pzz3 0%nat) (piu_zz_L1_powsum3 0%nat))
   && (Z.eqb (pzz3 1%nat) (piu_zz_L1_powsum3 1%nat))
@@ -121,14 +224,15 @@ Definition piu_zz_L1_spotcheck : bool :=
   && (Z.eqb (pzz0 3%nat) (piu_zz_L1_powsum0 3%nat))
   && (Z.eqb (pzz0 7%nat) (piu_zz_L1_powsum0 7%nat)).
 
-Lemma piu_zz_L1_spotcheck_true : piu_zz_L1_spotcheck = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma piu_zz_L1_spotcheck_true : Id piu_zz_L1_spotcheck true.
+Proof. apply eq_id. vm_compute. reflexivity. Qed.
 
-(* Lower bound on the shift coefficient (denominator engine for L1b). *)
-Lemma piu_zz_L1_p3_lower : forall n : nat, (1 <= n)%nat ->
-  (Z.leb (241684560 * Z.of_nat n ^ 9) (pzz3 n))%Z = true.
+(* Lower bound on the shift coefficient (denominator engine for L1b).   *)
+Lemma piu_zz_L1_p3_lower : forall n : nat, NatLe 1 n ->
+  Id (Z.leb (241684560 * Z.of_nat n ^ 9) (pzz3 n)) true.
 Proof.
-  intros n Hn. apply Z.leb_le. unfold pzz3.
+  intros n Hn. apply eq_id. apply (proj2 (Z.leb_le _ _)).
+  pose proof (NatLe_drop 1 n Hn) as Hn1. unfold pzz3.
   assert (Hm : (0 <= Z.of_nat n)%Z) by lia.
   assert (H1 : (0 <= Z.of_nat n ^ 1)%Z) by (apply Z.pow_nonneg; lia).
   assert (H2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
@@ -141,80 +245,95 @@ Proof.
 Qed.
 
 (* ================================================================== *)
-(* Section L1b: coefficient convergence with an effective rational     *)
-(* rate. The remainders 108*p2 + 2359989*p3, 108*p1 - 138304*p3 and    *)
-(* 108*p0 + 2048*p3 have vanishing degree-9 part (exactly the J01      *)
-(* commensuration), so each normalized coefficient approaches its      *)
-(* J01 limit at rate kappa/(26101932480 * n) with                      *)
-(* kappa = 2011079399899917312.                                        *)
+(* Section 2 (L1b): coefficient convergence with an effective rational  *)
+(* rate. The remainders 108*p2 + 2359989*p3, 108*p1 - 138304*p3 and     *)
+(* 108*p0 + 2048*p3 have vanishing degree-9 part (the commensuration    *)
+(* of Section 1), so each normalized coefficient approaches its limit   *)
+(* at rate kappa/(26101932480 * n) with                                 *)
+(* kappa = 2011079399899917312.                                         *)
 (* ================================================================== *)
-
-Inductive piu_zz_QltT (a b : Q) : Set :=
-| piu_zz_qltT_intro : a < b -> piu_zz_QltT a b.
 
 Definition piu_zz_Acoef (n : nat) : Q := zq (pzz2 n) * Qinv (zq (pzz3 n))%Q.
 Definition piu_zz_Bcoef (n : nat) : Q := zq (pzz1 n) * Qinv (zq (pzz3 n))%Q.
 Definition piu_zz_Ccoef (n : nat) : Q := zq (pzz0 n) * Qinv (zq (pzz3 n))%Q.
 
-(* Rational helpers over the engine's zq embedding. *)
-Lemma pw_zq_inv_pos : forall z : Z, (0 < z)%Z ->
+(* Rational helpers over the zq embedding. *)
+Lemma pw_zq_inv_pos : forall z : Z, Id (Z.ltb 0 z) true ->
   QeqT (Qinv (zq z)) (1 # Z.to_pos z)%Q.
-Proof. intros z Hz. apply qeqT_intro. unfold zq.
-  destruct z as [|p|p]; try lia. reflexivity. Qed.
+Proof.
+  intros z Hz. apply qeq_imp_qeqT. unfold zq.
+  pose proof (id_eq_SI bool (Z.ltb 0 z) true Hz) as Hz'.
+  apply (proj1 (Z.ltb_lt _ _)) in Hz'.
+  destruct z as [|p|p].
+  - exfalso. lia.
+  - reflexivity.
+  - exfalso. lia.
+Qed.
 
 Lemma pw_zq_mul : forall w v : Z, QeqT (zq (w * v)) (zq w * zq v)%Q.
-Proof. intros w v. apply qeqT_intro. unfold zq, Qeq.
+Proof. intros w v. apply qeq_imp_qeqT. unfold zq, Qeq.
   cbn [Qmult Qnum Qden Pos.mul]. ring. Qed.
 
 Lemma pw_zq_sub : forall w v : Z, QeqT (zq (w - v)) (zq w - zq v)%Q.
-Proof. intros w v. apply qeqT_intro. unfold zq, Qeq, Qminus.
+Proof. intros w v. apply qeq_imp_qeqT. unfold zq, Qeq, Qminus.
   cbn [Qplus Qopp Qmult Qnum Qden Pos.mul]. ring. Qed.
 
-Lemma pw_zq_ext : forall w v : Z, w = v -> QeqT (zq w) (zq v)%Q.
-Proof. intros w v Heq. apply qeqT_intro. rewrite Heq. reflexivity. Qed.
+Lemma pw_zq_ext : forall w v : Z, Id w v -> QeqT (zq w) (zq v)%Q.
+Proof. intros w v Heq. apply qeq_imp_qeqT.
+  rewrite (id_eq_SI Z w v Heq). reflexivity. Qed.
 
-Lemma pw_zq_eq0 : forall z : Z, z <> 0%Z -> QneqT (zq z) 0%Q.
+Lemma pw_zq_eq0 : forall z : Z, Id (Z.eqb z 0) false -> QneqT (zq z) 0%Q.
 Proof.
-  intros z Hz. apply qneqT_intro. intros Heq.
-  apply (f_equal Qnum) in Heq. unfold zq in Heq. cbn in Heq.
-  apply Hz. exact Heq.
+  intros z Hz. apply qneq_imp_qneqT. intros Heq.
+  unfold zq, Qeq in Heq. cbn [Qnum Qden Qmult] in Heq.
+  pose proof (id_eq_SI bool (Z.eqb z 0) false Hz) as Hz'.
+  apply (proj1 (Z.eqb_neq z 0)) in Hz'. lia.
 Qed.
 
+Lemma pw_108_pos : Id (Z.ltb 0 108) true.
+Proof. apply eq_id. reflexivity. Qed.
+
 Lemma pw_Ainf_split : QeqT piu_zz_Ainf (zq (-2359989) * Qinv (zq 108)%Q).
-Proof. apply qeqT_intro. unfold piu_zz_Ainf.
-  pose proof (pw_zq_inv_pos (108)%Z ltac:(lia)) as Hi. destruct Hi as [Hi].
-  rewrite Hi. unfold zq, Qeq. cbn [Qmult Qnum Qden Pos.mul Z.to_pos]. ring. Qed.
+Proof. apply qeq_imp_qeqT. unfold piu_zz_Ainf.
+  rewrite (qeqT_imp_qeq _ _ (pw_zq_inv_pos 108 pw_108_pos)).
+  unfold zq, Qeq. cbn [Qmult Qnum Qden Pos.mul Z.to_pos]. ring. Qed.
 
 Lemma pw_Binf_split : QeqT piu_zz_Binf (zq 138304 * Qinv (zq 108)%Q).
-Proof. apply qeqT_intro. unfold piu_zz_Binf.
-  pose proof (pw_zq_inv_pos (108)%Z ltac:(lia)) as Hi. destruct Hi as [Hi].
-  rewrite Hi. unfold zq, Qeq. cbn [Qmult Qnum Qden Pos.mul Z.to_pos]. ring. Qed.
+Proof. apply qeq_imp_qeqT. unfold piu_zz_Binf.
+  rewrite (qeqT_imp_qeq _ _ (pw_zq_inv_pos 108 pw_108_pos)).
+  unfold zq, Qeq. cbn [Qmult Qnum Qden Pos.mul Z.to_pos]. ring. Qed.
 
 Lemma pw_Cinf_split : QeqT piu_zz_Cinf (zq (-2048) * Qinv (zq 108)%Q).
-Proof. apply qeqT_intro. unfold piu_zz_Cinf.
-  pose proof (pw_zq_inv_pos (108)%Z ltac:(lia)) as Hi. destruct Hi as [Hi].
-  rewrite Hi. unfold zq, Qeq. cbn [Qmult Qnum Qden Pos.mul Z.to_pos]. ring. Qed.
+Proof. apply qeq_imp_qeqT. unfold piu_zz_Cinf.
+  rewrite (qeqT_imp_qeq _ _ (pw_zq_inv_pos 108 pw_108_pos)).
+  unfold zq, Qeq. cbn [Qmult Qnum Qden Pos.mul Z.to_pos]. ring. Qed.
 
-Lemma pw_mul_inv_r_cancel : forall x y : Q, ~ (y == 0%Q) ->
+Lemma pw_mul_inv_r_cancel : forall x y : Q, QneqT y 0%Q ->
   QeqT x (x * y * Qinv y)%Q.
-Proof. intros x y Hy. apply qeqT_intro. rewrite <- Qmult_assoc.
-  rewrite (Qmult_inv_r y Hy). ring. Qed.
+Proof.
+  intros x y Hy. apply qeq_imp_qeqT.
+  pose proof (qneqT_imp_qneq y 0%Q Hy) as Hy'.
+  rewrite <- Qmult_assoc. rewrite (Qmult_inv_r y Hy'). ring.
+Qed.
 
-Lemma pw_frac_mul_cancel : forall a c b d : Q, ~ (b == 0%Q) -> ~ (d == 0%Q) ->
+Lemma pw_frac_mul_cancel : forall a c b d : Q,
+  QneqT b 0%Q -> QneqT d 0%Q ->
   QeqT ((a * Qinv b - c * Qinv d) * (b * d)) (a * d - c * b)%Q.
 Proof.
-  intros a c b d Hb Hd. apply qeqT_intro.
+  intros a c b d Hb Hd. apply qeq_imp_qeqT.
+  pose proof (qneqT_imp_qneq b 0%Q Hb) as Hb'.
+  pose proof (qneqT_imp_qneq d 0%Q Hd) as Hd'.
   transitivity ((a * Qinv b * (b * d) - c * Qinv d * (b * d)))%Q.
   { ring. }
   transitivity ((a * (b * Qinv b * d) - c * (d * Qinv d * b)))%Q.
   { ring. }
-  rewrite (Qmult_inv_r b Hb). rewrite (Qmult_inv_r d Hd). ring.
+  rewrite (Qmult_inv_r b Hb'). rewrite (Qmult_inv_r d Hd'). ring.
 Qed.
 
 Lemma pw_pair_mul_1 : forall (z : Z) (dp : positive),
   QeqT (zq z * (1 # dp)) (z # dp)%Q.
 Proof.
-  intros z dp. apply qeqT_intro. unfold zq, Qeq. cbn [Qmult Qnum Qden].
+  intros z dp. apply qeq_imp_qeqT. unfold zq, Qeq. cbn [Qmult Qnum Qden].
   rewrite Pos.mul_1_l. ring.
 Qed.
 
@@ -240,16 +359,19 @@ Definition piu_zz_R0sum (n : nat) : Z :=
    + 1558313017405440 * Z.of_nat n ^ 2 + 871394424274944 * Z.of_nat n
    + 209388165267456)%Z.
 
-Lemma pw_R2ring : forall n : nat, (108 * pzz2 n + 2359989 * pzz3 n)%Z = piu_zz_R2sum n.
-Proof. intros n. unfold pzz2, pzz3, piu_zz_R2sum. ring. Qed.
+Lemma pw_R2ring : forall n : nat,
+  Id (108 * pzz2 n + 2359989 * pzz3 n)%Z (piu_zz_R2sum n).
+Proof. intros n. apply eq_id. unfold pzz2, pzz3, piu_zz_R2sum. ring. Qed.
 
-Lemma pw_R1ring : forall n : nat, (108 * pzz1 n - 138304 * pzz3 n)%Z = piu_zz_R1sum n.
-Proof. intros n. unfold pzz1, pzz3, piu_zz_R1sum. ring. Qed.
+Lemma pw_R1ring : forall n : nat,
+  Id (108 * pzz1 n - 138304 * pzz3 n)%Z (piu_zz_R1sum n).
+Proof. intros n. apply eq_id. unfold pzz1, pzz3, piu_zz_R1sum. ring. Qed.
 
-Lemma pw_R0ring : forall n : nat, (108 * pzz0 n + 2048 * pzz3 n)%Z = piu_zz_R0sum n.
-Proof. intros n. unfold pzz0, pzz3, piu_zz_R0sum. ring. Qed.
+Lemma pw_R0ring : forall n : nat,
+  Id (108 * pzz0 n + 2048 * pzz3 n)%Z (piu_zz_R0sum n).
+Proof. intros n. apply eq_id. unfold pzz0, pzz3, piu_zz_R0sum. ring. Qed.
 
-(* vm_compute cross-check of the three remainder identities. *)
+(* Computation cross-check of the three remainder identities. *)
 Definition piu_zz_L1_rspotcheck : bool :=
   (Z.eqb (108 * pzz2 2%nat + 2359989 * pzz3 2%nat) (piu_zz_R2sum 2%nat))
   && (Z.eqb (108 * pzz2 9%nat + 2359989 * pzz3 9%nat) (piu_zz_R2sum 9%nat))
@@ -258,264 +380,284 @@ Definition piu_zz_L1_rspotcheck : bool :=
   && (Z.eqb (108 * pzz0 6%nat + 2048 * pzz3 6%nat) (piu_zz_R0sum 6%nat))
   && (Z.eqb (108 * pzz0 9%nat + 2048 * pzz3 9%nat) (piu_zz_R0sum 9%nat)).
 
-Lemma piu_zz_L1_rspotcheck_true : piu_zz_L1_rspotcheck = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma piu_zz_L1_rspotcheck_true : Id piu_zz_L1_rspotcheck true.
+Proof. apply eq_id. vm_compute. reflexivity. Qed.
 
-(* The multiplied-through fraction identities. *)
+(* The denominator product is never zero. *)
 Lemma pw_bd_nonzero : forall n : nat, QneqT (zq (pzz3 n) * zq 108) 0%Q.
 Proof.
-  intros n. apply qneqT_intro. intros Heq.
-  pose proof (piu_zz_p3_pos n) as Hp.
-  apply Z.ltb_lt in Hp.
-  assert (Hne : (pzz3 n <> 0)%Z) by lia.
-  apply (f_equal Qnum) in Heq. unfold zq in Heq. cbn in Heq. lia.
+  intros n. apply qneq_imp_qneqT. intros Heq.
+  pose proof (proj1 (Z.ltb_lt _ _)
+    (id_eq_SI bool (Z.ltb 0 (pzz3 n)) true (piu_zz_p3_pos n))) as Hp.
+  unfold zq, Qeq in Heq. cbn [Qnum Qden Qmult Pos.mul] in Heq.
+  lia.
 Qed.
 
+(* The multiplied-through fraction identities. *)
 Lemma pw_HfracA_mul : forall n : nat,
   QeqT ((piu_zz_Acoef n - piu_zz_Ainf) * (zq (pzz3 n) * zq 108))
        (zq (piu_zz_R2sum n))%Q.
 Proof.
-  intros n. pose proof (piu_zz_p3_pos n) as Hp.
-  apply Z.ltb_lt in Hp.
-  apply qeqT_intro.
-  assert (Hb : ~ (zq (pzz3 n) == 0%Q)).
-  { intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
-  assert (Hd : ~ (zq 108 == 0%Q)).
-  { intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
-  destruct (pw_Ainf_split) as [Ha]. rewrite Ha.
-  destruct (pw_frac_mul_cancel (zq (pzz2 n)) (zq (-2359989))
-             (zq (pzz3 n)) (zq 108) Hb Hd) as [Hf]. rewrite Hf.
+  intros n. apply qeq_imp_qeqT. unfold piu_zz_Acoef.
+  assert (Hb : QneqT (zq (pzz3 n)) 0%Q).
+  { apply qneq_imp_qneqT. intros Heq. unfold zq, Qeq in Heq. cbn in Heq.
+    pose proof (proj1 (Z.ltb_lt _ _)
+      (id_eq_SI bool (Z.ltb 0 (pzz3 n)) true (piu_zz_p3_pos n))) as Hp. lia. }
+  assert (Hd : QneqT (zq 108) 0%Q).
+  { apply qneq_imp_qneqT. intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
+  rewrite (qeqT_imp_qeq _ _ pw_Ainf_split).
+  rewrite (qeqT_imp_qeq _ _ (pw_frac_mul_cancel (zq (pzz2 n)) (zq (-2359989))
+             (zq (pzz3 n)) (zq 108) Hb Hd)).
   transitivity (zq (pzz2 n * 108 - (-2359989) * pzz3 n))%Q.
-  { destruct (pw_zq_sub (pzz2 n * 108) ((-2359989) * pzz3 n)) as [Hs].
-    rewrite Hs.
-    destruct (pw_zq_mul (pzz2 n) 108) as [H1]. rewrite H1.
-    destruct (pw_zq_mul (-2359989) (pzz3 n)) as [H2]. rewrite H2. reflexivity. }
-  apply pw_zq_ext. rewrite <- pw_R2ring. ring.
+  { rewrite (qeqT_imp_qeq _ _ (pw_zq_sub (pzz2 n * 108) ((-2359989) * pzz3 n))).
+    rewrite (qeqT_imp_qeq _ _ (pw_zq_mul (pzz2 n) 108)).
+    rewrite (qeqT_imp_qeq _ _ (pw_zq_mul (-2359989) (pzz3 n))). reflexivity. }
+  assert (Hid : (pzz2 n * 108 - (-2359989) * pzz3 n)%Z = piu_zz_R2sum n)
+    by (unfold piu_zz_R2sum, pzz2, pzz3; ring).
+  rewrite Hid. reflexivity.
 Qed.
 
 Lemma pw_HfracB_mul : forall n : nat,
   QeqT ((piu_zz_Bcoef n - piu_zz_Binf) * (zq (pzz3 n) * zq 108))
        (zq (piu_zz_R1sum n))%Q.
 Proof.
-  intros n. pose proof (piu_zz_p3_pos n) as Hp.
-  apply Z.ltb_lt in Hp.
-  apply qeqT_intro.
-  assert (Hb : ~ (zq (pzz3 n) == 0%Q)).
-  { intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
-  assert (Hd : ~ (zq 108 == 0%Q)).
-  { intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
-  destruct (pw_Binf_split) as [Hb0]. rewrite Hb0.
-  destruct (pw_frac_mul_cancel (zq (pzz1 n)) (zq 138304)
-             (zq (pzz3 n)) (zq 108) Hb Hd) as [Hf]. rewrite Hf.
+  intros n. apply qeq_imp_qeqT. unfold piu_zz_Bcoef.
+  assert (Hb : QneqT (zq (pzz3 n)) 0%Q).
+  { apply qneq_imp_qneqT. intros Heq. unfold zq, Qeq in Heq. cbn in Heq.
+    pose proof (proj1 (Z.ltb_lt _ _)
+      (id_eq_SI bool (Z.ltb 0 (pzz3 n)) true (piu_zz_p3_pos n))) as Hp. lia. }
+  assert (Hd : QneqT (zq 108) 0%Q).
+  { apply qneq_imp_qneqT. intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
+  rewrite (qeqT_imp_qeq _ _ pw_Binf_split).
+  rewrite (qeqT_imp_qeq _ _ (pw_frac_mul_cancel (zq (pzz1 n)) (zq 138304)
+             (zq (pzz3 n)) (zq 108) Hb Hd)).
   transitivity (zq (pzz1 n * 108 - 138304 * pzz3 n))%Q.
-  { destruct (pw_zq_sub (pzz1 n * 108) (138304 * pzz3 n)) as [Hs].
-    rewrite Hs.
-    destruct (pw_zq_mul (pzz1 n) 108) as [H1]. rewrite H1.
-    destruct (pw_zq_mul 138304 (pzz3 n)) as [H2]. rewrite H2. reflexivity. }
-  apply pw_zq_ext. rewrite <- pw_R1ring. ring.
+  { rewrite (qeqT_imp_qeq _ _ (pw_zq_sub (pzz1 n * 108) (138304 * pzz3 n))).
+    rewrite (qeqT_imp_qeq _ _ (pw_zq_mul (pzz1 n) 108)).
+    rewrite (qeqT_imp_qeq _ _ (pw_zq_mul 138304 (pzz3 n))). reflexivity. }
+  assert (Hid : (pzz1 n * 108 - 138304 * pzz3 n)%Z = piu_zz_R1sum n)
+    by (unfold piu_zz_R1sum, pzz1, pzz3; ring).
+  rewrite Hid. reflexivity.
 Qed.
 
 Lemma pw_HfracC_mul : forall n : nat,
   QeqT ((piu_zz_Ccoef n - piu_zz_Cinf) * (zq (pzz3 n) * zq 108))
        (zq (piu_zz_R0sum n))%Q.
 Proof.
-  intros n. pose proof (piu_zz_p3_pos n) as Hp.
-  apply Z.ltb_lt in Hp.
-  apply qeqT_intro.
-  assert (Hb : ~ (zq (pzz3 n) == 0%Q)).
-  { intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
-  assert (Hd : ~ (zq 108 == 0%Q)).
-  { intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
-  destruct (pw_Cinf_split) as [Hc0]. rewrite Hc0.
-  destruct (pw_frac_mul_cancel (zq (pzz0 n)) (zq (-2048))
-             (zq (pzz3 n)) (zq 108) Hb Hd) as [Hf]. rewrite Hf.
+  intros n. apply qeq_imp_qeqT. unfold piu_zz_Ccoef.
+  assert (Hb : QneqT (zq (pzz3 n)) 0%Q).
+  { apply qneq_imp_qneqT. intros Heq. unfold zq, Qeq in Heq. cbn in Heq.
+    pose proof (proj1 (Z.ltb_lt _ _)
+      (id_eq_SI bool (Z.ltb 0 (pzz3 n)) true (piu_zz_p3_pos n))) as Hp. lia. }
+  assert (Hd : QneqT (zq 108) 0%Q).
+  { apply qneq_imp_qneqT. intros Heq. unfold zq, Qeq in Heq. cbn in Heq. lia. }
+  rewrite (qeqT_imp_qeq _ _ pw_Cinf_split).
+  rewrite (qeqT_imp_qeq _ _ (pw_frac_mul_cancel (zq (pzz0 n)) (zq (-2048))
+             (zq (pzz3 n)) (zq 108) Hb Hd)).
   transitivity (zq (pzz0 n * 108 - (-2048) * pzz3 n))%Q.
-  { destruct (pw_zq_sub (pzz0 n * 108) ((-2048) * pzz3 n)) as [Hs].
-    rewrite Hs.
-    destruct (pw_zq_mul (pzz0 n) 108) as [H1]. rewrite H1.
-    destruct (pw_zq_mul (-2048) (pzz3 n)) as [H2]. rewrite H2. reflexivity. }
-  apply pw_zq_ext. rewrite <- pw_R0ring. ring.
+  { rewrite (qeqT_imp_qeq _ _ (pw_zq_sub (pzz0 n * 108) ((-2048) * pzz3 n))).
+    rewrite (qeqT_imp_qeq _ _ (pw_zq_mul (pzz0 n) 108)).
+    rewrite (qeqT_imp_qeq _ _ (pw_zq_mul (-2048) (pzz3 n))). reflexivity. }
+  assert (Hid : (pzz0 n * 108 - (-2048) * pzz3 n)%Z = piu_zz_R0sum n)
+    by (unfold piu_zz_R0sum, pzz0, pzz3; ring).
+  rewrite Hid. reflexivity.
 Qed.
 
-(* The pair-form fraction identities (numerators Rsum, denominator
-   Z.to_pos (pzz3 n * 108) > 0). *)
+(* The pair-form fraction identities (numerators Rsum, denominator      *)
+(* Z.to_pos (pzz3 n * 108) > 0).                                        *)
 Lemma pw_HfracA_pair : forall n : nat,
   QeqT (piu_zz_Acoef n - piu_zz_Ainf)%Q
        ((piu_zz_R2sum n # Z.to_pos (pzz3 n * 108))%Q).
 Proof.
-  intros n. pose proof (piu_zz_p3_pos n) as Hp.
-  apply Z.ltb_lt in Hp.
+  intros n.
+  pose proof (proj1 (Z.ltb_lt _ _)
+    (id_eq_SI bool (Z.ltb 0 (pzz3 n)) true (piu_zz_p3_pos n))) as Hp.
   assert (Hp108 : (0 < pzz3 n * 108)%Z) by lia.
-  apply qeqT_intro.
-  assert (Hbd : ~ (zq (pzz3 n) * zq 108 == 0%Q)).
-  { intros Hzero. unfold zq, Qeq in Hzero. cbn in Hzero. lia. }
+  assert (Hp108i : Id (Z.ltb 0 (pzz3 n * 108)) true)
+    by (apply eq_id; apply (proj2 (Z.ltb_lt _ _)); lia).
+  apply qeq_imp_qeqT.
   transitivity ((piu_zz_Acoef n - piu_zz_Ainf) * (zq (pzz3 n) * zq 108)
                 * Qinv (zq (pzz3 n) * zq 108))%Q.
-  { destruct (pw_mul_inv_r_cancel (piu_zz_Acoef n - piu_zz_Ainf)%Q
-               (zq (pzz3 n) * zq 108) Hbd) as [Hc]. exact Hc. }
-  destruct (pw_HfracA_mul n) as [Hm]. rewrite Hm.
-  destruct (pw_zq_mul (pzz3 n) 108) as [Hm2]. rewrite <- Hm2.
-  destruct (pw_zq_inv_pos (pzz3 n * 108) Hp108) as [Hi]. rewrite Hi.
-  destruct (pw_pair_mul_1 (piu_zz_R2sum n)
-             (Z.to_pos (pzz3 n * 108))) as [Hp1]. exact Hp1.
+  { exact (qeqT_imp_qeq _ _ (pw_mul_inv_r_cancel
+             (piu_zz_Acoef n - piu_zz_Ainf)%Q (zq (pzz3 n) * zq 108)
+             (pw_bd_nonzero n))). }
+  rewrite (qeqT_imp_qeq _ _ (pw_HfracA_mul n)).
+  rewrite <- (qeqT_imp_qeq _ _ (pw_zq_mul (pzz3 n) 108)).
+  rewrite (qeqT_imp_qeq _ _ (pw_zq_inv_pos (pzz3 n * 108) Hp108i)).
+  exact (qeqT_imp_qeq _ _ (pw_pair_mul_1 (piu_zz_R2sum n)
+           (Z.to_pos (pzz3 n * 108)))).
 Qed.
 
 Lemma pw_HfracB_pair : forall n : nat,
   QeqT (piu_zz_Bcoef n - piu_zz_Binf)%Q
        ((piu_zz_R1sum n # Z.to_pos (pzz3 n * 108))%Q).
 Proof.
-  intros n. pose proof (piu_zz_p3_pos n) as Hp.
-  apply Z.ltb_lt in Hp.
+  intros n.
+  pose proof (proj1 (Z.ltb_lt _ _)
+    (id_eq_SI bool (Z.ltb 0 (pzz3 n)) true (piu_zz_p3_pos n))) as Hp.
   assert (Hp108 : (0 < pzz3 n * 108)%Z) by lia.
-  apply qeqT_intro.
-  assert (Hbd : ~ (zq (pzz3 n) * zq 108 == 0%Q)).
-  { intros Hzero. unfold zq, Qeq in Hzero. cbn in Hzero. lia. }
+  assert (Hp108i : Id (Z.ltb 0 (pzz3 n * 108)) true)
+    by (apply eq_id; apply (proj2 (Z.ltb_lt _ _)); lia).
+  apply qeq_imp_qeqT.
   transitivity ((piu_zz_Bcoef n - piu_zz_Binf) * (zq (pzz3 n) * zq 108)
                 * Qinv (zq (pzz3 n) * zq 108))%Q.
-  { destruct (pw_mul_inv_r_cancel (piu_zz_Bcoef n - piu_zz_Binf)%Q
-               (zq (pzz3 n) * zq 108) Hbd) as [Hc]. exact Hc. }
-  destruct (pw_HfracB_mul n) as [Hm]. rewrite Hm.
-  destruct (pw_zq_mul (pzz3 n) 108) as [Hm2]. rewrite <- Hm2.
-  destruct (pw_zq_inv_pos (pzz3 n * 108) Hp108) as [Hi]. rewrite Hi.
-  destruct (pw_pair_mul_1 (piu_zz_R1sum n)
-             (Z.to_pos (pzz3 n * 108))) as [Hp1]. exact Hp1.
+  { exact (qeqT_imp_qeq _ _ (pw_mul_inv_r_cancel
+             (piu_zz_Bcoef n - piu_zz_Binf)%Q (zq (pzz3 n) * zq 108)
+             (pw_bd_nonzero n))). }
+  rewrite (qeqT_imp_qeq _ _ (pw_HfracB_mul n)).
+  rewrite <- (qeqT_imp_qeq _ _ (pw_zq_mul (pzz3 n) 108)).
+  rewrite (qeqT_imp_qeq _ _ (pw_zq_inv_pos (pzz3 n * 108) Hp108i)).
+  exact (qeqT_imp_qeq _ _ (pw_pair_mul_1 (piu_zz_R1sum n)
+           (Z.to_pos (pzz3 n * 108)))).
 Qed.
 
 Lemma pw_HfracC_pair : forall n : nat,
   QeqT (piu_zz_Ccoef n - piu_zz_Cinf)%Q
        ((piu_zz_R0sum n # Z.to_pos (pzz3 n * 108))%Q).
 Proof.
-  intros n. pose proof (piu_zz_p3_pos n) as Hp.
-  apply Z.ltb_lt in Hp.
+  intros n.
+  pose proof (proj1 (Z.ltb_lt _ _)
+    (id_eq_SI bool (Z.ltb 0 (pzz3 n)) true (piu_zz_p3_pos n))) as Hp.
   assert (Hp108 : (0 < pzz3 n * 108)%Z) by lia.
-  apply qeqT_intro.
-  assert (Hbd : ~ (zq (pzz3 n) * zq 108 == 0%Q)).
-  { intros Hzero. unfold zq, Qeq in Hzero. cbn in Hzero. lia. }
+  assert (Hp108i : Id (Z.ltb 0 (pzz3 n * 108)) true)
+    by (apply eq_id; apply (proj2 (Z.ltb_lt _ _)); lia).
+  apply qeq_imp_qeqT.
   transitivity ((piu_zz_Ccoef n - piu_zz_Cinf) * (zq (pzz3 n) * zq 108)
                 * Qinv (zq (pzz3 n) * zq 108))%Q.
-  { destruct (pw_mul_inv_r_cancel (piu_zz_Ccoef n - piu_zz_Cinf)%Q
-               (zq (pzz3 n) * zq 108) Hbd) as [Hc]. exact Hc. }
-  destruct (pw_HfracC_mul n) as [Hm]. rewrite Hm.
-  destruct (pw_zq_mul (pzz3 n) 108) as [Hm2]. rewrite <- Hm2.
-  destruct (pw_zq_inv_pos (pzz3 n * 108) Hp108) as [Hi]. rewrite Hi.
-  destruct (pw_pair_mul_1 (piu_zz_R0sum n)
-             (Z.to_pos (pzz3 n * 108))) as [Hp1]. exact Hp1.
+  { exact (qeqT_imp_qeq _ _ (pw_mul_inv_r_cancel
+             (piu_zz_Ccoef n - piu_zz_Cinf)%Q (zq (pzz3 n) * zq 108)
+             (pw_bd_nonzero n))). }
+  rewrite (qeqT_imp_qeq _ _ (pw_HfracC_mul n)).
+  rewrite <- (qeqT_imp_qeq _ _ (pw_zq_mul (pzz3 n) 108)).
+  rewrite (qeqT_imp_qeq _ _ (pw_zq_inv_pos (pzz3 n * 108) Hp108i)).
+  exact (qeqT_imp_qeq _ _ (pw_pair_mul_1 (piu_zz_R0sum n)
+           (Z.to_pos (pzz3 n * 108)))).
 Qed.
 
-(* Absolute-value bands for the three remainders (kappa folds all
-   coefficient sizes: 2011079399899917312 = sum of |coeffs| over the three
-   remainder polynomials). *)
-Lemma pw_R2band : forall n : nat, (1 <= n)%nat ->
-  ((Z.leb (- 2011079399899917312 * Z.of_nat n ^ 8) (piu_zz_R2sum n))%Z
-   && (Z.leb (piu_zz_R2sum n) (2011079399899917312 * Z.of_nat n ^ 8))%Z) = true.
+(* Absolute-value bands for the three remainders (kappa folds all       *)
+(* coefficient sizes: 2011079399899917312 = the sum of |coefficients|   *)
+(* over the three remainder polynomials).                               *)
+Lemma pw_R2band : forall n : nat, NatLe 1 n ->
+  Id ((Z.leb (- 2011079399899917312 * Z.of_nat n ^ 8) (piu_zz_R2sum n))%Z
+      && (Z.leb (piu_zz_R2sum n) (2011079399899917312 * Z.of_nat n ^ 8))%Z)
+     true.
 Proof.
-  intros n Hn.
+  intros n Hn. apply eq_id.
   assert (Hb : (- 2011079399899917312 * Z.of_nat n ^ 8 <= piu_zz_R2sum n
                 <= 2011079399899917312 * Z.of_nat n ^ 8)%Z).
   { unfold piu_zz_R2sum.
-  assert (Hm : (1 <= Z.of_nat n)%Z) by lia.
-  assert (P1 : (0 <= Z.of_nat n ^ 1)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P3 : (0 <= Z.of_nat n ^ 3)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P4 : (0 <= Z.of_nat n ^ 4)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P5 : (0 <= Z.of_nat n ^ 5)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P6 : (0 <= Z.of_nat n ^ 6)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P7 : (0 <= Z.of_nat n ^ 7)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P8 : (0 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_nonneg; lia).
-  assert (Q1 : (Z.of_nat n ^ 1 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q2 : (Z.of_nat n ^ 2 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q3 : (Z.of_nat n ^ 3 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q4 : (Z.of_nat n ^ 4 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q5 : (Z.of_nat n ^ 5 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q6 : (Z.of_nat n ^ 6 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q7 : (Z.of_nat n ^ 7 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  lia.
+    pose proof (NatLe_drop 1 n Hn) as Hn1.
+    assert (Hm : (1 <= Z.of_nat n)%Z) by lia.
+    assert (P1 : (0 <= Z.of_nat n ^ 1)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P3 : (0 <= Z.of_nat n ^ 3)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P4 : (0 <= Z.of_nat n ^ 4)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P5 : (0 <= Z.of_nat n ^ 5)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P6 : (0 <= Z.of_nat n ^ 6)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P7 : (0 <= Z.of_nat n ^ 7)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P8 : (0 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_nonneg; lia).
+    assert (Q1 : (Z.of_nat n ^ 1 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q2 : (Z.of_nat n ^ 2 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q3 : (Z.of_nat n ^ 3 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q4 : (Z.of_nat n ^ 4 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q5 : (Z.of_nat n ^ 5 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q6 : (Z.of_nat n ^ 6 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q7 : (Z.of_nat n ^ 7 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    lia.
   }
   apply andb_true_intro. split.
-  - apply Z.leb_le. exact (proj1 Hb).
-  - apply Z.leb_le. exact (proj2 Hb).
+  - apply (proj2 (Z.leb_le _ _)). exact (proj1 Hb).
+  - apply (proj2 (Z.leb_le _ _)). exact (proj2 Hb).
 Qed.
 
-Lemma pw_R1band : forall n : nat, (1 <= n)%nat ->
-  ((Z.leb (- 2011079399899917312 * Z.of_nat n ^ 8) (piu_zz_R1sum n))%Z
-   && (Z.leb (piu_zz_R1sum n) (2011079399899917312 * Z.of_nat n ^ 8))%Z) = true.
+Lemma pw_R1band : forall n : nat, NatLe 1 n ->
+  Id ((Z.leb (- 2011079399899917312 * Z.of_nat n ^ 8) (piu_zz_R1sum n))%Z
+      && (Z.leb (piu_zz_R1sum n) (2011079399899917312 * Z.of_nat n ^ 8))%Z)
+     true.
 Proof.
-  intros n Hn.
+  intros n Hn. apply eq_id.
   assert (Hb : (- 2011079399899917312 * Z.of_nat n ^ 8 <= piu_zz_R1sum n
                 <= 2011079399899917312 * Z.of_nat n ^ 8)%Z).
   { unfold piu_zz_R1sum.
-  assert (Hm : (1 <= Z.of_nat n)%Z) by lia.
-  assert (P1 : (0 <= Z.of_nat n ^ 1)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P3 : (0 <= Z.of_nat n ^ 3)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P4 : (0 <= Z.of_nat n ^ 4)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P5 : (0 <= Z.of_nat n ^ 5)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P6 : (0 <= Z.of_nat n ^ 6)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P7 : (0 <= Z.of_nat n ^ 7)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P8 : (0 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_nonneg; lia).
-  assert (Q1 : (Z.of_nat n ^ 1 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q2 : (Z.of_nat n ^ 2 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q3 : (Z.of_nat n ^ 3 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q4 : (Z.of_nat n ^ 4 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q5 : (Z.of_nat n ^ 5 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q6 : (Z.of_nat n ^ 6 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q7 : (Z.of_nat n ^ 7 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  lia.
+    pose proof (NatLe_drop 1 n Hn) as Hn1.
+    assert (Hm : (1 <= Z.of_nat n)%Z) by lia.
+    assert (P1 : (0 <= Z.of_nat n ^ 1)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P3 : (0 <= Z.of_nat n ^ 3)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P4 : (0 <= Z.of_nat n ^ 4)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P5 : (0 <= Z.of_nat n ^ 5)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P6 : (0 <= Z.of_nat n ^ 6)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P7 : (0 <= Z.of_nat n ^ 7)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P8 : (0 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_nonneg; lia).
+    assert (Q1 : (Z.of_nat n ^ 1 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q2 : (Z.of_nat n ^ 2 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q3 : (Z.of_nat n ^ 3 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q4 : (Z.of_nat n ^ 4 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q5 : (Z.of_nat n ^ 5 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q6 : (Z.of_nat n ^ 6 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q7 : (Z.of_nat n ^ 7 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    lia.
   }
   apply andb_true_intro. split.
-  - apply Z.leb_le. exact (proj1 Hb).
-  - apply Z.leb_le. exact (proj2 Hb).
+  - apply (proj2 (Z.leb_le _ _)). exact (proj1 Hb).
+  - apply (proj2 (Z.leb_le _ _)). exact (proj2 Hb).
 Qed.
 
-Lemma pw_R0band : forall n : nat, (1 <= n)%nat ->
-  ((Z.leb (- 2011079399899917312 * Z.of_nat n ^ 8) (piu_zz_R0sum n))%Z
-   && (Z.leb (piu_zz_R0sum n) (2011079399899917312 * Z.of_nat n ^ 8))%Z) = true.
+Lemma pw_R0band : forall n : nat, NatLe 1 n ->
+  Id ((Z.leb (- 2011079399899917312 * Z.of_nat n ^ 8) (piu_zz_R0sum n))%Z
+      && (Z.leb (piu_zz_R0sum n) (2011079399899917312 * Z.of_nat n ^ 8))%Z)
+     true.
 Proof.
-  intros n Hn.
+  intros n Hn. apply eq_id.
   assert (Hb : (- 2011079399899917312 * Z.of_nat n ^ 8 <= piu_zz_R0sum n
                 <= 2011079399899917312 * Z.of_nat n ^ 8)%Z).
   { unfold piu_zz_R0sum.
-  assert (Hm : (1 <= Z.of_nat n)%Z) by lia.
-  assert (P1 : (0 <= Z.of_nat n ^ 1)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P3 : (0 <= Z.of_nat n ^ 3)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P4 : (0 <= Z.of_nat n ^ 4)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P5 : (0 <= Z.of_nat n ^ 5)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P6 : (0 <= Z.of_nat n ^ 6)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P7 : (0 <= Z.of_nat n ^ 7)%Z) by (apply Z.pow_nonneg; lia).
-  assert (P8 : (0 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_nonneg; lia).
-  assert (Q1 : (Z.of_nat n ^ 1 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q2 : (Z.of_nat n ^ 2 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q3 : (Z.of_nat n ^ 3 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q4 : (Z.of_nat n ^ 4 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q5 : (Z.of_nat n ^ 5 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q6 : (Z.of_nat n ^ 6 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  assert (Q7 : (Z.of_nat n ^ 7 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
-  lia.
+    pose proof (NatLe_drop 1 n Hn) as Hn1.
+    assert (Hm : (1 <= Z.of_nat n)%Z) by lia.
+    assert (P1 : (0 <= Z.of_nat n ^ 1)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P3 : (0 <= Z.of_nat n ^ 3)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P4 : (0 <= Z.of_nat n ^ 4)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P5 : (0 <= Z.of_nat n ^ 5)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P6 : (0 <= Z.of_nat n ^ 6)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P7 : (0 <= Z.of_nat n ^ 7)%Z) by (apply Z.pow_nonneg; lia).
+    assert (P8 : (0 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_nonneg; lia).
+    assert (Q1 : (Z.of_nat n ^ 1 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q2 : (Z.of_nat n ^ 2 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q3 : (Z.of_nat n ^ 3 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q4 : (Z.of_nat n ^ 4 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q5 : (Z.of_nat n ^ 5 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q6 : (Z.of_nat n ^ 6 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    assert (Q7 : (Z.of_nat n ^ 7 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_le_mono_r; lia).
+    lia.
   }
   apply andb_true_intro. split.
-  - apply Z.leb_le. exact (proj1 Hb).
-  - apply Z.leb_le. exact (proj2 Hb).
+  - apply (proj2 (Z.leb_le _ _)). exact (proj1 Hb).
+  - apply (proj2 (Z.leb_le _ _)). exact (proj2 Hb).
 Qed.
 
 (* The effective N0 witness and its Z-rate. *)
 Definition piu_zz_N0 (delta : Q) : nat :=
-  S (Z.to_nat (2011079399899917312 * QDen delta
+  Datatypes.S (Z.to_nat (2011079399899917312 * QDen delta
                / (26101932480 * Qnum delta))).
 
-Lemma piu_zz_L1b_rate : forall delta : Q, (0 < delta)%Q -> forall n : nat,
-  (piu_zz_N0 delta <= n)%nat ->
-  (Z.ltb (2011079399899917312 * QDen delta)
-         ((26101932480 * Qnum delta) * Z.of_nat n))%Z = true.
+Lemma piu_zz_L1b_rate : forall delta : Q, QltT 0%Q delta -> forall n : nat,
+  NatLe (piu_zz_N0 delta) n ->
+  Id (Z.ltb (2011079399899917312 * QDen delta)
+         ((26101932480 * Qnum delta) * Z.of_nat n)) true.
 Proof.
-  intros delta Hdelta n Hn. apply Z.ltb_lt. unfold piu_zz_N0 in Hn.
+  intros delta Hdelta n Hn. apply eq_id. apply (proj2 (Z.ltb_lt _ _)).
+  pose proof (NatLe_drop (piu_zz_N0 delta) n Hn) as Hn0.
+  unfold piu_zz_N0 in Hn0.
   assert (Hqdp : (0 < QDen delta)%Z) by apply Pos2Z.is_pos.
-  assert (Hqn : (0 < Qnum delta)%Z) by (unfold Qlt in Hdelta; cbn in Hdelta; lia).
+  assert (Hqn : (0 < Qnum delta)%Z)
+    by (pose proof (QltT_to_Qlt 0%Q delta Hdelta) as Hd;
+        unfold Qlt in Hd; cbn in Hd; lia).
   assert (Ha0 : (0 <= 2011079399899917312 * QDen delta)%Z) by lia.
   assert (Hb0 : (0 < 26101932480 * Qnum delta)%Z) by lia.
   assert (Hbne : ((26101932480 * Qnum delta) <> 0)%Z) by lia.
   assert (Hmp : (0 <= 2011079399899917312 * QDen delta
-                   mod (26101932480 * Qnum delta) < 26101932480 * Qnum delta)%Z)
+                  mod (26101932480 * Qnum delta) < 26101932480 * Qnum delta)%Z)
     by (apply Z.mod_pos_bound; lia).
   assert (Hdm : (2011079399899917312 * QDen delta
                 = (26101932480 * Qnum delta) * (2011079399899917312 * QDen delta
@@ -524,7 +666,7 @@ Proof.
                    mod (26101932480 * Qnum delta)))%Z)
     by (apply Z.div_mod; exact Hbne).
   assert (Hdq : (0 <= 2011079399899917312 * QDen delta
-                   / (26101932480 * Qnum delta))%Z)
+                  / (26101932480 * Qnum delta))%Z)
     by (apply Z.div_pos; lia).
   remember (2011079399899917312 * QDen delta
             / (26101932480 * Qnum delta))%Z as q.
@@ -547,65 +689,82 @@ Qed.
 
 (* Both Z-bands at a suitable n. *)
 Lemma piu_zz_zbands : forall (Rsum : nat -> Z) (delta : Q) (n : nat),
-  (0 < delta)%Q -> (piu_zz_N0 delta <= n)%nat ->
-  (forall k : nat, (1 <= k)%nat ->
-     (- 2011079399899917312 * Z.of_nat k ^ 8 <= Rsum k
-      <= 2011079399899917312 * Z.of_nat k ^ 8)%Z) ->
-  ((Z.ltb (Rsum n * QDen delta) (Qnum delta * (pzz3 n * 108)))%Z
-   && (Z.ltb (- Rsum n * QDen delta) (Qnum delta * (pzz3 n * 108)))%Z) = true.
+  QltT 0%Q delta -> NatLe (piu_zz_N0 delta) n ->
+  (forall k : nat, NatLe 1 k ->
+     Id ((Z.leb (- 2011079399899917312 * Z.of_nat k ^ 8) (Rsum k))%Z
+         && (Z.leb (Rsum k) (2011079399899917312 * Z.of_nat k ^ 8))%Z) true) ->
+  Id ((Z.ltb (Rsum n * QDen delta) (Qnum delta * (pzz3 n * 108)))%Z
+      && (Z.ltb (- Rsum n * QDen delta) (Qnum delta * (pzz3 n * 108)))%Z) true.
 Proof.
-  intros Rsum delta n Hdelta Hn Hband.
+  intros Rsum delta n Hdelta Hn Hband. apply eq_id.
   assert (Hbands : (Rsum n * QDen delta < Qnum delta * (pzz3 n * 108))%Z
                    /\ (- Rsum n * QDen delta < Qnum delta * (pzz3 n * 108))%Z).
-  { assert (Hn1 : (1 <= n)%nat) by (unfold piu_zz_N0 in Hn; lia).
-  assert (Hm : (1 <= Z.of_nat n)%Z) by lia.
-  assert (Hqdp : (0 < QDen delta)%Z) by apply Pos2Z.is_pos.
-  assert (Hqn : (0 < Qnum delta)%Z) by (unfold Qlt in Hdelta; cbn in Hdelta; lia).
-  pose proof (piu_zz_L1_p3_lower n Hn1) as Hp3.
-  apply Z.leb_le in Hp3.
-  pose proof (piu_zz_L1b_rate delta Hdelta n Hn) as Hrate.
-  apply Z.ltb_lt in Hrate.
-  assert (Hm8 : (0 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_nonneg; lia).
-  assert (Hm9 : (Z.of_nat n ^ 9 = Z.of_nat n * Z.of_nat n ^ 8)%Z) by ring.
-  destruct (Hband n Hn1) as [Hb1 Hb2].
-  assert (Hm8p : (0 < Z.of_nat n ^ 8)%Z) by (apply Z.pow_pos_nonneg; lia).
-  assert (Hhop : (2011079399899917312 * QDen delta * Z.of_nat n ^ 8
-                  < (26101932480 * Qnum delta) * Z.of_nat n
-                    * Z.of_nat n ^ 8)%Z).
-  { apply (proj1 (Z.mul_lt_mono_pos_r _ _ _ Hm8p)). exact Hrate. }
-  assert (Hh1 : (Rsum n * QDen delta
-                 <= (2011079399899917312 * Z.of_nat n ^ 8) * QDen delta)%Z)
-    by (apply Z.mul_le_mono_nonneg_r; lia).
-  assert (Hh5 : (- Rsum n * QDen delta
-                 <= (2011079399899917312 * Z.of_nat n ^ 8) * QDen delta)%Z)
-    by (apply Z.mul_le_mono_nonneg_r; lia).
-  assert (Hh3 : ((26101932480 * Qnum delta) * Z.of_nat n * Z.of_nat n ^ 8
-                 <= (108 * pzz3 n) * Qnum delta)%Z).
-  { replace (Z.of_nat n ^ 9)%Z with (Z.of_nat n * Z.of_nat n ^ 8)%Z in Hp3
-      by ring.
-    replace (26101932480 * Qnum delta * Z.of_nat n * Z.of_nat n ^ 8)%Z
-      with ((108 * 241684560 * (Z.of_nat n * Z.of_nat n ^ 8)) * Qnum delta)%Z
-      by ring.
-    apply Z.mul_le_mono_nonneg_r; lia. }
-  split; lia.
+  { pose proof (NatLe_drop (piu_zz_N0 delta) n Hn) as Hn0.
+    unfold piu_zz_N0 in Hn0.
+    assert (Hn1 : (1 <= n)%nat) by lia.
+    assert (Hm : (1 <= Z.of_nat n)%Z) by lia.
+    assert (Hqdp : (0 < QDen delta)%Z) by apply Pos2Z.is_pos.
+    assert (Hqn : (0 < Qnum delta)%Z)
+      by (pose proof (QltT_to_Qlt 0%Q delta Hdelta) as Hd;
+          unfold Qlt in Hd; cbn in Hd; lia).
+    pose proof (NatLe_lift 1 n Hn1) as HnN.
+    pose proof (proj1 (Z.leb_le _ _)
+      (id_eq_SI bool (Z.leb (241684560 * Z.of_nat n ^ 9) (pzz3 n)) true
+        (piu_zz_L1_p3_lower n HnN))) as Hp3.
+    pose proof (proj1 (Z.ltb_lt _ _)
+      (id_eq_SI bool (Z.ltb (2011079399899917312 * QDen delta)
+                        ((26101932480 * Qnum delta) * Z.of_nat n)) true
+        (piu_zz_L1b_rate delta Hdelta n Hn))) as Hrate.
+    assert (Hm8 : (0 <= Z.of_nat n ^ 8)%Z) by (apply Z.pow_nonneg; lia).
+    assert (Hm9 : (Z.of_nat n ^ 9 = Z.of_nat n * Z.of_nat n ^ 8)%Z) by ring.
+    assert (Hbb' : ((Z.leb (- 2011079399899917312 * Z.of_nat n ^ 8) (Rsum n))%Z
+                    && (Z.leb (Rsum n)
+                        (2011079399899917312 * Z.of_nat n ^ 8))%Z) = true)
+      by exact (id_eq_SI bool _ _ (Hband n HnN)).
+    pose proof (proj1 (Z.leb_le _ _)
+      (proj1 (proj1 (andb_true_iff _ _) Hbb'))) as Hb1.
+    pose proof (proj1 (Z.leb_le _ _)
+      (proj2 (proj1 (andb_true_iff _ _) Hbb'))) as Hb2.
+    assert (Hm8p : (0 < Z.of_nat n ^ 8)%Z) by (apply Z.pow_pos_nonneg; lia).
+    assert (Hhop : (2011079399899917312 * QDen delta * Z.of_nat n ^ 8
+                    < (26101932480 * Qnum delta) * Z.of_nat n
+                      * Z.of_nat n ^ 8)%Z).
+    { apply (proj1 (Z.mul_lt_mono_pos_r _ _ _ Hm8p)). exact Hrate. }
+    assert (Hh1 : (Rsum n * QDen delta
+                   <= (2011079399899917312 * Z.of_nat n ^ 8) * QDen delta)%Z)
+      by (apply Z.mul_le_mono_nonneg_r; lia).
+    assert (Hh5 : (- Rsum n * QDen delta
+                   <= (2011079399899917312 * Z.of_nat n ^ 8) * QDen delta)%Z)
+      by (apply Z.mul_le_mono_nonneg_r; lia).
+    assert (Hh3 : ((26101932480 * Qnum delta) * Z.of_nat n * Z.of_nat n ^ 8
+                   <= (108 * pzz3 n) * Qnum delta)%Z).
+    { replace (Z.of_nat n ^ 9)%Z with (Z.of_nat n * Z.of_nat n ^ 8)%Z in Hp3
+        by ring.
+      replace (26101932480 * Qnum delta * Z.of_nat n * Z.of_nat n ^ 8)%Z
+        with ((108 * 241684560 * (Z.of_nat n * Z.of_nat n ^ 8)) * Qnum delta)%Z
+        by ring.
+      apply Z.mul_le_mono_nonneg_r; lia. }
+    split; lia.
   }
   apply andb_true_intro. split.
-  - apply Z.ltb_lt. exact (proj1 Hbands).
-  - apply Z.ltb_lt. exact (proj2 Hbands).
+  - apply (proj2 (Z.ltb_lt _ _)). exact (proj1 Hbands).
+  - apply (proj2 (Z.ltb_lt _ _)). exact (proj2 Hbands).
 Qed.
 
-(* Pair bridge: bands on (numerator, positive denominator) give the
-   Set-carried Qabs statement. *)
+(* Pair bridge: bands on (numerator, positive denominator) give the     *)
+(* Set-carried Qabs bound.                                              *)
 Lemma piu_zz_band_pair : forall (nu nd : Z) (dp : positive) (x : Q) (delta : Q),
-  nd = Z.pos dp ->
-  x == (nu # dp)%Q -> (0 < delta)%Q ->
-  (nu * QDen delta < Qnum delta * nd)%Z ->
-  (- nu * QDen delta < Qnum delta * nd)%Z ->
-  piu_zz_QltT (Qabs x) delta.
+  Id nd (Z.pos dp) -> QeqT x ((nu # dp)%Q) -> QltT 0%Q delta ->
+  Id (Z.ltb (nu * QDen delta) (Qnum delta * nd))%Z true ->
+  Id (Z.ltb (- nu * QDen delta) (Qnum delta * nd))%Z true ->
+  QltT (Qabs x) delta.
 Proof.
-  intros nu nd dp x delta Hnd Hx Hdelta Hr Hl. apply piu_zz_qltT_intro.
-  rewrite Hx. unfold Qabs. unfold Qlt. cbn [Qnum Qden].
-  rewrite <- Hnd.
+  intros nu nd dp x delta Hnd Hx Hdelta Hr Hl.
+  pose proof (proj1 (Z.ltb_lt _ _) (id_eq_SI bool _ _ Hr)) as Hr'.
+  pose proof (proj1 (Z.ltb_lt _ _) (id_eq_SI bool _ _ Hl)) as Hl'.
+  apply Qlt_to_QltT.
+  rewrite (qeqT_imp_qeq _ _ Hx). unfold Qabs. unfold Qlt. cbn [Qnum Qden].
+  rewrite <- (id_eq_SI Z nd (Z.pos dp) Hnd).
   replace (Z.abs nu * QDen delta)%Z
     with (Z.abs (nu * QDen delta))%Z
     by (rewrite Z.abs_mul, (Z.abs_eq (QDen delta)) by lia; lia).
@@ -614,94 +773,83 @@ Qed.
 
 (* Sub-lemma L1b, one coefficient. *)
 Lemma piu_zz_L1b_half : forall (mk : nat -> Q) (cinf : Q) (Rsum : nat -> Z),
-  (forall n : nat, (mk n - cinf)%Q == (Rsum n # Z.to_pos (pzz3 n * 108))%Q) ->
-  (forall n : nat, (1 <= n)%nat ->
-     (- 2011079399899917312 * Z.of_nat n ^ 8 <= Rsum n
-      <= 2011079399899917312 * Z.of_nat n ^ 8)%Z) ->
-  forall delta : Q, (0 < delta)%Q -> forall n : nat,
-    (piu_zz_N0 delta <= n)%nat -> piu_zz_QltT (Qabs (mk n - cinf)) delta.
+  (forall n : nat, QeqT (mk n - cinf)%Q
+       ((Rsum n # Z.to_pos (pzz3 n * 108))%Q)) ->
+  (forall n : nat, NatLe 1 n ->
+     Id ((Z.leb (- 2011079399899917312 * Z.of_nat n ^ 8) (Rsum n))%Z
+         && (Z.leb (Rsum n) (2011079399899917312 * Z.of_nat n ^ 8))%Z) true) ->
+  forall delta : Q, QltT 0%Q delta -> forall n : nat,
+    NatLe (piu_zz_N0 delta) n -> QltT (Qabs (mk n - cinf)) delta.
 Proof.
   intros mk cinf Rsum Hfrac Hband delta Hdelta n Hn.
   pose proof (piu_zz_zbands Rsum delta n Hdelta Hn Hband) as Hzb.
-  apply andb_true_iff in Hzb. destruct Hzb as [Hr Hl].
-  apply Z.ltb_lt in Hr. apply Z.ltb_lt in Hl.
+  destruct (proj1 (andb_true_iff _ _) (id_eq_SI bool _ _ Hzb)) as [Hr' Hl'].
+  pose proof (eq_id bool _ _ Hr') as Hr.
+  pose proof (eq_id bool _ _ Hl') as Hl.
   assert (Hp108 : (0 < pzz3 n * 108)%Z)
-    by (pose proof (piu_zz_p3_pos n) as Hp; apply Z.ltb_lt in Hp; lia).
+    by (pose proof (proj1 (Z.ltb_lt _ _)
+          (id_eq_SI bool (Z.ltb 0 (pzz3 n)) true (piu_zz_p3_pos n))) as Hp; lia).
   apply (piu_zz_band_pair (Rsum n) (pzz3 n * 108)%Z
            (Z.to_pos (pzz3 n * 108)) (mk n - cinf) delta
-           (eq_sym (Z2Pos.id (pzz3 n * 108) Hp108)) (Hfrac n) Hdelta).
-  - exact Hr.
-  - exact Hl.
+           (eq_id Z (pzz3 n * 108)%Z (Z.pos (Z.to_pos (pzz3 n * 108)))
+              (eq_sym (Z2Pos.id (pzz3 n * 108) Hp108)))
+           (Hfrac n) Hdelta Hr Hl).
 Qed.
 
-(* Sub-lemma L1b: the three coefficients converge simultaneously, with
-   the effective witness N0. Statement carried in Set via the carrier
-   below (Set-anchored so the compiled statement stays in Set). *)
+(* Sub-lemma L1b: the three coefficients converge simultaneously, with  *)
+(* the effective witness N0. Statement carried in Set via the sigT      *)
+(* carrier below (QltT and NatLe components only, zero Prop).           *)
 Definition piu_zz_L1b_stmt (delta : Q) : Set :=
-  (0 < delta)%Q -> { N0 : nat & forall n : nat, (N0 <= n)%nat ->
-      piu_zz_QltT (Qabs (piu_zz_Acoef n - piu_zz_Ainf)) delta
-      * piu_zz_QltT (Qabs (piu_zz_Bcoef n - piu_zz_Binf)) delta
-      * piu_zz_QltT (Qabs (piu_zz_Ccoef n - piu_zz_Cinf)) delta }.
+  QltT 0%Q delta -> { N0 : nat & forall n : nat, NatLe N0 n ->
+      QltT (Qabs (piu_zz_Acoef n - piu_zz_Ainf)) delta
+      * QltT (Qabs (piu_zz_Bcoef n - piu_zz_Binf)) delta
+      * QltT (Qabs (piu_zz_Ccoef n - piu_zz_Cinf)) delta }.
 
 Theorem piu_zz_L1b_coeff_conv : forall delta : Q, piu_zz_L1b_stmt delta.
 Proof.
-  intros delta Hdelta. unfold piu_zz_L1b_stmt. exists (piu_zz_N0 delta). intros n Hn. split.
+  intros delta Hdelta. unfold piu_zz_L1b_stmt. exists (piu_zz_N0 delta).
+  intros n Hn. split.
   - split.
-    + apply (piu_zz_L1b_half piu_zz_Acoef piu_zz_Ainf piu_zz_R2sum
-               (fun k => match pw_HfracA_pair k with
-                         | qeqT_intro _ _ He => He end)
-               (fun k Hk =>
-                 let Hbb := proj1 (andb_true_iff _ _) (pw_R2band k Hk) in
-                 conj (proj1 (Z.leb_le _ _) (proj1 Hbb))
-                      (proj1 (Z.leb_le _ _) (proj2 Hbb)))
-               delta Hdelta n Hn).
-    + apply (piu_zz_L1b_half piu_zz_Bcoef piu_zz_Binf piu_zz_R1sum
-               (fun k => match pw_HfracB_pair k with
-                         | qeqT_intro _ _ He => He end)
-               (fun k Hk =>
-                 let Hbb := proj1 (andb_true_iff _ _) (pw_R1band k Hk) in
-                 conj (proj1 (Z.leb_le _ _) (proj1 Hbb))
-                      (proj1 (Z.leb_le _ _) (proj2 Hbb)))
-               delta Hdelta n Hn).
-  - apply (piu_zz_L1b_half piu_zz_Ccoef piu_zz_Cinf piu_zz_R0sum
-             (fun k => match pw_HfracC_pair k with
-                       | qeqT_intro _ _ He => He end)
-             (fun k Hk =>
-               let Hbb := proj1 (andb_true_iff _ _) (pw_R0band k Hk) in
-               conj (proj1 (Z.leb_le _ _) (proj1 Hbb))
-                    (proj1 (Z.leb_le _ _) (proj2 Hbb)))
-             delta Hdelta n Hn).
+    + exact (piu_zz_L1b_half piu_zz_Acoef piu_zz_Ainf piu_zz_R2sum
+               pw_HfracA_pair pw_R2band delta Hdelta n Hn).
+    + exact (piu_zz_L1b_half piu_zz_Bcoef piu_zz_Binf piu_zz_R1sum
+               pw_HfracB_pair pw_R1band delta Hdelta n Hn).
+  - exact (piu_zz_L1b_half piu_zz_Ccoef piu_zz_Cinf piu_zz_R0sum
+             pw_HfracC_pair pw_R0band delta Hdelta n Hn).
 Qed.
 
 (* ================================================================== *)
-(* Audit: assumption accounting and data-level extraction probe.       *)
+(* Section 3: assumption accounting and data-level extraction probe.    *)
 (* ================================================================== *)
 
+Print Assumptions eq_id.
+Print Assumptions qneq_imp_qneqT.
+Print Assumptions qneqT_imp_qneq.
+Print Assumptions piu_zz_p3_pos.
 Print Assumptions piu_zz_L1_powsum3_expansion.
+Print Assumptions piu_zz_L1_powsum2_expansion.
+Print Assumptions piu_zz_L1_powsum1_expansion.
 Print Assumptions piu_zz_L1_powsum0_expansion.
 Print Assumptions piu_zz_L1_lead_read.
 Print Assumptions piu_zz_L1_comm_bridge.
 Print Assumptions piu_zz_L1_spotcheck_true.
-Print Assumptions piu_zz_L1_rspotcheck_true.
 Print Assumptions piu_zz_L1_p3_lower.
-Print Assumptions piu_zz_L1b_rate.
-Print Assumptions piu_zz_zbands.
-Print Assumptions piu_zz_band_pair.
-Print Assumptions piu_zz_L1b_stmt.
-Print Assumptions piu_zz_L1b_coeff_conv.
-(* refit audit: the 21 refit items not covered above —
-   G4 requires Closed for every anchor in the file. *)
 Print Assumptions pw_zq_inv_pos.
 Print Assumptions pw_zq_mul.
 Print Assumptions pw_zq_sub.
 Print Assumptions pw_zq_ext.
 Print Assumptions pw_zq_eq0.
+Print Assumptions pw_108_pos.
 Print Assumptions pw_Ainf_split.
 Print Assumptions pw_Binf_split.
 Print Assumptions pw_Cinf_split.
 Print Assumptions pw_mul_inv_r_cancel.
 Print Assumptions pw_frac_mul_cancel.
 Print Assumptions pw_pair_mul_1.
+Print Assumptions pw_R2ring.
+Print Assumptions pw_R1ring.
+Print Assumptions pw_R0ring.
+Print Assumptions piu_zz_L1_rspotcheck_true.
 Print Assumptions pw_bd_nonzero.
 Print Assumptions pw_HfracA_mul.
 Print Assumptions pw_HfracB_mul.
@@ -712,6 +860,12 @@ Print Assumptions pw_HfracC_pair.
 Print Assumptions pw_R2band.
 Print Assumptions pw_R1band.
 Print Assumptions pw_R0band.
+Print Assumptions piu_zz_L1b_rate.
+Print Assumptions piu_zz_zbands.
+Print Assumptions piu_zz_band_pair.
+Print Assumptions piu_zz_L1b_half.
+Print Assumptions piu_zz_L1b_stmt.
+Print Assumptions piu_zz_L1b_coeff_conv.
 
 Extraction "piu_zz_L1_data.ml" pzz0 pzz1 pzz2 pzz3 piu_zz_L1_powsum0
   piu_zz_L1_powsum1 piu_zz_L1_powsum2 piu_zz_L1_powsum3 piu_zz_R0sum

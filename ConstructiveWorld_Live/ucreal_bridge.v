@@ -1,21 +1,25 @@
 (* ================================================================== *)
-(* ucreal_bridge.v —— 库构造实数到标准库 CReal 的适配层                *)
-(*                                                                    *)
-(* 使命：把库构造实数（显式尾部模量的柯西序列 nat -> Q，               *)
-(*       Set 值见证）转换为 Rocq 标准库 ConstructiveCauchyReals.CReal  *)
-(*       （Z 索引序列，内嵌收敛模量 2^k 与显式一致界）；经单调         *)
-(*       模量包络与负指标绝对值取样传输柯西性质；并将 pi 无理          *)
-(*       分离定理以 CReal 形复述。                                     *)
-(* 依赖：标准库 QArith、Qpower、Qabs、Lia、Lqa、QExtra、               *)
-(*       ConstructiveCauchyReals；库内 S01_BaseRing、                  *)
-(*       S02_CauchyComplete、S03_QExp、S10_KVQuantTrig、               *)
-(*       LW0LeibSeparation。                                           *)
-(* 对标：Stdlib.Reals.Cauchy.ConstructiveCauchyReals                   *)
-(* 构造性注记：语句全 Set 层；零公理、零承认件、零经典逻辑；见证       *)
-(*       全部显式构造（收敛模量经单调包络自库侧柯西见证构造；          *)
-(*       一致界指数经 Qbound_ltabs_ZExp2 构造；分离见证指标经          *)
-(*       Qlowbound_ltabs_ZExp2 构造）。                                *)
-(* 编译配方：coqc -q -Q . "" ucreal_bridge.v                           *)
+(* ucreal_bridge.v - adapter from the library constructive reals      *)
+(*                   to the stdlib CReal.                             *)
+(* Mission.: transport the library constructive reals (Cauchy         *)
+(*           sequences nat -> Q with an explicit tail modulus, Set-   *)
+(*           valued witnesses) into the Rocq stdlib CReal (Z-indexed  *)
+(*           sequence with built-in modulus 2^k and an explicit       *)
+(*           uniform bound); the Cauchy property travels through a    *)
+(*           monotone modulus envelope and absolute-value index       *)
+(*           sampling; the pi irrational separation theorem is        *)
+(*           restated in CReal form.                                  *)
+(* Dependencies.: stdlib QArith Qpower Qabs ZArith Lia Lqa Setoid     *)
+(*           QExtra ConstructiveCauchyReals; library S01_BaseRing     *)
+(*           S02_CauchyComplete S03_QExp S10_KVQuantTrig              *)
+(*           LW0LeibSeparation LW0MLicBridge.                   *)
+(* References.: Stdlib.Reals.Cauchy.ConstructiveCauchyReals.          *)
+(* Constructivity.: all statements Set-carried; zero axioms, zero     *)
+(*           admits, zero classical logic; witnesses fully explicit   *)
+(*           (monotone envelope modulus from the library Cauchy       *)
+(*           witness; uniform bound exponent via Qbound_ltabs_ZExp2;  *)
+(*           separation witness index via Qlowbound_ltabs_ZExp2).     *)
+(* Build.: rocq c -native-compiler no -q -Q . "" ucreal_bridge.v      *)
 (* ================================================================== *)
 
 From Stdlib Require Import QArith.
@@ -31,7 +35,7 @@ Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 Require Import S10_KVQuantTrig.
-Require Import Local.LW0LeibSeparation.
+Require Import LW0LeibSeparation.
 Require Import LW0MLicBridge.
 
 (* ================================================================== *)

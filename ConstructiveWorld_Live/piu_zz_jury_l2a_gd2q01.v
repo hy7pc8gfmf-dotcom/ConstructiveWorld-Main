@@ -1,39 +1,46 @@
-(*
-  piu_zz_jury_l2a_gd2q01.v — L2a-alpha resultant face of the third-order
-  Jury criterion; slice on top of piu_zz_jury_cubic.
-
-  使命：结式面 born 块——(i) 自足 Q 系行列式工具箱（余子式展开，无除法）；
-  (ii) f(X)=X^3+aX^2+bX+c 与圆多项式 h(X)=X^3*f(r^2/X)=cX^3+b r^2 X^2+
-  a r^4 X+r^6 的 6x6 Sylvester 行列式构造（转置取向）与结式函数；
-  (iii) 核向量行组合的六条求值恒等式（降幂权 (z^5,z^4,z^3,z^2,z,1)，
-  逐列读出 z^2*f, z*f, f, z^2*h, z*h, h）；(iv) 引擎系数在 r=25000 的
-  结式非零 QneqT 判定实例。主桥（公共根⟹结式零）语句面注释冻结，
-  证明核留待后续部分（交替性工具包），编译模块不携带未证承诺。
-
-  依赖：Stdlib QArith, Qring, Lia, List；池内件 piu_zz_poincare_engine
-  （QneqT/qneqT_intro）、piu_zz_jury_cubic（piu_zz_jury_poly）与
-  piu_zz_gauss_pair（qeqT/qeqT_intro——refit 波新增，Set 承载
-  Q 恒等式皿：11 条 Qeq 结论语句改形载体）。
-  对标：J. J. Sylvester (1840) 结式行列式；J. Schur, J. reine angew. Math.
-  147 (1918)；E. I. Jury & B. D. O. Anderson, IEEE T-AC（三阶稳定性）。
-  构造性：数据面全 Set（QneqT 判定实例；qdet/sylvT/rev_poly 全透明可
-  提取；refit 波起 11 条 Q 恒等式以 qeqT Set 皿承载——
-  qdet_0/1/2/3_diag/zero_row2 + eval_f1..h3），全程无复根对象、无实分析、
-  无除法；冻结块=纯注释。
-  编译配方：先编 piu_zz_poincare_engine.v 与 piu_zz_jury_cubic.v，再
-  cpu_guard 包裹下 rocq c -native-compiler no -q -Q . "" 本件。
-*)
+(* ============================================================
+   piu_zz_jury_l2a_gd2q01 : L2a-alpha resultant face of the
+   third-order Jury criterion, a slice on top of piu_zz_jury_cubic.
+   Mission.  Division-free determinant toolbox over Q (cofactor
+     expansion with a natural fuel); the 6x6 Sylvester matrix of
+     f = X^3 + aX^2 + bX + c and the circle polynomial
+     h = X^3 f(r^2/X) = cX^3 + b r^2 X^2 + a r^4 X + r^6 stored in
+     transposed orientation, plus the resultant function; six
+     evaluation identities reading the power-weighted column sums
+     z^2 f, z f, f, z^2 h, z h, h; the engine-coefficient
+     nonvanishing decision instance at r = 25000 carried by QneqT.
+     The main bridge (common root forces a vanishing resultant) is a frozen comment: no unproved claim ships.
+   Dependencies.  Stdlib QArith, Qring, Lia, List, Extraction;
+     pool: piu_zz_poincare_engine (QneqT, qneqT_intro),
+     piu_zz_jury_cubic (piu_zz_jury_poly, piu_zz_jury_engine_radius),
+     piu_zz_gauss_pair (qeqT, qeqT_intro, Set carrier for the
+     eleven Q identities).
+   References.  J. J. Sylvester (1840), resultant determinants;
+     J. Schur, J. reine angew. Math. 147 (1918); E. I. Jury and
+     B. D. O. Anderson, IEEE Trans. Automatic Control (third-order
+     stability criterion).
+   Constructivity.  Every named statement is Set-carried: the
+     eleven Q identities ride the qeqT carrier, the decision
+     instance rides QneqT; qdet, sylvT, rev_poly and the resultant
+     are transparent and extractable, the lemmas are Defined; no
+     complex roots, no real analysis, no division.
+   Build.  Rocq 9.3.0: coqc -bytecode-compiler yes -native-compiler no
+     -q -Q ConstructiveWorld_Live "", thermal-guard wrapped, after
+     the pool dependencies.
+   ============================================================ *)
 
 From Stdlib Require Import QArith Qring Lia List.
+From Stdlib Require Import Extraction.
 Require Import piu_zz_poincare_engine.
 Require Import piu_zz_jury_cubic.
 Require Import piu_zz_gauss_pair.
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 1: a self-contained determinant toolbox over Q.           *)
+(* Piece 1: a self-contained determinant toolbox over Q.                *)
 (* qdet n m computes the determinant of the n x n matrix m (list of     *)
 (* rows) by cofactor expansion along the first row; n is the fuel.      *)
-(* No division, no Prop elimination: fully extractable.                 *)
+(* No division and no elimination of proof-only values: fully           *)
+(* extractable.                                                         *)
 (* ------------------------------------------------------------------ *)
 
 Fixpoint piu_zz_l2a_drop_nth (j : nat) (l : list Q) : list Q :=
@@ -70,35 +77,35 @@ Fixpoint piu_zz_l2a_qdet (n : nat) (m : list (list Q)) : Q :=
   end.
 
 Lemma piu_zz_l2a_qdet_0 : forall m, qeqT (piu_zz_l2a_qdet 0 m) 1%Q.
-Proof. intros m. apply qeqT_intro. reflexivity. Qed.
+Proof. intros m. apply qeqT_intro. reflexivity. Defined.
 
 Lemma piu_zz_l2a_qdet_1 : forall x,
   qeqT (piu_zz_l2a_qdet 1 (cons (cons x nil) nil)) x.
-Proof. intros x. apply qeqT_intro. cbn. ring. Qed.
+Proof. intros x. apply qeqT_intro. cbn. ring. Defined.
 
 Lemma piu_zz_l2a_qdet_2 : forall a b c d,
   qeqT (piu_zz_l2a_qdet 2 (cons (cons a (cons b nil)) (cons (cons c (cons d nil)) nil)))
        ((a * d - b * c)%Q).
-Proof. intros a b c d. apply qeqT_intro. cbn. ring. Qed.
+Proof. intros a b c d. apply qeqT_intro. cbn. ring. Defined.
 
 Lemma piu_zz_l2a_qdet_3_diag : forall a b c,
   qeqT (piu_zz_l2a_qdet 3 (cons (cons a (cons 0 (cons 0 nil)))
                                 (cons (cons 0 (cons b (cons 0 nil)))
                                    (cons (cons 0 (cons 0 (cons c nil))) nil))))
        ((a * b * c)%Q).
-Proof. intros a b c. apply qeqT_intro. cbn. ring. Qed.
+Proof. intros a b c. apply qeqT_intro. cbn. ring. Defined.
 
 Lemma piu_zz_l2a_qdet_zero_row2 : forall c d,
   qeqT (piu_zz_l2a_qdet 2 (cons (cons 0 (cons 0 nil)) (cons (cons c (cons d nil)) nil)))
        0%Q.
-Proof. intros c d. apply qeqT_intro. cbn. ring. Qed.
+Proof. intros c d. apply qeqT_intro. cbn. ring. Defined.
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 2: the circle polynomial h(X) = X^3 * f(r^2/X) and the    *)
+(* Piece 2: the circle polynomial h(X) = X^3 * f(r^2/X) and the         *)
 (* 6x6 Sylvester matrix of f and h, transposed orientation (rows of     *)
 (* sylvT are the columns of the classical matrix; the classical         *)
 (* determinant is transpose-invariant, so the nonvanishing face is the  *)
-(* same — remark only, no unproved claim is attached to a name here).   *)
+(* same (remark only; no unproved claim is attached to a name here)).   *)
 (* ------------------------------------------------------------------ *)
 
 Definition piu_zz_l2a_rev_poly (a b c r z : Q) : Q :=
@@ -122,8 +129,8 @@ Definition piu_zz_l2a_resultant (a b c r : Q) : Q :=
   piu_zz_l2a_qdet 6 (piu_zz_l2a_sylvT a b c r).
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 3: the six evaluation identities — the raw material of    *)
-(* the kernel-row-combination argument.  The columns of sylvT are the   *)
+(* Piece 3: the six evaluation identities, the raw material of the      *)
+(* kernel-row-combination argument.  The columns of sylvT are the       *)
 (* coefficient-shift rows of the classical Sylvester matrix, so the     *)
 (* column sums weighted by the descending powers (z^5,z^4,z^3,z^2,z,1)  *)
 (* evaluate z^2*f, z*f, f, z^2*h, z*h, h respectively.                  *)
@@ -133,42 +140,42 @@ Lemma piu_zz_l2a_eval_f1 : forall (a b c r z : Q),
   qeqT ((1 * (z * z * z * z * z) + a * (z * z * z * z) + b * (z * z * z)
          + c * (z * z) + 0 * z + 0 * 1)%Q)
        ((z * (z * piu_zz_jury_poly a b c z))%Q).
-Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_jury_poly. ring. Qed.
+Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_jury_poly. ring. Defined.
 
 Lemma piu_zz_l2a_eval_f2 : forall (a b c r z : Q),
   qeqT ((0 * (z * z * z * z * z) + 1 * (z * z * z * z) + a * (z * z * z)
          + b * (z * z) + c * z + 0 * 1)%Q)
        ((z * piu_zz_jury_poly a b c z)%Q).
-Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_jury_poly. ring. Qed.
+Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_jury_poly. ring. Defined.
 
 Lemma piu_zz_l2a_eval_f3 : forall (a b c r z : Q),
   qeqT ((0 * (z * z * z * z * z) + 0 * (z * z * z * z) + 1 * (z * z * z)
          + a * (z * z) + b * z + c * 1)%Q)
        ((piu_zz_jury_poly a b c z)%Q).
-Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_jury_poly. ring. Qed.
+Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_jury_poly. ring. Defined.
 
 Lemma piu_zz_l2a_eval_h1 : forall (a b c r z : Q),
   qeqT ((c * (z * z * z * z * z) + b * (r * r) * (z * z * z * z)
          + a * (r * r * r * r) * (z * z * z)
          + (r * r * r * r * r * r) * (z * z) + 0 * z + 0 * 1)%Q)
        ((z * (z * piu_zz_l2a_rev_poly a b c r z))%Q).
-Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_l2a_rev_poly. ring. Qed.
+Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_l2a_rev_poly. ring. Defined.
 
 Lemma piu_zz_l2a_eval_h2 : forall (a b c r z : Q),
   qeqT ((0 * (z * z * z * z * z) + c * (z * z * z * z) + b * (r * r) * (z * z * z)
          + a * (r * r * r * r) * (z * z) + (r * r * r * r * r * r) * z + 0 * 1)%Q)
        ((z * piu_zz_l2a_rev_poly a b c r z)%Q).
-Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_l2a_rev_poly. ring. Qed.
+Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_l2a_rev_poly. ring. Defined.
 
 Lemma piu_zz_l2a_eval_h3 : forall (a b c r z : Q),
   qeqT ((0 * (z * z * z * z * z) + 0 * (z * z * z * z) + c * (z * z * z)
          + b * (r * r) * (z * z) + a * (r * r * r * r) * z
          + (r * r * r * r * r * r) * 1)%Q)
        ((piu_zz_l2a_rev_poly a b c r z)%Q).
-Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_l2a_rev_poly. ring. Qed.
+Proof. intros a b c r z. apply qeqT_intro. unfold piu_zz_l2a_rev_poly. ring. Defined.
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 4: the engine decision instance at r = 25000.  The        *)
+(* Piece 4: the engine decision instance at r = 25000.  The             *)
 (* resultant of the engine polynomial pair is a nonzero rational        *)
 (* (QneqT, Set-carried); decided by pure computation, no assumption.    *)
 (* ------------------------------------------------------------------ *)
@@ -181,10 +188,10 @@ Lemma piu_zz_l2a_resultant_engine_qneq :
   QneqT piu_zz_l2a_resultant_engine_value 0%Q.
 Proof.
   apply qneqT_intro. intro Hc. vm_compute in Hc. discriminate Hc.
-Qed.
+Defined.
 
 (* ================================================================== *)
-(* FROZEN STATEMENT — the L2a-alpha main bridge (proof core reserved    *)
+(* FROZEN STATEMENT: the L2a-alpha main bridge (proof core reserved     *)
 (* for later parts; frozen here as a comment so that this compiled      *)
 (* module carries no unproved claim).                                   *)
 (*                                                                      *)
@@ -194,36 +201,38 @@ Qed.
 (*       (piu_zz_l2a_rev_poly a b c r z == 0)%Q ->                      *)
 (*       (piu_zz_l2a_resultant a b c r == 0)%Q.                         *)
 (*                                                                      *)
-(*   Route: the six born eval lemmas give the row combination           *)
+(*   Route: the six evaluation lemmas give the row combination          *)
 (*   sum_j w_j * row_j(sylvT) = (z^2*f, z*f, f, z^2*h, z*h, h) with     *)
 (*   w = (z^5,z^4,z^3,z^2,z,1), which is the zero vector under the      *)
 (*   two hypotheses; then kill the first row of sylvT by the standard   *)
 (*   alternating-determinant argument.                                  *)
 (*                                                                      *)
 (*   Sub-lemma checklist (statement shape / status):                    *)
-(*    ALT-1 adjacent row swap flips the determinant sign — born-able    *)
-(*        mechanically (specific instances close by cbn+ring; generic   *)
-(*        list version by induction on the fuel).                       *)
-(*    ALT-2 two equal rows force determinant zero — born-able after     *)
-(*        ALT-1 (bubble one copy next to the other).                    *)
+(*    ALT-1 adjacent row swap flips the determinant sign,               *)
+(*        constructible mechanically (specific instances close by       *)
+(*        cbn and ring; the generic list version by induction on the    *)
+(*        fuel).                                                        *)
+(*    ALT-2 two equal rows force determinant zero, constructible        *)
+(*        after ALT-1 (bubble one copy next to the other).              *)
 (*    ALT-3 adding a multiple of another row to row 1 preserves the     *)
-(*        determinant — born-able after ALT-1/2 (additivity in row 1    *)
-(*        plus the repeated-row vanishing).                             *)
+(*        determinant, constructible after ALT-1/2 (additivity in       *)
+(*        row 1 plus the repeated-row vanishing).                       *)
 (*    ALT-4 assembly: apply ALT-3 five times with weights z..z^5,       *)
 (*        conclude via the zero-row cofactor vanishing and the six      *)
-(*        born eval lemmas (piu_zz_l2a_eval_f1..h3).                    *)
+(*        evaluation lemmas (piu_zz_l2a_eval_f1..h3).                   *)
 (*                                                                      *)
 (*   Permanently out of Q-world scope (remark, not a debt): the         *)
 (*   converse "resultant zero implies a common root" needs the          *)
 (*   algebraic closure (fundamental theorem of algebra) and the         *)
 (*   "no root on |z|=r" reading needs complex conjugation; in this      *)
 (*   rational-carried world the honest decision form is the QneqT       *)
-(*   nonvanishing instance born above together with the contrapositive  *)
-(*   of the frozen bridge once ALT-1..4 close it.                       *)
+(*   nonvanishing instance stated above together with the               *)
+(*   contrapositive of the frozen bridge once ALT-1..4 close it.        *)
 (*                                                                      *)
-(*   Mechanical next items: (a) the quadratic-instance bridge           *)
-(*   (2x2 reversal, case split r^2 = q vs r^2 <> q with cancellation    *)
-(*   via Qmult_integral — full bridge born-able at degree 2);           *)
+(*   Candidate next steps: (a) the quadratic-instance bridge            *)
+(*   (2x2 reversal, case split r^2 = q versus r^2 <> q with             *)
+(*   cancellation via Qmult_integral; the full bridge is                *)
+(*   constructible at degree 2);                                        *)
 (*   (b) the explicit expanded polynomial face of the 6x6 resultant     *)
 (*   (canonical form by ring_simplify, one ring-verified lemma).        *)
 (* ================================================================== *)

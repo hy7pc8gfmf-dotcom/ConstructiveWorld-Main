@@ -1,33 +1,33 @@
-(* 五字段指针｜模块：Lw4cPiLicGate。使命：LW4EPiContrast π 侧供件面（lw4c_pi_lic_face
-   ＝ lic_escape_window lw0m_xL lw4c_pi_win）的窗型转写装配——把出闸条件
-   （窗距 e N 加倍精度 2*c0 严格小于点距 |xL N − q|，leibsep Q 内核外侧支前提形）
-   转写为 lic 逃逸窗见证；给出 lic 窗型 bool 分离判定器 lw4p_licdec
-   （lw5n_sep_dec/ir2_sep_dec 同构形：negb∘leiblw_Qleb）及其与出闸条件的双桥；
-   使用 NsepFindGeneric 通用搜索：预算内存在逃逸阶即机械返回逃逸阶
-   （lw4p_escape_by_find 三定理）。依赖：S01_BaseRing（And/NatLe/id_refl）、
-   S02_CauchyComplete（QltT/real_lt）、LW0LeibWindow（leiblw_Id/leiblw_Qleb/
-   leiblw_Qleb_inv/leiblw_id_eq/leiblw_id_inv）、PiEnvelope（pie_mag）、
-   LW0MLicBridge（lw0m_e/lw0m_xL）、LW4EPiContrast（lw4c_pi_win/lw4c_pi_lic_face/
-   lw4c_pi_escape）、NsepFindGeneric（nsep_find/nsep_find_hit/nsep_find_ub）、
-   LW5SepComplexity（lw5n_Qleb_false_lt 判定器读出面）、UpReqIrrationalCriterion
-   （lic_escape_window 窗型）。
-   对标行：LW4EPiContrast.v :67/:72/:99（使用目标三件）；UpReqIrrationalCriterion.v
-   :242（lic_escape_window 型）；LW0MLicBridge.v :16/:20（窗距/序列名）；
-   LW0LeibSeparation.v :53/:220/:298（出闸门/Q 内核外侧支/α 守卫形——前提形逐字
-   对齐，本件即其 lic 窗型下游转写）；NsepFindGeneric.v :45/:67（判定器应用面）；
-   LW5SepComplexity.v :301（判定器同构源形）。
-   构造性注记：语句面全 Set 层（sigT/And/QltT/leiblw_Id），箭头位 (1 <= N)%nat
-   前提为 leiblw_natwin_unbounded/lw4c_e_win_lt_pi_win 认证先例形；零承认式、
-   零经典逻辑；判定器纯可计算（negb∘leiblw_Qleb）。诚实边界：逃逸窗对任意 q 的
-   无条件非空化＝π 对每有理数的正距离分离（π 落于一切自身窗内：余项
-   |π − xL n| < 4/(2n+5) < 5/(2n+1) 逐点，故 q＝π 处无逃逸阶），该无条件面系
-   LW0LeibSeparation 内侧支（Niven 松量链 G4a-d，语句面冻结、S3-S5 续作）——
-   本件不主张该面；升无条件形的机械入口已全预制：供给
-   lw4p_pi_gate_supply（逐 q 出闸数据 (N,c0)）即得 lw4c_pi_lic_face
-   （lw4p_pi_lic_face_of_gate 单步），零独立性主张。
-   编译配方：coqc -native-compiler no -q -Q "<本件目录>" "" -Q
-   "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" ""。 *)
+(* ConstructiveWorld-Set -- pi-side lic escape window supply: guard-to-window transcription, boolean decider, budgeted search. *)
 
+(** * Lw4cPiLicGate: transcription of the pi-side escape guard into lic escape window witnesses.
+
+    Mission.  Assemble the window transcription of the pi-side supply face
+      [lw4c_pi_lic_face = lic_escape_window lw0m_xL lw4c_pi_win]: the escape guard
+      (window distance doubled by precision [2*c0], the leibsep outer-branch premise
+      shape) becomes a lic escape window witness; the boolean decider [lw4p_licdec] bridges
+      both ways to the guard, and budgeted generic search returns escape orders ([lw4p_escape_by_find]).
+
+    Dependencies.  Stdlib [QArith.QArith QArith.Qabs ZArith.ZArith], [Arith.Arith], [Bool.Bool], [Lia], [Extraction].  Requires [S01_BaseRing] (And/NatLe/id_refl),
+      [S02_CauchyComplete] (QltT/real_lt), [LW0LeibWindow] (leiblw_Id, leiblw_Qleb,
+      leiblw_id_eq, leiblw_id_inv_in), [PiEnvelope] (pie_mag), [LW0MLicBridge] (lw0m_e, lw0m_xL),
+      [LW4EPiContrast] (lw4c_pi_win, lw4c_pi_lic_face, lw4c_pi_escape), [NsepFindGeneric]
+      (nsep_find, nsep_find_hit, nsep_find_ub), [LW5SepComplexity] (lw5n_Qleb_false_lt,
+      lw5n_qltT'_qlt, lw5n_qleb_inv_eq), [UpReqIrrationalCriterion] (lic_escape_window).
+
+    References.  LW4EPiContrast.v:67/:72/:99 (the three use targets); UpReqIrrationalCriterion.v:242
+      (lic_escape_window shape); LW0MLicBridge.v:16/:20 (window distance, sequence names);
+      LW0LeibSeparation.v:53/:220/:298 (escape gate, outer branch, alpha guard shape; premise
+      shapes aligned verbatim); NsepFindGeneric.v:45/:67; LW5SepComplexity.v:301 (decider source).
+
+    Constructivity.  The statement face is entirely Set-layer (sigT, And, QltT, leiblw_Id); the
+      [(1 <= N)%nat] arrow premise follows the certified precedent of leiblw_natwin_unbounded
+      and lw4c_e_win_lt_pi_win; zero admissions, zero classical logic, purely computational
+      decider.  Honest boundary: the unconditional face (positive distance from pi to every rational)
+      is the LW0LeibSeparation inner branch, not claimed here; [lw4p_pi_gate_supply] lifts to
+      [lw4c_pi_lic_face] in one step ([lw4p_pi_lic_face_of_gate]), no independence claims.
+
+    Build.  [coqc -native-compiler no -q -Q . "" -Q "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" "" Lw4cPiLicGate.v] compiles cleanly (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith.
 From Stdlib Require Import Arith.Arith Bool.Bool Lia.
 From Stdlib Require Import Extraction.
@@ -42,8 +42,10 @@ Require Import LW5SepComplexity.
 Require Import UpReqIrrationalCriterion.
 
 (* ============================================================ *)
-(* §1 窗宽相容性：π 侧窗＝5·pie_mag n＝5/(2n+1)（LW4EPiContrast        *)
-(*    A2 分支同款 ring 一步；leibsep 出闸门与 lic 窗同宽的换算底件）   *)
+(* S1 window width compatibility: the pi-side window is 5 * pie_mag n = *)
+(*    5/(2n+1) (the same one-step ring computation as the LW4EPiContrast A2 *)
+(*    branch); the base identity tying the leibsep escape gate and the lic *)
+(*    window to one common width. *)
 (* ============================================================ *)
 
 Lemma lw4p_win_eq : forall n : nat,
@@ -53,8 +55,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 出闸条件微件：窗距加严前提 ⟹ 逃逸窗逐点不等式                     *)
-(*    （Q 层纯算术链：win N ≤ win N + 2·c0 < |xL N − q| ＝ |q − xL N|） *)
+(* S2 escape-guard micro piece: the strengthened window-distance premise gives *)
+(*    the pointwise escape-window inequality (a pure Q-arithmetic chain: *)
+(*    win N <= win N + 2*c0 < |xL N - q| = |q - xL N|). *)
 (* ============================================================ *)
 
 Lemma lw4p_win_lt_of_guard : forall (q : Q) (N : nat) (c0 : Q),
@@ -85,8 +88,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 出闸条件 ⟹ π 侧逃逸窗见证（使用目标 lw4c_pi_escape 直承面；        *)
-(*    And 形 lic 窗内块转写；门形总供给型＋单步升格定理）                *)
+(* S3 escape guard implies the pi-side escape window witness (direct use of *)
+(*    the target lw4c_pi_escape; the in-window block transcribed in And form; *)
+(*    the gate-shaped total supply type plus its one-step lifting theorem). *)
 (* ============================================================ *)
 
 Theorem lw4p_escape_of_guard : forall (q : Q) (N : nat) (c0 : Q),
@@ -111,8 +115,10 @@ Proof.
   - exact (lw4p_win_lt_of_guard q N c0 Hc0 Hg).
 Qed.
 
-(* 门形总供给型：逐 q 出闸数据 (N, c0)。此型的无条件供出的＝π 对每有理数
-   的正距离分离（内侧支续作面），本件以型位显式承载缺口（诚实边界）。 *)
+(* Gate-shaped total supply type: gate data (N, c0) for each q. The unconditional *)
+(*    supply of this type equals positive-distance separation of pi from every *)
+(*    rational (the inner-branch continuation face); this module carries the gap *)
+(*    explicitly at the type position (honest boundary). *)
 Definition lw4p_pi_gate_supply : Set :=
   forall q : Q,
     sigT (fun N : nat =>
@@ -130,7 +136,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 lic 窗型 bool 分离判定器（lw5n_sep_dec 同构形）与双桥              *)
+(* S4 the boolean separation decider for the lic window shape (the *)
+(*    lw5n_sep_dec isomorphic form) and its two bridges. *)
 (* ============================================================ *)
 
 Definition lw4p_licdec (q : Q) (n : nat) : bool :=
@@ -141,7 +148,7 @@ Lemma lw4p_licdec_true : forall (q : Q) (n : nat),
   QltT (lw4c_pi_win n) (Qabs ((q - lw0m_xL n)%Q)).
 Proof.
   intros q n H. unfold lw4p_licdec in H. apply negb_true_iff in H.
-  apply Qlt_to_QltT. exact (lw5n_Qleb_false_lt _ _ H).
+  apply Qlt_to_QltT. exact (lw5n_qltT'_qlt _ _ (lw5n_Qleb_false_lt _ _ H)).
 Qed.
 
 Lemma lw4p_licdec_of_escape : forall (q : Q) (n : nat),
@@ -152,7 +159,7 @@ Proof.
   unfold lw4p_licdec.
   destruct (leiblw_Qleb (Qabs ((q - lw0m_xL n)%Q)) (lw4c_pi_win n)) eqn:E;
     simpl.
-  - exfalso. pose proof (leiblw_Qleb_inv _ _ E) as Hle.
+  - exfalso. pose proof (lw5n_qleb_inv_eq _ _ E) as Hle.
     exact (Qlt_irrefl (lw4c_pi_win n) (Qlt_le_trans _ _ _ Hlt Hle)).
   - reflexivity.
 Qed.
@@ -167,7 +174,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §5 通用判定器应用面：预算搜索即逃逸阶机械供给                          *)
+(* S5 generic decider application face: budgeted search supplies the escape *)
+(*    order mechanically. *)
 (* ============================================================ *)
 
 Definition lw4p_escape_by_find (q : Q) (b : nat) : nat :=
@@ -200,11 +208,12 @@ Proof.
   assert (Hdec : leiblw_Id (lw4p_licdec q n0) true).
   { rewrite (lw4p_licdec_of_escape q n0 Hesc). apply leiblw_id_intro. }
   destruct (nsep_find_hit lw4p_licdec q b 1 n0 H1 H2 Hdec) as [Hh _].
-  apply leiblw_id_inv in Hh.
+  leiblw_id_inv_in Hh.
   apply lw4p_licdec_true. exact Hh.
 Qed.
 
-(* 出闸条件 ⟹ 预算搜索命中逃逸阶（出闸数据→可计算见证的全链闭合） *)
+(* Escape guard implies the budgeted search hits an escape order (the full *)
+(*    chain from gate data to a computational witness closes here). *)
 Theorem lw4p_find_escape_of_guard : forall (q : Q) (b N : nat) (c0 : Q),
   (1 <= N)%nat -> (N <= 1 + b)%nat -> QltT 0 c0 ->
   QltT (lw4c_pi_win N + 2 * c0)%Q (Qabs ((lw0m_xL N - q)%Q)) ->
@@ -217,7 +226,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §6 数值抽查（可计算面闭项；q＝0 在 1 阶即出窗：8/3 > 5/3）            *)
+(* S6 numerical spot checks (closed terms on the computational face; at *)
+(*    q = 0 the window is escaped already at order 1: 8/3 > 5/3). *)
 (* ============================================================ *)
 
 Lemma lw4p_licdec_tbl_zero : leiblw_Id (lw4p_licdec 0%Q 1) true.
@@ -229,7 +239,7 @@ Eval vm_compute in
    lw4p_escape_by_find 0%Q 3).
 
 (* ============================================================ *)
-(* §7 提取＋假设审计（红线④）                                          *)
+(* S7 extraction plus the assumptions audit (red-line item 4). *)
 (* ============================================================ *)
 
 Separate Extraction lw4p_licdec lw4p_escape_by_find lw4p_win_eq

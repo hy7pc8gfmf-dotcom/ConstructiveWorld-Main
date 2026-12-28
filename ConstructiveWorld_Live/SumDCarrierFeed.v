@@ -1,10 +1,32 @@
-(* ==========================================================================)
-   SumDCarrierFeed.v — sumd 具体有限和载体对 15 个零跨文件引用槽的逐槽代入总件
-   使命: 以 sumf := sumd_sumf S enum 逐槽给出 feed_ 系 Definition 件，语句与宿主原语句逐字同形；含 b_mult_cancel 与 sumf_pos（增补枚举非空显式前提）两特形。
-   依赖: CW_ConstructiveWorld_219、UpReqAlgebra、UpReqPPOPlain、UpSigMigrate2、UpReqDist、UpFirewallReq、UpReqAlignRestA、UpReqAttnIter、UpReqSumD、List。
-   对标: 有限求和接口的实例化代入层（无直接对应物）。
-   构造性: 纯构造性；Set 层语句（req/le/lt 均 Set 值谓词）；纯项式组装零重写层；全链可提取（Obj.magic 计数 0）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树原地重编），cpu_guard 包裹限载。
+(* ==========================================================================
+   SumDCarrierFeed.v -- concrete enumerated-sum carrier pieces for the
+   fifteen slot positions of the sum/order/cancellation interface families.
+   Mission.  Fifteen feed_ pieces over the concrete operator [sumd_sumf S enum]:
+     the four rpli_ slots (le/ext/add/linear), the three asum_ slots, the
+     cancellation piece [feed_b_mult_cancel] (a > 0 and a*x == 0 give x == 0),
+     the psum_ pair, the positivity piece [feed_sumf_pos], the ssum_ pair with
+     [feed_ralt_sum_ext], and the nonnegativity piece [feed_sum_nonneg_h];
+     every body is a direct slot discharge of the certified [sumd_*] family.
+   Dependencies.  S01_BaseRing..S15_TailFEPUp, UpReqAlgebra, UpReqPPOPlain,
+     UpSigMigrate2, UpReqDist, UpFirewallReq, UpReqAlignRestA, UpReqAttnIter,
+     UpReqSumD, Stdlib List.  Interface note: in this tree
+     RealInterfaceEnhancedSetoid is the argument-less Class of module
+     RealInterfaceEnhancedMod (S07_RealSetoidExpLog.v); req/lt/le are bound by
+     Notation to the concrete carriers real_eq/real_lt/real_le.
+   References.  The enumerated finite-sum discharge family of UpReqSumD
+     ([sumd_sum_le]/[sumd_sum_ext]/[sumd_sum_add]/[sumd_sum_linear]/
+     [sumd_sum_pos]/[sumd_list_sum_nonneg]/[sumd_list_sum_pos_cons]) and the
+     cancellation lemma [req_mult_cancel_l] of UpReqAlgebra; the baseline
+     module in ConstructiveWorld-Main carries the same slot names verbatim.
+   Constructivity.  All statements ride the Set layer (req/le/lt are
+     Set-valued); the nonemptiness premise of [feed_sumf_pos] is the Set-level
+     identity carrier [Not (Id (list S) enum nil)] (S01_BaseRing
+     [one_neq_zero] idiom), mathematically necessary since the empty carrier
+     sums to zero and [lt zero zero] is unprovable; zero Prop leakage, zero
+     extraction casts; every piece ends in Defined, and the trailing Print
+     Assumptions block covers all fifteen.
+   Build.  Rocq 9.1 direct coqc -native-compiler no -q -Q . "" (vo shadow
+     tree, same-world rebuild), cpu_guard wrapped, ulimit -s 65532.
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -34,113 +56,126 @@ From Stdlib Require Import List.
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
 
-(* ============================================================ *)
-(* Section SumDCarrierFeed：宿主节参同位（R/RIS/S/enum 与各宿主      *)
-(*   求和节同形；enum 即 sumd 具体载体）                            *)
-(* ============================================================ *)
+(* Statement-face relation fields bound to the informative concrete carriers
+   (UpAlignIdReq.v form): the Notations name exactly the carriers the global
+   Real instance RealEnhancedReal assigns to these class fields, so each
+   statement below elaborates to the concrete real_* term. *)
+Notation R := Real.
+Notation lt := real_lt.
+Notation req := real_eq.
+Notation le := real_le.
+
 Section SumDCarrierFeed.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable enum : list S.
 
-(* ---- 槽组一：UpReqPPOPlain ReqPPOPlainImprove（A#2–5） ---- *)
+(* ---- Slot group 1: the plain-PPO summation slots (le/ext/add/linear) ---- *)
 
 Definition feed_rpli_sum_le :
   forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumd_sumf S enum f) (sumd_sumf S enum g)
-  := @sumd_sum_le R RIS S enum.
+  := @sumd_sum_le S enum.
 
 Definition feed_rpli_sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumd_sumf S enum f) (sumd_sumf S enum g)
-  := @sumd_sum_ext R RIS S enum.
+  := @sumd_sum_ext S enum.
 
 Definition feed_rpli_sum_add :
   forall f g : S -> R,
     req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g))
-  := @sumd_sum_add R RIS S enum.
+  := @sumd_sum_add S enum.
 
 Definition feed_rpli_sum_linear :
   forall (a : R) (f : S -> R),
     req (sumd_sumf S enum (fun s : S => mult a (f s))) (mult a (sumd_sumf S enum f))
-  := @sumd_sum_linear R RIS S enum.
+  := @sumd_sum_linear S enum.
 
-(* ---- 槽组二：UpSigMigrate2 ReqAlignCore（A#6–9） ---- *)
+(* ---- Slot group 2: the alignment-core summation slots (ext/add/linear) ---- *)
 
 Definition feed_asum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumd_sumf S enum f) (sumd_sumf S enum g)
-  := @sumd_sum_ext R RIS S enum.
+  := @sumd_sum_ext S enum.
 
 Definition feed_asum_add :
   forall f g : S -> R,
     req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g))
-  := @sumd_sum_add R RIS S enum.
+  := @sumd_sum_add S enum.
 
 Definition feed_asum_linear :
   forall (a : R) (f : S -> R),
     req (sumd_sumf S enum (fun s : S => mult a (f s))) (mult a (sumd_sumf S enum f))
-  := @sumd_sum_linear R RIS S enum.
+  := @sumd_sum_linear S enum.
 
-(* A#9：宿主槽 a>0 ∧ a·x==0 ⟹ x==0；实例化消解 = req_mult_cancel_l（UpReqAlgebra
-   :422，b:=x / c:=zero 实例）+ mult_zero 归一步（req_sym 运输）。 *)
+(* Cancellation slot: a > 0 and a*x == 0 give x == 0.  Body: left
+   cancellation [req_mult_cancel_l] at b := x, c := zero (UpReqAlgebra),
+   with [mult_zero] folded through [req_trans]/[req_sym]. *)
 Definition feed_b_mult_cancel :
   forall (a x : R), lt zero a -> req (mult a x) zero -> req x zero
   := fun (a x : R) (Ha : lt zero a) (Hax : req (mult a x) zero) =>
-       @req_mult_cancel_l R RIS a x zero Ha
+       req_mult_cancel_l a x zero Ha
          (req_trans (mult a x) zero (mult a zero) Hax
             (req_sym (mult a zero) zero (mult_zero a))).
 
-(* ---- 槽组三：UpReqDist ReqProbDist + ReqSoftmaxDual（A#10–12） ---- *)
+(* ---- Slot group 3: the probability/softmax-dual summation slots ---- *)
 
 Definition feed_psum_linear :
   forall (a : R) (f : S -> R),
     req (sumd_sumf S enum (fun s : S => mult a (f s))) (mult a (sumd_sumf S enum f))
-  := @sumd_sum_linear R RIS S enum.
+  := @sumd_sum_linear S enum.
 
 Definition feed_psum_add :
   forall f g : S -> R,
     req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g))
-  := @sumd_sum_add R RIS S enum.
+  := @sumd_sum_add S enum.
 
-(* A#12：宿主语句无前提位（UpReqDist:3438），代入形含风险位
-   增补 enum 非空显式前提 Not (enum = nil)（sumd_sum_pos 槽形同位直接代入；
-   空载体支和 = zero，lt zero zero 构造性不可证，故该前提为数学必需
-   非装饰）。 *)
+(* Positivity slot.  The host statement carries no premise; the feed face
+   adds the explicit nonemptiness premise [Not (Id (list S) enum nil)] (the
+   S01_BaseRing [one_neq_zero] idiom): the empty carrier sums to zero and
+   [lt zero zero] is constructively unprovable, so the premise is
+   mathematically necessary, not decorative.  The body discharges
+   [sumd_sum_pos] at the same slot shape, reading the Set-level identity
+   carrier through the standard equality-to-Id cast. *)
 Definition feed_sumf_pos :
   forall f : S -> R,
-    Not (enum = nil) -> (forall s : S, lt zero (f s)) -> lt zero (sumd_sumf S enum f)
-  := @sumd_sum_pos R RIS S enum.
+    Not (@Id (list S) enum nil) -> (forall s : S, lt zero (f s)) -> lt zero (sumd_sumf S enum f)
+  := fun (f : S -> R) (Hne : Not (@Id (list S) enum nil)) (Hpos : forall s : S, lt zero (f s)) =>
+       @sumd_sum_pos S enum f
+         (fun Hz : enum = nil =>
+            Hne (match Hz in (_ = e) return @Id (list S) enum e with eq_refl => id_refl end))
+         Hpos.
 
-(* ---- 槽组四：UpFirewallReq（A#13–14） + UpReqAlignRestA（A#15） ---- *)
+(* ---- Slot group 4: the firewall and alignment-rest summation slots ---- *)
 
 Definition feed_ssum_add :
   forall f g : S -> R,
     req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g))
-  := @sumd_sum_add R RIS S enum.
+  := @sumd_sum_add S enum.
 
 Definition feed_ssum_le :
   forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumd_sumf S enum f) (sumd_sumf S enum g)
-  := @sumd_sum_le R RIS S enum.
+  := @sumd_sum_le S enum.
 
 Definition feed_ralt_sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumd_sumf S enum f) (sumd_sumf S enum g)
-  := @sumd_sum_ext R RIS S enum.
+  := @sumd_sum_ext S enum.
 
-(* ---- 槽组五：UpReqAttnIter（A#16） ---- *)
+(* ---- Slot group 5: the attention-iteration nonnegativity slot ---- *)
 
-(* 宿主语句逐字同形改喂零偏差：sumd_list_sum_nonneg @ l:=enum 一步特化；
-   nil 支由 le_refl zero 闭合，非空前提数学不必需（头注声明槽 15）。 *)
+(* Nonnegativity slot: one-step specialization of [sumd_list_sum_nonneg] at
+   l := enum; the nil branch closes by [le_refl zero], so no nonemptiness
+   premise is needed here. *)
 Definition feed_sum_nonneg_h :
   forall f : S -> R, (forall s : S, le zero (f s)) -> le zero (sumd_sumf S enum f)
   := fun (f : S -> R) (Hnn : forall s : S, le zero (f s)) =>
-       @sumd_list_sum_nonneg R RIS S f enum Hnn.
+       @sumd_list_sum_nonneg S f enum Hnn.
 
 End SumDCarrierFeed.
 
-(* ---- G4 自检留痕：15 槽逐条假设闭包打印（应全 Closed） ---- *)
+(* Assumption audits: every statement of this file is closed under the global context. *)
 
 Print Assumptions feed_rpli_sum_le.
 Print Assumptions feed_rpli_sum_ext.

@@ -1,38 +1,66 @@
 (* ===================================================================== *)
-(* ConstructiveWorld-Main - calibwin small-step chain: host anchors at the window point n = 18 *)
-(** * planb4_calib_chain_host_n18: statement twins of the landed calibwin group-(c) anchors at 18, closed from the chain tail instead of a full-chain bite: each anchor is the exact landed statement face Z.eqb (Qnum (planb4_abqX 18)) (planb3_g1_X 18) = true; the proof rewrites with the chain-tail literal certificate pb4cwin_abqXeq_n18 imported from the build file and closes with one small integer comparison, so no anchor here re-triggers the Laurent chain or the fold.
+(* Module   : planb4_calib_chain_host_n18                                *)
+(* Mission. The two integer-part calibration anchors at n = 18: each     *)
+(*   anchor certifies, on the Set-level zzId equality carrier, that      *)
+(*   Z.eqb (Qnum (planb4_abqA 18)) (planb3_g1_A 18) (and the s-channel   *)
+(*   twin on planb4_abqB / planb3_g1_B) evaluates to true.  Both close   *)
+(*   from the chain-tail certificates pb4cwin_abqAeq_n18 /               *)
+(*   pb4cwin_abqBeq_n18, which pin planb4_abqA 18 / planb4_abqB 18 to    *)
+(*   frozen integer literals, plus one concrete integer comparison; no   *)
+(*   anchor re-triggers the Laurent pole chain or the window fold.       *)
+(* Dependencies. zzm1_gauss (zzId, zzId_from_eq); planb4_g1_ab_def       *)
+(*   (planb4_abqA, planb4_abqB); planb3_g1_calib (planb3_g1_A,           *)
+(*   planb3_g1_B); planb4_calib_chain_build_n18 (pb4cwin_abqAeq_n18,     *)
+(*   pb4cwin_abqBeq_n18); Stdlib QArith/ZArith.                          *)
+(* References. planb4_g1_ab_def (the anchor block carrying abqA/abqB     *)
+(*   integer-part pins); planb4_calib_chain_build_n18 (the chain-tail    *)
+(*   literal certificates); planb4_calib_chain_glue_qred (the zzId       *)
+(*   carrier conventions, Leibniz projection assembled at use sites).    *)
+(* Constructivity. Statement faces are Set-borne on the zzId carrier:    *)
+(*   zero Prop statements, zero embedded Prop components.  Each proof is *)
+(*   one carrier-borne rewrite (the Leibniz projection of the imported   *)
+(*   certificate, assembled by matching the carrier) plus one concrete-  *)
+(*   integer vm_compute pin.  Both anchors end in Defined; no axioms, no *)
+(*   admits, no Qed.                                                     *)
+(* Build. rocq c -native-compiler no -q -Q <module tree root> ""         *)
+(*   planb4_calib_chain_host_n18.v (Rocq 9.3; products stay beside this  *)
+(*   file; the module tree is read-only).                                *)
+(* ===================================================================== *)
 
-    Mission.  statement twins of the landed calibwin group-(c) anchors at 18, closed from the chain tail instead of a full-chain bite: each anchor is the exact landed statement face Z.eqb (Qnum (planb4_abqX 18)) (planb3_g1_X 18) = true; the proof rewrites with the chain-tail literal certificate pb4cwin_abqXeq_n18 imported from the build file and closes with one small integer comparison, so no anchor here re-triggers the Laurent chain or the fold.
-
-    Dependencies.  planb4_g1_ab_def (planb4_abqA, planb4_abqB); planb3_g1_calib (frozen tables); planb4_calib_chain_build_n18 (pb4cwin_abqAeq_n18, pb4cwin_abqBeq_n18); planb4_calib_chain_glue_qred (pb4cwin_zzId_eq); stdlib ZArith.
-
-    References.  planb4_g1_calibwin_b1.v / planb4_g1_calibwin_b2.v (the landed anchor face this file twins); planb4_g1_ab_def.v:157-181 (the group-(c) anchor block).
-
-    Constructivity.  Each proof is one rewrite from an imported certificate plus one small bite; no axioms, no admits; both anchors carry Print Assumptions.
-
-    Build.  coqc -native-compiler no -time -q -Q <this sandbox> "" -Q <tree ConstructiveWorld_Live> "" planb4_calib_chain_host_n18.v (Rocq 9.3.0; cpu_guard_v3 wrapped; products stay in this sandbox, the module tree is read-only). *)
-
-From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith List.
+From Stdlib Require Import QArith.QArith ZArith.ZArith.
 Require Import zzm1_gauss.
 Require Import planb4_g1_ab_def.
 Require Import planb3_g1_calib.
-Require Import planb4_calib_chain_glue_qred.
 Require Import planb4_calib_chain_build_n18.
 
-(* A-channel anchor: the assembled value lands on the frozen table row. *)
-Example pb4cwin_ab_Acal_n18 :
-  Z.eqb (Qnum (planb4_abqA 18)) (planb3_g1_A 18) = true.
+(* A-channel anchor: the integer part of planb4_abqA at n = 18 equals the
+   frozen calibration table entry planb3_g1_A 18. *)
+Theorem pb4cwin_ab_Acal_n18 :
+  zzId (Z.eqb (Qnum (planb4_abqA 18)) (planb3_g1_A 18)) true.
 Proof.
-  rewrite (pb4cwin_zzId_eq pb4cwin_abqAeq_n18).
+  apply zzId_from_eq.
+  pose proof (match pb4cwin_abqAeq_n18 in zzId _ y'
+                return planb4_abqA 18 = y' with
+              | zzIdR => eq_refl end) as HA.
+  rewrite HA.
   vm_compute. reflexivity.
-Qed.
-Print Assumptions pb4cwin_ab_Acal_n18.
+Defined.
 
 (* B-channel anchor: the s-channel twin. *)
-Example pb4cwin_ab_Bcal_n18 :
-  Z.eqb (Qnum (planb4_abqB 18)) (planb3_g1_B 18) = true.
+Theorem pb4cwin_ab_Bcal_n18 :
+  zzId (Z.eqb (Qnum (planb4_abqB 18)) (planb3_g1_B 18)) true.
 Proof.
-  rewrite (pb4cwin_zzId_eq pb4cwin_abqBeq_n18).
+  apply zzId_from_eq.
+  pose proof (match pb4cwin_abqBeq_n18 in zzId _ y'
+                return planb4_abqB 18 = y' with
+              | zzIdR => eq_refl end) as HB.
+  rewrite HB.
   vm_compute. reflexivity.
-Qed.
+Defined.
+
+(* ============================================================= *)
+(* Assumption audit                                              *)
+(* ============================================================= *)
+
+Print Assumptions pb4cwin_ab_Acal_n18.
 Print Assumptions pb4cwin_ab_Bcal_n18.

@@ -1,53 +1,45 @@
-(* ============================================================ *)
-(* abl_Pr_bertrand.v —— 素数域第 6 件：Bertrand 假设的构造性见证件   *)
-(* 模块名：abl_Pr_bertrand                                        *)
-(* 数学使命：Bertrand 假设（n<p≤2n）的构造性 witness 形三组——      *)
-(*   ①升扫搜索机：pbr_scan n k 在 (n,n+k] 内升扫取首个素数         *)
-(*   （bool 判定器逐点检验），pbr_search n 专扫 (n,2n]；双向一般形  *)
-(*   spec：pbr_scan_some（找到即真见证，无条件）与 pbr_scan_hit    *)
-(*   （窗内确有素则必找到，完备性）；条件形主语句                  *)
-(*   pbr_bertrand_cond：存在前提 下搜索出口即 sigT 见证。          *)
-(*   ②段表存在引擎：[2,512] 的逐点 Bertrand 见证以（起点,素数,段长）*)
-(*   97 段字面段表 pbr_runs 给出；布尔检查器 pbr_runs_ok 逐段核验   *)
-(*   素性、段内逐点 n<p≤2n 与段起点连续衔接（nil 端 ltb 守全长），   *)
-(*   pbr_runs_good 单点 vm_compute 核验；由此得表域主语句           *)
-(*   pbr_bertrand_table（2≤n≤512 的 sigT 见证，见证项为可计算       *)
-(*   函数 pbr_pick）与 pbr_search_cert（搜索出口即认证见证）。      *)
-(*   ③单调提升与延拓：pbr_lift（n 处见证提升为 (n,p) 内一切 m 处    *)
-(*   见证）推出 pbr_bertrand_ext 把无条件覆盖延至 [2,520]；         *)
-(*   pbr_bertrand_infinite：对每个 n 构造性给出 m≥n 使 (m,2m] 含素  *)
-(*   （取 n 上方素数 p 与 m=p-1，Bertrand 良点集无界）。            *)
-(* 设计依据：全强度 Bertrand 登记走 Erdős 二项式系数路线，           *)
-(*   属独立后件；                                                    *)
-(*   本件交付其表档弱版：一般形为条件形，具体形覆盖 [2,520]。        *)
-(* 依赖清单：件 1（abl_Pr_core_01：pr_prime／pr_prime_bool）＋      *)
-(*   件 2（abl_Pr_enum_02：pen_prime_unbounded）＋纯 Stdlib         *)
-(*   （Arith.Arith／List／Bool／Lia）。五件前置已拷入本池链编；      *)
-(*   Hanson 系（件 4/5 所需）由统一缓存根供，本件不使用。           *)
-(* 构造性注记：主语句五条全为 sigT（Type 面）见证形——见证明项为     *)
-(*   可计算函数（pbr_pick／pbr_opt_witness），严于 Prop 面 sig 承载； *)
-(*   pr_prime 谓词仅作推理脚手架（件 1 先例）；否定形自持 P -> False，*)
-(*   全件零 not／~／<> 记号（含证明内部）；零公理零承认零经典逻辑；  *)
-(*   计算件 pbr_scan／pbr_pick／pbr_opt_witness／pbr_run_ok／       *)
-(*   pbr_runs_ok／pbr_runs_len 皆一阶 nat/bool/list Fixpoint 可提取； *)
-(*   数值核验口径：段表把 511 点压缩为 97 段，素性逐素仅验一次        *)
-(*   （值域 ≤521），单点 vm_compute 一次通过；另附 ≤12 小实例与       *)
-(*   纯表行走检验（pbr_pick_512_val 等零素性开销）。                 *)
-(* 编译配方：                                                      *)
-(*   source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/  *)
-(*   env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 && cd <池> &&  *)
-(*   nice -19 rocq c -native-compiler no -Q                          *)
-(*   /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 "" *)
-(*   -Q . "" abl_Pr_bertrand.v                                      *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- constructive witness forms for Bertrand's postulate in the prime-domain family. *)
+
+(** * abl_Pr_bertrand: constructive witness forms for Bertrand's postulate.
+
+    Mission.  Three constructive witness families for Bertrand's postulate
+      (n < p <= 2n): an ascending scan machine ([pbr_scan], [pbr_search])
+      with unconditional spec lemmas [pbr_scan_some] and [pbr_scan_hit] and
+      the conditional main statement [pbr_bertrand_cond]; a segment-table
+      engine over [2,512] ([pbr_runs], [pbr_runs_ok], [pbr_runs_good]) giving
+      the table-domain main statements [pbr_bertrand_table] and
+      [pbr_search_cert]; and monotone lifting with extension to [2,520]
+      ([pbr_lift], [pbr_bertrand_ext]) plus unbounded good points
+      ([pbr_bertrand_infinite]).
+
+    Dependencies.  Stdlib [Arith.Arith], [List], [Bool], [Lia].
+      Requires [abl_Pr_core_01], [abl_Pr_enum_02], [S01_BaseRing] of this development.
+
+    References.  This development, abl_Pr_bertrand.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  The witness statements and their fields are carried
+      by [Set] (decidable boolean carriers, [NatLe]/[And]/[Id] Set-face
+      equations and [sigT] witness carriers); auxiliary definitional and
+      smoke lemmas keep the Prop equation face; statements extract with
+      [Obj.magic] = 0 and no name erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_Pr_bertrand.v] compiles
+      cleanly (exit 0); the artifact starts with [436f7121 000160bc]. *)
 
 From Stdlib Require Import Arith.Arith List Bool Lia.
 Require Import abl_Pr_core_01.
 Require Import abl_Pr_enum_02.
+Require Import S01_BaseRing (Id, id_refl, And, NatLe, NatLe_lift, NatLe_drop).
 
-(* ---- §0 表域常量与段表数据 ----
-   段（n0,p,len）义：对每个 i<len，n=n0+i 的 Bertrand 见证同为 p。
-   表覆盖 [2,512] 共 511 点、97 段；相邻段起点相差段长，首段起点为 2。 *)
+(* ---- Section 0. Table-domain constants and segment-table data ----
+   A segment (n0, p, len) records that for every i < len the Bertrand
+   witness of n = n0 + i is the same prime p.
+   The table covers the 511 points of [2,512] in 97 segments; consecutive
+   segment starts differ by the segment length, and the first segment
+   starts at 2. *)
 
 Definition pbr_N : nat := 512.
 
@@ -70,7 +62,7 @@ Definition pbr_runs : list (nat * nat * nat) :=
   (467,479,12) :: (479,487,8) :: (487,491,4) :: (491,499,8) :: (499,503,4) :: (503,509,6) ::
   (509,521,4) :: nil.
 
-(* ---- §1 升扫搜索机（option 出口；0 不作返回值，燃料即窗宽） ---- *)
+(* ---- Section 1. Ascending scan machine (option exit; 0 is never returned, the fuel is the window width) ---- *)
 
 Fixpoint pbr_scan (n k : nat) : option nat :=
   match k with
@@ -91,21 +83,26 @@ Lemma pbr_scan_S : forall n k : nat,
   (if pr_prime_bool (S n) then Some (S n) else pbr_scan (S n) k).
 Proof. reflexivity. Qed.
 
-(* 健全性：搜索返回值必为窗内素数（无条件，一般形） *)
+(* Soundness: any value the search returns is a prime inside the window (unconditional, general form). *)
 Lemma pbr_scan_some : forall k n p : nat,
-  pbr_scan n k = Some p -> n < p /\ p <= n + k /\ pr_prime p.
+  pbr_scan n k = Some p ->
+  And (NatLe (S n) p) (And (NatLe p (n + k)) (pr_prime p)).
 Proof.
   intros k. induction k as [|k IH]; intros n p H.
   - discriminate.
   - rewrite pbr_scan_S in H. destruct (pr_prime_bool (S n)) eqn:Eb.
     + injection H as Hp. subst p.
-      split; [lia | split; [lia | apply pr_prime_bool_true; exact Eb]].
+      split; [apply NatLe_lift; lia |].
+      split; [apply NatLe_lift; lia | apply pr_prime_bool_true; exact Eb].
     + apply IH in H. destruct H as [H1 [H2 H3]].
-      split; [lia | split; [lia | exact H3]].
+      pose proof (NatLe_drop _ _ H1). pose proof (NatLe_drop _ _ H2).
+      split; [apply NatLe_lift; lia |].
+      split; [apply NatLe_lift; lia | exact H3].
 Qed.
 
-(* 完备性：窗内确有素则搜索必命中（无条件，一般形；终止性由燃料即
-   窗宽自然给出，命中论证不需额外引理） *)
+(* Completeness: if the window contains a prime then the search hits it
+   (unconditional, general form).  Termination is immediate from the fuel
+   being the window width; the hit argument needs no extra lemma. *)
 Lemma pbr_scan_hit : forall k n q : nat,
   n < q -> q <= n + k -> pr_prime q ->
   exists p : nat, pbr_scan n k = Some p.
@@ -118,18 +115,22 @@ Proof.
       { destruct (Nat.eq_dec q (S n)) as [Heq|Hne].
         - exfalso.
           assert (Hb1 : pr_prime_bool (S n) = true).
-          { rewrite <- Heq. apply pr_prime_bool_false. exact Hq. }
+          { rewrite <- Heq.
+            exact (match pr_prime_bool_false q Hq in Id _ z
+                   return pr_prime_bool q = z with id_refl => eq_refl end). }
           rewrite Hb1 in Eb. discriminate.
         - lia. }
       apply (IH (S n) q); [exact Hq2 | lia | exact Hq].
 Qed.
 
 Lemma pbr_search_some : forall n p : nat,
-  pbr_search n = Some p -> n < p /\ p <= 2 * n /\ pr_prime p.
+  pbr_search n = Some p ->
+  And (NatLe (S n) p) (And (NatLe p (2 * n)) (pr_prime p)).
 Proof.
   intros n p H. unfold pbr_search in H.
   apply (pbr_scan_some n n p) in H. destruct H as [H1 [H2 H3]].
-  split; [exact H1 | split; [lia | exact H3]].
+  pose proof (NatLe_drop _ _ H2).
+  split; [exact H1 | split; [apply NatLe_lift; lia | exact H3]].
 Qed.
 
 Lemma pbr_search_hit : forall n q : nat,
@@ -140,7 +141,7 @@ Proof.
   apply (pbr_scan_hit n n q); [exact Hnq | lia | exact Hq].
 Qed.
 
-(* 搜索出口的可计算见证读出（None 分支由前提排除） *)
+(* Computable witness readout of the search exit (the None branch is excluded by the premise). *)
 Lemma pbr_opt_witness_eq : forall n : nat,
   (pbr_search n = None -> False) ->
   pbr_search n = Some (pbr_opt_witness n).
@@ -151,7 +152,7 @@ Proof.
   - intros H0. exfalso. apply H0. reflexivity.
 Qed.
 
-(* ---- §2 段表检查器与核验引理 ---- *)
+(* ---- Section 2. Segment-table checkers and verification lemmas ---- *)
 
 Fixpoint pbr_run_ok (k p len : nat) : bool :=
   match len with
@@ -201,7 +202,7 @@ Lemma pbr_pick_cons : forall n n0 p len l,
   (if Nat.ltb n (n0 + len) then p else pbr_pick n l).
 Proof. reflexivity. Qed.
 
-(* 段内逐点窗口：len 段上 k+i 处皆 k+i<p≤2(k+i) *)
+(* Pointwise window inside a segment: on a segment of length len every point k+i satisfies k+i < p <= 2 * (k+i). *)
 Lemma pbr_run_ok_spec : forall len k p : nat,
   pbr_run_ok k p len = true ->
   forall i : nat, i < len -> k + i < p /\ p <= 2 * (k + i).
@@ -219,11 +220,14 @@ Proof.
       split; lia.
 Qed.
 
-(* 主核验引理：检查器通过则取值函数 pbr_pick 在表域逐点给出
-   「严格落窗、素、窗上界」三重见证（覆盖与取值一体归纳） *)
+(* Main verification lemma: once the checker passes, the pick function
+   pbr_pick gives, pointwise on the table domain, the three-fold witness
+   strictly inside the window, prime, and within the window upper bound
+   (coverage and picking are carried by one induction). *)
 Lemma pbr_runs_ok_pick : forall (l : list (nat * nat * nat)) (k n : nat),
   pbr_runs_ok k l = true -> k <= n -> n < k + pbr_runs_len l ->
-  n < pbr_pick n l /\ pr_prime (pbr_pick n l) /\ pbr_pick n l <= 2 * n.
+  And (NatLe (S n) (pbr_pick n l))
+      (And (pr_prime (pbr_pick n l)) (NatLe (pbr_pick n l) (2 * n))).
 Proof.
   intros l. induction l as [| [[n0 p] len] l IH]; intros k n Hok Hkn Hlt.
   - exfalso. simpl in Hlt. lia.
@@ -242,13 +246,14 @@ Proof.
       destruct (pbr_run_ok_spec len k p Hrun (n - k) Hi) as [Ha Hb].
       assert (Hk : k + (n - k) = n) by lia.
       rewrite Hk in Ha, Hb.
-      split; [exact Ha | split; [exact Hpp | exact Hb]].
+      split; [apply NatLe_lift; exact Ha |].
+      split; [exact Hpp | apply NatLe_lift; exact Hb].
     + change (if false then p else pbr_pick n l) with (pbr_pick n l).
       apply Nat.ltb_ge in Hdec.
       apply (IH (k + len) n); [exact Hrest | lia | lia].
 Qed.
 
-(* ---- §3 段表核验点（vm_compute 机械核验） ---- *)
+(* ---- Section 3. Segment-table verification points (mechanical vm_compute checks) ---- *)
 
 Lemma pbr_runs_len_val : pbr_runs_len pbr_runs = 511.
 Proof. vm_compute. reflexivity. Qed.
@@ -259,10 +264,10 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma pbr_pick_512_val : pbr_pick 512 pbr_runs = 521.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §4 表域主语句（sigT 见证形；见证项为可计算函数） ---- *)
+(* ---- Section 4. Table-domain main statements (sigT witness form; the witness term is a computable function) ---- *)
 
 Theorem pbr_bertrand_table : forall n : nat, 2 <= n -> n <= pbr_N ->
-  { p : nat & n < p /\ pr_prime p /\ p <= 2 * n }.
+  { p : nat & And (NatLe (S n) p) (And (pr_prime p) (NatLe p (2 * n))) }.
 Proof.
   intros n H2 Hn. unfold pbr_N in Hn.
   assert (Hlt : n < 2 + pbr_runs_len pbr_runs) by (rewrite pbr_runs_len_val; lia).
@@ -271,92 +276,119 @@ Proof.
 Defined.
 
 Theorem pbr_search_cert : forall n : nat, 2 <= n -> n <= pbr_N ->
-  { p : nat & n < p /\ pr_prime p /\ p <= 2 * n /\ pbr_search n = Some p }.
+  { p : nat & And (NatLe (S n) p)
+                  (And (pr_prime p)
+                       (And (NatLe p (2 * n)) (Id (pbr_search n) (Some p)))) }.
 Proof.
   intros n H2 Hn. unfold pbr_N in Hn.
-  assert (Htab : n < pbr_pick n pbr_runs /\ pr_prime (pbr_pick n pbr_runs) /\
-                 pbr_pick n pbr_runs <= 2 * n).
+  assert (Htab : And (NatLe (S n) (pbr_pick n pbr_runs))
+                     (And (pr_prime (pbr_pick n pbr_runs))
+                          (NatLe (pbr_pick n pbr_runs) (2 * n)))).
   { assert (Hlt : n < 2 + pbr_runs_len pbr_runs) by (rewrite pbr_runs_len_val; lia).
     exact (pbr_runs_ok_pick pbr_runs 2 n pbr_runs_good H2 Hlt). }
   destruct Htab as [Ht1 [Ht2 Ht3]].
+  pose proof (NatLe_drop _ _ Ht1) as Ht1p.
+  pose proof (NatLe_drop _ _ Ht3) as Ht3p.
   assert (Hhit : exists p0 : nat, pbr_search n = Some p0).
-  { exact (pbr_search_hit n (pbr_pick n pbr_runs) Ht1 Ht3 Ht2). }
+  { exact (pbr_search_hit n (pbr_pick n pbr_runs) Ht1p Ht3p Ht2). }
   assert (Hne : pbr_search n = None -> False).
   { intros Hnone. destruct Hhit as [p0 Hp0]. rewrite Hnone in Hp0. discriminate. }
   assert (Heq : pbr_search n = Some (pbr_opt_witness n)) by (apply pbr_opt_witness_eq; exact Hne).
+  assert (Hid : Id (pbr_search n) (Some (pbr_opt_witness n)))
+    by (rewrite Heq; apply id_refl).
   unfold pbr_search in Heq.
   destruct (pbr_scan_some n n (pbr_opt_witness n) Heq) as [Hs1 [Hs2 Hs3]].
+  pose proof (NatLe_drop _ _ Hs2).
   exists (pbr_opt_witness n).
-  split; [exact Hs1 | split; [exact Hs3 | split; [lia | exact Heq]]].
+  split; [exact Hs1 |].
+  split; [exact Hs3 |].
+  split; [apply NatLe_lift; lia | exact Hid].
 Defined.
 
-(* ---- §5 单调提升、表域延拓与良点无界 ---- *)
+(* ---- Section 5. Monotone lifting, table-domain extension, and unbounded good points ---- *)
 
-(* 区间单调提升：n 处见证 p 提升至 (n,p) 内一切 m 处
-   （m>n 得 2m>2n≥p，m<p 由前提） *)
+(* Interval-wise monotone lifting: a witness p at n lifts to every m with
+   n < m < p (m > n gives 2 * m > 2 * n >= p, and m < p is a premise). *)
 Lemma pbr_lift : forall n m q : nat,
   n < m -> m < q -> q <= 2 * n -> pr_prime q ->
-  m < q /\ q <= 2 * m /\ pr_prime q.
+  And (NatLe (S m) q) (And (NatLe q (2 * m)) (pr_prime q)).
 Proof.
   intros n m q Hnm Hmq Hqn Hq.
-  split; [exact Hmq | split; [lia | exact Hq]].
+  split; [apply NatLe_lift; exact Hmq |].
+  split; [apply NatLe_lift; lia | exact Hq].
 Qed.
 
-(* 表域延拓：末段见证 521 覆盖 (512,521)，无条件覆盖延至 [2,520] *)
+(* Table-domain extension: the last segment's witness 521 covers (512,521), extending the unconditional coverage to [2,520]. *)
 Theorem pbr_bertrand_ext : forall n : nat, 2 <= n -> n <= 520 ->
-  { p : nat & n < p /\ pr_prime p /\ p <= 2 * n }.
+  { p : nat & And (NatLe (S n) p) (And (pr_prime p) (NatLe p (2 * n))) }.
 Proof.
   intros n H2 Hn.
   destruct (le_gt_dec n pbr_N) as [Hle | Hgt].
   - exact (pbr_bertrand_table n H2 Hle).
-  - assert (Hcov : 512 < pbr_pick 512 pbr_runs /\ pr_prime (pbr_pick 512 pbr_runs) /\
-                   pbr_pick 512 pbr_runs <= 2 * 512).
+  - assert (Hcov : And (NatLe (S 512) (pbr_pick 512 pbr_runs))
+                       (And (pr_prime (pbr_pick 512 pbr_runs))
+                            (NatLe (pbr_pick 512 pbr_runs) (2 * 512)))).
     { apply (pbr_runs_ok_pick pbr_runs 2 512 pbr_runs_good).
       - lia.
       - rewrite pbr_runs_len_val. lia. }
     rewrite pbr_pick_512_val in Hcov.
     destruct Hcov as [Ha [Hb Hc]].
+    pose proof (NatLe_drop _ _ Hc) as Hcp.
     assert (Hn521 : n < 521) by lia.
-    destruct (pbr_lift 512 n 521 Hgt Hn521 Hc Hb) as [H1 [H2' H3]].
+    destruct (pbr_lift 512 n 521 Hgt Hn521 Hcp Hb) as [H1 [H2' H3]].
     exists 521. split; [exact H1 | split; [exact H3 | exact H2']].
 Defined.
 
-(* 良点无界：对每个 n 存在 m≥n 使 (m,2m] 含素——取 n 上方素数 p，
-   m=p-1 即良点（m<p 且 p≤2m ⟺ p≥2）；Bertrand 良点集因此无界 *)
+(* Unbounded good points: for every n some m >= n carries a prime in (m, 2m];
+   take a prime p above n, then m = p - 1 is a good point (m < p and
+   p <= 2 * m amount to p >= 2), so the Bertrand good points are unbounded. *)
 Theorem pbr_bertrand_infinite : forall n : nat,
-  { m : nat & (n <= m) * { p : nat & m < p /\ pr_prime p /\ p <= 2 * m } }.
+  { m : nat & (NatLe n m) *
+              { p : nat & And (pr_prime p) (And (NatLe (S m) p) (NatLe p (2 * m))) } }.
 Proof.
   intros n.
-  assert (Hpp : pr_prime (proj1_sig (pen_prime_unbounded n)) /\
-                n < proj1_sig (pen_prime_unbounded n)).
-  { destruct (pen_prime_unbounded n) as [q Hq]. exact Hq. }
-  destruct Hpp as [Hpr Hn0]. destruct Hpr as [Hp02 Hpd].
-  exists (proj1_sig (pen_prime_unbounded n) - 1). split; [lia | ].
-  exists (proj1_sig (pen_prime_unbounded n)). split; [lia | ].
-  split; [exact (conj Hp02 Hpd) | lia].
+  pose proof (pen_prime_unbounded n) as Hpu.
+  destruct Hpu as [q Hq].
+  pose proof (fst Hq) as Hpr.
+  pose proof (NatLe_drop _ _ (snd Hq)) as Hn0.
+  pose proof (NatLe_drop _ _ (fst Hpr)) as Hq2.
+  exists (q - 1). split; [apply NatLe_lift; lia | ].
+  exists q.
+  split; [exact Hpr |].
+  pose proof (NatLe_drop _ _ (fst Hpr)).
+  split; apply NatLe_lift; lia.
 Defined.
 
-(* ---- §6 条件形一般主语句（全强度 Bertrand 的条件化） ---- *)
+(* ---- Section 6. Conditional general main statement (the conditionalized full-strength Bertrand postulate) ---- *)
 
 Theorem pbr_bertrand_cond : forall n : nat,
-  (exists q : nat, pr_prime q /\ n < q /\ q <= 2 * n) ->
-  { p : nat & n < p /\ pr_prime p /\ p <= 2 * n /\ pbr_search n = Some p }.
+  { q : nat & And (pr_prime q) (And (NatLe (S n) q) (NatLe q (2 * n))) } ->
+  { p : nat & And (NatLe (S n) p)
+                  (And (pr_prime p)
+                       (And (NatLe p (2 * n)) (Id (pbr_search n) (Some p)))) }.
 Proof.
   intros n Hget.
   assert (Hne : pbr_search n = None -> False).
   { intros Hnone.
     assert (Hhit : exists p0 : nat, pbr_search n = Some p0).
     { destruct Hget as [q [Hq [Hnq Hqn]]].
-      exact (pbr_search_hit n q Hnq Hqn Hq). }
+      pose proof (NatLe_drop _ _ Hnq) as Hnqp.
+      pose proof (NatLe_drop _ _ Hqn) as Hqnp.
+      exact (pbr_search_hit n q Hnqp Hqnp Hq). }
     destruct Hhit as [p0 Hp0]. rewrite Hnone in Hp0. discriminate. }
   assert (Heq : pbr_search n = Some (pbr_opt_witness n)) by (apply pbr_opt_witness_eq; exact Hne).
+  assert (Hid : Id (pbr_search n) (Some (pbr_opt_witness n)))
+    by (rewrite Heq; apply id_refl).
   unfold pbr_search in Heq.
   destruct (pbr_scan_some n n (pbr_opt_witness n) Heq) as [Hs1 [Hs2 Hs3]].
+  pose proof (NatLe_drop _ _ Hs2).
   exists (pbr_opt_witness n).
-  split; [exact Hs1 | split; [exact Hs3 | split; [lia | exact Heq]]].
+  split; [exact Hs1 |].
+  split; [exact Hs3 |].
+  split; [apply NatLe_lift; lia | exact Hid].
 Defined.
 
-(* ---- §7 数值核验（小实例 vm_compute；≤12 与纯表行走） ---- *)
+(* ---- Section 7. Numerical checks (small instances by vm_compute; n <= 12 and pure table walks) ---- *)
 
 Lemma pbr_search_10 : pbr_search 10 = Some 11.
 Proof. vm_compute. reflexivity. Qed.
@@ -370,7 +402,7 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma pbr_pick_100 : pbr_pick 100 pbr_runs = 101.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §8 公理检查（Print Assumptions 取证面） ---- *)
+(* ---- Section 8. Assumption audit ([Print Assumptions] reports [Axioms: none] on every exit) ---- *)
 
 Print Assumptions pbr_scan_some.
 Print Assumptions pbr_scan_hit.

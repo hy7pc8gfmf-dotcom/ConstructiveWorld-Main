@@ -50,13 +50,12 @@ Lemma hwin_guard_to_slope : forall (acc : Z) (m : nat),
 Proof.
   intros acc m Hg.
   unfold zzZLeT in Hg.
-  destruct (Z.leb (693148 * acc) (8310632 * Z.of_nat m)) eqn:E.
-  - apply Z.leb_le in E.
-    apply rsi_le_imp_qleT.
-    unfold rsi_QofZ, rsi_cQ, rsis_slope, rsi_QofN, Qle, Qmult.
-    cbn [Qnum Qden Pos.mul].
-    lia.
-  - destruct Hg.
+  apply rsi_id_eq_true in Hg.
+  apply Z.leb_le in Hg.
+  apply rsi_le_imp_qleT.
+  unfold rsi_QofZ, rsi_cQ, rsis_slope, rsi_QofN, Qle, Qmult.
+  cbn [Qnum Qden Pos.mul].
+  lia.
 Defined.
 
 (* Every witness hint code contributes a nonnegative unit weight. *)
@@ -65,11 +64,11 @@ Lemma hwin_hintUnits_nonneg : forall c : Z,
 Proof.
   intro c. unfold zzZLeT, cwb_hintUnits.
   destruct (Z.eqb (cwb_codeExp c) 0) eqn:E.
-  - exact tt.
+  - apply rsi_zLeT_of. reflexivity.
   - unfold rsi_logUnitsZ.
     pose proof (Z.log2_nonneg (Z.pow (cwb_codeBase c) 8%Z)) as Hln.
     rewrite (proj2 (Z.leb_le 0%Z (Z.log2 (Z.pow (cwb_codeBase c) 8%Z) + 1)%Z) ltac:(lia)).
-    exact tt.
+    apply rsiId_refl.
 Defined.
 
 (* ==================== Section 2. Certified march length, accumulator, and guard pins ==================== *)
@@ -80,7 +79,7 @@ Proof.
   unfold zzNatEqT.
   rewrite cwb_len_00.
   rewrite Nat.eqb_refl.
-  exact tt.
+  apply rsiId_refl.
 Defined.
 
 (* Set-carried length pin for block 19: 25600 + length cwb_hints_19 = 500000. *)
@@ -89,7 +88,7 @@ Proof.
   unfold zzNatEqT.
   rewrite cwb_len_19.
   rewrite Nat.eqb_refl.
-  exact tt.
+  apply rsiId_refl.
 Defined.
 
 (* Block 00 accumulator pin: from 6919 at 600, walking cwb_hints_00 reaches 296583. *)
@@ -372,8 +371,8 @@ Proof.
         pose proof (Z.log2_le_mono _ _ Hpow8) as Hl2. lia. }
       assert (Hpin_p : rsiQleT (rsi_prime_lnub p) (rsi_QofZ (rsi_logUnitsZ p) * rsi_cQ)).
       { apply (Hpin p).
-        - unfold zzZLeT. rewrite (proj2 (Z.leb_le 2%Z p) Hp2). exact tt.
-        - unfold zzZLeT. rewrite (proj2 (Z.leb_le p 500001%Z) Hpmax). exact tt. }
+        - unfold zzZLeT. rewrite (proj2 (Z.leb_le 2%Z p) Hp2). apply rsiId_refl.
+        - unfold zzZLeT. rewrite (proj2 (Z.leb_le p 500001%Z) Hpmax). apply rsiId_refl. }
       pose proof (rsi_qleT_imp_le _ _ Hpin_p) as Hpin_q.
       unfold cwb_hintUnits. fold a k. rewrite Ek.
       assert (HcQ_pos : (0 <= rsi_cQ)%Q) by (unfold rsi_cQ, Qle; cbn; lia).
@@ -387,10 +386,10 @@ Proof.
     apply rsi_le_imp_qleT.
     pose proof (hwin_hintUnits_nonneg c) as Hnn.
     unfold zzZLeT in Hnn.
-    destruct (Z.leb 0%Z (cwb_hintUnits c)) eqn:Enn; [| destruct Hnn].
-    apply Z.leb_le in Enn.
+    apply rsi_id_eq_true in Hnn.
+    apply Z.leb_le in Hnn.
     assert (HcQ_pos : (0 <= rsi_cQ)%Q) by (unfold rsi_cQ, Qle; cbn; lia).
-    apply Qmult_le_0_compat; [apply rsi_QofZ_pos; exact Enn | exact HcQ_pos].
+    apply Qmult_le_0_compat; [apply rsi_QofZ_pos; exact Hnn | exact HcQ_pos].
 Defined.
 
 (* Generic hint-block soundness induction (the hint-march counterpart of

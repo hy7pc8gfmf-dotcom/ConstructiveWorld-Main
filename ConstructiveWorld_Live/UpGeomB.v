@@ -1,58 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpGeomB.v *)
-(* *)
-(* 目的： 策略迭代几何收缩的 Bishop 形无条件版（定理 4.8 对应物）。 *)
-(* 主件： geod_b_iterate 迭代族与 geod_b_kappa_lt_one；geod_b_interp_Z_pos 插值正性。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpRealLeB、UpReqGeomD。 *)
-(* 备注： real_le 的 Or 形前提仅被构造性消耗（两支皆有见证）；无条件指无额外 eps 假设位。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- unconditional Bishop-form policy-iteration geometric contraction (Theorem 4.8 counterpart). *)
+(*
+   Mission.  Under the Or-coded Set-valued order (real_le/real_lt) the
+   exact "log Z <= 0" single-step form is not provable (its eq branch
+   needs excluded middle), so this file proves the Bishop form: a
+   per-eps strict surplus replaces the exact inequality, a strict lt
+   witness replaces the eq branch, and the Or-form premise real_le is
+   consumed constructively (both branches carry a witness route;
+   cf. UpRealLeB.real_le_to_le_b).  Main results:
+     geod_b_policy_iter_step  KL(pi*||pi_{t+1}) <=_B (1-eta)*KL(pi*||pi_t)
+       (one step; margin lemma over kl(r,q) == (1-eta)*kl(r,p) + r*log Z);
+     geod_b_policy_iter_iter  KL(pi*||pi_t) <=_B (1-eta)^t*KL(pi*||pi_0)
+       (main theorem; le_b induction; eps by half h+(1-eta)h < 2h == eps).
 
-(* ============================================================ *)
-(* UpGeomB.v —— 定理 4.8 策略迭代几何收缩的 Bishop     *)
-(*   （广义主定理链·评审 07 点名「最能提升的单一改动」落盘件）           *)
-(* ---------------------------------------------------------------- *)
-(* 数学目标：策略迭代几何收缩的无条件 Bishop 形（le_b 序语言）：        *)
-(*   KL(π*‖π_{t+1}) ≤_B (1−η)·KL(π*‖π_t)        （主件1·单步）        *)
-(*   KL(π*‖π_t)   ≤_B (1−η)^t·KL(π*‖π_0)       （主件2·迭代·主定理）    *)
-(* 关键：Or-序编码下 step_kl_eta_bound 的「log Z ≤ 0 精确形」不可证    *)
-(*   （等号分支提取需排中）——Bishop 形绕开：逐 eps 余量替代精确       *)
-(*   不等式，严格 lt 见证替代 eq 分支。全文件零 Or 形精确完成目标，     *)
-(*   前提位 Or 假设（real_le）仅被构造性消耗（destruct 两支皆有 witness   *)
-(*   路线），与 UpRealLeB.real_le_to_le_b 单向桥同纪律。              *)
-(* ---------------------------------------------------------------- *)
-(* 本文件结果（前缀 geod_b_，grep 全库零撞名实测）：                   *)
-(*   [P-A 序/环辅件] geod_b_le_lt_trans（le+lt 拼接）/                 *)
-(*     geod_b_kappa_lt_one（η>0 ⟹ 1−η<1 严格）/ geod_b_ring_mlcr /    *)
-(*     geod_b_scale_reshape（零名依赖 ring 换形）/                     *)
-(*     geod_b_half_double（(1+1)·i==1 ⟹ e·i+e·i==e——eps 半量机）。     *)
-(*   [P-B 主定理 geod_b_eta_pow] geod_b_pow（(1−η)^t 幂载体 Fixpoint）+  *)
-(*     geod_b_pow_pos（正性保持）+ geod_b_pow_mono_decr（单调递减      *)
-(*     的 Bishop 序版：0<x≤1 ⟹ x^{t+1} ≤_B x^t）。                     *)
-(*   [P-C 语义件] geod_b_kl_sum（KL 和载体）/ geod_b_interp_Z_pos /    *)
-(*     geod_b_step_next_pos / geod_b_step_next_norm（下一步策略三证书： *)
-(*     正性/归一化——迭代轨道自足供给）/ geod_b_iterate（sigT 封装      *)
-(*     迭代 Fixpoint，正性+归一化内嵌，policy_iterate 同构）。          *)
-(*   [P-D 保底件] geod_b_step_kl_eps——单步 KL 收缩 Bishop 形          *)
-(*     KL(π_t‖π_{t+1}) ≤_B η·KL(π_t‖π★)——55 引擎                    *)
-(*     real_step_kl_eta_bound_B 一次喂定（核验后 Require 使用）。      *)
-(*   [P-E 主件1] geod_b_policy_iter_step_margin（逐 eps 严格余量       *)
-(*     辅助引理：三 KL 恒等式的逐点对偶 kl(r,q)==(1−η)·kl(r,p)+r·log Z   *)
+   Dependencies.  S01_BaseRing .. S15_TailFEPUp, UpRealLeB
+   (real_step_kl_eta_bound_B, real_le_to_le_b, real_le_closure_b_one),
+   UpReqGeomD (geod_lsum, geod_kappa_pos, geod_eta_plus_kappa);
+   Stdlib QArith.Qring, Lia, List.
 
-(*     geod_b_policy_iter_step（Bishop 完成：KL(π*‖π_{t+1}) ≤_B        *)
-(*     (1−η)·KL(π*‖π_t)，real_le_closure_b_one 一步）。                *)
-(*   [P-F 主件2·主定理] geod_b_policy_iter_iter——t 步几何收缩 Bishop 形： *)
-(*     KL(π*‖π_t) ≤_B (1−η)^t·KL(π*‖π_0)（le_b 归纳；eps 累积=         *)
-(*     逐 eps 半量分配 h+（1−η)h < 2h == eps，免 1/n 拆分——SumD        *)
-(*     先例同款）。                                                    *)
-(* ---------------------------------------------------------------- *)
+   References.  Prefix geod_b_ clash-free in the tree; geod_b_pow
+   mirrors klcx_r_pow/req_r_pow; strict twin of geod_kappa_le_one.
 
-(*   real_eq_mult_compat 未前缀），当前盘上 UpReqGeomD.v 已是前缀修     *)
-(*   正版且 .vo/.glob 同刻新——非阻塞，仅日志未刷新。                   *)
-(* 红线：Set 层语句（real_le_b/real_lt 均 Set 值；nat 层 0<n 前提为    *)
-(*   Prop——real_list_sum_pos 先例同格）；全 Qed 闭合；既有文件零改；   *)
-(*   纯 term-mode 组装（real_eq 非 Id，禁 rewrite 主链）。             *)
+   Constructivity.  Set-layer statements (real_le_b/real_lt
+   Set-valued; the nat-layer 0 < n premise is Prop, per
+   real_list_sum_pos); all proofs close by Qed; Axioms: none; pure
+   term-mode assembly (real_eq is not Id, no rewriting on the main
+   chain); closing Print Assumptions sweep rechecks all statements.
 
-(* ============================================================ *)
+   Build.  rocq c -native-compiler no -q -Q world "" UpGeomB.v
+   (Rocq 9.1.0), same-world dependency .vo tree, cpu_guard wrapper. *)
 
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import Lia.
@@ -76,10 +51,10 @@ Require Import UpRealLeB.
 Require Import UpReqGeomD.
 
 (* ============================================================ *)
-(* P-A 序/环辅件                                                      *)
+(* P-A order/ring auxiliary lemmas *)
 (* ============================================================ *)
 
-(* le + lt 拼接：x ≤ y < z ⟹ x < z（Or 编码前提两支各取 witness 路线） *)
+(* le + lt splicing: x <= y < z implies x < z (each branch of the Or-coded premise takes its witness route) *)
 Lemma geod_b_le_lt_trans : forall x y z : Real,
   real_le x y -> real_lt y z -> real_lt x z.
 Proof.
@@ -89,13 +64,13 @@ Proof.
   - exact (real_eq_lt_lt x y z Heq Hlt).
 Qed.
 
-(* η > 0 ⟹ 1−η < 1（严格；geod_kappa_le_one 的严格孪生） *)
+(* eta > 0 implies 1-eta < 1 (strict; the strict twin of geod_kappa_le_one) *)
 Lemma geod_b_kappa_lt_one : forall eta : Real,
   real_lt real_zero eta ->
   real_lt (real_plus real_one (real_opp eta)) real_one.
 Proof.
   intros eta Hpos.
-  (* m == m+0 < m+eta == eta+m == 1 *)
+(* m == m+0 < m+eta == eta+m == 1 *)
   apply (real_eq_lt_lt (real_plus real_one (real_opp eta))
            (real_plus (real_plus real_one (real_opp eta)) real_zero) real_one).
   - exact (real_eq_sym _ _
@@ -112,8 +87,8 @@ Proof.
                (geod_eta_plus_kappa eta)).
 Qed.
 
-(* 环辅件：kl_ring_neg4 的换向对偶（m := 1−η 内嵌）：
-   −((m·lp + η·lr) + (−LZ + −lr)) == m·(lr − lp) + LZ *)
+(* Ring auxiliary: the mirrored dual of kl_ring_neg4 (m := 1-eta inlined):
+   -((m*lp + eta*lr) + (-LZ + -lr)) == m*(lr - lp) + LZ *)
 Lemma geod_b_ring_neg4_b : forall eta lp lr LZ : Real,
   real_eq (real_opp (real_plus
                        (real_plus (real_mult (real_plus real_one (real_opp eta)) lp)
@@ -124,11 +99,12 @@ Lemma geod_b_ring_neg4_b : forall eta lp lr LZ : Real,
 Proof.
   intros eta lp lr LZ. destruct eta as [e He]. destruct lp as [u Hu].
   destruct lr as [v Hv]. destruct LZ as [w Hw]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring.
+  intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 环辅件：关联重排（换向对偶，kk 任意实——终点为 −lr 而非 −lp）：
-   kk·lp + (η·lr + (−LZ + −lr)) == (kk·lp + η·lr) + (−LZ + −lr) *)
+(* Ring auxiliary: reassociation (mirrored dual; kk arbitrary real --
+   the endpoint is -lr, not -lp):
+   kk*lp + (eta*lr + (-LZ + -lr)) == (kk*lp + eta*lr) + (-LZ + -lr) *)
 Lemma geod_b_ring_log4_b : forall kk eta lp lr LZ : Real,
   real_eq (real_plus (real_mult kk lp)
                      (real_plus (real_mult eta lr)
@@ -138,29 +114,30 @@ Lemma geod_b_ring_log4_b : forall kk eta lp lr LZ : Real,
 Proof.
   intros kk eta lp lr LZ. destruct kk as [a Ha]. destruct eta as [e He].
   destruct lp as [u Hu]. destruct lr as [v Hv]. destruct LZ as [w Hw].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 环辅件：乘积重排 i·(e·X) == X·(i·e)（零名依赖，pointwise ring） *)
+(* Ring auxiliary: product reshuffle i*(e*X) == X*(i*e) (no named lemma needed, pointwise ring) *)
 Lemma geod_b_ring_mlcr : forall i e X : Real,
   real_eq (real_mult i (real_mult e X)) (real_mult X (real_mult i e)).
 Proof.
   intros i e X. destruct i as [fi Hi]. destruct e as [fe He].
-  destruct X as [fx Hx]. apply real_eq_of_zero_diff. intro n. simpl. ring.
+  destruct X as [fx Hx]. apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 环辅件：单步缩放换形 m·(X·KL + h) == (m·X)·KL + m·h *)
+(* Ring auxiliary: one-step scaling reshape m*(X*KL + h) == (m*X)*KL + m*h *)
 Lemma geod_b_scale_reshape : forall m X KL0 h : Real,
   real_eq (real_mult m (real_plus (real_mult X KL0) h))
           (real_plus (real_mult (real_mult m X) KL0) (real_mult m h)).
 Proof.
   intros m X KL0 h. destruct m as [fm Hm]. destruct X as [fx Hx].
   destruct KL0 as [fk Hk]. destruct h as [fh Hh].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 半量机：(1+1)·i == 1 ⟹ e·i + e·i == e（eps 半量分配的环核；
-   real_inv_pos 为柯西倒数、逐点非恒等，故走 real-eq 代数链非 pointwise） *)
+(* Half-quantity engine: (1+1)*i == 1 implies e*i + e*i == e (the ring core of
+   the per-eps half split; real_inv_pos is a Cauchy reciprocal, not a pointwise
+   identity, so this goes through a real-eq algebra chain, not pointwise) *)
 Lemma geod_b_half_double : forall e i : Real,
   real_eq (real_mult (real_plus real_one real_one) i) real_one ->
   real_eq (real_plus (real_mult e i) (real_mult e i)) e.
@@ -211,17 +188,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* P-B 主定理：geod_b_eta_pow —— (1−η)^t 的 Bishop 序幂件族              *)
+(* P-B main theorem family: geod_b_eta_pow -- powers (1-eta)^t in the Bishop order *)
 (* ============================================================ *)
 
-(* 幂载体：x^t := x·x^{t−1}（klcx_r_pow/req_r_pow 逐位同体 Fixpoint） *)
+(* Power carrier: x^t := x*x^{t-1} (Fixpoint structurally identical to klcx_r_pow/req_r_pow) *)
 Fixpoint geod_b_pow (x : Real) (t : nat) : Real :=
   match t with
   | Datatypes.O => real_one
   | Datatypes.S k => real_mult x (geod_b_pow x k)
   end.
 
-(* 正性保持：0 < x ⟹ 0 < x^t *)
+(* Positivity preservation: 0 < x implies 0 < x^t *)
 Lemma geod_b_pow_pos : forall (x : Real) (t : nat),
   real_lt real_zero x -> real_lt real_zero (geod_b_pow x t).
 Proof.
@@ -230,9 +207,10 @@ Proof.
   - exact (real_mult_positive x (geod_b_pow x k) Hx IH).
 Qed.
 
-(* 单调递减（Bishop 序版）：0 < x ≤ 1 ⟹ x^{t+1} ≤_B x^t。
-   路线：x·x^t ≤ 1·x^t（正因子右乘保序，Or 形——前提位本为 Or 假设，        *)
-(*   构造性消耗合法）+ 1·x^t == x^t 换形，real_le_to_le_b 单向桥完成。       *)
+(* Monotone decrease (Bishop-order form): 0 < x <= 1 implies x^{t+1} <=_B x^t.
+   Route: x*x^t <= 1*x^t (right multiplication by a positive factor preserves
+   order, Or form -- the premise slot is an Or premise, consumed constructively)
+   + the reshape 1*x^t == x^t, closed by the one-way bridge real_le_to_le_b. *)
 Lemma geod_b_pow_mono_decr : forall (x : Real) (t : nat),
   real_lt real_zero x -> real_le x real_one ->
   real_le_b (geod_b_pow x (Datatypes.S t)) (geod_b_pow x t).
@@ -250,10 +228,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* P-C 语义件：KL 和载体 + 下一步策略三证书 + 迭代轨道                  *)
+(* P-C semantic pieces: KL sum carrier + next-policy certificates + iterate orbit *)
 (* ============================================================ *)
 
-(* KL 和载体：Σ_i kl(a_i‖b_i)（证书显式参——real_kl_term 依赖型直承） *)
+(* KL sum carrier: Sum_i kl(a_i||b_i) (explicit certificate arguments -- carried directly by the dependently typed real_kl_term) *)
 Definition geod_b_kl_sum (n : nat) (a b : nat -> Real)
   (Ha : forall i : nat, real_lt real_zero (a i))
   (Hb : forall i : nat, real_lt real_zero (b i)) : Real :=
@@ -261,8 +239,9 @@ Definition geod_b_kl_sum (n : nat) (a b : nat -> Real)
     (fun i : nat => real_kl_term (a i) (b i) (Ha i) (Hb i))
     (List.seq 0 n).
 
-(* 插值配分 Z := Σ p^{1−η}·r^η > 0（n 非空 + 逐点正；exp 全域正，      *)
-(*   零 η 前提——cauchy_real_exp_pos 免费供给） *)
+(* Interpolation partition Z := Sum p^{1-eta}*r^eta > 0 (n nonempty + pointwise
+   positivity; exp is positive everywhere, no eta premise -- supplied free by
+   cauchy_real_exp_pos) *)
 Lemma geod_b_interp_Z_pos : forall (n : nat) (p r : nat -> Real) (eta : Real)
     (Hn : (0 < n)%nat)
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -288,7 +267,7 @@ Proof.
     + discriminate Heq.
 Qed.
 
-(* 下一步策略逐点正：q_i = p_i^{1−η}·r_i^η/Z > 0 *)
+(* Next policy pointwise positive: q_i = p_i^{1-eta}*r_i^eta/Z > 0 *)
 Lemma geod_b_step_next_pos : forall (n : nat) (p r : nat -> Real) (eta : Real)
     (Hp : forall i : nat, real_lt real_zero (p i))
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -311,8 +290,8 @@ Proof.
            (real_inv_pos_pos (real_interp_Z n p r eta Hp Hr) HZ)).
 Qed.
 
-(* 下一步策略保持归一化：Σ q == (Σ p^{1−η}r^η)/Z == Z/Z == 1
-   （线性律 + 逆元吸收；零前提——Z 定义即该和） *)
+(* Next policy preserves normalization: Sum q == (Sum p^{1-eta}r^eta)/Z == Z/Z == 1
+   (linearity law + inverse absorption; no premises -- Z is by definition that sum) *)
 Lemma geod_b_step_next_norm : forall (n : nat) (p r : nat -> Real) (eta : Real)
     (Hp : forall i : nat, real_lt real_zero (p i))
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -348,8 +327,9 @@ Proof.
              (real_inv_pos_correct Z HZ)).
 Qed.
 
-(* 迭代轨道：π_{t+1} := real_step_next(π_t, r)（sigT 封装逐点正 + 归一化；
-   policy_iterate 同构，正性/归一化内嵌自足供给——零新增前提） *)
+(* Iterate orbit: pi_{t+1} := real_step_next(pi_t, r) (sigT packaging of pointwise
+   positivity + normalization; isomorphic to policy_iterate, positivity and
+   normalization carried internally, self-supplied -- no new premises) *)
 Fixpoint geod_b_iterate (n : nat) (Hn : (0 < n)%nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i)) (eta : Real) (t : nat)
     (p : nat -> Real) (Hp : forall i : nat, real_lt real_zero (p i))
@@ -371,11 +351,11 @@ Fixpoint geod_b_iterate (n : nat) (Hn : (0 < n)%nat) (r : nat -> Real)
   end.
 
 (* ============================================================ *)
-(* P-D 保底件：单步 KL 收缩 Bishop 形（Require 55 引擎）          *)
+(* P-D floor piece: one-step KL contraction, Bishop form (Requires the UpRealLeB engine) *)
 (* ============================================================ *)
 
-(* KL(π_t‖π_{t+1}) ≤_B η·KL(π_t‖π★)：
-   real_step_kl_eta_bound_B（UpRealLeB D.5，合规验证绿在盘）一次喂定。 *)
+(* KL(pi_t||pi_{t+1}) <=_B eta*KL(pi_t||pi_star):
+   fed in one stroke by real_step_kl_eta_bound_B (UpRealLeB D.5, verified on disk). *)
 Theorem geod_b_step_kl_eps :
   forall (n : nat) (p r : nat -> Real) (eta : Real)
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -395,9 +375,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* P-E 主件1：单步真几何收缩 Bishop 形（三 KL 恒等式的 le_b 形）        *)
-(*   辅助引理：逐 eps 严格余量 KL(r‖q) < (1−η)·KL(r‖p) + eps——           *)
-(*   逐点恒等 kl(r_i,q_i) == (1−η)·kl(r_i,p_i) + r_i·log Z（M2 对偶）   *)
+(* P-E main piece 1: the one-step genuine geometric contraction, Bishop form
+   (the le_b form of the three-KL identity).  Auxiliary lemma: the per-eps
+   strict surplus KL(r||q) < (1-eta)*KL(r||p) + eps -- pointwise identity
+   kl(r_i,q_i) == (1-eta)*kl(r_i,p_i) + r_i*log Z (M2 dual). *)
 
 (* ============================================================ *)
 
@@ -426,7 +407,7 @@ Proof.
   set (Rsum := real_list_sum nat
                  (fun i : nat => real_kl_term (r i) (p i) (Hr i) (Hp i))
                  (List.seq 0 n)).
-  (* ---- 逐点 KL 恒等（精确 eq）：kl(r_i,q_i) == m·kl(r_i,p_i) + r_i·LZ ---- *)
+(* ---- Pointwise KL identity (exact eq): kl(r_i,q_i) == m*kl(r_i,p_i) + r_i*LZ ---- *)
   assert (Hpi : forall i : nat,
     real_eq (real_kl_term (r i) (q i) (Hr i) (Hqv i))
             (real_plus (real_mult m (real_kl_term (r i) (p i) (Hr i) (Hp i)))
@@ -467,7 +448,7 @@ Proof.
                (RealSetoid.real_eq_plus_compat (cw_log (p i) (Hp i))
                   (cw_log irr HIR) (cw_log (p i) (Hp i)) (real_opp lr)
                   (real_eq_refl (cw_log (p i) (Hp i))) HlR)). }
-    (* q·inv r 环重排（纯环） *)
+(* q*inv r ring reshuffle (pure ring) *)
     assert (Hring1 : real_eq (real_mult (q i) irr)
                              (real_mult pA (real_mult pB (real_mult izz irr))))
       by exact (kl_ring_reassoc pA pB izz irr).
@@ -581,7 +562,7 @@ Proof.
                   (RealSetoid.real_eq_opp_compat
                      (cw_log (real_mult (p i) irr) Hprlog)
                      (real_plus lp (real_opp lr)) Hlogpr))). }
-    (* 终装配：kl(r,q) == m·kl(r,p) + r·LZ *)
+(* Final assembly: kl(r,q) == m*kl(r,p) + r*LZ *)
     exact (real_eq_trans
               (real_mult (r i) (real_opp (cw_log (real_mult (q i) irr) Hrqlog)))
               (real_plus
@@ -621,7 +602,7 @@ Proof.
                           (real_eq_refl (r i)) HnegP)
                        (real_eq_refl (real_kl_term (r i) (p i) (Hr i) (Hp i)))))
                  (real_eq_refl (real_mult (r i) LZ)))). }
-  (* ---- 求和层：Σ kl(r,q) == m·Σ kl(r,p) + LZ（归一化吸收 Σr == 1） ---- *)
+(* ---- Summation layer: Sum kl(r,q) == m*Sum kl(r,p) + LZ (normalization absorbs Sum r == 1) ---- *)
   assert (Hsum : real_eq
       (real_list_sum nat
          (fun i : nat => real_kl_term (r i) (q i) (Hr i) (Hqv i)) (List.seq 0 n))
@@ -708,7 +689,7 @@ Proof.
       - exact (log_inv_exp_neg_thm eps (cauchy_real_exp_pos eps)). }
     exact (geod_b_le_lt_trans LZ (cw_log (real_plus real_one eps) Honep) eps
              Hlogle Hloglt). }
-  (* ---- 终局：KL(r,q) == m·KL(r,p) + LZ < m·KL(r,p) + eps ---- *)
+(* ---- Endgame: KL(r,q) == m*KL(r,p) + LZ < m*KL(r,p) + eps ---- *)
   exact (real_eq_lt_lt
            (real_list_sum nat
               (fun i : nat => real_kl_term (r i) (q i) (Hr i) (Hqv i))
@@ -731,9 +712,10 @@ Proof.
               (real_plus_comm eps (real_mult m Rsum)))).
 Qed.
 
-(* 主件1（Bishop 完成）：KL(π*‖π_{t+1}) ≤_B (1−η)·KL(π*‖π_t)。
-   证书链：geod_b_policy_iter_step_margin（任意 eps 严格余量）
-   + real_le_closure_b_one 一步完成（证书 real_lt_zero_one 既有）。 *)
+(* Main piece 1 (Bishop completion): KL(pi*||pi_{t+1}) <=_B (1-eta)*KL(pi*||pi_t).
+   Certificate chain: geod_b_policy_iter_step_margin (strict surplus for any eps)
+   + real_le_closure_b_one closes in one step (the certificate real_lt_zero_one
+   already exists). *)
 Theorem geod_b_policy_iter_step :
   forall (n : nat) (p r : nat -> Real) (eta : Real)
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -755,10 +737,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* P-F 主件2（主定理）：t 步几何收缩 Bishop 形                            *)
-(*   KL(π*‖π_t) ≤_B (1−η)^t·KL(π*‖π_0)——le_b 归纳；eps 累积 =          *)
-(*   逐 eps 半量分配（每步取 h := eps/2，余 (1−η)·h < h，合 2h == eps；  *)
-(*   免 1/n 拆分——SumD 先例同款）。                                    *)
+(* P-F main piece 2 (main theorem): t-step geometric contraction, Bishop form
+   KL(pi*||pi_t) <=_B (1-eta)^t * KL(pi*||pi_0) -- le_b induction; the eps
+   accumulation is a per-eps half split (each step takes h := eps/2, with
+   (1-eta)*h < h, summing to 2*h == eps; no 1/n splitting -- same as the
+   UpReqSumD precedent). *)
 (* ============================================================ *)
 
 Theorem geod_b_policy_iter_iter :
@@ -784,7 +767,7 @@ Proof.
   assert (Hmlt1 : real_lt m real_one) by exact (geod_b_kappa_lt_one eta Heta).
   assert (Hetale : real_le eta real_one) by exact (inl Hlt1).
   induction t as [| k IH].
-  - (* t = 0：KL(π*‖π_0) < 1·KL(π*‖π_0) + eps（1·KL0 == KL0 换形） *)
+  - (* t = 0: KL(pi*||pi_0) < 1*KL(pi*||pi_0) + eps (the reshape 1*KL0 == KL0) *)
     intros eps Heps.
     apply (real_lt_eq_lt KL0 (real_plus KL0 eps)
              (real_plus (real_mult (geod_b_pow m 0) KL0) eps)).
@@ -800,7 +783,7 @@ Proof.
                     (real_mult KL0 real_one) KL0
                     (real_mult_comm real_one KL0) (real_mult_one KL0)))).
       * exact (real_eq_refl eps).
-  - (* t = S k：严格单步 + 归纳 + 缩放 + 半量 eps 分配 *)
+  - (* t = S k: strict one-step contraction + induction + scaling + half-quantity eps split *)
     intros eps Heps.
     set (Pk := projT1 (geod_b_iterate n Hn r Hr eta k p Hp Hnormp)) in *.
     set (Pkp := fst (projT2 (geod_b_iterate n Hn r Hr eta k p Hp Hnormp))) in *.
@@ -808,7 +791,7 @@ Proof.
     set (HZk := geod_b_interp_Z_pos n Pk r eta Hn Pkp Hr).
     set (PSk := real_step_next n Pk r eta Pkp Hr HZk).
     set (HPSkpos := geod_b_step_next_pos n Pk r eta Pkp Hr HZk).
-    (* 半量 h := eps/2 *)
+(* Half quantity h := eps/2 *)
     set (inv2 := real_inv_pos (real_plus real_one real_one)
                    (real_plus_positive real_one real_one
                       real_lt_zero_one real_lt_zero_one)).
@@ -823,14 +806,15 @@ Proof.
                   (real_inv_pos_correct (real_plus real_one real_one)
                      (real_plus_positive real_one real_one
                         real_lt_zero_one real_lt_zero_one))).
-    (* 归纳前提 specializes 到 h *)
+(* The induction premise specializes to h *)
     specialize (IH h Hh).
-    (* 严格单步收缩（主件1 margin） *)
+(* Strict one-step contraction (main piece 1 margin) *)
     assert (Hstep : real_lt (geod_b_kl_sum n r PSk Hr HPSkpos)
                             (real_plus (real_mult m (geod_b_kl_sum n r Pk Hr Pkp)) h))
       by exact (geod_b_policy_iter_step_margin n Pk r eta Pkp Hr Hkn Hnormr
                   HZk HPSkpos Heta Hetale h Hh).
-    (* 归纳前提正缩放：m·KL_k < m·(κ^k·KL0 + h) == κ^{Sk}·KL0 + m·h *)
+(* Positive scaling of the induction premise: m*KL_k < m*(kappa^k*KL0 + h) ==
+   kappa^{S k}*KL0 + m*h *)
     assert (Hscale : real_lt (real_mult m (geod_b_kl_sum n r Pk Hr Pkp))
                              (real_mult m (real_plus (real_mult (geod_b_pow m k) KL0) h)))
       by exact (real_mult_lt_compat_l (geod_b_kl_sum n r Pk Hr Pkp)
@@ -847,14 +831,15 @@ Proof.
                   (real_plus (real_mult (geod_b_pow m (Datatypes.S k)) KL0)
                              (real_mult m h))
                   Hscale Hresh).
-    (* m·h < h（m < 1 严格） *)
+(* m*h < h (m < 1, strict) *)
     assert (Hmh : real_lt (real_mult m h) h)
       by exact (real_eq_lt_lt (real_mult m h) (real_mult h m) h
                   (real_mult_comm m h)
                   (real_lt_eq_lt (real_mult h m) (real_mult h real_one) h
                      (real_mult_lt_compat_l m real_one h Hmlt1 Hh)
                      (real_mult_one h))).
-    (* 合拢：KL_{Sk} ≤ m·KL_k + h < (κ^{Sk}KL0 + m·h) + h < κ^{Sk}KL0 + 2h == κ^{Sk}KL0 + eps *)
+(* Closing: KL_{S k} <= m*KL_k + h < (kappa^{S k}KL0 + m*h) + h <
+   kappa^{S k}KL0 + 2*h == kappa^{S k}KL0 + eps *)
     assert (Hmerge : real_lt (real_plus (real_mult m (geod_b_kl_sum n r Pk Hr Pkp)) h)
                              (real_plus
                                 (real_plus (real_mult (geod_b_pow m (Datatypes.S k)) KL0)

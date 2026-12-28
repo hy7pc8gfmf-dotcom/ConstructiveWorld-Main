@@ -1,10 +1,10 @@
-(* Mission: Skirt certificate face (b33).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Skirt certificate face (b33).
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List NArith.
 Import ListNotations.
@@ -124,100 +124,100 @@ Definition check_fixed_block (start : nat) (count : nat) : bool :=
 
 (* Block b1-0826, donor FactorialData06.lean line 1201: window [204930, 205180). *)
 Example factorial_block_204930_205180_check : zzBoolT (check_fixed_block 204930 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0827, donor FactorialData06.lean line 1213: window [205180, 205430). *)
 Example factorial_block_205180_205430_check : zzBoolT (check_fixed_block 205180 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0828, donor FactorialData06.lean line 1225: window [205430, 205680). *)
 Example factorial_block_205430_205680_check : zzBoolT (check_fixed_block 205430 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0829, donor FactorialData06.lean line 1237: window [205680, 205930). *)
 Example factorial_block_205680_205930_check : zzBoolT (check_fixed_block 205680 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0830, donor FactorialData06.lean line 1249: window [205930, 206180). *)
 Example factorial_block_205930_206180_check : zzBoolT (check_fixed_block 205930 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0831, donor FactorialData06.lean line 1261: window [206180, 206430). *)
 Example factorial_block_206180_206430_check : zzBoolT (check_fixed_block 206180 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0832, donor FactorialData06.lean line 1273: window [206430, 206680). *)
 Example factorial_block_206430_206680_check : zzBoolT (check_fixed_block 206430 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0833, donor FactorialData06.lean line 1285: window [206680, 206930). *)
 Example factorial_block_206680_206930_check : zzBoolT (check_fixed_block 206680 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0834, donor FactorialData06.lean line 1297: window [206930, 207180). *)
 Example factorial_block_206930_207180_check : zzBoolT (check_fixed_block 206930 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0835, donor FactorialData06.lean line 1309: window [207180, 207430). *)
 Example factorial_block_207180_207430_check : zzBoolT (check_fixed_block 207180 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0836, donor FactorialData06.lean line 1321: window [207430, 207680). *)
 Example factorial_block_207430_207680_check : zzBoolT (check_fixed_block 207430 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0837, donor FactorialData06.lean line 1333: window [207680, 207930). *)
 Example factorial_block_207680_207930_check : zzBoolT (check_fixed_block 207680 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0838, donor FactorialData06.lean line 1345: window [207930, 208180). *)
 Example factorial_block_207930_208180_check : zzBoolT (check_fixed_block 207930 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0839, donor FactorialData06.lean line 1357: window [208180, 208430). *)
 Example factorial_block_208180_208430_check : zzBoolT (check_fixed_block 208180 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0840, donor FactorialData06.lean line 1369: window [208430, 208680). *)
 Example factorial_block_208430_208680_check : zzBoolT (check_fixed_block 208430 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0841, donor FactorialData06.lean line 1381: window [208680, 208930). *)
 Example factorial_block_208680_208930_check : zzBoolT (check_fixed_block 208680 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0842, donor FactorialData06.lean line 1393: window [208930, 209180). *)
 Example factorial_block_208930_209180_check : zzBoolT (check_fixed_block 208930 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0843, donor FactorialData06.lean line 1405: window [209180, 209430). *)
 Example factorial_block_209180_209430_check : zzBoolT (check_fixed_block 209180 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0844, donor FactorialData06.lean line 1417: window [209430, 209680). *)
 Example factorial_block_209430_209680_check : zzBoolT (check_fixed_block 209430 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0845, donor FactorialData06.lean line 1429: window [209680, 209930). *)
 Example factorial_block_209680_209930_check : zzBoolT (check_fixed_block 209680 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0846, donor FactorialData06.lean line 1441: window [209930, 210180). *)
 Example factorial_block_209930_210180_check : zzBoolT (check_fixed_block 209930 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0847, donor FactorialData06.lean line 1453: bridge window [210180, 210210), width 30. *)
 Example factorial_block_210180_210210_check : zzBoolT (check_fixed_block 210180 30).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0848, donor FactorialData07.lean line 13: window [210210, 210460). *)
 Example factorial_block_210210_210460_check : zzBoolT (check_fixed_block 210210 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0849, donor FactorialData07.lean line 25: window [210460, 210710). *)
 Example factorial_block_210460_210710_check : zzBoolT (check_fixed_block 210460 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
 (* Block b1-0850, donor FactorialData07.lean line 37: window [210710, 210960). *)
 Example factorial_block_210710_210960_check : zzBoolT (check_fixed_block 210710 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.

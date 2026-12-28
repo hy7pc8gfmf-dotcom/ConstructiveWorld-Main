@@ -120,6 +120,7 @@ Proof.
   destruct (hstep_baseZ_spec_pow m p Hbase) as [Hp2 [HprN [k [Hk1 Hmk]]]].
   split; [exact Hp2 |].
   rewrite Hmk.
+  apply rsTnatEqT_imp_eq.
   apply rsTL_lambda_pow; [exact HprN | | exact Hk1].
   apply (proj2 (Nat2Z.inj_le 2 (Z.to_nat p))).
   rewrite Z2Nat.id by lia. change (Z.of_nat 2) with 2%Z. lia.

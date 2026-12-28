@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   EpsOptimalReach.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：reqd_of_nat_succ、reqd_of_nat_pos、req_le_one_mult_le_inv_mp、reqd_mp_of_nat_pos、req_rsum_le_const_mp、mpd_vocab_ne_witness_s1、mpd_temp_factor、mpd_partition_temp、mpd_partition_temp_pos。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- statement-family compendium: eps-optimal reachability and min-p truncation theorems. *)
 
+(** * EpsOptimalReach: argmin engines and eps-optimal reach witnesses.
+
+    Mission.  Formalizes the req-layer argmin engine, the min-p truncation
+      budget ([req_rsum_le_const_mp], [mpd_minp_max_ge_inv_vocab_size],
+      [mpd_minp_dropped_mass_le_inv_vocab_size]), its generic engine
+      ([rae_argmin_aux_min], [rae_pick_optimal]), and the eps-optimal
+      reach witnesses ([finite_table_eps_optimal_witness],
+      [trajectory_eps_optimal_reach], [quad_cost_descent_eps_bound]).
+
+    Dependencies.  Stdlib [List], [QArith], [Lia].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpReqDist], [UpReqAlignRestB], [UpReqAlgebra], and
+      [UpReqPropLiftShim] of this development.
+
+    References.  This development, EpsOptimalReach.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" EpsOptimalReach.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -28,36 +50,231 @@ From Stdlib Require Import List.
 Require Import UpReqPropLiftShim.
 From Stdlib Require Import List QArith Lia.
 
-(* ================= §1 reqd_of_nat_succ 族 ================= *)
-(* ================= §1 reqd_of_nat_succ 族 ================= *)
+(* ================= Section 1. The reqd_of_nat_succ family ================= *)
+(* ================= Section 1. The reqd_of_nat_succ family ================= *)
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
-(* B6W 对接（AA13 显式假设①首批）：pls_ 升面适配层接入， *)
-(* 供三节 vocab_nonempty 老否定形前提升 sigT 见证形使用。 *)
+(* Interface adaptation: the interface class in this tree is unparameterized; its carrier is
+   the global Real (S07_RealSetoidExpLog.v:8075 zero-argument Class RealInterfaceEnhancedSetoid
+   plus the global Instance RealEnhancedReal; abbreviation passthrough in the sense of the
+   world's own UpReqAlign3.v / UpReqAlignRestB.v precedent, spelled with the Abbreviation
+   vernacular -- the non-deprecated form of the identical syntactic abbreviation).  The
+   parameterized section binders
+   Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}. are removed throughout; the carrier
+   R is bound to the global Real by the Abbreviation below, and the class fields
+   (req/lt/le/zero/one/plus/mult/opp/inv_pos/exp_neg and the lemma fields) resolve through the
+   global instance RealEnhancedReal.  Because the instance is concrete, plain simpl/cbn would
+   delta-unfold the field projections through it; the proofs therefore reduce with
+   cbn -[...] blacklisting the field names (the UpReqAlignRestB.v Part-0 form), which restores
+   the pointwise-stuck face the source proofs were written under.  Zero Obj.magic, zero Prop
+   casts; statement names and proof bodies are unchanged apart from the dropped binder
+   arguments and the cbn blacklist. *)
+Abbreviation R := Real.
+(* The interface fields used below are bound to the concrete global twins -- the very
+   bindings that the global RealEnhancedReal instance assigns to these fields
+   (S07_RealSetoidExpLog.v instance block).  This keeps every statement elaborating to the
+   same term as before while making the extracted signatures informative: the extractor
+   renders accessor applications of the Set-valued fields (req/lt/le) as casts over the
+   erased type face, so each field occurrence must be the concrete constant for the
+   extraction to be cast-free. *)
+Abbreviation lt := real_lt.
+Abbreviation req := real_eq.
+Abbreviation le := real_le.
+Abbreviation req_refl := real_eq_refl.
+Abbreviation req_sym := real_eq_sym.
+Abbreviation req_trans := real_eq_trans.
+Abbreviation zero := real_zero.
+Abbreviation one := real_one.
+Abbreviation plus := real_plus.
+Abbreviation mult := real_mult.
+Abbreviation opp := real_opp.
+Abbreviation req_plus_compat := RealSetoid.real_eq_plus_compat_adapt.
+Abbreviation req_mult_compat := RealSetoid.real_eq_mult_compat_adapt.
+Abbreviation req_opp_compat := RealSetoid.real_eq_opp_compat.
+Abbreviation plus_zero := real_plus_zero.
+Abbreviation plus_comm := real_plus_comm.
+Abbreviation distrib := real_distrib.
+Abbreviation lt_plus_compat := real_lt_plus_compat.
+Abbreviation mult_assoc := real_mult_assoc.
+Abbreviation mult_comm := real_mult_comm.
+Abbreviation mult_one := real_mult_one.
+Abbreviation mult_zero := real_mult_zero.
+Abbreviation le_refl := real_le_refl.
+Abbreviation le_trans := real_le_trans.
+Abbreviation lt_le_iff := RealSetoid.real_lt_le_iff_req.
+Abbreviation le_id_l := RealSetoid.real_le_id_l.
+Abbreviation le_id_r := RealSetoid.real_le_id_r.
+Abbreviation lt_id_r := RealSetoid.real_lt_id_r.
+Abbreviation lt_id_l := RealSetoid.real_lt_id_l.
+Abbreviation inv_pos := real_inv_pos.
+Abbreviation inv_pos_correct := real_inv_pos_correct.
+Abbreviation inv_pos_pos := real_inv_pos_pos.
+Abbreviation one_pos := real_lt_zero_one.
+Abbreviation le_plus_compat := real_le_plus_compat.
+Abbreviation plus_positive := real_plus_positive.
+Abbreviation mult_positive := real_mult_positive.
+Abbreviation le_mult_compat := real_le_mult_compat.
+Abbreviation le_mult_compat_weak := real_le_mult_compat_weak.
+Abbreviation opp_le_compat := real_opp_le_compat.
+Abbreviation exp_neg := real_exp_neg.
+Abbreviation exp_neg_pos := real_exp_neg_pos.
+Abbreviation exp_neg_le_decr := real_exp_neg_le_decr.
 
-(* 引擎段 ReqMpEngineNum：nat→req-R 嵌入（reqd_of_nat）公共桥接件  *)
+(* ============ Concrete-carrier specializations of the Part-0 list-sum machine ============ *)
+(*   The rls_* family of UpReqAlignRestB.v and the req_le_mult_le_one_r bound are stated
+   over the class fields, whose faces the extractor renders as erased types; consuming
+   them from the concrete carriers of this file would leave casts at every seam.  These
+   one-off specializations restate exactly those statements over the concrete S02
+   carriers (proof bodies transplanted verbatim modulo the concrete lemma names and the
+   targeted cbn), per the M34b specialization rule. *)
+Lemma rls_pos_c : forall (A : Set) (f : A -> R),
+  (forall a : A, lt zero (f a)) ->
+  forall l : list A, Not (Id l nil) -> lt zero (rsum A f l).
+Proof.
+  intros A f Hf l. induction l as [|w rest IH].
+  - intro Hnil. exact (match Hnil (@id_refl (list A) nil) with end).
+  - destruct rest as [|w' rest'].
+    + cbn [rsum]. intro Hc0. apply (lt_id_r zero (f w) (plus (f w) zero)).
+      * apply (req_sym (plus (f w) zero) (f w)). apply plus_zero.
+      * apply Hf.
+    + cbn [rsum]. intro Hc1. apply (lt_id_l zero (plus zero zero)
+                                             (plus (f w) (plus (f w') (rsum A f rest')))).
+      * apply (req_sym (plus zero zero) zero). apply plus_zero.
+      * apply lt_plus_compat.
+        -- apply Hf.
+        -- apply IH. intro Hc. inversion Hc.
+Qed.
+
+Lemma rls_ext_c : forall (A : Set) (f g : A -> R),
+  (forall a : A, req (f a) (g a)) -> forall l : list A, req (rsum A f l) (rsum A g l).
+Proof.
+  intros A f g Hfg l. induction l as [|w rest IH].
+  - cbn [rsum]. apply req_refl.
+  - cbn [rsum]. apply req_plus_compat.
+    + apply Hfg.
+    + exact IH.
+Qed.
+
+Lemma rls_linear_c : forall (A : Set) (a : R) (f : A -> R) (l : list A),
+  req (rsum A (fun x => mult a (f x)) l) (mult a (rsum A f l)).
+Proof.
+  intros A a f l. induction l as [|w rest IH].
+  - cbn [rsum]. apply req_sym. apply mult_zero.
+  - cbn [rsum].
+    apply (req_trans (plus (mult a (f w)) (rsum A (fun x => mult a (f x)) rest))
+                     (plus (mult a (f w)) (mult a (rsum A f rest)))
+                     (mult a (plus (f w) (rsum A f rest)))).
+    + apply (req_plus_compat (mult a (f w)) (mult a (f w))
+                             (rsum A (fun x => mult a (f x)) rest)
+                             (mult a (rsum A f rest))).
+      * apply req_refl.
+      * exact IH.
+    + apply (req_sym (mult a (plus (f w) (rsum A f rest)))
+                     (plus (mult a (f w)) (mult a (rsum A f rest)))).
+      apply distrib.
+Qed.
+
+Lemma rls_nonneg_c : forall (A : Set) (f : A -> R),
+  (forall a : A, le zero (f a)) -> forall l : list A, le zero (rsum A f l).
+Proof.
+  intros A f Hf l. induction l as [|w rest IH].
+  - cbn [rsum]. apply le_refl.
+  - cbn [rsum]. apply (le_id_l zero (plus zero zero) (plus (f w) (rsum A f rest))).
+    + apply (req_sym (plus zero zero) zero). apply plus_zero.
+    + apply (le_plus_compat zero (f w) zero (rsum A f rest)).
+      * apply Hf.
+      * exact IH.
+Qed.
+
+Lemma rls_single_le_c : forall (A : Set) (f : A -> R) (x : A) (l : list A),
+  InT x l -> (forall y : A, le zero (f y)) -> le (f x) (rsum A f l).
+Proof.
+  intros A f x l Hin Hnn.
+  induction Hin as [l0 | y l0 Hin IH].
+  - cbn [rsum]. exact (req_le_plus_nonneg_r (f x) (rsum A f l0) (rls_nonneg_c A f Hnn l0)).
+  - cbn [rsum]. apply (le_trans (f x) (rsum A f l0) (plus (f y) (rsum A f l0))).
+    + exact IH.
+    + exact (le_id_r (rsum A f l0) (plus (rsum A f l0) (f y))
+                     (plus (f y) (rsum A f l0)) (plus_comm (rsum A f l0) (f y))
+                     (req_le_plus_nonneg_r (rsum A f l0) (f y) (Hnn y))).
+Qed.
+
+Lemma rls_le_c : forall (A : Set) (f g : A -> R),
+  (forall a : A, le (f a) (g a)) -> forall l : list A, le (rsum A f l) (rsum A g l).
+Proof.
+  intros A f g Hfg l. induction l as [|w rest IH].
+  - cbn [rsum]. apply le_refl.
+  - cbn [rsum]. apply le_plus_compat.
+    + apply Hfg.
+    + exact IH.
+Qed.
+
+Lemma req_le_mult_le_one_r_c : forall a b : R,
+  le zero a -> le b one -> le (mult b a) a.
+Proof.
+  intros a b Ha Hb.
+  assert (H1 : le zero (req_minus one b)).
+  { apply req_le_minus_nonneg. exact Hb. }
+  assert (H2 : le zero (mult (req_minus one b) a)).
+  { apply (le_id_l zero (mult a zero) (mult (req_minus one b) a)).
+    - apply (req_sym (mult a zero) zero). apply mult_zero.
+    - apply (le_id_r (mult a zero) (mult a (req_minus one b))
+                     (mult (req_minus one b) a)).
+      + apply mult_comm.
+      + exact (req_le_mult_compat_r a zero (req_minus one b) Ha H1). }
+  assert (H3 : req (mult (req_minus one b) a) (req_minus a (mult b a))).
+  { apply (req_trans (mult (req_minus one b) a)
+                     (mult a (req_minus one b))
+                     (req_minus a (mult b a))).
+    - apply mult_comm.
+    - apply (req_trans (mult a (req_minus one b))
+                       (req_minus (mult a one) (mult a b))
+                       (req_minus a (mult b a))).
+      + apply req_mult_minus_distr_l.
+      + unfold req_minus. apply req_plus_compat.
+        * apply mult_one.
+        * apply req_opp_compat. apply mult_comm. }
+  assert (H2' : le zero (req_minus a (mult b a))).
+  { exact (le_id_r zero (mult (req_minus one b) a)
+                   (req_minus a (mult b a)) H3 H2). }
+  assert (H4 : le (plus (mult b a) zero)
+                  (plus (mult b a) (req_minus a (mult b a)))).
+  { apply (le_plus_compat (mult b a) (mult b a) zero (req_minus a (mult b a))).
+    - apply le_refl.
+    - exact H2'. }
+  exact (le_id_r (mult b a) (plus (mult b a) (req_minus a (mult b a))) a
+                 (req_minus_plus_cancel (mult b a) a)
+                 (le_id_l (mult b a) (plus (mult b a) zero)
+                          (plus (mult b a) (req_minus a (mult b a)))
+                          (req_sym (plus (mult b a) zero) (mult b a)
+                                   (plus_zero (mult b a)))
+                          H4)).
+Qed.
+(* B6W adaptation (the first set of the AA13 explicit premises): the pls_ lift adapter plugs in, *)
+(* so that the three sections can lift their old negative-shape vocab_nonempty premises to the sigT witness form. *)
+
+(* Engine section ReqMpEngineNum: the shared bridge for the nat-to-req-R embedding (reqd_of_nat) *)
 Section ReqMpEngineNum.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 
-(* E1 步进桥：reqd_of_nat (S n) 与 1 + reqd_of_nat n 逐点 δ 相等 *)
+(* E1, the successor bridge: reqd_of_nat (S n) and 1 + reqd_of_nat n agree pointwise by delta *)
 Lemma reqd_of_nat_succ : forall n : nat,
   req (reqd_of_nat (Datatypes.S n)) (plus one (reqd_of_nat n)).
 Proof.
   intro n. exact (req_refl (reqd_of_nat (Datatypes.S n))).
 Qed.
 
-(* E2 嵌入正性＝attn_nat_to_R_pos 对位（S13）：0 < reqd_of_nat (S k)。
-   归纳结构对位原证：基座换形（1+0 == 1，one_pos）；步 plus_positive。 *)
+(* E2, positivity of the embedding, matching attn_nat_to_R_pos (S13): 0 < reqd_of_nat (S k).
+   The induction mirrors the original proof: the base reshapes (1+0 == 1, one_pos); the step is plus_positive. *)
 Lemma reqd_of_nat_pos : forall k : nat, lt zero (reqd_of_nat (Datatypes.S k)).
 Proof.
   intro k. induction k as [| k IH].
-  - (* 基座：reqd_of_nat 1 == 1 + 0，换形回 one 后 one_pos *)
+  - (* Base: reqd_of_nat 1 == 1 + 0, reshaped back to one for one_pos *)
     apply (lt_id_r zero one (reqd_of_nat (Datatypes.S O))).
     + apply (req_trans one (plus one zero) (reqd_of_nat (Datatypes.S O))).
       * apply (req_sym (plus one zero) one). apply plus_zero.
       * apply req_refl.
     + exact one_pos.
-  - (* 步：reqd_of_nat (S (S k)) ≡ 1 + reqd_of_nat (S k)，双双正性 *)
+  - (* Step: reqd_of_nat (S (S k)) is 1 + reqd_of_nat (S k), both factors positive *)
     apply (lt_id_r zero (plus one (reqd_of_nat (Datatypes.S k)))
                       (reqd_of_nat (Datatypes.S (Datatypes.S k)))).
     + apply req_refl.
@@ -66,11 +283,11 @@ Proof.
       * exact IH.
 Qed.
 
-(* E3 <- le_one_mult_le_inv_mp（S06 / ）：
-   0 < G、1 ≤ G·M ⟹ inv G ≤ M。
-   Id 系三步（assoc / comm+inv_correct / one 消去）逐位换 req_trans 链；
-   Id 中间件 Habs 换 req Habs；收尾 le_id_r/le_id_l 运输 +
-   req_le_mult_compat_r（正因子左乘保序，UpReqAlgebra L465）。 *)
+(* E3 <- le_one_mult_le_inv_mp (S06):
+   0 < G and 1 <= G*M give inv G <= M.
+   The three Id-family steps (assoc / comm+inv_correct / one cancellation) become req_trans chains pointwise;
+   the Id intermediate Habs becomes a req Habs; the finishing le_id_r/le_id_l transport plus
+   req_le_mult_compat_r (multiplication by a positive factor preserves the order, UpReqAlgebra L465). *)
 Lemma req_le_one_mult_le_inv_mp : forall (G M : R) (Hg : lt zero G),
   le one (mult G M) -> le (inv_pos G Hg) M.
 Proof.
@@ -102,39 +319,39 @@ Qed.
 
 End ReqMpEngineNum.
 
-(* 实例段 ReqMpNatDomain：nat 计数域两件（I1 / I2）              *)
+(* Instance section ReqMpNatDomain: the two items of the nat counting domain (I1 / I2) *)
 Section ReqMpNatDomain.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable Token : Set.
 
-(* I1 <- mp_of_nat_pos（S06 / ）：
-   「缺 nat→req-R 桥」即由本件消除）；长度非空 ⟹ 形如 S k，归 E2。 *)
+(* I1 <- mp_of_nat_pos (S06):
+   the missing nat-to-req-R bridge is supplied by this file); a nonempty length has the shape S k, reducing to E2. *)
 Lemma reqd_mp_of_nat_pos : forall l : list Token,
   Not (Id l nil) -> lt zero (reqd_of_nat (length l)).
 Proof.
   intros l Hl. destruct l as [| w rest].
   - exact (match Hl (@id_refl (list Token) nil) with end).
-  - simpl. exact (reqd_of_nat_pos (length rest)).
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. exact (reqd_of_nat_pos (length rest)).
 Qed.
 
-(* I2 <- list_sum_le_const_mp（S06 / ）：
-   逐项 f w ≤ M ⟹ Σ f l ≤ of_nat(|l|)·M。
-   求和载体 list_sum → rsum（RestB Part 0 req 机器）；
-   步基 Id 换形（mult_plus_distr_r / mult_one 消去）逐位换 req 链；
-   mp_of_nat → reqd_of_nat（同桥）。 *)
+(* I2 <- list_sum_le_const_mp (S06):
+   pointwise f w <= M gives sum f l <= of_nat(|l|)*M.
+   The summation carrier list_sum becomes rsum (the RestB Part 0 req machine);
+   the base/step Id reshapes (mult_plus_distr_r / mult_one cancellation) become req chains pointwise;
+   mp_of_nat becomes reqd_of_nat (the same bridge). *)
 Lemma req_rsum_le_const_mp : forall (f : Token -> R) (M : R) (l : list Token),
   (forall w : Token, InT w l -> le (f w) M) ->
   le (rsum Token f l) (mult (reqd_of_nat (length l)) M).
 Proof.
-  intros f M l. induction l as [| w rest IH]; intros Hf; simpl.
-  - (* 基座：0 ≤ 0·M == 0 *)
+  intros f M l. induction l as [| w rest IH]; intros Hf;
+  cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete].
+  - (* Base: 0 <= 0*M == 0 *)
     apply (le_id_l zero (mult zero M) (mult zero M)).
     + apply (req_sym (mult zero M) zero).
       apply (req_trans (mult zero M) (mult M zero) zero).
       * apply mult_comm.
       * apply mult_zero.
     + apply le_refl.
-  - (* 步：f w ≤ M + 余和 ≤ N·M ⟹ 和 ≤ (1+N)·M == M + N·M *)
+  - (* Step: f w <= M and the rest-sum <= N*M give the total <= (1+N)*M == M + N*M *)
     apply (le_id_r (plus (f w) (rsum Token f rest))
                    (plus M (mult (reqd_of_nat (length rest)) M))
                    (mult (plus one (reqd_of_nat (length rest))) M)).
@@ -155,54 +372,53 @@ Qed.
 
 End ReqMpNatDomain.
 
-(* 实例段 ReqMpKernelWorld：Min-P 核域（I3 / I4）                *)
-(*   接口假设与基座 MinPSampling L5934-5945 同位（Token/vocab/   *)
-(*   total_loss/temperature 六参闭包）；mpd_* 定义族 δ 透明同形  *)
-(*   于 RestB alb_temp_factor/alb_partition_temp/alb_markov_     *)
-(*   kernel（闭包显式参数先例）。                                *)
+(* Instance section ReqMpKernelWorld: the Min-P kernel domain (I3 / I4) *)
+(*   The interface premises sit at the same positions as the base MinPSampling L5934-5945 (the Token/vocab/ *)
+(*   total_loss/temperature six-item closure); the mpd_* definition family is delta-transparently shape-matched *)
+(*   to the RestB alb_temp_factor/alb_partition_temp/alb_markov_ *)
+(*   kernel (the precedent of carrying the closure explicitly). *)
 Section ReqMpKernelWorld.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable Token : Set.
 Variable vocab : list Token.
 Variable vocab_nonempty : Not (Id vocab nil).
-(* B6W 对接位（AA13 #11）：老否定形前提经 pls_ 适配层升 sigT 见证形—— *)
-(* 深对接使用位：pls_vocab_ne_lift 把节内旧形 Variable 原地升为见证形， *)
-(* 下游新代码可直取 mpd_vocab_ne_witness_s1 走 sigT 通路。旧语句原样保留。 *)
+(* B6W adaptation point (AA13 #11): the old negative-shape premise is lifted through the pls_ adapter to the sigT witness form -- *)
+(* the deep-adaptation use point: pls_vocab_ne_lift raises the in-section old-shape Variable to a witness in place, *)
+(* and downstream code can take mpd_vocab_ne_witness_s1 directly through the sigT route. The old statement is kept verbatim. *)
 Definition mpd_vocab_ne_witness_s1 : pls_vocab_ne vocab
   := pls_vocab_ne_lift vocab vocab_nonempty.
 Variable total_loss : list Token -> R.
 Variable temperature : R.
 Variable temperature_pos : lt zero temperature.
 
-(* 基座 temp_factor L30703 同位：e^{-inv(T)·loss} *)
+(* The base temp_factor L30703 counterpart: e^(-inv(T)*loss) *)
 Definition mpd_temp_factor (prefix : list Token) (w : Token) : R :=
   exp_neg (mult (inv_pos temperature temperature_pos)
                 (total_loss (prefix ++ [w]))).
 
-(* 基座 partition_temp L30705 同位：Σ_w temp_factor *)
+(* The base partition_temp L30705 counterpart: sum_w temp_factor *)
 Definition mpd_partition_temp (prefix : list Token) : R :=
   rsum Token (mpd_temp_factor prefix) vocab.
 
-(* 基座 partition_temp_pos L30768 对位（RestB req_partition_temp_pos 同证形） *)
+(* The base partition_temp_pos L30768 counterpart (the proof shape of RestB req_partition_temp_pos) *)
 Lemma mpd_partition_temp_pos : forall prefix : list Token,
   lt zero (mpd_partition_temp prefix).
 Proof.
   intro prefix. unfold mpd_partition_temp.
-  apply (rls_pos Token (mpd_temp_factor prefix)).
+  apply (rls_pos_c Token (mpd_temp_factor prefix)).
   - intro w. unfold mpd_temp_factor. apply exp_neg_pos.
   - apply vocab_nonempty.
 Qed.
 
-(* 基座 markov_kernel L30859 同位：tf·inv(partition) *)
+(* The base markov_kernel L30859 counterpart: tf * inv(partition) *)
 Definition mpd_markov_kernel (prefix : list Token) (w : Token) : R :=
   mult (mpd_temp_factor prefix w)
        (inv_pos (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix)).
 
-(* I3 <- markov_kernel_normalized_mp（S06 / ）：
-   Σ_w kernel w == 1。原证 Hext（mult_comm 逐点）/ Hlin（和线性）/
-   Hp（inv_pos_correct）三步逐位对位：
-   Id rewrite/id_cong → req_trans；list_sum_linear → rls_linear；
-   list_sum_ext → rls_ext。 *)
+(* I3 <- markov_kernel_normalized_mp (S06):
+   sum_w kernel w == 1. The original Hext (mult_comm pointwise) / Hlin (linearity of the sum) /
+   Hp (inv_pos_correct) three steps align pointwise:
+   Id rewrite/id_cong become req_trans; list_sum_linear becomes rls_linear;
+   list_sum_ext becomes rls_ext. *)
 Lemma req_markov_kernel_normalized_mp : forall prefix : list Token,
   req (rsum Token (mpd_markov_kernel prefix) vocab) one.
 Proof.
@@ -223,7 +439,7 @@ Proof.
                (mpd_temp_factor prefix w)) vocab)
       (mult (inv_pos (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix))
             (rsum Token (mpd_temp_factor prefix) vocab))
-      (rls_ext Token
+      (rls_ext_c Token
          (fun w : Token => mult (mpd_temp_factor prefix w)
               (inv_pos (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix)))
          (fun w : Token => mult (inv_pos (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix))
@@ -231,7 +447,7 @@ Proof.
          (fun w : Token => mult_comm (mpd_temp_factor prefix w)
               (inv_pos (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix)))
          vocab)
-      (rls_linear Token (inv_pos (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix))
+      (rls_linear_c Token (inv_pos (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix))
                   (mpd_temp_factor prefix) vocab))
     (req_trans (mult (inv_pos (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix))
                      (mpd_partition_temp prefix))
@@ -243,8 +459,8 @@ Proof.
                (inv_pos_correct (mpd_partition_temp prefix) (mpd_partition_temp_pos prefix)))).
 Qed.
 
-(* I4 <- temp_factor_antitone_mp（S06 / ）：
-   loss a ≤ loss b ⟹ tf b ≤ tf a（exp_neg 递减 + 正因子左乘保序） *)
+(* I4 <- temp_factor_antitone_mp (S06):
+   loss a <= loss b gives tf b <= tf a (exp_neg is antitone and multiplication by a positive factor preserves the order) *)
 Lemma req_temp_factor_antitone_mp : forall (prefix : list Token) (a b : Token),
   le (total_loss (prefix ++ [a])) (total_loss (prefix ++ [b])) ->
   le (mpd_temp_factor prefix b) (mpd_temp_factor prefix a).
@@ -266,56 +482,55 @@ End ReqMpKernelWorld.
 
 
 (* ------------------------------------------------------------
-      argmin 遍历最小性——ord_le_dec 换 req_le_dec 桥假设（RestB
-      T2① 同位），le_refl/le_trans 接口字段直换；InT 解构保持
-      Id 层（list 机器不迁，§1.1 边界 2）。难度：中。
-      snd 恒等不变式——纯 Id 层归纳（中支判定换 req_le_dec），
-      语句 Id 等式保持（best_loss = ... 为 Id）。难度：低-中。
-      pick_best 最优性——依赖 1+2 + vocab 解构；难度：中。
-      kernel w ≤ max——依赖 3 + I4（temp_factor_antitone）+
-      le_mult_compat 弱形（接口字段在盘）；难度：低（引擎齐备）。
-      1 == Σkernel（I3）≤ |S|·max（I2 实例）⟹ inv(|S|) ≤ max
-      （E3）；链式组装，Id/req 等式桥按 RestB 归一化定理同形。
-      难度：中（三支全在盘）。
-      链②）：dropped ≤ 1 − p_max（RestB req_minp_dropped_mass_le_
-      one_minus_max 已在盘）+ 链① + opp_le_compat 组装；难度：中。
-   附：argmin_aux_token / pick_best_token / max_markov_prob 三定义
-   的 req 节内对位定义（RestB alb_max_markov_prob 已有 max 同位；
-   argmin 需新建，后续可在 ReqMpKernelWorld 续节扩充）。
+      argmin traversal minimality -- ord_le_dec is replaced by the req_le_dec bridge premise (the RestB
+      T2 position 1 counterpart), with le_refl/le_trans replaced directly by interface fields; InT case analysis stays
+      at the Id layer (the list machinery is not migrated; the section 1.1 boundary 2). Difficulty: medium.
+      The snd identity invariant -- a pure Id-layer induction (the middle-branch decision replaced by req_le_dec),
+      with the statement Id equation kept (best_loss = ... is an Id). Difficulty: low-medium.
+      pick_best optimality -- depends on 1+2 plus the vocab case analysis; difficulty: medium.
+      kernel w <= max -- depends on 3 plus I4 (temp_factor_antitone) plus
+      the weak form of le_mult_compat (the interface field is on file); difficulty: low (the engine is complete).
+      1 == sum kernel (I3) <= |S|*max (the I2 instance) gives inv(|S|) <= max
+      (E3); a chained assembly whose Id/req equation bridges follow the RestB normalization theorem shape.
+      Difficulty: medium (all three branches are on file).
+      chain 2): dropped <= 1 - p_max (the RestB req_minp_dropped_mass_le_
+      one_minus_max lemma on file) plus chain 1 plus an opp_le_compat assembly; difficulty: medium.
+   Note: the req in-section counterparts of the three definitions
+   argmin_aux_token / pick_best_token / max_markov_prob (RestB alb_max_markov_prob already has the max counterpart;
+   argmin is newly built here and later sections may extend ReqMpKernelWorld).
    ============================================================ *)
-(* X3b2 段：mp 域余 6 件全清（argmin 簇 3 + 组装 3） *)
+(* The X3b2 block: the remaining 6 mp-domain items all discharged (the argmin cluster of 3 plus the assembly of 3) *)
 (* ------------------------------------------------------------
      1 mpd_argmin_aux_token_min_mp <- argmin_aux_token_min_mp
-        （S06 / ；判定换 req_le_dec 桥假设位 1；
-        原件 not_le_lt 步（S01 判定序域字段，req 域无同名字段）以
-        桥假设位 2 req_lt_dec 三分解替之——RestB ReqSamplingWorld
-        桥假设位 2 同位；le_refl/le_trans/le_id_l 接口字段直换）
-        （纯 Id 层归纳，中支判定换 req_le_dec；语句 Id 等式保持）
-        （依赖 1+2 + vocab 解构；snd 恒等以 Id 层 rewrite 运输，
-        list-Id 机器不迁边界内）
-        （le_mult_compat_weak 接口字段直用 + I4 req_temp_factor_
-        antitone_mp + 件 3）
-        （I3 归一化 + I2 req_rsum_le_const_mp + E3 req_le_one_mult_
-        le_inv_mp 三支组装；mp_of_nat → reqd_of_nat 桥）
+        (S06; the decision replaced by the req_le_dec bridge premise at position 1;
+        the original not_le_lt step (an S01 decidable-order field with no same-named field in the req domain) is replaced by
+        the three-way split of the bridge premise at position 2, req_lt_dec -- the RestB ReqSamplingWorld
+        position 2 counterpart; le_refl/le_trans/le_id_l replaced directly by interface fields)
+        (a pure Id-layer induction with the middle-branch decision replaced by req_le_dec; the statement Id equation is kept)
+        (depends on 1+2 plus the vocab case analysis; the snd identity is transported by an Id-layer rewrite,
+        inside the list-Id no-migration boundary)
+        (the le_mult_compat_weak interface field used directly plus I4 req_temp_factor_
+        antitone_mp plus item 3)
+        (the I3 normalization plus I2 req_rsum_le_const_mp plus the E3 req_le_one_mult_
+        le_inv_mp three-branch assembly; the mp_of_nat to reqd_of_nat bridge)
      6 mpd_minp_dropped_mass_le_inv_vocab_size <- S06 /
-         链②（dropped ≤ 1−max 支按 RestB req_minp_dropped_
-        mass_le_one_minus_max 同证形移植（alb_→mpd_ 逐位改名），+
-        链① + opp_le_compat 组装）
-   定义簇（S06-6061/L6167-6171/L6174-6191/L6504 对位；
-   RestB alb_ 闭包显式参数先例，mpd_markov_kernel 等首批 discharged
-   定义以全闭包显式使用）：
-     mpd_argmin_aux_token / mpd_pick_best_token（default_token 参，
-     S06 同位）/ mpd_pick_max_token / mpd_max_markov_prob /
+         chain 2 (the dropped <= 1-max branch ported in the proof shape of RestB req_minp_dropped_
+        mass_le_one_minus_max (renamed alb_ to mpd_ pointwise), plus
+        chain 1 plus an opp_le_compat assembly)
+   Definition clusters (the S06-6061/L6167-6171/L6174-6191/L6504 counterparts;
+   the RestB alb_ precedent of carrying closures explicitly; the first discharged group such as mpd_markov_kernel
+   is used with the closure spelled out in full):
+     mpd_argmin_aux_token / mpd_pick_best_token (with the default_token item,
+     the S06 counterpart) / mpd_pick_max_token / mpd_max_markov_prob /
      mpd_minp_threshold / mpd_minp_keep / mpd_minp_keep_dec /
      mpd_minp_temp_sum / mpd_minp_dropped_mass
-   桥假设：位 1 req_le_dec（RestB 位 1 同位）；位 2 req_lt_dec
+   Bridge premises: position 1 req_le_dec (the RestB position 1 counterpart); position 2 req_lt_dec
    ============================================================ *)
 Section ReqMpKernelWorld2.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable Token : Set.
 Variable vocab : list Token.
 Variable vocab_nonempty : Not (Id vocab nil).
-(* B6W 对接位（AA13 #12）：同 #11 深对接——旧形升 sigT 见证形使用位。 *)
+(* B6W adaptation point (AA13 #12): the same deep adaptation as #11 -- the use point of the old shape lifted to the sigT witness form. *)
 Definition mpd_vocab_ne_witness_s2 : pls_vocab_ne vocab
   := pls_vocab_ne_lift vocab vocab_nonempty.
 Variable total_loss : list Token -> R.
@@ -325,13 +540,13 @@ Variable default_token : Token.
 Variable min_p : R.
 Variable min_p_lt_one : lt min_p one.
 
-(* 桥假设位 1：DecidableOrder ord_le_dec（S01 L331 同位）的 req 对应副本 *)
+(* Bridge premise at position 1: the req counterpart copy of DecidableOrder ord_le_dec (the S01 L331 counterpart) *)
 Hypothesis req_le_dec : forall a b : R, Or (le a b) (Not (le a b)).
 
-(* 桥假设位 2：三分判定（RestB ReqSamplingWorld 位 2 同位） *)
+(* Bridge premise at position 2: the three-way decision (the RestB ReqSamplingWorld position 2 counterpart) *)
 Hypothesis req_lt_dec : forall a b : R, Or (lt a b) (Or (req a b) (lt b a)).
 
-(* ---- 定义簇 1：argmin 机器（S06 L6044-6061 对位；candidate_token 内联） ---- *)
+(* ---- Definition cluster 1: the argmin machine (the S06 L6044-6061 counterpart; candidate_token inlined) ---- *)
 Fixpoint mpd_argmin_aux_token (prefix : list Token) (l : list Token)
          (best : (Token * R)%type) : (Token * R)%type :=
   match l with
@@ -349,7 +564,7 @@ Definition mpd_pick_best_token (prefix : list Token) : Token :=
   | w0 :: rest => fst (mpd_argmin_aux_token prefix rest (w0, total_loss (prefix ++ [w0])))
   end.
 
-(* InT 头前插（S06 L6086 对位；Id 层机器保持，不迁边界 2） *)
+(* The InT head insertion (the S06 L6086 counterpart; the Id-layer machinery kept, the no-migration boundary 2) *)
 Lemma mpd_InT_head_extend : forall (x y a : Token) (l : list Token),
   InT x (y :: l) -> InT x (y :: a :: l).
 Proof.
@@ -358,10 +573,10 @@ Proof.
   - apply InT_next. apply InT_next. assumption.
 Qed.
 
-(* 1 <- argmin_aux_token_min_mp（S06 / ）：
-   And 两支遍历归纳；换 best 中支 w = a 的 not_le_lt 步以 req_lt_dec
-   三分解替代（inl lt → lt_le_iff；mid req → le_id_l + le_refl；
-   inr lt → 与 Hnot 相左而消空）。 *)
+(* 1 <- argmin_aux_token_min_mp (S06):
+   An And-two-branch traversal induction; the not_le_lt step for the middle branch with best w = a is replaced by the req_lt_dec
+   three-way split (inl lt goes to lt_le_iff; mid req goes to le_id_l + le_refl;
+   inr lt contradicts Hnot and is discharged). *)
 Lemma mpd_argmin_aux_token_min_mp : forall (prefix : list Token) (l : list Token)
          (best_token : Token) (best_loss : R),
   And (forall w : Token, InT w l ->
@@ -373,9 +588,9 @@ Proof.
   - assert (Hempty : forall w : Token, InT w nil ->
       le (snd (mpd_argmin_aux_token prefix nil (best_token, best_loss)))
          (total_loss (prefix ++ [w]))).
-    { intros w HIn. exact (match HIn with end). }
+    { intros w HIn. destruct (pls_inT_nil_empty _ w HIn). }
     exact (pair Hempty (le_refl _)).
-  - simpl.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete].
     destruct (req_le_dec (total_loss (prefix ++ [a])) best_loss) as [Hle | Hnot].
     + destruct (IH a (total_loss (prefix ++ [a]))) as [IH_min IH_le].
       split.
@@ -398,8 +613,8 @@ Proof.
       * exact IH_le.
 Qed.
 
-(* 2 <- argmin_aux_token_snd_correct_mp（S06 / ）：
-   snd 恒等不变式；纯 Id 层归纳，中支判定换 req_le_dec。 *)
+(* 2 <- argmin_aux_token_snd_correct_mp (S06):
+   the snd identity invariant; a pure Id-layer induction with the middle-branch decision replaced by req_le_dec. *)
 Lemma mpd_argmin_aux_token_snd_correct_mp : forall (prefix : list Token) (l : list Token)
          (best_token : Token) (best_loss : R),
   best_loss = total_loss (prefix ++ [best_token]) ->
@@ -407,26 +622,26 @@ Lemma mpd_argmin_aux_token_snd_correct_mp : forall (prefix : list Token) (l : li
   total_loss (prefix ++ [fst (mpd_argmin_aux_token prefix l (best_token, best_loss))]).
 Proof.
   intros prefix l. induction l as [| a rest IH]; intros best_token best_loss Hinit.
-  - simpl. exact Hinit.
-  - simpl.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. exact Hinit.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete].
     destruct (req_le_dec (total_loss (prefix ++ [a])) best_loss) as [Hle | Hnot].
     + exact (IH a (total_loss (prefix ++ [a])) eq_refl).
     + exact (IH best_token best_loss Hinit).
 Qed.
 
-(* 遍历成员辅件（S06 L6077 argmin_aux_token_mem 对位） *)
+(* The traversal membership helper (the S06 L6077 argmin_aux_token_mem counterpart) *)
 Lemma mpd_argmin_aux_token_mem : forall (prefix : list Token) (l : list Token)
          (best_token : Token) (best_loss : R),
   InT (fst (mpd_argmin_aux_token prefix l (best_token, best_loss))) (best_token :: l).
 Proof.
   intros prefix l. induction l as [| a rest IH]; intros best_token best_loss.
-  - simpl. apply InT_here.
-  - simpl. destruct (req_le_dec (total_loss (prefix ++ [a])) best_loss) as [Hle | Hnot].
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. apply InT_here.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. destruct (req_le_dec (total_loss (prefix ++ [a])) best_loss) as [Hle | Hnot].
     + apply InT_next. apply IH.
     + apply mpd_InT_head_extend. apply IH.
 Qed.
 
-(* pick_best ∈ vocab（S06 L6096 pick_best_in_vocab' 对位） *)
+(* pick_best is in vocab (the S06 L6096 pick_best_in_vocab' counterpart) *)
 Lemma mpd_pick_best_in_vocab : forall prefix : list Token,
   InT (mpd_pick_best_token prefix) vocab.
 Proof.
@@ -436,8 +651,8 @@ Proof.
   - apply (mpd_argmin_aux_token_mem prefix rest w0 (total_loss (prefix ++ [w0]))).
 Qed.
 
-(* 3 <- pick_best_optimal_mp（S06 / ）：
-   依赖 1+2；vocab 解构两支；snd 恒等以 Id 层 rewrite 运输。 *)
+(* 3 <- pick_best_optimal_mp (S06):
+   depends on 1+2; the two vocab cases; the snd identity transported by an Id-layer rewrite. *)
 Theorem mpd_pick_best_optimal_mp : forall (prefix : list Token) (w : Token),
   InT w vocab ->
   le (total_loss (prefix ++ [mpd_pick_best_token prefix]))
@@ -464,16 +679,16 @@ Proof.
       exact Hr.
 Qed.
 
-(* ---- 定义簇 2：max（S06 L6167-6171 对位；首批 discharged 定义全闭包使用） ---- *)
+(* ---- Definition cluster 2: max (the S06 L6167-6171 counterpart; the first discharged group used with closures in full) ---- *)
 Definition mpd_pick_max_token (prefix : list Token) : Token := mpd_pick_best_token prefix.
 
 Definition mpd_max_markov_prob (prefix : list Token) : R :=
   mpd_markov_kernel Token vocab vocab_nonempty total_loss temperature temperature_pos prefix
                     (mpd_pick_max_token prefix).
 
-(* 4 <- markov_kernel_le_max_mp（S06 / ）：
-   le_mult_compat_weak 接口字段（le zero c → le a b → le a·c ≤ b·c）
-   直用；单调支路 = I4 + 件 3。 *)
+(* 4 <- markov_kernel_le_max_mp (S06):
+   the le_mult_compat_weak interface field (le zero c -> le a b -> le a*c <= b*c)
+   used directly; the monotone branch = I4 + item 3. *)
 Lemma mpd_markov_kernel_le_max_mp : forall (prefix : list Token) (w : Token),
   InT w vocab ->
   le (mpd_markov_kernel Token vocab vocab_nonempty total_loss temperature temperature_pos prefix w)
@@ -498,9 +713,9 @@ Proof.
     apply (mpd_pick_best_optimal_mp prefix w Hw).
 Qed.
 
-(* 5 <- minp_max_ge_inv_vocab_size（S06 / ，链①）：
-   inv(|S|) ≤ max。三支：I3 归一化（Σkernel == 1）+ I2 逐项和界
-   （Σkernel ≤ |S|·max，逐项 = 件 4）+ E3 除以正数。 *)
+(* 5 <- minp_max_ge_inv_vocab_size (S06, chain 1):
+   inv(|S|) <= max. Three branches: the I3 normalization (sum kernel == 1) plus the I2 pointwise sum bound
+   (sum kernel <= |S|*max, pointwise = item 4) plus E3 division by a positive number. *)
 Lemma mpd_minp_max_ge_inv_vocab_size : forall prefix : list Token,
   le (inv_pos (reqd_of_nat (length vocab))
               (reqd_mp_of_nat_pos Token vocab vocab_nonempty))
@@ -526,7 +741,7 @@ Proof.
     intro w. intro Hw. apply (mpd_markov_kernel_le_max_mp prefix w Hw).
 Qed.
 
-(* ---- 定义簇 3：minp 截断机器（S06 L6174-6191/L6504 对位；RestB alb_ 同构） ---- *)
+(* ---- Definition cluster 3: the minp truncation machine (the S06 L6174-6191/L6504 counterpart; the RestB alb_ isomorph) ---- *)
 Definition mpd_minp_threshold (prefix : list Token) : R :=
   mult min_p (mpd_max_markov_prob prefix).
 
@@ -552,7 +767,7 @@ Definition mpd_minp_dropped_mass (prefix : list Token) : R :=
                            (mpd_partition_temp_pos Token vocab vocab_nonempty total_loss temperature temperature_pos prefix))
                   (mpd_minp_temp_sum prefix)).
 
-(* 核正性辅件（RestB req_markov_pos 同证形） *)
+(* The kernel positivity helper (the proof shape of RestB req_markov_pos) *)
 Lemma mpd_markov_pos : forall (prefix : list Token) (w : Token),
   lt zero (mpd_markov_kernel Token vocab vocab_nonempty total_loss temperature temperature_pos prefix w).
 Proof.
@@ -562,13 +777,13 @@ Proof.
                        (mpd_partition_temp_pos Token vocab vocab_nonempty total_loss temperature temperature_pos prefix)).
 Qed.
 
-(* pick_max 保留性（RestB req_pick_max_minp_keep 同证形：
-   kernel ≥ 0、min_p < 1 ⟹ min_p·kernel ≤ kernel） *)
+(* pick_max retention (the proof shape of RestB req_pick_max_minp_keep:
+   kernel >= 0 and min_p < 1 give min_p*kernel <= kernel) *)
 Lemma mpd_pick_max_minp_keep : forall prefix : list Token,
   mpd_minp_keep prefix (mpd_pick_max_token prefix).
 Proof.
   intro prefix. unfold mpd_minp_keep, mpd_minp_threshold.
-  apply (req_le_mult_le_one_r
+  apply (req_le_mult_le_one_r_c
            (mpd_markov_kernel Token vocab vocab_nonempty total_loss temperature temperature_pos prefix
                               (mpd_pick_max_token prefix))
            min_p).
@@ -579,8 +794,8 @@ Proof.
   - apply (lt_le_iff min_p one). left. exact min_p_lt_one.
 Qed.
 
-(* pick_max 的 tf 单项 ≤ 截断和（RestB req_pick_max_tf_le_minp_sum
-   同证形：keep 判定 Or 分解 + rls_single_le 单项下界） *)
+(* The single tf term of pick_max is at most the truncated sum (the RestB req_pick_max_tf_le_minp_sum
+   proof shape: the keep decision Or split plus the rls_single_le single-term lower bound) *)
 Lemma mpd_pick_max_tf_le_minp_sum : forall prefix : list Token,
   le (mpd_temp_factor Token total_loss temperature temperature_pos prefix (mpd_pick_max_token prefix))
      (mpd_minp_temp_sum prefix).
@@ -605,7 +820,7 @@ Proof.
                            | inr _ => zero
                            end) vocab)).
   - exact Heq.
-  - apply (rls_single_le Token
+  - apply (rls_single_le_c Token
            (fun w : Token => match mpd_minp_keep_dec prefix w with
                              | inl _ => mpd_temp_factor Token total_loss temperature temperature_pos prefix w
                              | inr _ => zero
@@ -618,8 +833,8 @@ Proof.
       * apply le_refl.
 Qed.
 
-(* tf(pick_max) == max·partition（RestB req_temp_factor_max_eq 同证形；
-   max_prob δ 展开 == tf·inv_p 为 conversion，req_refl 收尾） *)
+(* tf(pick_max) == max*partition (the proof shape of RestB req_temp_factor_max_eq;
+   the delta unfolding of max_prob == tf*inv_p is a conversion, finished by req_refl) *)
 Lemma mpd_temp_factor_max_eq : forall prefix : list Token,
   req (mpd_temp_factor Token total_loss temperature temperature_pos prefix (mpd_pick_max_token prefix))
       (mult (mpd_max_markov_prob prefix)
@@ -665,8 +880,8 @@ Proof.
   - apply mult_assoc.
 Qed.
 
-(* max ≤ inv_p·截断和（RestB req_minp_scaled_sum_ge_max 同证形：
-   Hid 代数链 + H1 单项下界 + 正因子左乘） *)
+(* max <= inv_p * truncated sum (the proof shape of RestB req_minp_scaled_sum_ge_max:
+   the Hid algebra chain plus the H1 single-term lower bound plus multiplication by a positive factor) *)
 Lemma mpd_minp_scaled_sum_ge_max : forall prefix : list Token,
   le (mpd_max_markov_prob prefix)
      (mult (inv_pos (mpd_partition_temp Token vocab total_loss temperature temperature_pos prefix)
@@ -784,8 +999,8 @@ Proof.
     + exact H1.
 Qed.
 
-(* dropped ≤ 1 − max（RestB req_minp_dropped_mass_le_one_minus_max
-   同证形：opp 反向 + 平移） *)
+(* dropped <= 1 - max (the proof shape of RestB req_minp_dropped_mass_le_one_minus_max:
+   opp reversal plus a shift) *)
 Lemma mpd_minp_dropped_mass_le_one_minus_max : forall prefix : list Token,
   le (mpd_minp_dropped_mass prefix) (req_minus one (mpd_max_markov_prob prefix)).
 Proof.
@@ -800,8 +1015,8 @@ Proof.
     exact (mpd_minp_scaled_sum_ge_max prefix).
 Qed.
 
-(* 6 <- minp_dropped_mass_le_inv_vocab_size（S06 / ，链②）：
-   dropped ≤ 1 − max ≤ 1 − inv(|S|)；后半 opp 反向 + 链①。 *)
+(* 6 <- minp_dropped_mass_le_inv_vocab_size (S06, chain 2):
+   dropped <= 1 - max <= 1 - inv(|S|); the second half is the opp reversal plus chain 1. *)
 Theorem mpd_minp_dropped_mass_le_inv_vocab_size : forall prefix : list Token,
   le (mpd_minp_dropped_mass prefix)
      (req_minus one
@@ -824,35 +1039,34 @@ Qed.
 
 End ReqMpKernelWorld2.
 
-(* 文件尾原余件清单（上文）由本节全数闭合，特此注记。            *)
+(* The remaining-items list at the file tail (above) is closed in full by this section; recorded here. *)
 
-(* 批 4 余件：单项界 1 件对位裁决 + p-antitone 簇 5 件全新建）。   *)
+(* The remaining items: 1 single-item bound counterpart ruling plus the p-antitone cluster of 5 newly built items). *)
 (* ------------------------------------------------------------
-       二批辅件 mpd_pick_max_tf_le_minp_sum（ReqMpKernelWorld2）语句
-       逐位同形（le (tf pick_max) (minp_temp_sum)），对位成立、就此
+       The helper statement mpd_pick_max_tf_le_minp_sum (ReqMpKernelWorld2)
+       is pointwise of the same shape (le (tf pick_max) (minp_temp_sum)); the counterpart holds, and with this
      1 mpd_minp_keep_p_antitone <- minp_keep_p_antitone
-       max ≥ 0 支路由 mpd_markov_pos 经 δ 展开免费取得）
+       the max >= 0 branch comes free from mpd_markov_pos through the delta unfolding)
      2 mpd_temp_factor_nonneg_p <- temp_factor_nonneg_p
      3 mpd_minp_term_nonneg_p <- minp_term_nonneg_p
      4 mpd_minp_temp_sum_p_antitone <- minp_temp_sum_p_antitone
-       keep2 ⟹ keep1 反单调 + term_nonneg 逐点两分支同形）
+       the keep2 implies keep1 antitonicity plus the pointwise two-branch shape of term_nonneg)
      5 mpd_minp_dropped_mass_p_monotone <- minp_dropped_mass_p_monotone
-       opp_le_compat 反向 + le_plus_compat 平移三支组装）
-   定义簇（S06-6751 对位；p 簇阈值以 mp : R 显式参替代固定
-   min_p，故本节节假设不携 min_p/min_p_lt_one——比 S06 节更省；
-   二批 discharged 定义全闭包显式使用，mpd_pick_max_token 六参形 /
-   mpd_max_markov_prob 十参形经 -vos 检验实证写死）：
+       a three-branch assembly of the opp_le_compat reversal plus the le_plus_compat shift)
+   Definition clusters (the S06-6751 counterpart; the p-cluster threshold carries an explicit mp : R in place of the fixed
+   min_p, so the section premises of this section do not carry min_p/min_p_lt_one -- leaner than the S06 section;
+   the discharged definitions are used with closures in full; the six-item shape of mpd_pick_max_token /
+   the ten-item shape of mpd_max_markov_prob verified written out by the -vos check):
      mpd_minp_threshold_p / mpd_minp_keep_p / mpd_minp_keep_dec_p /
      mpd_minp_temp_sum_p / mpd_minp_dropped_mass_p
-   桥假设：req_le_dec（位 1，ReqMpKernelWorld2 同位）；p 簇不涉
-   argmin 三分步，无需位 2。
+   Bridge premise: req_le_dec (position 1, the ReqMpKernelWorld2 counterpart); the p cluster does not touch
+   the argmin three-way step, so position 2 is not needed.
    ============================================================ *)
 Section ReqMpKernelWorld3.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable Token : Set.
 Variable vocab : list Token.
 Variable vocab_nonempty : Not (Id vocab nil).
-(* B6W 对接位（AA13 #13）：同 #11 深对接——旧形升 sigT 见证形使用位。 *)
+(* B6W adaptation point (AA13 #13): the same deep adaptation as #11 -- the use point of the old shape lifted to the sigT witness form. *)
 Definition mpd_vocab_ne_witness_s3 : pls_vocab_ne vocab
   := pls_vocab_ne_lift vocab vocab_nonempty.
 Variable total_loss : list Token -> R.
@@ -860,10 +1074,10 @@ Variable temperature : R.
 Variable temperature_pos : lt zero temperature.
 Variable default_token : Token.
 
-(* 桥假设位 1（ReqMpKernelWorld2 位 1 同位） *)
+(* Bridge premise at position 1 (the ReqMpKernelWorld2 position 1 counterpart) *)
 Hypothesis req_le_dec : forall a b : R, Or (le a b) (Not (le a b)).
 
-(* ---- p 簇定义（S06 L6726-6751 对位；阈值 mp : R 显式参） ---- *)
+(* ---- The p-cluster definitions (the S06 L6726-6751 counterpart; the threshold carries the explicit mp : R) ---- *)
 Definition mpd_minp_threshold_p (mp : R) (prefix : list Token) : R :=
   mult mp (mpd_max_markov_prob Token vocab vocab_nonempty total_loss temperature
                                   temperature_pos default_token req_le_dec prefix).
@@ -892,8 +1106,8 @@ Definition mpd_minp_dropped_mass_p (mp : R) (prefix : list Token) : R :=
                            (mpd_partition_temp_pos Token vocab vocab_nonempty total_loss temperature temperature_pos prefix))
                   (mpd_minp_temp_sum_p mp prefix)).
 
-(* 2 <- temp_factor_nonneg_p（S06 / ）：
-   tf ≥ 0（exp_neg 恒正 + lt_le_iff 提升） *)
+(* 2 <- temp_factor_nonneg_p (S06):
+   tf >= 0 (exp_neg is always positive, lifted by lt_le_iff) *)
 Lemma mpd_temp_factor_nonneg_p : forall (prefix : list Token) (w : Token),
   le zero (mpd_temp_factor Token total_loss temperature temperature_pos prefix w).
 Proof.
@@ -902,8 +1116,8 @@ Proof.
   left. unfold mpd_temp_factor. apply exp_neg_pos.
 Qed.
 
-(* 3 <- minp_term_nonneg_p（S06 / ）：
-   参数化保留者项 ≥ 0（inl 分支 tf ≥ 0，inr 分支 0） *)
+(* 3 <- minp_term_nonneg_p (S06):
+   the item of the parametrized keeper is >= 0 (the inl branch has tf >= 0, the inr branch 0) *)
 Lemma mpd_minp_term_nonneg_p : forall (mp : R) (prefix : list Token) (w : Token),
   le zero (match mpd_minp_keep_dec_p mp prefix w with
            | inl _ => mpd_temp_factor Token total_loss temperature temperature_pos prefix w
@@ -915,10 +1129,10 @@ Proof.
   - apply le_refl.
 Qed.
 
-(* 1 <- minp_keep_p_antitone（S06 / ，T4a）：
-   mp1 ≤ mp2 ⟹ keep_p mp2 w ⟹ keep_p mp1 w（阈值增大保留集缩小）。
-   max ≥ 0 支路：mpd_max_markov_prob δ 展开 == kernel(pick_max)，
-   mpd_markov_pos 免费；单调支路 le_mult_compat_weak 接口字段直用。 *)
+(* 1 <- minp_keep_p_antitone (S06, T4a):
+   mp1 <= mp2 gives keep_p mp2 w implies keep_p mp1 w (a larger threshold shrinks the keep set).
+   The max >= 0 branch: the delta unfolding of mpd_max_markov_prob == kernel(pick_max),
+   so mpd_markov_pos comes free; the monotone branch uses the le_mult_compat_weak interface field directly. *)
 Lemma mpd_minp_keep_p_antitone : forall (mp1 mp2 : R),
   le mp1 mp2 ->
   forall (prefix : list Token) (w : Token),
@@ -955,17 +1169,17 @@ Proof.
   - exact Hk2.
 Qed.
 
-(* 4 <- minp_temp_sum_p_antitone（S06 / ，T4b）：
-   mp1 ≤ mp2 ⟹ 截断和反单调（sum_p mp2 ≤ sum_p mp1）。
-   逐点两分支：keep2 ⟹ keep1（件 1）⟹ 项同（le_refl）；
-   keep2 逐出 ⟹ 项 2 = 0 ≤ 项 1（件 3）。 *)
+(* 4 <- minp_temp_sum_p_antitone (S06, T4b):
+   mp1 <= mp2 gives the antitonicity of the truncated sum (sum_p mp2 <= sum_p mp1).
+   The two pointwise branches: keep2 gives keep1 (item 1), so the terms agree (le_refl);
+   keep2 expelling w gives term 2 = 0 <= term 1 (item 3). *)
 Lemma mpd_minp_temp_sum_p_antitone : forall (mp1 mp2 : R),
   le mp1 mp2 ->
   forall prefix : list Token,
     le (mpd_minp_temp_sum_p mp2 prefix) (mpd_minp_temp_sum_p mp1 prefix).
 Proof.
   intros mp1 mp2 Hmp prefix. unfold mpd_minp_temp_sum_p.
-  apply (rls_le Token
+  apply (rls_le_c Token
            (fun w : Token =>
               match mpd_minp_keep_dec_p mp2 prefix w with
               | inl _ => mpd_temp_factor Token total_loss temperature temperature_pos prefix w
@@ -985,10 +1199,10 @@ Proof.
   - exact (mpd_minp_term_nonneg_p mp1 prefix w).
 Qed.
 
-(* 5 <- minp_dropped_mass_p_monotone（S06 / ，T4c）：
-   mp1 ≤ mp2 ⟹ 截断质量单调（mass_p mp1 ≤ mass_p mp2）。
-   三支：sum_p 反单调（件 4）→ inv_p 左乘保序（req_le_mult_compat_r）
-   → 1−X 反向（opp_le_compat + le_plus_compat 平移）。 *)
+(* 5 <- minp_dropped_mass_p_monotone (S06, T4c):
+   mp1 <= mp2 gives the monotonicity of the truncated mass (mass_p mp1 <= mass_p mp2).
+   Three branches: the sum_p antitonicity (item 4), then the order kept under left multiplication by inv_p (req_le_mult_compat_r),
+   then the 1-X reversal (opp_le_compat plus the le_plus_compat shift). *)
 Lemma mpd_minp_dropped_mass_p_monotone : forall (mp1 mp2 : R),
   le mp1 mp2 ->
   forall prefix : list Token,
@@ -1024,25 +1238,23 @@ Qed.
 
 End ReqMpKernelWorld3.
 
-(* mp 域收尾：6 件完成（对位裁决 1 + p 簇 5 件 + 定义   *)
+(* mp-domain wrap-up: 6 items complete (1 counterpart ruling + the 5-item p cluster + definitions *)
 
-(* 层对位全量在盘。                                              *)
-(* ================= §2 rae_argmin_aux 族 ================= *)
+(* the full statement-layer counterpart set is on file. *)
+(* ================= Section 2. The rae_argmin_aux family ================= *)
 Import ListNotations.
-Import RealInterfaceEnhancedMod.
 
-(* 引擎段 ReqArgminEngine：任意 (R,RIS) × 任意 Set 载体 A        *)
+(* Engine section ReqArgminEngine: the global Real interface times an arbitrary Set carrier A *)
 Section ReqArgminEngine.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable A : Set.
 Variable key : A -> R.
 
-(* 桥假设位 1：le 二分判定（RestB/MpDomain 位 1 同位） *)
+(* Bridge premise at position 1: the two-way decision of le (the RestB/MpDomain position 1 counterpart) *)
 Hypothesis rae_le_dec : forall a b : R, Or (le a b) (Not (le a b)).
-(* 桥假设位 2：三分判定（仅 min 件 not_le 步使用） *)
+(* Bridge premise at position 2: the three-way decision (used only by the not_le step of the min item) *)
 Hypothesis rae_lt_dec : forall a b : R, Or (lt a b) (Or (req a b) (lt b a)).
 
-(* argmin 机器（mpd_argmin_aux_token 对位：key 打点化） *)
+(* The argmin machine (the mpd_argmin_aux_token counterpart, keyed by key) *)
 Fixpoint rae_argmin_aux (l : list A) (best : (A*R)%type) : (A*R)%type :=
   match l with
   | nil => best
@@ -1053,7 +1265,7 @@ Fixpoint rae_argmin_aux (l : list A) (best : (A*R)%type) : (A*R)%type :=
       end
   end.
 
-(* InT 头前插（mpd_InT_head_extend 的任意 A 泛化） *)
+(* The InT head insertion (the arbitrary-A generalization of mpd_InT_head_extend) *)
 Lemma rae_InT_head_extend : forall (x y a : A) (l : list A),
   InT x (y :: l) -> InT x (y :: a :: l).
 Proof.
@@ -1062,9 +1274,9 @@ Proof.
   - apply InT_next. apply InT_next. assumption.
 Qed.
 
-(* 1 min：And 两支遍历归纳（mpd_argmin_aux_token_min_mp 逐 tactic 同形；
-   not_le 步以 rae_lt_dec 三分解：inl lt → lt_le_iff；mid req →
-   le_id_l + le_refl；inr lt → 与 Hnot 相左而消空） *)
+(* 1 min: an And-two-branch traversal induction (tactic-by-tactic the shape of mpd_argmin_aux_token_min_mp;
+   the not_le step split three ways by rae_lt_dec: inl lt goes to lt_le_iff; mid req goes to
+   le_id_l + le_refl; inr lt contradicts Hnot and is discharged) *)
 Lemma rae_argmin_aux_min : forall (l : list A) (best : (A*R)%type),
   And (forall w : A, InT w l ->
          le (snd (rae_argmin_aux l best)) (key w))
@@ -1073,9 +1285,9 @@ Proof.
   induction l as [| a rest IH]; intro best.
   - assert (Hempty : forall w : A, InT w nil ->
       le (snd (rae_argmin_aux nil best)) (key w)).
-    { intros w HIn. inversion HIn. }
+    { intros w HIn. destruct (pls_inT_nil_empty _ w HIn). }
     exact (pair Hempty (le_refl _)).
-  - simpl.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete].
     destruct (rae_le_dec (key a) (snd best)) as [Hle | Hnot].
     + destruct (IH (a, key a)) as [IH_min IH_le].
       split.
@@ -1095,39 +1307,39 @@ Proof.
       * exact IH_le.
 Qed.
 
-(* 2 snd 恒等不变式（mpd_argmin_aux_token_snd_correct_mp 同形） *)
+(* 2 The snd identity invariant (the shape of mpd_argmin_aux_token_snd_correct_mp) *)
 Lemma rae_argmin_aux_snd_correct : forall (l : list A) (best : (A*R)%type),
   snd best = key (fst best) ->
   snd (rae_argmin_aux l best) =
   key (fst (rae_argmin_aux l best)).
 Proof.
   induction l as [| a rest IH]; intros best Hinit.
-  - simpl. exact Hinit.
-  - simpl.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. exact Hinit.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete].
     destruct (rae_le_dec (key a) (snd best)) as [Hle | Hnot].
     + exact (IH (a, key a) eq_refl).
     + exact (IH best Hinit).
 Qed.
 
-(* 遍历成员辅件（mpd_argmin_aux_token_mem 同形） *)
+(* The traversal membership helper (the shape of mpd_argmin_aux_token_mem) *)
 Lemma rae_argmin_aux_mem : forall (l : list A) (best : (A*R)%type),
   InT (fst (rae_argmin_aux l best)) (fst best :: l).
 Proof.
   induction l as [| a rest IH]; intro best.
-  - simpl. apply InT_here.
-  - simpl. destruct (rae_le_dec (key a) (snd best)) as [Hle | Hnot].
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. apply InT_here.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. destruct (rae_le_dec (key a) (snd best)) as [Hle | Hnot].
     + apply InT_next. apply IH.
     + apply rae_InT_head_extend. apply IH.
 Qed.
 
-(* 挑选包装（mpd_pick_best_token 对位：nil → default） *)
+(* The pick wrapper (the mpd_pick_best_token counterpart: nil gives default) *)
 Definition rae_pick (l : list A) (default : A) : A :=
   match l with
   | nil => default
   | a0 :: rest => fst (rae_argmin_aux rest (a0, key a0))
   end.
 
-(* pick ∈ l（mpd_pick_best_in_vocab 对位：非空前提在载体侧） *)
+(* pick is in l (the mpd_pick_best_in_vocab counterpart with the nonempty premise on the carrier side) *)
 Lemma rae_pick_mem : forall (l : list A) (default : A),
   Not (Id l nil) -> InT (rae_pick l default) l.
 Proof.
@@ -1136,8 +1348,8 @@ Proof.
   - unfold rae_pick. apply (rae_argmin_aux_mem rest (a0, key a0)).
 Qed.
 
-(* 3 pick 最优性（mpd_pick_best_optimal_mp 对位；1+2 组装；
-   snd 恒等伴件以 eq_rect 纯 term 运输，零目标换形战术） *)
+(* 3 pick optimality (the mpd_pick_best_optimal_mp counterpart; the assembly of 1+2;
+   the snd identity companion transported by a pure eq_rect term, zero goal-reshaping tactics) *)
 Theorem rae_pick_optimal : forall (l : list A) (default : A) (w : A),
   InT w l -> le (key (rae_pick l default)) (key w).
 Proof.
@@ -1161,44 +1373,43 @@ Qed.
 
 End ReqArgminEngine.
 
-(* 复原验证段 MpRecycleProbe：mp 域 argmin = 引擎实例            *)
-(*（位形 = UpReqMpDomain Section ReqMpKernelWorld2 中 argmin 机器  *)
-(*  实际使用的假设位：Token / total_loss / 判定位 1+2；其余节变量    *)
-(*  vocab_nonempty/temperature/default_token/min_p 不入机器闭包） *)
+(* The recovery check section MpRecycleProbe: the mp-domain argmin is an engine instance *)
+(* (the configuration: the argmin machine of UpReqMpDomain Section ReqMpKernelWorld2, cut down to *)
+(*  the premise positions it actually uses: Token / total_loss / the decisions 1+2; the remaining section variables *)
+(*  vocab_nonempty/temperature/default_token/min_p stay outside the machine closure) *)
 Section MpRecycleProbe.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable Token : Set.
 Variable total_loss : list Token -> R.
 Hypothesis probe_le_dec : forall a b : R, Or (le a b) (Not (le a b)).
 Hypothesis probe_lt_dec : forall a b : R, Or (lt a b) (Or (req a b) (lt b a)).
 
-(* mp 专用肢①：key 函数 = total_loss (prefix ++ [w]) *)
+(* The mp-specific limb 1: the key function = total_loss (prefix ++ [w]) *)
 Definition mp_key (prefix : list Token) : Token -> R :=
   fun w => total_loss (prefix ++ [w]).
 
-(* 定义级 transport：mp 域 argmin 机器与引擎实例逐点相等（归纳 +
-   转换级：mp 机器递归多穿 prefix 参、引擎打点化 key，二者在
-   A:=Token, key:=mp_key prefix 假设位下逐支同形——复原结论的转换级
-   证据：mp 机器就是引擎的特例） *)
+(* The definitional transport: the mp-domain argmin machine and the engine instance agree pointwise (an induction plus
+   a conversion-level argument: the mp machine recurses with the extra prefix item while the engine is keyed, and under the
+   A:=Token, key:=mp_key prefix premise positions the two are branch-by-branch of the same shape -- the conversion-level
+   evidence of the recovery claim: the mp machine is a special case of the engine) *)
 Lemma mpd_argmin_engine_transport : forall (prefix l : list Token)
          (best : (Token*R)%type),
   mpd_argmin_aux_token Token total_loss probe_le_dec prefix l best =
-  @rae_argmin_aux R RIS Token (mp_key prefix) probe_le_dec l best.
+  @rae_argmin_aux Token (mp_key prefix) probe_le_dec l best.
 Proof.
   intros prefix l. induction l as [| a rest IH]; intro best.
   - reflexivity.
-  - simpl. unfold mp_key.
+  - cbn -[req req_refl req_sym req_trans zero one plus mult opp abs lt le req_plus_compat req_mult_compat req_opp_compat req_abs_compat req_lt_compat req_le_compat plus_assoc plus_comm plus_zero plus_opp mult_assoc mult_comm mult_one distrib mult_zero lt_irrefl lt_trans le_refl le_trans le_antisym le_lt_trans lt_le_trans lt_le_iff le_id_l le_id_r lt_id_l lt_id_r inv_pos inv_pos_correct one_pos lt_plus_compat le_plus_compat plus_positive mult_positive lt_mult_compat le_mult_compat le_mult_compat_weak opp_lt_compat lt_zero_opp opp_le_compat inv_pos_pos inv_pos_ext inv_pos_le_compat min min_le_l min_le_r min_pos r_max r_max_le_l r_max_le_r r_max_l_iff r_max_r_iff pos_test pos_test_lt lt_pos_test pos_part pos_part_def pos_part_nonneg mr_if mr_if_true mr_if_false abs_nonneg abs_triangle abs_zero abs_mult abs_opp abs_pos exp_neg exp_neg_pos exp_neg_zero exp_neg_plus exp_neg_decr exp_neg_le_decr log log_mult log_one log_le_linear_eps log_inv log_inv_log exp_neg_log_inv metric metric_sym metric_pos metric_zero metric_triangle lim lim_unique cauchy_complete]. unfold mp_key.
     destruct (probe_le_dec (total_loss (prefix ++ [a])) (snd best))
       as [Hc | Hc].
     + exact (IH (a, mp_key prefix a)).
     + exact (IH best).
 Qed.
 
-(* 挑选包装 transport（vocab/default 肢②：nil → default 同位） *)
+(* The pick-wrapper transport (the vocab/default limb 2: nil gives default, same positions) *)
 Lemma mpd_pick_engine_transport : forall (vocab : list Token)
          (default_token : Token) (prefix : list Token),
   mpd_pick_best_token Token vocab total_loss default_token probe_le_dec prefix =
-  @rae_pick R RIS Token (mp_key prefix) probe_le_dec vocab default_token.
+  @rae_pick Token (mp_key prefix) probe_le_dec vocab default_token.
 Proof.
   intros vocab default_token prefix.
   destruct vocab as [| w0 rest].
@@ -1208,8 +1419,8 @@ Proof.
              (w0, total_loss (prefix ++ [w0]))).
 Qed.
 
-(* mp 域件 1 由引擎直供（语句与 mpd_argmin_aux_token_min_mp 消解形同位，
-   核心转换级闭合：transport + mp_key δ/β） *)
+(* The mp-domain item 1 is supplied directly by the engine (the statement at the resolved shape of mpd_argmin_aux_token_min_mp;
+   the conversion-level core closure: transport plus the delta/beta of mp_key) *)
 Theorem mpd_argmin_aux_token_min_via_engine : forall (prefix l : list Token)
          (best_token : Token) (best_loss : R),
   And (forall w : Token, InT w l ->
@@ -1220,23 +1431,23 @@ Theorem mpd_argmin_aux_token_min_via_engine : forall (prefix l : list Token)
                  prefix l (best_token, best_loss))) best_loss).
 Proof.
   intros prefix l best_token best_loss.
-  destruct (@rae_argmin_aux_min R RIS Token (mp_key prefix)
+  destruct (@rae_argmin_aux_min Token (mp_key prefix)
               probe_le_dec probe_lt_dec l (best_token, best_loss))
     as [Hmin Hle].
   assert (T : mpd_argmin_aux_token Token total_loss probe_le_dec
                 prefix l (best_token, best_loss) =
-              @rae_argmin_aux R RIS Token (mp_key prefix) probe_le_dec
+              @rae_argmin_aux Token (mp_key prefix) probe_le_dec
                 l (best_token, best_loss))
     by exact (mpd_argmin_engine_transport prefix l (best_token, best_loss)).
   split.
   - intros w Hw.
-    exact (eq_rect (@rae_argmin_aux R RIS Token (mp_key prefix) probe_le_dec
+    exact (eq_rect (@rae_argmin_aux Token (mp_key prefix) probe_le_dec
                       l (best_token, best_loss))
              (fun z => le (snd z) (mp_key prefix w)) (Hmin w Hw)
              (mpd_argmin_aux_token Token total_loss probe_le_dec
                 prefix l (best_token, best_loss))
              (eq_sym T)).
-  - exact (eq_rect (@rae_argmin_aux R RIS Token (mp_key prefix) probe_le_dec
+  - exact (eq_rect (@rae_argmin_aux Token (mp_key prefix) probe_le_dec
                       l (best_token, best_loss))
              (fun z => le (snd z) (snd (best_token, best_loss))) Hle
              (mpd_argmin_aux_token Token total_loss probe_le_dec
@@ -1244,7 +1455,7 @@ Proof.
              (eq_sym T)).
 Qed.
 
-(* mp 域件 2 由引擎直供（snd 恒等不变式） *)
+(* The mp-domain item 2 is supplied directly by the engine (the snd identity invariant) *)
 Theorem mpd_argmin_aux_token_snd_correct_via_engine :
   forall (prefix l : list Token) (best_token : Token) (best_loss : R),
   best_loss = total_loss (prefix ++ [best_token]) ->
@@ -1257,20 +1468,20 @@ Proof.
   intros prefix l best_token best_loss Hinit.
   assert (T : mpd_argmin_aux_token Token total_loss probe_le_dec
                 prefix l (best_token, best_loss) =
-              @rae_argmin_aux R RIS Token (mp_key prefix) probe_le_dec
+              @rae_argmin_aux Token (mp_key prefix) probe_le_dec
                 l (best_token, best_loss))
     by exact (mpd_argmin_engine_transport prefix l (best_token, best_loss)).
-  exact (eq_rect (@rae_argmin_aux R RIS Token (mp_key prefix) probe_le_dec
+  exact (eq_rect (@rae_argmin_aux Token (mp_key prefix) probe_le_dec
                     l (best_token, best_loss))
            (fun z => snd z = total_loss (prefix ++ [fst z]))
-           (@rae_argmin_aux_snd_correct R RIS Token (mp_key prefix)
+           (@rae_argmin_aux_snd_correct Token (mp_key prefix)
               probe_le_dec l (best_token, best_loss) Hinit)
            (mpd_argmin_aux_token Token total_loss probe_le_dec
               prefix l (best_token, best_loss))
            (eq_sym T)).
 Qed.
 
-(* mp 域遍历成员件由引擎直供 *)
+(* The mp-domain traversal membership item is supplied directly by the engine *)
 Theorem mpd_argmin_aux_token_mem_via_engine :
   forall (prefix l : list Token) (best_token : Token) (best_loss : R),
   InT (fst (mpd_argmin_aux_token Token total_loss probe_le_dec
@@ -1280,20 +1491,20 @@ Proof.
   intros prefix l best_token best_loss.
   assert (T : mpd_argmin_aux_token Token total_loss probe_le_dec
                 prefix l (best_token, best_loss) =
-              @rae_argmin_aux R RIS Token (mp_key prefix) probe_le_dec
+              @rae_argmin_aux Token (mp_key prefix) probe_le_dec
                 l (best_token, best_loss))
     by exact (mpd_argmin_engine_transport prefix l (best_token, best_loss)).
-  exact (eq_rect (@rae_argmin_aux R RIS Token (mp_key prefix) probe_le_dec
+  exact (eq_rect (@rae_argmin_aux Token (mp_key prefix) probe_le_dec
                     l (best_token, best_loss))
            (fun z => InT (fst z) (best_token :: l))
-           (@rae_argmin_aux_mem R RIS Token (mp_key prefix)
+           (@rae_argmin_aux_mem Token (mp_key prefix)
               probe_le_dec l (best_token, best_loss))
            (mpd_argmin_aux_token Token total_loss probe_le_dec
               prefix l (best_token, best_loss))
            (eq_sym T)).
 Qed.
 
-(* mp 域件 3（pick 最优性）由引擎直供（肢①②经 transport 换算） *)
+(* The mp-domain item 3 (pick optimality) is supplied directly by the engine (limbs 1 and 2 converted through the transport) *)
 Theorem mpd_pick_best_optimal_via_engine :
   forall (vocab : list Token) (default_token : Token)
          (prefix : list Token) (w : Token),
@@ -1306,14 +1517,14 @@ Proof.
   intros vocab default_token prefix w Hw.
   assert (PT : mpd_pick_best_token Token vocab total_loss default_token
                  probe_le_dec prefix =
-               @rae_pick R RIS Token (mp_key prefix) probe_le_dec
+               @rae_pick Token (mp_key prefix) probe_le_dec
                  vocab default_token)
     by exact (mpd_pick_engine_transport vocab default_token prefix).
-  exact (eq_rect (@rae_pick R RIS Token (mp_key prefix) probe_le_dec
+  exact (eq_rect (@rae_pick Token (mp_key prefix) probe_le_dec
                     vocab default_token)
            (fun z => le (total_loss (prefix ++ [z]))
                         (total_loss (prefix ++ [w])))
-           (@rae_pick_optimal R RIS Token (mp_key prefix) probe_le_dec
+           (@rae_pick_optimal Token (mp_key prefix) probe_le_dec
               probe_lt_dec vocab default_token w Hw)
            (mpd_pick_best_token Token vocab total_loss default_token
               probe_le_dec prefix)
@@ -1321,15 +1532,14 @@ Proof.
 Qed.
 
 End MpRecycleProbe.
-(* ================= §2 traj_table 族 ================= *)
+(* ================= Section 2. The traj_table family ================= *)
 Import ListNotations.
-Import RealInterfaceEnhancedMod.
 Open Scope Q_scope.
 
-(* 段1：下降轨迹有限采样表（B 件链侧，Q 载体）                     *)
+(* Part 1: the finite sampled table of a descent trajectory (the B-side of the chain, with Q as the carrier) *)
 
-(* 采样表 traj_table h t x n = [x; step x; …; stepⁿ x]，
-   第 i 项 = sf_grad_descent h t x i（n+1 个点）。 *)
+(* The sampled table traj_table h t x n = [x; step x; ...; step^n x],
+   whose item i is sf_grad_descent h t x i (n+1 points). *)
 Fixpoint traj_table (h t x : Q) (n : nat) : list Q :=
   match n with
   | O => x :: nil
@@ -1344,7 +1554,7 @@ Proof.
   - apply InT_here.
 Qed.
 
-(* 表非空（nil 支配案经构造子失配 inversion 闭合——引擎件同位先例） *)
+(* The table is nonempty (the nil case is closed by a constructor-mismatch inversion, the same-position precedent of the engine items) *)
 Lemma traj_table_nonempty : forall (h t x : Q) (n : nat),
   Not (Id (traj_table h t x n) nil).
 Proof.
@@ -1354,7 +1564,7 @@ Proof.
   - inversion Hnil.
 Qed.
 
-(* 遍历件：第 j 个迭代点必在表中（j ≤ n）——主件 (a) 面的轨迹具体化 *)
+(* The traversal item: the j-th iterate point is always in the table (j <= n) -- the trajectory concretization of the main item face (a) *)
 Lemma traj_table_iterate_mem : forall (h t x : Q) (n j : nat),
   (j <= n)%nat -> InT (sf_grad_descent h t x j) (traj_table h t x n).
 Proof.
@@ -1367,7 +1577,7 @@ Proof.
       apply IH. lia.
 Qed.
 
-(* ε-传递件（Q 层）：u ≤ v ∧ 0 ≤ eps ⟹ u ≤ v + eps（QleT' 出口） *)
+(* The eps-passage item (at the Q layer): u <= v and 0 <= eps give u <= v + eps (a QleT' export) *)
 Lemma qlep_add_eps : forall (u v eps : Q),
   QleT' u v -> QleT' 0 eps -> QleT' u (v + eps).
 Proof.
@@ -1376,23 +1586,22 @@ Proof.
   apply (Qle_trans u v (v + eps)).
   - apply QleT'_to_Qle. exact Huv.
   - apply (Qle_trans v (v + 0) (v + eps)).
-    + apply sf_qeq_le. exact (Qeq_sym (v + 0) v (Qplus_0_r v)).
+    + apply QleT'_to_Qle. apply sf_qeq_le. exact (Qeq_sym (v + 0) v (Qplus_0_r v)).
     + apply Qplus_le_compat.
       * apply Qle_refl.
       * apply QleT'_to_Qle. exact Heps.
 Qed.
 
-(* 段2：抽象 argmin ε-最优见证（A 件引擎侧）                       *)
+(* Part 2: the abstract argmin eps-optimality witness (the engine side of item A) *)
 Section EpsOptimalReachCore.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable A : Set.
 Variable key : A -> R.
-(* 桥假设位 1+2（UpReqArgminEngine Section 同位：le 二分 / 三分判定） *)
+(* Bridge premises at positions 1+2 (the UpReqArgminEngine Section counterparts: the two-way decision of le / the three-way decision) *)
 Hypothesis hle_dec : forall a b : R, Or (le a b) (Not (le a b)).
 Hypothesis hlt_dec : forall a b : R, Or (lt a b) (Or (req a b) (lt b a)).
 
-(* 支撑件 ε-松化：支配 u ≤ v 加 eps ≥ 0 ⟹ ε-支配 u ≤ v + eps。
-   装配：le_trans × (req→le 经 lt_le_iff 右支) × le_plus_compat。 *)
+(* The supporting item, eps-loosening: domination u <= v plus eps >= 0 gives eps-domination u <= v + eps.
+   Assembly: le_trans times (req to le through the right branch of lt_le_iff) times le_plus_compat. *)
 Lemma eps_loosen : forall (u v eps : R),
   le u v -> le zero eps -> le u (plus v eps).
 Proof.
@@ -1407,16 +1616,16 @@ Proof.
       * exact Heps.
 Qed.
 
-(* ε-最优可达见证形（Set 层 sigT 封装：成员 + 支配 + ε-支配） *)
+(* The eps-optimality reach witness shape (a Set-level sigT package: membership + domination + eps-domination) *)
 Definition optimal_pick_witness (l : list A) (default : A) (eps : R) : Set :=
   sigT (fun xstar =>
     And (InT xstar l)
         (And (forall w : A, InT w l -> le (key xstar) (key w))
              (forall w : A, InT w l -> le (key xstar) (plus (key w) eps)))).
 
-(* 主件：任意有限非空表 + 任意非负比较阈 eps ⟹ argmin 点的
-   支配/逼近 sigT 见证。证书由 A 件引擎直供：
-   成员 = rae_pick_mem，支配 = rae_pick_optimal，ε-形 = eps_loosen。 *)
+(* Main item: any finite nonempty table plus any nonnegative comparison threshold eps gives the sigT witness of
+   domination/approximation at the argmin point. The certificates come directly from the item-A engine:
+   membership = rae_pick_mem, domination = rae_pick_optimal, the eps form = eps_loosen. *)
 Theorem finite_table_eps_optimal_witness :
   forall (l : list A) (default : A) (eps : R),
     Not (Id l nil) -> le zero eps ->
@@ -1425,26 +1634,26 @@ Proof.
   intros l default eps Hne Heps.
   refine (existT _ (rae_pick A key hle_dec l default) _).
   split.
-  - exact (@rae_pick_mem R RIS A key hle_dec l default Hne).
+  - exact (@rae_pick_mem A key hle_dec l default Hne).
   - split.
     + intros w Hw.
-      exact (@rae_pick_optimal R RIS A key hle_dec hlt_dec l default w Hw).
+      exact (@rae_pick_optimal A key hle_dec hlt_dec l default w Hw).
     + intros w Hw.
       exact (eps_loosen (key (rae_pick A key hle_dec l default)) (key w) eps
-               (@rae_pick_optimal R RIS A key hle_dec hlt_dec l default w Hw)
+               (@rae_pick_optimal A key hle_dec hlt_dec l default w Hw)
                Heps).
 Qed.
 
 End EpsOptimalReachCore.
 
-(* 段3：合成——有限轨迹上的 ε-最优可达 + quad_cost 一档对接         *)
+(* Part 3: composition -- eps-optimal reachability over finite trajectories plus the first-tier quad_cost adaptation *)
 
-(* 合成主件：下降轨迹采样表上的 ε-最优可达见证。
-   A := Q（B 件轨迹点载体），key 抽象（任意代价函数），
-   支配证书由段2 主件在 l := traj_table h t x0 n 接口参数实例化。
-   出口：sigT + And + InT + RIS le，零 Prop 语句面。 *)
+(* The composition main item: the eps-optimal reach witness over the sampled descent-trajectory table.
+   A := Q (the trajectory-point carrier of item B), the key abstract (any cost function),
+   the domination certificates instantiated from the Part 2 main item at the interface slot l := traj_table h t x0 n.
+   Exports: sigT + And + InT + interface le, a zero-Prop statement face. *)
 Theorem trajectory_eps_optimal_reach :
-  forall (R : Set) (RIS : RealInterfaceEnhancedSetoid R) (keyQ : Q -> R)
+  forall (keyQ : Q -> R)
          (hle_dec : forall a b : R, Or (le a b) (Not (le a b)))
          (hlt_dec : forall a b : R, Or (lt a b) (Or (req a b) (lt b a)))
          (h t x0 : Q) (eps : R) (n : nat),
@@ -1456,13 +1665,13 @@ Theorem trajectory_eps_optimal_reach :
                (forall w : Q, InT w (traj_table h t x0 n)
                              -> le (keyQ xstar) (plus (keyQ w) eps)))).
 Proof.
-  intros R RIS keyQ hle_dec hlt_dec h t x0 eps n Heps.
-  exact (@finite_table_eps_optimal_witness R RIS Q keyQ hle_dec hlt_dec           (traj_table h t x0 n) x0 eps           (traj_table_nonempty h t x0 n) Heps).
+  intros keyQ hle_dec hlt_dec h t x0 eps n Heps.
+  exact (@finite_table_eps_optimal_witness Q keyQ hle_dec hlt_dec           (traj_table h t x0 n) x0 eps           (traj_table_nonempty h t x0 n) Heps).
 Qed.
 
-(* B 件对接（一档）：n 步下降终点的 ε-上界。
-   sf_grad_descent_convergence（QleT' 精确收缩界）+ qlep_add_eps 松化。
-   注：Q 无 RIS 实例（见头注），故 Q 层 key 实例化走 QleT' 链。 *)
+(* The item-B adaptation (first tier): an eps-upper-bound at the endpoint of the n-step descent.
+   sf_grad_descent_convergence (the exact QleT' contraction bound) loosened by qlep_add_eps.
+   Note: Q has no RIS instance (see the header), so the Q-layer key instantiation goes through the QleT' chain. *)
 Theorem quad_cost_descent_eps_bound :
   forall (h t x0 eps : Q) (n : nat),
     QltT 0 h -> QltT h 2 -> QleT' 0 eps ->
@@ -1473,7 +1682,7 @@ Proof.
   exact (qlep_add_eps (sf_quad_cost t (sf_grad_descent h t x0 n))           (qpow2 ((1 - h) * (1 - h)) n * sf_quad_cost t x0) eps           (sf_grad_descent_convergence h t x0 n Hh H2) Heps).
 Qed.
 
-(* 审查留痕面：G4（≥1 语句） *)
+(* The audit-trail face: G4 (at least 1 statement) *)
 Print Assumptions finite_table_eps_optimal_witness.
 Print Assumptions trajectory_eps_optimal_reach.
 Print Assumptions quad_cost_descent_eps_bound.

@@ -1,31 +1,31 @@
 (* ===================================================================== *)
-(*  abl_audit_base_v2.v —— 审计载体扩容 v2·甲形态闭合第二件                 *)
-(*  定性: 认证载体件（Z 报告 §2 规格书四舱制）——裸奢单点独立审计载体：      *)
-(*        S06 单步 TV 收缩主定理与 S04 Boltzmann 归一化主定理的真使用面      *)
-(*        特化承载＋尾舱 Print Assumptions 直审（跨件追审型）。             *)
-(*  使命: 闭合 Z 报告 §3.3 裸奔面 Top10 次排位两行——Top3                    *)
-(*        attention_tv_contraction、Top4 boltzmann_normalized 与             *)
-(*        boltzmann_dist_temp_normalized（同行两名一并使用）。载体语句为     *)
-(*        新语句非空壳: ①abb_tv_contraction_twice——单步收缩经保持性引理     *)
-(*        （attention_step_normalized/attention_step_nonneg）的两次迭代     *)
-(*        复合推论，界 (1−δ)²·TV(mu)；②abb_boltzmann_pair_mass_two——       *)
-(*        基温与温度 t 两族 Boltzmann 分布逐点相加后的总概率质量恒等式       *)
-(*        （=2，两归一化事实的 sum_over_S_add 包装）。                       *)
-(*  依赖: S01_BaseRing S02_CauchyComplete S03_QExp S04_RealExpLogConv       *)
-(*        S05_AlignmentGRPO S06_DiffSamplingGibbs（-Q 预编译树只读引用）；   *)
-(*        文尾 Stdlib Extraction（出口舱）。                                *)
-(*  构造性: 零承认语句、零经典逻辑、语句面全 Set 层（Id/le/lt/sigT 面）；    *)
-(*        证明体全 id_trans/id_cong/exact 显式链，无 tactic 猜测面；         *)
-(*        文尾六条 Print Assumptions（新件两条+跨件追审上游四条）＋          *)
-(*        Separate Extraction 出口舱闭合。                                  *)
-(*  编译配方: <Live 工具链 opam live>/bin/rocq c -native-compiler no        *)
-(*        -Q vo_local_world_unified_0930 ""（独占沙箱池 audit_base_v2/，    *)
-(*        道闸≤1，单件无池内链序）。                                        *)
-(*  核验注: 两上游主定理出 Section 后全参化（sum_pos_preserved/D/D_pos/     *)
-(*        energy/transition/行随机/细致平衡/delta/低界/四则兼容/求和交换/   *)
-(*        abs 兼容），本件语句按检验实拍签名调形，与 Z 报告行文无出入；      *)
-(*        顶层陈述须 Section+Context 类参包裹（检验一核验：裸顶层类参       *)
-(*        evar 不闭包）。                                                   *)
+(*  abl_audit_base_v2.v -- audit carrier expansion v2, form-A closure 2.   *)
+(*  Mission.: certified-carrier module (Z report Sec.2 four-bay spec):     *)
+(*        independent bare-run-face audit carrier for the true use sites   *)
+(*        of the S06 single-step TV contraction main theorem and the S04   *)
+(*        Boltzmann normalization main theorem, plus a tail-bay Print      *)
+(*        Assumptions direct audit (cross-module type). Closes Z report    *)
+(*        Sec.3.3 bare-run Top10 next ranks: Top3 attention_tv_contraction;*)
+(*        Top4 boltzmann_normalized with boltzmann_dist_temp_normalized    *)
+(*        (both names used in one row). New non-empty statements: (1)      *)
+(*        abb_tv_contraction_twice (single-step contraction iterated       *)
+(*        twice via preservation pair attention_step_normalized /          *)
+(*        attention_step_nonneg; bound (1-d)^2 * TV(mu)); (2)              *)
+(*        abb_boltzmann_pair_mass_two (total mass identity equals 2 of     *)
+(*        the pointwise two-family Boltzmann sum, wrapping both            *)
+(*        normalization facts via sum_over_S_add).                         *)
+(*  Dependencies.: S01_BaseRing S02_CauchyComplete S03_QExp                *)
+(*        S04_RealExpLogConv S05_AlignmentGRPO S06_DiffSamplingGibbs       *)
+(*        (read-only -Q precompiled tree); tail Stdlib Extraction bay.     *)
+(*  References.: Z report Sec.2 spec; family precedent                     *)
+(*        abl_audit_base_v5 (registered in the Live tree).                 *)
+(*  Constructivity.: zero admissible sentences, zero classical logic;      *)
+(*        statement faces at the Set layer (Id/le/lt); explicit            *)
+(*        id_trans/id_cong/exact proof chains, no tactic guessing. Tail:   *)
+(*        six Print Assumptions checks + Separate Extraction exit bay.     *)
+(*  Build.: <Live toolchain opam live>/bin/rocq c -native-compiler no      *)
+(*        -Q vo_local_world_unified_0930 "" (exclusive pool                *)
+(*        audit_base_v2/, gate cap 1, single file, no in-pool chain).      *)
 (* ===================================================================== *)
 
 Require Import S01_BaseRing.
@@ -36,8 +36,22 @@ Require Import S05_AlignmentGRPO.
 Require Import S06_DiffSamplingGibbs.
 
 (* ============================================================ *)
-(* §1 载体语句舱·Top3 位：TV 单步收缩的两次迭代复合推论             *)
-(*    （使用 S06.attention_tv_contraction ＋ 保持性二件）           *)
+(*  Verification note: both upstream main theorems are fully       *)
+(*  parameterized once their Sections close (sum_pos_preserved,    *)
+(*  D, D_pos, energy, transition, row-stochasticity, detailed      *)
+(*  balance, delta, lower bound, arithmetic compatibility, sum     *)
+(*  swap, abs compatibility); statements in this file were shaped  *)
+(*  against verified live signatures and match the Z report text.  *)
+(*  Top-level statements keep the Section + Context class-argument *)
+(*  wrapping (checked: bare top-level class arguments leave evars  *)
+(*  open).                                                         *)
+(* ============================================================ *)
+
+(* ============================================================ *)
+(*  Sec.1 carrier statement bay, Top3 rank: two-fold iteration      *)
+(*  composite corollary of the single-step TV contraction           *)
+(*  (consumes S06.attention_tv_contraction + the preservation       *)
+(*  pair)                                                           *)
 (* ============================================================ *)
 
 Section AbbTvTwice.
@@ -99,7 +113,8 @@ Proof.
           (mult (minus one delta)
                 (tv_dist (attention_step transition mu)
                          (boltzmann_dist_attn sum_pos_preserved D D_pos energy))) _).
-  - (* 第二步：对 step mu 再收缩一次（norm/nonneg 由保持性二件供给） *)
+  - (* second step: contract step mu once more (norm/nonneg are *)
+    (* supplied by the preservation pair) *)
     exact (attention_tv_contraction sum_pos_preserved D D_pos energy transition
              Hrow Hdb delta Hd1 Hmin Hltc Hswap Habs
              (attention_step transition mu)
@@ -107,7 +122,7 @@ Proof.
                 Hrow delta Hd1 Hltc Hswap mu Hn)
              (attention_step_nonneg sum_pos_preserved D D_pos energy transition delta
                 Hd0 Hd1 Hmin Hltc mu Hn Hnn)).
-  - (* 第一步因子：(1−δ)·TV(step mu) ≤ (1−δ)·((1−δ)·TV mu) *)
+  - (* first-step factor: (1-d) * TV(step mu) <= (1-d) * ((1-d) * TV mu) *)
     apply (le_mult_compat_r (minus one delta)
              (tv_dist (attention_step transition mu)
                       (boltzmann_dist_attn sum_pos_preserved D D_pos energy))
@@ -122,8 +137,10 @@ Qed.
 End AbbTvTwice.
 
 (* ============================================================ *)
-(* §2 载体语句舱·Top4 位：两温族概率质量包装                       *)
-(*    （使用 S04.boltzmann_normalized 与 boltzmann_dist_temp_normalized） *)
+(*  Sec.2 carrier statement bay, Top4 rank: probability mass        *)
+(*  wrapping of the two temperature families                        *)
+(*  (consumes S04.boltzmann_normalized and                          *)
+(*  boltzmann_dist_temp_normalized)                                 *)
 (* ============================================================ *)
 
 Section AbbPairMass.
@@ -166,10 +183,10 @@ Theorem abb_boltzmann_pair_mass_two :
 Proof.
   intros base_loss D D_pos Z Z_pos HZ sum_pos Z_temp Z_spec t Ht.
   exact (id_trans
-          (* 求和线性拆加 *)
+          (* sum linearity splits the addition *)
           (sum_over_S_add (boltzmann_dist base_loss D D_pos Z Z_pos)
                           (boltzmann_dist_temp base_loss sum_pos Z_temp Z_spec t Ht))
-          (* 两归一化事实分别入位 *)
+          (* the two normalization facts slot in *)
           (id_trans
             (id_cong (fun x : R => plus x (sum_over_S (boltzmann_dist_temp base_loss sum_pos Z_temp Z_spec t Ht)))
                      (boltzmann_normalized base_loss D D_pos Z Z_pos HZ))
@@ -180,8 +197,10 @@ Qed.
 End AbbPairMass.
 
 (* ============================================================ *)
-(* §3 尾舱·假设审计（新件两语句＋跨件追审上游四语句）               *)
-(*    判读判据：六条全输出 Closed under the global context          *)
+(*  Sec.3 tail bay: assumption audit (the two new statements +      *)
+(*  four cross-module upstream statements)                          *)
+(*  reading rule: all six lines must print                          *)
+(*  "Closed under the global context"                               *)
 (* ============================================================ *)
 
 Print Assumptions abb_tv_contraction_twice.
@@ -192,7 +211,8 @@ Print Assumptions S04_RealExpLogConv.boltzmann_normalized.
 Print Assumptions S04_RealExpLogConv.boltzmann_dist_temp_normalized.
 
 (* ============================================================ *)
-(* §4 出口舱：载体兼任提取端口（G3：零 Obj.magic）                  *)
+(*  Sec.4 exit bay: the carrier doubles as an extraction port       *)
+(*  (rule: zero Obj.magic)                                          *)
 (* ============================================================ *)
 
 From Stdlib Require Import Extraction.

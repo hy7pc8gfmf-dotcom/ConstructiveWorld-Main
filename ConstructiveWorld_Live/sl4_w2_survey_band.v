@@ -1,6 +1,6 @@
 (* ========================================================================= *)
 (* ConstructiveWorld-Main outbound package - SL4 wave-2 survey band faces.   *)
-(* Mission      : SL4-W2-SURVEY-BAND (survey SL4 sections 5/9; debt rows     *)
+(* Mission.       SL4-W2-SURVEY-BAND (survey SL4 sections 5/9; debt rows     *)
 (*                D-SL4-2 wiring complement and D-SL4-7 wiring segment): pin *)
 (*                the validity band of the window-slot twins and discharge   *)
 (*                the born face planb4_sl4_frozen_delta_vacuity of           *)
@@ -12,17 +12,17 @@
 (*                _abdef_twin_table_band / _frozen_default_A/B /             *)
 (*                _frozen_delta_zero_hi / _frozen_delta_vacuity (of the      *)
 (*                born face).                                                *)
-(* Dependencies : planb3_g1_calib; planb1_hcage_zerotouch_prescription       *)
+(* Dependencies.  planb3_g1_calib; planb1_hcage_zerotouch_prescription       *)
 (*                (planb_b_nlo); planb4_sl4_delta_anchor.  Byte-exact        *)
 (*                origin/main blobs; source routing in the seat receipt.     *)
 (* References   : survey SL4 sections 1/5/9; planb4_sl4_delta_anchor;        *)
 (*                planb5_hesc18_assembly consumers.                          *)
-(* Constructivity: decidable nat/Z reasoning (log2/div2 monotone lemmas,    *)
+(* Constructivity. decidable nat/Z reasoning (log2/div2 monotone lemmas,    *)
 (*                a 39-case dispatch, exact table defaults); Z-carried       *)
 (*                propositions only; postulate-free (no Parameter, no        *)
 (*                Conjecture, no Abort); every item Defined; ring only at    *)
 (*                leaf equalities.                                           *)
-(* Build        : coqc -native-compiler no -q -Q <closure root> ""           *)
+(* Build.         coqc -native-compiler no -q -Q <closure root> ""           *)
 (*                sl4_w2_survey_band.v (Rocq 9.3.0, scripted form; explicit  *)
 (*                -o products outside the source root).                      *)
 (* ========================================================================= *)
@@ -45,7 +45,7 @@ Proof.
   intros q Hq. unfold planb_b_nlo.
   assert (Hpos : (0 <= Nat.log2 q)%nat) by (apply Nat.le_0_l).
   assert (Hd : (1 <= Nat.div2 (Nat.log2 q + 2))%nat).
-  { apply Nat.div2_le_mono. lia. }
+  { apply (Nat.div2_le_mono 2 (Nat.log2 q + 2)). lia. }
   destruct (Nat.ltb (2 ^ (2 * Nat.div2 (Nat.log2 q + 2))) (2 * q)%nat); lia.
 Defined.
 
@@ -56,14 +56,26 @@ Proof.
   - unfold planb_b_nlo. vm_compute. lia.
   - unfold planb_b_nlo.
     assert (Hl : (Nat.log2 (S q') <= 77)%nat).
-    { destruct (Nat.le_gt_cases (Nat.log2 (S q')) 77) as [Hle | Hgt];
-        [ exact Hle | exfalso ].
-      assert (Hlt : (Nat.log2 (S q') < 78)%nat) by lia.
-      apply Nat.log2_lt_pow2 in Hlt; [ lia | lia ]. }
+    { assert (H77 : Nat.log2 (2 ^ 77) = 77%nat) by (apply Nat.log2_pow2; lia).
+      apply (Nat.log2_le_mono (S q') (2 ^ 77)) in Hq.
+      rewrite H77 in Hq. exact Hq. }
     assert (Hd : (Nat.div2 (Nat.log2 (S q') + 2) <= 39)%nat).
-    { apply Nat.div2_le_mono. lia. }
+    { apply (Nat.div2_le_mono (Nat.log2 (S q') + 2) 79). lia. }
     destruct (Nat.ltb (2 ^ (2 * Nat.div2 (Nat.log2 (S q') + 2)))
-                      (2 * S q')%nat); lia.
+                      (2 * S q')%nat) eqn:Hc.
+    { apply Nat.ltb_lt in Hc.
+      assert (Hmul : (2 * S q' <= 2 * 2 ^ 77)%nat)
+        by (apply Nat.mul_le_mono_l; exact Hq).
+      assert (H78 : (2 ^ 78 = 2 * 2 ^ 77)%nat).
+      { replace 78%nat with (S 77)%nat by reflexivity.
+        apply Nat.pow_succ_r. lia. }
+      assert (Hlt78 : (2 ^ (2 * Nat.div2 (Nat.log2 (S q') + 2)) < 2 ^ 78)%nat)
+        by (rewrite H78; lia).
+      assert (H2 : (1 < 2)%nat) by lia.
+      apply (proj2 (Nat.pow_lt_mono_r_iff 2
+              (2 * Nat.div2 (Nat.log2 (S q') + 2)) 78 H2)) in Hlt78.
+      lia. }
+    lia.
 Defined.
 
 (* ================================================================== *)
@@ -73,50 +85,60 @@ Defined.
 (*            face of the total-carrier window twin.                  *)
 (* ================================================================== *)
 
+(* Bridge: the landed anchor faces state S01_BaseRing.Id (Z.eqb       *)
+(* (planb4_sl4_delta n) 0) false, this seat's table face states       *)
+(* planb4_sl4_delta n <> 0%Z.  id_eq_SI eliminates the Set-level Id   *)
+(* to the Prop equation, Z.eqb_neq reads the boolean verdict.         *)
+Definition planb4_sl4_w2_delta_nz_of_id {n : nat}
+    (Hid : S01_BaseRing.Id (Z.eqb (planb4_sl4_delta n) 0) false) :
+    planb4_sl4_delta n <> 0%Z :=
+  proj1 (Z.eqb_neq (planb4_sl4_delta n) 0%Z)
+    (S01_BaseRing.id_eq_SI bool (Z.eqb (planb4_sl4_delta n) 0%Z) false Hid).
+
 Lemma planb4_sl4_w2_delta_nz_table : forall n : nat,
   (1 <= n)%nat -> (n <= 39)%nat -> planb4_sl4_delta n <> 0%Z.
 Proof.
   intros n H1 H2.
   destruct n as [|k0]. { lia. }
-  destruct k0 as [|k1]. { exact planb4_sl4_delta_nz_1. }
-  destruct k1 as [|k2]. { exact planb4_sl4_delta_nz_2. }
-  destruct k2 as [|k3]. { exact planb4_sl4_delta_nz_3. }
-  destruct k3 as [|k4]. { exact planb4_sl4_delta_nz_4. }
-  destruct k4 as [|k5]. { exact planb4_sl4_delta_nz_5. }
-  destruct k5 as [|k6]. { exact planb4_sl4_delta_nz_6. }
-  destruct k6 as [|k7]. { exact planb4_sl4_delta_nz_7. }
-  destruct k7 as [|k8]. { exact planb4_sl4_delta_nz_8. }
-  destruct k8 as [|k9]. { exact planb4_sl4_delta_nz_9. }
-  destruct k9 as [|k10]. { exact planb4_sl4_delta_nz_10. }
-  destruct k10 as [|k11]. { exact planb4_sl4_delta_nz_11. }
-  destruct k11 as [|k12]. { exact planb4_sl4_delta_nz_12. }
-  destruct k12 as [|k13]. { exact planb4_sl4_delta_nz_13. }
-  destruct k13 as [|k14]. { exact planb4_sl4_delta_nz_14. }
-  destruct k14 as [|k15]. { exact planb4_sl4_delta_nz_15. }
-  destruct k15 as [|k16]. { exact planb4_sl4_delta_nz_16. }
-  destruct k16 as [|k17]. { exact planb4_sl4_delta_nz_17. }
-  destruct k17 as [|k18]. { exact planb4_sl4_delta_nz_18. }
-  destruct k18 as [|k19]. { exact planb4_sl4_delta_nz_19. }
-  destruct k19 as [|k20]. { exact planb4_sl4_delta_nz_20. }
-  destruct k20 as [|k21]. { exact planb4_sl4_delta_nz_21. }
-  destruct k21 as [|k22]. { exact planb4_sl4_delta_nz_22. }
-  destruct k22 as [|k23]. { exact planb4_sl4_delta_nz_23. }
-  destruct k23 as [|k24]. { exact planb4_sl4_delta_nz_24. }
-  destruct k24 as [|k25]. { exact planb4_sl4_delta_nz_25. }
-  destruct k25 as [|k26]. { exact planb4_sl4_delta_nz_26. }
-  destruct k26 as [|k27]. { exact planb4_sl4_delta_nz_27. }
-  destruct k27 as [|k28]. { exact planb4_sl4_delta_nz_28. }
-  destruct k28 as [|k29]. { exact planb4_sl4_delta_nz_29. }
-  destruct k29 as [|k30]. { exact planb4_sl4_delta_nz_30. }
-  destruct k30 as [|k31]. { exact planb4_sl4_delta_nz_31. }
-  destruct k31 as [|k32]. { exact planb4_sl4_delta_nz_32. }
-  destruct k32 as [|k33]. { exact planb4_sl4_delta_nz_33. }
-  destruct k33 as [|k34]. { exact planb4_sl4_delta_nz_34. }
-  destruct k34 as [|k35]. { exact planb4_sl4_delta_nz_35. }
-  destruct k35 as [|k36]. { exact planb4_sl4_delta_nz_36. }
-  destruct k36 as [|k37]. { exact planb4_sl4_delta_nz_37. }
-  destruct k37 as [|k38]. { exact planb4_sl4_delta_nz_38. }
-  destruct k38 as [|k39]. { exact planb4_sl4_delta_nz_39. }
+  destruct k0 as [|k1]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_1). }
+  destruct k1 as [|k2]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_2). }
+  destruct k2 as [|k3]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_3). }
+  destruct k3 as [|k4]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_4). }
+  destruct k4 as [|k5]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_5). }
+  destruct k5 as [|k6]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_6). }
+  destruct k6 as [|k7]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_7). }
+  destruct k7 as [|k8]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_8). }
+  destruct k8 as [|k9]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_9). }
+  destruct k9 as [|k10]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_10). }
+  destruct k10 as [|k11]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_11). }
+  destruct k11 as [|k12]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_12). }
+  destruct k12 as [|k13]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_13). }
+  destruct k13 as [|k14]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_14). }
+  destruct k14 as [|k15]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_15). }
+  destruct k15 as [|k16]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_16). }
+  destruct k16 as [|k17]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_17). }
+  destruct k17 as [|k18]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_18). }
+  destruct k18 as [|k19]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_19). }
+  destruct k19 as [|k20]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_20). }
+  destruct k20 as [|k21]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_21). }
+  destruct k21 as [|k22]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_22). }
+  destruct k22 as [|k23]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_23). }
+  destruct k23 as [|k24]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_24). }
+  destruct k24 as [|k25]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_25). }
+  destruct k25 as [|k26]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_26). }
+  destruct k26 as [|k27]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_27). }
+  destruct k27 as [|k28]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_28). }
+  destruct k28 as [|k29]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_29). }
+  destruct k29 as [|k30]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_30). }
+  destruct k30 as [|k31]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_31). }
+  destruct k31 as [|k32]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_32). }
+  destruct k32 as [|k33]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_33). }
+  destruct k33 as [|k34]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_34). }
+  destruct k34 as [|k35]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_35). }
+  destruct k35 as [|k36]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_36). }
+  destruct k36 as [|k37]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_37). }
+  destruct k37 as [|k38]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_38). }
+  destruct k38 as [|k39]. { exact (planb4_sl4_w2_delta_nz_of_id planb4_sl4_delta_nz_39). }
   lia.
 Defined.
 
@@ -252,8 +274,11 @@ Defined.
 Theorem planb4_sl4_w2_frozen_delta_vacuity : planb4_sl4_frozen_delta_vacuity.
 Proof.
   unfold planb4_sl4_frozen_delta_vacuity. intros q Hq.
-  exact (planb4_sl4_w2_frozen_delta_zero_hi (planb_b_nlo q)
-           (planb4_sl4_nlo_ge_40 q Hq)).
+  apply planb4_sl4_eq_id.
+  rewrite (planb4_sl4_w2_frozen_delta_zero_hi (planb_b_nlo q)
+             (S01_BaseRing.NatLe_drop 40 (planb_b_nlo q)
+                (planb4_sl4_nlo_ge_40 q Hq))).
+  reflexivity.
 Defined.
 
 (* ================================================================== *)

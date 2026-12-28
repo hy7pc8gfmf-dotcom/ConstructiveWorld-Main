@@ -1,40 +1,41 @@
-(* 五字段指针｜使命：Fibonacci 分母族机——非折半线的分母族扩张：黄金比 φ 收敛子族
-   在 B5 三层机件（证书基量/整值整隙/恒等链）上的实例化——该线从 √2 单例向族承载
-   的第一步。
-   三层机形逐层适配（对 B5 b5_machine.v 刻形）：
-   §C 载体层：fibpair/fibp（pair-threading 正数对穿线·fibp n = F_{n+1}）＋fibz（Z 层对应）
-     ＋powneg1（符号穿线·替代 (−1)^n 幂形——幂指数面 nat/Z 越谱坑绕行）；
-   §S 证书基量层：fib_den n b := b·F_{n+1}｜fib_cert n b := 1/(b·F_{n+1})（正性·QeqT 钉定）
-     ——B5 b5_den/b5_cert 同形（分母族位 b·F_{n+1} 替 |a|+2b 因子位）；
-   §G 整值整隙层：fibz_cassini——F_{n+2}²−F_{n+1}F_{n+3} = powneg1 (S n)（Cassini 恒等·
-     族上整隙恰 ±1——比 B5 的 |a²−2b²|≥1 更强：族成员处精确等式）＋fib_gap_ge1（|·|=1）
-     ＋fib_abs_gap（Z.abs 形）；
-   §I 恒等链层：fib_cross_mult——(a/b−c/d)·bd = ad−cb（交叉相乘恒等·B5 (q−x)(q+x)=q²−x²
-     的分母族对应件）＋fib_qabs_congr（Qabs 沿 Qeq 同余·经 Zabs_Qabs 桥）＋
-     fib_qle_abs_ge（分离核：|k|≥1 ⟹ 1/M ≤ |k|/M）；
-   §T 终形装配：fib_family_sep——任意 a/b 到族成员 F_{n+2}/F_{n+1} 的距离 ≥ 族证书
-     1/(b·F_{n+1})（k≠0 时·零前提主语句·全 Set 承载）＋fib_family_sharp——相邻收敛子
-     对处等号恰取（族证书锐度·Hurwitz/Markov 边界实现：b²·dist→1/√5 交错极限·
-     精确有理算术勘形在卷）；
-   §A 审计：PA＋Separate Extraction＋vm_compute 数值锚（族成员 13/8·锐点等号 1/40·
-     严格例 9/40>1/25·正性·RunAlive 末棒档）。
-   独立复算先行（假件拦截第一道）：Fractions 精确路 ALL PASS
-   （Cassini n≤120·锐点等号 n≤118·族证书全称网格 50685 例·等号特征 |k|=1·
-   恒等链 b·F·dist=|k| 精确·Markov 边界 1/√5 两侧交错极限的精确有理括界勘形）。
-   依赖：S02_CauchyComplete
-   （QltT/QleT'/QeqT 与换向迁移件 Qlt_to_QltT/Qle_to_QleT'/qeq_imp_qeqT 全在其上）；
-   Stdlib QArith、Qabs、ZArith、Arith、Bool、Lia、Setoid、Morphisms、Qfield。
-   构造性注记：承载语句面全 Set 层（QeqT/QleT'/QltT/Z.eq/bool），零 Prop 前提位
-   （唯一前提 (·<>0)%Z 与 (0<·)%Z 为 B5 在册同款先例形）；证明体内构造性 Prop 推导合法；
-   零承认、零 Abort、零全局假设、零经典逻辑；定义面透明。
-   编译配方：rocq c -native-compiler no -q -Q . "" fib_machine.v *)
+(* ConstructiveWorld-Set — Fibonacci-denominator family machinery: the
+   golden-ratio convergent family on the three-layer separation frame. *)
+(** * fib_machine: Separation certificates along Fibonacci convergents.
+
+    Mission.  Formalizes the denominator family [b*F_{n+1}] of the golden
+      ratio: carrier layer [fibpair]/[fibp]/[fibz]/[powneg1], certificate
+      layer [fib_den]/[fib_cert], integer gap layer [fibz_cassini]/
+      [fib_gap_abs1] (Cassini), identity chain [fib_cross_mult]/
+      [fib_qabs_congr]/[fib_qle_abs_ge], and assembly [fib_family_sep]
+      (each [a/b] with nonzero residue lies at distance at least
+      [1/(b*F_{n+1})] from [F_{n+2}/F_{n+1}]) and [fib_family_sharp]
+      (equality attained on consecutive convergents: the Hurwitz/Markov
+      bound realized from below in exact rational arithmetic).
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [ZArith.ZArith],
+      [Arith.Arith], [Bool.Bool], [Lia], [Setoid], [Morphisms], [Qfield].
+      Requires [S01_BaseRing] ([Id], [id_refl]) and [S02_CauchyComplete]
+      ([QltT]/[QleT']/[QeqT] with transfer lemmas) of this development.
+
+    References.  This development, b5_machine.v, the baseline module in
+      ConstructiveWorld-Main: the three-layer statement shapes carry over
+      with the factor position [|a|+2b] replaced by [b*F_{n+1}].
+
+    Constructivity.  All named statements are carried by [Set] ([QeqT],
+      [QleT'], [QltT], [Id], decidable Z and bool tests); proofs reason in
+      constructive Prop internally; [Print Assumptions] reports none.
+
+    Build.  [rocq c -native-compiler no -q -Q . "" fib_machine.v]
+      compiles cleanly (exit 0) with the [S01_BaseRing]/
+      [S02_CauchyComplete] artifacts on the load path. *)
 Require Import S02_CauchyComplete.
+Require Import S01_BaseRing (Id, id_refl).
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
   Arith.Arith Bool.Bool.
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
 (* ============================================================ *)
-(* §C 载体层：fibpair 穿线 / fibp = F_{n+1} / fibz Z 层对应 / powneg1 *)
+(* Section 1. Carrier layer: fibpair/fibp/fibz/powneg1.         *)
 (* ============================================================ *)
 
 Fixpoint fibpair (n : nat) : positive * positive :=
@@ -52,47 +53,54 @@ Definition fibz (n : nat) : Z := Z.pos (fibp n).
 Fixpoint powneg1 (n : nat) : Z := match n with O => 1%Z | S m => (- powneg1 m)%Z end.
 
 Lemma fibpair_unfold : forall n,
-  fibpair (S n) = (Pos.add (fst (fibpair n)) (snd (fibpair n)), fst (fibpair n)).
-Proof. intro n. cbn [fibpair]. destruct (fibpair n) as [a b]. reflexivity. Qed.
+  Id (fibpair (S n)) (Pos.add (fst (fibpair n)) (snd (fibpair n)), fst (fibpair n)).
+Proof. intro n. cbn [fibpair]. destruct (fibpair n) as [a b]. apply id_refl. Qed.
 
-Lemma fibpair_snd_S : forall n, snd (fibpair (S n)) = fst (fibpair n).
-Proof. intro n. rewrite fibpair_unfold. reflexivity. Qed.
+Lemma fibpair_snd_S : forall n, Id (snd (fibpair (S n))) (fst (fibpair n)).
+Proof. intro n. rewrite fibpair_unfold. apply id_refl. Qed.
 
-Lemma fibp_rec : forall n, fibp (S (S n)) = Pos.add (fibp (S n)) (fibp n).
+Lemma fibp_rec : forall n, Id (fibp (S (S n))) (Pos.add (fibp (S n)) (fibp n)).
 Proof.
   intro n. unfold fibp.
   rewrite (fibpair_unfold (S n)).
   rewrite (fibpair_unfold n).
   cbn [fst snd].
-  reflexivity.
+  apply id_refl.
 Qed.
 
-Lemma fibz_rec : forall n, fibz (S (S n)) = (fibz (S n) + fibz n)%Z.
-Proof. intro n. unfold fibz. rewrite fibp_rec. reflexivity. Qed.
+Lemma fibz_rec : forall n, Id (fibz (S (S n))) (fibz (S n) + fibz n)%Z.
+Proof. intro n. unfold fibz. rewrite fibp_rec. apply id_refl. Qed.
 
-Lemma fibz_pos : forall n, (0 < fibz n)%Z.
-Proof. intro n. apply Pos2Z.is_pos. Qed.
+Lemma fibz_pos : forall n, Id (Z.ltb 0 (fibz n)) true.
+Proof.
+  intro n. destruct (Z.ltb 0 (fibz n)) eqn:E.
+  - apply id_refl.
+  - exfalso. apply Z.ltb_ge in E. unfold fibz in E.
+    pose proof (Pos2Z.is_pos (fibp n)) as Hp. lia.
+Qed.
 
-Lemma powneg1_S : forall n, powneg1 (S n) = (- powneg1 n)%Z.
-Proof. intro n. reflexivity. Qed.
+Lemma powneg1_S : forall n, Id (powneg1 (S n)) (- powneg1 n)%Z.
+Proof. intro n. apply id_refl. Qed.
 
-Lemma zabs_powneg1 : forall n, Z.abs (powneg1 n) = 1%Z.
+Lemma zabs_powneg1 : forall n, Id (Z.abs (powneg1 n)) 1%Z.
 Proof.
   induction n as [|n IH].
-  - reflexivity.
+  - apply id_refl.
   - rewrite powneg1_S, Z.abs_opp. exact IH.
 Qed.
 
-Lemma zabs_ge1 : forall k : Z, k <> 0%Z -> (1 <= Z.abs k)%Z.
+Lemma zabs_ge1 : forall k : Z, k <> 0%Z -> Id (Z.leb 1 (Z.abs k)) true.
 Proof.
-  intros k H. destruct k as [|p|p].
-  - exfalso. apply H. reflexivity.
-  - cbn [Z.abs]. pose proof (Pos2Z.is_pos p). lia.
-  - cbn [Z.abs]. pose proof (Pos2Z.is_pos p). lia.
+  intros k H. destruct (Z.leb 1 (Z.abs k)) eqn:E.
+  - apply id_refl.
+  - exfalso. apply Z.leb_gt in E. destruct k as [|p|p].
+    + exfalso. apply H. reflexivity.
+    + cbn [Z.abs] in *. pose proof (Pos2Z.is_pos p). lia.
+    + cbn [Z.abs] in *. pose proof (Pos2Z.is_pos p). lia.
 Qed.
 
 (* ============================================================ *)
-(* §S 证书基量层：fib_den / fib_cert / 正性 / QeqT 钉定             *)
+(* Section 2. Certificate layer: fib_den/fib_cert/QeqT.         *)
 (* ============================================================ *)
 
 Definition fib_den (n : nat) (b : positive) : Z :=
@@ -101,12 +109,14 @@ Definition fib_den (n : nat) (b : positive) : Z :=
 Definition fib_cert (n : nat) (b : positive) : Q :=
   Qinv ((fib_den n b) # 1).
 
-Lemma fib_den_pos : forall (n : nat) (b : positive), (0 < fib_den n b)%Z.
+Lemma fib_den_pos : forall (n : nat) (b : positive),
+  Id (Z.ltb 0 (fib_den n b)) true.
 Proof.
-  intros n b. unfold fib_den.
-  pose proof (fibz_pos n) as Hn.
-  pose proof (Pos2Z.is_pos b) as Hb.
-  nia.
+  intros n b. destruct (Z.ltb 0 (fib_den n b)) eqn:E.
+  - apply id_refl.
+  - exfalso. apply Z.ltb_ge in E. unfold fib_den, fibz in E.
+    pose proof (Pos2Z.is_pos b) as Hb. pose proof (Pos2Z.is_pos (fibp n)) as Hn.
+    nia.
 Qed.
 
 Lemma fib_qinv_pos : forall z : Z, (0 < z)%Z -> QltT 0 (Qinv (z # 1)).
@@ -118,7 +128,12 @@ Proof.
 Qed.
 
 Lemma fib_cert_pos : forall (n : nat) (b : positive), QltT 0 (fib_cert n b).
-Proof. intros n b. unfold fib_cert. apply fib_qinv_pos. apply fib_den_pos. Qed.
+Proof.
+  intros n b. unfold fib_cert. apply fib_qinv_pos.
+  pose proof (fib_den_pos n b) as H.
+  apply Z.ltb_lt.
+  exact (match H in (Id _ y) return (Z.ltb 0 (fib_den n b) = y) with id_refl => eq_refl end).
+Qed.
 
 Lemma fib_cert_eq : forall (n : nat) (b : positive),
   QeqT (fib_cert n b) (Qinv ((Z.pos b * fibz n) # 1)).
@@ -127,40 +142,43 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §G 整值整隙层（族上精确 ±1·Cassini）                             *)
+(* Section 3. Integer gap layer: Cassini, exact unit gaps.      *)
 (* ============================================================ *)
 
 Lemma fibz_cassini : forall n : nat,
-  (fibz (S n) * fibz (S n) - fibz n * fibz (S (S n)))%Z = powneg1 (S n).
+  Id (fibz (S n) * fibz (S n) - fibz n * fibz (S (S n)))%Z (powneg1 (S n)).
 Proof.
   induction n as [|n IH].
-  - reflexivity.
+  - apply id_refl.
   - rewrite powneg1_S.
     rewrite <- IH.
     rewrite !fibz_rec.
-    ring.
+    match goal with |- Id ?A ?B => assert (Hr : A = B) by ring end.
+    destruct Hr.
+    apply id_refl.
 Qed.
 
 Lemma fib_gap_abs1 : forall n : nat,
-  Z.abs (fibz (S n) * fibz (S n) - fibz n * fibz (S (S n))) = 1%Z.
+  Id (Z.abs (fibz (S n) * fibz (S n) - fibz n * fibz (S (S n)))) 1%Z.
 Proof.
   intro n. rewrite fibz_cassini. apply zabs_powneg1.
 Qed.
 
 (* ============================================================ *)
-(* §I 恒等链层（Q）：交叉相乘＋Qabs 同余＋分离核                     *)
+(* Section 4. Identity chain: cross-mult, Qabs congruence.      *)
 (* ============================================================ *)
 
 Lemma fib_cross_mult : forall (a c : Z) (b d : positive),
-  ((a # b) - (c # d))%Q == ((a * Z.pos d - c * Z.pos b) # (b * d))%Q.
+  QeqT ((a # b) - (c # d))%Q ((a * Z.pos d - c * Z.pos b) # (b * d))%Q.
 Proof.
-  intros a c b d. unfold Qminus, Qopp, Qplus, Qnum, Qden. cbn.
+  intros a c b d. apply qeq_imp_qeqT.
+  unfold Qminus, Qopp, Qplus, Qnum, Qden. cbn.
   rewrite Z.mul_opp_l. reflexivity.
 Qed.
 
-Lemma fib_qabs_congr : forall x y : Q, x == y -> Qabs x == Qabs y.
+Lemma fib_qabs_congr : forall x y : Q, x == y -> QeqT (Qabs x) (Qabs y).
 Proof.
-  intros x y Hxy.
+  intros x y Hxy. apply qeq_imp_qeqT.
   destruct x as [nx dx]; destruct y as [ny dy].
   change (Qabs (nx # dx)) with (Z.abs nx # dx)%Q.
   change (Qabs (ny # dy)) with (Z.abs ny # dy)%Q.
@@ -195,7 +213,7 @@ Proof.
     pose proof (Pos2Z.is_pos M). pose proof (Pos2Z.is_pos q). nia.
 Qed.
 
-(* QleT' 右元沿 Qeq 迁移（Qle_comp 实例直取·「qeq_le 显式迁移」同款） *)
+(* The right argument of QleT' transfers along Qeq, taken directly from the Qle_comp instance. *)
 Lemma fib_qleT_congr_r : forall x y z : Q, x == y -> QleT' z x -> QleT' z y.
 Proof.
   intros x y z Hxy Hle. apply Qle_to_QleT'.
@@ -204,13 +222,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §T 终形装配：fib_member / fib_family_sep / fib_family_sharp      *)
+(* Section 5. Assembly: member, family_sep, family_sharp.       *)
 (* ============================================================ *)
 
-(* 族成员 n：F_{n+2}/F_{n+1}（黄金比第 n+1 收敛子·fibp n = F_{n+1} 承载分母） *)
+(* Family member [n]: F_{n+2}/F_{n+1}, the (n+1)-th convergent of the golden ratio, with [fibp n = F_{n+1}] carrying the denominator. *)
 Definition fib_member (n : nat) : Q := (fibz (S n) # fibp n)%Q.
 
-(* 族分离证书（主语句·零前提）：|a/b − F_{n+2}/F_{n+1}| ≥ 1/(b·F_{n+1})（k≠0） *)
+(* Family separation certificate (main statement, no hypotheses): for [k <> 0], |a/b - F_{n+2}/F_{n+1}| >= 1/(b*F_{n+1}). *)
 Theorem fib_family_sep : forall (n : nat) (a : Z) (b : positive),
   (a * fibz n - Z.pos b * fibz (S n) <> 0)%Z ->
   QleT' (fib_cert n b)
@@ -227,17 +245,21 @@ Proof.
           (Qinv ((Z.pos b * fibz n) # 1))).
   - apply (Qeq_sym (Qabs ((a # b)%Q - (fibz (S n) # fibp n)%Q))
                    (Qabs ((a * Z.pos (fibp n) - fibz (S n) * Z.pos b) # (b * fibp n))%Q)).
-    apply fib_qabs_congr. apply fib_cross_mult.
+    apply qeqT_imp_qeq. apply fib_qabs_congr. apply qeqT_imp_qeq. apply fib_cross_mult.
   - change (Z.pos b * fibz n)%Z with (Z.pos (b * fibp n))%Z.
     apply (fib_qle_abs_ge (b * fibp n)).
-    apply zabs_ge1. exact Hk2.
+    pose proof (zabs_ge1 (a * Z.pos (fibp n) - fibz (S n) * Z.pos b) Hk2) as Hz.
+    apply Z.leb_le.
+    exact (match Hz in (Id _ y)
+             return (Z.leb 1 (Z.abs (a * Z.pos (fibp n) - fibz (S n) * Z.pos b)) = y)
+           with id_refl => eq_refl end).
 Qed.
 
-(* Qinv 正元形（unfold 配方直验） *)
-Lemma fib_qinv_shape : forall p : positive, Qinv ((Z.pos p) # 1)%Q == (1 # p)%Q.
-Proof. intro p. unfold Qeq, Qinv. cbn. reflexivity. Qed.
+(* Shape of Qinv on a positive integer element, direct under the unfold recipe. *)
+Lemma fib_qinv_shape : forall p : positive, QeqT (Qinv ((Z.pos p) # 1)%Q) (1 # p)%Q.
+Proof. intro p. apply qeq_imp_qeqT. unfold Qeq, Qinv. cbn. reflexivity. Qed.
 
-(* 锐度辅助件：|±1/M| = 1/M 之 QeqT 形 *)
+(* Sharpness helper: the QeqT form of the equality |1/M| = 1/M, reciprocal spelled as Qinv. *)
 Lemma fib_qeqT_one : forall M : positive,
   QeqT (Qabs ((Z.pos 1 # M)%Q)) (Qinv ((Z.pos M) # 1)%Q).
 Proof.
@@ -248,9 +270,9 @@ Proof.
   apply Qeq_refl.
 Qed.
 
-(* 族证书锐度（Markov/Hurwitz 边界实现）：相邻收敛子对处等号恰取
-   dist(member j, member (S j)) = 1/(F_{j+1}·F_{j+2})·即族证书在 b:=F_{j+1} 处精确达到
-   ——Fibonacci 族把 Hurwitz 天花板 1/√5 从下方精确实现（精确有理勘形在卷） *)
+(* Sharpness of the family certificate (Markov/Hurwitz bound): equality is
+   attained exactly at consecutive convergents, dist(member j, member (S j))
+   = 1/(F_{j+1}*F_{j+2}): the Hurwitz ceiling 1/sqrt(5) realized from below. *)
 Theorem fib_family_sharp : forall j : nat,
   QeqT (Qabs (fib_member j - fib_member (S j)))
        (Qinv ((Z.pos (fibp j * fibp (S j))) # 1)).
@@ -258,18 +280,18 @@ Proof.
   intro j.
   assert (Hd : (fib_member j - fib_member (S j))%Q ==
                ((fibz (S j) * Z.pos (fibp (S j)) - fibz (S (S j)) * Z.pos (fibp j)) # (fibp j * fibp (S j)))%Q).
-  { unfold fib_member. apply fib_cross_mult. }
+  { unfold fib_member. apply qeqT_imp_qeq. apply fib_cross_mult. }
   pose proof (fib_qabs_congr _ _ Hd) as Hab.
   apply qeq_imp_qeqT.
   eapply Qeq_trans.
-  - exact Hab.
+  - exact (qeqT_imp_qeq _ _ Hab).
   - change (Z.pos (fibp (S j))) with (fibz (S j)).
     change (Z.pos (fibp j)) with (fibz j).
     rewrite (Z.mul_comm (fibz (S (S j))) (fibz j)).
     rewrite (fibz_cassini j).
     destruct (powneg1 (S j)) as [|p|p] eqn:E.
     + exfalso.
-      pose proof (zabs_powneg1 (S j)) as Hz. rewrite E in Hz. cbn in Hz. discriminate.
+      pose proof (zabs_powneg1 (S j)) as Hz. rewrite E in Hz. cbn in Hz. inversion Hz.
     +       pose proof (zabs_powneg1 (S j)) as Hz. rewrite E in Hz. cbn in Hz.
       inversion Hz. subst p.
       change (Qabs (Z.pos 1 # fibp j * fibp (S j))) with (Z.pos 1 # fibp j * fibp (S j))%Q.
@@ -283,7 +305,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §A 审计：PA＋Separate Extraction＋vm_compute 数值锚               *)
+(* Section 6. Audit: assumption prints, numeric anchors.        *)
 (* ============================================================ *)
 
 Print Assumptions fib_den_pos.
@@ -297,33 +319,33 @@ Print Assumptions fib_qle_abs_ge.
 Print Assumptions fib_family_sep.
 Print Assumptions fib_family_sharp.
 
-(* 数值锚一（族成员·RunAlive 末棒档）：member 3 = F_5/F_4 = 5/3 *)
+(* Numeric anchor 1 (family member): member 3 = F_5/F_4 = 5/3. *)
 Lemma fib_smoke_member_5_3 :
-  (Qeq_bool (fib_member 3) (5 # 3)%Q) = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Qeq_bool (fib_member 3) (5 # 3)%Q) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚二（锐点等号）：dist(member 4, member 5) = |13/8 − 21/13| = 1/104
-   = Qinv ((Z.pos (fibp 4 * fibp 5)) # 1)（fibp 4 = 5, fibp 5 = 8·族证书精确达到） *)
+(* Numeric anchor 2 (equality at the sharp point): |13/8 - 21/13| = 1/104
+   = [Qinv ((Z.pos (fibp 4 * fibp 5)) # 1)] with [fibp 4 = 5], [fibp 5 = 8]. *)
 Lemma fib_smoke_sharp_13_8 :
-  (Qeq_bool (Qabs (fib_member 4 - fib_member 5))
-            (Qinv ((Z.pos (fibp 4 * fibp 5)) # 1))) = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Qeq_bool (Qabs (fib_member 4 - fib_member 5))
+               (Qinv ((Z.pos (fibp 4 * fibp 5)) # 1))) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚三（分离严格例）：|7/5 − 13/8| = 9/40 > 1/25 = fib_cert 4 5 *)
+(* Numeric anchor 3 (strict separation): |7/5 - 13/8| = 9/40 > 1/25 = [fib_cert 4 5]. *)
 Lemma fib_smoke_sep_strict :
-  (Qlt_bool (fib_cert 4 5%positive)
-            (Qabs ((7 # 5)%Q - fib_member 4))) = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Qlt_bool (fib_cert 4 5%positive)
+               (Qabs ((7 # 5)%Q - fib_member 4))) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚四（证书正性·负分子） *)
+(* Numeric anchor 4 (certificate positivity with a negative numerator). *)
 Lemma fib_smoke_cert_pos :
-  (Qlt_bool 0%Q (fib_cert 4 5%positive)) = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Qlt_bool 0%Q (fib_cert 4 5%positive)) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚五（整隙层实例）：|F_6² − F_5·F_7| = 1（fibz 4 = 5, fibz 5 = 8, fibz 6 = 13） *)
+(* Numeric anchor 5 (integer gap instance): |F_6^2 - F_5*F_7| = 1 with [fibz 4 = 5], [fibz 5 = 8], [fibz 6 = 13]. *)
 Lemma fib_smoke_gap :
-  Z.eqb (Z.abs (fibz 5 * fibz 5 - fibz 4 * fibz 6)) 1%Z = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Z.eqb (Z.abs (fibz 5 * fibz 5 - fibz 4 * fibz 6)) 1%Z) true.
+Proof. vm_compute. apply id_refl. Qed.
 
 Print Assumptions fib_smoke_member_5_3.
 Print Assumptions fib_smoke_sharp_13_8.

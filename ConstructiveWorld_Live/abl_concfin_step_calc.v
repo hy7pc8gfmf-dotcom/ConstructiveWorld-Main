@@ -1,36 +1,37 @@
-(* ==========================================================================)
-   abl_concfin_step_calc.v — 收敛计算器系列第七件（UpReqConcFin2 面，cfc_ 前缀，
-   定量完备性矿脉表 K10 位）
-   使命: 为 UpReqConcFin2.v 收缩收敛面（bool 二态世界 cf2 链: 率 cf2_omd :=
-     1 − δ*、δ* := lo·lo、lo := rsq_exp_pos_fn(invT·opp Delta)、主件 cf2_mixing_
-     time_le 以显式参 k0 承载几何衰减前提）补齐「精度到步数」计算器: nat 定点
-     档真 Fixpoint 计算器＋实面有理桥＋率抽取（cf2_omd_pos 显式直用）＋K10 缺
-     口主闭合件——精度数据枚举出 k0 后逐支输入宿主 cf2_mixing_time_le 的端到
-     端 sigT 混合见证（cfc_k0_feeds_mixing: 有理上界率证书 Homd ＋ TV₀ 上界嵌
-     入 HTV ＋半预算下界嵌入 HB2 三槽诚实申报）。
-   本件陈述（三段，33 个 cfc_ 常数）: nat 定点档（真 Fixpoint）: cfc_ceil_div/cfc_iter/
-     cfc_pow_iter/cfc_k_enum＋正确性两半＋严格衰减三件＋燃料充足性三件＋auto_half；
-     实面桥（S07 实例面 req 承载，Id 面范本按环境面 setoid 重绑转写）: 左单位/逆唯一＋
-     幂分裂＋reqd 嵌入幂＋幂正性/幂单调＋nat 单调嵌入两件＋cfc_enum_real_correct；
-     cf2 具体面: cfc_rate_pos＋cfc_k0_select＋cfc_k0_feeds_mixing＋宿主双投影三件。
-   语义边界: 实数 log 到 nat ceil 的构造性桥库内确缺（系列四代同录），实面正确
-     性以有理数据 kappa:=p/q 闭合（有界精度档）；cf2_omd 为柯西实数非有理，端
-     到端件率槽以「有理上界证书」申报（le 档只需上界），其构造性供给位留开放
-     登记；燃料充足性限衰减域；nat 烟测读数 8/10（同算法手核一致）。
-   依赖: S01_BaseRing–S04_RealExpLogConv＋S07_RealSetoidExpLog（NatLe 系/实例
-     面 req/lt/le/mult 字段在役）；UpReqDist（reqd_nat_to_R 系——透传不导出故自
-     Require）；UpReqSampling（req_r_pow）；Arch_PA_02；UpReqConcFin2（cf2_omd/cf2_omd_pos/
-     cf2_tv/cf2_mixing_time_le 系）；Stdlib Arith/Lia。Require-only 零改动。
-   对标: 同系列计算器族（mtc2_/atn_ 等）K10 位补全；CD 矫正范本滚转合并。
-   构造性: 纯构造性/Set 层零 Prop；非平凡（cfc_k_enum 真 Fixpoint 上取整枚举）；
-     可提取（Obj.magic=0 附加证）；零公理（尾 Print Assumptions 全 Closed 预期）。
-   编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB && ulimit -s
-     65532 && nice -19 rocq c -native-compiler no -Q vo_local_world_unified_0930
-     "" abl_concfin_step_calc.v（池内执行）。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : abl_concfin_step_calc                                          *)
+(* Mission. A precision-to-step-count calculator for the geometric decay    *)
+(*            mixing face of the two-state chain host: a nat fixed-point    *)
+(*            iterated ceiling-division enumerator with both correctness    *)
+(*            halves, the strict-decay and fuel-sufficiency family over the *)
+(*            half-plane and q-bound decay domains, the real-face bridge    *)
+(*            carrying rational data kappa = p/q, and the end-to-end piece  *)
+(*            cfc_k0_feeds_mixing feeding enumerated steps into the host    *)
+(*            decay theorem cf2_mixing_time_le.                             *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp,                *)
+(*            S04_RealExpLogConv, S07_RealSetoidExpLog, UpReqDist (the      *)
+(*            reqd_nat_to_R family), UpReqSampling (req_r_pow),             *)
+(*            UpReqConcFin2 (the cf2 family); Stdlib List/PeanoNat/Arith/Lia.*)
+(* References. UpReqConcFin2 (the rate cf2_omd, the host decay theorem      *)
+(*            cf2_mixing_time_le); the S07 setoid real interface            *)
+(*            (Set-valued req/le/lt); the NatLe carrier of S01_BaseRing.    *)
+(* Constructivity. Statement faces carry zero Prop: nat order rides the     *)
+(*            decidable NatLe carrier (= Id (Nat.leb n m) true); real       *)
+(*            order/equality rides the Set-valued S02 carriers              *)
+(*            real_eq/real_lt/real_le, pinned by three head notations on    *)
+(*            the bare req/lt/le tokens (the same concrete bindings the     *)
+(*            global instance assigns; extracted signatures carry the       *)
+(*            carriers, not projections); the sigT mixing witness embeds    *)
+(*            only Set bits. Everything ends Defined (no Qed: no pure-Prop  *)
+(*            bridge face here). vm_compute stays on concrete numeric pins. *)
+(* Build. rocq c -native-compiler no -q -Q <live library dir> ""            *)
+(*            abl_concfin_step_calc.v (single shot, workdir = this dir).    *)
+(* ========================================================================= *)
 
 From Stdlib Require Import List.
 From Stdlib Require Import PeanoNat.
+From Stdlib Require Import Arith.Arith.
+From Stdlib Require Import Lia.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -40,17 +41,29 @@ Require Import UpReqDist.
 Require Import UpReqSampling.
 Require Import UpReqConcFin2.
 Import RealInterfaceEnhancedMod.
-From Stdlib Require Import Arith.Arith.
-From Stdlib Require Import Lia.
+
+(* Carrier pinning (the UpReqConcFin2 head template, placed after the       *)
+(* Import so the concrete bindings win): the bare req/lt/le tokens of the   *)
+(* statements below are pinned to the concrete informative S02 carriers --  *)
+(* the same bindings the global RealEnhancedReal instance assigns -- so     *)
+(* hypotheses and extracted signatures carry real_eq/real_lt/real_le       *)
+(* instead of the instance projections.                                     *)
+Notation req := real_eq.
+Notation lt := real_lt.
+Notation le := real_le.
 
 (* ============================================================ *)
-(* Part 2：log 模量方程的 nat 定点枚举解算器（真 Fixpoint/ceil 形）    *)
-(*   模量方程 log(a·kappa^N) ≤ log eps 的 nat 面：以 kappa=p/q（0<p<q）、 *)
-(*   初值 a=A、预算 eps=E 的公共尺度定点表示，枚举 N 使 A·p^N ≤ E·q^N。  *)
-(*   序界全走 NatLe Set 承载（leb 判定型），严格序界以 NatLe (S ·) 表达。 *)
+(* Section 1: nat fixed-point enumerator for the log modulus equation    *)
+(*   (true Fixpoint, ceiling form).  The nat face of the modulus         *)
+(*   equation log(a * kappa^N) <= log eps: with the common scale         *)
+(*   fixed-point representation kappa = p/q (0 < p < q), initial value   *)
+(*   a = A, budget eps = E, enumerate N with A * p^N <= E * q^N.         *)
+(*   Non-strict order statements ride the NatLe Set carrier (decidable   *)
+(*   leb face); strict decay is stated as NatLe (S n) x.                 *)
 (* ============================================================ *)
 
-(* ceil 整除：上取整 (a+q−1)/q（q ≥ 1），上取整保上界方向 *)
+(* Ceiling division: round up (a + q - 1) / q for q >= 1; rounding up   *)
+(* preserves the upper-bound direction.                                  *)
 Definition cfc_ceil_div (a q : nat) : nat := Nat.div (a + q - 1) q.
 
 Lemma cfc_ceil_div_le : forall a q,
@@ -62,34 +75,38 @@ Proof.
   pose proof (Nat.div_mod_eq (a + q - 1) q) as Hdm.
   pose proof (Nat.mod_upper_bound (a + q - 1) q (proj2 (Nat.neq_0_lt_0 q) Hq1)) as Hmb.
   apply (NatLe_lift _ _). lia.
-Qed.
+Defined.
 
-(* 衰减步：x 走 kappa=p/q 的定点乘步（上取整） *)
+(* Decay step: x advances by the fixed-point multiplication step of     *)
+(* kappa = p/q (with rounding up).                                      *)
 Definition cfc_iter (p q x : nat) : nat := cfc_ceil_div (x * p) q.
 
 Lemma cfc_iter_step_bound : forall p q x,
   NatLe 1 q -> NatLe (x * p) (cfc_iter p q x * q).
 Proof.
   intros p q x Hq. unfold cfc_iter. apply (cfc_ceil_div_le (x * p) q Hq).
-Qed.
+Defined.
 
-(* 迭代幂：cfc_iter 的 k 次复合（几何衰减序列的上取整面） *)
+(* Iterated power: the k-fold composition of cfc_iter (the rounded-up   *)
+(* face of the geometric decay sequence).                               *)
 Fixpoint cfc_pow_iter (p q x k : nat) : nat :=
   match k with
   | O => x
   | Datatypes.S k' => cfc_iter p q (cfc_pow_iter p q x k')
   end.
 
-(* 复合交换：先走一步再迭代 k 步 = 迭代 k 步后再走一步（同一 S+1 次复合） *)
+(* Composition swap: one step then k iterations equals k iterations     *)
+(* then one step (the same S+1-fold composition).                       *)
 Lemma cfc_pow_iter_comm : forall p q x k,
   cfc_pow_iter p q (cfc_iter p q x) k = cfc_iter p q (cfc_pow_iter p q x k).
 Proof.
   intros p q x k. induction k as [| k IH].
   - simpl. reflexivity.
   - simpl. rewrite IH. simpl. reflexivity.
-Qed.
+Defined.
 
-(* 枚举器：有界燃料 Fixpoint——x ≤ E 即停（返回已走步数），否则走衰减步再搜 *)
+(* Enumerator: bounded-fuel Fixpoint -- stop once x <= E (returning the *)
+(* number of steps taken), otherwise take a decay step and search on.   *)
 Fixpoint cfc_k_enum (fuel p q x e : nat) : nat :=
   match fuel with
   | O => O
@@ -97,8 +114,10 @@ Fixpoint cfc_k_enum (fuel p q x e : nat) : nat :=
       if Nat.leb x e then O else Datatypes.S (cfc_k_enum f p q (cfc_iter p q x) e)
   end.
 
-(* 正确性（上取整面）：燃料内可达，枚举返回的 N 步处上取整值 ≤ e。
-   可达见证为 sigT＋prod＋NatLe 全 Set 承载。 *)
+(* Correctness (rounded-up face): if the budget is reachable within the *)
+(* fuel, then at the N steps returned by the enumerator the rounded-up  *)
+(* value is <= e.  The reachability witness is sigT + prod + NatLe,     *)
+(* carried entirely in Set.                                             *)
 Theorem cfc_k_enum_correct : forall fuel p q x e,
   (sigT (fun k : nat =>
     prod (NatLe k fuel) (NatLe (cfc_pow_iter p q x k) e))) ->
@@ -127,9 +146,10 @@ Proof.
         simpl.
         rewrite <- (cfc_pow_iter_comm p q x (cfc_k_enum f p q (cfc_iter p q x) e)).
         exact IH.
-Qed.
+Defined.
 
-(* 精确面不变量：上取整值恒盖住精确几何值（x·p^k ≤ iter^k(x)·q^k） *)
+(* Exact-face invariant: the rounded-up value always covers the exact   *)
+(* geometric value (x * p^k <= iter^k(x) * q^k).                        *)
 Lemma cfc_pow_iter_exact_ge : forall p q x k,
   NatLe 1 p -> NatLe 1 q -> NatLe (x * p ^ k) (cfc_pow_iter p q x k * q ^ k).
 Proof.
@@ -150,9 +170,10 @@ Proof.
       * apply (Nat.mul_le_mono_r _ _ (q ^ k)). exact Hstep'.
       * rewrite (Nat.mul_assoc (cfc_iter p q (cfc_pow_iter p q x k)) q (q ^ k)).
         apply (Nat.le_refl _).
-Qed.
+Defined.
 
-(* log 模量方程的 nat 形：枚举终止，x·p^N ≤ e·q^N（log 单调下的等价面） *)
+(* The nat face of the log modulus equation: the enumeration terminates *)
+(* with x * p^N <= e * q^N (the equivalent face under log monotonicity). *)
 Theorem cfc_k_enum_logface : forall fuel p q x e,
   NatLe 1 p -> NatLe 1 q ->
   (sigT (fun k : nat =>
@@ -171,11 +192,13 @@ Proof.
               * q ^ cfc_k_enum fuel p q x e)).
   - exact H2'.
   - apply (Nat.mul_le_mono_r _ _ (q ^ cfc_k_enum fuel p q x e)). exact H1'.
-Qed.
+Defined.
 
-(* ---------- 严格衰减三件与燃料充足性见证（调用侧 Hterm 闭合） ---------- *)
+(* ---------- strict decay trio and fuel-sufficiency witnesses          ---------- *)
+(* ---------- (the call-side Hterm is closed by the supplier below)     ---------- *)
 
-(* 衰减核：x·p + q ≤ x·q 时上取整走步严格递降（floor 判据 d·q ≤ a < x·q） *)
+(* Decay core: when x * p + q <= x * q, the rounded-up step strictly    *)
+(* decreases (floor criterion d * q <= a < x * q).                      *)
 Lemma cfc_iter_lt_decay : forall p q x,
   NatLe 1 q -> NatLe (x * p + q) (x * q) ->
   NatLe (Datatypes.S (cfc_iter p q x)) x.
@@ -195,9 +218,10 @@ Proof.
       pose proof (Nat.mod_upper_bound (x * p + q - 1) q (proj2 (Nat.neq_0_lt_0 q) Hq1)) as Hmb.
       lia. }
   apply (NatLe_lift _ _). lia.
-Qed.
+Defined.
 
-(* half 域衰减：2·p ≤ q 且 x ≥ 2 时走步严格递降（x·(q−p) ≥ 2(q−p) ≥ q） *)
+(* Half-plane decay: 2 * p <= q and x >= 2 make the step strictly      *)
+(* decrease (x * (q - p) >= 2 (q - p) >= q).                            *)
 Lemma cfc_iter_lt_half : forall p q x,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 2 x ->
   NatLe (Datatypes.S (cfc_iter p q x)) x.
@@ -214,9 +238,10 @@ Proof.
     assert (H2le : (2 * (q - p) <= x * (q - p))%nat)
       by (apply Nat.mul_le_mono_r; exact Hx').
     rewrite Hsplit. lia.
-Qed.
+Defined.
 
-(* qbound 域衰减：p < q 且 x ≥ q 时走步严格递降（x·(q−p) ≥ q·1 ≥ q） *)
+(* q-bound decay: p < q and x >= q make the step strictly decrease      *)
+(* (x * (q - p) >= q * 1 >= q).                                         *)
 Lemma cfc_iter_lt_q : forall p q x,
   NatLe 1 p -> NatLe (Datatypes.S p) q -> NatLe q x ->
   NatLe (Datatypes.S (cfc_iter p q x)) x.
@@ -235,10 +260,12 @@ Proof.
       by (apply Nat.mul_le_mono; lia).
     rewrite Nat.mul_1_r in H2le.
     rewrite Hsplit. lia.
-Qed.
+Defined.
 
-(* 燃料充足性（泛形）：凡预算以上走步严格递降，则 A 步燃料必达预算内。
-   结构归纳（燃料单调），见证 sigT＋prod＋NatLe 全 Set 承载。 *)
+(* Fuel sufficiency (generic): whenever every step above the budget     *)
+(* strictly decreases, fuel equal to the start value always reaches the *)
+(* budget.  Structural induction on the fuel (fuel monotonicity); the   *)
+(* witness is sigT + prod + NatLe, carried entirely in Set.             *)
 Lemma cfc_fuel_sufficient_gen : forall fuel p q x E,
   NatLe 1 q -> NatLe 1 E -> NatLe x fuel ->
   (forall y : nat, NatLe (Datatypes.S E) y ->
@@ -271,9 +298,10 @@ Proof.
       * pose proof (NatLe_drop k0 f Hk0) as Hk0'.
         apply (NatLe_lift _ _). lia.
       * simpl. rewrite <- (cfc_pow_iter_comm p q x k0). exact Hb0.
-Qed.
+Defined.
 
-(* half 域燃料充足性：2·p ≤ q、预算 E ≥ 1，fuel := x 即足 *)
+(* Half-plane fuel sufficiency: 2 * p <= q and budget E >= 1 make       *)
+(* fuel := x enough.                                                    *)
 Theorem cfc_fuel_sufficient_half : forall fuel p q x E,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 1 E -> NatLe x fuel ->
   sigT (fun k : nat => prod (NatLe k fuel)
@@ -291,9 +319,10 @@ Proof.
     + apply (NatLe_lift 2 y).
       pose proof (NatLe_drop 1 E HE).
       pose proof (NatLe_drop (Datatypes.S E) y Hy). lia.
-Qed.
+Defined.
 
-(* qbound 域燃料充足性：预算 E ≥ q−1、任意 p<q，fuel := x 即足 *)
+(* q-bound fuel sufficiency: budget E >= q - 1 and any p < q make       *)
+(* fuel := x enough.                                                    *)
 Theorem cfc_fuel_sufficient_qbound : forall fuel p q x E,
   NatLe 1 p -> NatLe (Datatypes.S p) q -> NatLe q E -> NatLe x fuel ->
   sigT (fun k : nat => prod (NatLe k fuel)
@@ -313,9 +342,10 @@ Proof.
     + apply (NatLe_lift q y).
       pose proof (NatLe_drop q E HqE).
       pose proof (NatLe_drop (Datatypes.S E) y Hy). lia.
-Qed.
+Defined.
 
-(* 调用侧自动燃料：half 域上枚举器读数即正确步数（Hterm 供给面闭合） *)
+(* Call-side automatic fuel: on the half-plane the enumerator reading   *)
+(* is the correct step count (the Hterm supply side is closed here).    *)
 Theorem cfc_k_enum_auto_half : forall p q A E,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 1 E -> NatLe (Datatypes.S E) A ->
   NatLe (cfc_pow_iter p q A (cfc_k_enum A p q A E)) E.
@@ -327,29 +357,33 @@ Proof.
   - exact H2p.
   - exact HE.
   - apply (NatLe_lift A A). pose proof (NatLe_drop (Datatypes.S E) A HAE). lia.
-Qed.
+Defined.
 
-(* 定点档烟测一（数值定装）：kappa=1/2、A=1000、E=5 的减半枚举 *)
+(* Fixed-point spot-check one (numeric pin): halving enumeration with   *)
+(* kappa = 1/2, A = 1000, E = 5.                                        *)
 Eval vm_compute in (cfc_k_enum 30 1 2 1000 5).
 
-(* 定点档烟测二：kappa=3/4（qbound 域 E=4 ≥ q−1=3）、A=50、E=4 *)
+(* Fixed-point spot-check two: kappa = 3/4 (q-bound domain with         *)
+(* E = 4 >= q - 1 = 3), A = 50, E = 4.                                  *)
 Eval vm_compute in (cfc_k_enum 30 3 4 50 4).
 
 (* ============================================================ *)
-(* Part 3：实面桥——定点档计算器在具体有理数据上的实面正确性            *)
-(*   （S07 实例面 req 承载；CD 范本的 Id 面按环境面 setoid 重绑转写:       *)
-(*   id_trans→req_trans、id_cong→req_mult_compat、nat_to_R→reqd_nat_to_R、 *)
-(*   r_pow→req_r_pow；nat 序界面以 NatLe Set 承载承载，不消入实面目标）    *)
+(* Section 2: real-face bridge -- correctness of the fixed-point         *)
+(*   calculator on concrete rational data (carried by the S07 instance   *)
+(*   faces; nat order faces stay on the NatLe Set carrier and are never  *)
+(*   discharged into real-face goals).                                   *)
 (* ============================================================ *)
 
-(* 左单位律补桥（req 面一跳：mult_comm 换形＋右单位 mult_one） *)
+(* Left unit law bridge (one req-face hop: mult_comm reshaping plus the *)
+(* right unit mult_one).                                                 *)
 Lemma cfc_mult_one_l : forall t : Real, req (mult one t) t.
 Proof.
   intros t.
   exact (req_trans (mult one t) (mult t one) t (mult_comm one t) (mult_one t)).
-Qed.
+Defined.
 
-(* 逆元唯一性：y·z == 1 则 z == inv y（req 面 term-mode 全链） *)
+(* Uniqueness of the inverse: y * z == 1 gives z == inv y (req face,    *)
+(* full term-mode chain).                                               *)
 Lemma cfc_inv_unique : forall (y z : Real) (Hy : lt zero y),
   req (mult y z) one -> req z (inv_pos y Hy).
 Proof.
@@ -381,10 +415,12 @@ Proof.
                                                           (req_refl (inv_pos y Hy)))
                                                        (cfc_mult_one_l
                                                           (inv_pos y Hy))))))).
-Qed.
+Defined.
 
-(* 幂对乘法的分裂：req_r_pow(a·b,n) == req_r_pow(a,n)·req_r_pow(b,n)
-   （库缺，系列补件；req 面 rewrite 匹配不可靠，全链 term-mode） *)
+(* Power split over multiplication:                                     *)
+(*   req_r_pow (a * b, n) == req_r_pow (a, n) * req_r_pow (b, n)        *)
+(* (absent from the library; supplied here; req-face rewrite matching   *)
+(* is unreliable, so the whole chain is term-mode).                     *)
 Lemma cfc_rpow_mult : forall (a b : Real) (n : nat),
   req (req_r_pow (mult a b) n) (mult (req_r_pow a n) (req_r_pow b n)).
 Proof.
@@ -447,10 +483,11 @@ Proof.
                                    (mult (mult a (req_r_pow a n))
                                          (mult b (req_r_pow b n)))
                                    S4 S5))).
-Qed.
+Defined.
 
-(* reqd_nat_to_R 与幂交换：req_r_pow(reqd k,n) == reqd(k^n)
-   （乘法同态归纳；change 定点展开防 reqd 侧过归约） *)
+(* reqd_nat_to_R commutes with powers: req_r_pow (reqd k, n) == reqd (k^n) *)
+(* (multiplicative homomorphism by induction; a change to the fixed-point *)
+(* expansion guards the reqd side against over-reduction).                *)
 Lemma cfc_reqd_r_pow : forall k n : nat,
   req (req_r_pow (reqd_nat_to_R k) n) (reqd_nat_to_R (k ^ n)%nat).
 Proof.
@@ -468,18 +505,22 @@ Proof.
                      (req_sym (reqd_nat_to_R (k * k ^ n)%nat)
                         (mult (reqd_nat_to_R k) (reqd_nat_to_R (k ^ n)%nat))
                         (reqd_nat_to_R_mult_hom k (k ^ n)%nat))).
-Qed.
+Defined.
 
-(* 幂正性：底正则幂正（mult_positive 逐级归纳；S04 r_pow_pos 的实例面自持版） *)
+(* Positivity of powers: a positive base has positive powers (induction *)
+(* on mult_positive; the self-contained instance-face version of the     *)
+(* S04 r_pow_pos).                                                       *)
 Lemma cfc_req_r_pow_pos : forall (x : Real) (Hx : lt zero x) (n : nat),
   lt zero (req_r_pow x n).
 Proof.
   intros x Hx n. induction n as [| n IH].
   - simpl. exact one_pos.
   - simpl. exact (mult_positive x (req_r_pow x n) Hx IH).
-Qed.
+Defined.
 
-(* 非负底幂单调：0 ≤ x ≤ y ⟹ x^n ≤ y^n（leg1 右乘、leg2 左乘） *)
+(* Power monotonicity over nonnegative bases: 0 <= x <= y gives         *)
+(* x^n <= y^n (right multiplication by leg1, left multiplication by     *)
+(* leg2).                                                               *)
 Lemma cfc_req_r_pow_le_mono : forall (x y : Real)
   (Hx0 : lt zero x) (Hxy : le x y) (n : nat),
   le (req_r_pow x n) (req_r_pow y n).
@@ -507,147 +548,147 @@ Proof.
                                                 (mult_comm (req_r_pow y n) y)
                                                 (le_refl
                                                    (mult (req_r_pow y n) y)))))).
-Qed.
+Defined.
 
-(* 幂对逆的分裂：req_r_pow(inv x,n) == inv(req_r_pow x,n)（逆唯一性归纳；
-   逆的正性证书 Hp 作显式槽——防 Qed 不透明常数上的换形） *)
-Lemma cfc_rpow_inv : forall (x : Real) (Hx : @lt Real RealEnhancedReal (@zero Real RealEnhancedReal) x) (n : nat)
-  (Hp : @lt Real RealEnhancedReal (@zero Real RealEnhancedReal) (@req_r_pow Real RealEnhancedReal x n)),
-  @req Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) n) (@inv_pos Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x n) Hp).
+(* Power split over inverses: req_r_pow (inv x, n) == inv (req_r_pow (x, n)) *)
+(* (induction on the uniqueness of inverses; the positivity certificate Hp  *)
+(* is carried as an explicit slot, guarding the reshaping against the       *)
+(* interface projection on the class instance).                             *)
+Lemma cfc_rpow_inv : forall (x : Real) (Hx : lt zero x) (n : nat)
+  (Hp : lt zero (req_r_pow x n)),
+  req (req_r_pow (inv_pos x Hx) n) (inv_pos (req_r_pow x n) Hp).
 Proof.
   intros x Hx n.
   assert (Hpair : forall m : nat,
-            @req Real RealEnhancedReal (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                      (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)) (@one Real RealEnhancedReal)).
+            req (mult (req_r_pow x m)
+                      (req_r_pow (inv_pos x Hx) m)) one).
   { intro m. induction m as [| m IH].
-    - exact (@mult_one Real RealEnhancedReal (@one Real RealEnhancedReal)).
+    - exact (mult_one one).
     - simpl.
-      assert (Hre : @req Real RealEnhancedReal (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@req_r_pow Real RealEnhancedReal x m))
-                              (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                    (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                         (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@inv_pos Real RealEnhancedReal x Hx))
-                               (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                     (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))).
-      { exact (@req_trans Real RealEnhancedReal
-                 (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@req_r_pow Real RealEnhancedReal x m))
-                       (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                             (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                 (@mult Real RealEnhancedReal x
-                       (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                             (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                   (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))))
-                 (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@inv_pos Real RealEnhancedReal x Hx))
-                       (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                             (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                 (@req_sym Real RealEnhancedReal (@mult Real RealEnhancedReal x
-                            (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                  (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                        (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))))
-                       (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@req_r_pow Real RealEnhancedReal x m))
-                             (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                   (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                       (@mult_assoc Real RealEnhancedReal x (@req_r_pow Real RealEnhancedReal x m)
-                          (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))))
-                 (@req_trans Real RealEnhancedReal
-                    (@mult Real RealEnhancedReal x
-                          (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                      (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))))
-                    (@mult Real RealEnhancedReal x
-                          (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                      (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))))
-                    (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@inv_pos Real RealEnhancedReal x Hx))
-                          (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                    (@req_mult_compat Real RealEnhancedReal x x
-                       (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                             (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                   (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                       (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                             (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                   (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                       (@req_refl Real RealEnhancedReal x)
-                       (@req_trans Real RealEnhancedReal (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                          (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                                (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                  (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m) (@inv_pos Real RealEnhancedReal x Hx))
-                                        (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))
-                                  (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                        (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                              (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                  (@mult_assoc Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m) (@inv_pos Real RealEnhancedReal x Hx)
-                                     (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))
-                                  (@req_trans Real RealEnhancedReal
-                                     (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m) (@inv_pos Real RealEnhancedReal x Hx))
-                                           (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))
-                                     (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) (@req_r_pow Real RealEnhancedReal x m))
-                                           (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))
-                                     (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                           (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                                 (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                     (@req_mult_compat Real RealEnhancedReal
-                                        (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m) (@inv_pos Real RealEnhancedReal x Hx))
-                                        (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) (@req_r_pow Real RealEnhancedReal x m))
-                                        (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)
-                                        (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)
-                                        (@mult_comm Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m) (@inv_pos Real RealEnhancedReal x Hx))
-                                        (@req_refl Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                     (@req_sym Real RealEnhancedReal (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                                (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                                      (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                           (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                                       (@req_r_pow Real RealEnhancedReal x m))
-                                                 (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))
-                                           (@mult_assoc Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                                       (@req_r_pow Real RealEnhancedReal x m)
-                                                       (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))))))
-                    (@mult_assoc Real RealEnhancedReal x (@inv_pos Real RealEnhancedReal x Hx)
-                       (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                             (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))))). }
-      exact (@req_trans Real RealEnhancedReal (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@req_r_pow Real RealEnhancedReal x m))
-                             (@mult Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx)
-                                   (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                       (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@inv_pos Real RealEnhancedReal x Hx))
-                             (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                   (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                       (@one Real RealEnhancedReal)
-                       Hre
-                       (@req_trans Real RealEnhancedReal (@mult Real RealEnhancedReal (@mult Real RealEnhancedReal x (@inv_pos Real RealEnhancedReal x Hx))
-                                        (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                              (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                  (@mult Real RealEnhancedReal (@one Real RealEnhancedReal)
-                                        (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                              (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                  (@one Real RealEnhancedReal)
-                                  (@req_mult_compat Real RealEnhancedReal
-                                     (@mult Real RealEnhancedReal x (@inv_pos Real RealEnhancedReal x Hx)) (@one Real RealEnhancedReal)
-                                     (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                           (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))
-                                     (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                           (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))
-                                     (@inv_pos_correct Real RealEnhancedReal x Hx)
-                                     (@req_refl Real RealEnhancedReal (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                                     (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))))
-                                  (@req_trans Real RealEnhancedReal
-                                     (@mult Real RealEnhancedReal (@one Real RealEnhancedReal)
-                                        (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                              (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                     (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                           (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m))
-                                     (@one Real RealEnhancedReal)
-                                     (cfc_mult_one_l (@mult Real RealEnhancedReal (@req_r_pow Real RealEnhancedReal x m)
-                                                           (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) m)))
-                                     IH))). }
+      assert (Hre : req (mult (mult x (req_r_pow x m))
+                              (mult (inv_pos x Hx)
+                                    (req_r_pow (inv_pos x Hx) m)))
+                         (mult (mult x (inv_pos x Hx))
+                               (mult (req_r_pow x m)
+                                     (req_r_pow (inv_pos x Hx) m)))).
+      { exact (req_trans (mult (mult x (req_r_pow x m))
+                       (mult (inv_pos x Hx)
+                             (req_r_pow (inv_pos x Hx) m)))
+                 (mult x
+                       (mult (req_r_pow x m)
+                             (mult (inv_pos x Hx)
+                                   (req_r_pow (inv_pos x Hx) m))))
+                 (mult (mult x (inv_pos x Hx))
+                       (mult (req_r_pow x m)
+                             (req_r_pow (inv_pos x Hx) m)))
+                 (req_sym (mult x
+                            (mult (req_r_pow x m)
+                                  (mult (inv_pos x Hx)
+                                        (req_r_pow (inv_pos x Hx) m))))
+                       (mult (mult x (req_r_pow x m))
+                             (mult (inv_pos x Hx)
+                                   (req_r_pow (inv_pos x Hx) m)))
+                       (mult_assoc x (req_r_pow x m)
+                          (mult (inv_pos x Hx)
+                                (req_r_pow (inv_pos x Hx) m))))
+                 (req_trans (mult x
+                          (mult (req_r_pow x m)
+                                (mult (inv_pos x Hx)
+                                      (req_r_pow (inv_pos x Hx) m))))
+                    (mult x
+                          (mult (inv_pos x Hx)
+                                (mult (req_r_pow x m)
+                                      (req_r_pow (inv_pos x Hx) m))))
+                    (mult (mult x (inv_pos x Hx))
+                          (mult (req_r_pow x m)
+                                (req_r_pow (inv_pos x Hx) m)))
+                    (req_mult_compat x x
+                       (mult (req_r_pow x m)
+                             (mult (inv_pos x Hx)
+                                   (req_r_pow (inv_pos x Hx) m)))
+                       (mult (inv_pos x Hx)
+                             (mult (req_r_pow x m)
+                                   (req_r_pow (inv_pos x Hx) m)))
+                       (req_refl x)
+                       (req_trans (mult (req_r_pow x m)
+                                          (mult (inv_pos x Hx)
+                                                (req_r_pow (inv_pos x Hx) m)))
+                                  (mult (mult (req_r_pow x m) (inv_pos x Hx))
+                                        (req_r_pow (inv_pos x Hx) m))
+                                  (mult (inv_pos x Hx)
+                                        (mult (req_r_pow x m)
+                                              (req_r_pow (inv_pos x Hx) m)))
+                                  (mult_assoc (req_r_pow x m) (inv_pos x Hx)
+                                     (req_r_pow (inv_pos x Hx) m))
+                                  (req_trans (mult (mult (req_r_pow x m) (inv_pos x Hx))
+                                                (req_r_pow (inv_pos x Hx) m))
+                                             (mult (mult (inv_pos x Hx) (req_r_pow x m))
+                                                   (req_r_pow (inv_pos x Hx) m))
+                                             (mult (inv_pos x Hx)
+                                                   (mult (req_r_pow x m)
+                                                         (req_r_pow (inv_pos x Hx) m)))
+                                             (req_mult_compat
+                                                (mult (req_r_pow x m) (inv_pos x Hx))
+                                                (mult (inv_pos x Hx) (req_r_pow x m))
+                                                (req_r_pow (inv_pos x Hx) m)
+                                                (req_r_pow (inv_pos x Hx) m)
+                                                (mult_comm (req_r_pow x m) (inv_pos x Hx))
+                                                (req_refl (req_r_pow (inv_pos x Hx) m)))
+                                             (req_sym (mult (inv_pos x Hx)
+                                                        (mult (req_r_pow x m)
+                                                              (req_r_pow (inv_pos x Hx) m)))
+                                                   (mult (mult (inv_pos x Hx)
+                                                               (req_r_pow x m))
+                                                         (req_r_pow (inv_pos x Hx) m))
+                                                   (mult_assoc (inv_pos x Hx)
+                                                               (req_r_pow x m)
+                                                               (req_r_pow (inv_pos x Hx) m))))))
+                    (mult_assoc x (inv_pos x Hx)
+                       (mult (req_r_pow x m)
+                             (req_r_pow (inv_pos x Hx) m))))). }
+      exact (req_trans (mult (mult x (req_r_pow x m))
+                       (mult (inv_pos x Hx)
+                             (req_r_pow (inv_pos x Hx) m)))
+                 (mult (mult x (inv_pos x Hx))
+                       (mult (req_r_pow x m)
+                             (req_r_pow (inv_pos x Hx) m)))
+                 one
+                 Hre
+                 (req_trans (mult (mult x (inv_pos x Hx))
+                                  (mult (req_r_pow x m)
+                                        (req_r_pow (inv_pos x Hx) m)))
+                            (mult one
+                                  (mult (req_r_pow x m)
+                                        (req_r_pow (inv_pos x Hx) m)))
+                            one
+                            (req_mult_compat (mult x (inv_pos x Hx)) one
+                               (mult (req_r_pow x m)
+                                     (req_r_pow (inv_pos x Hx) m))
+                               (mult (req_r_pow x m)
+                                     (req_r_pow (inv_pos x Hx) m))
+                               (inv_pos_correct x Hx)
+                               (req_refl (mult (req_r_pow x m)
+                                               (req_r_pow (inv_pos x Hx) m))))
+                            (req_trans (mult one
+                                          (mult (req_r_pow x m)
+                                                (req_r_pow (inv_pos x Hx) m)))
+                                       (mult (req_r_pow x m)
+                                             (req_r_pow (inv_pos x Hx) m))
+                                       one
+                                       (cfc_mult_one_l (mult (req_r_pow x m)
+                                                             (req_r_pow (inv_pos x Hx) m)))
+                                       IH))). }
   intros Hp.
-  exact (cfc_inv_unique (@req_r_pow Real RealEnhancedReal x n) (@req_r_pow Real RealEnhancedReal (@inv_pos Real RealEnhancedReal x Hx) n)
+  exact (cfc_inv_unique (req_r_pow x n) (req_r_pow (inv_pos x Hx) n)
            Hp (Hpair n)).
-Qed.
+Defined.
 
-(* nat 序界到实面 le 嵌入单调桥（reqd 面，库缺系列滚转件）。
-   消除纪律：NatLe 承载不消入实面目标——leb 判定分支＋差值等式
-   replace，nat 归纳走 Set 层加法辅助件，零 Prop 消除。 *)
+(* Monotone embedding of the nat order into the real-face le (reqd face, *)
+(* rolling member of the family absent from the library).                 *)
+(* Elimination discipline: the NatLe carrier is never discharged into a   *)
+(* real-face goal -- the leb decision branch plus the difference equation *)
+(* replace; the nat induction runs through the Set-layer addition helper  *)
+(* below, with zero Prop elimination.                                     *)
 Lemma cfc_nat_le_plus_aux : forall n m : nat,
   le (reqd_nat_to_R m) (reqd_nat_to_R (n + m)%nat).
 Proof.
@@ -671,7 +712,7 @@ Proof.
                                 (reqd_nat_to_R (n + m)%nat) zero one
                                 (le_refl (reqd_nat_to_R (n + m)%nat))
                                 (lt_le_iff zero one (inl one_pos)))))).
-Qed.
+Defined.
 
 Lemma cfc_nat_le_embed : forall m n : nat,
   NatLe m n -> le (reqd_nat_to_R m) (reqd_nat_to_R n).
@@ -693,10 +734,12 @@ Proof.
       assert (Hmn' : (m <= n')%nat) by (apply (proj1 (Nat.lt_succ_r m n')); exact Hlt).
       replace (Datatypes.S n')%nat with ((Datatypes.S (n' - m)) + m)%nat by lia.
       apply (cfc_nat_le_plus_aux (Datatypes.S (n' - m)) m).
-Qed.
+Defined.
 
-(* 定点档主件：有理数据 kappa:=p/q、a:=A、eps:=E 上，枚举 N 的实面正确性
-   （le 形，零 arch 依赖——全桥由幂分裂定律闭合） *)
+(* Fixed-point main piece: on the rational data kappa := p/q, a := A,    *)
+(* eps := E, the real-face correctness of the enumerated N (le form,     *)
+(* zero arch dependence -- the whole bridge is closed by the power-split *)
+(* laws).                                                                *)
 Theorem cfc_enum_real_correct : forall (fuel p q A E : nat)
   (Hqr : lt zero (reqd_nat_to_R q)),
   NatLe 1 p -> NatLe 1 q -> NatLe 1 A -> NatLe 1 E ->
@@ -821,34 +864,47 @@ Proof.
                  (le_id_r (mult (mult (reqd_nat_to_R A) (reqd_nat_to_R (p ^ N))) w)
                           (mult (mult (reqd_nat_to_R E) (reqd_nat_to_R (q ^ N))) w)
                           (reqd_nat_to_R E) HR H3)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part 1：cf2 具体面（UpReqConcFin2 收缩收敛面，K10 缺口闭合）——        *)
-(*   率 cf2_omd 宿主显式在案（显式直用）；K10 判定「无 k 选择器」由        *)
-(*   cfc_k0_select（nat 定点档）＋cfc_k0_feeds_mixing（端到端输入宿主      *)
-(*   cf2_mixing_time_le 得 sigT 混合见证）闭合；宿主双投影三件。          *)
+(* Section 3: the cf2 concrete face (contracted convergence face of the  *)
+(*   host module) -- the rate cf2_omd is available explicitly from the   *)
+(*   host.  The host decay theorem has no step selector; the gap is      *)
+(*   closed here by cfc_k0_select (the nat fixed-point enumerator) plus  *)
+(*   cfc_k0_feeds_mixing (which feeds the enumerated step count into the *)
+(*   host decay theorem and returns a sigT mixing witness), together     *)
+(*   with the two projection pieces of the host theorem.                 *)
 (* ============================================================ *)
 
-(* ===== 率抽取（显式直用）：cf2_omd 正性证书 exact 直接使用宿主出节件 ===== *)
+(* ===== Rate extraction (explicit direct use): the positivity          ===== *)
+(* ===== certificate of cf2_omd is consumed directly from the host      ===== *)
 
 Lemma cfc_rate_pos : lt zero cf2_omd.
 Proof.
   exact cf2_omd_pos.
-Qed.
+Defined.
 
-(* ===== K10 k 选择器：精度到步数（nat 定点档） ==================== *)
+(* ===== Step selector for the precision-to-step-count question         ===== *)
+(* ===== (nat fixed-point face).                                        ===== *)
 
 Definition cfc_k0_select (fuel p q A E : nat) : nat :=
   cfc_k_enum fuel p q A E.
 
-(* ===== 端到端主闭合件：精度数据枚举 k0 输入宿主 cf2_mixing_time_le ====
-   前件（诚实申报，三嵌入槽）：①Hqr 有理率分母正性＋NatLe 1 p/1 q；
-   ②Hterm 燃料充足性见证（cfc_fuel_sufficient_half/qbound 供给）；
-   ③Homd 率上界证书（有界精度档：p/q 为 cf2_omd 的实面上界——le 档只需
-   上界）；④HTV TV₀ 上界嵌入；⑤HB2 半预算下界嵌入；⑥HB 预算正性。
-   链：幂单调→有理枚举桥→嵌入槽传递，得宿主几何前提，
-   输入 cf2_mixing_time_le 得 sigT 混合见证（步数 = S k0）。 *)
+(* ===== End-to-end main piece: enumerated precision data k0 fed into   =====
+   ===== the host decay theorem.                                        =====
+   Hypotheses (honest declaration, three embedding slots):
+   (1) Hqr positivity of the rational rate denominator, plus NatLe 1 p / 1 q;
+   (2) Hterm fuel-sufficiency witness (supplied by
+       cfc_fuel_sufficient_half / cfc_fuel_sufficient_qbound);
+   (3) Homd rate upper-bound certificate (bounded-precision regime:
+       p/q is a real-face upper bound of cf2_omd -- the le regime needs
+       only an upper bound);
+   (4) HTV total-variation starting upper bound embedding;
+   (5) HB2 half-budget lower bound embedding;
+   (6) HB positivity of the budget.
+   Chain: power monotonicity -> rational enumeration bridge -> embedding
+   slots transfer, giving the host geometric premise; feeding it into
+   cf2_mixing_time_le yields the sigT mixing witness (step count = S k0). *)
 
 Theorem cfc_k0_feeds_mixing : forall (fuel p q A E : nat) (budget : Real)
   (Hqr : lt zero (reqd_nat_to_R q))
@@ -915,9 +971,10 @@ Proof.
              (le_trans (mult (req_r_pow cf2_omd N) (cf2_tv cf2_mu0 cf2_nu0))
                        (reqd_nat_to_R E)
                        (mult cf2_inv_two budget) H7 HB2)).
-Qed.
+Defined.
 
-(* ===== 宿主主件双投影：给定几何前提位的显式 k0（mtc2_mix_step_calc 同构） *)
+(* ===== Two projections of the host theorem for an explicit k0 given   ===== *)
+(* ===== the geometric premise (the standard selection pattern).        ===== *)
 
 Definition cfc_mixing_step_sel (budget : Real) (k0 : nat)
   (HB : lt zero budget)
@@ -935,9 +992,10 @@ Theorem cfc_mixing_step_sel_correct : forall (budget : Real) (k0 : nat)
 Proof.
   intros budget k0 HB Hgeo.
   exact (projT2 (cf2_mixing_time_le budget k0 HB Hgeo)).
-Qed.
+Defined.
 
-(* sigT 合并（TV 面）：混合时间模量见证型（witness=双投影读数、proof=正确性） *)
+(* sigT merge (TV face): the mixing-time modulus witness form           *)
+(* (witness = the two-projection reading, proof = its correctness).     *)
 Theorem cfc_mixing_modulus_sigT : forall (budget : Real) (k0 : nat)
   (HB : lt zero budget)
   (Hgeo : le (mult (req_r_pow cf2_omd k0) (cf2_tv cf2_mu0 cf2_nu0))
@@ -951,20 +1009,38 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* 审计口：公理面（全 Closed 预期）＋可提取强证（照系列模板模式）        *)
+(* Assumption audit: one line per theorem of this piece; every face is   *)
+(* expected Closed under the global context.                             *)
 (* ============================================================ *)
 
+Print Assumptions cfc_ceil_div_le.
+Print Assumptions cfc_iter_step_bound.
+Print Assumptions cfc_pow_iter_comm.
 Print Assumptions cfc_k_enum_correct.
+Print Assumptions cfc_pow_iter_exact_ge.
 Print Assumptions cfc_k_enum_logface.
+Print Assumptions cfc_iter_lt_decay.
+Print Assumptions cfc_iter_lt_half.
+Print Assumptions cfc_iter_lt_q.
+Print Assumptions cfc_fuel_sufficient_gen.
 Print Assumptions cfc_fuel_sufficient_half.
 Print Assumptions cfc_fuel_sufficient_qbound.
-Print Assumptions cfc_enum_real_correct.
+Print Assumptions cfc_k_enum_auto_half.
+Print Assumptions cfc_mult_one_l.
+Print Assumptions cfc_inv_unique.
+Print Assumptions cfc_rpow_mult.
+Print Assumptions cfc_reqd_r_pow.
 Print Assumptions cfc_req_r_pow_pos.
 Print Assumptions cfc_req_r_pow_le_mono.
+Print Assumptions cfc_rpow_inv.
+Print Assumptions cfc_nat_le_plus_aux.
+Print Assumptions cfc_nat_le_embed.
+Print Assumptions cfc_enum_real_correct.
 Print Assumptions cfc_rate_pos.
 Print Assumptions cfc_k0_feeds_mixing.
 Print Assumptions cfc_mixing_step_sel_correct.
 Print Assumptions cfc_mixing_modulus_sigT.
 
-(* 提取口：nat 面计算器五件（真 Fixpoint，无桩无截断） *)
+(* Extraction face: the five nat-face calculator pieces (true Fixpoints,  *)
+(* no stubs, no truncation).                                              *)
 Separate Extraction cfc_ceil_div cfc_iter cfc_pow_iter cfc_k_enum cfc_k0_select.

@@ -1,37 +1,33 @@
-(* ===================================================================== *)
-(*  u5c_dm_e2_measure_qcore.v —— e² := exp(2) 的测度实例件                  *)
-(*  模块名：u5c_dm_e2_measure_qcore（u5c_dm_e_measure_qcore 的 B=2 换参面）。 *)
-(*  使命：e² := exp(2) = lim Σ_{k≥0} 2^k/k! 的逐 q 测度实例。勘验结论        *)
-(*        （响亮申报）：阶乘分母机制对 B=2 只「半通用」——量化隙半边          *)
-(*        （n!·(q − s(n)) 呈 (整数/b) 形）逐字通用，但 CaseA 闭合窗对 B=2     *)
-(*        结构性死亡：首尾项 2^{n+1}/(n+1)! ≥ 1/(b·n!) 对一切 b ≥ 1、         *)
-(*        n ≥ 0 恒真（由 2^{n+1} ≥ n+1），故 e 机的「隙 − 尾 ≥ c > 0」前提    *)
-(*        永不可满足——本件以 dme2_gap_le_firsttail + dme2_caseA_route_dead   *)
-(*        两件在机形式化此否定（换参路线的 CaseA 支不可闭合的在机证书）。     *)
-(*  三向内容：                                                              *)
-(*   ① CaseB 闭式支 dme2_e2_qcore / u5c_e2_caseB_measure——q 命中部分和      *)
-(*      s(b+6) 时，与 e 机同族闭式常元 c := 1/(4·b·(b+7)!) 分离成立；         *)
-(*   ② 条件形实层装配件 u5c_e2_conditional_measure——q 在 n0 处逃出尾窗       *)
-(*      dme2_tb n0（QltT 可判定前提·诚实接口显式披露）时，闭式余量            *)
-(*      c := (|q−s(n0)| − tb(n0))/2 与 e² 柯西极限分离（经                   *)
-(*      dmec_escape_to_dist_any 参数化桥直链）；                             *)
-(*   ③ 死窗否定件（见上）——后续方向据此转向 Hermite–Padé 型线性形式机        *)
-(*      （N1 族）或 e^{1/k}（k ≥ 2）易装实例。                               *)
-(*  尾控组：几何比 r̂ := 2/(n+2)（对一切 n ≥ 1 严格小于 1，免 e 机            *)
-(*   1/(n+1) 的 n=1 奇点），尾和 < (2^{n+1}/(n+1)!)·((n+2)/n)；消失性经      *)
-(*   (n+1)! ≥ 6·4^{n−2}（n ≥ 2）压到 tb(n) ≤ 16/2^n，显式 N := 5 +           *)
-(*   16·den(eps)。                                                         *)
-(*  依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、SumInvFactEscape、     *)
-(*        UpReqBanachNormOpp、UpReqIrrationalCriterion、                     *)
-(*        u5c_dm_e_measure_qcore（dmeq_ 微件组全量复用——e 系基座迁移面）、    *)
-(*        u5c_dm_escape_to_dist_any（参数化分离桥）。                        *)
-(*  对标：e 的无理性证明（Hermite 1873 型阶乘分母机制）之测度实例化。         *)
-(*  构造性注记：语句面全 Set 层（sigT/And/QltT/QleT'/QeqT/Id），零 Prop      *)
-(*        前提位；零承认、零经典逻辑、零全局假设；主定理见证提取实跑          *)
-(*        （dme2_run_* 三检验·RunAlive 三向 true）。                         *)
-(*  编译配方：rocq c -native-compiler no -q -Q . ""                          *)
-(*        u5c_dm_e2_measure_qcore.v。                                       *)
-(* ===================================================================== *)
+(* ========================================================================= *)
+(* Module   : u5c_dm_e2_measure_qcore                                        *)
+(* Mission.  Measure instance for e^2 := exp(2), the B = 2 face of the       *)
+(*            Hermite factorial-denominator engine over s2(n) = exp_series  *)
+(*            n 2.  (i) CaseB closed branch: q = a/b on s2(b+6) stays       *)
+(*            farther than c = 1/(4*b*(b+7)!) from every later partial sum  *)
+(*            (dme2_e2_qcore, u5c_e2_caseB_measure).  (ii) Conditional      *)
+(*            assembly: q escaping the tail window dme2_tb n0 (n0 >= 1,     *)
+(*            decidable QltT premise) is separated from the Cauchy limit by *)
+(*            c = (|q - s2(n0)| - tb(n0))/2 (u5c_e2_conditional_measure,    *)
+(*            via dmec_escape_to_dist_any).  (iii) Dead-window certificate: *)
+(*            2^(n+1)/(n+1)! >= 1/(b*n!) kills the CaseA closure window     *)
+(*            (dme2_gap_le_firsttail, dme2_caseA_route_dead).               *)
+(* Dependencies. Stdlib QArith/ZArith/Arith/Factorial/Bool/Lia/Setoid/      *)
+(*            Morphisms/Qfield/Extraction; S01_BaseRing, S02_CauchyComplete,*)
+(*            S03_QExp, SumInvFactEscape, UpReqBanachNormOpp,               *)
+(*            UpReqIrrationalCriterion, u5c_dm_e_measure_qcore,             *)
+(*            u5c_dm_escape_to_dist_any of this development.                *)
+(* References. Hermite (1873) irrationality of e, at B = 2; e-machine       *)
+(*            baseline u5c_dm_e_measure_qcore (dmeq_ widgets reused).       *)
+(* Constructivity. Statement faces Set-carried (QltT/QeqT/QleT'/sigT/And);  *)
+(*            the dead face uses the Set-level Not (A -> Empty_set) and     *)
+(*            dme2_gap keeps its disequality premise in Prop position,   *)
+(*            mirroring baseline dmeq_gap; proof bodies use constructive    *)
+(*            Prop only (lia/nia on Z); Qed is confined to pure Prop proof  *)
+(*            bridges, Set-faced lemmas and theorems close Defined; zero    *)
+(*            axioms, zero admits, zero classical logic.                    *)
+(* Build.    rocq c -native-compiler no -q -Q <tree root> ""                *)
+(*            u5c_dm_e2_measure_qcore.v                                     *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -47,7 +43,8 @@ From Stdlib Require Import Arith.Factorial.
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
 (* ============================================================ *)
-(* S0：2 的幂与阶乘下界微件（nat/Z 层）＋ Qmake 算术桥                  *)
+(* S0: powers of two and factorial lower bounds (nat/Z layer)
+   plus Qmake arithmetic bridges. *)
 (* ============================================================ *)
 
 Lemma dme2_pow2_ge_succ : forall m : nat, (m + 1 <= 2 ^ m)%nat.
@@ -107,6 +104,16 @@ Proof.
       cbn [fact Nat.pow Nat.sub]. lia.
 Qed.
 
+(* Set-level positivity bridge for a positive Z.pos numeral (the
+   [sif_posZ] face read out at the Z.lt level). *)
+Lemma dme2_posZ_lt : forall p : positive, (0 < Z.pos p)%Z.
+Proof.
+  intro p. apply (proj1 (Z.ltb_lt 0%Z (Z.pos p))).
+  exact (match sif_posZ p in (Id _ y)
+         return (Z.ltb 0%Z (Z.pos p) = y)
+         with id_refl => eq_refl end).
+Qed.
+
 Lemma dme2_qpow2_Z : forall n : nat,
   q_pow (2#1)%Q n == ((2 ^ Z.of_nat n)%Z # 1)%Q.
 Proof.
@@ -127,7 +134,7 @@ Proof.
   - cbn [q_pow]. apply dmeq_mul_ge0.
     + apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia.
     + exact IH.
-Qed.
+Defined.
 
 Lemma dme2_term_ge0 : forall m : nat,
   Qle 0%Q ((q_pow (2#1)%Q m / q_fact m)%Q).
@@ -135,7 +142,7 @@ Proof.
   intro m. apply QleT'_to_Qle. apply dmeq_mul_ge0.
   - apply dme2_qpow2_ge0.
   - apply Qle_to_QleT'. apply Qlt_le_weak.
-    exact (Qinv_lt_0_compat (q_fact m) (q_fact_pos m)).
+    exact (Qinv_lt_0_compat (q_fact m) (QltT_to_Qlt _ _ (q_fact_pos m))).
 Qed.
 
 Lemma dme2_Qnum_make : forall z : Z, Qnum (z # 1)%Q = z.
@@ -147,9 +154,9 @@ Proof. intro p. reflexivity. Qed.
 Lemma dme2_mul_inv_self : forall x : Q, ~ (x == 0%Q) -> x * Qinv x == 1%Q.
 Proof.
   intros x Hx. apply (Qeq_trans _ (x * (1%Q / x))%Q).
-  - apply (sif_mult_comp_r (Qinv x) (1%Q / x) x).
+  - apply qeqT_imp_qeq. apply (sif_mult_comp_r (Qinv x) (1%Q / x) x).
     apply Qeq_sym. apply Qmult_1_l.
-  - apply bno_mul_div_self. exact Hx.
+  - apply qeqT_imp_qeq. apply bno_mul_div_self. exact Hx.
 Qed.
 
 Lemma dme2_Zmake_mul : forall x y : Z,
@@ -160,7 +167,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* S1：量化隙（B=2 正半边：n!·(q − s₂(n)) 呈 (整数/b) 形）               *)
+(* S1: the quantized gap (positive half for B = 2: n!*(q - s2(n))
+   is an integer over b). *)
 (* ============================================================ *)
 
 Fixpoint dme2_Zc (n : nat) : Z :=
@@ -171,12 +179,14 @@ Fixpoint dme2_Zc (n : nat) : Z :=
   end.
 
 Lemma dme2_Zc_bridge : forall n : nat,
-  ((Z.of_nat (fact n)) # 1)%Q * exp_series n 2%Q == ((dme2_Zc n) # 1)%Q.
+  QeqT (((Z.of_nat (fact n)) # 1)%Q * exp_series n 2%Q)
+       (((dme2_Zc n) # 1)%Q).
 Proof.
   induction n as [| m IH].
-  - cbn [exp_series fact dme2_Zc]. cbn [q_pow]. cbn [Qmult Pos.mul].
+  - apply qeq_imp_qeqT. cbn [exp_series fact dme2_Zc]. cbn [q_pow].
+    cbn [Qmult Pos.mul].
     first [reflexivity | lia | ring].
-  - cbn [exp_series fact dme2_Zc].
+  - apply qeq_imp_qeqT. cbn [exp_series fact dme2_Zc].
     assert (Hpow : q_pow (2#1)%Q (Datatypes.S m)
                    == ((2 ^ Z.of_nat (Datatypes.S m))%Z # 1)%Q)
       by apply dme2_qpow2_Z.
@@ -194,22 +204,22 @@ Proof.
     rewrite Qmult_plus_distr_r.
     apply (Qeq_trans _ (((Z.of_nat (Datatypes.S m) * dme2_Zc m) # 1)%Q
                         + ((2 ^ Z.of_nat (Datatypes.S m))%Z # 1)%Q)%Q).
-    + apply sif_plus_comp.
+    + apply qeqT_imp_qeq. apply sif_plus_comp.
       * apply (Qeq_trans _ (((Z.of_nat (Datatypes.S m) * Z.of_nat (fact m))%Z # 1)%Q
                             * exp_series m 2%Q)%Q).
-        -- apply sif_mult_comp_l. exact HNF2.
+        -- apply qeqT_imp_qeq. apply sif_mult_comp_l. exact HNF2.
         -- rewrite <- (dme2_Zmake_mul (Z.of_nat (Datatypes.S m))
                          (Z.of_nat (fact m))).
            rewrite <- (Qmult_assoc ((Z.of_nat (Datatypes.S m)) # 1)%Q
                                    ((Z.of_nat (fact m)) # 1)%Q
                                    (exp_series m 2%Q)).
-           rewrite IH. reflexivity.
+           rewrite (qeqT_imp_qeq _ _ IH). reflexivity.
       * rewrite Hpow.
-        rewrite (sif_qfact_Z (Datatypes.S m)).
+        rewrite (qeqT_imp_qeq _ _ (sif_qfact_Z (Datatypes.S m))).
         apply (Qeq_trans _ (((Z.of_nat (fact (Datatypes.S m))) # 1)%Q
                             * (((2 ^ Z.of_nat (Datatypes.S m))%Z # 1)%Q
                                / ((Z.of_nat (fact (Datatypes.S m))) # 1)%Q))%Q).
-        -- apply sif_mult_comp_l. exact HEQNF.
+        -- apply qeqT_imp_qeq. apply sif_mult_comp_l. exact HEQNF.
         -- unfold Qdiv.
            rewrite Qmult_assoc.
            rewrite (Qmult_comm ((Z.of_nat (fact (Datatypes.S m))) # 1)%Q
@@ -220,39 +230,46 @@ Proof.
            rewrite (dme2_mul_inv_self ((Z.of_nat (fact (Datatypes.S m))) # 1)%Q HNF0).
            rewrite Qmult_1_r. reflexivity.
     + unfold Qeq, Qplus, Qmult. cbn [Qnum Qden Qplus Qmult Pos.mul]. lia.
-Qed.
+Defined.
 
 Definition dme2_d (q : Q) (n : nat) : Z :=
   Qnum q * Z.of_nat (fact n) - dme2_Zc n * Z.pos (Qden q).
 
 Lemma dme2_frac_prod : forall (q : Q) (n : nat),
-  (q_fact n * (q - exp_series n 2)%Q)%Q == ((dme2_d q n) # (Qden q))%Q.
+  QeqT ((q_fact n * (q - exp_series n 2)%Q)%Q)
+       (((dme2_d q n) # (Qden q))%Q).
 Proof.
-  intros q n.
+  intros q n. apply qeq_imp_qeqT.
   apply (Qeq_trans _ (((Z.of_nat (fact n)) # 1)
                       * (q - exp_series n 2)%Q)%Q).
-  - apply sif_mult_comp_l. apply sif_qfact_Z.
+  - apply qeqT_imp_qeq. apply sif_mult_comp_l.
+    exact (qeqT_imp_qeq _ _ (sif_qfact_Z n)).
   - apply (Qeq_trans _ (((Z.of_nat (fact n)) # 1) * q%Q
                         + (- (((Z.of_nat (fact n)) # 1)
                               * exp_series n 2%Q))%Q)%Q).
     + unfold Qminus. rewrite Qmult_plus_distr_r.
-      rewrite (sif_mult_opp_r _ _). reflexivity.
+      rewrite (qeqT_imp_qeq _ _
+                 (sif_mult_opp_r ((Z.of_nat (fact n)) # 1) (exp_series n 2))).
+      reflexivity.
     + apply (Qeq_trans _ ((Qmake (Z.of_nat (fact n) * Qnum q) (Qden q)
                            - ((dme2_Zc n) # 1))%Q)).
-      * apply sif_plus_comp.
+      * apply qeqT_imp_qeq. apply sif_plus_comp.
         -- apply (Qeq_trans _
                     ((Qmake (Z.of_nat (fact n) * Qnum q) (Qden q))%Q)).
-           ++ apply sif_mult_comp_r. symmetry. apply sif_Qmake_eta.
+           ++ apply qeqT_imp_qeq. apply sif_mult_comp_r. symmetry.
+              exact (qeqT_imp_qeq _ _ (sif_Qmake_eta q)).
            ++ unfold Qeq. cbn [Qnum Qden Qmult Pos.mul].
               first [lia | ring | nia | reflexivity].
-        -- apply sif_opp_comp. exact (dme2_Zc_bridge n).
+        -- apply qeqT_imp_qeq. apply sif_opp_comp.
+           exact (qeqT_imp_qeq _ _ (dme2_Zc_bridge n)).
       * destruct q as [a b]. unfold dme2_d in *. unfold Qminus, Qeq.
         cbn [Qnum Qden Qplus Qopp Qmult Pos.mul] in *.
-        rewrite (sif_Zpos_mul b 1).
+        rewrite (Pos2Z.inj_mul b 1).
         first [lia | ring | nia | reflexivity].
-Qed.
+Defined.
 
-(* 量化隙（B=2 正半边）：q ≠ s₂(n) ⟹ 1/(b·n!) ≤ |q − s₂(n)| *)
+(* The quantized gap (positive half for B = 2): q <> s2(n) implies
+   1/(b*n!) <= |q - s2(n)|. *)
 Lemma dme2_gap : forall (q : Q) (n : nat),
   ~ ((q == exp_series n 2)%Q) ->
   QleT' ((1%Q / ((Z.pos (Qden q)) # 1)%Q)
@@ -260,11 +277,11 @@ Lemma dme2_gap : forall (q : Q) (n : nat),
         (Qabs ((q - exp_series n 2)%Q)).
 Proof.
   intros q n Hne. apply Qle_to_QleT'.
-  pose proof (dme2_frac_prod q n) as HF.
+  pose proof (qeqT_imp_qeq _ _ (dme2_frac_prod q n)) as HF.
   assert (HA : Qabs ((q_fact n * (q - exp_series n 2)%Q)%Q)
                == ((Z.abs (dme2_d q n)) # (Qden q))%Q).
-  { rewrite dme2_frac_prod. cbn [Qabs]. reflexivity. }
-  pose proof (q_fact_pos n) as Hqp.
+  { rewrite (qeqT_imp_qeq _ _ (dme2_frac_prod q n)). cbn [Qabs]. reflexivity. }
+  pose proof (QltT_to_Qlt _ _ (q_fact_pos n)) as Hqp.
   assert (Hqf0 : ~ (q_fact n == 0%Q)).
   { intro Hc. exact (Qlt_not_eq 0%Q _ Hqp (Qeq_sym _ _ Hc)). }
   assert (Hd0 : dme2_d q n <> 0%Z).
@@ -274,10 +291,10 @@ Proof.
     rewrite Hz in HF.
     assert (H1 : ((1%Q / q_fact n) * (q_fact n * (q - exp_series n 2)%Q))%Q
                  == ((1%Q / q_fact n) * 0%Q)%Q)
-      by (apply sif_mult_comp_r; exact HF).
+      by (apply qeqT_imp_qeq; apply sif_mult_comp_r; exact HF).
     rewrite Qmult_assoc in H1.
     rewrite (Qmult_comm (1%Q / q_fact n) (q_fact n)) in H1.
-    rewrite (bno_mul_div_self (q_fact n) Hqf0) in H1.
+    rewrite (qeqT_imp_qeq _ _ (bno_mul_div_self (q_fact n) Hqf0)) in H1.
     rewrite Qmult_1_l in H1.
     rewrite (qeqT_imp_qeq _ _ (dmeq_mult_0_r (1%Q / q_fact n))) in H1.
     assert (H2 : q == ((q - exp_series n 2) + exp_series n 2)%Q)
@@ -287,22 +304,22 @@ Proof.
   assert (Habs1 : (1 <= Z.abs (dme2_d q n))%Z).
   { destruct (dme2_d q n) as [| zz | zz]; cbn [Z.abs].
     - lia.
-    - assert (0 < Z.pos zz)%Z by apply sif_posZ. lia.
-    - assert (0 < Z.pos zz)%Z by apply sif_posZ. lia. }
+    - pose proof (dme2_posZ_lt zz) as Hp. lia.
+    - pose proof (dme2_posZ_lt zz) as Hp. lia. }
   assert (HC : Qabs (q_fact n) == q_fact n).
   { apply Qabs_pos. exact (Qlt_le_weak 0%Q _ Hqp). }
   rewrite (Qabs_Qmult (q_fact n) ((q - exp_series n 2)%Q)) in HA.
   rewrite HC in HA.
   assert (H2 : ((1%Q / q_fact n) * (q_fact n * Qabs ((q - exp_series n 2)%Q)))%Q
                == ((1%Q / q_fact n) * ((Z.abs (dme2_d q n)) # (Qden q))%Q)%Q)
-    by (apply sif_mult_comp_r; exact HA).
+    by (apply qeqT_imp_qeq; apply sif_mult_comp_r; exact HA).
   rewrite Qmult_assoc in H2.
   rewrite (Qmult_comm (1%Q / q_fact n) (q_fact n)) in H2.
-  rewrite (bno_mul_div_self (q_fact n) Hqf0) in H2.
+  rewrite (qeqT_imp_qeq _ _ (bno_mul_div_self (q_fact n) Hqf0)) in H2.
   rewrite Qmult_1_l in H2.
-  rewrite (sif_qfact_Z n) in H2.
+  rewrite (qeqT_imp_qeq _ _ (sif_qfact_Z n)) in H2.
   assert (HF0 : (0 < Z.of_nat (fact n))%Z) by apply dmeq_Zfact_pos.
-  assert (Hb0 : (0 < Z.pos (Qden q))%Z) by apply sif_posZ.
+  assert (Hb0 : (0 < Z.pos (Qden q))%Z) by apply dme2_posZ_lt.
   assert (H3 : ((1%Q / ((Z.of_nat (fact n)) # 1)%Q)
                 * ((Z.abs (dme2_d q n)) # (Qden q))%Q)%Q
                == (((Z.abs (dme2_d q n)) # (Qden q))%Q
@@ -314,10 +331,11 @@ Proof.
   - lia.
   - unfold Qle, Qdiv, Qinv. cbn [Qnum Qden Qmult Qinv Pos.mul]. nia.
   - exfalso. exact (dmeq_Zofnat_neqneg (fact n) Fq HFq).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S2：锚与尾窗定义＋Z 形正典桥                                          *)
+(* S2: the anchor and the tail-window definitions plus the Z-shaped
+   canonical bridge. *)
 (* ============================================================ *)
 
 Definition dme2_anchor (n : nat) : Q :=
@@ -335,7 +353,8 @@ Lemma dme2_anchor_Z : forall n : nat,
                    * (1%Q / ((Z.of_nat (fact (Datatypes.S n))) # 1)%Q).
 Proof.
   intro n. unfold dme2_anchor.
-  rewrite (dme2_qpow2_Z (Datatypes.S n)), (sif_qfact_Z (Datatypes.S n)).
+  rewrite (dme2_qpow2_Z (Datatypes.S n)),
+          (qeqT_imp_qeq _ _ (sif_qfact_Z (Datatypes.S n))).
   unfold Qeq, Qmult, Qdiv, Qinv.
   cbn [Qnum Qden Qmult Qinv Pos.mul].
   destruct (Z.of_nat (fact (Datatypes.S n))) as [| Fn | Fn] eqn:HF.
@@ -345,7 +364,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* S3：几何级数组（比 r̂ := 2/(n+2)）                                    *)
+(* S3: the geometric-series array with ratio r := 2/(n+2). *)
 (* ============================================================ *)
 
 Definition dme2_rp (n : nat) : Q := (2#1)%Q / ((Z.of_nat n + 2)%Z # 1)%Q.
@@ -364,7 +383,7 @@ Fixpoint dme2_gsum (n K : nat) : Q :=
 
 Lemma dme2_rpG_succ : forall n j : nat,
   QeqT (dme2_rpG n (Datatypes.S j)) (dme2_rp n * dme2_rpG n j)%Q.
-Proof. intros n j. apply qeq_imp_qeqT. cbn [dme2_rpG]. reflexivity. Qed.
+Proof. intros n j. apply qeq_imp_qeqT. cbn [dme2_rpG]. reflexivity. Defined.
 
 Lemma dme2_rp_pos : forall n : nat, QltT 0%Q (dme2_rp n).
 Proof.
@@ -373,7 +392,7 @@ Proof.
   - unfold Qlt. cbn [Qnum Qden]. lia.
   - exact (Qinv_lt_0_compat ((Z.of_nat n + 2)%Z # 1)%Q
               ltac:(unfold Qlt; cbn [Qnum Qden Qmult]; lia)).
-Qed.
+Defined.
 
 Lemma dme2_rpG_ge0 : forall n j : nat, QleT' 0%Q (dme2_rpG n j).
 Proof.
@@ -383,7 +402,7 @@ Proof.
     + apply Qle_to_QleT'. apply Qlt_le_weak.
       exact (QltT_to_Qlt _ _ (dme2_rp_pos n)).
     + exact IH.
-Qed.
+Defined.
 
 Lemma dme2_rp_G : forall n : nat, (1 <= n)%nat ->
   QeqT (dme2_rp n * (((Z.of_nat n + 2)%Z # 1)%Q
@@ -402,7 +421,7 @@ Proof.
   rewrite (dme2_mul_inv_self ((Z.of_nat n + 2)%Z # 1)%Q HY0).
   rewrite (Qmult_1_r (2#1)%Q).
   rewrite (Qmult_1_l (Qinv ((Z.of_nat n)%Z # 1)%Q)). reflexivity.
-Qed.
+Defined.
 
 Lemma dme2_gsum_split : forall n k : nat,
   QeqT (dme2_gsum n k + dme2_rpG n (Datatypes.S k))%Q
@@ -410,15 +429,16 @@ Lemma dme2_gsum_split : forall n k : nat,
 Proof.
   intros n k. apply qeq_imp_qeqT. induction k as [| k IH].
   - cbn [dme2_gsum dme2_rpG]. reflexivity.
-  - cbn [dme2_gsum]. rewrite (qeqT_imp_qeq _ _ (dme2_rpG_succ n (Datatypes.S k))).
+  - cbn [dme2_gsum].
+    rewrite (qeqT_imp_qeq _ _ (dme2_rpG_succ n (Datatypes.S k))).
     apply (Qeq_trans _ (((1%Q + dme2_rp n * dme2_gsum n k)%Q
                          + dme2_rp n * dme2_rpG n (Datatypes.S k))%Q)).
-    + apply sif_plus_comp.
+    + apply qeqT_imp_qeq. apply sif_plus_comp.
       * exact IH.
       * reflexivity.
     + rewrite Qmult_plus_distr_r.
       unfold Qplus, Qeq. cbn [Qnum Qden Qmult]. first [ring | nia | lia].
-Qed.
+Defined.
 
 Lemma dme2_gsum_lt : forall n K : nat, (1 <= n)%nat ->
   QltT (dme2_gsum n K)
@@ -467,10 +487,11 @@ Proof.
                       * (1%Q / ((Z.of_nat n)%Z # 1)%Q)))%Q H1) as H2.
     rewrite (qeqT_imp_qeq _ _ (dme2_rp_G n Hn)) in H2.
     rewrite H3 in H2. exact H2.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S4：尾和组（差分解＋逐项几何压制＋消失性）                            *)
+(* S4: the tail-sum group (difference decomposition, termwise
+   geometric suppression, vanishing). *)
 (* ============================================================ *)
 
 Fixpoint dme2_rsum (n K : nat) : Q :=
@@ -514,7 +535,7 @@ Lemma dme2_rsum_mono : forall n K : nat,
 Proof.
   intros n K. cbn [dme2_rsum]. apply dmeq_le_add_r. apply Qle_to_QleT'.
   exact (dme2_term_ge0 (n + Datatypes.S K)).
-Qed.
+Defined.
 
 Lemma dme2_rsum_mono_K : forall n j K : nat, (j <= K)%nat ->
   QleT' (dme2_rsum n j) (dme2_rsum n K).
@@ -523,13 +544,13 @@ Proof.
   - apply Qle_refl.
   - apply (Qle_trans _ (dme2_rsum n K));
       [exact IH | apply QleT'_to_Qle; apply dme2_rsum_mono].
-Qed.
+Defined.
 
 Lemma dme2_anchor_ge0 : forall n : nat, QleT' 0%Q (dme2_anchor n).
 Proof.
   intro n. apply Qle_to_QleT'. unfold dme2_anchor.
   exact (dme2_term_ge0 (Datatypes.S n)).
-Qed.
+Defined.
 
 Lemma dme2_anchor_pos : forall n : nat, Qlt 0%Q (dme2_anchor n).
 Proof.
@@ -557,7 +578,8 @@ Proof.
     by apply dme2_factS_Z.
   apply qeq_imp_qeqT.
   rewrite (dme2_qpow2_Z m), (dme2_qpow2_Z (Datatypes.S m)).
-  rewrite (sif_qfact_Z m), (sif_qfact_Z (Datatypes.S m)).
+  rewrite (qeqT_imp_qeq _ _ (sif_qfact_Z m)),
+          (qeqT_imp_qeq _ _ (sif_qfact_Z (Datatypes.S m))).
   unfold Qeq, Qmult, Qdiv, Qinv.
   cbn [Qnum Qden Qmult Qinv Pos.mul].
   destruct (Z.of_nat (Datatypes.S m)) as [| N7 | N7] eqn:HM7.
@@ -571,7 +593,7 @@ Proof.
       -- exfalso. exact (dmeq_Zofnat_neqneg (fact (Datatypes.S m)) F7 H7).
     * exfalso. exact (dmeq_Zofnat_neqneg (fact m) Fm HF).
   - exfalso. exact (dmeq_Zofnat_neqneg (Datatypes.S m) N7 HM7).
-Qed.
+Defined.
 
 Lemma dme2_term_le : forall n j : nat, (1 <= n)%nat ->
   QleT' ((q_pow (2#1)%Q (n + Datatypes.S j) / q_fact (n + Datatypes.S j))%Q)
@@ -612,12 +634,12 @@ Proof.
         -- apply dme2_qpow2_ge0.
         -- apply Qle_to_QleT'. apply Qlt_le_weak.
            exact (Qinv_lt_0_compat (q_fact (n + Datatypes.S j))
-                    (q_fact_pos (n + Datatypes.S j))).
+                    (QltT_to_Qlt _ _ (q_fact_pos (n + Datatypes.S j)))).
       * exact Hdel.
     + rewrite <- Hrew. apply QleT'_to_Qle. apply dmeq_mult_le_compat_r.
       * exact Hposd.
       * exact (Qle_to_QleT' _ _ IH).
-Qed.
+Defined.
 
 Lemma dme2_rsum_le : forall n K : nat, (1 <= n)%nat ->
   QleT' (dme2_rsum n K) ((dme2_anchor n * dme2_gsum n K)%Q).
@@ -641,7 +663,8 @@ Proof.
       + rewrite Hrec. apply Qplus_le_compat.
         * exact IH.
         * exact (QleT'_to_Qle _ _ (dme2_term_le n (Datatypes.S k) Hn)).
-      + apply qeq_le. apply Qeq_sym. cbn [dme2_gsum]. apply Qmult_plus_distr_r. }
+      + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qeq_sym.
+        cbn [dme2_gsum]. apply Qmult_plus_distr_r. }
   destruct K as [| k].
   - cbn [dme2_rsum dme2_gsum]. apply QleT'_to_Qle. apply dmeq_mul_ge0.
     + apply dme2_anchor_ge0.
@@ -651,7 +674,7 @@ Proof.
     + apply QleT'_to_Qle. apply dmeq_mult_le_compat_l.
       * apply dme2_anchor_ge0.
       * cbn [dme2_gsum]. apply dmeq_le_add_r. apply dme2_rpG_ge0.
-Qed.
+Defined.
 
 Lemma dme2_rsum_geo : forall n K : nat, (1 <= n)%nat ->
   QltT (dme2_rsum n K) (dme2_tb n).
@@ -666,7 +689,7 @@ Proof.
                        * (1%Q / ((Z.of_nat n)%Z # 1)%Q))
                       (dme2_anchor n)) in Hlt.
   exact Hlt.
-Qed.
+Defined.
 
 Lemma dme2_tail_bounded : lic_tail_bounded (fun n : nat => exp_series n 2%Q) dme2_tb.
 Proof.
@@ -678,13 +701,14 @@ Proof.
   { rewrite dme2_exp_diff. apply Qabs_pos. exact (dme2_rsum_ge0 n K). }
   apply Qlt_to_QltT. rewrite Habs. apply QltT_to_Qlt.
   apply dme2_rsum_geo. exact Hn1.
-Qed.
+Defined.
 
-(* 消失性微件：tb(n) ≤ 16/2^n（n ≥ 3）＋ 2^n 的显式下压 *)
+(* Vanishing widgets: tb(n) <= 16/2^n for n >= 3, with the explicit
+   bound N := 5 + 16*den(eps). *)
 Lemma dme2_vanish : lic_vanish dme2_tb.
 Proof.
   intro eps. destruct eps as [pn pd]. intro Heps.
-  pose proof (sif_posZ pd) as Hpd.
+  pose proof (dme2_posZ_lt pd) as Hpd.
   assert (Hpn : (0 < pn)%Z)
     by (pose proof (QltT_to_Qlt _ _ Heps) as Hx;
         unfold Qlt in Hx; cbn [Qnum Qden] in Hx; lia).
@@ -768,7 +792,7 @@ Proof.
     apply Qlt_to_QltT. apply (Qle_lt_trans _ _ _ Hle).
     unfold Qlt, Qmult, Qdiv, Qinv. cbn [Qnum Qden Qmult Qinv Pos.mul]. nia.
   - exfalso. lia.
-Qed.
+Defined.
 
 Definition dme2_X_e2 : Real :=
   existT (fun u : Qseq => cauchy u) (fun n : nat => exp_series n 2%Q)
@@ -776,7 +800,8 @@ Definition dme2_X_e2 : Real :=
                          dme2_tail_bounded dme2_vanish).
 
 (* ============================================================ *)
-(* S5：CaseB 闭式支（q 命中 s₂(n0)·同族常元 1/(4b·(b+7)!))               *)
+(* S5: the CaseB closed branch (q hits s2(n0); the same-family
+   constant 1/(4b*(b+7)!)). *)
 (* ============================================================ *)
 
 Lemma dme2_margin_to_sep : forall c B : Q,
@@ -789,7 +814,7 @@ Proof.
   rewrite (lic_qlt_minus_add_r B c) in H2.
   pose proof (QleT'_to_Qle _ _ (dmeq_le_add_r c c H0)) as H3.
   apply Qlt_to_QltT. exact (Qle_lt_trans _ _ _ H3 H2).
-Qed.
+Defined.
 
 Lemma dme2_const_pos : forall (a : Z) (bb : positive),
   QltT 0%Q ((1 # 4)%Q * (1%Q / ((Z.pos bb) # 1)%Q)
@@ -803,7 +828,7 @@ Proof.
   - apply Qlt_to_QltT. unfold Qlt, Qdiv, Qinv.
     cbn [Qnum Qden Qmult Qinv Pos.mul]. nia.
   - exfalso. exact (dmeq_Zofnat_neqneg (fact (Z.to_nat (Z.pos bb) + 7)) Fp HFc).
-Qed.
+Defined.
 
 Lemma dme2_caseB2 : forall (q : Q) (n0 k : nat),
   (1 <= n0)%nat -> (Datatypes.S n0 <= k)%nat ->
@@ -839,7 +864,7 @@ Proof.
     pose proof (dme2_pow2_Zpos (Datatypes.S n0)) as Hpz.
     assert (HF7 : (0 < Z.of_nat (fact (Datatypes.S n0)))%Z)
       by apply dmeq_Zfact_pos.
-    assert (Hb0 : (0 < Z.pos (Qden q))%Z) by apply sif_posZ.
+    assert (Hb0 : (0 < Z.pos (Qden q))%Z) by apply dme2_posZ_lt.
     unfold Qlt, Qdiv, Qinv.
     destruct (Z.of_nat (fact (Datatypes.S n0))) as [| Fp | Fp] eqn:HF7c.
     + lia.
@@ -883,7 +908,7 @@ Proof.
   { assert (Habs2 : Qabs ((q - exp_series k 2%Q)%Q)
                     == Qabs ((exp_series k 2%Q - q)%Q)).
     { rewrite (Qabs_Qminus q (exp_series k 2%Q)). reflexivity. }
-    apply (sif_plus_comp
+    apply qeqT_imp_qeq. apply (sif_plus_comp
              ((exp_series k 2%Q - q)%Q)
              (- ((1 # 4)%Q * (1%Q / ((Z.pos (Qden q)) # 1)%Q)
                  * (1%Q / ((Z.of_nat (fact (Datatypes.S n0))) # 1)%Q))%Q)
@@ -905,7 +930,7 @@ Proof.
              * (1%Q / ((Z.of_nat (fact (Datatypes.S n0))) # 1)%Q))%Q).
   - exact Hbr.
   - apply Qlt_to_QltT. exact Hfin.
-Qed.
+Defined.
 
 Theorem dme2_e2_qcore : forall (a : Z) (bb : positive) (k : nat),
   ((Z.to_nat (Z.pos bb) + 7)%nat <= k)%nat ->
@@ -928,10 +953,11 @@ Proof.
             ltac:(lia) Hk7 Heq).
   - apply Qle_to_QleT'. apply Qlt_le_weak.
     exact (QltT_to_Qlt _ _ (dme2_const_pos a bb)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S6：条件形实层装配件（经 dmec_escape_to_dist_any 参数化桥）            *)
+(* S6: the conditional real-layer assembly (through the
+   parameterized bridge dmec_escape_to_dist_any). *)
 (* ============================================================ *)
 
 Theorem u5c_e2_conditional_measure : forall (a : Z) (bb : positive) (n0 : nat),
@@ -952,17 +978,18 @@ Proof.
              (1 # 2)%Q).
     + apply lic_qlt_0_minus. exact (QltT_to_Qlt _ _ Hesc).
     + unfold Qlt. cbn [Qnum Qden]. lia.
-  - apply Qle_to_QleT'. apply qeq_le.
+  - apply qeq_le. apply qeq_imp_qeqT.
     assert (Hh : ((1 # 2)%Q + (1 # 2)%Q)%Q == 1%Q)
       by (unfold Qeq, Qplus, Qmult; cbn [Qnum Qden Qmult]; lia).
     rewrite <- (Qmult_plus_distr_r
                   (Qabs (((a # bb)%Q - exp_series n0 2%Q)%Q) - dme2_tb n0)%Q
                   (1 # 2)%Q (1 # 2)%Q).
     rewrite Hh. rewrite Qmult_1_r. reflexivity.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S7：CaseB 实层装配件（u5c_e_closed_measure 同构）                      *)
+(* S7: the CaseB real-layer assembly (isomorphic to
+   u5c_e_closed_measure of the e-machine baseline). *)
 (* ============================================================ *)
 
 Theorem u5c_e2_caseB_measure : forall (a : Z) (bb : positive),
@@ -1001,7 +1028,10 @@ Proof.
                                          * (1%Q / ((Z.of_nat (fact (Z.to_nat (Z.pos bb) + 7))) # 1)%Q))%Q) k)
                   ((1 # 4)%Q * (1%Q / ((Z.pos bb) # 1)%Q)
                    * (1%Q / ((Z.of_nat (fact (Z.to_nat (Z.pos bb) + 7))) # 1)%Q))%Q).
-        -- rewrite real_const_proj. rewrite HPr.
+        -- rewrite (qeqT_imp_qeq _ _
+                      (real_const_proj ((1 # 4)%Q * (1%Q / ((Z.pos bb) # 1)%Q)
+                                        * (1%Q / ((Z.of_nat (fact (Z.to_nat (Z.pos bb) + 7))) # 1)%Q))%Q
+                                       k)). rewrite HPr.
            rewrite (Qabs_Qminus ((a # bb)%Q) (exp_series k 2%Q)). reflexivity.
         -- assert (H7 : (Z.to_nat (Z.pos bb) + 7)%nat
                        = Datatypes.S (Z.to_nat (Z.pos bb) + 6))
@@ -1009,10 +1039,11 @@ Proof.
            rewrite H7 in HkN. rewrite H7.
            exact (dme2_caseB2 ((a # bb)%Q) (Z.to_nat (Z.pos bb) + 6) k
                    ltac:(lia) HkN Heq).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S8：死窗否定件（CaseA 路线对 B=2 结构性不可闭合·在机证书）              *)
+(* S8: the dead-window certificate (the CaseA route is structurally
+   non-closable for B = 2, as an in-machine certificate). *)
 (* ============================================================ *)
 
 Lemma dme2_gap_le_firsttail : forall (bb : positive) (n : nat),
@@ -1033,7 +1064,7 @@ Proof.
     destruct (Z.of_nat (fact n)) as [| Ff | Ff] eqn:HF.
     + lia.
     + cbn [Qnum Qden Qmult].
-      pose proof (sif_posZ bb) as Hbb.
+      pose proof (dme2_posZ_lt bb) as Hbb.
       assert (Hmb : (Z.of_nat (Datatypes.S n)
                      <= 2 ^ Z.of_nat (Datatypes.S n) * Z.pos bb)%Z) by nia.
       assert (Hfin : (Z.pos F7 <= 2 ^ Z.of_nat (Datatypes.S n)
@@ -1045,7 +1076,7 @@ Proof.
       lia.
     + exfalso. exact (dmeq_Zofnat_neqneg (fact n) Ff HF).
   - exfalso. exact (dmeq_Zofnat_neqneg (fact (Datatypes.S n)) F7 H7).
-Qed.
+Defined.
 
 Lemma dme2_caseA_route_dead : forall (bb : positive) (n0 : nat), (1 <= n0)%nat ->
   Not (QltT (dme2_tb n0) (dme2_gapc bb n0)).
@@ -1077,10 +1108,11 @@ Proof.
   assert (H4 : Qlt (dme2_tb n0) (dme2_anchor n0))
     by exact (Qlt_le_trans _ _ _ H2 H1).
   exact (match (Qlt_irrefl _ (Qle_lt_trans _ _ _ H3 H4)) with end).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S9：提取检验＋假设面自审＋主定理见证实跑                               *)
+(* S9: extraction checks, the assumption audit, and the runtime
+   spot-check witnesses of the main theorems. *)
 (* ============================================================ *)
 
 Definition dme2_run_escape_ok : bool :=

@@ -1,34 +1,33 @@
-(* ==========================================================================)
-   abl_tail_def_instance.v — 配分定义性实例化件族统一件＋可达槽具名闭形
-   ── 使命：对配分/温度配分接口假设族的定义性实例化路线给出统一件族。四件构造：
-      （一）泛 sumf 统一装配与自反闭合——tspd_g5_partition_Z（配分函数装配：
-      Z := sumf (fun s => exp_neg (mult (inv_pos D D_pos) (base_loss s)))，
-      R/S/sumf/base_loss/D/D_pos 全参，不绑任何具体求和实现）＋
-      tspd_g5_partition_condition_req_refl（req_refl 一击，对任意 sumf 面闭合
-      partition_condition 型槽语句）；（二）温度配分带证书参面统一件——
-      tspd_g5_Z_temp_of＋tspd_g5_Z_temp_spec_ht_carry；（三）可达槽逐槽具名闭形——
-      tspd_g5_pa04_partition_condition（Arch_PA_04.v:886-887 槽面节环境同构，抽象 sumf）
-      与 tspd_g5_bbd_partition_condition（BBDBridgeSupply.v:98，sumf := csm_sumf S enum
-      实化读法）。逐槽判读（如实申报）：Z_temp_spec 泛 t 裸槽面（不带证书参）定义性
-      装配路线不可达——逆算子 inv_pos 之值计算依赖证书参（real_inv_pos 定义体拆用
-      证书参取 eps0/N0，S03_QExp.v:6681-6686），本件对其不发供给定理，判读登记于
-      池内交付报告；带证书参面可达，由（二）闭合。
-   ── 依赖：S01_BaseRing 至 S15_TailFEPUp 基座链、UpReqConcSoftmax（csm_sumf 实化读法）；
-      Stdlib List。全部只读引用，既有件零字节不动、零级联。
-   ── 对标行：目标命题位现档＝BBDBridgeSupply.v:98／Arch_PA_04.v:886-887／
-      PA_TempMonoW2Mark.v:74-76／Arch_PA_02.v:921-923；req_refl 配方先例＝
-      csm_sum_eq_list@UpReqConcSoftmax.v:44-46、sumd_sum_eq_list@UpReqSumD.v:108-111、
-      zpi3_Z_temp_spec@G12_ZPosFam.v:836-850；装配先例＝zposd_Z@G12_ZPosFam.v:125-128；
-      逐槽具名先例＝abl_tail_supply_70.v:145-162。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明、零悬置前提、零经典逻辑；语句面
-      承载位全 Set 形（req/lt 皆 Set 值，零 Prop 泄露）；定义性自反闭合件承
-      csm_sum_eq_list/sumd_sum_eq_list 先例款；本件非平凡面在泛 sumf 统一形与带证书参
-      统一形；逐件 Print Assumptions 取全 Closed 判据；文件尾提取检验区取 Obj.magic
-      计 0 判据（若触提取器硬错或记录层转写非零，照池内先例处置并逐条如实登记，禁虚报）。
-   ── 编译配方：单道 nice -19 rocq c -native-compiler no -Q <统一缓存根> "" abl_tail_def_instance.v；
-      绿判：EXIT=0／日志真错行 0／vo 头 8 字节 436f7121 00015ff4／vo 新于 v。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- uniform definitional instantiation of the partition interface family. *)
 
+(** * abl_tail_def_instance: definitional instances of the partition sum face with named slot closures.
+
+    Mission.  Assemble the partition function [tspd_g5_partition_Z] as a sum over an
+      abstract summation face, close partition-condition-shaped slots by [req]
+      reflexivity in one step ([tspd_g5_partition_condition_req_refl]), carry the
+      temperature variant together with its positivity certificate
+      ([tspd_g5_Z_temp_of], [tspd_g5_Z_temp_spec_ht_carry]), and give the
+      per-slot named closures [tspd_g5_pa04_partition_condition] and
+      [tspd_g5_bbd_partition_condition].
+
+    Dependencies.  Stdlib [List], [Extraction].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpReqConcSoftmax] of this development.
+
+    References.  This development, abl_tail_def_instance.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_tail_def_instance.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -48,80 +47,94 @@ Require Import S15_TailFEPUp.
 Require Import UpReqConcSoftmax.
 Import RealInterfaceEnhancedMod.
 
+(* The interface class of this development is carried at the fixed Real      *)
+(* carrier (the class takes no carrier argument); the statement faces        *)
+(* below read [R] as that carrier and state their predicates and operations  *)
+(* on the global Q-carried [real_*] face -- the very face the class fields   *)
+(* are defined as -- so each closure proof goes through the interface's      *)
+(* reflexivity field in one definitional step.                               *)
+Notation R := Real.
+
 (* ============================================================ *)
-(* 一、泛 sumf 统一装配与自反闭合                                  *)
-(*    装配 Z 不绑任何具体求和实现：任意接口 sumf（含抽象 sumf 假设  *)
-(*    位与 csm_sumf 实化读法）皆可入位；配分等式 req_refl 一步闭合。 *)
+(* 1. Uniform assembly of the partition function over an abstract  *)
+(*    summation face, with reflexive closure.  [Z] is assembled    *)
+(*    without binding any concrete summation implementation: any   *)
+(*    interface [sumf] fits the slot, whether the abstract [sumf]  *)
+(*    of a slot section or the [csm_sumf] reading, and the         *)
+(*    partition equation closes by [req_refl] in one step.         *)
 (* ============================================================ *)
 
 Definition tspd_g5_partition_Z
-    (R : Set) {RIS : RealInterfaceEnhancedSetoid R}
     (S : Set) (sumf : (S -> R) -> R)
-    (base_loss : S -> R) (D : R) (D_pos : lt zero D) : R :=
-  sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s))).
+    (base_loss : S -> R) (D : R) (D_pos : real_lt real_zero D) : R :=
+  sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s))).
 
 Theorem tspd_g5_partition_condition_req_refl :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
-    (sumf : (S -> R) -> R) (base_loss : S -> R) (D : R) (D_pos : lt zero D),
-    req (tspd_g5_partition_Z R S sumf base_loss D D_pos)
-        (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s)))).
+  forall (S : Set)
+    (sumf : (S -> R) -> R) (base_loss : S -> R) (D : R) (D_pos : real_lt real_zero D),
+    real_eq (tspd_g5_partition_Z S sumf base_loss D D_pos)
+        (sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s)))).
 Proof.
-  intros R RIS S sumf base_loss D D_pos.
+  intros S sumf base_loss D D_pos.
   exact (req_refl
-           (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s))))).
+           (sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s))))).
 Qed.
 
 (* ============================================================ *)
-(* 二、温度配分带证书参面统一件                                    *)
-(*    Z_temp_spec 槽语句的可装配面：温度 t 与正性证书 Ht 同参的算子  *)
-(*    （目标命题位 Z_temp : R -> R 裸函数面不携带证书参，其定义性装配路线  *)
-(*    阻塞，判读见头注与池内交付报告；本面为该族的可达装配面）。    *)
+(* 2. Uniform piece for the temperature partition face carrying    *)
+(*    its positivity certificate.  This is the assemblable face of *)
+(*    the [Z_temp_spec] slot: the operator takes the temperature    *)
+(*    [t] and its positivity certificate [Ht] together, whereas     *)
+(*    the bare function face [Z_temp : R -> R] of the target slot   *)
+(*    carries no certificate, so no definitional assembly route     *)
+(*    reaches it; this face is the reachable face of the family.    *)
 (* ============================================================ *)
 
 Definition tspd_g5_Z_temp_of
-    (R : Set) {RIS : RealInterfaceEnhancedSetoid R}
     (S : Set) (sumf : (S -> R) -> R) (base_loss : S -> R)
-    (t : R) (Ht : lt zero t) : R :=
-  sumf (fun s : S => exp_neg (mult (inv_pos t Ht) (base_loss s))).
+    (t : R) (Ht : real_lt real_zero t) : R :=
+  sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos t Ht) (base_loss s))).
 
 Theorem tspd_g5_Z_temp_spec_ht_carry :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
-    (sumf : (S -> R) -> R) (base_loss : S -> R) (t : R) (Ht : lt zero t),
-    req (tspd_g5_Z_temp_of R S sumf base_loss t Ht)
-        (sumf (fun s : S => exp_neg (mult (inv_pos t Ht) (base_loss s)))).
+  forall (S : Set)
+    (sumf : (S -> R) -> R) (base_loss : S -> R) (t : R) (Ht : real_lt real_zero t),
+    real_eq (tspd_g5_Z_temp_of S sumf base_loss t Ht)
+        (sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos t Ht) (base_loss s)))).
 Proof.
-  intros R RIS S sumf base_loss t Ht.
+  intros S sumf base_loss t Ht.
   exact (req_refl
-           (sumf (fun s : S => exp_neg (mult (inv_pos t Ht) (base_loss s))))).
+           (sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos t Ht) (base_loss s))))).
 Qed.
 
 (* ============================================================ *)
-(* 三、可达槽逐槽具名闭形                                          *)
-(*    槽面节环境同构（Arch_PA_04.v:865-887／BBDBridgeSupply.v:58-98  *)
-(*    同序同形），语句面取目标命题位逐字同形、Z 位以装配定义入位。  *)
+(* 3. Named closed forms for the reachable slots, one per slot.    *)
+(*    The section environments mirror the slot faces of            *)
+(*    Arch_PA_04.v:865-887 and BBDBridgeSupply.v:58-98 in the same *)
+(*    order and shape; each statement restates the target slot     *)
+(*    verbatim with the [Z] position filled by the assembled       *)
+(*    definition.                                                  *)
 (* ============================================================ *)
 
-(* ---- Arch_PA_04.v:886-887 槽面（抽象 sumf 节） ---- *)
+(* ---- Slot face of Arch_PA_04.v:886-887 (abstract sumf section) ---- *)
 Section TspG5Pa04Slot.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Variable base_loss : S -> R.
 Variable D : R.
-Variable D_pos : lt zero D.
+Variable D_pos : real_lt real_zero D.
 
 Theorem tspd_g5_pa04_partition_condition :
-  req (tspd_g5_partition_Z R S sumf base_loss D D_pos)
-      (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s)))).
+  real_eq (tspd_g5_partition_Z S sumf base_loss D D_pos)
+      (sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s)))).
 Proof.
   exact (req_refl
-           (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s))))).
+           (sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s))))).
 Qed.
 
 End TspG5Pa04Slot.
 
-(* ---- BBDBridgeSupply.v:98 槽面（csm_sumf 实化读法节） ---- *)
+(* ---- Slot face of BBDBridgeSupply.v:98 (csm_sumf section) ---- *)
 Section TspG5BbdSlot.
 
 Variable S : Set.
@@ -129,20 +142,21 @@ Variable enum : list S.
 Let sumf : (S -> Real) -> Real := csm_sumf S enum.
 Variable base_loss : S -> Real.
 Variable D : Real.
-Variable D_pos : lt zero D.
+Variable D_pos : real_lt real_zero D.
 
 Theorem tspd_g5_bbd_partition_condition :
-  req (@tspd_g5_partition_Z Real RealEnhancedReal S sumf base_loss D D_pos)
-      (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s)))).
+  real_eq (@tspd_g5_partition_Z S sumf base_loss D D_pos)
+      (sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s)))).
 Proof.
   exact (req_refl
-           (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s))))).
+           (sumf (fun s : S => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s))))).
 Qed.
 
 End TspG5BbdSlot.
 
 (* ============================================================ *)
-(* 四、逐件前提面审计（全 Closed 判据；名清单=Qed 计数=语句数，零差） *)
+(* 4. Assumption audit, one entry per piece; the criterion is      *)
+(*    [Closed under the global context] for every named statement. *)
 (* ============================================================ *)
 Print Assumptions tspd_g5_partition_condition_req_refl.
 Print Assumptions tspd_g5_Z_temp_spec_ht_carry.
@@ -150,9 +164,10 @@ Print Assumptions tspd_g5_pa04_partition_condition.
 Print Assumptions tspd_g5_bbd_partition_condition.
 
 (* ============================================================ *)
-(* 五、提取检验区（判据＝输出 Obj.magic 计 0；输出目录为本池检验区；  *)
-(*    若触提取器硬错或记录层转写非零，照池内 63/64/68 先例处置并逐条  *)
-(*    如实登记，禁虚报通过）                                        *)
+(* 5. Extraction audit: the criterion is zero occurrences of       *)
+(*    [Obj.magic] in the extraction output.  A hard extractor      *)
+(*    error or a nonzero magic count is reported as a failure and  *)
+(*    is not passed off as a success.                              *)
 (* ============================================================ *)
 From Stdlib Require Import Extraction.
 Set Extraction Output Directory "_log/extraction".

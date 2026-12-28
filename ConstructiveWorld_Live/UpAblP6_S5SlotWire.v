@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   UpAblP6_S5SlotWire.v — S5 数据位的单点实例对接件
-   使命: Section UasswFeed：协方差正性（uassw_covariance_unit_pos）、涨落-耗散恒等（uassw_fluctuation_unit_id）、熵产率（uassw_entropy_production_unit）、nat→R 嵌入三件与宏损失单调/符号衰减/κ-半量评估五件。
-   依赖: S01_BaseRing、fa56_id_carrier、fa56c_ext、PhysPredAblation、p4a_GradSignQDec、S5SlotWire；Stdlib QArith、Lists.List。
-   对标: 涨落-耗散定理与熵产率的具体单点实例（统计物理）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================== *)
+(* Module   : UpAblP6_S5SlotWire                                             *)
+(* Mission. Single-point docking instances for the S5 data slots: unit-point *)
+(*            covariance positivity (D := one, H_inv := one), the            *)
+(*            fluctuation-dissipation identity at the same point, the        *)
+(*            unit-weight entropy-production identity, the nat -> R          *)
+(*            embedding triplet with the two-step macro-loss monotonicity    *)
+(*            instance, the half-point all-sign decay pin (eta = mu = x0 =   *)
+(*            1/2, n = 0, k = 1), and three closed-form rational pins:       *)
+(*            kappa(1/2,1/2) = 3/4, grad(1/2) = 1/4, orbit step x1 = 3/8.   *)
+(* Dependencies. S01_BaseRing, fa56_id_carrier, fa56c_ext,                   *)
+(*            PhysPredAblation, p4a_GradSignQDec, S5SlotWire,                *)
+(*            S02_CauchyComplete (the decidable Q carriers QeqT / QleT');    *)
+(*            Stdlib QArith_base, Qring, Qabs, Lists.List.                   *)
+(* References. The baseline module of the same name whose statement faces    *)
+(*            are carried over point-for-point, with every predicate        *)
+(*            position lifted to a decidable Set carrier (Qle -> QleT',     *)
+(*            Qeq -> QeqT); fa56_id_carrier (covariance := mult),            *)
+(*            p4a_GradSignQDec (gsq_grad_decay_full_sign_iter : QleT'),      *)
+(*            S5SlotWire (the ssw_ forwarding faces).                        *)
+(* Constructivity. Zero Prop statements: every predicate position is a       *)
+(*            decidable Set face (lt/le/Id on the ring interface, QeqT /     *)
+(*            QleT' on Q); constructive Prop reasoning lives only inside     *)
+(*            proof bodies (Z-level discharge of the three Qlt gates of the  *)
+(*            decay pin; the zero-branch contradiction of the orbit pin).    *)
+(*            No Qed anywhere (no pure-Prop bridge hosted); no vm_compute;  *)
+(*            Definitions); record-polymorphic fields get explicitly typed  *)
+(*            intermediates; zero classical logic.                          *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" single shot.      *)
+(* ========================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import fa56_id_carrier.
@@ -13,10 +35,11 @@ Require Import fa56c_ext.
 Require Import PhysPredAblation.
 Require Import p4a_GradSignQDec.
 Require Import S5SlotWire.
+Require Import S02_CauchyComplete.
 From Stdlib Require Import QArith_base Qring Qabs.
 From Stdlib Require Import Lists.List.
 
-(* ============ §一 接口字段四组输入实例（字段4/5/6/8/3） ================== *)
+(* ============ Section UasswFeed: ring-interface unit-point faces ========== *)
 
 Section UasswFeed.
 
@@ -28,48 +51,50 @@ Let zero := @zero RI.
 Let one  := @one RI.
 Let plus := @plus RI.
 Let mult := @mult RI.
-Let opp  := @opp RI.
 Let le   := @le RI.
 Let lt   := @lt RI.
 
-(* ---- 输入实例一（字段4/5：协方差位单位点正性使用） -------------------
-   输入数据：D := one、H_inv := one（接口单位点），正性证书
-   one_pos × one_pos 双供——被供给方 ssw_covariance_pos 在该具体点
-   实例化，结论 lt zero (fa56_covariance one one) 为单位点协方差正性
-   实例。非平凡性：使用链经 fa56_covariance_pos（mult_positive）在
-   实例点闭合，证书合成（单位点双正）为本件构造。 ---- *)
+(* Explicitly typed carrier pins for the record-polymorphic field faces. *)
+Definition uassw_one_pos_unit : lt zero one := one_pos.
+Definition uassw_le_refl_zero : le zero zero := le_refl zero.
+Definition uassw_le_of_lt_or_id (a b : R) (H : Or (lt a b) (Id a b)) : le a b :=
+  lt_le_iff a b H.
+Definition uassw_plus_step_pos (a b : R) (Ha : le zero a) (Hb : lt zero b) :
+  lt zero (plus a b) := plus_le_lt_pos a b Ha Hb.
+
+(* ---- Instance 1: covariance positivity at the unit point.  The supply   *)
+(*      face is pinned on the concrete carrier (D := one, H_inv := one)    *)
+(*      with the unit-point certificate supplied twice. ---- *)
+Definition uassw_covariance_unit_carrier : lt zero (fa56_covariance one one) :=
+  ssw_covariance_pos one one uassw_one_pos_unit uassw_one_pos_unit.
+
 Theorem uassw_covariance_unit_pos : lt zero (fa56_covariance one one).
-Proof.
-  exact (ssw_covariance_pos one one one_pos one_pos).
-Qed.
+Proof. exact uassw_covariance_unit_carrier. Defined.
 
-(* ---- 输入实例二（字段6：恒等位单位点求值；强度如实申报） --------------
-   输入数据：D := one、H_inv := one。fa56_covariance 装配在实例点
-   定义性展开＝mult one one，恒等以 id_refl 构造子闭合——
-   装配体沿实例点真实求值，恒等两肢逐位同型（透明展开级，如实申报）。 ---- *)
+(* ---- Instance 2: fluctuation-dissipation identity at the same point;    *)
+(*      fa56_covariance unfolds to mult D H_inv, so the identity closes    *)
+(*      on the Id constructor. ---- *)
 Theorem uassw_fluctuation_unit_id : Id (fa56_covariance one one) (mult one one).
-Proof.
-  exact id_refl.
-Qed.
+Proof. exact id_refl. Defined.
 
-(* ---- 输入实例三（字段8：产率位单位权重实例） -------------------------
-   输入数据：Flx := unit、TD := unit、w := 常一权重、theta := 常一势、
-   J := tt、X := tt。fa56c 产率装配（权重×势）在实例点求值：
-   常一×常一＝mult one one，恒等经被供给方 ssw_entropy_production_rate
-   实例化后按 β 规约闭合。 ---- *)
+(* ---- Instance 3: unit-weight entropy-production identity; the weight    *)
+(*      and the potential are the constant-one functions, both carrier     *)
+(*      points are the unique element of unit. ---- *)
+Definition uassw_entropy_production_unit_carrier :
+  Id (fa56c_entropy_production_rate unit unit (fun _ : unit => one)
+        (fun _ : unit => one) tt tt)
+     (mult one one) :=
+  ssw_entropy_production_rate unit unit (fun _ : unit => one)
+    (fun _ : unit => one) tt tt.
+
 Theorem uassw_entropy_production_unit :
-  Id (fa56c_entropy_production_rate unit unit (fun _ => one) (fun _ => one) tt tt)
+  Id (fa56c_entropy_production_rate unit unit (fun _ : unit => one)
+        (fun _ : unit => one) tt tt)
      (mult one one).
-Proof.
-  exact (ssw_entropy_production_rate unit unit (fun _ => one) (fun _ => one) tt tt).
-Qed.
+Proof. exact uassw_entropy_production_unit_carrier. Defined.
 
-(* ---- 输入实例四（字段3：of_nat 三前提具体实现实例） ------------------
-   输入数据：nat_to_R 具体实现（零元 zero、步进 plus·one 的
-   nat 递归构造，泛型于接口），三前提件逐件构造为独立 Qed 件：
-   零元恒等（iota 求值）、步进恒等（iota 求值）、非负（归纳＋
-   plus_le_lt_pos 在实例点合成），再将 ssw_macro_loss_monotone
-   实例化于 m0 := zero、t := 2 双步轨道点使用。 ---- *)
+(* ---- Instance 4: the nat -> R embedding (zero map, successor by plus    *)
+(*      one) with its three premise faces built independently. ---- *)
 Fixpoint nat_to_R (n : nat) : R :=
   match n with
   | O => zero
@@ -77,92 +102,101 @@ Fixpoint nat_to_R (n : nat) : R :=
   end.
 
 Theorem uassw_nat_to_R_zero_id : Id (nat_to_R O) zero.
-Proof.
-  exact id_refl.
-Qed.
+Proof. exact id_refl. Defined.
 
 Theorem uassw_nat_to_R_step :
   forall n : nat, Id (nat_to_R (Datatypes.S n)) (plus (nat_to_R n) one).
-Proof.
-  intro n.
-  exact (@id_refl _ (plus (nat_to_R n) one)).
-Qed.
+Proof. intro n. exact (@id_refl _ (plus (nat_to_R n) one)). Defined.
 
 Theorem uassw_nat_to_R_nonneg : forall n : nat, le zero (nat_to_R n).
 Proof.
   induction n as [| m IH].
-  - apply le_refl.
-  - apply lt_le_iff.
+  - exact uassw_le_refl_zero.
+  - apply (uassw_le_of_lt_or_id zero (plus (nat_to_R m) one)).
     apply inl.
-    apply plus_le_lt_pos.
-    * exact IH.
-    * apply one_pos.
-Qed.
+    exact (uassw_plus_step_pos (nat_to_R m) one IH uassw_one_pos_unit).
+Defined.
+
+(* Concrete carrier specialization of the macro-loss monotonicity supply  *)
+(* face at embedding := nat_to_R, m0 := zero, t := two steps.             *)
+Definition uassw_macro_loss_two_step_carrier :
+  le (ppa_macro_loss (iterate ppa_macro_dynamics
+        (Datatypes.S (Datatypes.S O)) zero))
+     (ppa_macro_loss zero) :=
+  ssw_macro_loss_monotone nat_to_R
+    uassw_nat_to_R_zero_id uassw_nat_to_R_step uassw_nat_to_R_nonneg
+    zero (Datatypes.S (Datatypes.S O)).
 
 Theorem uassw_macro_loss_zero_step2 :
-  le (ppa_macro_loss (iterate ppa_macro_dynamics (Datatypes.S (Datatypes.S O)) zero))
+  le (ppa_macro_loss (iterate ppa_macro_dynamics
+        (Datatypes.S (Datatypes.S O)) zero))
      (ppa_macro_loss zero).
-Proof.
-  exact (ssw_macro_loss_monotone nat_to_R
-           uassw_nat_to_R_zero_id uassw_nat_to_R_step uassw_nat_to_R_nonneg
-           zero (Datatypes.S (Datatypes.S O))).
-Qed.
+Proof. exact uassw_macro_loss_two_step_carrier. Defined.
 
 End UasswFeed.
 
-(* ============ §二 字段9a Q 数值输入实例（半半实例＋闭式求值伴件） ========== *)
+(* ============ Section UasswQFeed: decidable-carrier Q pins =============== *)
 
 Open Scope Q_scope.
 
-(* ---- 输入实例五（字段9a：eta := 1/2、mu := 1/2、x0 := 1/2、n := 0、k := 1） --
-   输入数据：ημ ＝ 1/4 ＜ 1（收缩系数 κ ＝ 3/4 落 (0,1)），三前提
-   逐件由 Q 层有序比较计算闭合；被供给方 ssw_full_sign_decay_instance_ref
-   在该闭式点实例化出数值衰减不等式。 ---- *)
-Theorem uassw_full_sign_decay_half :
-  Qle (Qabs (gsq_grad (1#2) (gsq_iter (1#2) (1#2) (O + Datatypes.S O) (1#2))))
-      (gsq_pow (gsq_kappa (1#2) (1#2)) (Datatypes.S O)
-         * Qabs (gsq_grad (1#2) (gsq_iter (1#2) (1#2) O (1#2)))).
+(* ---- Instance 5: all-sign decay pin at eta = mu = x0 = 1/2, n = 0,      *)
+(*      k = 1; the statement face is QleT' (decidable Set carrier).  The   *)
+(*      three Qlt gates discharge inside the body on literal Z terms:      *)
+(*      0 < 1#2 twice, and 1#2 * 1#2 = 1#4 < 1. ---- *)
+Definition uassw_full_sign_decay_half_carrier :
+  QleT' (Qabs (gsq_grad (1#2) (gsq_iter (1#2) (1#2) (O + Datatypes.S O) (1#2))))
+        (gsq_pow (gsq_kappa (1#2) (1#2)) (Datatypes.S O)
+           * Qabs (gsq_grad (1#2) (gsq_iter (1#2) (1#2) O (1#2)))).
 Proof.
-  apply (ssw_full_sign_decay_instance_ref (1#2) (1#2) (1#2) O (Datatypes.S O)).
-  - (* 前提 0 < 1#2：Qlt 展开后为字面 Z 比较，具名引理 Z.lt_0_1 直给 *)
-    exact Z.lt_0_1.
+  apply (gsq_grad_decay_full_sign_iter (1#2) (1#2) (1#2) O (Datatypes.S O)).
   - exact Z.lt_0_1.
-  - (* 前提 1#2 * 1#2 < 1：Qlt 展开后为字面 Z 比较 1 < 4，单调链收束 *)
-    exact (Z.lt_le_trans 1 2 4 (Z.lt_succ_diag_r 1)
+  - exact Z.lt_0_1.
+  - exact (Z.lt_le_trans 1 2 4 (Z.lt_succ_diag_r 1)
              (Z.le_le_succ_r 2 3 (Z.le_le_succ_r 2 2 (Z.le_refl 2)))).
-Qed.
+Defined.
 
-(* ---- 真求值伴件三件：实例点数据经 Defined 体计算至闭式有理数 ---------
-   κ(1/2,1/2) ＝ 3/4、g(1/2) ＝ 1/4、轨道一步 x₁ ＝ 3/8——
-   gsq_step 三分支判定（stdlib 构造性三分，Defined 透明）沿实例点
-   真实求值，结论逐位为字面有理数（Qeq 交叉积比较闭合）。 ---- *)
-Theorem uassw_kappa_half_eval : gsq_kappa (1#2) (1#2) == (3#4).
-Proof.
-  (* 定义性求值：gsq_kappa 定义展开后核内换形至字面 3#4，右端显式取项 *)
-  exact (Qeq_refl (3#4)).
-Qed.
+Theorem uassw_full_sign_decay_half :
+  QleT' (Qabs (gsq_grad (1#2) (gsq_iter (1#2) (1#2) (O + Datatypes.S O) (1#2))))
+        (gsq_pow (gsq_kappa (1#2) (1#2)) (Datatypes.S O)
+           * Qabs (gsq_grad (1#2) (gsq_iter (1#2) (1#2) O (1#2)))).
+Proof. exact uassw_full_sign_decay_half_carrier. Defined.
 
-Theorem uassw_grad_half_eval : gsq_grad (1#2) (1#2) == (1#4).
-Proof.
-  (* 同上：gsq_grad 定义展开后核内换形至字面 1#4 *)
-  exact (Qeq_refl (1#4)).
-Qed.
+(* ---- Closed-form rational pins, statement face QeqT (decidable Set      *)
+(*      carrier): kappa(1/2,1/2) = 3/4 and grad(1/2) = 1/4 close on the    *)
+(*      literal terms by definitional evaluation. ---- *)
+Definition uassw_kappa_half_pin : QeqT (gsq_kappa (1#2) (1#2)) (3#4)%Q :=
+  qeq_imp_qeqT _ _ (Qeq_refl (3#4)).
 
-Theorem uassw_iter_half_step_eval : gsq_iter (1#2) (1#2) (Datatypes.S O) (1#2) == (3#8).
+Theorem uassw_kappa_half_eval : QeqT (gsq_kappa (1#2) (1#2)) (3#4)%Q.
+Proof. exact uassw_kappa_half_pin. Defined.
+
+Definition uassw_grad_half_pin : QeqT (gsq_grad (1#2) (1#2)) (1#4)%Q :=
+  qeq_imp_qeqT _ _ (Qeq_refl (1#4)).
+
+Theorem uassw_grad_half_eval : QeqT (gsq_grad (1#2) (1#2)) (1#4)%Q.
+Proof. exact uassw_grad_half_pin. Defined.
+
+(* ---- One-step orbit pin: x1 = 1/2 - (1/2)*(grad(1/2)) = 3/8.  The       *)
+(*      three-branch dispatch of gsq_step is mirrored explicitly: both     *)
+(*      descent branches close on the literal 3#8; the zero branch is      *)
+(*      contradictory with 1#2 * 1#2 = 1#4 > 0. ---- *)
+Definition uassw_iter_half_step_pin :
+  QeqT (gsq_iter (1#2) (1#2) (Datatypes.S O) (1#2)) (3#8)%Q.
 Proof.
   cbn [gsq_iter]. unfold gsq_step, gsq_grad.
   destruct (Q_dec ((1#2) * (1#2)) 0) as [[Hneg | Hpos] | Hzero].
-  - (* 情形 g < 0：下降支，Qeq 交叉积计算闭合于字面 48 *)
-    unfold Qeq. cbv. exact (@eq_refl Z 48%Z).
-  - (* 情形 0 < g：下降支同式 *)
-    unfold Qeq. cbv. exact (@eq_refl Z 48%Z).
-  - (* 情形 g ＝ 0：驻留支与 (1#2)*(1#2) 非零矛盾 *)
-    exfalso. unfold Qeq in Hzero. cbv in Hzero. discriminate Hzero.
-Qed.
+  - exact (qeq_imp_qeqT _ _ (Qeq_refl (3#8))).
+  - exact (qeq_imp_qeqT _ _ (Qeq_refl (3#8))).
+  - exfalso. unfold Qeq in Hzero. cbv in Hzero. discriminate Hzero.
+Defined.
+
+Theorem uassw_iter_half_step_eval :
+  QeqT (gsq_iter (1#2) (1#2) (Datatypes.S O) (1#2)) (3#8)%Q.
+Proof. exact uassw_iter_half_step_pin. Defined.
 
 Close Scope Q_scope.
 
-(* ============ 自检段（G4 口径：逐件 Closed 实证） ===================== *)
+(* ============ Audit section: each named face certified Closed ============ *)
 
 Print Assumptions uassw_covariance_unit_pos.
 Print Assumptions uassw_fluctuation_unit_id.

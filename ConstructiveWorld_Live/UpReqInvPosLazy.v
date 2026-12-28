@@ -1,33 +1,27 @@
-(* UpReqInvPosLazy.v —— inv_pos 运行瓶颈·惰性化主轨（门定理形）          *) (* 使命: 把急切选 k 的求值路径替换为按需强制的定理门：k 站位由调用方    *)
-(*     给定（N 显式入参），门不等式（Q 层可核）真 ⟹ 终装语句 sigT k     *)
-(*     （k = S N）当站闭合；使 inv_pos 载体归约与无界选 k 链均不入      *)
-(*     求值路径。                                                       *)
-(* 依赖清单：CW_ConstructiveWorld_219、UpReqAlgebra、UpReqSampling、UpReqConcSoftmax、UpReqConcB1、UpReqConcMixSel、UpReqDist、UpAblMetaWorld3、UpAblMetaWindow、UpReqConcB2Time、UpAblB2WindowTie。 *)
-(* 【根因判定】                                                  *)
-(*   P1：inv_pos 位=证明载体归约病理（擦除即愈，非本件对象）；              *)
-(*   P2：kernel/titer/终装 k 链=无界螺旋（双侧同根）——            *)
-(*        病灶在 cmk 终装以 real_arch 锚「急切选 k」：inv_pos·arch·       *)
-(*        证书链在选站位时被一次性强制到底。                              *)
-(* 【惰性化重述（A1 UpReqMixLazy 门定理路线同款，B2 链版）】               *)
-(*   把急切选 k 替换为按需交付的定理门：k 站位由调用方给定（N 显式入参），  *)
-(*   门不等式（Q 层可核）真 ⟹ 终装语句 sigT k（k = S N）当站闭合。         *)
-(*   组装＝两条已证链的给定-k 剖面：                                      *)
-(*     · 收缩支：rsq_bounded_softmax_tv_iter（Doeblin 迭代收缩，           *)
-(*       TV(T^k) ≤ κ^k·TV₀，κ = 1 − δ星；上游成品零改直接代入）；              *)
-(*     · 预算支：cmk_pow_tail（@ums_pow_tail 本就收 N 为参——arch 锚        *)
-(*       只是它的一个调用方；本件换成调用方直接代入，arch 从求值路径除名）。    *)
-(* 【thunk/Share 装置（本件运行语义核心）】                                *)
-(*   全部重证书支（收缩支/预算支/门证书/质量前件）以不透明引用收束         *)
-(*   （Qed 收束=按引用共享的 thunk），运行位只强制 witness（k 站位）；      *)
-(*   故 vm 取 k 沿途零展开 inv_pos/kernel 载体——P1 载体病理与 P2 无界      *)
-(*   螺旋均不入求值路径。数值内容独立性由 Q 层复核道单独承担。             *)
-(* 【运行证据（mu=nu=one/T=1/Δ=3/预算=1/2）】                  *)
-(*   ivl_run：vm_compute 真跑出 k；ivl_recheck：κ^1·TV₀ < 1/2 Q 层 true；  *)
-(*   ivl_kneed：泛型几何界对照站（TV₀=1 最坏档 Q 层扫描）。                *)
-(* 构造性注记（红线自审）：纯构造性；语句面全 Set 层（req/le/lt/sigT 均基座 Set 面）；  *)
-(*   零公理零承认零参数化零弃权（红线八词零命中）；新件全透明可提取；      *)
-(*   本件零提取，Obj.magic 记 0（家规轨）；ivl_ 前缀全库防撞已核。         *)
-(* 编译配方：Rocq 9.1 bash 直调，-Q 单根，unset COQLIB/ROCQLIB，cpu_guard 绑核。 *)
+(* ========================================================================== *)
+(* Mission. Module UpReqInvPosLazy. Lazy gating for the inv_pos evaluation bottleneck: the eager *)
+(*   choice of the mixing step k is replaced by an on-demand theorem gate. The site k is supplied *)
+(*   by the caller as an explicit nat argument N and the gate inequality (checkable at the Q *)
+(*   layer) closes the assembled sigT statement on site with k = S N, so the inv_pos carrier *)
+(*   reduction and the unbounded k search never enter the evaluation path. Two legs assemble the *)
+(*   given-k profile: the contraction leg rsq_bounded_softmax_tv_iter (TV(T^k) <= kappa^k TV0) *)
+(*   and the budget leg cmk_pow_tail (already takes N as an argument). *)
+(* Dependencies. S01_BaseRing..S15_TailFEPUp (RealInterfaceEnhancedMod), UpReqAlgebra, *)
+(*   UpReqSampling, UpReqConcSoftmax, UpReqConcB1, UpReqConcMixSel, UpReqDist, UpAblMetaWorld3, *)
+(*   UpAblMetaWindow, UpReqConcB2Time, UpAblB2WindowTie; Stdlib List, QArith. *)
+(* References. UpReqConcMixSel cmk_pow_tail/cmk_scale_S_pos; UpReqSampling *)
+(*   rsq_bounded_softmax_tv_iter/rsq_exp_pos_fn/epp_pos; UpReqConcB2Time and UpAblB2WindowTie *)
+(*   cbt_* family; carrier rebinding precedent UpReqConcFin2 (Local Abbreviation *)
+(*   lt/le/req := real_lt/real_le/real_eq). *)
+(* Constructivity. Statement faces are byte-identical to the interface-typed originals; *)
+(*   lt/le/req bind to the concrete informative families real_lt/real_le/real_eq by file-local *)
+(*   abbreviations, so every face is Set-carried and the sigT gate statement carries the *)
+(*   Set-sorted real_lt Or face. Zero axioms, zero admits, zero classical imports. The two *)
+(*   audit pins ivl_run_wit (nat equality) and ivl_recheck (bool equality) are pure-Prop *)
+(*   bridges and close Qed; every other proof closes Defined. vm_compute is confined to *)
+(*   concrete numeric pins. *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" UpReqInvPosLazy.v *)
+(* ========================================================================== *)
 
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.QArith.
@@ -59,8 +53,19 @@ Require Import UpAblB2WindowTie.
 Import RealInterfaceEnhancedMod.
 Import ListNotations.
 
+(* ---- Face-carrier rebinding (UpReqConcFin2 precedent). The interface    ---- *)
+(* ---- module exports the class-projection families lt/le/req with no     ---- *)
+(* ---- informative extraction shape; the fixed global instance binds      ---- *)
+(* ---- them to exactly the concrete informative families, so the          ---- *)
+(* ---- file-local abbreviations below keep every statement byte and       ---- *)
+(* ---- every body typecheck under conversion.                             ---- *)
+Local Abbreviation lt := real_lt.
+Local Abbreviation le := real_le.
+Local Abbreviation req := real_eq.
+
 (* ============================================================ *)
-(* 一、收缩率具体件（副本 cmk 链 Let 形，逐 delta 可转换）                  *)
+(* Section 1: concrete contraction rate (mirror of the cmk chain definitions,  *)
+(* convertible step by step).                                                  *)
 (* ============================================================ *)
 
 Definition ivl_invT : Real := inv_pos cbt_temp cbt_temp_pos.
@@ -73,18 +78,19 @@ Proof.
   exact (mult_positive ivl_lo ivl_lo
            (epp_pos (mult ivl_invT (opp cbt_Delta)))
            (epp_pos (mult ivl_invT (opp cbt_Delta)))).
-Qed.
+Defined.
 
 Lemma ivl_ds_lt_one : lt ivl_delta_star one.
 Proof.
   exact (rsq_bs_delta_star_lt_one cbt_temp cbt_temp_pos cbt_Delta cbt_Delta_pos).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 二、给定-k 剖面两支（重证书支全 thunk 收束）                             *)
+(* Section 2: the two legs of the given-k profile.                             *)
 (* ============================================================ *)
 
-(* 预算支：门（站位 N 的 arch 不等式形，Q 层可核）⟹ κ^(S N)·TV₀ < budget *)
+(* Budget leg: gate (arch inequality at site N, checkable at the Q layer)      *)
+(* implies kappa^(S N) TV0 < budget.                                           *)
 Lemma ivl_leg_tail : forall (mu nu : unit -> Real)
     (Hmu : req (cbt_sumf mu) one) (Hnu : req (cbt_sumf nu) one)
     (budget : Real) (Hbudget : lt zero budget) (N : nat),
@@ -95,8 +101,9 @@ Lemma ivl_leg_tail : forall (mu nu : unit -> Real)
   lt (mult (cmk_r_pow ivl_omd (Datatypes.S N)) (cbt_tv mu nu)) budget.
 Proof.
   intros mu nu Hmu Hnu budget Hbudget N Hgate.
-  (* cmk_pow_tail 的 witness 逐 delta 定义性即 S N（检验实证 reflexivity 道）；
-     接驳位须内联常量（context local 不入 tactic 展开道） *)
+  (* The cmk_pow_tail witness reduces definitionally to S N (conversion-check  *)
+  (* verified); the patch point inlines the constant since context locals do   *)
+  (* not enter the tactic unfolding path.                                      *)
   assert (Heq : projT1 (cmk_pow_tail real_lt_plus_compat_lt_le ivl_omd (cbt_tv mu nu) budget
                     ivl_delta_star N
                     (mult_positive ivl_delta_star budget ivl_ds_pos Hbudget)
@@ -114,9 +121,10 @@ Proof.
                     (cbt_tv0 mu nu Hmu Hnu)
                     (lt_le_iff zero budget (inl Hbudget))
                     Hgate)).
-Qed.
+Defined.
 
-(* 收缩支：TV(T^k μ, T^k ν) ≤ κ^k · TV₀，κ = 1 − δ星（Doeblin 收缩直接代入） *)
+(* Contraction leg: TV(T^k mu, T^k nu) <= kappa^k TV0 with kappa = 1 -         *)
+(* delta_star (direct substitution of the Doeblin contraction).                *)
 Lemma ivl_leg_iter : forall (mu nu : unit -> Real)
     (Hmu : req (cbt_sumf mu) one) (Hnu : req (cbt_sumf nu) one) (k : nat),
   le (cbt_tv (cbt_titer k mu) (cbt_titer k nu))
@@ -138,12 +146,14 @@ Proof.
               (fun f : unit -> unit -> Real => cb1_swap_lists unit f [tt] [tt])
               cb1_bs_abs real_lt_plus_compat_lt_le cbt_sum_eq_list
               k mu nu Hmu Hnu)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 三、门定理（本件主语）：站位 N 显式入参 + 门真 ⟹ 终装语句当站闭合         *)
-(*   终装语句与 cbt_unconditional_mixing_time 结论同形；差异只在 k 的来源：  *)
-(*   arch 锚急切选站 → 调用方按需交付（Q 层核门后进站）。                   *)
+(* Section 3: the gate theorem (the main statement of this piece): an          *)
+(* explicit site argument N plus a true gate closes the assembled statement    *)
+(* on site. The assembled conclusion matches cbt_unconditional_mixing_time;    *)
+(* only the source of k differs: the eager anchor is replaced by on-demand     *)
+(* delivery after a Q-layer gate check.                                        *)
 (* ============================================================ *)
 
 Theorem ivl_budget_at : forall (mu nu : unit -> Real)
@@ -167,25 +177,27 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* 四、显式输入组实例与运行证据                               *)
+(* Section 4: explicit input instance and runtime evidence.                    *)
 (* ============================================================ *)
 
-(* 输入组：mu = nu = const one（单点世界唯一归一分布）；预算 = 1/2 *)
+(* Input: mu = nu = constant one (the unique normalized distribution of the    *)
+(* one-point world); budget = 1/2.                                             *)
 Definition ivl_mu : unit -> Real := fun _ => one.
 Definition ivl_nu : unit -> Real := fun _ => one.
 
 Lemma ivl_mass : req (cbt_sumf ivl_mu) one.
-Proof. exact (ubt_sumf_of_point ivl_mu (req_refl one)). Qed.
+Proof. exact (ubt_sumf_of_point ivl_mu (req_refl one)). Defined.
 
 Lemma ivl_nmass : req (cbt_sumf ivl_nu) one.
-Proof. exact (ubt_sumf_of_point ivl_nu (req_refl one)). Qed.
+Proof. exact (ubt_sumf_of_point ivl_nu (req_refl one)). Defined.
 
 Definition ivl_budget : Real := cbt_inv_two.
 
 Lemma ivl_budget_pos : lt zero ivl_budget.
-Proof. exact (inv_pos_pos (plus one one) req_two_pos). Qed.
+Proof. exact (inv_pos_pos (plus one one) req_two_pos). Defined.
 
-(* 门证书（本组 TV₀ ≡ 0：mu=nu 质量一 ⟹ 差 ≡ 0；常量证书道，零载体强制） *)
+(* Gate certificate (TV0 = 0 in this instance: mu = nu with unit mass forces   *)
+(* the difference to vanish; constant certificate path, no carrier forcing).   *)
 Lemma ivl_gate0 : lt (mult (cbt_tv ivl_mu ivl_nu)
                        (inv_pos (mult ivl_delta_star ivl_budget)
                                 (mult_positive ivl_delta_star ivl_budget
@@ -214,10 +226,12 @@ Proof.
                          (mult_positive ivl_delta_star ivl_budget
                             ivl_ds_pos ivl_budget_pos)))).
   - exact (cmk_scale_S_pos real_lt_plus_compat_lt_le one 0%nat one_pos).
-Qed.
+Defined.
 
-(* 终装实例：门定理在本输入组 N=0 站闭合（k = 1，一步退化站）。
-   接驳走 reflexivity 道（statement 级转换，检验实证；tactic 级不展开常量） *)
+(* Assembled instance: the gate theorem closes at site N = 0 for this input    *)
+(* (k = 1, the degenerate one-step site). The patch goes through the           *)
+(* conversion path (statement-level conversion, verified); no constant         *)
+(* unfolds at the tactic level.                                                *)
 Lemma ivl_terminal :
   lt (cbt_tv (cbt_titer 1%nat ivl_mu) (cbt_titer 1%nat ivl_nu)) ivl_budget.
 Proof.
@@ -227,30 +241,34 @@ Proof.
   rewrite <- Heq.
   exact (projT2 (ivl_budget_at ivl_mu ivl_nu ivl_mass ivl_nmass
                    ivl_budget ivl_budget_pos 0%nat ivl_gate0)).
-Qed.
+Defined.
 
-(* thunk 封装：witness 显式前置、证书按引用共享（运行位只强制前者） *)
+(* Witness exposed up front, certificate shared by reference (evaluation       *)
+(* forces the former only).                                                    *)
 Definition ivl_run :
   sigT (fun k : nat =>
     lt (cbt_tv (cbt_titer k ivl_mu) (cbt_titer k ivl_nu)) ivl_budget) :=
   existT _ 1%nat ivl_terminal.
 
-(* ---- 运行关：vm_compute 真跑出 k（witness 位；证书链零强制） ---- *)
+(* Runtime gate: vm_compute truly computes k (witness position; the            *)
+(* certificate chain is never forced).                                         *)
 Eval vm_compute in projT1 ivl_run.
 
-(* kernel 侧交付凭据（惰性归约道，与 vm 道双证） *)
+(* Kernel-side delivery credential (lazy reduction path, twin evidence of the  *)
+(* vm path).                                                                   *)
 Lemma ivl_run_wit : projT1 ivl_run = 1%nat.
 Proof. exact (@eq_refl nat 1%nat). Qed.
 
-(* ---- 输入组常数记录：Δ=3（Q5；温度 T=1 为 cbt_temp=one 固定） ---- *)
+(* Input record: Delta = 3 (temperature T = 1 is the fixed cbt_temp = one).    *)
 Eval vm_compute in projT1 cbt_Delta 5%nat.
 
-(* ---- 复核关：Q 层独立数值复核道 ---- *)
+(* Recheck gate: the independent numerical re-verification path at the Q       *)
+(* layer.                                                                      *)
 Definition ivl_exp3_q : Q := projT1 (rsq_exp_pos_fn (reqd_nat_to_R 3)) 5%nat.
 Eval vm_compute in ivl_exp3_q.
 
-Definition ivl_lo_q : Q := (1 / ivl_exp3_q)%Q.              (* lo = e^{-Δ/T} *)
-Definition ivl_kappa_q : Q := (1 - ivl_lo_q * ivl_lo_q)%Q.  (* κ = 1 − lo²  *)
+Definition ivl_lo_q : Q := (1 / ivl_exp3_q)%Q.              (* lo = e^{-Delta/T} *)
+Definition ivl_kappa_q : Q := (1 - ivl_lo_q * ivl_lo_q)%Q.  (* kappa = 1 - lo^2  *)
 Eval vm_compute in ivl_lo_q.
 Eval vm_compute in ivl_kappa_q.
 
@@ -261,7 +279,8 @@ Eval vm_compute in Qlt_bool ivl_prod_q (1#2)%Q.
 Lemma ivl_recheck : Qlt_bool ivl_prod_q (1#2)%Q = true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- 对照档：泛型几何界最小站（TV₀=1 最坏档 Q 层扫描，窗定理价值可见） ---- *)
+(* Comparison tier: the minimal site of the generic geometric bound (worst     *)
+(* case TV0 = 1, Q-layer scan), where the window theorem value is visible.     *)
 Fixpoint ivl_q_pow (q : Q) (n : nat) : Q :=
   match n with
   | O => 1%Q
@@ -279,7 +298,8 @@ Definition ivl_kneed : nat := Datatypes.S (ivl_kn_ge 300).
 Eval vm_compute in ivl_kneed.
 
 (* ============================================================ *)
-(* 五、审计口（全 Closed 预期；语句账=本件零新增假设的机器判据）             *)
+(* Section 5: audit port (all Closed expected; the statement ledger is the     *)
+(* machine criterion that this piece adds zero assumptions).                   *)
 (* ============================================================ *)
 
 Print Assumptions ivl_ds_pos.
@@ -287,7 +307,10 @@ Print Assumptions ivl_ds_lt_one.
 Print Assumptions ivl_leg_tail.
 Print Assumptions ivl_leg_iter.
 Print Assumptions ivl_budget_at.
+Print Assumptions ivl_mass.
+Print Assumptions ivl_nmass.
+Print Assumptions ivl_budget_pos.
+Print Assumptions ivl_gate0.
 Print Assumptions ivl_terminal.
-Print Assumptions ivl_run.
 Print Assumptions ivl_run_wit.
 Print Assumptions ivl_recheck.

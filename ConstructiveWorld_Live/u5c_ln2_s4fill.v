@@ -1,44 +1,29 @@
-(* ===================================================================== *)
-(*  u5c_ln2_s4fill.v —— ln2 ④缝内容位填充（切片 B 主铸件）                   *)
-(* ===================================================================== *)
-(*  使命：对 u5c_ln2_seam4_content 的两 Observable 前提位（Hid 线值读数差   *)
-(*    形逐点恒等式／Hrho 残差挤压）做切片 B 填充：①Hid 位销案——规范残差    *)
-(*    s4f_rho（真族部分和 − ④位线值读数）定义性承领（seam4 的 Hid 系自由    *)
-(*    参数位，本件给出其正典见证使 Hid 成定理，缝内容收缩为单一位）；        *)
-(*    ②Cb 载体槽代入实化——lns_bsum＋lnb2_cauchy（abl_ln2_bsum_cauchy       *)
-(*    闭形填充，代入源总表「I:=lns_Ibreal lnb2_cauchy」兑现）；③验收链——   *)
-(*    seam4_content 实例化经 u5c_ln2_seam4_fills_slot4／                    *)
-(*    u5c_ln2_seam4_to_weld 直插装配槽，PA Closed；④非负性肢小铸（真族      *)
-(*    部分和逐点严格正＋线读数绝对值面）；⑤RunAlive 数值锚 n=2/3 双侧       *)
-(*    （线值闭形 vs 部分和 vm_compute 判定，Python Fractions 独立复算       *)
-(*    仲裁在卷）。                                                         *)
-(*  诚实面（残位如实申报）：Hrho（s4f_rho 的挤压位）＝本件唯一残余          *)
-(*    Observable 前提位：其树侧供给位＝勘录②「Σ_k lnf_bterm n k ==          *)
-(*    2^{n+1}·q̃_n·ln2 − 2^{n+1}·p_n」有限 M 形（abl_ln2_reorder_assembly   *)
-(*    头注勘录②·campaign 级余件），如实冻结不代填；缺口单调收缩已兑现＝    *)
-(*    seam4 两位（Hid+Hrho）→ 一位。槽上下文残余前提＝u5c_ln2_assembly     *)
-(*    ⑤-2 同款分工：②Haf2／③Hclo／⑤Hlo／⑥Hup（slice C ⑥预算 face 位）    *)
-(*    ＋Hdock 焊面（u5c_w1_witness_assembly_precursor 同款显式位；源位＝    *)
-(*    conv_slot Aface→Amod 迁移形，候后续位代入消解）。零承认、零经典逻辑、  *)
-(*    零 solver。                                                          *)
-(*  数值锚仲裁（独立复算仪器）：Python Fractions 精确复算：n=2 K=15 残差     *)
-(*    355667/1905131520 ≈ 1.867e-4 < 1/1000；n=2 K=20 残差 ≈ 4.495e-6 <    *)
-(*    1/10^5；n=3 K=20 残差 ≈ 4.383e-5 < 1/1000。另勘证：级数总和 ==        *)
-(*    2^{n+1}(q̃_n·ln2−p_n) 于 n=2/3 十位小数逐位吻合（勘录②形的数值面正证）。*)
-(*  依赖：Stdlib（QArith/Qabs/ZArith/Lia）；S01_BaseRing、                  *)
-(*    S02_CauchyComplete、S03_QExp、UpReqBanachNormOpp、                    *)
-(*    UpReqIrrationalCriterion、UpReqLn2Irrational、RealIdentity、          *)
-(*    PsQReindex、HansonLcm、BeukersLists、BeukersVariant、PolyIntegral、   *)
-(*    PadeErrorIntegral、PintMono；u5c_ln2_gap2_bridge、                    *)
-(*    u5c_ln2_gap1_convbinom、u5c_ln2_assembly、u5c_ln2_seam4；             *)
-(*    abl_ln2_{tail_bound,sharp_weight,ireal,reorder,reorder_assembly,     *)
-(*    bsum_cauchy}。零实数层、零经典逻辑、提取 Obj.magic=0。                *)
-(*  对标：ln2 无理性 Beukers/Zudilin 型积分族线；lin2 缝线切片 B            *)
-(*    （Hid 位填充与 Cb 载体实化）。                                        *)
-(*  构造性注记：全语句 Set 承载；Print Assumptions 全谱 Closed              *)
-(*    （Hrho 为显式 Observable 前提位·非全局假设声明）。                    *)
-(*  编译配方：rocq c -native-compiler no -q -Q . "" u5c_ln2_s4fill.v       *)
-(* ===================================================================== *)
+(* ========================================================================= *)
+(* Module   : u5c_ln2_s4fill                                                *)
+(* Mission. Seam-4 content filling of the ln2 line: the residual s4f_rho (true-family partial *)
+(*  sum minus pointwise line reading) pins the Hid slot by a definitional witness (s4f_hid);  *)
+(*  the Cb carrier slot is filled with lns_bsum + lnb2_cauchy; the content instance enters    *)
+(*  the assembly slot via u5c_ln2_seam4_fills_slot4 / u5c_ln2_seam4_to_weld; two              *)
+(*  nonnegativity limbs; exact numeric anchors at n = 2/3; the eps/N squeeze on s4f_rho       *)
+(*  stays an honest explicit premise throughout.                                              *)
+(* Dependencies. S01_BaseRing; S02_CauchyComplete (QeqT/QltT/QleT', real_eq/real_le);         *)
+(*  S03_QExp (q_pow, real_abs_proj); UpReqBanachNormOpp; UpReqIrrationalCriterion;            *)
+(*  UpReqLn2Irrational (ln2i_x); u5c_ln2_gap2_bridge; u5c_ln2_gap1_convbinom;                 *)
+(*  u5c_ln2_assembly; u5c_ln2_seam4; RealIdentity; PsQReindex; HansonLcm;                     *)
+(*  BeukersLists (bk_Qn_qtilde); BeukersVariant (bv_p); PolyIntegral; PadeErrorIntegral;      *)
+(*  PintMono; abl_ln2_{tail_bound,sharp_weight,ireal,reorder,reorder_assembly,bsum_cauchy};   *)
+(*  Stdlib QArith/Qabs/ZArith/Arith/Lia.                                                      *)
+(* References. u5c_ln2_seam4.v:109/:146/:161; u5c_ln2_assembly.v:59/:115; u5c_ln2_gap2_bridge.v:45; *)
+(*  abl_ln2_bsum_cauchy.v:486; abl_ln2_reorder_assembly.v:54/:67/:97 (pin precedent).              *)
+(* Constructivity. All statement faces are Set-carried (QeqT/QltT/QleT', NatLe, real_eq/real_le);  *)
+(*  the sigT eps/N carriers embed QltT legs mirroring the landed forms u5c_ln2_seam4 :109 and      *)
+(*  u5c_ln2_assembly :115 (library-mirror declaration); proof bodies use constructive Q-layer      *)
+(*  Prop reasoning only; every face is a transparent Defined (no Qed anywhere in this piece);       *)
+(*  the three numeric anchors are concrete-value pins decided by vm_compute; zero axioms, zero      *)
+(*  admits, zero classical logic; every premise explicit in its statement.                          *)
+(* Build. rocq c -native-compiler no -q -Q <ConstructiveWorld_Live root> "" u5c_ln2_s4fill.v        *)
+(*  (single shot, this directory as workdir).                                                       *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -65,26 +50,31 @@ From Stdlib Require Import Lia.
 Open Scope nat_scope.
 
 (* ============================================================ *)
-(* §1 规范残差与 Hid 位销案（④缝真内容·定义性承领）                           *)
+(* Section 1: the canonical residual and the Hid slot pin.       *)
 (* ============================================================ *)
 
-(* ★ 规范残差：真族部分和 − ④位线值读数（与 seam4 Hid 逐点同形之差形；
-   line 读出面＝|A_n·X_k − B_n|，见 u5c_ln2_seam4_sline_form）。 *)
+(* Canonical residual: true-family partial sum minus the seam-4 pointwise *)
+(* line reading (the difference form matching the Hid slot of             *)
+(* u5c_ln2_seam4_content; the line reading face is the Qabs closed form   *)
+(* given by u5c_ln2_seam4_sline_form).                                    *)
 Definition s4f_rho (X : Real) (Aface Bmod : nat -> Z) (n k : nat) : Q :=
   (lns_bsum n k - projT1 (u5c_ln2b_line X Aface Bmod n) k)%Q.
 
-(* ★ Hid 位销案：bsum − 线值读数 == s4f_rho——seam4 的 Hid 自由参数位
-   经规范残差见证成定理（缝内容收缩为单一位：挤压位）。 *)
+(* Hid slot pin: the partial-sum reading difference equals s4f_rho        *)
+(* pointwise; the free slot of the seam content face becomes a theorem   *)
+(* theorem (definitional witness), leaving the squeeze slot as the only   *)
+(* remaining premise.                                                     *)
 Theorem s4f_hid : forall (X : Real) (Aface Bmod : nat -> Z) (n k : nat),
   QeqT ((lns_bsum n k - projT1 (u5c_ln2b_line X Aface Bmod n) k)%Q)
        (s4f_rho X Aface Bmod n k).
 Proof.
   intros X Aface Bmod n k. unfold s4f_rho.
   apply qeq_imp_qeqT. reflexivity.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §2 seam4_content 实例化（Cb 槽代入 lnb2_cauchy·代入源总表兑现）            *)
+(* Section 2: seam-4 content instantiation (Cb carrier slot filled with *)
+(* lns_bsum together with lnb2_cauchy).                          *)
 (* ============================================================ *)
 
 Theorem s4f_content : forall (X : Real) (Aface Bmod : nat -> Z) (n : nat),
@@ -98,12 +88,13 @@ Proof.
   exact (u5c_ln2_seam4_content X Aface Bmod lns_bsum lnb2_cauchy
            (fun p k => s4f_rho X Aface Bmod p k) n
            (fun k => s4f_hid X Aface Bmod n k) Hrho).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §3 验收链：两前提承领 ⟹ 装配槽 inhabited ＋ fills_slot4／to_weld 直插      *)
-(*    （Hconv 肢＝s4f_content；残余位②③⑤⑥＋Hdock 显式承载，              *)
-(*      诚实面见头注二）                                                    *)
+(* Section 3: acceptance chain. Both premise families accepted give the *)
+(* assembly slot; the slot instance is extracted through                    *)
+(* u5c_ln2_seam4_fills_slot4 and welded to the canonical Amod line via      *)
+(* u5c_ln2_seam4_to_weld.                                                   *)
 (* ============================================================ *)
 
 Theorem s4f_slot4_fills :
@@ -140,10 +131,10 @@ Proof.
            ++ split.
               ** exact Hlo.
               ** exact Hup.
-Qed.
+Defined.
 
-(* 塞位证书方向：本件装配的槽实例经 u5c_ln2_seam4_fills_slot4 抽出
-   Hconv 肢（逐字面机证匹配）。 *)
+(* Slot-filling direction: the assembled slot instance yields the seam    *)
+(* content limb through u5c_ln2_seam4_fills_slot4 (verbatim term match).  *)
 Theorem s4f_fills_slot4_of :
   forall (X : Real) (Aface Amod Bmod : nat -> Z) (clo : nat -> Q),
     (forall n : nat, QltT 0 (Qabs ((Aface n) # 1)%Q)) ->
@@ -169,9 +160,10 @@ Proof.
            (u5c_lns_Ibreal lns_bsum lnb2_cauchy)
            (s4f_slot4_fills X Aface Amod Bmod clo
               Haf2 HeqAM Hclo Hrho Hdock Hlo Hup) n).
-Qed.
+Defined.
 
-(* 焊级联方向：Hconv 肢＋Hdock 经 u5c_ln2_seam4_to_weld 直插达规范 Amod 面。 *)
+(* Weld direction: the seam content limb plus the Aface/Amod dock seam    *)
+(* reach the canonical Amod line through u5c_ln2_seam4_to_weld.           *)
 Theorem s4f_to_weld :
   forall (X : Real) (Aface Amod Bmod : nat -> Z),
     (forall n : nat, forall eps : Q, QltT 0 eps ->
@@ -189,27 +181,29 @@ Proof.
            (u5c_lns_Ibreal lns_bsum lnb2_cauchy)
            (fun n0 : nat => s4f_content X Aface Bmod n0 (Hrho n0))
            Hdock n).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §4 非负性肢小铸（载体面严格正＋线读数绝对值面非负）                         *)
+(* Section 4: two nonnegativity limbs (carrier face strictly positive; *)
+(* line reading is a Qabs face, hence nonnegative).              *)
 (* ============================================================ *)
 
-(* ★ 真族部分和逐点严格正：首项锚（1/6 档）沿单调传送。 *)
+(* Strict positivity of the true-family partial sums: the head term anchor *)
+(* is transported along the head reading and partial-sum monotonicity.     *)
 Theorem s4f_bsum_pos : forall (n k : nat), QltT 0 (lns_bsum n k).
 Proof.
   intros n k.
-  assert (E0 : (lnf_bterm n 0)%Q == (lns_bsum n 0)%Q)
-    by (symmetry; apply lns_bsum_head).
+  assert (Eq0 : Qeq (lnf_bterm n 0) (lns_bsum n 0)).
+  { apply Qeq_sym. apply qeqT_imp_qeq. apply lns_bsum_head. }
   apply Qlt_to_QltT.
   apply (Qlt_le_trans _ (lns_bsum n 0)%Q).
   - apply (lnr_qlt_transfer_r 0 (lnf_bterm n 0) (lns_bsum n 0)).
-    + exact (lnf_bterm_pos n 0).
-    + exact E0.
-  - apply lns_bsum_mono. lia.
-Qed.
+    + apply QltT_to_Qlt. exact (lnf_bterm_pos n 0).
+    + exact Eq0.
+  - apply QleT'_to_Qle. apply lns_bsum_mono. apply NatLe_lift. lia.
+Defined.
 
-(* 线读数绝对值面非负：u5c_ln2b_line 读出面＝Qabs（定义面）。 *)
+(* The line reading is a Qabs face: 0 <= k-th reading of the line object. *)
 Theorem s4f_line_readout_nonneg :
   forall (X : Real) (Aface Bmod : nat -> Z) (n k : nat),
   QleT' 0 (projT1 (u5c_ln2b_line X Aface Bmod n) k).
@@ -223,13 +217,14 @@ Proof.
           (projT1 (real_abs
              (real_plus (real_mult (real_const ((Aface n) # 1)%Q) X)
                         (real_opp (real_const ((Bmod n) # 1)%Q)))) k)).
-  - symmetry. apply real_abs_proj.
+  - apply qeq_imp_qeqT. apply Qeq_sym. apply qeqT_imp_qeq.
+    apply real_abs_proj.
   - apply qabs_nonnegT.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §5 RunAlive 数值锚（n=2/3 双侧·线值闭形 vs 部分和·vm_compute 判定）        *)
-(*    锚值经 Python Fractions 独立复算仲裁（头注四）。                       *)
+(* Section 5: exact numeric anchors at n = 2/3 (closed Q forms; each *)
+(* pin decided by vm_compute on the concrete value).             *)
 (* ============================================================ *)
 
 Theorem s4f_runalive_n2 :
@@ -238,7 +233,7 @@ Theorem s4f_runalive_n2 :
             * ((Z.of_nat (bk_Qn_qtilde 2) # 1)%Q * ln2i_x 15
                - bv_p 2)%Q))%Q))
        ((1 # 1000)%Q).
-Proof. reflexivity. Qed.
+Proof. vm_compute. exact id_refl. Defined.
 
 Theorem s4f_runalive_n2_tight :
   QltT (Qabs ((lns_bsum 2 20
@@ -246,7 +241,7 @@ Theorem s4f_runalive_n2_tight :
             * ((Z.of_nat (bk_Qn_qtilde 2) # 1)%Q * ln2i_x 20
                - bv_p 2)%Q))%Q))
        ((1 # 100000)%Q).
-Proof. reflexivity. Qed.
+Proof. vm_compute. exact id_refl. Defined.
 
 Theorem s4f_runalive_n3 :
   QltT (Qabs ((lns_bsum 3 20
@@ -254,10 +249,10 @@ Theorem s4f_runalive_n3 :
             * ((Z.of_nat (bk_Qn_qtilde 3) # 1)%Q * ln2i_x 20
                - bv_p 3)%Q))%Q))
        ((1 # 1000)%Q).
-Proof. reflexivity. Qed.
+Proof. vm_compute. exact id_refl. Defined.
 
 (* ============================================================ *)
-(* §6 提取与假设审计（零承认复核·Obj.magic 专项检验）                        *)
+(* Section 6: extraction face and assumption audit.              *)
 (* ============================================================ *)
 
 Separate Extraction s4f_rho.

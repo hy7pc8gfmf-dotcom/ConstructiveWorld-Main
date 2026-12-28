@@ -1,10 +1,27 @@
-(* Mission: Skirt certificate face (b83).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
-     repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+(* Mission. Skirt certificate face (b83).
+   Purpose. the batch-83 skirt certificates of the psi block family: the
+     donor kit logUnits, checkFactor, factorUnits, hintUnits,
+     checkWitnessBlockN with the nat-surface wrapper checkWitnessBlock
+     (donor PsiWitness.lean 51-58, PsiInteger.lean 10), the 25 code tables,
+     and the 25 skirt examples named exactly as the donor faceName
+     identifiers over the faces of PsiData06.lean.
+   Interface. the exported statements of this leaf: the kit Id, logUnits,
+     checkFactor, factorUnits, hintUnits, checkWitnessBlockN,
+     checkWitnessBlock; the code tables psi_hints_156100 through
+     psi_hints_162100; the 25 examples psi_check_156100 through
+     psi_check_162100.
+   Dependencies. the standard library.
+   References. the closure baseline certificates (tier-2 volumes in this
+     repository's docs and ledger faces); the donor carriers PsiWitness.lean
+     and PsiInteger.lean, with the donor data PsiData06.lean.
+   Evidence. no Print Assumptions block; each of the 25 Examples closes
+     by vm_compute with the identity constructor, and the kernel rechecks
+     the computation at Qed.
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Exit-codes. none of its own; the leaf defines no process exit code, and
+     every command it cites keeps the codes declared by its owning tool.
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List BinNat.
 
@@ -777,101 +794,101 @@ Definition psi_hints_162100 : list N :=
 
 (* Face for psi on (156100, 156350], PsiData06.lean:669. *)
 Example psi_check_156100 : Id (checkWitnessBlock 156100 psi_hints_156100 1810240 1812881) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (156350, 156600], PsiData06.lean:698. *)
 Example psi_check_156350 : Id (checkWitnessBlock 156350 psi_hints_156350 1812881 1815105) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (156600, 156850], PsiData06.lean:727. *)
 Example psi_check_156600 : Id (checkWitnessBlock 156600 psi_hints_156600 1815105 1818441) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (156850, 157100], PsiData06.lean:756. *)
 Example psi_check_156850 : Id (checkWitnessBlock 156850 psi_hints_156850 1818441 1820943) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (157100, 157350], PsiData06.lean:785. *)
 Example psi_check_157100 : Id (checkWitnessBlock 157100 psi_hints_157100 1820943 1824974) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (157350, 157600], PsiData06.lean:814. *)
 Example psi_check_157350 : Id (checkWitnessBlock 157350 psi_hints_157350 1824974 1827615) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (157600, 157850], PsiData06.lean:843. *)
 Example psi_check_157600 : Id (checkWitnessBlock 157600 psi_hints_157600 1827615 1830465) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (157850, 158100], PsiData06.lean:872. *)
 Example psi_check_157850 : Id (checkWitnessBlock 157850 psi_hints_157850 1830465 1832967) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (158100, 158350], PsiData06.lean:901. *)
 Example psi_check_158100 : Id (checkWitnessBlock 158100 psi_hints_158100 1832967 1835469) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (158350, 158600], PsiData06.lean:930. *)
 Example psi_check_158350 : Id (checkWitnessBlock 158350 psi_hints_158350 1835469 1838666) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (158600, 158850], PsiData06.lean:959. *)
 Example psi_check_158600 : Id (checkWitnessBlock 158600 psi_hints_158600 1838666 1841307) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (158850, 159100], PsiData06.lean:988. *)
 Example psi_check_158850 : Id (checkWitnessBlock 158850 psi_hints_158850 1841307 1843670) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (159100, 159350], PsiData06.lean:1017. *)
 Example psi_check_159100 : Id (checkWitnessBlock 159100 psi_hints_159100 1843670 1846589) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (159350, 159600], PsiData06.lean:1046. *)
 Example psi_check_159350 : Id (checkWitnessBlock 159350 psi_hints_159350 1846589 1849647) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (159600, 159850], PsiData06.lean:1075. *)
 Example psi_check_159600 : Id (checkWitnessBlock 159600 psi_hints_159600 1849647 1853122) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (159850, 160100], PsiData06.lean:1104. *)
 Example psi_check_159850 : Id (checkWitnessBlock 159850 psi_hints_159850 1853122 1856180) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (160100, 160350], PsiData06.lean:1133. *)
 Example psi_check_160100 : Id (checkWitnessBlock 160100 psi_hints_160100 1856180 1858404) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (160350, 160600], PsiData06.lean:1162. *)
 Example psi_check_160350 : Id (checkWitnessBlock 160350 psi_hints_160350 1858404 1861045) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (160600, 160850], PsiData06.lean:1191. *)
 Example psi_check_160600 : Id (checkWitnessBlock 160600 psi_hints_160600 1861045 1864868) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (160850, 161100], PsiData06.lean:1220. *)
 Example psi_check_160850 : Id (checkWitnessBlock 160850 psi_hints_160850 1864868 1867815) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (161100, 161350], PsiData06.lean:1249. *)
 Example psi_check_161100 : Id (checkWitnessBlock 161100 psi_hints_161100 1867815 1870456) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (161350, 161600], PsiData06.lean:1278. *)
 Example psi_check_161350 : Id (checkWitnessBlock 161350 psi_hints_161350 1870456 1873375) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (161600, 161850], PsiData06.lean:1307. *)
 Example psi_check_161600 : Id (checkWitnessBlock 161600 psi_hints_161600 1873375 1876155) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (161850, 162100], PsiData06.lean:1336. *)
 Example psi_check_161850 : Id (checkWitnessBlock 161850 psi_hints_161850 1876155 1879074) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 (* Face for psi on (162100, 162350], PsiData06.lean:1365. *)
 Example psi_check_162100 : Id (checkWitnessBlock 162100 psi_hints_162100 1879074 1881159) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 

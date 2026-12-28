@@ -1,52 +1,120 @@
-(* ============================================================ *)
-(* u5c_pr_bertrand_close.v                                        *)
-(* 模块名：u5c_pr_bertrand_close                                   *)
-(* 数学使命：Erdős 路线的全强度 Bertrand 定理——∀n≥2，(n,2n] 内存在   *)
-(*   素数（sigT 见证，主定理 u5c_bertrand_full）。四段：§1/§1b 锐化    *)
-(*   primorial 上界：pec_prim N ≤ 4^N（将依赖件 abl_Pr_erdos_theta 的  *)
-(*   pec_theta_bound 常数 4^(2N) 锐化一半；偶步恒等式                  *)
-(*   pec_prim(2n)=pec_prim n·∏_{n<p≤2n} p 直推，上界半边硬前置）。      *)
-(*   §2/§2b/§2c/§2d 素数表成员桥与 Legendre 型主机：素 q、2≤q≤N ⟹     *)
-(*     q ∈ (1,N] 窗表且 q ∣ pec_prim N；互素面素幂合并与消去；        *)
-(*     Qp 分割、指数和、余因子；中项主语句 C(2n,n) 的 p-指数完全      *)
-(*     提取（sigT Set 面）。                                          *)
-(*   §7 数值主链：2^t ≥ t²、Bernoulli 型块估计 (a+8)^E·(a−8E) ≤        *)
-(*     a^(E+1)、根号分块 [2m²,2(m+1)²)、块内步长 4、基例 m-归纳         *)
-(*     （stride-3，吸 4^(4m+6)），终局不等式                            *)
-(*     (2n+1)(2n)^(⌊√(2n)/2⌋+2) < 4^(⌊n/3⌋) ∀n≥512。                  *)
-(*   §8 装配：互素面 C=A·C′ 分裂与方消＋值域素归纳＋表域 [2,512]       *)
-(*     拼接＋≥512 解析反证，合成 u5c_bertrand_full。                  *)
-(* 依赖清单：HansonLcm（hl_le_t）＋abl_Pr_erdos_core                  *)
-(*   （pec_erdos_skeleton 两肢）＋abl_Pr_erdos_theta（pec_prim／        *)
-(*   pec_winprod_le／pec_prim_monotone／pec_win_app／pec_prod_app）＋   *)
-(*   纯 Stdlib（Arith.Arith／Bool／List／Lia）。                        *)
-(* 构造性注记：否定形自持 P 蕴含 False，全件零否定记号与不等记号（含   *)
-(*   内部）；零公理零承认零经典逻辑；pec_prim 沿依赖件可提取；文尾      *)
-(*   Print Assumptions 取证面。                                        *)
-(* 编译配方：source /Users/apple/Desktop/ConstructiveWorld/Live/       *)
-(*   toolchain/env.sh && cd <池> && bash cpu_guard.sh -Direct --       *)
-(*   rocq c -native-compiler no -q -Q . "" u5c_pr_bertrand_close.v     *)
-(*   （依赖件 vo 经 -Q 映射挂源根，只读引用）                           *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- the full-strength Bertrand postulate on the nat layer. *)
+
+(** * u5c_pr_bertrand_close: for every n >= 2 there is a prime in (n, 2n],
+    Erdos route, with a computable sigT witness.
+    Mission.  (1) Sharpened primorial bound pec_prim N <= 4^N for N >= 1
+      (even step pec_prim(2n) = pec_prim n * prod_{n<p<=2n} p; odd step via
+      C(2m+1, m) <= 4^m).  (2) Prime-table bridge, coprime cancellation,
+      prime-power merges, complete p-extraction for C(2n, n).  (3) Spine:
+      2^t >= t^2, Bernoulli blocks, square-root witnesses, base segment
+      m >= 16, spine inequality n >= 512.  (4) Assembly u5c_bertrand_full.
+    Dependencies.  Stdlib (Arith.Arith, Bool, Lia, List); S01_BaseRing (Id,
+      id_refl, NatLe, NatLe_lift, NatLe_drop, And, Or, id_eq_SI); HansonLcm;
+      abl_Pr_core_01 (pr_prime, pr_prime_bool, pr_min_factor_exists);
+      abl_Pr_erdos_core (pec_dvd, pec_win, pec_winprod, pec_sum, pec_mid,
+      pec_euclid and family); abl_Pr_erdos_theta (pec_prim, pec_winprod_le);
+      abl_Pr_bertrand (pbr_scan, pbr_bertrand_table, pbr_N).
+    References.  The Erdos binomial-window proof of the Bertrand postulate;
+      carrier conventions follow HansonLcm and abl_Pr_erdos_theta.
+    Constructivity.  Witness faces are Set-carried with purely Set payload
+      (hl_id / pec_dvd / NatLe / sigT): u5c_mid_master, u5c_mid_master',
+      u5c_expf_sig / u5c_expf_spec (keyed on the decidable boolean
+      pr_prime_bool), u5c_sqrt_ex, u5c_bertrand_full; all end Defined.
+      Prop occurs only as proof bridges (nat equalities and orderings
+      feeding lia) and as the False-headed negation engines u5c_Qp_not_dvd,
+      u5c_R_not_dvd, u5c_mid_no_dvd, u5c_mid_not_sq, u5c_pow_dvd_le,
+      u5c_master_bound, u5c_div0_prime, u5c_no_prime_contra (Qed: they are
+      reasoning, not data; none is consumed as a data carrier).  Zero
+      axioms, zero classical logic, zero admits; vm_compute confined to
+      the numeric pins (pec_prim 10/12, the 2^11 bound, m = 16..18 pins).
+    Build.  rocq c -native-compiler no -q -Q <Set Live root> "" u5c_pr_bertrand_close.v (this directory as workdir; driven by python3 -I r237_compile.py). *)
 
 From Stdlib Require Import Arith.Arith Bool Lia List.
+Require Import S01_BaseRing (Id, id_refl, NatLe, NatLe_lift, NatLe_drop,
+  NatLe_refl, And, Or, id_eq_SI).
 Require Import HansonLcm.
 Require Import abl_Pr_core_01.
 Require Import abl_Pr_erdos_core.
 Require Import abl_Pr_erdos_theta.
 Require Import abl_Pr_bertrand.
 
-(* ---- §1 锐化 primorial 上界：pec_prim N ≤ 4^N ---- *)
+(* ---- Set-carrier bridges: equation wrappers over the Set-face lemmas of
+   the dependency modules, and the pr_prime destructuring helpers.  The
+   wrapper conclusions are plain nat equations consumed by rewrite; the
+   carrier caster u5c_hlid_of_eq turns a proved equation back into the
+   Set-level hl_id face and is Defined (eq elimination into Set). ---- *)
 
-(* 偶步恒等式：pec_prim(2n) ＝ pec_prim n · ∏_{n<p≤2n} p
-   （(1,2n] 窗表按高段 (n,2n] ++ 低段 (1,n] 二分，积对拼接可乘） *)
+Definition u5c_hlid_of_eq {A : Set} (x y : A) (H : x = y) : hl_id x y.
+Proof. destruct H. apply hl_idrefl. Defined.
+
+Lemma u5c_pow4_eq : forall n : nat, 4 ^ n = 2 ^ (2 * n).
+Proof. intro n. exact (hl_id_eq nat _ _ (hl_pow4 n)). Qed.
+
+Lemma u5c_win_app_eq : forall a k k' : nat,
+  pec_win a (k + k') = pec_win (a + k) k' ++ pec_win a k.
+Proof. intros a k k'.
+  exact (hl_id_eq (list nat) _ _ (pec_win_app a k k')). Qed.
+
+Lemma u5c_prod_app_eq : forall l1 l2 : list nat,
+  fold_right Nat.mul 1 (l1 ++ l2)
+  = fold_right Nat.mul 1 l1 * fold_right Nat.mul 1 l2.
+Proof. intros l1 l2. exact (hl_id_eq nat _ _ (pec_prod_app l1 l2)). Qed.
+
+Lemma u5c_winprod_le_nat : forall n : nat, pec_winprod n <= 4 ^ n.
+Proof. intro n. exact (hl_le_t_to_le _ _ (pec_winprod_le n)). Qed.
+
+Lemma u5c_prod_ge1 : forall l : list nat,
+  (forall x : nat, In x l -> 1 <= x) -> 1 <= fold_right Nat.mul 1 l.
+Proof.
+  induction l as [|q l IH]; intros Hge.
+  - cbn [fold_right]. lia.
+  - cbn [fold_right]. assert (Hq : 1 <= q) by (apply Hge; left; reflexivity).
+    assert (Hr : 1 <= fold_right Nat.mul 1 l)
+      by (apply IH; intros x Hx; apply Hge; right; exact Hx).
+    lia.
+Qed.
+
+Lemma u5c_prime_ge2 : forall p : nat, pr_prime p -> 2 <= p.
+Proof. intros p Hp. destruct Hp as [H2 _]. exact (NatLe_drop _ _ H2). Qed.
+
+Lemma u5c_prime_ne0 : forall p : nat, pr_prime p -> p <> 0.
+Proof. intros p Hp. pose proof (u5c_prime_ge2 p Hp). lia. Qed.
+
+Lemma u5c_pbb_eq : forall n : nat, pr_prime n -> pr_prime_bool n = true.
+Proof. intros n Hp. exact (id_eq_SI bool _ _ (pr_prime_bool_false n Hp)). Qed.
+
+Lemma u5c_dvd_mod0 : forall d n : nat,
+  1 <= d -> Nat.divide d n -> n mod d = 0.
+Proof. intros d n Hd Hdvd. exact (id_eq_SI nat _ _ (pr_dvd_mod0 d n Hd Hdvd)). Qed.
+
+Lemma u5c_mod0_dvd : forall d n : nat, n mod d = 0 -> pec_dvd d n.
+Proof.
+  intros d n Hm. apply (pec_dvd_intro _ _ (n / d)).
+  pose proof (Nat.div_mod_eq n d) as Hdm. rewrite Hm in Hdm.
+  rewrite Nat.add_0_r in Hdm. exact Hdm.
+Defined.
+
+Lemma u5c_divide_dvd : forall d n : nat, Nat.divide d n -> pec_dvd d n.
+Proof.
+  intros d n Hd. destruct d as [|d'].
+  - assert (Hn0 : n = 0) by (apply (Nat.divide_0_l n); exact Hd).
+    rewrite Hn0. apply (pec_dvd_intro 0 0 0). reflexivity.
+  - apply u5c_mod0_dvd. apply u5c_dvd_mod0; [| exact Hd]. lia.
+Defined.
+
+(* ---- Segment 1: the sharpened primorial bound pec_prim N <= 4^N ---- *)
+
+(* Even step: pec_prim(2n) = pec_prim n * prod_{n < p <= 2n} p (the
+   (1, 2n] window table splits into the high half (n, 2n] followed by the
+   low half (1, n], and the fold turns concatenation into
+   multiplication). *)
 Lemma u5c_prim_even : forall n : nat, pec_prim (2 * n) = pec_prim n * pec_winprod n.
 Proof.
   intro n. destruct n as [|m].
   - unfold pec_prim, pec_winprod. reflexivity.
   - unfold pec_prim, pec_winprod.
     assert (Hs : 2 * S m - 1 = m + S m) by lia.
-    rewrite Hs. rewrite pec_win_app. rewrite pec_prod_app.
+    rewrite Hs. rewrite u5c_win_app_eq. rewrite u5c_prod_app_eq.
     assert (H1 : 1 + m = S m) by lia.
     rewrite H1.
     assert (H2 : S m - 1 = m) by lia.
@@ -54,12 +122,14 @@ Proof.
     rewrite Nat.mul_comm. reflexivity.
 Qed.
 
-(* ---- §1b 奇步上界机器：奇数行中央二项式与奇窗积整除 ----
-   （奇数步 N=2m+1 的锐化走 Erdős 标准路线：pec_prim(2m+1) =
-     pec_prim(m+1)·∏_{(m+1,2m+1]}，后者整除奇数行中央二项式
-     C(2m+1,m) ≤ 4^m——行和中两个相等的中央项给出上界） *)
+(* ---- Segment 1b: the odd-step bound machine -- the odd-row central
+   binomial coefficient and odd-window divisibility ----
+   (the sharpening at odd steps N = 2m+1 follows the standard Erdos
+   route: pec_prim(2m+1) = pec_prim(m+1) * prod_{(m+1, 2m+1]}, and the
+   latter divides the odd-row central binomial C(2m+1, m) <= 4^m, since
+   two equal central entries of the row sum give the bound). *)
 
-(* 除法定值：p·q ≤ a < p·(S q) ⟹ a / p = q *)
+(* Division value: p * q <= a < p * (S q) implies a / p = q. *)
 Lemma u5c_div_eq : forall p a q : nat, p * q <= a -> a < p * S q -> a / p = q.
 Proof.
   intros p a q Hlo Hhi.
@@ -80,11 +150,11 @@ Proof.
     lia.
 Qed.
 
-(* 乘法左结合（方向自钉，immune to stdlib assoc 方向） *)
+(* Left-associated multiplication (direction pinned explicitly). *)
 Lemma u5c_mul_assoc_l : forall a b c : nat, (a * b) * c = a * (b * c).
 Proof. intros a b c. symmetry. apply Nat.mul_assoc. Qed.
 
-(* 商归零：d ≠ 0、a < d ⟹ a / d = 0 *)
+(* Vanishing quotient: d <> 0 and a < d imply a / d = 0. *)
 Lemma u5c_div_eq_zero : forall d a : nat, d <> 0 -> a < d -> a / d = 0.
 Proof.
   intros d a Hd Hlt.
@@ -92,7 +162,8 @@ Proof.
   lia.
 Qed.
 
-(* 折叠和两项压制：i < j < m ⟹ f i + f j ≤ Σ_{k<m} f k *)
+(* Two-term suppression in a folded sum: i < j < m implies
+   f i + f j <= sum_{k < m} f k. *)
 Lemma u5c_sum_two : forall (f : nat -> nat) (m i j : nat),
   i < j -> j < m -> f i + f j <= pec_sum f m.
 Proof.
@@ -106,8 +177,9 @@ Proof.
       lia.
 Qed.
 
-(* 奇数行中央二项式：C(2m+1, m) ≤ 4^m
-   （行和 2^(2m+1) = 2·4^m 中第 m 与 m+1 项相等，两项和 ≤ 全行和） *)
+(* The odd-row central binomial: C(2m+1, m) <= 4^m (in the row sum
+   2^(2m+1) = 2 * 4^m the entries at m and m + 1 are equal, so their sum
+   is at most the full row sum). *)
 Lemma u5c_binom_odd_le : forall m : nat, hl_binom (2 * m + 1) m <= 4 ^ m.
 Proof.
   intro m.
@@ -121,13 +193,16 @@ Proof.
   assert (Hpow : 2 ^ (2 * m + 1) = 2 * 4 ^ m).
   { replace (2 * m + 1) with (S (2 * m)) by lia.
     rewrite Nat.pow_succ_r'.
-    rewrite hl_pow4. reflexivity. }
+    rewrite u5c_pow4_eq. reflexivity. }
   lia.
 Qed.
 
-(* 一般窗积整除：窗内素数个个整除 C、窗宽 ≤ 窗起点 ⟹ 折叠积 ∣ C
-   （窗头 x = a+S w 为最大素：x ∣ C、x ∤ 余表折叠积（成员素数更小）、
-     pec_combine 合并；归纳于窗宽 w） *)
+(* General window-product divisibility: if every prime inside the window
+   divides C and the window width is at most the window start, then the
+   folded product divides C (the window head x = a + S w is the largest
+   prime: x divides C, x cannot divide the folded product of the shorter
+   table since its members are smaller, and pec_combine merges the two;
+   induction on the window width w). *)
 Lemma u5c_winprod_dvd_gen : forall a w C : nat, w <= a ->
   (forall p : nat, pr_prime p -> a < p -> p <= a + w -> pec_dvd p C) ->
   exists z : nat, C = fold_right Nat.mul 1 (pec_win a w) * z.
@@ -143,7 +218,8 @@ Proof.
           as [q [Hin Hq]].
         destruct (pec_win_in a w q Hin) as [Hq1 [Hq2 Hq3]].
         assert (Heq : a + S w = q)
-          by (apply (pec_prime_dvd_prime (a + S w) q Hpx Hq1 Hq)).
+          by (apply (pec_prime_dvd_prime (a + S w) q Hpx
+                       (pr_prime_bool_true q Hq1) Hq)).
         lia. }
       assert (Hw' : w <= a) by lia.
       assert (Hhyp : forall p : nat, pr_prime p -> a < p -> p <= a + w ->
@@ -162,8 +238,8 @@ Proof.
       apply (IH Hw' Hhyp).
 Qed.
 
-(* 奇窗素整除：S m < p ≤ 2m+1 素 ⟹ p ∣ C(2m+1, m)
-   （p 整除 (2m+1)! 而不整除 m!·(m+1)!，Euclid 两刀压出） *)
+(* Odd-window prime divisibility: a prime p with S m < p <= 2m+1 divides
+   C(2m+1, m) (p divides (2m+1)! but not m! * (m+1)!; two Euclid cuts). *)
 Lemma u5c_odd_prime_dvd : forall m p : nat, pr_prime p -> S m < p -> p <= 2 * m + 1 ->
   pec_dvd p (hl_binom (2 * m + 1) m).
 Proof.
@@ -177,7 +253,7 @@ Proof.
   pose proof (pec_binom_fact (2 * m + 1) m ltac:(lia)) as Hbf.
   replace (2 * m + 1 - m) with (S m) in Hbf by lia.
   assert (HdC : pec_dvd p (hl_binom (2 * m + 1) m * (fact m * fact (S m)))).
-  { destruct Hdf as [z0 Hz0]. exists z0.
+  { destruct Hdf as [z0 Hz0]. apply (pec_dvd_intro _ _ z0).
     rewrite Nat.mul_assoc. rewrite Hbf. exact Hz0. }
   destruct (pec_euclid p (hl_binom (2 * m + 1) m) (fact m * fact (S m)) Hp HdC)
     as [H1 | H12].
@@ -185,13 +261,13 @@ Proof.
   - destruct (pec_euclid p (fact m) (fact (S m)) Hp H12) as [H2 | H2].
     + exfalso. apply Hd1. exact H2.
     + exfalso. apply Hd2. exact H2.
-Qed.
+Defined.
 
-(* 主上界：N ≥ 1 ⟹ pec_prim N ≤ 4^N
-   （偶数：偶步 pec_prim(2k) = pec_prim k·∏_{(k,2k]} 两半乘；
-     奇数：pec_prim(2m+1) = pec_prim(m+1)·∏_{(m+1,2m+1]}，
-     奇窗积整除 C(2m+1,m) ≤ 4^m——θ(N) 的 nat 线性常数由 4·ln2
-     锐化至 2·ln2） *)
+(* Main upper bound: N >= 1 implies pec_prim N <= 4^N (even N: the even
+   step pec_prim(2k) = pec_prim k * prod_{(k, 2k]} multiplies the two
+   halves; odd N: pec_prim(2m+1) = pec_prim(m+1) * prod_{(m+1, 2m+1]},
+   whose window product divides C(2m+1, m) <= 4^m -- the nat-linear
+   constant of theta(N) is sharpened from 4 ln 2 to 2 ln 2). *)
 Lemma u5c_prim_le_pow4 : forall N : nat, 1 <= N -> pec_prim N <= 4 ^ N.
 Proof.
   apply (well_founded_induction_type Wf_nat.lt_wf
@@ -203,12 +279,12 @@ Proof.
     specialize (IH k Hkn Hk1).
     rewrite Hk. rewrite u5c_prim_even.
     replace (2 * k) with (k + k) by lia.
-    rewrite Nat.pow_add_r. apply Nat.mul_le_mono; [exact IH | apply pec_winprod_le].
+    rewrite Nat.pow_add_r. apply Nat.mul_le_mono; [exact IH | apply u5c_winprod_le_nat].
   - rewrite Hk. destruct k as [|k'].
     + cbn. lia.
     + unfold pec_prim.
       replace (2 * S k' + 1 - 1) with (S k' + S k') by lia.
-      rewrite (pec_win_app 1 (S k') (S k')). rewrite pec_prod_app.
+      rewrite (u5c_win_app_eq 1 (S k') (S k')). rewrite u5c_prod_app_eq.
       replace (1 + S k') with (S (S k')) by lia.
       replace (fold_right Nat.mul 1 (pec_win 1 (S k')))
         with (pec_prim (S (S k'))) by reflexivity.
@@ -230,9 +306,9 @@ Proof.
                     (hl_binom (2 * S k' + 1) (S k')) ltac:(lia) Hhyp)
           as [z Hz].
         assert (H1f : 1 <= fold_right Nat.mul 1 (pec_win (S (S k')) (S k'))).
-        { apply pec_prod_ge1. intros x Hx. apply pec_win_in in Hx.
-          destruct Hx as [Hpx _]. unfold pr_prime in Hpx.
-          destruct Hpx as [Hpx2 _]. lia. }
+        { apply u5c_prod_ge1. intros x Hx. apply pec_win_in in Hx.
+          destruct Hx as [Hpx _].
+          pose proof (u5c_prime_ge2 _ (pr_prime_bool_true _ Hpx)). lia. }
         assert (H2f : 1 <= z).
         { destruct z as [|z'].
           - rewrite Nat.mul_0_r in Hz. lia.
@@ -254,9 +330,10 @@ Proof.
       exact Hcomb.
 Qed.
 
-(* ---- §2 素数表成员桥 ---- *)
+(* ---- Segment 2: the prime-table membership bridge ---- *)
 
-(* 素 q、2 ≤ q ≤ N ⟹ q 入 (1,N] 窗表（沿窗表构造归纳，头值 1+S k'） *)
+(* A prime q with 2 <= q <= N lies in the (1, N] window table (induction
+   along the table construction; the head value is 1 + S k'). *)
 Lemma u5c_win_in_ex : forall N q : nat, 2 <= q -> q <= N -> pr_prime q ->
   In q (pec_win 1 (N - 1)).
 Proof.
@@ -271,7 +348,7 @@ Proof.
         -- left. reflexivity.
         -- exfalso.
            assert (Hbt : pr_prime_bool (S (S N')) = true)
-             by (apply pr_prime_bool_false; exact Hq).
+             by (apply u5c_pbb_eq; exact Hq).
            replace (1 + S N') with (S (S N')) in Eb by lia.
            rewrite Hbt in Eb. discriminate.
       * replace (S N' - 1) with N' in IH by lia.
@@ -283,34 +360,43 @@ Proof.
            exact (IH q H2 Hqn Hq).
 Qed.
 
-(* 表成员折叠整除：d 入表 ⟹ d ∣ 折叠积 *)
+(* Table members divide the folded product: In d l implies d divides
+   fold_right Nat.mul 1 l. *)
 Lemma u5c_dvd_fold_in : forall (l : list nat) (d : nat),
   In d l -> pec_dvd d (fold_right Nat.mul 1 l).
 Proof.
   induction l as [|q l IH]; intros d Hin.
   - destruct Hin.
-  - cbn [fold_right]. destruct Hin as [E | Hin].
-    + subst d. exists (fold_right Nat.mul 1 l). reflexivity.
-    + apply pec_dvd_mul_r. apply IH. exact Hin.
-Qed.
+  - cbn [fold_right]. destruct (Nat.eqb d q) eqn:Edq.
+    + apply Nat.eqb_eq in Edq. rewrite Edq.
+      apply (pec_dvd_intro _ _ (fold_right Nat.mul 1 l)). reflexivity.
+    + apply Nat.eqb_neq in Edq.
+      assert (Hin' : In d l).
+      { destruct Hin as [E | Hin].
+        - exfalso. apply Edq. symmetry. exact E.
+        - exact Hin. }
+      apply pec_dvd_mul_r. apply IH. exact Hin'.
+Defined.
 
-(* 素 q ≤ N ⟹ q ∣ pec_prim N *)
+(* A prime q <= N divides pec_prim N. *)
 Lemma u5c_prime_dvd_prim : forall N q : nat, 2 <= q -> q <= N -> pr_prime q ->
   pec_dvd q (pec_prim N).
 Proof.
   intros N q H2 HN Hq. unfold pec_prim.
   apply (u5c_dvd_fold_in (pec_win 1 (N - 1)) q).
   apply (u5c_win_in_ex N q); [exact H2 | exact HN | exact Hq].
-Qed.
+Defined.
 
-(* ---- §2b 互素面：素幂合并与无公因子消去 ---- *)
+(* ---- Segment 2b: the coprime face -- prime-power merges and
+   common-factor-free cancellation ---- *)
 
-(* 素除素幂：d 素、p 素、d ∣ p^a ⟹ d = p *)
+(* A prime dividing a prime power: d prime, p prime, d divides p^a
+   imply d = p. *)
 Lemma u5c_dvd_pow_eq : forall p a d : nat,
   2 <= p -> pr_prime p -> pr_prime d -> pec_dvd d (p ^ a) -> d = p.
 Proof.
   intros p a. induction a as [|a IH]; intros d Hp2 Hpp Hd Hdv.
-  - destruct Hd as [Hd2 _]. destruct Hdv as [z Hz].
+  - pose proof (u5c_prime_ge2 d Hd) as Hd2. destruct Hdv as [z Hz].
     cbn [Nat.pow] in Hz.
     destruct z as [|z'].
     + rewrite Nat.mul_0_r in Hz. lia.
@@ -323,8 +409,10 @@ Proof.
     + apply IH; assumption.
 Qed.
 
-(* 无公因子消去：a ∣ b·x、a 与 b 无公共素因子 ⟹ a ∣ x
-   （强归纳于 a：a≥2 取最小素因子 p，a = p·a1 降维，前提沿整除传递下降） *)
+(* Common-factor-free cancellation: a divides b * x and a, b share no
+   prime factor imply a divides x (strong induction on a: for a >= 2 take
+   the least prime factor p, write a = p * a1 to descend, and the
+   hypotheses descend along the divisibility). *)
 Lemma u5c_coprime_cancel : forall b a x : nat,
   1 <= a -> pec_dvd a (b * x) ->
   (forall d : nat, pr_prime d -> pec_dvd d a -> pec_dvd d b -> False) ->
@@ -338,17 +426,19 @@ Proof.
   intros m IH x H1 Hdv Hnd.
   destruct m as [|m'].
   - exfalso. lia.
-  - destruct (Nat.eq_dec (S m') 1) as [E1 | NE1].
-    + replace m' with 0 by lia. exists x. symmetry. apply Nat.mul_1_l.
-    + assert (Ha2 : 2 <= S m') by lia.
+  - destruct (Nat.eqb (S m') 1) eqn:E1.
+    + apply Nat.eqb_eq in E1. replace m' with 0 by lia.
+      apply (pec_dvd_intro _ _ x). symmetry. apply Nat.mul_1_l.
+    + apply Nat.eqb_neq in E1.
+      assert (Ha2 : 2 <= S m') by lia.
       destruct (pr_min_factor_exists (S m') Ha2) as [p [Hpa Hpp]].
-      destruct Hpa as [a1 Ha1].
-      rewrite (Nat.mul_comm a1 p) in Ha1.
+      assert (Hpd : pec_dvd p (S m')) by (apply u5c_divide_dvd; exact Hpa).
+      destruct Hpd as [a1 Ha1].
       assert (Hp2 : 2 <= p)
-        by (unfold pr_prime in Hpp; destruct Hpp as [Hp2 _]; exact Hp2).
+        by (apply u5c_prime_ge2; exact Hpp).
       assert (Hp0 : p <> 0) by lia.
       assert (Hdv' : pec_dvd p (b * x)).
-      { destruct Hdv as [u Hu]. exists (a1 * u).
+      { destruct Hdv as [u Hu]. apply (pec_dvd_intro _ _ (a1 * u)).
         rewrite Hu, Ha1. rewrite Nat.mul_assoc. reflexivity. }
       destruct (pec_euclid p b x Hpp Hdv') as [Hb | Hx].
       * exfalso. exact (Hnd p Hpp (pec_dvd_of_eq p (S m') a1 Ha1) Hb).
@@ -380,10 +470,11 @@ Proof.
         { apply (IH a1 Ha1lt w); [lia | exact (pec_dvd_of_eq a1 (b * w) u Hbw)
                                   | exact Hnd1]. }
         destruct Hrec as [v Hv].
-        exists v. rewrite Hw, Hv, Ha1. ring.
-Qed.
+        apply (pec_dvd_intro _ _ v). rewrite Hw, Hv, Ha1. ring.
+Defined.
 
-(* 素幂合并：p^a ∣ C、P ∣ C、p ∤ P ⟹ p^a·P ∣ C *)
+(* Prime-power merge: p^a divides C, P divides C, p does not divide P
+   imply p^a * P divides C. *)
 Lemma u5c_combine_pow : forall p a P C : nat,
   2 <= p -> pr_prime p -> 1 <= P ->
   pec_dvd (p ^ a) C -> pec_dvd P C -> (pec_dvd p P -> False) ->
@@ -392,19 +483,21 @@ Proof.
   intros p a P C Hp2 Hpp HP Hdpa HdP HnP.
   destruct Hdpa as [z Hz]. destruct HdP as [w Hw].
   assert (Hd1 : pec_dvd P (p ^ a * z)).
-  { exists w. rewrite <- Hz. exact Hw. }
+  { apply (pec_dvd_intro _ _ w). rewrite <- Hz. exact Hw. }
   assert (Hnd : forall d : nat, pr_prime d -> pec_dvd d P ->
            pec_dvd d (p ^ a) -> False).
   { intros d Hd HdP' Hdpa'.
     rewrite (u5c_dvd_pow_eq p a d Hp2 Hpp Hd Hdpa') in HdP'.
     apply HnP. exact HdP'. }
   destruct (u5c_coprime_cancel (p ^ a) P z HP Hd1 Hnd) as [t Ht].
-  exists t. rewrite Hz, Ht. ring.
-Qed.
+  apply (pec_dvd_intro _ _ t). rewrite Hz, Ht. ring.
+Defined.
 
-(* 逐素幂合并：无重复素表 l、逐 x 有 x^(S(e x)) ∣ C ⟹ 折叠积 ∣ C
-   （指数取后继形：e x = 0 时 x 不整除折叠积，反例——
-     C = 3、l = [2,3]、e = (0,1) 即反例；装配使用点指数恒 ≥ 1） *)
+(* Per-prime-power merge: for a duplicate-free prime list l with
+   x^(S (e x)) dividing C pointwise, the folded product divides C (the
+   successor-exponent form is needed: for e x = 0 the entry x need not
+   divide the folded product -- witness C = 3, l = [2, 3], e = (0, 1);
+   the assembly only uses point exponents >= 1). *)
 Lemma u5c_fold_dvd : forall (l : list nat) (e : nat -> nat) (C : nat),
   NoDup l ->
   (forall x : nat, In x l -> pr_prime x) ->
@@ -412,11 +505,11 @@ Lemma u5c_fold_dvd : forall (l : list nat) (e : nat -> nat) (C : nat),
   pec_dvd (fold_right Nat.mul 1 l) C.
 Proof.
   intros l. induction l as [|q l IH]; intros ee C Hnd Hprime Hpow.
-  - exists C. cbn [fold_right]. rewrite Nat.mul_1_l. reflexivity.
+  - apply (pec_dvd_intro _ _ C). cbn [fold_right].
+    rewrite Nat.mul_1_l. reflexivity.
   - apply NoDup_cons_iff in Hnd. destruct Hnd as [Hnin Hnd'].
     assert (Hq : pr_prime q) by (apply Hprime; left; reflexivity).
-    assert (Hq2 : 2 <= q)
-      by (unfold pr_prime in Hq; destruct Hq as [Hq2 _]; exact Hq2).
+    assert (Hq2 : 2 <= q) by (apply u5c_prime_ge2; exact Hq).
     assert (Hq1 : 1 <= q) by lia.
     assert (HnP : pec_dvd q (fold_right Nat.mul 1 l) -> False).
     { intros Hd.
@@ -426,35 +519,36 @@ Proof.
           [exact Hq | apply Hprime; right; exact Hin | exact Hr]. }
       apply Hnin. rewrite <- Hrq in Hin. exact Hin. }
     assert (HP : 1 <= fold_right Nat.mul 1 l).
-    { apply pec_prod_ge1. intros x Hx.
+    { apply u5c_prod_ge1. intros x Hx.
       assert (Hpx : pr_prime x) by (apply Hprime; right; exact Hx).
-      unfold pr_prime in Hpx. destruct Hpx as [Hx2 _]. lia. }
+      pose proof (u5c_prime_ge2 _ Hpx). lia. }
     assert (Hpowq : pec_dvd (q ^ S (ee q)) C) by (apply Hpow; left; reflexivity).
     assert (Hpowrest : pec_dvd (fold_right Nat.mul 1 l) C).
     { apply (IH ee C); [exact Hnd' | intros x Hx; apply Hprime; right; exact Hx
                  | intros x Hx; apply Hpow; right; exact Hx]. }
     destruct (u5c_combine_pow q (S (ee q)) (fold_right Nat.mul 1 l) C
                 Hq2 Hq HP Hpowq Hpowrest HnP) as [u Hu].
-    exists (q ^ ee q * u). cbn [fold_right].
+    apply (pec_dvd_intro _ _ (q ^ ee q * u)). cbn [fold_right].
     rewrite Hu. replace (S (ee q)) with (ee q + 1) by lia.
     rewrite Nat.pow_add_r, Nat.pow_1_r. ring.
-Qed.
+Defined.
 
-(* ---- §2c Legendre 主机：Qp 分割、指数和、余因子 ---- *)
+(* ---- Segment 2c: the Legendre engine -- the Qp split, the exponent
+   sum, and the cofactor ---- *)
 
-(* Qp：(1..m] 内 p 非倍数之积 *)
+(* Qp: the product of the p-nonmultiples inside (1, m]. *)
 Fixpoint u5c_Qp (p m : nat) : nat :=
   match m with
   | 0 => 1
   | S m' => if Nat.eqb (S m' mod p) 0 then u5c_Qp p m' else S m' * u5c_Qp p m'
   end.
 
-(* 余因子无隙：p 素 ⟹ p ∤ Qp p m *)
+(* The cofactor has no gap: p prime implies p does not divide Qp p m. *)
 Lemma u5c_Qp_not_dvd : forall p m : nat, pr_prime p ->
   pec_dvd p (u5c_Qp p m) -> False.
 Proof.
   intros p m Hp. pose proof Hp as Hpp.
-  destruct Hp as [Hp2 _]. induction m as [|m IH]; intros Hd.
+  pose proof (u5c_prime_ge2 p Hp) as Hp2. induction m as [|m IH]; intros Hd.
   - cbn [u5c_Qp] in Hd. destruct Hd as [z Hz].
     destruct z as [|z'].
     + rewrite Nat.mul_0_r in Hz. lia.
@@ -467,17 +561,17 @@ Proof.
       * exfalso.
         assert (Hdiv : Nat.divide p (S m))
           by (destruct H1 as [w Hw]; exists w; rewrite Nat.mul_comm; exact Hw).
-        pose proof (pr_dvd_mod0 p (S m) ltac:(lia) Hdiv) as Hmod.
+        pose proof (u5c_dvd_mod0 p (S m) ltac:(lia) Hdiv) as Hmod.
         rewrite Hmod in E. lia.
       * exfalso. apply IH. exact H2.
 Qed.
 
-(* Legendre 分割：fact m = p^(m/p)·fact(m/p)·Qp p m *)
+(* The Legendre split: fact m = p^(m/p) * fact(m/p) * Qp p m. *)
 Lemma u5c_fact_split : forall p m : nat, pr_prime p ->
   fact m = p ^ (m / p) * fact (m / p) * u5c_Qp p m.
 Proof.
   intros p m Hp.
-  assert (Hp0 : p <> 0) by (unfold pr_prime in Hp; destruct Hp as [Hp0 _]; lia).
+  assert (Hp0 : p <> 0) by (apply u5c_prime_ne0; exact Hp).
   induction m as [|m IH].
   - rewrite Nat.Div0.div_0_l. reflexivity.
   - rewrite pec_fact_step. cbn [u5c_Qp].
@@ -503,7 +597,7 @@ Proof.
       { destruct (Nat.eq_dec (m mod p) (p - 1)) as [Heq | Hne].
         - exfalso. apply E.
           assert (Hdv : Nat.divide p (S m)) by (exists (S (m / p)); lia).
-          pose proof (pr_dvd_mod0 p (S m) ltac:(lia) Hdv) as Hmod.
+          pose proof (u5c_dvd_mod0 p (S m) ltac:(lia) Hdv) as Hmod.
           exact Hmod.
         - lia. }
       assert (Hsp : S m / p = m / p).
@@ -511,14 +605,15 @@ Proof.
       rewrite Hsp, IH. ring.
 Qed.
 
-(* Legendre 指数和：leg p m K = ⌊m/p⌋ + ⌊m/p²⌋ + … + ⌊m/p^(K+1)⌋ *)
+(* The Legendre exponent sum: leg p m K = floor(m/p) + floor(m/p^2)
+   + ... + floor(m/p^(K+1)). *)
 Fixpoint u5c_leg (p m K : nat) : nat :=
   match K with
   | 0 => m / p
   | S K' => m / p ^ S (S K') + u5c_leg p m K'
   end.
 
-(* 指数和位移：leg p m (S K) = m/p + leg p (m/p) K *)
+(* Exponent-sum shift: leg p m (S K) = m/p + leg p (m/p) K. *)
 Lemma u5c_leg_shift : forall p m K : nat, 2 <= p ->
   u5c_leg p m (S K) = m / p + u5c_leg p (m / p) K.
 Proof.
@@ -538,22 +633,21 @@ Proof.
     rewrite <- Nat.Div0.div_div. lia.
 Qed.
 
-(* 余因子：R p m K = fact(m/p^(K+1))·∏_{k≤K} Qp(m/p^k) *)
+(* The cofactor: R p m K = fact(m/p^(K+1)) * prod_{k <= K} Qp(m/p^k). *)
 Fixpoint u5c_R (p m K : nat) : nat :=
   match K with
   | 0 => fact (m / p) * u5c_Qp p m
   | S K' => u5c_R p (m / p) K' * u5c_Qp p m
   end.
 
-(* 余因子分解：fact m = p^(leg p m K)·R p m K *)
+(* Cofactor decomposition: fact m = p^(leg p m K) * R p m K. *)
 Lemma u5c_R_spec : forall p K m : nat, pr_prime p ->
   fact m = p ^ (u5c_leg p m K) * u5c_R p m K.
 Proof.
   intros p K. induction K as [|K IH]; intros m Hp.
   - cbn [u5c_leg u5c_R]. rewrite Nat.mul_assoc.
     apply u5c_fact_split. exact Hp.
-  - assert (Hp2 : 2 <= p)
-      by (unfold pr_prime in Hp; destruct Hp as [Hp2 _]; exact Hp2).
+  - assert (Hp2 : 2 <= p) by (apply u5c_prime_ge2; exact Hp).
     assert (Hl : u5c_leg p m (S K) = m / p + u5c_leg p (m / p) K)
       by (apply u5c_leg_shift; exact Hp2).
     assert (Hr : u5c_R p m (S K) = u5c_R p (m / p) K * u5c_Qp p m)
@@ -562,7 +656,8 @@ Proof.
     rewrite Nat.pow_add_r. ring.
 Qed.
 
-(* 余因子无隙：m/p^(K+1) = 0 ⟹ p ∤ R p m K *)
+(* The cofactor has no gap: m/p^(K+1) = 0 implies p does not divide
+   R p m K. *)
 Lemma u5c_R_not_dvd : forall p K m : nat, pr_prime p ->
   m / p ^ (S K) = 0 -> pec_dvd p (u5c_R p m K) -> False.
 Proof.
@@ -573,7 +668,7 @@ Proof.
     cbn [u5c_R] in Hd. rewrite Hmp in Hd. cbn [fact] in Hd.
     apply (u5c_Qp_not_dvd p m Hp).
     destruct Hd as [z Hz2]. cbn [Nat.mul] in Hz2.
-    rewrite Nat.add_0_r in Hz2. exists z. exact Hz2.
+    rewrite Nat.add_0_r in Hz2. apply (pec_dvd_intro _ _ z). exact Hz2.
   - assert (Hz' : (m / p) / p ^ (S K) = 0).
     { replace (p ^ S (S K)) with (p * p ^ S K) in Hz
         by (rewrite Nat.pow_succ_r'; reflexivity).
@@ -587,7 +682,7 @@ Proof.
     + exfalso. apply (u5c_Qp_not_dvd p m Hp H2).
 Qed.
 
-(* 均摊估计：(2n)/d ≤ 2·(n/d) + 1 *)
+(* Amortized estimate: (2n)/d <= 2 * (n/d) + 1. *)
 Lemma u5c_eps1 : forall d n : nat, (2 * n) / d <= 2 * (n / d) + 1.
 Proof.
   intros d n.
@@ -605,7 +700,7 @@ Proof.
     lia.
 Qed.
 
-(* 计数器：cnt p b K = #{k ∈ [1,K] : p^k ≤ b} *)
+(* The counter: cnt p b K counts the k in [1, K] with p^k <= b. *)
 Fixpoint u5c_cnt (p b K : nat) : nat :=
   match K with
   | 0 => if Nat.leb (p ^ S 0) b then 1 else 0
@@ -619,7 +714,7 @@ Proof.
   - cbn [u5c_cnt]. destruct (Nat.leb (p ^ S (S K)) b); lia.
 Qed.
 
-(* 计数上界：p^(cnt p b K) ≤ b *)
+(* Counting bound: p^(cnt p b K) <= b. *)
 Lemma u5c_cnt_pow_le : forall p b K : nat, 2 <= p -> 1 <= b ->
   p ^ u5c_cnt p b K <= b.
 Proof.
@@ -641,7 +736,8 @@ Proof.
     + apply Nat.leb_gt in Eb. apply IH.
 Qed.
 
-(* 指数差定界：leg p (2n) K − 2·leg p n K ≤ cnt p (2n) K *)
+(* Exponent-difference bound: leg p (2n) K - 2 * leg p n K is at most
+   cnt p (2n) K. *)
 Lemma u5c_e_le_cnt : forall p n K : nat, 2 <= p ->
   u5c_leg p (2 * n) K - 2 * u5c_leg p n K <= u5c_cnt p (2 * n) K.
 Proof.
@@ -671,7 +767,7 @@ Proof.
       lia.
 Qed.
 
-(* 商的双倍单调：2·(n/d) ≤ (2n)/d *)
+(* Doubling monotonicity of the quotient: 2 * (n/d) <= (2n)/d. *)
 Lemma u5c_le_div : forall b a c : nat, b <> 0 -> b * c <= a -> c <= a / b.
 Proof.
   intros b a c Hb Hle.
@@ -694,7 +790,8 @@ Proof.
     apply (u5c_le_div (S d') (2 * n) (2 * (n / (S d')))); [lia | lia].
 Qed.
 
-(* 指数和的折叠和形：leg p m K = Σ_{i≤K} ⌊m/p^(i+1)⌋ *)
+(* The exponent sum as a folded sum: leg p m K = sum_{i <= K}
+   floor(m/p^(i+1)). *)
 Lemma u5c_leg_sum : forall p m K : nat,
   u5c_leg p m K = pec_sum (fun i => m / p ^ S i) (S K).
 Proof.
@@ -708,17 +805,20 @@ Proof.
     cbn [u5c_leg]. rewrite Hsp, IH. cbv beta. lia.
 Qed.
 
-(* ---- §2d 中项主语句：C(2n,n) 的 p-指数完全提取（sigT Set 面） ----
-   2≤p 素、n/p^K = 0 ⟹ 存在 e＝leg p (2n) K − 2·leg p n K：
-   C·R1·R1 = p^e·R2 ∧ p^e ∣ C ∧ p^e ≤ 2n ∧ e 取该定义式
-   （R1:=u5c_R p n K、R2:=u5c_R p (2n) K，二者 p-无隙） *)
+(* ---- Segment 2d: the mid-term master witness -- complete extraction of
+   the p-exponent of C(2n, n) on the sigT Set carrier ----
+   For 2 <= p prime with n/p^K = 0 there is e = leg p (2n) K -
+   2 * leg p n K with C * R1 * R1 = p^e * R2, p^e dividing C, p^e <= 2n,
+   and e pinned to that defining expression (R1 := u5c_R p n K,
+   R2 := u5c_R p (2n) K; both are p-gap-free).  The four facts ride the
+   Set faces hl_id / pec_dvd / NatLe inside one sigT. *)
 Lemma u5c_mid_master : forall p n K : nat, 2 <= p -> pr_prime p -> 1 <= n ->
   n / p ^ K = 0 ->
-  { e : nat & (pec_mid n * u5c_R p n K * u5c_R p n K
-               = p ^ e * u5c_R p (2 * n) K)
-              /\ pec_dvd (p ^ e) (pec_mid n)
-              /\ p ^ e <= 2 * n
-              /\ e = u5c_leg p (2 * n) K - 2 * u5c_leg p n K }.
+  { e : nat & hl_id (pec_mid n * u5c_R p n K * u5c_R p n K)
+                    (p ^ e * u5c_R p (2 * n) K) *
+         (pec_dvd (p ^ e) (pec_mid n) *
+         (NatLe (p ^ e) (2 * n) *
+          hl_id e (u5c_leg p (2 * n) K - 2 * u5c_leg p n K))) }.
 Proof.
   intros p n K Hp2 Hpp Hn1 Hz.
   assert (Hpk : p ^ K <> 0) by (apply Nat.pow_nonzero; lia).
@@ -808,10 +908,13 @@ Proof.
                   (Nat.le_succ_diag_r 1)
                   (Nat.mul_le_mono_l 1 n 2 Hn1))). }
   exists (u5c_leg p (2 * n) K - 2 * u5c_leg p n K).
-  split; [exact Hcore | split; [exact Hdvd | split; [exact Hle | reflexivity]]].
+  split; [exact (u5c_hlid_of_eq _ _ Hcore) |].
+  split; [exact Hdvd |].
+  split; [apply NatLe_lift; exact Hle | apply hl_idrefl].
 Defined.
 
-(* 中项 p-无隙：2n/3 < p ≤ n 且 p² > 2n ⟹ p ∤ C(2n,n) *)
+(* Mid-term p-gap: 2n/3 < p <= n with p^2 > 2n implies p does not
+   divide C(2n, n). *)
 Lemma u5c_mid_no_dvd : forall p n : nat, 2 <= p -> pr_prime p -> p <= n ->
   2 * n < 3 * p -> 2 * n < p * p ->
   pec_dvd p (pec_mid n) -> False.
@@ -855,7 +958,9 @@ Proof.
   { apply (u5c_div_eq_zero (p ^ 2) n);
       [apply Nat.pow_nonzero; exact Hpne0
        | rewrite Hsq2; exact (Nat.lt_le_trans n (2 * n) (p * p) Hnlt (Nat.lt_le_incl (2 * n) (p * p) Hsq))]. }
-  destruct (u5c_mid_master p n 2 Hp2 Hpp Hn1 Hz) as [e [Heq [Hdvd [Hle He4]]]].
+  destruct (u5c_mid_master p n 2 Hp2 Hpp Hn1 Hz) as [e [Heqi [Hdvd [Hlei He4i]]]].
+  pose proof (hl_id_eq nat _ _ Heqi) as Heq.
+  pose proof (hl_id_eq nat _ _ He4i) as He4.
   assert (Hv2 : (2 * n) / p = 2) by (apply (u5c_div_eq p (2 * n) 2); lia).
   assert (Hv1 : n / p = 1) by (apply (u5c_div_eq p n 1); lia).
   assert (Hq0a : (2 * n) / (p * p) = 0)
@@ -888,7 +993,8 @@ Proof.
     rewrite Hrw, Heq in HdC. exact HdC.
 Qed.
 
-(* 中项素平方无隙：p² > 2n 且 p ≤ 2n ⟹ p² ∤ C(2n,n) *)
+(* Mid-term prime-square gap: p^2 > 2n with p <= 2n implies p^2 does
+   not divide C(2n, n). *)
 Lemma u5c_mid_not_sq : forall p n : nat, 2 <= p -> pr_prime p -> p <= 2 * n ->
   2 * n < p * p ->
   pec_dvd (p * p) (pec_mid n) -> False.
@@ -935,7 +1041,9 @@ Proof.
   { apply (u5c_div_eq_zero (p ^ 2) n);
       [apply Nat.pow_nonzero; exact Hpne0
        | rewrite Hsq2; exact (Nat.lt_le_trans n (2 * n) (p * p) Hnlt (Nat.lt_le_incl (2 * n) (p * p) Hsq))]. }
-  destruct (u5c_mid_master p n 2 Hp2 Hpp Hn1 Hz) as [e [Heq [Hdvd [Hle He4]]]].
+  destruct (u5c_mid_master p n 2 Hp2 Hpp Hn1 Hz) as [e [Heqi [Hdvd [Hlei He4i]]]].
+  pose proof (hl_id_eq nat _ _ Heqi) as Heq.
+  pose proof (hl_id_eq nat _ _ He4i) as He4.
   assert (Hq0a : (2 * n) / (p * p) = 0)
     by (apply (u5c_div_eq_zero (p * p) (2 * n)); [exact Hpp0 | exact Hsq]).
   assert (Hq0b : n / (p * p) = 0)
@@ -988,14 +1096,15 @@ Proof.
       exists z. exact Hcancel.
 Qed.
 
-(* ---- §3 锐化上界的即时推论：θ 常数减半的 nat 面 ---- *)
+(* ---- Segment 3: immediate corollary of the sharpened bound -- the
+   halved theta constant on the nat face ---- *)
 
 Theorem u5c_primorial_sharp : forall N : nat, 1 <= N -> pec_prim N <= 4 ^ N.
 Proof.
   intros N HN. exact (u5c_prim_le_pow4 N HN).
 Qed.
 
-(* ---- §4 数值烟测（小实例，vm_compute） ---- *)
+(* ---- Segment 4: numeric smoke tests (small instances, vm_compute) ---- *)
 
 Lemma u5c_smoke_prim10 : pec_prim 10 = 210.
 Proof. vm_compute. reflexivity. Qed.
@@ -1003,15 +1112,26 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma u5c_smoke_pow4_10 : (Nat.leb (pec_prim 10) (4 ^ 10))%bool = true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 数值纪律：pec_prim 40 一元表示约 7.4e12 节点不可 vm_compute，
-   烟测改 12 以内小实例 *)
+(* Numeric discipline: pec_prim 40 in unary needs about 7.4e12 nodes and
+   cannot be vm_computed; the smoke tests stay at 12 and below. *)
 Lemma u5c_smoke_prim12 : pec_prim 12 = 2310.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §5 公理审计（Print Assumptions 取证面） ---- *)
-
+(* ---- Assumption audit, part 1 (segments 1 to 4: one Print Assumptions line per named statement) ---- *)
+Print Assumptions u5c_hlid_of_eq.
+Print Assumptions u5c_pow4_eq.
+Print Assumptions u5c_win_app_eq.
+Print Assumptions u5c_prod_app_eq.
+Print Assumptions u5c_winprod_le_nat.
+Print Assumptions u5c_prod_ge1.
+Print Assumptions u5c_prime_ge2.
+Print Assumptions u5c_prime_ne0.
+Print Assumptions u5c_pbb_eq.
+Print Assumptions u5c_dvd_mod0.
 Print Assumptions u5c_prim_even.
 Print Assumptions u5c_div_eq.
+Print Assumptions u5c_mul_assoc_l.
+Print Assumptions u5c_div_eq_zero.
 Print Assumptions u5c_sum_two.
 Print Assumptions u5c_binom_odd_le.
 Print Assumptions u5c_winprod_dvd_gen.
@@ -1020,36 +1140,47 @@ Print Assumptions u5c_prim_le_pow4.
 Print Assumptions u5c_win_in_ex.
 Print Assumptions u5c_dvd_fold_in.
 Print Assumptions u5c_prime_dvd_prim.
-Print Assumptions u5c_primorial_sharp.
 Print Assumptions u5c_dvd_pow_eq.
 Print Assumptions u5c_coprime_cancel.
 Print Assumptions u5c_combine_pow.
 Print Assumptions u5c_fold_dvd.
+Print Assumptions u5c_Qp.
 Print Assumptions u5c_Qp_not_dvd.
 Print Assumptions u5c_fact_split.
+Print Assumptions u5c_leg.
 Print Assumptions u5c_leg_shift.
+Print Assumptions u5c_R.
 Print Assumptions u5c_R_spec.
 Print Assumptions u5c_R_not_dvd.
 Print Assumptions u5c_eps1.
+Print Assumptions u5c_cnt.
+Print Assumptions u5c_cnt_le.
 Print Assumptions u5c_cnt_pow_le.
 Print Assumptions u5c_e_le_cnt.
-Print Assumptions u5c_leg_sum.
 Print Assumptions u5c_le_div.
 Print Assumptions u5c_div_double.
+Print Assumptions u5c_leg_sum.
 Print Assumptions u5c_mid_master.
 Print Assumptions u5c_mid_no_dvd.
 Print Assumptions u5c_mid_not_sq.
+Print Assumptions u5c_primorial_sharp.
+Print Assumptions u5c_smoke_prim10.
+Print Assumptions u5c_smoke_pow4_10.
+Print Assumptions u5c_smoke_prim12.
 
 (* ============================================================ *)
-(* §7 数值主链：2^t ≥ t²、Bernoulli 型块估计、平方根见证、        *)
-(*    基例段 m ≥ 16 与主链 n ≥ 512                               *)
-(*                                                              *)
-(*    技术注记：上下文含变元幂（Nat.pow）假设时 lia 全域失灵，    *)
-(*    故凡 lia 可及的线性义务一律外提为幂-free 独立引理，         *)
-(*    主体证明内只保留项级推理（ring / rewrite / le_trans 链）。  *)
+(* Segment 7: the numeric spine -- 2^t >= t^2, the Bernoulli-type  *)
+(*    block estimate, square-root witnesses, the base segment      *)
+(*    m >= 16 and the main chain n >= 512.                         *)
+(*                                                                 *)
+(*    Technical note: with variable powers (Nat.pow) among the      *)
+(*    hypotheses lia breaks down globally, so every linear duty      *)
+(*    within lia's reach is lifted into a power-free standalone      *)
+(*    lemma and the main proofs keep only term-level reasoning      *)
+(*    (ring / rewrite / le_trans chains).                           *)
 (* ============================================================ *)
 
-(* ---- 线性助手件（幂-free，可安全 lia） ---- *)
+(* ---- Linear helpers (power-free, safe for lia) ---- *)
 
 Lemma u5c_lin_2t1 : forall t : nat, 4 <= t -> 2 * t + 1 <= t * t.
 Proof.
@@ -1159,9 +1290,9 @@ Qed.
 Lemma u5c_dvd_trans : forall a b c : nat,
   pec_dvd a b -> pec_dvd b c -> pec_dvd a c.
 Proof.
-  intros a b c [z1 Hz1] [z2 Hz2]. exists (z1 * z2).
+  intros a b c [z1 Hz1] [z2 Hz2]. apply (pec_dvd_intro _ _ (z1 * z2)).
   rewrite Hz2, Hz1. ring.
-Qed.
+Defined.
 
 Lemma u5c_pow_ge1 : forall x e : nat, 1 <= x -> 1 <= x ^ e.
 Proof.
@@ -1174,9 +1305,9 @@ Qed.
 
 Lemma u5c_prim_ge1 : forall N : nat, 1 <= pec_prim N.
 Proof.
-  intro N. unfold pec_prim. apply pec_prod_ge1.
+  intro N. unfold pec_prim. apply u5c_prod_ge1.
   intros y Hy. destruct (pec_win_in 1 (N - 1) y Hy) as [Hy1 _].
-  unfold pr_prime in Hy1. destruct Hy1 as [H _].
+  pose proof (u5c_prime_ge2 _ (pr_prime_bool_true _ Hy1)) as H.
   apply (Nat.le_trans 1 2 y); [apply Nat.le_succ_diag_r | exact H].
 Qed.
 
@@ -1187,7 +1318,8 @@ Proof.
   - cbn [fact]. lia.
 Qed.
 
-(* 2^t ≥ t²（t ≥ 4）：t ≥ 4 走归纳，S t = 4 单点直算 *)
+(* 2^t >= t^2 for t >= 4: induction above 4, the single point S t = 4
+   by direct computation. *)
 Lemma u5c_pow2_ge_sq : forall t : nat, 4 <= t -> t * t <= 2 ^ t.
 Proof.
   intros t Ht. induction t as [|t IH].
@@ -1203,8 +1335,9 @@ Proof.
       rewrite H1. cbn [Nat.pow]. lia.
 Qed.
 
-(* Bernoulli 型块估计：1 ≤ a、8E < a ⟹ (a+8)^E·(a−8E) ≤ a^(E+1)
-   （归纳 E；步内关键线性事实外提） *)
+(* Bernoulli-type block estimate: 1 <= a and 8E < a imply
+   (a+8)^E * (a-8E) <= a^(E+1) (induction on E; the key linear fact of
+   the step is lifted). *)
 Lemma u5c_bern8_fact : forall a E : nat, 8 * S E < a ->
   8 * S E <= a /\ 8 * E < a.
 Proof. intros a E H. split; lia. Qed.
@@ -1248,7 +1381,8 @@ Proof.
       apply Nat.mul_le_mono_l. apply IH. exact H8prev.
 Qed.
 
-(* 块内步进：3 ≤ a、32E ≤ a ⟹ (a+9)(a+8)^E ≤ 4(a+1)·a^E *)
+(* In-block step: 3 <= a and 32E <= a imply
+   (a+9) * (a+8)^E <= 4 * (a+1) * a^E. *)
 Lemma u5c_step4_pos : forall a E : nat, 3 <= a -> 32 * E <= a ->
   1 <= a /\ 8 * E < a /\ 0 < a - 8 * E /\ 3 * a <= 4 * (a - 8 * E).
 Proof.
@@ -1309,22 +1443,25 @@ Proof.
     apply Nat.le_refl.
 Qed.
 
-(* 平方根 sigT 见证 *)
-Lemma u5c_sqrt_ex : forall x : nat, { s : nat & s * s <= x /\ x < (S s) * (S s) }.
+(* The square-root sigT witness (Set-carried by NatLe). *)
+Lemma u5c_sqrt_ex : forall x : nat,
+  { s : nat & NatLe (s * s) x * NatLe (S x) ((S s) * (S s)) }.
 Proof.
   induction x as [|x IH].
-  - exists 0. split; lia.
+  - exists 0. split; apply NatLe_lift; lia.
   - destruct IH as [s [Hlo Hhi]].
+    pose proof (NatLe_drop _ _ Hlo) as Hlop.
+    pose proof (NatLe_drop _ _ Hhi) as Hhip.
     destruct (le_lt_dec (S s * S s) (S x)) as [Hcase | Hcase].
     + exists (S s). split.
-      * exact Hcase.
+      * apply NatLe_lift. exact Hcase.
       * assert (Hle : S s * S s + 1 <= S (S s) * S (S s)).
         { assert (Hm : S s * S s <= S s * S s + (S s + S s)) by lia. lia. }
-        lia.
-    + exists s. split; lia.
-Qed.
+        apply NatLe_lift. lia.
+    + exists s. split; apply NatLe_lift; lia.
+Defined.
 
-(* 基例辅助件 Q：625·m^6 ≤ 4^(3m+1)（m ≥ 16；2-幂改写） *)
+(* Base helper Q: 625 * m^6 <= 4^(3m+1) for m >= 16 (two-power rewrite). *)
 Lemma u5c_le_34_98 : 34 <= 98.
 Proof. lia. Qed.
 
@@ -1390,7 +1527,7 @@ Proof.
   { rewrite H16 at 1. replace 24 with (4 * 6) by reflexivity.
     symmetry. apply Nat.pow_mul_r. }
   rewrite H6. replace (3 * 16 + 1) with 49 by reflexivity.
-  assert (Hr : 4 ^ 49 = 2 ^ 98) by (rewrite hl_pow4; reflexivity).
+  assert (Hr : 4 ^ 49 = 2 ^ 98) by (rewrite u5c_pow4_eq; reflexivity).
   rewrite Hr.
   apply Nat.le_trans with (2 ^ 10 * 2 ^ 24).
   - apply Nat.mul_le_mono_r. exact H625.
@@ -1425,7 +1562,7 @@ Proof.
     + apply u5c_base_q_scale. exact IH.
 Qed.
 
-(* 基例辅助件 M：5·(4m²+6)^3 ≤ 4^(3m+1)（m ≥ 16） *)
+(* Base helper M: 5 * (4m^2+6)^3 <= 4^(3m+1) for m >= 16. *)
 Lemma u5c_base_mid_ne0 : forall m : nat, 4 * (m * m) + 6 <> 0.
 Proof. intro m. lia. Qed.
 
@@ -1458,8 +1595,9 @@ Proof.
     exact Hq.
 Qed.
 
-(* 基例步进：P(m) → P(m+3)（指数恰增 4m+6；
-   松弛因子 5 由基例辅助件 M 吸收：5(4m²+6)³ ≤ 4^(3m+1)） *)
+(* Base step: P(m) to P(m+3) (the exponent grows by exactly 4m+6; the
+   slack factor 5 is absorbed by base helper M:
+   5 * (4m^2+6)^3 <= 4^(3m+1)). *)
 Lemma u5c_m5_shift : forall m : nat, 3 + (m + 2) = m + 5.
 Proof. intro m. lia. Qed.
 
@@ -1658,7 +1796,8 @@ Proof.
       apply Nat.le_refl.
 Qed.
 
-(* 基例小段（m ∈ [16,18]；2-幂改写，零大数计算） *)
+(* The small base segment (m in [16, 18]; two-power rewrite, no large
+   numeric computation). *)
 Lemma u5c_base_small_exp : forall m : nat, 16 <= m -> m <= 18 ->
   11 * (m + 3) < 2 * (2 * (m * m) / 3).
 Proof.
@@ -1699,7 +1838,7 @@ Proof.
       assert (Hidx : 11 + 11 * (m + 2) = 11 * (m + 3)) by lia.
       rewrite Hidx. apply Nat.le_refl. }
   assert (H4 : 4 ^ (2 * (m * m) / 3) = 2 ^ (2 * (2 * (m * m) / 3)))
-    by (rewrite hl_pow4; reflexivity).
+    by (rewrite u5c_pow4_eq; reflexivity).
   rewrite H4.
   apply Nat.le_lt_trans with (2 ^ (11 * (m + 3))).
   - exact HpowL.
@@ -1708,8 +1847,9 @@ Proof.
     + exact Hexp.
 Qed.
 
-(* 基例主件 u5c_base：∀m ≥ 16，(4m²+7)·(4m²+6)^(m+2) < 4^(⌊2m²/3⌋)
-   （强归纳：m ≤ 18 走基例；m ≥ 19 走 stride-3 步进） *)
+(* The base main lemma u5c_base: for m >= 16,
+   (4m^2+7) * (4m^2+6)^(m+2) < 4^(floor(2m^2/3)) (strong induction:
+   m <= 18 by the small segment, m >= 19 by the stride-3 step). *)
 Lemma u5c_base_pre : forall m : nat, 18 < m ->
   16 <= m - 3 /\ m - 3 < m.
 Proof. intros m H. split; lia. Qed.
@@ -1733,7 +1873,8 @@ Proof.
     apply (u5c_base_step (m - 3)); assumption.
 Qed.
 
-(* 块引理：s² ≤ 2n < (S s)² ⟹ 2m² ≤ n < 2(m+1)²（m := s/2） *)
+(* Block lemma: s^2 <= 2n < (S s)^2 implies 2m^2 <= n < 2(m+1)^2 with
+   m := s/2. *)
 Lemma u5c_block_lo : forall s m r n : nat,
   s = 2 * m + r -> r < 2 -> s * s <= 2 * n -> 2 * m * m <= n.
 Proof. intros s m r n H1 H2 H3. lia. Qed.
@@ -1765,7 +1906,7 @@ Proof.
   - exact (u5c_block_hi s (s / 2) (s mod 2) n Hdm Hmod Hhi).
 Qed.
 
-(* 块足 m ≥ 16（n ≥ 512） *)
+(* Block feet m >= 16 (for n >= 512). *)
 Lemma u5c_spine_m16_aux : forall m n : nat,
   512 <= n -> n < 2 * (S m) * (S m) -> 16 <= m.
 Proof.
@@ -1792,8 +1933,9 @@ Proof.
   exact (u5c_block_hi s (s / 2) (s mod 2) n Hdm Hmod Hhi).
 Qed.
 
-(* 块唯一性：k 与 k+4 分属 m1、m2 块 ⟹ m1 = m2
-   （块宽 4m+4 ≥ 68 > 4，k ≥ 2m₂² 时跨界不可能） *)
+(* Block uniqueness: k and k+4 in the blocks of m1 and m2 imply m1 = m2
+   (the block width 4m+4 >= 68 exceeds 4, so crossing is impossible once
+   k >= 2 m2^2). *)
 Lemma u5c_block_uniq : forall m1 m2 k : nat,
   2 * m1 * m1 <= k -> k < 2 * (S m1) * (S m1) ->
   2 * m2 * m2 <= k -> k + 4 < 2 * (S m2) * (S m2) ->
@@ -1889,9 +2031,11 @@ Proof.
   apply (proj1 (Nat.mul_lt_mono_pos_r _ _ _ HX)). exact H.
 Qed.
 
-(* 主链 u5c_spine：n ≥ 512 ⟹ (2n+1)·(2n)^(⌊√(2n)/2⌋+2) < 4^(⌊n/3⌋)
-   （显式平方根见证 s；强归纳 n：块首四点走 u5c_base，
-     n ≥ 2m²+4 时 n−4 同块，stride-4 走 u5c_step4） *)
+(* The main chain u5c_spine: n >= 512 implies
+   (2n+1) * (2n)^(floor(sqrt(2n)/2)+2) < 4^(floor(n/3)) (explicit
+   square-root witness s; strong induction on n: the first four points of
+   a block go through u5c_base, and once n >= 2m^2+4 the point n-4 stays
+   in the same block, giving the stride-4 step by u5c_step4). *)
 Lemma u5c_spine : forall n s : nat, 512 <= n -> s * s <= 2 * n ->
   2 * n < (S s) * (S s) ->
   (2 * n + 1) * (2 * n) ^ (s / 2 + 2) < 4 ^ (n / 3).
@@ -1915,7 +2059,10 @@ Proof.
         -- intro Hc; discriminate Hc.
         -- apply u5c_div_mono2. exact Hblo.
   - assert (Hn4 : 512 <= n - 4) by (apply (u5c_spine_Hn4 (s / 2) n Hm16 Hstep)).
-    destruct (u5c_sqrt_ex (2 * (n - 4))) as [s' [Hlo' Hhi']].
+    destruct (u5c_sqrt_ex (2 * (n - 4))) as [s' [Hlo'i Hhi'i]].
+    pose proof (NatLe_drop _ _ Hlo'i) as Hlo'.
+    pose proof (NatLe_drop _ _ Hhi'i) as Hhi'd.
+    assert (Hhi' : 2 * (n - 4) < (S s') * (S s')) by lia.
     specialize (IH (n - 4) (u5c_sub4_lt n (Nat.le_trans 4 512 n u5c_le_4_512 Hn))
                    s' Hn4 Hlo' Hhi').
     destruct (u5c_block (n - 4) s' Hlo' Hhi') as [Hblo' Hbhi'].
@@ -1953,24 +2100,15 @@ Proof.
       { exact (Hd3 Hn). } }
 Qed.
 (* ============================================================ *)
-(* §8 装配：C(2n,n) 的窗吸收与 primorial 归宿 →                  *)
-(*    u5c_bertrand_full（表域 [2,512] 拼接 + ≥512 解析）          *)
+(* Segment 8: the assembly -- window absorption of C(2n, n) and    *)
+(*    the primorial destination, yielding u5c_bertrand_full        *)
+(*    (table domain [2, 512] joined with the analytic n >= 512).    *)
 (* ============================================================ *)
 
-(* ---- 基础助手（幂-free，可安全 lia） ---- *)
+(* ---- Basic helpers (power-free, safe for lia) ---- *)
 
 Lemma u5c_le_1_512 : 1 <= 512.
 Proof. apply (proj1 (Nat.succ_le_mono 0 511)). apply Nat.le_0_l. Qed.
-
-Lemma u5c_prime_ne0 : forall p : nat, pr_prime p -> p <> 0.
-Proof.
-  intros p Hp. unfold pr_prime in Hp. destruct Hp as [H _]. lia.
-Qed.
-
-Lemma u5c_prime_ge2 : forall p : nat, pr_prime p -> 2 <= p.
-Proof.
-  intros p Hp. unfold pr_prime in Hp. destruct Hp as [H _]. exact H.
-Qed.
 
 Lemma u5c_div_lt : forall d a : nat, d <> 0 -> a / d = 0 -> a < d.
 Proof.
@@ -2004,7 +2142,8 @@ Proof.
       apply (Nat.le_trans 512 512 n); [apply Nat.le_refl | exact H].
 Qed.
 
-(* 指数封顶：r^v ∣ r^e·Y 且 r ∤ Y ⟹ v ≤ e *)
+(* Exponent cap: r^v divides r^e * Y and r does not divide Y imply
+   v <= e. *)
 Lemma u5c_pow_dvd_le : forall r v e Y : nat, pr_prime r ->
   pec_dvd (r ^ v) (r ^ e * Y) -> pec_dvd r Y -> False -> v <= e.
 Proof.
@@ -2027,7 +2166,8 @@ Proof.
   - exact HnY.
 Qed.
 
-(* master 证书指数封顶：r^v ∣ C、C·R1·R1 = r^e·R2、2n/r^(S s) = 0 ⟹ v ≤ e *)
+(* Master-certificate exponent cap: r^v divides C,
+   C * R1 * R1 = r^e * R2 and 2n/r^(S s) = 0 imply v <= e. *)
 Lemma u5c_master_bound : forall p n s e v : nat, pr_prime p ->
   pec_dvd (p ^ v) (pec_mid n) ->
   pec_mid n * u5c_R p n (S s) * u5c_R p n (S s)
@@ -2075,8 +2215,10 @@ Proof.
     ring.
 Qed.
 
-(* ---- 吸收归纳：逐素幂可归宿 ⟹ 整体整除
-   （最小素因子强归纳；w0 为 p-余子，r ≠ p 走无公共素因子消去） ---- *)
+(* ---- Absorption induction: per-prime-power absorption implies the
+   whole divisibility ----
+   (strong induction via the least prime factor; w0 is the p-residue, and
+   r <> p goes through common-factor-free cancellation). ---- *)
 Lemma u5c_cprime_gen : forall C : nat,
   forall X : nat, 1 <= C ->
   (forall r v : nat, pr_prime r -> pec_dvd (r ^ v) C -> pec_dvd (r ^ v) X) ->
@@ -2090,22 +2232,23 @@ Proof.
   destruct m as [|m'].
   - exfalso. inversion H1.
   - destruct m' as [|m''].
-    + exists X. symmetry. apply Nat.mul_1_l.
+    + apply (pec_dvd_intro _ _ X). symmetry. apply Nat.mul_1_l.
     + assert (H2 : 2 <= S (S m'')).
       { apply (proj1 (Nat.succ_le_mono 1 (S m''))).
         apply (proj1 (Nat.succ_le_mono 0 m'')). apply Nat.le_0_l. }
       destruct (pr_min_factor_exists (S (S m'')) H2) as [p [Hpa Hpp]].
-      destruct Hpa as [a1 Ha1].
-      rewrite (Nat.mul_comm a1 p) in Ha1.
+      assert (Hpd : pec_dvd p (S (S m''))) by (apply u5c_divide_dvd; exact Hpa).
+      destruct Hpd as [a1 Ha1].
       assert (Hpne0 : p <> 0) by (apply u5c_prime_ne0; exact Hpp).
       assert (Hpm : pec_dvd p (S (S m'')))
         by (apply (pec_dvd_of_eq p _ a1); exact Ha1).
       assert (Hpx : pec_dvd p X).
       { destruct Hpm as [z Hz].
         assert (Hp1 : pec_dvd (p ^ 1) (S (S m''))).
-        { exists z. rewrite Nat.pow_1_r. exact Hz. }
+        { apply (pec_dvd_intro _ _ z). rewrite Nat.pow_1_r. exact Hz. }
         destruct (Hpow p 1 Hpp Hp1) as [w Hw].
-        exists w. rewrite Hw. rewrite Nat.pow_1_r. reflexivity. }
+        apply (pec_dvd_intro _ _ w). rewrite Hw. rewrite Nat.pow_1_r.
+        reflexivity. }
       destruct Hpx as [w0 Hw0].
       assert (Ha11 : 1 <= a1).
       { destruct a1 as [|a1'].
@@ -2127,26 +2270,27 @@ Proof.
                 pec_dvd (r ^ v) w0).
       { intros r v Hr Hdv.
         assert (Hr2 := Hr2of r Hr).
-        destruct (Nat.eq_dec r p) as [Hrp | Hrnp].
-        + subst r.
+        destruct (Nat.eqb r p) eqn:Erp.
+        + apply Nat.eqb_eq in Erp. subst r.
           destruct Hdv as [u Hu].
           assert (HdC : pec_dvd (p ^ S v) (S (S m''))).
           { replace (p ^ S v) with (p * p ^ v)
               by (rewrite Nat.pow_succ_r'; reflexivity).
-            exists u. rewrite Ha1, Hu. ring. }
+            apply (pec_dvd_intro _ _ u). rewrite Ha1, Hu. ring. }
           assert (HdX : pec_dvd (p ^ S v) X) by (apply (Hpow p (S v) Hpp HdC)).
           destruct HdX as [w Hw].
-          exists w.
+          apply (pec_dvd_intro _ _ w).
           apply (proj1 (Nat.mul_cancel_l w0 (p ^ v * w) p Hpne0)).
           rewrite <- Hw0. rewrite Hw. rewrite Nat.pow_succ_r'. ring.
-        + assert (HdvC : pec_dvd (r ^ v) (S (S m''))).
+        + apply Nat.eqb_neq in Erp.
+          assert (HdvC : pec_dvd (r ^ v) (S (S m''))).
           { destruct Hdv as [u Hu].
             apply (pec_dvd_of_eq (r ^ v) _ (p * u)).
             rewrite Ha1, Hu. ring. }
           assert (HdX : pec_dvd (r ^ v) X) by (apply (Hpow r v Hr HdvC)).
           destruct HdX as [w1 Hw1].
           assert (Hdp0 : pec_dvd (r ^ v) (p * w0)).
-          { exists w1. rewrite <- Hw0. exact Hw1. }
+          { apply (pec_dvd_intro _ _ w1). rewrite <- Hw0. exact Hw1. }
           apply (u5c_coprime_cancel p (r ^ v) w0).
           * apply u5c_pow_ge1.
             apply (proj1 (Nat.neq_0_lt_0 _)). apply u5c_prime_ne0. exact Hr.
@@ -2158,15 +2302,16 @@ Proof.
               - exact Hr.
               - exact Hdpr.
               - exact Hdrr. }
-            apply Hrnp. rewrite Hdr in Hdp.
+            apply Erp. rewrite Hdr in Hdp.
             apply (pec_prime_dvd_prime r p Hr Hpp Hdp). }
       destruct (IH a1 Ha1lt w0 Ha11 Hpow1) as [z Hz].
-      exists z. rewrite Ha1, Hw0, Hz.
+      apply (pec_dvd_intro _ _ z). rewrite Ha1, Hw0, Hz.
       rewrite <- (Nat.mul_assoc p a1 z). reflexivity.
-Qed.
+Defined.
 
-(* ---- 下界：4^n ≤ C(2n,n)·(2n+1)
-   （fact 恒等式：4^n·(n!)² ≤ (2n)!·(2n+1) 归纳） ---- *)
+(* ---- The lower bound: 4^n <= C(2n, n) * (2n+1) ----
+   (the factorial identity 4^n * (n!)^2 <= (2n)! * (2n+1), by
+   induction). *)
 Lemma u5c_binom_step_lin : forall n : nat,
   4 * (S n * S n) <= (2 * n + 2) * (2 * n + 3).
 Proof. intro n. lia. Qed.
@@ -2219,16 +2364,18 @@ Proof.
   exact Hbin.
 Qed.
 
-(* ---- 中段主语句薄包与指数函数（p 无关事实外提） ---- *)
+(* ---- The mid-term master thin wrapper and the exponent function
+   (p-independent facts lifted) ---- *)
 
-(* 中段主语句薄包：2≤p 前提由 prime 自取 *)
+(* The mid-term master thin wrapper: the 2 <= p premise is recovered
+   from primality. *)
 Lemma u5c_mid_master' : forall p n K : nat, pr_prime p -> 1 <= n ->
   n / p ^ K = 0 ->
-  { e : nat & (pec_mid n * u5c_R p n K * u5c_R p n K
-               = p ^ e * u5c_R p (2 * n) K)
-              /\ pec_dvd (p ^ e) (pec_mid n)
-              /\ p ^ e <= 2 * n
-              /\ e = u5c_leg p (2 * n) K - 2 * u5c_leg p n K }.
+  { e : nat & hl_id (pec_mid n * u5c_R p n K * u5c_R p n K)
+                    (p ^ e * u5c_R p (2 * n) K) *
+         (pec_dvd (p ^ e) (pec_mid n) *
+         (NatLe (p ^ e) (2 * n) *
+          hl_id e (u5c_leg p (2 * n) K - 2 * u5c_leg p n K))) }.
 Proof.
   intros p n K Hpp Hn1 Hz.
   apply (u5c_mid_master p n K).
@@ -2238,7 +2385,8 @@ Proof.
   - exact Hz.
 Defined.
 
-(* 素底商零：p 素、4≤t、2n < t² ⟹ n / p^t = 0 *)
+(* Vanishing quotient over a prime base: p prime, 4 <= t, 2n < t^2
+   imply n / p^t = 0. *)
 Lemma u5c_div0_prime : forall n t p : nat, pr_prime p -> 4 <= t ->
   2 * n < t * t -> n / p ^ t = 0.
 Proof.
@@ -2255,60 +2403,58 @@ Proof.
   - apply (Nat.le_trans (t * t) (2 ^ t) (p ^ t)); [exact H1 | exact H2].
 Qed.
 
-(* 总指数函数：全素 p 给 master 指数，非素给 0 *)
+(* The total exponent function: a prime p carries the master exponent of
+   u5c_mid_master', a non-prime carries 0; the split is keyed on the
+   decidable boolean pr_prime_bool, and the sigT payload is purely
+   Set-carried (hl_id equations, pec_dvd, NatLe). *)
 Definition u5c_expf_sig (p n s : nat) (Hs : 2 * n < (S s) * (S s)) (H4 : 4 <= S s)
   (Hn1 : 1 <= n) :
-  { e : nat & (pr_prime p ->
-               (pec_mid n * u5c_R p n (S s) * u5c_R p n (S s)
-                = p ^ e * u5c_R p (2 * n) (S s)
-                /\ pec_dvd (p ^ e) (pec_mid n)
-                /\ p ^ e <= 2 * n
-                /\ e = u5c_leg p (2 * n) (S s) - 2 * u5c_leg p n (S s)))
-              \/ (e = 0 /\ pr_prime_bool p = false) } :=
-  match pr_prime_bool p as b
-        return (pr_prime_bool p = b ->
-                { e : nat & (pr_prime p ->
-                             (pec_mid n * u5c_R p n (S s) * u5c_R p n (S s)
-                              = p ^ e * u5c_R p (2 * n) (S s)
-                              /\ pec_dvd (p ^ e) (pec_mid n)
-                              /\ p ^ e <= 2 * n
-                              /\ e = u5c_leg p (2 * n) (S s) - 2 * u5c_leg p n (S s)))
-                            \/ (e = 0 /\ pr_prime_bool p = false) })
-  with
-  | true => fun Eb =>
-      match u5c_mid_master' p n (S s) (pr_prime_bool_true p Eb) Hn1
-              (u5c_div0_prime n (S s) p (pr_prime_bool_true p Eb) H4 Hs) with
-      | existT _ e P => existT _ e (or_introl (fun _ => P))
-      end
-  | false => fun Eb => existT _ 0 (or_intror (conj eq_refl Eb))
-  end eq_refl.
+  { e : nat & Or (pr_prime p ->
+                  (hl_id (pec_mid n * u5c_R p n (S s) * u5c_R p n (S s))
+                         (p ^ e * u5c_R p (2 * n) (S s)) *
+                  (pec_dvd (p ^ e) (pec_mid n) * NatLe (p ^ e) (2 * n))))
+                 (hl_id e 0 * Id (pr_prime_bool p) false) }.
+Proof.
+  destruct (pr_prime_bool p) eqn:Eb.
+  - pose proof (pr_prime_bool_true p Eb) as Hpp.
+    destruct (u5c_mid_master' p n (S s) Hpp Hn1
+                (u5c_div0_prime n (S s) p Hpp H4 Hs))
+      as [e [Hcore [Hdvd [Hle _]]]].
+    exists e. left. intro Hget.
+    split; [exact Hcore | split; [exact Hdvd | exact Hle]].
+  - exists 0. right. split; [apply hl_idrefl | apply id_refl].
+Defined.
 
 Definition u5c_expf (p n s : nat) (Hs : 2 * n < (S s) * (S s)) (H4 : 4 <= S s)
   (Hn1 : 1 <= n) : nat :=
   projT1 (u5c_expf_sig p n s Hs H4 Hn1).
 
-(* expf 谱：p 素时 expf 即 master 全指数，并携四合取肢 *)
+(* The expf spectrum: for a prime p, expf is the master exponent and
+   carries the core equation, the divisibility and the 2n bound (all on
+   Set faces; e is read back from the witness by hl_idrefl). *)
 Lemma u5c_expf_spec : forall (p n s : nat)
     (Hs : 2 * n < (S s) * (S s)) (H4 : 4 <= S s) (Hn1 : 1 <= n),
   pr_prime p ->
-  { e : nat & u5c_expf p n s Hs H4 Hn1 = e
-              /\ pec_mid n * u5c_R p n (S s) * u5c_R p n (S s)
-                 = p ^ e * u5c_R p (2 * n) (S s)
-              /\ pec_dvd (p ^ e) (pec_mid n)
-              /\ p ^ e <= 2 * n
-              /\ e = u5c_leg p (2 * n) (S s) - 2 * u5c_leg p n (S s) }.
+  { e : nat & hl_id (u5c_expf p n s Hs H4 Hn1) e
+              * (pec_dvd (p ^ e) (pec_mid n)
+              * (hl_id (pec_mid n * u5c_R p n (S s) * u5c_R p n (S s))
+                       (p ^ e * u5c_R p (2 * n) (S s)) *
+                NatLe (p ^ e) (2 * n))) }.
 Proof.
   intros p n s Hs H4 Hn1 Hpr.
   unfold u5c_expf.
   destruct (u5c_expf_sig p n s Hs H4 Hn1) as [e Hor].
-  exists e. split.
-  - reflexivity.
-  - destruct Hor as [H | [E0 Hfb]].
-    + exact (H Hpr).
-    + exfalso. rewrite (pr_prime_bool_false p Hpr) in Hfb. discriminate Hfb.
+  destruct Hor as [Hprime | Hnotp].
+  - exists e. split; [apply hl_idrefl |].
+    specialize (Hprime Hpr). destruct Hprime as [Hcore [Hdvd Hle]].
+    split; [exact Hdvd | split; [exact Hcore | exact Hle]].
+  - exfalso. destruct Hnotp as [_ Hid].
+    pose proof (id_eq_SI bool _ _ Hid) as Hb.
+    pose proof (u5c_pbb_eq p Hpr) as Ht.
+    rewrite Hb in Ht. discriminate Ht.
 Defined.
 
-(* 窗表 NoDup（成员严格降） *)
+(* The window table has no duplicates (members strictly decrease). *)
 Lemma u5c_win_nodup : forall a k : nat, NoDup (pec_win a k).
 Proof.
   intros a k. induction k as [|k IH].
@@ -2319,7 +2465,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 单射 map 保 NoDup *)
+(* An injective map preserves NoDup. *)
 Lemma u5c_map_nodup : forall (f : nat -> nat) (l : list nat),
   (forall x y : nat, f x = f y -> x = y) -> NoDup l -> NoDup (map f l).
 Proof.
@@ -2333,7 +2479,8 @@ Proof.
     + apply IH. exact Hnd'.
 Qed.
 
-(* 纯原子窗址换算：奇素 p∈(2,s+1] 落址 k1−1 ∈ seq 0 (S k2) *)
+(* Pure-arithmetic window-address conversion: an odd prime p in
+   (2, s+1] lands at index k1 - 1 in seq 0 (S k2). *)
 Lemma u5c_win_len_aux : forall p s k1 r1 k2 r2 : nat,
   p = 2 * k1 + r1 -> r1 < 2 -> s = 2 * k2 + r2 -> r2 < 2 ->
   r1 <> 0 -> 3 <= p -> p <= 1 + s ->
@@ -2343,7 +2490,8 @@ Proof.
   split; [lia | split; lia].
 Qed.
 
-(* 窗表长度 ≤ s/2 + 2：参照表 2::map(2k+3)(seq 0 (S (s/2))) *)
+(* Window length <= s/2 + 2, against the reference table
+   2 :: map(2k+3)(seq 0 (S (s/2))). *)
 Lemma u5c_win_len : forall s : nat, length (pec_win 1 s) <= s / 2 + 2.
 Proof.
   intro s.
@@ -2360,15 +2508,18 @@ Proof.
     - left. symmetry. exact E.
     - right. apply in_map_iff.
       assert (Hpr2 : pr_prime 2).
-      { unfold pr_prime. split; [lia |]. intros d Hd2 Hlt _. lia. }
+      { split; [apply NatLe_refl |].
+        intros d Hd2 Hlt. exfalso.
+        pose proof (NatLe_drop _ _ Hd2). pose proof (NatLe_drop _ _ Hlt).
+        lia. }
       assert (Hmod : p mod 2 <> 0).
       { intros H0.
         assert (Hdvd0 : Nat.divide 2 p) by (apply (pr_mod0_dvd 2 p ltac:(lia)); exact H0).
-        assert (Hdvd : pec_dvd 2 p).
-        { unfold pec_dvd, Nat.divide in Hdvd0. destruct Hdvd0 as [z Hz].
-          exists z. rewrite Hz. ring. }
+        assert (Hdvd : pec_dvd 2 p)
+          by (apply u5c_divide_dvd; exact Hdvd0).
         assert (Heq : 2 = p)
-          by (apply (pec_prime_dvd_prime 2 p Hpr2 Hpp Hdvd)).
+          by (apply (pec_prime_dvd_prime 2 p Hpr2
+                       (pr_prime_bool_true p Hpp) Hdvd)).
         lia. }
       pose proof (Nat.div_mod_eq p 2) as Hdm.
       pose proof (Nat.mod_upper_bound p 2 ltac:(lia)) as Hub.
@@ -2377,7 +2528,8 @@ Proof.
       assert (Hp3 : 3 <= p).
       { destruct (le_lt_dec 3 p) as [H | H]; [exact H |].
         exfalso.
-        assert (Hge : 2 <= p) by (apply u5c_prime_ge2; exact Hpp).
+        assert (Hge : 2 <= p)
+          by (apply u5c_prime_ge2; apply pr_prime_bool_true; exact Hpp).
         lia. }
       destruct (u5c_win_len_aux p s (p / 2) (p mod 2) (s / 2) (s mod 2)
                   Hdm Hub Hdm2 Hub2 Hmod Hp3 Hple) as [E1 [E2 E3]].
@@ -2390,19 +2542,28 @@ Proof.
   cbn [length] in HL. rewrite HML in HL. lia.
 Qed.
 
-(* 折叠积-成员分解：x 入表 ⟹ 折叠（带幂映射）＝ f x·W *)
+(* Folded-product member decomposition: x in the list yields a Set-carried
+   witness W with the fold (under the power map) equal to f x * W. *)
 Lemma u5c_fold_in_mul : forall (f : nat -> nat) (l : list nat) (x : nat),
-  In x l -> exists W : nat, fold_right Nat.mul 1 (map f l) = f x * W.
+  In x l -> { W : nat & hl_id (fold_right Nat.mul 1 (map f l)) (f x * W) }.
 Proof.
   intros f l. induction l as [|a l IH]; intros x Hin.
   - destruct Hin.
-  - cbn [map fold_right]. destruct Hin as [E | Hin].
-    + subst a. exists (fold_right Nat.mul 1 (map f l)). reflexivity.
-    + destruct (IH x Hin) as [W HW]. exists (f a * W).
-      rewrite HW. ring.
-Qed.
+  - cbn [map fold_right]. destruct (Nat.eqb x a) eqn:Exa.
+    + apply Nat.eqb_eq in Exa. subst a.
+      exists (fold_right Nat.mul 1 (map f l)). apply hl_idrefl.
+    + apply Nat.eqb_neq in Exa.
+      assert (Hin' : In x l).
+      { destruct Hin as [E | Hin].
+        - exfalso. apply Exa. symmetry. exact E.
+        - exact Hin. }
+      destruct (IH x Hin') as [W HW].
+      exists (f a * W). apply (u5c_hlid_of_eq _ _).
+      rewrite (hl_id_eq nat _ _ HW). ring.
+Defined.
 
-(* 折叠积上界：逐项 ≤ B ⟹ 折叠 ≤ B^length *)
+(* Folded-product bound: every term at most B implies the fold is at
+   most B^length. *)
 Lemma u5c_fold_pow_le : forall (f : nat -> nat) (l : list nat) (B : nat),
   (forall x : nat, In x l -> f x <= B) ->
   fold_right Nat.mul 1 (map f l) <= B ^ length l.
@@ -2416,7 +2577,8 @@ Proof.
     + apply IH. intros x Hx. apply Hle. right. exact Hx.
 Qed.
 
-(* 一般指数折叠整除（零指数容许；u5c_combine_pow 逐位合并） *)
+(* General-exponent folded divisibility (zero exponents allowed; merged
+   slot by slot by u5c_combine_pow). *)
 Lemma u5c_fold_dvd0 : forall (l : list nat) (e : nat -> nat) (C : nat),
   NoDup l ->
   (forall x : nat, In x l -> pr_prime x) ->
@@ -2424,14 +2586,15 @@ Lemma u5c_fold_dvd0 : forall (l : list nat) (e : nat -> nat) (C : nat),
   pec_dvd (fold_right Nat.mul 1 (map (fun x : nat => x ^ e x) l)) C.
 Proof.
   intros l. induction l as [|q l IH]; intros e C Hnd Hpr Hpow.
-  - exists C. cbn [map fold_right]. rewrite Nat.mul_1_l. reflexivity.
+  - apply (pec_dvd_intro _ _ C). cbn [map fold_right].
+    rewrite Nat.mul_1_l. reflexivity.
   - apply NoDup_cons_iff in Hnd. destruct Hnd as [Hnin Hnd'].
     assert (Hq : pr_prime q) by (apply Hpr; left; reflexivity).
     assert (Hq2 : 2 <= q) by (apply u5c_prime_ge2; exact Hq).
     assert (Hq1 : 1 <= q).
     { apply (Nat.le_trans 1 2 q); [apply Nat.le_succ_diag_r | exact Hq2]. }
     assert (HP : 1 <= fold_right Nat.mul 1 (map (fun x : nat => x ^ e x) l)).
-    { apply pec_prod_ge1. intros y Hy.
+    { apply u5c_prod_ge1. intros y Hy.
       apply in_map_iff in Hy. destruct Hy as [x [Hfx Hinx]].
       rewrite <- Hfx. apply u5c_pow_ge1.
       apply (proj1 (Nat.neq_0_lt_0 _)). apply u5c_prime_ne0.
@@ -2456,10 +2619,11 @@ Proof.
                  | intros x Hx; apply Hpow; right; exact Hx]).
     destruct (u5c_combine_pow q (e q) (fold_right Nat.mul 1 (map (fun x : nat => x ^ e x) l)) C
                 Hq2 Hq HP Hpowq Hpowrest HnP) as [u Hu].
-    exists u. cbn [map fold_right]. exact Hu.
-Qed.
+    apply (pec_dvd_intro _ _ u). cbn [map fold_right]. exact Hu.
+Defined.
 
-(* ---- 吸收主机：窗内全指数归 A，窗外素因子归 prim(⌊2n/3⌋) ---- *)
+(* ---- The absorption engine: the full in-window exponents land in A,
+   and the out-of-window prime factors land in prim(floor(2n/3)) ---- *)
 
 Lemma u5c_absorb_dvd : forall (n s : nat)
     (Hs : 2 * n < (S s) * (S s)) (H4 : 4 <= S s) (Hn1 : 1 <= n)
@@ -2477,7 +2641,9 @@ Proof.
     + assert (Hmem : In r (pec_win 1 s)).
       { pose proof (u5c_win_in_ex (S s) r Hr2 Hws Hr) as Hm0.
         replace (S s - 1) with s in Hm0 by lia. exact Hm0. }
-      destruct (u5c_expf_spec r n s Hs H4 Hn1 Hr) as [e [Hef [Heq [Hdvd [Hle Hdef]]]]].
+      destruct (u5c_expf_spec r n s Hs H4 Hn1 Hr) as [e [Hef [Hdvd [Heq Hle]]]].
+      pose proof (hl_id_eq nat _ _ Hef) as Hef'.
+      pose proof (hl_id_eq nat _ _ Heq) as Heq'.
       apply (u5c_dvd_trans (r ^ v) (r ^ e)
               (fold_right Nat.mul 1 (map (fun p : nat => p ^ u5c_expf p n s Hs H4 Hn1) (pec_win 1 s))
                * pec_prim ((2 * n) / 3))).
@@ -2491,7 +2657,7 @@ Proof.
               * apply Nat.pow_le_mono_l.
                 -- exact Hr2. }
         assert (Hve : v <= e)
-          by (apply (u5c_master_bound r n s e v Hr Hdv Heq H02n)).
+          by (apply (u5c_master_bound r n s e v Hr Hdv Heq' H02n)).
         apply (pec_dvd_of_eq (r ^ v) (r ^ e) (r ^ (e - v))).
         rewrite <- (Nat.pow_add_r r v (e - v)).
         replace (v + (e - v)) with e by lia.
@@ -2502,9 +2668,9 @@ Proof.
                * pec_prim ((2 * n) / 3))).
         -- destruct (u5c_fold_in_mul (fun p : nat => p ^ u5c_expf p n s Hs H4 Hn1)
                        (pec_win 1 s) r Hmem) as [Wp HWp].
-           rewrite <- Hef.
+           rewrite <- Hef'.
            apply (pec_dvd_of_eq (r ^ u5c_expf r n s Hs H4 Hn1) _ Wp).
-           exact HWp.
+           exact (hl_id_eq nat _ _ HWp).
         -- apply (pec_dvd_of_eq _ _ (pec_prim ((2 * n) / 3))). reflexivity.
     + assert (Hsq2 : 2 * n < r * r) by (apply (u5c_gt_sqrt n s r Hs (Nat.lt_trans s (S s) r (Nat.lt_succ_diag_r s) Hgt))).
       destruct (le_lt_dec r ((2 * n) / 3)) as [Hlo3 | Hhi3].
@@ -2512,7 +2678,8 @@ Proof.
         -- set (B := fold_right Nat.mul 1
                      (map (fun p : nat => p ^ u5c_expf p n s Hs H4 Hn1) (pec_win 1 s))
                      * pec_prim ((2 * n) / 3)).
-           exists B. rewrite Nat.pow_0_r. symmetry. apply Nat.mul_1_l.
+           apply (pec_dvd_intro _ _ B).
+           rewrite Nat.pow_0_r. symmetry. apply Nat.mul_1_l.
         -- destruct v' as [|v''].
            ++ assert (HdC : pec_dvd r (pec_mid n)).
               { destruct Hdv as [z0 Hz0].
@@ -2527,8 +2694,8 @@ Proof.
               { apply (u5c_dvd_trans (r * r) (r ^ S (S v'')) (pec_mid n)).
                 { replace (r ^ S (S v'')) with (r * r * r ^ v'')
                     by (rewrite !Nat.pow_succ_r'; ring).
-                  exists (r ^ v''). ring. }
-                { exists z0. exact Hz0. } }
+                  apply (pec_dvd_intro _ _ (r ^ v'')). ring. }
+                { apply (pec_dvd_intro _ _ z0). exact Hz0. } }
               apply (u5c_mid_not_sq r n Hr2 Hr).
               { apply (Nat.le_trans r ((2 * n) / 3) (2 * n));
                   [exact Hlo3 | apply u5c_div3_le]. }
@@ -2539,7 +2706,8 @@ Proof.
            ++ set (B := fold_right Nat.mul 1
                         (map (fun p : nat => p ^ u5c_expf p n s Hs H4 Hn1) (pec_win 1 s))
                         * pec_prim ((2 * n) / 3)).
-              exists B. rewrite Nat.pow_0_r. symmetry. apply Nat.mul_1_l.
+              apply (pec_dvd_intro _ _ B).
+           rewrite Nat.pow_0_r. symmetry. apply Nat.mul_1_l.
            ++ exfalso. apply (u5c_mid_no_dvd r n Hr2 Hr Hlen).
               { apply (u5c_gt_div3 n r Hhi3). }
               { exact Hsq2. }
@@ -2551,7 +2719,8 @@ Proof.
            ++ set (B := fold_right Nat.mul 1
                         (map (fun p : nat => p ^ u5c_expf p n s Hs H4 Hn1) (pec_win 1 s))
                         * pec_prim ((2 * n) / 3)).
-              exists B. rewrite Nat.pow_0_r. symmetry. apply Nat.mul_1_l.
+              apply (pec_dvd_intro _ _ B).
+           rewrite Nat.pow_0_r. symmetry. apply Nat.mul_1_l.
            ++ exfalso.
             assert (HdC : pec_dvd r (pec_mid n)).
             { apply (u5c_dvd_trans r (r ^ S v') (pec_mid n)).
@@ -2569,13 +2738,17 @@ Proof.
             apply (Hneg r Hr Hgtn Hr2n).
 Qed.
 
-(* ---- 反证主机与终局定理 ---- *)
+(* ---- The contradiction engine and the final theorem ---- *)
 
 Lemma u5c_no_prime_contra : forall n : nat, 512 <= n ->
   (forall q : nat, pr_prime q -> n < q -> q <= 2 * n -> False) -> False.
 Proof.
   intros n Hn Hneg.
-  destruct (u5c_sqrt_ex (2 * n)) as [s [Hs1 Hs2]].
+  destruct (u5c_sqrt_ex (2 * n)) as [s [Hs1i Hs2i]].
+  pose proof (NatLe_drop _ _ Hs1i) as Hs1d.
+  pose proof (NatLe_drop _ _ Hs2i) as Hs2d.
+  assert (Hs1 : s * s <= 2 * n) by lia.
+  assert (Hs2 : 2 * n < (S s) * (S s)) by lia.
   assert (Hs4 : 4 <= S s).
   { assert (H32 : 32 <= S s).
     { destruct (le_lt_dec 32 (S s)) as [H | H]; [exact H |].
@@ -2601,18 +2774,20 @@ Proof.
                (pec_win 1 s) (2 * n)).
       intros x Hx.
       destruct (pec_win_in 1 s x Hx) as [Hxp _].
-      destruct (u5c_expf_spec x n s Hs2 Hs4 Hn1 Hxp) as [e [Hef [_ [_ [Hle _]]]]].
-      rewrite Hef. exact Hle.
+      destruct (u5c_expf_spec x n s Hs2 Hs4 Hn1 (pr_prime_bool_true x Hxp))
+        as [e [Hef [_ [_ Hle]]]].
+      rewrite (hl_id_eq nat _ _ Hef). exact (NatLe_drop _ _ Hle).
     - apply Nat.pow_le_mono_r.
       + apply (proj2 (Nat.neq_0_lt_0 _)). exact H2npos.
       + apply (Nat.le_trans (length (pec_win 1 s)) (s / 2 + 2));
           [apply u5c_win_len | apply Nat.le_refl]. }
   assert (H1A : 1 <= fold_right Nat.mul 1 (map (fun p : nat => p ^ u5c_expf p n s Hs2 Hs4 Hn1) (pec_win 1 s))).
-  { apply pec_prod_ge1. intros y Hy.
+  { apply u5c_prod_ge1. intros y Hy.
     apply in_map_iff in Hy. destruct Hy as [x [Hfx Hinx]].
     rewrite <- Hfx. apply u5c_pow_ge1.
     apply (proj1 (Nat.neq_0_lt_0 _)). apply u5c_prime_ne0.
-    destruct (pec_win_in 1 s x Hinx) as [Hxp _]. exact Hxp. }
+    destruct (pec_win_in 1 s x Hinx) as [Hxp _].
+    apply pr_prime_bool_true. exact Hxp. }
   assert (H3 : 1 <= fold_right Nat.mul 1 (map (fun p : nat => p ^ u5c_expf p n s Hs2 Hs4 Hn1) (pec_win 1 s))
                  * pec_prim ((2 * n) / 3)).
   { apply (Nat.le_trans 1 (1 * pec_prim ((2 * n) / 3))
@@ -2654,15 +2829,20 @@ Proof.
     + apply u5c_third_sum.
 Qed.
 
-(* 终局定理：∀n≥2，(n,2n] 内存在素数（sigT 见证，Defined）
-   n ≤ 512 拼 pbr_bertrand_table；n ≥ 512 走 pbr_scan 解析 + 反证主机 *)
+(* The final theorem: for every n >= 2 there is a prime in (n, 2n] with a
+   computable sigT witness (table scan on [2, 512], the analytic route
+   with the contradiction engine above 512).  The witness payload is
+   purely Set-carried: And (NatLe (S n) p) (And (pr_prime p)
+   (NatLe p (2 * n))). *)
 Theorem u5c_bertrand_full : forall n : nat, 2 <= n ->
-  { p : nat & n < p /\ pr_prime p /\ p <= 2 * n }.
+  { p : nat & And (NatLe (S n) p) (And (pr_prime p) (NatLe p (2 * n))) }.
 Proof.
   intros n H2.
   destruct (pbr_scan n n) as [p | Hnone] eqn:E.
   - destruct (pbr_scan_some n n p E) as [Hlt [Hle Hpr]].
-    exists p. split; [exact Hlt | split; [exact Hpr | lia]].
+    exists p. split; [exact Hlt |].
+    split; [exact Hpr |].
+    pose proof (NatLe_drop _ _ Hle) as Hle2. apply NatLe_lift. lia.
   - destruct (le_lt_dec 512 n) as [Hbig | Hsmall].
     + exfalso. apply (u5c_no_prime_contra n Hbig).
       intros q Hq Hn1 Hn2.
@@ -2671,9 +2851,106 @@ Proof.
     + exact (pbr_bertrand_table n H2 ltac:(unfold pbr_N; lia)).
 Defined.
 
+(* ---- Assumption audit, part 2 (segments 7 and 8: one Print Assumptions line per named statement) ---- *)
+Print Assumptions u5c_lin_2t1.
+Print Assumptions u5c_lin_step.
+Print Assumptions u5c_le_4_512.
+Print Assumptions u5c_lt_half.
+Print Assumptions u5c_sub4_lt.
+Print Assumptions u5c_div_step3_aux.
+Print Assumptions u5c_div_step3.
+Print Assumptions u5c_third_sum_aux.
+Print Assumptions u5c_third_sum.
+Print Assumptions u5c_gt_div3_aux.
+Print Assumptions u5c_gt_div3.
+Print Assumptions u5c_gt_sqrt.
+Print Assumptions u5c_dvd_le.
+Print Assumptions u5c_dvd_trans.
+Print Assumptions u5c_pow_ge1.
+Print Assumptions u5c_prim_ge1.
+Print Assumptions u5c_fact_pos.
+Print Assumptions u5c_pow2_ge_sq.
+Print Assumptions u5c_bern8_fact.
+Print Assumptions u5c_bern8_key.
+Print Assumptions u5c_bern8.
+Print Assumptions u5c_step4_pos.
+Print Assumptions u5c_step4_mid.
+Print Assumptions u5c_step4.
+Print Assumptions u5c_sqrt_ex.
+Print Assumptions u5c_le_34_98.
+Print Assumptions u5c_pos_ne0.
+Print Assumptions u5c_le_mul_id.
+Print Assumptions u5c_lt_mul_id.
+Print Assumptions u5c_k7_pos.
+Print Assumptions u5c_sq_mul.
+Print Assumptions u5c_base_q_shift.
+Print Assumptions u5c_3le_shift.
+Print Assumptions u5c_base_q_scale.
+Print Assumptions u5c_base_q_base.
+Print Assumptions u5c_lin_16Sd.
+Print Assumptions u5c_base_q.
+Print Assumptions u5c_base_mid_ne0.
+Print Assumptions u5c_base_mid_le.
+Print Assumptions u5c_base_mid.
+Print Assumptions u5c_m5_shift.
+Print Assumptions u5c_base_step_k.
+Print Assumptions u5c_base_step_exp.
+Print Assumptions u5c_base_step_ne0b.
+Print Assumptions u5c_base_step_mA.
+Print Assumptions u5c_base_step_mB.
+Print Assumptions u5c_5le_pow.
+Print Assumptions u5c_y2_ge1.
+Print Assumptions u5c_y2_gt1.
+Print Assumptions u5c_k7_lt_y3.
+Print Assumptions u5c_p5_ge1.
+Print Assumptions u5c_y3_ge1.
+Print Assumptions u5c_W_ge1.
+Print Assumptions u5c_base_step.
+Print Assumptions u5c_base_small_exp.
+Print Assumptions u5c_base_small.
+Print Assumptions u5c_base_pre.
+Print Assumptions u5c_sub3_eq.
 Print Assumptions u5c_base.
+Print Assumptions u5c_block_lo.
+Print Assumptions u5c_block_hi.
+Print Assumptions u5c_block.
+Print Assumptions u5c_spine_m16_aux.
+Print Assumptions u5c_spine_m16.
+Print Assumptions u5c_block_uniq.
+Print Assumptions u5c_div_mono2_aux.
+Print Assumptions u5c_div_mono2.
+Print Assumptions u5c_spine_base_le.
+Print Assumptions u5c_spine_Hn4.
+Print Assumptions u5c_spine_H32.
+Print Assumptions u5c_spine_eq1.
+Print Assumptions u5c_spine_eq2.
+Print Assumptions u5c_2n4_pos.
+Print Assumptions u5c_2n4_ge3.
+Print Assumptions u5c_spine_lt4.
 Print Assumptions u5c_spine.
+Print Assumptions u5c_le_1_512.
+Print Assumptions u5c_div_lt.
+Print Assumptions u5c_div3_le_aux.
+Print Assumptions u5c_div3_le.
+Print Assumptions u5c_prim3_ge1.
+Print Assumptions u5c_pow_dvd_le.
+Print Assumptions u5c_master_bound.
+Print Assumptions u5c_cprime_gen.
+Print Assumptions u5c_binom_step_lin.
+Print Assumptions u5c_binom_lower.
+Print Assumptions u5c_mid_lower.
+Print Assumptions u5c_mid_master'.
+Print Assumptions u5c_div0_prime.
+Print Assumptions u5c_expf_sig.
+Print Assumptions u5c_expf.
 Print Assumptions u5c_expf_spec.
+Print Assumptions u5c_win_nodup.
+Print Assumptions u5c_map_nodup.
+Print Assumptions u5c_win_len_aux.
+Print Assumptions u5c_win_len.
+Print Assumptions u5c_fold_in_mul.
+Print Assumptions u5c_fold_pow_le.
+Print Assumptions u5c_fold_dvd0.
 Print Assumptions u5c_absorb_dvd.
 Print Assumptions u5c_no_prime_contra.
 Print Assumptions u5c_bertrand_full.

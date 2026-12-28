@@ -1,16 +1,32 @@
-(* uabd_supply_S05_Z_align_pos.v —— 闭式对齐配分函数正性：一般接口层伴生供给定理 *)
-(* 使命：S05_AlignmentGRPO Alignment 节 Z_align_pos 槽（lt zero Z_align）的
-   伴生供给。Z_align 为闭式定义（pi_ref 与 exp_neg 因子逐点积的求和），
-   其被积项逐点为正是接口正性字段（mult_positive、exp_neg_pos）的直接推论；
-   本件将该槽消解为定理：由一般求和保正前提 Hsum 两跳构造链给出
-   （逐点正性装配 → 求和保正实例化）。 *)
-(* 依赖：S01_BaseRing（RealInterfaceEnhanced／SumOver 类字段）、
-   S05_AlignmentGRPO（Z_align 闭式定义，End Alignment 后导出形）。 *)
-(* 构造性：语句全 Set 层（lt 为 Set 值序）；证明为显式构造链，零公理、
-   零承认、零经典逻辑；原槽陈述在此作为定理结论非平凡给出（引用库内
-   真实字段供给链，非 assumption 重述）。 *)
-(* 编译配方：coqc -q -Q <主 vo 树> "" -Q . "" uabd_supply_S05_Z_align_pos.v
-   （COQLIB／ROCQLIB 全字面导出，9.1 工具链）。 *)
+(* ========================================================================= *)
+(*  uabd_supply_S05_Z_align_pos.v - positivity of the closed-form alignment  *)
+(*  partition function: a general-interface-layer companion supply theorem   *)
+(* ========================================================================= *)
+(*   Mission. Companion supply for the Z_align_pos slot of the Alignment     *)
+(*   node of S05_AlignmentGRPO (the statement lt zero Z_align). Z_align is   *)
+(*   a closed-form definition: the sum of the pointwise products of the      *)
+(*   pi_ref factor with the exp_neg factor. Every summand is pointwise       *)
+(*   positive as a direct corollary of the interface positivity fields       *)
+(*   (mult_positive, exp_neg_pos). This module resolves that slot as a       *)
+(*   theorem via the two-step chain of the general sum-preserves-positivity  *)
+(*   premise Hsum: pointwise positivity assembly, then instantiation of the  *)
+(*   sum rule.                                                               *)
+(*   Dependencies. S01_BaseRing (the RealInterfaceEnhanced and SumOver       *)
+(*   class fields); S05_AlignmentGRPO (the closed-form definition of         *)
+(*   Z_align in the form exported after its section closes). No further      *)
+(*   Require.                                                                *)
+(*   References. Baseline module uabd_supply_S05_Z_align_pos.v of the        *)
+(*   ConstructiveWorld-Main tree; the statement is carried over verbatim     *)
+(*   (census 1=1 ordered identity; the statement face is already canonical   *)
+(*   in Set form, zero rewrites).                                            *)
+(*   Constructivity. The statement lives entirely in Set: lt is the          *)
+(*   Set-valued order of the real interface (lt : R -> R -> Set), and the    *)
+(*   proof is an explicit construction chain with zero axioms, zero          *)
+(*   admissions and no classical logic. The slot statement is supplied       *)
+(*   non-trivially, citing the real in-library field chain instead of        *)
+(*   restating assumptions; extraction yields no Obj.magic.                  *)
+(*   Build. rocq c -native-compiler no -q -Q . "" uabd_supply_S05_Z_align_pos.v *)
+(*   (Rocq 9.1 toolchain; single -Q root with an empty logical prefix).      *)
 
 Require Import S01_BaseRing.
 Require Import S05_AlignmentGRPO.

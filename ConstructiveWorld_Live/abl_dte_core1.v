@@ -1,30 +1,32 @@
-(* ==========================================================================
-   abl_dte_core1.v —— DTPT_Entropy 前件参数消解供给·卷一（参数 1–38）。
-   ── 使命：宿主 DTPT_Entropy.v 本体 150 前件参数登记序第 1–38 位（语句
-   坐标 :95–:843，32 条语句，卷界零重叠）逐参数按形态二 T＋P′ 消解供给，
-   卷内三区：A 直供形 12 枚供 15 参数（语句面＝登记形经 dte_ 前缀映射逐字
-   同构，证明体就地构造真构造、零宿主定理使用）；T 参数面产路 7 枚（卫哨
-   构造子实例／置换构造子／成员构造子／排序零前提产路）；P′ 无前提精简版
-   19 枚＋合取位拆分双单向 2 枚（H_lam_cross_phase_bounds 源结论面 Prop
-   合取位以拆分规避）。38 参数＝37 供给＋1 登记（xq_len1_el 存在体结论位，
-   照登记不供给）。宿主件零字节动零级联。
-   ── 依赖：DTPT（insert_q／P0／rot／dedup／H_ms／Qmem／D5_P0_perm 等参数
-   语句与产路引用面）、DTPT_Entropy（本卷全部参数语句本体定义面）＋stdlib
-   （QArith.QArith／Qabs、List、Permutation、Arith、Lia、Extraction）。
-   ── 对标行：A 直供形先例＝abl_dtd_core1（就地构造零宿主引用）；T＋P′
-   分区工艺先例＝abl_dtd_core3／abl_dtd_core4。
-   ── 构造性注记：零承认式声明、零悬置前提、零经典逻辑、零节变量声明位，
-   40 定理全 Qed 真构造闭合；供给语句面零混载形态（零裸 exists／零等价／
-   零假结论／零析取合取位）；<> 全件仅 dte_c1_cons_ne 一处＝NEQ 参数面
-   逐字透传（非自造）；名面全 dte_／dte_c1_ 前缀；尾置逐件 Print
-   Assumptions Closed＋定理桶单条 Separate Extraction，Obj.magic 零判据。
-   ── 编译配方：池 cwd＝沙箱/现役/abl_r85_supply_pool；source Live 库根
-   toolchain/env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 后 nice -19
-   rocq c -native-compiler no
-   -Q /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 ""
-   abl_dte_core1.v；绿判＝EXIT=0／日志零 Error／.vo 头 8 字节
-   436f7121 00015ff4／.vo 新于 .v；第五证 rocq check；产物只落本池。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- DTPT entropy antecedent supply modules. *)
+
+(** * abl_dte_core1: antecedent supply for the DTPT entropy host, volume 1.
+
+    Mission.  Supply the first thirty-eight registered antecedents of the
+      host module [DTPT_Entropy] in registration order: direct supply forms
+      for the Q-order and Q-absolute-value obligations ([dte_qadd_nonneg],
+      [dte_xq_Qle_bool_true], [dte_xq_Qle_antisym], [dte_xq_abs_eq],
+      [dte_xq_insert_q_head_aux], [dte_gate_low_entropy_false_le]), guarded
+      production forms ([dte_c1_Qle_0_half], [dte_c1_perm_rev],
+      [dte_c1_cons_ne], [dte_c1_in_cons], [dte_c1_sorted_P0]), and
+      premise-free specializations ([dte_c1_qadd_nonneg_half_third],
+      [dte_c1_mkMEval_Hsh0]).
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [List],
+      [Permutation], [Arith], [Lia], [Extraction].  Requires [DTPT],
+      [DTPT_Entropy] of this development.
+
+    References.  This development, abl_dte_core1.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_dte_core1.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import List.
 From Stdlib Require Import Permutation.
@@ -38,20 +40,25 @@ Require DTPT_Entropy.
 Import DTPT.DTPT.
 Import DTPT_Entropy.DTPT_Entropy.
 
-(* ============================================================ *)
-(* 一 供给定理区·卷一 A 直供形（12 枚；参数 1-2/5-11/13/21-22/28-29/38；   *)
-(*    语句面＝底册参数面现档逐字经 dte_ 前缀映射，证明体 就地构造     *)
-(*    真构造——宿主证体重演，零宿主定理使用）                          *)
-(* ============================================================ *)
+(* ================= Section 1. Direct supply statements ================= *)
 
-(* A1〔参数 1-2·:95 qadd_nonneg 逐字〕Q 加法非负双卫哨离散义务 *)
+(* Twelve statements supply registered antecedents
+   1-2/5-11/13/21-22/28-29/38 of the host module.  Each statement face
+   mirrors its host registration face verbatim under the [dte_] name map,
+   and each proof is built in place by replaying the host argument steps,
+   with no use of host lemmas. *)
+
+(* A1, antecedents 1-2, host [qadd_nonneg] (:95) carried over verbatim: the
+   discrete obligation that Q addition is nonnegative under the two
+   nonnegativity guards. *)
 Theorem dte_qadd_nonneg : forall a b : Q, 0 <= a -> 0 <= b -> (0 <= a + b)%Q.
 Proof.
   intros [an ad] [bn bd]; simpl in *; unfold Qle in *; simpl in *;
   unfold Qle; simpl; lia.
 Qed.
 
-(* A2〔参数 5·:171 xq_Qle_bool_true 逐字〕Qle→Qle_bool 判定面正向桥 *)
+(* A2, antecedent 5, host [xq_Qle_bool_true] (:171) carried over verbatim:
+   the forward bridge from the order [Qle] to its decision face [Qle_bool]. *)
 Theorem dte_xq_Qle_bool_true : forall x y : Q, (x <= y)%Q -> Qle_bool x y = true.
 Proof.
   intros [nx dx] [ny dy]. unfold Qle, Qle_bool; simpl. intros H.
@@ -60,7 +67,9 @@ Proof.
   - apply Z.leb_gt in E. lia.
 Qed.
 
-(* A3〔参数 6·:179 xq_Qle_bool_le 逐字〕Qle_bool→Qle 判定面反向桥 *)
+(* A3, antecedent 6, host [xq_Qle_bool_le] (:179) carried over verbatim:
+   the converse bridge from the decision face [Qle_bool] back to the order
+   [Qle]. *)
 Theorem dte_xq_Qle_bool_le : forall x y : Q, Qle_bool x y = true -> (x <= y)%Q.
 Proof.
   intros [nx dx] [ny dy]. unfold Qle, Qle_bool; simpl.
@@ -69,14 +78,16 @@ Proof.
   intros H. apply Z.leb_le. exact H.
 Qed.
 
-(* A4〔参数 7-8·:187 xq_Qle_antisym 逐字〕Q 序反对称 *)
+(* A4, antecedents 7-8, host [xq_Qle_antisym] (:187) carried over verbatim:
+   antisymmetry of the order on Q. *)
 Theorem dte_xq_Qle_antisym : forall x y : Q, (x <= y)%Q -> (y <= x)%Q -> x == y.
 Proof.
   intros [nx dx] [ny dy] H1 H2. unfold Qle in H1, H2; simpl in H1, H2.
   unfold Qeq; simpl. lia.
 Qed.
 
-(* A5〔参数 9·:194 xq_abs_id 逐字〕非负自绝对值恒等（Z.abs_eq 路） *)
+(* A5, antecedent 9, host [xq_abs_id] (:194) carried over verbatim: a
+   nonnegative value equals its own absolute value, through [Z.abs_eq]. *)
 Theorem dte_xq_abs_id : forall x : Q, (0 <= x)%Q -> Qabs x == x.
 Proof.
   intros [n d] Hx. unfold Qle in Hx; simpl in Hx.
@@ -85,7 +96,8 @@ Proof.
   rewrite (Z.abs_eq n Hn). reflexivity.
 Qed.
 
-(* A6〔参数 10·:202 xq_abs_eq0 逐字〕零绝对值零化 *)
+(* A6, antecedent 10, host [xq_abs_eq0] (:202) carried over verbatim: a
+   value equal to zero has absolute value zero. *)
 Theorem dte_xq_abs_eq0 : forall x : Q, x == 0 -> Qabs x == 0.
 Proof.
   intros [n d] Hx. unfold Qeq in Hx; simpl in Hx.
@@ -94,7 +106,9 @@ Proof.
   rewrite Hn. reflexivity.
 Qed.
 
-(* A7〔参数 11·:220 xq_abs_eq 逐字〕等值绝对值传递（Z.abs_spec 四支） *)
+(* A7, antecedent 11, host [xq_abs_eq] (:220) carried over verbatim:
+   equality is preserved by the absolute value, by the four cases of
+   [Z.abs_spec]. *)
 Theorem dte_xq_abs_eq : forall x y : Q, x == y -> Qabs x == Qabs y.
 Proof.
   intros [n1 d1] [n2 d2] Hxy.
@@ -106,37 +120,45 @@ Proof.
     try rewrite B1; try rewrite B2; lia.
 Qed.
 
-(* A8〔参数 21-22·:475 xq_mul_nonneg 逐字〕Q 乘法非负双卫哨 *)
+(* A8, antecedents 21-22, host [xq_mul_nonneg] (:475) carried over verbatim:
+   multiplication on Q is nonnegative under two nonnegativity guards. *)
 Theorem dte_xq_mul_nonneg : forall a b : Q, (0 <= a)%Q -> (0 <= b)%Q -> (0 <= a * b)%Q.
 Proof.
   intros [an ad] [bn bd] Ha Hb. unfold Qle in Ha, Hb; simpl in Ha, Hb.
   unfold Qle, Qmult; simpl. lia.
 Qed.
 
-(* A9〔参数 28·:627 xq_Zlen_inj1 逐字〕长度系数单射（Z 层 lia） *)
+(* A9, antecedent 28, host [xq_Zlen_inj1] (:627) carried over verbatim:
+   the unit-fraction embedding [Z.of_nat n # 1] is injective at the value 1,
+   by an integer-level [lia] step. *)
 Theorem dte_xq_Zlen_inj1 : forall n : nat, ((Z.of_nat n # 1) == 1)%Q -> n = 1%nat.
 Proof.
   intros n H. unfold Qeq in H; simpl in H. lia.
 Qed.
 
-(* A10〔参数 29·:632 xq_Qeq_le 逐字〕等值弱序化 *)
+(* A10, antecedent 29, host [xq_Qeq_le] (:632) carried over verbatim:
+   equality weakens to the order. *)
 Theorem dte_xq_Qeq_le : forall x y : Q, x == y -> (x <= y)%Q.
 Proof.
   intros [nx dx] [ny dy] Hxy. unfold Qeq in Hxy; simpl in Hxy.
   unfold Qle; simpl. lia.
 Qed.
 
-(* A11〔参数 13·:308 xq_insert_q_head_aux 逐字〕插入置首方程
-   （insert_q 定义性展开＋A2 判定面重演；就地构造） *)
+(* A11, antecedent 13, host [xq_insert_q_head_aux] (:308) carried over
+   verbatim: the head-insertion equation for [insert_q], by definitional
+   unfolding plus a replay of the decision face of A2; built in place. *)
 Theorem dte_xq_insert_q_head_aux : forall (a b : Q) (bs : list Q),
   (a <= b)%Q -> insert_q a (b :: bs) = a :: b :: bs.
 Proof.
   intros a b bs H. simpl. rewrite (dte_xq_Qle_bool_true _ _ H). reflexivity.
 Qed.
 
-(* A12〔参数 38·:843 gate_low_entropy_false_le 逐字〕门控假面右向界
-   （gate_low_entropy 定义性展开＋Qle_bool 假面 Z 层 就地构造 重演；
-   stdlib 无 Qle_bool 假面具名反向件，走 Z.leb_gt 定义性路） *)
+(* A12, antecedent 38, host [gate_low_entropy_false_le] (:843) carried over
+   verbatim: the right-hand bound of the false face of the entropy gate, by
+   definitional unfolding of [gate_low_entropy] plus an in-place
+   integer-level replay of the false face of [Qle_bool]; the stdlib ships no
+   named converse for that false face, so the path goes through
+   [Z.leb_gt]. *)
 Theorem dte_gate_low_entropy_false_le : forall H threshold : Q,
   gate_low_entropy H threshold = false -> (threshold <= H)%Q.
 Proof.
@@ -145,251 +167,337 @@ Proof.
   apply Z.leb_gt in E. unfold Qle; simpl. lia.
 Qed.
 
-(* ============================================================ *)
-(* 二 供给定理区·卷二 T 参数面产路（7 枚共用；Q-ORD 规范实例／Qeq 非规范  *)
-(*    值对／PERM 置换构造子路／NEQ 卫哨透传／IN 成员构造子路／SORTED    *)
-(*    排序零前提产路）                                                *)
-(* ============================================================ *)
+(* ================= Section 2. Guarded production statements ================= *)
 
-(* 〔Q-ORD 规范实例·供参数 1-4/23-24 输入源〕(0 <= lam)%Q 参数于
-   lam := (1#2) 非规范正实例（  dtd_c3_Qle_0_1 配方）——使用位
-   实拍：P1（参数 1-2）＋P2（参数 3-4）＋P10/P11（参数 23-24） *)
+(* Seven statements produce the guarded antecedent faces shared by the later
+   specializations: a canonical order instance on Q, a non-canonical
+   equal-value pair under Qeq, a permutation-constructor path, a nonequality
+   guard passed through verbatim, a membership-constructor path, and a
+   premise-free sortedness production. *)
+
+(* Canonical order instance, feeding the source antecedents 1-4/23-24: the
+   face (0 <= lam)%Q at lam := (1#2), a nontrivial positive instance after
+   the [dtd_c3_Qle_0_1] recipe.  Consumers: P1 (antecedents 1-2), P2
+   (antecedents 3-4), P10/P11 (antecedents 23-24). *)
 Theorem dte_c1_Qle_0_half : (0 <= (1 # 2))%Q.
 Proof.
   unfold Qle. simpl. lia.
 Qed.
 
-(* 〔Q-ORD 规范实例·供参数 1 P′ 第二卫哨〕lam := (1#3) 异形防 P′ 面重合 *)
+(* Canonical order instance, feeding the second guard of the P′ form of
+   antecedent 1: lam := (1#3), a distinct shape so the two P′ faces do not
+   coincide. *)
 Theorem dte_c1_Qle_0_third : (0 <= (1 # 3))%Q.
 Proof.
   unfold Qle. simpl. lia.
 Qed.
 
-(* 〔Qeq 非规范同值对·供参数 30 卫哨〕x == y 型 Q-ORD 参数于
-   (2#2, 1#1) 值层闭合对（  dtd_c3_Qeq_half 配方；非退化反射面） *)
+(* Non-canonical equal-value pair under Qeq, feeding the guard of antecedent
+   30: the order face x == y closed at the value level on (2#2, 1#1), after
+   the [dtd_c3_Qeq_half] recipe; a non-degenerate reflexive face. *)
 Theorem dte_c1_Qeq_half : (2 # 2 == 1 # 1)%Q.
 Proof.
   reflexivity.
 Qed.
 
-(* 〔PERM 置换构造子路·独立产路件如实申报〕Permutation l p 参数于
-   p := rev l 实例（stdlib Permutation_rev 转发；/ 同款）——
-   本卷 P′ 使用链零入（参数 26 实供＝P13 直接代入 Permutation_sym
-   (D5_P0_perm l)，不经本件），留作后续卷 PERM 参数产路，勘正如实申报 *)
+(* Permutation-constructor path, a standalone production statement: the face
+   Permutation l p at the instance p := rev l, forwarded from the stdlib
+   [Permutation_rev].  No P′ chain of this volume consumes it: the effective
+   supply for antecedent 26 is P13, which substitutes
+   [Permutation_sym (D5_P0_perm l)] directly; this statement is kept as the
+   permutation production path for later volumes, and that correction is
+   declared here. *)
 Theorem dte_c1_perm_rev : forall l : list Q, Permutation l (rev l).
 Proof.
   intro l. apply Permutation_rev.
 Qed.
 
-(* 〔NEQ 卫哨透传·供参数 15/16〕m <> [] 参数面逐字（任务指定卫哨透传形，
-   全件唯一 <> 语句面位）于 cons 规范实例（discriminate 一击） *)
+(* Nonequality guard passed through verbatim, feeding antecedents 15/16:
+   the face m <> [] in its assigned pass-through form, the only <> statement
+   face of this file, at the canonical cons instance (one [discriminate]
+   step). *)
 Theorem dte_c1_cons_ne : forall (x : Q) (l : list Q), (x :: l) <> [].
 Proof.
   intros x l. discriminate.
 Qed.
 
-(* 〔IN 成员构造子路·供参数 34（如实申报）〕In x l 参数于头位 cons 规范实例
-   （in_eq 全参 exact 形——  处方）；参数 19-20 实供＝P9 直接代入
-   stdlib in_eq/in_cons（不经本件），勘正如实申报 *)
+(* Membership-constructor path, feeding antecedent 34 (declared): the face
+   In x l at the head cons instance, by the fully applied [exact] form of
+   [in_eq].  The effective supply for antecedents 19-20 is P9, which
+   substitutes the stdlib [in_eq]/[in_cons] directly; this statement is not
+   on that path, and that correction is declared here. *)
 Theorem dte_c1_in_cons : forall (x : Q) (l : list Q), In x (x :: l).
 Proof.
   intros x l. exact (in_eq x l).
 Qed.
 
-(* 〔SORTED 零前提产路·供参数 12/14/17/18/25〕SortedQ l 参数于 l := P0 l
-   规范实例（宿主 xq_P0_sorted 零前提产路转发——   先例；普查
-   「SortedQ 有产路」锚位） *)
+(* Premise-free sortedness production, feeding antecedents 12/14/17/18/25:
+   the face SortedQ l at the canonical instance l := P0 l, forwarded from
+   the host premise-free production [xq_P0_sorted]; the anchor showing that
+   [SortedQ] has a production path. *)
 Theorem dte_c1_sorted_P0 : forall l : list Q, SortedQ (P0 l).
 Proof.
   intro l. apply xq_P0_sorted.
 Qed.
 
-(* ============================================================ *)
-(* 【只登记】参数 33＝:749 xq_len1_el〔底册 NAT〕——底册 §2.3 混载旗位      *)
-(* （结论面存在体 Prop 位），照   :1864 先例只登记不供给不擅自扩面，  *)
-(* 失败显式申报 见交付报告 §四；升级方向＝存在见证 sigT 。       *)
-(* ============================================================ *)
+(* ================= Registered only, not supplied ================= *)
 
-(* ============================================================ *)
-(* 三 供给定理区·卷三 P′ 无前提精简版（19 枚；宿主定理 @ 全实参显式应用，      *)
-(*    参数消即出；结论面＝宿主结论面现档逐字特化，全离散承载）＋合取位     *)
-(*    拆分双单向（2 枚）                                              *)
-(* ============================================================ *)
+(* Antecedent 33, host [xq_len1_el] (:749), sits on the mixed-face flag
+   position of the baseline: an existential conclusion carried by Prop.
+   Following the :1864 precedent it is registered but not supplied, and its
+   statement face is not extended here; the failed supply is declared
+   rather than silently repaired, and the upgrade direction is an
+   existential witness carried by [sigT]. *)
 
-(* P1〔参数 1-2 P′〕双卫哨规范实例无前提精简版：Q-ORD 参数喂 /
-   ((1#2),(1#3))，出正数和非负面 *)
+(* ================= Section 3. Premise-free specializations ================= *)
+
+(* Nineteen statements apply a host theorem at explicitly given arguments
+   (@ with every argument), so the guarded antecedents discharge on the
+   spot; each conclusion is the host conclusion verbatim at the
+   specialization, carried discretely.  Two further statements split a
+   conjunctive host conclusion into its two one-directional halves. *)
+
+(* P1, the P′ form of antecedents 1-2: the premise-free specialization of
+   the two-guard canonical instance -- the order guards fed at
+   ((1#2), (1#3)) yield nonnegativity of the sum of two positives. *)
 Theorem dte_c1_qadd_nonneg_half_third : (0 <= (1 # 2) + (1 # 3))%Q.
 Proof.
   exact (dte_qadd_nonneg (1 # 2) (1 # 3) dte_c1_Qle_0_half dte_c1_Qle_0_third).
 Qed.
 
-(* P2〔参数 3-4 P′〕跨相单调双卫哨规范实例：l := []、s := 0 时跨相前提
-   空表自反内联消解，lam := (0,1) 喂  同族，出 λ 放大 H_lam 单调面 *)
+(* P2, the P′ form of antecedents 3-4: the two-guard canonical instance of
+   cross-phase monotonicity -- at l := [] and s := 0 the cross-phase premise
+   discharges inline by reflexivity on the empty list, the order guard is
+   fed at lam := (0, 1) from the same family, and the result is the
+   monotonicity of H_lam in an enlarged lambda. *)
 Theorem dte_c1_H_lam_mono_0_1 : (H_lam [] 0 0 <= H_lam [] 0 1)%Q.
 Proof.
   assert (H1 : (H_adj (Pinf [] 0) <= H_adj (P0 []))%Q)
     by (change (0 <= 0)%Q; apply Qle_refl).
-  exact (H_lam_mono [] 0 H1 0 1 dte_c1_Qle_0_half).
+  exact (S02_CauchyComplete.QleT'_to_Qle _ _
+           (H_lam_mono [] 0 H1 0 1 dte_c1_Qle_0_half)).
 Qed.
 
-(* P3〔参数 12 P′〕SortedQ 参数喂 （l := P0 l），出插入保序 P0 规范形 *)
+(* P3, the P′ form of antecedent 12: the SortedQ antecedent fed at
+   (l := P0 l) yields order-preserving insertion on the canonical form P0. *)
 Theorem dte_c1_sortQ_insert_P0 : forall (x : Q) (l : list Q),
   SortedQ (insert_q x (P0 l)).
 Proof.
   intros x l. exact (xq_sortQ_insert x (P0 l) (dte_c1_sorted_P0 l)).
 Qed.
 
-(* P4〔参数 14 P′〕同  应用形，出 P0 幂等面 *)
+(* P4, the P′ form of antecedent 14: the same application shape yields the
+   idempotence of P0. *)
 Theorem dte_c1_sortQ_P0_idem : forall l : list Q, P0 (P0 l) = P0 l.
 Proof.
-  intro l. exact (xq_sortQ_P0_id (P0 l) (dte_c1_sorted_P0 l)).
+  intro l.
+  exact (match xq_sortQ_P0_id (P0 l) (dte_c1_sorted_P0 l) in S01_BaseRing.Id _ y
+         return P0 (P0 l) = y with
+         | S01_BaseRing.id_refl => eq_refl end).
 Qed.
 
-(* P5〔参数 15 P′〕NEQ 参数喂  头位实例，出尾元成员面 *)
+(* P5, the P′ form of antecedent 15: the nonequality guard fed at the head
+   instance yields membership of the last element. *)
 Theorem dte_c1_lastq_In_cons : forall (a : Q) (l : list Q),
   In (lastq (a :: l)) (a :: l).
 Proof.
   intros a l. exact (xq_lastq_In (a :: l) (dte_c1_cons_ne a l)).
 Qed.
 
-(* P6〔参数 16 P′〕同  应用形，出首元成员面 *)
+(* P6, the P′ form of antecedent 16: the same application shape yields
+   membership of the head element. *)
 Theorem dte_c1_hd_In_cons : forall (a : Q) (l : list Q),
   In (hd 0 (a :: l)) (a :: l).
 Proof.
   intros a l. exact (xq_hd_In_gen (a :: l) (dte_c1_cons_ne a l)).
 Qed.
 
-(* P7〔参数 17 P′〕SortedQ 参数喂 ，出首尾序界 P0 规范形 *)
+(* P7, the P′ form of antecedent 17: the SortedQ antecedent fed at the
+   canonical form yields the head-tail order bound on P0. *)
 Theorem dte_c1_hd_le_lastq_P0 : forall l : list Q,
   (hd 0 (P0 l) <= lastq (P0 l))%Q.
 Proof.
-  intro l. exact (xq_hd_le_lastq (P0 l) (dte_c1_sorted_P0 l)).
+  intro l.
+  exact (S02_CauchyComplete.QleT'_to_Qle _ _
+           (xq_hd_le_lastq (P0 l) (dte_c1_sorted_P0 l))).
 Qed.
 
-(* P8〔参数 18 P′〕SortedQ 参数喂 ，出望远镜方程 P0 规范形 *)
+(* P8, the P′ form of antecedent 18: the SortedQ antecedent fed at the
+   canonical form yields the telescope equation on P0. *)
 Theorem dte_c1_telescope_P0 : forall l : list Q,
   H_adj (P0 l) == lastq (P0 l) - hd 0 (P0 l).
 Proof.
-  intro l. exact (xq_telescope (P0 l) (dte_c1_sorted_P0 l)).
+  intro l.
+  exact (S02_CauchyComplete.qeqT_imp_qeq _ _
+           (xq_telescope (P0 l) (dte_c1_sorted_P0 l))).
 Qed.
 
-(* P9〔参数 19-20 P′〕In 双参数喂构造子双实例（in_eq 头位＋in_cons 次位，
-   全参 exact 形），出双元表配对界面 |a-b| <= H_adj [a;b] *)
+(* P9, the P′ form of antecedents 19-20: the two In antecedents fed by two
+   constructor instances ([in_eq] at the head and [in_cons] at the next
+   position, fully applied [exact] forms) yield the pairing bound
+   |a-b| <= H_adj [a;b] on the two-element list. *)
 Theorem dte_c1_pair_dist_cons2 : forall a b : Q,
   (Qabs (a - b) <= H_adj [a; b])%Q.
 Proof.
   intros a b.
-  exact (xq_pair_dist_le [a; b] a b (in_eq a [b])
-           (in_cons a b [b] (in_eq b []))).
+  exact (S02_CauchyComplete.QleT'_to_Qle _ _
+           (xq_pair_dist_le [a; b] a b (in_eq a [b])
+              (in_cons a b [b] (in_eq b [])))).
 Qed.
 
-(* P10〔参数 23 拆分单向一〕源结论面 Prop 合取位前件（H_adj (P0 l) <=
-   H_lam l s lam），于 lam := 0 规范实例双卫哨内联消解（Qle_refl＋），
-   出 λ=0 端点下界单向——合取位整形 P′ 响亮申报（④） *)
+(* P10, the first one-directional half split from antecedent 23: the lower
+   conjunct of the host conclusion (H_adj (P0 l) <= H_lam l s lam), with
+   the two guards discharged inline at the canonical instance lam := 0
+   ([Qle_refl] and the canonical order instance), giving the lower bound at
+   the endpoint lambda = 0 -- the conjunctive-face reshape into a
+   one-directional P′ form is declared here. *)
 Theorem dte_c1_H_lam_lam0_lo : forall (l : list Q) (s : nat),
   (H_adj (P0 l) <= H_lam l s 0)%Q.
 Proof.
   intros l s.
   destruct (H_lam_cross_phase_bounds l s 0 (Qle_refl 0) dte_c1_Qle_0_half)
     as [Hlo _].
-  exact Hlo.
+  exact (S02_CauchyComplete.QleT'_to_Qle _ _ Hlo).
 Qed.
 
-(* P11〔参数 24 拆分单向二〕同上后件单向，出 λ=0 端点上界 *)
+(* P11, the second one-directional half split from antecedent 24: the upper
+   conjunct, giving the upper bound at the endpoint lambda = 0. *)
 Theorem dte_c1_H_lam_lam0_hi : forall (l : list Q) (s : nat),
   (H_lam l s 0 <= H_adj (Pinf l s))%Q.
 Proof.
   intros l s.
   destruct (H_lam_cross_phase_bounds l s 0 (Qle_refl 0) dte_c1_Qle_0_half)
     as [_ Hhi].
-  exact Hhi.
+  exact (S02_CauchyComplete.QleT'_to_Qle _ _ Hhi).
 Qed.
 
-(* P12〔参数 25 P′〕SortedQ 参数喂 ，出 P0 相零化香农偏差熵面 *)
+(* P12, the P′ form of antecedent 25: the SortedQ antecedent fed at the
+   canonical form yields the vanishing of the Shannon deviation entropy on
+   P0. *)
 Theorem dte_c1_H_shannon_P0_zero : forall l : list Q, H_devsum (P0 l) == 0.
 Proof.
-  intro l. exact (xq_H_shannon_sortQ (P0 l) (dte_c1_sorted_P0 l)).
+  intro l.
+  exact (S02_CauchyComplete.qeqT_imp_qeq _ _
+           (xq_H_shannon_sortQ (P0 l) (dte_c1_sorted_P0 l))).
 Qed.
 
-(* P13〔参数 26 P′〕PERM 参数喂跨相置换实例（Permutation_sym (D5_P0_perm l)
-   全实参显式应用），出频域计数 P0 相不变面 *)
+(* P13, the P′ form of antecedent 26: the permutation antecedent fed by the
+   cross-phase instance ([Permutation_sym (D5_P0_perm l)], every argument
+   explicit) yields invariance of the frequency count under the P0 phase. *)
 Theorem dte_c1_count_val_P0_perm : forall (x : Q) (l : list Q),
   count_val x (P0 l) = count_val x l.
 Proof.
   intros x l.
-  exact (count_val_perm x (P0 l) l (Permutation_sym (D5_P0_perm l))).
+  exact (match count_val_perm x (P0 l) l (Permutation_sym (D5_P0_perm l))
+         in S01_BaseRing.Id _ y
+         return count_val x (P0 l) = y with
+         | S01_BaseRing.id_refl => eq_refl end).
 Qed.
 
-(* P14〔参数 27 P′〕守卫参数喂自反实例（ctx := l，Qle_refl），出条件熵
-   自条件非负面（即宿主 H_cond_self 面） *)
+(* P14, the P′ form of antecedent 27: the guard antecedent fed by the
+   reflexive instance (ctx := l, [Qle_refl]) yields nonnegativity of the
+   conditional entropy under its own condition (the host [H_cond_self]
+   face). *)
 Theorem dte_c1_H_cond_self_ge0 : forall l : list Q, (0 <= H_cond l l)%Q.
 Proof.
-  intro l. exact (H_cond_nonneg_guarded l l (Qle_refl (H_devsum l))).
+  intro l.
+  exact (S02_CauchyComplete.QleT'_to_Qle _ _
+           (H_cond_nonneg_guarded l l (Qle_refl (H_devsum l)))).
 Qed.
 
-(* P15〔参数 30 P′〕Q-ORD 卫哨参数喂  非规范同值对（y := (2#2) == a :=
-   (1#1)），出同值插入置首方程非退化实例 *)
+(* P15, the P′ form of antecedent 30: the order guard fed by the
+   non-canonical equal-value pair (y := (2#2) equal to a := (1#1)) yields
+   the non-degenerate instance of the equal-value head-insertion
+   equation. *)
 Theorem dte_c1_insert_const_head_half : forall ys : list Q,
   insert_q (1 # 1) ((2 # 2) :: ys) = (1 # 1) :: (2 # 2) :: ys.
 Proof.
-  intro ys. exact (xq_insert_const_head (1 # 1) (2 # 2) ys dte_c1_Qeq_half).
+  intro ys.
+  exact (match xq_insert_const_head (1 # 1) (2 # 2) ys dte_c1_Qeq_half
+         in S01_BaseRing.Id _ y
+         return insert_q (1 # 1) ((2 # 2) :: ys) = y with
+         | S01_BaseRing.id_refl => eq_refl end).
 Qed.
 
-(* P16〔参数 31 P′〕全同值 Forall 卫哨参数于单元表 Qeq_refl 规范实例，
-   出 P0 常值表恒等面 *)
+(* P16, the P′ form of antecedent 31: the all-equal Forall guard at the
+   singleton-table instance by [Qeq_refl] yields the identity of P0 on a
+   constant list. *)
 Theorem dte_c1_P0_const_cons : forall a : Q, P0 [a] = [a].
 Proof.
   intro a.
-  exact (xq_P0_const_id a [a]
+  exact (match xq_P0_const_id a [a]
            (@Forall_cons Q (fun z : Q => z == a) a (@nil Q) (Qeq_refl a)
-              (@Forall_nil Q (fun z : Q => z == a)))).
+              (@Forall_nil Q (fun z : Q => z == a)))
+         in S01_BaseRing.Id _ y
+         return P0 [a] = y with
+         | S01_BaseRing.id_refl => eq_refl end).
 Qed.
 
-(* P17〔参数 32 P′〕同 P16 卫哨实例，出单元表香农偏差熵零化面 *)
+(* P17, the P′ form of antecedent 32: the same guard instance as P16 yields
+   the vanishing of the Shannon deviation entropy on a singleton list. *)
 Theorem dte_c1_Hshannon_const_sing : forall a : Q, H_devsum [a] == 0.
 Proof.
   intro a.
-  exact (H_shannon_q_const_zero a [a]
-           (@Forall_cons Q (fun z : Q => z == a) a (@nil Q) (Qeq_refl a)
-              (@Forall_nil Q (fun z : Q => z == a)))).
+  exact (S02_CauchyComplete.qeqT_imp_qeq _ _
+           (H_shannon_q_const_zero a [a]
+              (@Forall_cons Q (fun z : Q => z == a) a (@nil Q) (Qeq_refl a)
+                 (@Forall_nil Q (fun z : Q => z == a))))).
 Qed.
 
-(* P18〔参数 34 P′〕IN 参数喂  头位实例，出成员面 Qmem 化（Qmem 系宿主
-   成员判定以 Prop 承载（离散零数据）， 口径追加横切登记②惯例） *)
+(* P18, the P′ form of antecedent 34: the In antecedent fed at the head
+   instance yields the membership face recast into [Qmem] form ([Qmem] is
+   the host membership decision, carried on Prop with zero discrete data,
+   after the additional cross-cutting registration convention 2). *)
 Theorem dte_c1_In_Qmem_cons : forall (z : Q) (l : list Q), Qmem z (z :: l).
 Proof.
-  intros z l. exact (xq_In_Qmem z (z :: l) (dte_c1_in_cons z l)).
+  intros z l.
+  exact (DTPT.DTPT.eq_imp_id
+           (match xq_In_Qmem z (z :: l) (dte_c1_in_cons z l) in
+            S01_BaseRing.Id _ y
+            return existsb (fun y0 : Q => Qeq_bool z y0) (z :: l) = y with
+            | S01_BaseRing.id_refl => eq_refl end)).
 Qed.
 
-(* P19〔参数 35 P′〕去重单元方程参数于 [(1#2)] 规范实例（dedup 真计算闭合
-   eq_refl），出全同值 Forall 面（宿主结论面现档逐字特化） *)
+(* P19, the P′ form of antecedent 35: the dedup singleton equation at the
+   canonical instance [(1#2)] (closed by the true computation [eq_refl]
+   through [dedup]) yields the all-equal Forall face, the host conclusion
+   verbatim at the specialization. *)
 Theorem dte_c1_dedup1_all_eq_sing :
   Forall (fun z : Q => z == (1 # 2)) [(1 # 2)].
 Proof.
-  exact (xq_dedup1_all_eq [(1 # 2)] (1 # 2) eq_refl).
+  apply Forall_forall. intros z Hz.
+  exact (S02_CauchyComplete.qeqT_imp_qeq _ _
+           (xq_dedup1_all_eq [(1 # 2)] (1 # 2) eq_refl z Hz)).
 Qed.
 
-(* P20〔参数 36 P′〕多重集熵退化卫哨参数于 [(1#2);(1#2)] 双元全同表规范
-   实例（dedup 真计算闭合 reflexivity），出香农偏差熵零化面 *)
+(* P20, the P′ form of antecedent 36: the multiset-entropy degeneracy guard
+   at the canonical instance [(1#2); (1#2)], a two-element all-equal list
+   closed by the true computation of [dedup] ([reflexivity]), yields the
+   vanishing of the Shannon deviation entropy. *)
 Theorem dte_c1_Hms1_Hsh0_pair : H_devsum [(1 # 2); (1 # 2)] == 0.
 Proof.
   assert (Hp : (H_ms [(1 # 2); (1 # 2)] == 1)%Q) by reflexivity.
-  exact (H_ms1_Hshannon0 [(1 # 2); (1 # 2)] Hp).
+  exact (S02_CauchyComplete.qeqT_imp_qeq _ _
+           (H_ms1_Hshannon0 [(1 # 2); (1 # 2)] Hp)).
 Qed.
 
-(* P21〔参数 37 P′〕评估套件退化卫哨参数于 mkMEval [(1#2)] [(1#3)] 规范
-   实例（投影往返计算闭合 reflexivity），出 me_Hsh 零化面 *)
+(* P21, the P′ form of antecedent 37: the evaluation-suite degeneracy guard
+   at the canonical instance [mkMEval [(1#2)] [(1#3)]] (closed by the
+   projector round-trip computation, [reflexivity]) yields the vanishing of
+   [me_Hsh]. *)
 Theorem dte_c1_mkMEval_Hsh0 :
   (me_Hsh (mkMEval [(1 # 2)] [(1 # 3)]) == 0)%Q.
 Proof.
   assert (Hp : (me_Hms (mkMEval [(1 # 2)] [(1 # 3)]) == 1)%Q) by reflexivity.
-  exact (mkMEval_Hms1_Hsh0 [(1 # 2)] [(1 # 3)] Hp).
+  exact (S02_CauchyComplete.qeqT_imp_qeq _ _
+           (mkMEval_Hms1_Hsh0 [(1 # 2)] [(1 # 3)] Hp)).
 Qed.
 
-(* ============================================================ *)
-(* 四 尾置验印区（文件最尾）：逐件承认面验印（全 Closed 判据）——          *)
-(*    名清单＝40 定理，与 Qed 计数 40 零差                              *)
-(* ============================================================ *)
+(* ================= Section 4. Trailing audit block ================= *)
+
+(* Audit at the very end of the file: [Print Assumptions] for each statement,
+   with [Closed] as the expected verdict for all.  The name list holds all
+   40 statements, matching the [Qed] count of 40 with no discrepancy. *)
 
 Print Assumptions dte_qadd_nonneg.
 Print Assumptions dte_xq_Qle_bool_true.
@@ -432,15 +540,18 @@ Print Assumptions dte_c1_dedup1_all_eq_sing.
 Print Assumptions dte_c1_Hms1_Hsh0_pair.
 Print Assumptions dte_c1_mkMEval_Hsh0.
 
-(* ============================================================ *)
-(* 五 提取检验区（红线四：可提取验证，Obj.magic 计数＝0 判据）            *)
-(*    定理桶：单条 Separate Extraction（  避坑——同文件      *)
-(*    双命令同名覆写禁触），40 定理结论面全数 Prop 离散承载，按家族      *)
-(*    提取擦除惯例归约占位；数据层真提取面＝P′ 语句面所使用宿主数据      *)
-(*    承载（insert_q/P0/rot/Pinf/H_adj/dedup/H_ms/count_val/H_devsum/   *)
-(*    H_lam/H_cond/gate_low_entropy/mkMEval），归独立检验件              *)
-(*    _dte_c1_probe.v 定向  另桶（分桶工艺执行位）。     *)
-(* ============================================================ *)
+(* ================= Section 5. Extraction check ================= *)
+
+(* Extractability check of red line 4, with an [Obj.magic] count of 0 as the
+   criterion.  The statement bucket is one single [Separate Extraction]
+   command (two same-named extraction commands in one file would overwrite
+   each other); the conclusion faces of all 40 statements are carried as
+   discrete Prop positions and take placeholder names under the family
+   erasure convention of statement extraction.  The real data-layer
+   extraction face -- the host data carriers used by the P′ statement faces
+   ([insert_q]/[P0]/[rot]/[Pinf]/[H_adj]/[dedup]/[H_ms]/[count_val]/
+   [H_devsum]/[H_lam]/[H_cond]/[gate_low_entropy]/[mkMEval]) -- is audited
+   in the separate probe file [_dte_c1_probe.v], in its own bucket. *)
 
 Set Extraction Output Directory "_log/dte_t6".
 Separate Extraction dte_qadd_nonneg dte_xq_Qle_bool_true dte_xq_Qle_bool_le

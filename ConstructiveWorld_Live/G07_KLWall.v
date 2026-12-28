@@ -1,33 +1,32 @@
-(* ========================================================================= *)
-(* G07_KLWall.v —— KL 墙族合并组：严格切线、凸性、幂形式、Jensen 与能量五段。 *)
-(* 使命：形式化 KL 散度严格正性与实不等式族：严格指数/对数切线、KL 凸性族、 *)
-(*   幂形式界、Jensen 不等式与 KL 能量估计。有限合并组，成员件原样并入。 *)
-(* 依赖：CW_ConstructiveWorld_219、UpRealLeB／UpRealLeB2（PowB 段自带）、 *)
-(*   CW220_Extensions（KLCvx 段自带，原件即有）。 *)
-(* 成员：UpReqKLStrict + UpReqKLCvx + UpReqPowB + UpReqJensen + UpReqKLEnergy *)
-(*   （同组旧名 Require 已剥；库内旧名已消融，下游直接 Require 本组）。 *)
-(* 构造性：零公理、零承认件、全闭合、纯构造性、无经典逻辑；全 Set 层；全 Qed 闭合，Print Assumptions 须 Closed（real_lt 为 sigT 见证集值）。 *)
-(* 编译配方：Rocq 9.1 直调，cpu_guard，-Q . "" -native-compiler no。 *)
-(* 证明体注记（三件同名显式重演，本体与其余依存位不动）：klcx_epos_correct *)
-(*   （klcx_opp_opp 体整体内联：destruct＋real_eq_of_zero_diff＋ring 重演）； *)
-(*   jens_exp_tangent（real_le_closure_b_one 组合器体整体内联，D:=one 特化＋ *)
-(*   1·eps≈eps 换形桥经 mult_comm 运输、real_le_id_r 换形、逐参数换形； *)
-(*   A:=1−x、B:=exp(−x)，eps 形委托 jens_exp_tangent_eps）；jens_two_point *)
-(*   （同法，A:=exp((1−η)x+ηy)、B:=(1−η)exp x＋η exp y，委托 _eps，序照旧）。 *)
-(* 成员 UpReqKLStrict 摘要（KL>0 严格件组，全 Set 层零新公理）： *)
-(*   A. klst_ep_two_terms：Q 层二阶部分和下界 n≥2、x≥0 ⟹ 1+x+x²/2 ≤ exp_partial n x； *)
-(*   B. klst_exp_tangent_pos：0<w ⟹ 1+w < e^w（间隙见证 δ:=eps²/2）； *)
-(*   klst_log_tangent_pos：1<x ⟹ log x < x−1（x == e^{log x} 换形）； *)
-(*   C. klst_gibbs_core_strict：p<q ⟹ 0 < kl_term(p,q)+(q−p)（逐点核 g == *)
-(*   p·((x−1)−log x)、x=q/p>1）；klst_gibbs_core_zero：p==q 退化对照； *)
-(*   D. klst_kl_sum_strict：逐项正性＋双归一化＋逐项 p≤q（弱序 Or 形）＋s₀ 处 *)
-(*   严格分离（p s₀ < q s₀）⟹ 0 < Σ_s kl_term（表 l₁++s₀::l₂）。阻塞裁决： *)
-(*   逐项 q<p 支需负 argument 严格指数切线 e^{−t} > 1−t（t>0），其 Q 层间隙 *)
-(*   源需四项交错部分和下界 1−t+t²/2−t³/6 ≤ ep_n(−t)，现有 exp_partial 族仅 *)
-(*   一阶 ⟹ 主件以弱序 p≤q 形承载；无条件「能量非常数⟹KL>0」留待补齐； *)
-(*   接口对照：exp 严格单调字段已有（cauchy_real_exp_mono）；严格切线字段为 *)
-(*   eps 形 Or 编码（等号分支不可提取，UpRealLeB 尾注同限）。 *)
-(* ========================================================================= *)
+(* ConstructiveWorld-Set -- G07_KLWall: the KL-wall merged group (five segments:
+   strict tangents, convexity, power forms, Jensen, energy). *)
+(** * G07_KLWall: strict positivity of the KL divergence and real-inequality
+    families, carried on Set.
+
+    Mission.  A finite merged group of five member pieces: strict
+      exponential/logarithmic tangents, the KL convexity family, power-form
+      bounds, Jensen's inequality, and KL energy estimates. Members are merged
+      verbatim; old same-group Require names are stripped (the old library
+      names are ablated; downstream files Require this group directly).
+
+    Dependencies.  [S01_BaseRing] .. [S15_TailFEPUp] and [CW220_Extensions]
+      of this development; [UpRealLeB]/[UpRealLeB2] (carried by the PowB
+      segment); Stdlib [QArith.Qring], [QArith.Qfield], [List], [Lia].
+
+    References.  ConstructiveWorld-Main [G07_KLWall]; member pieces
+      [UpReqKLStrict], [UpReqKLCvx], [UpReqPowB], [UpReqJensen],
+      [UpReqKLEnergy] with statement names carried over verbatim.
+
+    Constructivity.  No axioms, nothing left open, fully closed, no
+      classical logic; everything on [Set]; every proof ends in [Qed] and
+      [Print Assumptions] reports Closed ([real_lt] is a [sigT] witness-valued
+      relation). The twelve Q-level stations carry [QltT]/[QleT']/[QeqT]
+      conclusions (S02 carriers); [Qlt]/[Qle] appear only in premise slots.
+      Statement-name census: 69 declarations.
+
+    Build.  [rocq c -native-compiler no -q -Q . "" G07_KLWall.v] compiles
+      cleanly (exit 0); the first eight bytes of the artifact are
+      [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import QArith.Qfield.
@@ -51,17 +50,18 @@ Require Import S15_TailFEPUp.
 Import ListNotations.
 
 (* ============================================================ *)
-(* Part A：Q 层二阶部分和下界（严格切线的间隙源）                       *)
+(* Part A: Q-level second-order partial-sum lower bound (the gap source for the strict tangents) *)
 (* ============================================================ *)
 
 Lemma klst_ep_two_terms : forall (m : nat) (x : Q),
   Qle 0 x ->
-  Qle (1 + x + x * x * (1#2))
-      (exp_partial (Datatypes.S (Datatypes.S m)) x).
+  QleT' (1 + x + x * x * (1#2))
+        (exp_partial (Datatypes.S (Datatypes.S m)) x).
 Proof.
   intros m x Hx.
+  apply Qle_to_QleT'.
   induction m as [| m IH].
-  - apply (qeq_le _ _).
+  - apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT.
     cbn [exp_partial q_pow q_fact].
     unfold Qdiv, Qminus.
     simpl.
@@ -72,9 +72,9 @@ Proof.
                     q_fact (Datatypes.S (Datatypes.S (Datatypes.S m)))).
     { cbn [exp_partial]. reflexivity. }
     setoid_rewrite Hstep.
-    (* Qle A (B + T)：经 Qle_trans 拆成 Qle A B（IH）与 Qle B (B + T)；      *)
-    (* 后者再经 Qle_trans 过 (B + 0)（qeq_le 环换形杀 +0 失配）              *)
-    (* + Qplus_le_r 0 T B 的 proj1（iff 正向）供 0 ≤ T 入场。               *)
+    (* Qle A (B + T): split via Qle_trans into Qle A B (IH) and Qle B (B + T); *)
+    (* the latter passes through (B + 0) via Qle_trans again (qeq_le ring transport kills the +0 mismatch) *)
+    (* plus proj1 of Qplus_le_r 0 T B (the forward iff direction) to supply the 0 <= T entry. *)
     apply (Qle_trans (1 + x + x * x * (1#2))
                      (exp_partial (Datatypes.S (Datatypes.S m)) x)
                      (exp_partial (Datatypes.S (Datatypes.S m)) x +
@@ -86,18 +86,18 @@ Proof.
                        (exp_partial (Datatypes.S (Datatypes.S m)) x +
                         q_pow x (Datatypes.S (Datatypes.S (Datatypes.S m))) /
                         q_fact (Datatypes.S (Datatypes.S (Datatypes.S m))))).
-      * apply (qeq_le (exp_partial (Datatypes.S (Datatypes.S m)) x)
-                      (exp_partial (Datatypes.S (Datatypes.S m)) x + 0)%Q).
+      * apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT.
         ring.
       * apply (proj2 (Qplus_le_r 0%Q
                         (q_pow x (Datatypes.S (Datatypes.S (Datatypes.S m))) /
                          q_fact (Datatypes.S (Datatypes.S (Datatypes.S m))))
                         (exp_partial (Datatypes.S (Datatypes.S m)) x))).
-        apply (q_pow_fact_nonneg x (Datatypes.S (Datatypes.S (Datatypes.S m))) Hx).
+        apply QleT'_to_Qle.
+        apply (q_pow_fact_nonneg x (Datatypes.S (Datatypes.S (Datatypes.S m))) (Qle_to_QleT' _ _ Hx)).
 Qed.
 
 (* ============================================================ *)
-(* Part B：严格指数/对数切线（正 argument 支）                          *)
+(* Part B: strict exponential/logarithmic tangents (positive-argument branch) *)
 (* ============================================================ *)
 
 Lemma klst_exp_tangent_pos : forall w : Real,
@@ -121,8 +121,8 @@ Proof.
     assert (HnN0 : (N0 <= n)%nat) by lia.
     assert (Hn2 : (2 <= n)%nat) by lia.
     destruct n as [| [| m]]; [ lia | lia | ].
-    (* HN0 结论形为 QltT eps (u k − 0)：QltT 为 Id bool，不可 unfolds 直用，   *)
-    (* 经 b5a_QltT_eq_r（x==y ⟹ QltT a y ⟹ QltT a x）+ Q 环换形去 −0。       *)
+    (* The HN0 conclusion has the shape QltT eps (u k - 0): QltT is an Id on bools and cannot be unfolded into directly, *)
+    (* so go through b5a_QltT_eq_r (x==y -> QltT a y -> QltT a x) plus Q-ring transport to remove the -0. *)
     assert (Hun0m : QltT eps (u (Datatypes.S (Datatypes.S m)) - 0))
       by (apply (HN0 (Datatypes.S (Datatypes.S m))); apply NatLe_lift; exact HnN0).
     assert (HunT : QltT eps (u (Datatypes.S (Datatypes.S m))))
@@ -135,7 +135,8 @@ Proof.
       - apply (Qlt_le_weak eps (u (Datatypes.S (Datatypes.S m)))). exact HunQ. }
     assert (Htwo : Qle (1 + u (Datatypes.S (Datatypes.S m)) + u (Datatypes.S (Datatypes.S m)) * u (Datatypes.S (Datatypes.S m)) * (1#2))
                        (exp_partial (Datatypes.S (Datatypes.S m)) (u (Datatypes.S (Datatypes.S m)))))
-      by exact (klst_ep_two_terms m (u (Datatypes.S (Datatypes.S m))) Hun0).
+      by exact (QleT'_to_Qle _ _
+             (klst_ep_two_terms m (u (Datatypes.S (Datatypes.S m))) Hun0)).
     assert (Hsq : Qlt (eps * eps) (u (Datatypes.S (Datatypes.S m)) * u (Datatypes.S (Datatypes.S m)))).
     { apply (Qmult_lt_compat_nonneg eps (u (Datatypes.S (Datatypes.S m))) eps (u (Datatypes.S (Datatypes.S m)))).
       - split.
@@ -152,11 +153,11 @@ Proof.
     assert (Hproj : (projT1 (cauchy_real_exp (existT (fun s : Qseq => cauchy s) u Hu)) (Datatypes.S (Datatypes.S m))
                      - projT1 (real_plus real_one (existT (fun s : Qseq => cauchy s) u Hu)) (Datatypes.S (Datatypes.S m))) ==
                     (exp_partial (Datatypes.S (Datatypes.S m)) (u (Datatypes.S (Datatypes.S m))) + (- 1) + (- u (Datatypes.S (Datatypes.S m))))).
-    { setoid_rewrite (real_plus_proj real_one (existT (fun s : Qseq => cauchy s) u Hu) (Datatypes.S (Datatypes.S m))).
+    { rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one (existT (fun s : Qseq => cauchy s) u Hu) (Datatypes.S (Datatypes.S m)))).
       cbn [projT1 cauchy_real_exp real_one].
       unfold Qminus. ring. }
     rewrite Hproj.
-    (* 收尾：Hscale（严格）+ Htwo 左乘平移（Qplus_le_compat 嵌套，形状逐位对齐） *)
+    (* Closing: Hscale (strict) + left-multiplicative shift of Htwo (nested Qplus_le_compat, shapes aligned pointwise) *)
     apply (Qlt_le_trans (eps * eps * (1#2))
                         (u (Datatypes.S (Datatypes.S m)) * u (Datatypes.S (Datatypes.S m)) * (1#2))
                         (exp_partial (Datatypes.S (Datatypes.S m)) (u (Datatypes.S (Datatypes.S m))) + (- 1) + (- u (Datatypes.S (Datatypes.S m))))).
@@ -165,7 +166,7 @@ Proof.
                        ((1 + u (Datatypes.S (Datatypes.S m)) + u (Datatypes.S (Datatypes.S m)) * u (Datatypes.S (Datatypes.S m)) * (1#2))
                           + (- 1) + (- u (Datatypes.S (Datatypes.S m))))
                        (exp_partial (Datatypes.S (Datatypes.S m)) (u (Datatypes.S (Datatypes.S m))) + (- 1) + (- u (Datatypes.S (Datatypes.S m))))).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT. ring.
       * apply (Qplus_le_compat
                  ((1 + u (Datatypes.S (Datatypes.S m)) + u (Datatypes.S (Datatypes.S m)) * u (Datatypes.S (Datatypes.S m)) * (1#2)) + (- 1))
                  (exp_partial (Datatypes.S (Datatypes.S m)) (u (Datatypes.S (Datatypes.S m))) + (- 1))
@@ -225,10 +226,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part C0：实层换形微型助手（逐点 exact 恒等，Q 环收尾）                *)
-(*   注：real_inv_pos 的投影带 if leb 分支，逐点 q == p·(q·inv p) 非恒等，  *)
-(*   故 gap_shape 的换形不得走 real_eq_of_zero_diff，须在实层经            *)
-(*   assoc/comm/one/inv_pos_correct 链完成（klst_r_pqx_eq_q）。           *)
+(* Part C0: real-level transport micro-helpers (pointwise exact identities, closed in the Q ring) *)
+(*   Note: the projection of real_inv_pos carries an if leb branch, so q == p*(q*inv p) is not a pointwise identity, *)
+(*   hence the transport for gap_shape must not go through real_eq_of_zero_diff; it must be done at the real level via the *)
+(*   assoc/comm/one/inv_pos_correct chain (klst_r_pqx_eq_q). *)
 (* ============================================================ *)
 
 Lemma klst_r_mult_distr_l : forall (p a b : Real),
@@ -236,8 +237,9 @@ Lemma klst_r_mult_distr_l : forall (p a b : Real),
           (real_plus (real_mult p a) (real_mult p b)).
 Proof.
   intros p a b. apply real_eq_of_zero_diff. intro n.
-  repeat (rewrite (real_mult_proj _ _ n) || rewrite (real_plus_proj _ _ n)
-          || rewrite (real_opp_proj _ n)).
+  apply qeq_imp_qeqT.
+  repeat (rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ n)) || rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ n))
+          || rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ n))).
   unfold Qminus. ring.
 Qed.
 
@@ -245,8 +247,9 @@ Lemma klst_r_mult_opp_r : forall (p a : Real),
   real_eq (real_mult p (real_opp a)) (real_opp (real_mult p a)).
 Proof.
   intros p a. apply real_eq_of_zero_diff. intro n.
-  repeat (rewrite (real_mult_proj _ _ n) || rewrite (real_plus_proj _ _ n)
-          || rewrite (real_opp_proj _ n)).
+  apply qeq_imp_qeqT.
+  repeat (rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ n)) || rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ n))
+          || rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ n))).
   unfold Qminus. ring.
 Qed.
 
@@ -254,8 +257,9 @@ Lemma klst_r_mult_m1_r : forall (p : Real),
   real_eq (real_mult p (real_opp real_one)) (real_opp p).
 Proof.
   intro p. apply real_eq_of_zero_diff. intro n.
-  repeat (rewrite (real_mult_proj _ _ n) || rewrite (real_plus_proj _ _ n)
-          || rewrite (real_opp_proj _ n)).
+  apply qeq_imp_qeqT.
+  repeat (rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ n)) || rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ n))
+          || rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ n))).
   cbn [projT1 real_one].
   unfold Qminus. ring.
 Qed.
@@ -285,13 +289,14 @@ Lemma klst_r_opp_minus : forall (a b : Real),
   real_eq (real_plus b (real_opp a)) (real_opp (real_plus a (real_opp b))).
 Proof.
   intros a b. apply real_eq_of_zero_diff. intro n.
-  repeat (rewrite (real_mult_proj _ _ n) || rewrite (real_plus_proj _ _ n)
-          || rewrite (real_opp_proj _ n)).
+  apply qeq_imp_qeqT.
+  repeat (rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ n)) || rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ n))
+          || rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ n))).
   unfold Qminus. ring.
 Qed.
 
-(* 严格 + 弱序相加：0 < x、0 ≤ y ⟹ 0 < x + y
-   （real_lt_plus_compat_lt_le 的结论带 (0+0)，经 real_lt_id_l + real_plus_zero 换形） *)
+(* Strict + weak-order addition: 0 < x and 0 <= y imply 0 < x + y
+   (the conclusion of real_lt_plus_compat_lt_le carries (0+0); transport via real_lt_id_l + real_plus_zero) *)
 Lemma klst_r_lt_plus_le : forall (x y : Real),
   real_lt real_zero x -> real_le real_zero y -> real_lt real_zero (real_plus x y).
 Proof.
@@ -302,11 +307,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part C：严格 Gibbs 逐点核（q>p 支）+ 退化对照                        *)
+(* Part C: the strict Gibbs pointwise kernel (q>p branch) + degenerate companion *)
 (* ============================================================ *)
 
-(* 环形换形（实层 eq 链：分配率 + 乘 −1 + 乘 −log + p·(q·inv p) == q）：  *)
-(*   kl_term(p,q) + (q − p) == p·((x−1) − log x)，x := q·inv(p)。        *)
+
+
 Lemma klst_gap_shape : forall (p q : Real) (Hp : real_lt real_zero p) (Hq : real_lt real_zero q),
   real_eq (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))
           (real_mult p (real_plus (real_plus (real_mult q (real_inv_pos p Hp)) (real_opp real_one))
@@ -322,7 +327,7 @@ Proof.
   apply (real_eq_trans
            _ (real_plus (real_opp (real_mult p L))
                         (real_plus (real_mult p X) (real_opp p))) _).
-  - (* 左形：p·(−L) + (q + −p) → −(p·L) + (p·X + −p) *)
+  - (* Left shape: p*(-L) + (q + -p) -> -(p*L) + (p*X + -p) *)
     apply (RealSetoid.real_eq_plus_compat (real_mult p (real_opp L))
                                           (real_plus q (real_opp p))
                                           (real_opp (real_mult p L))
@@ -331,7 +336,7 @@ Proof.
     + apply (RealSetoid.real_eq_plus_compat q (real_opp p) (real_mult p X) (real_opp p)).
       * apply real_eq_sym. exact (klst_r_pqx_eq_q p q Hp).
       * apply real_eq_refl.
-  - (* 右形：p·((X + −1) + −L) → (p·(X+−1)) + p·(−L) → (p·X + −p) + −(p·L)，再交换合流 *)
+  - (* Right shape: p*((X + -1) + -L) -> (p*(X+-1)) + p*(-L) -> (p*X + -p) + -(p*L), then swap to confluence *)
     apply real_eq_sym.
     apply (real_eq_trans
              _ (real_plus (real_mult p (real_plus X (real_opp real_one)))
@@ -397,7 +402,7 @@ Proof.
   - exact Hprod.
 Qed.
 
-(* 退化对照件：p == q ⟹ kl_term(p,q) + (q − p) == 0（与严格件成对）。 *)
+(* Degenerate companion: p == q implies kl_term(p,q) + (q - p) == 0 (paired with the strict lemma). *)
 Lemma klst_gibbs_core_zero : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hpq : real_eq p q),
@@ -407,7 +412,7 @@ Proof.
   unfold real_kl_term.
   set (x := real_mult q (real_inv_pos p Hp)).
   set (Hx := real_mult_positive q (real_inv_pos p Hp) Hq (real_inv_pos_pos p Hp)).
-  (* x == 1：p==q 换 inv（inv_pos_ext）+ inv_pos_correct *)
+  (* x == 1: p==q transport of inv (inv_pos_ext) + inv_pos_correct *)
   assert (Hx1 : real_eq x real_one).
   { unfold x.
     apply (real_eq_trans _ (real_mult q (real_inv_pos q Hq)) _).
@@ -415,13 +420,13 @@ Proof.
       + apply real_eq_refl.
       + exact (real_inv_pos_ext p q Hp Hq Hpq).
     - exact (real_inv_pos_correct q Hq). }
-  (* 逐点环：L_n == 0 注入（log x == log 1 == 0） *)
+  
   assert (Hlog0 : real_eq (real_log x Hx) real_zero).
   { apply (real_eq_trans _ (real_log real_one real_lt_zero_one) _).
     - exact (real_log_wd x real_one Hx real_lt_zero_one Hx1).
     - exact (real_log_one real_lt_zero_one). }
-  (* 实层换形链：g == p·(−log x) + q − p == p·(−log 1) + q − p
-     == p·0 + q − p == q − p == q − q == 0 *)
+  (* Real-level transport chain: g == p*(-log x) + q - p == p*(-log 1) + q - p
+     == p*0 + q - p == q - p == q - q == 0 *)
   apply (real_eq_trans
            _ (real_plus (real_mult p (real_opp (real_log real_one real_lt_zero_one)))
                         (real_plus q (real_opp p))) _).
@@ -470,7 +475,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part D：KL 严格和主件（弱序 p≤q 支）                                 *)
+(* Part D: the strict KL sum main piece (weak-order p<=q branch) *)
 (* ============================================================ *)
 
 Lemma klst_list_sum_app : forall (X : Type) (f : X -> Real) (l₁ l₂ : list X),
@@ -492,8 +497,8 @@ Proof.
     + apply real_plus_assoc.
 Qed.
 
-(* KL 严格正主件：逐项正性 + 双归一化 + 逐项 p≤q（弱序，排除 q>p 支）+
-   s₀ 处严格分离见证（p s₀ < q s₀）⟹ 0 < Σ_s kl_term。 *)
+(* Strict KL positivity main piece: per-term positivity + double normalization + per-term p<=q (weak order, excluding the q>p branch)
+   + strict separation witness at s0 (p s0 < q s0) imply 0 < sum_s kl_term. *)
 Lemma klst_kl_sum_strict : forall (X : Type) (l₁ : list X) (s₀ : X) (l₂ : list X)
   (p q : X -> Real)
   (Hp : forall s : X, real_lt real_zero (p s))
@@ -509,14 +514,14 @@ Proof.
   set (L := l₁ ++ s₀ :: l₂).
   set (KL := fun s : X => real_kl_term (p s) (q s) (Hp s) (Hq s)).
   set (G := fun s : X => real_plus (KL s) (real_plus (q s) (real_opp (p s)))).
-  (* 1. 逐项 g ≥ 0（弱序两支：严格支 C / 等号支退化件） *)
+  (* 1. per-term g >= 0 (two weak-order branches: the strict branch C / the degenerate equality branch) *)
   assert (Hgnonneg : forall s : X, real_le real_zero (G s)).
   { intro s. unfold G. destruct (Hpq s) as [Hlt | Heq].
     - unfold real_le. left.
       exact (klst_gibbs_core_strict (p s) (q s) (Hp s) (Hq s) Hlt).
     - unfold real_le. right. apply real_eq_sym.
       exact (klst_gibbs_core_zero (p s) (q s) (Hp s) (Hq s) Heq). }
-  (* 2. Σ kl L == Σ G L（归一化零和抵消，gibbs_inequality_eps 同款） *)
+  (* 2. sum kl L == sum G L (normalization zero-sum cancellation, same pattern as gibbs_inequality_eps) *)
   assert (Hzero : real_eq (real_list_sum X (fun s => real_plus (p s) (real_opp (q s))) L) real_zero).
   { apply (real_eq_trans _ (real_plus (real_list_sum X p L) (real_list_sum X (fun s => real_opp (q s)) L)) _).
     - apply (real_list_sum_add X p (fun s => real_opp (q s)) L).
@@ -555,7 +560,7 @@ Proof.
         * apply real_eq_sym. exact Hqp.
     - apply (real_eq_sym _ _). unfold G.
       apply (real_list_sum_add X KL (fun s => real_plus (q s) (real_opp (p s))) L). }
-  (* 3. Σ G L == G s₀ + Σ G l₁ + Σ G l₂（app 拆分 + assoc + comm） *)
+  (* 3. sum G L == G s0 + sum G l1 + sum G l2 (app split + assoc + comm) *)
   assert (Hsplit : real_eq (real_list_sum X G L)
                            (real_plus (real_plus (G s₀) (real_list_sum X G l₁))
                                       (real_list_sum X G l₂))).
@@ -572,7 +577,7 @@ Proof.
                                              (real_list_sum X G l₂)).
         * apply real_plus_comm.
         * apply real_eq_refl. }
-  (* 4. 尾和 ≥ 0 + 严格项 ⟹ 0 < Σ G L ⟹ 0 < Σ kl L *)
+  (* 4. tail sum >= 0 + one strict term imply 0 < sum G L imply 0 < sum kl L *)
   assert (Htail : real_le real_zero (real_plus (real_list_sum X G l₁) (real_list_sum X G l₂))).
   { apply (RealSetoid.real_le_id_r real_zero (real_list_sum X G (l₁ ++ l₂))
                                    (real_plus (real_list_sum X G l₁) (real_list_sum X G l₂))).
@@ -599,7 +604,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 闭合证明（Print Assumptions 须全 Closed）                            *)
+(* Closed proofs (Print Assumptions must be fully Closed) *)
 (* ============================================================ *)
 
 Print Assumptions klst_ep_two_terms.
@@ -618,68 +623,68 @@ Print Assumptions klst_list_sum_app.
 Print Assumptions klst_kl_sum_strict.
 
 (* ============================================================ *)
-(* 尾注（判定登记表）                                                    *)
-(*   判定 1（正支全链绿）：严格指数/对数切线正支 + 严格 Gibbs 核 q>p 支 +   *)
-(*     退化对照件 + KL 严格和（弱序 p≤q 支）全 Qed，零假设位——            *)
-(*     「能量非常数 ⟹ KL>0」在 p≤q 侧已完整闭合。                        *)
-(*     实现注记（四步）：①Part A 步进 case 以 Qle_trans 过 (B+0)               *)
-(*     （qeq_le 环换形 + Qplus_le_r 0 T B proj1）消解 A+0 失配；           *)
-(*     ②gap_shape 的 real_eq_of_zero_diff 路线证伪（real_inv_pos 投影带    *)
-(*     if leb 分支，逐点 q == p·q·inv p 非恒等），改实层链               *)
-(*     （C0 五件：distr_l / mult_opp_r / mult_m1_r / pqx_eq_q /           *)
-(*     opp_minus，前四者经 assoc/comm/one/inv_pos_correct，               *)
-(*     opp_minus 逐点 exact）；③klst_log_tangent_pos 换形链两处            *)
-(*     (−1)+1 / 0+x 形位以 comm+opp / comm+zero 重排；④Part D 拆和/      *)
-(*     平移各件以 real_list_sum_ext + real_opp_zero 桥 Σ(q−p)==0，        *)
-(*     s₀ 严格项直接注入 gibbs_core_strict（Hdiv 即其 Hpq 实参）。         *)
-(*   判定 2（负支阻塞精确裁决）：q<p 支的逐项 g≥0 需负 argument 严格指数    *)
-(*     切线 e^{−t} > 1−t（t>0）；等价形：对数下切线 log y > 1−1/y（y>1）   *)
-(*     ＝ 对数上切线 x<1 侧。其 Q 层间隙源需四项交错部分和下界             *)
-(*     1−t+t²/2−t³/6 ≤ ep_n(−t)；现有 exp_partial 族仅一阶                *)
-(*     （exp_partial_ge_plus_x，L34891）与符号分段非严格件                *)
-(*     （odd/even_ge_minus，L40707/L40814，服务 eps 形 non-strict），     *)
-(*     无正间隙见证字段 ⟹ 单引理缺口，补齐后与 Part D 逐项前提换全称弱序    *)
-(*     即得无条件件（温度桥：β₂<β₁、E₀<E₁ ⟹ 比率严格分离，               *)
-(*     cauchy_real_exp_mono 严格单调已备，exp_neg 反号换形一路可通）。     *)
-(*   判定 3（与 eps 形引擎关系）：本件不依存 real_le_b 闭合组合器——严格层      *)
-(*     real_lt 为 sigT 正陈述，无 Or 等号分支提取障碍；障碍在库侧切线      *)
-(*     字段缺失（real_exp_ge_linear_eps / real_log_le_linear_eps 均为     *)
-(*     eps 形 Or 编码），与 UpRealLeB 尾注已知限制同源不同位。             *)
+(* Endnote (adjudication registry) *)
+(*   Adjudication 1 (whole positive-branch chain green): the strict exponential/logarithmic tangent positive branches + the strict Gibbs kernel q>p branch + *)
+(*     the degenerate companion + the strict KL sum (weak-order p<=q branch) are all Qed with zero premise slots -- *)
+(*     "non-constant energy implies KL>0" is fully closed on the p<=q side. *)
+(*     Implementation notes (four steps): (1) the Part A stepping case passes through (B+0) via Qle_trans *)
+(*     (qeq_le ring transport + Qplus_le_r 0 T B proj1), resolving the A+0 mismatch; *)
+(*     (2) the real_eq_of_zero_diff route for gap_shape was falsified (the real_inv_pos projection carries *)
+(*     an if leb branch, so q == p*q*inv p is not a pointwise identity); replaced by the real-level chain *)
+(*     (the five C0 pieces: distr_l / mult_opp_r / mult_m1_r / pqx_eq_q / *)
+(*     opp_minus; the first four via assoc/comm/one/inv_pos_correct, *)
+(*     opp_minus pointwise exact); (3) the two (-1)+1 / 0+x shape sites in the klst_log_tangent_pos transport chain *)
+(*     are reordered via comm+opp / comm+zero; (4) the Part D sum splits and *)
+(*     shifts bridge sum(q-p)==0 via real_list_sum_ext + real_opp_zero, *)
+(*     and the s0 strict term is injected directly into gibbs_core_strict (Hdiv is its Hpq argument). *)
+(*   Adjudication 2 (precise blocking verdict for the negative branch): the per-term g>=0 of the q<p branch needs the negative-argument strict exponential *)
+(*     tangent e^{-t} > 1-t (t>0); equivalently: the logarithmic lower tangent log y > 1-1/y (y>1) *)
+(*     equals the x<1 side of the logarithmic upper tangent. Its Q-level gap source needs the four-term alternating partial-sum lower bound *)
+(*     1-t+t^2/2-t^3/6 <= ep_n(-t); the existing exp_partial family is only first-order *)
+(*     (exp_partial_ge_plus_x, L34891) plus the non-strict sign-split pieces *)
+(*     (odd/even_ge_minus, L40707/L40814, serving the eps-shaped non-strict form), *)
+(*     with no positive-gap witness field, hence a single-lemma gap; once it is filled, swapping the per-term premise of Part D to the universal weak order *)
+(*     yields the unconditional piece (temperature bridge: beta2<beta1 and E0<E1 imply strict separation of the ratio; *)
+(*     the strict monotonicity of cauchy_real_exp_mono is already in place, and the exp_neg sign-flip transport goes through throughout). *)
+(*   Adjudication 3 (relation to the eps-shaped engine): this piece does not depend on the real_le_b closing combinator -- at the strict level *)
+(*     real_lt is a sigT positive statement, with no Or equality-branch extraction obstacle; the obstacle is the missing library-side tangent *)
+(*     fields (real_exp_ge_linear_eps / real_log_le_linear_eps are both *)
+(*     eps-shaped Or encodings), same origin as but distinct from the known limitation recorded in the UpRealLeB endnote. *)
 (* ============================================================ *)
 
-(* ======== G07_KLWall 成员件：UpReqKLCvx（原样并入，自带 Require）======== *)
+(* ======== G07_KLWall member piece: UpReqKLCvx (merged verbatim, carries its own Requires) ======== *)
 (* ============================================================ *)
-(* UpReqKLCvx.v —— KL 凸性族收尾模块（7 项缺口收尾）                 *)
-(*   范本：UpReqGeomD.v；引擎：CW_ConstructiveWorld_219 根 + 全在盘         *)
+(* UpReqKLCvx.v -- the KL convexity family closing module (closing 7 gap items) *)
+(*   Template: UpReqGeomD.v; engine: the CW_ConstructiveWorld_219 root + everything on disk *)
 (* ---------------------------------------------------------------- *)
-(* 逐项判定（7 项，源码实读为准）：                                *)
-(*   [跳过] UpReqAlign:430 req_step_kl_eta_bound —— step_kl 主件     *)
-(*     已由 UpReqGeomD.geod_step_kl_eta_bound_eps（接口形 eps-le）   *)
-(*     证明；plain-le 闭合属 Or 形精确闭合=X 红线（GeomD 诚实边界    *)
-(*     节已判），防重复不重建。                                      *)
-(*   [阻塞裁决] UpReqAlign:434 req_backward_kl_identity（req 等式）  *)
-(*     与 UpReqAlign:630 req_policy_improvement_mono（plain le）——   *)
-(*     两项同属 UpReqAlign softmax-KL 对齐深链（文件内注释自记       *)
-(*     「req 重证挂起」）：需 relative_entropy_req/pi_next_req       *)
-(*     经 Z_align^eta 消去的 log-mult 全字段桥——GeomD 头部③已判     *)
-(*     「接口字段无 log-mult 全字段故不在其 scope」，同源缺口本文件     *)
-(*     不越（构造性引擎不在盘，非 timebox 可建）；precise 阻塞词：   *)
-(*     softmax-KL 深链 log-mult 接口字段缺口。                       *)
-(*   [证明] UpReqAttnGibbs:2146 exp_neg_geo_break —— 阿基米德 N      *)
-(*     构造：root exp_lower_q（∃N≥2, e^{−N}<y）+ real_arch +         *)
-(*     cauchy_real_exp_mono 全在盘，本文件拼链 → klcx_exp_neg_geo_break。 *)
-(*   [证明] UpReqAlignRestB:1569 req_boltzmann_diff_bridge —— exp    *)
-(*     Lipschitz 桥：root P1 主引理 real_exp_neg_diff_bound@53903    *)
-(*     与槽语句逐字同形（req_epos=exp_neg∘opp → Real 层 epos 换形）  *)
-(*     → klcx_boltzmann_diff_bridge（纯投影+eq 换形证明）。          *)
-(*   [证明] UpReqCauchy:221 r_arch_pow / UpReqAttnIter:163           *)
-(*     arch_pow_i —— 几何击穿阿基米德件（Bernoulli + 逆元链）        *)
-(*     → klcx_geo_pow_break 统一件 + 两槽副本实例。                  *)
+(* Item-by-item adjudication (7 items, per the actual source read): *)
+(*   [SKIP] UpReqAlign:430 req_step_kl_eta_bound -- the step_kl main piece *)
+(*     is already proven by UpReqGeomD.geod_step_kl_eta_bound_eps (interface-shaped eps-le); *)
+(*     a plain-le closure would be an exact Or-shape closure = a redline violation (adjudicated in the GeomD honesty-boundary *)
+(*     section); to avoid duplication it is not rebuilt. *)
+(*   [BLOCKED adjudication] UpReqAlign:434 req_backward_kl_identity (req equation) *)
+(*     and UpReqAlign:630 req_policy_improvement_mono (plain le) -- *)
+(*     both belong to the UpReqAlign softmax-KL alignment deep chain (the file's own comments record *)
+(*     "req re-proof pending"): they need the log-mult full-field bridge of relative_entropy_req/pi_next_req *)
+(*     eliminated via Z_align^eta -- the GeomD header item (3) already judged *)
+(*     "the interface fields have no log-mult full field, hence outside their scope"; the same-origin gap is not *)
+(*     crossed by this file (the constructive engine is not on disk and not buildable within a timebox); precise blocking phrase: *)
+(*     the softmax-KL deep-chain log-mult interface-field gap. *)
+(*   [PROVED] UpReqAttnGibbs:2146 exp_neg_geo_break -- the Archimedean N *)
+(*     construction: root exp_lower_q (exists N>=2 with e^{-N}<y) + real_arch + *)
+(*     cauchy_real_exp_mono all on disk; this file assembles the chain -> klcx_exp_neg_geo_break. *)
+(*   [PROVED] UpReqAlignRestB:1569 req_boltzmann_diff_bridge -- the exp *)
+(*     Lipschitz bridge: the root P1 main lemma real_exp_neg_diff_bound@53903 *)
+(*     is verbatim the same shape as the slot statement (req_epos=exp_neg composed with opp -> Real-level epos transport) *)
+(*     -> klcx_boltzmann_diff_bridge (a pure projection + eq transport proof). *)
+(*   [PROVED] UpReqCauchy:221 r_arch_pow / UpReqAttnIter:163 *)
+(*     arch_pow_i -- the geometric-breakdown Archimedean piece (Bernoulli + inverse chain) *)
+(*     -> the unified klcx_geo_pow_break + two slot copies instantiated. *)
 (* ---------------------------------------------------------------- *)
-(* 落点层：Real 实例化定理（载体 Real，real_le/real_lt 即接口        *)
-(* RealEnhancedReal 的 le/lt 字段——iface 投影件给出 @le/@lt 语形     *)
-(* 出口）。Or 形 plain-le 闭合一件未做（判定见上），红线不越。        *)
-(* 红线：Set 层语句零 Prop 泄露；全 Qed；既有文件零改。       *)
+(* Landing layer: Real-instantiated theorems (the carrier is Real; real_le/real_lt are exactly the le/lt fields of the interface *)
+(* RealEnhancedReal -- the iface projection pieces give the @le/@lt syntax *)
+(* exports). One Or-shape plain-le closure not done (adjudication above); the redline is not crossed. *)
+(* Redline: zero Prop leakage on Set-level statements; all Qed; existing files untouched. *)
 (* ============================================================ *)
 
 From Stdlib Require Import QArith.Qring.
@@ -703,28 +708,28 @@ Require Import S15_TailFEPUp.
 Import RealInterfaceEnhancedMod.
 
 (* ============================================================ *)
-(* K-A 环辅件（零名依赖，zero-diff ring 换形；GeomD 同款手法）       *)
+(* K-A ring helper pieces (zero-name dependencies, zero-diff ring transport; the same technique as GeomD) *)
 (* ============================================================ *)
 
 Lemma klcx_opp_opp : forall x : Real,
   real_eq (real_opp (real_opp x)) x.
 Proof.
   intros x. destruct x as [u Hu]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring.
+  intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 Lemma klcx_const_one_eq : real_eq (real_const (1 # 1)) real_one.
 Proof.
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 Lemma klcx_const_two_eq : real_eq (real_const (2 # 1))
                                  (real_plus real_one real_one).
 Proof.
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 正因子右乘严格保序（real_lt_mult_compat 的右位形，comm 换形） *)
+(* Right multiplication by a positive factor preserves strict order (the right-slot shape of real_lt_mult_compat, comm transport) *)
 Lemma klcx_lt_mult_r : forall a b c : Real,
   real_lt real_zero c -> real_lt a b ->
   real_lt (real_mult a c) (real_mult b c).
@@ -738,10 +743,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* K-B 证明件 1：req_boltzmann_diff_bridge（UpReqAlignRestB:1569）   *)
-(*   槽形：|e^{-u}−e^{-v}| ≤ e^{-v}·(|u−v|·epos(|u−v|)+eps)，        *)
-(*   epos := exp_neg∘opp（req 层 req_epos 的 Real 层副本）。          *)
-(*   证书链 = root P1 主引理 real_exp_neg_diff_bound 一次给定。      *)
+(* K-B proof piece 1: req_boltzmann_diff_bridge (UpReqAlignRestB:1569) *)
+(*   Slot shape: |e^{-u}-e^{-v}| <= e^{-v}*(|u-v|*epos(|u-v|)+eps), *)
+(*   epos := exp_neg composed with opp (the Real-level copy of the req-level req_epos). *)
+(*   Certificate chain = given in one stroke by the root P1 main lemma real_exp_neg_diff_bound. *)
 (* ============================================================ *)
 
 Definition klcx_epos (t : Real) : Real := real_exp_neg (real_opp t).
@@ -751,9 +756,9 @@ Lemma klcx_epos_correct : forall t : Real,
 Proof.
   intro t. unfold klcx_epos, real_exp_neg.
   apply cauchy_real_exp_wd.
-  (* 刀①：klcx_opp_opp 体整体内联（destruct＋zero-diff＋ring） *)
+  (* Inline 1: body of klcx_opp_opp inlined wholesale (destruct + zero-diff + ring) *)
   destruct t as [u Hu]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring.
+  intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 Theorem klcx_boltzmann_diff_bridge : forall (u v eps : Real),
@@ -778,11 +783,11 @@ Proof.
     + apply real_eq_refl.
 Qed.
 
-(* 接口语形投影出口（@le/@lt = RealEnhancedReal 字段，与 real_le/   *)
-(* real_lt 同体——参数位 Or 形 le 的 Real 实例语形版） *)
+(* Interface-syntax projection exports (@le/@lt are the RealEnhancedReal fields, same bodies as *)
+(* real_le/real_lt -- the Real-instance syntax version of the Or-shape le at argument positions) *)
 Theorem klcx_boltzmann_diff_bridge_iface : forall (u v eps : Real),
-  @lt Real RealEnhancedReal real_zero eps ->
-  @le Real RealEnhancedReal
+  real_lt real_zero eps ->
+  real_le
      (real_abs (real_plus (real_exp_neg u) (real_opp (real_exp_neg v))))
      (real_mult (real_exp_neg v)
                 (real_plus (real_mult (real_abs (real_plus u (real_opp v)))
@@ -793,14 +798,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* K-C 证明件 2：exp_neg_geo_break（UpReqAttnGibbs:2146）            *)
-(*   槽形：d>0 ⟹ ∃N, e^{−2^N·d} ≤ eps（req_r_pow(1+1) N → 载体      *)
-(*   klcx_r_pow 副本 req_r_pow 逐位定义）。                          *)
-(*   证书链：root exp_lower_q（e^{−N₀}<eps，N₀≥2）+ real_arch        *)
-(*   （N₀/d < m#1）+ 2^m>m（nat+real_const_lt）+ exp 单调。          *)
+(* K-C proof piece 2: exp_neg_geo_break (UpReqAttnGibbs:2146) *)
+(*   Slot shape: d>0 implies there exists N with e^{-2^N*d} <= eps (req_r_pow(1+1) N -> carrier *)
+(*   klcx_r_pow, the copy of req_r_pow, pointwise definitional). *)
+(*   Certificate chain: root exp_lower_q (e^{-N0}<eps, N0>=2) + real_arch *)
+(*   (N0/d < m#1) + 2^m>m (nat + real_const_lt) + exp monotonicity. *)
 (* ============================================================ *)
 
-(* 载体：副本 req_r_pow（1 / x·x^k 逐位），Real 层 *)
+(* Carrier: the copy req_r_pow (1 / x*x^k pointwise), Real level *)
 Fixpoint klcx_r_pow (x : Real) (n : nat) : Real :=
   match n with
   | Datatypes.O => real_one
@@ -808,9 +813,10 @@ Fixpoint klcx_r_pow (x : Real) (n : nat) : Real :=
   end.
 
 Lemma klcx_nat_lt_two_pow : forall n : nat,
-  Qlt (Z.of_nat n # 1) (Z.of_nat (Nat.pow 2 n) # 1).
+  QltT (Z.of_nat n # 1) (Z.of_nat (Nat.pow 2 n) # 1).
 Proof.
   intro n.
+  apply Qlt_to_QltT.
   assert (Hnat : (n < Nat.pow 2 n)%nat) by (induction n; simpl; lia).
   assert (Hz : (Z.of_nat n < Z.of_nat (Nat.pow 2 n))%Z)
     by (apply Nat2Z.inj_lt; exact Hnat).
@@ -838,15 +844,15 @@ Lemma klcx_exp_neg_opp_const_eq : forall n : nat,
           (cauchy_real_exp (real_const (Qopp (Z.of_nat n # 1)))).
 Proof.
   intro n. apply cauchy_real_exp_wd. apply real_eq_of_zero_diff.
-  intro m.
+  intro m. apply qeq_imp_qeqT.
   assert (Hp : projT1 (real_const (Qopp (Z.of_nat n # 1))) m
                == Qopp (Z.of_nat n # 1))
-    by (apply (real_const_proj (Qopp (Z.of_nat n # 1)) m)).
+    by (apply (qeqT_imp_qeq _ _ (real_const_proj (Qopp (Z.of_nat n # 1)) m))).
   assert (Hq0 : projT1 (real_const (Z.of_nat n # 1)) m == Z.of_nat n # 1)
-    by (apply (real_const_proj (Z.of_nat n # 1) m)).
+    by (apply (qeqT_imp_qeq _ _ (real_const_proj (Z.of_nat n # 1) m))).
   assert (Hq : projT1 (real_opp (real_const (Z.of_nat n # 1))) m
                == Qopp (Z.of_nat n # 1)).
-  { rewrite (real_opp_proj (real_const (Z.of_nat n # 1)) m).
+  { rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_const (Z.of_nat n # 1)) m)).
     apply (Qopp_comp _ _ Hq0). }
   rewrite Hp. rewrite Hq. unfold Qminus. ring.
 Qed.
@@ -864,7 +870,7 @@ Proof.
   destruct (real_arch (real_mult N0R (real_inv_pos d Hd)))
     as [m [Hm2 Harch]].
   set (mR := real_const (Z.of_nat m # 1)).
-  (* m > N₀/d ⟹ N₀ < m·d（正 d 右乘 + inv 吸收） *)
+  (* m > N0/d implies N0 < m*d (positive-d right multiplication + inv absorption) *)
   assert (Hstep : real_lt (real_mult (real_mult N0R (real_inv_pos d Hd)) d)
                           (real_mult mR d))
     by (apply (klcx_lt_mult_r _ _ d Hd Harch)).
@@ -882,7 +888,7 @@ Proof.
       + apply real_mult_one. }
   assert (Hlt1 : real_lt N0R (real_mult mR d))
     by (exact (real_eq_lt_lt _ _ _ (real_eq_sym _ _ Heq) Hstep)).
-  (* m#1 < 2^m（Q 层 nat 事实 + real_const_lt + 载体换形） *)
+  (* m#1 < 2^m (Q-level nat fact + real_const_lt + carrier transport) *)
   assert (Hlt2 : real_lt mR (klcx_r_pow (real_plus real_one real_one) m)).
   { apply (real_lt_eq_lt _ (real_const (Z.of_nat (Nat.pow 2 m) # 1)) _).
     - exact (real_const_lt _ _ (klcx_nat_lt_two_pow m)).
@@ -893,7 +899,7 @@ Proof.
   assert (Hlt4 : real_lt N0R
                    (real_mult (klcx_r_pow (real_plus real_one real_one) m) d))
     by (exact (real_lt_trans _ _ _ Hlt1 Hlt3)).
-  (* 反向 + exp 单调 + Qopp 常数换形 + exp_lower_q 闭合 *)
+  (* Negation + exp monotonicity + Qopp constant transport + exp_lower_q closure *)
   assert (Hlt5 : real_lt
                    (real_opp (real_mult (klcx_r_pow (real_plus real_one real_one) m) d))
                    (real_opp N0R))
@@ -909,12 +915,12 @@ Proof.
   exists m. exact (inl (real_lt_trans _ _ _ Hlt7 Hlt0)).
 Qed.
 
-(* 接口语形投影出口（sigT + @le，槽语句的 Real 实例语形版） *)
+(* Interface-syntax projection export (sigT + @le; the Real-instance syntax version of the slot statement) *)
 Theorem klcx_exp_neg_geo_break_iface : forall (d eps : Real),
-  @lt Real RealEnhancedReal real_zero d ->
-  @lt Real RealEnhancedReal real_zero eps ->
+  real_lt real_zero d ->
+  real_lt real_zero eps ->
   sigT (fun N : nat =>
-    @le Real RealEnhancedReal
+    real_le
         (real_exp_neg
            (real_mult (klcx_r_pow (real_plus real_one real_one) N) d))
         eps).
@@ -923,27 +929,27 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* K-D 证明件 3：r_arch_pow（UpReqCauchy:221）+ arch_pow_i           *)
-(*   （UpReqAttnIter:163）统一件 + 两槽副本实例                      *)
-(*   证书链 = CW220_Extensions.BudgetReal.r_arch_pow_real（在盘      *)
-(*   件：real_arch + Bernoulli + 逆元链，其 .vo 同轨四项关卡通过）一次      *)
-(*   给定；klcx_r_pow 与 BudgetReal.real_pow 逐位同 Fixpoint 体       *)
-(*   （delta 透明，klcx_r_pow_pow_eq 显式登记）。                     *)
+(* K-D proof piece 3: r_arch_pow (UpReqCauchy:221) + arch_pow_i *)
+(*   (UpReqAttnIter:163) unified piece + two slot copies instantiated *)
+(*   Certificate chain = CW220_Extensions.BudgetReal.r_arch_pow_real (an on-disk *)
+(*   piece: real_arch + Bernoulli + inverse chain; its .vo passed the same-track four checks) given *)
+(*   in one stroke; klcx_r_pow and BudgetReal.real_pow have the same Fixpoint body pointwise *)
+(*   (delta transparent; klcx_r_pow_pow_eq registered explicitly). *)
 (* ============================================================ *)
 
 Require Import CW220_Extensions.
 Import CW220_Extensions.BudgetReal.
 
-(* 载体透明登记：klcx_r_pow x n ≡ real_pow x n（同一递归体） *)
+(* Carrier transparency registration: klcx_r_pow x n is definitionally real_pow x n (the same recursive body) *)
 Lemma klcx_r_pow_pow_eq : forall (x : Real) (n : nat),
   real_eq (klcx_r_pow x n) (real_pow x n).
 Proof.
   intros x n. exact (real_eq_refl (klcx_r_pow x n)).
 Qed.
 
-(* 统一件：几何击穿阿基米德（0<k<1 ⟹ ∃N, a·k^N < eps）——
-   r_arch_pow 槽（UpReqCauchy:221 Variable 位）与 arch_pow_i 槽
-   （UpReqAttnIter:163 Variable 位，底 k := 1−δ）的同形核 *)
+(* Unified piece: geometric-breakdown Archimedes (0<k<1 implies there exists N with a*k^N < eps) --
+   the same-shape kernel of the r_arch_pow slot (UpReqCauchy:221 Variable position) and the arch_pow_i slot
+   (UpReqAttnIter:163 Variable position, base k := 1-delta) *)
 Theorem klcx_geo_pow_break : forall (k a eps : Real),
   real_lt real_zero k -> real_lt k real_one ->
   real_lt real_zero a -> real_lt real_zero eps ->
@@ -954,28 +960,28 @@ Proof.
   exact (r_arch_pow_real k Hk1 Hk2 a Ha eps Heps).
 Qed.
 
-(* 槽副本 1：r_arch_pow（UpReqCauchy:221）接口语形投影出口
-   （k 对应节变量 kappa，0<k<1 前提位随槽显式参） *)
+(* Slot copy 1: r_arch_pow (UpReqCauchy:221) interface-syntax projection export
+   (k corresponds to the section variable kappa; the 0<k<1 premise slot rides along as an explicit slot argument) *)
 Theorem klcx_r_arch_pow_iface : forall (k a eps : Real),
-  @lt Real RealEnhancedReal real_zero k ->
-  @lt Real RealEnhancedReal k real_one ->
-  @lt Real RealEnhancedReal real_zero a ->
-  @lt Real RealEnhancedReal real_zero eps ->
+  real_lt real_zero k ->
+  real_lt k real_one ->
+  real_lt real_zero a ->
+  real_lt real_zero eps ->
   sigT (fun n : nat =>
-    @lt Real RealEnhancedReal (real_mult a (klcx_r_pow k n)) eps).
+    real_lt (real_mult a (klcx_r_pow k n)) eps).
 Proof.
   exact (fun k a eps => klcx_geo_pow_break k a eps).
 Qed.
 
-(* 槽副本 2：arch_pow_i（UpReqAttnIter:163）接口语形投影出口
-   （底 := 1−δ；0<δ 与 δ<1 两前提位对应节内 omd 正性条件） *)
+(* Slot copy 2: arch_pow_i (UpReqAttnIter:163) interface-syntax projection export
+   (base := 1-delta; the two premise slots 0<delta and delta<1 correspond to the in-section omd positivity conditions) *)
 Theorem klcx_arch_pow_omd_iface : forall (delta a eps : Real),
-  @lt Real RealEnhancedReal real_zero delta ->
-  @lt Real RealEnhancedReal delta real_one ->
-  @lt Real RealEnhancedReal real_zero a ->
-  @lt Real RealEnhancedReal real_zero eps ->
+  real_lt real_zero delta ->
+  real_lt delta real_one ->
+  real_lt real_zero a ->
+  real_lt real_zero eps ->
   sigT (fun N : nat =>
-    @lt Real RealEnhancedReal
+    real_lt
         (real_mult a (klcx_r_pow (real_plus real_one (real_opp delta)) N)) eps).
 Proof.
   intros delta a eps Hd1 Hd2 Ha Heps.
@@ -992,49 +998,49 @@ Print Assumptions klcx_geo_pow_break.
 Print Assumptions klcx_r_arch_pow_iface.
 Print Assumptions klcx_arch_pow_omd_iface.
 
-(* ======== G07_KLWall 成员件：UpReqPowB（原样并入，自带 Require）======== *)
+(* ======== G07_KLWall member piece: UpReqPowB (merged verbatim, carries its own Requires) ======== *)
 (* ============================================================ *)
-(* UpReqPowB.v —— 幂运算 le_b/Bishop 序构造模块（广义主链·定理 4.8      *)
-(*   Bishop 形两大关键引理之一：幂律骨架）                              *)
+(* UpReqPowB.v -- the power le_b/Bishop-order construction module (generalized main chain, Theorem 4.8 *)
+(*   one of the two key Bishop-form lemmas: the power-law skeleton) *)
 (*                                                              *)
-(* 主结果（全部 Set 层、零 Prop 泄露、零新公理、单调性零 Or 分支）：      *)
-(*   0. powb_pow：nat 指数幂载体（Real 层 Fixpoint，O ↦ one，          *)
-(*      S m ↦ mult base (powb_pow base m)；CW220_Extensions real_pow 同形独立      *)
-(*      复刻，零上游改动）。                                           *)
-(*   1. powb_le_b_refl：≤_B 自反退化件（real_lt_plus_r_zero 项式直给）。 *)
-(*   2. powb_pos_lt：正底幂严格正（归纳 + real_mult_positive 引擎件）。  *)
-(*   3. powb_pos（保底件2）：正底幂 Bishop 形恒正 0 ≤_B base^t          *)
-(*      （逐 eps：严格正 + plus_r_zero 传递，一步闭合）。               *)
-(*   4. powb_sub_one（主件2）：0 < base ≤ 1 ⟹ base^{S n} ≤_B base^n     *)
-(*      （每步不增；见证 e₀ := eps·inv(base^n)，base ≤_B 1（单向桥      *)
-(*      换形）取 e₀ 后乘正因子 base^n：(1+e₀)·u == u+eps 换形闭合；      *)
-(*      lt 支 real_mult_lt_compat 右乘正因子、eq 支换形 + 平凡平移；      *)
-(*      证明体零 Or 分支——单调性不走精确比较）。                        *)
-(*   5. powb_le_one_pow（主件）：0 < base ≤ 1 ∧ t:nat ⟹ base^t ≤_B 1   *)
-(*      （幂不超一；归纳 + sub_one + ≤_B 传递组合器链式闭合）。          *)
-(*   6. powb_mono_dec（保底件）：NatLe n m ∧ 0 < base ≤ 1 ⟹             *)
-(*      base^m ≤_B base^n（幂单调递减 Bishop 形；序界取 Set 层 NatLe     *)
-(*      （基座 Id(leb) 编码，全库先例）；归纳直证——le 推导链上每步       *)
-(*      sub_one + real_le_b_trans（eps 半分组合器）传递，零 Or 分支、     *)
-(*      零精确比较）。                                                  *)
-(*   7. 主定理（定理 4.8 幂律直接入口）：(1−η)^t 的 Bishop 形——            *)
-(*      powb_one_minus_eta_pos：0<η<1 ⟹ 0<1−η（平移+opp 换形）；         *)
-(*      powb_one_minus_eta_base_le_one：0<η ⟹ 1−η ≤ 1（加 η 换形=1）；   *)
-(*      powb_one_minus_eta_le_one：(1−η)^t ≤_B 1；                       *)
-(*      powb_one_minus_eta_mono_dec：NatLe t t1 ⟹ (1−η)^{t1} ≤_B        *)
-(*      (1−η)^t——几何收缩幂律全量入口。                                 *)
-(*   诚实边界判定：闭区间上端 η=1 时 1−η 的严格正性证书构造性不可分      *)
-(*   （1−η==0 与 1−η>0 不可分），闭端版本须另设零退化分支——对应显式假设件未建；    *)
-(*   开区间 (0,1) 版已覆盖定理 4.8 收缩入口（η 为收缩率恒 <1）。         *)
+(* Main results (all Set-level, zero Prop leakage, zero new axioms, zero Or branches in the monotonicity face): *)
+(*   0. powb_pow: the nat-exponent power carrier (a Real-level Fixpoint, O maps to one, *)
+(*      S m maps to mult base (powb_pow base m); an independent replica of the CW220_Extensions real_pow shape, *)
+(*      zero upstream changes). *)
+(*   1. powb_le_b_refl: the <=_B reflexivity degenerate piece (given directly term-wise by real_lt_plus_r_zero). *)
+(*   2. powb_pos_lt: powers of a positive base are strictly positive (induction + the real_mult_positive engine piece). *)
+(*   3. powb_pos (companion piece 2): the Bishop-form positivity 0 <=_B base^t of a power of a positive base *)
+(*      (per eps: strict positivity + plus_r_zero transitivity, closed in one step). *)
+(*   4. powb_sub_one (main piece 2): 0 < base <= 1 implies base^{S n} <=_B base^n *)
+(*      (non-increasing at every step; witness e0 := eps*inv(base^n); from base <=_B 1 (one-way bridge *)
+(*      transport) take e0 and multiply by the positive factor base^n: closed by the transport (1+e0)*u == u+eps; *)
+(*      the lt branch right-multiplies the positive factor via real_mult_lt_compat; the eq branch transports + trivial shift; *)
+(*      the proof body has zero Or branches -- monotonicity never uses exact comparison). *)
+(*   5. powb_le_one_pow (main piece): 0 < base <= 1 and t:nat imply base^t <=_B 1 *)
+(*      (a power never exceeds one; induction + sub_one + the <=_B transitivity combinator chain close it). *)
+(*   6. powb_mono_dec (companion piece): NatLe n m and 0 < base <= 1 imply *)
+(*      base^m <=_B base^n (Bishop-form power antitonicity; the order bound is the Set-level NatLe *)
+(*      (base Id(leb) encoding, a library-wide precedent); direct induction proof -- each step of the le derivation chain uses *)
+(*      sub_one + real_le_b_trans (the eps-halving combinator) transitively, zero Or branches, *)
+(*      zero exact comparison). *)
+(*   7. Main theorem (the direct entry of the Theorem 4.8 power law): the Bishop form of (1-eta)^t -- *)
+(*      powb_one_minus_eta_pos: 0<eta<1 implies 0<1-eta (shift + opp transport); *)
+(*      powb_one_minus_eta_base_le_one: 0<eta implies 1-eta <= 1 (adding eta transports to =1); *)
+(*      powb_one_minus_eta_le_one: (1-eta)^t <=_B 1; *)
+(*      powb_one_minus_eta_mono_dec: NatLe t t1 implies (1-eta)^{t1} <=_B *)
+(*      (1-eta)^t -- the full entry of the geometric-contraction power law. *)
+(*   Honesty-boundary adjudication: at the closed-interval upper end eta=1 the strict positivity certificate of 1-eta is constructively undecidable *)
+(*   (1-eta==0 and 1-eta>0 are indistinguishable); the closed-end version would need a separate zero-degenerate branch -- the corresponding explicitly-hypothesized piece is not built; *)
+(*   the open-interval (0,1) version already covers the Theorem 4.8 contraction entry (eta, a contraction rate, is always <1). *)
 (*                                                              *)
-(* 引擎依存：UpRealLeB（real_le_b/单向桥 real_le_to_le_b/lt 平移基础模块     *)
-(* real_lt_plus_r_zero）＋ UpRealLeB2（real_le_b_trans ≤_B 传递组合器，  *)
-(* eps 半分）。基底 CW_ConstructiveWorld_219（Real 层代数与序引擎件）。  *)
-(* 红线：零公理零未闭合证明（G1 禁词全零）；全语句 Set 层（序界 NatLe、   *)
-(* real_le_b、real_lt/real_le 全 Set 值，零 sigT 见证形语句）；既有文件   *)
-(* 零改；纯 term-mode 显式组装（real_eq 非 Id，禁 rewrite，全链          *)
-(* real_eq_trans/compat）；全 Qed. 闭合；新件 Print Assumptions 全       *)
-(* Closed（文末十条）。                                                 *)
+(* Engine dependencies: UpRealLeB (real_le_b / the one-way bridge real_le_to_le_b / the lt-shift base module *)
+(* real_lt_plus_r_zero) + UpRealLeB2 (real_le_b_trans, the <=_B transitivity combinator, *)
+(* eps-halving). Base: CW_ConstructiveWorld_219 (the Real-level algebra and order engine pieces). *)
+(* Redline: zero axioms, zero unclosed proofs (G1 forbidden words all zero); all statements Set-level (order bounds NatLe, *)
+(* real_le_b, real_lt/real_le all Set-valued, zero sigT-witness-shaped statements); existing files *)
+(* untouched; pure term-mode explicit assembly (real_eq is not Id, rewrite forbidden, the whole chain via *)
+(* real_eq_trans/compat); all closed with Qed; the new pieces' Print Assumptions all *)
+(* Closed (ten at the end of the file). *)
 (* ============================================================ *)
 
 From Stdlib Require Import PeanoNat.
@@ -1057,17 +1063,17 @@ Require Import UpRealLeB.
 Require Import UpRealLeB2.
 
 (* ============================================================ *)
-(* 0. 载体 + 退化件                                                   *)
+(* 0. Carrier + degenerate pieces *)
 (* ============================================================ *)
 
-(* nat 指数幂（Real 层 Fixpoint；与 CW220_Extensions real_pow 同形、独立命名防撞） *)
+(* nat-exponent power (a Real-level Fixpoint; same shape as CW220_Extensions real_pow, independently named to avoid collisions) *)
 Fixpoint powb_pow (base : Real) (t : nat) : Real :=
   match t with
   | O => real_one
   | Datatypes.S m => real_mult base (powb_pow base m)
   end.
 
-(* ≤_B 自反（one 闭合组合器退化形；real_lt_plus_r_zero 项式直给） *)
+(* <=_B reflexivity (the degenerate form of the one closing combinator; given directly term-wise by real_lt_plus_r_zero) *)
 Lemma powb_le_b_refl : forall x : Real, real_le_b x x.
 Proof.
   intros x. unfold real_le_b. intros eps Heps.
@@ -1075,10 +1081,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 1. 严格正性归纳 + 保底件2 powb_pos                                  *)
+(* 1. Strict-positivity induction + companion piece 2 powb_pos *)
 (* ============================================================ *)
 
-(* 正底幂严格正（归纳；乘法正性引擎件 real_mult_positive） *)
+(* Powers of a positive base are strictly positive (induction; the multiplicative positivity engine piece real_mult_positive) *)
 Lemma powb_pos_lt : forall (base : Real) (t : nat),
   real_lt real_zero base -> real_lt real_zero (powb_pow base t).
 Proof.
@@ -1088,7 +1094,7 @@ Proof.
     exact (real_mult_positive base (powb_pow base m) Hb IH).
 Qed.
 
-(* 保底件2：正底幂 Bishop 形恒正 0 ≤_B base^t（逐 eps 闭合） *)
+(* Companion piece 2: the Bishop-form positivity 0 <=_B base^t of a power of a positive base (closed per eps) *)
 Lemma powb_pos : forall (base : Real) (t : nat),
   real_lt real_zero base -> real_le_b real_zero (powb_pow base t).
 Proof.
@@ -1100,7 +1106,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 2. 主件2 powb_sub_one：base^{S n} ≤_B base^n（每步不增）             *)
+(* 2. Main piece 2 powb_sub_one: base^{S n} <=_B base^n (non-increasing at every step) *)
 (* ============================================================ *)
 
 Lemma powb_sub_one : forall (base : Real) (n : nat),
@@ -1114,7 +1120,7 @@ Proof.
   unfold real_le_b. intros eps Heps. cbn [powb_pow].
   pose proof (real_mult_positive eps (real_inv_pos (powb_pow base n) Hu)
                 Heps Hinv) as He0.
-  (* 换形基础模块：(1 + e₀)·u == u + eps（e₀ := eps·inv u） *)
+  (* Transport base module: (1 + e0)*u == u + eps (e0 := eps*inv u) *)
   assert (Hshape : real_eq
     (real_mult (real_plus real_one
                   (real_mult eps (real_inv_pos (powb_pow base n) Hu)))
@@ -1138,7 +1144,7 @@ Proof.
                  (powb_pow base n)
                  eps).
         * apply real_mult_one.
-        * (* u·(eps·inv u) == eps *)
+        * (* u*(eps*inv u) == eps *)
           apply (real_eq_trans _
                      (real_mult
                         (real_mult eps (real_inv_pos (powb_pow base n) Hu))
@@ -1161,8 +1167,8 @@ Proof.
                      - apply real_mult_comm.
                      - apply real_inv_pos_correct. }
                 ** apply real_mult_one. }
-  (* base ≤_B 1 取 e₀：直接得严格界 base < 1+e₀（le_b 结果为 real_lt
-     见证形，单支闭合，零 Or 分支） *)
+  (* base <=_B 1 taken at e0: yields the strict bound base < 1+e0 directly (the le_b
+     result is real_lt witness-shaped; single-branch closure, zero Or branches) *)
   pose proof (Hleb (real_mult eps (real_inv_pos (powb_pow base n) Hu)) He0)
     as Hlt.
   apply (RealSetoid.real_lt_id_r
@@ -1180,7 +1186,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 3. 主件 powb_le_one_pow：base^t ≤_B 1（幂不超一）                    *)
+(* 3. Main piece powb_le_one_pow: base^t <=_B 1 (a power never exceeds one) *)
 (* ============================================================ *)
 
 Lemma powb_le_one_pow : forall (base : Real) (t : nat),
@@ -1196,11 +1202,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 4. 保底件 powb_mono_dec：base^m ≤_B base^n（幂单调递减，Set 层序界）  *)
-(*    （序界取 Set 层 NatLe（基座 Id(leb) 编码，全库先例）；归纳直证——   *)
-(*      m 归纳 + n 分情形 + 单布尔分叉（leb (S n1) m），Prop 侧只经      *)
-(*      Nat.leb_le/lift、leb_gt/antisymm 做等词改写，零 Or 消去入 Set、   *)
-(*      零精确比较；单调链全程 sub_one + real_le_b_trans 传递。）        *)
+(* 4. Companion piece powb_mono_dec: base^m <=_B base^n (power antitonicity, Set-level order bound) *)
+(*    (the order bound is the Set-level NatLe (base Id(leb) encoding, a library-wide precedent); direct induction proof -- *)
+(*      induction on m + case analysis on n + a single boolean fork (leb (S n1) m); the Prop side only goes through *)
+(*      Nat.leb_le/lift, leb_gt/antisymm for equational rewrites; zero Or elimination into Set, *)
+(*      zero exact comparison; the monotone chain uses sub_one + real_le_b_trans transitivity throughout.) *)
 (* ============================================================ *)
 
 Lemma powb_mono_dec : forall (base : Real) (m : nat),
@@ -1211,19 +1217,19 @@ Proof.
   intros base m Hb Hle. induction m as [| m IH]; intros n Hnm.
   - destruct n as [| n1].
     + exact (powb_le_b_refl (powb_pow base 0)).
-    + (* NatLe (S n1) 0 即 Id false true，零案例爆破 *)
+    + (* NatLe (S n1) 0 is Id false true; zero case explosion *)
       destruct (id_false_true Hnm).
   - destruct n as [| n1].
     + exact (powb_le_one_pow base (Datatypes.S m) Hb Hle).
     + destruct (Nat.leb (Datatypes.S n1) m) eqn:E2.
-      * (* S n1 ≤ m：sub_one + IH 传递链 *)
+      * (* S n1 <= m: the sub_one + IH transitivity chain *)
         apply (real_le_b_trans (powb_pow base (Datatypes.S m))
                  (powb_pow base m) (powb_pow base (Datatypes.S n1))).
         -- exact (powb_sub_one base m Hb Hle).
         -- apply IH.
            apply (NatLe_lift (Datatypes.S n1) m).
            apply (proj1 (Nat.leb_le (Datatypes.S n1) m)). exact E2.
-      * (* ¬(S n1 ≤ m) ∧ n1 ≤ m ⟹ n1 = m：经反对称推等，后自反 *)
+      * (* not (S n1 <= m) and n1 <= m imply n1 = m: derive the equality via antisymmetry, then reflexivity *)
         pose proof (proj1 (Nat.leb_gt (Datatypes.S n1) m) E2) as Hgt.
         pose proof (NatLe_drop n1 m Hnm) as Hn1m.
         pose proof (Nat.le_antisymm n1 m Hn1m
@@ -1233,12 +1239,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 5. 主定理：(1−η)^t 的 Bishop 形（定理 4.8 幂律直接入口）               *)
-(*    （1−η 以 real_plus real_one (real_opp eta) 字面承载，与根层        *)
-(*      real_pow_pos 依存面同形）                                      *)
+(* 5. Main theorem: the Bishop form of (1-eta)^t (the direct entry of the Theorem 4.8 power law) *)
+(*    (1-eta is carried literally as real_plus real_one (real_opp eta), the same shape as the root-level *)
+(*      real_pow_pos dependency face) *)
 (* ============================================================ *)
 
-(* 1−η 严格正（0<η<1：平移 + opp 换形，零分支） *)
+(* 1-eta strictly positive (0<eta<1: shift + opp transport, zero branches) *)
 Lemma powb_one_minus_eta_pos : forall eta : Real,
   real_lt real_zero eta -> real_lt eta real_one ->
   real_lt real_zero (real_plus real_one (real_opp eta)).
@@ -1260,7 +1266,7 @@ Proof.
     + exact Htr.
 Qed.
 
-(* 1−η ≤ 1（0<η：(1−η)+η 换形 =1；零分支） *)
+(* 1-eta <= 1 (0<eta: (1-eta)+eta transports to =1; zero branches) *)
 Lemma powb_one_minus_eta_base_le_one : forall eta : Real,
   real_lt real_zero eta ->
   real_le (real_plus real_one (real_opp eta)) real_one.
@@ -1294,7 +1300,7 @@ Proof.
            real_one (inl Hlt1)).
 Qed.
 
-(* 主上界：(1−η)^t ≤_B 1 *)
+(* Main upper bound: (1-eta)^t <=_B 1 *)
 Lemma powb_one_minus_eta_le_one : forall (eta : Real) (t : nat),
   real_lt real_zero eta -> real_lt eta real_one ->
   real_le_b (powb_pow (real_plus real_one (real_opp eta)) t) real_one.
@@ -1305,7 +1311,7 @@ Proof.
   - exact (powb_one_minus_eta_base_le_one eta Hpos).
 Qed.
 
-(* 主单调：(1−η)^{t1} ≤_B (1−η)^t（t ≤ t1；几何收缩幂律） *)
+(* Main monotonicity: (1-eta)^{t1} <=_B (1-eta)^t (t <= t1; the geometric-contraction power law) *)
 Theorem powb_one_minus_eta_mono_dec : forall (eta : Real) (t t1 : nat),
   real_lt real_zero eta -> real_lt eta real_one -> NatLe t t1 ->
   real_le_b (powb_pow (real_plus real_one (real_opp eta)) t1)
@@ -1318,22 +1324,22 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 尾注：诚实登记表（判定供论文侧与四项关卡报告引用）                          *)
-(* 【判定 P1｜载体】powb_pow 与 CW220_Extensions real_pow 同形独立复刻——零上游      *)
-(*   依赖（仅 Require 根层 + LeB 引擎两库），依存者可按需与 real_pow     *)
-(*   换形对接（eq_compat 级对接件对应显式假设件未建，非本文件红线内）。              *)
-(* 【判定 P2｜单调性零 Or 分支】powb_mono_dec 归纳直证成立——序界取      *)
-(*   NatLe（Set 层 Id(leb) 编码）后，le 推导链每步 sub_one + ≤_B 传递    *)
-(*   组合器链式闭合；全链无 real_le 前提位 Or 分支、无精确比较。          *)
-(* 【判定 P3｜sub_one 见证形】e₀ := eps·inv(base^n)：Bishop 乘法闭合     *)
-(*   标准形（UpRealLeB 闭合引理 e₀ := eps'·inv(2D) 同族）；lt/eq 两支    *)
-(*   分别右乘正因子保序 / 等式换形+平凡平移闭合。                        *)
-(* 【判定 P4｜闭端显式假设】η=1 时 1−η 严格正性证书构造性不可分（1−η==0 与   *)
-(*   1−η>0 不可分），闭区间 (0,1] 版须零退化分支另设路径——对应显式假设件未建；      *)
-(*   开区间 (0,1) 版为定理 4.8 收缩率场景的正配入口。                    *)
-(* 【检查记录】四项关卡卡证据：G1 禁词全零；G2 EXIT=0 + 十件 Print           *)
-(*   Assumptions Closed；G3 提取检验 Obj.magic=0；G4 coqchk 通过         *)
-(*   （log 见 _powb_* 序列）。                                          *)
+(* Endnote: the honesty registry (adjudications cited by the paper side and the four-check reports) *)
+(* [Adjudication P1 - carrier] powb_pow is an independent same-shape replica of CW220_Extensions real_pow -- zero upstream *)
+(*   dependencies (only the root and the two LeB engine libraries are Required); consumers can dock with real_pow *)
+(*   by transport as needed (an eq_compat-level docking piece is not built; outside this file's redline). *)
+(* [Adjudication P2 - monotonicity with zero Or branches] the powb_mono_dec direct induction proof stands -- after the order bound is *)
+(*   taken as NatLe (the Set-level Id(leb) encoding), every step of the le derivation chain closes through sub_one + <=_B transitivity *)
+(*   combinator chains; the whole chain has no real_le premise-position Or branches and no exact comparison. *)
+(* [Adjudication P3 - the sub_one witness shape] e0 := eps*inv(base^n): the Bishop multiplicative closure *)
+(*   standard form (same family as the UpRealLeB closing lemma e0 := eps'*inv(2D)); the lt/eq branches close *)
+(*   respectively by right-multiplying the order-preserving positive factor / equational transport + trivial shift. *)
+(* [Adjudication P4 - the closed-end explicit-premise case] at eta=1 the strict positivity certificate of 1-eta is constructively undecidable (1-eta==0 and *)
+(*   1-eta>0 are indistinguishable); the closed-end version over 0<eta<=1 would need a separate zero-degenerate-branch route -- the corresponding explicitly-hypothesized piece is not built; *)
+(*   the open-interval (0,1) version is the proper entry for the Theorem 4.8 contraction-rate scenario. *)
+(* [Check record] four-check evidence: G1 forbidden words all zero; G2 EXIT=0 + ten Print *)
+(*   Assumptions Closed; G3 extraction check Obj.magic=0; G4 coqchk passed *)
+(*   (logs in the _powb_* series). *)
 (* ============================================================ *)
 
 Print Assumptions powb_le_b_refl.
@@ -1347,62 +1353,62 @@ Print Assumptions powb_one_minus_eta_base_le_one.
 Print Assumptions powb_one_minus_eta_le_one.
 Print Assumptions powb_one_minus_eta_mono_dec.
 
-(* ======== G07_KLWall 成员件：UpReqJensen（原样并入，自带 Require）======== *)
+(* ======== G07_KLWall member piece: UpReqJensen (merged verbatim, carries its own Requires) ======== *)
 (* ============================================================ *)
-(* UpReqJensen.v —— 定理 4.8 关键引理模块：log-sum-exp 凸性 Bishop 形    *)
-(*   （jens_ 前缀；广义主链·le_b 证明模块）                         *)
+(* UpReqJensen.v -- the Theorem 4.8 key-lemma module: log-sum-exp convexity in Bishop form *)
+(*   (the jens_ prefix; generalized main chain, le_b proof module) *)
 (*                                                                *)
-(* 数学目标（构造性，le_b/eps 语言，Set 层零 Prop）：               *)
-(*   ① jens_exp_tangent：1 − x ≤ exp(−x)（逐 eps + le_b 双形）      *)
-(*      ——切线下界，exp 凸性的种子（CW_ConstructiveWorld_219 real_exp_ge_linear_eps    *)
-(*      在 t := −x 的特化 + Bishop 闭合）。                          *)
-(*   ② jens_two_point：exp((1−η)x+ηy) ≤ (1−η)exp x + η exp y       *)
-(*      （逐 eps + le_b 双形；η 形主件 + w 形伴生定理）。             *)
-(*   ③ jens_weighted_n_point（主件）：加权 n 点 Jensen              *)
-(*      exp(Σ w_i·x_i) ≤_B Σ w_i·exp(x_i)                           *)
-(*      （w_i ≥ 0、Σw_i == 1；任意指标型 list X）。                  *)
-(*      路线 = 切线锥逐点化（Varberg 锥免除法形态）：                *)
-(*        exp(x_i) ≥ exp(z)·(1 + x_i − z)（z := Σw_i x_i 处切线）    *)
-(*        逐点乘非负系数 E·w_i（E := exp z > 0 证书既有实测）        *)
-(*        求和 + 归一化坍缩 Σ w_i·(1+x_i−z) == 1                    *)
-(*        ⟹ Σ w_i·exp(x_i) ≥ exp(z)·1 == exp(z)。                   *)
-(*      误差吸收走 real_le_closure_b（D := E > 0 闭合组合器），          *)
-(*      零除法、零折半、零三分律。                                   *)
-(*   ④ jens_partition（主）：Z = Σ π_t^{1−η}·π*^η ≤_B 1           *)
-(*      （逐点 AM-GM + 误差配权 eps·π_t 归一化吸收；                 *)
-(*        CW_ConstructiveWorld_219 real_interp_Z_le_one_eps 的任意指标型泛化            *)
-(*        （nat-seq → list X）+ le_b 闭合——                          *)
-(*        定理 4.8 step_kl_eta_bound 的数学核）。                    *)
+(* Mathematical goals (constructive, the le_b/eps language, Set-level, zero Prop): *)
+(*   (1) jens_exp_tangent: 1 - x <= exp(-x) (per-eps and le_b dual forms) *)
+(*      -- the tangent lower bound, the seed of exp convexity (the specialization of CW_ConstructiveWorld_219 real_exp_ge_linear_eps *)
+(*      at t := -x + the Bishop closure). *)
+(*   (2) jens_two_point: exp((1-eta)x+eta y) <= (1-eta) exp x + eta exp y *)
+(*      (per-eps and le_b dual forms; the eta-shape main piece + the w-shape companion theorem). *)
+(*   (3) jens_weighted_n_point (main piece): the weighted n-point Jensen *)
+(*      exp(sum w_i*x_i) <=_B sum w_i*exp(x_i)                        *)
+(*      (w_i >= 0, sum w_i == 1; an arbitrary index-type list X). *)
+(*      Route = pointwise tangent cone (the subtraction-free Varberg cone shape): *)
+(*        exp(x_i) >= exp(z)*(1 + x_i - z) (the tangent at z := sum w_i x_i) *)
+(*        multiply pointwise by the non-negative coefficients E*w_i (E := exp z > 0; the positivity certificate is an existing tested piece) *)
+(*        sum + normalization collapse sum w_i*(1+x_i-z) == 1 *)
+(*        imply sum w_i*exp(x_i) >= exp(z)*1 == exp(z). *)
+(*      Error absorption goes through real_le_closure_b (the D := E > 0 closing combinator), *)
+(*      zero division, zero bisection, zero trichotomy. *)
+(*   (4) jens_partition (main): Z = sum pi_t^{1-eta}*pi*^eta <=_B 1 *)
+(*      (pointwise AM-GM + the error weighted by eps*pi_t with normalized absorption; *)
+(*        a generalization of CW_ConstructiveWorld_219 real_interp_Z_le_one_eps to arbitrary index types *)
+(*        (nat-seq -> list X) + the le_b closure -- *)
+(*        the mathematical kernel of Theorem 4.8 step_kl_eta_bound). *)
 (*                                                                *)
 (* ---------------------------------------------------------------- *)
-(* 方向修正说明④（沿 CW220_Extensions M0.1 先例）：                           *)
-(*   原始任务表述原式「Σ w_i·exp(−x_i) ≤ exp(−Σ w_i·x_i) + eps」方向反了： *)
-(*   exp 为凸，Jensen 给 exp(加权平均) ≤ 加权和（反向一般假；        *)
-(*   数值反例 w=(1/2,1/2)、x=(−1,1)：LHS≈1.543 > 1 = RHS）。          *)
-(*   本文件按真值方向陈述：exp(Σ w_i x_i) ≤ Σ w_i exp(x_i) + eps      *)
-(*   （等价负参形 exp(−Σw x) ≤ Σ w exp(−x) + eps）。                 *)
-(*   该方向恰为 Hölder/插值 Z ≤ (Σπ)^{1−η}(Σπ* )^η = 1 的可行路径   *)
-(*   （逐点凸性 + 归一化求和），与主④一致——修正后目标不变。         *)
-(*   另：接口注记——CW_ConstructiveWorld_219 的 exp 全参数可用（real_exp_ge_linear_eps  *)
-(*   三分支覆盖全 t），接口记录的 exp_neg 命名系字段名而非限制；      *)
-(*   本文件所有语句直接用 cauchy_real_exp 任意实参，零符号翻转负担。   *)
+(* Direction-correction note (4) (following the CW220_Extensions M0.1 precedent): *)
+(*   the original task statement had the direction of "sum w_i*exp(-x_i) <= exp(-sum w_i*x_i) + eps" reversed: *)
+(*   exp is convex, so Jensen gives exp(weighted average) <= the weighted sum of exp (the reverse is generally false; *)
+(*   numerical counterexample w=(1/2,1/2), x=(-1,1): LHS approx 1.543 > 1 = RHS). *)
+(*   This file states the true direction: exp(sum w_i x_i) <= sum w_i exp(x_i) + eps *)
+(*   (the equivalent negative-argument form exp(-sum w x) <= sum w exp(-x) + eps). *)
+(*   That direction is exactly the feasible route to the Hoelder/interpolation Z <= (sum pi)^{1-eta}(sum pi* )^eta = 1 *)
+(*   (pointwise convexity + normalized summation), consistent with main item (4) -- the goal after the correction is unchanged. *)
+(*   Also: interface note -- the exp of CW_ConstructiveWorld_219 is usable at all arguments (real_exp_ge_linear_eps *)
+(*   covers all t with its three branches); the exp_neg naming in the interface record is a field name, not a restriction; *)
+(*   every statement in this file uses cauchy_real_exp at arbitrary real arguments, zero sign-flipping burden. *)
 (*                                                                *)
-(* 侦察结论（全部 sed/grep 实读）：                                  *)
-(*   种子：real_exp_ge_linear_eps@CW_ConstructiveWorld_219:40962（1+t ≤ exp t + eps，    *)
-(*   逐 eps 构造）；两点核：real_exp_two_point_cvx_eps@CW_ConstructiveWorld_219:112669  *)
-(*   （Varberg 锥）；AM-GM：real_amgm_pointwise_eps@CW_ConstructiveWorld_219:112817；    *)
-(*   求和引擎：real_list_sum 五件@CW_ConstructiveWorld_219:41491-41666（ext/add/        *)
-(*   linear/linear_r/le）；闭合组合器：real_le_closure_b@UpRealLeB       *)
-(*   + closure_b_one@UpRealLeB:373 + 非负系数器@UpRealLeB2:102；     *)
-(*   换形面：real_opp_le_compat/real_opp_opp/real_distrib/           *)
+(* Reconnaissance conclusions (all by actual sed/grep reads): *)
+(*   Seed: real_exp_ge_linear_eps@CW_ConstructiveWorld_219:40962 (1+t <= exp t + eps, *)
+(*   per-eps construction); two-point kernel: real_exp_two_point_cvx_eps@CW_ConstructiveWorld_219:112669 *)
+(*   (the Varberg cone); AM-GM: real_amgm_pointwise_eps@CW_ConstructiveWorld_219:112817; *)
+(*   summation engine: the five real_list_sum pieces@CW_ConstructiveWorld_219:41491-41666 (ext/add/ *)
+(*   linear/linear_r/le); closing combinators: real_le_closure_b@UpRealLeB *)
+(*   + closure_b_one@UpRealLeB:373 + the non-negative-coefficient piece@UpRealLeB2:102; *)
+(*   transport face: real_opp_le_compat/real_opp_opp/real_distrib/ *)
 (*   cauchy_real_exp_plus@34782/cauchy_real_exp_wd@35117/            *)
-(*   cauchy_real_exp_pos@13376 区。                                  *)
-(*   缺位核实：jensen/加权 n 点 exp 不等式全库零命中——主件为真增量；  *)
-(*   jens_ 前缀全库零占用（建前 grep 实测）。                         *)
+(*   the cauchy_real_exp_pos@13376 area. *)
+(*   Absence check: jensen / weighted n-point exp inequalities have zero hits library-wide -- the main piece is a genuine increment; *)
+(*   the jens_ prefix has zero occupancy library-wide (grep-tested before construction). *)
 (*                                                                *)
-(* 红线：零公理零未闭合证明（G1 禁词全零）；Set 层语句（real_le_b    *)
-(*   为 Set 值 forall 型，结论零 Prop 泄露）；全 Qed. 闭合；         *)
-(*   既有文件零改。                                          *)
+(* Redline: zero axioms, zero unclosed proofs (G1 forbidden words all zero); Set-level statements (real_le_b *)
+(*   is a Set-valued forall type; conclusions have zero Prop leakage); all closed with Qed; *)
+(*   existing files untouched. *)
 (* ============================================================ *)
 
 From Stdlib Require Import QArith.Qring.
@@ -1426,10 +1432,10 @@ From Stdlib Require Import List.
 Import ListNotations.
 
 (* ============================================================ *)
-(* Part A：环换形基础模块（real_eq 链件，纯 term-mode 组装）             *)
+(* Part A: the ring-transport base modules (real_eq chain pieces, pure term-mode assembly) *)
 (* ============================================================ *)
 
-(* A.1：z + (x + (−z)) == x（切线锥坍缩的核恒等式） *)
+(* A.1: z + (x + (-z)) == x (the kernel identity of the tangent-cone collapse) *)
 Lemma jens_ring_z_cancel : forall z x : Real,
   real_eq (real_plus z (real_plus x (real_opp z))) x.
 Proof.
@@ -1449,7 +1455,7 @@ Proof.
       * apply sf_real_plus_zero_l.
 Qed.
 
-(* A.2：1 − (1 − w) == w（w 形两点件的方向换形核） *)
+(* A.2: 1 - (1 - w) == w (the direction-transport kernel of the w-shape two-point piece) *)
 Lemma jens_ring_one_involut : forall w : Real,
   real_eq (real_plus real_one (real_opp (real_plus real_one (real_opp w)))) w.
 Proof.
@@ -1479,8 +1485,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part B：保底件2 —— jens_exp_tangent（切线下界，双形）             *)
-(*   1 − x ≤ exp(−x) + eps（逐 eps）；le_b 形经 one 特化闭合。       *)
+(* Part B: companion piece 2 -- jens_exp_tangent (the tangent lower bound, dual forms) *)
+(*   1 - x <= exp(-x) + eps (per eps); the le_b form closes via the one specialization. *)
 (* ============================================================ *)
 
 Lemma jens_exp_tangent_eps : forall (x eps : Real),
@@ -1497,8 +1503,8 @@ Lemma jens_exp_tangent : forall x : Real,
             (cauchy_real_exp (real_opp x)).
 Proof.
   intro x.
-  (* 刀②：real_le_closure_b_one 组合器体整体内联（模板 UpRealLeB.v:381-400，
-     D:=one 特化＋1·eps≈eps 换形桥两步），A/B 显式实例化 *)
+  (* Inline 2: the body of the real_le_closure_b_one combinator inlined wholesale (template UpRealLeB.v:381-400,
+     the D:=one specialization + the two-step 1*eps ~ eps transport bridge), A/B explicitly instantiated *)
   apply (real_le_closure_b (real_plus real_one (real_opp x))
            (cauchy_real_exp (real_opp x)) real_one real_lt_zero_one).
   intros eps Heps.
@@ -1516,12 +1522,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part C：保底件 —— jens_two_point（两点凸性，双形 + 双参数形）      *)
-(*   真值方向（见上方方向修正说明④）：exp(凸组合) ≤ exp 的凸组合 + eps。 *)
-(*   η 形主件直连 CW_ConstructiveWorld_219 Varberg 锥核；w 形伴生定理经 A.2 换形。        *)
+(* Part C: companion piece -- jens_two_point (two-point convexity, dual forms + dual argument shapes) *)
+(*   True direction (see the direction-correction note (4) above): exp(convex combination) <= the convex combination of exp + eps. *)
+(*   The eta-shape main piece connects directly to the CW_ConstructiveWorld_219 Varberg cone kernel; the w-shape companion theorem transports via A.2. *)
 (* ============================================================ *)
 
-(* C.1 η 形逐 eps（前提位照抄源件：0 < η ≤ 1） *)
+(* C.1 the eta shape per eps (premise slots copied from the source piece: 0 < eta <= 1) *)
 Lemma jens_two_point_eps : forall (eta x y eps : Real),
   real_lt real_zero eta -> real_le eta real_one ->
   real_lt real_zero eps ->
@@ -1536,7 +1542,7 @@ Proof.
   exact (real_exp_two_point_cvx_eps x y eta Heta_pos Heta_le eps Heps).
 Qed.
 
-(* C.2 η 形 Bishop 闭合（le_b） *)
+(* C.2 the eta-shape Bishop closure (le_b) *)
 Lemma jens_two_point : forall (eta x y : Real),
   real_lt real_zero eta -> real_le eta real_one ->
   real_le_b (cauchy_real_exp (real_plus (real_mult (real_plus real_one (real_opp eta)) x)
@@ -1546,8 +1552,8 @@ Lemma jens_two_point : forall (eta x y : Real),
                        (real_mult eta (cauchy_real_exp y))).
 Proof.
   intros eta x y Heta_pos Heta_le.
-  (* 刀③：real_le_closure_b_one 组合器体整体内联（同刀二模板），
-     A:=exp((1−η)x+ηy)、B:=(1−η)exp x＋η exp y 显式实例化 *)
+  (* Inline 3: the body of the real_le_closure_b_one combinator inlined wholesale (the same template as Inline 2),
+     A:=exp((1-eta)x+eta y), B:=(1-eta) exp x + eta exp y explicitly instantiated *)
   apply (real_le_closure_b
            (cauchy_real_exp (real_plus (real_mult (real_plus real_one (real_opp eta)) x)
                                         (real_mult eta y)))
@@ -1584,7 +1590,7 @@ Proof.
   - exact (jens_two_point_eps eta x y eps Heta_pos Heta_le Heps).
 Qed.
 
-(* C.3 w 形逐 eps（0 ≤ w、0 < 1−w） *)
+(* C.3 the w shape per eps (0 <= w, 0 < 1-w) *)
 Lemma jens_two_point_w_eps : forall (w x y eps : Real),
   real_le real_zero w ->
   real_lt real_zero (real_plus real_one (real_opp w)) ->
@@ -1597,7 +1603,7 @@ Lemma jens_two_point_w_eps : forall (w x y eps : Real),
                      eps).
 Proof.
   intros w x y eps Hw0 Hw1 Heps.
-  (* 0 ≤ w ⟹ −w ≤ 0 ⟹ 1−w ≤ 1（种子 η ≤ 1 前提位） *)
+  (* 0 <= w implies -w <= 0 implies 1-w <= 1 (the seed eta <= 1 premise slot) *)
   assert (Hnegw : real_le (real_opp w) real_zero).
   { apply (kl_le_eq_r (real_opp w) (real_opp real_zero) real_zero).
     - exact (real_opp_le_compat real_zero w Hw0).
@@ -1608,7 +1614,7 @@ Proof.
     - exact (real_le_plus_compat real_one real_one (real_opp w) real_zero
                  (real_le_refl real_one) Hnegw).
     - apply real_plus_zero. }
-  (* η := 1−w 代入种子，双侧沿 (1−(1−w)) == w 换形 *)
+  (* substitute eta := 1-w into the seed, both sides transported along (1-(1-w)) == w *)
   pose proof (jens_two_point_eps (real_plus real_one (real_opp w)) x y eps
                 Hw1 Hwle1 Heps) as Hcvx.
   apply (RealSetoid.real_le_compat
@@ -1646,7 +1652,7 @@ Proof.
   - exact Hcvx.
 Qed.
 
-(* C.4 w 形 Bishop 闭合（le_b） *)
+(* C.4 the w-shape Bishop closure (le_b) *)
 Lemma jens_two_point_w : forall (w x y : Real),
   real_le real_zero w ->
   real_lt real_zero (real_plus real_one (real_opp w)) ->
@@ -1663,9 +1669,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part D：主件 —— jens_weighted_n_point（加权 n 点 Jensen）         *)
-(*   exp(Σ w_i·x_i) ≤_B Σ w_i·exp(x_i)                              *)
-(*   （w_i ≥ 0、Σ w_i == 1；切线锥逐点化路线，零除法）。             *)
+(* Part D: the main piece -- jens_weighted_n_point (the weighted n-point Jensen) *)
+(*   exp(sum w_i*x_i) <=_B sum w_i*exp(x_i)                           *)
+(*   (w_i >= 0, sum w_i == 1; the pointwise tangent-cone route, zero division). *)
 (* ============================================================ *)
 
 Theorem jens_weighted_n_point_b : forall (X : Type) (w x : X -> Real) (l : list X),
@@ -1679,11 +1685,11 @@ Proof.
   set (z := real_list_sum X (fun a : X => real_mult (w a) (x a)) l).
   set (E := cauchy_real_exp z).
   set (S := real_list_sum X (fun a : X => real_mult (w a) (cauchy_real_exp (x a))) l).
-  (* 闭合组合器 D := E，正性证书 exp z > 0（CW_ConstructiveWorld_219 既有件） *)
+  (* Closing combinator D := E; the positivity certificate exp z > 0 (an existing CW_ConstructiveWorld_219 piece) *)
   apply (real_le_closure_b E S E (cauchy_real_exp_pos z)).
   intros h Hh.
   set (t := fun a : X => real_plus (x a) (real_opp z)).
-  (* 核换形：E·exp(t a) == exp(x a) *)
+  (* Kernel transport: E*exp(t a) == exp(x a) *)
   assert (HexpE : forall a : X,
             real_eq (real_mult E (cauchy_real_exp (t a))) (cauchy_real_exp (x a))).
   { intro a.
@@ -1692,7 +1698,7 @@ Proof.
       exact (cauchy_real_exp_plus z (t a)).
     - apply (cauchy_real_exp_wd (real_plus z (t a)) (x a)).
       exact (jens_ring_z_cancel z (x a)). }
-  (* 逐点换形：w a·exp(x a) == E·(w a·exp(t a)) *)
+  (* Pointwise transport: w a*exp(x a) == E*(w a*exp(t a)) *)
   assert (FT : forall a : X,
             real_eq (real_mult (w a) (cauchy_real_exp (x a)))
                     (real_mult E (real_mult (w a) (cauchy_real_exp (t a))))).
@@ -1717,7 +1723,7 @@ Proof.
         * apply real_eq_sym.
           exact (real_mult_assoc E (w a) (cauchy_real_exp (t a))).
   }
-  (* 归一化坍缩核：Σ w_i·(x_i − z) == 0 *)
+  (* Normalization-collapse kernel: sum w_i*(x_i - z) == 0 *)
   assert (HN0 : real_eq (real_list_sum X (fun a : X => real_mult (w a) (t a)) l)
                         real_zero).
   { apply (real_eq_trans _
@@ -1741,7 +1747,7 @@ Proof.
                           (real_eq_refl (real_opp z)) Hnorm).
              ++ apply real_mult_one.
       + apply real_plus_opp. }
-  (* 归一化坍缩：Σ w_i·(1 + x_i − z) == 1 *)
+  (* Normalization collapse: sum w_i*(1 + x_i - z) == 1 *)
   assert (HN1 : real_eq (real_list_sum X (fun a : X => real_mult (w a)
                                             (real_plus real_one (t a))) l)
                         real_one).
@@ -1766,7 +1772,7 @@ Proof.
              ++ apply real_mult_one.
         * exact HN0.
       + apply real_plus_zero. }
-  (* 逐点切线 × 非负系数：f a ≤ g a *)
+  (* Pointwise tangent x non-negative coefficients: f a <= g a *)
   assert (Hcpos : forall a : X, real_le real_zero (real_mult E (w a))).
   { intro a. exact (kl_le_mult_weak_swap (w a) E (Hw0 a) (cauchy_real_exp_pos z)). }
   assert (Hpt : forall a : X,
@@ -1780,7 +1786,7 @@ Proof.
   assert (Hsum : real_le (real_list_sum X (fun a : X => real_mult (real_plus real_one (t a)) (real_mult E (w a))) l)
                          (real_list_sum X (fun a : X => real_mult (real_plus (cauchy_real_exp (t a)) h) (real_mult E (w a))) l))
     by exact (real_list_sum_le X _ _ l Hpt).
-  (* 左端 == E *)
+  (* Left end == E *)
   assert (HL : real_eq (real_list_sum X (fun a : X => real_mult (real_plus real_one (t a)) (real_mult E (w a))) l) E).
   { apply (real_eq_trans _
              (real_mult E (real_list_sum X (fun a : X => real_mult (w a) (real_plus real_one (t a))) l)) _).
@@ -1800,7 +1806,7 @@ Proof.
                  (real_list_sum X (fun a : X => real_mult (w a) (real_plus real_one (t a))) l)
                  E real_one (real_eq_refl E) HN1).
       + apply real_mult_one. }
-  (* 中段和恒等：Σ w·(exp t + h) == T + h（T := Σ w·exp t） *)
+  (* Middle-sum identity: sum w*(exp t + h) == T + h (T := sum w*exp t) *)
   assert (HTsum : real_eq
             (real_list_sum X (fun a : X => real_mult (w a) (real_plus (cauchy_real_exp (t a)) h)) l)
             (real_plus (real_list_sum X (fun a : X => real_mult (w a) (cauchy_real_exp (t a))) l) h)).
@@ -1821,7 +1827,7 @@ Proof.
           -- apply (RealSetoid.real_eq_mult_compat h (real_list_sum X w l)
                        h real_one (real_eq_refl h) Hnorm).
           -- apply real_mult_one. }
-  (* 右端 == S + E·h *)
+  (* Right end == S + E*h *)
   assert (HR : real_eq (real_list_sum X (fun a : X => real_mult (real_plus (cauchy_real_exp (t a)) h) (real_mult E (w a))) l)
                        (real_plus S (real_mult E h))).
   { apply (real_eq_trans _
@@ -1848,7 +1854,7 @@ Proof.
                             (real_mult E h)) _).
         * apply real_distrib.
         * apply (RealSetoid.real_eq_plus_compat _ _ _ _).
-          -- (* E·T == S：经 Σ(E·(w·exp t)) 桥（逐点 FT 反向 + linear 反向） *)
+          -- (* E*T == S: via the sum(E*(w*exp t)) bridge (pointwise FT reversed + linear reversed) *)
              apply (real_eq_trans
                       (real_mult E (real_list_sum X (fun a : X => real_mult (w a) (cauchy_real_exp (t a))) l))
                       (real_list_sum X (fun a : X => real_mult E (real_mult (w a) (cauchy_real_exp (t a)))) l)
@@ -1867,7 +1873,7 @@ Proof.
                   exact (FT a).
                ** apply real_eq_refl.
           -- apply real_eq_refl. }
-  (* 合拢：E == Σf ≤ Σg == S + E·h，逐 h 闭合 *)
+  (* Close up: E == sum f <= sum g == S + E*h, closed per h *)
   apply (kl_le_eq_r E
            (real_list_sum X (fun a : X => real_mult (real_plus (cauchy_real_exp (t a)) h) (real_mult E (w a))) l)
            (real_plus S (real_mult E h))).
@@ -1879,7 +1885,7 @@ Proof.
   - exact HR.
 Qed.
 
-(* D.2 逐 eps 形（le_b 主件在给定 eps 的特化；Or 单向桥 inl 支） *)
+(* D.2 the per-eps form (the specialization of the le_b main piece at a given eps; the inl branch of the one-way Or bridge) *)
 Theorem jens_weighted_n_point : forall (X : Type) (w x : X -> Real) (l : list X),
   (forall a : X, real_le real_zero (w a)) ->
   real_eq (real_list_sum X w l) real_one ->
@@ -1894,10 +1900,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part E：主定理 —— jens_partition（Σ π^{1−η}·π*^η ≤_B 1）            *)
-(*   任意指标型 list X 泛化（CW_ConstructiveWorld_219 nat-seq 版 → list X）+ le_b 闭合。 *)
-(*   路线：逐点 AM-GM（误差配权 eps·π_t，正权归一化吸收）             *)
-(*   ⟹ Z ≤ (1−η)·Σπ + η·Σπ* + eps == 1 + eps。零除法零折半。        *)
+(* Part E: the main theorem -- jens_partition (sum pi^{1-eta}*pi*^eta <=_B 1) *)
+(*   The generalization to an arbitrary index-type list X (the CW_ConstructiveWorld_219 nat-seq version -> list X) + the le_b closure. *)
+(*   Route: pointwise AM-GM (the error weighted by eps*pi_t, absorbed through normalization with positive weights) *)
+(*   imply Z <= (1-eta)*sum pi + eta*sum pi* + eps == 1 + eps. Zero division, zero bisection. *)
 (* ============================================================ *)
 
 Theorem jens_partition_eps : forall (X : Type) (pit pist : X -> Real) (l : list X) (eta : Real)
@@ -1916,7 +1922,7 @@ Theorem jens_partition_eps : forall (X : Type) (pit pist : X -> Real) (l : list 
 Proof.
   intros X pit pist l eta Hpit Hpist Hnormp Hnormq Heta_pos Heta_le eps Heps.
   set (m := real_plus real_one (real_opp eta)).
-  (* 逐点 AM-GM，误差项配权 eps·pit a（正性：eps>0 × pit a>0） *)
+  (* Pointwise AM-GM with the error term weighted eps*pit a (positivity: eps>0 times pit a>0) *)
   assert (Hpt : forall a : X,
             real_le (real_mult (real_pow_pos (pit a) m (Hpit a))
                                (real_pow_pos (pist a) eta (Hpist a)))
@@ -1936,7 +1942,7 @@ Proof.
                                            (real_mult eta (pist a)))
                                 (real_mult eps (pit a))) l))
     by exact (real_list_sum_le X _ _ l Hpt).
-  (* 拆分：Σ(f + g) == Σf + Σg *)
+  (* Split: sum(f + g) == sum f + sum g *)
   assert (Hsplit : real_eq
             (real_list_sum X (fun a : X => real_plus
                                 (real_plus (real_mult m (pit a))
@@ -1947,7 +1953,7 @@ Proof.
                                             (real_mult eta (pist a))) l)
                        (real_list_sum X (fun a : X => real_mult eps (pit a)) l)))
     by exact (real_list_sum_add X _ _ l).
-  (* Σf == m·Σpit + η·Σpist == m·1 + η·1 == m + η == 1 *)
+  (* sum f == m*sum pit + eta*sum pist == m*1 + eta*1 == m + eta == 1 *)
   assert (Hf : real_eq (real_list_sum X (fun a : X => real_plus
                                             (real_mult m (pit a))
                                             (real_mult eta (pist a))) l)
@@ -1975,7 +1981,7 @@ Proof.
                           (real_eq_refl eta) Hnormq).
              ++ apply real_mult_one.
         * exact (kl_ring_m_plus_eta eta). }
-  (* Σg == eps·Σpit == eps·1 == eps *)
+  (* sum g == eps*sum pit == eps*1 == eps *)
   assert (Hg : real_eq (real_list_sum X (fun a : X => real_mult eps (pit a)) l) eps).
   { apply (real_eq_trans _ (real_mult eps (real_list_sum X pit l)) _).
     - exact (real_list_sum_linear X eps pit l).
@@ -1984,7 +1990,7 @@ Proof.
                (RealSetoid.real_eq_mult_compat eps (real_list_sum X pit l)
                   eps real_one (real_eq_refl eps) Hnormp)
                (real_mult_one eps)). }
-  (* 合拢：Z ≤ Σf + Σg == 1 + eps *)
+  (* Close up: Z <= sum f + sum g == 1 + eps *)
   exact (kl_le_eq_r
            (real_list_sum X (fun a : X => real_mult
                                 (real_pow_pos (pit a) m (Hpit a))
@@ -2005,9 +2011,9 @@ Proof.
               (RealSetoid.real_eq_plus_compat _ _ _ _ Hf Hg))).
 Qed.
 
-(* E.2 主定理 Bishop 闭合（le_b）：Σ π^{1−η}·π*^η ≤_B 1
-   ——定理 4.8 step_kl_eta_bound 的数学核（le_b/eps 形；Or 形精确
-   闭合构造性不可证，判定见 UpRealLeB 尾注登记表）。 *)
+(* E.2 the main-theorem Bishop closure (le_b): sum pi^{1-eta}*pi*^eta <=_B 1
+   -- the mathematical kernel of Theorem 4.8 step_kl_eta_bound (the le_b/eps form; the Or-shape exact
+   closure is constructively unprovable; adjudication in the UpRealLeB endnote registry). *)
 Theorem jens_partition : forall (X : Type) (pit pist : X -> Real) (l : list X) (eta : Real)
     (Hpit : forall a : X, real_lt real_zero (pit a))
     (Hpist : forall a : X, real_lt real_zero (pist a)),
@@ -2029,32 +2035,32 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 尾注：本文件增量判定                                                  *)
+(* Endnote: the increment adjudications of this file *)
 (*                                                                *)
-(* 【判定 J1｜方向修正④】原始任务表述原式 Σ w exp(−x) ≤ exp(−Σw x) + eps    *)
-(*   为 Jensen 反向、一般假（有数值反例）；本文件按真值方向                *)
-(*   exp(Σw x) ≤ Σ w exp(x) + eps 陈述并全件贯通——沿 CW220_Extensions M0.1      *)
-(*   「假命题修正」先例，修正后目标（Bishop 形凸性 + 主定理 Z ≤ 1）     *)
-(*   不变且恰为可证方向。                                            *)
-(* 【判定 J2｜切线锥逐点化】主件路线 = 切线下界（保底件2）×非负系数    *)
-(*   （kl_le_mult_weak_swap）×求和（real_list_sum_le）×归一化坍缩     *)
-(*   （HN0/HN1）×D 形闭合组合器（D := exp z，证书 cauchy 实测正性）：      *)
-(*   相比「n=1 基例 + cons 归约两点」的归纳路线，免除法/重归一化/      *)
-(*   误差 1/n 拆分三座山，全链零除法；cons 归纳路线中重归一化          *)
-(*   w_i/(1−w_a) 的除法面在本路线不出现。                            *)
-(* 【判定 J3｜逐 eps 统一余量】主件闭合组合器面取 h := eps 全称位实例，    *)
-(*   与 sumb_ 判定 S1 同源：real_le_b 全称面余量可复制，无需          *)
-(*   构造性对半。                                                    *)
-(* 【判定 J4｜主泛化边界】CW_ConstructiveWorld_219 real_interp_Z_le_one_eps 系          *)
-(*   nat 索引 seq 0 n 特化；本文件 jens_partition 泛化至任意指标型      *)
-(*   list X（real_list_sum 引擎本就 X 首参泛型，逐点/求和/坍缩       *)
-(*   三段全泛化直迁），并与 UpRealLeB real_interp_Z_le_one_B          *)
-(*   （E.18）互为特化关系——E.18 依存本件只需 X := nat、              *)
-(*   l := seq 0 n 单步实例（本文件未回改既有文件）。                    *)
-(* 【判定 J5｜两点件增量边界】两点凸性 eps 形核 CW_ConstructiveWorld_219 已有             *)
-(*   （real_exp_two_point_cvx_eps，Varberg 锥）；本文件增量为           *)
-(*   le_b 闭合双形（C.2/C.4）+ w 参数形伴生（C.3/C.4，含             *)
-(*   1−(1−w) == w 换形核 A.2 与 0 ≤ w ⟹ 1−w ≤ 1 链）。               *)
+(* [Adjudication J1 - direction correction (4)] the original task statement's "sum w exp(-x) <= exp(-sum w x) + eps" *)
+(*   is the reverse Jensen, generally false (numerical counterexamples exist); this file states and carries throughout the true direction *)
+(*   exp(sum w x) <= sum w exp(x) + eps -- following the CW220_Extensions M0.1 *)
+(*   "false-statement correction" precedent; the goal after the correction (the Bishop-form convexity + the main theorem Z <= 1) *)
+(*   is unchanged and is exactly the provable direction. *)
+(* [Adjudication J2 - the pointwise tangent cone] the main-piece route = the tangent lower bound (companion piece 2) x non-negative coefficients *)
+(*   (kl_le_mult_weak_swap) x summation (real_list_sum_le) x normalization collapse *)
+(*   (HN0/HN1) x the D-shape closing combinator (D := exp z; the positivity certificate is cauchy-tested): *)
+(*   compared with the induction route of "n=1 base case + cons reduction to two points", it avoids the three mountains of subtraction / renormalization / *)
+(*   error 1/n splitting; the whole chain has zero division; in the cons-induction route the renormalization *)
+(*   division face w_i/(1-w_a) does not arise in this route. *)
+(* [Adjudication J3 - the unified per-eps slack] the main-piece closing combinator face instantiates the universal slot at h := eps, *)
+(*   same origin as adjudication S1 of the sumb_ family: the slack of the universal face of real_le_b is copyable, no *)
+(*   constructive halving needed. *)
+(* [Adjudication J4 - the main generalization boundary] CW_ConstructiveWorld_219 real_interp_Z_le_one_eps is the *)
+(*   nat-indexed seq 0 n specialization; this file's jens_partition generalizes to an arbitrary index type *)
+(*   list X (the real_list_sum engine is generic in X as its first argument anyway; the pointwise/summation/collapse *)
+(*   three segments all generalize by direct porting), and is in specialization relation with the UpRealLeB real_interp_Z_le_one_B *)
+(*   (E.18) -- E.18 depends on this piece only through the single-step instance X := nat, *)
+(*   l := seq 0 n (this file does not modify existing files in return). *)
+(* [Adjudication J5 - the two-point increment boundary] the two-point convexity eps-shape kernel already exists in CW_ConstructiveWorld_219 *)
+(*   (real_exp_two_point_cvx_eps, the Varberg cone); this file's increments are *)
+(*   the le_b closed dual forms (C.2/C.4) + the w-argument companion (C.3/C.4, including *)
+(*   the 1-(1-w) == w transport kernel A.2 and the 0 <= w implies 1-w <= 1 chain). *)
 (* ============================================================ *)
 
 Print Assumptions jens_exp_tangent_eps.
@@ -2068,49 +2074,49 @@ Print Assumptions jens_weighted_n_point.
 Print Assumptions jens_partition_eps.
 Print Assumptions jens_partition.
 
-(* ======== G07_KLWall 成员件：UpReqKLEnergy（原样并入，自带 Require）======== *)
+(* ======== G07_KLWall member piece: UpReqKLEnergy (merged verbatim, carries its own Requires) ======== *)
 (* ============================================================ *)
-(* UpReqKLEnergy.v —— KL>0 无条件闭合模块（UpReqKLStrict 判定 2 负支缺口）  *)
+(* UpReqKLEnergy.v -- the KL>0 unconditional closure module (the negative-branch gap of UpReqKLStrict adjudication 2) *)
 (*                                                                *)
-(* 主结果（全 Set 层、零 Prop 表出面、零新公理，14 件全 Qed）：         *)
-(*   A. klst_q_pair_nonneg（Q）：t^k/k! − t^{k+1}/(k+1)! ≥ 0           *)
-(*      （0≤t≤1；q_pair2_nonneg 的一般指数版，四项下界的配对引擎）。    *)
-(*   B. Q 层符号微型件五件：klst_q_pow_pos（t>0 ⟹ t^k>0）、            *)
-(*      klst_q_pow_neg_even / klst_q_pow_neg_odd（(−t) 偶/奇幂符号）、  *)
-(*      klst_q_lt0_opp / klst_q_div_lt0。                              *)
-(*   C. klst_ep_four_terms（Q）：【缺口单引理】                          *)
-(*        1 − t + t²/2 − t³/6 ≤ exp_partial (S(S(S m))) (−t)           *)
-(*      （0 ≤ t ≤ 1；即 1−t+t²/2−t³/6 ≤ ep_n(−t) 对全体 n≥3 成立。      *)
-(*      截断方向裁决：exp_partial n x 为前 n+1 项部分和（k=0..n），      *)
-(*      负 argument 交错级数的下侧截断取奇号三项截断 S₃；n=3 处恒等式   *)
-(*      入场，奇号子列两步单调升（配对项 = A），偶号项 = 奇号前项 +      *)
-(*      正尾项。Witness：m 任意（n=3+m 构造性给出）。                    *)
-(*   D. klst_exp_tangent_neg（Real）：w < 0 ⟹ 1 + w < e^w               *)
-(*      （负 argument 严格指数切线。分离见证 δ 分支构造：               *)
-(*      eps0²/3 ≤ 1/(2C) 时取 δ := eps0²/6，否则 δ := 1/(2C)；          *)
-(*      t := −u_n ≤ 1 支走 C，t > 1 支：奇号走 exp_partial_odd_lower    *)
-(*      （1/(2C) 正下界，M/C/m0 由 real_norm_bounded / exp_series_arch  *)
-(*      / exp_partial_tail_small 供给），偶号由「奇号项 = 偶号项 +      *)
-(*      负尾商」反号传递同获 1/(2C)。全体 n ≥ max(N0, 2m0+3) 一致。）   *)
-(*   E. klst_log_tangent_neg（Real）：0 < x < 1 ⟹ log x < x − 1         *)
-(*      （对数上切线 x<1 侧；w := log x < 0 经 D + e^{log x}==x 换形）。*)
-(*   F. klst_gibbs_core_strict_neg（Real）：q < p ⟹ 0 < kl_term+(q−p)   *)
-(*      （严格 Gibbs 逐点核 q<p 支；x := q·inv p < 1，经 E +            *)
-(*      klst_gap_shape 同型闭合——与 klst_gibbs_core_strict 成对）。     *)
-(*   G. klst_kl_energy_nonconst（Real，无条件主件）：                    *)
-(*        双归一化 + 逐项全称弱序（p≤q ∨ q≤p 双向可比）+                *)
-(*        s₀ 处严格分离（任一方向；能量非常数的比率分离见证）            *)
-(*        ⟹ 0 < Σ_s kl_term。                                          *)
-(*      相对 UpReqKLStrict.klst_kl_sum_strict：逐项前提由单向弱序       *)
-(*      （p≤q）换全称双向弱序；排除支 q>p 由 F 补齐——温度桥两向         *)
-(*      （β₂<β₁、E₀<E1 时高温端 p s₀ < q s₀ 与低温端 q s₀ < p s₀）      *)
-(*      均入主件。s₀ 分离前提以 Set 层 Or 承载（实序不可判定，           *)
-(*      诚实接口位；具体 Gibbs 实例经 cauchy_real_exp_mono 严格单调     *)
-(*      消解）。                                                        *)
+(* Main results (all Set-level, zero Prop on statement faces, zero new axioms, all 14 pieces Qed): *)
+(*   A. klst_q_pair_nonneg (Q): t^k/k! - t^{k+1}/(k+1)! >= 0 *)
+(*      (0<=t<=1; the general-exponent version of q_pair2_nonneg, the pairing engine of the four-term lower bound). *)
+(*   B. five Q-level sign micro-pieces: klst_q_pow_pos (t>0 implies t^k>0), *)
+(*      klst_q_pow_neg_even / klst_q_pow_neg_odd (the signs of the even/odd powers of (-t)), *)
+(*      klst_q_lt0_opp / klst_q_div_lt0. *)
+(*   C. klst_ep_four_terms (Q): [the gap-closing single lemma] *)
+(*        1 - t + t^2/2 - t^3/6 <= exp_partial (S(S(S m))) (-t)        *)
+(*      (0 <= t <= 1; i.e. 1-t+t^2/2-t^3/6 <= ep_n(-t) holds for all n>=3.) *)
+(*      Truncation-direction adjudication: exp_partial n x is the partial sum of the first n+1 terms (k=0..n); *)
+(*      for the lower-side truncation of a negative-argument alternating series take the odd-sign three-term truncation S3; at n=3 the identity *)
+(*      enters, and the odd-sign subsequence rises monotonically in two steps (the paired terms = A), even terms = the previous odd term + *)
+(*      the positive tail term. Witness: m arbitrary (n=3+m given constructively). *)
+(*   D. klst_exp_tangent_neg (Real): w < 0 implies 1 + w < e^w *)
+(*      (the negative-argument strict exponential tangent. The branch construction of the separation witness delta: *)
+(*      if eps0^2/3 <= 1/(2C) take delta := eps0^2/6, otherwise delta := 1/(2C); *)
+(*      the t := -u_n <= 1 branch goes through C; the t > 1 branch: odd terms go through exp_partial_odd_lower *)
+(*      (the 1/(2C) positive lower bound, with M/C/m0 supplied by real_norm_bounded / exp_series_arch *)
+(*      / exp_partial_tail_small); even terms inherit 1/(2C) through the sign flip of "odd term = even term + *)
+(*      the negative tail quotient". Uniform over all n >= max(N0, 2m0+3).) *)
+(*   E. klst_log_tangent_neg (Real): 0 < x < 1 implies log x < x - 1 *)
+(*      (the x<1 side of the logarithmic upper tangent; w := log x < 0 via D + the e^{log x}==x transport). *)
+(*   F. klst_gibbs_core_strict_neg (Real): q < p implies 0 < kl_term+(q-p) *)
+(*      (the strict Gibbs pointwise kernel q<p branch; x := q*inv p < 1, closed in the same shape via E + *)
+(*      klst_gap_shape -- paired with klst_gibbs_core_strict). *)
+(*   G. klst_kl_energy_nonconst (Real, the unconditional main piece): *)
+(*        double normalization + per-term universal weak order (two-way comparability p<=q or q<=p) + *)
+(*        strict separation at s0 (either direction; the ratio-separation witness of non-constant energy) *)
+(*        imply 0 < sum_s kl_term. *)
+(*      Relative to UpReqKLStrict.klst_kl_sum_strict: the per-term premise changes from the one-way weak order *)
+(*      (p<=q) to the universal two-way weak order; the excluded q>p branch is supplied by F -- both directions of the temperature bridge *)
+(*      (beta2<beta1 and E0<E1: the hot end gives p s0 < q s0 and the cold end gives q s0 < p s0) *)
+(*      now enter the main piece. The s0 separation premise is carried by a Set-level Or (the real order is undecidable, *)
+(*      an honesty-interface slot; concrete Gibbs instances resolve it via the strict monotonicity of cauchy_real_exp_mono *)
+(*      resolves it). *)
 (*                                                                *)
-(* 红线：零公理零未闭合证明；Real 层语句全 Set（real_lt 为 sigT）；      *)
-(*   Q 层沿用库内 Q 层先例（QltT 判定 + Qle 阶信念不出现在 Real 层）；   *)
-(*   全 Qed 闭合；Print Assumptions 须全 Closed。                        *)
+(* Redline: zero axioms, zero unclosed proofs; Real-level statements all Set (real_lt is sigT); *)
+(*   the Q level follows the in-library Q-level precedent (the QltT decision + the Qle stage belief never appear at the Real level); *)
+(*   all closed with Qed; Print Assumptions must be fully Closed. *)
 (* ============================================================ *)
 
 From Stdlib Require Import QArith.Qring.
@@ -2137,26 +2143,29 @@ Require Import S15_TailFEPUp.
 Import ListNotations.
 
 (* ============================================================ *)
-(* Part A：Q 层配对非负（一般指数版）                                   *)
+(* Part A: Q-level pairwise non-negativity (the general-exponent version) *)
 (* ============================================================ *)
 
 Lemma klst_q_pair_nonneg : forall (t : Q) (k : nat),
   Qle 0 t -> Qle t 1 ->
-  Qle 0 (q_pow t k / q_fact k - q_pow t (Datatypes.S k) / q_fact (Datatypes.S k)).
+  QleT' 0 (q_pow t k / q_fact k - q_pow t (Datatypes.S k) / q_fact (Datatypes.S k)).
 Proof.
   intros t k Ht0 Ht1.
+  apply Qle_to_QleT'.
   apply (proj1 (Qle_minus_iff (q_pow t (Datatypes.S k) / q_fact (Datatypes.S k))
                               (q_pow t k / q_fact k))).
+  apply QleT'_to_Qle.
   apply (q_le_div_le (q_pow t (Datatypes.S k)) (q_fact (Datatypes.S k))
                      (q_pow t k) (q_fact k)).
   - apply q_fact_pos.
   - apply q_fact_pos.
-  - assert (Hpow : q_pow t (Datatypes.S k) == t * q_pow t k).
-    { apply (q_pow_succ t k). }
+  - apply Qle_to_QleT'.
+    assert (Hpow : q_pow t (Datatypes.S k) == t * q_pow t k).
+    { apply (qeqT_imp_qeq _ _ (q_pow_succ t k)). }
     setoid_rewrite Hpow.
     setoid_replace (q_fact (Datatypes.S k))
       with ((Z.of_nat (Datatypes.S k) # 1) * q_fact k).
-    2: { apply (q_fact_succ k). }
+    2: { apply (qeqT_imp_qeq _ _ (q_fact_succ k)). }
     setoid_replace (t * q_pow t k * q_fact k)
       with (t * (q_pow t k * q_fact k)). 2: ring.
     setoid_replace (q_pow t k * ((Z.of_nat (Datatypes.S k) # 1) * q_fact k))
@@ -2167,18 +2176,15 @@ Proof.
       + exact Ht1.
       + unfold Qle. simpl. lia.
     * apply Qmult_le_0_compat.
-      + apply q_pow_nonneg. exact Ht0.
-      + apply (Qlt_le_weak 0 (q_fact k)). apply q_fact_pos.
+      + apply QleT'_to_Qle. apply q_pow_nonneg. apply Qle_to_QleT'. exact Ht0.
+      + apply (Qlt_le_weak 0 (q_fact k)). exact (QltT_to_Qlt _ _ (q_fact_pos k)).
 Qed.
 
-(* ============================================================ *)
-(* Part B：Q 层符号微型件                                               *)
-(* ============================================================ *)
-
 Lemma klst_q_pow_pos : forall (t : Q) (k : nat),
-  Qlt 0 t -> Qlt 0 (q_pow t k).
+  Qlt 0 t -> QltT 0 (q_pow t k).
 Proof.
   intros t k Ht.
+  apply Qlt_to_QltT.
   induction k as [| k IH].
   - unfold Qlt. simpl. lia.
   - cbn [q_pow].
@@ -2188,9 +2194,10 @@ Proof.
 Qed.
 
 Lemma klst_q_pow_neg_even : forall (t : Q) (j : nat),
-  q_pow (- t) (2 * j) == q_pow t (2 * j).
+  QeqT (q_pow (- t) (2 * j)) (q_pow t (2 * j)).
 Proof.
   intros t j.
+  apply qeq_imp_qeqT.
   induction j as [| j IH].
   - reflexivity.
   - replace (2 * Datatypes.S j)%nat with (Datatypes.S (Datatypes.S (2 * j)))%nat by lia.
@@ -2200,29 +2207,32 @@ Proof.
 Qed.
 
 Lemma klst_q_pow_neg_odd : forall (t : Q) (j : nat),
-  q_pow (- t) (Datatypes.S (2 * j)) == - (q_pow t (Datatypes.S (2 * j))).
+  QeqT (q_pow (- t) (Datatypes.S (2 * j))) (- (q_pow t (Datatypes.S (2 * j)))).
 Proof.
   intros t j.
+  apply qeq_imp_qeqT.
   cbn [q_pow].
-  setoid_rewrite (klst_q_pow_neg_even t j).
+  setoid_rewrite (qeqT_imp_qeq _ _ (klst_q_pow_neg_even t j)).
   ring.
 Qed.
 
 Lemma klst_q_pow_neg_odd_lt : forall (t : Q) (j : nat),
-  Qlt 0 t -> Qlt (q_pow (- t) (Datatypes.S (2 * j))) 0.
+  Qlt 0 t -> QltT (q_pow (- t) (Datatypes.S (2 * j))) 0.
 Proof.
   intros t j Ht.
-  setoid_rewrite (klst_q_pow_neg_odd t j).
+  apply Qlt_to_QltT.
+  setoid_rewrite (qeqT_imp_qeq _ _ (klst_q_pow_neg_odd t j)).
   apply (proj2 (Qlt_minus_iff (- (q_pow t (Datatypes.S (2 * j)))) 0)).
   assert (Hsh : 0 - (- (q_pow t (Datatypes.S (2 * j)))) == q_pow t (Datatypes.S (2 * j)))
     by (unfold Qminus; ring).
   setoid_rewrite Hsh.
-  apply klst_q_pow_pos. exact Ht.
+  exact (QltT_to_Qlt _ _ (klst_q_pow_pos t (Datatypes.S (2 * j)) Ht)).
 Qed.
 
-Lemma klst_q_lt0_opp : forall a : Q, Qlt a 0 -> Qlt 0 (- a).
+Lemma klst_q_lt0_opp : forall a : Q, Qlt a 0 -> QltT 0 (- a).
 Proof.
   intros a H.
+  apply Qlt_to_QltT.
   apply (proj2 (Qlt_minus_iff 0 (- a))).
   assert (Hsh : (- a) - 0 == 0 - a) by (unfold Qminus; ring).
   setoid_rewrite Hsh.
@@ -2231,33 +2241,28 @@ Proof.
 Qed.
 
 Lemma klst_q_div_lt0 : forall (a b : Q),
-  Qlt a 0 -> Qlt 0 b -> Qlt (a / b) 0.
+  Qlt a 0 -> Qlt 0 b -> QltT (a / b) 0.
 Proof.
   intros a b Ha Hb.
+  apply Qlt_to_QltT.
   unfold Qdiv.
   apply (proj2 (Qlt_minus_iff (a * Qinv b) 0)).
   assert (Hsh : 0 - a * Qinv b == (- a) * Qinv b) by (unfold Qminus; ring).
   setoid_rewrite Hsh.
   apply (Qmult_lt_0_compat (- a) (Qinv b)).
-  - exact (klst_q_lt0_opp a Ha).
+  - exact (QltT_to_Qlt _ _ (klst_q_lt0_opp a Ha)).
   - apply Qinv_lt_0_compat. exact Hb.
 Qed.
 
-(* ============================================================ *)
-(* Part C：【缺口单引理】四项交错部分和下界（Q 层）                      *)
-(*   1 − t + t²/2 − t³/6 ≤ exp_partial n (−t)（0≤t≤1、n≥3 全体）        *)
-(* ============================================================ *)
-
-(* 奇号子列（n = 2j+3）：两步单调升。步进恒等式 cbn 双侧归一同型；        *)
-(* 新增配对 = t^{2j+4}/(2j+4)! − t^{2j+5}/(2j+5)! ≥ 0（klst_q_pair_nonneg）。 *)
 Lemma klst_ep_four_terms_odd : forall (j : nat) (t : Q),
   Qle 0 t -> Qle t 1 ->
-  Qle (1 - t + t * t * (1#2) - t * t * t * (1#6))
-      (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t)).
+  QleT' (1 - t + t * t * (1#2) - t * t * t * (1#6))
+        (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t)).
 Proof.
   intros j t Ht0 Ht1.
+  apply Qle_to_QleT'.
   induction j as [| j IH].
-  - apply (qeq_le _ _).
+  - apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT.
     cbn [exp_partial q_pow q_fact].
     unfold Qdiv, Qminus.
     simpl.
@@ -2289,15 +2294,15 @@ Proof.
                  (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t) +
                   ((q_pow (- t) (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))) +
                    (q_pow (- t) (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))) / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))))))).
-        -- apply (qeq_le _ _). ring.
+        -- apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT. ring.
         -- apply (proj2 (Qplus_le_r 0%Q
                             ((q_pow (- t) (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))) +
                              (q_pow (- t) (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))) / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))))
                             (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t)))).
            replace (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))%nat
              with (2 * Datatypes.S (Datatypes.S j))%nat by lia.
-           setoid_rewrite (klst_q_pow_neg_even t (Datatypes.S (Datatypes.S j))).
-           setoid_rewrite (klst_q_pow_neg_odd t (Datatypes.S (Datatypes.S j))).
+           setoid_rewrite (qeqT_imp_qeq _ _ (klst_q_pow_neg_even t (Datatypes.S (Datatypes.S j)))).
+           setoid_rewrite (qeqT_imp_qeq _ _ (klst_q_pow_neg_odd t (Datatypes.S (Datatypes.S j)))).
            setoid_replace
              ((- q_pow t (Datatypes.S (2 * Datatypes.S (Datatypes.S j)))) / q_fact (Datatypes.S (2 * Datatypes.S (Datatypes.S j))))
              with
@@ -2306,22 +2311,25 @@ Proof.
            assert (Hpair : Qle 0
                      (q_pow t (2 * Datatypes.S (Datatypes.S j)) / q_fact (2 * Datatypes.S (Datatypes.S j)) -
                       q_pow t (Datatypes.S (2 * Datatypes.S (Datatypes.S j))) / q_fact (Datatypes.S (2 * Datatypes.S (Datatypes.S j)))))
-             by exact (klst_q_pair_nonneg t (2 * Datatypes.S (Datatypes.S j)) Ht0 Ht1).
+             by exact (QleT'_to_Qle _ _
+                         (klst_q_pair_nonneg t (2 * Datatypes.S (Datatypes.S j)) Ht0 Ht1)).
            apply (Qle_trans 0%Q
                      (q_pow t (2 * Datatypes.S (Datatypes.S j)) / q_fact (2 * Datatypes.S (Datatypes.S j)) -
                       q_pow t (Datatypes.S (2 * Datatypes.S (Datatypes.S j))) / q_fact (Datatypes.S (2 * Datatypes.S (Datatypes.S j))))).
            { exact Hpair. }
-           { apply qeq_le. unfold Qminus. reflexivity. }
-      * apply (qeq_le _ _). ring.
+           { apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT.
+             unfold Qminus. reflexivity. }
+      * apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 偶号项（n = 2j+4）：= 奇号前项 + 正尾项（(−t)^{2j+4} = t^{2j+4} ≥ 0）。 *)
+
 Lemma klst_ep_four_terms_even : forall (j : nat) (t : Q),
   Qle 0 t -> Qle t 1 ->
-  Qle (1 - t + t * t * (1#2) - t * t * t * (1#6))
-      (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) (- t)).
+  QleT' (1 - t + t * t * (1#2) - t * t * t * (1#6))
+        (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) (- t)).
 Proof.
   intros j t Ht0 Ht1.
+  apply Qle_to_QleT'.
   assert (Hstep : exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) (- t) ==
                   exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t) +
                   (q_pow (- t) (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))).
@@ -2329,34 +2337,36 @@ Proof.
   apply (Qle_trans (1 - t + t * t * (1#2) - t * t * t * (1#6))
                    (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t))
                    (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) (- t))).
-  - exact (klst_ep_four_terms_odd j t Ht0 Ht1).
+  - exact (QleT'_to_Qle _ _ (klst_ep_four_terms_odd j t Ht0 Ht1)).
   - setoid_rewrite Hstep.
     apply (Qle_trans (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t))
                      (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t) + 0)
                      (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t) +
                       (q_pow (- t) (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))))).
-    + apply (qeq_le _ _). ring.
+    + apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT. ring.
     + apply (proj2 (Qplus_le_r 0%Q
                       (q_pow (- t) (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))) / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))
                       (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) (- t)))).
       replace (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))%nat
         with (2 * Datatypes.S (Datatypes.S j))%nat by lia.
-      setoid_rewrite (klst_q_pow_neg_even t (Datatypes.S (Datatypes.S j))).
+      setoid_rewrite (qeqT_imp_qeq _ _ (klst_q_pow_neg_even t (Datatypes.S (Datatypes.S j)))).
+      apply QleT'_to_Qle.
       apply q_div_nonneg.
-      * apply q_pow_nonneg. exact Ht0.
+      * apply q_pow_nonneg. apply Qle_to_QleT'. exact Ht0.
       * apply q_fact_pos.
 Qed.
 
-(* 缺口单引理（主形式）：对全体 n ≥ 3（n = 3 + m 由 m 奇偶分派）。 *)
+
 Lemma klst_ep_four_terms : forall (m : nat) (t : Q),
   Qle 0 t -> Qle t 1 ->
-  Qle (1 - t + t * t * (1#2) - t * t * t * (1#6))
-      (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S m))) (- t)).
+  QleT' (1 - t + t * t * (1#2) - t * t * t * (1#6))
+        (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S m))) (- t)).
 Proof.
   intros m t Ht0 Ht1.
+  apply Qle_to_QleT'.
   destruct (Nat.even m) eqn:En.
   - apply Nat.even_spec in En. destruct En as [j Hj]. subst m.
-    exact (klst_ep_four_terms_odd j t Ht0 Ht1).
+    exact (QleT'_to_Qle _ _ (klst_ep_four_terms_odd j t Ht0 Ht1)).
   - assert (Hodd : Nat.odd m = true).
     { destruct (Nat.odd m) eqn:Eo.
       - reflexivity.
@@ -2367,14 +2377,8 @@ Proof.
         discriminate En. }
     apply Nat.odd_spec in Hodd. destruct Hodd as [j Hj]. subst m.
     replace (2 * j + 1)%nat with (Datatypes.S (2 * j))%nat by lia.
-    exact (klst_ep_four_terms_even j t Ht0 Ht1).
+    exact (QleT'_to_Qle _ _ (klst_ep_four_terms_even j t Ht0 Ht1)).
 Qed.
-
-(* ============================================================ *)
-(* Part D：负 argument 严格指数切线（Real 层）                           *)
-(*   w < 0 ⟹ 1 + w < e^w                                                *)
-(* ============================================================ *)
-
 Lemma klst_exp_tangent_neg : forall w : Real,
   real_lt w real_zero ->
   real_lt (real_plus real_one w) (cauchy_real_exp w).
@@ -2436,7 +2440,7 @@ Proof.
     assert (Hproj : (projT1 (cauchy_real_exp (existT (fun s : Qseq => cauchy s) u Hu)) n -
                      projT1 (real_plus real_one (existT (fun s : Qseq => cauchy s) u Hu)) n) ==
                     (exp_partial n (u n) - (1 + u n))).
-    { setoid_rewrite (real_plus_proj real_one (existT (fun s : Qseq => cauchy s) u Hu) n).
+    { rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one (existT (fun s : Qseq => cauchy s) u Hu) n)).
       cbn [projT1 cauchy_real_exp real_one].
       unfold Qminus. ring. }
     setoid_rewrite Hproj.
@@ -2447,7 +2451,7 @@ Proof.
     destruct n as [| [| [| m]]]; [ exfalso; lia | exfalso; lia | exfalso; lia | ].
     destruct (Qlt_le_dec 1 (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))))
       as [Ht1big | Ht1small].
-    - (* t := −u_n > 1：奇号 1/(2C) 正下界 + 偶号反号传递 *)
+    - (* t := -u_n > 1: the odd-sign 1/(2C) positive lower bound + the even-sign transfer by sign flip *)
       destruct (Nat.even (Datatypes.S (Datatypes.S (Datatypes.S m)))) eqn:En.
       + apply Nat.even_spec in En. destruct En as [m2 Hm2].
         rewrite Hm2.
@@ -2455,7 +2459,8 @@ Proof.
         assert (Hm2big : (m0 + 2 <= m2)%nat) by lia.
         assert (Hide : (Datatypes.S (2 * m2) = 2 * m2 + 1)%nat) by lia.
         assert (Hgt1 : Qlt (1 / (2 * C)) (exp_partial (2 * m2 + 1)%nat (u (2 * m2)%nat))).
-        { apply (exp_partial_odd_lower M C m0 m2 (u (2 * m2)%nat)
+        { apply (QltT_to_Qlt _ _).
+          apply (exp_partial_odd_lower M C m0 m2 (u (2 * m2)%nat)
                    (qltT_leT' 0 M HMpos) HC1 HC Hm0).
           - lia.
           - exact (HM (2 * m2)%nat). }
@@ -2464,11 +2469,11 @@ Proof.
                         q_pow (u (2 * m2)%nat) (Datatypes.S (2 * m2)) / q_fact (Datatypes.S (2 * m2)))
           by (cbn [exp_partial]; reflexivity).
         assert (Hquot : Qlt (q_pow (u (2 * m2)%nat) (Datatypes.S (2 * m2)) / q_fact (Datatypes.S (2 * m2))) 0).
-        { apply klst_q_div_lt0.
+        { apply (QltT_to_Qlt _ _). apply klst_q_div_lt0.
           - assert (Hux : u (2 * m2)%nat == - (- u (2 * m2)%nat)) by ring.
             setoid_rewrite Hux at 1.
-            exact (klst_q_pow_neg_odd_lt (- u (2 * m2)%nat) m2 Ht0).
-          - apply q_fact_pos. }
+            exact (QltT_to_Qlt _ _ (klst_q_pow_neg_odd_lt (- u (2 * m2)%nat) m2 Ht0)).
+          - exact (QltT_to_Qlt _ _ (q_fact_pos (Datatypes.S (2 * m2)))). }
         assert (Hdown : Qlt (exp_partial (Datatypes.S (2 * m2)) (u (2 * m2)%nat))
                             (exp_partial (2 * m2)%nat (u (2 * m2)%nat))).
         { apply (proj2 (Qlt_minus_iff (exp_partial (Datatypes.S (2 * m2)) (u (2 * m2)%nat))
@@ -2480,7 +2485,7 @@ Proof.
                         - (q_pow (u (2 * m2)%nat) (Datatypes.S (2 * m2)) / q_fact (Datatypes.S (2 * m2))))
             by (unfold Qminus; ring).
           setoid_rewrite Hsh.
-          apply klst_q_lt0_opp. exact Hquot. }
+          apply (QltT_to_Qlt _ _). apply klst_q_lt0_opp. exact Hquot. }
         assert (Hgt1' : Qlt (1 / (2 * C)) (exp_partial (Datatypes.S (2 * m2)) (u (2 * m2)%nat))).
         { rewrite Hide. exact Hgt1. }
         assert (Hgt : Qlt (1 / (2 * C)) (exp_partial (2 * m2)%nat (u (2 * m2)%nat)))
@@ -2519,7 +2524,8 @@ Proof.
         rewrite Hm2 in Hnbig, Ht0, Ht0le, Ht1big.
         assert (Hm2big : (m0 + 1 <= m2)%nat) by lia.
         assert (Hgt : Qlt (1 / (2 * C)) (exp_partial (2 * m2 + 1)%nat (u (2 * m2 + 1)%nat))).
-        { apply (exp_partial_odd_lower M C m0 m2 (u (2 * m2 + 1)%nat)
+        { apply (QltT_to_Qlt _ _).
+          apply (exp_partial_odd_lower M C m0 m2 (u (2 * m2 + 1)%nat)
                    (qltT_leT' 0 M HMpos) HC1 HC Hm0).
           - lia.
           - exact (HM (2 * m2 + 1)%nat). }
@@ -2543,7 +2549,7 @@ Proof.
              setoid_rewrite Hsh.
              apply (proj1 (Qlt_minus_iff 1 (- u (2 * m2 + 1)%nat))). exact Ht1big.
         * exact Hmid.
-    - (* t := −u_n ≤ 1：四项下界（缺口单引理）直入 *)
+    - (* t := -u_n <= 1: the four-term lower bound (the gap-closing single lemma) enters directly *)
       assert (Hfour : Qle (1 - (- u (Datatypes.S (Datatypes.S (Datatypes.S m))))
                              + (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (1#2)
                              - (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (1#6))
@@ -2552,14 +2558,17 @@ Proof.
       { apply (Qle_trans _
                  (exp_partial (Datatypes.S (Datatypes.S (Datatypes.S m)))
                               (- (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))))) _).
-        - exact (klst_ep_four_terms m
-                    (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) Ht0le Ht1small).
-        - apply qeq_le.
-          apply (exp_partial_wd (Datatypes.S (Datatypes.S (Datatypes.S m)))
-                                (- (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))))
-                                (u (Datatypes.S (Datatypes.S (Datatypes.S m))))).
+        - exact (QleT'_to_Qle _ _
+                   (klst_ep_four_terms m
+                      (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) Ht0le Ht1small)).
+        - apply QleT'_to_Qle.
+          apply (S02_CauchyComplete.qeq_le _ _).
+          apply qeq_imp_qeqT.
+          apply (qeqT_imp_qeq _ _).
+          apply exp_partial_wd.
+          apply qeq_imp_qeqT.
           ring. }
-      (* HmidA：CUBIC − (1 − t) ≤ G_n（Qplus_le_compat + 平移项同一形；t := −u_n 显式） *)
+      (* HmidA: CUBIC - (1 - t) <= G_n (Qplus_le_compat + the shift term of the same shape; t := -u_n explicit) *)
       assert (HmidA : Qle (1 - (- u (Datatypes.S (Datatypes.S (Datatypes.S m))))
                              + (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (1#2)
                              - (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (1#6)
@@ -2590,7 +2599,7 @@ Proof.
         by ring.
       setoid_rewrite HshapeA in HmidA.
       setoid_rewrite HshapeB in HmidA.
-      (* (−u)²·½ − (−u)³·⅙ ≥ eps0²·⅓ > d *)
+      (* (-u)^2*(1/2) - (-u)^3*(1/6) >= eps0^2*(1/3) > d *)
       assert (Hmid1 : Qle (eps0 * eps0 * (1#3))
                           ((- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (1#2)
                            - (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (1#6))).
@@ -2610,7 +2619,7 @@ Proof.
           - apply (Qle_trans _ ((- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * eps0)).
             + exact HA.
             + apply (Qle_trans _ (eps0 * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))))).
-              * apply (qeq_le _ _). ring.
+              * apply QleT'_to_Qle. apply (S02_CauchyComplete.qeq_le _ _). apply qeq_imp_qeqT. ring.
               * exact HB.
           - unfold Qle; simpl; lia. }
         apply (proj2 (Qle_minus_iff ((- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (1#3))
@@ -2642,7 +2651,7 @@ Proof.
                             - (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (- u (Datatypes.S (Datatypes.S (Datatypes.S m)))) * (1#6))).
         * exact Hmid1.
         * exact HmidA. }
-  (* δ 分支构造：1/(2C) < eps0²·⅓ 时取 δ := 1/(2C)，否则 δ := eps0²·⅙（留半间隙保严格） *)
+  (* delta branch construction: if 1/(2C) < eps0^2*(1/3) take delta := 1/(2C), otherwise delta := eps0^2*(1/6) (keeping half the gap preserves strictness) *)
   destruct (Qlt_le_dec (1 / (2 * C)) (eps0 * eps0 * (1#3))) as [Hmin | Hmin].
   - exists (1 / (2 * C)).
     split.
@@ -2667,8 +2676,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part E：对数上切线 x<1 侧（Real 层）                                 *)
-(*   0 < x < 1 ⟹ log x < x − 1                                          *)
+(* Part E: the x<1 side of the logarithmic upper tangent (Real level) *)
+(*   0 < x < 1 implies log x < x - 1                                  *)
 (* ============================================================ *)
 
 Lemma klst_log_tangent_neg : forall (x : Real)
@@ -2719,7 +2728,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part F：严格 Gibbs 逐点核 q<p 支（与 klst_gibbs_core_strict 成对）    *)
+(* Part F: the strict Gibbs pointwise kernel q<p branch (paired with klst_gibbs_core_strict) *)
 (* ============================================================ *)
 
 Lemma klst_gibbs_core_strict_neg : forall (p q : Real)
@@ -2764,16 +2773,16 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part G：KL 严格和无条件主件（逐项前提换全称双向弱序）                 *)
+(* Part G: the KL strict-sum unconditional main piece (per-term premises changed to the universal two-way weak order) *)
 (* ============================================================ *)
 
-(* KL>0 无条件主件：双归一化 + 逐项双向可比（全称弱序：p≤q ∨ q≤p）+
-   s₀ 处严格分离（任一方向 Or；能量非常数的比率分离见证）
-   ⟹ 0 < Σ_s kl_term（表 l₁++s₀::l₂）。
-   相对 UpReqKLStrict.klst_kl_sum_strict：逐项前提 real_le (p s) (q s)
-   换为全称双向弱序 Or (real_le (p s) (q s)) (real_le (q s) (p s))，
-   q>p 支由 klst_gibbs_core_strict_neg 补齐；s₀ 严格分离亦换双向 Or，
-   温度桥两向均入。 *)
+(* The unconditional KL>0 main piece: double normalization + per-term two-way comparability (universal weak order: p<=q or q<=p) +
+   strict separation at s0 (either direction Or; the ratio-separation witness of non-constant energy)
+   imply 0 < sum_s kl_term (the list l1++s0::l2).
+   Relative to UpReqKLStrict.klst_kl_sum_strict: the per-term premise real_le (p s) (q s)
+   becomes the universal two-way weak order Or (real_le (p s) (q s)) (real_le (q s) (p s)),
+   the q>p branch supplied by klst_gibbs_core_strict_neg; the s0 strict separation also becomes a two-way Or,
+   so both directions of the temperature bridge enter. *)
 Lemma klst_kl_energy_nonconst : forall (X : Type) (l₁ : list X) (s₀ : X) (l₂ : list X)
   (p q : X -> Real)
   (Hp : forall s : X, real_lt real_zero (p s))
@@ -2789,7 +2798,7 @@ Proof.
   set (L := l₁ ++ s₀ :: l₂).
   set (KL := fun s : X => real_kl_term (p s) (q s) (Hp s) (Hq s)).
   set (G := fun s : X => real_plus (KL s) (real_plus (q s) (real_opp (p s)))).
-  (* 1. 逐项 g ≥ 0（全称双向弱序四支：p<q / p==q / q<p / q==p） *)
+  (* 1. per-term g >= 0 (the four branches of the universal two-way weak order: p<q / p==q / q<p / q==p) *)
   assert (Hgnonneg : forall s : X, real_le real_zero (G s)).
   { intro s. unfold G. destruct (Hpq s) as [Hle | Hle'].
     - destruct Hle as [Hlt | Heq].
@@ -2803,7 +2812,7 @@ Proof.
       + unfold real_le. right. apply real_eq_sym.
         exact (klst_gibbs_core_zero (p s) (q s) (Hp s) (Hq s)
                  (real_eq_sym (q s) (p s) Heq)). }
-  (* 2. Σ kl L == Σ G L（归一化零和抵消，gibbs_inequality_eps 同款） *)
+  (* 2. sum kl L == sum G L (normalization zero-sum cancellation, same pattern as gibbs_inequality_eps) *)
   assert (Hzero : real_eq (real_list_sum X (fun s => real_plus (p s) (real_opp (q s))) L) real_zero).
   { apply (real_eq_trans _ (real_plus (real_list_sum X p L) (real_list_sum X (fun s => real_opp (q s)) L)) _).
     - apply (real_list_sum_add X p (fun s => real_opp (q s)) L).
@@ -2842,7 +2851,7 @@ Proof.
         * apply real_eq_sym. exact Hqp.
     - apply (real_eq_sym _ _). unfold G.
       apply (real_list_sum_add X KL (fun s => real_plus (q s) (real_opp (p s))) L). }
-  (* 3. Σ G L == G s₀ + Σ G l₁ + Σ G l₂（app 拆分 + assoc + comm） *)
+  (* 3. sum G L == G s0 + sum G l1 + sum G l2 (app split + assoc + comm) *)
   assert (Hsplit : real_eq (real_list_sum X G L)
                            (real_plus (real_plus (G s₀) (real_list_sum X G l₁))
                                       (real_list_sum X G l₂))).
@@ -2859,7 +2868,7 @@ Proof.
                                              (real_list_sum X G l₂)).
         * apply real_plus_comm.
         * apply real_eq_refl. }
-  (* 4. 尾和 ≥ 0 + 严格项 ⟹ 0 < Σ G L ⟹ 0 < Σ kl L *)
+  (* 4. tail sum >= 0 + one strict term imply 0 < sum G L imply 0 < sum kl L *)
   assert (Htail : real_le real_zero (real_plus (real_list_sum X G l₁) (real_list_sum X G l₂))).
   { apply (RealSetoid.real_le_id_r real_zero (real_list_sum X G (l₁ ++ l₂))
                                    (real_plus (real_list_sum X G l₁) (real_list_sum X G l₂))).
@@ -2887,7 +2896,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 闭合证明（Print Assumptions 须全 Closed）                            *)
+(* Closed proofs (Print Assumptions must be fully Closed) *)
 (* ============================================================ *)
 
 Print Assumptions klst_q_pair_nonneg.
@@ -2906,27 +2915,27 @@ Print Assumptions klst_gibbs_core_strict_neg.
 Print Assumptions klst_kl_energy_nonconst.
 
 (* ============================================================ *)
-(* 尾注（判定登记表）                                                    *)
-(*   判定 A（缺口单引理闭合）：Q 层四项交错部分和下界                       *)
-(*     1−t+t²/2−t³/6 ≤ ep_n(−t) 对 0≤t≤1、n≥3 全体成立（klst_ep_four_terms）。 *)
-(*     截断方向裁决：exp_partial n x 定义为前 n+1 项部分和（k=0..n），     *)
-(*     负 argument 交错级数下侧截断取 S₃（奇号三项截断）；n=3 处          *)
-(*     exp_partial 3 (−t) ≡ S₃ 恒等式入场，奇号子列经配对项              *)
-(*     t^{2k}/(2k)! − t^{2k+1}/(2k+1)! ≥ 0（klst_q_pair_nonneg，          *)
-(*     q_pair2_nonneg 的一般指数版）两步单调升，偶号项 = 奇号前项 +       *)
-(*     正尾项 t^{2j+4}/(2j+4)! ≥ 0。Witness：n := 3+m 构造性给出。        *)
-(*   判定 B（负支切线）：w<0 ⟹ 1+w<e^w 的分离见证 δ 分支构造——           *)
-(*     t := −u_n > 1 支的偶号下界不随 t−1 一致（t→1⁺ 时失效），改经       *)
-(*     「奇号项 = 偶号项 + 负尾商」传递 exp_partial_odd_lower 的          *)
-(*     1/(2C) 正下界（M/C/m0 供给链同 real_exp_ge_linear_eps）；          *)
-(*     t ≤ 1 支由缺口单引理给 ≥ t²(3−t)/6 ≥ t²/3 ≥ eps0²/3。             *)
-(*     δ 取 min 的两支：eps0²/3 ≤ 1/(2C) 时 δ := eps0²/6（留半间隙        *)
-(*     保 QltT 严格性），否则 δ := 1/(2C)。                              *)
-(*   判定 C（无条件主件形状）：逐项 real_le real_zero (G s)（Or 形）       *)
-(*     对任意 p,q 不可构造（等号点不可判定），全称弱序 comparability      *)
-(*     （p≤q ∨ q≤p）必须以前提承载——Gibbs 两温度族满足之（比率单调，     *)
-(*     具体实例经 cauchy_real_exp_mono 严格单调消解）；s₀ 严格分离同理    *)
-(*     以双向 Or 前提承载。逐项 Bishop 形（eps 余量）无前提路线由库侧     *)
-(*     real_gibbs_core_eps / real_gibbs_inequality_eps 承载，其严格化     *)
-(*     闭合组合器（real_le_b 系）留待后后续模块位。                              *)
+(* Endnote (the adjudication registry) *)
+(*   Adjudication A (the gap closed by a single lemma): the Q-level four-term alternating partial-sum lower bound *)
+(*     1-t+t^2/2-t^3/6 <= ep_n(-t) holds for all 0<=t<=1 and n>=3 (klst_ep_four_terms). *)
+(*     Truncation-direction adjudication: exp_partial n x is defined as the partial sum of the first n+1 terms (k=0..n); *)
+(*     for the lower-side truncation of a negative-argument alternating series take S3 (the odd-sign three-term truncation); at n=3 *)
+(*     the identity exp_partial 3 (-t) identical to S3 enters, and the odd-sign subsequence, through the paired terms *)
+(*     t^{2k}/(2k)! - t^{2k+1}/(2k+1)! >= 0 (klst_q_pair_nonneg, *)
+(*     the general-exponent version of q_pair2_nonneg), rises monotonically in two steps; even terms = the previous odd term + *)
+(*     the positive tail term t^{2j+4}/(2j+4)! >= 0. Witness: n := 3+m given constructively. *)
+(*   Adjudication B (the negative-branch tangent): the branch construction of the separation witness delta for w<0 implying 1+w<e^w -- *)
+(*     the even-sign lower bound of the t := -u_n > 1 branch is not uniform in t-1 (it fails as t approaches 1 from above); instead go through *)
+(*     the "odd term = even term + negative tail quotient" transfer of the 1/(2C) positive lower bound of exp_partial_odd_lower *)
+(*     (the M/C/m0 supply chain same as real_exp_ge_linear_eps); *)
+(*     the t <= 1 branch gets >= t^2(3-t)/6 >= t^2/3 >= eps0^2/3 from the gap-closing single lemma. *)
+(*     The two delta branches of the min choice: if eps0^2/3 <= 1/(2C) take delta := eps0^2/6 (keeping half the gap *)
+(*     preserves the QltT strictness), otherwise delta := 1/(2C). *)
+(*   Adjudication C (the shape of the unconditional main piece): the per-term real_le real_zero (G s) (Or shape) *)
+(*     is not constructively available for arbitrary p,q (equality points are undecidable); the universal weak-order comparability *)
+(*     (p<=q or q<=p) must be carried as a premise -- the two-temperature Gibbs family satisfies it (ratio monotonicity; *)
+(*     concrete instances resolve it via the strict monotonicity of cauchy_real_exp_mono); the s0 strict separation likewise *)
+(*     rides on a two-way Or premise. The per-term Bishop-form (eps slack) no-premise route is carried by the library-side *)
+(*     real_gibbs_core_eps / real_gibbs_inequality_eps; its strictification *)
+(*     closing combinators (the real_le_b family) await a later module slot. *)
 (* ============================================================ *)

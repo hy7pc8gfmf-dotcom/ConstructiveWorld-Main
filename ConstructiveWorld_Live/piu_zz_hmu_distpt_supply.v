@@ -1,43 +1,27 @@
 (* ========================================================================= *)
-(* Mission      : W5 Hmu-assembly supply face for the pi uniform-strength    *)
-(*                irrationality endpoint chain.  Delivers the pointwise-     *)
-(*                distance supply in the exact landed rateslot target shape  *)
-(*                forall q > 0, exists ee > 0, lw1m_dist_pt q                *)
-(*                (ck_alpha c0 8 q + 2*ee) from the six-premise conditional  *)
-(*                chain piu_zz_ec_mu_cond, via the reverse adapter           *)
-(*                (rate-form real_lt certificate -> dist_pt certificate at   *)
-(*                the half-margin transport), the converse direction of the  *)
-(*                landed piu_zz_realcert_of_distpt; re-anchors the criterion *)
-(*                data pins (kappa = 35831808 = 2^14*3^7, sigma span 14,     *)
-(*                2*kappa*c0 = 1) and the tau-power cancellation use-faces   *)
-(*                (t = 2 and t = 8); registers the W4/first-wave interface   *)
-(*                bites (N4 combined face, N5 nescD window, N6'-b q1         *)
-(*                landing, N1 s1-length relay, N2a Pell chain, N2c bank).    *)
-(* Dependencies : S01-S03, S10, PiEnvelope, LW0MLicBridge, LW1PiMeasure,     *)
-(*                Local.LW0LeibSeparation, piu1932_tight_bound_instantiated, *)
-(*                piu_mu_criterion, piu_zz_bridge_real, piu_zz_e_carrier     *)
-(*                (six-premise chain), piu_zz_mu_assembly (adapter+pins),    *)
-(*                piu_zz_s2_headledger, piu_zz_ec_escwin_nescD,              *)
-(*                piu_zz_ec_escwin_bracket, piu_zz_n1_linform,               *)
-(*                piu_zz_n2c_sigma_assembly, piu_zz_cage_constants,          *)
-(*                piu_zz_sigma_decay, piu_zz_nail_mu.                        *)
-(* References   : Zeilberger-Zudilin, Moscow J. Comb. Number Theory 9        *)
-(*                (2020) 407-419, Lemma 2; KB27 gap map sec.4/7 (down-seat   *)
-(*                supply contract); leibsep_metric_pi_transport (Local/      *)
-(*                LW0LeibSeparation); GEDAN-v2 workorder node W5.            *)
-(* Constructivity: every named statement is Set-carried (QltT, QltT', QleT',*)
-(*                QeqT, sigT; supply statement shape matches the landed      *)
-(*                adapter verbatim); the six chain premises stay explicit    *)
-(*                (honest interface; the concrete Hcage-all bridge stays     *)
-(*                open per the workorder risk register); no non-constructive *)
-(*                escapes and no unfinished-proof markers; lia/lra only as   *)
-(*                auxiliary linear steps inside proofs (piu1904 and          *)
-(*                piu_zz_mu_assembly precedent).                             *)
-(* Build        : rocq c -native-compiler no -q -Q . "" -Q kb72/born3 ""     *)
-(*                -Q kb86 "" -Q kb84 "" -Q kb45 "" -Q kb46 "" -Q vo ""       *)
-(*                piu_zz_hmu_distpt_supply.v, under cpu_guard_v3             *)
-(*                (-LoadLimit 60 -TempLimit 98 -AllowG3 -GearForce 0         *)
-(*                -CoreN 2 -MaxWaitSec 7200), Rocq 9.1.0.                    *)
+(* Mission. Supply face of the pi uniform-strength irrationality chain: the  *)
+(*   pointwise-distance supply forall q > 0, exists ee > 0, lw1m_dist_pt q   *)
+(*   (ck_alpha c0 8 q + 2*ee) from piu_zz_ec_mu_cond (reverse adapter face). *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp, S10_KVQuantTrig,*)
+(*   PiEnvelope, LW0MLicBridge, LW1PiMeasure, LW0LeibSeparation,       *)
+(*   piu1932_tight_bound_instantiated, piu_mu_criterion, piu_zz_kernel_sum,  *)
+(*   piu_zz_bridge_real, piu_zz_e_carrier, piu_zz_mu_assembly,               *)
+(*   piu_zz_s2_headledger, piu_zz_ec_escwin_nescD, piu_zz_ec_escwin_bracket *)
+(*   piu_zz_n1_linform, piu_zz_n2c_sigma_assembly, piu_zz_cage_constants,    *)
+(*   piu_zz_sigma_decay, piu_zz_nail_mu; Stdlib QArith, Arith, Lia, ZArith,  *)
+(*   Qring, Lqa, Qpower, Extraction.                                         *)
+(* References. Zeilberger and Zudilin, Moscow J. Comb. Number Theory 9       *)
+(*   (2020), 407-419, Lemma 2; pi transport in LW0LeibSeparation.      *)
+(* Constructivity. Every statement face is Set-carried (Id pins/products,    *)
+(*   QltT, QleT', QeqT, piu_mu_* carriers, sigT, And, sum); Prop reasoning   *)
+(*   stays inside proofs. Declared rewrites: the eight eq/le/conjunction     *)
+(*   pins recast as S01_BaseRing.Id faces mirroring piu_zz_ec_q1_anchor;     *)
+(*   qeq_le_l_raw, qeq_le_r_raw, abs_mult_le recast to piu_mu_QleT;          *)
+(*   n2b_hcoef17_relay consumes piu_zz_hcoef17_A; supply slots Htri/Hexit    *)
+(*   follow the landed q-first mirror convention, env_Htri stays p-first;    *)
+(*   closures Defined via landed names and the NatLe_lift bridge; zero       *)
+(*   axioms, zero admits.                                                    *)
+(* Build. rocq c -native-compiler no -q -Q . "" (Rocq 9.3.0, cpu_guard).     *)
 (* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
@@ -53,7 +37,7 @@ Require Import S10_KVQuantTrig.
 Require Import PiEnvelope.
 Require Import LW0MLicBridge.
 Require Import LW1PiMeasure.
-Require Import Local.LW0LeibSeparation.
+Require Import LW0LeibSeparation.
 Require Import piu1932_tight_bound_instantiated.
 Require Import piu_mu_criterion.
 Require Import piu_zz_kernel_sum.
@@ -73,48 +57,49 @@ Require Import piu_zz_nail_mu.
 
 (* kappa decomposition and identity of the two landed kappa pins. *)
 Example piu_zz_hmu_kappa_decomp :
-  (2 ^ 14 * 3 ^ 7)%Z = 35831808%Z.
-Proof. vm_compute. reflexivity. Qed.
+  S01_BaseRing.Id (2 ^ 14 * 3 ^ 7)%Z 35831808%Z.
+Proof. vm_compute. reflexivity. Defined.
 
 Example piu_zz_hmu_kappa_pin :
-  piu_zz_ec_kappa == piu_zz_mu_kappa.
-Proof. reflexivity. Qed.
+  S01_BaseRing.Id piu_zz_ec_kappa piu_zz_mu_kappa.
+Proof. reflexivity. Defined.
 
 (* sigma = 14 pin (the 7*tau face of piu_zz_mu_assembly) and the span *)
 (* reconciliation: the chain pins sigma = 12 at tau = 2, so the single *)
 (* span sigma + tau = 14 carries both conventions. *)
-Example piu_zz_hmu_sigma14_pin : piu_zz_mu_sigma = 14%nat.
-Proof. reflexivity. Qed.
+Example piu_zz_hmu_sigma14_pin : S01_BaseRing.Id piu_zz_mu_sigma 14%nat.
+Proof. reflexivity. Defined.
 
-Example piu_zz_hmu_tau2_pin : piu_zz_mu_tau = 2%nat.
-Proof. reflexivity. Qed.
+Example piu_zz_hmu_tau2_pin : S01_BaseRing.Id piu_zz_mu_tau 2%nat.
+Proof. reflexivity. Defined.
 
 Lemma piu_zz_hmu_span14 :
-  (piu_zz_ec_sigma + piu_zz_ec_tau)%nat = piu_zz_mu_sigma.
-Proof. reflexivity. Qed.
+  S01_BaseRing.Id (piu_zz_ec_sigma + piu_zz_ec_tau)%nat piu_zz_mu_sigma.
+Proof. reflexivity. Defined.
 
 (* 2 * kappa * c0 = 1, vm_compute pinned (data level), in both the    *)
 (* bool-reflection and the QeqT carrier of the registered pins. *)
 Example piu_zz_hmu_kappa_c0_bool :
-  Qeq_bool ((2 # 1) * (piu_zz_mu_kappa * piu_zz_c0_criterion)%Q)%Q
-           (1 # 1)%Q = true.
-Proof. vm_compute. reflexivity. Qed.
+  S01_BaseRing.Id
+    (Qeq_bool ((2 # 1) * (piu_zz_mu_kappa * piu_zz_c0_criterion)%Q)%Q
+              (1 # 1)%Q) true.
+Proof. vm_compute. reflexivity. Defined.
 
 Lemma piu_zz_hmu_kappa_c0 :
   S02_CauchyComplete.QeqT
     ((2 # 1) * (piu_zz_mu_kappa * piu_zz_c0_criterion)%Q)%Q (1 # 1)%Q.
-Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
+Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Defined.
 
 Lemma piu_zz_hmu_c0_inv :
   S02_CauchyComplete.QeqT
     ((1 # 1) / (2 * piu_zz_mu_kappa)%Q)%Q piu_zz_c0_criterion.
-Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
+Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Defined.
 
 (* ==== Section 2. Tau-power cancellation use-faces (t = 2, t = 8) ==== *)
 
 (* The alpha = 8 instance: the first-power exit of the rate-slot height *)
-(* exponent, exactly the tau-power-form to h^8 first-power step of the *)
-(* KB27 down-seat contract. *)
+(* exponent, the tau-power-form to h^8 first-power step of the down-seat *)
+(* contract. *)
 Example piu_zz_hmu_qpow_inject_alpha8 : forall x y : Q,
   (0 < x)%Q -> (0 < y)%Q ->
   S02_CauchyComplete.QleT' (Qpower x (Z.of_nat 8)) (Qpower y (Z.of_nat 8))
@@ -123,7 +108,7 @@ Proof.
   intros x y Hx Hy H.
   assert (Ht : (1 <= 8)%nat) by lia.
   exact (piu_zz_mu_qpow_inject 8%nat x y Ht Hx Hy H).
-Qed.
+Defined.
 
 (* The tau = 2 instance: the chain tau value. *)
 Example piu_zz_hmu_qpow_inject_tau2 : forall x y : Q,
@@ -134,9 +119,9 @@ Proof.
   intros x y Hx Hy H.
   assert (Ht : (1 <= 2)%nat) by lia.
   exact (piu_zz_mu_qpow_inject 2%nat x y Ht Hx Hy H).
-Qed.
+Defined.
 
-(* ==== Section 3. The dist_pt supply face (W5 headline) ==== *)
+(* ==== Section 3. The dist_pt supply face (headline) ==== *)
 
 (* Reverse adapter: a rate-form certificate at threshold d delivers the *)
 (* pointwise certificate at the doubled threshold d + 2*ee, with the    *)
@@ -178,9 +163,9 @@ Proof.
     pose proof (proj1 (Qabs_Qle_condition (P - X)%Q ((1 # 2) * eps)%Q)
                   (Qlt_le_weak _ _ HtrQ)) as Hband.
     lra.
-Qed.
+Defined.
 
-(* The W5 supply headline: the six-premise conditional chain drives the *)
+(* The supply headline: the six-premise conditional chain drives the *)
 (* exact landed rateslot target shape. *)
 Theorem piu_zz_hmu_distpt_supply :
   forall (A B : nat -> Z) (dv : Z -> Z -> Q),
@@ -188,7 +173,7 @@ Theorem piu_zz_hmu_distpt_supply :
   (forall (a b p : Z) (q : nat), (1 <= q)%nat ->
      piu_mu_QleT (inject_Z (Z.abs (a * Z.of_nat q + b * p)))
        (inject_Z (Z.of_nat q) * dv a b
-         + inject_Z (Z.abs b) * dv (- p)%Z (Z.of_nat q))) ->
+         + inject_Z (Z.abs b) * dv (Z.of_nat q) (- p)%Z)) ->
   (forall n : nat,
      piu_mu_and2
        (piu_mu_ZleT (Z.abs (A n)) (2 ^ Z.of_nat (piu_zz_ec_sigma * n)))
@@ -206,7 +191,7 @@ Theorem piu_zz_hmu_distpt_supply :
      S02_CauchyComplete.QleT' (dv (A n) (B n)) ((13 # 400) ^ Z.of_nat n)) ->
   (forall a b : Z, (1 <= b)%Z ->
      sigT (fun K : nat => forall k : nat, (K <= k)%nat ->
-       S02_CauchyComplete.QleT' (dv (- a)%Z b)
+       S02_CauchyComplete.QleT' (dv b (- a)%Z)
          (Qabs (inject_Z b * lw0m_xL k - inject_Z a)))) ->
   forall q : Q, (0 < q)%Q ->
   sigT (fun ee : Q => And (S02_CauchyComplete.QltT 0 ee)
@@ -216,7 +201,7 @@ Proof.
   intros A B dv Hp Htri Hcoef Hesc Hcage Hexit q Hq.
   apply (piu_zz_hmu_distpt_of_realcert q).
   exact (piu_zz_ec_mu_cond A B dv Hp Htri Hcoef Hesc Hcage Hexit q Hq).
-Qed.
+Defined.
 
 (* Full-chain corollary: the supply reassembles to the rate-form slot   *)
 (* certificate through the landed adapter, closing the two-form circuit *)
@@ -227,7 +212,7 @@ Theorem piu_zz_hmu_realcert_of_chain :
   (forall (a b p : Z) (q : nat), (1 <= q)%nat ->
      piu_mu_QleT (inject_Z (Z.abs (a * Z.of_nat q + b * p)))
        (inject_Z (Z.of_nat q) * dv a b
-         + inject_Z (Z.abs b) * dv (- p)%Z (Z.of_nat q))) ->
+         + inject_Z (Z.abs b) * dv (Z.of_nat q) (- p)%Z)) ->
   (forall n : nat,
      piu_mu_and2
        (piu_mu_ZleT (Z.abs (A n)) (2 ^ Z.of_nat (piu_zz_ec_sigma * n)))
@@ -245,7 +230,7 @@ Theorem piu_zz_hmu_realcert_of_chain :
      S02_CauchyComplete.QleT' (dv (A n) (B n)) ((13 # 400) ^ Z.of_nat n)) ->
   (forall a b : Z, (1 <= b)%Z ->
      sigT (fun K : nat => forall k : nat, (K <= k)%nat ->
-       S02_CauchyComplete.QleT' (dv (- a)%Z b)
+       S02_CauchyComplete.QleT' (dv b (- a)%Z)
          (Qabs (inject_Z b * lw0m_xL k - inject_Z a)))) ->
   forall q : Q, (0 < q)%Q ->
   real_lt (real_const (piu1932_ck_alpha piu_zz_c0_criterion 8 q))
@@ -255,20 +240,25 @@ Proof.
   apply piu_zz_Hmu_rateslot_of_distpt.
   - exact Hq.
   - exact (piu_zz_hmu_distpt_supply A B dv Hp Htri Hcoef Hesc Hcage Hexit q Hq).
-Qed.
+Defined.
 
-(* ==== Section 4. Interface bites (first-wave and W4 meshing) ==== *)
+(* ==== Section 4. Interface relays (first-wave meshing) ==== *)
 
-(* Bite W5/N5: a born spot anchor at q = 3 beyond the N5 q = 1 and      *)
-(* q = 2 faces, on the same closed-form witness. *)
+(* A spot anchor at q = 3 beyond the q = 1 and q = 2 faces, on the      *)
+(* same closed-form witness: the product of the two bool-reflection     *)
+(* limbs, mirroring the landed piu_zz_ec_q1_anchor form. *)
 Lemma piu_zz_hmu_n5_nescD3_limbs :
-  (2 * 3 * 3 ^ piu_zz_ec_nescD 3 <= 20 ^ piu_zz_ec_nescD 3)%nat
-  /\ (2 ^ (Z.of_nat (17 * piu_zz_ec_nescD 3)) <= 35831808 * 3 ^ 7)%Z.
-Proof. split; vm_compute; [lia | discriminate]. Qed.
+  (S01_BaseRing.Id
+     (Nat.leb (2 * 3 * 3 ^ piu_zz_ec_nescD 3)%nat
+              (20 ^ piu_zz_ec_nescD 3)%nat) true *
+   S01_BaseRing.Id
+     (Z.leb (2 ^ (Z.of_nat (17 * piu_zz_ec_nescD 3)))%Z
+            (35831808 * 3 ^ 7)%Z) true)%type.
+Proof. split; vm_compute; reflexivity. Defined.
 
-(* Bite W5/N5: the HescD supply contract instantiated at an abstract    *)
-(* coefficient pair (limb 2 slot stays explicit, the p-adic clearing    *)
-(* gap per the N5 registration). *)
+(* The HescD supply contract instantiated at an abstract coefficient    *)
+(* pair (the limb 2 slot stays explicit; the p-adic clearing gap stays  *)
+(* an open registration slot). *)
 Lemma piu_zz_hmu_n5_hescd_contract : forall (A B : nat -> Z) (p : Z) (q : nat),
   (1 <= q)%nat ->
   piu_mu_ZleT 1 (Z.abs (A (piu_zz_ec_nescD q) * Z.of_nat q
@@ -277,21 +267,24 @@ Lemma piu_zz_hmu_n5_hescd_contract : forall (A B : nat -> Z) (p : Z) (q : nat),
 Proof.
   intros A B p q Hq H2.
   exact (piu_zz_ec_HescD_of_window A B p q Hq H2).
-Qed.
+Defined.
 
-(* Bite W5/N6'-b: the q = 1 witness landing composed with the q = 1     *)
-(* forcing anchor (the N5 witness closes the N6'-b anchor band). *)
+(* The q = 1 witness landing composed with the q = 1 forcing anchor:    *)
+(* the index pin carries as an Id face, the anchor band as the landed   *)
+(* product face. *)
 Lemma piu_zz_hmu_n6b_q1_landing :
-  piu_zz_ec_nescD 1 = 1%nat /\ (2 ^ 17 <= 35831808 < 2 ^ 34)%Z.
+  (S01_BaseRing.Id (piu_zz_ec_nescD 1) 1%nat *
+   (S01_BaseRing.Id (Z.leb (2 ^ 17)%Z 35831808%Z) true *
+    S01_BaseRing.Id (Z.ltb 35831808%Z (2 ^ 34)%Z) true)%type)%type.
 Proof.
   split.
   - vm_compute. reflexivity.
   - exact piu_zz_ec_q1_anchor.
-Qed.
+Defined.
 
-(* Bite W5/N4: the W4 combined face plus the C1-branch account assembles *)
-(* into the max-form head headline - the premise bundle the W5 assembly *)
-(* carries forward. *)
+(* The combined head face plus the C1-branch account assembles into     *)
+(* the max-form headline - the premise bundle the assembly carries      *)
+(* forward. *)
 Lemma piu_zz_hmu_n4_maxform_of_combined : forall (A B : nat -> Z) (s2f : nat -> Q),
   piu_zz_s2_head_combined_face A B s2f ->
   (forall n : nat,
@@ -307,20 +300,21 @@ Lemma piu_zz_hmu_n4_maxform_of_combined : forall (A B : nat -> Z) (s2f : nat -> 
             * inject_Z (Z.of_nat (n * n * n)))%Q).
 Proof.
   intros A B s2f [HA [H1 H2 H3]] HC1 n Hn.
-  apply (piu_zz_s2_head_maxform s2f H1 H2 H3 HC1 n Hn).
-Qed.
+  apply (piu_zz_s2_head_maxform s2f H1 H2 H3 HC1 n).
+  apply NatLe_lift. exact Hn.
+Defined.
 
-(* Bite W5/N1: the s1-length calibration relayed on the S02 carrier. *)
+(* The s1-length calibration relayed on the S02 carrier. *)
 Lemma piu_zz_hmu_n1_s1len_relay : forall n j : nat, (18 <= n)%nat ->
   QleT' ((Z.of_nat (length (zz_Mj n j))) # 1)
         ((Z.of_nat (2 ^ (2 * n))) # 1).
 Proof.
   intros n j Hn.
   exact (zz_s1_len_QleT' n j Hn).
-Qed.
+Defined.
 
-(* Bite W5/N2a: the Pell sqrt3 chain and the argmin/N0 column gap on    *)
-(* one face (Set-carried product of the two born faces). *)
+(* The Pell sqrt3 chain and the argmin/N0 column gap on one face        *)
+(* (Set-carried product of the two faces). *)
 Lemma piu_zz_hmu_n2a_chain :
   (S02_CauchyComplete.QltT (3 # 1)%Q ((1351 # 780)%Q * (1351 # 780)%Q)
    * S02_CauchyComplete.QltT (inject_Z 187) (inject_Z 1348))%type.
@@ -328,10 +322,10 @@ Proof.
   split.
   - exact piu_zz_c2_pell_sqrt3_lt_1351_780.
   - exact piu_zz_c7_argmin_lt_N0.
-Qed.
+Defined.
 
-(* Bite W5/N2c: the numeric-bank kappa and 2*kappa*c0 anchors on one    *)
-(* face (Set-carried product), matching the Section 1 pins. *)
+(* The anchor kappa and 2*kappa*c0 faces on one face (Set-carried       *)
+(* product), matching the Section 1 pins. *)
 Lemma piu_zz_hmu_n2c_bank_pair :
   (S02_CauchyComplete.QeqT (inject_Z 35831808)%Q
      (inject_Z (2 ^ 14 * 3 ^ 7))%Q
@@ -339,16 +333,16 @@ Lemma piu_zz_hmu_n2c_bank_pair :
        ((2 # 1)%Q * (35831808 # 1)%Q * (1 # 71663616)%Q)%Q (1 # 1)%Q)%type.
 Proof.
   split.
-  - exact piu_zz_n2c_bank_kappa.
-  - exact piu_zz_n2c_bank_c0.
-Qed.
+  - exact piu_zz_anchor_kappa.
+  - exact piu_zz_anchor_c0.
+Defined.
 
-(* Bite W5/N2b: the coefficient-side band slot (hcoef17 face) is the     *)
-(* first component of the W4 combined face - this relay assembles the    *)
-(* N2b supply with the three noise-piece slots into the combined face    *)
-(* the W5 assembly carries forward. *)
+(* The coefficient-side band slot (hcoef17 face) is the first component *)
+(* of the combined head face - this relay assembles it with the three   *)
+(* noise-piece slots into the combined face the assembly carries        *)
+(* forward. *)
 Lemma piu_zz_hmu_n2b_hcoef17_relay : forall (A B : nat -> Z) (s2f : nat -> Q),
-  piu_zz_n2b_hcoef17_A A ->
+  piu_zz_hcoef17_A A ->
   (forall n : nat,
      S02_CauchyComplete.QleT' piu_zz_s2_w1 (inject_Z (Z.of_nat n)) ->
      S02_CauchyComplete.QleT' (inject_Z (Z.of_nat n)) piu_zz_s2_w2 ->
@@ -372,9 +366,9 @@ Proof.
     + exact H1.
     + exact H2.
     + exact H3.
-Qed.
+Defined.
 
-(* ==== Section 5. Envelope carrier (M1 prescription P5, face 1) ==== *)
+(* ==== Section 5. Envelope carrier ==== *)
 
 (* A concrete Q-valued carrier satisfying Hp and the revised-form Htri
    of piu_mu_criterion.  The modulus m(a,b) := pie_modulus (1/(|b|+1))
@@ -433,7 +427,7 @@ Proof.
   intros k. apply piu_mu_QltT_i. unfold lw0m_e.
   apply (Qmult_lt_0_compat 5 (pie_mag k)).
   - unfold Qlt. simpl. lia.
-  - apply pie_mag_pos.
+  - exact (QltT_to_Qlt _ _ (pie_mag_pos k)).
 Defined.
 
 Lemma piu_zz_env_qeq_le_l : forall x y : Q,
@@ -454,16 +448,20 @@ Proof.
   rewrite <- H. apply Z.le_refl.
 Defined.
 
-Lemma piu_zz_env_qeq_le_l_raw : forall x y : Q, x == y -> x <= y.
+Lemma piu_zz_env_qeq_le_l_raw : forall x y : Q,
+  x == y -> piu_mu_QleT x y.
 Proof.
   intros x y H.
+  apply piu_mu_QleT_i.
   unfold Qeq in H. unfold Qle.
   rewrite H. apply Z.le_refl.
 Defined.
 
-Lemma piu_zz_env_qeq_le_r_raw : forall x y : Q, x == y -> y <= x.
+Lemma piu_zz_env_qeq_le_r_raw : forall x y : Q,
+  x == y -> piu_mu_QleT y x.
 Proof.
   intros x y H.
+  apply piu_mu_QleT_i.
   unfold Qeq in H. unfold Qle.
   rewrite <- H. apply Z.le_refl.
 Defined.
@@ -489,7 +487,7 @@ Proof.
 Defined.
 
 Lemma piu_zz_env_abs_mult_le : forall u v : Q,
-  Qabs (u * v) <= Qabs u * Qabs v.
+  piu_mu_QleT (Qabs (u * v)) (Qabs u * Qabs v).
 Proof.
   intros u v. exact (piu_zz_env_qeq_le_l_raw _ _ (Qabs_Qmult u v)).
 Defined.
@@ -613,22 +611,29 @@ Proof.
     apply Qplus_le_compat.
     - apply (Qle_trans (Qabs (qQ * (inject_Z a + bQ * lw0m_xL k)))
              (Qabs qQ * Qabs (inject_Z a + bQ * lw0m_xL k))).
-      + apply piu_zz_env_abs_mult_le.
+      + destruct (piu_zz_env_abs_mult_le qQ
+            (inject_Z a + bQ * lw0m_xL k)) as [Hab].
+        exact Hab.
       + apply (Qmult_le_compat_r (Qabs qQ) qQ
              (Qabs (inject_Z a + bQ * lw0m_xL k))).
         * destruct (piu_zz_env_qabs_qpos q) as [HqQ].
-          exact (piu_zz_env_qeq_le_l_raw _ _ HqQ).
+          destruct (piu_zz_env_qeq_le_l_raw _ _ HqQ) as [HqQle].
+          exact HqQle.
         * apply piu_mu_QleT_i. apply Qabs_nonneg.
     - apply (Qle_trans (Qabs ((- bQ) * (inject_Z (- p) + qQ * lw0m_xL k)))
              (Qabs (- bQ) * Qabs (inject_Z (- p) + qQ * lw0m_xL k))).
-      + apply piu_zz_env_abs_mult_le.
+      + destruct (piu_zz_env_abs_mult_le (- bQ)
+            (inject_Z (- p) + qQ * lw0m_xL k)) as [Hab].
+        exact Hab.
       + apply (Qmult_le_compat_r (Qabs (- bQ)) (inject_Z (Z.abs b))
              (Qabs (inject_Z (- p) + qQ * lw0m_xL k))).
         * apply (Qle_trans (Qabs (- bQ)) (Qabs bQ)).
           -- destruct (piu_zz_env_abs_opp bQ) as [Ho].
-             exact (piu_zz_env_qeq_le_l_raw _ _ Ho).
+             destruct (piu_zz_env_qeq_le_l_raw _ _ Ho) as [Hole].
+             exact Hole.
           -- destruct (piu_zz_env_injZ_abs b) as [Hb].
-             exact (piu_zz_env_qeq_le_l_raw _ _ Hb).
+             destruct (piu_zz_env_qeq_le_l_raw _ _ Hb) as [Hble].
+             exact Hble.
         * apply piu_mu_QleT_i. apply Qabs_nonneg. }
   assert (Htri1c : piu_mu_QleT (Qabs (qQ * (inject_Z a + bQ * lw0m_xL k)
                                   + (- bQ) * (inject_Z (- p) + qQ * lw0m_xL k)))
@@ -659,13 +664,16 @@ Proof.
       + apply Qle_refl.
       + apply (Qle_trans (Qabs (bQ * (lw0m_xL k - lw0m_xL m)))
                (Qabs bQ * Qabs (lw0m_xL k - lw0m_xL m))).
-        * apply piu_zz_env_abs_mult_le.
+        * destruct (piu_zz_env_abs_mult_le bQ (lw0m_xL k - lw0m_xL m))
+            as [Hab].
+          exact Hab.
         * apply (Qle_trans _ (inject_Z (Z.abs b)
                                 * Qabs (lw0m_xL k - lw0m_xL m))).
           -- apply (Qmult_le_compat_r (Qabs bQ) (inject_Z (Z.abs b))
                   (Qabs (lw0m_xL k - lw0m_xL m))).
              ++ destruct (piu_zz_env_injZ_abs b) as [Hb].
-                exact (piu_zz_env_qeq_le_l_raw _ _ Hb).
+                destruct (piu_zz_env_qeq_le_l_raw _ _ Hb) as [Hble].
+                exact Hble.
              ++ apply piu_mu_QleT_i. apply Qabs_nonneg.
           -- apply (piu_zz_env_mult_le_l _ _ _).
              ++ apply piu_mu_QleT_i. apply Qlt_le_weak. exact Htw1.
@@ -694,14 +702,17 @@ Proof.
       + apply Qle_refl.
       + apply (Qle_trans (Qabs (qQ * (lw0m_xL k - lw0m_xL m')))
                (Qabs qQ * Qabs (lw0m_xL k - lw0m_xL m'))).
-        * apply piu_zz_env_abs_mult_le.
+        * destruct (piu_zz_env_abs_mult_le qQ (lw0m_xL k - lw0m_xL m'))
+            as [Hab].
+          exact Hab.
         * apply (Qle_trans _ (inject_Z (Z.abs (Z.of_nat q))
                                 * Qabs (lw0m_xL k - lw0m_xL m'))).
           -- apply (Qmult_le_compat_r (Qabs qQ)
                   (inject_Z (Z.abs (Z.of_nat q)))
                   (Qabs (lw0m_xL k - lw0m_xL m'))).
              ++ destruct (piu_zz_env_injZ_abs (Z.of_nat q)) as [HqZ].
-                exact (piu_zz_env_qeq_le_l_raw _ _ HqZ).
+                destruct (piu_zz_env_qeq_le_l_raw _ _ HqZ) as [HqZle].
+                exact HqZle.
              ++ apply piu_mu_QleT_i. apply Qabs_nonneg.
           -- apply (piu_zz_env_mult_le_l _ _ _).
              ++ apply piu_mu_QleT_i. apply Qlt_le_weak. exact Htw2.
@@ -718,7 +729,8 @@ Proof.
       exact (piu_mu_QleT_i _ _ Hb0). }
   apply (Qle_trans _ (Qabs (inject_Z a * qQ + bQ * pQ))).
   - destruct HabsL as [HabsLp].
-    exact (piu_zz_env_qeq_le_l_raw _ _ HabsLp).
+    destruct (piu_zz_env_qeq_le_l_raw _ _ HabsLp) as [HabsLle].
+    exact HabsLle.
   - apply (Qle_trans _ (qQ * Qabs (inject_Z a + bQ * lw0m_xL k)
           + inject_Z (Z.abs b) * Qabs (inject_Z (- p) + qQ * lw0m_xL k))).
     + destruct Htri0 as [Htri0p]. exact Htri0p.

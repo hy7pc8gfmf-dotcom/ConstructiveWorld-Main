@@ -1,27 +1,32 @@
 (* ==========================================================================
-   abl_c1_lohi.v —— UpAblP7_LoHiSqueeze 键控待解参数的外置见证族消解供给。
-   ── 使命：宿主键控登记的 23 个待解参数逐参数消解。以 S01_BaseRing 类
-   RealInterfaceEnhanced 自带的 Id 面字段 exp_neg 构造具名见证 expf :=
-   c1_expf := fun x => exp_neg (opp x)：expf_zero 经 plus_inv_unique 链＋
-   id_cong＋exp_neg_zero 闭合；expf_mono_lt 经 opp_lt_compat＋exp_neg_decr
-   反变合成；expf_pos 经 exp_neg_pos；temp_pos／Delta_pos 以 temp:=Delta:=one
-   应用形消解。见证族对任意 RI : RealInterfaceEnhanced 全称成立，宿主件零
-   字节动零级联。T 支＝23 参数逐参数具名见证闭式；P′ 支＝宿主 10 条语句的
-   _closed 应用形闭合定理（全参应用一击闭合）。
-   ── 依赖：S01_BaseRing（exp_neg 族／opp_lt_compat／exp_neg_decr／one_pos／
-   plus_inv_unique／Id／id_trans／id_cong／And）；UpAblP7_LoHiSqueeze（池内
-   宿主副本，应用形闭合面 Require；缓存根同名 vo 经影根 _c1_dep 剔名排除）。
-   ── 对标行：Id 面类字段库内捕手＝S01_BaseRing 的 exp_neg／exp_neg_zero；
-   req 面先例对照＝UpAblD1_expf_pack 的 uabd1x_expf_zero（real_eq 面变体）。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明、零悬置前提、零经典逻辑、
-   零节变量声明位；语句面全 Set 层（lt／le／Id／And:=A*B 皆 S01 Set 版）；
-   23 参数见证与 10 件 _closed 逐件 Print Assumptions 判 Closed；件尾
-   Separate Extraction 单命令 28 名，以 Obj.magic 零为判据。
-   ── 编译配方：池 cwd＝沙箱/现役/abl_r85_supply_pool；source Live 库根
-   toolchain/env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 后 nice -19
-   rocq c -native-compiler no -Q _c1_dep "" abl_c1_lohi.v（影根 _c1_dep＝
-   缓存根 536 vo 剔宿主名成 535 只读符号链接）；绿判＝EXIT=0／日志零 Error／
-   vo 头 8 字节 436f7121 00015ff4／vo 新于 v；第五证 rocq check。
+   abl_c1_lohi
+   Mission. A named witness family for the five section-variable
+     packages of the lo/hi squeeze development UpAblP7_LoHiSqueeze:
+     the exponential witness expf := fun x => exp_neg (opp x) with
+     its three certificates (strict positivity, the zero identity,
+     strict monotonicity by contravariant composition); the instance
+     data temp := Delta := one (invT := inv_pos one one_pos,
+     lo := expf(invT * (-1)), hi := expf(invT * 1)); and the ten host
+     statements closed at the fully-applied form, one anchor per
+     slot (five/five/five/five/three).
+   Dependencies. S01_BaseRing (Set carriers Id/And, the class
+     RealInterfaceEnhanced with the exp_neg field family,
+     opp_lt_compat, one_pos, inv_pos, plus_inv_unique, the identity
+     combinators id_trans/id_cong); UpAblP7_LoHiSqueeze (the host
+     statement families lhs_*/uahl_*, consumed fully applied).
+   References. UpAblP7_LoHiSqueeze.v (sections LhsPair, LhsStar,
+     UahlPair, UahlStar, UahlSbInst); UpAblD1_expf_pack.v
+     (uabd1x_expf_zero, the real_eq-face variant of the same
+     witness construction); S01_BaseRing.v (exp_neg field family).
+   Constructivity. Statement faces Set-carried (interface lt, the Id
+     inductive, the And product; no Prop component in statements or
+     binders); proofs are term-mode assemblies of class fields and
+     host lemmas; no admits, no classical logic; every theorem
+     transparent (Defined); Print Assumptions checks all 37 names;
+     Separate Extraction carries Obj.magic = 0 as the build gate.
+   Build. coqc -Q ConstructiveWorld_Live "" abl_c1_lohi.v (Rocq 9.3
+     toolchain, thermal-guard wrapped; dependencies loaded read-only
+     from the ConstructiveWorld_Live .vo pool).
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -30,51 +35,59 @@ Require Import UpAblP7_LoHiSqueeze.
 Existing Instance RI_base.
 
 (* ============================================================ *)
-(* 区一 见证族核心（键控钥匙本体）：e^x := exp_neg ∘ opp          *)
-(*   ——RI 全称通用 Id 面 expf 见证，库内首个（req 面先例         *)
-(*   uabd1x_expf 系不适用于 Id 参数）；四 Qed。                     *)
+(* Part 1. The witness core: expf := exp_neg composed with opp.     *)
+(*   This is the generic Id-face exponential witness over an        *)
+(*   arbitrary RealInterfaceEnhanced carrier (the real_eq-face      *)
+(*   precedent uabd1x_expf does not fit the Id-face slots).         *)
+(*   Four transparent proofs.                                       *)
 (* ============================================================ *)
 
 Definition c1_expf (RI : RealInterfaceEnhanced) : R -> R :=
   fun x => exp_neg (opp x).
 
-(* 负零归零：plus_inv_unique 三步链（S01:2570 件内先例同款，类字段纯构造） *)
+(* Negation maps zero to zero: the three-step plus_inv_unique chain
+   (same assembly as the in-library precedent at S01_BaseRing), a
+   purely class-field construction. *)
 Lemma c1_opp_zero : forall RI : RealInterfaceEnhanced, Id (opp zero) zero.
 Proof.
   intros RI.
   apply (plus_inv_unique zero (opp zero) zero).
   - exact (plus_opp zero).
   - exact (plus_zero zero).
-Qed.
+Defined.
 
-(* W 本体见证：Id (c1_expf zero) one —— c1_opp_zero ＋ id_cong ＋
-   exp_neg_zero（S01:167 Id 面类字段直捕）三步链 *)
+(* The witness identity: Id (c1_expf zero) one -- c1_opp_zero, then
+   congruence under exp_neg via id_cong, closed by the class field
+   exp_neg_zero. *)
 Theorem c1_expf_zero : forall RI : RealInterfaceEnhanced,
   Id (c1_expf RI zero) one.
 Proof.
   intros RI.
   apply (id_trans (id_cong exp_neg (c1_opp_zero RI))).
   exact exp_neg_zero.
-Qed.
+Defined.
 
-(* 联动见证甲：expf_pos —— λ 见证 exp_neg_pos (opp x) 全称直给 *)
+(* Certificate A: strict positivity of expf at every point --
+   exp_neg_pos applied at the negated argument, universally given. *)
 Theorem c1_expf_pos : forall (RI : RealInterfaceEnhanced) (x : R),
   lt zero (c1_expf RI x).
-Proof. intros RI x. exact (exp_neg_pos (opp x)). Qed.
+Proof. intros RI x. exact (exp_neg_pos (opp x)). Defined.
 
-(* 联动见证乙：expf_mono_lt —— opp_lt_compat 反变＋exp_neg_decr
-   反变合成正变（两次反变＝增函数） *)
+(* Certificate B: strict monotonicity of expf -- opp_lt_compat is
+   contravariant in opp and exp_neg_decr is contravariant in exp_neg;
+   two contravariances compose to a covariant map. *)
 Theorem c1_expf_mono_lt : forall (RI : RealInterfaceEnhanced) (a b : R),
   lt a b -> lt (c1_expf RI a) (c1_expf RI b).
 Proof.
   intros RI a b H.
   exact (exp_neg_decr (opp b) (opp a) (opp_lt_compat a b H)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 区二 应用形数据（宿主出节 Let 内联形的具名复刻；零 Qed）         *)
-(*   temp:=Delta:=one 应用形（one_pos 消解两正性位）；invT:=inv_pos *)
-(*   one one_pos；lo/hi 与宿主五节 Let 形逐字同构。               *)
+(* Part 2. The instance data: temp := Delta := one (the applied     *)
+(*   form of the host sectionLets, in named form).  one_pos         *)
+(*   discharges both positivity slots; lo/hi match the host section *)
+(*   let-shapes literally.                                          *)
 (* ============================================================ *)
 
 Definition c1_invT (RI : RealInterfaceEnhanced) : R := inv_pos one one_pos.
@@ -84,118 +97,117 @@ Definition c1_hi (RI : RealInterfaceEnhanced) : R :=
   c1_expf RI (mult (c1_invT RI) one).
 
 (* ============================================================ *)
-(* 区三 键控挂起 23 位逐参数供给锚（T 支·参数面见证闭式）             *)
-(*   参数号＝C 底册 §一 #22 现档行号；五节参数面同构（宿主件自身     *)
-(*   即五节重复结构，引用登记理逐节具名供逐位核对）。                 *)
+(* Part 3. Witness anchors for the five slot packages of the host   *)
+(*   sections (one named closed witness per section slot).          *)
 (* ============================================================ *)
 
-(* ---- §1 LhsPair 节（宿主 :20-:83）：5 参数 :26/:28/:30/:31/:32 ---- *)
+(* ---- Package 1: the LhsPair slots (temp_pos, Delta_pos,
+        expf_pos, expf_zero, expf_mono_lt at the applied form
+        temp := Delta := one, expf := c1_expf) ---- *)
 
-(* 参数 1（:26 temp_pos）参数面 lt zero temp @ temp:=one 应用形 *)
 Theorem c1_lhsp_temp_pos : forall RI : RealInterfaceEnhanced, lt zero one.
-Proof. intros RI. exact one_pos. Qed.
+Proof. intros RI. exact one_pos. Defined.
 
-(* 参数 2（:28 Delta_pos）参数面 lt zero Delta @ Delta:=one 应用形 *)
 Theorem c1_lhsp_Delta_pos : forall RI : RealInterfaceEnhanced, lt zero one.
-Proof. intros RI. exact one_pos. Qed.
+Proof. intros RI. exact one_pos. Defined.
 
-(* 参数 3（:30 expf_pos）参数面 forall x, lt zero (expf x) @ expf:=c1_expf 应用形 *)
 Theorem c1_lhsp_expf_pos : forall (RI : RealInterfaceEnhanced) (x : R),
   lt zero (c1_expf RI x).
-Proof. intros RI x. exact (c1_expf_pos RI x). Qed.
+Proof. intros RI x. exact (c1_expf_pos RI x). Defined.
 
-(* 参数 4（:31 expf_zero·W 本体）参数面 Id (expf zero) one @ expf:=c1_expf 应用形 *)
 Theorem c1_lhsp_expf_zero : forall RI : RealInterfaceEnhanced,
   Id (c1_expf RI zero) one.
-Proof. intros RI. exact (c1_expf_zero RI). Qed.
+Proof. intros RI. exact (c1_expf_zero RI). Defined.
 
-(* 参数 5（:32 expf_mono_lt）参数面 forall a b, lt a b -> lt (expf a) (expf b) *)
 Theorem c1_lhsp_expf_mono_lt : forall (RI : RealInterfaceEnhanced) (a b : R),
   lt a b -> lt (c1_expf RI a) (c1_expf RI b).
-Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Qed.
+Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Defined.
 
-(* ---- §2 LhsStar 节（宿主 :89-:130）：5 参数 :96/:98/:100/:101/:102 ---- *)
+(* ---- Package 2: the LhsStar slots (the same five slots) ---- *)
 
 Theorem c1_lhss_temp_pos : forall RI : RealInterfaceEnhanced, lt zero one.
-Proof. intros RI. exact one_pos. Qed.
+Proof. intros RI. exact one_pos. Defined.
 
 Theorem c1_lhss_Delta_pos : forall RI : RealInterfaceEnhanced, lt zero one.
-Proof. intros RI. exact one_pos. Qed.
+Proof. intros RI. exact one_pos. Defined.
 
 Theorem c1_lhss_expf_pos : forall (RI : RealInterfaceEnhanced) (x : R),
   lt zero (c1_expf RI x).
-Proof. intros RI x. exact (c1_expf_pos RI x). Qed.
+Proof. intros RI x. exact (c1_expf_pos RI x). Defined.
 
 Theorem c1_lhss_expf_zero : forall RI : RealInterfaceEnhanced,
   Id (c1_expf RI zero) one.
-Proof. intros RI. exact (c1_expf_zero RI). Qed.
+Proof. intros RI. exact (c1_expf_zero RI). Defined.
 
 Theorem c1_lhss_expf_mono_lt : forall (RI : RealInterfaceEnhanced) (a b : R),
   lt a b -> lt (c1_expf RI a) (c1_expf RI b).
-Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Qed.
+Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Defined.
 
-(* ---- §3 UahlPair 节（宿主 :141-:194）：5 参数 :147/:149/:151/:152/:153 ---- *)
+(* ---- Package 3: the UahlPair slots (the same five slots) ---- *)
 
 Theorem c1_uahp_temp_pos : forall RI : RealInterfaceEnhanced, lt zero one.
-Proof. intros RI. exact one_pos. Qed.
+Proof. intros RI. exact one_pos. Defined.
 
 Theorem c1_uahp_Delta_pos : forall RI : RealInterfaceEnhanced, lt zero one.
-Proof. intros RI. exact one_pos. Qed.
+Proof. intros RI. exact one_pos. Defined.
 
 Theorem c1_uahp_expf_pos : forall (RI : RealInterfaceEnhanced) (x : R),
   lt zero (c1_expf RI x).
-Proof. intros RI x. exact (c1_expf_pos RI x). Qed.
+Proof. intros RI x. exact (c1_expf_pos RI x). Defined.
 
 Theorem c1_uahp_expf_zero : forall RI : RealInterfaceEnhanced,
   Id (c1_expf RI zero) one.
-Proof. intros RI. exact (c1_expf_zero RI). Qed.
+Proof. intros RI. exact (c1_expf_zero RI). Defined.
 
 Theorem c1_uahp_expf_mono_lt : forall (RI : RealInterfaceEnhanced) (a b : R),
   lt a b -> lt (c1_expf RI a) (c1_expf RI b).
-Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Qed.
+Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Defined.
 
-(* ---- §4 UahlStar 节（宿主 :200-:238）：5 参数 :207/:209/:211/:212/:213 ---- *)
+(* ---- Package 4: the UahlStar slots (the same five slots) ---- *)
 
 Theorem c1_uahs_temp_pos : forall RI : RealInterfaceEnhanced, lt zero one.
-Proof. intros RI. exact one_pos. Qed.
+Proof. intros RI. exact one_pos. Defined.
 
 Theorem c1_uahs_Delta_pos : forall RI : RealInterfaceEnhanced, lt zero one.
-Proof. intros RI. exact one_pos. Qed.
+Proof. intros RI. exact one_pos. Defined.
 
 Theorem c1_uahs_expf_pos : forall (RI : RealInterfaceEnhanced) (x : R),
   lt zero (c1_expf RI x).
-Proof. intros RI x. exact (c1_expf_pos RI x). Qed.
+Proof. intros RI x. exact (c1_expf_pos RI x). Defined.
 
 Theorem c1_uahs_expf_zero : forall RI : RealInterfaceEnhanced,
   Id (c1_expf RI zero) one.
-Proof. intros RI. exact (c1_expf_zero RI). Qed.
+Proof. intros RI. exact (c1_expf_zero RI). Defined.
 
 Theorem c1_uahs_expf_mono_lt : forall (RI : RealInterfaceEnhanced) (a b : R),
   lt a b -> lt (c1_expf RI a) (c1_expf RI b).
-Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Qed.
+Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Defined.
 
-(* ---- §5 UahlSbInst 节（宿主 :244-:286）：3 参数 :251/:252/:253 ---- *)
+(* ---- Package 5: the UahlSbInst slots (the three exponential
+        slots; the instance form fixes temp := Delta := one) ---- *)
 
 Theorem c1_uasi_expf_pos : forall (RI : RealInterfaceEnhanced) (x : R),
   lt zero (c1_expf RI x).
-Proof. intros RI x. exact (c1_expf_pos RI x). Qed.
+Proof. intros RI x. exact (c1_expf_pos RI x). Defined.
 
 Theorem c1_uasi_expf_zero : forall RI : RealInterfaceEnhanced,
   Id (c1_expf RI zero) one.
-Proof. intros RI. exact (c1_expf_zero RI). Qed.
+Proof. intros RI. exact (c1_expf_zero RI). Defined.
 
 Theorem c1_uasi_expf_mono_lt : forall (RI : RealInterfaceEnhanced) (a b : R),
   lt a b -> lt (c1_expf RI a) (c1_expf RI b).
-Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Qed.
+Proof. intros RI a b H. exact (c1_expf_mono_lt RI a b H). Defined.
 
 (* ============================================================ *)
-(* 区四 键控翻色闭合：宿主 10 语句见证族全参应用形（P' 支）          *)
-(*    C1 一期施工指令 Part C 同构——23 参数见证族闭合 ⟹ 宿主语句    *)
-(*   应用形全部闭合，键控解锁端到端实证。DO 携带件 DecidableOrder 出节  *)
-(*   显式保留（P' 支构造性保留口径）；UahlHalf 留岛节照令不提供。    *)
+(* Part 4. The ten host statements closed at the fully-applied      *)
+(*   form: with the witness family in place, every host statement   *)
+(*   holds for c1_expf at the instance data temp := Delta := one.   *)
+(*   The DecidableOrder premise is carried explicitly in the        *)
+(*   closures whose host lemma requires it; the host instance form  *)
+(*   at lo := one half lies outside the scope of this family.       *)
 (* ============================================================ *)
 
-(* ---- LhsPair 三件（DO 自由·T 支闭合） ---- *)
+(* ---- The LhsPair closures (no DecidableOrder premise) ---- *)
 
 Theorem c1_lhs_lo_lt_one_hi_closed :
   forall RI : RealInterfaceEnhanced, And (lt (c1_lo RI) one) (lt one (c1_hi RI)).
@@ -203,7 +215,7 @@ Proof.
   intros RI.
   exact (@lhs_lo_lt_one_hi RI one one_pos one one_pos (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
 Theorem c1_lhs_lo_lt_hi_closed :
   forall RI : RealInterfaceEnhanced, lt (c1_lo RI) (c1_hi RI).
@@ -211,7 +223,7 @@ Proof.
   intros RI.
   exact (@lhs_lo_lt_hi RI one one_pos one one_pos (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
 Theorem c1_lhs_delta_star_bounded_closed :
   forall RI : RealInterfaceEnhanced,
@@ -221,9 +233,9 @@ Proof.
   intros RI.
   exact (@lhs_delta_star_bounded RI one one_pos one one_pos (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
-(* ---- LhsStar 一件（DO 携带·P' 支保留） ---- *)
+(* ---- The LhsStar closure (carries the DecidableOrder premise) ---- *)
 
 Theorem c1_lhs_omd_bounded_closed :
   forall (RI : RealInterfaceEnhanced) (DO : DecidableOrder RI),
@@ -233,9 +245,9 @@ Proof.
   intros RI DO.
   exact (@lhs_omd_bounded RI DO one one_pos one one_pos (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
-(* ---- UahlPair 三件（DO 自由·T 支闭合） ---- *)
+(* ---- The UahlPair closures (no DecidableOrder premise) ---- *)
 
 Theorem c1_uahp_lo_lt_one_hi_closed :
   forall RI : RealInterfaceEnhanced, And (lt (c1_lo RI) one) (lt one (c1_hi RI)).
@@ -243,7 +255,7 @@ Proof.
   intros RI.
   exact (@uahl_lo_lt_one_hi RI one one_pos one one_pos (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
 Theorem c1_uahp_lo_lt_hi_closed :
   forall RI : RealInterfaceEnhanced, lt (c1_lo RI) (c1_hi RI).
@@ -251,7 +263,7 @@ Proof.
   intros RI.
   exact (@uahl_lo_lt_hi RI one one_pos one one_pos (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
 Theorem c1_uahp_delta_star_bounded_closed :
   forall RI : RealInterfaceEnhanced,
@@ -261,9 +273,9 @@ Proof.
   intros RI.
   exact (@uahl_delta_star_bounded RI one one_pos one one_pos (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
-(* ---- UahlStar 一件（DO 携带·P' 支保留） ---- *)
+(* ---- The UahlStar closure (carries the DecidableOrder premise) ---- *)
 
 Theorem c1_uahs_omd_bounded_closed :
   forall (RI : RealInterfaceEnhanced) (DO : DecidableOrder RI),
@@ -273,11 +285,13 @@ Proof.
   intros RI DO.
   exact (@uahl_omd_bounded RI DO one one_pos one one_pos (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
-(* ---- UahlSbInst 两件（一 P' 支保留＋一 T 支闭合——出节核验：
-      uahl_omd_bounded_one 证体经 @p7a_omd_pos 携 DO、
-      uahl_lo_lt_hi_one 证体零 DO 不出节，逐件按实签名应用形） ---- *)
+(* ---- The UahlSbInst closures: uahl_omd_bounded_one carries the
+        DecidableOrder premise (its host proof applies p7a_omd_pos
+        with DO); uahl_lo_lt_hi_one does not (its host proof stays
+        inside the section without DO).  One closure per actual
+        post-section signature. ---- *)
 
 Theorem c1_uasi_omd_bounded_one_closed :
   forall (RI : RealInterfaceEnhanced) (DO : DecidableOrder RI),
@@ -287,7 +301,7 @@ Proof.
   intros RI DO.
   exact (@uahl_omd_bounded_one RI DO (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
 Theorem c1_uasi_lo_lt_hi_one_closed :
   forall RI : RealInterfaceEnhanced, lt (c1_lo RI) (c1_hi RI).
@@ -295,10 +309,12 @@ Proof.
   intros RI.
   exact (@uahl_lo_lt_hi_one RI (c1_expf RI)
            (c1_expf_pos RI) (c1_expf_zero RI) (c1_expf_mono_lt RI)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 区五 检验区一：逐件 Print Assumptions（37 件全 Closed 判据）   *)
+(* Part 5. Self-check, first gate: Print Assumptions over all 37    *)
+(*   names (every display must read Closed under the global         *)
+(*   context).                                                      *)
 (* ============================================================ *)
 Print Assumptions c1_opp_zero.
 Print Assumptions c1_expf_zero.
@@ -339,9 +355,10 @@ Print Assumptions c1_uasi_omd_bounded_one_closed.
 Print Assumptions c1_uasi_lo_lt_hi_one_closed.
 
 (* ============================================================ *)
-(* 区六 检验区二：「提取可消解」关（  参数级铁律）——     *)
-(*   见证族 5 名＋参数锚 23 名单命令 Separate Extraction 全过＝     *)
-(*   23 参数逐参数实测；Obj.magic 归因双桶账见交付报告。              *)
+(* Part 6. Self-check, second gate: the extraction discharge.  A    *)
+(*   single Separate Extraction command covering the witness core   *)
+(*   and all 23 slot anchors; Obj.magic must stay absent from       *)
+(*   both extraction products.                                      *)
 (* ============================================================ *)
 From Stdlib Require Import Extraction.
 Separate Extraction c1_expf c1_opp_zero c1_expf_zero c1_expf_pos

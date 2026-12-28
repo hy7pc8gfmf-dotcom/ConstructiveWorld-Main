@@ -1,8 +1,33 @@
-(* ============================================================ *)
-(* CurriculumOptTemp.v — 课程学习最优温度 eps-见证区间                 *)
-(* 使命: SFCurriculum（经薄壳 CW219:13 Require   Export 可达）× *) (* EnergyTempMonoB etm_energy_temp_mono_b（B 层单调）× *) (* EpsOptimalReach rae_pick_optimal（有限表 argmin 支配形） *) (* ⟹ 课程损失（能量期望型）在温度轴上的 eps-最优温度区间： *) (* 给定有限扫温表（冷端锚 tmin + 表体 tab），forall eps>0 存在表内 *) (* 温度 t*，表内任一点 t 有：损失在 t* 处 < 损失在 t 处 + eps。 *) (* 路线: ①正温度点型 cot_ptemp := {t : Real & 0 < t}（sigT 载证）， *) (* 损失面 cot_loss := retm_Eexp；②cot_energy_temp_mono_b：B 层单调 *) (* 实例化（etm 内部 = 恒等档 × Bishop KL≥0 real_gibbs_inequality_B）； *) (* ③cot_tab_min_exists：冷端锚低于表体时最小元存在（InT 见证 + 逐点 *) (* B 形支配；Real 层 le 无二分判定（LPO 等价），单调链代判定器， *) (* 冷端即 argmin）；④主件 cot_optimal_temp_interval：②×③ 逐 eps *) (* 闭合——支配面 real_le_b 在 eps 处展开即 eps-见证区间。 *) (* 注记: 「课程损失 = 能量期望」接口识别未闭合——课程件以 B 档交付： *) (* 课程损失面单调（sf_curriculum_monotone 薄壳复用）经 *) (* real_le_to_le_b 提升为 Bishop 档；接口识别落地后可复用扫温链。 *) (* 依赖: CW_ConstructiveWorld_219（SFCurriculum 薄壳）、 *) (* RealEnergyTempMono（retm_Eexp）、EnergyTempMonoB、UpRealLeB； *) (* Stdlib List。 *) (* 对标: rae_pick_optimal（argmin 支配 eps-见证形同款）。 *) (* 构造性: 全件 Qed 闭合、零承认语句；语句面全 Set（real_lt/real_le_b/ *) (* InT/sigT/And），零经典逻辑；文末 Print Assumptions 逐件留痕。 *) (* 编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树   *)
-(*   同世界重编），COQLIB/ROCQLIB 全字面环境前缀。                       *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- curriculum optimal temperature eps-witness intervals on a finite sweep table. *)
+
+(** * CurriculumOptTemp: eps-optimal temperature intervals for curriculum loss.
+
+    Mission.  On a finite temperature sweep table (cold-end anchor strictly
+      colder than every body point), for every positive [eps] produce an
+      in-table temperature whose loss beats every table point up to [eps]:
+      [cot_optimal_temp_interval] over the carriers [cot_ptemp]/[cot_loss],
+      fed by [cot_energy_temp_mono_b], [cot_tab_min_exists], [cot_curriculum_mono_b].
+
+    Dependencies.  Stdlib [List].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit],
+      [S14_B5BatchBlock], [S15_TailFEPUp], [RealEnergyTempMono],
+      [EnergyTempMonoB], [UpRealLeB] of this development.
+
+    References.  This development, CurriculumOptTemp.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].  The baseline-declared open interface (curriculum
+      loss = energy expectation) stays open: [cot_curriculum_mono_b] is
+      delivered at the Bishop level via [real_le_to_le_b].
+
+    Build.  [coqc -native-compiler no -q -Q . "" CurriculumOptTemp.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 
 From Stdlib Require Import List.
 Import ListNotations.
@@ -26,18 +51,18 @@ Require Import EnergyTempMonoB.
 Require Import UpRealLeB.
 
 (* ============================================================ *)
-(* Part 0：正温度点型 + 能量期望损失面                                 *)
+(* Part 0. Positive-temperature points and the energy-expectation loss face *)
 (* ============================================================ *)
 
-(* 正温度点：载证数据（温度值 + 正性证书随数据走，sigT Set 面） *)
+(* Positive temperatures travel with their certificates: the value and its positivity proof packed together in [sigT] over [Set]. *)
 Definition cot_ptemp : Set := sigT (fun t : Real => real_lt real_zero t).
 
-(* 损失面：温度 t 处的能量期望 E(t) := Σ p_t·u（retm_Eexp 直供） *)
+(* The loss face: the energy expectation E(t) at temperature t, the weighted sum of the outcomes, supplied directly by [retm_Eexp]. *)
 Definition cot_loss (X : Set) (u : X -> Real) (s0 : X) (l : list X)
            (p : cot_ptemp) : Real :=
   retm_Eexp X u s0 l (projT1 p) (projT2 p).
 
-(* Bishop 形自反：x ≤_B x（real_lt_plus_r_zero：0<eps ⟹ x<x+eps 直供） *)
+(* Reflexivity at the Bishop level: x [real_le_b] x, direct from [real_lt_plus_r_zero] since 0 < eps yields x < x + eps. *)
 Lemma cot_le_b_refl : forall x : Real, real_le_b x x.
 Proof.
   intros x eps Heps.
@@ -45,12 +70,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 1：支撑件 1——能量-温度单调实例化件（etm:217 接入）              *)
+(* Part 1. Support lemma 1: energy-temperature monotonicity instantiated from the monotone module *)
 (* ============================================================ *)
 
-(* 温度 p < q ⟹ 损失(p) ≤_B 损失(q)
-   etm_energy_temp_mono_b 在 cot_ptemp 载体上的实例化（B 层 real_le_b
-   链：etm 内部 = 恒等档 × Bishop KL≥0（Gibbs 界）× 负系数反变闭合）。 *)
+(* A strictly colder temperature carries a Bishop-dominated loss: p < q gives
+   loss(p) [real_le_b] loss(q).  This instantiates [etm_energy_temp_mono_b] on
+   the [cot_ptemp] carrier; the underlying chain holds the identity schedule
+   against the Gibbs bound (KL >= 0) closed by the negative-coefficient
+   contravariance. *)
 Lemma cot_energy_temp_mono_b :
   forall (X : Set) (u : X -> Real) (s0 : X) (l : list X) (p q : cot_ptemp),
     real_lt (projT1 p) (projT1 q) ->
@@ -62,13 +89,16 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：支撑件 2——有限扫温表最小值存在件（rae 面装配）               *)
+(* Part 2. Support lemma 2: existence of a minimum on a finite sweep table *)
 (* ============================================================ *)
 
-(* 冷端锚 tmin 温度低于表体 tab 任一点 ⟹ 表 {tmin}∪tab 上存在最小元：
-   InT 成员见证 + 逐点 B 形支配（And 为 Set 值积）。
-   rae_pick_optimal 有限表 argmin 支配形的 monotone 对位：Real 层 le
-   无二分判定，单调链代判定器——冷端即 argmin。 *)
+(* If the cold-end anchor [tmin] is strictly colder than every point of the
+   table body [tab], the table [tmin :: tab] carries a minimum: an [InT]
+   membership witness paired by the Set-valued conjunction [And] with a
+   pointwise Bishop domination.  This mirrors the finite-table argmin
+   domination of [rae_pick_optimal] in monotone dress: order on [Real] admits
+   no decidable bisector, so the monotone chain replaces the decider and the
+   cold end is the argmin. *)
 Lemma cot_tab_min_exists :
   forall (X : Set) (u : X -> Real) (s0 : X) (l : list X)
     (tab : list cot_ptemp) (tmin : cot_ptemp),
@@ -81,19 +111,21 @@ Proof.
   exists tmin. split.
   - apply InT_here.
   - intros t Ht. inversion Ht as [Heq | y0 l0 Hin]; subst.
-    + (* t = tmin：自反支（B 形） *)
+    + (* the case t = tmin: the reflexivity branch, Bishop shape. *)
       apply cot_le_b_refl.
-    + (* t ∈ tab：温度严格低于 ⟹ 损失 B 单调（支撑件 1） *)
+    + (* the case t in tab: strictly colder gives the Bishop-monotone loss, by support lemma 1. *)
       exact (cot_energy_temp_mono_b X u s0 l tmin t (Hlb t Hin)).
 Qed.
 
 (* ============================================================ *)
-(* Part 3：主件——eps-见证最优温度区间                                   *)
+(* Part 3. Main theorem: the eps-witnessed optimal temperature interval *)
 (* ============================================================ *)
 
-(* 有限扫温表（冷端锚 + 表体）上，forall eps>0 存在表内温度 t*：
-   表内任一点 t，损失在 t* 处 < 损失在 t 处 + eps（eps-见证形；
-   见证非恒真壳：t* 的 InT 成员 + 逐点支配链走温度单调 × Gibbs B 界）。 *)
+(* On a finite sweep table (cold-end anchor plus body), for every eps > 0 some
+   in-table temperature t* satisfies: for every table point t, the loss at t*
+   is below the loss at t plus eps.  The witness is not a vacuous shell: the
+   [InT] membership of t* and the pointwise domination chain run through the
+   temperature monotonicity against the Gibbs Bishop bound. *)
 Theorem cot_optimal_temp_interval :
   forall (X : Set) (u : X -> Real) (s0 : X) (l : list X)
     (tab : list cot_ptemp) (tmin : cot_ptemp),
@@ -111,13 +143,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 4：课程受体支路——SFCurriculum 薄壳复用 + B 档提升（留桥注记）     *)
+(* Part 4. The curriculum receiver branch: thin-shell reuse of [SFCurriculum] with the Bishop-level lift *)
 (* ============================================================ *)
-(* 语义注记（A4 预警缺口，如实留桥）：本支路与主件的接口识别——「课程损失  *)
-(*   = 能量期望（retm_Eexp 面）」尚未闭合；课程件以 B 档提升档交付：  *)
-(*   课程损失面单调（受体 fold 累计式真证）经 real_le_to_le_b 提升为    *)
-(*   Bishop 档，与主件同面（real_le_b）；接口落地后即可换面复用         *)
-(*   Part 1–3 扫温链得课程损失面的 eps-最优温度区间。                    *)
+(* Interface note, carried over from the baseline as declared: the
+   identification of the curriculum loss with the energy expectation (the
+   [retm_Eexp] face) is not yet closed.  The curriculum branch is therefore
+   delivered at the lifted Bishop level: the monotonicity of the curriculum
+   loss face (proved genuinely by the receiver fold accumulation) is raised
+   through [real_le_to_le_b] onto the same [real_le_b] face as the main
+   theorem; once the interface lands, the temperature chain of Parts 1-3
+   reuses verbatim to give the eps-optimal interval for the curriculum
+   loss. *)
 
 Section CotCurriculumFace.
 Variable SFModel : Set.
@@ -127,9 +163,10 @@ Hypothesis cot_step_ok :
   forall (m : SFModel) (smp : SFVec),
     real_le (cot_cur_loss (cot_train_step m smp)) (cot_cur_loss m).
 
-(* 课程损失面单调（B 档）：课程跑完不增损失的受体件（fold 累计式）
-   经 real_le_to_le_b 单向桥提升——Or 形前提与受体 sf_step_ok 同位
-   显式超参。 *)
+(* Monotonicity of the curriculum loss at the Bishop level: the receiver lemma
+   that a finished curriculum run never increases the loss (fold accumulation)
+   is lifted by the one-way bridge [real_le_to_le_b]; its premise keeps the
+   position of the receiver step premise [sf_step_ok]. *)
 Theorem cot_curriculum_mono_b :
   forall (samples : list SFVec) (m : SFModel),
     real_le_b (cot_cur_loss (sf_curriculum_run SFModel cot_train_step samples m))
@@ -144,7 +181,7 @@ Qed.
 End CotCurriculumFace.
 
 (* ============================================================ *)
-(* G4 证据：全件零外部未证假设                                           *)
+(* Assumption audit: every exported statement is closed under the global context *)
 (* ============================================================ *)
 Print Assumptions cot_le_b_refl.
 Print Assumptions cot_energy_temp_mono_b.

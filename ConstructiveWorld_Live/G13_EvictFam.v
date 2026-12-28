@@ -1,10 +1,21 @@
-(* ==========================================================================)
-   G13_EvictFam.v — KV 逐出恒等式族的 req 层副本
-   使命: UpEvictId 节（Id 层）：detailed_balance、破缺恒为零（eviction_db_breaking_zero）、稳态方程精确形、配分增量族；EvictIdReq 节（req 层逐位副本）：req_boltzmann_factor_detailed_balance 等 14 件同名 req 形，附逐件覆盖核对清单。
-   依赖: CW_ConstructiveWorld_219、UpReqAlgebra、UpReqDist；Stdlib Extraction。
-   对标: 马尔可夫链逐出转移的细致平衡与稳态恒等式（KV cache 逐出策略的形式化）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
+(* ==========================================================================
+   G13_EvictFam.v -- KV cache eviction identity family: Id layer + req layer.
+   Mission. Section UpEvictId (the Id layer): detailed_balance, the
+   detailed-balance breaking term identically zero
+   (eviction_db_breaking_zero), the exact shape of the steady-state equation,
+   and the partition increment family. Section EvictIdReq (an item-by-item
+   req-layer copy): the 14 same-named req-shaped items such as
+   req_boltzmann_factor_detailed_balance, with a per-item coverage checklist
+   against the Id-layer originals.
+   Dependencies. CW_ConstructiveWorld_219 (the S01_BaseRing .. S15_TailFEPUp
+   chain), UpReqAlgebra, UpReqDist; Stdlib Extraction.
+   References. Detailed balance and stationary identities of Markov-chain
+   eviction transitions (a formalization of KV cache eviction policies).
+   Constructivity. All items close with Qed; zero admission literals; no
+   classical logic; the statement face is carried by the Set layer (order
+   predicates and equalities are Set-valued; zero Prop leakage).
+   Build. Rocq 9.1 direct invocation, coqc -Q . "" -native-compiler no
+   (same-world rebuild in a vo shadow tree), cpu_guard wrapped load caps.
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -43,7 +54,7 @@ Let inv_pos := @inv_pos RI.
 Let exp_neg := @exp_neg RI.
 Let sum_over_S := @sum_over_S RI SS SO.
 
-(* ---- 与根 AttentionGibbsBridge 同款世界（变量名/前提形态对齐） ---- *)
+(* ---- Same world as the root AttentionGibbsBridge (variable names and premise shapes aligned) ---- *)
 
 Variable D : R.
 Variable D_pos : lt zero D.
@@ -91,11 +102,11 @@ Definition evict_db_breaking (s s' : S) : R :=
   abs (minus (mult (evict_evicted_boltzmann s) (evict_evicted_transition s s'))
              (mult (evict_evicted_boltzmann s') (evict_evicted_transition s' s))).
 
-(* 保留集参数化的条件配分函数（单调性/增量比较所需，同根 L29446） *)
+(* Keep-set-parameterized conditional partition function (needed for the monotonicity / increment comparisons; same as root L29446) *)
 Definition evict_evicted_partition_of (k : S -> Set) (kd : forall s, Or (k s) (Not (k s))) : R :=
   sum_over_S (fun s => if kd s then evict_boltzmann_factor s else zero).
 
-(* ---- 局部代数辅助（根内无现成 Set 层 minus_zero_r / opp_zero） ---- *)
+(* ---- Local algebra helpers (no ready-made Set-layer minus_zero_r / opp_zero in the root) ---- *)
 
 Lemma opp_zero_u : Id (opp zero) zero.
 Proof.
@@ -110,9 +121,10 @@ Proof.
   apply (id_trans (id_cong (fun x => plus a x) opp_zero_u) (plus_zero a)).
 Qed.
 
-(* ---- 因子层详细平衡：detailed_balance 消去 evict_Z_thermo 逆元 ----
-   （件 1a 的代数核心：bd(s)·t(s,s') == bd(s')·t(s',s) 两侧乘 evict_Z_thermo
-     后由 inv_pos_correct + mult_one 吸收逆元。） *)
+(* ---- Factor-level detailed balance: detailed_balance with the
+   evict_Z_thermo inverse cancelled ---- (the algebraic core of item 1a:
+   bd(s)*t(s,s') == bd(s')*t(s',s); multiply both sides by evict_Z_thermo
+   and absorb the inverse via inv_pos_correct + mult_one.) *)
 Lemma boltzmann_factor_detailed_balance :
   forall s s' : S,
     Id (mult (evict_boltzmann_factor s) (transition s s'))
@@ -147,9 +159,11 @@ Proof.
   exact (id_trans (id_sym HZl) (id_trans (id_cong (fun x => mult evict_Z_thermo x) Hdb) HZr)).
 Qed.
 
-(* ---- 掩码核逐点详细平衡（件 1a/1b 共用核心）：任一端逐出则两积同为
-   零；双保留时由因子层详细平衡 + evict_evicted_partition 逆元缩放。4 分支全
-   构造性（对照根 L29573 全保留特例的同款分支工艺）。 *)
+(* ---- Masked-kernel pointwise detailed balance (shared core of items
+   1a/1b): if either end is evicted both products are zero; when both ends
+   are kept, rescale by the factor-level detailed balance and the
+   evict_evicted_partition inverse. All 4 branches constructive (same branch
+   discipline as the all-kept special case at root L29573). *)
 Lemma evicted_db_products :
   forall s s' : S,
     Id (mult (evict_evicted_boltzmann s') (evict_evicted_transition s' s))
@@ -158,7 +172,7 @@ Proof.
   intros s s'.
   unfold evict_evicted_boltzmann, evict_evicted_transition.
   destruct (keep_dec s) as [Hs | Hs]; destruct (keep_dec s') as [Hs' | Hs'].
-  - (* 双保留：inv_ev·f(s')·t(s',s) == inv_ev·f(s)·t(s,s') *)
+  - (* both kept: inv_ev*f(s')*t(s',s) == inv_ev*f(s)*t(s,s') *)
     pose proof (id_sym (boltzmann_factor_detailed_balance s s')) as Hf.
     apply (id_trans (id_sym (mult_assoc
                                (inv_pos evict_evicted_partition evicted_partition_pos)
@@ -167,26 +181,26 @@ Proof.
                              Hf)).
     apply (mult_assoc (inv_pos evict_evicted_partition evicted_partition_pos)
                       (evict_boltzmann_factor s) (transition s s')).
-  - (* s 保留、s' 逐出：两积同为零 *)
+  - (* s kept, s' evicted: both products are zero *)
     exact (id_trans (mult_zero zero)
                     (id_sym (mult_zero (mult (inv_pos evict_evicted_partition evicted_partition_pos)
                                              (evict_boltzmann_factor s))))).
-  - (* s 逐出、s' 保留：两积同为零 *)
+  - (* s evicted, s' kept: both products are zero *)
     exact (id_trans (mult_zero (mult (inv_pos evict_evicted_partition evicted_partition_pos)
                                      (evict_boltzmann_factor s')))
                     (id_sym (mult_zero zero))).
-  - (* 双逐出 *)
+  - (* both evicted *)
     reflexivity.
 Qed.
 
-(* ================= 件 1a：破缺恒为零（涨落-耗散假设整体多余） ============ *)
+(* ================= Item 1a: the breaking term is identically zero (the fluctuation-dissipation premise is wholly redundant) ============ *)
 
 Theorem eviction_db_breaking_zero :
   forall s s' : S, Id (evict_db_breaking s s') zero.
 Proof.
   intros s s'.
   unfold evict_db_breaking.
-  (* 命名见证拆解：换序见证 → 减自零见证 → abs 换形见证 → 零闭合，四段装配 *)
+  (* Named-witness decomposition: swap witness -> subtract-from-self-zero witness -> abs reshaping witness -> zero closure; assembled in four named steps *)
   pose proof (id_sym (evicted_db_products s s')) as Hswap.
   pose proof (minus_self_zero
                 (mult (evict_evicted_boltzmann s) (evict_evicted_transition s s'))
@@ -196,10 +210,13 @@ Proof.
   exact (id_trans Habszero abs_zero).
 Qed.
 
-(* ================= 件 1b：截断核稳态方程（精确恒等式） ====================
-   形态 = 扫描报告 A1 草案逐字：Σ_{s'} ev_b(s')·ev_t(s',s)
-   == ev_b(s)·Σ_{s'} ev_t(s,s')（保留因子显式出现在右端——掩码核行和
-   Σ ev_t(s,·) 一般 < 1，等于 1 仅在全保留时成立，见下方特例）。 *)
+(* ================= Item 1b: the truncated-kernel steady-state equation
+   (exact identity) ====================
+   Shape matches the scan-report A1 draft verbatim:
+   sum_{s'} ev_b(s')*ev_t(s',s) == ev_b(s)*sum_{s'} ev_t(s,s')
+   (the keep factor appears explicitly on the right -- the masked-kernel row
+   sum of ev_t(s,.) is in general < 1; it equals 1 only in the all-kept case,
+   see the special case below). *)
 
 Theorem evicted_boltzmann_steady_exact :
   forall s : S,
@@ -214,7 +231,7 @@ Proof.
   apply (sum_over_S_linear (evict_evicted_boltzmann s) (fun s' => evict_evicted_transition s s')).
 Qed.
 
-(* 全保留桥：ev_t 逐点回到 t（对照根 L29506 eviction_transition_full） *)
+(* All-kept bridge: ev_t returns pointwise to t (cf. root L29506 eviction_transition_full) *)
 Lemma eviction_transition_pointwise_full :
   (forall s, keep s) ->
   forall s s' : S, Id (evict_evicted_transition s s') (transition s s').
@@ -228,7 +245,7 @@ Proof.
   - exact (match Hnks (Hkall s) with end).
 Qed.
 
-(* 全保留时掩码核行归一化：Σ ev_t(s,·) == 1（transition_normalization 吸收） *)
+(* All-kept row normalization of the masked kernel: sum ev_t(s,.) == 1 (absorbed by transition_normalization) *)
 Lemma evicted_transition_row_sum_one :
   (forall s, keep s) ->
   forall s : S, Id (sum_over_S (fun s' => evict_evicted_transition s s')) one.
@@ -240,7 +257,7 @@ Proof.
   apply (transition_normalization s).
 Qed.
 
-(* 特例（右端裸 ev_b(s) 形态）：全保留时截断核稳态方程即完整稳态方程 *)
+(* Special case (bare ev_b(s) shape on the right): with all states kept, the truncated-kernel steady-state equation is the full steady-state equation *)
 Corollary evicted_boltzmann_steady_full_keep :
   (forall s, keep s) ->
   forall s : S,
@@ -248,8 +265,9 @@ Corollary evicted_boltzmann_steady_full_keep :
        (evict_evicted_boltzmann s).
 Proof.
   intros Hkall s.
-  (* 命名见证拆解：稳态方程见证 → 行归一见证 → 缩放置换见证 → 乘一见证，
-     三跳链逐跳命名、尾段显式复合闭合 *)
+  (* Named-witness decomposition: steady-state witness -> row-normalization
+     witness -> scaling-replacement witness -> multiply-by-one witness; each
+     of the three hops named, the tail closed by explicit composition *)
   pose proof (evicted_boltzmann_steady_exact s) as Hsteady.
   pose proof (evicted_transition_row_sum_one Hkall s) as Hrowone.
   pose proof (id_cong (fun x => mult (evict_evicted_boltzmann s) x) Hrowone)
@@ -258,9 +276,12 @@ Proof.
   exact (id_trans Hsteady (id_trans Hscale Hmultone)).
 Qed.
 
-(* ================= 件 1c：定理 6.1 偏差恒为零（1b 一步推论） =============
-   根 L29626 的界 |稳态差| ≤ Σ evict_db_breaking 之右端逐项为零，故稳态差
-   恒为零——"逐出代价在支撑收缩而非平稳性破坏"的精确形态。 *)
+(* ================= Item 1c: the Theorem 6.1 deviation is identically
+   zero (a one-step corollary of 1b) =============
+   In the root L29626 bound, |stationary gap| <= sum of evict_db_breaking;
+   its right side vanishes term by term, so the stationary gap is identically
+   zero -- the exact form of "the cost of eviction lies in support
+   shrinkage, not in breaking stationarity". *)
 
 Theorem eviction_steady_deviation_zero :
   forall s : S,
@@ -269,7 +290,7 @@ Theorem eviction_steady_deviation_zero :
        zero.
 Proof.
   intro s.
-  (* 命名见证拆解：稳态方程见证 → 减自零见证 → abs 换形见证 → 零闭合 *)
+  (* Named-witness decomposition: steady-state witness -> subtract-from-self-zero witness -> abs reshaping witness -> zero closure *)
   pose proof (evicted_boltzmann_steady_exact s) as Hsteady.
   pose proof (minus_self_zero
                 (sum_over_S (fun s' => mult (evict_evicted_boltzmann s') (evict_evicted_transition s' s)))
@@ -291,9 +312,11 @@ Proof.
   - apply le_refl.
 Qed.
 
-(* ================= 件 2：保留集扩张的精确增量恒等式 ======================
-   L29485 单调 ≤ 的等式升级：k1 ⊆ k2 时新增保留质量的精确值 =
-   "新入选状态（kd2 真、kd1 假）的 Boltzmann 质量之和"。 *)
+(* ================= Item 2: the exact increment identity for keep-set
+   growth ======================
+   The equality upgrade of the monotone <= bound at L29485: when k1 is a
+   subset of k2, the exact value of the newly kept mass equals the sum of the
+   Boltzmann masses of the newly included states (kd2 true, kd1 false). *)
 
 Lemma partition_increment_pointwise :
   forall (k1 k2 : S -> Set) (Hsub : forall s, k1 s -> k2 s)
@@ -306,14 +329,14 @@ Lemma partition_increment_pointwise :
 Proof.
   intros k1 k2 Hsub kd1 kd2 s.
   destruct (kd1 s) as [H1 | H1]; destruct (kd2 s) as [H2 | H2].
-  - (* kd1 s ∧ kd2 s：f − f = 0 *)
+  - (* kd1 s and kd2 s: f - f = 0 *)
     apply (minus_self_zero (evict_boltzmann_factor s) (evict_boltzmann_factor s)).
     apply id_refl.
-  - (* kd1 s ∧ ¬kd2 s：与 Hsub 矛盾 *)
+  - (* kd1 s and not kd2 s: contradicts Hsub *)
     exact (match H2 (Hsub s H1) with end).
-  - (* ¬kd1 s ∧ kd2 s：f − 0 = f（新入选态贡献全额质量） *)
+  - (* not kd1 s and kd2 s: f - 0 = f (a newly included state contributes its full mass) *)
     apply (minus_zero_r_u (evict_boltzmann_factor s)).
-  - (* ¬kd1 s ∧ ¬kd2 s：0 − 0 = 0 *)
+  - (* not kd1 s and not kd2 s: 0 - 0 = 0 *)
     apply (minus_self_zero zero zero).
     apply id_refl.
 Qed.
@@ -339,8 +362,10 @@ Proof.
   apply (partition_increment_pointwise k1 k2 Hsub kd1 kd2 s).
 Qed.
 
-(* 并列：全配分差恒等式（L29526 ≤ 的等式升级）——
-   逐出质量损失 evict_Z_thermo − evict_evicted_partition(k) = 被逐出态质量之和。 *)
+(* Parallel: the full-partition difference identity (equality upgrade of
+   the <= bound at L29526) -- the evicted mass loss
+   evict_Z_thermo - evict_evicted_partition(k) equals the sum of the masses
+   of the evicted states. *)
 Corollary eviction_partition_le_full_exact :
   forall (k : S -> Set) (kd : forall s, Or (k s) (Not (k s))),
     Id (minus evict_Z_thermo (evict_evicted_partition_of k kd))
@@ -362,53 +387,59 @@ Qed.
 
 End UpEvictId.
 
-(* ---- 提取检验（可提取性验证；G3 关卡对象） ---- *)
+(* ---- Extraction check (extractability verification; G3 gate object) ---- *)
 From Stdlib Require Import Extraction.
 Extraction "up_evict_ww_probe.ml" evicted_db_products
   eviction_db_breaking_zero evicted_boltzmann_steady_exact
   evicted_boltzmann_steady_full_keep eviction_steady_deviation_zero
   eviction_partition_increment eviction_partition_le_full_exact.
 
-(* ======== G13_EvictFam 成员件：UpEvictIdReq（原样并入，自带 Require）======== *)
+(* ======== G13_EvictFam member: UpEvictIdReq (merged as-is, bringing its own Requires) ======== *)
 (* ========================================================================= *)
-(* UpEvictIdReq.v — 签名迁移批 4 第二模块：UpEvictId 的 req 伴件（14 件）      *)
-(*   源件：attn\UpEvictId.v（§6 KV 逐出恒等式批）                *)
-(*   规划书：docs\签名迁移规划书.md 批 4「模块伴件」                *)
-(*   伴件形态：req_* 独立伴 Section，与源件同树（attn 目录）                 *)
+(* UpEvictIdReq.v -- signature-migration batch 4, second module: the req companion of UpEvictId (14 items) *)
+(*   Source: attn\UpEvictId.v (Section 6, the KV eviction identity batch) *)
+(*   Plan: the signature-migration plan, batch 4, "module companions" *)
+(*   Companion shape: an independent companion Section of req_* items, same tree as the source (the attn directory) *)
 (* ------------------------------------------------------------------------- *)
-(* 覆盖核对（req 件名 -> 源件 Id 原件 @ 行号；件数规则：陈述含 Id 或证明核    *)
-(* 为 Id 移植的声明，Variable 假设位计入；grep 实测 16 声明，冻结扣除 2）：   *)
-(*   件 1  req 假设位 transition_normalization    <- 源件 L65（Id 求和归一） *)
-(*   件 2  req 假设位 detailed_balance            <- 源件 L68（Id 详细平衡） *)
-(*   件 3  req_boltzmann_factor_detailed_balance  <- 源件 L117               *)
-(*   件 4  req_evicted_db_products                <- 源件 L154               *)
-(*   件 5  req_eviction_db_breaking_zero          <- 源件 L185（主定理一）     *)
-(*   件 6  req_evicted_boltzmann_steady_exact     <- 源件 L202（主定理二）     *)
-(*   件 7  req_eviction_transition_pointwise_full <- 源件 L216               *)
-(*   件 8  req_evicted_transition_row_sum_one     <- 源件 L230               *)
-(*   件 9  req_evicted_boltzmann_steady_full_keep <- 源件 L242               *)
-(*   件 10 req_eviction_steady_deviation_zero     <- 源件 L259               *)
-(*   件 11 req_eviction_steady_deviation_le_zero  <- 源件 L274               *)
-(*   件 12 req_partition_increment_pointwise      <- 源件 L290               *)
-(*   件 13 req_eviction_partition_increment       <- 源件 L313               *)
-(*   件 14 req_eviction_partition_le_full_exact   <- 源件 L336               *)
-(*   冻结扣除（2 件，批 4 (d) 清单理由记录）：                                *)
-(*   - 源件 opp_zero_u @L101：req 同位件批 2 已给出（UpReqDist               *)
-(*     ReqDistCommon reqd_opp_zero），本件使用不重建。                        *)
-(*   - 源件 minus_zero_r_u @L107：req 同位件批 2 已给出（UpReqDist           *)
-(*     ReqDistCommon reqd_minus_zero_r），件 12/14 直接使用。                 *)
+(* Coverage check (req item name -> source Id original @ line; counting rule: *)
+(* statements containing Id, or declarations with an Id-transplanted proof
+   core, count; Variable assumption slots included; grep measured 16
+   declarations, 2 frozen deductions):                                       *)
+(*   item 1  req assumption slot transition_normalization    <- source L65 (Id summation normalization) *)
+(*   item 2  req assumption slot detailed_balance            <- source L68 (Id detailed balance) *)
+(*   item 3  req_boltzmann_factor_detailed_balance  <- source L117               *)
+(*   item 4  req_evicted_db_products                <- source L154               *)
+(*   item 5  req_eviction_db_breaking_zero          <- source L185 (main theorem one)     *)
+(*   item 6  req_evicted_boltzmann_steady_exact     <- source L202 (main theorem two)     *)
+(*   item 7  req_eviction_transition_pointwise_full <- source L216               *)
+(*   item 8  req_evicted_transition_row_sum_one     <- source L230               *)
+(*   item 9  req_evicted_boltzmann_steady_full_keep <- source L242               *)
+(*   item 10 req_eviction_steady_deviation_zero     <- source L259               *)
+(*   item 11 req_eviction_steady_deviation_le_zero  <- source L274               *)
+(*   item 12 req_partition_increment_pointwise      <- source L290               *)
+(*   item 13 req_eviction_partition_increment       <- source L313               *)
+(*   item 14 req_eviction_partition_le_full_exact   <- source L336               *)
+(*   Frozen deductions (2 items, with reasons on the batch 4 (d) list):      *)
+(*   - source opp_zero_u @L101: the req counterpart exists from batch 2      *)
+(*     (UpReqDist ReqDistCommon reqd_opp_zero); used here, not rebuilt.      *)
+(*   - source minus_zero_r_u @L107: the req counterpart exists from batch 2  *)
+(*     (UpReqDist ReqDistCommon reqd_minus_zero_r); items 12/14 use it.      *)
 (* ------------------------------------------------------------------------- *)
-(* 每处 Id→req 差异真证非抄写：源件 id_trans/id_cong/id_sym 链逐处换         *)
-(* req_trans/req_mult_compat/req_sym；源件局部 minus_self_zero 换批 1        *)
-(* req_minus_self_zero；求和换形换 req_sum 假设位 + 批 2 reqd_sum_minus。    *)
-(* 假设位纪律：件 1/2 逐位保留源件 Id 前提的 req 同形（req 归一/req 详细      *)
-(* 平衡），不放大主张；transition_nonneg 源件同位保留（14 件未使用，同位     *)
-(* 声明以保世界逐字对齐）。                                                  *)
-(* 非平凡性分级：件 3/4/6/13/14 = A（req 链真证，分支工艺逐支构造）；        *)
-(* 件 5/9/10 = A-（引擎件一步装配）；件 7/12 = B（分支枚举 + 矛盾消去，     *)
-(* 仅 req_refl 换形）；件 8/11 = B（字段直引）；件 1/2 = 假设位迁移。       *)
-(* 纪律：纯 term-mode（零 rewrite/零 Morphisms）；语句全 Set 层              *)
-(* （req/le/lt/Or/sigT 皆 Set 值，零 Prop 泄露）；全 Qed 完成；零禁词。      *)
+(* Every Id->req difference is a genuine proof, not a transcription: the     *)
+(* source id_trans/id_cong/id_sym chains are replaced everywhere by          *)
+(* req_trans/req_mult_compat/req_sym; the source local minus_self_zero by    *)
+(* batch-1 req_minus_self_zero; sum reshaping by the req_sum assumption      *)
+(* slots + batch-2 reqd_sum_minus. Slot discipline: items 1/2 keep the       *)
+(* req-shaped form of the source Id premises slot by slot (req               *)
+(* normalization / req detailed balance), claims not enlarged;               *)
+(* transition_nonneg kept at the source slot (unused by the 14 items; kept
+   so the two worlds align verbatim). Grading: items 3/4/6/13/14 = A         *)
+(* (genuine req chains, branch-by-branch constructive); 5/9/10 = A-
+   (engine-item one-step assembly); 7/12 = B (branches + contradiction);     *)
+(* 8/11 = B (direct field reference); 1/2 = assumption-slot migration.
+   Discipline: pure term mode (zero rewrite / zero Morphisms); all           *)
+(* statements Set-layer (req/le/lt/Or/sigT Set-valued; zero Prop leakage);
+   every proof closes with Qed; zero banned literals.                        *)
 (* ========================================================================= *)
 
 Require Import S01_BaseRing.
@@ -429,26 +460,34 @@ Require Import S15_TailFEPUp.
 Require Import UpReqAlgebra.
 Require Import UpReqDist.
 Import RealInterfaceEnhancedMod.
+(* Interface-face note (this tree's interface class is unparameterized; the
+   same adaptation is registered in UpReqAlgebra and in the ablation
+   companion of this module): the carrier is the global Cauchy
+   real [Real], the class fields resolve through the global instance
+   [RealEnhancedReal], and the equality face [req] is definitionally
+   [real_eq] at that instance. The mathematical content of every statement
+   is unchanged from the source-world statement face. *)
+Notation R := Real.
+(* Explicit concrete-carrier take (extraction-face fix, fa56b plan B
+   discipline): the boxed-class fields [req]/[lt]/[le] at the global instance
+   [RealEnhancedReal] are definitionally the global Set-carrier relations
+   [real_eq]/[real_lt]/[real_le] (S02_CauchyComplete); binding the names to the
+   concrete carriers here makes every statement take its carrier explicitly.
+   Zero logical change (convertible at the instance) and zero Prop leakage
+   (all three carriers are Set-valued). This is what keeps the extracted
+   Obj.magic count at zero: the extractor sees one concrete carrier on both
+   sides of every use site instead of an opaque boxed-class field. *)
+Notation req := real_eq.
+Notation lt := real_lt.
+Notation le := real_le.
 
 Section EvictIdReq.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
-
-Let zero := @zero R RIS.
-Let one := @one R RIS.
-Let plus := @plus R RIS.
-Let mult := @mult R RIS.
-Let opp := @opp R RIS.
-Let abs := @abs R RIS.
-Let lt := @lt R RIS.
-Let le := @le R RIS.
-Let inv_pos := @inv_pos R RIS.
-Let exp_neg := @exp_neg R RIS.
-
-(* ---- req 求和假设位（源件 SumOver 类 CW_ConstructiveWorld_219 L1400 本件使用字段逐位 req 化：
-   linear / add / ext 三件；le / nonneg / zero_nonneg / abs 三角字段源件
-   14 件未使用，不设槽） ---- *)
+(* ---- req summation assumption slots (the source SumOver class,
+   CW_ConstructiveWorld_219 L1400; the fields used here are carried to req
+   one by one: the three items linear / add / ext; the le / nonneg /
+   zero_nonneg / abs triangle fields are unused by the 14 items here, so no
+   slots are created) ---- *)
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_linear :
@@ -460,7 +499,7 @@ Hypothesis sum_add :
 Hypothesis sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
 
-(* ---- 与源件同款逐出世界（变量名/前提形态逐行对齐） ---- *)
+(* ---- The same eviction world as the source, adapted to this tree's unparameterized interface class (carrier = the global Real; fields resolve through the global instance RealEnhancedReal) ---- *)
 
 Variable D : R.
 Variable D_pos : lt zero D.
@@ -479,11 +518,11 @@ Definition evq_boltzmann_dist_attn (s : S) : R :=
 Variable transition : S -> S -> R.
 Variable transition_nonneg : forall s s', le zero (transition s s').
 
-(* 件 1：源件 L65 Id 求和归一的 req 同形（假设位逐位保留） *)
+(* item 1: req-shaped form of the source L65 Id summation normalization (assumption slot preserved bit for bit) *)
 Variable transition_normalization :
   forall s, req (sumf (fun s' => transition s s')) one.
 
-(* 件 2：源件 L68 Id 详细平衡的 req 同形（假设位逐位保留） *)
+(* item 2: req-shaped form of the source L68 Id detailed balance (assumption slot preserved bit for bit) *)
 Variable detailed_balance :
   forall s s',
     req (mult (evq_boltzmann_dist_attn s) (transition s s'))
@@ -511,14 +550,16 @@ Definition evq_db_breaking (s s' : S) : R :=
   abs (req_minus (mult (evq_evicted_boltzmann s) (evq_evicted_transition s s'))
                  (mult (evq_evicted_boltzmann s') (evq_evicted_transition s' s))).
 
-(* 保留集参数化的条件配分函数（源件 L96 同形） *)
+(* Keep-set-parameterized conditional partition function (same shape as source L96) *)
 Definition evq_evicted_partition_of (k : S -> Set) (kd : forall s, Or (k s) (Not (k s))) : R :=
   sumf (fun s => if kd s then evq_boltzmann_factor s else zero).
 
-(* ---- 件 3：因子层详细平衡（req 链真证：源件 id_trans/id_cong 全链换
-   req_trans/req_mult_compat；inv_pos_correct 字段吸收 evq_Z_thermo 逆元） ---- *)
+(* ---- item 3: factor-level detailed balance (genuine req-chain proof:
+   the source id_trans/id_cong chain replaced throughout by
+   req_trans/req_mult_compat; the inv_pos_correct field absorbs the
+   evq_Z_thermo inverse) ---- *)
 
-(* Z·(invZ·f) == f（逆元缩放核，s/s' 两支共用） *)
+(* Z*(invZ*f) == f (inverse-scaling core, shared by the s / s' branches) *)
 Lemma req_evict_zinv_scale :
   forall s0 : S,
     req (mult evq_Z_thermo (mult (inv_pos evq_Z_thermo Z_thermo_pos) (evq_boltzmann_factor s0)))
@@ -552,7 +593,7 @@ Proof.
   intros s s'.
   pose proof (detailed_balance s s') as Hdb.
   unfold evq_boltzmann_dist_attn in Hdb.
-  (* HZl : Z·((invZ·f s)·t s s') == f s·t s s' *)
+  (* HZl : Z*((invZ*f s)*t s s') == f s*t s s' *)
   assert (HZl : req (mult evq_Z_thermo
                           (mult (mult (inv_pos evq_Z_thermo Z_thermo_pos) (evq_boltzmann_factor s))
                                 (transition s s')))
@@ -571,7 +612,7 @@ Proof.
                 (transition s s') (transition s s')
                 (req_evict_zinv_scale s)
                 (req_refl (transition s s'))). }
-  (* HZr : Z·((invZ·f s')·t s' s) == f s'·t s' s *)
+  (* HZr : Z*((invZ*f s')*t s' s) == f s'*t s' s *)
   assert (HZr : req (mult evq_Z_thermo
                           (mult (mult (inv_pos evq_Z_thermo Z_thermo_pos) (evq_boltzmann_factor s'))
                                 (transition s' s)))
@@ -618,8 +659,10 @@ Proof.
               HZr)).
 Qed.
 
-(* ---- 件 4：掩码核逐点详细平衡（req 真证：4 分支全构造性，双保留支
-   由件 3 + mult assoc/compat req 字段缩放 evq_evicted_partition 逆元） ---- *)
+(* ---- item 4: masked-kernel pointwise detailed balance (genuine req
+   proof: all 4 branches constructive; the both-kept branch rescales the
+   evq_evicted_partition inverse via item 3 + the mult assoc/compat req
+   fields) ---- *)
 Lemma req_evicted_db_products :
   forall s s' : S,
     req (mult (evq_evicted_boltzmann s') (evq_evicted_transition s' s))
@@ -628,7 +671,7 @@ Proof.
   intros s s'.
   unfold evq_evicted_boltzmann, evq_evicted_transition.
   destruct (keep_dec s) as [Hs | Hs]; destruct (keep_dec s') as [Hs' | Hs'].
-  - (* 双保留：inv_ev·f(s')·t(s',s) == inv_ev·f(s)·t(s,s')（三跳 req 链） *)
+  - (* both kept: inv_ev*f(s')*t(s',s) == inv_ev*f(s)*t(s,s') (three-hop req chain) *)
     apply (req_trans
              (mult (mult (inv_pos evq_evicted_partition evicted_partition_pos)
                          (evq_boltzmann_factor s'))
@@ -663,7 +706,7 @@ Proof.
                            (mult (evq_boltzmann_factor s') (transition s' s))
                            (req_boltzmann_factor_detailed_balance s s'))).
       * apply mult_assoc.
-  - (* s 保留、s' 逐出：两积同为零 *)
+  - (* s kept, s' evicted: both products are zero *)
     exact (req_trans (mult zero zero) zero
                      (mult (mult (inv_pos evq_evicted_partition evicted_partition_pos)
                                  (evq_boltzmann_factor s))
@@ -675,7 +718,7 @@ Proof.
                               zero
                               (mult_zero (mult (inv_pos evq_evicted_partition evicted_partition_pos)
                                                (evq_boltzmann_factor s))))).
-  - (* s 逐出、s' 保留：两积同为零 *)
+  - (* s evicted, s' kept: both products are zero *)
     exact (req_trans (mult (mult (inv_pos evq_evicted_partition evicted_partition_pos)
                                  (evq_boltzmann_factor s'))
                            zero)
@@ -684,20 +727,23 @@ Proof.
                      (mult_zero (mult (inv_pos evq_evicted_partition evicted_partition_pos)
                                       (evq_boltzmann_factor s')))
                      (req_sym (mult zero zero) zero (mult_zero zero))).
-  - (* 双逐出 *)
+  - (* both evicted *)
     exact (req_refl (mult zero zero)).
 Qed.
 
-(* ================= 件 5（主定理一）：破缺恒为零 ============================= *)
-(* 源件 L185：|db| 恒零。req 差异真证：源件局部 minus_self_zero 换批 1
-   req_minus_self_zero（引擎 L728），abs 换形走 req_abs_compat + abs_zero。 *)
+(* ================= item 5 (main theorem one): the breaking term is identically zero ============================= *)
+(* source L185: |db| identically zero. Genuine req-flavored proof: the
+   source local minus_self_zero is replaced by the batch-1
+   req_minus_self_zero (engine L728); the abs reshaping goes through
+   req_abs_compat + abs_zero. *)
 Theorem req_eviction_db_breaking_zero :
   forall s s' : S, req (evq_db_breaking s s') zero.
 Proof.
   intros s s'.
   unfold evq_db_breaking.
-  (* 命名见证拆解：req 换序见证 → req 减自零见证 → req abs 换形见证 →
-     req_trans 四参全显闭合 *)
+  (* Named-witness decomposition: req swap witness -> req
+   subtract-from-self-zero witness -> req abs reshaping witness -> closure
+   via req_trans with all four arguments explicit *)
   pose proof (req_sym
                 (mult (evq_evicted_boltzmann s') (evq_evicted_transition s' s))
                 (mult (evq_evicted_boltzmann s) (evq_evicted_transition s s'))
@@ -720,10 +766,11 @@ Proof.
            abs_zero).
 Qed.
 
-(* ================= 件 6（主定理二）：截断核稳态方程（精确恒等式） ============ *)
-(* 源件 L202：Σ ev_b·ev_t == ev_b(s)·Σ ev_t。req 差异真证：sum_over_S_ext 换
-   req sum_ext 假设位（逐点 req_sym 件 4），sum_over_S_linear 换 req
-   sum_linear 假设位。 *)
+(* ================= item 6 (main theorem two): truncated-kernel steady-state equation (exact identity) ============ *)
+(* source L202: sum ev_b*ev_t == ev_b(s)*sum ev_t. Genuine req-flavored
+   proof: sum_over_S_ext replaced by the req sum_ext assumption slot
+   (pointwise req_sym from item 4); sum_over_S_linear replaced by the req
+   sum_linear assumption slot. *)
 Theorem req_evicted_boltzmann_steady_exact :
   forall s : S,
     req (sumf (fun s' => mult (evq_evicted_boltzmann s') (evq_evicted_transition s' s)))
@@ -743,8 +790,10 @@ Proof.
   - exact (sum_linear (evq_evicted_boltzmann s) (fun s' => evq_evicted_transition s s')).
 Qed.
 
-(* ---- 件 7：全保留桥（源件 L216；req 差异仅 req_refl 换形——
-   evq_evicted_transition 定义零 Id 内容，分支枚举 + 矛盾消去同源件） ---- *)
+(* ---- item 7: all-kept bridge (source L216; the only req difference is
+   the req_refl reshaping -- the definition of evq_evicted_transition has
+   zero Id content; branch enumeration + contradiction elimination as in the
+   source) ---- *)
 Lemma req_eviction_transition_pointwise_full :
   (forall s, keep s) ->
   forall s s' : S, req (evq_evicted_transition s s') (transition s s').
@@ -758,7 +807,7 @@ Proof.
   - exact (match Hnks (Hkall s) with end).
 Qed.
 
-(* ---- 件 8：全保留时掩码核行归一化（源件 L230；req 求和假设位直引） ---- *)
+(* ---- item 8: all-kept row normalization of the masked kernel (source L230; direct reference to the req summation assumption slots) ---- *)
 Lemma req_evicted_transition_row_sum_one :
   (forall s, keep s) ->
   forall s : S, req (sumf (fun s' => evq_evicted_transition s s')) one.
@@ -772,7 +821,7 @@ Proof.
   - exact (transition_normalization s).
 Qed.
 
-(* ---- 件 9：全保留特例（源件 L242；req_mult_one_r 闭合） ---- *)
+(* ---- item 9: all-kept special case (source L242; closed by req_mult_one_r) ---- *)
 Corollary req_evicted_boltzmann_steady_full_keep :
   (forall s, keep s) ->
   forall s : S,
@@ -796,7 +845,7 @@ Proof.
              (req_mult_one_r (evq_evicted_boltzmann s))).
 Qed.
 
-(* ---- 件 10：定理 6.1 偏差恒为零（源件 L259；req_minus_self_zero 引擎件） ---- *)
+(* ---- item 10: the Theorem 6.1 deviation is identically zero (source L259; the req_minus_self_zero engine item) ---- *)
 Theorem req_eviction_steady_deviation_zero :
   forall s : S,
     req (abs (req_minus
@@ -805,8 +854,10 @@ Theorem req_eviction_steady_deviation_zero :
          zero.
 Proof.
   intro s.
-  (* 命名见证拆解：稳态方程见证 → req 减自零见证 → req abs 换形见证 →
-     req_trans 四参全显闭合（sumf 支路与主定理一同构） *)
+  (* Named-witness decomposition: steady-state witness -> req
+   subtract-from-self-zero witness -> req abs reshaping witness -> closure
+   via req_trans with all four arguments explicit (the sumf branch is
+   isomorphic to main theorem one) *)
   pose proof (req_evicted_boltzmann_steady_exact s) as Hsteady.
   pose proof (req_minus_self_zero
                 (sumf (fun s' => mult (evq_evicted_boltzmann s') (evq_evicted_transition s' s)))
@@ -828,7 +879,7 @@ Proof.
            abs_zero).
 Qed.
 
-(* ---- 件 11：le 形态并列（源件 L274；req 接口 le_id_l 字段直引） ---- *)
+(* ---- item 11: parallel le shape (source L274; direct reference to the req-interface le_id_l field) ---- *)
 Corollary req_eviction_steady_deviation_le_zero :
   forall s : S,
     le (abs (req_minus
@@ -837,7 +888,7 @@ Corollary req_eviction_steady_deviation_le_zero :
        zero.
 Proof.
   intro s.
-  (* 命名见证拆解：req 零见证 + le 自反见证双命名，le_id_l 三值参全显闭合 *)
+  (* Named-witness decomposition: req zero witness + le reflexivity witness both named; closure via le_id_l with all three value arguments explicit *)
   pose proof (req_eviction_steady_deviation_zero s) as Hreqzero.
   pose proof (le_refl zero) as Hlezero.
   exact (le_id_l
@@ -849,8 +900,9 @@ Proof.
            Hlezero).
 Qed.
 
-(* ---- 件 12：增量逐点式（源件 L290；req 差异真证：req_minus_self_zero +
-   批 2 reqd_minus_zero_r（冻结扣除件的使用位）） ---- *)
+(* ---- item 12: the pointwise increment (source L290; genuine
+   req-flavored proof: req_minus_self_zero + batch-2 reqd_minus_zero_r
+   (the use site of the frozen-deduction item)) ---- *)
 Lemma req_partition_increment_pointwise :
   forall (k1 k2 : S -> Set) (Hsub : forall s, k1 s -> k2 s)
     (kd1 : forall s, Or (k1 s) (Not (k1 s)))
@@ -862,20 +914,21 @@ Lemma req_partition_increment_pointwise :
 Proof.
   intros k1 k2 Hsub kd1 kd2 s.
   destruct (kd1 s) as [H1 | H1]; destruct (kd2 s) as [H2 | H2].
-  - (* kd1 s ∧ kd2 s：f − f == 0 *)
+  - (* kd1 s and kd2 s: f - f == 0 *)
     exact (req_minus_self_zero (evq_boltzmann_factor s) (evq_boltzmann_factor s)
                                (req_refl (evq_boltzmann_factor s))).
-  - (* kd1 s ∧ ¬kd2 s：与 Hsub 矛盾 *)
+  - (* kd1 s and not kd2 s: contradicts Hsub *)
     exact (match H2 (Hsub s H1) with end).
-  - (* ¬kd1 s ∧ kd2 s：f − 0 == f（批 2 reqd_minus_zero_r 使用位） *)
+  - (* not kd1 s and kd2 s: f - 0 == f (batch-2 reqd_minus_zero_r use site) *)
     exact (reqd_minus_zero_r (evq_boltzmann_factor s)).
-  - (* ¬kd1 s ∧ ¬kd2 s：0 − 0 == 0 *)
+  - (* not kd1 s and not kd2 s: 0 - 0 == 0 *)
     exact (req_minus_self_zero zero zero (req_refl zero)).
 Qed.
 
-(* ---- 件 13：保留集扩张的精确增量恒等式（源件 L313；req 差异真证：
-   sum_over_S_minus 换批 2 reqd_sum_minus（显式假设位逐位对位），再
-   req sum_ext 重排逐点闭合） ---- *)
+(* ---- item 13: the exact increment identity for keep-set growth
+   (source L313; genuine req-flavored proof: sum_over_S_minus replaced by
+   batch-2 reqd_sum_minus (assumption slots aligned bit for bit), then
+   pointwise closure rearranged via req sum_ext) ---- *)
 Theorem req_eviction_partition_increment :
   forall (k1 k2 : S -> Set) (Hsub : forall s, k1 s -> k2 s)
     (kd1 : forall s, Or (k1 s) (Not (k1 s)))
@@ -906,7 +959,7 @@ Proof.
     exact (req_partition_increment_pointwise k1 k2 Hsub kd1 kd2 s).
 Qed.
 
-(* ---- 件 14：全配分差恒等式（源件 L336；req 差异真证同件 13 工艺） ---- *)
+(* ---- item 14: the full-partition difference identity (source L336; genuine req-flavored proof, same discipline as item 13) ---- *)
 Corollary req_eviction_partition_le_full_exact :
   forall (k : S -> Set) (kd : forall s, Or (k s) (Not (k s))),
     req (req_minus evq_Z_thermo (evq_evicted_partition_of k kd))
@@ -931,16 +984,17 @@ Proof.
   - apply sum_ext.
     intro s.
     destruct (kd s) as [Hk | Hk].
-    + (* kd s：f − f == 0 *)
+    + (* kd s: f - f == 0 *)
       exact (req_minus_self_zero (evq_boltzmann_factor s) (evq_boltzmann_factor s)
                                  (req_refl (evq_boltzmann_factor s))).
-    + (* ¬kd s：f − 0 == f（批 2 reqd_minus_zero_r 使用位） *)
+    + (* not kd s: f - 0 == f (batch-2 reqd_minus_zero_r use site) *)
       exact (reqd_minus_zero_r (evq_boltzmann_factor s)).
 Qed.
 
 End EvictIdReq.
 
-(* ---- 提取检验（G3 关卡对象；Obj.magic 计数验后即删） ----
+(* ---- Extraction check (G3 gate object; the extracted output is scanned
+   for unsafe primitives and the files removed once verified) ----
 From Stdlib Require Import Extraction.
 Set Extraction Output Directory ".".
 Extraction "b4b_evictid_g3.ml" req_evicted_db_products
@@ -949,7 +1003,7 @@ Extraction "b4b_evictid_g3.ml" req_evicted_db_products
   req_eviction_partition_increment req_eviction_partition_le_full_exact.
 *)
 
-(* —— 替换件假设面自审（切片六，十条玩具全列，应全 Closed under the global context） —— *)
+(* -- Assumption-face self-audit of the replaced items (slice six; all ten listed items should report Closed under the global context) -- *)
 Print Assumptions eviction_db_breaking_zero.
 Print Assumptions evicted_boltzmann_steady_exact.
 Print Assumptions evicted_transition_row_sum_one.

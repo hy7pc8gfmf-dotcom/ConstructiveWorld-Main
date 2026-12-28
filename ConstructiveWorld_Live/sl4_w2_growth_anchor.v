@@ -1,124 +1,153 @@
 (* ========================================================================= *)
-(* ConstructiveWorld-Main continuation - SL4 debt row D-SL4-3: the B-side   *)
-(* growth window extension (n = 13..18) and certified window face (1..18).  *)
-(* Ticket        : D-SL4-3 remainder (survey volume SL4, section 9 ledger);  *)
-(*                 continuation of sl4_d3_growth_anchor (window 1..12)     *)
-(*                 over the bite segment planb4_g1_calibwin_b2.            *)
-(* Statement list: planb4_sl4_bgrow_13 .. _18 (6 point anchors, pin 6:      *)
-(*                 (2 ^ (6*(n-1)))%Z <= |B n| on the total ab_def carrier); *)
-(*                 planb4_sl4_bgrowth_table_18 (window face over 1..18,     *)
-(*                 consuming the twelve anchors of sl4_d3_growth_anchor by  *)
-(*                 name); a Check line re-typechecking the born face        *)
-(*                 planb4_sl4_bgrowth (skeleton section 3).  Nothing else   *)
-(*                 is named.                                                *)
-(* Mission       : complete the machine-certified domain of the pin-6       *)
-(*                 B-channel growth account over the frozen table window.  *)
-(* Dependencies  : planb3_g1_calib; planb4_g1_ab_def; planb4_g1_calibwin_b2; *)
-(*                 planb4_sl4_skeleton (born face, consumed by name).      *)
-(* References    : survey volume SL4 sections 2/3/9 (row D-SL4-3); skeleton *)
-(*                 sections 3/7; survey section 7 leverage list.           *)
-(* Source routing: closure sources extracted byte-exact from origin/main    *)
-(*                 ConstructiveWorld_Live (git show); the md5 ledger lives  *)
-(*                 in the delivery receipt, not in this file.              *)
-(* Build         : coqc -native-compiler no -q -Q <sandbox root> ""        *)
-(*                 sl4_w2_growth_anchor.v (Rocq 9.3.0, scripted form).     *)
-(* Constructivity: Z-carried statements; each anchor = one value-bite       *)
-(*                 rewrite (Z.eqb_eq) then one vm_compute step on plain Z   *)
-(*                 (the ab_def Qred chains are never evaluated); lia only   *)
-(*                 for out-of-range bookkeeping bullets; postulate-free.   *)
-(* Related registrations: see the trailing registration ledger of this file. *)
+(* Module   : sl4_w2_growth_anchor                                         *)
+(* Mission. Pin-6 bit-growth anchors on the B channel of the integer A/B   *)
+(*            assembly: for n = 13..18, Z.abs (planb4_g1_B n) dominates the *)
+(*            scale 2 ^ Z.of_nat (6 * (n - 1)); plus the certified window   *)
+(*            face over 1 <= n <= 18, extending the twelve-level window of  *)
+(*            sl4_d3_growth_anchor.  Every statement sits on the decidable  *)
+(*            Set carrier Id (Z.leb ..) true, window bounds on NatLe; the   *)
+(*            born forall-n face is consumed by name only, unclaimed here.  *)
+(* Dependencies. S01_BaseRing (Id/NatLe/NatLe_drop_le); planb3_g1_calib     *)
+(*            (frozen table); planb4_g1_ab_def (planb4_g1_B);               *)
+(*            planb4_g1_calibwin_b2 (frozen certificates planb4_ab_Bcal_13  *)
+(*            .._18, use-site projection pb4win_leib); planb4_sl4_skeleton  *)
+(*            (born face); sl4_d3_growth_anchor (anchors over 1..12);       *)
+(*            Stdlib QArith/ZArith/Arith/Lia.                               *)
+(* References. ZZ2020 Prop 1, integer assembly 2^(-floor(5n/2)+2) L_n I_n;  *)
+(*            frozen machine table of planb3_g1_calib, n = 1..40.           *)
+(* Constructivity. Every named statement is a Set-carried leaf: Id over the *)
+(*            decidable Z.leb face, NatLe over Nat.leb; zero Prop           *)
+(*            statements, zero axioms, zero premises.  Each level 13..18    *)
+(*            anchor goes through a per-level value specialization          *)
+(*            Definition (the stdlib Z.eqb_eq read-out applied only inside  *)
+(*            those six bridge Definitions, never on a statement face) and  *)
+(*            one vm_compute on plain Z, so the Q assembly chains are never *)
+(*            evaluated; the window face is a 20-case dispatch onto the     *)
+(*            eighteen anchors, Lia only for the two out-of-window cases    *)
+(*            via NatLe_drop_le.  All proof bodies close transparently.     *)
+(* Build. rocq c -native-compiler no -q -Q <this directory> ""              *)
+(*            sl4_w2_growth_anchor.v (Rocq 9.3.0).                          *)
 (* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia.
+Require Import S01_BaseRing.
 Require Import planb3_g1_calib.
 Require Import planb4_g1_ab_def.
 Require Import planb4_g1_calibwin_b2.
-Require Import sl4_d3_growth_anchor.
 Require Import planb4_sl4_skeleton.
+Require Import sl4_d3_growth_anchor.
 
 (* ================================================================== *)
-(* Section 1. Point anchors n = 13..18: the pin-6 lower bound on the  *)
-(*            B channel, discharged by bite transfer over the         *)
-(*            frozen machine values (the ab_def Qred chains are       *)
-(*            never evaluated here).                                  *)
+(* Section 1. Per-level value specializations: each frozen table      *)
+(*            certificate is read out once, at its concrete level,    *)
+(*            into a transparent Leibniz equation over the carrier    *)
+(*            values.  The stdlib Z.eqb_eq read-out touches only      *)
+(*            these six bridge Definitions, never a statement face.   *)
 (* ================================================================== *)
 
-(* n = 13: |B 13| >= 2^(6(13-1)); bite planb4_ab_Bcal_13 (planb4_g1_calibwin_b2). *)
+Definition planb4_sl4_bgrow_val_13 : planb4_g1_B 13 = planb3_g1_B 13 :=
+  proj1 (Z.eqb_eq _ _) (pb4win_leib planb4_ab_Bcal_13).
+
+Definition planb4_sl4_bgrow_val_14 : planb4_g1_B 14 = planb3_g1_B 14 :=
+  proj1 (Z.eqb_eq _ _) (pb4win_leib planb4_ab_Bcal_14).
+
+Definition planb4_sl4_bgrow_val_15 : planb4_g1_B 15 = planb3_g1_B 15 :=
+  proj1 (Z.eqb_eq _ _) (pb4win_leib planb4_ab_Bcal_15).
+
+Definition planb4_sl4_bgrow_val_16 : planb4_g1_B 16 = planb3_g1_B 16 :=
+  proj1 (Z.eqb_eq _ _) (pb4win_leib planb4_ab_Bcal_16).
+
+Definition planb4_sl4_bgrow_val_17 : planb4_g1_B 17 = planb3_g1_B 17 :=
+  proj1 (Z.eqb_eq _ _) (pb4win_leib planb4_ab_Bcal_17).
+
+Definition planb4_sl4_bgrow_val_18 : planb4_g1_B 18 = planb3_g1_B 18 :=
+  proj1 (Z.eqb_eq _ _) (pb4win_leib planb4_ab_Bcal_18).
+
+(* ================================================================== *)
+(* Section 2. Point anchors n = 13..18: the pin-6 lower bound on the  *)
+(*            B channel, each one rewrite with the specialized value  *)
+(*            equation followed by one machine reduction of plain Z   *)
+(*            (the Q assembly chains are never evaluated here).       *)
+(* ================================================================== *)
+
+(* n = 13: |B 13| >= 2^(6(13-1)). *)
 Example planb4_sl4_bgrow_13 :
-  (2 ^ Z.of_nat ((6 * (13 - 1))%nat)
-   <= Z.abs (planb4_g1_B 13))%Z.
+  Id (Z.leb (2 ^ Z.of_nat ((6 * (13 - 1))%nat))
+            (Z.abs (planb4_g1_B 13))) true.
 Proof.
-  unfold planb4_g1_B.
-  rewrite (proj1 (Z.eqb_eq _ _) planb4_ab_Bcal_13).
-  vm_compute. discriminate.
-Qed.
+  rewrite planb4_sl4_bgrow_val_13.
+  vm_compute.
+  exact id_refl.
+Defined.
 
-(* n = 14: |B 14| >= 2^(6(14-1)); bite planb4_ab_Bcal_14 (planb4_g1_calibwin_b2). *)
+(* n = 14: |B 14| >= 2^(6(14-1)). *)
 Example planb4_sl4_bgrow_14 :
-  (2 ^ Z.of_nat ((6 * (14 - 1))%nat)
-   <= Z.abs (planb4_g1_B 14))%Z.
+  Id (Z.leb (2 ^ Z.of_nat ((6 * (14 - 1))%nat))
+            (Z.abs (planb4_g1_B 14))) true.
 Proof.
-  unfold planb4_g1_B.
-  rewrite (proj1 (Z.eqb_eq _ _) planb4_ab_Bcal_14).
-  vm_compute. discriminate.
-Qed.
+  rewrite planb4_sl4_bgrow_val_14.
+  vm_compute.
+  exact id_refl.
+Defined.
 
-(* n = 15: |B 15| >= 2^(6(15-1)); bite planb4_ab_Bcal_15 (planb4_g1_calibwin_b2). *)
+(* n = 15: |B 15| >= 2^(6(15-1)). *)
 Example planb4_sl4_bgrow_15 :
-  (2 ^ Z.of_nat ((6 * (15 - 1))%nat)
-   <= Z.abs (planb4_g1_B 15))%Z.
+  Id (Z.leb (2 ^ Z.of_nat ((6 * (15 - 1))%nat))
+            (Z.abs (planb4_g1_B 15))) true.
 Proof.
-  unfold planb4_g1_B.
-  rewrite (proj1 (Z.eqb_eq _ _) planb4_ab_Bcal_15).
-  vm_compute. discriminate.
-Qed.
+  rewrite planb4_sl4_bgrow_val_15.
+  vm_compute.
+  exact id_refl.
+Defined.
 
-(* n = 16: |B 16| >= 2^(6(16-1)); bite planb4_ab_Bcal_16 (planb4_g1_calibwin_b2). *)
+(* n = 16: |B 16| >= 2^(6(16-1)). *)
 Example planb4_sl4_bgrow_16 :
-  (2 ^ Z.of_nat ((6 * (16 - 1))%nat)
-   <= Z.abs (planb4_g1_B 16))%Z.
+  Id (Z.leb (2 ^ Z.of_nat ((6 * (16 - 1))%nat))
+            (Z.abs (planb4_g1_B 16))) true.
 Proof.
-  unfold planb4_g1_B.
-  rewrite (proj1 (Z.eqb_eq _ _) planb4_ab_Bcal_16).
-  vm_compute. discriminate.
-Qed.
+  rewrite planb4_sl4_bgrow_val_16.
+  vm_compute.
+  exact id_refl.
+Defined.
 
-(* n = 17: |B 17| >= 2^(6(17-1)); bite planb4_ab_Bcal_17 (planb4_g1_calibwin_b2). *)
+(* n = 17: |B 17| >= 2^(6(17-1)). *)
 Example planb4_sl4_bgrow_17 :
-  (2 ^ Z.of_nat ((6 * (17 - 1))%nat)
-   <= Z.abs (planb4_g1_B 17))%Z.
+  Id (Z.leb (2 ^ Z.of_nat ((6 * (17 - 1))%nat))
+            (Z.abs (planb4_g1_B 17))) true.
 Proof.
-  unfold planb4_g1_B.
-  rewrite (proj1 (Z.eqb_eq _ _) planb4_ab_Bcal_17).
-  vm_compute. discriminate.
-Qed.
+  rewrite planb4_sl4_bgrow_val_17.
+  vm_compute.
+  exact id_refl.
+Defined.
 
-(* n = 18: |B 18| >= 2^(6(18-1)); bite planb4_ab_Bcal_18 (planb4_g1_calibwin_b2). *)
+(* n = 18: |B 18| >= 2^(6(18-1)). *)
 Example planb4_sl4_bgrow_18 :
-  (2 ^ Z.of_nat ((6 * (18 - 1))%nat)
-   <= Z.abs (planb4_g1_B 18))%Z.
+  Id (Z.leb (2 ^ Z.of_nat ((6 * (18 - 1))%nat))
+            (Z.abs (planb4_g1_B 18))) true.
 Proof.
-  unfold planb4_g1_B.
-  rewrite (proj1 (Z.eqb_eq _ _) planb4_ab_Bcal_18).
-  vm_compute. discriminate.
-Qed.
-
+  rewrite planb4_sl4_bgrow_val_18.
+  vm_compute.
+  exact id_refl.
+Defined.
 
 (* ================================================================== *)
-(* Section 2. The full window face: the pin-6 bound holds for every   *)
-(*            1 <= n <= 18.  Cases 1..12 consume the twelve anchors   *)
-(*            of sl4_d3_growth_anchor by name; cases 13..18 consume   *)
-(*            Section 1; the range guards are bookkeeping only.       *)
+(* Section 3. The certified window face: the pin-6 bound holds for    *)
+(*            every 1 <= n <= 18.  Levels 1..12 consume the twelve    *)
+(*            anchors of sl4_d3_growth_anchor by name; levels 13..18  *)
+(*            consume Section 2; the window bounds themselves sit on  *)
+(*            the Set carrier NatLe, and the two out-of-window cases  *)
+(*            are discharged as arithmetic contradictions.            *)
 (* ================================================================== *)
 
 Example planb4_sl4_bgrowth_table_18 :
-  forall n : nat, (1 <= n)%nat -> (n <= 18)%nat ->
-    (2 ^ Z.of_nat ((6 * (n - 1))%nat)
-     <= Z.abs (planb4_g1_B n))%Z.
+  forall n : nat, NatLe 1 n -> NatLe n 18 ->
+    Id (Z.leb (2 ^ Z.of_nat ((6 * (n - 1))%nat))
+              (Z.abs (planb4_g1_B n))) true.
 Proof.
   intros n H1 H2.
   destruct n as [|[|[|[|[|[|[|[|[|[|[|[|[|[|[|[|[|[|[|]]]]]]]]]]]]]]]]]]].
-  - lia. (* n = 0 contradicts H1 *)
+  - (* n = 0 contradicts NatLe 1 0 *)
+    exfalso. pose proof (NatLe_drop_le _ _ H1). lia.
   - apply planb4_sl4_bgrow_1.
   - apply planb4_sl4_bgrow_2.
   - apply planb4_sl4_bgrow_3.
@@ -137,28 +166,34 @@ Proof.
   - apply planb4_sl4_bgrow_16.
   - apply planb4_sl4_bgrow_17.
   - apply planb4_sl4_bgrow_18.
-  - lia. (* n >= 19 contradicts H2 *)
-Qed.
+  - (* n >= 19 contradicts NatLe n 18 *)
+    exfalso. pose proof (NatLe_drop_le _ _ H2). lia.
+Defined.
 
 (* ================================================================== *)
-(* Section 3. Born-face consumption and honest registration.          *)
-(*            The forall-n body is NOT claimed here.  The born face   *)
-(*            below is re-typechecked by name (skeleton section 3);   *)
-(*            the machine-certified domain is the frozen-table window *)
-(*            1..18.  Beyond n = 18 the total carrier still computes, *)
-(*            but neither machine anchors nor certificates exist      *)
-(*            there; the forall-n proof needs the general-n Laurent   *)
-(*            product structure (the P6 debt) or a decay-coupled      *)
-(*            route (survey section 2), both outside this file's      *)
-(*            reach.                                                  *)
+(* Section 4. Born-face consumption, honest scope.  The forall-n      *)
+(*            body is NOT claimed here: the born face below is        *)
+(*            re-typechecked by name, and the machine-certified       *)
+(*            window after this file is exactly 1..18.  Beyond n = 18 *)
+(*            the total carrier still computes, but neither machine   *)
+(*            anchors nor certificates exist there; the forall-n body *)
+(*            needs the general-n Laurent product structure or a      *)
+(*            decay-coupled route.                                    *)
 (* ================================================================== *)
 
 Check planb4_sl4_bgrowth.
 
 (* ================================================================== *)
-(* Section 4. Assumption audit.                                       *)
+(* Section 5. Assumption audit over the six bridge Definitions and    *)
+(*            the seven named statements.                             *)
 (* ================================================================== *)
 
+Print Assumptions planb4_sl4_bgrow_val_13.
+Print Assumptions planb4_sl4_bgrow_val_14.
+Print Assumptions planb4_sl4_bgrow_val_15.
+Print Assumptions planb4_sl4_bgrow_val_16.
+Print Assumptions planb4_sl4_bgrow_val_17.
+Print Assumptions planb4_sl4_bgrow_val_18.
 Print Assumptions planb4_sl4_bgrow_13.
 Print Assumptions planb4_sl4_bgrow_14.
 Print Assumptions planb4_sl4_bgrow_15.
@@ -167,25 +202,4 @@ Print Assumptions planb4_sl4_bgrow_17.
 Print Assumptions planb4_sl4_bgrow_18.
 Print Assumptions planb4_sl4_bgrowth_table_18.
 
-(* ==================== registration ledger (comments only) =============== *)
-(* Born-face registration: the forall-n face planb4_sl4_bgrowth stays       *)
-(* honestly unproven (skeleton section 3); the machine-certified window     *)
-(* after this file is exactly 1..18.                                        *)
-(* Window-completion debt (machine-time, not mathematical): the bite        *)
-(* segments planb4_g1_calibwin_b3..b6 carry the n = 19..40 machine facts    *)
-(* and none has ever completed a machine build on this host - aborted stub  *)
-(* products sit beside their sources in the main tree Live directory, the   *)
-(* predecessor collection note in sl4_d4_denom_anchors records the segments *)
-(* as still compiling at collection time, and the predecessor sandbox holds *)
-(* b1 and b2 only.  Segment cost is hours-to-days scale per segment (the    *)
-(* predecessor b2 vo landed about eight hours after its b1 vo); when an     *)
-(* idle machine window completes b3..b6, the same anchor generator re-emits *)
-(* the 19..40 block unchanged.                                              *)
-(* Forall-n route re-inventory against the current tree: the SL1 band       *)
-(* supplies remain open debts (sl1_head_anchors header); the SL3 universal  *)
-(* N2c sharp face is premise-carried (sl3_d4_chain header: the universal    *)
-(* pole domination stays open); the Laurent r/s general-n face is the P6    *)
-(* debt.  Registered review conditions for the forall-n body: T1 re-estimate *)
-(* of the pole structure; the ZZ2020 v2 forall-n structure; a Gantumur-type *)
-(* oracle analogue for the growth account.                                  *)
-(* = end of the D-SL4-3 window extension (13..18) and certified window face = *)
+(* = end of the pin-6 growth anchors (window extension 13..18 and certified window face 1..18) = *)

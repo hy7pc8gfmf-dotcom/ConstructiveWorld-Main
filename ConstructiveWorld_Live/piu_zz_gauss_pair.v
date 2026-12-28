@@ -1,31 +1,33 @@
-(* piu_zz_gauss_pair.v — Gauss rational pairs over Q.
-   使命: π 族 ZZ 离散核的高斯有理数对代数载体（逐条说明见下方英文注）。
-   依赖清单: 仅 stdlib——QArith, ZArith, Qring, Lia；零树内 Require。
-   构造性注记: 全有名语句 Set 承载；等词谓词 qeqT/gzeq 为 Set 值归纳类型。
-   编译配方: rocq c -native-compiler no -q -Q . "" piu_zz_gauss_pair.v
-
-   Math mission: the algebraic carrier a + b*i (a b : Q) for the Gauss-number
-   bookkeeping in the discrete kernel of the piu ZZ integral family, where the
-   partial-fraction coefficients of
-     R(x) = 5 x^{2n} (x^4 + 6 x^2 + 25)^{2n} / ((5+x)^{3n+1} (5-x)^{3n+1})
-   arise from products of (2±i) powers and from the reductions
-     (1+i)^2 = 2i,  (1-i)^2 = -2i,  |1±i|^2 = 2,  |2±i|^2 = 5.
-   Key statement: |(2+i)^m|^2 = 5^m (mirrored form for (2-i)^m), the atomic
-   growth fact behind the coefficient bounds.
-
-   Dependencies: stdlib only — QArith, ZArith, Qring (ring tactic over Q), Lia.
-   No in-tree requires.
-
-   Anchor: complex multiplication on Q^2; norm (a,b) = a^2 + b^2.
-
-   Constructive note: every named statement is carried in Set.  The equality
-   predicates qeqT/gzeq are Set-valued inductives; propositional Q-equalities
-   occur only as constructor arguments and inside proof terms, so the data
-   layer (all eight operations, transparent by default) extracts to computable
-   OCaml.  gz_inv is total; on the zero pair (a^2 + b^2 = 0) it returns zero
-   rather than a genuine inverse.
-
-   Compile: rocq c -native-compiler no -q -Q . "" piu_zz_gauss_pair.v *)
+(* ============================================================
+   piu_zz_gauss_pair
+   Mission.
+     Algebraic carrier a + b*i (a b : Q) for the Gauss-number
+     bookkeeping in the discrete kernel of the piu ZZ integral
+     family, where the partial-fraction coefficients of
+     R(x) = 5 x^{2n} (x^4 + 6 x^2 + 25)^{2n} /
+     ((5+x)^{3n+1} (5-x)^{3n+1}) arise from products of (2+/-i)
+     powers and from (1+i)^2 = 2i, (1-i)^2 = -2i, |1+/-i|^2 = 2,
+     |2+/-i|^2 = 5.  Key statement: |(2+i)^m|^2 = 5^m, mirrored
+     for (2-i)^m: the atomic growth fact behind the bounds.
+   Dependencies.
+     Stdlib only: QArith, ZArith, Qring (ring tactic over Q), Lia.
+     No in-tree requires; the tree canonical faces (QltT, QleT',
+     QeqT, NatLe, Id) are not consumed by this file.
+   References.
+     Anchor: complex multiplication on Q^2; norm (a,b) = a^2+b^2;
+     the (1+/-i) chain and the (2+/-i)^m power facts of the piu ZZ family.
+   Constructivity.
+     Every named statement is carried in Set.  The equality
+     predicates qeqT/gzeq are Set-valued inductives; propositional
+     Q-equalities occur only as constructor arguments and inside
+     proof terms, so the data layer (all eight operations,
+     transparent) extracts to computable OCaml.  gz_inv is total;
+     on the zero pair it returns zero rather than a true inverse.
+   Build.
+     rocq c -native-compiler no -q -Q . "" piu_zz_gauss_pair.v
+     (Rocq 9.1 toolchain, thermal-guard wrapped; world dependency
+     closure is empty for this Stdlib-only file).
+   ============================================================ *)
 
 From Stdlib Require Import QArith.
 From Stdlib Require Import ZArith.
@@ -119,7 +121,7 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* The (1±i) chain: (1+i)^2 = 2i, (1-i)^2 = -2i, |1±i|^2 = 2           *)
+(* The (1+/-i) chain: (1+i)^2 = 2i, (1-i)^2 = -2i, |1+/-i|^2 = 2           *)
 (* ------------------------------------------------------------------ *)
 
 Lemma gz_i_sq : gzeq (gz_mul (1, 1) (1, 1)) (0, 2).
@@ -135,7 +137,7 @@ Lemma gz_norm_ij : qeqT (gz_norm (1, -1)) (2 # 1)%Q.
 Proof. vm_compute. apply qeqT_refl. Qed.
 
 (* ------------------------------------------------------------------ *)
-(* Multiplicativity of the norm and the (2±i)^m power facts            *)
+(* Multiplicativity of the norm and the (2+/-i)^m power facts            *)
 (* ------------------------------------------------------------------ *)
 
 Lemma gz_norm_mul : forall z w : gz,
@@ -148,7 +150,7 @@ Lemma gz_norm_pow_step : forall (z : gz) (m : nat),
   qeqT (gz_norm (gz_pow z (S m))) ((gz_norm z) * gz_norm (gz_pow z m))%Q.
 Proof. intros z m. cbn [gz_pow]. apply gz_norm_mul. Qed.
 
-(* Growth constants: |2±i|^2 = 5. *)
+(* Growth constants: |2+/-i|^2 = 5. *)
 Lemma gz_norm_2i : qeqT (gz_norm (2, 1)) (5 # 1)%Q.
 Proof. vm_compute. apply qeqT_refl. Qed.
 

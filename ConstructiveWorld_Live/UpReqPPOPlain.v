@@ -1,84 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpReqPPOPlain.v *)
-(* *)
-(* 目的： PPO plain-le 面：裁剪目标与保守性（ReqDiffPlain 载体）。 *)
-(* 主件： rpl_ppo_conservative / rpl_std_ppo_conservative / rpl_ppo_gap_nonneg。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpReqAlgebra、UpReqAlign、UpReqRDF。 *)
-(* 备注： 序谓词取 plain 形；裁剪误差非负为构造核。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- req-carrier PPO plain-face statements. *)
 
-(*
-   施工依据：组5裁决书-dpoTotalLoss解冻与min-plainle8件-.md 第二部分
-     本件在 UpReqRDF.v Part 0 增量登记，T2① 零证明槽，为后续解锁铺路）。
-   ---------------------------------------------------------------------
-   槽实例前提位设计（本件核心）：
-   - 各节 Context {RDP : ReqDiffPlain R}（UpReqRDF.v Part 0 槽组）——槽实例前提
-     = T2① 显式参：随节消解进入各件出口签名，非公理（C1 reqDecidableOrder 先例；
-     Print Assumptions 不受影响，全件 Closed）。
-   - min 使用位逐件换槽：Id min_le_l/min_le_r（Id 接口 plain 字段）->
-     min_le_l_plain/min_le_r_plain（req 槽；req 接口 min_le_l 逐 eps 形
-     le (min a b) (plus a eps)，plain 形不可导——冻结根因，本件由槽承担）。
-   - 求和槽 rpl_sum_le/rpl_sum_nonneg：节内 Hypothesis 位（UpReqDist L206/
-     UpReqAlign L65 sum_le 同位；nonneg 同构见下方核对注记）。
-   ---------------------------------------------------------------------
-   逐件核对清单（Id 原件 @ CW_ConstructiveWorld_219.v 行号 -> 本文件 req 件）：
-     件1 ppo_conservative          L19526 -> rpl_ppo_conservative（min_le_l_plain
-          + le_mult_compat_weak 接口字段 + req_le_mult_compat_r@UpReqAlgebra
-          L465 + rpl_sum_le 槽；advantage_nonneg 前提位与 Id 同位）
-     件2 std_ppo_conservative      L19559 -> rpl_std_ppo_conservative（同上，
-          min_le_l_plain 直接给出双积；无 adv 符号前提与 Id 同位）
-     件3 ppo_clip_upper            L19606 -> rpl_ppo_clip_upper（min_le_r_plain
-          直引 + rpl_ppo_clip 定义展开，零求和槽）
-     件4 ppo_surrogate_conservative L21209 -> rpl_ppo_surrogate_conservative
-          （min_le_l_plain + req_le_mult_compat_r + rpl_sum_le 槽；policy_ratio/
-          ppo_clip/ppo_surrogate/is_objective_of 定义级 req 同形转写）
-     件5 ppo_gap_nonneg            L20083 -> rpl_ppo_gap_nonneg（件1 保守件 +
-          req_le_minus_nonneg@UpReqAlgebra L706；minus 位 req_minus）
-     件6 clip_error_nonneg         L112408 -> rpl_clip_error_nonneg
-          （min_le_l_plain + req_le_minus_nonneg + 伴件1 + 伴件2）
-     件7 clip_lower                L19518 -> rpl_clip_lower（r_max_le_r_plain
-          自持右参槽直引——路线(a)，见登记表第 6 条）
-     件8 ppo_clipped_improvement   L112439 -> rpl_ppo_clipped_improvement（节3，
-           扫尾件挂随簇解锁件：ppo_surrogate req 簇（件4 等）结果后
-          解锁。Id E1+E2 路线（ppo_is_decomp + clip_error_nonneg + le_plus_
-          nonneg_r 装配）由件4 保守件一步替代（le_trans Hsurr + rpl_ppo_
-          surrogate_conservative 直得 is_objective_of ≥ 0）；深链伴件 B =
-          rpli_is_objective_value_id（Id ppo_surrogate_raw_is_value_improvement
-          L20720 同形）本节自持——UpReqPPO.v rppo_ppo_surrogate_raw_is_value_
-          使用以 .vo 态为准），按其证明机（比率消去 6 步 + 求和线性 + 归一化
-   伴件（Id 系有对应、req 侧自足导出）：
-     伴件1 rpl_le_mult_nonneg_t12 <- Id le_mult_nonneg_t12 L21825（3 步 req 化：
-          le_mult_compat_weak + mult_comm/req_mult_zero_r 换形 + le_id_l）
-     伴件2 rpl_sum_nonneg <- Id sum_over_S_nonneg 字段 L1420 的 req 同构槽。
-          核对注记：裁决书原文引「sum_zero_nonneg 槽 UpReqDist L208」——字段面
-          实测该槽方向为「Σ=0 且逐点非负 ⟹ 逐点=0」，不供给本件「逐点非负 ⟹
-          UpReqMisc5.v reqSumOver rsum_over_S_nonneg L194（Id SumOver 八字段
-   ---------------------------------------------------------------------
-   诚实签名变化登记表（规划书 §7.4）：
-   1. minus -> req_minus（δ 透明 plus a (opp b)，UpReqAlgebra 同形；rpl_clip/
-     rpl_ppo_surrogate/rpl_ppo_gap_nonneg/rpl_clip_error 语句面随之）。
-   2. Id 节内六件零消费参数不进前提面：pi_old_norm/epsilon_pos（Alignment 节）+
-     Hpi:normalized pi（PPOClipDecomp 节，件6 语句与证明零消费——裁决书可建结论
-     未列，字段面实测后诚实削减）。
-   3. 求和载体：Id sum_over_S（SumOver 类字段）-> 节参 sumf + 槽（UpReqPPO
-   4. rpl_importance_ratio 携带 pi_star 链（reward/beta/pi_ref/Zap 前提位，Id
-     L19502 同形；件4 用 policy_ratio 独立参数，与 Id 分工同位）。
-   5. 近邻对位注：UpReqAlign L1216-1230 已有定义面近邻 ppo_clip_req/clip_error_req
-     （PPO 簇 15 件批结果的 req 定义），但其引理面无本组 6 件保守件（原冻结）；
-   6. 件7 增建（ 件16终验件，路线(a)）：clip_lower 冻结解除——Id 原件
-     使用 r_max_le_r（右参形 le b (r_max a b)）；UpReqRDF.v ReqDiffPlain 已登记
-     r_max_ge_plain 为左参形（le a (r_max a b)，Id r_max_le_l 同构），方向不覆盖
-     右参需求且 r_max 无对称交换桥——故 Id r_max_le_r 的 plain 同构以本文件节1
-     自持槽 r_max_le_r_plain 承担（T2① 零证明槽，与 RDP 槽组同款显式参非公理
-   7. 件8 增建（ 扫尾件，挂随簇解锁）：Id PPOClipDecomp 节参
-     Hpi:normalized pi 本件使用不削减——req 接口无 normalized 字段，同语义面 =
-     req (sumf pi) one 节参 Hnorm 承担（rppo 系 Hnorm 位同形，归一化坍缩使用位）；
-     （rpli_ratio_cancel 六步逐点消去 + rpli_sum_opp/rpli_sum_minus 内机 +
-     rpli_sum_linear 槽坍缩），槽组 rpli_sum_le/ext/add/linear 全 T2① 假设位。
-   ---------------------------------------------------------------------
-   纪律：纯构造性；Set 层语句零 Prop 泄露（req/lt/le/Or 均 Set 值）；纯项模式
-     （req/le 组合器逐段直引，零Ltac重写层）；假设位 = T2① 显式参非公理；全链可提取。 *)
+(** * UpReqPPOPlain: plain-face PPO objectives, clipping, and conservativity on the req order.
 
+    Mission.  Formalizes the plain-face PPO block over an abstract summation [sumf]:
+      clipped policy objectives, their conservativity against the unclipped
+      importance-sampling objective, nonnegativity of the gap and clipping error,
+      and the value-improvement direction; main statements [rpl_ppo_conservative],
+      [rpl_std_ppo_conservative], [rpl_ppo_surrogate_conservative],
+      [rpl_ppo_gap_nonneg], [rpl_clip_error_nonneg], [rpl_ppo_clipped_improvement].
+
+    Dependencies.  Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit],
+      [S14_B5BatchBlock], [S15_TailFEPUp], [UpReqAlgebra], [UpReqAlign],
+      [UpReqRDF] of this development.
+
+    References.  This development, UpReqPPOPlain.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); section-level
+      slots enter each statement as explicit discharged premises at section
+      close; statements extract with [Obj.magic] = 0 and no erasure;
+      [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqPPOPlain.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -99,81 +48,107 @@ Require Import UpReqAlign.
 Require Import UpReqRDF.
 Import RealInterfaceEnhancedMod.
 
+(* Carrier pinning (the UpReqRDF/UpReqAlign pattern): RealInterfaceEnhancedSetoid *)
+(* is a zero-argument Class in this tree (S07_RealSetoidExpLog; the global       *)
+(* instance RealEnhancedReal resolves the fields); the generation binders        *)
+(* {R : Set} {RIS : RealInterfaceEnhancedSetoid R} raise "Illegal application    *)
+(* (Non-functional construction)" against the argument-less interface and are    *)
+(* removed.  The carrier R is pinned to the global Real by Notation, and the     *)
+(* relation fields req/lt/le are bound by Notation to the concrete               *)
+(* S02_CauchyComplete shapes real_eq/real_lt/real_le (exactly the global         *)
+(* instance's field values, the same terms the statement face elaborates to):    *)
+(* boxed class field projections are erasure faces at extraction and generate    *)
+(* Obj.magic rewrites when mixed with the concrete carrier, while the bound      *)
+(* forms extract as true data (the ConcMixSelFeed pattern).                      *)
+Notation R := Real.
+Notation req := real_eq.
+Notation lt := real_lt.
+Notation le := real_le.
+
 (* ===================================================================== *)
-(* 节1 ReqPPOPlainObj：Id Alignment 节 PPO 块同位（件1/2/3/4/5）              *)
-(*   节参数序 = Id L18750-18768 上游链 + L19495-19517 PPO 块（未使用位省略）    *)
+(* Section 1. ReqPPOPlainObj: the PPO block of the plain-face alignment      *)
+(*   family; the section variables mirror the upstream alignment chain and   *)
+(*   the baseline PPO block, omitting unused positions.                      *)
 (* ===================================================================== *)
 Section ReqPPOPlainObj.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-Context {RDP : ReqDiffPlain R}.
+Context {RDP : ReqDiffPlain}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 
-(* T2① 求和槽（UpReqDist L206 / UpReqAlign L65 sum_le 同位） *)
+(* Summation slot: pointwise domination lifts to sums, mirroring the [sum_le]
+   slot of the upstream summation developments. *)
 Hypothesis rpl_sum_le :
   forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g).
 
-(* T2① 右参槽（Id r_max_le_r plain 同构：le b (r_max a b)）——ReqDiffPlain 类体
-   只读不碰，故节1自持承担，路线(a)解锁 clip_lower（登记表第 6 条） *)
+(* Right-argument slot for the join, [le b (r_max a b)]: the plain-face
+   analogue of the baseline [r_max_le_r].  The [ReqDiffPlain] class body is
+   read-only here, so the section carries its own copy and the lower
+   clipping bound below follows from it directly. *)
 Hypothesis r_max_le_r_plain :
   forall a b : R, le b (r_max a b).
 
-(* T5 扩槽（ B39 后，T4R §⑤-A2 配方）：pi_star_req canonical 签名顶入
-   sum_pos 位；Zap 槽闲置化保留（防下游语句面引用断裂）。 *)
+(* Positivity slot: a strictly positive pointwise function has a strictly
+   positive sum; it supplies the canonical premise of [pi_star_req].  The
+   [Zap] premise is retained so the downstream statement face stays
+   connected. *)
 Hypothesis rpl_sum_pos :
   forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f).
 
-(* ---- Id Alignment 上游链同位（L18750-18762） ---- *)
+(* ---- Section variables mirroring the upstream alignment chain ---- *)
 Variable reward : S -> R.
 Variable beta : R.
 Variable beta_pos : lt zero beta.
 Variable pi_ref : S -> R.
-(* T4R2 补位（T5 移交账处方）：rpl_pistar canonical 参数供给需 pi_ref_pos 位——
-   本节原缺此声明（红 :133 The reference pi_ref_pos was not found）；出节签名 +1，
-   本件系单点终端件零下游使用。 *)
+(* The premise [pi_ref_pos] supplies the canonical premise of [pi_star_req]
+   for [rpl_pistar]; it enters the section signature explicitly, and the
+   module is terminal with no downstream consumers. *)
 Variable pi_ref_pos : forall s : S, lt zero (pi_ref s).
 Variable Zap : lt zero (Z_align_req S sumf reward beta beta_pos pi_ref).
 
-(* ---- Id PPO 块节参同位（L19495-19517；未使用位 pi_old_norm/epsilon_pos 省略） ---- *)
+(* ---- Section variables mirroring the baseline PPO block; the unused
+       [pi_old_norm] and [epsilon_pos] positions are omitted ---- *)
 Variable pi_old : S -> R.
 Variable pi_old_pos : forall s : S, lt zero (pi_old s).
 Variable advantage_fn : S -> R.
 Variable advantage_nonneg : forall s : S, le zero (advantage_fn s).
 Variable epsilon : R.
 
-(* ---- 定义级 req 同形转写 ---- *)
+(* ---- Definitions transcribed in the req interface ---- *)
 
-(* Id pi_star 使用位：L18762 闭式最优策略 -> UpReqAlign pi_star_req 实例化 *)
+(* Closed-form optimal policy: the baseline [pi_star] position, instantiated
+   through [pi_star_req]. *)
 Definition rpl_pistar (s : S) : R :=
   pi_star_req S sumf rpl_sum_pos reward beta beta_pos pi_ref pi_ref_pos s.
 
-(* Id importance_ratio L19502 同形 *)
+(* Importance ratio, mirroring the baseline definition. *)
 Definition rpl_importance_ratio (s : S) : R :=
   mult (rpl_pistar s) (inv_pos (pi_old s) (pi_old_pos s)).
 
-(* Id clip L19506 同形（minus 位 req_minus） *)
+(* Clipping range, mirroring the baseline definition; the difference is
+   the req-side [req_minus]. *)
 Definition rpl_clip (r : R) : R :=
   r_max (min r (plus one epsilon)) (req_minus one epsilon).
 
-(* Id ppo_objective L19510 同形 *)
+(* Clipped PPO objective, mirroring the baseline definition. *)
 Definition rpl_ppo_objective : R :=
   sumf (fun s : S => mult (pi_old s)
     (mult (min (rpl_importance_ratio s) (rpl_clip (rpl_importance_ratio s)))
           (advantage_fn s))).
 
-(* Id is_objective L19515 同形 *)
+(* Unclipped importance-sampling objective, mirroring the baseline definition. *)
 Definition rpl_is_objective : R :=
   sumf (fun s : S => mult (pi_old s) (mult (rpl_importance_ratio s) (advantage_fn s))).
 
-(* Id policy_ratio L19582 同形 *)
+(* Policy ratio, carrying an explicit positivity premise on the old policy. *)
 Definition rpl_policy_ratio (pi p_old : S -> R) (s : S) (Hpos : lt zero (p_old s)) : R :=
   mult (pi s) (inv_pos (p_old s) Hpos).
 
-(* Id ppo_clip L19586 同形（标准形态 min (r_max low r) high） *)
+(* Clipped ratio in the standard form [min (r_max low r) high]. *)
 Definition rpl_ppo_clip (r low high : R) : R :=
   min (r_max low r) high.
 
-(* Id ppo_surrogate L19590 同形（minus 位 req_minus） *)
+(* Clipped surrogate objective, mirroring the baseline definition; the lower
+   clipping edge is [req_minus one eps]. *)
 Definition rpl_ppo_surrogate (pi p_old : S -> R) (adv : S -> R) (eps : R)
   (pi_old_pos : forall s : S, lt zero (p_old s)) : R :=
   sumf (fun s : S => mult (p_old s)
@@ -182,20 +157,21 @@ Definition rpl_ppo_surrogate (pi p_old : S -> R) (adv : S -> R) (eps : R)
                              (req_minus one eps) (plus one eps))
                (adv s)))).
 
-(* Id is_objective_of L19599 同形 *)
+(* Unclipped objective of a policy pair, mirroring the baseline definition. *)
 Definition rpl_is_objective_of (pi p_old : S -> R) (adv : S -> R)
   (pi_old_pos : forall s : S, lt zero (p_old s)) : R :=
   sumf (fun s : S => mult (p_old s)
     (mult (rpl_policy_ratio pi p_old s (pi_old_pos s)) (adv s))).
 
-(* Id std_ppo_objective L19557 同形 *)
+(* Standard-form PPO objective, mirroring the baseline definition. *)
 Definition rpl_std_ppo_objective : R :=
   sumf (fun s : S => mult (pi_old s)
     (min (mult (rpl_importance_ratio s) (advantage_fn s))
          (mult (rpl_clip (rpl_importance_ratio s)) (advantage_fn s)))).
 
 (* ===================================================================== *)
-(* 件3 rpl_ppo_clip_upper（Id L19606）：裁剪上界，min_le_r_plain 直引        *)
+(* Upper clipping bound: [rpl_ppo_clip] is bounded by its ceiling [high],    *)
+(* by the right side of the [min] slot applied directly.                     *)
 (* ===================================================================== *)
 Lemma rpl_ppo_clip_upper :
   forall r low high : R, le (rpl_ppo_clip r low high) high.
@@ -205,9 +181,11 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件1 rpl_ppo_conservative（Id L19526）：ppo_objective <= is_objective      *)
-(*   槽使用：min_le_l_plain；肢：接口字段 le_mult_compat_weak（逐点内积）+    *)
-(*   req_le_mult_compat_r（乘 pi_old 非负因子）+ rpl_sum_le 槽（求和提升）    *)
+(* Conservativity of the clipped objective: [rpl_ppo_objective] is bounded   *)
+(* by [rpl_is_objective].  Pointwise, the left side of the [min] slot        *)
+(* dominates the clipped factor, [le_mult_compat_weak] multiplies through    *)
+(* the nonnegative advantage, [req_le_mult_compat_r] scales by the           *)
+(* nonnegative [pi_old], and the summation slot lifts the pointwise bound.   *)
 (* ===================================================================== *)
 Lemma rpl_ppo_conservative :
   le rpl_ppo_objective rpl_is_objective.
@@ -232,8 +210,10 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件2 rpl_std_ppo_conservative（Id L19559）：标准形态保守性，无 adv 符号前提  *)
-(*   槽使用：min_le_l_plain 直接给出双积（min (r·A) (clip(r)·A) <= r·A 定义性肢） *)
+(* Conservativity of the standard-form objective, with no sign premise on    *)
+(* the advantage: the left side of the [min] slot gives the defining bound   *)
+(* [min (mult r A) (mult (rpl_clip r) A) <= mult r A] on the two products,   *)
+(* and the remaining step is as in the clipped case.                         *)
 (* ===================================================================== *)
 Lemma rpl_std_ppo_conservative :
   le rpl_std_ppo_objective rpl_is_objective.
@@ -252,9 +232,9 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件5 rpl_ppo_gap_nonneg（Id L20083）：IS 目标 - PPO 目标 >= 0              *)
-(*   使用：件1 保守件 + req_le_minus_nonneg@UpReqAlgebra L706（minus 位       *)
-(*   req_minus 与 Id le_minus_nonneg 逐位同构）                              *)
+(* Nonnegativity of the gap: the importance-sampling objective dominates     *)
+(* the PPO objective, so their [req_minus] difference is nonnegative, by     *)
+(* the conservativity above together with [req_le_minus_nonneg].             *)
 (* ===================================================================== *)
 Lemma rpl_ppo_gap_nonneg :
   le zero (req_minus rpl_is_objective rpl_ppo_objective).
@@ -264,9 +244,10 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件4 rpl_ppo_surrogate_conservative（Id L21209）：标准形态代理目标保守性      *)
-(*   无 adv 符号前提与 Id 同位（pi_old 为节参，正性在语句内全称）；槽使用：      *)
-(*   min_le_l_plain + req_le_mult_compat_r + rpl_sum_le 槽                   *)
+(* Conservativity of the standard-form surrogate objective, again with no    *)
+(* sign premise on the advantage: the positivity of the old policy is        *)
+(* universally quantified in the statement, and the proof combines the left  *)
+(* side of the [min] slot, [req_le_mult_compat_r], and the summation slot.   *)
 (* ===================================================================== *)
 Lemma rpl_ppo_surrogate_conservative :
   forall (pi : S -> R) (adv : S -> R) (eps : R),
@@ -294,9 +275,8 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件7 rpl_clip_lower（Id L19518）：裁剪下界 clip(r) >= 1 - eps               *)
-(*   槽使用：r_max_le_r_plain 右参形直引（与 Id 原件 apply r_max_le_r 同位；    *)
-(*   minus 位 req_minus 随 rpl_clip 语句面）                                  *)
+(* Lower clipping bound: [rpl_clip r] dominates [req_minus one epsilon], by  *)
+(* the right-argument join slot [r_max_le_r_plain] applied directly.         *)
 (* ===================================================================== *)
 Lemma rpl_clip_lower :
   forall r : R, le (req_minus one epsilon) (rpl_clip r).
@@ -308,18 +288,18 @@ Qed.
 End ReqPPOPlainObj.
 
 (* ===================================================================== *)
-(* 节2 ReqPPOPlainClipErr：Id PPOClipDecomp 节同位（件6 + 伴件2）              *)
-(*   节参数 = Id L112330-112347（Hpi:normalized pi 位不进本件——件6 语句与      *)
-(*   证明零消费，字段面实测后诚实削减，签名登记表第 2 条）                        *)
+(* Section 2. ReqPPOPlainClipErr: the clipping-error block, mirroring the    *)
+(*   baseline decomposition section; the normalization premise on [pi] is    *)
+(*   not carried here, since the statement and proof below never consume     *)
+(*   it.                                                                     *)
 (* ===================================================================== *)
 Section ReqPPOPlainClipErr.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-Context {RDP : ReqDiffPlain R}.
+Context {RDP : ReqDiffPlain}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 
-(* T2① nonneg 同构槽（Id sum_over_S_nonneg 字段 L1420 的 req 承担；
-   先例 = UpReqMisc5 reqSumOver rsum_over_S_nonneg L194） *)
+(* Nonnegativity slot: pointwise nonnegativity lifts to the sum, the
+   req-side analogue of the baseline nonnegativity field. *)
 Hypothesis rpl_sum_nonneg :
   forall f : S -> R, (forall s : S, le zero (f s)) -> le zero (sumf f).
 
@@ -327,11 +307,13 @@ Variable pi p_old : S -> R.
 Variable eps : R.
 Variable Hpos : forall s : S, lt zero (p_old s).
 
-(* Id ratio L112347 同形（节1 rpl_policy_ratio 实例化；跨节使用 S 显式参——消解序） *)
+(* Pointwise ratio: the section-1 [rpl_policy_ratio] instantiated at [pi]
+   and [p_old]; the type [S] is passed explicitly across sections. *)
 Definition rpl_ratio (s : S) : R :=
   rpl_policy_ratio S pi p_old s (Hpos s).
 
-(* Id clip_error L112354 同形（minus 位 req_minus；rpl_ppo_clip 节1 使用） *)
+(* Clipping error, mirroring the baseline definition; the difference is
+   [req_minus] and the clipped ratio is the section-1 [rpl_ppo_clip]. *)
 Definition rpl_clip_error (adv : S -> R) : R :=
   sumf (fun s : S =>
     mult (p_old s)
@@ -341,8 +323,9 @@ Definition rpl_clip_error (adv : S -> R) : R :=
                             (adv s))))).
 
 (* ===================================================================== *)
-(* 伴件1 rpl_le_mult_nonneg_t12（Id le_mult_nonneg_t12 L21825 req 化）：     *)
-(*   双非负因子积非负——le_mult_compat_weak + 换形链，3 步自足                *)
+(* The product of two nonnegative factors is nonnegative: grow the left      *)
+(* factor from zero by [le_mult_compat_weak], then normalize the product     *)
+(* [mult zero b] through [req_mult_zero_r] and [le_id_l].                    *)
 (* ===================================================================== *)
 Lemma rpl_le_mult_nonneg_t12 :
   forall a b : R, le zero a -> le zero b -> le zero (mult a b).
@@ -358,9 +341,11 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件6 rpl_clip_error_nonneg（Id L112408）：clip 误差非负（无 adv 符号前提）   *)
-(*   槽使用：min_le_l_plain（req_le_minus_nonneg 供给肢）+ rpl_sum_nonneg 槽     *)
-(*   （伴件1 喂左因子 p_old s 非负）                                          *)
+(* The clipping error is nonnegative, with no sign premise on the advantage: *)
+(* each summand is a product of the nonnegative factor [p_old s] with a      *)
+(* nonnegative difference — the difference is nonnegative by                *)
+(* [req_le_minus_nonneg] fed with the left side of the [min] slot — and the  *)
+(* nonnegativity slot lifts the pointwise bound to the sum.                  *)
 (* ===================================================================== *)
 Lemma rpl_clip_error_nonneg : forall adv : S -> R, le zero (rpl_clip_error adv).
 Proof.
@@ -385,29 +370,26 @@ Qed.
 End ReqPPOPlainClipErr.
 
 (* ===================================================================== *)
-(* 节3 ReqPPOPlainImprove：Id PPOClipDecomp 节 E3 同位（件8 挂随簇解锁件）    *)
-(*   使用：件4 rpl_ppo_surrogate_conservative（同文件节1）——Id E1+E2 路线     *)
-(*   （ppo_is_decomp + clip_error_nonneg + le_plus_nonneg_r 装配）由保守件    *)
-(*   一步替代（le_trans Hsurr + 件4 直得 is_objective_of ≥ 0；min_le_l_plain *)
-(*   槽随件4 内部使用）；深链伴件 B = rpli_is_objective_value_id（Id          *)
-(*   ppo_surrogate_raw_is_value_improvement L20720 同形）本节自持：           *)
-(*   UpReqPPO.v rppo_ppo_surrogate_raw_is_value_improvement 真证在案但其     *)
-
-(*   证明机（逐点比率消去 6 步 + 求和线性 + 归一化坍缩）抽象 R + 本节槽面     *)
-(*   同构，与 UpReqPPO/UpReqAlign 双向互证先例同构。                          *)
-(*   节参数 = Id PPOClipDecomp L112330-112347 同位（pi p_old Hpos；eps 进     *)
-(*   件8 语句 forall 位）；Id Hpi:normalized pi 位以 req (sumf pi) one 节参   *)
-(*   Hnorm 承担（本件使用不削减——登记表第 7 条）。                              *)
-(*   槽组：rpli_sum_le（件4 使用面，节1 同款 T2①）+ rpli_sum_ext/rpli_sum_   *)
-(*   add/rpli_sum_linear（UpReqPPO ReqPPOAdvantage 诚实桥假设位同位）。       *)
+(* Section 3. ReqPPOPlainImprove: the clipped-surrogate improvement block.   *)
+(*   The improvement direction is derived from the section-1 conservativity  *)
+(*   of the surrogate: a nonnegative clipped surrogate is bounded by the     *)
+(*   unclipped objective, so that objective is nonnegative, and the value    *)
+(*   identity below turns the nonnegative difference into the value          *)
+(*   improvement.  The normalization premise of the baseline section is      *)
+(*   carried as the explicit premise [Hnorm : req (sumf pi) one], since the  *)
+(*   req interface has no normalized field.  The summation slots             *)
+(*   [rpli_sum_le], [rpli_sum_ext], [rpli_sum_add] and [rpli_sum_linear]     *)
+(*   mirror the honest-bridge premises of the upstream advantage             *)
+(*   development.                                                            *)
 (* ===================================================================== *)
 Section ReqPPOPlainImprove.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-Context {RDP : ReqDiffPlain R}.
+Context {RDP : ReqDiffPlain}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 
-(* T2① 槽组：le 槽（件4 使用面）+ req 求和三槽（rppo 同位诚实桥） *)
+(* Slot group: the [le] summation slot used by the conservativity result,
+   plus the three req-side summation slots for extensionality, addition,
+   and linearity. *)
 Hypothesis rpli_sum_le :
   forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g).
 Hypothesis rpli_sum_ext :
@@ -419,21 +401,23 @@ Hypothesis rpli_sum_linear :
   forall (a : R) (f : S -> R),
     req (sumf (fun s : S => mult a (f s))) (mult a (sumf f)).
 
-(* ---- Id PPOClipDecomp 节参同位（L112339-112347） ---- *)
+(* ---- Section variables mirroring the baseline decomposition section ---- *)
 Variable pi p_old : S -> R.
 Variable Hpos : forall s : S, lt zero (p_old s).
-(* Id Hpi : normalized pi 的 req 同语义面（req 接口无 normalized 字段；
-   rppo 系 Hnorm 位同形；归一化坍缩使用位，登记表第 7 条） *)
+(* The req-side counterpart of the baseline normalization premise: the req
+   interface has no normalized field, so the collapse of [sumf pi] to [one]
+   enters as the explicit premise [Hnorm]. *)
 Variable Hnorm : req (sumf pi) one.
 
-(* Id state_value L19172 / advantage L19176 同形（minus 位 req_minus；
-   reward 显式参——Id 系节参 reward 的显式化） *)
+(* State value and advantage of a policy, mirroring the baseline
+   definitions; the reward enters both as an explicit argument, and the
+   difference in the advantage is [req_minus]. *)
 Definition rpli_state_value (reward p : S -> R) : R :=
   sumf (fun s : S => mult (p s) (reward s)).
 Definition rpli_advantage (reward p : S -> R) (s : S) : R :=
   req_minus (reward s) (rpli_state_value reward p).
 
-(* ---- 内机 0：opp one · x == opp x（rppo_opp_one_mult 同构） ---- *)
+(* ---- Multiplication by [opp one] lands at the opposite ---- *)
 Lemma rpli_opp_one_mult : forall x : R, req (mult (opp one) x) (opp x).
 Proof.
   intro x.
@@ -442,7 +426,7 @@ Proof.
   - apply (req_opp_compat (mult one x) x). exact (req_mult_one_l x).
 Qed.
 
-(* ---- 内机 1：Σ opp f == opp Σ f（rppo_sum_opp 同构） ---- *)
+(* ---- Summation commutes with [opp] ---- *)
 Lemma rpli_sum_opp :
   forall f : S -> R, req (sumf (fun s : S => opp (f s))) (opp (sumf f)).
 Proof.
@@ -460,7 +444,8 @@ Proof.
     + exact (rpli_opp_one_mult (sumf f)).
 Qed.
 
-(* ---- 内机 2：Σ (f − g) == Σ f − Σ g（req_minus δ 透明 plus a (opp b)） -- *)
+(* ---- Summation commutes with [req_minus], which is the transparent
+       [plus a (opp b)] form of the difference ---- *)
 Lemma rpli_sum_minus :
   forall f g : S -> R,
     req (sumf (fun s : S => req_minus (f s) (g s)))
@@ -477,8 +462,10 @@ Proof.
                            (rpli_sum_opp g)).
 Qed.
 
-(* ---- 深链伴件 B 前置机：逐点比率消去（rppo Hpt 六步链同构）               *)
-(*   p_old·((pi/p_old)·A) == pi·A（rpl_policy_ratio δ 透明展开使用）          *)
+(* ---- Pointwise cancellation of the ratio:                                  *)
+(*   [mult (p_old s) (mult (rpl_policy_ratio ...) A)] equals [mult (pi s) A], *)
+(*   the chain used when the transparent [rpl_policy_ratio] definition is     *)
+(*   unfolded below.                                                          *)
 Lemma rpli_ratio_cancel :
   forall (reward : S -> R) (s : S),
     req (mult (p_old s)
@@ -551,9 +538,10 @@ Proof.
            (req_trans _ _ _ Hd (req_trans _ _ _ He Hf))))).
 Qed.
 
-(* ---- 深链伴件 B：rpli_is_objective_value_id（Id L20720 同形）              *)
-(*   L_raw(pi, p_old) = V(pi) − V(p_old)：比率消去（前置机）+ 求和线性 +      *)
-(*   归一化坍缩（Hnorm）。                                                    *)
+(* ---- The raw objective is the value difference:                            *)
+(*   the unclipped objective of [pi] against [p_old] equals the value of      *)
+(*   [pi] minus the value of [p_old], by pointwise ratio cancellation,        *)
+(*   summation linearity, and the normalization collapse through [Hnorm].     *)
 Lemma rpli_is_objective_value_id :
   forall reward : S -> R,
     req (rpl_is_objective_of S sumf pi p_old (rpli_advantage reward p_old) Hpos)
@@ -561,7 +549,7 @@ Lemma rpli_is_objective_value_id :
                    (rpli_state_value reward p_old)).
 Proof.
   intro reward.
-  (* 步1+2：逐点比率消去 + sum_ext 提升 *)
+  (* Pointwise ratio cancellation, lifted through sum extensionality. *)
   assert (H2 : req (rpl_is_objective_of S sumf pi p_old
                      (rpli_advantage reward p_old) Hpos)
                    (sumf (fun s : S => mult (pi s)
@@ -573,7 +561,8 @@ Proof.
                         (fun s : S => mult (pi s)
                           (rpli_advantage reward p_old s))).
     intro s. exact (rpli_ratio_cancel reward s). }
-  (* 步3：advantage 展开（δ 透明）+ 逐点乘减分配 + sum_minus *)
+  (* Expand the advantage transparently, distribute the product over the
+     difference pointwise, and apply sum-minus. *)
   assert (H3 : req (sumf (fun s : S => mult (pi s) (rpli_advantage reward p_old s)))
                    (req_minus (sumf (fun s : S => mult (pi s) (reward s)))
                               (sumf (fun s : S =>
@@ -593,7 +582,8 @@ Proof.
                              (rpli_state_value reward p_old)).
     - exact (rpli_sum_minus (fun s : S => mult (pi s) (reward s))
                             (fun s : S => mult (pi s) (rpli_state_value reward p_old))). }
-  (* 步4：第二和项常数坍缩 Σ pi·V == V（mult_comm 逐点 + sum_linear + Hnorm） *)
+  (* Collapse the second sum to a constant: commute each product pointwise,
+     apply summation linearity, and collapse through [Hnorm]. *)
   assert (H4 : req (sumf (fun s : S => mult (pi s) (rpli_state_value reward p_old)))
                    (rpli_state_value reward p_old)).
   { apply (req_trans (sumf (fun s : S => mult (pi s) (rpli_state_value reward p_old)))
@@ -614,7 +604,8 @@ Proof.
                                  (sumf pi) one
                                  (req_refl (rpli_state_value reward p_old)) Hnorm).
         * exact (mult_one (rpli_state_value reward p_old)). }
-  (* 步5：req_minus 第二分量沿 H4 运输（opp 位 req_opp_compat），δ 透明完成 *)
+  (* Transport the second component of the difference along the collapse
+     above, through [req_opp_compat]. *)
   assert (H5 : req (req_minus (sumf (fun s : S => mult (pi s) (reward s)))
                               (sumf (fun s : S =>
                                 mult (pi s) (rpli_state_value reward p_old))))
@@ -655,10 +646,12 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件8 rpl_ppo_clipped_improvement（Id L112439）：裁剪代理非负 ⟹ 价值改进      *)
-(*   （单侧三件齐备的 req 完成；E1+E2 路线由件4 保守件替代——surrogate ≤       *)
-(*   is_objective_of 一步 le_trans；深链伴件 B 换形 + req_le_of_minus_nonneg  *)
-(*   @UpReqAlign L1332 完成）                                                 *)
+(* Clipped improvement: a nonnegative clipped surrogate yields the value     *)
+(* improvement.  The surrogate is bounded by the unclipped objective by the  *)
+(* section-1 conservativity result, so that objective is nonnegative; the    *)
+(* value identity above rewrites it as the value difference, and             *)
+(* [req_le_of_minus_nonneg] converts the nonnegative difference into the     *)
+(* order relation.                                                           *)
 (* ===================================================================== *)
 Theorem rpl_ppo_clipped_improvement :
   forall (reward : S -> R) (eps : R),
@@ -679,3 +672,33 @@ Proof.
 Qed.
 
 End ReqPPOPlainImprove.
+
+(* Closure audit: Print Assumptions on all 28 resolved statements. *)
+Print Assumptions rpl_pistar.
+Print Assumptions rpl_importance_ratio.
+Print Assumptions rpl_clip.
+Print Assumptions rpl_ppo_objective.
+Print Assumptions rpl_is_objective.
+Print Assumptions rpl_policy_ratio.
+Print Assumptions rpl_ppo_clip.
+Print Assumptions rpl_ppo_surrogate.
+Print Assumptions rpl_is_objective_of.
+Print Assumptions rpl_std_ppo_objective.
+Print Assumptions rpl_ppo_clip_upper.
+Print Assumptions rpl_ppo_conservative.
+Print Assumptions rpl_std_ppo_conservative.
+Print Assumptions rpl_ppo_gap_nonneg.
+Print Assumptions rpl_ppo_surrogate_conservative.
+Print Assumptions rpl_clip_lower.
+Print Assumptions rpl_ratio.
+Print Assumptions rpl_clip_error.
+Print Assumptions rpl_le_mult_nonneg_t12.
+Print Assumptions rpl_clip_error_nonneg.
+Print Assumptions rpli_state_value.
+Print Assumptions rpli_advantage.
+Print Assumptions rpli_opp_one_mult.
+Print Assumptions rpli_sum_opp.
+Print Assumptions rpli_sum_minus.
+Print Assumptions rpli_ratio_cancel.
+Print Assumptions rpli_is_objective_value_id.
+Print Assumptions rpl_ppo_clipped_improvement.

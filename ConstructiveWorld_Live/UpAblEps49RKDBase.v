@@ -1,34 +1,33 @@
-(* ToyR 玩具证替换件（tier2 十八批）：消融落件——原件全文逐字保留，仅将清单所列    *)
-(*   定理证明体替换为玩具证（非平凡三口径），声明面/引用面零改动、零新增 Require、 *)
-(*   纯构造性闭合；清单：rkd_kl_decomp_full_partition（原 L850，3 句玩具证）。     *)
-(* ============================================================ *)
-(* UpAblEps49RKDBase.v —— 相对熵（KL）分解定理：自由能恒等式                      *)
-(*   F(p) == F(p_b) + D·Σ kl_term(p, p_b)（Boltzmann 分布 p_b、温度 D、配分函数 Z、  *)
-(*   抽象求和泛函 Σ），及其定义 Z 形的无条件版本。                                  *)
-(* 使命：把 UpRealLeB.v Section RealRLHFLeB 与 S08_RealMainlineDPO.v Section       *)
-(*   RealRLHFMain 中以节 Variable 引入的假设 real_kl_decomp_full 证为定理            *)
-(*   （下游使用处 real_rlhf_optimal_B / real_rlhf_optimal_eps）。记号：F =           *)
-(*   real_free_energy；p_b = real_boltzmann_dist_r；kl_term = real_kl_term（逐点     *)
-(*   KL）；Σ = sumf；D 为温度参量（正）；Z 为配分函数；ext/add/linear 为 sumf 的     *)
-(*   结构前提（逐点相等外延、和的加法分配、数乘分配）。命题形状：结论 real_eq (F p)  *)
-(*   (F p_b + D·Σ kl_term(p s, p_b s))，前提 (Hp, Hnormp)。数学事实：F(p)−F(p_b)−D·Σ kl  *)
-(*   = D·logZ·(Σ p_b − 1)；当 Z 为任意正 Variable 时该语句为假（反例：单点态空间、     *)
-(*   e=0、D=1、Z=2 ⟹ 左端 0 而右端 (1/2)·log 2）。故无条件形必须取定义 Z := Σ exp(−e/D)  *)
-(*   （归一化 Σ p_b == 1 内证）；一般 Z 形携带数学前提 Hnormb（Σ p_b == 1）。两主定理：   *)
-(*   rkd_kl_decomp_full（一般 Z + Hnormb 条件形）；rkd_kl_decomp_full_partition       *)
-(*   （定义 Z 形，前提 = 求和代数接口 ext/add/linear + 定义 Z 的正性证书，零残留数学    *)
-(*   前提）。参数对照：假设序前九参部分应用替换 real_kl_decomp_full 参数位（留 p Hp     *)
-(*   Hnormp Hnormb 为剩余参数）。内容：§1 代数基元；§2 逐点 log 恒等式与 KL 项展开；§3   *)
-(*   求和层负元；§4 能量期望恒等式；§5 求和层 KL 分解与 Boltzmann 归一化；§6 主定理。     *)
-(*   文末 Print Assumptions 依赖审计。证明资源：retm_log_inv_pos_gen（log(1/x) == −log x 一般形）+ CW219 的 real_log_mult/real_log_exp_neg/real_log_wd/real_inv_pos_correct。 *)
-(*   证明纪律：Set 层零 Prop 泄露；纯构造性；real_eq 非 Id 禁改写，转换经               *)
-(*   real_eq_trans 与 RealSetoid compat/adapt 成对使用；原子代数走 rkd_alg；全 Qed。    *)
-(* 依赖：CW_ConstructiveWorld_219、RealEnergyTempMono（retm_log_inv_pos_gen）、         *)
-(*   Stdlib QArith.Qring。对标：mathlib KL 散度与 Gibbs 分解恒等式（测度论版本），本件   *)
-(*   为抽象求和泛函版本。构造性注记：零承认；全件 Set 层承载；可提取。编译配方：Rocq     *)
-(*   9.1 直调 + cpu_guard（双核上限）；编译输出 -o 临时目录，树内 .vo/.glob 不动。       *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- relative-entropy (KL) decomposition identities for free energies over abstract summation functionals. *)
 
+(** * UpAblEps49RKDBase: relative-entropy (KL) decomposition of the free energy in general-Z and definitional-Z forms.
+
+    Mission.  for a state space [S], base loss [real_base_loss], temperature [D],
+      partition function [Z] and abstract summation functional [sumf], this file
+      proves the free-energy identity [F(p) == F(p_b) + D * sumf kl_term(p, p_b)],
+      where [p_b] is the Boltzmann distribution [real_boltzmann_dist_r] and
+      [real_kl_term] the pointwise KL term: [rkd_kl_decomp_full] (general [Z],
+      premised on the normalization of [p_b]) and [rkd_kl_decomp_full_partition]
+      (definitional [Z := sumf exp(-e/D)], unconditional).
+
+    Dependencies.  Stdlib [QArith.Qring].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [RealEnergyTempMono] of this development.
+
+    References.  This development, UpAblEps49RKDBase.v, the baseline module in ConstructiveWorld-Main
+      whose statement names are carried over here verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+      [rkd_kl_decomp_full_partition] carries a toy-proof replacement body
+      via [rkd_kl_decomp_full] and [rkd_boltzmann_normalized].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblEps49RKDBase.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -47,18 +46,20 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import RealEnergyTempMono.
 
-(* 原子项代数：加/乘/负/原子项上的 real_eq 一步 ring（同 retm_alg；                 *)
-(*   限纯原子代数——含 one/zero 字面与 log/inv 处改走具名引理链）                    *)
+(* atomic-term algebra: one-step ring computation of real_eq on sums,        *)
+(*   products, opposites and atomic terms (as in retm_alg; restricted to     *)
+(*   pure atomic algebra -- the one/zero literals and the log/inv steps      *)
+(*   go through the named lemma chain instead).                              *)
 Ltac rkd_alg :=
-  apply real_eq_of_zero_diff; intro n;
-  repeat first [ rewrite real_plus_proj | rewrite real_mult_proj | rewrite real_opp_proj ];
+  apply real_eq_of_zero_diff; intro n; apply qeq_imp_qeqT;
+  repeat first [ rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _))
+               | rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _))
+               | rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _)) ];
   ring.
 
-(* ============================================================ *)
-(* §1 代数基元：乘法负元、inv 吸收与右消去                                       *)
-(* ============================================================ *)
+(* ================= Section 1. Algebraic primitives: multiplication by the opposite, inv absorption and right cancellation ================= *)
 
-(* (−1)·x == −x（comm + mult_opp_l + mult_one 三步具名链） *)
+(* (-1) * x == -x, by the three-step named chain real_mult_comm, real_mult_opp_l, real_mult_one. *)
 Lemma rkd_mult_opp_r : forall x : Real,
   real_eq (real_mult (real_opp real_one) x) (real_opp x).
 Proof.
@@ -76,7 +77,7 @@ Proof.
     + exact (RealSetoid.real_eq_opp_compat (real_mult x real_one) x (real_mult_one x)).
 Qed.
 
-(* inv 吸收：x·(inv x · y) == y（由 real_inv_pos_correct；Bishop 构造位不走 rkd_alg） *)
+(* inv absorption: x * (inv x * y) == y, from real_inv_pos_correct; this Bishop-style construction step avoids rkd_alg. *)
 Lemma rkd_inv_absorb : forall (x y : Real) (Hx : real_lt real_zero x),
   real_eq (real_mult x (real_mult (real_inv_pos x Hx) y)) y.
 Proof.
@@ -101,7 +102,7 @@ Proof.
       * exact (real_mult_one y).
 Qed.
 
-(* 右消去：a == b + c ⟹ b == a + (−c)（原子代数链） *)
+(* right cancellation: a == b + c entails b == a + (-c), by the atomic algebra chain. *)
 Lemma rkd_eq_cancel_r : forall a b c : Real,
   real_eq a (real_plus b c) -> real_eq b (real_plus a (real_opp c)).
 Proof.
@@ -126,12 +127,10 @@ Proof.
                  (real_eq_refl (real_opp c))).
 Qed.
 
-(* ============================================================ *)
-(* §2 逐点 log 恒等式与 KL 项展开（无求和前提）                                  *)
-(* ============================================================ *)
+(* ================= Section 2. Pointwise log identities and the KL term expansion (no summation premises) ================= *)
 
-(* log p_b(s) == −(e(s)/D + log Z)（无前提直接证明；log(inv Z) 一步         *)
-(*   使用 retm_log_inv_pos_gen）                                    *)
+(* log p_b(s) == -(e(s)/D + log Z), proved directly with no premises; the    *)
+(*   log(inv Z) step uses retm_log_inv_pos_gen.                              *)
 Lemma rkd_log_pB : forall (S : Type) (real_base_loss : S -> Real)
   (D : Real) (D_pos : real_lt real_zero D) (Z : Real) (Z_pos : real_lt real_zero Z) (s : S)
   (Hpb : real_lt real_zero (real_boltzmann_dist_r S real_base_loss D D_pos Z Z_pos s)),
@@ -197,7 +196,7 @@ Proof.
                                 (real_log Z Z_pos)).
 Qed.
 
-(* kl_term 逐点展开：real_kl_term p q == p·(log p − log q) *)
+(* pointwise expansion of the KL term: real_kl_term p q == p * (log p - log q). *)
 Lemma rkd_kl_point : forall (p q : Real) (Hp : real_lt real_zero p) (Hq : real_lt real_zero q),
   real_eq (real_kl_term p q Hp Hq)
           (real_mult p (real_plus (real_log p Hp) (real_opp (real_log q Hq)))).
@@ -251,11 +250,9 @@ Proof.
            (real_eq_refl p) Hinner).
 Qed.
 
-(* ============================================================ *)
-(* §3 求和层基元：和的负元                                                 *)
-(* ============================================================ *)
+(* ================= Section 3. Summation-layer primitives: the opposite of a sum ================= *)
 
-(* Σ (−f) == −(Σ f)（sumf_ext 点态 + sumf_linear 两步）                *)
+(* sum (-f) == -(sum f), in two steps: pointwise sumf_ext, then sumf_linear. *)
 Lemma rkd_sum_opp : forall (S : Type) (sumf : (S -> Real) -> Real)
   (sumf_ext : forall (f g : S -> Real),
     (forall s : S, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g))
@@ -279,10 +276,8 @@ Proof.
   - exact (rkd_mult_opp_r (sumf f)).
 Qed.
 
-(* ============================================================ *)
-(* §4 能量期望恒等式（plus 形，任意正分布 q）                                    *)
-(*   Σ q·e + D·Σ q·log p_b == −D·log Z（归一化 Σ q == 1 为前提）         *)
-(* ============================================================ *)
+(* ================= Section 4. Energy expectation identity (plus form, arbitrary positive distribution q) ================= *)
+(* sum q e + D * sum q log p_b == -D * log Z, with the normalization sum q == 1 as a premise. *)
 Lemma rkd_energy_horse :
   forall (S : Type) (sumf : (S -> Real) -> Real)
     (sumf_ext : forall (f g : S -> Real),
@@ -311,7 +306,7 @@ Proof.
   set (SLB := sumf (fun s : S => real_mult (q s)
                       (real_log (real_boltzmann_dist_r S real_base_loss D D_pos Z Z_pos s)
                                 (real_boltzmann_dist_r_pos S real_base_loss D D_pos Z Z_pos s)))).
-  (* 点态：e s == −D·log p_b(s) + −D·log Z *)
+  (* pointwise step: e s == -D * log p_b(s) + -D * log Z. *)
   assert (Hpt : forall s : S,
     real_eq (real_base_loss s)
             (real_plus
@@ -323,7 +318,7 @@ Proof.
     intro s.
     assert (HL1 := rkd_log_pB S real_base_loss D D_pos Z Z_pos s
                  (real_boltzmann_dist_r_pos S real_base_loss D D_pos Z Z_pos s)).
-    (* D·log p_b(s) == −(e s + D·log Z) *)
+    (* D * log p_b(s) == -(e s + D * log Z). *)
     assert (HDL : real_eq
                (real_mult D
                   (real_log (real_boltzmann_dist_r S real_base_loss D D_pos Z Z_pos s)
@@ -364,7 +359,7 @@ Proof.
                       (rkd_inv_absorb D (real_base_loss s) D_pos)
                       (real_eq_refl (real_mult D LZ)))).
     }
-    (* opp(D·log p_b) == e s + D·log Z，再由 rkd_eq_cancel_r 右消去        *)
+    (* opp(D * log p_b) == e s + D * log Z, then right cancellation by rkd_eq_cancel_r. *)
     assert (H4 : real_eq
                (real_opp (real_mult D
                   (real_log (real_boltzmann_dist_r S real_base_loss D D_pos Z Z_pos s)
@@ -389,7 +384,7 @@ Proof.
                           (real_boltzmann_dist_r_pos S real_base_loss D D_pos Z Z_pos s))))
              (real_base_loss s) (real_mult D LZ) H4).
   }
-  (* sumf_ext：Σ q·e == Σ q·(−D·log p_b + −D·log Z)                 *)
+  (* by sumf_ext: sum (q * e) == sum (q * (-D * log p_b + -D * log Z)). *)
   assert (Hext : real_eq Spe
              (sumf (fun s : S => real_mult (q s)
                       (real_plus
@@ -400,7 +395,7 @@ Proof.
   { apply sumf_ext. intro w.
     exact (RealSetoid.real_eq_mult_compat_adapt (q w) (q w) _ _
              (real_eq_refl (q w)) (Hpt w)). }
-  (* real_distrib 点态 + sumf_add：拆为两个子和                             *)
+  (* pointwise real_distrib, then sumf_add: split into the two sub-sums. *)
   assert (Hsplit : real_eq
              (sumf (fun s : S => real_mult (q s)
                       (real_plus
@@ -445,7 +440,7 @@ Proof.
                      (real_log (real_boltzmann_dist_r S real_base_loss D D_pos Z Z_pos s)
                                (real_boltzmann_dist_r_pos S real_base_loss D D_pos Z Z_pos s)))))
                (fun s : S => real_mult (q s) (real_opp (real_mult D LZ)))). }
-  (* 第一项：Σ q·(−D·Lb) == −(D·SLB)                                   *)
+  (* first term: sum (q * (-D * Lb)) == -(D * SLB). *)
   assert (HT1 : real_eq
              (sumf (fun s : S => real_mult (q s)
                       (real_opp (real_mult D
@@ -491,7 +486,8 @@ Proof.
                   (fun s : S => real_mult (q s)
                      (real_log (real_boltzmann_dist_r S real_base_loss D D_pos Z Z_pos s)
                                (real_boltzmann_dist_r_pos S real_base_loss D D_pos Z Z_pos s))))). }
-  (* 第二项：Σ q·(−D·log Z) == (−D)·log Z·Σ q，以 Hnormq 归一化消去 Σ q       *)
+  (* second term: sum (q * (-D * log Z)) == (-D) * log Z * sum q, with sum q   *)
+  (*   eliminated through the normalization premise Hnormq.                    *)
   assert (HT2 : real_eq
              (sumf (fun s : S => real_mult (q s) (real_opp (real_mult D LZ))))
              (real_mult (real_opp D) LZ)).
@@ -514,7 +510,7 @@ Proof.
                     (sumf q) real_one
                     (real_eq_refl (real_mult (real_opp D) LZ)) Hnormq)
                  (real_mult_one (real_mult (real_opp D) LZ))). }
-  (* 合成：Spe == −D·SLB + (−D)·log Z（Hext、Hsplit、HT1、HT2）            *)
+  (* composition: Spe == -D * SLB + (-D) * log Z, from Hext, Hsplit, HT1, HT2. *)
   assert (Hmain : real_eq Spe (real_plus (real_opp (real_mult D SLB)) (real_mult (real_opp D) LZ))).
   { exact (real_eq_trans Spe
              (real_plus
@@ -549,12 +545,10 @@ Proof.
   - rkd_alg.
 Qed.
 
-(* ============================================================ *)
-(* §5 求和层 KL 分解与 Boltzmann 归一化                                   *)
-(* ============================================================ *)
+(* ================= Section 5. Summation-layer KL decomposition and Boltzmann normalization ================= *)
 
-(* Σ kl_term(p, p_b) == Σ p·log p − Σ p·log p_b（逐点 rkd_kl_point、 *)
-(*   real_distrib、sumf_add、rkd_sum_opp 四步合成）                     *)
+(* sum kl_term(p, p_b) == sum p log p - sum p log p_b, composed in four      *)
+(*   steps: pointwise rkd_kl_point, real_distrib, sumf_add, rkd_sum_opp.     *)
 Lemma rkd_kl_sum_bridge :
   forall (S : Type) (sumf : (S -> Real) -> Real)
     (sumf_ext : forall (f g : S -> Real),
@@ -688,8 +682,9 @@ Proof.
                              (real_boltzmann_dist_r_pos S real_base_loss D D_pos Z Z_pos s))))).
 Qed.
 
-(* 归一化：配分函数条件 Σ exp(−e/D) == Z ⟹ Σ p_b == 1                      *)
-(*   （sumf_linear + real_inv_pos_correct 两步归一化）                  *)
+(* normalization: the partition-function condition sum exp(-e/D) == Z        *)
+(*   entails sum p_b == 1, in two steps through sumf_linear and              *)
+(*   real_inv_pos_correct.                                                   *)
 Lemma rkd_boltzmann_normalized :
   forall (S : Type) (sumf : (S -> Real) -> Real)
     (sumf_ext : forall (f g : S -> Real),
@@ -739,13 +734,12 @@ Proof.
     + exact (real_inv_pos_correct Z Z_pos).
 Qed.
 
-(* ============================================================ *)
-(* §6 主定理：real_kl_decomp_full（一般 Z 条件形与定义 Z 无条件形）                *)
-(* ============================================================ *)
+(* ================= Section 6. Main theorems: real_kl_decomp_full, general-Z conditional form and definitional-Z unconditional form ================= *)
 
-(* 主件1（一般 Z 条件形）：结论与 UpRealLeB / S08 中 real_kl_decomp_           *)
-(*   full 假设逐字同构；前提 = 假设 (Hp, Hnormp) + 结构前提                     *)
-(*   ext/add/linear + 数学前提 Hnormb（Σ p_b == 1）。                   *)
+(* main statement 1 (general-Z conditional form): the conclusion is verbatim *)
+(*   the real_kl_decomp_full statement of UpRealLeB / S08; the premises are  *)
+(*   the normalization pair (Hp, Hnormp), the structural premises            *)
+(*   ext/add/linear, and the mathematical premise Hnormb (sum p_b == 1).     *)
 Theorem rkd_kl_decomp_full :
   forall (S : Type) (sumf : (S -> Real) -> Real)
     (sumf_ext : forall (f g : S -> Real),
@@ -821,10 +815,12 @@ Proof.
                 (real_eq_refl D) (real_eq_sym _ _ H3))).
 Qed.
 
-(* 主件2（定义 Z 无条件形）：Z := Σ exp(−e/D) 内联定义，正性证书 Zp                  *)
-(*   为唯一额外前提（与 UpRealLeB 节内 Z_align_r_pos 同类）；Hnormb             *)
-(*   由 rkd_boltzmann_normalized 与 partition 定义等式（real_eq_refl）   *)
-(*   内证消去——零残留数学前提的无条件定理形。                                       *)
+(* main statement 2 (definitional-Z unconditional form): Z := sum exp(-e/D)  *)
+(*   is inlined, and the positivity certificate Zp is the only additional    *)
+(*   premise (of the same kind as Z_align_r_pos in the UpRealLeB section);   *)
+(*   Hnormb is discharged internally by rkd_boltzmann_normalized together    *)
+(*   with the definitional partition equation (real_eq_refl), giving an      *)
+(*   unconditional theorem shape with no residual mathematical premises.     *)
 Theorem rkd_kl_decomp_full_partition :
   forall (S : Type) (sumf : (S -> Real) -> Real)
     (sumf_ext : forall (f g : S -> Real),
@@ -866,9 +862,8 @@ Proof.
   exact (rkd_boltzmann_normalized S sumf sumf_ext sumf_linear           real_base_loss D D_pos           (sumf (fun s : S => real_exp_neg                     (real_mult (real_inv_pos D D_pos) (real_base_loss s))))           Zp (real_eq_refl _)).
 Qed.
 
-(* ============================================================ *)
-(* 依赖审计：全件零外部未证假设                                                *)
-(* ============================================================ *)
+(* ================= Dependency audit ================= *)
+(* every statement of this module is closed under the global context.        *)
 Print Assumptions rkd_mult_opp_r.
 Print Assumptions rkd_inv_absorb.
 Print Assumptions rkd_eq_cancel_r.

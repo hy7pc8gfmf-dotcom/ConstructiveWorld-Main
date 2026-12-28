@@ -1,31 +1,33 @@
-(* ========================================================================= *)
-(* LW3ETranscendental - M3-C1 chief seat: the final-statement assembly layer  *)
-(* for constructive transcendence of e.                                      *)
-(* 模块名：LW3ETranscendental.  数学使命：given a nonzero integer            *)
-(* coefficient polynomial p (Set-level explicit witness lw3_nz), assemble    *)
-(* the evaluation of p at the constructive constant e and the Hermite        *)
-(* integer-functional chain that carries its explicit lower-bound witness.   *)
-(* 路线裁决：consume the M2 offerings verbatim, do not re-derive any         *)
-(* Hermite identity: LW1ZPoly zpoly/eval_Z ring-hom exit, LW0QPoly Q-eval    *)
-(* hom laws, LW2Hermite lw2_lambda/lw2_hermite_identity + lw2i integrality   *)
-(* machine, LW2IntegMachine e^{-t} endpoint functional.  The M2 closing      *)
-(* reconciliation named exactly one hard gap for this seat: the zpoly ring   *)
-(* hom new file with its consistency bridge to QPoly — closed in Section 3.  *)
-(* The second gap found by direct survey: the integrality closure of         *)
-(* lw2i_intpoly under product (needed to build integer-coefficient Hermite   *)
-(* integrands from p) — closed in Section 5; the integer Hermite integrand   *)
-(* lw3_fbuild and its integer functional value lw3_K close Section 6.        *)
-(* 依赖清单：S01_BaseRing (And/NatLe Set layer), S02_CauchyComplete          *)
-(* (Real/real_lt/real_plus/real_mult/real_const/real_one), S03_QExp          *)
-(* (cauchy_real_exp), LW0QPoly, LW1ZPoly, LW2Hermite, LW2IntegMachine;      *)
-(* Stdlib QArith/Lia/Arith/ZArith.  LW0Endpoint stays outside this Require   *)
-(* closure on purpose (same recipe as LW2IntegMachine).                      *)
-(* 构造性注记：every statement is Set-sorted (sigT / Set-level And / Qeq /   *)
-(* real_lt); the nonzero witness lw3_nz is decidable-comparison data, no     *)
-(* negation anywhere; structurally recursive Fixpoints only; 编译配方：      *)
-(* env COQLIB/ROCQLIB to the Rocq 9.1 library; coqc.exe -q -Q . "".          *)
-(* 对标行：Hermite 1873 closing chapter; work order M3-C1 (2026-09).         *)
-(* ========================================================================= *)
+(* ConstructiveWorld-Set — final assembly layer for the constructive transcendence of e. *)
+
+(** * LW3ETranscendental: evaluation of an integer-coefficient polynomial
+      at the constructive constant [e], with the explicit Hermite
+      lower-bound witness.
+
+    Mission.  Given a polynomial [p] with nonzero integer coefficients
+      (Set-level witness [lw3_nz]), assembles the evaluation of [p] at
+      the constructive constant [e] with the Hermite integer-functional
+      chain carrying its explicit lower-bound witness, consuming the
+      upstream identities verbatim; built here: the [zpoly] ring
+      homomorphism with [QPoly] bridge (Section 3), the [lw2i_intpoly]
+      product-integrality closure (Section 5), and the integrand
+      [lw3_fbuild] with value [lw3_K] (Section 6).
+
+    Dependencies.  Stdlib [QArith], [Lia], [Arith], [ZArith], [List],
+      [QArith.Qabs]; requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [LW0QPoly], [LW1ZPoly], [LW2Hermite], [LW2IntegMachine],
+      [LW0FactGrowth], [LW2UpperBound], [LW2NivenInt]; [LW0Endpoint]
+      stays outside the Require closure (as in [LW2IntegMachine]).
+
+    References.  This development, the ConstructiveWorld-Main baseline
+      module of the same name; Hermite's 1873 transcendence proof.
+
+    Constructivity.  Every statement is Set-sorted ([sigT], Set-level
+      [And], [Qeq]); the witness [lw3_nz] is decidable-comparison data
+      with no negation; only structural [Fixpoint]s are used.
+
+    Build.  [coqc -native-compiler no -q -Q . "" LW3ETranscendental.v]
+      compiles cleanly (exit 0), artifact bytes [436f7121 000160bc]. *)
 
 From Stdlib Require Import QArith Lia Arith ZArith List.
 From Stdlib Require Import QArith_base.
@@ -37,13 +39,15 @@ Require Import LW0QPoly.
 Require Import LW1ZPoly.
 Require Import LW2Hermite.
 Require Import LW2IntegMachine.
-(* 终语句四项续装复用面（模块 140）：LW0FactGrowth 供阶乘压制定量（①），  *)
-(* LW2UpperBound 供 Hermite 泛函上界系（②，模块 106 复核 PASS 正本       *)
-(* 2445e252 沙箱同源先行绿）。                                          *)
+(* Reuse face of the final-statement assembly: [LW0FactGrowth] supplies  *)
+(* the quantitative factorial suppression (item 1); [LW2UpperBound]      *)
+(* supplies the Hermite functional upper-bound family (item 2).          *)
 Require Import LW0FactGrowth.
 Require Import LW2UpperBound.
-(* 终语句四项续装复用面：LW2NivenInt 供 Niven 源头多项式的首项         *)
-(* 系数闭式（首项 =(−1)^n·b^n，b≠0 即非零），为 K≠0 见证生产件.        *)
+(* Further reuse face of the final-statement assembly: [LW2NivenInt]     *)
+(* supplies the leading-coefficient closed form of the Niven source      *)
+(* polynomial (leading term [= (-1)^n * b^n], nonzero whenever           *)
+(* [b <> 0]) — the producer of the [K <> 0] witness.                     *)
 Require Import LW2NivenInt.
 
 (* ------------------------------------------------------------------ *)
@@ -75,7 +79,7 @@ Proof.
 Qed.
 
 (* The zero polynomial admits no witness (decidable exhaustion). *)
-Lemma lw3_nz_nil : lw3_nz nil -> (0%Z = 1%Z)%Z.
+Lemma lw3_nz_nil : lw3_nz nil -> Id 0%Z 1%Z.
 Proof.
   intros w. destruct w as [i Hc].
   destruct i as [|i']; cbn [nth] in Hc;
@@ -96,24 +100,24 @@ Qed.
 Definition lw3_lift (p : zpoly) : QPoly := map (fun a : Z => (a # 1)%Q) p.
 
 Lemma lw3_lift_cons : forall (a : Z) (p : zpoly),
-  lw3_lift (cons a p) = cons ((a # 1)%Q) (lw3_lift p).
-Proof. intros a p. reflexivity. Qed.
+  Id (lw3_lift (cons a p)) (cons ((a # 1)%Q) (lw3_lift p)).
+Proof. intros a p. apply id_refl. Qed.
 
 (* The consistency bridge demanded by the M2 reconciliation: the lift    *)
 (* evaluates over Q at the rational image of an integer point exactly to *)
 (* the integer value produced by the LW1 ring-hom exit.                  *)
 Lemma lw3_lift_eval_Z : forall (p : zpoly) (z : Z),
-  qpoly_eval (lw3_lift p) ((z # 1)%Q) == ((zpoly_eval_Z p z) # 1)%Q.
+  QeqT (qpoly_eval (lw3_lift p) ((z # 1)%Q)) ((zpoly_eval_Z p z) # 1)%Q.
 Proof.
   induction p as [|a p' IH]; intros z.
-  - reflexivity.
-  - rewrite lw3_lift_cons.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT. rewrite lw3_lift_cons.
     unfold zpoly_eval_Z; cbn [zpoly_eval_go].
     rewrite (zpoly_eval_go_pow p' z (z * 1)%Z).
     cbn [qpoly_eval].
-    rewrite (IH z).
-    rewrite (lw2i_qmake_mul z (zpoly_eval_Z p' z)).
-    rewrite (lw2_qmake_add a (z * zpoly_eval_Z p' z)%Z).
+    rewrite (qeqT_imp_qeq _ _ (IH z)).
+    rewrite (qeqT_imp_qeq _ _ (lw2i_qmake_mul z (zpoly_eval_Z p' z))).
+    rewrite (qeqT_imp_qeq _ _ (lw2_qmake_add a (z * zpoly_eval_Z p' z)%Z)).
     change (zpoly_eval_go z 1 p') with (zpoly_eval_Z p' z).
     unfold Qeq; cbn [Qnum Qden]; lia.
 Qed.
@@ -125,7 +129,7 @@ Proof.
   induction p as [|a p' IH].
   - intros i. exists 0%Z. reflexivity.
   - intros i. destruct i as [|i'].
-    + exists a. reflexivity.
+    + exists a. apply qeq_imp_qeqT. apply Qeq_refl.
     + exact (IH i').
 Qed.
 
@@ -137,16 +141,16 @@ Qed.
 (* every conjunct discharged by exact reference to a verified LW0QPoly   *)
 (* law, carried over the Set-level product And.                         *)
 Lemma lw3_qeval_ring_hom : forall (u v : QPoly) (c x : Q),
-  And (qpoly_eval (qpoly_add u v) x == qpoly_eval u x + qpoly_eval v x)
-      (And (qpoly_eval (qpoly_mul u v) x == qpoly_eval u x * qpoly_eval v x)
-           (qpoly_eval (qpoly_scalar c u) x == c * qpoly_eval u x)).
+  And (QeqT (qpoly_eval (qpoly_add u v) x) (qpoly_eval u x + qpoly_eval v x))
+      (And (QeqT (qpoly_eval (qpoly_mul u v) x) (qpoly_eval u x * qpoly_eval v x))
+           (QeqT (qpoly_eval (qpoly_scalar c u) x) (c * qpoly_eval u x))).
 Proof.
   intros u v c x.
   split.
-  - exact (qpoly_eval_add u v x).
+  - exact (qeq_imp_qeqT _ _ (qpoly_eval_add u v x)).
   - split.
-    + exact (qpoly_eval_mul u v x).
-    + exact (qpoly_eval_scalar c u x).
+    + exact (qeq_imp_qeqT _ _ (qpoly_eval_mul u v x)).
+    + exact (qeq_imp_qeqT _ _ (qpoly_eval_scalar c u x)).
 Qed.
 
 (* ------------------------------------------------------------------ *)
@@ -194,32 +198,33 @@ Proof.
   destruct (Hu i) as [zu Hzu].
   destruct (Hv i) as [zv Hzv].
   exists (zu + zv)%Z.
-  rewrite lw0_coef_add.
-  rewrite Hzu, Hzv.
-  apply lw2_qmake_add.
+  apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (lw0_coef_add u v i)).
+  rewrite (qeqT_imp_qeq _ _ Hzu), (qeqT_imp_qeq _ _ Hzv).
+  exact (qeqT_imp_qeq _ _ (lw2_qmake_add zu zv)).
 Qed.
 
 (* Generalized integer-ratio scalar closure: the scalar may be any Q     *)
 (* that carries an explicit integer witness (constant over indices).     *)
 Lemma lw3_intpoly_scalar_gen : forall (c : Q) (f : QPoly),
-  (forall i : nat, sigT (fun z : Z => Qeq c ((z # 1)%Q))) ->
+  (forall i : nat, sigT (fun z : Z => QeqT c ((z # 1)%Q))) ->
   lw2i_intpoly f -> lw2i_intpoly (qpoly_scalar c f).
 Proof.
   intros c f Hc Hf i.
   destruct (Hc 0%nat) as [zc Hzc].
   destruct (Hf i) as [z Hz].
   exists (zc * z)%Z.
-  rewrite lw0_coef_scalar.
-  rewrite Hzc.
-  rewrite Hz.
-  apply lw2i_qmake_mul.
+  apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (lw0_coef_scalar c f i)).
+  rewrite (qeqT_imp_qeq _ _ Hzc), (qeqT_imp_qeq _ _ Hz).
+  exact (qeqT_imp_qeq _ _ (lw2i_qmake_mul zc z)).
 Qed.
 
 Lemma lw3_intpoly_scalar : forall (c : Z) (f : QPoly),
   lw2i_intpoly f -> lw2i_intpoly (qpoly_scalar ((c # 1)%Q) f).
 Proof.
   intros c f Hf. apply lw3_intpoly_scalar_gen.
-  - intros i. exists c. reflexivity.
+  - intros i. exists c. apply qeq_imp_qeqT. apply Qeq_refl.
   - exact Hf.
 Qed.
 
@@ -313,7 +318,7 @@ Definition lw3_K (p : zpoly) (sg N n : nat) : Z :=
   end.
 
 Lemma lw3_K_spec : forall (p : zpoly) (sg N n : nat),
-  lw2_lambda n (lw3_fbuild p sg N) == ((lw3_K p sg N n) # 1)%Q.
+  QeqT (lw2_lambda n (lw3_fbuild p sg N)) ((lw3_K p sg N n) # 1)%Q.
 Proof.
   intros p sg N n.
   unfold lw3_K.
@@ -323,11 +328,11 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* Section 8.  终语句四项续装（模块 140）：the quantitative contradiction *)
-(* chain for the final statement, per the _tlw131 receipt SS5/SS6 pins.  *)
+(* Section 8.  The quantitative contradiction chain for the final       *)
+(* statement.                                                           *)
 (* ------------------------------------------------------------------ *)
 
-(* ① 阶 factorial suppression, consumed: the growth of the coefficient    *)
+(* Item 1, factorial suppression, consumed: the growth of the coefficient    *)
 (* data C is swallowed by the double factorial (2N)! as soon as C <= N —  *)
 (* the assembly-grade corollary of lw0_fact_lower_growth (div2 (2N)=N).   *)
 Lemma lw3_fact_swallows : forall C N : nat, (C <= N)%nat ->
@@ -384,11 +389,12 @@ Proof. intros p sg N n H. exact (lw2_L_upper_hermite_zmake n (lw3_fbuild p sg N)
 Definition lw3_decay_E (m : nat) : Q := / (q_fact (2 * m))%Q.
 
 Lemma lw3_decay_E_eq : forall m : nat,
-  q_fact (2 * m) * lw3_decay_E m == (1 # 1)%Q.
+  QeqT (q_fact (2 * m) * lw3_decay_E m) ((1 # 1)%Q).
 Proof.
-  intro m. unfold lw3_decay_E. apply Qmult_inv_r.
+  intro m. apply qeq_imp_qeqT. unfold lw3_decay_E. apply Qmult_inv_r.
   intro Hz.
-  assert (Hpos : Qlt 0%Q (q_fact (2 * m))) by apply q_fact_pos.
+  assert (Hpos : Qlt 0%Q (q_fact (2 * m)))
+    by exact (QltT_to_Qlt _ _ (q_fact_pos (2 * m))).
   apply (Qlt_not_eq 0%Q (q_fact (2 * m)) Hpos).
   exact (Qeq_sym _ _ Hz).
 Qed.
@@ -418,56 +424,65 @@ Definition lw3_Kinst (p : zpoly) (N : nat) : Z :=
   lw3_K p (lw3_deg p) N (lw3_nodecount p N).
 
 Lemma lw3_Kinst_spec : forall (p : zpoly) (N : nat),
-  lw2_lambda (lw3_nodecount p N) (lw3_fbuild p (lw3_deg p) N)
-    == ((lw3_Kinst p N) # 1)%Q.
+  QeqT (lw2_lambda (lw3_nodecount p N) (lw3_fbuild p (lw3_deg p) N))
+    ((lw3_Kinst p N) # 1)%Q.
 Proof. intros p N. unfold lw3_Kinst. apply lw3_K_spec. Qed.
 
 (* The Set-level contradiction gate: an integer with an explicit nonzero *)
 (* witness cannot have absolute value strictly below one.                *)
 Lemma lw3_gate : forall z : Z,
-  z <> 0%Z -> QltT (Qabs (z # 1)%Q) (1 # 1)%Q -> (0%Z = 1%Z)%Z.
+  z <> 0%Z -> QltT (Qabs (z # 1)%Q) (1 # 1)%Q -> Id 0%Z 1%Z.
 Proof.
   intros z Hnz Hlt. apply QltT_to_Qlt in Hlt.
   unfold Qabs, Qlt in Hlt. cbn [Qnum Qden] in Hlt.
-  lia.
+  exfalso. lia.
 Qed.
 
 Theorem lw3_Kinst_gate : forall (p : zpoly) (N : nat),
   lw3_Kinst p N <> 0%Z ->
-  QltT (Qabs ((lw3_Kinst p N) # 1)%Q) (1 # 1)%Q -> (0%Z = 1%Z)%Z.
+  QltT (Qabs ((lw3_Kinst p N) # 1)%Q) (1 # 1)%Q -> Id 0%Z 1%Z.
 Proof. intros p N Hnz Hlt. apply (lw3_gate (lw3_Kinst p N) Hnz Hlt). Qed.
 
 (* ------------------------------------------------------------------ *)
-(* Section 9.  终语句四件续装：decay 正性实例、K≠0 见证生产             *)
-(* （Niven 首项复用）、p-尺度逐节点界、apartness 出口.                  *)
+(* Section 9.  The final-statement assembly, continued: decay positivity *)
+(* instances, the [K <> 0] witness production (Niven leading-term        *)
+(* reuse), the p-scale per-node bounds, and the apartness exit.          *)
 (* ------------------------------------------------------------------ *)
 
-(* ① Q 倒数正性，make 字形逐支枚举（库面 Qinv_pos 为 make 交换恒等形，  *)
-(* 非正性律，故按枚举自建；正分母支由 positive 的 zify 正性闭合）.       *)
+(* Item 1, positivity of the Q reciprocal, by enumerating the branches   *)
+(* of the [make] shape (the library [Qinv_pos] is the make-swapped       *)
+(* identity form, not a positivity law, so it is rebuilt here by         *)
+(* enumeration; the positive-denominator branch closes through the       *)
+(* [zify] positivity of [positive]).                                     *)
 Lemma lw3_Qinv_pos : forall (a : Z) (d : positive),
-  (0 < a)%Z -> Qlt 0 (/ (a # d)%Q).
+  (0 < a)%Z -> QltT 0 (/ (a # d)%Q).
 Proof.
-  intros a d H. unfold Qlt.
+  intros a d H. apply Qlt_to_QltT. unfold Qlt.
   destruct a; cbn [Qinv Qnum Qden].
   - lia.
   - lia.
   - lia.
 Qed.
 
-(* ① 阶乘有理像正性：1 ≤ q_fact n（lw0_q_fact_ge_one）经 <≤ 传递.       *)
-Lemma lw3_qfact_pos : forall n : nat, Qlt 0 (q_fact n).
+(* Item 1, positivity of the rational image of the factorial:            *)
+(* [0 < 1 <= q_fact n] — [lw0_q_fact_ge_one] transported through         *)
+(* the [Qlt]-[Qle] transitivity.                                         *)
+Lemma lw3_qfact_pos : forall n : nat, QltT 0 (q_fact n).
 Proof.
-  intro n. apply (Qlt_le_trans 0%Q 1%Q).
+  intro n. apply Qlt_to_QltT. apply (Qlt_le_trans 0%Q 1%Q).
   - unfold Qlt. cbn [Qnum Qden]. lia.
   - exact (QleT'_to_Qle 1%Q (q_fact n) (lw0_q_fact_ge_one n)).
 Qed.
 
-(* ① decay 常数三形正性：Qlt（Prop 面）、QleT'（lw3_decay_kills 复用    *)
-(* 形）、QltT（Set 面严格形），常数面实例 m^m·(1/(2m)!) ≤ 1.             *)
-Lemma lw3_decay_E_pos : forall m : nat, Qlt 0 (lw3_decay_E m).
+(* Item 1, positivity of the decay constant in three faces: [Qlt] (the   *)
+(* [Prop] face), [QleT'] (the reused [lw3_decay_kills] shape), and       *)
+(* [QltT] (the strict Set face); the constant is the instance            *)
+(* [m^m * (1/(2m)!) <= 1].                                               *)
+Lemma lw3_decay_E_pos : forall m : nat, QltT 0 (lw3_decay_E m).
 Proof.
   intro m. unfold lw3_decay_E.
-  assert (Hpos := lw3_qfact_pos (2 * m)).
+  assert (Hpos : Qlt 0%Q (q_fact (2 * m)))
+    by exact (QltT_to_Qlt _ _ (lw3_qfact_pos (2 * m))).
   destruct (q_fact (2 * m)) as [a d] eqn:Hq.
   unfold Qlt in Hpos. cbn [Qnum Qden] in Hpos.
   apply (lw3_Qinv_pos a d).
@@ -477,39 +492,48 @@ Qed.
 Lemma lw3_decay_E_nonneg : forall m : nat, QleT' 0 (lw3_decay_E m).
 Proof.
   intro m. apply Qle_to_QleT'. apply Qlt_le_weak.
-  exact (lw3_decay_E_pos m).
+  exact (QltT_to_Qlt _ _ (lw3_decay_E_pos m)).
 Qed.
 
 Lemma lw3_decay_E_posT : forall m : nat, QltT 0 (lw3_decay_E m).
 Proof.
-  intro m. apply Qlt_to_QltT. exact (lw3_decay_E_pos m).
+  intro m. exact (lw3_decay_E_pos m).
 Qed.
 
 Lemma lw3_decay_kills_inst : forall m : nat,
   QleT' (q_pow (lw0_q_of_nat m) m * lw3_decay_E m) ((1 # 1)%Q).
 Proof.
   intro m.
-  exact (lw3_decay_kills m (lw3_decay_E m) (lw3_decay_E_eq m) (lw3_decay_E_nonneg m)).
+  exact (lw3_decay_kills m (lw3_decay_E m) (qeqT_imp_qeq _ _ (lw3_decay_E_eq m))
+           (lw3_decay_E_nonneg m)).
 Qed.
 
-(* ② Set 级 Q 非零见证（Qeq_bool 可判定比较数据，两支均 Set 排序——     *)
-(* lw3_nz 同款枚举形在单有理数上的像）.                                  *)
+(* Item 2, a Set-level nonzero witness on [Q]: decidable comparison      *)
+(* data through [Qeq_bool], both branches Set-sorted — the image of the  *)
+(* [lw3_nz]-style enumeration shape on a single rational.                *)
 Definition lw3_qnz (q : Q) : Set :=
   match Qeq_bool q 0%Q with
   | true => Empty_set
   | false => unit
   end.
 
-(* ② K≠0 见证生产第一件：Niven 源头多项式首项系数的非零见证.            *)
-(* 复用 lw2_niven_f_lc_closed（首项 =(−1)^n·b^n 闭式）：幂非零两件      *)
-(* （(−1)^n≠0 直接判别、b^n≠0 由 b≠0 保幂）乘积非零闭合，纯 Z 判定面.   *)
-Theorem lw3_niven_lc_nz : forall (a b : Z) (n : nat),
-  b <> 0%Z -> lw3_qnz (lw0_coef (n + n) (lw2_niven_int_f a b n)).
+(* Item 2, the first producer of the [K <> 0] witness: a nonzero witness *)
+(* for the leading coefficient of the Niven source polynomial.  Reuses   *)
+(* [lw2_niven_f_lc_closed] (the leading term [= (-1)^n * b^n] in closed  *)
+(* form): the two nonzero power facts ([(-1)^n <> 0] by direct           *)
+(* discrimination, [b^n <> 0] since nonzero [b] is preserved under       *)
+(* powers) close the nonzero product, on the pure [Z] decision face.     *)
+(* The decidable nonzero verdict on the Niven leading coefficient, as     *)
+(* uniform Id data: the boolean comparison of the closed-form leading     *)
+(* coefficient against zero is false, which is the data content of the    *)
+(* witness (uniform Id carrier for the match-typed witness face).         *)
+Lemma lw3_niven_lc_bool : forall (a b : Z) (n : nat),
+  b <> 0%Z -> @Id bool false (Qeq_bool (lw0_coef (n + n) (lw2_niven_int_f a b n)) 0%Q).
 Proof.
-  intros a b n Hb. unfold lw3_qnz.
+  intros a b n Hb.
   destruct (Qeq_bool (lw0_coef (n + n) (lw2_niven_int_f a b n)) 0%Q) eqn:Hqb.
   - apply Qeq_bool_eq in Hqb.
-    rewrite (lw2_niven_f_lc_closed a b n) in Hqb.
+    rewrite (qeqT_imp_qeq _ _ (lw2_niven_f_lc_closed a b n)) in Hqb.
     assert (Hs : (Z.pow (-1)%Z (Z.of_nat n) <> 0%Z)).
     { apply Z.pow_nonzero; [ intro Hz; discriminate Hz | apply Nat2Z.is_nonneg ]. }
     assert (Hp : (Z.pow b (Z.of_nat n) <> 0%Z)).
@@ -522,13 +546,19 @@ Proof.
     unfold Qeq in Hqb. cbn [Qnum Qden] in Hqb.
     repeat rewrite Z.mul_1_r in Hqb.
     destruct (Hm Hqb).
-  - exact tt.
+  - apply id_refl.
 Qed.
 
-(* ④ apartness 出口（M0 步6/7 同款矛盾复用工艺）：0<|K|<1 两端入闸，    *)
-(* lw3_Kinst_gate 合拢 (0=1)%Z 后经判别消除构造性导出 Set 级分离见证     *)
-(* （库内 apart 谓词以「正常数 c＋real_lt＋real_metric」模式实现，       *)
-(* 沿模块 138 对照形）.                                                  *)
+Theorem lw3_niven_lc_nz : forall (a b : Z) (n : nat),
+  b <> 0%Z -> @Id bool false (Qeq_bool (lw0_coef (n + n) (lw2_niven_int_f a b n)) 0%Q).
+Proof. intros a b n Hb. exact (lw3_niven_lc_bool a b n Hb). Qed.
+
+(* Item 4, the apartness exit: both ends of [0 < |K| < 1] enter the      *)
+(* gate, [lw3_Kinst_gate] collapses them into [(0 = 1)%Z], and the       *)
+(* discriminated elimination of that contradiction yields the Set-level  *)
+(* apartness witness constructively (the library [apart] predicate is    *)
+(* realized as the pattern [a positive constant c] plus [real_lt] plus   *)
+(* [real_metric]).                                                       *)
 Theorem lw3_e_trans_exit : forall (p : zpoly) (N : nat),
   lw3_Kinst p N <> 0%Z ->
   QltT (Qabs ((lw3_Kinst p N) # 1)%Q) (1 # 1)%Q ->
@@ -536,8 +566,8 @@ Theorem lw3_e_trans_exit : forall (p : zpoly) (N : nat),
     (real_lt (real_const c) (real_metric (lw3_evalr p lw3_e) real_zero))).
 Proof.
   intros p N Hnz Hlt.
-  assert (H01 : (0%Z = 1%Z)%Z) by exact (lw3_Kinst_gate p N Hnz Hlt).
-  discriminate H01.
+  assert (H01 : Id 0%Z 1%Z) by exact (lw3_Kinst_gate p N Hnz Hlt).
+  inversion H01.
 Qed.
 
 (* ------------------------------------------------------------------ *)
@@ -635,31 +665,33 @@ Qed.
 
 (* The t^sg factor evaluates to the sg-th power of the point. *)
 Lemma lw3_tpow_eval : forall (sg : nat) (x : Q),
-  qpoly_eval (lw3_tpow sg) x == q_pow x sg.
+  QeqT (qpoly_eval (lw3_tpow sg) x) (q_pow x sg).
 Proof.
   induction sg as [|sg IH]; intro x.
-  - cbn [lw3_tpow qpoly_eval q_pow]. ring.
-  - cbn [lw3_tpow qpoly_eval q_pow]. rewrite IH. ring.
+  - apply qeq_imp_qeqT. cbn [lw3_tpow qpoly_eval q_pow]. ring.
+  - apply qeq_imp_qeqT. cbn [lw3_tpow qpoly_eval q_pow].
+    rewrite (qeqT_imp_qeq _ _ (IH x)). ring.
 Qed.
 
 (* Iterated power of a polynomial evaluates to the power of its evaluation. *)
 Lemma lw3_qpow_eval : forall (f : QPoly) (N : nat) (x : Q),
-  qpoly_eval (lw3_qpow f N) x == q_pow (qpoly_eval f x) N.
+  QeqT (qpoly_eval (lw3_qpow f N) x) (q_pow (qpoly_eval f x) N).
 Proof.
   intros f N. induction N as [|N IH]; intro x.
-  - cbn [lw3_qpow qpoly_eval q_pow]. ring.
-  - cbn [lw3_qpow]. rewrite qpoly_eval_mul. rewrite IH. reflexivity.
+  - apply qeq_imp_qeqT. cbn [lw3_qpow qpoly_eval q_pow]. ring.
+  - apply qeq_imp_qeqT. cbn [lw3_qpow]. rewrite qpoly_eval_mul.
+    rewrite (qeqT_imp_qeq _ _ (IH x)). reflexivity.
 Qed.
 
 (* Main layer-k=0 unfolding: the built integrand at any point factors
    into node-power times lifted-power. *)
 Lemma lw3_fbuild_eval_scale : forall (p : zpoly) (sg N : nat) (x : Q),
-  qpoly_eval (lw3_fbuild p sg N) x ==
-  q_pow x sg * q_pow (qpoly_eval (lw3_lift p) x) N.
+  QeqT (qpoly_eval (lw3_fbuild p sg N) x)
+       (q_pow x sg * q_pow (qpoly_eval (lw3_lift p) x) N).
 Proof.
-  intros p sg N x. unfold lw3_fbuild.
-  rewrite qpoly_eval_mul. rewrite lw3_tpow_eval. rewrite lw3_qpow_eval.
-  reflexivity.
+  intros p sg N x. apply qeq_imp_qeqT. unfold lw3_fbuild.
+  rewrite qpoly_eval_mul. rewrite (qeqT_imp_qeq _ _ (lw3_tpow_eval sg x)).
+  rewrite (qeqT_imp_qeq _ _ (lw3_qpow_eval (lw3_lift p) N x)). apply Qeq_refl.
 Qed.
 
 (* ③ per-node scale bound (layer k=0, product form): with node magnitude B
@@ -706,10 +738,9 @@ Print Assumptions lw3_fbuild_eval_scale.
 Print Assumptions lw3_fbuild_node_scale_prod.
 
 (* ------------------------------------------------------------------ *)
-(* Section 11.  p-scale layers k>=1 and Cp datafication (work order ③  *)
-(* second and third layers, seat 182 continuation).                    *)
+(* Section 11.  p-scale layers [k >= 1] and the datafication of [Cp].   *)
 (*                                                                     *)
-(* 传力链（第二层）：lw0_coef_iter_fall drops the k-th derivative       *)
+(* The transfer chain (second layer): lw0_coef_iter_fall drops the k-th derivative       *)
 (* coefficients onto the base coefficients with the rising factorial   *)
 (* lw2_fall j k = (j+1)(j+2)..(j+k); the identity                      *)
 (* lw2_fall j k * q_fact j == q_fact (j + k) pins the falling factor   *)
@@ -717,20 +748,21 @@ Print Assumptions lw3_fbuild_node_scale_prod.
 (* per-coefficient bounds into a node bound at EVERY derivative order  *)
 (* k (lw3_fbuild_deriv_node_scale), closing the j,k-uniform premise of *)
 (* lw3_lambda_upper_fbuild.                                            *)
-(* Cp 数据化（第三层）：the lifted node magnitude is pinned by the      *)
+(* The datafication of Cp (third layer): the lifted node magnitude is pinned by the      *)
 (* explicit coefficient sum lw3_Cp read off p through lw0_coef.        *)
-(* Q 深度红线（E-STAGING-LW3-QABSEQFACE 坑 1）：no rewrite inside      *)
+(* Q-face discipline: no rewrite inside                                 *)
 (* Qabs/QleT' anywhere; every Qeq transport goes through the           *)
 (* lw2u_qleT'_eq_l bridge with the identity supplied term-level.       *)
 (* ------------------------------------------------------------------ *)
 
 (* Qabs is a Qeq-congruence (whole-argument position only).
-   Stdlib QArith/Qabs.v:17 锚：Qabs x = let (n,d):=x in Z.abs n # d，
-   即 Qabs 就是 Z.abs —— the congruence closes on the raw Z layer through
+   Anchor in the Stdlib file QArith/Qabs.v:17:
+   Qabs x = let (n,d):=x in Z.abs n # d, i.e. Qabs is Z.abs —
+   the congruence closes on the raw Z layer through
    Z.abs_mul plus an eq-rewrite (no Qeq-rewrite anywhere). *)
-Lemma lw3_Qabs_congr : forall a b : Q, a == b -> Qabs a == Qabs b.
+Lemma lw3_Qabs_congr : forall a b : Q, a == b -> QeqT (Qabs a) (Qabs b).
 Proof.
-  intros [na da] [nb db] H.
+  intros [na da] [nb db] H. apply qeq_imp_qeqT.
   unfold Qeq in H. cbn [Qnum Qden] in H.
   unfold Qabs, Qeq. cbn [Qnum Qden].
   replace (Z.pos db) with (Z.abs (Z.pos db)) by lia.
@@ -755,38 +787,46 @@ Proof.
            q_pow (qpoly_eval (lw3_lift p) (lw2_node j)) N))
     (q_pow B sg * q_pow Cp N)%Q).
   - apply lw3_fbuild_node_scale_prod; assumption.
-  - exact (lw3_Qabs_congr _ _ (lw3_fbuild_eval_scale p sg N (lw2_node j))).
+  - exact (qeqT_imp_qeq _ _
+      (lw3_Qabs_congr _ _
+         (qeqT_imp_qeq _ _ (lw3_fbuild_eval_scale p sg N (lw2_node j))))).
 Qed.
 
 (* qsum0 head-split (the shift helper for the eval-coef bridge). *)
 Lemma lw3_qsum0_tail : forall (g : nat -> Q) (L : nat),
-  lw2_qsum0 g (Datatypes.S L) == g 0%nat + lw2_qsum0 (fun j => g (Datatypes.S j)) L.
+  QeqT (lw2_qsum0 g (Datatypes.S L))
+       (g 0%nat + lw2_qsum0 (fun j => g (Datatypes.S j)) L).
 Proof.
   intros g L. induction L as [|L IH].
-  - cbn [lw2_qsum0]. ring.
-  - cbn [lw2_qsum0]. rewrite IH. ring.
+  - apply qeq_imp_qeqT. cbn [lw2_qsum0]. ring.
+  - apply qeq_imp_qeqT. cbn [lw2_qsum0]. rewrite (qeqT_imp_qeq _ _ IH). ring.
 Qed.
 
 (* The eval-coef bridge: Horner evaluation is the qsum0 of the
    coefficient-power terms.  This is the shared gate feeding both the
    k>=1 force chain and the Cp datafication. *)
 Lemma lw3_eval_qsum0 : forall (f : QPoly) (x : Q),
-  qpoly_eval f x ==
-  lw2_qsum0 (fun j => (lw0_coef j f * q_pow x j)%Q) (length f).
+  QeqT (qpoly_eval f x)
+       (lw2_qsum0 (fun j => (lw0_coef j f * q_pow x j)%Q) (length f)).
 Proof.
   intro f. induction f as [|a f IH]; intro x.
-  - reflexivity.
-  - cbn [length qpoly_eval].
-    rewrite lw3_qsum0_tail.
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT. cbn [length qpoly_eval].
+    rewrite (qeqT_imp_qeq _ _
+      (lw3_qsum0_tail (fun j => (lw0_coef j (cons a f) * q_pow x j)%Q)
+                      (length f))).
     cbn [lw0_coef q_pow].
     assert (Hshift : lw2_qsum0 (fun j => (lw0_coef j f * (x * q_pow x j))%Q)
                        (length f)
              == x * lw2_qsum0 (fun j => (lw0_coef j f * q_pow x j)%Q) (length f)).
     { transitivity (lw2_qsum0 (fun j => (x * (lw0_coef j f * q_pow x j))%Q)
                               (length f)).
-      - apply lw2_qsum0_ext. intros j _. ring.
-      - rewrite lw2_qsum0_scale. reflexivity. }
-    rewrite Hshift. rewrite (IH x). ring.
+      - apply qeqT_imp_qeq. apply lw2_qsum0_ext.
+        intros j _. apply qeq_imp_qeqT. ring.
+      - rewrite (qeqT_imp_qeq _ _
+          (lw2_qsum0_scale (length f) (fun j => (lw0_coef j f * q_pow x j)%Q) x)).
+        apply Qeq_refl. }
+    rewrite Hshift. rewrite (qeqT_imp_qeq _ _ (IH x)). ring.
 Qed.
 
 (* Pointwise QleT' transports through lw2_qsum0. *)
@@ -821,15 +861,15 @@ Qed.
 (* The rising factorial meets the factorial:
    lw2_fall j k * j! == (j + k)!. *)
 Lemma lw3_fall_fact_eq : forall (k j : nat),
-  lw2_fall j k * q_fact j == q_fact (j + k)%nat.
+  QeqT (lw2_fall j k * q_fact j) (q_fact (j + k)%nat).
 Proof.
   induction k as [|k IH]; intro j.
-  - cbn [lw2_fall]. rewrite Nat.add_0_r, Qmult_1_l. reflexivity.
-  - cbn [lw2_fall]. rewrite Nat.add_succ_r.
+  - apply qeq_imp_qeqT. cbn [lw2_fall]. rewrite Nat.add_0_r, Qmult_1_l. apply Qeq_refl.
+  - apply qeq_imp_qeqT. cbn [lw2_fall]. rewrite Nat.add_succ_r.
     transitivity (lw2_fall (Datatypes.S j) k *
                   ((Z.of_nat (Datatypes.S j) # 1)%Q * q_fact j))%Q.
     + ring.
-    + exact (IH (Datatypes.S j)).
+    + exact (qeqT_imp_qeq _ _ (IH (Datatypes.S j))).
 Qed.
 
 (* The rising factorial is nonnegative. *)
@@ -855,7 +895,7 @@ Proof.
       * exact (lw3_fall_nonneg k j).
       * exact (lw0_q_fact_ge_one j).
     + ring.
-  - exact (lw3_fall_fact_eq k j).
+  - exact (qeqT_imp_qeq _ _ (lw3_fall_fact_eq k j)).
 Qed.
 
 (* q_fact is monotone in the nat order. *)
@@ -870,7 +910,7 @@ Proof.
     + assert (Hab : (a <= b)%nat) by lia.
       assert (Hqb : QleT' 0%Q (q_fact b)).
       { apply (qleT'_trans 0%Q 1%Q _).
-        - apply Qle_to_QleT'. apply Qle_0_1.
+        - exact Qle_0_1.
         - exact (lw0_q_fact_ge_one b). }
       apply (qleT'_trans _ (lw0_q_of_nat (Datatypes.S a) * q_fact b)%Q).
       * apply (qleT'_trans _ (q_fact b)%Q).
@@ -888,7 +928,7 @@ Proof.
            ++ replace (Datatypes.S b)%nat
                 with ((Datatypes.S a) + (b - a))%nat by lia.
               exact (lw0_q_of_nat_le_add (Datatypes.S a) (b - a)).
-        -- symmetry. exact (lw0_q_fact_step b).
+        -- symmetry. exact (qeqT_imp_qeq _ _ (lw0_q_fact_step b)).
 Qed.
 
 (* Power monotonicity in the exponent for a base of at least one. *)
@@ -908,18 +948,20 @@ Qed.
 
 (* Constant sums meet the counted product. *)
 Lemma lw3_qsum0_const : forall (m : nat) (T : Q),
-  lw2_qsum0 (fun _ => T) m == T * lw0_q_of_nat m.
+  QeqT (lw2_qsum0 (fun _ => T) m) (T * lw0_q_of_nat m).
 Proof.
   intros m. induction m as [|m IH]; intro T.
-  - cbn [lw2_qsum0]. unfold lw0_q_of_nat. cbn [Z.of_nat]. ring.
-  - cbn [lw2_qsum0]. rewrite IH, lw2u_q_of_nat_succ. ring.
+  - apply qeq_imp_qeqT. cbn [lw2_qsum0]. unfold lw0_q_of_nat. cbn [Z.of_nat]. ring.
+  - apply qeq_imp_qeqT. cbn [lw2_qsum0].
+    rewrite (qeqT_imp_qeq _ _ (IH T)),
+            (qeqT_imp_qeq _ _ (lw2u_q_of_nat_succ m)). ring.
 Qed.
 
 (* ② force chain, level 1: the k-th derivative coefficients of the
    built integrand fall onto the base coefficients. *)
 Lemma lw3_fbuild_coef_fall : forall (k : nat) (p : zpoly) (sg N j : nat),
-  lw0_coef j (qpoly_deriv_iter k (lw3_fbuild p sg N)) ==
-  lw2_fall j k * lw0_coef (j + k) (lw3_fbuild p sg N).
+  QeqT (lw0_coef j (qpoly_deriv_iter k (lw3_fbuild p sg N)))
+       (lw2_fall j k * lw0_coef (j + k) (lw3_fbuild p sg N)).
 Proof.
   intros k p sg N j. apply lw0_coef_iter_fall.
 Qed.
@@ -1003,7 +1045,7 @@ Proof.
                    + apply (qleT'_trans _ (q_fact (i + k)%nat * C)%Q).
                      * apply qleT'_mult_compat_l.
                        -- { apply (qleT'_trans 0%Q 1%Q _).
-                            - apply Qle_to_QleT'. apply Qle_0_1.
+                            - exact Qle_0_1.
                             - exact (lw0_q_fact_ge_one (i + k)). }
                        -- exact (HC (i + k)%nat).
                      * apply qleT'_mult_compat_r.
@@ -1011,8 +1053,9 @@ Proof.
                        -- apply lw3_qfact_mono. lia.
                  - transitivity (Qabs (lw2_fall i k *
                         lw0_coef (i + k) f)).
-                   + exact (lw3_Qabs_congr _ _
-                          (lw0_coef_iter_fall k f i)).
+                   + exact (qeqT_imp_qeq _ _
+                          (lw3_Qabs_congr _ _
+                             (qeqT_imp_qeq _ _ (lw0_coef_iter_fall k f i)))).
                    + transitivity
                        (Qabs (lw2_fall i k) * Qabs (lw0_coef (i + k) f))%Q.
                      * exact (Qabs_Qmult (lw2_fall i k)
@@ -1044,16 +1087,17 @@ Proof.
         -- exact (qeq_leT' _ _
              (lw3_qsum0_const m (q_fact (m + k) * C * q_pow Bn m)%Q)).
         -- apply Qmult_comm.
-  - exact (lw3_Qabs_congr _ _
-      (lw3_eval_qsum0 (qpoly_deriv_iter k f) (lw2_node j))).
+  - exact (qeqT_imp_qeq _ _
+      (lw3_Qabs_congr _ _
+         (qeqT_imp_qeq _ _ (lw3_eval_qsum0 (qpoly_deriv_iter k f) (lw2_node j))))).
 Qed.
 
 (* lift preserves length (the Cp indexing alignment). *)
-Lemma lw3_lift_length : forall p : zpoly, length (lw3_lift p) = length p.
+Lemma lw3_lift_length : forall p : zpoly, Id (length (lw3_lift p)) (length p).
 Proof.
   induction p as [|a p IH].
-  - reflexivity.
-  - rewrite lw3_lift_cons. cbn [length]. rewrite IH. reflexivity.
+  - apply id_refl.
+  - rewrite lw3_lift_cons. cbn [length]. rewrite IH. apply id_refl.
 Qed.
 
 (* ③ Cp datafication: the lifted node magnitude is pinned by the
@@ -1087,7 +1131,10 @@ Proof.
                (Qabs_nonneg (lw0_coef i (lw3_lift p)))).
         -- exact (lw3_qpow_abs_mono i x Bn HB).
       * exact (Qabs_Qmult (lw0_coef i (lw3_lift p)) (q_pow x i)).
-  - rewrite <- lw3_lift_length. exact (lw3_Qabs_congr _ _ (lw3_eval_qsum0 (lw3_lift p) x)).
+  - rewrite <- lw3_lift_length.
+    exact (qeqT_imp_qeq _ _
+      (lw3_Qabs_congr _ _
+         (qeqT_imp_qeq _ _ (lw3_eval_qsum0 (lw3_lift p) x)))).
 Qed.
 
 Print Assumptions lw3_Qabs_congr.
@@ -1145,9 +1192,9 @@ Proof.
     rewrite Hz in Hqnz. rewrite Qeq_bool_refl in Hqnz.
     cbn in Hqnz. destruct Hqnz. }
   (* step 2: the integer functional value bridges to lambda.          *)
-  assert (Hlam : lw2_lambda (lw3_nodecount p N)
-                   (lw3_fbuild p (lw3_deg p) N)
-                 == ((lw3_Kinst p N) # 1)%Q)
+  assert (Hlam : QeqT (lw2_lambda (lw3_nodecount p N)
+                        (lw3_fbuild p (lw3_deg p) N))
+                      ((lw3_Kinst p N) # 1)%Q)
     by exact (lw3_Kinst_spec p N).
   (* step 3: the uniform per-node bound lifts to the node-count       *)
   (* upper bound on the absolute value of lambda.                     *)
@@ -1164,7 +1211,7 @@ Proof.
              (Qabs (lw2_lambda (lw3_nodecount p N)
                      (lw3_fbuild p (lw3_deg p) N)))
              (Qabs ((lw3_Kinst p N) # 1)%Q) (1 # 1)%Q
-             (lw3_Qabs_congr _ _ Hlam)
+             (lw3_Qabs_congr _ _ (qeqT_imp_qeq _ _ Hlam))
              (qleT'_ltT_ltT _ _ _ Hub Hlt1)). }
   (* step 5: the contradiction gate and the apartness exit close the  *)
   (* chain with the explicit positive rational separation witness.    *)

@@ -1,16 +1,33 @@
-(* ============================================================
-   FreeEnergyKLGap.v — Real 层自由能–KL 间隙。
-   使命：Real 层 FEP 核心形——forall p（归一前提），
-     F(π_boltzmann) ≤ F(p) 且差 == D·Σ kl_term。
-   对标：RealEnergyTempMono（KL≥0 plain-le 阻隔位结论复证）；
-     UpRealLeB/2/3；RealKLDecomp。
-   构造性：零公理、零承认件、全闭合、纯构造性、无经典逻辑；源文件
-     体裁形归纳重演（反向分配链与尾对换位显式化），无拆分式假非平凡。
-   编译配方：coqc -native-compiler no -q -Q . ""（RealEnergyTempMono
-     + RealKLDecomp 由基座供给）。
-   依赖：CW219 / RealEnergyTempMono / RealKLDecomp / UpRealLeB 系。
-   ============================================================ *)
+(* ConstructiveWorld-Set -- the free-energy / KL gap over finite state lists. *)
+(** * FreeEnergyKLGap: the free-energy gap identity and its inequality faces.
 
+    Mission.  For a finite state space (a head state consed onto a list), a
+    base loss, a temperature [D] and a partition function [Z], this file
+    proves the free-energy principle core: (1) the gap identity
+    [F(p) == F(pi_b) + D * sum_s kl_term(p, pi_b)] with [pi_b] the Boltzmann
+    distribution ([fekl_gap_decomp_general]; list instances close it through
+    [rkd_boltzmann_normalized]); (2) the lower-bound face [F(pi_b) <=_b F(p)]
+    ([fekl_fep_gap_le_b]; canonical-Z instance [fekl_fep_gap_canonical_le_b]);
+    (3) the eps face [F(pi_b) <= F(p) + eps] ([fekl_fep_gap_eps]); (4) the
+    complexity comparison [sf_n2r(|v|) <=_b sf_vfe(v, v)] on the SF carrier.
+
+    Dependencies.  Stdlib [QArith.Qring].  Requires [S01_BaseRing] through
+    [S15_TailFEPUp], [RealKLDecomp], [UpRealLeB], [UpRealLeB2], [UpRealLeB3]
+    of this development.
+
+    References.  This development, FreeEnergyKLGap.v, the baseline module in
+    ConstructiveWorld-Main whose statement names are carried over here
+    verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  Every named statement is carried by [Set]
+    ([real_eq]/[real_lt]/[real_le]/[real_le_b] are Set-valued here; the
+    order faces are QltT-witnessed sigT forms of S02_CauchyComplete); no
+    statement is Prop-faced, hence no Qed: all proofs end [Defined] and the
+    proof terms stay transparent and extractable.  Zero axioms, zero
+    classical logic, zero unproven statements.
+
+    Build.  [coqc -native-compiler no -q -Q . "" FreeEnergyKLGap.v]; the tail
+    audits every statement by [Print Assumptions]. *)
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -33,11 +50,12 @@ Require Import UpRealLeB2.
 Require Import UpRealLeB3.
 
 (* ============================================================ *)
-(* Part 0：换算引擎件（差形 / D·eps 位移 / 正乘保序两形）              *)
+(* Part 0: conversion lemmas (difference form, the D * eps shift, *)
+(* and order preservation under positive scaling).                *)
 (* ============================================================ *)
 
-(* 0.1 差形换算：fp == fb + dk ⟹ fp + (−fb) == dk
-   （assoc/comm/opp/zero 纯 eq 链，零使用序结论） *)
+(* 0.1 Difference-form conversion: fp == fb + dk entails fp + (-fb) == dk *)
+(*   (a pure eq chain over assoc/comm/opp/zero; no order facts used). *)
 Lemma fekl_diff_shift : forall (fb fp dk : Real),
   real_eq fp (real_plus fb dk) ->
   real_eq (real_plus fp (real_opp fb)) dk.
@@ -50,7 +68,7 @@ Proof.
   - apply (RealSetoid.real_eq_plus_compat fp (real_opp fb)
              (real_plus fb dk) (real_opp fb)
              H (real_eq_refl (real_opp fb))).
-  - (* (fb+dk)+(−fb) == dk：中段重排链 *)
+  - (* (fb + dk) + (-fb) == dk: a middle-segment reordering chain. *)
     apply (real_eq_trans
              (real_plus (real_plus fb dk) (real_opp fb))
              (real_plus dk real_zero)
@@ -59,8 +77,10 @@ Proof.
                (real_plus (real_plus fb dk) (real_opp fb))
                (real_plus fb (real_plus dk (real_opp fb)))
                (real_plus dk real_zero)).
-      * apply real_eq_sym. exact (real_plus_assoc fb dk (real_opp fb)).
-      * (* fb+(dk+(−fb)) == dk+0：assoc/comm 五步直链 *)
+      * exact (real_eq_sym (real_plus fb (real_plus dk (real_opp fb)))
+                 (real_plus (real_plus fb dk) (real_opp fb))
+                 (real_plus_assoc fb dk (real_opp fb))).
+      * (* fb + (dk + (-fb)) == dk + 0: a five-step assoc/comm chain. *)
         apply (real_eq_trans
                  (real_plus fb (real_plus dk (real_opp fb)))
                  (real_plus (real_plus fb dk) (real_opp fb))
@@ -78,15 +98,18 @@ Proof.
                         (real_plus (real_plus dk fb) (real_opp fb))
                         (real_plus dk (real_plus fb (real_opp fb)))
                         (real_plus dk real_zero)).
-              ** apply real_eq_sym.
-                 exact (real_plus_assoc dk fb (real_opp fb)).
+              ** exact (real_eq_sym
+                          (real_plus dk (real_plus fb (real_opp fb)))
+                          (real_plus (real_plus dk fb) (real_opp fb))
+                          (real_plus_assoc dk fb (real_opp fb))).
               ** apply (RealSetoid.real_eq_plus_compat dk
                            (real_plus fb (real_opp fb)) dk real_zero
                            (real_eq_refl dk) (real_plus_opp fb)).
     + exact (real_plus_zero dk).
-Qed.
+Defined.
 
-(* 0.2 D·(eps·inv D) == eps（正性证书 HD 消 inv；assoc/comm/inv 链） *)
+(* 0.2 D * (eps * inv D) == eps (the positivity certificate HD discharges *)
+(*   the inverse; assoc/comm/inv chain). *)
 Lemma fekl_d_eps : forall (D eps : Real) (HD : real_lt real_zero D),
   real_eq (real_mult D (real_mult eps (real_inv_pos D HD))) eps.
 Proof.
@@ -95,7 +118,7 @@ Proof.
            (real_mult D (real_mult eps (real_inv_pos D HD)))
            (real_mult eps (real_mult D (real_inv_pos D HD)))
            eps).
-  - (* leg A：三步重排 D·(eps·inv) == eps·(D·inv) *)
+  - (* leg A: D * (eps * inv) == eps * (D * inv), three reordering steps. *)
     apply (real_eq_trans
              (real_mult D (real_mult eps (real_inv_pos D HD)))
              (real_mult (real_mult D eps) (real_inv_pos D HD))
@@ -108,8 +131,10 @@ Proof.
       * apply (RealSetoid.real_eq_mult_compat (real_mult D eps)
                   (real_inv_pos D HD) (real_mult eps D) (real_inv_pos D HD)
                   (real_mult_comm D eps) (real_eq_refl (real_inv_pos D HD))).
-      * apply real_eq_sym. exact (real_mult_assoc eps D (real_inv_pos D HD)).
-  - (* leg B：eps·(D·inv) == eps·1 == eps *)
+      * exact (real_eq_sym (real_mult eps (real_mult D (real_inv_pos D HD)))
+                 (real_mult (real_mult eps D) (real_inv_pos D HD))
+                 (real_mult_assoc eps D (real_inv_pos D HD))).
+  - (* leg B: eps * (D * inv) == eps * 1 == eps. *)
     apply (real_eq_trans
              (real_mult eps (real_mult D (real_inv_pos D HD)))
              (real_mult eps real_one)
@@ -117,9 +142,10 @@ Proof.
     + apply (RealSetoid.real_eq_mult_compat eps (real_mult D (real_inv_pos D HD))
                eps real_one (real_eq_refl eps) (real_inv_pos_correct D HD)).
     + exact (real_mult_one eps).
-Qed.
+Defined.
 
-(* 0.3 D·(K + eps·inv D) == D·K + eps（distrib + 0.2；位移换形核心） *)
+(* 0.3 D * (K + eps * inv D) == D*K + eps (distributivity + 0.2; the *)
+(*   shift-conversion core). *)
 Lemma fekl_d_move_eps : forall (D K eps : Real) (HD : real_lt real_zero D),
   real_eq (real_mult D (real_plus K (real_mult eps (real_inv_pos D HD))))
           (real_plus (real_mult D K) eps).
@@ -134,10 +160,11 @@ Proof.
              (real_mult D (real_mult eps (real_inv_pos D HD)))
              (real_mult D K) eps
              (real_eq_refl (real_mult D K)) (fekl_d_eps D eps HD)).
-Qed.
+Defined.
 
-(* 0.4 正乘保序（Or 形）：D>0 且 0 ≤ x ⟹ 0 ≤ D·x。
-   Or 前提位分支证（假设位 Or 可构造性消去，非全称非负 ⟹ 不触 rLPO 墙） *)
+(* 0.4 Order preservation under positive scaling (Or form): D > 0 and *)
+(*   0 <= x entail 0 <= D*x.  The Or premise is eliminated branch by *)
+(*   branch (constructive sum elimination; no excluded-middle step). *)
 Lemma fekl_mult_pos_le : forall (D x : Real),
   real_lt real_zero D -> real_le real_zero x ->
   real_le real_zero (real_mult D x).
@@ -147,13 +174,14 @@ Proof.
     exact (real_mult_positive D x HD Hlt).
   - apply (RealSetoid.real_lt_le_iff_req real_zero (real_mult D x)). right.
     apply (real_eq_trans real_zero (real_mult D real_zero) (real_mult D x)).
-    + apply real_eq_sym. exact (real_mult_zero D).
+    + exact (real_eq_sym (real_mult D real_zero) real_zero (real_mult_zero D)).
     + apply (RealSetoid.real_eq_mult_compat D real_zero D x
                (real_eq_refl D) Heq).
-Qed.
+Defined.
 
-(* 0.5 正乘保序（B 形）：D>0 且 0 ≤_B K ⟹ 0 ≤_B D·K。
-   复用 leb3_le_b_pos_scale_l（≤_B 正缩放）+ 零形左端运输 *)
+(* 0.5 Order preservation under positive scaling (lower-bound form): *)
+(*   D > 0 and 0 <=_b K entail 0 <=_b D*K, via leb3_le_b_pos_scale_l plus *)
+(*   left-endpoint transport of the zero form. *)
 Lemma fekl_mult_pos_le_b : forall (D K : Real),
   real_lt real_zero D -> real_le_b real_zero K ->
   real_le_b real_zero (real_mult D K).
@@ -162,11 +190,12 @@ Proof.
   apply (leb3_le_b_eq_l (real_mult D real_zero) real_zero (real_mult D K)
            (real_mult_zero D)).
   exact (leb3_le_b_pos_scale_l real_zero K D HK HD).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part 1：一般 sumf 差形主件（real_eq 形、接口全显参）                *)
-(*   F(p) − F(π_boltzmann) == D·Σ_s kl_term（A 件直连 + 0.1 换算）     *)
+(* Part 1: the general sumf gap identity (real_eq form, fully      *)
+(*   explicit interface).  F(p) - F(pi_b) == D * sum_s kl_term     *)
+(*   (direct link to the KL decomposition piece + 0.1).            *)
 (* ============================================================ *)
 Theorem fekl_gap_decomp_general :
   forall (S : Type) (sumf : (S -> Real) -> Real)
@@ -201,12 +230,13 @@ Proof.
   apply fekl_diff_shift.
   exact (rkd_kl_decomp_full S sumf sumf_ext sumf_add sumf_linear
            real_base_loss D D_pos Z Z_pos p Hp Hnormp Hnormb).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part 2：list 载体（s0 :: l）求和实例件                              *)
-(*   sumf := fekl_sumf（real_list_sum 的 cons 载体闭包），             *)
-(*   ext/add/linear 三件由 real_list_sum_ext/add/linear 直连实例化消解。     *)
+(* Part 2: the list-carrier (s0 :: l) summation instance.          *)
+(*   sumf := fekl_sumf (the cons-carrier closure of real_list_sum); *)
+(*   the ext/add/linear interface trio is discharged by direct     *)
+(*   instantiation of the real_list_sum compatibility lemmas.      *)
 (* ============================================================ *)
 Definition fekl_sumf (X : Type) (s0 : X) (l : list X) (f : X -> Real) : Real :=
   real_list_sum X f (s0 :: l).
@@ -227,7 +257,7 @@ Proof.
              (g s0)
              (real_plus (g w) (real_list_sum X g rest))
              (Hfg s0) (IH w)).
-Qed.
+Defined.
 
 Lemma fekl_sumf_add : forall (X : Type) (s0 : X) (l : list X)
   (f g : X -> Real),
@@ -275,7 +305,7 @@ Proof.
              (real_plus_swap_mid (f s0) (g s0)
                 (real_plus (f w) (real_list_sum X f rest))
                 (real_plus (g w) (real_list_sum X g rest)))).
-Qed.
+Defined.
 
 Lemma fekl_sumf_linear : forall (X : Type) (s0 : X) (l : list X)
   (a : Real) (f : X -> Real),
@@ -340,9 +370,10 @@ Proof.
                          (w :: rest))
                       (real_mult a (real_plus (f w) (real_list_sum X f rest)))
                       (IH w))))).
-Qed.
+Defined.
 
-(* 配分函数：Z := Σ_{s∈s0::l} e^{−e(s)/D}（正性：逐点 exp 正 + cons 非空） *)
+(* Partition function: Z := sum over s0::l of exp(-e(s)/D) *)
+(*   (positivity: a pointwise positive exponential plus a nonempty cons). *)
 Definition fekl_part (X : Type) (s0 : X) (l : list X)
            (real_base_loss : X -> Real) (D : Real)
            (D_pos : real_lt real_zero D) : Real :=
@@ -361,12 +392,14 @@ Proof.
   - intro s.
     exact (real_exp_neg_pos (real_mult (real_inv_pos D D_pos) (real_base_loss s))).
   - discriminate.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part 3：FEP 核心形·B 形出口（降档①）                                *)
-(*   F(π_boltzmann) ≤_B F(p)，前提 = 归一前提 ×2（A 件前提形照抄）。   *)
-(*   装配：0 ≤_B D·K（Gibbs-B + 正缩放）⊕ F(p)==F(πb)+D·K 右端运输。   *)
+(* Part 3: the FEP core, lower-bound face.                        *)
+(*   F(pi_b) <=_b F(p) with premises the two normalization        *)
+(*   hypotheses.  Assembly: 0 <=_b D*K (Gibbs lower-bound face +  *)
+(*   positive scaling), and F(p) == F(pi_b) + D*K transported on  *)
+(*   the right endpoint.                                          *)
 (* ============================================================ *)
 Theorem fekl_fep_gap_le_b :
   forall (X : Type) (s0 : X) (l : list X)
@@ -395,38 +428,40 @@ Proof.
                 (Hp s)
                 (real_boltzmann_dist_r_pos X real_base_loss D D_pos Z Z_pos s))
               (s0 :: l)).
-  (* 步1：0 ≤_B K（UpRealLeB real_gibbs_inequality_B 直连） *)
+  (* step 1: 0 <=_b K, a direct link to real_gibbs_inequality_B. *)
   assert (HK : real_le_b real_zero K).
   { exact (real_gibbs_inequality_B X (s0 :: l) p
              (real_boltzmann_dist_r X real_base_loss D D_pos Z Z_pos)
              Hp
              (fun s : X => real_boltzmann_dist_r_pos X real_base_loss D D_pos Z Z_pos s)
              Hnormp Hnormb). }
-  (* 步2：0 ≤_B D·K（正缩放闭合，Part 0.5） *)
+  (* step 2: 0 <=_b D*K by positive scaling (Part 0.5). *)
   assert (HDK : real_le_b real_zero (real_mult D K))
     by exact (fekl_mult_pos_le_b D K D_pos HK).
-  (* 步3：F(p) == F(πb) + D·K（A 件直连） *)
+  (* step 3: F(p) == F(pi_b) + D*K, a direct link to the decomposition. *)
   assert (Hdec : real_eq Fp (real_plus Fpi (real_mult D K))).
   { exact (rkd_kl_decomp_full X (fekl_sumf X s0 l)
              (fekl_sumf_ext X s0 l) (fekl_sumf_add X s0 l)
              (fekl_sumf_linear X s0 l)
              real_base_loss D D_pos Z Z_pos p Hp Hnormp Hnormb). }
-  (* 步4：F(πb)+0 ≤_B F(πb)+D·K（加法兼容 + 自反） *)
+  (* step 4: F(pi_b) + 0 <=_b F(pi_b) + D*K (additive compatibility). *)
   assert (Hstep : real_le_b (real_plus Fpi real_zero)
                             (real_plus Fpi (real_mult D K))).
   { exact (real_le_b_plus_compat Fpi Fpi real_zero (real_mult D K)
              (leb3_le_b_refl Fpi) HDK). }
-  (* 步5：左端 +0 消去、右端沿分解件运输闭合 *)
+  (* step 5: erase the +0 on the left, transport the right endpoint. *)
   exact (leb3_le_b_eq_r Fpi (real_plus Fpi (real_mult D K)) Fp
            (leb3_le_b_eq_l (real_plus Fpi real_zero) Fpi
               (real_plus Fpi (real_mult D K)) (real_plus_zero Fpi) Hstep)
-           (real_eq_sym _ _ Hdec)).
-Qed.
+           (real_eq_sym Fp (real_plus Fpi (real_mult D K)) Hdec)).
+Defined.
 
 (* ============================================================ *)
-(* Part 4：FEP 核心形·规范配分实例（前提仅归一前提，全闭合）            *)
-(*   Z := Σ e^{−e/D}（fekl_part，正性内证），Σ π_b == 1 由             *)
-(*   rkd_boltzmann_normalized 以 partition 恒等实例化消解。                  *)
+(* Part 4: the FEP core, canonical partition instance (premises   *)
+(*   reduced to the single normalization of p, fully closed).     *)
+(*   Z := sum exp(-e/D) (fekl_part, internal positivity); the     *)
+(*   sum pi_b == 1 premise is discharged by rkd_boltzmann_normalized *)
+(*   at the definitional partition identity.                      *)
 (* ============================================================ *)
 Theorem fekl_fep_gap_canonical_le_b :
   forall (X : Type) (s0 : X) (l : list X)
@@ -455,14 +490,15 @@ Proof.
            (real_eq_refl (fekl_sumf X s0 l
               (fun s : X =>
                  real_exp_neg (real_mult (real_inv_pos D D_pos) (real_base_loss s)))))).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part 5：FEP 核心形·eps 见证形出口（降档②，plain real_le）           *)
-(*   F(π_boltzmann) ≤ F(p) + eps。装配：                               *)
-(*   0 ≤ K+eps·inv(D)（real_gibbs_inequality_eps）→ 正乘保序（Part     *)
-(*   0.4）→ 位移换形 0 ≤ D·K+eps → Or 两支构造 F(πb) ≤ F(πb)+(D·K+eps) *)
-(*   → 分解件右端运输。                                                *)
+(* Part 5: the FEP core, eps-witness face.  F(pi_b) <= F(p) + eps. *)
+(*   Assembly: 0 <= K + eps*inv(D) (real_gibbs_inequality_eps) ->  *)
+(*   positive-scaling order preservation (0.4) -> shift conversion *)
+(*   0 <= D*K + eps (0.3) -> both Or branches construct            *)
+(*   F(pi_b) <= F(pi_b) + (D*K + eps) -> right-end transport along *)
+(*   the decomposition.                                            *)
 (* ============================================================ *)
 Theorem fekl_fep_gap_eps :
   forall (X : Type) (s0 : X) (l : list X)
@@ -498,7 +534,7 @@ Proof.
              (fekl_sumf_ext X s0 l) (fekl_sumf_add X s0 l)
              (fekl_sumf_linear X s0 l)
              real_base_loss D D_pos Z Z_pos p Hp Hnormp Hnormb). }
-  (* 步1：0 ≤ K + eps·inv(D)（S08 real_gibbs_inequality_eps 直连） *)
+  (* step 1: 0 <= K + eps*inv(D), a direct link to real_gibbs_inequality_eps. *)
   assert (HKd : real_le real_zero
                   (real_plus K (real_mult eps (real_inv_pos D D_pos)))).
   { exact (real_gibbs_inequality_eps X (s0 :: l) p
@@ -509,35 +545,35 @@ Proof.
              (real_mult eps (real_inv_pos D D_pos))
              (real_mult_positive eps (real_inv_pos D D_pos) Heps
                 (real_inv_pos_pos D D_pos))). }
-  (* 步2：正乘保序：0 ≤ D·(K + eps·inv(D))（Part 0.4） *)
+  (* step 2: positive scaling, 0 <= D*(K + eps*inv(D)) (Part 0.4). *)
   assert (HDk : real_le real_zero
                   (real_mult D (real_plus K (real_mult eps (real_inv_pos D D_pos))))).
   { exact (fekl_mult_pos_le D (real_plus K (real_mult eps (real_inv_pos D D_pos)))
              D_pos HKd). }
-  (* 步3：位移换形：0 ≤ D·K + eps（Part 0.3） *)
+  (* step 3: shift conversion, 0 <= D*K + eps (Part 0.3). *)
   assert (HDe : real_le real_zero (real_plus (real_mult D K) eps)).
   { exact (RealSetoid.real_le_id_r real_zero
              (real_mult D (real_plus K (real_mult eps (real_inv_pos D D_pos))))
              (real_plus (real_mult D K) eps)
              (fekl_d_move_eps D K eps D_pos) HDk). }
-  (* 步4：Or 两支构造 F(πb) ≤ F(πb)+(D·K+eps) *)
+  (* step 4: both Or branches construct F(pi_b) <= F(pi_b) + (D*K + eps). *)
   assert (Hshift : real_le Fpi (real_plus Fpi (real_plus (real_mult D K) eps))).
   { destruct HDe as [Hlt | Heq0].
     - apply (RealSetoid.real_lt_le_iff_req Fpi
                (real_plus Fpi (real_plus (real_mult D K) eps))). left.
       apply (RealSetoid.real_lt_id_l Fpi (real_plus Fpi real_zero)
                (real_plus Fpi (real_plus (real_mult D K) eps))).
-      + apply real_eq_sym. exact (real_plus_zero Fpi).
+      + exact (real_eq_sym (real_plus Fpi real_zero) Fpi (real_plus_zero Fpi)).
       + exact (real_lt_plus_translate Fpi real_zero
                  (real_plus (real_mult D K) eps) Hlt).
     - apply RealSetoid.real_eq_le.
       apply (real_eq_trans Fpi (real_plus Fpi real_zero)
                (real_plus Fpi (real_plus (real_mult D K) eps))).
-      + apply real_eq_sym. exact (real_plus_zero Fpi).
+      + exact (real_eq_sym (real_plus Fpi real_zero) Fpi (real_plus_zero Fpi)).
       + apply (RealSetoid.real_eq_plus_compat Fpi real_zero Fpi
                  (real_plus (real_mult D K) eps)
                  (real_eq_refl Fpi) Heq0). }
-  (* 步5：右端 F(πb)+(D·K+eps) == F(p)+eps 运输闭合 *)
+  (* step 5: transport the right endpoint F(pi_b)+(D*K+eps) == F(p)+eps. *)
   apply (RealSetoid.real_le_id_r Fpi
            (real_plus Fpi (real_plus (real_mult D K) eps))
            (real_plus Fp eps)).
@@ -548,14 +584,17 @@ Proof.
     + exact (real_plus_assoc Fpi (real_mult D K) eps).
     + apply (RealSetoid.real_eq_plus_compat
                (real_plus Fpi (real_mult D K)) eps Fp eps
-               (real_eq_sym _ _ Hdec) (real_eq_refl eps)).
+               (real_eq_sym Fp (real_plus Fpi (real_mult D K)) Hdec)
+               (real_eq_refl eps)).
   - exact Hshift.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part 6：B 件依存（S12 sf_vfe_ge_complexity_eps 升 B 形闭合）         *)
-(*   SF 层对照：复杂度 ≤_B vfe（匹配态自由能 ≥ 复杂度的 Bishop 对应物； *)
-(*   组合榜组 3 / A4 T4 的 S 系依存面）。                               *)
+(* Part 6: the SF-carrier comparison: sf_n2r(|v|) <=_b sf_vfe(v,v) *)
+(*   (the Bishop-style correspondence matching-state free energy   *)
+(*   >= complexity).  The lower-bound piece is discharged at the   *)
+(*   half quantity dh := eps * inv(2), which is positive and < eps; *)
+(*   both Or branches close.                                       *)
 (* ============================================================ *)
 Theorem fekl_sf_vfe_ge_complexity_B :
   forall v : SFVec, real_le_b (sf_n2r (length v)) (sf_vfe v v).
@@ -564,7 +603,7 @@ Proof.
   set (c := sf_n2r (length v)).
   set (h := real_inv_pos (real_plus real_one real_one) real_two_pos_local).
   set (dh := real_mult eps h).
-  (* 半量 dh := eps·inv(2)：正、且 dh < eps（real_inv_two_lt_one 正乘） *)
+  (* half quantity dh := eps * inv(2): positive, and dh < eps. *)
   assert (Hhpos : real_lt real_zero h)
     by exact (real_inv_pos_pos (real_plus real_one real_one) real_two_pos_local).
   assert (Hdpos : real_lt real_zero dh)
@@ -573,9 +612,9 @@ Proof.
   { apply (RealSetoid.real_lt_id_r dh (real_mult eps real_one) eps).
     - exact (real_mult_one eps).
     - exact (real_mult_lt_compat_l h real_one eps real_inv_two_lt_one Heps). }
-  (* 以半量 dh 依存 B 件（Or 两支均闭合） *)
+  (* discharge the lower-bound piece at the half quantity dh (both Or branches). *)
   destruct (sf_vfe_ge_complexity_eps v dh Hdpos) as [Hlt | Heq].
-  - (* lt 支：c−dh < vfe ⟹ c < vfe+dh < vfe+eps *)
+  - (* lt branch: c - dh < vfe entails c < vfe + dh < vfe + eps. *)
     assert (HeqL : real_eq c (real_plus dh (real_plus c (real_opp dh)))).
     { apply real_eq_sym.
       apply (real_eq_trans
@@ -613,7 +652,7 @@ Proof.
     exact (real_lt_trans c (real_plus (sf_vfe v v) dh)
              (real_plus (sf_vfe v v) eps) Hlt2
              (real_lt_plus_translate (sf_vfe v v) dh eps Hde)).
-  - (* eq 支：c−dh == vfe ⟹ c == vfe+dh < vfe+eps *)
+  - (* eq branch: c - dh == vfe entails c == vfe + dh < vfe + eps. *)
     assert (Heqc : real_eq c (real_plus (sf_vfe v v) dh)).
     { apply (real_eq_trans c
                (real_plus (real_plus c (real_opp dh)) dh)
@@ -623,7 +662,9 @@ Proof.
                  (real_plus (real_plus c (real_opp dh)) dh)
                  (real_plus c (real_plus (real_opp dh) dh))
                  c).
-        + apply real_eq_sym. exact (real_plus_assoc c (real_opp dh) dh).
+        + exact (real_eq_sym (real_plus c (real_plus (real_opp dh) dh))
+                    (real_plus (real_plus c (real_opp dh)) dh)
+                    (real_plus_assoc c (real_opp dh) dh)).
         + apply (real_eq_trans
                    (real_plus c (real_plus (real_opp dh) dh))
                    (real_plus c real_zero)
@@ -642,10 +683,11 @@ Proof.
     apply (RealSetoid.real_lt_id_l c (real_plus (sf_vfe v v) dh)
              (real_plus (sf_vfe v v) eps) Heqc
              (real_lt_plus_translate (sf_vfe v v) dh eps Hde)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* G4 证据：全件零外部未证假设（审计口）                                *)
+(* Assumption audit: every statement of this module is closed     *)
+(* under the global context.                                      *)
 (* ============================================================ *)
 Print Assumptions fekl_diff_shift.
 Print Assumptions fekl_d_eps.

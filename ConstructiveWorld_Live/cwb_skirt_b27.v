@@ -1,31 +1,29 @@
-(* Mission: Skirt certificate face (b27).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Skirt certificate face (b27).
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List BinNat Bool.
 Import ListNotations.
 
-(* ==== Section 1. Set-carried truth carrier ==== *)
+(* ==================== Section 1. Set-carried truth carrier ==================== *)
 
-(* Boolean-carried truth value in the pattern of the main tree face        *)
-(* zzNatEqT: truth branch unit, falsehood branch Empty_set. An inhabitant   *)
-(* of zzBoolT b exists exactly when b is true, so a face stated over it is  *)
-(* carried by Set. *)
+(* Boolean-carried truth value: truth branch unit, falsehood branch        *)
+(* Empty_set.  An inhabitant of zzBoolT b exists exactly when b is true,   *)
+(* so a face stated over it is carried by Set. *)
 Definition zzBoolT (b : bool) : Set :=
   match b with true => unit | false => Empty_set end.
 
-(* ==== Section 2. Weight tables and the floor-sum engine ==== *)
+(* ==================== Section 2. Weight tables and the floor-sum engine ==================== *)
 
 (* Integer weights of the period-360360 factorial certificate at scale      *)
 (* 10^6, split by sign: positive_terms holds the summands of positiveFixed, *)
 (* negative_terms holds the absolute values of the summands of              *)
-(* negativeFixed. Both tables match the donor expansions term for term in   *)
-(* order. Division floor n d and the whole engine run on the binary         *)
-(* naturals N; every function is pure and Stdlib-derived. *)
+(* negativeFixed. Division floor n d and the whole engine run on the        *)
+(* binary naturals N; every function is pure and Stdlib-derived. *)
 Open Scope N_scope.
 
 Definition positive_terms : list (N * N) :=
@@ -173,14 +171,14 @@ Definition posFixedN (n : N) : N := sum_terms positive_terms n.
 
 Definition negFixedN (n : N) : N := sum_terms negative_terms n.
 
-(* One input of the donor check: negativeFixed m plus the small-input       *)
-(* correction, bounded by positiveFixed m. *)
+(* One block input: negativeFixed m plus the small-input correction,        *)
+(* bounded by positiveFixed m. *)
 Definition check_pointN (m : N) : bool :=
   N.leb (N.add (negFixedN m)
                (if andb (N.ltb 0 m) (N.ltb m 60) then 1000000 else 0))
         (posFixedN m).
 
-(* The donor fixed-leaf scan over count consecutive inputs. *)
+(* The block scan over count consecutive inputs. *)
 Fixpoint checkFixedBlockN (start : N) (count : nat) : bool :=
   match count with
   | O => true
@@ -189,7 +187,7 @@ Fixpoint checkFixedBlockN (start : N) (count : nat) : bool :=
 
 Close Scope N_scope.
 
-(* ==== Section 3. nat-carried interface ==== *)
+(* ==================== Section 3. nat-carried interface ==================== *)
 
 (* The same quantities on the nat carrier of the faces; conversion in and   *)
 (* out of the binary representation is pure and Stdlib-derived. *)
@@ -205,109 +203,109 @@ Definition check_point (m : nat) : bool :=
 Definition checkFixedBlock (start count : nat) : bool :=
   checkFixedBlockN (N.of_nat start) count.
 
-(* ==== Section 4. Faces ==== *)
+(* ==================== Section 4. Faces ==================== *)
 
-(* Each face restates one donor fixed-leaf certificate in Set-carried form; *)
-(* vm_compute evaluates the 250-input leaf and the kernel replays the       *)
-(* same computation at Qed. *)
+(* Each face is one block certificate in Set-carried form; vm_compute       *)
+(* evaluates the 250-input block and the kernel replays the same            *)
+(* computation when the face is closed. *)
 
-(* Face b1-0676, inputs [167650, 167900). *)
+(* Inputs [167650, 167900). *)
 Example factorial_block_167650_167900_check : zzBoolT (checkFixedBlock 167650 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0677, inputs [167900, 168150). *)
+(* Inputs [167900, 168150). *)
 Example factorial_block_167900_168150_check : zzBoolT (checkFixedBlock 167900 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0678, inputs [168150, 168400). *)
+(* Inputs [168150, 168400). *)
 Example factorial_block_168150_168400_check : zzBoolT (checkFixedBlock 168150 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0679, inputs [168400, 168650). *)
+(* Inputs [168400, 168650). *)
 Example factorial_block_168400_168650_check : zzBoolT (checkFixedBlock 168400 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0680, inputs [168650, 168900). *)
+(* Inputs [168650, 168900). *)
 Example factorial_block_168650_168900_check : zzBoolT (checkFixedBlock 168650 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0681, inputs [168900, 169150). *)
+(* Inputs [168900, 169150). *)
 Example factorial_block_168900_169150_check : zzBoolT (checkFixedBlock 168900 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0682, inputs [169150, 169400). *)
+(* Inputs [169150, 169400). *)
 Example factorial_block_169150_169400_check : zzBoolT (checkFixedBlock 169150 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0683, inputs [169400, 169650). *)
+(* Inputs [169400, 169650). *)
 Example factorial_block_169400_169650_check : zzBoolT (checkFixedBlock 169400 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0684, inputs [169650, 169900). *)
+(* Inputs [169650, 169900). *)
 Example factorial_block_169650_169900_check : zzBoolT (checkFixedBlock 169650 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0685, inputs [169900, 170150). *)
+(* Inputs [169900, 170150). *)
 Example factorial_block_169900_170150_check : zzBoolT (checkFixedBlock 169900 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0686, inputs [170150, 170400). *)
+(* Inputs [170150, 170400). *)
 Example factorial_block_170150_170400_check : zzBoolT (checkFixedBlock 170150 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0687, inputs [170400, 170650). *)
+(* Inputs [170400, 170650). *)
 Example factorial_block_170400_170650_check : zzBoolT (checkFixedBlock 170400 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0688, inputs [170650, 170900). *)
+(* Inputs [170650, 170900). *)
 Example factorial_block_170650_170900_check : zzBoolT (checkFixedBlock 170650 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0689, inputs [170900, 171150). *)
+(* Inputs [170900, 171150). *)
 Example factorial_block_170900_171150_check : zzBoolT (checkFixedBlock 170900 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0690, inputs [171150, 171400). *)
+(* Inputs [171150, 171400). *)
 Example factorial_block_171150_171400_check : zzBoolT (checkFixedBlock 171150 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0691, inputs [171400, 171650). *)
+(* Inputs [171400, 171650). *)
 Example factorial_block_171400_171650_check : zzBoolT (checkFixedBlock 171400 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0692, inputs [171650, 171900). *)
+(* Inputs [171650, 171900). *)
 Example factorial_block_171650_171900_check : zzBoolT (checkFixedBlock 171650 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0693, inputs [171900, 172150). *)
+(* Inputs [171900, 172150). *)
 Example factorial_block_171900_172150_check : zzBoolT (checkFixedBlock 171900 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0694, inputs [172150, 172400). *)
+(* Inputs [172150, 172400). *)
 Example factorial_block_172150_172400_check : zzBoolT (checkFixedBlock 172150 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0695, inputs [172400, 172650). *)
+(* Inputs [172400, 172650). *)
 Example factorial_block_172400_172650_check : zzBoolT (checkFixedBlock 172400 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0696, inputs [172650, 172900). *)
+(* Inputs [172650, 172900). *)
 Example factorial_block_172650_172900_check : zzBoolT (checkFixedBlock 172650 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0697, inputs [172900, 173150). *)
+(* Inputs [172900, 173150). *)
 Example factorial_block_172900_173150_check : zzBoolT (checkFixedBlock 172900 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0698, inputs [173150, 173400). *)
+(* Inputs [173150, 173400). *)
 Example factorial_block_173150_173400_check : zzBoolT (checkFixedBlock 173150 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0699, inputs [173400, 173650). *)
+(* Inputs [173400, 173650). *)
 Example factorial_block_173400_173650_check : zzBoolT (checkFixedBlock 173400 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 
-(* Face b1-0700, inputs [173650, 173900). *)
+(* Inputs [173650, 173900). *)
 Example factorial_block_173650_173900_check : zzBoolT (checkFixedBlock 173650 250).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact tt. (* GRADE: C *) Qed.
 

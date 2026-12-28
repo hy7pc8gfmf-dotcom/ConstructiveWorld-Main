@@ -1,33 +1,33 @@
-(* UpSLM.v *) (* 使命： 软语言模型序面：tid/nle 载体上的非严格序与熔合器。 *)
-(* 主件： slm_nle_trans / slm_nle_10_absurd 序定律与 fuse2 / lsum_w 熔合器。 *) (* 依赖： 无显式 Require 面（自足件）。 *)
-(* 构造性注记： 纯构造性（禁公理面/承认件/值参声明/猜想/弃证）；bool 判定式取 Set 层恒等。 *) (* 编译配方：SW2 全字面环境（COQLIB/ROCQLIB/OCAMLLIB/COQPATH 置空）， *)
-(*   Rocq 9.1 coqc -q -native-compiler no，-Q 单根。 *) (* UpSLM.v — SLM v2 熔合不可逆演算（见证擦除演算）Coq 落实                    *)
-(* 演算出处：                                                            *) (*   SLM 2.0 见证擦除演算（设计终稿）；                                     *)
-(* 载体：Z / nat / bool 判定层；语句零 Prop（tid / nle / bool / sigT）。      *) (* 纪律：纯构造性（禁 公理 / 承认件 / 值参声明 / 猜想 / 弃证）；   *)
-(* stdlib only；可提取（检验 Obj.magic = 0）。                              *)
-(*  D1 严格性单元 = (权重 w : Z, pos 结论, 生产者 pid : nat)；                 *)
-(*     pos 结论取 tid bool (Z.ltb 0 w) true —— bool 判定式的 Set 层恒等，      *)
-(*     忠实（Z.ltb_lt 可反演 0 < w）且可提取。                              *)
-(*  D2 熔合为一等总函数：fuse2（两单元）/ fuseL_into（带种子序列）              *)
-(*     / fuse_all（整账定位带）/ fuse_ledger（两账本合并后熔断）；              *)
-(*     产物 agg 只携 (Σw, Σ结论)，无 pid 字段——擦除在类型层落实。              *)
-(*  D3 空熔合 = 种子恒等：fuseL_into 以种子聚合元为单位元。                     *)
-(*     「账本不制造严格性」落实为：无定位单元则无新聚合元（fuse_all 空带恒等）。 *)
-(*  D4 不可逆的构造性刻画 = 具体碰撞见证：两组 pid 互异的前驱（3,4 权重，         *)
-(*     pid 7/9 与 pid 5/11）熔合出同一聚合元（tid 判定相等），且前驱在熔合前     *)
-(*     由 bool 判定器 probe_pid 可判定区分、熔合对象对一切 pid 判定失明（恒 false）。 *)
-(*  D5 花与需求流：spend 取头定位单元（花后 pid 即废）；未 funded 事件永不发射、  *)
-(*     原账保真并签发无地址需求票（负向事件产出可再出资义务）；                  *)
-(*     赎回 = race-to-mint：任一生产者在自报预算内铸出新定位单元即销票，         *)
-(*     票据按代数焚毁（同票不可赎两次），铸造单元完成重定位。                    *)
-(* 六件：                                                                *)
-(*  件 1  单元与结论机器（locu / agg / probe_pid + 结论桥 + pos_add 两结论合一） *)
-(*  件 2  熔合一等运算（fuse2 / fuseL_into + 和守恒 + Σ>0 健全）                *)
-(*  件 3  账本熔合（union_led / fuse_all / fuse_ledger + 总量守恒 + 定位清零）   *)
-(*  件 4  不可逆碰撞见证（同产物 / 前驱可判定区分 / 熔后全判定失明 / 总量守恒）   *)
-(*  件 5  花：spend 即废（在场判定 / pid 消失 / 总量严格下降 nle 见证）          *)
-(*  件 6  多租户安全 + race-to-mint 赎回（未 funded 不发射 / 保真 / 签票；        *)
-(*        铸造赎回 / 票据焚毁 / 重定位 / 单票单铸程）                           *)
+(* ConstructiveWorld-Set — statement-face Set-carrier completions of the
+   Main-source analysis modules. *)
+
+(** * UpSLM: soft-language-model order structure with fusion operators on the tid/nle carriers.
+
+    Mission.  A witness-erasure calculus over a soft-language-model ledger. Identity carrier
+      [slm_tid] and Set-level order [slm_nle] carry strict-positivity certificates for
+      Z-weighted units: weight [w] carries [slm_tid bool (Z.ltb 0 w) true], faithful by
+      [Z.ltb_lt], extractable.  Fusion ([fuse2], [fuseL_into], [fuse_all], [fuse_ledger])
+      merges located units into aggregates whose type discards the producer field, giving
+      constructive irreversibility.  Formalized: order laws [slm_nle_trans] and
+      [slm_nle_10_absurd]; sum conservation ([fuseL_into_sum], [lsum_w_app], [lsum_a_app],
+      fusion conservation family); collision witnesses (two distinct producer assignments
+      fusing to one aggregate, distinguishable before fusion, indistinguishable after, total
+      conserved); spend (a spent unit's producer vanishes and the total strictly drops);
+      race-to-mint redemption with ticket algebra (no-fire safety for unfunded events, demand
+      tickets, minting, burning, relocation, single-mint-per-ticket).
+
+    Dependencies.  Stdlib [ZArith], [ZArithRing], [ZArith_dec], [Lia], [List]; self-contained.
+
+    References.  This development, UpSLM.v, the baseline module in ConstructiveWorld-Main whose
+      statement names are carried over here verbatim (statement-face Set-carrier completion).
+      The Set-level basics are inlined in place.
+
+    Constructivity.  All named statements are carried by [Set] via the identity carrier
+      [slm_tid], the order carrier [slm_nle], booleans, and [sigT].  Statements extract with
+      [Obj.magic] = 0 and no erasure; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpSLM.v] compiles cleanly (exit 0); the first
+      eight bytes of the artifact are [436f7121 00015ff4]. *)
 
 From Stdlib Require Import ZArith.
 From Stdlib Require Import ZArithRing.
@@ -39,10 +39,10 @@ Local Open Scope Z_scope.
 Local Open Scope list_scope.
 
 (* ===================================================================== *)
-(* 0. Set 层基建（内联自成果存档 G04_ProjFam.v 前 180 行；不 Require G04_ProjFam）        *)
+(* ================= Section 0. Set-level basics ================= *)
 (* ===================================================================== *)
 
-(* Set 层恒等型（语句零 Prop 的等式载体） *)
+(* The Set-level identity type: the equality carrier used by every statement. *)
 Inductive slm_tid (A : Type) : A -> A -> Type := slm_tid_refl : forall x : A, slm_tid A x x.
 
 Definition slm_tid_sym (A : Type) (x y : A) (H : slm_tid A x y) : slm_tid A y x :=
@@ -56,14 +56,14 @@ Definition slm_tid_trans (A : Type) (x y z : A) (H1 : slm_tid A x y) (H2 : slm_t
   | slm_tid_refl _ a0 => fun H => H
   end H2.
 
-(* 恒等型的泛函同余（transport 万能件） *)
+(* Congruence under any function: the transport principle for the identity type. *)
 Definition slm_tid_cong {A B : Type} (f : A -> B) (x y : A) (H : slm_tid A x y) :
   slm_tid B (f x) (f y) :=
   match H in slm_tid _ a b return slm_tid B (f a) (f b) with
   | slm_tid_refl _ a0 => @slm_tid_refl _ (f a0)
   end.
 
-(* Set 层自然数序型（k < m 编码为 nle (S k) m） *)
+(* The Set-level order on naturals: k < m is encoded as slm_nle (S k) m. *)
 Inductive slm_nle (n : nat) : nat -> Set :=
 | slm_nle_n : slm_nle n n
 | slm_nle_S : forall m : nat, slm_nle n m -> slm_nle n (S m).
@@ -71,17 +71,17 @@ Inductive slm_nle (n : nat) : nat -> Set :=
 Ltac tidE H :=
   pose proof (match H in slm_tid _ a b return a = b with slm_tid_refl _ _ => eq_refl end) as HE.
 
-(* bool 恒等矛盾关闭器：H1 : slm_tid bool X true、H2 : slm_tid bool X false *)
+(* Contradiction closer for boolean identities: H1 : slm_tid bool X true and H2 : slm_tid bool X false cannot both hold. *)
 Ltac tid_kill H1 H2 :=
   pose proof (match H1 in slm_tid _ a b return a = b with slm_tid_refl _ _ => eq_refl end) as KE1;
   pose proof (match H2 in slm_tid _ a b return a = b with slm_tid_refl _ _ => eq_refl end) as KE2;
   rewrite KE1 in KE2; discriminate KE2.
 
-(* 显式命名版 eq 提取（证明内部推理用） *)
+(* Named extraction of the boolean equality from the identity certificate. *)
 Ltac tidQl H Hp :=
   pose proof (match H in slm_tid _ a b return a = b with slm_tid_refl _ _ => eq_refl end) as Hp.
 
-(* Set 层 slm_nle 基本件 *)
+(* Basic facts about the Set-level order slm_nle. *)
 Lemma slm_leb_refl_tid : forall a : nat, slm_tid bool (Nat.leb a a) true.
 Proof.
   intros a. rewrite Nat.leb_refl. apply slm_tid_refl.
@@ -110,7 +110,7 @@ Fixpoint slm_nle_lebF (a b : nat) (H : slm_nle a b) {struct H} :
 Definition slm_nle_leb (b a : nat) (H : slm_nle a b) : slm_tid bool (Nat.leb a b) true :=
   slm_nle_lebF a b H.
 
-(* slm_nle -> nat ≤ 提取（仅证明内部推理用） *)
+(* Extraction of the boolean Nat.leb equality from an slm_nle witness. *)
 Ltac nleP H :=
   let HN := fresh "HNle" in
   pose proof
@@ -145,7 +145,7 @@ Proof.
     + exact (slm_nle_SS a1 b1 (IB a1 H)).
 Qed.
 
-(* nat ≤ → slm_tid bool (leb) true 桥 *)
+(* Bridge from a <= b to the boolean identity slm_tid bool (Nat.leb a b) true. *)
 Lemma slm_lebT : forall a b : nat, (a <= b)%nat -> slm_tid bool (Nat.leb a b) true.
 Proof.
   intros a b H. rewrite (proj2 (Nat.leb_le _ _) H). apply slm_tid_refl.
@@ -158,7 +158,7 @@ Proof.
   - apply slm_nle_S. exact IH.
 Qed.
 
-(* slm_nle 前驱消解：slm_nle (S a) (S b) -> slm_nle a b *)
+(* Predecessor step for slm_nle: slm_nle (S a) (S b) gives slm_nle a b. *)
 Lemma slm_nle_pred : forall a b : nat, slm_nle (S a) (S b) -> slm_nle a b.
 Proof.
   intros a b H. exact (slm_nle_of_leb b a (slm_nle_leb (S b) (S a) H)).
@@ -171,13 +171,13 @@ Proof.
   - exact (slm_nle_SS a1 (a1 + b) (IH b)).
 Qed.
 
-(* slm_nle (S O) O 荒谬件（合法关闭任意 Set 目标） *)
+(* slm_nle (S O) O is absurd; it closes any Set goal. *)
 Lemma slm_nle_10_absurd : forall P : Type, slm_nle (S O) O -> P.
 Proof.
   intros P H. inversion H.
 Qed.
 
-(* Z 层严格序 → slm_nle 编码桥 *)
+(* Bridge from the strict Z order to the slm_nle encoding. *)
 Lemma slm_zle_to_nle_S : forall a b : Z, (0 <= a)%Z -> (a < b)%Z ->
   slm_nle (S (Z.to_nat a)) (Z.to_nat b).
 Proof.
@@ -191,7 +191,7 @@ Proof.
   rewrite Hleb. apply slm_tid_refl.
 Qed.
 
-(* n≠0 ⟹ |n| 的 nat 编码 ≥ (S O) *)
+(* A nonzero integer has absolute value with nat encoding at least one. *)
 Lemma slm_to_nat_abs_pos : forall n : Z,
   slm_tid bool (Z.eqb n 0) false -> slm_nle (S O) (Z.to_nat (Z.abs n)).
 Proof.
@@ -202,7 +202,7 @@ Proof.
   - pose proof (proj2 (Z.abs_pos n) Hne) as Habs. exact Habs.
 Qed.
 
-(* 1 ≤ x ⟹ slm_nle (S O) (Z.to_nat x)（Z 正量 → slm_nle 编码） *)
+(* From 1 <= x to the slm_nle encoding of Z.to_nat x. *)
 Lemma zpos_to_nle : forall x : Z, (1 <= x)%Z -> slm_nle (S O) (Z.to_nat x).
 Proof.
   intros x Hx.
@@ -213,10 +213,10 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件 1. 单元与结论机器                                                      *)
+(* ============== Section 1. Units and certificates ============== *)
 (* ===================================================================== *)
 
-(* slm_tid 层的 eq 桥（证明内部算术完成用） *)
+(* The Z-level equality bridge into slm_tid, for arithmetic inside proofs. *)
 Lemma tid_Z_of_eq : forall x y : Z, x = y -> slm_tid Z x y.
 Proof.
   intros x y H. rewrite H. apply slm_tid_refl.
@@ -227,66 +227,61 @@ Proof.
   intros x y H. rewrite H. apply slm_tid_refl.
 Qed.
 
-(* slm_tid bool true false 荒谬件（bool 判定矛盾的合法消去，可关任意 Type 目标） *)
+(* slm_tid bool true false is absurd; it closes any Type goal. *)
 Lemma tid_bool_tf_absurd : forall P : Type, slm_tid bool true false -> P.
 Proof.
   intros P H. tidE H. discriminate HE.
 Qed.
 
-(* pos 结论构造桥：(0 < a)%Z → slm_tid bool (Z.ltb 0 a) true *)
+(* Bridge up: from (0 < a)%Z to the certificate slm_tid bool (Z.ltb 0 a) true. *)
 Lemma ltbT : forall a : Z, (0 < a)%Z -> slm_tid bool (Z.ltb 0 a) true.
 Proof.
   intros a H. rewrite (proj2 (Z.ltb_lt 0 a) H). apply slm_tid_refl.
 Qed.
 
-(* pos 结论反演桥：slm_tid bool (Z.ltb 0 a) true → (0 < a)%Z（忠实性） *)
-Lemma ltbF_inv : forall a : Z, slm_tid bool (Z.ltb 0 a) true -> (0 < a)%Z.
-Proof.
-  intros a H. tidQl H HE. exact (proj1 (Z.ltb_lt 0 a) HE).
-Qed.
-
-(* 定位单元：权重 + pos 结论 + 生产者定位（不可复制的运行时资源） *)
+(* A located unit: a weight, its positivity certificate, and a producer tag (a non-duplicable resource). *)
 Record locu : Type := mkLocu {
   lu_w : Z ;
   lu_pos : slm_tid bool (Z.ltb 0 lu_w) true ;
   lu_pid : nat
 }.
 
-(* 聚合元：只有总量与 Σ 结论，无 pid 字段——定位在类型层被擦除 *)
+(* An aggregate: only the total and the summed certificate, no producer field — location is erased at the type level. *)
 Record agg : Type := mkAgg {
   ag_sum : Z ;
   ag_pos : slm_tid bool (Z.ltb 0 ag_sum) true
 }.
 
 (* ===================================================================== *)
-(* 件 2. 熔合一等运算：两结论合一 + 两单元熔为一聚合元                          *)
+(* ============== Section 2. First-class fusion operations ============== *)
 (* ===================================================================== *)
 
-(* 两结论合一：两条 pos 结论熔为一条 Σ 结论（Σ>0 健全性的构造核心） *)
+(* Certificate merge: two positivity certificates fuse into one for the sum (the constructive core of summed-certificate soundness). *)
 Lemma pos_add : forall a b : Z,
   slm_tid bool (Z.ltb 0 a) true -> slm_tid bool (Z.ltb 0 b) true ->
   slm_tid bool (Z.ltb 0 (a + b)) true.
 Proof.
   intros a b Ha Hb. apply ltbT.
-  pose proof (ltbF_inv a Ha) as Hpa. pose proof (ltbF_inv b Hb) as Hpb.
-  (* 两严格下界相加：0 + a < b + a 经左零与交换换形得 a < a + b，再传递 *)
+  tidQl Ha HEa. pose proof (proj1 (Z.ltb_lt 0 a) HEa) as Hpa.
+  tidQl Hb HEb. pose proof (proj1 (Z.ltb_lt 0 b) HEb) as Hpb.
+(* The two strict lower bounds add: 0 + a < b + a reshapes via left-zero and commutativity into a < a + b, then transitivity. *)
   pose proof (proj1 (Z.add_lt_mono_r 0 b a) Hpb) as Hs.
   rewrite Z.add_0_l in Hs. rewrite (Z.add_comm b a) in Hs.
   exact (Z.lt_trans 0 a (a + b) Hpa Hs).
 Qed.
 
-(* 熔合（两单元 → 一聚合元）：只携和与 Σ 结论，pid 无处安放 *)
+(* Pair fusion (two units into one aggregate): only the sum and the summed certificate survive; the producer tag has nowhere to go. *)
 Definition fuse2 (u v : locu) : agg :=
   mkAgg (lu_w u + lu_w v) (pos_add (lu_w u) (lu_w v) (lu_pos u) (lu_pos v)).
 
-(* 定位单元账的和（守恒核算的量） *)
+(* The weight sum over a list of located units (the conserved quantity). *)
 Fixpoint lsum_w (l : list locu) : Z :=
   match l with
   | nil => 0
   | u :: t => lu_w u + lsum_w t
   end.
 
-(* 种子式序列熔合：以聚合元 a 为单位元（空熔合 = 恒等，账本不制造严格性） *)
+(* Seeded sequential fusion with aggregate a as the unit element: empty fusion is the identity, ledgers create no strictness. *)
 Fixpoint fuseL_into (a : agg) (l : list locu) : agg :=
   match l with
   | nil => a
@@ -294,7 +289,7 @@ Fixpoint fuseL_into (a : agg) (l : list locu) : agg :=
                 (mkAgg (ag_sum a + lu_w u) (pos_add _ _ (ag_pos a) (lu_pos u))) t
   end.
 
-(* 熔合和守恒：产物总量 = 种子 + 各单元权重和 *)
+(* Fusion conserves the weight sum: the fused total equals the seed plus the sum of unit weights. *)
 Lemma fuseL_into_sum : forall (l : list locu) (a : agg),
   slm_tid Z (ag_sum (fuseL_into a l)) (ag_sum a + lsum_w l).
 Proof.
@@ -304,7 +299,7 @@ Proof.
     rewrite E1. cbn. apply tid_Z_of_eq. symmetry. apply Z.add_assoc.
 Qed.
 
-(* 熔合健全（Σ>0 沿熔合链不灭）：正种子 + 正单元 ⟹ 产物结论恒真 *)
+(* Fusion soundness (the summed certificate survives fusion): a positive seed plus positive units give a true aggregate certificate. *)
 Lemma fuseL_into_pos : forall (l : list locu) (a : agg),
   slm_tid bool (Z.ltb 0 (ag_sum a)) true ->
   slm_tid bool (Z.ltb 0 (ag_sum (fuseL_into a l))) true.
@@ -315,35 +310,36 @@ Proof.
               (pos_add _ _ Hpos (lu_pos u))).
 Qed.
 
-(* 两单元熔合的守恒与健全（件 2 入口定理） *)
+(* Conservation and soundness for the fusion of two units (the entry theorem of this section). *)
 Lemma fuse2_sum : forall u v : locu,
   slm_tid Z (ag_sum (fuse2 u v)) (lu_w u + lu_w v).
 Proof.
-  (* ①熔合定义面展开 ②聚合元和字段投影定向出列 ③同一同余构造子闭合 *)
+(* Unfold the fusion definition, project the aggregate sum field, close by the identity constructor. *)
   intros u v. unfold fuse2. cbn [ag_sum]. apply slm_tid_refl.
 Qed.
 
 Lemma fuse2_pos : forall u v : locu,
   slm_tid bool (Z.ltb 0 (ag_sum (fuse2 u v))) true.
 Proof.
-  (* ①熔合定义面展开、和字段投影出列（正性不再走字段投影单跳转发）
-     ②两单元正性结论逐元提取严格下界（查负界引理双实例）
-     ③加法保序目标化约＋线性算术闭合（正性合成体在替换点显式重演） *)
+  (* Unfold both fusions and project the sum fields; extract each unit's strict
+     lower bound from its certificate; reduce the goal by order preservation of
+     addition and close by linear arithmetic, replaying the merge chain at the
+     use site. *)
   intros u v. unfold fuse2. cbn [ag_sum].
-  pose proof (ltbF_inv (lu_w u) (lu_pos u)) as Hu.
-  pose proof (ltbF_inv (lu_w v) (lu_pos v)) as Hv.
+  tidQl (lu_pos u) HEu. pose proof (proj1 (Z.ltb_lt 0 (lu_w u)) HEu) as Hu.
+  tidQl (lu_pos v) HEv. pose proof (proj1 (Z.ltb_lt 0 (lu_w v)) HEv) as Hv.
   apply ltbT.
-  (* 两单元权重严格下界相加：与 pos_add 同一构造链在替换点显式重演 *)
+(* The two unit weight bounds add: the same construction chain as in pos_add, replayed at the use site. *)
   pose proof (proj1 (Z.add_lt_mono_r 0 (lu_w v) (lu_w u)) Hv) as Hs.
   rewrite Z.add_0_l in Hs. rewrite (Z.add_comm (lu_w v) (lu_w u)) in Hs.
   exact (Z.lt_trans 0 (lu_w u) (lu_w u + lu_w v) Hu Hs).
 Qed.
 
 (* ===================================================================== *)
-(* 件 3. 账本熔合：两账本合并为单一对象 + 定位清零                             *)
+(* ============== Section 3. Ledger fusion and location clearing ============== *)
 (* ===================================================================== *)
 
-(* 账本 = 定位带 + 聚合带 *)
+(* A ledger: a list of located units plus a list of aggregates. *)
 Record ledger : Type := mkLed {
   led_loc : list locu ;
   led_agg : list agg
@@ -355,14 +351,14 @@ Fixpoint lsum_a (l : list agg) : Z :=
   | a :: t => ag_sum a + lsum_a t
   end.
 
-(* 账本总量（守恒核算的量） *)
+(* The ledger total (the conserved quantity). *)
 Definition led_total (L : ledger) : Z := lsum_w (led_loc L) + lsum_a (led_agg L).
 
-(* 定位判定器 probe_pid：pid p 是否仍在账（bool 判定） *)
+(* The locator probe_pid: whether producer p is still in the ledger (a boolean decision). *)
 Definition probe_pid (p : nat) (L : ledger) : bool :=
   existsb (fun x : locu => Nat.eqb (lu_pid x) p) (led_loc L).
 
-(* 账本合并（可逆并置；真熔断在 fuse_all） *)
+(* Ledger merge (a reversible juxtaposition; true fusion happens in fuse_all). *)
 Definition union_led (L1 L2 : ledger) : ledger :=
   mkLed (led_loc L1 ++ led_loc L2) (led_agg L1 ++ led_agg L2).
 
@@ -382,7 +378,7 @@ Proof.
   - cbn. tidQl (IH l2) E1. rewrite E1. apply tid_Z_of_eq. apply Z.add_assoc.
 Qed.
 
-(* 合并守恒：并置零损失（对照：真熔合才擦除） *)
+(* Merge conserves: juxtaposition loses nothing (only true fusion erases). *)
 Lemma union_led_total : forall L1 L2 : ledger,
   slm_tid Z (led_total (union_led L1 L2)) (led_total L1 + led_total L2).
 Proof.
@@ -390,7 +386,7 @@ Proof.
   tidQl (lsum_w_app (led_loc L1) (led_loc L2)) E1.
   tidQl (lsum_a_app (led_agg L1) (led_agg L2)) E2.
   apply tid_Z_of_eq.
-  (* 四项 AC 重排五步：反结合 → 结合 → 中间交换 → 反结合 → 结合 *)
+(* AC reordering: reassociate, swap the middle summand, reassociate back. *)
   rewrite E1, E2.
   rewrite <- (Z.add_assoc (lsum_w (led_loc L1)) (lsum_w (led_loc L2))
              (lsum_a (led_agg L1) + lsum_a (led_agg L2))).
@@ -403,25 +399,26 @@ Proof.
   reflexivity.
 Qed.
 
-(* 熔断：整条定位带熔为单一聚合元（不可逆主运算） *)
+(* Collapse: the whole located list fuses into a single aggregate (the irreversible main operation). *)
 Definition fuse_all (L : ledger) : ledger :=
   match led_loc L with
   | nil => L
   | u :: t => mkLed nil (fuseL_into (mkAgg (lu_w u) (lu_pos u)) t :: led_agg L)
   end.
 
-(* 空带熔断恒等：无定位单元则无新聚合元（账本不制造严格性） *)
+(* Collapsing an empty located list is the identity: no located units, no new aggregate (ledgers create no strictness). *)
 Lemma fuse_all_empty_id : forall ags : list agg,
   slm_tid (list agg) (led_agg (fuse_all (mkLed nil ags))) ags.
 Proof.
-  (* ①熔断定义面展开：空定位带走恒等支（「账本不制造严格性」的定义性内容）
-     ②定位带投影在空账本上定向化简、触发匹配空支，聚合带投影定向出列
-     ③产物即原聚合带，同一构造子闭合 *)
+  (* Unfold the collapse: the empty located list takes the identity branch; the
+     located projection reduces on the empty ledger and the aggregate projection
+     comes out; the result is the original aggregate list, closed by the identity
+     constructor. *)
   intros ags. unfold fuse_all. cbn [led_loc led_agg].
   apply slm_tid_refl.
 Qed.
 
-(* 熔断总量守恒（非空带档位） *)
+(* Collapse conserves the total (non-empty located list case). *)
 Lemma fuse_all_total_cons : forall (u : locu) (t : list locu) (ags : list agg),
   slm_tid Z (led_total (fuse_all (mkLed (u :: t) ags)))
        (lu_w u + lsum_w t + lsum_a ags).
@@ -431,10 +428,10 @@ Proof.
   apply tid_Z_of_eq. rewrite E1. reflexivity.
 Qed.
 
-(* 两账本熔合为一等对象：先并置再熔断（唯一的账本级熔合入口） *)
+(* Fusing two ledgers into one first-class object: juxtapose, then collapse (the only ledger-level fusion entry point). *)
 Definition fuse_ledger (L1 L2 : ledger) : ledger := fuse_all (union_led L1 L2).
 
-(* 两账本熔合总量守恒（左账定位带非空档位） *)
+(* The fusion of two ledgers conserves the total (left located list non-empty case). *)
 Lemma fuse_ledger_total_cons : forall (u1 : locu) (t1 : list locu)
                                       (ags1 : list agg) (L2 : ledger),
   slm_tid Z (led_total (fuse_ledger (mkLed (u1 :: t1) ags1) L2))
@@ -456,7 +453,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* 熔合定位清零：熔合产物对任意 pid 判定失明（单向擦除的判定形态） *)
+(* Location clearing: the fused product's probe is false for every pid (the decidable form of the one-way erasure). *)
 Lemma fuse_all_blind : forall (L : ledger) (p : nat),
   slm_tid bool (probe_pid p (fuse_all L)) false.
 Proof.
@@ -479,76 +476,81 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件 4. 不可逆碰撞见证（熔合后信息不保的构造性刻画）                            *)
+(* ============== Section 4. Irreversibility collision witnesses ============== *)
 (* ===================================================================== *)
 
-(* 具体 pos 结论 *)
+(* A concrete positivity certificate. *)
 Lemma hw3 : slm_tid bool (Z.ltb 0 3) true.
 Proof. apply ltbT. exact (proj1 (Z.ltb_lt 0 3) eq_refl). Qed.
 
 Lemma hw4 : slm_tid bool (Z.ltb 0 4) true.
 Proof. apply ltbT. exact (proj1 (Z.ltb_lt 0 4) eq_refl). Qed.
 
-(* 前驱组 P：权重 (3,4)，生产者定位 7 与 9 *)
+(* Predecessor group P: weights (3, 4), producers 7 and 9. *)
 Definition uA1 : locu := mkLocu 3 hw3 7.
 Definition uA2 : locu := mkLocu 4 hw4 9.
 
-(* 前驱组 Q：权重 (3,4)，生产者定位 5 与 11 *)
+(* Predecessor group Q: weights (3, 4), producers 5 and 11. *)
 Definition uB1 : locu := mkLocu 3 hw3 5.
 Definition uB2 : locu := mkLocu 4 hw4 11.
 
 Definition ledP : ledger := mkLed (uA1 :: uA2 :: nil) nil.
 Definition ledQ : ledger := mkLed (uB1 :: uB2 :: nil) nil.
 
-(* 见证 1（碰撞）：两组互异前驱熔合出同一聚合元——产物逐字段相等，
-   pid 差异在产物中无字段可容身（定位擦除的构造性内容）。 *)
+(* Witness 1 (collision): the two distinct predecessor groups fuse to the same
+   aggregate — fieldwise equal, with no field left to carry the pid difference
+   (the constructive content of location erasure). *)
 Lemma col_same_fused : slm_tid agg (fuse2 uA1 uA2) (fuse2 uB1 uB2).
 Proof.
-  (* ①四具名单元与熔合定义面展开（来源 pid 7/5、4/11 互异在场）
-     ②聚合元投影与权重字段定向化简：两产物和字段 3+4 显式同值（定位擦除的计算内容）
-     ③同一构造子闭合 *)
+  (* Unfold the four named units and the fusion; the aggregate projections and
+     weight fields reduce so both product sums are the same 3 + 4; closed by the
+     identity constructor. *)
   unfold fuse2, uA1, uA2, uB1, uB2.
   cbn [ag_sum lu_w].
   apply slm_tid_refl.
 Qed.
 
-(* 见证 2（前驱可判定区分）：熔合前 probe_pid 7 在 P 在账、在 Q 不在账——
-   两个前驱由一次 bool 判定即可分开。 *)
+(* Witness 2 (predecessors distinguishable before fusion): probe 7 hits in P
+   and misses in Q — a single boolean decision separates the two groups. *)
 Lemma col_preds_distinguishable :
   slm_tid bool (andb (probe_pid 7 ledP) (negb (probe_pid 7 ledQ))) true.
 Proof.
-  (* ①probe_pid、两账本与四具名单元定义面展开
-     ②存在扫描与 pid 判定在具体账面上定向化简（P 组命中 7、Q 组 5/11 皆未中）
-     ③合取-取反布尔结构显式闭合 *)
+  (* Unfold probe_pid, both ledgers, and the four named units; the membership
+     scan and pid decision reduce on the concrete ledgers (7 hits in P; 5 and
+     11 miss); the conjunction-negation boolean structure closes. *)
   unfold probe_pid, ledP, ledQ, uA1, uA2, uB1, uB2.
   cbn [led_loc existsb Nat.eqb lu_pid andb negb orb].
   apply slm_tid_refl.
 Qed.
 
-(* 见证 3（熔后失明）：两账本熔合产物对任意 pid 判定恒 false——
-   熔合前可回答的判定问题（谁出的资）熔合后对一切 p 不可答。 *)
+(* Witness 3 (blindness after fusion): the fused product's probe is false for
+   every pid — the pre-fusion question of who funded a unit has no answer
+   after fusion. *)
 Lemma col_fused_blind : forall p : nat,
   slm_tid bool (probe_pid p (fuse_ledger ledP ledQ)) false.
 Proof.
   intros p.
-  (* ①熔合入口、两账本与四具名单元定义面展开：并置定位带为 7/9 与 5/11 的四元非空带
-     ②熔断匹配非空支：整条定位带熔为单聚合元，产物定位带显式为空带
-     ③判定存在扫描在空带上定向化简（空带扫描=假），布尔构造子闭合（失明计算内容在场） *)
+  (* Unfold the fusion entry, both ledgers, and the four named units: the
+     juxtaposed located list is the non-empty four-element list of producers
+     7/9 and 5/11; collapse takes the non-empty branch and the product's located
+     list is manifestly empty; the membership scan reduces on the empty list
+     (false), closing by the boolean constructors. *)
   unfold probe_pid, fuse_ledger, fuse_all, union_led, ledP, ledQ, uA1, uA2, uB1, uB2.
   cbn [led_loc led_agg app existsb].
   apply slm_tid_refl.
 Qed.
 
-(* 见证 4（碰撞档守恒）：熔合擦除定位但不动账——总量前后一致。 *)
+(* Witness 4 (conservation in the collision case): fusion erases location but leaves the ledger total untouched. *)
 Lemma col_total :
   slm_tid Z (led_total (fuse_ledger ledP ledQ)) (led_total ledP + led_total ledQ).
 Proof.
   unfold ledP, ledQ. cbn. exact (tid_Z_of_eq _ _ eq_refl).
 Qed.
 
-(* 不可逆主定理（碰撞三联的封装陈述，零 Prop 载体）：
-   若前驱可判定区分（andb 位为 true）则其熔合产物与对照产物 slm_tid 相等——
-   判定位在熔合中丢失。 *)
+(* The main irreversibility theorem (the collision triple, zero Prop carriers):
+   if two predecessors are boolean-distinguishable then their fused product
+   equals the comparison product by slm_tid — the deciding bit is lost in
+   fusion. *)
 Record irrev_wit : Type := mkIrrev {
   iw_sep : bool ;
   iw_sep_tid : slm_tid bool iw_sep true ;
@@ -565,27 +567,28 @@ Definition irrev_collision : irrev_wit :=
           col_same_fused.
 
 (* ===================================================================== *)
-(* 件 5. 花：spend 即废（不可复制）                                           *)
+(* ============== Section 5. Spend: a spent unit is dead (non-duplicable) ============== *)
 (* ===================================================================== *)
 
-(* 花掉头定位单元；无定位单元时花为恒等（显式降档，不硬判） *)
+(* Spend the head located unit; with no located units spend is the identity (an explicit fallback, no coercion). *)
 Definition spend_led (L : ledger) : ledger :=
   match led_loc L with
   | nil => L
   | _ :: tl => mkLed tl (led_agg L)
   end.
 
-(* 花取头：花后定位带 = 原带去头 *)
+(* Spend takes the head: after spending, the located list is the tail. *)
 Lemma spend_loc_head : forall (u : locu) (tl : list locu) (ags : list agg),
   slm_tid (list locu) (led_loc (spend_led (mkLed (u :: tl) ags))) tl.
 Proof.
-  (* ①花定义面展开：非空定位带走取头支 ②头单元剥离在具体账面定向化简
-     ③定位带投影定向出列，产物即去头带，同一构造子闭合 *)
+  (* Unfold spend: the non-empty located list takes the head branch; the head
+     strip reduces on the concrete ledger; the located projection comes out and
+     the result is the tail, closed by the identity constructor. *)
   intros u tl ags. unfold spend_led. cbn [led_loc led_agg].
   apply slm_tid_refl.
 Qed.
 
-(* 花前在场：头单元的 pid 在账可探（bool true） *)
+(* Before spending: the head unit's pid is probeable in the ledger (true). *)
 Lemma spend_head_present : forall (w : Z) (hw : slm_tid bool (Z.ltb 0 w) true)
                                   (p : nat) (tl : list locu) (ags : list agg),
   slm_tid bool (probe_pid p (mkLed (mkLocu w hw p :: tl) ags)) true.
@@ -594,7 +597,7 @@ Proof.
   rewrite Nat.eqb_refl. apply slm_tid_refl.
 Qed.
 
-(* 花后即废：头单元 pid 花后消失（前提：tl 中本无该 pid） *)
+(* After spending, the head unit's pid is gone (given that the tail has no such pid). *)
 Lemma spend_kills_pid : forall (w : Z) (hw : slm_tid bool (Z.ltb 0 w) true) (p : nat)
                                (tl : list locu) (ags : list agg),
   slm_tid bool (existsb (fun x : locu => Nat.eqb (lu_pid x) p) tl) false ->
@@ -608,7 +611,7 @@ Proof.
   - exact H.
 Qed.
 
-(* 花的单调性：花一枚正权重单元后总量严格下降（slm_nle 编码的构造见证） *)
+(* Monotonicity of spending: after spending one positive-weight unit the total strictly drops (witnessed by the slm_nle encoding). *)
 Lemma spend_total_strict_drop : forall (w : Z) (hw : slm_tid bool (Z.ltb 0 w) true)
                                        (p : nat) (tl : list locu) (ags : list agg),
   slm_nle (S O) (Z.to_nat (led_total (mkLed (mkLocu w hw p :: tl) ags)
@@ -617,9 +620,9 @@ Proof.
   intros w hw p tl ags.
   apply (zpos_to_nle (led_total (mkLed (mkLocu w hw p :: tl) ags)
                         - led_total (spend_led (mkLed (mkLocu w hw p :: tl) ags)))).
-  pose proof (ltbF_inv w hw) as Hw.
+  tidQl hw HEw. pose proof (proj1 (Z.ltb_lt 0 w) HEw) as Hw.
   unfold led_total. cbn.
-  (* 差值 = w + (尾和 − 尾和) = w：反结合归位 → 同项相减为零 → 右零 → 1 ≤ w *)
+(* The difference equals w + (tail sum - tail sum) = w: reassociate, cancel the equal terms, drop the right zero, and conclude 1 <= w. *)
   rewrite <- (Z.add_assoc w (lsum_w tl) (lsum_a ags)).
   rewrite <- (Z.add_sub_assoc w (lsum_w tl + lsum_a ags) (lsum_w tl + lsum_a ags)).
   rewrite Z.sub_diag.
@@ -627,43 +630,47 @@ Proof.
   exact (proj2 (Z.le_succ_l 0 w) Hw).
 Qed.
 
-(* 非空定位带的长度编码（slm_nle 在场见证） *)
+(* Length encoding of a non-empty located list (a witness in slm_nle). *)
 Lemma ledger_loc_len_pos : forall (u : locu) (tl : list locu) (ags : list agg),
   slm_nle (S O) (length (led_loc (mkLed (u :: tl) ags))).
 Proof.
-  (* ①定位带投影展开：单元素带长定向化简为后继 ②序见证不走可加性引理转发——
-     判定式定义面直接计算（leb 1 (S k) ⟶ leb 0 k ⟶ 真）③判定桥转移后构造子闭合 *)
+  (* The single-element located list projects to length one by computation; the
+     order witness is computed directly by the boolean decision (leb 1 (S k)
+     reduces to leb 0 k, true) rather than forwarded through the additive lemma;
+     closed after the bridge transfer. *)
   intros u tl ags. cbn [led_loc length].
   apply slm_nle_of_leb. cbn [Nat.leb]. apply slm_tid_refl.
 Qed.
 
 (* ===================================================================== *)
-(* 件 6. 多租户安全 + race-to-mint 赎回                                      *)
+(* ============== Section 6. Multi-tenant safety and race-to-mint redemption ============== *)
 (* ===================================================================== *)
 
-(* 单步出账：状态 + 是否发射 + 需求票增量 *)
+(* One step of the machine: the state, whether an event fires, and the demand-ticket increment. *)
 Record step_out : Type := mkStep {
   so_led : ledger ;
   so_fired : bool ;
   so_dem : nat
 }.
 
-(* 定位带非空判定（bool 层） *)
+(* Located-list non-emptiness test at the boolean level. *)
 Definition has_loc (L : ledger) : bool :=
   match led_loc L with
   | nil => false
   | _ => true
   end.
 
-(* 发射一步：有定位单元则花头发射；无则不发射、原账保真、签发一张需求票
-   （多租户安全定理：未 funded 的事件永不发射、转为需求流，机器继续运转） *)
+(* Fire one step: with a located unit, spend the head and fire; with none, do
+   not fire, keep the ledger intact, and issue one demand ticket (the
+   multi-tenant safety content: unfunded events never fire, they become demand
+   flow, and the machine keeps running). *)
 Definition step_fire (L : ledger) : step_out :=
   match led_loc L with
   | nil => mkStep L false (S O)
   | _ :: tl => mkStep (mkLed tl (led_agg L)) true O
   end.
 
-(* 安全定理：未 funded ⟹ 不发射 *)
+(* Safety: unfunded implies no event fires. *)
 Lemma unfunded_never_fires : forall L : ledger,
   slm_tid bool (has_loc L) false -> slm_tid bool (so_fired (step_fire L)) false.
 Proof.
@@ -672,7 +679,7 @@ Proof.
   - exact (tid_bool_tf_absurd _ H).
 Qed.
 
-(* 发射 ⟹ 曾 funded（判定对齐：两定义同带同支） *)
+(* Firing implies having been funded (the two definitions agree branchwise). *)
 Lemma fired_only_funded : forall L : ledger,
   slm_tid bool (so_fired (step_fire L)) true -> slm_tid bool (has_loc L) true.
 Proof.
@@ -681,47 +688,51 @@ Proof.
   - exact H.
 Qed.
 
-(* funded ⟹ 发射 *)
+(* Funded implies firing. *)
 Lemma funded_fires : forall (u : locu) (tl : list locu) (ags : list agg),
   slm_tid bool (so_fired (step_fire (mkLed (u :: tl) ags))) true.
 Proof.
-  (* ①单步发射定义面展开：非空定位带走发射支 ②定位带投影定向化简触发匹配
-     ③发射位投影定向出列（真发射、账本去头、票零），布尔构造子闭合 *)
+  (* Unfold the step: the non-empty located list takes the firing branch; the
+     located projection reduces and triggers the match; the firing-bit projection
+     comes out (true, the ledger loses its head, zero tickets) and closes by the
+     boolean constructors. *)
   intros u tl ags. unfold step_fire. cbn [led_loc so_fired].
   apply slm_tid_refl.
 Qed.
 
-(* 未 funded 档：聚合带保真（机器其余事件继续运转） *)
+(* Unfunded case: the aggregate list is preserved (the rest of the machine keeps running). *)
 Lemma unfunded_preserves : forall ags : list agg,
   slm_tid (list agg) (led_agg (so_led (step_fire (mkLed nil ags)))) ags.
 Proof.
-  (* ①单步发射定义面展开：空定位带走保真支（不发射、原账保真）
-     ②定位带投影定向化简触发匹配空支，状态位与聚合带投影逐层定向出列
-     ③产物即原聚合带，同一构造子闭合 *)
+  (* Unfold the step: the empty located list takes the preservation branch; the
+     located projection reduces and triggers the empty match; the state bit and
+     aggregate list projections come out layer by layer; the result is the
+     original aggregate list. *)
   intros ags. unfold step_fire. cbn [led_loc so_led led_agg].
   apply slm_tid_refl.
 Qed.
 
-(* 未 funded 档：负向事件签发一张可再出资义务票（需求流 +1） *)
+(* Unfunded case: a negative event issues one refundable-obligation ticket (demand flow +1). *)
 Lemma unfunded_emits_demand : forall ags : list agg,
   slm_tid nat (so_dem (step_fire (mkLed nil ags))) (S O).
 Proof.
-  (* ①单步发射定义面展开：空定位带走签票支 ②定位带投影定向化简触发匹配空支
-     ③需求票位投影定向出列，产物即一张票（后继一），构造子闭合 *)
+  (* Unfold the step: the empty located list takes the ticket branch; the located
+     projection reduces and triggers the empty match; the ticket projection comes
+     out as one fresh ticket (the successor of zero). *)
   intros ags. unfold step_fire. cbn [led_loc so_dem].
   apply slm_tid_refl.
 Qed.
 
-(* 需求票：缺口定位单元数 + 票据代数——无地址字段（广播，不可指派） *)
+(* Demand tickets: the count of missing located units plus the ticket algebra — no address field (broadcast, not assignable). *)
 Record demand : Type := mkDem {
   dem_short : nat ;
   dem_gen : nat
 }.
 
-(* race-to-mint 预算判定：正权重且不超自报预算（bool 判定） *)
+(* Race-to-mint budget test: positive weight within the self-declared budget (a boolean decision). *)
 Definition budget_ok (w budget : Z) : bool := andb (Z.ltb 0 w) (Z.leb w budget).
 
-(* andb 左支提取 *)
+(* Extract the left conjunct of the conjunction. *)
 Lemma andb_l_extract : forall b c : bool, slm_tid bool (andb b c) true -> slm_tid bool b true.
 Proof.
   intros b c H. destruct b.
@@ -729,7 +740,7 @@ Proof.
   - exact H.
 Qed.
 
-(* 后继不判等自身（票据焚毁引理） *)
+(* The successor of n is not equal to n (the ticket-burning lemma). *)
 Lemma eqb_S_neq : forall n : nat, slm_tid bool (Nat.eqb (S n) n) false.
 Proof.
   induction n as [| n IH].
@@ -737,65 +748,75 @@ Proof.
   - exact IH.
 Qed.
 
-(* 赎回：任一生产者在自报预算内铸出新定位单元即销票——
-   铸出的单元带新 pid（重定位），票据代数 +1（旧票作废），缺口 -1。 *)
+(* Redemption: any producer minting a new located unit within its declared
+   budget burns the ticket — the minted unit carries the producer as its new
+   pid (relocation), the ticket algebra advances by one (the old ticket is
+   dead), and the shortage drops by one. *)
 Definition redeem (d : demand) (w budget : Z) (pid : nat)
            (Hok : slm_tid bool (budget_ok w budget) true) : locu * demand :=
   (mkLocu w (andb_l_extract (Z.ltb 0 w) (Z.leb w budget) Hok) pid,
    mkDem (Nat.pred (dem_short d)) (S (dem_gen d))).
 
-(* 赎回铸造的是真定位单元（pos 结论随身） *)
+(* Redemption mints a genuinely located unit (the positivity certificate comes along). *)
 Lemma redeem_relocates : forall (d : demand) (w budget : Z) (pid : nat)
                                 (Hok : slm_tid bool (budget_ok w budget) true),
   slm_tid bool (Z.ltb 0 (lu_w (fst (redeem d w budget pid Hok)))) true.
 Proof.
-  (* ①赎回、预算判定与权重投影定义面展开：目标化为「零小于权」判定式本身
-     ②与门左支提取不走上游转发——判定分支在替换点显式分划：真支目标即构造子闭合；
-     假支与门定义性坍缩为假，前提（假=真）自爆；③两支均叶端闭合，零单跳转发 *)
+  (* Unfold redemption, the budget test, and the weight projection: the goal
+     reduces to the zero-is-less-than-the-weight decision itself; the left
+     conjunct is computed at the use site rather than forwarded — in the true
+     branch the goal closes by the constructor, and in the false branch the
+     conjunction collapses to false, contradicting the premise; both branches
+     close at the leaves. *)
   intros d w budget pid Hok. unfold redeem. unfold budget_ok in Hok. cbn [fst lu_w].
   destruct (Z.ltb 0 w) eqn:E.
   - apply slm_tid_refl.
   - exact Hok.
 Qed.
 
-(* 赎回铸造的重定位：新单元 pid 即赎单生产者 *)
+(* Relocation: the minted unit's pid is the redeeming producer. *)
 Lemma redeem_pid_fresh : forall (d : demand) (w budget : Z) (pid : nat)
                                 (Hok : slm_tid bool (budget_ok w budget) true),
   slm_tid nat (lu_pid (fst (redeem d w budget pid Hok))) pid.
 Proof.
-  (* ①赎回定义面展开：铸造产物对的第一分量在场 ②生产者标识投影定向出列
-     ③新单元标识即赎单生产者（重定位的定义性内容），构造子闭合 *)
+  (* Unfold redemption: the first component of the minted pair is at hand; the
+     producer-id projection comes out; the new unit's id is the redeeming
+     producer (the definitional content of relocation), closed by the
+     constructor. *)
   intros d w budget pid Hok. unfold redeem. cbn [fst lu_pid].
   apply slm_tid_refl.
 Qed.
 
-(* 单票单铸程：赎回后票据代数严格 +1，同票不可再赎（赎回活性判定形态） *)
+(* Single-mint-per-ticket: after redemption the ticket algebra advances by one and the same ticket cannot redeem again (the liveness form of redemption). *)
 Lemma redeem_burns_ticket : forall (d : demand) (w budget : Z) (pid : nat)
                                    (Hok : slm_tid bool (budget_ok w budget) true),
   slm_tid bool (Nat.eqb (dem_gen (snd (redeem d w budget pid Hok))) (dem_gen d)) false.
 Proof.
-  (* ①赎回定义面展开：新票据代数（后继位）投影定向出列
-     ②「后继不判等自身」不走上游归纳引理转发——归纳体在替换点显式重演：
-     基例（后继 vs 零）判定式定向坍缩为假；步例判定式定义性降一位交归纳假设
-     ③两支叶端闭合 *)
+  (* Unfold redemption: the new ticket algebra (the successor) projects out; the
+     successor-not-equal step is replayed at the use site rather than forwarded
+     through the induction lemma — the base case (successor versus zero)
+     collapses by computation, and the step case hands the shifted decision to
+     the induction premise; both branches close at the leaves. *)
   intros d w budget pid Hok. unfold redeem. cbn [snd dem_gen].
   induction (dem_gen d) as [| n IH].
   - cbn [Nat.eqb]. apply slm_tid_refl.
   - cbn [Nat.eqb]. exact IH.
 Qed.
 
-(* 赎回进度：缺口按 pred 递减 *)
+(* Redemption progress: the shortage drops by one predecessor step. *)
 Lemma redeem_progress : forall (d : demand) (w budget : Z) (pid : nat)
                                (Hok : slm_tid bool (budget_ok w budget) true),
   slm_tid nat (dem_short (snd (redeem d w budget pid Hok))) (Nat.pred (dem_short d)).
 Proof.
-  (* ①赎回定义面展开：新票据缺口位投影定向出列，缺口即原缺口的前驱
-     ②前驱算子在符号缺口上按定义封存（两侧同形），对合坍缩 ③同一构造子闭合 *)
+  (* Unfold redemption: the new shortage projects out as the predecessor of the
+     original; the predecessor operator applies to a symbolic shortage (same
+     shape on both sides) and the involution collapses it; closed by the identity
+     constructor. *)
   intros d w budget pid Hok. unfold redeem. cbn [snd dem_short].
   apply slm_tid_refl.
 Qed.
 
-(* 赎回完成：单缺口票一次赎回即闭票 *)
+(* Redemption completion: a single-shortage ticket closes in one redemption. *)
 Lemma redeem_closes_single : forall (w budget : Z) (pid : nat)
                                     (Hok : slm_tid bool (budget_ok w budget) true)
                                     (g : nat),
@@ -803,27 +824,29 @@ Lemma redeem_closes_single : forall (w budget : Z) (pid : nat)
             true.
 Proof.
   intros w budget pid Hok g.
-  (* ①赎回定义面展开＋单缺口票注入：新票据缺口位=前驱（单缺口）定向化简为零
-     ②判等式在零-零具体票面上定向坍缩为真（单票单铸程的计算内容在场）
-     ③布尔构造子闭合 *)
+  (* Unfold redemption with the single-shortage ticket injected: the new shortage
+     is the predecessor of one, reducing to zero; the equality check collapses to
+     true on the concrete zero-shortage ticket; closed by the boolean constructors. *)
   unfold redeem. cbn [snd dem_short Nat.pred Nat.eqb].
   apply slm_tid_refl.
 Qed.
 
-(* 赎回在零缺口票上不产生负缺口（闭票保持闭票） *)
+(* Redemption on a zero-shortage ticket produces no negative shortage (a closed ticket stays closed). *)
 Lemma redeem_zero_stays : forall (w budget : Z) (pid : nat)
                                  (Hok : slm_tid bool (budget_ok w budget) true)
                                  (g : nat),
   slm_tid bool (Nat.eqb (dem_short (snd (redeem (mkDem O g) w budget pid Hok))) O) true.
 Proof.
   intros w budget pid Hok g.
-  (* ①赎回定义面展开＋零缺口票注入：新票据缺口位=前驱（零缺口）定向化简仍为零
-     （闭票保持闭票）②判等式在零-零票面上定向坍缩为真 ③布尔构造子闭合 *)
+  (* Unfold redemption with the zero-shortage ticket injected: the new shortage
+     is the predecessor of zero, still zero (a closed ticket stays closed); the
+     equality check collapses to true on the concrete ticket; closed by the
+     boolean constructors. *)
   unfold redeem. cbn [snd dem_short Nat.pred Nat.eqb].
   apply slm_tid_refl.
 Qed.
 
-(* ---------- 替换件假设清查（零承认件自证） ---------- *)
+(* ---------- Assumption audit of the statements above (self-certification, zero admits) ---------- *)
 Print Assumptions fuse2_sum.
 Print Assumptions fuse2_pos.
 Print Assumptions col_same_fused.

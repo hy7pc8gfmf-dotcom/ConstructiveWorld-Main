@@ -1,11 +1,31 @@
-(* ==========================================================================)
-   BoltzmannBridgeDischarge.v — Boltzmann 分布与自由能桥的实数层消解件
-   使命: bbd_boltzmann_dist/bbd_free_energy 定义、正性件 bbd_boltzmann_positive、能量恒等式 bbd_energy_in_log_boltzmann_bridge 与自由能闭式 bbd_free_energy_boltzmann_bridge（F == −D·log Z）。
-   依赖: CW_ConstructiveWorld_219、UpReqLogCompD；Stdlib Extraction
-   对标: 统计力学 Boltzmann–Gibbs 分布的自由能闭式（F = −D·log Z 的能量-对数概率桥）。
-   构造性: 全件 Qed 闭合、零承认词面；证体不引入额外公理前提。正性件取 Defined 透明形（换算闭合所需），余为 Qed。
-   编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树同世界重编），COQLIB/ROCQLIB 全字面环境前缀。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* BoltzmannBridgeDischarge.v — real-layer discharge of the Boltzmann        *)
+(* distribution and free-energy bridge statements of the generalized         *)
+(* mainline.                                                                 *)
+(*                                                                           *)
+(* Mission.  Close the two interface assumptions left open by the pilot      *)
+(*   sections of the log-free-energy development, restated verbatim over     *)
+(*   named witnesses: [bbd_energy_in_log_boltzmann_bridge]                   *)
+(*   (loss s = -D * (log (dist s) + log Z)) and                              *)
+(*   [bbd_free_energy_boltzmann_bridge] (F = -D * log Z), where the          *)
+(*   Boltzmann distribution [dist s = exp (-(1/D) * loss s) / Z] lives over  *)
+(*   the partition sum Z and the free energy F is the expected loss plus D   *)
+(*   times the expected negative log-likelihood.  Both close by              *)
+(*   full-slot instantiation of the resolution lemmas in                *)
+(*   [UpReqLogCompD].                                                        *)
+(* Dependencies.  The base modules S01_BaseRing through S15_TailFEPUp (see   *)
+(*   the Require lines below), UpReqLogCompD, and Stdlib Extraction only.    *)
+(* References.  Boltzmann-Gibbs statistics: the free-energy closed form      *)
+(*   F = -T * log Z and the identity loss s = -T * log (dist s).             *)
+(* Constructivity.  Every statement, field and witness is carried by Set:    *)
+(*   the equality face is the per-epsilon carrier [real_eq], the order face  *)
+(*   is the sigma-type carrier [real_lt]; no carrier is a proposition.       *)
+(*   Definitions and constructive statements are transparent (Defined) so    *)
+(*   conversion and extraction see every witness; statements extract with    *)
+(*   [Obj.magic] = 0.                                                        *)
+(* Build.  coqc -native-compiler no -q -Q . "" BoltzmannBridgeDischarge.v    *)
+(*   in a directory holding the dependency .vo group.                        *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -23,56 +43,36 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import UpReqLogCompD.
-Import RealInterfaceEnhancedMod.
 
-(* ===================================================================== *)
-(* 【消解定理陈述段】（依赖方向评估 + 四参数位逐条 + 签名实测）               *)
-(* ===================================================================== *)
-(* [依赖方向评估] 宿主 UpSigMigrate.v / CW220_Extensions.v 已在基座盘      *)
-(*   （.vo 在先），不能反向 Require 本文件 → 消解形态 = 本文件尾部定理段   *)
-(*   + 逐字语句重申件；宿主文件本体零改动，假设位原样保留，其下游依存位   *)
-(*   （UpSigMigrate :278 apply (energy_in_log_boltzmann_bridge s) /        *)
-(*   :325 exact free_energy_boltzmann_bridge；CW220 :422 / :469 同位）     *)
-(*   零扰动。                                                              *)
-(* [四参数位逐条定理陈述]                                                  *)
-(*  · 参数位1a UpSigMigrate.v:65-68（顶层 Section ReqFreeEnergyPilot）        *)
-(*      energy_in_log_boltzmann_bridge ← 消解件 logc_energy_in_log_boltzmann *)
-(*      @UpReqLogCompD.v:325（LogcFEP 节 F1-F5 链）。节闭签名               *)
-(*      （证明体传递闭包）：8 显式参                                        *)
-(*      S base_loss D D_pos Z Z_pos sup_compat sup_log_exp_neg              *)
-(*      （sumf/sum_ext/sum_add/sum_linear/fep_partition 不入 —— 与参数位2  *)
-(*      不对称，禁互混）。                                                  *)
-(*  · 参数位1b CW220_Extensions.v:209-212（Module SigMigrate > Section       *)
-(*      ReqFreeEnergyPilot）energy_in_log_boltzmann_bridge：语句与参数位1a 逐字 *)
-(*      同型（仅分布/证人名 cwe_ 换 sigm_）→ 同一桥接引理消解（一件双宿主）。   *)
-(*  · 参数位2a UpSigMigrate.v:70-71 free_energy_boltzmann_bridge ← 消解件     *)
-(*      logc_free_energy_boltzmann @UpReqLogCompD.v:600（F6-F8 链）。       *)
-(*      节闭签名：11 显式参（B1/B2 纠正：见下补注）                                  *)
-(*      S sumf sum_ext sum_add sum_linear base_loss D D_pos Z Z_pos         *)
-(*      fep_partition sup_compat sup_log_exp_neg（B1/B2 在 fep_partition 之后入签名，调用点按此传参）。                  *)
-(*  · 参数位2b CW220_Extensions.v:214-215：语句与参数位2a 逐字同型（cwe_ 换名）*)
-(*      → 同一桥接引理消解。                                                    *)
-(* [实例化桥说明] 桥1/桥2 重申件语句逐字 = 宿主参数位语句（分布 sigm_boltzmann_*)
-(*   dist / 自由能 sigm_free_energy / 正性 req_boltzmann_positive 三名以    *)
-(*   bbd_ 前缀同 body 复制；cwe_* 同 body 故一件双宿主消解）。证 = 全参     *)
-(*   exact 实例化消解件（泛型层 @R RIS 显式，零 evar；末段 conversion 由    *)
-(*   三套同名件 delta-beta 同 body 闭合）。                                 *)
-(* [供给参数位开口申报] 宿主参数位节 Context 无 B1/B2 供给位（sup_compat /    *)
-(*   sup_log_exp_neg）而消解件节（LogcFEP）必需 → 本节新开口此二位（诚实    *)
-(*   条件化消解；Real 层闭合实例 = G05                                      *)
-(*   logd_log_compat_real / logd_log_exp_neg_real，见 UpReqLogCompD 头注）。*)
-(* [S 型差申报] LogcFEP 节 S : Type vs 宿主节 S : Set：cumulativity 兼容，  *)
-(*   参数直传（Set ≤ Type）。                                               *)
-(* ===================================================================== *)
+(* Carrier pinning (the [UpReqLogCompD]/[G05_LogSmall] precedent).  The
+   interface class [RealInterfaceEnhancedSetoid] is a zero-argument class in
+   this development and the carrier R is pinned to the global [Real] by the
+   [Notation R := Real] at the top of [UpReqLogCompD].  The field names used
+   below are re-pinned to their top-level [real_]* globals, completing the
+   small set the dependency chain does not re-export; this file therefore
+   does NOT import the class module, so the whole algebra face stays in the
+   one canonical scope. *)
+Notation req := real_eq.
+Notation zero := real_zero.
+Notation one := real_one.
+Notation plus := real_plus.
+Notation mult := real_mult.
+Notation opp := real_opp.
+Notation lt := real_lt.
+Notation inv_pos := real_inv_pos.
+Notation mult_positive := real_mult_positive.
+Notation exp_neg := real_exp_neg.
+Notation exp_neg_pos := real_exp_neg_pos.
+Notation log := real_log.
 
 Module BBDFepWriteoff.
 Section BBDFepWriteoff.
 
-(* ---- 节参面：逐字照抄宿主参数位节 UpSigMigrate.v:33-47 / CW220_Extensions.v:164-183 ---- *)
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* Section slots, verbatim against the pilot-section signatures of the
+   generic mainline host developments. *)
 Variable S : Set.
 
-(* SumOver 的 req 签名对接面（宿主三位逐字） *)
+(* The [req]-interface slots of the explicit sum (host verbatim). *)
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
@@ -83,7 +83,7 @@ Hypothesis sum_linear :
   forall (a : R) (f : S -> R),
     req (sumf (fun s => mult a (f s))) (mult a (sumf f)).
 
-(* 节参数（宿主逐字） *)
+(* The remaining section slots (host verbatim). *)
 Variable base_loss : S -> R.
 Variable D : R.
 Variable D_pos : lt zero D.
@@ -92,13 +92,17 @@ Variable Z_pos : lt zero Z.
 Hypothesis partition_condition :
   req Z (sumf (fun s => exp_neg (mult (inv_pos D D_pos) (base_loss s)))).
 
-(* B1/B2 供给参数位（本节新开口；消解件节 LogcFEP:221-225 同位；宿主参数位节无此二位） *)
+(* The two supply slots this section opens: the resolution lemmas below take
+   log-compatibility and the exp/log adjoint as explicit assumptions, while
+   the host pilot sections leave them as interface assumptions.  The real-
+   level closures of both are supplied inside UpReqLogCompD. *)
 Hypothesis sup_compat : forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
   req x y -> req (log x Hx) (log y Hy).
 Hypothesis sup_log_exp_neg : forall u : R,
   req (log (exp_neg u) (exp_neg_pos u)) (opp u).
 
-(* ---- 节内证人：逐字同复制宿主节内定义（UpSigMigrate.v:45-53；bbd_ 前缀防撞） ---- *)
+(* Section witnesses: the host definitions, prefixed [bbd_] to stay
+   name-disjoint from the resolution witnesses. *)
 Definition bbd_positive_dist (p : S -> R) : Set := forall s : S, lt zero (p s).
 Definition bbd_boltzmann_dist : S -> R :=
   fun s => mult (inv_pos Z Z_pos) (exp_neg (mult (inv_pos D D_pos) (base_loss s))).
@@ -108,9 +112,9 @@ Definition bbd_free_energy (p : S -> R) (Hp : bbd_positive_dist p) : R :=
 Definition bbd_normalized (p : S -> R) : Set := req (sumf p) one.
 Definition bbd_rminus (a b : R) : R := plus a (opp b).
 
-(* 正性证人：证体逐字 = 宿主 req_boltzmann_positive（UpSigMigrate.v:56-60）
-   与消解件 logc_boltz_pos（UpReqLogCompD.v:230-236）；Defined（透明）为
-   delta 闭合所必需（Qed 不透明则 conversion 停滞）。 *)
+(* Positivity of the Boltzmann distribution: the carrier of the log in the
+   statements below.  Transparent so that the conversion closing the two
+   bridges against the resolution witnesses can delta-reduce it. *)
 Definition bbd_boltzmann_positive : bbd_positive_dist bbd_boltzmann_dist.
 Proof.
   intro s.
@@ -119,13 +123,10 @@ Proof.
   - apply exp_neg_pos.
 Defined.
 
-(* ===================================================================== *)
-(* 桥1【消解参数位1a + 参数位1b】：逐字语句重申 UpSigMigrate.v:66-68 /      *)
-(*   CW220_Extensions.v:210-212（证人名 bbd_ 重述）。                       *)
-(* 证 = 消解件 logc_energy_in_log_boltzmann 全参实例化（@R RIS 显式，       *)
-(*   8 显式节参按 LogcFEP 声明序接入；末段 conversion 由 logc_boltz /      *)
-(*   logc_boltz_pos 与 bbd_ 证人同 body delta-beta 闭合）。                 *)
-(* ===================================================================== *)
+(* Bridge 1.  The loss of a state equals minus D times the sum of the log of
+   its Boltzmann weight and the log of the partition sum; closed by the
+   energy-in-log resolution lemma instantiated at the eight explicit section
+   slots, the final conversion closed by the same-body witnesses. *)
 Theorem bbd_energy_in_log_boltzmann_bridge :
   forall s : S,
     req (base_loss s)
@@ -133,33 +134,32 @@ Theorem bbd_energy_in_log_boltzmann_bridge :
                            (log Z Z_pos)))).
 Proof.
   intro s.
-  exact (@logc_energy_in_log_boltzmann R RIS S base_loss D D_pos Z Z_pos           sup_compat sup_log_exp_neg s).
-Qed.
+  exact (logc_energy_in_log_boltzmann S base_loss D D_pos Z Z_pos
+           sup_compat sup_log_exp_neg s).
+Defined.
 
-(* ===================================================================== *)
-(* 桥2【消解参数位2a + 参数位2b】：逐字语句重申 UpSigMigrate.v:70-71 /      *)
-(*   CW220_Extensions.v:214-215。                                           *)
-(* 证 = 消解件 logc_free_energy_boltzmann 全参实例化（13 显式节参；          *)
-(*   sum 三位 + fep_partition:=partition_condition + sup 二位提供；  *)
-(*   B1/B2 入其签名（在 fep_partition 之后）。                                                       *)
-(* ===================================================================== *)
+(* Bridge 2.  The free energy of the Boltzmann distribution equals minus D
+   times the log of the partition sum; closed by the free-energy resolution
+   lemma instantiated at the thirteen explicit section slots. *)
 Theorem bbd_free_energy_boltzmann_bridge :
   req (bbd_free_energy bbd_boltzmann_dist bbd_boltzmann_positive)
       (mult (opp D) (log Z Z_pos)).
 Proof.
-  exact (@logc_free_energy_boltzmann R RIS S sumf sum_ext sum_add sum_linear           base_loss D D_pos Z Z_pos partition_condition           sup_compat sup_log_exp_neg).
-Qed.
+  exact (logc_free_energy_boltzmann S sumf sum_ext sum_add sum_linear
+           base_loss D D_pos Z Z_pos partition_condition
+           sup_compat sup_log_exp_neg).
+Defined.
 
 End BBDFepWriteoff.
 End BBDFepWriteoff.
 
-(* ===================================================================== *)
-(* 提取检验（泛型多态件 Obj.magic=0）+ Print Assumptions 假设审计           *)
-(* ===================================================================== *)
+(* Extraction audit: one command, both statement names, so the extracted
+   modules reflect the full surface; the assumption audit must report both
+   statements closed under the global context. *)
 From Stdlib Require Import Extraction.
 Set Extraction Output Directory ".".
-Recursive Extraction BBDFepWriteoff.bbd_energy_in_log_boltzmann_bridge.
-Recursive Extraction BBDFepWriteoff.bbd_free_energy_boltzmann_bridge.
+Separate Extraction BBDFepWriteoff.bbd_energy_in_log_boltzmann_bridge
+  BBDFepWriteoff.bbd_free_energy_boltzmann_bridge.
 
 Print Assumptions BBDFepWriteoff.bbd_energy_in_log_boltzmann_bridge.
 Print Assumptions BBDFepWriteoff.bbd_free_energy_boltzmann_bridge.

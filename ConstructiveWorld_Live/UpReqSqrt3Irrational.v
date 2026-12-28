@@ -1,11 +1,32 @@
-(* ==========================================================================)
-   UpReqSqrt3Irrational.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：ir2_add_le_r、ir2_add_lt_r、ir2_sq_mono、ir2_lt_of_sq、ir2_sq_diff、ir2_abs_sub、ir2_qpos_add、ir2_div2_pos、ir2_inv_pos。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- Q-layer irrationality instances for sqrt 2 and sqrt 3. *)
 
+(** * UpReqSqrt3Irrational: sqrt 2 and sqrt 3 are irrational over Q.
+
+    Mission.  Two parallel instances of the mother theorem in
+      [UpReqIrrationalCriterion], one per base.  Each family ([ir2_] for
+      sqrt 2, [is3_] for sqrt 3) supplies Q-layer order lemmas, infinite
+      descent ([ir2_no_sqrt2], [is3_no_sqrt3]), Newton sequences with
+      decay gauges ([ir2_x], [ir2_e]; [is3_x], [is3_e]), decidable escape
+      gaps, premise instances ([ir2_tail], [ir2_vanish], [ir2_escape]),
+      and the main theorems [ir2_sqrt2_irrational_criterion],
+      [is3_sqrt3_irrational_criterion].
+
+    Dependencies.  Stdlib [Lia], [Setoid], [Morphisms], [Qfield], [Extraction],
+      [QArith.QArith], [QArith.Qabs], [ZArith.ZArith], [Arith.Arith], [Bool.Bool].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [SumInvFactEscape],
+      [UpReqBanachNormOpp], [UpReqIrrationalCriterion] of this development.
+
+    References.  This development, UpReqSqrt3Irrational.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqSqrt3Irrational.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -15,11 +36,11 @@ Require Import UpReqIrrationalCriterion.
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 From Stdlib Require Import Extraction.
 
-(* ================= §1 ir2_add_le_r 族 ================= *)
+(* ================= Section 1. the ir2_ family: sqrt 2 ================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
   Arith.Arith Bool.Bool.
 
-(* S0：Q 层通用小件                                                *)
+(* S0. Q-layer basics                                                *)
 
 Lemma ir2_add_le_r : forall x y z : Q, Qle x y -> Qle (x + z) (y + z).
 Proof.
@@ -33,7 +54,7 @@ Proof.
   apply (lic_qlt_add_r x y z H).
 Qed.
 
-(* 非负平方单调：0 ≤ v ≤ u ⟹ v·v ≤ u·u *)
+(* squaring is monotone on nonnegative operands: 0 ≤ v ≤ u gives v·v ≤ u·u *)
 Lemma ir2_sq_mono : forall u v : Q, Qle 0 v -> Qle v u -> Qle (v*v) (u*u).
 Proof.
   intros u v H0 H1.
@@ -41,7 +62,8 @@ Proof.
   unfold Qle, Qmult in *. cbn [Qnum Qden] in *. nia.
 Qed.
 
-(* 正部平方比较逆：0 ≤ u、0 ≤ v 且 v·v < u·u ⟹ v < u *)
+(* converse of squaring on the nonnegative quadrant: 0 ≤ u, 0 ≤ v and
+   v·v < u·u give v < u *)
 Lemma ir2_lt_of_sq : forall u v : Q, Qle 0 u -> Qle 0 v -> Qlt (v*v) (u*u) -> Qlt v u.
 Proof.
   intros u v Hu0 Hv0 Hsq.
@@ -52,13 +74,13 @@ Proof.
     apply (Qlt_not_le (v*v) (u*u) Hsq Hm).
 Qed.
 
-(* 平方差恒等式 *)
+(* the difference-of-squares identity *)
 Lemma ir2_sq_diff : forall u v : Q, ((u - v) * (u + v) == u * u - v * v)%Q.
 Proof.
   intros u v. unfold Qminus. ring.
 Qed.
 
-(* |u − v| == u − v（u ≥ v） *)
+(* |u − v| == u − v for u ≥ v *)
 Lemma ir2_abs_sub : forall u v : Q, Qle v u -> Qabs ((u - v)%Q) == (u - v)%Q.
 Proof.
   intros u v H. apply Qabs_pos.
@@ -66,7 +88,7 @@ Proof.
   unfold Qminus, Qplus, Qopp. cbn [Qnum Qden] in *. lia.
 Qed.
 
-(* 正加正 *)
+(* the sum of two positives is positive *)
 Lemma ir2_qpos_add : forall u v : Q, Qlt 0 u -> Qlt 0 v -> Qlt 0 (u + v).
 Proof.
   intros [un ud] [vn vd]. assert (Hud : (0 < Z.pos ud)%Z) by apply Pos2Z.is_pos.
@@ -74,7 +96,7 @@ Proof.
   unfold Qlt, Qplus in *. cbn [Qnum Qden] in *. nia.
 Qed.
 
-(* 2/x > 0（x > 0） *)
+(* 2/x > 0 for x > 0 *)
 Lemma ir2_div2_pos : forall v : Q, Qlt 0 v -> Qlt 0 (2%Q / v).
 Proof.
   intros v Hv. unfold Qdiv.
@@ -89,23 +111,25 @@ Proof.
   destruct wn; cbn in *; try lia; nia.
 Qed.
 
-(* 乘后 ≤：X ≤ Y·M ⟹ X·M⁻¹ ≤ Y（0 < M）形态的等价小件 *)
+(* the multiply-then-divide-back shape: X ≤ Y·M gives X·M⁻¹ ≤ Y for 0 < M *)
 Lemma ir2_le_of_mul_le : forall X Y M : Q,
   Qlt 0 M -> Qle (X * Qinv M) Y -> Qle X (Y * M).
 Proof.
   intros X Y M Hm Hle.
   assert (HMne : ~ (M == 0%Q))
     by (intro Hc; apply (Qlt_not_eq 0%Q M Hm (Qeq_sym _ _ Hc))).
-  pose proof (bno_mul_div_self M HMne) as Hb. unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
+  pose proof (bno_mul_div_self M HMne) as Hb. apply qeqT_imp_qeq in Hb.
+  unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
   assert (Hb2 : (Qinv M * M == 1%Q)%Q)
     by (rewrite (Qmult_comm (Qinv M) M); exact Hb).
   apply (Qle_trans X ((X * Qinv M) * M)%Q).
   - rewrite <- (Qmult_assoc X (Qinv M) M). rewrite Hb2.
-    apply qeq_le. symmetry. apply Qmult_1_r.
+    apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. symmetry. apply Qmult_1_r.
   - apply Qmult_le_compat_r; [exact Hle | apply Qlt_le_weak; exact Hm].
 Qed.
 
-(* 乘正除回：X·M ≤ Y 且 M > 0 ⟹ X ≤ Y·M⁻¹ *)
+(* multiplying by a positive and dividing back: X·M ≤ Y with M > 0 gives
+   X ≤ Y·M⁻¹ *)
 Lemma ir2_le_mul_inv : forall X Y M : Q,
   Qlt 0 M -> Qle (X * M) Y -> Qle X (Y * Qinv M).
 Proof.
@@ -120,7 +144,7 @@ Proof.
   - rewrite Qinv_involutive. exact Hle.
 Qed.
 
-(* Qinv 严格反序：0 < u、0 < v 且 v < u ⟹ u⁻¹ < v⁻¹ *)
+(* strict order reversal of Qinv: 0 < v < u gives u⁻¹ < v⁻¹ *)
 Lemma ir2_inv_lt : forall u v : Q,
   Qlt 0 u -> Qlt 0 v -> Qlt v u -> Qlt (Qinv u) (Qinv v).
 Proof.
@@ -128,14 +152,16 @@ Proof.
   destruct un; destruct vn; cbn in *; lia.
 Qed.
 
-(* Qinv 非严格反序：0 < u ≤ v ⟹ v⁻¹ ≤ u⁻¹ *)
+(* non-strict order reversal of Qinv: 0 < u ≤ v gives v⁻¹ ≤ u⁻¹ *)
 Lemma ir2_inv_le : forall u v : Q, Qlt 0 u -> Qle u v -> Qle (Qinv v) (Qinv u).
 Proof.
   intros [un ud] [vn vd]. unfold Qlt, Qle, Qinv in *.
   destruct un; destruct vn; cbn in *; try lia; nia.
 Qed.
 
-(* 左乘保 ≤：x ≤ y、0 ≤ z ⟹ z·x ≤ z·y（stdlib 只有右乘形 Qmult_le_compat_r） *)
+(* left multiplication preserves ≤: x ≤ y and 0 ≤ z give z·x ≤ z·y; the
+   standard library only ships the right-multiplication form
+   Qmult_le_compat_r *)
 Lemma ir2_mult_le_compat_l : forall x y z : Q,
   Qle x y -> Qle 0 z -> Qle (z * x) (z * y).
 Proof.
@@ -143,7 +169,7 @@ Proof.
   apply Qmult_le_compat_r; assumption.
 Qed.
 
-(* S1：Z 层——2 无有理平方根（无穷递降）                              *)
+(* S1. the Z level: 2 has no rational square root, by infinite descent *)
 
 Lemma ir2_even_of_sq_even : forall z : Z, Z.even (z * z) = true -> Z.even z = true.
 Proof.
@@ -161,7 +187,7 @@ Proof.
         apply Nat.le_0_r in Hn. rewrite Hn in Hzz. cbn in Hzz.
         symmetry. exact Hzz. }
       lia.
-    - (* a 偶、b 偶、b 严格降 *)
+    - (* a even, b even, and b strictly decreases *)
       assert (Hae : Z.even a = true).
       { apply ir2_even_of_sq_even. rewrite Heq.
         rewrite Z.even_mul, Z.even_mul. cbn [Z.even]. reflexivity. }
@@ -200,7 +226,7 @@ Proof.
   exact (ir2_no_sqrtZ a (Z.pos b) Hb Heq).
 Qed.
 
-(* S2：Newton 序列及其 Q 层基本量                                    *)
+(* S2. the Newton sequence and its basic Q-level quantities *)
 
 Fixpoint ir2_x (n : nat) : Q :=
   match n with
@@ -232,7 +258,8 @@ Proof.
     + exact IH.
 Qed.
 
-(* qp n 就是 2^n（显式指数形态，供 vanish/escape 的 nat 幂比较） *)
+(* qp n is exactly 2^n; the explicit exponential form serves the nat power
+   comparisons in the vanish and escape parts *)
 Lemma ir2_qp_pow : forall n : nat, ir2_qp n == ((Z.of_nat (2 ^ n)) # 1)%Q.
 Proof.
   induction n as [|n IH].
@@ -243,7 +270,7 @@ Proof.
 Qed.
 
 
-(* 数值引理（nat 层） *)
+(* numerical lemmas at the nat level *)
 Lemma ir2_pow_ge : forall j : nat, (Datatypes.S j <= 2 ^ j)%nat.
 Proof.
   induction j as [|j IH].
@@ -253,8 +280,9 @@ Proof.
     lia.
 Qed.
 
-(* 步进不等式（j ≥ 3 时 6j+3 ≤ 3j²、10j+5 ≤ 5j²；归纳 + ring 换形后纯线性，
-   避免 nia 三假设乘积证书在本环境的失手） *)
+(* step inequalities: 6j+3 ≤ 3j² and 10j+5 ≤ 5j² hold for j ≥ 3; the
+   induction step normalizes by ring to purely linear goals, where the
+   three-premise product certificates of nia are not needed *)
 Lemma ir2_step_le : forall j : nat, (3 <= j)%nat -> (6 * j + 3 <= 3 * j * j)%nat.
 Proof.
   induction j as [|j IH]; intro Hj.
@@ -321,7 +349,8 @@ Proof.
   intro j. rewrite (Nat.add_comm j 4). apply Haux.
 Qed.
 
-(* S3：序列基本性质（正性/下界/单调/δ 代数）                          *)
+(* S3. basic properties of the sequence (positivity, lower bound,
+   monotonicity, δ algebra) *)
 
 Lemma ir2_x_pos : forall n : nat, Qlt 0 (ir2_x n).
 Proof.
@@ -426,14 +455,14 @@ Proof.
   { intro Hc. apply (Qlt_not_eq 0%Q (a # b) Hxp).
     apply Qeq_sym. exact Hc. }
   assert (Hbb : ((a # b) * Qinv (a # b))%Q == 1%Q).
-  { pose proof (bno_mul_div_self (a # b) Hne) as Hbb0.
+  { pose proof (bno_mul_div_self (a # b) Hne) as Hbb0. apply qeqT_imp_qeq in Hbb0.
     unfold Qdiv in Hbb0. rewrite Qmult_1_l in Hbb0. exact Hbb0. }
   assert (Hivp : Qle 0%Q (Qinv (a # b)))
     by (apply ir2_inv_pos; exact Hxp).
   assert (Hinv : Qle (2%Q / (a # b)) (a # b)).
   { apply (Qle_trans _ (((a # b) * (a # b)) * Qinv (a # b))%Q).
     - apply Qmult_le_compat_r; [exact H2 | exact Hivp].
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       rewrite <- (Qmult_assoc (a # b) (a # b) (Qinv (a # b))).
       rewrite Hbb. apply Qmult_1_r. }
   apply (Qle_trans _ (((a # b) + (a # b)) * (1 # 2))%Q).
@@ -471,7 +500,8 @@ Proof.
     + rewrite ir2_x1. apply Qle_refl.
 Qed.
 
-(* S4：误差窗衰减（δ ≤ 1/4；δ(Sn) ≤ δn/28；e_n ≤ 1/2^{n+1}）          *)
+(* S4. decay of the error window (δ ≤ 1/4; δ(Sn) ≤ δn/28;
+   e_n ≤ 1/2^{n+1}) *)
 
 Lemma ir2_delta_step : forall n : nat, (1 <= n)%nat -> Qle (ir2_delta n) (1#4) ->
   Qle (ir2_delta (Datatypes.S n)) ((1#28) * ir2_delta n).
@@ -505,7 +535,7 @@ Proof.
     + unfold Qlt. cbn [Qnum Qden]. lia.
     + rewrite (Qmult_comm (ir2_delta (Datatypes.S n)) (7#1)). exact Hc.
   - assert (Hc2 : Qinv (7#1) == (1#7)%Q) by reflexivity.
-    rewrite Hc2. apply qeq_le. ring.
+    rewrite Hc2. apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
 Lemma ir2_quarter : forall n : nat, (1 <= n)%nat -> Qle (ir2_delta n) (1#4).
@@ -581,21 +611,22 @@ Proof.
   - apply (ir2_decay n').
 Qed.
 
-(* 1/M⁻¹ 形引理：0 < u 且 u·v ≤ 1 ⟹ v ≤ u⁻¹ *)
+(* the 1/M⁻¹ shape: 0 < u and u·v ≤ 1 give v ≤ u⁻¹ *)
 Lemma ir2_le_inv : forall u v : Q, Qlt 0 u -> Qle (u * v) 1%Q -> Qle v (Qinv u).
 Proof.
   intros [un ud] [vn vd] Hm Hle. unfold Qlt, Qle, Qmult, Qinv in *.
   destruct un; cbn [Qnum Qden] in *; try lia; nia.
 Qed.
 
-(* 对偶：0 < u 且 1 ≤ u·v ⟹ u⁻¹ ≤ v *)
+(* the dual: 0 < u and 1 ≤ u·v give u⁻¹ ≤ v *)
 Lemma ir2_ge_inv : forall u v : Q, Qlt 0 u -> Qle 1 (u * v) -> Qle (Qinv u) v.
 Proof.
   intros [un ud] [vn vd] Hm Hle. unfold Qlt, Qle, Qmult, Qinv in *.
   destruct un; cbn [Qnum Qden] in *; try lia; nia.
 Qed.
 
-(* S5：逃逸间隙引理（√2 与任一有理数的 Q 层可判间隙）                    *)
+(* S5. escape gap lemmas (a decidable Q-layer gap between √2 and any
+   rational) *)
 
 Lemma ir2_gap_lower : forall u v : Q,
   Qle 0 v -> Qle v u -> Qle u (3#2) -> Qle 2 (u*u) -> Qlt (v*v) 2 ->
@@ -609,7 +640,7 @@ Proof.
     - exfalso.
       assert (Huu : Qle u (u + v)).
       { apply (Qle_trans u (u + 0%Q) (u + v)).
-        - apply qeq_le. symmetry. apply Qplus_0_r.
+        - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. symmetry. apply Qplus_0_r.
         - apply (Qplus_le_compat u u 0%Q v); [apply Qle_refl | exact Hv0]. }
       assert (Hu : u == 0%Q).
       { apply (Qle_antisym u 0%Q).
@@ -621,7 +652,7 @@ Proof.
   assert (Hne : ~ ((u + v)%Q == 0%Q))
     by (intro Hc; apply (Qlt_not_eq 0%Q (u + v) Huv0); rewrite Hc; apply Qeq_refl).
   assert (Hbridge : ((u - v) == (u*u - v*v) * Qinv (u + v))%Q).
-  { pose proof (bno_mul_div_self (u + v) Hne) as Hb.
+  { pose proof (bno_mul_div_self (u + v) Hne) as Hb. apply qeqT_imp_qeq in Hb.
     unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
     assert (Hpm : ((((u - v) * (u + v)) * Qinv (u + v)) == (u - v))%Q).
     { rewrite <- (Qmult_assoc (u - v) (u + v) (Qinv (u + v))).
@@ -659,7 +690,7 @@ Proof.
   assert (Hne : ~ ((v + u)%Q == 0%Q))
     by (intro Hc; apply (Qlt_not_eq 0%Q (v + u) Hpu (Qeq_sym _ _ Hc))).
   assert (Hbridge : ((v - u) == (v*v - u*u) * Qinv (v + u))%Q).
-  { pose proof (bno_mul_div_self (v + u) Hne) as Hb.
+  { pose proof (bno_mul_div_self (v + u) Hne) as Hb. apply qeqT_imp_qeq in Hb.
     unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
     assert (Hpm : ((((v - u) * (v + u)) * Qinv (v + u)) == (v - u))%Q).
     { rewrite <- (Qmult_assoc (v - u) (v + u) (Qinv (v + u))).
@@ -730,7 +761,7 @@ Proof.
   assert (Hne : ~ ((v + u)%Q == 0%Q))
     by (intro Hc; apply (Qlt_not_eq 0%Q (v + u) Hpvu); rewrite Hc; apply Qeq_refl).
   assert (Hbridge : ((v - u) == (v*v - u*u) * Qinv (v + u))%Q).
-  { pose proof (bno_mul_div_self (v + u) Hne) as Hb.
+  { pose proof (bno_mul_div_self (v + u) Hne) as Hb. apply qeqT_imp_qeq in Hb.
     unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
     assert (Hpm : ((((v - u) * (v + u)) * Qinv (v + u)) == (v - u))%Q).
     { rewrite <- (Qmult_assoc (v - u) (v + u) (Qinv (v + u))).
@@ -752,7 +783,7 @@ Proof.
   assert (Huv2 : Qle (v + u) ((2#1) * v)).
   { apply (Qle_trans (v + u) (v + v) ((2#1) * v)).
     - apply (Qplus_le_compat v v u v); [apply Qle_refl | apply Qlt_le_weak; exact Huv].
-    - apply qeq_le. ring. }
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring. }
   assert (Hdv : Qle (d * v) ((v*v - 2) - d)).
   { destruct (v*v - 2)%Q as [wn wd] eqn:Ew. destruct d as [dn dd] eqn:Ed.
     destruct v as [vn vd].
@@ -782,7 +813,7 @@ Proof.
   - apply (Qle_lt_trans ((v*v - 2 - d) * Qinv ((2#1) * v))
             ((v*v - u*u) * Qinv ((2#1) * v)) (v - u)).
     + assert (Hle2 : Qle (v*v - 2 - d) (v*v - u*u)).
-      { rewrite Hd. apply qeq_le. ring. }
+      { rewrite Hd. apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring. }
       apply Qmult_le_compat_r; [exact Hle2 | apply ir2_inv_pos; exact H2vp].
     + rewrite Hbridge.
       rewrite (Qmult_comm (v*v - u*u) (Qinv ((2#1) * v))).
@@ -796,7 +827,8 @@ Proof.
            rewrite <- Hr2. apply (lic_qlt_add_l v u v Huv).
 Qed.
 
-(* S6：母定理三前件实例（尾控/窗宽消失/逃逸窗）                         *)
+(* S6. the three premise instances of the mother theorem (tail control,
+   window vanishing, escape window) *)
 
 Definition ir2_tail : lic_tail_bounded ir2_x ir2_e.
 Proof.
@@ -819,7 +851,7 @@ Proof.
         rewrite Hc; apply Qeq_refl).
   assert (Hbridge : (((ir2_x n - ir2_x k)
                       == (ir2_delta n - ir2_delta k) * Qinv (ir2_x n + ir2_x k))%Q)).
-  { pose proof (bno_mul_div_self (ir2_x n + ir2_x k) Hsumne) as Hb.
+  { pose proof (bno_mul_div_self (ir2_x n + ir2_x k) Hsumne) as Hb. apply qeqT_imp_qeq in Hb.
     unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
     assert (Hpm : ((((ir2_x n - ir2_x k) * (ir2_x n + ir2_x k))
                     * Qinv (ir2_x n + ir2_x k)) == (ir2_x n - ir2_x k))%Q).
@@ -834,7 +866,7 @@ Proof.
   apply Qlt_to_QltT. rewrite Habs. rewrite Hbridge.
   assert (Hsumb : Qle ((14#5)) (ir2_x n + ir2_x k)).
   { apply (Qle_trans _ ((7#5) + (7#5))%Q).
-    - apply qeq_le. reflexivity.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. reflexivity.
     - apply (Qplus_le_compat (7#5) (ir2_x n) (7#5) (ir2_x k));
         [apply (ir2_x_lb n) | apply (ir2_x_lb k)]. }
   assert (Hinvp : Qle 0%Q (Qinv (ir2_x n + ir2_x k)))
@@ -918,7 +950,7 @@ Proof.
   destruct (Qlt_bool 0%Q q) eqn:Hpos.
   - pose proof (lic_qlt_bool_true 0%Q q Hpos) as Hq0.
     destruct (Qlt_bool (q * q) 2%Q) eqn:H2b.
-    + (* q² < 2：N := den(q) + 8 *)
+    + (* q² < 2: take N := den(q) + 8 *)
       pose proof (lic_qlt_bool_true (q * q) 2%Q H2b) as H2.
       destruct q as [a b].
       assert (Hb0 : (0 < Z.pos b)%Z) by apply Pos2Z.is_pos.
@@ -1006,7 +1038,7 @@ Proof.
       * destruct (Qlt_bool 2%Q (q * q)) eqn:H2lt.
         -- pose proof (lic_qlt_bool_true 2%Q (q * q) H2lt) as Hlt2.
            destruct (Qlt_bool (3#2) q) eqn:H32b.
-           ++ (* 3/2 < q：N := num(q) + den(q) + 1 *)
+           ++ (* 3/2 < q: take N := num(q) + den(q) + 1 *)
               pose proof (lic_qlt_bool_true (3#2) q H32b) as H32.
               destruct q as [a b].
               assert (Hb0 : (0 < Z.pos b)%Z) by apply Pos2Z.is_pos.
@@ -1118,7 +1150,8 @@ Proof.
                             * ir2_x (Z.to_nat a + Z.to_nat (Z.pos b) + 1)
                             - 2%Q) + 2%Q)%Q
                           ((a # b) * (a # b))).
-                  + apply (qeq_le _ _ (Qeq_sym _ _ Hr2)).
+                  + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+                    exact (Qeq_sym _ _ Hr2).
                   + apply (lic_qlt_comp_r
                               (((a # b) * (a # b) - 2%Q) + 2%Q)%Q
                               ((a # b) * (a # b))
@@ -1151,7 +1184,8 @@ Proof.
               ** reflexivity.
               ** apply (ir2_delta_ge0 (Z.to_nat a + Z.to_nat (Z.pos b) + 1)).
               ** exact Hbnd.
-           ++ (* 2 < q² 且 q ≤ 3/2：N := den(q) + 8（与分支 2 同窗，x_N 自下方追上 q） *)
+           ++ (* 2 < q² and q ≤ 3/2: take N := den(q) + 8, the same window
+                 as branch 2; x_N overtakes q from below *)
               pose proof (lic_qlt_bool_false_le (3#2) q H32b) as H32.
               destruct q as [a b].
               assert (Hb0 : (0 < Z.pos b)%Z) by apply Pos2Z.is_pos.
@@ -1197,7 +1231,7 @@ Proof.
                     * unfold Qle. cbn [Qnum Qden]. lia.
                     * apply Qlt_le_weak.
                       apply (lic_qlt_0_minus 2%Q ((a # b) * (a # b)) Hlt2).
-                  + apply qeq_le. apply Qmult_1_l. }
+                  + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qmult_1_l. }
               assert (Hqx : Qlt (ir2_x (Z.to_nat (Z.pos b) + 8)
                                   * ir2_x (Z.to_nat (Z.pos b) + 8))
                             ((a # b) * (a # b))).
@@ -1209,7 +1243,7 @@ Proof.
                 rewrite <- Hr.
                 apply (Qlt_le_trans _ ((((a # b) * (a # b)) - 2%Q) + 2%Q)%Q).
                 - apply (lic_qlt_add_r _ _ 2%Q Hdl).
-                - apply qeq_le. apply lic_qlt_minus_add_r. }
+                - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply lic_qlt_minus_add_r. }
               assert (Hqle : Qlt (ir2_x (Z.to_nat (Z.pos b) + 8)) (a # b))
                 by (apply (ir2_lt_of_sq (a # b) (ir2_x (Z.to_nat (Z.pos b) + 8)));
                     [apply Qlt_le_weak; exact Hq0
@@ -1234,7 +1268,8 @@ Proof.
               ** reflexivity.
               ** apply (ir2_delta_ge0 (Z.to_nat (Z.pos b) + 8)).
               ** apply Qlt_le_weak. exact H25.
-        -- (* ¬(2 < q²) 且 2 ≤ q² ⟹ q² == 2 ⟹ 与 ir2_no_sqrt2 矛盾 *)
+        -- (* when ¬(2 < q²) and 2 ≤ q² hold, q² == 2 follows,
+              contradicting ir2_no_sqrt2 *)
            exfalso. apply Hne2.
            pose proof (lic_qlt_bool_false_le 2%Q (q * q) H2lt) as Hle2'.
            apply (Qle_antisym (q * q) 2%Q); [exact Hle2' | exact Hge2].
@@ -1256,7 +1291,8 @@ Proof.
     unfold Qlt, Qminus. cbn [Qnum Qden Qopp Qplus]. lia.
 Defined.
 
-(* S7：主定理装配（真走母定理 exact 装配，零旁路）+ 提取检验 + 公理面自审 *)
+(* S7. assembly of the main theorem through the mother theorem by exact
+   assembly with no bypass, with the extraction check and the axiom audit *)
 
 Theorem ir2_sqrt2_irrational_criterion : forall q : Q,
   sigT (fun c : Q => And (QltT 0 c)
@@ -1275,11 +1311,12 @@ Separate Extraction ir2_sqrt2_irrational_criterion ir2_tail ir2_vanish
   ir2_gap_upper_small ir2_gap_upper_big ir2_no_sqrt2.
 
 Print Assumptions ir2_sqrt2_irrational_criterion.
-(* ================= §2 is3_mod3_sq 族 ================= *)
+(* ================= Section 2. the is3_ family: sqrt 3 ================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
   Arith.Arith Bool.Bool.
 
-(* S1：Z 层——3 无有理平方根（无穷递降，mod-3 三支判定）                *)
+(* S1. the Z level: 3 has no rational square root, by infinite descent
+   with a three-way mod 3 decision *)
 
 Lemma is3_mod3_sq : forall z : Z, ((z * z) mod 3 = 0)%Z -> (z mod 3 = 0)%Z.
 Proof.
@@ -1287,7 +1324,7 @@ Proof.
   assert (Hr : (z mod 3 = 0)%Z \/ (z mod 3 = 1)%Z \/ (z mod 3 = 2)%Z).
   { pose proof (Z.mod_pos_bound z 3 (ltac:(lia))) as Hb. lia. }
   destruct Hr as [Hr | [Hr | Hr]]; [exact Hr | | ].
-  - (* z = 3k+1：z² = 3·(3k²+2k)+1，mod 3 = 1 ≠ 0 *)
+  - (* z = 3k+1: z² = 3·(3k²+2k)+1, so mod 3 = 1 ≠ 0 *)
     exfalso.
     pose proof (Z.div_mod z 3 (ltac:(lia))) as Hz.
     rewrite Hr in Hz.
@@ -1298,7 +1335,7 @@ Proof.
     assert (Hm : ((z * z) mod 3 = 1)%Z).
     { symmetry. apply (Zmod_unique ((z * z)%Z) 3%Z ((3 * k * k + 2 * k)%Z) 1%Z); lia. }
     rewrite Hsq in Hm. rewrite Hm in H. lia.
-  - (* z = 3k+2：z² = 3·(3k²+4k+1)+1，mod 3 = 1 ≠ 0 *)
+  - (* z = 3k+2: z² = 3·(3k²+4k+1)+1, so mod 3 = 1 ≠ 0 *)
     exfalso.
     pose proof (Z.div_mod z 3 (ltac:(lia))) as Hz.
     rewrite Hr in Hz.
@@ -1321,7 +1358,7 @@ Proof.
         apply Nat.le_0_r in Hn. rewrite Hn in Hzz. cbn in Hzz.
         symmetry. exact Hzz. }
       lia.
-    - (* a 被 3 整除、b 被 3 整除、b 严格降 *)
+    - (* a divisible by 3, b divisible by 3, and b strictly decreases *)
       assert (Ham : ((a * a) mod 3 = 0)%Z).
       { rewrite Heq.
         symmetry. apply (Zmod_unique ((3 * (b * b))%Z) 3%Z ((b * b)%Z) 0%Z); lia. }
@@ -1367,7 +1404,8 @@ Proof.
   exact (is3_no_sqrtZ a (Z.pos b) Hb Heq).
 Qed.
 
-(* S2：Newton 序列（x_0=2，步 (x+3/x)/2）及其 Q 层基本量                *)
+(* S2. the Newton sequence (x_0 = 2, step (x+3/x)/2) and its basic
+   Q-level quantities *)
 
 Fixpoint is3_x (n : nat) : Q :=
   match n with
@@ -1381,7 +1419,8 @@ Definition is3_e (n : nat) : Q := (1 # 2) * is3_delta n.
 Lemma is3_x1 : is3_x 1 == (7 # 4).
 Proof. reflexivity. Qed.
 
-(* 7j² ≤ 2^{j+8}（is3_pow3sq 同构：供 q²<3 支 7·den² ≤ qp(SN) 严格窗） *)
+(* 7j² ≤ 2^{j+8}, the is3_pow3sq shape; it serves the strict window
+   7·den² ≤ qp(SN) of the q²<3 branch *)
 Lemma is3_step7 : forall j : nat, (3 <= j)%nat -> (14 * j + 7 <= 7 * j * j)%nat.
 Proof.
   induction j as [|j IH]; intro Hj.
@@ -1415,9 +1454,10 @@ Proof.
   intro j. rewrite (Nat.add_comm j 8). apply Haux.
 Qed.
 
-(* S3：序列基本性质（正性/下界 5/3/单调/δ 代数）                        *)
+(* S3. basic properties of the sequence (positivity, lower bound 5/3,
+   monotonicity, δ algebra) *)
 
-(* 3/x > 0（x > 0） *)
+(* 3/x > 0 for x > 0 *)
 Lemma is3_div3_pos : forall v : Q, Qlt 0 v -> Qlt 0 (3%Q / v).
 Proof.
   intros v Hv. unfold Qdiv.
@@ -1523,14 +1563,14 @@ Proof.
   { intro Hc. apply (Qlt_not_eq 0%Q (a # b) Hxp).
     apply Qeq_sym. exact Hc. }
   assert (Hbb : ((a # b) * Qinv (a # b))%Q == 1%Q).
-  { pose proof (bno_mul_div_self (a # b) Hne) as Hbb0.
+  { pose proof (bno_mul_div_self (a # b) Hne) as Hbb0. apply qeqT_imp_qeq in Hbb0.
     unfold Qdiv in Hbb0. rewrite Qmult_1_l in Hbb0. exact Hbb0. }
   assert (Hivp : Qle 0%Q (Qinv (a # b)))
     by (apply ir2_inv_pos; exact Hxp).
   assert (Hinv : Qle (3%Q / (a # b)) (a # b)).
   { apply (Qle_trans _ (((a # b) * (a # b)) * Qinv (a # b))%Q).
     - apply Qmult_le_compat_r; [exact H3 | exact Hivp].
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       rewrite <- (Qmult_assoc (a # b) (a # b) (Qinv (a # b))).
       rewrite Hbb. apply Qmult_1_r. }
   apply (Qle_trans _ (((a # b) + (a # b)) * (1 # 2))%Q).
@@ -1568,7 +1608,8 @@ Proof.
     + rewrite is3_x1. apply Qle_refl.
 Qed.
 
-(* S4：误差窗衰减（δ ≤ 1/16；δ(Sn) ≤ δn/176；e_n ≤ 1/2^{n+1}）        *)
+(* S4. decay of the error window (δ ≤ 1/16; δ(Sn) ≤ δn/176;
+   e_n ≤ 1/2^{n+1}) *)
 
 Lemma is3_delta_step : forall n : nat, (1 <= n)%nat -> Qle (is3_delta n) (1#16) ->
   Qle (is3_delta (Datatypes.S n)) ((1#176) * is3_delta n).
@@ -1602,7 +1643,7 @@ Proof.
     + unfold Qlt. cbn [Qnum Qden]. lia.
     + rewrite (Qmult_comm (is3_delta (Datatypes.S n)) (11#1)). exact Hc.
   - assert (Hc2 : Qinv (11#1) == (1#11)%Q) by reflexivity.
-    rewrite Hc2. apply qeq_le. ring.
+    rewrite Hc2. apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
 Lemma is3_sixteenth : forall n : nat, (1 <= n)%nat -> Qle (is3_delta n) (1#16).
@@ -1678,9 +1719,11 @@ Proof.
   - apply (is3_decay n').
 Qed.
 
-(* S5：逃逸间隙引理（√3 与任一有理数的 Q 层可判间隙）                    *)
+(* S5. escape gap lemmas (a decidable Q-layer gap between √3 and any
+   rational) *)
 
-(* 下侧间隙：q²<3 时 (3−q²)·(2/7) ≤ x_N−q（x_N ≤ 7/4 ⟹ 1/(x_N+q) ≥ 2/7） *)
+(* the lower gap: q²<3 gives (3−q²)·(2/7) ≤ x_N−q (x_N ≤ 7/4, so
+   1/(x_N+q) ≥ 2/7) *)
 Lemma is3_gap_lower : forall u v : Q,
   Qle 0 v -> Qle v u -> Qle u (7#4) -> Qle 3 (u*u) -> Qlt (v*v) 3 ->
   Qle ((3 - v*v) * (2#7)) (u - v).
@@ -1693,7 +1736,7 @@ Proof.
     - exfalso.
       assert (Huu : Qle u (u + v)).
       { apply (Qle_trans u (u + 0%Q) (u + v)).
-        - apply qeq_le. symmetry. apply Qplus_0_r.
+        - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. symmetry. apply Qplus_0_r.
         - apply (Qplus_le_compat u u 0%Q v); [apply Qle_refl | exact Hv0]. }
       assert (Hu : u == 0%Q).
       { apply (Qle_antisym u 0%Q).
@@ -1705,7 +1748,7 @@ Proof.
   assert (Hne : ~ ((u + v)%Q == 0%Q))
     by (intro Hc; apply (Qlt_not_eq 0%Q (u + v) Huv0); rewrite Hc; apply Qeq_refl).
   assert (Hbridge : ((u - v) == (u*u - v*v) * Qinv (u + v))%Q).
-  { pose proof (bno_mul_div_self (u + v) Hne) as Hb.
+  { pose proof (bno_mul_div_self (u + v) Hne) as Hb. apply qeqT_imp_qeq in Hb.
     unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
     assert (Hpm : ((((u - v) * (u + v)) * Qinv (u + v)) == (u - v))%Q).
     { rewrite <- (Qmult_assoc (u - v) (u + v) (Qinv (u + v))).
@@ -1732,8 +1775,9 @@ Proof.
   - apply Qle_refl.
 Qed.
 
-(* 上侧小间隙：3<q²≤(7/4)² 且 d ≤ (4/11)(v²−3) ⟹ d/2 < v−u
-   （严格性来源：11 < 12 = 4·3，即 1/(3b²) < (4/11)/b²） *)
+(* the small upper gap: 3<q²≤(7/4)² and d ≤ (4/11)(v²−3) give d/2 < v−u
+   (the strictness comes from 11 < 12 = 4·3, that is
+   1/(3b²) < (4/11)/b²) *)
 Lemma is3_gap_upper_small : forall u v d : Q,
   Qlt 0 u -> Qlt 0 v -> Qlt u v -> Qle v (7#4) -> Qlt 3 (v*v) ->
   d == (u*u - 3) -> Qle 0 d -> Qle d ((4#11) * (v*v - 3)) ->
@@ -1745,7 +1789,7 @@ Proof.
   assert (Hne : ~ ((v + u)%Q == 0%Q))
     by (intro Hc; apply (Qlt_not_eq 0%Q (v + u) Hpu); rewrite Hc; apply Qeq_refl).
   assert (Hbridge : ((v - u) == (v*v - u*u) * Qinv (v + u))%Q).
-  { pose proof (bno_mul_div_self (v + u) Hne) as Hb.
+  { pose proof (bno_mul_div_self (v + u) Hne) as Hb. apply qeqT_imp_qeq in Hb.
     unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
     assert (Hpm : ((((v - u) * (v + u)) * Qinv (v + u)) == (v - u))%Q).
     { rewrite <- (Qmult_assoc (v - u) (v + u) (Qinv (v + u))).
@@ -1767,7 +1811,7 @@ Proof.
     - apply (lic_qlt_add_l v u v Huv).
     - apply (Qle_trans _ ((7#4) + (7#4))%Q).
       + apply (Qplus_le_compat v (7#4) v (7#4)); [exact Hv74 | exact Hv74].
-      + apply qeq_le. reflexivity. }
+      + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. reflexivity. }
   apply (Qle_lt_trans (d * (1#2)) ((v*v - u*u) * (2#7)) (v - u)).
   - apply (Qle_trans _ ((2#11) * (v*v - 3))%Q).
     + destruct (v*v - 3)%Q as [wn wd] eqn:Ew. destruct d as [dn dd] eqn:Ed.
@@ -1804,7 +1848,8 @@ Proof.
       * exact Hvup.
 Qed.
 
-(* 上侧大间隙：q > 7/4 且 (v+1)d ≤ v²−3 ⟹ d/2 < v−u（与常数无关） *)
+(* the big upper gap: q > 7/4 and (v+1)d ≤ v²−3 give d/2 < v−u,
+   independent of the constants *)
 Lemma is3_gap_upper_big : forall u v d : Q,
   Qlt 0 u -> Qlt u v -> (7#4) <= v -> Qlt 3 (v*v) ->
   d == (u*u - 3) -> Qle 0 d -> Qle ((v + 1) * d) (v*v - 3) ->
@@ -1818,7 +1863,7 @@ Proof.
   assert (Hne : ~ ((v + u)%Q == 0%Q))
     by (intro Hc; apply (Qlt_not_eq 0%Q (v + u) Hpvu); rewrite Hc; apply Qeq_refl).
   assert (Hbridge : ((v - u) == (v*v - u*u) * Qinv (v + u))%Q).
-  { pose proof (bno_mul_div_self (v + u) Hne) as Hb.
+  { pose proof (bno_mul_div_self (v + u) Hne) as Hb. apply qeqT_imp_qeq in Hb.
     unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
     assert (Hpm : ((((v - u) * (v + u)) * Qinv (v + u)) == (v - u))%Q).
     { rewrite <- (Qmult_assoc (v - u) (v + u) (Qinv (v + u))).
@@ -1840,7 +1885,7 @@ Proof.
   assert (Huv2 : Qle (v + u) ((2#1) * v)).
   { apply (Qle_trans (v + u) (v + v) ((2#1) * v)).
     - apply (Qplus_le_compat v v u v); [apply Qle_refl | apply Qlt_le_weak; exact Huv].
-    - apply qeq_le. ring. }
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring. }
   assert (Hdv : Qle (d * v) ((v*v - 3) - d)).
   { destruct (v*v - 3)%Q as [wn wd] eqn:Ew. destruct d as [dn dd] eqn:Ed.
     destruct v as [vn vd].
@@ -1870,7 +1915,7 @@ Proof.
   - apply (Qle_lt_trans (((v*v - 3) - d) * Qinv ((2#1) * v))
             ((v*v - u*u) * Qinv ((2#1) * v)) (v - u)).
     + assert (Hle2 : Qle (v*v - 3 - d) (v*v - u*u)).
-      { rewrite Hd. apply qeq_le. ring. }
+      { rewrite Hd. apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring. }
       apply Qmult_le_compat_r; [exact Hle2 | apply ir2_inv_pos; exact H2vp].
     + rewrite Hbridge.
       rewrite (Qmult_comm (v*v - u*u) (Qinv ((2#1) * v))).
@@ -1884,7 +1929,8 @@ Proof.
            rewrite <- Hr2. apply (lic_qlt_add_l v u v Huv).
 Qed.
 
-(* S6：母定理三前件实例（尾控/窗宽消失/逃逸窗）                          *)
+(* S6. the three premise instances of the mother theorem (tail control,
+   window vanishing, escape window) *)
 
 Definition is3_tail : lic_tail_bounded is3_x is3_e.
 Proof.
@@ -1907,7 +1953,7 @@ Proof.
         rewrite Hc; apply Qeq_refl).
   assert (Hbridge : (((is3_x n - is3_x k)
                       == (is3_delta n - is3_delta k) * Qinv (is3_x n + is3_x k))%Q)).
-  { pose proof (bno_mul_div_self (is3_x n + is3_x k) Hsumne) as Hb.
+  { pose proof (bno_mul_div_self (is3_x n + is3_x k) Hsumne) as Hb. apply qeqT_imp_qeq in Hb.
     unfold Qdiv in Hb. rewrite Qmult_1_l in Hb.
     assert (Hpm : ((((is3_x n - is3_x k) * (is3_x n + is3_x k))
                     * Qinv (is3_x n + is3_x k)) == (is3_x n - is3_x k))%Q).
@@ -1922,7 +1968,7 @@ Proof.
   apply Qlt_to_QltT. rewrite Habs. rewrite Hbridge.
   assert (Hsumb : Qle ((10#3)) (is3_x n + is3_x k)).
   { apply (Qle_trans _ ((5#3) + (5#3))%Q).
-    - apply qeq_le. reflexivity.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. reflexivity.
     - apply (Qplus_le_compat (5#3) (is3_x n) (5#3) (is3_x k));
         [apply (is3_x_lb n) | apply (is3_x_lb k)]. }
   assert (Hinvp : Qle 0%Q (Qinv (is3_x n + is3_x k)))
@@ -2006,7 +2052,7 @@ Proof.
   destruct (Qlt_bool 0%Q q) eqn:Hpos.
   - pose proof (lic_qlt_bool_true 0%Q q Hpos) as Hq0.
     destruct (Qlt_bool (q * q) 3%Q) eqn:H3b.
-    + (* q² < 3：N := den(q) + 8，x_N 自上方追上 q *)
+    + (* q² < 3: take N := den(q) + 8; x_N overtakes q from above *)
       pose proof (lic_qlt_bool_true (q * q) 3%Q H3b) as H3.
       destruct q as [a b].
       assert (Hb0 : (0 < Z.pos b)%Z) by apply Pos2Z.is_pos.
@@ -2094,7 +2140,8 @@ Proof.
       * destruct (Qlt_bool 3%Q (q * q)) eqn:H3lt.
         -- pose proof (lic_qlt_bool_true 3%Q (q * q) H3lt) as Hlt3.
            destruct (Qlt_bool (7#4) q) eqn:H74b.
-           ++ (* 7/4 < q：N := num(q) + den(q) + 1，x_N 自下方逼近 *)
+           ++ (* 7/4 < q: take N := num(q) + den(q) + 1; x_N approaches
+                 q from below *)
               pose proof (lic_qlt_bool_true (7#4) q H74b) as H74.
               destruct q as [a b].
               assert (Hb0 : (0 < Z.pos b)%Z) by apply Pos2Z.is_pos.
@@ -2206,7 +2253,8 @@ Proof.
                             * is3_x (Z.to_nat a + Z.to_nat (Z.pos b) + 1)
                             - 3%Q) + 3%Q)%Q
                           ((a # b) * (a # b))).
-                  + apply (qeq_le _ _ (Qeq_sym _ _ Hr2)).
+                  + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+                    exact (Qeq_sym _ _ Hr2).
                   + apply (lic_qlt_comp_r
                               (((a # b) * (a # b) - 3%Q) + 3%Q)%Q
                               ((a # b) * (a # b))
@@ -2239,7 +2287,8 @@ Proof.
               ** reflexivity.
               ** apply (is3_delta_ge0 (Z.to_nat a + Z.to_nat (Z.pos b) + 1)).
               ** exact Hbnd.
-           ++ (* 3 < q² 且 q ≤ 7/4：N := den(q) + 8，窗 4/11（x_N 自下方追上 q） *)
+           ++ (* 3 < q² and q ≤ 7/4: take N := den(q) + 8 with window
+                 4/11; x_N overtakes q from below *)
               pose proof (lic_qlt_bool_false_le (7#4) q H74b) as H74.
               destruct q as [a b].
               assert (Hb0 : (0 < Z.pos b)%Z) by apply Pos2Z.is_pos.
@@ -2285,7 +2334,7 @@ Proof.
                     * unfold Qle. cbn [Qnum Qden]. lia.
                     * apply Qlt_le_weak.
                       apply (lic_qlt_0_minus 3%Q ((a # b) * (a # b)) Hlt3).
-                  + apply qeq_le. apply Qmult_1_l. }
+                  + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qmult_1_l. }
               assert (Hqx : Qlt (is3_x (Z.to_nat (Z.pos b) + 8)
                                   * is3_x (Z.to_nat (Z.pos b) + 8))
                             ((a # b) * (a # b))).
@@ -2297,7 +2346,7 @@ Proof.
                 rewrite <- Hr.
                 apply (Qlt_le_trans _ ((((a # b) * (a # b)) - 3%Q) + 3%Q)%Q).
                 - apply (lic_qlt_add_r _ _ 3%Q Hdl).
-                - apply qeq_le. apply lic_qlt_minus_add_r. }
+                - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply lic_qlt_minus_add_r. }
               assert (Hqle : Qlt (is3_x (Z.to_nat (Z.pos b) + 8)) (a # b))
                 by (apply (ir2_lt_of_sq (a # b) (is3_x (Z.to_nat (Z.pos b) + 8)));
                     [apply Qlt_le_weak; exact Hq0
@@ -2322,7 +2371,8 @@ Proof.
               ** reflexivity.
               ** apply (is3_delta_ge0 (Z.to_nat (Z.pos b) + 8)).
               ** apply Qlt_le_weak. exact H411.
-        -- (* ¬(3 < q²) 且 3 ≤ q² ⟹ q² == 3 ⟹ 与 is3_no_sqrt3 矛盾 *)
+        -- (* when ¬(3 < q²) and 3 ≤ q² hold, q² == 3 follows,
+              contradicting is3_no_sqrt3 *)
            exfalso. apply Hne3.
            pose proof (lic_qlt_bool_false_le 3%Q (q * q) H3lt) as Hle3'.
            apply (Qle_antisym (q * q) 3%Q); [exact Hle3' | exact Hge3].
@@ -2344,7 +2394,8 @@ Proof.
     unfold Qlt, Qminus. cbn [Qnum Qden Qopp Qplus]. lia.
 Defined.
 
-(* S7：主定理装配（真走母定理 exact 装配，零旁路）+ 提取检验 + 公理面自审 *)
+(* S7. assembly of the main theorem through the mother theorem by exact
+   assembly with no bypass, with the extraction check and the axiom audit *)
 
 Theorem is3_sqrt3_irrational_criterion : forall q : Q,
   sigT (fun c : Q => And (QltT 0 c)

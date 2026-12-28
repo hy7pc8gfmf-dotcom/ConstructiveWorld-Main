@@ -1,57 +1,26 @@
-(* ============================================================
-   使命：本件数学使命叙述见下方原头注首段（既有件注记型头注整编尚待后续）。
-   依赖：见原头注 Require 面与依赖段。
-   对标：见原头注来源/对标行。
-   构造性：纯构造性、零承认件（详见原头注红线自审段）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   ============================================================ *)
-(* ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   slc_gain_ge_kl_minus_eps（原 L261，2 句玩具证）                      *)
-(*   slc_gain_kl_two_sided_eps（原 L235，2 句玩具证）                     *)
-(*   slc_plus_comm_r_shift（原 L101，2 句玩具证）                         *)
-(*   slc_plus_r_assoc_cancel（原 L79，2 句玩具证）                        *)
-(*   slc_minus_r_plus_cancel（原 L50，2 句玩具证）                        *)
-(* ============================================================ *)
+(* ============================================================================================== *)
+(* Module. PA_ToyR_SecondLawConsume                                                               *)
+(* Mission. Quantitative second-law consumers over the constructive Real layer: three arithmetic  *)
+(*   choreography lemmas ((a-b)+b = a, (a+b)+(-b) = a, the right-summand shift), then the two     *)
+(*   per-eps KL/entropy-gain bounds, their band pairing (slc_band), the floor gain >= KL - eps,   *)
+(*   the equilibrium pin KL(p_T||p_T)=0 (deficit identity at p := p_T), and the floor KL >= -eps  *)
+(*   (eps-list second law x deficit identity confluence).                                         *)
+(* Dependencies. S01_BaseRing..S15_TailFEPUp, UpReqTempDefs, UpReqEntropyDeficitTemp,             *)
+(*   SecondLawQuantified; Stdlib List.                                                            *)
+(* References. real_entropy_deficit_kl_temp (UpReqEntropyDeficitTemp);                            *)
+(*   slq_entropy_gain_kl_lower/upper, slq_second_law_eps_list (SecondLawQuantified);              *)
+(*   real_eq/real_lt/real_le : Set (S02:513/582/586); RealSetoid bridges, real_le_plus_compat     *)
+(*   (S07); real_minus_r (S12); real_list_sum family (S08).                                       *)
+(* Constructivity. Conclusions fully Set-carried (real_eq/real_le : Set, slc_band Set inductive); *)
+(*   the donor Not-form l <> nil survives only in premise slots of the two list-carrier           *)
+(*   theorems, mirroring slq_second_law_eps_list (premise position, never a carrier component);   *)
+(*   every proof closes by transparent [Defined] so Set conclusions stay extractable -- zero      *)
+(*   Qed, zero axioms, zero admits; Prop reasoning stays in proof bodies.                         *)
+(* Build. rocq c -native-compiler no -q -Q ConstructiveWorld_Live "" PA_ToyR_SecondLawConsume.v;  *)
+(*   tail prints one Print Assumptions per statement.                                             *)
+(* ============================================================================================== *)
 
-(* ===================================================================== *)
-(* SecondLawConsume.v —— 件位 P6D（组 E-STAGING-P6D）：论文6 §7 第二定律  *)
-(*   的依存定理推导——从核心定理 real_entropy_deficit_kl_temp              *)
-(*   （S[p_T] − S[p] == KL(p‖p_T)，UpReqEntropyDeficitTemp 主件）出发，    *)
-(*   依存 SecondLawQuantified（C10 件）定量出口，导出四件新结论回喂基座。   *)
-(* --------------------------------------------------------------------- *)
-(* 【依存链（只读依存，零基座改动）】                                      *)
-(*   · real_entropy_deficit_kl_temp（13 参核心定理，检验 Check 实测）      *)
-(*   · slq_entropy_gain_kl_lower（15 参）：KL − 熵增 ≤ eps（逐 eps 下界）  *)
-(*   · slq_entropy_gain_kl_upper（15 参）：熵增 − KL ≤ eps（互补向）       *)
-(*   · slq_second_law_eps_list（list 机器全闭形）：S[p] ≤ S[p_T] + eps     *)
-(* --------------------------------------------------------------------- *)
-(* 【交付四定理（slc_ 前缀防同名冲突，全库 grep 零命中 实测）】        *)
-(*   · slc_gain_kl_two_sided_eps：per-eps 双边定量（Set 层 slc_band 对；   *)
-(*     下界+上界同时依存，KL ≤ 增+eps 与 增 ≤ KL+eps 合成带状）            *)
-(*   · slc_gain_ge_kl_minus_eps：熵增益 ≥ KL 缺陷 − eps 的显式形           *)
-(*     （real_le (KL − eps) 增；lower 经 plus 形再平移的扩展依存）          *)
-(*   · slc_kl_boltz_self_zero：均衡点 p := p_T 处核心定理实例化 ⟹          *)
-(*     KL(p_T‖p_T) == 0（list 机器全闭；核心定理对基座依存位回喂）          *)
-(*   · slc_second_law_kl_floor_eps_list：Second Law eps 档 × 核心恒等式    *)
-(*     合流 ⟹ KL(p‖p_T) ≥ −eps（list 机器全闭的双依存下限件）             *)
-(* --------------------------------------------------------------------- *)
-(* 【红线自审】纯构造性；结论面全 Set 层（real_eq/real_le/slc_band，        *)
-(*   real_le := Or lt eq 为 Set 型 sum）；前提位照供体对位不弱化不加码；    *)
-(*   全 Qed 闭合；零新承认件；禁词面静态零命中（文末 PA×4 留痕）。           *)
-(* 编译配方（vorebuild 基座 + 私槽侧编 SLQ/TSI，基座零改）：                *)
-(*   rocq c -Q Live/vorebuild "" -Q /tmp/p6d_side "" -Q . ""               *)
-(*     SecondLawConsume.v                                                 *)
-(*   （vo_901 基座  起被他件全链重编中 S01_BaseRing 已换，  *)
-(*    CW_ConstructiveWorld_219.vo 尚未刷 → 假设不一致；vorebuild 链经       *)
-(*    检验实测与当前 stdlib 一致，故取之。SLQ/TSI 侧编 /tmp/p6d_side，      *)
-(*    EXIT=0 且 Print Assumptions 全 Closed。）                            *)
-(* ===================================================================== *)
-
+From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -72,14 +41,15 @@ Require Import UpReqEntropyDeficitTemp.
 Require Import SecondLawQuantified.
 
 (* ---------------------------------------------------------- *)
-(* 件 0：Set 层带状对（双边定量语句面；set 层 inductive，零 Prop）  *)
+(* Part 0: the Set-level band pairing carrier.                  *)
 (* ---------------------------------------------------------- *)
 Inductive slc_band (A B : Set) : Set :=
 | slc_band_intro : A -> B -> slc_band A B.
 
 (* ---------------------------------------------------------- *)
-(* 件 1–3：real 算术 choreography 三辅助引理（全 real_eq 档）        *)
-(*   (a−b)+b == a ／ (a+b)+(−b) == a ＋ (x+y)+(−z) == (x+(−z))+y  *)
+(* Part 1: real-arithmetic choreography lemmas (all real_eq face) *)
+(*   (a - b) + b = a  /  (a + b) + (-b) = a                    *)
+(*   (x + y) + (-z) = (x + (-z)) + y                           *)
 (* ---------------------------------------------------------- *)
 Lemma slc_minus_r_plus_cancel :
   forall a b : Real,
@@ -87,7 +57,7 @@ Lemma slc_minus_r_plus_cancel :
 Proof.
   intros a b.
   exact (real_eq_trans           (real_plus (real_minus_r a b) b)           (real_plus a (real_plus (real_opp b) b))           a           (real_eq_sym (real_plus a (real_plus (real_opp b) b))                        (real_plus (real_plus a (real_opp b)) b)                        (real_plus_assoc a (real_opp b) b))           (real_eq_trans              (real_plus a (real_plus (real_opp b) b))              (real_plus a (real_plus b (real_opp b)))              a              (RealSetoid.real_eq_plus_compat_adapt a a                 (real_plus (real_opp b) b) (real_plus b (real_opp b))                 (real_eq_refl a) (real_plus_comm (real_opp b) b))              (real_eq_trans                 (real_plus a (real_plus b (real_opp b)))                 (real_plus a real_zero)                 a                 (RealSetoid.real_eq_plus_compat_adapt a a                    (real_plus b (real_opp b)) real_zero                    (real_eq_refl a) (real_plus_opp b))                 (real_plus_zero a)))).
-Qed.
+Defined.
 
 Lemma slc_plus_r_assoc_cancel :
   forall a b : Real,
@@ -95,7 +65,7 @@ Lemma slc_plus_r_assoc_cancel :
 Proof.
   intros a b.
   exact (real_eq_trans           (real_plus (real_plus a b) (real_opp b))           (real_plus a (real_plus b (real_opp b)))           a           (real_eq_sym (real_plus a (real_plus b (real_opp b)))                        (real_plus (real_plus a b) (real_opp b))                        (real_plus_assoc a b (real_opp b)))           (real_eq_trans              (real_plus a (real_plus b (real_opp b)))              (real_plus a real_zero)              a              (RealSetoid.real_eq_plus_compat_adapt a a                 (real_plus b (real_opp b)) real_zero                 (real_eq_refl a) (real_plus_opp b))              (real_plus_zero a))).
-Qed.
+Defined.
 
 Lemma slc_plus_comm_r_shift :
   forall x y z : Real,
@@ -104,10 +74,11 @@ Lemma slc_plus_comm_r_shift :
 Proof.
   intros x y z.
   exact (real_eq_trans           (real_plus (real_plus x y) (real_opp z))           (real_plus x (real_plus y (real_opp z)))           (real_plus (real_plus x (real_opp z)) y)           (real_eq_sym (real_plus x (real_plus y (real_opp z)))                        (real_plus (real_plus x y) (real_opp z))                        (real_plus_assoc x y (real_opp z)))           (real_eq_trans              (real_plus x (real_plus y (real_opp z)))              (real_plus x (real_plus (real_opp z) y))              (real_plus (real_plus x (real_opp z)) y)              (RealSetoid.real_eq_plus_compat_adapt x x                 (real_plus y (real_opp z)) (real_plus (real_opp z) y)                 (real_eq_refl x) (real_plus_comm y (real_opp z)))              (real_plus_assoc x (real_opp z) y))).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 第一部分：任意和机器上的双边依存（Section 槽照 slq 同形同序）    *)
+(* Part 2: two-sided per-eps consumption over an abstract sum    *)
+(*   machine (Section slots mirroring the donor slq shape).      *)
 (* ============================================================ *)
 
 Section SlcSecondLawConsume.
@@ -128,7 +99,7 @@ Variable T : Real.
 Hypothesis T_pos : real_lt real_zero T.
 Variable energy : S -> Real.
 
-(* 肢 1：KL ≤ 熵增 + eps（lower 之 plus 形；依存 slq_entropy_gain_kl_lower） *)
+(* Limb 1: KL <= gain + eps (plus-shaped lower donor bound). *)
 Lemma slc_kl_le_gain_plus_leg :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -168,9 +139,9 @@ Proof.
                  (slq_entropy_gain S sumf sumpos T T_pos energy p Hp)
                  Hlow
                  (real_le_refl (slq_entropy_gain S sumf sumpos T T_pos energy p Hp))))).
-Qed.
+Defined.
 
-(* 肢 2：熵增 ≤ KL + eps（upper 之 plus 形；依存 slq_entropy_gain_kl_upper） *)
+(* Limb 2: gain <= KL + eps (plus-shaped upper donor bound). *)
 Lemma slc_gain_le_kl_plus_leg :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -210,13 +181,9 @@ Proof.
                  (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp)
                  Hup
                  (real_le_refl (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp))))).
-Qed.
+Defined.
 
-(* ---------------------------------------------------------- *)
-(* 主件 1：per-eps 双边定量（Set 层带状对，下界+上界合并装配） *)
-(*   |S[p_T] − S[p] − KL(p‖p_T)| 的逐 eps 带状读法：                *)
-(*   KL ≤ 增 + eps 且 增 ≤ KL + eps。                                *)
-(* ---------------------------------------------------------- *)
+(* Main item 1: the per-eps two-sided band (lower + upper assembled). *)
 Theorem slc_gain_kl_two_sided_eps :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -231,12 +198,9 @@ Theorem slc_gain_kl_two_sided_eps :
 Proof.
   intros p Hp Hnp Henergy eps Heps.
   exact (slc_band_intro           (real_le (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp)                    (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps))           (real_le (slq_entropy_gain S sumf sumpos T T_pos energy p Hp)                    (real_plus (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp) eps))           (slc_kl_le_gain_plus_leg p Hp Hnp Henergy eps Heps)           (slc_gain_le_kl_plus_leg p Hp Hnp Henergy eps Heps)).
-Qed.
+Defined.
 
-(* ---------------------------------------------------------- *)
-(* 主件 2：熵增益 ≥ KL 缺陷 − eps（显式依存形；回喂基座依存位）      *)
-(*   real_le (KL − eps) 增——lower 的 minus-r 地板形。               *)
-(* ---------------------------------------------------------- *)
+(* Main item 2: gain >= KL - eps (explicit minus-r floor form). *)
 Theorem slc_gain_ge_kl_minus_eps :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -248,18 +212,21 @@ Theorem slc_gain_ge_kl_minus_eps :
 Proof.
   intros p Hp Hnp Henergy eps Heps.
   exact (RealSetoid.real_le_id_r           (real_plus (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp) (real_opp eps))           (real_plus (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)                      (real_opp eps))           (slq_entropy_gain S sumf sumpos T T_pos energy p Hp)           (slc_plus_r_assoc_cancel (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)           (real_le_plus_compat              (slq_kl_cur_boltz S sumf sumpos T T_pos energy p Hp)              (real_plus (slq_entropy_gain S sumf sumpos T T_pos energy p Hp) eps)              (real_opp eps)              (real_opp eps)              (slc_kl_le_gain_plus_leg p Hp Hnp Henergy eps Heps)              (real_le_refl (real_opp eps)))).
-Qed.
+Defined.
 
 End SlcSecondLawConsume.
 
 (* ============================================================ *)
-(* 第二部分：list 机器全闭双依存（核心定理 × eps_list 依存链）       *)
+(* Part 3: list-machine fully closed consumers (the core         *)
+(*   deficit identity x the eps-list second-law donor).          *)
 (* ============================================================ *)
 
 (* ---------------------------------------------------------- *)
-(* 主件 3：均衡点 KL 归零——核心定理在 p := p_T 处实例化（全闭）      *)
-(*   归一化（boltzmann_normalized）+ 同能量（E(p_T) == E_T 定义性）    *)
-(*   ⟹ S[p_T] − S[p_T] == KL(p_T‖p_T) ⟹ KL(p_T‖p_T) == 0。          *)
+(* Main item 3: equilibrium pin KL(p_T || p_T) = 0 -- the core   *)
+(*   identity instantiated at p := p_T: normalization holds      *)
+(*   definitionally (boltzmann_normalized) and the energy        *)
+(*   premise E(p_T) = E_T is reflexivity, so the deficit         *)
+(*   S[p_T] - S[p_T] = KL(p_T || p_T) collapses to zero.         *)
 (* ---------------------------------------------------------- *)
 Theorem slc_kl_boltz_self_zero :
   forall (X : Type) (l : list X) (Hnil : l <> nil)
@@ -307,12 +274,12 @@ Proof.
                            (real_KL_temp X SF SP T Ht energy B Bp)
                            Hdef)
               (real_plus_opp SD))).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 主件 4：Second Law eps 档 × 核心恒等式合流 ⟹ KL ≥ −eps            *)
-(*   依存 slq_second_law_eps_list（S[p] ≤ S[p_T]+eps）与核心定理      *)
-(*   （S[p_T]−S[p] == KL）双源：0 ≤ 增+eps 沿恒等式换载 ⟹ −eps ≤ KL。 *)
+(* Main item 4: second-law eps form x the core identity          *)
+(*   confluence gives the floor KL >= -eps (list-machine fully   *)
+(*   closed, two-donor lower-bound piece).                       *)
 (* ---------------------------------------------------------- *)
 Theorem slc_second_law_kl_floor_eps_list :
   forall (X : Type) (l : list X) (Hnil : l <> nil)
@@ -350,7 +317,7 @@ Proof.
                (real_boltzmann_dist_temp X SF SP T Ht energy)
                (real_boltzmann_dist_temp_pos X SF SP T Ht energy)) in *.
   set (K := real_KL_temp X SF SP T Ht energy p Hp) in *.
-  (* 步 1：eps_list 加 −Sp ⟹ 0 ≤ (Sb+eps)+(−Sp) *)
+  (* Step 1: add -Sp to the eps-list bound: 0 <= (Sb + eps) + (-Sp). *)
   pose proof (RealSetoid.real_le_id_l real_zero
                 (real_plus Sp (real_opp Sp))
                 (real_plus (real_plus Sb eps) (real_opp Sp))
@@ -359,24 +326,24 @@ Proof.
                 (real_le_plus_compat Sp (real_plus Sb eps)
                  (real_opp Sp) (real_opp Sp)
                  Hsl (real_le_refl (real_opp Sp)))) as Hstep1.
-  (* 步 2：换序 ⟹ 0 ≤ (Sb+(−Sp))+eps = 0 ≤ 增+eps *)
+  (* Step 2: reorder: 0 <= (Sb + (-Sp)) + eps. *)
   pose proof (RealSetoid.real_le_id_r real_zero
                 (real_plus (real_plus Sb eps) (real_opp Sp))
                 (real_plus (real_plus Sb (real_opp Sp)) eps)
                 (slc_plus_comm_r_shift Sb eps Sp)
                 Hstep1) as Hstep2.
-  (* 步 3：沿核心恒等式 增 == KL 换载 ⟹ 0 ≤ KL+eps *)
+  (* Step 3: swap the load along the core identity gain = KL. *)
   pose proof (RealSetoid.real_le_id_r real_zero
                 (real_plus (real_minus_r Sb Sp) eps)
                 (real_plus K eps)
                 (RealSetoid.real_eq_plus_compat_adapt (real_minus_r Sb Sp) K eps eps
                    Hdef (real_eq_refl eps))
                 Hstep2) as Hstep3.
-  (* 步 4：加 −eps ⟹ −eps ≤ (KL+eps)+(−eps) *)
+  (* Step 4: add -eps: -eps <= (KL + eps) + (-eps). *)
   pose proof (real_le_plus_compat real_zero (real_plus K eps)
                  (real_opp eps) (real_opp eps)
                  Hstep3 (real_le_refl (real_opp eps))) as Hstep4.
-  (* 步 5：归零闭合 ⟹ −eps ≤ KL *)
+  (* Step 5: close to zero: -eps <= KL. *)
   exact (RealSetoid.real_le_id_r (real_opp eps)
            (real_plus (real_plus K eps) (real_opp eps))
            K
@@ -391,19 +358,17 @@ Proof.
                                 (real_plus_comm real_zero (real_opp eps))
                                 (real_plus_zero (real_opp eps))))
               Hstep4)).
-Qed.
+Defined.
 
-(* ===================================================================== *)
-(* 审查留痕：Print Assumptions（G4）                                       *)
-(* ===================================================================== *)
+(* ============================================================ *)
+(* Assumption audit: one Print Assumptions per statement.        *)
+(* ============================================================ *)
+Print Assumptions slc_minus_r_plus_cancel.
+Print Assumptions slc_plus_r_assoc_cancel.
+Print Assumptions slc_plus_comm_r_shift.
+Print Assumptions slc_kl_le_gain_plus_leg.
+Print Assumptions slc_gain_le_kl_plus_leg.
 Print Assumptions slc_gain_kl_two_sided_eps.
 Print Assumptions slc_gain_ge_kl_minus_eps.
 Print Assumptions slc_kl_boltz_self_zero.
 Print Assumptions slc_second_law_kl_floor_eps_list.
-
-(* PA 追印段（ 核验副本件） *)
-Print Assumptions slc_gain_ge_kl_minus_eps.
-Print Assumptions slc_gain_kl_two_sided_eps.
-Print Assumptions slc_plus_comm_r_shift.
-Print Assumptions slc_plus_r_assoc_cancel.
-Print Assumptions slc_minus_r_plus_cancel.

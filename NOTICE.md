@@ -1,15 +1,17 @@
-ConstructiveWorld-Main — Constructive-world modular formalization library (1104 registered modules·grows with registration)
-Copyright 2026 王宝军、祖光照、夏挽岚（通讯作者 xiawanlan33@163.com）、曾栢源（Baiyuan Zeng）、周志农、高雪峰 & Contributors
+ConstructiveWorld-Set — Constructive-world modular formalization library (595 registered modules·grows with registration)
+Copyright 2026 Baojun Wang, Wanlan Xia (corresponding author, xiawanlan33@163.com), Guangzhao Zu, Baiyuan Zeng, Zhinong Zhou, Xuefeng Gao & Contributors
 
 ==========================================================================
 SOURCE CODE LICENSE
 ==========================================================================
 
-The Rocq/Coq formalization sources (.v) under ConstructiveWorld_Live/ and
-ConstructiveWorld_vo/, the compiled trust caches (.vo) under
-ConstructiveWorld_vo/, the single-file release builds (releases/), and the
-documentation (docs/) in this repository are licensed under the Apache
-License, Version 2.0.
+The Rocq/Coq formalization sources (.v) under ConstructiveWorld_Live/, the
+single-file release builds (releases/), and the documentation (docs/) in
+this repository are licensed under the Apache License, Version 2.0. The
+compiled trust caches (.vo) derived from these sources are build
+artifacts excluded from the tracked tree (.gitignore excludes *.vo),
+circulating as CI artifacts and runner-local caches; they are licensed
+under the same Apache License, Version 2.0.
 See LICENSE for the full license text.
 
 ==========================================================================
@@ -23,19 +25,20 @@ for details.
 1. EXTRACTED EXECUTABLE CHECKERS (RLA PROTECTED) — NONE PUBLISHED YET
 ==========================================================================
 
-Unlike the .vo trust caches under ConstructiveWorld_vo/ — which are
-development dependencies and are freely usable under Apache 2.0 — the RLA
-(Runtime License Agreement, CLA/RLA.md) protection track of this project
-covers future OCaml executable checkers and runtime components extracted
-from the project modules via Coq Extraction.
+Unlike the .vo trust caches — which are development dependencies and are
+freely usable under Apache 2.0 — the RLA (Runtime License Agreement,
+CLA/RLA.md) protection track of this project covers future OCaml
+executable checkers and runtime components extracted from the project
+modules via Coq Extraction.
 
 No such component has been published as of this NOTICE (status verified
-2026-10-06). Each component will be registered in the table below upon its
-first release.
+2026-10-06; re-verified 2026-11-22 against the tracked tree and the
+releases/ face). Each component will be registered in the table below
+upon its first release.
 
 | Component | Source | Status |
 |-----------|--------|--------|
-| （暂无已发布组件） | Coq Extraction（模块 .v → .ml → 可执行检查器） | 首次提取发布时登记；届时按 CLA/RLA.md 对商业使用实施保护 |
+| (none published yet) | Coq Extraction (module .v → .ml → executable checker) | To be registered upon its first extracted release; commercial use of that component will then be governed under the protections of CLA/RLA.md |
 
 The Apache 2.0 license covers the source code and the .vo trust caches
 (research / learning / reference / development use); the RLA governs

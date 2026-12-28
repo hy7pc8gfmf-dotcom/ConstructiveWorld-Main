@@ -1,12 +1,33 @@
-(* ==========================================================================)
-   UpAblAbsQFeed.v — 绝对值三角不等式的 Q 层推论件
-   使命: uaq_abs_triangle_plus/minus（± 形三角）、uaq_abs_triangle_reverse_leT（反向形）、uaq_abs_abs_diff_le/ltT（双重绝对值差）、uaq_qfloor_abs_margin、uaq_abs_nonneg。
-   依赖: CW_ConstructiveWorld_219、UpAblAbsSumLeB2；Stdlib List、QArith、Lia、Lqa。
-   对标: 绝对值三角不等式及其反向形（初等分析）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- Q-layer corollary feed for absolute-value triangle inequalities. *)
 
+(** * UpAblAbsQFeed: Set-level triangle bounds for [Qabs] over the rationals.
+
+    Mission.  The triangle inequality for absolute value and its corollaries
+      on [Q], carried on the [Set] order carriers [QleT'] and [QltT]:
+      [uaq_abs_triangle_plus] bounds [Qabs (a + b)] and the subtraction
+      form [uaq_abs_triangle_minus] bounds [Qabs (a - b)] by
+      [Qabs a + Qabs b]; the reverse form [uaq_abs_triangle_reverse_leT]
+      bounds [Qabs a - Qabs b] by [Qabs (a - b)]; [uaq_abs_abs_diff_le]
+      and its strict companion [uaq_abs_abs_diff_ltT] bound the double
+      difference [Qabs (Qabs a - Qabs b)]; [uaq_qfloor_abs_margin] carries
+      the unit fraction [1 / (N e + 1)] past [Qabs]; [uaq_abs_nonneg]
+      states [0 <= Qabs x].
+
+    Dependencies.  Stdlib [List], [QArith.QArith], [QArith.Qabs], [QArith.Qring],
+      [Lia], [Lqa].  Requires [S01_BaseRing] through [S06_DiffSamplingGibbs]
+      and the sibling [UpAblAbsSumLeB2] of this development.
+
+    References.  This development, UpAblAbsQFeed.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblAbsQFeed.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qring.
 From Stdlib Require Import Lia.
@@ -29,7 +50,7 @@ Require Import S15_TailFEPUp.
 Require Import UpAblAbsSumLeB2.
 
 (* ============================================================ *)
-(* Part 0 · 签名核验（依赖签名漂移即编译报错）                              *)
+(* Part 0. Signature audit of the dependency interface (a signature drift fails compilation). *)
 (* ============================================================ *)
 
 Check QltT. Check QleT'.
@@ -42,20 +63,25 @@ Check Qle_trans. Check Qminus.
 Check uabS4b_arch_N. Check uabS4b_null_lt. Check uabS4b_null_nonneg.
 
 (* ============================================================ *)
-(* Part A · S10 六点供给：＋形三角语句族                                   *)
+(* Part A. The plus-form triangle family for the S10 use sites. *)
 (* ============================================================ *)
 
-(* A.1 ＋形三角语句形（S10_KVQuantTrig 四处使用面逐字同形）。
-   由 stdlib 引理 Qabs_triangle 经 Qle_to_QleT' 转换直接推得，无附加
-   证明步骤；本件价值在以 Set 层语句形常备（Q 世界语句面供给位）。 *)
+(* A.1 The plus-form triangle, stated exactly in the shape used at the four
+   use sites of S10_KVQuantTrig.  It follows directly from the stdlib lemma
+   [Qabs_triangle] transported by [Qle_to_QleT'], with no further proof
+   steps; the module keeps this statement standing in Set-level form as
+   part of the Q-world statement face. *)
 Corollary uaq_abs_triangle_plus : forall a b : Q,
   QleT' (Qabs (a + b)) (Qabs a + Qabs b).
 Proof.
   intros a b. apply Qle_to_QleT'. apply Qabs_triangle.
 Qed.
 
-(* A.2 减法形直接供给（S10_KVQuantTrig 两处使用面原以环归一化到＋形
-   后应用三角不等式——本件直接给出减法形，使用处免归一步）。 *)
+(* A.2 The subtraction form stated directly.  The two use sites in
+   S10_KVQuantTrig normalize into the plus form by ring rewriting before
+   applying the triangle inequality; the subtraction form stated here
+   absorbs that normalization, so each use site is spared the rewriting
+   step. *)
 Corollary uaq_abs_triangle_minus : forall a b : Q,
   QleT' (Qabs (a - b)) (Qabs a + Qabs b).
 Proof.
@@ -63,13 +89,14 @@ Proof.
   assert (Hm : a - b == a + Qopp b) by (unfold Qminus; ring).
   assert (Ho : Qabs (Qopp b) == Qabs b) by apply Qabs_opp.
   apply (Qle_trans _ (Qabs (a + Qopp b)) _).
-  - apply qeq_le. apply Qabs_wd. exact Hm.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qabs_wd. exact Hm.
   - apply (Qle_trans _ (Qabs a + Qabs (Qopp b)) _).
     + apply Qabs_triangle.
-    + apply qeq_le. rewrite Ho. reflexivity.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. rewrite Ho. reflexivity.
 Qed.
 
-(* A.3 reverse 裸形（S08 使用点双支的直接构件，stdlib 语句面逐字同形）。 *)
+(* A.3 The bare reverse form, verbatim in the stdlib statement face; it is
+   the direct component for both branches at the S08 use sites. *)
 Corollary uaq_abs_triangle_reverse_leT : forall a b : Q,
   QleT' (Qabs a - Qabs b) (Qabs (a - b)).
 Proof.
@@ -77,13 +104,16 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part B · S08 双层差语句供给                                             *)
+(* Part B. The double-difference statements for S08. *)
 (* ============================================================ *)
 
-(* B.1 双层差整件：|Qabs a − Qabs b| ≤ Qabs (a − b)。
-   对应 S08_RealMainlineDPO 的双层差语句（原使用处以
-   Qabs_Qle_condition 双支内联展开，此处收束为单件供给）。证明：Qopp 支经
-   Qabs_opp 换形＋Qopp_le_compat 反向接续＋Qminus 环归一；正向支由 Qabs_triangle_reverse 直接给出。 *)
+(* B.1 The double-difference bound [Qabs (Qabs a - Qabs b) <= Qabs (a - b)],
+   corresponding to the double-difference statement of S08_RealMainlineDPO
+   whose use sites inline both branches through [Qabs_Qle_condition]; this
+   module gathers the argument into one standing statement.  Proof: the
+   [Qopp] branch transports by [Qabs_opp], continues in the reversed order
+   by [Qopp_le_compat] and normalizes the difference by ring under
+   [Qminus]; the forward branch is [Qabs_triangle_reverse] directly. *)
 Theorem uaq_abs_abs_diff_le : forall a b : Q,
   QleT' (Qabs (Qabs a - Qabs b)) (Qabs (a - b)).
 Proof.
@@ -95,20 +125,25 @@ Proof.
     - apply Qabs_opp. }
   apply (proj2 (Qabs_Qle_condition (Qabs a - Qabs b) (Qabs (a - b)))).
   split.
-  - (* Qopp 支：−|a−b| ≤ |a|−|b|：先由 Heq 把 Hrev 右端换形为 Qabs (a − b)，
-       再经 Qopp_le_compat 反号保序，差形恒等式 −(x − y) == y − x
-       于 Qminus 展开后收尾 *)
+  - (* the [Qopp] branch of [Qabs_Qle_condition]: [Heq] transports the
+       right side of [Hrev] to [Qabs (a - b)], [Qopp_le_compat] reverses
+       the sign preserving the order, and the difference identity
+       [Qopp (x - y) == y - x] closes the goal once [Qminus] is
+       unfolded *)
     rewrite Heq in Hrev.
     apply (Qle_trans _ (Qopp (Qabs b - Qabs a))).
     + apply Qopp_le_compat. exact Hrev.
-    + apply qeq_le. unfold Qminus. ring.
-  - (* 正向支：|a|−|b| ≤ |a−b| *)
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. unfold Qminus. ring.
+  - (* the forward branch: [Qabs a - Qabs b <= Qabs (a - b)] *)
     exact (Qabs_triangle_reverse a b).
 Qed.
 
-(* B.2 严格余量版（经转换层）：Qabs 尾界 ε 直接传递到双层差——
-   S10_KVQuantTrig 局部差链与 S08 尾界使用处的 QltT 面语句形。
-   纯 Set 层序推理：经 qleT'_ltT_ltT（左 QleT' 右 QltT）转换。 *)
+(* B.2 The strict-margin version through the conversion layer: a tail bound
+   [e] for [Qabs] transports directly to the double difference, giving the
+   [QltT]-face statement used by the local difference chains of
+   S10_KVQuantTrig and at the tail-bound use sites of S08.  The order
+   reasoning stays on the [Set] layer throughout, via the conversion
+   [qleT'_ltT_ltT] from a left [QleT'] to a right [QltT]. *)
 Corollary uaq_abs_abs_diff_ltT : forall a b e : Q,
   QltT (Qabs (a - b)) e -> QltT (Qabs (Qabs a - Qabs b)) e.
 Proof.
@@ -117,12 +152,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part C · Qfloor 谱系衔接：S4B 单位分数证书过 Qabs 门                     *)
+(* Part C. Link to the Qfloor lineage: the S4B unit-fraction certificate under [Qabs]. *)
 (* ============================================================ *)
 
-(* C.1 Qabs 形尾界余量证书：S4B 阿基米德指标 uabS4b_arch_N 的单位分数
-   1/(N(e)+1) 过 Qabs 门——Q 世界柯西链以 Qabs 尾界陈述时的余量供给源
-   （谱系件 UpAblAbsSumLeB2 的直接应用）。 *)
+(* C.1 The [Qabs]-shaped tail-margin certificate: the unit fraction
+   [1/(N(e)+1)] attached to the archimedean index [uabS4b_arch_N] of S4B
+   passes [Qabs] unchanged, so it carries the margin when a Q-world Cauchy
+   chain states its tail bound with [Qabs]; a direct application of the
+   lineage module [UpAblAbsSumLeB2]. *)
 Theorem uaq_qfloor_abs_margin : forall e : Q, QltT 0 e ->
   QltT (Qabs (1#(Pos.of_succ_nat (uabS4b_arch_N e)))) e.
 Proof.
@@ -134,17 +171,18 @@ Proof.
     by (apply Qabs_pos; exact Hpos).
   apply (qltT_eq_compat_l (1#(Pos.of_succ_nat (uabS4b_arch_N e)))
                           (Qabs (1#(Pos.of_succ_nat (uabS4b_arch_N e))))
-                          e (Qeq_sym _ _ Habs)).
+                          e (qeq_imp_qeqT _ _ (Qeq_sym _ _ Habs))).
   exact (uabS4b_null_lt e He).
 Qed.
 
-(* C.2 非负性形式：0 ≤ Qabs x 的 Set 层形（S10_KVQuantTrig 使用面；
-   S02 的 qabs_nonnegT 同形常备）。 *)
+(* C.2 The nonnegativity form [0 <= Qabs x] carried on the [Set] layer, as
+   used in S10_KVQuantTrig; it keeps the S02 statement [qabs_nonnegT]
+   standing in the same shape. *)
 Corollary uaq_abs_nonneg : forall x : Q, QleT' 0 (Qabs x).
 Proof. intros x. apply qabs_nonnegT. Qed.
 
 (* ============================================================ *)
-(* 假设审计：全件 Closed（零外部未证假设）                                  *)
+(* Assumption audit: the whole module is closed, with no external unproved assumptions. *)
 (* ============================================================ *)
 
 Print Assumptions uaq_abs_triangle_plus.

@@ -1,25 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。 *)
-(* ============================================================ *)
-(* UpAblT5_S04_RealExpLogConv.v —— 假设消融工程 T5a （FA1 第⑦⑧批：inv/log 桥 + r_arch_pow） *)
-(* 源文件：S04_RealExpLogConv.v（原树零改，只读使用；Live_X 根与 Main 行号齐）        *)
-(*                                                              *)
-(* 辖区三槽（普查表 _tfa1_ §④ / + §① 行号锚）：                *)
-(*   ① L3341 inv_pos_lt_compat —— 抽象 RI 层直接代入（N1）               *)
-(*      实例化消解件：ipl_inv_pos_lt_compat@InvPosLtCompat.v:62（同层同形） *)
-(*      使用位：S04:3752 / S04:4252                                  *)
-(*   ② L778  log_lt_mono_cc —— Real 层实例供给（N3）                 *)
-(*      实例化消解件：logd_log_lt_mono_real@G05_LogSmall.v:966（Part C1 结论：  *)
-(*      log_lt_mono_cc 槽族由 real_log_lt_mono@S07:6510 供给）        *)
-(*      使用位：S04:822                                              *)
-(*   ③ L303  r_arch_pow —— Real 层实例供给（N3）                     *)
-(*      实例化消解件：r_arch_pow_real@CW220_Extensions.v:1032              *)
-(*      （节参 kappa/kappa_pos/kappa_lt_one@S04:277-279 出节全参形；    *)
-(*        G07_KLWall:924 同构先例：对偶幂 Fixpoint 定义级实例化桥）      *)
-(*      使用位：S04:763 / S04:819                                    *)
-(*                                                              *)
-(* 纪律：纯构造性 / 语句面全 Set 层 / 公理面零新增 / 原树零改 /          *)
-(*       独立配套模块不并入原模块 / 前缀 abl_ 本件内防撞。               *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — three supply slots for the real exp/log convergence interface. *)
+
+(** * UpAblT5_S04_RealExpLogConv: positive-inverse strict antitone bridge,
+      strict log monotonicity, and archimedean power supply slots.
+
+    Mission.  (1) [abl_S04_inv_pos_lt_compat] - strictly antitone
+      positive-inverse slot (abstract interface layer); (2)
+      [abl_S04_log_lt_mono_cc] - strict log monotonicity; (3) [abl_r_pow] /
+      [abl_S04_r_arch_pow] - archimedean power witness (slots (2)/(3) at
+      the concrete [Real] layer).
+
+    Dependencies.  [S01_BaseRing] through [S15_TailFEPUp], [InvPosLtCompat],
+      [CW220_Extensions] (module [BudgetReal]), [G05_LogSmall]; slots (1)/(2)/(3)
+      consume [ipl_inv_pos_lt_compat] ([InvPosLtCompat]), [logd_log_lt_mono_real]
+      ([G05_LogSmall]), [r_arch_pow_real] ([CW220_Extensions.BudgetReal]).
+
+    References.  This development; the ConstructiveWorld-Main baseline of
+      the same name (statement names carried over verbatim, statement-face
+      Set-carrier completion), the [inv_pos_lt_compat] / [log_lt_mono_cc] /
+      [r_arch_pow] slot family.  Adaptation: slot (1)'s carrier alias binds
+      via the qualified class-field projection (the bare [R] resolves to
+      the [Notation R := Real] of the concrete-layer supply modules, so the
+      bare projection form raises "Illegal application (Non-functional
+      construction)"); unpack form as in [InvPosLtCompat].
+
+    Constructivity.  All Set-layer statements; every station [Qed]-closed,
+      zero admitted items; tail [Print Assumptions] probes; no new axioms.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblT5_S04_RealExpLogConv.v]
+      compiles cleanly (exit 0); first eight bytes [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -41,20 +49,27 @@ Require Import CW220_Extensions.
 Import CW220_Extensions.BudgetReal.
 Require Import G05_LogSmall.
 
-(* ################ ① inv_pos_lt_compat（源文件 L3341-3342 逐字槽形） ################ *)
-(* 源文件节：Section FreeEnergyMinimization（L1981-4943），Context {RI}{SS}{SO}；  *)
-(* 语句仅依赖 RI，故对偶节只带 RI（与 InvPosLtCompat.v 同款解包前导）。          *)
+(* ################ (1) inv_pos_lt_compat (slot shape of the source file,
+   abstract interface layer) ################ *)
+(* The statement depends on the interface alone, so the unpacking section
+   carries the interface instance alone (same unpack preamble as
+   InvPosLtCompat). *)
 Section AblS04FreeEnergy.
 
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-Let R := @R RI.
-Let zero := @zero RI.
-Let one := @one RI.
-Let mult := @mult RI.
-Let inv_pos := @inv_pos RI.
-Let lt := @lt RI.
+(* Projection aliases (unpack interface fields as local Lets). The carrier
+   alias is bound through the qualified class-field projection: the bare
+   name R at this binding site resolves to the Notation R := Real brought
+   in by the concrete-layer supply modules (CW220_Extensions, G05_LogSmall),
+   and the bare projection form would apply a Set to an instance. *)
+Let R := @S01_BaseRing.R (@RI_base RI).
+Let zero := @S01_BaseRing.zero (@RI_base RI).
+Let one := @S01_BaseRing.one (@RI_base RI).
+Let mult := @S01_BaseRing.mult (@RI_base RI).
+Let inv_pos := @S01_BaseRing.inv_pos (@RI_base RI).
+Let lt := @S01_BaseRing.lt (@RI_base RI).
 
 Theorem abl_S04_inv_pos_lt_compat : forall a b : R, forall Ha : lt zero a, forall Hb : lt zero b,
   lt a b -> lt (inv_pos b Hb) (inv_pos a Ha).
@@ -65,10 +80,8 @@ Qed.
 
 End AblS04FreeEnergy.
 
-(* ################ ② log_lt_mono_cc（源文件 L778 逐字槽形；Real 层实例供给形） ######### *)
-(* 源文件语句为抽象 RI 层 total-log 形（Section ConvergenceCauchy:238-1457）；        *)
-(* 实例供给取 G05 Part C1 同款 Real 层 real_log 见证形（G05:966 结论原文点名        *)
-(* log_lt_mono_cc 槽族）。                                                        *)
+(* ################ (2) log_lt_mono_cc (slot shape of the source file;
+   concrete Real-layer supply form) ################ *)
 Theorem abl_S04_log_lt_mono_cc : forall (a b : Real) (Ha : real_lt real_zero a)
     (Hb : real_lt real_zero b),
   real_lt a b -> real_lt (real_log a Ha) (real_log b Hb).
@@ -76,16 +89,17 @@ Proof.
   exact logd_log_lt_mono_real.
 Qed.
 
-(* ################ ③ r_arch_pow（源文件 L303-305 逐字槽形；Real 层实例供给形） ######### *)
-(* 对偶幂：源文件节内 Fixpoint r_pow（L293-296，O↦one，S m↦mult x (r_pow x m)）        *)
-(* 逐形复刻于具体层；与 real_pow@CW220:777 定义级同构（G07:924 先例同桥）。          *)
+(* ################ (3) r_arch_pow (slot shape of the source file; concrete
+   Real-layer supply form) ################ *)
+(* Repeated multiplication by the contraction factor, definition-level
+   isomorphic to real_pow (CW220_Extensions.BudgetReal). *)
 Fixpoint abl_r_pow (x : Real) (n : nat) : Real :=
   match n with
   | 0%nat => real_one
   | Datatypes.S m => real_mult x (abl_r_pow x m)
   end.
 
-(* 源文件节参出节全参形：kappa/kappa_pos/kappa_lt_one（L277-279）+ 接口参数四参。 *)
+(* Section prem discharged to the fully-applied form. *)
 Theorem abl_S04_r_arch_pow :
   forall (kappa : Real) (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one)
          (a : Real) (Ha : real_lt real_zero a) (eps : Real) (Heps : real_lt real_zero eps),
@@ -95,7 +109,7 @@ Proof.
   exact (r_arch_pow_real kappa Hk1 Hk2 a Ha eps Heps).
 Qed.
 
-(* ---- PA 自检段（文尾逐件留痕） ---- *)
+(* ---- assumption audit ---- *)
 Print Assumptions abl_S04_inv_pos_lt_compat.
 Print Assumptions abl_S04_log_lt_mono_cc.
 Print Assumptions abl_S04_r_arch_pow.

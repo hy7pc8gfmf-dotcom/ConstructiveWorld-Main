@@ -90,14 +90,14 @@ Proof.
   rewrite Z.add_1_r.
   rewrite (proj2 (Z.leb_le (Z.pow z 8)
                  (Z.pow 2 (Z.succ (Z.log2 (Z.pow z 8))))) (Z.lt_le_incl _ _ Hhi)).
-  exact tt.
+  exact rsiId_refl.
 Qed.
 (* The kernel decision of the donor prefix: the block checker accepts
    the march from 0 to 600 with accumulator target 6919, at the fixed
    inputs, by kernel computation alone. *)
 Theorem rsi_psi_initial_check :
   zzBoolT (rsi_checkPsiBlock 0 600 0 6919 600).
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact rsiId_refl. Qed.
 
 
 (* The unit weights over [start+1 .. start+count]. *)
@@ -112,7 +112,7 @@ Lemma rsi_boolT_true : forall b : bool, zzBoolT b -> b = true.
 Proof.
   intros b H. unfold zzBoolT in H. destruct b eqn:E.
   - reflexivity.
-  - destruct H.
+  - inversion H.
 Qed.
 
 Lemma rsi_zEqT_eq : forall a b : Z, zzZEqT a b -> a = b.
@@ -120,11 +120,11 @@ Proof.
   intros a b H. unfold zzZEqT in H.
   destruct (Z.eqb a b) eqn:E.
   - apply Z.eqb_eq. exact E.
-  - destruct H.
+  - inversion H.
 Qed.
 
 Lemma rsi_zEqT_of : forall a b : Z, a = b -> zzZEqT a b.
-Proof. intros a b H. unfold zzZEqT. rewrite H, Z.eqb_refl. exact tt. Qed.
+Proof. intros a b H. unfold zzZEqT. rewrite H, Z.eqb_refl. exact rsiId_refl. Qed.
 
 (* The accumulator march face: kernel acceptance pins the marched
    accumulator to the target plus the exact weight sum of the block. *)
@@ -141,8 +141,11 @@ Proof.
   - pose proof (rsi_boolT_true _ Hcheck) as Hb.
     cbn [rsi_checkPsiBlock] in Hb.
     apply andb_true_iff in Hb. destruct Hb as [_ Htail].
+    assert (HtailT : zzBoolT (rsi_checkPsiBlock (S start) c
+                      (acc + rsi_unitTerm (S start)) target win)).
+    { rewrite Htail. exact rsiId_refl. }
     pose proof (IH (S start)%nat win (acc + rsi_unitTerm (S start))%Z target
-                   (rsi_boolT_of _ Htail)) as Hstep.
+                   HtailT) as Hstep.
     pose proof (rsi_zEqT_eq _ _ Hstep) as HstepE.
     apply rsi_zEqT_of.
     cbn [rsi_sumFrom Z.add].
@@ -175,7 +178,7 @@ Qed.
 (* The unit accumulator over [1..600] is exactly 6919, the donor prefix
    value.  Kernel-checked. *)
 Theorem rsi_unitSum_600_pin : zzZEqT (rsi_unitSum 600) 6919.
-Proof. vm_compute. exact tt. Qed.
+Proof. vm_compute. exact rsiId_refl. Qed.
 
 (* The slope pin at 600: 693148 * unitSum 600 <= 8310632 * 600.  This is
    the nat grain of the donor's second soundness component, whose
@@ -184,5 +187,5 @@ Proof. vm_compute. exact tt. Qed.
 Theorem rsi_slope_600 : zzZLeT (693148 * rsi_unitSum 600) (8310632 * 600).
 Proof.
   pose proof (rsi_zEqT_eq _ _ rsi_unitSum_600_pin) as H.
-  unfold zzZLeT. rewrite H. vm_compute. exact tt.
+  unfold zzZLeT. rewrite H. vm_compute. exact rsiId_refl.
 Qed.

@@ -1,10 +1,10 @@
-(* Mission: Unconditional-consistency closure deliver face (short-name world).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Unconditional-consistency closure deliver face (short-name world).
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
-     module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Constructivity.  Every statement is closed under the global context; the
+     module is free of axiom carriers, proof abandonment, and classical imports.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import QArith.QArith.
 From Stdlib Require Import ZArith.
@@ -72,7 +72,7 @@ Lemma rsW_le_imp_qleT : forall x y : Q, (x <= y)%Q -> rsWQleT' x y.
 Proof.
   intros x y H. unfold rsWQleT', rsWQleT. rewrite (proj2 (Qle_bool_iff x y) H).
   apply rsWid_refl.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The natural value over Q, the running product 1..n and the power
    sequence, with the bodies they have in the served leaf. *)
@@ -95,21 +95,21 @@ Proof.
   intros k Hk. apply rsW_le_imp_qleT. unfold rsW_QofN, Qle. cbn [Qnum Qden].
   change (Z.pos xH) with 1%Z. rewrite !Z.mul_1_r.
   apply (proj1 (Nat2Z.inj_le 1 k)) in Hk. lia.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWqN_monoT : forall a b : nat, (a <= b)%nat -> rsWQleT' (rsW_QofN a) (rsW_QofN b).
 Proof.
   intros a b H. apply rsW_le_imp_qleT. unfold rsW_QofN, Qle. cbn [Qnum Qden].
   change (Z.pos xH) with 1%Z. rewrite !Z.mul_1_r.
   apply (proj1 (Nat2Z.inj_le a b)). exact H.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWpw_nonneg : forall (q : Q) (k : nat), (0 <= q)%Q -> rsWQleT' 0 (rsW_qpow_nat q k).
 Proof.
   intros q k H. apply rsW_le_imp_qleT. induction k as [| k IH]; cbn [rsW_qpow_nat].
   - lra.
   - apply Qmult_le_0_compat; assumption.
-Qed.
+(* GRADE: M *) Qed.
 
 (* ==================== power kit: natural exponents over Q ==================== *)
 
@@ -120,7 +120,7 @@ Lemma rsW_qeqT_of : forall x y : Q, x == y -> rsWQeqT' x y.
 Proof.
   intros x y H. unfold rsWQeqT'. rewrite (proj2 (Qeq_bool_iff x y) H).
   apply rsWid_refl.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsW_lt_imp_qltT : forall x y : Q, (x < y)%Q -> rsWQltT x y.
 Proof.
@@ -128,34 +128,34 @@ Proof.
   destruct (Qle_bool y x) eqn:E.
   - exfalso. apply (Qlt_not_le x y H). apply (proj1 (Qle_bool_iff y x)). exact E.
   - apply rsWid_refl.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The natural value is nonnegative, and above zero from the index 1 on. *)
 Lemma rsWqN_nonneg : forall k : nat, rsWQleT' 0 (rsW_QofN k).
 Proof.
   intro k. apply rsW_le_imp_qleT. unfold rsW_QofN, Qle. cbn [Qnum Qden].
   lia.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWqN_pos : forall k : nat, (1 <= k)%nat -> rsWQltT 0 (rsW_QofN k).
 Proof.
   intros k Hk. apply rsW_lt_imp_qltT.
   pose proof (proj1 (Qle_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWqN_ge1T k Hk) eq_refl)) as H1. lra.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWqN_add : forall a b : nat,
     rsWQeqT' (rsW_QofN (a + b)) (rsW_QofN a + rsW_QofN b).
 Proof.
   intros a b. apply rsW_qeqT_of. unfold rsW_QofN, Qeq, Qplus. cbn [Qnum Qden].
   rewrite Nat2Z.inj_add. lia.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWqN_mul : forall a b : nat,
     rsWQeqT' (rsW_QofN (a * b)) (rsW_QofN a * rsW_QofN b).
 Proof.
   intros a b. apply rsW_qeqT_of. unfold rsW_QofN, Qeq, Qmult. cbn [Qnum Qden].
   rewrite Nat2Z.inj_mul. lia.
-Qed.
+(* GRADE: M *) Qed.
 
 (* ---- laws of the natural-exponent power rsW_qpow_nat ---- *)
 
@@ -165,11 +165,11 @@ Proof.
   intros q a b. apply rsW_qeqT_of. induction a as [| a IH]; cbn [rsW_qpow_nat].
   - rewrite Nat.add_0_l. ring.
   - rewrite Nat.add_succ_l. cbn [rsW_qpow_nat]. rewrite IH. ring.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The zeroth power is the unit. *)
 Lemma rsWpw_zero : forall q : Q, rsWQeqT' (rsW_qpow_nat q 0) 1.
-Proof. intro q. apply rsW_qeqT_of. reflexivity. Qed.
+Proof. intro q. apply rsW_qeqT_of. reflexivity. (* GRADE: M *) Qed.
 
 Lemma rsWpw_prod : forall (q r : Q) (k : nat),
     rsWQeqT' (rsW_qpow_nat (q * r) k) (rsW_qpow_nat q k * rsW_qpow_nat r k).
@@ -177,7 +177,7 @@ Proof.
   intros q r k. apply rsW_qeqT_of. induction k as [| k IH]; cbn [rsW_qpow_nat].
   - ring.
   - rewrite IH. ring.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The power of a quotient, in multiplied form. *)
 Lemma rsWpw_div_mul : forall (a b : Q) (k : nat), ~ b == 0 ->
@@ -189,14 +189,14 @@ Proof.
     set (c := a / b) in *.
     assert (Eab : (b * c == a)%Q) by (apply Qmult_div_r; exact Hb).
     rewrite <- Eab. ring.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWpw_unit : forall k : nat, rsWQeqT' (rsW_qpow_nat 1 k) 1.
 Proof.
   intro k. apply rsW_qeqT_of. induction k as [| k IH]; cbn [rsW_qpow_nat].
   - reflexivity.
   - rewrite IH. ring.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWpw_pos : forall (q : Q) (k : nat), (0 < q)%Q -> rsWQltT 0 (rsW_qpow_nat q k).
 Proof.
@@ -205,7 +205,7 @@ Proof.
   - apply Qmult_lt_0_compat.
     + exact H.
     + exact IH.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWpw_mono : forall (a b : Q) (k : nat),
     (0 <= a <= b)%Q -> rsWQleT' (rsW_qpow_nat a k) (rsW_qpow_nat b k).
@@ -217,7 +217,7 @@ Proof.
     + split.
       * rsWle. apply rsWpw_nonneg. lra.
       * exact IH.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWpw_compat : forall (p q : Q) (k : nat),
     p == q -> rsWQeqT' (rsW_qpow_nat p k) (rsW_qpow_nat q k).
@@ -225,7 +225,7 @@ Proof.
   intros p q k H. apply rsW_qeqT_of. induction k as [| k IH]; cbn [rsW_qpow_nat].
   - reflexivity.
   - rewrite IH, H. reflexivity.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWpw_ge1 : forall (q : Q) (k : nat), (1 <= q)%Q -> rsWQleT' 1 (rsW_qpow_nat q k).
 Proof.
@@ -233,7 +233,7 @@ Proof.
   pose proof (proj1 (Qle_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWpw_mono 1 q k ltac:(lra)) eq_refl)) as Hm.
   pose proof (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWpw_unit k) eq_refl)) as E.
   rewrite E in Hm. exact Hm.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The power grows with the exponent for a base above one. *)
 Lemma rsWpw_mono_exp : forall (q : Q) (j k : nat),
@@ -248,7 +248,7 @@ Proof.
   { rsWltT. apply rsWpw_pos. lra. }
   apply (proj2 (Qmult_le_l 1 (rsW_qpow_nat q (k - j)) (rsW_qpow_nat q j) Hpos)).
   rsWle. apply rsWpw_ge1. exact H.
-Qed.
+(* GRADE: M *) Qed.
 
 (* ==================== Bernoulli bounds and the two generic steps ==================== *)
 
@@ -272,7 +272,7 @@ Proof.
                     IH ltac:(lra)) as Hm.
       lra.
     + lra.
-Qed.
+(* GRADE: C *) Qed.
 
 (* Bernoulli, upper side: 1 + k * u <= (1 + u) ^ k for u >= 0. *)
 Lemma rsW_bern_hi : forall (u : Q) (k : nat), (0 <= u)%Q ->
@@ -290,7 +290,7 @@ Proof.
     pose proof (Qmult_le_compat_r (1 + rsW_QofN k * u) (rsW_qpow_nat (1 + u) k) (1 + u)
                     IH ltac:(lra)) as Hm.
     lra.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The mirrored product stays below one on [0, 1]. *)
 Lemma rsW_pow_mirror : forall (u : Q) (k : nat), (0 <= u <= 1)%Q ->
@@ -306,7 +306,7 @@ Proof.
     pose proof (Qmult_le_compat_r u 1 u (proj2 H) (proj1 H)) as Hle.
     lra.
   - rewrite E1. apply Qle_refl.
-Qed.
+(* GRADE: M *) Qed.
 
 (* If c * (1 - k * u) == 1 with 0 <= u <= 1, then (1 + u) ^ k <= c. *)
 Lemma rsW_step_up : forall (u c : Q) (k : nat), (0 <= u <= 1)%Q -> (0 < c)%Q ->
@@ -323,7 +323,7 @@ Proof.
                  == rsW_qpow_nat (1 + u) k)%Q).
   { rewrite <- Qmult_assoc, (Qmult_comm (1 - rsW_QofN k * u) c), Hcu. ring. }
   rewrite Eid in H3. lra.
-Qed.
+(* GRADE: M *) Qed.
 
 (* If c == 1 + v with v <= m * u and 0 <= u, then c <= (1 + u) ^ m. *)
 Lemma rsW_step_dn : forall (u v c : Q) (m : nat), (0 <= u)%Q -> c == 1 + v ->
@@ -332,7 +332,7 @@ Proof.
   intros u v c m H Hc Hv. apply rsW_le_imp_qleT.
   pose proof (proj1 (Qle_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsW_bern_hi u m H) eq_refl)) as Hb.
   lra.
-Qed.
+(* GRADE: M *) Qed.
 
 
 (* ==================== the interlacing family ==================== *)
@@ -356,7 +356,7 @@ Proof.
   assert (E2 : (rsW_qpow_nat c (k + 1) == c * rsW_qpow_nat c k)%Q).
   { rewrite Nat.add_1_r. reflexivity. }
   rewrite E, E2. lra.
-Qed.
+(* GRADE: M *) Qed.
 
 (* Generic downward step: with p == (1 + u) * c, c == 1 + v and v <= m * u,
    the power c ^ (m + 1) stays under p ^ m. *)
@@ -374,7 +374,7 @@ Proof.
   assert (E2 : (rsW_qpow_nat c (m + 1) == c * rsW_qpow_nat c m)%Q).
   { rewrite Nat.add_1_r. reflexivity. }
   rewrite E, E2. lra.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The upward step at the integers k -> k + 1, for the family
    (1 + N / k) ^ k with N <= k. *)
@@ -425,7 +425,7 @@ Proof.
     lra.
   - field; repeat split; assumption.
   - field; repeat split; assumption.
-Qed.
+(* GRADE: C *) Qed.
 
 (* The downward step at the integers k -> k + 1, for the family
    (1 + N / k) ^ (k + N) with N <= k. *)
@@ -483,7 +483,7 @@ Proof.
     pose proof (Qmult_le_0_compat (rsW_QofN N) (rsW_QofN N)
                   ltac:(lra) ltac:(lra)) as Hsq.
     lra.
-Qed.
+(* GRADE: C *) Qed.
 
 (* The upward step iterates. *)
 Lemma rsW_step_b_iter : forall (j k N : nat), (1 <= N)%nat -> (N <= k)%nat ->
@@ -498,7 +498,7 @@ Proof.
     + rsWle. rewrite <- Nat.add_1_r.
       apply rsW_step_b. exact HN. exact Hk.
     + rsWle. apply IH. exact HN. lia.
-Qed.
+(* GRADE: C *) Qed.
 
 (* The downward step iterates. *)
 Lemma rsW_step_a_iter : forall (j k N : nat), (1 <= N)%nat -> (N <= k)%nat ->
@@ -514,7 +514,7 @@ Proof.
     + rsWle. rewrite <- Nat.add_1_r.
       replace (k + 1 + N)%nat with (k + N + 1)%nat by lia.
       apply rsW_step_a. exact HN. exact Hk.
-Qed.
+(* GRADE: C *) Qed.
 
 (* The base does not change when numerator and denominator are scaled. *)
 Lemma rsWiq_mul : forall (a b c : nat), (1 <= a)%nat -> (1 <= b)%nat -> (1 <= c)%nat ->
@@ -529,7 +529,7 @@ Proof.
   assert (Hnc : ~ (rsW_QofN c == 0)%Q) by (ltac:(let Hne := fresh "Hne" in intro Hne; lra)).
   rewrite (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWqN_mul b c) eq_refl)), (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWqN_mul a c) eq_refl)).
   field. repeat split; assumption.
-Qed.
+(* GRADE: M *) Qed.
 
 (* Monotonicity on the rationals, lower family: for m = P / Q <= P' / Q' = m'
    the power (1 + 1 / m) ^ m ^ (Q Q') does not exceed (1 + 1 / m') ^ m' ^ (Q Q'). *)
@@ -555,7 +555,7 @@ Proof.
                 ltac:(nia) ltac:(nia)) as H.
   replace (P * Q' + (P' * Q - P * Q'))%nat with (P' * Q)%nat in H by lia.
   exact H.
-Qed.
+(* GRADE: M *) Qed.
 
 (* Monotonicity on the rationals, upper family: for m = P / Q <= P' / Q' = m'
    the power (1 + 1 / m') ^ (m' + 1) ^ (Q Q') does not exceed
@@ -584,7 +584,7 @@ Proof.
   replace (P * Q' + (P' * Q - P * Q'))%nat with (P' * Q)%nat in H by lia.
   replace (P * Q' + Q * Q')%nat with ((P + Q) * Q')%nat in H by lia.
   exact H.
-Qed.
+(* GRADE: C *) Qed.
 
 (* The bases of the interlacing family are above one. *)
 Lemma rsW_base_M : forall (M : nat), (1 <= M)%nat -> rsWQleT' 1 (1 + rsWiq 1 M).
@@ -593,7 +593,7 @@ Proof.
   pose proof ltac:(rsWlt (rsWqN_pos M HM)) as HM0.
   pose proof (Qinv_le_0_compat (rsW_QofN M) ltac:(lra)) as Hinv.
   pose proof (Qmult_le_0_compat 1 (/ (rsW_QofN M)) ltac:(lra) Hinv) as Hp. lra.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsW_base_PQ : forall (P Q : nat), (1 <= Q)%nat -> (Q <= P)%nat -> rsWQleT' 1 (1 + rsWiq Q P).
 Proof.
@@ -603,7 +603,7 @@ Proof.
   pose proof (Qinv_le_0_compat (rsW_QofN P) ltac:(lra)) as Hinv.
   pose proof (Qmult_le_0_compat (rsW_QofN Q) (/ (rsW_QofN P)) ltac:(lra) Hinv) as Hp.
   lra.
-Qed.
+(* GRADE: M *) Qed.
 
 (* Interlacing, lower side: for every M >= 1 and every rational m = P / Q >= 1,
    (1 + 1 / M) ^ M ^ Q <= (1 + 1 / m) ^ (m + 1) ^ Q. *)
@@ -628,7 +628,7 @@ Proof.
                   HbaseP ltac:(lia)) eq_refl)) as H2.
     replace (P * 1)%nat with P in H1 by lia.
     eapply Qle_trans. exact H1. exact H2.
-Qed.
+(* GRADE: C *) Qed.
 
 (* Interlacing, upper side: for every M >= 1 and every rational m = P / Q >= 1,
    (1 + 1 / m) ^ m ^ Q <= (1 + 1 / M) ^ (M + 1) ^ Q. *)
@@ -653,7 +653,7 @@ Proof.
                   ltac:(lia)) eq_refl)) as H2.
     replace ((P + Q) * 1)%nat with (P + Q)%nat in H2 by lia.
     eapply Qle_trans. exact H1. exact H2.
-Qed.
+(* GRADE: C *) Qed.
 
 (* ==================== the carrier bounds of the factorial track ==================== *)
 
@@ -666,14 +666,14 @@ Proof.
   intro n. unfold rsWF.
   change (rsWexp (S n)) with (rsWexp n * S n)%nat.
   apply rsW_qeqT_of. apply (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWqN_mul (rsWexp n) (S n)) eq_refl)).
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWF_pos : forall n : nat, rsWQltT 0 (rsWF n).
 Proof.
   intro n. apply rsW_lt_imp_qltT. unfold rsWF, rsW_QofN, Qlt.
   assert (Hle : (1 <= rsWexp n)%nat) by (induction n as [| n IH]; cbn [rsWexp]; nia).
   cbn [Qnum Qden]. lia.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWrho_pos : forall M : nat, (1 <= M)%nat -> rsWQltT 1 (rsWrho M).
 Proof.
@@ -682,7 +682,7 @@ Proof.
   pose proof ltac:(rsWlt (rsWqN_pos M HM)) as HM0.
   pose proof (Qinv_lt_0_compat (rsW_QofN M) ltac:(lra)) as Hinv.
   pose proof (Qmult_lt_0_compat 1 (/ (rsW_QofN M)) ltac:(lra) Hinv) as Hp. lra.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The interlacing ratio moves one power: (1 + 1 / k) ^ j * k ^ j == (k + 1) ^ j. *)
 Lemma rsW_shift_pow : forall (k j : nat), (1 <= k)%nat ->
@@ -701,7 +701,7 @@ Proof.
            (rsW_QofN (S k) / rsW_QofN k) j Eb) eq_refl)) as E.
   rewrite E.
   apply (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWpw_div_mul (rsW_QofN (S k)) (rsW_QofN k) j Hne) eq_refl)).
-Qed.
+(* GRADE: C *) Qed.
 
 (* Chebyshev, upper side: for n >= 1, n ! * rho ^ (M (n - 1)) <= n ^ (n + 1). *)
 Lemma rsW_cheb_up_S : forall (M n : nat), (1 <= M)%nat ->
@@ -768,7 +768,7 @@ Proof.
       with (rsWF (S n) * rsW_qpow_nat (rsWrho M) (M * n) * rsW_qpow_nat (rsWrho M) M
             * rsW_QofN (S (S n))) by ring.
     exact H2.
-Qed.
+(* GRADE: C *) Qed.
 
 (* Chebyshev, lower side: for n >= 1, n ^ n <= n ! * rho ^ ((M + 1) (n - 1)). *)
 Lemma rsW_cheb_lo_S : forall (M n : nat), (1 <= M)%nat ->
@@ -849,7 +849,7 @@ Proof.
                 * (rsW_qpow_nat (rsWrho M) ((M + 1) * n)
                    * rsW_qpow_nat (rsWrho M) (M + 1))) by ring.
         apply Qle_refl.
-Qed.
+(* GRADE: C *) Qed.
 
 
 (* ==================== cores at a rational argument ==================== *)
@@ -862,7 +862,7 @@ Proof.
   - replace (a * 0)%nat with 0%nat by lia. reflexivity.
   - rewrite Nat.mul_succ_r.
     rewrite (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWpw_add q (a * b) a) eq_refl)), IH. ring.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The k-th power of a product inequality. *)
 Lemma rsWpw_mono_prod : forall (a1 a2 b1 b2 : Q) (k : nat),
@@ -875,7 +875,7 @@ Proof.
   pose proof (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWpw_prod a1 a2 k) eq_refl)) as E1.
   pose proof (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWpw_prod b1 b2 k) eq_refl)) as E2.
   rewrite <- E1, <- E2. exact Hm.
-Qed.
+(* GRADE: M *) Qed.
 
 (* An inequality survives multiplication by a nonnegative factor, on
    either side. *)
@@ -885,7 +885,7 @@ Proof.
   intros z a b Hz H. apply rsW_le_imp_qleT.
   pose proof (Qmult_le_compat_r a b z H Hz) as Hq.
   rewrite (Qmult_comm a z), (Qmult_comm b z) in Hq. exact Hq.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsW_le_scale_r : forall (z a b : Q), (0 <= z)%Q -> (a <= b)%Q ->
     rsWQleT' (a * z) (b * z).
@@ -893,7 +893,7 @@ Proof.
   intros z a b Hz H. apply rsW_le_imp_qleT. apply Qmult_le_compat_r.
   - exact H.
   - exact Hz.
-Qed.
+(* GRADE: M *) Qed.
 
 (* The carrier bounds with the index n >= 1 in plain form. *)
 Lemma rsW_cheb_up : forall (M n : nat), (1 <= M)%nat -> (1 <= n)%nat ->
@@ -903,7 +903,7 @@ Proof.
   intros M n HM Hn. destruct n as [| n0].
   - exfalso. lia.
   - replace (S n0 - 1)%nat with n0%nat by lia. apply rsW_cheb_up_S. exact HM.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsW_cheb_lo : forall (M n : nat), (1 <= M)%nat -> (1 <= n)%nat ->
     rsWQleT' (rsW_qpow_nat (rsW_QofN n) n)
@@ -912,7 +912,7 @@ Proof.
   intros M n HM Hn. destruct n as [| n0].
   - exfalso. lia.
   - replace (S n0 - 1)%nat with n0%nat by lia. apply rsW_cheb_lo_S. exact HM.
-Qed.
+(* GRADE: M *) Qed.
 
 (* ---- identities of the ratio carrier ---- *)
 
@@ -923,7 +923,7 @@ Proof.
   pose proof ltac:(rsWlt (rsWqN_pos b Hb)) as Hb0.
   pose proof (Qinv_lt_0_compat (rsW_QofN b) ltac:(lra)) as Hinv.
   exact (Qmult_lt_0_compat _ _ Ha0 Hinv).
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWiq_cancel : forall (a k : nat), (1 <= k)%nat ->
     rsWQeqT' (rsWiq (a * k) k) (rsW_QofN a).
@@ -932,7 +932,7 @@ Proof.
   pose proof ltac:(rsWlt (rsWqN_pos k Hk)) as Hk0.
   assert (Hne : ~ (rsW_QofN k == 0)%Q) by (ltac:(let Hne := fresh "Hne" in intro Hne; lra)).
   rewrite (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWqN_mul a k) eq_refl)). field. exact Hne.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWiq_self : forall (a : nat), (1 <= a)%nat -> rsWQeqT' (rsWiq a a) 1.
 Proof.
@@ -940,14 +940,14 @@ Proof.
   pose proof ltac:(rsWlt (rsWqN_pos a Ha)) as Ha0.
   assert (Hne : ~ (rsW_QofN a == 0)%Q) by (ltac:(let Hne := fresh "Hne" in intro Hne; lra)).
   field. exact Hne.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWiq_add : forall a b c : nat,
     rsWQeqT' (rsWiq (a + b) c) (rsWiq a c + rsWiq b c).
 Proof.
   intros a b c. apply rsW_qeqT_of. unfold rsWiq.
   rewrite (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWqN_add a b) eq_refl)). unfold Qdiv. rewrite Qmult_plus_distr_l. reflexivity.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsWiq_den_mul : forall (a b c : nat), (1 <= b)%nat -> (1 <= c)%nat ->
     rsWQeqT' (rsWiq a (b * c)) (rsWiq a c / rsW_QofN b).
@@ -959,7 +959,7 @@ Proof.
   assert (Hnc : ~ (rsW_QofN c == 0)%Q) by (ltac:(let Hne := fresh "Hne" in intro Hne; lra)).
   rewrite (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWqN_mul b c) eq_refl)).
   field. repeat split; assumption.
-Qed.
+(* GRADE: M *) Qed.
 
 (* 1 + a / (b c) == (a + b c) / c / b. *)
 Lemma rsWiq_step : forall (a b c : nat), (1 <= b)%nat -> (1 <= c)%nat ->
@@ -974,7 +974,7 @@ Proof.
     by (exact (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWiq_den_mul (a + b * c) b c Hb Hc) eq_refl))).
   rewrite E1, E2, E3.
   reflexivity.
-Qed.
+(* GRADE: M *) Qed.
 
 (* ---- the interlacing facts at a rational y = E / k with floor n ---- *)
 
@@ -992,7 +992,7 @@ Proof.
   pose proof (rsWpw_compat (1 + rsWiq (E - n * k) (n * k)) (rsWiq E k / rsW_QofN n) E Eb) as Hc.
   apply rsW_le_imp_qleT. rewrite <- (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ Hc eq_refl)).
   rsWle. exact H.
-Qed.
+(* GRADE: M *) Qed.
 
 Lemma rsW_inter_y_hi : forall (M n k E : nat), (1 <= M)%nat -> (1 <= n)%nat ->
     (1 <= k)%nat -> (n * k < E)%nat -> (E < (n + 1) * k)%nat ->
@@ -1007,7 +1007,7 @@ Proof.
   pose proof (rsWpw_compat (1 + rsWiq (E - n * k) (n * k)) (rsWiq E k / rsW_QofN n) (n * k) Eb) as Hc.
   apply rsW_le_imp_qleT. rewrite <- (proj1 (Qeq_bool_iff _ _) (rsW_transport rsW_is_true _ _ Hc eq_refl)).
   rsWle. exact H.
-Qed.
+(* GRADE: M *) Qed.
 
 (* A ratio of natural values is above one when the denominator does not
    exceed the numerator. *)
@@ -1019,7 +1019,7 @@ Proof.
   apply Qle_shift_div_l.
   - exact Hb0.
   - rewrite Qmult_1_l. exact (proj1 (Qle_bool_iff _ _) (rsW_transport rsW_is_true _ _ (rsWqN_monoT _ _ Hba) eq_refl)).
-Qed.
+(* GRADE: M *) Qed.
 
 (* ---- the two cores: y = E / k with floor n, n <= y < n + 1 ---- *)
 
@@ -1105,7 +1105,7 @@ Proof.
       setoid_replace (rsW_qpow_nat (rsWiq E k) E * rsW_qpow_nat x k)
         with (rsW_qpow_nat x k * rsW_qpow_nat (rsWiq E k) E) by ring.
       exact H3.
-Qed.
+(* GRADE: C *) Qed.
 
 (* Core, lower side: y ^ E <= n ^ (n k) * x ^ k * rho ^ ((M + 1) (E - n k)). *)
 Lemma rsW_core_dn : forall (M n k E : nat) (x : Q), (1 <= M)%nat -> (1 <= n)%nat ->
@@ -1206,7 +1206,7 @@ Proof.
                    * rsW_qpow_nat (rsW_QofN n) (n * k)
                    * rsW_qpow_nat x k) by ring.
            exact Hm3.
-Qed.
+(* GRADE: C *) Qed.
 
 (* ---- the per-entry inequalities, for either sign of the weight ---- *)
 
@@ -1306,7 +1306,7 @@ Proof.
            * rsW_qpow_nat (rsW_QofN d) E)).
     + exact S3.
     + rewrite <- Eend. apply Qle_refl.
-Qed.
+(* GRADE: C *) Qed.
 
 (* Entry, negative weight: x ^ E <= n ! ^ k * rho ^ ((M + 1) (E - k)) * d ^ E * x ^ k. *)
 Lemma rsW_entry_dn : forall (M n k E d : nat) (x : Q), (1 <= M)%nat -> (1 <= n)%nat ->
@@ -1417,4 +1417,4 @@ Proof.
                  * rsW_qpow_nat (rsWrho M) ((M + 1) * (E - n * k))
                  * rsW_qpow_nat (rsW_QofN d) E)) by ring.
       apply Qle_refl.
-Qed.
+(* GRADE: C *) Qed.

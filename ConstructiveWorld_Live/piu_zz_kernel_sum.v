@@ -1,62 +1,33 @@
-(* piu_zz_kernel_sum.v — Discrete multiple-sum carrier for the coefficients A_j.
-   使命: ZZ 式(5) 离散多重和系数 A_j 的载体（逐条说明见下方英文注）。
-   依赖清单: piu_zz_gauss_pair（gz_* 载体）+ stdlib QArith/ZArith/Qring/Lia/List/QArith.Qabs。
-   构造性注记: 全有名语句 Set 承载；qleT/qeqT 为 Set 值归纳谓词；数据全透明可计算。
-   编译配方: rocq c -native-compiler no -q -Q . "" piu_zz_kernel_sum.v
+(* ConstructiveWorld-Set -- discrete multiple-sum carrier for the Zeilberger-Zudilin coefficients A_j. *)
 
-   Math mission: the coefficients A_j in the partial-fraction expansion
-     R(x) = 5 x^{2n} (x^4 + 6 x^2 + 25)^{2n} / ((5+x)^{3n+1} (5-x)^{3n+1})
-   satisfy the explicit multiple sum (Zeilberger-Zudilin, Lemma 1, eq. (5)):
-     A_j = sum over m in M_j of
-       (-1)^{m1+..+m5} T(m) 2^{4n-1+j+m1} (1-i)^{-m4} (1+i)^{-m5}
-         5^j (2+i)^{m2+m5} (2-i)^{m3+m4},
-     M_j = { (m0,..,m5) : mi >= 0, m1..m5 <= 2n, m0+..+m5 = 3n-j },
-     T(m) = C(3n+m0, m0) * prod_{l=1..5} C(2n, m_l)  in Z.
-   This file carries the sum on nat lists and Gauss rational pairs:
-     - piu_zz_T  : the six-index binomial product, valued in Z;
-     - zz_Mj     : the index set M_j as a nat list (the enumeration order is
-                   irrelevant for every statement made here);
-     - piu_zz_Aj : the real part of the carried sum, valued in Q;
-     - piu_zz_Aj_rational : the real part exits as a Q-fold of per-term real
-                   parts (termwise rational implies sum rational);
-     - piu_zz_crude_size  : the crude per-coefficient bound |A_j| <= 2^(37n)
-                   for j <= 3n, and piu_zz_Aj_out : A_j = 0 for j > 3n;
-     - two vm_compute numeric samples for n=1 (A_0 = -2392, A_3 = 8000),
-                   cross-checked off-system by exact rational arithmetic
-                   against an independent Laurent-series computation
-                   (independent recomputation, both routes closed).
-   Erratum (P2 refit wave): the 21 Prop-conclusion
-       statements named in the P2 design are now Set-carried.
-       qleT_to_Qle and qeqT_eq (T→Prop escape hatches) are removed with
-       their 8+6 use sites inlined as in-proof dish destructs; Qmult_le_compat_l
-       is renamed Qmult_le_compat_l_spec (qleT-carried, rider-propagated to
-       kernel_face's 9 use sites, Qsq_nonneg qleT form to 7 more);
-       qle_0_qnat1 / Qsq_nonneg / pos_sq_le / sq_le_abs / gz_Re_sq_le_norm /
-       zz_Qsum_abs_le are qleT-carried; the nat family (binomP_le_pow2,
-       zz_T_nat_le, length_flat_map_seq_le, zz_len1..5, zz_master_nat_le,
-       zz_chain5_le_pow) is carried as Nat.leb/Nat.eqb = true (bool-Id
-       doctrine); zz_Mj_member wraps its In premise in a local BidT clone
-       and returns an andb bool-Id; qpos_pow2 is carried by a local QltT dish
-       (stdlib Qlt_bool does not exist in Rocq 9.1 -- QArith_base greps only
-       Qeq_bool/Qle_bool -- so the first choice fell through and the
-       sanctioned fallback fired).  Downstream: kernel_face_gd2p01 refitted
-       in lockstep (case A of the cascade design).
+(** * piu_zz_kernel_sum: the discrete multiple sum for the coefficients A_j.
 
-   Dependencies: the Gauss rational-pair carrier (piu_zz_gauss_pair:
-   gz_add/gz_mul/gz_pow/gz_norm/gz_Re with the Set-valued equality qeqT)
-   and stdlib QArith/ZArith/Qring/Lia/List/QArith.Qabs only.
+    Mission.  The coefficients A_j in the partial-fraction expansion of
+      R(x) = 5 x^{2n} (x^4 + 6 x^2 + 25)^{2n} / ((5+x)^{3n+1} (5-x)^{3n+1})
+      satisfy the explicit multiple sum of Zeilberger-Zudilin (Lemma 1,
+      eq. (5)).  This file carries that sum on nat lists and Gauss rational
+      pairs: the six-index binomial product [piu_zz_T], the index set
+      [zz_Mj], the real part [piu_zz_Aj], the rationality exit
+      [piu_zz_Aj_rational], the out-of-range value [piu_zz_Aj_out], the
+      crude size bound [piu_zz_crude_size], and the numeric samples
+      [piu_zz_sample_n1_j0], [piu_zz_sample_n1_j3].
 
-   Anchor: complex bookkeeping on Q^2; the bases (1+i)/2 and (1-i)/2 enter
-   as half pairs, so (1-i)^{-m4} (1+i)^{-m5} never needs a division.
+    Dependencies.  Stdlib [QArith.QArith], [ZArith.ZArith], [Qring], [Lia],
+      [List], [QArith.Qabs].  Requires [piu_zz_gauss_pair] of this
+      development (the Gauss rational-pair carrier with the Set-valued
+      equality [qeqT]).
 
-   Constructive note: every named statement is carried in Set.  The order
-   predicate qleT is a local Set-valued inductive wrapping Qle, mirroring
-   the Set-valued equality qeqT; propositional Q-reasoning occurs only
-   inside proofs.  All data (the Pascal-recursion binomials, the list
-   enumeration, the Gauss products, the sum) is transparent and computes.
+    References.  This development, piu_zz_kernel_sum.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
 
-   Compile: rocq c -native-compiler no -q -Q . "" piu_zz_kernel_sum.v *)
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
 
+    Build.  [coqc -native-compiler no -q -Q . "" piu_zz_kernel_sum.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import QArith.
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Qring.
@@ -73,8 +44,10 @@ Require Import piu_zz_gauss_pair.
 Inductive qleT : Q -> Q -> Set :=
 | qleT_intro : forall a b : Q, (a <= b)%Q -> qleT a b.
 
-(* 除名消解（S01 #108 律）：qleT_to_Qle / qeqT_eq 两 T→Prop 逃逸口除名，
-   8+6 用位体内 destruct 皿化。 *)
+(* The two projections qleT_to_Qle and qeqT_eq (Set-carried statements read
+   back as propositions) are omitted from the interface: every former use
+   site reads the wrapped premise directly through an in-proof match on the
+   single constructor. *)
 Lemma qleT_of_Qle : forall {x y : Q}, (x <= y)%Q -> qleT x y.
 Proof. intros x y H. apply qleT_intro. exact H. Qed.
 
@@ -133,10 +106,11 @@ Proof.
   apply (proj1 (Nat2Z.inj_le 0 k)). lia.
 Qed.
 
-(* 辅助皿 QltT（Set 承载严格序，仿照 qleT）：stdlib Qlt_bool 在 Rocq 9.1
-   不存在（QArith_base 仅 Qeq_bool/Qle_bool，grep 实证）——首选落空，
-   fallback 激活（实测）。构造子取 QltT_intro，必避 qltT_intro 名
-   （kernel_face 同名构造子防撞）。 *)
+(* Auxiliary Set-carried strict order on Q, mirroring qleT: the standard
+   library QArith_base provides Qeq_bool and Qle_bool but no boolean strict
+   order, so QltT supplies it as an inductive.  The constructor name
+   QltT_intro keeps the strict carrier distinct from the non-strict one
+   across the development. *)
 Inductive QltT : Q -> Q -> Set :=
 | QltT_intro : forall a b : Q, (a < b)%Q -> QltT a b.
 
@@ -425,17 +399,20 @@ Proof.
   - cbn [length]. reflexivity.
 Qed.
 
-(* 辅助皿：Bid local clone（padic §0 四行式仿照·Prop 承载变体）——
-   zz_Mj_member 之 In 假设位专用。原名 clone 安全实证：池内无任一件同时
-   Require piu_zz_padic_clearing 与 piu_zz_kernel_sum（无共用件）；
-   padic BidT 系 bool→Set 变体，本 clone 系 Prop→Set 变体，异 module 异面。 *)
-Inductive BidT (P : Prop) : Set := BidT_intro : P -> BidT P.
+(* Membership carrier for the premise of zz_Mj_member: a single-constructor
+   Set wrapper whose constructor argument carries the list-membership
+   premise, mirroring the qeqT and qleT doctrine; the names BidT and
+   BidT_intro are local to this module. *)
+Inductive BidT (n j m0 m1 m2 m3 m4 m5 : nat) : Set :=
+| BidT_intro : In (m0, m1, m2, m3, m4, m5) (zz_Mj n j) ->
+               BidT n j m0 m1 m2 m3 m4 m5.
 
-Lemma Bid_intro : forall P : Prop, P -> BidT P.
-Proof. intros P H. apply BidT_intro. exact H. Qed.
+Lemma Bid_intro : forall (n j m0 m1 m2 m3 m4 m5 : nat),
+  In (m0, m1, m2, m3, m4, m5) (zz_Mj n j) -> BidT n j m0 m1 m2 m3 m4 m5.
+Proof. intros n j m0 m1 m2 m3 m4 m5 H. apply BidT_intro. exact H. Qed.
 
 Lemma zz_Mj_member : forall (n j m0 m1 m2 m3 m4 m5 : nat),
-  BidT (In (m0, m1, m2, m3, m4, m5) (zz_Mj n j)) ->
+  BidT n j m0 m1 m2 m3 m4 m5 ->
   (Nat.leb j (3 * n)) && (Nat.eqb (m0 + (m1 + m2 + m3 + m4 + m5)) (3 * n - j)) = true.
 Proof.
   intros n j m0 m1 m2 m3 m4 m5 H. destruct H as [H]. unfold zz_Mj in H.
@@ -1011,7 +988,8 @@ Proof.
   assert (HperQ : forall m, In m (zz_Mj n j) ->
             (Qabs (gz_Re (zz_term n j m)) <= ((Z.of_nat (2 ^ (27 * n))) # 1)%Q)%Q).
    { intros m Hm. destruct m as [[[[[m0 m1] m2] m3] m4] m5].
-    pose proof (zz_Mj_member n j m0 m1 m2 m3 m4 m5 (Bid_intro _ Hm)) as Hmem.
+    pose proof (zz_Mj_member n j m0 m1 m2 m3 m4 m5
+                  (Bid_intro n j m0 m1 m2 m3 m4 m5 Hm)) as Hmem.
     apply Bool.andb_true_iff in Hmem. destruct Hmem as [Hj' Hsum'].
     apply (proj1 (Nat.leb_le _ _)) in Hj'. apply (proj1 (Nat.eqb_eq _ _)) in Hsum'.
     pose proof (match zz_term_sq_le n j m0 m1 m2 m3 m4 m5 Hj' Hsum'

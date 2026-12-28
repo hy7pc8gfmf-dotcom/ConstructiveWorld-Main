@@ -1,25 +1,33 @@
-(* ============================================================ *)
-(* UpReqTempInterp.v —— 温度全程插值件。使命：形式化温度两极间的显式插值：显式阈值    *)
-(*   函数与误差上界 err_Δ(T) := e^{2Δ/T} − 1，全程单调骨架逐点钉住误差。依赖：           *)
-(*   CW_ConstructiveWorld_219、UpTempWindow、AttnHardLimit218。构造性：全部 Qed、零假设  *)
-(*   位（Print Assumptions 为 Closed）；语句全 Set 层；可提取。编译配方：9.1 直调         *)
-(*   （toolchain env.sh 同源）、cpu_guard 绑核。                                         *)
-(* ============================================================ *)
-(* 两端点定理已在库：高温端 temp_window_T_infty（UpTempWindow）：∀eps>0 ∃T₂>0，T>T₂ ⟹     *)
-(*   TV(w_T,U) ≤ eps，证明内见证为显式式；低温端 hard_attention_limit                      *)
-(*   （AttnHardLimit218）：∀eps>0 ∃T₀>0，T<T₀ ⟹ TV(w_T,δ_m) ≤ eps，见证显式。本件使命：      *)
-(*   把两端点的「存在阈值」升级为「显式函数+全程可控」——① 误差函数件 ti_err：err_Δ(T) :=    *)
-(*   e^{2Δ/T} − 1（对任意 0<T 生效的显式温度-误差上界，即全程定量刻画的核心）；② 界关系     *)
-(*   件 ti_err_antitone：0<T≤T' ⟹ err(T') ≤ err(T)（温度升 ⟹ 误差降，全程插值单调骨架）；      *)
-(*   ③ 显式阈值定义件 ti_Th/ti_T0：两端点 T₀ 的独立提取；④ 主件 ti_temp_interp：∀Δ,eps>0，    *)
-(*   见证 = 显式函数 ti_Th，封装「阈值完成 + 全程单调上界」两支（Set 层 sigT/And）。路线：   *)
-(*   全部落 Real 层（与两端点同世界），复用 UpTempWindow 节外通用件（tw_ring_t2/             *)
-(*   tw_ring_ddl/tw_exp_mono_le/tw_ring_one_eps_minus 族）与 AttnHardLimit218 节外乘法保序   *)
-(*   件；使用 real_inv_pos_le_compat（倒数反序）、cauchy_real_exp_minus_one_pos/             *)
-(*   cauchy_real_exp_mono、cw_log_exp_right/real_log_lt_mono/log_inv_one_thm。增量节：低温   *)
-(*   端完成件 ti_hard_threshold。纪律：纯构造性；语句全 Set 层（sigT/And/real_lt/real_le）；  *)
-(*   全部 Qed；零新假设位（Print Assumptions 须 Closed）。                                   *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- explicit interpolation of attention error across the temperature axis. *)
+
+(** * UpReqTempInterp: explicit thresholds and error bounds across the temperature range.
+
+    Mission.  Formalizes explicit interpolation between the two temperature
+      extremes of soft attention: the error function [ti_err] realizes the
+      explicit bound [e^(2*Delta/T) - 1] for [Delta > 0] and [T > 0], and the
+      antitone law [ti_err_antitone] makes that bound decrease monotonically
+      in [T]; the named thresholds [ti_Th] and [ti_T0] make the two endpoint
+      existential thresholds explicit, and the main statements [ti_temp_interp]
+      and [ti_hard_threshold] package threshold completion with monotone control.
+
+    Dependencies.  Stdlib [List].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpTempWindow], [AttnHardLimit218] of this development.
+
+    References.  This development, UpReqTempInterp.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqTempInterp.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -39,16 +47,14 @@ Require Import S15_TailFEPUp.
 Require Import UpTempWindow.
 Require Import AttnHardLimit218.
 
-(* ============================================================ *)
-(* 1. 误差函数定义件：err_Δ(T) := e^{2Δ/T} − 1                   *)
-(* ============================================================ *)
+(* ================== Section 1. The error function: ti_err Delta T := e^(2*Delta/T) - 1 ================== *)
 
 Definition ti_err (Delta T : Real) (Ht : real_lt real_zero T) : Real :=
   real_plus (cauchy_real_exp (real_mult (real_plus Delta Delta)
                            (real_inv_pos T Ht)))
             (real_opp real_one).
 
-(* 基元：0 < Δ+Δ *)
+(* Base step: [0 < Delta + Delta]. *)
 Lemma ti_two_pos : forall Delta : Real,
   real_lt real_zero Delta -> real_lt real_zero (real_plus Delta Delta).
 Proof.
@@ -59,7 +65,9 @@ Proof.
   - exact (real_lt_plus_compat real_zero Delta real_zero Delta HD HD).
 Qed.
 
-(* 误差函数正性：0<Δ, 0<T ⟹ 0 < err_Δ(T)（2Δ/T>0 + 指数差正件） *)
+(* Positivity of the error function: [Delta > 0] and [T > 0] give [0 < ti_err Delta T],
+   since [2*Delta/T > 0] and the exponential-minus-one term is positive on positive
+   inputs. *)
 Lemma ti_err_pos : forall (Delta T : Real) (HD : real_lt real_zero Delta)
                             (Ht : real_lt real_zero T),
   real_lt real_zero (ti_err Delta T Ht).
@@ -72,13 +80,13 @@ Proof.
   - apply real_inv_pos_pos.
 Qed.
 
-(* ============================================================ *)
-(* 2. 界关系件：误差对温度的反单调（全程插值骨架）                *)
-(*    0<Δ, 0<T≤T' ⟹ err(T') ≤ err(T)                            *)
-(*    路线：倒数反序（real_inv_pos_le_compat）→ 乘法保序          *)
-(*    （AttnHardLimit218 节外 real_le_mult_compat_l_aux）→        *)
-(*    指数单调（tw_exp_mono_le）→ 加法保序。                      *)
-(* ============================================================ *)
+(* ================== Section 2. The bound relation: the error is antitone in temperature (the global interpolation skeleton). ================== *)
+
+(* Statement: for [Delta > 0] and [0 < T <= T'], [ti_err Delta T' <= ti_err Delta T].
+   Route: the reciprocal reverses order ([real_inv_pos_le_compat]), multiplication on
+   the left by a positive factor preserves order (the out-of-Section export
+   [real_le_mult_compat_l_aux] of [AttnHardLimit218]), the exponential is monotone
+   ([tw_exp_mono_le]), and addition preserves order. *)
 
 Lemma ti_err_antitone : forall (Delta T T' : Real)
   (HD : real_lt real_zero Delta) (Ht : real_lt real_zero T)
@@ -93,11 +101,9 @@ Proof.
   - apply real_le_refl.
 Qed.
 
-(* ============================================================ *)
-(* 3. 高温端显式阈值：cw_log(1+eps) 的正性与 Th 定义件            *)
-(* ============================================================ *)
+(* ================== Section 3. The explicit high-temperature threshold: positivity of [cw_log (1 + eps)] and the threshold definition. ================== *)
 
-(* 1 < 1+eps（temp_window_T_infty 内 HU1 链的同构副本） *)
+(* [1 < 1 + eps]: a same-shape copy of the HU1 chain inside [temp_window_T_infty]. *)
 Lemma ti_one_eps_lt_one : forall eps : Real,
   real_lt real_zero eps -> real_lt real_one (real_plus real_one eps).
 Proof.
@@ -139,11 +145,13 @@ Proof.
              (ti_one_eps_lt_one eps Heps)).
 Qed.
 
-(* 显式高温阈值定义件：Th(Δ,il) := 2Δ·il + 1（il=inv(cw_log(1+eps))） *)
+(* The explicit high-temperature threshold: [ti_Th Delta il := 2*Delta*il + 1], with
+   [il] the reciprocal of [cw_log (1 + eps)]. *)
 Definition ti_Th (Delta il : Real) : Real :=
   real_plus (real_mult (real_plus Delta Delta) il) real_one.
 
-(* 阈值正性：0<Δ, 0<il ⟹ 0 < Th（T₂ 正性链同构副本：0<1≤Th） *)
+(* Positivity of the threshold: [Delta > 0] and [il > 0] give [0 < ti_Th Delta il]; the
+   chain mirrors the endpoint [T2] positivity proof, through [0 < 1 <= ti_Th Delta il]. *)
 Lemma ti_Th_pos : forall (Delta il : Real) (HD : real_lt real_zero Delta)
                           (Hil : real_lt real_zero il),
   real_lt real_zero (ti_Th Delta il).
@@ -169,14 +177,14 @@ Proof.
     * apply real_plus_comm.
 Qed.
 
-(* ============================================================ *)
-(* 4. 主件：温度全程插值（显式见证函数 + 双支刻画）                *)
+(* ================== Section 4. Main statement: explicit interpolation across the whole temperature range (an explicit witness function with a two-fold characterization). ================== *)
 
-(*    支1（阈值完成）：T > Th ⟹ err_Δ(T) ≤ eps                    *)
-(*      （temp_window_T_infty 内 Th·L == 2Δ+L 代数链的同构副本）。 *)
-(*    支2（全程单调）：0<T≤T' ⟹ err(T') ≤ err(T)——中段任意点      *)
-(*      的误差被显式函数逐点钉住，两端点行为由此单调骨架插值。      *)
-(* ============================================================ *)
+(* Branch 1 (threshold completion): [T > ti_Th Delta il] implies [ti_err Delta T <= eps];
+   the algebraic chain mirrors the [Th*L = 2*Delta + L] computation inside
+   [temp_window_T_infty].  Branch 2 (global monotonicity): [0 < T <= T'] implies
+   [ti_err Delta T' <= ti_err Delta T], so the error at any intermediate temperature is
+   pinned pointwise by the explicit function, and the behavior at the two endpoint
+   regimes is interpolated by this monotone skeleton. *)
 
 Theorem ti_temp_interp :
   forall (Delta eps : Real),
@@ -198,7 +206,7 @@ Proof.
   exists (ti_Th Delta il). split.
   - apply (ti_Th_pos Delta il HD). apply real_inv_pos_pos.
   - split.
-    + (* 支1：T > Th ⟹ err_Δ(T) ≤ eps（主定理代数链的同构副本） *)
+    + (* Branch 1: [T > ti_Th Delta il] implies [ti_err Delta T <= eps]; the same algebraic chain as in [temp_window_T_infty]. *)
       intros T Ht HT2T.
       pose (L := cw_log (real_plus real_one eps) (ti_one_eps_pos eps Heps)).
       pose (twoD := real_plus Delta Delta).
@@ -293,16 +301,12 @@ Proof.
                eps).
       * apply real_le_plus_compat; [exact (inl Hj) | apply real_le_refl].
       * apply tw_eq_le. exact (tw_ring_one_eps_minus eps).
-    + (* 支2：全程单调（界关系件直连） *)
+    + (* Branch 2: global monotonicity, a direct application of [ti_err_antitone]. *)
       intros T T' Ht Ht' Hle.
       exact (ti_err_antitone Delta T T' HD Ht Ht' Hle).
 Qed.
 
-(* ============================================================ *)
-(* 5. 低温端显式阈值定义件（AttnHardLimit218 hard_attention_limit  *)
-
-(*    阈值完成属性的重放列为升级路径，本件先交定义+正性）。        *)
-(* ============================================================ *)
+(* ================== Section 5. The explicit low-temperature threshold [ti_T0], the counterpart of the [hard_attention_limit] endpoint of [AttnHardLimit218]; its threshold-completion property is delivered in Section 7. ================== *)
 
 Definition ti_T0 (gamma il : Real) : Real := real_mult gamma il.
 
@@ -314,10 +318,7 @@ Proof.
   exact (real_mult_pos_compat gamma il Hg Hil).
 Qed.
 
-(* ============================================================ *)
-(* 6. 端点世界连接引理：UpTempWindow 均匀 TV 距离被误差函数逐点主控     *)
-(*    （tv_unif ≤ err_Δ(T)：温控全程刻画与端点件的核对线）          *)
-(* ============================================================ *)
+(* ================== Section 6. Bridge to the endpoint world: the uniform TV distance of [UpTempWindow] is bounded pointwise by the error function ([tv_unif <= ti_err Delta T]); this is the consistency link between the full-range description and the endpoint modules. ================== *)
 
 Lemma ti_tv_unif_le_err :
   forall (Tok : Set) (states : list Tok) (Hne : Not (Id states nil))
@@ -332,29 +333,29 @@ Proof.
   exact (tv_unif_le Tok states Hne zz Delta HD Hlo Hhi T Ht).
 Qed.
 
-(* ============================================================ *)
-(* 编目：本文件 10 证明件 + 3 定义件（ti_err / ti_Th / ti_T0）。   *)
-(* 主件 ti_temp_interp 见证位 = 显式函数（非搜索），把高温端      *)
-(* temp_window_T_infty 的 ∃T₂ 升级为命名函数件 ti_Th + 正性件     *)
-(* ti_Th_pos + 完成件（主件支1）；全程插值语义 = 支2 单调骨架。   *)
-(* ============================================================ *)
+(* ================== Inventory: 10 proof items and 3 definition items ([ti_err], [ti_Th], [ti_T0]). ================== *)
+
+(* The witness position of the main statement [ti_temp_interp] is an explicit function
+   (not a search): it upgrades the existential threshold [exists T2] of the
+   high-temperature endpoint [temp_window_T_infty] to the named threshold [ti_Th] with
+   its positivity lemma [ti_Th_pos] and the completion branch of the main statement;
+   the global interpolation semantics is the monotone skeleton of the second branch. *)
 
 Print Assumptions ti_temp_interp.
 Print Assumptions ti_err_antitone.
 Print Assumptions ti_tv_unif_le_err.
 
-(* ============================================================ *)
-(* 7. 增量节（低温端完成）：ti_T0 阈值完成属性重放                *)
-(*                                                              *)
-(*    （AttnHardLimit218 hard_attention_limit Section 内对应证明体 *)
-(*    的节外重放）。要点：                                        *)
-(*    ① 节参全部具名显式——节参消失不对称以 About 检验为准：       *)
-(*       tv_hard 6+2 参（无 gamma）/ tv_hard_le_decay_scale       *)
-(*       11 参（要 gap_le 不要 gamma_pos）/ vocab_len_pos 7 参。  *)
-(*    ② h_abs/decay_T 内机器（hsum_split/hsum_nonm_le 等          *)
-(*       约 150 行）不重铸——直接使用节外导出件                    *)
-(*       tv_hard_le_decay_scale（基座引擎在库）。                 *)
-(*                                                              *)
+(* ================== Section 7. Incremental part (low-temperature completion): replay of the threshold-completion property for [ti_T0]. ================== *)
+
+(* This replays the proof body of the corresponding Section inside [AttnHardLimit218]
+   [hard_attention_limit] as top-level statements outside that Section.  Two facts fix
+   the statement shapes.  First, the Section arguments are all named explicitly, and
+   which of them disappear in the exported statements was checked by [About]:
+   [tv_hard] takes 6+2 arguments (no [gamma]), [tv_hard_le_decay_scale] takes 11 (it
+   needs [gap_le], not [gamma_pos]), and [vocab_len_pos] takes 7.  Second, the inner
+   machinery of [h_abs] and [decay_T] (about 150 lines: [hsum_split], [hsum_nonm_le]
+   and their siblings) is not rebuilt: the exported lemma [tv_hard_le_decay_scale] is
+   used directly. *)
 
 From Stdlib Require Import List.
 
@@ -410,7 +411,7 @@ Proof.
     set (invT := real_inv_pos T Ht).
     assert (HinvT : real_lt real_zero invT) by apply real_inv_pos_pos.
     set (a := real_mult invT gamma).
-    (* 步1：T·L < γ *)
+    (* Step 1: [T * L < gamma]. *)
     assert (Hs1 : real_lt (real_mult T (cw_log ylog Hy)) gamma).
     { apply (real_lt_eq_lt (real_mult T (cw_log ylog Hy))
                (real_mult (real_mult gamma (real_inv_pos (cw_log ylog Hy) HL))
@@ -442,7 +443,7 @@ Proof.
                ++ apply real_eq_refl.
                ++ apply (real_inv_pos_correct (cw_log ylog Hy) HL).
             -- apply real_mult_one. }
-    (* 步2：L < γ/T *)
+    (* Step 2: [L < gamma / T]. *)
     assert (Hs2 : real_lt (cw_log ylog Hy) a).
     { assert (Hmul : real_lt (real_mult invT (real_mult T (cw_log ylog Hy)))
                              (real_mult invT gamma))
@@ -471,7 +472,7 @@ Proof.
                      (real_mult_one (cw_log ylog Hy)))).
         * exact Hmul.
       + apply real_eq_refl. }
-    (* 步3：M ≤ e^{γ/T} *)
+    (* Step 3: [M <= e^(gamma/T)]. *)
     assert (Hs3 : real_le M (cauchy_real_exp a)).
     { apply (real_le_trans _ (cauchy_real_exp (cw_log ylog Hy)) _).
       - apply (RealSetoid.real_le_id_r M ylog
@@ -481,7 +482,7 @@ Proof.
         + apply real_le_plus_nonneg_r_aux.
           apply real_le_from_lt_aux. apply real_lt_zero_one.
       - apply real_exp_le_mono. exact (real_le_from_lt_aux _ _ Hs2). }
-    (* 步4：N ≤ eps·e^{γ/T} *)
+    (* Step 4: [N <= eps * e^(gamma/T)]. *)
     assert (Hs4 : real_le EN (real_mult eps (cauchy_real_exp a))).
     { apply (RealSetoid.real_le_id_l EN (real_mult eps M) _).
       - exact (real_eq_sym _ _
@@ -503,7 +504,7 @@ Proof.
                   (real_mult_one EN)))))).
       - apply (real_le_mult_compat_l_aux M (cauchy_real_exp a) eps
                  Heps Hs3). }
-    (* 步5：e^{−γ/T}·N ≤ eps *)
+    (* Step 5: [e^(-gamma/T) * N <= eps]. *)
     assert (Hs5 : real_le
                     (real_mult (cauchy_real_exp (real_opp a)) EN) eps).
     { apply (RealSetoid.real_le_id_r
@@ -542,7 +543,7 @@ Proof.
                  (cauchy_real_exp (real_opp a))).
         + apply cauchy_real_exp_pos.
         + exact Hs4. }
-    (* 完成：tv_hard ≤ N·e^{−γ/T} ≤ e^{−γ/T}·N ≤ eps *)
+    (* Completion: [tv_hard <= N * e^(-gamma/T) <= e^(-gamma/T) * N <= eps]. *)
     apply (real_le_trans _
              (real_mult (real_of_nat N)
                         (decay_T gamma T Ht)) _).
@@ -556,8 +557,10 @@ Qed.
 
 Print Assumptions ti_hard_threshold.
 
-(* 编目补记：本文件证明件 10 → 11（新增 ti_hard_threshold），
-   定义件 3 不变（ti_err / ti_Th / ti_T0）。低温端 hard_attention_limit
-   的 ∃T₀ 见证升级为命名函数件 ti_T0 + 正性件 ti_T0_pos + 完成件
-   ti_hard_threshold；至此温度两极（高温 ti_temp_interp / 低温
-   ti_hard_threshold）均具「显式阈值 + 全程定量」形态。 *)
+(* Inventory addendum: the proof items of this file go from 10 to 11 (adding
+   [ti_hard_threshold]); the definition items stay at 3 ([ti_err], [ti_Th], [ti_T0]).
+   The existential threshold [exists T0] of the low-temperature endpoint
+   [hard_attention_limit] is upgraded to the named function [ti_T0] with its positivity
+   lemma [ti_T0_pos] and the completion statement [ti_hard_threshold]; both temperature
+   extremes (high: [ti_temp_interp], low: [ti_hard_threshold]) now carry the
+   explicit-threshold plus quantitative-bound shape. *)

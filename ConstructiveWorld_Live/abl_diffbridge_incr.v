@@ -1,38 +1,34 @@
-(* ==========================================================================)
-   abl_diffbridge_incr.v — HasIncr ↔ RealDifferentiable 互译桥（AI 互译件单 ①-B）
-   使命: 双可微谓词互译——增量形（HasIncr，abl_arctan_diff_16:54 eps-线性
-     近似形，总函数面）与记录形（RealDifferentiable，S08:3247，rdf+rdf_correct
-     eps 形，正性前提部分函数面）的双向互译桥，谓词归一防再分裂。
-     五件陈述：
-       0. HasIncrPos——带前提变体（对齐件）：与 rdf_correct 逐字同构
-          （多出 Hx : 0<x 谓词索引与 Hxh : 0<x+h 域前提参数位），两侧锚点共用面。
-       1. dbi_realdiff_hasincrpos——记录→增量供给（rdf_correct 直取）。
-       2. dbi_hasincrpos_realdiff——增量供给→记录构造（projT1 逐点
-          sigT 选择，Set 层合法；Record 无 ext 参数位，粘合无外延性障碍）。
-       3. dbi_hasincr_incrpos / dbi_incrpos_hasincr——总函数面 HasIncr 与
-          带前提面互接（前者弃 Hxh 直通；后者 δ 取 real_min δ₀ (x/2)
-          域记录保 x+h 正，Q 层逐点会计）。
-       4. dbi_realdiff_hasincr / dbi_hasincr_realdiff——两端到端组合
-          （正域逐点增量供给 ⟺ 正域化记录）。
-   目标全句（本片闭合）：互译两定理（AI ①-B 草案名 realdiff_hasincr /
-     hasincrpos_realdiff 之 dbi_ 前缀形）＋总形两端到端，全句见上四组。
-   依赖: S01_BaseRing–S11_TP3B5；abl_arctan_diff_16（HasIncr 定义 +
-     abl9_qscale_pos/abl9_min_lt_l/abl9_min_lt_r 三骨架件，Require-only
-     零改动——治理裁项按「Require 最小」保守路线，原件未动一字）；
-     S08 RealDifferentiable Record；S03 real_abs_proj；S07 real_min_pos；
-     S10 real_le_eq_l；Stdlib QArith、List、Setoid、Lia。
-   构造性: 纯构造性（全链 Qed 真构造，零承认式语句）；Set 层零 Prop 泄露
-     （HasIncrPos 全由 real_lt/real_le/sigT/And 组装；斜率选择走 projT1
-     逐点 sigT 投影，非经典选择）；非平凡（dbi_abs_lt_half_add_pos 为
-     Q 层逐点会计真构造：半点域界 −|h_n| ≤ h_n、半·x_n ≤ x_n 装配）；
-     可提取（尾 Print Assumptions，判据 Closed）。
-   书写纪律（全称自证，grep 自证）: Qeq 换形全数以 qeq_le 桥＋== 目标
-     内 rewrite 闭合，Qeq rewrite 零离开 == 目标；
-     real_eq 侧 term-mode 显式实参；零 not/~/<> 书写。
-   编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-     ulimit -s 65532 && nice -19 rocq c -native-compiler no
-     -Q vo_local_world_unified_0930 "" abl_diffbridge_incr.v（池内执行）。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — differentiability predicate bridges. *)
+
+(** * abl_diffbridge_incr: translations between the increment form and the
+    record form of differentiability.
+
+    Mission.  Two-way translations between the increment form [HasIncr]
+      (an eps-linear shape for total functions, from
+      [abl_arctan_diff_16]) and the record form [RealDifferentiable]
+      (an eps shape with positivity premises): [HasIncrPos] aligns with
+      the record's correctness field; [dbi_realdiff_hasincrpos] and
+      [dbi_hasincrpos_realdiff] convert between record and increment
+      supply; [dbi_hasincr_incrpos] / [dbi_incrpos_hasincr] connect the
+      two faces; the last two lemmas composite end to end.
+
+    Dependencies.  Requires [S01_BaseRing] through [S11_TP3B5],
+      [abl_arctan_diff_16] ([HasIncr] plus three skeleton lemmas),
+      the [RealDifferentiable] record of [S08_RealMainlineDPO], and
+      Stdlib [QArith]/[List]/[Setoid]/[Lia].
+
+    References.  The baseline module abl_diffbridge_incr.v in
+      ConstructiveWorld-Main (statement names carried over verbatim,
+      statement-face Set-carrier completion).
+
+    Constructivity.  All statements close by [Qed]; [HasIncrPos] is
+      assembled from [real_lt]/[real_le]/[sigT]/[And]; the slope choice
+      projects pointwise through [projT1] rather than classical choice;
+      extraction has [Obj.magic] = 0; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_diffbridge_incr.v]
+      compiles cleanly (exit 0); the artifact begins [436f7121 00015ff4]. *)
+
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -51,12 +47,12 @@ From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
 From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Lia QArith.Qminmax Structures.GenericMinMax.
 
-(* ============================================================ *)
-(* 0. 带前提增量谓词（对齐件）——与 S08 rdf_correct 逐字同构：      *)
-(*    谓词索引 Hx（部分函数面）＋域前提 Hxh（0<x+h）；误差项斜率    *)
-(*    乘序从 HasIncr（h·a）不从 rdf_correct（a·h），换形由         *)
-(*    dbi_err_eq_comm 承担。全 Set 层。                            *)
-(* ============================================================ *)
+(* ================= 0. The premise-carrying increment predicate ================= *)
+(*    [HasIncrPos] aligns verbatim with the record's correctness field: the
+      predicate index Hx (partial-function face) plus the domain premise Hxh
+      (0 < x + h); the error-term slope order follows [HasIncr] (h*a) rather
+      than the record (a*h); the rewrite is carried by [dbi_err_eq_comm].
+      Entirely Set-layer. *)
 Definition HasIncrPos (f : forall x : Real, real_lt real_zero x -> Real)
            (x a : Real) (Hx : real_lt real_zero x) : Set :=
   forall (eps : Real), real_lt real_zero eps ->
@@ -69,43 +65,48 @@ Definition HasIncrPos (f : forall x : Real, real_lt real_zero x -> Real)
                      (real_opp (real_plus (f x Hx) (real_mult h a)))))
                   (real_plus (real_mult eps (real_abs h)) eps'))).
 
-(* ============================================================ *)
-(* 1. Q 小件三枚（dbi_abs_lt_half_add_pos 的逐点会计基座）          *)
-(* ============================================================ *)
-Lemma dbi_qplus_le_r : forall a b c : Q, Qle a b -> Qle (a + c) (b + c).
+(* ================= 1. Three Q-layer helpers (pointwise bookkeeping base) ================= *)
+Lemma dbi_qplus_le_r : forall a b c : Q, Qle a b -> QleT' (a + c) (b + c).
 Proof.
   intros a b c H.
+  apply Qle_to_QleT'.
   apply (Qplus_le_compat a b c c).
   - exact H.
   - apply Qle_refl.
 Qed.
 
-Lemma dbi_qplus_le_l : forall a b c : Q, Qle a b -> Qle (c + a) (c + b).
+Lemma dbi_qplus_le_l : forall a b c : Q, Qle a b -> QleT' (c + a) (c + b).
 Proof.
   intros a b c H.
+  apply Qle_to_QleT'.
   apply (Qplus_le_compat c c a b).
   - apply Qle_refl.
   - exact H.
 Qed.
 
-(* −|a| ≤ a（Qabs_case 两支，P 已剥 Qabs：0≤a 支 Qopp 非增 ＋ 0 桥；      *)
-(*   a≤0 支 Qopp_involutive 归 Qeq；全程零 rewrite） *)
-Lemma dbi_q_opp_abs_le : forall a : Q, Qle (Qopp (Qabs a)) a.
+(* -|a| <= a (two branches of [Qabs_case], with the positivity premise of
+      [Qabs] stripped: the 0 <= a branch goes by antitonicity of [Qopp] plus
+      the zero bridge; the a <= 0 branch reduces to an equality by
+      [Qopp_involutive]; no rewriting throughout). *)
+Lemma dbi_q_opp_abs_le : forall a : Q, QleT' (Qopp (Qabs a)) a.
 Proof.
   intros a.
-  apply (Qabs_case a (fun t => Qle (Qopp t) a)).
+  assert (Hcore : Qle (Qopp (Qabs a)) a).
+  { apply (Qabs_case a (fun t => Qle (Qopp t) a)).
   - intros H0a.
     apply (Qle_trans (Qopp a) 0%Q a).
     + apply (Qopp_le_compat 0%Q a). exact H0a.
     + exact H0a.
   - intros Hb0.
-    apply qeq_le. apply Qopp_involutive.
+    apply QleT'_to_Qle. apply S02_CauchyComplete.qeq_leT'.
+    apply qeq_imp_qeqT. apply Qopp_involutive.
+  }
+  apply Qle_to_QleT'. exact Hcore.
 Qed.
 
-(* ============================================================ *)
-(* 2. 误差换形辅助：斜率乘序交换（h·a ↔ a·h）在增量误差形的          *)
-(*    real_eq 换形——方向一与总形接驳共用的唯一非定义换形。           *)
-(* ============================================================ *)
+(* ================= 2. The error-term slope swap h*a <-> a*h ================= *)
+(*    The only non-definitional rewrite of the increment error shape,
+      shared by both directions and the end-to-end composites. *)
 Lemma dbi_err_eq_comm :
   forall (f : forall x : Real, real_lt real_zero x -> Real)
          (x a : Real) (Hx : real_lt real_zero x) (h : Real)
@@ -131,11 +132,11 @@ Proof.
     + apply (real_mult_comm h a).
 Qed.
 
-(* ============================================================ *)
-(* 3. 方向一（记录 → 增量供给）：RealDifferentiable 的 rdf_correct   *)
-(*    于点 x 的实例即 HasIncrPos 本体——斜率取 rdf x Hx，delta 直取； *)
-(*    唯一会计＝h·a ↔ a·h 乘序换形（dbi_err_eq_comm + real_le_eq_l）。*)
-(* ============================================================ *)
+(* ================= 3. Direction one (record to increment supply) ================= *)
+(*    The record's correctness field instantiated at x is exactly
+      [HasIncrPos]: the slope is the record's slope at x with the delta
+      taken directly; the only bookkeeping is the slope order swap
+      ([dbi_err_eq_comm] with [real_le_eq_l]). *)
 Theorem dbi_realdiff_hasincrpos :
   forall (f : forall x : Real, real_lt real_zero x -> Real)
          (Hf : RealDifferentiable f) (x : Real) (Hx : real_lt real_zero x),
@@ -157,11 +158,11 @@ Proof.
     + exact (Hstep h Hh Hxh eps' Heps').
 Qed.
 
-(* ============================================================ *)
-(* 4. 方向二（增量供给 → 记录构造）：逐点 sigT 供给经 projT1 投影     *)
-(*    成斜率函数（Set 层合法选择，非经典）；rdf_correct 槽由供给的    *)
-(*    HasIncrPos 实例直填。                                           *)
-(* ============================================================ *)
+(* ================= 4. Direction two (increment supply to record) ================= *)
+(*    The pointwise sigT supply projects through [projT1] into a slope
+      function (a legal Set-layer selection, not classical); the record's
+      correctness slot is filled directly by the supplied [HasIncrPos]
+      instance. *)
 Theorem dbi_hasincrpos_realdiff :
   forall (f : forall x : Real, real_lt real_zero x -> Real),
   (forall (x : Real) (Hx : real_lt real_zero x),
@@ -186,9 +187,7 @@ Proof.
     + exact (Hstep h Hh Hxh eps' Heps').
 Qed.
 
-(* ============================================================ *)
-(* 5. 域条件小件：半点域界（δ 取 x/2 保 x+h 正的逐点会计）            *)
-(* ============================================================ *)
+(* ================= 5. The domain-condition helper: the half-point bound ================= *)
 Lemma dbi_halfx_pos : forall x : Real,
   real_lt real_zero x ->
   real_lt real_zero (real_mult (real_const (1#2)) x).
@@ -198,9 +197,12 @@ Proof.
   - exact Hx.
 Qed.
 
-(* |h| < x/2 且 0 < x ⟹ 0 < x + h（逐点 Q 账：严格肢 e0 < 半·x_n−|h_n|  *)
-(*   原项直通（QltT→Qlt→Qlt_le_trans），字面弱链以 qeq_le 桥装配：      *)
-(*   Mn−An ≤ 半·x_n−|h_n| ≤ x_n−|h_n| ≤ x_n+h_n == 右端投影差）         *)
+(* |h| < x/2 and 0 < x give 0 < x + h (pointwise Q bookkeeping: the strict
+      part e0 < half*x_n - |h_n| goes through directly
+      ([QltT] to [Qlt] by [Qlt_le_trans]); the literal weak chains are
+      assembled through equality bridges:
+      M_n - A_n <= half*x_n - |h_n| <= x_n - |h_n| <= x_n + h_n, which
+      equals the projected right-hand side). *)
 Lemma dbi_abs_lt_half_add_pos : forall (x h : Real),
   real_lt real_zero x ->
   real_lt (real_abs h) (real_mult (real_const (1#2)) x) ->
@@ -220,17 +222,18 @@ Proof.
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max N0 Nx).
       - apply Nat.le_max_r.
       - apply (NatLe_drop _ _ Hn). }
-    (* 投影恒等四件 *)
+(* The four projection identities *)
     assert (Hz : projT1 real_zero n == 0%Q) by (cbn [projT1]; reflexivity).
     assert (Hplus : projT1 (real_plus x h) n == (projT1 x n + projT1 h n)%Q)
-      by (apply real_plus_proj).
+      by (apply qeqT_imp_qeq; apply real_plus_proj).
     assert (Habs : projT1 (real_abs h) n == Qabs (projT1 h n))
-      by (apply real_abs_proj).
+      by (apply qeqT_imp_qeq; apply real_abs_proj).
     assert (Hmul : projT1 (real_mult (real_const (1#2)) x) n
                    == ((1#2) * projT1 x n)%Q).
-    { rewrite (real_mult_proj (real_const (1#2)) x n).
-      rewrite (real_const_proj (1#2) n). reflexivity. }
-    (* Q 账：0 < ex ≤ x_n−0 == x_n 与 0 < 半·x_n ≤ x_n 与 −|h_n| ≤ h_n *)
+    { rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const (1#2)) x n)).
+      rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)). reflexivity. }
+(* Q bookkeeping: 0 < ex <= x_n - 0 == x_n, 0 < half*x_n <= x_n, and
+       -|h_n| <= h_n *)
     assert (Hexlt : Qlt 0 ex) by (apply QltT_to_Qlt; exact Hex).
     assert (Hsub : (projT1 x n - projT1 real_zero n == projT1 x n)%Q)
       by (rewrite Hz; ring).
@@ -241,7 +244,7 @@ Proof.
         + exact (Qlt_le_weak ex (projT1 x n - projT1 real_zero n)%Q
                    (QltT_to_Qlt ex (projT1 x n - projT1 real_zero n)%Q
                       (HNx n Hnx))).
-        + apply qeq_le. exact Hsub. }
+        + apply QleT'_to_Qle. apply S02_CauchyComplete.qeq_leT'. apply qeq_imp_qeqT. exact Hsub. }
     assert (Hhalf0 : Qlt 0 ((1#2) * projT1 x n)%Q).
     { apply (Qmult_lt_0_compat (1#2) (projT1 x n)).
       - unfold Qlt. simpl. lia.
@@ -259,12 +262,12 @@ Proof.
               ((1#2) * projT1 x n + (1#2) * projT1 x n)%Q (projT1 x n)).
       - apply (Qle_trans ((1#2) * projT1 x n) (0 + (1#2) * projT1 x n)%Q
                  ((1#2) * projT1 x n + (1#2) * projT1 x n)%Q).
-        + apply qeq_le. ring.
+        + apply QleT'_to_Qle. apply S02_CauchyComplete.qeq_leT'. apply qeq_imp_qeqT. ring.
         + exact H1.
-      - apply qeq_le. exact Hsplit. }
+      - apply QleT'_to_Qle. apply S02_CauchyComplete.qeq_leT'. apply qeq_imp_qeqT. exact Hsplit. }
     assert (Hneg : Qle (Qopp (Qabs (projT1 h n))) (projT1 h n))
-      by (apply dbi_q_opp_abs_le).
-    (* 字面弱链装配（四肢三桥） *)
+      by (apply QleT'_to_Qle; apply dbi_q_opp_abs_le).
+(* Assembling the literal weak chains (four limbs, three bridges) *)
     assert (Heq1 : (projT1 (real_mult (real_const (1#2)) x) n
                     - projT1 (real_abs h) n
                     == ((1#2) * projT1 x n - Qabs (projT1 h n)))%Q).
@@ -272,15 +275,17 @@ Proof.
     assert (Hb1 : Qle (projT1 (real_mult (real_const (1#2)) x) n
                        - projT1 (real_abs h) n)%Q
                       ((1#2) * projT1 x n - Qabs (projT1 h n))%Q)
-      by (apply qeq_le; exact Heq1).
+      by (apply QleT'_to_Qle; apply S02_CauchyComplete.qeq_leT'; apply qeq_imp_qeqT; exact Heq1).
     assert (Hleg1 : Qle ((1#2) * projT1 x n - Qabs (projT1 h n))%Q
                          (projT1 x n - Qabs (projT1 h n))%Q).
-    { apply (dbi_qplus_le_r ((1#2) * projT1 x n) (projT1 x n)
+    { apply QleT'_to_Qle.
+      apply (dbi_qplus_le_r ((1#2) * projT1 x n) (projT1 x n)
                             (Qopp (Qabs (projT1 h n)))).
       exact Hhalfle. }
     assert (Hleg2 : Qle (projT1 x n - Qabs (projT1 h n))%Q
                          (projT1 x n + projT1 h n)).
-    { apply (dbi_qplus_le_l (Qopp (Qabs (projT1 h n))) (projT1 h n)
+    { apply QleT'_to_Qle.
+      apply (dbi_qplus_le_l (Qopp (Qabs (projT1 h n))) (projT1 h n)
                             (projT1 x n)).
       exact Hneg. }
     assert (Hrhs : (projT1 (real_plus x h) n - projT1 real_zero n
@@ -288,8 +293,8 @@ Proof.
       by (rewrite Hplus; rewrite Hz; ring).
     assert (Hb2 : Qle (projT1 x n + projT1 h n)
                       (projT1 (real_plus x h) n - projT1 real_zero n)%Q)
-      by (apply qeq_le; apply Qeq_sym; exact Hrhs).
-    (* 严格肢原项直通 ＋ 弱链合流 *)
+      by (apply QleT'_to_Qle; apply S02_CauchyComplete.qeq_leT'; apply qeq_imp_qeqT; apply Qeq_sym; exact Hrhs).
+(* The strict part passes through directly; the weak chains merge *)
     apply Qlt_to_QltT.
     apply (Qlt_le_trans e0 (projT1 (real_mult (real_const (1#2)) x) n
                               - projT1 (real_abs h) n)%Q).
@@ -314,10 +319,9 @@ Proof.
                      Hleg2 Hb2))).
 Qed.
 
-(* ============================================================ *)
-(* 6. 总函数面 ↔ 带前提面接驳                                        *)
-(*    6a. HasIncr ⟹ HasIncrPos（总化函数）：Hxh 槽弃用直通。          *)
-(* ============================================================ *)
+(* ================= 6. Total face <-> premise-carrying face ================= *)
+(*    6a. [HasIncr] to [HasIncrPos] for a total function: the Hxh slot is
+      discharged trivially. *)
 Lemma dbi_hasincr_incrpos :
   forall (f : Real -> Real) (x a : Real) (Hx : real_lt real_zero x),
   HasIncr f x a ->
@@ -331,9 +335,10 @@ Proof.
     exact (Hstep h Hh eps' Heps').
 Qed.
 
-(* 6b. HasIncrPos（总化函数）⟹ HasIncr：δ 取 real_min δ₀ (x/2)——     *)
-(*     |h|<x/2 保 x+h 正（域条件记录），x/2 由 dbi_halfx_pos +        *)
-(*     dbi_abs_lt_half_add_pos 承担。                                  *)
+(* 6b. [HasIncrPos] for a total function to [HasIncr]: take delta as the
+      minimum of the given delta0 and x/2; |h| < x/2 keeps x + h positive
+      (the domain condition record), with x/2 positive by
+      [dbi_halfx_pos] and the bound by [dbi_abs_lt_half_add_pos]. *)
 Lemma dbi_incrpos_hasincr :
   forall (f : Real -> Real) (x a : Real) (Hx : real_lt real_zero x),
   HasIncrPos (fun (y : Real) (_ : real_lt real_zero y) => f y) x a Hx ->
@@ -359,9 +364,7 @@ Proof.
     exact (Hstep0 h Hhd0 Hxh eps' Heps').
 Qed.
 
-(* ============================================================ *)
-(* 7. 两端到端组合（正域逐点增量供给 ⟺ 正域化记录）                   *)
-(* ============================================================ *)
+(* ================= 7. The end-to-end composites ================= *)
 Theorem dbi_realdiff_hasincr :
   forall (f : Real -> Real)
          (Hf : RealDifferentiable (fun (y : Real) (_ : real_lt real_zero y) => f y))
@@ -390,9 +393,7 @@ Proof.
   exists a. exact (dbi_hasincr_incrpos f x a Hx Ha).
 Qed.
 
-(* ============================================================ *)
-(* 终验 · 承认面（对账三联：定理名清单 12 = Qed 计数 12 = PA 语句 12） *)
-(* ============================================================ *)
+(* ================= Final verification: assumption closure ================= *)
 Print Assumptions dbi_qplus_le_r.
 Print Assumptions dbi_qplus_le_l.
 Print Assumptions dbi_q_opp_abs_le.

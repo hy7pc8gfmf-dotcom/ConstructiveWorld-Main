@@ -1,19 +1,33 @@
-(* 模块：b1_trunc_master.v —— arctan 核截断母恒等式（Pascal 族同构换核）。
-   使命：Taylor 截断的除法自由母恒等式
-     (1−t)^{n+1}·A(n,M,t) + t^{M+1}·P(n,M,t) = 1，
-   其中 A(n,M,t) = Σ_{m≤M} C(n+m,n)·t^m（截断和）、
-   P(n,M,t) = Σ_{i≤n} C(M+i,i)·(1−t)^i（余项多项式）。
-   本件为 zb2 塔截断族（abl_z2_truncfam，池 _lineage_b3 系谱在案）的
-   同构换核再铸：母恒等式升级为 t 无条件（纯 Q 代数恒等式，去 zb2 版的
-   0≤t≤1 前提）；新增 arctan 核换档实例 t := −x²（(1+x²)^{n+1} 读形）与
-   该域上 P 的正性肢（−x² ≤ 1 全 x 成立）。两档为 Beukers-arctan 余项
-   显式分离面（件①核界 × 本件截断恒等式）的后续装配承重件。
-   依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp（q_pow/q_pow_nonneg）、
-   BeukersLists（bkC/bk_psQ）、b1_kernel_pointwise（b1_sub_ge0/b1_qsq_nonneg）。
-   构造性：语句面全 Set（QeqT/QleT'）；证明体 n-归纳＋M 泛化＋显式 Pascal
-   恒等式证书，ring 只入等式重排位；零公理、零经典逻辑。
-   编译配方：source Live/toolchain/env.sh 后经 cpu_guard 包裹
-   rocq c -native-compiler no -q -Q . "" b1_trunc_master.v。 *)
+(* ConstructiveWorld-Set -- truncation master identities with the arctan kernel shift. *)
+
+(** * b1_trunc_master: the division-free truncation master identity and its arctan kernel shift.
+
+    Mission.  The division-free master identity [(1 - t)^(n+1) * A(n,M,t) +
+      t^(M+1) * P(n,M,t) = 1] with [A(n,M,t) = sum_{k < S M} C(n+k,n) * t^k]
+      and [P(n,M,t) = sum_{i < S n} C(M+i,i) * (1-t)^i] holds unconditionally
+      in [t] as the pure [Q] identity [b1_master]; the arctan shift
+      [t := -(x*x)] gives [b1_master_arctan] and the positivity limb
+      ([b1_pq_ge0], [b1_pq_ge0_arctan], [b1_ps_bound]).
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [ZArith.ZArith],
+      [Arith.Arith], [Setoid], [Morphisms], [Qfield], [Lia]; requires
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [BeukersLists], [b1_kernel_pointwise].
+
+    References.  The baseline module in ConstructiveWorld-Main whose
+      statement names are carried over here verbatim.
+
+    Constructivity.  Disclosure is per item, not blanket.  [Set]-carried via
+      the [QleT']/[QeqT] carriers over [Q] (witnesses as data):
+      [b1_bkC_Q_nonneg], [b1_qleT'_wd_r], [b1_pq_ge0], [b1_pq_ge0_arctan],
+      [b1_ps_bound], [b1_master_anchor_110], [b1_master_anchor_11half],
+      [b1_pq_anchor].  [Prop]-face ([Qeq]/[eq] identity, reasoning only,
+      erased under extraction): [b1_master], [b1_master_arctan], and the
+      support lemmas [b1_bkC_zero], [b1_ofC_add], [b1_pascalC],
+      [b1_bk_psQ_add], [b1_ps_unfold], [b1_psu_unfold], [b1_ps_geom],
+      [b1_ps_pascal], [b1_pq_step], [b1_shift], [b1_shift_su].  [b1_ps],
+      [b1_psu], [b1_pq] are [Q]-valued data.  [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" b1_trunc_master.v] exits 0; artifact magic [436f7121 000160bc]. *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith Arith.Arith.
 From Stdlib Require Import Setoid Morphisms Qfield Lia.
@@ -25,9 +39,9 @@ Require Import b1_kernel_pointwise.
 
 Open Scope Q_scope.
 
-(* ========== §0 工具箱（bkC 有理像与指标和） ========== *)
+(* ========== Section 0. Toolkit: the rational image of [bkC] and pointwise sums ========== *)
 
-(* 二项系数零档 *)
+(* binomial coefficients at the zero lower index stay at one *)
 Lemma b1_bkC_zero : forall n : nat, bkC n 0 = 1%nat.
 Proof.
   intros n. destruct n as [| n'].
@@ -35,7 +49,7 @@ Proof.
   - reflexivity.
 Qed.
 
-(* 有理像系数和：单项分母 1 的 Q 像对 nat 加法分配 *)
+(* the rational image with unit denominator distributes over index addition *)
 Lemma b1_ofC_add : forall a b : nat,
   (Z.of_nat (a + b) # 1) == ((Z.of_nat a # 1) + (Z.of_nat b # 1))%Q.
 Proof.
@@ -43,38 +57,44 @@ Proof.
   rewrite !Z.mul_1_r, !Nat2Z.inj_add. reflexivity.
 Qed.
 
-(* Pascal 恒等式的有理像：C(N+1,n+1) = C(N,n) + C(N,n+1) *)
+(* the rational image of the Pascal identity: [C(N+1,n+1) = C(N,n) + C(N,n+1)] *)
 Lemma b1_pascalC : forall N n : nat,
   (Z.of_nat (bkC (Datatypes.S N) (Datatypes.S n)) # 1)
   == ((Z.of_nat (bkC N n) # 1) + (Z.of_nat (bkC N (Datatypes.S n)) # 1))%Q.
 Proof.
   intros N n.
-  assert (Hc := bkC_pascal_shift N (Datatypes.S n)).
-  change ((bkC N n + bkC N (Datatypes.S n))%nat
-          = bkC (Datatypes.S N) (Datatypes.S n)) in Hc.
-  rewrite <- b1_ofC_add. rewrite Hc. reflexivity.
+  assert (He : (bkC N n + bkC N (Datatypes.S n))%nat
+               = bkC (Datatypes.S N) (Datatypes.S n)).
+  { pose proof (bkC_pascal_shift N (Datatypes.S n)) as Hc.
+    change (Id ((bkC N n + bkC N (Datatypes.S n))%nat)
+              (bkC (Datatypes.S N) (Datatypes.S n))) in Hc.
+    destruct Hc. reflexivity. }
+  rewrite <- He. rewrite <- b1_ofC_add. reflexivity.
 Qed.
 
-(* 二项系数有理像的非负性（Set 层见证） *)
+(* nonnegativity of the rational image of binomial coefficients, as a [QleT'] witness *)
 Lemma b1_bkC_Q_nonneg : forall n k : nat, QleT' 0 ((Z.of_nat (bkC n k) # 1)%Q).
 Proof.
   intros n k. apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden Qmult Pos.mul].
   destruct (le_lt_dec k n) as [Hle | Hlt].
-  - assert (Hb : (1 <= bkC n k)%nat) by (apply bkC_pos; exact Hle).
+  - assert (Hb : (1 <= bkC n k)%nat)
+      by (apply NatLe_drop; apply bkC_pos; apply NatLe_lift; exact Hle).
     lia.
-  - rewrite (bkC_out n k Hlt). cbn [Z.of_nat]. lia.
+  - assert (He : bkC n k = 0%nat)
+      by (destruct (bkC_out n k (NatLe_lift _ _ Hlt)); reflexivity).
+    rewrite He. cbn [Z.of_nat]. lia.
 Qed.
 
-(* Set 层序见证的右端换形 *)
+(* rewriting the right end of a [QleT'] order witness along a rational equality *)
 Lemma b1_qleT'_wd_r : forall x y z : Q, x == y -> QleT' z x -> QleT' z y.
 Proof.
   intros x y z Hxy Hz. apply Qle_to_QleT'.
   apply (Qle_trans z x y).
   - apply QleT'_to_Qle. exact Hz.
-  - apply qeq_imp_qle. exact Hxy.
+  - apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact Hxy.
 Qed.
 
-(* 指标和的逐点加法外延 *)
+(* pointwise additivity of the indexed sum [bk_psQ] *)
 Lemma b1_bk_psQ_add : forall (f g h : nat -> Q) (N : nat) (z : Q),
   (forall k : nat, (k < N)%nat -> f k == (g k + h k)%Q) ->
   bk_psQ f N z == (bk_psQ g N z + bk_psQ h N z)%Q.
@@ -87,21 +107,21 @@ Proof.
     rewrite (Hfg N) by lia. ring.
 Qed.
 
-(* ========== §1 截断族三定义（接口面，签名定死） ========== *)
+(* ========== Section 1. The three series of the truncation family (interface signatures) ========== *)
 
-(* 截断和 A(n,M,t) = Σ_{k<S M} C(n+k,n)·t^k *)
+(* the truncated sum [A(n,M,t) = sum_{k < S M} C(n+k,n) * t^k] *)
 Definition b1_ps (n M : nat) (t : Q) : Q :=
   bk_psQ (fun m => (Z.of_nat (bkC (n + m) n) # 1)) (Datatypes.S M) t.
 
-(* 伴和 U(n,M,t) = Σ_{k<S M} C(n+k,n+1)·t^k（Pascal 档用） *)
+(* the companion sum [U(n,M,t) = sum_{k < S M} C(n+k,n+1) * t^k], the Pascal partner of [A] *)
 Definition b1_psu (n M : nat) (t : Q) : Q :=
   bk_psQ (fun m => (Z.of_nat (bkC (n + m) (Datatypes.S n)) # 1)) (Datatypes.S M) t.
 
-(* 余项多项式 P(n,M,t) = Σ_{i<S n} C(M+i,i)·(1−t)^i *)
+(* the remainder polynomial [P(n,M,t) = sum_{i < S n} C(M+i,i) * (1-t)^i] *)
 Definition b1_pq (n M : nat) (t : Q) : Q :=
   bk_psQ (fun i => (Z.of_nat (bkC (M + i) i) # 1)) (Datatypes.S n) (1 - t).
 
-(* 末项剥离（定义性）：A(n,M+1,t) = A(n,M,t) + C(n+M+1,n)·t^{M+1} *)
+(* stripping the last term, definitionally: [A(n,M+1,t) = A(n,M,t) + C(n+M+1,n) * t^(M+1)] *)
 Lemma b1_ps_unfold : forall n M t,
   b1_ps n (Datatypes.S M) t
   == (b1_ps n M t
@@ -110,7 +130,7 @@ Proof.
   intros n M t. unfold b1_ps. cbn [bk_psQ]. reflexivity.
 Qed.
 
-(* 末项剥离：U(n,M+1,t) = U(n,M,t) + C(n+M+1,n+1)·t^{M+1} *)
+(* stripping the last term: [U(n,M+1,t) = U(n,M,t) + C(n+M+1,n+1) * t^(M+1)] *)
 Lemma b1_psu_unfold : forall n M t,
   b1_psu n (Datatypes.S M) t
   == (b1_psu n M t
@@ -120,9 +140,9 @@ Proof.
   intros n M t. unfold b1_psu. cbn [bk_psQ]. reflexivity.
 Qed.
 
-(* ========== §2 等式面：几何档、Pascal 档、位移档 ========== *)
+(* ========== Section 2. The identity faces: the geometric sum, Pascal additivity, and the shift identity ========== *)
 
-(* 几何档：(1−t)·A(0,M,t) = 1 − t^{M+1} *)
+(* the geometric tier: [(1 - t) * A(0,M,t) = 1 - t^(M+1)] *)
 Lemma b1_ps_geom : forall M t,
   (1 - t) * b1_ps 0 M t == 1 - q_pow t (Datatypes.S M).
 Proof.
@@ -136,10 +156,10 @@ Proof.
     + rewrite IH.
       replace (Z.of_nat (bkC (0 + Datatypes.S M) 0) # 1) with (1 # 1)%Q
         by (rewrite b1_bkC_zero; reflexivity).
-      rewrite (q_pow_succ t (Datatypes.S M)). ring.
+      cbn [q_pow]. ring.
 Qed.
 
-(* Pascal 档：A(n+1,M,t) = A(n,M,t) + U(n,M,t) *)
+(* the Pascal tier: [A(n+1,M,t) = A(n,M,t) + U(n,M,t)] *)
 Lemma b1_ps_pascal : forall n M t,
   b1_ps (Datatypes.S n) M t == (b1_ps n M t + b1_psu n M t)%Q.
 Proof.
@@ -148,7 +168,7 @@ Proof.
   rewrite (b1_pascalC (n + k) n). ring.
 Qed.
 
-(* Pascal 步（定义性）：P(n+1,M,t) = P(n,M,t) + C(M+n+1,n+1)·(1−t)^{n+1} *)
+(* the Pascal step for [P], definitionally: [P(n+1,M,t) = P(n,M,t) + C(M+n+1,n+1) * (1-t)^(n+1)] *)
 Lemma b1_pq_step : forall n M t,
   b1_pq (Datatypes.S n) M t
   == (b1_pq n M t
@@ -158,7 +178,7 @@ Proof.
   intros n M t. unfold b1_pq. cbn [bk_psQ]. reflexivity.
 Qed.
 
-(* 位移档：t·A − (1−t)·U = t^{M+1}·C(n+M+1,n+1) *)
+(* the shift tier: [t * A - (1 - t) * U = t^(M+1) * C(n+M+1,n+1)] *)
 Lemma b1_shift : forall n M t,
   t * b1_ps n M t - (1 - t) * b1_psu n M t
   == (q_pow t (Datatypes.S M)
@@ -167,11 +187,15 @@ Proof.
   intros n M. revert n.
   induction M as [| M IH]; intros n t.
   - unfold b1_ps, b1_psu. cbn [bk_psQ q_pow].
-    rewrite Nat.add_0_r. rewrite (bkC_diag n).
-    rewrite (bkC_out n (Datatypes.S n)) by lia.
+    rewrite Nat.add_0_r.
+    assert (Hd : bkC n n = 1%nat) by (destruct (bkC_diag n); reflexivity).
+    assert (H0 : bkC n (Datatypes.S n) = 0%nat)
+      by (destruct (bkC_out n (Datatypes.S n)
+                      (NatLe_lift _ _ (le_n (Datatypes.S n)))); reflexivity).
+    assert (Hd2 : bkC (Datatypes.S n) (Datatypes.S n) = 1%nat)
+      by (destruct (bkC_diag (Datatypes.S n)); reflexivity).
     replace (n + Datatypes.S 0)%nat with (Datatypes.S n)%nat by lia.
-    rewrite (bkC_diag (Datatypes.S n)).
-    cbn [Z.of_nat]. ring.
+    rewrite Hd, H0, Hd2. cbn [Z.of_nat]. ring.
   - rewrite b1_ps_unfold. rewrite b1_psu_unfold.
     transitivity (((t * b1_ps n M t - (1 - t) * b1_psu n M t)
                    + t * ((Z.of_nat (bkC (n + Datatypes.S M) n) # 1)
@@ -185,10 +209,12 @@ Proof.
       replace (n + Datatypes.S (Datatypes.S M))%nat
         with (Datatypes.S (n + Datatypes.S M))%nat by lia.
       rewrite (b1_pascalC (n + Datatypes.S M) n).
-      rewrite (q_pow_succ t (Datatypes.S M)). ring.
+      change (q_pow t (Datatypes.S (Datatypes.S M)))
+        with (t * q_pow t (Datatypes.S M))%Q.
+      ring.
 Qed.
 
-(* 位移档换形（上界用辅助恒等式） *)
+(* a reshaped form of the shift identity, the helper identity for the upper bound *)
 Lemma b1_shift_su : forall n M t,
   (1 - t) * q_pow (1 - t) (Datatypes.S n) * b1_psu n M t
   == (t * (q_pow (1 - t) (Datatypes.S n) * b1_ps n M t)
@@ -199,12 +225,14 @@ Proof.
   intros n M t. rewrite <- (b1_shift n M t). ring.
 Qed.
 
-(* ========== §3 母恒等式（t 无条件） ========== *)
+(* ========== Section 3. The master identity, unconditionally in [t] ========== *)
 
-(* 母恒等式：(1−t)^{n+1}·A + t^{M+1}·P = 1（纯 Q 代数恒等式，全 t）。
-   代数读法：1 − (1−t)^{n+2}(A+U) = [1−(1−t)^{n+1}A] + (1−t)^{n+1}[tA−(1−t)U]，
-   第一括号由归纳假设换为 t^{M+1}P，第二括号由位移档换为
-   t^{M+1}C(n+M+1,n+1)，与 Pascal 步新增项相消。 *)
+(* the master identity [(1 - t)^(n+1) * A + t^(M+1) * P = 1], a pure [Q]
+   algebraic identity holding for every [t].  the algebra reads
+   [1 - (1-t)^(n+2) * (A + U) = (1 - (1-t)^(n+1) * A) + (1-t)^(n+1) * (t*A - (1-t)*U)]:
+   the first bracket becomes [t^(M+1) * P] by the induction premise, the second
+   bracket becomes [t^(M+1) * C(n+M+1,n+1)] by the shift tier, and both cancel
+   against the new term introduced by the Pascal step. *)
 Theorem b1_master : forall n M t,
   q_pow (1 - t) (Datatypes.S n) * b1_ps n M t
   + q_pow t (Datatypes.S M) * b1_pq n M t == 1.
@@ -221,7 +249,8 @@ Proof.
     ring.
   - assert (E := b1_shift_su n M t).
     rewrite b1_ps_pascal. rewrite b1_pq_step.
-    rewrite (q_pow_succ (1 - t) (Datatypes.S n)).
+    change (q_pow (1 - t) (Datatypes.S (Datatypes.S n)))
+      with ((1 - t) * q_pow (1 - t) (Datatypes.S n))%Q.
     replace (Z.of_nat (bkC (M + Datatypes.S n) (Datatypes.S n)) # 1)
       with (Z.of_nat (bkC (n + Datatypes.S M) (Datatypes.S n)) # 1)
       by (replace (M + Datatypes.S n)%nat with (n + Datatypes.S M)%nat by lia;
@@ -237,9 +266,9 @@ Proof.
     + rewrite (IH M). rewrite E. ring.
 Qed.
 
-(* ========== §4 正性肢（t ≤ 1 域，含 arctan 换档域 t := −x²） ========== *)
+(* ========== Section 4. The positivity limb (the [t <= 1] domain, including the arctan shift domain [t := -(x*x)]) ========== *)
 
-(* P 的非负性：逐项 C(M+i,i)·(1−t)^i ≥ 0（t ≤ 1 即可） *)
+(* nonnegativity of [P], term by term: [C(M+i,i) * (1-t)^i >= 0] as soon as [t <= 1] *)
 Lemma b1_pq_ge0 : forall n M t, QleT' t 1 -> QleT' 0 (b1_pq n M t).
 Proof.
   intros n. induction n as [| n IH]; intros M t Ht.
@@ -256,31 +285,33 @@ Proof.
              (b1_pq (Datatypes.S n) M t) 0).
     + exact (Qeq_sym _ _ (b1_pq_step n M t)).
     + apply Qle_to_QleT'.
-      assert (Hsub : Qle 0 (1 - t)) by exact (b1_sub_ge0 t Ht).
+      assert (Hsub : QleT' 0 (1 - t)) by exact (b1_sub_ge0 t Ht).
       apply (Qplus_le_compat 0 (b1_pq n M t) 0
                ((Z.of_nat (bkC (M + Datatypes.S n) (Datatypes.S n)) # 1)
                 * q_pow (1 - t) (Datatypes.S n))).
       * apply QleT'_to_Qle. apply IH. exact Ht.
       * apply Qmult_le_0_compat.
         -- apply QleT'_to_Qle. apply b1_bkC_Q_nonneg.
-        -- apply (q_pow_nonneg (1 - t) (Datatypes.S n)). exact Hsub.
+        -- apply QleT'_to_Qle. apply (q_pow_nonneg (1 - t) (Datatypes.S n)). exact Hsub.
 Qed.
 
-(* arctan 换档域正性：P(n,M,−x²) ≥ 0（全 x，由 −x² ≤ 1） *)
+(* positivity on the arctan shift domain: [P(n,M,-(x*x)) >= 0] for every [x],
+   since [-(x*x) <= 1] holds for every [x] *)
 Lemma b1_pq_ge0_arctan : forall (n M : nat) (x : Q), QleT' 0 (b1_pq n M (-(x * x))).
 Proof.
   intros n M x.
   apply (b1_pq_ge0 n M (-(x * x))).
   apply Qle_to_QleT'.
   apply (Qle_trans (-(x * x)) 0 1).
-  - exact (Qopp_le_compat 0 (x * x) (b1_qsq_nonneg x)).
-  - apply Qlt_le_weak. exact b1_0lt1.
+  - exact (Qopp_le_compat 0 (x * x) (QleT'_to_Qle _ _ (b1_qsq_nonneg x))).
+  - apply Qlt_le_weak. apply QltT_to_Qlt. exact b1_0lt1.
 Qed.
 
-(* ========== §5 arctan 核换档实例（除法自由余项分离面） ========== *)
+(* ========== Section 5. The arctan kernel shift instance (the division-free remainder split) ========== *)
 
-(* 换档母恒等式：(1+x²)^{n+1}·A(n,M,−x²) + (−x²)^{M+1}·P(n,M,−x²) = 1。
-   即 1/(1+x²)^{n+1} = A(n,M,−x²) + (−x²)^{M+1}P/(1+x²)^{n+1} 的除法自由读形。 *)
+(* the shifted master identity [(1 + x*x)^(n+1) * A(n,M,-(x*x)) + (-(x*x))^(M+1) * P(n,M,-(x*x)) = 1],
+   the division-free reading of
+   [1/(1+x*x)^(n+1) = A(n,M,-(x*x)) + (-(x*x))^(M+1) * P / (1+x*x)^(n+1)]. *)
 Theorem b1_master_arctan : forall (n M : nat) (x : Q),
   q_pow (1 + x * x) (Datatypes.S n) * b1_ps n M (-(x * x))
   + q_pow (-(x * x)) (Datatypes.S M) * b1_pq n M (-(x * x)) == 1.
@@ -291,7 +322,8 @@ Proof.
   exact Hm.
 Qed.
 
-(* 除法自由上界（zb2 ⑤ 同位）：0 ≤ t ≤ 1 ⟹ (1−t)^{n+1}·A ≤ 1 *)
+(* the division-free upper bound, the counterpart of item 5 of the zb2 tower:
+   [0 <= t <= 1] gives [(1-t)^(n+1) * A <= 1] *)
 Theorem b1_ps_bound : forall n M t,
   QleT' 0 t -> QleT' t 1 ->
   QleT' (q_pow (1 - t) (Datatypes.S n) * b1_ps n M t) 1.
@@ -304,31 +336,32 @@ Proof.
   - exact (b1_master n M t).
   - apply qleT'_plus_nonneg_rT.
     apply Qle_to_QleT'. apply Qmult_le_0_compat.
-    + apply (q_pow_nonneg t (Datatypes.S M)). exact (QleT'_to_Qle _ _ Ht0).
+    + apply QleT'_to_Qle. apply (q_pow_nonneg t (Datatypes.S M)). exact Ht0.
     + apply QleT'_to_Qle. apply (b1_pq_ge0 n M t). exact Ht1.
 Qed.
 
-(* ========== §6 数值锚（独立复算比对点） ========== *)
+(* ========== Section 6. Numerical anchors (independently recomputed cross-checks) ========== *)
 
-(* 锚一：n=1, M=0, x=1：(1+1)²·A(1,0,−1) + (−1)¹·P(1,0,−1) = 4·1 − 3 = 1 *)
+(* anchor one: [n = 1, M = 0, x = 1] gives [(1+1)^2 * A(1,0,-1) + (-1)^1 * P(1,0,-1) = 4 * 1 - 3 = 1] *)
 Lemma b1_master_anchor_110 :
   QeqT (q_pow (1 + (1 * 1)) (Datatypes.S 1) * b1_ps 1 0 (-(1 * 1))
         + q_pow (-(1 * 1)) (Datatypes.S 0) * b1_pq 1 0 (-(1 * 1))) (1 # 1).
 Proof. apply qeq_imp_qeqT. reflexivity. Qed.
 
-(* 锚二：n=1, M=1, t=1/2：(1/2)²·A + (1/2)²·P = 1
-   A(1,1,1/2) = 1 + 2·(1/2) = 2；P(1,1,1/2) = 1 + 2·(1/2) = 2；和 = 1 *)
+(* anchor two: [n = 1, M = 1, t = 1/2] gives [(1/2)^2 * A + (1/2)^2 * P = 1] with
+   [A(1,1,1/2) = 1 + 2 * (1/2) = 2] and [P(1,1,1/2) = 1 + 2 * (1/2) = 2], so the
+   two weighted terms sum to one *)
 Lemma b1_master_anchor_11half :
   QeqT (q_pow (1 - (1 # 2)) (Datatypes.S 1) * b1_ps 1 1 (1 # 2)
         + q_pow (1 # 2) (Datatypes.S 1) * b1_pq 1 1 (1 # 2)) (1 # 1).
 Proof. apply qeq_imp_qeqT. reflexivity. Qed.
 
-(* 锚三：P 正性实例：P(2,3,−4) = 1 + 4·5 + 10·25 = 271 > 0 *)
+(* anchor three, a positivity instance for [P]: [P(2,3,-4) = 1 + 4 * 5 + 10 * 25 = 271 > 0] *)
 Lemma b1_pq_anchor :
   QeqT (b1_pq 2 3 (-(4 * 1))) (271 # 1).
 Proof. apply qeq_imp_qeqT. reflexivity. Qed.
 
-(* ========== §7 在件检验与假设审计 ========== *)
+(* ========== Section 7. In-file checks and the assumption audit ========== *)
 
 Check b1_master.
 Check b1_master_arctan.

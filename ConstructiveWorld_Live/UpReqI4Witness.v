@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   UpReqI4Witness.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：i4b_kl0_or_of_lt、i4b_kl0_or_of_eq、i4b_pow_kl_mono_le_b、i4b_policy_iter_kl_pow_mono_B、i4b_policy_iter_kl_pow_mono_eq0、t30_id_nat_fwd、t30_id_nat_rev、t30_seq_split、t30_lsum_zero_seq。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
-
+(* ========================================================================= *)
+(* Module   : UpReqI4Witness                                                *)
+(* Mission. Certificate-interface witness block for conclusion I4 of the     *)
+(*  policy-iteration KL contraction: an Or-form 0 <= KL_0 certificate is     *)
+(*  accepted from either upstream witness (strict 0 < KL_0, or KL_0 == 0),   *)
+(*  threaded through the le_b multiplication closure (nonnegative factor)    *)
+(*  and the iterated-dual main theorem to close t <= t1 => KL_{t1} <=_B      *)
+(*  kappa^t * KL_0, kappa := 1 - eta; the t30 family supplies the data       *)
+(*  layer (Id transport, seq split, zero sums, both certificate routes,      *)
+(*  and the unconditional / nonconstant / constant end-to-end instances).   *)
+(* Dependencies. Stdlib PeanoNat, List; S01_BaseRing .. S15_TailFEPUp,       *)
+(*  UpRealLeB, UpRealLeB2, G07_KLWall (powb_pow, powb_one_minus_eta_mono_dec, *)
+(*  klst_gibbs_core_zero, klst_kl_energy_nonconst), UpReqGeomD, UpGeomB,     *)
+(*  UpReqGeomIter (geodi_policy_iter_kl_geom_iter_B), UpReqPowMonoBridge     *)
+(*  (x3d_le_b_mult_r_nonneg_or).                                             *)
+(* References. real_lt := sigT over QltT witnesses, real_le := Or lt/eq,     *)
+(*  QleT := Or QltT Id (S02_CauchyComplete); RealSetoid bridges (S07);       *)
+(*  real_le_b family (UpRealLeB, UpRealLeB2).                                *)
+(* Constructivity. All statements Set-valued (real_lt/real_eq/real_le/       *)
+(*  real_le_b/Id/NatLe/NatLt, the QltT/QeqT-borne decidable faces); zero     *)
+(*  axioms, zero admits, zero classical logic.  The Or faces (certificate    *)
+(*  premise disjunctions; the witness sigT-embedded Or) mirror landed forms  *)
+(*  (real_le, QleT, klst_kl_energy_nonconst premises), declared here;        *)
+(*  constructive Prop reasoning stays in proof bodies.  The single pure-Prop *)
+(*  bridge t30_seq_split (stdlib equality, rewrite channel, no extraction    *)
+(*  unit) closes in Qed, declared here; all other proofs close in Defined    *)
+(*  (faces extract as real_le_b/real_eq/real_lt data); generic              *)
+(*  t30_id_nat_fwd/rev are consumed only at concrete specializations.       *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" UpReqI4Witness.v   *)
+(* ========================================================================= *)
 From Stdlib Require Import PeanoNat.
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -31,29 +53,32 @@ Require Import UpGeomB.
 Require Import UpReqGeomIter.
 Require Import UpReqPowMonoBridge.
 
-(* ================= §1 i4b_kl0_or_of_lt 族 ================= *)
-(* 〇、证书位接口：Or 形 0 ≤ KL_0 的两支可通行构造                        *)
+(* ============================================================ *)
+(* Section 1: the certificate ingress pieces (the Or form 0 <= KL_0) *)
+(* ============================================================ *)
 
-(* 件0a：严格见证支。0 < KL_0 直接给 Or 左支（real_le = lt ∨ eq）。 *)
+(* Piece 0a: strict-witness branch.  0 < KL_0 directly gives the Or left     *)
+(* branch (real_le = real_lt Or real_eq).                                    *)
 Lemma i4b_kl0_or_of_lt : forall KL0 : Real,
   real_lt real_zero KL0 -> real_le real_zero KL0.
 Proof.
   intros KL0 H. exact (inl H).
-Qed.
+Defined.
 
-(* 件0b：等式反射支。KL_0 == 0 经 real_eq_sym 运输＋Or 右支自反。 *)
+(* Piece 0b: equality branch.  KL_0 == 0 transported by real_eq_sym plus the *)
+(* Or right branch by reflexivity of the order.                              *)
 Lemma i4b_kl0_or_of_eq : forall KL0 : Real,
   real_eq KL0 real_zero -> real_le real_zero KL0.
 Proof.
   intros KL0 Heq.
   exact (RealSetoid.real_le_id_l real_zero KL0 KL0
            (real_eq_sym KL0 real_zero Heq) (real_le_refl KL0)).
-Qed.
+Defined.
 
-(* 一、结论 I4 缺口形状实例闭合：κ^{t1}·KL_0 ≤_B κ^t·KL_0                 *)
-(*   ＝ UpReqGeomIter 尾注所指「κ^{t1}·KL_0 ≤ κ^t·KL_0+δ 的 le_b 乘法    *)
-(*   保序闭包（非负右因子版）」在使用点的单点落成（④件1 ∘ ③powb 单调）。 *)
-
+(* Piece 1: the I4 gap shape closed at a single point: kappa^{t1} * KL_0     *)
+(*   <=_B kappa^t * KL_0, i.e. the le_b multiplicative order-preservation    *)
+(*   closure (nonnegative right factor) instantiated at the geometric        *)
+(*   factor and the KL sum (piece 1 after the powb monotonicity hop).        *)
 Lemma i4b_pow_kl_mono_le_b : forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
     (eta : Real) (Heta : real_lt real_zero eta) (Hlt1 : real_lt eta real_one)
@@ -78,10 +103,11 @@ Proof.
               real_kl_term (r i) (p i) (Hr i) (Hp i)))
            (powb_one_minus_eta_mono_dec eta t t1 Heta Hlt1 Hle)
            Hkl0or).
-Qed.
+Defined.
 
-(* 二、主桥：结论 I4 使用位对接件（X3d 草案 x3d_i4_bridge_draft 正式化）  *)
-
+(* Piece 2: the main use-side bridge (the formalization of the I4 target     *)
+(* shape): one transitivity through the t1-stationed main theorem companion  *)
+(* and piece 1.                                                              *)
 Lemma i4b_policy_iter_kl_pow_mono_B :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -115,15 +141,15 @@ Proof.
            (real_mult (powb_pow (real_plus real_one (real_opp eta)) t)
               (geod_lsum n (fun i : nat =>
                  real_kl_term (r i) (p i) (Hr i) (Hp i))))).
-  (* 跳①：主件 B 伴件（t1 站位，UpReqGeomIter 主定理伴件） *)
+  (* hop A: the iterated-dual main theorem companion at station t1 *)
   - exact (geodi_policy_iter_kl_geom_iter_B n r Hr eta Heta Hlt1 p Hp
              Hnormr Hnormp Hn t1).
-  (* 跳②：件1（④∘③，非负右因子取 KL_0） *)
+  (* hop B: piece 1 (the closure with the KL sum as the nonnegative factor) *)
   - exact (i4b_pow_kl_mono_le_b n r Hr eta Heta Hlt1 p Hp t t1 Hle Hkl0or).
-Qed.
+Defined.
 
-(* 三、证书支路实例：eq 支端到端闭合（证书位接口使用演示）                *)
-
+(* Piece 3: the equality-branch end-to-end instance (the certificate         *)
+(* interface demonstrated with an eq witness).                               *)
 Lemma i4b_policy_iter_kl_pow_mono_eq0 :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -150,52 +176,30 @@ Proof.
            (i4b_kl0_or_of_eq (geod_lsum n (fun i : nat =>
                 real_kl_term (r i) (p i) (Hr i) (Hp i))) Heq0)
            t t1 Hle).
-Qed.
+Defined.
 
-(* 四、假设审计（全件 Closed，证据在编译日志）                            *)
+(* ============================================================ *)
+(* Section 2: the witness family (Id transport, seq split, zero sums) *)
+(* ============================================================ *)
 
-Print Assumptions i4b_kl0_or_of_lt.
-Print Assumptions i4b_kl0_or_of_eq.
-Print Assumptions i4b_pow_kl_mono_le_b.
-Print Assumptions i4b_policy_iter_kl_pow_mono_B.
-Print Assumptions i4b_policy_iter_kl_pow_mono_eq0.
-
-(* 尾注：诚实登记表                                                        *)
-(*   乘法保序闭包（非负右因子版）」已由 UpReqPowMonoBridge 件1 落库；     *)
-
-(*   结论 I4 目标形「t ≤ t1 ⟹ KL_{t1} ≤_B κ^t·KL_0」在补充 Or 形证书     *)
-(*   Hkl0or 下全闭合——使用位需求满足（草案残差即本证书位）。             *)
-(*   · 库内已有全为 B 形（geodi_kl_nonneg_B / real_gibbs_inequality_B /  *)
-(*     gibbsd_gibbs_inequality），其链根 real_gibbs_core_eps 与          *)
-
-(*     逐 eps 完成不给 Or 分支判定（KL_0>0 与 KL_0==0 构造性不可分，     *)
-(*     gibbs 等号条件 r==p 逐点判定同样不可分），B⟹Or 方向显式假设成立，     *)
-
-(*   · 两支可通行支路已登记为接口件（件0a lt 支／件0b eq 支）：使用位    *)
-(*     上游能供严格见证或等式见证时任取一支即全闭合（件3 为 eq 支        *)
-(*     端到端实例）；                                                    *)
-(*   · 有界面 ④件5 亦要求 Or 形 0≤c 前提，同样绕不开本单点——换合成器    *)
-(*     变体不消除残差；唯有上游见证，或「sup KL 上界材料＋纯 B 形因子    *)
-(*     新合成器」路线（库内上界件显式假设，见 UpReqGeomIter 尾注）。          *)
-
-(*   G3 提取检验 Obj.magic=0（，产物目录验后即删）。            *)
-(* ================= §2 t30_id_nat_fwd 族 ================= *)
-(* 〇、桥接引理：库内 Id 运输＋seq 分解（对接 G07 的 l1 ++ s0 :: l2 形）      *)
-
-(* 件W0：Set 层等同运输双向件（Id 非可改写等号，destruct 完成后即定义性换元） *)
+(* Piece W0: Set-valued identity transport, both directions (Id is the       *)
+(* non-rewritable equality; destructing it performs the definitional         *)
+(* substitution).                                                            *)
 Lemma t30_id_nat_fwd : forall (n m : nat) (P : nat -> Set),
   Id n m -> P n -> P m.
 Proof.
   intros n m P Hnid H. destruct Hnid. exact H.
-Qed.
+Defined.
 
 Lemma t30_id_nat_rev : forall (n m : nat) (P : nat -> Set),
   Id n m -> P m -> P n.
 Proof.
   intros n m P Hnid H. destruct Hnid. exact H.
-Qed.
+Defined.
 
-(* 件W0b：内部改写通道件（stdlib 等号，仅 rewrite 用） *)
+(* Piece W0b: the internal rewrite channel (stdlib equality, rewrite only).  *)
+(* The unique pure-Prop proof bridge of this piece; see the header field     *)
+(* Constructivity.                                                           *)
 Lemma t30_seq_split : forall j k : nat,
   List.seq 0 (Nat.succ (j + k)) =
   List.seq 0 j ++ (j :: List.seq (Nat.succ j) k)%list.
@@ -206,7 +210,8 @@ Proof.
   - apply Nat.add_succ_r.
 Qed.
 
-(* 件W1a：全零函数的 list 和归零（起点概括，归纳完成） *)
+(* Piece W1a: the all-zero function has zero list sum (generalized start,    *)
+(* finished by induction).                                                   *)
 Lemma t30_lsum_zero_seq : forall len s : nat,
   real_eq (real_list_sum nat (fun _ : nat => real_zero) (List.seq s len))
           real_zero.
@@ -224,19 +229,17 @@ Proof.
              real_zero real_zero).
     + apply real_eq_refl.
     + apply IH.
-Qed.
+Defined.
 
-(* 件W1b：geod_lsum 形全零和归零 *)
+(* Piece W1b: the geod_lsum form of the all-zero sum.                        *)
 Lemma t30_lsum_zero : forall n : nat,
   real_eq (geod_lsum n (fun _ : nat => real_zero)) real_zero.
 Proof.
   intros n. unfold geod_lsum. apply t30_lsum_zero_seq.
-Qed.
+Defined.
 
-(* 一、inr 支：逐点 r==p ⟹ KL_0 == 0                                     *)
-
-(* 件W2：逐项归零——klst_gibbs_core_zero（kl_term＋(p−r)==0）经          *)
-(*   real_plus_zero / 加法换形运输到 kl_term == 0                        *)
+(* Piece W2: per-term vanishing -- klst_gibbs_core_zero (kl_term plus        *)
+(* (p - r) == 0) transported by real_plus_zero into kl_term == 0.            *)
 Lemma t30_kl_term_eq_zero : forall (u v : Real)
     (Hu : real_lt real_zero u) (Hv : real_lt real_zero v),
   real_eq u v -> real_eq (real_kl_term u v Hu Hv) real_zero.
@@ -259,9 +262,10 @@ Proof.
                (real_plus v (real_opp u))
                (real_eq_refl (real_kl_term u v Hu Hv)) Heq0).
     + exact (klst_gibbs_core_zero u v Hu Hv Huv).
-Qed.
+Defined.
 
-(* 件W3：inr 支主件——逐点相等 ⟹ KL_0 == 0（逐项 ext＋件W1b） *)
+(* Piece W3: the inr branch main piece -- pointwise equality implies         *)
+(* KL_0 == 0 (per-term extensionality plus piece W1b).                       *)
 Lemma t30_kl0_eq_of_pointwise : forall (n : nat) (r p : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
     (Hp : forall i : nat, real_lt real_zero (p i)),
@@ -278,12 +282,13 @@ Proof.
              (fun i : nat =>
                 t30_kl_term_eq_zero (r i) (p i) (Hr i) (Hp i) (Hpt i))).
   - exact (t30_lsum_zero n).
-Qed.
+Defined.
 
-(* 二、inl 支：逐点双向可比＋一处严格分离 ⟹ 0 < KL_0                     *)
-(*   ＝ klst_kl_energy_nonconst（G07 KL>0 无条件主件）在 geodi 实例化    *)
-
-(* 件W4：inl 支主件。j,k 为分离站位的 seq 分解数据（Set 值 Id 见证）。 *)
+(* Piece W4: the inl branch main piece -- pointwise two-sided comparability  *)
+(* plus one strict separation implies 0 < KL_0; this instantiates the       *)
+(* KL-energy nonconstancy theorem of G07_KLWall at the geod_lsum form.       *)
+(*   j, k are the seq-split stations of the separation site (Set-valued Id   *)
+(*   witnesses for the length equation).                                     *)
 Lemma t30_kl0_lt_of_div : forall (n : nat) (r p : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -321,18 +326,19 @@ Proof.
     exact (klst_kl_energy_nonconst nat (List.seq 0 j) j
              (List.seq (Nat.succ j) k) r p Hr Hp Hpq
              Hnormr' Hnormp' Hdiv).
-Qed.
+Defined.
 
-(* 三、组装：分布层情形见证 Or ⟹ Or 形 0 ≤ KL_0                          *)
-
-(* 分离见证形（全 Set 值：sigT 三层，站位 j＋seq 分解 k＋任一方向严格分离） *)
+(* The separation witness shape (all Set-valued: three sigT layers -- the    *)
+(* station j, the seq-split station k, the length equation -- plus a strict  *)
+(* separation in either direction at the station).                           *)
 Definition t30_div_witness (n : nat) (r p : nat -> Real) : Set :=
   sigT (fun j : nat =>
     sigT (fun k : nat =>
       sigT (fun _ : Id n (Nat.succ (j + k)) =>
         Or (real_lt (r j) (p j)) (real_lt (p j) (r j))))).
 
-(* 件W5：组装件。左支（逐点相等）走  件0b；右支（分离见证）走  件0a。 *)
+(* Piece W5: the assembly piece.  The left branch (pointwise equality) goes  *)
+(* through piece 0b; the right branch (separation witness) through piece 0a. *)
 Lemma t30_kl0_or_of_case : forall (n : nat) (r p : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -355,12 +361,11 @@ Proof.
              (geod_lsum n (fun i : nat =>
                 real_kl_term (r i) (p i) (Hr i) (Hp i)))
              (t30_kl0_lt_of_div n r p Hr Hp Hnormr Hnormp Hpq j k Hn Hdiv)).
-Qed.
+Defined.
 
-
-(*   语句与 UpReqI4Bridge 件2 逐字同形，唯一变动＝Hkl0or 前提位换成      *)
-(*   「逐点双向可比＋分布层情形见证」两个数据级前提。                    *)
-
+(* The assembled use-side statement: verbatim the main-bridge conclusion    *)
+(* shape, with the Or-form certificate premise Hkl0or replaced by the two    *)
+(* data-level witnesses (pointwise comparability plus the case witness).     *)
 Lemma i4b_policy_iter_kl_pow_mono_unconditional :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -387,11 +392,15 @@ Proof.
            Hnormr Hnormp Hn
            (t30_kl0_or_of_case n r p Hr Hp Hnormr Hnormp Hpq Hcase)
            t t1 Hle).
-Qed.
+Defined.
 
-(* 五、两支端到端实例：单支见证即全闭合（分布级演示）                     *)
+(* ============================================================ *)
+(* Section 3: the two single-branch end-to-end instances (one witness       *)
+(* suffices at the distribution level)                                       *)
+(* ============================================================ *)
 
-(* 件W7：nonconst 支端到端——逐点双向可比＋j 处严格分离 ⟹ 结论 I4 目标形 *)
+(* Piece W7: the nonconstant branch end-to-end -- pointwise two-sided        *)
+(* comparability plus a strict separation at j implies the I4 target shape.  *)
 Lemma i4bw_policy_iter_kl_pow_mono_nonconst :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -421,9 +430,10 @@ Proof.
                  real_kl_term (r i) (p i) (Hr i) (Hp i)))
               (t30_kl0_lt_of_div n r p Hr Hp Hnormr Hnormp Hpq j k Hn' Hdiv))
            t t1 Hle).
-Qed.
+Defined.
 
-(* 件W8：const 支端到端——逐点相等 ⟹ 结论 I4 目标形（ 件3 的分布级升级） *)
+(* Piece W8: the constant branch end-to-end -- pointwise equality implies    *)
+(* the I4 target shape (the distribution-level upgrade of piece 3).          *)
 Lemma i4bw_policy_iter_kl_pow_mono_const :
   forall (n : nat) (r : nat -> Real)
     (Hr : forall i : nat, real_lt real_zero (r i))
@@ -451,10 +461,17 @@ Proof.
                  real_kl_term (r i) (p i) (Hr i) (Hp i)))
               (t30_kl0_eq_of_pointwise n r p Hr Hp Hpt))
            t t1 Hle).
-Qed.
+Defined.
 
-(* 六、假设审计（全件 Closed，证据在编译日志）                            *)
+(* ============================================================ *)
+(* Section 4: assumption audit (one Print Assumptions per theorem)          *)
+(* ============================================================ *)
 
+Print Assumptions i4b_kl0_or_of_lt.
+Print Assumptions i4b_kl0_or_of_eq.
+Print Assumptions i4b_pow_kl_mono_le_b.
+Print Assumptions i4b_policy_iter_kl_pow_mono_B.
+Print Assumptions i4b_policy_iter_kl_pow_mono_eq0.
 Print Assumptions t30_id_nat_fwd.
 Print Assumptions t30_id_nat_rev.
 Print Assumptions t30_seq_split.
@@ -463,19 +480,26 @@ Print Assumptions t30_lsum_zero.
 Print Assumptions t30_kl_term_eq_zero.
 Print Assumptions t30_kl0_eq_of_pointwise.
 Print Assumptions t30_kl0_lt_of_div.
+Print Assumptions t30_div_witness.
 Print Assumptions t30_kl0_or_of_case.
 Print Assumptions i4b_policy_iter_kl_pow_mono_unconditional.
 Print Assumptions i4bw_policy_iter_kl_pow_mono_nonconst.
 Print Assumptions i4bw_policy_iter_kl_pow_mono_const.
 
-(* 尾注：诚实登记表                                                        *)
-
-(*   使用位需求满足且调用方不再持有 KL_0 形前提；主件结论与件2 逐字      *)
-(*   同形，结论 I4 目标形「t ≤ t1 ⟹ KL_{t1} ≤_B κ^t·KL_0」无条件于      *)
-(*   KL_0 证书成立。                                                    *)
-(*   可比前提的去除等价于实对序的三分判定见证（LLPO 形），非直觉主义    *)
-(*   可证（T1 卡消解终点结论同源）；该缺口属上游数据层，非 KL_0 证书     *)
-
-(*   可判定逐点供给（如均匀参考分布对有理可算扰动分布）。                *)
-
-(*   G3 提取检验 Obj.magic=0（产物验后即删）。                *)
+(* ============================================================ *)
+(* Endnote: honest registration table                                        *)
+(*                                                                           *)
+(*   The Or-form certificate 0 <= KL_0 is an ingress interface: the B-form   *)
+(*   0 <=_B KL_0 does not yield it constructively (the B-to-Or conversion is *)
+(*   unavailable; the Gibbs equality chain provides no Or-branch decision,   *)
+(*   and KL_0 > 0 versus KL_0 == 0 is constructively undecidable, as is the  *)
+(*   pointwise r == p test).  A use site closes the whole block by supplying *)
+(*   either a strict witness (pieces 0a / W4 / W7) or an equality witness    *)
+(*   (pieces 0b / W3 / W8), or the case-level assembly (W5, unconditional).  *)
+(*   The pointwise-comparability premise corresponds to an order trichotomy  *)
+(*   witness at the data layer; the KL-energy theorem consumes it as stated. *)
+(*   Replacing the synthesizer variant does not remove this position: the   *)
+(*   bounded face likewise requires the Or-form 0 <= c premise; the residual *)
+(*   closes only via an upstream witness (or the route of a sup-KL bound    *)
+(*   material combined with a purely B-form-factor synthesizer).            *)
+(* ============================================================ *)

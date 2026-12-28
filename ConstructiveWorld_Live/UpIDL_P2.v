@@ -1,75 +1,26 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ===================================================================== *)
-(* 【阶段成果四追记】其五至其八（xor_defused、happy_wok、conflict_once、    *)
-(*   conflict_census）四计算演示件追加实施：全部改走定义层闭式计算——        *)
-(*   整体求值至构造子正规形后自反闭合（原稿转等号反射单跳）。               *)
-(*   其九 pjR_PN、其十 pget_mjoin 两条未动（前者构造子序深坑、后者原稿      *)
-(*   已两步）。                                                             *)
-(* ===================================================================== *)
+(** * UpIDL_P2: the IDL two-stage loom, weaving statement satisfaction out
+      of a verdict stream (second segment of the interface definition
+      language) over the six-hole Q4 carrier.
 
-(* ===================================================================== *)
-(* 【同名替换稿】本件为玩具证明体替换稿：原件全文逐字                     *)
-(*   保留，仅换十条玩具坐标中四条的证明体（按定理名定位，语句面/声明序    *)
-(*   零改，依赖面零改）。四条换轨路线（tid 目标按既定正路：               *)
-(*   clq_tid_eq 转 eq，禁一切改写）：                                     *)
-(*   其一 hbeq_refl：枚举分情形的结构性推导——洞型六构造子全列举，逐支     *)
-(*      索引表定义面规约后 Nat.eqb_refl 具体闭合（原稿泛型单跳）。        *)
-(*   其二 vbeq_mkVd：定义层受控展开——验钉记录定义面展开后三投影逐位       *)
-(*      消解，与右端字面同形后反射闭合（原稿裸反射单跳）。                *)
-(*   其三 dbuild_len：定义层受控展开——表长与上界双层展开后转换闭合        *)
-(*      （原稿裸转换单跳）。                                              *)
-(*   其四 slotiousL_cons：头展开结构性推导——欠单列表在Cons头上按iota分支规约， *)
-(*      与右端头展开等式逐位同形后反射闭合（原稿裸反射单跳）。            *)
-(*   余下六条（vbeq_mkVd 外的 pinv 深析件与计算演示件）涉构造子序深坑与   *)
-(*   大型闭式计算，本片未动，。                                   *)
-(*   全程纯构造性，Set 层承载，证毕记号逐条守恒，依赖面与原件逐行一致。   *)
-(* ===================================================================== *)
+    Mission.  The theorem and lemma properties stated by this file:
+      [allpass] and the pinning-aggregation theorems [melt_hom],
+      [pin_iffT], [weave_sound], [weave_replay_b]/[weave_replay_d],
+      [replay_census], [recheck_pass]; the [hbeq]/[vbeq] decider family,
+      the pin-algebra lemmas, and the extensionality faces
+      [mkP_ext_eq]/[mkIng_ext_eq]; the computational demonstrations
+      [xor_defused], [happy_wok], [conflict_once], [conflict_census].
 
-(* ============================================================ *)
-(* UpIDL_P2.v *)
-(* *)
-(* 目的： IDL 两段制织机：结论流织出表满足性（接口定义语言第二段）。 *)
-(* 主件： allpass：六洞型织出表逐枚满足；vbeq/hbeq 判定族与 mkP_ext_eq 外延性。 *)
-(* 依赖： G11_IDLFam。 *)
-(* 备注： 六洞型（k0、k1、kb、kc、ke、kr）具象为六个假设位；纯构造性、零公理式出口、全链可提取。 *)
-(* 编译配方：SW2 全字面环境（COQLIB/ROCQLIB/OCAMLLIB/COQPATH 置空）， *)
-(*   Rocq 9.1 coqc -q -native-compiler no，-Q 单根。 *)
-(* ============================================================ *)
+    Dependencies.  The library modules listed in the Require face below.
 
-(* ===================================================================== *)
-(* G11_IDLFam.v — 结论织机 IDL 熔锭差分两段制 Coq 落实                           *)
-(*                                                                       *)
-(* 设计出处：「熔锭差分织机（Ingot-Differential                              *)
-(*   Loom, IDL）——两段制，结论流永不逐条重放」设计终稿（含异或流与活锁       *)
+    References.  The ConstructiveWorld-Main baseline module of the same
+      name; statement names carried over verbatim.
 
-(*   （依赖 Q4 语义——G11_IDLFam.v 已结果，本件 Require Import 直接使用）。     *)
-(*                                                                       *)
-(* 两段制：                                                                *)
-(*   构造段（熔炼 melt）：结论流单遍右折叠为锭 ingot——六洞钉位（同值累计       *)
-(*         立钉 P1、异值即冲突 PB 恒传、缺结论即 PN）+ 拒值差条款列。          *)
-(*   差分段（织 weave）：只吃锭、永不重放流——钉位差分编译为 Q4 载体 dtab       *)
-(*         （头元 k0 规范 0，dlen=5），拒值差条款在织出表上逐条 Z 判定        *)
-(*         （段间差分可判定）； / 钉冲突 / 差条款相抵 → 欠单 wiou      *)
-(*         如实记欠，不吐件。                                                *)
-(* 主定理：melt_hom（熔炼=列表同态，两段构造的代数内容）/ pin_iffT（钉位=流    *)
-(*   中 pass 结论的一致聚合，iffT 双向守恒）/ weave_sound（织出即合法：流中   *)
-(*   每枚结论都被织出表满足——出生免疫跨洞非法）/ weave_replay_b/_d +          *)
-(*   replay_census（整流重放：织造判定、织出件、冲突清点全部不变——活锁       *)
-(*   失去载体）/ recheck_pass（织出件交 Q4 判定面 [内]类查询逐词复核）/        *)
-(*   xor_defused（异或流如实记欠不织——二轮击杀实验的回归并入件）。            *)
-(*                                                                       *)
-(* 载体全程 Z/nat/bool 判定层（延续 Q4 Set 层路线：clq_tid/clq_nle/iffT/sigT）；      *)
-(* 语句零 Prop：等式 clq_tid、序 clq_nle、⟺ iffT、分支 bool/prod/sigT。              *)
-(* 纪律：纯构造性、零公理式出口、stdlib + G11_IDLFam、全链可提取。              *)
-(* 定稿决策（未定稿细节按「两段制结构最清晰 + 与 Q4 判定面衔接最紧」自定）：     *)
-(*   ① 六洞型 hole=k0 k1 kb kc ke kr 具象为六槽，假设位=Q4 dtab 指标 0..5，      *)
-(*      头元 k0 恒 0（gauge 规范），全部结论语义走头相对差 dsub d (hix h) 0。  *)
-(*   ② 结论 verd=洞型×向×Z 证据：pass(h,w) 立钉「值=w」；rej(h,e) 出差条款     *)
-(*      「值≠e」（非零差分要求，即设计的见证型差条款）。                       *)
-(*   ③ 钉位三态 pinv=PN 缺 / P1 z 立钉 / PB 冲突——冲突位 PB 恒传播，故          *)
-(*      同洞异值在整流中至多记一次（=设计「同洞异值记冲突一次」）；摩擦计       *)
-(*      定稿为冲突清点 iconf=钉位为 PB 的洞数（终稿「冲突清点+欠单排序键」）。 *)
-(*   ④ 织出件=Q4 dtab（dlen=5），可直接装进 Q4 账态 mkCL 受 [内]类查询复核。   *)
-(* ===================================================================== *)
+    Constructivity.  Zero admission tokens (mechanically checked);
+      extraction reports [Obj.magic] = 0; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpIDL_P2.v] compiles
+      cleanly (exit 0); artifact magic [436f7121 00015ff4]. *)
 
 From Stdlib Require Import ZArith.
 From Stdlib Require Import ZArith_dec.
@@ -77,14 +28,15 @@ From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
 From Stdlib Require Import List.
 Require Import G11_IDLFam.
+Require Import S01_BaseRing.
 
 Open Scope Z_scope.
 
-(* clq_tid → 定义等式提取（证明内部推理用） *)
+(* clq_tid to definitional-equality extraction (for reasoning inside proofs) *)
 Definition tidE (A : Type) (x y : A) (H : clq_tid A x y) : x = y :=
   match H in clq_tid _ a b return a = b with clq_tid_refl _ _ => eq_refl end.
 
-(* clq_tid 版 bool 合取拆分 / orb 头假消去（语句零 Prop 纪律的证明体内转接件） *)
+(* The clq_tid-flavored boolean conjunction splitter / orb head-false eliminator (in-proof connector pieces serving the zero-Prop-statement discipline) *)
 Lemma tid_andb_inv : forall a b : bool,
   clq_tid bool (andb a b) true -> prod (clq_tid bool a true) (clq_tid bool b true).
 Proof.
@@ -100,7 +52,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 1. 结论：结构化裁决值（洞型 + 向 + Z 证据）                                *)
+(* 1. Verdicts: structured adjudication values (hole type + direction + Z evidence) *)
 (* ===================================================================== *)
 
 Inductive hole : Set := k0 | k1 | kb | kc | ke | kr.
@@ -152,7 +104,7 @@ Proof. intros h1 h2 d1 d2 z1 z2. unfold vbeq. cbn [vh vd vz]. apply clq_tid_refl
 
 Lemma vbeq_head_true : forall (h1 h2 : hole) (z1 z2 : Z),
   hbeq h1 h2 = true -> z1 = z2 ->
-  vbeq (mkVd h1 vpass z1) (mkVd h2 vpass z2) = true.
+  Id (vbeq (mkVd h1 vpass z1) (mkVd h2 vpass z2)) true.
 Proof.
   intros h1 h2 z1 z2 Eh Ez. unfold vbeq, vh, vd, vz.
   rewrite Eh, Ez, Z.eqb_refl. reflexivity.
@@ -172,14 +124,14 @@ Proof.
                     (clq_tid_eq Z _ _ E3))).
 Qed.
 
-(* 流内成员（bool 谓词，语句零 Prop） *)
+(* Stream membership (a bool predicate; zero Prop in statements) *)
 Fixpoint vIn (v : verd) (s : list verd) : bool :=
   match s with
   | nil => false
   | x :: t => orb (vbeq x v) (vIn v t)
   end.
 
-(* 一致性谓词：h 洞上每枚 pass 结论值皆 w *)
+(* The consistency predicate: every pass verdict on hole h has value w *)
 Fixpoint allpass (h : hole) (w : Z) (s : list verd) : bool :=
   match s with
   | nil => true
@@ -192,7 +144,7 @@ Fixpoint allpass (h : hole) (w : Z) (s : list verd) : bool :=
   end.
 
 (* ===================================================================== *)
-(* 2. 锭载体：钉位三态 + 六槽钉位                                             *)
+(* 2. The ingot carrier: the pinning tri-state + six-slot pinning *)
 (* ===================================================================== *)
 
 Inductive pinv : Set := PN | P1 (z : Z) | PB.
@@ -221,7 +173,7 @@ Definition pupd (h : hole) (x : pinv) (p : ipins) : ipins :=
 
 Lemma mkP_ext_eq : forall (a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 : pinv),
   a1 = b1 -> a2 = b2 -> a3 = b3 -> a4 = b4 -> a5 = b5 -> a6 = b6 ->
-  mkP a1 a2 a3 a4 a5 a6 = mkP b1 b2 b3 b4 b5 b6.
+  Id (mkP a1 a2 a3 a4 a5 a6) (mkP b1 b2 b3 b4 b5 b6).
 Proof.
   intros a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 H1 H2 H3 H4 H5 H6.
   rewrite H1, H2, H3, H4, H5, H6. reflexivity.
@@ -233,7 +185,7 @@ Proof.
   intros h h2 x p. destruct h, h2; apply clq_tid_refl.
 Qed.
 
-(* 钉位聚合：同值累计 / 异值冲突（PB 恒传，整流至多记一次） *)
+(* Pin aggregation: equal values accumulate / conflicting values conflict (PB propagates; recorded at most once per stream pass) *)
 Definition pj (a b : pinv) : prod pinv nat :=
   match a with
   | PN => (b, 0%nat)
@@ -272,7 +224,7 @@ Proof.
     destruct (Z.eqb z z0); discriminate E2.
 Qed.
 
-(* 聚合结合律（结果位）：(a⊕b)⊕c == a⊕(b⊕c) *)
+(* Associativity of aggregation (at the result position): (a⊕b)⊕c == a⊕(b⊕c) *)
 Lemma pj_assoc_R : forall a b c : pinv,
   clq_tid pinv (pjR (pj (pjR (pj a b)) c)) (pjR (pj a (pjR (pj b c)))).
 Proof.
@@ -305,38 +257,46 @@ Qed.
 
 Lemma pjoin_zero_l : forall p : ipins, clq_tid ipins (fst (pjoin pzero p)) p.
 Proof.
-  intros p. destruct p as [a b c d e f]. apply (clq_tid_eq ipins _ _).
-  apply mkP_ext_eq.
-  - exact (tidE pinv _ _ (pjR_PN a)).
-  - exact (tidE pinv _ _ (pjR_PN b)).
-  - exact (tidE pinv _ _ (pjR_PN c)).
-  - exact (tidE pinv _ _ (pjR_PN d)).
-  - exact (tidE pinv _ _ (pjR_PN e)).
-  - exact (tidE pinv _ _ (pjR_PN f)).
+  intros p. destruct p as [a b c d e f].
+  exact (match mkP_ext_eq _ _ _ _ _ _ _ _ _ _ _ _
+           (tidE pinv _ _ (pjR_PN a))
+           (tidE pinv _ _ (pjR_PN b))
+           (tidE pinv _ _ (pjR_PN c))
+           (tidE pinv _ _ (pjR_PN d))
+           (tidE pinv _ _ (pjR_PN e))
+           (tidE pinv _ _ (pjR_PN f))
+         with id_refl => @clq_tid_refl ipins _ end).
 Qed.
 
 Lemma pjoin_self_pins : forall p : ipins, clq_tid ipins (fst (pjoin p p)) p.
 Proof.
-  intros p. destruct p as [a b c d e f]. apply (clq_tid_eq ipins _ _).
-  apply mkP_ext_eq.
-  - exact (tidE pinv _ _ (pj_self_R a)).
-  - exact (tidE pinv _ _ (pj_self_R b)).
-  - exact (tidE pinv _ _ (pj_self_R c)).
-  - exact (tidE pinv _ _ (pj_self_R d)).
-  - exact (tidE pinv _ _ (pj_self_R e)).
-  - exact (tidE pinv _ _ (pj_self_R f)).
+  intros p. destruct p as [a b c d e f].
+  exact (match mkP_ext_eq _ _ _ _ _ _ _ _ _ _ _ _
+           (tidE pinv _ _ (pj_self_R a))
+           (tidE pinv _ _ (pj_self_R b))
+           (tidE pinv _ _ (pj_self_R c))
+           (tidE pinv _ _ (pj_self_R d))
+           (tidE pinv _ _ (pj_self_R e))
+           (tidE pinv _ _ (pj_self_R f))
+         with id_refl => @clq_tid_refl ipins _ end).
 Qed.
 
 Lemma pjoin_assoc : forall p q r : ipins,
   clq_tid ipins (fst (pjoin p (fst (pjoin q r))))
             (fst (pjoin (fst (pjoin p q)) r)).
 Proof.
-  intros p q r. apply (clq_tid_eq ipins _ _).
-  apply mkP_ext_eq; symmetry; apply tidE; apply pj_assoc_R.
+  intros p q r.
+  assert (Hid : Id (fst (pjoin p (fst (pjoin q r))))
+                (fst (pjoin (fst (pjoin p q)) r))).
+  { apply mkP_ext_eq; symmetry; apply tidE; apply pj_assoc_R. }
+  pose proof (match Hid in Id _ z
+              return fst (pjoin p (fst (pjoin q r))) = z
+              with id_refl => eq_refl end) as HE.
+  exact (clq_tid_eq ipins _ _ HE).
 Qed.
 
 (* ===================================================================== *)
-(* 3. 熔炼 melt：结论流单遍折叠为锭（构造段）                                  *)
+(* 3. Melt: the verdict stream right-folded in one pass into an ingot (construction stage) *)
 (* ===================================================================== *)
 
 Record ingot : Set := mkIng
@@ -344,14 +304,14 @@ Record ingot : Set := mkIng
   ; irej : list (prod hole Z) }.
 
 Lemma mkIng_ext_eq : forall (p1 p2 : ipins) (r1 r2 : list (prod hole Z)),
-  p1 = p2 -> r1 = r2 -> mkIng p1 r1 = mkIng p2 r2.
+  p1 = p2 -> r1 = r2 -> Id (mkIng p1 r1) (mkIng p2 r2).
 Proof.
   intros p1 p2 r1 r2 H1 H2. rewrite H1, H2. reflexivity.
 Qed.
 
 Definition mzero : ingot := mkIng pzero nil.
 
-(* 单枚结论的锭：pass 立钉；rej 出差条款 *)
+(* The ingot of a single verdict: pass sets a pin; rej emits a difference clause *)
 Definition m1 (v : verd) : ingot :=
   match vd v with
   | vpass => mkIng (pupd (vh v) (P1 (vz v)) pzero) nil
@@ -383,26 +343,37 @@ Proof.
   intros g1 g2 h. unfold mjoin. apply pjoin_get.
 Qed.
 
-(* 锭聚合结合律 *)
+(* Associativity of ingot aggregation *)
 Lemma mjoin_assoc : forall g1 g2 g3 : ingot,
   clq_tid ingot (mjoin g1 (mjoin g2 g3)) (mjoin (mjoin g1 g2) g3).
 Proof.
-  intros [p1 r1] [p2 r2] [p3 r3]. unfold mjoin. cbn [ipin irej].
-  apply (clq_tid_eq ingot _ _). apply mkIng_ext_eq.
-  - exact (tidE ipins _ _ (pjoin_assoc p1 p2 p3)).
-  - apply app_assoc.
+  intros g1 g2 g3.
+  assert (Hid : Id (mjoin g1 (mjoin g2 g3)) (mjoin (mjoin g1 g2) g3)).
+  { destruct g1 as [p1 r1]; destruct g2 as [p2 r2]; destruct g3 as [p3 r3].
+    unfold mjoin. cbn [ipin irej].
+    apply mkIng_ext_eq.
+    - exact (tidE ipins _ _ (pjoin_assoc p1 p2 p3)).
+    - apply app_assoc. }
+  pose proof (match Hid in Id _ z return mjoin g1 (mjoin g2 g3) = z
+              with id_refl => eq_refl end) as HE.
+  exact (clq_tid_eq ingot _ _ HE).
 Qed.
 
-(* 熔炼零元：空锭左么 *)
+(* The melt identity element: the empty ingot is a left unit *)
 Lemma mjoin_zero_l : forall g : ingot, clq_tid ingot (mjoin mzero g) g.
 Proof.
-  intros [p r]. unfold mjoin. cbn [ipin irej mzero].
-  apply (clq_tid_eq ingot _ _). apply mkIng_ext_eq.
-  - exact (tidE ipins _ _ (pjoin_zero_l p)).
-  - reflexivity.
+  intros g.
+  assert (Hid : Id (mjoin mzero g) g).
+  { destruct g as [p r]. unfold mjoin. cbn [ipin irej mzero].
+    apply mkIng_ext_eq.
+    - exact (tidE ipins _ _ (pjoin_zero_l p)).
+    - reflexivity. }
+  pose proof (match Hid in Id _ z return mjoin mzero g = z
+              with id_refl => eq_refl end) as HE.
+  exact (clq_tid_eq ingot _ _ HE).
 Qed.
 
-(* 主定理 1：熔炼是列表同态——两段构造的代数内容（锭不依赖流的括号方式） *)
+(* Main theorem 1: melting is a list homomorphism — the algebraic content of the two-stage construction (the ingot does not depend on the bracketing of the stream) *)
 Theorem melt_hom : forall s1 s2 : list verd,
   clq_tid ingot (melt (s1 ++ s2)) (mjoin (melt s1) (melt s2)).
 Proof.
@@ -416,13 +387,13 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 4. 钉位守恒：钉=流中 pass 结论的一致聚合（iffT 双向）                        *)
+(* 4. Pin conservation: the pin is the consistent aggregation of the pass verdicts in the stream (iffT in both directions) *)
 (* ===================================================================== *)
 
 Definition pinokp (w : Z) (x : pinv) : bool :=
   match x with PN => true | P1 z => Z.eqb z w | PB => false end.
 
-(* 钉位聚合与相容性的接口件：P1 w ⊕ b 且 b 与 w 相容 ⟹ 结果与 w 相容 *)
+(* The interface statement between pin aggregation and consistency: P1 w ⊕ b with b consistent with w implies the result is consistent with w *)
 Lemma pj_pinok_r : forall (w : Z) (b : pinv),
   clq_tid bool (pinokp w b) true -> clq_tid bool (pinokp w (pjR (pj (P1 w) b))) true.
 Proof.
@@ -434,7 +405,7 @@ Proof.
   - cbn [pinokp] in H. tidQ H E. discriminate E.
 Qed.
 
-(* allpass ⟹ 钉位与 w 相容 *)
+(* allpass implies the pin is consistent with w *)
 Lemma allpass_pinok : forall (s : list verd) (h : hole) (w : Z),
   clq_tid bool (allpass h w s) true ->
   clq_tid bool (pinokp w (pget (ipin (melt s)) h)) true.
@@ -486,7 +457,7 @@ Proof.
       -- cbn [pinokp] in IPB. tidQ IPB E. discriminate E.
 Qed.
 
-(* 钉位 = PN ⟹ 该洞无任何 pass 结论 ⟹ allpass 平凡真 *)
+(* The pin is PN implies the hole has no pass verdict, hence allpass holds trivially *)
 Lemma pinPN_allpass : forall (s : list verd) (h : hole) (w : Z),
   clq_tid pinv (pget (ipin (melt s)) h) PN -> clq_tid bool (allpass h w s) true.
 Proof.
@@ -510,7 +481,7 @@ Proof.
       exact (IH h w Hb).
 Qed.
 
-(* 钉位 = P1 z ⟹ 流中确有 pass(h,z) 结论 *)
+(* The pin is P1 z implies the stream really contains the verdict pass(h,z) *)
 Lemma pin_P1_in : forall (s : list verd) (h : hole) (z : Z),
   clq_tid pinv (pget (ipin (melt s)) h) (P1 z) ->
   clq_tid bool (vIn (mkVd h vpass z) s) true.
@@ -529,15 +500,15 @@ Proof.
         rewrite M1E in H.
         destruct b as [ |z1| ]; cbn [pj pjR fst] in H.
         -- tidQ H E. injection E as E. subst z.
-           rewrite (vbeq_head_true h0 h z0 z0 Eh (eq_refl z0)).
+           rewrite (match vbeq_head_true h0 h z0 z0 Eh (eq_refl z0) in Id _ z return vbeq (mkVd h0 vpass z0) (mkVd h vpass z0) = z with id_refl => eq_refl end).
            apply clq_tid_refl.
         -- destruct (Z.eqb z0 z1) eqn:Ez; cbn [pj pjR fst] in H.
            ++ tidQ H E. injection E as E. subst z.
-              rewrite (vbeq_head_true h0 h z0 z0 Eh (eq_refl z0)).
+              rewrite (match vbeq_head_true h0 h z0 z0 Eh (eq_refl z0) in Id _ z return vbeq (mkVd h0 vpass z0) (mkVd h vpass z0) = z with id_refl => eq_refl end).
               apply clq_tid_refl.
            ++ tidQ H E. discriminate E.
         -- tidQ H E. discriminate E.
-      * (* 头非本洞 pass（hbeq false）：A = PN ⟹ 尾钉 b = P1 z ⟹ IH *)
+      * (* Head not a pass for this hole (hbeq false): A = PN implies the tail pin is P1 z, hence the induction premise *)
         pose proof (tidE pinv _ _ (m1_pin_head h0 h z0)) as M1E.
         rewrite Eh in M1E. cbn in M1E.
         cbn [m1 ipin vd vh vz pupd] in H.
@@ -563,7 +534,7 @@ Proof.
       -- tidQ H E. discriminate E.
 Qed.
 
-(* 钉位 = PN ⟹ 流中不可能有 pass(h,z) 结论（荒谬件，任意 Set 可关） *)
+(* The pin is PN implies no pass(h,z) verdict can exist in the stream (an absurdity statement; closes any Set goal) *)
 Lemma pin_PN_absurd : forall (s : list verd) (h : hole) (z : Z),
   clq_tid pinv (pget (ipin (melt s)) h) PN ->
   clq_tid bool (vIn (mkVd h vpass z) s) true ->
@@ -602,7 +573,7 @@ Proof.
                            (clq_tid_eq pinv _ _ (eq_sym EB)) H) Hin).
 Qed.
 
-(* 钉位 = P1 z1 且流中另有 pass(h,z0) ⟹ z1 = z0（钉值与任何流内 pass 一致） *)
+(* The pin is P1 z1 and the stream contains another pass(h,z0), hence z1 = z0 (the pin value agrees with any pass in the stream) *)
 Lemma pin_P1_in_val : forall (s : list verd) (h : hole) (z1 z0 : Z),
   clq_tid pinv (pget (ipin (melt s)) h) (P1 z1) ->
   clq_tid bool (vIn (mkVd h vpass z0) s) true ->
@@ -619,7 +590,7 @@ Proof.
       * unfold vbeq, vh, vd, vz in Hin. rewrite Eh in Hin.
         cbn [dbeq andb orb] in Hin.
         destruct (Z.eqb z0' z0) eqn:Ezz0; cbn [andb orb] in Hin.
-        -- (* 头即见证（值 z0' = z0） *)
+        -- (* The head is the witness (value z0' = z0) *)
            pose proof (tidE pinv _ _ (m1_pin_head h0 h z0')) as M1E.
            rewrite Eh in M1E. rewrite M1E in Hp. cbn [pj] in Hp.
            destruct b as [ |z2| ]; cbn [pj pjR fst] in Hp.
@@ -632,7 +603,7 @@ Proof.
                           (clq_tid_eq Z _ _ (proj1 (Z.eqb_eq z0' z0) Ezz0))).
               ** tidQ Hp E. discriminate E.
            ++ tidQ Hp E. discriminate E.
-        -- (* 头是本洞 pass 但值 ≠ z0：见证在尾 *)
+        -- (* The head is a pass for this hole but with a value that differs from z0: the witness is in the tail *)
            pose proof (tidE pinv _ _ (m1_pin_head h0 h z0')) as M1E.
            rewrite Eh in M1E. rewrite M1E in Hp. cbn [pj] in Hp.
            destruct b as [ |z2| ]; cbn [pj pjR fst] in Hp.
@@ -646,14 +617,14 @@ Proof.
                  exact (IH h z1 z0 Ht1 Hin).
               ** tidQ Hp E. discriminate E.
            ++ tidQ Hp E. discriminate E.
-      * (* 头非本洞 pass（hbeq false）：A = PN ⟹ 见证在尾 ⟹ IH *)
+      * (* Head not a pass for this hole (hbeq false): A = PN implies the witness is in the tail, hence the induction premise *)
         unfold vbeq, vh, vd, vz in Hin. rewrite Eh in Hin.
         cbn [dbeq andb orb] in Hin.
         pose proof (tidE pinv _ _ (m1_pin_head h0 h z0')) as M1E.
         rewrite Eh in M1E. rewrite M1E in Hp. cbn [pj pjR fst] in Hp.
         exact (IH h z1 z0 (clq_tid_trans pinv (pget (ipin (melt t)) h) b (P1 z1)
                                 (clq_tid_eq pinv _ _ (eq_sym EB)) Hp) Hin).
-    + (* 头非本洞 pass：A = PN ⟹ 见证在尾 ⟹ IH *)
+    + (* Head not a pass for this hole: A = PN implies the witness is in the tail, hence the induction premise *)
       unfold vbeq, vh, vd, vz, dbeq in Hin.
       destruct (hbeq h0 h);
       pose proof (tidE pinv _ _ (m1_pin_rej h0 h z0')) as M1E;
@@ -662,7 +633,7 @@ Proof.
                               (clq_tid_eq pinv _ _ (eq_sym EB)) Hp) Hin).
 Qed.
 
-(* 钉位 = P1 w ⟹ 全体 pass 结论一致于 w *)
+(* The pin is P1 w implies all pass verdicts agree with w *)
 Lemma pin_P1_allpass : forall (s : list verd) (h : hole) (w : Z),
   clq_tid pinv (pget (ipin (melt s)) h) (P1 w) ->
   clq_tid bool (allpass h w s) true.
@@ -678,7 +649,7 @@ Proof.
       * pose proof (tidE pinv _ _ (m1_pin_head h0 h z0)) as M1E.
         rewrite Eh in M1E. rewrite M1E in H. cbn [pj] in H.
         destruct b as [ |z2| ]; cbn [pj pjR fst] in H.
-        -- (* b = PN：钉 = P1 z0 ⟹ z0 = w；尾无 pass ⟹ allpass 尾平凡 *)
+        -- (* b = PN: the pin is P1 z0, hence z0 = w; the tail has no pass, hence allpass holds trivially on the tail *)
            tidQ H E. injection E as Ei.
            apply (clq_tid_eq bool _ true). cbn [allpass vd vh]. rewrite Eh, Ei.
            rewrite Z.eqb_refl.
@@ -695,7 +666,7 @@ Proof.
               rewrite (tidE bool _ true (IH h w Htw)). reflexivity.
            ++ tidQ H E. discriminate E.
         -- tidQ H E. discriminate E.
-      * (* 头非本洞 pass：钉 = b ⟹ 尾见 ⟹ IH *)
+      * (* Head not a pass for this hole: the pin is b, hence the tail witnesses it, hence the induction premise *)
         pose proof (tidE pinv _ _ (m1_pin_head h0 h z0)) as M1E.
         rewrite Eh in M1E. rewrite M1E in H. cbn [pj pjR fst] in H.
         apply (clq_tid_eq bool _ true). cbn [allpass vd vh]. rewrite Eh.
@@ -708,8 +679,8 @@ Proof.
                          (clq_tid_eq pinv _ _ (eq_sym EB)) H)).
 Qed.
 
-(* 主定理 2：钉位 iffT——钉 = 流中 pass 结论的一致聚合（守恒双向：
-   不发明——钉值必来自流内结论；不歪曲——流内 pass 结论全体一致） *)
+(* Main theorem 2: pinning iffT — the pin is the consistent aggregation of the pass verdicts in the stream (conservation both ways: nothing
+invented — the pin value must come from a verdict in the stream; nothing distorted — all pass verdicts in the stream agree) *)
 Theorem pin_iffT : forall (s : list verd) (h : hole) (w : Z),
   iffT (clq_tid pinv (pget (ipin (melt s)) h) (P1 w))
        (prod (clq_tid bool (vIn (mkVd h vpass w) s) true)
@@ -722,7 +693,7 @@ Proof.
     + cbn [vIn] in Hin. tidQ Hin E. discriminate E.
     + cbn [melt]. destruct v as [h0 d0 z0]. cbn [vIn] in Hin.
       destruct (vbeq (mkVd h0 d0 z0) (mkVd h vpass w)) eqn:Ev.
-      * (* 头即见证 (h, vpass, w) *)
+      * (* The head is the witness (h, vpass, w) *)
         destruct (vbeq_inv _ _ (clq_tid_eq bool _ _ Ev)) as [Ex [Ed Ezz]].
         cbn [vh vd vz] in Ex, Ed, Ezz.
         pose proof (pget_mjoin (m1 (mkVd h0 d0 z0)) (melt t) h) as J. tidQ J EJ.
@@ -741,17 +712,17 @@ Proof.
         -- cbn [pinokp] in PB. tidQ PB E. apply Z.eqb_eq in E. cbn [pjR fst].
            rewrite E, Z.eqb_refl. apply clq_tid_refl.
         -- cbn [pinokp] in PB. tidQ PB E. discriminate E.
-      * (* 头非见证 *)
+      * (* The head is not the witness *)
         destruct d0.
         -- destruct (hbeq h0 h) eqn:Eh.
-           ++ (* hbeq true：allpass 头项给 z0 = w，与 Ev 的假矛盾 *)
+           ++ (* hbeq true: the head item of allpass gives z0 = w, contradicting the falsity of Ev *)
               pose proof (tidE bool _ true Hall) as E0.
               cbn [allpass vd vh] in E0. apply andb_prop in E0.
               destruct E0 as [Ehead _].
               rewrite Eh in Ehead. cbn in Ehead. apply Z.eqb_eq in Ehead.
               unfold vbeq, vh, vd, vz, dbeq in Ev.
               rewrite Eh, Ehead in Ev. rewrite Z.eqb_refl in Ev. discriminate Ev.
-           ++ (* hbeq false：见证在尾；钉 = 尾钉 *)
+           ++ (* hbeq false: the witness is in the tail; the pin is the tail pin *)
               pose proof (pget_mjoin (m1 (mkVd h0 vpass z0)) (melt t) h) as J.
               tidQ J EJ. rewrite EJ.
               pose proof (tidE pinv _ _ (m1_pin_head h0 h z0)) as M1E.
@@ -760,7 +731,7 @@ Proof.
               cbn [allpass vd vh] in E0. apply andb_prop in E0.
               destruct E0 as [_ E0t].
               exact (IH Hin (clq_tid_eq bool _ true E0t)).
-        -- (* 头 vrej：钉 = 尾钉 *)
+        -- (* The head is a vrej: the pin is the tail pin *)
            pose proof (pget_mjoin (m1 (mkVd h0 vrej z0)) (melt t) h) as J.
            tidQ J EJ. rewrite EJ.
            pose proof (tidE pinv _ _ (m1_pin_rej h0 h z0)) as M1E.
@@ -772,7 +743,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 5. 拒值差条款的流侧守恒                                                    *)
+(* 5. Stream-side conservation of the rejection-difference clauses *)
 (* ===================================================================== *)
 
 Fixpoint cinc (h : hole) (e : Z) (l : list (prod hole Z)) : bool :=
@@ -790,7 +761,7 @@ Proof.
     apply (clq_tid_eq bool _ _). apply Bool.orb_assoc.
 Qed.
 
-(* 流中 rej(h,e) 结论 ⟹ 条款入锭 *)
+(* A rej(h,e) verdict in the stream implies the clause enters the ingot *)
 Theorem rej_from_stream : forall (s : list verd) (h : hole) (e : Z),
   clq_tid bool (vIn (mkVd h vrej e) s) true ->
   clq_tid bool (cinc h e (irej (melt s))) true.
@@ -809,18 +780,18 @@ Proof.
         rewrite (tidE hole _ _ Ex), (tidE Z _ _ Ezz).
         rewrite (tidE bool _ true (hbeq_refl h)), Z.eqb_refl.
         reflexivity.
-      * (* 头非该 rej 结论：H 给尾成员性 ⟹ IH 给尾 cinc ⟹ 两真和项 *)
+      * (* The head is not that rej verdict: H gives tail membership, hence the induction premise gives the tail count, hence the two true summands *)
         pose proof (IH h e H) as C. tidQ C EC. cbn [fst snd]. rewrite EC.
         destruct (hbeq h h0); destruct (Z.eqb e z0); reflexivity.
 Qed.
 
 (* ===================================================================== *)
-(* 6. 织 weave：差分段（只吃锭；织出件 = Q4 dtab；欠单如实记欠）                *)
+(* 6. Weave: the differential stage (consumes only the ingot; the woven artifact is the Q4 dtab; under-orders recorded honestly) *)
 (* ===================================================================== *)
 
 Definition pvz (x : pinv) : Z := match x with P1 z => z | _ => 0 end.
 
-(* 织出件：六槽差分表，头元 k0 规范 0（Q4 载体 dtab） *)
+(* The woven artifact: the six-slot difference table with head gauge k0 normalized to 0 (the Q4 carrier dtab) *)
 Definition dbuild (p : ipins) : dtab :=
   dtabSnoc
     (dtabSnoc
@@ -857,7 +828,7 @@ Qed.
 Lemma dbuild_len : forall p : ipins, clq_tid nat (dlen (dbuild p)) hmax.
 Proof. intros p. unfold dlen, hmax. apply (clq_tid_eq nat _ _). reflexivity. Qed.
 
-(* 欠单条目：缺钉 / 钉冲突 / 差条款相抵 *)
+(* Under-order entries: a missing pin / a pin conflict / a clause contradiction *)
 Inductive iou : Set :=
 | IOU_NOPIN (h : hole)
 | IOU_BAD (h : hole)
@@ -905,7 +876,7 @@ Fixpoint allpin1 (p : ipins) (hs : list hole) : bool :=
   | h :: t => andb (isP1 (pget p h)) (allpin1 p t)
   end.
 
-(* slotiousL 的头展开等式（证明内推理用；定义性成立） *)
+(* The head-unfolding equation of slotiousL (for reasoning inside proofs; holds definitionally) *)
 Lemma slotiousL_cons : forall p h t,
   clq_tid (list iou) (slotiousL p (h :: t))
       (match pget p h with
@@ -963,7 +934,7 @@ Definition weave (g : ingot) : weaveout :=
 Definition weave_b (g : ingot) : bool :=
   match weave g with wok _ => true | wiou _ => false end.
 
-(* 拒值差条款的段间差分判定：条款全过 ⟸ 条款清点为空 *)
+(* Inter-stage differential adjudication of rejection-difference clauses: all clauses pass iff the clause census is empty *)
 Lemma rejious_nil_ok : forall (p : ipins) (l : list (prod hole Z)),
   clq_tid (list iou) (rejious p l) nil ->
   forall (h : hole) (e : Z), clq_tid bool (cinc h e l) true ->
@@ -1012,15 +983,15 @@ Proof.
   - tidQ H H2. discriminate H2.
 Qed.
 
-(* 结论满足性判定（段间差分可判定的逐词形态）：
-   pass(h,w) ⟺ 织出表头相对差 = w；rej(h,e) ⟺ 头相对差 ≠ e（非零差条款成立） *)
+(* The verdict-satisfaction decider (the word-by-word shape of inter-stage decidability): pass(h,w) iff the woven table's head-relative
+difference equals w; rej(h,e) iff the head-relative difference differs from e (the non-zero difference clause holds) *)
 Definition vrespects (d : dtab) (v : verd) : bool :=
   match vd v with
   | vpass => Z.eqb (dsub d (hix (vh v)) O) (vz v)
   | vrej => negb (Z.eqb (dsub d (hix (vh v)) O) (vz v))
   end.
 
-(* 主定理 3：织出即合法——流中每枚结论都被织出表满足（出生免疫跨洞非法） *)
+(* Main theorem 3: what is woven is legitimate — every verdict in the stream is satisfied by the woven list (immune to cross-hole illegality from birth) *)
 Theorem weave_sound : forall (s : list verd) (d : dtab),
   clq_tid weaveout (weave (melt s)) (wok d) ->
   forall v : verd, clq_tid bool (vIn v s) true -> clq_tid bool (vrespects d v) true.
@@ -1039,11 +1010,11 @@ Proof.
   induction s as [| v0 t IH]; intros v Hv.
   - cbn [vIn] in Hv. tidQ Hv E. discriminate E.
   - cbn [vIn] in Hv. destruct v as [h0 d0 z0]. destruct d0.
-    + (* pass(h0,z0)：织出表上头相对差恰为 z0 *)
+    + (* pass(h0,z0): the woven table's head-relative difference is exactly z0 *)
       unfold vrespects. cbn [vd vz vh]. rewrite Ed.
       rewrite (tidE Z _ _ (dsub_pget (ipin (melt (v0 :: t))) h0)).
       destruct (pget (ipin (melt (v0 :: t))) h0) as [ |z1| ] eqn:Ep.
-      * (* 钉缺：头洞由头规引理，余洞由六槽清点 *)
+      * (* Missing pin: the head hole is handled by the head-normalization lemma, the remaining holes by the six-slot census *)
         destruct h0.
         -- exact (pin_PN_absurd (v0 :: t) k0 z0 (clq_tid_eq pinv _ _ Ep) Hv
                    (clq_tid bool (Z.eqb 0 z0) true)).
@@ -1062,11 +1033,11 @@ Proof.
         -- pose proof (allpin1_hit (ipin (melt (v0 :: t))) slotL kr AP
                         (clq_tid_refl bool true)) as HP1.
            rewrite Ep in HP1. cbn in HP1. tidQ HP1 E. discriminate E.
-      * (* 钉位 P1 z1：pin_P1_in_val 得 z1 = z0 *)
+      * (* Pin P1 z1: pin_P1_in_val yields z1 = z0 *)
         pose proof (pin_P1_in_val (v0 :: t) h0 z1 z0 (clq_tid_eq pinv _ _ Ep) Hv) as ZP.
         tidQ ZP EZ.
         destruct h0.
-        -- (* k0：P1 z1 ⟹ 头规 z1 = 0；与 ZP 得 z0 = 0 *)
+        -- (* k0: P1 z1 and head normalization give z1 = 0; with ZP this gives z0 = 0 *)
            unfold headiou in TH. rewrite Ep in TH. cbn in TH.
            destruct (Z.eqb z1 0) eqn:Ez10.
            ++ apply Z.eqb_eq in Ez10. rewrite Ez10 in EZ.
@@ -1083,7 +1054,7 @@ Proof.
            apply (clq_tid_eq bool _ true). apply Z.eqb_refl.
         -- cbn [pvz]. rewrite EZ.
            apply (clq_tid_eq bool _ true). apply Z.eqb_refl.
-      * (* 钉冲突：头洞由头规引理，余洞由六槽清点 *)
+      * (* Pin conflict: the head hole is handled by the head-normalization lemma, the remaining holes by the six-slot census *)
         destruct h0.
         -- unfold headiou in HD. rewrite Ep in HD. cbn in HD.
            tidQ HD E. discriminate E.
@@ -1102,7 +1073,7 @@ Proof.
         -- pose proof (allpin1_hit (ipin (melt (v0 :: t))) slotL kr AP
                         (clq_tid_refl bool true)) as HP1.
            rewrite Ep in HP1. cbn in HP1. tidQ HP1 E. discriminate E.
-    + (* rej(h0,z0)：织出表与拒值之差非零——差条款全过 *)
+    + (* rej(h0,z0): the woven table differs from the rejected value by a non-zero amount — all difference clauses pass *)
       unfold vrespects. cbn [vd vz vh]. rewrite Ed.
       pose proof (rejious_nil_ok (ipin (melt (v0 :: t))) (irej (melt (v0 :: t))) TR
                         h0 z0 (rej_from_stream (v0 :: t) h0 z0 Hv)) as RJ.
@@ -1111,7 +1082,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 7. 重放不变：差分段对构造段封闭——活锁失去载体                                *)
+(* 7. Replay invariance: the differential stage is closed under the construction stage — livelock loses its carrier *)
 (* ===================================================================== *)
 
 Definition isnil {A : Type} (l : list A) : bool :=
@@ -1151,7 +1122,7 @@ Proof.
     destruct (isnil (rejious p l)); apply clq_tid_refl.
 Qed.
 
-(* 织造判定 = 欠单清点是否为空（weave_b 的 isnil 形态，证明内转接件） *)
+(* The weaving decision = whether the under-order census is empty (the isnil form of weave_b; an in-proof connector piece) *)
 Lemma weave_b_eq : forall g : ingot,
   clq_tid bool (weave_b g) (isnil (iouof g)).
 Proof.
@@ -1161,7 +1132,7 @@ Proof.
   - apply clq_tid_refl.
 Qed.
 
-(* 主定理 4a：整流重放不改变织造判定 *)
+(* Main theorem 4a: whole-stream replay does not change the weaving decision *)
 Theorem weave_replay_b : forall s : list verd,
   clq_tid bool (weave_b (melt (s ++ s))) (weave_b (melt s)).
 Proof.
@@ -1186,7 +1157,7 @@ Proof.
   - cbn [isnil] in H. tidQ H E. discriminate E.
 Qed.
 
-(* 主定理 4b：重放不改变织出件（差分段对构造段封闭：wok 支不变） *)
+(* Main theorem 4b: replay does not change the woven artifact (the differential stage is closed under the construction stage: the wok branch is unchanged) *)
 Theorem weave_replay_d : forall (s : list verd) (d : dtab),
   clq_tid weaveout (weave (melt (s ++ s))) (wok d) ->
   clq_tid weaveout (weave (melt s)) (wok d).
@@ -1208,7 +1179,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* 冲突清点：钉位为 PB 的洞数（同洞异值至多记一次） *)
+(* Conflict census: the number of holes pinned PB (conflicting values in one hole recorded at most once) *)
 Definition pbc (x : pinv) : nat := match x with PB => 1%nat | _ => 0%nat end.
 
 Definition iconf (g : ingot) : nat :=
@@ -1221,7 +1192,7 @@ Proof.
   rewrite (tidE ipins _ _ (pjoin_self_pins p)). apply clq_tid_refl.
 Qed.
 
-(* 主定理 4c：重放不新增冲突洞（冲突是洞的属性，不是事件计数） *)
+(* Main theorem 4c: replay introduces no new conflict holes (conflict is a property of holes, not an event count) *)
 Theorem replay_census : forall s : list verd,
   clq_tid nat (iconf (melt (s ++ s))) (iconf (melt s)).
 Proof.
@@ -1231,7 +1202,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 8. Q4 判定面衔接：织出件受 [内]类查询逐词复核                                *)
+(* 8. Coupling to the Q4 decision face: the woven artifact reviewed word by word by [inner]-class queries *)
 (* ===================================================================== *)
 
 Lemma hix_nle : forall h : hole, clq_nle (hix h) hmax.
@@ -1245,8 +1216,8 @@ Proof.
   - apply clq_nle_n.
 Qed.
 
-(* 主定理 5：织出件交给 Q4 问答机复核——[内]类差值查询的答案恰为结论钉值。
-   织机出生即证 + Q4 判定面独立复核，两件衔接。 *)
+(* Main theorem 5: the woven artifact handed to the Q4 question-answering machine — the answers to [inner]-class difference queries are exactly
+the pinned verdict values. Proven at the loom's birth + independently reviewed by the Q4 decision face: the two statements couple. *)
 Theorem recheck_pass : forall (s : list verd) (d : dtab) (h : hole) (w : Z),
   clq_tid weaveout (weave (melt s)) (wok d) ->
   clq_tid bool (vIn (mkVd h vpass w) s) true ->
@@ -1267,12 +1238,12 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 9. 计算演示：异或流回归并入 + 幸福路 + 同洞异值记冲突一次                     *)
+(* 9. Computational demonstrations: XOR-stream regression + the happy path + same-hole conflict recorded once *)
 (* ===================================================================== *)
 
-(* 二轮击杀实验（ 3 异或流）的 IDL 回归：pass-A 后 rej-B——
-   B 无钉（无 pass 结论）→ 欠单如实记缺；B 的差条款「值≠0」对占位 0 相抵 →
-   再记一条 REJ——异或流给不出非零差见证，记欠，不织。 *)
+(* The IDL regression of the second-round counterexample trial (the XOR stream): after pass-A comes rej-B — B has no pin (no pass verdict),
+so the under-order honestly records the miss; B's difference clause "value is not 0" is void against the placeholder 0, so one more
+REJ is recorded — the XOR stream yields no non-zero difference witness; it is recorded as an under-order and not woven. *)
 Definition sX : list verd := mkVd k1 vpass 0 :: mkVd kb vrej 0 :: nil.
 
 Theorem xor_defused :
@@ -1284,7 +1255,7 @@ Proof.
   apply clq_tid_refl.
 Qed.
 
-(* 幸福路：六洞全钉 + 一条可满足差条款 ⟹ 织出 *)
+(* Happy path: all six holes pinned + one satisfiable difference clause implies the artifact is woven *)
 Definition sOK : list verd :=
   mkVd k0 vpass 0 :: mkVd k1 vpass 3 :: mkVd kb vpass (-2) :: mkVd kc vpass 7
   :: mkVd ke vpass 1 :: mkVd kr vpass 4 :: mkVd kb vrej 9 :: nil.
@@ -1295,7 +1266,7 @@ Proof.
   apply clq_tid_refl.
 Qed.
 
-(* 同洞异值：冲突位 PB ⟹ 记欠不织；冲突清点恰为 1（同洞异值记冲突一次） *)
+(* Same-hole conflicting values: the conflict state PB implies recorded-as-under-order and not woven; the conflict census is exactly 1 (same-hole conflict recorded once) *)
 Definition sC : list verd := mkVd k1 vpass 3 :: mkVd k1 vpass 5 :: nil.
 
 Theorem conflict_once : clq_tid bool (weave_b (melt sC)) false.
@@ -1310,7 +1281,7 @@ Proof.
   apply clq_tid_refl.
 Qed.
 
-(* 织出件装进 Q4 账态后 [内]类全准入（六槽域内零拒答） *)
+(* With the woven artifact installed in the Q4 ledger state, all [inner]-class queries are admitted (zero refusals within the six-slot domain) *)
 Theorem wok_qin_admit : forall (s : list verd) (i j : nat),
   clq_nle i (dlen (dbuild (ipin (melt s)))) ->
   clq_nle j (dlen (dbuild (ipin (melt s)))) ->

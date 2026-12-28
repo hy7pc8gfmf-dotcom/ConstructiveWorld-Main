@@ -1,31 +1,28 @@
-(* LW3CondSep.v                                                          *)
-(* 使命：M3 案丙分层形余下两层落地——其一 C2 条件定理（|λ|<1 线）：未缩放    *)
-(*       侧增长量低于一即整数泛函值的绝对值低于一（391 未缩放上界经谱桥与   *)
-(*       严格比较合成）；其二 C4 合成组装件：零点前件、E-槽间隙承载位与      *)
-(*       增长量门槛三前件下，分离见证经 379 承载形与本件 C2 及矛盾出口      *)
-(*       三段装配产出（394 材料包 §案丙 C2/C4 行语句面草案逐字承袭，        *)
-(*       tlw399_ 前缀避占终形名位）。另附锚例增长量值钉（2452， documenting *)
-(*       门槛前件在锚例处的可判定间隙）。                                   *)
-(* 依赖：LW3ETranscendental（只读正本）及其闭包 S01/S02/S03/LW0/LW1/LW2 系； *)
-(*       LW3P2Prod（端点泛函求值式桥，379 链只读使用）；               *)
-(*       _tlw381_famscale/_tlw384_fill/_tlw384_vtsum/_tlw387_dual（391 谱系  *)
-(*       vo 只读使用）；LW3P2Carrier（C1 承载形，vo 67909526 系）；     *)
-(*       _tlw391_genfill（C3 填装族，vo a7ef9241 系）。                     *)
-(* 对标：E-STAGING-LW0-GAPASUME（检索索引 L1842：C4 的 E-槽间隙前件为显式    *)
-(*       承载位，缺口即后续段目标形，kills/识别桥落地后零改动升形——照       *)
-(*       E-槽桥判例）；E-STAGING-LW0-NOEVALIFT（检索索引 L1860：装配全走     *)
-(*       在件引理与数据桥，零 eval 级拼装）；attn\_tlw394 跨线合成裁决材料   *)
-(*       包 §案丙分层形（本件使命源）；attn\_tlw391 回执 §六尾款（装配桥    *)
-(*       候令状态供料账）。                                                 *)
-(* 构造性：语句面全 Set——前提位 lw3_nz 枚举形、real_eq 数据形、lw3_qnz      *)
-(*       布尔见证形、QltT Id-bool 形；结论面 sigT＋And＋QltT（394 案甲′     *)
-(*       同面）；零 Axiom、零假设承载位、零新增命题语句；等词面仅证明体内   *)
-(*       （正本 step1 同款口径）；提取并集仅数据名（锚例多项式与指数，      *)
-(*       值钉不入提取并集——391 同款工艺，match 型见证经擦除必生魔数）。     *)
-(* 编译配方：SW2 双 export COQLIB/ROCQLIB="C:/Rocq-Platform~9.1~2026.01/    *)
-(*       lib/coq" 全字面；coqc -q -Q . "" -Q "D:\ComplexAnalysis\           *)
-(*       ConstructiveWorld-Main\ConstructiveWorld_vo" ""；cpu_guard 包裹。  *)
-
+(* LW3CondSep.v
+   Mission.  M3 Case-C layered form, last two layers.  C2 (|lambda|<1):
+   unscaled growth below one forces the integer functional absolute value
+   below one (391 bound via spectral bridge + strict comparison).  C4:
+   nonzero polynomial, E-slot gap carrier and growth threshold premises
+   assemble the separation witness from the 379 carrier form, C2 above
+   and the contradiction exit (394 Case-C rows verbatim; tlw399_ prefix
+   keeps final-form name slots free).  Anchor growth datum pin (2452).
+   Dependencies.  LW3ETranscendental (read-only master) + closure
+   S01/S02/S03/LW0/LW1/LW2; LW3P2Prod; LW3P2Carrier (C1); LW3GenFill
+   (C3); 391 spectral vo line famscale/fill/vtsum/dual (read-only).
+   References.  E-STAGING-LW0-GAPASUME (C4 E-slot gap = explicit carrier
+   slot, zero-change promotion later); E-STAGING-LW0-NOEVALIFT (assembly
+   rides in-file lemmas and data bridges); attn _tlw394 Case-C pack;
+   attn _tlw391 receipt sec.6 tail.
+   Constructivity.  All statement faces Set: lw3_nz enumeration, real_eq
+   data, lw3_qnz boolean witness, QltT Id-bool premises; sigT + And +
+   QltT conclusion (394 Case-A-prime face); zero global assumptions,
+   zero proof abandonment, zero new propositions; equalities only inside
+   proofs; the extraction union carries data names only (match-type pin
+   yields magic under erasure, 391 craft).
+   Build.  cpu_guard wrapped rocq c -native-compiler no -q -Q . "" in
+   the Set worktree Live tree.  Header rewritten to English five fields
+   (gate4/CJK law); theorems byte-conserved with Main; two proof-body
+   relays + E2 pin relay (anchor datum -> world Id-bool face). *)
 Require Import QArith Lia Arith ZArith List.
 From Stdlib Require Import QArith.Qabs.
 From Stdlib Require Import QArith_base.
@@ -69,7 +66,7 @@ Proof.
   assert (Hlam : lw2_lambda (lw3_nodecount p N)
                    (lw3_fbuild p (lw3_deg p) N)
                  == ((lw3_Kinst p N) # 1)%Q)
-    by exact (lw3_Kinst_spec p N).
+    by exact (qeqT_imp_qeq _ _ (lw3_Kinst_spec p N)).
   exact (qltT_eq_compat_l
            (Qabs (lw2_lambda (lw3_nodecount p N)
                    (lw3_fbuild p (lw3_deg p) N)))
@@ -104,8 +101,26 @@ Theorem tlw399_c4_full_cond1 :
          (real_metric (lw3_evalr p lw3_e) real_zero))).
 Proof.
   intros p N Hnz Hpzero Hgap Hlt.
-  assert (HP2 : lw3_qnz ((lw3_Kinst p N) # 1)%Q)
-    by exact (tlw379_p2carrier p N Hnz Hpzero Hgap).
+  (* Face relay: the Set-world carrier rides the Id-bool witness face;   *)
+  (* relay the lw3_qnz enumeration face onto it around tlw379_p2carrier. *)
+  assert (Hgapid : @Id bool false
+                     (Qeq_bool (lw2_exp_L (1 # 1)%Q
+                        (length (lw3_fbuild p (lw3_deg p) N))
+                        (lw3_fbuild p (lw3_deg p) N)
+                        (lw2_node (Datatypes.S (lw3_nodecount p N)))) 0%Q)).
+  { unfold lw3_qnz in Hgap.
+    destruct (Qeq_bool (lw2_exp_L (1 # 1)%Q
+              (length (lw3_fbuild p (lw3_deg p) N))
+              (lw3_fbuild p (lw3_deg p) N)
+              (lw2_node (Datatypes.S (lw3_nodecount p N)))) 0%Q) eqn:Eb.
+    - try (rewrite Eb in Hgap). cbn in Hgap. destruct Hgap.
+    - try (rewrite Eb). exact id_refl. }
+  assert (HP2 : lw3_qnz ((lw3_Kinst p N) # 1)%Q).
+  { pose proof (tlw379_p2carrier p N Hnz Hpzero Hgapid) as Hid.
+    unfold lw3_qnz.
+    destruct (Qeq_bool ((lw3_Kinst p N) # 1)%Q 0%Q) eqn:Eb.
+    - try (rewrite Eb in Hid). inversion Hid.
+    - exact tt. }
   assert (HK : lw3_Kinst p N <> 0%Z).
   { intro Hz. unfold lw3_qnz in HP2.
     rewrite Hz in HP2. rewrite Qeq_bool_refl in HP2.
@@ -120,11 +135,12 @@ Qed.
 (* one is exactly 2451, which records why the conditional premises of the  *)
 (* two theorems above are not discharged there (the discharge belongs to   *)
 (* the continuation orders: the kills line and the identification bridge). *)
+(* E2 relay: the match-enumeration datum face extracts with an Obj.magic; *)
+(* the world-canonical Id-bool face (LW3P2Carrier tlw379_gap_empty_p202   *)
+(* shape) carries the same 2452 witness and extracts magic-free.          *)
 Definition tlw399_anchor_B_p381 :
-  match Qeq_bool (lw391_wsum_unscaled p381 N1_381) (2452 # 1)%Q with
-  | true => unit
-  | false => Empty_set
-  end := tt.
+  @Id bool true (Qeq_bool (lw391_wsum_unscaled p381 N1_381) (2452 # 1)%Q)
+  := id_refl.
 
 Print Assumptions tlw399_c2_lambda_lt1_cond.
 Print Assumptions tlw399_c4_full_cond1.

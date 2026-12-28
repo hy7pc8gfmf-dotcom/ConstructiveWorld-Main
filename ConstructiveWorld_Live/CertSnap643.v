@@ -1,67 +1,73 @@
 (* ===================================================================== *)
-(* CertSnap643.v — K3 认证快照数据模块（自包含独立数据模块）               *)
-(* 使命：登记 643 树级认证指纹数据：order 指纹/件数/字节/行数/红线三计数/   *)
-(*       证据面五计数/vo 魔数/前代树对照，编码为 Record+list，              *)
-(*       供目标侧 Require 或摘录。                                          *)
-(* 依赖：零库树 Require；仅标准库 Stdlib.Strings.String 一件（Rocq 9.1     *)
-(*       预启环境不含 string，为容纳可读指纹数据所必需）；list/nat/bool/   *)
-(*       option 均出自预启环境。                                            *)
-(* 对标：基座 ConstructiveWorld_Live/ 643 .v 与 order.txt 643 行；全部      *)
-(*       指纹数值以件内 snapshot/manifest 字段为权威。                      *)
-(* 构造性：纯 Set 层数据 + 全 Defined 函数 + 布尔自洽；                     *)
-(*       无 Axiom/Admitted/Prop 语句。                                      *)
-(* 编译配方：独立编译 rocq c CertSnap643.v（零库树依赖，任何目标池          *)
-(*       可嵌入）；数据来源 cert-snapshot-643.json 逐件实测（嵌套注释       *)
-(*       剥离扫描）；提取自检见隔离池 probe（Obj.magic=0）。                *)
+(* CertSnap643.v — K3 certification snapshot data module (self-contained) *)
+(* Mission. Register the tree-level certification fingerprint data of the  *)
+(*   643-file tree: the order fingerprint / file count / byte count / line *)
+(*   count / the three redline counts / the five evidence-face counts /    *)
+(*   the .vo magic number / the previous-generation tree comparison,       *)
+(*   encoded as Records and lists, for downstream Require or excerpting.   *)
+(* Dependencies. Zero library-tree Require; a single standard-library      *)
+(*   import, Stdlib.Strings.String (the Rocq 9.1 prelude does not preload  *)
+(*   string; it is required to carry the human-readable fingerprint data); *)
+(*   list / nat / bool / option all come from the prelude.                 *)
+(* References. Baseline tree ConstructiveWorld_Live/ with its 643 .v files *)
+(*   and order.txt with 643 names; all fingerprint values are authoritative*)
+(*   in the snapshot/manifest fields of this file.                         *)
+(* Constructivity. Pure Set-carried data + all-Defined functions + Boolean *)
+(*   self-consistency; no assumption-introducing commands, no unproved     *)
+(*   statement closers, no Prop-sort statements.                           *)
+(* Build. Standalone compile: rocq c CertSnap643.v (zero library-tree      *)
+(*   dependencies; any target pool can embed it). Data sourced file-by-file*)
+(*   from cert-snapshot-643.json (nested-comment-stripped scan); the       *)
+(*   extraction self-check runs in an isolated-pool probe (Obj.magic = 0). *)
 (* ===================================================================== *)
 
 From Stdlib.Strings Require Import String.
 
-(* ---- 红线计数（嵌套注释剥离后语句面词边界口径）---- *)
+(* ---- Redline counts (word-boundary caliber over the statement face after nested-comment stripping) ---- *)
 Record RedlineCounts : Set := mkRL {
-  rl_axiom : nat;        (* 无 Axiom 出现，预期计数 0 *)
-  rl_admitted : nat;     (* 无 Admitted 出现，预期计数 0 *)
-  rl_classical : nat     (* Classical*/classic/excluded_middle* 出现次数，预期 0 *)
+  rl_axiom : nat;        (* occurrence count recorded by the rl_axiom field, expected 0 *)
+  rl_admitted : nat;     (* occurrence count recorded by the rl_admitted field, expected 0 *)
+  rl_classical : nat     (* occurrence count of the Classical*/classic/excluded_middle* word family, expected 0 *)
 }.
 
-(* ---- 证据面计数（行首词法，注释剥离后）---- *)
+(* ---- Evidence-face counts (line-start lexing, after comment stripping) ---- *)
 Record EvidenceFace : Set := mkEV {
-  ev_print_assumptions : nat;   (* Print Assumptions 行首出现 4221 *)
-  ev_extraction : nat;          (* Extraction 命令行首出现 243 *)
-  ev_vm_compute : nat;          (* vm_compute 行首出现 24 *)
-  ev_eval_vm_compute : nat;     (* Eval vm_compute 行首出现 35 *)
-  ev_require_extraction : nat   (* Require Extraction 行首出现 128 *)
+  ev_print_assumptions : nat;   (* line-start occurrences of Print Assumptions: 4221 *)
+  ev_extraction : nat;          (* line-start occurrences of Extraction commands: 243 *)
+  ev_vm_compute : nat;          (* line-start occurrences of vm_compute: 24 *)
+  ev_eval_vm_compute : nat;     (* line-start occurrences of Eval vm_compute: 35 *)
+  ev_require_extraction : nat   (* line-start occurrences of Require Extraction: 128 *)
 }.
 
-(* ---- 逐件指纹条目 ---- *)
+(* ---- Per-file fingerprint entries ---- *)
 Record FileFP : Set := mkFP {
-  fp_file : string;      (* 库件名（顶层，与 order.txt 剥锚列后一致）*)
-  fp_md5 : string;       (* md5（字节级）*)
-  fp_bytes : nat;        (* 字节数 *)
-  fp_lines : nat         (* 行数 *)
+  fp_file : string;      (* library file name (top level, matching order.txt after stripping the anchor column) *)
+  fp_md5 : string;       (* md5 (byte level) *)
+  fp_bytes : nat;        (* byte count *)
+  fp_lines : nat         (* line count *)
 }.
 
-(* ---- 树级快照 ---- *)
+(* ---- Tree-level snapshot ---- *)
 Record CertSnapshot643 : Set := mkSnap {
-  snap_tree : string;              (* 基准树 *)
+  snap_tree : string;              (* baseline tree *)
   snap_order_md5 : string;         (* order.txt md5 *)
-  snap_order_lines : nat;          (* order.txt 行数（剥 # 锚列后 643 名）*)
+  snap_order_lines : nat;          (* order.txt line count (643 names after stripping the # anchor column) *)
   snap_coqproject_md5 : string;    (* _CoqProject md5 *)
-  snap_file_count : nat;           (* .v 件数 643 *)
-  snap_total_bytes : nat;          (* 全树字节 *)
-  snap_total_lines : nat;          (* 全树行数 *)
-  snap_redline : RedlineCounts;    (* 红线三计数（预期全零）*)
-  snap_evidence : EvidenceFace;    (* 证据面五计数 *)
-  snap_vo_count : nat;             (* vo 参照树 .vo 数 643 *)
-  snap_vo_magic : string;          (* .vo 魔数 436f712100015ff4 *)
-  snap_vo_magic_bad : nat;         (* 魔数不符件数（全量逐件核）0 *)
-  snap_vo_total_bytes : nat;       (* vo 树总字节 *)
-  snap_r134_count : nat;           (* 旧代树 #144 态 691 件 *)
-  snap_r134_deleted : nat;         (* 删件 48（35+13 两波，K2 逐名吻合）*)
-  snap_r134_added : nat;           (* 新增 0 *)
-  snap_r134_changed : nat;         (* 解体波改写 631 *)
-  snap_r134_unchanged : nat;       (* 字节未动 12 *)
-  snap_chain_md5 : string          (* 逐件 md5 链 md5（单字段树指纹复核锚）*)
+  snap_file_count : nat;           (* .v file count: 643 *)
+  snap_total_bytes : nat;          (* total tree bytes *)
+  snap_total_lines : nat;          (* total tree lines *)
+  snap_redline : RedlineCounts;    (* the three redline counts (expected all zero) *)
+  snap_evidence : EvidenceFace;    (* the five evidence-face counts *)
+  snap_vo_count : nat;             (* .vo count of the reference vo tree: 643 *)
+  snap_vo_magic : string;          (* .vo magic number 436f712100015ff4 *)
+  snap_vo_magic_bad : nat;         (* count of files whose magic mismatches (checked file-by-file over the full set): 0 *)
+  snap_vo_total_bytes : nat;       (* total bytes of the vo tree *)
+  snap_r134_count : nat;           (* previous-generation tree at state #144: 691 files *)
+  snap_r134_deleted : nat;         (* deleted files 48 (two waves, 35+13; name-by-name match at K2) *)
+  snap_r134_added : nat;           (* added: 0 *)
+  snap_r134_changed : nat;         (* rewritten during the disassembly wave: 631 *)
+  snap_r134_unchanged : nat;       (* byte-identical untouched: 12 *)
+  snap_chain_md5 : string          (* md5 of the per-file md5 chain (single-field tree-fingerprint recheck anchor) *)
 }.
 
 Definition snapshot : CertSnapshot643 :=
@@ -86,7 +92,7 @@ Definition snapshot : CertSnapshot643 :=
     12
     "75241eb3de81676c9f38493d00733897".
 
-(* ---- 643 条逐件指纹（程序化生成，按文件名字典序）---- *)
+(* ---- 643 per-file fingerprints (generated programmatically, in lexicographic file-name order) ---- *)
 Definition manifest : list FileFP :=
   cons (mkFP "AbsLeId.v" "1dc877c64a58277e06f08c48877d51ac" 4751 106) (
   cons (mkFP "AbsLeIdReal53.v" "b69e189cf242fd6137fa4a9fb5434b1d" 6218 134) (
@@ -733,7 +739,7 @@ Definition manifest : list FileFP :=
   cons (mkFP "uabl_attn_full_instance.v" "70bfa87b62db2b0fbd4669f82dc57810" 6218 149) (
   nil))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))).
 
-(* ---- 自洽函数（全 Defined/递归 Fixpoint）---- *)
+(* ---- Self-consistency functions (all Defined / recursive Fixpoint) ---- *)
 Fixpoint fp_length (l : list FileFP) : nat :=
   match l with
   | nil => 0
@@ -752,14 +758,14 @@ Fixpoint fp_sum_lines (l : list FileFP) : nat :=
   | cons h t => plus (fp_lines h) (fp_sum_lines t)
   end.
 
-(* 按件名检索 md5（串等用 String.eqb）*)
+(* look up an md5 by file name (string equality via String.eqb) *)
 Fixpoint md5_of_file (f : string) (l : list FileFP) : option string :=
   match l with
   | nil => None
   | cons h t => if String.eqb (fp_file h) f then Some (fp_md5 h) else md5_of_file f t
   end.
 
-(* ---- 布尔自洽检查（目标侧 Compute 应全 true）---- *)
+(* ---- Boolean self-consistency checks (Compute on the consumer side should yield true for all) ---- *)
 Definition check_length : bool :=
   Nat.eqb (fp_length manifest) (snap_file_count snapshot).
 Definition check_bytes : bool :=
@@ -783,7 +789,7 @@ Definition check_r134_delta : bool :=
     (andb (Nat.eqb (snap_r134_added snapshot) 0)
       (andb (Nat.eqb (snap_r134_changed snapshot) 631)
         (Nat.eqb (snap_r134_unchanged snapshot) 12))).
-(* 逐件抽验：字典序首件/最大件/尾件/族锚四处 md5 在表（与 shell md5 -q 独立复算核对）*)
+(* spot checks: the md5 of four entries - first in lexicographic order / largest file / last entry / family anchor - is present in the table (independently recomputed against shell md5 -q) *)
 Definition check_spot_first : bool :=
   match md5_of_file "AbsLeId.v" manifest with
   | Some m => String.eqb m "1dc877c64a58277e06f08c48877d51ac"
@@ -805,6 +811,6 @@ Definition check_spot_last : bool :=
   | None => false
   end.
 
-(* 总闸：全部检查项取合取（目标侧 Compute all_green 应得 true）*)
+(* master gate: conjunction of all check items (Compute all_green on the consumer side should yield true) *)
 Definition all_green : bool := andb check_length (andb check_bytes (andb check_lines (andb check_order_lines (andb check_order_md5 (andb check_chain_md5 (andb check_redline_zero (andb check_vo_magic_bad (andb check_r134_delta (andb check_spot_first (andb check_spot_s01 (andb check_spot_gibbs (check_spot_last)))))))))))).
 

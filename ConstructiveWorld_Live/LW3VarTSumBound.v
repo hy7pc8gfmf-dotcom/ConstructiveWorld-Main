@@ -1,15 +1,33 @@
-(* LW3VarTSumBound.v                                                          *)
-(* 使命：变 T（逐节点独立界）三角和界引理——378 勘定骨架三件的变 T 升格：    *)
-(*       三角核升至逐项独立界形（和的绝对值≤逐项界之和），配常项和与标量   *)
-(*       外移两线性件，再经单节点变 T 件合成逐节点界族版 λ 上界主件。       *)
-(* 依赖：LW2UpperBound 骨架三件（只读承用零覆写，其均匀 T 形为本件变 T 形   *)
-(*       的常项特例推论）；LW2Hermite 的 lw2_qsum0／lw2_lambda 面；S02 界   *)
-(*       桥接位。                                                             *)
-(* 对标：E-STAGING-LW3-PROBEPIN（透明归约工艺）；378 记录缺供2 目标形。     *)
-(* 构造性：语句面全 Set（QleT' 界形），前提位仅 nat le/lt 数据判定形，     *)
-(*       零新增 Prop 语句面；本件纯引理件无数据名提取面。                   *)
-(* 编译配方：coqc 全路径 -q -Q . "" -Q ConstructiveWorld-Main/             *)
-(*       ConstructiveWorld_vo ""，cpu_guard 包裹，SW2 双 export 全字面。   *)
+(* ConstructiveWorld-Set -- variable-bound sum upper bounds for the lambda functional. *)
+
+(** * LW3VarTSumBound: variable-bound triangle sums and lambda upper bounds.
+
+    Mission.  This file lifts the uniform-bound triangle lemma of the 378
+      skeleton to the variable-bound form: with one independent bound per
+      term, the absolute value of a finite rational sum is covered by the
+      sum of the per-term bounds [lw384_qsum0_abs_le_vt], with the
+      constant-sum face [lw384_qsum0_const] and the scalar pull-out face
+      [lw384_qsum0_scale].  The single-node face [lw384_node_term_abs_le_vt]
+      feeds the per-node family upper bound [lw384_lambda_upper_nodes_vt]
+      for the lambda functional; the constant specialization
+      [lw384_qsum0_abs_le_uniform] recovers the uniform triangle.
+
+    Dependencies.  Stdlib [QArith], [Arith], [ZArith], [Lia], [List],
+      [QArith.Qabs], [QArith_base].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [LW0QPoly], [LW0FactGrowth], [LW2Hermite],
+      [LW2UpperBound] of this development.
+
+    References.  This development, LW3VarTSumBound.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" LW3VarTSumBound.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import QArith Lia Arith ZArith List.
 From Stdlib Require Import QArith.Qabs.
 From Stdlib Require Import QArith_base.
@@ -48,7 +66,8 @@ Lemma lw384_qsum0_const : forall (m : nat) (c : Q),
 Proof.
   induction m as [| m IH]; intros c.
   - reflexivity.
-  - cbn [lw2_qsum0]. rewrite IH. rewrite lw2u_q_of_nat_succ. ring.
+  - cbn [lw2_qsum0]. rewrite IH.
+    rewrite (qeqT_imp_qeq _ _ (lw2u_q_of_nat_succ m)). ring.
 Qed.
 
 (* Scalar pull-out: sums commute with the scalar product.                   *)
@@ -80,7 +99,7 @@ Proof.
   apply (Qle_trans _ ((1 # 1)%Q *
            Qabs (qpoly_eval (qpoly_deriv_iter k f) (lw2_node j)))).
   - apply Qmult_le_compat_r.
-    + exact (lw2u_coef_abs_le_one n j k).
+    + exact (QleT'_to_Qle _ _ (lw2u_coef_abs_le_one n j k)).
     + apply Qabs_nonneg.
   - assert (Hx1 : (1 # 1)%Q *
              Qabs (qpoly_eval (qpoly_deriv_iter k f) (lw2_node j)) ==

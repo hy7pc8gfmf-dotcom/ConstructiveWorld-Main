@@ -1,33 +1,32 @@
-(* ============================================================ *)
-(* NsepBudgetExhaustion.v —— 预算耗尽见证件：lw5n 预算足用性前提的显式 *)
-(*   反例（q = 22/7，机器验证）。                                     *)
-(*   使命 (Mission): 预算化最小分离索引搜索 nsep_first 的无条件命中形  *)
-(*   经足用合成归约至单一前提「对每 q 存在命中阶 n0 <= lw5n_bnd q」；  *)
-(*   本件构造性否证该前提：q0 落入第 0 至预算端点 34 全部窗，预算全程 *)
-(*   耗尽——搜索输出端点且端点判定非命中，无条件形在 q0 处取值 false。 *)
-(*   依赖 (Dependencies): LW0LeibWindow（leiblw_Id/id_eq/id_inv/       *)
-(*   leiblw_Qleb）、S01_BaseRing（And := A*B 的 Set 面合取）、         *)
-(*   NsepFindGeneric（nsep_find）、LW5SepComplexity（lw5n_find/        *)
-(*   lw5n_bnd/lw5n_nsep/lw5n_sep_dec/lw5n_win_nested）、NsepBudget     *)
-(*   Verify（q0/两计算钉/lw5n_inwin_q0_all 拆件）；Stdlib QArith/      *)
-(*   ZArith/Arith/Bool/Lia/Extraction.                                 *)
-(*   对标 (References): LW5SepComplexity.v lw5n_find :412/lw5n_bnd     *)
-(*   :427/lw5n_nsep :429/lw5n_win_nested :228；NsepFindGeneric.v :45。 *)
-(*   手术 (Surgery, 件B 两刀): ①常量化——全阶窗内引理不走             *)
-(*   lw5n_shape_mono 全量物化，改走 lw5n_win_nested 解析嵌套＋第 34    *)
-(*   级两枚 Q 序钉（见 NsepBudgetVerify.v）；②fixpoint 桥去污——       *)
-(*   原稿 §3 直接 destruct nsep_find_exhaust 使内核 Qed 对账两个不同  *)
-(*   fixpoint（lw5n_find :412 与 nsep_find :45），逐级展开强算 34 级  *)
-(*   窗判定（born 成本爆炸根因，实测 Qed 冻结）；本件以桥引理         *)
-(*   lw5n_find_nsep_find（纯符号 case 分析）先重写后 destruct。        *)
-(*   构造性 (Constructivity): 零公理/零承认式/零经典逻辑；§1-§2 主   *)
-(*   结论面全 Set；§3 两枚否证语句为纯 Prop 位（Nat.le 序＋bool 等词 *)
-(*   承载，leiblw_Id 面由证明体内 id 引理转置——原语句面 Set 级 And  *)
-(*   配 Prop 位不可触（REPL 实测），B 档随件申报，沿 lw5n_shape_band  *)
-(*   先例不入提取单；本件零 vm_compute；提取面 Obj.magic = 0。         *)
-(*   编译配方：先单发 NsepBudgetVerify.v，再单发本件（-Q 沙箱在前     *)
-(*   -Q 树根在后）；被依赖件 NsepFindGeneric.v 同世界先编。           *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- budget exhaustion witness: an explicit machine-checked counterexample to the lw5n budget-sufficiency premise at q = 22/7. *)
+
+(** * NsepBudgetExhaustion: constructive refutation of the budget-sufficiency premise of the budgeted minimal separation index search.
+
+    Mission.  The unconditional hit form of the budgeted minimal separation index search reduces to the
+      single premise that for every q there is a hit order [n0 <= lw5n_bnd q]; this module refutes it
+      constructively: q0 lies in every window from order 0 through the budget endpoint 34, the budget is
+      exhausted along the whole run, the search outputs the endpoint with a non-hit decision there, and
+      the unconditional form evaluates to false at q0.  Two construction steps: (1) the all-orders
+      in-window lemma is folded analytically from lw5n_win_nested plus two Q-order pins at order 34 (in
+      NsepBudgetVerify.v), not by materializing lw5n_shape_mono; (2) the bridge lemma lw5n_find_nsep_find
+      rewrites before the destruct, avoiding the two-fixpoint 34-step expansion that froze Qed in test runs.
+
+    Dependencies.  Stdlib [QArith.QArith], [ZArith.ZArith], [Arith.Arith], [Bool.Bool], [Lia],
+      [Extraction].  Requires [LW0LeibWindow] (leiblw_Id, leiblw_id_eq, leiblw_id_inv_in, leiblw_Qleb),
+      [S01_BaseRing] (the Set-face conjunction And := A * B), [NsepFindGeneric] (nsep_find),
+      [LW5SepComplexity] (lw5n_find, lw5n_bnd, lw5n_nsep, lw5n_sep_dec, lw5n_win_nested),
+      [NsepBudgetVerify] (q0, the two computational pins, the split lemma lw5n_inwin_q0_all).
+
+    References.  LW5SepComplexity.v lw5n_find:412, lw5n_bnd:427, lw5n_nsep:429, lw5n_win_nested:228; NsepFindGeneric.v:45.
+
+    Constructivity.  Axiom-free, zero admissions, zero classical logic; the main conclusion face of the
+      first two sections is entirely Set; the two refutation statements are pure Prop-position, carried
+      by the Nat.le order and bool equality with the leiblw_Id face transposed by identity lemmas inside
+      the proofs (the original Set-level And face with a Prop position was REPL-tested untouchable;
+      B-band item, off the extraction list per the lw5n_shape_band precedent); zero vm_compute;
+      Obj.magic = 0 on the extraction face.
+
+    Build.  [coqc -native-compiler no -q -Q . "" -Q "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" "" NsepBudgetVerify.v, then the same command for NsepBudgetExhaustion.v; the dependency NsepFindGeneric.v built in the same world beforehand] compiles cleanly (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith ZArith.ZArith.
 From Stdlib Require Import Arith.Arith Bool.Bool Lia.
 From Stdlib Require Import Extraction.
@@ -38,8 +37,9 @@ Require Import LW5SepComplexity.
 Require Import NsepBudgetVerify.
 
 (* ============================================================ *)
-(* §0 等词接口补充：leiblw_Id 的 false 面提取（库内 leiblw_id_eq/      *)
-(*    leiblw_id_inv 仅覆盖 bool 的 =true 面）。                         *)
+(* S0 identity-interface supplement: extraction of the false face of leiblw_Id *)
+(*    (the library leiblw_id_eq and leiblw_id_inv cover only the = true face of *)
+(*    bool). *)
 (* ============================================================ *)
 
 Lemma leiblw_id_false_inv : forall b : bool, leiblw_Id b false -> b = false.
@@ -50,7 +50,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §1 通用耗尽引理：区间内逐阶非命中则搜索输出预算端点且端点处非命中。 *)
+(* S1 general exhaustion lemma: if every order in the interval is a non-hit, the *)
+(*    search outputs the budget endpoint and the decision at the endpoint is a *)
+(*    non-hit. *)
 (* ============================================================ *)
 
 Lemma nsep_find_exhaust :
@@ -79,11 +81,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 预算耗尽推论：q0 的搜索输出预算端点 34，且端点处判定非命中。      *)
-(*    桥引理先重写（lw5n_find ≡ nsep_find lw5n_sep_dec 逐点，纯符号     *)
-(*    case 分析）再 destruct，内核 Qed 零窗计算（手术刀②，见头注）。    *)
-(*    （原 §2 实例锚点与计算钉、全阶窗内引理均已拆入                    *)
-(*    NsepBudgetVerify.v，经 Require 在位；本节编号顺延。）             *)
+(* S2 budget-exhaustion corollary: the search for q0 outputs the budget endpoint *)
+(*    34, and the decision at the endpoint is a non-hit.  The bridge lemma rewrites *)
+(*    first (lw5n_find coincides with nsep_find lw5n_sep_dec pointwise, by pure *)
+(*    symbolic case analysis) and the destruct comes second, so the kernel Qed *)
+(*    performs zero window computation (construction step (2), see header). *)
+(*    (The original S2 instance anchor, the computational pins, and the all-orders *)
+(*    in-window lemma have been split into NsepBudgetVerify.v and are in place via *)
+(*    Require; the section numbering continues.) *)
 (* ============================================================ *)
 
 Lemma lw5n_find_nsep_find : forall q n fuel,
@@ -103,7 +108,7 @@ Proof.
   intros m Hm1 Hm2. unfold lw5n_sep_dec.
   assert (Hb : (m <= 34)%nat) by lia.
   pose proof (lw5n_inwin_q0_all m Hb) as Hw.
-  apply leiblw_id_inv in Hw. rewrite Hw. apply leiblw_id_intro.
+  leiblw_id_inv_in Hw. rewrite Hw. apply leiblw_id_intro.
 Qed.
 
 Lemma lw5n_nsep_q0_exhaust :
@@ -123,9 +128,10 @@ Lemma lw5n_nsep_q0_at_bnd : leiblw_Id (lw5n_nsep q0) (lw5n_bnd q0).
 Proof. rewrite lw5n_bnd_q0. exact (fst lw5n_nsep_q0_exhaust). Qed.
 
 (* ============================================================ *)
-(* §3 否证面：预算内无命中阶；无条件形在 q0 处取值 false。语句为        *)
-(*    纯 Prop 位（Nat.le 序＋bool 等词；B 档，沿 lw5n_shape_band        *)
-(*    先例，不入提取单）。                                              *)
+(* S3 refutation face: no hit order within the budget, and the unconditional form *)
+(*    evaluates to false at q0.  The statements are pure Prop-position (the Nat.le *)
+(*    order plus bool equality; a B-band item, following the lw5n_shape_band *)
+(*    precedent, not in the extraction list). *)
 (* ============================================================ *)
 
 Theorem nsep_no_hit_q0 :
@@ -135,7 +141,7 @@ Proof.
   intros [n0 [Hb Hs]].
   rewrite lw5n_bnd_q0 in Hb.
   assert (Hw : lw5n_inwin q0 n0 = true)
-    by (apply leiblw_id_inv; apply lw5n_inwin_q0_all; exact Hb).
+    by (destruct (lw5n_inwin_q0_all n0 Hb); reflexivity).
   unfold lw5n_sep_dec in Hs. apply negb_true_iff in Hs.
   rewrite Hw in Hs. discriminate Hs.
 Qed.
@@ -151,7 +157,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 提取核查与假设审计。                                              *)
+(* S4 extraction check and the assumptions audit. *)
 (* ============================================================ *)
 
 Separate Extraction lw5n_sep_dec lw5n_bnd lw5n_nsep.

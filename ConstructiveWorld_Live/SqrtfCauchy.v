@@ -1,18 +1,41 @@
-(* ============================================================ *)
-(* SqrtfCauchy.v —— 使命：形式化 Newton 迭代残差序列的柯西性质：          *)
-(*   残差 sfc_t n = s(z_n) 满足逐 eps 柯西判据（主件 sfc_newton_cauchy，   *)
-(*   Bishop 逐 eps 形；辅件 sfc_pick_K 与 sfc_geom_tail_t）。             *)
-(*                                                              *)
-(* 依赖清单：CW_ConstructiveWorld_219、UpReqAlgebra、UpReqSqrtF；          *)
-(*   位 sfc_square_nonneg 证书供给节另引 AbsSqClose（asc_sq_nonneg 锚）。  *)
-(*                                                              *)
-(* 构造性注记：Set 层承载/零承认/可提取；残差恒等式 t_{n+1} + t_n == z_n   *)
-(*   与压缩比率恒等式 2·z_{n+1}·t_{n+1} == t_n² 联立得单步半衰减           *)
-(*   t_{n+1} ≤ t_n/2，几何尾和 Σ ≤ 2·t_N 一步完成。                       *)
-(*                                                              *)
-(* 编译配方：Rocq 9.1 直调、cpu_guard 节流。                             *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Module   : SqrtfCauchy                                                    *)
+(* Mission.  Cauchy completeness of the Newton residual sequence for the    *)
+(*            functional square root: for a > 0 and start x > 0 the         *)
+(*            residuals sfc_t n := half * (z_n - a/z_n) of the Newton       *)
+(*            iterates satisfy the per-eps Cauchy criterion (main theorem  *)
+(*            sfc_newton_cauchy, Bishop per-eps form; companions           *)
+(*            sfc_pick_K, sfc_geom_tail_t).                                 *)
+(* Dependencies. S01_BaseRing .. S15_TailFEPUp, UpReqAlgebra, UpReqSqrtF;   *)
+(*            Stdlib QArith/ZArith/Setoid/Morphisms/Arith/Lia.              *)
+(* References. Statement faces verbatim from the same-named host module of *)
+(*            the source tree modulo carrier completion: the setoid        *)
+(*            interface is the zero-argument class RealInterfaceEnhanced   *)
+(*            Setoid with global instance RealEnhancedReal (S07); the bare *)
+(*            req/lt/le/abs/metric faces are instance projections          *)
+(*            (slot-face precedent SqrtfCauchyDischarge).                  *)
+(* Constructivity. Statements Set-carried on the concrete informative     *)
+(*            carriers real_eq/real_lt/real_le (S02 sigT/Or shapes); the  *)
+(*            erased class slot faces are rerouted to these carriers by   *)
+(*            three Notation abbreviations at file head, so extraction    *)
+(*            stays informative end to end. Conclusions sigT-over-nat,   *)
+(*            extractable. The registered wall le zero (mult t t) (per-  *)
+(*            real sign data on the Or encoding) stays as the honest      *)
+(*            explicit premise Hsq of its consumers; discharged          *)
+(*            concretely: metric = abs(a-b) definitionally,                *)
+(*            abs_le_plus_eps by the Or split, 1 < 1+1, mixed lt/le        *)
+(*            compat (real_lt_plus_compat_lt_le), and the Archimedean      *)
+(*            geometric decay via real_arch + real_const algebra. Qed on  *)
+(*            pure proof bridges only; data carriers transparent; zero    *)
+(*            axioms, zero admits.                                         *)
+(* Build. rocq c -native-compiler no -q -Q <Set tree root> ""              *)
+(*            SqrtfCauchy.v (single shot, sandbox directory as workdir).    *)
+(* ========================================================================= *)
+
 From Stdlib Require Import Extraction.
+From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith.
+From Stdlib Require Import Setoid Morphisms.
+From Stdlib Require Import Arith.Arith Lia.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -30,19 +53,103 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import UpReqAlgebra.
 Require Import UpReqSqrtF.
-Require Import AbsSqClose.
-From Stdlib Require Import Arith Lia.
 Import RealInterfaceEnhancedMod.
+Local Open Scope Q_scope.
+
+(* Surgery note. The statement faces of this piece are spelled on the
+   Set-carried S02 carriers: the zero-argument class slot faces (the
+   mod-level req/lt/le abbreviations) extract as erased logical types,
+   so every statement face reads the concrete informative carrier
+   (real_eq/real_lt/real_le) that the global instance fields are
+   literally made of. The slot-face tokens are rerouted by the three
+   abbreviations below; proof bodies stay byte-identical and typecheck
+   by the definitional unfolding of the instance fields. *)
+Notation req := real_eq.
+Notation lt := real_lt.
+Notation le := real_le.
 
 Section SqrtfCauchy.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
+Notation R := Real.
 
-Let sfc_two : R := plus one one.
-Let sfc_half : R := inv_pos sfc_two req_two_pos.
+Let zero := @zero RealEnhancedReal.
+Let one := @one RealEnhancedReal.
+Let plus := @plus RealEnhancedReal.
+Let mult := @mult RealEnhancedReal.
+Let opp := @opp RealEnhancedReal.
+Let inv_pos := @inv_pos RealEnhancedReal.
 
-(* ============ §0 阿基米德幂族（假设位3 引用形） ============ *)
+Definition sfc_two : R := plus one one.
+Definition sfc_half : R := inv_pos sfc_two req_two_pos.
+
+
+(* ===== interface slot discharges on the Real carrier ===== *)
+
+Lemma sfc_metric_abs : forall a b : R, req (metric a b) (abs (req_minus a b)).
+Proof.
+  intros a b. exact (real_eq_refl (real_metric a b)).
+Qed.
+
+Lemma sfc_abs_le_plus_eps_real :
+  forall t : Real, real_le real_zero t ->
+  forall eps : Real, real_lt real_zero eps ->
+  real_le (real_abs t) (real_plus t eps).
+Proof.
+  intros t Hle eps Heps.
+  unfold real_le in Hle.
+  destruct Hle as [Hlt | Heq].
+  - assert (Habs : real_eq (real_abs t) t)
+      by exact (real_abs_pos_req t Hlt).
+    assert (Htz : real_lt (real_plus t real_zero) (real_plus t eps))
+      by exact (real_lt_plus_translate t real_zero eps Heps).
+    assert (Hte : real_lt t (real_plus t eps))
+      by exact (lt_id_l t (real_plus t real_zero) (real_plus t eps)
+                  (real_eq_sym (real_plus t real_zero) t (real_plus_zero t))
+                  Htz).
+    assert (Habslt : real_lt (real_abs t) (real_plus t eps))
+      by exact (lt_id_l (real_abs t) t (real_plus t eps) Habs Hte).
+    apply (lt_le_iff (real_abs t) (real_plus t eps)).
+    left. exact Habslt.
+  - assert (Hsym : real_eq t real_zero)
+      by exact (real_eq_sym real_zero t Heq).
+    assert (Habs0 : real_eq (real_abs t) real_zero)
+      by exact (real_eq_trans (real_abs t) (real_abs real_zero) real_zero
+                  (req_abs_compat t real_zero Hsym)
+                  real_abs_zero_req).
+    assert (Hpt : real_eq (real_plus t eps) (real_plus real_zero eps))
+      by exact (req_plus_compat t real_zero eps eps Hsym (real_eq_refl eps)).
+    assert (Hpt2 : real_eq (real_plus t eps) eps)
+      by exact (real_eq_trans (real_plus t eps)
+                  (real_plus real_zero eps) eps Hpt
+                  (real_eq_trans (real_plus real_zero eps)
+                     (real_plus eps real_zero) eps
+                     (real_plus_comm real_zero eps) (real_plus_zero eps))).
+    assert (Hlt1 : real_lt real_zero (real_plus t eps))
+      by exact (lt_id_r real_zero eps (real_plus t eps)
+                  (real_eq_sym (real_plus t eps) eps Hpt2) Heps).
+    assert (Habslt : real_lt (real_abs t) (real_plus t eps))
+      by exact (lt_id_l (real_abs t) real_zero (real_plus t eps) Habs0 Hlt1).
+    apply (lt_le_iff (real_abs t) (real_plus t eps)).
+    left. exact Habslt.
+Qed.
+
+Lemma sfc_abs_le_plus_eps :
+  forall t : R, le zero t -> forall eps : R, lt zero eps -> le (abs t) (plus t eps).
+Proof. exact sfc_abs_le_plus_eps_real. Qed.
+
+Lemma sfc_lt_one_two_slot : lt one sfc_two.
+Proof.
+  exact (lt_id_l real_one (real_plus real_one real_zero) (real_plus real_one real_one)
+           (real_eq_sym (real_plus real_one real_zero) real_one (real_plus_zero real_one))
+           (real_lt_plus_translate real_one real_zero real_one real_lt_zero_one)).
+Qed.
+
+Lemma sfc_lt_plus_compat_lt_le :
+  forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d).
+Proof. exact real_lt_plus_compat_lt_le. Qed.
+
+
+(* ===== section-zero helpers (statement faces verbatim) ===== *)
 
 Fixpoint sfc_pow_half (k : nat) : R :=
   match k with
@@ -50,31 +157,11 @@ Fixpoint sfc_pow_half (k : nat) : R :=
   | Datatypes.S k' => mult (sfc_pow_half k') sfc_half
   end.
 
-(* ============ 显式假设位（五枚，全部同位先例登记） ============ *)
-(* 假设位1（§8 路线 (a) 永久假设位，M2 墙；为 §8 链提供前提 + 半衰减乘子步） *)
-Hypothesis sfc_square_nonneg : forall t : R, le zero (mult t t).
-(* 假设位2（metric_abs 桥接假设位，对照表 :703 缺位登记；UpReqCauchy:108 同位） *)
-Variable sfc_metric_abs : forall a b : R, req (metric a b) (abs (req_minus a b)).
-(* 假设位3（阿基米德同位假设位，S03 arch_decay :394 的 R 层同形；QltT→lt） *)
-Variable sfc_arch_decay : forall (c eps : R), le zero c -> lt zero eps ->
-  sigT (fun k : nat => lt (mult c (sfc_pow_half k)) eps).
-(* 假设位4（abs 锐化 eps 形假设位；Real 证明 = Or 分解：lt 支 abs_pos / eq 支 abs_zero） *)
-Variable sfc_abs_le_plus_eps : forall (t : R), le zero t -> forall (eps : R),
-  lt zero eps -> le (abs t) (plus t eps).
-(* 假设位5（1 < 2 严格档假设位。抽象接口无 le 分解/三分律字段，one_pos+
-   lt_plus_compat 双严格形只达 0 < 2，混合平移不可导出（ReqStrictOrderBridge
-   闭节后假设位不独立导出：沙箱检验 not found + UpReqAlgebra:1466 注释双证）；
-   Firewall-TempEntMono 的 Variable 诚实前置先例同位。Real 层经
-   real_lt_plus_translate 消解，见 SqrtfCauchyDischarge §A3 sfcx_lt_one_two_slot。） *)
-Hypothesis Hlt_one_two : lt one sfc_two.
-(* 假设位6（严格加法混合保序 lt_le 形。接口仅双严格 lt_plus_compat，混合形
-   不可内证（UpReqAlgebra:1466 注释 + 沙箱检验双证）；UpReqCauchy:123
-   lt_plus_compat_lt_le 同位 Variable 先例，语句逐字。Real 层经
-   real_lt_plus_translate + real_le Or 分解可消解。） *)
-Variable sfc_lt_plus_compat_lt_le :
-  forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d).
 
-(* ============ §0b 常量与基础 ============ *)
+
+
+
+
 
 Lemma sfc_two_pos : lt zero sfc_two.
 Proof. exact req_two_pos. Qed.
@@ -115,7 +202,7 @@ Proof.
 Qed.
 
 Lemma sfc_lt_one_two : lt one sfc_two.
-Proof. exact Hlt_one_two. Qed.
+Proof. exact sfc_lt_one_two_slot. Qed.
 
 Lemma sfc_inv_one : req (inv_pos one one_pos) one.
 Proof.
@@ -153,7 +240,6 @@ Proof.
                              sfc_lt_one_two))).
 Qed.
 
-(* 2·(half·X) == X *)
 Lemma sfc_two_half_mult : forall X : R, req (mult sfc_two (mult sfc_half X)) X.
 Proof.
   intro X.
@@ -175,9 +261,6 @@ Proof.
     + exact (req_mult_one_l X).
 Qed.
 
-(* 节内 half 面尾件：nsq_tail（UpReqSqrtF nsq_half 面）经 inv_pos_ext 桥
-   运输到本节 sfc_half 面（nsq_two_pos 为 Qed 不透明件，与 req_two_pos
-   不可 conv——F3 卡跨节 half 墙，桥配方同 E-STAGING-F3 L408 实证）。 *)
 Lemma sfc_half_tail : forall X : R, req (mult sfc_half (plus X X)) X.
 Proof.
   intro X.
@@ -189,8 +272,6 @@ Proof.
                       (req_refl (plus X X)))
                    (nsq_tail X)).
 Qed.
-
-(* ============ §0c Set 层有限和 + 几何尾和机器 ============ *)
 
 Fixpoint sfc_sumf (f : nat -> R) (n : nat) : R :=
   match n with
@@ -211,8 +292,6 @@ Proof.
                             IH (Hf n))).
 Qed.
 
-(* （语句面说明） 原语句对任意 f 断言 0 ≤ 2·f X，缺 f 逐点非负
-   前提（假命题面）；按 B8/TempStrict 先例补显式前提 Hnn，逐位保留其余语句。 *)
 Lemma sfc_sumf_nonneg_le_two : forall (f : nat -> R),
   (forall j : nat, le zero (f j)) ->
   forall X : nat, le zero (mult sfc_two (f X)).
@@ -226,7 +305,6 @@ Proof.
                           (sfc_lt_le zero sfc_two sfc_lt_zero_two))).
 Qed.
 
-(* 不变量形几何尾和：Σ_{j≤J} f_j + 2·f_{J+1} ≤ 2·f_0 *)
 Lemma sfc_geom_inv : forall (f : nat -> R),
   (forall j : nat, le zero (f j)) ->
   (forall j : nat, le (f (Datatypes.S j)) (mult sfc_half (f j))) ->
@@ -235,7 +313,7 @@ Lemma sfc_geom_inv : forall (f : nat -> R),
        (mult sfc_two (f Datatypes.O)).
 Proof.
   intros f Hnn Hdec J. induction J as [| J IH].
-  - (* f_0 + 2·f_1 ≤ f_0 + 2·half·f_0 = f_0 + f_0 = 2·f_0 *)
+  - 
     apply (le_trans (plus (sfc_sumf f (Datatypes.S Datatypes.O))
                           (mult sfc_two (f (Datatypes.S Datatypes.O))))
                     (plus (f Datatypes.O) (mult sfc_two (mult sfc_half (f Datatypes.O))))
@@ -264,8 +342,8 @@ Proof.
                                       (req_sym (mult (plus one one) (f Datatypes.O))
                                                (plus (f Datatypes.O) (f Datatypes.O))
                                                (req_two_mult (f Datatypes.O))))).
-  - (* (Σ_{j≤J} + f_{J+1}) + 2·f_{J+2}
-       ≤ (Σ_{j≤J} + f_{J+1}) + 2·half·f_{J+1} = Σ_{j≤J} + 2·f_{J+1} ≤ 2·f_0 *)
+  - 
+
     apply (le_trans (plus (sfc_sumf f (Datatypes.S (Datatypes.S J)))
                           (mult sfc_two (f (Datatypes.S (Datatypes.S J)))))
                     (plus (plus (sfc_sumf f (Datatypes.S J)) (f (Datatypes.S J)))
@@ -348,8 +426,6 @@ Proof.
                          (sfc_sumf_nonneg_le_two f Hnn (Datatypes.S J))).
   - exact (sfc_geom_inv f Hnn Hdec J).
 Qed.
-
-(* ============ §0d req_minus 辅件 ============ *)
 
 Lemma sfc_minus_chain : forall u v w : R,
   req (req_minus u w) (plus (req_minus u v) (req_minus v w)).
@@ -447,24 +523,332 @@ Proof.
         -- exact (plus_zero (mult sfc_half u)).
 Qed.
 
-(* ============ §1 残差链（内节：a、x 参量化） ============ *)
+Local Open Scope Q_scope.
+(* ===== Archimedean geometric decay, discharged concretely =====
+   Route: real_arch bounds every Real by a constant; the constant face is
+   transported to the geometric two-power family by the exact pointwise
+   real_const algebra, and the halving family inverts it by the exact
+   inv_pos_correct face. No approximation bookkeeping anywhere. *)
 
-Section SqrtfCauchyCore.
+Fixpoint zpow2 (k : nat) : Z :=
+  match k with
+  | Datatypes.O => 1%Z
+  | Datatypes.S k' => (zpow2 k' * 2)%Z
+  end.
 
-Variable a x : R.
-Hypothesis Ha : lt zero a.
-Hypothesis Hx : lt zero x.
+Fixpoint sfc_pow_two (k : nat) : R :=
+  match k with
+  | Datatypes.O => one
+  | Datatypes.S k' => mult (sfc_pow_two k') sfc_two
+  end.
 
-(* 残差：t_n := s(z_n) *)
-Definition sfc_t (n : nat) : R :=
+Lemma sfc_pow_half_pos : forall k : nat, lt zero (sfc_pow_half k).
+Proof.
+  induction k as [| k IH].
+  - exact one_pos.
+  - exact (mult_positive (sfc_pow_half k) sfc_half IH sfc_half_pos).
+Qed.
+
+Lemma qabs_zero_eq : Qabs 0%Q == 0%Q.
+Proof.
+  exact (Qeq_trans (Qabs 0%Q) (- 0)%Q 0%Q
+           (Qabs_neg 0%Q (Qle_refl 0%Q)) (Qeq_refl 0%Q)).
+Qed.
+
+Lemma qabs_self_zero : forall z : Q, Qabs (z - z) == 0%Q.
+Proof.
+  intro z.
+  apply (Qeq_trans _ (Qabs 0%Q) _).
+  - apply Qabs_wd. ring.
+  - exact qabs_zero_eq.
+Qed.
+
+Lemma pointwise_abs_zero : forall (u v : Q) (eps : Q),
+  QltT 0 eps -> Qeq u v -> QltT (Qabs (u - v)) eps.
+Proof.
+  intros u v eps Heps Huv.
+  assert (Hz : Qabs (u - v) == 0%Q).
+  { apply (Qeq_trans _ (Qabs (v - v)) _).
+    - apply Qabs_wd. exact (Qminus_comp u v Huv v v (Qeq_refl v)).
+    - exact (qabs_self_zero v). }
+  exact (qltT_eq_compat_l 0%Q (Qabs (u - v)) eps
+           (qeq_imp_qeqT _ _ (Qeq_sym _ _ Hz)) Heps).
+Qed.
+
+Lemma real_one_const : real_eq real_one (real_const (1#1)%Q).
+Proof.
+  intros eps Heps. exists (Datatypes.O). intros m _.
+  change (projT1 real_one m) with (1%Q).
+  exact (pointwise_abs_zero (1%Q) (projT1 (real_const (1#1)%Q) m) eps Heps
+           (Qeq_sym (projT1 (real_const (1#1)%Q) m) (1#1)%Q
+              (qeqT_imp_qeq _ _ (real_const_proj (1#1)%Q m)))).
+Qed.
+
+Lemma real_const_ext : forall c d : Q, QeqT c d -> real_eq (real_const c) (real_const d).
+Proof.
+  intros c d Hcd eps Heps. exists (Datatypes.O). intros m _.
+  change (projT1 (real_const c) m) with c.
+  exact (pointwise_abs_zero c (projT1 (real_const d) m) eps Heps
+           (Qeq_trans c d (projT1 (real_const d) m) (qeqT_imp_qeq c d Hcd)
+              (Qeq_sym (projT1 (real_const d) m) d
+                 (qeqT_imp_qeq _ _ (real_const_proj d m))))).
+Qed.
+
+Lemma real_const_mult_compat : forall a b : Q,
+  real_eq (real_mult (real_const a) (real_const b)) (real_const (a * b)%Q).
+Proof.
+  intros a b eps Heps. exists (Datatypes.O). intros m _.
+  change (projT1 (real_const (a * b)%Q) m) with (a * b)%Q.
+  exact (pointwise_abs_zero
+           (projT1 (real_mult (real_const a) (real_const b)) m) ((a * b)%Q) eps Heps
+           (Qeq_trans (projT1 (real_mult (real_const a) (real_const b)) m)
+                      ((projT1 (real_const a) m) * (projT1 (real_const b) m))%Q
+                      ((a * b)%Q)
+                      (qeqT_imp_qeq _ _ (real_mult_proj (real_const a) (real_const b) m))
+                      (Qmult_comp (projT1 (real_const a) m) a
+                                  (qeqT_imp_qeq _ _ (real_const_proj a m))
+                                  (projT1 (real_const b) m) b
+                                  (qeqT_imp_qeq _ _ (real_const_proj b m))))).
+Qed.
+
+Lemma real_const_plus_compat : forall a b : Q,
+  real_eq (real_plus (real_const a) (real_const b)) (real_const (a + b)%Q).
+Proof.
+  intros a b eps Heps. exists (Datatypes.O). intros m _.
+  change (projT1 (real_const (a + b)%Q) m) with ((a + b)%Q).
+  exact (pointwise_abs_zero
+           (projT1 (real_plus (real_const a) (real_const b)) m) ((a + b)%Q) eps Heps
+           (Qeq_trans (projT1 (real_plus (real_const a) (real_const b)) m)
+                      ((projT1 (real_const a) m) + (projT1 (real_const b) m))%Q
+                      ((a + b)%Q)
+                      (qeqT_imp_qeq _ _ (real_plus_proj (real_const a) (real_const b) m))
+                      (Qplus_comp (projT1 (real_const a) m) a
+                                  (qeqT_imp_qeq _ _ (real_const_proj a m))
+                                  (projT1 (real_const b) m) b
+                                  (qeqT_imp_qeq _ _ (real_const_proj b m))))).
+Qed.
+
+Lemma sfc_two_const : real_eq sfc_two (real_const (2#1)%Q).
+Proof.
+  exact (real_eq_trans (plus one one)
+           (real_plus (real_const (1#1)%Q) (real_const (1#1)%Q))
+           (real_const (2#1)%Q)
+           (req_plus_compat one (real_const (1#1)%Q) one (real_const (1#1)%Q)
+              real_one_const real_one_const)
+           (real_const_plus_compat (1#1)%Q (1#1)%Q)).
+Qed.
+
+Lemma sfc_pow_two_const :
+  forall k : nat, real_eq (sfc_pow_two k) (real_const ((zpow2 k)#1)%Q).
+Proof.
+  induction k as [| k IH].
+  - exact real_one_const.
+  - replace (zpow2 (Datatypes.S k)) with ((zpow2 k) * 2)%Z by reflexivity.
+    exact (real_eq_trans (mult (sfc_pow_two k) sfc_two)
+             (real_mult (real_const ((zpow2 k)#1)%Q) (real_const (2#1)%Q))
+             (real_const ((zpow2 k * 2)#1)%Q)
+             (req_mult_compat (sfc_pow_two k) (real_const ((zpow2 k)#1)%Q)
+                sfc_two (real_const (2#1)%Q) IH sfc_two_const)
+             (real_const_mult_compat ((zpow2 k)#1)%Q (2#1)%Q)).
+Qed.
+
+Lemma sfc_pow_split : forall k : nat, req (mult (sfc_pow_half k) (sfc_pow_two k)) one.
+Proof.
+  induction k as [| k IH].
+  - exact (req_mult_one_l one).
+  - change (sfc_pow_half (Datatypes.S k)) with (mult (sfc_pow_half k) sfc_half).
+    change (sfc_pow_two (Datatypes.S k)) with (mult (sfc_pow_two k) sfc_two).
+    assert (A1 : req (mult (mult (sfc_pow_half k) sfc_half)
+                           (mult (sfc_pow_two k) sfc_two))
+                     (mult (mult (mult (sfc_pow_half k) sfc_half) (sfc_pow_two k))
+                           sfc_two)).
+    { exact (mult_assoc (mult (sfc_pow_half k) sfc_half) (sfc_pow_two k) sfc_two). }
+    assert (B1 : req (mult (mult (mult (sfc_pow_half k) sfc_half) (sfc_pow_two k))
+                           sfc_two)
+                     (mult (mult (sfc_pow_half k)
+                                 (mult sfc_half (sfc_pow_two k)))
+                           sfc_two)).
+    { exact (req_mult_compat
+                (mult (mult (sfc_pow_half k) sfc_half) (sfc_pow_two k))
+                (mult (sfc_pow_half k) (mult sfc_half (sfc_pow_two k)))
+                sfc_two sfc_two
+                (req_sym (mult (sfc_pow_half k) (mult sfc_half (sfc_pow_two k)))
+                         (mult (mult (sfc_pow_half k) sfc_half) (sfc_pow_two k))
+                         (mult_assoc (sfc_pow_half k) sfc_half (sfc_pow_two k)))
+                (req_refl sfc_two)). }
+    assert (B2 : req (mult (mult (sfc_pow_half k)
+                                 (mult sfc_half (sfc_pow_two k)))
+                           sfc_two)
+                     (mult sfc_half sfc_two)).
+    { assert (C1 : req (mult (sfc_pow_half k) (mult sfc_half (sfc_pow_two k)))
+                       (mult (sfc_pow_half k) (mult (sfc_pow_two k) sfc_half))).
+      { exact (req_mult_compat (sfc_pow_half k) (sfc_pow_half k)
+                 (mult sfc_half (sfc_pow_two k)) (mult (sfc_pow_two k) sfc_half)
+                 (req_refl (sfc_pow_half k)) (mult_comm sfc_half (sfc_pow_two k))). }
+      assert (C2 : req (mult (sfc_pow_half k) (mult (sfc_pow_two k) sfc_half))
+                       (mult (mult (sfc_pow_half k) (sfc_pow_two k)) sfc_half)).
+      { exact (mult_assoc (sfc_pow_half k) (sfc_pow_two k) sfc_half). }
+      assert (C3 : req (mult (mult (sfc_pow_half k) (sfc_pow_two k)) sfc_half)
+                       (mult one sfc_half)).
+      { exact (req_mult_compat (mult (sfc_pow_half k) (sfc_pow_two k)) one
+                  sfc_half sfc_half IH (req_refl sfc_half)). }
+      assert (C4 : req (mult one sfc_half) sfc_half).
+      { exact (req_mult_one_l sfc_half). }
+      exact (req_mult_compat
+                (mult (sfc_pow_half k) (mult sfc_half (sfc_pow_two k)))
+                sfc_half sfc_two sfc_two
+                (req_trans (mult (sfc_pow_half k) (mult sfc_half (sfc_pow_two k)))
+                           (mult (sfc_pow_half k) (mult (sfc_pow_two k) sfc_half))
+                           sfc_half C1
+                           (req_trans (mult (sfc_pow_half k) (mult (sfc_pow_two k) sfc_half))
+                                      (mult (mult (sfc_pow_half k) (sfc_pow_two k)) sfc_half)
+                                      sfc_half C2
+                                      (req_trans (mult (mult (sfc_pow_half k) (sfc_pow_two k)) sfc_half)
+                                                 (mult one sfc_half) sfc_half C3 C4)))
+                (req_refl sfc_two)). }
+    exact (req_trans
+             (mult (mult (sfc_pow_half k) sfc_half) (mult (sfc_pow_two k) sfc_two))
+             (mult (mult (mult (sfc_pow_half k) sfc_half) (sfc_pow_two k)) sfc_two)
+             one A1
+             (req_trans
+                (mult (mult (mult (sfc_pow_half k) sfc_half) (sfc_pow_two k)) sfc_two)
+                (mult (mult (sfc_pow_half k) (mult sfc_half (sfc_pow_two k))) sfc_two)
+                one B1
+                (req_trans
+                   (mult (mult (sfc_pow_half k) (mult sfc_half (sfc_pow_two k))) sfc_two)
+                   (mult sfc_half sfc_two)
+                   one B2
+                   (req_trans (mult sfc_half sfc_two) (mult sfc_two sfc_half) one
+                      (mult_comm sfc_half sfc_two)
+                      (inv_pos_correct sfc_two req_two_pos))))).
+Qed.
+
+Lemma zpow2_pos : forall k : nat, (1 <= zpow2 k)%Z.
+Proof.
+  induction k as [| k IH].
+  - simpl. lia.
+  - simpl. lia.
+Qed.
+
+Lemma zpow2_gt_self : forall k : nat, (1 <= k)%nat -> Z.lt (Z.of_nat k) (zpow2 k).
+Proof.
+  induction k as [| k IH]; intros Hk.
+  - lia.
+  - replace (Z.of_nat (Datatypes.S k)) with (Z.succ (Z.of_nat k)) by lia.
+    replace (zpow2 (Datatypes.S k)) with ((zpow2 k) * 2)%Z by reflexivity.
+    destruct k as [| k'].
+    + simpl. lia.
+    + assert (H1 : (1 <= (Datatypes.S k'))%nat) by lia.
+      assert (Hlt := IH H1).
+      assert (Hpos := zpow2_pos (Datatypes.S k')).
+      lia.
+Qed.
+
+Lemma qlt_nat_zpow2 :
+  forall k : nat, (1 <= k)%nat -> QltT (Z.of_nat k # 1) ((zpow2 k)#1)%Q.
+Proof.
+  intros k Hk. apply Qlt_to_QltT. unfold Qlt.
+  change (Qnum (Z.of_nat k # 1)) with (Z.of_nat k).
+  change (Qden (Z.of_nat k # 1)) with 1%positive.
+  change (Qnum ((zpow2 k)#1)%Q) with (zpow2 k).
+  change (Qden ((zpow2 k)#1)%Q) with 1%positive.
+  apply Z.ltb_lt.
+  assert (Hgt := zpow2_gt_self k Hk). lia.
+Qed.
+
+Lemma sfc_arch_decay : forall (c eps : R), le zero c -> lt zero eps ->
+  sigT (fun k : nat => lt (mult c (sfc_pow_half k)) eps).
+Proof.
+  intros c eps Hc Heps.
+  destruct (real_arch (mult c (inv_pos eps Heps))) as [n [Hn2 Harch]].
+  assert (Hge : (1 <= n)%nat).
+  { assert (Hle := NatLe_drop 2 n Hn2). lia. }
+  assert (Hm1 : lt (mult (mult c (inv_pos eps Heps)) eps)
+                   (mult (real_const (Z.of_nat n # 1)) eps)).
+  { exact (lt_mult_compat (mult c (inv_pos eps Heps))
+             (real_const (Z.of_nat n # 1)) eps Heps Harch). }
+  assert (Ei1 : req (mult (inv_pos eps Heps) eps) one).
+  { exact (req_trans (mult (inv_pos eps Heps) eps)
+                     (mult eps (inv_pos eps Heps)) one
+                     (mult_comm (inv_pos eps Heps) eps)
+                     (inv_pos_correct eps Heps)). }
+  assert (E1 : req (mult (mult c (inv_pos eps Heps)) eps) c).
+  { exact (req_trans (mult (mult c (inv_pos eps Heps)) eps)
+                     (mult c (mult (inv_pos eps Heps) eps)) c
+                     (req_sym (mult c (mult (inv_pos eps Heps) eps))
+                              (mult (mult c (inv_pos eps Heps)) eps)
+                              (mult_assoc c (inv_pos eps Heps) eps))
+                     (req_trans (mult c (mult (inv_pos eps Heps) eps))
+                                (mult c one) c
+                                (req_mult_compat c c (mult (inv_pos eps Heps) eps) one
+                                   (req_refl c) Ei1)
+                                (mult_one c))). }
+  assert (H2 : lt c (mult (real_const (Z.of_nat n # 1)) eps)).
+  { exact (req_lt_compat (mult (mult c (inv_pos eps Heps)) eps) c
+             (mult (real_const (Z.of_nat n # 1)) eps)
+             (mult (real_const (Z.of_nat n # 1)) eps)
+             E1 (req_refl (mult (real_const (Z.of_nat n # 1)) eps)) Hm1). }
+  assert (Hph : lt zero (sfc_pow_half n)) by exact (sfc_pow_half_pos n).
+  assert (Hle1 : le (real_const (Z.of_nat n # 1)) (sfc_pow_two n)).
+  { apply (lt_le_iff _ _). left.
+    exact (lt_id_r (real_const (Z.of_nat n # 1)) (real_const ((zpow2 n)#1)%Q)
+             (sfc_pow_two n)
+             (req_sym (sfc_pow_two n) (real_const ((zpow2 n)#1)%Q)
+                (sfc_pow_two_const n))
+             (real_const_lt (Z.of_nat n # 1) ((zpow2 n)#1)%Q (qlt_nat_zpow2 n Hge))). }
+  assert (Hle2 : le (mult (real_const (Z.of_nat n # 1)) eps) (mult eps (sfc_pow_two n))).
+  { apply (le_trans (mult (real_const (Z.of_nat n # 1)) eps)
+                    (mult (sfc_pow_two n) eps)
+                    (mult eps (sfc_pow_two n))).
+    - exact (le_mult_compat (real_const (Z.of_nat n # 1)) (sfc_pow_two n) eps Heps Hle1).
+    - exact (sfc_le_of_req (mult (sfc_pow_two n) eps) (mult eps (sfc_pow_two n))
+               (mult_comm (sfc_pow_two n) eps)). }
+  assert (H2b : lt c (mult eps (sfc_pow_two n))).
+  { exact (lt_le_trans c (mult (real_const (Z.of_nat n # 1)) eps)
+             (mult eps (sfc_pow_two n)) H2 Hle2). }
+  assert (H3 : lt (mult c (sfc_pow_half n))
+                  (mult (mult eps (sfc_pow_two n)) (sfc_pow_half n))).
+  { exact (lt_mult_compat c (mult eps (sfc_pow_two n)) (sfc_pow_half n) Hph H2b). }
+  assert (Ep1 : req (mult (sfc_pow_two n) (sfc_pow_half n)) one).
+  { exact (req_trans (mult (sfc_pow_two n) (sfc_pow_half n))
+                     (mult (sfc_pow_half n) (sfc_pow_two n)) one
+                     (mult_comm (sfc_pow_two n) (sfc_pow_half n))
+                     (sfc_pow_split n)). }
+  assert (E2 : req (mult (mult eps (sfc_pow_two n)) (sfc_pow_half n)) eps).
+  { exact (req_trans (mult (mult eps (sfc_pow_two n)) (sfc_pow_half n))
+                     (mult eps (mult (sfc_pow_two n) (sfc_pow_half n))) eps
+                     (req_sym (mult eps (mult (sfc_pow_two n) (sfc_pow_half n)))
+                              (mult (mult eps (sfc_pow_two n)) (sfc_pow_half n))
+                              (mult_assoc eps (sfc_pow_two n) (sfc_pow_half n)))
+                     (req_trans (mult eps (mult (sfc_pow_two n) (sfc_pow_half n)))
+                                (mult eps one) eps
+                                (req_mult_compat eps eps
+                                   (mult (sfc_pow_two n) (sfc_pow_half n)) one
+                                   (req_refl eps) Ep1)
+                                (mult_one eps))). }
+  exists n.
+  exact (req_lt_compat (mult c (sfc_pow_half n)) (mult c (sfc_pow_half n))
+           (mult (mult eps (sfc_pow_two n)) (sfc_pow_half n)) eps
+           (req_refl (mult c (sfc_pow_half n))) E2 H3).
+Qed.
+
+Close Scope Q_scope.
+
+
+(* ===== residual chain: explicit a/Ha/x/Hx carriers ===== *)
+
+Definition sfc_t (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (n : nat) : R :=
   sqrtf_slack a (sqrtf_newton a Ha x Hx n) Ha (sqrtf_newton_pos a Ha x Hx n).
 
-Lemma sfc_step_eq : forall n : nat,
-  req (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t n))
+
+
+
+Lemma sfc_step_eq : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x), forall n : nat,
+  req (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t a Ha x Hx  n))
       (sqrtf_newton a Ha x Hx n).
-Proof.
+Proof. intros a Ha x Hx.
   intro n.
-  apply (req_trans (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t n))
+  apply (req_trans (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t a Ha x Hx  n))
                    (plus (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                             (sqrtf_newton_pos a Ha x Hx n))
                          (sqrtf_slack a (sqrtf_newton a Ha x Hx n) Ha
@@ -473,87 +857,87 @@ Proof.
   - exact (req_plus_compat (sqrtf_newton a Ha x Hx (Datatypes.S n))
                            (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                               (sqrtf_newton_pos a Ha x Hx n))
-                           (sfc_t n)
+                           (sfc_t a Ha x Hx  n)
                            (sqrtf_slack a (sqrtf_newton a Ha x Hx n) Ha
                               (sqrtf_newton_pos a Ha x Hx n))
                            (sqrtf_newton_succ a Ha x Hx n)
-                           (req_refl (sfc_t n))).
+                           (req_refl (sfc_t a Ha x Hx  n))).
   - exact (nsq_step_plus_slack a (sqrtf_newton a Ha x Hx n) Ha
              (sqrtf_newton_pos a Ha x Hx n)).
 Qed.
 
-Lemma sfc_step_minus : forall n : nat,
+Lemma sfc_step_minus : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x), forall n : nat,
   req (req_minus (sqrtf_newton a Ha x Hx n)
                  (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-      (sfc_t n).
-Proof.
+      (sfc_t a Ha x Hx  n).
+Proof. intros a Ha x Hx.
   intro n.
   apply (req_trans (req_minus (sqrtf_newton a Ha x Hx n)
                               (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                   (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t n))
+                   (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t a Ha x Hx  n))
                          (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                   (sfc_t n)).
+                   (sfc_t a Ha x Hx  n)).
   - exact (req_plus_compat (sqrtf_newton a Ha x Hx n)
-                           (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t n))
+                           (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t a Ha x Hx  n))
                            (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                            (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                            (req_sym (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
-                                          (sfc_t n))
+                                          (sfc_t a Ha x Hx  n))
                                     (sqrtf_newton a Ha x Hx n)
-                                    (sfc_step_eq n))
+                                    (sfc_step_eq a Ha x Hx  n))
                            (req_refl (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))).
-  - apply (req_trans (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t n))
+  - apply (req_trans (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t a Ha x Hx  n))
                            (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
                      (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
-                           (plus (sfc_t n)
+                           (plus (sfc_t a Ha x Hx  n)
                                  (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
-                     (sfc_t n)).
+                     (sfc_t a Ha x Hx  n)).
     + exact (req_sym (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
-                           (plus (sfc_t n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
-                     (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t n))
+                           (plus (sfc_t a Ha x Hx  n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
+                     (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t a Ha x Hx  n))
                            (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                     (plus_assoc (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t n)
+                     (plus_assoc (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sfc_t a Ha x Hx  n)
                                  (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))).
     + apply (req_trans (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
-                             (plus (sfc_t n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
+                             (plus (sfc_t a Ha x Hx  n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
                        (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                    (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                             (sfc_t n))
-                       (sfc_t n)).
+                             (sfc_t a Ha x Hx  n))
+                       (sfc_t a Ha x Hx  n)).
       * exact (req_trans (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
-                               (plus (sfc_t n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
+                               (plus (sfc_t a Ha x Hx  n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
                          (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
-                               (plus (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))) (sfc_t n)))
+                               (plus (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))) (sfc_t a Ha x Hx  n)))
                          (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                      (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                               (sfc_t n))
+                               (sfc_t a Ha x Hx  n))
                          (req_plus_compat (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                           (sqrtf_newton a Ha x Hx (Datatypes.S n))
-                                          (plus (sfc_t n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                                          (plus (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))) (sfc_t n))
+                                          (plus (sfc_t a Ha x Hx  n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
+                                          (plus (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))) (sfc_t a Ha x Hx  n))
                                           (req_refl (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                          (plus_comm (sfc_t n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
+                                          (plus_comm (sfc_t a Ha x Hx  n) (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))))
                          (plus_assoc (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                      (opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                     (sfc_t n))).
+                                     (sfc_t a Ha x Hx  n))).
       * exact (req_trans (plus (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                      (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                               (sfc_t n))
-                         (plus zero (sfc_t n))
-                         (sfc_t n)
+                               (sfc_t a Ha x Hx  n))
+                         (plus zero (sfc_t a Ha x Hx  n))
+                         (sfc_t a Ha x Hx  n)
                          (req_plus_compat (plus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                 (opp (sqrtf_newton a Ha x Hx (Datatypes.S n))))
                                           zero
-                                          (sfc_t n) (sfc_t n)
+                                          (sfc_t a Ha x Hx  n) (sfc_t a Ha x Hx  n)
                                           (plus_opp (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                          (req_refl (sfc_t n)))
-                         (req_plus_zero_l (sfc_t n))).
+                                          (req_refl (sfc_t a Ha x Hx  n)))
+                         (req_plus_zero_l (sfc_t a Ha x Hx  n))).
 Qed.
 
-Lemma sfc_z_ge_half : forall n : nat,
+Lemma sfc_z_ge_half : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x), forall n : nat,
   le (mult sfc_half (sqrtf_newton a Ha x Hx n))
      (sqrtf_newton a Ha x Hx (Datatypes.S n)).
-Proof.
+Proof. intros a Ha x Hx.
   intro n.
   apply (req_le_compat (mult sfc_half (sqrtf_newton a Ha x Hx n))
                        (mult sfc_half (sqrtf_newton a Ha x Hx n))
@@ -611,10 +995,10 @@ Proof.
                                                    (sqrtf_newton_pos a Ha x Hx n))))))).
 Qed.
 
-Lemma sfc_two_z_ge : forall n : nat,
+Lemma sfc_two_z_ge : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x), forall n : nat,
   le (sqrtf_newton a Ha x Hx n)
      (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n))).
-Proof.
+Proof. intros a Ha x Hx.
   intro n.
   apply (req_le_compat (mult sfc_two (mult sfc_half (sqrtf_newton a Ha x Hx n)))
                        (sqrtf_newton a Ha x Hx n)
@@ -624,22 +1008,22 @@ Proof.
                        (req_refl (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n))))).
   exact (sfc_le_mult_l sfc_two (mult sfc_half (sqrtf_newton a Ha x Hx n))
            (sqrtf_newton a Ha x Hx (Datatypes.S n))
-           sfc_lt_zero_two (sfc_z_ge_half n)).
+           sfc_lt_zero_two (sfc_z_ge_half a Ha x Hx  n)).
 Qed.
 
-Lemma sfc_az_le : forall n : nat,
+Lemma sfc_az_le : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall n : nat,
   le (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
      (sqrtf_newton a Ha x Hx (Datatypes.S n)).
-Proof.
+Proof. intros a Ha x Hx Hsq.
   intro n.
   exact (sqrtf_inv_le_self a (sqrtf_newton a Ha x Hx (Datatypes.S n)) Ha
            (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))
-           (sqrtf_iterate_sq_ge sfc_square_nonneg a Ha x Hx n)).
+           (sqrtf_iterate_sq_ge Hsq a Ha x Hx n)).
 Qed.
 
-Lemma sfc_t_nonneg : forall n : nat, le zero (sfc_t (Datatypes.S n)).
-Proof.
+Lemma sfc_t_nonneg : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall n : nat, le zero (sfc_t a Ha x Hx  (Datatypes.S n)).
+Proof. intros a Ha x Hx Hsq.
   intro n.
   exact (req_le_compat
            (mult zero sfc_half) zero
@@ -647,7 +1031,7 @@ Proof.
                             (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                        (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))))
                  sfc_half)
-           (sfc_t (Datatypes.S n))
+           (sfc_t a Ha x Hx  (Datatypes.S n))
            (req_trans (mult zero sfc_half) (mult sfc_half zero) zero
                       (mult_comm zero sfc_half) (mult_zero sfc_half))
            (req_trans (mult (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
@@ -657,7 +1041,7 @@ Proof.
                       (mult sfc_half (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                 (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                            (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))))
-                      (sfc_t (Datatypes.S n))
+                      (sfc_t a Ha x Hx  (Datatypes.S n))
                       (mult_comm (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                             (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                        (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))))
@@ -668,7 +1052,7 @@ Proof.
                                  (mult nsq_half (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                            (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))))
-                                 (sfc_t (Datatypes.S n))
+                                 (sfc_t a Ha x Hx  (Datatypes.S n))
                                  (req_mult_compat sfc_half nsq_half
                                                   (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                              (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
@@ -681,7 +1065,7 @@ Proof.
                                                   (req_refl (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                                        (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                                                   (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))))))
-                                 (req_refl (sfc_t (Datatypes.S n)))))
+                                 (req_refl (sfc_t a Ha x Hx  (Datatypes.S n)))))
            (le_mult_compat zero
               (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                          (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
@@ -692,47 +1076,47 @@ Proof.
                  (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                  (sqrtf_newton a Ha x Hx (Datatypes.S n))
-                 (sfc_az_le n)))).
+                 (sfc_az_le a Ha x Hx Hsq  n)))).
 Qed.
 
-Lemma sfc_t_le_half_z : forall n : nat,
-  le (sfc_t (Datatypes.S n))
+Lemma sfc_t_le_half_z : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x), forall n : nat,
+  le (sfc_t a Ha x Hx  (Datatypes.S n))
      (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n))).
-Proof.
+Proof. intros a Ha x Hx.
   intro n.
-  apply (le_trans (sfc_t (Datatypes.S n))
+  apply (le_trans (sfc_t a Ha x Hx  (Datatypes.S n))
                   (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                              (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n))))
                   (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))).
-  - apply (le_trans (sfc_t (Datatypes.S n))
+  - apply (le_trans (sfc_t a Ha x Hx  (Datatypes.S n))
                     (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))))
                     (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n))))).
-    + exact (req_le_compat (sfc_t (Datatypes.S n))
-                           (sfc_t (Datatypes.S n))
-                           (sfc_t (Datatypes.S n))
+    + exact (req_le_compat (sfc_t a Ha x Hx  (Datatypes.S n))
+                           (sfc_t a Ha x Hx  (Datatypes.S n))
+                           (sfc_t a Ha x Hx  (Datatypes.S n))
                            (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                       (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))))
-                           (req_refl (sfc_t (Datatypes.S n)))
+                           (req_refl (sfc_t a Ha x Hx  (Datatypes.S n)))
                            (req_sym (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))))
-                                    (sfc_t (Datatypes.S n))
-                                    (sfc_step_minus (Datatypes.S n)))
-                           (le_refl (sfc_t (Datatypes.S n)))).
+                                    (sfc_t a Ha x Hx  (Datatypes.S n))
+                                    (sfc_step_minus a Ha x Hx  (Datatypes.S n)))
+                           (le_refl (sfc_t a Ha x Hx  (Datatypes.S n)))).
     + exact (sfc_le_minus_compat (sqrtf_newton a Ha x Hx (Datatypes.S n))
                 (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                 (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n)))
-                (sfc_z_ge_half (Datatypes.S n))).
+                (sfc_z_ge_half a Ha x Hx  (Datatypes.S n))).
   - exact (sfc_le_of_req (req_minus (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                     (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n))))
                          (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                          (sfc_req_minus_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))).
 Qed.
 
-Lemma sfc_slack_ext : forall (u v : R) (Hu : lt zero u) (Hv : lt zero v),
+Lemma sfc_slack_ext : forall (a : R) (Ha : lt zero a), forall (u v : R) (Hu : lt zero u) (Hv : lt zero v),
   req u v -> req (sqrtf_slack a u Ha Hu) (sqrtf_slack a v Ha Hv).
-Proof.
+Proof. intros a Ha.
   intros u v Hu Hv H.
   apply (req_trans (sqrtf_slack a u Ha Hu)
                    (mult nsq_half (plus u (opp (mult a (inv_pos u Hu)))))
@@ -773,21 +1157,21 @@ Proof.
                     (req_refl (plus v (opp (mult a (inv_pos v Hv)))))).
         -- exact (req_refl (sqrtf_slack a v Ha Hv)).
 Qed.
-Lemma sfc_t_rec : forall n : nat,
+Lemma sfc_t_rec : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x), forall n : nat,
   req (mult (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-            (sfc_t (Datatypes.S n)))
-      (mult (sfc_t n) (sfc_t n)).
-Proof.
+            (sfc_t a Ha x Hx  (Datatypes.S n)))
+      (mult (sfc_t a Ha x Hx  n) (sfc_t a Ha x Hx  n)).
+Proof. intros a Ha x Hx.
   intro n.
   apply (req_trans (mult (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                         (sfc_t (Datatypes.S n)))
+                         (sfc_t a Ha x Hx  (Datatypes.S n)))
                    (mult (mult sfc_two (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                                             (sqrtf_newton_pos a Ha x Hx n)))
                          (sqrtf_slack a (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                                             (sqrtf_newton_pos a Ha x Hx n))
                                     Ha (sqrtf_step_pos a (sqrtf_newton a Ha x Hx n) Ha
                                            (sqrtf_newton_pos a Ha x Hx n))))
-                   (mult (sfc_t n) (sfc_t n))).
+                   (mult (sfc_t a Ha x Hx  n) (sfc_t a Ha x Hx  n))).
   - exact (req_sym (mult (mult sfc_two (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                                             (sqrtf_newton_pos a Ha x Hx n)))
                          (sqrtf_slack a (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
@@ -795,7 +1179,7 @@ Proof.
                                     Ha (sqrtf_step_pos a (sqrtf_newton a Ha x Hx n) Ha
                                            (sqrtf_newton_pos a Ha x Hx n))))
                    (mult (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                         (sfc_t (Datatypes.S n)))
+                         (sfc_t a Ha x Hx  (Datatypes.S n)))
                    (req_mult_compat (mult sfc_two (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                                                       (sqrtf_newton_pos a Ha x Hx n)))
                                     (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
@@ -803,7 +1187,7 @@ Proof.
                                                        (sqrtf_newton_pos a Ha x Hx n))
                                               Ha (sqrtf_step_pos a (sqrtf_newton a Ha x Hx n) Ha
                                                      (sqrtf_newton_pos a Ha x Hx n)))
-                                    (sfc_t (Datatypes.S n))
+                                    (sfc_t a Ha x Hx  (Datatypes.S n))
                                     (req_mult_compat sfc_two sfc_two
                                        (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                                           (sqrtf_newton_pos a Ha x Hx n))
@@ -813,7 +1197,7 @@ Proof.
                                                 (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                                                    (sqrtf_newton_pos a Ha x Hx n))
                                                 (sqrtf_newton_succ a Ha x Hx n)))
-                                    (sfc_slack_ext (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
+                                    (sfc_slack_ext a Ha  (sqrtf_step a (sqrtf_newton a Ha x Hx n) Ha
                                                       (sqrtf_newton_pos a Ha x Hx n))
                                                    (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                    (sqrtf_step_pos a (sqrtf_newton a Ha x Hx n) Ha
@@ -827,47 +1211,46 @@ Proof.
               (sqrtf_newton_pos a Ha x Hx n)).
 Qed.
 
-(* 残差闭式：t_{S n} == inv(2·z_{S n})·(t_n·t_n) *)
-Lemma sfc_t_eq : forall n : nat,
-  req (sfc_t (Datatypes.S n))
+Lemma sfc_t_eq : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x), forall n : nat,
+  req (sfc_t a Ha x Hx  (Datatypes.S n))
       (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                      (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                         (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
-            (mult (sfc_t n) (sfc_t n))).
-Proof.
+            (mult (sfc_t a Ha x Hx  n) (sfc_t a Ha x Hx  n))).
+Proof. intros a Ha x Hx.
   intro n.
-  apply (req_trans (sfc_t (Datatypes.S n))
+  apply (req_trans (sfc_t a Ha x Hx  (Datatypes.S n))
                    (mult (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                        (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                           (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                                (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                         (sfc_t (Datatypes.S n)))
+                         (sfc_t a Ha x Hx  (Datatypes.S n)))
                    (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                   (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                      (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
-                         (mult (sfc_t n) (sfc_t n)))).
-  - apply (req_trans (sfc_t (Datatypes.S n))
-                     (mult one (sfc_t (Datatypes.S n)))
+                         (mult (sfc_t a Ha x Hx  n) (sfc_t a Ha x Hx  n)))).
+  - apply (req_trans (sfc_t a Ha x Hx  (Datatypes.S n))
+                     (mult one (sfc_t a Ha x Hx  (Datatypes.S n)))
                      (mult (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                          (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                                  (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                           (sfc_t (Datatypes.S n)))).
-    + exact (req_sym (mult one (sfc_t (Datatypes.S n))) (sfc_t (Datatypes.S n))
-                     (req_mult_one_l (sfc_t (Datatypes.S n)))).
+                           (sfc_t a Ha x Hx  (Datatypes.S n)))).
+    + exact (req_sym (mult one (sfc_t a Ha x Hx  (Datatypes.S n))) (sfc_t a Ha x Hx  (Datatypes.S n))
+                     (req_mult_one_l (sfc_t a Ha x Hx  (Datatypes.S n)))).
     + exact (req_sym (mult (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                         (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                            (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                                (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                         (sfc_t (Datatypes.S n)))
-                     (mult one (sfc_t (Datatypes.S n)))
+                         (sfc_t a Ha x Hx  (Datatypes.S n)))
+                     (mult one (sfc_t a Ha x Hx  (Datatypes.S n)))
                      (req_mult_compat
                         (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                       (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                          (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                               (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n))))
                         one
-                        (sfc_t (Datatypes.S n)) (sfc_t (Datatypes.S n))
+                        (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n))
                         (req_trans (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                                   (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                                      (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
@@ -884,36 +1267,36 @@ Proof.
                                    (inv_pos_correct (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                                     (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                                        (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))))
-                        (req_refl (sfc_t (Datatypes.S n))))).
+                        (req_refl (sfc_t a Ha x Hx  (Datatypes.S n))))).
   - apply (req_trans (mult (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                         (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                            (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                               (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                        (sfc_t (Datatypes.S n)))
+                        (sfc_t a Ha x Hx  (Datatypes.S n)))
                      (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                    (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                            (mult (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                 (sfc_t (Datatypes.S n))))
+                                 (sfc_t a Ha x Hx  (Datatypes.S n))))
                      (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                    (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
-                           (mult (sfc_t n) (sfc_t n)))).
+                           (mult (sfc_t a Ha x Hx  n) (sfc_t a Ha x Hx  n)))).
     + exact (req_sym (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                     (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                        (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                            (mult (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                 (sfc_t (Datatypes.S n))))
+                                 (sfc_t a Ha x Hx  (Datatypes.S n))))
                      (mult (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                        (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                           (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                                (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                          (sfc_t (Datatypes.S n)))
+                          (sfc_t a Ha x Hx  (Datatypes.S n)))
                      (mult_assoc (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                             (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                                (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                                  (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                 (sfc_t (Datatypes.S n)))).
+                                 (sfc_t a Ha x Hx  (Datatypes.S n)))).
     + exact (req_mult_compat
                 (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                          (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
@@ -922,115 +1305,114 @@ Proof.
                          (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
                 (mult (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                      (sfc_t (Datatypes.S n)))
-                (mult (sfc_t n) (sfc_t n))
+                      (sfc_t a Ha x Hx  (Datatypes.S n)))
+                (mult (sfc_t a Ha x Hx  n) (sfc_t a Ha x Hx  n))
                 (req_refl (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                    (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S n)) req_two_pos
                                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))))
-                (sfc_t_rec n)).
+                (sfc_t_rec a Ha x Hx  n)).
 Qed.
 
-(* 单步半衰减：t_{S S n} ≤ half·t_{S n}（使用假设位1：t'·t' ≥ 0） *)
-Lemma sfc_t_decay : forall n : nat,
-  le (sfc_t (Datatypes.S (Datatypes.S n))) (mult sfc_half (sfc_t (Datatypes.S n))).
-Proof.
+Lemma sfc_t_decay : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall n : nat,
+  le (sfc_t a Ha x Hx  (Datatypes.S (Datatypes.S n))) (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S n))).
+Proof. intros a Ha x Hx Hsq.
   intro n.
-  apply (le_trans (sfc_t (Datatypes.S (Datatypes.S n)))
+  apply (le_trans (sfc_t a Ha x Hx  (Datatypes.S (Datatypes.S n)))
                   (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))))
                                  (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))) req_two_pos
                                     (sqrtf_newton_pos a Ha x Hx (Datatypes.S (Datatypes.S n)))))
-                        (mult (sfc_t (Datatypes.S n)) (sfc_t (Datatypes.S n))))
-                  (mult sfc_half (sfc_t (Datatypes.S n)))).
-  - exact (sfc_le_of_req _ _ (sfc_t_eq (Datatypes.S n))).
+                        (mult (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n))))
+                  (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S n)))).
+  - exact (sfc_le_of_req _ _ (sfc_t_eq a Ha x Hx  (Datatypes.S n))).
   - apply (le_trans (mult (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))))
                                   (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))) req_two_pos
                                      (sqrtf_newton_pos a Ha x Hx (Datatypes.S (Datatypes.S n)))))
-                         (mult (sfc_t (Datatypes.S n)) (sfc_t (Datatypes.S n))))
+                         (mult (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n))))
                     (mult (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                    (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
-                          (mult (sfc_t (Datatypes.S n)) (sfc_t (Datatypes.S n))))
-                    (mult sfc_half (sfc_t (Datatypes.S n)))).
+                          (mult (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n))))
+                    (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S n)))).
     + exact (le_mult_compat_weak
                 (inv_pos (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))))
                          (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))) req_two_pos
                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S (Datatypes.S n)))))
                 (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                          (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
-                (mult (sfc_t (Datatypes.S n)) (sfc_t (Datatypes.S n)))
-                (sfc_square_nonneg (sfc_t (Datatypes.S n)))
+                (mult (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n)))
+                (Hsq (sfc_t a Ha x Hx  (Datatypes.S n)))
                 (inv_pos_le_compat (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                    (mult sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))))
                                    (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))
                                    (mult_positive sfc_two (sqrtf_newton a Ha x Hx (Datatypes.S (Datatypes.S n))) req_two_pos
                                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S (Datatypes.S n))))
-                                   (sfc_two_z_ge (Datatypes.S n)))).
+                                   (sfc_two_z_ge a Ha x Hx  (Datatypes.S n)))).
     + apply (le_trans (mult (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                         (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
-                               (mult (sfc_t (Datatypes.S n)) (sfc_t (Datatypes.S n))))
+                               (mult (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n))))
                        (mult (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
                              (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                   (sfc_t (Datatypes.S n))))
-                       (mult sfc_half (sfc_t (Datatypes.S n)))).
+                                   (sfc_t a Ha x Hx  (Datatypes.S n))))
+                       (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S n)))).
       * exact (sfc_le_mult_l (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
-                (mult (sfc_t (Datatypes.S n)) (sfc_t (Datatypes.S n)))
+                (mult (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n)))
                 (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                      (sfc_t (Datatypes.S n)))
+                      (sfc_t a Ha x Hx  (Datatypes.S n)))
                 (inv_pos_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                    (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
-                (le_mult_compat_weak (sfc_t (Datatypes.S n))
+                (le_mult_compat_weak (sfc_t a Ha x Hx  (Datatypes.S n))
                                      (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                     (sfc_t (Datatypes.S n))
-                                     (sfc_t_nonneg n)
-                                     (sfc_t_le_half_z n))).
+                                     (sfc_t a Ha x Hx  (Datatypes.S n))
+                                     (sfc_t_nonneg a Ha x Hx Hsq  n)
+                                     (sfc_t_le_half_z a Ha x Hx  n))).
       * apply (sfc_le_of_req (mult (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                               (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
                                    (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                         (sfc_t (Datatypes.S n))))
-                             (mult sfc_half (sfc_t (Datatypes.S n)))).
+                                         (sfc_t a Ha x Hx  (Datatypes.S n))))
+                             (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S n)))).
         -- apply (req_trans (mult (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                               (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
                                    (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                         (sfc_t (Datatypes.S n))))
+                                         (sfc_t a Ha x Hx  (Datatypes.S n))))
                             (mult (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                         (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                  (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
-                                  (sfc_t (Datatypes.S n)))
-                            (mult sfc_half (sfc_t (Datatypes.S n)))).
+                                  (sfc_t a Ha x Hx  (Datatypes.S n)))
+                            (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S n)))).
            ++ exact (req_trans (mult (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                         (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
                                              (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                                   (sfc_t (Datatypes.S n))))
+                                                   (sfc_t a Ha x Hx  (Datatypes.S n))))
                                        (mult (mult (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
                                                        (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                                              (sfc_t (Datatypes.S n)))
+                                              (sfc_t a Ha x Hx  (Datatypes.S n)))
                                        (mult (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                                    (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
-                                             (sfc_t (Datatypes.S n)))
+                                             (sfc_t a Ha x Hx  (Datatypes.S n)))
                                        (mult_assoc (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
                                                    (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
-                                                   (sfc_t (Datatypes.S n)))
+                                                   (sfc_t a Ha x Hx  (Datatypes.S n)))
                                        (req_mult_compat (mult (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                                           (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
                                                          (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n))))
                                                         (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                                                               (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                                        (sqrtf_newton_pos a Ha x Hx (Datatypes.S n))))
-                                                        (sfc_t (Datatypes.S n)) (sfc_t (Datatypes.S n))
+                                                        (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n))
                                                         (mult_comm (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                                                                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))
                                                                    (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n))))
-                                        (req_refl (sfc_t (Datatypes.S n))))).
+                                        (req_refl (sfc_t a Ha x Hx  (Datatypes.S n))))).
            ++ exact (req_trans (mult (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n))) (inv_pos
-                       (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))) (sfc_t
-                       (Datatypes.S n))) (mult (mult sfc_half one) (sfc_t (Datatypes.S n))) (mult sfc_half (sfc_t
+                       (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))) (sfc_t a Ha x Hx 
+                       (Datatypes.S n))) (mult (mult sfc_half one) (sfc_t a Ha x Hx  (Datatypes.S n))) (mult sfc_half (sfc_t a Ha x Hx 
                        (Datatypes.S n))) (req_mult_compat (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S
                        n))) (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sqrtf_newton_pos a Ha x Hx (Datatypes.S
-                       n)))) (mult sfc_half one) (sfc_t (Datatypes.S n)) (sfc_t
+                       n)))) (mult sfc_half one) (sfc_t a Ha x Hx  (Datatypes.S n)) (sfc_t a Ha x Hx 
                        (Datatypes.S n)) (req_trans (mult (mult sfc_half (sqrtf_newton a Ha x Hx (Datatypes.S n)))
                        (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sqrtf_newton_pos a Ha x Hx (Datatypes.S
                        n)))) (mult sfc_half (mult (sqrtf_newton a Ha x Hx (Datatypes.S n)) (inv_pos (sqrtf_newton a Ha
@@ -1044,116 +1426,111 @@ Proof.
                        (sqrtf_newton a Ha x Hx (Datatypes.S n)) (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S n))
                        (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))) one (req_refl sfc_half) (inv_pos_correct
                        (sqrtf_newton a Ha x Hx (Datatypes.S n)) (sqrtf_newton_pos a Ha x Hx (Datatypes.S n)))))
-                       (req_refl (sfc_t (Datatypes.S n)))) (req_mult_compat (mult sfc_half one) sfc_half (sfc_t
-                       (Datatypes.S n)) (sfc_t (Datatypes.S n)) (mult_one sfc_half) (req_refl (sfc_t (Datatypes.S
+                       (req_refl (sfc_t a Ha x Hx  (Datatypes.S n)))) (req_mult_compat (mult sfc_half one) sfc_half (sfc_t a Ha x Hx 
+                       (Datatypes.S n)) (sfc_t a Ha x Hx  (Datatypes.S n)) (mult_one sfc_half) (req_refl (sfc_t a Ha x Hx  (Datatypes.S
                        n))))).
 Qed.
 
-
-Lemma sfc_t_pow_decay : forall k : nat,
-  le (sfc_t (Datatypes.S k))
-     (mult (sfc_pow_half k) (sfc_t (Datatypes.S Datatypes.O))).
-Proof.
+Lemma sfc_t_pow_decay : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall k : nat,
+  le (sfc_t a Ha x Hx  (Datatypes.S k))
+     (mult (sfc_pow_half k) (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))).
+Proof. intros a Ha x Hx Hsq.
   induction k as [| k IH].
-  - exact (req_le_compat (sfc_t (Datatypes.S Datatypes.O))
-                         (sfc_t (Datatypes.S Datatypes.O))
-                         (sfc_t (Datatypes.S Datatypes.O))
-                         (mult one (sfc_t (Datatypes.S Datatypes.O)))
-                         (req_refl (sfc_t (Datatypes.S Datatypes.O)))
-                         (req_sym (mult one (sfc_t (Datatypes.S Datatypes.O)))
-                                  (sfc_t (Datatypes.S Datatypes.O))
-                                  (req_mult_one_l (sfc_t (Datatypes.S Datatypes.O))))
-                         (le_refl (sfc_t (Datatypes.S Datatypes.O)))).
-  - apply (le_trans (sfc_t (Datatypes.S (Datatypes.S k)))
-                    (mult sfc_half (sfc_t (Datatypes.S k)))
+  - exact (req_le_compat (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))
+                         (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))
+                         (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))
+                         (mult one (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
+                         (req_refl (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
+                         (req_sym (mult one (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
+                                  (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))
+                                  (req_mult_one_l (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))))
+                         (le_refl (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))).
+  - apply (le_trans (sfc_t a Ha x Hx  (Datatypes.S (Datatypes.S k)))
+                    (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S k)))
                     (mult (sfc_pow_half (Datatypes.S k))
-                          (sfc_t (Datatypes.S Datatypes.O)))).
-    + exact (sfc_t_decay k).
-    + apply (req_le_compat (mult sfc_half (sfc_t (Datatypes.S k)))
-                           (mult sfc_half (sfc_t (Datatypes.S k)))
+                          (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))).
+    + exact (sfc_t_decay a Ha x Hx Hsq  k).
+    + apply (req_le_compat (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S k)))
+                           (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S k)))
                            (mult sfc_half (mult (sfc_pow_half k)
-                                                (sfc_t (Datatypes.S Datatypes.O))))
+                                                (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))))
                            (mult (sfc_pow_half (Datatypes.S k))
-                                 (sfc_t (Datatypes.S Datatypes.O)))
-                           (req_refl (mult sfc_half (sfc_t (Datatypes.S k))))).
+                                 (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
+                           (req_refl (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S k))))).
       * exact (req_trans (mult sfc_half (mult (sfc_pow_half k)
-                                              (sfc_t (Datatypes.S Datatypes.O))))
+                                              (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))))
                          (mult (mult sfc_half (sfc_pow_half k))
-                               (sfc_t (Datatypes.S Datatypes.O)))
+                               (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                          (mult (sfc_pow_half (Datatypes.S k))
-                               (sfc_t (Datatypes.S Datatypes.O)))
+                               (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                          (mult_assoc sfc_half (sfc_pow_half k)
-                                     (sfc_t (Datatypes.S Datatypes.O)))
+                                     (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                          (req_mult_compat (mult sfc_half (sfc_pow_half k))
                                           (mult (sfc_pow_half k) sfc_half)
-                                          (sfc_t (Datatypes.S Datatypes.O))
-                                          (sfc_t (Datatypes.S Datatypes.O))
+                                          (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))
+                                          (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))
                                           (mult_comm sfc_half (sfc_pow_half k))
-                                          (req_refl (sfc_t (Datatypes.S Datatypes.O))))).
-      * exact (sfc_le_mult_l sfc_half (sfc_t (Datatypes.S k))
-                 (mult (sfc_pow_half k) (sfc_t (Datatypes.S Datatypes.O)))
+                                          (req_refl (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))))).
+      * exact (sfc_le_mult_l sfc_half (sfc_t a Ha x Hx  (Datatypes.S k))
+                 (mult (sfc_pow_half k) (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                  sfc_half_pos IH).
 Qed.
 
-(* ===== 单调下降：t_{n+2} ≤ t_{n+1}（引用未定义，补装；
-   指标同移一位——t 非负仅 n ≥ 1 有保证，sfc_t_nonneg 同界） ===== *)
-Lemma sfc_t_mono : forall n : nat,
-  le (sfc_t (Datatypes.S (Datatypes.S n))) (sfc_t (Datatypes.S n)).
-Proof.
+Lemma sfc_t_mono : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall n : nat,
+  le (sfc_t a Ha x Hx  (Datatypes.S (Datatypes.S n))) (sfc_t a Ha x Hx  (Datatypes.S n)).
+Proof. intros a Ha x Hx Hsq.
   intros n.
-  apply (le_trans (sfc_t (Datatypes.S (Datatypes.S n)))
-                  (mult sfc_half (sfc_t (Datatypes.S n)))
-                  (sfc_t (Datatypes.S n))).
-  + exact (sfc_t_decay n).
-  + apply (le_trans (mult sfc_half (sfc_t (Datatypes.S n)))
-                    (mult one (sfc_t (Datatypes.S n)))
-                    (sfc_t (Datatypes.S n))).
-    * exact (le_mult_compat_weak sfc_half one (sfc_t (Datatypes.S n))
-                                (sfc_t_nonneg n) (sfc_half_le_one)).
-    * exact (sfc_le_of_req (mult one (sfc_t (Datatypes.S n)))
-                           (sfc_t (Datatypes.S n))
-                           (req_mult_one_l (sfc_t (Datatypes.S n)))).
+  apply (le_trans (sfc_t a Ha x Hx  (Datatypes.S (Datatypes.S n)))
+                  (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S n)))
+                  (sfc_t a Ha x Hx  (Datatypes.S n))).
+  + exact (sfc_t_decay a Ha x Hx Hsq  n).
+  + apply (le_trans (mult sfc_half (sfc_t a Ha x Hx  (Datatypes.S n)))
+                    (mult one (sfc_t a Ha x Hx  (Datatypes.S n)))
+                    (sfc_t a Ha x Hx  (Datatypes.S n))).
+    * exact (le_mult_compat_weak sfc_half one (sfc_t a Ha x Hx  (Datatypes.S n))
+                                (sfc_t_nonneg a Ha x Hx Hsq  n) (sfc_half_le_one)).
+    * exact (sfc_le_of_req (mult one (sfc_t a Ha x Hx  (Datatypes.S n)))
+                           (sfc_t a Ha x Hx  (Datatypes.S n))
+                           (req_mult_one_l (sfc_t a Ha x Hx  (Datatypes.S n)))).
 Qed.
 
-Lemma sfc_t_mono_from : forall (k n : nat),
-  le (sfc_t (Datatypes.S (n + k))) (sfc_t (Datatypes.S n)).
-Proof.
+Lemma sfc_t_mono_from : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall (k n : nat),
+  le (sfc_t a Ha x Hx  (Datatypes.S (n + k))) (sfc_t a Ha x Hx  (Datatypes.S n)).
+Proof. intros a Ha x Hx Hsq.
   intros k n. induction k as [| k IH].
   - replace (n + Datatypes.O) with n by lia.
-    exact (le_refl (sfc_t (Datatypes.S n))).
+    exact (le_refl (sfc_t a Ha x Hx  (Datatypes.S n))).
   - replace (n + Datatypes.S k) with (Datatypes.S (n + k)) by lia.
-    apply (le_trans (sfc_t (Datatypes.S (Datatypes.S (n + k))))
-                    (sfc_t (Datatypes.S (n + k)))
-                    (sfc_t (Datatypes.S n))).
-    + exact (sfc_t_mono (n + k)).
+    apply (le_trans (sfc_t a Ha x Hx  (Datatypes.S (Datatypes.S (n + k))))
+                    (sfc_t a Ha x Hx  (Datatypes.S (n + k)))
+                    (sfc_t a Ha x Hx  (Datatypes.S n))).
+    + exact (sfc_t_mono a Ha x Hx Hsq  (n + k)).
     + exact IH.
 Qed.
 
-(* ===== 尾和件②：Σ_{j<J} t_{m+j} ≤ 2·t_m（m ≥ 1） ===== *)
-Lemma sfc_geom_tail_t : forall (m J : nat), (1 <= m)%nat ->
-  le (sfc_sumf (fun j => sfc_t (m + j)) J) (mult sfc_two (sfc_t m)).
-Proof.
+Lemma sfc_geom_tail_t : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall (m J : nat), (1 <= m)%nat ->
+  le (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) J) (mult sfc_two (sfc_t a Ha x Hx  m)).
+Proof. intros a Ha x Hx Hsq.
   intros m J Hm.
-  replace (sfc_t m) with (sfc_t (m + Datatypes.O)) by (f_equal; lia).
+  replace (sfc_t a Ha x Hx  m) with (sfc_t a Ha x Hx  (m + Datatypes.O)) by (f_equal; lia).
   destruct J as [| J'].
   - destruct m as [| m'']; [ lia | ].
-    exact (sfc_sumf_nonneg_le_two (fun j => sfc_t (Datatypes.S m'' + j))
-             (fun j => sfc_t_nonneg (m'' + j)) Datatypes.O).
-  - apply (sfc_geom_tail (fun j => sfc_t (m + j))).
+    exact (sfc_sumf_nonneg_le_two (fun j => sfc_t a Ha x Hx  (Datatypes.S m'' + j))
+             (fun j => sfc_t_nonneg a Ha x Hx Hsq  (m'' + j)) Datatypes.O).
+  - apply (sfc_geom_tail (fun j => sfc_t a Ha x Hx  (m + j))).
     + intros j.
       replace (m + j) with (Datatypes.S ((m - 1) + j)) by lia.
-      exact (sfc_t_nonneg ((m - 1) + j)).
+      exact (sfc_t_nonneg a Ha x Hx Hsq  ((m - 1) + j)).
     + intros j.
       replace (m + Datatypes.S j) with (Datatypes.S (Datatypes.S ((m - 1) + j))) by lia.
       replace (m + j) with (Datatypes.S ((m - 1) + j)) by lia.
-      exact (sfc_t_decay ((m - 1) + j)).
+      exact (sfc_t_decay a Ha x Hx Hsq  ((m - 1) + j)).
 Qed.
 
-(* ===== 望远镜：z_m − z_{m+J} == Σ_{j<J} t_{m+j} ===== *)
-Lemma sfc_telescope : forall m J : nat,
+Lemma sfc_telescope : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x), forall m J : nat,
   req (req_minus (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx (m + J)))
-      (sfc_sumf (fun j => sfc_t (m + j)) J).
-Proof.
+      (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) J).
+Proof. intros a Ha x Hx.
   intros m J. induction J as [| J IH].
   - replace (m + Datatypes.O) with m by lia.
     exact (req_trans (req_minus (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx m))
@@ -1167,7 +1544,7 @@ Proof.
                                       (sqrtf_newton a Ha x Hx (m + J)))
                            (req_minus (sqrtf_newton a Ha x Hx (m + J))
                                       (sqrtf_newton a Ha x Hx (Datatypes.S (m + J)))))
-                     (sfc_sumf (fun j => sfc_t (m + j)) (Datatypes.S J))).
+                     (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (Datatypes.S J))).
     + exact (sfc_minus_chain (sqrtf_newton a Ha x Hx m)
                              (sqrtf_newton a Ha x Hx (m + J))
                              (sqrtf_newton a Ha x Hx (Datatypes.S (m + J)))).
@@ -1175,81 +1552,79 @@ Proof.
                                         (sqrtf_newton a Ha x Hx (m + J)))
                              (req_minus (sqrtf_newton a Ha x Hx (m + J))
                                         (sqrtf_newton a Ha x Hx (Datatypes.S (m + J)))))
-                       (plus (sfc_sumf (fun j => sfc_t (m + j)) J)
-                             (sfc_t (m + J)))
-                       (sfc_sumf (fun j => sfc_t (m + j)) (Datatypes.S J))).
+                       (plus (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) J)
+                             (sfc_t a Ha x Hx  (m + J)))
+                       (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (Datatypes.S J))).
       * exact (req_plus_compat (req_minus (sqrtf_newton a Ha x Hx m)
                                           (sqrtf_newton a Ha x Hx (m + J)))
-                               (sfc_sumf (fun j => sfc_t (m + j)) J)
+                               (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) J)
                                (req_minus (sqrtf_newton a Ha x Hx (m + J))
                                           (sqrtf_newton a Ha x Hx (Datatypes.S (m + J))))
-                               (sfc_t (m + J))
+                               (sfc_t a Ha x Hx  (m + J))
                                IH
-                               (sfc_step_minus (m + J))).
-      * exact (req_refl (plus (sfc_sumf (fun j => sfc_t (m + j)) J) (sfc_t (m + J)))).
+                               (sfc_step_minus a Ha x Hx  (m + J))).
+      * exact (req_refl (plus (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) J) (sfc_t a Ha x Hx  (m + J)))).
 Qed.
 
-(* ===== 取档步①：∃K, sfc_t K ≤ m0（阿基米德假设位直接应用） ===== *)
-Lemma sfc_pick_K :
+Lemma sfc_pick_K : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), 
   sigT (fun K : nat =>
-        le (sfc_t K)
+        le (sfc_t a Ha x Hx  K)
            (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O))
                             (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O))))).
-Proof.
-  destruct (sfc_arch_decay (sfc_t (Datatypes.S Datatypes.O))
+Proof. intros a Ha x Hx Hsq.
+  destruct (sfc_arch_decay (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O))
               (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O))
                                (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O))))
-              (sfc_t_nonneg Datatypes.O)
+              (sfc_t_nonneg a Ha x Hx Hsq  Datatypes.O)
               (mult_positive a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O)) (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O))) Ha
                  (inv_pos_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O))
                               (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O)))))
     as [k Hk].
   exists (Datatypes.S k).
-  apply (le_trans (sfc_t (Datatypes.S k))
-                  (mult (sfc_pow_half k) (sfc_t (Datatypes.S Datatypes.O)))
+  apply (le_trans (sfc_t a Ha x Hx  (Datatypes.S k))
+                  (mult (sfc_pow_half k) (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                   (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O))
                                    (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O))))).
-  - exact (sfc_t_pow_decay k).
-  - exact (sfc_lt_le (mult (sfc_pow_half k) (sfc_t (Datatypes.S Datatypes.O)))
+  - exact (sfc_t_pow_decay a Ha x Hx Hsq  k).
+  - exact (sfc_lt_le (mult (sfc_pow_half k) (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                      (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O))
                                       (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O))))
-                     (req_lt_compat (mult (sfc_t (Datatypes.S Datatypes.O)) (sfc_pow_half k))
-                                    (mult (sfc_pow_half k) (sfc_t (Datatypes.S Datatypes.O)))
+                     (req_lt_compat (mult (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)) (sfc_pow_half k))
+                                    (mult (sfc_pow_half k) (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                                     (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O))
                                                      (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O))))
                                     (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O))
                                                      (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O))))
-                                    (mult_comm (sfc_t (Datatypes.S Datatypes.O)) (sfc_pow_half k))
+                                    (mult_comm (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)) (sfc_pow_half k))
                                     (req_refl (mult a (inv_pos (sqrtf_newton a Ha x Hx (Datatypes.S Datatypes.O))
                                                                (sqrtf_newton_pos a Ha x Hx (Datatypes.S Datatypes.O)))))
                                     Hk)).
 Qed.
 
-(* ===== 对内 Cauchy 界：S K ≤ m ≤ n 的单侧链 ===== *)
-Lemma sfc_cauchy_pair : forall (K : nat) (eps : R),
+Lemma sfc_cauchy_pair : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall (K : nat) (eps : R),
   lt zero eps ->
-  lt (sfc_t (Datatypes.S K)) (mult sfc_qrt eps) ->
+  lt (sfc_t a Ha x Hx  (Datatypes.S K)) (mult sfc_qrt eps) ->
   forall m n : nat, (Datatypes.S K <= m)%nat -> (m <= n)%nat ->
   lt (metric (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n)) eps.
-Proof.
+Proof. intros a Ha x Hx Hsq.
   intros K eps Heps HtN m n HKm Hmn.
   assert (Hm1 : (1 <= m)%nat) by lia.
   assert (HJ : (m + (n - m))%nat = n) by lia.
-  assert (Hsumnn : le zero (sfc_sumf (fun j => sfc_t (m + j)) (n - m))).
+  assert (Hsumnn : le zero (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m))).
   { apply sfc_sumf_nonneg. intros j.
     replace (m + j) with (Datatypes.S ((m - 1) + j)) by lia.
-    exact (sfc_t_nonneg ((m - 1) + j)). }
-  assert (Hgeom : le (sfc_sumf (fun j => sfc_t (m + j)) (n - m))
-                     (mult sfc_two (sfc_t m))) by exact (sfc_geom_tail_t m (n - m) Hm1).
-  assert (Htm : le (sfc_t m) (sfc_t (Datatypes.S K))).
+    exact (sfc_t_nonneg a Ha x Hx Hsq  ((m - 1) + j)). }
+  assert (Hgeom : le (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m))
+                     (mult sfc_two (sfc_t a Ha x Hx  m))) by exact (sfc_geom_tail_t a Ha x Hx Hsq  m (n - m) Hm1).
+  assert (Htm : le (sfc_t a Ha x Hx  m) (sfc_t a Ha x Hx  (Datatypes.S K))).
   { replace m with (Datatypes.S (K + (m - 1 - K))) by lia.
-    exact (sfc_t_mono_from (m - 1 - K) K). }
-  assert (Htmq : le (sfc_t m) (mult sfc_qrt eps))
-    by exact (le_trans (sfc_t m) (sfc_t (Datatypes.S K)) (mult sfc_qrt eps)
-           Htm (sfc_lt_le (sfc_t (Datatypes.S K)) (mult sfc_qrt eps) HtN)).
-  assert (Htwo : le (mult sfc_two (sfc_t m)) (mult sfc_two (mult sfc_qrt eps)))
-    by exact (sfc_le_mult_l sfc_two (sfc_t m) (mult sfc_qrt eps) sfc_lt_zero_two Htmq).
-  (* 2·qrt·eps == half·eps *)
+    exact (sfc_t_mono_from a Ha x Hx Hsq  (m - 1 - K) K). }
+  assert (Htmq : le (sfc_t a Ha x Hx  m) (mult sfc_qrt eps))
+    by exact (le_trans (sfc_t a Ha x Hx  m) (sfc_t a Ha x Hx  (Datatypes.S K)) (mult sfc_qrt eps)
+           Htm (sfc_lt_le (sfc_t a Ha x Hx  (Datatypes.S K)) (mult sfc_qrt eps) HtN)).
+  assert (Htwo : le (mult sfc_two (sfc_t a Ha x Hx  m)) (mult sfc_two (mult sfc_qrt eps)))
+    by exact (sfc_le_mult_l sfc_two (sfc_t a Ha x Hx  m) (mult sfc_qrt eps) sfc_lt_zero_two Htmq).
+  
   assert (Eh : req (mult sfc_two (mult sfc_qrt eps)) (mult sfc_half eps)).
   { apply (req_trans (mult sfc_two (mult sfc_qrt eps))
                      (mult (mult sfc_two sfc_qrt) eps)
@@ -1258,46 +1633,46 @@ Proof.
     - exact (req_mult_compat (mult sfc_two sfc_qrt) sfc_half eps eps
                 (sfc_two_half_mult sfc_half) (req_refl eps)). }
   assert (Htel : req (req_minus (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n))
-                     (sfc_sumf (fun j => sfc_t (m + j)) (n - m))).
-  { pose proof (sfc_telescope m (n - m)) as Ht0. rewrite HJ in Ht0. exact Ht0. }
+                     (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m))).
+  { pose proof (sfc_telescope a Ha x Hx  m (n - m)) as Ht0. rewrite HJ in Ht0. exact Ht0. }
   assert (Hbound : le (metric (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n))
                       (plus (mult sfc_half eps) (mult sfc_qrt eps))).
   { apply (le_trans (metric (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n))
-                    (plus (sfc_sumf (fun j => sfc_t (m + j)) (n - m)) (mult sfc_qrt eps))
+                    (plus (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m)) (mult sfc_qrt eps))
                     (plus (mult sfc_half eps) (mult sfc_qrt eps))).
     - apply (le_trans (metric (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n))
-                      (abs (sfc_sumf (fun j => sfc_t (m + j)) (n - m)))
-                      (plus (sfc_sumf (fun j => sfc_t (m + j)) (n - m)) (mult sfc_qrt eps))).
+                      (abs (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m)))
+                      (plus (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m)) (mult sfc_qrt eps))).
       + apply (req_le_compat
                   (abs (req_minus (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n)))
                   (metric (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n))
                   (abs (req_minus (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n)))
-                  (abs (sfc_sumf (fun j => sfc_t (m + j)) (n - m)))).
+                  (abs (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m)))).
         * exact (req_sym (metric (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n))
                          (abs (req_minus (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n)))
                          (sfc_metric_abs (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n))).
         * exact (req_abs_compat (req_minus (sqrtf_newton a Ha x Hx m)
                                            (sqrtf_newton a Ha x Hx n))
-                                (sfc_sumf (fun j => sfc_t (m + j)) (n - m)) Htel).
+                                (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m)) Htel).
         * exact (le_refl (abs (req_minus (sqrtf_newton a Ha x Hx m)
                                          (sqrtf_newton a Ha x Hx n)))).
-      + exact (sfc_abs_le_plus_eps (sfc_sumf (fun j => sfc_t (m + j)) (n - m))
+      + exact (sfc_abs_le_plus_eps (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m))
                   Hsumnn (mult sfc_qrt eps) (mult_positive sfc_qrt eps sfc_qrt_pos Heps)).
-    - exact (le_plus_compat (sfc_sumf (fun j => sfc_t (m + j)) (n - m))
+    - exact (le_plus_compat (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m))
                             (mult sfc_half eps)
                             (mult sfc_qrt eps)
                             (mult sfc_qrt eps)
-                (le_trans (sfc_sumf (fun j => sfc_t (m + j)) (n - m))
-                          (mult sfc_two (sfc_t m))
+                (le_trans (sfc_sumf (fun j => sfc_t a Ha x Hx  (m + j)) (n - m))
+                          (mult sfc_two (sfc_t a Ha x Hx  m))
                           (mult sfc_half eps)
                           Hgeom
-                          (le_trans (mult sfc_two (sfc_t m))
+                          (le_trans (mult sfc_two (sfc_t a Ha x Hx  m))
                                     (mult sfc_two (mult sfc_qrt eps))
                                     (mult sfc_half eps)
                                     Htwo
 (sfc_le_of_req (mult sfc_two (mult sfc_qrt eps)) (mult sfc_half eps) Eh)))
                 (le_refl (mult sfc_qrt eps))). }
-  (* 严格收尾：half·eps + qrt·eps < eps *)
+  
   apply (le_lt_trans _ _ _ Hbound).
   apply (req_lt_compat (plus (mult sfc_qrt eps) (mult sfc_half eps))
                        (plus (mult sfc_half eps) (mult sfc_qrt eps))
@@ -1317,29 +1692,28 @@ Proof.
            (le_refl (mult sfc_half eps))).
 Qed.
 
-(* ===== 组装③：逐 eps Cauchy 证书（对照表 :644-648 同形） ===== *)
-Lemma sfc_newton_cauchy : forall eps : R, lt zero eps ->
+Lemma sfc_newton_cauchy : forall (a : R) (Ha : lt zero a) (x : R) (Hx : lt zero x) (Hsq : forall t : R, le zero (mult t t)), forall eps : R, lt zero eps ->
   sigT (fun N : nat => forall m n : nat, NatLe N m -> NatLe N n ->
     lt (metric (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n)) eps).
-Proof.
+Proof. intros a Ha x Hx Hsq.
   intros eps Heps.
-  destruct (sfc_arch_decay (sfc_t (Datatypes.S Datatypes.O)) (mult sfc_qrt eps)
-              (sfc_t_nonneg Datatypes.O) (mult_positive sfc_qrt eps sfc_qrt_pos Heps)) as [k1 Hk1].
-  assert (HtN : lt (sfc_t (Datatypes.S k1)) (mult sfc_qrt eps)).
-  { apply (le_lt_trans (sfc_t (Datatypes.S k1))
-                       (mult (sfc_pow_half k1) (sfc_t (Datatypes.S Datatypes.O)))
+  destruct (sfc_arch_decay (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)) (mult sfc_qrt eps)
+              (sfc_t_nonneg a Ha x Hx Hsq  Datatypes.O) (mult_positive sfc_qrt eps sfc_qrt_pos Heps)) as [k1 Hk1].
+  assert (HtN : lt (sfc_t a Ha x Hx  (Datatypes.S k1)) (mult sfc_qrt eps)).
+  { apply (le_lt_trans (sfc_t a Ha x Hx  (Datatypes.S k1))
+                       (mult (sfc_pow_half k1) (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                        (mult sfc_qrt eps)
-                       (sfc_t_pow_decay k1)
-                       (req_lt_compat (mult (sfc_t (Datatypes.S Datatypes.O)) (sfc_pow_half k1))
-                                      (mult (sfc_pow_half k1) (sfc_t (Datatypes.S Datatypes.O)))
+                       (sfc_t_pow_decay a Ha x Hx Hsq  k1)
+                       (req_lt_compat (mult (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)) (sfc_pow_half k1))
+                                      (mult (sfc_pow_half k1) (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)))
                                       (mult sfc_qrt eps) (mult sfc_qrt eps)
-                                      (mult_comm (sfc_t (Datatypes.S Datatypes.O)) (sfc_pow_half k1))
+                                      (mult_comm (sfc_t a Ha x Hx  (Datatypes.S Datatypes.O)) (sfc_pow_half k1))
                                       (req_refl (mult sfc_qrt eps))
                                       Hk1)). }
   exists (Datatypes.S k1).
   intros m n Hm Hn.
   destruct (Nat.leb m n) eqn:Eb.
-  - exact (sfc_cauchy_pair k1 eps Heps HtN m n
+  - exact (sfc_cauchy_pair a Ha x Hx Hsq  k1 eps Heps HtN m n
              (NatLe_drop (Datatypes.S k1) m Hm) (proj1 (Nat.leb_le m n) Eb)).
   - apply (req_lt_compat (metric (sqrtf_newton a Ha x Hx n) (sqrtf_newton a Ha x Hx m))
                          (metric (sqrtf_newton a Ha x Hx m) (sqrtf_newton a Ha x Hx n))
@@ -1347,40 +1721,75 @@ Proof.
                          eps
                          (metric_sym (sqrtf_newton a Ha x Hx n) (sqrtf_newton a Ha x Hx m))
                          (req_refl eps)).
-    exact (sfc_cauchy_pair k1 eps Heps HtN n m
+    exact (sfc_cauchy_pair a Ha x Hx Hsq  k1 eps Heps HtN n m
              (NatLe_drop (Datatypes.S k1) n Hn)
              (Nat.lt_le_incl _ _ (proj1 (Nat.leb_gt m n) Eb))).
 Qed.
 
-(* G4：封闭性核查（零公理面；四假设位为节参显式前提，非公理） *)
-Print Assumptions sfc_newton_cauchy.
-Print Assumptions sfc_pick_K.
-
-End SqrtfCauchyCore.
-
 End SqrtfCauchy.
 
-(* ============================================================ *)
-(* G3 提取（补记）：                                            *)
-(* 参照 KLWallClosed.v 同式，Obj.magic 计数=0 为通过，产物 sfc_G3.ml。 *)
-(* ============================================================ *)
-Extraction "sfc_G3.ml" sfc_newton_cauchy sfc_pick_K sfc_geom_tail_t.
-(* ============================================================ *)
-(* 位 sfc_square_nonneg 的证书供给（载体代换：抽象 RIS 载体 → 锚件世界     *)
-(* DO 可判定序增强载体）。                                               *)
-(*                                                                     *)
-(* 原位（Section SqrtfCauchy 假设位1，抽象 RIS 世界）为已登记的结构性     *)
-(* 阻隔面——全称平方非负的 Or 编码数据形等价逐实数符号判定器，抽象世界内   *)
-(* 不可供给（判定标注见 SqrtfCauchyDischarge §C）；锚件 AbsSqClose 在      *)
-(* RealInterfaceEnhanced 与 DecidableOrder 双 Context 世界内对同语句给出  *)
-(* 实证（asc_sq_nonneg，AbsSqClose:156，三分可判定序逐支构造）。本依赖模块   *)
-(* 为锚语句的透明别名直引——语句形与原假设位逐字同型由锚语句自身携带，      *)
-(* 投影世界（le/zero/mult 所属接口类）随锚解析，规避本文件 Import 面的     *)
-(* RealInterfaceEnhancedSetoid 类投影错配。原假设位声明与既有定理签名      *)
-(* 零改动。                                                              *)
-(* ============================================================ *)
-Definition sfc_square_nonneg_supply
-  (RI : RealInterfaceEnhanced) (DO : DecidableOrder RI) :=
-  @asc_sq_nonneg RI DO.
+(* ===== assumption audit: one line per theorem ===== *)
 
-Print Assumptions sfc_square_nonneg_supply.
+Print Assumptions sfc_metric_abs.
+Print Assumptions sfc_abs_le_plus_eps_real.
+Print Assumptions sfc_abs_le_plus_eps.
+Print Assumptions sfc_lt_one_two_slot.
+Print Assumptions sfc_lt_plus_compat_lt_le.
+Print Assumptions sfc_two_pos.
+Print Assumptions sfc_half_pos.
+Print Assumptions sfc_lt_le.
+Print Assumptions sfc_le_of_req.
+Print Assumptions sfc_le_plus_r.
+Print Assumptions sfc_le_mult_l.
+Print Assumptions sfc_lt_zero_two.
+Print Assumptions sfc_lt_one_two.
+Print Assumptions sfc_inv_one.
+Print Assumptions sfc_half_le_one.
+Print Assumptions sfc_qrt_pos.
+Print Assumptions sfc_qrt_lt_half.
+Print Assumptions sfc_two_half_mult.
+Print Assumptions sfc_half_tail.
+Print Assumptions sfc_sumf_nonneg.
+Print Assumptions sfc_sumf_nonneg_le_two.
+Print Assumptions sfc_geom_inv.
+Print Assumptions sfc_geom_tail.
+Print Assumptions sfc_minus_chain.
+Print Assumptions sfc_le_zero_minus.
+Print Assumptions sfc_le_minus_compat.
+Print Assumptions sfc_req_minus_half.
+Print Assumptions sfc_pow_half_pos.
+Print Assumptions qabs_zero_eq.
+Print Assumptions qabs_self_zero.
+Print Assumptions pointwise_abs_zero.
+Print Assumptions real_one_const.
+Print Assumptions real_const_ext.
+Print Assumptions real_const_mult_compat.
+Print Assumptions real_const_plus_compat.
+Print Assumptions sfc_two_const.
+Print Assumptions sfc_pow_two_const.
+Print Assumptions sfc_pow_split.
+Print Assumptions zpow2_pos.
+Print Assumptions zpow2_gt_self.
+Print Assumptions qlt_nat_zpow2.
+Print Assumptions sfc_arch_decay.
+Print Assumptions sfc_step_eq.
+Print Assumptions sfc_step_minus.
+Print Assumptions sfc_z_ge_half.
+Print Assumptions sfc_two_z_ge.
+Print Assumptions sfc_az_le.
+Print Assumptions sfc_t_nonneg.
+Print Assumptions sfc_t_le_half_z.
+Print Assumptions sfc_slack_ext.
+Print Assumptions sfc_t_rec.
+Print Assumptions sfc_t_eq.
+Print Assumptions sfc_t_decay.
+Print Assumptions sfc_t_pow_decay.
+Print Assumptions sfc_t_mono.
+Print Assumptions sfc_t_mono_from.
+Print Assumptions sfc_geom_tail_t.
+Print Assumptions sfc_telescope.
+Print Assumptions sfc_pick_K.
+Print Assumptions sfc_cauchy_pair.
+Print Assumptions sfc_newton_cauchy.
+
+Extraction "sfc_G3.ml" sfc_newton_cauchy sfc_pick_K sfc_geom_tail_t.

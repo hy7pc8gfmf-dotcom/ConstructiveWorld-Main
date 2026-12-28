@@ -1,31 +1,32 @@
-(* ===================================================================== *)
-(* CW220_Extensions.v —— 扩展层（仅保留活跃分区）                          *)
-(* 使命：承载 G07_KLWall 与 G12_ZPosFam 所需的扩展分区：核心微元、         *)
-(*   信号迁移、预算实数与 Archimedean 注意力四区，共 12 个下游活跃名。      *)
-(* 依赖：CW_ConstructiveWorld_219（薄壳 Require Export 全部 15 模块）。     *)
-(*   下游活跃名：                                                          *)
-(*   - G07_KLWall.G07_KLWall 需要 BudgetReal 4 名：                       *)
-(*     r_arch_pow_real / real_pow / one_minus_delta_pos_real /             *)
-(*     one_minus_delta_lt_one_real（后两名为根层 UpArchAttn 分区供给，      *)
-(*     其 Import BudgetReal 依赖 BudgetReal 先在）。                       *)
-(*   - G12_ZPosFam.G12_ZPosFam 需要 SigMigrate 8 名：                      *)
-(*     Z_thermo / boltzmann_dist_attn / boltzmann_factor /                 *)
-(*     cwe_exp_pos_fn / cwe_partition_function_temp / cwe_softmax_temp     *)
-(*     / req_attention_is_gibbs_temp / req_mult_opp_l。                    *)
-(* 活跃分区（4 件，原顺序）：                                              *)
-(*   G01_CoreMicro      （原 L437–541）                                    *)
-(*   UpSigMigrate （原 L1410–1996，Module SigMigrate）                     *)
-(*   UpBudgetReal （原 L10250–10967，Module BudgetReal）                   *)
-(*   UpArchAttn   （原 L10968–11177，根层，Import BudgetReal）             *)
-(* 保留分区链闭包：G01_CoreMicro（BudgetReal 的 log_kappa_neg 依存         *)
-(*   hlogz_strict）。其余保留分区对被剔除分区零引用                        *)
-(*   （real_log_le_mono 等来自基座 S14）。                                 *)
-(* 下游接口：G07 `Require Import CW220_Extensions.` +                      *)
-(*   `Import CW220_Extensions.BudgetReal.`；G12 `Require Import            *)
-(*   CW220_Extensions.` + `@SigMigrate.<名>` 全参形。                      *)
-(* 构造性：Set 层承载；零承认（Print Assumptions Closed）。                 *)
-(* 编译配方：Rocq 9.1 直调，cpu_guard，-Q . "" -native-compiler no。           *)
-(* ===================================================================== *)
+(** * CW220_Extensions: Real-layer extension partitions over the
+    constructive reals: log bounds, setoid-signed free energy, and
+    explicit iteration budgets.
+    Mission.  Four partitions.  [hlogz_discharge] and companions prove the
+    logarithm of a normalized partition value is nonpositive ([0 < Z <= 1]
+    implies [log Z <= 0], strictly when [Z < 1]); [SetoidThermoCore]
+    restates the free-energy identity and the Gibbs form of attention over
+    [RealInterfaceEnhancedSetoid]; [BudgetReal] builds an explicit
+    geometric-decay budget on the constructive Cauchy reals; the closing
+    partition assembles total-variation decay
+    ([attention_iterate_converges_real]).
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [Lia],
+    [Extraction]; [S01_BaseRing] through [S15_TailFEPUp].
+    References.  Names and proofs verbatim from baseline CW220_Extensions.v
+    of ConstructiveWorld-Main, with mechanical lineage adaptations: the
+    thermo module [SigMigrate] is named [SetoidThermoCore] (sections
+    [FreeEnergySetoid]/[GibbsSetoid]); [RealInterfaceEnhancedSetoid] is
+    parameterless here, so those sections read the global [Real] via
+    [Notation R := Real]/[req := real_eq]/[lt := real_lt] (iota-equal to
+    the projections); the Set-valued rational equality [QeqT] (S02) is
+    bridged at two decision-procedure sites ([real_const_zero_thm],
+    [one_minus_delta_lt_one_real]); one closing [Separate Extraction] lists
+    all main names beside the three named [Extraction] commands.
+    Constructivity.  All statements carried by [Set] ([real_lt]/[real_le]/
+    [real_eq] and the [req]/[lt]/[le] fields, all [Set]-valued); extraction
+    face counts [Obj.magic] = 0; [coqchk] reports [Axioms: none].
+    Build.  [rocq c -native-compiler no -Q . "" CW220_Extensions.v] under
+    the thermal guard regenerates [CW220_Extensions.vo] and the extracted
+    OCaml files. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -46,55 +47,50 @@ Require Import S15_TailFEPUp.
 (* ---------- G01_CoreMicro ---------- *)
 From Stdlib Require Import Extraction.
 Set Extraction Output Directory ".".
-(* ============================================================ *)
-(* G01_CoreMicro.v —— 根内 KLProjection 主定理 HlogZ 前提的 Real 层总证明   *)
-(*                                                              *)
-(* 目标：projected_distribution_minimizes_kl（KLProjection.v L189）  *)
-(* 的显式前提 HlogZ : le (log Z_aud) zero 在 Real 层总是成立：        *)
-(*   Z_aud ≤ 1（Z_aud_le_one，根内已证）                           *)
-(*   ⟹ log Z_aud ≤ log 1 = 0                                      *)
-(*     （log 单调 le 版 = G01_CoreMicro.real_log_le_mono；              *)
-(*       log 1 == 0 = real_log_one，根内已证）。                    *)
-(*                                                              *)
-(* 结果清单：                                                      *)
-(*   hlogz_discharge       —— 主证明：0 < Z ≤ 1 ⟹ log Z ≤ 0        *)
-(*   hlogz_discharge_full  —— 同型对齐版（走 G01_CoreMicro 直用形态）    *)
-(*   hlogz_strict          —— 严格版：0 < Z < 1 ⟹ log Z < 0         *)
-(*                            （过滤器确实拦截了质量）               *)
-(*   hlogz_opp_nonneg      —— KL 尾项形态：0 ≤ opp (log Z)          *)
-(*                            （主定理证明中 opp_le_compat 的直接输入）*)
-(*                                                              *)
-(* 全部 Real 层、Set 层语句（real_lt / real_le / real_eq，Or 编码）、 *)
-(* 纯构造、全 Qed 闭合、可提取。                                    *)
-(* ============================================================ *)
+(* ================================================================== *)
+(*  G01_CoreMicro.  Real-layer proofs of the log premise HlogZ of the  *)
+(*  KL projection theorem: for an audited distribution value Z_aud,    *)
+(*  Z_aud <= 1 implies log Z_aud <= log 1 = 0, by monotonicity of log  *)
+(*  ([real_log_le_mono]) together with [real_log_one].                 *)
+(*                                                                     *)
+(*  Results:                                                           *)
+(*    hlogz_discharge       main proof: 0 < Z <= 1 -> log Z <= 0       *)
+(*    hlogz_discharge_full  same statement via the direct lemma        *)
+(*                          [real_log_le_zero_of_le_one]               *)
+(*    hlogz_strict          strict form: 0 < Z < 1 -> log Z < 0        *)
+(*    hlogz_opp_nonneg      KL tail form: 0 <= opp (log Z)             *)
+(*                                                                     *)
+(*  All statements are Set-carried ([real_lt]/[real_le]/[real_eq]);    *)
+(*  fully constructive, closed with Qed, and extractable.              *)
+(* ================================================================== *)
 
 
-(* ================================================================ *)
-(* 主结果 1：HlogZ 证明（log 单调 le 版直推）                          *)
-(*   论证：0 < Za、Za ≤ 1 ⟹ real_log Za ≤ real_log 1 == 0。           *)
-(*   real_log_le_mono : real_le a b -> real_le (log a) (log b)       *)
-(*   （a b 皆正前提由 HZa 与 real_lt_zero_one 供给）。                 *)
-(* ================================================================ *)
+(* ================================================================= *)
+(*  Main result 1.  0 < Za and Za <= 1 give real_log Za <= real_log 1 *)
+(*  == 0, composing [real_log_le_mono] with the chain through         *)
+(*  real_log 1.  The positivity premises come from [HZa] and          *)
+(*  [real_lt_zero_one].                                               *)
+(* ================================================================= *)
 Theorem hlogz_discharge :
   forall (Za : Real) (HZa : real_lt real_zero Za) (HZa1 : real_le Za real_one),
   real_le (real_log Za HZa) real_zero.
 Proof.
   intros Za HZa HZa1.
   assert (Hone : real_lt real_zero real_one) by exact real_lt_zero_one.
-  (* 经中项 real_log 1 的 le 链合成 *)
+  (* Compose the order chain through the midpoint real_log 1. *)
   apply (real_le_trans _ (real_log real_one Hone) _).
-  - (* 单调 le 版：Za ≤ 1 ⟹ log Za ≤ log 1 *)
+  - (* Monotone form: Za <= 1 implies log Za <= log 1. *)
     exact (real_log_le_mono Za real_one HZa Hone HZa1).
-  - (* log 1 == 0 经 eq → le 桥（inr 支）升 le *)
+  - (* log 1 == 0, lifted to an order statement by real_eq_le_bridge. *)
     exact (real_eq_le_bridge (real_log real_one Hone) real_zero
              (real_log_one Hone)).
 Qed.
 
-(* ================================================================ *)
-(* 主结果 2：HlogZ 证明完整版（与 KLProjection 前提对齐）               *)
-(*   同型语句，走 G01_CoreMicro 直用形态 real_log_le_zero_of_le_one，      *)
-(*   双路互证（单调链合成 / 直用形态殊途同归）。                        *)
-(* ================================================================ *)
+(* ================================================================= *)
+(*  Main result 2.  The same statement discharged directly by         *)
+(*  [real_log_le_zero_of_le_one]; the two routes (explicit monotone    *)
+(*  chain vs. direct lemma) corroborate each other.                   *)
+(* ================================================================= *)
 Theorem hlogz_discharge_full :
   forall (Za : Real) (HZa : real_lt real_zero Za) (HZa1 : real_le Za real_one),
   real_le (real_log Za HZa) real_zero.
@@ -103,12 +99,12 @@ Proof.
   exact (real_log_le_zero_of_le_one Za HZa HZa1).
 Qed.
 
-(* ================================================================ *)
-(* 附加结果 1：严格版——过滤器确实拦截了质量                            *)
-(*   0 < Za < 1 ⟹ log Za < log 1 = 0（lt 严格链）。                   *)
-(*   real_log_lt_mono 论 cw_log；real_log 定义性展开（:= cw_log）后    *)
-(*   逐项对接，尾端经 real_lt_eq_lt 把 log 1 换成 0。                  *)
-(* ================================================================ *)
+(* ================================================================= *)
+(*  Extra result 1.  Strict form: 0 < Za < 1 gives log Za < 0.        *)
+(*  [real_log_lt_mono] is stated about [cw_log]; after unfolding the   *)
+(*  transparent definition [real_log := cw_log] the endpoints line up, *)
+(*  and [real_lt_eq_lt] rewrites log 1 into 0 at the end.             *)
+(* ================================================================= *)
 Theorem hlogz_strict :
   forall (Za : Real) (HZa : real_lt real_zero Za) (HZa1 : real_lt Za real_one),
   real_lt (real_log Za HZa) real_zero.
@@ -116,63 +112,76 @@ Proof.
   intros Za HZa HZa1.
   assert (Hone : real_lt real_zero real_one) by exact real_lt_zero_one.
   apply (real_lt_eq_lt _ (cw_log real_one Hone) _).
-  - (* 严格单调：Za < 1 ⟹ cw_log Za < cw_log 1 *)
+  - (* Strict monotonicity: Za < 1 implies cw_log Za < cw_log 1. *)
     unfold real_log.
     exact (real_log_lt_mono Za real_one HZa Hone HZa1).
-  - (* cw_log 1 == 0 *)
+  - (* cw_log 1 == 0. *)
     exact (real_log_one Hone).
 Qed.
 
-(* ================================================================ *)
-(* 附加结果 2：KL 尾项形态——0 ≤ opp (log Z)                           *)
-(*   主定理证明里「尾项 T == opp (log Z_aud) ≥ 0」的直接 Real 层供给：  *)
-(*   log Z ≤ 0 经 opp 反变（real_opp_le_compat）→ opp 0 ≤ opp (log Z)，*)
-(*   再用 opp 0 == 0 的 eq → le 桥（inl 支？否，inr 支）合成。          *)
-(* ================================================================ *)
+(* ================================================================= *)
+(*  Extra result 2.  KL tail form: 0 <= opp (log Z).  From log Z <= 0, *)
+(*  antitonicity of opp ([real_opp_le_compat]) gives opp 0 <=          *)
+(*  opp (log Z); opp 0 == 0 is lifted along the equality-to-order      *)
+(*  conversion [real_eq_le_bridge].                                    *)
+(* ================================================================= *)
 Theorem hlogz_opp_nonneg :
   forall (Za : Real) (HZa : real_lt real_zero Za) (HZa1 : real_le Za real_one),
   real_le real_zero (real_opp (real_log Za HZa)).
 Proof.
   intros Za HZa HZa1.
   apply (real_le_trans _ (real_opp real_zero) _).
-  - (* 0 ≤ opp 0：eq 对称后升 le *)
+  - (* 0 <= opp 0: symmetry of equality, lifted to the order. *)
     exact (real_eq_le_bridge real_zero (real_opp real_zero)
              (real_eq_sym (real_opp real_zero) real_zero real_opp_zero)).
-  - (* opp 0 ≤ opp (log Z)：反变 + 主结果 1 *)
+  - (* opp 0 <= opp (log Z): antitonicity plus main result 1. *)
     exact (real_opp_le_compat (real_log Za HZa) real_zero
              (hlogz_discharge Za HZa HZa1)).
 Qed.
 
-(* 提取检验（Warning 消音：透明度旁路访问清单提示，与 UpGRPO 同法） *)
+(* Extraction check.  The warning about accessed-transparent constants is silenced. *)
 Set Warnings "-extraction-opaque-accessed".
 
 Extraction "uphlogz.ml" hlogz_discharge hlogz_strict hlogz_opp_nonneg.
 
-(* ---------- UpSigMigrate ---------- *)
-Module SigMigrate.
-(* UpSigMigrate.v — 抽象层签名对接试点：Id 系 → setoid 系（req := real_eq）
-   试点 1（必做）: req_free_energy_kl_decomp —— F[p] == F[p_b] + D·KL(p‖p_b) 的
-     setoid 签名版：Section Context 换 RealInterfaceEnhancedSetoid；
-     Id → req 全迁移；normalized := req (Σ p) one；log 族带正性前提。
-   试点 2（尽力）: req_attention_is_gibbs_temp —— 三前提 + 逐点结论全 req。
-   纪律：纯构造性；Set 层（req/lt/le 均 Set 值，语句零 Prop）；
-   中间等式全走 req 字段（req_trans 链 + compat 桥），destruct 消去不可用。 *)
+(* ---------- SetoidThermoCore ---------- *)
+Module SetoidThermoCore.
+(* Restatements of two thermodynamic theorems over the setoid signature
+   [RealInterfaceEnhancedSetoid] (equality carrier [req], order carriers
+   [lt]/[le], all Set-valued).
+   Part 1: [req_free_energy_kl_decomp] — the free-energy identity
+     [F[p] == F[p_b] + D * KL(p||p_b)] with [normalized := req (sumf p) one]
+     and positivity premises on the log family.
+   Part 2: [req_attention_is_gibbs_temp] — three premises and a pointwise
+     conclusion, all on the [req] carrier.
+   Every intermediate equation is composed with the [req_trans] chain and
+   the compatibility fields; since [req] is not a decidable identity,
+   destruct-style elimination is unavailable by design. *)
 Import RealInterfaceEnhancedMod.
 
-(* ============================================================ *)
-(* 试点 1：FreeEnergyMinimization 节的 setoid 签名对接           *)
-(*   Id 原件：CW L15759-16440（Context {RI : RealInterfaceEnhanced}， *)
-(*   StateSpace/SumOver 为 Id 系类，其字段带 Id——故本试点以       *)
-(*   req 签名的求和三性质作为节假设申报位（= SumOver 类的       *)
-(*   setoid 对接面）；上游两条 Id 系已证                          *)
-(*   引理（energy_in_log_boltzmann / free_energy_boltzmann）以    *)
-(*   req 签名桥假设申报位申报。                                    *)
-(* ============================================================ *)
-Section ReqFreeEnergyPilot.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* Section 1.  Setoid-signed free energy.
+   The summation interface is declared as three section hypotheses in
+   [req] signature (extensionality, additivity, scaling of [sumf]),
+   mirroring the SumOver class of the identity-based development; the two
+   upstream facts about the Boltzmann distribution
+   ([energy_in_log_boltzmann_bridge], [free_energy_boltzmann_bridge])
+   are likewise declared as [req]-signed hypotheses. *)
+Notation R := Real.
+
+(* The statements of this module are stated over the concrete Real
+   instance [RealEnhancedReal].  The shorthands below expand the
+   order and equality field names to the corresponding global
+   operations [real_lt] and [real_eq]; the two readings are
+   convertible (the instance record literal reduces by iota), and
+   keeping every assumption and conclusion on the global carriers
+   lets the surrounding Real-layer lemmas consume them directly. *)
+Notation lt := real_lt.
+Notation req := real_eq.
+
+Section FreeEnergySetoid.
 Variable S : Set.
 
-(* ---- SumOver 的 req 签名对接面（Id 系 SumOver L1400 的 setoid 副本） ---- *)
+(* Summation interface in req signature (setoid counterpart of SumOver). *)
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
@@ -183,7 +192,7 @@ Hypothesis sum_linear :
   forall (a : R) (f : S -> R),
     req (sumf (fun s => mult a (f s))) (mult a (sumf f)).
 
-(* ---- 节参数（对齐 Id 系 L15778-15791） ---- *)
+(* Section parameters (temperature, budget, partition value). *)
 Variable base_loss : S -> R.
 Variable D : R.
 Variable D_pos : lt zero D.
@@ -192,18 +201,18 @@ Variable Z_pos : lt zero Z.
 Hypothesis partition_condition :
   req Z (sumf (fun s => exp_neg (mult (inv_pos D D_pos) (base_loss s)))).
 
-(* ---- 节内定义（setoid 惯例形态） ---- *)
+(* Section definitions, in setoid convention. *)
 Definition cwe_positive_dist (p : S -> R) : Set := forall s : S, lt zero (p s).
 Definition cwe_boltzmann_dist : S -> R :=
   fun s => mult (inv_pos Z Z_pos) (exp_neg (mult (inv_pos D D_pos) (base_loss s))).
-(* log 族带正性前提（setoid 接口 L40570），故 free_energy 限定在正性分布上 *)
+(* The log fields carry positivity premises, so free_energy is taken over positive distributions only. *)
 Definition cwe_free_energy (p : S -> R) (Hp : cwe_positive_dist p) : R :=
   plus (sumf (fun s => mult (p s) (base_loss s)))
        (mult D (sumf (fun s => mult (p s) (log (p s) (Hp s))))).
 Definition cwe_normalized (p : S -> R) : Set := req (sumf p) one.
 Definition rminus (a b : R) : R := plus a (opp b).
 
-(* ---- Boltzmann 分布正性（setoid log 前提所需；接口字段直接组装） ---- *)
+(* Positivity of the Boltzmann distribution, assembled from the interface fields; needed by the log premises. *)
 Lemma req_boltzmann_positive : cwe_positive_dist cwe_boltzmann_dist.
 Proof.
   intro s.
@@ -212,7 +221,7 @@ Proof.
   - apply exp_neg_pos.
 Qed.
 
-(* ---- 上游 Id 系已证成果的 req 签名桥（Id 原件 L16116 / L15945） ---- *)
+(* req-signed hypotheses transporting the two proved facts about the Boltzmann law. *)
 Hypothesis energy_in_log_boltzmann_bridge :
   forall s : S,
     req (base_loss s)
@@ -222,26 +231,25 @@ Hypothesis free_energy_boltzmann_bridge :
   req (cwe_free_energy cwe_boltzmann_dist req_boltzmann_positive)
       (mult (opp D) (log Z Z_pos)).
 
-(* ============================================================ *)
-(* A. 代数前奏：req 版 opp 代数（接口字段纯推导，零 destruct，   *)
-(*    全 req_trans 链 + compat 桥——Id 系 rewrite 消去不可用）    *)
-(* ============================================================ *)
+(* A. Algebraic prelude: negation algebra on the [req] carrier,
+   derived purely from the interface fields through [req_trans]
+   chains and the compatibility fields. *)
 
-(* 加零右形式：plus_zero 字段只有左形式，右形式走 comm 桥 *)
+(* Right unit form: the plus_zero field is stated left-only; the right form goes through commutativity. *)
 Lemma req_plus_zero_r : forall a : R, req (plus zero a) a.
 Proof.
   intro a.
   exact (req_trans (plus zero a) (plus a zero) a (plus_comm zero a) (plus_zero a)).
 Qed.
 
-(* 单位元左形式：mult_one 字段只有右形式 *)
+(* Left unit form: the mult_one field is stated right-only. *)
 Lemma req_mult_one_l : forall a : R, req (mult one a) a.
 Proof.
   intro a.
   exact (req_trans (mult one a) (mult a one) a (mult_comm one a) (mult_one a)).
 Qed.
 
-(* 左消去：opp 唯一性的引擎（Id 系经 destruct/注入免费获得，此处 7 段链） *)
+(* Left cancellation: the engine behind uniqueness of negation, proved as a seven-step transitivity chain. *)
 Lemma req_add_cancel_l : forall (u v w : R),
   req (plus u v) (plus w v) -> req u w.
 Proof.
@@ -267,7 +275,7 @@ Proof.
               ** apply plus_zero.
 Qed.
 
-(* 双重负号：opp (opp a) == a（两次 plus_opp + 消去；Id 系 double_neg 引理） *)
+(* Double negation: opp (opp a) == a, by two uses of plus_opp and cancellation. *)
 Lemma req_double_neg : forall a : R, req (opp (opp a)) a.
 Proof.
   intro a.
@@ -279,7 +287,7 @@ Proof.
   - apply (req_sym (plus a (opp a)) zero). apply plus_opp.
 Qed.
 
-(* 负号分配：opp (a+b) == opp a + opp b（Id 系 opp_plus 引理） *)
+(* Negation distributes over addition: opp (a+b) == opp a + opp b. *)
 Lemma req_opp_plus : forall a b : R, req (opp (plus a b)) (plus (opp a) (opp b)).
 Proof.
   intros a b.
@@ -330,7 +338,7 @@ Proof.
               ** apply plus_zero.
 Qed.
 
-(* mult a (opp b) == opp (mult a b)（Id 系 opp_mult_l 引理） *)
+(* Multiplication by a negated factor: mult a (opp b) == opp (mult a b). *)
 Lemma req_mult_opp_l : forall a b : R, req (mult a (opp b)) (opp (mult a b)).
 Proof.
   intros a b.
@@ -352,7 +360,7 @@ Proof.
     + apply plus_opp.
 Qed.
 
-(* mult (opp a) b == opp (mult a b)（Id 系 opp_mult_r 引理，经 comm 桥） *)
+(* Negated left factor: mult (opp a) b == opp (mult a b), via commutativity. *)
 Lemma req_opp_mult_l : forall a b : R, req (mult (opp a) b) (opp (mult a b)).
 Proof.
   intros a b.
@@ -363,11 +371,10 @@ Proof.
     + apply (req_opp_compat (mult b a) (mult a b)). apply mult_comm.
   Qed.
 
-(* ============================================================ *)
-(* B. 求和层 req 引理（SumOver req 对接面之上的转译）            *)
-(* ============================================================ *)
+(* B. Summation-layer lemmas on the [req] carrier, above the
+   summation interface declared in this section. *)
 
-(* Σ opp f == opp Σ f（Id 原件 L15801 sum_opp） *)
+(* The sum of negations is the negation of the sum. *)
 Lemma req_sum_opp :
   forall f : S -> R, req (sumf (fun s => opp (f s))) (opp (sumf f)).
 Proof.
@@ -391,7 +398,7 @@ Proof.
       * apply (req_opp_compat (mult one (sumf f)) (sumf f)). apply req_mult_one_l.
 Qed.
 
-(* Boltzmann 分布归一化（Id 原件 L15846 boltzmann_normalized 的 req 版） *)
+(* Normalization of the Boltzmann distribution: its sum equals one. *)
 Lemma req_boltzmann_normalized : req (sumf cwe_boltzmann_dist) one.
 Proof.
   apply (req_trans (sumf cwe_boltzmann_dist)
@@ -414,9 +421,8 @@ Proof.
       * apply inv_pos_correct.
 Qed.
 
-(* ============================================================ *)
-(* C. 逐点分解（Id 原件 L16198 p_times_energy_decomp 的 req 版） *)
-(* ============================================================ *)
+(* C. Pointwise decomposition: the weighted energy term splits into
+   the two negated log contributions. *)
 Lemma req_p_times_energy_decomp :
   forall (p : S -> R) (s : S),
     req (mult (p s) (base_loss s)) (plus (opp (mult D (mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))) (opp (mult D (mult (p s) (log Z Z_pos))))).
@@ -451,13 +457,12 @@ Proof.
       * apply (req_opp_compat (mult D (mult (p s) (plus (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)) (log Z Z_pos)))) (plus (mult D (mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)))) (mult D (mult (p s) (log Z Z_pos))))). exact Hdist2.
       * apply req_opp_plus.
 Qed.
-(* ============================================================ *)
-(* D. 主迁移：req_free_energy_kl_decomp                        *)
-(*    F[p] == F[p_b] + D·KL(p‖p_b)（Id 原件 L16259 的 setoid 签名版） *)
-(*    记号：lgpb s := log (cwe_boltzmann_dist s) Hpb；lgps s := log (p s) Hp； *)
-(*    A := D·Σ p·lgpb；B := D·Σ p·lgps；DlgZ := D·log Z；        *)
-(*    KL := fun s => p s · (lgps s − lgpb s)；Fpb := cwe_free_energy p_b *)
-(* ============================================================ *)
+(* D. Main theorem: req_free_energy_kl_decomp,
+   F[p] == F[p_b] + D * KL(p||p_b) in setoid signature.
+   Notation: lgpb s := log (cwe_boltzmann_dist s) Hpb,
+   lgps s := log (p s) Hp, A := D * sum p * lgpb, B := D * sum p * lgps,
+   DlgZ := D * log Z, KL s := p s * (lgps s - lgpb s),
+   Fpb := cwe_free_energy p_b. *)
 Theorem req_free_energy_kl_decomp :
   forall (p : S -> R) (Hp : cwe_normalized p) (p0 : cwe_positive_dist p),
     req (cwe_free_energy p p0)
@@ -467,7 +472,7 @@ Theorem req_free_energy_kl_decomp :
                                    (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))))).
 Proof.
   intros p Hp p0.
-  (* 桥：F[p_b] == mult (opp D) lgZ == opp (D·lgZ)（Id 系步骤 2 的 req 形态） *)
+  (* Baseline energy: F[p_b] == mult (opp D) lgZ == opp (D * lgZ). *)
   assert (Hfb' : req (cwe_free_energy cwe_boltzmann_dist req_boltzmann_positive)
                      (opp (mult D (log Z Z_pos)))).
   { apply (req_trans (cwe_free_energy cwe_boltzmann_dist req_boltzmann_positive)
@@ -475,7 +480,7 @@ Proof.
                      (opp (mult D (log Z Z_pos)))).
     - exact free_energy_boltzmann_bridge.
     - apply req_opp_mult_l. }
-  (* 步骤 1：Σ p·E == opp A + opp DlgZ（Id 原件 Hse） *)
+  (* Step 1: the weighted energy sum equals opp A + opp DlgZ. *)
   assert (Hse : req (sumf (fun s => mult (p s) (base_loss s)))
                     (plus (opp (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))))
                           (opp (mult D (log Z Z_pos))))).
@@ -499,7 +504,7 @@ Proof.
                                (opp (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))))
                                (sumf (fun s => opp (mult D (mult (p s) (log Z Z_pos)))))
                                (opp (mult D (log Z Z_pos)))).
-        - (* Σ opp(D·p·lgpb) == opp(D·Σ p·lgpb)：sum_opp + D 线性提取 *)
+        - (* The negated sum factorizes: sum_opp then linearity in D. *)
           apply (req_trans (sumf (fun s => opp (mult D (mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))))
                            (opp (sumf (fun s => mult D (mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))))
                            (opp (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))))).
@@ -507,7 +512,7 @@ Proof.
           { apply (req_opp_compat (sumf (fun s => mult D (mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)))))
                                   (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)))))).
             { apply (sum_linear D (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)))). } }
-        - (* Σ opp(D·p·lgZ) == opp(D·lgZ)：sum_opp + D 线性 + Σ p·lgZ = lgZ·Σp = lgZ 归一化链 *)
+        - (* Same factorization; the constant sum collapses via normalization: sum p * lgZ = lgZ * sum p = lgZ. *)
           apply (req_trans (sumf (fun s => opp (mult D (mult (p s) (log Z Z_pos)))))
                            (opp (sumf (fun s => mult D (mult (p s) (log Z Z_pos)))))
                            (opp (mult D (log Z Z_pos)))).
@@ -540,7 +545,7 @@ Proof.
                       { apply mult_one. } } } } } } }
   }
   }
-  (* 步骤 3：D·KL == B + opp A（Id 原件 Hkl） *)
+  (* Step 3: D * KL == B + opp A, pointwise distributivity then summation. *)
   assert (Hkl : req (mult D (sumf (fun s =>
                       mult (p s) (rminus (log (p s) (p0 s)) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))))
                     (plus (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s)))))
@@ -605,7 +610,7 @@ Proof.
     { apply req_refl. }
     { apply req_mult_opp_l. } }
 
-  (* 步骤 4：环代数坍缩（Id 原件 Hfin：(opp A + opp DlgZ) + B → opp DlgZ + (B + opp A)） *)
+  (* Step 4: ring algebra regrouping (opp A + opp DlgZ) + B into opp DlgZ + (B + opp A). *)
   assert (Hfin : req (plus (plus (opp (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)))))) (opp (mult D (log Z Z_pos)))) (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s))))))
                      (plus (opp (mult D (log Z Z_pos))) (plus (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s))))) (opp (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s))))))))).
   { set (A := (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)))))).
@@ -634,7 +639,7 @@ Proof.
       { apply plus_comm. }
       { apply req_refl. } }
     apply plus_comm. }
-  (* 装配：Hleg1（cwe_free_energy p 定义展开 conversion + Hse 于 compat 槽）；Hleg2（Hfin + Hfb'/Hkl 反向收尾槽） *)
+  (* Assembly: Hleg1 unfolds the definition of cwe_free_energy p and feeds Hse into the compatibility slot; Hleg2 closes with Hfin and the reversed Hfb'/Hkl slots. *)
   assert (Hleg1 : req (cwe_free_energy p p0) (plus (plus (opp (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)))))) (opp (mult D (log Z Z_pos)))) (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s))))))).
   { unfold cwe_free_energy.
     apply (req_plus_compat (sumf (fun s => mult (p s) (base_loss s))) (plus (opp (mult D (sumf (fun s => mult (p s) (log (cwe_boltzmann_dist s) (req_boltzmann_positive s)))))) (opp (mult D (log Z Z_pos)))) (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s))))) (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s)))))).
@@ -651,24 +656,22 @@ Proof.
   exact (req_trans _ _ _ Hleg1 Hleg2).
 Qed.
 
-End ReqFreeEnergyPilot.
+End FreeEnergySetoid.
 
-(* ============================================================ *)
-(* 试点 2（尽力）：req_attention_is_gibbs_temp                    *)
-(*   Id 原件：CW L28634（AttentionGibbsBridge 节，L27929-28710）。*)
-(*   三前提 + 逐点结论全 req 迁移；节内基础设施（exp_pos_fn /      *)
-(*   partition_function_temp / softmax_temp / boltzmann_factor /  *)
-(*   Z_thermo / boltzmann_dist_attn）按同形定义重建。             *)
-(*   接口缺口：RealInterfaceEnhancedSetoid 无 exp_neg 兼容         *)
-(*   字段（Id 系 id_cong 免费可得），以 req 签名桥假设申报位      *)
-(*   申报——Real 实例由 cauchy_real_exp_wd 满足（L40440 先例）。    *)
-(* ============================================================ *)
-Section ReqGibbsPilot.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* Section 2.  req_attention_is_gibbs_temp: the attention softmax is a
+   Gibbs distribution at temperature.  Three premises and a pointwise
+   conclusion, all on the [req] carrier; the section infrastructure
+   (exp_pos_fn, partition_function_temp, softmax_temp, boltzmann_factor,
+   Z_thermo, boltzmann_dist_attn) is rebuilt with matching shapes.
+   Interface gap: the class has no compatibility field for exp_neg, so
+   congruence of exp_neg is declared as a section assumption in req
+   signature; the Real instance satisfies it by the congruence of the
+   Cauchy exponential ([cauchy_real_exp_wd]). *)
+Section GibbsSetoid.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_pos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f).
-(* 接口缺口桥：exp_neg 的 req 兼容（字段缺失，见上注） *)
+(* Congruence of exp_neg along req, declared here since the class lacks the field. *)
 Hypothesis req_exp_neg_ext : forall x y : R, req x y -> req (exp_neg x) (exp_neg y).
 
 Variable T : R.
@@ -732,54 +735,52 @@ Proof.
     apply mult_comm.
 Qed.
 
-End ReqGibbsPilot.
-End SigMigrate.
+End GibbsSetoid.
+End SetoidThermoCore.
 
-(* ---------- UpBudgetReal ---------- *)
+(* ================= BudgetReal ================= *)
 Module BudgetReal.
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import Lia.
 From Stdlib Require Import Extraction.
 Set Extraction Output Directory ".".
-(* ============================================================ *)
-(* UpBudgetReal.v —— 几何击穿的 Real 层显式迭代预算定理            *)
-(*                                                              *)
-(* 论文 4（梯度动力学收敛）主贡献「显式迭代预算」的 Real 层载体：    *)
-(* 根文件 ConvergenceCauchy 节的接口前提                          *)
-(*   r_arch_pow : 0 < a -> 0 < eps -> sigT (fun n => a·κ^n < eps) *)
-(* 至今只有接口假设形态；本文件在具体柯西实数（CW_ConstructiveWorld_219 的     *)
-(* Real := sigT (fun u : Qseq => cauchy u)）上闭合该缺口：        *)
-(*                                                              *)
-(* 主结果 r_arch_pow_real：                                      *)
-(*   ∀κ a eps（0<κ<1、0<a、0<eps），存在显式 nat 见证 N 使          *)
-(*   a·κ^N < eps。                                               *)
-(* 构造路线（路线 A，纯 Real 层，无需 Q 层绕行）：                  *)
-(*   令 i := 1/κ > 1，c := i − 1 > 0。Bernoulli 不等式             *)
-(*   i^N ≥ 1 + (N#1)·c 给出幂下界；预算实数 y := (a/eps)/c 经      *)
-(*   real_arch（Real 层 Archimedean，217 根内已证）解出 N，        *)
-(*   再经倒数反变（real_inv_pos_lt_contra）与 pow·inv 恒等式        *)
-(*   回接 a·κ^N < eps。N 的显式形态：real_arch 给出的 nat。        *)
-(*                                                              *)
-(* 件 1：预算条件充分性（log 闭式条件）                            *)
-(*   r_pow_log_form      log(κ^N) == (N#1)·log κ（归纳）           *)
-(*   log_kappa_neg       0<κ<1 ⟹ −log κ > 0（hlogz_strict 证明）   *)
-(*   budget_cond_sufficient  N·|log κ| > log a − log eps ⟹ a·κ^N<eps *)
-(*   （经 cauchy_real_exp_mono 严格单调 + cw_log_exp_right 反演回接）*)
-(*                                                              *)
-(* 件 3：论文 4 定理 4.10 尾界形态（纯序代数）                      *)
-(*   real_pow_anti_mono  p ≤ q ⟹ κ^q ≤ κ^p                        *)
-(*   geo_tail_budget     N ≤ min m n ∧ a·κ^N < eps ⟹ a·κ^{min} < eps *)
-(*   budget_min_tail     预算 N 的存在性 + min 尾界组合              *)
-(*                                                              *)
-(* 纪律：纯构造性（禁词零出现，见技术报告 G1）；                    *)
-(*       Set 层语句（real_lt/real_le/real_eq/sigT/And）；           *)
-(*       全部 Qed 闭合；依存根内已证机器不重证。                    *)
-(* ============================================================ *)
+(* ================================================================== *)
+(*  BudgetReal.  Explicit iteration budgets for geometric decay on the *)
+(*  constructive Cauchy reals (Real := sigT (u : Qseq) (cauchy u)).    *)
+(*                                                                     *)
+(*  Main result [r_arch_pow_real]: for kappa, a, eps with 0 < kappa < 1, *)
+(*  0 < a and 0 < eps, there is an explicit nat witness N with          *)
+(*  a * kappa^N < eps.  Construction: put i := 1/kappa > 1 and          *)
+(*  c := i - 1 > 0; the Bernoulli inequality i^N >= 1 + (N#1) * c gives *)
+(*  a lower bound on the power; the Archimedean property [real_arch]    *)
+(*  solves for N above the budget real y := (a/eps)/c; antitonicity of  *)
+(*  inversion ([real_inv_pos_lt_contra]) and the power/inverse identity  *)
+(*  connect back to a * kappa^N < eps.                                  *)
+(*                                                                     *)
+(*  Budget-condition sufficiency (log closed form):                    *)
+(*    real_pow_log_form      log(kappa^N) == (N#1) * log kappa         *)
+(*    log_kappa_neg          0 < kappa < 1 implies -log kappa > 0      *)
+(*    budget_cond_sufficient  N*|log kappa| > log a - log eps implies   *)
+(*                            a * kappa^N < eps                        *)
+(*    (strict monotonicity of the Cauchy exponential and the right         *)
+(*    inverse law cw_log_exp_right close the loop)                     *)
+(*                                                                     *)
+(*  Tail-bound form (pure order algebra):                              *)
+(*    real_pow_anti_mono  p <= q implies kappa^q <= kappa^p            *)
+(*    geo_tail_budget     N <= min m n and a*kappa^N < eps imply        *)
+(*                        a*kappa^(min m n) < eps                      *)
+(*    budget_min_tail     existence of the budget N combined with the   *)
+(*                        min tail bound                               *)
+(*                                                                     *)
+(*  All statements are Set-carried ([real_lt]/[real_le]/[real_eq]/      *)
+(*  [sigT]); fully constructive, closed with Qed; previously proved     *)
+(*  machines are reused, not re-proved.                                *)
+(* ================================================================== *)
 
 
 Local Open Scope Q_scope.
 
-(* ============ 0. 具体实数层幂（Real 层 r_pow） ============ *)
+(* ============ 0. Powers on the concrete real layer ============ *)
 
 Fixpoint real_pow (x : Real) (n : nat) : Real :=
   match n with
@@ -787,10 +788,10 @@ Fixpoint real_pow (x : Real) (n : nat) : Real :=
   | Datatypes.S m => real_mult x (real_pow x m)
   end.
 
-(* 与原始任务表述同名接口：r_pow kappa N 即 real_pow kappa N *)
+(* Interface alias: r_pow kappa N denotes real_pow kappa N. *)
 Notation r_pow := real_pow (only parsing).
 
-(* 幂对 real_eq 的相容性 *)
+(* Powers respect real_eq. *)
 Lemma real_pow_eq_compat : forall (x y : Real) (n : nat),
   real_eq x y -> real_eq (real_pow x n) (real_pow y n).
 Proof.
@@ -802,7 +803,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 幂正性：0 < x ⟹ 0 < x^n *)
+(* Positivity of powers: 0 < x implies 0 < x^n. *)
 Lemma cwe_real_pow_pos : forall (x : Real) (n : nat),
   real_lt real_zero x -> real_lt real_zero (real_pow x n).
 Proof.
@@ -811,19 +812,19 @@ Proof.
   - cbn [real_pow]. exact (real_mult_pos_compat x (real_pow x m) Hx IH).
 Qed.
 
-(* ============ 1. 基本代数小工具（217 根内缺位的补齐） ============ *)
+(* ============ 1. Elementary algebra utilities ============ *)
 
-(* 0#1 == 0（nat 嵌入零点） *)
+(* The embedded zero: 0#1 == 0. *)
 Lemma real_const_zero_thm : real_eq (real_const (Z.of_nat 0 # 1)) real_zero.
 Proof.
   apply real_eq_of_zero_diff.
-  intro n.
+  intro n. apply qeq_imp_qeqT.
   change (projT1 (real_const (Z.of_nat 0 # 1)) n) with 0%Q.
   change (projT1 real_zero n) with 0%Q.
   ring.
 Qed.
 
-(* 1·x == x（根内 real_mult_one 是 x·1 形态） *)
+(* Left unit: 1 * x == x (the library real_mult_one is the right form). *)
 Lemma real_mult_one_l : forall x : Real, real_eq (real_mult real_one x) x.
 Proof.
   intro x.
@@ -832,7 +833,7 @@ Proof.
   - apply real_mult_one.
 Qed.
 
-(* 0·x == 0（根内 real_mult_zero 是 x·0 形态） *)
+(* Left zero: 0 * x == 0 (the library real_mult_zero is the right form). *)
 Lemma real_mult_zero_l : forall x : Real, real_eq (real_mult real_zero x) real_zero.
 Proof.
   intro x.
@@ -841,7 +842,7 @@ Proof.
   - apply real_mult_zero.
 Qed.
 
-(* nat 嵌入乘法后继：(S n)#1·x == (n#1)·x + x *)
+(* Successor law for the nat embedding: (S n)#1 * x == (n#1) * x + x. *)
 Lemma real_nat_mult_succ : forall (n : nat) (x : Real),
   real_eq (real_mult (real_const (Z.of_nat (Datatypes.S n) # 1)) x)
           (real_plus (real_mult (real_const (Z.of_nat n # 1)) x) x).
@@ -862,12 +863,11 @@ Proof.
       * apply real_mult_one_l.
 Qed.
 
-(* 倒数唯一性补充：inv 1 == 1（根内 real_inv_one_local 已有，直接依存） *)
-(* （此处不重证；见 real_inv_one_local） *)
+(* Inverse of one: inv 1 == 1; available as real_inv_one_local, not re-proved here. *)
 
-(* 倒数正性专用：1 < 1/κ 的桥（real_inv_pos_lt_contra + inv 1 == 1） *)
+(* For inverse positivity: 1 < 1/kappa, from real_inv_pos_lt_contra and inv 1 == 1. *)
 
-(* ============ 2. 幂·倒数恒等式（κ^N · (1/κ)^N == 1） ============ *)
+(* ============ 2. Power/inverse identity: kappa^N * (1/kappa)^N == 1 ============ *)
 
 Lemma real_pow_inv_pair : forall (k : Real) (Hk : real_lt real_zero k) (n : nat),
   real_eq (real_mult (real_pow k n) (real_pow (real_inv_pos k Hk) n)) real_one.
@@ -875,7 +875,7 @@ Proof.
   intros k Hk n. induction n as [| m IH].
   - cbn [real_pow]. apply real_mult_one.
   - cbn [real_pow].
-    (* (k·k^m)·(i·i^m) == 1，i := 1/κ *)
+    (* (k * k^m) * (i * i^m) == 1 with i := 1/kappa. *)
     apply (real_eq_trans _ (real_mult (real_mult (real_pow k m) k)
                                       (real_mult (real_inv_pos k Hk)
                                                  (real_pow (real_inv_pos k Hk) m)))).
@@ -922,7 +922,7 @@ Proof.
               ** exact IH.
 Qed.
 
-(* ============ 3. le/lt 辅助（1 ≤ 1+x、0 ≤ (n#1)·x、y < 1+y） ============ *)
+(* ============ 3. Order helpers: 1 <= 1+x, 0 <= (n#1)*x, y < 1+y ============ *)
 
 Lemma cwe_real_le_one_plus : forall x : Real,
   real_le real_zero x -> real_le real_one (real_plus real_one x).
@@ -942,7 +942,7 @@ Proof.
   - exact (real_lt_plus_compat_lt_le real_zero real_one y y real_lt_zero_one (real_le_refl y)).
 Qed.
 
-(* (n#1)·x 非负：0 < x ⟹ 0 ≤ (n#1)·x（nat 嵌入倍数非负） *)
+(* Nonnegativity of embedded multiples: 0 < x implies 0 <= (n#1)*x. *)
 Lemma real_nat_mult_nonneg : forall (n : nat) (x : Real),
   real_lt real_zero x -> real_le real_zero (real_mult (real_const (Z.of_nat n # 1)) x).
 Proof.
@@ -964,7 +964,7 @@ Proof.
     + apply (real_eq_sym _ _ (real_nat_mult_succ m x)).
 Qed.
 
-(* ============ 4. Bernoulli 幂下界：(1+c)^n ≥ 1 + (n#1)·c（c > 0） ============ *)
+(* ============ 4. Bernoulli power lower bound: (1+c)^n >= 1 + (n#1)*c for c > 0 ============ *)
 
 Lemma bernoulli_pow : forall (c : Real) (Hc : real_lt real_zero c) (n : nat),
   real_le (real_plus real_one (real_mult (real_const (Z.of_nat n # 1)) c))
@@ -988,7 +988,7 @@ Proof.
     + apply real_le_refl.
   - cbn [real_pow].
     apply (real_le_trans _ (real_plus (real_plus real_one (real_mult (real_const (Z.of_nat m # 1)) c)) c)).
-    + (* 1 + (S m)#1·c == (1 + m#1·c) + c *)
+    + (* 1 + (S m)#1 * c == (1 + m#1 * c) + c. *)
       apply real_eq_le_bridge.
       apply (real_eq_trans _ (real_plus real_one (real_plus (real_mult (real_const (Z.of_nat m # 1)) c) c))).
       * apply (RealSetoid.real_eq_plus_compat real_one
@@ -998,7 +998,7 @@ Proof.
         -- apply real_eq_refl.
         -- apply (real_nat_mult_succ m c).
       * apply real_plus_assoc.
-    + (* (1 + m#1·c) + c ≤ (1+c)·(1+c)^m *)
+    + (* (1 + m#1 * c) + c <= (1+c) * (1+c)^m. *)
       apply (real_le_trans _ (real_plus (real_pow (real_plus real_one c) m)
                                         (real_mult c (real_pow (real_plus real_one c) m)))).
       * assert (Hx0 : real_le real_zero (real_mult (real_const (Z.of_nat m # 1)) c))
@@ -1008,7 +1008,7 @@ Proof.
           - exact (cwe_real_le_one_plus _ Hx0).
           - exact IH. }
         apply (real_le_plus_compat _ _ _ _ IH).
-        (* c ≤ c·(1+c)^m *)
+        (* c <= c * (1+c)^m. *)
         apply (real_le_trans _ (real_mult c real_one)).
         -- apply real_eq_le_bridge.
            apply (real_eq_sym _ _ (real_mult_one c)).
@@ -1019,7 +1019,7 @@ Proof.
               ** exact (real_le_mult_compat real_one (real_pow (real_plus real_one c) m) c Hc H1P).
               ** apply real_eq_le_bridge.
                  exact (real_mult_comm (real_pow (real_plus real_one c) m) c).
-      * (* P + c·P == (1+c)·P *)
+      * (* P + c*P == (1+c)*P. *)
         apply real_eq_le_bridge.
         apply (real_eq_trans _ (real_plus (real_mult real_one (real_pow (real_plus real_one c) m))
                                           (real_mult c (real_pow (real_plus real_one c) m)))).
@@ -1033,8 +1033,9 @@ Proof.
 Qed.
 
 
-(* ============ 5. 件 2 主定理：几何击穿的 Real 层显式 nat 预算 ============ *)
-(*   N 的显式形态：real_arch 在预算实数 y := (a/eps)/(1/κ − 1) 上解出的 nat。 *)
+(* ============ 5. Main theorem: explicit nat budget for geometric decay ============ *)
+(*   The witness N is the nat returned by real_arch on the budget real
+     y := (a/eps)/(1/kappa - 1). *)
 
 Theorem r_arch_pow_real :
   forall (kappa : Real) (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one)
@@ -1058,7 +1059,7 @@ Proof.
   assert (Hyc : real_lt real_zero (real_mult x (real_inv_pos c Hc)))
     by exact (real_mult_pos_compat x (real_inv_pos c Hc) Hax (real_inv_pos_pos c Hc)).
   destruct (real_arch (real_mult x (real_inv_pos c Hc))) as [N [HN2 HN]].
-  (* x < (N#1)·c：(x·(1/c))·c == x（real_mult_div 的换形），再乘 c 保序 *)
+  (* x < (N#1)*c: (x*(1/c))*c == x by real_mult_div, then multiply by c preserving order. *)
   assert (Hxc_lt : real_lt x (real_mult (real_const (Z.of_nat N # 1)) c)).
   { apply (real_eq_lt_lt x (real_mult (real_mult x (real_inv_pos c Hc)) c)).
     - apply (real_eq_trans _ (real_mult c (real_mult x (real_inv_pos c Hc)))).
@@ -1066,7 +1067,7 @@ Proof.
       + apply real_mult_comm.
     - exact (real_mult_lt_compat (real_mult x (real_inv_pos c Hc))
                (real_const (Z.of_nat N # 1)) c HN Hc). }
-  (* 1 + c == 1/κ *)
+  (* 1 + c == 1/kappa. *)
   assert (Honec : real_eq (real_plus real_one c) (real_inv_pos kappa Hk1)).
   { unfold c. apply (real_eq_trans _ (real_plus (real_plus real_one (real_inv_pos kappa Hk1))
                                                 (real_opp real_one))).
@@ -1089,7 +1090,7 @@ Proof.
              ++ apply real_eq_refl.
              ++ apply real_plus_opp.
           -- apply (real_plus_zero (real_inv_pos kappa Hk1)). }
-  (* x < 1 + (N#1)·c ≤ (1+c)^N == (1/κ)^N（Bernoulli le + 前段 strict） *)
+  (* x < 1 + (N#1)*c <= (1+c)^N == (1/kappa)^N, Bernoulli plus the strict step. *)
   assert (Hkey : real_lt x (real_pow (real_inv_pos kappa Hk1) N)).
   { apply (real_lt_eq_lt _ (real_pow (real_plus real_one c) N)).
     - apply (real_lt_le_trans _ (real_plus real_one (real_mult (real_const (Z.of_nat N # 1)) c))).
@@ -1098,7 +1099,7 @@ Proof.
         * exact (real_lt_plus_one _).
       + exact (bernoulli_pow c Hc N).
     - apply (real_pow_eq_compat _ _ N Honec). }
-  (* κ^N == 1/(1/κ)^N（pow·inv 恒等式 + 倒数唯一） *)
+  (* kappa^N == 1/(1/kappa)^N, by the power/inverse identity and uniqueness of inverses. *)
   assert (HposN : real_lt real_zero (real_pow (real_inv_pos kappa Hk1) N))
     by exact (cwe_real_pow_pos _ N Hinvpos).
   assert (Hpowinv : real_eq (real_pow kappa N)
@@ -1110,7 +1111,7 @@ Proof.
       + apply real_mult_comm.
       + exact (real_pow_inv_pair kappa Hk1 N).
     - exact (real_inv_pos_correct (real_pow (real_inv_pos kappa Hk1) N) HposN). }
-  (* 1/x == eps·(1/a)（real_inv_unique 于 x·(eps·(1/a)) == 1） *)
+  (* 1/x == eps*(1/a), by real_inv_unique applied to x*(eps*(1/a)) == 1. *)
   assert (Hinva : real_eq (real_inv_pos x Hax) (real_mult eps (real_inv_pos a Ha))).
   { apply (real_inv_unique x (real_inv_pos x Hax) (real_mult eps (real_inv_pos a Ha))).
     - exact (real_inv_pos_correct x Hax).
@@ -1149,7 +1150,7 @@ Proof.
   assert (Hinvlt : real_lt (real_inv_pos (real_pow (real_inv_pos kappa Hk1) N) HposN)
                            (real_inv_pos x Hax)).
   { exact (real_inv_pos_lt_contra x (real_pow (real_inv_pos kappa Hk1) N) Hax HposN Hkey). }
-  (* κ^N < eps·(1/a) *)
+  (* kappa^N < eps*(1/a). *)
   assert (Hklt : real_lt (real_pow kappa N) (real_mult eps (real_inv_pos a Ha))).
   { apply (real_eq_lt_lt _ (real_inv_pos (real_pow (real_inv_pos kappa Hk1) N) HposN)).
     - exact Hpowinv.
@@ -1162,9 +1163,9 @@ Proof.
   - exact (real_mult_div a eps Ha).
 Qed.
 
-(* ============ 6. 件 1：log 形态闭式条件（Real 层） ============ *)
+(* ============ 6. Log closed form of the budget condition ============ *)
 
-(* −log κ > 0：0 < κ < 1 ⟹ log κ < 0（G01_CoreMicro.hlogz_strict 证明）⟹ opp 反变 *)
+(* -log kappa > 0: 0 < kappa < 1 gives log kappa < 0 by hlogz_strict, then antitonicity of opp. *)
 Lemma log_kappa_neg : forall (kappa : Real)
                          (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one),
   real_lt real_zero (real_opp (real_log kappa Hk1)).
@@ -1177,7 +1178,7 @@ Proof.
   - exact (real_opp_lt_compat (real_log kappa Hk1) real_zero Hneg).
 Qed.
 
-(* log 幂恒等式：log(κ^N) == (N#1)·log κ（real_log_mult 归纳） *)
+(* Log-power identity: log(kappa^N) == (N#1)*log kappa, by induction on real_log_mult. *)
 Lemma real_pow_log_form : forall (k : Real) (Hk : real_lt real_zero k) (n : nat),
   real_eq (real_log (real_pow k n) (cwe_real_pow_pos k n Hk))
           (real_mult (real_const (Z.of_nat n # 1)) (real_log k Hk)).
@@ -1219,9 +1220,10 @@ Proof.
            ++ apply (real_eq_sym _ _ (real_nat_mult_succ m (real_log k Hk))).
 Qed.
 
-(* 件 1 主件：预算条件充分性
-   N·|log κ| > log a − log eps ⟹ a·κ^N < eps
-   （经 log 多项式恒等 + cauchy_real_exp_mono 严格单调 + cw_log_exp_right 反演） *)
+(* Budget-condition sufficiency:
+   N*|log kappa| > log a - log eps implies a*kappa^N < eps,
+   via the log-power identity, strict monotonicity of the Cauchy
+   exponential, and the right inverse law cw_log_exp_right. *)
 Theorem budget_cond_sufficient :
   forall (kappa a eps : Real)
          (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one)
@@ -1232,7 +1234,7 @@ Theorem budget_cond_sufficient :
 Proof.
   intros kappa a eps Hk1 Hk2 Ha Heps N Hcond.
 
-  (* log(a·κ^N) == log a + N#1·logκ *)
+  (* log(a*kappa^N) == log a + (N#1)*log kappa. *)
   assert (Hlogpow : real_eq (real_log (real_mult a (real_pow kappa N))
                                       (real_mult_positive a (real_pow kappa N) Ha (cwe_real_pow_pos kappa N Hk1)))
                             (real_plus (real_log a Ha)
@@ -1243,7 +1245,7 @@ Proof.
     - exact (real_log_mult a (real_pow kappa N) Ha (cwe_real_pow_pos kappa N Hk1)).
     - apply (RealSetoid.real_eq_plus_compat _ _ _ _ (real_eq_refl _)
                (real_pow_log_form kappa Hk1 N)). }
-  (* N#1·logκ == −(N#1·(−logκ)) *)
+  (* (N#1)*log kappa == -((N#1)*(-log kappa)). *)
   assert (Hnegm : real_eq (real_mult (real_const (Z.of_nat N # 1)) (real_log kappa Hk1))
                           (real_opp (real_mult (real_const (Z.of_nat N # 1))
                                                (real_opp (real_log kappa Hk1))))).
@@ -1252,8 +1254,8 @@ Proof.
     - apply (RealSetoid.real_eq_mult_compat _ _ _ _ (real_eq_refl _)
                (real_eq_sym _ _ (real_opp_opp (real_log kappa Hk1)))).
     - apply real_mult_opp_l. }
-  (* 条件换形：log a < N#1·(−logκ) + log eps
-     （Hcond 两侧加 log eps：La + −Le < W ⟹ (La + −Le) + Le < W + Le） *)
+  (* Condition reshaped: log a < (N#1)*(-log kappa) + log eps,
+     adding log eps to both sides of Hcond. *)
   assert (Hmid : real_lt (real_log a Ha)
                          (real_plus (real_mult (real_const (Z.of_nat N # 1))
                                                (real_opp (real_log kappa Hk1)))
@@ -1276,7 +1278,7 @@ Proof.
       + apply (real_plus_assoc (real_log a Ha) (real_opp (real_log eps Heps))
                                  (real_log eps Heps)).
     - exact (real_lt_plus_compat_lt_le _ _ _ _ Hcond (real_le_refl (real_log eps Heps))). }
-  (* 加法消去：x == La − W、La < W + Le ⟹ x < Le（件 1 专用纯加法引理） *)
+  (* Additive cancellation: x == La - W and La < W + Le give x < Le, as a standalone arithmetic lemma. *)
   assert (Hshift : forall (x La Le W : Real),
             real_eq x (real_plus La (real_opp W)) ->
             real_lt La (real_plus W Le) ->
@@ -1313,7 +1315,7 @@ Proof.
                           (real_plus_opp W0)
                           (real_eq_refl Le0))
                        (sf_real_plus_zero_l Le0)))). }
-  (* 组装：log(a·κ^N) == La + −(N#1·(−logκ))、La < W + Le ⟹ log(a·κ^N) < Le *)
+  (* Assembly: log(a*kappa^N) == La - W and La < W + Le give log(a*kappa^N) < Le. *)
   assert (Hlt : real_lt (real_log (real_mult a (real_pow kappa N))
                                   (real_mult_positive a (real_pow kappa N) Ha (cwe_real_pow_pos kappa N Hk1)))
                         (real_log eps Heps)).
@@ -1324,7 +1326,7 @@ Proof.
       + exact Hlogpow.
       + apply (RealSetoid.real_eq_plus_compat _ _ _ _ (real_eq_refl _) Hnegm).
     - exact Hmid. }
-  (* exp 严格单调 + e^{log y} == y 反演闭合 *)
+  (* Strict monotonicity of exp, closed by the inverse law e^(log y) == y. *)
   apply (real_eq_lt_lt (real_mult a (real_pow kappa N))
            (cauchy_real_exp (real_log (real_mult a (real_pow kappa N))
               (real_mult_positive a (real_pow kappa N) Ha (cwe_real_pow_pos kappa N Hk1))))
@@ -1336,9 +1338,9 @@ Proof.
     + exact (cw_log_exp_right eps Heps).
 Qed.
 
-(* ============ 7. 件 3：论文 4 定理 4.10 尾界形态（纯序代数） ============ *)
+(* ============ 7. Tail-bound form (pure order algebra) ============ *)
 
-(* 幂加法：κ^(p+j) == κ^p · κ^j *)
+(* Power addition: kappa^(p+j) == kappa^p * kappa^j. *)
 Lemma real_pow_add_thm : forall (k : Real) (p j : nat),
   real_eq (real_pow k (p + j)%nat) (real_mult (real_pow k p) (real_pow k j)).
 Proof.
@@ -1359,7 +1361,7 @@ Proof.
       * apply real_eq_refl.
 Qed.
 
-(* κ ≤ 1 ⟹ κ^j ≤ 1 *)
+(* kappa <= 1 implies kappa^j <= 1. *)
 Lemma real_pow_le_one : forall (k : Real) (Hk1 : real_lt real_zero k)
                           (Hk2 : real_le k real_one) (j : nat),
   real_le (real_pow k j) real_one.
@@ -1381,7 +1383,7 @@ Proof.
         * exact Hk2.
 Qed.
 
-(* 幂反单调：0 < κ ≤ 1、p ≤ q ⟹ κ^q ≤ κ^p *)
+(* Powers are antitone: 0 < kappa <= 1 and p <= q imply kappa^q <= kappa^p. *)
 Lemma real_pow_anti_mono : forall (k : Real) (Hk1 : real_lt real_zero k)
                               (Hk2 : real_le k real_one) (p q : nat),
   (p <= q)%nat -> real_le (real_pow k q) (real_pow k p).
@@ -1405,8 +1407,8 @@ Proof.
   rewrite Hq. apply Hcore.
 Qed.
 
-(* 预算下降：N ≤ min m n 且 a·κ^N < eps ⟹ a·κ^{min m n} < eps
-   （论文 4 定理 4.10 尾界 a·κ^{min m n} 的预算证明，纯序代数） *)
+(* Budget descent: N <= min m n and a*kappa^N < eps imply
+   a*kappa^(min m n) < eps (tail-bound budget proof, pure order algebra). *)
 Theorem geo_tail_budget :
   forall (kappa a eps : Real)
          (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one)
@@ -1431,7 +1433,7 @@ Proof.
   - exact Hbudget.
 Qed.
 
-(* 组合形态：给出显式预算 N，min 尾界随之证明（定理 4.10 Real 层组装） *)
+(* Combined form: an explicit budget N yields the min tail bound. *)
 Theorem budget_min_tail :
   forall (kappa a eps : Real)
          (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one)
@@ -1447,69 +1449,47 @@ Proof.
   exact (geo_tail_budget kappa a eps Hk1 Hk2 Ha Heps p q N Hpq HN).
 Qed.
 
-(* ============ 8. 提取检验（可执行 OCaml，G3 关卡） ============ *)
+(* ============ 8. Extraction check (executable OCaml) ============ *)
 Set Warnings "-extraction-opaque-accessed".
 Extraction "upbudgetreal.ml" r_arch_pow_real budget_cond_sufficient geo_tail_budget budget_min_tail.
 
 End BudgetReal.
 
-(* ---------- UpArchAttn ---------- *)
+(* ================= ArchAttn ================= *)
 From Stdlib Require Import QArith.QArith.
 Import BudgetReal.
 
-(* ============================================================ *)
-(* UpArchAttn.v —— 榜 A3：r_arch_pow_attn 的 Real 层副本            *)
-(*                                                              *)
-(* 扫描件背景（分析-219平凡定理热点扫描.md 榜 A3）：        *)
-(*   根文件 CW_ConstructiveWorld_219.v 注意力收敛区 L29247 的接口前提 *)
-(*     Variable r_arch_pow_attn :                                *)
-(*       forall (a : R), lt zero a -> forall eps : R, lt zero eps -> *)
-(*         sigT (fun N : nat =>                                  *)
-(*           lt (mult a (r_pow (minus one delta) N)) eps),        *)
-(*   是几何击破假设 attention_iterate_converges（L29330）的 N 供给口。 *)
-(*   它与收敛区已升级的 r_arch_pow（ConvergenceCauchy L14081）同构，  *)
-(*   却从未连接到已验收的 Real 层预算机器 UpBudgetReal.r_arch_pow_real *)
-(*   （0<κ<1、0<a、0<eps 时 sigT N, a·κ^N < eps）。本文件消除该断连： *)
-(*                                                              *)
-(* 件 1（主件）r_arch_pow_attn_real：接口前提在具体 Real 层的实例化。 *)
-(*   形态对齐映射（检验结论）：                                    *)
-(*     R（抽象，RealInterfaceEnhanced 实例参数）                  *)
-(*         ⟿ Real（柯西实数 sigT (u : Qseq) (cauchy u)） *)
-(*     lt zero / lt ⟿ real_lt real_zero / real_lt（Type 版）       *)
-(*     mult ⟿ real_mult                                          *)
-(*     minus one delta ⟿ real_plus real_one (real_opp delta)      *)
-(*       （Real 层无减法记号，x−y := x+(−y)，同根 L41051 惯例）      *)
-(*     r_pow（根 L14071 Fixpoint：O ↦ one, S m ↦ mult x (pow x m)， *)
-(*       左乘形态）⟿ real_pow（UpBudgetReal L46 Fixpoint：          *)
-(*       O ↦ real_one, S m ↦ real_mult x (pow x m)——同为左乘形态，   *)
-(*       定义同构确认：桥为定义级实例化（根 r_pow 活在抽象 R 世界，   *)
-(*       跨世界 real_eq 桥不可类型化；UpBudgetReal 已设 Notation      *)
-(*       r_pow := real_pow，接口名与函数在 Real 层合一）。           *)
-(*     Section Variable delta/delta_pos/delta_lt_one（闭合后消失）  *)
-(*         ⟿ 语句显式前提。                                       *)
-(*                                                              *)
-(* 件 2（组装预演）attention_iterate_converges_real：              *)
-(*   依存件 1 + 根 attention_tv_iter_contraction（L29287）结论的     *)
-(*   Real 副本链 tv_n ≤ (1−δ)^n·tv_0（根 r_pow_dec_iter_attn 的     *)
-(*   Real 副本即 UpBudgetReal.real_pow_anti_mono，直接复用），       *)
-(*   给出 sigT 预算 N 见证定理。覆盖面注记：根定理的语义对象        *)
-(*   attention_step/tv_dist/boltzmann_dist_attn 生活在抽象 Section  *)
-(*   世界，其实例化需在 Real 层整体证明 detailed_balance/           *)
-(*   minorization/sum_swap_cc/abs_ge_zero_id_cc/lt_plus_compat 对等 *)
-(*   接口前提（天级工程，不属本小件）；按原始任务表述条款以 Real 序列       *)
-(*   tv_seq := n ↦ TV(iterate n μ₀, p_b) 承载最小骨架，每步几何      *)
-(*   收缩作为副本前提 Hstep 显式列出。主件 1 不受影响。              *)
-(*                                                              *)
-(* 纪律：纯构造性；Set 层语句（real_lt/real_le/real_eq/sigT）；      *)
-(*       全部 Qed 闭合；只依存根内/UpBudgetReal 已证机器。           *)
-(* ============================================================ *)
+(* ================================================================== *)
+(*  ArchAttn.  Real-layer counterparts of the attention-convergence    *)
+(*  interface premise r_arch_pow_attn: for 0 < delta < 1, 0 < a,       *)
+(*  0 < eps, there is an explicit N with                               *)
+(*  a * (1-delta)^N < eps.  Type alignment with the abstract interface: *)
+(*  the carrier is the constructive Cauchy Real; the order and          *)
+(*  multiplication are real_lt/real_mult; subtraction is x - y :=       *)
+(*  x + (-y); the power real_pow (multiplication on the left) matches   *)
+(*  the abstract r_pow recursion definitionally, so the instantiation   *)
+(*  is a definitional application of BudgetReal.r_arch_pow_real.        *)
+(*                                                                     *)
+(*  Assembly: attention_iterate_converges_real combines the budget      *)
+(*  with the per-step contraction of the total-variation sequence       *)
+(*  tv_seq (each step tv_{n+1} <= (1-delta) * tv_n, declared as the     *)
+(*  assumption Hstep) and the antitonicity of powers to bound           *)
+(*  tv_n by eps for all n >= N.  The full instantiation of the abstract *)
+(*  attention Section (detailed balance, minorization, and companion    *)
+(*  interface premises at the Real layer) is out of scope here; this    *)
+(*  file carries the minimal skeleton with the contraction as an        *)
+(*  explicit assumption.                                                *)
+(*                                                                     *)
+(*  All statements are Set-carried ([real_lt]/[real_le]/[real_eq]/      *)
+(*  [sigT]); fully constructive, closed with Qed.                       *)
+(* ================================================================== *)
 
 
 Local Open Scope Q_scope.
 
-(* ============ 1. 1−δ 的 Real 层序引理（κ := 1−δ 良定前提） ============ *)
+(* ============ 1. Order lemmas for 1-delta (well-definedness of kappa := 1-delta) ============ *)
 
-(* 根 L14270 one_minus_kappa_pos 的 Real 副本：δ < 1 ⟹ 0 < 1−δ *)
+(* delta < 1 implies 0 < 1-delta. *)
 Lemma one_minus_delta_pos_real : forall delta : Real,
   real_lt delta real_one ->
   real_lt real_zero (real_plus real_one (real_opp delta)).
@@ -1518,8 +1498,8 @@ Proof.
   exact (real_lt_opp_plus delta real_one Hd).
 Qed.
 
-(* 根注意力区前提的对称支 Real 副本：0 < δ ⟹ 1−δ < 1
-   （逐点差零 + real_lt_eq_lt：1−(1−δ) == δ 逐点 ring） *)
+(* 0 < delta implies 1-delta < 1, via the pointwise zero-difference
+   1-(1-delta) == delta (pointwise ring normalization) and real_lt_eq_lt. *)
 Lemma one_minus_delta_lt_one_real : forall delta : Real,
   real_lt real_zero delta ->
   real_lt (real_plus real_one (real_opp delta)) real_one.
@@ -1530,17 +1510,17 @@ Proof.
   - exact Hd.
   - apply real_eq_sym.
     apply real_eq_of_zero_diff.
-    intro n.
-    rewrite (real_plus_proj real_one
-               (real_opp (real_plus real_one (real_opp delta))) n).
-    rewrite (real_opp_proj (real_plus real_one (real_opp delta)) n).
-    rewrite (real_plus_proj real_one (real_opp delta) n).
-    rewrite (real_opp_proj delta n).
+    intro n. apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one
+               (real_opp (real_plus real_one (real_opp delta))) n)).
+    rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_plus real_one (real_opp delta)) n)).
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one (real_opp delta) n)).
+    rewrite (qeqT_imp_qeq _ _ (real_opp_proj delta n)).
     cbn [projT1].
     ring.
 Qed.
 
-(* ============ 2. 件 1 主件：接口前提的 Real 层实例化 ============ *)
+(* ============ 2. Real-layer instantiation of the interface premise ============ *)
 
 Theorem r_arch_pow_attn_real :
   forall delta : Real, real_lt real_zero delta -> real_lt delta real_one ->
@@ -1554,12 +1534,12 @@ Proof.
   exact (r_arch_pow_real (real_plus real_one (real_opp delta))           (one_minus_delta_pos_real delta Hd2)           (one_minus_delta_lt_one_real delta Hd1)           a Ha eps Heps).
 Qed.
 
-(* ============ 3. 件 2 组装预演：TV 几何衰减链（Real 副本） ============ *)
+(* ============ 3. Assembly: geometric decay chain of the TV sequence ============ *)
 
-(* 根 attention_tv_iter_contraction（L29287）结论的 Real 副本链：
-   每步 tv_{n+1} ≤ (1−δ)·tv_n ⟹ tv_n ≤ (1−δ)^n·tv₀。
-   （根 r_pow_dec_iter_attn 的幂反单调 Real 副本即
-     UpBudgetReal.real_pow_anti_mono，件 2 主定理直接复用，不重证。） *)
+(* Per-step contraction of the TV sequence:
+   tv_{n+1} <= (1-delta) * tv_n for every step implies
+   tv_n <= (1-delta)^n * tv_0.  The antitone-power lemma is reused
+   from BudgetReal.real_pow_anti_mono. *)
 Lemma tv_iter_decay_real :
   forall (delta : Real)
          (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
@@ -1577,11 +1557,11 @@ Proof.
     by exact (one_minus_delta_pos_real delta Hd2).
   set (kappa := real_plus real_one (real_opp delta)) in *.
   induction n as [| n IH].
-  - (* κ^0 ≡ one：1·tv₀ == tv₀ *)
+  - (* kappa^0 == one: 1 * tv_0 == tv_0. *)
     apply real_eq_le_bridge.
     apply real_eq_sym.
     exact (real_mult_one_l (tv_seq Datatypes.O)).
-  - (* tv_{n+1} ≤ κ·tv_n ≤ κ·(κ^n·tv₀) == κ^{n+1}·tv₀ *)
+  - (* tv_{n+1} <= kappa * tv_n <= kappa * (kappa^n * tv_0) == kappa^(n+1) * tv_0. *)
     apply (real_le_trans _ (real_mult kappa (tv_seq n))).
     + exact (Hstep n).
     + apply (real_le_trans _ (real_mult (tv_seq n) kappa)).
@@ -1608,18 +1588,15 @@ Proof.
                                      (tv_seq Datatypes.O))).
 Qed.
 
-(* ============ 4. 件 2 主定理：迭代收敛的 sigT 显式预算见证 ============ *)
+(* ============ 4. Main theorem: explicit sigT budget witness for convergence ============ *)
 
-(* 根 attention_iterate_converges（L29330）的 Real 层副本组装：
-   预算 N 由件 1（r_arch_pow_attn_real）构造；尾界 n ≥ N 由
-   tv 衰减链（本文件件 2 前置）+ 幂反单调（real_pow_anti_mono）
-   + 件 1 的 a·κ^N < eps 证明。
-   覆盖面注记：tv_seq 即根语义对象 n ↦ TV(iterate attention_step n μ₀,
-   boltzmann_dist_attn) 的 Real 承载；每步收缩 Hstep 对应根
-   attention_tv_contraction 的结论形态。根抽象 Section 的完整
-   Real 层实例化需整体证明 detailed_balance/minorization/
-   sum_swap_cc/abs_ge_zero_id_cc/lt_plus_compat 对等接口前提，
-   天级工程，不属本小件（主件 1 不受影响）。 *)
+(* Assembly of attention_iterate_converges at the Real layer:
+   the budget N comes from r_arch_pow_attn_real; the tail bound for
+   n >= N combines the decay chain above, antitonicity of powers
+   (real_pow_anti_mono), and the budget inequality a*kappa^N < eps.
+   tv_seq is the Real-layer carrier of the total-variation sequence;
+   the per-step contraction Hstep mirrors the shape of the abstract
+   contraction statement. *)
 Theorem attention_iterate_converges_real :
   forall (delta : Real)
          (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
@@ -1657,7 +1634,41 @@ Proof.
                (real_mult_comm (real_pow kappa N) (tv_seq Datatypes.O)) HN).
 Qed.
 
-(* ============ 5. 提取检验（G3：零 Obj.magic） ============ *)
+(* ============ 5. Extraction check (zero Obj.magic) ============ *)
 
 Extraction "uparchattn.ml" r_arch_pow_attn_real attention_iterate_converges_real.
 
+
+(* Per-artifact magic gate: one Separate Extraction command carrying all main
+   names of the four partitions (qualified for the two nested modules, so the
+   targets are explicit and independent of import shadowing). *)
+Separate Extraction
+  hlogz_discharge hlogz_discharge_full hlogz_strict hlogz_opp_nonneg
+  SetoidThermoCore.cwe_positive_dist SetoidThermoCore.cwe_boltzmann_dist
+  SetoidThermoCore.cwe_free_energy SetoidThermoCore.cwe_normalized
+  SetoidThermoCore.rminus SetoidThermoCore.req_boltzmann_positive
+  SetoidThermoCore.req_plus_zero_r SetoidThermoCore.req_mult_one_l
+  SetoidThermoCore.req_add_cancel_l SetoidThermoCore.req_double_neg
+  SetoidThermoCore.req_opp_plus SetoidThermoCore.req_mult_opp_l
+  SetoidThermoCore.req_opp_mult_l SetoidThermoCore.req_sum_opp
+  SetoidThermoCore.req_boltzmann_normalized
+  SetoidThermoCore.req_p_times_energy_decomp
+  SetoidThermoCore.req_free_energy_kl_decomp
+  SetoidThermoCore.cwe_exp_pos_fn
+  SetoidThermoCore.cwe_partition_function_temp
+  SetoidThermoCore.cwe_softmax_temp SetoidThermoCore.boltzmann_factor
+  SetoidThermoCore.Z_thermo SetoidThermoCore.boltzmann_dist_attn
+  SetoidThermoCore.req_attention_is_gibbs_temp
+  BudgetReal.real_pow BudgetReal.real_pow_eq_compat
+  BudgetReal.cwe_real_pow_pos BudgetReal.real_const_zero_thm
+  BudgetReal.real_mult_one_l BudgetReal.real_mult_zero_l
+  BudgetReal.real_nat_mult_succ BudgetReal.real_pow_inv_pair
+  BudgetReal.cwe_real_le_one_plus BudgetReal.real_lt_plus_one
+  BudgetReal.real_nat_mult_nonneg BudgetReal.bernoulli_pow
+  BudgetReal.r_arch_pow_real BudgetReal.log_kappa_neg
+  BudgetReal.real_pow_log_form BudgetReal.budget_cond_sufficient
+  BudgetReal.real_pow_add_thm BudgetReal.real_pow_le_one
+  BudgetReal.real_pow_anti_mono BudgetReal.geo_tail_budget
+  BudgetReal.budget_min_tail
+  one_minus_delta_pos_real one_minus_delta_lt_one_real
+  r_arch_pow_attn_real tv_iter_decay_real attention_iterate_converges_real.

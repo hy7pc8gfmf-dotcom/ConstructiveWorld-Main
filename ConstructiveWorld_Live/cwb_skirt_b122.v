@@ -1,10 +1,23 @@
-(* Mission: Skirt certificate face (b122).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Skirt certificate face (b122).
+   Purpose.  the 25 leaf faces of batch 122: 25 psi-witness blocks
+     of 250 consecutive n each, block starts 399850 through 405850,
+     one Id-carried boolean judgment per block.
+   Interface.  the function faces checkFactor (n a k : N) : bool,
+     hintUnits (code : N) : N, and checkWitnessBlock (start : N)
+     (cs : list N) (acc target : N) : bool; the 25 hint lists
+     psi_hints_<start> and the 25 Example faces psi_check_<start>, each
+     Id (checkWitnessBlock start psi_hints_<start> acc target) true.
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Evidence.  every block judgment closes by vm_compute kernel
+     conversion and the id_refl face of the Set-carried Id witness.
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Exit-codes.  none of its own; the leaf defines no process exit
+     code, and every command it cites keeps the codes declared by its
+     owning tool.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List NArith.
 
@@ -13,19 +26,17 @@ Import ListNotations.
 Local Open Scope N_scope.
 Local Open Scope list_scope.
 
-(* ==================== Set-carried bool identity ==================== *)
+(* ==================== Section 1. Set-carried bool identity ==================== *)
 
-(* The statement carrier of every face below is Set, after the sandbox
-   kit practice of cp89_lcm_kit_leaf_ln: an identity type on bool with
-   the truth value as the index.  This module declares no
-   statement-level Prop. *)
+(* The statement carrier of every face below is an identity type on
+   bool with the truth value as the index; it lives in Set. *)
 
 Inductive Id {A : Set} (x : A) : A -> Set :=
 | id_refl : Id x x.
 
 Arguments id_refl {A} {x}.
 
-(* ========== psi witness ledger carriers (donor PsiWitness.lean 9-58) ========== *)
+(* ========== Section 2. Psi witness ledger carriers (donor PsiWitness.lean 9-58) ========== *)
 
 (* checkFactor, the donor per-input factor test of PsiWitness.lean lines
    10 through 12 with the identical arithmetic on N: exponent zero means
@@ -70,7 +81,7 @@ Fixpoint checkWitnessBlock (start : N) (cs : list N) (acc target : N) : bool :=
               (checkWitnessBlock (start + 1) cs' (acc + hintUnits code) target))
   end.
 
-(* ==================== batch 122 skirt faces ==================== *)
+(* ==================== Section 3. Batch 122 skirt faces ==================== *)
 
 (* One Example per donor leaf, named exactly as the donor faceName, over
    the exact donor judgment checkWitnessBlock <start> <codes> <acc>
@@ -94,7 +105,7 @@ Definition psi_hints_399850 : list N := [
 ].
 (* Face b1-3051, inputs [399850, 400100), donor PsiData15.lean:2844. *)
 Example psi_check_399850 : Id (checkWitnessBlock 399850 psi_hints_399850 4632899 4636028) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_400100 : list N := [
   96; 64; 352; 256; 160; 64; 96; 128; 12803489; 64; 1504; 512; 864; 64; 160; 128; 992; 64; 96; 256;
@@ -113,7 +124,7 @@ Definition psi_hints_400100 : list N := [
 ].
 (* Face b1-3052, inputs [400100, 400350), donor PsiData15.lean:2873. *)
 Example psi_check_400100 : Id (checkWitnessBlock 400100 psi_hints_400100 4636028 4639157) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_400350 : list N := [
   224; 1024; 96; 64; 160; 128; 3488; 64; 96; 256; 5408; 64; 4768; 128; 288; 64; 352; 512; 2272; 64;
@@ -132,7 +143,7 @@ Definition psi_hints_400350 : list N := [
 ].
 (* Face b1-3053, inputs [400350, 400600), donor PsiData15.lean:2902. *)
 Example psi_check_400350 : Id (checkWitnessBlock 400350 psi_hints_400350 4639157 4641094) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_400600 : list N := [
   12819233; 64; 224; 128; 96; 64; 12819425; 1024; 352; 64; 96; 128; 992; 64; 160; 256; 288; 64; 12819809; 128;
@@ -151,7 +162,7 @@ Definition psi_hints_400600 : list N := [
 ].
 (* Face b1-3054, inputs [400600, 400850), donor PsiData16.lean:31. *)
 Example psi_check_400600 : Id (checkWitnessBlock 400600 psi_hints_400600 4641094 4643776) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_400850 : list N := [
   288; 128; 12827297; 64; 160; 256; 96; 64; 12827489; 128; 992; 64; 96; 1024; 160; 64; 736; 128; 2592; 64;
@@ -170,7 +181,7 @@ Definition psi_hints_400850 : list N := [
 ].
 (* Face b1-3055, inputs [400850, 401100), donor PsiData16.lean:60. *)
 Example psi_check_400850 : Id (checkWitnessBlock 400850 psi_hints_400850 4643776 4646458) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_401100 : list N := [
   12835233; 64; 288; 512; 160; 64; 224; 128; 96; 64; 6752; 256; 12835617; 64; 96; 128; 43808; 64; 12835809; 1024;
@@ -189,7 +200,7 @@ Definition psi_hints_401100 : list N := [
 ].
 (* Face b1-3056, inputs [401100, 401350), donor PsiData16.lean:89. *)
 Example psi_check_401100 : Id (checkWitnessBlock 401100 psi_hints_401100 4646458 4649289) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_401350 : list N := [
   8672; 256; 544; 64; 2592; 128; 3872; 64; 1568; 512; 96; 64; 2272; 128; 160; 64; 96; 256; 1696; 64;
@@ -208,7 +219,7 @@ Definition psi_hints_401350 : list N := [
 ].
 (* Face b1-3057, inputs [401350, 401600), donor PsiData16.lean:118. *)
 Example psi_check_401350 : Id (checkWitnessBlock 401350 psi_hints_401350 4649289 4651673) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_401600 : list N := [
   96; 64; 608; 128; 160; 64; 288; 256; 416; 64; 224; 128; 96; 64; 160; 512; 8608; 64; 96; 128;
@@ -227,7 +238,7 @@ Definition psi_hints_401600 : list N := [
 ].
 (* Face b1-3058, inputs [401600, 401850), donor PsiData16.lean:147. *)
 Example psi_check_401600 : Id (checkWitnessBlock 401600 psi_hints_401600 4651673 4653908) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_401850 : list N := [
   8032; 128; 96; 64; 160; 2048; 1184; 64; 288; 128; 12859553; 64; 224; 256; 96; 64; 12859745; 128; 416; 64;
@@ -246,7 +257,7 @@ Definition psi_hints_401850 : list N := [
 ].
 (* Face b1-3059, inputs [401850, 402100), donor PsiData16.lean:176. *)
 Example psi_check_401850 : Id (checkWitnessBlock 401850 psi_hints_401850 4653908 4657186) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_402100 : list N := [
   224; 64; 416; 256; 96; 64; 12867425; 128; 736; 64; 864; 2048; 4832; 64; 160; 128; 96; 64; 12128; 256;
@@ -265,7 +276,7 @@ Definition psi_hints_402100 : list N := [
 ].
 (* Face b1-3060, inputs [402100, 402350), donor PsiData16.lean:205. *)
 Example psi_check_402100 : Id (checkWitnessBlock 402100 psi_hints_402100 4657186 4660017) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_402350 : list N := [
   96; 512; 224; 64; 160; 128; 96; 64; 12875489; 256; 12875553; 64; 288; 128; 160; 64; 224; 2048; 96; 64;
@@ -284,7 +295,7 @@ Definition psi_hints_402350 : list N := [
 ].
 (* Face b1-3061, inputs [402350, 402600), donor PsiData16.lean:234. *)
 Example psi_check_402350 : Id (checkWitnessBlock 402350 psi_hints_402350 4660017 4663146) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_402600 : list N := [
   12883233; 64; 96; 128; 160; 64; 928; 512; 96; 64; 352; 128; 12883617; 64; 288; 256; 14624; 64; 224; 128;
@@ -303,7 +314,7 @@ Definition psi_hints_402600 : list N := [
 ].
 (* Face b1-3062, inputs [402600, 402850), donor PsiData16.lean:263. *)
 Example psi_check_402600 : Id (checkWitnessBlock 402600 psi_hints_402600 4663146 4665679) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_402850 : list N := [
   12891233; 128; 352; 64; 96; 256; 224; 64; 12891489; 128; 96; 64; 12891617; 512; 160; 64; 864; 128; 12891809; 64;
@@ -322,7 +333,7 @@ Definition psi_hints_402850 : list N := [
 ].
 (* Face b1-3063, inputs [402850, 403100), donor PsiData16.lean:292. *)
 Example psi_check_402850 : Id (checkWitnessBlock 402850 psi_hints_402850 4665679 4668659) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_403100 : list N := [
   288; 64; 12899297; 1024; 160; 64; 96; 128; 224; 64; 15712; 256; 96; 64; 160; 128; 352; 64; 288; 512;
@@ -341,7 +352,7 @@ Definition psi_hints_403100 : list N := [
 ].
 (* Face b1-3064, inputs [403100, 403350), donor PsiData16.lean:321. *)
 Example psi_check_403100 : Id (checkWitnessBlock 403100 psi_hints_403100 4668659 4671341) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_403350 : list N := [
   416; 256; 864; 64; 160; 128; 8032; 64; 96; 1024; 224; 64; 12907617; 128; 96; 64; 9952; 256; 12907809; 64;
@@ -360,7 +371,7 @@ Definition psi_hints_403350 : list N := [
 ].
 (* Face b1-3065, inputs [403350, 403600), donor PsiData16.lean:350. *)
 Example psi_check_403350 : Id (checkWitnessBlock 403350 psi_hints_403350 4671341 4673725) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_403600 : list N := [
   352; 64; 12915297; 128; 288; 64; 12915425; 256; 5536; 64; 96; 128; 1568; 64; 160; 1024; 96; 64; 1888; 128;
@@ -379,7 +390,7 @@ Definition psi_hints_403600 : list N := [
 ].
 (* Face b1-3066, inputs [403600, 403850), donor PsiData16.lean:379. *)
 Example psi_check_403600 : Id (checkWitnessBlock 403600 psi_hints_403600 4673725 4676556) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_403850 : list N := [
   96; 128; 7136; 64; 160; 512; 288; 64; 8032; 128; 12923553; 64; 96; 256; 160; 64; 12923745; 128; 96; 64;
@@ -398,7 +409,7 @@ Definition psi_hints_403850 : list N := [
 ].
 (* Face b1-3067, inputs [403850, 404100), donor PsiData16.lean:408. *)
 Example psi_check_403850 : Id (checkWitnessBlock 403850 psi_hints_403850 4676556 4679536) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_404100 : list N := [
   3232; 64; 96; 256; 160; 64; 352; 128; 7776; 64; 608; 512; 12931617; 64; 96; 128; 224; 64; 12931809; 256;
@@ -417,7 +428,7 @@ Definition psi_hints_404100 : list N := [
 ].
 (* Face b1-3068, inputs [404100, 404350), donor PsiData16.lean:437. *)
 Example psi_check_404100 : Id (checkWitnessBlock 404100 psi_hints_404100 4679536 4682520) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_404350 : list N := [
   4448; 4096; 3424; 64; 96; 128; 12939425; 64; 8992; 256; 288; 64; 736; 128; 160; 64; 96; 512; 224; 64;
@@ -436,7 +447,7 @@ Definition psi_hints_404350 : list N := [
 ].
 (* Face b1-3069, inputs [404350, 404600), donor PsiData16.lean:466. *)
 Example psi_check_404350 : Id (checkWitnessBlock 404350 psi_hints_404350 4682520 4685820) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_404600 : list N := [
   96; 64; 8672; 128; 160; 64; 96; 4096; 12832; 64; 9952; 128; 288; 64; 160; 256; 544; 64; 96; 128;
@@ -455,7 +466,7 @@ Definition psi_hints_404600 : list N := [
 ].
 (* Face b1-3070, inputs [404600, 404850), donor PsiData16.lean:495. *)
 Example psi_check_404600 : Id (checkWitnessBlock 404600 psi_hints_404600 4685820 4687620) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_404850 : list N := [
   12955233; 128; 96; 64; 160; 256; 1952; 64; 96; 128; 2848; 64; 8032; 4096; 864; 64; 1696; 128; 736; 64;
@@ -474,7 +485,7 @@ Definition psi_hints_404850 : list N := [
 ].
 (* Face b1-3071, inputs [404850, 405100), donor PsiData16.lean:524. *)
 Example psi_check_404850 : Id (checkWitnessBlock 404850 psi_hints_404850 4687620 4690320) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_405100 : list N := [
   928; 64; 1376; 512; 96; 64; 6176; 128; 4384; 64; 96; 256; 1184; 64; 160; 128; 288; 64; 352; 4096;
@@ -493,7 +504,7 @@ Definition psi_hints_405100 : list N := [
 ].
 (* Face b1-3072, inputs [405100, 405350), donor PsiData16.lean:553. *)
 Example psi_check_405100 : Id (checkWitnessBlock 405100 psi_hints_405100 4690320 4693170) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_405350 : list N := [
   864; 256; 416; 64; 160; 128; 96; 64; 14624; 512; 352; 64; 96; 128; 160; 64; 1312; 256; 288; 64;
@@ -512,7 +523,7 @@ Definition psi_hints_405350 : list N := [
 ].
 (* Face b1-3073, inputs [405350, 405600), donor PsiData16.lean:582. *)
 Example psi_check_405350 : Id (checkWitnessBlock 405350 psi_hints_405350 4693170 4695870) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_405600 : list N := [
   224; 64; 288; 128; 160; 64; 12979425; 256; 96; 64; 12979553; 128; 416; 64; 96; 512; 18784; 64; 1376; 128;
@@ -531,7 +542,7 @@ Definition psi_hints_405600 : list N := [
 ].
 (* Face b1-3074, inputs [405600, 405850), donor PsiData16.lean:611. *)
 Example psi_check_405600 : Id (checkWitnessBlock 405600 psi_hints_405600 4695870 4699170) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Definition psi_hints_405850 : list N := [
   3424; 128; 224; 64; 288; 1024; 12987425; 64; 608; 128; 96; 64; 12987617; 256; 160; 64; 96; 128; 12987809; 64;
@@ -550,4 +561,4 @@ Definition psi_hints_405850 : list N := [
 ].
 (* Face b1-3075, inputs [405850, 406100), donor PsiData16.lean:640. *)
 Example psi_check_405850 : Id (checkWitnessBlock 405850 psi_hints_405850 4699170 4702170) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.

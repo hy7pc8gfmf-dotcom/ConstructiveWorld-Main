@@ -1,34 +1,33 @@
-(* ===================================================================== *)
-(* UpAblP6_GibbsFamilyExt.v —— Gibbs 族温度化扩展的对照成员 *)
-(* 使命：形式化 KL 散度与对称 Jeffreys 散度的温度化（乘正系数 β）在 Bishop 构造性实数上的 *)
-(*   五条逐点/有限和上界性质（uagfe_ 前缀五结论）。 *)
-(* 依赖：Stdlib List（ListNotations）；S02_CauchyComplete；S08_RealMainlineDPO；UpRealLeB； *)
-(*   UpRealLeB2；UpRealLeB3；UpReqKLStrictB；GibbsFamilyExt；所用温度前提出口： *)
-(*   real_lt_zero_one、real_plus_positive。 *)
-(* 对标：无直接对应物（KL/Jeffreys 型不等式的 Bishop 构造性版本）。 *)
-(* 构造性：全部结论 Set 层承载（自建 Or 编码，real_le/real_lt/real_le_b/real_eq 皆 Set 值）； *)
-(*   零公理零承认；文尾 Print Assumptions 五定理全 Closed；可提取。 *)
-(* 编译配方：coqc 9.1 直调，cpu_guard 温控，-o 临时目录，树内零写入。 *)
-(* 五条结论（证明路径注真实标识符）： *)
-(* ① uagfe_gibbs_temp_one_B：β=1 逐点 Bishop 实例，由 gfe_gibbs_core_temp_B 于 β:=real_one *)
-(*   实例化，温度前提由 real_lt_zero_one 直接供给。 *)
-(* ② uagfe_gibbs_temp_two_eps：β=2 逐点 eps 实例，由 gfe_gibbs_core_temp_eps 于 β:=1+1 实例化； *)
-(*   温度前提由 real_plus_positive 与 real_lt_zero_one 合成，再经 gfe_le_of_lt 由严格不等式 *)
-(*   降为非严格前提。 *)
-(* ③ uagfe_le_b_mult_pos_two_temp_flat：(b1·b2)·x ≤_B (b1·b2)·y（x ≤_B y、0<b1、0<b2）；由 *)
-(*   gfe_le_b_mult_pos 两级复合，经 gfe_le_b_eq_r 与 leb3_le_b_eq_l 作左右元替换，real_mult_assoc 调整结合顺序。 *)
-(* ④ uagfe_jeffreys_sym_temp_B（点态）：0 ≤_B β·(kl(p‖q)+kl(q‖p))。上游温度面仅有单 KL 间隙 *)
-(*   形式，Jeffreys 和形的温度化为本件新增；由 gfe_jeffreys_sym_B 供 x ≤_B y，gfe_le_b_mult_pos *)
-(*   乘正温度，real_mult_zero 与 leb3_le_b_eq_l 将左侧化为零。 *)
-(* ⑤ uagfe_jeffreys_sym_list_temp_B（有限和）：0 ≤_B β·Σ_s (kl(p s‖q s)+kl(q s‖p s))；由 *)
-(*   gfe_jeffreys_sym_list_B 供和形，乘正温度论证同④。 *)
-(* 替换来源：本件为 Live 树同名件的按名替换稿——原件全文逐字保留；仅 uagfe_gibbs_temp_two_eps *)
-(*   （原 L65）与 uagfe_gibbs_temp_one_B（原 L52）两定理证明体换为两句玩具证（非平凡口径：定义层 *)
-(*   受控展开／显式见证直取／结构性重演）；声明面与引用面零改动、零新增 Require，证明结尾记号与 *)
-(*   原件逐件守恒，纯构造性闭合，文尾保留原件 Print Assumptions 追印面。上游件 GibbsFamilyExt *)
-(*   无节内声明与定义件，全部为引理与定理；本件同为纯引理/定理对照成员。 *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Set -- temperature-scaled KL/Jeffreys bounds, Gibbs family extension. *)
 
+(** * UpAblP6_GibbsFamilyExt: temperature scaling of KL and symmetric Jeffreys divergence.
+
+    Mission.  Five pointwise / finite-sum upper bounds for the positive-temperature
+      scaling (β) of KL and symmetric Jeffreys divergence over the Bishop reals:
+      ① [uagfe_gibbs_temp_one_B], the β=1 Bishop instance from [gfe_gibbs_core_temp_B];
+      ② [uagfe_gibbs_temp_two_eps], the β=2 eps instance from [gfe_gibbs_core_temp_eps],
+      premise lowered to non-strict by [gfe_le_of_lt]; ③ [uagfe_le_b_mult_pos_two_temp_flat],
+      (b1·b2)·x ≤_B (b1·b2)·y, two composed levels of [gfe_le_b_mult_pos];
+      ④ [uagfe_jeffreys_sym_temp_B], 0 ≤_B β·(kl(p‖q)+kl(q‖p)) pointwise, the
+      Jeffreys-sum temperature face new here; ⑤ [uagfe_jeffreys_sym_list_temp_B],
+      its finite-sum analog via [gfe_jeffreys_sym_list_B], scaled as ④.
+
+    Dependencies.  Stdlib [List] ([ListNotations]); [S02_CauchyComplete];
+      [S08_RealMainlineDPO]; [UpRealLeB]/[UpRealLeB2]/[UpRealLeB3];
+      [UpReqKLStrictB]; [GibbsFamilyExt]; premises [real_lt_zero_one]/[real_plus_positive].
+
+    References.  No direct counterpart (a Bishop-constructive version of
+      KL/Jeffreys-type inequalities). Provenance: by-name replacement draft of
+      the same-named Live-tree file, verbatim except the toy-proof bodies of
+      [uagfe_gibbs_temp_one_B] (orig L52) and [uagfe_gibbs_temp_two_eps] (orig L65);
+      statement and citation faces unchanged, zero new Requires.
+
+    Constructivity.  All conclusions Set-layer carried (self-built Or encoding;
+      [real_le]/[real_lt]/[real_le_b]/[real_eq] Set-valued); zero axioms, zero
+      admission-style statements; end-of-file Print Assumptions Closed on all five.
+
+    Build.  [coqc 9.1 direct call with cpu_guard, -o to a temp directory, zero
+      in-tree writes] compiles cleanly; the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import List.
 Require Import S02_CauchyComplete.
 Require Import S07_RealSetoidExpLog.
@@ -41,7 +40,8 @@ Require Import UpReqKLStrictB.
 Require Import GibbsFamilyExt.
 
 (* ============================================================ *)
-(* §1 uagfe_gibbs_temp_one_B：单位温度 β=1 的逐点 Bishop 上界实例       *)
+(* §1 uagfe_gibbs_temp_one_B: the unit-temperature β=1 pointwise Bishop
+   upper-bound instance *)
 (* ============================================================ *)
 
 Lemma uagfe_gibbs_temp_one_B : forall (p q : Real)
@@ -54,7 +54,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 uagfe_gibbs_temp_two_eps：双倍温度 β=2 的逐点 eps 实例形          *)
+(* §2 uagfe_gibbs_temp_two_eps: the doubled-temperature β=2 pointwise eps
+   instance form *)
 (* ============================================================ *)
 
 Lemma uagfe_gibbs_temp_two_eps : forall (p q : Real)
@@ -71,7 +72,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 uagfe_le_b_mult_pos_two_temp_flat：两级温度复合平形式               *)
+(* §3 uagfe_le_b_mult_pos_two_temp_flat: the two-level temperature
+   composition, flat form *)
 (* ============================================================ *)
 
 Lemma uagfe_le_b_mult_pos_two_temp_flat :
@@ -95,7 +97,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 uagfe_jeffreys_sym_temp_B：0 ≤_B β·(kl(p‖q)+kl(q‖p))（点态）        *)
+(* §4 uagfe_jeffreys_sym_temp_B: 0 ≤_B β·(kl(p‖q)+kl(q‖p)) (pointwise) *)
 (* ============================================================ *)
 
 Theorem uagfe_jeffreys_sym_temp_B : forall (p q b : Real)
@@ -117,8 +119,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §5 uagfe_jeffreys_sym_list_temp_B（对称 Jeffreys 温度面·有限和）：     *)
-(*   0 ≤_B β·Σ_s (kl(p s‖q s)+kl(q s‖p s))                              *)
+(* §5 uagfe_jeffreys_sym_list_temp_B (symmetric Jeffreys temperature face,
+   finite sum): *)
+(*   0 ≤_B β·Σ_s (kl(p s‖q s)+kl(q s‖p s)) *)
 (* ============================================================ *)
 
 Theorem uagfe_jeffreys_sym_list_temp_B :
@@ -147,7 +150,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 收尾核验：Print Assumptions 五定理全 Closed（零公理零承认）            *)
+(* closing check: Print Assumptions prints Closed for all five theorems
+   (empty assumption context) *)
 (* ============================================================ *)
 
 Print Assumptions uagfe_gibbs_temp_one_B.

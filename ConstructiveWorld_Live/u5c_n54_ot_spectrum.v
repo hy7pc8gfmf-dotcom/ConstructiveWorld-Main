@@ -1,37 +1,31 @@
-(* 五字段指针｜使命：N5+N4 对象级新数学主定理——超越窗指数 OT(b) 三态谱的
-   对象级正典化。
-   对象：统一逃逸窗致胜谓词 UWin(n,b)（√2 Newton 序列项在指标 n 已严格胜过
-   一切分母 ≤ b 的有理数——Q 层承载，dmew 统一窗 n₀=den+3 逐 q 版到全 q 版）。
-   施工五件：
-   ①对数档上界（A）：UWin(2·log₂b+4, b)——√2 族窗指数对数档上界
-     （log2 谱界塔＋Qinv 反向＋dmcm 四分支边距核重用）；
-   ②库窗线性对照（B）：UWin(b+3, b)——库统一窗保形复核（A/B 对比承载
-     「同一统一窗在族上的松弛谱」：b+3 对 √2 远松于 2log₂b+4）；
-   ③自见证下界（C/C2）：追踪对 (num,den) 显式伴随序列 x(n) == (num#den)
-     ＋增长塔 num+den ≤ 2^(2^(n+2)−2) ⟹ loglog 档下界封形（den ≤ b 时
-     致胜不可能：序列项自身即分母 ≤ b 的有理点，距离 0）。
-     诚实申报：下界为 loglog 档，非勘形级速算的 Θ(log b) 两端——「显式
-     最近有理 1/(2b) 压小 n」需收敛子 Pell 显式族塔件（留待后续件）；
-   ④无穷档（INF）：任意序列 s、有理目标 r、den(r) ≤ b 时致胜谓词永不成立
-     （有理目标点自身距离 0 恒压严格致胜）——「窗口永不闭合」有理性半边
-     钉定为全称定理（Leibniz/arctan 部分和族实例化位）；
-   ⑤N4 首锚（E）：√5 斜率 1/4 证书失败见证——|x₂−9/4| < 1/64（Q 层逐字
-     vm_compute：1292/92736 < 1/64），斜率 1/(4b²) 型全-b 证书在 9/4 处
-     不可达。诚实申报：实层 |√5−9/4| ≤ |x₂−9/4| 上距桥与斜率 1/5 达标题
-     （K*=5 全-b 整数斜率钉定）留待后续件。
-   依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、SumInvFactEscape、
-   UpReqBanachNormOpp、UpReqIrrationalCriterion、UpReqSqrt3Irrational、
-   u5c_dm_escape_window（dmew_e_pow_le/dmew_e_bnd/dmew_Qinv_1p）、
-   u5c_sqrt2_closed_measure（dmcm_margin_closed）、
-   u5c_sqrt5_closed_measure（dms5_x）；Stdlib QArith、Qabs、ZArith、Arith、
-   Bool、Lia、Setoid、Morphisms、Qfield。
-   构造性注记：语句面全 Set 层（QltT/¬:=→Empty_set/forall-arrow 入 Set），
-   零 Prop 前提位；证明体内 Prop 推导合法（Qeq/Qle 链、Z 整隙、log2 谱界、
-   nat 增长塔）；零承认、零经典逻辑、零全局假设；新定义面仅 n54_uwin/
-   n54_grow/n54_wtrack（透明 Fixpoint），无新 Inductive；主定理装配链非
-   单发空壳（log2 塔＋Qinv 反向＋边距核＋增长塔归纳＋Qeq 步进恒等式）；
-   数值见证位 vm_compute 合法（具体数值判定，复算律）。
-   编译配方：rocq c -native-compiler no -q -Q . "" u5c_n54_ot_spectrum.v *)
+(* ========================================================================= *)
+(* u5c_n54_ot_spectrum                                                       *)
+(* Mission. Strict win predicate UWin(b,n) for the sqrt(2) Newton sequence:  *)
+(*   the term ir2_x n beats every rational a/b' with b' <= b. (A) log upper  *)
+(*   UWin(2*log2(b)+4, b); (B) library window UWin(b+3, b); (C) self-witness *)
+(*   failure via the companion pair n54_wnum/n54_wden and tower n54_grow n = *)
+(*   2^(2^(n+2)-2); (D) infinite tier: no strict win over a rational target  *)
+(*   r with den(r) <= b; (E) sqrt(5) anchor |dms5_x 2 - 9/4| < 1/64 (pin).   *)
+(* Dependencies. S01_BaseRing; S02_CauchyComplete (QltT/QeqT/QleT' faces);   *)
+(*   S03_QExp; SumInvFactEscape; UpReqBanachNormOpp;                         *)
+(*   UpReqIrrationalCriterion; UpReqSqrt3Irrational (ir2_x/ir2_e and the Q   *)
+(*   order lemmas ir2_add_lt_r/ir2_qpos_add/ir2_inv_le/ir2_delta_pos);       *)
+(*   u5c_dm_escape_window (dmew_e_pow_le/dmew_e_bnd/dmew_Qinv_1p);           *)
+(*   u5c_sqrt2_closed_measure (dmcm_margin_closed);                          *)
+(*   u5c_sqrt5_closed_measure (dms5_x); Stdlib QArith/ZArith/Arith/Bool/     *)
+(*   Lia/Setoid/Morphisms/Qfield.                                            *)
+(* References. Landing form NsepBudgetVerify.v (header + tail audit style);  *)
+(*   QltT/QeqT/QleT' bridge family in S02_CauchyComplete; Id in S01_BaseRing.*)
+(* Constructivity. Statement faces are Set-carried: conclusions use the      *)
+(*   decidable predicates QltT/QleT'/QeqT or Empty_set, never bare Qlt or    *)
+(*   Qle or Qeq. Set faces end Defined; Qed closes only pure Prop proof      *)
+(*   bridges (nat/Z/positive order steps, Qeq identities, the bool pin       *)
+(*   n54_abs_nlt0) that feed proof bodies and never enter a Set carrier.     *)
+(*   Zero axioms, zero surrenders, zero classical logic; vm_compute only on  *)
+(*   concrete pin n54_sqrt5_quarter_witness.                                 *)
+(* Build. rocq c -native-compiler no -q -Q <this directory> ""               *)
+(*   u5c_n54_ot_spectrum.v                                                   *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -48,20 +42,22 @@ From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
 (* ============================================================ *)
-(* S0：致胜谓词（Q 层承载·OT(b) 语句面核心）与增长塔                     *)
+(* S0: the win predicate (Q-layer carrier) and the growth tower *)
 (* ============================================================ *)
 
-(* UWin(n,b)：√2 Newton 序列项 x(n) 在指标 n 严格胜过一切分母 ≤ b 的有理数 *)
+(* UWin(n,b): the sqrt(2) Newton term x(n) at index n strictly beats every *)
+(* rational number with denominator at most b. *)
 Definition n54_uwin (b : positive) (n : nat) : Set :=
   forall (a : Z) (b' : positive), (Z.pos b' <= Z.pos b)%Z ->
     QltT (ir2_e n) (Qabs (((a # b')%Q - ir2_x n)%Q)).
 
-(* 增长塔 T(n) := 2^(2^(n+2)−2)（自见证下界封形） *)
+(* Growth tower T(n) := 2^(2^(n+2)-2) (self-witness lower bound seal). *)
 Definition n54_grow (n : nat) : nat :=
   (2 ^ (2 ^ (Datatypes.S (Datatypes.S n)) - 2))%nat.
 
 (* ============================================================ *)
-(* S1：致胜核心（边距核重用：e(n) ≤ 1/(12b'²) ⟹ 致胜于 (a,b')）        *)
+(* S1: win core (margin core reuse: e(n) <= 1/(12b'^2) implies  *)
+(*     winning against (a,b'))                                  *)
 (* ============================================================ *)
 
 Lemma n54_win_at : forall (a : Z) (b' : positive) (n : nat),
@@ -87,13 +83,14 @@ Proof.
           ((1 # (12 * (b' * b')))%Q + (1 # (12 * (b' * b')))%Q + ir2_e n)%Q).
   - exact Hlt0.
   - exact Hm.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S2：对数档上界（A）——log2 谱界塔                                  *)
+(* S2: logarithmic upper bound (A) -- the log2 spectral tower   *)
 (* ============================================================ *)
 
-(* 塔件：p < 2^(L+1)（Z 层）⟹ 12p² ≤ 2^(2L+6)（12 ≤ 64 由指数 +4 吸收） *)
+(* Tower step: p < 2^(L+1) (Z layer) implies 12p^2 <= 2^(2L+6)     *)
+(* (12 <= 64 is absorbed by the +4 in the exponent).               *)
 Lemma n54_pow12_log : forall (p : positive) (L : nat),
   (Z.pos p < 2 ^ (Z.succ (Z.of_nat L)))%Z ->
   (12 * (Z.pos p * Z.pos p) <= Z.of_nat (2 ^ (2 * L + 6)))%Z.
@@ -118,7 +115,7 @@ Proof.
   nia.
 Qed.
 
-(* 对数档主定理：UWin(2·log₂b + 4, b) *)
+(* Logarithmic main theorem: UWin(2*log2(b) + 4, b). *)
 Theorem n54_uwin_log_upper : forall b : positive,
   n54_uwin b (2 * Z.to_nat (Z.log2 (Z.pos b)) + 4)%nat.
 Proof.
@@ -156,10 +153,11 @@ Proof.
     + pose proof (Pos2Z.is_pos b') as Hb0.
       unfold Qlt. cbn [Qnum Qden Qinv]. nia.
     + unfold Qle. cbn [Qnum Qden Qinv]. lia.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S3：库窗线性对照（B）——统一窗 n₀ = b+3 保形复核                      *)
+(* S3: library-window linear comparison (B) -- uniform window   *)
+(*     n0 = b+3 conformance check                               *)
 (* ============================================================ *)
 
 Theorem n54_uwin_lin_upper : forall b : positive,
@@ -185,14 +183,16 @@ Proof.
       unfold Qlt. cbn [Qnum Qden Qinv]. nia.
     + pose proof (Pos2Z.is_pos b) as Hb1.
       unfold Qle. cbn [Qnum Qden Qinv]. nia.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S4：自见证下界（C/C2）——正追踪伴随序列与增长塔                       *)
+(* S4: self-witness lower bound (C/C2) -- positive track pair   *)
+(*     and the growth tower                                     *)
 (* ============================================================ *)
 
-(* 正追踪对：分子分母皆 positive（√2 Newton 各步分子分母恒正），
-   x(n) == (wnum n # wden n)%Q 全程 Q 层显式。 *)
+(* Positive track pair: numerator and denominator both positive (every *)
+(* sqrt(2) Newton step has positive numerator and denominator);         *)
+(* x(n) == (wnum n # wden n)%Q throughout, explicit at the Q layer. *)
 Fixpoint n54_wtrack (n : nat) : positive * positive :=
   match n with
   | O => (2%positive, 1%positive)
@@ -204,7 +204,8 @@ Fixpoint n54_wtrack (n : nat) : positive * positive :=
 Definition n54_wnum (n : nat) : positive := fst (n54_wtrack n).
 Definition n54_wden (n : nat) : positive := snd (n54_wtrack n).
 
-(* Qeq 步进恒等式（√2 Newton 一步的显式形态；全 positive 载体） *)
+(* Qeq stepping identity (the explicit shape of one sqrt(2) Newton  *)
+(* step; positive carrier throughout). *)
 Lemma n54_stepQ : forall p q : positive,
   (((Z.pos p # q)%Q + 2%Q / (Z.pos p # q)%Q) * (1 # 2)%Q
    == ((Z.pos (p * p + 2 * (q * q))) # (2 * (p * q)))%Q).
@@ -231,7 +232,7 @@ Proof.
   intros n. apply Hmain.
 Qed.
 
-(* 增长塔：Pos.to_nat (wnum) + Pos.to_nat (wden) ≤ T(n) *)
+(* Growth tower: Pos.to_nat (wnum) + Pos.to_nat (wden) <= T(n). *)
 Lemma n54_tower : forall n : nat,
   (Pos.to_nat (n54_wnum n) + Pos.to_nat (n54_wden n) <= n54_grow n)%nat.
 Proof.
@@ -272,16 +273,19 @@ Proof.
   intros n. apply Hmain.
 Qed.
 
-(* 小桥：Q 自减为零（stdlib Qsub_diag 不在册，ring 自证） *)
+(* Small bridge: Q self-subtraction is zero (stdlib Qsub_diag not on *)
+(* the shelf; ring proves it). *)
 Lemma n54_sub_diag : forall u : Q, (u - u) == 0%Q.
 Proof. intros u. ring. Qed.
 
-(* 小桥：positive ≤ 转 Z 层（Pos2Z.inj_le 不在册，以 Pos2Nat/Nat2Z 双跳自建） *)
+(* Small bridge: positive <= into the Z layer (Pos2Z.inj_le not on  *)
+(* the shelf; rebuilt by the Pos2Nat/Nat2Z double hop). *)
 Lemma n54_pos_le_Z : forall p q : positive,
   (p <= q)%positive -> (Z.pos p <= Z.pos q)%Z.
 Proof. exact (Pos2Z.pos_le_pos). Qed.
 
-(* 致胜不可能（自见证）：追踪分母 ≤ b 时，见证点取 x(n) 自身（距离 0） *)
+(* Winning is impossible (self-witness): when the track denominator *)
+(* is <= b, take the witness point to be x(n) itself (distance 0). *)
 Theorem n54_uwin_witness_fail : forall (n : nat) (b : positive),
   (n54_wden n <= b)%positive -> n54_uwin b n -> Empty_set.
 Proof.
@@ -298,9 +302,10 @@ Proof.
                (ltac:(unfold Qlt; cbn [Qnum Qden]; lia)) Hd) as Hepos.
   exact (False_rect Empty_set
           (Qlt_not_le (ir2_e n) 0%Q Hw (Qlt_le_weak _ _ Hepos))).
-Qed.
+Defined.
 
-(* loglog 档下界封形：T(n) ≤ b ⟹ 致胜不可能 *)
+(* Loglog-tier lower bound seal: T(n) <= b implies winning is *)
+(* impossible. *)
 Theorem n54_uwin_loglog_lower : forall (n : nat) (b : positive),
   (n54_grow n <= Pos.to_nat b)%nat -> n54_uwin b n -> Empty_set.
 Proof.
@@ -311,13 +316,14 @@ Proof.
     unfold n54_wnum, n54_wden in Ht |- *.
     lia.
   - exact Hu.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S5：无穷档（INF）——有理目标窗口永不闭合（任意序列）                   *)
+(* S5: infinite tier (INF) -- the window over a rational target *)
+(*     never closes, for any sequence                           *)
 (* ============================================================ *)
 
-(* 吸收位：Qabs(u) ≥ 0 ⟹ Qlt_bool (Qabs u) 0 = false *)
+(* Absorption pin: Qabs(u) >= 0 implies Qlt_bool (Qabs u) 0 = false. *)
 Lemma n54_abs_nlt0 : forall u : Q, Qlt_bool (Qabs u) 0%Q = false.
 Proof.
   intros [zn pd]. unfold Qabs, Qlt_bool. cbn [Qnum Qden].
@@ -340,25 +346,44 @@ Proof.
   cbn [Qabs] in Hspec.
   assert (Hge : (0 <= Qabs (r - s n))%Q) by (apply Qabs_nonneg).
   exact (False_rect Empty_set (Qlt_not_le _ _ Hspec Hge)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S6：N4 首锚（E）——√5 斜率 1/4 证书失败见证（9/4 处）                  *)
+(* S6: sqrt(5) first anchor (E) -- slope-1/4 certificate failure *)
+(*     witness at 9/4                                           *)
 (* ============================================================ *)
 
-(* 数值见证（复算律：谱点全量 vm_compute）：
-   |x₂ − 9/4| < 1/64 ⟹ 斜率 1/(4b²) 型全-b 证书在 9/4 处不可达
-   （实层 |√5−9/4| ≤ |x₂−9/4| 上距桥留待后续件）。 *)
+(* Numeric witness (recomputation law: the spectral point is pinned *)
+(* by full vm_compute):                                             *)
+(* |x2 - 9/4| < 1/64, so slope-1/(4b^2) style all-b certificates   *)
+(* are unreachable at 9/4 (the real-layer bridge |sqrt5 - 9/4| <=  *)
+(* |x2 - 9/4| belongs to later pieces). *)
 Lemma n54_sqrt5_quarter_witness :
   QltT (Qabs (((9 # 4)%Q - dms5_x 2)%Q)) ((1 # (4 * (4 * 4)))%Q).
 Proof.
   vm_compute. reflexivity.
-Qed.
+Defined.
 
+(* ============================================================ *)
+(* Assumption audit: one Print Assumptions line per named face  *)
+(* ============================================================ *)
+
+Print Assumptions n54_uwin.
+Print Assumptions n54_grow.
+Print Assumptions n54_wtrack.
+Print Assumptions n54_wnum.
+Print Assumptions n54_wden.
 Print Assumptions n54_win_at.
+Print Assumptions n54_pow12_log.
 Print Assumptions n54_uwin_log_upper.
 Print Assumptions n54_uwin_lin_upper.
+Print Assumptions n54_stepQ.
+Print Assumptions n54_x_eq_wnum.
+Print Assumptions n54_tower.
+Print Assumptions n54_sub_diag.
+Print Assumptions n54_pos_le_Z.
 Print Assumptions n54_uwin_witness_fail.
 Print Assumptions n54_uwin_loglog_lower.
+Print Assumptions n54_abs_nlt0.
 Print Assumptions n54_win_inf.
 Print Assumptions n54_sqrt5_quarter_witness.

@@ -1,23 +1,22 @@
-(* 五字段指针｜使命：tdm225 消解件——u5c_dm_escape_window 两前提语句的
-   实例点无条件 P'×2＋四件无条件形审计申报。
-   依据：诚实接口律与实质律——全部假设消解以非平凡供给定理承载。
-   依赖：池内在册件只读 Require——S01_BaseRing、S02_CauchyComplete、S03_QExp、
-   SumInvFactEscape、UpReqBanachNormOpp、UpReqIrrationalCriterion、UpReqSqrt3Irrational、
-   u5c_dm_escape_window（本件使用）；Stdlib QArith、Qabs、ZArith、Arith、Bool、Lia、
-   Setoid、Morphisms、Qfield。
-   对标行：u5c_dm_escape_window.v dmew_delta_pow_inv（113）/dmew_e_bnd（131）/
-   dmew_escape_closed_window Hb0+Hn1 实例（178–183）/Hq12 实例（193–194）/Hdn 使用点（290–295）。
-   构造性注记：两 P' 语句面全 Set 层（QleT'），零承认、零经典逻辑、零全局假设位；
-   证明体实质推导链＝Qinv 换算（Pos2Z.inj_mul 双反改写→dmew_Qinv_1p）＋Z2Nat 数值实例
-   （正数型 to_nat≥1 的构造子归约反驳，Hn1 实例）＋已绿件实例点供给（非空壳）。
-   ── P' 实形偏差登记（诚实接口）：裸 `Z.to_nat b`（b:positive）无 positive→Z coercion
-   不可编译——语句面按实际编译口径取 Z.to_nat (Z.pos b)（在册件先例形），
-   P' 实质（无 n0 前提形）不变。
-   ── dmew_delta_pow_inv 原件 (1<=n) 前提登记：n=0 处 δ(0)=2>2^0=1 假——
-   前提系数学必需，原件不可建全量无条件形；本件 dmew_delta_pow_inv' 为使用点实例形
-   （n0=den(q)+3≥4，前提在该实例点由 Hn1 数值推导非平凡消解，非人为限制）。
-   编译配方：source Live/toolchain/env.sh 后
-   rocq c -native-compiler no -q -Q . "" u5c_dm_instance_discharge.v。 *)
+(* ========================================================================= *)
+(* Module   : u5c_dm_instance_discharge                                      *)
+(* Mission. Unconditional instances of the two conditional bounds of        *)
+(*   u5c_dm_escape_window: for every positive b, at the instance index      *)
+(*   n0 = (Z.to_nat (Z.pos b) + 3)%nat: the e-remainder bound                *)
+(*   QleT' (ir2_e n0) ((1 # (12 * (b * b)))%Q) and the delta bound           *)
+(*   QleT' (ir2_delta n0) (Qinv ((Z.of_nat (2 ^ n0)) # 1)), each stated      *)
+(*   as a boolean identity carried in Set with its premise discharged at    *)
+(*   the instance point.                                                     *)
+(* Dependencies. Set modules S01_BaseRing, S02_CauchyComplete, S03_QExp,    *)
+(*   SumInvFactEscape, UpReqBanachNormOpp, UpReqIrrationalCriterion,        *)
+(*   UpReqSqrt3Irrational, u5c_dm_escape_window; Stdlib QArith, Qabs,       *)
+(*   ZArith, Arith, Bool, Lia, Setoid, Morphisms, Qfield.                   *)
+(* References. u5c_dm_escape_window: dmew_e_bnd, dmew_delta_pow_inv,        *)
+(*   dmew_Qinv_1p; factorial remainder estimates for e.                     *)
+(* Constructivity. All conclusions live in Set; proofs are constructive,    *)
+(*   ending Defined; zero axioms, zero admits, no classical extensions.     *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" u5c_dm_instance_discharge.v *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -31,11 +30,11 @@ From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
   Arith.Arith Bool.Bool.
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
-(* ============================================================ *)
-(* P'一：dmew_e_bnd 实例点无条件形（n0 := den(b)+3 内部实例化）           *)
-(*   原件前提 (Z.to_nat (Z.pos b) + 3 <= n) 系人为限制（语句内容本身），      *)
-(*   在实例点 n := n0 处由 Nat.le_refl 消解。                            *)
-(* ============================================================ *)
+(* ============================ *)
+(* Section 1. Unconditional instance of dmew_e_bnd. *)
+(* The original premise (Z.to_nat (Z.pos b) + 3 <= n) is discharged at *)
+(* the instance point n := (Z.to_nat (Z.pos b) + 3)%nat by Nat.le_refl. *)
+(* ============================ *)
 
 Lemma dmew_e_bnd' : forall b : positive,
   QleT' (ir2_e (Z.to_nat (Z.pos b) + 3)%nat) ((1 # (12 * (b * b)))%Q).
@@ -46,21 +45,24 @@ Proof.
         apply qeqT_imp_qeq; apply dmew_Qinv_1p).
   pose proof (dmew_e_bnd b (Z.to_nat (Z.pos b) + 3)%nat
                 (Nat.le_refl (Z.to_nat (Z.pos b) + 3))) as He.
-  (* 最小适配注记：dmew_Qinv_1p 现势面为 QeqT 形（窗内 :196 绿链同款
-     qeqT_imp_qeq 桥）；Qeq 桥不可 rewrite 进 QleT'（无 morphism 实例，:44/:48
-     失配源）——降 Qle 层 Qle_trans＋qeq_le 过桥再升回。 *)
+  (* The Qinv conversion crosses at the Qle level: qeq_imp_qeqT lifts the *)
+  (* Qeq identity to QeqT, qeq_le carries it to QleT', and QleT'_to_Qle *)
+  (* lands it back at Qle for Qle_trans. *)
   pose proof (QleT'_to_Qle _ _ He) as Hel.
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qinv ((12 * (Z.pos b * Z.pos b)) # 1))).
   - exact Hel.
-  - apply qeq_le. exact Hq12.
-Qed.
+  - exact (QleT'_to_Qle _ _ (qeq_le _ _ (qeq_imp_qeqT _ _ Hq12))).
+Defined.
 
-(* ============================================================ *)
-(* P'二：dmew_delta_pow_inv 使用点实例形（n0 := den(b)+3，前提数值消解）     *)
-(*   原件 (1<=n) 系数学必需（n=0 处 δ(0)=2>1 假，头注已登记）；使用点 n0≥4      *)
-(*   处前提由 Hn1（Z2Nat 数值实例）非平凡推导，语句面无前提。                     *)
-(* ============================================================ *)
+(* ============================ *)
+(* Section 2. Unconditional instance of dmew_delta_pow_inv. *)
+(* The original premise (1 <= n)%nat is mathematically necessary: at *)
+(* n = 0 the bound reads ir2_delta 0 = 2 > 1 = 2 ^ 0 and fails. At the *)
+(* instance point n0 = (Z.to_nat (Z.pos b) + 3)%nat >= 4 the premise *)
+(* follows numerically from Z.to_nat (Z.pos b) >= 1, so the stated *)
+(* conclusion is unconditional. *)
+(* ============================ *)
 
 Lemma dmew_delta_pow_inv' : forall b : positive,
   QleT' (ir2_delta (Z.to_nat (Z.pos b) + 3)%nat)
@@ -72,10 +74,10 @@ Proof.
   { destruct (Z.to_nat (Z.pos b)) as [|t] eqn:Et; [ | lia].
     exfalso. pose proof (Z2Nat.id (Z.pos b) (Z.lt_le_incl 0 (Z.pos b) Hb0)) as Hz.
     rewrite Et in Hz. cbn [Z.of_nat] in Hz. discriminate. }
-  (* 最小适配注记：dmew_delta_pow_inv 现势结论面已直接为 QleT'
-     （窗 :113-114），旧形 Qle→QleT' 升转换摘除，直接实例。 *)
+  (* dmew_delta_pow_inv is already stated with a QleT' conclusion, so no *)
+  (* ascent conversion is needed; the lemma is instantiated directly. *)
   apply (dmew_delta_pow_inv (Z.to_nat (Z.pos b) + 3)%nat). lia.
-Qed.
+Defined.
 
 Print Assumptions dmew_e_bnd'.
 Print Assumptions dmew_delta_pow_inv'.

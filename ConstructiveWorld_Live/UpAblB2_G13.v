@@ -1,10 +1,32 @@
-(* ==========================================================================)
-   UpAblB2_G13.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：t34_log_eq_linear_weak、t34_s6_w2_gibbs_eq、t34_s6_req_u2_fixed_point_unique、uabB2_bgibbs_pos_full、uabB2_bgibbs_sum_eps_full、uabB2_bgibbs_eq_full、uabB2_t2sum、uabB2_opp_zero、uabB2_znn_abs。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : UpAblB2_G13                                                    *)
+(* Mission. Statement-family carrier in fifteen faces: the log-linearity     *)
+(*           injectivity lemma with its two fixed-point use sites, the       *)
+(*           six-premise Gibbs inequality, epsilon-sum and equality-case     *)
+(*           family, the two-point zero-sum elimination pair, the bool-      *)
+(*           carrier residual-premise theorems, and the Bishop positivity    *)
+(*           face over list carriers.                                       *)
+(* Dependencies. S01_BaseRing through S15_TailFEPUp, UpReqKLSTangent,        *)
+(*           G05_LogSmall, UpReqAlgebra, UpReqU2 (pos3/nrm/KLE/NPX/PSTR/ZAL  *)
+(*           and the two exit theorems), UpReqDist, UpSigMigrate2            *)
+(*           (pdist_a/nrm_a/kl_a), UpStepKL, UpRealLeB, G08_Gibbs            *)
+(*           (hzlogd_aud_sum, hzlogd_sum2_ext/add/linear/le,                 *)
+(*           gibbsd_gibbs_inequality); Stdlib Lists.List.                   *)
+(* References. ConstructiveWorld-Main UpAblB2_G13.v: the fifteen statement   *)
+(*           names are carried over; the two leading carrier slots of the    *)
+(*           abstract faces are absorbed by the shore convention, and the    *)
+(*           interface-instance slot pair of the two use-site faces is       *)
+(*           dropped per the discharged exit shapes of this tree            *)
+(*           (unparameterized class at the global instance).                *)
+(* Constructivity. Every statement face is carried at Set sorts; positivity  *)
+(*           premises feed proven supply theorems only; the residual log-le  *)
+(*           and log-eq premises travel openly. Zero axioms, zero admits;    *)
+(*           every face closes Defined (no pure-Prop bridge face).          *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" UpAblB2_G13.v     *)
+(*           (single shot; dependencies pre-seeded).                        *)
+(* ========================================================================= *)
+
+From Stdlib Require Import Lists.List.
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -21,6 +43,11 @@ Require Import S12_B5RecycleSF.
 Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
+Import RealInterfaceEnhancedMod.
+(* the comparator-surface notations must win over the Mod field names: the
+   Gibbs-tree module carries the re-pointed block and is imported last, the
+   binding order the family sections rely on for a magic-free extraction
+   face *)
 Require Import UpReqKLSTangent.
 Require Import G05_LogSmall.
 Require Import UpReqAlgebra.
@@ -31,29 +58,24 @@ Require Import UpStepKL.
 Require Import UpRealLeB.
 Require Import G08_Gibbs.
 
-(* ================= §1 t34_log_eq_linear_weak 族 ================= *)
-Import RealInterfaceEnhancedMod.
+(* Forwarding forms with two leading carrier slots, so the carried-over      *)
+(* calls keep their source argument lists verbatim; the underlying names     *)
+(* are the discharged exit theorems of the distribution tree.                *)
+Abbreviation req_gibbs_inequality :=
+  (fun (RU : Set) (RIU : RealInterfaceEnhancedSetoid) =>
+     @UpReqDist.req_gibbs_inequality).
+Abbreviation req_gibbs_equality :=
+  (fun (RU : Set) (RIU : RealInterfaceEnhancedSetoid) =>
+     @UpReqDist.req_gibbs_equality).
 
-(* Part A：桥接引理——「切点⟹一」的 eq 槽接口形重曝                             *)
-(*   槽形（UpReqU2 L315-316 出节形）：                                     *)
-(*     forall x Hx, req (log x Hx) (req_minus x one) -> req x one          *)
-
-
-(*   (opp b)），桥接引理零重证、零新假设。                                     *)
+(* ================= Section 1: the log-linearity injectivity face and the two fixed-point use sites ================= *)
 
 Lemma t34_log_eq_linear_weak : forall (u : Real) (Hu : lt zero u),
   req (log u Hu) (req_minus u one) -> req u one.
 Proof.
   intros u Hu Heqlin.
   exact (t1_log_eq_linear_inject u Hu Heqlin).
-Qed.
-
-(* Part B：s6 位使用件 Real 实例化                                         *)
-(*   签名照检验打表 post-End used-subset 转录（w2_gibbs_eq 不吃 sum_pos、   *)
-(*   req_u2_fixed_point_unique 不吃 eta_le_one——出节已剪除）；              *)
-(*   S 与 sumf 保持全称（比 bool 两点载体更强的 Real 层形）。               *)
-
-(* ---- 使用位 1：w2_gibbs_eq（UpReqU2 L477；普查 s6 ReqU2FixedPoint 位） ---- *)
+Defined.
 
 Theorem t34_s6_w2_gibbs_eq :
   forall (S : Set) (sumf : (S -> Real) -> Real),
@@ -66,29 +88,26 @@ Theorem t34_s6_w2_gibbs_eq :
   (forall f : S -> Real,
     (forall s : S, le zero (f s)) -> req (sumf f) zero ->
     forall s : S, req (f s) zero) ->
-  (* log_le_linear 槽：plain-le Or 编码逆向桥不可及——诚实接口参数位 *)
+  (* log_le_linear slot: the plain-le bridge premise, carried openly *)
   (forall (x : Real) (Hx : lt zero x),
     le (log x Hx) (req_minus x one)) ->
   forall (p q : S -> Real)
-    (Hp : @UpReqU2.pos3 Real RealEnhancedReal S p)
-    (Hq : @UpReqU2.pos3 Real RealEnhancedReal S q),
-    @UpReqU2.nrm Real RealEnhancedReal S sumf p ->
-    @UpReqU2.nrm Real RealEnhancedReal S sumf q ->
-    req (@UpReqU2.KLE Real RealEnhancedReal S sumf p q Hp Hq) zero ->
+    (Hp : @UpReqU2.pos3 S p)
+    (Hq : @UpReqU2.pos3 S q),
+    @UpReqU2.nrm S sumf p ->
+    @UpReqU2.nrm S sumf q ->
+    req (@UpReqU2.KLE S sumf p q Hp Hq) zero ->
     forall s : S, req (p s) (q s).
 Proof.
   intros S sumf sum_ext sum_add sum_linear sum_zero_nonneg
          log_le_linear p q Hp Hq Hnp Hnq Hkl0 s.
-  exact (@UpReqU2.w2_gibbs_eq Real RealEnhancedReal S sumf
+  exact (@UpReqU2.w2_gibbs_eq S sumf
            sum_ext sum_add sum_linear sum_zero_nonneg
            logd_log_compat_real
            log_le_linear
            t34_log_eq_linear_weak
            p q Hp Hq Hnp Hnq Hkl0 s).
-Qed.
-
-(* ---- 使用位 2：req_u2_fixed_point_unique（UpReqU2 L739；w2_gibbs_eq ---- *)
-(*      下游——pi_t 不动点唯一性 ⟹ pi_t == PSTR 逐点） -------------------- *)
+Defined.
 
 Theorem t34_s6_req_u2_fixed_point_unique :
   forall (S : Set) (sumf : (S -> Real) -> Real),
@@ -103,7 +122,6 @@ Theorem t34_s6_req_u2_fixed_point_unique :
   (forall f : S -> Real,
     (forall s : S, le zero (f s)) -> req (sumf f) zero ->
     forall s : S, req (f s) zero) ->
-  
   (forall x : Real,
     req (log_inv (exp_neg x) (exp_neg_pos x)) x) ->
   (forall (x : Real) (Hx : lt zero x),
@@ -111,29 +129,26 @@ Theorem t34_s6_req_u2_fixed_point_unique :
   forall (reward : S -> Real) (beta : Real) (beta_pos : lt zero beta)
     (pi_ref : S -> Real) (pi_ref_pos : forall s : S, lt zero (pi_ref s))
     (eta : Real) (eta_pos : lt zero eta)
-    (ZAL_pos : lt zero (@UpReqU2.ZAL Real RealEnhancedReal S sumf
-                          reward beta beta_pos pi_ref))
+    (ZAL_pos : lt zero (@UpReqU2.ZAL S sumf reward beta beta_pos pi_ref))
     (req2_gibbs_inequality : forall (p q : S -> Real)
-                               (Hp : @UpReqU2.pos3 Real RealEnhancedReal S p)
-                               (Hq : @UpReqU2.pos3 Real RealEnhancedReal S q),
-                             le zero (@UpReqU2.KLE Real RealEnhancedReal S sumf
-                                        p q Hp Hq))
-    (pi_t : S -> Real) (Hpi_t : @UpReqU2.pos3 Real RealEnhancedReal S pi_t),
-    @UpReqU2.nrm Real RealEnhancedReal S sumf pi_t ->
+                               (Hp : @UpReqU2.pos3 S p)
+                               (Hq : @UpReqU2.pos3 S q),
+                             le zero (@UpReqU2.KLE S sumf p q Hp Hq))
+    (pi_t : S -> Real) (Hpi_t : @UpReqU2.pos3 S pi_t),
+    @UpReqU2.nrm S sumf pi_t ->
     (forall s : S,
-      req (@UpReqU2.NPX Real RealEnhancedReal S sumf sum_pos reward beta
-             beta_pos pi_ref pi_ref_pos eta pi_t Hpi_t s)
+      req (@UpReqU2.NPX S sumf sum_pos reward beta beta_pos pi_ref
+             pi_ref_pos eta pi_t Hpi_t s)
            (pi_t s)) ->
     forall s : S,
       req (pi_t s)
-          (@UpReqU2.PSTR Real RealEnhancedReal S sumf reward beta beta_pos
-             pi_ref ZAL_pos s).
+          (@UpReqU2.PSTR S sumf reward beta beta_pos pi_ref ZAL_pos s).
 Proof.
   intros S sumf sum_ext sum_add sum_linear sum_pos sum_zero_nonneg
          log_inv_exp_neg_req log_le_linear
          reward beta beta_pos pi_ref pi_ref_pos eta eta_pos
          ZAL_pos req2_gibbs_inequality pi_t Hpi_t Hn Hfix s.
-  exact (@UpReqU2.req_u2_fixed_point_unique Real RealEnhancedReal S sumf
+  exact (@UpReqU2.req_u2_fixed_point_unique S sumf
            sum_ext sum_add sum_linear sum_pos sum_zero_nonneg
            logd_log_compat_real
            logd_log_inv_exp_neg_real
@@ -141,21 +156,13 @@ Proof.
            t34_log_eq_linear_weak
            reward beta beta_pos pi_ref pi_ref_pos eta eta_pos
            ZAL_pos req2_gibbs_inequality pi_t Hpi_t Hn Hfix s).
-Qed.
+Defined.
 
-(* 尾核：Print Assumptions（G3 零外假设见证）                              *)
-Print Assumptions t34_log_eq_linear_weak.
-Print Assumptions t34_s6_w2_gibbs_eq.
-Print Assumptions t34_s6_req_u2_fixed_point_unique.
-(* ================= §2 uabB2_bgibbs_pos_full 族 ================= *)
-Import RealInterfaceEnhancedMod.
+(* ================= Section 2: the Gibbs family over the summation interface ================= *)
 
-(* ======== §1 · 抽象载体全参出节形复核（三语句逐一显式前提） ====== *)
 Section UabB2Abs.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-
-(* ---- b_gibbs_pos 复核：全参六前提 ext/add/linear/le/log-inv/log-le ---- *)
+(* ---- b_gibbs_pos: all six premises carried as explicit statement arguments, the supply theorem applies verbatim. ---- *)
 Theorem uabB2_bgibbs_pos_full :
   forall (S : Set) (sumf : (S -> R) -> R)
          (Hext : forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g))
@@ -172,10 +179,11 @@ Theorem uabB2_bgibbs_pos_full :
     le zero (kl_a S sumf p q Hp Hq).
 Proof.
   intros S sumf Hext Hadd Hlin Hle Hloginv Hlogle p q Hp Hq Hnp Hnq.
-  exact (@req_gibbs_inequality R RIS S sumf Hext Hadd Hlin Hle Hloginv Hlogle                               p q Hp Hq Hnp Hnq).
-Qed.
+  exact (@req_gibbs_inequality R RealEnhancedReal S sumf Hext Hadd Hlin Hle Hloginv Hlogle
+                               p q Hp Hq Hnp Hnq).
+Defined.
 
-(* ---- b_gibbs_sum_eps 复核：前者加 le_plus_compat 链，零新增前提 ------ *)
+(* ---- b_gibbs_sum_eps: a chain over b_gibbs_pos and le_plus_compat, adding no new statement arguments. ---- *)
 Theorem uabB2_bgibbs_sum_eps_full :
   forall (S : Set) (sumf : (S -> R) -> R)
          (Hext : forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g))
@@ -193,11 +201,23 @@ Theorem uabB2_bgibbs_sum_eps_full :
     le zero (plus (kl_a S sumf p q Hp Hq) eps).
 Proof.
   intros S sumf Hext Hadd Hlin Hle Hloginv Hlogle p q Hp Hq eps Heps Hnp Hnq.
-  exact (le_trans zero eps (plus (kl_a S sumf p q Hp Hq) eps)                    (lt_le_iff zero eps (inl Heps))                    (le_id_l eps (plus zero eps)                               (plus (kl_a S sumf p q Hp Hq) eps)                               (req_sym (plus zero eps) eps                                          (req_trans (plus zero eps) (plus eps zero) eps                                                     (plus_comm zero eps)                                                     (plus_zero eps)))                               (le_plus_compat zero (kl_a S sumf p q Hp Hq)                                               eps eps                                               (uabB2_bgibbs_pos_full S sumf Hext Hadd                                                                      Hlin Hle Hloginv Hlogle                                                                      p q Hp Hq Hnp Hnq)                                               (le_refl eps)))).
-Qed.
+  exact (le_trans zero eps (plus (kl_a S sumf p q Hp Hq) eps)
+                    (lt_le_iff zero eps (inl Heps))
+                    (le_id_l eps (plus zero eps)
+                               (plus (kl_a S sumf p q Hp Hq) eps)
+                               (req_sym (plus zero eps) eps
+                                          (req_trans (plus zero eps) (plus eps zero) eps
+                                                     (plus_comm zero eps)
+                                                     (plus_zero eps)))
+                               (le_plus_compat zero (kl_a S sumf p q Hp Hq)
+                                               eps eps
+                                               (uabB2_bgibbs_pos_full S sumf Hext Hadd
+                                                                      Hlin Hle Hloginv Hlogle
+                                                                      p q Hp Hq Hnp Hnq)
+                                               (le_refl eps)))).
+Defined.
 
-(* ---- b_gibbs_eq 复核（等号面本体：全参七前提，znn/log-eq 显式在列；     *)
-(*        log-le/log-eq 为构造性未决前提，随件显式携带不隐藏） -------------- *)
+(* ---- b_gibbs_eq: the equality-case face proper; all eight premises explicit, the log-le and log-eq premises travel openly. ---- *)
 Theorem uabB2_bgibbs_eq_full :
   forall (S : Set) (sumf : (S -> R) -> R)
          (Hext : forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g))
@@ -219,11 +239,11 @@ Theorem uabB2_bgibbs_eq_full :
     forall s : S, req (p s) (q s).
 Proof.
   intros S sumf Hext Hadd Hlin Hznn Hloginv Hlogle Hlogeq p q Hp Hq Hnp Hnq Hkl0.
-  exact (@req_gibbs_equality R RIS S sumf Hext Hadd Hlin Hznn Hloginv Hlogle Hlogeq                             p q Hp Hq Hnp Hnq Hkl0).
-Qed.
+  exact (@req_gibbs_equality R RealEnhancedReal S sumf Hext Hadd Hlin Hznn Hloginv Hlogle Hlogeq
+                             p q Hp Hq Hnp Hnq Hkl0).
+Defined.
 
-(* ======== §2 · 抽象载体上的两点供给引理（znn 前提的构造） ========== *)
-(* 两点和 uabB2_t2sum：与 hzlogd_aud_sum（G08_Gibbs）同形，展开均为 plus (f true) (f false) *)
+(* ---- two-point supply pair: the two-point sum and the zero-sum elimination over pointwise nonnegativity. ---- *)
 Definition uabB2_t2sum (f : bool -> R) : R := plus (f true) (f false).
 
 Lemma uabB2_opp_zero : req (opp zero) zero.
@@ -234,10 +254,8 @@ Proof.
       apply plus_zero.
     + apply plus_comm.
   - apply plus_opp.
-Qed.
+Defined.
 
-(* znn 前提（零和非负消去）的两点构造（新建供给引理）：                      *)
-(*   逐点非负 + 两点和为零 ⟹ 逐点为零（le_antisym 与左消去的纯代数链）。   *)
 Lemma uabB2_znn_abs :
   forall f : bool -> R,
     (forall s : bool, le zero (f s)) ->
@@ -287,26 +305,31 @@ Proof.
     + apply (req_trans (plus (f false) zero) (plus zero (f false)) zero).
       * apply plus_comm.
       * exact F.
-Qed.
+Defined.
 
 End UabB2Abs.
 
-(* ======== §3 · Real 载体上的 log-inv 前提实例 ================ *)
-(* 前提实例：kl_log_inv（UpStepKL）经接口投影转换一步落成                   *)
-(*   （req:=real_eq、log 经 real_log 到 cw_log、inv_pos 到 real_inv_pos 全展开）。   *)
+(* ================= Section 3 through 5: Real-carrier faces ================= *)
+
+Section UabB2RealCarrier.
+
+(* Forwarding form for the relative-entropy name with two leading carrier *)
+(* slots, matching the source argument lists verbatim.                    *)
+Abbreviation kl_a :=
+  (fun (RU : Set) (RIU : RealInterfaceEnhancedSetoid) => @UpSigMigrate2.kl_a).
+
+(* ---- the log-inv premise instance on the Real carrier, discharged by the KL-tree lemma. ---- *)
 Lemma uabB2_loginv_real :
   forall (x : Real) (Hx : lt zero x) (Hi : lt zero (inv_pos x Hx)),
     req (log (inv_pos x Hx) Hi) (opp (log x Hx)).
 Proof.
   intros x Hx Hi.
   exact (kl_log_inv x Hx Hi).
-Qed.
+Defined.
 
-(* ======== §4 · 两点 Real 载体的剩余前提定理（未决前提的定理级定位） ====== *)
-(* 载体：S:=bool、sumf:=hzlogd_aud_sum（G08_Gibbs）；                       *)
-(*   前提供给：ext/add/linear/le = hzlogd_sum2_*（G08_Gibbs），             *)
-(*               znn = uabB2_znn_abs（同形转换），log-inv = uabB2_loginv_real。     *)
-(* uabB2_bgibbs_pos_resW4：剩余前提 = {log-le} ------------------------- *)
+(* ---- residual-premise theorems on the bool carrier with the audit sum;  *)
+(*      supply premises: ext/add/linear/le from the Gibbs tree, the two-    *)
+(*      point elimination above, and the log-inv instance above.           *)
 Theorem uabB2_bgibbs_pos_resW4 :
   forall (Hlogle : forall (x : Real) (Hx : lt zero x), le (log x Hx) (req_minus x one))
          (p q : bool -> Real) (Hp : pdist_a bool p) (Hq : pdist_a bool q),
@@ -314,10 +337,11 @@ Theorem uabB2_bgibbs_pos_resW4 :
     le zero (@kl_a Real RealEnhancedReal bool hzlogd_aud_sum p q Hp Hq).
 Proof.
   intros Hlogle p q Hp Hq Hnp Hnq.
-  exact (@req_gibbs_inequality Real RealEnhancedReal bool hzlogd_aud_sum             hzlogd_sum2_ext hzlogd_sum2_add hzlogd_sum2_linear hzlogd_sum2_le             uabB2_loginv_real Hlogle p q Hp Hq Hnp Hnq).
-Qed.
+  exact (@req_gibbs_inequality Real RealEnhancedReal bool hzlogd_aud_sum
+           hzlogd_sum2_ext hzlogd_sum2_add hzlogd_sum2_linear hzlogd_sum2_le
+           uabB2_loginv_real Hlogle p q Hp Hq Hnp Hnq).
+Defined.
 
-(* uabB2_bgibbs_sumeps_resW4：剩余前提 = {log-le} --------------------- *)
 Theorem uabB2_bgibbs_sumeps_resW4 :
   forall (Hlogle : forall (x : Real) (Hx : lt zero x), le (log x Hx) (req_minus x one))
          (p q : bool -> Real) (Hp : pdist_a bool p) (Hq : pdist_a bool q)
@@ -326,10 +350,23 @@ Theorem uabB2_bgibbs_sumeps_resW4 :
     le zero (plus (@kl_a Real RealEnhancedReal bool hzlogd_aud_sum p q Hp Hq) eps).
 Proof.
   intros Hlogle p q Hp Hq eps Heps Hnp Hnq.
-  exact (le_trans zero eps                    (plus (@kl_a Real RealEnhancedReal bool hzlogd_aud_sum p q Hp Hq) eps)                    (lt_le_iff zero eps (inl Heps))                    (le_id_l eps (plus zero eps)                               (plus (@kl_a Real RealEnhancedReal bool hzlogd_aud_sum p q Hp Hq)                                     eps)                               (req_sym (plus zero eps) eps                                          (req_trans (plus zero eps) (plus eps zero) eps                                                     (plus_comm zero eps)                                                     (plus_zero eps)))                               (le_plus_compat zero                                 (@kl_a Real RealEnhancedReal bool hzlogd_aud_sum p q Hp Hq)                                 eps eps                                 (uabB2_bgibbs_pos_resW4 Hlogle p q Hp Hq Hnp Hnq)                                 (le_refl eps)))).
-Qed.
+  exact (le_trans zero eps
+                    (plus (@kl_a Real RealEnhancedReal bool hzlogd_aud_sum p q Hp Hq) eps)
+                    (lt_le_iff zero eps (inl Heps))
+                    (le_id_l eps (plus zero eps)
+                               (plus (@kl_a Real RealEnhancedReal bool hzlogd_aud_sum p q Hp Hq)
+                                     eps)
+                               (req_sym (plus zero eps) eps
+                                          (req_trans (plus zero eps) (plus eps zero) eps
+                                                     (plus_comm zero eps)
+                                                     (plus_zero eps)))
+                               (le_plus_compat zero
+                                 (@kl_a Real RealEnhancedReal bool hzlogd_aud_sum p q Hp Hq)
+                                 eps eps
+                                 (uabB2_bgibbs_pos_resW4 Hlogle p q Hp Hq Hnp Hnq)
+                                 (le_refl eps)))).
+Defined.
 
-(* uabB2_bgibbs_eq_resW4：剩余前提 = {log-le, log-eq}（等号面未决对） ------ *)
 Theorem uabB2_bgibbs_eq_resW4 :
   forall (Hlogle : forall (x : Real) (Hx : lt zero x), le (log x Hx) (req_minus x one))
          (Hlogeq : forall (x : Real) (Hx : lt zero x),
@@ -340,15 +377,15 @@ Theorem uabB2_bgibbs_eq_resW4 :
     forall s : bool, req (p s) (q s).
 Proof.
   intros Hlogle Hlogeq p q Hp Hq Hnp Hnq Hkl0.
-  exact (@req_gibbs_equality Real RealEnhancedReal bool hzlogd_aud_sum             hzlogd_sum2_ext hzlogd_sum2_add hzlogd_sum2_linear             uabB2_znn_abs uabB2_loginv_real Hlogle Hlogeq             p q Hp Hq Hnp Hnq Hkl0).
-Qed.
+  exact (@req_gibbs_equality Real RealEnhancedReal bool hzlogd_aud_sum
+           hzlogd_sum2_ext hzlogd_sum2_add hzlogd_sum2_linear
+           uabB2_znn_abs uabB2_loginv_real Hlogle Hlogeq
+           p q Hp Hq Hnp Hnq Hkl0).
+Defined.
 
-(* ======== §4·b、等号面剩余前提再收窄：log-eq 前提在具体 Real 载体          *)
-(*   可实例化——t34_log_eq_linear_weak（UpReqCEqDispersion；实三分           *)
-(*   real_weak_trich 的双否定形，直觉主义有效、无外部未证假设）恰为该前提   *)
-(*   的 Real 实例；代入后等号面两点剩余前提自 {log-le, log-eq} 收窄至       *)
-(*   {log-le}——载体分层：抽象接口载体（无三分/比较字段）维持为前提，        *)
-(*   具体 Regular-Real 载体上 log-eq 可实例化（本件定理级实证）。---------- *)
+(* ---- the log-eq premise instantiated at the Real carrier by the         *)
+(*      injectivity face above; the equality-case residual premise set     *)
+(*      narrows to the log-le premise alone.                               *)
 Theorem uabB2_bgibbs_eq_res_logle_only :
   forall (Hlogle : forall (x : Real) (Hx : lt zero x), le (log x Hx) (req_minus x one))
          (p q : bool -> Real) (Hp : pdist_a bool p) (Hq : pdist_a bool q),
@@ -358,12 +395,11 @@ Theorem uabB2_bgibbs_eq_res_logle_only :
 Proof.
   intros Hlogle p q Hp Hq Hnp Hnq Hkl0.
   exact (uabB2_bgibbs_eq_resW4 Hlogle t34_log_eq_linear_weak p q Hp Hq Hnp Hnq Hkl0).
-Qed.
+Defined.
 
-(* ======== §5 · pos 面的 B 形替代路线（Bishop 序，零额外前提） ===== *)
-(* gibbsd_gibbs_inequality（G08_Gibbs）：0 ≤_B 有限和 KL（Bishop 序），零额外 *)
-(*   前提——pos 面在 B 形序上无条件成立，为独立可达的替代路线。               *)
-(*   eq 面无此替代（库内无 B 形或任意形的 gibbs_eq 对应件，如实注明）。 ---- *)
+(* ---- Bishop-form positivity over list carriers: the finite-sum KL is    *)
+(*      nonnegative in the Bishop order with no extra premises; the        *)
+(*      equality case has no Bishop-form counterpart in the tree.          *)
 Theorem uabB2_gibbs_pos_Bform_list :
   forall (l : list bool) (p q : bool -> Real)
          (Hp : forall s : bool, lt zero (p s)) (Hq : forall s : bool, lt zero (q s))
@@ -374,12 +410,19 @@ Theorem uabB2_gibbs_pos_Bform_list :
 Proof.
   intros l p q Hp Hq Hnormp Hnormq.
   exact (gibbsd_gibbs_inequality bool l p q Hp Hq Hnormp Hnormq).
-Qed.
+Defined.
 
-(* ======== §6 · 假设审计（Print Assumptions 全 Closed 为判据） ============ *)
+End UabB2RealCarrier.
+
+(* ================= Assumption audit (one line per named face) ================= *)
+Print Assumptions t34_log_eq_linear_weak.
+Print Assumptions t34_s6_w2_gibbs_eq.
+Print Assumptions t34_s6_req_u2_fixed_point_unique.
 Print Assumptions uabB2_bgibbs_pos_full.
 Print Assumptions uabB2_bgibbs_sum_eps_full.
 Print Assumptions uabB2_bgibbs_eq_full.
+Print Assumptions uabB2_t2sum.
+Print Assumptions uabB2_opp_zero.
 Print Assumptions uabB2_znn_abs.
 Print Assumptions uabB2_loginv_real.
 Print Assumptions uabB2_bgibbs_pos_resW4.

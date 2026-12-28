@@ -326,267 +326,268 @@ Proof.
     rewrite (Z2Nat.id a Ha0), (Z2Nat.id b Hb0). exact Hlt.
 Qed.
 
+(* Index alignment in boolean-bundle form: outer_check_all_nth is an
+   Id verdict over the andb pair, so the band glue reads the row index
+   back out through eq_of_id, Bool.andb_true_iff and Z.eqb_eq. *)
+Lemma outer_row_r_nth_align : forall (rowok : outer_row -> bool)
+                                     (tbl : list outer_row) (idx : Z)
+                                     (k : nat) (row : outer_row),
+  outer_check_all rowok idx tbl = true ->
+  nth_error tbl k = Some row ->
+  outer_row_r row = (idx + Z.of_nat k)%Z.
+Proof.
+  intros rowok tbl idx k row Hchk Hnth.
+  destruct ((proj1 (Bool.andb_true_iff _ _))
+              (eq_of_id (outer_check_all_nth rowok tbl idx k row Hchk Hnth)))
+    as [Heqb _].
+  exact (proj1 (Z.eqb_eq _ _) Heqb).
+Qed.
+
 (* ==================== Section 5. Per-band pass supply ==================== *)
 
 Lemma outer_strips_pass_all : forall r : Z, (0 <= r < 1024)%Z ->
-  outer_row_pass r (outer_row_Nr (outer_strips_rowOf r)) (outer_row_t (outer_strips_rowOf r)).
+  outer_row_pass r (outer_row_Nr (outer_strips_rowOf r)) (outer_row_t (outer_strips_rowOf r)) = true.
 Proof.
   intros r Hr. unfold outer_strips_rowOf.
   destruct (Z_le_gt_dec 960%Z r) as [H960 | H960].
   assert (Hself : nth_error outer_strips_tab_3_d (Z.to_nat (r - 960)%Z) = Some (nth (Z.to_nat (r - 960)%Z) outer_strips_tab_3_d outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_3_d_len; apply (outer_Zto_nat_lt (r - 960)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q3 960%Z outer_strips_tab_3_d (Z.to_nat (r - 960)%Z)
+  pose proof (outer_row_pass_of_nth_q3 960%Z outer_strips_tab_3_d (Z.to_nat (r - 960)%Z)
               (nth (Z.to_nat (r - 960)%Z) outer_strips_tab_3_d outer_strips_rowOf_default)
               outer_strips_3_chunk_d_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q3 outer_strips_tab_3_d 960%Z (Z.to_nat (r - 960)%Z)
-              (nth (Z.to_nat (r - 960)%Z) outer_strips_tab_3_d outer_strips_rowOf_default)
-              outer_strips_3_chunk_d_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 960)%Z) outer_strips_tab_3_d outer_strips_rowOf_default)
+                = (960%Z + Z.of_nat (Z.to_nat (r - 960)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q3 outer_strips_tab_3_d); [exact outer_strips_3_chunk_d_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (960 + Z.of_nat (Z.to_nat (r - 960)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 896%Z r) as [H896 | H896].
   assert (Hself : nth_error outer_strips_tab_3_c (Z.to_nat (r - 896)%Z) = Some (nth (Z.to_nat (r - 896)%Z) outer_strips_tab_3_c outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_3_c_len; apply (outer_Zto_nat_lt (r - 896)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q3 896%Z outer_strips_tab_3_c (Z.to_nat (r - 896)%Z)
+  pose proof (outer_row_pass_of_nth_q3 896%Z outer_strips_tab_3_c (Z.to_nat (r - 896)%Z)
               (nth (Z.to_nat (r - 896)%Z) outer_strips_tab_3_c outer_strips_rowOf_default)
               outer_strips_3_chunk_c_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q3 outer_strips_tab_3_c 896%Z (Z.to_nat (r - 896)%Z)
-              (nth (Z.to_nat (r - 896)%Z) outer_strips_tab_3_c outer_strips_rowOf_default)
-              outer_strips_3_chunk_c_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 896)%Z) outer_strips_tab_3_c outer_strips_rowOf_default)
+                = (896%Z + Z.of_nat (Z.to_nat (r - 896)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q3 outer_strips_tab_3_c); [exact outer_strips_3_chunk_c_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (896 + Z.of_nat (Z.to_nat (r - 896)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 832%Z r) as [H832 | H832].
   assert (Hself : nth_error outer_strips_tab_3_b (Z.to_nat (r - 832)%Z) = Some (nth (Z.to_nat (r - 832)%Z) outer_strips_tab_3_b outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_3_b_len; apply (outer_Zto_nat_lt (r - 832)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q3 832%Z outer_strips_tab_3_b (Z.to_nat (r - 832)%Z)
+  pose proof (outer_row_pass_of_nth_q3 832%Z outer_strips_tab_3_b (Z.to_nat (r - 832)%Z)
               (nth (Z.to_nat (r - 832)%Z) outer_strips_tab_3_b outer_strips_rowOf_default)
               outer_strips_3_chunk_b_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q3 outer_strips_tab_3_b 832%Z (Z.to_nat (r - 832)%Z)
-              (nth (Z.to_nat (r - 832)%Z) outer_strips_tab_3_b outer_strips_rowOf_default)
-              outer_strips_3_chunk_b_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 832)%Z) outer_strips_tab_3_b outer_strips_rowOf_default)
+                = (832%Z + Z.of_nat (Z.to_nat (r - 832)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q3 outer_strips_tab_3_b); [exact outer_strips_3_chunk_b_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (832 + Z.of_nat (Z.to_nat (r - 832)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 768%Z r) as [H768 | H768].
   assert (Hself : nth_error outer_strips_tab_3_a (Z.to_nat (r - 768)%Z) = Some (nth (Z.to_nat (r - 768)%Z) outer_strips_tab_3_a outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_3_a_len; apply (outer_Zto_nat_lt (r - 768)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q3 768%Z outer_strips_tab_3_a (Z.to_nat (r - 768)%Z)
+  pose proof (outer_row_pass_of_nth_q3 768%Z outer_strips_tab_3_a (Z.to_nat (r - 768)%Z)
               (nth (Z.to_nat (r - 768)%Z) outer_strips_tab_3_a outer_strips_rowOf_default)
               outer_strips_3_chunk_a_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q3 outer_strips_tab_3_a 768%Z (Z.to_nat (r - 768)%Z)
-              (nth (Z.to_nat (r - 768)%Z) outer_strips_tab_3_a outer_strips_rowOf_default)
-              outer_strips_3_chunk_a_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 768)%Z) outer_strips_tab_3_a outer_strips_rowOf_default)
+                = (768%Z + Z.of_nat (Z.to_nat (r - 768)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q3 outer_strips_tab_3_a); [exact outer_strips_3_chunk_a_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (768 + Z.of_nat (Z.to_nat (r - 768)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 704%Z r) as [H704 | H704].
   assert (Hself : nth_error outer_strips_tab_2_d (Z.to_nat (r - 704)%Z) = Some (nth (Z.to_nat (r - 704)%Z) outer_strips_tab_2_d outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_2_d_len; apply (outer_Zto_nat_lt (r - 704)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q2 704%Z outer_strips_tab_2_d (Z.to_nat (r - 704)%Z)
+  pose proof (outer_row_pass_of_nth_q2 704%Z outer_strips_tab_2_d (Z.to_nat (r - 704)%Z)
               (nth (Z.to_nat (r - 704)%Z) outer_strips_tab_2_d outer_strips_rowOf_default)
               outer_strips_2_chunk_d_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q2 outer_strips_tab_2_d 704%Z (Z.to_nat (r - 704)%Z)
-              (nth (Z.to_nat (r - 704)%Z) outer_strips_tab_2_d outer_strips_rowOf_default)
-              outer_strips_2_chunk_d_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 704)%Z) outer_strips_tab_2_d outer_strips_rowOf_default)
+                = (704%Z + Z.of_nat (Z.to_nat (r - 704)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q2 outer_strips_tab_2_d); [exact outer_strips_2_chunk_d_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (704 + Z.of_nat (Z.to_nat (r - 704)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 640%Z r) as [H640 | H640].
   assert (Hself : nth_error outer_strips_tab_2_c (Z.to_nat (r - 640)%Z) = Some (nth (Z.to_nat (r - 640)%Z) outer_strips_tab_2_c outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_2_c_len; apply (outer_Zto_nat_lt (r - 640)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q2 640%Z outer_strips_tab_2_c (Z.to_nat (r - 640)%Z)
+  pose proof (outer_row_pass_of_nth_q2 640%Z outer_strips_tab_2_c (Z.to_nat (r - 640)%Z)
               (nth (Z.to_nat (r - 640)%Z) outer_strips_tab_2_c outer_strips_rowOf_default)
               outer_strips_2_chunk_c_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q2 outer_strips_tab_2_c 640%Z (Z.to_nat (r - 640)%Z)
-              (nth (Z.to_nat (r - 640)%Z) outer_strips_tab_2_c outer_strips_rowOf_default)
-              outer_strips_2_chunk_c_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 640)%Z) outer_strips_tab_2_c outer_strips_rowOf_default)
+                = (640%Z + Z.of_nat (Z.to_nat (r - 640)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q2 outer_strips_tab_2_c); [exact outer_strips_2_chunk_c_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (640 + Z.of_nat (Z.to_nat (r - 640)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 576%Z r) as [H576 | H576].
   assert (Hself : nth_error outer_strips_tab_2_b (Z.to_nat (r - 576)%Z) = Some (nth (Z.to_nat (r - 576)%Z) outer_strips_tab_2_b outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_2_b_len; apply (outer_Zto_nat_lt (r - 576)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q2 576%Z outer_strips_tab_2_b (Z.to_nat (r - 576)%Z)
+  pose proof (outer_row_pass_of_nth_q2 576%Z outer_strips_tab_2_b (Z.to_nat (r - 576)%Z)
               (nth (Z.to_nat (r - 576)%Z) outer_strips_tab_2_b outer_strips_rowOf_default)
               outer_strips_2_chunk_b_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q2 outer_strips_tab_2_b 576%Z (Z.to_nat (r - 576)%Z)
-              (nth (Z.to_nat (r - 576)%Z) outer_strips_tab_2_b outer_strips_rowOf_default)
-              outer_strips_2_chunk_b_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 576)%Z) outer_strips_tab_2_b outer_strips_rowOf_default)
+                = (576%Z + Z.of_nat (Z.to_nat (r - 576)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q2 outer_strips_tab_2_b); [exact outer_strips_2_chunk_b_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (576 + Z.of_nat (Z.to_nat (r - 576)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 512%Z r) as [H512 | H512].
   assert (Hself : nth_error outer_strips_tab_2_a (Z.to_nat (r - 512)%Z) = Some (nth (Z.to_nat (r - 512)%Z) outer_strips_tab_2_a outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_2_a_len; apply (outer_Zto_nat_lt (r - 512)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q2 512%Z outer_strips_tab_2_a (Z.to_nat (r - 512)%Z)
+  pose proof (outer_row_pass_of_nth_q2 512%Z outer_strips_tab_2_a (Z.to_nat (r - 512)%Z)
               (nth (Z.to_nat (r - 512)%Z) outer_strips_tab_2_a outer_strips_rowOf_default)
               outer_strips_2_chunk_a_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q2 outer_strips_tab_2_a 512%Z (Z.to_nat (r - 512)%Z)
-              (nth (Z.to_nat (r - 512)%Z) outer_strips_tab_2_a outer_strips_rowOf_default)
-              outer_strips_2_chunk_a_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 512)%Z) outer_strips_tab_2_a outer_strips_rowOf_default)
+                = (512%Z + Z.of_nat (Z.to_nat (r - 512)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q2 outer_strips_tab_2_a); [exact outer_strips_2_chunk_a_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (512 + Z.of_nat (Z.to_nat (r - 512)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 448%Z r) as [H448 | H448].
   assert (Hself : nth_error outer_strips_tab_1_d (Z.to_nat (r - 448)%Z) = Some (nth (Z.to_nat (r - 448)%Z) outer_strips_tab_1_d outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_1_d_len; apply (outer_Zto_nat_lt (r - 448)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q1 448%Z outer_strips_tab_1_d (Z.to_nat (r - 448)%Z)
+  pose proof (outer_row_pass_of_nth_q1 448%Z outer_strips_tab_1_d (Z.to_nat (r - 448)%Z)
               (nth (Z.to_nat (r - 448)%Z) outer_strips_tab_1_d outer_strips_rowOf_default)
               outer_strips_1_chunk_d_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q1 outer_strips_tab_1_d 448%Z (Z.to_nat (r - 448)%Z)
-              (nth (Z.to_nat (r - 448)%Z) outer_strips_tab_1_d outer_strips_rowOf_default)
-              outer_strips_1_chunk_d_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 448)%Z) outer_strips_tab_1_d outer_strips_rowOf_default)
+                = (448%Z + Z.of_nat (Z.to_nat (r - 448)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q1 outer_strips_tab_1_d); [exact outer_strips_1_chunk_d_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (448 + Z.of_nat (Z.to_nat (r - 448)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 384%Z r) as [H384 | H384].
   assert (Hself : nth_error outer_strips_tab_1_c (Z.to_nat (r - 384)%Z) = Some (nth (Z.to_nat (r - 384)%Z) outer_strips_tab_1_c outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_1_c_len; apply (outer_Zto_nat_lt (r - 384)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q1 384%Z outer_strips_tab_1_c (Z.to_nat (r - 384)%Z)
+  pose proof (outer_row_pass_of_nth_q1 384%Z outer_strips_tab_1_c (Z.to_nat (r - 384)%Z)
               (nth (Z.to_nat (r - 384)%Z) outer_strips_tab_1_c outer_strips_rowOf_default)
               outer_strips_1_chunk_c_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q1 outer_strips_tab_1_c 384%Z (Z.to_nat (r - 384)%Z)
-              (nth (Z.to_nat (r - 384)%Z) outer_strips_tab_1_c outer_strips_rowOf_default)
-              outer_strips_1_chunk_c_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 384)%Z) outer_strips_tab_1_c outer_strips_rowOf_default)
+                = (384%Z + Z.of_nat (Z.to_nat (r - 384)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q1 outer_strips_tab_1_c); [exact outer_strips_1_chunk_c_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (384 + Z.of_nat (Z.to_nat (r - 384)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 320%Z r) as [H320 | H320].
   assert (Hself : nth_error outer_strips_tab_1_b (Z.to_nat (r - 320)%Z) = Some (nth (Z.to_nat (r - 320)%Z) outer_strips_tab_1_b outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_1_b_len; apply (outer_Zto_nat_lt (r - 320)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q1 320%Z outer_strips_tab_1_b (Z.to_nat (r - 320)%Z)
+  pose proof (outer_row_pass_of_nth_q1 320%Z outer_strips_tab_1_b (Z.to_nat (r - 320)%Z)
               (nth (Z.to_nat (r - 320)%Z) outer_strips_tab_1_b outer_strips_rowOf_default)
               outer_strips_1_chunk_b_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q1 outer_strips_tab_1_b 320%Z (Z.to_nat (r - 320)%Z)
-              (nth (Z.to_nat (r - 320)%Z) outer_strips_tab_1_b outer_strips_rowOf_default)
-              outer_strips_1_chunk_b_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 320)%Z) outer_strips_tab_1_b outer_strips_rowOf_default)
+                = (320%Z + Z.of_nat (Z.to_nat (r - 320)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q1 outer_strips_tab_1_b); [exact outer_strips_1_chunk_b_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (320 + Z.of_nat (Z.to_nat (r - 320)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 256%Z r) as [H256 | H256].
   assert (Hself : nth_error outer_strips_tab_1_a (Z.to_nat (r - 256)%Z) = Some (nth (Z.to_nat (r - 256)%Z) outer_strips_tab_1_a outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_1_a_len; apply (outer_Zto_nat_lt (r - 256)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q1 256%Z outer_strips_tab_1_a (Z.to_nat (r - 256)%Z)
+  pose proof (outer_row_pass_of_nth_q1 256%Z outer_strips_tab_1_a (Z.to_nat (r - 256)%Z)
               (nth (Z.to_nat (r - 256)%Z) outer_strips_tab_1_a outer_strips_rowOf_default)
               outer_strips_1_chunk_a_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q1 outer_strips_tab_1_a 256%Z (Z.to_nat (r - 256)%Z)
-              (nth (Z.to_nat (r - 256)%Z) outer_strips_tab_1_a outer_strips_rowOf_default)
-              outer_strips_1_chunk_a_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 256)%Z) outer_strips_tab_1_a outer_strips_rowOf_default)
+                = (256%Z + Z.of_nat (Z.to_nat (r - 256)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q1 outer_strips_tab_1_a); [exact outer_strips_1_chunk_a_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (256 + Z.of_nat (Z.to_nat (r - 256)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 192%Z r) as [H192 | H192].
   assert (Hself : nth_error outer_strips_tab_0_d (Z.to_nat (r - 192)%Z) = Some (nth (Z.to_nat (r - 192)%Z) outer_strips_tab_0_d outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_0_d_len; apply (outer_Zto_nat_lt (r - 192)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q0 192%Z outer_strips_tab_0_d (Z.to_nat (r - 192)%Z)
+  pose proof (outer_row_pass_of_nth_q0 192%Z outer_strips_tab_0_d (Z.to_nat (r - 192)%Z)
               (nth (Z.to_nat (r - 192)%Z) outer_strips_tab_0_d outer_strips_rowOf_default)
               outer_strips_0_chunk_d_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q0 outer_strips_tab_0_d 192%Z (Z.to_nat (r - 192)%Z)
-              (nth (Z.to_nat (r - 192)%Z) outer_strips_tab_0_d outer_strips_rowOf_default)
-              outer_strips_0_chunk_d_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 192)%Z) outer_strips_tab_0_d outer_strips_rowOf_default)
+                = (192%Z + Z.of_nat (Z.to_nat (r - 192)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q0 outer_strips_tab_0_d); [exact outer_strips_0_chunk_d_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (192 + Z.of_nat (Z.to_nat (r - 192)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 128%Z r) as [H128 | H128].
   assert (Hself : nth_error outer_strips_tab_0_c (Z.to_nat (r - 128)%Z) = Some (nth (Z.to_nat (r - 128)%Z) outer_strips_tab_0_c outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_0_c_len; apply (outer_Zto_nat_lt (r - 128)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q0 128%Z outer_strips_tab_0_c (Z.to_nat (r - 128)%Z)
+  pose proof (outer_row_pass_of_nth_q0 128%Z outer_strips_tab_0_c (Z.to_nat (r - 128)%Z)
               (nth (Z.to_nat (r - 128)%Z) outer_strips_tab_0_c outer_strips_rowOf_default)
               outer_strips_0_chunk_c_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q0 outer_strips_tab_0_c 128%Z (Z.to_nat (r - 128)%Z)
-              (nth (Z.to_nat (r - 128)%Z) outer_strips_tab_0_c outer_strips_rowOf_default)
-              outer_strips_0_chunk_c_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 128)%Z) outer_strips_tab_0_c outer_strips_rowOf_default)
+                = (128%Z + Z.of_nat (Z.to_nat (r - 128)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q0 outer_strips_tab_0_c); [exact outer_strips_0_chunk_c_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (128 + Z.of_nat (Z.to_nat (r - 128)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   destruct (Z_le_gt_dec 64%Z r) as [H64 | H64].
   assert (Hself : nth_error outer_strips_tab_0_b (Z.to_nat (r - 64)%Z) = Some (nth (Z.to_nat (r - 64)%Z) outer_strips_tab_0_b outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_0_b_len; apply (outer_Zto_nat_lt (r - 64)%Z 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q0 64%Z outer_strips_tab_0_b (Z.to_nat (r - 64)%Z)
+  pose proof (outer_row_pass_of_nth_q0 64%Z outer_strips_tab_0_b (Z.to_nat (r - 64)%Z)
               (nth (Z.to_nat (r - 64)%Z) outer_strips_tab_0_b outer_strips_rowOf_default)
               outer_strips_0_chunk_b_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q0 outer_strips_tab_0_b 64%Z (Z.to_nat (r - 64)%Z)
-              (nth (Z.to_nat (r - 64)%Z) outer_strips_tab_0_b outer_strips_rowOf_default)
-              outer_strips_0_chunk_b_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat (r - 64)%Z) outer_strips_tab_0_b outer_strips_rowOf_default)
+                = (64%Z + Z.of_nat (Z.to_nat (r - 64)))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q0 outer_strips_tab_0_b); [exact outer_strips_0_chunk_b_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (64 + Z.of_nat (Z.to_nat (r - 64)))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
   assert (Hself : nth_error outer_strips_tab_0_a (Z.to_nat r) = Some (nth (Z.to_nat r) outer_strips_tab_0_a outer_strips_rowOf_default))
     by (apply outer_nth_error_self; rewrite outer_strips_tab_0_a_len; apply (outer_Zto_nat_lt r 64%Z); lia).
-  destruct (outer_row_pass_of_nth_q0 0%Z outer_strips_tab_0_a (Z.to_nat r)
+  pose proof (outer_row_pass_of_nth_q0 0%Z outer_strips_tab_0_a (Z.to_nat r)
               (nth (Z.to_nat r) outer_strips_tab_0_a outer_strips_rowOf_default)
               outer_strips_0_chunk_a_q Hself)
-    as [Hok [Hdn Heq]].
-  destruct (outer_check_all_nth outer_row_check_q0 outer_strips_tab_0_a 0%Z (Z.to_nat r)
-              (nth (Z.to_nat r) outer_strips_tab_0_a outer_strips_rowOf_default)
-              outer_strips_0_chunk_a_q Hself)
-    as [Hrid _].
+    as Hok.
+  assert (Hrid : outer_row_r (nth (Z.to_nat r) outer_strips_tab_0_a outer_strips_rowOf_default)
+                = (0%Z + Z.of_nat (Z.to_nat r))%Z)
+    by (apply (outer_row_r_nth_align outer_row_check_q0 outer_strips_tab_0_a); [exact outer_strips_0_chunk_a_q | exact Hself]).
   rewrite Hrid in Hok.
   assert (Hsum : (0 + Z.of_nat (Z.to_nat r))%Z = r)
     by (rewrite Z2Nat.id by lia; lia).
   rewrite Hsum in Hok.
-  exact (conj Hok (conj Hdn Heq)).
+  exact Hok.
 Qed.
 
 (* ==================== Section 6. The final full-range pin ==================== *)
@@ -595,7 +596,9 @@ Lemma outer_capB_log2_bridge : forall p : Z, (2 <= p)%Z ->
   (outer_capB outer_B p - 1)%Z = Z.log2 (Z.pow p 1024%Z).
 Proof.
   intros p Hp2. unfold outer_capB, outer_B.
-  rewrite outer_Z_of_nat_1024.
+  assert (H1024 : Z.of_N 1024%N = 1024%Z)
+    by (apply (proj1 (Z.eqb_eq _ _)); exact (eq_of_id outer_Z_of_nat_1024)).
+  rewrite H1024.
   lia.
 Qed.
 
@@ -603,7 +606,7 @@ Theorem outer_strip_lb_pin : forall p : Z, (2 <= p)%Z ->
   (rsi_QofZ (outer_capB outer_B p - 1) * outer_c_lo <= 1024 * rsi_prime_lnub p)%Q.
 Proof.
   intros p Hp2. rewrite outer_capB_log2_bridge by assumption.
-  exact (outer_strip_lb_pin_of_table outer_strips_rowOf outer_strips_pass_all p Hp2).
+  exact (id_qle (outer_strip_lb_pin_of_table outer_strips_rowOf outer_strips_pass_all p Hp2)).
 Qed.
 
 (* ==================== Section 7. Assumption audit ==================== *)

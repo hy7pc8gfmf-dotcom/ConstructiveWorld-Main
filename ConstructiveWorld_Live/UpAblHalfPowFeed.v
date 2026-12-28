@@ -1,10 +1,27 @@
-(* ==========================================================================)
-   UpAblHalfPowFeed.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：hpw_half_step、hpw_half_pow_inv_le、hpw_half_pow_inv_pos、hpw_arch_decay_instT、hpwf_slot1_sin_cauchy、hpwf_slot2_cos_cauchy、hpwf_slot3_cs_sq、hpwf_slot4_add_sin、hpwf_slot5_add_cos。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================== *)
+(*  UpAblHalfPowFeed.v - statement-family collection and instantiation        *)
+(*                      carriers for the half-power feed chain                *)
+(* ========================================================================== *)
+(*   Mission. Nine stations formalizing the half-power feed family:          *)
+(*   hpw_half_step (definitional halving step in QleT' form),                *)
+(*   hpw_half_pow_inv_le and hpw_half_pow_inv_pos (unit-fraction bridge      *)
+(*   faces for (1/2)^n along the S03 lineage), hpw_arch_decay_instT (the     *)
+(*   arch_decay statement instT-shaped with fully concrete witnesses), and   *)
+(*   hpwf_slot1_sin_cauchy, hpwf_slot2_cos_cauchy, hpwf_slot3_cs_sq,         *)
+(*   hpwf_slot4_add_sin, hpwf_slot5_add_cos (five slot corollaries routing   *)
+(*   the sin/cos Cauchy, cs_sq, add_sin, add_cos bounds through              *)
+(*   hpw_arch_decay_instT).                                                  *)
+(*   Dependencies. Stdlib QArith (QArith, Qabs, Qround), ZArith, Arith,      *)
+(*   Lia, Qminmax, Setoid, Morphisms; S01_BaseRing through S15_TailFEPUp     *)
+(*   (Set-valued witnesses QltT/QleT'/QeqT/NatLe with the registered         *)
+(*   conversion lemmas).  No further Require.                                *)
+(*   References. Baseline module UpAblHalfPowFeed.v of ConstructiveWorld-    *)
+(*   Main / _Live (statement faces verbatim; ordered census 9 = 9).          *)
+(*   Constructivity. All statements Set-valued; every proof closed by Qed;   *)
+(*   axiom-free, no classical logic; extracts with Obj.magic = 0.            *)
+(*   Build. rocq c -native-compiler no -q -Q . "" UpAblHalfPowFeed.v         *)
+(*   (Rocq 9.1 toolchain; single -Q root with an empty logical prefix).      *)
+(* ========================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -23,14 +40,15 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 From Stdlib Require Import Setoid Morphisms.
 
-(* ================= §1 hpw_half_step 族 ================= *)
+(* ================= Section: hpw_half_step family ================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround.
 From Stdlib Require Import ZArith Arith.Arith.
 From Stdlib Require Import Lia QArith.Qminmax.
 
 Local Open Scope Q_scope.
 
-(* §0 · 库内符号核验（签名不符即编译失败）                                 *)
+(* Section 0: symbol check against the library; a signature drift
+   surfaces as a compile-time failure. *)
 
 Check q_pow.
 Check q_half_pow_le_inv.
@@ -45,31 +63,35 @@ Check Z.mul_le_mono_nonneg_r.
 Check Z.mul_le_mono_nonneg_l.
 Check Pos.of_succ_nat.
 
-(* 上游谱系闭合核验：q_half_pow_le_inv 非 Closed 则需另行自证 *)
+(* Upstream closure check: if q_half_pow_le_inv is not Closed, it would
+   need a standalone proof of its own. *)
 Print Assumptions q_half_pow_le_inv.
 
-(* §A · 递归形（几何减半的定义性恒等式，QleT' 形）                        *)
+(* Section A: recursive shape (the definitional identity of geometric
+   halving, in QleT' form). *)
 
 Lemma hpw_half_step : forall n : nat,
   QleT' (q_pow (1 / 2)%Q (Datatypes.S n)) ((1 / 2)%Q * q_pow (1 / 2)%Q n).
 Proof.
   intro n.
   exact (Qle_to_QleT' _ _
-  (qeq_le _ _ (Qeq_refl ((1 / 2)%Q * q_pow (1 / 2)%Q n)))).
+  (Qle_refl ((1 / 2)%Q * q_pow (1 / 2)%Q n))).
 Qed.
 
-(* §B · 单位分数桥接引理（使用 S03 (1/2)^n 谱系，S t 实例）                *)
+(* Section B: unit-fraction bridge lemma (the S03 (1/2)^n lineage,
+   instantiated at S t). *)
 
 Corollary hpw_half_pow_inv_le : forall t : nat,
   QleT' (q_pow (1 / 2)%Q (Datatypes.S t))
         (1 / (Z.of_nat (Datatypes.S t + 1)%nat # 1)).
 Proof.
   intro t.
-  exact (Qle_to_QleT' _ _ (q_half_pow_le_inv (Datatypes.S t))).
+  exact (q_half_pow_le_inv (Datatypes.S t)).
 Qed.
 
 
-(* §C · Qfloor 形接口（1#Pos.of_succ_nat 形，S4B 谱系同形对接）            *)
+(* Section C: division-form interface (the 1 # Pos.of_succ_nat shape,
+   aligned with the S03 lineage of the same shape). *)
 
 Corollary hpw_half_pow_inv_pos : forall t : nat,
   QleT' (q_pow (1 / 2)%Q (Datatypes.S t))
@@ -78,18 +100,21 @@ Proof.
   intro t.
   apply Qle_to_QleT'.
   apply (Qle_trans _ (1 / (Z.of_nat (Datatypes.S t + 1)%nat # 1))).
-  - exact (q_half_pow_le_inv (Datatypes.S t)).
+  - exact (QleT'_to_Qle _ _ (q_half_pow_le_inv (Datatypes.S t))).
   - change (Z.of_nat (Datatypes.S t + 1)%nat)
       with (Z.pos (Pos.of_succ_nat (t + 1)%nat)).
     replace (t + 1)%nat with (Datatypes.S t) by (symmetry; apply Nat.add_1_r).
     unfold Qle. cbn [Qdiv Qinv Qnum Qden Qmult]. apply Z.le_refl.
 Qed.
 
-(* §D · 目标语句供给（arch_decay 语句逐字同形，见证全具体）                *)
-(*   见证：t0 := Z.to_nat(Z.max 0 (c·f) + 1)，c/f 为 C/eps 展形分量；      *)
-(*   链：(1/2)^{S t0} ≤ 1/((S t0+1)#1)（经 §B 引理）⟹ C·(1/2)^{S t0} < eps， *)
-(*   其中 c·f < e·d·q 的非线性步以 Z.mul 单调件显式供给（Hed1/Hmul），      *)
-(*   线性部分由 lia 收尾。                                                *)
+(* Section D: target statement supply (statement verbatim-equal to
+   arch_decay, witnesses fully concrete).                                    *)
+(*   Witness: t0 := Z.to_nat(Z.max 0 (c*f) + 1), where c/f are the           *)
+(*   components of the C/eps spreads.  Chain: (1/2)^(S t0)                   *)
+(*   <= 1/((S t0+1) # 1) (via the Section B lemma), hence                    *)
+(*   C * (1/2)^(S t0) < eps, where the nonlinear step c*f < e*d*q is         *)
+(*   supplied explicitly by the Z.mul monotonicity lemmas (Hed1/Hmul);       *)
+(*   the linear part closes by lia.                                          *)
 
 Corollary hpw_arch_decay_instT : forall (C eps : Q), QleT' 0 C -> QltT 0 eps ->
   sigT (fun t : nat => QltT (C * q_pow (1 / 2)%Q (Datatypes.S t)) eps).
@@ -149,7 +174,8 @@ Proof.
                              (Datatypes.S (Z.to_nat (Z.max 0 (c * Z.pos f) + 1))))
                              (1 / (Z.of_nat (Datatypes.S (Z.to_nat (Z.max 0 (c * Z.pos f) + 1)) + 1)%nat # 1))
                              (c # d)).
-    - exact (q_half_pow_le_inv (Datatypes.S (Z.to_nat (Z.max 0 (c * Z.pos f) + 1)))).
+    - exact (QleT'_to_Qle _ _
+              (q_half_pow_le_inv (Datatypes.S (Z.to_nat (Z.max 0 (c * Z.pos f) + 1))))).
     - apply QleT'_to_Qle. exact HC. }
   assert (Hmid : Qlt ((1 / (Z.of_nat (Datatypes.S (Z.to_nat (Z.max 0 (c * Z.pos f) + 1)) + 1)%nat # 1))
                       * (c # d))
@@ -207,24 +233,27 @@ Proof.
   apply Qlt_to_QltT.
   apply (Qle_lt_trans _
           (q_pow (1 / 2)%Q (Datatypes.S (Z.to_nat (Z.max 0 (c * Z.pos f) + 1))) * (c # d)) _).
-  - apply qeq_le. apply Qmult_comm.
+  - exact (QleT'_to_Qle _ _
+            (qeq_le _ _ (qeq_imp_qeqT _ _ (Qmult_comm _ _)))).
   - exact (Qle_lt_trans _ _ _ Hpow Hmid).
 Qed.
 
-(* 假设审计：以下各件 Print Assumptions 均为 Closed（零外部未证假设）      *)
+(* Assumption audit: Print Assumptions of each item below reports Closed
+   (zero external unproven assumptions). *)
 
 Print Assumptions hpw_half_step.
 Print Assumptions hpw_half_pow_inv_le.
 Print Assumptions hpw_half_pow_inv_pos.
 Print Assumptions hpw_arch_decay_instT.
-(* ================= §2 hpwf_slot1_sin_cauchy 族 ================= *)
+(* ================= Section: hpwf_slot1_sin_cauchy family ================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround.
 From Stdlib Require Import ZArith Arith.Arith.
 From Stdlib Require Import Lia QArith.Qminmax.
 
 Local Open Scope Q_scope.
 
-(* §0 · 依赖签名核验（标识符漂移即编译期暴露） *)
+(* Section 0: dependency signature check; identifier drift surfaces
+   at compile time. *)
 
 Check q_pow.
 Check q_fact.
@@ -242,19 +271,23 @@ Check NatLe_lift.
 Check arch_decay.
 Check hpw_arch_decay_instT.
 
-(* 同形核验：hpw_arch_decay_instT 可置于 arch_decay 的语句型位置（类型注记） *)
+(* Shape check: hpw_arch_decay_instT sits in the statement position of
+   arch_decay (type annotation). *)
 Check (hpw_arch_decay_instT
   : forall (C eps : Q), QleT' 0 C -> QltT 0 eps ->
       sigT (fun t : nat => QltT (C * q_pow (1 / 2)%Q (Datatypes.S t)) eps)).
 
-(* 上游假设核验：hpw_arch_decay_instT 的 Print Assumptions 应为 Closed *)
+(* Upstream assumption check: Print Assumptions of hpw_arch_decay_instT
+   must report Closed. *)
 Print Assumptions hpw_arch_decay_instT.
 
-(* §1 · 件1（对应 sc_sin_partial_cauchy_bounded 位）                        *)
-(*   上下文复原：q_arch_geom 展形→set N0'→set C→非负前提 HC（原位同式），   *)
-(*   以 hpw_arch_decay_instT 按原式实例化并 destruct，                     *)
-(*   封装 sigT(N0, sigT(t, QltT (C·(1/2)^{S t}) eps))。                    *)
-(*   （HN0' 界为 destruct 后的下游推进所设，与本件交付无关。）              *)
+(* Item 1 (position of sc_sin_partial_cauchy_bounded).                      *)
+(*   Proof-context reconstruction: q_arch_geom spread, then set N0', then   *)
+(*   set C, then the nonneg premise HC (same expressions in place);         *)
+(*   instantiate hpw_arch_decay_instT by the same expression and destruct;  *)
+(*   package sigT(N0, sigT(t, QltT (C*(1/2)^(S t)) eps)).                   *)
+(*   (The HN0' bound serves downstream progress after the destruct and is   *)
+(*   not part of this deliverable.)                                         *)
 
 Corollary hpwf_slot1_sin_cauchy : forall (B eps : Q),
   QleT' 0 B -> QltT 0 eps ->
@@ -269,14 +302,13 @@ Proof.
   set (N0' := Datatypes.S (2 * N0)).
   set (C := (q_pow B N0' / q_fact N0') * (1 + 1)%Q).
   assert (HC : QleT' 0 C)
-    by (unfold C; apply Qle_to_QleT'; apply q_pow_fact2_nonneg;
-        exact (QleT'_to_Qle _ _ HB)).
+    by (unfold C; apply q_pow_fact2_nonneg; exact HB).
   destruct (hpw_arch_decay_instT C eps HC Hep) as [t Hdec].
   exists N0. exists t. exact Hdec.
 Qed.
 
-(* §2 · 件2（对应 sc_cos_partial_cauchy_bounded 位）                        *)
-(*   上下文与件1 同形（cos 位），实例化同式。                               *)
+(* Item 2 (position of sc_cos_partial_cauchy_bounded).                      *)
+(*   Same proof context as Item 1 (cos position); same instantiation.       *)
 
 Corollary hpwf_slot2_cos_cauchy : forall (B eps : Q),
   QleT' 0 B -> QltT 0 eps ->
@@ -291,15 +323,15 @@ Proof.
   set (N0' := Datatypes.S (2 * N0)).
   set (C := (q_pow B N0' / q_fact N0') * (1 + 1)%Q).
   assert (HC : QleT' 0 C)
-    by (unfold C; apply Qle_to_QleT'; apply q_pow_fact2_nonneg;
-        exact (QleT'_to_Qle _ _ HB)).
+    by (unfold C; apply q_pow_fact2_nonneg; exact HB).
   destruct (hpw_arch_decay_instT C eps HC Hep) as [t Hdec].
   exists N0. exists t. exact Hdec.
 Qed.
 
-(* §3 · 件3（对应 sc_cs_sq_err_bound 位）                                   *)
-(*   上下文复原：q_arch_geom＋exp_series_arch 展形→HC0/Htwo0/Hfour0→       *)
-(*   set P→HP0 非负性证明链（原位同式），经 Qle_to_QleT' 实例化。           *)
+(* Item 3 (position of sc_cs_sq_err_bound).                                 *)
+(*   Proof-context reconstruction: q_arch_geom and exp_series_arch          *)
+(*   spreads give HC0/Htwo0/Hfour0, then set P and the HP0 nonnegativity    *)
+(*   chain (same expressions in place); instantiated via Qle_to_QleT'.      *)
 
 Corollary hpwf_slot3_cs_sq : forall (B eps C : Q),
   QleT' 0 B -> QltT 0 eps ->
@@ -313,8 +345,10 @@ Proof.
   intros B eps C HB Hep HC1 HC.
   destruct (q_arch_geom B) as [N0 HN0].
   assert (HC0 : Qle 0 C)
-    by (apply (Qle_trans _ 1 _); [exact Qle_0_1 | exact (QleT'_to_Qle _ _ HC1)]).
-  assert (Htwo0 : Qle 0 (1 + 1)) by apply Q2_nonneg.
+    by (apply (Qle_trans _ 1 _);
+        [exact (QleT'_to_Qle _ _ Qle_0_1) | exact (QleT'_to_Qle _ _ HC1)]).
+  assert (Htwo0 : Qle 0 (1 + 1))
+    by exact (QleT'_to_Qle _ _ Q2_nonneg).
   assert (Hfour0 : Qle 0 ((1 + 1) * (1 + 1)))
     by (apply Qmult_le_0_compat; [exact Htwo0 | exact Htwo0]).
   set (P := ((1 + 1) * (1 + 1)) * (C * ((q_pow B N0 / q_fact N0) * (1 + 1)))).
@@ -323,13 +357,14 @@ Proof.
     - exact Hfour0.
     - apply (Qmult_le_0_compat C ((q_pow B N0 / q_fact N0) * (1 + 1))).
       + exact HC0.
-      + apply q_pow_fact2_nonneg. exact (QleT'_to_Qle _ _ HB). }
+      + exact (QleT'_to_Qle _ _ (q_pow_fact2_nonneg B N0 HB)). }
   destruct (hpw_arch_decay_instT P eps (Qle_to_QleT' _ _ HP0) Hep) as [t Ht].
   exists N0. exists t. exact Ht.
 Qed.
 
-(* §4 · 件4（对应 sc_add_sin_err_bound 位）                                 *)
-(*   上下文与件3 同形（P 同式），实例化同式。                               *)
+(* Item 4 (position of sc_add_sin_err_bound).                               *)
+(*   Same proof context as Item 3 (P of the same expression); same          *)
+(*   instantiation.                                                         *)
 
 Corollary hpwf_slot4_add_sin : forall (B eps C : Q),
   QleT' 0 B -> QltT 0 eps ->
@@ -343,8 +378,10 @@ Proof.
   intros B eps C HB Hep HC1 HC.
   destruct (q_arch_geom B) as [N0 HN0].
   assert (HC0 : Qle 0 C)
-    by (apply (Qle_trans _ 1 _); [exact Qle_0_1 | exact (QleT'_to_Qle _ _ HC1)]).
-  assert (Htwo0 : Qle 0 (1 + 1)) by apply Q2_nonneg.
+    by (apply (Qle_trans _ 1 _);
+        [exact (QleT'_to_Qle _ _ Qle_0_1) | exact (QleT'_to_Qle _ _ HC1)]).
+  assert (Htwo0 : Qle 0 (1 + 1))
+    by exact (QleT'_to_Qle _ _ Q2_nonneg).
   assert (Hfour0 : Qle 0 ((1 + 1) * (1 + 1)))
     by (apply Qmult_le_0_compat; [exact Htwo0 | exact Htwo0]).
   set (P := ((1 + 1) * (1 + 1)) * (C * ((q_pow B N0 / q_fact N0) * (1 + 1)))).
@@ -353,14 +390,15 @@ Proof.
     - exact Hfour0.
     - apply (Qmult_le_0_compat C ((q_pow B N0 / q_fact N0) * (1 + 1))).
       + exact HC0.
-      + apply q_pow_fact2_nonneg. exact (QleT'_to_Qle _ _ HB). }
+      + exact (QleT'_to_Qle _ _ (q_pow_fact2_nonneg B N0 HB)). }
   destruct (hpw_arch_decay_instT P eps (Qle_to_QleT' _ _ HP0) Hep) as [t Ht].
   exists N0. exists t. exact Ht.
 Qed.
 
-(* §5 · 件5（对应 sc_add_cos_err_bound 位）                                 *)
-(*   P 换 13 系数式（13 = (1+1)·(1+1+1+1+1+1)+1），HP0 链原位同式，         *)
-(*   实例化同件3 形。                                                      *)
+(* Item 5 (position of sc_add_cos_err_bound).                               *)
+(*   P with the 13-coefficient expression (13 = (1+1)*(1+1+1+1+1+1)+1);     *)
+(*   the HP0 chain of the same shape in place; instantiation of the         *)
+(*   Item 3 form.                                                           *)
 
 Corollary hpwf_slot5_add_cos : forall (B eps C : Q),
   QleT' 0 B -> QltT 0 eps ->
@@ -374,8 +412,10 @@ Proof.
   intros B eps C HB Hep HC1 HC.
   destruct (q_arch_geom B) as [N0 HN0].
   assert (HC0 : Qle 0 C)
-    by (apply (Qle_trans _ 1 _); [exact Qle_0_1 | exact (QleT'_to_Qle _ _ HC1)]).
-  assert (Htwo0 : Qle 0 (1 + 1)) by apply Q2_nonneg.
+    by (apply (Qle_trans _ 1 _);
+        [exact (QleT'_to_Qle _ _ Qle_0_1) | exact (QleT'_to_Qle _ _ HC1)]).
+  assert (Htwo0 : Qle 0 (1 + 1))
+    by exact (QleT'_to_Qle _ _ Q2_nonneg).
   assert (Hsix0 : Qle 0 ((1 + 1) * (1 + 1 + 1))) by (unfold Qle; simpl; lia).
   set (P := (((1 + 1) * (1 + 1 + 1 + 1 + 1 + 1)) + 1) * (C * (q_pow B N0 / q_fact N0))).
   assert (HP0 : Qle 0 P).
@@ -383,12 +423,13 @@ Proof.
     - unfold Qle; simpl; lia.
     - apply (Qmult_le_0_compat C (q_pow B N0 / q_fact N0)).
       + exact HC0.
-      + apply q_pow_fact_nonneg. exact (QleT'_to_Qle _ _ HB). }
+      + exact (QleT'_to_Qle _ _ (q_pow_fact_nonneg B N0 HB)). }
   destruct (hpw_arch_decay_instT P eps (Qle_to_QleT' _ _ HP0) Hep) as [t Ht].
   exists N0. exists t. exact Ht.
 Qed.
 
-(* 假设审计：五件 Print Assumptions 全 Closed（零外部未证假设）              *)
+(* Assumption audit: Print Assumptions of the five items all report Closed
+   (zero external unproven assumptions). *)
 
 Print Assumptions hpwf_slot1_sin_cauchy.
 Print Assumptions hpwf_slot2_cos_cauchy.

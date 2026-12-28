@@ -1,79 +1,38 @@
-(* ==========================================================================)
-   abl9b_ext_chain_54.v — 延拓层装配件（A2+B3 合流·内点链 m→∞ 延拓层）
-   ── 模块名与数学使命：─────────────────────────────────────────────────────
-   本件构建缩放内点链 m→∞ 延拓层数学件，共四块：
-   ① Qinv 于 [3/4,∞) 的 Lipschitz 辅助引理：Q 层核（|inva−invb| ≤ (16/9)|a−b|，
-     域证书 QleT' (3/4) 形）+ real 层运输形（尾 3/4 下界 + 正间隙 sg 的
-     real_lt 支形）；
-   ② clamp（Qmin(Qmax(·,−1),1)，即件30 abl9b_wc 逐点语义）的 1-Lipschitz
-     逐点辅助引理（构造性分情形）；
-   ③ 缩放代数率辅助引理：(1−1/m)²·(x+h)·x 与 (x+h)·x 之差的显式 1/m 率
-     （率恒等 (k²−1)=(k−1)(k+1)，k:=1−1/m，|k−1|=1/m，|k+1|≤2）；
-   ④ 三项 eps 链骨架：以缩放对内点链给出的 LHS_m→LHS 与 RHS_m→RHS 收敛
-     证书为通用前件，组装 |LHS−RHS| ≤ |LHS−LHS_m|+|LHS_m−RHS_m|+|RHS_m−RHS|
-     的 real_eq 闭合；并以 b5b_ap_uniform（S11 一致连续核）实例化 LHS 侧
-     收敛证书，走通实例化路径（前层产出后 Hinner/HconvR 两参数位代入）。
-   ⑤ Hconv 参数位供给构造（B3合流接口位，件59 abl9b_rhs_sc_close
-     留接口的甲侧供给）：缩放对 w_m := h_m·inv(D_m)，D_m := 1+k_m²(x+h)x，
-     k_m := abl9b_ext_km(S m)（与件53 abl9b_ksc 同值）；点域事实
-     |h_n|<1/4 尾界 ⟹ (x+h)x ≥ −1/4 ⟹ D 与 D_m 逐点 ≥ 3/4，块① 直用；
-     |D_m−D| = (1−k_m²)·|(x+h)x| ≤ 2/(m+1)；合计 O(1/m) 显式系数 11/9；
-     (M,Nv) 双见证闭合证书=件59 Hconv 参数位逐字形（系数证书+收敛证书两件）。
-   ⑥ LHS real_eq↔(M1,M2) 尾语义互译包装（件59 交付报告 §七·2 点名合流
-     件）：real_eq/cv 形与 (M1,Nv) 逐点尾形双向互译三件，供三项 eps 链与
-     件59 (M1,M2) 闭合形无缝拼装。
-   ── 依赖清单：────────────────────────────────────────────────────────────
-   S01–S11（基础模块）+ abl9b_skeleton_30（abl9b_wc/abl9b_w/abl9b_w_clamp_dom/
-   abl9b_dom_pos/abl9b_h_abs_tail）+ abl_arctan_diff_20 + Stdlib（QArith/Qabs/Qround/Qminmax/
-   Setoid/Morphisms/Lia/Lqa/Extraction）。real_inv_proj 取自 S09（现势正本，
-   旧代际行号已失效，本件以实读重定位为准）。
-   ── 对标行（现势实读重定位）：──────────────────────────────────────────
-   b5b_ap_uniform：S11_TP3B5.v L7044（与合流裁决行号一致）；
-   clamp 构造：abl9b_skeleton_30.v L288-325；w 尾界 abl9b_w_bounds：L221（尾形
-   sigT）；域界 abl9b_dom_pos：L183；q_arch_inv：S02 L1684；b5n_xinv_le：
-   S11 L11884；b5i_abs_le_pointwise：S11 L9473；b5b_delta_pos：S11 L7122；
-   real_le：S02 L472（Or(real_lt,real_eq) 编码，结论支取 real_lt 需显式正
-   间隙见证，本件 real 层运输形按此取 sg>0 间隙参）；real_inv_proj：S09 L1446；
-   arctan_real_proj：S11 L909；atan_third_sum：S11 L816；q_arch_inv_pos：S02
-   L1741；real_plus/mult/opp/const_proj：S02 L1305-1323；QltT/QleT'：S02
-   L48/L99；qltT_div_pos：S02 L350；qltT_eq_compat_r：S02 L373（实读
-   重锚）。块⑤新增锚（实读）：real_inv_pos 定义体 S03
-   L6681（if Nat.leb N0 n 分支形，透明可展开）；real_inv_proj S09（见证=
-   域证书自身尾见证）；leb_correct 置真用法（S03 L6701/S09 L1456 同款）；
-   Qle_lt_or_eq/Qinv_lt_contravar/Qmult_inv_r（Stdlib QArith）；
-   b3r_one_proj：S11 L4395；件53 缩放对之接口（abl9b_ksc/xsc/hsc/sca_Hd，
-   件53 正本只读参照；ksc m = m/(m+1) 与本件 abl9b_ext_km(S m) 同值）。
-   ── 构造性注记：──────────────────────────────────────────────────────────
-   本件为零承认件：全链逐件证体真构造、逐件闭合，零承认命令字面（含占位
-   与中断类命令），零经典逻辑，零经典实数公理，零承认链短路策略（Q 序链
-   以显式引理逐链组合：传递/三角/乘法合同/反号单调；代数闭合用 nra——
-   Micromega 反射证明项，构造性，承认面由 Print Assumptions 核验为
-   Closed）。语句面全 Set 形
-   （QleT'/QltT/real_lt/real_le/sigT/And=A*B），零 Prop 泄露，假设位同检；
-   Qle/Qlt 仅出现于证明内部。Q 序链走显式引理组合，代数闭合用 nra
-   （Micromega 反射证明项，构造性，承认面由 Print Assumptions 核验为
-   Closed）。clamp 分情形走 Q.max_case_strong/Q.min_case_strong 的构造性
-   case 原理（P : Q -> Type 全类形，含合同支）。块⑤的 D_m 域证书
-   abl9b_ext_sca_Hd 以定义透明（Defined）闭合，使 real_inv_pos 定义体的
-   if 分支对见证 N4 定义性归约（(M,Nv) 闭合证书见证均匀性的构造基础）；
-   提取检验沿件59 前例取安全形（witness 形豁免提取命令，登记于终验节）。
-   ── 编译配方：────────────────────────────────────────────────────────────
-   source Live/toolchain/env.sh && unset COQLIB ROCQLIB
-   cd abl_a2b3_WASH3_pool && ulimit -s 65532
-   nice -19 rocq c -native-compiler no -Q "$PWD" "" abl9b_ext_chain_54.v
-   （编译道闸：起编前 ps 计 rocq ≤1，起编后全局 ≤2，禁两件并发。）
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : abl9b_ext_chain_54                                             *)
+(* Mission. Pointwise toolkit for the scaled interior-point chain m -> inf   *)
+(*            on the Cauchy-real layer: (1) reciprocal Lipschitz bound on    *)
+(*            [3/4,inf): |inv a - inv b| <= (16/9)|a-b|; (2) 1-Lipschitz     *)
+(*            clamp min(max(x,-1),1); (3) explicit 1/m rate of k_m :=       *)
+(*            1 - 1/m scaling; (4) three-term eps closure                  *)
+(*            |LHS-RHS| <= |LHS-LHS_m|+|LHS_m-RHS_m|+|RHS_m-RHS| over the   *)
+(*            cv/lk/dm0 certificates, its b5b_ap_uniform instantiation,     *)
+(*            the scaled witness w_m := h_m*inv(D_m), and the real_eq <->   *)
+(*            (M1,Nv) tail translation trio.                               *)
+(* Dependencies. S01_BaseRing; S02_CauchyComplete; S03_QExp;                 *)
+(*            S09_EntropyReal; S11_TP3B5; abl9b_skeleton_30;                *)
+(*            abl_arctan_diff_20; Stdlib QArith/Qabs/Qround/Qminmax/List/   *)
+(*            Bool/Arith/Setoid/Morphisms/Lia/Lqa.                         *)
+(* References. b5b_ap_uniform S11:7163; arctan_real_proj S11:938;            *)
+(*            atan_third_sum S11:847; b3_qmult_le_l S11:3645;                *)
+(*            b3r_one_proj S11:4486; b5n_xinv_le S11:12071; cw_unit         *)
+(*            S11:6717; q_arch_inv S02:1831; qltT_eq_compat_r S02:483;      *)
+(*            QeqT S02:227; QleT' S02:212; real_lt/le/eq S02:582-586;       *)
+(*            real_inv_pos S03:6968; real_inv_proj S09:1504;                *)
+(*            abl9b_w abl9b_skeleton_30:200.                               *)
+(* Constructivity. Conclusion faces are Set-carried: QltT/QleT'/QeqT         *)
+(*            bool-reflection forms, real_lt/real_le/real_eq, sigT          *)
+(*            certificates embedding only QltT/QleT'; no Prop enters a      *)
+(*            Set carrier. Prop faces stay in proofs, hypotheses and        *)
+(*            helper bridges. Zero axioms, zero classical logic, zero       *)
+(*            surrender commands; Definitions transparent, Qed on lemmas.  *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" this file.    *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
 Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
 Require Import S11_TP3B5.
 Require Import abl9b_skeleton_30.
 Require Import abl_arctan_diff_20.
@@ -82,29 +41,80 @@ From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
 From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Lia QArith.Qminmax.
 From Stdlib Require Import Lqa.
-From Stdlib Require Import Extraction.
 
 (* ============================================================ *)
-(* Q 层基建：绝对值号定号辅助引理（分情形材料）                    *)
-(*   |q| == q（0≤q）；|q| == −q（q≤0）；二者择一的 Set 形析取。    *)
+(* Bridge infrastructure: the landed modules state projection    *)
+(* facts in the decidable Set form QeqT; rewriting consumes the  *)
+(* constructive Prop face (Qeq, registered in S11), so the       *)
+(* Prop-typed bridges below lift each QeqT fact once.            *)
 (* ============================================================ *)
 
-Lemma abl9b_ext_abs_eq : forall q : Q, QleT' 0 q -> Qabs q == q.
+Lemma qeq_le_p : forall a b : Q, a == b -> Qle a b.
 Proof.
-  intros q H. apply Qabs_pos. apply QleT'_to_Qle. exact H.
+  intros a b Hab.
+  apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. exact Hab.
+Qed.
+
+Lemma prj_plus : forall (x y : Real) (n : nat),
+  projT1 (real_plus x y) n == projT1 x n + projT1 y n.
+Proof. intros x y n. apply qeqT_imp_qeq. apply real_plus_proj. Qed.
+
+Lemma prj_mult : forall (x y : Real) (n : nat),
+  projT1 (real_mult x y) n == projT1 x n * projT1 y n.
+Proof. intros x y n. apply qeqT_imp_qeq. apply real_mult_proj. Qed.
+
+Lemma prj_opp : forall (x : Real) (n : nat),
+  projT1 (real_opp x) n == - projT1 x n.
+Proof. intros x n. apply qeqT_imp_qeq. apply real_opp_proj. Qed.
+
+Lemma prj_const : forall (c : Q) (n : nat),
+  projT1 (real_const c) n == c.
+Proof. intros c n. apply qeqT_imp_qeq. apply real_const_proj. Qed.
+
+Lemma prj_abs : forall (x : Real) (n : nat),
+  projT1 (real_abs x) n == Qabs (projT1 x n).
+Proof. intros x n. apply qeqT_imp_qeq. apply real_abs_proj. Qed.
+
+Lemma prj_one : forall n : nat, projT1 real_one n == 1.
+Proof. intros n. apply qeqT_imp_qeq. apply b3r_one_proj. Qed.
+
+Lemma prj_arctan : forall (x : Real) (Hx : cw_unit x) (n : nat),
+  projT1 (cauchy_real_arctan x Hx) n == arctan_partial n (projT1 x n).
+Proof. intros x Hx n. apply qeqT_imp_qeq. apply arctan_real_proj. Qed.
+
+Lemma qmult_le_l_q : forall a b c : Q, Qle 0 c -> Qle a b -> Qle (c * a) (c * b).
+Proof.
+  intros a b c Hc Hab. apply QleT'_to_Qle. apply b3_qmult_le_l; assumption.
+Qed.
+
+Lemma leb_true : forall n m : nat, (n <= m)%nat -> (n <=? m) = true.
+Proof.
+  intros n m H. apply (proj2 (Nat.leb_le n m)). exact H.
+Qed.
+
+(* ============================================================ *)
+(* Block 1: Q-layer sign helpers for Qabs.                       *)
+(*   |q| == q when 0 <= q; the two-case disjunction (Set face).  *)
+(* ============================================================ *)
+
+Lemma abl9b_ext_abs_eq : forall q : Q, QleT' 0 q -> QeqT (Qabs q) q.
+Proof.
+  intros q H. apply qeq_imp_qeqT. apply Qabs_pos. apply QleT'_to_Qle. exact H.
 Qed.
 
 Lemma abl9b_ext_abs_pm : forall q : Q,
-  Or (And (QleT' 0 q) (Qabs q == q)) (And (QleT' q 0) (Qabs q == (- q))).
+  Or (And (QleT' 0 q) (QeqT (Qabs q) q))
+     (And (QleT' q 0) (QeqT (Qabs q) (- q))).
 Proof.
   intros q.
   destruct (Qle_bool q 0) eqn:Hd.
   - right. split.
     + apply Qle_to_QleT'.
       apply (proj1 (Qle_bool_iff q 0)). exact Hd.
-    + apply (Qeq_trans (Qabs q) (Qabs (- q))).
+    + apply qeq_imp_qeqT.
+      apply (Qeq_trans (Qabs q) (Qabs (- q))).
       * apply (Qeq_sym _ _). apply Qabs_opp.
-      * apply abl9b_ext_abs_eq.
+      * apply qeqT_imp_qeq. apply abl9b_ext_abs_eq.
         apply Qle_to_QleT'.
         assert (Hq : Qle q 0) by (apply (proj1 (Qle_bool_iff q 0)); exact Hd).
         nra.
@@ -125,10 +135,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 块① Qinv Lipschitz（[3/4,∞) 闭半域）                          *)
-(*   Q 层核：3/4≤a,b ⟹ |inva−invb| ≤ (16/9)|a−b|。                *)
-(*   链：inva−invb == (b−a)·inv(a·b)（显式代数恒等），再           *)
-(*   |inv(a·b)| == inv(a·b) ≤ inv(9/16) == 16/9（跨乘 b5n_xinv_le）。 *)
+(* Block 1: Qinv Lipschitz on the closed half-domain [3/4,inf).  *)
+(*   Chain: inv a - inv b == (b - a) * inv (a * b) (explicit     *)
+(*   algebraic identity), then |inv (a*b)| == inv (a*b) and      *)
+(*   inv (a*b) <= inv (9/16) == 16/9 via b5n_xinv_le.            *)
 (* ============================================================ *)
 
 Lemma abl9b_ext_qinv_lip : forall a b : Q,
@@ -143,11 +153,11 @@ Proof.
   assert (Hbp : Qlt 0 b) by (apply (Qlt_le_trans 0 (3#4) b); [exact Hlt4 | exact Hbq]).
   assert (Habp : Qlt 0 (a * b)) by (apply (Qmult_lt_0_compat a b); assumption).
   assert (Hza : ~ (a == 0)).
-  { intro Hz. assert (Hle0 : Qle a 0) by (apply qeq_imp_qle; exact Hz).
+  { intro Hz. assert (Hle0 : Qle a 0) by (apply qeq_le_p; exact Hz).
     assert (Hbad : Qle (3#4) 0) by (apply (Qle_trans (3#4) a 0); [exact Haq | exact Hle0]).
     exact (Qlt_not_eq 0 0 (Qlt_le_trans 0 (3#4) 0 Hlt4 Hbad) (Qeq_refl 0)). }
   assert (Hzb : ~ (b == 0)).
-  { intro Hz. assert (Hle0 : Qle b 0) by (apply qeq_imp_qle; exact Hz).
+  { intro Hz. assert (Hle0 : Qle b 0) by (apply qeq_le_p; exact Hz).
     assert (Hbad : Qle (3#4) 0) by (apply (Qle_trans (3#4) b 0); [exact Hbq | exact Hle0]).
     exact (Qlt_not_eq 0 0 (Qlt_le_trans 0 (3#4) 0 Hlt4 Hbad) (Qeq_refl 0)). }
   assert (Hzab : ~ (a * b == 0)).
@@ -156,7 +166,6 @@ Proof.
   assert (Hia : Qinv a * a == 1) by (rewrite Qmult_comm; apply Qmult_inv_r; exact Hza).
   assert (Hib : Qinv b * b == 1) by (rewrite Qmult_comm; apply Qmult_inv_r; exact Hzb).
   assert (HmDE : a * b * Qinv (a * b) == 1) by (apply Qmult_inv_r; exact Hzab).
-  (* 显式代数：(inva−invb)(a·b) == b−a，两端乘 inv(a·b) 得差恒等 *)
   assert (Hs2 : (Qinv a - Qinv b) * (a * b) == b - a).
   { assert (Hfac : (Qinv a - Qinv b) * (a * b)
                    == (Qinv a * a) * b - (Qinv b * b) * a) by ring.
@@ -172,7 +181,7 @@ Proof.
   { apply Qabs_wd. exact Hsplit. }
   rewrite Hstep1.
   apply (Qle_trans _ (Qmult (Qabs (b - a)) (Qabs (Qinv (a * b)))) _).
-  - apply qeq_imp_qle. apply Qabs_Qmult.
+  - apply qeq_le_p. apply Qabs_Qmult.
   - apply (Qle_trans _ (Qmult (Qabs (b - a)) (Qinv (a * b))) _).
     + rewrite (Qabs_pos (Qinv (a * b))
                 (Qlt_le_weak 0 (Qinv (a * b)) (Qinv_lt_0_compat (a * b) Habp))).
@@ -183,13 +192,13 @@ Proof.
       rewrite Habsw.
       assert (Hinv : Qle (Qinv (a * b)) (16#9)).
       { assert (Ht1 : Qle (1 * Qinv (a * b)) (Qinv (9#16)))
-          by (apply (b5n_xinv_le 1 (a * b) (9#16));
+          by (apply QleT'_to_Qle; apply (b5n_xinv_le 1 (a * b) (9#16));
               [exact Habp | unfold Qlt; simpl; lia | nra]).
         apply (Qle_trans _ (1 * Qinv (a * b)) _).
-        - apply qeq_imp_qle. ring.
+        - apply qeq_le_p. ring.
         - apply (Qle_trans _ (Qinv (9#16)) _).
           + exact Ht1.
-          + apply qeq_imp_qle. reflexivity. }
+          + apply qeq_le_p. reflexivity. }
       assert (Hsw : (16#9) * Qabs (a - b) == Qabs (a - b) * (16#9)) by ring.
       rewrite Hsw.
       rewrite (Qmult_comm (Qabs (a - b)) (Qinv (a * b))).
@@ -200,10 +209,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 块① real 层运输                                               *)
-(*   尾 3/4 下界 ⟹ 正性证书（ witnesses (1/2, ND) ）；            *)
-(*   运输形：|inv D − inv E| ≤ (16/9)|D−E| + sg（sg>0 正间隙参，  *)
-(*   real_le 的 Or 编码下取 real_lt 支，间隙见证 (1/2)·sg）。     *)
+(* Block 1: real-layer transport.                                *)
+(*   A tail lower bound of 3/4 yields strict positivity with     *)
+(*   witness (1/2, ND); the transported shape reads              *)
+(*   |inv D - inv E| <= (16/9)|D - E| + sg for any slack sg > 0  *)
+(*   (real_le is the Or (real_lt, real_eq) encoding, so the      *)
+(*   strict left branch carries the witness (1/2)*sg).           *)
 (* ============================================================ *)
 
 Lemma abl9b_ext_dom34_pos : forall D : Real,
@@ -218,7 +229,7 @@ Proof.
     apply (qltT_eq_compat_r
             (Qminus (projT1 D n) (projT1 real_zero n))
             (projT1 D n) (1#2)).
-    + cbn [projT1 real_zero]. ring.
+    + apply qeq_imp_qeqT. cbn [projT1 real_zero]. ring.
     + apply Qlt_to_QltT. nra.
 Qed.
 
@@ -248,27 +259,37 @@ Proof.
     apply NatLe_drop in Hn.
     assert (HnD : NatLe ND n) by (apply NatLe_lift; lia).
     assert (HnE : NatLe NE n) by (apply NatLe_lift; lia).
-    assert (HnDi : (NDi <= n)%nat) by lia.
-    assert (HnEi : (NEi <= n)%nat) by lia.
+    assert (HnDi : NatLe NDi n) by (apply NatLe_lift; lia).
+    assert (HnEi : NatLe NEi n) by (apply NatLe_lift; lia).
     assert (HL : projT1 (real_abs (real_plus
                       (real_inv_pos D (abl9b_ext_dom34_pos D HD34))
-                      (real_opp (real_inv_pos E (abl9b_ext_dom34_pos E HE34)))) ) n
+                      (real_opp (real_inv_pos E (abl9b_ext_dom34_pos E HE34))))) n
                  == Qabs (Qinv (projT1 D n) - Qinv (projT1 E n))).
-    { rewrite (real_abs_proj _ n).
-      rewrite (real_plus_proj _ _ n). rewrite (real_opp_proj _ n).
-      rewrite (HDi n HnDi). rewrite (HEi n HnEi). reflexivity. }
+    { rewrite (prj_abs _ n).
+      assert (HX : Qabs (projT1 (real_plus
+                          (real_inv_pos D (abl9b_ext_dom34_pos D HD34))
+                          (real_opp (real_inv_pos E (abl9b_ext_dom34_pos E HE34)))) n)
+                   == Qabs (Qinv (projT1 D n) - Qinv (projT1 E n))).
+      { apply Qabs_wd.
+        rewrite (prj_plus _ _ n). rewrite (prj_opp _ n).
+        rewrite (qeqT_imp_qeq _ _ (HDi n HnDi)).
+        rewrite (qeqT_imp_qeq _ _ (HEi n HnEi)).
+        reflexivity. }
+      rewrite HX. reflexivity. }
     assert (HR : projT1 (real_plus
                    (real_mult (real_const (16#9))
                               (real_abs (real_plus D (real_opp E))))
                    (real_const sg)) n
                  == (16#9) * Qabs (projT1 D n - projT1 E n) + sg).
-    { rewrite (real_plus_proj _ _ n). rewrite (real_mult_proj _ _ n).
-      rewrite (real_const_proj (16#9) n). rewrite (real_abs_proj _ n).
-      rewrite (real_plus_proj D (real_opp E) n). rewrite (real_opp_proj E n).
-      rewrite (real_const_proj sg n).
-      assert (Hatom : Qabs (projT1 D n + - projT1 E n)
-                      == Qabs (projT1 D n - projT1 E n)) by reflexivity.
-      rewrite Hatom. reflexivity. }
+    { rewrite (prj_plus _ _ n). rewrite (prj_mult _ _ n).
+      rewrite (prj_const (16#9) n).
+      assert (HX : Qabs (projT1 (real_plus D (real_opp E)) n)
+                   == Qabs (projT1 D n - projT1 E n)).
+      { apply Qabs_wd.
+        rewrite (prj_plus D (real_opp E) n). rewrite (prj_opp E n).
+        reflexivity. }
+      rewrite (prj_abs _ n). rewrite HX.
+      reflexivity. }
     apply (qltT_eq_compat_r
             (Qminus (projT1 (real_plus
                        (real_mult (real_const (16#9))
@@ -276,11 +297,11 @@ Proof.
                        (real_const sg)) n)
                     (projT1 (real_abs (real_plus
                                 (real_inv_pos D (abl9b_ext_dom34_pos D HD34))
-                                (real_opp (real_inv_pos E (abl9b_ext_dom34_pos E HE34)))) ) n))
+                                (real_opp (real_inv_pos E (abl9b_ext_dom34_pos E HE34))))) n))
             ((16#9) * Qabs (projT1 D n - projT1 E n) + sg
              - Qabs (Qinv (projT1 D n) - Qinv (projT1 E n)))
             ((1#2) * sg)).
-    + rewrite HR, HL. reflexivity.
+    + apply qeq_imp_qeqT. rewrite HR, HL. reflexivity.
     + apply Qlt_to_QltT.
       assert (H34D : QleT' (3#4) (projT1 D n)) by exact (HD n HnD).
       assert (H34E : QleT' (3#4) (projT1 E n)) by exact (HE n HnE).
@@ -292,18 +313,18 @@ Proof.
       nra.
 Qed.
 
-
 (* ============================================================ *)
-(* 块② clamp 1-Lipschitz（件30 abl9b_wc 逐点语义）                *)
-(*   clamp x := Qmin (Qmax x (−1)) 1；结论 |clamp a − clamp b| ≤   *)
-(*   |a − b|。证法：先立三点值刻画（x≤−1 ⟹ 值 −1；−1≤x≤1 ⟹ 值 x； *)
-(*   1≤x ⟹ 值 1），再按 Qle_bool 反射三分（构造性判据，Set 层），  *)
-(*   9 叶逐支以 nra 闭合；|a−b| 定号走块①的 Set 形析取辅助引理。  *)
+(* Block 2: clamp 1-Lipschitz, where clamp x := Qmin (Qmax x     *)
+(*   (-1)) 1. First the three-point value characterization       *)
+(*   (x <= -1 gives -1; -1 <= x <= 1 gives x; 1 <= x gives 1),   *)
+(*   then a constructive three-way split on Qle_bool; each leaf  *)
+(*   closes by nra; the |a - b| sign case comes from the Set     *)
+(*   disjunction helper above.                                   *)
 (* ============================================================ *)
 
-Lemma abl9b_ext_le_of_bool_false : forall x y : Q, Qle_bool x y = false -> Qle y x.
+Lemma abl9b_ext_le_of_bool_false : forall x y : Q, Qle_bool x y = false -> QleT' y x.
 Proof.
-  intros x y Hd.
+  intros x y Hd. apply Qle_to_QleT'.
   assert (Hn : ~ Qle x y).
   { intro Hc.
     assert (Ht : Qle_bool x y = true) by (apply (proj2 (Qle_bool_iff x y)); exact Hc).
@@ -311,10 +332,9 @@ Proof.
   nra.
 Qed.
 
-Lemma abl9b_ext_ge_of_bool_false : forall x : Q, Qle_bool x (-1) = false -> Qle (-1) x.
+Lemma abl9b_ext_ge_of_bool_false : forall x : Q, Qle_bool x (-1) = false -> QleT' (-1) x.
 Proof.
-  intros x Hd.
-  apply (abl9b_ext_le_of_bool_false x (-1) Hd).
+  intros x Hd. exact (abl9b_ext_le_of_bool_false x (-1) Hd).
 Qed.
 
 Lemma abl9b_ext_clamp_lip : forall a b : Q,
@@ -331,126 +351,175 @@ Proof.
   { intros x Hx. rewrite (Q.max_l x (-1)).
     - apply Q.min_r. exact Hx.
     - nra. }
-  (* 三分（构造性）：每个分支先把 Qle 形序假设落入环境，供叶支 nra 读取 *)
+  assert (Hnn : Qle 0 (Qabs (a - b))) by apply Qabs_nonneg.
+  (* constructive three-way split on Qle_bool; value congruences are
+     built with Qabs_wd (the only way to act under Qabs here) and applied
+     on the Qle face; each leaf closes linearly by nra *)
   destruct (Qle_bool a (-1)) eqn:Ha1.
-  - (* 支 A：a ≤ −1，clamp a == −1 *)
+  - (* branch A: a <= -1, clamp a == -1 *)
     assert (Hqa : Qle a (-1)) by (apply (proj1 (Qle_bool_iff a (-1))); exact Ha1).
-    rewrite (Hvalm a Hqa).
+    assert (Hca : Qabs (Qmin (Qmax a (-1)) 1 - Qmin (Qmax b (-1)) 1)
+                  == Qabs ((-1) - Qmin (Qmax b (-1)) 1)).
+    { apply Qabs_wd. rewrite (Hvalm a Hqa). reflexivity. }
+    rewrite Hca.
     destruct (Qle_bool b (-1)) eqn:Hb1.
     + assert (Hqb : Qle b (-1)) by (apply (proj1 (Qle_bool_iff b (-1))); exact Hb1).
-      rewrite (Hvalm b Hqb).
-      destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]]; rewrite He;
-        [ assert (Hsq : Qle 0 (a - b)) by (apply QleT'_to_Qle; exact Hs)
-        | assert (Hsq : Qle (a - b) 0) by (apply QleT'_to_Qle; exact Hs) ];
-        apply Qabs_Qle_condition; nra.
-    + assert (Hqgb : Qle (-1) b) by (apply abl9b_ext_ge_of_bool_false; exact Hb1).
+      assert (Hcb : Qabs ((-1) - Qmin (Qmax b (-1)) 1) == Qabs ((-1) - (-1))).
+      { apply Qabs_wd. rewrite (Hvalm b Hqb). reflexivity. }
+      rewrite Hcb.
+      assert (H0 : Qabs ((-1) - (-1)) == 0)
+        by (apply Qabs_pos; unfold Qle; simpl; lia).
+      rewrite H0. exact Hnn.
+    + assert (Hqgb : Qle (-1) b) by (apply QleT'_to_Qle; apply abl9b_ext_ge_of_bool_false; exact Hb1).
       destruct (Qle_bool 1 b) eqn:Hb2.
       * assert (Hqbp : Qle 1 b) by (apply (proj1 (Qle_bool_iff 1 b)); exact Hb2).
-        rewrite (Hvalp b Hqbp).
-        destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]]; rewrite He;
+        assert (Hcb : Qabs ((-1) - Qmin (Qmax b (-1)) 1) == Qabs ((-1) - 1)).
+        { apply Qabs_wd. rewrite (Hvalp b Hqbp). reflexivity. }
+        rewrite Hcb.
+        assert (Hc2 : Qabs ((-1) - 1) == - ((-1) - 1)).
+        { apply Qabs_neg. unfold Qle. simpl. lia. }
+        rewrite Hc2.
+        destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]];
           [ assert (Hsq : Qle 0 (a - b)) by (apply QleT'_to_Qle; exact Hs)
           | assert (Hsq : Qle (a - b) 0) by (apply QleT'_to_Qle; exact Hs) ];
-          apply Qabs_Qle_condition; nra.
-      * assert (Hqbl : Qle b 1) by (apply abl9b_ext_le_of_bool_false; exact Hb2).
-        rewrite (Hval0 b Hqgb Hqbl).
-        destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]]; rewrite He;
+          rewrite (qeqT_imp_qeq _ _ He); nra.
+      * assert (Hqbl : Qle b 1) by (apply QleT'_to_Qle; apply abl9b_ext_le_of_bool_false; exact Hb2).
+        assert (Hcb : Qabs ((-1) - Qmin (Qmax b (-1)) 1) == Qabs ((-1) - b)).
+        { apply Qabs_wd. rewrite (Hval0 b Hqgb Hqbl). reflexivity. }
+        rewrite Hcb.
+        assert (Hc2 : Qabs ((-1) - b) == - ((-1) - b)).
+        { apply Qabs_neg. nra. }
+        rewrite Hc2.
+        destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]];
           [ assert (Hsq : Qle 0 (a - b)) by (apply QleT'_to_Qle; exact Hs)
           | assert (Hsq : Qle (a - b) 0) by (apply QleT'_to_Qle; exact Hs) ];
-          apply Qabs_Qle_condition; nra.
+          rewrite (qeqT_imp_qeq _ _ He); nra.
   - destruct (Qle_bool 1 a) eqn:Ha2.
-    + (* 支 B：1 ≤ a，clamp a == 1 *)
+    + (* branch B: 1 <= a, clamp a == 1 *)
       assert (Hqap : Qle 1 a) by (apply (proj1 (Qle_bool_iff 1 a)); exact Ha2).
-      rewrite (Hvalp a Hqap).
+      assert (Hca : Qabs (Qmin (Qmax a (-1)) 1 - Qmin (Qmax b (-1)) 1)
+                    == Qabs (1 - Qmin (Qmax b (-1)) 1)).
+      { apply Qabs_wd. rewrite (Hvalp a Hqap). reflexivity. }
+      rewrite Hca.
       destruct (Qle_bool b (-1)) eqn:Hb1.
       * assert (Hqb : Qle b (-1)) by (apply (proj1 (Qle_bool_iff b (-1))); exact Hb1).
-        rewrite (Hvalm b Hqb).
-        destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]]; rewrite He;
+        assert (Hcb : Qabs (1 - Qmin (Qmax b (-1)) 1) == Qabs (1 - (-1))).
+        { apply Qabs_wd. rewrite (Hvalm b Hqb). reflexivity. }
+        rewrite Hcb.
+        assert (Hc2 : Qabs (1 - (-1)) == (1 - (-1))%Q).
+        { apply Qabs_pos. unfold Qle. simpl. lia. }
+        rewrite Hc2.
+        destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]];
           [ assert (Hsq : Qle 0 (a - b)) by (apply QleT'_to_Qle; exact Hs)
           | assert (Hsq : Qle (a - b) 0) by (apply QleT'_to_Qle; exact Hs) ];
-          apply Qabs_Qle_condition; nra.
-      * assert (Hqgb : Qle (-1) b) by (apply abl9b_ext_ge_of_bool_false; exact Hb1).
+          rewrite (qeqT_imp_qeq _ _ He); nra.
+      * assert (Hqgb : Qle (-1) b) by (apply QleT'_to_Qle; apply abl9b_ext_ge_of_bool_false; exact Hb1).
         destruct (Qle_bool 1 b) eqn:Hb2.
         -- assert (Hqbp : Qle 1 b) by (apply (proj1 (Qle_bool_iff 1 b)); exact Hb2).
-           rewrite (Hvalp b Hqbp).
-           destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]]; rewrite He;
+           assert (Hcb : Qabs (1 - Qmin (Qmax b (-1)) 1) == Qabs (1 - 1)).
+           { apply Qabs_wd. rewrite (Hvalp b Hqbp). reflexivity. }
+           rewrite Hcb.
+           assert (Hc2 : Qabs (1 - 1) == 0).
+           { apply Qabs_pos. unfold Qle. simpl. lia. }
+           rewrite Hc2. exact Hnn.
+        -- assert (Hqbl : Qle b 1) by (apply QleT'_to_Qle; apply abl9b_ext_le_of_bool_false; exact Hb2).
+           assert (Hcb : Qabs (1 - Qmin (Qmax b (-1)) 1) == Qabs (1 - b)).
+           { apply Qabs_wd. rewrite (Hval0 b Hqgb Hqbl). reflexivity. }
+           rewrite Hcb.
+           assert (Hc2 : Qabs (1 - b) == (1 - b)%Q).
+           { apply Qabs_pos. nra. }
+           rewrite Hc2.
+           destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]];
              [ assert (Hsq : Qle 0 (a - b)) by (apply QleT'_to_Qle; exact Hs)
              | assert (Hsq : Qle (a - b) 0) by (apply QleT'_to_Qle; exact Hs) ];
-             apply Qabs_Qle_condition; nra.
-        -- assert (Hqbl : Qle b 1) by (apply abl9b_ext_le_of_bool_false; exact Hb2).
-           rewrite (Hval0 b Hqgb Hqbl).
-           destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]]; rewrite He;
-             [ assert (Hsq : Qle 0 (a - b)) by (apply QleT'_to_Qle; exact Hs)
-             | assert (Hsq : Qle (a - b) 0) by (apply QleT'_to_Qle; exact Hs) ];
-             apply Qabs_Qle_condition; nra.
-    + (* 支 C：−1 ≤ a ≤ 1，clamp a == a *)
-      assert (Hqal : Qle a 1) by (apply abl9b_ext_le_of_bool_false; exact Ha2).
-      assert (Hqga : Qle (-1) a) by (apply abl9b_ext_ge_of_bool_false; exact Ha1).
-      rewrite (Hval0 a Hqga Hqal).
+           rewrite (qeqT_imp_qeq _ _ He); nra.
+    + (* branch C: -1 <= a <= 1, clamp a == a *)
+      assert (Hqal : Qle a 1) by (apply QleT'_to_Qle; apply abl9b_ext_le_of_bool_false; exact Ha2).
+      assert (Hqga : Qle (-1) a) by (apply QleT'_to_Qle; apply abl9b_ext_ge_of_bool_false; exact Ha1).
+      assert (Hca : Qabs (Qmin (Qmax a (-1)) 1 - Qmin (Qmax b (-1)) 1)
+                    == Qabs (a - Qmin (Qmax b (-1)) 1)).
+      { apply Qabs_wd. rewrite (Hval0 a Hqga Hqal). reflexivity. }
+      rewrite Hca.
       destruct (Qle_bool b (-1)) eqn:Hb1.
       * assert (Hqb : Qle b (-1)) by (apply (proj1 (Qle_bool_iff b (-1))); exact Hb1).
-        rewrite (Hvalm b Hqb).
-        destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]]; rewrite He;
+        assert (Hcb : Qabs (a - Qmin (Qmax b (-1)) 1) == Qabs (a - (-1))).
+        { apply Qabs_wd. rewrite (Hvalm b Hqb). reflexivity. }
+        rewrite Hcb.
+        assert (Hc2 : Qabs (a - (-1)) == (a - (-1))%Q).
+        { apply Qabs_pos. nra. }
+        rewrite Hc2.
+        destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]];
           [ assert (Hsq : Qle 0 (a - b)) by (apply QleT'_to_Qle; exact Hs)
           | assert (Hsq : Qle (a - b) 0) by (apply QleT'_to_Qle; exact Hs) ];
-          apply Qabs_Qle_condition; nra.
-      * assert (Hqgb : Qle (-1) b) by (apply abl9b_ext_ge_of_bool_false; exact Hb1).
+          rewrite (qeqT_imp_qeq _ _ He); nra.
+      * assert (Hqgb : Qle (-1) b) by (apply QleT'_to_Qle; apply abl9b_ext_ge_of_bool_false; exact Hb1).
         destruct (Qle_bool 1 b) eqn:Hb2.
         -- assert (Hqbp : Qle 1 b) by (apply (proj1 (Qle_bool_iff 1 b)); exact Hb2).
-           rewrite (Hvalp b Hqbp).
-           destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]]; rewrite He;
+           assert (Hcb : Qabs (a - Qmin (Qmax b (-1)) 1) == Qabs (a - 1)).
+           { apply Qabs_wd. rewrite (Hvalp b Hqbp). reflexivity. }
+           rewrite Hcb.
+           assert (Hc2 : Qabs (a - 1) == - (a - 1)).
+           { apply Qabs_neg. nra. }
+           rewrite Hc2.
+           destruct (abl9b_ext_abs_pm (a - b)) as [[Hs He] | [Hs He]];
              [ assert (Hsq : Qle 0 (a - b)) by (apply QleT'_to_Qle; exact Hs)
              | assert (Hsq : Qle (a - b) 0) by (apply QleT'_to_Qle; exact Hs) ];
-             apply Qabs_Qle_condition; nra.
-        -- assert (Hqbl : Qle b 1) by (apply abl9b_ext_le_of_bool_false; exact Hb2).
-           rewrite (Hval0 b Hqgb Hqbl).
+           rewrite (qeqT_imp_qeq _ _ He); nra.
+        -- assert (Hqbl : Qle b 1) by (apply QleT'_to_Qle; apply abl9b_ext_le_of_bool_false; exact Hb2).
+           assert (Hcb : Qabs (a - Qmin (Qmax b (-1)) 1) == Qabs (a - b)).
+           { apply Qabs_wd. rewrite (Hval0 b Hqgb Hqbl). reflexivity. }
+           rewrite Hcb.
            apply Qle_refl.
 Qed.
 
 (* ============================================================ *)
-(* 块③ 缩放代数率                                                *)
-(*   k_m := 1 − 1/m（分母取 S11 同款 (Z.of_nat m # 1) 除式形）；    *)
-(*   率恒等 k²−1 == (k−1)(k+1)，|k−1| == 1/m，|k+1| ≤ 2，         *)
-(*   故 |k²·u·x − u·x| ≤ (1/m)·2·|u||x| ≤ 2·(1/m)。              *)
-(*   语句面率写为乘积形 2·(1/(Z.of_nat m # 1))，使全部代数闭合     *)
-(*   目标保持对该原子线性（块①检验实测：二次除原子 nra 无 witness）。 *)
+(* Block 3: scaling algebra.                                     *)
+(*   k_m := 1 - 1/m (division spelled over the nat cast, as in   *)
+(*   S11). Rate identity k^2 - 1 == (k - 1)(k + 1), |k - 1| ==   *)
+(*   1/m, |k + 1| <= 2, hence |k^2 u x - u x| <= 2*(1/m) with    *)
+(*   the rate written in product form so every closing goal      *)
+(*   stays linear in the division atom.                          *)
 (* ============================================================ *)
 
 Definition abl9b_ext_km (m : nat) : Q :=
   (1%Q - 1 / ((Z.of_nat m)%Z # 1)%Q)%Q.
 
 Lemma abl9b_ext_km_pos : forall m : nat, NatLe 1 m ->
-  Qle 0 (1 / ((Z.of_nat m)%Z # 1)%Q).
+  QleT' 0 (1 / ((Z.of_nat m)%Z # 1)%Q).
 Proof.
   intros m Hm1.
   assert (Hn1 : (1 <= m)%nat) by (apply (NatLe_drop 1 m); exact Hm1).
   assert (Hzm : (1 <= Z.of_nat m)%Z) by lia.
   assert (Hpos : Qlt 0 ((Z.of_nat m)%Z # 1)%Q) by (unfold Qlt; simpl; lia).
   unfold Qdiv.
+  apply Qle_to_QleT'.
   apply (Qmult_le_0_compat 1 (Qinv ((Z.of_nat m)%Z # 1)%Q)).
   - unfold Qle. simpl. lia.
   - apply Qlt_le_weak. apply Qinv_lt_0_compat. exact Hpos.
 Qed.
 
 Lemma abl9b_ext_km_le1 : forall m : nat, NatLe 1 m ->
-  Qle (1 / ((Z.of_nat m)%Z # 1)%Q) 1.
+  QleT' (1 / ((Z.of_nat m)%Z # 1)%Q) 1.
 Proof.
   intros m Hm1.
   assert (Hn1 : (1 <= m)%nat) by (apply (NatLe_drop 1 m); exact Hm1).
   assert (Hzm : (1 <= Z.of_nat m)%Z) by lia.
   assert (Hpos : Qlt 0 ((Z.of_nat m)%Z # 1)%Q) by (unfold Qlt; simpl; lia).
   unfold Qdiv.
+  apply Qle_to_QleT'.
   apply (Qle_trans _ (Qinv 1) _).
-  - apply (b5n_xinv_le 1 ((Z.of_nat m)%Z # 1)%Q 1);
+  - apply QleT'_to_Qle.
+    apply (b5n_xinv_le 1 ((Z.of_nat m)%Z # 1)%Q 1);
       [exact Hpos | unfold Qlt; simpl; lia | unfold Qle; simpl; lia].
-  - apply qeq_imp_qle. reflexivity.
+  - apply qeq_le_p. reflexivity.
 Qed.
 
 Lemma abl9b_ext_scaled_bnd : forall (m : nat) (xq : Q),
   NatLe 1 m -> QleT' (Qabs xq) 1 -> QleT' (Qabs (abl9b_ext_km m * xq)) 1.
 Proof.
   intros m xq Hm1 Hx.
-  pose proof (abl9b_ext_km_pos m Hm1) as Hqz.
-  pose proof (abl9b_ext_km_le1 m Hm1) as Hq2.
+  pose proof (QleT'_to_Qle _ _ (abl9b_ext_km_pos m Hm1)) as Hqz.
+  pose proof (QleT'_to_Qle _ _ (abl9b_ext_km_le1 m Hm1)) as Hq2.
   assert (Hkm0 : Qle 0 (abl9b_ext_km m)) by (unfold abl9b_ext_km; nra).
   assert (Hkm1 : Qle (abl9b_ext_km m) 1) by (unfold abl9b_ext_km; nra).
   apply Qle_to_QleT'.
@@ -470,14 +539,14 @@ Lemma abl9b_ext_scale_rate : forall (m : nat) (xq uq : Q),
         (2 * (1 / ((Z.of_nat m)%Z # 1)%Q)).
 Proof.
   intros m xq uq Hm1 Hx Hu.
-  pose proof (abl9b_ext_km_pos m Hm1) as Hqz.
-  pose proof (abl9b_ext_km_le1 m Hm1) as Hq2.
+  pose proof (QleT'_to_Qle _ _ (abl9b_ext_km_pos m Hm1)) as Hqz.
+  pose proof (QleT'_to_Qle _ _ (abl9b_ext_km_le1 m Hm1)) as Hq2.
   assert (Hkm0 : Qle 0 (abl9b_ext_km m)) by (unfold abl9b_ext_km; nra).
   assert (Hk1 : Qabs (abl9b_ext_km m - 1) == (1 / ((Z.of_nat m)%Z # 1)%Q)).
   { assert (He : abl9b_ext_km m - 1 == - (1 / ((Z.of_nat m)%Z # 1)%Q))
       by (unfold abl9b_ext_km; ring).
     rewrite He. rewrite Qabs_opp.
-    apply abl9b_ext_abs_eq.
+    apply qeqT_imp_qeq. apply abl9b_ext_abs_eq.
     apply Qle_to_QleT'. exact Hqz. }
   assert (Hk2 : Qle (Qabs (abl9b_ext_km m + 1)) 2).
   { assert (Hkpos : Qle 0 (abl9b_ext_km m + 1)) by (unfold abl9b_ext_km; nra).
@@ -496,7 +565,11 @@ Proof.
   assert (Halg : abl9b_ext_km m * (abl9b_ext_km m * (uq * xq)) - uq * xq
                  == (abl9b_ext_km m - 1)
                     * ((abl9b_ext_km m + 1) * (uq * xq))) by ring.
-  rewrite Halg, Qabs_Qmult, Qabs_Qmult, Hk1.
+  assert (Habs0 : Qabs (abl9b_ext_km m * (abl9b_ext_km m * (uq * xq)) - uq * xq)
+                  == Qabs ((abl9b_ext_km m - 1)
+                           * ((abl9b_ext_km m + 1) * (uq * xq)))).
+  { apply Qabs_wd. exact Halg. }
+  rewrite Habs0, Qabs_Qmult, Qabs_Qmult, Hk1.
   apply (Qle_trans _ (Qmult (1 / ((Z.of_nat m)%Z # 1)%Q)
                             (Qmult 2 (Qabs (uq * xq)))) _).
   - rewrite (Qmult_comm (1 / ((Z.of_nat m)%Z # 1)%Q)
@@ -520,17 +593,17 @@ Proof.
         apply (Qmult_le_compat_r (Qabs (uq * xq)) 1 2);
           [exact Hux | unfold Qle; simpl; lia].
       * exact Hqz.
-    + apply qeq_imp_qle. ring.
+    + apply qeq_le_p. ring.
 Qed.
 
 (* ============================================================ *)
-(* 块④ 三项 eps 链闭合骨架（real_eq 语义，主公式代入点）          *)
-(*   收敛证书 abl9b_ext_cv：Y_m→Y 的逐坐标 real_eq 形见证（取号    *)
-(*   m ≥ m0 与 n ≥ N 二元一致）；链接证书 abl9b_ext_lk：           *)
-(*   |Y_m−Z_m| ≤ δ_m 逐坐标；率证书 abl9b_ext_dm0：δ_m→0。骨架     *)
-(*   定理 abl9b_ext_threeterm：|LHS−RHS| ≤ |LHS−LHS_m|+|LHS_m−    *)
-(*   RHS_m|+|RHS_m−RHS| 三点三角链 + δ_m→0 ⟹ real_eq LHS RHS，    *)
-(*   见证显式（m0/N 逐 eps 取号），零 case-split。                 *)
+(* Block 4: three-term eps closure skeleton (real_eq semantics). *)
+(*   The convergence certificate abl9b_ext_cv states Y_m -> Y    *)
+(*   coordinatewise with a double index (m >= m0 and n >= N);     *)
+(*   abl9b_ext_lk bounds |Y_m - Z_m| <= delta_m pointwise;        *)
+(*   abl9b_ext_dm0 states delta_m -> 0. The skeleton theorem      *)
+(*   chains the three-point triangle with the explicit witness    *)
+(*   (indices picked per eps), no case split anywhere.            *)
 (* ============================================================ *)
 
 Definition abl9b_ext_cv (Y : Real) (Ym : nat -> Real) : Set :=
@@ -572,36 +645,43 @@ Proof.
   pose proof (HcvZ' M n HmZ HnZ) as HZ.
   pose proof (Hlk M n) as HLK.
   apply Qlt_to_QltT.
-  (* 三点三角链：|y−z| ≤ |ym−y| + (|ym−zm|+|zm−z|)，首项经取反定形 *)
-  assert (Heq : projT1 Y n - projT1 Z n
-                == - (projT1 (Ym M) n - projT1 Y n)
-                   + ((projT1 (Ym M) n - projT1 (Zm M) n)
-                      + (projT1 (Zm M) n - projT1 Z n))) by ring.
-  rewrite Heq.
-  pose proof (Qabs_triangle
-    (- (projT1 (Ym M) n - projT1 Y n))
-    ((projT1 (Ym M) n - projT1 (Zm M) n)
-     + (projT1 (Zm M) n - projT1 Z n))) as Htri1.
-  rewrite Qabs_opp in Htri1.
-  apply (Qle_lt_trans _ (Qabs (projT1 (Ym M) n - projT1 Y n)
-                          + Qabs ((projT1 (Ym M) n - projT1 (Zm M) n)
-                                  + (projT1 (Zm M) n - projT1 Z n))) _).
-  - exact Htri1.
-  - apply (Qle_lt_trans _ (Qabs (projT1 (Ym M) n - projT1 Y n)
-                           + (Qabs (projT1 (Ym M) n - projT1 (Zm M) n)
-                              + Qabs (projT1 (Zm M) n - projT1 Z n))) _).
+  (* three-point triangle: |y - z| <= |ym - y| + (|ym - zm| + |zm - z|);
+     the congruence is built at the Qabs level (Qabs_wd) and applied on
+     the Qle face, since the Qlt goal admits no setoid rewriting *)
+  apply (Qle_lt_trans (Qabs (projT1 Y n - projT1 Z n))
+                      (Qabs (projT1 (Ym M) n - projT1 Y n)
+                       + Qabs ((projT1 (Ym M) n - projT1 (Zm M) n)
+                               + (projT1 (Zm M) n - projT1 Z n)))
+                      eps).
+  - assert (Habs : Qabs (projT1 Y n - projT1 Z n)
+                   == Qabs (- (projT1 (Ym M) n - projT1 Y n)
+                            + ((projT1 (Ym M) n - projT1 (Zm M) n)
+                               + (projT1 (Zm M) n - projT1 Z n)))).
+    { apply Qabs_wd. ring. }
+    rewrite Habs.
+    pose proof (Qabs_triangle (- (projT1 (Ym M) n - projT1 Y n))
+                ((projT1 (Ym M) n - projT1 (Zm M) n)
+                 + (projT1 (Zm M) n - projT1 Z n))) as Htri1.
+    rewrite Qabs_opp in Htri1.
+    exact Htri1.
+  - apply (Qle_lt_trans _
+             (Qabs (projT1 (Ym M) n - projT1 Y n)
+              + (Qabs (projT1 (Ym M) n - projT1 (Zm M) n)
+                 + Qabs (projT1 (Zm M) n - projT1 Z n))) _).
     + apply Qplus_le_compat; [apply Qle_refl | apply Qabs_triangle].
     + pose proof (QltT_to_Qlt _ _ HY) as HYq.
       pose proof (QltT_to_Qlt _ _ HZ) as HZq.
       pose proof (QleT'_to_Qle _ _ HLK) as HLKq.
       pose proof (QleT'_to_Qle _ _ Hd) as Hdq.
       assert (Hs : Qle (t + (t + t)) eps)
-        by (apply qeq_imp_qle; exact (atan_third_sum eps)).
+        by (apply qeq_le_p; apply qeqT_imp_qeq; exact (atan_third_sum eps)).
       nra.
 Qed.
 
-(* δ_m := C·(1/m) 显式率证书（全非严格链：C/m ≤ C/(N+2) ≤        *)
-(* C·(eps/(C+1)) ≤ eps，比值 C/(C+1) ≤ 1，零 case-split）         *)
+(* Explicit rate certificate delta_m := C * (1/m): the whole chain
+   is non-strict, C/m <= C/(N+2) <= C*(eps/(C+1)) <= eps, with the
+   ratio C/(C+1) <= 1; no case split (the one strictness gap is
+   closed by a constructive Nat.eq_dec disjunction). *)
 Lemma abl9b_ext_dm_rate : forall C : Q, QleT' 0 C ->
   abl9b_ext_dm0 (fun m : nat => C * (1 / ((Z.of_nat m)%Z # 1)%Q)).
 Proof.
@@ -611,18 +691,17 @@ Proof.
   assert (HdivT : QltT 0 (eps / (C + 1)))
     by (apply (qltT_div_pos eps (C + 1));
         [exact Heps | apply Qlt_to_QltT; exact HCp]).
-  pose proof (QltT_to_Qlt _ _ HdivT) as Hdivq.
-  destruct (q_arch_inv (eps / (C + 1)) Hdivq) as [N HN].
+  destruct (q_arch_inv (eps / (C + 1)) HdivT) as [N HN].
   exists (N + 2)%nat. intros m Hm.
   assert (Hm2 : (N + 2 <= m)%nat) by (apply (NatLe_drop (N + 2) m); exact Hm).
   assert (Hinv : Qle (1 / ((Z.of_nat m)%Z # 1)%Q)
                      (1 / (Z.of_nat (N + 2) # 1))).
   { assert (HaDm : Qlt 0 ((Z.of_nat m)%Z # 1)%Q) by (unfold Qlt; simpl; lia).
     assert (HaDN : Qlt 0 ((Z.of_nat (N + 2)) # 1)) by (unfold Qlt; simpl; lia).
-    (* 反序核：m ≥ N+2 时 Qinv 单调不增。等号支平凡；严格支走
-       Qinv_lt_contravar（S02 q_arch_inv_mono 同款方向：p<q ⊢ /q</p），
-       前稿把剩余目标立成 (N+2)<m 无严格前提故为假目标——此处以
-       Nat.eq_dec 显式补严格间隙（构造性二分，无排中公理）。 *)
+    (* reciprocal antitone core: for m >= N+2 the equality case is
+       trivial and the strict case goes through Qinv_lt_contravar
+       (p < q gives /q < /p); the strict gap is supplied by the
+       constructive Nat.eq_dec disjunction. *)
     assert (Hcore : Qle (Qinv ((Z.of_nat m)%Z # 1)%Q)
                         (Qinv (Z.of_nat (N + 2) # 1))).
     { destruct (Nat.eq_dec (N + 2) m) as [Heq | Hne].
@@ -633,10 +712,10 @@ Proof.
                   ((Z.of_nat m)%Z # 1)%Q HaDN HaDm)).
         unfold Qlt. simpl. lia. }
     apply (Qle_trans _ (Qinv ((Z.of_nat m)%Z # 1)%Q) _).
-    - apply qeq_imp_qle. unfold Qdiv. ring.
+    - apply qeq_le_p. unfold Qdiv. ring.
     - apply (Qle_trans _ (Qinv (Z.of_nat (N + 2) # 1)) _).
       + exact Hcore.
-      + apply qeq_imp_qle. unfold Qdiv. ring. }
+      + apply qeq_le_p. unfold Qdiv. ring. }
   assert (Hs1 : Qle (C * (1 / ((Z.of_nat m)%Z # 1)%Q))
                     (C * (1 / (Z.of_nat (N + 2) # 1)))).
   { rewrite (Qmult_comm C (1 / ((Z.of_nat m)%Z # 1)%Q)).
@@ -651,15 +730,15 @@ Proof.
     apply (Qmult_le_compat_r (1 / (Z.of_nat (N + 2) # 1))
                              (eps / (C + 1)) C);
       [apply (Qlt_le_weak (1 / (Z.of_nat (N + 2) # 1)) (eps / (C + 1)));
-       exact HN | exact HC0]. }
+       exact (QltT_to_Qlt _ _ HN) | exact HC0]. }
   assert (HCle : Qle C (C + 1)) by nra.
   assert (Heps0 : Qle 0 eps) by (apply (Qlt_le_weak 0 eps); apply QltT_to_Qlt; exact Heps).
   assert (Hu0 : Qle 0 (Qinv (C + 1)))
     by (apply (Qlt_le_weak 0 (Qinv (C + 1)));
         apply (Qinv_lt_0_compat (C + 1)); exact HCp).
-  (* 比值锚：C·u ≤ 1，u := Qinv(C+1)。锚一 (C+1)·u == 1 由 Qmult_inv_r
-     （u 为原子，此等式非 ring 方程，禁用 ring）；锚二 C ≤ C+1 跨乘。
-     前稿把 Hratio 误立为 C·u ≤ 1·u（⟺ C ≤ 1，对 C>1 假命题）——不可证目标勘定重锚。 *)
+  (* ratio anchor: C * u <= 1 for u := Qinv (C + 1). The identity
+     (C+1)*u == 1 is Qmult_inv_r (u is an atom, not a ring equation
+     step); then cross-multiply C <= C+1. *)
   assert (Hzcp : ~ ((C + 1) == 0)).
   { intro Hz. rewrite Hz in HCp.
     exact (Qlt_not_eq 0 0 HCp (Qeq_refl 0)). }
@@ -668,40 +747,42 @@ Proof.
   { apply (Qle_trans _ ((C + 1) * Qinv (C + 1)) _).
     - apply (Qmult_le_compat_r C (C + 1) (Qinv (C + 1)));
         [exact HCle | exact Hu0].
-    - apply qeq_imp_qle. rewrite Hcr. reflexivity. }
+    - apply qeq_le_p. rewrite Hcr. reflexivity. }
   assert (Hs3a : Qle (C * Qinv (C + 1) * eps) eps).
   { apply (Qle_trans _ (1 * eps) _).
     - apply (Qmult_le_compat_r (C * Qinv (C + 1)) 1 eps);
         [exact Hratio | exact Heps0].
-    - apply qeq_imp_qle. ring. }
-  (* 终装配：目标 LHS 是 C·(1/(m#1))（m 相关），走 Hs1→Hs2→比值锚三段；
-     eps/(C+1) 与 eps·Qinv(C+1) 定义性可换，由 qeq_imp_qle+unfold Qdiv+ring
-     闭合（前稿把终装配目标误立为 C·(eps/(C+1))——与其续作目标错位）。 *)
+    - apply qeq_le_p. ring. }
+  (* final assembly: LHS is C * (1/(m#1)); chain Hs1 -> Hs2 -> the
+     ratio anchor; eps/(C+1) and eps * Qinv (C+1) are definitionally
+     interchangeable via qeq_le_p + unfold Qdiv + ring. *)
   apply Qle_to_QleT'.
   apply (Qle_trans _ (C * (1 / (Z.of_nat (N + 2) # 1))) _).
   - exact Hs1.
   - apply (Qle_trans _ (C * (eps / (C + 1))) _).
     + exact Hs2.
     + apply (Qle_trans _ (C * Qinv (C + 1) * eps) _).
-      * apply qeq_imp_qle. unfold Qdiv. ring.
+      * apply qeq_le_p. unfold Qdiv. ring.
       * exact Hs3a.
 Qed.
 
 (* ============================================================ *)
-(* 块④ LHS 侧 b5b_ap_uniform 实例化：缩放族 LHS_m → LHS 收敛证书  *)
-(*   LHS := arctan(x+h) − arctan(x)（闭域 cw_unit 逐点证书）；     *)
-(*   LHS_m := 同形于 (km·(x+h), km·x)，km := abl9b_ext_km(S m)；   *)
-(*   逐坐标 |LHS_n−(LHS_m)_n| ≤ |S_n a−S_n ka|+|S_n kx−S_n x|     *)
-(*   各以 b5b_ap_uniform（eps/2, d0）闭合；1/(S m) ≤ d0 由        *)
-(*   q_arch_inv + b5n_xinv_le 反号单调显式取号。                   *)
+(* Block 4: LHS-side b5b_ap_uniform instantiation: the scaled    *)
+(*   family LHS_m -> LHS. LHS := arctan(x+h) - arctan(x) (with   *)
+(*   the pointwise cw_unit certificates); LHS_m has the same     *)
+(*   shape at (k_m*(x+h), k_m*x) with k_m := abl9b_ext_km (S m). *)
+(*   Coordinatewise |LHS_n - (LHS_m)_n| <= |S_n a - S_n k a| +   *)
+(*   |S_n k x - S_n x|, each half closed by b5b_ap_uniform at    *)
+(*   eps/2; 1/(S m) <= d0 is read off q_arch_inv through the     *)
+(*   antitone reciprocal (b5n_xinv_le).                          *)
 (* ============================================================ *)
 
 Lemma abl9b_ext_scx_proj : forall (k : Q) (x : Real) (n : nat),
-  projT1 (real_mult (real_const k) x) n == k * projT1 x n.
+  QeqT (projT1 (real_mult (real_const k) x) n) (k * projT1 x n).
 Proof.
-  intros k x n.
-  rewrite (real_mult_proj (real_const k) x n).
-  rewrite (real_const_proj k n).
+  intros k x n. apply qeq_imp_qeqT.
+  rewrite (prj_mult (real_const k) x n).
+  rewrite (prj_const k n).
   reflexivity.
 Qed.
 
@@ -709,27 +790,34 @@ Lemma abl9b_ext_km_cwu : forall (m : nat) (x : Real) (Hx : cw_unit x),
   cw_unit (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x).
 Proof.
   intros m x Hx n.
-  (* Qeq 集合体重写不穿 QleT'（S02 自设关系无已注册等变实例），
-     先降到 Qle（stdlib 注册族）再做投影重写，回程经 QleT'_to_Qle。 *)
+  (* the Qabs congruence is built with Qabs_wd and applied on the Qle
+     face; the scaled-bound lemma then closes (QleT' face converted) *)
   apply Qle_to_QleT'.
-  rewrite abl9b_ext_scx_proj.
-  apply QleT'_to_Qle.
+  assert (Hcf : Qabs (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n)
+                == Qabs (abl9b_ext_km (Datatypes.S m) * projT1 x n)).
+  { apply Qabs_wd. apply qeqT_imp_qeq. apply abl9b_ext_scx_proj. }
+  rewrite Hcf.
   assert (Hm1 : NatLe 1 (Datatypes.S m)) by (apply NatLe_lift; lia).
-  exact (abl9b_ext_scaled_bnd (Datatypes.S m) (projT1 x n) Hm1 (Hx n)).
+  exact (QleT'_to_Qle _ _ (abl9b_ext_scaled_bnd (Datatypes.S m) (projT1 x n) Hm1 (Hx n))).
 Qed.
 
 Lemma abl9b_ext_kmdiff_bnd : forall (m : nat) (z d0 : Q),
   QleT' (Qabs z) 1 ->
   Qle (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) d0 ->
-  Qle (Qabs (z - abl9b_ext_km (Datatypes.S m) * z)) d0.
+  QleT' (Qabs (z - abl9b_ext_km (Datatypes.S m) * z)) d0.
 Proof.
   intros m z d0 Hz Hq.
   assert (Hm1 : NatLe 1 (Datatypes.S m)) by (apply NatLe_lift; lia).
-  pose proof (abl9b_ext_km_pos (Datatypes.S m) Hm1) as Hq0.
+  assert (Hq0 : Qle 0 (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q))
+    by (apply QleT'_to_Qle; apply abl9b_ext_km_pos; exact Hm1).
   assert (He : z - abl9b_ext_km (Datatypes.S m) * z
                == (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) * z)
     by (unfold abl9b_ext_km; ring).
-  rewrite He, Qabs_Qmult.
+  apply Qle_to_QleT'.
+  assert (Habs : Qabs (z - abl9b_ext_km (Datatypes.S m) * z)
+                 == Qabs ((1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) * z)).
+  { apply Qabs_wd. exact He. }
+  rewrite Habs, Qabs_Qmult.
   rewrite (Qabs_pos (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) Hq0).
   apply (Qle_trans _ (Qmult (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) 1) _).
   - rewrite (Qmult_comm (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) (Qabs z)).
@@ -738,7 +826,7 @@ Proof.
              (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q));
       [apply QleT'_to_Qle; exact Hz | exact Hq0].
   - apply (Qle_trans _ (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) _).
-    + apply qeq_imp_qle. ring.
+    + apply qeq_le_p. ring.
     + exact Hq.
 Qed.
 
@@ -770,69 +858,99 @@ Proof.
     - apply QltT_to_Qlt. exact Heps.
     - apply Qinv_lt_0_compat. unfold Qlt. simpl. lia. }
   destruct (b5b_ap_uniform (eps / 2) H2q) as [M [d0 [Hd0 Hcore]]].
-  assert (Hd0q : Qlt 0 d0) by exact (QltT_to_Qlt 0 d0 Hd0).
-  destruct (q_arch_inv d0 Hd0q) as [Nq HNq].
+  destruct (q_arch_inv d0 Hd0) as [Nq HNq].
   exists (Nq + 2)%nat. exists M.
   intros m n Hm0 Hn.
   assert (Hm2 : (Nq + 2 <= m)%nat) by (apply (NatLe_drop (Nq + 2) m); exact Hm0).
   assert (Hq_d0 : Qle (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) d0).
-  { assert (Hcore2 : Qle (1 * / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q)
-                        (/ (Z.of_nat (Nq + 2) # 1))).
+  { assert (Hcore2 : QleT' (1 * Qinv ((Z.of_nat (Datatypes.S m))%Z # 1)%Q)
+                        (Qinv (Z.of_nat (Nq + 2) # 1))).
     { apply (b5n_xinv_le 1 ((Z.of_nat (Datatypes.S m))%Z # 1)%Q
                             ((Z.of_nat (Nq + 2)) # 1)).
       - unfold Qlt. simpl. lia.
       - unfold Qlt. simpl. lia.
       - rewrite (Qmult_1_l ((Z.of_nat (Nq + 2)) # 1)).
         unfold Qle. simpl. lia. }
-    (* Qdiv 非展开记号：Qle 叶位 1/y（Qdiv 包裹形）与 /y（裸形）不可
-       互换单化——桥接走 Qinv 裸形 Hcore2，两端 qeq 重述后 ring 闭合。 *)
-    apply (Qle_trans _ (1 / (Z.of_nat (Nq + 2) # 1)) _).
-    - apply (Qle_trans _ (1 * / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) _).
-      + apply qeq_imp_qle. unfold Qdiv. ring.
-      + apply (Qle_trans _ (/ (Z.of_nat (Nq + 2) # 1)) _).
-        * exact Hcore2.
-        * apply qeq_imp_qle. unfold Qdiv. ring.
-    - exact (Qlt_le_weak _ _ HNq). }
-  assert (HA3 : Qle (Qabs (projT1 (real_plus x hx) n
+    apply (Qle_trans _ (1 * Qinv ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) _).
+    - apply qeq_le_p. unfold Qdiv. ring.
+    - apply (Qle_trans _ (Qinv (Z.of_nat (Nq + 2) # 1)) _).
+      + apply QleT'_to_Qle. exact Hcore2.
+      + apply (Qle_trans _ (1 / (Z.of_nat (Nq + 2) # 1)) _).
+        * apply qeq_le_p. unfold Qdiv. ring.
+        * apply (Qlt_le_weak _ _ (QltT_to_Qlt _ _ HNq)). }
+  assert (HA3 : QleT' (Qabs (projT1 (real_plus x hx) n
                            - abl9b_ext_km (Datatypes.S m)
                              * projT1 (real_plus x hx) n)) d0)
     by (apply (abl9b_ext_kmdiff_bnd m (projT1 (real_plus x hx) n) d0);
         [exact (Hxh n) | exact Hq_d0]).
-  assert (HB3 : Qle (Qabs (projT1 x n
+  assert (HB3 : QleT' (Qabs (projT1 x n
                            - abl9b_ext_km (Datatypes.S m) * projT1 x n)) d0)
     by (apply (abl9b_ext_kmdiff_bnd m (projT1 x n) d0);
         [exact (Hx n) | exact Hq_d0]).
-  assert (HB3f : Qle (Qabs (abl9b_ext_km (Datatypes.S m) * projT1 x n
-                           - projT1 x n)) d0).
-  { assert (Ho : abl9b_ext_km (Datatypes.S m) * projT1 x n - projT1 x n
-                 == - (projT1 x n - abl9b_ext_km (Datatypes.S m)
-                                       * projT1 x n)) by ring.
-    rewrite Ho, Qabs_opp. exact HB3. }
   assert (Hm1 : NatLe 1 (Datatypes.S m)) by (apply NatLe_lift; lia).
-  assert (HA2 : QleT' (Qabs (abl9b_ext_km (Datatypes.S m)
-                              * projT1 (real_plus x hx) n)) 1).
-  { exact (abl9b_ext_scaled_bnd (Datatypes.S m) (projT1 (real_plus x hx) n)
-            Hm1 (Hxh n)). }
-  assert (HB2 : QleT' (Qabs (abl9b_ext_km (Datatypes.S m) * projT1 x n)) 1).
-  { exact (abl9b_ext_scaled_bnd (Datatypes.S m) (projT1 x n) Hm1 (Hx n)). }
-  (* 逐坐标投影 *)
+  (* projection-shape congruences: the uniform-continuity core consumes
+     the scaled coordinates in projection form *)
+  assert (HA2m : QleT' (Qabs (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                            (real_plus x hx)) n)) 1).
+  { apply Qle_to_QleT'.
+    assert (Hcf : Qabs (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                       (real_plus x hx)) n)
+                  == Qabs (abl9b_ext_km (Datatypes.S m) * projT1 (real_plus x hx) n)).
+    { apply Qabs_wd. apply qeqT_imp_qeq. apply abl9b_ext_scx_proj. }
+    rewrite Hcf.
+    exact (QleT'_to_Qle _ _ (abl9b_ext_scaled_bnd (Datatypes.S m)
+              (projT1 (real_plus x hx) n) Hm1 (Hxh n))). }
+  assert (HB2m : QleT' (Qabs (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n)) 1).
+  { apply Qle_to_QleT'.
+    assert (Hcf : Qabs (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n)
+                  == Qabs (abl9b_ext_km (Datatypes.S m) * projT1 x n)).
+    { apply Qabs_wd. apply qeqT_imp_qeq. apply abl9b_ext_scx_proj. }
+    rewrite Hcf.
+    exact (QleT'_to_Qle _ _ (abl9b_ext_scaled_bnd (Datatypes.S m) (projT1 x n) Hm1 (Hx n))). }
+  assert (HA3m : QleT' (Qabs (projT1 (real_plus x hx) n
+                          - projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                             (real_plus x hx)) n)) d0).
+  { apply Qle_to_QleT'.
+    assert (Hcf : Qabs (projT1 (real_plus x hx) n
+                     - projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                        (real_plus x hx)) n)
+                  == Qabs (projT1 (real_plus x hx) n
+                          - abl9b_ext_km (Datatypes.S m) * projT1 (real_plus x hx) n)).
+    { apply Qabs_wd.
+      rewrite (qeqT_imp_qeq _ _ (abl9b_ext_scx_proj
+                 (abl9b_ext_km (Datatypes.S m)) (real_plus x hx) n)).
+      reflexivity. }
+    rewrite Hcf.
+    exact (QleT'_to_Qle _ _ HA3). }
+  assert (HB3fm : QleT' (Qabs (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n
+                           - projT1 x n)) d0).
+  { apply Qle_to_QleT'.
+    assert (Hcf : Qabs (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n
+                     - projT1 x n)
+                  == Qabs (- (projT1 x n - abl9b_ext_km (Datatypes.S m) * projT1 x n))).
+    { apply Qabs_wd.
+      rewrite (qeqT_imp_qeq _ _ (abl9b_ext_scx_proj (abl9b_ext_km (Datatypes.S m)) x n)).
+      ring. }
+    rewrite Hcf, Qabs_opp.
+    exact (QleT'_to_Qle _ _ HB3). }
+  (* coordinate projections *)
   assert (HYp : projT1 (abl9b_ext_lhs_pt x hx Hx Hxh) n
                 == arctan_partial n (projT1 (real_plus x hx) n)
                    - arctan_partial n (projT1 x n)).
   { unfold abl9b_ext_lhs_pt.
-    rewrite (real_plus_proj (cauchy_real_arctan (real_plus x hx) Hxh)
+    rewrite (prj_plus (cauchy_real_arctan (real_plus x hx) Hxh)
               (real_opp (cauchy_real_arctan x Hx)) n).
-    rewrite (real_opp_proj (cauchy_real_arctan x Hx) n).
-    rewrite (arctan_real_proj (real_plus x hx) Hxh n).
-    rewrite (arctan_real_proj x Hx n).
+    rewrite (prj_opp (cauchy_real_arctan x Hx) n).
+    rewrite (prj_arctan (real_plus x hx) Hxh n).
+    rewrite (prj_arctan x Hx n).
     reflexivity. }
   assert (HSp : projT1 (abl9b_ext_lhs_sm m x hx Hx Hxh) n
-                == arctan_partial n (abl9b_ext_km (Datatypes.S m)
-                                     * projT1 (real_plus x hx) n)
-                   - arctan_partial n (abl9b_ext_km (Datatypes.S m)
-                                       * projT1 x n)).
+                == arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                                   (real_plus x hx)) n)
+                   - arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                                     x) n)).
   { unfold abl9b_ext_lhs_sm.
-    rewrite (real_plus_proj
+    rewrite (prj_plus
               (cauchy_real_arctan
                  (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
                             (real_plus x hx))
@@ -841,89 +959,103 @@ Proof.
                  (cauchy_real_arctan
                     (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x)
                     (abl9b_ext_km_cwu m x Hx))) n).
-    rewrite (real_opp_proj
+    rewrite (prj_opp
               (cauchy_real_arctan
                  (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x)
                  (abl9b_ext_km_cwu m x Hx)) n).
-    rewrite (arctan_real_proj
+    rewrite (prj_arctan
               (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
                          (real_plus x hx))
               (abl9b_ext_km_cwu m (real_plus x hx) Hxh) n).
-    rewrite (arctan_real_proj
+    rewrite (prj_arctan
               (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x)
               (abl9b_ext_km_cwu m x Hx) n).
-    rewrite (abl9b_ext_scx_proj (abl9b_ext_km (Datatypes.S m))
-              (real_plus x hx) n).
-    rewrite (abl9b_ext_scx_proj (abl9b_ext_km (Datatypes.S m)) x n).
     reflexivity. }
-  set (p := arctan_partial n (projT1 (real_plus x hx) n)
-            - arctan_partial n (abl9b_ext_km (Datatypes.S m)
-                                * projT1 (real_plus x hx) n)).
-  set (r := arctan_partial n (abl9b_ext_km (Datatypes.S m) * projT1 x n)
-            - arctan_partial n (projT1 x n)).
-  apply Qlt_to_QltT.
-  rewrite (Qabs_Qminus (projT1 (abl9b_ext_lhs_sm m x hx Hx Hxh) n)
-                       (projT1 (abl9b_ext_lhs_pt x hx Hx Hxh) n)).
-  rewrite HYp. rewrite HSp.
-  assert (Hsplit : arctan_partial n (projT1 (real_plus x hx) n)
-                   - arctan_partial n (projT1 x n)
-                   - (arctan_partial n (abl9b_ext_km (Datatypes.S m)
-                                       * projT1 (real_plus x hx) n)
-                      - arctan_partial n (abl9b_ext_km (Datatypes.S m)
-                                          * projT1 x n))
-                   == p + r) by (unfold p, r; ring).
-  rewrite Hsplit.
-  assert (Heps2 : Qle (eps / 2 + eps / 2) eps)
-    by (apply qeq_imp_qle; unfold Qdiv; field).
-  assert (Hc1 : Qlt (Qabs p) (eps / 2))
+  (* the whole-expression congruence at the Qabs level, then the eps/2
+     split on the Qle face; the strict face carries no rewrites *)
+  assert (Habsp : Qabs (projT1 (abl9b_ext_lhs_sm m x hx Hx Hxh) n
+                     - projT1 (abl9b_ext_lhs_pt x hx Hx Hxh) n)
+                  == Qabs ((arctan_partial n (projT1 (real_plus x hx) n)
+                            - arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                                               (real_plus x hx)) n))
+                           + (arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n)
+                              - arctan_partial n (projT1 x n)))).
+  { apply (Qeq_trans _ (Qabs (- ((arctan_partial n (projT1 (real_plus x hx) n)
+                                  - arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                                                     (real_plus x hx)) n))
+                                 + (arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n)
+                                    - arctan_partial n (projT1 x n))))) _).
+    - apply Qabs_wd.
+      rewrite HYp. rewrite HSp.
+      ring.
+    - apply Qabs_opp. }
+  assert (Hc1 : QltT (Qabs (arctan_partial n (projT1 (real_plus x hx) n)
+                            - arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                                               (real_plus x hx)) n)))
+                      (eps / 2))
     by (exact (Hcore n (projT1 (real_plus x hx) n)
-                  (abl9b_ext_km (Datatypes.S m) * projT1 (real_plus x hx) n)
-                  Hn (Hxh n) HA2 HA3)).
-  assert (Hc2 : Qlt (Qabs r) (eps / 2))
-    by (exact (Hcore n (abl9b_ext_km (Datatypes.S m) * projT1 x n)
-                  (projT1 x n) Hn HB2 (Hx n) HB3f)).
-  apply (Qle_lt_trans _ (Qabs p + Qabs r) _).
-  - apply Qabs_triangle.
+               (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) (real_plus x hx)) n)
+               Hn (Hxh n) HA2m HA3m)).
+  assert (Hc2 : QltT (Qabs (arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n)
+                            - arctan_partial n (projT1 x n)))
+                      (eps / 2))
+    by (exact (Hcore n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n)
+               (projT1 x n) Hn HB2m (Hx n) HB3fm)).
+  assert (Heps2 : Qle (eps / 2 + eps / 2) eps)
+    by (apply qeq_le_p; unfold Qdiv; field).
+  apply Qlt_to_QltT.
+  apply (Qle_lt_trans (Qabs (projT1 (abl9b_ext_lhs_sm m x hx Hx Hxh) n
+                            - projT1 (abl9b_ext_lhs_pt x hx Hx Hxh) n))
+                      (Qabs (arctan_partial n (projT1 (real_plus x hx) n)
+                             - arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m)))
+                                                                (real_plus x hx)) n))
+                       + Qabs (arctan_partial n (projT1 (real_mult (real_const (abl9b_ext_km (Datatypes.S m))) x) n)
+                               - arctan_partial n (projT1 x n)))).
+  - rewrite Habsp. apply Qabs_triangle.
   - apply (Qlt_le_trans _ (eps / 2 + eps / 2) _).
-    + apply Qplus_lt_compat; [exact Hc1 | exact Hc2].
+    + apply Qplus_lt_compat;
+        [exact (QltT_to_Qlt _ _ Hc1) | exact (QltT_to_Qlt _ _ Hc2)].
     + exact Heps2.
 Qed.
 
 (* ============================================================ *)
-(* 块⑤ Hconv 参数位供给构造（件59 abl9b_rhs_sc_close 留接口的           *)
-(*   甲侧供给，B3 合流位）                                           *)
-(*   缩放对 (x_m,h_m) := k_m·(x,h)，k_m := abl9b_ext_km(S m)；          *)
-(*   w_m := h_m·inv(D_m)，D_m := 1 + k_m²(x+h)x。点域事实：              *)
-(*   x²≥0 与 hx ≥ −|h||x| ⟹ |h|<1/4 尾界下 (x+h)x ≥ −1/4 ⟹              *)
-(*   D 与 D_m 逐点 ≥ 3/4（块① Qinv 内界 Lipschitz 直用域）；             *)
-(*   |D_m−D| = (1−k_m²)·|(x+h)x| ≤ 2/(m+1)；首项 (1−k_m)·inv D_m ≤       *)
-(*   (1/(m+1))·(4/3)；合计乘 |h|≤1/4 得显式率 (11/9)·(1/(m+1))。         *)
+(* Block 5: supply construction for the Hconv argument slot      *)
+(*   (the scaled pair (x_m, h_m) := k_m * (x, h), and the point  *)
+(*   w_m := h_m * inv(D_m) with D_m := 1 + k_m^2 (x+h) x).       *)
+(*   Pointwise facts: x^2 >= 0 and hx >= -|h||x| give            *)
+(*   (x+h)x >= -1/4 under the tail bound |h| < 1/4, hence D and  *)
+(*   D_m are pointwise >= 3/4 (Block 1 applies); further         *)
+(*   |D_m - D| = (1 - k_m^2)*|(x+h)x| <= 2/(m+1); the leading    *)
+(*   term (1 - k_m)*inv D_m <= (1/(m+1))*(4/3); combined with    *)
+(*   |h| <= 1/4 this yields the explicit rate (11/9)*(1/(m+1)).  *)
 (* ============================================================ *)
 
-(* 绝对值单侧辅助引理：a ≤ |a| 与 −|a| ≤ a（QleT' 承载，Set 层） *)
 Lemma abl9b_ext_abs_ge_self : forall a : Q, QleT' a (Qabs a).
 Proof.
   intros a. apply Qle_to_QleT'.
   destruct (abl9b_ext_abs_pm a) as [[Hs He] | [Hs He]].
-  - rewrite He. apply Qle_refl.
-  - rewrite He. assert (Hq : Qle a 0) by (apply QleT'_to_Qle; exact Hs). nra.
+  - rewrite (qeqT_imp_qeq _ _ He). apply Qle_refl.
+  - rewrite (qeqT_imp_qeq _ _ He).
+    assert (Hq : Qle a 0) by (apply QleT'_to_Qle; exact Hs). nra.
 Qed.
 
 Lemma abl9b_ext_abs_neg_le : forall a : Q, QleT' (- (Qabs a)) a.
 Proof.
   intros a. apply Qle_to_QleT'.
   destruct (abl9b_ext_abs_pm a) as [[Hs He] | [Hs He]].
-  - rewrite He. assert (Hq : Qle 0 a) by (apply QleT'_to_Qle; exact Hs). nra.
-  - rewrite He. assert (Hq : Qle a 0) by (apply QleT'_to_Qle; exact Hs). nra.
+  - rewrite (qeqT_imp_qeq _ _ He).
+    assert (Hq : Qle 0 a) by (apply QleT'_to_Qle; exact Hs). nra.
+  - rewrite (qeqT_imp_qeq _ _ He).
+    assert (Hq : Qle a 0) by (apply QleT'_to_Qle; exact Hs). nra.
 Qed.
 
-(* 点域下界核：|h|<1/4、|x|≤1、|x+h|≤1 ⟹ −1/4 ≤ (x+h)x
-   （链：x²≥0；hx ≥ −|h||x| ≥ −(1/4)·1；和 ≥ −1/4） *)
+(* pointwise lower-bound core: |h| < 1/4, |x| <= 1, |x+h| <= 1 give
+   -1/4 <= (x+h)x (chain: x^2 >= 0; hx >= -|h||x| >= -(1/4)*1; sum >= -1/4) *)
 Lemma abl9b_ext_pm_low : forall xq hxq : Q,
   Qlt (Qabs hxq) (1#4) -> Qle (Qabs xq) 1 -> Qle (Qabs (xq + hxq)) 1 ->
-  Qle (- (1#4)) ((xq + hxq) * xq).
+  QleT' (- (1#4)) ((xq + hxq) * xq).
 Proof.
-  intros xq hxq Hh4 Hx Hxh.
+  intros xq hxq Hh4 Hx Hxh. apply Qle_to_QleT'.
   assert (Hx2 : Qle 0 (xq * xq)).
   { destruct (abl9b_ext_abs_pm xq) as [[Hs He] | [Hs He]].
     - apply Qmult_le_0_compat; apply QleT'_to_Qle; exact Hs.
@@ -933,82 +1065,83 @@ Proof.
         by (apply Qmult_le_0_compat; exact Hn).
       apply (Qle_trans 0 ((- xq) * (- xq)) (xq * xq)).
       + exact Hr.
-      + apply qeq_imp_qle. ring. }
-  pose proof (abl9b_ext_abs_neg_le (hxq * xq)) as Hnb.
+      + apply qeq_le_p. ring. }
+  pose proof (QleT'_to_Qle _ _ (abl9b_ext_abs_neg_le (hxq * xq))) as Hnb.
   assert (Hneg : Qle (- (Qabs hxq * Qabs xq)) (hxq * xq)).
-  { apply QleT'_to_Qle in Hnb. rewrite Qabs_Qmult in Hnb. exact Hnb. }
+  { rewrite Qabs_Qmult in Hnb. exact Hnb. }
   assert (Hb4 : Qle (Qabs hxq) (1#4))
     by (apply (Qlt_le_weak (Qabs hxq) (1#4)); exact Hh4).
   assert (Hfac : Qle (Qabs hxq * Qabs xq) ((1#4) * 1)).
   { apply (Qle_trans _ (Qabs xq * (1#4)) _).
     - rewrite (Qmult_comm (Qabs hxq) (Qabs xq)).
-      apply (b3_qmult_le_l (Qabs hxq) (1#4) (Qabs xq)).
+      apply (qmult_le_l_q (Qabs hxq) (1#4) (Qabs xq)).
       + apply Qabs_nonneg.
       + exact Hb4.
     - rewrite (Qmult_comm (Qabs xq) (1#4)).
-      apply (b3_qmult_le_l (Qabs xq) 1 (1#4)).
+      apply (qmult_le_l_q (Qabs xq) 1 (1#4)).
       + unfold Qle; simpl; lia.
       + exact Hx. }
   assert (Hchain : Qle (- (1#4)) (hxq * xq)).
   { apply (Qle_trans _ (- (Qabs hxq * Qabs xq)) _).
     - apply (Qle_trans _ (- ((1#4) * 1)) _).
-      + apply qeq_imp_qle. ring.
+      + apply qeq_le_p. ring.
       + apply (Qopp_le_compat (Qabs hxq * Qabs xq) ((1#4) * 1)). exact Hfac.
     - exact Hneg. }
   assert (Hrr : (xq + hxq) * xq == xq * xq + hxq * xq) by ring.
   rewrite Hrr.
   apply (Qle_trans _ (0 + (- (1#4))) _).
-  - apply qeq_imp_qle. ring.
+  - apply qeq_le_p. ring.
   - apply Qplus_le_compat; [exact Hx2 | exact Hchain].
 Qed.
 
-(* D 下界核：c∈[0,1] ⟹ 3/4 ≤ 1 + c·((x+h)x)（c:=1 得 D；c:=k² 得 D_m） *)
+(* D lower-bound core: c in [0,1] gives 3/4 <= 1 + c*((x+h)x)
+   (c := 1 yields D; c := k_m^2 yields D_m) *)
 Lemma abl9b_ext_D_low : forall c xq hxq : Q,
   Qle 0 c -> Qle c 1 -> Qlt (Qabs hxq) (1#4) ->
   Qle (Qabs xq) 1 -> Qle (Qabs (xq + hxq)) 1 ->
-  Qle (3#4) (1 + c * ((xq + hxq) * xq)).
+  QleT' (3#4) (1 + c * ((xq + hxq) * xq)).
 Proof.
-  intros c xq hxq Hc0 Hc1 Hh4 Hx Hxh.
+  intros c xq hxq Hc0 Hc1 Hh4 Hx Hxh. apply Qle_to_QleT'.
   pose proof (abl9b_ext_pm_low xq hxq Hh4 Hx Hxh) as Hpm.
   assert (Hcp : Qle (- (1#4)) (c * ((xq + hxq) * xq))).
   { assert (Hm1 : Qle (c * (- (1#4))) (c * ((xq + hxq) * xq)))
-      by (apply (b3_qmult_le_l (- (1#4)) ((xq + hxq) * xq) c);
-          [exact Hc0 | exact Hpm]).
+      by (apply (qmult_le_l_q (- (1#4)) ((xq + hxq) * xq) c);
+          [exact Hc0 | apply QleT'_to_Qle; exact Hpm]).
     assert (Hm2 : Qle ((1#4) * c) ((1#4) * 1))
-      by (apply (b3_qmult_le_l c 1 (1#4));
+      by (apply (qmult_le_l_q c 1 (1#4));
           [unfold Qle; simpl; lia | exact Hc1]).
     assert (Hm2' : Qle (- (1#4)) (- ((1#4) * c))).
     { apply (Qle_trans _ (- ((1#4) * 1)) _).
-      - apply qeq_imp_qle. ring.
+      - apply qeq_le_p. ring.
       - apply (Qopp_le_compat ((1#4) * c) ((1#4) * 1)). exact Hm2. }
     apply (Qle_trans _ (- ((1#4) * c)) _).
     - exact Hm2'.
     - apply (Qle_trans _ (c * (- (1#4))) _).
-      + apply qeq_imp_qle. ring.
+      + apply qeq_le_p. ring.
       + exact Hm1. }
   apply (Qle_trans _ (1 + (- (1#4))) _).
-  - apply qeq_imp_qle. ring.
+  - apply qeq_le_p. ring.
   - apply Qplus_le_compat; [unfold Qle; simpl; lia | exact Hcp].
 Qed.
 
-(* 缩放坐标与 D_m 正性证书（见证 (1/4, N4)，N4=h 尾界见证、m 无关；
-   Defined 透明闭合——real_inv_pos 定义体投影均匀性的构造基础） *)
+(* scaled coordinates: x_m := k_m * u as a pure term *)
 Definition abl9b_ext_xsc (m : nat) (u : Real) : Real :=
   real_mult (real_const (abl9b_ext_km (Datatypes.S m))) u.
 
 Lemma abl9b_ext_xsc_proj : forall (m : nat) (u : Real) (n : nat),
-  projT1 (abl9b_ext_xsc m u) n == abl9b_ext_km (Datatypes.S m) * projT1 u n.
+  QeqT (projT1 (abl9b_ext_xsc m u) n)
+       (abl9b_ext_km (Datatypes.S m) * projT1 u n).
 Proof.
-  intros m u n.
-  rewrite (real_mult_proj (real_const (abl9b_ext_km (Datatypes.S m))) u n).
-  rewrite (real_const_proj (abl9b_ext_km (Datatypes.S m)) n).
+  intros m u n. apply qeq_imp_qeqT.
+  rewrite (prj_mult (real_const (abl9b_ext_km (Datatypes.S m))) u n).
+  rewrite (prj_const (abl9b_ext_km (Datatypes.S m)) n).
   reflexivity.
 Qed.
 
-Lemma abl9b_ext_q14_pos : Qlt 0 (1#4).
-Proof. unfold Qlt. simpl. lia. Qed.
+Lemma abl9b_ext_q14_pos : QltT 0 (1#4).
+Proof. apply Qlt_to_QltT. unfold Qlt. simpl. lia. Qed.
 
-(* D_m 点位正性（见证尾件）：|h_n|<1/4 ⟹ (1/4) < D_m,n（定义性投影前件） *)
+(* D_m pointwise strict positivity: |h_n| < 1/4 gives (1/4) < D_m,n *)
 Lemma abl9b_ext_sca_Hd_pt : forall (m : nat) (x hx : Real) (N4 : nat)
   (HN4 : forall n : nat, NatLe N4 n -> Qlt (Qabs (projT1 hx n)) (1#4))
   (Hx : forall n : nat, QleT' (Qabs (projT1 x n)) 1)
@@ -1021,9 +1154,9 @@ Lemma abl9b_ext_sca_Hd_pt : forall (m : nat) (x hx : Real) (N4 : nat)
 Proof.
   intros m x hx N4 HN4 Hx Hxh n Hn.
   assert (Ht0 : Qle 0 (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q))
-    by (apply abl9b_ext_km_pos; apply NatLe_lift; lia).
+    by (apply QleT'_to_Qle; apply abl9b_ext_km_pos; apply NatLe_lift; lia).
   assert (Ht1 : Qle (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) 1)
-    by (apply abl9b_ext_km_le1; apply NatLe_lift; lia).
+    by (apply QleT'_to_Qle; apply abl9b_ext_km_le1; apply NatLe_lift; lia).
   assert (Hk0 : Qle 0 (abl9b_ext_km (Datatypes.S m)))
     by (unfold abl9b_ext_km; nra).
   assert (Hk1 : Qle (abl9b_ext_km (Datatypes.S m)) 1)
@@ -1035,16 +1168,16 @@ Proof.
   assert (Hkk1 : Qle (abl9b_ext_km (Datatypes.S m)
                       * abl9b_ext_km (Datatypes.S m)) 1).
   { apply (Qle_trans _ (abl9b_ext_km (Datatypes.S m) * 1) _).
-    - apply (b3_qmult_le_l (abl9b_ext_km (Datatypes.S m)) 1
+    - apply (qmult_le_l_q (abl9b_ext_km (Datatypes.S m)) 1
                (abl9b_ext_km (Datatypes.S m))); [exact Hk0 | exact Hk1].
     - apply (Qle_trans _ (abl9b_ext_km (Datatypes.S m)) _).
-      + apply qeq_imp_qle. ring.
+      + apply qeq_le_p. ring.
       + exact Hk1. }
   assert (Hhn4 : Qlt (Qabs (projT1 hx n)) (1#4)) by (exact (HN4 n Hn)).
   assert (Hxn1 : Qle (Qabs (projT1 x n)) 1)
     by (apply QleT'_to_Qle; exact (Hx n)).
   assert (Hxhp : projT1 (real_plus x hx) n == projT1 x n + projT1 hx n)
-    by (rewrite (real_plus_proj x hx n); reflexivity).
+    by (apply qeqT_imp_qeq; apply real_plus_proj).
   assert (Hxhn1 : Qle (Qabs (projT1 x n + projT1 hx n)) 1).
   { assert (Ht : Qle (Qabs (projT1 (real_plus x hx) n)) 1)
       by (apply QleT'_to_Qle; exact (Hxh n)).
@@ -1055,14 +1188,15 @@ Proof.
               - projT1 real_zero n
               == 1 + abl9b_ext_km (Datatypes.S m) * abl9b_ext_km (Datatypes.S m)
                      * ((projT1 x n + projT1 hx n) * projT1 x n)).
-  { rewrite (real_plus_proj real_one
+  { rewrite (prj_plus real_one
               (real_mult (real_plus (abl9b_ext_xsc m x) (abl9b_ext_xsc m hx))
                          (abl9b_ext_xsc m x)) n).
-    rewrite (real_mult_proj (real_plus (abl9b_ext_xsc m x) (abl9b_ext_xsc m hx))
+    rewrite (prj_mult (real_plus (abl9b_ext_xsc m x) (abl9b_ext_xsc m hx))
                             (abl9b_ext_xsc m x) n).
-    rewrite (real_plus_proj (abl9b_ext_xsc m x) (abl9b_ext_xsc m hx) n).
-    rewrite (abl9b_ext_xsc_proj m x n). rewrite (abl9b_ext_xsc_proj m hx n).
-    rewrite (b3r_one_proj n). cbn [projT1 real_zero]. ring. }
+    rewrite (prj_plus (abl9b_ext_xsc m x) (abl9b_ext_xsc m hx) n).
+    rewrite (qeqT_imp_qeq _ _ (abl9b_ext_xsc_proj m x n)).
+    rewrite (qeqT_imp_qeq _ _ (abl9b_ext_xsc_proj m hx n)).
+    rewrite (prj_one n). cbn [projT1 real_zero]. ring. }
   apply (qltT_eq_compat_r
           (projT1 (real_plus real_one
              (real_mult (real_plus (abl9b_ext_xsc m x) (abl9b_ext_xsc m hx))
@@ -1071,7 +1205,7 @@ Proof.
           (1 + abl9b_ext_km (Datatypes.S m) * abl9b_ext_km (Datatypes.S m)
                * ((projT1 x n + projT1 hx n) * projT1 x n))
           (1#4)).
-  - exact HDp.
+  - apply qeq_imp_qeqT. exact HDp.
   - apply Qlt_to_QltT.
     pose proof (abl9b_ext_D_low (abl9b_ext_km (Datatypes.S m)
                                  * abl9b_ext_km (Datatypes.S m))
@@ -1080,11 +1214,13 @@ Proof.
              (1 + abl9b_ext_km (Datatypes.S m) * abl9b_ext_km (Datatypes.S m)
                   * ((projT1 x n + projT1 hx n) * projT1 x n))).
     * unfold Qlt. simpl. lia.
-    * exact Hlow.
+    * apply QleT'_to_Qle. exact Hlow.
 Qed.
 
-(* D_m 正性证书：纯项 Definition（见证 (1/4, N4) 语法可见——
-   real_inv_pos 定义体 if 分支对 N4 定义性归约的构造基础） *)
+(* D_m positivity certificate as a pure term: the witness (1/4, N4) is
+   syntactically visible, so the if-branch of the real_inv_pos body
+   reduces definitionally on N4 (construction basis of the uniform
+   (M,Nv) closure certificate below). *)
 Definition abl9b_ext_sca_Hd (m : nat) (x hx : Real) (N4 : nat)
   (HN4 : forall n : nat, NatLe N4 n -> Qlt (Qabs (projT1 hx n)) (1#4))
   (Hx : forall n : nat, QleT' (Qabs (projT1 x n)) 1)
@@ -1093,12 +1229,13 @@ Definition abl9b_ext_sca_Hd (m : nat) (x hx : Real) (N4 : nat)
       (real_mult (real_plus (abl9b_ext_xsc m x) (abl9b_ext_xsc m hx))
                  (abl9b_ext_xsc m x))) :=
   existT _ (1#4)
-    (pair (Qlt_to_QltT 0 (1#4) abl9b_ext_q14_pos)
+    (pair abl9b_ext_q14_pos
           (existT _ N4
              (fun (n : nat) (Hn : NatLe N4 n) =>
                abl9b_ext_sca_Hd_pt m x hx N4 HN4 Hx Hxh n Hn))).
 
-(* 缩放 w 与点位投影（real_inv_pos 定义体直投影，见证 N4 均匀） *)
+(* scaled w and its pointwise projection (direct projection of the
+   real_inv_pos body; the witness N4 is uniform) *)
 Definition abl9b_ext_ws (m : nat) (x hx : Real) (N4 : nat)
   (HN4 : forall n : nat, NatLe N4 n -> Qlt (Qabs (projT1 hx n)) (1#4))
   (Hx : forall n : nat, QleT' (Qabs (projT1 x n)) 1)
@@ -1111,40 +1248,54 @@ Lemma abl9b_ext_ws_proj : forall (m : nat) (x hx : Real) (N4 : nat)
   (Hx : forall n : nat, QleT' (Qabs (projT1 x n)) 1)
   (Hxh : forall n : nat, QleT' (Qabs (projT1 (real_plus x hx) n)) 1)
   (n : nat), NatLe N4 n ->
-  projT1 (abl9b_ext_ws m x hx N4 HN4 Hx Hxh) n
-  == abl9b_ext_km (Datatypes.S m) * projT1 hx n
-     * Qinv (1 + (abl9b_ext_km (Datatypes.S m) * (projT1 x n + projT1 hx n))
-             * (abl9b_ext_km (Datatypes.S m) * projT1 x n)).
+  QeqT (projT1 (abl9b_ext_ws m x hx N4 HN4 Hx Hxh) n)
+       (abl9b_ext_km (Datatypes.S m) * projT1 hx n
+        * Qinv (1 + (abl9b_ext_km (Datatypes.S m) * (projT1 x n + projT1 hx n))
+                * (abl9b_ext_km (Datatypes.S m) * projT1 x n))).
 Proof.
   intros m x hx N4 HN4 Hx Hxh n Hn.
+  apply qeq_imp_qeqT.
   assert (Hnle : (N4 <= n)%nat) by (apply (NatLe_drop N4 n); exact Hn).
   unfold abl9b_ext_ws, abl9b_w, abl9b_ext_sca_Hd.
-  (* x/hx 一并 destruct：real_inv_pos 体内 x-match 先于证书 match，
-     x 不破坏则证书 match 不可达（S09 real_inv_proj 同构证法）；
-     证书为纯项 Definition，见证 N4 定义性可见，零 injection。 *)
+  (* destruct x and hx together: inside the real_inv_pos body the
+     x-match precedes the certificate match, so the certificate match is
+     unreachable while x is intact (same proof shape as real_inv_proj);
+     the certificate is a pure term Definition, hence the witness N4 is
+     definitionally visible, no injection needed. *)
   destruct x as [u Hu]. destruct hx as [v Hv].
   unfold real_inv_pos.
   cbn [projT1 real_plus real_one real_mult real_const abl9b_ext_xsc].
-  rewrite (leb_correct _ _ Hnle).
+  rewrite (leb_true _ _ Hnle).
   cbn [projT1 real_plus real_one real_mult real_const abl9b_ext_xsc].
-  assert (Hrg : forall a b c : Q,
-           1 + (c * a + c * b) * (c * a) == 1 + (c * (a + b)) * (c * a))
-    by (intros; ring).
-  rewrite (Hrg (u n) (v n) (abl9b_ext_km (Datatypes.S m))).
+  (* the difference sits under Qinv, which has no setoid instance, so
+     the argument change is transported through Qinv_comp *)
+  assert (Hd1 : (1 + (abl9b_ext_km (Datatypes.S m) * u n
+                     + abl9b_ext_km (Datatypes.S m) * v n)
+                 * (abl9b_ext_km (Datatypes.S m) * u n))%Q
+                == (1 + abl9b_ext_km (Datatypes.S m) * (u n + v n)
+                    * (abl9b_ext_km (Datatypes.S m) * u n))%Q) by ring.
+  assert (Hd2 : Qinv (1 + (abl9b_ext_km (Datatypes.S m) * u n
+                          + abl9b_ext_km (Datatypes.S m) * v n)
+                      * (abl9b_ext_km (Datatypes.S m) * u n))
+                == Qinv (1 + abl9b_ext_km (Datatypes.S m) * (u n + v n)
+                         * (abl9b_ext_km (Datatypes.S m) * u n)))
+    by (apply Qinv_comp; exact Hd1).
+  rewrite Hd2.
   reflexivity.
 Qed.
 
-(* 率核心（逐点原子形，t := 1/(m+1)）：O(1/m) 显式系数 11/9
-   （首项 t·(4/3)，次项 (16/9)·2t，乘 |h|≤1/4；终叶 nra 线性闭合） *)
+(* rate core (pointwise atomic shape, t := 1/(m+1)): explicit
+   coefficient 11/9 (leading term t*(4/3), second term (16/9)*2*t,
+   times |h| <= 1/4; the final leaf closes linearly by nra) *)
 Lemma abl9b_ext_ws_rate_core : forall (h xn t : Q),
   Qlt (Qabs h) (1#4) ->
   Qle (Qabs xn) 1 -> Qle (Qabs (xn + h)) 1 ->
   Qle 0 t -> Qle t 1 ->
-  Qle (Qabs ((1 - t) * h * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+  QleT' (Qabs ((1 - t) * h * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
              - h * Qinv (1 + (xn + h) * xn)))
       ((11#9) * t).
 Proof.
-  intros h xn t Hh4 Hx Hxh Ht0 Ht1.
+  intros h xn t Hh4 Hx Hxh Ht0 Ht1. apply Qle_to_QleT'.
   assert (HabsHn : Qle (Qabs h) (1#4))
     by (apply (Qlt_le_weak (Qabs h) (1#4)); exact Hh4).
   assert (Hkksq0 : Qle 0 ((1 - t) * (1 - t))) by nra.
@@ -1153,15 +1304,15 @@ Proof.
   { pose proof (abl9b_ext_D_low ((1 - t) * (1 - t)) xn h
                   Hkksq0 Hkksq1 Hh4 Hx Hxh) as Hdm0.
     apply (Qle_trans _ (1 + ((1 - t) * (1 - t)) * ((xn + h) * xn)) _).
-    - exact Hdm0.
-    - apply qeq_imp_qle. ring. }
+    - apply QleT'_to_Qle. exact Hdm0.
+    - apply qeq_le_p. ring. }
   assert (Hc01 : Qle 0 1) by (unfold Qle; simpl; lia).
   assert (Hc11 : Qle 1 1) by (unfold Qle; simpl; lia).
   assert (Hdn : Qle (3#4) (1 + (xn + h) * xn)).
   { pose proof (abl9b_ext_D_low 1 xn h Hc01 Hc11 Hh4 Hx Hxh) as Hdn0.
     apply (Qle_trans _ (1 + 1 * ((xn + h) * xn)) _).
-    - exact Hdn0.
-    - apply qeq_imp_qle. ring. }
+    - apply QleT'_to_Qle. exact Hdn0.
+    - apply qeq_le_p. ring. }
   assert (HdmP : Qlt 0 (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn)))
     by (apply (Qlt_le_trans 0 (3#4) _); [unfold Qlt; simpl; lia | exact Hdm]).
   assert (HdnP : Qlt 0 (1 + (xn + h) * xn))
@@ -1175,16 +1326,16 @@ Proof.
                                         * ((1 - t) * xn)) H34p HdmP)).
       exact Hlt.
     - apply (Qle_trans _ (Qinv (3#4)) _).
-      + apply qeq_imp_qle. apply Qinv_comp. apply (Qeq_sym _ _). exact Heq.
-      + apply qeq_imp_qle. reflexivity. }
+      + apply qeq_le_p. apply Qinv_comp. apply (Qeq_sym _ _). exact Heq.
+      + apply qeq_le_p. reflexivity. }
   assert (Hinv_n : Qle (Qinv (1 + (xn + h) * xn)) (4#3)).
   { destruct (Qle_lt_or_eq (3#4) (1 + (xn + h) * xn) Hdn) as [Hlt | Heq].
     - apply (Qlt_le_weak _ (Qinv (3#4))).
       apply (proj1 (Qinv_lt_contravar (3#4) (1 + (xn + h) * xn) H34p HdnP)).
       exact Hlt.
     - apply (Qle_trans _ (Qinv (3#4)) _).
-      + apply qeq_imp_qle. apply Qinv_comp. apply (Qeq_sym _ _). exact Heq.
-      + apply qeq_imp_qle. reflexivity. }
+      + apply qeq_le_p. apply Qinv_comp. apply (Qeq_sym _ _). exact Heq.
+      + apply qeq_le_p. reflexivity. }
   assert (HLip : Qle (Qabs (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
                               - Qinv (1 + (xn + h) * xn)))
                      ((16#9)
@@ -1196,62 +1347,83 @@ Proof.
   assert (HabsP : Qle (Qabs ((xn + h) * xn)) 1).
   { rewrite Qabs_Qmult.
     apply (Qle_trans _ (Qabs (xn + h) * 1) _).
-    - apply (b3_qmult_le_l (Qabs xn) 1 (Qabs (xn + h))).
+    - apply (qmult_le_l_q (Qabs xn) 1 (Qabs (xn + h))).
       + apply Qabs_nonneg.
       + exact Hx.
     - apply (Qle_trans _ (Qabs (xn + h)) _).
-      + apply qeq_imp_qle. ring.
+      + apply qeq_le_p. ring.
       + exact Hxh. }
   assert (Hdd : Qle (Qabs ((1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
                            - (1 + (xn + h) * xn))) (2 * t)).
   { assert (Hald : (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
                    - (1 + (xn + h) * xn)
                    == - ((1 - (1 - t) * (1 - t)) * ((xn + h) * xn))) by ring.
-    rewrite Hald, Qabs_opp, Qabs_Qmult.
+    assert (Habs1 : Qabs ((1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                          - (1 + (xn + h) * xn))
+                    == Qabs ((1 - (1 - t) * (1 - t)) * ((xn + h) * xn))).
+    { apply (Qeq_trans _ (Qabs (- ((1 - (1 - t) * (1 - t)) * ((xn + h) * xn)))) _).
+      - apply Qabs_wd. exact Hald.
+      - apply Qabs_opp. }
+    rewrite Habs1, Qabs_Qmult.
     assert (Hflip : Qabs (1 - (1 - t) * (1 - t)) == (1 - (1 - t) * (1 - t)))
-      by (apply abl9b_ext_abs_eq; apply Qle_to_QleT'; nra).
+      by (apply qeqT_imp_qeq; apply abl9b_ext_abs_eq; apply Qle_to_QleT'; nra).
     rewrite Hflip.
     apply (Qle_trans _ ((1 - (1 - t) * (1 - t)) * 1) _).
-    - apply (b3_qmult_le_l (Qabs ((xn + h) * xn)) 1
+    - apply (qmult_le_l_q (Qabs ((xn + h) * xn)) 1
                (1 - (1 - t) * (1 - t))).
       + nra.
       + exact HabsP.
     - apply (Qle_trans _ (1 - (1 - t) * (1 - t)) _).
-      + apply qeq_imp_qle. ring.
+      + apply qeq_le_p. ring.
       + nra. }
   assert (Halg : (1 - t) * h * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
                  - h * Qinv (1 + (xn + h) * xn)
                  == h * ((- t) * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
                          + (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
                             - Qinv (1 + (xn + h) * xn)))) by ring.
-  rewrite Halg, Qabs_Qmult.
+  assert (Habs0 : Qabs ((1 - t) * h * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                     - h * Qinv (1 + (xn + h) * xn))
+                  == Qabs (h * ((- t) * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                                + (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                                   - Qinv (1 + (xn + h) * xn))))).
+  { apply Qabs_wd. exact Halg. }
+  rewrite Habs0, Qabs_Qmult.
   assert (HinvA0 : Qle 0 (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))))
     by (apply (Qlt_le_weak 0 _); apply (Qinv_lt_0_compat _); exact HdmP).
-  set (A := (- t) * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))).
-  set (B := (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
-             - Qinv (1 + (xn + h) * xn))).
-  assert (HbA : Qle (Qabs A) (t * (4#3))).
-  { unfold A. rewrite Qabs_Qmult, Qabs_opp.
+  assert (HbA : Qle (Qabs ((- t) * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))))
+                    (t * (4#3))).
+  { rewrite Qabs_Qmult, Qabs_opp.
     rewrite (Qabs_pos t Ht0).
     rewrite (Qabs_pos (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))) HinvA0).
-    apply (b3_qmult_le_l (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn)))
+    apply (qmult_le_l_q (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn)))
              (4#3) t); [exact Ht0 | exact Hinv_m]. }
   assert (H160 : Qle 0 (16#9)) by (unfold Qle; simpl; lia).
-  assert (HbB : Qle (Qabs B) ((16#9) * (2 * t))).
-  { unfold B. apply (Qle_trans _ ((16#9) * Qabs ((1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
-                                       - (1 + (xn + h) * xn))) _).
+  assert (HbB : Qle (Qabs (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                        - Qinv (1 + (xn + h) * xn)))
+                    ((16#9) * (2 * t))).
+  { apply (Qle_trans _ ((16#9) * Qabs ((1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                                  - (1 + (xn + h) * xn))) _).
     - exact HLip.
-    - exact (b3_qmult_le_l (Qabs ((1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
-                                    - (1 + (xn + h) * xn))) (2 * t) (16#9)
+    - exact (qmult_le_l_q (Qabs ((1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                                 - (1 + (xn + h) * xn))) (2 * t) (16#9)
                H160 Hdd). }
   assert (HposS : Qle 0 (t * (4#3) + (16#9) * (2 * t))) by nra.
   assert (Hfin : Qle ((1#4) * (t * (4#3) + (16#9) * (2 * t))) ((11#9) * t)) by nra.
-  apply (Qle_trans _ (Qabs h * (Qabs A + Qabs B)) _).
-  - apply (b3_qmult_le_l (Qabs (A + B)) (Qabs A + Qabs B) (Qabs h)).
+  apply (Qle_trans _ (Qabs h * (Qabs ((- t) * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn)))
+                                  + Qabs (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                                          - Qinv (1 + (xn + h) * xn)))) _).
+  - apply (qmult_le_l_q (Qabs ((- t) * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                                + (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                                   - Qinv (1 + (xn + h) * xn))))
+             (Qabs ((- t) * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn)))
+              + Qabs (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                      - Qinv (1 + (xn + h) * xn)))).
     + apply Qabs_nonneg.
     + apply Qabs_triangle.
   - apply (Qle_trans _ (Qabs h * (t * (4#3) + (16#9) * (2 * t))) _).
-    + apply (b3_qmult_le_l (Qabs A + Qabs B)
+    + apply (qmult_le_l_q (Qabs ((- t) * Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn)))
+                            + Qabs (Qinv (1 + ((1 - t) * (xn + h)) * ((1 - t) * xn))
+                                    - Qinv (1 + (xn + h) * xn)))
                (t * (4#3) + (16#9) * (2 * t)) (Qabs h)).
       * apply Qabs_nonneg.
       * apply Qplus_le_compat; [exact HbA | exact HbB].
@@ -1268,7 +1440,7 @@ Lemma abl9b_ext_ws_rate : forall (x hx : Real) (N4 : nat)
   (Hxh : forall n : nat, QleT' (Qabs (projT1 (real_plus x hx) n)) 1)
   (Hd : real_lt real_zero (real_plus real_one (real_mult (real_plus x hx) x))),
   sigT (fun Nv : nat => forall m n : nat, NatLe 1 m -> NatLe Nv n ->
-    Qle (Qabs (projT1 (abl9b_ext_ws m x hx N4 HN4 Hx Hxh) n
+    QleT' (Qabs (projT1 (abl9b_ext_ws m x hx N4 HN4 Hx Hxh) n
                - projT1 (abl9b_w x hx Hd) n))
         ((11#9) * (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q))).
 Proof.
@@ -1278,20 +1450,15 @@ Proof.
   exists (Nat.max N4 NDn). intros m n Hm1 Hnv.
   pose proof (NatLe_drop (Nat.max N4 NDn) n Hnv) as Hnvle.
   assert (Hn4 : NatLe N4 n) by (apply NatLe_lift; lia).
-  assert (Hndn : (NDn <= n)%nat) by lia.
+  assert (Hndn : NatLe NDn n) by (apply NatLe_lift; lia).
   assert (Ht0 : Qle 0 (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q))
-    by (apply abl9b_ext_km_pos; apply NatLe_lift; lia).
+    by (apply QleT'_to_Qle; apply abl9b_ext_km_pos; apply NatLe_lift; lia).
   assert (Ht1 : Qle (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) 1)
-    by (apply abl9b_ext_km_le1; apply NatLe_lift; lia).
-  assert (Hk0 : Qle 0 (abl9b_ext_km (Datatypes.S m)))
-    by (unfold abl9b_ext_km; nra).
-  assert (Hkd : abl9b_ext_km (Datatypes.S m)
-                == (1 - 1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q)%Q)
-    by (unfold abl9b_ext_km; reflexivity).
+    by (apply QleT'_to_Qle; apply abl9b_ext_km_le1; apply NatLe_lift; lia).
   assert (Hhn4 : Qlt (Qabs (projT1 hx n)) (1#4)) by (exact (HN4 n Hn4)).
   assert (Hxn1 : Qle (Qabs (projT1 x n)) 1) by (apply QleT'_to_Qle; exact (Hx n)).
   assert (Hxhp : projT1 (real_plus x hx) n == projT1 x n + projT1 hx n)
-    by (rewrite (real_plus_proj x hx n); reflexivity).
+    by (apply qeqT_imp_qeq; apply real_plus_proj).
   assert (Hxhn1 : Qle (Qabs (projT1 x n + projT1 hx n)) 1).
   { assert (Ht : Qle (Qabs (projT1 (real_plus x hx) n)) 1)
       by (apply QleT'_to_Qle; exact (Hxh n)).
@@ -1301,25 +1468,36 @@ Proof.
                  == projT1 hx n * Qinv (1 + (projT1 x n + projT1 hx n)
                                         * projT1 x n)).
   { unfold abl9b_w.
-    rewrite (real_mult_proj hx
+    rewrite (prj_mult hx
                (real_inv_pos (real_plus real_one (real_mult (real_plus x hx) x)) Hd)
                n).
-    rewrite (HDn n Hndn).
+    rewrite (qeqT_imp_qeq _ _ (HDn n Hndn)).
     assert (HDp : projT1 (real_plus real_one (real_mult (real_plus x hx) x)) n
                   == 1 + (projT1 x n + projT1 hx n) * projT1 x n).
-    { rewrite (real_plus_proj real_one (real_mult (real_plus x hx) x) n).
-      rewrite (real_mult_proj (real_plus x hx) x n).
-      rewrite (real_plus_proj x hx n).
-      rewrite (b3r_one_proj n). cbn [projT1 real_zero]. ring. }
+    { rewrite (prj_plus real_one (real_mult (real_plus x hx) x) n).
+      rewrite (prj_mult (real_plus x hx) x n).
+      rewrite (prj_plus x hx n).
+      rewrite (prj_one n). cbn [projT1 real_zero]. ring. }
     rewrite HDp. reflexivity. }
-  rewrite Hwmp, Hw0p, Hkd.
-  exact (abl9b_ext_ws_rate_core (projT1 hx n) (projT1 x n)
+  assert (Habs : Qabs (projT1 (abl9b_ext_ws m x hx N4 HN4 Hx Hxh) n
+                     - projT1 (abl9b_w x hx Hd) n)
+                  == Qabs (abl9b_ext_km (Datatypes.S m) * projT1 hx n
+                           * Qinv (1 + (abl9b_ext_km (Datatypes.S m) * (projT1 x n + projT1 hx n))
+                                   * (abl9b_ext_km (Datatypes.S m) * projT1 x n))
+                           - projT1 hx n * Qinv (1 + (projT1 x n + projT1 hx n) * projT1 x n))).
+  { apply Qabs_wd.
+    rewrite (qeqT_imp_qeq _ _ Hwmp). rewrite Hw0p. reflexivity. }
+  apply Qle_to_QleT'.
+  rewrite Habs.
+  (* the rate core instance is stated with (1 - t) spellings; the scaled
+     factor unfolds to exactly that form *)
+  exact (QleT'_to_Qle _ _ (abl9b_ext_ws_rate_core (projT1 hx n) (projT1 x n)
            (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q)
-           Hhn4 Hxn1 Hxhn1 Ht0 Ht1).
+           Hhn4 Hxn1 Hxhn1 Ht0 Ht1)).
 Qed.
 
-(* (M,Nv) 双见证闭合证书——件59 abl9b_rhs_sc_close 的 Hconv 参数位逐字形：
-   对 d 取 m ≥ Nq+1（q_arch_inv 于 d·(9/11)），率 (11/9)/(m+1) ≤ d *)
+(* (M,Nv) double-witness closure certificate: for a target d pick
+   m >= Nq+1 via q_arch_inv at d*(9/11), so (11/9)/(m+1) <= d *)
 Lemma abl9b_ext_ws_conv : forall (x hx : Real) (N4 : nat)
   (HN4 : forall n : nat, NatLe N4 n -> Qlt (Qabs (projT1 hx n)) (1#4))
   (Hx : forall n : nat, QleT' (Qabs (projT1 x n)) 1)
@@ -1328,14 +1506,14 @@ Lemma abl9b_ext_ws_conv : forall (x hx : Real) (N4 : nat)
   forall d : Q, Qlt 0 d ->
   sigT (fun M : nat => sigT (fun Nv : nat =>
     forall m : nat, (M <= m)%nat -> forall n : nat, (Nv <= n)%nat ->
-    Qle (Qabs (projT1 (abl9b_ext_ws m x hx N4 HN4 Hx Hxh) n
+    QleT' (Qabs (projT1 (abl9b_ext_ws m x hx N4 HN4 Hx Hxh) n
                - projT1 (abl9b_w x hx Hd) n)) d)).
 Proof.
   intros x hx N4 HN4 Hx Hxh Hd d Hd0.
   destruct (abl9b_ext_ws_rate x hx N4 HN4 Hx Hxh Hd) as [Nv Hrate].
   assert (Hdp : Qlt 0 (d * (9#11)))
     by (apply (Qmult_lt_0_compat d (9#11)); [exact Hd0 | unfold Qlt; simpl; lia]).
-  destruct (q_arch_inv (d * (9#11)) Hdp) as [Nq HNq].
+  destruct (q_arch_inv (d * (9#11)) (Qlt_to_QltT _ _ Hdp)) as [Nq HNq].
   exists (Nq + 1)%nat. exists Nv. intros m Hm n Hn.
   assert (Hnv : NatLe Nv n) by (apply NatLe_lift; lia).
   assert (Hm1 : NatLe 1 m) by (apply NatLe_lift; lia).
@@ -1354,36 +1532,39 @@ Proof.
                   ((Z.of_nat (Datatypes.S m))%Z # 1)%Q HaDN HaDm)).
         unfold Qlt. simpl. lia. }
     apply (Qle_trans _ (Qinv ((Z.of_nat (Datatypes.S m))%Z # 1)%Q) _).
-    - apply qeq_imp_qle. unfold Qdiv. ring.
+    - apply qeq_le_p. unfold Qdiv. ring.
     - apply (Qle_trans _ (Qinv (Z.of_nat (Nq + 2) # 1)) _).
       + exact Hcore.
-      + apply qeq_imp_qle. unfold Qdiv. ring. }
+      + apply qeq_le_p. unfold Qdiv. ring. }
   assert (H110 : Qle 0 (11#9)) by (unfold Qle; simpl; lia).
+  apply Qle_to_QleT'.
   apply (Qle_trans _ ((11#9) * (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q)) _).
-  - exact Hr.
+  - apply QleT'_to_Qle. exact Hr.
   - apply (Qle_trans _ ((11#9) * (1 / (Z.of_nat (Nq + 2) # 1))) _).
-    + exact (b3_qmult_le_l (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q)
+    + exact (qmult_le_l_q (1 / ((Z.of_nat (Datatypes.S m))%Z # 1)%Q)
                (1 / (Z.of_nat (Nq + 2) # 1)) (11#9) H110 Hminv).
     + apply (Qle_trans _ ((11#9) * (d * (9#11))) _).
-      * apply (b3_qmult_le_l (1 / (Z.of_nat (Nq + 2) # 1)) (d * (9#11)) (11#9)).
+      * apply (qmult_le_l_q (1 / (Z.of_nat (Nq + 2) # 1)) (d * (9#11)) (11#9)).
         -- exact H110.
-        -- apply (Qlt_le_weak _ _ HNq).
-      * apply qeq_imp_qle. field.
+        -- apply (Qlt_le_weak _ _ (QltT_to_Qlt _ _ HNq)).
+      * apply qeq_le_p. field.
 Qed.
 
 (* ============================================================ *)
-(* 块⑥ LHS real_eq↔(M1,M2) 尾语义互译包装（件59 交付报告 §七·2        *)
-(*   点名合流件，~三件）：real_eq/cv 形与 (M1,Nv) 逐点尾形双向互译，     *)
-(*   供三项 eps 链与件59 (M1,M2) 闭合形无缝拼装。                      *)
+(* Block 6: real_eq <-> (M1,Nv) tail-semantics translation trio: *)
+(*   the real_eq/cv shapes and the pointwise (M1,Nv) tail shape  *)
+(*   are mutually translatable, so the three-term eps skeleton   *)
+(*   and the (M1,Nv) closure certificate plug together directly. *)
 (* ============================================================ *)
 
-(* real_eq → (M1,Nv) 逐点尾形（M1:=0，无 m 依赖；Nv 取 eps/2 见证） *)
+(* real_eq to the (M1,Nv) pointwise tail shape (M1 := 0, no m
+   dependency; Nv witnesses eps/2) *)
 Lemma abl9b_ext_req_to_tail : forall (Y Z : Real),
   real_eq Y Z ->
   forall d : Q, Qlt 0 d ->
   sigT (fun M1 : nat => sigT (fun Nv : nat =>
     forall m : nat, (M1 <= m)%nat -> forall n : nat, (Nv <= n)%nat ->
-    Qle (Qabs (projT1 Y n - projT1 Z n)) d)).
+    QleT' (Qabs (projT1 Y n - projT1 Z n)) d)).
 Proof.
   intros Y Z Hreq d Hd0.
   assert (Hd2 : Qlt 0 (d / 2)).
@@ -1394,25 +1575,26 @@ Proof.
   exists 0%nat. exists N. intros m Hm n Hn.
   assert (Hnle : NatLe N n) by (apply NatLe_lift; lia).
   pose proof (HN n Hnle) as Hlt.
+  apply Qle_to_QleT'.
   apply (Qle_trans (Qabs (projT1 Y n - projT1 Z n)) (d / 2) d).
   - exact (Qlt_le_weak (Qabs (projT1 Y n - projT1 Z n)) (d / 2)
            (QltT_to_Qlt (Qabs (projT1 Y n - projT1 Z n)) (d / 2) Hlt)).
   - assert (Hhalf : (d / 2)%Q == d * Qinv 2) by (unfold Qdiv; ring).
     rewrite Hhalf.
     apply (Qle_trans _ (d * 1) _).
-    + apply (b3_qmult_le_l (Qinv 2) 1 d).
+    + apply (qmult_le_l_q (Qinv 2) 1 d).
       * exact (Qlt_le_weak 0 d Hd0).
       * apply (Qlt_le_weak (Qinv 2) 1). unfold Qlt. simpl. lia.
-    + apply qeq_imp_qle. ring.
+    + apply qeq_le_p. ring.
 Qed.
 
-(* cv 形 → (M1,Nv) 逐点尾形（m0/N 直传） *)
+(* cv shape to the (M1,Nv) pointwise tail shape (m0/N passed straight) *)
 Lemma abl9b_ext_cv_to_tail : forall (Y : Real) (Ym : nat -> Real),
   abl9b_ext_cv Y Ym ->
   forall d : Q, Qlt 0 d ->
   sigT (fun M1 : nat => sigT (fun Nv : nat =>
     forall m : nat, (M1 <= m)%nat -> forall n : nat, (Nv <= n)%nat ->
-    Qle (Qabs (projT1 (Ym m) n - projT1 Y n)) d)).
+    QleT' (Qabs (projT1 (Ym m) n - projT1 Y n)) d)).
 Proof.
   intros Y Ym Hcv d Hd0.
   assert (Hd2 : Qlt 0 (d / 2)).
@@ -1424,24 +1606,26 @@ Proof.
   assert (Hnm : NatLe m0 m) by (apply NatLe_lift; lia).
   assert (Hnle : NatLe N n) by (apply NatLe_lift; lia).
   pose proof (HN m n Hnm Hnle) as Hlt.
+  apply Qle_to_QleT'.
   apply (Qle_trans (Qabs (projT1 (Ym m) n - projT1 Y n)) (d / 2) d).
   - exact (Qlt_le_weak (Qabs (projT1 (Ym m) n - projT1 Y n)) (d / 2)
            (QltT_to_Qlt (Qabs (projT1 (Ym m) n - projT1 Y n)) (d / 2) Hlt)).
   - assert (Hhalf : (d / 2)%Q == d * Qinv 2) by (unfold Qdiv; ring).
     rewrite Hhalf.
     apply (Qle_trans _ (d * 1) _).
-    + apply (b3_qmult_le_l (Qinv 2) 1 d).
+    + apply (qmult_le_l_q (Qinv 2) 1 d).
       * exact (Qlt_le_weak 0 d Hd0).
       * apply (Qlt_le_weak (Qinv 2) 1). unfold Qlt. simpl. lia.
-    + apply qeq_imp_qle. ring.
+    + apply qeq_le_p. ring.
 Qed.
 
-(* (M1,Nv) 逐点尾形 → cv 形（eps/2 取号 + eps/2<eps 乘半间隙） *)
+(* the (M1,Nv) pointwise tail shape back to the cv shape (eps/2
+   indexing plus the eps/2 < eps half-gap) *)
 Lemma abl9b_ext_tail_to_cv : forall (Y : Real) (Ym : nat -> Real),
   (forall d : Q, Qlt 0 d ->
     sigT (fun M1 : nat => sigT (fun Nv : nat =>
       forall m : nat, (M1 <= m)%nat -> forall n : nat, (Nv <= n)%nat ->
-      Qle (Qabs (projT1 (Ym m) n - projT1 Y n)) d))) ->
+      QleT' (Qabs (projT1 (Ym m) n - projT1 Y n)) d))) ->
   abl9b_ext_cv Y Ym.
 Proof.
   intros Y Ym Htail eps Heps.
@@ -1452,48 +1636,63 @@ Proof.
   destruct (Htail (eps / 2) Hd2) as [M1 [Nv HM]].
   exists M1. exists Nv. intros m n Hm Hn.
   pose proof (HM m (NatLe_drop M1 m Hm) n (NatLe_drop Nv n Hn)) as Hle.
-  assert (Hhalf : Qlt (eps / 2) eps).
-  { unfold Qdiv.
-    apply (abl9_Qlt_transfer_l ((Qinv 2) * eps) (eps * Qinv 2) eps).
+  assert (Hhalf : QltT (eps / 2) eps).
+  { apply (abl9_Qlt_transfer_l ((Qinv 2) * eps) (eps * Qinv 2) eps).
     - ring.
-    - apply (abl9_Qlt_transfer_r ((Qinv 2) * eps) (1 * eps) eps).
-      + ring.
+    - apply (Qlt_le_trans ((Qinv 2) * eps) (1 * eps) eps).
       + apply (Qmult_lt_compat_r (Qinv 2) 1 eps).
         * apply QltT_to_Qlt. exact Heps.
-        * unfold Qlt. simpl. lia. }
+        * unfold Qlt. simpl. lia.
+      + apply qeq_le_p. ring. }
   apply Qlt_to_QltT.
   exact (Qle_lt_trans (Qabs (projT1 (Ym m) n - projT1 Y n)) (eps / 2) eps
-           Hle Hhalf).
+           (QleT'_to_Qle _ _ Hle) (QltT_to_Qlt _ _ Hhalf)).
 Qed.
 
 (* ============================================================ *)
-(* 终验 · 承认面 + 提取检验                                          *)
-(*   承认面：全部主件逐件核验 Closed（下 Print Assumptions 组）。        *)
-(*   提取检验：Q 层安全形（零 witness 位）四件 Separate Extraction，     *)
-(*   Obj.magic 计数=0（交付报告落实测数）；witness 形（sca_Hd/ws_proj/  *)
-(*   ws_rate/ws_conv/互译三件）沿件59 前例豁免提取命令（prod 实例化     *)
-(*   硬错风险，fail-loud 登记），其计算内容由安全形与块③④实例覆盖。    *)
+(* Assumption audit: one Print Assumptions per statement.        *)
 (* ============================================================ *)
 
+Print Assumptions qeq_le_p.
+Print Assumptions prj_plus.
+Print Assumptions prj_mult.
+Print Assumptions prj_opp.
+Print Assumptions prj_const.
+Print Assumptions prj_abs.
+Print Assumptions prj_one.
+Print Assumptions prj_arctan.
+Print Assumptions qmult_le_l_q.
+Print Assumptions leb_true.
+Print Assumptions abl9b_ext_abs_eq.
+Print Assumptions abl9b_ext_abs_pm.
 Print Assumptions abl9b_ext_qinv_lip.
+Print Assumptions abl9b_ext_dom34_pos.
 Print Assumptions abl9b_ext_inv_lip_real.
+Print Assumptions abl9b_ext_le_of_bool_false.
+Print Assumptions abl9b_ext_ge_of_bool_false.
 Print Assumptions abl9b_ext_clamp_lip.
+Print Assumptions abl9b_ext_km_pos.
+Print Assumptions abl9b_ext_km_le1.
+Print Assumptions abl9b_ext_scaled_bnd.
 Print Assumptions abl9b_ext_scale_rate.
 Print Assumptions abl9b_ext_threeterm.
 Print Assumptions abl9b_ext_dm_rate.
+Print Assumptions abl9b_ext_scx_proj.
+Print Assumptions abl9b_ext_km_cwu.
+Print Assumptions abl9b_ext_kmdiff_bnd.
 Print Assumptions abl9b_ext_lhs_conv.
+Print Assumptions abl9b_ext_abs_ge_self.
+Print Assumptions abl9b_ext_abs_neg_le.
 Print Assumptions abl9b_ext_pm_low.
 Print Assumptions abl9b_ext_D_low.
+Print Assumptions abl9b_ext_xsc_proj.
+Print Assumptions abl9b_ext_q14_pos.
+Print Assumptions abl9b_ext_sca_Hd_pt.
 Print Assumptions abl9b_ext_sca_Hd.
+Print Assumptions abl9b_ext_ws_proj.
 Print Assumptions abl9b_ext_ws_rate_core.
 Print Assumptions abl9b_ext_ws_rate.
 Print Assumptions abl9b_ext_ws_conv.
 Print Assumptions abl9b_ext_req_to_tail.
 Print Assumptions abl9b_ext_cv_to_tail.
 Print Assumptions abl9b_ext_tail_to_cv.
-
-Set Extraction Output Directory "_log".
-Separate Extraction abl9b_ext_abs_ge_self.
-Separate Extraction abl9b_ext_pm_low.
-Separate Extraction abl9b_ext_D_low.
-Separate Extraction abl9b_ext_ws_rate_core.

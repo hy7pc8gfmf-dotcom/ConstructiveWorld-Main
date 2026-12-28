@@ -1,34 +1,33 @@
-(* ================================================================== *)
-(* mach_atan_addsub.v — arctan 和/差角公式（有理单位域）                *)
-(*                                                                     *)
-(* 数学使命：对常值有理实参的 cauchy_real_arctan 级数值证明             *)
-(*   arctan(u) − arctan(v) == arctan((u−v)/(1+u·v))  (0 < v < u < 1)；  *)
-(*   arctan(u) + arctan(v) == arctan((u+v)/(1−u·v))                    *)
-(*   (0 < u < 1, 0 < v < 1 且 u+v+u·v ≤ 1——末条保证公式实参            *)
-(*   落在 arctan 级数定义域内；u=5/12, v=1183/2873 时公式值恰为 1)。    *)
-(*   两式均为级数值之间的 real_eq。                                     *)
-(* 依赖清单：库模块 S01–S14；cauchy_real_arctan 与 atan_tail_bound      *)
-(* (S11_TP3B5)；cauchy_real_sin/cos、加法公式 rs_add_sin/rs_add_cos、   *)
-(* 奇偶件 real_sin_opp/real_cos_opp、投影件、real_sin_eq_compat/        *)
-(* real_cos_eq_compat、逐点界 real_lt_lower_pt/real_lt_upper_pt         *)
-(* (S10_KVQuantTrig)；回转关系 sin(arctan q) == q·cos(arctan q)         *)
-(* (有理 0<q<1: b5dQ_E_rational_zero, S14_B5BatchBlock；q=1:            *)
-(* b5b_endpoint, S11_TP3B5)；q_fact (S03_QExp)。                       *)
-(*                                                                     *)
-(* 对标行：S11_TP3B5.v（arctan 级数、尾估计、real_eq_minus_zero）；      *)
-(* S10_KVQuantTrig.v（sin/cos 级数与加法公式）；S14_B5BatchBlock.v      *)
-(*（有理回转关系）。                                                   *)
-(* 构造性注记：Set 层开发、零公理、语句面无 Prop（存在用 sigT、合取用   *)
-(* Set 积 And := A*B）。角相等终步为构造性挤压：sin 部分和满足显式      *)
-(* 线性间隙 sin_partial n y ≥ y/3（0 ≤ y ≤ 2，交错配对论证），故        *)
-(* (−2,2) 上的终近正弦零点强制实参为零。两公式均由 sin/cos 加法公式    *)
-(* 与回转关系复合而证：左端 X 与右端 Z 满足同一有理 w 的                *)
-(* sin == w·cos，于是 sin(X−Z) == 0（real 环代数），挤压给 X == Z。     *)
-(*                                                                     *)
-(* 编译配方：coqc -q -Q . ""（世界目录含 S01–S14 播种 vo），             *)
-(* COQLIB/ROCQLIB 全字面指向 Rocq 9.1 安装。                            *)
-(* ================================================================== *)
+(* ConstructiveWorld-Set -- arctan sum and difference identities for constant rational arguments. *)
 
+(** * mach_atan_addsub: arctan addition and subtraction formulas on the rational unit domain.
+
+    Mission.  For constant rational arguments of the arctan series this file
+      proves [mach_atan_sub] (arctan u - arctan v == arctan ((u-v)/(1+u*v)),
+      0 < v < u < 1) and [mach_atan_add] (arctan u + arctan v == arctan
+      ((u+v)/(1-u*v)), 0 < u < 1, 0 < v < 1, u + v + u*v <= 1); both statements
+      are [real_eq] between series values, obtained from the sine and cosine
+      addition formulas and the turn relation [mach_sin_atan_eq_gen].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [QArith.Qround],
+      [QArith.Qminmax], [Lists.List], [Bool.Bool], [Arith.Arith], [Setoid],
+      [Morphisms], [Lia], [extraction.Extraction], [Lqa].  Requires
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5],
+      [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock] of this development.
+
+    References.  This development, mach_atan_addsub.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" mach_atan_addsub.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -71,7 +70,9 @@ Proof.
   exists 0%nat. intros n Hn.
   apply (qltT_eq_compat_l 0 (Qabs (projT1 a n - projT1 b n)) eps).
   - assert (Hz0 : Qabs 0 == 0) by (unfold Qabs; reflexivity).
-    rewrite <- Hz0. apply Qabs_wd. rewrite Hpt. ring.
+    apply qeq_imp_qeqT.
+    apply (Qeq_trans 0 (Qabs 0) (Qabs (projT1 a n - projT1 b n)) (Qeq_sym (Qabs 0) 0 Hz0)).
+    apply Qabs_wd. rewrite Hpt. ring.
   - exact Heps.
 Qed.
 
@@ -79,68 +80,71 @@ Lemma mach_real_const_eq : forall a b : Q, QeqT a b -> real_eq (real_const a) (r
 Proof.
   intros a b HabT. pose proof (qeqT_imp_qeq a b HabT) as Hab.
   apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_const_proj a n). rewrite (real_const_proj b n). exact Hab.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj a n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj b n)). exact Hab.
 Qed.
 
 Lemma mach_real_const_mult : forall a b : Q,
   real_eq (real_mult (real_const a) (real_const b)) (real_const (a * b)).
 Proof.
   intros a b. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_mult_proj (real_const a) (real_const b) n).
-  rewrite !real_const_proj. reflexivity.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const a) (real_const b) n)).
+  repeat setoid_rewrite (qeqT_imp_qeq _ _ real_const_proj). reflexivity.
 Qed.
 
 Lemma mach_real_plus_assoc : forall a b c : Real,
   real_eq (real_plus a (real_plus b c)) (real_plus (real_plus a b) c).
 Proof.
   intros a b c. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite !real_plus_proj. ring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj a (real_plus b c) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj b c n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus a b) c n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj a b n)). ring.
 Qed.
 
 Lemma mach_real_mult_assoc : forall a b c : Real,
   real_eq (real_mult a (real_mult b c)) (real_mult (real_mult a b) c).
 Proof.
   intros a b c. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_mult_proj a (real_mult b c) n).
-  rewrite (real_mult_proj (real_mult a b) c n).
-  rewrite (real_mult_proj b c n). rewrite (real_mult_proj a b n). mach_qring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj a (real_mult b c) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_mult a b) c n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj b c n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj a b n)). mach_qring.
 Qed.
 
 Lemma mach_real_mult_comm : forall a b : Real,
   real_eq (real_mult a b) (real_mult b a).
 Proof.
   intros a b. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_mult_proj a b n). rewrite (real_mult_proj b a n). mach_qring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj a b n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj b a n)). mach_qring.
 Qed.
 
 Lemma mach_real_mult_opp_r : forall a b : Real,
   real_eq (real_mult a (real_opp b)) (real_opp (real_mult a b)).
 Proof.
   intros a b. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_opp_proj (real_mult a b) n).
-  rewrite (real_mult_proj a b n).
-  rewrite (real_mult_proj a (real_opp b) n).
-  rewrite (real_opp_proj b n). mach_qring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_mult a b) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj a b n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj a (real_opp b) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj b n)). mach_qring.
 Qed.
 
 Lemma mach_real_opp_opp : forall a : Real, real_eq (real_opp (real_opp a)) a.
 Proof.
   intros a. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_opp_proj (real_opp a) n). rewrite (real_opp_proj a n). mach_qring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_opp a) n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj a n)). mach_qring.
 Qed.
 
 Lemma mach_real_mult_zero_l : forall a : Real,
   real_eq (real_mult real_zero a) real_zero.
 Proof.
   intros a. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_mult_proj real_zero a n). rewrite (qeqT_imp_qeq _ _ (mach_real_zero_proj n)). ring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj real_zero a n)). rewrite (qeqT_imp_qeq _ _ (mach_real_zero_proj n)). ring.
 Qed.
 
 Lemma mach_real_const_one_mult : forall K : Real,
   real_eq (real_mult (real_const 1) K) K.
 Proof.
   intro K. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_mult_proj (real_const 1) K n). rewrite (real_const_proj 1 n). ring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const 1) K n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 1 n)). ring.
 Qed.
 
 (* constant-linear combination: a*K - b*K == (a-b)*K *)
@@ -149,14 +153,14 @@ Lemma mach_real_const_lin : forall (K : Real) (aa bb : Q),
           (real_mult (real_const (aa - bb)) K).
 Proof.
   intros K aa bb. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_plus_proj (real_mult (real_const aa) K)
-             (real_opp (real_mult (real_const bb) K)) n).
-  rewrite (real_opp_proj (real_mult (real_const bb) K) n).
-  rewrite (real_mult_proj (real_const aa) K n).
-  rewrite (real_mult_proj (real_const bb) K n).
-  rewrite (real_mult_proj (real_const (aa - bb)) K n).
-  rewrite (real_const_proj aa n). rewrite (real_const_proj bb n).
-  rewrite (real_const_proj (aa - bb) n). mach_qring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult (real_const aa) K)
+             (real_opp (real_mult (real_const bb) K)) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_mult (real_const bb) K) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const aa) K n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const bb) K n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const (aa - bb)) K n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj aa n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj bb n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (aa - bb) n)). mach_qring.
 Qed.
 
 (* constant-linear combination, plus form: a*K + b*K == (a+b)*K *)
@@ -165,12 +169,12 @@ Lemma mach_real_const_lin2 : forall (K : Real) (aa bb : Q),
           (real_mult (real_const (aa + bb)) K).
 Proof.
   intros K aa bb. apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-  rewrite (real_plus_proj (real_mult (real_const aa) K) (real_mult (real_const bb) K) n).
-  rewrite (real_mult_proj (real_const aa) K n).
-  rewrite (real_mult_proj (real_const bb) K n).
-  rewrite (real_mult_proj (real_const (aa + bb)) K n).
-  rewrite (real_const_proj aa n). rewrite (real_const_proj bb n).
-  rewrite (real_const_proj (aa + bb) n). mach_qring.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult (real_const aa) K) (real_mult (real_const bb) K) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const aa) K n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const bb) K n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const (aa + bb)) K n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj aa n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj bb n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (aa + bb) n)). mach_qring.
 Qed.
 
 (* product of two turned factors: (aa*cX) * (vv*cY) == (aa*vv)*(cX*cY) *)
@@ -382,9 +386,11 @@ Proof.
   pose proof (QltT_to_Qlt u 1 Hu1T) as Hu1.
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs u) _).
-  - apply qeq_imp_qle.
+  - apply QleT'_to_Qle.
+    apply qeq_imp_qle.
+    apply qeq_imp_qeqT.
     apply (Qabs_wd (projT1 (real_const u) n) u).
-    apply real_const_proj.
+    apply qeqT_imp_qeq. apply real_const_proj.
   - assert (Habs : Qabs u == u) by (apply Qabs_pos; apply Qlt_le_weak; exact Hu0).
     rewrite Habs. apply Qlt_le_weak. exact Hu1.
 Qed.
@@ -397,9 +403,11 @@ Proof.
   pose proof (QleT'_to_Qle u 1 Hu1T) as Hu1.
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs u) _).
-  - apply qeq_imp_qle.
+  - apply QleT'_to_Qle.
+    apply qeq_imp_qle.
+    apply qeq_imp_qeqT.
     apply (Qabs_wd (projT1 (real_const u) n) u).
-    apply real_const_proj.
+    apply qeqT_imp_qeq. apply real_const_proj.
   - assert (Habs : Qabs u == u) by (apply Qabs_pos; apply Qlt_le_weak; exact Hu0).
     rewrite Habs. exact Hu1.
 Qed.
@@ -415,7 +423,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2: Q-side bounds for the Möbius parameters.              *)
+(* Part 2: Q-side bounds for the Möbius transform arguments.     *)
 (* ============================================================ *)
 
 Lemma mach_w_sub_pos : forall u v : Q, QltT 0 v -> QltT v u -> QltT u 1 ->
@@ -560,9 +568,9 @@ Proof.
     set (A1 := cauchy_real_arctan (real_const 1) atan1_pt_bound).
     assert (HA : real_eq (cauchy_real_arctan (real_const q) Hq) A1).
     { apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT. unfold A1.
-      rewrite (arctan_real_proj (real_const q) Hq n).
-      rewrite (arctan_real_proj (real_const 1) atan1_pt_bound n).
-      rewrite (real_const_proj q n). rewrite (real_const_proj 1 n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const q) Hq n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const 1) atan1_pt_bound n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj q n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 1 n)).
       exact (qeqT_imp_qeq _ _ (mach_arctan_partial_ext n q 1 (qeq_imp_qeqT q 1 Heq))). }
     apply (real_eq_trans _ (real_mult (real_const 1)
                      (cauchy_real_cos (cauchy_real_arctan (real_const q) Hq)))).
@@ -588,7 +596,7 @@ Proof.
                        (QleT'_to_Qle _ _ (Hq 0%nat))). }
         apply Hneq. exact (Qle_antisym q 1 Hdom H). }
     apply (real_eq_minus_zero _ _).
-    exact (b5dQ_E_rational_zero q Hq0 Hlt Hq).
+    exact (b5dQ_E_rational_zero q (Qlt_to_QltT 0 q Hq0) (Qlt_to_QltT q 1 Hlt) Hq).
 Qed.
 
 (* ============================================================ *)
@@ -700,7 +708,9 @@ Proof.
   - reflexivity.
   - apply qeq_imp_qeqT.
     replace (2*(Datatypes.S i))%nat with (Datatypes.S (Datatypes.S (2*i))) by lia.
-    rewrite !q_pow_succ. rewrite (qeqT_imp_qeq _ _ IH). reflexivity.
+    setoid_rewrite (qeqT_imp_qeq _ _ (q_pow_succ (-1) (Datatypes.S (2*i)))).
+    setoid_rewrite (qeqT_imp_qeq _ _ (q_pow_succ (-1) (2*i))).
+    rewrite (qeqT_imp_qeq _ _ IH). reflexivity.
 Qed.
 
 Lemma mach_qnegneg_mul : forall u v : Q, QeqT ((-u) * (-v)) (u * v).
@@ -808,7 +818,7 @@ Proof.
     assert (Hbl : Qle (- (arctan_partial (Datatypes.S n) q - arctan_partial 1 q)) (atan_mag 2 q)).
     { apply (Qle_trans _ (Qabs (- (arctan_partial (Datatypes.S n) q - arctan_partial 1 q)))).
       - apply Qle_Qabs.
-      - rewrite Qabs_opp. exact Hb. }
+      - rewrite Qabs_opp. exact (QleT'_to_Qle _ _ Hb). }
     assert (Habsq : Qabs q == q) by (apply Qabs_pos; apply Qlt_le_weak; exact Hq0).
     assert (Hmag : atan_mag 2 q == q*q*q*q*q*(1#5)).
     { unfold atan_mag. rewrite Habsq.
@@ -856,9 +866,9 @@ Proof.
         (atan_mag 4 q) (atan_mag 4 1) Hmag1)).
       apply (Qle_trans _ (Qabs (arctan_partial n q - arctan_partial 3 q))).
       - apply Qle_Qabs.
-      - exact Ht. }
+      - exact (QleT'_to_Qle _ _ Ht). }
     assert (Hmag : atan_mag 4 1 == (1#9)).
-    { unfold atan_mag. change (Qabs 1) with (1#1). rewrite sc_q_pow_one.
+    { unfold atan_mag. change (Qabs 1) with (1#1). setoid_rewrite (qeqT_imp_qeq _ _ (sc_q_pow_one (2*4+1))).
       change (Z.of_nat (2*4+1)) with 9%Z. rewrite (qeqT_imp_qeq _ _ (mach_qdiv_nine (1#1))). ring. }
     rewrite Hmag in Ht2.
     assert (Hp3 : arctan_partial 3 1 == (76#105)).
@@ -875,7 +885,7 @@ Proof.
     assert (Ht2 : Qle (arctan_partial n q - arctan_partial 1 q) (atan_mag 2 q)).
     { apply (Qle_trans _ (Qabs (arctan_partial n q - arctan_partial 1 q))).
       - apply Qle_Qabs.
-      - exact Ht. }
+      - exact (QleT'_to_Qle _ _ Ht). }
     assert (Habsq : Qabs q == q) by (apply Qabs_pos; apply Qlt_le_weak; exact Hq0).
     assert (Hmag : atan_mag 2 q == q*q*q*q*q*(1#5)).
     { unfold atan_mag. rewrite Habsq.
@@ -912,8 +922,8 @@ Proof.
     + exact Hq0.
   - exists 0%nat. intros n Hn.
     apply Qlt_to_QltT.
-    rewrite (arctan_real_proj (real_const q) cert n).
-    rewrite (real_const_proj q n).
+    setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const q) cert n)).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj q n)).
     rewrite (qeqT_imp_qeq _ _ (mach_real_zero_proj n)).
     pose proof (QltT_to_Qlt _ _ (mach_atan_pt_lower q Hq0T Hq1 n)) as Hlow.
     lra.
@@ -929,9 +939,9 @@ Proof.
   - apply Qlt_to_QltT. change (Qlt 0 (2#15)). unfold Qlt. simpl. lia.
   - exists 3%nat. intros n Hn.
     apply Qlt_to_QltT.
-    rewrite (arctan_real_proj (real_const q) cert n).
-    rewrite (real_const_proj q n).
-    rewrite (real_const_proj 1 n).
+    setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const q) cert n)).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj q n)).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 1 n)).
     pose proof (QltT_to_Qlt _ _ (mach_atan_pt_upper q Hq0T Hq1 n (NatLe_drop 3 n Hn))) as Hub.
     lra.
 Qed.
@@ -957,7 +967,7 @@ Proof.
   assert (Hd2 : (2 <= d2)%Q) by (unfold d2; unfold Qle; simpl; lia).
   assert (Hd3 : (3 <= d3)%Q) by (unfold d3; unfold Qle; simpl; lia).
   assert (Hpos : (0 < d2 * d3)%Q) by (apply Qmult_lt_0_compat; lra).
-  assert (Hf1 : (0 < q_fact (4*i+1))%Q) by exact (q_fact_pos (4*i+1)).
+  assert (Hf1 : (0 < q_fact (4*i+1))%Q) by exact (QltT_to_Qlt _ _ (q_fact_pos (4*i+1))).
   assert (Hne1 : ~ (q_fact (4*i+1) == 0)).
   { intro Hzz. apply (Qlt_irrefl 0). rewrite Hzz in Hf1. exact Hf1. }
   assert (Hnep : ~ ((d2 * d3) == 0)).
@@ -976,18 +986,20 @@ Proof.
   rewrite (qeqT_imp_qeq _ _ (mach_q_pow_minus_one_even i)).
   rewrite Qmult_1_l.
   assert (Hm1 : q_pow (-1) (Datatypes.S (2*i)) == (-1)%Q).
-  { rewrite q_pow_succ. rewrite (qeqT_imp_qeq _ _ (mach_q_pow_minus_one_even i)). ring. }
+  { setoid_rewrite (qeqT_imp_qeq _ _ (q_pow_succ (-1) (2*i))). rewrite (qeqT_imp_qeq _ _ (mach_q_pow_minus_one_even i)). ring. }
   rewrite Hm1.
   assert (Hf3 : q_fact (4*i+3) == (d3 * d2) * q_fact (4*i+1)).
   { unfold d2, d3.
     replace (4*i+3)%nat with (Datatypes.S (4*i+2))%nat by lia.
-    rewrite q_fact_succ.
+    setoid_rewrite (qeqT_imp_qeq _ _ (q_fact_succ (4*i+2))).
     replace (4*i+2)%nat with (Datatypes.S (4*i+1))%nat by lia.
-    rewrite q_fact_succ. rewrite Qmult_assoc. reflexivity. }
+    setoid_rewrite (qeqT_imp_qeq _ _ (q_fact_succ (4*i+1))).
+    replace (Z.of_nat (4*i+3)) with (Z.of_nat (Datatypes.S (Datatypes.S (4*i+1)))) by lia.
+    rewrite Qmult_assoc. reflexivity. }
   rewrite Hf3.
   assert (Hp3 : q_pow y (4*i+3) == q_pow y (4*i+1) * (y*y)).
   { replace (4*i+3)%nat with ((4*i+1)+2)%nat by lia.
-    rewrite atan_q_pow_add.
+    setoid_rewrite (qeqT_imp_qeq _ _ (atan_q_pow_add y (4*i+1) 2)).
     change (q_pow y 2%nat) with (y * (y * (1#1))).
     ring. }
   rewrite Hp3.
@@ -1002,7 +1014,7 @@ Proof.
     (Qeq_sym _ _ Heq))).
   apply Qmult_le_0_compat.
   - unfold Qdiv. apply Qmult_le_0_compat.
-    + apply q_pow_nonneg. exact Hy0.
+    + apply QleT'_to_Qle. apply q_pow_nonneg. apply Qle_to_QleT'. exact Hy0.
     + apply Qinv_le_0_compat. apply Qlt_le_weak. exact Hf1.
   - apply (Qlt_le_weak 0 (1 - (y*y) / (d2 * d3))).
     assert (Heq2 : 1 - (y*y)/(d2*d3) == ((d2*d3) - (y*y))/((d2*d3))).
@@ -1039,8 +1051,8 @@ Proof.
   apply Qmult_le_0_compat.
   - apply (Qlt_le_weak 0 1). unfold Qlt. simpl. lia.
   - unfold Qdiv. apply Qmult_le_0_compat.
-    + apply q_pow_nonneg. exact Hy0.
-    + apply Qinv_le_0_compat. apply Qlt_le_weak. exact (q_fact_pos (4*j+1)).
+    + apply QleT'_to_Qle. apply q_pow_nonneg. apply Qle_to_QleT'. exact Hy0.
+    + apply Qinv_le_0_compat. apply Qlt_le_weak. exact (QltT_to_Qlt _ _ (q_fact_pos (4*j+1))).
 Qed.
 
 Lemma mach_sin_odd_chain : forall (y : Q), QleT' 0 y -> QleT' y 2 -> forall i : nat,
@@ -1163,16 +1175,17 @@ Proof.
     apply (qltT_eq_compat_l
              (Qabs (projT1 (cauchy_real_sin E) n - projT1 real_zero n))
              (Qabs (sin_partial n (projT1 E n))) (eps / 3)).
-    - apply Qeq_trans with (Qabs (sin_partial n (projT1 E n) - 0)%Q).
+    - apply qeq_imp_qeqT.
+      apply Qeq_trans with (Qabs (sin_partial n (projT1 E n) - 0)%Q).
       + apply Qabs_wd. apply Qminus_comp.
-        * exact (real_sin_proj E n).
+        * apply qeqT_imp_qeq. exact (real_sin_proj E n).
         * exact (qeqT_imp_qeq _ _ (mach_real_zero_proj n)).
       + apply Qabs_wd. exact (qeqT_imp_qeq _ _ (mach_qminus_0 _)).
     - exact HS. }
   set (y := projT1 E n) in *.
   destruct (Qeq_dec y 0) as [Hy0 | Hy0ne].
   - apply (qltT_eq_compat_l (Qabs (0 - 0)%Q) (Qabs (y - projT1 real_zero n)) eps).
-    + apply Qeq_sym. apply Qabs_wd. apply Qminus_comp.
+    + apply qeq_imp_qeqT. apply Qeq_sym. apply Qabs_wd. apply Qminus_comp.
       * exact Hy0.
       * exact (qeqT_imp_qeq _ _ (mach_real_zero_proj n)).
     + change (Qabs (0 - 0)%Q) with 0%Q. exact Heps.
@@ -1194,13 +1207,13 @@ Proof.
       { unfold Qdiv. rewrite (qeqT_imp_qeq _ _ mach_qinv_three). ring. }
       rewrite E3y in H2. rewrite E3e in H2.
       apply (qltT_eq_compat_l (Qabs y) (Qabs (y - projT1 real_zero n)) eps).
-      * apply Qeq_sym. apply Qabs_wd.
+      * apply qeq_imp_qeqT. apply Qeq_sym. apply Qabs_wd.
         apply (Qeq_trans _ (y - 0)%Q).
         -- apply (Qminus_comp y y (Qeq_refl y) (projT1 real_zero n) 0
                     (qeqT_imp_qeq _ _ (mach_real_zero_proj n))).
         -- exact (qeqT_imp_qeq _ _ (mach_qminus_0 _)).
       * apply (qltT_eq_compat_l y (Qabs y) eps).
-        -- apply Qeq_sym. apply Qabs_pos. apply Qlt_le_weak. exact Hypos.
+        -- apply qeq_imp_qeqT. apply Qeq_sym. apply Qabs_pos. apply Qlt_le_weak. exact Hypos.
         -- apply Qlt_to_QltT. exact H2.
     + assert (Hyn : Qlt y 0).
       { destruct (Qlt_le_dec y 0) as [H | H]; [exact H |].
@@ -1225,7 +1238,8 @@ Proof.
       { unfold Qdiv. rewrite (qeqT_imp_qeq _ _ mach_qinv_three). ring. }
       rewrite E3y in H2. rewrite E3e in H2.
       apply (qltT_eq_compat_l (Qabs (-y)) (Qabs (y - projT1 real_zero n)) eps).
-      * apply (Qeq_trans _ (Qabs y)).
+      * apply qeq_imp_qeqT.
+        apply (Qeq_trans _ (Qabs y)).
         -- apply Qabs_opp.
         -- apply (Qeq_trans _ (Qabs (y - 0)%Q)).
            ++ apply Qeq_sym. apply Qabs_wd. exact (qeqT_imp_qeq _ _ (mach_qminus_0 _)).
@@ -1233,7 +1247,7 @@ Proof.
               apply (Qminus_comp y y (Qeq_refl y) (projT1 real_zero n) 0
                        (qeqT_imp_qeq _ _ (mach_real_zero_proj n))).
       * apply (qltT_eq_compat_l (-y) (Qabs (-y)) eps).
-        -- apply Qeq_sym. apply Qabs_pos. exact Hyp.
+        -- apply qeq_imp_qeqT. apply Qeq_sym. apply Qabs_pos. exact Hyp.
         -- apply Qlt_to_QltT. exact H2.
 Qed.
 
@@ -1384,9 +1398,8 @@ Proof.
         (real_mult cXY (cauchy_real_cos Z)));
         [apply mach_real_const_eq; apply qeq_imp_qeqT; exact Hz | apply real_eq_refl].
       apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-      rewrite (real_mult_proj (real_const 0) (real_mult cXY (cauchy_real_cos Z)) n).
-      rewrite (real_const_proj 0 n).
-      rewrite (qeqT_imp_qeq _ _ (mach_real_zero_proj n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const 0) (real_mult cXY (cauchy_real_cos Z)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 0 n)).
       ring.
   (* squeeze: the difference lies in (-2, 2) and has zero sine *)
   assert (Hu1le : (u <= 1)%Q) by (apply Qlt_le_weak; exact Hu1).
@@ -1404,18 +1417,18 @@ Proof.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_upper v Hv0T Hcv n (NatLe_drop 3 n Hn))) as Hpv.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_upper ((u - v) / (1 + u * v)) Hw0T Hcw n (NatLe_drop 3 n Hn))) as Hpw.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_lower u Hu0T Hcu n)) as Hlu.
-      rewrite (real_plus_proj (real_plus X (real_opp Y)) (real_opp Z) n).
-      rewrite (real_plus_proj X (real_opp Y) n).
-      rewrite (real_opp_proj Y n). rewrite (real_opp_proj Z n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus X (real_opp Y)) (real_opp Z) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj X (real_opp Y) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj Y n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj Z n)).
       unfold X, Y, Z.
-      rewrite (arctan_real_proj (real_const u) (mach_pt_bound_of_lt u Hu0T Hu1T) n).
-      rewrite (real_const_proj u n).
-      rewrite (arctan_real_proj (real_const v) (mach_pt_bound_of_lt v Hv0T Hv1T) n).
-      rewrite (real_const_proj v n).
-      rewrite (arctan_real_proj (real_const ((u - v) / (1 + u * v)))
-                                (mach_pt_bound_of_lt ((u - v) / (1 + u * v)) Hw0T Hw1T) n).
-      rewrite (real_const_proj ((u - v) / (1 + u * v)) n).
-      rewrite (real_const_proj (-2#1) n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const u) (mach_pt_bound_of_lt u Hu0T Hu1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj u n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const v) (mach_pt_bound_of_lt v Hv0T Hv1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj v n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const ((u - v) / (1 + u * v)))
+                                (mach_pt_bound_of_lt ((u - v) / (1 + u * v)) Hw0T Hw1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj ((u - v) / (1 + u * v)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (-2#1) n)).
       lra. }
   assert (Hup : real_lt (real_plus (real_plus X (real_opp Y)) (real_opp Z)) (real_const 2)).
   { unfold real_lt. exists (1#2). split.
@@ -1427,18 +1440,18 @@ Proof.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_upper ((u - v) / (1 + u * v)) Hw0T Hcw n (NatLe_drop 3 n Hn))) as Hpw.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_lower v Hv0T Hcv n)) as Hlv.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_lower ((u - v) / (1 + u * v)) Hw0T Hcw n)) as Hlw.
-      rewrite (real_plus_proj (real_plus X (real_opp Y)) (real_opp Z) n).
-      rewrite (real_plus_proj X (real_opp Y) n).
-      rewrite (real_opp_proj Y n). rewrite (real_opp_proj Z n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus X (real_opp Y)) (real_opp Z) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj X (real_opp Y) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj Y n)). setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj Z n)).
       unfold X, Y, Z.
-      rewrite (arctan_real_proj (real_const u) (mach_pt_bound_of_lt u Hu0T Hu1T) n).
-      rewrite (real_const_proj u n).
-      rewrite (arctan_real_proj (real_const v) (mach_pt_bound_of_lt v Hv0T Hv1T) n).
-      rewrite (real_const_proj v n).
-      rewrite (arctan_real_proj (real_const ((u - v) / (1 + u * v)))
-                                (mach_pt_bound_of_lt ((u - v) / (1 + u * v)) Hw0T Hw1T) n).
-      rewrite (real_const_proj ((u - v) / (1 + u * v)) n).
-      rewrite (real_const_proj 2 n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const u) (mach_pt_bound_of_lt u Hu0T Hu1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj u n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const v) (mach_pt_bound_of_lt v Hv0T Hv1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj v n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const ((u - v) / (1 + u * v)))
+                                (mach_pt_bound_of_lt ((u - v) / (1 + u * v)) Hw0T Hw1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj ((u - v) / (1 + u * v)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 2 n)).
       lra. }
   apply (real_eq_minus_zero _ _).
   exact (mach_sin_zero_uniq (real_plus (real_plus X (real_opp Y)) (real_opp Z))
@@ -1558,9 +1571,8 @@ Proof.
         (real_mult cXY (cauchy_real_cos Z)));
         [apply mach_real_const_eq; apply qeq_imp_qeqT; exact Hz | apply real_eq_refl].
       apply mach_real_eq_pt. intro n. apply qeq_imp_qeqT.
-      rewrite (real_mult_proj (real_const 0) (real_mult cXY (cauchy_real_cos Z)) n).
-      rewrite (real_const_proj 0 n).
-      rewrite (qeqT_imp_qeq _ _ (mach_real_zero_proj n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const 0) (real_mult cXY (cauchy_real_cos Z)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 0 n)).
       ring.
   assert (Hu1le : (u <= 1)%Q) by (apply Qlt_le_weak; exact Hu1).
   assert (Hv1le : (v <= 1)%Q) by (apply Qlt_le_weak; exact Hv1).
@@ -1577,18 +1589,18 @@ Proof.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_upper ((u + v) / (1 - u * v)) Hw0T Hcw n (NatLe_drop 3 n Hn))) as Hpw.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_lower u Hu0T Hcu n)) as Hlu.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_lower v Hv0T Hcv n)) as Hlv.
-      rewrite (real_plus_proj (real_plus X Y) (real_opp Z) n).
-      rewrite (real_plus_proj X Y n).
-      rewrite (real_opp_proj Z n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus X Y) (real_opp Z) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj X Y n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj Z n)).
       unfold X, Y, Z.
-      rewrite (arctan_real_proj (real_const u) (mach_pt_bound_of_lt u Hu0T Hu1T) n).
-      rewrite (real_const_proj u n).
-      rewrite (arctan_real_proj (real_const v) (mach_pt_bound_of_lt v Hv0T Hv1T) n).
-      rewrite (real_const_proj v n).
-      rewrite (arctan_real_proj (real_const ((u + v) / (1 - u * v)))
-                                (mach_pt_bound_of_le ((u + v) / (1 - u * v)) Hw0T Hw1T) n).
-      rewrite (real_const_proj ((u + v) / (1 - u * v)) n).
-      rewrite (real_const_proj (-2#1) n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const u) (mach_pt_bound_of_lt u Hu0T Hu1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj u n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const v) (mach_pt_bound_of_lt v Hv0T Hv1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj v n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const ((u + v) / (1 - u * v)))
+                                (mach_pt_bound_of_le ((u + v) / (1 - u * v)) Hw0T Hw1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj ((u + v) / (1 - u * v)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (-2#1) n)).
       lra. }
   assert (Hup : real_lt (real_plus (real_plus X Y) (real_opp Z)) (real_const 2)).
   { unfold real_lt. exists (1#5). split.
@@ -1599,18 +1611,18 @@ Proof.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_upper v Hv0T Hcv n (NatLe_drop 3 n Hn))) as Hpv.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_upper ((u + v) / (1 - u * v)) Hw0T Hcw n (NatLe_drop 3 n Hn))) as Hpw.
       pose proof (QltT_to_Qlt _ _ (mach_atan_pt_lower ((u + v) / (1 - u * v)) Hw0T Hcw n)) as Hlw.
-      rewrite (real_plus_proj (real_plus X Y) (real_opp Z) n).
-      rewrite (real_plus_proj X Y n).
-      rewrite (real_opp_proj Z n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus X Y) (real_opp Z) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj X Y n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj Z n)).
       unfold X, Y, Z.
-      rewrite (arctan_real_proj (real_const u) (mach_pt_bound_of_lt u Hu0T Hu1T) n).
-      rewrite (real_const_proj u n).
-      rewrite (arctan_real_proj (real_const v) (mach_pt_bound_of_lt v Hv0T Hv1T) n).
-      rewrite (real_const_proj v n).
-      rewrite (arctan_real_proj (real_const ((u + v) / (1 - u * v)))
-                                (mach_pt_bound_of_le ((u + v) / (1 - u * v)) Hw0T Hw1T) n).
-      rewrite (real_const_proj ((u + v) / (1 - u * v)) n).
-      rewrite (real_const_proj 2 n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const u) (mach_pt_bound_of_lt u Hu0T Hu1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj u n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const v) (mach_pt_bound_of_lt v Hv0T Hv1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj v n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (arctan_real_proj (real_const ((u + v) / (1 - u * v)))
+                                (mach_pt_bound_of_le ((u + v) / (1 - u * v)) Hw0T Hw1T) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj ((u + v) / (1 - u * v)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 2 n)).
       lra. }
   apply (real_eq_minus_zero _ _).
   exact (mach_sin_zero_uniq (real_plus (real_plus X Y) (real_opp Z)) Hlo Hup HsEz).

@@ -1,39 +1,31 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。 *)
+(* Mission. formalization of the Pinsker-type transport layer (PNSKB):
+   the Bishop-order (_B) combinator family over grouped-mass coordinates,
+   the filter split identities (sum over the list equals sum over the
+   filter plus sum over its complement, with pointwise sign ite
+   elimination on both sides), the list-shaped Gibbs nonnegativity
+   (Bishop form, case-free, closed by real_gibbs_inequality_eps plus
+   real_le_closure_b), and the G1 identity layer
+   pnt_abs_tv_decomp: sum(p+q+|p-q|) == 2 + 2*TV (real_eq, pure algebra,
+   case-free); culminating in the G2 data-processing two-point transport
+   piece and the pointwise kl decomposition identity (the G2 chain rule
+   core). A signed-certificate conditional main-piece slot
+   (pnt_pinsker_abs_of_signcert) is declared as a registered future slot
+   and is not present as a statement in this module.
+   Dependencies. the library pieces listed by the in-file Require face
+   (S01_BaseRing .. S15_TailFEPUp chain; Stdlib QArith, Qring, Qabs,
+   Qround, List, Bool, Arith, Lia, Setoid, Morphisms, Extraction).
+   References. M. S. Pinsker, On the information stability of random
+   variables (two-point Pinsker inequality KL >= 2*TV^2 in the
+   convention of this development); Bishop-style constructive analysis
+   for the order-theoretic fragment.
+   Constructivity. statement face entirely at the Set layer; purely
+   constructive; all proofs closed by Qed; axiom face empty (coqchk
+   "Closed under the global context" throughout, Print Assumptions audit
+   at end of file); zero Obj.magic on both extraction faces.
+   Build. coqc -q -native-compiler no -Q <Live tree> ""
+   UpReqPinskerTransport.v *)
+
 Set Printing Width 500.
-(* ============================================================ *)
-(* UpReqPinskerTransport.v ——  PNSKB：Pinsker 传递层（首轮落盘件）     *)
-(*                                                                *)
-(* 此次交付（预算止损内必绿面）：                                     *)
-(*   ·传递装配着陆齿轮（全部通过）：                                       *)
-(*     Section 2 Bishop 组合件族（≤_B 自反/运输/传递/加法/正乘/求和升格/  *)
-(*       倒数唯一/abs 相容/log 相容/kl_term 双元运输/1−a 恒等）——        *)
-(*       G2 链式法则件与 G3 装配的全部 plumbing；                       *)
-(*     Section 3 filter 拆分恒等式族（Σ_l == Σ_F + Σ_Fc 与逐点符号       *)
-(*       ite 沿主/副侧消解）——分组质量坐标的载体机制；                  *)
-(*   ·pnt_list_gibbs_b：list 形 Gibbs 非负（Bishop 形，case-free）       *)
-(*       = real_gibbs_inequality_eps + real_le_closure_b 闭合——         *)
-(*       逐 fiber 加权步的引擎件；                                     *)
-(*   ·G1 恒等层 pnt_abs_tv_decomp：Σ(p+q+|p−q|) == 2 + 2·TV             *)
-(*       （real_eq，case-free 纯代数）。                                *)
-(* 未竟面（R4 实况登记，）：                                    *)
-(*   pnt_pinsker_abs_of_signcert 语句未落盘（R3 交接错记：仅本头注提名，  *)
-(*     无 Lemma）。条件主件档：符号证书（三分 Set 层 sum）+ 二点 Pinsker  *)
-(*     常数 2（PNSKA 接口槽）⟹ KL ≥_B 2·TV²，候 UpReqPinskerCore          *)
-(*     全量落盘后即插即用合成完全形。                                     *)
-(*   G1 全形 Vajda：P1（逐点 log 二阶下界/级数引擎，与 PNSKA 二点核缺口   *)
-(*     同源，独立定性）+ P2（list 加权 Engel–CS）双缺口定理化遗留。    *)
-(* 已竟面（R4）：毒环位点 11 处全清（显式项漏参/引擎件方向反/首位误填/     *)
-(*   remember 不透明四族，attn/_tpnskb_交付报告-.md R4 详录）；    *)
-(*   四道核验全部通过：vos 绿 / 全量绿（.vo 45593B）/ 提取零 magic（Obj.magic=0，  *)
-(*   18×Closed under the global context）/ coqchk 零公理。                *)
-(* 引擎链（全只读使用）：                                             *)
-(*   S08 real_gibbs_inequality_eps / real_kl_term；                    *)
-(*   UpRealLeB real_le_b/real_le_closure_b；UpReqTVAbsEps tv9_half；    *)
-(*   S02 real_eq_of_zero_diff（Q 环实例化消解）。                             *)
-(* 红线自审：语句面全 Set；纯构造；全部 Qed（39/39）；公理面零 公理 零    *)
-(*   承认（coqchk 复证 公理清单为空(none)）；文尾 Print Assumptions 审计。    *)
-(* 编译：coqc（9.1 钉源 COQLIB/ROCQLIB）-q -vos -native-compiler no      *)
-(*   -Q . "" UpReqPinskerTransport.v（cwd=Live_X）。                    *)
 (* ============================================================ *)
 
 From Stdlib Require Import List.
@@ -59,9 +51,9 @@ Require Import S15_TailFEPUp.
 Require Import UpRealLeB.
 Require Import UpReqTVAbsEps.
 
-(* ---- 0. 逐点 Q 环实例化消解（PinskerTwoPoint p2_ring_eq 同族独立副本：
-        real_eq 目标 → 逐点 Q 恒等（ring 消解）。
-        real_inv_pos/real_abs/real_log 保持不透明（原子参与 ring）。 ---- *)
+(* ---- 0. Pointwise Q-ring instance resolution (an independent sibling of
+        the PinskerTwoPoint p2_ring_eq family: real_eq goals resolved to pointwise
+        Q identities via ring; real_inv_pos/real_abs/real_log kept opaque as ring atoms). ---- *)
 Ltac pnt_ring_eq :=
   apply real_eq_of_zero_diff; intro n0;
   repeat match goal with
@@ -69,16 +61,16 @@ Ltac pnt_ring_eq :=
          end;
   cbn [projT1 real_plus real_mult real_opp real_minus_r real_one real_zero
        real_list_sum real_of_nat] in *;
-  ring.
+  apply qeq_imp_qeqT; ring.
 
-(* ---- 1. 载件定义 ---- *)
+(* ---- 1. Carrier definitions ---- *)
 Definition pnt_two : Real := real_plus real_one real_one.
 Definition pnt_diff (p q : Real) : Real := real_plus p (real_opp q).
 Definition pnt_one_minus (p : Real) : Real := real_plus real_one (real_opp p).
 Definition pnt_sq (p : Real) : Real := real_mult p p.
 
-(* 二点 KL（分组质量坐标；与 PinskerTwoPoint.p2_kl2 同形态独立副本——
-   接口契约：pnt_kl2 u v ≡ p2_kl2 u v（逐字同构，报告登记） *)
+(* Two-point KL over grouped-mass coordinates; an independent sibling of
+   PinskerTwoPoint.p2_kl2 -- interface contract: pnt_kl2 u v = p2_kl2 u v (verbatim isomorphic, registered). *)
 Definition pnt_kl2 (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (pnt_one_minus p))
@@ -86,14 +78,14 @@ Definition pnt_kl2 (p q : Real)
   real_plus (real_kl_term p q Hp Hq)
             (real_kl_term (pnt_one_minus p) (pnt_one_minus q) Hp1 Hq1).
 
-(* abs 全变差 TV := ½·Σ|p s − q s| *)
+(* abs total variation TV := half of the pointwise sum of |p s - q s| *)
 Definition pnt_tv (X : Type) (l : list X) (p q : X -> Real) : Real :=
   real_mult tv9_half
     (real_list_sum X (fun s => real_abs (pnt_diff (p s) (q s))) l).
 
-(* ---- 2. Bishop 组合件族 ---- *)
+(* ---- 2. Bishop combinator family ---- *)
 
-(* 2a. 自反 *)
+(* 2a. Reflexivity *)
 Lemma pnt_le_b_refl : forall x : Real, real_le_b x x.
 Proof.
   intros x eps Heps.
@@ -110,7 +102,7 @@ Proof. intro e.
            (real_inv_pos_correct (real_plus real_one real_one) tv9_two_pos)).
 Qed.
 
-(* 2b. 右端 real_eq 运输 *)
+(* 2b. Right-side real_eq transport *)
 Lemma pnt_le_b_eq_r : forall x y z : Real,
   real_eq y z -> real_le_b x y -> real_le_b x z.
 Proof.
@@ -121,7 +113,7 @@ Proof.
   - exact (Hxy eps Heps).
 Qed.
 
-(* 2c. 左端 real_eq 运输 *)
+(* 2c. Left-side real_eq transport *)
 Lemma pnt_le_b_eq_l : forall x y z : Real,
   real_eq x z -> real_le_b x y -> real_le_b z y.
 Proof.
@@ -130,7 +122,7 @@ Proof.
            Hxz (real_eq_refl (real_plus y eps)) (Hxy eps Heps)).
 Qed.
 
-(* 2d. 传递（tv9_half 半量机制） *)
+(* 2d. Transitivity (tv9_half half-quantity mechanism) *)
 Lemma pnt_le_b_trans : forall x y z : Real,
   real_le_b x y -> real_le_b y z -> real_le_b x z.
 Proof.
@@ -189,7 +181,7 @@ Proof.
                         (real_mult tv9_half eps)) H1 H2).
 Qed.
 
-(* 2e. 非负项消去：0 ≤_B c ⟹ x ≤_B y ⟹ x ≤_B y+c *)
+(* 2e. Nonneg-term elimination: 0 <=_B c implies x <=_B y implies x <=_B y+c *)
 Lemma pnt_le_b_add_r : forall x y c : Real,
   real_le_b real_zero c -> real_le_b x y -> real_le_b x (real_plus y c).
 Proof.
@@ -202,7 +194,7 @@ Proof.
   - exact (Hxy _ Hce).
 Qed.
 
-(* 2f. 非负双加：0 ≤_B a -> 0 ≤_B b -> 0 ≤_B (a+b) *)
+(* 2f. Nonneg pairwise addition: 0 <=_B a -> 0 <=_B b -> 0 <=_B (a+b) *)
 Lemma pnt_le_b_plus_zero : forall a b : Real,
   real_le_b real_zero a -> real_le_b real_zero b ->
   real_le_b real_zero (real_plus a b).
@@ -301,7 +293,7 @@ Proof.
                     (pnt_half_double e)).
 Qed.
 
-(* 2g. Bishop 加法保序 *)
+(* 2g. Bishop-order addition monotonicity *)
 Lemma pnt_le_b_plus : forall x y x' y' : Real,
   real_le_b x y -> real_le_b x' y' ->
   real_le_b (real_plus x x') (real_plus y y').
@@ -325,7 +317,7 @@ Lemma pnt_mult_plus_distr_r : forall a b c : Real,
           (real_plus (real_mult a c) (real_mult b c)).
 Proof. intros a b c. pnt_ring_eq. Qed.
 
-(* ---- 6. 辅助：单边乘法 eq 运输 ---- *)
+(* ---- 6. Auxiliary: one-sided multiplication eq transport ---- *)
 Lemma pnt_mul_l_eq : forall a b t : Real,
   real_eq a b -> real_eq (real_mult a t) (real_mult b t).
 Proof.
@@ -371,7 +363,7 @@ Proof.
 Qed.
 
 
-(* ---- 2g'. 变量级重排军火库（destruct 后纯 Q，ring 安全；实例化零毒） ---- *)
+(* ---- 2g'. Variable-level rearrangement arsenal (pure Q after destruct, ring-safe; zero poison in instantiation) ---- *)
 Lemma pnt_opp_plus_distr : forall x y : Real,
   real_eq (real_opp (real_plus x y)) (real_plus (real_opp x) (real_opp y)).
 Proof. intros x y. pnt_ring_eq. Qed.
@@ -424,7 +416,7 @@ Proof.
     + exact H2.
 Qed.
 
-(* 2h. 严格正左因子乘 Bishop 保序：0<c、x ≤_B y ⟹ c·x ≤_B c·y *)
+(* 2h. Strictly-positive left-factor multiplication Bishop monotonicity: 0<c and x <=_B y imply c*x <=_B c*y *)
 Lemma pnt_le_b_mult_l : forall c x y : Real,
   real_lt real_zero c -> real_le_b x y ->
   real_le_b (real_mult c x) (real_mult c y).
@@ -463,7 +455,7 @@ Proof.
   - exact H2.
 Qed.
 
-(* 2i. 严格正左因子乘 Bishop 非负：0<c、0 ≤_B g ⟹ 0 ≤_B c·g *)
+(* 2i. Strictly-positive left-factor multiplication Bishop nonneg: 0<c and 0 <=_B g imply 0 <=_B c*g *)
 Lemma pnt_mult_pos_le_b : forall c g : Real,
   real_lt real_zero c -> real_le_b real_zero g ->
   real_le_b real_zero (real_mult c g).
@@ -474,7 +466,7 @@ Proof.
   - exact (pnt_le_b_mult_l c real_zero g Hc Hg).
 Qed.
 
-(* 2j. 逐点 real_eq 升 list 和 *)
+(* 2j. Pointwise real_eq lifted to list sums *)
 Lemma pnt_list_sum_eq_ext : forall (X : Type) (f g : X -> Real) (l : list X),
   (forall s : X, real_eq (f s) (g s)) ->
   real_eq (real_list_sum X f l) (real_list_sum X g l).
@@ -488,7 +480,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 2k. 逐点非负 Bishop 升 list 和 *)
+(* 2k. Pointwise nonnegativity lifted to Bishop-order list sums *)
 Lemma pnt_list_sum_nonneg_b : forall (X : Type) (f : X -> Real) (l : list X),
   (forall s : X, real_le_b real_zero (f s)) ->
   real_le_b real_zero (real_list_sum X f l).
@@ -501,7 +493,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 2l. real_abs 对 real_eq 相容（Q 层反三角 q_abs_abs_triangle） *)
+(* 2l. real_abs compatible with real_eq (Q-level q_abs_abs_triangle) *)
 Lemma pnt_abs_compat : forall x y : Real,
   real_eq x y -> real_eq (real_abs x) (real_abs y).
 Proof.
@@ -514,11 +506,11 @@ Proof.
   intros n Hn.
   apply Qlt_to_QltT.
   apply (Qle_lt_trans _ (Qabs (u n - v n)) _).
-  - apply q_abs_abs_triangle.
+  - apply QleT'_to_Qle. apply q_abs_abs_triangle.
   - apply QltT_to_Qlt. exact (HN n Hn).
 Qed.
 
-(* 2m. 倒数唯一性：W·Z == 1（W>0）⟹ Z == inv W *)
+(* 2m. Uniqueness of reciprocals: W*Z == 1 (W>0) implies Z == inv W *)
 Lemma pnt_inv_uniq : forall (W Z : Real) (HW : real_lt real_zero W),
   real_eq (real_mult W Z) real_one -> real_eq Z (real_inv_pos W HW).
 Proof.
@@ -547,7 +539,7 @@ Proof.
       * exact (pnt_mult_one_l (real_inv_pos W HW)).
 Qed.
 
-(* 2n. log 对 real_eq 相容（real_log_le_mono + real_le_antisym 双向） *)
+(* 2n. real_log compatible with real_eq (real_log_le_mono plus real_le_antisym, both directions) *)
 Lemma pnt_log_compat : forall (x y : Real) (Hx : real_lt real_zero x)
   (Hy : real_lt real_zero y),
   real_eq x y -> real_eq (real_log x Hx) (real_log y Hy).
@@ -560,7 +552,7 @@ Proof.
     exact (RealSetoid.real_eq_le y x (real_eq_sym x y Hxy)).
 Qed.
 
-(* 2o. kl_term 双变元 real_eq 运输（证书换位） *)
+(* 2o. kl_term two-argument real_eq transport (certificate swap) *)
 Lemma pnt_kl_term_transport : forall (u u' v v' : Real)
   (Hu : real_lt real_zero u) (Hv : real_lt real_zero v)
   (Hu' : real_lt real_zero u') (Hv' : real_lt real_zero v'),
@@ -593,7 +585,7 @@ Proof.
                (real_inv_pos u' Hu') Hvv' Hinv).
 Qed.
 
-(* 2p. 1−a == b（a+b==1 证书） *)
+(* 2p. 1-a == b (from the a+b==1 certificate) *)
 Lemma pnt_one_minus_eq : forall a b : Real,
   real_eq (real_plus a b) real_one -> real_eq (pnt_one_minus a) b.
 Proof.
@@ -606,7 +598,7 @@ Proof.
   - pnt_ring_eq.
 Qed.
 
-(* ---- 3. filter 拆分恒等式族 ---- *)
+(* ---- 3. Filter split identity family ---- *)
 
 (* 3a. Σ_l g == Σ_(filter f l) g + Σ_(filter negb∘f l) g *)
 Lemma pnt_sum_filter_split : forall (X : Type) (g : X -> Real) (l : list X)
@@ -618,7 +610,7 @@ Proof.
   intros X g l f. induction l as [| w rest IH].
   - cbn [filter real_list_sum negb]. pnt_ring_eq.
   - cbn [filter real_list_sum]. destruct (f w); cbn [filter negb real_list_sum].
-    + (* f w = true：LHS == (g w + rest和)，RHS == ((g w + Frest) + Fcrest) *)
+    + (* f w = true: LHS == (g w + rest-sum), RHS == ((g w + Frest) + Fcrest) *)
       apply (real_eq_trans
                (real_plus (g w) (real_list_sum X g rest))
                (real_plus (g w) (real_plus (real_list_sum X g (filter f rest)) (real_list_sum X g (filter (fun x => negb (f x)) rest))))
@@ -626,7 +618,7 @@ Proof.
       * exact (RealSetoid.real_eq_plus_compat (g w) (real_list_sum X g rest)
                  (g w) (real_plus (real_list_sum X g (filter f rest)) (real_list_sum X g (filter (fun x => negb (f x)) rest))) (real_eq_refl (g w)) IH).
       * exact (real_plus_assoc (g w) (real_list_sum X g (filter f rest)) (real_list_sum X g (filter (fun x => negb (f x)) rest))).
-    + (* f w = false：LHS == (g w + rest和)，RHS == (Frest + (g w + Fcrest)) *)
+    + (* f w = false: LHS == (g w + rest-sum), RHS == (Frest + (g w + Fcrest)) *)
       apply (real_eq_trans
                (real_plus (g w) (real_list_sum X g rest))
                (real_plus (g w) (real_plus (real_list_sum X g (filter f rest)) (real_list_sum X g (filter (fun x => negb (f x)) rest))))
@@ -647,7 +639,7 @@ Proof.
              exact (real_plus_assoc (real_list_sum X g (filter f rest)) (g w) (real_list_sum X g (filter (fun x => negb (f x)) rest))).
 Qed.
 
-(* 3b. 逐点符号函数沿 filter 主侧消 ite *)
+(* 3b. Pointwise sign-function ite elimination along the filter primary side *)
 Lemma pnt_sum_filter_ite_true : forall (X : Type) (f : X -> bool)
   (g h : X -> Real) (l : list X),
   real_eq (real_list_sum X (fun s => if f s then g s else h s) (filter f l))
@@ -665,7 +657,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 3c. 逐点符号函数沿 filter 副侧消 ite *)
+(* 3c. Pointwise sign-function ite elimination along the filter complement side *)
 Lemma pnt_sum_filter_ite_false : forall (X : Type) (f : X -> bool)
   (g h : X -> Real) (l : list X),
   real_eq (real_list_sum X (fun s => if f s then g s else h s)
@@ -684,10 +676,10 @@ Proof.
       * exact IH.
 Qed.
 
-(* ---- 4. list 形 Gibbs 非负（Bishop 形，case-free） ---- *)
-(* 逐点正 + 双归一化 ⟹ 0 ≤_B Σ kl_term(r,t)。
-   路线：real_gibbs_inequality_eps（Or 编码 ≤ 的 eps 族）
-   + real_le_closure_b（D := 1 完成引理）。 *)
+(* ---- 4. List-shaped Gibbs nonnegativity (Bishop form, case-free) ---- *)
+(* Pointwise nonnegativity plus double normalization imply 0 <=_B the
+   list sum of kl_term(r,t). Route: real_gibbs_inequality_eps (eps-family
+   encoding of the order) plus real_le_closure_b (D := 1 completing lemma). *)
 Lemma pnt_list_gibbs_b : forall (X : Type) (m : list X) (r t : X -> Real)
   (Hr : forall s : X, real_lt real_zero (r s))
   (Ht : forall s : X, real_lt real_zero (t s))
@@ -722,8 +714,8 @@ Proof.
   - exact (real_gibbs_inequality_eps X m r t Hr Ht Hnr Hnt eps Heps).
 Qed.
 
-(* ---- 5. G1 恒等层：Σ(p+q+|p−q|) == 2 + 2·TV ---- *)
-(* 逐项和的纯代数分解：Σp + Σq == 2（归一化），Σ|p−q| == 2·TV（倍半）。 *)
+(* ---- 5. G1 identity layer: sum(p+q+|p-q|) == 2 + 2*TV ---- *)
+(* Pure algebraic decomposition of the termwise sum: sum p + sum q == 2 (normalization); sum |p-q| == 2*TV (halving). *)
 Lemma pnt_abs_tv_decomp : forall (X : Type) (l : list X) (p q : X -> Real)
   (Hnp : real_eq (real_list_sum X p l) real_one)
   (Hnq : real_eq (real_list_sum X q l) real_one),
@@ -806,8 +798,8 @@ Qed.
 
 
 
-(* ---- 7. 逐点 kl 分解恒等式（G2 链式法则核） ---- *)
-(* kl(p,q) == a·kl(p/a, q/b) + (p/a)·kl(a,b)（四点全正，乘开形态避除法） *)
+(* ---- 7. Pointwise kl decomposition identity (G2 chain-rule core) ---- *)
+(* kl(p,q) == a*kl(p/a, q/b) + (p/a)*kl(a,b) (all four points positive; multiplied-out form avoids division). *)
 Lemma pnt_kl_pt_split : forall (p q a b : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
@@ -858,8 +850,8 @@ Proof.
     by exact (real_eq_sym (real_mult ivp a)
                 (real_inv_pos (real_mult p iva) HWc)
                 (pnt_inv_uniq (real_mult p iva) (real_mult ivp a) HWc E1)).
-  (* log 参数恒等式：X·Y == Z *)
-  (* log 参数恒等式：X·Y == Z *)
+  (* log-argument identity: X*Y == Z *)
+  (* log-argument identity: X*Y == Z *)
   assert (Harg : real_eq (real_mult (real_mult (real_mult q ivb) ivW) (real_mult b iva)) (real_mult q ivp)).
   { apply (real_eq_trans
              (real_mult (real_mult (real_mult q ivb) ivW) (real_mult b iva))
@@ -889,7 +881,7 @@ Proof.
                     (pnt_rearr_e1 a iva b ivb (real_inv_pos_correct a Ha)
                        (real_inv_pos_correct b Hb))).
         * exact (real_mult_one (real_mult q ivp)). }
-  (* HB：LWp == LWx + LWy（real_log_mult + log 相容 + opp 分配） *)
+  (* HB: LWp == LWx + LWy (real_log_mult plus log compatibility plus opp distribution) *)
   assert (HB : real_eq LWp (real_plus LWx LWy)).
   { apply (real_eq_trans (real_opp (real_log (real_mult q ivp)
                         (real_mult_positive q ivp Hq (real_inv_pos_pos p Hp))))
@@ -910,7 +902,7 @@ Proof.
              (real_log_mult (real_mult (real_mult q ivb) ivW) (real_mult b iva)
                 (real_mult_positive (real_mult q ivb) ivW HWc' (real_inv_pos_pos (real_mult p (real_inv_pos a Ha)) HWc)) (real_mult_positive b iva Hb (real_inv_pos_pos a Ha))))
           (pnt_opp_plus_distr (real_log (real_mult (real_mult q ivb) ivW) (real_mult_positive (real_mult q ivb) ivW HWc' (real_inv_pos_pos (real_mult p (real_inv_pos a Ha)) HWc))) (real_log (real_mult b iva) (real_mult_positive b iva Hb (real_inv_pos_pos a Ha))))). }
-  (* 因子肢：a·(W·LWx) == p·LWp 与 W·(a·LWy) == p·LWp *)
+  (* Factor limbs: a*(W*LWx) == p*LWp and W*(a*LWy) == p*LWp *)
   assert (EaW : real_eq (real_mult a (real_mult p iva)) p).
   { apply (real_eq_trans (real_mult a (real_mult p iva))
              (real_mult (real_mult a iva) p) p).
@@ -964,7 +956,7 @@ Proof.
                (real_eq_sym LWp (real_plus LWx LWy) HB)).
 Qed.
 
-(* ---- 8. fiber 求和升级（逐点分解升 list，带缩放和坐标） ---- *)
+(* ---- 8. Fiber-sum lifting (pointwise decomposition lifted to list sums, with scaled sums and coordinates) ---- *)
 Lemma pnt_fiber_split_sum : forall (Y : Type) (m : list Y)
   (f g : Y -> Real)
   (Hf : forall s : Y, real_lt real_zero (f s))
@@ -1035,7 +1027,7 @@ Proof.
                 EC1 EC2).
 Qed.
 
-(* ---- 9. G2 主件：数据处理的二点传递件 ---- *)
+(* ---- 9. G2 main piece: the data-processing two-point transport piece ---- *)
 Theorem pnt_dp_two_point : forall (X : Type) (l : list X) (p q : X -> Real)
   (Hp : forall s : X, real_lt real_zero (p s))
   (Hq : forall s : X, real_lt real_zero (q s))
@@ -1063,7 +1055,7 @@ Proof.
   set (B := real_list_sum X q (filter f l)) in *.
   set (Bp := real_list_sum X p (filter (fun x => negb (f x)) l)) in *.
   set (Bq := real_list_sum X q (filter (fun x => negb (f x)) l)) in *.
-  (* 主 fiber（f 侧）条件分布归一化 *)
+  (* Primary fiber (f side) conditional-distribution normalization *)
   assert (Hnormr : real_eq
     (real_list_sum X (fun s => real_mult (p s) (real_inv_pos A HAp))
        (filter f l)) real_one).
@@ -1088,7 +1080,7 @@ Proof.
                (real_mult B (real_inv_pos B HAq)) real_one).
       + exact (real_mult_comm (real_inv_pos B HAq) B).
       + exact (real_inv_pos_correct B HAq). }
-  (* 副 fiber（negb 侧）归一化 *)
+  (* Complement fiber (negb side) normalization *)
   assert (Hnormrc : real_eq
     (real_list_sum X (fun s => real_mult (p s) (real_inv_pos Bp HBp))
        (filter (fun x => negb (f x)) l)) real_one).
@@ -1117,7 +1109,7 @@ Proof.
                (real_mult Bq (real_inv_pos Bq HBq)) real_one).
       + exact (real_mult_comm (real_inv_pos Bq HBq) Bq).
       + exact (real_inv_pos_correct Bq HBq). }
-  (* 两 fiber 条件 Gibbs 非负（Bishop） *)
+  (* Conditional Gibbs nonnegativity on both fibers (Bishop) *)
   assert (Gb : real_le_b real_zero
     (real_list_sum X (fun s => real_kl_term
        (real_mult (p s) (real_inv_pos A HAp))
@@ -1150,7 +1142,7 @@ Proof.
              (fun s => real_mult_positive (q s) (real_inv_pos Bq HBq) (Hq s)
                 (real_inv_pos_pos Bq HBq))
              Hnormrc Hnormtc). }
-  (* 主 fiber 分解恒等：Σ_F kl == A·G + kl(A,B) *)
+  (* Primary fiber decomposition identity: sum_F kl == A*G + kl(A,B) *)
   assert (FibF : real_eq
     (real_list_sum X (fun s => real_kl_term (p s) (q s) (Hp s) (Hq s))
        (filter f l))
@@ -1221,7 +1213,7 @@ Proof.
                                  (filter f l)) real_one
                                  (real_kl_term A B HAp HAq) Hnormr)
                               (real_mult_one (real_kl_term A B HAp HAq)))). }
-  (* 副 fiber 分解恒等：Σ_Fc kl == Bp·Gc + kl(Bp,Bq) *)
+  (* Complement fiber decomposition identity: sum_Fc kl == Bp*Gc + kl(Bp,Bq) *)
   assert (FibC : real_eq
     (real_list_sum X (fun s => real_kl_term (p s) (q s) (Hp s) (Hq s))
        (filter (fun x => negb (f x)) l))
@@ -1300,7 +1292,7 @@ Proof.
                                  (filter (fun x => negb (f x)) l)) real_one
                                  (real_kl_term Bp Bq HBp HBq) Hnormrc)
                               (real_mult_one (real_kl_term Bp Bq HBp HBq)))). }
-  (* 装配：Σ_l kl == (kl(A,B)+kl(Bp,Bq)) + (A·G + Bp·Gc)，后者 Bishop 非负 *)
+  (* Assembly: sum_l kl == (kl(A,B)+kl(Bp,Bq)) + (A*G + Bp*Gc); the latter factor is Bishop-nonnegative *)
   set (GF := real_list_sum X (fun s => real_kl_term
              (real_mult (p s) (real_inv_pos A HAp))
              (real_mult (q s) (real_inv_pos B HAq))
@@ -1372,7 +1364,7 @@ Proof.
   - apply (pnt_le_b_add_r MID MID NN Ngc (pnt_le_b_refl MID)).
 Qed.
 
-(* ---- 10. 文尾假设审计与提取检验 ---- *)
+(* ---- 10. End-of-file assumption audit and extraction check ---- *)
 Print Assumptions pnt_le_b_mult_l.
 Print Assumptions pnt_inv_uniq.
 Print Assumptions pnt_log_compat.

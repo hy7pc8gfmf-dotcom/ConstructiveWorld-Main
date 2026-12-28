@@ -1,34 +1,27 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpAblT6_UpReqAlign2.v —— 假设消融工程 T6 批· a（T3a 移交同根余量前 ≤25 位之 4 位） *)
-(* 辖区：UpReqAlign2.v Req2AlignCore 节 sumf 接口面（L66-79 四位）                *)
-(* 实例化消解源文件：sumd_*@UpReqSumD                                                   *)
-(*                                                              *)
-(* 目的：对 UpReqAlign2 的 sumf 接口面假设位逐条兑现消融定理：                    *)
-(*   假设位在具体有限和实例 sumf := sumd_sumf S enum 上全部无条件成立——          *)
-(*   前提减薄为纯数据槽（枚举清单），假设位逐条消除。                            *)
-(*                                                              *)
-(* 主件清单（4 件，前缀 uabT6_，逐件标注被消融位坐标与实例化消解件）：                  *)
-(*    A1 uabT6_req2align_sum_ext    ←L71 sum_ext    实例化消解 sumd_sum_ext@UpReqSumD:112 *)
-(*    A2 uabT6_req2align_sum_add    ←L73 sum_add    实例化消解 sumd_sum_add@:161 *)
-(*    A3 uabT6_req2align_sum_linear ←L76 sum_linear 实例化消解 sumd_sum_linear@:135 *)
-(*    A4 uabT6_req2align_sum_pos    ←L79 sum_pos    实例化消解 sumd_sum_pos@:233 *)
-(*        （非空数据槽显式参：Not (enum = nil)，UpReqSumD 头注「非空前提         *)
-(*          显式参」同形同阶；原假设位无此参）                                 *)
-(*                                                              *)
-(* 分级：4 件全 N1（库内实例化消解件直连；证明体非平凡内容在实例化消解件本体——               *)
-(*   列表归纳链 sumd_list_sum_*@UpReqSumD，本件直连不注水）。                    *)
-(*   A4 pos 面＝非空数据槽显式参如实申报（不注水；数据槽是供给面非逻辑假定）。    *)
-(*   本件辖区无 zero_nonneg 面；W 面：本模块无（FA2 表 UpReqAlign2 无 W 位）。    *)
-(*                                                              *)
-(* 依赖（全部只读使用，原树零改）：CW_ConstructiveWorld_219、UpReqSumD。         *)
-(*   语句面逐字抽取自现档 UpReqAlign2.v（两树逐字节同验：Main/Live_X            *)
-(*   md5 同 17addccc， 版，与 FA2 普查表行号逐位核对一致），            *)
-(*   仅 sumf → sumd_sumf S enum 换实例位（源语句面 fun s => 无类型注形逐字保留， *)
-(*   实例位经 sumd_sumf 参型统一推出）。                                        *)
-(*                                                              *)
-(* 备注：语句面全集合层；公理面零新增；文尾逐件 Print Assumptions 收尾。          *)
-(*   四检留痕：Live_X/attn/logs/g{1..4}-UpAblT6_UpReqAlign2.log。               *)
-(* ============================================================ *)
+(* ==========================================================================
+   UpAblT6_UpReqAlign2.v - assumption-ablation batch T6 a (T3a handover, 4 of
+   <=25 same-root residue stations).
+   Cure note.
+     Cure-seat copy of the seat_nw10 red piece. The former binders
+     forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} were a Main-tree
+     section face (ConstructiveWorld-Main S07 L7945, parameterized Class)
+     transplanted verbatim into the nw10 (-Set lineage) world, where
+     RealInterfaceEnhancedSetoid is the zero-argument Class (S07
+     L8075, fields carried by the global Real) -> "Illegal application
+     (Non-functional construction) ... of type Type". Fix = pure binder
+     removal + notation rebinding on the world's own precedent; no Obj.magic,
+     no Prop-cast shim, no Prop-ification.
+   Mission.
+     Materialize the four interface-face ablation theorems of the Req2AlignCore sumf face (UpReqAlign2.v L66-79): on the concrete finite-sum instance sumf := sumd_sumf S enum the four assumption slots (sum_ext / sum_add / sum_linear / sum_pos) hold unconditionally - premises thin down to the pure data slot (the enumeration list).
+   Dependencies.
+     nw10 world (-Set lineage, compiled read-only against /tmp/nw10world); UpReqSumD (sumd_sumf + sumd_in_to_In, sumd_list_sum_add, sumd_list_sum_ext, sumd_list_sum_le, sumd_list_sum_linear, sumd_list_sum_nonneg, sumd_list_sum_opp, sumd_list_sum_pos, sumd_list_sum_pos_cons, sumd_list_sum_swap, sumd_list_sum_zero, sumd_list_sum_zero_nonneg_head, sumd_list_sum_zero_nonneg_in, sumd_list_sum_zero_nonneg_tail, sumd_lt_le, sumd_sum_add, sumd_sum_const, sumd_sum_eq_list, sumd_sum_ext, sumd_sum_le, sumd_sum_linear, sumd_sum_opp, sumd_sum_pos, sumd_sum_swap, sumd_sum_zero_nonneg_in, sumd_sum_zero_nonneg_surj, sumd_sumf_const); S01_BaseRing..S15 chain + UpReqSumD + Stdlib List; all read-only use, origin trees untouched.
+   References.
+     Statement face aligned to the world's unparameterized interface class per S10_KVQuantTrig.v L12417-12419 precedent (the parameterized section-binder form is an alien-piece misplant -> Notation passthrough of the global form): the class binders are dropped; R is bound to the global Real carrier by notation (UpReqSumD.v L58 precedent); predicates follow the dependency face real_eq / real_lt (UpReqSumD.v L113-114 / L304-305); zero / plus / mult stay as bare names projected through the global instance (UpReqSumD.v L68-72 style). A1 sum_ext <- UpReqAlign2.v L71 (sumd_sum_ext); A2 sum_add <- L73 (sumd_sum_add); A3 sum_linear <- L76 (sumd_sum_linear); A4 sum_pos <- L79 (sumd_sum_pos; nonemptiness slot explicit premise Not (enum = nil), same shape as UpReqSumD; the original assumption slot had no such argument). Grading N1 x4: in-register direct discharge, no padding; no zero_nonneg face, no W face in this jurisdiction.
+   Constructivity.
+     Statement face all Set-layer (real_eq / real_lt are the Set-valued interface predicates resolved through the global instance of the unparameterized class, as in UpReqSumD); zero new axioms; every station Qed-closed + tail Print Assumptions; the one bare equality Not (enum = nil) is a premise-slot lawful keep (red-line 2).
+   Build.
+     rocq c -native-compiler no -q -Q /tmp/nw10world "" (-Set lineage world; cpu_guard thermal wrapper, ulimit -s 65532). Build only against a -Set lineage world: world_main carries the parameterized Class and is not this piece's world.
+   ========================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -50,53 +43,59 @@ From Stdlib Require Import List.
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
 
-(* ============ Req2AlignCore（UpReqAlign2.v L66-79） ============ *)
-(* 原 Context {R}{RIS} + S + sumf；出节全参形：R 显式（RIS 隐式位经类           *)
-(* 实例解析），sumf 换 sumd_sumf S enum 实例。                                 *)
+(* R := Real by notation: this world's RealInterfaceEnhancedSetoid is the
+   zero-argument Class, its fields resolve through the global instance
+   (UpReqSumD.v L58 precedent; S10_KVQuantTrig.v L12417-12419 ruling). *)
+Notation R := Real.
 
-(* A1 ←L71 sum_ext（逐字：forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g)） *)
+(* ============ Req2AlignCore (UpReqAlign2.v L66-79) ============ *)
+(* Original section Context {R}{RIS} + S + sumf; the section binders are
+   externalized on the world's unparameterized interface: R := Real by
+   notation, no class-instance binder; sumf replaced by the sumd_sumf S enum
+   instance; Import RealInterfaceEnhancedMod kept. *)
+
+(* A1 <- L71 sum_ext (UpReqAlign2.v original face: forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g)) *)
 Theorem uabT6_req2align_sum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
-    (f g : S -> R),
-    (forall s : S, req (f s) (g s)) -> req (sumd_sumf S enum f) (sumd_sumf S enum g).
+  forall (S : Set) (enum : list S) (f g : S -> R),
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_ext S enum f g H).
 Qed.
 
-(* A2 ←L73 sum_add（逐字：forall f g : S -> R, req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g))） *)
+(* A2 <- L73 sum_add (UpReqAlign2.v original face: forall f g : S -> R, req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g))) *)
 Theorem uabT6_req2align_sum_add :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
-    (f g : S -> R),
-    req (sumd_sumf S enum (fun s => plus (f s) (g s)))
+  forall (S : Set) (enum : list S) (f g : S -> R),
+    real_eq (sumd_sumf S enum (fun s => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g)).
 Proof.
-  intros R RIS S enum f g.
+  intros S enum f g.
   exact (sumd_sum_add S enum f g).
 Qed.
 
-(* A3 ←L76 sum_linear（逐字：forall (a : R) (f : S -> R), req (sumf (fun s => mult a (f s))) (mult a (sumf f))） *)
+(* A3 <- L76 sum_linear (UpReqAlign2.v original face: forall (a : R) (f : S -> R), req (sumf (fun s => mult a (f s))) (mult a (sumf f))) *)
 Theorem uabT6_req2align_sum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
-    (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s => mult a (f s))) (mult a (sumd_sumf S enum f)).
+  forall (S : Set) (enum : list S) (a : R) (f : S -> R),
+    real_eq (sumd_sumf S enum (fun s => mult a (f s)))
+        (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   exact (sumd_sum_linear S enum a f).
 Qed.
 
-(* A4 ←L79 sum_pos（非空数据槽显式参，sumd_sum_pos@233 同形；逐字：forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f)） *)
+(* A4 <- L79 sum_pos (nonemptiness data slot explicit premise, sumd_sum_pos same shape; UpReqAlign2.v original face: forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f)) *)
 Theorem uabT6_req2align_sum_pos :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S),
+  forall (S : Set) (enum : list S),
     Not (enum = nil) ->
     forall f : S -> R,
-      (forall s : S, lt zero (f s)) -> lt zero (sumd_sumf S enum f).
+      (forall s : S, real_lt zero (f s)) -> real_lt zero (sumd_sumf S enum f).
 Proof.
-  intros R RIS S enum Hne f H.
+  intros S enum Hne f H.
   exact (sumd_sum_pos S enum f Hne H).
 Qed.
 
-(* ============ PA 收尾段（逐件 Closed 判读） ============ *)
+(* ============ PA closing (Closed verdict per station) ============ *)
 Print Assumptions uabT6_req2align_sum_ext.
 Print Assumptions uabT6_req2align_sum_add.
 Print Assumptions uabT6_req2align_sum_linear.

@@ -1,33 +1,28 @@
-(* ==========================================================================)
-   abl_MixLogAB_htv_free_02.v — UpReqMixLogA/B 选择器主定理 Htv 槽消解消融件
-   （Htv-free 独立消融件，不并入目标模块）
-   使命: 消除两件选择器主定理的 Htv 假设槽
-     （Htv : sigT (fun v : Q => real_le TV0 (real_const v))，Q 上界证书）：
-     ① mixa_k_select_log（UpReqMixLogA.v:L1223）Htv-free 重述——原证按
-       real_le real_zero TV0 展开（Or=Set 层和型）分两支：TV0=0 支（real_eq 支）
-       零消费 Htv（k:=0：tv_rpow κ 0==1、mixa_mult_one_l、real_eq_sym Haq 计算链）；
-       TV0>0 支（real_lt 支）原证取用 Htv 走 mixa_pow_budget_log_cert——本件改引同
-       件无 Htv 件（L1133），上界证书由 real_arch TV0 内供（v:=Nv#1，inl 装配
-       real_le=Or(real_lt,real_eq) 左支），与 mixa_pow_budget_log（L1212，无 Htv）
-       同一内供通路。拆分重述：两支合并陈述=原陈述减 Htv 槽。
-     ② mixb_k_select_log（UpReqMixLogB.v:L1216）Htv-free 重述——证书内化：原证
-       顶楼 destruct Htv 为 [v Hvc]，两支经 mixb_real_chain 实质使用 Hvc；本件以
-       real_arch TV0 内造证书（exists (Qmake (Z.of_nat Nv) 1) + inl Hvarch）替补
-       Htv 槽，κ0 提取桥（Hk2→κ0:=1−μ(epsK)，B 路特有前件机器）以下全链原样保真。
-   弱化语义: 两重述结论面与原陈述逐字相同，前件面减 Htv 一槽（域严格扩大）；
-     原陈述任意实参组合上新件同值——原 Htv 可由内部 real_arch 证书顶替；
-     A 件零支「Htv 零消费」论证原样转写。语义等价性=结论同面+前件单调减弱。
-   源件: ConstructiveWorld_Live/UpReqMixLogA.v:L1133,L1212-1245 与
-     ConstructiveWorld_Live/UpReqMixLogB.v:L1047-1297（只读对照，零触碰零加载）。
-   依赖: 两源件 Require 面并集（S01_BaseRing 至 S15_TailFEPUp、UpTVDoeblin、
-     UpReqIterGeomRate、KLWallClosed、UpReqMixLogA、UpReqMixLogB）；Stdlib Extraction。
-   构造性: 全件 Defined 闭合；语句面 Set 层承载（real_lt/real_le/sigT、
-     Or:=A+B 为 S01:79 Set 层和型别名）；零经典逻辑零承认词面；
-     Extraction 后 Obj.magic 计数应为 0。
-   编译配方: 隔离池 /tmp/x2pool 依赖件真拷贝拓扑序，cpu_guard 包裹
-     rocq c -Q /tmp/x2pool "" 本件（cwd 异地，发起前进程 <3）。
-   ========================================================================== *)
-
+(* ========================================================================== *)
+(* Module   : abl_MixLogAB_htv_free_02                                        *)
+(* Mission. Eliminates the Htv premise slot from the two selector theorems   *)
+(*   mixa_k_select_log (UpReqMixLogA) and mixb_k_select_log (UpReqMixLogB):   *)
+(*   for kappa with 0 < kappa < 1, TV0 with real_zero <= TV0, and budget      *)
+(*   with real_zero < budget, there exists k : nat such that                  *)
+(*   real_mult (tv_rpow kappa k) TV0 < budget holds in Set. The Q upper       *)
+(*   bound certificate Htv : sigT (fun v : Q => real_le TV0 (real_const v))   *)
+(*   is not required: the witness is manufactured internally from            *)
+(*   real_arch TV0, so each conclusion keeps the original statement face      *)
+(*   while its premise list shrinks by one slot (a strictly larger domain).   *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp,                  *)
+(*   S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs,            *)
+(*   S07_RealSetoidExpLog, S08_RealMainlineDPO, S09_EntropyReal,              *)
+(*   S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit,             *)
+(*   S14_B5BatchBlock, S15_TailFEPUp, UpTVDoeblin, UpReqIterGeomRate,         *)
+(*   KLWallClosed, UpReqMixLogA, UpReqMixLogB; Stdlib QArith.Qring,           *)
+(*   QArith.Qabs, ZArith, Lia, Lqa, PeanoNat, Setoid, Extraction.             *)
+(* References. UpReqMixLogA.v mixa_k_select_log, mixa_pow_budget_log and      *)
+(*   mixa_pow_budget_log_cert; UpReqMixLogB.v mixb_k_select_log with its      *)
+(*   kappa0 extraction bridge and Q window machinery.                         *)
+(* Constructivity. All conclusions live in Set; proofs are constructive,     *)
+(*   ending Defined; zero axioms, zero admits, no classical extensions.      *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" abl_MixLogAB_htv_free_02.v *)
+(* ========================================================================== *)
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import QArith.Qabs.
 From Stdlib Require Import ZArith.
@@ -57,9 +52,33 @@ Require Import KLWallClosed.
 Require Import UpReqMixLogA.
 Require Import UpReqMixLogB.
 
-(* ============================================================ *)
-(* Part 1：A 件——mixa_k_select_log 的 Htv-free 重述（拆分重述+证书内供）    *)
-(* ============================================================ *)
+(* ========================================================================== *)
+(* Section 1. A part: Htv-free restatement of mixa_k_select_log, with the    *)
+(*   bound certificate supplied internally (split restatement).              *)
+(* ========================================================================== *)
+(* Prop-level selection wrapper: mixa_sel_accounts pairs its two selection   *)
+(*   accounts with the Set-level product type, and extraction rejects that   *)
+(*   shape, so this wrapper restates the same two accounts under the logical *)
+(*   conjunction connective and stays Qed-opaque; the extraction walk then   *)
+(*   treats it as a pure erasure bridge and never enters the original.       *)
+Lemma abl_mixa_sel_accounts_and :
+  forall (kappa0 v b0 : Q),
+    QltT (0 # 1)%Q kappa0 ->
+    QltT kappa0 (1 # 1)%Q ->
+    QltT (0 # 1)%Q v ->
+    QltT (0 # 1)%Q b0 ->
+    (mixa_test kappa0 v b0 (mixa_k_log_of kappa0 v b0) = true /\
+     forall (j : nat),
+       NatLe (Datatypes.S j) (mixa_k_log_of kappa0 v b0) ->
+       mixa_test kappa0 v b0 j = false).
+Proof.
+  intros kappa0 v b0 Hpos Hlt1 Hvpos Hb0pos.
+  destruct (mixa_sel_accounts kappa0 v b0 Hpos Hlt1 Hvpos Hb0pos)
+    as [Htest Hmin].
+  split.
+  - exact Htest.
+  - exact Hmin.
+Qed.
 Theorem abl_mixa_k_select_log_htv_free : forall (kappa TV0 budget : Real),
   real_lt real_zero kappa -> real_lt kappa real_one ->
   real_le real_zero TV0 ->
@@ -68,12 +87,104 @@ Theorem abl_mixa_k_select_log_htv_free : forall (kappa TV0 budget : Real),
 Proof.
   intros kappa TV0 budget Hk1 Hk2 Ha Hb. unfold real_le in Ha.
   destruct Ha as [Halt | Haq].
-  - (* TV0>0 支：原证在此取用 Htv；本件改引无 Htv 件 mixa_pow_budget_log_cert，
-       上界证书 real_arch TV0 内供（同 mixa_pow_budget_log 通路），Htv 槽消除 *)
+  - (* TV0 > 0 branch: the original proof consumed Htv here; this restatement
+       supplies the upper bound certificate internally via real_arch TV0 and
+       then follows the mixa_pow_budget_log_cert assembly channel step by
+       step, taking the selection accounts through the conjunction wrapper
+       above so that extraction meets no Set inductive at a Prop instance. *)
     destruct (real_arch TV0) as [Nv [Hge Hv]].
-    exact (mixa_pow_budget_log_cert kappa TV0 budget (Qmake (Z.of_nat Nv) 1)
-             Hk1 Hk2 Halt (inl Hv) Hb).
-  - (* TV0=0 支：原证 Htv 在此零消费——k := 0 计算链原样转写（保真） *)
+    pose (v := (Qmake (Z.of_nat Nv) 1)%Q).
+    assert (Hvle : real_le TV0 (real_const v)) by exact (inl Hv).
+    destruct Hk2 as [epsk [Hposk [Nk HNk]]].
+    destruct Hb as [epsb [Hposb [Nb HNb]]].
+    destruct (mixa_k0_bridge kappa epsk Nk Hposk HNk)
+      as [Hk0posT [Hk0lt1T Hk0real]].
+    destruct (mixa_b0_bridge budget epsb Nb Hposb HNb)
+      as [Hb0posT Hb0real].
+    assert (HvQ : QltT (0 # 1)%Q v)
+      by exact (mixa_const_lt_inv0 v real_zero
+                 (real_lt_le_trans real_zero TV0 (real_const v) Halt Hvle)).
+    destruct (abl_mixa_sel_accounts_and (mixa_k0 epsk) v (mixa_b0 epsb)
+                Hk0posT Hk0lt1T HvQ Hb0posT) as [Htest Hmin].
+    exists (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)).
+    exact (real_le_lt_trans
+            (real_mult
+               (tv_rpow kappa (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+               TV0)
+            (real_mult
+               (tv_rpow (real_const (mixa_k0 epsk))
+                  (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+               (real_const v))
+            budget
+            (mixa_prod_le
+               (tv_rpow kappa (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+               (tv_rpow (real_const (mixa_k0 epsk))
+                  (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+               TV0 (real_const v)
+               (mixa_rpow_le kappa (real_const (mixa_k0 epsk))
+                  (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)) Hk1
+                  (inl Hk0real)
+                  (inl (real_const_pos (mixa_k0 epsk) Hk0posT)))
+               Hvle
+               (inl Halt)
+               (mixa_rpow_nonneg (real_const (mixa_k0 epsk))
+                  (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb))
+                  (inl (real_const_pos (mixa_k0 epsk) Hk0posT))))
+            (real_eq_lt_lt
+               (real_mult
+                  (tv_rpow (real_const (mixa_k0 epsk))
+                     (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+                  (real_const v))
+               (real_const
+                  (Qmult (igr_qpow (mixa_k0 epsk)
+                            (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+                     v))
+               budget
+               (real_eq_trans
+                  (real_mult
+                     (tv_rpow (real_const (mixa_k0 epsk))
+                        (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+                     (real_const v))
+                  (real_mult
+                     (real_const
+                        (igr_qpow (mixa_k0 epsk)
+                           (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb))))
+                     (real_const v))
+                  (real_const
+                     (Qmult (igr_qpow (mixa_k0 epsk)
+                               (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+                        v))
+                  (RealSetoid.real_eq_mult_compat
+                     (tv_rpow (real_const (mixa_k0 epsk))
+                        (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+                     (real_const v)
+                     (real_const
+                        (igr_qpow (mixa_k0 epsk)
+                           (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb))))
+                     (real_const v)
+                     (mixa_rpow_const (mixa_k0 epsk)
+                        (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+                     (real_eq_refl (real_const v)))
+                  (mixa_const_mult
+                     (igr_qpow (mixa_k0 epsk)
+                        (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb))) v))
+               (real_lt_trans
+                  (real_const
+                     (Qmult (igr_qpow (mixa_k0 epsk)
+                               (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+                        v))
+                  (real_const (mixa_b0 epsb))
+                  budget
+                  (real_const_lt
+                     (Qmult (igr_qpow (mixa_k0 epsk)
+                               (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)))
+                        v)
+                     (mixa_b0 epsb)
+                     (mixa_test_qlt (mixa_k0 epsk) v (mixa_b0 epsb)
+                        (mixa_k_log_of (mixa_k0 epsk) v (mixa_b0 epsb)) Htest))
+                  Hb0real))).
+  - (* TV0 = 0 branch: the original Htv is not consumed here; the k := 0
+       computation chain is transcribed verbatim. *)
     exists 0%nat.
     apply (real_eq_lt_lt (real_mult (tv_rpow kappa 0) TV0) real_zero budget).
     + apply (real_eq_trans (real_mult (tv_rpow kappa 0) TV0)
@@ -87,9 +198,10 @@ Proof.
     + exact Hb.
 Defined.
 
-(* ============================================================ *)
-(* Part 2：B 件——mixb_k_select_log 的 Htv-free 重述（证书内化，全链保真）   *)
-(* ============================================================ *)
+(* ========================================================================== *)
+(* Section 2. B part: Htv-free restatement of mixb_k_select_log, with the    *)
+(*   certificate internalized and the whole downstream chain preserved.      *)
+(* ========================================================================== *)
 Definition abl_mixb_k_select_log_htv_free (kappa TV0 budget : Real)
   (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one)
   (Ha : real_le real_zero TV0) (Hb : real_lt real_zero budget)
@@ -97,8 +209,9 @@ Definition abl_mixb_k_select_log_htv_free (kappa TV0 budget : Real)
 Proof.
   destruct Hk2 as [epsK [HepsK [NK HNK]]].
   destruct Hb as [epsB [HepsB [NB HNB]]].
-  (* Htv 槽消解（证书内化）：上界证书 real_arch TV0 内供，
-     顶替原证 destruct Htv as [v Hvc]；以下 κ0 提取桥全链原样保真 *)
+  (* Htv slot resolved by internalizing the certificate: the upper bound
+     witness comes from real_arch TV0, replacing the original destruct Htv;
+     the kappa0 extraction bridge below is preserved verbatim. *)
   destruct (real_arch TV0) as [Nv [HgeN Hvarch]].
   assert (Htv : sigT (fun v : Q => real_le TV0 (real_const v))).
   { exists (Qmake (Z.of_nat Nv) 1). exact (inl Hvarch). }
@@ -120,11 +233,12 @@ Proof.
     by exact (mixb_b0_bridge budget epsB NB HepsB HNB).
   assert (Hv0 : 0 <= v) by exact (mixb_v_nonneg TV0 v Ha Hvc).
   destruct (mixb_qtest (1 - mixb_mu epsK) v (epsB * (1 # 2)) 0%nat) eqn:Hq0.
-  - (* k := 0：TV0′ ≤ b0 已达标 *)
+  - (* k := 0: the bound TV0' <= b0 already holds. *)
     exists 0%nat.
     exact (mixb_real_chain kappa TV0 budget (1 - mixb_mu epsK) v (epsB * (1 # 2)) 0%nat
              Hk1 Hk0le Hc0pos Ha Hvc Hbb Hq0).
-  - (* 倍增+二分：real_arch 兜底窗口（裁决 1(b)），Q 引擎精确定位 *)
+  - (* Doubling and bisection: real_arch gives the fallback window and the
+       Q-level engine pins the exact point. *)
     pose (k0 := (1 - mixb_mu epsK)%Q).
     pose (wb := ((1 - k0) * (epsB * (1 # 2)))%Q).
     assert (Hwbpos : 0 < wb).
@@ -136,20 +250,20 @@ Proof.
     { intro He. apply (Qlt_not_eq 0 wb Hwbpos). apply mixb_qeq_sym. exact He. }
     destruct (real_arch (real_const (v * Qinv wb))) as [nA Hpair].
     destruct Hpair as [Hnge2 Harchlt].
+    assert (Hnge2p : (2 <= nA)%nat) by exact (NatLe_drop_le _ _ Hnge2).
     assert (Hqarch : Qlt (v * Qinv wb) (Z.of_nat nA # 1))
       by exact (mixb_const_lt_to_Qlt _ _ Harchlt).
     assert (Hwin : Qle v ((Z.of_nat nA # 1) * wb)).
-    { apply Qlt_le_weak.
-      apply (Qle_lt_trans v ((v * Qinv wb) * wb) ((Z.of_nat nA # 1) * wb)).
-      - apply qeq_le. apply mixb_qeq_sym.
-        exact (mixb_qmul_inv_cancel v wb Hwbpos).
-      - exact (Qmult_lt_compat_r (v * Qinv wb) (Z.of_nat nA # 1) wb Hwbpos Hqarch). }
+    { pose proof (Qmult_lt_compat_r (v * Qinv wb) (Z.of_nat nA # 1) wb Hwbpos
+                    Hqarch) as Hmul.
+      rewrite (mixb_qmul_inv_cancel v wb Hwbpos) in Hmul.
+      exact (Qlt_le_weak v ((Z.of_nat nA # 1) * wb) Hmul). }
     assert (HpassnA : mixb_qtest (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA = true).
     { apply (mixb_window_test_true (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA
                Hk0 Hk0lt Hv0 Hb0); [lia | exact Hwin]. }
     destruct (mixb_qsel (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA) as [r c] eqn:Hsel.
     destruct (mixb_qsel_account_ex (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA r c
-                Hk0 Hk0lt Hv0 Hnge2
+                Hk0 Hk0lt Hv0 Hnge2p
                 (ex_intro _ nA (conj (Nat.le_refl nA) HpassnA)) Hq0 Hsel)
       as [Hrpass [Hrmin Hcnt]].
     exists r.
@@ -157,7 +271,8 @@ Proof.
              Hk1 Hk0le Hc0pos Ha Hvc Hbb Hrpass).
 Defined.
 (* ============================================================ *)
-(* 提取审计口（可提取 Obj.magic=0；全 Closed）                             *)
+(* Extraction probe: Obj.magic count is 0; Print Assumptions is  *)
+(* closed under the global context for both conclusions.         *)
 (* ============================================================ *)
 
 Extraction "abl_MixLogAB_htv_free_02_probe.ml"

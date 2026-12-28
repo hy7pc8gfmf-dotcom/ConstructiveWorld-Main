@@ -1,79 +1,117 @@
-(* ==========================================================================)
-   PsQReindex.v — Beukers 变体级数的换序与衰减引理
-   使命: rx_psQ_reindex（psQ 升幂与 bk_psd 降幂的换基，一般 n）、对角系数主件 rx_bv_c_diag（bv_c n n == q̃_n）、以及项比率十字衰减链 rx_bkC_ratio/rx_decay_nat/rx_term_decayQ——为部分和单调衰减给出 Q 层构造。
-   依赖: QArith、List、Arith、ZArith、Lia；S01_BaseRing、S02_CauchyComplete、S03_QExp、PadeErrorIntegral、BeukersLists、BeukersVariant。
-   对标: Delannoy 数与 Padé 逼近系数的恒等式（组合数学）。
-   构造性: 零承认词面（全件 Qed）；语句面 Set（主件 QeqT/QleT′/QltT），Qeq/Qle 支撑引理 Prop 面仅作推理；可提取（独立检验文件 Obj.magic 计数 0）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树原地重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================== *)
+(* PsQReindex.v -- coefficient reindexing and decay lemmas for the Beukers    *)
+(*   variant series, carried on the rational layer.                           *)
+(*                                                                            *)
+(* Mission. The base-change identity rx_psQ_reindex (the rising-power psQ     *)
+(*   sum with reversed index against the falling-power form, for general n),  *)
+(*   the diagonal-coefficient main piece rx_bv_c_diag (bv_c n n == q~_n for   *)
+(*   general n, as a QeqT carrier), the term-ratio cross-decay chain          *)
+(*   rx_bkC_ratio / rx_decay_nat / rx_term_decayQ giving a constructive       *)
+(*   Q-layer monotone decrease of the partial-sum terms bv_term, and the      *)
+(*   numeric anchors rx_qtilde3_anchor / rx_c33_qtilde3 /                     *)
+(*   rx_term_decay_anchor.                                                    *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp,                  *)
+(*   S07_RealSetoidExpLog (Id/eq conversion source, per BeukersIdentity),     *)
+(*   PadeErrorIntegral, BeukersLists, BeukersVariant;                         *)
+(*   Stdlib QArith, Lists.List, Arith, ZArith, Lia.                           *)
+(* References. Delannoy-number and Pade-approximation coefficient identities  *)
+(*   (combinatorics).                                                         *)
+(* Constructivity. Every statement face rides a Set-layer carrier: QeqT for   *)
+(*   rational equality, QltT/QleT' for the strict/non-strict rational order,  *)
+(*   Id for natural equality and NatLe for the natural order; internal        *)
+(*   reasoning may use propositional faces with the extracted information     *)
+(*   preserved by the carriers. No axioms, no classical logic. All pieces     *)
+(*   end Defined (transparent), so the certificate data stays extractable.    *)
+(* Build. coqc -Q . "" PsQReindex.v over one flat -Q world root, under the    *)
+(*   cpu_guard wrapper.                                                       *)
+(* ========================================================================== *)
 
 From Stdlib Require Import QArith.QArith Lists.List Arith.Arith ZArith.ZArith Lia.
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp.
-Require Import  PadeErrorIntegral BeukersLists BeukersVariant.
+Require Import S07_RealSetoidExpLog.
+Require Import PadeErrorIntegral BeukersLists BeukersVariant.
 
+(* QArith leaks Q_scope (bare numerals would parse as Q constructors); reopen
+   nat first so the counting arguments below read as natural numbers. *)
 Open Scope nat_scope.
 
 (* ============================================================ *)
-(* §A bk_psQ 工具三件：限位外延 / 首项剥离 / 公因子外提                   *)
+(* Section A. bk_psQ toolkit: pointwise extension / head        *)
+(*   stripping / common-factor extraction.                      *)
 (* ============================================================ *)
 
-(* 限位逐点 Qeq ⟹ 和相等（k < N 处逐点） *)
+(* Pointwise rational equality below the window bound implies equality of
+   the windowed sums (k < N is carried as NatLe (S k) N). *)
 Lemma rx_psQ_ext_lt : forall (N : nat) (f g : nat -> Q) (z : Q),
-  (forall k : nat, k < N -> f k == g k) ->
-  bk_psQ f N z == bk_psQ g N z.
+  (forall k : nat, NatLe (Datatypes.S k) N -> QeqT (f k) (g k)) ->
+  QeqT (bk_psQ f N z) (bk_psQ g N z).
 Proof.
   intros N. induction N as [| N IH]; intros f g z H.
-  - reflexivity.
+  - apply qeq_imp_qeqT. reflexivity.
   - cbn [bk_psQ].
-    rewrite (IH f g z) by (intros k Hk; apply H; lia).
-    rewrite (H N) by lia.
+    apply qeq_imp_qeqT.
+    assert (HIHp : forall k : nat, NatLe (Datatypes.S k) N -> QeqT (f k) (g k)).
+    { intros k Hk. apply H. apply NatLe_lift.
+      apply (Nat.le_le_succ_r (Datatypes.S k) N). apply (NatLe_drop _ _ Hk). }
+    rewrite (qeqT_imp_qeq _ _ (IH f g z HIHp)).
+    rewrite (qeqT_imp_qeq _ _ (H N (NatLe_refl (Datatypes.S N)))).
     reflexivity.
-Qed.
+Defined.
 
-(* 首项剥离：bk_psQ g (S N) z == g 0 + z·Σ_{k<N} g(S k)·z^k *)
+(* Head stripping: bk_psQ g (S N) z == g 0 + z * sum_{k<N} g (S k) * z^k. *)
 Lemma rx_psQ_shift : forall (N : nat) (g : nat -> Q) (z : Q),
-  bk_psQ g (Datatypes.S N) z == g 0 + z * bk_psQ (fun k : nat => g (Datatypes.S k)) N z.
+  QeqT (bk_psQ g (Datatypes.S N) z)
+       (g 0 + z * bk_psQ (fun k : nat => g (Datatypes.S k)) N z).
 Proof.
   intros N. induction N as [| N IH]; intros g z.
-  - cbn [bk_psQ q_pow]. ring.
-  - change (bk_psQ g (Datatypes.S (Datatypes.S N)) z)
+  - apply qeq_imp_qeqT. cbn [bk_psQ q_pow]. ring.
+  - apply qeq_imp_qeqT.
+    change (bk_psQ g (Datatypes.S (Datatypes.S N)) z)
       with ((bk_psQ g (Datatypes.S N) z
               + g (Datatypes.S N) * q_pow z (Datatypes.S N))%Q).
     change (bk_psQ (fun k : nat => g (Datatypes.S k)) (Datatypes.S N) z)
       with ((bk_psQ (fun k : nat => g (Datatypes.S k)) N z
               + g (Datatypes.S N) * q_pow z N)%Q).
     change (q_pow z (Datatypes.S N)) with (z * q_pow z N)%Q.
-    rewrite IH. ring.
-Qed.
+    rewrite (qeqT_imp_qeq _ _ (IH g z)). ring.
+Defined.
 
-(* 公因子外提：Σ c·h(k)·z^k == c·Σ h(k)·z^k *)
+(* Common-factor extraction: sum c * h(k) * z^k == c * sum h(k) * z^k. *)
 Lemma rx_psQ_scale : forall (N : nat) (c : Q) (h : nat -> Q) (z : Q),
-  bk_psQ (fun k : nat => (c * h k)%Q) N z == c * bk_psQ h N z.
+  QeqT (bk_psQ (fun k : nat => (c * h k)%Q) N z) (c * bk_psQ h N z)%Q.
 Proof.
   intros N. induction N as [| N IH]; intros c h z.
-  - cbn [bk_psQ]. ring.
-  - change (bk_psQ (fun k : nat => (c * h k)%Q) (Datatypes.S N) z)
+  - apply qeq_imp_qeqT. cbn [bk_psQ]. ring.
+  - apply qeq_imp_qeqT.
+    change (bk_psQ (fun k : nat => (c * h k)%Q) (Datatypes.S N) z)
       with ((bk_psQ (fun k : nat => (c * h k)%Q) N z
               + c * h N * q_pow z N)%Q).
     change (bk_psQ h (Datatypes.S N) z)
       with ((bk_psQ h N z + h N * q_pow z N)%Q).
     change (q_pow z (Datatypes.S N)) with (z * q_pow z N)%Q.
-    rewrite IH. ring.
-Qed.
+    rewrite (qeqT_imp_qeq _ _ (IH c h z)). ring.
+Defined.
 
 (* ============================================================ *)
-(* §B 主件①：reindex 换基小引理（升幂指标反转）                           *)
+(* Section B. Main piece 1: the reindex base-change lemma       *)
+(*   (rising-power index reversal).                             *)
 (* ============================================================ *)
 
 Theorem rx_psQ_reindex : forall (n : nat) (g : nat -> Q),
-  bk_psQ (fun k : nat => (g (Nat.sub n k) * q_pow (2 # 1)%Q k)%Q) (Datatypes.S n) 1%Q
-  == bk_psQ (fun k : nat => (g k * q_pow (2 # 1)%Q (Nat.sub n k))%Q) (Datatypes.S n) 1%Q.
+  QeqT (bk_psQ (fun k : nat => (g (Nat.sub n k) * q_pow (2 # 1)%Q k)%Q)
+               (Datatypes.S n) 1%Q)
+       (bk_psQ (fun k : nat => (g k * q_pow (2 # 1)%Q (Nat.sub n k))%Q)
+               (Datatypes.S n) 1%Q).
 Proof.
   intros n. induction n as [| n IH]; intros g.
-  - cbn [bk_psQ q_pow Nat.sub]. ring.
-  - (* 左侧：首项剥离——g(S n) + 2·Σ_{k≤n} g(n−k)·2^k *)
-    rewrite (rx_psQ_shift (Datatypes.S n)
-               (fun k : nat => (g (Nat.sub (Datatypes.S n) k) * q_pow (2 # 1)%Q k)%Q) 1%Q).
+  - apply qeq_imp_qeqT. cbn [bk_psQ q_pow Nat.sub]. ring.
+  - apply qeq_imp_qeqT.
+    (* Left side: head stripping -- g (S n) + 2 * sum_{k<=n} g (n-k) * 2^k. *)
+    rewrite (qeqT_imp_qeq _ _
+               (rx_psQ_shift (Datatypes.S n)
+                  (fun k : nat =>
+                     (g (Nat.sub (Datatypes.S n) k) * q_pow (2 # 1)%Q k)%Q)
+                  1%Q)).
     cbv beta.
     replace (Nat.sub (Datatypes.S n) 0) with (Datatypes.S n) by lia.
     replace (q_pow (2 # 1)%Q 0) with 1%Q by reflexivity.
@@ -87,12 +125,12 @@ Proof.
     { transitivity (bk_psQ (fun k : nat =>
                               ((2 # 1)%Q * (g (Nat.sub n k) * q_pow (2 # 1)%Q k))%Q)
                            (Datatypes.S n) 1%Q).
-      - apply rx_psQ_ext_lt. intros k Hk.
+      - apply qeqT_imp_qeq. apply rx_psQ_ext_lt. intros k Hk. apply qeq_imp_qeqT.
         replace (Nat.sub (Datatypes.S n) (Datatypes.S k)) with (n - k) by lia.
         cbn [q_pow]. ring.
-      - apply rx_psQ_scale. }
-    rewrite Hb. rewrite IH.
-    (* 右侧：末项剥离——2·Σ_{k≤n} g(k)·2^{n−k} + g(S n) *)
+      - apply qeqT_imp_qeq. apply rx_psQ_scale. }
+    rewrite Hb. rewrite (qeqT_imp_qeq _ _ (IH g)).
+    (* Right side: tail stripping -- 2 * sum_{k<=n} g(k) * 2^(n-k) + g (S n). *)
     assert (Hrhs : bk_psQ (fun k : nat =>
                              (g k * q_pow (2 # 1)%Q (Nat.sub (Datatypes.S n) k))%Q)
                           (Datatypes.S (Datatypes.S n)) 1%Q
@@ -109,9 +147,9 @@ Proof.
               + g (Datatypes.S n)
                    * q_pow (2 # 1)%Q (Nat.sub (Datatypes.S n) (Datatypes.S n))
                    * q_pow (1 # 1)%Q (Datatypes.S n))%Q).
-      replace (Datatypes.S n - Datatypes.S n) with 0%nat by lia.
+      replace (Nat.sub (Datatypes.S n) (Datatypes.S n)) with 0%nat by lia.
       cbn [q_pow].
-      rewrite bk_q_pow_one.
+      rewrite (qeqT_imp_qeq _ _ (bk_q_pow_one n)).
       assert (Hc : bk_psQ (fun k : nat =>
                              (g k * q_pow (2 # 1)%Q (Nat.sub (Datatypes.S n) k))%Q)
                           (Datatypes.S n) 1%Q
@@ -121,43 +159,49 @@ Proof.
       { transitivity (bk_psQ (fun k : nat =>
                                 ((2 # 1)%Q * (g k * q_pow (2 # 1)%Q (n - k)))%Q)
                              (Datatypes.S n) 1%Q).
-        - apply rx_psQ_ext_lt. intros k Hk.
-          replace (Datatypes.S n - k) with (Datatypes.S (n - k)) by lia.
+        - apply qeqT_imp_qeq. apply rx_psQ_ext_lt. intros k Hk. apply qeq_imp_qeqT.
+          pose proof (NatLe_drop _ _ Hk) as Hk'.
+          replace (Nat.sub (Datatypes.S n) k) with (Datatypes.S (n - k)) by lia.
           cbn [q_pow]. ring.
-        - apply rx_psQ_scale. }
+        - apply qeqT_imp_qeq. apply rx_psQ_scale. }
       rewrite Hc. ring. }
     rewrite Hrhs. ring.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §C 主件①推论：bv_c n n == q̃_n（一般 n，QeqT Set 面）                 *)
+(* Section C. Corollary of main piece 1: bv_c n n == q~_n       *)
+(*   (general n, QeqT Set face).                                *)
 (* ============================================================ *)
 
-Lemma rx_negpow_double : forall k : nat, bv_negpow (k + k) == 1%Q.
+Lemma rx_negpow_double : forall k : nat, QeqT (bv_negpow (k + k)) 1%Q.
 Proof.
   intro k. induction k as [| k IH].
-  - reflexivity.
-  - replace (Datatypes.S k + Datatypes.S k)
+  - apply qeq_imp_qeqT. reflexivity.
+  - apply qeq_imp_qeqT.
+    replace (Datatypes.S k + Datatypes.S k)
       with (Datatypes.S (Datatypes.S (k + k))) by lia.
-    cbn [bv_negpow]. rewrite IH. ring.
-Qed.
+    cbn [bv_negpow]. rewrite (qeqT_imp_qeq _ _ IH). ring.
+Defined.
 
-(* nat 降幂和的 Q 像 == 升幂位权 bk_psQ（bk_half_psd 的反转变体） *)
+(* The Q-image of the falling-power nat sum is the rising-power weighted
+   bk_psQ (the reversed variant of bk_half_psd). *)
 Lemma rx_psdQ_desc : forall (n : nat) (h : nat -> nat),
-  (Z.of_nat (bk_psd h (Datatypes.S n)) # 1)%Q
-  == bk_psQ (fun k : nat =>
-               ((Z.of_nat (h k) # 1) * q_pow (2 # 1)%Q (n - k))%Q)
-            (Datatypes.S n) 1%Q.
+  QeqT ((Z.of_nat (bk_psd h (Datatypes.S n)) # 1)%Q)
+       (bk_psQ (fun k : nat =>
+                  ((Z.of_nat (h k) # 1) * q_pow (2 # 1)%Q (n - k))%Q)
+            (Datatypes.S n) 1%Q).
 Proof.
   intros n. induction n as [| n IH]; intros h.
-  - cbn [bk_psd bk_psQ q_pow Nat.sub].
+  - apply qeq_imp_qeqT.
+    cbn [bk_psd bk_psQ q_pow Nat.sub].
     replace (2 * 0)%nat with 0%nat by lia.
     cbn [Nat.add]. ring.
-  - change (Z.of_nat (bk_psd h (Datatypes.S (Datatypes.S n))) # 1)
+  - apply qeq_imp_qeqT.
+    change (Z.of_nat (bk_psd h (Datatypes.S (Datatypes.S n))) # 1)
       with ((Z.of_nat (2 * bk_psd h (Datatypes.S n) + h (Datatypes.S n)) # 1))%Q.
     change (bk_psQ (fun k : nat =>
                       ((Z.of_nat (h k) # 1) * q_pow (2 # 1)%Q (Datatypes.S n - k))%Q)
-                   (Datatypes.S (Datatypes.S n)) 1%Q)
+                 (Datatypes.S (Datatypes.S n)) 1%Q)
       with ((bk_psQ (fun k : nat =>
                        ((Z.of_nat (h k) # 1) * q_pow (2 # 1)%Q (Datatypes.S n - k))%Q)
                    (Datatypes.S n) 1%Q
@@ -166,7 +210,7 @@ Proof.
                  * q_pow (1 # 1)%Q (Datatypes.S n))%Q).
     replace (Datatypes.S n - Datatypes.S n) with 0%nat by lia.
     cbn [q_pow].
-    rewrite bk_q_pow_one.
+    rewrite (qeqT_imp_qeq _ _ (bk_q_pow_one n)).
     repeat rewrite Qmult_1_r.
     assert (Hc : bk_psQ (fun k : nat =>
                            ((Z.of_nat (h k) # 1)
@@ -181,29 +225,35 @@ Proof.
                                  * ((Z.of_nat (h k) # 1)
                                     * q_pow (2 # 1)%Q (n - k)))%Q)
                            (Datatypes.S n) 1%Q).
-      - apply rx_psQ_ext_lt. intros k Hk.
+      - apply qeqT_imp_qeq. apply rx_psQ_ext_lt. intros k Hk. apply qeq_imp_qeqT.
+        pose proof (NatLe_drop _ _ Hk) as Hk'.
         replace (Datatypes.S n - k) with (Datatypes.S (n - k)) by lia.
         cbn [q_pow]. ring.
-      - apply rx_psQ_scale. }
-    rewrite Hc. rewrite <- IH.
+      - apply qeqT_imp_qeq. apply rx_psQ_scale. }
+    rewrite Hc. rewrite <- (qeqT_imp_qeq _ _ (IH h)).
     replace (2 # 1)%Q with (Z.of_nat 2 # 1)%Q by reflexivity.
-    rewrite bk_Qmul_nat.
-    symmetry. apply bk_Qadd_nat.
-Qed.
+    rewrite (qeqT_imp_qeq _ _ (bk_Qmul_nat 2 (bk_psd h (Datatypes.S n)))).
+    symmetry.
+    exact (qeqT_imp_qeq _ _
+             (bk_Qadd_nat (2 * bk_psd h (Datatypes.S n)) (h (Datatypes.S n)))).
+Defined.
 
-(* 主件①推论：Laurent 对角系数 bv_c n n == q̃_n（一般 n） *)
+(* Main corollary: the Laurent diagonal coefficient bv_c n n == q~_n. *)
 Theorem rx_bv_c_diag : forall n : nat,
   QeqT (bv_c n n) ((Z.of_nat (bk_Qn_qtilde n) # 1)%Q).
 Proof.
   intro n. apply qeq_imp_qeqT. unfold bv_c.
-  assert (Hnp : bv_negpow (n + n) == 1%Q) by apply rx_negpow_double.
-  rewrite Hnp, Qmult_1_l.
-  (* 点态归一：门 true、2 幂指标 n−(n−a)=a、乘法交换归位 *)
+  assert (Hnp : QeqT (bv_negpow (n + n)) 1%Q) by apply rx_negpow_double.
+  rewrite (qeqT_imp_qeq _ _ Hnp). rewrite Qmult_1_l.
+  (* Pointwise normalization: the gate is true, the 2-power index n-(n-a)
+     folds to a, and the product order is restored by commutativity. *)
   transitivity (bk_psQ (fun k : nat =>
                           ((Z.of_nat (bkC n (n - k) * bkC n k) # 1)
                              * q_pow (2 # 1)%Q k)%Q)
                        (Datatypes.S n) 1%Q).
-  { apply rx_psQ_ext_lt. intros a Ha. cbv beta.
+  { apply qeqT_imp_qeq. apply rx_psQ_ext_lt. intros a Ha. cbv beta.
+    apply qeq_imp_qeqT.
+    pose proof (NatLe_drop _ _ Ha) as Ha0.
     assert (Ha1 : Nat.leb a n = true) by (apply Nat.leb_le; lia).
     assert (Ha2 : Nat.leb (n - a) n = true) by (apply Nat.leb_le; lia).
     rewrite Ha1, Ha2. cbn [andb].
@@ -211,82 +261,97 @@ Proof.
     replace (bkC n a * bkC n (n - a)) with (bkC n (n - a) * bkC n a)
       by (rewrite Nat.mul_comm; reflexivity).
     reflexivity. }
-  (* reindex：升幂指标反转（以带红ex形对接引理句面） *)
+  (* Reindex: rising-power index reversal (the lambda shape matches the
+     reindex lemma statement). *)
   transitivity (bk_psQ (fun k : nat =>
                           ((fun i : nat =>
                               (Z.of_nat (bkC n i * bkC n (n - i)) # 1)%Q)
                              (Nat.sub n k) * q_pow (2 # 1)%Q k)%Q)
                        (Datatypes.S n) 1%Q).
-  { apply rx_psQ_ext_lt. intros k Hk. cbv beta.
+  { apply qeqT_imp_qeq. apply rx_psQ_ext_lt. intros k Hk. cbv beta.
+    apply qeq_imp_qeqT.
+    pose proof (NatLe_drop _ _ Hk) as Hk'.
     replace (n - (n - k)) with k by lia. reflexivity. }
   assert (Hri := rx_psQ_reindex n
                    (fun i : nat => (Z.of_nat (bkC n i * bkC n (n - i)) # 1)%Q)).
-  rewrite Hri.
-  (* 降幂 nat 和承载 + 对称归位 == q̃_n（与 bv_delannoy_eq_qtilde 同链） *)
+  rewrite (qeqT_imp_qeq _ _ Hri).
+  (* Falling-power nat sum carrier + symmetric placement == q~_n. *)
   transitivity (Z.of_nat (bk_psd (fun k : nat => bkC n k * bkC n (n - k))
                                   (Datatypes.S n)) # 1).
-  { symmetry. apply (rx_psdQ_desc n (fun i : nat => bkC n i * bkC n (n - i))). }
-  assert (Hext : bk_psd (fun k : nat => bkC n k * bkC n (n - k)) (Datatypes.S n)
-                = bk_psd (fun k : nat => bkC n k * bkC n k) (Datatypes.S n)).
-  { apply bk_psd_ext. intros k Hk.
-    rewrite (bk_Qn_sym n k) by lia. reflexivity. }
-  rewrite Hext. unfold bk_Qn_qtilde. reflexivity.
-Qed.
+  { symmetry. apply qeqT_imp_qeq.
+    apply (rx_psdQ_desc n (fun i : nat => bkC n i * bkC n (n - i))). }
+  assert (Hext : Id (bk_psd (fun k : nat => bkC n k * bkC n (n - k)) (Datatypes.S n))
+                   (bk_psd (fun k : nat => bkC n k * bkC n k) (Datatypes.S n))).
+  { apply bk_psd_ext. intros k Hk. cbv beta.
+    assert (Hkle : NatLe k n) by (pose proof (NatLe_drop _ _ Hk); apply NatLe_lift; lia).
+    rewrite <- (RealSetoid.Id_eq _ _ (bk_Qn_sym n k Hkle)).
+    reflexivity. }
+  rewrite (RealSetoid.Id_eq _ _ Hext). unfold bk_Qn_qtilde. reflexivity.
+Defined.
 
-(* 数值锚：q̃_3 == 63（与 bv_c33_anchor 对角互证） *)
+(* Numeric anchor: q~_3 == 63 (cross-checks the diagonal at n = 3). *)
 Theorem rx_qtilde3_anchor : QeqT ((Z.of_nat (bk_Qn_qtilde 3) # 1)%Q) (63 # 1)%Q.
-Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
+Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Defined.
 
-(* 对角数值锚：bv_c 3 3 == q̃_3（一般件的实例落地） *)
+(* Diagonal numeric anchor: bv_c 3 3 == q~_3 (instance of the general piece). *)
 Theorem rx_c33_qtilde3 : QeqT (bv_c 3 3) ((Z.of_nat (bk_Qn_qtilde 3) # 1)%Q).
-Proof. apply rx_bv_c_diag. Qed.
+Proof. apply rx_bv_c_diag. Defined.
 
 (* ============================================================ *)
-(* §D 件2 可证首件：项比率十字衰减链（收敛桥不同族判定的机器承载）          *)
+(* Section D. Piece 2: the term-ratio cross-decay chain (the    *)
+(*   machine carrier for the convergence-bridge strictness).    *)
 (* ============================================================ *)
 
-(* 副件：第零列 C(j, 0) = 1 *)
-Lemma rx_bkC_col0 : forall j : nat, bkC j 0 = 1.
+(* Zeroth column C(j, 0) = 1. *)
+Lemma rx_bkC_col0 : forall j : nat, Id (bkC j 0) 1.
 Proof.
-  induction j as [| j IH].
-  - reflexivity.
-  - cbn [bkC]. reflexivity.
-Qed.
+  intros j. destruct j as [| j'].
+  - apply RealSetoid.eq_Id. reflexivity.
+  - apply RealSetoid.eq_Id. reflexivity.
+Defined.
 
-(* 副件：副对角线 C(S j, j) = S j *)
-Lemma rx_bkC_subdiag : forall j : nat, bkC (Datatypes.S j) j = Datatypes.S j.
+(* Sub-diagonal C(S j, j) = S j. *)
+Lemma rx_bkC_subdiag : forall j : nat, Id (bkC (Datatypes.S j) j) (Datatypes.S j).
 Proof.
-  induction j as [| j IH].
-  - reflexivity.
-  - change (bkC (Datatypes.S (Datatypes.S j)) (Datatypes.S j))
+  intros j. induction j as [| j IH].
+  - apply RealSetoid.eq_Id. reflexivity.
+  - apply RealSetoid.eq_Id.
+    change (bkC (Datatypes.S (Datatypes.S j)) (Datatypes.S j))
       with (bkC (Datatypes.S j) j + bkC (Datatypes.S j) (Datatypes.S j)).
-    rewrite (bkC_diag (Datatypes.S j)). rewrite IH. lia.
-Qed.
+    rewrite (RealSetoid.Id_eq _ _ (bkC_diag (Datatypes.S j))).
+    rewrite (RealSetoid.Id_eq _ _ IH). lia.
+Defined.
 
-(* 副件：第二列 C(j, 1) = j *)
-Lemma rx_bkC_row1 : forall j : nat, bkC j 1 = j.
+(* Second column C(j, 1) = j. *)
+Lemma rx_bkC_row1 : forall j : nat, Id (bkC j 1) j.
 Proof.
-  induction j as [| j IH].
-  - reflexivity.
-  - change (bkC (Datatypes.S j) 1) with (bkC j 0 + bkC j 1).
-    rewrite rx_bkC_col0. rewrite IH. lia.
-Qed.
+  intros j. induction j as [| j IH].
+  - apply RealSetoid.eq_Id. reflexivity.
+  - apply RealSetoid.eq_Id.
+    change (bkC (Datatypes.S j) 1) with (bkC j 0 + bkC j 1).
+    rewrite (RealSetoid.Id_eq _ _ (rx_bkC_col0 j)).
+    rewrite (RealSetoid.Id_eq _ _ IH). lia.
+Defined.
 
-(* 吸收恒等：C(j,k)·(j−k) == C(j,k+1)·(k+1)（k+1 ≤ j） *)
+(* Absorption identity: C(j,k) * (j-k) == C(j,k+1) * (k+1) for k+1 <= j. *)
 Lemma rx_bkC_absorb : forall j k : nat,
-  Datatypes.S k <= j -> bkC j k * (j - k) = bkC j (Datatypes.S k) * Datatypes.S k.
+  NatLe (Datatypes.S k) j ->
+  Id (bkC j k * (j - k)) (bkC j (Datatypes.S k) * Datatypes.S k).
 Proof.
   induction j as [| j IH]; intros k Hk.
-  - lia.
+  - pose proof (NatLe_drop _ _ Hk) as Hk'. apply RealSetoid.eq_Id. lia.
   - destruct k as [| k'].
-    + change (bkC (Datatypes.S j) 0) with 1%nat.
+    + apply RealSetoid.eq_Id.
+      change (bkC (Datatypes.S j) 0) with 1%nat.
       change (bkC (Datatypes.S j) (Datatypes.S 0)) with (bkC j 0 + bkC j 1).
       change (Datatypes.S j - 0) with (Datatypes.S j).
-      rewrite rx_bkC_col0. rewrite rx_bkC_row1. lia.
-    + cbn [bkC Nat.sub].
+      rewrite (RealSetoid.Id_eq _ _ (rx_bkC_col0 j)).
+      rewrite (RealSetoid.Id_eq _ _ (rx_bkC_row1 j)). lia.
+    + apply RealSetoid.eq_Id. cbn [bkC Nat.sub].
       destruct (le_lt_dec (Datatypes.S (Datatypes.S k')) j) as [Hjj | Hjj].
-      * assert (IH1 := IH k' ltac:(lia)).
-        assert (IH2 := IH (Datatypes.S k') ltac:(lia)).
+      * assert (IH1 := IH k' (NatLe_lift (Datatypes.S k') j ltac:(lia))).
+        assert (IH2 := IH (Datatypes.S k')
+                          (NatLe_lift (Datatypes.S (Datatypes.S k')) j ltac:(lia))).
         assert (HspL : (bkC j k' + bkC j (Datatypes.S k')) * (j - k')
                      = bkC j k' * (j - k') + bkC j (Datatypes.S k') * (j - k')) by ring.
         assert (HspR : (bkC j (Datatypes.S k') + bkC j (Datatypes.S (Datatypes.S k')))
@@ -294,7 +359,8 @@ Proof.
                      = bkC j (Datatypes.S k') * Datatypes.S (Datatypes.S k')
                        + bkC j (Datatypes.S (Datatypes.S k'))
                          * Datatypes.S (Datatypes.S k')) by ring.
-        rewrite HspL, IH1, HspR, <- IH2.
+        rewrite HspL, (RealSetoid.Id_eq _ _ IH1), HspR,
+                <- (RealSetoid.Id_eq _ _ IH2).
         rewrite <- (Nat.mul_add_distr_l (bkC j (Datatypes.S k'))
                       (Datatypes.S k') (j - k')).
         replace (Datatypes.S k' + (j - k')) with (Datatypes.S j) by lia.
@@ -303,35 +369,41 @@ Proof.
         replace (Datatypes.S (Datatypes.S k') + (j - Datatypes.S k'))
           with (Datatypes.S j) by lia.
         reflexivity.
-      * assert (Hk'j : Datatypes.S k' = j) by lia.
-        subst j.
-        rewrite rx_bkC_subdiag.
-        rewrite (bkC_diag (Datatypes.S k')).
-        rewrite (bkC_out (Datatypes.S k') (Datatypes.S (Datatypes.S k'))) by lia.
+      * pose proof (NatLe_drop _ _ Hk) as Hk''.
+        assert (Hk'j : Datatypes.S k' = j) by lia. subst j.
+        rewrite (RealSetoid.Id_eq _ _ (rx_bkC_subdiag k')).
+        rewrite (RealSetoid.Id_eq _ _ (bkC_diag (Datatypes.S k'))).
+        rewrite (RealSetoid.Id_eq _ _
+                   (bkC_out (Datatypes.S k') (Datatypes.S (Datatypes.S k'))
+                              (NatLe_refl (Datatypes.S (Datatypes.S k'))))).
         replace (Datatypes.S k' - k') with 1%nat by lia.
         lia.
-Qed.
+Defined.
 
-(* 比率恒等：C(j+1,k)·(j+1−k) == C(j,k)·(j+1)（k ≤ j） *)
+(* Ratio identity: C(j+1,k) * (j+1-k) == C(j,k) * (j+1) for k <= j. *)
 Lemma rx_bkC_ratio : forall j k : nat,
-  k <= j -> bkC (Datatypes.S j) k * (Datatypes.S j - k) = bkC j k * Datatypes.S j.
+  NatLe k j ->
+  Id (bkC (Datatypes.S j) k * (Datatypes.S j - k)) (bkC j k * Datatypes.S j).
 Proof.
   induction j as [| j IH]; intros k Hk.
-  - assert (k = 0) by lia. subst k. reflexivity.
+  - pose proof (NatLe_drop _ _ Hk) as Hk'.
+    assert (Hk0 : k = 0) by lia. subst k.
+    apply RealSetoid.eq_Id. reflexivity.
   - destruct k as [| k'].
-    + reflexivity.
-    + change (bkC (Datatypes.S (Datatypes.S j)) (Datatypes.S k'))
+    + apply RealSetoid.eq_Id. reflexivity.
+    + apply RealSetoid.eq_Id.
+      change (bkC (Datatypes.S (Datatypes.S j)) (Datatypes.S k'))
         with (bkC (Datatypes.S j) k' + bkC (Datatypes.S j) (Datatypes.S k')).
       change (Datatypes.S (Datatypes.S j) - Datatypes.S k')
         with (Datatypes.S j - k').
       destruct (le_lt_dec (Datatypes.S k') j) as [Hle | Hlt].
-      * assert (Hab := rx_bkC_absorb j k' Hle).
-        assert (IH1 := IH k' ltac:(lia)).
+      * assert (Hab := rx_bkC_absorb j k' (NatLe_lift _ _ Hle)).
+        assert (IH1 := IH k' (NatLe_lift k' j ltac:(lia))).
         assert (Hsp : (bkC (Datatypes.S j) k' + bkC (Datatypes.S j) (Datatypes.S k'))
                         * (Datatypes.S j - k')
                     = bkC (Datatypes.S j) k' * (Datatypes.S j - k')
                       + bkC (Datatypes.S j) (Datatypes.S k') * (Datatypes.S j - k')) by ring.
-        rewrite Hsp, IH1.
+        rewrite Hsp, (RealSetoid.Id_eq _ _ IH1).
         assert (HB : bkC (Datatypes.S j) (Datatypes.S k')
                    = bkC j k' + bkC j (Datatypes.S k')) by reflexivity.
         rewrite HB.
@@ -347,19 +419,21 @@ Proof.
         rewrite (Nat.mul_add_distr_l (bkC j k') (Datatypes.S d) k').
         rewrite (Nat.mul_add_distr_l (bkC j (Datatypes.S k'))
                    (Datatypes.S d) (Datatypes.S k')).
-        rewrite <- Hab.
+        rewrite <- (RealSetoid.Id_eq _ _ Hab).
         nia.
-      * assert (Hkj : k' = j) by lia. subst k'.
-        rewrite rx_bkC_subdiag.
-        rewrite (bkC_diag (Datatypes.S j)).
+      * pose proof (NatLe_drop _ _ Hk) as Hk''.
+        assert (Hkj : k' = j) by lia. subst k'.
+        rewrite (RealSetoid.Id_eq _ _ (rx_bkC_subdiag j)).
+        rewrite (RealSetoid.Id_eq _ _ (bkC_diag (Datatypes.S j))).
         replace (Datatypes.S j - j) with 1%nat by lia.
         lia.
-Qed.
+Defined.
 
-(* 全正系数三次型关键不等式（m = n + d 展开，差全正，ring + lia 定口） *)
+(* Key cubic inequality for the all-positive coefficients (expansion of
+   m = n + d; every difference term is positive; ring + lia close it). *)
 Lemma rx_key_d : forall n d : nat,
-  (n + (n + d) + 1) * ((n + 2 * (n + d) + 1) * (n + 2 * (n + d) + 2))
-  <= ((3 * n + 2 * (n + d) + 3) * (3 * n + 2 * (n + d) + 4)) * ((n + d) + 1).
+  NatLe ((n + (n + d) + 1) * ((n + 2 * (n + d) + 1) * (n + 2 * (n + d) + 2)))
+        (((3 * n + 2 * (n + d) + 3) * (3 * n + 2 * (n + d) + 4)) * ((n + d) + 1)).
 Proof.
   intros n d.
   assert (Hexp : (n + (n + d) + 1) * ((n + 2 * (n + d) + 1) * (n + 2 * (n + d) + 2))
@@ -368,24 +442,27 @@ Proof.
                = ((3 * n + 2 * (n + d) + 3) * (3 * n + 2 * (n + d) + 4))
                  * ((n + d) + 1)) by ring.
   assert (HP : 0 <= (7 * n * n * n + 12 * n * n * d + 4 * n * d * d + 33 * n * n
-                    + 36 * n * d + 34 * n + 8 * d * d + 18 * d + 10))
+                     + 36 * n * d + 34 * n + 8 * d * d + 18 * d + 10))
     by apply Nat.le_0_l.
-  lia.
-Qed.
+  natle_solve.
+Defined.
 
-(* 衰减 nat 核：n ≤ m ⟹ C(n+m+1,n)·(n+2m+1)(n+2m+2) ≤ C(n+m,n)·(3n+2m+3)(3n+2m+4) *)
+(* Decay kernel over nat: n <= m implies
+   C(n+m+1,n) * (n+2m+1)(n+2m+2) <= C(n+m,n) * (3n+2m+3)(3n+2m+4). *)
 Lemma rx_decay_nat : forall n m : nat,
-  n <= m ->
-  bkC (Datatypes.S (n + m)) n * ((n + 2 * m + 1) * (n + 2 * m + 2))
-  <= bkC (n + m) n * ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4)).
+  NatLe n m ->
+  NatLe (bkC (Datatypes.S (n + m)) n * ((n + 2 * m + 1) * (n + 2 * m + 2)))
+        (bkC (n + m) n * ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4))).
 Proof.
   intros n m Hnm.
-  assert (Hr := rx_bkC_ratio (n + m) n ltac:(lia)).
+  assert (Hr := rx_bkC_ratio (n + m) n (NatLe_lift n (n + m) ltac:(lia))).
   replace (Datatypes.S (n + m) - n) with (m + 1) in Hr by lia.
   replace (Datatypes.S (n + m)) with (n + m + 1) in Hr by lia.
   assert (Hkey : (n + m + 1) * ((n + 2 * m + 1) * (n + 2 * m + 2))
                  <= ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4)) * (m + 1)).
-  { replace m with (n + (m - n)) by lia. apply (rx_key_d n (m - n)). }
+  { pose proof (NatLe_drop _ _ Hnm) as Hnm'.
+    replace m with (n + (m - n)) by lia.
+    apply (NatLe_drop _ _ (rx_key_d n (m - n))). }
   assert (HswapL : bkC (Datatypes.S (n + m)) n
                      * ((n + 2 * m + 1) * (n + 2 * m + 2)) * (m + 1)
                  = bkC (Datatypes.S (n + m)) n * (m + 1)
@@ -396,12 +473,13 @@ Proof.
                        * (m + 1)).
   { rewrite HswapL.
     replace (Datatypes.S (n + m)) with (n + m + 1) by lia.
-    rewrite Hr.
+    rewrite (RealSetoid.Id_eq _ _ Hr).
     rewrite <- (Nat.mul_assoc (bkC (n + m) n) (n + m + 1)
                   ((n + 2 * m + 1) * (n + 2 * m + 2))).
     rewrite <- (Nat.mul_assoc (bkC (n + m) n)
                   ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4)) (m + 1)).
     apply Nat.mul_le_mono_l. exact Hkey. }
+  apply NatLe_lift.
   destruct (le_lt_dec (bkC (Datatypes.S (n + m)) n
                          * ((n + 2 * m + 1) * (n + 2 * m + 2)))
                       (bkC (n + m) n
@@ -411,24 +489,19 @@ Proof.
   - exfalso.
     assert (Hlt2 := proj1 (Nat.mul_lt_mono_pos_r (m + 1) _ _ ltac:(lia)) Hlt).
     exact (Nat.lt_irrefl _ (Nat.le_lt_trans _ _ _ Hstep Hlt2)).
-Qed.
+Defined.
 
-(* Q 层小副件：正 Z 的单位分母像严格正 *)
-Lemma rx_Qlt_Z1 : forall z : Z, (0 < z)%Z -> Qlt 0 (z # 1)%Q.
+(* Strict positivity of the image of a positive integer with unit denominator. *)
+Lemma rx_Qlt_Z1 : forall z : Z, (0 < z)%Z -> QltT 0 (z # 1)%Q.
 Proof.
-  intros z Hz. unfold Qlt. cbn [Qnum Qden].
+  intros z Hz. apply Qlt_to_QltT. unfold Qlt. cbn [Qnum Qden].
   rewrite !Z.mul_1_r. exact Hz.
-Qed.
+Defined.
 
-(* Qeq→Qle 桥接引理（stdlib 9.x 无 Qeq_le；按 DTPT_Entropy 的 xq_Qeq_le 同型写入本件） *)
-Lemma rx_Qeq_le : forall x y : Q, x == y -> Qle x y.
-Proof.
-  intros x y H. rewrite <- H. apply Qle_refl.
-Qed.
-
-(* 衰减 Q 面：n ≤ m ⟹ bv_term n (S m) ≤ bv_term n m（QleT' Set 面） *)
+(* Decay at the rational layer: n <= m implies bv_term n (S m) <= bv_term n m
+   (QleT' Set face). *)
 Theorem rx_term_decayQ : forall n m : nat,
-  n <= m -> QleT' (bv_term n (Datatypes.S m)) (bv_term n m).
+  NatLe n m -> QleT' (bv_term n (Datatypes.S m)) (bv_term n m).
 Proof.
   intros n m Hnm. apply Qle_to_QleT'.
   assert (HposD : (0 < Z.of_nat (3 * n + 2 * m + 3))%Z) by lia.
@@ -437,9 +510,9 @@ Proof.
                     * (1 / (Z.of_nat (3 * n + 2 * m + 4) # 1)))%Q).
   { apply Qmult_lt_0_compat.
     - unfold Qdiv. rewrite Qmult_1_l. apply Qinv_lt_0_compat.
-        apply rx_Qlt_Z1. lia.
+        apply (QltT_to_Qlt _ _ (rx_Qlt_Z1 _ HposD)).
     - unfold Qdiv. rewrite Qmult_1_l. apply Qinv_lt_0_compat.
-        apply rx_Qlt_Z1. lia. }
+        apply (QltT_to_Qlt _ _ (rx_Qlt_Z1 _ HposE)). }
   assert (Hpm0 : (0 <= (1 / (Z.of_nat (3 * n + 2 * m + 3) # 1))
                       * (1 / (Z.of_nat (3 * n + 2 * m + 4) # 1)))%Q)
     by (apply Qlt_le_weak; exact Hpm).
@@ -455,9 +528,10 @@ Proof.
       with (Datatypes.S (Datatypes.S (n + 2 * m))) by lia.
     replace (3 * n + 2 * Datatypes.S m + 2)
       with (Datatypes.S (Datatypes.S (3 * n + 2 * m + 2))) by lia.
-    rewrite (q_fact_succ (Datatypes.S (n + 2 * m))), (q_fact_succ (n + 2 * m)).
-    rewrite (q_fact_succ (Datatypes.S (3 * n + 2 * m + 2))),
-            (q_fact_succ (3 * n + 2 * m + 2)).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ (Datatypes.S (n + 2 * m)))),
+            (qeqT_imp_qeq _ _ (q_fact_succ (n + 2 * m))).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ (Datatypes.S (3 * n + 2 * m + 2)))),
+            (qeqT_imp_qeq _ _ (q_fact_succ (3 * n + 2 * m + 2))).
     rewrite !Qinv_mult_distr.
     replace (Datatypes.S (Datatypes.S (n + 2 * m))) with (n + 2 * m + 2) by lia.
     replace (Datatypes.S (n + 2 * m)) with (n + 2 * m + 1) by lia.
@@ -474,24 +548,37 @@ Proof.
                        * (Z.of_nat (n + 2 * m + 2) # 1))
                   == (Z.of_nat (bkC (Datatypes.S (n + m)) n
                                    * ((n + 2 * m + 1) * (n + 2 * m + 2))) # 1)).
-  { repeat rewrite bk_Qmul_nat. reflexivity. }
+  { rewrite (qeqT_imp_qeq _ _ (bk_Qmul_nat (n + 2 * m + 1) (n + 2 * m + 2))).
+    rewrite (qeqT_imp_qeq _ _
+               (bk_Qmul_nat (bkC (Datatypes.S (n + m)) n)
+                            ((n + 2 * m + 1) * (n + 2 * m + 2)))).
+    reflexivity. }
   assert (Hdec2 : (Z.of_nat (bkC (n + m) n) # 1)
                     * ((Z.of_nat (3 * n + 2 * m + 3) # 1)
                        * (Z.of_nat (3 * n + 2 * m + 4) # 1))
                   == (Z.of_nat (bkC (n + m) n
                                    * ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4))) # 1)).
-  { repeat rewrite bk_Qmul_nat. reflexivity. }
+  { rewrite (qeqT_imp_qeq _ _ (bk_Qmul_nat (3 * n + 2 * m + 3) (3 * n + 2 * m + 4))).
+    rewrite (qeqT_imp_qeq _ _
+               (bk_Qmul_nat (bkC (n + m) n)
+                            ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4)))).
+    reflexivity. }
   assert (HdecQ : Qle ((Z.of_nat (bkC (Datatypes.S (n + m)) n) # 1)
                          * ((Z.of_nat (n + 2 * m + 1) # 1)
                             * (Z.of_nat (n + 2 * m + 2) # 1)))
                       ((Z.of_nat (bkC (n + m) n) # 1)
                          * ((Z.of_nat (3 * n + 2 * m + 3) # 1)
                             * (Z.of_nat (3 * n + 2 * m + 4) # 1)))).
-  { assert (H0 := bk_Qle_nat
-                    (bkC (Datatypes.S (n + m)) n * ((n + 2 * m + 1) * (n + 2 * m + 2)))
-                    (bkC (n + m) n * ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4)))
-                    (rx_decay_nat n m Hnm)).
-    rewrite <- Hdec1 in H0. rewrite <- Hdec2 in H0. exact H0. }
+  { assert (H0q : Qle (Z.of_nat (bkC (Datatypes.S (n + m)) n
+                                 * ((n + 2 * m + 1) * (n + 2 * m + 2))) # 1)
+                      (Z.of_nat (bkC (n + m) n
+                                   * ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4))) # 1)).
+    { apply QleT'_to_Qle.
+      exact (bk_Qle_nat
+               (bkC (Datatypes.S (n + m)) n * ((n + 2 * m + 1) * (n + 2 * m + 2)))
+               (bkC (n + m) n * ((3 * n + 2 * m + 3) * (3 * n + 2 * m + 4)))
+               (rx_decay_nat n m Hnm)). }
+    rewrite <- Hdec1 in H0q. rewrite <- Hdec2 in H0q. exact H0q. }
   assert (HinvP : ((Z.of_nat (3 * n + 2 * m + 3) # 1)
                      * (Z.of_nat (3 * n + 2 * m + 4) # 1))
                     * ((1 / (Z.of_nat (3 * n + 2 * m + 3) # 1))
@@ -504,7 +591,9 @@ Proof.
     apply Qmult_inv_r.
     assert (HposAB : Qlt 0 ((Z.of_nat (3 * n + 2 * m + 3) # 1)
                               * (Z.of_nat (3 * n + 2 * m + 4) # 1))).
-    { apply Qmult_lt_0_compat; apply rx_Qlt_Z1; lia. }
+    { apply Qmult_lt_0_compat.
+      - unfold Qlt. cbn [Qnum Qden]. rewrite !Z.mul_1_r. exact HposD.
+      - unfold Qlt. cbn [Qnum Qden]. rewrite !Z.mul_1_r. exact HposE. }
     intro Hc. apply (Qlt_not_eq 0%Q _ HposAB). exact (Qeq_sym _ _ Hc). }
   assert (Hmul : Qle (((Z.of_nat (bkC (Datatypes.S (n + m)) n) # 1)
                          * ((Z.of_nat (n + 2 * m + 1) # 1)
@@ -536,27 +625,28 @@ Proof.
                               * (Z.of_nat (3 * n + 2 * m + 4) # 1)))
                           * ((1 / (Z.of_nat (3 * n + 2 * m + 3) # 1))
                              * (1 / (Z.of_nat (3 * n + 2 * m + 4) # 1))))).
-    + apply (Qle_trans _ ((Z.of_nat (bkC (Datatypes.S (n + m)) n) # 1)
+    + apply (Qle_trans _ (((Z.of_nat (bkC (Datatypes.S (n + m)) n) # 1)
                               * ((Z.of_nat (n + 2 * m + 1) # 1)
                                    * (Z.of_nat (n + 2 * m + 2) # 1))
                               * ((1 / (Z.of_nat (3 * n + 2 * m + 3) # 1))
-                                   * (1 / (Z.of_nat (3 * n + 2 * m + 4) # 1))))).
-      { apply (rx_Qeq_le _ _). ring. }
+                                   * (1 / (Z.of_nat (3 * n + 2 * m + 4) # 1)))))).
+      { apply (QleT'_to_Qle _ _). apply qeq_imp_qle. apply qeq_imp_qeqT. ring. }
       { exact Hmul. }
     + rewrite E2. apply Qle_refl.
   - apply Qlt_le_weak.
     unfold Qdiv.
     apply Qmult_lt_0_compat.
-    + apply Qmult_lt_0_compat; apply q_fact_pos.
-    + apply Qinv_lt_0_compat. apply q_fact_pos.
-Qed.
+    + apply Qmult_lt_0_compat; apply QltT_to_Qlt; apply q_fact_pos.
+    + apply Qinv_lt_0_compat. apply QltT_to_Qlt. apply q_fact_pos.
+Defined.
 
-(* 数值锚：n = m = 2 处衰减严格（x < y 分离见证） *)
+(* Numeric anchor: the decay is strict at n = m = 2 (a separating QltT
+   witness). *)
 Theorem rx_term_decay_anchor : QltT (bv_term 2 3) (bv_term 2 2).
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Defined.
 
 (* ============================================================ *)
-(* 假设审计留痕：Print Assumptions（G4 复核位）                          *)
+(* Assumption audit: Print Assumptions                          *)
 (* ============================================================ *)
 
 Print Assumptions rx_psQ_reindex.

@@ -1,85 +1,96 @@
-(* ==========================================================================
-   uabda_g13_evict_discharge.v — G13_EvictFam 逐出族接口假设面的消解形对拍件
-   数学使命：对 G13_EvictFam.v 四处接口假设（Id 层 :57 Z_thermo_pos、
-   :83 evicted_partition_pos；req 层 :474 Z_thermo_pos、:503
-   evicted_partition_pos）给出实例世界消解形——Id 层单点世界使用
-   供给库件 :130/:141 行二件，req 层两点世界使用其 :285 行件；req 层
-   逐出配分正性为无条件闭合新构造（在库仅有需求和保正前提的条件形
-   的条件形一件与 Id 层 :141 行件，本件世界形缺位）。
-   依赖清单：S01_BaseRing、G13_EvictFam、G13 配套库件（全部只读）。
-   对标行：G13_EvictFam.v:57/:83/:474/:503；供给库件消解三件
-   （:130／:141／:285）；S06_DiffSamplingGibbs.v:3826 Z_thermo_pos 同构样板
-   （逐点 exp_neg_pos ＋ 求和保正接口实例化）。
-   构造性注记：全件 Qed 闭合、零承认式声明、零经典逻辑；语句面全 Set 层
-   零 Prop 泄露；uabda_g13_evpart_req 证明体为两点正和显式构造
-   （plus_positive ＋ exp_neg_pos×2），非转发件。
-   编译配方：coqc -q -native-compiler no -Q <主vo树> "" -Q . "" 本件
-   （cpu_guard -TempLimit 98 包裹；COQLIB/ROCQLIB 全字面导出）。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- instance-world discharge forms for the G13 eviction family interface faces. *)
 
+(** * uabda_g13_evict_discharge: instance-world discharge of the interface positivity faces of the G13 eviction family.
+
+    Mission.  Discharges the four interface faces of the [G13_EvictFam] eviction
+      family, [Z_thermo_pos] and [evicted_partition_pos] at the [Id] layer and at
+      the request layer, as instance-world closure theorems.  On the single-point
+      world [uab_ssUnit] the sum reduces to a factor row and
+      [uabda_g13_zpos_id]/[uabda_g13_evpart_id] forward to the companion supply
+      theorems; on the two-point world [uab_t2sum], [uabda_g13_zpos_req] forwards
+      likewise while [uabda_g13_evpart_req] is a new unconditional closure: the
+      retention decision takes the left branch, pointwise positivity is given by
+      [exp_neg_pos] on both branches and the two-term sum closes by
+      [plus_positive], isomorphic to the diff-sampling [Z_thermo_pos] discharge.
+
+    Dependencies.  Requires [S01_BaseRing], [S07_RealSetoidExpLog],
+      [G13_EvictFam], and the [G13] companion module of this development.
+
+    References.  This development, uabda_g13_evict_discharge.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" uabda_g13_evict_discharge.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S07_RealSetoidExpLog.
 Require Import G13_EvictFam.
 Require Import UpAblT13c_G13.
 
-(* ---- 一、Id 层：:57 消解形（单点世界，求和退化为因子行） ---- *)
-
-Theorem uabda_g13_zpos_id :
-  forall {RI : RealInterfaceEnhanced}
-         (D : @R RI) (D_pos : @lt RI (@zero RI) D)
-         (energy : @S RI uab_ssUnit -> @R RI),
-    @lt RI (@zero RI)
-      (@evict_Z_thermo RI uab_ssUnit uab_soUnit D D_pos energy).
-Proof.
-  intros RI D D_pos energy.
-  exact (uabT13c_evict61 D D_pos energy).
-Qed.
-
-(* ---- 二、Id 层：:83 消解形（单点世界，全保留判定供入） ---- *)
-
-Theorem uabda_g13_evpart_id :
-  forall {RI : RealInterfaceEnhanced}
-         (D : @R RI) (D_pos : @lt RI (@zero RI) D)
-         (energy : @S RI uab_ssUnit -> @R RI),
-    @lt RI (@zero RI)
-      (@evict_evicted_partition RI uab_ssUnit uab_soUnit D D_pos energy
-         (fun _ : @S RI uab_ssUnit => unit)
-         (fun _ : @S RI uab_ssUnit => inl tt : Or unit (Not unit))).
-Proof.
-  intros RI D D_pos energy.
-  exact (uabT13c_evict87 D D_pos energy).
-Qed.
-
 Import RealInterfaceEnhancedMod.
 
-(* ---- 三、req 层：两点世界（{R}{RIS} 全参） ---- *)
+(* ---- request layer: the two-point world, with the carrier [R] fixed to the
+   global Cauchy real [Real], whose fields resolve through the global instance
+   [RealEnhancedReal].  Interface-face adaptation registered per the tree
+   precedent (the interface-face note of G13_EvictFam's EvictIdReq segment):
+   this tree's [RealInterfaceEnhancedSetoid] is an unparameterized class, so
+   the source-world parameterized binder shells ([Context {R : Set}],
+   [Context {RIS : RealInterfaceEnhancedSetoid R}], the [Let ... := @... R RIS]
+   resolution block, and the leading [R RIS] of the [@evq_*] applications) are
+   carrier-ized to the concrete [Real] face; the mathematical content of every
+   statement is unchanged.  Idiom per the [G13] companion module's part-two
+   request segment: the re-import replays the G13_EvictFam EvictIdReq concrete-carrier notation
+   take ([R := Real]; [req]/[lt]/[le] := [real_eq]/[real_lt]/[real_le]) over
+   the module's concrete-instance faces, so every statement face names the
+   concrete carrier explicitly (extraction-face fix, fa56b plan B discipline:
+   the extractor sees one concrete carrier on both sides of every use site). ---- *)
+
+Require Import G13_EvictFam.
 
 Section UabdaG13Req.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
+(* ---- Id layer, [Z_thermo_pos] face on the single-point world (carrier unit,
+   sum uab_unit_sum): forwards to the companion module's concrete face. ---- *)
 
-Let zero := @zero R RIS.
-Let one := @one R RIS.
-Let plus := @plus R RIS.
-Let mult := @mult R RIS.
-Let lt := @lt R RIS.
-Let inv_pos := @inv_pos R RIS.
-Let exp_neg := @exp_neg R RIS.
+Theorem uabda_g13_zpos_id (D : R) (D_pos : lt zero D) (energy : unit -> R) :
+  lt zero (@evq_Z_thermo unit uab_unit_sum D D_pos energy).
+Proof.
+  exact (uabT13c_evict61 D D_pos energy).
+Qed.
 
-(* :474 消解形——两点世界（uab_t2sum），使用在库配套件（:285 行） *)
+(* ---- Id layer, [evicted_partition_pos] face on the single-point world, with
+   the retention decision supplied as all-keep. ---- *)
+
+Theorem uabda_g13_evpart_id (D : R) (D_pos : lt zero D) (energy : unit -> R) :
+  lt zero (@evq_evicted_partition unit uab_unit_sum D D_pos energy
+             (fun _ : unit => unit)
+             (fun _ : unit => inl tt : Or unit (Not unit))).
+Proof.
+  exact (uabT13c_evict87 D D_pos energy).
+Qed.
+
+(* request-layer [Z_thermo_pos] face on the two-point world [uab_t2sum]:
+   forwards to the in-development companion supply theorem. *)
 Theorem uabda_g13_zpos_req (D : R) (D_pos : lt zero D) (energy : bool -> R) :
-  lt zero (@evq_Z_thermo R RIS bool uab_t2sum D D_pos energy).
+  lt zero (@evq_Z_thermo bool uab_t2sum D D_pos energy).
 Proof.
   exact (uabT13c_evq_Zpos2 D D_pos energy).
 Qed.
 
-(* :503 消解形——两点世界全保留判定，无条件闭合（显式两点正和构造）：
-   保留判定恒取左支后逐项正性由 exp_neg_pos 给出，两项和的正性由
-   plus_positive 合成；与 S06 Z_thermo_pos 同构（逐点正＋求和保正
-   实例化，实例化在本世界由两点载体承载）。 *)
+(* request-layer [evicted_partition_pos] face on the two-point world, closed
+   unconditionally: the retention decision always takes the left branch, so
+   pointwise positivity is given by [exp_neg_pos] on both branches and the
+   positivity of the two-term sum is composed by [plus_positive].  Isomorphic
+   to the diff-sampling [Z_thermo_pos] discharge: pointwise positivity plus
+   positivity-preserving summation, instantiated here on the two-point
+   carrier. *)
 Theorem uabda_g13_evpart_req (D : R) (D_pos : lt zero D) (energy : bool -> R) :
-  lt zero (@evq_evicted_partition R RIS bool uab_t2sum D D_pos energy
+  lt zero (@evq_evicted_partition bool uab_t2sum D D_pos energy
              (fun _ : bool => unit)
              (fun _ : bool => inl tt : Or unit (Not unit))).
 Proof.
@@ -93,7 +104,7 @@ Qed.
 
 End UabdaG13Req.
 
-(* ---- 逐件前提面审计（Closed 判据） ---- *)
+(* ---- per-statement closure audit by [Print Assumptions]. ---- *)
 
 Print Assumptions uabda_g13_zpos_id.
 Print Assumptions uabda_g13_evpart_id.

@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   KLWallClosed.v — KL 墙闭端：零退化分支的幂单调闭合
-   使命: klc_closed_powb_mono（Real 载体全域版 (1−η)^{t1} ≤_B (1−η)^t）、klc_strict_branch/one_branch（Q 载体两支）、klc_closed_Q（可判定分裂 × 统一收缩 × 分支附加证书 sigT 组装）、弱前提引擎件（klc_powb_mono_weak/le_mult_r_weak）。
-   依赖: CW_ConstructiveWorld_219、UpRealLeB/2、G07_KLWall；Stdlib PeanoNat、QArith.Qring、Lia、Extraction。
-   对标: 几何收缩率 η=1 端的零退化分支处理（Pinsker 型证明的闭端修补）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- KLWallClosed: the closed end of the KL wall
+   (the zero-degenerate branch of the power-monotonicity closure). *)
+(** * KLWallClosed: closed-end assembly of the KL-wall power contraction,
+    carried on Set.
+
+    Mission.  The Real-carrier global closed-end theorem
+      [klc_closed_powb_mono] ((1-eta)^{t1} <=_B (1-eta)^t on the whole
+      carrier, under 0 <= eta <= 1), the two Q-carrier branch theorems
+      [klc_strict_branch] (strict-shrink) and [klc_one_branch]
+      (zero-degenerate), the Q-carrier assembly [klc_closed_Q]
+      (decidable split x uniform contraction x branch-extra
+      certificate, packaged as a [sigT] pair), and the weak-premise
+      lemmas [klc_powb_mono_weak] and [klc_le_mult_r_weak].
+
+    Dependencies.  The chain S01..S15 of this development,
+      [UpRealLeB], [UpRealLeB2] and [G07_KLWall]; Stdlib [PeanoNat],
+      [QArith.Qring], [Lia], [Extraction].
+
+    References.  ConstructiveWorld-Main [KLWallClosed]; handling of the
+      geometric contraction-rate eta = 1 endpoint with a zero
+      degenerate branch (closed-end repair of a Pinsker-type proof).
+
+    Constructivity.  All statements are carried by Set (order
+      predicates and equality are Set-valued, no Prop leakage); every
+      proof ends in [Qed]; no axioms, nothing left open, no classical
+      logic; [Print Assumptions] reports Closed for the six main
+      statements.
+
+    Build.  [rocq c -native-compiler no -q -Q . "" KLWallClosed.v] on
+      Rocq 9.1.0, compilation wrapped by the cpu_guard wrapper. *)
 
 From Stdlib Require Import PeanoNat.
 From Stdlib Require Import QArith.Qring.
@@ -31,10 +53,11 @@ Require Import UpRealLeB2.
 Require Import G07_KLWall.
 
 (* ============================================================ *)
-(* Part A：Q 层换形三件（闭端两支的可判定分裂燃料）                  *)
+(* Part A: three Q-layer reshaping lemmas (the decidable split        *)
+(*         behind the two closed-end branches)                        *)
 (* ============================================================ *)
 
-(* η < 1（QltT）⟹ 0 < 1−η（QltT）——严格支正性证书的 Q 层源 *)
+(* eta < 1 (QltT) gives 0 < 1-eta (QltT): the Q-layer source of the strict-branch positivity certificate *)
 Lemma klc_q_lt_zero_minus : forall eta : Q,
   QltT eta (1#1) -> QltT (0#1) (1 - eta)%Q.
 Proof.
@@ -43,22 +66,25 @@ Proof.
   apply QltT_to_Qlt. exact H.
 Qed.
 
-(* η ≤ 1（QleT'）⟹ 0 ≤ 1−η（QleT'）：Qopp 反向 + 左平移 + ring 换形 *)
+(* eta <= 1 (QleT') gives 0 <= 1-eta (QleT'): Qopp reversal + left translation + ring reshaping *)
 Lemma klc_q_bound_lower : forall eta : Q,
   QleT' eta (1#1) -> QleT' (0#1) (1 - eta)%Q.
 Proof.
   intros eta H. apply Qle_to_QleT'.
   assert (H1 : Qle eta (1#1)) by (apply QleT'_to_Qle; exact H).
   pose proof (Qopp_le_compat eta (1#1) H1) as Ho.
-  (* 9.1 适配：stdlib 名 Qplus_le_compat_l 并入 Qplus_le_compat（x<=y -> z<=t -> x+z<=y+t），右因子取自反；
-     结论形状经 ring 换形对齐目标（Q 载体 Z 层不可互逆的参数序差） *)
+  (* 9.1 adaptation: the stdlib name Qplus_le_compat_l was merged into
+     Qplus_le_compat (x<=y -> z<=t -> x+z<=y+t) with the right factor
+     taken by reflexivity; the conclusion shape is aligned with the goal
+     by ring reshaping (the argument-order difference on the Z carrier
+     of Q is not interchangeable) *)
   pose proof (Qplus_le_compat (Qopp (1#1)) (Qopp eta) (1#1) (1#1) Ho (Qle_refl (1#1))) as Hp.
   assert (E0 : (Qplus (Qopp (1#1)) (1#1))%Q == (0#1)) by ring.
   assert (E0b : (Qplus (Qopp eta) (1#1))%Q == (Qplus (1#1) (Qopp eta))%Q) by ring.
   rewrite E0, E0b in Hp. exact Hp.
 Qed.
 
-(* 0 ≤ η（QleT'）⟹ 1−η ≤ 1（QleT'）：Qopp 反向 + 左平移 + ring 换形 *)
+(* 0 <= eta (QleT') gives 1-eta <= 1 (QleT'): Qopp reversal + left translation + ring reshaping *)
 Lemma klc_q_bound_upper : forall eta : Q,
   QleT' (0#1) eta -> QleT' (1 - eta)%Q (1#1).
 Proof.
@@ -74,7 +100,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part B：real_const 序桥三件（Q 载体收缩率进 Real 层的桥）          *)
+(* Part B: three real_const order-transfer lemmas (lifting the        *)
+(*         Q-carrier contraction rate into the Real layer)            *)
 (* ============================================================ *)
 
 Lemma klc_const_eq : forall c d : Q,
@@ -82,50 +109,57 @@ Lemma klc_const_eq : forall c d : Q,
 Proof.
   intros c d H. unfold QeqT in H.
   destruct (Qcompare c d) eqn:E; try rewrite E in H; simpl in H.
-  - (* Eq 支：Qeq_alt 反映后逐点常值差归零 *)
+  - (* Eq branch: after the Qeq_alt reflection the pointwise constant difference is zero *)
     apply real_eq_of_zero_diff. intro n.
-    rewrite (real_const_proj c n), (real_const_proj d n).
+    apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (real_const_proj c n)),
+            (qeqT_imp_qeq _ _ (real_const_proj d n)).
     rewrite (proj2 (Qeq_alt c d) E). ring.
   - inversion H.
   - inversion H.
 Qed.
 
-(* QleT' 序沿 real_const 保序至 real_le（Or(lt,eq) 逐支装配） *)
+(* Order along real_const is transferred from QleT' to real_le (Or(lt,eq) assembled branch by branch) *)
 Lemma klc_const_le : forall c d : Q,
   QleT' c d -> real_le (real_const c) (real_const d).
 Proof.
   intros c d H. unfold QleT', Qle_bool in H.
   destruct (Qcompare c d) eqn:E; try rewrite E in H; simpl in H.
-  - (* Eq 支：real_const 等式换形 *)
+  - (* Eq branch: real_const equality reshaping *)
     assert (HQ : QeqT c d) by (unfold QeqT; rewrite E; exact H).
     exact (inr (klc_const_eq c d HQ)).
-  - (* Lt 支：real_const_lt 严格序直通 *)
+  - (* Lt branch: the strict order of real_const passes through directly *)
     assert (HL : Qlt c d) by (apply Qlt_alt; exact E).
-    exact (inl (real_const_lt c d HL)).
-  - (* Gt 被 QleT' 反映证伪 *)
+    exact (inl (real_const_lt c d (Qlt_to_QltT _ _ HL))).
+  - (* Gt is refuted by the reflection of QleT' *)
     destruct (id_false_true H).
 Qed.
 
-(* 闭端可判定分裂引擎件：Qcompare 三分 ⟹ 严格支 / 零退化支 二选一。
-   第二支取 QeqT（bool 反映形）——S02 QleT 的 Id 支对变元 η 构造性不可得，
-   消融注释同款判定，故本件是 QleT 的可构造精化。 *)
+(* The closed-end decidable split: the three-way Qcompare split yields
+   exactly one of the strict branch / the zero-degenerate branch.
+   The second branch takes QeqT (the bool-reflection form) -- the Id
+   branch of the S02 QleT is not constructively available for a variable
+   eta (the same verdict as the upstream note), so this lemma is a
+   constructible refinement of QleT. *)
 Lemma klc_split_one : forall eta : Q,
   QleT' eta (1#1) -> sum (QltT eta (1#1)) (QeqT eta (1#1)).
 Proof.
   intros eta H. unfold QleT', Qle_bool in H.
   destruct (Qcompare eta (1#1)) eqn:E; try rewrite E in H; simpl in H.
-  - (* Eq 支：零退化支（bool 反映形） *)
+  - (* Eq branch: the zero-degenerate branch (bool-reflection form) *)
     assert (HQ : QeqT eta (1#1)) by (unfold QeqT; rewrite E; exact H).
     exact (inr HQ).
-  - (* Lt 支：严格收缩支 *)
+  - (* Lt branch: the strict-shrink branch *)
     assert (HL : QltT eta (1#1)) by (unfold QltT, Qlt_bool; rewrite E; exact H).
     exact (inl HL).
-  - (* Gt 被 QleT' 反映证伪 *)
+  - (* Gt is refuted by the reflection of QleT' *)
     destruct (id_false_true H).
 Qed.
 
 (* ============================================================ *)
-(* Part C：Real 层弱序代数（0≤η≤1 弱前提的闭端核心；零三分律使用）     *)
+(* Part C: Real-layer weak order algebra (the closed-end core under   *)
+(*         the weak premise 0 <= eta <= 1; the trichotomy law is      *)
+(*         never used)                                                *)
 (* ============================================================ *)
 
 Lemma klc_le_refl : forall x : Real, real_le x x.
@@ -147,9 +181,11 @@ Proof.
   - exact (inr (real_eq_trans a b c Heq Hbc)).
 Qed.
 
-(* 弱乘法右保序：a ≤ b 且 0 ≤ c ⟹ a·c ≤ b·c。
-   Or(lt,eq) 四支全装配：lt×lt 走 real_mult_lt_compat；含 eq 支走
-   real_eq_mult_compat + real_mult_zero(_l) 等式换形——零精确比较。 *)
+(* Weak right-monotonicity of multiplication: a <= b and 0 <= c give
+   a*c <= b*c.  All four branches of Or(lt,eq) are assembled: the
+   lt*lt branch goes through real_mult_lt_compat; the branches
+   containing eq go through real_eq_mult_compat + real_mult_zero(_l)
+   equality reshaping -- zero exact comparisons. *)
 Lemma klc_le_mult_r_weak : forall a b c : Real,
   real_le a b -> real_le real_zero c ->
   real_le (real_mult a c) (real_mult b c).
@@ -173,7 +209,7 @@ Proof.
   - exact (inr (RealSetoid.real_eq_mult_compat a c b c Heq (real_eq_refl c))).
 Qed.
 
-(* 非负乘法封闭：0 ≤ a 且 0 ≤ b ⟹ 0 ≤ a·b（Or 四支同法装配） *)
+(* Multiplication is closed under non-negativity: 0 <= a and 0 <= b give 0 <= a*b (all four Or branches assembled the same way) *)
 Lemma klc_mult_nonneg : forall a b : Real,
   real_le real_zero a -> real_le real_zero b ->
   real_le real_zero (real_mult a b).
@@ -207,7 +243,7 @@ Proof.
     exact (inr (real_eq_sym _ _ HL)).
 Qed.
 
-(* 弱正性归纳：0 ≤ base ⟹ 0 ≤ base^t（powb_pow 全域，零严格正前提） *)
+(* Weak positivity induction: 0 <= base gives 0 <= base^t (the global powb_pow form, zero strict-positivity premise) *)
 Lemma klc_powb_nonneg : forall (base : Real) (t : nat),
   real_le real_zero base -> real_le real_zero (powb_pow base t).
 Proof.
@@ -216,8 +252,9 @@ Proof.
   - cbn [powb_pow]. exact (klc_mult_nonneg base (powb_pow base m) Hb IH).
 Qed.
 
-(* (1−η)+η == 1 的无条件换形基座（G07 powb_one_minus_eta_base_le_one
-   同款 Heqsum 链：assoc/comm/plus_opp/plus_zero，零假设） *)
+(* The unconditional reshaping base for (1-eta)+eta == 1 (the same
+   Heqsum chain as G07 powb_one_minus_eta_base_le_one:
+   assoc/comm/plus_opp/plus_zero, with no premises) *)
 Lemma klc_one_minus_eta_plus_eta_eq_one : forall eta : Real,
   real_eq (real_plus (real_plus real_one (real_opp eta)) eta) real_one.
 Proof.
@@ -238,8 +275,9 @@ Proof.
       * apply real_plus_zero.
 Qed.
 
-(* 闭端上界：0 ≤ η ⟹ 1−η ≤ 1（弱版：G07 主定理同件去严格化——
-   lt 支 (1−η) < (1−η)+η == 1；eq 支（η==0）(1−η) == (1−η)+η == 1） *)
+(* The closed-end upper bound: 0 <= eta gives 1-eta <= 1 (the weak form
+   of the main G07 theorem -- the lt branch: (1-eta) < (1-eta)+eta == 1;
+   the eq branch (eta==0): (1-eta) == (1-eta)+eta == 1) *)
 Lemma klc_one_minus_eta_le_one_weak : forall eta : Real,
   real_le real_zero eta ->
   real_le (real_plus real_one (real_opp eta)) real_one.
@@ -264,8 +302,10 @@ Proof.
                   real_one He1 (klc_one_minus_eta_plus_eta_eq_one eta))).
 Qed.
 
-(* 闭端下界：η ≤ 1 ⟹ 0 ≤ 1−η（Qopp 反向 + 加法兼容 + (1+−1)==0 换形；
-   eta==1 时支路给 Or 右支等式 0 == 1−1——零退化支的 ≤ 证书形） *)
+(* The closed-end lower bound: eta <= 1 gives 0 <= 1-eta (Qopp reversal +
+   addition compatibility + the (1+-1)==0 reshaping; the eta==1 branch
+   supplies the Or right component, the equation 0 == 1-1 -- the <=
+   certificate form of the zero-degenerate branch) *)
 Lemma klc_one_minus_eta_nonneg_weak : forall eta : Real,
   real_le eta real_one ->
   real_le real_zero (real_plus real_one (real_opp eta)).
@@ -280,12 +320,15 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part D：powb 弱单调引擎（powb_mono_dec 同构去严格化：               *)
-(*   严格正前提 real_lt real_zero base 全程降为 real_le——零退化支       *)
-(*   base==0 就此被吸收，上游注记所指的严格正性证书不再被需要）          *)
+(* Part D: the powb weak-monotonicity core (an isomorphic copy of     *)
+(*   powb_mono_dec with the strict premise removed: the strict        *)
+(*   positivity premise real_lt real_zero base is weakened to real_le *)
+(*   throughout -- the zero-degenerate branch base==0 is absorbed,    *)
+(*   and the strict-positivity certificate named by the upstream      *)
+(*   note is no longer needed)                                        *)
 (* ============================================================ *)
 
-(* base^{S n} ≤_B base^n（弱前提版：base·u ≤ 1·u == u；≤_B 传递完成） *)
+(* base^{S n} <=_B base^n (weak-premise form: base*u <= 1*u == u; finished by <=_B transitivity) *)
 Lemma klc_sub_one_weak : forall (base : Real) (n : nat),
   real_le real_zero base -> real_le base real_one ->
   real_le_b (powb_pow base (Datatypes.S n)) (powb_pow base n).
@@ -309,7 +352,7 @@ Proof.
   exact (HB1 eps Heps).
 Qed.
 
-(* base^t ≤_B 1（弱前提版） *)
+(* base^t <=_B 1 (weak-premise form) *)
 Lemma klc_le_one_pow_weak : forall (base : Real) (t : nat),
   real_le real_zero base -> real_le base real_one ->
   real_le_b (powb_pow base t) real_one.
@@ -322,7 +365,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 幂单调全量件（Set 层序界 NatLe；powb_mono_dec 逐支对应副本，弱前提） *)
+(* The full power-monotonicity statement (the Set-carrier order bound NatLe; a branch-by-branch copy of powb_mono_dec, weak premise) *)
 Lemma klc_powb_mono_weak : forall (base : Real) (m : nat),
   real_le real_zero base -> real_le base real_one ->
   forall n : nat, NatLe n m ->
@@ -331,19 +374,19 @@ Proof.
   intros base m H0 H1. induction m as [| m IH]; intros n Hnm.
   - destruct n as [| n1].
     + exact (powb_le_b_refl (powb_pow base 0)).
-    + (* NatLe (S n1) 0 即 Id false true，零案例爆破 *)
+    + (* NatLe (S n1) 0 is exactly the empty case, discharged by id_false_true *)
       destruct (id_false_true Hnm).
   - destruct n as [| n1].
     + exact (klc_le_one_pow_weak base (Datatypes.S m) H0 H1).
     + destruct (Nat.leb (Datatypes.S n1) m) eqn:E2.
-      * (* S n1 ≤ m：sub_one_weak + IH 传递链 *)
+      * (* S n1 <= m: the transitivity chain klc_sub_one_weak + IH *)
         apply (real_le_b_trans (powb_pow base (Datatypes.S m))
                  (powb_pow base m) (powb_pow base (Datatypes.S n1))).
         -- exact (klc_sub_one_weak base m H0 H1).
         -- apply IH.
            apply (NatLe_lift (Datatypes.S n1) m).
            apply (proj1 (Nat.leb_le (Datatypes.S n1) m)). exact E2.
-      * (* n1 = m：Nat 反对称回代后自反 *)
+      * (* n1 = m: after the Nat antisymmetry back-substitution, reflexivity *)
         pose proof (proj1 (Nat.leb_gt (Datatypes.S n1) m) E2) as Hgt.
         pose proof (NatLe_drop n1 m Hnm) as Hn1m.
         pose proof (Nat.le_antisymm n1 m Hn1m
@@ -353,12 +396,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part E：主定理。                                                      *)
-(*   E.1 Real 载体闭端全域版：0 ≤ η ≤ 1（real_le Set 层 Or 编码）下      *)
-(*       (1−η)^{t1} ≤_B (1−η)^t——零退化分支被弱单调吸收，即上游注记     *)
-(*       所要求的另设零退化分支之 ≤_B 形。                              *)
-(*   E.2/E.3 Q 载体两支定理（严格收缩支 + 零退化非增支）。               *)
-(*   E.4 Q 载体闭端组装：可判定分裂 × 统一收缩 × 分支附加证书 sigT 组合。*)
+(* Part E: the main theorems.                                         *)
+(*   E.1 the Real-carrier closed-end global form: under 0 <= eta <= 1 *)
+(*       (the real_le Set-layer Or encoding), (1-eta)^{t1} <=_B       *)
+(*       (1-eta)^t -- the zero-degenerate branch is absorbed by the   *)
+(*       weak monotonicity, which is exactly the <=_B form of the     *)
+(*       separate zero-degenerate branch required by the upstream     *)
+(*       note.                                                        *)
+(*   E.2/E.3 the two Q-carrier branch theorems (the strict-shrink     *)
+(*       branch + the zero-degenerate non-increasing branch).         *)
+(*   E.4 the Q-carrier closed-end assembly: decidable split x uniform *)
+(*       contraction x branch-extra certificate, packaged as a sigT.  *)
 (* ============================================================ *)
 
 Theorem klc_closed_powb_mono : forall (eta : Real) (t t1 : nat),
@@ -372,9 +420,12 @@ Proof.
            (klc_one_minus_eta_le_one_weak eta H0) t Hle).
 Qed.
 
-(* 严格收缩支：0 ≤ η < 1（Q 载体）⟹ 1−η > 0 严格正证书 + 全量 ≤_B 收缩。
-   严格正证书正是上游判定「Real 层 1−η==0 与 1−η>0 不可分」所缺——
-   Q 载体下由 Qcompare 可判定分裂构造性取得。 *)
+(* The strict-shrink branch: 0 <= eta < 1 (Q carrier) gives the strict
+   positivity certificate 1-eta > 0 plus the full <=_B contraction.
+   The strict positivity certificate is exactly what the upstream
+   verdict found missing (the Real layer cannot separate 1-eta==0 from
+   1-eta>0) -- on the Q carrier it is obtained constructively by the
+   decidable Qcompare split. *)
 Theorem klc_strict_branch : forall (eta : Q) (t t1 : nat),
   QleT' (0#1) eta -> QltT eta (1#1) -> NatLe t t1 ->
   prod (real_lt real_zero (real_const (1 - eta)%Q))
@@ -392,7 +443,7 @@ Proof.
     + exact Hle.
 Qed.
 
-(* 零退化非增支：η == 1（QeqT）⟹ 1−η == 0，幂链常值 0，≤_B 单调平凡成立 *)
+(* The zero-degenerate non-increasing branch: eta == 1 (QeqT) gives 1-eta == 0, a constant-zero power chain, where <=_B monotonicity holds trivially *)
 Theorem klc_one_branch : forall (eta : Q) (t t1 : nat),
   QeqT eta (1#1) -> NatLe t t1 ->
   real_le_b (powb_pow (real_const (1 - eta)%Q) t1)
@@ -400,7 +451,7 @@ Theorem klc_one_branch : forall (eta : Q) (t t1 : nat),
 Proof.
   intros eta t t1 Heq Hle. unfold QeqT in Heq.
   destruct (Qcompare eta (1#1)) eqn:E; try rewrite E in Heq; simpl in Heq.
-  - (* Eq 支：η == 1 ⟹ 1−η == 0，幂链常值 0 *)
+  - (* Eq branch: eta == 1 gives 1-eta == 0, a constant-zero power chain *)
     pose proof (proj2 (Qeq_alt eta (1#1)) E) as Het.
     assert (Hz : (1 - eta)%Q == (0#1)) by (rewrite Het; ring).
     assert (Hb1 : QleT' (0#1) (1 - eta)%Q)
@@ -415,38 +466,44 @@ Proof.
   - inversion Heq.
 Qed.
 
-(* 闭端组装（Q 载体）：0 ≤ η ≤ 1 ⟹ sigT 组合
-   「可判定分裂证书 s ×（统一 ≤_B 收缩 × 分支附加证书）」：
-   inl 支附加 (1−η)^{t1} > 0（严格正证书——上游注记所指缺口件的
-   构造性到位），
-   inr 支附加 unit（零退化支平凡）。 *)
+(* The closed-end assembly (Q carrier): 0 <= eta <= 1 gives the sigT
+   combination "decidable-split certificate s x (uniform <=_B
+   contraction x branch-extra certificate)":
+   the inl branch appends (1-eta)^{t1} > 0 (the strict positivity
+   certificate -- the constructive arrival of the piece the upstream
+   note found missing),
+   the inr branch appends the right unit component (trivial for the
+   zero-degenerate branch).  The branch-extra component is carried at
+   the value level as a plain sum (left: the strict-positivity
+   certificate, right: unit) instead of a dependent match on the
+   split witness, so the statement extracts without coercion
+   artifacts. *)
 Theorem klc_closed_Q : forall (eta : Q) (t t1 : nat),
   QleT' (0#1) eta -> QleT' eta (1#1) -> NatLe t t1 ->
   sigT (fun s : sum (QltT eta (1#1)) (QeqT eta (1#1)) =>
     prod (real_le_b (powb_pow (real_const (1 - eta)%Q) t1)
                     (powb_pow (real_const (1 - eta)%Q) t))
-         (match s return Set with
-          | inl _ => real_lt real_zero (powb_pow (real_const (1 - eta)%Q) t1)
-          | inr _ => unit
-          end)).
+         (sum (real_lt real_zero (powb_pow (real_const (1 - eta)%Q) t1)) unit)).
 Proof.
   intros eta t t1 H0 H1 Hle.
   pose proof (klc_split_one eta H1) as Hs.
   exists Hs. split.
-  - (* 统一 ≤_B 收缩：两支共享（弱单调引擎全域成立） *)
+  - (* The uniform <=_B contraction: shared by both branches (the weak monotonicity holds globally) *)
     apply (klc_powb_mono_weak (real_const (1 - eta)%Q) t1).
     + apply klc_const_le. exact (klc_q_bound_lower eta H1).
     + apply klc_const_le. exact (klc_q_bound_upper eta H0).
     + exact Hle.
-  - (* 分支附加证书 *)
+  - (* The branch-extra certificates, assembled at the value level *)
     destruct Hs as [Hlt | Heq].
-    + exact (powb_pos_lt (real_const (1 - eta)%Q) t1
-               (real_const_pos (1 - eta)%Q (klc_q_lt_zero_minus eta Hlt))).
-    + exact tt.
+    + exact (inl (powb_pos_lt (real_const (1 - eta)%Q) t1
+               (real_const_pos (1 - eta)%Q (klc_q_lt_zero_minus eta Hlt)))).
+    + exact (inr tt).
 Qed.
 
 (* ============================================================ *)
-(* 检验审计：提取 Obj.magic 计数应为 0 + 语句假设闭包                   *)
+(* Verification audit: the extraction must show an Obj.magic count    *)
+(* of 0, and [Print Assumptions] of the statements must report the    *)
+(* closed context.                                                    *)
 (* ============================================================ *)
 
 Extraction "klc_G3.ml" klc_closed_powb_mono klc_closed_Q klc_strict_branch

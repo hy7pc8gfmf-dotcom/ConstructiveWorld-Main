@@ -1,20 +1,33 @@
-(* ============================================================ *)
-(* SupplyAssembly.v — Ln2 供给装配件（sa_ 系）。 *)
-(* 使命：实例化 Ln2Bridge L1 的 ln2i_pade_supply（sigT 五层五肢）并依存 L4 ln2b_irrational_from_supply 出 ln2 无理数闭合。 *)
-(* 依赖（czn14_union 信任根 + side 现编池在册）：S01_BaseRing、S02_CauchyComplete、S03_QExp、BeukersLists、BeukersIdentity、Ln2Escape、Ln2Bridge；Stdlib QArith、ZArith、Arith、Lia、Setoid、Morphisms、Lra、Qfield。 *)
-(* 构造性注记：零承认语句，纯构造证明，条件形如实申报；装配件全 Set（sigT/S01.And/QltT/QleT'/QeqT/real_le/real_lt）；Q 层 Qeq/Qle 支撑引理仅作推理脚手架（Ln2Bridge 先例）。 *)
-(* 编译配方：coqc -q -Q . "" SupplyAssembly.v（9.1 工具链）；验证链 G1 禁词 0／G2 side-compile 现编池／G3 Separate Extraction Obj.magic=0／G4 rocq check -o + PA 全 Closed（本地绿后终验归 CI）。 *)
-(* 【装配判定（五件 API 实形择路，诚实降档登记）】A_n 整数面（已装）：sa_A n := 2^{n+1}·q̃_n 的 Z.of_nat nat 承载——q̃_n := bk_Qn_qtilde n ∈ nat 在册（BeukersLists），D016 修正后真归一因子 2^{n+1}q̃_n == 2^{2n+1}Q_n(1/2)（bi_norm_factor）即本面之归一桥（§4 sa_norm_bridge 全等换算）；肢② 0<|A_n| 由 q̃_n ≥ 3^n ≥ 1 供给（sa_A_nonzeroT 真证）。 *)
-(*   B_n 择路理由：候选两形皆无在册 Z 面——① r_n := 2^{n+1}p_n 形：D021 bv_p3_anchor 确定 p_3 == 131/3 非整 ⟹ r_3 = 2^4·131/3 非整（n=3 起整数面塌）；② 调和形 r'_n := 2^n·p̃_n/L_n：L_n | 2^n p̃_n 无在册整除定理。故 B_n 取「任意整数面 + 两 real 肢」的缺口接口 sa_supply_rem 遗留（实例化消解槽=④下界/⑤上界两合取肢）。 *)
-(*   clo_n 正性肢（已装）：sa_clo n := lne_B n = (n!)²/(2n+1)!，肢③ 0 < clo_n 由 lne_B_posT（Beta 闭式正性，CZW13）直供；另挂整性面 sa_clo_int（(n!)² ∈ Z 的 sigT 见证）作 B_n 组合原料。 *)
-(*   θ<1 上界肢（θ 档已装，⑤本体遗留）：θ := 1/2。纯 Q 换算件 sa_theta_leg_scaffold 真证 1/(2^{n+1}q̃_n) ≤ (1/2)^n = θ^n——即修正恒等式误差端 I_n/(2^{n+1}q̃_n) ≤ 2^{1−n}/(2^{n+1}q̃_n) = 2^{−2n}/q̃_n ≤ θ^n 的收尾档（I_n ≤ 2^{1−n} = 2^{n+1}·B_n ≤ 2^{n+1}·4^{−n} 由 lne_B_le_p4 换算，其积分端半边亦遗留）。 *)
-(*   窗匹配件 sa_clo_in_theta_window：clo_n < θ^n（n≥1，真证）——载体严格落入 θ 档判定窗（lne_B_lt_p2 + 半幂逆换算）。 *)
-(* 【精确卡点（⑤④肢遗留面，禁虚报 unconditional）】两 real 肢需要 P2 恒等式本体 I_n = 2^{n+1}q̃_n·X − r_n（X := ln2b_X = lim ln2i_x）：五件 API 无任何已证定理把 A_n/B_n 组合与 X 连接（D016 头注已证结论「恒等式本体需积分/部分分式引擎，窗内不可达」）。 *)
-(*   本体拆三子件均未建：(a) 部分分式引擎（tⁿ(1−t)ⁿ/(1−t/2)^{n+1} 的多项式部+单极点 2 分解，∫₀¹(2−t)^{−1}dt = ln2 端）；(b) 残数系数 c₁ = 2^n·q̃_n（Delannoy [w^n](2+w)^n(1+w)^n 抽取，bi_D 核心在册可复用）；(c) ln2 = lim ln2i_x 与线积分核验（级数 Σ 1/(k·2^k) 的积分表示）。 *)
-(*   三者到货后 sa_supply_rem 即可实例化消解，经 sa_supply_assemble ⟹ sa_ln2_irrational 全链无条件形。 *)
-(* 装配达成等级：两段式条件形——sa_supply_assemble（三肢已装 + 缺口接口 ⟹ ln2i_pade_supply 全型，真证）+ sa_ln2_irrational（依存 L4 ln2b_irrational_from_supply，真走母定理零旁路）；sa_supply_three_legs 为三肢独立封装件。零认授、零虚报。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- supply assembly for the Ln2 irrationality closure. *)
 
+(** * SupplyAssembly: the Ln2 Pade supply assembly and its two-stage conditional closure.
+
+    Mission.  The supply assembly for the irrationality of ln 2: three
+      installed legs of the Pade supply [ln2i_pade_supply] -- the integer
+      face [sa_A] with [sa_A_nonzeroT], [sa_norm_bridge]; the closed-form
+      leg [sa_clo] with [sa_clo_posT], [sa_clo_int]; the theta leg
+      [sa_theta] with [sa_theta_leg_scaffold], [sa_clo_in_theta_window];
+      the gap interface [sa_supply_rem] left open on the P2 identity, the
+      assembly [sa_supply_assemble], and the closure [sa_ln2_irrational].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [ZArith.ZArith],
+      [Arith.Arith], [Bool.Bool], [Lia], [Setoid], [Morphisms], [Qfield],
+      [Extraction].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [UpReqIrrationalCriterion], [UpReqLn2Irrational],
+      [BeukersLists], [BeukersIdentity], [Ln2Escape], [Ln2Bridge] of this
+      development.
+
+    References.  This development, SupplyAssembly.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" SupplyAssembly.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -29,30 +42,35 @@ From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
 (* ============================================================ *)
-(* §1 A_n 整数面（肢②）+ 归一桥换算                                     *)
+(* Section 1. The integer face of A_n (leg 2) and the normalization bridge.                                     *)
 (* ============================================================ *)
 
-(* A_n := 2^{n+1}·q̃_n 的整数面（nat 承载 Z 化） *)
+(* The integer face of A_n := 2^(n+1) * qtilde_n, carried by Z.of_nat of a
+   nat product. *)
 Definition sa_A (n : nat) : Z :=
   Z.of_nat (2 ^ (Datatypes.S n) * bk_Qn_qtilde n).
 
-(* A_n 的 Q 承载 == 2^{n+1}·q̃_n（bi_q_pow_2 + bk_Qmul_nat 换算） *)
+(* The Q carrier of A_n equals 2^(n+1) * qtilde_n, via bi_q_pow_2 and
+   bk_Qmul_nat. *)
 Lemma sa_A_q : forall n : nat,
   ((sa_A n) # 1)%Q
   == ((q_pow (2 # 1)%Q (Datatypes.S n)) * (Z.of_nat (bk_Qn_qtilde n) # 1))%Q.
 Proof.
-  intro n. rewrite bi_q_pow_2. symmetry. apply bk_Qmul_nat.
+  intro n. rewrite (qeqT_imp_qeq _ _ (bi_q_pow_2 (Datatypes.S n))).
+  symmetry.
+  exact (qeqT_imp_qeq _ _ (bk_Qmul_nat (2 ^ Datatypes.S n) (bk_Qn_qtilde n))).
 Qed.
 
-(* 肢②真证：0 < |A_n|（q̃_n ≥ 3^n ≥ 1 ⟹ A_n ≥ 2） *)
+(* Leg 2, fully proved: 0 < |A_n|, since qtilde_n >= 3^n >= 1 gives
+   A_n >= 2. *)
 Theorem sa_A_nonzeroT : forall n : nat, QltT 0 (Qabs ((sa_A n) # 1)%Q).
 Proof.
   intro n.
   assert (Hge : (2 <= 2 ^ (Datatypes.S n) * bk_Qn_qtilde n)%nat).
   { rewrite Nat.pow_succ_r'.
-    pose proof (bk_Qn_ge_3pow_nat n) as H3.
-    pose proof (bi_pow3_pos n) as Hp.
-    pose proof (ln2b_pow_ge1 2 n ltac:(lia)) as H21.
+    pose proof (NatLe_drop _ _ (bk_Qn_ge_3pow_nat n)) as H3.
+    pose proof (NatLe_drop _ _ (ln2b_pow_ge1 3 n ltac:(lia))) as H31.
+    pose proof (NatLe_drop _ _ (ln2b_pow_ge1 2 n ltac:(lia))) as H21.
     nia. }
   apply Qlt_to_QltT.
   unfold sa_A. unfold Qabs, Qlt. cbn [Qnum Qden].
@@ -60,8 +78,9 @@ Proof.
     eqn:HM; cbn in *; lia.
 Qed.
 
-(* 归一桥换算件：sa_A n # 1 == 2^{2n+1}·Q_n(1/2)（bi_norm_factor 全等
-   换算——D016 修正后真归一因子 2^{n+1}q̃_n 的闭式落点） *)
+(* Normalization bridge: sa_A n # 1 == 2^(2n+1) * Q_n(1/2), the closed form
+   placement of the corrected normalization factor 2^(n+1) * qtilde_n through
+   bi_norm_factor. *)
 Theorem sa_norm_bridge : forall n : nat,
   QeqT ((sa_A n) # 1)%Q
        ((q_pow (2 # 1)%Q (Datatypes.S (2 * n))
@@ -69,47 +88,52 @@ Theorem sa_norm_bridge : forall n : nat,
 Proof. intro n. unfold sa_A. exact (bi_norm_factor n). Qed.
 
 (* ============================================================ *)
-(* §2 clo_n 正性肢（肢③）+ 载体整性/上界支撑面                          *)
+(* Section 2. The positivity leg of clo_n (leg 3) with its integrality and upper-bound support faces.                          *)
 (* ============================================================ *)
 
-(* 载体：clo_n := lne_B n = ∫₀¹ tⁿ(1−t)ⁿ dt 的闭式 (n!)²/(2n+1)! *)
+(* Carrier: clo_n := lne_B n, the closed form (n!)^2 / (2n+1)! of the Beta
+   integral of t^n (1-t)^n over [0,1]. *)
 Definition sa_clo (n : nat) : Q := lne_B n.
 
-(* 肢③真证：0 < clo_n（Beta 闭式正性直供） *)
+(* Leg 3, fully proved: 0 < clo_n, supplied directly by the positivity of
+   the Beta closed form. *)
 Theorem sa_clo_posT : forall n : nat, QltT 0 (sa_clo n).
 Proof. intro n. exact (lne_B_posT n). Qed.
 
-(* 载体整性面：clo_n·(2n+1)! == (n!)² ∈ Z（sigT 见证——B_n 整数面
-   组合原料，P2 分子侧到货后 r_n 的 Z 化即走此面） *)
+(* Integrality face: clo_n * (2n+1)! == (n!)^2 holds with an integer witness
+   ([sigT]); this is the combination material for the integer face of B_n,
+   and the route by which r_n becomes an integer once the P2 numerator side
+   is available. *)
 Theorem sa_clo_int : forall n : nat,
   sigT (fun m : Z =>
     QeqT (sa_clo n * q_fact (Datatypes.S (n + n))%nat) (m # 1)).
 Proof. exact lne_B_int. Qed.
 
-(* 载体上界面：clo_n ≤ 4^{−n}（I_n ≤ 2^{n+1}·clo_n ≤ 2^{1−n} 的 Q 端
-   原料；其积分端半边 1/(1−t/2)^{n+1} ≤ 2^{n+1} 随 P2 本体遗留） *)
+(* Upper-bound face: clo_n <= 4^(-n), the Q-side material for
+   I_n <= 2^(n+1) * clo_n <= 2^(1-n); the integral-side half,
+   1/(1-t/2)^(n+1) <= 2^(n+1), remains open with the P2 identity. *)
 Theorem sa_clo_le_p4 : forall n : nat, QleT' (sa_clo n) (Qinv (lne_p4 n)).
 Proof. exact lne_B_le_p4. Qed.
 
 (* ============================================================ *)
-(* §3 θ 档（肢①）+ 半幂换算机                                          *)
+(* Section 3. The theta leg (leg 1) with the half-power conversions.                                          *)
 (* ============================================================ *)
 
 Definition sa_theta : Q := (1 # 2)%Q.
 
-(* 肢①真证：θ = 1/2 < 1 *)
+(* Leg 1, fully proved: theta = 1/2 < 1. *)
 Theorem sa_theta_lt1 : QltT sa_theta (1 # 1)%Q.
 Proof.
   apply Qlt_to_QltT. unfold Qlt, sa_theta. cbn [Qnum Qden]. lia.
 Qed.
 
-(* θ 正性（L2 衰减机 ln2b_decay 的前置面，登记备用） *)
+(* Positivity of theta: the premise face of the decay machinery ln2b_decay. *)
 Theorem sa_theta_posT : QltT 0 sa_theta.
 Proof.
   apply Qlt_to_QltT. unfold Qlt, sa_theta. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 1 的幂 *)
+(* Powers of one. *)
 Lemma sa_qpow_one_q : forall n : nat, q_pow (1 # 1)%Q n == (1 # 1)%Q.
 Proof.
   induction n as [| n IH].
@@ -117,32 +141,37 @@ Proof.
   - cbn [q_pow]. rewrite IH. reflexivity.
 Qed.
 
-(* 半幂逆：q_pow (1/2) n · q_pow 2 n == 1（ln2b_qpow_inv 换算） *)
+(* Half-power inverse: q_pow (1/2) n * q_pow 2 n == 1, via ln2b_qpow_inv. *)
 Lemma sa_half_pow : forall n : nat,
   q_pow (1 # 2)%Q n * q_pow (2 # 1)%Q n == (1 # 1)%Q.
 Proof.
-  intro n. rewrite (ln2b_qpow_inv 1%Z 2%positive n).
+  intro n. rewrite (qeqT_imp_qeq _ _ (ln2b_qpow_inv 1%Z 2%positive n)).
   apply sa_qpow_one_q.
 Qed.
 
-(* 半幂逆换算：2^{−n} == (1/2)^n *)
+(* Half-power conversion: 2^(-n) == (1/2)^n. *)
 Theorem sa_theta_pow_inv2 : forall n : nat,
   Qinv (q_pow (2 # 1)%Q n) == q_pow (1 # 2)%Q n.
 Proof.
   intro n.
   assert (Hnz : ~ (q_pow (2 # 1)%Q n == 0%Q)).
-  { intro E. pose proof (bi_q_pow_pos2 n) as Hp.
-    apply (Qlt_not_eq 0%Q (q_pow (2 # 1)%Q n) Hp). exact (Qeq_sym _ _ E). }
+  { intro E.
+    (* The positivity of the power (bi_q_pow_pos2) rules out the zero case:
+       q_neq_of_lt yields the Set-layer absurdity, and the empty match
+       lowers it to this Prop goal. *)
+    exact (match q_neq_of_lt (q_pow (2 # 1)%Q n) (bi_q_pow_pos2 n)
+             (qeq_imp_qeqT _ _ E) with end). }
   assert (Hm := sa_half_pow n).
   assert (H1 : (Qinv (q_pow (2 # 1)%Q n) * q_pow (2 # 1)%Q n)%Q
                == (q_pow (1 # 2)%Q n * q_pow (2 # 1)%Q n)%Q).
   { rewrite (Qmult_comm (Qinv (q_pow (2 # 1)%Q n)) (q_pow (2 # 1)%Q n)).
     rewrite (Qmult_inv_r (q_pow (2 # 1)%Q n) Hnz).
     rewrite Hm. reflexivity. }
-  apply (lne_mult_canc _ _ (q_pow (2 # 1)%Q n)); [exact H1 | exact Hnz].
+  exact (qeqT_imp_qeq _ _
+           (lne_mult_canc _ _ (q_pow (2 # 1)%Q n) H1 Hnz)).
 Qed.
 
-(* Q 逆单调：0 < a ≤ b ⟹ 1/b ≤ 1/a（Q 层脚手架，Z 分支 nia） *)
+(* The Q inverse is antitone: 0 < a <= b implies 1/b <= 1/a. *)
 Lemma sa_Qinv_le : forall a b : Q, Qlt 0%Q a -> Qle a b -> Qle (Qinv b) (Qinv a).
 Proof.
   intros [an ad] [bn bd] Ha Hab.
@@ -151,8 +180,10 @@ Proof.
   destruct an; destruct bn; cbn in *; nia.
 Qed.
 
-(* θ 肢纯 Q 换算件（真证）：1/(2^{n+1}·q̃_n) ≤ (1/2)^n = θ^n——
-   修正恒等式误差端 2^{−2n}/q̃_n ≤ θ^n 的收尾档（q̃_n ≥ 3^n ≥ 1） *)
+(* Pure-Q conversion for the theta leg, fully proved:
+   1/(2^(n+1) * qtilde_n) <= (1/2)^n = theta^n; with qtilde_n >= 3^n >= 1
+   this closes the error end 2^(-2n)/qtilde_n <= theta^n of the corrected
+   identity. *)
 Theorem sa_theta_leg_scaffold : forall n : nat,
   QleT' (Qinv ((q_pow (2 # 1)%Q (Datatypes.S n)
                  * (Z.of_nat (bk_Qn_qtilde n) # 1))%Q))
@@ -161,36 +192,38 @@ Proof.
   intro n. apply Qle_to_QleT'.
   setoid_rewrite <- (sa_theta_pow_inv2 n).
   apply sa_Qinv_le.
-  - apply bi_q_pow_pos2.
+  - apply QltT_to_Qlt. apply bi_q_pow_pos2.
   - assert (Hq1 : (1 <= bk_Qn_qtilde n)%nat).
-    { pose proof (bk_Qn_ge_3pow_nat n) as H3.
-      pose proof (bi_pow3_pos n) as Hp. lia. }
-    setoid_rewrite (bi_q_pow_2 (Datatypes.S n)).
-    setoid_rewrite (bk_Qmul_nat (2 ^ Datatypes.S n) (bk_Qn_qtilde n)).
-    setoid_rewrite (bi_q_pow_2 n).
-    apply bk_Qle_nat. rewrite Nat.pow_succ_r'. nia.
+    { pose proof (NatLe_drop _ _ (bk_Qn_ge_3pow_nat n)) as H3.
+      pose proof (NatLe_drop _ _ (ln2b_pow_ge1 3 n ltac:(lia))) as H31. lia. }
+    rewrite (qeqT_imp_qeq _ _ (bi_q_pow_2 (Datatypes.S n))).
+    rewrite (qeqT_imp_qeq _ _ (bk_Qmul_nat (2 ^ Datatypes.S n) (bk_Qn_qtilde n))).
+    rewrite (qeqT_imp_qeq _ _ (bi_q_pow_2 n)).
+    apply (QleT'_to_Qle _ _). apply bk_Qle_nat. apply NatLe_lift.
+    rewrite Nat.pow_succ_r'. nia.
 Qed.
 
-(* 窗匹配件（真证）：clo_n < θ^n（n ≥ 1）——载体严格落入 θ 档判定窗
-   （lne_B_lt_p2 的 2^{−n} 窗经 sa_theta_pow_inv2 换算到 θ 档） *)
+(* Window match, fully proved: clo_n < theta^n for n >= 1; the carrier falls
+   strictly inside the theta decision window, transported from the 2^(-n)
+   window of lne_B_lt_p2 through sa_theta_pow_inv2. *)
 Theorem sa_clo_in_theta_window : forall n : nat, (1 <= n)%nat ->
   QltT (sa_clo n) (q_pow sa_theta n).
 Proof.
   intros n Hn.
-  apply Qlt_to_QltT.
   apply (bi_qlt_eq (lne_B n) (Qinv (ln2i_p2 n)) (sa_clo n) (q_pow sa_theta n)).
-  - exact (QltT_to_Qlt _ _ (lne_B_lt_p2 n Hn)).
-  - reflexivity.
+  - exact (lne_B_lt_p2 n Hn).
+  - apply qeq_imp_qeqT. reflexivity.
   - unfold sa_theta.
-    rewrite ln2i_p2_Z. rewrite <- (bi_q_pow_2 n).
+    apply qeq_imp_qeqT.
+    rewrite ln2i_p2_Z. rewrite <- (qeqT_imp_qeq _ _ (bi_q_pow_2 n)).
     apply sa_theta_pow_inv2.
 Qed.
 
 (* ============================================================ *)
-(* §4 三肢独立封装件（①②③已装面）                                      *)
+(* Section 4. The standalone package of the three installed legs.                                      *)
 (* ============================================================ *)
 
-(* 三肢头型（supply 五肢之①②③的独立封装） *)
+(* The head type: the standalone package of legs 1-3 of the five-leg supply. *)
 Definition sa_supply_head : Set :=
   sigT (fun A : nat -> Z =>
     sigT (fun clo : nat -> Q =>
@@ -210,18 +243,24 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §5 缺口接口（④⑤肢精确遗留）+ 两段式装配闭合                          *)
+(* Section 5. The gap interface for legs 4-5 and the two-stage assembly closure.                          *)
 (* ============================================================ *)
 
-(* 缺口接口：B_n 整数面 + ④下界/⑤上界两 real 肢——P2 恒等式本体
-   （I_n = 2^{n+1}q̃_n·X − r_n，三子件见头注 (a)(b)(c)）到货后的实例化消解槽。
-   语义精确：本接口非空性即 θ 档 Padé 逼近列的存在性，本件不虚判。 *)
+(* Gap interface: the integer face of B_n together with the two real legs,
+   the lower and upper bounds; it is the instantiation slot that resolves
+   once the P2 identity I_n = 2^(n+1) * qtilde_n * X - r_n with
+   X := lim ln2i_x is available (its three subparts: the partial-fraction
+   engine, the residue coefficient c_1 = 2^n * qtilde_n, and the
+   identification ln 2 = lim ln2i_x).  Precisely: nonemptiness of this
+   interface is exactly the existence of the theta-tier Pade approximants,
+   and this file claims no unconditional existence. *)
 Definition sa_supply_rem : Set :=
   sigT (fun B : nat -> Z =>
     And (ln2b_line_lower sa_A B sa_clo)
         (ln2b_line_upper sa_A B sa_theta)).
 
-(* 两段式装配：三肢已装面 + 缺口接口 ⟹ supply 全型（五层 sigT 全填） *)
+(* Two-stage assembly: the three installed legs plus the gap interface fill
+   the full five-layer supply type. *)
 Theorem sa_supply_assemble : forall Hm : sa_supply_rem, ln2i_pade_supply.
 Proof.
   intros [B [Hlow Hup]].
@@ -237,9 +276,11 @@ Proof.
         -- exact Hup.
 Qed.
 
-(* ln2 无理数两段式闭合：依存 Ln2Bridge L4 源模块
-   ln2b_irrational_from_supply（真走 lic_irrational_criterion 零旁路）。
-   语句面 = L4 结论面焊开形（全 Set：sigT/And/QltT/real_lt）。 *)
+(* Two-stage closure of the irrationality of ln 2: it delegates to the
+   Ln2Bridge theorem ln2b_irrational_from_supply, which runs
+   lic_irrational_criterion directly with no detour.  The statement face is
+   the opened form of that conclusion, carried entirely by Set:
+   sigT, And, QltT, real_lt. *)
 Theorem sa_ln2_irrational : forall (Hm : sa_supply_rem) (q : Q),
   sigT (fun c : Q => And (QltT 0 c)
     (real_lt (real_const c)
@@ -251,8 +292,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §6 数值锚（vm_compute 档：A_1 = 2²·q̃_1 = 12，A_2 = 2³·q̃_2 = 104，  *)
-(*    clo_1 = 1/6，θ^n 档半幂锚）                                       *)
+(* Section 6. Numerical anchors by vm_compute: A_1 = 2^2 * qtilde_1 = 12,  *)
+(*    A_2 = 2^3 * qtilde_2 = 104, clo_1 = 1/6, theta^2 = 1/4.                                       *)
 (* ============================================================ *)
 
 Theorem sa_A1_anchor : QeqT ((sa_A 1) # 1)%Q (12 # 1)%Q.
@@ -268,7 +309,7 @@ Theorem sa_theta2_anchor : QeqT (q_pow sa_theta 2) (1 # 4)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
 (* ============================================================ *)
-(* §7 提取检验与 PA 自审（G3/G4 本地段）                                 *)
+(* Section 7. Extraction check and the Print Assumptions self-audit.                                 *)
 (* ============================================================ *)
 
 From Stdlib Require Import Extraction.

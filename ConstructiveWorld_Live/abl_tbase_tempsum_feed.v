@@ -1,29 +1,34 @@
-(* ==========================================================================
-   abl_tbase_tempsum_feed.v —— 温度族四宿主 Real 面具名应用形供给（17 参数）。
-   ── 使命：UpReqTempDefs／UpReqEntropyDeficitTemp／UpReqEntropyMaxTemp／
-   UpReqTempDual 四宿主 Section 内 pos／ext／linear／add（＋EMT le 扩参数）
-   共 17 参数的 per-宿主具名应用形供给（B 型应用形：宿主节内抽象
-   real_sum_over_S 取 real_list_sum S l 读法——S08_RealMainlineDPO
-   Section RealListSumMain 之 Variable X : Type 全型泛型列表折叠和，与温度
-   族宿主 S : Type 逐字匹配）。四宿主四形参数面逐字同构；根件出处＝
-   real_list_sum@S08 及其 ext／add／linear／le／pos 伴随族。
-   ── 依赖：S01_BaseRing 至 S15_TailFEPUp 基座链、S08_RealMainlineDPO
-   （RealListSumMain 六根）、Stdlib List／Extraction——全部只读引用；四宿主
-   目标件零 Require、零字节动零级联。
-   ── 对标行：uabt4_sum_carrier4_realized@UpAblT4_SumCarrier.v（同一
-   real_list_sum 的 sigT 兑现包先例）；uabT1_rte_fsum_*@
-   UpAblT1_UpReqTempEntropy.v（req 面 per-宿主具名应用形体例正本）。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明、零悬置前提、零经典逻辑；
-   语句面承载位全 Set 形（real_eq／real_lt／real_le 为 S02/S07 Set 值谓词，
-   非空前提＝基座 Set 面 Not (Id l nil)）；pos 参数宿主无前提位：非空见证
-   前提为数学必需（空枚举和＝real_zero 构造性不可证），增补前提如实申报，
-   使用位按 cons 头见证或 bool 二点枚举装载；供给定理只使用根件已导出内容。
-   ── 编译配方：池 cwd＝沙箱/现役/abl_r85_supply_pool；source Live 库根
-   toolchain/env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 后 nice -19
-   rocq c -native-compiler no -Q <统一缓存根> "" abl_tbase_tempsum_feed.v
-   （统一缓存只读指向，输出 .vo 落本池 cwd）；绿判＝EXIT=0／日志零 Error／
-   vo 头 8 字节 436f7121 00015ff4／vo 新于 v；第五证 rocqchk。
-   ========================================================================== *)
+(* =====================================================================
+   abl_tbase_tempsum_feed.v - named application forms of the tree list
+   summation for the four temperature-family host sections (17 theorems).
+   Mission.  For each host section - RealTempDefs (UpReqTempDefs.v),
+     RealEntropyDeficitTemp (UpReqEntropyDeficitTemp.v), RealEntropyMaxTemp
+     (UpReqEntropyMaxTemp.v, plus the extra le entry) and RealTempDual
+     (UpReqTempDual.v) - provide a named per-host application form of the
+     generic list fold sum real_list_sum (Section RealListSumMain of
+     S08_RealMainlineDPO.v, Variable X : Type, matching the hosts'
+     S : Type verbatim): positivity, pointwise-equality respect, linearity,
+     additivity, and pointwise monotonicity (EntropyMaxTemp only).
+   Dependencies.  Tree modules S01_BaseRing through S15_TailFEPUp (the six
+     RealListSumMain roots live in S08); Stdlib List, Extraction; no other
+     imports; the four upstream host files untouched (no edits, no cascade).
+   References.  uabt4_sum_carrier4_realized (UpAblT4_SumCarrier.v), the
+     sigT realization pack of the same sum; uabT1_rte_fsum_* family
+     (UpAblT1_UpReqEntropy.v), the per-host application-form style.  Host
+     faces quoted verbatim: UpReqTempDefs.v 90-104, UpReqEntropyDeficitTemp.v
+     167-181, UpReqEntropyMaxTemp.v 132-149, UpReqTempDual.v 32-46.
+   Constructivity.  Every theorem ends in Qed by direct takes on the
+     exported tree roots; no proof gaps, no unstated premises, no classical
+     logic.  Predicates ride the real-layer Set carriers of the tree
+     (real_eq / real_lt / real_le).  Positivity carries its non-emptiness
+     witness as data (cons head w, tail rest): an empty enumeration has no
+     constructive positive sum; each proof loads the witness at the head.
+   Build.  source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
+     ulimit -s 65532; rocq c -native-compiler no -q -Q . ""; green =
+     exit 0, zero Error lines, .vo head bytes 436f7121 00015ff4, .vo newer
+     than .v, fifth check rocqchk; tail extraction check, Obj.magic count.
+   ===================================================================== *)
+
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -42,25 +47,11 @@ Require Import S15_TailFEPUp.
 From Stdlib Require Import List.
 From Stdlib Require Import Extraction.
 
-(* ============================================================ *)
-(* 分级申报（段级，全件 17 参数同一结论）：N1——库内实例化消解件直连     *)
-(* （real_list_sum_* 六根@S08 RealListSumMain 在役，本件逐安置具名喂位，  *)
-(* 证明体 exact 一步直引＋pos 位非空桥一步，零注水）；pos 非空前提增补   *)
-(* 申报位见头注构造性注记。逐参数语句面＝四宿主现档逐字抽取（含参序／      *)
-(* 命名／隐式位），real_sum_over_S 位取 real_list_sum S l 实例化读法。   *)
-(* ============================================================ *)
+(* The seventeen statements below quote each host variable face verbatim (order, names, implicit positions included); the summation carrier position reads real_sum_over_S as the instance real_list_sum S l. *)
 
-(* ============================================================ *)
-(* 段一：UpReqTempDefs.v Section RealTempDefs 四参数（现档 :90-104 实拍：  *)
-(*   承载位 real_sum_over_S :94；pos :95／ext :98／linear :100／add :102） *)
-(* ============================================================ *)
+(* Host 1: UpReqTempDefs.v, Section RealTempDefs - four entries (carrier line 94; pos 95, ext 98, linear 100, add 102). *)
 
-(* ---- 参数 real_sum_pos_preserved（:95-97 逐字：forall (f : S -> Real),
-        (forall s : S, real_lt real_zero (f s)) -> real_lt real_zero
-        (real_sum_over_S f)；sumf 位＝real_list_sum S (w::rest) 读法；
-        非空性以 cons 头见证数据承载（tspps cons 形先例：S : Type 承载
-        下基座 Not (Id l nil) 不合型——Id 承载位 Set 约束，检验
-        probe 实证——故取零 Prop 位数据形，增补申报位） ---- *)
+(* Entry real_sum_pos_preserved, host lines verbatim; the sum reads real_list_sum S (w :: rest): non-emptiness rides the cons-head witness data, since under an S : Type carrier the Not (Id l nil) premise form is ill-typed (the Id position constrains its carrier to Set, established by a type check), so the witness is stated as data - a declared strengthening. *)
 Theorem tbtf_tdefs_sum_pos :
   forall (S : Type) (w : S) (rest : list S) (f : S -> Real),
     (forall s : S, real_lt real_zero (f s)) ->
@@ -71,7 +62,7 @@ Proof.
   intro Hc. discriminate Hc.
 Qed.
 
-(* ---- 参数 real_sum_over_S_ext（:98-99 逐字） ---- *)
+(* Entry real_sum_over_S_ext, host lines verbatim. *)
 Theorem tbtf_tdefs_sum_ext :
   forall (S : Type) (l : list S) (f g : S -> Real),
     (forall s : S, real_eq (f s) (g s)) ->
@@ -81,7 +72,7 @@ Proof.
   exact (real_list_sum_ext S f g l H).
 Qed.
 
-(* ---- 参数 real_sum_over_S_linear（:100-101 逐字） ---- *)
+(* Entry real_sum_over_S_linear, host lines verbatim. *)
 Theorem tbtf_tdefs_sum_linear :
   forall (S : Type) (l : list S) (a : Real) (f : S -> Real),
     real_eq (real_list_sum S (fun s : S => real_mult a (f s)) l)
@@ -91,7 +82,7 @@ Proof.
   exact (real_list_sum_linear S a f l).
 Qed.
 
-(* ---- 参数 real_sum_over_S_add（:102-104 逐字） ---- *)
+(* Entry real_sum_over_S_add, host lines verbatim. *)
 Theorem tbtf_tdefs_sum_add :
   forall (S : Type) (l : list S) (f g : S -> Real),
     real_eq (real_list_sum S (fun s : S => real_plus (f s) (g s)) l)
@@ -101,11 +92,7 @@ Proof.
   exact (real_list_sum_add S f g l).
 Qed.
 
-(* ============================================================ *)
-(* 段二：UpReqEntropyDeficitTemp.v Section RealEntropyDeficitTemp 四参数   *)
-(* （现档 :167-181 实拍：承载位 :170；pos :171／ext :174／linear :176／  *)
-(*  add :179；四形参数面与段一逐字同构——并排实拍）                   *)
-(* ============================================================ *)
+(* Host 2: UpReqEntropyDeficitTemp.v, Section RealEntropyDeficitTemp - four entries (carrier line 170; pos 171, ext 174, linear 176, add 179); variable face identical to host 1. *)
 
 Theorem tbtf_edt_sum_pos :
   forall (S : Type) (w : S) (rest : list S) (f : S -> Real),
@@ -144,12 +131,7 @@ Proof.
   exact (real_list_sum_add S f g l).
 Qed.
 
-(* ============================================================ *)
-(* 段三：UpReqEntropyMaxTemp.v Section RealEntropyMaxTemp 五参数（现档      *)
-(*  :132-149 实拍：承载位 :134；pos :135／ext :138／le 扩参数 :142（件内    *)
-(*  自证「具体承载实例……real_list_sum_le，S08 L421 在库」:140-141）／    *)
-(*  linear :144／add :147）                                            *)
-(* ============================================================ *)
+(* Host 3: UpReqEntropyMaxTemp.v, Section RealEntropyMaxTemp - five entries (carrier line 134; pos 135, ext 138, le 142 - the host file cites the tree root real_list_sum_le of S08 line 421 in place -, linear 144, add 147). *)
 
 Theorem tbtf_emt_sum_pos :
   forall (S : Type) (w : S) (rest : list S) (f : S -> Real),
@@ -170,7 +152,7 @@ Proof.
   exact (real_list_sum_ext S f g l H).
 Qed.
 
-(* ---- 扩参数 real_sum_over_S_le（:142-143 逐字；根件件内自证位） ---- *)
+(* Extra entry real_sum_over_S_le, host lines verbatim; root proved inside the host file itself. *)
 Theorem tbtf_emt_sum_le :
   forall (S : Type) (l : list S) (f g : S -> Real),
     (forall s : S, real_le (f s) (g s)) ->
@@ -198,11 +180,7 @@ Proof.
   exact (real_list_sum_add S f g l).
 Qed.
 
-(* ============================================================ *)
-(* 段四：UpReqTempDual.v Section RealTempDual 四参数（现档 :32-46 实拍：    *)
-(*  承载位 :35；pos :36／ext :39／linear :41／add :44；四形参数面与段一     *)
-(*  逐字同构——并排实拍）                                           *)
-(* ============================================================ *)
+(* Host 4: UpReqTempDual.v, Section RealTempDual - four entries (carrier line 35; pos 36, ext 39, linear 41, add 44); variable face identical to host 1. *)
 
 Theorem tbtf_tdu_sum_pos :
   forall (S : Type) (w : S) (rest : list S) (f : S -> Real),
@@ -241,9 +219,7 @@ Proof.
   exact (real_list_sum_add S f g l).
 Qed.
 
-(* ============================================================ *)
-(* PA 收尾段（逐件 Closed 判读，十七件）                                *)
-(* ============================================================ *)
+(* Global-context closure audit: one Print Assumptions per supply theorem (seventeen). *)
 Print Assumptions tbtf_tdefs_sum_pos.
 Print Assumptions tbtf_tdefs_sum_ext.
 Print Assumptions tbtf_tdefs_sum_linear.
@@ -262,9 +238,6 @@ Print Assumptions tbtf_tdu_sum_ext.
 Print Assumptions tbtf_tdu_sum_linear.
 Print Assumptions tbtf_tdu_sum_add.
 
-(* ============================================================ *)
-(* G3 提取检验段：本件二代表件＋根件一件（对照锚）分件提取，             *)
-(* Obj.magic 计数分解归桶（本件引入 vs 库层转写）——口径见交付报告 G3 节。 *)
-(* ============================================================ *)
+(* Extraction check: two representative theorems of this module plus one root-family control entry, extracted separately; Obj.magic counts are attributed per surface (this module vs library-layer transcription). *)
 Extraction "_tbtf_g3_probe.ml" tbtf_tdefs_sum_pos tbtf_tdefs_sum_ext.
 Extraction "_tbtf_g3_ctrl_root.ml" real_list_sum_ext.

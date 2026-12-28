@@ -1,65 +1,33 @@
-(* ============================================================ *)
-(* abl_loeb_d3_ext.v — Löb D3 层 2 续件 使命: Formula2 编码往返 + 对角组装          *)
-(*   +盒盲边界定理（lbe_ 前缀，G10_LoebFam :3633 自指路的落地件）                     *)
-(*                                                                *)
-(* 【使命】接续首切片（abl_loeb_d3.v，层 1 已闭合+guarded 展品）：               *)
-(*   (1) Formula2 的 gnF2/dF2b 编码往返——G10_LoebFam.v :3633 接口建议原文             *)
-(*       「下一棒：Formula2 的 gnF2/dF2b 编解码往返（标签 9/10/11）」的实建；            *)
-(*   (2) guarded Löb 向全形的剩余障碍消除：把 CZ 登记的障碍 (i)（编码缺件）              *)
-(*       消除并实证，同时把障碍升格为两条**已证**的精确边界定理。                       *)
-(*                                                                *)
-(* 依赖: Require Import G10_LoebFam（vo 走 vo_local_world_unified_0930      *)
-(*   新鲜树）+ abl_loeb_d3（同池 CZ 遗产，lbd_ 前缀零改动，使用其燃料不变性三件/           *)
-(*   码序三件/HBL 件）。编译配方: rocq c -native-compiler no -q -Q <池> "" -Q <vo_local 树> ""       *)
-(*   abl_loeb_d3.v && … abl_loeb_d3_ext.v（Rocq 9.1.0，live switch；9.0.1 报             *)
-(*   bad version number——CZ 坑卡沿用）。                                           *)
-(*                                                                *)
-(* 【本件陈述（两段 17 件 + 展品 3 件）】                                            *)
-(*   §E Formula2 编码往返（标签 9/10/11，D1 gnT/gnF 术的整套照抄+使用）：               *)
-(*     lbe_gnF2（编码：f2b↦9 槽 gnF、fsig↦10 槽 gnT 对、fimp2↦11 槽 gnF2 对）；          *)
-(*     lbe_dF2b（全函数燃料解码器，燃料=递归护栏）；                                  *)
-(*     lbe_dF2b_fuel_inv（解码器燃料不变性——lbd_unp2_self_bounds/lbd_dT2_fuel_inv/       *)
-(*       lbd_dF2_fuel_inv 三件的直接使用，同型推广）；                                 *)
-(*     lbe_dF2b_norm（自燃料规范化）；                                               *)
-(*     lbe_gnF2_fuel（**编码往返主定理**：(gnF2 f2 ≤ k) → dF2b k (gnF2 f2) = Some f2——       *)
-(*       f2b 肢使用 D1 gnF_fuel，是 D3 对 D1 往返的第一次真实嵌套使用）；                  *)
-(*     lbe_dec_gnF2 / lbe_gnF2_inj（真解码 + 编码单射）；                              *)
-(*     lbe_dF2_S_gnF2_none / lbe_dF_gnF2_none / lbe_dF2b_S_gnF_none                     *)
-(*       （**交叉解码盲区**：F2 码经 Formula 解码器得 None，Formula 码经 F2 解码器         *)
-(*        得 None——两类码空间 2-adic 分离的解码器侧表述）。                              *)
-(*   §F Formula2 对角组装 + 盒盲边界定理（层 2 障碍消除的实证）：                         *)
-(*     lbe_gsubF2 / lbe_wrap2 / lbe_diagF2（对角组合子，照 G10 :3641 接口建议组装）；      *)
-(*     lbe_diagF2_code_eq（码恒等：⌜diagF2 th⌝₂ = lbe_gsubF2 ⌜wrap2 th⌝₂ ⌜wrap2 th⌝₂——        *)
-(*       D1 diagonal_code_fixed 的 Formula2 对应件，使用 lbe_dec_gnF2）；                *)
-(*     lbe_valt_ext / lbe_evalF_ext / lbe_bsearch_ext / lbe_evalF2_ext                  *)
-(*       （赋值点态延拓四件——evalF2 只透过 valt 看赋值，无函数外延性公理）；               *)
-(*     lbe_diagF2_eval（求值对角恒等：evalF2 (diagF2 th) s = evalF2 th (upd s ⌜wrap2 th⌝₂)   *)
-(*       ——对角项 tsub 的值经 gsubF 走 Formula 解码器，F2 码处 gsubF=n 恒等，               *)
-(*       故对角正确「退一格」到 wrap2 的码——这正是本件实证出的精确间隙）；                 *)
-(*     lbe_verPf_f2_false / lbe_box_f2_false（**盒盲定理**：有界账本盒对一切                  *)
-(*       Formula2 码恒假——verPf 的码比对在 F2 码空间恒不命中，□_B⌜f2⌝₂ = false）；           *)
-(*     lbe_loeb_diag_vacuous（Löb 句 d2 := □_B(x)→p 的对角组装之求值恒真——                 *)
-(*       但其真是**退化的**：□_B⌜d2⌝₂ 盒盲恒假，蕴含式被空真左件托起。                     *)
-(*       【伪全形警报】此定理是全形 Löb 的**边界见证**而非 Löb 进展：                      *)
-(*       它证明「天真全形提升在该语义下空洞」，与「□(□f→f)→f 可证」无关。）                  *)
-(*                                                                *)
-(* 【Set 载体纪律】语句面零 Prop 载体：等式以 bool/nat/option 方程，齐性以 loeb_tid，        *)
-(*   界前提 (… ≤ …)%nat（Proof 层算术接口，与 D1/D2/D3 同型）。零公理、零承认、              *)
-(*   构造性: 零占位、零经典逻辑；全链信息性，可提取（检验件 lbe_d3_probe.v）。                     *)
-(*                                                                *)
-(* 【fail-loud 记录（层 2/层 3 状态，同步登记于施工报告】）                              *)
-(*   层 2 的「编码往返」障碍（CZ 登记 (i) 的缺件半边）本件**消除**：gnF2/dF2b 往返           *)
-(*   已闭合，diagF2 组装可施、其码可计算可回读。                                           *)
-(*   全形 Löb 仍不闭合，且本件把边界**升格为两条已证定理**：                              *)
-(*   (i') 盒盲墙（新，已证）：账本凭证空间（dP2 像）只产出 Formula 码，lbe_verPf_f2_false      *)
-(*        + lbe_box_f2_false 钉死 □ 对 F2 码恒假——全形 Löb 需要全新凭证层                   *)
-(*        （Prf2/gnPrf2 于 Formula2 上的归纳+重演+MP 封闭），编码往返只是必要件；            *)
-(*   (ii') 无界搜索墙（rLPO 谱系，沿 CZ 登记，本件未触碰）：无守卫 □ 的判定需               *)
-(*        unbounded bsearch。                                                          *)
-(*   另证：F2 对角句的槽值恒为 ⌜wrap2 th⌝₂ 而非 ⌜diagF2 th⌝₂（项通道 tsub↦gsubF 是               *)
-(*   Formula 解码器驱动的）——「码级自代入对应 gsubF2 进项值通道」是下一真实山峰。            *)
-(*   禁虚报自查：本件零伪 Löb——lbe_loeb_diag_vacuous 以名字与警报注释标定其退化本性。         *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- Loeb D3 layer-2 continuation: the Formula2
+   coding round-trip, the diagonal assembly, and the box-blindness
+   boundary theorems (lbe_ prefix; G10_LoebFam self-reference route).
+
+   Mission.
+   (1) Formula2 gnF2/dF2b encode/decode round-trip (labels 9/10/11),
+       reusing the D1 gnT/gnF machinery (G10_LoebFam :3633).
+   (2) The missing-coding-piece obstacle is witnessed as two proved
+       boundary theorems: box-blindness (lbe_verPf_f2_false /
+       lbe_box_f2_false) and the degenerate vacuous diagonal truth
+       (lbe_loeb_diag_vacuous, pinned as boundary witness, not Loeb
+       progress; honest-boundary block at the file tail).
+
+   Dependencies.
+   G10_LoebFam (Formula2 layer, decoders, evalF2, Id calculus,
+   loeb_tid), abl_loeb_d3 (lbd_ pieces used as-is), Stdlib Arith/
+   Lia/Wf_nat.
+
+   References.
+   G10_LoebFam :3633/:3641; abl_loeb_d3 fuel-invariance pieces.
+
+   Constructivity.
+   Statements carry zero Prop: equations by Id, homogeneity by
+   loeb_tid, bounds by NatLe (NatLe_drop/NatLe_lift at proof layer).
+   Zero axioms, zero admissions, zero placeholders; extractable.
+
+   Build.
+   rocq c -native-compiler no -Q <pool> "" abl_loeb_d3_ext.v
+   (Rocq 9.1.0; 9.0.1 reports bad version number); born-clean wash --
+   no Obj.magic, no Prop cast shims, no Prop-carried statements. *)
 
 From Stdlib Require Import Arith.
 From Stdlib Require Import Lia.
@@ -67,11 +35,20 @@ From Stdlib Require Import Wf_nat.
 
 Require Import G10_LoebFam.
 Require Import abl_loeb_d3.
+Require Import S01_BaseRing.
+
+(* Proof-layer shuttle: extract a Prop equation from an Id premise.
+   House shape (G11_IDLFam.v:951 / UpRecast.v:294): the leading slot '_',
+   the trailing index bound as z, the left side spelled out in the return
+   clause.  Proof-layer only; statement faces stay Id-carried. *)
+Ltac idQ lhs H E :=
+  pose proof (match H in Id _ z return lhs = z with id_refl => eq_refl end) as E.
 
 (* ===================================================================== *)
-(* §E  Formula2 编码往返（标签 9/10/11）                                          *)
-(*     D1 参数位占用：项 0–3 / 公式 4–5 / 证明 6–8；本件按 G10 :3633 接口建议                *)
-(*     取 9（f2b）/ 10（fsig）/ 11（fimp2），与既有码空间标签互异。                       *)
+(* §E  Formula2 coding round-trip (labels 9/10/11).                          *)
+(*     D1 slot occupancy: terms 0–3 / formulas 4–5 / proofs 6–8;             *)
+(*     this piece takes 9 (f2b) / 10 (fsig) / 11 (fimp2) per the G10 :3633   *)
+(*     interface suggestion, disjoint from the existing code-space labels.   *)
 (* ===================================================================== *)
 
 Fixpoint lbe_gnF2 (f : Formula2) : nat :=
@@ -81,7 +58,8 @@ Fixpoint lbe_gnF2 (f : Formula2) : nat :=
   | fimp2 a b => pairp 11 (pairp (lbe_gnF2 a) (lbe_gnF2 b))
   end.
 
-(* 全函数解码器（燃料 = 递归护栏；照 dT2/dF2/dP2 同构，标签 9/10/11 三肢） *)
+(* Total decoder (fuel = recursion guard; same shape as dT2/dF2/dP2,
+   three limbs for labels 9/10/11) *)
 Fixpoint lbe_dF2b (f c : nat) {struct f} : option Formula2 :=
   match f with
   | O => None
@@ -128,337 +106,453 @@ Fixpoint lbe_dF2b (f c : nat) {struct f} : option Formula2 :=
       end
   end.
 
-(* 解码器燃料不变性：解码的是码而非燃料（lbd_dF2_fuel_inv 的 Formula2 同型推广；
-   使用 lbd_unp2_self_bounds + lbd_dT2_fuel_inv + lbd_dF2_fuel_inv） *)
+(* Decoder fuel invariance: what is decoded is the code, not the fuel
+   (Formula2 same-shape generalization of lbd_dF2_fuel_inv; uses
+   lbd_unp2_self_bounds + lbd_dT2_fuel_inv + lbd_dF2_fuel_inv).
+   Strong induction at Set level via Wf_nat's lt_wf_rec (the Prop-level
+   lt_wf_ind of the pre-wash proof only reaches Prop goals). *)
 Lemma lbe_dF2b_fuel_inv : forall c k1 k2 : nat,
-  (c <= k1)%nat -> (c <= k2)%nat -> lbe_dF2b k1 c = lbe_dF2b k2 c.
+  NatLe c k1 -> NatLe c k2 -> Id (lbe_dF2b k1 c) (lbe_dF2b k2 c).
 Proof.
-  intros c. induction c as [c IH] using lt_wf_ind. intros k1 k2 H1 H2.
+  intros c.
+  induction c as [c IH] using lt_wf_rec.
+  intros k1 k2 H1 H2.
   destruct c as [|c'].
-  - destruct k1 as [|k1']; destruct k2 as [|k2']; reflexivity.
-  - destruct k1 as [|k1']; [lia|]. destruct k2 as [|k2']; [lia|].
+  - destruct k1 as [|k1']; destruct k2 as [|k2']; apply id_refl.
+  - destruct k1 as [|k1']; [pose proof (NatLe_drop _ _ H1); lia|].
+    destruct k2 as [|k2']; [pose proof (NatLe_drop _ _ H2); lia|].
+    pose proof (NatLe_drop _ _ H1) as H1P.
+    pose proof (NatLe_drop _ _ H2) as H2P.
     cbn [lbe_dF2b].
     destruct (unp2 (Datatypes.S c') (Datatypes.S c')) as [[l q]|] eqn:Epc.
     + cbv iota.
-      destruct l as
-        [|[|[|[|[|[|[|[|[|[|[|[|[|l3]]]]]]]]]]]]]; cbv iota; try reflexivity.
-      * (* 标签 9：f2b，dF2 一路（使用 CZ 的 lbd_dF2_fuel_inv） *)
-        pose proof (lbd_unp2_self_bounds (Datatypes.S c') _ q Epc) as Hb.
+      destruct l as [|[|[|[|[|[|[|[|[|[|[|[|[|l3]]]]]]]]]]]]]; cbv iota; try apply id_refl.
+      * (* label 9: f2b limb, dF2 route (uses CZ's lbd_dF2_fuel_inv) *)
+        pose proof (lbd_unp2_self_bounds (Datatypes.S c') _ q
+                      (lbd_id_of_eq _ _ Epc)) as Hb.
         destruct Hb as [_ [Hq Hqlt]].
+        apply NatLe_drop in Hq. apply NatLe_drop in Hqlt.
         assert (Ha1 : (q <= k1')%nat) by lia.
         assert (Ha2 : (q <= k2')%nat) by lia.
-        assert (Hf2 : dF2 k1' q = dF2 k2' q)
+        assert (Hf2 : Id (dF2 k1' q) (dF2 k2' q))
           by (apply lbd_dF2_fuel_inv; lia).
-        rewrite Hf2. reflexivity.
-      * (* 标签 10：fsig，dT2 两路 *)
-        pose proof (lbd_unp2_self_bounds (Datatypes.S c') _ q Epc) as Hb.
+        idQ (dF2 k1' q) Hf2 Hf2p.
+        rewrite Hf2p. apply id_refl.
+      * (* label 10: fsig limb, two dT2 routes *)
+        pose proof (lbd_unp2_self_bounds (Datatypes.S c') _ q
+                      (lbd_id_of_eq _ _ Epc)) as Hb.
         destruct Hb as [_ [Hq Hqlt]].
-        destruct (unp2 q q) as [[a b]|] eqn:Epq; cbv iota; try reflexivity.
-        pose proof (lbd_unp2_self_bounds q a b Epq) as Hb2.
+        apply NatLe_drop in Hq. apply NatLe_drop in Hqlt.
+        destruct (unp2 q q) as [[a b]|] eqn:Epq; cbv iota; try apply id_refl.
+        pose proof (lbd_unp2_self_bounds q a b (lbd_id_of_eq _ _ Epq)) as Hb2.
         destruct Hb2 as [Hqa [Hqb _]].
-        assert (Hta : dT2 k1' a = dT2 k2' a) by (apply lbd_dT2_fuel_inv; lia).
-        assert (Htb : dT2 k1' b = dT2 k2' b) by (apply lbd_dT2_fuel_inv; lia).
-        rewrite Hta, Htb. reflexivity.
-      * (* 标签 11：fimp2，自身 IH 两路 *)
-        pose proof (lbd_unp2_self_bounds (Datatypes.S c') _ q Epc) as Hb.
+        apply NatLe_drop in Hqa. apply NatLe_drop in Hqb.
+        assert (Hta : Id (dT2 k1' a) (dT2 k2' a))
+          by (apply lbd_dT2_fuel_inv; lia).
+        assert (Htb : Id (dT2 k1' b) (dT2 k2' b))
+          by (apply lbd_dT2_fuel_inv; lia).
+        idQ (dT2 k1' a) Hta Eta. idQ (dT2 k1' b) Htb Etb.
+        rewrite Eta, Etb. apply id_refl.
+      * (* label 11: fimp2 limb, self IH on both routes *)
+        pose proof (lbd_unp2_self_bounds (Datatypes.S c') _ q
+                      (lbd_id_of_eq _ _ Epc)) as Hb.
         destruct Hb as [_ [Hq Hqlt]].
-        destruct (unp2 q q) as [[a b]|] eqn:Epq; cbv iota; try reflexivity.
-        pose proof (lbd_unp2_self_bounds q a b Epq) as Hb2.
+        apply NatLe_drop in Hq. apply NatLe_drop in Hqlt.
+        destruct (unp2 q q) as [[a b]|] eqn:Epq; cbv iota; try apply id_refl.
+        pose proof (lbd_unp2_self_bounds q a b (lbd_id_of_eq _ _ Epq)) as Hb2.
         destruct Hb2 as [Hqa [Hqb _]].
+        apply NatLe_drop in Hqa. apply NatLe_drop in Hqb.
         assert (Hla : (a < Datatypes.S c')%nat) by lia.
         assert (Hlb : (b < Datatypes.S c')%nat) by lia.
         assert (Ha1 : (a <= k1')%nat) by lia.
         assert (Ha2 : (a <= k2')%nat) by lia.
         assert (Hb1 : (b <= k1')%nat) by lia.
         assert (Hb2 : (b <= k2')%nat) by lia.
-        rewrite (IH a Hla k1' k2' Ha1 Ha2). rewrite (IH b Hlb k1' k2' Hb1 Hb2).
-        reflexivity.
-    + reflexivity.
+        idQ (lbe_dF2b k1' a)
+             (IH a Hla k1' k2' (NatLe_lift a k1' Ha1) (NatLe_lift a k2' Ha2)) Ea.
+        idQ (lbe_dF2b k1' b)
+             (IH b Hlb k1' k2' (NatLe_lift b k1' Hb1) (NatLe_lift b k2' Hb2)) Eb.
+        rewrite Ea, Eb. apply id_refl.
+    + apply id_refl.
 Qed.
 
-(* 自燃料规范化推论（lbd_dP2_norm 同型） *)
+(* Self-fuel normalization corollary (same shape as lbd_dP2_norm) *)
 Corollary lbe_dF2b_norm : forall c k : nat,
-  (c <= k)%nat -> lbe_dF2b k c = lbe_dF2b c c.
+  NatLe c k -> Id (lbe_dF2b k c) (lbe_dF2b c c).
 Proof.
-  intros c k H. apply (lbe_dF2b_fuel_inv c k c); [exact H | apply Nat.le_refl].
+  intros c k H.
+  exact (lbe_dF2b_fuel_inv c k c H (NatLe_lift c c (Nat.le_refl c))).
 Qed.
 
-(* ── 编码往返主定理：充料燃料下真解码 ──
-   f2b 肢使用 D1 的 gnF_fuel（D3 对 D1 往返的第一次嵌套使用）；
-   fsig 肢使用 gnT_fuel×2；fimp2 肢走自身归纳。 *)
+(* ── MAIN round-trip theorem: true decoding under sufficient fuel ──
+   The f2b limb uses D1's gnF_fuel (first nested use of the D1 round-trip
+   by D3); the fsig limb uses gnT_fuel twice; the fimp2 limb goes through
+   the self induction. *)
 Theorem lbe_gnF2_fuel : forall (f2 : Formula2) (k : nat),
-  (lbe_gnF2 f2 <= k)%nat -> lbe_dF2b k (lbe_gnF2 f2) = Some f2.
+  NatLe (lbe_gnF2 f2) k -> Id (lbe_dF2b k (lbe_gnF2 f2)) (Some f2).
 Proof.
   intros f2. induction f2 as [g|B c|a IHa b IHb]; intros k Hk.
-  - (* f2b g：码 = pairp 9 (gnF g)，内槽走 gnF_fuel *)
+  - (* f2b g: code = pairp 9 (gnF g); inner slot via gnF_fuel *)
     destruct k as [|k'].
-    + cbn [lbe_gnF2 pairp] in Hk. lia.
-    + pose proof (lbd_pairp_gt_snd 9 (gnF g)) as Hgt.
-      cbn [lbe_gnF2 pairp] in Hk. cbn [pairp] in Hgt.
+    + pose proof (NatLe_drop _ _ Hk) as Hd. cbn [lbe_gnF2 pairp] in Hd. lia.
+    + pose proof (NatLe_drop _ _ Hk) as Hd.
+      pose proof (NatLe_drop _ _ (lbd_pairp_gt_snd 9 (gnF g))) as Hgt.
+      cbn [lbe_gnF2 pairp] in Hd. cbn [pairp] in Hgt.
       assert (Hla : (gnF g <= k')%nat) by lia.
       cbn [lbe_gnF2 lbe_dF2b]. rewrite unp2_pair. cbv iota.
-      rewrite (gnF_fuel g k' Hla). reflexivity.
-  - (* fsig B c：码 = pairp 10 (pairp (gnT B) (gnT c))，双项槽走 gnT_fuel *)
+      rewrite (gnF_fuel g k' Hla). apply id_refl.
+  - (* fsig B c: code = pairp 10 (pairp (gnT B) (gnT c)); both term slots
+       via gnT_fuel *)
     destruct k as [|k'].
-    + cbn [lbe_gnF2 pairp] in Hk. lia.
-    + pose proof (pairp_ge1 (gnT B) (gnT c)) as Hq1.
+    + pose proof (NatLe_drop _ _ Hk) as Hd. cbn [lbe_gnF2 pairp] in Hd. lia.
+    + pose proof (NatLe_drop _ _ Hk) as Hd.
+      pose proof (pairp_ge1 (gnT B) (gnT c)) as Hq1.
       pose proof (pairp_ge (gnT B) (gnT c)) as Hq2.
       assert (Hq3 : (pairp (gnT B) (gnT c) + 1
                      <= pairp 10 (pairp (gnT B) (gnT c)))%nat)
         by (cbn [pairp]; lia).
-      cbn [lbe_gnF2 pairp] in Hk.
+      cbn [lbe_gnF2 pairp] in Hd.
       assert (Hq4 : (pairp (gnT B) (gnT c) <= k')%nat) by lia.
       assert (H1a : (gnT B <= k')%nat) by lia.
       assert (H1c : (gnT c <= k')%nat) by lia.
       cbn [lbe_gnF2 lbe_dF2b]. rewrite unp2_pair. cbv iota.
       rewrite unp2_pair. cbv iota.
       rewrite (gnT_fuel B k' H1a). rewrite (gnT_fuel c k' H1c).
-      reflexivity.
-  - (* fimp2 a b：码 = pairp 11 (pairp (gnF2 a) (gnF2 b))，双公式槽走自身归纳 *)
+      apply id_refl.
+  - (* fimp2 a b: code = pairp 11 (pairp (gnF2 a) (gnF2 b)); both formula
+       slots via the self induction *)
     destruct k as [|k'].
-    + cbn [lbe_gnF2 pairp] in Hk. lia.
-    + pose proof (pairp_ge1 (lbe_gnF2 a) (lbe_gnF2 b)) as Hq1.
+    + pose proof (NatLe_drop _ _ Hk) as Hd. cbn [lbe_gnF2 pairp] in Hd. lia.
+    + pose proof (NatLe_drop _ _ Hk) as Hd.
+      pose proof (pairp_ge1 (lbe_gnF2 a) (lbe_gnF2 b)) as Hq1.
       pose proof (pairp_ge (lbe_gnF2 a) (lbe_gnF2 b)) as Hq2.
       assert (Hq3 : (pairp (lbe_gnF2 a) (lbe_gnF2 b) + 1
                      <= pairp 11 (pairp (lbe_gnF2 a) (lbe_gnF2 b)))%nat)
         by (cbn [pairp]; lia).
-      cbn [lbe_gnF2 pairp] in Hk.
+      cbn [lbe_gnF2 pairp] in Hd.
       assert (Hq4 : (pairp (lbe_gnF2 a) (lbe_gnF2 b) <= k')%nat) by lia.
-      assert (H1a : (lbe_gnF2 a <= k')%nat) by lia.
-      assert (H1b : (lbe_gnF2 b <= k')%nat) by lia.
+      assert (H1aP : (lbe_gnF2 a <= k')%nat) by lia.
+      assert (H1bP : (lbe_gnF2 b <= k')%nat) by lia.
       cbn [lbe_gnF2 lbe_dF2b]. rewrite unp2_pair. cbv iota.
       rewrite unp2_pair. cbv iota.
-      rewrite (IHa k' H1a). rewrite (IHb k' H1b).
-      reflexivity.
+      idQ (lbe_dF2b k' (lbe_gnF2 a)) (IHa k' (NatLe_lift _ _ H1aP)) Ea.
+      idQ (lbe_dF2b k' (lbe_gnF2 b)) (IHb k' (NatLe_lift _ _ H1bP)) Eb.
+      rewrite Ea, Eb. apply id_refl.
 Qed.
 
-(* 真解码（自燃料规范形） *)
+(* True decoding (self-fuel normalized form) *)
 Corollary lbe_dec_gnF2 : forall f2 : Formula2,
-  lbe_dF2b (lbe_gnF2 f2) (lbe_gnF2 f2) = Some f2.
+  Id (lbe_dF2b (lbe_gnF2 f2) (lbe_gnF2 f2)) (Some f2).
 Proof.
   intros f2.
-  exact (lbe_gnF2_fuel f2 (lbe_gnF2 f2) (Nat.le_refl (lbe_gnF2 f2))).
+  exact (lbe_gnF2_fuel f2 (lbe_gnF2 f2) (NatLe_lift _ _ (Nat.le_refl _))).
 Qed.
 
-(* 编码单射 *)
+(* Injectivity of the encoding (pure Id calculus: id_cong / id_sym /
+   id_trans; no Prop extraction needed) *)
 Lemma lbe_gnF2_inj : forall f1 f2 : Formula2,
-  lbe_gnF2 f1 = lbe_gnF2 f2 -> f1 = f2.
+  Id (lbe_gnF2 f1) (lbe_gnF2 f2) -> Id f1 f2.
 Proof.
   intros f1 f2 H.
   pose proof (lbe_dec_gnF2 f1) as E1. pose proof (lbe_dec_gnF2 f2) as E2.
-  rewrite H in E1. rewrite E1 in E2. inversion E2. reflexivity.
+  pose proof (id_cong (fun x : nat => lbe_dF2b x x) H) as Hcc.
+  pose proof (id_trans (id_sym Hcc) E1) as EF1.
+  pose proof (id_trans (id_sym E2) EF1) as EO.
+  exact (id_sym (id_cong (fun o : option Formula2 =>
+                    match o with
+                    | Some x => x
+                    | None => f2
+                    end) EO)).
 Qed.
 
-(* ── 交叉解码盲区三件 ──
-   Formula 码（标签 4/5）不在 F2 解码器值域，F2 码（标签 9/10/11）不在
-   Formula 解码器值域。技术要点：自燃料形 dX2 (pairp …) (pairp …) 的燃料
-   非 constructor 头不可 iota 展开，须先经燃料不变性抬到 S-燃料形再算。 *)
+(* ── Cross-decoding blind spots, three pieces ──
+   Formula codes (labels 4/5) are outside the F2 decoder's range, and F2
+   codes (labels 9/10/11) are outside the Formula decoder's range.
+   Technical note: at self-fuel dX2 (pairp …) (pairp …) the fuel is not a
+   constructor head, so iota cannot fire; the fuel invariance lifts the
+   goal to S-fuel form first and only then does it compute. *)
 
 Lemma lbe_dF2_S_gnF2_none : forall f2 : Formula2,
-  dF2 (Datatypes.S (lbe_gnF2 f2)) (lbe_gnF2 f2) = None.
+  Id (dF2 (Datatypes.S (lbe_gnF2 f2)) (lbe_gnF2 f2)) None.
 Proof.
   intros f2. destruct f2 as [g|B c|a b]; cbn [lbe_gnF2 dF2].
-  - rewrite unp2_pair. cbv iota. reflexivity.
-  - rewrite unp2_pair. cbv iota. reflexivity.
-  - rewrite unp2_pair. cbv iota. reflexivity.
+  - rewrite unp2_pair. cbv iota. apply id_refl.
+  - rewrite unp2_pair. cbv iota. apply id_refl.
+  - rewrite unp2_pair. cbv iota. apply id_refl.
 Qed.
 
-Lemma lbe_dF2_norm_aux : forall c k : nat, (c <= k)%nat -> dF2 k c = dF2 c c.
+Lemma lbe_dF2_norm_aux : forall c k : nat,
+  NatLe c k -> Id (dF2 k c) (dF2 c c).
 Proof.
-  intros c k H. apply (lbd_dF2_fuel_inv c k c); [exact H | apply Nat.le_refl].
+  intros c k H.
+  assert (Hpid : Id (dF2 k c) (dF2 c c))
+    by (apply lbd_dF2_fuel_inv;
+          [exact (NatLe_drop c k H) | apply Nat.le_refl]).
+  idQ (dF2 k c) Hpid Hpp.
+  rewrite Hpp. apply id_refl.
 Qed.
 
-Lemma lbe_dF_gnF2_none : forall f2 : Formula2, dF (lbe_gnF2 f2) = None.
+Lemma lbe_dF_gnF2_none : forall f2 : Formula2,
+  Id (dF (lbe_gnF2 f2)) None.
 Proof.
   intros f2. unfold dF.
-  rewrite <- (lbe_dF2_norm_aux (lbe_gnF2 f2) (Datatypes.S (lbe_gnF2 f2))
-               (Nat.le_succ_diag_r _)).
-  apply lbe_dF2_S_gnF2_none.
+  exact (id_trans
+          (id_sym (lbe_dF2_norm_aux (lbe_gnF2 f2) (Datatypes.S (lbe_gnF2 f2))
+                     (NatLe_lift _ _ (Nat.le_succ_diag_r _))))
+          (lbe_dF2_S_gnF2_none f2)).
 Qed.
 
 Lemma lbe_dF2b_S_gnF_none : forall g : Formula,
-  lbe_dF2b (Datatypes.S (gnF g)) (gnF g) = None.
+  Id (lbe_dF2b (Datatypes.S (gnF g)) (gnF g)) None.
 Proof.
   intros g. destruct g as [u1 u2|a b]; cbn [gnF lbe_dF2b].
-  - rewrite unp2_pair. cbv iota. reflexivity.
-  - rewrite unp2_pair. cbv iota. reflexivity.
+  - rewrite unp2_pair. cbv iota. apply id_refl.
+  - rewrite unp2_pair. cbv iota. apply id_refl.
 Qed.
 
 (* ===================================================================== *)
-(* §F  Formula2 对角组装 + 盒盲边界定理                                            *)
+(* §F  Formula2 diagonal assembly + box-blindness boundary theorems          *)
 (* ===================================================================== *)
 
-(* 码层自代入（gsubF 的 Formula2 对应件；使用 lbe_dec_gnF2） *)
+(* Code-level self-substitution (Formula2 counterpart of gsubF; uses
+   lbe_dec_gnF2) *)
 Definition lbe_gsubF2 (c m : nat) : nat :=
   match lbe_dF2b c c with
   | Some f2 => lbe_gnF2 (substF2 f2 (numT m))
   | None => c
   end.
 
-(* 包装体与对角组合子（照 G10 :3641 接口建议组装） *)
+(* Wrapper and diagonal combinator (assembled per the G10 :3641 interface
+   suggestion) *)
 Definition lbe_wrap2 (th : Formula2) : Formula2 := substF2 th selfT.
 Definition lbe_diagF2 (th : Formula2) : Formula2 :=
   substF2 (lbe_wrap2 th) (numT (lbe_gnF2 (lbe_wrap2 th))).
 
-(* 码恒等式：对角句的码 = 码层自代入值（D1 diagonal_code_fixed 的 Formula2 对应件） *)
+(* Code identity: the diagonal sentence's code = code-level
+   self-substitution value (Formula2 counterpart of D1's
+   diagonal_code_fixed). Statement keeps the G10 loeb_tid carrier; the
+   Id-valued round-trip is shuttled to a Prop equation by idQ for the
+   final rewrite. *)
 Theorem lbe_diagF2_code_eq : forall th : Formula2,
   loeb_tid nat (lbe_gnF2 (lbe_diagF2 th))
     (lbe_gsubF2 (lbe_gnF2 (lbe_wrap2 th)) (lbe_gnF2 (lbe_wrap2 th))).
 Proof.
   intros th. apply loeb_tid_eq. unfold lbe_gsubF2, lbe_diagF2.
-  rewrite lbe_dec_gnF2. reflexivity.
+  idQ (lbe_dF2b (lbe_gnF2 (lbe_wrap2 th)) (lbe_gnF2 (lbe_wrap2 th)))
+       (lbe_dec_gnF2 (lbe_wrap2 th)) E.
+  rewrite E. reflexivity.
 Qed.
 
-(* 赋值点态延拓四件：evalF2 只透过 valt 看赋值（零函数外延性公理） *)
+(* Four pointwise-assignment extensionality lemmas: evalF2 sees the
+   assignment only through valt (zero functional extensionality axioms) *)
 Lemma lbe_valt_ext : forall (t : Term) (s1 s2 : nat -> nat),
-  (forall k : nat, s1 k = s2 k) -> valt t s1 = valt t s2.
+  (forall k : nat, Id (s1 k) (s2 k)) -> Id (valt t s1) (valt t s2).
 Proof.
   intros t. induction t as [k0| |t IHt|a IHa b IHb]; intros s1 s2 H; cbn [valt].
   - apply H.
-  - reflexivity.
-  - rewrite (IHt s1 s2 H). reflexivity.
-  - rewrite (IHa s1 s2 H). rewrite (IHb s1 s2 H). reflexivity.
+  - apply id_refl.
+  - exact (id_cong (fun z : nat => Datatypes.S z) (IHt s1 s2 H)).
+  - exact (id_cong2 (fun x y : nat => gsubF x y) (IHa s1 s2 H) (IHb s1 s2 H)).
 Qed.
 
 Lemma lbe_evalF_ext : forall (f : Formula) (s1 s2 : nat -> nat),
-  (forall k : nat, s1 k = s2 k) -> evalF f s1 = evalF f s2.
+  (forall k : nat, Id (s1 k) (s2 k)) -> Id (evalF f s1) (evalF f s2).
 Proof.
   intros f. induction f as [u1 u2|a IHa b IHb]; intros s1 s2 H; cbn [evalF].
-  - rewrite (lbe_valt_ext u1 s1 s2 H). rewrite (lbe_valt_ext u2 s1 s2 H).
-    reflexivity.
-  - rewrite (IHa s1 s2 H). rewrite (IHb s1 s2 H). reflexivity.
+  - exact (id_cong2 (fun x y : nat => Nat.eqb x y)
+             (lbe_valt_ext u1 s1 s2 H) (lbe_valt_ext u2 s1 s2 H)).
+  - exact (id_cong2 (fun x y : bool => orb (negb x) y)
+             (IHa s1 s2 H) (IHb s1 s2 H)).
 Qed.
 
 Lemma lbe_bsearch_ext : forall (bd : nat) (p1 p2 : nat -> bool),
-  (forall w : nat, p1 w = p2 w) -> bsearch bd p1 = bsearch bd p2.
+  (forall w : nat, Id (p1 w) (p2 w)) -> Id (bsearch bd p1) (bsearch bd p2).
 Proof.
   intros bd. induction bd as [|bd' IH]; intros p1 p2 H; cbn [bsearch].
-  - reflexivity.
-  - rewrite (H bd'). rewrite (IH p1 p2 H). reflexivity.
+  - apply id_refl.
+  - exact (id_cong2 (fun x y : bool => orb x y) (H bd') (IH p1 p2 H)).
 Qed.
 
 Lemma lbe_evalF2_ext : forall (f2 : Formula2) (s1 s2 : nat -> nat),
-  (forall k : nat, s1 k = s2 k) -> evalF2 f2 s1 = evalF2 f2 s2.
+  (forall k : nat, Id (s1 k) (s2 k)) -> Id (evalF2 f2 s1) (evalF2 f2 s2).
 Proof.
   intros f2. induction f2 as [g|B c|a IHa b IHb]; intros s1 s2 H; cbn [evalF2].
   - apply lbe_evalF_ext. exact H.
-  - rewrite (lbe_valt_ext B s1 s2 H). apply lbe_bsearch_ext.
-    intros w. rewrite (lbe_valt_ext c s1 s2 H). reflexivity.
-  - rewrite (IHa s1 s2 H). rewrite (IHb s1 s2 H). reflexivity.
+  - exact (id_trans
+            (id_cong
+               (fun v : nat => bsearch v (fun w : nat => verPf w (valt c s1)))
+               (lbe_valt_ext B s1 s2 H))
+            (lbe_bsearch_ext (valt B s2)
+               (fun w : nat => verPf w (valt c s1))
+               (fun w : nat => verPf w (valt c s2))
+               (fun w : nat => id_cong (fun z : nat => verPf w z)
+                                       (lbe_valt_ext c s1 s2 H)))).
+  - exact (id_cong2 (fun x y : bool => orb (negb x) y)
+             (IHa s1 s2 H) (IHb s1 s2 H)).
 Qed.
 
-(* ── 求值对角恒等式 ──
-   evalF2 (diagF2 th) s = evalF2 th (upd s ⌜wrap2 th⌝₂)。
-   对角项 tsub (numT n) (numT n) 的值经 gsubF（Formula 解码器驱动）：n 为 F2 码时
-   dF n = None（lbe_dF_gnF2_none），故槽值恒为 n = ⌜wrap2 th⌝₂——
-   对角「退一格」到包装体的码，本件实证出的精确间隙。 *)
+(* ── Evaluation diagonal identity ──
+   evalF2 (diagF2 th) s = evalF2 th (upd s ⌜wrap2 th⌝2).
+   The diagonal term's tsub (numT n) (numT n) value routes through gsubF
+   (driven by the Formula decoder): on an F2 code n, dF n = None
+   (lbe_dF_gnF2_none), hence the slot value is identically n = ⌜wrap2 th⌝2 —
+   the diagonal "retreats one step" to the wrapper's code, the precise gap
+   exhibited by this piece. *)
 Theorem lbe_diagF2_eval : forall (th : Formula2) (s : nat -> nat),
-  evalF2 (lbe_diagF2 th) s
-  = evalF2 th (upd s (lbe_gnF2 (lbe_wrap2 th))).
+  Id (evalF2 (lbe_diagF2 th) s)
+     (evalF2 th (upd s (lbe_gnF2 (lbe_wrap2 th)))).
 Proof.
   intros th s. unfold lbe_diagF2.
   rewrite evalF2_subst. rewrite valt_numT.
   unfold lbe_wrap2. rewrite evalF2_subst.
-  assert (Hv : valt selfT (upd s (lbe_gnF2 (substF2 th selfT)))
-               = lbe_gnF2 (substF2 th selfT)).
-  { unfold selfT. cbn [valt upd]. unfold gsubF.
-    rewrite lbe_dF_gnF2_none. reflexivity. }
-  rewrite Hv.
-  apply lbe_evalF2_ext. intros k0. destruct k0; reflexivity.
+  apply lbe_evalF2_ext. intros k0. destruct k0.
+  - cbn [upd]. unfold selfT. cbn [valt upd]. unfold gsubF.
+    exact (id_cong (fun o : option Formula =>
+              match o with
+              | Some f => gnF (substF f (numT (lbe_gnF2 (substF2 th selfT))))
+              | None => lbe_gnF2 (substF2 th selfT)
+              end)
+              (lbe_dF_gnF2_none (substF2 th selfT))).
+  - apply id_refl.
 Qed.
 
-(* ── 盒盲定理 ──
-   verPf 的码比对（gnF g =? c）在 F2 码空间恒不命中：Formula 码带标签 4/5
-   （pairp 4/5 形 = 16·(·+1) / 32·(·+1)），F2 码带标签 9/10/11
-   （512·(·+1) / 1024·(·+1) / 2048·(·+1)），模 2 的幂严格分离。 *)
+(* ── Box-blindness theorem ──
+   verPf's code comparison (gnF g =? c) never hits in the F2 code space:
+   Formula codes carry labels 4/5 (pairp 4/5 shapes = 16·(·+1) / 32·(·+1)),
+   F2 codes carry labels 9/10/11 (512·(·+1) / 1024·(·+1) / 2048·(·+1)),
+   strictly separated modulo the powers of 2. *)
 Theorem lbe_verPf_f2_false : forall (w : nat) (f2 : Formula2),
-  verPf w (lbe_gnF2 f2) = false.
+  Id (verPf w (lbe_gnF2 f2)) false.
 Proof.
-  intros w f2. unfold verPf.
-  destruct (dP2 w w) as [g|].
-  - destruct g as [u1 u2|a b]; destruct f2 as [g2|B c|a2 b2];
-      cbn [gnF lbe_gnF2]; cbn [pairp];
-      apply (proj2 (Nat.eqb_neq _ _)); lia.
-  - reflexivity.
+  intros w f2.
+  assert (Hp : verPf w (lbe_gnF2 f2) = false).
+  { unfold verPf.
+    destruct (dP2 w w) as [g|].
+    - destruct g as [u1 u2|a b]; destruct f2 as [g2|B c|a2 b2];
+        cbn [gnF lbe_gnF2]; cbn [pairp];
+        apply (proj2 (Nat.eqb_neq _ _)); lia.
+    - reflexivity. }
+  rewrite Hp. apply id_refl.
 Qed.
 
 Theorem lbe_box_f2_false : forall (B : nat) (f2 : Formula2),
-  lbd_Box B (lbe_gnF2 f2) = false.
+  Id (lbd_Box B (lbe_gnF2 f2)) false.
 Proof.
   intros B f2. revert f2. induction B as [|B' IH]; intros f2;
     cbn [lbd_Box bsearch].
-  - reflexivity.
-  - rewrite (lbe_verPf_f2_false B' f2). cbn [orb]. apply IH.
+  - apply id_refl.
+  - idQ (verPf B' (lbe_gnF2 f2)) (lbe_verPf_f2_false B' f2) Ev.
+    rewrite Ev. cbn [orb]. apply IH.
 Qed.
 
-(* ── Löb 句的对角组装与其退化真（边界见证，非 Löb 进展）──
-   d2 := diagF2 (fimp2 (fsig (numT B) (tvar 0)) p) 即「□_B(x) → p」的对角形：
-   其 fsig 槽值恒为 ⌜d2⌝₂-族码 n = ⌜wrap2 th⌝₂，而 n 是 F2 码 → □_B n 盲区恒假
-   → 蕴含式被空真左件托起，求值恒真。
-   【伪全形警报】这是全形 Löb 在本语义下的**空洞化证明**：天真提升给不出 Löb
-   内容，只给出一枚恒真但空的蕴含式。全形 Löb 须另建 Prf2/gnPrf2 凭证层。 *)
+(* ── Diagonal assembly of the Löb sentence and its degenerate truth
+   (boundary witness, not Löb progress) ──
+   d2 := diagF2 (fimp2 (fsig (numT B) (tvar 0)) p), the diagonal form of
+   "□_B(x) → p": its fsig slot value is always an ⌜d2⌝2-family code
+   n = ⌜wrap2 th⌝2, and n being an F2 code puts □_B n in the blind spot,
+   hence false — the implication is propped up by a vacuously false left
+   side, so the evaluation is true under every assignment.
+   【Pseudo-full-form alarm】This is the VACUATION PROOF of the full-form
+   Löb under this semantics: naive lifting yields no Löb content, only a
+   true-but-empty implication. Full-form Löb requires a separate
+   Prf2/gnPrf2 certificate layer. *)
 Theorem lbe_loeb_diag_vacuous : forall (B : nat) (p : Formula2) (s : nat -> nat),
-  evalF2 (lbe_diagF2 (fimp2 (fsig (numT B) (tvar 0)) p)) s = true.
+  Id (evalF2 (lbe_diagF2 (fimp2 (fsig (numT B) (tvar 0)) p)) s) true.
 Proof.
-  intros B p s. rewrite lbe_diagF2_eval. cbn [evalF2].
-  rewrite valt_numT. cbn [valt upd].
-  pose proof (lbe_box_f2_false B
-               (lbe_wrap2 (fimp2 (fsig (numT B) (tvar 0)) p))) as Hb.
-  unfold lbd_Box in Hb. rewrite Hb. reflexivity.
+  intros B p s.
+  idQ (lbd_Box B (lbe_gnF2 (lbe_wrap2 (fimp2 (fsig (numT B) (tvar 0)) p))))
+       (lbe_box_f2_false B (lbe_wrap2 (fimp2 (fsig (numT B) (tvar 0)) p))) HbI.
+  unfold lbd_Box in HbI.
+  apply (id_trans (lbe_diagF2_eval (fimp2 (fsig (numT B) (tvar 0)) p) s)).
+  cbn [evalF2]. rewrite valt_numT. cbn [valt upd].
+  rewrite HbI. apply id_refl.
 Qed.
 
-(* ── 展品：对角句可编码、可回读、盒盲可计算烟测 ──
-   码规模警示：本配对编码下 compound 句的码按 2^(左子码) 增长
-   （pairp 的首分量即左子式码），故 Löb 句（fimp2 复合形）的码是一元
-   天文数，vm_compute 不可达——复合烟测一律走定理通道；可计算烟测
-   缩至闭原子尺度（码 = pairp 9 656 = 672256）。 *)
+(* ── Exhibits: the diagonal sentence is encodable, readable back, and the
+   box-blindness has a computable smoke test ──
+   Code-size warning: under this pairing encoding a compound sentence's
+   code grows like 2^(left subcode) (the first component of pairp is the
+   left subformula's code), so a Löb sentence (fimp2 compound form) has an
+   astronomically large unary code that vm_compute cannot reach — all
+   compound smoke tests go through the theorem channel; the computable
+   smoke tests shrink to the closed atomic scale
+   (code = pairp 9 656 = 672256). *)
 Definition lbe_demo_th : Formula2 :=
   fimp2 (fsig (numT 3000) (tvar 0)) (f2b (teq tzero tzero)).
 Definition lbe_demo_d : Formula2 := lbe_diagF2 lbe_demo_th.
 Definition lbe_demo_code : nat := lbe_gnF2 lbe_demo_d.
 
-(* Löb 句的码级回读（定理通道）：⌜d2⌝₂ 解码恰为 d2——F2 句可寻址 *)
+(* Code-level read-back of the Löb sentence (theorem channel): ⌜d2⌝2
+   decodes back to exactly d2 — F2 sentences are addressable *)
 Theorem lbe_demo_roundtrip :
-  lbe_dF2b lbe_demo_code lbe_demo_code = Some lbe_demo_d.
-Proof. apply lbe_dec_gnF2. Qed.
+  Id (lbe_dF2b lbe_demo_code lbe_demo_code) (Some lbe_demo_d).
+Proof. exact (lbe_dec_gnF2 lbe_demo_d). Qed.
 
-(* 盒盲烟测（定理通道）：界 3000 的账本盒对 ⌜d2⌝₂ 恒假 *)
-Theorem lbe_demo_box_blind : lbd_Box 3000 lbe_demo_code = false.
-Proof. apply lbe_box_f2_false. Qed.
+(* Box-blindness smoke test (theorem channel): the ledger box at bound
+   3000 is false on ⌜d2⌝2 *)
+Theorem lbe_demo_box_blind : Id (lbd_Box 3000 lbe_demo_code) false.
+Proof. exact (lbe_box_f2_false 3000 lbe_demo_d). Qed.
 
-(* 退化真（定理通道）：Löb 句在一切赋值下求值为真——空真左件托起 *)
-Theorem lbe_demo_vacuous : evalF2 lbe_demo_d (fun _ : nat => 0) = true.
-Proof. apply lbe_loeb_diag_vacuous. Qed.
+(* Degenerate truth (theorem channel): the Löb sentence evaluates to true
+   under every assignment — vacuous false left side propping it up *)
+(* The goal face spells lbe_diagF2's argument literally: lbe_demo_d is
+   delta-equal to it, but a kernel conversion between the two faces
+   forces lbe_gnF2 (lbe_wrap2 lbe_demo_th) -- a 10^10-scale unary code,
+   the same code-size boundary the smoke-test note below registers.  The
+   literal face makes the goal the theorem instance verbatim, so the
+   check closes with no conversion. *)
+Theorem lbe_demo_vacuous :
+  Id (evalF2 (lbe_diagF2 (fimp2 (fsig (numT 3000) (tvar 0)) lbe_demo_th))
+     (fun _ : nat => 0)) true.
+Proof. exact (lbe_loeb_diag_vacuous 3000 lbe_demo_th (fun _ : nat => 0)). Qed.
 
-(* —— 闭原子尺度的独立 vm_compute 烟测（不依赖上述定理）——
-   闭原子码 = pairp 9 (gnF (teq tzero tzero)) = 512·(2·656+1) = 672256。
-   【栈边界实录】烟测必须以字面码 672256 入语句：lbe_demo_atom_code 的定义体
-   携带 diagF2 的 numT 槽，CBV 求值按码值深度递归构造 numT（67 万层栈）
-   即栈溢出——vm_compute 可安全触碰的是解码器（燃料只是护栏，深度随码结构
-   而非燃料值）与字面码。此为配对编码 + CBV 的栈复杂度边界，登记于报告。 *)
+(* ── Independent vm_compute smoke tests at the closed atomic scale
+   (not relying on the theorems above) ──
+   Closed atomic code = pairp 9 (gnF (teq tzero tzero)) = 512·(2·656+1)
+   = 672256.
+   【Stack-boundary field note】The smoke test must enter the statement via
+   the literal code 672256: the body of lbe_demo_atom_code-style
+   definitions carries diagF2's numT slot, and CBV evaluation recurses to
+   code-value depth when building numT (670k stack frames) — a stack
+   overflow. What vm_compute can safely touch is the decoder (fuel is
+   only a guard; depth follows the code structure, not the fuel value)
+   and the literal code. This is the stack-complexity boundary of the
+   pairing encoding + CBV, registered in the report. *)
 Theorem lbe_demo_atom_rt_compute :
-  lbe_dF2b 672256 672256 = Some (f2b (teq tzero tzero)).
-Proof. vm_compute. reflexivity. Qed.
+  Id (lbe_dF2b 672256 672256) (Some (f2b (teq tzero tzero))).
+Proof. vm_compute. apply id_refl. Qed.
 
-Theorem lbe_demo_atom_blind_compute : lbd_Box 3000 672256 = false.
-Proof. vm_compute. reflexivity. Qed.
+Theorem lbe_demo_atom_blind_compute : Id (lbd_Box 3000 672256) false.
+Proof. vm_compute. apply id_refl. Qed.
 
 (* ===================================================================== *)
-(* 诚实边界（显式声明，不特设构造）：                                              *)
-(*   1. 层 2 编码往返障碍（CZ 登记 (i) 缺件半边）已消除：lbe_gnF2_fuel 已闭合，            *)
-(*      对角组装 diagF2 可施、码恒等/求值恒等两件已证。                                  *)
-(*   2. 全形 Löb 不在本件。剩余两墙均已**定理化**：                                     *)
-(*      (i') 盒盲墙（本件新证）：lbe_verPf_f2_false + lbe_box_f2_false——                 *)
-(*           账本凭证空间对 F2 码空转，全形提升需 Prf2/gnPrf2 新凭证层；                   *)
-(*      (ii') 无界搜索墙（rLPO 谱系，沿 CZ 登记原样保留）。                              *)
-(*   3. F2 对角的「差一格」：槽值 = ⌜wrap2 th⌝₂ ≠ ⌜diagF2 th⌝₂（一般）——                     *)
-(*      根因是项值通道 tsub ↦ gsubF 只认 Formula 解码器；把 gsubF2 对应进                *)
-(*      项值通道（新项构造子）或求 F2 保码不动点，是下一真实山峰。                          *)
-(*   4. lbe_loeb_diag_vacuous 为边界见证：其「恒真」由盒盲托起，与 Löb 内容无关，           *)
-(*      名字与警报注释双重钉死，禁作全形 Löb 引用。                                      *)
+(* Honest boundary (explicitly declared, no ad-hoc constructions):           *)
+(*   1. The layer-2 coding-round-trip obstacle (missing-piece half of CZ     *)
+(*      registration (i)) is eliminated: lbe_gnF2_fuel is closed, the        *)
+(*      diagonal assembly diagF2 is applicable, and both the code identity   *)
+(*      and the evaluation identity are proved.                              *)
+(*   2. Full-form Löb is not in this piece. The two remaining walls are      *)
+(*      both THEOREMIZED:                                                    *)
+(*      (i') box-blindness wall (newly proved here):                         *)
+(*           lbe_verPf_f2_false + lbe_box_f2_false — the ledger certificate  *)
+(*           space spins idle on F2 codes; full-form lifting needs a new     *)
+(*           Prf2/gnPrf2 certificate layer;                                  *)
+(*      (ii') unbounded-search wall (rLPO lineage, kept as registered by     *)
+(*           CZ).                                                            *)
+(*   3. The F2 diagonal's "one-slot-off": slot value = ⌜wrap2 th⌝2 ≠         *)
+(*      ⌜diagF2 th⌝2 (in general) — the root cause is that the term-value    *)
+(*      channel tsub ↦ gsubF only recognizes the Formula decoder; getting    *)
+(*      the gsubF2 counterpart into the term-value channel (a new term       *)
+(*      constructor) or finding an F2 code-preserving fixpoint is the next   *)
+(*      real summit.                                                         *)
+(*   4. lbe_loeb_diag_vacuous is a boundary witness: its "always true" is    *)
+(*      propped up by box-blindness and has no bearing on Löb content; its   *)
+(*      name and alarm comments pin this down, and citing it as a full-form  *)
+(*      Löb result is forbidden.                                             *)
 (* ===================================================================== *)
 
-(* —— 假设面自审（全部应 Closed under the global context） —— *)
+(* —— Assumption-surface self-audit (all should be Closed under the global
+   context) —— *)
 Print Assumptions lbe_dF2b_fuel_inv.
 Print Assumptions lbe_gnF2_fuel.
 Print Assumptions lbe_gnF2_inj.

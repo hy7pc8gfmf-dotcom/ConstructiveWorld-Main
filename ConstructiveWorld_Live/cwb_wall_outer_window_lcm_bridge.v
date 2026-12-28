@@ -239,5 +239,5 @@ Proof.
   change (Z.of_N 2%N) with 2%Z.
   rewrite (outer_ZofN_ZtoN (outer_capB outer_B (Z.of_N p))
              (outer_capB_ge0 (Z.of_N p))).
-  exact HZ.
+  exact (proj1 (Z.leb_le _ _) (eq_of_id HZ)).
 Qed.

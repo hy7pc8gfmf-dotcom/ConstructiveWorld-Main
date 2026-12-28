@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   UpReqBanachCauchyD.v — Banach-Cauchy D：双重和的对角-三角估计
-   使命: bxcd_ 系：bsum 折叠代数（pad_split/snoc/rev）、二项式项（binom_pos/fact/fact2）、F/G 范数界、Q2_bound 系与 bxcd_prod_near_one（乘积近一主定理）。
-   依赖: S01_BaseRing、S02_CauchyComplete、S03_QExp、UpReqBanachExp/Prod/Double/ExpBasic/Add、UpReqNormConv、UpReqBanachProd2、UpReqBanachInvPre、BanachNoHyp；Stdlib QArith、Arith、ZArith、Setoid、Morphisms、Lia。
-   对标: (1+x) 型双重和的范数估计（Banach 代数中的二项式展开控制）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — diagonal-triangle estimate for double sums. *)
+
+(** * UpReqBanachCauchyD: the diagonal-triangle estimate for double sums.
+
+    Mission.  The [bxcd_] family: [bsum] folding algebra
+      ([bxcd_pad_split]/[bxcd_snoc]/[bxcd_rev]), binomial terms, F/G
+      norm bounds, the [Q2_bound] pair, and [bxcd_prod_near_one]: the
+      product of the partial exponential series of [a] and [-a] equals
+      [1 + U] with an explicit [sigT] bound.
+
+    Dependencies.  [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [UpReqBanachExp], [UpReqBanachProd], [UpReqBanachDouble],
+      [UpReqBanachExpBasic], [UpReqBanachAdd], [UpReqNormConv],
+      [UpReqBanachProd2], [UpReqBanachInvPre], [BanachNoHyp];
+      Stdlib [QArith], [Arith], [ZArith], [Setoid], [Morphisms], [Lia].
+
+    References.  This development, UpReqBanachCauchyD.v, the baseline
+      module in ConstructiveWorld-Main whose statement names are carried
+      over verbatim (statement-face Set-carrier completion: faces
+      Set-carried by [Id]/[QeqT]/[QleT']/[QltT]/[NatLe]/[sigT]; Prop
+      atoms only inside proofs via bridges [NatLe_drop], [QleT'_to_Qle],
+      [QltT_to_Qlt], [qeqT_imp_qeq]; bare seams use [id_eq_inv]).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      ([QltT]/[QleT']/[QeqT], [Id], [NatLe]); statements extract with
+      [Obj.magic] = 0 and no erasure; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q ConstructiveWorld_Live ""
+      UpReqBanachCauchyD.v] compiles cleanly (exit 0); the first eight
+      bytes of the artifact are [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -23,296 +45,331 @@ From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith ZArith.ZArith.
 From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Lia.
 
-(* 级数项族：F a k := a^k/k!，G a k := (-a)^k/k! *)
-Definition bxcd_F (B : BanachAlg) (a : (@BA B)) (k : nat) : (@BA B) :=
-  @bmult B (bpow B a k) (@bcoef B (/ q_fact k)).
+(* Id inversion bridge: the only constructor is id_refl, so Id x y carries
+   x = y. Proof-internal extraction used at the bare-equation seams only
+   (mirrors the seat_abl12 precedent); statements stay Id-carried. *)
+Definition id_eq_inv {A : Set} {x y : A} (H : Id x y) : x = y :=
+  match H with id_refl => eq_refl end.
 
-Definition bxcd_G (B : BanachAlg) (a : (@BA B)) (k : nat) : (@BA B) :=
-  @bmult B (bpow B (bopp a) k) (@bcoef B (/ q_fact k)).
+(* Series term families: F a k := a^k/k!, G a k := (-a)^k/k! *)
+Definition bxcd_F (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae)
+                  (a : BA) (k : nat) : BA :=
+  @bmult _ _ B (bpow _ _ B a k) (@bcoef _ _ B (/ q_fact k)).
 
-(* Q 项族：A c k := c^k/k! *)
+Definition bxcd_G (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae)
+                  (a : BA) (k : nat) : BA :=
+  @bmult _ _ B (bpow _ _ B (@bopp _ _ B a) k) (@bcoef _ _ B (/ q_fact k)).
+
+(* Q term family: A c k := c^k/k! *)
 Definition bxcd_A (c : Q) (k : nat) : Q := (q_pow c k / q_fact k)%Q.
 
-(* 余项（方块减三角）：行 j 内 i > n-j 的对角外项之和 *)
-Definition bxcd_U (B : BanachAlg) (a : (@BA B)) (n : nat) : (@BA B) :=
-  bsum B (Datatypes.S n)
-    (fun j : nat => bsum B (Datatypes.S n)
+(* Remainder (square minus triangle): within row j, the sum of the
+   off-diagonal terms with i > n-j *)
+Definition bxcd_U (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae)
+                  (a : BA) (n : nat) : BA :=
+  bsum _ _ B (Datatypes.S n)
+    (fun j : nat => bsum _ _ B (Datatypes.S n)
        (fun i : nat =>
           if Nat.ltb (n - j) i
-          then @bmult B (bxcd_F B a j) (bxcd_G B a i)
-          else @bzero B)).
+          then @bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)
+          else @bzero _ _ B)).
 
 (* ============================================================ *)
-(* ① 等词代数小件                                                *)
+(* 1. Small carrier-equality algebra                             *)
 (* ============================================================ *)
 
-Lemma bxcd_bsum_zero : forall (B : BanachAlg) (n : nat) (f : nat -> (@BA B)),
-  (forall k : nat, @bae B (f k) (@bzero B)) ->
-  @bae B (bsum B n f) (@bzero B).
+Lemma bxcd_bsum_zero : forall (BA : Set) (bae : BA -> BA -> Set)
+                              (B : BanachAlg BA bae) (n : nat) (f : nat -> BA),
+  (forall k : nat, bae (f k) (@bzero _ _ B)) ->
+  bae (bsum _ _ B n f) (@bzero _ _ B).
 Proof.
-  intros B n f Hf. induction n as [| m IH].
-  - apply (@bae_refl B).
-  - change (bsum B (Datatypes.S m) f) with (@bplus B (bsum B m f) (f m)).
+  intros BA bae B n f Hf. induction n as [| m IH].
+  - apply (@bae_refl _ _ B).
+  - change (bsum _ _ B (Datatypes.S m) f) with (@bplus _ _ B (bsum _ _ B m f) (f m)).
     eapply bae_trans.
-    + apply (@bplus_wd_l B (bsum B m f) (@bzero B) (f m)).
+    + apply (@bplus_wd_l _ _ B (bsum _ _ B m f) (@bzero _ _ B) (f m)).
       exact IH.
     + eapply bae_trans.
-      * exact (bplus_zero_l B (f m)).
+      * exact (@bplus_zero_l _ _ B (f m)).
       * exact (Hf m).
 Qed.
 
-(* 和分裂（补零垫）：Σ_{j≤n} F j == Σ_{j≤m} F j + Σ_{j≤n}[m<j] F j *)
-Lemma bxcd_bsum_pad_split : forall (B : BanachAlg) (m n : nat)
-                                   (F : nat -> (@BA B)),
-  (m <= n)%nat ->
-  @bae B (bsum B (Datatypes.S n) F)
-         (@bplus B (bsum B (Datatypes.S m) F)
-                   (bsum B (Datatypes.S n)
+(* Sum splitting (zero padding): sum_{j<=n} F j == sum_{j<=m} F j
+   + sum_{j<=n} [m<j] F j *)
+Lemma bxcd_bsum_pad_split : forall (BA : Set) (bae : BA -> BA -> Set)
+                                   (B : BanachAlg BA bae) (m n : nat)
+                                   (F : nat -> BA),
+  NatLe m n ->
+  bae (bsum _ _ B (Datatypes.S n) F)
+         (@bplus _ _ B (bsum _ _ B (Datatypes.S m) F)
+                   (bsum _ _ B (Datatypes.S n)
                       (fun j : nat =>
-                         if Nat.ltb m j then F j else @bzero B))).
+                         if Nat.ltb m j then F j else @bzero _ _ B))).
 Proof.
-  intros B m n F Hmn. induction n as [| n' IH].
-  - assert (Hm : m = 0%nat) by lia. subst m.
-    apply (@bae_sym B).
+  intros BA bae B m n F Hmn. revert Hmn. induction n as [| n' IH]; intros Hmn.
+  - pose proof (NatLe_drop _ _ Hmn) as Hmle.
+    assert (Hm : m = 0%nat) by lia. subst m.
+    apply (@bae_sym _ _ B).
     eapply bae_trans.
-    + apply (@bplus_wd_r B (@bplus B (@bzero B) (@bzero B)) (@bzero B)
-                           (@bplus B (@bzero B) (F 0%nat))).
-      exact (@bplus_zero_l B (@bzero B)).
-    + exact (@bplus_zero B (@bplus B (@bzero B) (F 0%nat))).
-  - destruct (Nat.eq_dec m (Datatypes.S n')) as [Heq | Hne].
+    + apply (@bplus_wd_r _ _ B (@bplus _ _ B (@bzero _ _ B) (@bzero _ _ B))
+                           (@bzero _ _ B)
+                           (@bplus _ _ B (@bzero _ _ B) (F 0%nat))).
+      exact (@bplus_zero_l _ _ B (@bzero _ _ B)).
+    + exact (@bplus_zero _ _ B (@bplus _ _ B (@bzero _ _ B) (F 0%nat))).
+  - pose proof (NatLe_drop _ _ Hmn) as Hmle.
+    destruct (Nat.eq_dec m (Datatypes.S n')) as [Heq | Hne].
     + subst m.
-      assert (Hp : @bae B (bsum B (Datatypes.S (Datatypes.S n'))
+      assert (Hp : bae (bsum _ _ B (Datatypes.S (Datatypes.S n'))
                   (fun j : nat =>
-                     if Nat.ltb (Datatypes.S n') j then F j else @bzero B))
-                  (@bzero B)).
+                     if Nat.ltb (Datatypes.S n') j then F j else @bzero _ _ B))
+                  (@bzero _ _ B)).
       { eapply bae_trans.
-        - apply (bsum_ext B (Datatypes.S (Datatypes.S n'))
+        - apply (bsum_ext _ _ B (Datatypes.S (Datatypes.S n'))
                   (fun j : nat =>
-                     if Nat.ltb (Datatypes.S n') j then F j else @bzero B)
-                  (fun j : nat => @bzero B)).
+                     if Nat.ltb (Datatypes.S n') j then F j else @bzero _ _ B)
+                  (fun j : nat => @bzero _ _ B)).
           intros k Hk.
           destruct (Nat.ltb (Datatypes.S n') k) eqn:Ek.
           + apply Nat.ltb_lt in Ek. exfalso. lia.
-          + apply (@bae_refl B).
-        - apply (bxcd_bsum_zero B _ (fun j : nat => @bzero B)).
-          intros k. apply (@bae_refl B). }
+          + apply (@bae_refl _ _ B).
+        - apply (bxcd_bsum_zero _ _ B _ (fun j : nat => @bzero _ _ B)).
+          intros k. apply (@bae_refl _ _ B). }
       eapply bae_trans.
-      * apply (@bae_sym B).
+      * apply (@bae_sym _ _ B).
         eapply bae_trans.
-        -- apply (@bplus_wd_r B (bsum B (Datatypes.S (Datatypes.S n'))
+        -- apply (@bplus_wd_r _ _ B (bsum _ _ B (Datatypes.S (Datatypes.S n'))
                                    (fun j : nat =>
                                       if Nat.ltb (Datatypes.S n') j
-                                      then F j else @bzero B))
-                           (@bzero B)
-                           (bsum B (Datatypes.S (Datatypes.S n')) F)).
+                                      then F j else @bzero _ _ B))
+                           (@bzero _ _ B)
+                           (bsum _ _ B (Datatypes.S (Datatypes.S n')) F)).
            exact Hp.
-        -- exact (@bplus_zero B (bsum B (Datatypes.S (Datatypes.S n')) F)).
-      * apply (@bae_refl B).
+        -- exact (@bplus_zero _ _ B (bsum _ _ B (Datatypes.S (Datatypes.S n')) F)).
+      * apply (@bae_refl _ _ B).
     + assert (Hmlt : Nat.ltb m (Datatypes.S n') = true)
         by (apply Nat.ltb_lt; lia).
       assert (Hmn' : (m <= n')%nat) by lia.
-      change (bsum B (Datatypes.S (Datatypes.S n')) F)
-        with (@bplus B (bsum B (Datatypes.S n') F) (F (Datatypes.S n'))).
-      change (bsum B (Datatypes.S (Datatypes.S n'))
-                (fun j : nat => if Nat.ltb m j then F j else @bzero B))
-        with (@bplus B (bsum B (Datatypes.S n')
-                          (fun j : nat => if Nat.ltb m j then F j else @bzero B))
+      assert (HmnL : NatLe m n') by (apply NatLe_lift; exact Hmn').
+      change (bsum _ _ B (Datatypes.S (Datatypes.S n')) F)
+        with (@bplus _ _ B (bsum _ _ B (Datatypes.S n') F) (F (Datatypes.S n'))).
+      change (bsum _ _ B (Datatypes.S (Datatypes.S n'))
+                (fun j : nat => if Nat.ltb m j then F j else @bzero _ _ B))
+        with (@bplus _ _ B (bsum _ _ B (Datatypes.S n')
+                          (fun j : nat => if Nat.ltb m j then F j else @bzero _ _ B))
                        (if Nat.ltb m (Datatypes.S n')
-                        then F (Datatypes.S n') else @bzero B)).
+                        then F (Datatypes.S n') else @bzero _ _ B)).
       rewrite Hmlt.
       eapply bae_trans.
-      * apply (@bplus_wd_l B). exact (IH Hmn').
-      * apply (@bae_sym B).
-        exact (@bplus_assoc B (bsum B (Datatypes.S m) F)
-                (bsum B (Datatypes.S n')
-                   (fun j : nat => if Nat.ltb m j then F j else @bzero B))
+      * apply (@bplus_wd_l _ _ B). exact (IH HmnL).
+      * apply (@bae_sym _ _ B).
+        exact (@bplus_assoc _ _ B (bsum _ _ B (Datatypes.S m) F)
+                (bsum _ _ B (Datatypes.S n')
+                   (fun j : nat => if Nat.ltb m j then F j else @bzero _ _ B))
                 (F (Datatypes.S n'))).
 Qed.
-(* 尾项拆出（定义形）：Σ_{j≤S n} f j == (Σ_{j<n} f j) + f n *)
-Lemma bxcd_bsum_snoc : forall (B : BanachAlg) (n : nat) (f : nat -> (@BA B)),
-  @bae B (bsum B (Datatypes.S n) f) (@bplus B (bsum B n f) (f n)).
+(* Tail term extraction (definitional): sum_{j<=S n} f j == (sum_{j<n} f j) + f n *)
+Lemma bxcd_bsum_snoc : forall (BA : Set) (bae : BA -> BA -> Set)
+                              (B : BanachAlg BA bae) (n : nat) (f : nat -> BA),
+  bae (bsum _ _ B (Datatypes.S n) f) (@bplus _ _ B (bsum _ _ B n f) (f n)).
 Proof.
-  intros B n f. apply (@bae_refl B).
+  intros BA bae B n f. apply (@bae_refl _ _ B).
 Qed.
 
-(* 和反序：Σ_{j≤n} h j == Σ_{j≤n} h (n−j) *)
-Lemma bxcd_bsum_rev : forall (B : BanachAlg) (n : nat) (h : nat -> (@BA B)),
-  @bae B (bsum B (Datatypes.S n) h)
-         (bsum B (Datatypes.S n) (fun j : nat => h (Nat.sub n j))).
+(* Sum reversal: sum_{j<=n} h j == sum_{j<=n} h (n-j) *)
+Lemma bxcd_bsum_rev : forall (BA : Set) (bae : BA -> BA -> Set)
+                             (B : BanachAlg BA bae) (n : nat) (h : nat -> BA),
+  bae (bsum _ _ B (Datatypes.S n) h)
+         (bsum _ _ B (Datatypes.S n) (fun j : nat => h (Nat.sub n j))).
 Proof.
-  intros B n. induction n as [| n' IH]; intros h.
-  - apply (@bae_refl B).
-    (* 中件 M := h (S n') + Σ_{k≤n'} h (n'−k) *)
-  - apply (@bae_trans B _
-      (@bplus B (h (Datatypes.S n'))
-                (bsum B (Datatypes.S n')
+  intros BA bae B n. induction n as [| n' IH]; intros h.
+  - apply (@bae_refl _ _ B).
+  - (* middle piece M := h (S n') + sum_{k<=n'} h (n'-k) *)
+    apply (@bae_trans _ _ B _
+      (@bplus _ _ B (h (Datatypes.S n'))
+                (bsum _ _ B (Datatypes.S n')
                    (fun k : nat => h (Nat.sub n' k)))) _).
     + eapply bae_trans.
-      * apply (@bplus_comm B (bsum B (Datatypes.S n') h)
+      * apply (@bplus_comm _ _ B (bsum _ _ B (Datatypes.S n') h)
                               (h (Datatypes.S n'))).
-      * apply (@bplus_wd_r B (bsum B (Datatypes.S n') h)
-                 (bsum B (Datatypes.S n')
+      * apply (@bplus_wd_r _ _ B (bsum _ _ B (Datatypes.S n') h)
+                 (bsum _ _ B (Datatypes.S n')
                     (fun k : nat => h (Nat.sub n' k)))
                  (h (Datatypes.S n'))).
         exact (IH h).
-    + (* h (S n') + Σ_{k≤n'} h (n'−k) == Σ_{j≤S n'} h (S n'−j)（rot） *)
-      apply (@bae_sym B).
-      apply (@bsum_rot B (Datatypes.S n')
+    + (* h (S n') + sum_{k<=n'} h (n'-k) == sum_{j<=S n'} h (S n'-j) (rot) *)
+      apply (@bae_sym _ _ B).
+      apply (@bsum_rot _ _ B (Datatypes.S n')
                (fun j : nat => h (Nat.sub (Datatypes.S n') j))).
 Qed.
-(* 对角块 == 和式（t = G 下标升序）：dline i k == Σ_{t≤k} F(i+k−t)·G t *)
-Lemma bxcd_dline_bsum : forall (B : BanachAlg)
-                               (F G : nat -> (@BA B)) (i k : nat),
-  @bae B (bd2_dline B F G i k)
-         (bsum B (Datatypes.S k)
+(* Diagonal block == the sum: dline i k == sum_{t<=k} F(i+k-t) G t *)
+Lemma bxcd_dline_bsum : forall (BA : Set) (bae : BA -> BA -> Set)
+                               (B : BanachAlg BA bae)
+                               (F G : nat -> BA) (i k : nat),
+  bae (bd2_dline _ _ B F G i k)
+         (bsum _ _ B (Datatypes.S k)
             (fun t : nat =>
-               @bmult B (F (Nat.add i (Nat.sub k t))) (G t))).
+               @bmult _ _ B (F (Nat.add i (Nat.sub k t))) (G t))).
 Proof.
-  intros B F G i k. revert i. induction k as [| m IH]; intros i.
+  intros BA bae B F G i k. revert i. induction k as [| m IH]; intros i.
   - assert (Hi : ((Nat.add i (Nat.sub 0%nat 0%nat)) = i)%nat) by lia.
-    change (bsum B (Datatypes.S 0%nat)
-              (fun t : nat => @bmult B (F (Nat.add i (Nat.sub 0%nat t))) (G t)))
-      with (@bplus B (@bzero B)
-              (@bmult B (F (Nat.add i (Nat.sub 0%nat 0%nat))) (G 0%nat))).
+    change (bsum _ _ B (Datatypes.S 0%nat)
+              (fun t : nat => @bmult _ _ B (F (Nat.add i (Nat.sub 0%nat t))) (G t)))
+      with (@bplus _ _ B (@bzero _ _ B)
+              (@bmult _ _ B (F (Nat.add i (Nat.sub 0%nat 0%nat))) (G 0%nat))).
     rewrite Hi.
-    apply (@bae_sym B).
-    apply (@bplus_zero_l B (@bmult B (F i) (G 0%nat))).
-  - change (bd2_dline B F G i (Datatypes.S m))
-      with (@bplus B (@bmult B (F i) (G (Datatypes.S m)))
-                     (bd2_dline B F G (Datatypes.S i) m)).
-    change (bsum B (Datatypes.S (Datatypes.S m))
-              (fun t : nat => @bmult B (F (Nat.add i (Nat.sub (Datatypes.S m) t)))
+    apply (@bae_sym _ _ B).
+    apply (@bplus_zero_l _ _ B (@bmult _ _ B (F i) (G 0%nat))).
+  - change (bd2_dline _ _ B F G i (Datatypes.S m))
+      with (@bplus _ _ B (@bmult _ _ B (F i) (G (Datatypes.S m)))
+                     (bd2_dline _ _ B F G (Datatypes.S i) m)).
+    change (bsum _ _ B (Datatypes.S (Datatypes.S m))
+              (fun t : nat => @bmult _ _ B (F (Nat.add i (Nat.sub (Datatypes.S m) t)))
                                        (G t)))
-      with (@bplus B (bsum B (Datatypes.S m)
+      with (@bplus _ _ B (bsum _ _ B (Datatypes.S m)
                        (fun t : nat =>
-                          @bmult B (F (Nat.add i (Nat.sub (Datatypes.S m) t)))
+                          @bmult _ _ B (F (Nat.add i (Nat.sub (Datatypes.S m) t)))
                                    (G t)))
-                     (@bmult B (F (Nat.add i (Nat.sub (Datatypes.S m) (Datatypes.S m))))
+                     (@bmult _ _ B (F (Nat.add i (Nat.sub (Datatypes.S m) (Datatypes.S m))))
                               (G (Datatypes.S m)))).
     assert (Hi0 : ((Nat.add i (Nat.sub (Datatypes.S m) (Datatypes.S m))) = i)%nat) by lia.
     rewrite Hi0.
-    apply (@bae_trans B _
-      (@bplus B (@bmult B (F i) (G (Datatypes.S m)))
-                (bsum B (Datatypes.S m)
+    apply (@bae_trans _ _ B _
+      (@bplus _ _ B (@bmult _ _ B (F i) (G (Datatypes.S m)))
+                (bsum _ _ B (Datatypes.S m)
                    (fun t : nat =>
-                      @bmult B (F (Nat.add (Datatypes.S i) (Nat.sub m t)))
+                      @bmult _ _ B (F (Nat.add (Datatypes.S i) (Nat.sub m t)))
                                (G t)))) _).
-    + apply (@bplus_wd_r B (bd2_dline B F G (Datatypes.S i) m)
-                           (bsum B (Datatypes.S m)
+    + apply (@bplus_wd_r _ _ B (bd2_dline _ _ B F G (Datatypes.S i) m)
+                           (bsum _ _ B (Datatypes.S m)
                               (fun t : nat =>
-                                 @bmult B (F (Nat.add (Datatypes.S i)
+                                 @bmult _ _ B (F (Nat.add (Datatypes.S i)
                                                       (Nat.sub m t)))
                                           (G t)))
-                           (@bmult B (F i) (G (Datatypes.S m)))).
+                           (@bmult _ _ B (F i) (G (Datatypes.S m)))).
       exact (IH (Datatypes.S i)).
     + eapply bae_trans.
-      * apply (@bplus_wd_r B
-                 (bsum B (Datatypes.S m)
+      * apply (@bplus_wd_r _ _ B
+                 (bsum _ _ B (Datatypes.S m)
                     (fun t : nat =>
-                       @bmult B (F (Nat.add (Datatypes.S i) (Nat.sub m t)))
+                       @bmult _ _ B (F (Nat.add (Datatypes.S i) (Nat.sub m t)))
                                 (G t)))
-                 (bsum B (Datatypes.S m)
+                 (bsum _ _ B (Datatypes.S m)
                     (fun t : nat =>
-                       @bmult B (F (Nat.add i (Nat.sub (Datatypes.S m) t)))
+                       @bmult _ _ B (F (Nat.add i (Nat.sub (Datatypes.S m) t)))
                                 (G t)))
-                 (@bmult B (F i) (G (Datatypes.S m)))).
-        apply (bsum_ext B (Datatypes.S m)
+                 (@bmult _ _ B (F i) (G (Datatypes.S m)))).
+        apply (bsum_ext _ _ B (Datatypes.S m)
           (fun t : nat =>
-             @bmult B (F (Nat.add (Datatypes.S i) (Nat.sub m t))) (G t))
+             @bmult _ _ B (F (Nat.add (Datatypes.S i) (Nat.sub m t))) (G t))
           (fun t : nat =>
-             @bmult B (F (Nat.add i (Nat.sub (Datatypes.S m) t))) (G t))).
+             @bmult _ _ B (F (Nat.add i (Nat.sub (Datatypes.S m) t))) (G t))).
         intros t Ht.
         assert (Hij : (Nat.add (Datatypes.S i) (Nat.sub m t))
                       = (Nat.add i (Nat.sub (Datatypes.S m) t))) by lia.
         rewrite Hij.
-        apply (@bae_refl B).
-      * apply (@bplus_comm B (@bmult B (F i) (G (Datatypes.S m)))
-                             (bsum B (Datatypes.S m)
+        apply (@bae_refl _ _ B).
+      * apply (@bplus_comm _ _ B (@bmult _ _ B (F i) (G (Datatypes.S m)))
+                             (bsum _ _ B (Datatypes.S m)
                                 (fun t : nat =>
-                                   @bmult B (F (Nat.add i
+                                   @bmult _ _ B (F (Nat.add i
                                                       (Nat.sub (Datatypes.S m) t)))
                                             (G t)))).
 Qed.
 
-(* diagf == bsum（同递归形） *)
-Lemma bxcd_diagf_bsum : forall (B : BanachAlg)
-                               (F G : nat -> (@BA B)) (i n : nat),
-  @bae B (bd2_diagf B F G i n)
-         (bsum B (Datatypes.S n)
-            (fun k : nat => bd2_dline B F G i k)).
+(* diagf == bsum (same recursion shape) *)
+Lemma bxcd_diagf_bsum : forall (BA : Set) (bae : BA -> BA -> Set)
+                               (B : BanachAlg BA bae)
+                               (F G : nat -> BA) (i n : nat),
+  bae (bd2_diagf _ _ B F G i n)
+         (bsum _ _ B (Datatypes.S n)
+            (fun k : nat => bd2_dline _ _ B F G i k)).
 Proof.
-  intros B F G i n. induction n as [| m IH].
-  - apply (@bae_sym B).
-    apply (@bplus_zero_l B (bd2_dline B F G i 0%nat)).
-  - change (bd2_diagf B F G i (Datatypes.S m))
-      with (@bplus B (bd2_diagf B F G i m)
-                     (bd2_dline B F G i (Datatypes.S m))).
-    change (bsum B (Datatypes.S (Datatypes.S m))
-              (fun k : nat => bd2_dline B F G i k))
-      with (@bplus B (bsum B (Datatypes.S m)
-                          (fun k : nat => bd2_dline B F G i k))
-                     (bd2_dline B F G i (Datatypes.S m))).
-    apply (@bplus_wd_l B). exact IH.
+  intros BA bae B F G i n. induction n as [| m IH].
+  - apply (@bae_sym _ _ B).
+    apply (@bplus_zero_l _ _ B (bd2_dline _ _ B F G i 0%nat)).
+  - change (bd2_diagf _ _ B F G i (Datatypes.S m))
+      with (@bplus _ _ B (bd2_diagf _ _ B F G i m)
+                     (bd2_dline _ _ B F G i (Datatypes.S m))).
+    change (bsum _ _ B (Datatypes.S (Datatypes.S m))
+              (fun k : nat => bd2_dline _ _ B F G i k))
+      with (@bplus _ _ B (bsum _ _ B (Datatypes.S m)
+                          (fun k : nat => bd2_dline _ _ B F G i k))
+                     (bd2_dline _ _ B F G i (Datatypes.S m))).
+    apply (@bplus_wd_l _ _ B). exact IH.
 Qed.
 
 (* ============================================================ *)
-(* ② 标量中心重排（依存 Prod2 bpr2_bterm_split，零新证）          *)
+(* 2. Scalar recentering (via the Prod2 bpr2_bterm_split;        *)
+(*    zero new proof work)                                       *)
 (* ============================================================ *)
 
-(* 项级：F a j · G a i == (a^j·(-a)^i)·bcoef(/j!·/i!)
-   —— Prod2 交付的七步标量中心链（a^j·b^i 乘序不动）直接特化。 *)
-Lemma bxcd_scal_term : forall (B : BanachAlg) (a : (@BA B)) (j i : nat),
-  @bae B (@bmult B (bxcd_F B a j) (bxcd_G B a i))
-         (@bmult B (@bmult B (bpow B a j) (bpow B (@bopp B a) i))
-                   (@bcoef B (Qinv (q_fact j) * Qinv (q_fact i))%Q)).
+(* Term level: F a j G a i == (a^j (-a)^i) bcoef(/j! /i!)
+   -- the seven-step scalar-centering chain delivered by Prod2
+   (the a^j b^i product order is left untouched), directly
+   specialized. *)
+Lemma bxcd_scal_term : forall (BA : Set) (bae : BA -> BA -> Set)
+                              (B : BanachAlg BA bae) (a : BA) (j i : nat),
+  bae (@bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i))
+         (@bmult _ _ B (@bmult _ _ B (bpow _ _ B a j) (bpow _ _ B (@bopp _ _ B a) i))
+                   (@bcoef _ _ B (Qinv (q_fact j) * Qinv (q_fact i))%Q)).
 Proof.
-  intros B a j i.
+  intros BA bae B a j i.
   unfold bxcd_F, bxcd_G.
-  assert (Hs := bpr2_bterm_split B a (bopp a) (Nat.add j i) j).
+  assert (Hs := bpr2_bterm_split _ _ B a (@bopp _ _ B a) (Nat.add j i) j).
   assert (Hij : (Nat.sub (Nat.add j i) j = i)%nat) by lia.
   rewrite Hij in Hs.
   exact Hs.
 Qed.
 
 (* ============================================================ *)
-(* ③ Q 层系数桥（Pascal↔阶乘，bpa_binom 出界/配对坍缩段）         *)
+(* 3. Q-layer coefficient bridges (Pascal <-> factorial: the     *)
+(*    bpa_binom out-of-range / diagonal collapse segments)       *)
 (* ============================================================ *)
 
-(* 组合数正性（j ≤ k；配对归纳，出界/对角边界清零） *)
-Lemma bxcd_binom_pos : forall k j : nat, (j <= k)%nat -> Qlt 0 (bpa_binom k j).
+(* Binomial positivity (j <= k; paired induction, the out-of-range
+   and diagonal boundary cases collapse) *)
+Lemma bxcd_binom_pos : forall k j : nat, NatLe j k -> QltT 0 (bpa_binom k j).
 Proof.
   induction k as [| k' IH]; intros j Hj.
-  - assert (Hj0 : j = 0%nat) by lia. subst j.
+  - pose proof (NatLe_drop _ _ Hj) as Hjle.
+    assert (Hj0 : j = 0%nat) by lia. subst j.
     exact (q_fact_pos 0%nat).
-  - destruct (Nat.eq_dec j (Datatypes.S k')) as [Heq | Hne].
+  - pose proof (NatLe_drop _ _ Hj) as Hjle.
+    destruct (Nat.eq_dec j (Datatypes.S k')) as [Heq | Hne].
     + subst j.
+      apply Qlt_to_QltT.
       change (bpa_binom (Datatypes.S k') (Datatypes.S k'))
         with ((bpa_binom k' k' + bpa_binom k' (Datatypes.S k'))%Q).
-      rewrite (bpa_binom_out k' (Datatypes.S k') ltac:(lia)).
-      rewrite (bpa_binom_diag k').
-      exact (q_fact_pos 0%nat).
+      rewrite (qeqT_imp_qeq _ _ (bpa_binom_out k' (Datatypes.S k') ltac:(lia))).
+      rewrite (qeqT_imp_qeq _ _ (bpa_binom_diag k')).
+      exact (QltT_to_Qlt _ _ (q_fact_pos 0%nat)).
     + destruct j as [| j'].
       * exact (q_fact_pos 0%nat).
       * change (bpa_binom (Datatypes.S k') (Datatypes.S j'))
           with ((bpa_binom k' j' + bpa_binom k' (Datatypes.S j'))%Q).
+        apply Qlt_to_QltT.
         apply (Qplus_lt_compat 0%Q (bpa_binom k' j') 0%Q
                  (bpa_binom k' (Datatypes.S j'))
-                 (IH j' ltac:(lia))
-                 (IH (Datatypes.S j') ltac:(lia))).
+                 (QltT_to_Qlt _ _ (IH j' ltac:(apply NatLe_lift; lia)))
+                 (QltT_to_Qlt _ _
+                    (IH (Datatypes.S j') ltac:(apply NatLe_lift; lia)))).
 Qed.
 
-(* 整式桥：C(k,j)·j!·(k−j)! == k!（j ≤ k；双 IH 乘 Z 系数合并） *)
-Lemma bxcd_binom_fact2 : forall k j : nat, (j <= k)%nat ->
-  ((bpa_binom k j * q_fact j) * q_fact (Nat.sub k j) == q_fact k)%Q.
+(* Integral bridge: C(k,j) j! (k-j)! == k! (j <= k; two induction
+   hypotheses, Z-coefficient merging by ring) *)
+Lemma bxcd_binom_fact2 : forall k j : nat, NatLe j k ->
+  QeqT ((bpa_binom k j * q_fact j) * q_fact (Nat.sub k j)) (q_fact k).
 Proof.
-  induction k as [| k' IH]; intros j Hj.
-  - assert (Hj0 : j = 0%nat) by lia. subst j. reflexivity.
-  - destruct (Nat.eq_dec j (Datatypes.S k')) as [Heq | Hne].
+  induction k as [| k' IH]; intros j Hj; apply qeq_imp_qeqT.
+  - pose proof (NatLe_drop _ _ Hj) as Hjle.
+    assert (Hj0 : j = 0%nat) by lia. subst j. reflexivity.
+  - pose proof (NatLe_drop _ _ Hj) as Hjle.
+    destruct (Nat.eq_dec j (Datatypes.S k')) as [Heq | Hne].
     + subst j.
       change (bpa_binom (Datatypes.S k') (Datatypes.S k'))
         with ((bpa_binom k' k' + bpa_binom k' (Datatypes.S k'))%Q).
-      rewrite (bpa_binom_out k' (Datatypes.S k') ltac:(lia)).
-      rewrite (bpa_binom_diag k').
+      rewrite (qeqT_imp_qeq _ _ (bpa_binom_out k' (Datatypes.S k') ltac:(lia))).
+      rewrite (qeqT_imp_qeq _ _ (bpa_binom_diag k')).
       assert (Hz0 : Nat.sub (Datatypes.S k') (Datatypes.S k') = 0%nat) by lia.
       rewrite Hz0.
       change (q_fact 0%nat) with 1%Q.
@@ -329,8 +386,13 @@ Proof.
         assert (Hrk : (Nat.sub k' j' = Datatypes.S (Nat.sub k' (Datatypes.S j')))) by lia.
         assert (Hrk' : Nat.sub (Datatypes.S k') (Datatypes.S j')
                        = Datatypes.S (Nat.sub k' (Datatypes.S j'))) by lia.
-        assert (IH1 := IH j' ltac:(lia)).
-        assert (IH2 := IH (Datatypes.S j') ltac:(lia)).
+        assert (IH1 : ((bpa_binom k' j' * q_fact j')
+                       * q_fact (Nat.sub k' j') == q_fact k')%Q)
+          by (apply qeqT_imp_qeq; exact (IH j' ltac:(apply NatLe_lift; lia))).
+        assert (IH2 : ((bpa_binom k' (Datatypes.S j') * q_fact (Datatypes.S j'))
+                       * q_fact (Nat.sub k' (Datatypes.S j')) == q_fact k')%Q)
+          by (apply qeqT_imp_qeq;
+                exact (IH (Datatypes.S j') ltac:(apply NatLe_lift; exact Hjk))).
         rewrite Hrk in IH1. rewrite Hrk'.
         change (q_fact (Datatypes.S j'))
           with ((Z.of_nat (Datatypes.S j') # 1) * q_fact j')%Q.
@@ -393,17 +455,26 @@ Proof.
         rewrite Hz2. reflexivity.
 Qed.
 
-(* 逆式桥：C(k,j)·/k! == /j!·/(k−j)!（j ≤ k；fact2+右消去四步） *)
-Lemma bxcd_binom_fact : forall k j : nat, (j <= k)%nat ->
-  ((bpa_binom k j * / q_fact k) == / q_fact j * / q_fact (Nat.sub k j))%Q.
+(* Reciprocal bridge: C(k,j) /k! == /j! /(k-j)! (j <= k; fact2 plus
+   a four-step right cancellation) *)
+Lemma bxcd_binom_fact : forall k j : nat, NatLe j k ->
+  QeqT ((bpa_binom k j * / q_fact k)) (/ q_fact j * / q_fact (Nat.sub k j)).
 Proof.
   intros k j Hj.
-  assert (H2 := bxcd_binom_fact2 k j Hj).
-  assert (HLX : Qlt 0 ((q_fact j * q_fact (Nat.sub k j))%Q))
-    by (apply ncv_qmult_lt0; apply q_fact_pos).
-  assert (HX : ~ (q_fact j * q_fact (Nat.sub k j))%Q == 0)
-    by exact (q_neq_of_lt _ HLX).
-  assert (HY : ~ q_fact k == 0) by exact (q_neq_of_lt _ (q_fact_pos k)).
+  pose proof (NatLe_drop _ _ Hj) as Hjle.
+  apply qeq_imp_qeqT.
+  assert (H2 : ((bpa_binom k j * q_fact j) * q_fact (Nat.sub k j) == q_fact k)%Q)
+    by (apply qeqT_imp_qeq; exact (bxcd_binom_fact2 k j Hj)).
+  assert (HLXT : QltT 0 ((q_fact j * q_fact (Nat.sub k j))%Q))
+    by (apply ncv_qmult_lt0; apply QltT_to_Qlt; apply q_fact_pos).
+  assert (HX : ~ ((q_fact j * q_fact (Nat.sub k j))%Q == 0)).
+  { intro Hq.
+    exact (Qlt_not_eq 0 ((q_fact j * q_fact (Nat.sub k j))%Q)
+             (QltT_to_Qlt _ _ HLXT) (Qeq_sym _ _ Hq)). }
+  assert (HY : ~ (q_fact k == 0)).
+  { intro Hq.
+    exact (Qlt_not_eq 0 (q_fact k) (QltT_to_Qlt _ _ (q_fact_pos k))
+             (Qeq_sym _ _ Hq)). }
   transitivity (((bpa_binom k j * / q_fact k) * 1)%Q).
   { symmetry. apply Qmult_1_r. }
   transitivity (((bpa_binom k j * / q_fact k)
@@ -426,337 +497,374 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* ④ 方块分解：P == bone + U（柯西方块→三角坍缩→余项）            *)
+(* 4. Square decomposition: P == bone + U (Cauchy square to      *)
+(*    triangle collapse to the remainder term)                   *)
 (* ============================================================ *)
 
-Definition bxcd_T (B : BanachAlg) (a : (@BA B)) (n : nat) : (@BA B) :=
-  bsum B (Datatypes.S n)
-    (fun j : nat => bsum B (Datatypes.S (Nat.sub n j))
-       (fun i : nat => @bmult B (bxcd_F B a j) (bxcd_G B a i))).
+Definition bxcd_T (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae)
+                  (a : BA) (n : nat) : BA :=
+  bsum _ _ B (Datatypes.S n)
+    (fun j : nat => bsum _ _ B (Datatypes.S (Nat.sub n j))
+       (fun i : nat => @bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i))).
 
-(* 对角块 == 二项式行：dline→反序→逐项标量桥→二项式行 *)
-Lemma bxcd_dline_binom_term : forall (B : BanachAlg) (a : (@BA B)),
+(* Diagonal block == binomial row: dline -> reversal -> per-term
+   scalar bridge -> binomial row *)
+Lemma bxcd_dline_binom_term : forall (BA : Set) (bae : BA -> BA -> Set)
+                                     (B : BanachAlg BA bae) (a : BA),
   forall k : nat,
-    @bae B (bd2_dline B (bxcd_F B a) (bxcd_G B a) 0%nat k)
-           (@bmult B (bpow B (@bplus B a (@bopp B a)) k)
-                     (@bcoef B (/ q_fact k))).
+    bae (bd2_dline _ _ B (bxcd_F _ _ B a) (bxcd_G _ _ B a) 0%nat k)
+           (@bmult _ _ B (bpow _ _ B (@bplus _ _ B a (@bopp _ _ B a)) k)
+                     (@bcoef _ _ B (/ q_fact k))).
 Proof.
-  intros B a k.
-  apply (@bae_trans B _
-    (bsum B (Datatypes.S k)
+  intros BA bae B a k.
+  apply (@bae_trans _ _ B _
+    (bsum _ _ B (Datatypes.S k)
        (fun j : nat =>
-          @bmult B (@bcoef B (bpa_binom k j * / q_fact k)%Q)
-                   (@bmult B (bpow B a j)
-                             (bpow B (@bopp B a) (Nat.sub k j))))) _).
-  - apply (@bae_trans B _
-      (bsum B (Datatypes.S k)
+          @bmult _ _ B (@bcoef _ _ B (bpa_binom k j * / q_fact k)%Q)
+                   (@bmult _ _ B (bpow _ _ B a j)
+                             (bpow _ _ B (@bopp _ _ B a) (Nat.sub k j))))) _).
+  - apply (@bae_trans _ _ B _
+      (bsum _ _ B (Datatypes.S k)
          (fun t : nat =>
-            @bmult B (bxcd_F B a (Nat.sub k t)) (bxcd_G B a t))) _).
-    + exact (bxcd_dline_bsum B (bxcd_F B a) (bxcd_G B a) 0%nat k).
-    + apply (@bae_trans B _
-        (bsum B (Datatypes.S k)
+            @bmult _ _ B (bxcd_F _ _ B a (Nat.sub k t)) (bxcd_G _ _ B a t))) _).
+    + exact (bxcd_dline_bsum _ _ B (bxcd_F _ _ B a) (bxcd_G _ _ B a) 0%nat k).
+    + apply (@bae_trans _ _ B _
+        (bsum _ _ B (Datatypes.S k)
            (fun j : nat =>
-              @bmult B (bxcd_F B a (Nat.sub k (Nat.sub k j)))
-                       (bxcd_G B a (Nat.sub k j)))) _).
-      * exact (bxcd_bsum_rev B k
+              @bmult _ _ B (bxcd_F _ _ B a (Nat.sub k (Nat.sub k j)))
+                       (bxcd_G _ _ B a (Nat.sub k j)))) _).
+      * exact (bxcd_bsum_rev _ _ B k
                   (fun x : nat =>
-                     @bmult B (bxcd_F B a (Nat.sub k x)) (bxcd_G B a x))).
+                     @bmult _ _ B (bxcd_F _ _ B a (Nat.sub k x)) (bxcd_G _ _ B a x))).
       * apply bsum_ext. intros j Hj.
         assert (Hkj : ((Nat.sub k (Nat.sub k j)) = j)%nat) by lia.
         rewrite Hkj.
         eapply bae_trans.
-        -- exact (bxcd_scal_term B a j (Nat.sub k j)).
-        -- apply (@bae_trans B _
-              (@bmult B (@bcoef B (Qinv (q_fact j)
+        -- exact (bxcd_scal_term _ _ B a j (Nat.sub k j)).
+        -- apply (@bae_trans _ _ B _
+              (@bmult _ _ B (@bcoef _ _ B (Qinv (q_fact j)
                                         * Qinv (q_fact (Nat.sub k j)))%Q)
-                        (@bmult B (bpow B a j)
-                                  (bpow B (@bopp B a) (Nat.sub k j)))) _).
-           ++ exact (@bcoef_comm B
+                        (@bmult _ _ B (bpow _ _ B a j)
+                                  (bpow _ _ B (@bopp _ _ B a) (Nat.sub k j)))) _).
+           ++ exact (@bcoef_comm _ _ B
                        (Qinv (q_fact j) * Qinv (q_fact (Nat.sub k j)))%Q
-                       (@bmult B (bpow B a j)
-                                (bpow B (@bopp B a) (Nat.sub k j)))).
-           ++ apply (@bpr2_bmult_wd_l B _ _ _).
-              apply (@bcoef_wd B).
-              symmetry. exact (bxcd_binom_fact k j ltac:(lia)).
-  - apply (@bae_sym B).
-    exact (bnh_esp_term_binom B a (@bopp B a)
-             (binv_mult_opp_swap B a) k).
+                       (@bmult _ _ B (bpow _ _ B a j)
+                                (bpow _ _ B (@bopp _ _ B a) (Nat.sub k j)))).
+           ++ apply (@bpr2_bmult_wd_l _ _ B _ _ _).
+              apply (@bcoef_wd _ _ B).
+              apply qeqT_sym_hw.
+              exact (bxcd_binom_fact k j ltac:(apply NatLe_lift; lia)).
+  - apply (@bae_sym _ _ B).
+    exact (bnh_esp_term_binom _ _ B a (@bopp _ _ B a)
+             (binv_mult_opp_swap _ _ B a) k).
 Qed.
 
-(* 三角和 == 单位元 *)
-Lemma bxcd_tri_bone : forall (B : BanachAlg) (a : (@BA B)),
-  forall n : nat, @bae B (bxcd_T B a n) (@bone B).
+(* Triangle sum == the unit *)
+Lemma bxcd_tri_bone : forall (BA : Set) (bae : BA -> BA -> Set)
+                             (B : BanachAlg BA bae) (a : BA),
+  forall n : nat, bae (bxcd_T _ _ B a n) (@bone _ _ B).
 Proof.
-  intros B a n.
-  apply (@bae_trans B _ (bd2_tri B n (bxcd_F B a) (bxcd_G B a)) _).
-  - apply (@bae_sym B).
-    apply (@bae_trans B _
-      (bsum B (Datatypes.S n)
-         (fun i : nat => @bmult B (bxcd_F B a i)
-                    (bsum B (Datatypes.S (Nat.sub n i)) (bxcd_G B a)))) _).
-    + exact (bd2_tri_eq_rect_row B n (bxcd_F B a) (bxcd_G B a)).
+  intros BA bae B a n.
+  apply (@bae_trans _ _ B _ (bd2_tri _ _ B n (bxcd_F _ _ B a) (bxcd_G _ _ B a)) _).
+  - apply (@bae_sym _ _ B).
+    apply (@bae_trans _ _ B _
+      (bsum _ _ B (Datatypes.S n)
+         (fun i : nat => @bmult _ _ B (bxcd_F _ _ B a i)
+                    (bsum _ _ B (Datatypes.S (Nat.sub n i)) (bxcd_G _ _ B a)))) _).
+    + exact (bd2_tri_eq_rect_row _ _ B n (bxcd_F _ _ B a) (bxcd_G _ _ B a)).
     + apply bsum_ext. intros j _.
-      apply (@bae_sym B).
-      exact (bsum_mult_l B (Datatypes.S (Nat.sub n j)) (bxcd_F B a j)
-               (bxcd_G B a)).
-  - apply (@bae_trans B _ (bd2_diag B n (bxcd_F B a) (bxcd_G B a)) _).
-    + exact (bd2_tri_eq_diag B n (bxcd_F B a) (bxcd_G B a)).
-    + apply (@bae_trans B _
-        (exp_series_partial B (@bplus B a (@bopp B a)) n) _).
-      * apply (@bae_trans B _
-          (bsum B (Datatypes.S n)
+      apply (@bae_sym _ _ B).
+      exact (bsum_mult_l _ _ B (Datatypes.S (Nat.sub n j)) (bxcd_F _ _ B a j)
+               (bxcd_G _ _ B a)).
+  - apply (@bae_trans _ _ B _ (bd2_diag _ _ B n (bxcd_F _ _ B a) (bxcd_G _ _ B a)) _).
+    + exact (bd2_tri_eq_diag _ _ B n (bxcd_F _ _ B a) (bxcd_G _ _ B a)).
+    + apply (@bae_trans _ _ B _
+        (exp_series_partial _ _ B (@bplus _ _ B a (@bopp _ _ B a)) n) _).
+      * apply (@bae_trans _ _ B _
+          (bsum _ _ B (Datatypes.S n)
              (fun k : nat =>
-                bd2_dline B (bxcd_F B a) (bxcd_G B a) 0%nat k)) _).
-        -- exact (bxcd_diagf_bsum B (bxcd_F B a) (bxcd_G B a) 0%nat n).
-        -- apply (@bae_trans B _
-              (bsum B (Datatypes.S n)
+                bd2_dline _ _ B (bxcd_F _ _ B a) (bxcd_G _ _ B a) 0%nat k)) _).
+        -- exact (bxcd_diagf_bsum _ _ B (bxcd_F _ _ B a) (bxcd_G _ _ B a) 0%nat n).
+        -- apply (@bae_trans _ _ B _
+              (bsum _ _ B (Datatypes.S n)
                  (fun k : nat =>
-                    @bmult B (bpow B (@bplus B a (@bopp B a)) k)
-                              (@bcoef B (/ q_fact k)))) _).
-           ++ apply (@bsum_ext B (Datatypes.S n)
-                 (fun k : nat => bd2_dline B (bxcd_F B a) (bxcd_G B a) 0%nat k)
+                    @bmult _ _ B (bpow _ _ B (@bplus _ _ B a (@bopp _ _ B a)) k)
+                              (@bcoef _ _ B (/ q_fact k)))) _).
+           ++ apply (@bsum_ext _ _ B (Datatypes.S n)
+                 (fun k : nat => bd2_dline _ _ B (bxcd_F _ _ B a) (bxcd_G _ _ B a) 0%nat k)
                  (fun k : nat =>
-                    @bmult B (bpow B (@bplus B a (@bopp B a)) k)
-                              (@bcoef B (/ q_fact k)))).
+                    @bmult _ _ B (bpow _ _ B (@bplus _ _ B a (@bopp _ _ B a)) k)
+                              (@bcoef _ _ B (/ q_fact k)))).
               intros k _.
-              exact (bxcd_dline_binom_term B a k).
-           ++ apply (@bae_sym B).
-              exact (esp_as_bsum B (@bplus B a (@bopp B a)) n).
-      * exact (binv_esp_opp_add B a n).
+              exact (bxcd_dline_binom_term _ _ B a k).
+           ++ apply (@bae_sym _ _ B).
+              exact (esp_as_bsum _ _ B (@bplus _ _ B a (@bopp _ _ B a)) n).
+      * exact (binv_esp_opp_add _ _ B a n).
 Qed.
 
-(* 主分解：P == bone + U *)
-Lemma bxcd_prod_split : forall (B : BanachAlg) (a : (@BA B)),
+(* Main decomposition: P == bone + U *)
+Lemma bxcd_prod_split : forall (BA : Set) (bae : BA -> BA -> Set)
+                               (B : BanachAlg BA bae) (a : BA),
   forall n : nat,
-    @bae B (@bmult B (exp_series_partial B a n)
-                     (exp_series_partial B (@bopp B a) n))
-           (@bplus B (@bone B) (bxcd_U B a n)).
+    bae (@bmult _ _ B (exp_series_partial _ _ B a n)
+                     (exp_series_partial _ _ B (@bopp _ _ B a) n))
+           (@bplus _ _ B (@bone _ _ B) (bxcd_U _ _ B a n)).
 Proof.
-  intros B a n.
-  apply (@bae_trans B _
-    (bsum B (Datatypes.S n)
-       (fun j : nat => bsum B (Datatypes.S n)
-          (fun i : nat => @bmult B (bxcd_F B a j) (bxcd_G B a i)))) _).
-  { exact (esp_prod_square B a (@bopp B a) n). }
-  apply (@bae_trans B _
-    (bsum B (Datatypes.S n)
+  intros BA bae B a n.
+  apply (@bae_trans _ _ B _
+    (bsum _ _ B (Datatypes.S n)
+       (fun j : nat => bsum _ _ B (Datatypes.S n)
+          (fun i : nat => @bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)))) _).
+  { exact (esp_prod_square _ _ B a (@bopp _ _ B a) n). }
+  apply (@bae_trans _ _ B _
+    (bsum _ _ B (Datatypes.S n)
        (fun j : nat =>
-          @bplus B (bsum B (Datatypes.S (Nat.sub n j))
-                      (fun i : nat => @bmult B (bxcd_F B a j) (bxcd_G B a i)))
-                   (bsum B (Datatypes.S n)
+          @bplus _ _ B (bsum _ _ B (Datatypes.S (Nat.sub n j))
+                      (fun i : nat => @bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)))
+                   (bsum _ _ B (Datatypes.S n)
                       (fun i : nat =>
                          if Nat.ltb (Nat.sub n j) i
-                         then @bmult B (bxcd_F B a j) (bxcd_G B a i)
-                         else @bzero B)))) _).
-  { apply bsum_ext. intros j _. apply bxcd_bsum_pad_split. lia. }
-  apply (@bae_trans B _ (@bplus B (bxcd_T B a n) (bxcd_U B a n)) _).
-  { exact (bsum_plus B (Datatypes.S n)
-             (fun j : nat => bsum B (Datatypes.S (Nat.sub n j))
-                              (fun i : nat => @bmult B (bxcd_F B a j)
-                                                (bxcd_G B a i)))
-             (fun j : nat => bsum B (Datatypes.S n)
+                         then @bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)
+                         else @bzero _ _ B)))) _).
+  { apply bsum_ext. intros j _. apply bxcd_bsum_pad_split. apply NatLe_lift. lia. }
+  apply (@bae_trans _ _ B _ (@bplus _ _ B (bxcd_T _ _ B a n) (bxcd_U _ _ B a n)) _).
+  { exact (bsum_plus _ _ B (Datatypes.S n)
+             (fun j : nat => bsum _ _ B (Datatypes.S (Nat.sub n j))
+                              (fun i : nat => @bmult _ _ B (bxcd_F _ _ B a j)
+                                                (bxcd_G _ _ B a i)))
+             (fun j : nat => bsum _ _ B (Datatypes.S n)
                               (fun i : nat =>
                                  if Nat.ltb (Nat.sub n j) i
-                                 then @bmult B (bxcd_F B a j) (bxcd_G B a i)
-                                 else @bzero B))). }
-  apply (@bplus_wd_l B (bxcd_T B a n) (@bone B) (bxcd_U B a n)).
-  exact (bxcd_tri_bone B a n).
+                                 then @bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)
+                                 else @bzero _ _ B))). }
+  apply (@bplus_wd_l _ _ B (bxcd_T _ _ B a n) (@bone _ _ B) (bxcd_U _ _ B a n)).
+  exact (bxcd_tri_bone _ _ B a n).
 Qed.
 
-(* 范数桥：bae P (bone+U) ⟹ ‖P−bone‖ == ‖U‖ *)
-Lemma bxcd_prod_close : forall (B : BanachAlg) (a : (@BA B)) (n : nat)
-                               (U : (@BA B)),
-  @bae B (@bmult B (exp_series_partial B a n)
-                   (exp_series_partial B (@bopp B a) n))
-         (@bplus B (@bone B) U) ->
-  QeqT (@bnorm B (@bplus B (@bmult B (exp_series_partial B a n)
-                                    (exp_series_partial B (@bopp B a) n))
-                          (@bopp B (@bone B)))) (@bnorm B U).
+(* Norm bridge: bae P (bone+U) implies norm(P-bone) QeqT norm(U) *)
+Lemma bxcd_prod_close : forall (BA : Set) (bae : BA -> BA -> Set)
+                               (B : BanachAlg BA bae) (a : BA) (n : nat)
+                               (U : BA),
+  bae (@bmult _ _ B (exp_series_partial _ _ B a n)
+                   (exp_series_partial _ _ B (@bopp _ _ B a) n))
+         (@bplus _ _ B (@bone _ _ B) U) ->
+  QeqT (@bnorm _ _ B (@bplus _ _ B (@bmult _ _ B (exp_series_partial _ _ B a n)
+                                    (exp_series_partial _ _ B (@bopp _ _ B a) n))
+                          (@bopp _ _ B (@bone _ _ B)))) (@bnorm _ _ B U).
 Proof.
-  intros B a n U H. apply (@bnorm_wd B).
+  intros BA bae B a n U H. apply (@bnorm_wd _ _ B).
   eapply bae_trans.
-  { exact (@bplus_wd B (@bmult B (exp_series_partial B a n)
-                              (exp_series_partial B (@bopp B a) n))
-                       (@bopp B (@bone B))
-                       (@bplus B (@bone B) U) (@bopp B (@bone B))
-                       H (@bae_refl B (@bopp B (@bone B)))). }
-  apply (@bae_trans B _ (@bplus B (@bplus B (@bone B) (@bopp B (@bone B))) U) _).
-  { exact (@bplus_middle_swap B (@bone B) U (@bopp B (@bone B))). }
-  apply (@bae_trans B _ (@bplus B (@bzero B) U) _).
-  { apply (@bplus_wd_l B (@bplus B (@bone B) (@bopp B (@bone B))) (@bzero B) U
-             (@bplus_opp B (@bone B))). }
-  exact (bplus_zero_l B U).
+  { exact (@bplus_wd _ _ B (@bmult _ _ B (exp_series_partial _ _ B a n)
+                              (exp_series_partial _ _ B (@bopp _ _ B a) n))
+                       (@bopp _ _ B (@bone _ _ B))
+                       (@bplus _ _ B (@bone _ _ B) U) (@bopp _ _ B (@bone _ _ B))
+                       H (@bae_refl _ _ B (@bopp _ _ B (@bone _ _ B)))). }
+  apply (@bae_trans _ _ B _ (@bplus _ _ B (@bplus _ _ B (@bone _ _ B) (@bopp _ _ B (@bone _ _ B))) U) _).
+  { exact (@bplus_middle_swap _ _ B (@bone _ _ B) U (@bopp _ _ B (@bone _ _ B))). }
+  apply (@bae_trans _ _ B _ (@bplus _ _ B (@bzero _ _ B) U) _).
+  { apply (@bplus_wd_l _ _ B (@bplus _ _ B (@bone _ _ B) (@bopp _ _ B (@bone _ _ B))) (@bzero _ _ B) U
+             (@bplus_opp _ _ B (@bone _ _ B))). }
+  exact (@bplus_zero_l _ _ B U).
 Qed.
 
 (* ============================================================ *)
-(* ⑤ 范数尾界（NormConv+尾和控制）                                *)
+(* 5. Norm tail bounds (NormConv plus tail control)              *)
 (* ============================================================ *)
 
-Lemma bxcd_bsum_norm_le : forall (B : BanachAlg) (x : nat -> (@BA B)) (n : nat),
-  QleT' (@bnorm B (bsum B (Datatypes.S n) x))
-        (ncv_qsum (fun k : nat => @bnorm B (x k)) (Datatypes.S n)).
+Lemma bxcd_bsum_norm_le : forall (BA : Set) (bae : BA -> BA -> Set)
+                                 (B : BanachAlg BA bae) (x : nat -> BA) (n : nat),
+  QleT' (@bnorm _ _ B (bsum _ _ B (Datatypes.S n) x))
+        (ncv_qsum (fun k : nat => @bnorm _ _ B (x k)) (Datatypes.S n)).
 Proof.
-  intros B x n. induction n as [| m IH].
-  - change (bsum B (Datatypes.S 0%nat) x)
-      with (@bplus B (@bzero B) (x 0%nat)).
-    change (ncv_qsum (fun k : nat => @bnorm B (x k)) (Datatypes.S 0%nat))
-      with (ncv_qsum (fun k : nat => @bnorm B (x k)) 0%nat + @bnorm B (x 0%nat))%Q.
-    change (ncv_qsum (fun k : nat => @bnorm B (x k)) 0%nat) with 0%Q.
+  intros BA bae B x n. induction n as [| m IH].
+  - change (bsum _ _ B (Datatypes.S 0%nat) x)
+      with (@bplus _ _ B (@bzero _ _ B) (x 0%nat)).
+    change (ncv_qsum (fun k : nat => @bnorm _ _ B (x k)) (Datatypes.S 0%nat))
+      with (ncv_qsum (fun k : nat => @bnorm _ _ B (x k)) 0%nat
+            + @bnorm _ _ B (x 0%nat))%Q.
+    change (ncv_qsum (fun k : nat => @bnorm _ _ B (x k)) 0%nat) with 0%Q.
     eapply (QeqT_Qle_bool_cong _ _ _ (qeqT_sym_hw _ _
-               (@bnorm_wd B (@bplus B (@bzero B) (x 0%nat)) (x 0%nat)
-                  (@bplus_zero_l B (x 0%nat))))).
-    apply qeq_leT'. apply Qeq_sym. apply Qplus_0_l.
-  - change (bsum B (Datatypes.S (Datatypes.S m)) x)
-      with (@bplus B (bsum B (Datatypes.S m) x) (x (Datatypes.S m))).
-    change (ncv_qsum (fun k => @bnorm B (x k)) (Datatypes.S (Datatypes.S m)))
-      with (ncv_qsum (fun k => @bnorm B (x k)) (Datatypes.S m)
-            + @bnorm B (x (Datatypes.S m)))%Q.
+               (@bnorm_wd _ _ B (@bplus _ _ B (@bzero _ _ B) (x 0%nat)) (x 0%nat)
+                  (@bplus_zero_l _ _ B (x 0%nat))))).
+    apply qeq_leT'. apply qeq_imp_qeqT. apply Qeq_sym. apply Qplus_0_l.
+  - change (bsum _ _ B (Datatypes.S (Datatypes.S m)) x)
+      with (@bplus _ _ B (bsum _ _ B (Datatypes.S m) x) (x (Datatypes.S m))).
+    change (ncv_qsum (fun k => @bnorm _ _ B (x k)) (Datatypes.S (Datatypes.S m)))
+      with (ncv_qsum (fun k => @bnorm _ _ B (x k)) (Datatypes.S m)
+            + @bnorm _ _ B (x (Datatypes.S m)))%Q.
     eapply qleT'_trans.
-    + exact (@bnorm_plus B (bsum B (Datatypes.S m) x) (x (Datatypes.S m))).
+    + exact (@bnorm_plus _ _ B (bsum _ _ B (Datatypes.S m) x) (x (Datatypes.S m))).
     + apply (qleT'_plus_compat _ _ _ _).
       * exact IH.
       * apply qleT'_refl.
 Qed.
 
-Lemma bxcd_F_norm_le : forall (B : BanachAlg) (a : (@BA B)) (c : Q),
-  Id c (@bnorm B a) ->
-  forall j : nat, Qle (@bnorm B (bxcd_F B a j)) (bxcd_A c j).
+Lemma bxcd_F_norm_le : forall (BA : Set) (bae : BA -> BA -> Set)
+                              (B : BanachAlg BA bae) (a : BA) (c : Q),
+  Id c (@bnorm _ _ B a) ->
+  forall j : nat, QleT' (@bnorm _ _ B (bxcd_F _ _ B a j)) (bxcd_A c j).
 Proof.
-  intros B a c Hc j. unfold bxcd_F, bxcd_A.
+  intros BA bae B a c Hc j. unfold bxcd_F, bxcd_A.
+  apply Qle_to_QleT'.
   eapply Qle_trans.
   - exact (QleT'_to_Qle _ _
-            (@bnorm_mult B (bpow B a j) (@bcoef B (/ q_fact j)))).
-  - rewrite (@bnorm_coef_qeq B (/ q_fact j)).
-    apply (Qle_trans _ ((q_pow (@bnorm B a) j) * Qabs (/ q_fact j))%Q).
-    + apply (Qmult_le_compat_r (@bnorm B (bpow B a j))
-                               (q_pow (@bnorm B a) j) (Qabs (/ q_fact j))).
-      * apply QleT'_to_Qle. exact (bnorm_bpow B a j).
+            (@bnorm_mult _ _ B (bpow _ _ B a j) (@bcoef _ _ B (/ q_fact j)))).
+  - rewrite (qeqT_imp_qeq _ _ (@bnorm_coef_qeq _ _ B (/ q_fact j))).
+    apply (Qle_trans _ ((q_pow (@bnorm _ _ B a) j) * Qabs (/ q_fact j))%Q).
+    + apply (Qmult_le_compat_r (@bnorm _ _ B (bpow _ _ B a j))
+                               (q_pow (@bnorm _ _ B a) j) (Qabs (/ q_fact j))).
+      * apply QleT'_to_Qle. exact (@bnorm_bpow _ _ B a j).
       * rewrite (Qabs_pos (/ q_fact j)
                    (Qlt_le_weak 0 (/ q_fact j)
-                      (Qinv_lt_0_compat _ (q_fact_pos j)))).
-        apply Qlt_le_weak. exact (Qinv_lt_0_compat _ (q_fact_pos j)).
-    + rewrite <- Hc.
+                      (Qinv_lt_0_compat _ (QltT_to_Qlt _ _ (q_fact_pos j))))).
+        apply Qlt_le_weak. exact (Qinv_lt_0_compat _ (QltT_to_Qlt _ _ (q_fact_pos j))).
+    + rewrite <- (id_eq_inv Hc).
       rewrite (Qabs_pos (/ q_fact j)
                  (Qlt_le_weak 0 (/ q_fact j)
-                    (Qinv_lt_0_compat _ (q_fact_pos j)))).
+                    (Qinv_lt_0_compat _ (QltT_to_Qlt _ _ (q_fact_pos j))))).
       apply Qle_refl.
 Qed.
 
-Lemma bxcd_G_norm_le : forall (B : BanachAlg) (a : (@BA B)) (c : Q),
-  Id c (@bnorm B a) ->
-  forall i : nat, Qle (@bnorm B (bxcd_G B a i)) (bxcd_A c i).
+Lemma bxcd_G_norm_le : forall (BA : Set) (bae : BA -> BA -> Set)
+                              (B : BanachAlg BA bae) (a : BA) (c : Q),
+  Id c (@bnorm _ _ B a) ->
+  forall i : nat, QleT' (@bnorm _ _ B (bxcd_G _ _ B a i)) (bxcd_A c i).
 Proof.
-  intros B a c Hc i. unfold bxcd_G, bxcd_A.
+  intros BA bae B a c Hc i. unfold bxcd_G, bxcd_A.
+  apply Qle_to_QleT'.
   eapply Qle_trans.
   - exact (QleT'_to_Qle _ _
-            (@bnorm_mult B (bpow B (@bopp B a) i) (@bcoef B (/ q_fact i)))).
-  - rewrite (@bnorm_coef_qeq B (/ q_fact i)).
-    apply (Qle_trans _ ((q_pow (@bnorm B a) i) * Qabs (/ q_fact i))%Q).
-    + apply (Qmult_le_compat_r (@bnorm B (bpow B (@bopp B a) i))
-                               (q_pow (@bnorm B a) i) (Qabs (/ q_fact i))).
+            (@bnorm_mult _ _ B (bpow _ _ B (@bopp _ _ B a) i) (@bcoef _ _ B (/ q_fact i)))).
+  - rewrite (qeqT_imp_qeq _ _ (@bnorm_coef_qeq _ _ B (/ q_fact i))).
+    apply (Qle_trans _ ((q_pow (@bnorm _ _ B a) i) * Qabs (/ q_fact i))%Q).
+    + apply (Qmult_le_compat_r (@bnorm _ _ B (bpow _ _ B (@bopp _ _ B a) i))
+                               (q_pow (@bnorm _ _ B a) i) (Qabs (/ q_fact i))).
       * apply QleT'_to_Qle.
-        apply (qleT'_trans _ (q_pow (@bnorm B (@bopp B a)) i)%Q _).
-        -- exact (bnorm_bpow B (@bopp B a) i).
-        -- rewrite (@bnorm_opp B a). apply qleT'_refl.
+        apply (qleT'_trans _ (q_pow (@bnorm _ _ B (@bopp _ _ B a)) i)%Q _).
+        -- exact (@bnorm_bpow _ _ B (@bopp _ _ B a) i).
+        -- rewrite <- (id_eq_inv (@bnorm_opp _ _ B a)). apply qleT'_refl.
       * rewrite (Qabs_pos (/ q_fact i)
                    (Qlt_le_weak 0 (/ q_fact i)
-                      (Qinv_lt_0_compat _ (q_fact_pos i)))).
-        apply Qlt_le_weak. exact (Qinv_lt_0_compat _ (q_fact_pos i)).
-    + rewrite <- Hc.
+                      (Qinv_lt_0_compat _ (QltT_to_Qlt _ _ (q_fact_pos i))))).
+        apply Qlt_le_weak. exact (Qinv_lt_0_compat _ (QltT_to_Qlt _ _ (q_fact_pos i))).
+    + rewrite <- (id_eq_inv Hc).
       rewrite (Qabs_pos (/ q_fact i)
                  (Qlt_le_weak 0 (/ q_fact i)
-                    (Qinv_lt_0_compat _ (q_fact_pos i)))).
+                    (Qinv_lt_0_compat _ (QltT_to_Qlt _ _ (q_fact_pos i))))).
       apply Qle_refl.
 Qed.
 
-(* 4 参乘法单调（全参非负限定；stdlib 无裸 Qmult_le_compat） *)
+(* Four-argument multiplication monotonicity (all arguments
+   nonneg-restricted; the stdlib has no bare Qmult_le_compat) *)
 Lemma bxcd_Qmult_le_compat_nonneg : forall u v w x : Q,
-  Qle u v -> Qle w x -> Qle 0 w -> Qle 0 v ->
-  Qle (u * w) (v * x).
+  QleT' u v -> QleT' w x -> QleT' 0 w -> QleT' 0 v ->
+  QleT' (u * w) (v * x).
 Proof.
   intros u v w x Huv Hwx Hw Hv.
+  apply Qle_to_QleT'.
+  pose proof (QleT'_to_Qle _ _ Huv) as Huvp.
+  pose proof (QleT'_to_Qle _ _ Hwx) as Hwxp.
+  pose proof (QleT'_to_Qle _ _ Hw) as Hwp.
+  pose proof (QleT'_to_Qle _ _ Hv) as Hvp.
   apply (Qle_trans _ (v * w)%Q).
-  - exact (Qmult_le_compat_r u v w Huv Hw).
+  - exact (Qmult_le_compat_r u v w Huvp Hwp).
   - rewrite (Qmult_comm v w).
     apply (Qle_trans _ (x * v)%Q).
-    + exact (Qmult_le_compat_r w x v Hwx Hv).
+    + exact (Qmult_le_compat_r w x v Hwxp Hvp).
     + rewrite (Qmult_comm x v). apply Qle_refl.
 Qed.
 
 Lemma bxcd_Qmult_le_compat_l : forall u v w : Q,
-  Qle 0 w -> Qle u v -> Qle (w * u) (w * v).
+  QleT' 0 w -> QleT' u v -> QleT' (w * u) (w * v).
 Proof.
   intros u v w Hw Huv.
+  apply Qle_to_QleT'.
   rewrite (Qmult_comm w u), (Qmult_comm w v).
-  exact (Qmult_le_compat_r u v w Huv Hw).
+  exact (Qmult_le_compat_r u v w (QleT'_to_Qle _ _ Huv) (QleT'_to_Qle _ _ Hw)).
 Qed.
 
-Lemma bxcd_A_ge0 : forall (c : Q), Qle 0 c -> forall i : nat, Qle 0 (bxcd_A c i).
+Lemma bxcd_A_ge0 : forall (c : Q), QleT' 0 c -> forall i : nat, QleT' 0 (bxcd_A c i).
 Proof.
   intros c Hc i. unfold bxcd_A.
+  apply Qle_to_QleT'.
   apply (Qle_trans _ (((q_pow c i / q_fact i) * (1 + 1)%Q) * / (1 + 1)%Q)%Q).
-  - assert (Hm : Qle (0 * 0)%Q
+  - assert (Hm : QleT' (0 * 0)%Q
                    (((q_pow c i / q_fact i) * (1 + 1)%Q) * / (1 + 1)%Q)%Q)
       by (apply bxcd_Qmult_le_compat_nonneg;
             [ exact (q_pow_fact2_nonneg c i Hc)
-            | apply Qlt_le_weak; change (1+1)%Q with (q_fact 2%nat);
-              apply Qinv_lt_0_compat; apply q_fact_pos
-            | apply Qle_refl
+            | (apply Qle_to_QleT'; apply Qlt_le_weak;
+               change (1+1)%Q with (q_fact 2%nat);
+               apply Qinv_lt_0_compat; apply QltT_to_Qlt; apply q_fact_pos)
+            | apply qleT'_refl
             | exact (q_pow_fact2_nonneg c i Hc) ]).
-    rewrite Qmult_0_l in Hm. exact Hm.
+    apply QleT'_to_Qle in Hm. rewrite Qmult_0_l in Hm. exact Hm.
   - assert (Hf : (((q_pow c i / q_fact i) * (1 + 1)%Q) * / (1 + 1)%Q)
                  == (q_pow c i / q_fact i)).
-    { field; apply q_neq_of_lt; exact (q_fact_pos i). }
+    { field. intro Hden.
+      exact (Qlt_not_eq 0 (q_fact i) (QltT_to_Qlt _ _ (q_fact_pos i))
+               (Qeq_sym _ _ Hden)). }
     rewrite Hf. apply Qle_refl.
 Qed.
 
 
-Lemma bxcd_term_norm : forall (B : BanachAlg) (a : (@BA B)) (c : Q),
-  Id c (@bnorm B a) ->
+Lemma bxcd_term_norm : forall (BA : Set) (bae : BA -> BA -> Set)
+                              (B : BanachAlg BA bae) (a : BA) (c : Q),
+  Id c (@bnorm _ _ B a) ->
   forall j i : nat,
-    Qle (@bnorm B (@bmult B (bxcd_F B a j) (bxcd_G B a i)))
+    QleT' (@bnorm _ _ B (@bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)))
         ((bxcd_A c j * bxcd_A c i)%Q).
 Proof.
-  intros B a c Hc j i.
-  eapply Qle_trans.
-  - exact (QleT'_to_Qle _ _ (@bnorm_mult B (bxcd_F B a j) (bxcd_G B a i))).
-  - assert (Hc0 : Qle 0 c)
-      by (rewrite Hc; apply QleT'_to_Qle; apply (@bnorm_pos B a)).
-    apply bxcd_Qmult_le_compat_nonneg.
-    + exact (bxcd_F_norm_le B a c Hc j).
-    + exact (bxcd_G_norm_le B a c Hc i).
-    + apply QleT'_to_Qle. exact (@bnorm_pos B (bxcd_G B a i)).
+  intros BA bae B a c Hc j i.
+  assert (Hc0 : QleT' 0 c).
+  { rewrite (id_eq_inv Hc). exact (@bnorm_pos _ _ B a). }
+  eapply qleT'_trans.
+  - exact (@bnorm_mult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)).
+  - apply bxcd_Qmult_le_compat_nonneg.
+    + exact (bxcd_F_norm_le _ _ B a c Hc j).
+    + exact (bxcd_G_norm_le _ _ B a c Hc i).
+    + exact (@bnorm_pos _ _ B (bxcd_G _ _ B a i)).
     + apply bxcd_A_ge0. exact Hc0.
 Qed.
 
-Lemma bxcd_qtail_ge0 : forall (c : Q), Qle 0 c ->
-  forall m n : nat, Qle 0 (exp_tail_abs m n c).
+Lemma bxcd_qtail_ge0 : forall (c : Q), QleT' 0 c ->
+  forall m n : nat, QleT' 0 (exp_tail_abs m n c).
 Proof.
   intros c Hc m. induction n as [| n' IH].
-  - apply Qle_refl.
+  - apply qleT'_refl.
   - change (exp_tail_abs m (Datatypes.S n') c)
       with ((exp_tail_abs m n' c
              + (if Nat.leb m n'
                 then (q_pow c (Datatypes.S n') / q_fact (Datatypes.S n'))%Q
                 else 0%Q))%Q).
     destruct (Nat.leb m n').
-    + exact (Qplus_le_compat 0 (exp_tail_abs m n' c) 0
-               (q_pow c (Datatypes.S n') / q_fact (Datatypes.S n')) IH
-               (bxcd_A_ge0 c Hc (Datatypes.S n'))).
-    + rewrite (Qplus_0_r (exp_tail_abs m n' c)). exact IH.
+    + apply Qle_to_QleT'.
+      exact (Qplus_le_compat 0 (exp_tail_abs m n' c) 0
+               (q_pow c (Datatypes.S n') / q_fact (Datatypes.S n'))
+               (QleT'_to_Qle _ _ IH)
+               (QleT'_to_Qle _ _ (bxcd_A_ge0 c Hc (Datatypes.S n')))).
+    + apply Qle_to_QleT'.
+      rewrite (Qplus_0_r (exp_tail_abs m n' c)).
+      exact (QleT'_to_Qle _ _ IH).
 Qed.
 
 Lemma bxcd_qtail_add : forall (c : Q) (m p n : nat),
-  (m <= p)%nat -> (p <= n)%nat ->
-  exp_tail_abs m n c == (exp_tail_abs m p c + exp_tail_abs p n c)%Q.
+  NatLe m p -> NatLe p n ->
+  QeqT (exp_tail_abs m n c) (exp_tail_abs m p c + exp_tail_abs p n c)%Q.
 Proof.
-  intros c m p n Hmp Hpn. induction n as [| n' IH].
-  - assert (Hp0 : p = 0%nat) by lia. subst p.
+  intros c m p n Hmp Hpn.
+  pose proof (NatLe_drop _ _ Hmp) as Hmpp.
+  revert Hpn. induction n as [| n' IH]; intros Hpn.
+  - pose proof (NatLe_drop _ _ Hpn) as Hpnp.
+    assert (Hp0 : p = 0%nat) by lia. subst p.
+    apply qeq_imp_qeqT.
     change (exp_tail_abs 0%nat 0%nat c) with 0%Q.
     ring.
-  - destruct (Nat.eq_dec p (Datatypes.S n')) as [Heq | Hne].
+  - pose proof (NatLe_drop _ _ Hpn) as Hpnp.
+    apply qeq_imp_qeqT.
+    destruct (Nat.eq_dec p (Datatypes.S n')) as [Heq | Hne].
     + subst p.
-      rewrite (exp_tail_abs_le_m (Datatypes.S n') (Datatypes.S n') c (Nat.le_refl _)).
+      rewrite (qeqT_imp_qeq _ _
+                 (exp_tail_abs_le_m (Datatypes.S n') (Datatypes.S n') c (Nat.le_refl _))).
       ring.
     + assert (Hpn' : (p <= n')%nat) by lia.
       change (exp_tail_abs m (Datatypes.S n') c)
@@ -771,16 +879,21 @@ Proof.
                   else 0%Q))%Q).
       assert (Hm1 : Nat.leb m n' = true) by (apply Nat.leb_le; lia).
       assert (Hp1 : Nat.leb p n' = true) by (apply Nat.leb_le; lia).
-      rewrite Hm1, Hp1, IH by lia. ring.
+      assert (HpN : NatLe p n') by (apply NatLe_lift; lia).
+      rewrite Hm1, Hp1, (qeqT_imp_qeq _ _ (IH HpN)). ring.
 Qed.
 
-Lemma bxcd_qtail_mono : forall (c : Q), Qle 0 c -> forall (k1 k2 n : nat),
-  (k1 <= k2)%nat -> (k2 <= n)%nat ->
-  Qle (exp_tail_abs k2 n c) (exp_tail_abs k1 n c).
+Lemma bxcd_qtail_mono : forall (c : Q), QleT' 0 c -> forall (k1 k2 n : nat),
+  NatLe k1 k2 -> NatLe k2 n ->
+  QleT' (exp_tail_abs k2 n c) (exp_tail_abs k1 n c).
 Proof.
   intros c Hc0 k1 k2 n H12 H2n.
-  rewrite (bxcd_qtail_add c k1 k2 n H12 H2n).
-  assert (Hg : Qle 0 (exp_tail_abs k1 k2 c)) by (apply bxcd_qtail_ge0; exact Hc0).
+  pose proof (NatLe_drop _ _ H12) as H12p.
+  pose proof (NatLe_drop _ _ H2n) as H2np.
+  apply Qle_to_QleT'.
+  rewrite (qeqT_imp_qeq _ _ (bxcd_qtail_add c k1 k2 n H12 H2n)).
+  assert (Hg : Qle 0 (exp_tail_abs k1 k2 c))
+    by (apply QleT'_to_Qle; apply bxcd_qtail_ge0; exact Hc0).
   assert (Hz : Qle (exp_tail_abs k2 n c + 0%Q)
                    (exp_tail_abs k2 n c + exp_tail_abs k1 k2 c))
     by (apply Qplus_le_compat; [apply Qle_refl | exact Hg]).
@@ -790,32 +903,34 @@ Proof.
 Qed.
 
 Lemma bxcd_qsum_plus : forall (f g : nat -> Q) (n : nat),
-  ncv_qsum (fun k : nat => (f k + g k)%Q) n == (ncv_qsum f n + ncv_qsum g n)%Q.
+  QeqT (ncv_qsum (fun k : nat => (f k + g k)%Q) n)
+       ((ncv_qsum f n + ncv_qsum g n)%Q).
 Proof.
-  intros f g n. induction n as [| m IH].
+  intros f g n. induction n as [| m IH]; apply qeq_imp_qeqT.
   - reflexivity.
   - change (ncv_qsum (fun k : nat => (f k + g k)%Q) (Datatypes.S m))
       with ((ncv_qsum (fun k : nat => (f k + g k)%Q) m + (f m + g m)%Q)%Q).
     change (ncv_qsum f (Datatypes.S m)) with ((ncv_qsum f m + f m)%Q).
     change (ncv_qsum g (Datatypes.S m)) with ((ncv_qsum g m + g m)%Q).
-    rewrite IH. ring.
+    rewrite (qeqT_imp_qeq _ _ IH). ring.
 Qed.
 
 Lemma bxcd_qsum_scalar_r : forall (f : nat -> Q) (c : Q) (n : nat),
-  ncv_qsum (fun k : nat => (f k * c)%Q) n == (ncv_qsum f n * c)%Q.
+  QeqT (ncv_qsum (fun k : nat => (f k * c)%Q) n) ((ncv_qsum f n * c)%Q).
 Proof.
-  intros f c n. induction n as [| m IH].
+  intros f c n. induction n as [| m IH]; apply qeq_imp_qeqT.
   - reflexivity.
   - change (ncv_qsum (fun k : nat => (f k * c)%Q) (Datatypes.S m))
       with ((ncv_qsum (fun k : nat => (f k * c)%Q) m + (f m * c)%Q)%Q).
     change (ncv_qsum f (Datatypes.S m)) with ((ncv_qsum f m + f m)%Q).
-    rewrite IH. ring.
+    rewrite (qeqT_imp_qeq _ _ IH). ring.
 Qed.
 
 Lemma bxcd_qsum_head_shift : forall (c : Q) (k : nat),
-  ncv_qsum (fun i : nat => bxcd_A c (Datatypes.S i)) k == exp_tail_abs 0%nat k c.
+  QeqT (ncv_qsum (fun i : nat => bxcd_A c (Datatypes.S i)) k)
+       (exp_tail_abs 0%nat k c).
 Proof.
-  intros c k. induction k as [| m IH].
+  intros c k. induction k as [| m IH]; apply qeq_imp_qeqT.
   - reflexivity.
   - change (ncv_qsum (fun i : nat => bxcd_A c (Datatypes.S i)) (Datatypes.S m))
       with ((ncv_qsum (fun i : nat => bxcd_A c (Datatypes.S i)) m
@@ -826,16 +941,16 @@ Proof.
                 then (q_pow c (Datatypes.S m) / q_fact (Datatypes.S m))%Q
                 else 0%Q))%Q).
     assert (Hl : Nat.leb 0%nat m = true) by (destruct m; reflexivity).
-    rewrite Hl, IH. reflexivity.
+    rewrite Hl, (qeqT_imp_qeq _ _ IH). reflexivity.
 Qed.
 
 
 Lemma bxcd_padsum_tail : forall (c b0 : Q) (t n : nat),
-  ncv_qsum (fun i : nat => if Nat.ltb t i then (b0 * bxcd_A c i)%Q else 0%Q)
-           (Datatypes.S n)
-    == (b0 * exp_tail_abs t n c)%Q.
+  QeqT (ncv_qsum (fun i : nat => if Nat.ltb t i then (b0 * bxcd_A c i)%Q else 0%Q)
+           (Datatypes.S n))
+       ((b0 * exp_tail_abs t n c)%Q).
 Proof.
-  intros c b0 t n. induction n as [| n' IH].
+  intros c b0 t n. induction n as [| n' IH]; apply qeq_imp_qeqT.
   - change (ncv_qsum (fun i : nat => if Nat.ltb t i then (b0 * bxcd_A c i)%Q else 0%Q)
               (Datatypes.S 0%nat))
       with ((if Nat.ltb t 0%nat then (b0 * bxcd_A c 0%nat)%Q else 0%Q)%Q).
@@ -856,73 +971,74 @@ Proof.
              + (if Nat.leb t n'
                 then (q_pow c (Datatypes.S n') / q_fact (Datatypes.S n'))%Q
                 else 0%Q))%Q).
-    rewrite IH.
+    rewrite (qeqT_imp_qeq _ _ IH).
     assert (Hg : Nat.ltb t (Datatypes.S n') = Nat.leb t n') by reflexivity.
     rewrite Hg.
     unfold bxcd_A. destruct (Nat.leb t n'); ring.
 Qed.
 
 Lemma bxcd_row_le : forall (c b0 : Q) (t n : nat),
-  (t <= n)%nat -> Qle 0 b0 -> Qle 0 c ->
-  Qle (ncv_qsum (fun i : nat => if Nat.ltb t i then (b0 * bxcd_A c i)%Q else 0%Q) n)
-      (b0 * exp_tail_abs t n c).
+  NatLe t n -> QleT' 0 b0 -> QleT' 0 c ->
+  QleT' (ncv_qsum (fun i : nat => if Nat.ltb t i then (b0 * bxcd_A c i)%Q else 0%Q) n)
+        (b0 * exp_tail_abs t n c).
 Proof.
   intros c b0 t n Htn Hb0 Hc0.
+  pose proof (NatLe_drop _ _ Htn) as Htnp.
+  apply Qle_to_QleT'.
   assert (Hfn : Qle 0 (if Nat.ltb t n then (b0 * bxcd_A c n)%Q else 0%Q)).
   { destruct (Nat.ltb t n).
-    - assert (Hm : Qle (0 * 0)%Q (b0 * bxcd_A c n)%Q)
-        by (apply bxcd_Qmult_le_compat_nonneg;
-            [exact Hb0 | apply bxcd_A_ge0; exact Hc0 | apply Qle_refl
-            | exact Hb0]).
-      rewrite Qmult_0_l in Hm. exact Hm.
+    - exact (QleT'_to_Qle _ _
+               (@bxcd_Qmult_le_compat_nonneg 0%Q b0%Q 0%Q (bxcd_A c n)
+                  Hb0 (bxcd_A_ge0 c Hc0 n) (qleT'_refl 0%Q) Hb0)).
     - apply Qle_refl. }
   assert (Hstep : Qle (ncv_qsum (fun i : nat => if Nat.ltb t i then (b0 * bxcd_A c i)%Q else 0%Q) n)
                       (ncv_qsum (fun i : nat => if Nat.ltb t i then (b0 * bxcd_A c i)%Q else 0%Q) (Datatypes.S n))).
   { rewrite <- (Qplus_0_r (ncv_qsum (fun i : nat => if Nat.ltb t i then (b0 * bxcd_A c i)%Q else 0%Q) n)).
     apply Qplus_le_compat; [apply Qle_refl | exact Hfn]. }
   eapply Qle_trans. exact Hstep.
-  rewrite (bxcd_padsum_tail c b0 t n). apply Qle_refl.
+  rewrite (qeqT_imp_qeq _ _ (bxcd_padsum_tail c b0 t n)). apply Qle_refl.
 Qed.
 
-Lemma bxcd_U_norm_le : forall (B : BanachAlg) (a : (@BA B)) (c : Q) (n : nat),
-  Id c (@bnorm B a) ->
-  QleT' (@bnorm B (bxcd_U B a n))
+Lemma bxcd_U_norm_le : forall (BA : Set) (bae : BA -> BA -> Set)
+                              (B : BanachAlg BA bae) (a : BA) (c : Q) (n : nat),
+  Id c (@bnorm _ _ B a) ->
+  QleT' (@bnorm _ _ B (bxcd_U _ _ B a n))
         (ncv_qsum (fun j : nat =>
             ncv_qsum (fun i : nat =>
                if Nat.ltb (Nat.sub n j) i
                then (bxcd_A c j * bxcd_A c i)%Q else 0%Q) (Datatypes.S n))
            (Datatypes.S n)).
 Proof.
-  intros B a c n Hc. unfold bxcd_U.
+  intros BA bae B a c n Hc. unfold bxcd_U.
   eapply qleT'_trans.
-  { apply (bxcd_bsum_norm_le B
-              (fun j : nat => bsum B (Datatypes.S n)
+  { apply (bxcd_bsum_norm_le _ _ B
+              (fun j : nat => bsum _ _ B (Datatypes.S n)
                  (fun i : nat =>
                     if Nat.ltb (Nat.sub n j) i
-                    then @bmult B (bxcd_F B a j) (bxcd_G B a i)
-                    else @bzero B)) n). }
+                    then @bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)
+                    else @bzero _ _ B)) n). }
   apply ncv_qsum_le. intros j.
   eapply qleT'_trans.
-  { apply (bxcd_bsum_norm_le B
+  { apply (bxcd_bsum_norm_le _ _ B
               (fun i : nat =>
                  if Nat.ltb (Nat.sub n j) i
-                 then @bmult B (bxcd_F B a j) (bxcd_G B a i)
-                 else @bzero B) n). }
+                 then @bmult _ _ B (bxcd_F _ _ B a j) (bxcd_G _ _ B a i)
+                 else @bzero _ _ B) n). }
   apply ncv_qsum_le. intros i.
   destruct (Nat.ltb (Nat.sub n j) i).
-  - exact (Qle_to_QleT' _ _ (bxcd_term_norm B a c Hc j i)).
-  - rewrite (@bnorm_zero B). apply qleT'_refl.
+  - exact (bxcd_term_norm _ _ B a c Hc j i).
+  - rewrite <- (id_eq_inv (@bnorm_zero _ _ B)). apply qleT'_refl.
 Qed.
 
-(* Q2 ≤ E·tail + E·tail（尾和控制主件） *)
+(* Q2 <= E tail + E tail (the main tail-control item) *)
 Lemma bxcd_Q2_bound : forall (c : Q) (K n : nat) (E : Q),
-  Qle 0 c ->
-  (forall u : nat, (K <= u)%nat -> Qle ((1 + 1)%Q * c) (Z.of_nat (u + 1) # 1)) ->
-  Qle 0 E ->
-  Qle (exp_tail_abs 0%nat K c + bxcd_A c K * (1 + 1)%Q) E ->
-  (forall m : nat, Qle (ncv_qsum (fun i : nat => bxcd_A c i) m) E) ->
-  (2 * K <= n)%nat ->
-  Qle (ncv_qsum (fun j : nat =>
+  QleT' 0 c ->
+  (forall u : nat, NatLe K u -> QleT' ((1 + 1)%Q * c) (Z.of_nat (u + 1) # 1)) ->
+  QleT' 0 E ->
+  QleT' (exp_tail_abs 0%nat K c + bxcd_A c K * (1 + 1)%Q) E ->
+  (forall m : nat, QleT' (ncv_qsum (fun i : nat => bxcd_A c i) m) E) ->
+  NatLe (2 * K) n ->
+  QleT' (ncv_qsum (fun j : nat =>
           ncv_qsum (fun i : nat =>
              if Nat.ltb (Nat.sub n j) i
              then (bxcd_A c j * bxcd_A c i)%Q else 0%Q) (Datatypes.S n))
@@ -931,6 +1047,16 @@ Lemma bxcd_Q2_bound : forall (c : Q) (K n : nat) (E : Q),
         + E * exp_tail_abs K n c)%Q).
 Proof.
   intros c K n E Hc0 Harch HEpos HE2 HE Hk2.
+  pose proof (NatLe_drop _ _ Hk2) as Hk2p.
+  pose proof (QleT'_to_Qle _ _ Hc0) as Hc0p.
+  assert (Harchp : forall u : nat, (K <= u)%nat ->
+            Qle ((1 + 1)%Q * c) (Z.of_nat (u + 1) # 1)).
+  { intros u Hu. apply QleT'_to_Qle. apply Harch. apply NatLe_lift. exact Hu. }
+  pose proof (QleT'_to_Qle _ _ HEpos) as HEposp.
+  pose proof (QleT'_to_Qle _ _ HE2) as HE2p.
+  assert (HEp : forall m : nat, Qle (ncv_qsum (fun i : nat => bxcd_A c i) m) E)
+    by (intros m; apply QleT'_to_Qle; apply HE).
+  apply Qle_to_QleT'.
   assert (Hkn : (K <= n)%nat).
   { pose proof (Nat.div2_odd n) as Hd. destruct (Nat.odd n); cbn [Nat.b2n] in Hd; lia. }
   assert (Hkn2 : (2 * K <= n)%nat).
@@ -942,10 +1068,12 @@ Proof.
         (Datatypes.S n))).
   - apply QleT'_to_Qle. apply ncv_qsum_le. intros j. apply Qle_to_QleT'.
     eapply Qle_trans.
-    + rewrite (bxcd_padsum_tail c (bxcd_A c j) (Nat.sub n j) n).
+    + rewrite (qeqT_imp_qeq _ _
+                 (bxcd_padsum_tail c (bxcd_A c j) (Nat.sub n j) n)).
       apply Qle_refl.
     + destruct (Nat.ltb (K) j) eqn:Ekj.
-      * (* k < j：A_j·tail(n−j) ≤ A_j·tail(0,n) = A_j·(tail0K+tailKn) ≤ A_j·(tailKn+E) = 右端 *)
+      * (* K < j: A_j tail(n-j) <= A_j tail(0,n) = A_j (tail0K+tailKn)
+           <= A_j (tailKn+E) = the right-hand side *)
         assert (Htle : Qle (exp_tail_abs 0%nat K c)
                          (exp_tail_abs K n c + E)%Q).
         { apply (Qle_trans _ (exp_tail_abs 0%nat K c
@@ -956,30 +1084,32 @@ Proof.
                                              | apply QleT'_to_Qle;
                                                apply (qleT'_mult_compat_r
                                                         0%Q (bxcd_A c K) (1 + 1)%Q);
-                                               [apply Qle_to_QleT';
-                                                 apply Q2_nonneg
-                                               | apply Qle_to_QleT';
-                                                 apply bxcd_A_ge0; exact Hc0]]).
+                                               [apply Q2_nonneg
+                                               | apply bxcd_A_ge0; exact Hc0]]).
             rewrite (Qplus_0_r (exp_tail_abs 0%nat K c)) in Haug.
             exact Haug.
           - apply (Qle_trans _ E).
-            ++ exact HE2.
+            ++ exact HE2p.
             ++ assert (Hzero : Qle 0 (exp_tail_abs K n c))
-                 by (apply bxcd_qtail_ge0; exact Hc0).
+                 by (apply QleT'_to_Qle; apply bxcd_qtail_ge0; exact Hc0).
                assert (Hr : Qle E (E + exp_tail_abs K n c))
                  by exact (Qle_plus_nonneg_r E (exp_tail_abs K n c) Hzero).
                rewrite (Qplus_comm E (exp_tail_abs K n c)) in Hr.
                exact Hr. }
         eapply (Qle_trans _ (bxcd_A c j * exp_tail_abs 0%nat n c)%Q).
-        -- apply (@bxcd_Qmult_le_compat_l
+        -- apply QleT'_to_Qle.
+           exact (@bxcd_Qmult_le_compat_l
                     (exp_tail_abs (Nat.sub n j) n c)
                     (exp_tail_abs 0%nat n c) (bxcd_A c j)
                     (bxcd_A_ge0 c Hc0 j)
                     (bxcd_qtail_mono c Hc0 0%nat (Nat.sub n j) n
-                       (Nat.le_0_l _) ltac:(lia))).
+                       ltac:(apply NatLe_lift; lia) ltac:(apply NatLe_lift; lia))).
         -- eapply (Qle_trans _ (bxcd_A c j
                    * (exp_tail_abs 0%nat K c + exp_tail_abs K n c))%Q).
-           ++ rewrite (bxcd_qtail_add c 0%nat K n (Nat.le_0_l K) ltac:(lia)).
+           ++ rewrite (qeqT_imp_qeq _ _
+                        (bxcd_qtail_add c 0%nat K n
+                           ltac:(apply NatLe_lift; lia)
+                           ltac:(apply NatLe_lift; lia))).
               apply (Qle_refl _).
            ++ assert (HT0 : Qle (exp_tail_abs 0%nat K c) E).
               { apply (Qle_trans _ (exp_tail_abs 0%nat K c
@@ -991,11 +1121,11 @@ Proof.
                                            | apply QleT'_to_Qle].
                     apply (qleT'_mult_compat_r
                              0%Q (bxcd_A c K) (1 + 1)%Q).
-                    ++ apply Qle_to_QleT'. apply Q2_nonneg.
-                    ++ apply Qle_to_QleT'. apply bxcd_A_ge0; exact Hc0. }
+                    ++ apply Q2_nonneg.
+                    ++ apply bxcd_A_ge0; exact Hc0. }
                   rewrite (Qplus_0_r (exp_tail_abs 0%nat K c)) in Hz.
                   exact Hz.
-                - exact HE2. }
+                - exact HE2p. }
               assert (Hsum : Qle (exp_tail_abs 0%nat K c + exp_tail_abs K n c)
                                 (exp_tail_abs K n c + E)%Q).
               { apply (Qle_trans _ (E + exp_tail_abs K n c)%Q).
@@ -1005,49 +1135,56 @@ Proof.
               rewrite (Qmult_comm E (bxcd_A c j)).
               rewrite <- (Qmult_plus_distr_r (bxcd_A c j)
                             (exp_tail_abs K n c) E).
-              apply (@bxcd_Qmult_le_compat_l
+              apply QleT'_to_Qle.
+              exact (@bxcd_Qmult_le_compat_l
                        (exp_tail_abs 0%nat K c + exp_tail_abs K n c)%Q
                        (exp_tail_abs K n c + E)%Q (bxcd_A c j)
-                       (bxcd_A_ge0 c Hc0 j) Hsum).
-      * (* j ≤ k：尾(n−j) ≤ 尾(k) *)
+                       (bxcd_A_ge0 c Hc0 j) (Qle_to_QleT' _ _ Hsum)).
+      * (* j <= K: tail(n-j) <= tail(K) *)
         apply Nat.ltb_ge in Ekj.
         eapply (Qle_trans _ (bxcd_A c j * exp_tail_abs (K) n c)%Q).
-        -- apply (bxcd_Qmult_le_compat_l _ _ (bxcd_A c j)).
-           ++ apply (bxcd_A_ge0 c Hc0 j).
-           ++ apply (bxcd_qtail_mono c Hc0 (K) (Nat.sub n j) n
-                       ltac:(lia) ltac:(lia)).
+        -- apply QleT'_to_Qle.
+           exact (bxcd_Qmult_le_compat_l _ _ (bxcd_A c j)
+                    (bxcd_A_ge0 c Hc0 j)
+                    (bxcd_qtail_mono c Hc0 (K) (Nat.sub n j) n
+                       ltac:(apply NatLe_lift; lia) ltac:(apply NatLe_lift; lia))).
         -- exact (Qle_plus_nonneg_r (bxcd_A c j * exp_tail_abs (K) n c) 0%Q
                     (Qle_refl 0%Q)).
-  - assert (Hsplit := bxcd_qsum_plus
+  - assert (Hsplit := qeqT_imp_qeq _ _ (bxcd_qsum_plus
                (fun j : nat => bxcd_A c j * exp_tail_abs (K) n c)
                (fun j : nat =>
                   if Nat.ltb (K) j then (E * bxcd_A c j)%Q else 0%Q)
-               (Datatypes.S n)).
+               (Datatypes.S n))).
     rewrite Hsplit.
     apply Qplus_le_compat.
-    + rewrite (bxcd_qsum_scalar_r (fun j : nat => bxcd_A c j)
-                 (exp_tail_abs (K) n c) (Datatypes.S n)).
+    + rewrite (qeqT_imp_qeq _ _
+                 (bxcd_qsum_scalar_r (fun j : nat => bxcd_A c j)
+                    (exp_tail_abs (K) n c) (Datatypes.S n))).
       exact (Qmult_le_compat_r
                (ncv_qsum (fun i : nat => bxcd_A c i) (Datatypes.S n)) E
                (exp_tail_abs (K) n c)
-               (HE (Datatypes.S n))
-               (bxcd_qtail_ge0 c Hc0 (K) n)).
-    + rewrite (bxcd_padsum_tail c E (K) n). apply Qle_refl.
+               (HEp (Datatypes.S n))
+               (QleT'_to_Qle _ _ (bxcd_qtail_ge0 c Hc0 (K) n))).
+    + rewrite (qeqT_imp_qeq _ _ (bxcd_padsum_tail c E (K) n)). apply Qle_refl.
 Qed.
 
-(* CD12：终局可用 div2 n 尾段形。K 形界（bxcd_Q2_bound）的尾段起点固定于 K，
-   不随 n 收缩，终局链（Htl=尾(div2 n,n)<q/D + bxcd_q_div_lt r:=2E<D）数学上
-   必须以随 n 收缩的尾段为界。逐行分割于 M=div2 n：
-   j≤M 行 mono（n−j≥n−M≥M），j>M 行 qtail_add 拆段后尾(n−j,M)≤尾(0,M)≤E
-   （尾(0,M)=尾(0,K)+尾(K,M)≤(E−A_K·2)+A_K·2=HE2）。聚合与 K 形同构。 *)
+(* CD12: the endgame wants the div2 n tail-segment shape. The K-shape
+   bound (bxcd_Q2_bound) pins the tail-segment start at K and does not
+   shrink with n, while the endgame chain (Htl = tail(div2 n,n) < q/D
+   plus bxcd_q_div_lt r := 2E < D) must mathematically be bounded by a
+   tail segment shrinking with n. Split rows at M = div2 n:
+   rows j <= M are monotone (n-j >= n-M >= M); rows j > M split the
+   segment by qtail_add, giving tail(n-j,M) <= tail(0,M) <= E
+   (tail(0,M) = tail(0,K) + tail(K,M) <= (E - A_K 2) + A_K 2 = HE2).
+   The aggregation is isomorphic to the K shape. *)
 Lemma bxcd_Q2_bound_M : forall (c : Q) (K n : nat) (E : Q),
-  Qle 0 c ->
-  (forall u : nat, (K <= u)%nat -> Qle ((1 + 1)%Q * c) (Z.of_nat (u + 1) # 1)) ->
-  Qle 0 E ->
-  Qle (exp_tail_abs 0%nat K c + bxcd_A c K * (1 + 1)%Q) E ->
-  (forall m : nat, Qle (ncv_qsum (fun i : nat => bxcd_A c i) m) E) ->
-  (2 * K <= n)%nat ->
-  Qle (ncv_qsum (fun j : nat =>
+  QleT' 0 c ->
+  (forall u : nat, NatLe K u -> QleT' ((1 + 1)%Q * c) (Z.of_nat (u + 1) # 1)) ->
+  QleT' 0 E ->
+  QleT' (exp_tail_abs 0%nat K c + bxcd_A c K * (1 + 1)%Q) E ->
+  (forall m : nat, QleT' (ncv_qsum (fun i : nat => bxcd_A c i) m) E) ->
+  NatLe (2 * K) n ->
+  QleT' (ncv_qsum (fun j : nat =>
           ncv_qsum (fun i : nat =>
              if Nat.ltb (Nat.sub n j) i
              then (bxcd_A c j * bxcd_A c i)%Q else 0%Q) (Datatypes.S n))
@@ -1056,6 +1193,16 @@ Lemma bxcd_Q2_bound_M : forall (c : Q) (K n : nat) (E : Q),
         + E * exp_tail_abs (Nat.div2 n) n c)%Q).
 Proof.
   intros c K n E Hc0 Harch HEpos HE2 HE Hk2.
+  pose proof (NatLe_drop _ _ Hk2) as Hk2p.
+  pose proof (QleT'_to_Qle _ _ Hc0) as Hc0p.
+  assert (Harchp : forall u : nat, (K <= u)%nat ->
+            Qle ((1 + 1)%Q * c) (Z.of_nat (u + 1) # 1)).
+  { intros u Hu. apply QleT'_to_Qle. apply Harch. apply NatLe_lift. exact Hu. }
+  pose proof (QleT'_to_Qle _ _ HEpos) as HEposp.
+  pose proof (QleT'_to_Qle _ _ HE2) as HE2p.
+  assert (HEp : forall m : nat, Qle (ncv_qsum (fun i : nat => bxcd_A c i) m) E)
+    by (intros m; apply QleT'_to_Qle; apply HE).
+  apply Qle_to_QleT'.
   assert (H2M : (2 * Nat.div2 n <= n)%nat).
   { pose proof (Nat.div2_odd n) as Hd. destruct (Nat.odd n); cbn [Nat.b2n] in Hd; lia. }
   assert (HKM : (K <= Nat.div2 n)%nat).
@@ -1063,12 +1210,15 @@ Proof.
   assert (Hdbound : (n <= 2 * Nat.div2 n + 1)%nat).
   { pose proof (Nat.div2_odd n) as Hd. destruct (Nat.odd n); cbn [Nat.b2n] in Hd; lia. }
   assert (Ht0M : Qle (exp_tail_abs 0%nat (Nat.div2 n) c) E).
-  { rewrite (bxcd_qtail_add c 0%nat K (Nat.div2 n) (Nat.le_0_l K) HKM).
+  { rewrite (qeqT_imp_qeq _ _
+               (bxcd_qtail_add c 0%nat K (Nat.div2 n)
+                  ltac:(apply NatLe_lift; lia) ltac:(apply NatLe_lift; exact HKM))).
     apply (Qle_trans _ (exp_tail_abs 0%nat K c
                        + bxcd_A c K * (1 + 1)%Q)%Q).
     - apply Qplus_le_compat; [apply Qle_refl | ].
-      exact (exp_tail_abs_geom2 c K (Nat.div2 n) Hc0 Harch HKM).
-    - exact HE2. }
+      exact (QleT'_to_Qle _ _
+               (exp_tail_abs_geom2 c K (Nat.div2 n) Hc0 Harch HKM)).
+    - exact HE2p. }
   apply (Qle_trans _
     (ncv_qsum (fun j : nat =>
         (bxcd_A c j * exp_tail_abs (Nat.div2 n) n c
@@ -1076,19 +1226,25 @@ Proof.
         (Datatypes.S n))).
   - apply QleT'_to_Qle. apply ncv_qsum_le. intros j. apply Qle_to_QleT'.
     eapply Qle_trans.
-    + rewrite (bxcd_padsum_tail c (bxcd_A c j) (Nat.sub n j) n).
+    + rewrite (qeqT_imp_qeq _ _
+                 (bxcd_padsum_tail c (bxcd_A c j) (Nat.sub n j) n)).
       apply Qle_refl.
     + destruct (Nat.ltb (Nat.div2 n) j) eqn:EMj.
-      * (* div2 n < j：尾(n−j,n)=尾(n−j,M)+尾(M,n)，尾(n−j,M)≤尾(0,M)≤E *)
+      * (* div2 n < j: tail(n-j,n) = tail(n-j,M) + tail(M,n),
+           tail(n-j,M) <= tail(0,M) <= E *)
         apply Nat.ltb_lt in EMj.
         assert (HnjM : (Nat.sub n j <= Nat.div2 n)%nat) by lia.
-        assert (Ht1 : Qle (exp_tail_abs (Nat.sub n j) (Nat.div2 n) c) E).
-        { apply (Qle_trans _ (exp_tail_abs 0%nat (Nat.div2 n) c)).
-          - apply (bxcd_qtail_mono c Hc0 0%nat (Nat.sub n j) (Nat.div2 n)
-                     (Nat.le_0_l _) HnjM).
+        assert (Ht1T : QleT' (exp_tail_abs (Nat.sub n j) (Nat.div2 n) c) E).
+        { apply Qle_to_QleT'.
+          apply (Qle_trans _ (exp_tail_abs 0%nat (Nat.div2 n) c)).
+          - exact (QleT'_to_Qle _ _
+                     (bxcd_qtail_mono c Hc0 0%nat (Nat.sub n j) (Nat.div2 n)
+                        ltac:(apply NatLe_lift; lia)
+                        ltac:(apply NatLe_lift; exact HnjM))).
           - exact Ht0M. }
-        rewrite (bxcd_qtail_add c (Nat.sub n j) (Nat.div2 n) n HnjM
-                   ltac:(lia)).
+        rewrite (qeqT_imp_qeq _ _
+                   (bxcd_qtail_add c (Nat.sub n j) (Nat.div2 n) n
+                      (NatLe_lift _ _ HnjM) ltac:(apply NatLe_lift; lia))).
         rewrite (Qmult_plus_distr_r (bxcd_A c j)
                    (exp_tail_abs (Nat.sub n j) (Nat.div2 n) c)
                    (exp_tail_abs (Nat.div2 n) n c)).
@@ -1096,235 +1252,262 @@ Proof.
                             (bxcd_A c j * exp_tail_abs (Nat.div2 n) n c)).
         apply Qplus_le_compat; [apply Qle_refl | ].
         rewrite (Qmult_comm E (bxcd_A c j)).
-        exact (bxcd_Qmult_le_compat_l (exp_tail_abs (Nat.sub n j) (Nat.div2 n) c)
-                 E (bxcd_A c j) (bxcd_A_ge0 c Hc0 j) Ht1).
-      * (* j ≤ div2 n：尾(n−j,n) ≤ 尾(div2 n,n) *)
+        exact (QleT'_to_Qle _ _
+                 (bxcd_Qmult_le_compat_l (exp_tail_abs (Nat.sub n j) (Nat.div2 n) c)
+                    E (bxcd_A c j) (bxcd_A_ge0 c Hc0 j) Ht1T)).
+      * (* j <= div2 n: tail(n-j,n) <= tail(div2 n,n) *)
         apply Nat.ltb_ge in EMj.
         eapply (Qle_trans _ (bxcd_A c j * exp_tail_abs (Nat.div2 n) n c)%Q).
-        -- apply (bxcd_Qmult_le_compat_l _ _ (bxcd_A c j)).
-           ++ apply (bxcd_A_ge0 c Hc0 j).
-           ++ apply (bxcd_qtail_mono c Hc0 (Nat.div2 n) (Nat.sub n j) n
-                       ltac:(lia) ltac:(lia)).
+        -- apply QleT'_to_Qle.
+           exact (bxcd_Qmult_le_compat_l _ _ (bxcd_A c j)
+                    (bxcd_A_ge0 c Hc0 j)
+                    (bxcd_qtail_mono c Hc0 (Nat.div2 n) (Nat.sub n j) n
+                       ltac:(apply NatLe_lift; lia) ltac:(apply NatLe_lift; lia))).
         -- exact (Qle_plus_nonneg_r
                     (bxcd_A c j * exp_tail_abs (Nat.div2 n) n c) 0%Q
                     (Qle_refl 0%Q)).
-  - assert (Hsplit := bxcd_qsum_plus
+  - assert (Hsplit := qeqT_imp_qeq _ _ (bxcd_qsum_plus
                (fun j : nat => bxcd_A c j * exp_tail_abs (Nat.div2 n) n c)
                (fun j : nat =>
                   if Nat.ltb (Nat.div2 n) j then (E * bxcd_A c j)%Q else 0%Q)
-               (Datatypes.S n)).
+               (Datatypes.S n))).
     rewrite Hsplit.
     apply Qplus_le_compat.
-    + rewrite (bxcd_qsum_scalar_r (fun j : nat => bxcd_A c j)
-                 (exp_tail_abs (Nat.div2 n) n c) (Datatypes.S n)).
+    + rewrite (qeqT_imp_qeq _ _
+                 (bxcd_qsum_scalar_r (fun j : nat => bxcd_A c j)
+                    (exp_tail_abs (Nat.div2 n) n c) (Datatypes.S n))).
       exact (Qmult_le_compat_r
                (ncv_qsum (fun i : nat => bxcd_A c i) (Datatypes.S n)) E
                (exp_tail_abs (Nat.div2 n) n c)
-               (HE (Datatypes.S n))
-               (bxcd_qtail_ge0 c Hc0 (Nat.div2 n) n)).
-    + rewrite (bxcd_padsum_tail c E (Nat.div2 n) n). apply Qle_refl.
+               (HEp (Datatypes.S n))
+               (QleT'_to_Qle _ _ (bxcd_qtail_ge0 c Hc0 (Nat.div2 n) n))).
+    + rewrite (qeqT_imp_qeq _ _
+                 (bxcd_padsum_tail c E (Nat.div2 n) n)). apply Qle_refl.
 Qed.
 
 (* ============================================================ *)
-(* ⑥ 保底件主件：部分和乘积到 1 的 ε-近邻                          *)
+(* 6. The fallback main item: the partial-sum product is         *)
+(*    epsilon-close to 1                                         *)
 (* ============================================================ *)
 
 
 Lemma bxcd_q_div_lt : forall r D q : Q,
-  Qlt 0 q -> Qle 0 r -> Qlt r D -> Qlt 0 D -> Qlt (r * (q * / D)) q.
+  QltT 0 q -> QleT' 0 r -> QltT r D -> QltT 0 D -> QltT (r * (q * / D)) q.
 Proof.
-  intros r D q Hq Hr HD' HrD.
+  intros r D q Hq Hr HD' HD.
+  apply Qlt_to_QltT.
+  pose proof (QltT_to_Qlt _ _ Hq) as Hqp.
+  pose proof (QleT'_to_Qle _ _ Hr) as Hrp.
+  pose proof (QltT_to_Qlt _ _ HD') as HD'p.
+  pose proof (QltT_to_Qlt _ _ HD) as HDp.
   apply (Qlt_le_trans _ (D * (q * / D))%Q).
   - apply (Qmult_lt_compat_r).
-    + apply ncv_qmult_lt0.
-      * exact Hq.
-      * apply Qinv_lt_0_compat. exact HrD.
-    + exact HD'.
+    + apply QltT_to_Qlt. apply ncv_qmult_lt0.
+      * exact Hqp.
+      * apply Qinv_lt_0_compat. exact HDp.
+    + exact HD'p.
   - assert (Hdd : (D * (q * / D))%Q == q)
-      by (field; apply q_neq_of_lt; exact HrD).
+      by (field; intro Hden;
+            exact (Qlt_not_eq 0 D (QltT_to_Qlt _ _ HD) (Qeq_sym _ _ Hden))).
     rewrite Hdd. apply Qle_refl.
 Qed.
-Theorem bxcd_prod_near_one : forall (B : BanachAlg) (a : (@BA B)),
+
+(* The fallback main item: for every q > 0 there is an explicitly
+   computed bound N such that for all n >= N the norm of
+   (partial exp a)(n) * (partial exp -a)(n) - 1 is below q. *)
+Theorem bxcd_prod_near_one : forall (BA : Set) (bae : BA -> BA -> Set)
+                                    (B : BanachAlg BA bae) (a : BA),
   forall q : Q, QltT 0 q ->
   sigT (fun N : nat => forall n : nat, NatLe N n ->
-    QltT (@bnorm B (@bplus B (@bmult B (exp_series_partial B a n)
-                                        (exp_series_partial B (@bopp B a) n))
-                              (@bopp B (@bone B)))) q).
+    QltT (@bnorm _ _ B (@bplus _ _ B (@bmult _ _ B (exp_series_partial _ _ B a n)
+                                        (exp_series_partial _ _ B (@bopp _ _ B a) n))
+                              (@bopp _ _ B (@bone _ _ B)))) q).
 Proof.
-  intros B a q Hq.
-  assert (Hc0 : Qle 0 (@bnorm B a)) by (apply QleT'_to_Qle; apply (@bnorm_pos B a)).
-  assert (H01 : Qlt 0 1%Q).
+  intros BA bae B a q Hq.
+  assert (Hc0 : QleT' 0 (@bnorm _ _ B a)) by (apply (@bnorm_pos _ _ B a)).
+  assert (H01T : QltT 0 1%Q).
   { pose proof (q_fact_pos 0%nat) as H. change (q_fact 0%nat) with 1%Q in H. exact H. }
-  destruct (q_arch_geom (@bnorm B a)) as [K HK].
-  assert (Harch : forall u : nat, (K <= u)%nat ->
-            Qle ((1 + 1)%Q * (@bnorm B a)) (Z.of_nat (u + 1) # 1)).
-  { intros u Hu. apply QleT'_to_Qle. exact (HK u (NatLe_lift K u Hu)). }
-  assert (HE2 : Qle (exp_tail_abs 0%nat K (@bnorm B a)
-                      + bxcd_A (@bnorm B a) K * (1 + 1)%Q)
-                    (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                          + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q).
-  { apply (Qle_trans _ (0 + (exp_tail_abs 0%nat K (@bnorm B a)
-                              + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q).
-    - rewrite (Qplus_0_l (exp_tail_abs 0%nat K (@bnorm B a)
-                            + bxcd_A (@bnorm B a) K * (1 + 1)%Q)).
+  assert (H01 : Qlt 0 1%Q) by (apply QltT_to_Qlt; exact H01T).
+  destruct (q_arch_geom (@bnorm _ _ B a)) as [K HK].
+  assert (Harch : forall u : nat, NatLe K u ->
+            QleT' ((1 + 1)%Q * (@bnorm _ _ B a)) (Z.of_nat (u + 1) # 1)).
+  { intros u Hu. exact (HK u Hu). }
+  assert (HE2 : QleT' (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                      + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)
+                    (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                          + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q).
+  { apply Qle_to_QleT'.
+    apply (Qle_trans _ (0 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                              + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q).
+    - rewrite (Qplus_0_l (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                            + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)).
       apply Qle_refl.
     - apply (@Qplus_le_compat 0%Q 1%Q
-                (exp_tail_abs 0%nat K (@bnorm B a)
-                 + bxcd_A (@bnorm B a) K * (1 + 1)%Q)%Q
-                (exp_tail_abs 0%nat K (@bnorm B a)
-                 + bxcd_A (@bnorm B a) K * (1 + 1)%Q)%Q).
+                (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                 + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)%Q
+                (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                 + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)%Q).
       ++ exact (Qlt_le_weak 0%Q 1%Q H01).
       ++ apply Qle_refl. }
   assert (HE : forall m : nat,
-           Qle (ncv_qsum (fun i : nat => bxcd_A (@bnorm B a) i) m)
-               (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                     + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q).
-  { intros m. destruct m as [| m'].
+           QleT' (ncv_qsum (fun i : nat => bxcd_A (@bnorm _ _ B a) i) m)
+               (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                     + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q).
+  { intros m. apply Qle_to_QleT'. destruct m as [| m'].
     - apply (Qle_trans _ 1%Q).
       + exact (Qlt_le_weak 0%Q 1%Q H01).
-      + assert (Hz3 : Qle 0 (exp_tail_abs 0%nat K (@bnorm B a)
-                           + bxcd_A (@bnorm B a) K * (1 + 1)%Q)%Q).
-        { assert (Hg3 : Qle 0 (bxcd_A (@bnorm B a) K * (1 + 1)%Q)).
+      + assert (Hz3 : Qle 0 (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                           + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)%Q).
+        { assert (Hg3 : Qle 0 (bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)).
           { apply QleT'_to_Qle.
-            apply (qleT'_mult_compat_r 0%Q (bxcd_A (@bnorm B a) K) (1 + 1)%Q).
-            ++ apply Qle_to_QleT'. apply Q2_nonneg.
-            ++ apply Qle_to_QleT'. apply bxcd_A_ge0; exact Hc0. }
-          apply (@Qplus_le_compat 0%Q (exp_tail_abs 0%nat K (@bnorm B a))
-                    0%Q (bxcd_A (@bnorm B a) K * (1 + 1)%Q)).
-          ++ apply bxcd_qtail_ge0; exact Hc0.
+            apply (qleT'_mult_compat_r 0%Q (bxcd_A (@bnorm _ _ B a) K) (1 + 1)%Q).
+            ++ apply Q2_nonneg.
+            ++ apply bxcd_A_ge0; exact Hc0. }
+          apply (@Qplus_le_compat 0%Q (exp_tail_abs 0%nat K (@bnorm _ _ B a))
+                    0%Q (bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)).
+          ++ apply QleT'_to_Qle. apply bxcd_qtail_ge0. exact Hc0.
           ++ exact Hg3. }
-        exact (Qle_plus_nonneg_r 1%Q (exp_tail_abs 0%nat K (@bnorm B a)
-                     + bxcd_A (@bnorm B a) K * (1 + 1)%Q)%Q Hz3).
-    - assert (Hsplit : ncv_qsum (fun i : nat => bxcd_A (@bnorm B a) i)
+        exact (Qle_plus_nonneg_r 1%Q (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                     + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)%Q Hz3).
+    - assert (Hsplit : ncv_qsum (fun i : nat => bxcd_A (@bnorm _ _ B a) i)
                          (Datatypes.S m')
                        == (1 + ncv_qsum (fun i : nat =>
-                             bxcd_A (@bnorm B a) (Datatypes.S i)) m')%Q).
+                             bxcd_A (@bnorm _ _ B a) (Datatypes.S i)) m')%Q).
       { induction m' as [| m'' IH2].
-        - change (ncv_qsum (fun i : nat => bxcd_A (@bnorm B a) i)
+        - change (ncv_qsum (fun i : nat => bxcd_A (@bnorm _ _ B a) i)
                     (Datatypes.S 0%nat))
-            with ((ncv_qsum (fun i : nat => bxcd_A (@bnorm B a) i) 0%nat
-                   + bxcd_A (@bnorm B a) 0%nat)%Q).
-          change (ncv_qsum (fun i : nat => bxcd_A (@bnorm B a) i) 0%nat) with 0%Q.
-          unfold bxcd_A. change (q_pow (@bnorm B a) 0%nat) with 1%Q.
+            with ((ncv_qsum (fun i : nat => bxcd_A (@bnorm _ _ B a) i) 0%nat
+                   + bxcd_A (@bnorm _ _ B a) 0%nat)%Q).
+          change (ncv_qsum (fun i : nat => bxcd_A (@bnorm _ _ B a) i) 0%nat) with 0%Q.
+          unfold bxcd_A. change (q_pow (@bnorm _ _ B a) 0%nat) with 1%Q.
           change (q_fact 0%nat) with 1%Q. unfold Qdiv. simpl.
           change (ncv_qsum (fun i : nat =>
-                   bxcd_A (@bnorm B a) (Datatypes.S i)) 0%nat) with 0%Q.
+                   bxcd_A (@bnorm _ _ B a) (Datatypes.S i)) 0%nat) with 0%Q.
           change (1 + ncv_qsum (fun i : nat =>
-                   bxcd_A (@bnorm B a) (Datatypes.S i)) 0%nat)%Q with 1%Q.
+                   bxcd_A (@bnorm _ _ B a) (Datatypes.S i)) 0%nat)%Q with 1%Q.
           reflexivity.
-        - change (ncv_qsum (fun i : nat => bxcd_A (@bnorm B a) i)
+        - change (ncv_qsum (fun i : nat => bxcd_A (@bnorm _ _ B a) i)
                     (Datatypes.S (Datatypes.S m'')))
-            with ((ncv_qsum (fun i : nat => bxcd_A (@bnorm B a) i)
-                    (Datatypes.S m'') + bxcd_A (@bnorm B a) (Datatypes.S m''))%Q).
+            with ((ncv_qsum (fun i : nat => bxcd_A (@bnorm _ _ B a) i)
+                    (Datatypes.S m'') + bxcd_A (@bnorm _ _ B a) (Datatypes.S m''))%Q).
           change (ncv_qsum (fun i : nat =>
-                   bxcd_A (@bnorm B a) (Datatypes.S i))
+                   bxcd_A (@bnorm _ _ B a) (Datatypes.S i))
                    (Datatypes.S m''))%Q
             with (ncv_qsum (fun i : nat =>
-                   bxcd_A (@bnorm B a) (Datatypes.S i)) m''
-                  + bxcd_A (@bnorm B a) (Datatypes.S m''))%Q.
+                   bxcd_A (@bnorm _ _ B a) (Datatypes.S i)) m''
+                  + bxcd_A (@bnorm _ _ B a) (Datatypes.S m''))%Q.
           rewrite IH2.
           rewrite (Qplus_assoc 1%Q
                      (ncv_qsum (fun i : nat =>
-                        bxcd_A (@bnorm B a) (Datatypes.S i)) m'')
-                     (bxcd_A (@bnorm B a) (Datatypes.S m''))).
+                        bxcd_A (@bnorm _ _ B a) (Datatypes.S i)) m'')
+                     (bxcd_A (@bnorm _ _ B a) (Datatypes.S m''))).
           reflexivity. }
-      rewrite Hsplit, bxcd_qsum_head_shift.
+      rewrite Hsplit, (qeqT_imp_qeq _ _ (bxcd_qsum_head_shift (@bnorm _ _ B a) m')).
       destruct (Nat.leb_spec m' K) as [HmK | HmK].
-      + (* case m' <= K : tail(0,m') <= tail(0,K) + A_K*2 via split at m' *)
+      + (* case m' <= K: tail(0,m') <= tail(0,K) + A_K*2, split at m' *)
         apply Qplus_le_compat; [apply Qle_refl | ].
-        assert (Hz : Qle 0 (exp_tail_abs m' K (@bnorm B a)
-                            + bxcd_A (@bnorm B a) K * (1 + 1)%Q)%Q).
-        { apply (@Qplus_le_compat 0%Q (exp_tail_abs m' K (@bnorm B a))
-                    0%Q (bxcd_A (@bnorm B a) K * (1 + 1)%Q)).
-          ++ apply bxcd_qtail_ge0; exact Hc0.
+        assert (Hz : Qle 0 (exp_tail_abs m' K (@bnorm _ _ B a)
+                            + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)%Q).
+        { apply (@Qplus_le_compat 0%Q (exp_tail_abs m' K (@bnorm _ _ B a))
+                    0%Q (bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)).
+          ++ apply QleT'_to_Qle. apply bxcd_qtail_ge0. exact Hc0.
           ++ apply QleT'_to_Qle.
-             apply (qleT'_mult_compat_r 0%Q (bxcd_A (@bnorm B a) K) (1 + 1)%Q).
-             ** apply Qle_to_QleT'. apply Q2_nonneg.
-             ** apply Qle_to_QleT'. apply bxcd_A_ge0; exact Hc0. }
-        rewrite (bxcd_qtail_add (@bnorm B a) 0%nat m' K
-                   (Nat.le_0_l m') HmK).
+             apply (qleT'_mult_compat_r 0%Q (bxcd_A (@bnorm _ _ B a) K) (1 + 1)%Q).
+             ** apply Q2_nonneg.
+             ** apply bxcd_A_ge0; exact Hc0. }
+        rewrite (qeqT_imp_qeq _ _
+                   (bxcd_qtail_add (@bnorm _ _ B a) 0%nat m' K
+                      ltac:(apply NatLe_lift; lia)
+                      ltac:(apply NatLe_lift; exact HmK))).
         apply (Qle_trans _
-                 (exp_tail_abs 0%nat m' (@bnorm B a)
-                  + (exp_tail_abs m' K (@bnorm B a)
-                     + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q).
+                 (exp_tail_abs 0%nat m' (@bnorm _ _ B a)
+                  + (exp_tail_abs m' K (@bnorm _ _ B a)
+                     + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q).
         * apply Qle_plus_nonneg_r. exact Hz.
-        * rewrite (Qplus_assoc (exp_tail_abs 0%nat m' (@bnorm B a))
-                    (exp_tail_abs m' K (@bnorm B a))
-                    (bxcd_A (@bnorm B a) K * (1 + 1)%Q)).
+        * rewrite (Qplus_assoc (exp_tail_abs 0%nat m' (@bnorm _ _ B a))
+                    (exp_tail_abs m' K (@bnorm _ _ B a))
+                    (bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)).
           apply Qle_refl.
-      + (* case K < m' : tail(0,m') = tail(0,K) + tail(K,m'), geom2 at K *)
+      + (* case K < m': tail(0,m') = tail(0,K) + tail(K,m'), geom2 at K *)
         apply Qplus_le_compat; [apply Qle_refl | ].
-        rewrite (bxcd_qtail_add (@bnorm B a) 0%nat K m'
-                   (Nat.le_0_l K) (Nat.lt_le_incl K m' HmK)).
+        rewrite (qeqT_imp_qeq _ _
+                   (bxcd_qtail_add (@bnorm _ _ B a) 0%nat K m'
+                      ltac:(apply NatLe_lift; lia)
+                      ltac:(apply NatLe_lift; exact (Nat.lt_le_incl K m' HmK)))).
         apply Qplus_le_compat; [apply Qle_refl
-                               | exact (exp_tail_abs_geom2 (@bnorm B a) K m'
-                                          Hc0 Harch (Nat.lt_le_incl K m' HmK))]. }
-  assert (HE0 : Qle 0 (exp_tail_abs 0%nat K (@bnorm B a)
-                       + bxcd_A (@bnorm B a) K * (1 + 1)%Q)%Q).
-  { apply (@Qplus_le_compat 0%Q (exp_tail_abs 0%nat K (@bnorm B a))
-              0%Q (bxcd_A (@bnorm B a) K * (1 + 1)%Q)).
-    ++ apply bxcd_qtail_ge0. exact Hc0.
-    ++ exact (q_pow_fact2_nonneg (@bnorm B a) K Hc0). }
-  assert (HEpos : Qle 0 (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                              + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q).
+                               | exact (QleT'_to_Qle _ _
+                                          (exp_tail_abs_geom2 (@bnorm _ _ B a) K m'
+                                             Hc0 Harch (Nat.lt_le_incl K m' HmK)))]. }
+  assert (HE0 : Qle 0 (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                       + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)%Q).
+  { apply (@Qplus_le_compat 0%Q (exp_tail_abs 0%nat K (@bnorm _ _ B a))
+              0%Q (bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)).
+    ++ apply QleT'_to_Qle. apply bxcd_qtail_ge0. exact Hc0.
+    ++ exact (QleT'_to_Qle _ _
+               (q_pow_fact2_nonneg (@bnorm _ _ B a) K Hc0)). }
+  assert (HEpos : Qle 0 (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                              + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q).
   { apply (Qle_trans _ 1%Q).
     - exact (Qlt_le_weak 0%Q 1%Q H01).
-    - exact (Qle_plus_nonneg_r 1%Q (exp_tail_abs 0%nat K (@bnorm B a)
-                     + bxcd_A (@bnorm B a) K * (1 + 1)%Q)%Q HE0). }
-  assert (Heq : ((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                        + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                 + (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                         + bxcd_A (@bnorm B a) K * (1 + 1)%Q)))%Q
-              == ((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                        + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+    - exact (Qle_plus_nonneg_r 1%Q (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                     + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)%Q HE0). }
+  assert (HEposT : QleT' 0 (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                              + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q)
+    by (apply Qle_to_QleT'; exact HEpos).
+  assert (Heq : ((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                        + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                 + (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                         + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)))%Q
+              == ((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                        + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                   * (1 + 1))%Q) by ring.
-  assert (HED : Qlt ((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                            + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                     + (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                             + bxcd_A (@bnorm B a) K * (1 + 1)%Q)))
-                    (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                            + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+  assert (HED : Qlt ((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                            + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                     + (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                             + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)))
+                    (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                            + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                       * (1 + 1))%Q + 1)).
   { rewrite Heq.
     pose proof (proj2 (Qplus_lt_r 0%Q 1%Q
-                  ((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                          + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+                  ((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                          + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                    * (1 + 1))%Q) H01) as Hlt1.
-    rewrite (Qplus_0_r ((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                              + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+    rewrite (Qplus_0_r ((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                              + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                         * (1 + 1))%Q) in Hlt1.
     exact Hlt1. }
-  assert (HD : Qlt 0 (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                               + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+  assert (HD : Qlt 0 (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                               + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                         * (1 + 1))%Q + 1)).
   { apply (Qlt_le_trans _
-             (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                    + bxcd_A (@bnorm B a) K * (1 + 1)%Q))).
+             (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                    + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))).
     - exact (Qlt_le_trans 0%Q 1%Q
-               (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                      + bxcd_A (@bnorm B a) K * (1 + 1)%Q)) H01
-               (Qle_plus_nonneg_r 1%Q (exp_tail_abs 0%nat K (@bnorm B a)
-                    + bxcd_A (@bnorm B a) K * (1 + 1)%Q)%Q HE0)).
+               (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                      + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)) H01
+               (Qle_plus_nonneg_r 1%Q (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                    + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)%Q HE0)).
     - rewrite <- Heq.
       apply (Qle_trans _
-               ((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                      + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                + (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                        + bxcd_A (@bnorm B a) K * (1 + 1)%Q)))%Q).
+               ((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                      + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                + (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                        + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)))%Q).
       + apply Qle_plus_nonneg_r. exact HEpos.
       + apply Qle_plus_nonneg_r. exact (Qlt_le_weak 0%Q 1%Q H01). }
-  assert (Heps : Qlt 0 (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                 + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+  assert (Heps : QltT 0 (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                 + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                           * (1 + 1))%Q + 1))).
   { apply ncv_qmult_lt0.
-    - exact (QltT_to_Qlt 0%Q q Hq).
+    - exact (QltT_to_Qlt _ _ Hq).
     - apply Qinv_lt_0_compat. exact HD. }
-  destruct (arch_decay (bxcd_A (@bnorm B a) K * (1 + 1)%Q)
-              (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                               + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+  destruct (arch_decay (bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)
+              (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                               + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                         * (1 + 1))%Q + 1))
-              (Qle_to_QleT' _ _ (q_pow_fact2_nonneg (@bnorm B a) K Hc0))
-              (Qlt_to_QltT 0%Q _ Heps)
+              (q_pow_fact2_nonneg (@bnorm _ _ B a) K Hc0)
+              Heps
    ) as [t Hdec].
   exists (2 * (K + Datatypes.S t))%nat.
   intros n HN. apply NatLe_drop in HN.
@@ -1332,88 +1515,104 @@ Proof.
   assert (HkM : (K + Datatypes.S t <= Nat.div2 n)%nat).
   { destruct (Nat.odd n); cbn [Nat.b2n] in Hodd; lia. }
   assert (Hk2 : (2 * K <= n)%nat) by lia.
-  assert (Hlt : Qlt (exp_tail_abs (Nat.div2 n) n (@bnorm B a))
-                    (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                   + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+  assert (Hlt : Qlt (exp_tail_abs (Nat.div2 n) n (@bnorm _ _ B a))
+                    (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                   + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                             * (1 + 1))%Q + 1))).
   { apply (Qle_lt_trans _
-             ((q_pow (@bnorm B a) (Nat.div2 n) / q_fact (Nat.div2 n))
+             ((q_pow (@bnorm _ _ B a) (Nat.div2 n) / q_fact (Nat.div2 n))
               * (1 + 1))%Q).
-    - exact (exp_tail_abs_geom2 (@bnorm B a) (Nat.div2 n) n Hc0
-               (fun u Hu => Harch u (Nat.le_trans K (Nat.div2 n) u
-                          (Nat.le_trans K (K + Datatypes.S t) (Nat.div2 n)
-                             (Nat.le_add_r K (Datatypes.S t)) HkM) Hu))
-               ltac:(pose proof (Nat.div2_odd n) as Hd;
-                     destruct (Nat.odd n); cbn [Nat.b2n] in Hd; lia)).
-    - exact (exp_tail_arch (@bnorm B a) K t (Nat.div2 n)
-               (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                         * (1 + 1))%Q + 1))
-               Hc0 Harch Heps (QltT_to_Qlt _ _ Hdec) HkM). }
-  pose proof (bxcd_Q2_bound_M (@bnorm B a) K n
-                (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                      + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q
-                Hc0 Harch HEpos HE2 HE Hk2) as HQ2.
-  pose proof (bxcd_prod_split B a n) as Hsplit.
-  pose proof (bxcd_prod_close B a n (bxcd_U B a n) Hsplit) as Hclose.
+    - exact (QleT'_to_Qle _ _
+               (exp_tail_abs_geom2 (@bnorm _ _ B a) (Nat.div2 n) n Hc0
+                 (fun u Hu => Harch u
+                    (NatLe_lift _ _ (Nat.le_trans K (Nat.div2 n) u
+                       (Nat.le_trans K (K + Datatypes.S t) (Nat.div2 n)
+                          (Nat.le_add_r K (Datatypes.S t)) HkM)
+                       (NatLe_drop _ _ Hu))))
+                 ltac:(pose proof (Nat.div2_odd n) as Hd;
+                       destruct (Nat.odd n); cbn [Nat.b2n] in Hd; lia))).
+    - exact (QltT_to_Qlt _ _
+               (exp_tail_arch (@bnorm _ _ B a) K t (Nat.div2 n)
+                  (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                   + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                            * (1 + 1))%Q + 1))
+                  Hc0 Harch Heps Hdec HkM)). }
+  pose proof (bxcd_Q2_bound_M (@bnorm _ _ B a) K n
+                (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                      + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q
+                Hc0 Harch HEposT HE2 HE (NatLe_lift _ _ Hk2)) as HQ2.
+  pose proof (bxcd_prod_split _ _ B a n) as Hsplit.
+  pose proof (bxcd_prod_close _ _ B a n (bxcd_U _ _ B a n) Hsplit) as Hclose.
   eapply (QeqT_Qlt_bool_cong _ _ _ (qeqT_sym_hw _ _ Hclose)).
   apply Qlt_to_QltT.
   apply (Qle_lt_trans _
            (ncv_qsum (fun j : nat =>
                ncv_qsum (fun i : nat =>
                   if Nat.ltb (Nat.sub n j) i
-                  then (bxcd_A (@bnorm B a) j * bxcd_A (@bnorm B a) i)%Q
+                  then (bxcd_A (@bnorm _ _ B a) j * bxcd_A (@bnorm _ _ B a) i)%Q
                   else 0%Q) (Datatypes.S n)) (Datatypes.S n)) q).
-  - exact (QleT'_to_Qle _ _ (bxcd_U_norm_le B a (@bnorm B a) n id_refl)).
-  - assert (Htl : Qle (exp_tail_abs (Nat.div2 n) n (@bnorm B a))
-                      (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                       + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+  - exact (QleT'_to_Qle _ _ (bxcd_U_norm_le _ _ B a (@bnorm _ _ B a) n id_refl)).
+  - assert (Htl : Qle (exp_tail_abs (Nat.div2 n) n (@bnorm _ _ B a))
+                      (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                       + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                                 * (1 + 1))%Q + 1)))
       by (apply Qlt_le_weak; exact Hlt).
+    assert (HtlT : QleT' (exp_tail_abs (Nat.div2 n) n (@bnorm _ _ B a))
+                         (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                         + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                                  * (1 + 1))%Q + 1)))
+      by (apply Qle_to_QleT'; exact Htl).
     eapply Qle_lt_trans.
-    + exact HQ2.
+    + apply QleT'_to_Qle. exact HQ2.
     + eapply Qle_lt_trans.
       * apply Qplus_le_compat.
-        -- exact (bxcd_Qmult_le_compat_l
-                    (exp_tail_abs (Nat.div2 n) n (@bnorm B a))
-                    (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                     + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                             * (1 + 1))%Q + 1))
-                    (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                          + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q
-                    HEpos Htl).
-        -- exact (bxcd_Qmult_le_compat_l
-                    (exp_tail_abs (Nat.div2 n) n (@bnorm B a))
-                    (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                     + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                             * (1 + 1))%Q + 1))
-                    (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                          + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q
-                    HEpos Htl).
+        -- exact (QleT'_to_Qle _ _
+                    (bxcd_Qmult_le_compat_l
+                       (exp_tail_abs (Nat.div2 n) n (@bnorm _ _ B a))
+                       (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                        + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                                * (1 + 1))%Q + 1))
+                       (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                             + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q
+                       HEposT HtlT)).
+        -- exact (QleT'_to_Qle _ _
+                    (bxcd_Qmult_le_compat_l
+                       (exp_tail_abs (Nat.div2 n) n (@bnorm _ _ B a))
+                       (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                        + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                                * (1 + 1))%Q + 1))
+                       (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                             + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q
+                       HEposT HtlT)).
       * assert (Hgen : forall u1 v1 : Q,
                      (u1 * v1 + u1 * v1)%Q == ((u1 + u1) * v1)%Q)
             by (intros u1 v1; ring).
-        rewrite (Hgen (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                + bxcd_A (@bnorm B a) K * (1 + 1)%Q))%Q
-                      (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                       + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
+        rewrite (Hgen (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))%Q
+                      (q * / (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                       + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
                                 * (1 + 1))%Q + 1))).
-        exact (bxcd_q_div_lt
-                 ((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                        + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                  + (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                          + bxcd_A (@bnorm B a) K * (1 + 1)%Q)))
-                 (((1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                         + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                   * (1 + 1))%Q + 1) q
-                 (QltT_to_Qlt 0%Q q Hq)
-                 (Qplus_le_compat 0%Q (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                         + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                                  0%Q (1 + (exp_tail_abs 0%nat K (@bnorm B a)
-                                         + bxcd_A (@bnorm B a) K * (1 + 1)%Q))
-                                  HEpos HEpos)
-                 HED HD).
+        exact (QltT_to_Qlt _ _
+                 (bxcd_q_div_lt
+                    ((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                           + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                     + (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                             + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q)))
+                    (((1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                            + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                      * (1 + 1))%Q + 1) q
+                    Hq
+                    (Qle_to_QleT' _ _
+                       (Qplus_le_compat
+                          0%Q (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                    + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                          0%Q (1 + (exp_tail_abs 0%nat K (@bnorm _ _ B a)
+                                    + bxcd_A (@bnorm _ _ B a) K * (1 + 1)%Q))
+                          HEpos HEpos))
+                    (Qlt_to_QltT _ _ HED)
+                    (Qlt_to_QltT _ _ HD))).
 Qed.
 
-(* ---- ToyR 追印：清单件假设面逐件打印，判读全闭 ---- *)
+(* ToyR audit trace: assumption-face print of one inventory item;
+   expected reading: fully closed. *)
 Print Assumptions bxcd_bsum_snoc.

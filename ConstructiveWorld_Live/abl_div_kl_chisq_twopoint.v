@@ -1,29 +1,31 @@
-(* ============================================================ *)
-(* abl_div_kl_chisq_twopoint.v                                    *)
-(* 模块名：abl_div_kl_chisq_twopoint                               *)
-(* 数学使命：两点分布 KL₂≤χ² 上界主桥（f-散度海峡主件）——主件        *)
-(*   p2_kl2 ≤_B div2_cs（Bishop 形出口，单 log 引擎 log_le_linear、  *)
-(*   零 Or 分支）；配套逐点 gap 恒等（kl+(q−p)==χ项−p·E，E 为切距    *)
-(*   超额）、gap 非负（klst_gap_shape 供弹）、等号侧（χ==0⟹KL₂==0，  *)
-(*   gibbe2 反对称闭合）、eps 形出口、pnt 运输互认、差异⟹χ>0 供弹位    *)
-(*   （KL>0 生产器=在树 p2_kl2_pos，本件不重列；件 1c 与在树           *)
-(*     pnk2_pinsker_one 为阶梯对照位，本件不重列）。                  *)
-(* 依赖清单：件 1 abl_div_chisq_twopoint（div2_cs/d2 缩放与环件）、   *)
-(*   PinskerTwoPoint（p2_kl2/p2_diff/p2_tvsq/p2_one_minus/          *)
-(*   p2_diff_pos_of_lt）、G07_KLWall（klst_gap_shape）、             *)
-(*   G08_Gibbs（gibbe2_le_b_antisym Bishop 反对称）、                *)
-(*   UpReqTrainingEquiv（real_kl_term_expand/real_log_inv_pos_opp）、 *)
-(*   UpReqPinskerTransport（pnt_kl2）、S03/S07/S08（inv/log/kl_term   *)
-(*   基座）、UpRealLeB/B2/B3（real_le_b 工具族+log_le_linear_B）。    *)
-(* 构造性注记：全件 Set 层出口；非严格序一律 Bishop 形 real_le_b；     *)
-(*   kl 原子环闭走 remember+destruct+ring（点式 ring 仅用于无 log     *)
-(*   展开的纯多项式恒等）；inv 证书项逐点穿线（使用件 1 同款坑位）；   *)
-(*   零承认式语句、零经典公理、全部 Qed 闭合。                        *)
-(* 编译配方：                                                       *)
-(*   source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&        *)
-(*   ulimit -s 65532 && cd <池> && nice -19 rocq c -native-compiler  *)
-(*   no -Q <缓存根> "" abl_div_kl_chisq_twopoint.v                   *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- two-point KL2 vs chi-square divergence main bridge. *)
+
+(** * abl_div_kl_chisq_twopoint: two-point KL2 <= chi-square main bridge.
+
+    Mission.  Two-point KL2 <= chi-square bound main bridge: [p2_kl2 <=_B
+      div2_cs] (Bishop exit form), pointwise gap identity, gap nonnegativity,
+      equality side, eps-form exit, pnt transport recognition, and the
+      difference-implies-chi>0 supply face with sigT pairing.
+
+    Dependencies.  abl_div_chisq_twopoint, PinskerTwoPoint (p2_* family),
+      G07_KLWall (klst_gap_shape), G08_Gibbs (gibbe2_le_b_antisym),
+      UpReqTrainingEquiv, UpReqPinskerTransport (pnt_kl2), S01-S08,
+      UpRealLeB/B2/B3 (real_le_b family + real_log_le_linear_B).
+
+    References.  ConstructiveWorld-Main baseline module of the same name
+      (statement names and proof bodies carried verbatim).
+
+    Constructivity.  All exits stay at the Set layer; order and equality faces
+      are the Set-sorted [real_lt]/[real_eq], the non-strict order the
+      Bishop-form [real_le_b]; the disjunctive premise and the sigT pairing
+      carry Set-sorted evidence only (same Or-face precedent as in-service
+      [p2_kl2_pos], no Prop component enters a Set carrier); zero admission-
+      style statements, zero classical axioms; [Qed] closures are proof-only
+      (no definition is sealed opaque; every Definition stays transparent).
+
+    Build.  [python3 -I r237_compile.py <sandbox>/abl_div_kl_chisq_twopoint.v]
+      (rocq c -native-compiler no -q -Q <Set Live root> ""); green verdict
+      machine-judged, Print Assumptions audit closed=n. *)
 
 From Stdlib Require Import QArith.Qring QArith.Qfield.
 Require Import S01_BaseRing.
@@ -41,7 +43,7 @@ Require Import UpReqTrainingEquiv.
 Require Import UpReqPinskerTransport.
 Require Import abl_div_chisq_twopoint.
 
-(* ---- 1. log 拆分：log(p·inv q) == log p − log q（证书逐点穿线） ---- *)
+(* ---- 1. log split: log(p*inv q) == log p - log q (certificates threaded pointwise) ---- *)
 
 Lemma dkc_log_split : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q),
@@ -66,8 +68,9 @@ Proof.
     + exact (real_log_inv_pos_opp q Hq).
 Qed.
 
-(* ---- 2. χ² 首项 s-形展开：(p−q)²·inv q == p·s − 贰p + q ---- *)
-(*   （s := p·inv q；两次 inv 右消去 d2_mult_inv_r，余项纯环）        *)
+(* ---- 2. chi-square first term in s-form: (p-q)^2*inv q == p*s - two*p + q ---- *)
+(*   (s := p*inv q; two inv right-cancellations via d2_mult_inv_r, the
+      remainder is pure ring) *)
 
 Lemma dkc_cs_term_expand : forall (p q : Real) (Hq : real_lt real_zero q),
   real_eq (real_mult (p2_tvsq p q) (real_inv_pos q Hq))
@@ -83,7 +86,7 @@ Proof.
                                           (real_inv_pos q Hq))
                                (real_mult (real_mult q q)
                                           (real_inv_pos q Hq))))).
-  { (* inv 项 remember 为变量后方可环闭（环闭原子位） *)
+  { (* remember the inv term as a variable before ring closure (ring-closure atom face) *)
     remember (real_inv_pos q Hq) as iq. d2_ring_eq. }
   assert (HT1 : real_eq (real_mult (real_mult p q) (real_inv_pos q Hq)) p).
   { exact (d2_mult_inv_r p q Hq). }
@@ -140,8 +143,9 @@ Proof.
       * exact HT2.
 Qed.
 
-(* ---- 3. 切距超额 Bishop 非负：0 ≤_B (s−1) − log s（s := p·inv q） ---- *)
-(*   单引擎：real_log_le_linear_B 于 s 处取逐项余量，平移换形闭合。     *)
+(* ---- 3. tangent-line excess Bishop nonnegativity: 0 <=_B (s-1) - log s (s := p*inv q) ---- *)
+(*   Single engine: real_log_le_linear_B applied at s with the pointwise
+      remainder, then a translation reshaping closes it. *)
 
 Lemma dkc_E_nonneg : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q),
@@ -162,7 +166,8 @@ Proof.
   { exact (real_log_le_linear_B (real_mult p (real_inv_pos q Hq))
                                 (real_mult_positive p (real_inv_pos q Hq) Hp
                                    (real_inv_pos_pos q Hq)) e He). }
-  (* A := opp L + ((s−1) + e)；0 < A 经平移+对消，再重组至 B := (s−1) − L + e *)
+  (* A := opp L + ((s-1) + e); 0 < A via translation + cancellation, then
+     regroup to B := (s-1) - L + e *)
   assert (Hlt0 : real_lt real_zero
                    (real_plus
                       (real_opp (real_log (real_mult p (real_inv_pos q Hq))
@@ -281,9 +286,10 @@ Proof.
   - exact Hlt0.
 Qed.
 
-(* ---- 4. 逐点 gap 恒等：kl+(q−p) + p·E == (p−q)²·inv q ---- *)
-(*   （kl == p·log s 经 real_kl_term_expand + dkc_log_split；          *)
-(*     合项后 p·Ls 对消，余式纯环 + dkc_cs_term_expand 回代）           *)
+(* ---- 4. pointwise gap identity: kl + (q-p) + p*E == (p-q)^2 * inv q ---- *)
+(*   (kl == p*log s via real_kl_term_expand + dkc_log_split; after merging,
+      p*Ls cancels and the remainder is pure ring + dkc_cs_term_expand
+      substitution) *)
 
 Lemma dkc_gap_plus_E_eq : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q),
@@ -300,8 +306,10 @@ Lemma dkc_gap_plus_E_eq : forall (p q : Real) (Hp : real_lt real_zero p)
           (real_mult (p2_tvsq p q) (real_inv_pos q Hq)).
 Proof.
   intros p q Hp Hq.
-  (* 原子化（序：LS 首记——仅现于非依赖位，用后清方程；次 iq——      *)
-  (*   证书位已随 LS 抽象消失；末 s1=real_mult p iq 留方程作回代桥）  *)
+  (* atomize (order: LS remembered first -- it occurs only in non-dependent
+     positions and its equation is cleared after use; then iq -- the
+     certificate face vanished with the LS abstraction; last s1 = p*iq kept
+     in the equation as the substitution bridge) *)
   remember (real_log (real_mult p (real_inv_pos q Hq))
                      (real_mult_positive p (real_inv_pos q Hq) Hp
                         (real_inv_pos_pos q Hq))) as LS eqn:HeqLS.
@@ -368,8 +376,9 @@ Proof.
       exact (dkc_cs_term_expand p q Hq).
 Qed.
 
-(* ---- 5. 逐点上臂（主件核心）：kl+(q−p) ≤_B (p−q)²·inv q ---- *)
-(*   差元 == p·E 为 Bishop 非负（件 3 缩放），gap 恒等（件 4）回代。     *)
+(* ---- 5. pointwise upper arm (core of the piece): kl + (q-p) <=_B (p-q)^2 * inv q ---- *)
+(*   The difference term == p*E is Bishop nonnegative (piece 3 scaling), the
+      gap identity (piece 4) substitutes back. *)
 
 Lemma dkc_gap_le_term : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q),
@@ -421,7 +430,8 @@ Proof.
                                                     (real_inv_pos_pos q Hq))))))
                       e)).
   { exact (HPE0 e He). }
-  (* 链：gap < gap+(p·E+e)（HPEe）→ 结合换形 → 差元恒等回代 → 换形闭合 *)
+  (* chain: gap < gap + (p*E + e) (HPEe) -> associativity reshaping ->
+     difference-identity substitution -> reshaping closes *)
   assert (HT1 : real_lt (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))
                   (real_plus (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))
                      (real_plus (real_mult p
@@ -504,8 +514,9 @@ Proof.
   - exact HT1'.
 Qed.
 
-(* ---- 6. 逐点 gap 非负：0 ≤_B kl+(q−p)（klst_gap_shape 供弹） ---- *)
-(*   gap == p·((x−1)−log x)（x := q·inv p），超额 E(q,p) 非负缩放。     *)
+(* ---- 6. pointwise gap nonnegativity: 0 <=_B kl + (q-p) (klst_gap_shape supply) ---- *)
+(*   gap == p*((x-1) - log x) (x := q*inv p), nonnegativity of the excess
+      E(q,p) scaled by p. *)
 
 Lemma dkc_gap_nonneg : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q),
@@ -548,7 +559,7 @@ Proof.
   - apply real_eq_sym. exact (klst_gap_shape p q Hp Hq).
 Qed.
 
-(* ---- 7. KL₂ 与双 gap 的归一化恒等（kl 原子环闭） ---- *)
+(* ---- 7. KL2 normalization identity with the two gaps (kl-atom ring closure) ---- *)
 
 Lemma dkc_kl2_eq_gaps : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q)
@@ -568,7 +579,7 @@ Proof.
   d2_ring_eq.
 Qed.
 
-(* ---- 8. 主件：KL₂ ≤_B χ²（两点，Bishop 形出口，零 Or 分支） ---- *)
+(* ---- 8. main piece: KL2 <=_B chi-square (two points, Bishop exit, zero Or branches) ---- *)
 
 Theorem dkc_kl2_le_cs : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q)
@@ -624,11 +635,13 @@ Proof.
                         (real_inv_pos (p2_one_minus q) Hq1)) T1 T2').
 Qed.
 
-(* ---- 9. 推论 A（下臂链）：四·TV² ≤_B KL₂（Pinsker 阶梯上界新阶供弹） ---- *)
+(* ---- 9. Corollary A (lower-arm chain): four*TV^2 <=_B KL2 (new rung supply
+      for the Pinsker ladder; not restated here) ---- *)
 
-(* ---- 9. 推论 A（eps 形出口）：KL₂ < χ²+eps 逐 eps 显式形 ---- *)
-(*   （real_le_b 的定义展开形；Hne 版严格下臂 TV²≤_B KL₂ 已在树       *)
-(*     pnk2_pinsker_one，本件不重列；四·TV²≤_B χ² 见件 1c。）          *)
+(* ---- 9. Corollary A (eps-form exit): KL2 < chi-square + eps, explicit per-eps form ---- *)
+(*   (definition unfolding of real_le_b; the Hne-version strict lower arm
+      TV^2 <=_B KL2 is in-tree at pnk2_pinsker_one, not restated; the
+      four*TV^2 <=_B chi-square face is in piece 1c.) *)
 
 Theorem dkc_kl2_le_cs_eps : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q)
@@ -641,7 +654,8 @@ Proof.
   exact (dkc_kl2_le_cs p q Hp Hq Hp1 Hq1 eps Heps).
 Qed.
 
-(* ---- 10. pnt 运输互认：p2_kl2 == pnt_kl2（逐字同构副本，禁第四别名） ---- *)
+(* ---- 10. pnt transport recognition: p2_kl2 == pnt_kl2 (verbatim isomorphic
+      copy, no fourth alias) ---- *)
 
 Lemma dkc_kl2_pnt_eq : forall (p q : Real) (Hp : real_lt real_zero p)
   (Hq : real_lt real_zero q)
@@ -654,9 +668,11 @@ Proof.
   apply real_eq_refl.
 Qed.
 
-(* ---- 11. 推论 B（等号侧）：χ²==0 ⟹ KL₂==0 ---- *)
-(*   路线：KL₂ ≤_B χ==0（主件+eq 换形）∧ 0 ≤_B KL₂（双 gap 非负求和）   *)
-(*   ⟹ Bishop 反对称（gibbe2_le_b_antisym，逐 n 构造零 Or）闭合。       *)
+(* ---- 11. Corollary B (equality side): chi-square == 0 implies KL2 == 0 ---- *)
+(*   Route: KL2 <=_B chi == 0 (main piece + eq reshaping) and
+      0 <=_B KL2 (sum of the two gap nonnegativities), then Bishop
+      antisymmetry ([gibbe2_le_b_antisym], zero-Or construction per n)
+      closes it. *)
 
 Theorem dkc_kl2_zero_of_cs_zero : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -706,9 +722,12 @@ Proof.
   exact (gibbe2_le_b_antisym (p2_kl2 p q Hp Hq Hp1 Hq1) real_zero Hle Hge).
 Qed.
 
-(* ---- 12. 推论 C（KL>0 供弹位·χ 侧）：差异 ⟹ 0 < χ² ---- *)
-(*   KL>0 生产器=在树 p2_kl2_pos（Or 前提形），本件不重列不另立；        *)
-(*   此处新供给同证书下的 χ>0 侧，并给 sigT 配对形供 deficit 面转接。    *)
+(* ---- 12. Corollary C (KL>0 supply face, chi-square side): difference
+      implies 0 < chi-square ---- *)
+(*   The KL>0 producer is the in-tree [p2_kl2_pos] (Or-premise form), not
+      restated nor duplicated here; this piece newly supplies the chi>0 side
+      under the same certificates, plus a sigT pairing form for the deficit
+      face transfer. *)
 
 Theorem dkc_cs_pos_of_ne : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -767,7 +786,8 @@ Proof.
                      (real_inv_pos_pos (p2_one_minus q) Hq1))).
 Qed.
 
-(* 配对形（sigT，Set 层）：差异 ⟹ 0 < KL₂ ∧ 0 < χ² 同证书随行 *)
+(* Pairing form (sigT, Set layer): difference implies 0 < KL2 and
+   0 < chi-square carried under one certificate *)
 Definition dkc_pos_pair_of_ne : Set :=
   forall (p q : Real) (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
     (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -786,7 +806,7 @@ Proof.
            (dkc_cs_pos_of_ne p q Hp Hq Hp1 Hq1 Hne)).
 Qed.
 
-(* ---- 99. 尾检 ---- *)
+(* ---- 99. tail audit ---- *)
 Print Assumptions dkc_kl2_le_cs.
 Print Assumptions dkc_kl2_le_cs_eps.
 Print Assumptions dkc_kl2_pnt_eq.

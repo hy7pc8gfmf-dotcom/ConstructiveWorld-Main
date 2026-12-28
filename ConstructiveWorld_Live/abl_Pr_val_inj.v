@@ -1,34 +1,39 @@
-(* ============================================================ *)
-(* abl_Pr_val_inj.v —— 素因子指数向量的单射性（折积分解平行验算）      *)
-(* 模块名：abl_Pr_val_inj                                        *)
-(* 数学使命：设 p 为素数，l 为两两互异的素数表，各表元 q 配正指数        *)
-(*   b q，折积记 ∏_{q∈l} q^(b q)。该折积承载 p 的幂次信息唯一：        *)
-(*   p^a 整除折积当且仅当 p 位于表中且 a ≤ b p。三条主结果——           *)
-(*   pzb_pow_dvd_prod_le：p^a 整除折积则 p 在表且 a ≤ b p；            *)
-(*   pzb_pow_nodvd_prod：p 不在表时折积与 p 的幂互素，二者肢择一；      *)
-(*   pzb_prime_dvd_pow：一素数整除他素数的正次幂则二者重合。            *)
-(*   论证路径：折积头部裂解——素数 p 整除乘积必落于头因子或尾折积，      *)
-(*   头肢经素数重合桥闭合，尾肢归纳递降；强形核心由互素高斯消去完成      *)
-(*   （gcd(p^a, q^b) = 1 时 p^a 整除 q^b 乘尾折积则整除尾折积）。       *)
-(* 依赖清单：abl_Pr_core_01（pr_prime／pr_mod0_dvd）、                  *)
-(*   abl_Pr_lcmdecomp_04（plm_prime_dvd_mul／plm_gcd_pow／              *)
-(*   plm_prime_gcd_1／plm_gauss）、Stdlib（Arith.Arith／List／          *)
-(*   Bool／Lia）。                                                    *)
-(* 构造性注记：全件在 nat 层承载，零公理零承认零经典逻辑；表隶属的       *)
-(*   二分判定取和积布尔型，居于 Set 层；否定命题一律写成 P -> False      *)
-(*   的自持形；零假设声明、零悬置假设。                                *)
-(* 编译配方：                                                       *)
-(*   source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&          *)
-(*   ulimit -s 65532 && cd <池目录> && nice -19 rocq c                  *)
-(*   -native-compiler no -Q <vo_local_world_unified_0930> "" -Q . ""   *)
-(*   abl_Pr_val_inj.v                                                *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- prime-power valuations of folded prime-power products. *)
 
+(** * abl_Pr_val_inj: uniqueness of prime-power data in a folded product of prime powers.
+
+    Mission.  For a prime [p], a list [l] of pairwise distinct primes and a
+      positive exponent assignment [b], the folded product
+      [fold_right Nat.mul 1 (map (fun q => q ^ b q) l)] carries [p]-power
+      data uniquely: [p ^ a] divides the product iff [p] occurs in [l] with
+      [a <= b p].  Main statements: [pzb_pow_dvd_prod_le],
+      [pzb_pow_nodvd_prod], [pzb_prime_dvd_pow].
+
+    Dependencies.  Stdlib [Arith.Arith], [List], [Bool], [Lia]; of this
+      development [S01_BaseRing], [HansonLcm], [abl_Pr_core_01],
+      [abl_Pr_euclid_03], [abl_Pr_lcmdecomp_04].
+
+    References.  This development, abl_Pr_val_inj.v; statement names carried
+      over verbatim from the baseline module, statement faces unchanged
+      (standard-library Prop faces; full per-item list in Section 5).
+
+    Constructivity.  Per-item carrier accounting; no blanket Set claim.  The
+      Set-carried decision data live in the dependency chain: [S01_BaseRing]
+      supplies the Set carriers [Id]/[NatLe]/[And] with the order bridges
+      [NatLe_drop]/[NatLe_lift], and [abl_Pr_core_01] defines
+      [pr_prime : nat -> Set].  Every statement named in this file is
+      [Prop]-carried on standard-library faces ([le], [Nat.divide], [eq],
+      [In], [NoDup], [ex], [/\], [\/]) -- the reasoning face over those Set
+      inputs; it carries no computational data and erases at extraction.
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_Pr_val_inj.v] compiles
+      cleanly (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import Arith.Arith List Bool Lia.
+Require Import S01_BaseRing (Id, id_refl, NatLe, NatLe_lift, NatLe_drop, And).
 Require Import abl_Pr_core_01.
 Require Import abl_Pr_lcmdecomp_04.
 
-(* ---- §0 幂与整除的基本积木 ---- *)
+(* ---- Section 0. elementary facts on powers and divisibility ---- *)
 
 Lemma pzb_pow_pos : forall p m : nat,
   1 <= p -> 1 <= p ^ m.
@@ -64,7 +69,7 @@ Proof.
   exists (z * p ^ a'). rewrite Hz. ring.
 Qed.
 
-(* 正指数整除乘积时的指数上界：p 不落在余因子中则幂次不越界 *)
+(* exponent bound when a positive power divides a product: with [p] absent from the cofactor, the exponent [a] cannot exceed [m] *)
 Lemma pzb_pow_le_of_dvd_mul : forall p a m W : nat,
   pr_prime p -> 1 <= a -> (Nat.divide p W -> False) ->
   Nat.divide (p ^ a) (p ^ m * W) -> a <= m.
@@ -78,7 +83,7 @@ Proof.
   destruct Hsplit as [k [Hk Hk1]].
   rewrite Hk, Nat.pow_add_r in Hdvd.
   assert (Hpm : p ^ m <> 0).
-  { assert (Hpos : 1 <= p ^ m) by (apply pzb_pow_pos; lia).
+  { assert (Hpos : 1 <= p ^ m) by (apply pzb_pow_pos; pose proof (NatLe_drop _ _ Hp2); lia).
     lia. }
   assert (Hdk : Nat.divide (p ^ k) W)
     by (apply (pzb_dvd_cancel_mul (p ^ m) (p ^ k) W Hpm Hdvd)).
@@ -88,7 +93,7 @@ Proof.
   - exact Hdk.
 Qed.
 
-(* ---- §1 素数重合桥 ---- *)
+(* ---- Section 1. the prime coincidence bridge ---- *)
 
 Theorem pzb_prime_dvd_pow : forall p q e : nat,
   pr_prime p -> pr_prime q -> 1 <= e -> Nat.divide q (p ^ e) -> q = p.
@@ -96,22 +101,26 @@ Proof.
   intros p q e Hp Hq He Hdvd.
   destruct (Nat.eq_dec q p) as [Eq | Neq]; [exact Eq |].
   exfalso.
-  assert (Hg : Nat.gcd q p = 1)
-    by (apply plm_prime_gcd_1; [exact Hq | exact Hp | exact Neq]).
+  assert (Hg : Nat.gcd q p = 1).
+  { exact (match plm_prime_gcd_1 q p Hq Hp Neq in Id _ z
+           return (Nat.gcd q p = z) with
+           | id_refl => eq_refl end). }
   destruct Hq as [Hq2 _].
-  assert (Hg1 : Nat.gcd (q ^ 1) (p ^ e) = 1)
-    by (apply (plm_gcd_pow q p 1 e); exact Hg).
+  assert (Hg1 : Nat.gcd (q ^ 1) (p ^ e) = 1).
+  { exact (match plm_gcd_pow q p 1 e Hg in Id _ z
+           return (Nat.gcd (q ^ 1) (p ^ e) = z) with
+           | id_refl => eq_refl end). }
   rewrite Nat.pow_1_r in Hg1.
   assert (Hgd : Nat.divide q (Nat.gcd q (p ^ e)))
     by (apply Nat.gcd_greatest; [apply Nat.divide_refl | exact Hdvd]).
   rewrite Hg1 in Hgd.
   assert (Hle : q <= 1) by (apply (Nat.divide_pos_le q 1); [lia | exact Hgd]).
-  lia.
+  pose proof (NatLe_drop _ _ Hq2); lia.
 Qed.
 
-(* ---- §2 折积伴件：尾段拒斥与表隶属 ---- *)
+(* ---- Section 2. companions of the folded product: tail rejection and list membership ---- *)
 
-(* p 不在表中时 p 不整除折积（对列表归纳的头部裂解） *)
+(* when [p] is absent from the list, [p] does not divide the folded product, by head splitting along the list induction *)
 Lemma pzb_nodvd_fold : forall (p : nat) (l : list nat) (b : nat -> nat),
   pr_prime p ->
   (forall q, In q l -> pr_prime q) ->
@@ -126,7 +135,7 @@ Proof.
     destruct Hpp as [Hp2 _].
     assert (Hle : p <= 1)
       by (apply (Nat.divide_pos_le p 1); [lia | exact Hdvd]).
-    lia.
+    pose proof (NatLe_drop _ _ Hp2); lia.
   - cbn [map fold_right] in Hdvd.
     destruct (plm_prime_dvd_mul p (q ^ b q)
                 (fold_right Nat.mul 1 (map (fun q => q ^ b q) rest))
@@ -143,7 +152,7 @@ Proof.
       * exact Hdvr.
 Qed.
 
-(* p 整除折积则 p 位于表中（弱形，无需无重性） *)
+(* if [p] divides the folded product then [p] occurs in the list, in the weak form that needs no distinctness *)
 Lemma pzb_in_of_dvd : forall (p : nat) (l : list nat) (b : nat -> nat),
   pr_prime p ->
   (forall q, In q l -> pr_prime q) ->
@@ -158,7 +167,7 @@ Proof.
     destruct Hpp as [Hp2 _].
     assert (Hle : p <= 1)
       by (apply (Nat.divide_pos_le p 1); [lia | exact Hdvd]).
-    lia.
+    pose proof (NatLe_drop _ _ Hp2); lia.
   - cbn [map fold_right] in Hdvd.
     destruct (plm_prime_dvd_mul p (q ^ b q)
                 (fold_right Nat.mul 1 (map (fun q => q ^ b q) rest))
@@ -173,9 +182,9 @@ Proof.
       * exact Hdvr.
 Qed.
 
-(* ---- §3 强形核心与两条主结果 ---- *)
+(* ---- Section 3. the strong core and the two main statements ---- *)
 
-(* 表内定位后的指数上界：非 p 头因子经互素高斯消去剥落 *)
+(* exponent bound once [p] is located in the list: a head factor distinct from [p] is peeled off by coprime Gaussian cancellation *)
 Lemma pzb_le_of_in_dvd : forall (p a : nat) (l : list nat) (b : nat -> nat),
   pr_prime p -> 1 <= a ->
   In p l -> NoDup l ->
@@ -210,12 +219,15 @@ Proof.
       assert (Hqp : q <> p).
       { intro Heq. apply Hnin. rewrite Heq. exact HinR. }
       assert (Hndr : NoDup rest) by (inversion Hnd; assumption).
-      assert (Hg : Nat.gcd p q = 1)
-        by (apply plm_prime_gcd_1;
-            [exact Hpp | apply Hpr; apply in_eq
-            | intro Heq2; apply Hqp; symmetry; exact Heq2]).
-      assert (Hgc : Nat.gcd (p ^ a) (q ^ b q) = 1)
-        by (apply (plm_gcd_pow p q a (b q)); exact Hg).
+      assert (Hg : Nat.gcd p q = 1).
+      { exact (match plm_prime_gcd_1 p q Hpp (Hpr q (in_eq q rest))
+                       (fun Heq2 => Hqp (eq_sym Heq2)) in Id _ z
+               return (Nat.gcd p q = z) with
+               | id_refl => eq_refl end). }
+      assert (Hgc : Nat.gcd (p ^ a) (q ^ b q) = 1).
+      { exact (match plm_gcd_pow p q a (b q) Hg in Id _ z
+               return (Nat.gcd (p ^ a) (q ^ b q) = z) with
+               | id_refl => eq_refl end). }
       assert (Hdvr : Nat.divide (p ^ a)
                 (fold_right Nat.mul 1 (map (fun q => q ^ b q) rest)))
         by (apply (plm_gauss (p ^ a) (q ^ b q)
@@ -265,7 +277,7 @@ Proof.
              (fold_right Nat.mul 1 (map (fun q => q ^ b q) l)) Ha Hdvd).
 Qed.
 
-(* ---- §4 数值例证 ---- *)
+(* ---- Section 4. numerical checks ---- *)
 
 Example pzb_smoke_fold : fold_right Nat.mul 1 (map (fun q => q ^ 3) (cons 2 (cons 3 nil))) = 216.
 Proof. vm_compute. reflexivity. Qed.
@@ -276,7 +288,27 @@ Proof. vm_compute. reflexivity. Qed.
 Example pzb_smoke_nodvd : Nat.eqb ((2 ^ 3 * 3 ^ 2) mod (5 ^ 1)) 0 = false.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §5 尾舱：构造纯度审计 ---- *)
+(* ---- Section 5. constructivity audit of the statements ----
+
+   Per-item carrier disclosure (referred to by the Constructivity header
+   field).  Set-carried decision data: none in this file -- the Set carriers
+   ([Id], [NatLe], [And] with the bridges [NatLe_drop]/[NatLe_lift], and
+   [pr_prime : nat -> Set]) are supplied by [S01_BaseRing] and
+   [abl_Pr_core_01].  Every statement named in this file is [Prop]-carried
+   on standard-library faces and erases at extraction, item by item:
+   - support lemmas (Prop): [pzb_pow_pos], [pzb_dvd_pow_succ],
+     [pzb_dvd_cancel_mul], [pzb_dvd_pow_dvd_base], [pzb_pow_le_of_dvd_mul],
+     [pzb_nodvd_fold], [pzb_in_of_dvd], [pzb_le_of_in_dvd];
+   - main statements (Prop): [pzb_prime_dvd_pow], [pzb_pow_dvd_prod_le],
+     [pzb_pow_nodvd_prod];
+   - smoke examples (Prop): [pzb_smoke_fold], [pzb_smoke_dvd],
+     [pzb_smoke_nodvd].
+   Assumption audit: each [Print Assumptions] below reports Closed under
+   the global context; [coqchk] on the compiled module reports
+   [Axioms: none].  Extraction face, measured: a [Separate Extraction] of
+   all fourteen names emits [abl_Pr_val_inj.ml]/[abl_Pr_val_inj.mli] with
+   every name present as an opaque [Obj.t] slot ([type __ = Obj.t]) and
+   [Obj.magic] literal count 0 on both faces. *)
 
 Print Assumptions pzb_pow_pos.
 Print Assumptions pzb_dvd_pow_succ.

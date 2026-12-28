@@ -1,34 +1,33 @@
-(* 五字段指针｜模块：piu1901_leibsep_q_kernel_closed。使命：Leibniz pi_L 分离
-   内核（leibsep_q_kernel）证书常元的语句面闭合——tdm225 五实例主证书形
-   （sigT c, 0<c 且 QeqT c 〈闭式链〉 且 real_const c < |pi_L - q|）的 pi_L
-   对应件。钉定项为内核定义链的 eps2 链（b0:=1/den q, n_sel, BF, BFd, K,
-   eps1:=Qmin eg (Qmin el (Qmin (1/3) ((1/2)/K))), WING, eps2:=Qmin eps1
-   (WING/(2K))）经门精度参量 (1/8) 与终项倍率 2 的复合；分离距离面经由
-   leibsep_q_kernel_guarded 的窗级与 leibsep_metric_pi_transport 传输在三角
-   收拢下合成。域守卫 QltT 0 q 承袭 eps2 链 WING 正性前提面（lw0_Wb_pos
-   前提形；q=0 处 WING=0 使 eps2 链值为零，q<=0 处 WING 正性超出
-   lw0_Wb_pos 前提形——q<=0 领地面由零前提内核 leibsep_q_kernel 本身
-   承载，不在本件重复）。
-  依赖：S01_BaseRing（And 积型/Id/NatLe/NatLe_lift/NatLe_drop）、
-   S02_CauchyComplete（real_lt/real_eq/QltT_to_Qlt/Qlt_to_QltT）、
-   S03_QExp（real_metric/real_const）、DTPT（q_fact）、LW0PiIrrational
-   （lw0_Wb/lw0_n_select/lw0_pi_d0_of/lw0_QltT_le）、LW0MLicBridge
-   （lw0m_e/lw0m_xL/lw0m_vanish_pi）、LW0LeibSeparation（内核/门/传输/
-   caps/岸件/矛盾机与 S973 记名）。
-  对标行：LW0LeibSeparation.v :5452（leibsep_q_kernel 内核源，:5484-5635
-   闭式链逐行）；LW0LeibSeparation.v :298（leibsep_pi_sep_alpha_guarded
-   传输面）；tdm225 母版 u5c_sqrt2_closed_measure（QeqT 钉定语句形）；
-   LW1PiMeasure lw1m_b_cert_face（下游证书前提装填位）。
-  构造性注记：零公理零承认（件尾 Print Assumptions 应 Closed）；语句面全
-   Set 层（sigT/And/QeqT/QltT/real_lt 均 Set 值）；证内 Qlt 仅作推导辅助，
-   出口位一律 Qlt_to_QltT 回 Set；辅助件 piu1901_dist_assemble 的线性
-   不等式段以 lra 承担（辅助步，例外册在册用法，于此申报）。诚实边界：
-   域守卫 QltT 0 q 居前提位（诚实接口披露）；钉定项经
-   projT1 real_pi_geom_lt_ten_thirds 与 projT1 real_pi_leibniz_lt_ten_thirds
-   引用包络见证（S10_KVQuantTrig 内 Lemma，Qed 不透明，钉定为项级自反而非可计算闭式；包络见证的显式化属独立分析件）。
-  编译配方：coqc -native-compiler no -q -Q <本件目录> "" -Q
-   "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" ""。 *)
-
+(* ========================================================================= *)
+(* Module   : piu1901_leibsep_q_kernel_closed                               *)
+(* Mission. statement closure of the Leibniz pi separation kernel          *)
+(*            certificate constant: QltT 0 q yields c := piu1901_eps2       *)
+(*            q eg el * (1/8), eg/el the envelope projections of the two    *)
+(*            landed ten-thirds certificate faces, with QltT 0 c, pin       *)
+(*            QeqT c (eps2*(1/8)), and real_lt (real_const c)              *)
+(*            (real_metric real_pi_geom (real_const q)); the companion      *)
+(*            theorem doubles c and adds the uniform tail window. The       *)
+(*            eps2 chain (b0, n_sel, BF, BFd, K, eps1, WING, eps2) and the  *)
+(*            distance assembly are fixed by the kernel design.            *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp, DTPT,          *)
+(*            LW0PiIrrational, LW0MLicBridge, S10_KVQuantTrig, PiEnvelope,  *)
+(*            UpReqIrrationalCriterion, UpReqAltSumPos, LW2TrigBridge,      *)
+(*            LW0LeibSeparation (kernel/gates/transport/caps/         *)
+(*            contradiction machine/S973); Stdlib QArith, ZArith, Arith,    *)
+(*            Lqa, Extraction.                                              *)
+(* References. LW0LeibSeparation.v :5452 (kernel source), :5484-5635        *)
+(*            (closed-form chain), :298 (metric transport face).            *)
+(* Constructivity. zero axioms, zero admits; statement faces Set-carried    *)
+(*            (sigT/And/QeqT/QltT/QleT'/real_lt/NatLe); the guard QltT 0 q  *)
+(*            sits honestly in premise position (it feeds the WING          *)
+(*            positivity premise); Qlt/Qle inside proof bodies are          *)
+(*            reasoning aids only, every export returns to the Set          *)
+(*            comparators; all faces close Defined; vm_compute only on      *)
+(*            concrete numeric pins.                                        *)
+(* Build. coqc -native-compiler no -q -Q <tree root> "" <stem>.v            *)
+(* Adaptation note (current round): proof-body tactic fix only - the qeq     *)
+(* bridge qeq_imp_qeqT added behind qeq_leT'; statements byte-identical.     *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import QArith.Qminmax.
 From Stdlib Require Import Arith.Arith Lia ZArith.
@@ -45,10 +44,11 @@ Require Import LW2TrigBridge.
 Require Import DTPT.
 Require Import LW0MLicBridge.
 Require Import LW0PiIrrational.
-Require Import Local.LW0LeibSeparation.
+Require Import LW0LeibSeparation.
 
-(* eps2 链的具名定义面（全部 Defined 透明；逐字对应内核 :5465-5469/:5596/:5609
-   的 set 链，delta 展开即内核项）。 *)
+(* Named definition face of the eps2 chain, all Defined transparent; the
+   line-by-line correspondence with the kernel set chain holds by delta
+   expansion, which yields the kernel terms. *)
 Definition piu1901_b0 (q : Q) : Q := (Z.pos (Qden q) # 1)%Q.
 
 Definition piu1901_nsel (q : Q) : nat :=
@@ -77,11 +77,12 @@ Definition piu1901_WING (q : Q) : Q :=
 Definition piu1901_eps2 (q eg el : Q) : Q :=
   Qmin (piu1901_eps1 q eg el) (piu1901_WING q / (2 * piu1901_K q)%Q).
 
-(* 分离距离面的装配机：门真守卫（e N + 2c0 严格小于点距）给定后，
-   窗级（leibsep_q_kernel_guarded：一切 m >= M 有 2c0 < |xL m - q|）与
-   传输（leibsep_metric_pi_transport：|pi_L 度量投影 - |xL m - q|| < c0/2
-   于尾段）在三角收拢下给出 real_lt (real_const c0) (|pi_L - q|)。
-   见证 c0/2 位取自传输 eps（内核 :294-296 传输设计面）。 *)
+(* Assembly machine for the separation distance face: given the true gate
+   guard (strict e N + 2c0 bound below the point distance), the window
+   level (all m >= M: 2c0 < |xL m - q|) and the transport (the metric
+   projection of pi_L tracks |xL m - q| within c0/2 on the tail) compose
+   to real_lt (real_const c0) (|pi_L - q|) under triangle collapse; the
+   c0/2 witness slot follows the transport design slot of the kernel. *)
 Lemma piu1901_dist_assemble :
   forall (q c0 : Q) (N : nat),
     QltT 0 c0 ->
@@ -113,8 +114,9 @@ Proof.
       pose proof (QltT_to_Qlt _ _ (HM n HMaxM)) as Hk.
       pose proof (QltT_to_Qlt _ _ (HNr n HMaxN)) as Ht.
       pose proof (leibsep_qabs_low _ _ Ht) as Htlo.
-      (* 纯 c0 形收拢：窗级 2c0 < |xL n - q| 与传输 |xL n - q| 近真合成
-         |pi_L 投影 n - c0| > c0 + c0/2（三角不等式差和拆分）。 *)
+      (* Pure-c0 collapse: the window level 2c0 < |xL n - q| composed with
+         the near-exact transport gives |projection - c0| > c0 + c0/2
+         (triangle inequality split as a difference of sums). *)
       assert (Hfin : Qlt ((1 # 2) * c0)
                      (projT1 (real_metric real_pi_geom (real_const q)) n
                       - c0)%Q).
@@ -157,11 +159,13 @@ Proof.
                           - c0)%Q)) HS). }
       apply Qlt_to_QltT. exact Hfin.
   - exists M. exact HM.
-Qed.
+Defined.
 
-(* 内核证书常元的闭合核：门三分两真支在 eps2 统一精度位下装配，
-   双假支由 caps 链与矛盾机（leibsep_false_branch_contra）消去。
-   域守卫 QltT 0 q 供 eps2 链 WING 正性前提（lw0_Wb_pos 前提形）。 *)
+(* Closed core of the kernel certificate constant: the three-way gate with
+   two true branches assembles under the uniform eps2 precision slot, and
+   the two false branches are removed by the caps chain together with the
+   contradiction machine. The domain guard QltT 0 q feeds the WING
+   positivity premise of the eps2 chain. *)
 Lemma piu1901_kernel_closed_core :
   forall q : Q,
     QltT 0 q ->
@@ -217,7 +221,7 @@ Proof.
                (BFd * (S973 + (1 # 4))%Q)%Q).
       + exact Hp1.
       + exact Hp2.
-    - unfold K. apply QleT'_to_Qle. apply qeq_leT'. ring. }
+    - unfold K. apply QleT'_to_Qle. apply qeq_leT'. apply qeq_imp_qeqT. ring. }
   assert (HKpos : Qlt 0 K).
   { apply (Qlt_le_trans 0 (1 # 8) K).
     - vm_compute. reflexivity.
@@ -273,7 +277,7 @@ Proof.
   pose proof (QltT_to_Qlt _ _ HWb0) as HWb0'.
   assert (HX : Qlt 0 WING).
   { unfold WING. apply Qmult_lt_0_compat.
-    - apply q_fact_pos.
+    - apply QltT_to_Qlt. apply q_fact_pos.
     - apply Qmult_lt_0_compat.
       + exact HWb0'.
       + vm_compute. reflexivity. }
@@ -318,7 +322,8 @@ Proof.
   pose proof (QltT_to_Qlt _ _ HNv1N) as HNv1N'.
   assert (HN1 : (1 <= N1)%nat) by apply Nat.le_max_l.
   destruct (leibsep_gate_open q N1 (eps1 * (1 # 8))%Q) eqn:E1.
-  - (* 门一真支：eps2 收缩精度位守卫后直接装配 *)
+  - (* Gate one, true branch: assemble at the eps2-shrunk precision slot
+       right behind the guard. *)
     assert (Hface1 : QltT (lw0m_e N1 + 2 * (eps1 * (1 # 8))%Q)
                           (Qabs ((lw0m_xL N1 - q)%Q)))
       by (apply leibsep_gate_open_true; exact E1).
@@ -334,7 +339,8 @@ Proof.
     split.
     + apply qeq_imp_qeqT. rewrite Heps2id. reflexivity.
     + split; [exact Hdist | exact Hwin].
-  - (* 门一假支：岸定位链与 eps2 收缩，门二再分 *)
+  - (* Gate one, false branch: shoreline location chain plus eps2 shrink,
+       then gate two splits again. *)
     assert (Hwin : QleT' (Qabs ((lw0m_xL N1 - q)%Q))
                          (lw0m_e N1 + 2 * (eps1 * (1 # 8))%Q))
       by (apply leibsep_gate_open_false; exact E1).
@@ -360,7 +366,8 @@ Proof.
     set (N2 := Nat.max Nv2 1).
     assert (HN21 : (1 <= N2)%nat) by apply Nat.le_max_r.
     destruct (leibsep_gate_open q N2 (eps2 * (1 # 8))%Q) eqn:E2.
-    + (* 门二真支：同装配于收缩精度位 *)
+    + (* Gate two, true branch: the same assembly at the shrunk precision
+         slot. *)
       assert (Hguard2 : QltT (lw0m_e N2 + 2 * (eps2 * (1 # 8))%Q)
                           (Qabs ((lw0m_xL N2 - q)%Q)))
         by (apply leibsep_gate_open_true; exact E2).
@@ -371,7 +378,8 @@ Proof.
       split.
       * apply qeq_imp_qeqT. rewrite Heps2id. reflexivity.
       * split; [exact Hdist | exact Hwin2].
-    + (* 门二假支：caps 链上限合成后矛盾机消去 *)
+    + (* Gate two, false branch: the caps chain gives the upper bound and
+         the contradiction machine removes it. *)
       destruct (caps_scaled q eps2 N0g Nv2 HEp2 Hep2e3 HN0g2 HNv2 E2)
         as [s [t [M0 [Hs [Ht [Hs0 [Ht0 [Hscap Htcap]]]]]]]].
       assert (HCle : QleT'
@@ -403,7 +411,7 @@ Proof.
         rewrite (Qmult_comm (q_fact n_sel)).
         apply (Qmult_le_compat_r (lw0_Wb b0 q n_sel 0 * (2 # 27))%Q _ (q_fact n_sel)).
         - exact HWbd'.
-        - apply Qlt_le_weak. apply q_fact_pos. }
+        - apply Qlt_le_weak. apply QltT_to_Qlt. apply q_fact_pos. }
       assert (HP2 : QltT
                (Qabs (qpoly_eval (lw0_F (lw0_niven_f q b0 n_sel) n_sel) q) * t
                 + Qabs (qpoly_eval (qpoly_deriv (lw0_F (lw0_niven_f q b0 n_sel) n_sel)) q) * s
@@ -435,11 +443,13 @@ Proof.
       { exact (leibsep_false_branch_contra q 0 1 s t M0 (eps2 * (1 # 8))%Q
                  Hqpos Hq103c Hc0T Hjq01 Hs Ht HP1 HP2). }
       discriminate Hcontra || inversion Hcontra.
-Qed.
+Defined.
 
-(* 主定理：tdm225 母版语句形的 pi_L 对应件——分离常元以 eps2 链经门槽精度
-   (1/8) 钉定（QeqT 项级自反），距离面 real_const c < |pi_L - q| 无条件于
-   域守卫之内。 *)
+(* Main theorem: the pi counterpart of the master statement shape - the
+   separation constant is pinned by the eps2 chain through the gate-slot
+   precision (1/8) (QeqT at term level by reflexivity), and the distance
+   face real_const c < |pi_L - q| is unconditional inside the domain
+   guard. *)
 Theorem leibsep_q_kernel_closed :
   forall q : Q,
     QltT 0 q ->
@@ -455,11 +465,12 @@ Proof.
   destruct (piu1901_kernel_closed_core q Hqpos) as [c0 [Hc0 [Hpin [Hdist Hwin]]]].
   exists c0. split; [exact Hc0 |].
   split; [exact Hpin | exact Hdist].
-Qed.
+Defined.
 
-(* 伴随定理：内核终 exists 项 2*(eps2 链*(1/8)) 的窗级面——分离常元与
-   一致窗级同时显式，供统一窗侧（n0(q) := max 〈N 项〉 (pie_modulus (c 项/10))
-   合成）取件。 *)
+(* Companion theorem: the tail window face of 2*(eps2 chain*(1/8)) - the
+   separation constant and the uniform window are explicit together, so
+   the unified-window side can compose n0(q) := max (N term)
+   (pie_modulus (c term/10)). *)
 Theorem leibsep_q_kernel_closed_window :
   forall q : Q,
     QltT 0 q ->
@@ -483,7 +494,9 @@ Proof.
       pose proof (qeqT_imp_qeq _ _ Hpin) as Heq.
       rewrite Heq. apply Qeq_refl.
     + exact Hwin.
-Qed.
+Defined.
+
+(* Assumption audit: one line per proof face of this piece. *)
 
 Print Assumptions piu1901_dist_assemble.
 Print Assumptions piu1901_kernel_closed_core.

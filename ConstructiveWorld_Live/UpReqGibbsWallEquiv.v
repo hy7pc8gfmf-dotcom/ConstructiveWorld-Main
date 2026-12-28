@@ -1,33 +1,33 @@
-(* UpReqGibbsWallEquiv.v                                                *) (* 使命：gibbs plain-le 结构不可证结果与受限 LPO 的双向归约。            *)
-(* 主件：gwe_plain_le_lpo / gwe_lpo_plain_le 双向件与 GibbsWall 等价器   *) (*   gwe_equivalence。                                                  *)
-(* 依赖：S01_BaseRing、S02_CauchyComplete、UpReqLpoEquiv；Stdlib         *) (*   QArith.QArith、QArith.Qabs、Lia。                                  *)
-(* 备注：零公理；主件零假设负载；不证该命题为假，证其与受限 LPO 等价    *) (*   （构造性边界）。                                                   *)
-(* 公理面：本件零公理——三重机制证据：①req 面（S02:460），              *) (*   Or := A + B 是 Set 值和（S01:69）——证 plain-le 须交左支或右支      *)
-(*   见证；②左支 real_lt 需一致有理 gap（S02:456），而 p==q 点 KL==0    *) (*   无 gap；③req 接口刻意无三分律字段（Id 层 lt_dec 三分律在 S01:333   *)
-(*   在案、req 接口全降逐 eps）——「序无消去」是接口设计使然，该         *) (*   不可证结果属结构性永久参数位，非未消解项。                         *)
-(*   本件把该结论升级为机器检验的双向归约：                             *) (*   GibbsWall : Set := forall p q : Real,                              *)
-(*     real_le real_zero (gwe_G p q)   （gibbs 泛函族 plain-le 形）     *) (*   载体 gwe_G p q := (p − q)·(p − q)：gibbs 相对熵的 Pinsker 型       *)
-(*   二次形——对角零点参数位（真 KL 的 KL(p,p)=0 恒等式的机制代表）      *) (*   gwe_diag_zero 机检在件；真泛函的泛型参数位由 GibbMechanism 段      *)
-(*   抽象承载（接口 GWf + 对角零点参数位 + 载体编码参数位）。           *) (*   gwe_plain_le_lpo : GibbsWall -> rLPO（保底件，不可证结果 ⟹ 受限    *)
-(*       LPO：左支在 real_zero 载体位灭绝（gwe_diag_no_gap 出 ⊥），     *)
-(*       全部判据数据只能来自 real_eq 支=逐点归零见证——                 *)
-(*       「Or 的两支只剩一支可给」=受限 LPO 的数据内容）。              *)
-(*   gwe_lpo_plain_le : rLPO -> GibbsWall（受限 LPO ⟹ 该不可证结果：    *)
-(*       决策器两支分别供 real_lt 间隙与 real_eq 逐点归零见证，         *)
-(*       经 lpn_backward 在载体差位直连）。                             *)
-(*   gwe_equivalence : And (GibbsWall -> rLPO) (rLPO -> GibbsWall)。    *)
-(*   组合式：SqWall/rLPO/lpn_forward/lpn_backward 逐字复用作            *)
-(*   congruence 升维——第二类不可证结果与第一类同归约强度。              *)
-(*   注意：本件不证 GibbsWall 假，证 GibbsWall 与 rLPO 等价——           *)
-(*   「不可证性」以条件定理（若不可证结果成立则受限 LPO）承载，         *)
-(*   不可证结果等价登记口径。                                           *)
-(* 纪律：纯构造性 Set 层、语句面全 Type/sigT/自定义 And/Or/QltT，        *)
-(*       零 Prop 泄露；两面均机器检验完整证明。                         *)
-(* 对标：构造性分析序三分不可证结果（LPO 族）的等价登记形。             *)
-(* 构造性注记：零承认、公理面为空；主件零假设负载；Part 5 机制段三      *)
-(*   节参为显式接口前提（真前提登记，见该段申报注）。                   *)
-(* 编译配方：Rocq 9.1 直调 rocq c -Q . "" UpReqGibbsWallEquiv.v，        *)
-(*   cpu_guard 包装。                                                   *)
+(* ConstructiveWorld-Set — Two-way reduction between a Gibbs-type plain-le
+   statement and limited LPO. *)
+
+(** * UpReqGibbsWallEquiv: [GibbsWall] if and only if [rLPO].
+
+    Mission.  [GibbsWall : Set := forall p q : Real, real_le real_zero
+    (gwe_G p q)] with the Pinsker-type carrier [gwe_G p q :=
+    (p - q) * (p - q)] is not provable in the constructive real
+    interface; this module certifies that by a machine-checked two-way
+    reduction [gwe_equivalence : And (GibbsWall -> rLPO) (rLPO ->
+    GibbsWall)] (on the diagonal the decision data can only come from
+    the pointwise-zero disjunct — the content of limited LPO).  The
+    GibbMechanism section lifts any like-shaped family to the reduction.
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [Lia].
+    Requires [S01_BaseRing], [S02_CauchyComplete], [UpReqLpoEquiv] of
+    this development.
+
+    References.  This development, UpReqLpoEquiv.v, the baseline module
+    in ConstructiveWorld-Main whose statement names are carried over
+    here verbatim; the LPO-family equivalence-registration form.
+
+    Constructivity.  Statements are carried by [Set]
+    ([sigT]/[And]/[Or]/[QltT] carriers); no classical axioms.  The
+    three GibbMechanism section premises are explicit registered
+    interface premises.  Statements extract with [Obj.magic] = 0;
+    [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqGibbsWallEquiv.v]
+    compiles cleanly (exit 0); artifact magic [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import Lia.
@@ -38,32 +38,33 @@ Require Import UpReqLpoEquiv.
 Local Open Scope Q_scope.
 
 (* ============================================================ *)
-(* Part 1：机制桥三件——real_eq 兼容（congruence）与 Q 层负界        *)
+(* Part 1. Mechanism bridges: [real_eq] compatibility and rational bounds *)
 (* ============================================================ *)
 
-(* Q 层：a ≤ |a|（UpReqLpoEquiv q_abs_nonneg 同族引理） *)
-Lemma gwe_q_le_abs : forall a : Q, a <= Qabs a.
+(* Rational level: [a <= |a|] (companion of [q_abs_nonneg]). *)
+Lemma gwe_q_le_abs : forall a : Q, QleT' (a) (Qabs a).
 Proof.
   intros a.
   destruct (Qlt_le_dec 0 a) as [Hpos | Hneg].
-  - rewrite (Qabs_pos a (Qlt_le_weak _ _ Hpos)).
+  - apply Qle_to_QleT'. rewrite (Qabs_pos a (Qlt_le_weak _ _ Hpos)).
     apply Qle_refl.
-  - rewrite (q_abs_neg_eq a Hneg).
+  - apply Qle_to_QleT'. rewrite (qeqT_imp_qeq _ _ (q_abs_neg_eq a Hneg)).
     apply (Qle_trans a 0 (- a)).
     + exact Hneg.
     + apply (Qopp_le_compat a 0).
       exact Hneg.
 Qed.
 
-(* Q 层：−|a| ≤ a（下界半边，供 real_eq 兼容链的负向界） *)
-Lemma gwe_q_negabs_le : forall w : Q, - Qabs w <= w.
+(* Rational level: [-|a| <= a] (the lower half, for the negative side
+   of the compatibility chains). *)
+Lemma gwe_q_negabs_le : forall w : Q, QleT' (- Qabs w) (w).
 Proof.
   intros w.
   assert (Hlb : Qle (- (Qabs w)) (- w)).
   { apply (Qopp_le_compat w (Qabs w)).
-    apply gwe_q_le_abs. }
+    apply QleT'_to_Qle. apply gwe_q_le_abs. }
   destruct (Qlt_le_dec 0 w) as [Hpos | Hneg].
-  - apply (Qle_trans (- (Qabs w)) (- w) w).
+  - apply Qle_to_QleT'. apply (Qle_trans (- (Qabs w)) (- w) w).
     + exact Hlb.
     + apply (Qle_trans (- w) 0 w).
       * apply (Qle_trans (- w) (- 0) 0).
@@ -72,15 +73,18 @@ Proof.
            rewrite Hn0.
            apply Qle_refl.
       * apply Qlt_le_weak. exact Hpos.
-  - rewrite (q_abs_neg_eq w Hneg).
+  - apply Qle_to_QleT'. rewrite (qeqT_imp_qeq _ _ (q_abs_neg_eq w Hneg)).
     assert (Hnn : - - w == w) by ring.
     rewrite Hnn.
     apply Qle_refl.
 Qed.
 
-(* real_eq 右元兼容：y == z ⟹ real_lt x y -> real_lt x z        *)
-(* （供隙 eps' := eps/2；z_n − x_n = (y_n − x_n) + (z_n − y_n)，  *)
-(*   y_n − x_n > eps、−eps/2 ≤ z_n − y_n ⟹ eps/2 < z_n − x_n）    *)
+(* Right-argument compatibility for [real_lt]:
+   [y == z -> real_lt x y -> real_lt x z].  The gap is halved:
+   with [eps' := eps/2], the pointwise identity
+   [z_n - x_n = (y_n - x_n) + (z_n - y_n)], the bound
+   [y_n - x_n > eps] and [-eps/2 <= z_n - y_n] give
+   [eps/2 < z_n - x_n]. *)
 Lemma gwe_lt_congr_r : forall x y z : Real,
   real_eq y z -> real_lt x y -> real_lt x z.
 Proof.
@@ -105,14 +109,16 @@ Proof.
       exact (PeanoNat.Nat.le_trans N2 (max N N2) n
                (PeanoNat.Nat.le_max_r N N2) (NatLe_drop (max N N2) n Hn)). }
     apply Qlt_to_QltT.
-    (* Q 层链（Qlt 语句面重写全通，QltT 位只进不出——AA15R 前科规避） *)
+    (* The chain runs on the rational [Qlt] face; [QltT] appears only
+       at the export. *)
     assert (Hsum : projT1 z n - projT1 x n
                    == (projT1 y n - projT1 x n) + (projT1 z n - projT1 y n)) by ring.
     rewrite Hsum.
     assert (H1q : Qlt eps (projT1 y n - projT1 x n)) by (apply QltT_to_Qlt; exact H1).
     assert (H2q : Qlt (Qabs (projT1 y n - projT1 z n)) (eps * (1#2)))
       by (apply QltT_to_Qlt; exact H2).
-    (* −eps/2 ≤ z_n − y_n：|y_n−z_n| == |z_n−y_n| 顶面换形 + Qopp 翻转 *)
+    (* [-eps/2 <= z_n - y_n]: reindex the absolute value and flip the
+       sign. *)
     assert (Hab : Qabs (projT1 y n - projT1 z n) == Qabs (projT1 z n - projT1 y n)).
     { assert (Hopp : projT1 z n - projT1 y n == - (projT1 y n - projT1 z n)) by ring.
       rewrite Hopp.
@@ -130,7 +136,7 @@ Proof.
                           (- (Qabs (projT1 z n - projT1 y n)))
                           (projT1 z n - projT1 y n)).
       - exact Hflip.
-      - exact (gwe_q_negabs_le (projT1 z n - projT1 y n)). }
+      - exact (QleT'_to_Qle _ _ (gwe_q_negabs_le (projT1 z n - projT1 y n))). }
     assert (Hfin : Qlt (eps + - (eps * (1#2)))
                        ((projT1 y n - projT1 x n) + (projT1 z n - projT1 y n)))
       by (apply (Qplus_lt_le_compat eps (projT1 y n - projT1 x n)
@@ -140,7 +146,8 @@ Proof.
     exact Hfin.
 Qed.
 
-(* real_eq 右元兼容：y == z ⟹ real_eq x y -> real_eq x z（传递直连） *)
+(* Right-argument compatibility for [real_eq]:
+   [y == z -> real_eq x y -> real_eq x z] (direct transitivity). *)
 Lemma gwe_eq_congr_r : forall x y z : Real,
   real_eq y z -> real_eq x y -> real_eq x z.
 Proof.
@@ -148,8 +155,9 @@ Proof.
   exact (real_eq_trans x y z Hxy Hyz).
 Qed.
 
-(* real_le 右元兼容：real_le = Or(rt,re) 两支分别经上两件——        *)
-(*   CWC 结论①的机制位：Or 两支对兼容性的封闭性。                   *)
+(* Right-argument compatibility for [real_le]: the two disjuncts of
+   [real_le = Or(rt, re)] are handled by the two statements above —
+   compatibility is closed under both disjuncts. *)
 Lemma gwe_le_congr_r : forall x y z : Real,
   real_eq y z -> real_le x y -> real_le x z.
 Proof.
@@ -160,46 +168,51 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：gibbs 泛函族与两面语句                                 *)
+(* Part 2. The Gibbs functional family and the two statement faces *)
 (* ============================================================ *)
 
-(* 载体差：d(p,q) := p − q（对角归零的 gibbs 差分位） *)
+(* Carrier difference: [d(p,q) := p - q], vanishing on the diagonal. *)
 Definition gwe_diff (p q : Real) : Real := real_plus p (real_opp q).
 
-(* gibbs 泛函族载体：KL 的 Pinsker 型二次形 (p−q)²                   *)
-(*   对角零点 = 真 KL 的 KL(p,p)=0 恒等式结构参数位（Part 3 机检）；  *)
-(*   真泛函的泛型参数位抽象见 Part 5 GibbMechanism 段。              *)
+(* The Gibbs functional carrier: the Pinsker-type quadratic form
+   [(p-q)^2] of the relative entropy.  Its diagonal zero mirrors the
+   structural law [KL(p,p) = 0] (mechanically checked in Part 3); the
+   abstracted generic functional is treated in Part 5. *)
 Definition gwe_G (p q : Real) : Real :=
   real_mult (gwe_diff p q) (gwe_diff p q).
 
-(* 不可证结果的全称数据形：gibbs plain-le 形（Or 形语句面）       *)
+(* The universal data form of the unprovability target: the plain-le
+   statement, stated on the Set-valued [Or] carrier. *)
 Definition GibbsWall : Set :=
   forall p q : Real, real_le real_zero (gwe_G p q).
 
 (* ============================================================ *)
-(* Part 3：结构参数位两件——对角零点（KL(p,p)=0）与左支灭绝（无 gap）*)
+(* Part 3. The two structural laws: the diagonal zero ([KL(p,p) = 0])
+   and the extinction of the left disjunct (no gap) *)
 (* ============================================================ *)
 
-(* 参数位①：对角零点——KL(p,p)=0 恒等式的载体机制形                    *)
-(*   逐点差 projT1 real_zero n − projT1 (gwe_G p p) n == 0，          *)
-(*   经 real_eq_of_zero_diff（S02:2308，N=0 统一证明模式）完成。       *)
+(* Diagonal zero: the carrier-level form of [KL(p,p) = 0] — the
+   pointwise difference [projT1 real_zero n - projT1 (gwe_G p p) n == 0]
+   through [real_eq_of_zero_diff] (the [N = 0] uniform pattern). *)
 Lemma gwe_diag_zero : forall p : Real, real_eq real_zero (gwe_G p p).
 Proof.
   intros p.
   apply (real_eq_of_zero_diff real_zero (gwe_G p p)).
   intros n.
   unfold gwe_G.
-  rewrite (real_mult_proj (real_plus p (real_opp p)) (real_plus p (real_opp p)) n).
-  rewrite (real_plus_proj p (real_opp p) n).
-  rewrite (real_opp_proj p n).
+  apply qeq_imp_qeqT.
+  assert (Hgp1 : projT1 (real_mult (real_plus p (real_opp p)) (real_plus p (real_opp p))) n == projT1 (real_plus p (real_opp p)) n * projT1 (real_plus p (real_opp p)) n) by (apply (qeqT_imp_qeq _ _ (real_mult_proj (real_plus p (real_opp p)) (real_plus p (real_opp p)) n))). rewrite Hgp1.
+  assert (Hgp2 : projT1 (real_plus p (real_opp p)) n == projT1 p n + projT1 (real_opp p) n) by (apply (qeqT_imp_qeq _ _ (real_plus_proj p (real_opp p) n))). rewrite Hgp2.
+  assert (Hgp3 : projT1 (real_opp p) n == - projT1 p n) by (apply (qeqT_imp_qeq _ _ (real_opp_proj p n))). rewrite Hgp3.
   assert (Hz : projT1 real_zero n == 0) by exact (Qeq_refl 0).
   rewrite Hz.
   ring.
 Qed.
 
-(* 参数位②：左支灭绝——p==q 点 KL==0 无一致有理 gap（机检形）          *)
-(*   real_lt real_zero (G p p) 给 eps 界下：G_n > eps；对角零点给      *)
-(*   G_n == 0——Qlt 0 < eps < 0 矛盾出 ⊥，任意 A 可得。                *)
+(* Extinction of the left disjunct: at [p == q] there is no uniform
+   rational gap.  A witness [real_lt real_zero (G p p)] would bound the
+   approximants [G_n > eps] below, while the diagonal zero gives
+   [G_n == 0] — the contradiction [0 < eps < 0] yields any goal. *)
 Lemma gwe_diag_no_gap : forall p : Real,
   real_lt real_zero (gwe_G p p) -> forall A : Set, A.
 Proof.
@@ -212,10 +225,10 @@ Proof.
   assert (Hzero : projT1 (gwe_G p p) (max N N2)
                   - projT1 real_zero (max N N2) == 0).
   { unfold gwe_G.
-    rewrite (real_mult_proj (real_plus p (real_opp p)) (real_plus p (real_opp p))
-                            (max N N2)).
-    rewrite (real_plus_proj p (real_opp p) (max N N2)).
-    rewrite (real_opp_proj p (max N N2)).
+    assert (Hgp4 : projT1 (real_mult (real_plus p (real_opp p)) (real_plus p (real_opp p))) (max N N2) == projT1 (real_plus p (real_opp p)) (max N N2) * projT1 (real_plus p (real_opp p)) (max N N2)) by (apply (qeqT_imp_qeq _ _ (real_mult_proj (real_plus p (real_opp p)) (real_plus p (real_opp p))
+                            (max N N2)))). rewrite Hgp4.
+    assert (Hgp5 : projT1 (real_plus p (real_opp p)) (max N N2) == projT1 p (max N N2) + projT1 (real_opp p) (max N N2)) by (apply (qeqT_imp_qeq _ _ (real_plus_proj p (real_opp p) (max N N2)))). rewrite Hgp5.
+    assert (Hgp6 : projT1 (real_opp p) (max N N2) == - projT1 p (max N N2)) by (apply (qeqT_imp_qeq _ _ (real_opp_proj p (max N N2)))). rewrite Hgp6.
     assert (Hz : projT1 real_zero (max N N2) == 0) by exact (Qeq_refl 0).
     rewrite Hz.
     ring. }
@@ -225,10 +238,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 4：两面定理——保底件与主件                                  *)
+(* Part 4. The two directions of the reduction *)
 (* ============================================================ *)
 
-(* 载体桥：gwe_G x real_zero == x·x（real_eq_of_zero_diff 直连）     *)
+(* Carrier bridge: [gwe_G x real_zero == x * x]. *)
 Lemma gwe_sq_bridge : forall x : Real,
   real_eq (gwe_G x real_zero) (real_mult x x).
 Proof.
@@ -236,19 +249,21 @@ Proof.
   apply (real_eq_of_zero_diff (gwe_G x real_zero) (real_mult x x)).
   intros n.
   unfold gwe_G.
-  rewrite (real_mult_proj (real_plus x (real_opp real_zero))
-                          (real_plus x (real_opp real_zero)) n).
-  rewrite (real_mult_proj x x n).
-  rewrite (real_plus_proj x (real_opp real_zero) n).
-  rewrite (real_opp_proj real_zero n).
+  apply qeq_imp_qeqT.
+  assert (Hgp7 : projT1 (real_mult (real_plus x (real_opp real_zero)) (real_plus x (real_opp real_zero))) n == projT1 (real_plus x (real_opp real_zero)) n * projT1 (real_plus x (real_opp real_zero)) n) by (apply (qeqT_imp_qeq _ _ (real_mult_proj (real_plus x (real_opp real_zero))
+                          (real_plus x (real_opp real_zero)) n))). rewrite Hgp7.
+  assert (Hgp8 : projT1 (real_mult x x) n == projT1 x n * projT1 x n) by (apply (qeqT_imp_qeq _ _ (real_mult_proj x x n))). rewrite Hgp8.
+  assert (Hgp9 : projT1 (real_plus x (real_opp real_zero)) n == projT1 x n + projT1 (real_opp real_zero) n) by (apply (qeqT_imp_qeq _ _ (real_plus_proj x (real_opp real_zero) n))). rewrite Hgp9.
+  assert (Hgp10 : projT1 (real_opp real_zero) n == - projT1 real_zero n) by (apply (qeqT_imp_qeq _ _ (real_opp_proj real_zero n))). rewrite Hgp10.
   assert (Hz : projT1 real_zero n == 0) by exact (Qeq_refl 0).
   rewrite Hz.
   ring.
 Qed.
 
-(* 保底件：不可证结果 ⟹ 受限 LPO（正向归约在 gibbs 载体位的          *)
-(*   congruence 升维——Hwall 在载体位 (x, real_zero) 的 plain-le 见证，经载体桥 *)
-(*   换形为 SqWall 实例，lpn_forward 提取零问题决策数据）。           *)
+(* Forward reduction: the plain-le statement implies limited LPO.  The
+   congruence lift at the carrier level turns the plain-le witness at
+   [(x, real_zero)] into a [SqWall] instance through the carrier
+   bridge, and [lpn_forward] extracts the decision data. *)
 Theorem gwe_plain_le_lpo : GibbsWall -> rLPO.
 Proof.
   intros Hwall.
@@ -258,34 +273,42 @@ Proof.
            (gwe_sq_bridge x) (Hwall x real_zero)).
 Qed.
 
-(* 反向：受限 LPO ⟹ 该不可证结果（决策器在载体差位 d(p,q) 直接供     *)
-(*   plain-le 见证——gwe_G p q 与 real_mult (gwe_diff p q)            *)
-(*   (gwe_diff p q) 定义性同项，lpn_backward 实例零桥直连）。         *)
+(* Converse reduction: limited LPO implies the plain-le statement —
+   the decider supplies the witness directly at the carrier difference
+   [d(p,q)], where [gwe_G p q] and [real_mult (gwe_diff p q) (gwe_diff
+   p q)] are definitionally the same term. *)
 Theorem gwe_lpo_plain_le : rLPO -> GibbsWall.
 Proof.
   intros Hdec p q.
   exact (lpn_backward Hdec (gwe_diff p q)).
 Qed.
 
-(* 主件（判定件）：双向归约 *)
+(* Main statement: the two-way reduction. *)
 Definition gwe_equivalence : And (GibbsWall -> rLPO) (rLPO -> GibbsWall) :=
   (gwe_plain_le_lpo, gwe_lpo_plain_le).
 
 (* ============================================================ *)
-(* Part 5：结构性永久参数位的抽象定型（GibbMechanism 段）             *)
-(*   任一 (p,q) 族泛函 GWf 带两参数位——参数位A 对角零点（KL(p,p)=0    *)
-(*   接口位）+ 参数位B 载体编码（任意实数可编码进 GWf p q 的平方位）   *)
-(*   ——则其 plain-le 形给出 SqWall，经 lpn_forward 升为受限 LPO。      *)
-(*   真 gibbs 泛函的参数位A 由 log 链恒等式供给，参数位B 由温度对      *)
-(*   编码供给；req 接口刻意不供三分律，故两参数位不可在接口内消去      *)
-(*   ——不可证结果是接口设计使然，登记入结构性永久参数位。             *)
-(*   （抽象反向无参数位可走：GWf 无界时 rLPO 不供 GWf 族的 plain-le，  *)
-(*   故泛型段只做正向；具体载体族的两向在 Part 4 全验。）              *)
-(* 机制段假设面申报：本段三节参（GWf、gmech_diag、gmech_carr）为显式   *)
-(*   接口前提——①使用核查：两前提均被段内定理真实使用（gmech_carr 供   *)
-(*   编码对、gmech_diag 供对角零点）；②供给核查：具体 GWf 实例的供给   *)
-(*   （log 链恒等式）在本件 Require 面之外，禁反向引入；抽象段即本件   *)
-(*   使命，前提保留为条件定理前件（真前提登记）。                      *)
+(* Part 5. Abstract typing of the structural slots (GibbMechanism).
+
+   Any functional family [GWf] on pairs carrying the two slots — the
+   diagonal zero (the [KL(p,p) = 0] interface slot) and a carrier
+   encoding (any real number [x] can be encoded into the square slot of
+   [GWf p q]) — has its plain-le form implying [SqWall], hence limited
+   LPO through [lpn_forward].  For the concrete Gibbs functional the
+   diagonal slot is supplied by the log-chain identities and the
+   encoding slot by temperature pairs; the real interface deliberately
+   provides no trichotomy, so neither slot can be eliminated inside the
+   interface — the unprovability is a property of the interface design,
+   recorded as a permanent structural feature of the interface.  (The abstract
+   converse has no slot to travel through and is stated one-way; both
+   directions for the concrete carrier are verified in Part 4.) *)
+(* Section premises, registered: the three section parameters
+   ([GWf], [gmech_diag], [gmech_carr]) are explicit interface premises.
+   Both are genuinely used by the theorems of the section
+   ([gmech_carr] supplies the encoding pair, [gmech_diag] the diagonal
+   zero); the supply of concrete [GWf] instances (log-chain identities)
+   lies outside this module's imports by design, and the premises are
+   kept as antecedents of the conditional theorems. *)
 (* ============================================================ *)
 
 Section GibbMechanism.
@@ -314,7 +337,7 @@ Qed.
 End GibbMechanism.
 
 (* ============================================================ *)
-(* Part 6：判定打印                                                 *)
+(* Assumption audits. *)
 (* ============================================================ *)
 
 Print Assumptions gwe_plain_le_lpo.

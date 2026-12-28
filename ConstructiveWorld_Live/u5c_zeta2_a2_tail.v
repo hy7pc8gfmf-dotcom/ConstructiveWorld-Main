@@ -1,59 +1,49 @@
-(* ===================================================================== *)
-(* 模块：u5c_zeta2_a2_tail                                               *)
-(* 使命：ζ(2) 级数面收敛尾界定理族——部分和 zb2_Isum n M 在阈值窗           *)
-(*   （n² ≤ S J）上的平方衰减尾界机，及 decay 件 zb2_dc_sep_small 显式     *)
-(*   前提 II（zb2_Isum (S m) M ≤ (1/4)(1/10)^m）对全称 M 的实例。内容：    *)
-(*   ① A2′ 因子：(n+j+1)(j+3) ≤ (j+1)(2n+j+2)，条件形 2 ≤ n、3 ≤ j        *)
-(*      （差 = (n−1)(j−1)−2；阈值窗内 j ≥ n²−1 保证 3 ≤ j）；             *)
-(*   ② 合成：N³·(j+3) ≤ (j+1)·((S j)·D²)（N = (n+j+1)³、D = 2n+j+2，      *)
-(*      A2′ 因子与 B 因子按乘积序传递拼合）；                             *)
-(*   ③ 平方衰减交叉步：阈值窗内 term(n,S j)·(j+3) ≤ term(n,j)·(j+1)；      *)
-(*   ④ 势函数单调：term(n,j)·(j+1)(j+2) 窗内不增；                        *)
-(*   ⑤ 收敛尾界机：M ≥ J 时 Isum(n,M) ≤ Isum(n,J) + (J+1)·term(n,J)       *)
-(*      （势界归纳：Isum(n,M) + (M+1)·term(n,M) 随 M 不增）；             *)
-(*   ⑥ 对接形终句：Isum(S m,M) ≤ (1/4)(1/10)^m 对全称 M，逐点封顶证书与    *)
-(*      裂项步档恒等式以显式命名前提在句（与 u5c_zeta2_a1_sign 终形前提形   *)
-(*      逐字同源的双前提对接面）。                                        *)
-(* 依赖：Stdlib（QArith/ZArith/Arith/Lia/Qfield/Setoid）；缓存根           *)
-(*   S01_BaseRing、S02_CauchyComplete、S03_QExp、BeukersLists；           *)
-(*   tmine04 池 abl_z2_itg_carrier（zb2_term/zb2_Isum/zb2_term_pos）；    *)
-(*   本池 u5c_zeta2_gapA（比率律 zb2_ga_term_ratio、B 因子 zb2_ga_B_le、   *)
-(*   数值面 zb2_ga_natpos_lt/ge、取消律 zb2_ga_cancel_r、乘积序            *)
-(*   zb2_ga_mult_le、后继数值面 zb2_ga_qsucc）、u5c_zeta2_a1_sign（前缀界  *)
-(*   zb2_ia_init_bound、单调性 zb2_ia_Isum_mono_M、合计预算               *)
-(*   zb2_ia_C1C2_cond）。零外部证书器、零实数层、零经典逻辑、零全局假设。  *)
-(* 构造性：纯构造性、零承认式语句；语句结论全 Set 层（QleT' 为 Qle_bool    *)
-(*   反映形），量化前提均显式命名于语句内；归纳与情形分析经可判定通路      *)
-(*   （Nat.eq_dec、le_lt_dec）；系数不等式经 nat 单调引理与 lia 线性通路， *)
-(*   有理式恒等变形经 ring 整式通路；Q 层等式重写在降层（Qle）后进行。     *)
-(* 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&      *)
-(*   ulimit -s 65532 && cd 沙箱/现役/abl_zeta2_pool &&                    *)
-(*   rocq c -native-compiler no -q -Q . ""                                *)
-(*   -Q <绝对路径>/abl_tmine04_pool/zeta2 ""                              *)
-(*   -Q <绝对路径>/vo_local_world_unified_0930 "" u5c_zeta2_a2_tail.v     *)
-(*   （三根 -Q 配平：本池/tmine04 池/缓存根）。                           *)
-(* 对标：Beukers, A note on the irrationality of ζ(2) and ζ(3), Bull.     *)
-(*   London Math. Soc. 11 (1979) 级数估计（Σ 1/(t(t+1)) 裂项尾界模板、     *)
-(*   势函数 telescoping 机制）；勘形文书 _tdm225Z2 §三 A′-2。              *)
-(* ===================================================================== *)
-
+(* ========================================================================= *)
+(* Module   : u5c_zeta2_a2_tail                                              *)
+(* Mission. Tail bounds for the partial sums zb2_Isum n M of the Beukers     *)
+(*      zeta(2) series on the window n^2 <= S j, closing the decay bound     *)
+(*      zb2_Isum (S m) M <= (1/4)*(1/10)^m for every M (m >= 8). Steps:      *)
+(*      A2 factor (n+j+1)(j+3) <= (j+1)(2n+j+2) (2 <= n, 3 <= j); product    *)
+(*      composition with B into N*(j+3) <= (j+1)*((S j)*D^2); crossing step  *)
+(*      term(n,S j)*(j+3) <= term(n,j)*(j+1); potential monotonicity of      *)
+(*      term(n,j)*(j+1)(j+2); tail machine Isum(n,M) <= Isum(n,J) +          *)
+(*      (J+1)*term(n,J) (M >= J); all-M close with prefix/tail shares 1/10.  *)
+(* Dependencies. Stdlib QArith/ZArith/Arith/Lia/Setoid/Qfield;               *)
+(*      S02_CauchyComplete (QleT'/QeqT/QltT bridges), S03_QExp (q_pow,       *)
+(*      q_pow_nonneg), abl_z2_itg_carrier (zb2_term, zb2_Isum,               *)
+(*      zb2_term_pos), u5c_zeta2_gapA (zb2_ga_term_ratio, zb2_ga_B_le,       *)
+(*      zb2_ga_natpos_lt, zb2_ga_natpos_ge, zb2_ga_cancel_r, zb2_ga_mult_le, *)
+(*      zb2_ga_qsucc), u5c_zeta2_a1_sign (zb2_ia_init_bound,                 *)
+(*      zb2_ia_Isum_mono_M, zb2_ia_C1C2_cond, zb2_ia_W, zb2_ia_Wsum,         *)
+(*      zb2_ia_C1).                                                          *)
+(* References. F. Beukers, A note on the irrationality of zeta(2) and        *)
+(*      zeta(3), Bull. London Math. Soc. 11 (1979): telescoping estimate.    *)
+(* Constructivity. All statement faces are Set-carried (conclusions in       *)
+(*      QleT', closing premises in QleT'/QeqT, nat order hypotheses). Every  *)
+(*      proof ends in Defined (no Qed; no pure-Prop statements); internal    *)
+(*      constructive Prop steps stay inside proof bodies. Zero axioms, zero  *)
+(*      admits, zero classical logic; nat/Z lia-nia and Q ring only; no Lra, *)
+(*      no Reals, no sigT embedding of Qlt, no vm_compute.                   *)
+(* Build. rocq c -native-compiler no -q -Q <library root> ""                 *)
+(*      u5c_zeta2_a2_tail.v (single shot, all Required modules from root).   *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia.
 From Stdlib Require Import Setoid.
 From Stdlib Require Import QArith.Qfield.
-Require Import S01_BaseRing S02_CauchyComplete S03_QExp BeukersLists.
+Require Import S02_CauchyComplete S03_QExp.
 Require Import abl_z2_itg_carrier.
 Require Import u5c_zeta2_gapA u5c_zeta2_a1_sign.
 
 Open Scope Q_scope.
 
 (* ===================================================================== *)
-(* §1 A2′ 因子与合成（阈值条件形）                                         *)
+(* Section 1: the A2 factor and its product-order composition            *)
 (* ===================================================================== *)
 
-(* A2′ 因子：(n+j+1)(j+3) ≤ (j+1)(2n+j+2)，差 = (n−1)(j−1)−2，
-   于 2 ≤ n、3 ≤ j 成立（(n,j)=(2,3) 处取等）。注：差式含 (n−1) 与
-   (j−2) 因子，n = 1 或 j = 2 时可为负（(1,j) 恒负、(2,2) 处 −1），
-   故条件形携带 2 ≤ n 与 3 ≤ j。 *)
+(* A2 factor: (n+j+1)(j+3) <= (j+1)(2n+j+2). The difference is
+   (n-1)(j-1)-2, so the factor holds for 2 <= n and 3 <= j, with
+   equality at (n,j) = (2,3); for n = 1 or j = 2 the difference can be
+   negative, hence the two size hypotheses carried in the statement. *)
 Lemma zb2_ib_A2_le : forall n j : nat,
   (2 <= n)%nat -> (3 <= j)%nat ->
   QleT' ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1))
@@ -65,85 +55,105 @@ Proof.
   { replace 2%nat with (1 * 2)%nat by lia.
     apply Nat.mul_le_mono; lia. }
   lia.
-Qed.
+Defined.
 
-(* 合成：阈值窗内 N·(j+3) ≤ (j+1)·((S j)·D²)，其中
-   N = (n+j+1)³、D = (2n+j+2)。铸法 = A2′ 因子与 B 因子按乘积序传递拼合：
-   (n+j+1)(j+3) ≤ (j+1)D 与 (n+j+1)² ≤ (S j)D 相乘。
-   j = 2 档由阈值排除（2 ≤ n 时 n² ≥ 4 ⟹ S j ≥ 4 ⟹ j ≥ 3）。 *)
+(* Composition on the threshold window: with N = (n+j+1)^3 and
+   D = 2n+j+2, one has N*(j+3) <= (j+1)*((S j)*D^2). It is obtained by
+   multiplying the A2 factor (n+j+1)(j+3) <= (j+1)*D with the B factor
+   (n+j+1)^2 <= (j+1)*D in product order; the j = 2 tier is excluded by
+   the threshold (2 <= n forces n^2 >= 4, hence j >= 3 on the window). *)
 Lemma zb2_ib_ND_le : forall n j : nat,
   (2 <= n)%nat -> (2 <= j)%nat -> (n * n <= Datatypes.S j)%nat ->
-  Qle ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (n + j + 1) # 1)
-       * (Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1))
-      ((Z.of_nat (j + 1) # 1)
-       * ((Z.of_nat (Datatypes.S j) # 1)
-          * (Z.of_nat (2 * n + j + 2) # 1)
-          * (Z.of_nat (2 * n + j + 2) # 1))).
+  QleT' ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (n + j + 1) # 1)
+         * (Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1))
+        ((Z.of_nat (j + 1) # 1)
+         * ((Z.of_nat (Datatypes.S j) # 1)
+            * (Z.of_nat (2 * n + j + 2) # 1)
+            * (Z.of_nat (2 * n + j + 2) # 1))).
 Proof.
   intros n j Hn Hj Hsq.
   assert (Hj3 : (3 <= j)%nat).
   { assert (Hnn : (2 * 2 <= n * n)%nat) by (apply Nat.mul_le_mono; lia).
     lia. }
-  pose proof (QleT'_to_Qle _ _ (zb2_ib_A2_le n j Hn Hj3)) as HA.
-  pose proof (QleT'_to_Qle _ _ (zb2_ga_B_le n j Hsq)) as HB.
+  pose proof (zb2_ib_A2_le n j Hn Hj3) as HA.
+  pose proof (zb2_ga_B_le n j Hsq) as HB.
   replace (j + 1)%nat with (Datatypes.S j)%nat in HB by lia.
-  pose proof (QleT'_to_Qle _ _ (zb2_ga_natpos_ge (n + j + 1))) as Hn1.
-  pose proof (QleT'_to_Qle _ _ (zb2_ga_natpos_ge (j + 3))) as Hj3q.
-  assert (Ha0 : 0 <= (Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1))
-    by (apply Qmult_le_0_compat; assumption).
-  assert (Hc0 : 0 <= (Z.of_nat (n + j + 1) # 1) * (Z.of_nat (n + j + 1) # 1))
-    by (apply Qmult_le_0_compat; assumption).
+  pose proof (zb2_ga_natpos_ge (n + j + 1)) as Hn1.
+  pose proof (zb2_ga_natpos_ge (j + 3)) as Hj3q.
+  assert (Ha0 : QleT' 0 ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1))).
+  { apply Qle_to_QleT'.
+    apply Qmult_le_0_compat; apply QleT'_to_Qle;
+      [ exact Hn1 | exact Hj3q ]. }
+  assert (Hc0 : QleT' 0 ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (n + j + 1) # 1))).
+  { apply Qle_to_QleT'.
+    apply Qmult_le_0_compat; apply QleT'_to_Qle; exact Hn1. }
+  pose proof (zb2_ga_mult_le _ _ _ _ Ha0 Hc0 HA HB) as Hprod.
   assert (E1 : ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (n + j + 1) # 1)
                 * (Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1))
              == ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1))
                 * ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (n + j + 1) # 1)))
     by ring.
-  rewrite E1.
-  apply (Qle_trans
-           (((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1))
-            * ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (n + j + 1) # 1)))
-           (((Z.of_nat (j + 1) # 1) * (Z.of_nat (2 * n + j + 2) # 1))
-            * ((Z.of_nat (Datatypes.S j) # 1) * (Z.of_nat (2 * n + j + 2) # 1)))).
-  - apply (zb2_ga_mult_le _ _ _ _ Ha0 Hc0 HA HB).
-  - assert (E : ((Z.of_nat (j + 1) # 1) * (Z.of_nat (2 * n + j + 2) # 1))
-                * ((Z.of_nat (Datatypes.S j) # 1) * (Z.of_nat (2 * n + j + 2) # 1))
-             == (Z.of_nat (j + 1) # 1)
+  assert (E2 : ((Z.of_nat (j + 1) # 1)
                 * ((Z.of_nat (Datatypes.S j) # 1)
                    * (Z.of_nat (2 * n + j + 2) # 1)
                    * (Z.of_nat (2 * n + j + 2) # 1)))
-      by ring.
-    rewrite E. apply Qle_refl.
-Qed.
+             == ((Z.of_nat (j + 1) # 1) * (Z.of_nat (2 * n + j + 2) # 1))
+                * ((Z.of_nat (Datatypes.S j) # 1)
+                   * (Z.of_nat (2 * n + j + 2) # 1)))
+    by ring.
+  pose proof (qeq_leT' _ _ (qeq_imp_qeqT _ _ E1)) as P1.
+  pose proof (qeq_leT' _ _
+    (qeq_imp_qeqT _ _ (Qeq_sym _ _ (qeqT_imp_qeq _ _ (qeq_imp_qeqT _ _ E2))))) as P2.
+  exact (qleT'_trans _ _ _ P1 (qleT'_trans _ _ _ Hprod P2)).
+Defined.
 
 (* ===================================================================== *)
-(* §2 平方衰减交叉步与势函数单调                                           *)
+(* Section 2: the squared-decay crossing step and potential monotonicity *)
 (* ===================================================================== *)
 
-(* 平方衰减交叉步：阈值窗内 term(n,S j)·(j+3) ≤ term(n,j)·(j+1)。
-   铸法：比率律把左端尺度化到 term(j)·N³·(j+3)，合成不等式给
-   N³·(j+3) ≤ (j+1)·((S j)·D²)，按乘积序传递后以 (S j)·D² > 0 取消。 *)
+(* Crossing step on the threshold window:
+   term(n,S j)*(j+3) <= term(n,j)*(j+1). The ratio law rescales the left
+   side to term(n,j)*N*(j+3), the composed factor inequality gives
+   N*(j+3) <= (j+1)*((S j)*D^2), and the positive factor (S j)*D^2 is
+   cancelled. *)
 Theorem zb2_ib_term_step_sq : forall n j : nat,
   (2 <= n)%nat -> (2 <= j)%nat -> (n * n <= Datatypes.S j)%nat ->
   QleT' (zb2_term n (Datatypes.S j) * (Z.of_nat (j + 3) # 1))
         (zb2_term n j * (Z.of_nat (j + 1) # 1)).
 Proof.
-  intros n j Hn Hj Hsq. apply Qle_to_QleT'.
+  intros n j Hn Hj Hsq.
   assert (Hj1 : (1 <= Datatypes.S j)%nat) by lia.
   assert (Hd2 : (1 <= 2 * n + j + 2)%nat) by lia.
-  pose proof (QltT_to_Qlt _ _ (zb2_ga_natpos_lt (Datatypes.S j) Hj1)) as Hj1p.
-  pose proof (QltT_to_Qlt _ _ (zb2_ga_natpos_lt (2 * n + j + 2) Hd2)) as Hd2p.
-  assert (HD : 0 < (Z.of_nat (Datatypes.S j) # 1)
-                   * (Z.of_nat (2 * n + j + 2) # 1)
-                   * (Z.of_nat (2 * n + j + 2) # 1)).
+  pose proof (zb2_ga_natpos_lt (Datatypes.S j) Hj1) as Hj1T.
+  pose proof (zb2_ga_natpos_lt (2 * n + j + 2) Hd2) as Hd2T.
+  assert (HDq : 0 < (Z.of_nat (Datatypes.S j) # 1)
+                    * (Z.of_nat (2 * n + j + 2) # 1)
+                    * (Z.of_nat (2 * n + j + 2) # 1)).
   { apply Qmult_lt_0_compat.
-    - apply Qmult_lt_0_compat; assumption.
-    - exact Hd2p. }
+    - apply Qmult_lt_0_compat;
+        [ apply QltT_to_Qlt; exact Hj1T | apply QltT_to_Qlt; exact Hd2T ].
+    - apply QltT_to_Qlt. exact Hd2T. }
+  assert (HcT : QltT 0 ((Z.of_nat (Datatypes.S j) # 1)
+                        * (Z.of_nat (2 * n + j + 2) # 1)
+                        * (Z.of_nat (2 * n + j + 2) # 1)))
+    by (apply Qlt_to_QltT; exact HDq).
   pose proof (qeqT_imp_qeq _ _ (zb2_ga_term_ratio n j)) as Hr.
   replace (n + Datatypes.S j + n + 1)%nat with (2 * n + j + 2)%nat in Hr by lia.
   replace (n + Datatypes.S j)%nat with (n + j + 1)%nat in Hr by lia.
   pose proof (zb2_ib_ND_le n j Hn Hj Hsq) as HN.
-  pose proof (QltT_to_Qlt _ _ (zb2_term_pos n j)) as Htp.
-  assert (Htp0 : 0 <= zb2_term n j) by (apply (Qlt_le_weak 0); exact Htp).
+  assert (HY0 : QleT' 0 (zb2_term n j))
+    by (apply qltT_leT'; apply zb2_term_pos).
+  assert (HN0 : QleT' 0 ((Z.of_nat (n + j + 1) # 1)
+                         * (Z.of_nat (n + j + 1) # 1)
+                         * (Z.of_nat (n + j + 1) # 1)
+                         * (Z.of_nat (j + 3) # 1))).
+  { apply Qle_to_QleT'.
+    repeat apply Qmult_le_0_compat;
+      apply QleT'_to_Qle; apply zb2_ga_natpos_ge. }
+  apply (zb2_ga_cancel_r _ _
+           ((Z.of_nat (Datatypes.S j) # 1)
+            * (Z.of_nat (2 * n + j + 2) # 1)
+            * (Z.of_nat (2 * n + j + 2) # 1)) HcT).
   assert (E1 : (zb2_term n (Datatypes.S j) * (Z.of_nat (j + 3) # 1))
                * ((Z.of_nat (Datatypes.S j) # 1)
                   * (Z.of_nat (2 * n + j + 2) # 1)
@@ -165,45 +175,38 @@ Proof.
                   * (Z.of_nat (n + j + 1) # 1)
                   * (Z.of_nat (j + 3) # 1)))
     by ring.
-  apply (zb2_ga_cancel_r _ _
-           ((Z.of_nat (Datatypes.S j) # 1)
-            * (Z.of_nat (2 * n + j + 2) # 1)
-            * (Z.of_nat (2 * n + j + 2) # 1)) HD).
-  apply (Qle_trans _ (zb2_term n j
-        * ((Z.of_nat (n + j + 1) # 1) * (Z.of_nat (n + j + 1) # 1)
-           * (Z.of_nat (n + j + 1) # 1) * (Z.of_nat (j + 3) # 1)))).
-  - rewrite E1. rewrite Hr. rewrite E2. apply Qle_refl.
-  - assert (HE : (zb2_term n j * (Z.of_nat (j + 1) # 1))
-                 * ((Z.of_nat (Datatypes.S j) # 1)
-                    * (Z.of_nat (2 * n + j + 2) # 1)
-                    * (Z.of_nat (2 * n + j + 2) # 1))
-              == zb2_term n j
-                 * ((Z.of_nat (j + 1) # 1)
-                    * ((Z.of_nat (Datatypes.S j) # 1)
-                       * (Z.of_nat (2 * n + j + 2) # 1)
-                       * (Z.of_nat (2 * n + j + 2) # 1))))
-      by ring.
-    rewrite HE.
-    apply (zb2_ga_mult_le (zb2_term n j) (zb2_term n j)).
-    + exact Htp0.
-    + assert (HN0 : 0 <= (Z.of_nat (n + j + 1) # 1)
-                          * (Z.of_nat (n + j + 1) # 1)
-                          * (Z.of_nat (n + j + 1) # 1)
-                          * (Z.of_nat (j + 3) # 1)).
-      { apply Qmult_le_0_compat.
-        - apply Qmult_le_0_compat.
-          + apply Qmult_le_0_compat.
-            * apply QleT'_to_Qle. apply (zb2_ga_natpos_ge (n + j + 1)).
-            * apply QleT'_to_Qle. apply (zb2_ga_natpos_ge (n + j + 1)).
-          + apply QleT'_to_Qle. apply (zb2_ga_natpos_ge (n + j + 1)).
-        - apply QleT'_to_Qle. apply (zb2_ga_natpos_ge (j + 3)). }
-      exact HN0.
-    + apply Qle_refl.
-    + exact HN.
-Qed.
+  assert (E3 : (zb2_term n j * (Z.of_nat (j + 1) # 1))
+               * ((Z.of_nat (Datatypes.S j) # 1)
+                  * (Z.of_nat (2 * n + j + 2) # 1)
+                  * (Z.of_nat (2 * n + j + 2) # 1))
+            == zb2_term n j
+               * ((Z.of_nat (j + 1) # 1)
+                  * ((Z.of_nat (Datatypes.S j) # 1)
+                     * (Z.of_nat (2 * n + j + 2) # 1)
+                     * (Z.of_nat (2 * n + j + 2) # 1))))
+    by ring.
+  assert (EL : (zb2_term n (Datatypes.S j) * (Z.of_nat (j + 3) # 1))
+               * ((Z.of_nat (Datatypes.S j) # 1)
+                  * (Z.of_nat (2 * n + j + 2) # 1)
+                  * (Z.of_nat (2 * n + j + 2) # 1))
+            == zb2_term n j
+               * ((Z.of_nat (n + j + 1) # 1)
+                  * (Z.of_nat (n + j + 1) # 1)
+                  * (Z.of_nat (n + j + 1) # 1)
+                  * (Z.of_nat (j + 3) # 1))).
+  { rewrite E1, Hr, E2. reflexivity. }
+  pose proof (zb2_ga_mult_le (zb2_term n j) (zb2_term n j) _ _
+                HY0 HN0 (qleT'_refl _) HN) as Hmid.
+  pose proof (qeq_leT' _ _ (qeq_imp_qeqT _ _ EL)) as P1.
+  pose proof (qeq_leT' _ _
+    (qeq_imp_qeqT _ _ (Qeq_sym _ _ (qeqT_imp_qeq _ _ (qeq_imp_qeqT _ _ E3))))) as P2.
+  exact (qleT'_trans _ _ _ P1 (qleT'_trans _ _ _ Hmid P2)).
+Defined.
 
-(* 势函数单调：阈值窗内 term(n,S j)·(j+2)·(j+3) ≤ term(n,j)·(S j)·(j+2)，
-   即势 E(j) = term(n,j)·(j+1)(j+2) 随 j 不增。交叉步两侧同乘 (j+2) ≥ 0。 *)
+(* Potential monotonicity: on the threshold window,
+   term(n,S j)*(j+2)*(j+3) <= term(n,j)*(S j)*(j+2), i.e. the potential
+   E(j) = term(n,j)*(j+1)(j+2) is nonincreasing in j. Both sides of the
+   crossing step are multiplied by (j+2) >= 0. *)
 Lemma zb2_ib_term_E_mono : forall n j : nat,
   (2 <= n)%nat -> (2 <= j)%nat -> (n * n <= Datatypes.S j)%nat ->
   QleT' (zb2_term n (Datatypes.S j) * (Z.of_nat (j + 2) # 1)
@@ -222,29 +225,31 @@ Proof.
                 * (Z.of_nat (j + 2) # 1))
     by ring.
   rewrite E1. exact (Qmult_le_compat_r _ _ _ Hs Hj2ge).
-Qed.
+Defined.
 
 (* ===================================================================== *)
-(* §3 势界归纳与收敛尾界机                                                 *)
+(* Section 3: the potential-bound induction and the tail machine         *)
 (* ===================================================================== *)
 
-(* 势界：阈值窗内势 Isum(n,M) + (M+1)·term(n,M) 随 M 不增。
-   对 M 归纳：步档以平方衰减交叉步（j := M 实例）收项——
-   term(n,S M) + (M+2)·term(n,S M) = (M+3)·term(n,S M) ≤ (M+1)·term(n,M)。 *)
+(* Potential bound: on the threshold window the potential
+   Isum(n,M) + (M+1)*term(n,M) is nonincreasing in M. Induction on M;
+   the step closes with the crossing step at j := M, since
+   term(n,S M) + (M+2)*term(n,S M) = (M+3)*term(n,S M) <=
+   (M+1)*term(n,M). *)
 Lemma zb2_ib_pot_bound : forall n J M : nat,
   (J <= M)%nat -> (2 <= J)%nat -> (2 <= n)%nat -> (n * n <= Datatypes.S J)%nat ->
-  Qle (zb2_Isum n M + (Z.of_nat (Datatypes.S M) # 1) * zb2_term n M)
-      (zb2_Isum n J + (Z.of_nat (Datatypes.S J) # 1) * zb2_term n J).
+  QleT' (zb2_Isum n M + (Z.of_nat (Datatypes.S M) # 1) * zb2_term n M)
+        (zb2_Isum n J + (Z.of_nat (Datatypes.S J) # 1) * zb2_term n J).
 Proof.
   intros n J M HJM HJ2 Hn Hsq. revert HJM.
   induction M as [| M IH]; intro HJM.
   - exfalso. lia.
   - destruct (Nat.eq_dec J (Datatypes.S M)) as [Heq | Hne].
-    + subst J. apply Qle_refl.
+    + subst J. apply qleT'_refl.
     + assert (HJM' : (J <= M)%nat) by lia.
       assert (HM2 : (2 <= M)%nat) by lia.
       assert (HsqM : (n * n <= Datatypes.S M)%nat) by lia.
-      pose proof (IH HJM') as IHq.
+      pose proof (QleT'_to_Qle _ _ (IH HJM')) as IHq.
       pose proof (zb2_ib_term_step_sq n M Hn HM2 HsqM) as Hstep.
       replace (M + 1)%nat with (Datatypes.S M)%nat in Hstep by lia.
       assert (Hs2 : Qle ((Z.of_nat (M + 3) # 1) * zb2_term n (Datatypes.S M))
@@ -258,24 +263,29 @@ Proof.
       assert (Hq3 : (Z.of_nat (M + 3) # 1) == 3 + (Z.of_nat M # 1)).
       { replace (M + 3)%nat with
           (Datatypes.S (Datatypes.S (Datatypes.S M)))%nat by lia.
-        rewrite !zb2_ga_qsucc. ring. }
+        rewrite (qeqT_imp_qeq _ _ (zb2_ga_qsucc (Datatypes.S (Datatypes.S M)))).
+        rewrite (qeqT_imp_qeq _ _ (zb2_ga_qsucc (Datatypes.S M))).
+        rewrite (qeqT_imp_qeq _ _ (zb2_ga_qsucc M)). ring. }
       cbn [zb2_Isum].
       assert (E : zb2_Isum n M + zb2_term n (Datatypes.S M)
                   + (Z.of_nat (Datatypes.S (Datatypes.S M)) # 1)
                     * zb2_term n (Datatypes.S M)
                == zb2_Isum n M
                   + (Z.of_nat (M + 3) # 1) * zb2_term n (Datatypes.S M)).
-      { rewrite Hq3. rewrite ?zb2_ga_qsucc. ring. }
-      rewrite E.
+      { rewrite Hq3.
+        rewrite (qeqT_imp_qeq _ _ (zb2_ga_qsucc (Datatypes.S M))).
+        rewrite (qeqT_imp_qeq _ _ (zb2_ga_qsucc M)). ring. }
+      apply (qleT'_trans _ _ _ (qeq_leT' _ _ (qeq_imp_qeqT _ _ E))).
+      apply Qle_to_QleT'.
       apply (Qle_trans _ (zb2_Isum n M
                           + (Z.of_nat (Datatypes.S M) # 1) * zb2_term n M)).
       * apply (Qplus_le_compat _ _ _ _ (Qle_refl _) Hs2).
       * exact IHq.
-Qed.
+Defined.
 
-(* 收敛尾界机：阈值窗内起步则任意 M ≥ J 的部分和被
-   Isum(n,J) + (J+1)·term(n,J) 封顶（θ = 1 的多项式幂形尾界，
-   与势的恒正性合账：Isum(n,M) ≤ 势(M) ≤ 势(J)）。 *)
+(* Tail machine: once started on the threshold window, the partial sum
+   at any M >= J is capped by Isum(n,J) + (J+1)*term(n,J): the potential
+   is nonincreasing and its term summand is nonnegative. *)
 Theorem zb2_ib_Isum_tail_conv : forall n J M : nat,
   (J <= M)%nat -> (2 <= J)%nat -> (2 <= n)%nat -> (n * n <= Datatypes.S J)%nat ->
   QleT' (zb2_Isum n M)
@@ -292,41 +302,45 @@ Proof.
       apply Qmult_le_0_compat.
       * apply QleT'_to_Qle. apply zb2_ga_natpos_ge.
       * apply (Qlt_le_weak 0). apply QltT_to_Qlt. apply zb2_term_pos.
-  - exact Hpot.
-Qed.
+  - exact (QleT'_to_Qle _ _ Hpot).
+Defined.
 
 (* ===================================================================== *)
-(* §4 合计预算与对接形（sep_small 前提 II 全称实例）                         *)
+(* Section 4: the total budget and the all-M closing bound               *)
 (* ===================================================================== *)
 
-(* 合计预算：尾段预留以 (1/10) 兑现（3/20 预算内），与前缀常数 1/10
-   合计 1/5 ≤ 1/4。本形为合计预算接口在尾段常数取值 c2 = 1/10 处的
-   实例，供装配面核验。 *)
-Lemma zb2_ib_C2_delivered : Qle (zb2_ia_C1 + (1 # 10)) (1 # 4).
+(* Total budget at the delivered tail constant c2 = 1/10: the prefix
+   constant zb2_ia_C1 = 1/10 plus the tail share 1/10 stays under the
+   quarter budget, the instance of the budget interface consumed by the
+   assembly side. *)
+Lemma zb2_ib_C2_delivered : QleT' (zb2_ia_C1 + (1 # 10)) (1 # 4).
 Proof.
   apply (zb2_ia_C1C2_cond (1 # 10)).
-  - unfold Qle. cbn [Qnum Qden]. lia.
-  - unfold Qle. cbn [Qnum Qden]. lia.
-Qed.
+  apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia.
+Defined.
 
-(* 对接形终句（sep_small 前提 II 全称实例）：n = S m、J = m²+2m
-   （阈值 S J = (S m)²），对全称 M：M ≥ J 时走收敛尾界机，尾项
-   (J+1)·term(S m,J) 经逐点封顶证书（j := J 单点实例）与 (j+2) ≥ 1
-   放大折算为 (1/10)(1/10)^m；M < J 时走前缀单调性与前缀界终形。
-   逐点封顶证书与裂项步档恒等式均以显式命名前提在句（与
-   u5c_zeta2_a1_sign 终形前提形逐字同源）。 *)
+(* All-M closing bound: with n = S m and J = m^2+2m (threshold S J =
+   (S m)^2), the partial sum at every M stays under (1/4)*(1/10)^m.
+   For M >= J the tail machine runs and the tail item (J+1)*term(S m,J)
+   is rescaled to (1/10)*(1/10)^m through the pointwise cap certificate
+   at the single level j := J and the factor (j+2) >= 1; for M < J the
+   prefix monotonicity plus the prefix bound close. The pointwise cap
+   certificate and the telescoping step enter as explicitly named
+   quantified premises. *)
 Theorem zb2_ib_sep2_closed : forall m M : nat, (8 <= m)%nat ->
   (forall j : nat, (j <= m * m + 2 * m)%nat ->
      QleT' (zb2_term (Datatypes.S m) j
             * (Z.of_nat (Datatypes.S j) # 1) * (Z.of_nat (j + 2) # 1))
            ((1 # 10) * q_pow (1 # 10) m)) ->
-  (forall J' : nat, zb2_ia_Wsum (Datatypes.S J') == zb2_ia_Wsum J' + zb2_ia_W J') ->
+  (forall J' : nat, QeqT (zb2_ia_Wsum (Datatypes.S J'))
+                         (zb2_ia_Wsum J' + zb2_ia_W J')) ->
   QleT' (zb2_Isum (Datatypes.S m) M) ((1 # 4) * q_pow (1 # 10) m).
 Proof.
   intros m M Hm Hpw Hws.
   pose proof (zb2_ia_init_bound m Hm Hpw Hws) as Hinit.
-  assert (Hq0 : Qle 0 (q_pow (1 # 10) m))
-    by (apply q_pow_nonneg; unfold Qle; cbn [Qnum Qden]; lia).
+  assert (Hq0 : Qle 0 (q_pow (1 # 10) m)).
+  { apply QleT'_to_Qle. apply q_pow_nonneg. apply Qle_to_QleT'.
+    unfold Qle. cbn [Qnum Qden]. lia. }
   destruct (le_lt_dec (m * m + 2 * m) M) as [HMJ | Hlt].
   - assert (HJ2 : (2 <= m * m + 2 * m)%nat) by lia.
     assert (Hn2 : (2 <= Datatypes.S m)%nat) by lia.
@@ -336,8 +350,10 @@ Proof.
                   HMJ HJ2 Hn2 Hsq) as Htail.
     pose proof (Hpw (m * m + 2 * m)%nat (Nat.le_refl _)) as HpwJ.
     pose proof (QleT'_to_Qle _ _ HpwJ) as Hpwq.
-    pose proof (QleT'_to_Qle _ _ (zb2_ga_natpos_ge (Datatypes.S (m * m + 2 * m)))) as HJge.
-    pose proof (QltT_to_Qlt _ _ (zb2_term_pos (Datatypes.S m) (m * m + 2 * m))) as Htp.
+    pose proof (QleT'_to_Qle _ _
+                  (zb2_ga_natpos_ge (Datatypes.S (m * m + 2 * m)))) as HJge.
+    pose proof (QltT_to_Qlt _ _
+                  (zb2_term_pos (Datatypes.S m) (m * m + 2 * m))) as Htp.
     assert (Htp0 : 0 <= zb2_term (Datatypes.S m) (m * m + 2 * m))
       by (apply (Qlt_le_weak 0); exact Htp).
     assert (Hone : Qle 1 (Z.of_nat (m * m + 2 * m + 2) # 1))
@@ -399,10 +415,10 @@ Proof.
       * apply (Qmult_le_compat_r (1 # 10) (1 # 4) (q_pow (1 # 10) m)).
         -- unfold Qle. cbn [Qnum Qden]. lia.
         -- exact Hq0.
-Qed.
+Defined.
 
 (* ===================================================================== *)
-(* §5 尾舱：语句公理面自检                                                 *)
+(* Section 5: assumption audit, one line per statement                   *)
 (* ===================================================================== *)
 
 Print Assumptions zb2_ib_A2_le.

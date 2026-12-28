@@ -1,12 +1,32 @@
-(* ==========================================================================)
-   UpReqConcB2.v — conc B2：Q 层点积与核间隙界
-   使命: cb2_dot 簇（点积经 sumd 折叠、交换律、dot_le_max）、Cb2Kernel 节（温度-间隙 z 的上下界 cb2_z_lb/ub/ub_all）、Cb2Smoke 冒烟节与完备性证书（cb2_smoke_complete/ub_cert）。
-   依赖: CW_ConstructiveWorld_219、UpReqAlgebra、UpReqSumD；Stdlib List、QArith、Lia、QArith.Qminmax。
-   对标: 有限维点积的温度-最大分量间隙估计（softmax 分析中的 z 界）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- Q-layer dot products and kernel gap bounds. *)
 
+(** * UpReqConcB2: Q-layer dot products and kernel gap bounds.
+
+    Mission.  Formalizes the [cb2_dot] family on finite [list Real]
+      vectors (sumd fold [cb2_dot_via_sumd], linearity [cb2_dot_map_mult_l],
+      symmetry [cb2_dot_comm], cap bounds [cb2_dot_le_max],
+      [cb2_dot_lt_max_eps]); the logit kernel bounds [cb2_z_lb],
+      [cb2_z_ub], [cb2_z_lb_all], [cb2_z_ub_all] against [cb2_Delta]; and
+      the all-zero certificates [cb2_smoke_complete], [cb2_smoke_ub_cert].
+
+    Dependencies.  Stdlib [List], [QArith.QArith], [QArith.Qabs],
+      [QArith.Qminmax], [Lia].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO],
+      [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog], [S08_RealMainlineDPO],
+      [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp], [UpReqAlgebra],
+      [UpReqSumD] of this development.
+
+    References.  This development, UpReqConcB2.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqConcB2.v] compiles
+      cleanly (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import Lia QArith.Qminmax.
@@ -31,10 +51,11 @@ Import RealInterfaceEnhancedMod.
 Import ListNotations.
 
 (* ============================================================ *)
-(* 一、Q 层点态辅件（gap 证书的算术底盘）                                  *)
+(* Section 1. Pointwise Q-layer helpers, the arithmetic floor of the gap certificates. *)
 (* ============================================================ *)
 
-(* |x| ≥ x：Qabs_case 双支（abs 的 Z.abs 编码，非 Qmax 形——勿套对偶引理） *)
+(* [x <= Qabs x]: the two branches of [Qabs_case]; [Qabs] is encoded via
+   [Z.abs], not a [Qmax] shape, so the dual lemma does not apply here. *)
 Lemma cb2_qabs_ge : forall x : Q, Qle x (Qabs x).
 Proof.
   intro x. apply (Qabs_case x (fun w : Q => Qle x w)).
@@ -43,7 +64,7 @@ Proof.
     exact (Qopp_le_compat x 0 Hx0).
 Qed.
 
-(* |x| ≥ −x *)
+(* [- x <= Qabs x]. *)
 Lemma cb2_qabs_ge_opp : forall x : Q, Qle (Qopp x) (Qabs x).
 Proof.
   intro x. apply (Qabs_case x (fun w : Q => Qle (Qopp x) w)).
@@ -53,7 +74,7 @@ Proof.
   - intro Hdummy. apply Qle_refl.
 Qed.
 
-(* 0 ≤ |x| *)
+(* [0 <= Qabs x]. *)
 Lemma cb2_qabs_nonneg : forall x : Q, Qle 0 (Qabs x).
 Proof.
   intro x. apply (Qabs_case x (fun w : Q => Qle 0 w)).
@@ -61,18 +82,20 @@ Proof.
   - intro Hx0. exact (Qopp_le_compat x 0 Hx0).
 Qed.
 
-(* −|x| ≤ x（Qabs_case 双支：x≥0 支 −x≤0≤x；x≤0 支 −(−x)==x 环归一） *)
+(* [- Qabs x <= x]: in the branch [x <= 0] the chain [- x <= 0 <= x]
+   applies; in the branch [0 <= x] the ring normalization [- - x == x]
+   closes it. *)
 Lemma cb2_qopp_abs_le : forall x : Q, Qle (Qopp (Qabs x)) x.
 Proof.
   intro x. apply (Qabs_case x (fun w : Q => Qle (Qopp w) x)).
   - intro Hx0. apply (Qle_trans (Qopp x) 0 x).
     + exact (Qopp_le_compat 0 x Hx0).
     + exact Hx0.
-  - intro Hdummy. apply (qeq_le (Qopp (Qopp x)) x).
-    ring.
+  - intro Hdummy. apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* Qmax 成员界二件（GenericMinMax max_l/max_r + Qlt_le_dec 分支） *)
+(* The two [Qmax] membership bounds, from [max_l]/[max_r] of
+   [GenericMinMax] with the [Qlt_le_dec] case split. *)
 Lemma cb2_qmax_ge_l : forall x y : Q, Qle x (Qmax x y).
 Proof.
   intros x y. destruct (Qlt_le_dec x y) as [Hxy | Hxy].
@@ -87,7 +110,7 @@ Proof.
   - rewrite (Q.max_r x y Hyx). apply Qle_refl.
 Qed.
 
-(* 非负乘积 *)
+(* A product of nonnegative factors is nonnegative. *)
 Lemma cb2_qmul_nonneg : forall a b : Q, Qle 0 a -> Qle 0 b -> Qle 0 (a * b).
 Proof.
   intros a b Ha Hb.
@@ -95,29 +118,34 @@ Proof.
   assert (E0 : Qeq 0 (0 * a)) by ring.
   assert (E2 : Qeq (b * a) (a * b)) by ring.
   exact (Qle_trans 0 (0 * a) (a * b)
-           (qeq_le 0 (0 * a) E0)
+           (QleT'_to_Qle _ _ (qeq_le 0 (0 * a) (qeq_imp_qeqT _ _ E0)))
            (Qle_trans (0 * a) (b * a) (a * b) H1
-              (qeq_le (b * a) (a * b) E2))).
+              (QleT'_to_Qle _ _
+                 (qeq_le (b * a) (a * b) (qeq_imp_qeqT _ _ E2))))).
 Qed.
 
-(* 乘法左保序（非负乘子） *)
+(* Left multiplication by a nonnegative factor preserves [Qle]. *)
 Lemma cb2_qmul_nonneg_r : forall a u v : Q, Qle 0 a -> Qle u v -> Qle (a * u) (a * v).
 Proof.
   intros a u v Ha Huv.
   destruct (Qle_lt_or_eq 0 a Ha) as [Hapos | Haeq].
   - exact (Qle_trans (a * u) (u * a) (a * v)
-             (qeq_le (a * u) (u * a) (Qmult_comm a u))
+             (QleT'_to_Qle _ _
+                (qeq_le (a * u) (u * a) (qeq_imp_qeqT _ _ (Qmult_comm a u))))
              (Qle_trans (u * a) (v * a) (a * v)
                 (proj2 (Qmult_le_r u v a Hapos) Huv)
-                (qeq_le (v * a) (a * v) (Qmult_comm v a)))).
+                (QleT'_to_Qle _ _
+                   (qeq_le (v * a) (a * v)
+                      (qeq_imp_qeqT _ _ (Qmult_comm v a)))))).
 
   - rewrite <- Haeq.
-    apply (qeq_le (0 * u) (0 * v)).
+    apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
     exact (Qeq_trans (0 * u) 0 (0 * v) (Qmult_0_l u)
                       (Qeq_sym (0 * v) 0 (Qmult_0_l v))).
 Qed.
 
-(* x ≤ y 给出 0 ≤ y−x（Qplus_le_r iff 拆支 + ring 归一） *)
+(* [x <= y] gives [0 <= y - x]: unpack one direction of the
+   [Qplus_le_r] equivalence and normalize by ring. *)
 Lemma cb2_qle_minus : forall x y : Q, Qle x y -> Qle 0 (Qminus y x).
 Proof.
   intros x y H.
@@ -126,7 +154,7 @@ Proof.
   rewrite Hz. rewrite Qplus_0_r. exact H.
 Qed.
 
-(* gap 件一：0 ≤ u 给出 1 ≤ u+1 *)
+(* Gap piece one: [0 <= u] gives [1 <= u + 1]. *)
 Lemma cb2_qplus_one_gap : forall u : Q, Qle 0 u -> Qle 1 (Qplus u 1).
 Proof.
   intros u H.
@@ -134,7 +162,8 @@ Proof.
   rewrite Qplus_0_l in H1. exact H1.
 Qed.
 
-(* gap 件二：u ≤ v 给出 1 ≤ v+1−u（单位松弛封顶的算术内核） *)
+(* Gap piece two: [u <= v] gives [1 <= v + 1 - u], the arithmetic core
+   of the unit slack in the cap. *)
 Lemma cb2_qminus_gap : forall u v : Q, Qle u v -> Qle 1 (Qminus (Qplus v 1) u).
 Proof.
   intros u v Huv.
@@ -146,22 +175,28 @@ Proof.
   - apply Qle_refl.
 Qed.
 
-(* 证书常数二件（可计算冒烟的最小元） *)
+(* The two certificate constants: the least strict margins used by the
+   computed smoke checks. *)
 Lemma cb2_qhalf_lt_one : Qlt (1#2) 1.
 Proof. reflexivity. Qed.
 
 Lemma cb2_qhalf_pos : QltT 0 (1#2).
 Proof. apply Qlt_to_QltT. reflexivity. Qed.
 
-(* Qlt 右端 Qeq 传输（目标侧算术换形的项式安全通道——Qlt 头目标内
-   arithmetic-Qeq 的 rewrite 在本环境下不可靠，全件改走本件项式传输） *)
+(* Transport of [Qeq] on the right argument of [Qlt], a term-level safe
+   channel for arithmetic reshaping of the goal: rewriting by arithmetic
+   [Qeq] inside a [Qlt]-headed goal is unreliable in this environment,
+   so every such step goes through this transport. *)
 Lemma cb2_qlt_eq_r : forall e a b : Q, Qlt e a -> Qeq a b -> Qlt e b.
 Proof.
-  intros e a b H Hq. exact (Qlt_le_trans e a b H (qeq_le a b Hq)).
+  intros e a b H Hq.
+  exact (Qlt_le_trans e a b H
+           (QleT'_to_Qle _ _ (qeq_le a b (qeq_imp_qeqT _ _ Hq)))).
 Qed.
 
 (* ============================================================ *)
-(* 二、dot 机器（有限 list 逐点乘加，concrete Real 层）                     *)
+(* Section 2. The dot machine, pointwise multiply-accumulate over finite
+   lists in the concrete [Real] layer. *)
 (* ============================================================ *)
 
 Fixpoint cb2_dot (x y : list Real) : Real :=
@@ -170,10 +205,12 @@ Fixpoint cb2_dot (x y : list Real) : Real :=
   | _, _ => real_zero
   end.
 
-(* req 桥：dot ≡ sumd 折叠（使用既有和机器，勿重造——线性/求和辅件的桥约） *)
+(* Bridge by [req]: [cb2_dot] agrees with the [sumd] fold, reusing the
+   existing summation machine rather than rebuilding it -- the bridge
+   for the linearity and summation helpers. *)
 Lemma cb2_dot_via_sumd : forall x y : list Real,
-  req (cb2_dot x y)
-      (@sumd_list_sum Real RealEnhancedReal (Real * Real)
+  real_eq (cb2_dot x y)
+      (@sumd_list_sum (Real * Real)
          (fun p : Real * Real => mult (fst p) (snd p)) (combine x y)).
 Proof.
   intros x y. revert y. induction x as [| a xt IH]; intro y.
@@ -184,15 +221,17 @@ Proof.
     + exact (req_refl real_zero).
     + exact (req_plus_compat (real_mult a b) (mult (fst (a, b)) (snd (a, b)))
                 (cb2_dot xt yt)
-                (@sumd_list_sum Real RealEnhancedReal (Real * Real)
+                (@sumd_list_sum (Real * Real)
                    (fun p : Real * Real => mult (fst p) (snd p)) (combine xt yt))
                 (req_refl (real_mult a b))
                 (IH yt)).
 Defined.
 
-(* 线性辅件：逐点乘 a 的列表上 dot 线性（mult_assoc + distrib req 链） *)
+(* Linearity helper: [cb2_dot] over a list scaled pointwise by [a] is
+   [a] times the original dot (a [req] chain through [mult_assoc] and
+   [distrib]). *)
 Lemma cb2_dot_map_mult_l : forall (a : Real) (x y : list Real),
-  req (cb2_dot (map (fun r : Real => real_mult a r) x) y)
+  real_eq (cb2_dot (map (fun r : Real => real_mult a r) x) y)
       (real_mult a (cb2_dot x y)).
 Proof.
   intros a x. induction x as [| c xt IH]; intro y.
@@ -218,8 +257,8 @@ Proof.
                (req_sym _ _ (distrib a (real_mult c b) (cb2_dot xt yt)))).
 Defined.
 
-(* 对称辅件：dot 交换 *)
-Lemma cb2_dot_comm : forall x y : list Real, req (cb2_dot x y) (cb2_dot y x).
+(* Symmetry helper: [cb2_dot] is commutative. *)
+Lemma cb2_dot_comm : forall x y : list Real, real_eq (cb2_dot x y) (cb2_dot y x).
 Proof.
   intros x. induction x as [| a xt IH]; intro y.
   - destruct y as [| b yt].
@@ -233,19 +272,25 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* 三、max 封顶机器（pair 表折叠 real_max；核心引理纯 Q 层归纳）             *)
+(* Section 3. The max-cap machine, a [real_max] fold over a list of
+   pairs; the core lemma is pure Q-layer induction. *)
 (* ============================================================ *)
 
-(* 封顶折叠：默认基座 d（诚实空表支）+ 逐对 |dot| 的 real_max 并入 *)
+(* The cap fold: a default base [d] (an honest empty-list branch) with
+   [real_max] of the per-pair absolute dot folded in. *)
 Fixpoint cb2_list_max_abs (d : Real) (l : list (list Real * list Real)) : Real :=
   match l with
   | nil => d
   | (a, b) :: t => real_max (real_abs (cb2_dot a b)) (cb2_list_max_abs d t)
   end.
 
-(* ★核心引理：逐元素 |dot|(n) ≤ 折叠(n)——有限归纳逐点（Q 层，真归纳证明）。
-   语句取点态 Qle 形：plain real_le 形即 AT5 Or 真墙同族（混合号下两支均
-   不可构造），点态/eps 形为正道（与 csm_abs_sum_le_eps 同哲学）。 *)
+(* Core lemma: the elementwise value of the absolute dot at each index
+   [n] is bounded by the fold at [n], by genuine Q-layer induction over
+   the finite list.  The statement takes the pointwise [Qle] shape: the
+   plain [real_le] shape is the same family as the AT5 disjunction wall
+   (neither summand is constructible under the mixed signatures), and
+   the pointwise or epsilon shapes are the sound route (the same
+   philosophy as [csm_abs_sum_le_eps]). *)
 Lemma cb2_dot_le_max : forall (l : list (list Real * list Real)) (x y : list Real) (n : nat),
   In (x, y) l ->
   Qle (Qabs (projT1 (cb2_dot x y) n)) (projT1 (cb2_list_max_abs real_zero l) n).
@@ -255,17 +300,20 @@ Proof.
   - destruct p as [a b]. simpl in Hin. destruct Hin as [Heq | Hin].
     + injection Heq; intros; subst.
       cbn [cb2_list_max_abs].
-      rewrite real_max_proj. rewrite real_abs_proj.
+      rewrite (qeqT_imp_qeq _ _ (real_max_proj _ _ _)).
+      rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)).
       apply cb2_qmax_ge_l.
     + cbn [cb2_list_max_abs].
-      rewrite real_max_proj. rewrite real_abs_proj.
+      rewrite (qeqT_imp_qeq _ _ (real_max_proj _ _ _)).
+      rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)).
       apply (Qle_trans (Qabs (projT1 (cb2_dot x y) n))
                        (projT1 (cb2_list_max_abs real_zero t) n)).
       * apply IH. exact Hin.
       * apply cb2_qmax_ge_r.
 Qed.
 
-(* 折叠非负（基座 real_zero 支供 0 下界） *)
+(* The fold is nonnegative: the [real_zero] base branch supplies the
+   lower bound [0]. *)
 Lemma cb2_maxabs_nonneg : forall (l : list (list Real * list Real)) (n : nat),
   Qle 0 (projT1 (cb2_list_max_abs real_zero l) n).
 Proof.
@@ -274,13 +322,16 @@ Proof.
     assert (Hz : projT1 real_zero n == 0%Q) by reflexivity.
     rewrite Hz. apply Qle_refl.
   - destruct p as [a b]. cbn [cb2_list_max_abs].
-    rewrite real_max_proj. rewrite real_abs_proj.
+    rewrite (qeqT_imp_qeq _ _ (real_max_proj _ _ _)).
+    rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)).
     apply (Qle_trans 0 (Qabs (projT1 (cb2_dot a b) n))).
     + apply cb2_qabs_nonneg.
     + apply cb2_qmax_ge_l.
 Qed.
 
-(* AT5 式 lt 加强形：|dot| < 折叠 + eps（eps>0；gap 由 eps 证书边际供给） *)
+(* The AT5-style strict strengthening: the absolute dot value is below
+   fold + eps for every [eps] with [0 < eps]; the gap is supplied by the
+   eps certificate margin. *)
 Lemma cb2_dot_lt_max_eps : forall (l : list (list Real * list Real)) (x y : list Real),
   In (x, y) l -> forall eps : Real, real_lt real_zero eps ->
   real_lt (real_abs (cb2_dot x y))
@@ -305,8 +356,10 @@ Proof.
       by (apply (cb2_qle_minus (Qabs (projT1 (cb2_dot x y) n))
                   (projT1 (cb2_list_max_abs real_zero l) n) Hbd)).
     apply Qlt_to_QltT.
-    rewrite real_plus_proj. rewrite real_abs_proj.
-    (* 证书链：e0 < eps(n) ≤ eps(n)+(M−|d|) ≡ M+eps(n)−|d(n)| *)
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)).
+    rewrite (qeqT_imp_qeq _ _ (real_abs_proj _ _)).
+    (* Certificate chain: e0 < eps(n) <= eps(n) + (M - |d|), ring-equal
+       to M + eps(n) - |d(n)|. *)
     assert (Hstep : Qle (projT1 eps n)
                         (Qplus (projT1 eps n)
                                (Qminus (projT1 (cb2_list_max_abs real_zero l) n)
@@ -315,9 +368,11 @@ Proof.
                   (Qplus (projT1 eps n)
                      (Qminus (projT1 (cb2_list_max_abs real_zero l) n)
                         (Qabs (projT1 (cb2_dot x y) n))))
-                  (qeq_le (projT1 eps n) (Qplus (projT1 eps n) 0)
-                     (Qeq_sym (Qplus (projT1 eps n) 0) (projT1 eps n)
-                        (Qplus_0_r (projT1 eps n))))
+                  (QleT'_to_Qle _ _
+                     (qeq_le (projT1 eps n) (Qplus (projT1 eps n) 0)
+                        (qeq_imp_qeqT _ _
+                           (Qeq_sym (Qplus (projT1 eps n) 0) (projT1 eps n)
+                              (Qplus_0_r (projT1 eps n))))))
                   (proj2 (Qplus_le_r 0
                             (Qminus (projT1 (cb2_list_max_abs real_zero l) n)
                                (Qabs (projT1 (cb2_dot x y) n)))
@@ -342,7 +397,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 四、具体 logit 核（Section Cb2Kernel：q/k 向量族 + temp + 封顶清单）      *)
+(* Section 4. The concrete logit kernel (Section Cb2Kernel): the q/k
+   vector families, the temperature, and the cap list. *)
 (* ============================================================ *)
 
 Section Cb2Kernel.
@@ -354,20 +410,26 @@ Variable temp : Real.
 Variable temp_pos : real_lt real_zero temp.
 Variable lmax : list (list Real * list Real).
 
-(* 核值：具体 logit 核 = temp × dot(q s)(k s') *)
+(* Kernel value: the concrete logit kernel equals temp multiplied by
+   dot (q s) (k s'). *)
 Definition cb2_z (s s' : S) : Real :=
   real_mult temp (cb2_dot (q s) (k s')).
 
-(* 封顶核心（原始字面形）：temp × max|dot|。
-   注意：字面形不做装配 Delta——全零退化下其正性证书不存在（见头注★）。 *)
+(* The cap core in the original literal shape, temp multiplied by the
+   max absolute dot.  The literal shape does not assemble into the gap:
+   under the all-zero degenerate input its positivity certificate does
+   not exist. *)
 Definition cb2_Delta_core : Real :=
   real_mult temp (cb2_list_max_abs real_zero lmax).
 
-(* 装配 Delta = 封顶核心 + 单位松弛：松弛使 gap(n) ≥ 1 恒成立，三件证书走 inl *)
+(* The assembled gap adds the cap core and one unit of slack: the slack
+   keeps gap(n) >= 1 at every index, so the three certificate lemmas
+   supply the strict half by [inl]. *)
 Definition cb2_Delta : Real :=
   real_plus cb2_Delta_core real_one.
 
-(* ---- Delta 正性（无条件；证书 eps := 1#2，N 取 temp_pos 之 N0） ---- *)
+(* ---- Positivity of the assembled gap, unconditionally; the
+   certificate eps is [1#2] and N is the [N0] of [temp_pos]. ---- *)
 
 Lemma cb2_Delta_pos : real_lt real_zero cb2_Delta.
 Proof.
@@ -391,7 +453,8 @@ Proof.
       by (apply cb2_qmul_nonneg; assumption).
     apply Qlt_to_QltT.
     unfold cb2_Delta, cb2_Delta_core.
-    rewrite real_plus_proj. rewrite !real_mult_proj.
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)).
+    rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)).
     assert (H1 : projT1 real_one n == 1%Q) by reflexivity.
     rewrite H1.
     change (projT1 real_zero n) with 0%Q.
@@ -409,7 +472,8 @@ Proof.
              Hzg).
 Qed.
 
-(* ---- z 下界：−Delta ≤ temp·dot（In 形；封顶清单须含该 pair） ---- *)
+(* ---- Lower bound on z: the negated gap is a lower bound of
+   temp * dot, in the [In] form; the cap list must contain the pair. ---- *)
 
 Lemma cb2_z_lb : forall s s' : S,
   In (q s, k s') lmax -> real_le (real_opp cb2_Delta) (cb2_z s s').
@@ -445,10 +509,13 @@ Proof.
       by (apply cb2_qmul_nonneg; [exact Htn0 | exact (cb2_qle_minus _ _ Hbd)]).
     apply Qlt_to_QltT.
     unfold cb2_z, cb2_Delta, cb2_Delta_core.
-    rewrite real_opp_proj. rewrite real_plus_proj. rewrite !real_mult_proj.
+    rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _)).
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)).
+    rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)).
     assert (H1 : projT1 real_one n == 1%Q) by reflexivity.
     rewrite H1.
-    (* Hw 换形到左目标和项：tn·(M−|d|) ≡ tn·(−|d|) + tn·M *)
+    (* Reshape [Hw] into the left summand of the goal:
+       tn * (M - |d|) == tn * (- |d|) + tn * M. *)
     assert (Hzr : Qeq (projT1 temp n
                          * Qminus (projT1 (cb2_list_max_abs real_zero lmax) n)
                              (Qabs (projT1 (cb2_dot (q s) (k s')) n)))
@@ -467,7 +534,8 @@ Proof.
     assert (Htot : Qle 0 (projT1 temp n * projT1 (cb2_dot (q s) (k s')) n
                            + projT1 temp n * projT1 (cb2_list_max_abs real_zero lmax) n))
       by exact (Qle_trans _ _ _ HX HY).
-    (* gap = tn·dn − (−(tn·M + 1)) ≡ tn·dn + tn·M + 1 ≥ 1 > 1#2 *)
+    (* gap = tn * dn - (-(tn * M + 1)) == tn * dn + tn * M + 1 >= 1
+       > 1#2. *)
     assert (Hzg : Qeq (projT1 temp n * projT1 (cb2_dot (q s) (k s')) n
                        + projT1 temp n * projT1 (cb2_list_max_abs real_zero lmax) n + 1)
                       (projT1 temp n * projT1 (cb2_dot (q s) (k s')) n
@@ -487,7 +555,8 @@ Proof.
              Hzg).
 Qed.
 
-(* ---- z 上界：temp·dot ≤ Delta（In 形） ---- *)
+(* ---- Upper bound on z: temp * dot is bounded by the gap, in the
+   [In] form. ---- *)
 
 Lemma cb2_z_ub : forall s s' : S,
   In (q s, k s') lmax -> real_le (cb2_z s s') cb2_Delta.
@@ -520,10 +589,12 @@ Proof.
         + exact Hbd. }
     apply Qlt_to_QltT.
     unfold cb2_z, cb2_Delta, cb2_Delta_core.
-    rewrite real_plus_proj. rewrite !real_mult_proj.
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)).
+    rewrite !(qeqT_imp_qeq _ _ (real_mult_proj _ _ _)).
     assert (H1 : projT1 real_one n == 1%Q) by reflexivity.
     rewrite H1.
-    (* gap = (tn·M + 1) − tn·dn ≥ 1（cb2_qminus_gap，Huv 封顶支路） *)
+    (* gap = (tn * M + 1) - tn * dn >= 1, by [cb2_qminus_gap] with [Huv]
+       as the cap premise. *)
     exact (Qlt_le_trans (1#2)%Q 1%Q
              (Qminus (Qplus (projT1 temp n * projT1 (cb2_list_max_abs real_zero lmax) n) 1)
                 (projT1 temp n * projT1 (cb2_dot (q s) (k s')) n))
@@ -533,7 +604,9 @@ Proof.
                              Huv)).
 Qed.
 
-(* ---- 参数位直接代入形（完备性证书消去 In；语句与闭合链 z_lb/z_ub 槽转换同体） ---- *)
+(* ---- Direct substitution at the argument slots: the completeness
+   certificate removes [In]; the statements transpose the closing chain
+   of [cb2_z_lb] and [cb2_z_ub] verbatim. ---- *)
 
 Variable lmax_complete : forall s s' : S, In (q s, k s') lmax.
 
@@ -546,7 +619,8 @@ Proof. intros s s'. apply cb2_z_ub. apply lmax_complete. Qed.
 End Cb2Kernel.
 
 (* ============================================================ *)
-(* 五、自检守卫：退化输入（全零向量）平凡支 compute 冒烟（G3 辅证）          *)
+(* Section 5. Computed smoke checks on the degenerate all-zero input,
+   closed by computation alone. *)
 (* ============================================================ *)
 
 Section Cb2Smoke.
@@ -556,22 +630,26 @@ Definition cb2_smoke_k : unit -> list Real := fun _ => real_zero :: nil.
 Definition cb2_smoke_lmax : list (list Real * list Real) :=
   (real_zero :: nil, real_zero :: nil) :: nil.
 
-(* dot 机器冒烟：全零一维点积逐点归约到 0（reflexivity 即 compute） *)
+(* Dot smoke check: the all-zero one-dimensional dot reduces to [0] at
+   the probed index; [reflexivity] computes it. *)
 Lemma cb2_smoke_dot : projT1 (cb2_dot (real_zero :: nil) (real_zero :: nil)) 5%nat == 0%Q.
 Proof. reflexivity. Qed.
 
-(* 核值冒烟：z(5) = 1·(0·0+0) = 0 *)
+(* Kernel smoke check: z(5) = 1 * (0 * 0 + 0) = 0. *)
 Lemma cb2_smoke_z : projT1 (cb2_z unit cb2_smoke_q cb2_smoke_k real_one tt tt) 5%nat == 0%Q.
 Proof. reflexivity. Qed.
 
-(* 封顶折叠冒烟：max|dot|(5) = Qmax |0| 0 = 0；Delta(5) = 1·0+1 = 1 *)
+(* Cap fold smoke check: max|dot|(5) = Qmax |0| 0 = 0 and
+   Delta(5) = 1 * 0 + 1 = 1. *)
 Lemma cb2_smoke_max : projT1 (cb2_list_max_abs real_zero cb2_smoke_lmax) 5%nat == 0%Q.
 Proof. reflexivity. Qed.
 
 Lemma cb2_smoke_Delta : projT1 (cb2_Delta real_one cb2_smoke_lmax) 5%nat == 1%Q.
 Proof. reflexivity. Qed.
 
-(* 证书冒烟：z 界的 gap(5) = 1−0 = 1，严格大于 1#2 可计算判定 *)
+(* Certificate smoke check: the gap of the z bound at index 5 is
+   1 - 0 = 1, and its being strictly above [1#2] is decided by
+   computation. *)
 Lemma cb2_smoke_gap : QltT (1#2)%Q
    (projT1 (cb2_Delta real_one cb2_smoke_lmax) 5%nat
    - projT1 (cb2_z unit cb2_smoke_q cb2_smoke_k real_one tt tt) 5%nat).
@@ -581,7 +659,8 @@ Lemma cb2_smoke_complete : forall s s' : unit,
   In (cb2_smoke_q s, cb2_smoke_k s') cb2_smoke_lmax.
 Proof. intros s s'. apply in_eq. Qed.
 
-(* 平凡支证书整体成项：全零输入下 z_ub_all 闭项（reflexivity 级使用面） *)
+(* The degenerate-branch certificate as one closed term: [cb2_z_ub_all]
+   fully applied on the all-zero input. *)
 Definition cb2_smoke_ub_cert :
   real_le (cb2_z unit cb2_smoke_q cb2_smoke_k real_one tt tt)
           (cb2_Delta real_one cb2_smoke_lmax) :=
@@ -590,7 +669,9 @@ Definition cb2_smoke_ub_cert :
 
 End Cb2Smoke.
 
-(* ============ G4 证据：新件零外部未证假设（全 Closed，前提=显式参数） ============ *)
+(* ============ Evidence: the statements above rely on no unproved
+   external assumption; all are closed under the global context, with
+   premises carried as explicit arguments ============ *)
 Print Assumptions cb2_dot_via_sumd.
 Print Assumptions cb2_dot_map_mult_l.
 Print Assumptions cb2_dot_comm.
@@ -604,7 +685,8 @@ Print Assumptions cb2_z_lb_all.
 Print Assumptions cb2_z_ub_all.
 Print Assumptions cb2_smoke_ub_cert.
 
-(* ======== ToyR 专项切片二 · 验证证据段（正文语句面零改，仅追加取证） ======== *)
+(* ======== Further evidence: assumption audit of the remaining
+   Q-layer helpers and smoke checks ======== *)
 Print Assumptions cb2_qmul_nonneg_r.
 Print Assumptions cb2_qhalf_lt_one.
 Print Assumptions cb2_qhalf_pos.

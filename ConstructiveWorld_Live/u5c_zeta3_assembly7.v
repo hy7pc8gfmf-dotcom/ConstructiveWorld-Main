@@ -1,29 +1,33 @@
-(* ===================================================================== *)
-(*  u5c_zeta3_assembly7.v —— ζ(3) 装配面 base42 一次代入＋零前提供给段       *)
-(*                          [5,15] 扩张至 [5,41]（DM-Z3N2）        *)
-(* ===================================================================== *)
-(*  使命：                                                            *)
-(*    承 zb3z_base42 的 HM2 面 [1,42] 段实例（zb3z_HM2_face_42·Z 换岸      *)
-(*    born 正本），把 u5c_zeta3_assembly6 首前提（HM2 面 [1,16] 有界形）   *)
-(*    替换为其 [1,42] 有界形，m 范围相应放行至 [5,41]：                    *)
-(*      · u5c_zeta3_assembly7：HM2 面 [1,42] 有界形＋NatLe 5 m＋          *)
-(*        NatLe m 41 ⟹ supply_chain（S m ∈ [6,42] 档 HM2 位逐点代入）。     *)
-(*      · u5c_zeta3_assembly7_base：NatLe 5 m ＋ NatLe m 41 ⟹             *)
-(*        supply_chain 零前提——零前提供给段自 [5,15] 扩张至 [5,41]。       *)
-(*    新扩展段 m ∈ [16,41]（S m ∈ [17,42]）全通申报：16 档全由 Z 换岸      *)
-(*    born 链（zb3z_blk1..blk10·C(41) 锚在卷）无条件供给。                 *)
-(*    缺口单调收缩账：零前提段 [5,9]→[5,14]→[5,15]→[5,41]；m ≥ 42 段残余   *)
-(*    仅剩 n ≥ 43 熵段（Σ1/a_i=1 熵相消 nat 化·专项工程·Z3N §四判定维持）。 *)
-(*  依赖：                                                            *)
-(*    池内 zb3z_base42（HM2 面 [1,42] 段正本·Z 换岸三件正典化）、          *)
-(*    zb3p_hpw（Hpw 零前提证书）、u5c_zeta3_assembly2（三前提槽形正本，    *)
-(*    零重述）、u5c_z3_m2p_ledger（HM2 槽形）。                            *)
-(*  构造性：                                                          *)
-(*    纯构造性、零假设声明、零承认词面；两主件 Defined 透明供提取。         *)
-(*  编译配方：                                                        *)
-(*    cd 池 && source Live/toolchain/env.sh && cpu_guard 包裹单飞；         *)
-(*    rocq c -native-compiler no -q -Q . "" u5c_zeta3_assembly7.v          *)
-(* ===================================================================== *)
+(* ========================================================================= *)
+(* Module   : u5c_zeta3_assembly7                                            *)
+(* Mission. Widen the premise-free zeta(3) supply segment from [5,15] to     *)
+(*   [5,41]: the previous [1,16] bounded HM2 slot face is replaced by its    *)
+(*   [1,42] bounded face, so the m-range opens to NatLe 5 m + NatLe m 41.    *)
+(*   u5c_zeta3_assembly7 carries the bounded slot abstractly (every n with   *)
+(*   NatLe 1 n, NatLe n 42 lands in zb3m_HM2_face n);                        *)
+(*   u5c_zeta3_assembly7_base instantiates it with the landed unconditional  *)
+(*   supplier zb3z_HM2_face_42, closing the [5,41] chain with zero premises  *)
+(*   (new segment S m in [17,42] fully from the Z-bank chain).               *)
+(* Dependencies. S01_BaseRing (NatLe :88, NatLe_drop :97, NatLe_lift :106),  *)
+(*   S02_CauchyComplete, S03_QExp, HansonLcm, abl_z2_valbridge,              *)
+(*   u5c_zeta2_gapB, abl_z3_itg_carrier, abl_z3_decay, abl_z3_tail,          *)
+(*   zb3p_hpw (zb3r_Hpw_closed :447), u5c_zeta3_assembly                     *)
+(*   (u5c_z3_supply_chain :59), abl_z3_hws, u5c_zeta3_assembly2              *)
+(*   (u5c_z3_assembly_slot2 :52, u5c_zeta3_assembly2 :66),                   *)
+(*   u5c_z3_m2p_ledger (zb3m_HM2_face :515), zb3z_base42                     *)
+(*   (zb3z_HM2_face_42 :716); Stdlib QArith/ZArith/Arith/Lia/Extraction.     *)
+(* References. F. Beukers, A note on the irrationality of zeta(2) and        *)
+(*   zeta(3), Bull. London Math. Soc. 11 (1979), series estimate face.       *)
+(* Constructivity. Statement faces Set-carried: both order positions of the  *)
+(*   bounded slot use the decidable NatLe carrier (Id on Nat.leb), matching  *)
+(*   the landed supplier zb3z_HM2_face_42; the chain conclusion is the Set   *)
+(*   sigT carrier u5c_z3_supply_chain with its embedded QltT layer, the      *)
+(*   mirrored stdlib face of u5c_zeta3_assembly (declared in its header),    *)
+(*   consumed here, not restated; body Prop steps only feed landed Set       *)
+(*   bridges; both faces close Defined; no Qed, zero axioms/admits.          *)
+(* Build. rocq c -native-compiler no -q -Q <dev root> "" (Rocq 9.3, fifteen  *)
+(*   landed dependency .vo files, single shot).                              *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia.
 From Stdlib Require Import Extraction.
@@ -44,39 +48,45 @@ Require Import zb3z_base42.
 Close Scope Q_scope.
 
 (* ============================================================ *)
-(* §1 有界形主件：HM2 面 [1,42] 有界形 ＋ NatLe 5 m ＋ NatLe m 41           *)
-(*    ⟹ supply_chain（HM2 位于 S m ∈ [6,42] 一次代入）                      *)
+(* Sec 1. Bounded-face main theorem: the [1,42] bounded HM2 slot *)
+(*   (decidable NatLe order positions) plus NatLe 5 m plus       *)
+(*   NatLe m 41 imply the supply chain (one substitution at the  *)
+(*   HM2 position of u5c_z3_assembly_slot2 for S m in [6,42]).   *)
 (* ============================================================ *)
 
 Theorem u5c_zeta3_assembly7 : forall (m M : nat),
-  (forall n : nat, (1 <= n)%nat -> (n <= 42)%nat -> zb3m_HM2_face n) ->
+  (forall n : nat, NatLe 1 n -> NatLe n 42 -> zb3m_HM2_face n) ->
   NatLe 5 m -> NatLe m 41 -> u5c_z3_supply_chain m M.
 Proof.
   intros m M HM2b Hm5 Hm41.
-  pose proof (NatLe_drop _ _ Hm41) as H41.
+  pose proof (NatLe_drop 5 m Hm5) as Hm5d.
+  pose proof (NatLe_drop m 41 Hm41) as Hm41d.
   apply (u5c_zeta3_assembly2.u5c_zeta3_assembly2 m M).
   split.
   - exact Hm5.
   - split.
-    + intros j Hj. apply (zb3r_Hpw_closed m j).
-      pose proof (NatLe_drop _ _ Hm5). lia.
-    + apply HM2b; lia.
+    + intros j Hj. apply (zb3r_Hpw_closed m j). lia.
+    + assert (H1 : NatLe 1 (Datatypes.S m)) by (apply NatLe_lift; lia).
+      assert (H42 : NatLe (Datatypes.S m) 42) by (apply NatLe_lift; lia).
+      exact (HM2b (Datatypes.S m) H1 H42).
 Defined.
 
 (* ============================================================ *)
-(* §2 零前提判定：m ∈ [5,41] 段供给链全闭合                                 *)
-(*    HM2 位由 zb3z_HM2_face_42 无条件供给（base15 段＋[16,42] Z 换岸段）。  *)
+(* Sec 2. Premise-free face: the [5,41] segment fully closed,    *)
+(*   the HM2 position supplied unconditionally by the landed     *)
+(*   [1,42] instance zb3z_HM2_face_42.                           *)
 (* ============================================================ *)
 
 Theorem u5c_zeta3_assembly7_base : forall (m M : nat),
   NatLe 5 m -> NatLe m 41 -> u5c_z3_supply_chain m M.
 Proof.
   intros m M Hm5 Hm41.
-  apply (u5c_zeta3_assembly7 m M zb3z_HM2_face_42 Hm5 Hm41).
+  exact (u5c_zeta3_assembly7 m M zb3z_HM2_face_42 Hm5 Hm41).
 Defined.
 
 (* ============================================================ *)
-(* §3 提取与假设审计（零全局假设复核）                                      *)
+(* Sec 3. Extraction and assumption audit: one line per named    *)
+(*   face; zero global assumptions rechecked at compile time.    *)
 (* ============================================================ *)
 
 Separate Extraction u5c_zeta3_assembly7 u5c_zeta3_assembly7_base.

@@ -1,58 +1,57 @@
 (* ============================================================ *)
-(* TrueNumerator.v                                                              *)
-(* 使命：本件形式化 Beukers 逼近真分子族的闭式与恒等性：P*_n(1/2) = r_n/2^{2n}， *)
-(*   r_n == 2^{n+1}·p_n（p_n 为 bv_p 的 Laurent 闭式），即 P*_n(1/2) ==        *)
-(*   p_n·2^{1−n} == tn_Ps_half n；一般恒等 tn_x_eq_bv_x：x'_n == tn_x n ==     *)
-(*   p_n/q̃_n == bv_x n。                                                       *)
-(* 数值锚（n=0..5）：p: 0, 2, 9, 131/3, 445/2, 34997/30；q̃: 1, 3, 13, 63,       *)
-(*   321, 1683；x': 0, 2/3, 9/13, 131/189, 445/642, 34997/50490；r: 0, 8, 72,   *)
-(*   2096/3, 7120, 1119904/15；P*_n(1/2): 0, 2, 9/2, 131/12, 445/16,           *)
-(*   34997/480。                                                                *)
-(* 防错注记：P*_n(1/2) 自洽形为 r_n/2^{2n}（8/4 = 2、72/16 = 9/2）；整性：      *)
-(*   r_0=0、r_1=8、r_2=72、r_4=7120 为整，r_3=2096/3、r_5=1119904/15 非整       *)
-(*   （分母含奇素因子），真分子族自 n=3 起本质有理——q̃_n 含奇素因子，任何       *)
-(*   2 幂归一不能挽回。                                                         *)
-(* 否定对照：谐和型三候选（ΣC(n,k)²(H_k+H_{n−k})(1/2)^k、                       *)
-(*   ΣC(n,k)²(H_{n+k}−H_k)(1/2)^k、ΣC(n,k)²·H_k·(1/2)^k）自 n=1 起全不配        *)
-(*   （见证 tn_harm1_anchor、tn_harm2_anchor）；根因：真分子含 2 幂尾项          *)
-(*   （Laurent 2^{j−n}−1 结构），非纯谐和和。                                   *)
-(* 主要结果：定义面 tn_r/tn_Ps_half/tn_x/tn_Qhalf；tn_Pn_list（家族列表）       *)
-(*   与 length/nth 求值面；tn_x_eq_bv_x（一般恒等桥，纯 Set）；Q 层支撑引理     *)
-(*   tn_qpow2_ne/tn_qpow2_inv/tn_Qinv_cong/tn_sh_one/tn_core_eq。               *)
-(* 依赖：Stdlib QArith/QArith Lists/List Arith/Arith ZArith/ZArith Lia；        *)
-(*   S01_BaseRing S02_CauchyComplete S03_QExp；BeukersLists BeukersVariant      *)
-(*   （传递依赖 PolyIntegral PadeErrorIntegral PintMono）。                     *)
-(* 构造性注记：全件 Qed、零承认（语句面无承认式构造）；主件 tn_x_eq_bv_x 与     *)
-(*   锚组取 QeqT 零前提（纯 Set），nth 求值面带 k ≤ N 的 nat 前提；支撑引理    *)
-(*   仅服务推理；可提取；文末 Print Assumptions 复核。                          *)
-(* 编译配方：coqc 9.1 直调（vo 树内 -Q . "" 平面命名空间），信任缓存前置，      *)
-(*   cpu_guard 分档执行。                                                       *)
-(* ============================================================ *)
+(* TrueNumerator.v                                                                               *)
+(* Mission. Closed form and identity of the Beukers true-numerator family: P*_n(1/2) = r_n/2^{2n} *)
+(* with r_n == 2^{n+1}*p_n (p_n the Laurent closed form of bv_p), i.e. P*_n(1/2) == p_n*2^{1-n} == *)
+(* tn_Ps_half n; the general identity tn_x_eq_bv_x: x'_n == tn_x n == p_n/q~_n == bv_x n. Main   *)
+(* surface: definitions tn_r/tn_Ps_half/tn_x/tn_Qhalf; the family list tn_Pn_list with its       *)
+(* length/nth evaluation surface; the identity bridge tn_x_eq_bv_x (pure Set statement); Q-layer *)
+(* support lemmas tn_qpow2_ne/tn_qpow2_inv/tn_Qinv_cong/tn_sh_one/tn_core_eq.                    *)
+(* Dependencies. Stdlib QArith/QArith Lists/List Arith/Arith ZArith/ZArith Lia; S01_BaseRing     *)
+(* S02_CauchyComplete S03_QExp S07_RealSetoidExpLog; BeukersLists BeukersVariant (transitively   *)
+(* PolyIntegral PadeErrorIntegral PintMono).                                                     *)
+(* References. Numerical anchors (n = 0..5): p = 0, 2, 9, 131/3, 445/2, 34997/30; q~ = 1, 3, 13, *)
+(* 63, 321, 1683; x' = 0, 2/3, 9/13, 131/189, 445/642, 34997/50490; r = 0, 8, 72, 2096/3, 7120,  *)
+(* 1119904/15; P*_n(1/2) = 0, 2, 9/2, 131/12, 445/16, 34997/480. Sanity notes: the self-consistent *)
+(* shape of P*_n(1/2) is r_n/2^{2n} (8/4 = 2, 72/16 = 9/2); integrality: r_0, r_1, r_2, r_4 are  *)
+(* integers while r_3 = 2096/3 and r_5 = 1119904/15 are not (odd prime factors in the denominator), *)
+(* so the true-numerator family is essentially rational from n = 3 on -- no power-of-2           *)
+(* normalization recovers it. Negative control: the three harmonic-type candidates (sum C(n,k)^2 *)
+(* (H_k + H_{n-k}) (1/2)^k, sum C(n,k)^2 (H_{n+k} - H_k) (1/2)^k, sum C(n,k)^2 H_k (1/2)^k) all  *)
+(* mismatch from n = 1 on (witnesses tn_harm1_anchor, tn_harm2_anchor); root cause: the true     *)
+(* numerator carries a power-of-2 tail term (Laurent 2^{j-n} - 1 structure), not a purely harmonic *)
+(* sum.                                                                                          *)
+(* Constructivity. All proofs end in Qed with no proof holes on the statement surface; the main  *)
+(* item and the anchor group are zero-premise QeqT (pure Set); the nth evaluation surface carries *)
+(* the nat premise k <= N; the support lemmas serve reasoning only; extractable; a Print         *)
+(* Assumptions audit at end of file re-checks closure.                                           *)
+(* Build. Rocq 9.1: rocq c -native-compiler no -q -Q . "" TrueNumerator.v (flat vo-tree namespace); *)
+(* trust cache primed first; tiered execution under the temperature-guard wrapper.               *)
 
 From Stdlib Require Import QArith.QArith Lists.List Arith.Arith ZArith.ZArith Lia.
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp.
+Require Import S07_RealSetoidExpLog.
 Require Import BeukersLists BeukersVariant.
 
 Open Scope nat_scope.
 
 (* ============================================================ *)
-(* §A 真分子族定义面（r_n == 2^{n+1}·p_n 换算）                          *)
+(* Sec.A True-numerator family definition surface (r_n == 2^{n+1} * p_n conversion) *)
 (* ============================================================ *)
 
-(* Q_n(1/2)（库面：BeukersLists 系数列表 Horner 求值） *)
+(* Q_n(1/2) (library surface: Horner evaluation of the BeukersLists coefficient list) *)
 Definition tn_Qhalf (n : nat) : Q := bkQ (bk_Qn_list n) (1 # 2)%Q.
 
-(* tn_r：r 家族 r_n == 2^{n+1}·p_n（跨变体换算） *)
+(* tn_r: the r family, r_n == 2^{n+1} * p_n (cross-variant conversion) *)
 Definition tn_r (n : nat) : Q := (q_pow (2 # 1)%Q (Datatypes.S n) * bv_p n)%Q.
 
-(* 真分子在 1/2 的值：P*_n(1/2) = r_n/2^{2n} = p_n·2^{1−n}
-   （写成 ·(1/2)^{n+n} 免 Qinv，定义面全乘法） *)
+(* The true numerator evaluated at 1/2: P*_n(1/2) = r_n/2^{2n} = p_n * 2^{1-n},
+   written as * (1/2)^{n+n} to avoid Qinv; the definition surface is purely multiplicative *)
 Definition tn_Ps_half (n : nat) : Q := (tn_r n * q_pow (1 # 2)%Q (n + n))%Q.
 
-(* tn_x：约束形 x'_n = P*_n(1/2)/(2·Q_n(1/2)) *)
+(* tn_x: the constrained shape x'_n = P*_n(1/2) / (2 * Q_n(1/2)) *)
 Definition tn_x (n : nat) : Q := (tn_Ps_half n / (2 * tn_Qhalf n))%Q.
 
-(* 真分子族列表：[P*_0(1/2); ...; P*_N(1/2)]（列表 Fixpoint） *)
+(* True-numerator family list: [P*_0(1/2); ...; P*_N(1/2)] (list Fixpoint) *)
 Fixpoint tn_Pn_list (N : nat) : list Q :=
   match N with
   | 0 => (tn_Ps_half 0)%Q :: nil
@@ -60,61 +59,73 @@ Fixpoint tn_Pn_list (N : nat) : list Q :=
   end.
 
 (* ============================================================ *)
-(* §B Q 层支撑引理（Prop 面，仅服务推理）                                 *)
+(* Sec.B Q-layer support lemmas (Prop surface, serving reasoning only) *)
 (* ============================================================ *)
 
-(* 2 的 nat 幂非零（Qmult_inv_r 前提件） *)
-Lemma tn_qpow2_ne : forall k : nat, ~ (q_pow (2 # 1)%Q k == 0%Q).
+(* The nat power of 2 is nonzero (the nonzero premise for Qmult_inv_r) *)
+Lemma tn_qpow2_ne : forall k : nat, Not (QeqT (q_pow (2 # 1)%Q k) 0%Q).
 Proof.
   induction k as [| k IH]; intro H.
-  - unfold Qeq in H. cbn [q_pow Qnum Qden Qmult] in H. lia.
-  - cbn [q_pow] in H. destruct (Qmult_integral _ _ H) as [H1 | H1].
-    + unfold Qeq in H1. cbn [Qnum Qden Qmult] in H1. lia.
-    + exact (IH H1).
+  - unfold QeqT in H. destruct (Qcompare (q_pow (2 # 1)%Q 0) 0%Q) eqn:E.
+    + apply (False_rect Empty_set).
+      assert (Heq : q_pow (2 # 1)%Q 0 == 0%Q)
+        by (apply (proj2 (Qeq_alt _ _)); exact E).
+      unfold Qeq in Heq. cbn [q_pow Qnum Qden Qmult] in Heq. lia.
+    + inversion H.
+    + inversion H.
+  - pose proof (qeqT_imp_qeq _ _ H) as H'.
+    cbn [q_pow] in H'.
+    assert (Hc : False).
+    { destruct (Qmult_integral _ _ H') as [H1 | H1].
+      - unfold Qeq in H1. cbn [Qnum Qden Qmult] in H1. lia.
+      - destruct (IH (qeq_imp_qeqT _ _ H1)). }
+    exact (False_rect Empty_set Hc).
 Qed.
 
-(* tn_sh_one：q_pow 2 k · q_pow (1/2) k == 1（2 与 1/2 互逆） *)
-Lemma tn_sh_one : forall k : nat, q_pow (2 # 1)%Q k * q_pow (1 # 2)%Q k == 1%Q.
+(* tn_sh_one: q_pow 2 k * q_pow (1/2) k == 1 (2 and 1/2 are mutual inverses) *)
+Lemma tn_sh_one : forall k : nat, QeqT (q_pow (2 # 1)%Q k * q_pow (1 # 2)%Q k) 1%Q.
 Proof.
-  intro k. rewrite <- (bk_q_pow_mul (2 # 1) (1 # 2) k).
+  intro k. apply qeq_imp_qeqT.
+  rewrite <- (qeqT_imp_qeq _ _ (bk_q_pow_mul (2 # 1)%Q (1 # 2)%Q k)).
   assert (H21 : ((2 # 1) * (1 # 2))%Q == (1 # 1)%Q) by reflexivity.
-  rewrite H21. apply bk_q_pow_one.
+  rewrite H21. apply qeqT_imp_qeq. apply bk_q_pow_one.
 Qed.
 
-(* tn_qpow2_inv：/2^k == (1/2)^k（零前提，由 Qinv_mult_distr） *)
-Lemma tn_qpow2_inv : forall k : nat, Qinv (q_pow (2 # 1)%Q k) == q_pow (1 # 2)%Q k.
+(* tn_qpow2_inv: /2^k == (1/2)^k (zero premises, via Qinv_mult_distr) *)
+Lemma tn_qpow2_inv : forall k : nat, QeqT (Qinv (q_pow (2 # 1)%Q k)) (q_pow (1 # 2)%Q k).
 Proof.
-  intro k.
+  intro k. apply qeq_imp_qeqT.
   assert (HA := tn_sh_one k).
   rewrite <- (Qmult_1_r (Qinv (q_pow (2 # 1)%Q k))).
-  rewrite <- HA.
+  rewrite <- (qeqT_imp_qeq _ _ HA).
   rewrite Qmult_assoc.
   rewrite (Qmult_comm (Qinv (q_pow (2 # 1)%Q k)) (q_pow (2 # 1)%Q k)).
-  rewrite (Qmult_inv_r (q_pow (2 # 1)%Q k) (tn_qpow2_ne k)).
+  rewrite (Qmult_inv_r (q_pow (2 # 1)%Q k)
+             (fun He => match tn_qpow2_ne k (qeq_imp_qeqT _ _ He) with end)).
   apply Qmult_1_l.
 Qed.
 
-(* tn_half_inv：/2 == 1/2 *)
-Lemma tn_half_inv : Qinv (2 # 1)%Q == (1 # 2)%Q.
-Proof. exact (Qeq_refl (1 # 2)%Q). Qed.
+(* tn_half_inv: /2 == 1/2 *)
+Lemma tn_half_inv : QeqT (Qinv (2 # 1)%Q) (1 # 2)%Q.
+Proof. exact (qeq_imp_qeqT _ _ (Qeq_refl (1 # 2)%Q)). Qed.
 
-(* Qeq setoid 保持件：x == y ⟹ /y == /x（Qeq 逐点等，零前提；
-   方向取 y==x 入 x==y 出，正接 bk_Qn_half_closed 原向） *)
-Lemma tn_Qinv_cong : forall x y : Q, x == y -> Qinv y == Qinv x.
-Proof. intros x y H. rewrite H. reflexivity. Qed.
+(* Qeq setoid preservation: x == y implies /y == /x (Qeq pointwise equality, zero premises;
+   direction taken as y==x in, x==y out, matching the original direction of bk_Qn_half_closed) *)
+Lemma tn_Qinv_cong : forall x y : Q, QeqT x y -> QeqT (Qinv y) (Qinv x).
+Proof. intros x y H. apply qeq_imp_qeqT. rewrite <- (qeqT_imp_qeq _ _ H). reflexivity. Qed.
 
-(* tn_core_eq：s·h == 1 下 (2sh·p·h²)·((1/2)·/E) == p·(h·/E)
-   —— tn_x_eq_bv_x 的剩余代数（环重排 + 两次注入改写） *)
+(* tn_core_eq: given s * h == 1, (2*s*p*h*h) * ((1/2) * /E) == p * (h * /E)
+   -- the residual algebra of tn_x_eq_bv_x (ring rearrangement + two rewrite steps) *)
 Lemma tn_core_eq : forall p E s h : Q,
-  s * h == 1 ->
-  ((2 * s * p * (h * h)) * ((1 # 2)%Q * Qinv E))%Q == p * (h * Qinv E).
+  QeqT (s * h) 1%Q ->
+  QeqT ((2 * s * p * (h * h)) * ((1 # 2)%Q * Qinv E))%Q (p * (h * Qinv E)).
 Proof.
-  intros p E s h Hsh.
-  (* s·h² ⟶ (s·h)·h 纯重排 *)
+  intros p E s h Hsh. apply qeq_imp_qeqT.
+  (* s*h^2 -> (s*h)*h : pure rearrangement *)
   transitivity ((2 * (s * h) * p * h) * ((1 # 2)%Q * Qinv E))%Q.
   - ring.
-  - rewrite Hsh.
-    (* 先融 2·(1/2) == 1 *)
+  - rewrite (qeqT_imp_qeq _ _ Hsh).
+    (* first fuse 2 * (1/2) == 1 *)
     transitivity (2 * (1 # 2)%Q * p * h * Qinv E)%Q.
     + ring.
     + assert (H21 : ((2 # 1) * (1 # 2))%Q == (1 # 1)%Q) by reflexivity.
@@ -122,59 +133,65 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §C 一般恒等桥：tn_x_eq_bv_x（纯 Set 语句，零前提）                     *)
-(*   tn_x n == bv_x n，即 x'_n = P*_n(1/2)/(2Q_n(1/2)) == p_n/q̃_n        *)
+(* Sec.C General identity bridge: tn_x_eq_bv_x (pure Set statement, zero premises) *)
+(*   tn_x n == bv_x n, i.e. x'_n = P*_n(1/2) / (2 * Q_n(1/2)) == p_n/q~_n *)
 (* ============================================================ *)
 
 Theorem tn_x_eq_bv_x : forall n : nat, QeqT (tn_x n) (bv_x n).
 Proof.
   intro n. apply qeq_imp_qeqT.
   unfold tn_x, tn_Ps_half, tn_r, tn_Qhalf, bv_x. unfold Qdiv.
-  (* 指数归一：2^{S n} ⟶ 2·2^n；(1/2)^{n+n} ⟶ (1/2)^n·(1/2)^n *)
-  rewrite (q_pow_succ (2 # 1)%Q n).
-  rewrite (q_pow_add (1 # 2)%Q n n).
-  (* Qinv 分配拆解（stdlib 零前提分配律 Qinv_mult_distr + tn 换形） *)
+  (* exponent normalization: 2^{S n} -> 2 * 2^n; (1/2)^{n+n} -> (1/2)^n * (1/2)^n *)
+  rewrite (qeqT_imp_qeq _ _ (q_pow_succ (2 # 1)%Q n)).
+  rewrite (qeqT_imp_qeq _ _ (q_pow_add (1 # 2)%Q n n)).
+  (* Qinv distributive splitting (stdlib zero-premise distributivity Qinv_mult_distr + tn reshaping) *)
   rewrite (Qinv_mult_distr (2 # 1)%Q (bkQ (bk_Qn_list n) (1 # 2)%Q)).
-  rewrite tn_half_inv.
-  rewrite (tn_Qinv_cong ((q_pow (2 # 1)%Q n * bkQ (bk_Qn_list n) (1 # 2)%Q)%Q)
-             ((Z.of_nat (bk_Qn_qtilde n) # 1)%Q)
-             (bk_Qn_half_closed n)).
+  rewrite (qeqT_imp_qeq _ _ tn_half_inv).
+  rewrite (qeqT_imp_qeq _ _
+             (tn_Qinv_cong ((q_pow (2 # 1)%Q n * bkQ (bk_Qn_list n) (1 # 2)%Q)%Q)
+                ((Z.of_nat (bk_Qn_qtilde n) # 1)%Q)
+                (bk_Qn_half_closed n))).
   rewrite (Qinv_mult_distr (q_pow (2 # 1)%Q n) (bkQ (bk_Qn_list n) (1 # 2)%Q)).
-  rewrite (tn_qpow2_inv n).
+  rewrite (qeqT_imp_qeq _ _ (tn_qpow2_inv n)).
+  apply qeqT_imp_qeq.
   apply (tn_core_eq (bv_p n) (bkQ (bk_Qn_list n) (1 # 2)%Q)
                     (q_pow (2 # 1)%Q n) (q_pow (1 # 2)%Q n) (tn_sh_one n)).
 Qed.
 
 (* ============================================================ *)
-(* §D tn_Pn_list 求值面：length 与 nth                                   *)
+(* Sec.D tn_Pn_list evaluation surface: length and nth *)
 (* ============================================================ *)
 
-Lemma tn_Pn_list_length : forall N : nat, length (tn_Pn_list N) = Datatypes.S N.
+Lemma tn_Pn_list_length : forall N : nat, Id (length (tn_Pn_list N)) (Datatypes.S N).
 Proof.
-  induction N as [| N IH].
+  induction N as [| N IH]; apply RealSetoid.eq_Id.
   - reflexivity.
-  - cbn [tn_Pn_list]. rewrite app_length. rewrite IH. cbn [length]. lia.
+  - cbn [tn_Pn_list]. rewrite app_length. rewrite (RealSetoid.Id_eq _ _ IH).
+    cbn [length]. lia.
 Qed.
 
-Lemma tn_Pn_list_nth : forall N k : nat, k <= N ->
-  nth k (tn_Pn_list N) 0%Q == tn_Ps_half k.
+Lemma tn_Pn_list_nth : forall N k : nat, NatLe k N ->
+  QeqT (nth k (tn_Pn_list N) 0%Q) (tn_Ps_half k).
 Proof.
   induction N as [| N IH]; intros k Hk.
-  - assert (Hk0 : k = 0) by lia. subst k. cbn [tn_Pn_list nth]. reflexivity.
+  - pose proof (NatLe_drop _ _ Hk) as Hk0'.
+    assert (Hk0 : k = 0) by lia. subst k. cbn [tn_Pn_list nth].
+    apply qeq_imp_qeqT. reflexivity.
   - destruct (Nat.eq_dec k (Datatypes.S N)) as [Heq | Hne].
-    + subst k. cbn [tn_Pn_list].
-      rewrite app_nth2 by (rewrite tn_Pn_list_length; lia).
-      rewrite tn_Pn_list_length.
+    + subst k. cbn [tn_Pn_list]. apply qeq_imp_qeqT.
+      rewrite app_nth2 by (rewrite (RealSetoid.Id_eq _ _ (tn_Pn_list_length N)); lia).
+      rewrite (RealSetoid.Id_eq _ _ (tn_Pn_list_length N)).
       replace (Datatypes.S N - Datatypes.S N) with 0 by lia.
       cbn [nth]. reflexivity.
-    + assert (HkN : k <= N) by lia.
-      cbn [tn_Pn_list].
-      rewrite app_nth1 by (rewrite tn_Pn_list_length; lia).
-      apply IH. exact HkN.
+    + pose proof (NatLe_drop _ _ Hk) as Hk'.
+      assert (HkN : k <= N) by lia.
+      cbn [tn_Pn_list]. apply qeq_imp_qeqT.
+      rewrite app_nth1 by (rewrite (RealSetoid.Id_eq _ _ (tn_Pn_list_length N)); lia).
+      apply qeqT_imp_qeq. apply IH. exact (NatLe_lift _ _ HkN).
 Qed.
 
 (* ============================================================ *)
-(* §E x' 序列 n=0..5 数值锚组（各锚由 vm_compute 精确判定）               *)
+(* Sec.E Numerical anchor group for the x' sequence (n = 0..5); each anchor decided exactly by vm_compute *)
 (* ============================================================ *)
 
 Theorem tn_x0_anchor : QeqT (tn_x 0) 0%Q.
@@ -195,7 +212,7 @@ Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 Theorem tn_x5_anchor : QeqT (tn_x 5) (34997 # 50490)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* 跨变体对照锚：tn_x n == bv_x n 的数值验证（n=3..5） *)
+(* Cross-variant control anchors: numerical verification of tn_x n == bv_x n (n = 3..5) *)
 Theorem tn_x3_bv_anchor : QeqT (tn_x 3) (bv_x 3).
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
@@ -205,7 +222,7 @@ Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 Theorem tn_x5_bv_anchor : QeqT (tn_x 5) (bv_x 5).
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* r 家族数值锚：r_0=0、r_1=8、r_2=72；破整见证 r_3、r_5；r_4=7120 为整 *)
+(* r-family numerical anchors: r_0 = 0, r_1 = 8, r_2 = 72; integrality-breaking witnesses r_3, r_5; r_4 = 7120 is an integer *)
 Theorem tn_r0_anchor : QeqT (tn_r 0) 0%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
@@ -224,7 +241,7 @@ Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 Theorem tn_r5_anchor : QeqT (tn_r 5) (1119904 # 15)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* P*_n(1/2) 数值锚（P*_2(1/2) = 9/2 非整之数值验证） *)
+(* P*_n(1/2) numerical anchors (numerical verification that P*_2(1/2) = 9/2 is not an integer) *)
 Theorem tn_Ps1_anchor : QeqT (tn_Ps_half 1) (2 # 1)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
@@ -234,8 +251,8 @@ Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 Theorem tn_Ps3_anchor : QeqT (tn_Ps_half 3) (131 # 12)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* 谐和不配对照锚：库 bk_Pn_list 谐和分子在 1/2 求值
-   （真值 tn_Ps_half 1 == 2、tn_Ps_half 2 == 9/2，均不配） *)
+(* Harmonic mismatch control anchors: the library bk_Pn_list harmonic numerators evaluated at 1/2
+   (true values tn_Ps_half 1 == 2, tn_Ps_half 2 == 9/2; both mismatch) *)
 Theorem tn_harm1_anchor : QeqT (bkQ (bk_Pn_list 1) (1 # 2)%Q) (1 # 2)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
@@ -243,7 +260,7 @@ Theorem tn_harm2_anchor : QeqT (bkQ (bk_Pn_list 2) (1 # 2)%Q) (19 # 8)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
 (* ============================================================ *)
-(* 假设审计：以下 Print Assumptions 输出应为零依赖（零承认复核）。        *)
+(* Assumption audit: the Print Assumptions output below should report zero dependencies (closure recheck) *)
 (* ============================================================ *)
 
 Print Assumptions tn_x_eq_bv_x.

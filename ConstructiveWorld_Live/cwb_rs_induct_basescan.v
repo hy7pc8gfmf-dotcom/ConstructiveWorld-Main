@@ -121,33 +121,36 @@ Qed.
 (* The base scan returns a prime candidate at most 601 on the whole
    working window m <= 600: the prime branch returns m itself, the scan
    branch returns the image of a candidate of [2 .. 2 + div2 m], and
-   div2 m <= m. *)
+   div2 m <= m.  The two components travel on the Set-carried identity
+   rsiId (the single-constructor direct-comparison face) instead of the
+   match carriers zzBoolT/zzZLeT: the match-carrier faces extract as
+   the opaque Obj.t and force an Obj.magic on every inhabitant, while
+   the identity face extracts as its constructor, and each component
+   unfolds to the same boolean equation through rsi_id_eq_true. *)
 Theorem rsi_baseZ_spec : forall (m : nat) (p : Z),
   (m <= 600)%nat -> rsi_baseZ m = Some p ->
-  prod (zzBoolT (rsi_is_primeZ p)) (zzZLeT p 601).
+  prod (rsiId (rsi_is_primeZ p) true) (rsiId (Z.leb p 601) true).
 Proof.
   intros m p Hm Hsome. unfold rsi_baseZ in Hsome.
   destruct (rsi_is_primeZ (Z.of_nat m)) eqn:Em.
   - injection Hsome as Hp. subst p.
     split.
-    + unfold zzBoolT. rewrite Em. exact tt.
-    + unfold zzZLeT.
-      assert (Hle : (Z.of_nat m <= 601)%Z) by lia.
+    + rewrite Em. apply rsiId_refl.
+    + assert (Hle : (Z.of_nat m <= 601)%Z) by lia.
       rewrite (proj2 (Z.leb_le (Z.of_nat m) 601) Hle).
-      exact tt.
+      apply rsiId_refl.
   - apply find_some in Hsome. destruct Hsome as [Hin Hpred].
     apply andb_true_iff in Hpred. destruct Hpred as [_ Hp].
     pose proof (rsi_seqZ_in (Nat.div2 m) 2 p Hin) as [Hlo Hhi].
     split.
-    + unfold zzBoolT. rewrite Hp. exact tt.
-    + unfold zzZLeT.
-      assert (Hd : (Nat.div2 m <= m)%nat).
+    + rewrite Hp. apply rsiId_refl.
+    + assert (Hd : (Nat.div2 m <= m)%nat).
       { destruct m as [|q].
         - cbn [Nat.div2]. lia.
         - pose proof (Nat.le_div2 q). lia. }
       assert (Hdm : (Z.of_nat (Nat.div2 m) <= Z.of_nat m)%Z)
         by (apply Nat2Z.inj_le; exact Hd).
-      rewrite (proj2 (Z.leb_le p 601)).
-      * exact tt.
-      * lia.
+      assert (Hle : (p <= 601)%Z) by lia.
+      rewrite (proj2 (Z.leb_le p 601) Hle).
+      apply rsiId_refl.
 Qed.

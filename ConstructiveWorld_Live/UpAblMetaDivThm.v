@@ -1,10 +1,28 @@
-(* ==========================================================================)
-   UpAblMetaDivThm.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：mtdc_mult_distr_r、mtdc_two、mtdc_inv2、mtdc_four、mtdc_le_one_four、mtdc_inv2_two、mtdc_inv2_four_two、mtdc_inv_wd、mtdc_ds2_scale。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : UpAblMetaDivThm                                                *)
+(* Mission.  Proposition-family consortium and instantiation carrier: the    *)
+(*            mtdc ring family (mult_distr_r..ds2_scale, lo_inflation plus  *)
+(*            supply), the mtd Q-layer kit, and the mtd Real two-state chain.*)
+(* Dependencies. S01..S15; UpReqAlgebra, UpReqConcMixSel, UpAblP7_UMixSelect,*)
+(*            UpReqDist, UpReqSampling, UpReqUMixSelect, UpAblMetaWorld3,    *)
+(*            AttnDoeblin, UpAblA2_LoInflation, UpAblMetaEngine_mte_sub1.    *)
+(* References. ConstructiveWorld-Main same-name module (faces verbatim, J8   *)
+(*            declared); the leafified leaf UpAblMetaEngine_mte_sub1.       *)
+(* Constructivity. Statement tokens byte-conserved; J8-declared rewrites:   *)
+(*            (1) Require face re-pointed to leaf UpAblMetaEngine_mte_sub1; *)
+(*            (2) comments in English; (3) proof-body face repairs: the two *)
+(*            real_plus_proj sites bridge via qeqT_imp_qeq and one change   *)
+(*            premise each before the mtd_rpow_le_one/mtd_rbern_plus        *)
+(*            S-step le_trans applies (the apply stalls on the carrier-     *)
+(*            power iota; the conversion is definitional); (4) a carrier-   *)
+(*            rebinding kit after the S07 interface import re-binds the     *)
+(*            class-field names to the concrete real_* twins that the       *)
+(*            RealEnhancedReal instance assigns (2nd import dropped):       *)
+(*            tokens untouched, extraction magic zeroed.  Set carriers      *)
+(*            req/le/lt/QltT; zero admits, no classical logic; PA Closed.  *)
+(* Build. rocq c -native-compiler no -q -Q <live> "" UpAblMetaDivThm.v      *)
+(*            under the thermal guard; vo magic 436f7121 000160bc.          *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -31,15 +49,67 @@ Require Import UpReqUMixSelect.
 Require Import UpAblMetaWorld3.
 Require Import AttnDoeblin.
 Require Import UpAblA2_LoInflation.
-Require Import UpAblMetaEngine.
+Require Import UpAblMetaEngine_mte_sub1.
 From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Lia.
 
-(* ================= §1 mtdc_mult_distr_r 族 ================= *)
+(* ================= Section 1: the mtdc_mult_distr_r family ================= *)
 Import RealInterfaceEnhancedMod.
 
-(* ===== §0 实例化消解与环形簿册桥 ===== *)
-(* mtdc_mult_distr_r：Setoid distrib 字段一跳（comm+congr），                *)
+(* J8 carrier-rebinding (extraction seam cure): the class-field faces are   *)
+(* re-bound to their concrete twins - the very values the RealEnhancedReal  *)
+(* instance assigns (S07 Instance RealEnhancedReal) - so the statement      *)
+(* tokens stay byte-conserved while the elaborated carriers become the      *)
+(* concrete real_* faces.  This removes the projection-vs-concrete type-   *)
+(* synonym seams that the extraction probe counts as magic casts.  Zero     *)
+(* semantic change; all twins are the instance's own field assignments.     *)
+Notation req := real_eq.
+Notation zero := real_zero.
+Notation one := real_one.
+Notation plus := real_plus.
+Notation mult := real_mult.
+Notation opp := real_opp.
+Notation abs := real_abs.
+Notation le := real_le.
+Notation lt := real_lt.
+Notation inv_pos := real_inv_pos.
+Notation req_refl := real_eq_refl.
+Notation req_sym := real_eq_sym.
+Notation req_trans := real_eq_trans.
+Notation plus_assoc := real_plus_assoc.
+Notation plus_comm := real_plus_comm.
+Notation plus_zero := real_plus_zero.
+Notation plus_opp := real_plus_opp.
+Notation mult_assoc := real_mult_assoc.
+Notation mult_comm := real_mult_comm.
+Notation mult_one := real_mult_one.
+Notation mult_zero := real_mult_zero.
+Notation distrib := real_distrib.
+Notation le_refl := real_le_refl.
+Notation le_trans := real_le_trans.
+Notation le_lt_trans := real_le_lt_trans.
+Notation lt_le_trans := real_lt_le_trans.
+Notation lt_le_iff := RealSetoid.real_lt_le_iff_req.
+Notation le_id_l := RealSetoid.real_le_id_l.
+Notation le_id_r := RealSetoid.real_le_id_r.
+Notation lt_id_l := RealSetoid.real_lt_id_l.
+Notation lt_id_r := RealSetoid.real_lt_id_r.
+Notation one_pos := real_lt_zero_one.
+Notation le_plus_compat := real_le_plus_compat.
+Notation plus_positive := real_plus_positive.
+Notation mult_positive := real_mult_positive.
+Notation le_mult_compat_weak := real_le_mult_compat_weak.
+Notation inv_pos_pos := real_inv_pos_pos.
+Notation inv_pos_correct := real_inv_pos_correct.
+Notation abs_opp := real_abs_opp.
+Notation abs_pos := real_abs_pos_req.
+Notation req_plus_compat := RealSetoid.real_eq_plus_compat_adapt.
+Notation req_mult_compat := RealSetoid.real_eq_mult_compat_adapt.
+Notation req_opp_compat := RealSetoid.real_eq_opp_compat.
+Notation req_abs_compat := RealSetoid.real_eq_abs_compat.
+
+(* ===== Subsection 0: instantiation discharge and the ring-ledger bridge ===== *)
+(* mtdc_mult_distr_r: one hop over the Setoid distrib field (comm + congr).   *)
 
 Lemma mtdc_mult_distr_r : forall a b c : Real,
   req (mult (plus a b) c) (plus (mult a c) (mult b c)).
@@ -53,13 +123,13 @@ Proof.
            (mult_comm c a) (mult_comm c b)).
 Defined.
 
-(* mtdc_inv2 证书统一取 req_two_pos（见头注证书同源注）。                     *)
+(* mtdc_inv2: certificate uniformly taken as req_two_pos (see the header certificate-homology note). *)
 
 Definition mtdc_two : Real := plus one one.
 Definition mtdc_inv2 : Real := inv_pos mtdc_two req_two_pos.
 Definition mtdc_four : Real := plus mtdc_two mtdc_two.
 
-(* 出节签名（对照 LoInflation 变参序，与封存块 L1503 使用位同形）：           *)
+(* Post-section signature (arg order mirrors the LoInflation variant; same shape as the sealed-block use site at L1503): *)
 (*   mtdc_lo_inflation lt_plus_compat_lt_le TV0 Htv0 budget Hbudget          *)
 (*                     lo Hlo0 Hds1 Harch                                     *)
 
@@ -75,7 +145,7 @@ Variable Hbudget : lt zero budget.
 
 Variable lo : Real.
 Variable Hlo0 : lt zero lo.
-Variable Hds1 : lt (mult lo lo) one.   (* δ* < 1：Doeblin 证书 *)
+Variable Hds1 : lt (mult lo lo) one.   (* delta* < 1: the Doeblin certificate *)
 
 Variable Harch : forall x : Real, le zero x ->
   sigT (fun N : nat => lt x (cmk_scale (Datatypes.S N) one)).
@@ -95,7 +165,7 @@ Let Hds0 : lt zero ds := mult_positive lo lo Hlo0 Hlo0.
 Let Hwb : lt zero (mult ds budget) :=
   mult_positive ds budget Hds0 Hbudget.
 Let ub := mult TV0 (inv_pos (mult ds budget) Hwb).
-(* 证书同源：inv_pos_pos 参数位取 req_two_pos（封存块 L1486-1490 同源，纯 δ） *)
+(* Certificate homology: the inv_pos_pos argument slot takes req_two_pos (same source as sealed block L1486-1490, pure delta). *)
 Let Hlohalf0 : lt zero loh :=
   mult_positive lo mtdc_inv2 Hlo0 (inv_pos_pos mtdc_two req_two_pos).
 Let Hds2_0 : lt zero ds2 := mult_positive loh loh Hlohalf0 Hlohalf0.
@@ -137,7 +207,7 @@ Proof.
   exact (req_refl (plus one one)).
 Qed.
 
-(*    mult_cancel_l→req_mult_cancel_l，id 链→req_trans＋cmk_mult_congr）---- *)
+(*    mult_cancel_l -> req_mult_cancel_l, id chain -> req_trans + cmk_mult_congr) ---- *)
 
 Lemma mtdc_inv_wd : forall (a b : Real) (Ha : lt zero a) (Hb : lt zero b),
   req a b -> req (inv_pos a Ha) (inv_pos b Hb).
@@ -151,7 +221,7 @@ Proof.
            (req_sym _ _ (inv_pos_correct b Hb))).
 Qed.
 
-(*    loi_ds2_scale 全链 H1-H6，id→req 机械换名，约 35 行零数学新内容） ---- *)
+(*    loi_ds2_scale full chain H1-H6, id -> req mechanical renaming, about 35 lines with zero new mathematical content) ---- *)
 
 Lemma mtdc_ds2_scale : req (mult mtdc_four ds2) ds.
 Proof.
@@ -204,7 +274,7 @@ Proof.
            (req_trans _ _ _ H5 H6)).
 Qed.
 
-(*    le_mult_compat_r→req_le_mult_compat_r） ---------- *)
+(*    le_mult_compat_r -> req_le_mult_compat_r) ---------- *)
 
 Lemma mtdc_ds2_le_ds : le ds2 ds.
 Proof.
@@ -225,8 +295,8 @@ Proof.
   exact (le_lt_trans ds2 ds one mtdc_ds2_le_ds Hds1).
 Qed.
 
-(*    inv_pos_mult_distr→req_inv_pos_mult_distr、loi_inv_wd→桩5、            *)
-(*    ums_mult_one_l→cmk_mult_one_l，其余 Setoid 同名，约 40 行） ---------- *)
+(*    inv_pos_mult_distr -> req_inv_pos_mult_distr, loi_inv_wd -> pin 5, *)
+(*    ums_mult_one_l -> cmk_mult_one_l, remaining Setoid names in place, about 40 lines) ---------- *)
 
 Lemma mtdc_ub2_quad : req ub2 (mult mtdc_four ub).
 Proof.
@@ -271,8 +341,8 @@ Proof.
            (cmk_mult_congr_l mtdc_four ub (mult inv4 ub2) Hub') Hfin)).
 Qed.
 
-(* ---------- 桩10 主定理：膨胀律（G4 归一形：结论 leg3 取 ub2 归一形，          *)
-(*    pow_tail 双实例化消解 cmk_pow_tail（Heqk 参数位 req 形：kap 定义性 req_refl）--- *)
+(* ---------- Pin 10 main theorem: the inflation law (G4 normalized form: conclusion leg3 takes the ub2 normalized form, *)
+(*    pow_tail double instantiation dissolves cmk_pow_tail (Heqk argument slot in req form: kap definitionally req_refl)) --- *)
 
 Theorem mtdc_lo_inflation :
   sigT (fun k1 : nat =>
@@ -305,7 +375,7 @@ Proof.
                 (lt_le_iff zero (inv_pos (mult ds2 budget) Hwb2)
                              (inl (inv_pos_pos (mult ds2 budget) Hwb2)))
                 Htv0)). }
-  (* 归一形非负肢：0 ≤ 4·ub2（4·ub2 ≡ TV0·(4·inv(ds2·budget)) 换形后同模） *)
+  (* Normalized-form nonnegative leg: 0 <= 4*ub2 (4*ub2 and TV0*(4*inv(ds2*budget)) coincide modulo carrier renaming) *)
   assert (Hub4 : le zero (mult mtdc_four ub2)).
   { assert (HX2p : lt zero (inv_pos (mult ds2 budget) Hwb2))
       by exact (inv_pos_pos (mult ds2 budget) Hwb2).
@@ -346,7 +416,7 @@ Proof.
              (mult TV0 (mult mtdc_four (inv_pos (mult ds2 budget) Hwb2)))
              (mult mtdc_four ub2)
              (req_sym _ _ Hchain) Hub4'). }
-  (* ub2 ≤ 4·ub2（1 ≤ 4 桩2 ＋ 弱乘单调） *)
+  (* ub2 <= 4*ub2 (1 <= 4 by pin 2 + weak multiplication monotonicity) *)
   assert (Hub2le : le ub2 (mult mtdc_four ub2)).
   { exact (le_id_l ub2 (mult one ub2) (mult mtdc_four ub2)
              (req_sym _ _ (cmk_mult_one_l ub2))
@@ -371,26 +441,26 @@ Defined.
 
 End ConjBridge.
 
-(* G2/G3 审计口：PA 预期 Closed（公理面为空、全 Set 层证书）                      *)
+(* G2/G3 audit port: PA expected Closed (empty axiom face, all-Set certificates) *)
 
 Print Assumptions mtdc_lo_inflation.
 
-(* ################  批 2 假设消解块（C2 底册 #10） #################### *)
-(* Section ConjBridge 两接口字段（lt_plus_compat_lt_le 与 Harch）的供给：  *)
-(*   原 Section 与主件签名零改动；本块给出两字段的前置引理与主件的无参数位       *)
-(*   精简版（签名保持式供给：原版保留参数位，精简版由前置引理就位）。        *)
+(* ################  Batch 2 assumption-discharge block (C2 ledger #10) #################### *)
+(* Supply of the two interface fields of Section ConjBridge (lt_plus_compat_lt_le and Harch): *)
+(*   the original Section and the main theorem signature are unchanged; this block supplies *)
+(*   the fields' preliminary lemmas plus a signature-keeping argument-free lean form of the main theorem. *)
 
 
-(* lpc 位前置引理：语句面与 UpAblMetaDivThm mtd_lpc 逐字同                   *)
-(*   real_lt_plus_compat_lt_le（CW219 Real 层成品）。                       *)
+(* lpc-slot preliminary lemma: statement face verbatim-identical to the mtd_lpc of UpAblMetaDivThm *)
+(*   real_lt_plus_compat_lt_le (the CW219 Real-layer finished product). *)
 Definition mtdc_lpc_supply : forall a b c d : Real,
   lt a b -> le c d -> lt (plus a c) (plus b d) :=
   real_lt_plus_compat_lt_le.
 
-(* Arch 位前置引理：语句面同 Section ConjBridge 的 Harch 位（le 前件分判）。 *)
-(*   严格支由 uabm_arch_scale 供给（real_arch 的 const 形上界换形）；      *)
-(*   非严格支（x 与零同义）取 N := 0，结论经 cmk_boost_pos（1 + k·w > 0）  *)
-(*   与右端同义改写闭合。                                                  *)
+(* Arch-slot preliminary lemma: statement face identical to Section ConjBridge's Harch slot (le antecedent split). *)
+(*   the strict branch is supplied by uabm_arch_scale (const-form upper-bound recast of real_arch); *)
+(*   the non-strict branch (x identified with zero) takes N := 0, the conclusion closed via cmk_boost_pos (1 + k*w > 0) *)
+(*   and a same-meaning rewrite of the right-hand side. *)
 Theorem mtdc_harch_supply : forall x : Real, le zero x ->
   sigT (fun N : nat => lt x (cmk_scale (Datatypes.S N) one)).
 Proof.
@@ -403,26 +473,25 @@ Proof.
              (cmk_scale_S_pos mtdc_lpc_supply one Datatypes.O one_pos)).
 Qed.
 
-(* 签名保持式精简版：主件 mtdc_lo_inflation 的无参数位形式——lpc 位与 Arch 位  *)
-(*   分别由 mtdc_lpc_supply 与 mtdc_harch_supply 就位，其余七参显式保留。  *)
-(*   （类型即出节主件结论；由定义项直接推出，避免结论面二次誊写。）        *)
+(* Signature-keeping lean form: the argument-free form of the main theorem mtdc_lo_inflation - the lpc slot and the Arch slot *)
+(*   are filled by mtdc_lpc_supply and mtdc_harch_supply respectively, the other seven arguments kept explicit. *)
+(*   (the type is exactly the post-section main theorem conclusion; taken directly from the defining term, *)
 Definition mtdc_lo_inflation_supplied (TV0 : Real) (Htv0 : le zero TV0)
            (budget : Real) (Hbudget : lt zero budget)
            (lo : Real) (Hlo0 : lt zero lo) (Hds1 : lt (mult lo lo) one) :=
   mtdc_lo_inflation mtdc_lpc_supply TV0 Htv0 budget Hbudget lo Hlo0 Hds1
                     mtdc_harch_supply.
 
-(* ================= 消解块假设面核验（预期全 Closed） ==================== *)
+(* ================= Discharge-block assumption-face audit (all expected Closed) ==================== *)
 Print Assumptions mtdc_lpc_supply.
 Print Assumptions mtdc_harch_supply.
 Print Assumptions mtdc_lo_inflation_supplied.
-(* ================= §2 mtd_natR_nonneg 族 ================= *)
+(* ================= Section 2: the mtd_natR_nonneg family ================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
                Lists.List Bool.Bool Arith.Arith.
 Import ListNotations.
-Import RealInterfaceEnhancedMod.
 
-(* §0 通用小件：nat 嵌入非负、Q 层运输 kit                                     *)
+(* Subsection 0 generic small pieces: nat embedding nonnegativity and the Q-layer transport kit *)
 
 Lemma mtd_natR_nonneg : forall n : nat, le zero (reqd_nat_to_R n).
 Proof.
@@ -432,11 +501,9 @@ Proof.
              (inl (reqd_nat_to_R_pos n))).
 Defined.
 
-(* Q 层 Qlt/Qle 在 Qeq 下的换端运输（stdlib Q_Setoid+Qlt_compat
-   /Qle_comp instance 集合态重写一次成型；Z 层 nia/compat_r 直调路线弃用） *)
+(* Q-layer Qlt/Qle end-transport under Qeq (stdlib Q_Setoid + Qlt_compat / Qle_comp setoid rewrite in one pass; the Z-layer nia/compat_r direct route was dropped) *)
 
-(* 9.1 stdlib 与全部依赖模块 grep 零命中 Qof_nat——
-   件内自建（Qmake·Z.of_nat 载体；mtd_ 前缀防撞）。 *)
+(* Qof_nat has zero hits in the 9.1 stdlib and all dependency modules - built in-file (Qmake / Z.of_nat carrier; the mtd_ prefix guards against collisions). *)
 Definition mtd_Qof_nat (n : nat) : Q := Qmake (Z.of_nat n) 1.
 
 Lemma mtd_qlt_eq_r : forall u v w : Q, v == w -> Qlt u v -> Qlt u w.
@@ -459,8 +526,7 @@ Proof.
   intros u v w Huv Hle. rewrite <- Huv in Hle. exact Hle.
 Qed.
 
-(* Qle 加正项：0 ≤ p -> a ≤ a+p（Qplus_le_compat+Qplus_0_r 组合；
-   Zpos(ad*pd) 原子项与 Z 乘积无 definitional 链，nia 盲区） *)
+(* Qle plus-positive: 0 <= p -> a <= a+p (Qplus_le_compat + Qplus_0_r composition; the Zpos(ad*pd) atom has no definitional chain to the Z product, a nia blind spot) *)
 Lemma mtd_qle_plus_pos_r : forall a p : Q, (0 <= p)%Q -> Qle a (a + p).
 Proof.
   intros a p Hp.
@@ -469,14 +535,13 @@ Proof.
   - exact (Qplus_le_compat a a 0 p (Qle_refl a) Hp).
 Qed.
 
-(* Qlt 右端同加项消去：x+z < y+z -> x < y（stdlib Qplus_lt_l iff 形
-   proj1 直取） *)
+(* Qlt right-additive cancellation: x+z < y+z -> x < y (stdlib Qplus_lt_l iff form, proj1 taken directly) *)
 Lemma mtd_qlt_cancel_r : forall x y z : Q, Qlt (x + z) (y + z) -> Qlt x y.
 Proof.
   intros x y z Hlt. exact (proj1 (Qplus_lt_l x y z) Hlt).
 Qed.
 
-(* Q 正乘积：0 < a -> 0 < b -> 0 < a*b *)
+(* Q positive product: 0 < a -> 0 < b -> 0 < a*b *)
 Lemma mtd_qpos_mult : forall a b : Q, (0 < a)%Q -> (0 < b)%Q -> (0 < a * b)%Q.
 Proof.
   intros a b Ha Hb.
@@ -485,13 +550,12 @@ Proof.
   - exact (Qmult_lt_compat_r 0 a b Hb Ha).
 Qed.
 
-(* §0b Q 层换算小件：lia 对 Q 目标零支持（9.1 micromega 无 ZifyQ）——
-   序小件一律 unfold 后落显式 Z 序引理链或 stdlib 项级组合。Q 层小件：          *)
+(* Subsection 0b Q-layer conversion pieces: lia has zero support for Q goals (9.1 micromega has no ZifyQ) - order pieces always unfold then land on explicit Z-order lemma chains or stdlib term-level composition. Q-layer pieces: *)
 
 Lemma mtd_Qof_nat_0 : forall n : nat, (0 <= mtd_Qof_nat n)%Q.
 Proof.
   intro n. unfold Qle, mtd_Qof_nat. cbn [Qnum Qden].
-  (* Z 层化：两端乘积显式归约后对 n 归纳，S 步由 Z.le_succ_diag_r 递进   *)
+  (* Z-layering: both products explicitly reduced, then induction on n; the S step advances by Z.le_succ_diag_r *)
   rewrite Z.mul_0_l, Z.mul_1_r.
   induction n as [| m IH].
   - change (Z.of_nat 0) with 0%Z. apply Z.le_refl.
@@ -503,8 +567,8 @@ Qed.
 Lemma mtd_Qof_nat_pos : forall n : nat, (0 < mtd_Qof_nat (Datatypes.S n))%Q.
 Proof.
   intro n. unfold Qlt, mtd_Qof_nat. cbn [Qnum Qden].
-  (* Z 层化：乘积归约后 Z.of_nat (S n) 依定义化为 Z.pos (Pos.of_succ_nat *)
-  (* n)，取正性见证 Pos2Z.pos_is_pos                                    *)
+  (* Z-layering: after the product reduces, Z.of_nat (S n) is definitionally Z.pos (Pos.of_succ_nat *)
+  (* n); take the positivity witness Pos2Z.pos_is_pos *)
   rewrite Z.mul_0_l, Z.mul_1_r.
   change (Z.of_nat (Datatypes.S n)) with (Z.pos (Pos.of_succ_nat n)).
   apply Pos2Z.pos_is_pos.
@@ -514,13 +578,13 @@ Lemma mtd_Qof_nat_le_S : forall n : nat,
   (mtd_Qof_nat n < mtd_Qof_nat (Datatypes.S n))%Q.
 Proof.
   intro n.
-  (* 换端：右端以 Qeq 换为 mtd_Qof_nat n + 1（Z 层 inj_succ+Z.add_1_r）  *)
+  (* End-transport: rewrite the right end via Qeq to mtd_Qof_nat n + 1 (Z layer inj_succ + Z.add_1_r) *)
   apply (mtd_qlt_eq_r (mtd_Qof_nat n) (mtd_Qof_nat n + 1)
                       (mtd_Qof_nat (Datatypes.S n))).
   - unfold Qeq, Qplus, mtd_Qof_nat. cbn [Qnum Qden].
     rewrite !Z.mul_1_r, Znat.Nat2Z.inj_succ, Z.add_1_r. reflexivity.
-  - (* 严格一步：0 < 1 经 Qplus_lt_r 前向（proj2，左加 z+x<z+y）平移，     *)
-    (* 左端 Qeq 运输 z+0 ≡ z                                              *)
+  - (* Strict one-step: 0 < 1 forwarded through Qplus_lt_r (proj2, left-add z+x<z+y) shift, *)
+    (* left end Qeq transport: z+0 identically z *)
     assert (H01 : (0 < 1)%Q).
     { unfold Qlt. cbn [Qnum Qden].
       rewrite Z.mul_0_l, Z.mul_1_r. apply Pos2Z.pos_is_pos. }
@@ -534,12 +598,12 @@ Lemma mtd_Qof_nat_Sge1 : forall n : nat,
   (1 <= mtd_Qof_nat (Datatypes.S n))%Q.
 Proof.
   intro n.
-  (* 换端：右端以 Qeq 换为 mtd_Qof_nat n + 1（同 le_S 的 Z 层恒等链）    *)
+  (* End-transport: rewrite the right end via Qeq to mtd_Qof_nat n + 1 (same Z-layer identity chain as le_S) *)
   apply (mtd_qle_eq_r 1 (mtd_Qof_nat n + 1) (mtd_Qof_nat (Datatypes.S n))).
   - unfold Qeq, Qplus, mtd_Qof_nat. cbn [Qnum Qden].
     rewrite !Z.mul_1_r, Znat.Nat2Z.inj_succ, Z.add_1_r. reflexivity.
-  - (* 1 ≤ mtd_Qof_nat n + 1 ← 0 ≤ mtd_Qof_nat n（本件 mtd_Qof_nat_0）   *)
-    (* 经 Qplus_le_r 前向（proj2，左加 z+x≤z+y）平移，两端 Qeq 运输       *)
+  - (* 1 <= mtd_Qof_nat n + 1 from 0 <= mtd_Qof_nat n (in-file mtd_Qof_nat_0) *)
+    (* forwarded through Qplus_le_r (proj2, left-add z+x<=z+y), both ends Qeq-transported *)
     apply (mtd_qle_eq_l 1 (1 + 0) (mtd_Qof_nat n + 1)).
     + ring.
     + apply (mtd_qle_eq_r (1 + 0) (1 + mtd_Qof_nat n) (mtd_Qof_nat n + 1)).
@@ -547,7 +611,7 @@ Proof.
       * exact (proj2 (Qplus_le_r 0 (mtd_Qof_nat n) 1) (mtd_Qof_nat_0 n)).
 Qed.
 
-(* b<1 -> 0<1-b（Real 侧 mtd_lt_one_minus 的 Q 层同形件） *)
+(* b<1 -> 0<1-b (Q-layer analog of the Real-side mtd_lt_one_minus) *)
 Lemma mtd_qlt_one_minus : forall b : Q, (b < 1)%Q -> (0 < 1 - b)%Q.
 Proof.
   intros b Hb.
@@ -559,7 +623,7 @@ Proof.
     + exact Hb.
 Qed.
 
-(* 0<b -> 1-b<1（Real 侧 mtd_lt_minus_one 的 Q 层同形件） *)
+(* 0<b -> 1-b<1 (Q-layer analog of the Real-side mtd_lt_minus_one) *)
 Lemma mtd_qlt_minus_one : forall b : Q, (0 < b)%Q -> (1 - b < 1)%Q.
 Proof.
   intros b Hb.
@@ -571,8 +635,7 @@ Proof.
     + exact (proj2 (Qplus_lt_r 0 b 1) Hb).
 Qed.
 
-(* b<=1 -> 0<=1-b（Real 侧 mtd_le_one_minus 的 Q 层同形件；落 Z 后链式闭合。
-   simpl 会把 Qsub 展成 Z 的 match 结构 lia 穿不透——change 手工落形） *)
+(* b<=1 -> 0<=1-b (Q-layer analog of the Real-side mtd_le_one_minus; chained closure after landing in Z. simpl expands Qsub into a Z match structure lia cannot penetrate - change lands the shape by hand) *)
 Lemma mtd_qle_one_minus : forall b : Q, (b <= 1)%Q -> (0 <= 1 - b)%Q.
 Proof.
   intros b H.
@@ -584,21 +647,21 @@ Proof.
     + exact H.
 Qed.
 
-(* §1 G1：Q 层 Bernoulli 件（传递形）与定理 A（Q 层 Doeblin 界无界性）          *)
+(* Subsection 1 G1: the Q-layer Bernoulli piece (transitive form) and Theorem A (Q-layer Doeblin bound unboundedness) *)
 
-(* nat 指数 Q 幂（局部载体；stdlib Qpower 为 positive 形，nat 形自备并申报） *)
+(* nat-exponent Q power (local carrier; stdlib Qpower is the positive-exponent form, the nat form is self-supplied and declared) *)
 Fixpoint mtd_qpow (x : Q) (n : nat) : Q :=
   match n with
   | O => 1
   | Datatypes.S m => x * mtd_qpow x m
   end.
 
-(* G1 核：Bernoulli 不等式 Prop 形 (1−x)^n ≥ 1−n·x（0≤x≤1） *)
+(* G1 kernel: Bernoulli inequality Prop form (1-x)^n >= 1-n*x (0<=x<=1) *)
 Lemma mtd_qbern_prop : forall (n : nat) (x : Q),
   (0 <= x <= 1)%Q -> (1 - mtd_Qof_nat n * x <= mtd_qpow (1 - x) n)%Q.
 Proof.
   intro n. induction n as [| n IH]; intro x; intro Hb.
-  - (* 基步定义性归约：n=0 时两端同为 1，零乘消去后取序自反 *)
+  - (* Base step definitional reduction: at n=0 both sides are 1; after zero-product elimination take order reflexivity *)
     change (1 - mtd_Qof_nat 0 * x <= mtd_qpow (1 - x) 0)%Q
       with (1 - 0 * x <= 1)%Q.
     rewrite Qmult_0_l.
@@ -610,7 +673,7 @@ Proof.
       by exact (Qmult_le_0_compat (mtd_Qof_nat n) (x * x)
                   (mtd_Qof_nat_0 n) Hxx).
     assert (HSn : (mtd_Qof_nat (Datatypes.S n) == mtd_Qof_nat n + 1)%Q).
-    { (* 后继恒等：Z 层由 inj_succ 与 Z.add_1_r 双向收拢为同一项 *)
+    { (* Successor identity: at the Z layer inj_succ and Z.add_1_r collapse both directions to one term *)
       unfold Qeq, Qplus, mtd_Qof_nat. cbn [Qnum Qden].
       rewrite !Z.mul_1_r, Znat.Nat2Z.inj_succ, Z.add_1_r. reflexivity. }
     assert (Hmid : (1 - mtd_Qof_nat (Datatypes.S n) * x
@@ -641,7 +704,7 @@ Proof.
     exact (Qle_trans _ _ _ Hmid Hmul).
 Qed.
 
-(* G1 交付形：Bernoulli 传递形（全 QltT 判定面） *)
+(* G1 delivery form: Bernoulli transitive form (all-QltT decision face) *)
 Lemma mtd_qbernoulli : forall (n : nat) (x r : Q),
   QltT (0#1) x -> QltT x (1#1) -> QltT r (1 - mtd_Qof_nat n * x) ->
   QltT r (mtd_qpow (1 - x) n).
@@ -657,8 +720,7 @@ Proof.
   - exact (mtd_qbern_prop n x Hb).
 Defined.
 
-(* 定理 A 合取尾件：见证 w 的三重刻画（下界链全代数）。
-   补前件申报：0<r 与 mtd_Qof_nat N<y（y 抽象时 N<y 不可证——语义必需前件） *)
+(* Theorem A conjunction tail: the triple characterization of witness w (the lower-bound chain is fully algebraic). Extra-premise declaration: 0<r and mtd_Qof_nat N<y (N<y is not provable while y stays abstract - a semantically necessary premise) *)
 Lemma mtd_q_tail : forall (N : nat) (lo0 r w q l02 y : Q),
   (0 < r)%Q -> (0 < q)%Q -> (q * y == 1 - r)%Q -> (0 < y)%Q -> (1 <= y)%Q ->
   (mtd_Qof_nat N < y)%Q ->
@@ -755,10 +817,7 @@ Proof.
                   (conj (Qlt_le_weak _ _ Hw2) (Qlt_le_weak _ _ Hww1)))).
 Qed.
 
-(* 定理 A：Q 层 Doeblin 界无界性（QltT 见证形）。
-   见证 lo := Qle_bool 可判定分裂：
-     q  := (1−r)·inv(mtd_Qof_nat (S N))，l02 := (1/2)·lo0；
-     lo := if Qle_bool q l02 then q else l02。 *)
+(* Theorem A: Q-layer Doeblin bound unboundedness (QltT witness form). Witness lo := the Qle_bool decidable split: q := (1-r)*inv(mtd_Qof_nat (S N)), l02 := (1/2)*lo0; lo := if Qle_bool q l02 then q else l02. *)
 Theorem mtd_q_doeblin_unbounded :
   forall (N : nat) (lo0 r : Q),
     QltT (0#1) lo0 -> QltT (0#1) r -> QltT r (1#1) ->
@@ -799,14 +858,14 @@ Proof.
       exact (Qmult_lt_compat_r (1#2) 1 lo0
                (QltT_to_Qlt (0#1) lo0 Hlo0) Hh). }
   destruct (Qle_bool q l02) eqn:E.
-  - (* true 支：见证 q *)
+  - (* true branch: witness q *)
     assert (Hql : (q <= l02)%Q).
     { unfold Qle_bool in E. unfold Qle.
       apply (proj1 (Z.leb_le _ _)). exact E. }
     exact (existT _ q (mtd_q_tail N lo0 r q q l02 y
                            Hr0 Hq0 Hqy Hy0 Hy1 HyN
                            Hq0 (Qle_refl q) Hql Hl02lt)).
-  - (* false 支：见证 l02（此时 l02 < q） *)
+  - (* false branch: witness l02 (then l02 < q) *)
     assert (Hlq : (l02 < q)%Q).
     { unfold Qle_bool in E. apply Z.leb_gt in E. unfold Qlt. exact E. }
     exact (existT _ l02 (mtd_q_tail N lo0 r l02 q l02 y
@@ -815,11 +874,9 @@ Proof.
                              (Qle_refl l02) Hl02lt)).
 Defined.
 
-(* §2 Real 层序小件（严格性运输 + Bernoulli plus-形）                          *)
+(* Section 2 Real-layer order small pieces (strictness transport + Bernoulli plus-form) *)
 
-(* 类场（req/le/lt，RealEnhancedReal 实例）与具体 real_eq/real_le
-   /real_lt 的 definitional 互转（实例 req:=real_eq / le:=real_le / lt:=real_lt）。
-   mte_*/mtw_*（具体面）与本件类面件互换时经此组显式桥接。 *)
+(* The class field (req/le/lt, the RealEnhancedReal instance) and concrete real_eq/real_le/real_lt definitional interconversion (instance req:=real_eq / le:=real_le / lt:=real_lt). The mte_*/mtw_* concrete faces bridge to this file's class-face pieces through this explicit group. *)
 Lemma mtd_req_real_eq : forall a b : Real, req a b -> real_eq a b.
 Proof. intros a b H. exact H. Defined.
 
@@ -838,7 +895,7 @@ Proof. intros a b H. exact H. Defined.
 Lemma mtd_real_lt_lt : forall a b : Real, real_lt a b -> lt a b.
 Proof. intros a b H. exact H. Defined.
 
-(* lt 换端（req 运载） *)
+(* lt end-transport (carried by req) *)
 Lemma mtd_lt_req_l : forall a b c : Real, req a b -> lt b c -> lt a c.
 Proof.
   intros a b c Hab Hlt. exact (lt_id_l a b c Hab Hlt).
@@ -849,7 +906,7 @@ Proof.
   intros a b c Hlt Hbc. exact (lt_id_r a b c Hbc Hlt).
 Defined.
 
-(* 1 − b > 0（由 b < 1） *)
+(* 1 - b > 0 (from b < 1) *)
 Lemma mtd_lt_one_minus : forall b : Real, lt b one -> lt zero (req_minus one b).
 Proof.
   intro b. intro Hb.
@@ -858,7 +915,7 @@ Proof.
            (mte_lt_plus_r b one (opp b) Hb)).
 Defined.
 
-(* 1 − b < 1（由 0 < b） *)
+(* 1 - b < 1 (from 0 < b) *)
 Lemma mtd_lt_minus_one : forall b : Real, lt zero b -> lt (req_minus one b) one.
 Proof.
   intro b. intro Hb.
@@ -874,8 +931,7 @@ Proof.
   exact (mte_lt_plus_r zero b (req_minus one b) Hb).
 Defined.
 
-(* 0 ≤ 1 − x（由 x ≤ 1；le_plus_cancel_l 仅 S04/R 型在库——
-   取类场 lt_le_iff+le_id_r 组合） *)
+(* 0 <= 1 - x (from x <= 1; le_plus_cancel_l exists only in the S04/R-type form - use the class-field lt_le_iff + le_id_r composition) *)
 Lemma mtd_le_one_minus : forall x : Real, le x one -> le zero (req_minus one x).
 Proof.
   intro x. intro H.
@@ -891,7 +947,7 @@ Proof.
     + exact (le_refl zero).
 Defined.
 
-(* Real 层 lt 右端同加项消去（eps 层一次成型，模板＝mte_lt_plus_r 反向） *)
+(* Real-layer lt right-additive cancellation (eps layer in one pass; template = the reverse of mte_lt_plus_r) *)
 Lemma mtd_rlt_cancel_r : forall a b c : Real,
   lt (plus a c) (plus b c) -> lt a b.
 Proof.
@@ -902,9 +958,9 @@ Proof.
     assert (Hpt : projT1 (real_plus b c) n - projT1 (real_plus a c) n
                   == projT1 b n - projT1 a n).
     { assert (Ha : projT1 (real_plus a c) n == projT1 a n + projT1 c n)
-        by (apply real_plus_proj).
+        by (apply qeqT_imp_qeq; apply real_plus_proj).
       assert (Hb : projT1 (real_plus b c) n == projT1 b n + projT1 c n)
-        by (apply real_plus_proj).
+        by (apply qeqT_imp_qeq; apply real_plus_proj).
       rewrite Hb, Ha. field. }
     assert (Hcmp : Qcompare eps (projT1 (real_plus b c) n
                                   - projT1 (real_plus a c) n)
@@ -913,7 +969,7 @@ Proof.
     unfold QltT, Qlt_bool. rewrite <- Hcmp. exact (HN n Hn).
 Qed.
 
-(* (S n) 嵌入的乘法展开：(S n)·x == x + n·x *)
+(* Multiplicative expansion of the (S n) embedding: (S n)*x == x + n*x *)
 Lemma mtd_Snat_mult : forall (n : nat) (x : Real),
   req (mult (reqd_nat_to_R (Datatypes.S n)) x)
       (plus x (mult (reqd_nat_to_R n) x)).
@@ -933,8 +989,7 @@ Proof.
          (mult_one x) (mult_comm x (reqd_nat_to_R n))))).
 Defined.
 
-(* 幂非负（(1−x) 载体；语句面修正：前提=0≤1−x（原 0≤x 使命题为假——
-   x>1 时 (1−x)^1<0），自洽形且调用面零改） *)
+(* Power nonnegativity ((1-x) carrier; statement-face fix: premise = 0<=1-x (the original 0<=x made the claim false - at x>1, (1-x)^1<0)); self-consistent form with the call sites unchanged *)
 Lemma mtd_rpow_nonneg : forall (n : nat) (x : Real),
   le zero (req_minus one x) -> le zero (req_r_pow (req_minus one x) n).
 Proof.
@@ -960,6 +1015,7 @@ Proof.
         + exact (mte_le_plus_compat (req_minus one x) (req_minus one x)
                        zero x (real_le_refl (req_minus one x)) Hx0).
       - exact (mtw_minus_plus_r one x). }
+    change (le (mult (req_minus one x) (req_r_pow (req_minus one x) n)) one).
     apply (le_trans (mult (req_minus one x) (req_r_pow (req_minus one x) n))
                     (req_minus one x) one).
     + exact (mte_le_congr_r
@@ -971,7 +1027,7 @@ Proof.
     + exact HP1.
 Defined.
 
-(* Bernoulli plus-形：(1−x)^n + n·x ≥ 1（0≤x≤1） *)
+(* Bernoulli plus-form: (1-x)^n + n*x >= 1 (0<=x<=1) *)
 Lemma mtd_rbern_plus : forall (n : nat) (x : Real),
   le zero x -> le x one ->
   le one (plus (req_r_pow (req_minus one x) n) (mult (reqd_nat_to_R n) x)).
@@ -1075,6 +1131,9 @@ Proof.
                          (le_refl (mult (req_minus one x)
                                         (req_r_pow (req_minus one x) n)))
                          HXx))). }
+    change (le one
+             (plus (mult (req_minus one x) (req_r_pow (req_minus one x) n))
+                   (mult (reqd_nat_to_R (Datatypes.S n)) x))).
     apply (le_trans one
              (plus (plus (mult (req_minus one x)
                                  (req_r_pow (req_minus one x) n)) x)
@@ -1126,8 +1185,7 @@ Proof.
                            (mtd_Snat_mult n x))))).
 Defined.
 
-(* le 右端同加项消去（le_plus_cancel_l 仅 S04/R 型在库——
-   自建：le_plus_compat + plus_assoc/plus_opp/plus_zero 运输） *)
+(* le right-additive cancellation (le_plus_cancel_l exists only in the S04/R-type form - self-built: le_plus_compat + plus_assoc/plus_opp/plus_zero transport) *)
 Lemma mtd_le_cancel_r : forall a b c : Real,
   le (plus a c) (plus b c) -> le a b.
 Proof.
@@ -1166,7 +1224,7 @@ Proof.
               H1).
 Defined.
 
-(* Bernoulli minus-形（交付形）：(1−x)^n ≥ 1−n·x *)
+(* Bernoulli minus-form (delivery form): (1-x)^n >= 1-n*x *)
 Lemma mtd_rbern : forall (n : nat) (x : Real),
   le zero x -> le x one ->
   le (req_minus one (mult (reqd_nat_to_R n) x))
@@ -1186,7 +1244,7 @@ Proof.
      (mtd_rbern_plus n x Hx0 Hx1)).
 Defined.
 
-(* §3 G2+G3：参数化两态核（偏移 lo²/2）+ 精确幂律 + 预算下界                    *)
+(* Section 3 G2+G3: the parameterized two-state kernel (offset lo^2/2) + exact power law + budget lower bound *)
 
 Section mtd_param.
 
@@ -1230,7 +1288,7 @@ Proof.
   - exact (mtw_minus_plus_r one mtd_w).
 Defined.
 
-(* 质量守恒（World3 mtw_mass_iter 的参数化逐行翻译） *)
+(* Mass conservation (a parameterized line-by-line translation of World3 mtw_mass_iter) *)
 Lemma mtd_mass_iter : forall (n : nat) (mu : bool -> Real),
   req (mtw_sumf mu) one -> req (mtw_sumf (mtd_titer n mu)) one.
 Proof.
@@ -1327,7 +1385,7 @@ Proof.
            ++ exact (IH mu Hm).
 Defined.
 
-(* 差分反号对应（World3 mtw_df_opp_dv 的参数化翻译） *)
+(* Difference sign-flip correspondence (a parameterized translation of World3 mtw_df_opp_dv) *)
 Lemma mtd_df_opp_dv : forall n : nat,
   req (mtw_df (mtd_titer n mtw_mu0) (mtd_titer n mtw_nu0))
       (opp (mtw_dv (mtd_titer n mtw_mu0) (mtd_titer n mtw_nu0))).
@@ -1382,7 +1440,7 @@ Proof.
                                       ((mtd_titer n mtw_nu0) true))).
 Defined.
 
-(* 单步差分耦合（泛型，核 mtd_K） *)
+(* One-step difference coupling (generic, kernel mtd_K) *)
 Lemma mtd_dv_step_gen : forall x y : bool -> Real,
   req (mtw_dv (mtd_step x) (mtd_step y))
       (plus (mult (mtw_dv x y) (mtd_K true true))
@@ -1415,7 +1473,7 @@ Proof.
              (req_minus_factor_pt (x false) (y false) (mtd_K false true))).
 Defined.
 
-(* 系数恒等：(1−w) − w == 1 − lo²（w := lo²/2） *)
+(* Coefficient identity: (1-w) - w == 1 - lo^2 (w := lo^2/2) *)
 Lemma mtd_diag_minus_off :
   req (req_minus (mtd_K true true) (mtd_K false true)) (req_minus one ds).
 Proof.
@@ -1449,7 +1507,7 @@ Proof.
                     (mult_one ds))))).
 Defined.
 
-(* 常数尾件：h·(1−w) − h·w == (1−lo²)·h *)
+(* Constant tail: h*(1-w) - h*w == (1-lo^2)*h *)
 Lemma mtd_h_coeff : forall h : Real,
   req (plus (mult h (mtd_K true true)) (opp (mult h (mtd_K false true))))
       (mult (req_minus one ds) h).
@@ -1485,7 +1543,7 @@ Proof.
              (req_r_pow (req_minus one ds) n) Hc0 IH).
 Defined.
 
-(* 主归纳：dv(n) == (1−lo²)^n（World3 mtw_dv_iter 的参数化翻译） *)
+(* Main induction: dv(n) == (1-lo^2)^n (a parameterized translation of World3 mtw_dv_iter) *)
 Lemma mtd_dv_iter : forall n : nat,
   req (mtw_dv (mtd_titer n mtw_mu0) (mtd_titer n mtw_nu0))
       (req_r_pow (req_minus one ds) n).
@@ -1563,7 +1621,7 @@ Proof.
       * exact (mtd_h_coeff (req_r_pow (req_minus one ds) n)).
 Defined.
 
-(* 精确幂律：TV(n) == (1−lo²)^n · TV₀（World3 mtw_tv_exact_iter 翻译） *)
+(* Exact power law: TV(n) == (1-lo^2)^n * TV0 (a translation of World3 mtw_tv_exact_iter) *)
 Theorem mtd_tv_exact_iter : forall n : nat,
   req (mtw_tv (mtd_titer n mtw_mu0) (mtd_titer n mtw_nu0))
       (mult (req_r_pow (req_minus one ds) n) (mtw_tv mtw_mu0 mtw_nu0)).
@@ -1692,7 +1750,7 @@ Proof.
                               (mult_one (req_r_pow (req_minus one ds) n))))).
 Defined.
 
-(* 预算下界（World3 mtw_no_mixing_below 的参数化翻译——定型件） *)
+(* Budget lower bound (a parameterized translation of World3 mtw_no_mixing_below - shape-fixing piece) *)
 Theorem mtd_no_mixing_below : forall (n : nat) (B : Real),
   lt B (mult (req_r_pow (req_minus one ds) n) (mtw_tv mtw_mu0 mtw_nu0)) ->
   lt B (mtw_tv (mtd_titer n mtw_mu0) (mtd_titer n mtw_nu0)).
@@ -1709,7 +1767,7 @@ Defined.
 
 End mtd_param.
 
-(* §4 主件：mtd_unbounded（lo→0 混合时间无界，nat 见证形）                      *)
+(* Section 4 main theorem: mtd_unbounded (mixing time unbounded as lo -> 0, nat witness form) *)
 
 Theorem mtd_unbounded :
   forall (N : nat) (budget : Real),
@@ -1852,9 +1910,9 @@ Proof.
     + exact (mtd_no_mixing_below lw Hw0 Hw1 N budget Hbelow).
 Defined.
 
-(* §5 G4：合取收尾（B 侧下界 × C 侧 LoInflation 膨胀律，共享见证 lo）           *)
+(* Section 5 G4: conjunction close-out (B-side lower bound x C-side LoInflation inflation law, shared witness lo) *)
 
-(* lpc 件内自证（复用 mte_lt_plus_r；零接口参数位） *)
+(* lpc proven in-file (reuses mte_lt_plus_r; zero interface argument slots) *)
 Definition mtd_lpc : forall a b c d : Real,
   lt a b -> le c d -> lt (plus a c) (plus b d).
 Proof.
@@ -1869,12 +1927,12 @@ Definition mtd_inv2 : Real := inv_pos (plus one one) req_two_pos.
 Definition mtd_four : Real := plus (plus one one) (plus one one).
 Definition mtd_loh (l : Real) : Real := mult l mtd_inv2.
 
-(*   （桥接引理 mtdc_lo_inflation，居 UpAblMetaConjBridge）在共享见证 lo      *)
-(*   上的合取：3 族 6 处载体换名                                             *)
-(*   （ums_scale→cmk_scale ×2、r_pow→cmk_r_pow ×2、minus→req_minus ×2）       *)
-(*   语句面最小换名，语义零形变；两主件                                     *)
-(*   mtd_unbounded/mtd_q_doeblin_unbounded 语句面                           *)
-(*   零触碰。                                                               *)
+(*   (the bridge lemma mtdc_lo_inflation, resident in UpAblMetaConjBridge) conjoined on the shared witness lo *)
+(*   : 3 families, 6 carrier renamings *)
+(*   (ums_scale -> cmk_scale x2, r_pow -> cmk_r_pow x2, minus -> req_minus x2) *)
+(*   minimal statement-face renaming, zero semantic deformation; the two main theorems *)
+(*   mtd_unbounded/mtd_q_doeblin_unbounded statement faces *)
+(*   untouched. *)
 Theorem mtd_unbounded_conj :
   forall (N : nat) (TV0 : Real) (Htv0 : le zero TV0)
          (budget : Real) (Hbudget : lt zero budget) (Hb1 : lt budget one)
@@ -1919,7 +1977,7 @@ Proof.
                   lw Hlo0 Hds1 Harch).
 Defined.
 
-(* 公理面自检：主件 Closed（零新假设）审计面                                      *)
+(* Assumption-face self-audit: main theorems Closed (zero new assumptions) audit face *)
 
 Print Assumptions mtd_qbernoulli.
 Print Assumptions mtd_q_doeblin_unbounded.

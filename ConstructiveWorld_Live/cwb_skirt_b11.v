@@ -1,10 +1,23 @@
-(* Mission: Skirt certificate face (b11).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Skirt certificate face (b11).
+   Purpose.  the 25 leaf faces of batch 11: 25 factorial blocks of
+     250 consecutive n each, spanning 68310 to 74560, one Id-carried
+     boolean judgment per block.
+   Interface.  the function faces posTerms, negTerms, weightedSum,
+     positiveFixed, negativeFixed, smallBonus, checkFixedBlockN, and
+     checkFixedBlock (start count : nat) : bool; the 25 Example faces
+     factorial_block_<start>_<end>_check, each
+     Id (checkFixedBlock start 250) true.
+   Dependencies.  the standard library.
+   References.  the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Evidence.  every block judgment closes by vm_compute kernel
+     conversion and the id_refl face of the Set-carried Id witness.
+   Constructivity.  every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Exit-codes.  none of its own; the leaf defines no process exit
+     code, and every command it cites keeps the codes declared by its
+     owning tool.
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List BinNat.
 Import ListNotations.
@@ -106,100 +119,100 @@ Definition checkFixedBlock (start count : nat) : bool :=
 
 Example factorial_block_68310_68560_check :
   Id (checkFixedBlock 68310 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_68560_68810_check :
   Id (checkFixedBlock 68560 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_68810_69060_check :
   Id (checkFixedBlock 68810 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_69060_69310_check :
   Id (checkFixedBlock 69060 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_69310_69560_check :
   Id (checkFixedBlock 69310 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_69560_69810_check :
   Id (checkFixedBlock 69560 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_69810_70060_check :
   Id (checkFixedBlock 69810 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_70060_70310_check :
   Id (checkFixedBlock 70060 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_70310_70560_check :
   Id (checkFixedBlock 70310 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_70560_70810_check :
   Id (checkFixedBlock 70560 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_70810_71060_check :
   Id (checkFixedBlock 70810 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_71060_71310_check :
   Id (checkFixedBlock 71060 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_71310_71560_check :
   Id (checkFixedBlock 71310 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_71560_71810_check :
   Id (checkFixedBlock 71560 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_71810_72060_check :
   Id (checkFixedBlock 71810 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_72060_72310_check :
   Id (checkFixedBlock 72060 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_72310_72560_check :
   Id (checkFixedBlock 72310 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_72560_72810_check :
   Id (checkFixedBlock 72560 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_72810_73060_check :
   Id (checkFixedBlock 72810 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_73060_73310_check :
   Id (checkFixedBlock 73060 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_73310_73560_check :
   Id (checkFixedBlock 73310 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_73560_73810_check :
   Id (checkFixedBlock 73560 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_73810_74060_check :
   Id (checkFixedBlock 73810 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_74060_74310_check :
   Id (checkFixedBlock 74060 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_74310_74560_check :
   Id (checkFixedBlock 74310 250) true.
-Proof. vm_compute. apply id_refl. Qed.
+Proof. vm_compute. apply id_refl. (* GRADE: C *) Qed.

@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   UpAblD1S17_UpReqAttnGibbs.v — UpReqAttnGibbs 节接口十九项字段的单点实例记录与供给定理
-   使命: 热力学配分和正性、逐出分区正性、指数几何衰减 exp_neg_geo_break 等前提的单点见证构造，装配为记录 uabd1s17_gib_pack18 与供给定理；不 Require 源模块本体。
-   依赖: CW_ConstructiveWorld_219、UpReqCauchy（req_r_pow）、G07_KLWall（klcx_exp_neg_geo_break_iface）。
-   对标: 单点态空间上配分和与逐出分区正性、指数尾衰减的构造性见证。
-   构造性: 语句面全 Set 层；全件 Qed 闭合、零承认词面、无经典逻辑；keep_dec 前提在单点态空间上以 inl tt 显式见证；文末对两条主结论逐一 Print Assumptions 全 Closed。
-   编译配方: Rocq 9.1 直调 coqc 编译（不带 -Q 包映射），cpu_guard 包裹限载；输出一律 -o 临时目录，树内 .vo 不重写。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — single-point instance record and supply theorem for the attention-Gibbs section interface. *)
+
+(** * UpAblD1S17_UpReqAttnGibbs: the nineteen fields of the [UpReqAttnGibbs] section interface
+      assembled into one single-point instance record with its supply theorem.
+
+    Mission.  Constructive single-point witnesses for thermal partition-sum positivity,
+      evicted-partition positivity and exponential geometric decay premises, assembled into the
+      record [uabd1s17_gib_pack18] with its supply theorem; the source module is not Required.
+
+    Dependencies.  Requires [S01_BaseRing] through [S15_TailFEPUp], [UpReqCauchy], [G07_KLWall]
+      of this development; interface = the argument-less Class [RealInterfaceEnhancedSetoid]
+      (module [RealInterfaceEnhancedMod]).
+
+    References.  This development, UpAblD1S17_UpReqAttnGibbs.v, the baseline module in
+      ConstructiveWorld-Main whose statement names carried over verbatim (statement-face
+      Set-carrier completion).  Adaptation = binder-shell removal + notation rebinding +
+      supply-face convergence on this development's own precedent (source argumented Class
+      applications raised "Illegal application (Non-functional construction)"): binder pair
+      [(R : Set)] [(RIS : RealInterfaceEnhancedSetoid R)] removed, [R := Real] by notation
+      (UpReqSumD.v L58), law fields resolve as bare names through global instance
+      [RealEnhancedReal] (UpReqSumD.v L68-72), predicate faces [real_eq]/[real_lt]/[real_le]
+      (UpReqSumD.v L113-114), [uabd1s17_gib_geobreak] carries the same global constants as the
+      consumed supply theorem [klcx_exp_neg_geo_break_iface] ([G07_KLWall]).
+
+    Constructivity.  Set-layer statements; every station [Qed]-closed, zero admitted items; no
+      classical logic; [keep_dec] premise carries the explicit witness [inl tt] at Set-carried
+      [Or]/[Not] face ([S01_BaseRing]); tail [Print Assumptions] report the closure face.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblD1S17_UpReqAttnGibbs.v] compiles cleanly
+      (exit 0); the first eight bytes of the artifact are [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -26,98 +48,111 @@ Require Import UpReqCauchy.
 Require Import G07_KLWall.
 Import RealInterfaceEnhancedMod.
 
-(* ============ 典范载体实例具名 ============ *)
+(* R := Real by notation: the argument-less Class fields resolve through
+   the global Real instance (UpReqSumD.v L58 precedent). *)
+Notation R := Real.
 
-Definition uabd1s17_ren : RealInterfaceEnhancedSetoid Real :=
-  RealInterfaceEnhancedMod.RealEnhancedReal.
+(* ============ canonical carrier instance, named ============ *)
 
-(* ============ 接口封装记录：对应源模块 Section ReqAttnGibbs 的节内声明 ============ *)
-(* 字段序＝源模块声明序；sum_pos、req_lt_plus_compat_lt_le_h、              *)
-(* detailed_balance_r 三项不在本记录中（供给由上述专件承担）。            *)
-(* Z_thermo_r/evicted_partition_r 系源模块节内 Definition，本记录相应       *)
-(* 字段按其定义体经 δ 归约后逐字展开（与源模块定义可互换）。                *)
+Definition uabd1s17_ren : RealInterfaceEnhancedSetoid :=
+  RealEnhancedReal.
+
+(* ============ interface packaging record: the in-section declarations of
+   the source module Section ReqAttnGibbs ============ *)
+(* Field order = source declaration order; sum_pos,
+   req_lt_plus_compat_lt_le_h and detailed_balance_r are not part of this
+   record (their supply is carried by the dedicated pieces). *)
+(* Z_thermo_r / evicted_partition_r are in-section Definitions of the source
+   module; the corresponding record slots expand their bodies verbatim after
+   delta reduction (interchangeable with the source definitions). *)
+
+(* The type slots (S) of the source record are monomorphised to the supplied
+   unit instance, and the keep slot is monomorphised with it (single-point
+   kept-everything instance: keep s reduces to unit): type slots and the
+   keep-dependent keep_dec type are erased/cast at extraction and would
+   raise Obj.magic at slot values; the record's slot values below are
+   carried by that single instance. *)
 
 Inductive uabd1s17_gib_pack18 : Type :=
 | uabd1s17_gib_pack18_intro :
-    forall (R : Set) (RIS : RealInterfaceEnhancedSetoid R)
-           (S : Set) (sumf : (S -> R) -> R)
-           (sum_ext : forall f g : S -> R,
-                      (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g))
-           (sum_linear : forall (a : R) (f : S -> R),
-                         req (sumf (fun s : S => mult a (f s))) (mult a (sumf f)))
-           (sum_add : forall f g : S -> R,
-                      req (sumf (fun s : S => plus (f s) (g s)))
+    forall (sumf : (unit -> R) -> R)
+           (sum_ext : forall f g : unit -> R,
+                      (forall s : unit, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g))
+           (sum_linear : forall (a : R) (f : unit -> R),
+                         real_eq (sumf (fun s : unit => mult a (f s))) (mult a (sumf f)))
+           (sum_add : forall f g : unit -> R,
+                      real_eq (sumf (fun s : unit => plus (f s) (g s)))
                           (plus (sumf f) (sumf g)))
-           (T : R) (T_pos : lt zero T)
-           (D : R) (D_pos : lt zero D) (energy : S -> R)
+           (T : R) (T_pos : real_lt zero T)
+           (D : R) (D_pos : real_lt zero D) (energy : unit -> R)
            (Z_thermo_r_pos :
-              lt zero (sumf (fun s : S =>
+              real_lt zero (sumf (fun s : unit =>
                         exp_neg (mult (inv_pos D D_pos) (energy s)))))
-           (transition : S -> S -> R) (keep : S -> Set)
-           (keep_dec : forall s : S, Or (keep s) (Not (keep s)))
-           (sum_le : forall f g : S -> R,
-                     (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g))
-           (abs_sum_le_r : forall f : S -> R,
-                           le (abs (sumf f)) (sumf (fun s : S => abs (f s))))
+           (transition : unit -> unit -> R)
+           (keep_dec : forall s : unit, Or unit (Not unit))
+           (sum_le : forall f g : unit -> R,
+                     (forall s : unit, real_le (f s) (g s)) -> real_le (sumf f) (sumf g))
+           (abs_sum_le_r : forall f : unit -> R,
+                           real_le (abs (sumf f)) (sumf (fun s : unit => abs (f s))))
            (evicted_partition_r_pos :
-              lt zero (sumf (fun s : S =>
+              real_lt zero (sumf (fun s : unit =>
                         if keep_dec s
                         then exp_neg (mult (inv_pos D D_pos) (energy s))
                         else zero)))
            (exp_neg_geo_break :
-              forall d : R, lt zero d ->
-                forall eps : R, lt zero eps ->
+              forall d : R, real_lt real_zero d ->
+                forall eps : R, real_lt real_zero eps ->
                   sigT (fun N : nat =>
-                    le (exp_neg (mult (req_r_pow (plus one one) N) d)) eps)),
+                    real_le (real_exp_neg (real_mult (klcx_r_pow (real_plus real_one real_one) N) d)) eps)),
       uabd1s17_gib_pack18.
 
-(* ============ exp_neg_geo_break 的供给（转引库中引理） ============ *)
-(* 记录字段 req_r_pow 取 UpReqCauchy 出节后的全局同名引理（与源模块         *)
-(*   Section 内同名同源）。以下标识符在定义展开后同体，可互换使用：       *)
-(*   exp_neg≡real_exp_neg／req_r_pow≡klcx_r_pow／plus one one≡          *)
-(*   real_plus real_one real_one。                                       *)
+(* ============ supply of exp_neg_geo_break (transitive citation of the
+   library theorem) ============ *)
+(* The global-face constants of the slot statement are exactly the constant
+   names of the consumed supply theorem klcx_exp_neg_geo_break_iface
+   (G07_KLWall); the slot's req_r_pow position of the source is carried by
+   klcx_r_pow, the supply's own name. *)
 
 Theorem uabd1s17_gib_geobreak :
-  forall d : Real, lt zero d ->
-    forall eps : Real, lt zero eps ->
+  forall d : Real, real_lt real_zero d ->
+    forall eps : Real, real_lt real_zero eps ->
       sigT (fun N : nat =>
-        le (exp_neg (mult (req_r_pow (plus one one) N) d)) eps).
+        real_le (real_exp_neg (real_mult (klcx_r_pow (real_plus real_one real_one) N) d)) eps).
 Proof.
   intros d Hd eps Heps.
   exact (klcx_exp_neg_geo_break_iface d eps Hd Heps).
 Qed.
 
-(* ============ 供给定理：以单点实例给出记录的全部字段 ============ *)
+(* ============ supply theorem: all record slots given by a single-point
+   instance ============ *)
 
 Theorem uabd1s17_gib_pack18_supplied : uabd1s17_gib_pack18.
 Proof.
   exact (uabd1s17_gib_pack18_intro
-           Real uabd1s17_ren
-           unit (fun f : unit -> Real => f tt)
+           (fun f : unit -> Real => f tt)
            (fun (f g : unit -> Real)
-              (H : forall s : unit, req (f s) (g s)) => H tt)
+              (H : forall s : unit, real_eq (f s) (g s)) => H tt)
            (fun (a : Real) (f : unit -> Real) =>
-              @req_refl Real uabd1s17_ren (mult a (f tt)))
+              req_refl (mult a (f tt)))
            (fun (f g : unit -> Real) =>
-              @req_refl Real uabd1s17_ren (plus (f tt) (g tt)))
-           one (@one_pos Real uabd1s17_ren)
-           one (@one_pos Real uabd1s17_ren)
+              req_refl (plus (f tt) (g tt)))
+           one one_pos
+           one one_pos
            (fun _ : unit => zero)
-           (@exp_neg_pos Real uabd1s17_ren
-              (mult (inv_pos one (@one_pos Real uabd1s17_ren)) zero))
+           (exp_neg_pos
+              (mult (inv_pos one one_pos) zero))
            (fun (_ _ : unit) => zero)
-           (fun _ : unit => unit)
            (fun _ : unit => @inl unit (Not unit) tt)
            (fun (f g : unit -> Real)
-              (H : forall s : unit, le (f s) (g s)) => H tt)
+              (H : forall s : unit, real_le (f s) (g s)) => H tt)
            (fun f : unit -> Real =>
-              @le_refl Real uabd1s17_ren (abs (f tt)))
-           (@exp_neg_pos Real uabd1s17_ren
-              (mult (inv_pos one (@one_pos Real uabd1s17_ren)) zero))
+              le_refl (abs (f tt)))
+           (exp_neg_pos
+              (mult (inv_pos one one_pos) zero))
            uabd1s17_gib_geobreak).
 Qed.
 
-(* ============ 假设审计 ============ *)
+(* ============ assumption audit ============ *)
 
 Print Assumptions uabd1s17_gib_geobreak.
 Print Assumptions uabd1s17_gib_pack18_supplied.

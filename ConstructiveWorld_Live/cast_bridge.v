@@ -1,61 +1,43 @@
-(** * cast_bridge: the strong cross-index bridge amplifying mach_edge_one.
+(* Module   : cast_bridge
+   Mission. The strong cross-index Machin-Leibniz rational bridge: for all k j,
+            |mdot k - xL j| <= w k + 4 * pie_mag (2*j+2); mdot k =
+            16*S_k(1/5) - 4*S_k(1/239), xL j = lp_four * lp_odd j, w k the
+            Machin own modulus, 4 * pie_mag (2*j+2) = 4/(4j+5).  Assembled
+            from mach_edge_one plus the two own moduli (atan_tail_bound,
+            pie_tail4) and a computable Q order decision; no new content.
+   Dependencies. S01_BaseRing (NatLe, NatLe_lift); S02_CauchyComplete (Real,
+            real_eq, QltT/QleT'/QeqT, qleT'_trans, qltT_eq_compat_l,
+            qeq_imp_qle, qeq_imp_qeqT, qeqT_imp_qeq, real projection lemmas);
+            S10_KVQuantTrig (cauchy_real_pi_leibniz, real_pi_leibniz_proj);
+            S11_TP3B5 (atan_tail_bound, arctan_real_proj);
+            mach_fold_q (mach_pi_quarter, mach_pt_bound_1_5/1_239,
+            mach_q_range_0_lt_1_239T); mach_fold_chain (mach_edge_one,
+            mach_q_pos_1_5); LW0MLicBridge (lw0m_xL); PiEnvelope (pie_mag,
+            pie_tail4, pie_v_eq); Stdlib QArith/ZArith/Lqa/Lia.
+   References. mach_edge_one = mach_fold_chain.v:305; atan_tail_bound =
+            S11_TP3B5.v:320; lw0m_xL = LW0MLicBridge.v:64; pie_tail4 =
+            PiEnvelope.v:544; pie_v_eq = PiEnvelope.v:752; projection
+            lemmas = S02_CauchyComplete.v:1436-1458; qltT_eq_compat_l =
+            S02_CauchyComplete.v:464.
+   Constructivity. Zero axioms, no escape leaves; every named statement is
+            Set-carried (QeqT/QleT'/QltT/sigT/sumbool), transparent
+            (Defined), Qed unused. The sumbool mach_q_le_dec mirrors the
+            stdlib Q_le_gt_dec shape (Prop Qle/Qlt inside the sumbool);
+            mach_edge_weak_gap embeds only the Set face QltT in its sigT;
+            Prop reasoning stays inside proofs.
+   Build. coqc -native-compiler no -q -Q <Set world root> "" cast_bridge.v
+            (world holding S01-S11, mach_fold_q, mach_fold_chain,
+            LW0MLicBridge, PiEnvelope compiled). *)
 
-    Mission.  Amplify the same-index convergence statement mach_edge_one
-    (mach_fold_chain.v:280: 4 * mach_pi_quarter == cauchy_real_pi_leibniz
-    as real_eq) into the strong cross-index rational bridge
-
-      |mdot k - xL j| <= w k + 4 * pie_mag (2 * j + 2)   for all k, j,
-
-    where mdot k = 16*S_k(1/5) - 4*S_k(1/239) is the Machin partial sum
-    (the projection of the left side of mach_edge_one), xL j = lp_four *
-    lp_odd j is the Leibniz partial sum (the projection of the right
-    side), w k = 16*atan_mag(S k)(1/5) + 4*atan_mag(S k)(1/239) is the
-    Machin own modulus, and 4 * pie_mag (2*j+2) = 4/(4j+5) is the
-    Leibniz tail window e_j.  Statement faces are transcriptions of the
-    exploration-volume section-two lines (chong1_exit_core.py:65/:73/
-    :77/:84/:97, grid-checked there) per the M1:438 prescription: the
-    bridge is assembled from mach_edge_one plus the two own moduli
-    (atan_tail_bound on the Machin side, pie_tail4 on the Leibniz side)
-    and Q order decidability for the limit elimination.  No new
-    analytic content: every inequality used is an in-library statement.
-
-    Dependencies.  S01_BaseRing (NatLe, NatLe_lift), S02_CauchyComplete
-    (Real, real_eq and its projection lemmas, QltT/QleT'/QeqT carriers
-    and bridges, qeq_imp_qle), S10_KVQuantTrig (cauchy_real_pi_leibniz,
-    real_pi_leibniz_proj), S11_TP3B5 (arctan_partial, atan_mag,
-    atan_tail_bound, arctan_real_proj), mach_fold_q (mach_pi_quarter,
-    mach_pt_bound witnesses), mach_fold_chain (mach_edge_one),
-    LW0MLicBridge (lw0m_xL), PiEnvelope (pie_mag, pie_tail4, pie_v_eq).
-
-    References.  mach_edge_one = mach_fold_chain.v:280; atan_tail_bound
-    = S11_TP3B5.v:301; lw0m_xL = LW0MLicBridge.v:20; pie_tail4 /
-    pie_v_eq = PiEnvelope.v:517/:720; projection lemmas =
-    S02_CauchyComplete.v:1305-1323; M1:438 prescription (P7 bridge-level
-    assembly) and exploration-volume section-two statement faces.
-
-    Constructivity.  Zero axioms, zero admitted goals; all statements
-    are Set-carried (QleT' / sigT / sumbool); the Q order decision is
-    built from Z.leb (mach_q_le_dec, Set-carried sumbool).  The Prop
-    predicates Qle/Qlt appear only as interior scaffolding consumed
-    from in-library statements, never as named-statement conclusions.
-    No vm_compute on large constants; the proof is fully symbolic, so
-    the evaluation budget of the 3695-bit numerator route is never
-    touched.
-
-    Build.  coqc -native-compiler no -q -Q . "" cast_bridge.v  (world
-    directory holding S01-S15, UpReqIrrationalCriterion, PiEnvelope,
-    mach_fold_q, mach_atan_addsub, mach_fold_chain compiled). *)
-
-Require Import S01_BaseRing S02_CauchyComplete S03_QExp S10_KVQuantTrig
+Require Import S01_BaseRing S02_CauchyComplete S10_KVQuantTrig
                S11_TP3B5 mach_fold_q mach_fold_chain LW0MLicBridge PiEnvelope.
-From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
-               Lists.List Bool.Bool Arith.Arith.
+From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith.
 From Stdlib Require Import Setoid Morphisms.
-From Stdlib Require Import Lia QArith.Qminmax ZArith.
+From Stdlib Require Import Lia ZArith.
 From Stdlib Require Import Lqa.
 
 (* ============================================================ *)
-(* Section 1.  Statement-face definitions (transcriptions).      *)
+(* Section 1.  Statement-face definitions.                       *)
 (* ============================================================ *)
 
 (* Machin partial sum: mdot k = 16*S_k(1/5) - 4*S_k(1/239); this is
@@ -71,7 +53,8 @@ Definition mach_own_modulus (k : nat) : Q :=
   + 4 * atan_mag (Datatypes.S k) (1 # 239).
 
 (* Q order decision, Set-carried sumbool, from the computable Z cross
-   products; used only for the limit elimination of Section 6. *)
+   products; mirrors the stdlib Q_le_gt_dec face. Used only for the
+   limit elimination of the strong bridge. *)
 Definition mach_q_le_dec (u v : Q) : sumbool (Qle u v) (Qlt v u).
 Proof.
   destruct u as [nu du]. destruct v as [nv dv].
@@ -86,52 +69,60 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Section 2.  Projection bridges (definitional bookkeeping).    *)
+(* Section 2.  Projection bridges (QeqT-faced bookkeeping).      *)
 (* ============================================================ *)
 
-(* The Machin vertex projection: projT1 mach_pi_quarter n. *)
+(* The Machin vertex projection. *)
 Lemma mach_pi_quarter_proj : forall n : nat,
-  projT1 mach_pi_quarter n ==
-  4 * arctan_partial n (1 # 5) - arctan_partial n (1 # 239).
+  QeqT (projT1 mach_pi_quarter n)
+       (4 * arctan_partial n (1 # 5) - arctan_partial n (1 # 239)).
 Proof.
   intro n.
+  apply qeq_imp_qeqT.
   unfold mach_pi_quarter, mach_atan_one_fifth, mach_atan_1_239.
-  rewrite (real_plus_proj (real_mult (real_const 4)
-             (cauchy_real_arctan (real_const (1 # 5)) mach_pt_bound_1_5))
-             (real_opp (cauchy_real_arctan (real_const (1 # 239))
-                         mach_pt_bound_1_239)) n).
-  rewrite (real_mult_proj (real_const 4)
-             (cauchy_real_arctan (real_const (1 # 5)) mach_pt_bound_1_5) n).
-  rewrite (real_const_proj 4 n).
-  rewrite (real_opp_proj (cauchy_real_arctan (real_const (1 # 239))
-                          mach_pt_bound_1_239) n).
-  rewrite (arctan_real_proj (real_const (1 # 5)) mach_pt_bound_1_5 n).
-  rewrite (arctan_real_proj (real_const (1 # 239)) mach_pt_bound_1_239 n).
-  rewrite (real_const_proj (1 # 5) n).
-  rewrite (real_const_proj (1 # 239) n).
+  setoid_rewrite (qeqT_imp_qeq _ _
+    (real_plus_proj (real_mult (real_const 4)
+        (cauchy_real_arctan (real_const (1 # 5)) mach_pt_bound_1_5))
+      (real_opp (cauchy_real_arctan (real_const (1 # 239))
+                  mach_pt_bound_1_239)) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _
+    (real_mult_proj (real_const 4)
+      (cauchy_real_arctan (real_const (1 # 5)) mach_pt_bound_1_5) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 4 n)).
+  setoid_rewrite (qeqT_imp_qeq _ _
+    (real_opp_proj (cauchy_real_arctan (real_const (1 # 239))
+                    mach_pt_bound_1_239) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _
+    (arctan_real_proj (real_const (1 # 5)) mach_pt_bound_1_5 n)).
+  setoid_rewrite (qeqT_imp_qeq _ _
+    (arctan_real_proj (real_const (1 # 239)) mach_pt_bound_1_239 n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (1 # 5) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (1 # 239) n)).
   ring.
-Qed.
+Defined.
 
 (* The left side of mach_edge_one projects to mach_mdot. *)
 Lemma mach_edge_lhs_proj : forall n : nat,
-  projT1 (real_mult (real_const 4) mach_pi_quarter) n == mach_mdot n.
+  QeqT (projT1 (real_mult (real_const 4) mach_pi_quarter) n) (mach_mdot n).
 Proof.
   intro n.
-  rewrite (real_mult_proj (real_const 4) mach_pi_quarter n).
-  rewrite (real_const_proj 4 n).
-  rewrite (mach_pi_quarter_proj n).
+  apply qeq_imp_qeqT.
+  setoid_rewrite (qeqT_imp_qeq _ _
+    (real_mult_proj (real_const 4) mach_pi_quarter n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj 4 n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (mach_pi_quarter_proj n)).
   unfold mach_mdot.
   ring.
-Qed.
+Defined.
 
 (* The right side of mach_edge_one projects to lw0m_xL. *)
 Lemma mach_xl_proj : forall n : nat,
-  projT1 cauchy_real_pi_leibniz n == lw0m_xL n.
+  QeqT (projT1 cauchy_real_pi_leibniz n) (lw0m_xL n).
 Proof.
   intro n.
-  rewrite (real_pi_leibniz_proj n).
-  reflexivity.
-Qed.
+  unfold lw0m_xL.
+  apply real_pi_leibniz_proj.
+Defined.
 
 (* ============================================================ *)
 (* Section 3.  Unit-domain witnesses for the tail bounds.        *)
@@ -144,7 +135,7 @@ Proof.
   rewrite (Qabs_pos (1 # 5) (Qlt_le_weak 0 (1 # 5) Hp)).
   change (1 * 1 <= 1 * 5)%Z.
   lia.
-Qed.
+Defined.
 
 Lemma mach_abs_1_239_unit : QleT' (Qabs (1 # 239)) 1.
 Proof.
@@ -153,7 +144,7 @@ Proof.
   rewrite (Qabs_pos (1 # 239) (Qlt_le_weak 0 (1 # 239) Hp)).
   change (1 * 1 <= 1 * 239)%Z.
   lia.
-Qed.
+Defined.
 
 (* ============================================================ *)
 (* Section 4.  The two own moduli.                               *)
@@ -167,6 +158,8 @@ Proof.
   apply Qle_to_QleT'.
   pose proof (atan_tail_bound (1 # 5) k n mach_abs_1_5_unit Hkn) as HA.
   pose proof (atan_tail_bound (1 # 239) k n mach_abs_1_239_unit Hkn) as HB.
+  pose proof (QleT'_to_Qle _ _ HA) as HAq.
+  pose proof (QleT'_to_Qle _ _ HB) as HBq.
   assert (Habs16 : Qabs 16 == 16)
     by (apply Qabs_pos; change (0 * 1 <= 16 * 1)%Z; lia).
   assert (Habs4 : Qabs 4 == 4)
@@ -207,7 +200,7 @@ Proof.
       rewrite (Qabs_Qmult 4 (arctan_partial n (1 # 239)
                              - arctan_partial k (1 # 239))).
       rewrite Habs4.
-      apply qeq_imp_qle. ring. }
+      apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring. }
   apply (Qle_trans _ (16 * Qabs (arctan_partial n (1 # 5)
                                     - arctan_partial k (1 # 5))
                       + 4 * Qabs (arctan_partial n (1 # 239)
@@ -218,17 +211,17 @@ Proof.
                                    - arctan_partial k (1 # 5)))).
       rewrite (Qmult_comm 16 (atan_mag (Datatypes.S k) (1 # 5))).
       apply Qmult_le_compat_r.
-      * exact HA.
+      * exact HAq.
       * change (0 * 1 <= 16 * 1)%Z.
         lia.
     + rewrite (Qmult_comm 4 (Qabs (arctan_partial n (1 # 239)
                                    - arctan_partial k (1 # 239)))).
       rewrite (Qmult_comm 4 (atan_mag (Datatypes.S k) (1 # 239))).
       apply Qmult_le_compat_r.
-      * exact HB.
+      * exact HBq.
       * change (0 * 1 <= 4 * 1)%Z.
         lia.
-Qed.
+Defined.
 
 (* Leibniz tail window: |xL n - xL j| <= 4/(4j+5) = 4*pie_mag(2j+2)
    for j <= n, from pie_tail4 via the pie_v_eq sequence identity. *)
@@ -236,14 +229,18 @@ Lemma mach_xl_tail : forall j n : nat, (j <= n)%nat ->
   QleT' (Qabs (lw0m_xL n - lw0m_xL j)) (4 * pie_mag (2 * j + 2)).
 Proof.
   intros j n Hjn.
-  apply Qle_to_QleT'.
   assert (Hidx : (2 * j + 2 <= 2 * n + 2)%nat) by lia.
-  pose proof (pie_tail4 (2 * j + 2) (2 * n + 2) Hidx) as HT.
-  rewrite <- (pie_v_eq n) in HT.
-  rewrite <- (pie_v_eq j) in HT.
-  unfold lw0m_xL.
-  exact HT.
-Qed.
+  apply (qleT'_trans _ (Qabs (4 * pie_partial (2 * n + 2)
+                              - 4 * pie_partial (2 * j + 2))) _).
+  - apply qeq_imp_qle. apply qeq_imp_qeqT.
+    apply (Qabs_wd (lw0m_xL n - lw0m_xL j)
+                   (4 * pie_partial (2 * n + 2) - 4 * pie_partial (2 * j + 2))).
+    unfold lw0m_xL.
+    rewrite (qeqT_imp_qeq _ _ (pie_v_eq n)).
+    rewrite (qeqT_imp_qeq _ _ (pie_v_eq j)).
+    reflexivity.
+  - apply pie_tail4. exact Hidx.
+Defined.
 
 (* ============================================================ *)
 (* Section 5.  The weak same-index bridge, from mach_edge_one.   *)
@@ -270,12 +267,11 @@ Proof.
   assert (Hpt : (projT1 (real_mult (real_const 4) mach_pi_quarter) n
                  - projT1 cauchy_real_pi_leibniz n)
                 == (mach_mdot n - lw0m_xL n)).
-  { rewrite (mach_edge_lhs_proj n).
-    rewrite (mach_xl_proj n).
+  { rewrite (qeqT_imp_qeq _ _ (mach_edge_lhs_proj n)).
+    rewrite (qeqT_imp_qeq _ _ (mach_xl_proj n)).
     ring. }
-  pose proof (Qabs_wd _ _ Hpt) as Habspt.
-  exact (qltT_eq_compat_l _ _ _ Habspt HN).
-Qed.
+  exact (qltT_eq_compat_l _ _ _ (qeq_imp_qeqT _ _ (Qabs_wd _ _ Hpt)) HN).
+Defined.
 
 (* ============================================================ *)
 (* Section 6.  The strong bridge (limit elimination).            *)
@@ -361,7 +357,7 @@ Proof.
         + apply Qplus_le_compat.
           * exact Hown.
           * exact H2.
-        + apply qeq_imp_qle. ring. }
+        + apply QleT'_to_Qle. apply qeq_imp_qle. apply qeq_imp_qeqT. ring. }
     (* v + eta < u (halving), so u < u: contradiction. *)
     assert (Hcontr : Qlt (mach_own_modulus k + 4 * pie_mag (2 * j + 2)
                           + (1 # 2) * (Qabs (mach_mdot k - lw0m_xL j)
@@ -375,4 +371,17 @@ Proof.
     exact (Qlt_irrefl _ Huu).
 Defined.
 
+(* ============================================================ *)
+(* Section 7.  Assumption audit (one line per named statement).  *)
+(* ============================================================ *)
+
+Print Assumptions mach_q_le_dec.
+Print Assumptions mach_pi_quarter_proj.
+Print Assumptions mach_edge_lhs_proj.
+Print Assumptions mach_xl_proj.
+Print Assumptions mach_abs_1_5_unit.
+Print Assumptions mach_abs_1_239_unit.
+Print Assumptions mach_mdot_own_modulus.
+Print Assumptions mach_xl_tail.
+Print Assumptions mach_edge_weak_gap.
 Print Assumptions mach_edge_bridge_amplify.

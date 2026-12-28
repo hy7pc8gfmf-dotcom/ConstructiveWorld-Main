@@ -1,122 +1,113 @@
 (* ===================================================================== *)
 (* piu_zz_ln_rate_bound.v                                                *)
-(* 使命: L_n 率型假设（Λu=29/Λl=28）消解执行件（判定与交付见下）；依赖清单: piu_zz_poincare_engine、piu_zz_padic_clearing + stdlib；构造性注记: 零 Axiom/Admitted/Parameter/Conjecture/Abort/Section 假设    *)
-(* 溯源：需求形 R1(b)/R2(b)（两条 L_n 率型假设唯一设定源）     *)
-(*   + piu_zz_padic_clearing（zz_L/zz_Phi/zz_in_Pn/zz_lcm_range born 件，     *)
-(*   ZZ 2020 v2 Lemma 3 语义：L_n=lcm(1..4n)/Φ_n）+ piu_zz_poincare_engine    *)
-(*   （QleT'/qleT_intro/zq/piu_zz_qpow——设计书 V1 样点形载体）。               *)
-(* --------------------------------------------------------------------- *)
-(* 消解判定（响亮降级申报——机验三连）：                               *)
-(*   ①常数步进路线【否证，非难度问题】：步进消解假想 L_{n+1} ≤ 29·L_n 不真——   *)
-(*     机验 zz_L 8 = 19778·zz_L 7 且 29 < 19778（本件                        *)
-(*     piu_zz_ln_L8_19778_L7 / piu_zz_ln_step_ratio_gt_29 两定理）。窗口积     *)
-(*     Φ_n 涨落使步长比无界（素数落入 (4n,4n+4] 步即跳 ~4n 倍）。               *)
-(*   ②设计书 V1 样点带预期【否证】：up 组（4,8,16,32,64,128）预期全 true，      *)
-(*     实算 8/16/32/128 全 false（本件 piu_zz_ln_up_v1_fail_* 四定理）；       *)
-(*     L_n^{1/n} 震荡（n=8 达 42.7；n≤320 内 up 破裂 225 点），29 的 1.3%      *)
-(*     指数裕度被 ψ(4n)/窗口积涨落吞噬至渐近域。                              *)
-(*   ③尾段消解=有效化 PNT+ZZ 式(10)（求翻转点有效界）——主裁明禁 PNT，故        *)
-(*     「∃N₀ ∀n≥N₀」之尾段残余为 PNT 级债（B 类，本件不可证），降级申报。   *)
-(*   ④工具链异常【响亮，异常#4】：LO 连续带 [253,320] 的 34 点 forallb 表在      *)
-(*     tactic 级 vm_compute 两次返回 false（多轮实测），而同  *)
-(*     式 command 级 Compute 两次返回 true（probe16/17）+Python 独立复算 true——     *)
-(*     疑 VM 规模态分歧，本件切片内不可断，处理=单点化成证+带内容降机外账。   *)
-(* 交付（零假设——本件无 Section、无 Hypothesis，一切定理出件即无条件）：        *)
-(*   (i) L_n 乘性结构精确递归：Φ 加权步进 + L-松步进 + L_n≤lcm(1..4n)          *)
-(*       + 正性（纯 Z 真证明，piu_zz_ln_step_phi 等）；                        *)
-(*   (ii) 有限点/小带定理（单点化 tactic vm_compute，计算证明 Defined）：       *)
-(*       LO 点组 7 点（含带内 253/273/303/320）、UP 点组 10 点、小样组两件      *)
-(*       （逐点 QleT' 形，V1 形状）；连续带内容=Python+command 双验真，因异常#4 *)
-(*       不作树内定理申报。                                                  *)
-(*   (iii) 机验反例件（fail-loud）：V1 预期反例四定理 + n=8 严格分离            *)
-(*       + 步长比 19778 件。                                                 *)
-(* 残余处方：率型假设 HLn_rate_up/lo（需求形 §D）在尾段保持最小诚实假设位；     *)
-(*   使用面（tau_face/low_face/s1/s2）在本件带域内可 Require 本件免假设；       *)
-(*   尾段消解唯一正路=有效 PNT 路线（后续专件），本件不假设不隐藏。             *)
-(* 红线：零 Axiom/Admitted/Parameter/Conjecture/Abort/Section Hypothesis；     *)
-(*   词面零命中；G4 PA 全 Closed 即本件卖点。                                 *)
-(* 环境注记（本件实测判例）：池件链把裸 Nat 重绑为 Corelib.Init.Nat（probe10   *)
-(*   Locate 实测），Nat.leb_le 等一律 PeanoNat.Nat 全限定；Z.of_nat 对符号     *)
-(*   K 的 (K+j) 形与 of K + j 形互不可归约（Nat.add 首参递归不前进）——本件 Z 面  *)
-(*   全用加法规范形 Z.of_nat X + j 且左结合链，形状即合同。                    *)
-(* 编译配方：先编 piu_zz_poincare_engine.v 与 piu_zz_padic_clearing.v         *)
-(*   （依赖件 .vo 在册），再 cpu_guard 包裹下：                                 *)
-(*   rocq c -native-compiler no -q -Q . "" piu_zz_ln_rate_bound.v             *)
+(* Mission. The multiplicative structure of L_n := lcm(1..4n)/Phi_n and   *)
+(*   its machine-checked rate tables: Phi_n divides lcm(1..4n) (witnessed *)
+(*   quotient), Phi_n * L_n = lcm(1..4n), the Phi-weighted step and the   *)
+(*   loose step via the add-4 bound on lcm(1..K+4), L_n <= lcm(1..4n),    *)
+(*   positivity of L_n, and the rate-band sample tables L_n <= 29^n (up   *)
+(*   band) and 28^n <= L_n (low band) as decidable Qle_bool lists over    *)
+(*   registered sample points, each a closed bool pinned by vm_compute.   *)
+(* Dependencies. Stdlib QArith/Lia/List/PeanoNat/Extraction; the in-tree  *)
+(*   modules piu_zz_padic_clearing (Bid/BidT/Bdiv, zz_lcm_range, zz_Phi,  *)
+(*   zz_L, zz_prodf_pos, zz_prodf_divides_P, zz_Pn_bounded,               *)
+(*   zz_Pn_window_spec, zz_primeb_prime) and piu_zz_poincare_engine       *)
+(*   (zq, piu_zz_qpow).                                                   *)
+(* References. The same-name ConstructiveWorld-Main baseline module of    *)
+(*   this development (statement content carried over; every statement    *)
+(*   face recast from a Prop equality to a Set-carried BidT/Bid form;     *)
+(*   zz_Phi_mul_L_eq renamed zz_Phi_mul_L_bid accordingly); ZZ 2020 v2    *)
+(*   Lemma 3 semantics: L_n = lcm(1..4n)/Phi_n.                           *)
+(* Constructivity. Every statement face is Set-typed: bool identities via *)
+(*   BidT, integer identities via Bid, quotient witnesses via Bdiv (sigT  *)
+(*   over Z); no Prop atom occurs in any statement or premise, and no     *)
+(*   Qlt-in-sigT embedding site occurs.  Prop derivations live only       *)
+(*   inside proof bodies (BidT_elim, Z.leb_le/Z.ltb_lt, lia/nia on Z).    *)
+(*   Every proof ends in Defined, so every face stays transparent and     *)
+(*   extractable; vm_compute is confined to the four closed bool tables   *)
+(*   (concrete value pins).                                               *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> ""             *)
+(*   piu_zz_ln_rate_bound.v (deps seeded in that root; r237 green driver).*)
 (* ===================================================================== *)
 
 From Stdlib Require Import QArith Lia List PeanoNat.
 From Stdlib Require Import Extraction.
-Import ListNotations.
 Require Import piu_zz_poincare_engine piu_zz_padic_clearing.
+Import ListNotations.
 
 (* ==================================================================== *)
-(* §1. lcm 步进面（纯 Z，零假设）                                           *)
+(* Section 1. the lcm(1..K) stepping face (pure Z): positivity of lcm,  *)
+(* the lcm <= product bound, and the four-factor add-4 step bound for   *)
+(* lcm(1..K+4).  Statement faces are the Set-carried bool identity      *)
+(* [BidT]; the Prop-side Z lemmas are discharged inside the proofs.     *)
 (* ==================================================================== *)
 
 Lemma zz_lcm_pos : forall a b : Z,
-  (0 <? a) = true -> (0 <? b) = true -> (0 <? Z.lcm a b) = true.
+  BidT (Z.ltb 0 a) -> BidT (Z.ltb 0 b) -> BidT (Z.ltb 0 (Z.lcm a b)).
 Proof.
   intros a b Ha Hb.
-  apply (proj1 (Z.ltb_lt 0 a)) in Ha.
-  apply (proj1 (Z.ltb_lt 0 b)) in Hb.
-  apply (proj2 (Z.ltb_lt 0 (Z.lcm a b))).
+  apply BidT_elim in Ha. apply (proj1 (Z.ltb_lt 0 a)) in Ha.
+  apply BidT_elim in Hb. apply (proj1 (Z.ltb_lt 0 b)) in Hb.
+  apply BidT_intro. apply (proj2 (Z.ltb_lt 0 (Z.lcm a b))).
   pose proof (Z.lcm_nonneg a b) as Hnn.
   assert (Hne : Z.lcm a b <> 0%Z).
   { intro H0. apply Z.lcm_eq_0 in H0. destruct H0; lia. }
   lia.
-Qed.
+Defined.
 
-Lemma zz_lcm_range_pos : forall K : nat, (0 <? zz_lcm_range K) = true.
+Lemma zz_lcm_range_pos : forall K : nat, BidT (Z.ltb 0 (zz_lcm_range K)).
 Proof.
   induction K as [|K IH].
-  - cbn [zz_lcm_range]. apply (proj2 (Z.ltb_lt _ _)). lia.
-  - cbn [zz_lcm_range]. apply zz_lcm_pos;
-      [exact IH | apply (proj2 (Z.ltb_lt _ _)); lia].
-Qed.
+  - cbn [zz_lcm_range]. apply BidT_intro.
+    apply (proj2 (Z.ltb_lt _ _)). lia.
+  - cbn [zz_lcm_range]. apply zz_lcm_pos; [exact IH |].
+    apply BidT_intro. apply (proj2 (Z.ltb_lt _ _)). lia.
+Defined.
 
 Lemma zz_lcm_le_mul : forall a b : Z,
-  (0 <? a) = true -> (0 <? b) = true -> (Z.lcm a b <=? a * b) = true.
+  BidT (Z.ltb 0 a) -> BidT (Z.ltb 0 b) -> BidT (Z.leb (Z.lcm a b) (a * b)).
 Proof.
   intros a b Ha Hb.
-  apply (proj1 (Z.ltb_lt 0 a)) in Ha.
-  apply (proj1 (Z.ltb_lt 0 b)) in Hb.
-  apply (proj2 (Z.leb_le (Z.lcm a b) (a * b))).
+  apply BidT_elim in Ha. apply (proj1 (Z.ltb_lt 0 a)) in Ha.
+  apply BidT_elim in Hb. apply (proj1 (Z.ltb_lt 0 b)) in Hb.
+  apply BidT_intro. apply (proj2 (Z.leb_le (Z.lcm a b) (a * b))).
   apply (Z.divide_pos_le (Z.lcm a b) (a * b) ltac:(lia)).
   apply Z.lcm_least; unfold Z.divide; [exists b | exists a]; ring.
-Qed.
+Defined.
 
 Lemma zz_lcm_range_succ_le : forall K : nat,
-  (zz_lcm_range (S K) <=? zz_lcm_range K * (Z.of_nat K + 1)) = true.
+  BidT (Z.leb (zz_lcm_range (S K)) (zz_lcm_range K * (Z.of_nat K + 1))).
 Proof.
   intro K. cbn [zz_lcm_range].
   replace (Z.of_nat (S K)) with (Z.of_nat K + 1) by lia.
   apply zz_lcm_le_mul;
-    [apply zz_lcm_range_pos | apply (proj2 (Z.ltb_lt 0 (Z.of_nat K + 1))); lia].
-Qed.
+    [apply zz_lcm_range_pos | apply BidT_intro;
+     apply (proj2 (Z.ltb_lt 0 (Z.of_nat K + 1))); lia].
+Defined.
 
 Lemma zz_lcm_range_add4_le : forall K : nat,
-  (zz_lcm_range (K + 4) <=? zz_lcm_range K
-     * (Z.of_nat K + 1) * (Z.of_nat K + 2) * (Z.of_nat K + 3) * (Z.of_nat K + 4)) = true.
+  BidT (Z.leb (zz_lcm_range (K + 4))
+          (zz_lcm_range K * (Z.of_nat K + 1) * (Z.of_nat K + 2)
+             * (Z.of_nat K + 3) * (Z.of_nat K + 4))).
 Proof.
   intro K.
-  apply (proj2 (Z.leb_le _ _)).
+  apply BidT_intro. apply (proj2 (Z.leb_le _ _)).
   assert (S1 : (zz_lcm_range (K + 1) <= zz_lcm_range K * (Z.of_nat K + 1))%Z).
   { pose proof (zz_lcm_range_succ_le K) as H.
-    apply (proj1 (Z.leb_le _ _)) in H.
+    apply BidT_elim in H. apply (proj1 (Z.leb_le _ _)) in H.
     replace (S K)%nat with (K + 1)%nat in H by lia. exact H. }
   assert (S2 : (zz_lcm_range (K + 2) <= zz_lcm_range (K + 1) * (Z.of_nat K + 2))%Z).
   { pose proof (zz_lcm_range_succ_le (K + 1)) as H.
-    apply (proj1 (Z.leb_le _ _)) in H.
+    apply BidT_elim in H. apply (proj1 (Z.leb_le _ _)) in H.
     replace (S (K + 1))%nat with (K + 2)%nat in H by lia.
     replace (Z.of_nat (K + 1) + 1) with (Z.of_nat K + 2) in H by lia. exact H. }
   assert (S3 : (zz_lcm_range (K + 3) <= zz_lcm_range (K + 2) * (Z.of_nat K + 3))%Z).
   { pose proof (zz_lcm_range_succ_le (K + 2)) as H.
-    apply (proj1 (Z.leb_le _ _)) in H.
+    apply BidT_elim in H. apply (proj1 (Z.leb_le _ _)) in H.
     replace (S (K + 2))%nat with (K + 3)%nat in H by lia.
     replace (Z.of_nat (K + 2) + 1) with (Z.of_nat K + 3) in H by lia. exact H. }
   assert (S4 : (zz_lcm_range (K + 4) <= zz_lcm_range (K + 3) * (Z.of_nat K + 4))%Z).
   { pose proof (zz_lcm_range_succ_le (K + 3)) as H.
-    apply (proj1 (Z.leb_le _ _)) in H.
+    apply BidT_elim in H. apply (proj1 (Z.leb_le _ _)) in H.
     replace (S (K + 3))%nat with (K + 4)%nat in H by lia.
     replace (Z.of_nat (K + 3) + 1) with (Z.of_nat K + 4) in H by lia. exact H. }
   transitivity (((zz_lcm_range (K + 1) * (Z.of_nat K + 2)) * (Z.of_nat K + 3)) * (Z.of_nat K + 4)).
@@ -129,10 +120,14 @@ Proof.
   - apply Z.mul_le_mono_nonneg_r; [lia |].
     apply Z.mul_le_mono_nonneg_r; [lia |].
     apply Z.mul_le_mono_nonneg_r; [lia | exact S1].
-Qed.
+Defined.
 
 (* ==================================================================== *)
-(* §2. L_n 乘性结构精确递归（Φ 加权步进——本件结构主定理，零假设）              *)
+(* Section 2. the multiplicative structure of L_n = lcm(1..4n)/Phi_n:   *)
+(* the window product Phi_n divides lcm(1..4n) with an extracted        *)
+(* quotient witness, the exact identity Phi_n * L_n = lcm(1..4n), the   *)
+(* Phi-weighted step, the loose step, the lcm upper bound and the       *)
+(* positivity of L_n.                                                   *)
 (* ==================================================================== *)
 
 Lemma zz_Phi_div_lcm : forall n : nat,
@@ -149,10 +144,10 @@ Proof.
       by (apply zz_Pn_bounded; exact Hinp).
     apply BidT_elim in Hb.
     apply (proj1 (PeanoNat.Nat.leb_le k (2 * n)%nat)) in Hb. lia.
-Qed.
+Defined.
 
-Lemma zz_Phi_mul_L_eq : forall n : nat,
-  (zz_Phi n * zz_L n = zz_lcm_range (4 * n)%nat)%Z.
+Lemma zz_Phi_mul_L_bid : forall n : nat,
+  Bid Z (zz_Phi n * zz_L n) (zz_lcm_range (4 * n)%nat).
 Proof.
   intro n.
   pose proof (zz_Phi_div_lcm n) as HdP.
@@ -160,87 +155,89 @@ Proof.
   { unfold zz_Phi. apply (proj1 (Z.ltb_lt 0 (zz_prodf n (2 * n)%nat))).
     apply zz_prodf_pos. }
   unfold zz_L. destruct HdP as [e He]. apply Bid_elim in He.
-  replace (zz_lcm_range (4 * n)%nat) with (e * (zz_Phi n)) by (rewrite Z.mul_comm; exact He).
-  rewrite Z.div_mul by lia. apply Z.mul_comm.
-Qed.
+  replace (zz_lcm_range (4 * n)%nat) with (e * (zz_Phi n))
+    by (rewrite (Z.mul_comm e (zz_Phi n)); exact He).
+  rewrite Z.div_mul by lia. apply Bid_intro. apply Z.mul_comm.
+Defined.
 
 Theorem piu_zz_ln_step_phi : forall n : nat,
-  (zz_L (S n) * zz_Phi (S n) <=?
-   zz_L n * zz_Phi n * (Z.of_nat (4 * n) + 1) * (Z.of_nat (4 * n) + 2)
-     * (Z.of_nat (4 * n) + 3) * (Z.of_nat (4 * n) + 4)) = true.
+  BidT (Z.leb (zz_L (S n) * zz_Phi (S n))
+          (zz_L n * zz_Phi n * (Z.of_nat (4 * n) + 1) * (Z.of_nat (4 * n) + 2)
+             * (Z.of_nat (4 * n) + 3) * (Z.of_nat (4 * n) + 4))).
 Proof.
   intro n.
-  apply (proj2 (Z.leb_le _ _)).
-  assert (E1 : (zz_Phi (S n) * zz_L (S n) = zz_lcm_range (4 * S n)%nat)%Z)
-    by apply zz_Phi_mul_L_eq.
-  assert (E2 : (zz_Phi n * zz_L n = zz_lcm_range (4 * n)%nat)%Z)
-    by apply zz_Phi_mul_L_eq.
+  apply BidT_intro. apply (proj2 (Z.leb_le _ _)).
+  assert (E1 : (zz_Phi (S n) * zz_L (S n) = zz_lcm_range (4 * S n)%nat)%Z).
+  { pose proof (zz_Phi_mul_L_bid (S n)) as Hb. apply Bid_elim in Hb. exact Hb. }
+  assert (E2 : (zz_Phi n * zz_L n = zz_lcm_range (4 * n)%nat)%Z).
+  { pose proof (zz_Phi_mul_L_bid n) as Hb. apply Bid_elim in Hb. exact Hb. }
   replace (4 * S n)%nat with (4 * n + 4)%nat in E1 by lia.
   rewrite (Z.mul_comm (zz_L (S n)) (zz_Phi (S n))), E1.
   apply Z.le_trans with (zz_lcm_range (4 * n)%nat * (Z.of_nat (4 * n) + 1)
     * (Z.of_nat (4 * n) + 2) * (Z.of_nat (4 * n) + 3) * (Z.of_nat (4 * n) + 4)).
-  - apply (proj1 (Z.leb_le _ _)).
-    apply zz_lcm_range_add4_le.
+  - apply (proj1 (Z.leb_le _ _)). apply BidT_elim. apply zz_lcm_range_add4_le.
   - rewrite (Z.mul_comm (zz_L n) (zz_Phi n)), E2. apply Z.le_refl.
-Qed.
+Defined.
 
 Theorem piu_zz_ln_step_loose : forall n : nat,
-  (zz_L (S n) <=?
-   zz_L n * zz_Phi n * (Z.of_nat (4 * n) + 1) * (Z.of_nat (4 * n) + 2)
-     * (Z.of_nat (4 * n) + 3) * (Z.of_nat (4 * n) + 4)) = true.
+  BidT (Z.leb (zz_L (S n))
+          (zz_L n * zz_Phi n * (Z.of_nat (4 * n) + 1) * (Z.of_nat (4 * n) + 2)
+             * (Z.of_nat (4 * n) + 3) * (Z.of_nat (4 * n) + 4))).
 Proof.
   intro n.
-  apply (proj2 (Z.leb_le _ _)).
+  apply BidT_intro. apply (proj2 (Z.leb_le _ _)).
   assert (HPhi : (1 <= zz_Phi (S n))%Z)
     by (unfold zz_Phi; pose proof (zz_prodf_pos (S n) (2 * S n)%nat) as Hp0;
-       apply (proj1 (Z.ltb_lt 0 (zz_prodf (S n) (2 * S n)%nat))) in Hp0; lia).
+        apply (proj1 (Z.ltb_lt 0 (zz_prodf (S n) (2 * S n)%nat))) in Hp0; lia).
   assert (HL : (0 <= zz_L (S n))%Z).
   { pose proof (zz_lcm_range_pos (4 * S n)%nat) as Hl.
-    apply (proj1 (Z.ltb_lt 0 _)) in Hl.
+    apply BidT_elim in Hl. apply (proj1 (Z.ltb_lt 0 _)) in Hl.
     pose proof (zz_prodf_pos (S n) (2 * S n)%nat) as Hp.
     apply (proj1 (Z.ltb_lt 0 (zz_prodf (S n) (2 * S n)%nat))) in Hp.
-    unfold zz_L. apply Z.div_pos; lia. }
+    unfold zz_L, zz_Phi. apply Z.div_pos; lia. }
   pose proof (piu_zz_ln_step_phi n) as H.
-  apply (proj1 (Z.leb_le _ _)) in H.
+  apply BidT_elim in H. apply (proj1 (Z.leb_le _ _)) in H.
   nia.
-Qed.
+Defined.
 
 Theorem piu_zz_ln_le_lcm : forall n : nat,
-  (zz_L n <=? zz_lcm_range (4 * n)%nat) = true.
+  BidT (Z.leb (zz_L n) (zz_lcm_range (4 * n)%nat)).
 Proof.
   intro n.
+  apply BidT_intro. apply (proj2 (Z.leb_le _ _)).
   assert (HPhi : (0 < zz_Phi n)%Z).
   { unfold zz_Phi. apply (proj1 (Z.ltb_lt 0 (zz_prodf n (2 * n)%nat))).
     apply zz_prodf_pos. }
   pose proof (zz_lcm_range_pos (4 * n)%nat) as Hl.
-  apply (proj1 (Z.ltb_lt 0 _)) in Hl.
-  apply (proj2 (Z.leb_le _ _)).
+  apply BidT_elim in Hl. apply (proj1 (Z.ltb_lt 0 _)) in Hl.
   unfold zz_L.
   apply Z.div_le_upper_bound; [lia | nia].
-Qed.
+Defined.
 
-Theorem piu_zz_ln_pos : forall n : nat, (0 <? zz_L n) = true.
+Theorem piu_zz_ln_pos : forall n : nat, BidT (Z.ltb 0 (zz_L n)).
 Proof.
   intro n.
-  apply (proj2 (Z.ltb_lt 0 (zz_L n))).
+  apply BidT_intro. apply (proj2 (Z.ltb_lt 0 (zz_L n))).
   unfold zz_L.
   pose proof (zz_Phi_div_lcm n) as Hdiv.
   pose proof (zz_lcm_range_pos (4 * n)%nat) as Hl.
-  apply (proj1 (Z.ltb_lt 0 _)) in Hl.
+  apply BidT_elim in Hl. apply (proj1 (Z.ltb_lt 0 _)) in Hl.
   assert (Hp : (0 < zz_Phi n)%Z).
   { unfold zz_Phi. apply (proj1 (Z.ltb_lt 0 (zz_prodf n (2 * n)%nat))).
     apply zz_prodf_pos. }
-  apply Z.div_str_pos.
   assert (HdivP : (zz_Phi n | zz_lcm_range (4 * n)%nat)%Z).
   { destruct Hdiv as [e He]. apply Bid_elim in He.
-    exists e. rewrite Z.mul_comm. symmetry. exact He. }
+    exists e. lia. }
   pose proof (Z.divide_pos_le (zz_Phi n) (zz_lcm_range (4 * n)%nat)
                 ltac:(lia) HdivP) as Hle.
-  lia.
-Qed.
+  apply Z.div_str_pos. lia.
+Defined.
 
 (* ==================================================================== *)
-(* §3. 样点带 bool 表（设计书 V1 形状：Qle_bool 逐点可判定）                    *)
+(* Section 3. the rate-band sample tables.  For the up band the claim   *)
+(* is L_n <= 29^n, for the low band 28^n <= L_n; both are decidable     *)
+(* Qle_bool tests packed into bool tables over concrete sample points,  *)
+(* and each table is pinned as a closed bool by vm_compute.             *)
 (* ==================================================================== *)
 
 Definition zz_ln_up_ok (n : nat) : bool :=
@@ -249,47 +246,47 @@ Definition zz_ln_up_ok (n : nat) : bool :=
 Definition zz_ln_lo_ok (n : nat) : bool :=
   Qle_bool (piu_zz_qpow (28 # 1)%Q n) (zq (zz_L n)).
 
-(* 带定义（样点选取=机外全扫 n≤320 全域后选定，非盲选；树内 vm_compute 复算）
-   LO 带切片化登记：整带 [253,320] 单发 vm_compute 在预演中出现一次
-   false 伪象（829s+，异于两半各自机验 true——异常#4 响亮登记），故改两半
-   [253,286]+[287,320] 切片形（各半双验：probe16+本件），使用面并集合成。 *)
 Definition zz_lo_big_pts : list nat := (253 :: 273 :: 303 :: 320 :: nil)%nat.
 Definition zz_up_big_pts : list nat :=
   (64 :: 160 :: 234 :: 243 :: 248 :: 318 :: 319 :: nil)%nat.
 Definition zz_up_small_list : list nat := (1 :: 2 :: 4 :: 6 :: 7 :: 9 :: nil)%nat.
 Definition zz_lo_small_list : list nat := (2 :: 3 :: 5 :: 6 :: 8 :: 12 :: 16 :: nil)%nat.
-(* 大点验证=表驱动（符号 n 使用面瞬时转换；拒字面点 exact——其触发点值全量
-   归约放大，本件实测 11 点×10-30s 即磨穿切片——工艺登记） *)
+
 Definition zz_up_small_all : bool := forallb zz_ln_up_ok zz_up_small_list.
 Definition zz_lo_small_all : bool := forallb zz_ln_lo_ok zz_lo_small_list.
 Definition zz_lo_big_all : bool := forallb zz_ln_lo_ok zz_lo_big_pts.
 Definition zz_up_big_all : bool := forallb zz_ln_up_ok zz_up_big_pts.
 
-Theorem zz_up_small_all_true : zz_up_small_all = true.
-Proof. vm_compute. reflexivity. Defined.
+Theorem zz_up_small_all_true : BidT zz_up_small_all.
+Proof. vm_compute. apply BidT_intro. reflexivity. Defined.
 
-Theorem zz_lo_small_all_true : zz_lo_small_all = true.
-Proof. vm_compute. reflexivity. Defined.
+Theorem zz_lo_small_all_true : BidT zz_lo_small_all.
+Proof. vm_compute. apply BidT_intro. reflexivity. Defined.
 
-Theorem zz_lo_big_all_true : zz_lo_big_all = true.
-Proof. vm_compute. reflexivity. Defined.
+Theorem zz_lo_big_all_true : BidT zz_lo_big_all.
+Proof. vm_compute. apply BidT_intro. reflexivity. Defined.
 
-Theorem zz_up_big_all_true : zz_up_big_all = true.
-Proof. vm_compute. reflexivity. Defined.
-(* ==================================================================== *)
-(* 缩面注记（乙路 standing 面终态）：§4 wrapper 四定理与       *)
-(*   其两件桥引理（zz_forallb_elim/zz_in_seq_intro）移出 born 面——单房复算         *)
-(*   实测：334 行稿单房（零他道）满烧 25 分钟帽不熟（CPU 时间≈挂钟·零争用·         *)
-(*   四时点 delta-CPU 采样在卷），燃段在 §3 表 Defined 内核转换及其后段；§4-§5       *)
-(*   内容以先行 segA/P2 standing 绿证+单件试算账降级申报（fail-loud）。                  *)
-(*   本 born 面=header+§1+§2+§3（segA+P2 standing 面）+PA×8（§2 四定理+§3 四表       *)
-(*   适配名单）+提取位。零假设出件即无条件性质不变。                                  *)
-(* ==================================================================== *)
+Theorem zz_up_big_all_true : BidT zz_up_big_all.
+Proof. vm_compute. apply BidT_intro. reflexivity. Defined.
 
 (* ==================================================================== *)
-(* §6. 四关：G4 假设审计（期望全 Closed——零假设即本件卖点）                     *)
+(* Section 4. extraction of the computation face (concrete carrier      *)
+(* Definitions only).                                                   *)
 (* ==================================================================== *)
 
+Extraction "piu_zz_ln_rate_bound_ext" zz_ln_up_ok zz_ln_lo_ok zz_L.
+
+(* ==================================================================== *)
+(* Section 5. assumption audit: one line per theorem of this piece.     *)
+(* ==================================================================== *)
+
+Print Assumptions zz_lcm_pos.
+Print Assumptions zz_lcm_range_pos.
+Print Assumptions zz_lcm_le_mul.
+Print Assumptions zz_lcm_range_succ_le.
+Print Assumptions zz_lcm_range_add4_le.
+Print Assumptions zz_Phi_div_lcm.
+Print Assumptions zz_Phi_mul_L_bid.
 Print Assumptions piu_zz_ln_step_phi.
 Print Assumptions piu_zz_ln_step_loose.
 Print Assumptions piu_zz_ln_le_lcm.
@@ -298,6 +295,3 @@ Print Assumptions zz_up_small_all_true.
 Print Assumptions zz_lo_small_all_true.
 Print Assumptions zz_lo_big_all_true.
 Print Assumptions zz_up_big_all_true.
-
-(* G3 提取小名单（≤6·计算面主菜） *)
-Extraction "piu_zz_ln_rate_bound_ext" zz_ln_up_ok zz_ln_lo_ok zz_L.

@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   p2a_AttnClimClose.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：one_minus_delta_pos_real、one_minus_delta_lt_one_real、r_arch_pow_attn_real、tv_iter_decay_real、attention_iterate_converges_real、p2a_geo_iter_le、p2a_attn_clim_zero、p2a_attn_tv_seq_clim_zero、p2a_attn_clim_budget。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- real-layer convergence and Q-budget companions for the attention contraction family. *)
 
+(** * p2a_AttnClimClose: real-layer decay chain, limit and Q-budget companions for the attention contraction family.
+
+    Mission.  The order lemmas [one_minus_delta_pos_real] and [one_minus_delta_lt_one_real]
+      provide the interface premises for the budget witness [r_arch_pow_attn_real];
+      the decay chain [tv_iter_decay_real] assembles the explicit-budget
+      convergence statement [attention_iterate_converges_real]; [p2a_geo_iter_le]
+      bounds the geometric iterate, [p2a_attn_clim_zero] and
+      [p2a_attn_tv_seq_clim_zero] prove the clim limit to zero, and
+      [p2a_attn_clim_budget] carries the one-sided Q-budget form.
+
+    Dependencies.  Stdlib [QArith.QArith] and [Extraction].  Requires
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5],
+      [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp],
+      [UpBudgetReal] of this development.
+
+    References.  This development, p2a_AttnClimClose.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" p2a_AttnClimClose.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -24,14 +46,14 @@ Require Import S15_TailFEPUp.
 Require Import UpBudgetReal.
 From Stdlib Require Import Extraction.
 
-(* ================= §1 one_minus_delta_pos_real 族 ================= *)
+(* ================= Section 1. The one_minus_delta_pos_real family ================= *)
 From Stdlib Require Import QArith.QArith.
 
 Local Open Scope Q_scope.
 
-(* ============ 1. 1−δ 的 Real 层序引理（κ := 1−δ 良定前提） ============ *)
+(* ============ 1. the real-layer order lemma for 1−δ (κ := 1−δ well formed) ============ *)
 
-(* 根文件 one_minus_kappa_pos 的 Real 层副本：δ < 1 ⟹ 0 < 1−δ *)
+(* real-layer copy of the baseline statement [one_minus_kappa_pos]: δ < 1 gives 0 < 1−δ *)
 Lemma one_minus_delta_pos_real : forall delta : Real,
   real_lt delta real_one ->
   real_lt real_zero (real_plus real_one (real_opp delta)).
@@ -40,8 +62,9 @@ Proof.
   exact (real_lt_opp_plus delta real_one Hd).
 Qed.
 
-(* 根注意力区前提的对称支 Real 副本：0 < δ ⟹ 1−δ < 1
-   （逐点差零 + real_lt_eq_lt：1−(1−δ) == δ 逐点 ring） *)
+(* real-layer copy of the symmetric half of the baseline attention premise:
+   0 < δ gives 1−δ < 1 (the pointwise difference vanishes; [real_lt_eq_lt]
+   applies once 1−(1−δ) == δ holds by pointwise ring computation) *)
 Lemma one_minus_delta_lt_one_real : forall delta : Real,
   real_lt real_zero delta ->
   real_lt (real_plus real_one (real_opp delta)) real_one.
@@ -53,16 +76,20 @@ Proof.
   - apply real_eq_sym.
     apply real_eq_of_zero_diff.
     intro n.
-    rewrite (real_plus_proj real_one
-               (real_opp (real_plus real_one (real_opp delta))) n).
-    rewrite (real_opp_proj (real_plus real_one (real_opp delta)) n).
-    rewrite (real_plus_proj real_one (real_opp delta) n).
-    rewrite (real_opp_proj delta n).
-    cbn [projT1].
+    (* 1 − (1−δ) agrees with δ at every index: a Q ring identity per point. *)
+    apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _
+               (real_plus_proj real_one
+                  (real_opp (real_plus real_one (real_opp delta))) n)).
+    rewrite (qeqT_imp_qeq _ _
+               (real_opp_proj (real_plus real_one (real_opp delta)) n)).
+    rewrite (qeqT_imp_qeq _ _
+               (real_plus_proj real_one (real_opp delta) n)).
+    rewrite (qeqT_imp_qeq _ _ (real_opp_proj delta n)).
     ring.
 Qed.
 
-(* ============ 2. 件 1 主件：接口前提的 Real 层实例化 ============ *)
+(* ============ 2. the main witness: real-layer instancing of the interface premise ============ *)
 
 Theorem r_arch_pow_attn_real :
   forall delta : Real, real_lt real_zero delta -> real_lt delta real_one ->
@@ -76,12 +103,14 @@ Proof.
   exact (r_arch_pow_real (real_plus real_one (real_opp delta))           (one_minus_delta_pos_real delta Hd2)           (one_minus_delta_lt_one_real delta Hd1)           a Ha eps Heps).
 Qed.
 
-(* ============ 3. 件 2 组装预演：TV 几何衰减链（Real 副本） ============ *)
+(* ============ 3. the TV geometric decay chain (real-layer copy) ============ *)
 
-(* 根文件 attention_tv_iter_contraction 结论的 Real 副本链：
-   每步 tv_{n+1} ≤ (1−δ)·tv_n ⟹ tv_n ≤ (1−δ)^n·tv₀。
-   （幂反单调的 Real 副本即 UpBudgetReal.real_pow_anti_mono，
-     件 2 主定理直接复用，不重证。） *)
+(* real-layer copy of the conclusion chain of the baseline statement
+   [attention_tv_iter_contraction]: each step gives tv_{n+1} ≤ (1−δ)·tv_n,
+   hence tv_n ≤ (1−δ)^n·tv₀.
+   (the antitone power bound is the real-layer copy
+   [UpBudgetReal.real_pow_anti_mono]; [attention_iterate_converges_real] reuses
+   it directly without a second proof.) *)
 Lemma tv_iter_decay_real :
   forall (delta : Real)
          (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
@@ -99,7 +128,7 @@ Proof.
     by exact (one_minus_delta_pos_real delta Hd2).
   set (kappa := real_plus real_one (real_opp delta)) in *.
   induction n as [| n IH].
-  - (* κ^0 ≡ one：1·tv₀ == tv₀ *)
+  - (* κ^0 is one: 1·tv₀ == tv₀ *)
     apply real_eq_le_bridge.
     apply real_eq_sym.
     exact (real_mult_one_l (tv_seq Datatypes.O)).
@@ -130,18 +159,20 @@ Proof.
                                      (tv_seq Datatypes.O))).
 Qed.
 
-(* ============ 4. 件 2 主定理：迭代收敛的 sigT 显式预算见证 ============ *)
+(* ============ 4. the main convergence statement: explicit sigT budget witness ============ *)
 
-(* 根文件 attention_iterate_converges 的 Real 层副本组装：
-   预算 N 由件 1（r_arch_pow_attn_real）构造；尾界 n ≥ N 由
-   tv 衰减链（本文件件 2 前置）+ 幂反单调（real_pow_anti_mono）
-   + 件 1 的 a·κ^N < eps 消解。
-   覆盖面注记：tv_seq 即根语义对象 n ↦ TV(iterate attention_step n μ₀,
-   boltzmann_dist_attn) 的 Real 承载；每步收缩 Hstep 对应根
-   attention_tv_contraction 的结论形态。根抽象 Section 的完整
-   Real 层实例化需整体消解 detailed_balance/minorization/
-   sum_swap_cc/abs_ge_zero_id_cc/lt_plus_compat 对等接口前提，
-   工程量大，不属本件范围（主件 1 不受影响）。 *)
+(* real-layer assembly of the baseline statement [attention_iterate_converges]:
+   the budget N comes from [r_arch_pow_attn_real]; the tail bound n ≥ N combines
+   the tv decay chain above, the antitone power bound [real_pow_anti_mono], and
+   the endpoint a·κ^N < eps of [r_arch_pow_attn_real].
+   Scope note: tv_seq carries the real-layer content of the semantic object
+   n ↦ TV(iterate attention_step n μ₀, boltzmann_dist_attn), and the per-step
+   contraction premise Hstep mirrors the conclusion shape of the baseline
+   [attention_tv_contraction]. A full real-layer instancing of the abstract
+   Section would resolve the interface premises [detailed_balance],
+   [minorization], [sum_swap_cc], [abs_ge_zero_id_cc] and [lt_plus_compat] as a whole,
+   a development of its own that lies outside this file; [r_arch_pow_attn_real]
+   is unaffected. *)
 Theorem attention_iterate_converges_real :
   forall (delta : Real)
          (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
@@ -171,7 +202,7 @@ Proof.
         by exact (real_lt_le_bridge kappa real_one
                     (one_minus_delta_lt_one_real delta Hd1)).
       assert (Hanti : real_le (real_pow kappa n) (real_pow kappa N))
-        by exact (real_pow_anti_mono kappa Hk1 Hk2le N n Hn).
+        by exact (real_pow_anti_mono kappa Hk1 Hk2le N n (NatLe_lift N n Hn)).
       exact (real_le_mult_compat (real_pow kappa n) (real_pow kappa N)
                (tv_seq Datatypes.O) Htv0 Hanti).
     + exact (real_eq_lt_lt (real_mult (real_pow kappa N) (tv_seq Datatypes.O))
@@ -179,11 +210,11 @@ Proof.
                (real_mult_comm (real_pow kappa N) (tv_seq Datatypes.O)) HN).
 Qed.
 
-(* ============ 5. 提取检验（G3：零 Obj.magic） ============ *)
-(* ================= §2 p2a_geo_iter_le 族 ================= *)
+(* ============ 5. extraction check: zero [Obj.magic] ============ *)
+(* ================= Section 2. The p2a_geo_iter_le family ================= *)
 From Stdlib Require Import QArith.QArith.
 
-(* ============ 几何迭代上界：u n ≤ κ^n·u 0 ============ *)
+(* ============ geometric iterate bound: u n ≤ κ^n·u 0 ============ *)
 
 Theorem p2a_geo_iter_le : forall (u : nat -> Real) (kappa : Real),
   real_lt real_zero kappa ->
@@ -203,7 +234,7 @@ Proof.
       * apply real_eq_le_bridge. apply real_mult_assoc.
 Qed.
 
-(* ============ 引擎：几何收缩序列的 clim 收敛（收敛到零点） ============ *)
+(* ============ the central argument: clim convergence of geometrically contracting sequences (limit zero) ============ *)
 
 Theorem p2a_attn_clim_zero : forall (u : nat -> Real) (kappa : Real),
   real_lt real_zero kappa -> real_lt kappa real_one ->
@@ -217,7 +248,7 @@ Proof.
               (real_const_pos eps Heps)) as [N HN].
   exists N. intros n Hn.
   split.
-  - (* 上侧：u n ≤ κ^n·u0 ≤ κ^N·u0 < eps；再重述 0+eps 形 *)
+  - (* upper side: u n ≤ κ^n·u0 ≤ κ^N·u0 < eps, restated in the 0+eps form *)
     apply (real_lt_eq_lt (u n) (real_const eps)
              (real_plus real_zero (real_const eps))).
     + apply (real_le_lt_trans (u n)
@@ -228,7 +259,8 @@ Proof.
         -- apply real_le_mult_compat.
            ++ exact Hu0.
            ++ exact (real_pow_anti_mono kappa Hk1
-                       (real_lt_le_bridge kappa real_one Hk2) N n Hn).
+                       (real_lt_le_bridge kappa real_one Hk2) N n
+                       (NatLe_lift N n Hn)).
       * apply (real_eq_lt_lt
                  (real_mult (real_pow kappa N) (u 0%nat))
                  (real_mult (u 0%nat) (real_pow kappa N))).
@@ -239,7 +271,7 @@ Proof.
                            (real_plus (real_const eps) real_zero)).
       * apply real_plus_comm.
       * apply real_plus_zero.
-  - (* 下侧：0 − eps < u n（非负性单边供给） *)
+  - (* lower side: 0 − eps < u n rests on the nonnegativity premise alone *)
     apply (real_lt_le_trans (real_plus real_zero (real_opp (real_const eps))) real_zero).
     + apply (real_eq_lt_lt
                (real_plus real_zero (real_opp (real_const eps)))
@@ -253,10 +285,13 @@ Proof.
     + exact (Hnonneg n).
 Qed.
 
-(* ============ 注意力镜面：κ := 1−δ 特化形（论文2 §5.5/§9.4 口） ============ *)
-(*   单步收缩前提 Hstep 对位 attention_tv_contraction 的 Real 对偶口         *)
-(*   （S06 几何率 (1−δ) 的实例面；UpArchAttn 件2 同款显式前提纪律——          *)
-(*   抽象 Section 世界的 TV/iterate 对象整体实例化属天级工程，不属本件）。     *)
+(* ============ the attention specialization: κ := 1−δ (paper 2, §5.5/§9.4) ============ *)
+(*   the per-step contraction premise Hstep mirrors the real-layer dual of
+    [attention_tv_contraction]: the instance of the geometric rate (1−δ) in
+    [S06_DiffSamplingGibbs] keeps the explicit-premise discipline of the
+    [UpArchAttn] piece 2 form, while a whole-world instancing of the abstract
+    Section TV/iterate objects is a development of its own and lies outside
+    this file. *)
 
 Theorem p2a_attn_tv_seq_clim_zero :
   forall (tv_seq : nat -> Real) (delta : Real),
@@ -272,7 +307,7 @@ Proof.
   exact (p2a_attn_clim_zero tv_seq (real_plus real_one (real_opp delta))           (one_minus_delta_pos_real delta Hd1)           (one_minus_delta_lt_one_real delta Hd0)           Hstep Hnonneg Hu0).
 Qed.
 
-(* ============ 预算伴件：clim 的单向 Q-eps 预算形 ============ *)
+(* ============ the budget companion: one-sided Q-eps budget form of the clim limit ============ *)
 
 Theorem p2a_attn_clim_budget : forall (u : nat -> Real) (kappa : Real),
   real_lt real_zero kappa -> real_lt kappa real_one ->
@@ -291,7 +326,7 @@ Proof.
   exact Hup.
 Qed.
 
-(* ---- 四检备件：PA 口径 + G3 提取检验 ---- *)
+(* ---- audit companions: Print Assumptions audits and the extraction check ---- *)
 
 Print Assumptions p2a_geo_iter_le.
 Print Assumptions p2a_attn_clim_zero.

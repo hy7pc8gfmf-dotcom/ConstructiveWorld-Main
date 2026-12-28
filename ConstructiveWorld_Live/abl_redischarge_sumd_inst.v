@@ -1,29 +1,33 @@
-(* ============================================================ *)
-(* 模块名：abl_redischarge_sumd_inst —— abl_sumd_strict 实例化        *)
-(*   消解＋dsu_neg 的 Set 层伴随载体件                                *)
-(* 数学使命：①前件泛型严格和单调（正性前提形）在典范参数下的零参数   *)
-(*   闭式推论：R 取 S02 Real 层（在役实例 RealEnhancedReal 复用，      *)
-(*   S07:8596）、载体 S := unit、enum := tt::nil（最小非空枚举），     *)
-(*   出 dsu_sum_lt_pos_u1／dsu_list_sum_lt_cons_u1 零 Section 参数    *)
-(*   闭式；②载体升级：dsu_neg (P:Prop):Prop 增 Set 层伴随             *)
-(*   dsu_neg_sb :={P}+{P->False}（sumbool，Set 类）判定件——           *)
-(*   否定以 sumbool 承载，并给出表非空的具体判定件 dsu_list_ne_sb      *)
-(*   （cons 肢否定数据自持；本安装无 Not，零 not/~/<> 书写）。         *)
-(*   前件 Prop 定义 dsu_neg 原文保留（伴随为增量，零源文改动）。       *)
-(* 依赖清单：前件 abl_sumd_strict（本池拷贝链编：dsu_neg／             *)
-(*   dsu_sum_lt_pos／dsu_list_sum_lt_cons）；UpReqSumD（sumd 机器）；  *)
-(*   S07_RealSetoidExpLog（RealInterfaceEnhancedSetoid＋               *)
-(*   RealEnhancedReal 在役实例）；纯 Stdlib sumbool/List。             *)
-(* 构造性注记：零承认／零经典逻辑；新增判定面全 Set 载体（sumbool）；   *)
-(*   dsu_list_ne_sb Defined 出口保可提取（判定读数 vm_compute 可算）；  *)
-(*   实例化推论为真消解（泛型定理直接使用，非重证非折算）。            *)
-(* 编译配方：标准配方，本池链编                                        *)
-(*   source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/     *)
-(*   env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 && cd <池>       *)
-(*   && nice -19 rocq c -native-compiler no -Q                          *)
-(*   /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 *)
-(*   "" abl_sumd_strict.v（先）&& 同配方本件（后）。                    *)
-(* ============================================================ *)
+(* ConstructiveWorld-Main -- abl_sumd_strict instantiation: resolution corollaries and the dsu_neg Set-face decision companion. *)
+
+(** * abl_redischarge_sumd_inst: the strict sum monotonicity resolved at unit, and the Set-face decision companion of [dsu_neg].
+
+    Mission.  First, the zero-argument closed corollaries of the upstream strict
+      sum monotonicity (positivity-premise form) at canonical arguments: [R] the
+      S02 Real layer (in-service [RealEnhancedReal], reused, S07:8596), carrier
+      [S := unit], enum [tt :: nil] (minimal nonempty enumeration), giving the
+      zero-Section closed forms [dsu_sum_lt_pos_u1] and
+      [dsu_list_sum_lt_cons_u1].  Second, the carrier upgrade: the Set-face
+      decision twin [dsu_sb] over [A : Set] with [dsu_neg_sb] as its named
+      synonym, and the nonemptiness decision witness [dsu_list_ne_sb].
+
+    Dependencies.  Upstream [abl_sumd_strict] (pool copy chain: [dsu_neg],
+      [dsu_sum_lt_pos], [dsu_list_sum_lt_cons]); [UpReqSumD] (the sumd
+      machinery); [S07_RealSetoidExpLog] ([RealInterfaceEnhancedSetoid] and the
+      in-service instance [RealEnhancedReal]); Stdlib [List].
+
+    References.  The upstream [abl_sumd_strict] sum monotonicity theory,
+      consumed by direct instantiation (genuine resolution, not re-proof);
+      abl_redischarge_sumd_inst.v, the baseline module in ConstructiveWorld-Main,
+      statement names kept verbatim, statement faces completed to the Set
+      carrier ([dsu_neg] now Set-face, [dsu_sb] twin, [real_lt] pin).
+
+    Constructivity.  No open ends, no classical logic, zero [not]/[~]/[<>]
+      notation; every statement and field carried by [Set]; [dsu_list_ne_sb]
+      ends in [Defined], extractable, its reading computed by [vm_compute].
+
+    Build.  Pool chain [abl_sumd_strict.v] first, then this file; compiles
+      cleanly (exit 0); the artifact starts with [436f7121 000160bc]. *)
 
 Require Import UpReqSumD.
 Require Import S07_RealSetoidExpLog.
@@ -32,72 +36,104 @@ Import ListNotations.
 Import RealInterfaceEnhancedMod.
 Require Import abl_sumd_strict.
 
-(* ---- §1 dsu_neg 的 Set 层伴随（sumbool 载体，Set 类） ---- *)
-(*   P 的否定数据以 sumbool 承载：右肢即 P -> False（dsu_neg 同形），   *)
-(*   左肢为肯定肢（判定件语义完整面）。                                  *)
-Definition dsu_neg_sb (P : Prop) : Set := {P} + {P -> False}.
+(* ================= Section 1. Set-level decision companion of dsu_neg ================= *)
 
-(* Prop 否定数据注入 sumbool 判定件（伴随桥，右向） *)
-Theorem dsu_neg_sb_of_neg : forall P : Prop, dsu_neg P -> dsu_neg_sb P.
+(* The refutation data of a Set-level proposition A is [A -> Empty_set], the
+   negation face supplied by [dsu_neg]; the two-branch carrier holds the
+   witness data in its left branch and that refutation data in its right
+   branch, so the decision semantics of the source face is preserved over
+   Set-carried propositions. *)
+Inductive dsu_sb (A : Set) : Set :=
+| dsu_sb_left : A -> dsu_sb A
+| dsu_sb_right : (A -> Empty_set) -> dsu_sb A.
+
+(* Named synonym kept for statement stability: [dsu_neg_sb A] is the
+   decision carrier over the Set-carried proposition A. *)
+Definition dsu_neg_sb (A : Set) : Set := dsu_sb A.
+
+(* Refutation data injects into the right branch of the decision carrier. *)
+Theorem dsu_neg_sb_of_neg : forall (A : Set), dsu_neg A -> dsu_neg_sb A.
 Proof.
-  intros P H. exact (right H).
+  intros A H. exact (dsu_sb_right A H).
 Qed.
 
-(* ---- §2 表非空判定件（Set 层具体判定件；Defined 保可提取） ---- *)
-(*   nil 肢左注（eq_refl）；cons 肢右注，否定数据自持（eq 消去空支）。   *)
-Definition dsu_list_ne_sb (A : Set) (l : list A) : {l = []} + {dsu_neg (l = [])}.
+(* ================= Section 2. Concrete list-nonemptiness decision carrier ================= *)
+
+(* The [Defined] exit keeps the decision carrier extractable: the nil branch
+   carries the equality witness on the left, the cons branch carries the
+   refutation data of [l = []] on the right, built by discrimination on the
+   empty-list equation; the two-branch carrier is the Set-carried
+   [dsu_neg_sb] twin of the source sumbool face. *)
+Definition dsu_list_ne_sb (A : Set) (l : list A) : dsu_neg_sb (l = []).
 Proof.
   destruct l as [| x t].
-  - apply left. reflexivity.
-  - apply right. intros H. discriminate H.
+  - apply dsu_sb_left. reflexivity.
+  - apply dsu_sb_right. intros H. discriminate H.
 Defined.
 
-(* 判定件读数一致性：dsu_neg 在手 ⟹ 判定件取右肢。 *)
+(* Reading coherence: refutation data of [l = []] forces the decision carrier
+   onto its right branch, read as the boolean identity [true] (Set-carried
+   boolean reading of the decision); the nil leg closes the empty goal by
+   elimination on the reflexive equality witness, the cons leg is the
+   reflexive boolean equation. *)
 Theorem dsu_list_ne_sb_neg_carry : forall (A : Set) (l : list A),
   dsu_neg (l = []) ->
   match dsu_list_ne_sb A l with
-  | left _ => False
-  | right _ => True
-  end.
+  | dsu_sb_left _ _ => false
+  | dsu_sb_right _ _ => true
+  end = true.
 Proof.
   intros A l Hne. unfold dsu_list_ne_sb.
   destruct l as [| x t].
-  - exact (False_ind _ (Hne eq_refl)).
-  - exact I.
+  - destruct (Hne eq_refl).
+  - reflexivity.
 Qed.
 
-(* ---- §3 主件实例化消解：unit 单点载体、tt::nil 最小非空枚举 ---- *)
-(*   R 取 S02 Real（RealEnhancedReal 在役实例自动装填）；                *)
-(*   非空前提由 dsu_neg 直证（tt::nil = [] 空消去）。                    *)
+(* ================= Section 3. Canonical instantiation: unit carrier, least nonempty enumeration ================= *)
+
+(* The real layer is the S02 [Real] taken through the [RealEnhancedReal]
+   instance of the enhanced setoid interface; the nonemptiness slot of
+   [dsu_sum_lt_pos] is discharged directly by [dsu_neg]: the equation
+   [tt :: nil = []] is refuted by discrimination. *)
 Theorem dsu_sum_lt_pos_u1 : forall f g : unit -> S02_CauchyComplete.Real,
-  (forall s : unit, lt zero (f s)) ->
-  (forall s : unit, lt (f s) (g s)) ->
-  lt (sumd_sumf unit (tt :: nil) f) (sumd_sumf unit (tt :: nil) g).
+  (forall s : unit, S02_CauchyComplete.real_lt zero (f s)) ->
+  (forall s : unit, S02_CauchyComplete.real_lt (f s) (g s)) ->
+  S02_CauchyComplete.real_lt (sumd_sumf unit (tt :: nil) f) (sumd_sumf unit (tt :: nil) g).
 Proof.
   intros f g Hfp Hlt.
   refine (dsu_sum_lt_pos unit (tt :: nil) f g Hfp Hlt _).
   intros H. discriminate H.
 Qed.
 
-(* cons 形主件同款消解（头 witness 形零参数闭式） *)
+(* The cons-form monotonicity statement resolves the same way; the
+   head-witness shape closes with no section slots. *)
 Theorem dsu_list_sum_lt_cons_u1 : forall f g : unit -> S02_CauchyComplete.Real,
-  (forall s : unit, lt zero (f s)) ->
-  (forall s : unit, lt (f s) (g s)) ->
-  lt (sumd_list_sum unit f (tt :: nil)) (sumd_list_sum unit g (tt :: nil)).
+  (forall s : unit, S02_CauchyComplete.real_lt zero (f s)) ->
+  (forall s : unit, S02_CauchyComplete.real_lt (f s) (g s)) ->
+  S02_CauchyComplete.real_lt (sumd_list_sum unit f (tt :: nil)) (sumd_list_sum unit g (tt :: nil)).
 Proof.
   intros f g Hfp Hlt.
   exact (dsu_list_sum_lt_cons unit f g tt nil Hfp Hlt).
 Qed.
 
-(* ---- §4 判定件数值烟测：tt::nil 判定为右肢（vm_compute 直算） ---- *)
-Definition dsu_u1_ne_sb : {(tt :: nil) = []} + {dsu_neg ((tt :: nil) = [])} :=
+(* ================= Section 4. Direct evaluation of the singleton decision ================= *)
+
+(* The singleton list is decided to the right branch on the same Set-carried
+   [dsu_neg_sb] twin; [vm_compute] reduces the boolean reading to [true]
+   directly. *)
+Definition dsu_u1_ne_sb : dsu_neg_sb ((tt :: nil) = []) :=
   dsu_list_ne_sb unit (tt :: nil).
 
 Lemma dsu_u1_ne_sb_right :
-  match dsu_u1_ne_sb with left _ => false | right _ => true end = true.
+  match dsu_u1_ne_sb with
+  | dsu_sb_left _ _ => false
+  | dsu_sb_right _ _ => true
+  end = true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §5 公理审计（Print Assumptions 取证面） ---- *)
+(* ================= Section 5. Assumption audit ================= *)
+
+(* The named exits report closed under the global context. *)
 
 Print Assumptions dsu_neg_sb_of_neg.
 Print Assumptions dsu_list_ne_sb_neg_carry.

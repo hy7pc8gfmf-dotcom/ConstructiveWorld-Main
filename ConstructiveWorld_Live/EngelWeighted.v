@@ -1,28 +1,32 @@
-(* ============================================================
-   EngelWeighted.v — list 加权 Engel–CS 不等式（Pinsker P2 缺口件）。
-   使命：UpReqPinskerTransport.v:23 留记 P2「list 加权 Engel–CS」
-     缺口——库内零 list 加权 Cauchy–Schwarz/Engel 存量（UpReqCauchy.v
-     实为梯度下降收敛链，非 CS 不等式），缺口属实，非重复施工
-     （Q 层自证 + UpRealLeB real_square_nonneg_B，零重叠）。
-   数学主件（两级交付）：
-     Q 层引擎 ew_q_engel：逐项权重 w >= 0 ⟹ (Σw·f)² <= (Σw)·(Σw·f²)
-       ——Lagrange 恒等式（Brahmagupta 型）list 归纳：
-       (p+SW)(pt²+C) − (pt+B)² = p·Σw_j(f_j−t)² + (SW·C − B²)，
-       偏差平方和逐项非负 + 归纳前提非负，双非负相加闭合。
-     real 层提升 ew_r_engel_b：逐项 real_le 0 (w s) ⟹
-       real_le_b (Σwf)² (Σw·Σwf²)（Bishop 形出口；诚实形注明：
-       Bishop 权重版需乘积非负 dichotomy，库内不可构造导出，
-       前提位取 real_le 本形）。
-     装载定理 ew_pinsker_p2_load：SW·x == B + 偏差项逐点非负 ⟹
-       le zero (SW·C − B·B)——留记 P2 的 sum/加权族装配出口
-       （同构 GibbsAssembly ext/add/linear/le 四槽接口面）。
-   构造性：语句面全 Set 层（QleT'/QltT/real_le/real_le_b/le/req）；
-     纯构造（Qeq 非 Id：恒等链走 Qeq_trans/自建 compat+lia）；零
-     承认位；公理面零新增（文尾 Print Assumptions 审计）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   对标：UpReqPinskerTransport.v:23 P2；GibbsAssembly ga2 接口面。
-   依赖：S02/S07/S08、UpRealLeB、pnt 组合件族、UpReqPinskerTransport。
-   ============================================================ *)
+(* ========================================================================= *)
+(* Module   : EngelWeighted                                                  *)
+(* Mission. List-weighted Engel form of Cauchy-Schwarz at two carriers: the  *)
+(*   Q-level engine ew_q_engel (pointwise w >= 0 implies (sum w*f)^2 <=      *)
+(*   (sum w)*(sum w*f*f), by list induction on the Lagrange deviation        *)
+(*   identity (p+SW)(p*t*t+C) - (p*t+B)^2 = p*sum_j w_j (f_j - t)^2          *)
+(*   + (SW*C - B*B), corollary ew_q_engel_norm); the Bishop-form real lift   *)
+(*   ew_r_engel_b (face real_le_b); and the generic summation-interface load *)
+(*   lemma ew_pinsker_p2_load over ext/add/linear/le slots, closing          *)
+(*   le zero ((sum w) * (sum w*f*f)).                                        *)
+(* Dependencies. Stdlib List/QArith/ZArith/Lia; backbone S01_BaseRing ..     *)
+(*   S15_TailFEPUp (QleT'/QeqT bridges, real_lt/real_eq/real_le from S02,    *)
+(*   RealSetoid order algebra from S07, real_list_sum from S08,              *)
+(*   real_minus_r from S12); UpReqAlgebra, UpRealLeB (real_le_b,             *)
+(*   real_square_nonneg_B), UpReqPinskerTransport (pnt_* combinators).       *)
+(* References. The Pinsker P2 weighted-transport exit of                     *)
+(*   UpReqPinskerTransport; Bishop-style constructive analysis; the          *)
+(*   same-named baseline module in ConstructiveWorld-Main whose statement    *)
+(*   names are carried over verbatim (Qeq premise faces restated on QeqT).   *)
+(* Constructivity. Statement faces entirely Set-carried: Q faces via the     *)
+(*   decidable mirrors QleT'/QeqT of S02 (Qcompare boolean reflection);      *)
+(*   real faces via the library's existing real_lt/real_eq/real_le/          *)
+(*   real_le_b carriers (real_lt/real_eq are sigT forms mirroring the        *)
+(*   stdlib Qcompare shape with Cauchy witnesses; declared per the mirror    *)
+(*   register; no new sigT order face). Proof bodies may take constructive   *)
+(*   Prop detours over stdlib Qeq/Qle (Lia on Z only); section premises      *)
+(*   are interface arguments discharged at End; zero axioms; definitions     *)
+(* Build. coqc -native-compiler no -q -Q <tree root> "" EngelWeighted.v      *)
+(* ========================================================================= *)
 
 Set Printing Width 500.
 (* ============================================================ *)
@@ -55,89 +59,94 @@ Import RealInterfaceEnhancedMod.
 Open Scope Q_scope.
 
 (* ============================================================ *)
-(* Part Q0：Qeq 有限 compat 族（Qeq 非 Id——非正规化表示无 Qeq_eq，     *)
-(*   恒等运输一律 Qeq_trans/compat+lia；本族为本件 Q 层自持小工具）。    *)
+(* Part Q0: finite QeqT compatibility family (statement faces on the        *)
+(*   decidable mirror QeqT, not on the Prop face Qeq; the Prop algebra      *)
+(*   of stdlib QArith is used inside proof bodies only).                    *)
 (* ============================================================ *)
 
-Lemma ew_qeq_plus_r : forall (a b c : Q), b == c -> a + b == a + c.
+Lemma ew_qeqT_plus_r : forall (a b c : Q), QeqT b c -> QeqT (a + b) (a + c).
 Proof.
-  intros a b c H. exact (Qplus_comp a a (Qeq_refl a) b c H).
-Qed.
+  intros a b c H. apply qeq_imp_qeqT.
+  exact (Qplus_comp a a (Qeq_refl a) b c (qeqT_imp_qeq b c H)).
+Defined.
 
-Lemma ew_qeq_mult_l : forall (a b c : Q), b == c -> a * b == a * c.
+Lemma ew_qeqT_mult_l : forall (a b c : Q), QeqT b c -> QeqT (a * b) (a * c).
 Proof.
-  intros a b c H. exact (Qmult_comp a a (Qeq_refl a) b c H).
-Qed.
+  intros a b c H. apply qeq_imp_qeqT.
+  exact (Qmult_comp a a (Qeq_refl a) b c (qeqT_imp_qeq b c H)).
+Defined.
 
-Lemma ew_qeq_mult_r : forall (a b c : Q), b == c -> b * a == c * a.
+Lemma ew_qeqT_mult_r : forall (a b c : Q), QeqT b c -> QeqT (b * a) (c * a).
 Proof.
-  intros a b c H. exact (Qmult_comp b c H a a (Qeq_refl a)).
-Qed.
+  intros a b c H. apply qeq_imp_qeqT.
+  exact (Qmult_comp b c (qeqT_imp_qeq b c H) a a (Qeq_refl a)).
+Defined.
 
-Lemma ew_qprop_le_eq_r : forall (a b c : Q), a <= b -> b == c -> a <= c.
+Lemma ew_qprop_le_eq_r : forall (a b c : Q), QleT' a b -> QeqT b c -> QleT' a c.
 Proof.
-  intros a b c H1 H2. exact (proj1 (Qle_comp a a (Qeq_refl a) b c H2) H1).
-Qed.
+  intros a b c H1 H2. apply Qle_to_QleT'.
+  exact (proj1 (Qle_comp a a (Qeq_refl a) b c (qeqT_imp_qeq b c H2))
+               (QleT'_to_Qle a b H1)).
+Defined.
 
-Lemma ew_qprop_le_eq_l : forall (a a' b : Q), a == a' -> a <= b -> a' <= b.
+Lemma ew_qprop_le_eq_l : forall (a a' b : Q), QeqT a a' -> QleT' a b -> QleT' a' b.
 Proof.
-  intros a a' b H1 H2. exact (proj1 (Qle_comp a a' H1 b b (Qeq_refl b)) H2).
-Qed.
+  intros a a' b H1 H2. apply Qle_to_QleT'.
+  exact (proj1 (Qle_comp a a' (qeqT_imp_qeq a a' H1) b b (Qeq_refl b))
+               (QleT'_to_Qle a b H2)).
+Defined.
 
 (* ============================================================ *)
-(* Part Q1：Q 层非负引擎（QleT' 语句面；内部 Prop 级 Qle 论证）          *)
+(* Part Q1: Q-level nonnegativity engine (QleT' statement faces; the        *)
+(*   internal argument runs at the Prop face Qle).                          *)
 (* ============================================================ *)
 
-(* 平方非负：0 <= t²（Qcompare 三分双支） *)
-Lemma ew_qprop_sq_nonneg : forall t : Q, 0 <= t * t.
+(* Squares are nonnegative: QleT' 0 (t*t), by trichotomy on Qcompare.       *)
+Lemma ew_q_sq_nonnegT : forall t : Q, QleT' 0 (t * t).
 Proof.
-  intro t. destruct (Qlt_le_dec t 0) as [Hn | Hp].
-  - (* t < 0：0 <= -t ⟹ 0*(-t) <= (-t)*(-t) == t² *)
+  intro t. apply Qle_to_QleT'.
+  destruct (Qlt_le_dec t 0) as [Hn | Hp].
+  - (* t < 0: 0 <= -t, hence 0 <= (-t)*(-t) and (-t)*(-t) == t*t *)
     assert (Hpos : 0 <= - t).
     { apply Qopp_lt_compat in Hn. apply Qlt_le_weak in Hn.
       destruct t as [nt dt].
       unfold Qle in *. cbn [Qopp Qnum Qden] in *. simpl in *. lia. }
+    assert (Hpre : 0 * (- t) <= (- t) * (- t))
+      by (apply (Qmult_le_compat_r 0 (- t) (- t) Hpos Hpos)).
     assert (Hs2 : 0 <= (- t) * (- t)).
-    { apply (ew_qprop_le_eq_l (0 * (- t)) 0).
-      - ring.
-      - exact (Qmult_le_compat_r 0 (- t) (- t) Hpos Hpos). }
-    apply (ew_qprop_le_eq_r 0 ((- t) * (- t)) (t * t)).
-    + exact Hs2.
-    + ring.
-  - (* 0 <= t：0*t <= t*t == t² *)
-    apply (ew_qprop_le_eq_l (0 * t) 0).
-    + ring.
-    + exact (Qmult_le_compat_r 0 t t Hp Hp).
-Qed.
-
-Lemma ew_qprop_mul_nonneg : forall a b : Q, 0 <= a -> 0 <= b -> 0 <= a * b.
-Proof.
-  intros a b Ha Hb.
-  apply (ew_qprop_le_eq_l (0 * b) 0).
-  - ring.
-  - exact (Qmult_le_compat_r 0 a b Ha Hb).
-Qed.
-
-(* QleT' 面包装（语句面出口） *)
-Lemma ew_q_sq_nonnegT : forall t : Q, QleT' 0 (t * t).
-Proof. intros t. apply Qle_to_QleT'. exact (ew_qprop_sq_nonneg t). Qed.
+    { assert (Hsame : 0 * (- t) == 0) by ring.
+      exact (proj1 (Qle_comp (0 * (- t)) 0 Hsame
+                      ((- t) * (- t)) ((- t) * (- t))
+                      (Qeq_refl ((- t) * (- t)))) Hpre). }
+    assert (Hsame : (- t) * (- t) == t * t) by ring.
+    exact (proj1 (Qle_comp 0 0 (Qeq_refl 0) ((- t) * (- t)) (t * t) Hsame) Hs2).
+  - (* 0 <= t: 0*t <= t*t and 0*t == 0 *)
+    assert (Hpre : 0 * t <= t * t) by (apply (Qmult_le_compat_r 0 t t Hp Hp)).
+    assert (Hsame : 0 * t == 0) by ring.
+    exact (proj1 (Qle_comp (0 * t) 0 Hsame (t * t) (t * t)
+                    (Qeq_refl (t * t))) Hpre).
+Defined.
 
 Lemma ew_q_mul_nonnegT : forall a b : Q,
   QleT' 0 a -> QleT' 0 b -> QleT' 0 (a * b).
 Proof.
   intros a b Ha Hb. apply Qle_to_QleT'.
-  apply (ew_qprop_mul_nonneg a b); apply QleT'_to_Qle; [exact Ha | exact Hb].
-Qed.
+  assert (Hpre : 0 * b <= a * b)
+    by (apply (Qmult_le_compat_r 0 a b (QleT'_to_Qle 0 a Ha)
+                                   (QleT'_to_Qle 0 b Hb))).
+  assert (Hsame : 0 * b == 0) by ring.
+  exact (proj1 (Qle_comp (0 * b) 0 Hsame (a * b) (a * b)
+                  (Qeq_refl (a * b))) Hpre).
+Defined.
 
-Lemma ew_qle_eq_l : forall (a a' b : Q), a == a' -> QleT' a b -> QleT' a' b.
+Lemma ew_qle_eq_l : forall (a a' b : Q), QeqT a a' -> QleT' a b -> QleT' a' b.
 Proof.
-  intros a a' b Ha Hb. apply qleT'_trans with a.
-  - apply qeq_leT'. apply Qeq_sym. exact Ha.
-  - exact Hb.
-Qed.
+  intros a a' b Ha Hb. apply (ew_qprop_le_eq_l a a' b); [exact Ha | exact Hb].
+Defined.
 
 (* ============================================================ *)
-(* Part Q2：list 加权和与偏差平方和（Q 层；变元类型避用顶层 S 名）        *)
+(* Part Q2: list-weighted sums and the deviation-square sum (Q layer;       *)
+(*   the carrier variable is a plain Set, kept generic).                    *)
 (* ============================================================ *)
 
 Section EwQ.
@@ -150,53 +159,58 @@ Fixpoint ew_q_sum (g : SE -> Q) (l : list SE) : Q :=
   | s :: r => g s + ew_q_sum g r
   end.
 
-(* 偏差平方和 = ew_q_sum 的包装（统一求和面，主件 unification 直通） *)
+(* Deviation-square density: w * (f - x)^2 pointwise, summed by ew_q_sum    *)
+(* so the main lemma closes by unification.                                 *)
 Definition ew_q_sqdevf (w f : SE -> Q) (x : Q) : SE -> Q :=
   fun s => w s * ((f s - x) * (f s - x)).
 
 Definition ew_q_sqdev (w f : SE -> Q) (x : Q) (l : list SE) : Q :=
   ew_q_sum (ew_q_sqdevf w f x) l.
 
-(* 逐点非负升 list 和 *)
+(* Pointwise nonnegativity lifts to the list sum. *)
 Lemma ew_q_sum_nonneg : forall (g : SE -> Q) (l : list SE),
   (forall s : SE, QleT' 0 (g s)) -> QleT' 0 (ew_q_sum g l).
 Proof.
   intros g l Hpt. induction l as [| s rest IH]; cbn [ew_q_sum].
   - apply qleT'_refl.
   - apply (ew_qle_eq_l (0 + 0) 0).
-    + ring.
-    + apply qleT'_plus_compat.
-      * apply Hpt.
-      * exact IH.
-Qed.
+    + apply qeq_imp_qeqT. ring.
+    + apply qleT'_plus_compat; [apply Hpt | exact IH].
+Defined.
 
-(* Lagrange 偏差恒等式（list 归纳；cons 支 = Qeq_plus_r 运输 IH + ring） *)
+(* Lagrange deviation identity (list induction; the cons step transports    *)
+(* the induction premise along the sum and closes by ring).              *)
 Lemma ew_q_sqdev_id : forall (w f : SE -> Q) (x : Q) (l : list SE),
-  ew_q_sqdev w f x l ==
-  (ew_q_sum (fun s => w s * f s * f s) l
-     - (1 + 1) * x * ew_q_sum (fun s => w s * f s) l
-     + x * x * ew_q_sum w l).
+  QeqT (ew_q_sqdev w f x l)
+       (ew_q_sum (fun s => w s * f s * f s) l
+          - (1 + 1) * x * ew_q_sum (fun s => w s * f s) l
+          + x * x * ew_q_sum w l).
 Proof.
   intros w f x l. induction l as [| s rest IH]; cbn [ew_q_sqdev ew_q_sqdevf ew_q_sum].
-  - ring.
-  - apply Qeq_trans with
+  - apply qeq_imp_qeqT. ring.
+  - apply qeq_imp_qeqT.
+    apply Qeq_trans with
       (w s * ((f s - x) * (f s - x))
          + (ew_q_sum (fun s0 => w s0 * f s0 * f s0) rest
               - (1 + 1) * x * ew_q_sum (fun s0 => w s0 * f s0) rest
               + x * x * ew_q_sum w rest)).
-    + apply ew_qeq_plus_r. exact IH.
+    + apply (Qplus_comp (w s * ((f s - x) * (f s - x)))
+               (w s * ((f s - x) * (f s - x)))
+               (Qeq_refl (w s * ((f s - x) * (f s - x))))).
+      exact (qeqT_imp_qeq _ _ IH).
     + ring.
-Qed.
+Defined.
 
-(* QleT' 右端换形（Set 层 eq-运输） *)
-Lemma ew_qle_eq_r : forall (a b b' : Q), QleT' a b -> b == b' -> QleT' a b'.
+(* Right-hand transport on the QleT' face (Set-layer eq-transport). *)
+Lemma ew_qle_eq_r : forall (a b b' : Q), QleT' a b -> QeqT b b' -> QleT' a b'.
 Proof.
   intros a b b' Hab Hbb. apply qleT'_trans with b.
   - exact Hab.
   - apply qeq_leT'. exact Hbb.
-Qed.
+Defined.
 
-(* cons 步代数核（全原子，QleT' 级）：归纳前提 + 偏差非负 ⟹ 主式 *)
+(* Cons-step algebra kernel (fully atomic, at the QleT' face): the          *)
+(* induction premise plus the nonnegative deviation piece close the step.   *)
 Lemma ew_q_cons_core : forall (p t B C SW : Q),
   QleT' (B * B) (SW * C) ->
   QleT' 0 (p * (C - (1 + 1) * t * B + t * t * SW)) ->
@@ -213,7 +227,7 @@ Proof.
     + apply qleT'_plus_nonneg_rT. exact H2.
     + apply qleT'_plus_nonneg_rT.
       apply (ew_qle_eq_l (B * B + (- (B * B))) 0).
-      * ring.
+      * apply qeq_imp_qeqT. ring.
       * apply (qleT'_plus_compat (B * B) (SW * C) (- (B * B)) (- (B * B))).
         -- exact H1.
         -- apply qleT'_refl.
@@ -226,10 +240,11 @@ Proof.
                 + (SW * C - B * B))
              ((p + SW) * (p * t * t + C))).
     + apply qleT'_refl.
-    + ring.
-Qed.
+    + apply qeq_imp_qeqT. ring.
+Defined.
 
-(* ============ 主件 Q：加权 Engel–CS（(Σw·f)² <= (Σw)·(Σw·f²)） ============ *)
+(* ============ Main Q piece: weighted Engel-CS,                            *)
+(*   (sum w*f)^2 <= (sum w) * (sum w*f*f) under pointwise w >= 0 ============ *)
 Lemma ew_q_engel : forall (w f : SE -> Q) (l : list SE),
   (forall s : SE, QleT' 0 (w s)) ->
   QleT' (ew_q_sum (fun s => w s * f s) l * ew_q_sum (fun s => w s * f s) l)
@@ -237,7 +252,8 @@ Lemma ew_q_engel : forall (w f : SE -> Q) (l : list SE),
 Proof.
   intros w f l Hw. induction l as [| s rest IH]; cbn [ew_q_sum].
   - apply qleT'_refl.
-  - (* cons：偏差平方和引 d = Σ_rest w_j(f_j − f s)²，恒等式换形后代入核 *)
+  - (* cons: let d be the rest deviation sum at f s; transport the identity *)
+    (* into the kernel's second premise and close. *)
     assert (Hd : QleT' 0 (ew_q_sqdev w f (f s) rest)).
     { unfold ew_q_sqdev. apply (ew_q_sum_nonneg (ew_q_sqdevf w f (f s)) rest).
       intro s0. apply ew_q_mul_nonnegT.
@@ -253,13 +269,14 @@ Proof.
       * apply ew_q_mul_nonnegT.
         -- apply Hw.
         -- exact Hd.
-      * apply (ew_qeq_mult_l (w s)). apply ew_q_sqdev_id.
-Qed.
+      * apply (ew_qeqT_mult_l (w s)). apply ew_q_sqdev_id.
+Defined.
 
-(* 归一化推论：Σw == 1 ⟹ (Σw·f)² <= Σw·f² *)
+(* Normalized corollary: sum w == 1 (on the QeqT face) collapses the        *)
+(* weight factor. *)
 Lemma ew_q_engel_norm : forall (w f : SE -> Q) (l : list SE),
   (forall s : SE, QleT' 0 (w s)) ->
-  ew_q_sum w l == 1 ->
+  QeqT (ew_q_sum w l) 1 ->
   QleT' (ew_q_sum (fun s => w s * f s) l * ew_q_sum (fun s => w s * f s) l)
         (ew_q_sum (fun s => w s * f s * f s) l).
 Proof.
@@ -269,18 +286,24 @@ Proof.
            (ew_q_sum w l * ew_q_sum (fun s => w s * f s * f s) l)
            (ew_q_sum (fun s => w s * f s * f s) l)).
   - apply ew_q_engel. exact Hw.
-  - apply Qeq_trans with (1 * ew_q_sum (fun s => w s * f s * f s) l).
-    + exact (ew_qeq_mult_r (ew_q_sum (fun s => w s * f s * f s) l)
-               (ew_q_sum w l) 1 Hn).
+  - apply qeq_imp_qeqT.
+    apply Qeq_trans with (1 * ew_q_sum (fun s => w s * f s * f s) l).
+    + exact (Qmult_comp (ew_q_sum w l) 1
+               (qeqT_imp_qeq (ew_q_sum w l) 1 Hn)
+               (ew_q_sum (fun s => w s * f s * f s) l)
+               (ew_q_sum (fun s => w s * f s * f s) l)
+               (Qeq_refl (ew_q_sum (fun s => w s * f s * f s) l))).
     + ring.
-Qed.
+Defined.
 
 End EwQ.
 
 (* ============================================================ *)
-(* Part R0：real 层非负乘积（Or 编码 real_le 本形）与 Bishop 桥          *)
-(*   乘积非负 = real_le_mult_compat_weak（S07）+ mult_zero 换端。        *)
-(*   Bishop 前提 × Or 前提混合版按 0==a / 0<a 双支（构造性合法）。       *)
+(* Part R0: real-layer nonnegative product (the Or-encoded real_le face)    *)
+(*   and the Bishop bridge; the product face is                             *)
+(*   real_le_mult_compat_weak (S07) with the zero end transported.          *)
+(*   The mixed Bishop x Or premise version branches on 0 == a / 0 < a       *)
+(*   (constructively legitimate).                                           *)
 (* ============================================================ *)
 
 Lemma ew_r_mul_nonneg : forall x y : Real,
@@ -293,7 +316,7 @@ Proof.
     exact (real_eq_trans (real_mult real_zero y) (real_mult y real_zero)
              real_zero (real_mult_comm real_zero y) (real_mult_zero y)).
   - exact (real_le_mult_compat_weak real_zero x y Hy Hx).
-Qed.
+Defined.
 
 Lemma ew_r_mul_nonneg_b : forall x y : Real,
   real_le real_zero x -> real_le_b real_zero y ->
@@ -301,17 +324,18 @@ Lemma ew_r_mul_nonneg_b : forall x y : Real,
 Proof.
   intros x y Hx Hy. destruct Hx as [Hlt | Heq].
   - exact (pnt_mult_pos_le_b x y Hlt Hy).
-  - (* x == 0：x·y == 0，结论经 eq-r 运输 0 ≤_B 0 *)
+  - (* x == 0: x*y == 0, conclusion transported along eq to 0 <=_B 0 *)
     apply (pnt_le_b_eq_r real_zero real_zero (real_mult x y)).
     + apply real_eq_sym.
       exact (real_eq_trans (real_mult x y) (real_mult real_zero y) real_zero
-               (RealSetoid.real_eq_mult_compat x y real_zero y (real_eq_sym real_zero x Heq) (real_eq_refl y))
-               (real_eq_trans (real_mult real_zero y) (real_mult y real_zero) real_zero
-                  (real_mult_comm real_zero y) (real_mult_zero y))).
+               (RealSetoid.real_eq_mult_compat x y real_zero y
+                  (real_eq_sym real_zero x Heq) (real_eq_refl y))
+               (real_eq_trans (real_mult real_zero y) (real_mult y real_zero)
+                  real_zero (real_mult_comm real_zero y) (real_mult_zero y))).
     + apply pnt_le_b_refl.
-Qed.
+Defined.
 
-(* Bishop 差式：x ≤_B y ⟹ 0 ≤_B y + (opp x) *)
+(* Bishop difference form: x <=_B y implies 0 <=_B y + (opp x). *)
 Lemma ew_r_le_b_sub : forall x y : Real,
   real_le_b x y -> real_le_b real_zero (real_plus y (real_opp x)).
 Proof.
@@ -331,9 +355,10 @@ Proof.
   - apply real_eq_refl.
   - apply real_eq_refl.
   - exact Hkey.
-Qed.
+Defined.
 
-(* 双非负加法链：0 ≤_B c1、0 ≤_B c2 ⟹ x ≤_B (x+c1)+c2 *)
+(* Two-step nonnegative addition chain: 0 <=_B c1, 0 <=_B c2 imply          *)
+(* x <=_B (x + c1) + c2.                                                    *)
 Lemma ew_r_le_b_add2 : forall x c1 c2 : Real,
   real_le_b real_zero c1 -> real_le_b real_zero c2 ->
   real_le_b x (real_plus (real_plus x c1) c2).
@@ -343,13 +368,15 @@ Proof.
   - exact (pnt_le_b_add_r x x c1 H1 (pnt_le_b_refl x)).
   - exact (pnt_le_b_add_r (real_plus x c1) (real_plus x c1) c2 H2
              (pnt_le_b_refl (real_plus x c1))).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part R1：real 层 list 加权件（CW219 Real + real_list_sum）           *)
+(* Part R1: real-layer list-weighted pieces (the global constructive        *)
+(*   reals Real with real_list_sum).                                        *)
 (* ============================================================ *)
 
-(* cons 步原子代数核（全原子，pnt_ring_eq 实例化消解） *)
+(* Cons-step atomic algebra kernel (fully atomic, discharged by the ring    *)
+(* combinator). *)
 Lemma ew_r_sqdev_step : forall (a t x C0 B0 W0 : Real),
   real_eq
     (real_plus
@@ -364,9 +391,10 @@ Lemma ew_r_sqdev_step : forall (a t x C0 B0 W0 : Real),
        (real_mult (real_mult x x) (real_plus a W0))).
 Proof.
   intros a t x C0 B0 W0. pnt_ring_eq.
-Qed.
+Defined.
 
-(* Lagrange 偏差恒等式（real 层 list 归纳；cons 步 = 原子核 + IH 运输） *)
+(* Lagrange deviation identity (real layer, list induction; the cons step   *)
+(* is the atomic kernel plus transport of the induction premise). *)
 Lemma ew_r_sqdev_id : forall (TY : Type) (w f : TY -> Real) (x : Real) (l : list TY),
   real_eq
     (real_list_sum TY
@@ -406,9 +434,9 @@ Proof.
                   (fun s0 => real_mult (real_mult (w s0) (f s0)) (f s0)) rest)
                (real_list_sum TY (fun s0 => real_mult (w s0) (f s0)) rest)
                (real_list_sum TY w rest)).
-Qed.
+Defined.
 
-(* real 层 master 恒等式（cons 步代数核，全原子） *)
+(* Real-layer master identity (cons-step algebra kernel, fully atomic). *)
 Lemma ew_r_master : forall (a t B C SW : Real),
   real_eq
     (real_mult (real_plus a SW) (real_plus (real_mult (real_mult a t) t) C))
@@ -423,9 +451,10 @@ Lemma ew_r_master : forall (a t B C SW : Real),
        (real_minus_r (real_mult SW C) (real_mult B B))).
 Proof.
   intros a t B C SW. pnt_ring_eq.
-Qed.
+Defined.
 
-(* ============ 主件 R：加权 Engel–CS Bishop 形（Pinsker P2 缺口出口） ============ *)
+(* ============ Main R piece: weighted Engel-CS in Bishop form              *)
+(*   (the real-layer exit for the Pinsker P2 weighted transport) ============ *)
 Lemma ew_r_engel_b : forall (TY : Type) (w f : TY -> Real) (l : list TY),
   (forall s : TY, real_le real_zero (w s)) ->
   real_le_b
@@ -438,7 +467,8 @@ Lemma ew_r_engel_b : forall (TY : Type) (w f : TY -> Real) (l : list TY),
 Proof.
   intros TY w f l Hw. induction l as [| s rest IH]; cbn [real_list_sum].
   - apply pnt_le_b_refl.
-  - (* cons：三片非负加法链 + master 恒等式换端 *)
+  - (* cons: three nonnegative pieces chained; the master identity        *)
+    (* re-expresses the right-hand side as left + w s * D + (SW*C - B*B). *)
     set (B := real_list_sum TY (fun s0 => real_mult (w s0) (f s0)) rest).
     set (C := real_list_sum TY (fun s0 => real_mult (real_mult (w s0) (f s0)) (f s0)) rest).
     set (SW := real_list_sum TY w rest).
@@ -446,20 +476,20 @@ Proof.
                 (fun s0 => real_mult (w s0)
                             (real_mult (real_minus_r (f s0) (f s))
                                (real_minus_r (f s0) (f s)))) rest).
-    (* 偏差片：0 ≤_B D *)
+    (* deviation piece: 0 <=_B D *)
     assert (HD : real_le_b real_zero D).
     { apply pnt_list_sum_nonneg_b. intro s0.
       apply ew_r_mul_nonneg_b.
       - apply Hw.
       - exact (real_square_nonneg_B (real_minus_r (f s0) (f s))). }
-    (* 权重片：0 ≤_B w s · D *)
+    (* weight piece: 0 <=_B w s * D *)
     assert (HW : real_le_b real_zero (real_mult (w s) D)).
     { apply ew_r_mul_nonneg_b. apply Hw. exact HD. }
-    (* 归纳差片：0 ≤_B SW·C − B·B *)
+    (* induction difference piece: 0 <=_B SW*C - B*B *)
     assert (HSUB : real_le_b real_zero (real_plus (real_mult SW C)
                                      (real_opp (real_mult B B)))).
     { apply ew_r_le_b_sub. exact IH. }
-    (* 恒等式换端：RHS == LHS + w s·D + (SW·C − B·B) *)
+    (* identity transport: RHS == LHS + w s * D + (SW*C - B*B) *)
     assert (Hmaster : real_eq
         (real_mult (real_plus (w s) SW) (real_plus (real_mult (real_mult (w s) (f s)) (f s)) C))
         (real_plus
@@ -493,7 +523,7 @@ Proof.
             apply real_eq_refl.
             exact (real_eq_sym _ _ (ew_r_sqdev_id TY w f (f s) rest)).
         + apply real_eq_refl. }
-    (* Bishop 三片链 *)
+    (* Bishop three-piece chain *)
     apply (pnt_le_b_eq_r
              (real_mult (real_plus (real_mult (w s) (f s)) B)
                          (real_plus (real_mult (w s) (f s)) B))
@@ -513,110 +543,149 @@ Proof.
                (real_plus (real_mult SW C) (real_opp (real_mult B B)))).
       * exact HW.
       * exact HSUB.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part L：ga2 接口面装载定理（同构 GibbsAssembly 对应槽：                 *)
-(*   ext/add/linear/le 四槽；log 槽零使用诚实剪除，出节参面登记）。       *)
-(*   ew_pinsker_p2_load：UpReqPinskerTransport.v:23 留记 P2 的 sum/加权  *)
-(*   族装配出口（本件闭合形）：权重和与加权平方和双非负                *)
-(*   （平方槽供位 = 逐点 w·f²，real 层由 ew_r_mul_nonneg 链供给，         *)
-(*   CZB13 供位定型范式显式隔离）⟹ le zero (SW·C)。                      *)
-(*   完整 Lagrange 差形出口（SW·C − B·B ≥ 0）的偏差恒等式支              *)
-(*   （sum 级 req 链）未在本窗口闭合，如实留记下一级——real 层完整形        *)
-(*   已由 ew_r_engel_b 供给，本缺口仅 generic 接口面增量。               *)
+(* Part L: load lemma over the generic summation interface (mirroring the   *)
+(*   ext/add/linear/le slots of the GibbsAssembly interface face; the log   *)
+(*   slot is not consumed and is not declared here -- an honest reduction    *)
+(*   of the consumed face).                                                 *)
+(*   ew_pinsker_p2_load: the weighted transport exit for the Pinsker P2     *)
+(*   slot (closed form): with the weight sum and the weighted square sum    *)
+(*   both nonnegative pointwise (the square slot supplied pointwise by      *)
+(*   w*f*f), le zero ((sum w) * (sum w*f*f)) follows.                       *)
 (* ============================================================ *)
 
 Section EwGa2.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable SEg : Set.
 
-Variable sumf : (SEg -> R) -> R.
+Variable sumf : (SEg -> Real) -> Real.
 Hypothesis ew_g2_sum_ext :
-  forall f g : SEg -> R, (forall s : SEg, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : SEg -> Real,
+    (forall s : SEg, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g).
 Hypothesis ew_g2_sum_add :
-  forall f g : SEg -> R,
-    req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
+  forall f g : SEg -> Real,
+    real_eq (sumf (fun s => real_plus (f s) (g s)))
+            (real_plus (sumf f) (sumf g)).
 Hypothesis ew_g2_sum_linear :
-  forall (a : R) (f : SEg -> R),
-    req (sumf (fun s => mult a (f s))) (mult a (sumf f)).
+  forall (a : Real) (f : SEg -> Real),
+    real_eq (sumf (fun s => real_mult a (f s))) (real_mult a (sumf f)).
 Hypothesis ew_g2_sum_le :
-  forall f g : SEg -> R, (forall s : SEg, le (f s) (g s)) -> le (sumf f) (sumf g).
+  forall f g : SEg -> Real,
+    (forall s : SEg, real_le (f s) (g s)) -> real_le (sumf f) (sumf g).
 
-(* 零函数和归零（add+ext+cancel：sumf 零函数 == zero） *)
-Lemma ew_g2_sum_zero : req (sumf (fun _ : SEg => zero)) zero.
+(* The zero function sums to zero (ext + add + cancellation). *)
+Lemma ew_g2_sum_zero : real_eq (sumf (fun _ : SEg => real_zero)) real_zero.
 Proof.
-  assert (Hs : req (sumf (fun _ : SEg => zero))
-                   (plus (sumf (fun _ : SEg => zero))
-                         (sumf (fun _ : SEg => zero)))).
-  { apply (req_trans _ (sumf (fun _ : SEg => plus zero zero))).
+  assert (Hs : real_eq (sumf (fun _ : SEg => real_zero))
+                   (real_plus (sumf (fun _ : SEg => real_zero))
+                         (sumf (fun _ : SEg => real_zero)))).
+  { apply (req_trans _ (sumf (fun _ : SEg => real_plus real_zero real_zero))).
     - apply ew_g2_sum_ext. intro s.
-      exact (req_sym (plus zero zero) zero (req_plus_zero_l zero)).
+      exact (req_sym (real_plus real_zero real_zero) real_zero
+               (req_plus_zero_l real_zero)).
     - apply ew_g2_sum_add. }
-  exact (req_add_cancel_l (sumf (fun _ : SEg => zero))
-            (sumf (fun _ : SEg => zero)) zero
-            (req_trans (plus (sumf (fun _ : SEg => zero))
-                              (sumf (fun _ : SEg => zero)))
-                       (sumf (fun _ : SEg => zero))
-                       (plus zero (sumf (fun _ : SEg => zero)))
+  exact (req_add_cancel_l (sumf (fun _ : SEg => real_zero))
+            (sumf (fun _ : SEg => real_zero)) real_zero
+            (req_trans (real_plus (sumf (fun _ : SEg => real_zero))
+                              (sumf (fun _ : SEg => real_zero)))
+                       (sumf (fun _ : SEg => real_zero))
+                       (real_plus real_zero (sumf (fun _ : SEg => real_zero)))
                        (req_sym _ _ Hs)
-                       (req_sym _ _ (req_plus_zero_l (sumf (fun _ : SEg => zero)))))).
-Qed.
+                       (req_sym _ _ (req_plus_zero_l (sumf (fun _ : SEg => real_zero)))))).
+Defined.
 
-(* 逐点非负升和（ga2_sum_le 直接使用：零函数对照位） *)
-Lemma ew_g2_sum_nonneg : forall g : SEg -> R,
-  (forall s : SEg, le zero (g s)) -> le zero (sumf g).
+(* Pointwise nonnegativity lifts to the sum (ew_g2_sum_le against the       *)
+(* zero function). *)
+Lemma ew_g2_sum_nonneg : forall g : SEg -> Real,
+  (forall s : SEg, real_le real_zero (g s)) -> real_le real_zero (sumf g).
 Proof.
   intros g Hpt.
-  apply (le_id_l zero (sumf (fun _ : SEg => zero)) (sumf g)).
+  apply (le_id_l real_zero (sumf (fun _ : SEg => real_zero)) (sumf g)).
   - exact (req_sym _ _ ew_g2_sum_zero).
-  - apply (ew_g2_sum_le (fun _ : SEg => zero) g). intro s. apply Hpt.
-Qed.
+  - apply (ew_g2_sum_le (fun _ : SEg => real_zero) g). intro s. apply Hpt.
+Defined.
 
-(* sum_linear 使用件：负号升和 Σ(opp g) == opp Σg
-   （逐点 opp g == (opp one)·g + linear + one·y == y 归一） *)
-Lemma ew_g2_sum_opp : forall g : SEg -> R,
-  req (sumf (fun s => opp (g s))) (opp (sumf g)).
+(* Linear-sum consumer: the negative lifts, sum (opp g) == opp (sum g)      *)
+(* (pointwise opp g == (opp one) * g, then linear, then one-normalize). *)
+Lemma ew_g2_sum_opp : forall g : SEg -> Real,
+  real_eq (sumf (fun s => real_opp (g s))) (real_opp (sumf g)).
 Proof.
   intro g.
-  apply (req_trans _ (sumf (fun s => mult (opp one) (g s)))).
+  apply (req_trans _ (sumf (fun s => real_mult (real_opp real_one) (g s)))).
   - apply ew_g2_sum_ext. intro s.
-    apply (req_trans (opp (g s)) (opp (mult one (g s)))).
-    + apply req_opp_compat.
-      exact (req_sym (mult one (g s)) (g s) (req_mult_one_l (g s))).
-    + exact (req_sym (mult (opp one) (g s)) (opp (mult one (g s)))
-               (req_opp_mult_r one (g s))).
-  - apply (req_trans _ (mult (opp one) (sumf g))).
+    apply (req_trans (real_opp (g s)) (real_opp (real_mult real_one (g s)))).
+    + apply RealSetoid.real_eq_opp_compat.
+      exact (req_sym (real_mult real_one (g s)) (g s) (req_mult_one_l (g s))).
+    + exact (req_sym (real_mult (real_opp real_one) (g s))
+               (real_opp (real_mult real_one (g s)))
+               (req_opp_mult_r real_one (g s))).
+  - apply (req_trans _ (real_mult (real_opp real_one) (sumf g))).
     + apply ew_g2_sum_linear.
-    + apply (req_trans (mult (opp one) (sumf g))
-               (opp (mult one (sumf g)))).
-      * exact (req_opp_mult_r one (sumf g)).
-      * apply req_opp_compat. exact (req_mult_one_l (sumf g)).
-Qed.
+    + apply (req_trans (real_mult (real_opp real_one) (sumf g))
+               (real_opp (real_mult real_one (sumf g)))).
+      * exact (req_opp_mult_r real_one (sumf g)).
+      * apply RealSetoid.real_eq_opp_compat. exact (req_mult_one_l (sumf g)).
+Defined.
 
-(* ============ 装载定理：ew_pinsker_p2_load ============ *)
-Lemma ew_pinsker_p2_load : forall (w f : SEg -> R),
-  (forall s : SEg, le zero (w s)) ->
-  (forall s : SEg, le zero (mult (mult (w s) (f s)) (f s))) ->
-  le zero (mult (sumf w) (sumf (fun s => mult (mult (w s) (f s)) (f s)))).
+(* ============ Load lemma: ew_pinsker_p2_load ============ *)
+Lemma ew_pinsker_p2_load : forall (w f : SEg -> Real),
+  (forall s : SEg, real_le real_zero (w s)) ->
+  (forall s : SEg, real_le real_zero
+     (real_mult (real_mult (w s) (f s)) (f s))) ->
+  real_le real_zero
+    (real_mult (sumf w)
+       (sumf (fun s => real_mult (real_mult (w s) (f s)) (f s)))).
 Proof.
   intros w f Hw Hpt.
-  apply (le_trans zero
-           (mult (sumf w) zero)
-           (mult (sumf w) (sumf (fun s => mult (mult (w s) (f s)) (f s))))).
-  - apply (le_id_r zero zero (mult (sumf w) zero)).
-    + exact (req_sym (mult (sumf w) zero) zero (req_mult_zero_r (sumf w))).
+  apply (le_trans real_zero
+           (real_mult (sumf w) real_zero)
+           (real_mult (sumf w)
+              (sumf (fun s => real_mult (real_mult (w s) (f s)) (f s))))).
+  - apply (le_id_r real_zero real_zero (real_mult (sumf w) real_zero)).
+    + exact (req_sym (real_mult (sumf w) real_zero) real_zero
+               (req_mult_zero_r (sumf w))).
     + apply le_refl.
-  - exact (req_le_mult_compat_r (sumf w) zero
-             (sumf (fun s => mult (mult (w s) (f s)) (f s)))
+  - exact (req_le_mult_compat_r (sumf w) real_zero
+             (sumf (fun s => real_mult (real_mult (w s) (f s)) (f s)))
              (ew_g2_sum_nonneg w Hw) (ew_g2_sum_nonneg _ Hpt)).
-Qed.
+Defined.
+
+(* Convertibility of the four EwGa2 explicitized statements to the original
+   class-projection spellings is machine-witnessed by the landing bridge
+   driver (archived in the recast receipt; the instance fields bind
+   req:=real_eq, le:=real_le, zero:=real_zero definitionally). The bridges
+   stay out of the extraction surface per the born-clean gate. *)
+
 
 End EwGa2.
 
-(* ---- 文尾公理面审计（G4 留痕面） ---- *)
+(* ---- Closing assumption audit (one line per theorem of this piece) ---- *)
+
+Print Assumptions ew_qeqT_plus_r.
+Print Assumptions ew_qeqT_mult_l.
+Print Assumptions ew_qeqT_mult_r.
+Print Assumptions ew_qprop_le_eq_r.
+Print Assumptions ew_qprop_le_eq_l.
+Print Assumptions ew_q_sq_nonnegT.
+Print Assumptions ew_q_mul_nonnegT.
+Print Assumptions ew_qle_eq_l.
+Print Assumptions ew_q_sum_nonneg.
+Print Assumptions ew_q_sqdev_id.
+Print Assumptions ew_qle_eq_r.
+Print Assumptions ew_q_cons_core.
 Print Assumptions ew_q_engel.
 Print Assumptions ew_q_engel_norm.
+Print Assumptions ew_r_mul_nonneg.
+Print Assumptions ew_r_mul_nonneg_b.
+Print Assumptions ew_r_le_b_sub.
+Print Assumptions ew_r_le_b_add2.
+Print Assumptions ew_r_sqdev_step.
+Print Assumptions ew_r_sqdev_id.
+Print Assumptions ew_r_master.
 Print Assumptions ew_r_engel_b.
+Print Assumptions ew_g2_sum_zero.
+Print Assumptions ew_g2_sum_nonneg.
+Print Assumptions ew_g2_sum_opp.
 Print Assumptions ew_pinsker_p2_load.

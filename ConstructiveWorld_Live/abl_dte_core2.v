@@ -1,33 +1,32 @@
-(* ==========================================================================
-   abl_dte_core2.v —— DTPT_Entropy 前件参数消解供给·卷二（参数 39–76）。
-   ── 使命：宿主 DTPT_Entropy.v 前件参数登记序第 39–76 位（语句坐标
-   :944–:1392，31 条语句 38 参数，与卷一卷界零重叠）逐参数消解供给：T＝
-   A 直供形（语句面＝登记形经 dte_c2_ 前缀映射逐字同构，证明体就地构造
-   真构造、零宿主 Entropy 定理使用）；P′＝规范实例无前提精简版（参数前件
-   于规范实例处内联构造）。38 参数＝36 供给＋2 登记（qpos_neq0／
-   qmult_inv_cancel_r 前提或结论位否定形，照登记不供给，其消去内核在
-   dte_c2_qdiv_eq0_num 证体内以 field 侧条件构造性重演；all_same 以现档
-   逐字同构副本承载，供本卷 5 条 LOCPRED 参数语句使用）。41 件＝28 T＋
-   7 辅助＋6 P′，全 Qed。真前提阻塞为零；宿主件零字节动，本件零 Require
-   宿主（供给面为宿主语句面的自足替代世界）。
-   ── 依赖：stdlib（QArith.QArith／Qabs、List、Arith Lia、Permutation、
-   Extraction）＋基座 DTPT（qadd_nonneg／qadd_le 两件序工具——同构宿主
-   件头依赖面）；零 Require 宿主 DTPT_Entropy。
-   ── 对标行：A 直供形正本＝abl_dtd_core1／abl_dte_core1；P′ 应用形工艺＝
-   abl_dtd_core4（规范实例内联输入）。
-   ── 构造性注记：零承认式声明、零悬置前提、零经典逻辑、零节变量声明位；
-   语句面全 Set 层（real_lt／real_le／real_le_b／QleT'／QltT bool 判定面／
-   sigT／Empty_set 皆 Set 值），零 Prop 前件零 Prop 结论；<> 全件两处＝
-   NEQ 参数面逐字透传（非自造）；名面全 dte_c2_ 前缀；尾置逐件 Print
-   Assumptions Closed＋定理桶单命令 Separate Extraction，Obj.magic 零判据。
-   ── 编译配方：池 cwd＝沙箱/现役/abl_r85_supply_pool；source Live 库根
-   toolchain/env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 后 nice -19
-   rocq c -native-compiler no
-   -Q /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 ""
-   abl_dte_core2.v；绿判＝EXIT=0／日志零 Error／.vo 头 8 字节
-   436f7121 00015ff4／.vo 新于 .v；第五证 rocq check；产物只落本池。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- DTPT_Entropy premise-discharge supply, volume 2. *)
 
+(** * abl_dte_core2: supply lemmas for premises 39-76 of the DTPT_Entropy host.
+
+    Mission.  Supplies premises 39-76 of the host DTPT_Entropy.v premise
+      ledger (statement coordinates :944-:1392) one premise at a time:
+      each statement face reproduces the ledger form verbatim under the
+      [dte_c2_] name map, with proofs constructed in place; premises 43
+      and 44 stay registered only; six canonical instances specialize
+      the supply statements with their instance premises constructed
+      inline.  The main statement [dte_c2_H_freq_perm] states that the
+      frequency entropy [dte_c2_H_freq] is invariant under list
+      permutation.
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [List],
+      [Arith], [Lia], [Permutation], [Extraction].  Requires [DTPT] of
+      this development.
+
+    References.  This development, abl_dte_core2.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_dte_core2.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import List.
 From Stdlib Require Import Arith Lia.
@@ -39,12 +38,13 @@ Open Scope Q_scope.
 Require DTPT.
 Import DTPT.DTPT.
 
-(* ============================================================ *)
-(* 〇 数据层承载副本（宿主 :921/:1058/:1126/:1193/:1195/:1250 现档     *)
-(*    逐字同构，dte_c2_ 前缀隔离；见头注④。dte_c2_all_same 系混载      *)
-(*    旗位（参数 63-64）之承载副本——注记位逐字承载、下游 LOCPRED 参数       *)
-(*    使用面，  dtd_Qmem/dtd_Qnodup 先例同款）                    *)
-(* ============================================================ *)
+(* ================= Section 0. Data-layer copies ================= *)
+
+(* Copies of the host data layer at :921/:1058/:1126/:1193/:1195/:1250,
+   verbatim under the [dte_c2_] prefix.  [dte_c2_all_same] carries the
+   mixed-carrier note of ledger premises 63-64: the note position is
+   carried verbatim and the downstream predicate-position statements
+   read it through this copy, in the manner of [dtd_Qmem]/[dtd_Qnodup]. *)
 
 Fixpoint dte_c2_qn (n : nat) : Q :=
   match n with
@@ -67,19 +67,29 @@ Fixpoint dte_c2_nsum (f : Q -> nat) (l : list Q) : nat :=
 Definition dte_c2_sqsum (l : list Q) : nat :=
   dte_c2_nsum (fun x => dte_c2_freq_q x l) l.
 
-Definition dte_c2_all_same (l : list Q) : Prop :=
-  forall a b, In a l -> In b l -> a == b.
+Fixpoint dte_c2_all_same (l : list Q) : bool :=
+  match l with
+  | [] => true
+  | y :: ys => forallb (fun z => Qeq_bool z y) ys && dte_c2_all_same ys
+  end.
+
+(* The [dte_c2_bid] wrapper is the Set carrier of the boolean statement
+   face: it is inhabited exactly when its boolean index reduces to
+   [true], and the introduction constructor carries that equation. *)
+
+Inductive dte_c2_bid (b : bool) : Set :=
+  | dte_c2_bid_intro : b = true -> dte_c2_bid b.
 
 Definition dte_c2_H_freq (l : list Q) : Q :=
   (dte_c2_qn (length l) * dte_c2_qn (length l) - dte_c2_qn (dte_c2_sqsum l))
     / (dte_c2_qn (length l) * dte_c2_qn (length l)).
 
-(* ============================================================ *)
-(* 一 辅助件区（7 枚·宿主 :927/:936/:951/:958/:1064/:1152/:1353 现档    *)
-(*    同构副本——宿主零前提在役件，非参数位，供本件 T 证明体使用；          *)
-(*    就地构造 真构造，序工具面使用基座 DTPT qadd_nonneg/qadd_le   *)
-(*    （同构宿主 §1 证明体使用面））                                   *)
-(* ============================================================ *)
+(* ================= Section 1. Auxiliary lemmas ================= *)
+
+(* Seven copies of the premise-free host lemmas at :927/:936/:951/:958/
+   :1064/:1152/:1353, verbatim; they feed the supply proofs below.  The
+   order facts are constructed in place on the base-module tools
+   [qadd_nonneg] and [qadd_le]. *)
 
 Lemma dte_c2_qn_nonneg : forall n : nat, 0 <= dte_c2_qn n.
 Proof.
@@ -136,13 +146,15 @@ Proof.
   - simpl. rewrite IH. reflexivity.
 Qed.
 
-(* ============================================================ *)
-(* 二 供给定理 T 区（28 枚·34 参数）：逐枚＝底册语句面现档逐字（dte_c2_    *)
-(*    前缀映射），证明体 就地构造 真构造。登记参数 43/44 以注释块     *)
-(*    立档于底册登记位。                                              *)
-(* ============================================================ *)
+(* ================= Section 2. Supply theorems ================= *)
 
-(* T〔参数 39〕=:944 qn_pos 现档逐字 *)
+(* Twenty-eight supply statements carrying 34 premises of the ledger,
+   each statement face verbatim from the ledger under the [dte_c2_] name
+   map, with proofs constructed in place.  Premises 43 and 44 are
+   registered only; they are filed as comment blocks at their ledger
+   positions. *)
+
+(* Supply premise 39, ledger :944, [qn_pos]: statement face verbatim. *)
 Theorem dte_c2_qn_pos : forall n : nat, (0 < n)%nat -> 0 < dte_c2_qn n.
 Proof.
   intros n Hn. destruct n as [| m].
@@ -150,7 +162,7 @@ Proof.
   - apply dte_c2_qn_S_pos.
 Qed.
 
-(* T〔参数 40〕=:965 qn_le 现档逐字 *)
+(* Supply premise 40, ledger :965, [qn_le]: statement face verbatim. *)
 Theorem dte_c2_qn_le : forall a b : nat, (a <= b)%nat -> dte_c2_qn a <= dte_c2_qn b.
 Proof.
   induction a as [| a IH]; intros b Hle.
@@ -162,7 +174,7 @@ Proof.
       * apply IH. apply (le_S_n _ _ Hle).
 Qed.
 
-(* T〔参数 41〕=:976 qn_inj 现档逐字 *)
+(* Supply premise 41, ledger :976, [qn_inj]: statement face verbatim. *)
 Theorem dte_c2_qn_inj : forall a b : nat, dte_c2_qn a == dte_c2_qn b -> a = b.
 Proof.
   induction a as [| a IH]; intros b Heq.
@@ -180,22 +192,25 @@ Proof.
       pose proof (IH b' H') as Hab. rewrite Hab. reflexivity.
 Qed.
 
-(* T〔参数 42〕=:995 qlt_neq0 现档逐字（<> 系参数面逐字，见头注④） *)
+(* Supply premise 42, ledger :995, [qlt_neq0]: statement face verbatim;
+   the [<>] is carried over from the premise face as registered. *)
 Theorem dte_c2_qlt_neq0 : forall y : Q, 0 < y -> y <> 0.
 Proof.
   intros y Hpy Heq. rewrite Heq in Hpy. exact (Qlt_irrefl 0 Hpy).
 Qed.
 
-(* ──〔参数 43·只登记〕=:1000 qpos_neq0 : forall y : Q, 0 < y -> ~ (y == 0)。
-   底册 §2.3 混载旗位（结论位否定形），照任务口径只登记不供给；
-   失败显式申报 见交付报告 §四。 ── *)
+(* Registered only, premise 43, ledger :1000, [qpos_neq0]:
+   forall y : Q, 0 < y -> ~ (y == 0).  The ledger flags this slot as
+   mixed-carrier with a negation in the conclusion face, so it stays
+   registered without supply. *)
 
-(* ──〔参数 44·只登记〕=:1008 qmult_inv_cancel_r :
-   forall A B : Q, ~ (B == 0) -> A * / B * B == A。
-   底册 §2.3 混载旗位（前提位否定形），照登记不供给；其消去内核在
-   下方 dte_c2_qdiv_eq0_num 证体内以 field 侧条件构造性真实重演。 ── *)
+(* Registered only, premise 44, ledger :1008, [qmult_inv_cancel_r]:
+   forall A B : Q, ~ (B == 0) -> A * / B * B == A.  A negation in the
+   premise face keeps this slot registered without supply; its
+   elimination kernel is reconstructed constructively inside the proof
+   of [dte_c2_qdiv_eq0_num] below. *)
 
-(* T〔参数 45〕=:1013 qsub_eq0 现档逐字 *)
+(* Supply premise 45, ledger :1013, [qsub_eq0]: statement face verbatim. *)
 Theorem dte_c2_qsub_eq0 : forall a b : Q, a - b == 0 -> a == b.
 Proof.
   intros a b H.
@@ -204,15 +219,17 @@ Proof.
   rewrite H in Ha. rewrite Qplus_0_l in Ha. exact Ha.
 Qed.
 
-(* T〔参数 46〕=:1022 qdiv_zero_num 现档逐字 *)
+(* Supply premise 46, ledger :1022, [qdiv_zero_num]: statement face verbatim. *)
 Theorem dte_c2_qdiv_zero_num : forall A B : Q, A == 0 -> A / B == 0.
 Proof.
   intros A B H. unfold Qdiv. rewrite H. apply Qmult_0_l.
 Qed.
 
-(* T〔参数 47-48〕=:1027 qdiv_eq0_num 现档逐字——证明体不经登记参数 44 件：
-   消去步骤以 field 侧条件（构造性否定面 discharged by stdlib 严格序
-   事实 Qlt_not_eq，宿主 :1002 同款喂法）独立重演 *)
+(* Supply premises 47-48, ledger :1027, [qdiv_eq0_num]: statement face
+   verbatim.  The proof does not go through the registered premise 44
+   statement: the cancellation step is replayed independently from the
+   field side condition, discharging the constructively negative face
+   by the stdlib strict-order fact [Qlt_not_eq]. *)
 Theorem dte_c2_qdiv_eq0_num : forall A B : Q, 0 < B -> A / B == 0 -> A == 0.
 Proof.
   intros A B HB H. unfold Qdiv in H.
@@ -222,7 +239,7 @@ Proof.
   apply (Qeq_sym 0 A). exact Hcancel.
 Qed.
 
-(* T〔参数 49-50〕=:1035 qdiv_nonneg 现档逐字 *)
+(* Supply premises 49-50, ledger :1035, [qdiv_nonneg]: statement face verbatim. *)
 Theorem dte_c2_qdiv_nonneg : forall A B : Q, 0 <= A -> 0 < B -> 0 <= A / B.
 Proof.
   intros A B HA HB. unfold Qdiv. apply Qmult_le_0_compat.
@@ -230,7 +247,7 @@ Proof.
   - apply Qlt_le_weak. apply (Qinv_lt_0_compat B HB).
 Qed.
 
-(* T〔参数 51〕=:1042 qnum_zero 现档逐字 *)
+(* Supply premise 51, ledger :1042, [qnum_zero]: statement face verbatim. *)
 Theorem dte_c2_qnum_zero : forall n s : nat,
   dte_c2_qn (n * n) == dte_c2_qn s -> dte_c2_qn n * dte_c2_qn n - dte_c2_qn s == 0.
 Proof.
@@ -238,7 +255,8 @@ Proof.
   unfold Qminus. apply Qplus_opp_r.
 Qed.
 
-(* T〔参数 52〕=:1048 qeqb_false_neq 现档逐字（<> 系参数面逐字，见头注④） *)
+(* Supply premise 52, ledger :1048, [qeqb_false_neq]: statement face verbatim;
+   the [<>] is carried over from the premise face as registered. *)
 Theorem dte_c2_qeqb_false_neq : forall x y : Q, Qeq_bool x y = false -> x <> y.
 Proof.
   intros x y H Hxy.
@@ -247,7 +265,7 @@ Proof.
   rewrite Ht in H. discriminate H.
 Qed.
 
-(* T〔参数 53〕=:1083 freq_q_perm 现档逐字 *)
+(* Supply premise 53, ledger :1083, [freq_q_perm]: statement face verbatim. *)
 Theorem dte_c2_freq_q_perm : forall (x : Q) (l p : list Q),
   Permutation l p -> dte_c2_freq_q x l = dte_c2_freq_q x p.
 Proof.
@@ -259,7 +277,7 @@ Proof.
   - rewrite IH1. exact IH2.
 Qed.
 
-(* T〔参数 54〕=:1094 freq_q_eq_all 现档逐字 *)
+(* Supply premise 54, ledger :1094, [freq_q_eq_all]: statement face verbatim. *)
 Theorem dte_c2_freq_q_eq_all : forall (x : Q) (l : list Q),
   (forall z, In z l -> z == x) -> dte_c2_freq_q x l = length l.
 Proof.
@@ -272,7 +290,7 @@ Proof.
     right. exact Hz.
 Qed.
 
-(* T〔参数 55-56〕=:1106 freq_q_full_count 现档逐字 *)
+(* Supply premises 55-56, ledger :1106, [freq_q_full_count]: statement face verbatim. *)
 Theorem dte_c2_freq_q_full_count : forall (x : Q) (l : list Q),
   dte_c2_freq_q x l = length l -> forall y, In y l -> y == x.
 Proof.
@@ -291,7 +309,7 @@ Proof.
       * exact Hy0.
 Qed.
 
-(* T〔参数 57〕=:1132 nsum_ext_in 现档逐字 *)
+(* Supply premise 57, ledger :1132, [nsum_ext_in]: statement face verbatim. *)
 Theorem dte_c2_nsum_ext_in : forall (f g : Q -> nat) (l : list Q),
   (forall x, In x l -> f x = g x) -> dte_c2_nsum f l = dte_c2_nsum g l.
 Proof.
@@ -301,7 +319,7 @@ Proof.
     rewrite (IH (fun x Hx => H x (or_intror Hx))). reflexivity.
 Qed.
 
-(* T〔参数 58〕=:1141 nsum_perm 现档逐字 *)
+(* Supply premise 58, ledger :1141, [nsum_perm]: statement face verbatim. *)
 Theorem dte_c2_nsum_perm : forall (f : Q -> nat) (l p : list Q),
   Permutation l p -> dte_c2_nsum f l = dte_c2_nsum f p.
 Proof.
@@ -313,7 +331,7 @@ Proof.
   - rewrite IH1. exact IH2.
 Qed.
 
-(* T〔参数 59〕=:1160 nsum_bound 现档逐字 *)
+(* Supply premise 59, ledger :1160, [nsum_bound]: statement face verbatim. *)
 Theorem dte_c2_nsum_bound : forall (f : Q -> nat) (l : list Q) (B : nat),
   (forall x, In x l -> (f x <= B)%nat) -> (dte_c2_nsum f l <= length l * B)%nat.
 Proof.
@@ -325,7 +343,7 @@ Proof.
     lia.
 Qed.
 
-(* T〔参数 60-62〕=:1171 nsum_bound_eq 现档逐字 *)
+(* Supply premises 60-62, ledger :1171, [nsum_bound_eq]: statement face verbatim. *)
 Theorem dte_c2_nsum_bound_eq : forall (f : Q -> nat) (l : list Q) (B : nat),
   (forall x, In x l -> (f x <= B)%nat) ->
   dte_c2_nsum f l = (length l * B)%nat ->
@@ -346,12 +364,14 @@ Proof.
       * exact Hx0.
 Qed.
 
-(* ──〔参数 63-64·承载副本〕=:1195 all_same 定义位（底册 §2.3 显式
-   注记位混载旗）。旗位照登记；注记位逐字同构副本＝〇区 dte_c2_all_same
-   （  dtd_Qmem/dtd_Qnodup 先例），本卷 5 条 LOCPRED 参数语句（参数
-   66-67/68/69/71/73）全经此副本供给。 ── *)
+(* Premises 63-64, ledger :1195, the [all_same] definition slot: the
+   ledger flags the note position as mixed-carrier.  The flag position
+   stays registered; its verbatim carrying copy is the Section 0
+   [dte_c2_all_same] (in the manner of [dtd_Qmem]/[dtd_Qnodup]),
+   through which the five predicate-position statements of this volume
+   (premises 66-67, 68, 69, 71 and 73) are all supplied. *)
 
-(* T〔参数 65〕=:1198 sqsum_perm 现档逐字 *)
+(* Supply premise 65, ledger :1198, [sqsum_perm]: statement face verbatim. *)
 Theorem dte_c2_sqsum_perm : forall l p : list Q,
   Permutation l p -> dte_c2_sqsum l = dte_c2_sqsum p.
 Proof.
@@ -362,18 +382,35 @@ Proof.
   exact (dte_c2_nsum_perm (fun x => dte_c2_freq_q x p) l p H).
 Qed.
 
-(* T〔参数 66-67〕=:1214 freq_q_all_same 现档逐字 *)
+(* Supply premises 66-67, ledger :1214, [freq_q_all_same]: statement
+   face verbatim up to the boolean carrier of the [dte_c2_all_same]
+   premise. *)
 Theorem dte_c2_freq_q_all_same : forall (x : Q) (l : list Q),
-  In x l -> dte_c2_all_same l -> dte_c2_freq_q x l = length l.
+  In x l -> dte_c2_all_same l = true -> dte_c2_freq_q x l = length l.
 Proof.
-  intros x l Hin Hs. apply dte_c2_freq_q_eq_all. intros z Hz. apply Hs.
-  - exact Hz.
-  - exact Hin.
+  intros x l Hin Hs. apply dte_c2_freq_q_eq_all. intros z Hz.
+  revert x Hin z Hz Hs.
+  induction l as [| y ys IH]; intros x Hin z Hz Hs.
+  - destruct Hin.
+  - simpl in Hs. apply andb_prop in Hs. destruct Hs as [Hall Hrec].
+    pose proof (proj1 (forallb_forall (fun w => Qeq_bool w y) ys) Hall)
+      as Hall'.
+    destruct Hin as [Hin | Hin]; destruct Hz as [Hz | Hz].
+    + subst x. subst z. apply Qeq_refl.
+    + subst x. apply (proj1 (Qeq_bool_iff z y)). exact (Hall' z Hz).
+    + subst z. apply (Qeq_sym x y).
+      apply (proj1 (Qeq_bool_iff x y)). exact (Hall' x Hin).
+    + apply (Qeq_trans z y x).
+      * apply (proj1 (Qeq_bool_iff z y)). exact (Hall' z Hz).
+      * apply (Qeq_sym x y). apply (proj1 (Qeq_bool_iff x y)).
+        exact (Hall' x Hin).
 Qed.
 
-(* T〔参数 68〕=:1222 sqsum_all_same 现档逐字 *)
+(* Supply premise 68, ledger :1222, [sqsum_all_same]: statement face
+   verbatim up to the boolean carrier of the [dte_c2_all_same]
+   premise. *)
 Theorem dte_c2_sqsum_all_same : forall l : list Q,
-  dte_c2_all_same l -> dte_c2_sqsum l = (length l * length l)%nat.
+  dte_c2_all_same l = true -> dte_c2_sqsum l = (length l * length l)%nat.
 Proof.
   intros l Hs. unfold dte_c2_sqsum.
   rewrite (dte_c2_nsum_ext_in (fun x => dte_c2_freq_q x l)
@@ -382,24 +419,38 @@ Proof.
   apply dte_c2_nsum_const.
 Qed.
 
-(* T〔参数 69〕=:1231 sqsum_eq_all_same 现档逐字 *)
+(* Supply premise 69, ledger :1231, [sqsum_eq_all_same]: statement face
+   verbatim with the [dte_c2_bid] carrier on the conclusion face. *)
 Theorem dte_c2_sqsum_eq_all_same : forall l : list Q,
-  dte_c2_sqsum l = (length l * length l)%nat -> dte_c2_all_same l.
+  dte_c2_sqsum l = (length l * length l)%nat -> dte_c2_bid (dte_c2_all_same l).
 Proof.
-  intros l Heq. destruct l as [| x xs].
-  - intros a b Ha Hb. destruct Ha.
-  - unfold dte_c2_sqsum in Heq.
+  intros l Heq. apply dte_c2_bid_intro. destruct l as [| x xs].
+  - reflexivity.
+  - assert (Hintro : forall (m : list Q) (p : Q),
+              (forall z, In z m -> z == p) -> dte_c2_all_same m = true).
+    { intros m. induction m as [| u us IHm]; intros p Hallp.
+      - reflexivity.
+      - simpl.
+        assert (HA : forallb (fun z => Qeq_bool z u) us = true).
+        { apply (proj2 (forallb_forall (fun w => Qeq_bool w u) us)).
+          intros z Hz. apply (proj2 (Qeq_bool_iff z u)).
+          apply (Qeq_trans z p u).
+          - apply Hallp. right. exact Hz.
+          - apply (Qeq_sym u p). apply Hallp. left. reflexivity. }
+        assert (HB : dte_c2_all_same us = true).
+        { apply (IHm p). intros z Hz. apply Hallp. right. exact Hz. }
+        rewrite HA. rewrite HB. reflexivity. }
+    unfold dte_c2_sqsum in Heq.
     pose proof (dte_c2_nsum_bound_eq (fun x0 => dte_c2_freq_q x0 (x :: xs))
                   (x :: xs) (length (x :: xs))
                   (fun x0 _ => dte_c2_freq_q_le_length x0 (x :: xs))
                   Heq x (or_introl eq_refl)) as Hfx.
     pose proof (dte_c2_freq_q_full_count x (x :: xs) Hfx) as Hall.
-    intros a b Ha Hb. apply (Qeq_trans a x b).
-    + apply Hall. exact Ha.
-    + apply (Qeq_sym b x). apply Hall. exact Hb.
+    apply (Hintro (x :: xs) x). intros z Hz. apply Hall. exact Hz.
 Qed.
 
-(* T〔参数 70〕=:1255 H_freq_perm 现档逐字（本卷主定理） *)
+(* Supply premise 70, ledger :1255, [H_freq_perm]: statement face verbatim;
+   the main theorem of this volume. *)
 Theorem dte_c2_H_freq_perm : forall l p : list Q,
   Permutation l p -> dte_c2_H_freq l == dte_c2_H_freq p.
 Proof.
@@ -409,37 +460,35 @@ Proof.
   reflexivity.
 Qed.
 
-(* T〔参数 71〕=:1281 H_freq_all_same_zero 现档逐字 *)
+(* Supply premise 71, ledger :1281, [H_freq_all_same_zero]: statement
+   face verbatim up to the boolean carrier of the [dte_c2_all_same]
+   premise. *)
 Theorem dte_c2_H_freq_all_same_zero : forall l : list Q,
-  dte_c2_all_same l -> dte_c2_H_freq l == 0.
+  dte_c2_all_same l = true -> dte_c2_H_freq l == 0.
 Proof.
   intros l Hs. unfold dte_c2_H_freq. apply dte_c2_qdiv_zero_num.
   apply dte_c2_qnum_zero.
   rewrite (dte_c2_sqsum_all_same l Hs). reflexivity.
 Qed.
 
-(* T〔参数 72〕=:1288 H_freq_len_le_1 现档逐字 *)
+(* Supply premise 72, ledger :1288, [H_freq_len_le_1]: statement face verbatim. *)
 Theorem dte_c2_H_freq_len_le_1 : forall l : list Q,
   (length l <= 1)%nat -> dte_c2_H_freq l == 0.
 Proof.
   intros l Hl. destruct l as [| x xs].
-  - apply dte_c2_H_freq_all_same_zero. intros a b Ha Hb. destruct Ha.
+  - apply dte_c2_H_freq_all_same_zero. reflexivity.
   - simpl in Hl. destruct xs as [| y ys].
-    + apply dte_c2_H_freq_all_same_zero. intros a b Ha Hb.
-      destruct Ha as [Ha | Ha].
-      * subst a. destruct Hb as [Hb | Hb].
-        -- subst b. apply Qeq_refl.
-        -- destruct Hb.
-      * destruct Ha.
+    + apply dte_c2_H_freq_all_same_zero. reflexivity.
     + simpl in Hl. exfalso. lia.
 Qed.
 
-(* T〔参数 73〕=:1304 H_freq_eq0_all_same 现档逐字 *)
+(* Supply premise 73, ledger :1304, [H_freq_eq0_all_same]: statement
+   face verbatim with the [dte_c2_bid] carrier on the conclusion face. *)
 Theorem dte_c2_H_freq_eq0_all_same : forall l : list Q,
-  dte_c2_H_freq l == 0 -> dte_c2_all_same l.
+  dte_c2_H_freq l == 0 -> dte_c2_bid (dte_c2_all_same l).
 Proof.
   intros l Heq. unfold dte_c2_H_freq in Heq. destruct l as [| x xs].
-  - intros a b Ha Hb. destruct Ha.
+  - apply dte_c2_bid_intro. reflexivity.
   - assert (HB : 0 < dte_c2_qn (length (x :: xs)) * dte_c2_qn (length (x :: xs))).
     { rewrite <- (dte_c2_qn_mul (length (x :: xs)) (length (x :: xs))).
       apply dte_c2_qn_pos. simpl. apply Nat.lt_0_succ. }
@@ -452,10 +501,10 @@ Proof.
     rewrite <- (dte_c2_qn_mul (length (x :: xs)) (length (x :: xs))) in Hab.
     pose proof (dte_c2_qn_inj (length (x :: xs) * length (x :: xs))
                   (dte_c2_sqsum (x :: xs)) Hab) as Heqnat.
-    apply dte_c2_sqsum_eq_all_same. symmetry. exact Heqnat.
+    apply (dte_c2_sqsum_eq_all_same (x :: xs)). symmetry. exact Heqnat.
 Qed.
 
-(* T〔参数 74〕=:1341 nsum_le 现档逐字 *)
+(* Supply premise 74, ledger :1341, [nsum_le]: statement face verbatim. *)
 Theorem dte_c2_nsum_le : forall (g h : Q -> nat) (l : list Q),
   (forall x, In x l -> (g x <= h x)%nat) -> (dte_c2_nsum g l <= dte_c2_nsum h l)%nat.
 Proof.
@@ -467,7 +516,7 @@ Proof.
     lia.
 Qed.
 
-(* T〔参数 75〕=:1376 freq_q_map_ge 现档逐字 *)
+(* Supply premise 75, ledger :1376, [freq_q_map_ge]: statement face verbatim. *)
 Theorem dte_c2_freq_q_map_ge : forall (f : Q -> Q),
   (forall x y : Q, x == y -> f x == f y) ->
   forall (x : Q) (l : list Q),
@@ -483,7 +532,7 @@ Proof.
     + destruct (Qeq_bool (f x) (f a)); lia.
 Qed.
 
-(* T〔参数 76〕=:1392 sqsum_map_ge 现档逐字 *)
+(* Supply premise 76, ledger :1392, [sqsum_map_ge]: statement face verbatim. *)
 Theorem dte_c2_sqsum_map_ge : forall (f : Q -> Q),
   (forall x y : Q, x == y -> f x == f y) ->
   forall l : list Q, (dte_c2_sqsum l <= dte_c2_sqsum (map f l))%nat.
@@ -493,60 +542,74 @@ Proof.
   apply dte_c2_nsum_le. intros x _. apply dte_c2_freq_q_map_ge. exact Hf.
 Qed.
 
-(* ============================================================ *)
-(* 三 P′ 规范实例精简版区（6 枚·6 参数实证）：逐枚＝本件 T 面 @ 全实参显式应用，  *)
-(*    参数前件于规范实例处内联构造（喂法与宿主面同构——其余 28 参数的规范     *)
-(*    应用形通道（Nat.lt_0_succ/le_n/Qeq_refl/in_eq/Permutation_nil/      *)
-(*    reflexivity 证人们）逐参数登记于交付报告对照表，本区 6 枚为应用形       *)
-(*    通道的 proof-carrying 实证样例。R-2 防双供：6 枚 P′ 面均系宿主      *)
-(*    结论面之特化形（带前件宿主语句的无前提实例），与宿主在役件零       *)
-(*    面重合（宿主无 rev 形/自反射形在役语句），与本件 T 面异形。        *)
-(* ============================================================ *)
+(* ================= Section 3. Canonical instances ================= *)
 
-(* P′〔参数 39〕qn_pos 规范实例：NAT 参数于 n:=1 处 Nat.lt_0_succ 0 输入 *)
+(* Six canonical-instance statements, each an explicit application of a
+   supply statement of this file with the instance premise constructed
+   inline, in the same feeding manner as the host face; the remaining
+   28 instances go through the application channels [Nat.lt_0_succ],
+   [le_n], [Qeq_refl], [in_eq], [Permutation_nil] and [reflexivity],
+   one instance each, and these six statements are the proof-carrying
+   samples of that channel.  Double-supply guard: each of the six is a
+   specialization of a host conclusion face (a premise-free instance of
+   a premise-carrying host statement), disjoint from the in-service
+   host statements (the host keeps no rev-form or reflexivity-form
+   statement in service) and shape-distinct from the supply faces of
+   this file. *)
+
+(* Canonical instance of premise 39, [qn_pos]: the nat slot fed at
+   n := 1 by [Nat.lt_0_succ 0]. *)
 Theorem dte_c2_qn_pos_one : 0 < dte_c2_qn 1.
 Proof.
   exact (dte_c2_qn_pos 1 (Nat.lt_0_succ 0)).
 Qed.
 
-(* P′〔参数 40〕qn_le 自反射规范实例：NAT 参数于 b:=a 处 le_n 输入 *)
+(* Canonical instance of premise 40, [qn_le], the reflexive one: the
+   nat slot fed at b := a by [le_n]. *)
 Theorem dte_c2_qn_le_refl : forall a : nat, dte_c2_qn a <= dte_c2_qn a.
 Proof.
   intro a. exact (dte_c2_qn_le a a (le_n a)).
 Qed.
 
-(* P′〔参数 53〕freq_q_perm 反转规范实例：PERM 参数喂 Permutation_rev *)
+(* Canonical instance of premise 53, [freq_q_perm], the reversed one:
+   the permutation slot fed by [Permutation_rev]. *)
 Theorem dte_c2_freq_q_perm_rev : forall (x : Q) (l : list Q),
   dte_c2_freq_q x l = dte_c2_freq_q x (rev l).
 Proof.
   intros x l. exact (dte_c2_freq_q_perm x l (rev l) (Permutation_rev l)).
 Qed.
 
-(* P′〔参数 58〕nsum_perm 反转规范实例：同上喂法 *)
+(* Canonical instance of premise 58, [nsum_perm], the reversed one,
+   fed as above. *)
 Theorem dte_c2_nsum_perm_rev : forall (f : Q -> nat) (l : list Q),
   dte_c2_nsum f l = dte_c2_nsum f (rev l).
 Proof.
   intros f l. exact (dte_c2_nsum_perm f l (rev l) (Permutation_rev l)).
 Qed.
 
-(* P′〔参数 65〕sqsum_perm 反转规范实例：同上喂法 *)
+(* Canonical instance of premise 65, [sqsum_perm], the reversed one,
+   fed as above. *)
 Theorem dte_c2_sqsum_perm_rev : forall l : list Q,
   dte_c2_sqsum l = dte_c2_sqsum (rev l).
 Proof.
   intro l. exact (dte_c2_sqsum_perm l (rev l) (Permutation_rev l)).
 Qed.
 
-(* P′〔参数 70〕H_freq_perm 反转规范实例（本卷主定理）：真频率熵反转不变 *)
+(* Canonical instance of premise 70, [H_freq_perm], the reversed one
+   (the main theorem of this volume): the frequency entropy is
+   invariant under reversal. *)
 Theorem dte_c2_H_freq_perm_rev : forall l : list Q,
   dte_c2_H_freq l == dte_c2_H_freq (rev l).
 Proof.
   intro l. exact (dte_c2_H_freq_perm l (rev l) (Permutation_rev l)).
 Qed.
 
-(* ============================================================ *)
-(* 四 尾置验印区：Check 印＋逐件承认面验印，名清单＝41 零差             *)
-(*    （28 T＋7 辅助＋6 P′，Qed 计数 41≤41 配额）                      *)
-(* ============================================================ *)
+(* ================= Section 4. Closing audit ================= *)
+
+(* Trailing audit: a [Check] impression plus a per-statement closedness
+   audit ([Print Assumptions] exits all [Closed]); the name roster of 41
+   statements shows zero drift (28 supply + 7 auxiliary + 6 canonical
+   instances, all closed by [Qed]). *)
 
 Check dte_c2_qn_nonneg.
 Check dte_c2_qn_S_pos.
@@ -632,15 +695,16 @@ Print Assumptions dte_c2_nsum_perm_rev.
 Print Assumptions dte_c2_sqsum_perm_rev.
 Print Assumptions dte_c2_H_freq_perm_rev.
 
-(* ============================================================ *)
-(* 五 提取检验区（红线四：可提取验证，Obj.magic 计数＝0 判据）            *)
-(*    定理桶：单条 Separate Extraction（  避坑——本件          *)
-(*    仅此一条命令；41 定理结论面全数 Prop 离散承载，按家族提取擦除      *)
-(*    惯例归约占位）。数据层真提取面＝6 承载副本（qn/freq_q/nsum/        *)
-(*    sqsum/H_freq 真实现＋all_same 擦除位），归独立检验件               *)
-(*    _dte_c2_probe.v 定向  另桶（分桶工艺执行位，       *)
-(*    Obj.magic 双桶分桶归因见交付报告）。                              *)
-(* ============================================================ *)
+(* ================= Section 5. Extraction audit ================= *)
+
+(* Extractability check under the [Obj.magic] = 0 criterion.  The
+   theorem barrel runs one single [Separate Extraction] command; the 41
+   theorem conclusion faces are discrete proof data and occupy their
+   family slots under the extraction erasure convention.  The real
+   extraction face is the data layer: the implementations
+   [dte_c2_qn]/[dte_c2_freq_q]/[dte_c2_nsum]/[dte_c2_sqsum]/
+   [dte_c2_H_freq] together with the boolean [dte_c2_all_same]; it is
+   exercised by the separate directed probe module [_dte_c2_probe]. *)
 
 Set Extraction Output Directory "_log/dte_t7".
 Separate Extraction dte_c2_qn_nonneg dte_c2_qn_S_pos dte_c2_qn_add

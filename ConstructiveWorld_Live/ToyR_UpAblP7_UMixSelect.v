@@ -1,60 +1,33 @@
-(* ============================================================ *)
-(* ToyR 玩具证替换件 ——   工程（tier2 十四批）        *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   uabm_k_select_half（原 L172，1 句玩具证）                            *)
-(*   uabm_ums_pow_budget_slot_freeze（原 L69，2 句玩具证）                *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 【 恒等守恒修订注记】 包AW十三 （恒等头注修订配套） *)
-(* 上方 ToyR 头注所记「仅将文末清单所列定理之证明体替换为玩具证」，经 *)
-(* （包AL）全量恒等核查已证结论、（包AV六）试点已证结论：本件实测为 *)
-(* 恒等守恒——清单所列 2 槽证明体与 Main 现版原件逐字同文（刀体＝原体， *)
-(* 零变化），头注「替换」声称与实物不符，特此修订。 *)
-(* 修订口径：真替换 0 槽＋恒等守恒 2 槽；本注记为追加块，上方原头注一字 *)
-(* 未改（历史证据保全）；证明体、声明面、语句面、Require 面零改动；记录册 *)
-(* 承载见  附录／ 修正块／ 评估册／／／／ 记录册。 *)
-(* 附记： 判级全文恒等；M-Z 域未及件（V 收尾＋X 整包＋Y 起步）四段直推（ 六·1 方案①）。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- ToyR_UpAblP7_UMixSelect: Set-carrier recast
+   of the toy-proof replacement piece for UpAblP7_UMixSelect. *)
+(** * ToyR_UpAblP7_UMixSelect: named use forms of [ums_pow_budget] and
+      the concrete kappa := 1/2 instance, carried on Set.
 
-(* ============================================================ *)
-(* UpAblP7_UMixSelect.v —— UpReqUMixSelect.v 的依存面重建件：                *)
-(*   ums_pow_budget 的具名依存形与 κ:=1/2 具体实例。                         *)
-(* 使命：源模块 UpReqUMixSelect.v 以 lt_plus_compat_lt_le（lt＋le 相加保序）    *)
-(*   为唯一声明假设（接口层不可内证；omd 与 κ<1 两处依存点的 le_refl 槽       *)
-(*   构造性不可升级消去）；本件把其出节主定理 ums_pow_budget 的                *)
-(*   「输入该前提即得结论」形固定为具名定理                                  *)
-(*   uabm_ums_pow_budget_slot_freeze，并在 req 面（RealEnhancedReal，S07）    *)
-(*   给 κ:=real_const(1/2)、TV0:=budget:=one 的具体实例 uabm_k_select_half：  *)
-(*   见证存在 k 使 (1/2)^k·1 < 1。                                           *)
-(*                                                                *)
-(* 依存面（上游出口真名）：ums_pow_budget（UpReqUMixSelect，Arch 前提为       *)
-(*   lt 形）；cmk_pow_budget／cmk_scale／cmk_r_pow（UpReqConcMixSel 的        *)
-(*   CmkMixSelect 节，ums_ 系的 req 面副本）；real_lt_plus_compat_lt_le       *)
-(*   （S07，声明前提的 req 面实例形）；real_arch（nat-尺度 Arch 上界）、       *)
-(*   mix_scale_eq_const（UpReqMixingTime）、real_mult_one（S02）、             *)
-(*   RealSetoid.real_lt_id_r（S07）。                                        *)
-(*                                                                *)
-(* 新构造：uabm_arch_scale —— nat-尺度 Arch 桥接引理（树内此前缺失）：        *)
-(*   real_arch 的 const 形上界（forall B，存在 n≥2，B < const(n#1)）经        *)
-(*   mix_scale_eq_const（mix_scale k w == const(k#1)·w）与 real_mult_one      *)
-(*   （x·1 == x）转换为 cmk_scale (S N) one 形。                              *)
-(*                                                                *)
-(* 节序注记（技术性）：§A（Id 面）须前置于 Import RealInterfaceEnhancedMod    *)
-(*   ——该模块裸名遮蔽 Id 面访问器（S01_BaseRing.R：Arguments                  *)
-(*   {RealInterface}；遮蔽下裸 @R RI 误解析），故 Id 面节先落、               *)
-(*   req 面裸名后启用。                                                     *)
-(* 依赖清单：CW_ConstructiveWorld_219＋UpReqConcMixSel＋UpReqMixingTime＋     *)
-(*   S01_BaseRing＋S04_RealExpLogConv＋UpReqUMixSelect——只读依存。            *)
-(*                                                                *)
-(* 对标：mathlib pow_lt_one 的倒数衰减步数见证之构造性对应。                  *)
-(* 构造性注记：全件真证、零承认（声明前提仅经源模块出节形引入）；               *)
-(*   语句面全 Set 层。                                                      *)
-(* 编译配方：Rocq 9.1 直调 coqc，cpu_guard 包裹，-o 临时目录。                *)
-(* ============================================================ *)
+    Mission.  Fix the exit form of [ums_pow_budget] (substitute the
+      declared premise, obtain the conclusion) as
+      [uabm_ums_pow_budget_slot_freeze]; instantiate it on the req face
+      at kappa := 1/2, TV0 := budget := one as [uabm_k_select_half],
+      witnessing some k with (1/2)^k * 1 < 1; supply the nat-scale Arch
+      bridge [uabm_arch_scale] plus the explicit eps witnesses
+      [uabm_half_pos], [uabm_half_lt_one], [uabm_one_pos].  The two
+      forward slots are exit-form forwardings (statement face =
+      exported theorem type): the canonical witness is the direct
+      substitution; the concrete content lives in the witness lemmas
+      and the transport chain of this file.
+
+    Dependencies.  Stdlib [List], [QArith.QArith], [QArith.Qabs],
+      [ZArith], [Lia]; the chain S01..S15 of this development;
+      [UpReqConcMixSel], [UpReqMixingTime], [UpReqUMixSelect].
+
+    References.  Constructive counterpart of the pow_lt_one
+      reciprocal-decay step-count witness (mathlib).
+    Constructivity.  Statements live in Set ([lt]/[le] are interface
+      order fields [R -> R -> Set]; [real_lt] is a [sigT] over
+      [QltT]); Q-order sub-goals close definitionally, no solver
+      dependence; every construction is transparent ([Defined]); zero
+      axioms, zero admitted proofs.
+    Build.  [coqc -Q <Set world root> "" ToyR_UpAblP7_UMixSelect.v],
+      Rocq 9.3 under the thermal guard. *)
 
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.QArith QArith.Qabs.
@@ -80,11 +53,15 @@ Require Import UpReqMixingTime.
 Require Import UpReqUMixSelect.
 
 (* ============================================================ *)
-(* §A Id 面：主声明前提的具名依存形（节前导与源模块一致；                    *)
-(*   本节必须先于 RealInterfaceEnhancedMod 裸名导入，见头部节序注记）        *)
-(*   ums_pow_budget 出节首参即声明前提 lt_plus_compat_lt_le；本件把          *)
-(*   「输入该前提即得主结论」的出节形固定为具名可依存定理                  *)
-(*   uabm_ums_pow_budget_slot_freeze，供直接依存。                          *)
+(* Section A (Id face): the named use form of the base theorem exit
+   shape.  The section binds the Id-face accessors by their fully
+   qualified names: after the transitive imports above the bare names
+   resolve to the req-face notations (R := Real, lt := real_lt,
+   le := real_le), so an unqualified binding would elaborate on the
+   wrong face.  The section must also precede the import of
+   RealInterfaceEnhancedMod below.  On section close, RI remains the
+   implicit argument of the exit theorem (the premise is passed as the
+   first explicit argument). *)
 (* ============================================================ *)
 
 Section UabmIface.
@@ -92,13 +69,13 @@ Section UabmIface.
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-Let R := @R RI.
-Let zero := @zero RI.
-Let one  := @one RI.
-Let plus := @plus RI.
-Let mult := @mult RI.
-Let lt   := @lt RI.
-Let le   := @le RI.
+Let R := @S01_BaseRing.R RI.
+Let zero := @S01_BaseRing.zero RI.
+Let one  := @S01_BaseRing.one RI.
+Let plus := @S01_BaseRing.plus RI.
+Let mult := @S01_BaseRing.mult RI.
+Let lt   := @S01_BaseRing.lt RI.
+Let le   := @S01_BaseRing.le RI.
 
 Theorem uabm_ums_pow_budget_slot_freeze :
   (forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d)) ->
@@ -114,69 +91,80 @@ Defined.
 
 End UabmIface.
 
-(* 自此启用 req 面裸名（Real 层语句面用）： *)
+(* from here on the req-face bare names are enabled (Real-face
+   statements below use them) *)
 Import RealInterfaceEnhancedMod.
 
 (* ============================================================ *)
-(* §1 κ:=1/2 实例面（逐点构造，eps:=1/4 Q 计算闭合）                        *)
+(* Section 1: the kappa := 1/2 instance face (pointwise construction,
+   the eps := 1/4 Q computation closes on constant columns). *)
 (* ============================================================ *)
 
 Definition uabm_half : Real := real_const (1#2)%Q.
 
-(* 0 < 1/2：real_lt 见证构造（eps:=1/4，const 列逐点常值） *)
+(* 0 < 1/2: real_lt witness construction (eps := 1/4, constant columns
+   pointwise constant) *)
 Theorem uabm_half_pos : real_lt real_zero uabm_half.
 Proof.
   unfold real_lt. exists (1#4)%Q. split.
-  - apply Qlt_to_QltT. unfold Qlt. cbn. lia.
+  - apply Qlt_to_QltT. unfold Qlt. cbn. exact eq_refl.
   - exists 0%nat. intros n Hn.
     change (QltT (1#4)%Q (projT1 uabm_half n - projT1 real_zero n)).
     change (projT1 uabm_half n) with (1#2)%Q.
     change (projT1 real_zero n) with 0%Q.
-    apply Qlt_to_QltT. unfold Qlt. cbn. lia.
-Qed.
+    apply Qlt_to_QltT. unfold Qlt. cbn. exact eq_refl.
+Defined.
 
-(* 1/2 < 1：同形（eps:=1/4，差 1−1/2=1/2） *)
+(* 1/2 < 1: same shape (eps := 1/4, difference 1 - 1/2 = 1/2) *)
 Theorem uabm_half_lt_one : real_lt uabm_half real_one.
 Proof.
   unfold real_lt. exists (1#4)%Q. split.
-  - apply Qlt_to_QltT. unfold Qlt. cbn. lia.
+  - apply Qlt_to_QltT. unfold Qlt. cbn. exact eq_refl.
   - exists 0%nat. intros n Hn.
     change (QltT (1#4)%Q (projT1 real_one n - projT1 uabm_half n)).
     change (projT1 real_one n) with 1%Q.
     change (projT1 uabm_half n) with (1#2)%Q.
-    apply Qlt_to_QltT. unfold Qlt. cbn. lia.
-Qed.
+    apply Qlt_to_QltT. unfold Qlt. cbn. exact eq_refl.
+Defined.
 
-(* 0 < 1（实例件 TV0/budget 前提用） *)
+(* 0 < 1 (premise instance for the TV0/budget slots of the final
+   assembly) *)
 Theorem uabm_one_pos : real_lt real_zero real_one.
 Proof.
   unfold real_lt. exists (1#2)%Q. split.
-  - apply Qlt_to_QltT. unfold Qlt. cbn. lia.
+  - apply Qlt_to_QltT. unfold Qlt. cbn. exact eq_refl.
   - exists 0%nat. intros n Hn.
     change (QltT (1#2)%Q (projT1 real_one n - projT1 real_zero n)).
     change (projT1 real_one n) with 1%Q.
     change (projT1 real_zero n) with 0%Q.
-    apply Qlt_to_QltT. unfold Qlt. cbn. lia.
-Qed.
+    apply Qlt_to_QltT. unfold Qlt. cbn. exact eq_refl.
+Defined.
 
 (* ============================================================ *)
-(* §2 声明前提的 req 面实例与 nat-尺度 Arch 桥接引理（新构造）               *)
+(* Section 2: the req-face instance of the declared premise and the
+   nat-scale Arch bridging lemma. *)
 (* ============================================================ *)
 
-(* 声明前提 lt_plus_compat_lt_le 的 req 面实例：real_lt_plus_compat_lt_le（与 ConcMixSelFeed 的 cms_bs_lpc 同件） *)
+(* the req-face instance of the declared premise lt_plus_compat_lt_le
+   (the same statement as the CmkMixSelect Variable).  The statement
+   face uses the explicit real_* names: after the import above the
+   bare order names resolve to the interface field accessors, and
+   accessor form versus constant form would split the extracted
+   representation. *)
 Definition uabm_wall :
-  forall a b c d : Real, lt a b -> le c d -> lt (plus a c) (plus b d) :=
+  forall a b c d : Real,
+    real_lt a b -> real_le c d ->
+    real_lt (real_plus a c) (real_plus b d) :=
   real_lt_plus_compat_lt_le.
 
-(* uabm_arch_scale（树内此前缺失的桥接引理）：
-   real_arch 给出 const 形上界（forall B，存在 n≥2，B < const(n#1)），
-   经 mix_scale_eq_const（mix_scale k w == const(k#1)·w）与
-   real_mult_one（x·1 == x）转换为 cmk_scale (S N) one 形。
-   三步：cmk_scale 与 mix_scale 同一折叠（实例字段相同，转换性等价）、
-   const·one 消去、RealSetoid.real_lt_id_r 右端等式改写。 *)
+(* uabm_arch_scale: the nat-scale Arch bridging lemma.  real_arch gives
+   the const-form upper bound (forall B, exists n >= 2,
+   B < const(n#1)); via mix_scale_eq_const (mix_scale k w == const(k#1)
+   * w) and real_mult_one (x * 1 == x) it is transported to the
+   cmk_scale (S N) one form. *)
 Lemma uabm_arch_scale : forall x : Real,
-  lt zero x ->
-  sigT (fun N : nat => lt x (cmk_scale (Datatypes.S N) real_one)).
+  real_lt real_zero x ->
+  sigT (fun N : nat => real_lt x (cmk_scale (Datatypes.S N) real_one)).
 Proof.
   intros x Hx.
   destruct (real_arch x) as [n [H2n Hlt]].
@@ -194,23 +182,30 @@ Proof.
       * exact (mix_scale_eq_const (Datatypes.S m) real_one).
       * exact (real_mult_one (real_const (Z.of_nat (Datatypes.S m) # 1))).
     + exact Hlt.
-Qed.
-
-(* ============================================================ *)
-(* §3 主件：主依存定理的具体实例装配（声明前提取 uabm_wall + κ:=1/2）      *)
-(*   @cmk_pow_budget Real RealEnhancedReal —— ums_pow_budget 的 req 面副本，  *)
-(*   声明前提位喂 uabm_wall，Arch 前提位喂 uabm_arch_scale，                 *)
-(*   得 κ=1/2 的具体步数见证：sigT k, (1/2)^k·1 < 1。全件闭合。             *)
-(* ============================================================ *)
-
-Theorem uabm_k_select_half :
-  sigT (fun k : nat => lt (mult (cmk_r_pow uabm_half k) real_one) real_one).
-Proof.
-  exact (@cmk_pow_budget Real RealEnhancedReal uabm_wall           uabm_half real_one real_one           uabm_half_pos uabm_half_lt_one uabm_one_pos uabm_one_pos           uabm_arch_scale).
 Defined.
 
 (* ============================================================ *)
-(* 收尾段：逐件 Print Assumptions 核验零承认                                *)
+(* Section 3: the main concrete assembly of the base theorem (the
+   declared premise slot takes uabm_wall and kappa := 1/2).
+   cmk_pow_budget is the req-face copy of ums_pow_budget; substituting
+   uabm_wall into the declared premise slot and uabm_arch_scale into
+   the Arch premise slot yields the concrete step-count witness at
+   kappa = 1/2: sigT k, (1/2)^k * 1 < 1. *)
+(* ============================================================ *)
+
+Theorem uabm_k_select_half :
+  sigT (fun k : nat =>
+    real_lt (real_mult (cmk_r_pow uabm_half k) real_one) real_one).
+Proof.
+  exact (cmk_pow_budget uabm_wall
+           uabm_half real_one real_one
+           uabm_half_pos uabm_half_lt_one uabm_one_pos uabm_one_pos
+           uabm_arch_scale).
+Defined.
+
+(* ============================================================ *)
+(* Closing audit block: per-statement Print Assumptions, verifying the
+   absence of unresolved premises. *)
 (* ============================================================ *)
 
 Print Assumptions uabm_ums_pow_budget_slot_freeze.

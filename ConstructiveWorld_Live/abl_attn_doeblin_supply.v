@@ -1,48 +1,32 @@
 (* ==========================================================================)
-   abl_attn_doeblin_supply.v — AT1 AttnDoeblin 试点组（第五批·非冻结最优起点
-   外置供给文件：Doeblin 收缩数据槽见证与平滑核构造族，计 8 供给定理）
-   ── 使命：基座区覆盖图 AttnDoeblin 行（order L16，37 槽＝构7/绿2/黄14/白14）
-      试点供给——37 槽逐槽速判四步分拣（步0 层位/步1 形态对照/步2 实例供给/
-      步3 双态，全表入交付报告）后，白命题槽 7 全数选中（现档行 :154 u_norm/
-      :156 delta_lt_one/:158 transition_nonneg/:159 transition_row/:160
-      minorization/:467 z_lb/:468 z_ub），另以构造值伴随覆盖参数位 5（:153 u/
-      :155 delta/:157 transition/:466 z/:460 enum），合计选槽 12。供给形分两型：
-      A 直供见证形（sigT 装箱：② delta one 实例见证／① 均匀分布归一见证／⑥
-      零带 z 见证）与 B 全参喂形（③④⑤ 平滑核三证书——非负/行随机/次要化对
-      构造核成立；⑧ 标记件以构造核输入 u_tv_contraction 得 1−δ 收缩，minorization
-      槽在前提面消除；⑦ Part A 接口数据总见证，对标件内 real_expf_realizable
-      之 Part C 角色）。temp(:462)/expf(:471) 两参数位不施工；:161/:165 两黄槽
-      与 :472-476 expf 五槽等黄面邻接坐标登记不重复供给（uabl_attn_full_instance
-      十九字段实例面在役已覆盖，零重复设立）。
-   ── 依赖：S01_BaseRing 至 S15_TailFEPUp 基座链＋AttnDoeblin（全部只读引用，
-      原件零字节不动、零级联；本件实使用 AttnDoeblin 导出面 nat_to_R/
-      nat_to_R_pos/delta_absorb_u/u_tv_contraction 四名，Require 非名义性）。
-   ── 对标行：供给句式＝沙箱/现役/abl_tail_supply_pool/_log/供给文件配方笔记
-      .md §2.1/§2.2；见证形先例＝tspb_ems_sum_pos_preserved_witness@
-      abl_tail_sum_pos_bridge.v:122（generic S/en sigT 非空形）＋
-      tspu_p7b3_enum_nonempty@abl_tail_slot_upgrade.v:149（cons 形非空闭形）；
-      one 实例证书先例＝tspp 系@abl_tail_pos_certs.v:131-224；总见证先例＝
-      real_expf_realizable@AttnDoeblin.v:771（sigT 五字段）；零带 z 先例＝
-      tspy_p7d_z_lb_zero@abl_tail_deep_slots.v:131（one 钉定形，本件泛 Delta
-      形强之）；平滑核代数链同构＝AttnDoeblin.v:171-192（u_omd_pos_next/
-      u_r_nonneg）；出节全参签名机读＝本池 _log/probe_abla_attn.log
-      （u_tv_contraction 十一参 discharge 序，transition_nonneg 不入其签名）。
-   ── 构造性注记：全件零承认式声明、零悬置前提、零经典逻辑；语句面承载位全
-      Set 形（Id/le/lt/Or/And/Not 皆 S01 Set 值定义，sigT/And 装箱同
-      real_expf_realizable 体例）；平滑核族前提＝u_norm/u_nonneg/delta_nonneg/
-      delta_lt_one/transition_nonneg/transition_row 六件，皆为槽族泛形数据义务
-      的显式保持（禁硬证，如实申报）；标记件另取 :161/:164/:165 三接口件为显式
-      前提位（槽面逐字）；全部结论 Qed 真构造闭合；Print Assumptions 十一名
-      全 Closed 判据（名清单=Qed 计数=11 零差）；提取探查件 Obj.magic 分段计数
-      如实登记（G3 对照实验口径：u_tv_contraction 单独提取＝库层闭包对照臂）。
-   ── 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-      ulimit -s 65532 && cd 本池；道闸核 rocq 进程数 ≤1 后单道执行
-      nice -19 rocq c -native-compiler no -Q <统一缓存根> ""
-      abl_attn_doeblin_supply.v；绿判四要素：EXIT=0／日志真错行 0／vo 头 8 字节
-      436f7121 00015ff4／vo 新于 v；G4 第五证 rocqchk -o 参数=模块名
-      abl_attn_doeblin_supply。
-   ── 交付声明：本件为中文声明的零承认件：全文件零承认式声明、零悬置前提、
-      零经典逻辑，全部结论 Qed 真构造闭合。
+   abl_attn_doeblin_supply.v - AT1 AttnDoeblin pilot group (supply wave 5,
+   non-frozen best start): Doeblin contraction data slots + smooth-kernel
+   construction family, 8 supply theorems.
+   Mission.  Pilot supply of the coverage-graph AttnDoeblin row (order
+     L16: 37 slots = constructible 7 / green 2 / yellow 14 / white 14);
+     the per-slot four-step triage takes all 7 white slots (:154 u_norm,
+     :156 delta_lt_one, :158 transition_nonneg, :159 transition_row,
+     :160 minorization, :467 z_lb, :468 z_ub) plus 5 param slots by
+     constructive values (:153 u, :155 delta, :157 transition, :466 z,
+     :460 enum): 12 total.  Shape A direct witness (sigT boxed: delta-one
+     instance, uniform normalization, zero-band z); shape B full-argument
+     feed (kernel three certificates - nonneg / row stochastic /
+     minorization; the marker theorem feeds the kernel to u_tv_contraction
+     for the 1-delta contraction, minorization discharged at the premise
+     face; plus the Part A master witness, real_expf_realizable Part C
+     role).  temp(:462)/expf(:471) unconstructed; :161/:165 yellow and
+     :472-476 expf five = adjacent yellow, no duplicate supply.
+   Dependencies.  S01_BaseRing .. S15_TailFEPUp + AttnDoeblin, read-only,
+     originals zero-byte untouched, zero cascade; real uses of AttnDoeblin
+     exports nat_to_R / nat_to_R_pos / delta_absorb_u / u_tv_contraction
+     (non-nominal Require).
+   References.  Forms per the pool recipe notes; full anchor, duplicate-
+     supply and build registrations in the blocks below; u_tv_contraction
+     exit-section order machine-read (eleven args, no transition_nonneg).
+   Constructivity.  A zero-admission file: no admission statements, no
+     suspended premises, no classical logic; details in the block below.
+   Build.  env.sh sourced, COQLIB/ROCQLIB unset, stack 65532 pre-set, rocq
+     process gate <= 1 then single-lane compile; full recipe below.
    ========================================================================== *)
 
 From Stdlib Require Import List.
@@ -64,21 +48,59 @@ Require Import S15_TailFEPUp.
 Require Import AttnDoeblin.
 
 (* ============================================================ *)
-(* 查重登记块（禁重复供给声明，R1 先例照办）：                        *)
-(*   （一）:164 abs_ge_zero_id_cc 与 :482 bs_abs＝ali_abs_ge_zero_id@  *)
-(*   AbsLeId.v:42 逐字同形已供（fa53 件3 链），本件零触碰，锚对照入报告。*)
-(*   （二）:472-476 expf 五槽＝real_expf_realizable@AttnDoeblin.v:771  *)
-(*   在役总见证＋uabl_attn_full_instance.v Part A 实例面已覆盖，零触碰。*)
-(*   （三）:479/:482/:483 三接口件与 :461/:463/:465/:492 世界证书位＝  *)
-(*   uabl Part B/C 十九字段实例面在役（Fin2），零重复；Id 面条件形＝    *)
-(*   uabl Part E（DO 前提随件形态）在役。                              *)
-(*   （四）:154/:156/:158/:159/:160/:467/:468 七白命题槽为本件领地，   *)
-(*   在役无同语句供给（覆盖图白14 族级初判与本件逐槽现档分拣双登记）。  *)
+(* Anchor and duplicate-supply registration block (no duplicate  *)
+(* supply claims, per the wave-1 registration precedent):        *)
+(*   (1) archive :164 abs_ge_zero_id_cc and :482 bs_abs are      *)
+(*   verbatim-same to ali_abs_ge_zero_id@AbsLeId.v:42, already   *)
+(*   supplied (chain fa53 piece 3); this file touches neither;   *)
+(*   anchor comparison in the delivery report.                   *)
+(*   (2) archive :472-476 expf five slots are covered by the     *)
+(*   in-service master witness real_expf_realizable@             *)
+(*   AttnDoeblin.v:771 plus the uabl_attn_full_instance.v Part A *)
+(*   instance face; zero touch (likewise the adjacent yellow slots             *)
+(*   :161/:165 - no duplicate establishment, the same in-service face          *)
+(*   covers them).                                                             *)
+(*   (3) archive :479/:482/:483 three interface pieces and the   *)
+(*   :461/:463/:465/:492 world certificate slots are the uabl    *)
+(*   Part B/C nineteen-field instance face in service (Fin2),    *)
+(*   zero duplication; the Id-face conditional form is the uabl  *)
+(*   Part E form (DO premise accompanying) in service.           *)
+(*   (4) archive :154/:156/:158/:159/:160/:467/:468 seven white  *)
+(*   proposition slots are this file's territory; no in-service  *)
+(*   same-statement supply (coverage-graph white-14 family-level *)
+(*   verdict plus this file's per-slot archive triage, double    *)
+(*   registered).                                                *)
+(* ============================================================ *)
+(* Registration supplements.  Constructivity detail: statement   *)
+(*   faces all Set-layer (Id/le/lt/Or/And are S01 Set-valued     *)
+(*   definitions; sigT/And boxing per the real_expf_realizable   *)
+(*   style); the smooth-kernel family premises u_norm / u_nonneg *)
+(*   / delta_nonneg / delta_lt_one / transition_nonneg /         *)
+(*   transition_row are the explicit preservation of the         *)
+(*   slot-family general-form data obligations (declared, no     *)
+(*   hard proofs); the marker theorem takes the three interface  *)
+(*   pieces :161/:164/:165 as explicit premises (slot faces      *)
+(*   verbatim); every conclusion Qed genuinely closed; Print     *)
+(*   Assumptions over eleven names all Closed (name list = Qed   *)
+(*   count = 11, zero diff); extraction Obj.magic segmented      *)
+(*   counts declared (G3 control scope: u_tv_contraction         *)
+(*   extracted alone = the library-layer closure control arm).   *)
+(*   Build recipe: source Live/toolchain/env.sh && unset COQLIB  *)
+(*   ROCQLIB && ulimit -s 65532, then rocq process count <= 1,   *)
+(*   single lane: nice -19 rocq c -native-compiler no -Q <unified*)
+(*   cache root> "" abl_attn_doeblin_supply.v; green set: EXIT=0 *)
+(*   / true-error lines 0 / .vo head 8 bytes 436f7121 00015ff4 / *)
+(*   .vo newer than .v; fifth certificate rocqchk -o with module *)
+(*   name abl_attn_doeblin_supply.  Delivery claim: a zero-      *)
+(*   admission file - no admission statements, no suspended      *)
+(*   premises, no classical logic, every conclusion Qed closed.  *)
 (* ============================================================ *)
 
 (* ============================================================ *)
-(* 区一：delta_lt_one 槽（:156）one 实例见证——步2 实例供给=zero 实例，  *)
-(*   one_pos 一击；语句面=sigT 见证形（Set 层，层位红线过）。           *)
+(* Zone 1: delta_lt_one slot (:156) one-instance witness - the   *)
+(*   step-2 instance supply takes the zero instance, one shot    *)
+(*   via one_pos; statement face = sigT witness form (Set layer, *)
+(*   layer red line clear).                                      *)
 (* ============================================================ *)
 
 Section AblaDeltaSlot.
@@ -94,10 +116,13 @@ Qed.
 End AblaDeltaSlot.
 
 (* ============================================================ *)
-(* 区二：u_norm 槽（:154）均匀分布归一见证——generic S 形（cons 形非空，  *)
-(*   tspu_p7b3 配方）；列表和自持重演（abla_list_sum，66 件池规：不使用  *)
-(*   件内 Section 局部 Fixpoint，如实双登记）；nat_to_R/nat_to_R_pos 使用 *)
-(*   AttnDoeblin 导出面（签名经探查件机读钉定）。                         *)
+(* Zone 2: u_norm slot (:154) uniform-distribution normalization *)
+(*   witness - generic S form (cons-form nonemptiness, tspu_p7b3 *)
+(*   recipe); the list sum is restated in-file (abla_list_sum;   *)
+(*   66-piece pool rule: no reuse of in-file Section-local       *)
+(*   Fixpoints, double-registered); nat_to_R / nat_to_R_pos from *)
+(*   the AttnDoeblin export face (signatures machine-pinned by   *)
+(*   the probe file).                                            *)
 (* ============================================================ *)
 
 Section AblaUnifWitness.
@@ -127,8 +152,10 @@ Proof.
     apply (mult_comm c (plus one (nat_to_R (length t)))).
 Qed.
 
-(* 供给①：u_norm 槽（:154）见证形——任一非空有限世界（cons 形 enum＋求和
-   钉定公理）上，均匀分布 fun _ => 1/|enum| 为归一化分布之构造见证。 *)
+(* Supply 1: u_norm slot (:154) witness form - on any nonempty   *)
+(*   finite world (cons-form enum + the pinned-sum axiom), the   *)
+(*   uniform distribution fun _ => 1/|enum| is a constructive    *)
+(*   witness of normalization.                                   *)
 Theorem abla_unif_norm_witness :
   forall (x : S) (rest : list S),
     (forall g : S -> R, Id (sum_over_S g) (abla_list_sum g (x :: rest))) ->
@@ -147,11 +174,17 @@ Qed.
 End AblaUnifWitness.
 
 (* ============================================================ *)
-(* 区三：transition 三槽（:158/:159/:160）平滑核构造族＋标记件——Doeblin    *)
-(*   平滑：T_δ := (1−δ)·T + δ·u。前提六件=泛形数据义务显式保持（含       *)
-(*   delta_nonneg 为 δ·u 非负之需，如实申报）；结论=构造核对三槽逐槽成立； *)
-(*   标记件以构造核输入 u_tv_contraction（出节全参，探查件机读序），         *)
-(*   minorization 槽在标记件前提面消除（B 全参喂形精简版先例 rta_ 系）。   *)
+(* Zone 3: transition three slots (:158/:159/:160) smooth-kernel *)
+(*   construction family + marker theorem - Doeblin smoothing:   *)
+(*   T_delta := (1-delta)*T + delta*u.  The six premises are the *)
+(*   explicit preservation of the general-form data obligations  *)
+(*   (incl. delta_nonneg needed for nonnegativity of delta*u;    *)
+(*   declared); conclusions = the constructed kernel satisfies   *)
+(*   the three slots slot-by-slot; the marker theorem feeds the  *)
+(*   constructed kernel to u_tv_contraction (full exit-section   *)
+(*   arguments, probe-machine-read order), discharging the       *)
+(*   minorization slot at the marker premise face (shape B feed, *)
+(*   reduced form, rta_ precedent).                              *)
 (* ============================================================ *)
 
 Section AblaSmoothFamily.
@@ -193,7 +226,8 @@ Proof.
                   (delta_absorb_u delta one)).
 Qed.
 
-(* 供给③：transition_nonneg 槽（:158）构造形——平滑核逐点非负。 *)
+(* Supply 3: transition_nonneg slot (:158) constructed form -    *)
+(*   the smooth kernel is pointwise nonnegative.                 *)
 Theorem abla_smooth_nonneg : forall s s' : S, le zero (abla_smooth_kernel s s').
 Proof.
   intros s s'. unfold abla_smooth_kernel.
@@ -207,7 +241,8 @@ Proof.
   - exact (le_mult_nonneg_t12 delta (u s') delta_nonneg (u_nonneg s')).
 Qed.
 
-(* 供给④：transition_row 槽（:159）构造形——平滑核行随机。 *)
+(* Supply 4: transition_row slot (:159) constructed form - the   *)
+(*   smooth kernel is row stochastic.                            *)
 Theorem abla_smooth_row :
   forall s : S, Id (sum_over_S (fun s' : S => abla_smooth_kernel s s')) one.
 Proof.
@@ -224,9 +259,12 @@ Proof.
   exact abla_delta_plus_omd.
 Qed.
 
-(* 供给⑤：minorization 槽（:160）构造形——δ·u ≤ (1−δ)·T + δ·u。
-   槽泛形（任意 transition 上次要化）＝真前提数据义务保持；本件供其
-   N3 构造实例路线：平滑核对次要化无条件成立。 *)
+(* Supply 5: minorization slot (:160) constructed form -         *)
+(*   delta*u <= (1-delta)*T + delta*u.  The general slot form    *)
+(*   (minorization over an arbitrary transition) is a genuine-   *)
+(*   premise data obligation; this file supplies its N3          *)
+(*   constructive-instance route: the smooth kernel satisfies    *)
+(*   minorization unconditionally.                               *)
 Theorem abla_smooth_minorization :
   forall s s' : S, le (mult delta (u s')) (abla_smooth_kernel s s').
 Proof.
@@ -244,9 +282,12 @@ Proof.
                    (le_refl (mult delta (u s'))))).
 Qed.
 
-(* 供给⑧（标记件）：B 全参喂形——以平滑核实例化 u_tv_contraction，前提面
-   不含 minorization（由供给⑤输入）；u_norm/delta_lt_one 与三接口件保持
-   显式前提位。目标件导出面实使用（非名义性 Require）。 *)
+(* Supply 8 (marker theorem): shape B full-argument feed -       *)
+(*   instantiate u_tv_contraction with the smooth kernel; the    *)
+(*   premise face excludes minorization (fed in by Supply 5);    *)
+(*   u_norm / delta_lt_one and the three interface pieces stay   *)
+(*   explicit premises.  The target file's export face is really *)
+(*   used (non-nominal Require).                                 *)
 Theorem abla_smooth_tv_contraction : forall (mu nu : S -> R),
   Id (sum_over_S mu) one -> Id (sum_over_S nu) one ->
   le (tv_dist (@attention_step RI SS SO abla_smooth_kernel mu)
@@ -263,8 +304,10 @@ Qed.
 End AblaSmoothFamily.
 
 (* ============================================================ *)
-(* 区四：Part A 接口数据总见证——复制核 T(s,s'):=u(s') 下三 transition 槽  *)
-(*   同时成立之 sigT 装箱（real_expf_realizable 体例之 Part A 对位件）。 *)
+(* Zone 4: Part A interface data master witness - the sigT box   *)
+(*   for the three transition slots holding simultaneously under *)
+(*   the copy kernel T(s,s') := u(s') (the Part A counterpart in *)
+(*   the real_expf_realizable style).                            *)
 (* ============================================================ *)
 
 Section AblaUconInhabitant.
@@ -310,9 +353,11 @@ Qed.
 End AblaUconInhabitant.
 
 (* ============================================================ *)
-(* 区五：z_lb/z_ub 双槽（:467/:468）零带 z 见证——z₀:=fun _ _=>zero 对   *)
-(*   任一正 Delta 满足双界（泛 Delta 形，强于 tspy one 钉定形）；        *)
-(*   类字段四步：lt_le_iff 左支＋opp_le_compat＋opp_zero_t13＋le_id_r。  *)
+(* Zone 5: z_lb/z_ub twin slots (:467/:468) zero-band z witness  *)
+(*   - z0 := fun _ _ => zero satisfies both bounds for any       *)
+(*   positive Delta (general-Delta form, stronger than the tspy  *)
+(*   one-pinned form); class-field four steps: lt_le_iff left    *)
+(*   branch + opp_le_compat + opp_zero_t13 + le_id_r.            *)
 (* ============================================================ *)
 
 Section AblaZBand.
@@ -342,7 +387,7 @@ Qed.
 End AblaZBand.
 
 (* ============================================================ *)
-(* 审计段（对照 Check 读面＋逐件 Closed 判读）                           *)
+(* Audit segment (Check read faces + per-item Closed reading)    *)
 (* ============================================================ *)
 
 Check abla_delta_lt_one_witness.
@@ -358,7 +403,8 @@ Check (@nat_to_R).
 Check (@nat_to_R_pos).
 Check (@delta_absorb_u).
 
-(* 前提面审计（逐件全 Closed 判据；名清单=Qed 计数=11 零差） *)
+(* Premise-face audit (per-item all-Closed criterion; name list  *)
+(*   = Qed count = 11, zero diff)                                *)
 Print Assumptions abla_delta_lt_one_witness.
 Print Assumptions abla_list_sum_const.
 Print Assumptions abla_unif_norm_witness.
@@ -372,8 +418,9 @@ Print Assumptions abla_ucon_data_realizable.
 Print Assumptions abla_z_band_zero_witness.
 
 (* ============================================================ *)
-(* 提取检验区（判据＝Obj.magic 分段计数如实登记；G3 对照口径：            *)
-(*   末条 u_tv_contraction 单独提取＝库层闭包对照臂）                    *)
+(* Extraction check area (criterion = segmented Obj.magic counts *)
+(*   declared; G3 control scope: the last command extracts       *)
+(*   u_tv_contraction alone = the library-closure control arm)   *)
 (* ============================================================ *)
 From Stdlib Require Import Extraction.
 Set Extraction Output Directory "_log/extraction".

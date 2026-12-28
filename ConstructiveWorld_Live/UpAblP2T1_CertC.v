@@ -1,10 +1,32 @@
-(* ==========================================================================)
-   UpAblP2T1_CertC.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：p2t1b_T2_abs_le_quad_supply、p2t1b_T2_quad_t_le_h_supply、p2t1b_T2_abs_h_sq_supply、p2t1b_T2_db_breaking_bound_supply、p2t1b_g3_pick、p2t1c_T2_abs_le_quad_supply、p2t1c_T2_quad_t_le_h_supply、p2t1c_T2_abs_h_sq_supply、p2t1c_T2_db_breaking_bound_reg。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ===================================================================== *)
+(*  UpAblP2T1_CertC.v - statement-family compendium and instantiation      *)
+(*  carrier for the conclusions 9(e)/(f) supply family, parts b and c.     *)
+(*                                                                         *)
+(*  Mission. Part b restates four named supply theorems by direct          *)
+(*  citation of UpRealLeB2 (abs-le-quad, quad-t-le-h, abs-h-square,        *)
+(*  db-breaking-bound) and adds the Q-layer extraction witness             *)
+(*  p2t1b_g3_pick; part c independently rebuilds three of the four bounds  *)
+(*  from the pointwise eps-form lemmas through the Bishop completion       *)
+(*  real_le_closure_b_one, restates the db-breaking bound as a type-level  *)
+(*  registration checked against the part-b theorem, cross-checks the      *)
+(*  four part-b faces by type assembly, and adds the second Q-layer        *)
+(*  witness p2t1c_g3_pick.                                                 *)
+(*                                                                         *)
+(*  Dependencies. S01_BaseRing through S15_TailFEPUp (the fifteen tree     *)
+(*  modules; S08 carries real_abs_le_quad_eps and real_quad_t_le_h_eps,    *)
+(*  S09 carries real_abs_h_sq_le_eps), UpRealLeB (real_le_closure_b_one),  *)
+(*  UpRealLeB2 (the four _B bounds); Stdlib List, QArith.QArith,           *)
+(*  Extraction.                                                            *)
+(*  References. UpRealLeB2.v:405/426/449/490 (the four _B lemmas);         *)
+(*  UpRealLeB.v:435 real_le_closure_b_one; S08_RealMainlineDPO.v:4931/4998 *)
+(*  (eps-form abs-le-quad / quad-t-le-h); S09_EntropyReal.v:1110           *)
+(*  (eps-form abs-h-square).                                               *)
+(*  Constructivity. All seven theorems close under Qed; the tail audit     *)
+(*  runs Print Assumptions on twelve faces, each closed under the global   *)
+(*  context; statements ride the Set-layer Or/Not/Id of S01 and the        *)
+(*  Bishop bound real_le_b; both extraction witnesses are Q-layer pure.    *)
+(*  Build. rocq c -native-compiler no -q -Q . "" (guard-wrapped).          *)
+(* ===================================================================== *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -26,14 +48,14 @@ Require Import UpRealLeB.
 Require Import UpRealLeB2.
 From Stdlib Require Import Extraction.
 
-(* ================= §1 p2t1b_T2_abs_le_quad_supply 族 ================= *)
+(* ================= Section 1: the p2t1b family ================= *)
 From Stdlib Require Import QArith.QArith.
 
-(* ################ 结论 9(e)/(f) 四条具名供给定理（转引 UpRealLeB2） ########## *)
+(* ######## The four named supply theorems of conclusions 9(e)/(f) ######## *)
 
-(* p2t1b_T2_abs_le_quad_supply：前提 X ≤ eps1、−X ≤ 2t²+eps2、0<eps1、
-   0<eps2；结论 |X| ≤_b 2t²+(eps1+eps2)。证明转引 UpRealLeB2 的
-   real_abs_le_quad_B。 *)
+(* p2t1b_T2_abs_le_quad_supply: premises X <= eps1, -X <= 2t^2+eps2,        *)
+(* 0 < eps1, 0 < eps2; conclusion |X| <=_B 2t^2+(eps1+eps2). The proof      *)
+(* cites real_abs_le_quad_B of UpRealLeB2.                                  *)
 Theorem p2t1b_T2_abs_le_quad_supply : forall (X t eps1 eps2 : Real),
   real_le X eps1 ->
   real_le (real_opp X)
@@ -47,8 +69,9 @@ Proof.
   exact (real_abs_le_quad_B X t eps1 eps2 HXA HXB HA Htwo).
 Qed.
 
-(* p2t1b_T2_quad_t_le_h_supply：前提 0<x、|h| < eps·x²/4、0<eps；结论
-   2·(h/x)² ≤_b eps·|h|/2；证明转引 UpRealLeB2 的 real_quad_t_le_h_B。 *)
+(* p2t1b_T2_quad_t_le_h_supply: premises 0 < x, |h| < eps*x^2/4, 0 < eps;   *)
+(* conclusion 2*(h/x)^2 <=_B eps*|h|/2; the proof cites real_quad_t_le_h_B  *)
+(* of UpRealLeB2.                                                           *)
 Theorem p2t1b_T2_quad_t_le_h_supply : forall (x h eps : Real)
     (Hx : real_lt real_zero x),
   real_lt (real_abs h)
@@ -69,8 +92,9 @@ Proof.
   exact (real_quad_t_le_h_B x h eps Hx Hh Heps).
 Qed.
 
-(* p2t1b_T2_abs_h_sq_supply：前提 0<A、|h|<eps3；结论 A·|h|² ≤_b
-   (A·eps3)·|h|；证明转引 UpRealLeB2 的 real_abs_h_sq_le_B。 *)
+(* p2t1b_T2_abs_h_sq_supply: premises 0 < A, |h| < eps3; conclusion         *)
+(* A*|h|^2 <=_B (A*eps3)*|h|; the proof cites real_abs_h_sq_le_B of         *)
+(* UpRealLeB2.                                                              *)
 Theorem p2t1b_T2_abs_h_sq_supply : forall A h eps3 : Real,
   real_lt real_zero A -> real_lt (real_abs h) eps3 ->
   real_le_b (real_mult A (real_mult (real_abs h) (real_abs h)))
@@ -80,10 +104,13 @@ Proof.
   exact (real_abs_h_sq_le_B A h eps3 HA Hh3).
 Qed.
 
-(* p2t1b_T2_db_breaking_bound_supply：db 破界上界的复合系数形式——16 个
-   节参数逐一显式接续（转移核非负与对称、能量 Lipschitz 与下界、
-   逐出分区正性等），eps 与 eps′ 并入显式前提；复合系数
-   C:=invZ·T·(exp+1) 仅具非负性；转引 UpRealLeB2 的 real_db_breaking_bound_B。 *)
+(* p2t1b_T2_db_breaking_bound_supply: composite-coefficient form of the db  *)
+(* breaking bound - the 16 section arguments are threaded explicitly        *)
+(* (nonnegativity and symmetry of the transition kernel, the energy         *)
+(* Lipschitz bound and the energy lower bound, positivity of the evicted    *)
+(* partition, and the rest), with eps and eps' absorbed into explicit       *)
+(* premises; the composite coefficient C := invZ*T*(exp+1) carries only     *)
+(* nonnegativity; the proof cites real_db_breaking_bound_B of UpRealLeB2.   *)
 Theorem p2t1b_T2_db_breaking_bound_supply :
   forall (S0 : Type) (keep : S0 -> Set)
          (keep_dec : forall s : S0, Or (keep s) (Not (keep s)))
@@ -132,28 +159,30 @@ Proof.
            real_sum_over_S real_evicted_partition_pos s s' Hs Hs').
 Qed.
 
-(* ################ 提取核验：见证面取 Q 层纯函数 #################### *)
-(* 本件四条供给定理均为实数层接口语句，不入提取集；提取见证面另立 Q 层      *)
-(* 纯函数 p2t1b_g3_pick。 *)
+(* ############ Extraction check: the witness face is a Q-layer pure function ############ *)
+(* The four supply theorems are real-layer interface statements and stay    *)
+(* out of the extraction set; the extraction witness face is the separate   *)
+(* Q-layer pure function p2t1b_g3_pick.                                     *)
 Definition p2t1b_g3_pick (n : nat) : Q :=
   (1 # (Pos.succ (Pos.succ (Pos.of_succ_nat n))))%Q.
 
 Set Extraction Output Directory "_tp2t1b_g3out".
 Extraction "p2t1b_G3_Cert.ml" p2t1b_g3_pick.
 
-(* ################ 假设审计：对四条供给定理逐一 Print Assumptions ############## *)
+(* ############ Assumption audit: Print Assumptions on the four supply theorems ############ *)
 Print Assumptions p2t1b_T2_abs_le_quad_supply.
 Print Assumptions p2t1b_T2_quad_t_le_h_supply.
 Print Assumptions p2t1b_T2_abs_h_sq_supply.
 Print Assumptions p2t1b_T2_db_breaking_bound_supply.
-(* ================= §2 p2t1c_T2_abs_le_quad_supply 族 ================= *)
+(* ================= Section 2: the p2t1c family ================= *)
 From Stdlib Require Import QArith.QArith.
 
-(* ################ 一、结论 9(e) 三条的独立重建 ############################ *)
+(* ######## I. Independent rebuild of the three conclusions 9(e) bounds #### *)
 
-(* p2t1c_T2_abs_le_quad_supply：|X| ≤_b 2t²＋(eps1＋eps2)。
-   前提 X ≤ eps1、−X ≤ 2t²＋eps2、0<eps1、0<eps2。证明：由源件结论
-   real_abs_le_quad_eps 经 real_le_closure_b_one 收拢全称 eps 直接推得。 *)
+(* p2t1c_T2_abs_le_quad_supply: |X| <=_B 2t^2+(eps1+eps2). Premises         *)
+(* X <= eps1, -X <= 2t^2+eps2, 0 < eps1, 0 < eps2. Proof: from the tree     *)
+(* lemma real_abs_le_quad_eps via real_le_closure_b_one, quantifying the    *)
+(* remainder eps universally.                                               *)
 Theorem p2t1c_T2_abs_le_quad_supply : forall (X t eps1 eps2 : Real),
   real_le X eps1 ->
   real_le (real_opp X)
@@ -168,8 +197,9 @@ Proof.
   exact (real_abs_le_quad_eps X t eps1 eps2 eps HXA HXB Heps1 Heps2 Heps).
 Qed.
 
-(* p2t1c_T2_quad_t_le_h_supply：2(h/x)² ≤_b (1/2)·eps·|h|；前提 0<x、
-   |h| < eps·x²/4、0<eps；由 real_quad_t_le_h_eps 经 real_le_closure_b_one 推得。 *)
+(* p2t1c_T2_quad_t_le_h_supply: 2(h/x)^2 <=_B (1/2)*eps*|h|; premises       *)
+(* 0 < x, |h| < eps*x^2/4, 0 < eps; derived from real_quad_t_le_h_eps       *)
+(* via real_le_closure_b_one.                                               *)
 Theorem p2t1c_T2_quad_t_le_h_supply : forall (x h eps : Real)
     (Hx : real_lt real_zero x),
   real_lt (real_abs h)
@@ -191,8 +221,9 @@ Proof.
   exact (real_quad_t_le_h_eps x h eps eps' Hx Hh Heps Heps').
 Qed.
 
-(* p2t1c_T2_abs_h_sq_supply：A|h|² ≤_b (A·eps3)·|h|；前提 0<A、|h|<eps3；
-   由 real_abs_h_sq_le_eps 经 real_le_closure_b_one 单步推得。 *)
+(* p2t1c_T2_abs_h_sq_supply: A|h|^2 <=_B (A*eps3)*|h|; premises 0 < A,      *)
+(* |h| < eps3; one step from real_abs_h_sq_le_eps via                       *)
+(* real_le_closure_b_one.                                                   *)
 Theorem p2t1c_T2_abs_h_sq_supply : forall A h eps3 : Real,
   real_lt real_zero A -> real_lt (real_abs h) eps3 ->
   real_le_b (real_mult A (real_mult (real_abs h) (real_abs h)))
@@ -203,12 +234,15 @@ Proof.
   exact (real_abs_h_sq_le_eps A h eps3 eps' HA Hh3 Heps').
 Qed.
 
-(* ################ 二、结论 9(f) 语句面重述与类型互证         ################ *)
+(* ######## II. Restatement face of conclusion 9(f) and type-level mutual check ####### *)
 
-(* p2t1c_T2_db_breaking_bound_reg：db 破界上界（复合系数形）重述定义。
-   复合系数为 inv(分区)·T·(exp·…) 形。本 Definition 的类型为语句面的
-   独立重述；赋值项取 p2t1b_T2_db_breaking_bound_supply——两者逐字
-   一致则类型装配通过，不一致则编译报错（互证由类型检查完成）。 *)
+(* p2t1c_T2_db_breaking_bound_reg: restatement (as a Definition) of the db  *)
+(* breaking bound in composite-coefficient form, the composite coefficient  *)
+(* having the inv(partition)*T*(exp*...) shape. The type of this Definition *)
+(* is an independent restatement of the statement face; the value term is   *)
+(* p2t1b_T2_db_breaking_bound_supply - if the two agree verbatim the type   *)
+(* assembles, otherwise compilation fails (the mutual check is carried out  *)
+(* by type checking).                                                       *)
 Definition p2t1c_T2_db_breaking_bound_reg :
   forall (S0 : Type) (keep : S0 -> Set)
          (keep_dec : forall s : S0, Or (keep s) (Not (keep s)))
@@ -248,9 +282,11 @@ Definition p2t1c_T2_db_breaking_bound_reg :
                                         (real_metric s s'))))))) :=
   p2t1b_T2_db_breaking_bound_supply.
 
-(* ################ 三、交叉核验：CertB 四具名件对重述语句的类型装配 ########## *)
-(* 每条 Check 以本件独立重述语句为型、以 CertB 具名件为项：类型装配
-   通过即两者语句面逐字一致（互证由类型检查完成）。 *)
+(* #### III. Cross-check: type assembly of the four named part-b faces against the restated statements #### *)
+(* Each Check takes the independently restated statement of this file as    *)
+(* the type and the part-b named face as the term: type assembly succeeds   *)
+(* iff the two statement faces agree verbatim (the mutual check is carried  *)
+(* out by type checking).                                                   *)
 
 Check (p2t1b_T2_abs_le_quad_supply :
   forall (X t eps1 eps2 : Real),
@@ -322,16 +358,18 @@ Check (p2t1b_T2_db_breaking_bound_supply :
                              (real_mult (real_mult (real_inv_pos D D_pos) L)
                                         (real_metric s s')))))))).
 
-(* ################ 提取核验：见证面取 Q 层纯函数 #################### *)
-(* 实数层接口语句件不入提取集；提取见证面另立 Q 层纯函数，
-   主题对位为多 eps 组合的逐点正 eps 供给族 1/(n+2)。 *)
+(* ############ Extraction check: the witness face is a Q-layer pure function ############ *)
+(* The real-layer interface statements stay out of the extraction set; the  *)
+(* extraction witness face is a separate Q-layer pure function, matched in  *)
+(* topic to the pointwise positive-eps supply family 1/(n+2) of the         *)
+(* multi-eps combination.                                                   *)
 Definition p2t1c_g3_pick (n : nat) : Q :=
   (1 # (Pos.succ (Pos.succ (Pos.of_succ_nat n))))%Q.
 
 Set Extraction Output Directory "_tp2t1c_g3out".
 Extraction "p2t1c_G3_Cert.ml" p2t1c_g3_pick.
 
-(* ################ 假设审计：文尾对八条结论逐一 Print Assumptions ############ *)
+(* ############ Assumption audit: Print Assumptions on all eight conclusions at end of file ############ *)
 Print Assumptions p2t1c_T2_abs_le_quad_supply.
 Print Assumptions p2t1c_T2_quad_t_le_h_supply.
 Print Assumptions p2t1c_T2_abs_h_sq_supply.

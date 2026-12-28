@@ -1,3 +1,4 @@
+<!-- 本文件为同步快照：正本=Main 仓 docs/ci-ops-whitepaper-universal.md（单源声明不变）。同步锚=正本 v1.17（20261212·新增 §23·run 48909423361 success 全绿收官基线·head 88c7837）。正本修订后由桌侧同步本快照，禁在 Set 侧单改。 -->
 # CI 运维白皮书 · 通用层（全仓共用·单源正本·20261117）
 
 > **适用域**：ConstructiveWorld 生态全部代码仓（Main／Set／rocqwash／rocq-pi-leibniz 及后续仓）。

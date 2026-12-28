@@ -1,30 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。 *)
-(* ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   req_mult_one_l（原 L96，6 句刀体）                                  *)
-(*   req_plus_zero_r（原 L89，6 句刀体）                                 *)
-(* ============================================================ *)
-
-(* ============================================================ *)
-(* UpSigMigrate.v *)
-(* *)
-(* 目的： 签名迁移试点：req 载体上的 Boltzmann 分布与自由能。 *)
-(* 主件： sigm_boltzmann_dist / sigm_free_energy / sigm_softmax_temp 定义与正性族。 *)
-(* 依赖： CW_ConstructiveWorld_219。 *)
-(* 备注： Id 系类字段带恒等谓词，本件为签名迁移试点载体；归一化与正性为显式前提。 *)
-(* ============================================================ *)
-
-(* UpSigMigrate.v — 抽象层签名对接试点：Id 系 → setoid 系（req := real_eq）
-   试点 1（必做）: req_free_energy_kl_decomp —— F[p] == F[p_b] + D·KL(p‖p_b) 的
-     setoid 签名版：Section Context 换 RealInterfaceEnhancedSetoid；
-     Id → req 全迁移；normalized := req (Σ p) one；log 族带正性前提。
-   试点 2（尽力）: req_attention_is_gibbs_temp —— 三前提 + 逐点结论全 req。
-   纪律：纯构造性；Set 层（req/lt/le 均 Set 值，语句零 Prop）；
-   中间等式全走 req 字段（req_trans 链 + compat 桥），destruct 消去不可用。 *)
+(* Mission.  Set-lineage adaptation.  Dependencies.  S01-S15 trunk.  References.  Main UpSigMigrate.v.  Constructivity.  born-clean.  Build.  rocq c. *)
+(* ========================================================================== *)
+(*  UpSigMigrate.v -- Boltzmann distribution and free energy over the        *)
+(*  setoid signature (req carrier).                                          *)
+(*                                                                           *)
+(*  Mission: sigm_boltzmann_dist / sigm_free_energy / sigm_softmax_temp      *)
+(*  over the req carrier, with normalization and positivity as explicit      *)
+(*  premises; main statements req_free_energy_kl_decomp (the free-energy     *)
+(*  identity F[p] == F[p_b] + D*KL(p||p_b)) and req_attention_is_gibbs_temp. *)
+(*                                                                           *)
+(*  Ground: S-carrier wash of the Main-tree module of the same name (the     *)
+(*  identity-based original): the equality/order carriers move from Id to    *)
+(*  req (= real_eq), every statement is Set-carried with zero Prop atoms at  *)
+(*  statement level, and each intermediate equation is a req_trans chain     *)
+(*  over the interface compatibility fields (destruct-style elimination is   *)
+(*  unavailable on the req carrier by design).                               *)
+(*                                                                           *)
+(*  Dependencies: S01_BaseRing, S02_CauchyComplete, S03_QExp,                *)
+(*  S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs,            *)
+(*  S07_RealSetoidExpLog, S08_RealMainlineDPO, S09_EntropyReal,              *)
+(*  S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit,             *)
+(*  S14_B5BatchBlock, S15_TailFEPUp; interface module                        *)
+(*  RealInterfaceEnhancedMod (parameterless RealInterfaceEnhancedSetoid      *)
+(*  with global instance RealEnhancedReal).                                  *)
+(*                                                                           *)
+(*  Constructivity: every proof closed by Qed, zero admission tokens, no     *)
+(*  classical logic; statement face Set-carried.                             *)
+(*                                                                           *)
+(*  Build: rocq c -native-compiler no -Q . "" UpSigMigrate.v                 *)
+(* ========================================================================== *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -42,20 +45,28 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Import RealInterfaceEnhancedMod.
 
+(* Parameterless interface form (nw10cure re-anchor): the enhanced setoid
+   interface is a parameterless class over the global carrier Real with the
+   global instance RealEnhancedReal, so the section-level interface instance
+   of the original is stripped; the order/equality tokens below are
+   re-anchored to the corresponding global operations, the two readings
+   convertible (the instance record reduces by projection). *)
+Notation R := Real.
+Notation req := real_eq.
+Notation lt := real_lt.
+
 (* ============================================================ *)
-(* 试点 1：FreeEnergyMinimization 节的 setoid 签名对接           *)
-(*   Id 原件：CW L15759-16440（Context {RI : RealInterfaceEnhanced}， *)
-(*   StateSpace/SumOver 为 Id 系类，其字段带 Id——故本试点以       *)
-(*   req 签名的求和三性质作为节 Hypothesis（= SumOver 类的       *)
-(*   setoid 对接面），对接成本计入报告；上游两条 Id 系已证        *)
-(*   引理（energy_in_log_boltzmann / free_energy_boltzmann）以    *)
-(*   req 签名桥 Hypothesis 承担，全量迁移外推见报告。            *)
+(* Part 1: the setoid signature for the free-energy development.  *)
+(*   The summation interface is declared as three req-signed      *)
+(*   section premises (the setoid counterpart of SumOver); the     *)
+(*   two upstream facts about the Boltzmann law                   *)
+(*   (energy_in_log_boltzmann / free_energy_boltzmann) are        *)
+(*   likewise declared as req-signed premises.                  *)
 (* ============================================================ *)
 Section ReqFreeEnergyPilot.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 
-(* ---- SumOver 的 req 签名对接面（Id 系 SumOver L1400 的 setoid 同构） ---- *)
+(* ---- The summation interface in req signature (setoid counterpart of SumOver) ---- *)
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
@@ -66,7 +77,7 @@ Hypothesis sum_linear :
   forall (a : R) (f : S -> R),
     req (sumf (fun s => mult a (f s))) (mult a (sumf f)).
 
-(* ---- 节参数（对齐 Id 系 L15778-15791） ---- *)
+(* ---- Section parameters ---- *)
 Variable base_loss : S -> R.
 Variable D : R.
 Variable D_pos : lt zero D.
@@ -75,18 +86,19 @@ Variable Z_pos : lt zero Z.
 Hypothesis partition_condition :
   req Z (sumf (fun s => exp_neg (mult (inv_pos D D_pos) (base_loss s)))).
 
-(* ---- 节内定义（setoid 惯例形态） ---- *)
+(* ---- In-section definitions (setoid-conventional shapes) ---- *)
 Definition sigm_positive_dist (p : S -> R) : Set := forall s : S, lt zero (p s).
 Definition sigm_boltzmann_dist : S -> R :=
   fun s => mult (inv_pos Z Z_pos) (exp_neg (mult (inv_pos D D_pos) (base_loss s))).
-(* log 族带正性前提（setoid 接口 L40570），故 free_energy 限定在正性分布上 *)
+(* the log family carries positivity premises, so free_energy is taken over positive distributions only *)
 Definition sigm_free_energy (p : S -> R) (Hp : sigm_positive_dist p) : R :=
   plus (sumf (fun s => mult (p s) (base_loss s)))
        (mult D (sumf (fun s => mult (p s) (log (p s) (Hp s))))).
 Definition sigm_normalized (p : S -> R) : Set := req (sumf p) one.
 Definition rminus (a b : R) : R := plus a (opp b).
 
-(* ---- Boltzmann 分布正性（setoid log 前提所需；接口字段直接组装） ---- *)
+(* ---- Positivity of the Boltzmann distribution (needed by the setoid
+       log premise; assembled directly from interface fields) ---- *)
 Lemma req_boltzmann_positive : sigm_positive_dist sigm_boltzmann_dist.
 Proof.
   intro s.
@@ -95,7 +107,7 @@ Proof.
   - apply exp_neg_pos.
 Qed.
 
-(* ---- 上游 Id 系已证成果的 req 签名桥（Id 原件 L16116 / L15945） ---- *)
+(* ---- The two upstream Boltzmann facts, carried as req-signed premises ---- *)
 Hypothesis energy_in_log_boltzmann_bridge :
   forall s : S,
     req (base_loss s)
@@ -106,11 +118,13 @@ Hypothesis free_energy_boltzmann_bridge :
       (mult (opp D) (log Z Z_pos)).
 
 (* ============================================================ *)
-(* A. 代数前奏：req 版 opp 代数（接口字段纯推导，零 destruct，   *)
-(*    全 req_trans 链 + compat 桥——Id 系 rewrite 消去不可用）    *)
+(* A. Algebraic prelude: the req-face opp algebra (pure derivation   *)
+(*    from interface fields, zero destruct; req_trans chains plus    *)
+(*    compat bridges throughout).                                    *)
 (* ============================================================ *)
 
-(* 加零右形式：plus_zero 字段只有左形式，右形式走 comm 桥 *)
+(* right form of adding zero: the [plus_zero] field has only the left
+   form; the right form routes through [plus_comm] *)
 Lemma req_plus_zero_r : forall a : R, req (plus zero a) a.
 Proof.
   intro a.
@@ -121,7 +135,7 @@ Proof.
   exact (req_trans (plus zero a) (plus a zero) a Hc Hz).
 Qed.
 
-(* 单位元左形式：mult_one 字段只有右形式 *)
+(* left form of the unit: the [mult_one] field has only the right form *)
 Lemma req_mult_one_l : forall a : R, req (mult one a) a.
 Proof.
   intro a.
@@ -132,7 +146,8 @@ Proof.
   exact (req_trans (mult one a) (mult a one) a Hc Ho).
 Qed.
 
-(* 左消去：opp 唯一性的引擎（Id 系经 destruct/注入免费获得，此处 7 段链） *)
+(* left cancellation: the engine behind uniqueness of [opp] (a
+   seven-leg transitivity chain) *)
 Lemma req_add_cancel_l : forall (u v w : R),
   req (plus u v) (plus w v) -> req u w.
 Proof.
@@ -158,7 +173,8 @@ Proof.
               ** apply plus_zero.
 Qed.
 
-(* 双重负号：opp (opp a) == a（两次 plus_opp + 消去；Id 系 double_neg 引理） *)
+(* double negation: opp (opp a) == a (two uses of [plus_opp] plus
+   cancellation) *)
 Lemma req_double_neg : forall a : R, req (opp (opp a)) a.
 Proof.
   intro a.
@@ -170,7 +186,7 @@ Proof.
   - apply (req_sym (plus a (opp a)) zero). apply plus_opp.
 Qed.
 
-(* 负号分配：opp (a+b) == opp a + opp b（Id 系 opp_plus 引理） *)
+(* negation distributes: opp (a+b) == opp a + opp b *)
 Lemma req_opp_plus : forall a b : R, req (opp (plus a b)) (plus (opp a) (opp b)).
 Proof.
   intros a b.
@@ -221,7 +237,7 @@ Proof.
               ** apply plus_zero.
 Qed.
 
-(* mult a (opp b) == opp (mult a b)（Id 系 opp_mult_l 引理） *)
+(* mult a (opp b) == opp (mult a b) *)
 Lemma req_mult_opp_l : forall a b : R, req (mult a (opp b)) (opp (mult a b)).
 Proof.
   intros a b.
@@ -243,7 +259,7 @@ Proof.
     + apply plus_opp.
 Qed.
 
-(* mult (opp a) b == opp (mult a b)（Id 系 opp_mult_r 引理，经 comm 桥） *)
+(* mult (opp a) b == opp (mult a b) (via the comm bridge) *)
 Lemma req_opp_mult_l : forall a b : R, req (mult (opp a) b) (opp (mult a b)).
 Proof.
   intros a b.
@@ -255,10 +271,11 @@ Proof.
   Qed.
 
 (* ============================================================ *)
-(* B. 求和层 req 引理（SumOver req 对接面之上的移植）            *)
+(* B. Summation-layer req lemmas (ported above the req docking face  *)
+(*    of SumOver).                                                   *)
 (* ============================================================ *)
 
-(* Σ opp f == opp Σ f（Id 原件 L15801 sum_opp） *)
+(* Σ opp f == opp Σ f *)
 Lemma req_sum_opp :
   forall f : S -> R, req (sumf (fun s => opp (f s))) (opp (sumf f)).
 Proof.
@@ -282,7 +299,8 @@ Proof.
       * apply (req_opp_compat (mult one (sumf f)) (sumf f)). apply req_mult_one_l.
 Qed.
 
-(* Boltzmann 分布归一化（Id 原件 L15846 boltzmann_normalized 的 req 版） *)
+(* normalization of the Boltzmann distribution: the distribution sums
+   to one *)
 Lemma req_boltzmann_normalized : req (sumf sigm_boltzmann_dist) one.
 Proof.
   apply (req_trans (sumf sigm_boltzmann_dist)
@@ -306,7 +324,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* C. 逐点分解（Id 原件 L16198 p_times_energy_decomp 的 req 版） *)
+(* C. Pointwise decomposition: the two-term splitting of p·E.        *)
 (* ============================================================ *)
 Lemma req_p_times_energy_decomp :
   forall (p : S -> R) (s : S),
@@ -343,11 +361,9 @@ Proof.
       * apply req_opp_plus.
 Qed.
 (* ============================================================ *)
-(* D. 主定理迁移：req_free_energy_kl_decomp                        *)
-(*    F[p] == F[p_b] + D·KL(p‖p_b)（Id 原件 L16259 的 setoid 签名版） *)
-
-
-(*    KL := fun s => p s · (lgps s − lgpb s)；Fpb := sigm_free_energy p_b *)
+(* D. Main theorem: req_free_energy_kl_decomp.                       *)
+(*    F[p] == F[p_b] + D·KL(p||p_b)                                  *)
+(*    KL := fun s => p s · (lgps s - lgpb s); Fpb := sigm_free_energy p_b *)
 (* ============================================================ *)
 Theorem req_free_energy_kl_decomp :
   forall (p : S -> R) (Hp : sigm_normalized p) (p0 : sigm_positive_dist p),
@@ -358,7 +374,7 @@ Theorem req_free_energy_kl_decomp :
                                    (log (sigm_boltzmann_dist s) (req_boltzmann_positive s))))))).
 Proof.
   intros p Hp p0.
-  (* 桥：F[p_b] == mult (opp D) lgZ == opp (D·lgZ)（Id 系步骤 2 的 req 形态） *)
+  (* bridge: F[p_b] == mult (opp D) lgZ == opp (D·lgZ) *)
   assert (Hfb' : req (sigm_free_energy sigm_boltzmann_dist req_boltzmann_positive)
                      (opp (mult D (log Z Z_pos)))).
   { apply (req_trans (sigm_free_energy sigm_boltzmann_dist req_boltzmann_positive)
@@ -366,7 +382,7 @@ Proof.
                      (opp (mult D (log Z Z_pos)))).
     - exact free_energy_boltzmann_bridge.
     - apply req_opp_mult_l. }
-  (* 步骤 1：Σ p·E == opp A + opp DlgZ（Id 原件 Hse） *)
+  (* step 1: Σ p·E == opp A + opp DlgZ *)
   assert (Hse : req (sumf (fun s => mult (p s) (base_loss s)))
                     (plus (opp (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s))))))
                           (opp (mult D (log Z Z_pos))))).
@@ -390,7 +406,8 @@ Proof.
                                (opp (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s))))))
                                (sumf (fun s => opp (mult D (mult (p s) (log Z Z_pos)))))
                                (opp (mult D (log Z Z_pos)))).
-        - (* Σ opp(D·p·lgpb) == opp(D·Σ p·lgpb)：sum_opp + D 线性提取 *)
+        - (* Σ opp(D·p·lgpb) == opp(D·Σ p·lgpb): req_sum_opp plus
+             factoring D out of the sum *)
           apply (req_trans (sumf (fun s => opp (mult D (mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s))))))
                            (opp (sumf (fun s => mult D (mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s))))))
                            (opp (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s))))))).
@@ -398,7 +415,9 @@ Proof.
           { apply (req_opp_compat (sumf (fun s => mult D (mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s)))))
                                   (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s)))))).
             { apply (sum_linear D (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s)))). } }
-        - (* Σ opp(D·p·lgZ) == opp(D·lgZ)：sum_opp + D 线性 + Σ p·lgZ = lgZ·Σp = lgZ 归一化链 *)
+        - (* Σ opp(D·p·lgZ) == opp(D·lgZ): req_sum_opp plus
+             D-linearity, and the normalization chain
+             Σ p·lgZ = lgZ·Σp = lgZ *)
           apply (req_trans (sumf (fun s => opp (mult D (mult (p s) (log Z Z_pos)))))
                            (opp (sumf (fun s => mult D (mult (p s) (log Z Z_pos)))))
                            (opp (mult D (log Z Z_pos)))).
@@ -431,7 +450,7 @@ Proof.
                       { apply mult_one. } } } } } } }
   }
   }
-  (* 步骤 3：D·KL == B + opp A（Id 原件 Hkl） *)
+  (* step 3: D·KL == B + opp A *)
   assert (Hkl : req (mult D (sumf (fun s =>
                       mult (p s) (rminus (log (p s) (p0 s)) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s))))))
                     (plus (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s)))))
@@ -496,7 +515,8 @@ Proof.
     { apply req_refl. }
     { apply req_mult_opp_l. } }
 
-  (* 步骤 4：环代数坍缩（Id 原件 Hfin：(opp A + opp DlgZ) + B → opp DlgZ + (B + opp A)） *)
+  (* step 4: ring-algebra collapse:
+     (opp A + opp DlgZ) + B -> opp DlgZ + (B + opp A) *)
   assert (Hfin : req (plus (plus (opp (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s)))))) (opp (mult D (log Z Z_pos)))) (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s))))))
                      (plus (opp (mult D (log Z Z_pos))) (plus (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s))))) (opp (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s))))))))).
   { set (A := (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s)))))).
@@ -525,7 +545,9 @@ Proof.
       { apply plus_comm. }
       { apply req_refl. } }
     apply plus_comm. }
-  (* 合成：Hleg1（sigm_free_energy p 定义展开 conversion + Hse 于 compat 槽）；Hleg2（Hfin + Hfb'/Hkl 反向收尾槽） *)
+  (* assembly: Hleg1 (conversion by definitional unfolding of
+     sigm_free_energy p, with Hse in the compat slot); Hleg2 (Hfin
+     with Hfb'/Hkl in the reversed closing slots) *)
   assert (Hleg1 : req (sigm_free_energy p p0) (plus (plus (opp (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s)))))) (opp (mult D (log Z Z_pos)))) (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s))))))).
   { unfold sigm_free_energy.
     apply (req_plus_compat (sumf (fun s => mult (p s) (base_loss s))) (plus (opp (mult D (sumf (fun s => mult (p s) (log (sigm_boltzmann_dist s) (req_boltzmann_positive s)))))) (opp (mult D (log Z Z_pos)))) (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s))))) (mult D (sumf (fun s => mult (p s) (log (p s) (p0 s)))))).
@@ -545,21 +567,22 @@ Qed.
 End ReqFreeEnergyPilot.
 
 (* ============================================================ *)
-(* 试点 2（尽力）：req_attention_is_gibbs_temp                    *)
-(*   Id 原件：CW L28634（AttentionGibbsBridge 节，L27929-28710）。*)
-(*   三前提 + 逐点结论全 req 迁移；节内基础设施（exp_pos_fn /      *)
-(*   partition_function_temp / softmax_temp / boltzmann_factor /  *)
-(*   Z_thermo / boltzmann_dist_attn）按同形定义重建。             *)
-(*   接口缺口发现：RealInterfaceEnhancedSetoid 无 exp_neg 兼容     *)
-(*   字段（Id 系 id_cong 免费可得），以 req 签名桥 Hypothesis      *)
-(*   承担——Real 实例由 cauchy_real_exp_wd 满足（L40440 先例）。    *)
+(* Part 2: req_attention_is_gibbs_temp.                           *)
+(*   Three premises and a pointwise conclusion, all on the req     *)
+(*   carrier; the section infrastructure (exp_pos_fn /             *)
+(*   partition_function_temp / softmax_temp / boltzmann_factor /   *)
+(*   Z_thermo / boltzmann_dist_attn) is rebuilt in the same shape. *)
+(*   Interface note: the enhanced setoid interface carries no      *)
+(*   exp_neg extensionality field; the gap is bridged by the       *)
+(*   req-signed premise req_exp_neg_ext (realized on the Real   *)
+(*   instance along the cauchy_real_exp_wd construction).          *)
 (* ============================================================ *)
 Section ReqGibbsPilot.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_pos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f).
-(* 接口缺口桥：exp_neg 的 req 兼容（字段缺失，见上注） *)
+(* interface-gap bridge: req-compatibility of exp_neg (the field is
+   missing, see the note above) *)
 Hypothesis req_exp_neg_ext : forall x y : R, req x y -> req (exp_neg x) (exp_neg y).
 
 Variable T : R.

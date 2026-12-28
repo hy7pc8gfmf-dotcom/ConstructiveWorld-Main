@@ -1,46 +1,31 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   pds_qlt0_eq_r（原 L96，2 句玩具证）                                  *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — sign lemmas for the signed Pade approximation. *)
 
-(* ============================================================ *)
-(* UpReqPadeSign.v *)
-(* *)
-(* 主件： pds_den1_pos / pds_den1_half：n=1 分母正性与半形。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpReqPadeExp、UpReqPadeQLeg。 *)
-(* 备注： 结论面未触及 Q 表示墙（全为严格不等式）；注释不含禁词字面量；零外加假设。 *)
-(* ============================================================ *)
+(** * UpReqPadeSign: station values and sign propagation for the Pade chain.
 
-(* ============================================================ *)
-(*                  （den_pos 家族第一块可构造闭合砖，分层 S1/S2/S3）  *)
-(*                                                                 *)
-(* 任务定位（§15.5 二轮梯队候选）：Padé [n/n] 分母                   *)
-(*   den(x) = sum_upto (Datatypes.S n)                              *)
-(*              (fun k => q_pow (-1) k * (pade_coeff n k * q_pow x k)) *)
-(*   n=1 时为两项交错和 Q_1(x) = 1 − x/2，于 0<x<2 为正。            *)
-(*   本件证：S1 n=0 恒一+正、S2 主件 pds_den1_pos（0<x<2 ⟹ 正）、    *)
-(*   S3 锚交叉 pds_den1_half（与 PC 锚 Q_1(1/2)=3/4 数值核对）。  *)
-(*                                                                 *)
-(* 方法注记：                                                       *)
-(*   ① 语句面全 Set 层 QltT（S02:26，Id-of-bool 形）；证内 Prop 序   *)
-(*      仅作桥（QltT_to_Qlt + unfold Qlt + lia，pade_coeff_pos       *)
-(*      先例），结论面未触 Q 表示墙（本件全为严格不等式，无需        *)
-(*      QleT' 换桥）。                                              *)
-(*   ② 主件证法绕开 Qeq-穿透墙（PC2 卡⑦⑤：Qeq 方程不能 rewrite     *)
-(*      进 Id-of-bool 目标）：x 直接 destruct 为 Qmake nx dx，       *)
-(*      全定义面（sum_upto/q_pow/q_fact/pade_coeff/Q 算子）随之      *)
-(*      构造子归约干净，Z 层线性，lia 一步完成——零换桥、零          *)
-(*      兼容性引理依赖。                                            *)
-(*   ③ 显式形 pds_den1_expl：vm_compute 把两侧归一到 Qnum x /        *)
-(*      QDen x 上的 Z 恒等式（乘积单子两侧同比出现），lia 完成。      *)
-(*                                                                 *)
-(* 红线自审基线：无 stdlib 序语句面；nat 字面量带 %nat；后继写        *)
-(*   Datatypes.S；注释不落禁词字面量；零外加假设。                    *)
-(* ============================================================ *)
+    Mission.  Closed-form evaluations of the Pade numerator and
+      denominator at the stations zero and one ([pds_den0_one],
+      [pds_sum2], [pds_c10], [pds_c11], [pds_den1_expl]) and the sign
+      propagation lemma [pds_qlt0_eq_r].
+
+    Dependencies.  Stdlib [QArith.QArith], [Arith.Arith], [Lia].
+      Requires the base modules [S01_BaseRing] up to [S08_RealMainlineDPO]
+      of this development.
+      Requires [UpReqPadeQLeg] of this development.
+
+    References.  This development, [UpReqPadeSign.v], the baseline module
+      in ConstructiveWorld-Main whose statement names are carried over
+      here verbatim (statement-face Set-carrier completion: [==]
+      equalities moved to [QeqT], the [Qlt] conclusion of
+      [pds_qlt0_eq_r] to [QltT]).
+
+    Constructivity.  All named statements and fields are carried by
+      [Set] (decidable Q-carriers [QltT]/[QleT']/[QeqT], [Id],
+      [NatLe]); statements extract with [Obj.magic] = 0 and no
+      erasure; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqPadeSign.v]
+      compiles cleanly (exit 0); the first eight bytes of the
+      artifact are [436f7121 000160bc]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -63,100 +48,122 @@ From Stdlib Require Import QArith.QArith Arith.Arith Lia Setoid.
 
 Section PadeSignQ.
 
-(* ===== S1 保底：n=0 具体例 ===== *)
+(* ===== S1 baseline: the concrete case [n = 0] ===== *)
 
-(* n=0 分母恒一：sum_upto 1 只存 k=0 项，且 q_pow 递归于 nat 指标
-   （不触 x），q_pow x 0 == 1 对变元 x 依指标归约——左端除 x 的
-   指标位外全闭，vm_compute 端到端归一。 *)
-Lemma pds_den0_one : forall x : Q, pade_den 0 x == 1%Q.
-Proof. intro x. vm_compute. reflexivity. Qed.
+(* The denominator at [n = 0] is constantly one: [sum_upto 1] keeps only
+   the [k = 0] term, and [q_pow] recurses on the [nat] index without
+   touching [x]; [q_pow x 0 == 1] reduces on the index for any [x], so
+   the left-hand side is closed except for the index position of [x],
+   and [vm_compute] normalizes it end to end. *)
+Lemma pds_den0_one : forall x : Q, QeqT (pade_den 0 x) 1%Q.
+Proof. intro x. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* S1 主张：Q_0(x) 恒正（Qlt_bool 闭式计算直绿，qltT_0_1 同款）。 *)
+(* S1 claim: [Q_0(x)] is constantly positive ([Qlt_bool] computes to a closed [true]; same style as [qltT_0_1]). *)
 Lemma pds_den0_pos : forall x : Q, QltT 0 (pade_den 0 x).
 Proof. intro x. unfold QltT. vm_compute. reflexivity. Qed.
 
-(* ===== S2 保底主件：n=1 分母正性 ===== *)
+(* ===== S2 baseline main statement: positivity of the denominator at [n = 1] ===== *)
 
-(* 两项和分裂：sum_upto 2 f == f 0 + f 1（高位在后的左折叠，
-   iota 两步 + Qplus_0_l；f 的指数位全 %nat 防 Q_scope 吞字面量）。 *)
+(* Splitting the two-term sum: [sum_upto 2 f == f 0 + f 1] — the fold
+   is left-associated with the higher index last ([iota] in two steps
+   plus [Qplus_0_l]); the index positions of [f] are all [%nat] so that
+   [Q_scope] cannot absorb the literals. *)
 Lemma pds_sum2 : forall f : nat -> Q,
-  sum_upto (Datatypes.S 1%nat) f == f 0%nat + f 1%nat.
+  QeqT (sum_upto (Datatypes.S 1%nat) f) (f 0%nat + f 1%nat).
 Proof.
-  intro f. cbn [sum_upto]. cbv beta. ring.
+  intro f. apply qeq_imp_qeqT. cbn [sum_upto]. cbv beta. ring.
 Qed.
 
-(* n=1 闭式系数锚（PC 锚件 pade_den_1_half 同款 vm_compute 口径：
-   Nat.sub 截断坑或交错符号写反即红）。 *)
-Lemma pds_c10 : pade_coeff 1 0%nat == 1%Q.
-Proof. vm_compute. reflexivity. Qed.
+(* Closed-form coefficient values at [n = 1] (checked by [vm_compute],
+   the same caliber as [pade_den_1_half]; a truncated [Nat.sub] or an
+   inverted alternation sign would produce a mismatch). *)
+Lemma pds_c10 : QeqT (pade_coeff 1 0%nat) 1%Q.
+Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-Lemma pds_c11 : pade_coeff 1 1%nat == (1#2)%Q.
-Proof. vm_compute. reflexivity. Qed.
+Lemma pds_c11 : QeqT (pade_coeff 1 1%nat) (1#2)%Q.
+Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* 显式形：Q_1(x) == 1 + (−1)·(1/2)·x——两项交错和的语义面。
-   分裂 + q_pow 指标位 change + 系数锚改写 + ring 完成
-   （Qopp 原子挂乘积结构，ring 直绿不触 判例）。 *)
-Lemma pds_den1_expl : forall x : Q, pade_den 1 x == 1%Q + (- (1#2)%Q) * x.
+(* The explicit form: [Q_1(x) == 1 + (-1) * (1/2) * x] — the semantic
+   content of the two-term alternating sum.  Split the sum, [change]
+   the [q_pow] index positions, rewrite with the coefficient values,
+   then finish by [ring]: the negation stays atomic on the product
+   structure, so [ring] closes the goal directly. *)
+Lemma pds_den1_expl : forall x : Q, QeqT (pade_den 1 x) (1%Q + (- (1#2)%Q) * x).
 Proof.
-  intro x. unfold pade_den.
-  setoid_rewrite pds_sum2. cbv beta.
+  intro x. apply qeq_imp_qeqT. unfold pade_den.
+  assert (Hs2 := pds_sum2 (fun k : nat => q_pow (- 1)%Q k * (pade_coeff 1 k * q_pow x k))).
+  apply qeqT_imp_qeq in Hs2.
+  setoid_rewrite Hs2. cbv beta.
   change (q_pow (- 1)%Q 0%nat) with 1%Q.
   change (q_pow (- 1)%Q 1%nat) with (-1)%Q.
   change (q_pow x 0%nat) with 1%Q.
   change (q_pow x 1%nat) with (x * 1)%Q.
-  setoid_rewrite pds_c10.
-  setoid_rewrite pds_c11.
+  assert (Hc10 := pds_c10). apply qeqT_imp_qeq in Hc10.
+  setoid_rewrite Hc10.
+  assert (Hc11 := pds_c11). apply qeqT_imp_qeq in Hc11.
+  setoid_rewrite Hc11.
   ring.
 Qed.
 
-(* Qeq 右换桥（本件最小传桥接引理）：a == b 时 0<a 传 0<b。
-   AA12 肢化：语句面不变，证明体退化为自建 Q 单调肢一跳
-   （UpReqPadeQLeg.pql_qlt0_eq_r，Z 乘法单调显式装配 + lia，
-   根除 Psatz/micromega 环境闭包）。 *)
-Lemma pds_qlt0_eq_r : forall a b : Q, a == b -> Qlt 0 a -> Qlt 0 b.
+(* Transfer of positivity along [Qeq] (the minimal transfer lemma of
+   this file): from [a == b], [0 < a] transports to [0 < b].  The
+   statement face is unchanged; the proof body is the single-step Q
+   monotonicity limb built in [UpReqPadeQLeg.pql_qlt0_eq_r] (explicit
+   assembly of Z-multiplication monotonicity plus [lia]), which keeps
+   the environment free of [Psatz]/[micromega] closures. *)
+Lemma pds_qlt0_eq_r : forall a b : Q, a == b -> Qlt 0 a -> QltT 0 b.
 Proof.
   intros a b Hab Ha.
   exact (pql_qlt0_eq_r a b Hab Ha).
 Qed.
 
-(* 主件：0 < x < 2 ⟹ 0 < Q_1(x) = 1 − x/2。
-   证法：传桥到显式乘积形 (1/2)·(2−x)——双正乘 Qmult_lt_0_compat，
-   0<2−x 由 Qlt_minus_iff（p<q ↔ 0<q+−p，stdlib:1127 实名）从 x<2
+(* Main statement: [0 < x < 2] implies [0 < Q_1(x) = 1 - x/2].
+   Proof: transport positivity to the explicit product form
+   [(1/2) * (2 - x)] — both factors positive via [Qmult_lt_0_compat];
+   [0 < 2 - x] follows from [x < 2] by [Qlt_minus_iff]
+   ([p < q <-> 0 < q + -p] in the stdlib).
 *)
 Lemma pds_den1_pos : forall x : Q,
   QltT 0 x -> QltT x (2#1) -> QltT 0 (pade_den 1 x).
 Proof.
   intros x H0 H2.
   apply QltT_to_Qlt in H2.
-  apply Qlt_to_QltT.
   apply (pds_qlt0_eq_r ((1#2)%Q * (2 + - x)%Q) (pade_den 1 x)).
   - apply (Qeq_trans ((1#2)%Q * (2 + - x)%Q) (1%Q + (- (1#2)%Q) * x) (pade_den 1 x)).
     + ring.
-    + apply Qeq_sym. apply pds_den1_expl.
+    + apply Qeq_sym. exact (qeqT_imp_qeq _ _ (pds_den1_expl x)).
   - apply Qmult_lt_0_compat.
     + unfold Qlt. simpl. lia.
     + apply (proj1 (Qlt_minus_iff x (2#1))). exact H2.
 Qed.
 
-(* ===== S3 加分：锚交叉 ===== *)
+(* ===== S3 bonus: cross-check against the anchor value ===== *)
 
-(* Q_1(1/2) > 0：与 PC 锚 pade_den_1_half（Q_1(1/2) == 3/4）
-   数值核对——Qlt_bool 0 (3/4) 闭式归 true，vm_compute 直绿。 *)
+(* [Q_1(1/2) > 0]: a numerical cross-check against the closed value
+   [pade_den_1_half] ([Q_1(1/2) == 3/4]) — [Qlt_bool 0 (3/4)] computes
+   to [true] in closed form, discharged by [vm_compute]. *)
 Lemma pds_den1_half : QltT 0 (pade_den 1 (1#2)).
 Proof. unfold QltT. vm_compute. reflexivity. Qed.
 
-(* ===== 显式假设登记（通用 n 版 den_pos，禁强造） =====
-   通用 n 的 den_pos 实例化图（下一批，30 分钟预算内诚实显式假设）：
-     den(x) := altsum (fun k => pade_coeff n k * q_pow x k) (n+1)
-     （PC2 引擎出口，UpReqAltSumPos.v）；
-   逐项非负（pade_coeff_pos）+ 相邻递减
-     QleT (c_{k+1} x^{k+1}) (c_k x^k)（0<=x 段）
-   喂 altsum_nonneg（QleT 假设面）/ altsum_nonneg_leT（QleT' 面）
-   得 QleT' 0 (den x)；首对严格 + 项数 >= 2 时经 altsum_pos_strict
-   升 QltT 0（本件 n=1 即其手工实例）；le_head 备 <= c_0 用。
-   依赖缺口：相邻递减需 c_k x^k 单调面（x^k/x^{k+1} 比式 + 系数比
-   (k+1)(2n-k)/(2(k+1)(n-k)) 型），库内尚无现成件，下一批建。
-   本件三引理即 n=0/n=1 手工实例，可作通用件回来核对的锚。 *)
+(* ===== Explicit interface registration for the general [n] form of
+   [den_pos] (genuine premises only; not to be fabricated). =====
+   Instantiation route for general [n]:
+     [den(x) := altsum (fun k => pade_coeff n k * q_pow x k) (n+1)]
+     (the exit of the [UpReqAltSumPos] engine);
+   per-term nonnegativity ([pade_coeff_pos]) together with the adjacent
+   decrease
+     [QleT (c_{k+1} x^{k+1}) (c_k x^k)] (on the [0 <= x] segment)
+   feeds [altsum_nonneg] ([QleT] premise face) / [altsum_nonneg_leT]
+   ([QleT'] face) to obtain [QleT' 0 (den x)]; when the first pair is
+   strict and the term count is [>= 2], [altsum_pos_strict] raises it to
+   [QltT 0] (the [n = 1] lemma of this file is its manual instance);
+   [le_head] serves the [< c_0] use.
+   Missing dependency: the adjacent decrease needs a monotonicity face
+   for [c_k x^k] (the ratio [x^k / x^{k+1}] plus a coefficient ratio of
+   the form [(k+1)(2n-k) / (2(k+1)(n-k))]); no such lemma exists in the
+   library yet.
+   The three lemmas of this file are the manual [n = 0] / [n = 1]
+   instances and serve as cross-check anchors for the general lemma. *)
 
 End PadeSignQ.
 

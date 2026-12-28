@@ -1,10 +1,10 @@
-(* Mission: cp89 supply face.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission. cp89 supply face.
+   Dependencies. the standard library.
+   References. the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith Lia.
 
@@ -14,7 +14,7 @@ Local Open Scope N_scope.
 
 (* The structural prime predicate: an integer at least 2, and every
    factorization into two positive factors has a factor equal to 1. *)
-Definition cp89c_primespec (p : N) : Prop :=
+Definition cp89c_primespec (p : N) :=
   (2 <= p)%N /\
   (forall d e : N, (0 < d)%N -> (0 < e)%N -> (d * e = p)%N -> d = 1%N \/ e = 1%N).
 

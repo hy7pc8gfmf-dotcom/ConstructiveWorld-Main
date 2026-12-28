@@ -1,42 +1,34 @@
-(* 五字段指针｜使命：D=7 周期 4 类收敛子族（谱线 T=4 档补全第一件）——非折半线
-   收敛子族谱线 T=4 档首件：D=7·√7=[2; overline{1,1,1,4}]·周期 4。
-   周期 4 ⟹ 4 步块矩阵 N=T(1)·T(1)·T(1)·T(4)=[[14,3],[9,2]]（det=+1＝(−1)^4）常系数化
-   （独立复算 CF 发生器 n≤100 全域核对裁定）：
-     (p_{4(k+1)+3},p_{4k+3})=N·(p_{4k+3},p_{4k+2})——免状态机化的 T=4 档。
-   子族谱判据（独立复算勘定·CSV 同余判据列核对）：x²≡−1 (mod 7) 无解（剩余 0..6 平方
-     {0,1,2,4} 不含 6）⟹ 负 Pell x²−7y²=−1 无解 ⟹ +1 单族（T 偶常数形档·d3/d6 母版同构）
-     ——成员流在 4k+3 位全泳范数 +1（见证 8²=64≡1 (mod 7)）。
-   §C 载体层：d7pair/e7pair——对偶穿线：(x_k,y_k)=(p_{4k+3},p_{4k+2}) 基 (8,5)｜
-     (z_k,w_k)=(q_{4k+3},q_{4k+2}) 基 (3,2)｜4 步 N 递推 (14x+3y,9x+2y)＋d7x/d7y/d7z/d7w
-     ＋rec 展开件＋正性层；
-   §N 范数层：d7_norm_quad 四件不变式归纳（周期 4 全常数形——常数化配方第二次复用）：
-     S1: x²−7z²=1（成员流·+1 单族）＋S2: y²−7w²=−3＋C: xy−7zw=−2＋
-     G: yz−xw=−1（det 内芯）＋d7_norm_x/y/abs3＋d7_det（子族行列式 3＝锐度证书常元 3
-     ——独立复算勘定·成员流在行 1 故取 B₁₂=3＝q₃＝CSV B 三路核对）＋d7_nonsquare
-     （7 非完全平方 2²<7<3² 界矛盾·q_square_gap 使用位前提供）；
-   §Q 终形装配层：Zpos 桥（pell_family Zpos_of/Zpos_of_pos 直迁调用零重证）＋d7yp/d7wp＋
-     d7_member（=p_{4k+3}/q_{4k+3}＝√7 第 4k+3 收敛子＝x²−7y²=+1 子族·k=0 即 8/3）＋
-     d7_family_sharp（族证书锐度：相邻成员距=3/(z_k z_{k+1}) 精确等号）＋d7_family_sep
-     （分离证书：任意 a/b 到族成员距≥1/(b·z_k)·零前提位仅 gap≠0）＋d7_q_square_sharp
-     （|member²−7|=1/z² 精确等号——q_square_gap 下界在族上精确实现）＋
-     d7_q_square_gap_instance（实例调用）；
-   §A 审计：PA＋Separate Extraction＋vm_compute 数值锚六件（族成员 8/3·127/48·范数
-     |127²−7·48²|=1·锐度 |8/3−127/48|=1/48=3/(3·48) 精确等号·Q 平方锐度 1/9·N 步
-     (127,48)）。
-   独立复算先行（假件拦截第一道）：整数/Fraction 精确路 ALL PASS 34/34 双件
-     （载体↔真收敛子 k≤20｜四件不变式 k≤20 全常数｜det=3 k≤19｜sharp k≤12｜sep
-     全称网格·等号 10 例全 |az−xb|=1｜q_square_sharp k≤12｜7 非平方 c≤200｜
-     x²≡−1 (mod 7) 无解＝+1 单族勘定｜x²−7y²=−1 无解 y≤2000｜Pell 锚
-     (8,3)/(127,48)/(2024,765)｜CSV 核对 B₁₂=3=q₃=csvB）。
-   依赖：S02_CauchyComplete（QeqT/QleT'/qeq_imp_qeqT）＋fib_machine（zabs 系/
-     fib_cross_mult/fib_qabs_congr/fib_qle_abs_ge/fib_qleT_congr_r 迁移件群）＋
-     fib_qdomain（q_square_cross/q_square_gap）＋pell_family（Zpos_of/Zpos_of_pos）；
-     Stdlib ZArith、Arith、Bool、Lia、QArith、Qabs。
-   构造性注记：语句面全 Set 承载（QeqT/QleT'）＋Z 面为在册同款先例形；证明体内
-     构造性 Prop 推导合法；零承认、零 Abort、零全局假设、零经典逻辑；定义面透明；
-     主语句（family_sep/sharp/q_square_sharp）结构化收尾零 solver。
-   编译配方：rocq c -native-compiler no -q -Q . "" d7_family.v *)
+(* ConstructiveWorld-Set — Pell-type convergence subfamilies via constant-coefficient matrix recursions. *)
 
+(** * d7_family: the D = 7 period-4 convergence subfamily (T = 4 rung).
+
+    Mission.  [sqrt(7) = [2; 1,1,1,4]] has period 4, so the convergents at
+    indices [4k+3] obey a constant 4-step block recursion with matrix
+    N = [[14,3],[9,2]] (det N = +1).  As [x^2 = -1 (mod 7)] has no solution,
+    the negative Pell equation has none, and [x^2 - 7 y^2 = +1] has a single
+    solution family with norm +1 at every index [4k+3].  Carries the streams
+    [d7x]/[d7y]/[d7z]/[d7w], the norm invariants [d7_norm_quad],
+    [d7_norm_x]/[d7_norm_y]/[d7_norm_y_abs3], [d7_det] (constant 3),
+    [d7_nonsquare], [d7_member], [d7_family_sharp]/[d7_family_sep]/
+    [d7_q_square_sharp], [d7_q_square_gap_instance].
+
+    Dependencies.  Stdlib [ZArith.ZArith], [Arith.Arith], [Bool.Bool], [Lia],
+    [QArith.QArith], [QArith.Qabs]; this development's [S01_BaseRing],
+    [S02_CauchyComplete], [fib_machine], [fib_qdomain], [pell_family].
+
+    References.  ConstructiveWorld-Main [d7_family] (statement names
+    carried over verbatim); the sibling modules [d3_family] and
+    [d6_family] instantiate the same constant-coefficient scheme.
+
+    Constructivity.  All named statements are carried by [Set]
+    ([QeqT]/[QleT']/[Id], [And]); solvers serve only auxiliary bookkeeping
+    while the main statements close structurally; every proof ends in
+    [Qed], with no global assumptions, no classical logic.
+
+    Build.  [rocq c -native-compiler no -q -Q . "" d7_family.v] compiles
+    cleanly (exit 0); extraction is free of [Obj.magic]. *)
+
+Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import fib_machine.
 Require Import fib_qdomain.
@@ -45,21 +37,45 @@ From Stdlib Require Import ZArith.ZArith Arith.Arith Bool.Bool.
 From Stdlib Require Import Lia QArith.QArith QArith.Qabs.
 
 (* ============================================================ *)
-(* §C 载体层：d7pair/e7pair 对偶穿线＋d7x/y/z/w＋递归展开＋正性层     *)
+(* Section C. Carrier layer: the dual thread [d7pair]/[e7pair], the     *)
+(*   component streams [d7x]/[d7y]/[d7z]/[d7w], the unfold lemmas,      *)
+(*   and the positivity layer.                                          *)
 (* ============================================================ *)
 
-(* X 流：(x_{k+1},y_{k+1})=N·(x_k,y_k)·N=[[14,3],[9,2]]·基 (p_3,p_2)=(8,5) *)
+(* Canonical eq-to-[Id] bridge, same construction as [bxra_id_of_eq] of
+   UpReqBanachInstReal.v: destruct along the index. *)
+Lemma id_of_eq : forall (A : Set) (z w : A), z = w -> Id z w.
+Proof.
+  intros A z w H.
+  exact (match H in (_ = t) return Id z t with
+         | eq_refl => id_refl
+         end).
+Qed.
+
+(* Set-level lift of [<=] on [Z], same construction as [NatLe_lift] of
+   S01_BaseRing.v: decided through the [Z.leb] boolean. *)
+Lemma zlebT_lift : forall (z w : Z), (z <= w)%Z -> Id (Z.leb z w) true.
+Proof.
+  intros z w H. destruct (Z.leb z w) eqn:E.
+  - reflexivity.
+  - exfalso. apply (proj1 (Z.leb_gt z w)) in E. lia.
+Qed.
+
+(* X-stream: [(x_{k+1}, y_{k+1}) = N (x_k, y_k)] with N = [[14,3],[9,2]],
+   base [(p_3, p_2) = (8, 5)]. *)
 Fixpoint d7pair (n : nat) : Z * Z :=
   match n with
   | O => (8%Z, 5%Z)
-  | S k => match d7pair k with pair x y => ((14 * x + 3 * y)%Z, (9 * x + 2 * y)%Z) end
+  | Datatypes.S k =>
+      match d7pair k with pair x y => ((14 * x + 3 * y)%Z, (9 * x + 2 * y)%Z) end
   end.
 
-(* Q 流：同系数 4 步递推·基 (q_3,q_2)=(3,2) *)
+(* Q-stream: same-coefficient 4-step recursion, base [(q_3, q_2) = (3, 2)]. *)
 Fixpoint e7pair (n : nat) : Z * Z :=
   match n with
   | O => (3%Z, 2%Z)
-  | S k => match e7pair k with pair x y => ((14 * x + 3 * y)%Z, (9 * x + 2 * y)%Z) end
+  | Datatypes.S k =>
+      match e7pair k with pair x y => ((14 * x + 3 * y)%Z, (9 * x + 2 * y)%Z) end
   end.
 
 Definition d7x (n : nat) : Z := fst (d7pair n).
@@ -67,126 +83,180 @@ Definition d7y (n : nat) : Z := snd (d7pair n).
 Definition d7z (n : nat) : Z := fst (e7pair n).
 Definition d7w (n : nat) : Z := snd (e7pair n).
 
-Lemma d7x_0 : d7x 0 = 8%Z.
+Lemma d7x_0 : Id (d7x 0) 8%Z.
 Proof. reflexivity. Qed.
 
-Lemma d7y_0 : d7y 0 = 5%Z.
+Lemma d7y_0 : Id (d7y 0) 5%Z.
 Proof. reflexivity. Qed.
 
-Lemma d7z_0 : d7z 0 = 3%Z.
+Lemma d7z_0 : Id (d7z 0) 3%Z.
 Proof. reflexivity. Qed.
 
-Lemma d7w_0 : d7w 0 = 2%Z.
+Lemma d7w_0 : Id (d7w 0) 2%Z.
 Proof. reflexivity. Qed.
 
 Lemma d7pair_unfold : forall n : nat,
-  d7pair (S n) = ((14 * fst (d7pair n) + 3 * snd (d7pair n))%Z,
-                  (9 * fst (d7pair n) + 2 * snd (d7pair n))%Z).
+  Id (d7pair (Datatypes.S n))
+     ((14 * fst (d7pair n) + 3 * snd (d7pair n))%Z,
+      (9 * fst (d7pair n) + 2 * snd (d7pair n))%Z).
 Proof. intro n. cbn [d7pair]. destruct (d7pair n) as [a b]. reflexivity. Qed.
 
 Lemma e7pair_unfold : forall n : nat,
-  e7pair (S n) = ((14 * fst (e7pair n) + 3 * snd (e7pair n))%Z,
-                  (9 * fst (e7pair n) + 2 * snd (e7pair n))%Z).
+  Id (e7pair (Datatypes.S n))
+     ((14 * fst (e7pair n) + 3 * snd (e7pair n))%Z,
+      (9 * fst (e7pair n) + 2 * snd (e7pair n))%Z).
 Proof. intro n. cbn [e7pair]. destruct (e7pair n) as [a b]. reflexivity. Qed.
 
-Lemma d7x_rec : forall n, d7x (S n) = (14 * d7x n + 3 * d7y n)%Z.
-Proof. intro n. unfold d7x, d7y. rewrite d7pair_unfold. reflexivity. Qed.
-
-Lemma d7y_rec : forall n, d7y (S n) = (9 * d7x n + 2 * d7y n)%Z.
-Proof. intro n. unfold d7x, d7y. rewrite d7pair_unfold. reflexivity. Qed.
-
-Lemma d7z_rec : forall n, d7z (S n) = (14 * d7z n + 3 * d7w n)%Z.
-Proof. intro n. unfold d7z, d7w. rewrite e7pair_unfold. reflexivity. Qed.
-
-Lemma d7w_rec : forall n, d7w (S n) = (9 * d7z n + 2 * d7w n)%Z.
-Proof. intro n. unfold d7z, d7w. rewrite e7pair_unfold. reflexivity. Qed.
-
-(* 正性层：x/y/z/w 流全 ≥1（Q 分母位与 Zpos 桥守卫） *)
-Lemma d7xy_ge1 : forall n, (1 <= d7x n)%Z /\ (1 <= d7y n)%Z.
+Lemma d7x_rec : forall n, Id (d7x (Datatypes.S n)) ((14 * d7x n + 3 * d7y n)%Z).
 Proof.
-  induction n as [|n [IH1 IH2]].
-  - split; [rewrite d7x_0 | rewrite d7y_0]; lia.
-  - split; rewrite ?d7x_rec, ?d7y_rec; lia.
+  intro n. unfold d7x, d7y.
+  exact (id_cong (fun p : Z * Z => fst p) (d7pair_unfold n)).
 Qed.
 
-Lemma d7zw_ge : forall n, (1 <= d7z n)%Z /\ (0 <= d7w n)%Z.
+Lemma d7y_rec : forall n, Id (d7y (Datatypes.S n)) ((9 * d7x n + 2 * d7y n)%Z).
 Proof.
-  induction n as [|n [IH1 IH2]].
-  - split; [rewrite d7z_0 | rewrite d7w_0]; lia.
-  - split; rewrite ?d7z_rec, ?d7w_rec; lia.
+  intro n. unfold d7x, d7y.
+  exact (id_cong (fun p : Z * Z => snd p) (d7pair_unfold n)).
+Qed.
+
+Lemma d7z_rec : forall n, Id (d7z (Datatypes.S n)) ((14 * d7z n + 3 * d7w n)%Z).
+Proof.
+  intro n. unfold d7z, d7w.
+  exact (id_cong (fun p : Z * Z => fst p) (e7pair_unfold n)).
+Qed.
+
+Lemma d7w_rec : forall n, Id (d7w (Datatypes.S n)) ((9 * d7z n + 2 * d7w n)%Z).
+Proof.
+  intro n. unfold d7z, d7w.
+  exact (id_cong (fun p : Z * Z => snd p) (e7pair_unfold n)).
+Qed.
+
+(* Positivity layer: the streams [d7x]/[d7y]/[d7z] stay >= 1 and [d7w]
+   stays >= 0 (guards the Q denominator slot and the [Zpos] bridge);
+   statement face carried by [Set]. *)
+Lemma d7xy_ge1 : forall n : nat,
+  And (Id (Z.leb 1 (d7x n)) true) (Id (Z.leb 1 (d7y n)) true).
+Proof.
+  intro n.
+  assert (Hn : (1 <= d7x n)%Z /\ (1 <= d7y n)%Z).
+  { induction n as [|n [IH1 IH2]].
+    - split; cbn [d7x d7y d7pair fst snd]; lia.
+    - split.
+      + destruct (id_sym (d7x_rec n)). lia.
+      + destruct (id_sym (d7y_rec n)). lia. }
+  split.
+  - apply (zlebT_lift 1 (d7x n)). exact (proj1 Hn).
+  - apply (zlebT_lift 1 (d7y n)). exact (proj2 Hn).
+Qed.
+
+Lemma d7zw_ge : forall n : nat,
+  And (Id (Z.leb 1 (d7z n)) true) (Id (Z.leb 0 (d7w n)) true).
+Proof.
+  intro n.
+  assert (Hn : (1 <= d7z n)%Z /\ (0 <= d7w n)%Z).
+  { induction n as [|n [IH1 IH2]].
+    - split; cbn [d7z d7w e7pair fst snd]; lia.
+    - split.
+      + destruct (id_sym (d7z_rec n)). lia.
+      + destruct (id_sym (d7w_rec n)). lia. }
+  split.
+  - apply (zlebT_lift 1 (d7z n)). exact (proj1 Hn).
+  - apply (zlebT_lift 0 (d7w n)). exact (proj2 Hn).
 Qed.
 
 (* ============================================================ *)
-(* §N 范数层：d7_norm_quad 四件不变式（全常数）＋det＋nonsquare        *)
+(* Section N. Norm layer: the four constant invariants of               *)
+(*   [d7_norm_quad], the determinant [d7_det], and [d7_nonsquare].      *)
 (* ============================================================ *)
 
-(* 四件不变式归纳（周期 4 全常数形）：基 (8,5)/(3,2) 直接 ring；步例
-   S1'=196·S1+84·C+9·S2｜S2'=81·S1+36·C+4·S2｜C'=126·S1+55·C+6·S2｜G'=G
-   （det N=+1 自恒等）·ring 分解闭合 *)
+(* Induction over the four invariants (period-4 constant-coefficient
+   shape): the base pairs (8,5)/(3,2) close by ring; the step identities
+   S1' = 196*S1 + 84*C + 9*S2, S2' = 81*S1 + 36*C + 4*S2,
+   C' = 126*S1 + 55*C + 6*S2, G' = G (det N = +1 reproduces itself) close
+   the ring decomposition; the statement face is carried by [And] + [Id]
+   over [Set]. *)
 Lemma d7_norm_quad : forall n : nat,
-  (d7x n * d7x n - 7 * (d7z n * d7z n) = 1)%Z /\
-  (d7y n * d7y n - 7 * (d7w n * d7w n) = (-3))%Z /\
-  (d7x n * d7y n - 7 * (d7z n * d7w n) = (-2))%Z /\
-  (d7y n * d7z n - d7x n * d7w n = (-1))%Z.
+  And (Id ((d7x n * d7x n - 7 * (d7z n * d7z n))%Z) 1%Z)
+      (And (Id ((d7y n * d7y n - 7 * (d7w n * d7w n))%Z) (-3)%Z)
+           (And (Id ((d7x n * d7y n - 7 * (d7z n * d7w n))%Z) (-2)%Z)
+                (Id ((d7y n * d7z n - d7x n * d7w n)%Z) (-1)%Z))).
 Proof.
-  induction n as [|n [H1 [H2 [H3 H4]]]].
-  - split; [| split; [| split]].
-    + unfold d7x, d7y, d7z, d7w. cbn [d7pair e7pair fst snd]. ring.
-    + unfold d7x, d7y, d7z, d7w. cbn [d7pair e7pair fst snd]. ring.
-    + unfold d7x, d7y, d7z, d7w. cbn [d7pair e7pair fst snd]. ring.
-    + unfold d7x, d7y, d7z, d7w. cbn [d7pair e7pair fst snd]. ring.
-  - split; [| split; [| split]].
-    + rewrite (d7x_rec n), (d7z_rec n).
-      transitivity ((196 * (d7x n * d7x n - 7 * (d7z n * d7z n))
+  intro n.
+  assert (Hq : (d7x n * d7x n - 7 * (d7z n * d7z n) = 1)%Z /\
+               (d7y n * d7y n - 7 * (d7w n * d7w n) = (-3))%Z /\
+               (d7x n * d7y n - 7 * (d7z n * d7w n) = (-2))%Z /\
+               (d7y n * d7z n - d7x n * d7w n = (-1))%Z).
+  { induction n as [|n [H1 [H2 [H3 H4]]]].
+    - split; [| split; [| split]].
+      + unfold d7x, d7y, d7z, d7w. cbn [d7pair e7pair fst snd]. ring.
+      + unfold d7x, d7y, d7z, d7w. cbn [d7pair e7pair fst snd]. ring.
+      + unfold d7x, d7y, d7z, d7w. cbn [d7pair e7pair fst snd]. ring.
+      + unfold d7x, d7y, d7z, d7w. cbn [d7pair e7pair fst snd]. ring.
+    - destruct (id_sym (d7x_rec n)). destruct (id_sym (d7z_rec n)).
+      destruct (id_sym (d7y_rec n)). destruct (id_sym (d7w_rec n)).
+      split; [| split; [| split]].
+      + transitivity ((196 * (d7x n * d7x n - 7 * (d7z n * d7z n))
                     + 84 * (d7x n * d7y n - 7 * (d7z n * d7w n))
                     + 9 * (d7y n * d7y n - 7 * (d7w n * d7w n)))%Z).
-      * ring.
-      * rewrite H1, H3, H2. ring.
-    + rewrite (d7y_rec n), (d7w_rec n).
-      transitivity ((81 * (d7x n * d7x n - 7 * (d7z n * d7z n))
+        * ring.
+        * rewrite H1, H3, H2. ring.
+      + transitivity ((81 * (d7x n * d7x n - 7 * (d7z n * d7z n))
                     + 36 * (d7x n * d7y n - 7 * (d7z n * d7w n))
                     + 4 * (d7y n * d7y n - 7 * (d7w n * d7w n)))%Z).
-      * ring.
-      * rewrite H1, H3, H2. ring.
-    + rewrite (d7x_rec n), (d7y_rec n), (d7z_rec n), (d7w_rec n).
-      transitivity ((126 * (d7x n * d7x n - 7 * (d7z n * d7z n))
+        * ring.
+        * rewrite H1, H3, H2. ring.
+      + transitivity ((126 * (d7x n * d7x n - 7 * (d7z n * d7z n))
                     + 55 * (d7x n * d7y n - 7 * (d7z n * d7w n))
                     + 6 * (d7y n * d7y n - 7 * (d7w n * d7w n)))%Z).
-      * ring.
-      * rewrite H1, H3, H2. ring.
-    + rewrite (d7y_rec n), (d7z_rec n), (d7x_rec n), (d7w_rec n).
-      transitivity ((d7y n * d7z n - d7x n * d7w n)%Z).
-      * ring.
-      * exact H4.
+        * ring.
+        * rewrite H1, H3, H2. ring.
+      + transitivity ((d7y n * d7z n - d7x n * d7w n)%Z).
+        * ring.
+        * exact H4. }
+  split; [| split; [| split]].
+  - exact (id_of_eq Z _ _ (proj1 Hq)).
+  - exact (id_of_eq Z _ _ (proj1 (proj2 Hq))).
+  - exact (id_of_eq Z _ _ (proj1 (proj2 (proj2 Hq)))).
+  - exact (id_of_eq Z _ _ (proj2 (proj2 (proj2 Hq)))).
 Qed.
 
-(* 主语句一（成员流范数）：x²−7z² = 1（+1 单族·独立复算全域） *)
+(* Main statement 1 (member-stream norm): [x^2 - 7 z^2 = 1] on the single
+   +1 family. *)
 Theorem d7_norm_x : forall n : nat,
-  (d7x n * d7x n - 7 * (d7z n * d7z n) = 1)%Z.
-Proof. intro n. exact (proj1 (d7_norm_quad n)). Qed.
+  Id ((d7x n * d7x n - 7 * (d7z n * d7z n))%Z) 1%Z.
+Proof. intro n. exact (fst (d7_norm_quad n)). Qed.
 
-(* 主语句二（伴流范数）：y²−7w² = −3 *)
+(* Main statement 2 (companion-stream norm): [y^2 - 7 w^2 = -3]. *)
 Theorem d7_norm_y : forall n : nat,
-  (d7y n * d7y n - 7 * (d7w n * d7w n) = (-3))%Z.
-Proof. intro n. exact (proj1 (proj2 (d7_norm_quad n))). Qed.
+  Id ((d7y n * d7y n - 7 * (d7w n * d7w n))%Z) (-3)%Z.
+Proof. intro n. exact (fst (snd (d7_norm_quad n))). Qed.
 
-(* 族上整隙恰 3（伴流） *)
+(* The integer gap on the companion stream is exactly 3. *)
 Theorem d7_norm_y_abs3 : forall n : nat,
-  Z.abs (d7y n * d7y n - 7 * (d7w n * d7w n)) = 3%Z.
-Proof. intro n. rewrite (d7_norm_y n). reflexivity. Qed.
-
-(* 主语句三（子族行列式）：x_n·z_{n+1}−x_{n+1}·z_n = 3
-   ——锐度证书常元 3（成员流行 1 的 B₁₂ 位＝q₃＝CSV 三路核对） *)
-Theorem d7_det : forall n : nat,
-  (d7x n * d7z (S n) - d7x (S n) * d7z n = 3)%Z.
+  Id (Z.abs (d7y n * d7y n - 7 * (d7w n * d7w n))) 3%Z.
 Proof.
-  intro n. rewrite (d7z_rec n), (d7x_rec n).
-  transitivity ((- (3 * (d7y n * d7z n - d7x n * d7w n)))%Z).
-  - ring.
-  - rewrite (proj2 (proj2 (proj2 (d7_norm_quad n)))). reflexivity.
+  intro n. destruct (id_sym (d7_norm_y n)). apply id_refl.
 Qed.
 
-(* 7 非完全平方（2²<7<3² 界矛盾——q_square_gap 使用位前提供） *)
+(* Main statement 3 (subfamily determinant): [x_n z_{n+1} - x_{n+1} z_n = 3],
+   the sharpness certificate constant 3 (the B_12 slot of the member row
+   equals [q_3]). *)
+Theorem d7_det : forall n : nat,
+  Id ((d7x n * d7z (Datatypes.S n) - d7x (Datatypes.S n) * d7z n)%Z) 3%Z.
+Proof.
+  intro n.
+  assert (Heq : (d7x n * d7z (Datatypes.S n)
+                 - d7x (Datatypes.S n) * d7z n = 3)%Z).
+  { destruct (id_sym (d7z_rec n)). destruct (id_sym (d7x_rec n)).
+    transitivity ((- (3 * (d7y n * d7z n - d7x n * d7w n)))%Z).
+    - ring.
+    - destruct (id_sym (snd (snd (snd (d7_norm_quad n))))). reflexivity. }
+  destruct Heq. apply id_refl.
+Qed.
+
+(* 7 is not a perfect square: the bounds [2^2 < 7 < 3^2] give a
+   contradiction (discharges the side condition of [q_square_gap] at its
+   use sites). *)
 Lemma d7_nonsquare : forall c : Z, (7 <> c * c)%Z.
 Proof.
   intro c. intro Hc. exfalso.
@@ -200,55 +270,73 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §Q 终形装配层：Zpos 桥＋d7_member＋双定理＋Q 平方锐度               *)
+(* Section Q. Final assembly layer: the [Zpos] bridge, [d7_member],     *)
+(*   the family theorems, and the Q-square sharpness.                   *)
 (* ============================================================ *)
 
 Definition d7yp (k : nat) : positive := Zpos_of (d7x k).
 Definition d7wp (k : nat) : positive := Zpos_of (d7z k).
 
-Lemma d7yp_pos : forall k, Z.pos (d7yp k) = d7x k.
-Proof.
-  intro k. unfold d7yp. apply Zpos_of_pos.
-  destruct (d7xy_ge1 k) as [Hx _]. lia.
-Qed.
-
-Lemma d7wp_pos : forall k, Z.pos (d7wp k) = d7z k.
-Proof.
-  intro k. unfold d7wp. apply Zpos_of_pos.
-  destruct (d7zw_ge k) as [Hz _]. lia.
-Qed.
-
-(* 族成员：p_{4k+3}/q_{4k+3}＝√7 第 4k+3 收敛子（x²−7y²=+1 子族·k=0 即 8/3） *)
-Definition d7_member (k : nat) : Q := (Z.pos (d7yp k) # d7wp k)%Q.
-
-(* 族证书锐度（主定理一）：相邻族成员距 = 3/(z_k z_{k+1}) 精确等号
-   ——d7_det 常元 3 等号实现（d3_family_sharp 同构·常元 1→3 周期 4 形） *)
-Theorem d7_family_sharp : forall k : nat,
-  QeqT (Qabs (d7_member k - d7_member (S k)))
-       ((Z.pos 3) # (d7wp k * d7wp (S k)))%Q.
+Lemma d7yp_pos : forall k, Id (Z.pos (d7yp k)) (d7x k).
 Proof.
   intro k.
-  assert (Hd : (d7_member k - d7_member (S k))%Q ==
-               ((Z.pos (d7yp k) * Z.pos (d7wp (S k))
-                 - Z.pos (d7yp (S k)) * Z.pos (d7wp k))
-                 # (d7wp k * d7wp (S k)))%Q).
-  { unfold d7_member. apply fib_cross_mult. }
+  assert (Hpos : (0 < d7x k)%Z /\ (0 < d7y k)%Z).
+  { induction k as [|k [IH1 IH2]].
+    - split; cbn [d7x d7y d7pair fst snd]; lia.
+    - split.
+      + destruct (id_sym (d7x_rec k)). lia.
+      + destruct (id_sym (d7y_rec k)). lia. }
+  unfold d7yp. destruct (Zpos_of_pos (d7x k) (proj1 Hpos)). apply id_refl.
+Qed.
+
+Lemma d7wp_pos : forall k, Id (Z.pos (d7wp k)) (d7z k).
+Proof.
+  intro k.
+  assert (Hpos : (0 < d7z k)%Z /\ (0 <= d7w k)%Z).
+  { induction k as [|k [IH1 IH2]].
+    - split; cbn [d7z d7w e7pair fst snd]; lia.
+    - split.
+      + destruct (id_sym (d7z_rec k)). lia.
+      + destruct (id_sym (d7w_rec k)). lia. }
+  unfold d7wp. destruct (Zpos_of_pos (d7z k) (proj1 Hpos)). apply id_refl.
+Qed.
+
+(* Family member: [p_{4k+3}/q_{4k+3}], the [4k+3]-th convergent of
+   sqrt(7) (the [x^2 - 7 y^2 = +1] subfamily; k = 0 gives 8/3). *)
+Definition d7_member (k : nat) : Q := (Z.pos (d7yp k) # d7wp k)%Q.
+
+(* Family certificate sharpness (main theorem 1): the distance of adjacent
+   family members equals [3/(z_k z_{k+1})] exactly, i.e. the constant 3 of
+   [d7_det] is realized as an equality (period-4 analogue of
+   [d3_family_sharp] with constant 1 replaced by 3). *)
+Theorem d7_family_sharp : forall k : nat,
+  QeqT (Qabs (d7_member k - d7_member (Datatypes.S k)))
+       ((Z.pos 3) # (d7wp k * d7wp (Datatypes.S k)))%Q.
+Proof.
+  intro k.
+  assert (Hd : (d7_member k - d7_member (Datatypes.S k))%Q ==
+               ((Z.pos (d7yp k) * Z.pos (d7wp (Datatypes.S k))
+                 - Z.pos (d7yp (Datatypes.S k)) * Z.pos (d7wp k))
+                 # (d7wp k * d7wp (Datatypes.S k)))%Q).
+  { unfold d7_member. apply qeqT_imp_qeq. apply fib_cross_mult. }
   pose proof (fib_qabs_congr _ _ Hd) as Hab.
   apply qeq_imp_qeqT.
   eapply Qeq_trans.
-  - exact Hab.
-  - rewrite (d7yp_pos k), (d7yp_pos (S k)).
-    assert (Hd2 : (d7x k * Z.pos (d7wp (S k))
-                   - d7x (S k) * Z.pos (d7wp k) = 3)%Z).
-    { pose proof (d7_det k) as Hdet.
-      rewrite <- (d7wp_pos (S k)), <- (d7wp_pos k) in Hdet.
-      exact Hdet. }
+  - exact (qeqT_imp_qeq _ _ Hab).
+  - destruct (id_sym (d7yp_pos k)). destruct (id_sym (d7yp_pos (Datatypes.S k))).
+    assert (Hd2 : (d7x k * Z.pos (d7wp (Datatypes.S k))
+                   - d7x (Datatypes.S k) * Z.pos (d7wp k) = 3)%Z).
+    { destruct (id_trans
+          (id_cong2 (fun u v : Z => (d7x k * v - d7x (Datatypes.S k) * u)%Z)
+                    (d7wp_pos k) (d7wp_pos (Datatypes.S k)))
+          (d7_det k)). reflexivity. }
     rewrite Hd2.
     unfold Qeq, Qabs. cbn [Qnum Qden Z.abs]. reflexivity.
 Qed.
 
-(* 族分离证书（主定理二）：任意 a/b 到族成员距 ≥ 1/(b·z_k)
-   （d3_family_sep 同构·零前提位仅 gap≠0） *)
+(* Family separation certificate (main theorem 2): every [a/b] stands at
+   distance [>= 1/(b z_k)] from a family member (analogue of
+   [d3_family_sep]; the sole premise is a nonzero gap). *)
 Theorem d7_family_sep : forall (a : Z) (b : positive) (k : nat),
   (a * d7z k - d7x k * Z.pos b <> 0)%Z ->
   QleT' (Qinv ((Z.pos (b * d7wp k)) # 1))
@@ -256,7 +344,7 @@ Theorem d7_family_sep : forall (a : Z) (b : positive) (k : nat),
 Proof.
   intros a b k Hk. unfold d7_member.
   assert (Hk2 : (a * Z.pos (d7wp k) - Z.pos (d7yp k) * Z.pos b <> 0)%Z).
-  { rewrite (d7wp_pos k), (d7yp_pos k). exact Hk. }
+  { destruct (id_sym (d7wp_pos k)). destruct (id_sym (d7yp_pos k)). exact Hk. }
   apply (fib_qleT_congr_r
           (Qabs ((a * Z.pos (d7wp k) - Z.pos (d7yp k) * Z.pos b)
                   # (b * d7wp k))%Q)
@@ -265,14 +353,15 @@ Proof.
   - apply (Qeq_sym (Qabs ((a # b)%Q - (Z.pos (d7yp k) # d7wp k)%Q))
                    (Qabs ((a * Z.pos (d7wp k) - Z.pos (d7yp k) * Z.pos b)
                            # (b * d7wp k))%Q)).
-    apply fib_qabs_congr. apply fib_cross_mult.
+    apply qeqT_imp_qeq. apply fib_qabs_congr. apply qeqT_imp_qeq. apply fib_cross_mult.
   - apply (fib_qle_abs_ge (b * d7wp k)%positive).
-    apply zabs_ge1. exact Hk2.
+    exact (ZLeT_drop _ _ (zabs_ge1 _ Hk2)).
 Qed.
 
-(* Q 平方锐度（主定理三）：|member²−7| = 1/z² 精确等号
-   ——q_square_gap 下界 1/b² 在 +1 子族上恰被实现（d3_q_square_sharp 同构·
-   常数范数 1 免 powneg1 分案） *)
+(* Q-square sharpness (main theorem 3): [|member^2 - 7| = 1/z^2] exactly,
+   i.e. the lower bound [1/b^2] of [q_square_gap] is attained on the +1
+   subfamily (analogue of [d3_q_square_sharp]; the constant norm 1 removes
+   the alternating-sign case split). *)
 Theorem d7_q_square_sharp : forall k : nat,
   QeqT (Qabs (d7_member k * d7_member k - (7 # 1)%Q))
        (Qinv ((Z.pos (d7wp k * d7wp k)) # 1)).
@@ -282,23 +371,27 @@ Proof.
                ((Z.pos (d7yp k) * Z.pos (d7yp k)
                  - 7 * (Z.pos (d7wp k) * Z.pos (d7wp k)))
                  # (d7wp k * d7wp k))%Q).
-  { unfold d7_member. apply (q_square_cross (Z.pos (d7yp k)) 7 (d7wp k)). }
+  { unfold d7_member. apply qeqT_imp_qeq. apply (q_square_cross (Z.pos (d7yp k)) 7 (d7wp k)). }
   pose proof (fib_qabs_congr _ _ Hd) as Hab.
   apply qeq_imp_qeqT.
   eapply Qeq_trans.
-  - exact Hab.
-  - rewrite (d7yp_pos k).
+  - exact (qeqT_imp_qeq _ _ Hab).
+  - destruct (id_sym (d7yp_pos k)).
     assert (Hn2 : (d7x k * d7x k
                    - 7 * (Z.pos (d7wp k) * Z.pos (d7wp k)) = 1)%Z).
-    { pose proof (d7_norm_x k) as Hn.
-      rewrite <- (d7wp_pos k) in Hn. exact Hn. }
+    { destruct (id_trans
+          (id_cong2 (fun u v : Z => (d7x k * d7x k - 7 * (u * v))%Z)
+                    (d7wp_pos k) (d7wp_pos k))
+          (d7_norm_x k)). reflexivity. }
     rewrite Hn2.
     change (Qabs (Z.pos 1 # d7wp k * d7wp k)) with (Z.pos 1 # d7wp k * d7wp k)%Q.
     change (Qinv (Z.pos (d7wp k * d7wp k) # 1)) with (1 # d7wp k * d7wp k)%Q.
     apply Qeq_refl.
 Qed.
 
-(* q_square_gap 实例使用（FIB3 主语句在 D=7 族上实例化——与锐度合取＝下界精确达到） *)
+(* Instance use of [q_square_gap] (the FIB3 main statement instantiated on
+   the D = 7 family; together with the sharpness theorem this says the
+   lower bound is attained exactly). *)
 Lemma d7_q_square_gap_instance : forall k : nat,
   QleT' (Qinv ((Z.pos (d7wp k * d7wp k)) # 1))
         (Qabs (d7_member k * d7_member k - (7 # 1)%Q)).
@@ -310,7 +403,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §A 审计：PA＋Separate Extraction＋vm_compute 数值锚                  *)
+(* Section A. Audit: [Print Assumptions], [Separate Extraction], and    *)
+(*   [vm_compute] numerical anchors.                                    *)
 (* ============================================================ *)
 
 Print Assumptions d7x_rec.
@@ -333,33 +427,39 @@ Print Assumptions d7_family_sharp.
 Print Assumptions d7_q_square_sharp.
 Print Assumptions d7_q_square_gap_instance.
 
-(* 数值锚一（族成员）：member 0 = p_3/q_3 = 8/3（x²−7y²=+1） *)
-Lemma smoke_member_8_3 : (Qeq_bool (d7_member 0) (8 # 3)%Q) = true.
+(* Numerical anchor 1 (family member): [member 0 = p_3/q_3 = 8/3] with
+   norm [x^2 - 7 y^2 = +1]. *)
+Lemma smoke_member_8_3 : Id (Qeq_bool (d7_member 0) (8 # 3)%Q) true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 数值锚二（族成员）：member 1 = p_7/q_7 = 127/48（x²−7y²=+1） *)
-Lemma smoke_member_127_48 : (Qeq_bool (d7_member 1) (127 # 48)%Q) = true.
+(* Numerical anchor 2 (family member): [member 1 = p_7/q_7 = 127/48] with
+   norm [+1]. *)
+Lemma smoke_member_127_48 : Id (Qeq_bool (d7_member 1) (127 # 48)%Q) true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 数值锚三（范数层）：|127²−7·48²| = 1（d7_norm_x 实例） *)
-Lemma smoke_norm_1 : Z.eqb (Z.abs (d7x 1 * d7x 1 - 7 * (d7z 1 * d7z 1))) 1%Z = true.
+(* Numerical anchor 3 (norm layer): [|127^2 - 7*48^2| = 1] (instance of
+   [d7_norm_x]). *)
+Lemma smoke_norm_1 : Id (Z.eqb (Z.abs (d7x 1 * d7x 1 - 7 * (d7z 1 * d7z 1))) 1%Z) true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 数值锚四（锐度层）：|8/3−127/48| = 1/48 = 3/(3·48) 精确等号（d7_family_sharp 实例） *)
+(* Numerical anchor 4 (sharpness layer): [|8/3 - 127/48| = 1/48 =
+   3/(3*48)] exactly (instance of [d7_family_sharp]). *)
 Lemma smoke_sharp_1_48 :
-  (Qeq_bool (Qabs (d7_member 0 - d7_member 1))
-            ((Z.pos 3) # (d7wp 0 * d7wp 1))%Q) = true.
+  Id (Qeq_bool (Qabs (d7_member 0 - d7_member 1))
+               ((Z.pos 3) # (d7wp 0 * d7wp 1))%Q) true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 数值锚五（Q 平方锐度）：|(8/3)²−7| = 1/9 = 1/3²（d7_q_square_sharp 实例） *)
+(* Numerical anchor 5 (Q-square sharpness): [|(8/3)^2 - 7| = 1/9 = 1/3^2]
+   (instance of [d7_q_square_sharp]). *)
 Lemma smoke_qsq_1_9 :
-  (Qeq_bool (Qabs (d7_member 0 * d7_member 0 - (7 # 1)%Q))
-            (Qinv ((Z.pos (d7wp 0 * d7wp 0)) # 1))) = true.
+  Id (Qeq_bool (Qabs (d7_member 0 * d7_member 0 - (7 # 1)%Q))
+               (Qinv ((Z.pos (d7wp 0 * d7wp 0)) # 1))) true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 数值锚六（N 矩阵步）：x_1 = 127, z_1 = 48（p_7/q_7 载体值） *)
+(* Numerical anchor 6 (matrix step): [x_1 = 127] and [z_1 = 48] (carrier
+   values of [p_7/q_7]). *)
 Lemma smoke_step_127_48 :
-  (Z.eqb (d7x 1) 127%Z, Z.eqb (d7z 1) 48%Z) = (true, true).
+  Id (Z.eqb (d7x 1) 127%Z, Z.eqb (d7z 1) 48%Z) (true, true).
 Proof. vm_compute. reflexivity. Qed.
 
 Print Assumptions smoke_member_8_3.

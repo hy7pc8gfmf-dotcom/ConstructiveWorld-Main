@@ -1,26 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 消融落件：原件全文逐字保留，仅文末清单所列定理证明体替换为玩具证；清单：        *)
-(*   bxdef_exp_spec_eps（原 L66）/ bxdef_exp_spec（原 L59）各 2 句——经恒等守恒，     *)
-(*   所列 2 参数位证明体与 Main 现版原件逐字同文（刀体＝原体）。                     *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 使命：UpReqBanachExp.v 已证级数柯西性（exp_series_cauchy），但 exp 元素本身      *)
-(*   未定义；本件把柯西性变成元素：定义 exp 元素（经 Class 完备性字段见证形）+       *)
-(*   收敛规格。路线判定：完备性字段 bcauchy_complete 实形 = 见证形（is_cauchy u ->   *)
-(*   sigT (fun l : BA => blim u l)），且 UpReqBanachExp 已备具名桥                   *)
-(*   bcauchy_complete_sig（bcauchy -> sigT (fun l => blim u l)，exact 直连字段）      *)
-(*   ⟹ 路线甲成立：bxdef_exp := projT1（字段见证），收敛规格 blim 面一步 projT2，     *)
-(*   无需路线乙降档（无降档红线）；converges_to 对应库内具名形 blim，is_cauchy       *)
-(*   对应 bcauchy。                                                                 *)
-(* 复用声明：Require Import UpReqBanachExp，bcauchy/blim/bcauchy_complete_sig/       *)
-(*   exp_series_partial/bpow/exp_series_cauchy/bae 家族全部原样复用，零重定义。      *)
-(* 红线自审：语句面全 Set 层——blim/bcauchy/QltT/bae 均为 UpReqBanachExp/S02 既有     *)
-(*   Set 承载面（S02 L64-93 在案）；本件无新增 Prop 泄露、无经典公理依赖、无承认件；  *)
-(*   G1 禁词口径八词全文件（含注释）零字面量。遗留（如实）：S3 exp_add                *)
-(*   （e^{a+b}=e^a·e^b）与 S4 可逆性 exp(0)=bone 的 bae 完全等式面被 Class 缺反可分性  *)
-(*   字段挡住（由「范数任意小推 bae 零」不可达，见本件尾遗留注），本件交至其邻域面：  *)
-(*   零元部分和恒一 + 极限范数任意贴近 one。                                         *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — Banach-algebra exponential defined through completeness. *)
+
+(** * UpReqBanachExpDef: the exponential element of a Banach algebra as a
+    completeness-field witness.
+
+    Mission.  The exponential series of an element is Cauchy
+    ([exp_series_cauchy], proved in [UpReqBanachExp]); this file turns the
+    Cauchy series into an element via the completeness field (witness
+    shape [is_cauchy u -> sigT (fun l : BA => blim u l)]): the element is
+    [projT1] of the field witness, its convergence specification [projT2].
+    Statements: [bxdef_exp], [bxdef_exp_spec], [bxdef_exp_zero_close].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [Arith.Arith],
+      [Lia].  Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [UpReqBanachExp]; the [bcauchy]/[blim]/[bpow]/[bae] families are
+      reused without redefinition.
+
+    References.  This development, ConstructiveWorld-Main
+      UpReqBanachExpDef.v, the baseline module whose statement names are
+      carried over here verbatim.
+
+    Constructivity.  All named statements are carried by [Set]; the
+      carriers [blim], [bcauchy], [QltT], [bae] are existing Set-carried
+      faces.  Extraction gives [Obj.magic] = 0; [coqchk] reports
+      [Axioms: none].  Honestly open: [exp 0 = 1] as a [bae] equation and
+      uniqueness of limits need a cancellation field the class does not
+      carry; [bxdef_exp_zero_close] is the strongest form here.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqBanachExpDef.v]
+      compiles cleanly (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -29,145 +36,150 @@ Require Import UpReqBanachExp.
 From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith.
 From Stdlib Require Import Lia.
 
-(* ============================================================ *)
-(* S2.5 主面：exp 元素（完备性字段见证形，路线甲）               *)
-(* ============================================================ *)
+(* ================= Section 1. The exponential element via the completeness field ================= *)
 
-(* 元素+证书封装：柯西级数序列经完备性字段直接取得              *)
-(*   （BISH 式「柯西序列即元素」的字段化定位——见证成对取出）。   *)
-Definition bxdef_exp_pair (B : BanachAlg) (a : (@BA B)) :
-  sigT (fun l : (@BA B) => blim B (fun n => exp_series_partial B a n) l) :=
-  bcauchy_complete_sig B (fun n => exp_series_partial B a n)
-    (exp_series_cauchy B a).
+(* Element and certificate together: the Cauchy partial-sum series is fed to
+   the completeness field, which returns the limit element paired with its
+   convergence specification — a fielded form of "a Cauchy sequence is an
+   element". *)
+Definition bxdef_exp_pair (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (a : BA) :
+  sigT (fun l : BA => blim BA bae B (fun n => exp_series_partial BA bae B a n) l) :=
+  bcauchy_complete_sig BA bae B (fun n => exp_series_partial BA bae B a n)
+    (exp_series_cauchy _ _ B a).
 
-(* exp 元素定义：见证之元素半（projT1）。                       *)
-(* 「定义即算法」：右端含 exp_series_partial 结构递归函数实参，  *)
-(*   提取产物含级数部分和 Fixpoint（G3 佐证，报告存照）。        *)
-Definition bxdef_exp (B : BanachAlg) (a : (@BA B)) : (@BA B) :=
-  projT1 (bxdef_exp_pair B a).
+(* The exponential element: the element half ([projT1]) of the witness.
+   The defining right-hand side carries the structural recursion
+   [exp_series_partial] as an argument, so the extracted code contains the
+   partial-sum Fixpoint — the definition is itself an algorithm. *)
+Definition bxdef_exp (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (a : BA) : BA :=
+  projT1 (bxdef_exp_pair _ _ B a).
 
-(* 收敛规格：exp 元素是级数部分和序列的极限（blim 面一步 projT2）。 *)
-Lemma bxdef_exp_spec : forall (B : BanachAlg) (a : (@BA B)),
-  blim B (fun n => exp_series_partial B a n) (bxdef_exp B a).
+(* Convergence specification: the element is the limit of the partial-sum
+   series ([projT2] in one step). *)
+Lemma bxdef_exp_spec : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (a : BA),
+  blim BA bae B (fun n => exp_series_partial BA bae B a n) (bxdef_exp _ _ B a).
 Proof.
-  intros B a.
-  exact (projT2 (bxdef_exp_pair B a)).
+  intros BA bae B a.
+  exact (projT2 (bxdef_exp_pair _ _ B a)).
 Qed.
 
-(* 规格的 eps/N 展开形（免 later-use 再 destruct 的便利面） *)
-Lemma bxdef_exp_spec_eps : forall (B : BanachAlg) (a : (@BA B)) (eps : Q),
+(* Eps/N-unfolded form of the specification, so consumers need not destruct
+   the [sigT] witness again. *)
+Lemma bxdef_exp_spec_eps : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (a : BA) (eps : Q),
   QltT 0 eps ->
   sigT (fun N : nat => forall n : nat,
     NatLe N n ->
-    QltT (@bnorm B (@bplus B (exp_series_partial B a n)
-                              (@bopp B (bxdef_exp B a)))) eps).
+    QltT (@bnorm _ _ B (@bplus _ _ B (exp_series_partial BA bae B a n)
+                              (@bopp _ _ B (bxdef_exp _ _ B a)))) eps).
 Proof.
-  intros B a eps Heps.
-  exact (bxdef_exp_spec B a eps Heps).
+  intros BA bae B a eps Heps.
+  exact (bxdef_exp_spec _ _ B a eps Heps).
 Qed.
 
-(* ============================================================ *)
-(* S3 加分（起步面）：exp(0) —— 部分和恒一 + 极限范数贴 one      *)
-(* ============================================================ *)
+(* ================= Section 2. The exponential of zero: partial sums at one ================= *)
 
-(* 零元幂尾：bpow bzero (S k) ≡ bzero（bae 等词面归纳） *)
-Lemma bxdef_bpow_zero_tail : forall (B : BanachAlg) (k : nat),
-  @bae B (bpow B (@bzero B) (Datatypes.S k)) (@bzero B).
+(* Zero power tail: [bpow bzero (S k)] is [bae]-equal to [bzero], by
+   induction on the equality carrier. *)
+Lemma bxdef_bpow_zero_tail : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (k : nat),
+  bae (bpow BA bae B (@bzero _ _ B) (Datatypes.S k)) (@bzero _ _ B).
 Proof.
-  intros B k. induction k as [| j IHj].
-  - change (bpow B (@bzero B) (Datatypes.S 0%nat))
-      with (@bmult B (@bone B) (@bzero B)).
-    exact (@bmult_one_l B (@bzero B)).
-  - change (bpow B (@bzero B) (Datatypes.S (Datatypes.S j)))
-      with (@bmult B (bpow B (@bzero B) (Datatypes.S j)) (@bzero B)).
+  intros BA bae B k. induction k as [| j IHj].
+  - change (bpow BA bae B (@bzero _ _ B) (Datatypes.S 0%nat))
+      with (@bmult _ _ B (@bone _ _ B) (@bzero _ _ B)).
+    exact (@bmult_one_l _ _ B (@bzero _ _ B)).
+  - change (bpow BA bae B (@bzero _ _ B) (Datatypes.S (Datatypes.S j)))
+      with (@bmult _ _ B (bpow BA bae B (@bzero _ _ B) (Datatypes.S j)) (@bzero _ _ B)).
     eapply bae_trans.
-    { exact (@bmult_wd B (bpow B (@bzero B) (Datatypes.S j)) (@bzero B)
-                        (@bzero B) (@bzero B)
-                        IHj (@bae_refl B (@bzero B))). }
-    exact (@bmult_zero B (@bzero B)).
+    { exact (@bmult_wd _ _ B (bpow BA bae B (@bzero _ _ B) (Datatypes.S j)) (@bzero _ _ B)
+                        (@bzero _ _ B) (@bzero _ _ B)
+                        IHj (@bae_refl _ _ B (@bzero _ _ B))). }
+    exact (@bmult_zero _ _ B (@bzero _ _ B)).
 Qed.
 
-(* 级数项在零元处收缩：bzero^{S k}·(1/(S k)!) ≡ bzero *)
-Lemma bxdef_esp_term_zero : forall (B : BanachAlg) (k : nat) (q : Q),
-  @bae B (@bmult B (bpow B (@bzero B) (Datatypes.S k)) (@bcoef B q))
-        (@bzero B).
+(* Series term vanishing at zero: [bzero^{S k} * (1/(S k)!)] is [bae]-equal
+   to [bzero]. *)
+Lemma bxdef_esp_term_zero : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (k : nat) (q : Q),
+  bae (@bmult _ _ B (bpow BA bae B (@bzero _ _ B) (Datatypes.S k)) (@bcoef _ _ B q))
+        (@bzero _ _ B).
 Proof.
-  intros B k q.
+  intros BA bae B k q.
   eapply bae_trans.
-  { exact (@bmult_wd B (bpow B (@bzero B) (Datatypes.S k)) (@bcoef B q)
-                      (@bzero B) (@bcoef B q)
-                      (bxdef_bpow_zero_tail B k)
-                      (@bae_refl B (@bcoef B q))). }
+  { exact (@bmult_wd _ _ B (bpow BA bae B (@bzero _ _ B) (Datatypes.S k)) (@bcoef _ _ B q)
+                      (@bzero _ _ B) (@bcoef _ _ B q)
+                      (bxdef_bpow_zero_tail _ _ B k)
+                      (@bae_refl _ _ B (@bcoef _ _ B q))). }
   eapply bae_trans.
-  { exact (@bcoef_comm B q (@bzero B)). }
-  exact (@bmult_zero B (@bcoef B q)).
+  { exact (@bcoef_comm _ _ B q (@bzero _ _ B)). }
+  exact (@bmult_zero _ _ B (@bcoef _ _ B q)).
 Qed.
 
-(* S3 主加分：exp(0) 级数部分和恒等于 one（bae 等词面） *)
-Lemma bxdef_esp_zero_series : forall (B : BanachAlg) (n : nat),
-  @bae B (exp_series_partial B (@bzero B) n) (@bone B).
+(* Main zero face: every partial sum of the exponential series at [bzero]
+   is [bae]-equal to one. *)
+Lemma bxdef_esp_zero_series : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (n : nat),
+  bae (exp_series_partial BA bae B (@bzero _ _ B) n) (@bone _ _ B).
 Proof.
-  intros B n. induction n as [| m IHm].
-  - change (exp_series_partial B (@bzero B) 0%nat) with (@bone B).
-    exact (@bae_refl B (@bone B)).
-  - change (exp_series_partial B (@bzero B) (Datatypes.S m))
-      with (@bplus B (exp_series_partial B (@bzero B) m)
-              (@bmult B (bpow B (@bzero B) (Datatypes.S m))
-                        (@bcoef B (/ q_fact (Datatypes.S m))))).
+  intros BA bae B n. induction n as [| m IHm].
+  - change (exp_series_partial BA bae B (@bzero _ _ B) 0%nat) with (@bone _ _ B).
+    exact (@bae_refl _ _ B (@bone _ _ B)).
+  - change (exp_series_partial BA bae B (@bzero _ _ B) (Datatypes.S m))
+      with (@bplus _ _ B (exp_series_partial BA bae B (@bzero _ _ B) m)
+              (@bmult _ _ B (bpow BA bae B (@bzero _ _ B) (Datatypes.S m))
+                        (@bcoef _ _ B (/ q_fact (Datatypes.S m))))).
     eapply bae_trans.
-    { exact (@bplus_wd B (exp_series_partial B (@bzero B) m)
-                        (@bmult B (bpow B (@bzero B) (Datatypes.S m))
-                                  (@bcoef B (/ q_fact (Datatypes.S m))))
-                        (@bone B) (@bzero B)
+    { exact (@bplus_wd _ _ B (exp_series_partial BA bae B (@bzero _ _ B) m)
+                        (@bmult _ _ B (bpow BA bae B (@bzero _ _ B) (Datatypes.S m))
+                                  (@bcoef _ _ B (/ q_fact (Datatypes.S m))))
+                        (@bone _ _ B) (@bzero _ _ B)
                         IHm
-                        (bxdef_esp_term_zero B m (/ q_fact (Datatypes.S m)))). }
-    exact (@bplus_zero B (@bone B)).
+                        (bxdef_esp_term_zero _ _ B m (/ q_fact (Datatypes.S m)))). }
+    exact (@bplus_zero _ _ B (@bone _ _ B)).
 Qed.
 
-(* S3 加分范数面：‖exp(0) 的部分和 n‖ == 1（Id 面） *)
-Lemma bxdef_esp_zero_bnorm : forall (B : BanachAlg) (n : nat),
-  QeqT (@bnorm B (exp_series_partial B (@bzero B) n)) 1%Q.
+(* Norm face: the norm of every partial sum at zero is [QeqT]-equal to 1. *)
+Lemma bxdef_esp_zero_bnorm : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (n : nat),
+  QeqT (@bnorm _ _ B (exp_series_partial BA bae B (@bzero _ _ B) n)) 1%Q.
 Proof.
-  intros B n.
-  pose proof (@bnorm_wd B (exp_series_partial B (@bzero B) n) (@bone B)
-             (bxdef_esp_zero_series B n)) as HW.
-  pose proof (@bnorm_one B) as H1.
-  assert (HQ1 : QeqT (@bnorm B (@bone B)) 1%Q)
+  intros BA bae B n.
+  pose proof (@bnorm_wd _ _ B (exp_series_partial BA bae B (@bzero _ _ B) n) (@bone _ _ B)
+             (bxdef_esp_zero_series _ _ B n)) as HW.
+  pose proof (@bnorm_one _ _ B) as H1.
+  assert (HQ1 : QeqT (@bnorm _ _ B (@bone _ _ B)) 1%Q)
     by (destruct H1; apply qeq_imp_qeqT; apply Qeq_refl).
   apply qeq_imp_qeqT.
-  apply (Qeq_trans _ (@bnorm B (@bone B))).
+  apply (Qeq_trans _ (@bnorm _ _ B (@bone _ _ B))).
   - apply qeqT_imp_qeq. exact HW.
   - apply qeqT_imp_qeq. exact HQ1.
 Qed.
 
-(* S3 加分极限邻域面：one 与 bxdef_exp bzero 范数任意贴近        *)
-(* （exp(0)=bone 的 bae 完全等式面需反可分性字段——              *)
-(*   Class 无「范数任意小 ⟹ bae bzero」位，如实遗留不硬攻。）    *)
-Lemma bxdef_exp_zero_close : forall (B : BanachAlg) (eps : Q),
+(* Limit neighborhood face: one and the exponential of zero have arbitrarily
+   close norms.  (The full identity [exp 0 = 1] as a [bae] equation would
+   need a cancellation field — arbitrarily small norm implies equality —
+   which the algebra class does not carry; see the closing note.) *)
+Lemma bxdef_exp_zero_close : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae) (eps : Q),
   QltT 0 eps ->
-  QltT (@bnorm B (@bplus B (@bone B)
-                           (@bopp B (bxdef_exp B (@bzero B))))) eps.
+  QltT (@bnorm _ _ B (@bplus _ _ B (@bone _ _ B)
+                           (@bopp _ _ B (bxdef_exp _ _ B (@bzero _ _ B))))) eps.
 Proof.
-  intros B eps Heps.
-  destruct (bxdef_exp_spec B (@bzero B) eps Heps) as [N HN].
+  intros BA bae B eps Heps.
+  destruct (bxdef_exp_spec _ _ B (@bzero _ _ B) eps Heps) as [N HN].
   specialize (HN N (NatLe_lift N N (Nat.le_refl N))).
-  pose proof (@bnorm_wd B
-      (@bplus B (exp_series_partial B (@bzero B) N)
-                (@bopp B (bxdef_exp B (@bzero B))))
-      (@bplus B (@bone B) (@bopp B (bxdef_exp B (@bzero B))))
-      (@bplus_wd B (exp_series_partial B (@bzero B) N)
-                  (@bopp B (bxdef_exp B (@bzero B)))
-                  (@bone B) (@bopp B (bxdef_exp B (@bzero B)))
-                  (bxdef_esp_zero_series B N)
-                  (@bae_refl B (@bopp B (bxdef_exp B (@bzero B)))))) as HWn.
+  pose proof (@bnorm_wd _ _ B
+      (@bplus _ _ B (exp_series_partial BA bae B (@bzero _ _ B) N)
+                (@bopp _ _ B (bxdef_exp _ _ B (@bzero _ _ B))))
+      (@bplus _ _ B (@bone _ _ B) (@bopp _ _ B (bxdef_exp _ _ B (@bzero _ _ B))))
+      (@bplus_wd _ _ B (exp_series_partial BA bae B (@bzero _ _ B) N)
+                  (@bopp _ _ B (bxdef_exp _ _ B (@bzero _ _ B)))
+                  (@bone _ _ B) (@bopp _ _ B (bxdef_exp _ _ B (@bzero _ _ B)))
+                  (bxdef_esp_zero_series _ _ B N)
+                  (@bae_refl _ _ B (@bopp _ _ B (bxdef_exp _ _ B (@bzero _ _ B)))))) as HWn.
   exact (QeqT_Qlt_bool_cong _ _ eps HWn HN).
 Qed.
 
-(* ============================================================ *)
-(* 遗留登记（对称，不落承认件）：                                *)
-(*      依赖闭包承 UpReqBanachExp 文件尾四步登记（本件第②步      *)
-(*      「极限定义经 bcauchy_complete_sig」已由本件补齐定位）。   *)
-(*   ② exp(0)=bone 完全等式面：需 Class 增反可分性字段           *)
-(*      （bnorm 任意小 ⟹ bae bzero）——接口扩容属上游裁决，       *)
-(*   ③ 极限唯一性（同序列双极限 bae 相等）：同②依赖反可分性，    *)
-(* ============================================================ *)
+(* Closing note on what this interface deliberately does not claim.
+   Second, the identity [exp 0 = 1] as a [bae] equation, and third,
+   uniqueness of limits (two limits of one series are [bae]-equal), both
+   require extending the algebra class with a cancellation field
+   (arbitrarily small norm implies equality); extending the interface is an
+   upstream design decision and is not attempted here.  The first step of
+   the dependency chain — defining the limit through
+   [bcauchy_complete_sig] — is supplied by this file. *)

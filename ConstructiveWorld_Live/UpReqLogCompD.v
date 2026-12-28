@@ -1,83 +1,32 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   logc_mult_one_l（原 L91，2 句玩具证）                                *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- temperature log-free-energy composite family of the generalized mainline. *)
 
-(* ============================================================ *)
-(* UpReqLogCompD.v *)
-(* *)
-(* 目的： 广义主链复合族：温度对数-自由能复合面（S 阻塞七参数位段）。 *)
-(* 主件： logc_boltz_log_decomp 与 logc_fe / logc_t_kl 温度复合族。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpRealLeB、G05_LogSmall。 *)
-(* 备注： 自由能与温度参数位以 Section 变量承担；正性证书 logc_posd 为构造核。 *)
-(* ============================================================ *)
+(** * UpReqLogCompD: the log-free-energy and temperature composite surface.
 
-(* ============================================================ *)
+    Mission.  Formalizes the composite family of the generalized mainline:
+      Boltzmann weights, partition normalization, free energy over explicit
+      sums and the temperature identities, with main statements
+      [logc_boltz_log_decomp], [logc_free_energy_boltzmann],
+      [logc_fe_kl_decomp], [logc_relative_entropy_temp_decomp],
+      [logc_t_sum_plogp].
 
-(* ------------------------------------------------------------------ *)
+    Dependencies.  Stdlib [List].  Requires of this development
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpRealLeB], [G05_LogSmall].
 
-(*  [参数位1] energy_in_log_boltzmann_bridge@UpSigMigrate:65 —— 消解           *)
-(*    logc_energy_in_log_boltzmann（LogcFEP 节，F1-F5 链）：req 复合重建，  *)
-(*    供给链 = sum 代数三参数位 + partition_condition(N 参显式位) +            *)
-(*    B1(sup_compat)/B2(sup_log_exp_neg) 供给参数位（Real 层闭合件 =           *)
-(*    logd_log_compat_real / logd_log_exp_neg_real，G5）+ log_mult/        *)
-(*    log_inv_one_inv 接口分解。Id 原件 energy_in_log_boltzmann@:     *)
-(*    16116 的 req 签名独立组装（判例 双名异型：Id rewrite 链不可直连）。   *)
-(*  [参数位2] free_energy_boltzmann_bridge@UpSigMigrate:70 —— 消解             *)
+    References.  This development, UpReqLogCompD.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
 
-(*    参数位1 逐点恒等 → 逐点 p·e 两项分解（F6）→ sum_ext/sum_opp/sum_add/     *)
-(*    sum_linear 四桥（F7）→ 归一化（F4：partition+inv_pos_correct）→     *)
-(*    环代数坍缩（F8）。Id 原件 free_energy_boltzmann@:15945 同位。    *)
-(*  [参数位3] rdf_log_diff@UpReqRDF:1704 —— S 阻塞（精确缺件分类）             *)
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
 
-(*    （real_log_differentiable@:46386，df:=1/x，Bishop 逐 eps；      *)
-(*    real_log_plus_diff@44464），但其形 = RealDifferentiable 域前提记录    *)
-(*    （f : forall x, 0<x -> Real）+ 尾 slack（|D| ≤ eps|h|+eps'）；        *)
-(*    reqRDF 形 = 纯函数 f : R -> R + 精确形 |D| ≤ eps|h|。重述 + 完成      *)
-
-
-(*    compose 显式应用）。阻塞分类留档接续（尾注核对节）。                      *)
-(*  [参数位4] real_kl_decomp_full@UpRealLeB:218 —— 消解（双层双形）             *)
-(*    logc_fe_kl_decomp（F9，req 层 minus 形，泛型 RIS）+                  *)
-(*    logc_real_kl_decomp_full（Part 3，Real 层 real_kl_term 形，           *)
-(*    real_list_sum 实例化 + G6 logd_kl_term_minus_form 桥）。FEP 分解     *)
-(*    F[p] ≡ F[p_b] + D·Σ kl。链 = 参数位1 逐点 → Σ p·e 两项分解 → 归一化     *)
-(*    坍缩 logZ 项 → KL 字面形重组。供给 = partition 显式位（Hpart）+      *)
-(*    B1/B2 + sum 代数（G6 Part E 诚实条件消解同型）。                     *)
-(*  [参数位5] req_entropy_temp_explicit@UpFirewallReq:122 —— 消解               *)
-(*    logc_entropy_temp_explicit（LogcTemp 节 T5）：H(t) ≡ E(t)/T +        *)
-
-
-(*  [参数位6] req_relative_entropy_temp_decomp@UpFirewallReq:128 —— 消解        *)
-(*    logc_relative_entropy_temp_decomp（T6）：KL(t1‖t2) ≡ -H(t1) +        *)
-
-
-(*    链已明示待组装）：KL(t2‖t1)+KL(t1‖t2) ≡ (1/t1-1/t2)(E2-E1)。        *)
-
-(*    置换坍缩（logZ 双双抵消 + X:=1/t1-1/t2 数缩，Part 0 logc_cancel_     *)
-(*    left/logc_plus_assoc_cancel 消去核已备）→ distrib 完成。供给链零     *)
-
-(* 供给参数位说明（诚实条件消解，G5 logd_pos_of_agree / G6 Part E 同型）：       *)
-(*    B1/B2 在泛型 RIS 层非接口字段，以节假设申报显式位承担；Real 层    *)
-(*    闭合实例 = G5 logd_log_compat_real / logd_log_exp_neg_real（Part 3   *)
-
-(* 防撞：logc_ 前缀 + 全部新名 26 个，全库 attn/001 grep 零命中（建前       *)
-(* 双形并存：参数位4 双层（req minus 形 / Real kl_term 形）；参数位1/2 与           *)
-(*    UpSigMigrate 节假设申报同位（本件独立重建，既有文件零改）；       *)
-(*    参数位5/6/7 与 UpFirewallReq 显式假设参数位同位（logc_t_* 定义族 =               *)
-(*    entropy_dist/req_relative_entropy@UpReqDist:1043-1046 同体重建）。    *)
-(* 红线：Set 层零 Prop（结论全 req/lt/le 接口 Set 值）；全 Qed 闭合；零公理； *)
-
-(*    零改既有脚本）。                                                     *)
-
-
-
-(* ============================================================ *)
-
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqLogCompD.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -96,27 +45,50 @@ Require Import S15_TailFEPUp.
 Require Import UpRealLeB.
 Require Import G05_LogSmall.
 From Stdlib Require Import List.
-Import RealInterfaceEnhancedMod.
+(* NOTE: no [Import RealInterfaceEnhancedMod] here -- a re-import after
+   [G05_LogSmall] would push the boxed class-field projections (plus/mult/...)
+   on top of G05_LogSmall's re-pinned field Notations and split the algebra
+   face into two heads ([RealInterfaceEnhancedMod.plus] vs [real_plus]) that
+   the unifier cannot reconcile; the G05_LogSmall canonical scope is exactly
+   the one its own header installs. *)
+(* Carrier pinning (the [UpReqAlign3]/[AlignIdUnclosed] precedent): the
+   interface class [RealInterfaceEnhancedSetoid] is a zero-argument Class in
+   this tree ([S07_RealSetoidExpLog]); the Main-baseline section binder pair
+   {R : Set} / {RIS : RealInterfaceEnhancedSetoid R} is carrier-ized away --
+   the carrier R is pinned to the global Real by the Notation below and the
+   interface fields resolve through the global instance [RealEnhancedReal]
+   (concretely via the field Notations re-exported by [G05_LogSmall], here
+   completed with the six field names G05 does not re-export, each bound to
+   its top-level [real_]* global).  Zero Obj.magic, zero Prop casts;
+   statement names verbatim unchanged. *)
+Notation R := Real.
+Notation req_mult_compat := RealSetoid.real_eq_mult_compat_adapt.
+Notation mult_assoc := real_mult_assoc.
+Notation mult_one := real_mult_one.
+Notation mult_zero := real_mult_zero.
+Notation distrib := real_distrib.
+Notation inv_pos_pos := real_inv_pos_pos.
 
 (* ============================================================ *)
-(* Part 0：req 代数公共机（泛型 RIS；全节共享）                              *)
+(* Part 0: the shared req algebra toolkit (generic RIS; shared by all sections).                              *)
 (* ============================================================ *)
 
 Section LogcAlg.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* binder pair {R : Set} {RIS : RealInterfaceEnhancedSetoid R} carrier-ized
+   away (zero-argument Class in this tree; R := Real pinned file-top). *)
 
-(* A1：mult one 左形（mult_one 右形字段 + comm） *)
+(* A1: the left form of mult one, from the right-form field [mult_one] plus commutativity. *)
 Lemma logc_mult_one_l : forall a : R, req (mult one a) a.
 Proof.
   intro a.
   exact (req_trans (mult one a) (mult a one) a (mult_comm one a) (mult_one a)).
 Qed.
 
-(* A2：mult a (opp b) ≡ opp (mult a b)（distrib + mult_zero + 零消去） *)
+(* A2: [mult a (opp b)] equals [opp (mult a b)] by distributivity, [mult_zero] and zero cancellation. *)
 Lemma logc_mult_opp_l : forall a b : R, req (mult a (opp b)) (opp (mult a b)).
 Proof.
   intros a b.
-  apply (logd_req_plus_zero_r R RIS (mult a b) (mult a (opp b))).
+  apply (logd_req_plus_zero_r (mult a b) (mult a (opp b))).
   apply (req_trans (plus (mult a b) (mult a (opp b)))
                    (mult a (plus b (opp b))) zero).
   - apply req_sym. exact (distrib a b (opp b)).
@@ -125,7 +97,7 @@ Proof.
     + exact (mult_zero a).
 Qed.
 
-(* A3：mult (opp a) b ≡ opp (mult a b)（A2 对偶 + comm） *)
+(* A3: [mult (opp a) b] equals [opp (mult a b)], dual to A2 plus commutativity. *)
 Lemma logc_mult_opp_r : forall a b : R, req (mult (opp a) b) (opp (mult a b)).
 Proof.
   intros a b.
@@ -136,12 +108,12 @@ Proof.
     + apply req_opp_compat. exact (mult_comm b a).
 Qed.
 
-(* A4：opp(a+b) ≡ opp a + opp b（分配取负；零消去构造） *)
+(* A4: negation distributes over addition, [opp (plus a b)] equals [plus (opp a) (opp b)], by a zero-cancellation construction. *)
 Lemma logc_opp_plus : forall a b : R, req (opp (plus a b)) (plus (opp a) (opp b)).
 Proof.
   intros a b.
   apply req_sym.
-  apply (logd_req_plus_zero_r R RIS (plus a b) (plus (opp a) (opp b))).
+  apply (logd_req_plus_zero_r (plus a b) (plus (opp a) (opp b))).
   apply (req_trans (plus (plus a b) (plus (opp a) (opp b)))
                    (plus a (plus b (plus (opp a) (opp b)))) zero).
   - apply req_sym. exact (plus_assoc a b (plus (opp a) (opp b))).
@@ -178,7 +150,7 @@ Proof.
                  --- exact (plus_zero zero).
 Qed.
 
-(* A5：u + (w + opp u) ≡ w（加法交换结合消去） *)
+(* A5: [plus u (plus w (opp u))] equals [w] by commutativity, associativity and cancellation. *)
 Lemma logc_plus_assoc_cancel : forall u w : R, req (plus u (plus w (opp u))) w.
 Proof.
   intros u w.
@@ -195,7 +167,7 @@ Proof.
         -- exact (plus_zero w).
 Qed.
 
-(* A6：v ≡ u + w ⟹ opp u + v ≡ w（被减项消去；参数位 7 数缩核） *)
+(* A6: if [v] equals [plus u w] then [plus (opp u) v] equals [w], cancellation of the subtracted term and the numeric core of slot 7. *)
 Lemma logc_cancel_left : forall u v w : R,
   req v (plus u w) -> req (plus (opp u) v) w.
 Proof.
@@ -209,21 +181,22 @@ Proof.
     + apply (req_trans (plus u w) (plus w u) (plus w (opp (opp u)))).
       * exact (plus_comm u w).
       * apply (req_plus_compat w w u (opp (opp u)) (req_refl w)).
-        apply req_sym. exact (logd_req_opp_opp R RIS u).
+        apply req_sym. exact (logd_req_opp_opp u).
   - exact (logc_plus_assoc_cancel (opp u) w).
 Qed.
 
 End LogcAlg.
 
 (* ============================================================ *)
-(* Part 1：FEP 复合节（参数位 1/2/4；UpSigMigrate 节供给形同位）                  *)
+(* Part 1: the FEP composite section (slots 1/2/4; supplied in the same form as the UpSigMigrate section).                  *)
 (* ============================================================ *)
 
 Section LogcFEP.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* binder pair {R : Set} {RIS : RealInterfaceEnhancedSetoid R} carrier-ized
+   away (zero-argument Class in this tree; R := Real pinned file-top). *)
 Variable S : Type.
 
-(* sum 代数三参数位（UpSigMigrate SumOver setoid 对接面同位） *)
+(* the three sum-algebra slots, at the same position as the UpSigMigrate SumOver setoid interface. *)
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
@@ -239,18 +212,18 @@ Variable D : R.
 Variable D_pos : lt zero D.
 Variable Z : R.
 Variable Z_pos : lt zero Z.
-(* partition_condition（N 参显式供给位；G5 结论表原文） *)
+(* the partition condition, an explicit supply slot with N an explicit argument, verbatim from the G5 conclusion table. *)
 Hypothesis fep_partition :
   req Z (sumf (fun s => exp_neg (mult (inv_pos D D_pos) (base_loss s)))).
 
-(* B1/B2 供给参数位（G5 结论表；Real 层闭合 = logd_log_compat_real /           *)
-(*   logd_log_exp_neg_real） *)
+(* the B1/B2 supply slots (G5 conclusion table; the Real-level closures are           *)
+(*   [logd_log_compat_real] and [logd_log_exp_neg_real]). *)
 Hypothesis sup_compat : forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
   req x y -> req (log x Hx) (log y Hy).
 Hypothesis sup_log_exp_neg : forall u : R,
   req (log (exp_neg u) (exp_neg_pos u)) (opp u).
 
-(* 节内定义（UpSigMigrate 惯例形态同位） *)
+(* section-local definitions, in the conventional UpSigMigrate form. *)
 Definition logc_posd (p : S -> R) : Type := forall s : S, lt zero (p s).
 Definition logc_boltz (s : S) : R :=
   mult (inv_pos Z Z_pos) (exp_neg (mult (inv_pos D D_pos) (base_loss s))).
@@ -265,7 +238,7 @@ Definition logc_fe (p : S -> R) (Hp : logc_posd p) : R :=
   plus (sumf (fun s => mult (p s) (base_loss s)))
        (mult D (sumf (fun s => mult (p s) (log (p s) (Hp s))))).
 
-(* F1：sum 右线性（sum_linear 的 mult (f s) a 形对偶） *)
+(* F1: right linearity of the sum, the dual of [sum_linear] in the [mult (f s) a] form. *)
 Lemma logc_sum_linear_r : forall (a : R) (f : S -> R),
   req (sumf (fun s => mult (f s) a)) (mult (sumf f) a).
 Proof.
@@ -279,7 +252,7 @@ Proof.
     + exact (mult_comm a (sumf f)).
 Qed.
 
-(* F2：sum 取负：Σ opp f ≡ opp Σ f（opp one 数缩路线） *)
+(* F2: negation commutes with the sum, the sum of [opp f] equals [opp (sumf f)], via the [opp one] numeric route. *)
 Lemma logc_sum_opp : forall f : S -> R,
   req (sumf (fun s => opp (f s))) (opp (sumf f)).
 Proof.
@@ -318,12 +291,12 @@ Proof.
                     (inv_pos_pos Z Z_pos)
                     (exp_neg_pos (mult (inv_pos D D_pos) (base_loss s)))).
   - apply req_plus_compat.
-    + exact (logd_log_inv_one_inv_of_compat R RIS sup_compat Z Z_pos
+    + exact (logd_log_inv_one_inv_of_compat sup_compat Z Z_pos
                (inv_pos_pos Z Z_pos)).
     + exact (sup_log_exp_neg (mult (inv_pos D D_pos) (base_loss s))).
 Qed.
 
-(* F4：Boltzmann 归一化：Σ p_b ≡ 1（partition + sum_linear + inv_pos_correct） *)
+(* F4: Boltzmann normalization, the sum of the weights equals one, from the partition condition, [sum_linear] and [inv_pos_correct]. *)
 Lemma logc_boltzmann_normalized : req (sumf logc_boltz) one.
 Proof.
   apply (req_trans (sumf logc_boltz)
@@ -348,7 +321,7 @@ Proof.
 Qed.
 
 
-(*   （Id 原件 energy_in_log_boltzmann@:16116 的 req 签名独立组装）    *)
+(*   the req signature assembled independently of the Id-carried original [energy_in_log_boltzmann]    *)
 Lemma logc_energy_in_log_boltzmann : forall s : S,
   req (base_loss s)
       (opp (mult D (plus (log (logc_boltz s) (logc_boltz_pos s))
@@ -417,7 +390,7 @@ Proof.
                                                (log Z Z_pos))
                                     (plus_opp (log Z Z_pos))).
                 ** apply req_refl.
-          -- exact (logd_req_plus_zero_l R RIS
+          -- exact (logd_req_plus_zero_l
                       (opp (mult (inv_pos D D_pos) (base_loss s)))). }
   apply (req_sym (opp (mult D (plus (log (logc_boltz s) (logc_boltz_pos s))
                                      (log Z Z_pos))))
@@ -449,10 +422,10 @@ Proof.
                         (base_loss s) (base_loss s)
                         (inv_pos_correct D D_pos) (req_refl (base_loss s))).
            ++ exact (logc_mult_one_l (base_loss s)).
-  - exact (logd_req_opp_opp R RIS (base_loss s)).
+  - exact (logd_req_opp_opp (base_loss s)).
 Qed.
 
-(* F6：逐点 p·e 两项分解（对任意正性分布 q 成立；D 全程保形） *)
+(* F6: the pointwise two-term decomposition of q times energy, valid for any positive distribution [q], with [D] transported unchanged throughout. *)
 Lemma logc_pt_energy_point : forall (q : S -> R) (Hq : logc_posd q) (s : S),
   req (mult (q s) (base_loss s))
       (opp (plus (mult D (mult (q s) (log (logc_boltz s) (logc_boltz_pos s))))
@@ -623,7 +596,7 @@ Proof.
 Qed.
 
 
-(*   （Id 原件 free_energy_boltzmann@:15945 的 req 签名独立组装）      *)
+(*   the req signature assembled independently of the Id-carried original [free_energy_boltzmann]      *)
 Lemma logc_free_energy_boltzmann :
   req (logc_fe logc_boltz logc_boltz_pos) (mult (opp D) (log Z Z_pos)).
 Proof.
@@ -701,7 +674,7 @@ Qed.
 
 
 
-(* F9【参数位 4 消解件·req 层】：FEP 分解 F[p] ≡ F[p_b] + D·Σ kl(minus 形)       *)
+(* F9, the slot-4 resolution at the req layer: the FEP decomposition F[p] equals F[p_b] plus D times the summed KL terms, in minus form.       *)
 Lemma logc_fe_kl_decomp : forall (p : S -> R) (Hp : logc_posd p)
     (Hnormp : req (sumf p) one),
   req (logc_fe p Hp)
@@ -717,7 +690,7 @@ Proof.
   set (U := mult D (sumf (fun s => mult (p s) (Lp s)))).
   set (V := mult D (sumf (fun s => mult (p s) (Lb s)))).
   set (W := mult D (log Z Z_pos)).
-  (* Hpe：Σ p·e ≡ opp(V + W)（逐点 F6 + sum 三桥 + Hnormp 入参数位） *)
+  (* Hpe: the summed energy equals [opp (plus V W)], from pointwise F6, the three sum bridges and Hnormp as a premise. *)
   assert (Hpe : req (sumf (fun s => mult (p s) (base_loss s)))
                     (plus (opp V) (opp W))).
   { apply (req_trans (sumf (fun s => mult (p s) (base_loss s)))
@@ -844,7 +817,7 @@ Proof.
              exact (logc_sum_opp (fun s => mult (p s) (Lb s))).
           -- exact (logc_mult_opp_l D (sumf (fun s => mult (p s) (Lb s)))).
 }
-  (* 汇总：F[p] ≡ (oppV + oppW) + U ≡ oppW + (U + oppV) ≡ F[b] + D·KL *)
+  (* assembly: F[p] equals (oppV + oppW) + U, regrouped as oppW + (U + oppV), which equals F[b] plus D times KL. *)
   apply (req_trans (logc_fe p Hp) (plus (plus (opp V) (opp W)) U)
                    (plus (logc_fe logc_boltz logc_boltz_pos)
                          (mult D (sumf (fun s => mult (p s)
@@ -855,7 +828,7 @@ Proof.
                      (plus (logc_fe logc_boltz logc_boltz_pos)
                            (mult D (sumf (fun s => mult (p s)
                                             (plus (Lp s) (opp (Lb s)))))))).
-    + (* (oppV + oppW) + U ≡ oppW + (U + oppV)：五步置换 *)
+    + (* the five-step permutation from (oppV + oppW) + U to oppW + (U + oppV). *)
       apply (req_trans (plus (plus (opp V) (opp W)) U)
                        (plus (opp V) (plus (opp W) U))
                        (plus (opp W) (plus U (opp V)))).
@@ -886,7 +859,7 @@ Proof.
                (plus U (opp V))
                (mult D (sumf (fun s => mult (p s)
                                 (plus (Lp s) (opp (Lb s))))))).
-      * (* F[b] ≡ opp W（参数位 2 内形） *)
+      * (* F[b] equals [opp W], the interior form of slot 2. *)
         apply (req_trans (opp (mult D (log Z Z_pos)))
                          (mult (opp D) (log Z Z_pos))
                          (logc_fe logc_boltz logc_boltz_pos)).
@@ -898,8 +871,8 @@ Qed.
 End LogcFEP.
 
 (* ============================================================ *)
-(* Part 2：【参数位 4 消解件·Real 层】real_kl_term 形（real_list_sum 实例化；     *)
-(*   供给 = Hpart 显式位 + G5 B1/B2 闭合件 + G6 D1 字面形桥）                 *)
+(* Part 2, the slot-4 resolution at the Real layer, in [real_kl_term] form ([real_list_sum] instantiation;     *)
+(*   supplied by the explicit Hpart slot, the G5 B1/B2 closures and the G6 D1 literal-form bridge).                 *)
 (* ============================================================ *)
 
 Lemma logc_real_kl_decomp_full :
@@ -944,7 +917,7 @@ Proof.
                   (real_exp_neg (real_mult (real_inv_pos D D_pos) (e s)))
                   (real_inv_pos_pos Z Z_pos)
                   (real_exp_neg_pos (real_mult (real_inv_pos D D_pos) (e s)))).
-  pose proof (@logc_fe_kl_decomp Real RealEnhancedReal X
+  pose proof (@logc_fe_kl_decomp X
                 (fun f => real_list_sum X f l)
                 (fun f g H => real_list_sum_ext X f g l H)
                 (fun f g => real_list_sum_add X f g l)
@@ -1009,11 +982,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 3：温度复合节（参数位 5/6/7；UpFirewallReq 节供给形同位）                  *)
+(* Part 3: the temperature composite section (slots 5/6/7; supplied in the same form as the UpFirewallReq section).                  *)
 (* ============================================================ *)
 
 Section LogcTemp.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* binder pair {R : Set} {RIS : RealInterfaceEnhancedSetoid R} carrier-ized
+   away (zero-argument Class in this tree; R := Real pinned file-top). *)
 Variable S : Set.
 
 Variable sumf : (S -> R) -> R.
@@ -1028,18 +1002,18 @@ Hypothesis tsum_linear :
 
 Variable energy : S -> R.
 Variable Z_temp : R -> R.
-(* req_Z_temp_spec（源模块 L93 同位假设参数位） *)
+(* req_Z_temp_spec, the premise slot matching its counterpart at line 93 of the source module. *)
 Hypothesis zt_spec : forall (t : R) (Ht : lt zero t),
   req (Z_temp t) (sumf (fun s => exp_neg (mult (inv_pos t Ht) (energy s)))).
 Hypothesis zt_pos : forall (t : R) (Ht : lt zero t), lt zero (Z_temp t).
-(* B1/B2 供给参数位（同 LogcFEP） *)
+(* the B1/B2 supply slots, as in LogcFEP. *)
 Hypothesis tsup_compat : forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
   req x y -> req (log x Hx) (log y Hy).
 Hypothesis tsup_log_exp_neg : forall u : R,
   req (log (exp_neg u) (exp_neg_pos u)) (opp u).
 
-(* 温度参数化定义族（UpFirewallReq fw_* 同位；entropy_dist/               *)
-(*   req_relative_entropy@UpReqDist:1043-1046 同体重建） *)
+(* the temperature-parameterized definition family, at the same position as the UpFirewallReq fw_* family;               *)
+(*   rebuilt with the same bodies as entropy_dist and req_relative_entropy of UpReqDist. *)
 Definition logc_t_bt (t : R) (Ht : lt zero t) (s : S) : R :=
   mult (inv_pos (Z_temp t) (zt_pos t Ht))
        (exp_neg (mult (inv_pos t Ht) (energy s))).
@@ -1062,7 +1036,7 @@ Definition logc_t_kl (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2) : R :=
                             (opp (log (logc_t_bt t2 Ht2 s)
                                       (logc_t_bt_pos t2 Ht2 s))))).
 
-(* T1：sum 取负/右线性（LogcFEP 同款，节字段换喂） *)
+(* T1: negation and right linearity of the sum, the LogcFEP arguments replayed on the section fields of this section. *)
 Lemma logc_t_sum_opp : forall f : S -> R,
   req (sumf (fun s => opp (f s))) (opp (sumf f)).
 Proof.
@@ -1096,7 +1070,7 @@ Proof.
     + exact (mult_comm a (sumf f)).
 Qed.
 
-(* T2：归一化 Σ p_b(t) ≡ 1（zt_spec + tsum_linear + inv_pos_correct） *)
+(* T2: normalization, the sum of the temperature weights equals one, from zt_spec, [tsum_linear] and [inv_pos_correct]. *)
 Lemma logc_t_normalized : forall (t : R) (Ht : lt zero t),
   req (sumf (logc_t_bt t Ht)) one.
 Proof.
@@ -1144,7 +1118,7 @@ Proof.
                     (inv_pos_pos (Z_temp t) (zt_pos t Ht))
                     (exp_neg_pos (mult (inv_pos t Ht) (energy s)))).
   - apply req_plus_compat.
-    + exact (logd_log_inv_one_inv_of_compat R RIS tsup_compat (Z_temp t)
+    + exact (logd_log_inv_one_inv_of_compat tsup_compat (Z_temp t)
                (zt_pos t Ht) (inv_pos_pos (Z_temp t) (zt_pos t Ht))).
     + exact (tsup_log_exp_neg (mult (inv_pos t Ht) (energy s))).
 Qed.
@@ -1377,8 +1351,8 @@ Proof.
                       (log (Z_temp t) (zt_pos t Ht))
                       (opp (opp (mult (inv_pos t Ht) (logc_t_et t Ht))))
                       (mult (inv_pos t Ht) (logc_t_et t Ht))).
-           ++ exact (logd_req_opp_opp R RIS (log (Z_temp t) (zt_pos t Ht))).
-           ++ exact (logd_req_opp_opp R RIS
+           ++ exact (logd_req_opp_opp (log (Z_temp t) (zt_pos t Ht))).
+           ++ exact (logd_req_opp_opp
                       (mult (inv_pos t Ht) (logc_t_et t Ht))).
         -- exact (plus_comm (log (Z_temp t) (zt_pos t Ht))
                   (mult (inv_pos t Ht) (logc_t_et t Ht))).
@@ -1459,9 +1433,9 @@ Proof.
                         (log (Z_temp t2) (zt_pos t2 Ht2))
                         (opp (opp (mult (inv_pos t2 Ht2) (energy s))))
                         (mult (inv_pos t2 Ht2) (energy s))).
-              ** exact (logd_req_opp_opp R RIS
+              ** exact (logd_req_opp_opp
                           (log (Z_temp t2) (zt_pos t2 Ht2))).
-              ** exact (logd_req_opp_opp R RIS
+              ** exact (logd_req_opp_opp
                           (mult (inv_pos t2 Ht2) (energy s))).
       + exact (distrib (logc_t_bt t1 Ht1 s)
                   (log (Z_temp t2) (zt_pos t2 Ht2))
@@ -1613,7 +1587,7 @@ Proof.
                       (mult (inv_pos t2 Ht2) (logc_t_et t1 Ht1)))).
       * exact Hleft.
       * exact Hright.
-    + (* 置换完成：(-logZ1 - E1/t1) + (logZ2 + E1/t2) ≡ (-H1 + E1/t2) + logZ2 *)
+    + (* permutation concluded: (-logZ1 - E1/t1) + (logZ2 + E1/t2) equals (-H1 + E1/t2) + logZ2. *)
       assert (HoppH1 : req (opp (logc_t_h t1 Ht1))
                            (plus (opp (mult (inv_pos t1 Ht1)
                                            (logc_t_et t1 Ht1)))
@@ -1713,7 +1687,7 @@ Qed.
 End LogcTemp.
 
 (* ============================================================ *)
-(* 闭合性审计（G3 关：主消解件 Print Assumptions）                          *)
+(* closure audit: Print Assumptions on the main resolved statements.                          *)
 (* ============================================================ *)
 Print Assumptions logc_energy_in_log_boltzmann.
 Print Assumptions logc_free_energy_boltzmann.

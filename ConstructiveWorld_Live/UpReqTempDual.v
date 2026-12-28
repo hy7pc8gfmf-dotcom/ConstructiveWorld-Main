@@ -1,12 +1,31 @@
-(* ==========================================================================)
-   UpReqTempDual.v — 温度-能量对偶的闭合形式
-   使命: temp_energy_dual_closed_real（Real 载体闭合形）与 temp_energy_dual_closed_bool（bool 二态世界形）、t13_max_entropy_le_eps/t13_entropy_eq_kl_zero（最大熵与 KL 归零等价）。
-   依赖: CW_ConstructiveWorld_219、UpReqTempDefs、UpReqEntropyDeficitTemp、UpReqKLSTangent。
-   对标: 热力学温度-能量对偶（Legendre 型关系的离散形式）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
-
+(* ========================================================================= *)
+(* Module   : UpReqTempDual                                                  *)
+(* Mission. The closed form of the temperature/energy duality for a Gibbs    *)
+(*           model on a finite state space: for the temperature-scaled      *)
+(*           Boltzmann distribution p_T, [temp_energy_dual_closed_real]     *)
+(*           (abstract finite-sum carrier) and [temp_energy_dual_closed_bool]*)
+(*           (two-state bool carrier, Gibbs limb discharged internally)      *)
+(*           pack the distribution, its pointwise positivity witness, its   *)
+(*           normalization, its energy agreement, the maximality branch     *)
+(*           (entropy at most S[p_T] + eps for every eps > 0), and the      *)
+(*           uniqueness branch (equal entropy forces pointwise agreement,  *)
+(*           the KL divergence being zero).                                 *)
+(* Dependencies. [S01_BaseRing]..[S15_TailFEPUp] (Real layer with           *)
+(*           Set-valued [real_lt]/[real_eq]/[real_le], Setoid algebra),     *)
+(*           [UpReqTempDefs], [UpReqEntropyDeficitTemp], [UpReqKLSTangent]. *)
+(* References. The Gibbs variational principle: at fixed expected energy   *)
+(*           entropy is maximized exactly at the Gibbs law, the deficit    *)
+(*           being the KL divergence; a discrete Legendre-type dual pair.   *)
+(* Constructivity. Every statement face is Set-carried: [real_lt],          *)
+(*           [real_eq], [real_le] are Set-valued relations (S02), and the  *)
+(*           [sigT] packs of both assemblies have only Set-typed components *)
+(*           (positivity witnesses included), so no Prop component enters  *)
+(*           an embedded face and no Qlt-mirror clause is needed. Every    *)
+(*           proof ends in [Defined]; no pure-Prop bridge occurs, so       *)
+(*           nothing is closed opaquely. Zero axioms, zero admits.          *)
+(* Build. rocq c -native-compiler no -q -Q <live world root> ""            *)
+(*           UpReqTempDual.v (single shot).                                 *)
+(* ========================================================================= *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -27,7 +46,11 @@ Require Import UpReqEntropyDeficitTemp.
 Require Import UpReqKLSTangent.
 
 (* ============================================================ *)
-(* Section RealTempDual：抽象载体对位骨架（参数面与 T6/T6b 同名同序）    *)
+(* Section RealTempDual: abstract carrier skeleton.  The sum    *)
+(* interface carries positivity preservation, extensionality,  *)
+(* linearity, and additivity; the section variables are kept   *)
+(* in a fixed order so that every full-arity application below *)
+(* names the slots explicitly.                                 *)
 (* ============================================================ *)
 Section RealTempDual.
 
@@ -48,7 +71,8 @@ Variable T : Real.
 Variable T_pos : real_lt real_zero T.
 Variable energy : S -> Real.
 
-(* 简称（T6/T6b 全 arity 件， discharge 后展开为完整项） *)
+(* Shorthands (full-arity applications; after the section closes *)
+(* every occurrence expands to the complete term).               *)
 Let tB : S -> Real :=
   real_boltzmann_dist_temp S real_sum_over_S real_sum_pos_preserved T T_pos energy.
 Let tBpos : forall s : S, real_lt real_zero (tB s) :=
@@ -63,9 +87,10 @@ Let tEen (q : S -> Real) : Real :=
   real_sum_over_S (fun s : S => real_mult (q s) (energy s)).
 
 (* ---------------------------------------------------------- *)
-(* 辅助引理 1：差正移项（0 ≤ z − x ⟹ x ≤ z）。                              *)
-(*   lt 支：real_lt_zero_minus（S07，eps 见证不变）；eq 支：               *)
-(*   Setoid 代数链（x ≡ x+0 ≡ x+(z−x) ≡ x+((−x)+z) ≡ 0+z ≡ z）。           *)
+(* Auxiliary lemma 1: difference shift [0 <= z - x -> x <= z]. *)
+(*   Strict branch: [real_lt_zero_minus] (witness preserved);  *)
+(*   equality branch: the Setoid chain [x == x + 0 ==          *)
+(*   x + (z - x) == x + ((-x) + z) == 0 + z == z].             *)
 (* ---------------------------------------------------------- *)
 Lemma t13_le_plus_opp_shift :
   forall (x z : Real),
@@ -98,11 +123,13 @@ Proof.
                            (real_plus z real_zero) z).
                  --- exact (real_plus_comm real_zero z).
                  --- exact (real_plus_zero z).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 辅助引理 2（4.6d 唯一支·前半）：熵等 ⟹ KL 归零（全载体）。               *)
-(*   链 = 4.6a 熵亏件（KL ≡ S[pb]−S[p]）反向 + 熵等换载 + plus_opp。       *)
+(* Auxiliary lemma 2 (uniqueness branch): entropy equality      *)
+(* implies KL zero.  Chain: the entropy-deficit identity       *)
+(* [KL == S[p_T] - S[p]] read backwards, then transport along  *)
+(* the entropy equality and cancel [x + (-x) == 0].            *)
 (* ---------------------------------------------------------- *)
 Lemma t13_entropy_eq_kl_zero :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
@@ -125,14 +152,16 @@ Proof.
                (real_eq_sym _ _ HeqH)
                (real_eq_refl (real_opp (tH p Hp)))).
     + exact (real_plus_opp (tH p Hp)).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 辅助引理 3（4.6d 最大支·逐 eps 档）：同能量 + Gibbs 肢接口               *)
-(*   ⟹ S[p] ≤ S[pb] + eps（∀eps>0）。                                     *)
-(*   Gibbs 肢（0 ≤ KL+eps）为诚实接口前提（S08 L2511 real_gibbs_sum_eps   *)
-(*   同形；bool 载体实例化见下半节）。链 = Gibbs 肢 + 4.6a 熵亏件换载     *)
-(*   + 辅助引理 1 移项（z := S[pb]+eps）。                                   *)
+(* Auxiliary lemma 3 (maximality branch): equal normalization   *)
+(* and equal expected energy imply [S[p] <= S[p_T] + eps] for  *)
+(* every eps > 0.  The Gibbs limb [0 <= KL + eps] is an        *)
+(* honest interface premise here; it is discharged for the     *)
+(* bool carrier below.  Chain: Gibbs limb, transport of the    *)
+(* deficit identity, then auxiliary lemma 1 with [z :=         *)
+(* S[p_T] + eps].                                              *)
 (* ---------------------------------------------------------- *)
 Lemma t13_max_entropy_le_eps :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
@@ -176,13 +205,15 @@ Proof.
                     (real_plus_comm (real_opp (tH p Hp)) eps)).
         -- exact (real_plus_assoc (tH tB tBpos) eps (real_opp (tH p Hp))).
   - exact (Hgibbs eps Heps).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 装配件 1：temp_energy_dual_closed_real（抽象载体对位骨架 sigT 形）。    *)
-(*   支A（归一化）+ 支B（能量口）+ 支C（最大支逐 eps 档，Gibbs 肢为       *)
-(*   逐支接口前提）+ 支D1（唯一支 KL 归零档）全闭；pb 正性证人升 sigT      *)
-(*   第二见证位（real_entropy_dist 前提位所需，req 层模板同构）。          *)
+(* Assembly over the abstract carrier: the witness p_T with    *)
+(* its pointwise positivity witness lifted into the second     *)
+(* [sigT] slot (required by the entropy definition's premise   *)
+(* position), the normalized sum, the definitional energy      *)
+(* agreement, the maximality branch, and the uniqueness        *)
+(* branch, all packed with Set-typed components only.          *)
 (* ---------------------------------------------------------- *)
 Theorem temp_energy_dual_closed_real :
   sigT (fun pb : S -> Real =>
@@ -214,18 +245,20 @@ Proof.
         exact (t13_max_entropy_le_eps p Hp Hnormp Henergy Hgibbs eps Heps).
       * intros p Hp Hnormp Henergy HeqH.
         exact (t13_entropy_eq_kl_zero p Hp Hnormp Henergy HeqH).
-Qed.
+Defined.
 
 End RealTempDual.
 
 (* ============================================================ *)
-(* Section RealTempDualBool：bool 载体（两态模型，cons 字面 t13_bstate）  *)
-(*   全闭装配。sumf := real_list_sum bool（S08 四接口实例化），Gibbs 肢   *)
-(*   由 real_gibbs_inequality_eps（S08）实例化消解，唯一支全点闭由         *)
-(*   t1_gibbe2_gibbs_equality_bool（T1 无条件注入形）完成。              *)
+(* Section RealTempDualBool: the two-state bool carrier.  The   *)
+(* sum interface is instantiated at the explicit two-element    *)
+(* list [true; false]; the Gibbs limb is discharged by the KL  *)
+(* positivity theorem at this carrier; the uniqueness branch   *)
+(* closes pointwise through the KL-sum-zero injection.          *)
 (* ============================================================ *)
 
-(* 两态表（cons 显式构造，免 scope 记法依赖；与 [true; false] 同一项） *)
+(* The two-state list, written with explicit cons cells (the   *)
+(* same list as [true; false]).                                 *)
 Definition t13_bstate : list bool := cons true (cons false (@nil bool)).
 
 Section RealTempDualBool.
@@ -277,8 +310,10 @@ Let bBridge (p : bool -> Real) (Hp : forall s : bool, real_lt real_zero (p s)) :
   real_KL_temp_kl_term_bridge bool bsumf bpos bext T0 T0_pos e0 p Hp.
 
 (* ---------------------------------------------------------- *)
-(* Gibbs 肢实例化（支C 消解）：real_gibbs_inequality_eps（S08）+          *)
-(*   桥换载 ⟹ 0 ≤ bKL p + eps（∀eps>0）。                                 *)
+(* Gibbs limb at the bool carrier: normalization of p yields    *)
+(* [0 <= KL(p || p_T) + eps] for every eps > 0 (KL positivity  *)
+(* at a concrete finite carrier, transported through the       *)
+(* canonical KL-term bridge).                                   *)
 (* ---------------------------------------------------------- *)
 Lemma t13_bool_gibbs_leg :
   forall (p : bool -> Real) (Hp : forall s : bool, real_lt real_zero (p s)),
@@ -299,10 +334,12 @@ Proof.
     + apply real_eq_refl.
   - exact (real_gibbs_inequality_eps bool t13_bstate p bB Hp bBpos
              Hnormp bBnorm eps Heps).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 支C 实例（抽象辅助引理 3 的 bool 消解）。                                 *)
+(* Maximality at the bool carrier: the abstract maximality      *)
+(* branch instantiated at this sum interface, with the Gibbs   *)
+(* limb supplied by the limb lemma above.                       *)
 (* ---------------------------------------------------------- *)
 Lemma t13_bool_max_entropy_le_eps :
   forall (p : bool -> Real) (Hp : forall s : bool, real_lt real_zero (p s)),
@@ -312,12 +349,16 @@ Lemma t13_bool_max_entropy_le_eps :
     real_le (bH p Hp) (real_plus (bH bB bBpos) eps).
 Proof.
   intros p Hp Hnormp Henergy eps Heps.
-  exact (t13_max_entropy_le_eps bool bsumf bpos bext blinear badd           T0 T0_pos e0 p Hp Hnormp Henergy           (t13_bool_gibbs_leg p Hp Hnormp) eps Heps).
-Qed.
+  exact (t13_max_entropy_le_eps bool bsumf bpos bext blinear badd
+           T0 T0_pos e0 p Hp Hnormp Henergy
+           (t13_bool_gibbs_leg p Hp Hnormp) eps Heps).
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 支D2 实例（唯一支全点闭）：熵等 ⟹ KL≡0（抽象辅助引理 2）⟹ 桥换载        *)
-(*   ⟹ t1_gibbe2_gibbs_equality_bool（T1 无条件注入形）逐点完成。        *)
+(* Uniqueness at the bool carrier: entropy equality forces      *)
+(* KL == 0 (abstract uniqueness branch), the canonical bridge  *)
+(* transports that to the KL-term sum, and the Gibbs equality  *)
+(* injection turns a zero KL sum into pointwise agreement.      *)
 (* ---------------------------------------------------------- *)
 Lemma t13_bool_entropy_eq_pointwise :
   forall (p : bool -> Real) (Hp : forall s : bool, real_lt real_zero (p s)),
@@ -335,12 +376,11 @@ Proof.
   - exact (real_eq_sym _ _ (bBridge p Hp)).
   - exact (t13_entropy_eq_kl_zero bool bsumf bpos bext blinear badd
              T0 T0_pos e0 p Hp Hnormp Henergy HeqH).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 装配件 2：temp_energy_dual_closed_bool（bool 载体全闭 sigT 形）。       *)
-(*   支A（归一化）+ 支B（能量口）+ 支C（逐 eps 档，Gibbs 肢已消解，        *)
-(*   零接口前提）+ 支D2（唯一支全点闭）——四支全闭， witnessing 档闭环。    *)
+(* Assembly over the bool carrier: the same four components as *)
+(* the abstract assembly, with no interface premise left.      *)
 (* ---------------------------------------------------------- *)
 Theorem temp_energy_dual_closed_bool :
   sigT (fun pb : bool -> Real =>
@@ -368,12 +408,13 @@ Proof.
         exact (t13_bool_max_entropy_le_eps p Hp Hnormp Henergy eps Heps).
       * intros p Hp Hnormp Henergy HeqH.
         exact (t13_bool_entropy_eq_pointwise p Hp Hnormp Henergy HeqH).
-Qed.
+Defined.
 
 End RealTempDualBool.
 
 (* ============================================================ *)
-(* 尾核：Print Assumptions（G3 零公理见证）                                *)
+(* Assumption audit: every named result is closed under the     *)
+(* global context.                                              *)
 (* ============================================================ *)
 Print Assumptions temp_energy_dual_closed_real.
 Print Assumptions temp_energy_dual_closed_bool.

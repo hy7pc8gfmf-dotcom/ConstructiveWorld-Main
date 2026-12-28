@@ -1,17 +1,33 @@
-(* ===================================================================== *)
-(* ConstructiveWorld-Main - calibwin small-step chain: assembling certificates at the window point n = 39 *)
-(** * planb4_calib_chain_build_n39: poleA/poleB chain tails and the assembled abqA/abqB values for point 39, rewritten level by level from the block certificates: pb4cwin_poleAeq/poleBeq assemble the full pole literal from the step_n39 block certificates through pb4cwin_laur_go_split: the laur wrapper is unfolded and the block split is rewritten in, each block boundary is bridged by a remainder-state certificate (one 8-step pb4cwin_rem bite), the glue lemma rewrites the readout into segments, each segment collapses to its imported literal, and one small bite closes the map/nth readout.  pb4cwin_abqAeq/abqBeq rewrite the two pole arguments of planb4_rs/planb4_ss to their literals and bite only the residual assembly (witness scale, polynomial part, principal fold, Qred).  Boolean plq_eqb / Qeq_bool faces derive from the eq-face certificates.  Fold-window Examples cover the principal sums per window at Qred face, the deep-window insurance face.
+(** * planb4_calib_chain_build_n39: poleA/poleB chain tails and the
+    assembled abqA/abqB values for point 39, assembled level by level
+    from the block certificates.
 
-    Mission.  poleA/poleB chain tails and the assembled abqA/abqB values for point 39, rewritten level by level from the block certificates: pb4cwin_poleAeq/poleBeq assemble the full pole literal from the step_n39 block certificates through pb4cwin_laur_go_split: the laur wrapper is unfolded and the block split is rewritten in, each block boundary is bridged by a remainder-state certificate (one 8-step pb4cwin_rem bite), the glue lemma rewrites the readout into segments, each segment collapses to its imported literal, and one small bite closes the map/nth readout.  pb4cwin_abqAeq/abqBeq rewrite the two pole arguments of planb4_rs/planb4_ss to their literals and bite only the residual assembly (witness scale, polynomial part, principal fold, Qred).  Boolean plq_eqb / Qeq_bool faces derive from the eq-face certificates.  Fold-window Examples cover the principal sums per window at Qred face, the deep-window insurance face.
+    Mission.  pb4cwin_poleAeq_n39/pb4cwin_poleBeq_n39 assemble the full pole
+    literal of point 39 from the fifteen per-block certificates of
+    planb4_calib_chain_step_n39 through the split law pb4cwin_laur_go_split
+    and one remainder-state bridge per block boundary; pb4cwin_abqAeq_n39/
+    pb4cwin_abqBeq_n39 rewrite the two pole arguments of planb4_rs/planb4_ss
+    to their literals; boolean and per-window Qred fold faces derive from them.
 
-    Dependencies.  zzm1_gauss (zzId, mkz, gz_im_neg_frac); zzm2_qpoly (plq_eqb); zzm1b_linform_bridge (zz_sumf); planb4_g1_laur_extract; planb4_g1_rs_channel (planb4_rs, planb4_ss); planb4_g1_ab_def (planb4_abqA, planb4_abqB); planb4_calib_chain_glue_qred (pb4cwin_zzId_eq); planb4_calib_chain_glue_laur (pb4cwin_laur_go_split, pb4cwin_rem); planb4_calib_chain_step_n39; stdlib QArith, ZArith, List.
+    Dependencies.  zzm1_gauss (zzId, mkz, gz_im_neg_frac); zzm2_qpoly (plq_eqb);
+    zzm1b_linform_bridge (zz_sumf); planb4_g1_laur_extract; planb4_g1_rs_channel;
+    planb4_g1_ab_def; planb4_calib_chain_glue_qred; planb4_calib_chain_glue_laur
+    (pb4cwin_laur_go_split, pb4cwin_rem); planb4_calib_chain_step_n39; stdlib
+    QArith, Qcanon, ZArith, List.
 
-    References.  piu_zz_tau_segtree_1024_merge.v:36-45 (change, glue rewrite, twin rewrite, small bite template); planb4_g1_ab_def.v:60-67 (the assemblies); planb4_g1_rs_channel.v:46-51 (rs/ss faces); planb3_g1_calib.v (the frozen A/B table rows the point literals transcribe).
+    References.  planb4_g1_ab_def.v; planb4_g1_rs_channel.v; planb3_g1_calib.v.
 
-    Constructivity.  Every assembling lemma is a real rewrite chain over the glue equations; the only bites are the imported per-block certificates, one remainder-state bridge bite per block boundary, plus one residual assembly bite per channel and per fold window; no axioms, no admits; every statement carries Print Assumptions.
+    Constructivity.  Statement faces all Set-borne on the zzId carrier (A:Set):
+    zero Prop statements or components; Prop equalities live only in proof
+    bodies (constructive); step_n39 exports its segment certificates at the
+    boolean plq_eqb face, so the list-face forms consumed by the assembly
+    chains are materialized here by pure computation over the exported state
+    and segment literals; generic bridges go only through the pinned forms
+    pb4cwin_idLQ_from_eq / pb4cwin_idQ_from_eq / pb4cwin_idB_true /
+    pb4cwin_rwLQ / pb4cwin_rwQ; all proofs close Defined, zero axioms, audited.
 
-    Build.  coqc -native-compiler no -time -q -Q <this sandbox> "" -Q <tree ConstructiveWorld_Live> "" @NAME@.v (Rocq 9.3.0; cpu_guard_v3 wrapped; products stay in this sandbox, the module tree is read-only). *)
-
+    Build.  rocq c -native-compiler no -q -Q <module tree root> ""
+    planb4_calib_chain_build_n39.v (Rocq 9.3.0). *)
 From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith List.
 Import ListNotations.
 Require Import zzm1_gauss.
@@ -25,6 +41,20 @@ Require Import planb4_calib_chain_glue_laur.
 Require Import planb4_calib_chain_step_n39.
 
 Open Scope Q_scope.
+
+(* Concrete-carrier specializations: the generic identity bridges are
+   consumed only through these carrier-pinned forms, never bare; the two
+   rewrite forms pin the carrier each rewrite motive lives on. *)
+Definition pb4cwin_idLQ_from_eq (x y : list Q) (H : x = y) : zzId x y :=
+  zzId_from_eq H.
+Definition pb4cwin_idQ_from_eq (x y : Q) (H : x = y) : zzId x y :=
+  zzId_from_eq H.
+Definition pb4cwin_idB_true (b : bool) (H : b = true) : zzId b true :=
+  zzId_bool H.
+Definition pb4cwin_rwLQ {x y : list Q} (p : zzId x y) : zzId x y :=
+  pb4cwin_zzId_eq p.
+Definition pb4cwin_rwQ {x y : Q} (p : zzId x y) : zzId x y :=
+  pb4cwin_zzId_eq p.
 
 (* Chain-tail literals: the full pole lists, and the frozen A/B table rows the assembled values land on. *)
 Definition pb4cwin_lit_poleA_n39 : list Q :=
@@ -43,7 +73,7 @@ Example pb4cwin_remcertA_n39_i1 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               (planb4_g1_shp 39))
        pb4cwin_state_n39_i1.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i1.
 
 Example pb4cwin_remcertA_n39_i2 :
@@ -51,7 +81,7 @@ Example pb4cwin_remcertA_n39_i2 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i1)
        pb4cwin_state_n39_i2.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i2.
 
 Example pb4cwin_remcertA_n39_i3 :
@@ -59,7 +89,7 @@ Example pb4cwin_remcertA_n39_i3 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i2)
        pb4cwin_state_n39_i3.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i3.
 
 Example pb4cwin_remcertA_n39_i4 :
@@ -67,7 +97,7 @@ Example pb4cwin_remcertA_n39_i4 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i3)
        pb4cwin_state_n39_i4.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i4.
 
 Example pb4cwin_remcertA_n39_i5 :
@@ -75,7 +105,7 @@ Example pb4cwin_remcertA_n39_i5 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i4)
        pb4cwin_state_n39_i5.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i5.
 
 Example pb4cwin_remcertA_n39_i6 :
@@ -83,7 +113,7 @@ Example pb4cwin_remcertA_n39_i6 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i5)
        pb4cwin_state_n39_i6.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i6.
 
 Example pb4cwin_remcertA_n39_i7 :
@@ -91,7 +121,7 @@ Example pb4cwin_remcertA_n39_i7 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i6)
        pb4cwin_state_n39_i7.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i7.
 
 Example pb4cwin_remcertA_n39_i8 :
@@ -99,7 +129,7 @@ Example pb4cwin_remcertA_n39_i8 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i7)
        pb4cwin_state_n39_i8.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i8.
 
 Example pb4cwin_remcertA_n39_i9 :
@@ -107,7 +137,7 @@ Example pb4cwin_remcertA_n39_i9 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i8)
        pb4cwin_state_n39_i9.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i9.
 
 Example pb4cwin_remcertA_n39_i10 :
@@ -115,7 +145,7 @@ Example pb4cwin_remcertA_n39_i10 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i9)
        pb4cwin_state_n39_i10.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i10.
 
 Example pb4cwin_remcertA_n39_i11 :
@@ -123,7 +153,7 @@ Example pb4cwin_remcertA_n39_i11 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i10)
        pb4cwin_state_n39_i11.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i11.
 
 Example pb4cwin_remcertA_n39_i12 :
@@ -131,7 +161,7 @@ Example pb4cwin_remcertA_n39_i12 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i11)
        pb4cwin_state_n39_i12.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i12.
 
 Example pb4cwin_remcertA_n39_i13 :
@@ -139,7 +169,7 @@ Example pb4cwin_remcertA_n39_i13 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i12)
        pb4cwin_state_n39_i13.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i13.
 
 Example pb4cwin_remcertA_n39_i14 :
@@ -147,108 +177,324 @@ Example pb4cwin_remcertA_n39_i14 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_state_n39_i13)
        pb4cwin_state_n39_i14.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertA_n39_i14.
+
+
+(* List-face segment certificates: materialized by pure computation over
+   the state and segment literals exported by planb4_calib_chain_step_n39
+   (that module states them at the boolean plq_eqb face); one per block,
+   consumed by the assembly chains as list-face rewrites. *)
+Example pb4cwin_segA_n39_i0L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              (planb4_g1_shp 39))
+       pb4cwin_lit_segA_n39_i0.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i0L.
+Example pb4cwin_segA_n39_i1L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i1)
+       pb4cwin_lit_segA_n39_i1.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i1L.
+Example pb4cwin_segA_n39_i2L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i2)
+       pb4cwin_lit_segA_n39_i2.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i2L.
+Example pb4cwin_segA_n39_i3L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i3)
+       pb4cwin_lit_segA_n39_i3.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i3L.
+Example pb4cwin_segA_n39_i4L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i4)
+       pb4cwin_lit_segA_n39_i4.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i4L.
+Example pb4cwin_segA_n39_i5L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i5)
+       pb4cwin_lit_segA_n39_i5.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i5L.
+Example pb4cwin_segA_n39_i6L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i6)
+       pb4cwin_lit_segA_n39_i6.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i6L.
+Example pb4cwin_segA_n39_i7L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i7)
+       pb4cwin_lit_segA_n39_i7.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i7L.
+Example pb4cwin_segA_n39_i8L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i8)
+       pb4cwin_lit_segA_n39_i8.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i8L.
+Example pb4cwin_segA_n39_i9L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i9)
+       pb4cwin_lit_segA_n39_i9.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i9L.
+Example pb4cwin_segA_n39_i10L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i10)
+       pb4cwin_lit_segA_n39_i10.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i10L.
+Example pb4cwin_segA_n39_i11L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i11)
+       pb4cwin_lit_segA_n39_i11.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i11L.
+Example pb4cwin_segA_n39_i12L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i12)
+       pb4cwin_lit_segA_n39_i12.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i12L.
+Example pb4cwin_segA_n39_i13L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_state_n39_i13)
+       pb4cwin_lit_segA_n39_i13.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i13L.
+Example pb4cwin_segA_n39_i14L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 6%nat
+              pb4cwin_state_n39_i14)
+       pb4cwin_lit_segA_n39_i14.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segA_n39_i14L.
+Example pb4cwin_segB_n39_i0L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              (planb4_g1_shm 39))
+       pb4cwin_lit_segB_n39_i0.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i0L.
+Example pb4cwin_segB_n39_i1L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i1)
+       pb4cwin_lit_segB_n39_i1.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i1L.
+Example pb4cwin_segB_n39_i2L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i2)
+       pb4cwin_lit_segB_n39_i2.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i2L.
+Example pb4cwin_segB_n39_i3L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i3)
+       pb4cwin_lit_segB_n39_i3.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i3L.
+Example pb4cwin_segB_n39_i4L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i4)
+       pb4cwin_lit_segB_n39_i4.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i4L.
+Example pb4cwin_segB_n39_i5L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i5)
+       pb4cwin_lit_segB_n39_i5.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i5L.
+Example pb4cwin_segB_n39_i6L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i6)
+       pb4cwin_lit_segB_n39_i6.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i6L.
+Example pb4cwin_segB_n39_i7L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i7)
+       pb4cwin_lit_segB_n39_i7.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i7L.
+Example pb4cwin_segB_n39_i8L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i8)
+       pb4cwin_lit_segB_n39_i8.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i8L.
+Example pb4cwin_segB_n39_i9L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i9)
+       pb4cwin_lit_segB_n39_i9.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i9L.
+Example pb4cwin_segB_n39_i10L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i10)
+       pb4cwin_lit_segB_n39_i10.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i10L.
+Example pb4cwin_segB_n39_i11L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i11)
+       pb4cwin_lit_segB_n39_i11.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i11L.
+Example pb4cwin_segB_n39_i12L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i12)
+       pb4cwin_lit_segB_n39_i12.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i12L.
+Example pb4cwin_segB_n39_i13L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 8%nat
+              pb4cwin_stateB_n39_i13)
+       pb4cwin_lit_segB_n39_i13.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i13L.
+Example pb4cwin_segB_n39_i14L :
+  zzId (planb4_g1_laur_go (planb4_g1_denw 39)
+              (hd 0%Q (planb4_g1_denw 39)) 6%nat
+              pb4cwin_stateB_n39_i14)
+       pb4cwin_lit_segB_n39_i14.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
+Print Assumptions pb4cwin_segB_n39_i14L.
 
 (* poleA channel: assemble the chain tail from the 15 block certificates. *)
 Lemma pb4cwin_poleAeq_n39 :
   zzId (planb4_g1_poleA 39) pb4cwin_lit_poleA_n39.
 Proof.
-  apply zzId_from_eq.
+  apply pb4cwin_idLQ_from_eq.
   unfold planb4_g1_poleA.
   unfold planb4_g1_laur.
   change ((3 * 39 + 1)%nat) with ((8 + 110)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 110%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (planb4_g1_shp 39))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i0).
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 110%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (planb4_g1_shp 39))).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i0L).
   change 110%nat with ((8 + 102)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 102%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 102%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat (planb4_g1_shp 39)))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i1).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i1).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i1).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i1L).
   change 102%nat with ((8 + 94)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 94%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 94%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i1))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i2).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i2).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i2).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i2L).
   change 94%nat with ((8 + 86)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 86%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 86%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i2))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i3).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i3).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i3).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i3L).
   change 86%nat with ((8 + 78)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 78%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 78%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i3))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i4).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i4).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i4).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i4L).
   change 78%nat with ((8 + 70)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 70%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 70%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i4))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i5).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i5).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i5).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i5L).
   change 70%nat with ((8 + 62)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 62%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 62%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i5))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i6).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i6).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i6).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i6L).
   change 62%nat with ((8 + 54)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 54%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 54%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i6))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i7).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i7).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i7).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i7L).
   change 54%nat with ((8 + 46)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 46%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 46%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i7))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i8).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i8).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i8).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i8L).
   change 46%nat with ((8 + 38)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 38%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 38%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i8))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i9).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i9).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i9).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i9L).
   change (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 38%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_state_n39_i9))
     with (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (8 + 30)%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_state_n39_i9)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 30%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 30%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i9))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i10).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i10).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i10).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i10L).
   change (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 30%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_state_n39_i10))
     with (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (8 + 22)%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_state_n39_i10)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 22%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 22%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i10))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i11).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i11).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i11).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i11L).
   change (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 22%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_state_n39_i11))
     with (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (8 + 14)%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_state_n39_i11)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 14%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 14%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i11))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i12).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i12).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i12).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i12L).
   change (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 14%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_state_n39_i12))
     with (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (8 + 6)%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_state_n39_i12)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 6%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 6%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_state_n39_i12))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i13).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i13).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertA_n39_i14).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segA_n39_i14).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i13).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i13L).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertA_n39_i14).
+  rewrite (pb4cwin_rwLQ pb4cwin_segA_n39_i14L).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_poleAeq_n39.
 Lemma pb4cwin_build_poleA_n39 :
   zzId (plq_eqb (planb4_g1_poleA 39) pb4cwin_lit_poleA_n39) true.
 Proof.
-  apply zzId_from_eq.
-  rewrite (pb4cwin_zzId_eq pb4cwin_poleAeq_n39).
+  apply pb4cwin_idB_true.
+  rewrite (pb4cwin_rwLQ pb4cwin_poleAeq_n39).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_build_poleA_n39.
 
 (* Remainder-state certificates: each bridges one block boundary
@@ -260,7 +506,7 @@ Example pb4cwin_remcertB_n39_i1 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               (planb4_g1_shm 39))
        pb4cwin_stateB_n39_i1.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i1.
 
 Example pb4cwin_remcertB_n39_i2 :
@@ -268,7 +514,7 @@ Example pb4cwin_remcertB_n39_i2 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i1)
        pb4cwin_stateB_n39_i2.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i2.
 
 Example pb4cwin_remcertB_n39_i3 :
@@ -276,7 +522,7 @@ Example pb4cwin_remcertB_n39_i3 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i2)
        pb4cwin_stateB_n39_i3.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i3.
 
 Example pb4cwin_remcertB_n39_i4 :
@@ -284,7 +530,7 @@ Example pb4cwin_remcertB_n39_i4 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i3)
        pb4cwin_stateB_n39_i4.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i4.
 
 Example pb4cwin_remcertB_n39_i5 :
@@ -292,7 +538,7 @@ Example pb4cwin_remcertB_n39_i5 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i4)
        pb4cwin_stateB_n39_i5.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i5.
 
 Example pb4cwin_remcertB_n39_i6 :
@@ -300,7 +546,7 @@ Example pb4cwin_remcertB_n39_i6 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i5)
        pb4cwin_stateB_n39_i6.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i6.
 
 Example pb4cwin_remcertB_n39_i7 :
@@ -308,7 +554,7 @@ Example pb4cwin_remcertB_n39_i7 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i6)
        pb4cwin_stateB_n39_i7.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i7.
 
 Example pb4cwin_remcertB_n39_i8 :
@@ -316,7 +562,7 @@ Example pb4cwin_remcertB_n39_i8 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i7)
        pb4cwin_stateB_n39_i8.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i8.
 
 Example pb4cwin_remcertB_n39_i9 :
@@ -324,7 +570,7 @@ Example pb4cwin_remcertB_n39_i9 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i8)
        pb4cwin_stateB_n39_i9.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i9.
 
 Example pb4cwin_remcertB_n39_i10 :
@@ -332,7 +578,7 @@ Example pb4cwin_remcertB_n39_i10 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i9)
        pb4cwin_stateB_n39_i10.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i10.
 
 Example pb4cwin_remcertB_n39_i11 :
@@ -340,7 +586,7 @@ Example pb4cwin_remcertB_n39_i11 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i10)
        pb4cwin_stateB_n39_i11.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i11.
 
 Example pb4cwin_remcertB_n39_i12 :
@@ -348,7 +594,7 @@ Example pb4cwin_remcertB_n39_i12 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i11)
        pb4cwin_stateB_n39_i12.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i12.
 
 Example pb4cwin_remcertB_n39_i13 :
@@ -356,7 +602,7 @@ Example pb4cwin_remcertB_n39_i13 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i12)
        pb4cwin_stateB_n39_i13.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i13.
 
 Example pb4cwin_remcertB_n39_i14 :
@@ -364,146 +610,146 @@ Example pb4cwin_remcertB_n39_i14 :
               (hd 0%Q (planb4_g1_denw 39)) 8%nat
               pb4cwin_stateB_n39_i13)
        pb4cwin_stateB_n39_i14.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idLQ_from_eq. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_remcertB_n39_i14.
 
 (* poleB channel: assemble the chain tail from the 15 block certificates. *)
 Lemma pb4cwin_poleBeq_n39 :
   zzId (planb4_g1_poleB 39) pb4cwin_lit_poleB_n39.
 Proof.
-  apply zzId_from_eq.
+  apply pb4cwin_idLQ_from_eq.
   unfold planb4_g1_poleB.
   unfold planb4_g1_laur.
   change ((3 * 39 + 1)%nat) with ((8 + 110)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 110%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (planb4_g1_shm 39))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i0).
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 110%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (planb4_g1_shm 39))).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i0L).
   change 110%nat with ((8 + 102)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 102%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 102%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat (planb4_g1_shm 39)))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i1).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i1).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i1).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i1L).
   change 102%nat with ((8 + 94)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 94%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 94%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i1))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i2).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i2).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i2).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i2L).
   change 94%nat with ((8 + 86)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 86%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 86%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i2))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i3).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i3).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i3).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i3L).
   change 86%nat with ((8 + 78)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 78%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 78%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i3))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i4).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i4).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i4).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i4L).
   change 78%nat with ((8 + 70)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 70%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 70%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i4))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i5).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i5).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i5).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i5L).
   change 70%nat with ((8 + 62)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 62%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 62%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i5))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i6).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i6).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i6).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i6L).
   change 62%nat with ((8 + 54)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 54%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 54%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i6))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i7).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i7).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i7).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i7L).
   change 54%nat with ((8 + 46)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 46%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 46%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i7))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i8).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i8).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i8).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i8L).
   change 46%nat with ((8 + 38)%nat).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 38%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 38%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i8))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i9).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i9).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i9).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i9L).
   change (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 38%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_stateB_n39_i9))
     with (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (8 + 30)%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_stateB_n39_i9)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 30%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 30%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i9))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i10).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i10).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i10).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i10L).
   change (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 30%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_stateB_n39_i10))
     with (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (8 + 22)%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_stateB_n39_i10)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 22%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 22%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i10))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i11).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i11).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i11).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i11L).
   change (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 22%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_stateB_n39_i11))
     with (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (8 + 14)%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_stateB_n39_i11)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 14%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 14%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i11))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i12).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i12).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i12).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i12L).
   change (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 14%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_stateB_n39_i12))
     with (planb4_g1_laur_go (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) (8 + 6)%nat
              (pb4cwin_rem (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39)) 8%nat pb4cwin_stateB_n39_i12)).
-  rewrite (pb4cwin_zzId_eq (pb4cwin_laur_go_split 8%nat 6%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
+  rewrite (pb4cwin_rwLQ (pb4cwin_laur_go_split 8%nat 6%nat (planb4_g1_denw 39) (hd 0%Q (planb4_g1_denw 39))
                (pb4cwin_rem ((planb4_g1_denw 39)) ((hd 0%Q (planb4_g1_denw 39))) 8%nat pb4cwin_stateB_n39_i12))).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i13).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i13).
-  rewrite (pb4cwin_zzId_eq pb4cwin_remcertB_n39_i14).
-  rewrite (pb4cwin_zzId_eq pb4cwin_segB_n39_i14).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i13).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i13L).
+  rewrite (pb4cwin_rwLQ pb4cwin_remcertB_n39_i14).
+  rewrite (pb4cwin_rwLQ pb4cwin_segB_n39_i14L).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_poleBeq_n39.
 Lemma pb4cwin_build_poleB_n39 :
   zzId (plq_eqb (planb4_g1_poleB 39) pb4cwin_lit_poleB_n39) true.
 Proof.
-  apply zzId_from_eq.
-  rewrite (pb4cwin_zzId_eq pb4cwin_poleBeq_n39).
+  apply pb4cwin_idB_true.
+  rewrite (pb4cwin_rwLQ pb4cwin_poleBeq_n39).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_build_poleB_n39.
 Lemma pb4cwin_abqAeq_n39 :
   zzId (planb4_abqA 39) (inject_Z pb4cwin_litA_n39).
 Proof.
-  apply zzId_from_eq.
+  apply pb4cwin_idQ_from_eq.
   unfold planb4_abqA.
   unfold planb4_rs.
-  rewrite (pb4cwin_zzId_eq pb4cwin_poleAeq_n39).
-  rewrite (pb4cwin_zzId_eq pb4cwin_poleBeq_n39).
+  rewrite (pb4cwin_rwLQ pb4cwin_poleAeq_n39).
+  rewrite (pb4cwin_rwLQ pb4cwin_poleBeq_n39).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_abqAeq_n39.
 Lemma pb4cwin_build_abqA_n39 :
   zzId (Qeq_bool (planb4_abqA 39) (inject_Z pb4cwin_litA_n39)) true.
 Proof.
-  apply zzId_from_eq.
-  rewrite (pb4cwin_zzId_eq pb4cwin_abqAeq_n39).
+  apply pb4cwin_idB_true.
+  rewrite (pb4cwin_rwQ pb4cwin_abqAeq_n39).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_build_abqA_n39.
 Lemma pb4cwin_abqBeq_n39 :
   zzId (planb4_abqB 39) (inject_Z pb4cwin_litB_n39).
 Proof.
-  apply zzId_from_eq.
+  apply pb4cwin_idQ_from_eq.
   unfold planb4_abqB.
   unfold planb4_ss.
-  rewrite (pb4cwin_zzId_eq pb4cwin_poleAeq_n39).
-  rewrite (pb4cwin_zzId_eq pb4cwin_poleBeq_n39).
+  rewrite (pb4cwin_rwLQ pb4cwin_poleAeq_n39).
+  rewrite (pb4cwin_rwLQ pb4cwin_poleBeq_n39).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_abqBeq_n39.
 Lemma pb4cwin_build_abqB_n39 :
   zzId (Qeq_bool (planb4_abqB 39) (inject_Z pb4cwin_litB_n39)) true.
 Proof.
-  apply zzId_from_eq.
-  rewrite (pb4cwin_zzId_eq pb4cwin_abqBeq_n39).
+  apply pb4cwin_idB_true.
+  rewrite (pb4cwin_rwQ pb4cwin_abqBeq_n39).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_build_abqB_n39.
 (* A channel principal part: per-window Qred certificates over the pole literal (deep-window insurance face). *)
 Definition pb4cwin_fA_n39 : nat -> Q :=
@@ -521,7 +767,7 @@ Example pb4cwin_foldsegA_n39_i0 :
                    (fun t => pb4cwin_fA_n39 ((0 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i0) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i0.
 Definition pb4cwin_winA_n39_i1 : Q := (6065428828079507238095563121445649499116844529194867215622537967104999651019906410021656779829913393315381326635509919857885584435409691223284455346651640270566719488#15)%Q.
 Example pb4cwin_foldsegA_n39_i1 :
@@ -529,7 +775,7 @@ Example pb4cwin_foldsegA_n39_i1 :
                    (fun t => pb4cwin_fA_n39 ((8 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i1) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i1.
 Definition pb4cwin_winA_n39_i2 : Q := (-153635498846159167202090359881788169226721446329265076920495979576025638726401105190596330558396681671489529481023411353557993115401255129929509152330354205329142579200#22287)%Q.
 Example pb4cwin_foldsegA_n39_i2 :
@@ -537,7 +783,7 @@ Example pb4cwin_foldsegA_n39_i2 :
                    (fun t => pb4cwin_fA_n39 ((16 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i2) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i2.
 Definition pb4cwin_winA_n39_i3 : Q := (56487684447039419900019918846211488057329629176778948434935342071560650485115491963049016176184482221997798702898263726494453607546563371467017904074285823939514990592#1577745)%Q.
 Example pb4cwin_foldsegA_n39_i3 :
@@ -545,7 +791,7 @@ Example pb4cwin_foldsegA_n39_i3 :
                    (fun t => pb4cwin_fA_n39 ((24 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i3) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i3.
 Definition pb4cwin_winA_n39_i4 : Q := (-25833781646936421391881378115929168113689633886519737834332213460179644215536213390846411809403252079930115781327824847414569975068316536903610954600587396435148800#466089)%Q.
 Example pb4cwin_foldsegA_n39_i4 :
@@ -553,7 +799,7 @@ Example pb4cwin_foldsegA_n39_i4 :
                    (fun t => pb4cwin_fA_n39 ((32 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i4) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i4.
 Definition pb4cwin_winA_n39_i5 : Q := (326375387387014585736668741261336818829045913308401950164892239041530584972147578548196286221139100168669712837132271478587404085690042179957889453923300987109376#17152227)%Q.
 Example pb4cwin_foldsegA_n39_i5 :
@@ -561,7 +807,7 @@ Example pb4cwin_foldsegA_n39_i5 :
                    (fun t => pb4cwin_fA_n39 ((40 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i5) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i5.
 Definition pb4cwin_winA_n39_i6 : Q := (2651767754404435725535510303203481649797895263159060043217145089094942337741800856266333601356616209845504858203285236172014726484933149541472437455229550592#1581255)%Q.
 Example pb4cwin_foldsegA_n39_i6 :
@@ -569,7 +815,7 @@ Example pb4cwin_foldsegA_n39_i6 :
                    (fun t => pb4cwin_fA_n39 ((48 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i6) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i6.
 Definition pb4cwin_winA_n39_i7 : Q := (-441150462736070444368596635503877221832166230921781737748443389300148568969010247515269972625071115394989281459323314263109185811593140467020260360323072#768645)%Q.
 Example pb4cwin_foldsegA_n39_i7 :
@@ -577,7 +823,7 @@ Example pb4cwin_foldsegA_n39_i7 :
                    (fun t => pb4cwin_fA_n39 ((56 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i7) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i7.
 Definition pb4cwin_winA_n39_i8 : Q := (458093552825174187593584859205032634231488407948610450965926836759286656010577022483365907419100311433669594408005571725350304463239185070825668608#25415)%Q.
 Example pb4cwin_foldsegA_n39_i8 :
@@ -585,7 +831,7 @@ Example pb4cwin_foldsegA_n39_i8 :
                    (fun t => pb4cwin_fA_n39 ((64 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i8) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i8.
 Definition pb4cwin_winA_n39_i9 : Q := (-1004718604322208907179875947262643420954498208020774045616819153308032341832872869763121133486329376501629197739725116527881926138601517646610432#10829715)%Q.
 Example pb4cwin_foldsegA_n39_i9 :
@@ -593,7 +839,7 @@ Example pb4cwin_foldsegA_n39_i9 :
                    (fun t => pb4cwin_fA_n39 ((72 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i9) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i9.
 Definition pb4cwin_winA_n39_i10 : Q := (202760545406063975308247944148529237095585746046916441332567904394500472532265250318459396719242535431974962821172582707670466745979935653888#3246308865)%Q.
 Example pb4cwin_foldsegA_n39_i10 :
@@ -601,7 +847,7 @@ Example pb4cwin_foldsegA_n39_i10 :
                    (fun t => pb4cwin_fA_n39 ((80 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i10) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i10.
 Definition pb4cwin_winA_n39_i11 : Q := (-639854775180734035690627227307582686189132862752741842047218515516402099827057240382162333718587045384001505600068416695889909776384#480438465)%Q.
 Example pb4cwin_foldsegA_n39_i11 :
@@ -609,7 +855,7 @@ Example pb4cwin_foldsegA_n39_i11 :
                    (fun t => pb4cwin_fA_n39 ((88 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i11) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i11.
 Definition pb4cwin_winA_n39_i12 : Q := (-105261071151332825407184796943970385138769788123505070420978003867225298303396736007538701624311603611864923137109180035366912#1080736461)%Q.
 Example pb4cwin_foldsegA_n39_i12 :
@@ -617,7 +863,7 @@ Example pb4cwin_foldsegA_n39_i12 :
                    (fun t => pb4cwin_fA_n39 ((96 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i12) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i12.
 Definition pb4cwin_winA_n39_i13 : Q := (429869917099860026405043430862367373951459062718891573510444958263997148519220262795753963250418463676081309950672896#4459872885)%Q.
 Example pb4cwin_foldsegA_n39_i13 :
@@ -625,7 +871,7 @@ Example pb4cwin_foldsegA_n39_i13 :
                    (fun t => pb4cwin_fA_n39 ((104 + t)%nat))
                    8%nat))
        pb4cwin_winA_n39_i13) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i13.
 Definition pb4cwin_winA_n39_i14 : Q := (-255457883272266971742100960814564725873111045722833335915123316036117300133100060966158897885663746588672#837748665)%Q.
 Example pb4cwin_foldsegA_n39_i14 :
@@ -633,7 +879,7 @@ Example pb4cwin_foldsegA_n39_i14 :
                    (fun t => pb4cwin_fA_n39 ((112 + t)%nat))
                    6%nat))
        pb4cwin_winA_n39_i14) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegA_n39_i14.
 (* B channel principal part: per-window Qred certificates over the pole literal (deep-window insurance face). *)
 Definition pb4cwin_fB_n39 : nat -> Q :=
@@ -651,7 +897,7 @@ Example pb4cwin_foldsegB_n39_i0 :
                    (fun t => pb4cwin_fB_n39 ((0 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i0) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i0.
 Definition pb4cwin_winB_n39_i1 : Q := (-640949652498838558327060300089251880021921775666936882021403546121950491549877672096580267058923474709274552852508086317294687327041580166515251587362088152377327616#15)%Q.
 Example pb4cwin_foldsegB_n39_i1 :
@@ -659,7 +905,7 @@ Example pb4cwin_foldsegB_n39_i1 :
                    (fun t => pb4cwin_fB_n39 ((8 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i1) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i1.
 Definition pb4cwin_winB_n39_i2 : Q := (247848409542557849255816544035056450989296085932764854922893616636742915106170878537224119769781663290906867583864621229847627059819979519154270213182214807788453888#7429)%Q.
 Example pb4cwin_foldsegB_n39_i2 :
@@ -667,7 +913,7 @@ Example pb4cwin_foldsegB_n39_i2 :
                    (fun t => pb4cwin_fB_n39 ((16 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i2) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i2.
 Definition pb4cwin_winB_n39_i3 : Q := (-14667466753150803133584971341280590130522487576935770244280298779371507914242318045679179275413342683774172588570417806499190342577601217070025848643589363910836224#1577745)%Q.
 Example pb4cwin_foldsegB_n39_i3 :
@@ -675,7 +921,7 @@ Example pb4cwin_foldsegB_n39_i3 :
                    (fun t => pb4cwin_fB_n39 ((24 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i3) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i3.
 Definition pb4cwin_winB_n39_i4 : Q := (9237976843167983040137068067483076015075596587763336296442165950139109534230424791255067821882709533593010238794242285910987051502663939777739430905690193920#11951)%Q.
 Example pb4cwin_foldsegB_n39_i4 :
@@ -683,7 +929,7 @@ Example pb4cwin_foldsegB_n39_i4 :
                    (fun t => pb4cwin_fB_n39 ((32 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i4) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i4.
 Definition pb4cwin_winB_n39_i5 : Q := (-188229984442944320897124855195313114403600804648900862444794321739015735376602447828283985132805785137679311981191390301759495743507817639668883821722337280#17152227)%Q.
 Example pb4cwin_foldsegB_n39_i5 :
@@ -691,7 +937,7 @@ Example pb4cwin_foldsegB_n39_i5 :
                    (fun t => pb4cwin_fB_n39 ((40 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i5) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i5.
 Definition pb4cwin_winB_n39_i6 : Q := (-39559056965517087942580096967214369798720333868876384109337740839250597243861409694323522833175108961447944332417514136799670690125807060620597526528#175695)%Q.
 Example pb4cwin_foldsegB_n39_i6 :
@@ -699,7 +945,7 @@ Example pb4cwin_foldsegB_n39_i6 :
                    (fun t => pb4cwin_fB_n39 ((48 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i6) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i6.
 Definition pb4cwin_winB_n39_i7 : Q := (2011720478237142082910495873390988791903491455195108513086733411331599799629209080763318974289943155747989932109301883343191381837842259642417152#768645)%Q.
 Example pb4cwin_foldsegB_n39_i7 :
@@ -707,7 +953,7 @@ Example pb4cwin_foldsegB_n39_i7 :
                    (fun t => pb4cwin_fB_n39 ((56 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i7) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i7.
 Definition pb4cwin_winB_n39_i8 : Q := (-344422408155498101888629435685087102710158621441863560724446150882511546386327730850644411792038862895361574822855832016068284305729650688#76245)%Q.
 Example pb4cwin_foldsegB_n39_i8 :
@@ -715,7 +961,7 @@ Example pb4cwin_foldsegB_n39_i8 :
                    (fun t => pb4cwin_fB_n39 ((64 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i8) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i8.
 Definition pb4cwin_winB_n39_i9 : Q := (1118996567464405304064812229352589060185076404524892196899233561070009083118158040053090438768820839865571810350744620203834649608192#833055)%Q.
 Example pb4cwin_foldsegB_n39_i9 :
@@ -723,7 +969,7 @@ Example pb4cwin_foldsegB_n39_i9 :
                    (fun t => pb4cwin_fB_n39 ((72 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i9) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i9.
 Definition pb4cwin_winB_n39_i10 : Q := (-33439604538503696432838566448644203233968651677213728348983742683850992404338913997664197786388427231265720516377994431211503616#649261773)%Q.
 Example pb4cwin_foldsegB_n39_i10 :
@@ -731,7 +977,7 @@ Example pb4cwin_foldsegB_n39_i10 :
                    (fun t => pb4cwin_fB_n39 ((80 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i10) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i10.
 Definition pb4cwin_winB_n39_i11 : Q := (2092831827013565676638973200673599123902112474436510441658959656891655179298898999611930013239762205621105248176177152#160146155)%Q.
 Example pb4cwin_foldsegB_n39_i11 :
@@ -739,7 +985,7 @@ Example pb4cwin_foldsegB_n39_i11 :
                    (fun t => pb4cwin_fB_n39 ((88 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i11) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i11.
 Definition pb4cwin_winB_n39_i12 : Q := (418126910390401766894126554948128951154063069044369332268175714355825467337484812338328192916540003603133235200#1080736461)%Q.
 Example pb4cwin_foldsegB_n39_i12 :
@@ -747,7 +993,7 @@ Example pb4cwin_foldsegB_n39_i12 :
                    (fun t => pb4cwin_fB_n39 ((96 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i12) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i12.
 Definition pb4cwin_winB_n39_i13 : Q := (-6547035223237130686635989810676260389629693066592805829324063716391522224991195408920964798844239872#297324859)%Q.
 Example pb4cwin_foldsegB_n39_i13 :
@@ -755,7 +1001,7 @@ Example pb4cwin_foldsegB_n39_i13 :
                    (fun t => pb4cwin_fB_n39 ((104 + t)%nat))
                    8%nat))
        pb4cwin_winB_n39_i13) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i13.
 Definition pb4cwin_winB_n39_i14 : Q := (273558373516102212293897396858131177146143033537198513341258806698593966855396526129152#64442205)%Q.
 Example pb4cwin_foldsegB_n39_i14 :
@@ -763,5 +1009,17 @@ Example pb4cwin_foldsegB_n39_i14 :
                    (fun t => pb4cwin_fB_n39 ((112 + t)%nat))
                    6%nat))
        pb4cwin_winB_n39_i14) true.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. apply pb4cwin_idB_true. vm_compute. reflexivity. Defined.
 Print Assumptions pb4cwin_foldsegB_n39_i14.
+(* ============================================================ *)
+(* Assumption audit: one audit line per theorem of this piece.    *)
+(* ============================================================ *)
+
+Print Assumptions pb4cwin_poleAeq_n39.
+Print Assumptions pb4cwin_build_poleA_n39.
+Print Assumptions pb4cwin_poleBeq_n39.
+Print Assumptions pb4cwin_build_poleB_n39.
+Print Assumptions pb4cwin_abqAeq_n39.
+Print Assumptions pb4cwin_build_abqA_n39.
+Print Assumptions pb4cwin_abqBeq_n39.
+Print Assumptions pb4cwin_build_abqB_n39.

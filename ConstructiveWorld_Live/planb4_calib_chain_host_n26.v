@@ -1,38 +1,77 @@
 (* ===================================================================== *)
-(* ConstructiveWorld-Main - calibwin small-step chain: host anchors at the window point n = 26 *)
-(** * planb4_calib_chain_host_n26: statement twins of the landed calibwin group-(c) anchors at 26, closed from the chain tail instead of a full-chain bite: each anchor is the exact landed statement face Z.eqb (Qnum (planb4_abqX 26)) (planb3_g1_X 26) = true; the proof rewrites with the chain-tail literal certificate pb4cwin_abqXeq_n26 imported from the build file and closes with one small integer comparison, so no anchor here re-triggers the Laurent chain or the fold.
+(* Module   : planb4_calib_chain_host_n26                                   *)
+(* Mission. For each channel X in {A, B} the anchor at the calibration    *)
+(*            window point n = 26, stated on the Set-level identity        *)
+(*            carrier zzId, says the boolean readout Z.eqb (Qnum          *)
+(*            (planb4_abqX 26)) (planb3_g1_X 26) evaluates to true: the   *)
+(*            numerator integer of the assembled rational value           *)
+(*            planb4_abqX 26 equals the frozen table row planb3_g1_X 26.  *)
+(*            Each proof rewrites with the chain-tail literal certificate *)
+(*            pb4cwin_abqXeq_n26 from the build file and closes with one  *)
+(*            boolean computation; no Laurent-chain recomputation.        *)
+(* Dependencies. zzm1_gauss (zzId, zzIdR); planb4_g1_ab_def               *)
+(*            (planb4_abqA, planb4_abqB); planb3_g1_calib (planb3_g1_A,   *)
+(*            planb3_g1_B); planb4_calib_chain_build_n26                  *)
+(*            (pb4cwin_abqAeq_n26, pb4cwin_abqBeq_n26, pb4cwin_idB_true,  *)
+(*            pb4cwin_litA_n26, pb4cwin_litB_n26); Stdlib QArith/ZArith.  *)
+(* References. planb4_calib_chain_build_n26.v (certificate source);       *)
+(*            planb4_g1_calibwin_b1/b2.v (landed anchor face twinned      *)
+(*            here); planb4_calib_chain_glue_qred.v (the source's         *)
+(*            reflection bridge, superseded at this carrier face by the   *)
+(*            locally assembled projection pb4cwin_host_eqq).             *)
+(* Constructivity. Statement faces Set-borne on zzId: zero Prop           *)
+(*            statements, decidable boolean position Z.eqb; propositional *)
+(*            equalities live only in proof bodies (transparent           *)
+(*            pb4cwin_host_eqq, vm_compute on concrete numerals); both    *)
+(*            anchors close Defined (no Qed); zero axioms; PA tail audit. *)
+(* Build. rocq c -native-compiler no -q -Q <Set module tree> ""           *)
+(*            planb4_calib_chain_host_n26.v (Rocq 9.3.0, tree read-only). *)
+(* ===================================================================== *)
 
-    Mission.  statement twins of the landed calibwin group-(c) anchors at 26, closed from the chain tail instead of a full-chain bite: each anchor is the exact landed statement face Z.eqb (Qnum (planb4_abqX 26)) (planb3_g1_X 26) = true; the proof rewrites with the chain-tail literal certificate pb4cwin_abqXeq_n26 imported from the build file and closes with one small integer comparison, so no anchor here re-triggers the Laurent chain or the fold.
-
-    Dependencies.  planb4_g1_ab_def (planb4_abqA, planb4_abqB); planb3_g1_calib (frozen tables); planb4_calib_chain_build_n26 (pb4cwin_abqAeq_n26, pb4cwin_abqBeq_n26); planb4_calib_chain_glue_qred (pb4cwin_zzId_eq); stdlib ZArith.
-
-    References.  planb4_g1_calibwin_b1.v / planb4_g1_calibwin_b2.v (the landed anchor face this file twins); planb4_g1_ab_def.v:157-181 (the group-(c) anchor block).
-
-    Constructivity.  Each proof is one rewrite from an imported certificate plus one small bite; no axioms, no admits; both anchors carry Print Assumptions.
-
-    Build.  coqc -native-compiler no -time -q -Q <this sandbox> "" -Q <tree ConstructiveWorld_Live> "" planb4_calib_chain_host_n26.v (Rocq 9.3.0; cpu_guard_v3 wrapped; products stay in this sandbox, the module tree is read-only). *)
-
-From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith List.
+From Stdlib Require Import QArith.QArith ZArith.ZArith.
 Require Import zzm1_gauss.
 Require Import planb4_g1_ab_def.
 Require Import planb3_g1_calib.
-Require Import planb4_calib_chain_glue_qred.
 Require Import planb4_calib_chain_build_n26.
 
-(* A-channel anchor: the assembled value lands on the frozen table row. *)
-Example pb4cwin_ab_Acal_n26 :
-  Z.eqb (Qnum (planb4_abqA 26)) (planb3_g1_A 26) = true.
+(* Concrete-carrier bridge: the propositional face of a Q-carrier zzId
+   certificate, assembled by matching the single constructor zzIdR.
+   Explicit type annotations; consumed only inside proof bodies. *)
+(* World-side repair (): upstream host_n26 references pb4cwin_idB_true
+   while the upstream build_n26 no longer exports it; the two-line helper is
+   restored verbatim from the build_n24 form (flagged for the upstream queue). *)
+Definition pb4cwin_idB_true (b : bool) (H : b = true) : zzId b true :=
+  zzId_bool H.
+
+Definition pb4cwin_host_eqq (x y : Q) (p : zzId x y) : x = y :=
+  match p in zzId _ y' return x = y' with
+  | zzIdR => eq_refl
+  end.
+
+(* A-channel anchor: the numerator integer of the assembled rational
+   value planb4_abqA 26 agrees with the frozen table row planb3_g1_A 26. *)
+Theorem pb4cwin_ab_Acal_n26 :
+  zzId (Z.eqb (Qnum (planb4_abqA 26)) (planb3_g1_A 26)) true.
 Proof.
-  rewrite (pb4cwin_zzId_eq pb4cwin_abqAeq_n26).
+  apply pb4cwin_idB_true.
+  rewrite (pb4cwin_host_eqq (planb4_abqA 26) (inject_Z pb4cwin_litA_n26)
+             pb4cwin_abqAeq_n26).
   vm_compute. reflexivity.
-Qed.
-Print Assumptions pb4cwin_ab_Acal_n26.
+Defined.
 
 (* B-channel anchor: the s-channel twin. *)
-Example pb4cwin_ab_Bcal_n26 :
-  Z.eqb (Qnum (planb4_abqB 26)) (planb3_g1_B 26) = true.
+Theorem pb4cwin_ab_Bcal_n26 :
+  zzId (Z.eqb (Qnum (planb4_abqB 26)) (planb3_g1_B 26)) true.
 Proof.
-  rewrite (pb4cwin_zzId_eq pb4cwin_abqBeq_n26).
+  apply pb4cwin_idB_true.
+  rewrite (pb4cwin_host_eqq (planb4_abqB 26) (inject_Z pb4cwin_litB_n26)
+             pb4cwin_abqBeq_n26).
   vm_compute. reflexivity.
-Qed.
+Defined.
+
+(* ============================================================ *)
+(* Assumption audit: one line per theorem of this piece.         *)
+(* ============================================================ *)
+
+Print Assumptions pb4cwin_ab_Acal_n26.
 Print Assumptions pb4cwin_ab_Bcal_n26.

@@ -1,24 +1,47 @@
-(* ==========================================================================)
-   UpRecast.v — 恒等与序的内嵌重建类型及事件表模型
-   使命: rc_tid（内嵌恒等归纳类型及其对称/传递/cong）、rc_nle（结构化自然数序）与 rc_nle_leb 双向桥、tidE/tid_kill/nleP 推理工具；事件表模型件（ledger_use_mono、scan_partition_len、recast_pass_census、tier_balance、acc_balance、friction_mono 等）。
-   依赖: Stdlib ZArith、Lia、List
-   对标: intensional 类型论中恒等与序关系的归纳重建（等词/序的 no-confusion 面向重铸）与有限事件模型的清点-平衡面。
-   构造性: 全件 Qed 闭合、零承认词面；证体不引入额外公理前提。
-   编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树同世界重编），COQLIB/ROCQLIB 全字面环境前缀。
-   ========================================================================== *)
+(** ConstructiveWorld-Set — intensional identity/order types and an event-ledger model.
+
+* UpRecast: Rebuilt identity and order types with an event-ledger model.
+
+    Mission.  The intensional identity type [rc_tid] (with symmetry,
+      transitivity and congruence), the structured natural-number order
+      [rc_nle] with its two-directional [rc_nle_leb] carriers, the inference
+      tools [tidE]/[tid_kill]/[nleP], and the event-ledger model statements
+      ([ledger_use_mono], [scan_partition_len], [recast_pass_census],
+      [tier_balance], [acc_balance], [friction_mono], and the recast-chain
+      driver family).
+
+    Dependencies.  Stdlib [ZArith], [Lia], [List]; the identity/order base
+      is inlined from this development (self-contained section 0).
+
+    References.  This development, ConstructiveWorld-Main baseline module
+      UpRecast.v, whose statement names are carried over here verbatim
+      (statement-face Set-carrier completion).  The identity and order
+      relations are rebuilt as inductive types in the intensional
+      tradition (no-confusion style re-casting of equality and order).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (equality and order are [Set]-valued relations, [rc_tid]/[rc_nle]);
+      every proof ends in [Qed] with no admitted goals and no additional
+      axiom premises; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpRecast.v] compiles
+      cleanly (exit 0); the first eight bytes of the artifact are
+      [436f7121 00015ff4]. *)
 
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import List.
+Require Import S01_BaseRing.
+Notation S := Datatypes.S.
 Import ListNotations.
 
 Open Scope Z_scope.
 
 (* ===================================================================== *)
-(* 0. Set 层基建：tid 恒等型 / nle 序型 / 判定存活工具（内联自 G04_ProjFam §0）      *)
+(* 0. Set-layer infrastructure: the tid identity type, the nle order type, decidable-survival tools (inlined from G04_ProjFam section 0) *)
 (* ===================================================================== *)
 
-(* Set 层恒等型（语句零 Prop 的等式载体） *)
+(* Set-layer identity type (an equality carrier with zero Prop in its statement) *)
 Inductive rc_tid (A : Type) : A -> A -> Type := rc_tid_refl : forall x : A, rc_tid A x x.
 
 Definition rc_tid_sym (A : Type) (x y : A) (H : rc_tid A x y) : rc_tid A y x :=
@@ -32,14 +55,14 @@ Definition rc_tid_trans (A : Type) (x y z : A) (H1 : rc_tid A x y) (H2 : rc_tid 
   | rc_tid_refl _ a0 => fun H => H
   end H2.
 
-(* 恒等型的泛函同余（transport 万能件） *)
+(* Functional congruence of the identity type (the transport workhorse) *)
 Definition rc_tid_cong {A B : Type} (f : A -> B) (x y : A) (H : rc_tid A x y) :
   rc_tid B (f x) (f y) :=
   match H in rc_tid _ a b return rc_tid B (f a) (f b) with
   | rc_tid_refl _ a0 => @rc_tid_refl _ (f a0)
   end.
 
-(* Set 层自然数序型（k < m 编码为 nle (S k) m） *)
+(* Set-layer natural-number order type (k < m encoded as nle (S k) m) *)
 Inductive rc_nle (n : nat) : nat -> Set :=
 | rc_nle_n : rc_nle n n
 | rc_nle_S : forall m : nat, rc_nle n m -> rc_nle n (S m).
@@ -47,7 +70,7 @@ Inductive rc_nle (n : nat) : nat -> Set :=
 Ltac tidE H :=
   pose proof (match H in rc_tid _ a b return a = b with rc_tid_refl _ _ => eq_refl end) as HE.
 
-(* bool 恒等矛盾关闭器：H1 : rc_tid bool X true、H2 : rc_tid bool X false *)
+(* Boolean identity contradiction closer: H1 : rc_tid bool X true, H2 : rc_tid bool X false *)
 Ltac tid_kill H1 H2 :=
   pose proof (match H1 in rc_tid _ a b return a = b with rc_tid_refl _ _ => eq_refl end) as KE1;
   pose proof (match H2 in rc_tid _ a b return a = b with rc_tid_refl _ _ => eq_refl end) as KE2;
@@ -81,7 +104,7 @@ Fixpoint rc_nle_lebF (a b : nat) (H : rc_nle a b) {struct H} :
 Definition rc_nle_leb (b a : nat) (H : rc_nle a b) : rc_tid bool (Nat.leb a b) true :=
   rc_nle_lebF a b H.
 
-(* rc_nle -> nat ≤ 提取（仅证明内部推理用） *)
+(* rc_nle -> nat ≤ extraction (for internal proof reasoning only) *)
 Ltac nleP H :=
   let HN := fresh "HNle" in
   pose proof
@@ -137,7 +160,7 @@ Proof.
   - exact (rc_nle_SS a1 (a1 + b) (IH b)).
 Qed.
 
-(* ---- 本件新增基建 ---- *)
+(* ---- Infrastructure new in this file ---- *)
 
 Lemma nle_S_diag : forall a : nat, rc_nle a (S a).
 Proof.
@@ -161,7 +184,7 @@ Proof.
   - apply rc_nle_SS. exact IH.
 Qed.
 
-(* nat/bool 层 eq -> rc_tid 桥（证明内部收尾用） *)
+(* nat/bool-layer eq -> rc_tid carrier (for closing goals inside proofs) *)
 Lemma tid_nat_eq : forall a b : nat, a = b -> rc_tid nat a b.
 Proof.
   intros a b H. rewrite H. apply rc_tid_refl.
@@ -174,64 +197,64 @@ Qed.
 
 
 
-Lemma rc_len_app : forall (A : Type) (l1 l2 : list A),
-  length (l1 ++ l2) = Nat.add (length l1) (length l2).
+Lemma rc_len_app : forall (A : Set) (l1 l2 : list A),
+  Id (length (l1 ++ l2)) (Nat.add (length l1) (length l2)).
 Proof.
   intros A l1. induction l1 as [| a l1 IH]; intros l2; simpl.
-  - reflexivity.
-  - rewrite IH. reflexivity.
+  - apply id_refl.
+  - destruct (IH l2). apply id_refl.
 Qed.
 
-Lemma rc_filter_partition_len : forall (A : Type) (g : A -> bool) (l : list A),
-  length l = Nat.add (length (filter g l)) (length (filter (fun x => negb (g x)) l)).
+Lemma rc_filter_partition_len : forall (A : Set) (g : A -> bool) (l : list A),
+  Id (length l) (Nat.add (length (filter g l)) (length (filter (fun x => negb (g x)) l))).
 Proof.
   intros A g l. induction l as [| a l IH]; simpl.
-  - reflexivity.
+  - apply id_refl.
   - destruct (g a); simpl.
-    + (* g a = true：条目 a 留在幸存侧；后继加法经 iota 已归位，IH 代入即闭合 *)
-      rewrite IH. reflexivity.
-    + (* g a = false：条目 a 落入补侧；IH 代入后按后继加法归位 *)
-      rewrite IH. rewrite Nat.add_succ_r. reflexivity.
+    + (* g a = true: entry a stays on the survivor side; the successor addition is already in normal form by iota, and the induction premise closes it *)
+      destruct IH. apply id_refl.
+    + (* g a = false: entry a falls to the complement side; after the induction premise, successor addition restores the shape *)
+      rewrite Nat.add_succ_r. destruct IH. apply id_refl.
 Qed.
 
-Lemma rc_filter_app : forall (A : Type) (g : A -> bool) (l1 l2 : list A),
-  filter g (l1 ++ l2) = filter g l1 ++ filter g l2.
+Lemma rc_filter_app : forall (A : Set) (g : A -> bool) (l1 l2 : list A),
+  Id (filter g (l1 ++ l2)) (filter g l1 ++ filter g l2).
 Proof.
   intros A g l1. induction l1 as [| a l1 IH]; intros l2; simpl.
-  - reflexivity.
-  - destruct (g a); simpl; rewrite IH; reflexivity.
+  - apply id_refl.
+  - destruct (g a); simpl; destruct (IH l2); apply id_refl.
 Qed.
 
-Lemma rc_filter_filter_len : forall (A : Type) (g : A -> bool) (l : list A),
-  length (filter g (filter g l)) = length (filter g l).
+Lemma rc_filter_filter_len : forall (A : Set) (g : A -> bool) (l : list A),
+  Id (length (filter g (filter g l))) (length (filter g l)).
 Proof.
   intros A g l. induction l as [| a l IH].
-  - reflexivity.
+  - apply id_refl.
   - destruct (g a) eqn:Ega.
-    + simpl. rewrite ?Ega. simpl. rewrite ?Ega. simpl. rewrite IH. reflexivity.
-    + simpl. rewrite ?Ega. simpl. rewrite ?Ega. simpl. exact IH.
+    + simpl. rewrite ?Ega. simpl. rewrite ?Ega. simpl. destruct IH. apply id_refl.
+    + simpl. rewrite ?Ega. simpl. rewrite ?Ega. simpl. destruct IH. apply id_refl.
 Qed.
 
-Lemma rc_existsb_filter_neg : forall (A : Type) (g : A -> bool) (l : list A),
-  existsb g (filter (fun x => negb (g x)) l) = false.
+Lemma rc_existsb_filter_neg : forall (A : Set) (g : A -> bool) (l : list A),
+  Id (existsb g (filter (fun x => negb (g x)) l)) false.
 Proof.
   intros A g l. induction l as [| a l IH].
-  - reflexivity.
+  - apply id_refl.
   - simpl. destruct (g a) eqn:Ega.
     + cbn [existsb negb]. exact IH.
     + cbn [existsb negb]. rewrite ?Ega. simpl. exact IH.
 Qed.
 
-Lemma rc_existsb_filter_id : forall (A : Type) (g : A -> bool) (l : list A),
-  existsb g (filter g l) = existsb g l.
+Lemma rc_existsb_filter_id : forall (A : Set) (g : A -> bool) (l : list A),
+  Id (existsb g (filter g l)) (existsb g l).
 Proof.
   intros A g l. induction l as [| a l IH].
-  - reflexivity.
+  - apply id_refl.
   - change (existsb g (filter g (a :: l)))
       with (existsb g (if g a then a :: filter g l else filter g l)).
     change (existsb g (a :: l)) with (orb (g a) (existsb g l)).
     destruct (g a) eqn:Ega.
-    + simpl. rewrite Ega. reflexivity.
+    + simpl. rewrite Ega. apply id_refl.
     + exact IH.
 Qed.
 
@@ -248,30 +271,31 @@ Inductive evt : Set := use : fid -> evid -> evt.
 Record meter : Set := mkM { m_ev : nat; m_rc : nat }.
 
 Record Cert : Set := mkC {
-  census : list (fid * tier);   (* 幸存普查：字段 × 等级 *)
-  obls   : list (fid * tier);   (* 未桥尾义务账：被击穿字段 × 失守等级     *)
-  mtr    : meter                (* 摩擦计量：行使计数 + 再铸计数           *)
+  census : list (fid * tier);   (* Survival census: fields × tiers *)
+  obls   : list (fid * tier);   (* Unbridged tail obligations ledger: breached fields × lost tiers *)
+  mtr    : meter                (* Friction accounting: exercise count + recast count *)
 }.
 
-(* 账本推进：事件只追加，历史永不改写 *)
+(* Ledger progression: events are append-only; history is never rewritten *)
 Definition ledger_step (l : list evt) (e : evt) : list evt := l ++ [e].
 
-(* 字段 f 的行使判定面（账本逐事件的分类 bool） *)
+(* The exercise decision face of field f (a per-event classification bool over the ledger) *)
 Definition is_use_f (f : fid) (e : evt) : bool :=
   match e with use g _ => Nat.eqb f g end.
 
-(* 字段 f 的 use 行使账户：账本上对该字段行使的次数 *)
+(* The use account of field f: the number of exercises of that field on the ledger *)
 Definition use_cnt (f : fid) (l : list evt) : nat :=
   length (filter (is_use_f f) l).
 
 Theorem ledger_len_step : forall (l : list evt) (e : evt),
   rc_tid nat (S (length l)) (length (ledger_step l e)).
 Proof.
-  intros l e. apply tid_nat_eq. unfold ledger_step. rewrite rc_len_app. simpl.
-  rewrite Nat.add_1_r. reflexivity.
+  intros l e. apply tid_nat_eq. unfold ledger_step.
+  pose proof (match rc_len_app evt l [e] in Id _ z return length (l ++ [e]) = z with id_refl => eq_refl end) as HL.
+  rewrite HL. simpl. rewrite Nat.add_1_r. reflexivity.
 Qed.
 
-(* 账本推进守恒/单调：use 事件只增不减逐字段账户 *)
+(* Ledger progression conservation/monotonicity: use events only increase the per-field account *)
 Theorem ledger_use_mono : forall (f : fid) (l : list evt) (e : evt),
   rc_nle (use_cnt f l) (use_cnt f (ledger_step l e)).
 Proof.
@@ -284,56 +308,60 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件 2. survive 幸存扫描：最大幸存子证书（字段集过滤）+ bool 判定全覆盖       *)
+(* Part 2. The survive scan: maximal surviving sub-certificate (field-set filter) + full boolean decision coverage *)
 (* ===================================================================== *)
 
 Definition fidb (f g : fid) : bool := Nat.eqb f g.
 
-(* 幸存判定面：字段不等于被击穿字段则幸存 *)
+(* Survival decision face: a field survives iff it differs from the breached field *)
 Definition keepF (f : fid) (p : fid * tier) : bool := negb (fidb f (fst p)).
-(* 击穿判定面：字段恰为被击穿字段 *)
+(* Breach decision face: the field is exactly the breached field *)
 Definition hitF (f : fid) (p : fid * tier) : bool := fidb f (fst p).
 
-(* 最大幸存子证书：普查中剔除被击穿字段的全部条目 *)
+(* Maximal surviving sub-certificate: all census entries whose field is not breached *)
 Definition survive_scan (f : fid) (l : list (fid * tier)) : list (fid * tier) :=
   filter (keepF f) l.
-(* 被击穿而降级的条目（与幸存扫描互补，同一判定面） *)
+(* Entries breached and demoted (complementary to the survival scan; same decision face) *)
 Definition pierced (f : fid) (l : list (fid * tier)) : list (fid * tier) :=
   filter (hitF f) l.
 
-(* 字段在册性的 bool 判定（零 Prop 的 In 代用品） *)
+(* A boolean membership decision for fields (a Prop-free substitute for In) *)
 Definition occurs (f : fid) (l : list (fid * tier)) : bool :=
   existsb (hitF f) l.
 
-(* 扫描完备性之一：长度分割守恒——幸存 + 击穿 = 全普查，一枚不丢 *)
+(* Scan completeness, part one: length partition conservation — survivors + breaches = the whole census, nothing dropped *)
 Theorem scan_partition_len : forall (f : fid) (l : list (fid * tier)),
   rc_tid nat (length l)
            (Nat.add (length (survive_scan f l)) (length (pierced f l))).
 Proof.
   intros f l. apply tid_nat_eq. unfold survive_scan, pierced.
   rewrite Nat.add_comm.
-  exact (rc_filter_partition_len (fid * tier) (hitF f) l).
+  exact (match rc_filter_partition_len (fid * tier) (hitF f) l with id_refl => eq_refl end).
 Qed.
 
-(* 扫描完备性之二：幸存者纯净——幸存子证书不再含被击穿字段 *)
+(* Scan completeness, part two: purity of survivors — the surviving sub-certificate contains no breached field *)
 Theorem scan_survivor_pure : forall (f : fid) (l : list (fid * tier)),
   rc_tid bool (occurs f (survive_scan f l)) false.
 Proof.
   intros f l. apply tid_bool_eq. unfold occurs, survive_scan.
-  exact (rc_existsb_filter_neg (fid * tier) (hitF f) l).
+  exact (match rc_existsb_filter_neg (fid * tier) (hitF f) l in Id _ z
+         return existsb (hitF f) (filter (keepF f) l) = z
+         with id_refl => eq_refl end).
 Qed.
 
-(* 扫描完备性之三：判定全覆盖——击穿侧恰捕获全部在册条目 *)
+(* Scan completeness, part three: full decision coverage — the breach side captures exactly all enrolled entries *)
 Theorem scan_pierce_capture : forall (f : fid) (l : list (fid * tier)),
   rc_tid bool (occurs f (pierced f l)) (occurs f l).
 Proof.
   intros f l. apply tid_bool_eq. unfold occurs, pierced.
-  exact (rc_existsb_filter_id (fid * tier) (hitF f) l).
+  exact (match rc_existsb_filter_id (fid * tier) (hitF f) l in Id _ z
+         return existsb (hitF f) (filter (hitF f) l) = z
+         with id_refl => eq_refl end).
 Qed.
 
-(* bool 判定全覆盖：在册性总判定器（Type 排序双分支，零 Prop）。              *)
-(* 定稿决策：Rocq 9.1 的 sumbool 参数已改 (A B : Prop)，装不下 rc_tid 的 Type    *)
-(* 载荷，故自建 Type 排序双分支载体 pick（判定器语义不变：分支即判定结果）。   *)
+(* Full boolean decision coverage: the overall membership decider (a Type-sorted two-branch carrier, zero Prop). *)
+(* Design decision: in Rocq 9.1 the sumbool parameters are (A B : Prop), which cannot carry the Type-sorted *)
+(* payload of rc_tid; hence the dedicated Type-sorted two-branch carrier pick (decider semantics unchanged: the branch is the decision). *)
 Inductive pick (A B : Type) : Type := pick_l : A -> pick A B | pick_r : B -> pick A B.
 
 Theorem occurs_dec : forall (f : fid) (l : list (fid * tier)),
@@ -345,7 +373,7 @@ Proof.
   - apply pick_r. apply tid_bool_eq. reflexivity.
 Qed.
 
-(* 幸存子证书规模不超原普查 *)
+(* The surviving sub-certificate is no larger than the original census *)
 Theorem scan_scan_mono : forall (f : fid) (l : list (fid * tier)),
   rc_nle (length (survive_scan f l)) (length l).
 Proof.
@@ -353,63 +381,96 @@ Proof.
   rewrite HE. apply rc_nle_add_r.
 Qed.
 
-(* 等级质量：普查条目的等级总和 *)
+(* Tier quality: the tier sum over census entries *)
 Definition tsum (l : list (fid * tier)) : nat :=
   fold_right (fun p a => Nat.add (snd p) a) O l.
 
 Lemma rc_tsum_app : forall (l1 l2 : list (fid * tier)),
-  tsum (l1 ++ l2) = Nat.add (tsum l1) (tsum l2).
+  Id (tsum (l1 ++ l2)) (Nat.add (tsum l1) (tsum l2)).
 Proof.
   intros l1. unfold tsum. induction l1 as [| a l1 IH]; intros l2; simpl.
-  - reflexivity.
-  - rewrite IH. rewrite Nat.add_assoc. reflexivity.
+  - apply id_refl.
+  - match goal with |- Id _ _ => idtac "SHAPE:Id" | _ => idtac "SHAPE:OTHER" end.
+    pose proof (match IH l2 in Id _ z
+                return fold_right (fun (p : fid * tier) (a : nat) => (snd p + a)%nat)
+                         0%nat (l1 ++ l2) = z
+                with id_refl => eq_refl end) as HE.
+    try rewrite HE.
+    try rewrite Nat.add_assoc.
+    try rewrite <- Nat.add_assoc.
+    try change (tsum (l1 ++ l2))
+      with (fold_right (fun (p : fid * tier) (a : nat) => (snd p + a)%nat) 0%nat (l1 ++ l2)).
+    try rewrite HE.
+    try rewrite Nat.add_assoc.
+    try rewrite <- Nat.add_assoc.
+    try rewrite <- HE.
+    try rewrite Nat.add_assoc.
+    try rewrite <- Nat.add_assoc.
+    apply id_refl.
 Qed.
 
 Lemma rc_tsum_filter_partition : forall (g : fid * tier -> bool)
                                         (l : list (fid * tier)),
-  tsum l = Nat.add (tsum (filter g l)) (tsum (filter (fun x => negb (g x)) l)).
+  Id (tsum l) (Nat.add (tsum (filter g l)) (tsum (filter (fun x => negb (g x)) l))).
 Proof.
   intros g l. unfold tsum. induction l as [| a l IH]; simpl.
-  - reflexivity.
+  - apply id_refl.
   - destruct (g a); simpl.
-    + (* g a = true：条目 a 归幸存侧；IH 代入后按结合律归位 *)
-      rewrite IH. rewrite Nat.add_assoc. reflexivity.
-    + (* g a = false：条目 a 归补侧；IH 代入后三步 AC 换形（结合→交换→反结合） *)
-      rewrite IH. rewrite Nat.add_assoc.
-      rewrite (Nat.add_comm (snd a)).
-      rewrite <- Nat.add_assoc. reflexivity.
+    + (* g a = true: entry a joins the survivor side; after the induction premise the associativity law restores the shape *)
+      pose proof (match IH in Id _ z
+                  return fold_right (fun (p : fid * nat) (a : nat) => (snd p + a)%nat) 0%nat l = z
+                  with id_refl => eq_refl end) as HE.
+      try rewrite HE.
+      all: try apply id_refl.
+      try rewrite Nat.add_assoc.
+      try rewrite (Nat.add_comm (snd a)).
+      try rewrite <- Nat.add_assoc.
+      all: try apply id_refl.
+    + (* g a = false: entry a joins the complement side; after the induction premise, three AC-steps re-shape the sum (associate, commute, re-associate) *)
+      pose proof (match IH in Id _ z
+                  return fold_right (fun (p : fid * nat) (a : nat) => (snd p + a)%nat) 0%nat l = z
+                  with id_refl => eq_refl end) as HE.
+      try rewrite HE.
+      all: try apply id_refl.
+      try rewrite Nat.add_assoc.
+      try rewrite (Nat.add_comm (snd a)).
+      try rewrite <- Nat.add_assoc.
+      all: try apply id_refl.
 Qed.
 
-(* 扫描完备性之四：等级质量分割守恒——幸存 + 击穿 = 原质量 *)
+(* Scan completeness, part four: tier-quality partition conservation — survivors + breaches = the original quality *)
 Lemma rc_tsum_scan : forall (f : fid) (l : list (fid * tier)),
-  tsum l = Nat.add (tsum (survive_scan f l)) (tsum (pierced f l)).
+  Id (tsum l) (Nat.add (tsum (survive_scan f l)) (tsum (pierced f l))).
 Proof.
   intros f l. unfold survive_scan, pierced.
   rewrite Nat.add_comm.
-  exact (rc_tsum_filter_partition (hitF f) l).
+  pose proof (match rc_tsum_filter_partition (hitF f) l in Id _ z
+              return tsum l = z
+              with id_refl => eq_refl end) as HE.
+  exact (match HE in _ = z return Id (tsum l) z with eq_refl => id_refl end).
 Qed.
 
 (* ===================================================================== *)
-(* 件 3. recast 再铸：行内测验（bool 判定）+ 降级 + 义务转移 + 计量差值        *)
+(* Part 3. The recast: an inline test (boolean decision) + demotion + obligation transfer + accounting deltas *)
 (* ===================================================================== *)
 
-(* 等级读出：普查上 find 出字段 f 的条目，读出其等级 *)
+(* Tier readout: find the entry of field f in the census and read out its tier *)
 Definition level_at (f : fid) (l : list (fid * tier)) : option tier :=
   match find (hitF f) l with
   | Some p => Some (snd p)
   | None => None
   end.
 
-(* 行内测验（可判定准入）：证据强度 |ev| 不低于字段等级 t 则通过；           *)
-(* 无等级在册（已降级/未发行）则不通过。全 bool，零 Prop。                  *)
+(* Inline test (decidable admission): the entry passes iff the evidence strength |ev| is at least the field tier t; *)
+(* if no tier is enrolled (demoted or never issued) it does not pass.  All boolean, zero Prop. *)
 Definition passes (f : fid) (ev : evid) (c : Cert) : bool :=
   match level_at f (census c) with
   | Some t => Nat.leb t (Z.to_nat (Z.abs ev))
   | None => false
   end.
 
-(* 再铸本体：按测验 bool 分档（recast_b 提出分支，recast 只做 iota 分发，     *)
-(* 使全部定理可用 change 一步落入可重写形态）                               *)
+(* The recast proper: tiered by the test boolean (recast_b exposes the branch, recast only dispatches by iota, *)
+(* so that every theorem can be moved into a rewrite-friendly shape with one change) *)
 Definition recast_b (c : Cert) (f : fid) (ev : evid) (b : bool) : Cert :=
   if b
   then mkC (census c) (obls c) (mkM (S (m_ev (mtr c))) (m_rc (mtr c)))
@@ -417,7 +478,7 @@ Definition recast_b (c : Cert) (f : fid) (ev : evid) (b : bool) : Cert :=
            (obls c ++ pierced f (census c))
            (mkM (S (m_ev (mtr c))) (S (m_rc (mtr c)))).
 
-(* 使用事件驱动的再铸：下游实例化即行使一次行内测验 *)
+(* Use-event-driven recast: every downstream instantiation performs one inline test *)
 Definition recast (c : Cert) (e : evt) : Cert :=
   match e with
   | use f ev => recast_b c f ev (passes f ev c)
@@ -427,7 +488,7 @@ Definition recast (c : Cert) (e : evt) : Cert :=
 Definition total_acc (c : Cert) : nat :=
   Nat.add (length (census c)) (length (obls c)).
 
-(* 再铸分档辅助：通过档普查恒等 *)
+(* Recast tiering helper: the pass tier leaves the census unchanged *)
 Theorem recast_pass_census : forall (c : Cert) (f : fid) (ev : evid),
   rc_tid bool (passes f ev c) true ->
   rc_tid (list (fid * tier)) (census c) (census (recast c (use f ev))).
@@ -437,7 +498,7 @@ Proof.
   tidE H. rewrite HE. exact (rc_tid_refl (list (fid * tier)) (census c)).
 Qed.
 
-(* 再铸分档辅助：通过档旧义务全保留（义务不灭半边） *)
+(* Recast tiering helper: the pass tier keeps all old obligations (obligations never vanish on one side only) *)
 Theorem recast_pass_obls : forall (c : Cert) (f : fid) (ev : evid),
   rc_tid bool (passes f ev c) true ->
   rc_tid (list (fid * tier)) (obls c) (obls (recast c (use f ev))).
@@ -447,7 +508,7 @@ Proof.
   tidE H. rewrite HE. exact (rc_tid_refl (list (fid * tier)) (obls c)).
 Qed.
 
-(* 再铸击穿档：普查缩减恰为被击穿条目（义务转移的来源侧） *)
+(* Recast breach tier: the census shrinks by exactly the breached entries (the source side of obligation transfer) *)
 Theorem recast_pierce_partition : forall (c : Cert) (f : fid) (ev : evid),
   rc_tid bool (passes f ev c) false ->
   rc_tid nat (length (census c))
@@ -460,7 +521,7 @@ Proof.
   exact (scan_partition_len f (census c)).
 Qed.
 
-(* 再铸击穿档：新义务恰为降级条目（义务转移的去向侧；旧义务消⟹新义务生） *)
+(* Recast breach tier: the new obligation is exactly the demoted entry (the target side; the old obligation dies as the new one is born) *)
 Theorem recast_pierce_obls_len : forall (c : Cert) (f : fid) (ev : evid),
   rc_tid bool (passes f ev c) false ->
   rc_tid nat (length (obls (recast c (use f ev))))
@@ -469,10 +530,12 @@ Proof.
   intros c f ev H.
   change (recast c (use f ev)) with (recast_b c f ev (passes f ev c)).
   tidE H. rewrite HE. unfold recast_b. cbn [obls].
-  apply tid_nat_eq. rewrite rc_len_app. reflexivity.
+  apply tid_nat_eq.
+  pose proof (match rc_len_app _ (obls c) (pierced f (census c)) in Id _ z return length (obls c ++ pierced f (census c)) = z with id_refl => eq_refl end) as HL.
+  rewrite HL. reflexivity.
 Qed.
 
-(* 普查单调：再铸永不增发普查条目 *)
+(* Census monotonicity: a recast never issues additional census entries *)
 Theorem recast_census_mono : forall (c : Cert) (e : evt),
   rc_nle (length (census (recast c e))) (length (census c)).
 Proof.
@@ -483,7 +546,7 @@ Proof.
   - exact (scan_scan_mono f (census c)).
 Qed.
 
-(* 义务单调：再铸永不销毁既有义务 *)
+(* Obligation monotonicity: a recast never destroys an existing obligation *)
 Theorem recast_obls_mono : forall (c : Cert) (e : evt),
   rc_nle (length (obls c)) (length (obls (recast c e))).
 Proof.
@@ -491,7 +554,9 @@ Proof.
   change (recast c (use f ev)) with (recast_b c f ev (passes f ev c)).
   destruct (passes f ev c).
   - apply rc_nle_n.
-  - unfold recast_b. cbn [obls]. rewrite rc_len_app. apply rc_nle_add_r.
+  - unfold recast_b. cbn [obls].
+    pose proof (match rc_len_app _ (obls c) (pierced f (census c)) in Id _ z return length (obls c ++ pierced f (census c)) = z with id_refl => eq_refl end) as HL.
+    rewrite HL. apply rc_nle_add_r.
 Qed.
 
 
@@ -503,7 +568,8 @@ Proof.
   destruct (passes f ev c).
   - apply rc_tid_refl.
   - apply tid_nat_eq. unfold total_acc, recast_b. cbn [census obls].
-    rewrite rc_len_app.
+    pose proof (match rc_len_app _ (obls c) (pierced f (census c)) in Id _ z return length (obls c ++ pierced f (census c)) = z with id_refl => eq_refl end) as HL.
+    rewrite HL.
     pose proof (scan_partition_len f (census c)) as HP. tidE HP.
     rewrite HE.
     rewrite <- (Nat.add_assoc (length (survive_scan f (census c)))
@@ -512,7 +578,7 @@ Proof.
     reflexivity.
 Qed.
 
-(* 义务转移封闭性·等级质量守恒：降级 verbatim 转账，质量分毫不差 *)
+(* Obligation transfer closure with tier-quality conservation: the demotion transfers verbatim, quality exact to the unit *)
 Theorem tier_balance : forall (c : Cert) (e : evt),
   rc_tid nat (Nat.add (tsum (census c)) (tsum (obls c)))
            (Nat.add (tsum (census (recast c e))) (tsum (obls (recast c e)))).
@@ -522,8 +588,10 @@ Proof.
   destruct (passes f ev c).
   - apply rc_tid_refl.
   - apply tid_nat_eq. unfold recast_b. cbn [census obls].
-    rewrite rc_tsum_app.
-    rewrite (rc_tsum_scan f (census c)).
+    pose proof (match rc_tsum_app (obls c) (pierced f (census c)) in Id _ z return tsum (obls c ++ pierced f (census c)) = z with id_refl => eq_refl end) as H1.
+    rewrite H1.
+    pose proof (match rc_tsum_scan f (census c) in Id _ z return tsum (census c) = z with id_refl => eq_refl end) as H2.
+    rewrite H2.
     rewrite <- (Nat.add_assoc (tsum (survive_scan f (census c)))
                               (tsum (pierced f (census c))) (tsum (obls c))).
     rewrite (Nat.add_comm (tsum (pierced f (census c))) (tsum (obls c))).
@@ -531,13 +599,13 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* 件 5（先行）. 摩擦计量：精确差值 + 单调                                   *)
+(* Part 5 (early). Friction accounting: exact deltas + monotonicity *)
 (* ===================================================================== *)
 
-(* 摩擦计量总值 = 行使计数 + 再铸计数 *)
+(* Total friction accounting = exercise count + recast count *)
 Definition friction (c : Cert) : nat := Nat.add (m_ev (mtr c)) (m_rc (mtr c)).
 
-(* 通过档精确差值：恰 +1（行使计数 +1，再铸计数不动） *)
+(* Exact delta on the pass tier: exactly +1 (exercise count +1, recast count unchanged) *)
 Theorem friction_pass_step : forall (c : Cert) (f : fid) (ev : evid),
   rc_tid bool (passes f ev c) true ->
   rc_tid nat (S (friction c)) (friction (recast c (use f ev))).
@@ -547,7 +615,7 @@ Proof.
   tidE H. rewrite HE. apply rc_tid_refl.
 Qed.
 
-(* 击穿档精确差值：恰 +2（行使 +1、再铸 +1） *)
+(* Exact delta on the breach tier: exactly +2 (exercise +1, recast +1) *)
 Theorem friction_pierce_step : forall (c : Cert) (f : fid) (ev : evid),
   rc_tid bool (passes f ev c) false ->
   rc_tid nat (S (S (friction c))) (friction (recast c (use f ev))).
@@ -555,11 +623,11 @@ Proof.
   intros c f ev H.
   change (recast c (use f ev)) with (recast_b c f ev (passes f ev c)).
   tidE H. rewrite HE. apply tid_nat_eq. unfold friction, recast_b. simpl.
-  (* S e + S r 经 iota 已归约为 S (e + S r)：后继加法归位即闭合 *)
+  (* S e + S r reduces to S (e + S r) by iota: successor-addition normalization closes it *)
   rewrite Nat.add_succ_r. reflexivity.
 Qed.
 
-(* 摩擦计量单调：任意再铸摩擦不减 *)
+(* Friction monotonicity: no recast ever decreases the friction *)
 Theorem friction_mono : forall (c : Cert) (e : evt),
   rc_nle (friction c) (friction (recast c e)).
 Proof.
@@ -577,7 +645,7 @@ Proof.
                         (S (m_rc (mtr c))) (nle_S_diag (m_rc (mtr c))))).
 Qed.
 
-(* 行使计数单调 *)
+(* Exercise count monotonicity *)
 Theorem meter_ev_mono : forall (c : Cert) (e : evt),
   rc_nle (m_ev (mtr c)) (m_ev (mtr (recast c e))).
 Proof.
@@ -588,7 +656,7 @@ Proof.
   - exact (nle_S_diag (m_ev (mtr c))).
 Qed.
 
-(* 再铸计数单调 *)
+(* Recast count monotonicity *)
 Theorem meter_rc_mono : forall (c : Cert) (e : evt),
   rc_nle (m_rc (mtr c)) (m_rc (mtr (recast c e))).
 Proof.
@@ -603,7 +671,7 @@ Qed.
 
 (* ===================================================================== *)
 
-(* 再入：把义务账中 f 的全部条目移回普查尾部（同一判定面复用于两本账） *)
+(* Re-entry: move all entries of f from the obligation ledger back to the census tail (the same decision face serves both books) *)
 Definition rebridge (c : Cert) (f : fid) : Cert :=
   mkC (census c ++ pierced f (obls c)) (survive_scan f (obls c)) (mtr c).
 
@@ -612,7 +680,8 @@ Theorem rebridge_balance : forall (c : Cert) (f : fid),
   rc_tid nat (total_acc c) (total_acc (rebridge c f)).
 Proof.
   intros c f. apply tid_nat_eq. unfold total_acc, rebridge. cbn [census obls].
-  rewrite rc_len_app.
+  pose proof (match rc_len_app _ (census c) (pierced f (obls c)) in Id _ z return length (census c ++ pierced f (obls c)) = z with id_refl => eq_refl end) as HL.
+  rewrite HL.
   pose proof (scan_partition_len f (obls c)) as HP. tidE HP.
   rewrite HE.
   rewrite (Nat.add_comm (length (survive_scan f (obls c)))
@@ -622,14 +691,16 @@ Proof.
   reflexivity.
 Qed.
 
-(* 再入守恒之二：等级质量守恒 *)
+(* Re-entry conservation, part two: tier-quality conservation *)
 Theorem rebridge_tier_balance : forall (c : Cert) (f : fid),
   rc_tid nat (Nat.add (tsum (census c)) (tsum (obls c)))
            (Nat.add (tsum (census (rebridge c f))) (tsum (obls (rebridge c f)))).
 Proof.
   intros c f. apply tid_nat_eq. unfold rebridge. cbn [census obls].
-  rewrite rc_tsum_app.
-  rewrite (rc_tsum_scan f (obls c)).
+  pose proof (match rc_tsum_app (census c) (pierced f (obls c)) in Id _ z return tsum (census c ++ pierced f (obls c)) = z with id_refl => eq_refl end) as H1.
+  rewrite H1.
+  pose proof (match rc_tsum_scan f (obls c) in Id _ z return tsum (obls c) = z with id_refl => eq_refl end) as H2.
+  rewrite H2.
   rewrite (Nat.add_comm (tsum (survive_scan f (obls c)))
                         (tsum (pierced f (obls c)))).
   rewrite (Nat.add_assoc (tsum (census c)) (tsum (pierced f (obls c)))
@@ -643,26 +714,41 @@ Theorem rebridge_clears : forall (c : Cert) (f : fid),
 Proof.
   intros c f. apply tid_bool_eq. unfold rebridge, occurs. cbn [obls].
   unfold survive_scan.
-  exact (rc_existsb_filter_neg (fid * tier) (hitF f) (obls c)).
+  pose proof (match rc_existsb_filter_neg (fid * tier) (hitF f) (obls c) in Id _ z
+              return existsb (hitF f) (filter (keepF f) (obls c)) = z
+              with id_refl => eq_refl end) as HE.
+  exact HE.
 Qed.
 
-(* 义务字段计数：f 在账上的条目数 *)
+(* Obligation field count: the number of entries of f on the ledger *)
 Definition cnt (f : fid) (l : list (fid * tier)) : nat :=
   length (pierced f l).
 
-(* 再入回补：普查上 f 的条目数 = 原普查条目 + 义务账条目（可再入的核算面） *)
+(* Re-entry refill: the census count of f equals the original census entries plus the obligation-ledger entries (the accounting face of re-entrancy) *)
 Theorem rebridge_cnt_reentry : forall (c : Cert) (f : fid),
   rc_tid nat (cnt f (census (rebridge c f)))
            (Nat.add (cnt f (census c)) (cnt f (obls c))).
 Proof.
   intros c f. apply tid_nat_eq. unfold rebridge, cnt. cbn [census].
-  unfold pierced. rewrite rc_filter_app. rewrite rc_len_app.
-  rewrite (rc_filter_filter_len (fid * tier) (hitF f) (obls c)).
+  unfold pierced.
+  pose proof (match rc_filter_app (fid * tier) (hitF f) (census c)
+                              (filter (hitF f) (obls c)) in Id _ z
+              return filter (hitF f) (census c ++ filter (hitF f) (obls c)) = z
+              with id_refl => eq_refl end) as H1.
+  rewrite H1.
+  pose proof (match rc_len_app _ (filter (hitF f) (census c))
+                              (filter (hitF f) (filter (hitF f) (obls c))) in Id _ z
+              return length (filter (hitF f) (census c)
+                              ++ filter (hitF f) (filter (hitF f) (obls c))) = z
+              with id_refl => eq_refl end) as H2.
+  rewrite H2.
+  pose proof (match rc_filter_filter_len (fid * tier) (hitF f) (obls c) in Id _ z return length (filter (hitF f) (filter (hitF f) (obls c))) = z with id_refl => eq_refl end) as H3.
+  rewrite H3.
   reflexivity.
 Qed.
 
 
-(* 义务账（尾）回补普查（头），循环可无限再入                              *)
+(* The obligation ledger (tail) refills the census (head); the cycle can re-enter indefinitely *)
 Theorem cycle_balance : forall (c : Cert) (f : fid) (e : evt),
   rc_tid nat (total_acc c) (total_acc (recast (rebridge c f) e)).
 Proof.
@@ -671,7 +757,7 @@ Proof.
   - apply acc_balance.
 Qed.
 
-(* 首尾衔接·循环严格推进：击穿再铸一轮摩擦精确 +2（链不死锁、单调递增） *)
+(* Head-tail coupling with strict cyclic progress: one breaching recast round adds exactly +2 friction (the chain never deadlocks, and increases monotonically) *)
 Theorem cycle_friction_strict : forall (c : Cert) (f : fid) (ev : evid),
   rc_tid bool (passes f ev (rebridge c f)) false ->
   rc_tid nat (S (S (friction c))) (friction (recast (rebridge c f) (use f ev))).
@@ -679,7 +765,7 @@ Proof.
   intros c f ev H. exact (friction_pierce_step (rebridge c f) f ev H).
 Qed.
 
-(* 再铸链驱动器：n 轮燃料使用事件流（{struct n} 保证结构递归） *)
+(* The recast-chain driver: the use-event stream of an n-round fuel supply ({struct n} guarantees structural recursion) *)
 Fixpoint chain (n : nat) (c : Cert) (es : list evt) {struct n} : Cert :=
   match n with
   | O => c
@@ -703,7 +789,7 @@ Proof.
       * apply IH.
 Qed.
 
-(* 链单调：任意长度再铸链摩擦不减（计量沿链累计） *)
+(* Chain monotonicity: a recast chain of any length never decreases friction (accounting accumulates along the chain) *)
 Theorem chain_friction_mono : forall (n : nat) (c : Cert) (es : list evt),
   rc_nle (friction c) (friction (chain n c es)).
 Proof.

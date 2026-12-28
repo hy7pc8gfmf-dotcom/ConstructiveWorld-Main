@@ -1,99 +1,59 @@
-(* ==========================================================================)
-   abl_attniter_step_calc.v — 收敛计算器系列第六件（UpReqAttnIter 收缩迭代面，
-   aic_ 前缀）
-   使命: 按定量完备性矿脉表 K7——UpReqAttnIter.v 的 agq_ 收缩迭代链（率证书
-     agq_omd_pos/agq_omd_lt_one 在案、主定理 2 agq_tv_iter 语句面显式率
-     req_r_pow omd n、主定理 3 agq_iterate_converges 的 sigT N 走 arch_pow_i
-     阿基米德坑）缺「精度到步数」Defined 计算器。本件补齐三段:
-     率抽取（omd := req_minus one delta，即 1−δ）直接使用宿主出节双证书；
-     nat 定点档首破严格档（BW 严格 ltb 档与 CD Set 载体 NatLe 档的合流）并
-     新增首破最小性见证两件（BQ/BW 边界 4「枚举器最小性未证」的 nat 面闭合）；
-     req 实面对应形 Section（宿主证书子集同形对应 22 槽，agq_tv_iter/agq_iterate_
-     converges 出节件直接使用，主机 Prop 序界 (N <= n) 面以 NatLe Set 载体重述
-     ——本件 K7 面 Set 载体增量）。
-   件名与前缀: abl_attniter_step_calc.v，aic_ 前缀（施工前全库 grep 防撞:
-     编译树 vo_local_world_unified_0930 与 abl_tmine04_pool 全池零命中）。
-   覆盖核验: BW 件（abl_attn_step_calc，AttnDoeblin Id 层面 K8）与 CD 件
-     （abl_mixchain_step_calc，MixTimeChain 面 K11/W7）grep agq_/UpReqAttnIter
-     均零命中——矿脉表 K7「半定量，arch_pow_i 坑」结论现档复核仍成立（宿主
-     本体 grep calc/projT1 零命中），本件就地闭合 K7，无转位（备选位
-     UpReqConcFin2/CW220_Extensions 留后续增量）。
-   本件陈述（三段，31 个 aic_ 常数）:
-     Part 2 nat 定点档（真 Fixpoint，语句面全 Set 载体）: aic_ceil_div/
-       aic_iter/aic_pow_iter/aic_k_enum（有界燃料上取整衰减枚举，Nat.ltb
-       首破停机——严格档）＋正确性两半（aic_k_enum_correct 严格面 NatLe
-       (S ·) 形 / aic_k_enum_logface 精确面 x·p^N ≤ e·q^N）＋首破最小性
-       见证两件（aic_k_enum_minimal 每早步 j 仍 ≥ e / aic_k_enum_first_
-       break  sigT＋prod 封装——首破新数学）＋严格衰减三件（aic_iter_lt_
-       decay/lt_half/lt_q）＋燃料充足性三件（aic_fuel_sufficient_gen/half/
-       qbound，严格版结论）＋aic_k_enum_auto_half。
-     Part 1 req 实面对应形（Section AicAttnIterCalc，宿主证书子集 22 槽）:
-       率抽取双证书（aic_rate_pos/aic_rate_lt_one，exact 直接使用宿主出节件，
-       出节实参序经检验确定: agq_omd_pos 无 delta_pos、agq_omd_lt_one 有
-       delta_pos—— discharge 最小化分立，如实登记）＋幂单调 Set 载体
-       重述件（aic_r_pow_dec_iter_set，宿主 Prop 序界面 NatLe 化）＋诚实
-       arch 槽计算器两件（aic_arch_k/aic_arch_k_budget）＋宿主主定理 2
-       直接使用件（aic_tv_iter_proj）＋K7 主件两件（aic_step_calc/
-       aic_step_calc_correct，均匀于全部 n ≥ N 的 TV 收缩，NatLe 序界面）
-       ＋sigT 模量见证（aic_mixing_modulus_sigT）＋端到端主定理 3 双投影
-       三件（aic_conv_step_calc/aic_conv_step_correct/aic_conv_modulus_
-       sigT，零重放纯投影）。
-   Set 载体纪律（语句面零 Prop）: 存在以 sigT、合取以 prod、nat 序界以
-     NatLe（S01 的 leb 判定型 Set 载体，NatLe_drop/NatLe_lift 双向桥）；
-     严格序界以 NatLe (S ·) 表达；实面比较以 req 面 lt/le（RealInterface
-     EnhancedSetoid 类字段，Set 层值）；步数见证以 sigT nat。语句面零 Prop
-     版存在/合取/序界（宿主 agq_iterate_converges 的 (N <= n) Prop 界在本
-     件对应形面以 NatLe 重述，Prop 界只经 NatLe_drop 进证明体）；假设位零
-     Hypothesis/零 Prop 型（证书槽均 Set 值语句）；零 not/~/<> 书写面。
-   fail-loud 记录: 主机 arch_pow_i 证书槽为诚实接口参数位（构造性居住而
-     无算法内容，同系列 BW/CD 边界口径），可执行面由 Part 2 nat 定点档
-     承载（真 Fixpoint，Obj.magic=0 附加证）；任意实数率的实面 ceil 构造性
-     桥库内确缺（系列结论不变），有理数据实面桥由系列前件（dsc_/asc_/cmc_/
-     mtc2_ 各 Part 3）在役承载，本件不重复滚转；燃料充足性限衰减域（half
-     域 2·p ≤ q、E ≥ 2；qbound 域 q ≤ E、任意 p<q——严格版预算位比 CD
-     le 档抬一档）；严格档与 le 档语义分立: 首破「x < e」与首达「x ≤ e」
-     读数可差一步（烟测实拍: kappa=3/4、A=50、E=4 严格档读 11，CD le 档
-     同数据读 10，各自正确于本档语义）。
-   依赖: S01_BaseRing（NatLe/NatLe_drop/NatLe_lift）；S07_RealSetoidExpLog
-     （RealInterfaceEnhancedSetoid 类，Import RealInterfaceEnhancedMod）；
-     UpReqAlgebra（req_minus）；UpReqSampling（req_r_pow）；UpReqAttnIter
-     （agq_omd_pos/agq_omd_lt_one/agq_r_pow_dec_iter/agq_tv_nonneg/agq_tv_
-     iter/agq_iterate_converges/boltzmann_dist_i/tv_i/attention_iter_i）；
-     PeanoNat/Lia/Arith。全部 Require-only 零改动，Live/注册面/缓存根零
-     触碰。
-   对标: mathlib 马尔可夫链混合时间界（Doeblin minorization 几何收缩）的
-     构造性 Set 层 req 面对应物；同系列 dsc_/asc_/cmc_/mtc2_ 的 K7 面补全。
-   构造性: 纯构造性/Set 层零 Prop 载体（步数见证 nat 面 sigT；序谓词均
-     Set 层值；nat 面算术不消入实面目标）；非平凡（aic_k_enum 为真
-     Fixpoint 首破枚举）；可提取（Separate Extraction Obj.magic=0 附加证）；
-     零公理（尾 Print Assumptions 全 Closed 预期）。
-   工艺红线: term-mode 全显式实参；数值定装（Eval vm_compute 烟测入日志）；
-     注释内禁右括号星杠字面。
-   编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-     ulimit -s 65532 && nice -19 rocq c -native-compiler no -Q
-     vo_local_world_unified_0930 "" abl_attniter_step_calc.v（池内执行）。
-   ========================================================================== *)
-
-From Stdlib Require Import List.
+(* ========================================================================= *)
+(* Module   : abl_attniter_step_calc                                        *)
+(* Mission. Precision-to-step-count calculators for the req-layer attention *)
+(*            iteration contraction with rate omd = 1 - delta in (0,1):    *)
+(*            Part 2 (nat fixed-point face): ceiling-division decay step, a *)
+(*            bounded-fuel strict first-break enumerator with correctness,  *)
+(*            first-break minimality witness, log-face budget bound, strict *)
+(*            decay lemmas and fuel sufficiency bounds; Part 1 (req face,   *)
+(*            honest summation and decay interface): rate certificates,     *)
+(*            power monotonicity, arch-slot step calculator, uniform TV     *)
+(*            contraction for all n >= N with sigT modulus witnesses, and   *)
+(*            end-to-end convergence projections of the host theorem.       *)
+(* Dependencies. S01_BaseRing (NatLe, bare Real algebra names);             *)
+(*            S02_CauchyComplete (Real, real_eq/real_lt/real_le);           *)
+(*            S07_RealSetoidExpLog (RealInterfaceEnhancedMod);              *)
+(*            UpReqAlgebra (req_minus), UpReqSampling (req_r_pow);          *)
+(*            UpReqAttnIter (agq_*, boltzmann_dist_i, tv_i,                 *)
+(*            attention_iter_i); Stdlib PeanoNat/Lia/Extraction.            *)
+(* References. UpReqAttnIter.v (agq_tv_iter, agq_iterate_converges, the     *)
+(*            arch_pow_i decay slot; unparameterized-class binding          *)
+(*            precedent); S02_CauchyComplete.v (real_lt/real_le carriers).  *)
+(* Constructivity. Statement faces carry only informative carriers: NatLe   *)
+(*            on nat, real_lt/real_le on the req face, sigT existence, prod *)
+(*            conjunction; no Prop statement face exists, hence no          *)
+(*            pure-Prop bridge face and no Qed: every proof ends Defined;   *)
+(*            constructive Prop steps (lia chains, eq rewrites) stay        *)
+(*            inside proof bodies; vm_compute on concrete numeral pins.     *)
+(* Build. rocq c -native-compiler no -q -Q <dependency Live root> ""       *)
+(*            abl_attniter_step_calc.v (that root ahead of this workdir).   *)
+(* ========================================================================= *)
 From Stdlib Require Import PeanoNat.
+From Stdlib Require Import Lia.
 From Stdlib Require Import Extraction.
 Require Import S01_BaseRing.
+Require Import S02_CauchyComplete.
 Require Import S07_RealSetoidExpLog.
 Require Import UpReqAlgebra.
 Require Import UpReqSampling.
 Require Import UpReqAttnIter.
-From Stdlib Require Import Arith.Arith.
-From Stdlib Require Import Lia.
 Import RealInterfaceEnhancedMod.
+Notation R := Real.
+Notation lt := real_lt.
+Notation req := real_eq.
+Notation le := real_le.
 
 (* ============================================================ *)
-(* Part 2：收缩率定点枚举解算器（真 Fixpoint/首破严格档/Set 载体）      *)
-(*   收缩率 kappa=p/q（0<p<q）、初值 A、预算 E 的定点表示，首破枚举 N    *)
-(*   使 powIter N A < E（严格）。序界全走 NatLe Set 载体，严格序界以      *)
-(*   NatLe (S ·) 表达。本段含首破最小性见证两件与燃料充足性三件。        *)
+(* Part 2: contraction-rate fixed-point enumeration (true Fixpoint,   *)
+(*   Set-carried statement faces).  Given rate kappa = p/q (0<p<q),   *)
+(*   initial value A and budget E, the bounded-fuel enumerator        *)
+(*   aic_k_enum returns the first step N with the ceil-decay iterate  *)
+(*   strictly below E.  Order bounds all travel the NatLe carrier;    *)
+(*   strict bounds are expressed as NatLe (S ·).                      *)
 (* ============================================================ *)
 
-(* ceil 整除：上取整 (a+q−1)/q（q ≥ 1），上取整保上界方向 *)
+(* Ceiling division: (a + q - 1) / q for q >= 1; it rounds up and so
+   preserves the upper-bound direction. *)
 Definition aic_ceil_div (a q : nat) : nat := Nat.div (a + q - 1) q.
 
 Lemma aic_ceil_div_le : forall a q,
@@ -105,43 +65,28 @@ Proof.
   pose proof (Nat.div_mod_eq (a + q - 1) q) as Hdm.
   pose proof (Nat.mod_upper_bound (a + q - 1) q (proj2 (Nat.neq_0_lt_0 q) Hq1)) as Hmb.
   apply (NatLe_lift _ _). lia.
-Qed.
+Defined.
 
-(* 衰减步：x 走 kappa=p/q 的定点乘步（上取整） *)
+(* Decay step: the fixed-point multiply step of x by kappa = p/q,
+   rounding up. *)
 Definition aic_iter (p q x : nat) : nat := aic_ceil_div (x * p) q.
 
 Lemma aic_iter_step_bound : forall p q x,
   NatLe 1 q -> NatLe (x * p) (aic_iter p q x * q).
 Proof.
   intros p q x Hq. unfold aic_iter. apply (aic_ceil_div_le (x * p) q Hq).
-Qed.
+Defined.
 
-(* 迭代幂：aic_iter 的 k 次复合（几何衰减序列的上取整面） *)
+(* Iterate powers: the k-fold composition of aic_iter (the rounded-up
+   face of the geometric decay sequence). *)
 Fixpoint aic_pow_iter (p q x k : nat) : nat :=
   match k with
   | O => x
   | Datatypes.S k' => aic_iter p q (aic_pow_iter p q x k')
   end.
 
-(* 复合交换：先走一步再迭代 k 步 = 迭代 k 步后再走一步（同一 S+1 次复合） *)
-Lemma aic_pow_iter_comm : forall p q x k,
-  aic_pow_iter p q (aic_iter p q x) k = aic_iter p q (aic_pow_iter p q x k).
-Proof.
-  intros p q x k. induction k as [| k IH].
-  - simpl. reflexivity.
-  - simpl. rewrite IH. simpl. reflexivity.
-Qed.
-
-(* 枚举器：有界燃料 Fixpoint——x < e 首破即停（返回已走步数），
-   否则走衰减步再搜（Nat.ltb 判定，严格档停机面） *)
-Fixpoint aic_k_enum (fuel p q x e : nat) : nat :=
-  match fuel with
-  | O => O
-  | Datatypes.S f =>
-      if Nat.ltb x e then O else Datatypes.S (aic_k_enum f p q (aic_iter p q x) e)
-  end.
-
-(* 精确面不变量：上取整值恒盖住精确几何值（x·p^k ≤ iter^k(x)·q^k） *)
+(* Exact-face invariant: the rounded iterate covers the exact geometric
+   value: x * p^k <= iterate^k(x) * q^k. *)
 Lemma aic_pow_iter_exact_ge : forall p q x k,
   NatLe 1 p -> NatLe 1 q -> NatLe (x * p ^ k) (aic_pow_iter p q x k * q ^ k).
 Proof.
@@ -162,10 +107,22 @@ Proof.
       * apply (Nat.mul_le_mono_r _ _ (q ^ k)). exact Hstep'.
       * rewrite (Nat.mul_assoc (aic_iter p q (aic_pow_iter p q x k)) q (q ^ k)).
         apply (Nat.le_refl _).
-Qed.
+Defined.
 
-(* 正确性（首破严格面）：燃料内可达，枚举返回的 N 步处上取整值 < e
-   （NatLe (S ·) e 严格序界载体）。可达见证为 sigT＋prod＋NatLe 全 Set 载体。 *)
+(* Enumerator: bounded-fuel Fixpoint -- stop at the first x < e
+   (returning the number of steps taken), otherwise take a decay step
+   and search on (Nat.ltb decision, strict-threshold halting face). *)
+Fixpoint aic_k_enum (fuel p q x e : nat) : nat :=
+  match fuel with
+  | O => O
+  | Datatypes.S f =>
+      if Nat.ltb x e then O else Datatypes.S (aic_k_enum f p q (aic_iter p q x) e)
+  end.
+
+(* Correctness (first-break strict face): if the budget is reachable
+   within the fuel, the enumerator returns a step N whose rounded
+   iterate is below E (NatLe (S ·) strict order carrier; the
+   reachability witness is sigT + prod + NatLe, all informative). *)
 Theorem aic_k_enum_correct : forall fuel p q x e,
   (sigT (fun k : nat =>
     prod (NatLe k fuel) (NatLe (Datatypes.S (aic_pow_iter p q x k)) e))) ->
@@ -178,6 +135,12 @@ Proof.
   - simpl. destruct (Nat.ltb x e) eqn:Hlt.
     + apply (NatLe_lift _ _). exact (proj1 (Nat.ltb_lt x e) Hlt).
     + assert (Hge : (e <= x)%nat) by (apply (proj1 (Nat.ltb_ge x e)); exact Hlt).
+      assert (Hcomm : forall k0 : nat,
+               aic_iter p q (aic_pow_iter p q x k0) =
+               aic_pow_iter p q (aic_iter p q x) k0).
+      { intro k0. induction k0 as [| k'' IHk].
+        - reflexivity.
+        - simpl. rewrite IHk. reflexivity. }
       destruct Hterm as [k [Hk Hbound]].
       pose proof (NatLe_drop k (Datatypes.S f) Hk) as Hk'.
       destruct k as [| k'].
@@ -185,7 +148,7 @@ Proof.
           as Hb'.
         simpl in Hb'. lia.
       * simpl in Hbound.
-        rewrite <- (aic_pow_iter_comm p q x k') in Hbound.
+        rewrite (Hcomm k') in Hbound.
         assert (Hk2 : (k' <= f)%nat) by lia.
         assert (Hterm' : sigT (fun k0 : nat =>
                           prod (NatLe k0 f)
@@ -194,14 +157,14 @@ Proof.
         { exact (existT _ k' (pair (NatLe_lift k' f Hk2) Hbound)). }
         specialize (IH p q (aic_iter p q x) e Hterm').
         simpl.
-        rewrite <- (aic_pow_iter_comm p q x
-                      (aic_k_enum f p q (aic_iter p q x) e)).
+        rewrite (Hcomm (aic_k_enum f p q (aic_iter p q x) e)).
         exact IH.
-Qed.
+Defined.
 
-(* 首破最小性见证（首破新数学）：燃料内可达，则对每个早于返回步数 N 的
-   步 j（S j ≤ N），第 j 步上取整值仍 ≥ e——枚举读数是首个跌破预算的步。
-   （BQ 边界 4/BW 边界 4「枚举器最小性未证」的 nat 面闭合件。） *)
+(* First-break minimality witness: if the budget is reachable within
+   the fuel, then for every early step j (S j <= N, N the returned
+   reading) the rounded iterate at step j is still at least E -- the
+   returned reading is the first step that breaks the budget. *)
 Theorem aic_k_enum_minimal : forall fuel p q x e,
   (sigT (fun k : nat =>
     prod (NatLe k fuel) (NatLe (Datatypes.S (aic_pow_iter p q x k)) e))) ->
@@ -215,6 +178,12 @@ Proof.
       exfalso. pose proof (NatLe_drop (Datatypes.S j) 0 Hj) as Hj'. lia.
     + simpl in Hj. rewrite Hlt in Hj.
       assert (Hge : (e <= x)%nat) by (apply (proj1 (Nat.ltb_ge x e)); exact Hlt).
+      assert (Hcomm : forall k0 : nat,
+               aic_iter p q (aic_pow_iter p q x k0) =
+               aic_pow_iter p q (aic_iter p q x) k0).
+      { intro k0. induction k0 as [| k'' IHk].
+        - reflexivity.
+        - simpl. rewrite IHk. reflexivity. }
       pose proof (NatLe_drop (Datatypes.S j)
                     (Datatypes.S (aic_k_enum f p q (aic_iter p q x) e)) Hj)
         as Hj'.
@@ -235,16 +204,17 @@ Proof.
               as Hb'.
             simpl in Hb'. lia.
           - simpl in Hbound.
-            rewrite <- (aic_pow_iter_comm p q x k') in Hbound.
+            rewrite (Hcomm k') in Hbound.
             assert (Hk2 : (k' <= f)%nat) by lia.
             exact (existT _ k' (pair (NatLe_lift k' f Hk2) Hbound)). }
         specialize (IH p q (aic_iter p q x) e Hterm' j' Hj2).
-        simpl. rewrite <- (aic_pow_iter_comm p q x j'). exact IH.
-Qed.
+        simpl. rewrite (Hcomm j'). exact IH.
+Defined.
 
-(* 首破见证封装（首破新数学）：燃料内可达，则枚举读数 N 携带双证书——
-   第 N 步跌破预算（严格）＋每个早步仍保预算。sigT＋prod＋forall nat 全
-   Set 载体。 *)
+(* First-break witness package: if the budget is reachable within the
+   fuel, the returned reading N carries both certificates -- step N is
+   below budget (strictly) and every earlier step still meets the
+   budget (sigT + prod + forall over nat, all informative). *)
 Theorem aic_k_enum_first_break : forall fuel p q x e,
   (sigT (fun k : nat =>
     prod (NatLe k fuel) (NatLe (Datatypes.S (aic_pow_iter p q x k)) e))) ->
@@ -257,10 +227,11 @@ Proof.
   exists (aic_k_enum fuel p q x e). split.
   - exact (aic_k_enum_correct fuel p q x e H).
   - exact (aic_k_enum_minimal fuel p q x e H).
-Qed.
+Defined.
 
-(* log 模量方程的 nat 形：枚举终止，x·p^N ≤ e·q^N（log 单调下的等价面；
-   严格首破面 y < e 由 NatLe (S y) e 一跳降为 y ≤ e） *)
+(* Nat face of the log-modulus equation: the enumeration terminates,
+   and x * p^N <= e * q^N (the strict first-break face y < e reads as
+   NatLe (S y) e and drops one notch to y <= e here). *)
 Theorem aic_k_enum_logface : forall fuel p q x e,
   NatLe 1 p -> NatLe 1 q ->
   (sigT (fun k : nat =>
@@ -280,11 +251,12 @@ Proof.
   - exact H2'.
   - apply (Nat.mul_le_mono_r _ _ (q ^ aic_k_enum fuel p q x e)).
     lia.
-Qed.
+Defined.
 
-(* ---------- 严格衰减三件与燃料充足性见证（调用侧 Hterm 闭合） ---------- *)
+(* ---------- strict decay and fuel sufficiency (caller closes Hterm) ---------- *)
 
-(* 衰减核：x·p + q ≤ x·q 时上取整走步严格递降（floor 判据 d·q ≤ a < x·q） *)
+(* Decay kernel: when x*p + q <= x*q the rounded step strictly decreases
+   (floor criterion d*q <= a < x*q). *)
 Lemma aic_iter_lt_decay : forall p q x,
   NatLe 1 q -> NatLe (x * p + q) (x * q) ->
   NatLe (Datatypes.S (aic_iter p q x)) x.
@@ -304,9 +276,10 @@ Proof.
       pose proof (Nat.mod_upper_bound (x * p + q - 1) q (proj2 (Nat.neq_0_lt_0 q) Hq1)) as Hmb.
       lia. }
   apply (NatLe_lift _ _). lia.
-Qed.
+Defined.
 
-(* half 域衰减：2·p ≤ q 且 x ≥ 2 时走步严格递降（x·(q−p) ≥ 2(q−p) ≥ q） *)
+(* Half-domain decay: 2*p <= q and x >= 2 imply a strict decrease
+   (x*(q-p) >= 2*(q-p) >= q). *)
 Lemma aic_iter_lt_half : forall p q x,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 2 x ->
   NatLe (Datatypes.S (aic_iter p q x)) x.
@@ -323,9 +296,10 @@ Proof.
     assert (H2le : (2 * (q - p) <= x * (q - p))%nat)
       by (apply Nat.mul_le_mono_r; exact Hx').
     rewrite Hsplit. lia.
-Qed.
+Defined.
 
-(* qbound 域衰减：p < q 且 x ≥ q 时走步严格递降（x·(q−p) ≥ q·1 ≥ q） *)
+(* Qbound-domain decay: p < q and x >= q imply a strict decrease
+   (x*(q-p) >= q*1 >= q). *)
 Lemma aic_iter_lt_q : forall p q x,
   NatLe 1 p -> NatLe (Datatypes.S p) q -> NatLe q x ->
   NatLe (Datatypes.S (aic_iter p q x)) x.
@@ -344,11 +318,12 @@ Proof.
       by (apply Nat.mul_le_mono; lia).
     rewrite Nat.mul_1_r in H2le.
     rewrite Hsplit. lia.
-Qed.
+Defined.
 
-(* 燃料充足性（泛形·严格版）：凡预算位及以上走步严格递降，则 fuel := x
-   必产首破步（结论 NatLe (S ·) 严格序界载体）。结构归纳，见证 sigT＋
-   prod＋NatLe 全 Set 载体。 *)
+(* Fuel sufficiency (general form, strict face): whenever every step at
+   budget level or above strictly decreases, fuel := x suffices to
+   produce a first-break step (conclusion in the NatLe (S ·) strict
+   carrier; structural induction, witness sigT + prod + NatLe). *)
 Theorem aic_fuel_sufficient_gen : forall fuel p q x E,
   NatLe x fuel ->
   (forall y : nat, NatLe E y ->
@@ -375,6 +350,12 @@ Proof.
       * apply (NatLe_lift 0 (Datatypes.S f)). apply Nat.le_0_l.
       * simpl. apply (NatLe_lift _ _). exact (proj1 (Nat.ltb_lt x E) Hlt).
     + assert (Hge : (E <= x)%nat) by (apply (proj1 (Nat.ltb_ge x E)); exact Hlt).
+      assert (Hcomm : forall k0 : nat,
+               aic_iter p q (aic_pow_iter p q x k0) =
+               aic_pow_iter p q (aic_iter p q x) k0).
+      { intro k0. induction k0 as [| k'' IHk].
+        - reflexivity.
+        - simpl. rewrite IHk. reflexivity. }
       pose proof (NatLe_drop x (Datatypes.S f) Hx) as Hx'.
       assert (Hdec : NatLe (Datatypes.S (aic_iter p q x)) x).
       { apply Hdecay. apply (NatLe_lift E x). exact Hge. }
@@ -385,10 +366,11 @@ Proof.
       exists (Datatypes.S k0). split.
       * pose proof (NatLe_drop k0 f Hk0) as Hk0'.
         apply (NatLe_lift _ _). lia.
-      * simpl. rewrite <- (aic_pow_iter_comm p q x k0). exact Hb0.
-Qed.
+      * simpl. rewrite (Hcomm k0). exact Hb0.
+Defined.
 
-(* half 域燃料充足性：2·p ≤ q、预算 E ≥ 2，fuel := x 即足（严格首破面） *)
+(* Half-domain fuel sufficiency: 2*p <= q and budget E >= 2, fuel := x
+   suffices (strict first-break face). *)
 Theorem aic_fuel_sufficient_half : forall fuel p q x E,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 2 E -> NatLe x fuel ->
   sigT (fun k : nat => prod (NatLe k fuel)
@@ -403,9 +385,10 @@ Proof.
     + apply (NatLe_lift 2 y).
       pose proof (NatLe_drop 2 E HE).
       pose proof (NatLe_drop E y Hy). lia.
-Qed.
+Defined.
 
-(* qbound 域燃料充足性：预算 E ≥ q、任意 p<q，fuel := x 即足（严格首破面） *)
+(* Qbound-domain fuel sufficiency: budget E >= q, any p < q, fuel := x
+   suffices (strict first-break face). *)
 Theorem aic_fuel_sufficient_qbound : forall fuel p q x E,
   NatLe 1 p -> NatLe (Datatypes.S p) q -> NatLe q E -> NatLe x fuel ->
   sigT (fun k : nat => prod (NatLe k fuel)
@@ -420,9 +403,10 @@ Proof.
     + apply (NatLe_lift q y).
       pose proof (NatLe_drop q E HqE).
       pose proof (NatLe_drop E y Hy). lia.
-Qed.
+Defined.
 
-(* 调用侧自动燃料：half 域上枚举器读数即首破步数（Hterm 供给面闭合） *)
+(* Caller-side automatic fuel: on the half domain the enumerator reading
+   is a first-break step count (the Hterm slot closed by sufficiency). *)
 Theorem aic_k_enum_auto_half : forall p q A E,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 2 E -> NatLe (Datatypes.S E) A ->
   NatLe (Datatypes.S (aic_pow_iter p q A (aic_k_enum A p q A E))) E.
@@ -434,35 +418,35 @@ Proof.
   - exact H2p.
   - exact HE.
   - apply (NatLe_lift A A). pose proof (NatLe_drop (Datatypes.S E) A HAE). lia.
-Qed.
+Defined.
 
-(* 定点档烟测一（数值定装）：kappa=1/2、A=1000、E=5 的减半首破枚举
-   （衰减链 1000→500→250→125→63→32→16→8→4，4 < 5 首破于第 8 步） *)
+(* Spot check one (concrete numeral pin): kappa = 1/2, A = 1000, E = 5;
+   the halving chain 1000 -> 500 -> ... -> 4 first breaks at step 8. *)
 Eval vm_compute in (aic_k_enum 50 1 2 1000 5).
 
-(* 定点档烟测二：kappa=3/4、A=50、E=4 严格档（衰减链至第 10 步达 4，
-   4 < 4 不破，第 11 步达 3 首破——与 CD le 档同数据读 10 对照，语义分立
-   实拍） *)
+(* Spot check two (concrete numeral pin): kappa = 3/4, A = 50, E = 4;
+   the chain reaches 4 at step 10 (not strictly below 4) and first
+   breaks at step 11 -- the strict-threshold reading. *)
 Eval vm_compute in (aic_k_enum 50 3 4 50 4).
 
 (* ============================================================ *)
-(* Part 1：req 实面对应形（UpReqAttnIter §ReqAttnIter 证书子集 22 槽）——   *)
-(*   率 omd := req_minus one delta（即 1−δ）。率双证书 exact 直接使用宿主    *)
-(*   出节件（出节签名经 Check @ 检验确定：agq_omd_pos 五参无 delta_pos、  *)
-(*   agq_omd_lt_one 五参有 delta_pos——discharge 最小化分立）；幂单调腿    *)
-(*   以 NatLe Set 载体重述；诚实 arch 槽计算器；宿主主定理 2 直接使用；      *)
-(*   K7 主件（均匀 TV 收缩 NatLe 面）＋sigT 模量见证；端到端主定理 3      *)
-(*   双投影三件（零重放纯投影）。                                          *)
+(* Part 1: req-face counterparts over the honest summation and decay    *)
+(*   interface, with rate omd := req_minus one delta (= 1 - delta).     *)
+(*   The interface class of the dependency tree is unparameterized and  *)
+(*   carried by the global Real with global instance; per the landed    *)
+(*   precedent the order and equality carriers are pinned to the        *)
+(*   concrete real_lt / real_eq / real_le, and zero/one/plus/mult/abs   *)
+(*   resolve through the global instance.  All statement faces are      *)
+(*   informative: lt/le/req are Set-valued carriers, order premises on  *)
+(*   nat travel NatLe, existence travels sigT.                          *)
 (* ============================================================ *)
 
 Section AicAttnIterCalc.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 
-(* ---- 求和与 abs 诚实接口（宿主证书子集对应形，逐位同型） ---- *)
+(* ---- Summation and abs honest-interface slots (positionwise) ---- *)
 Variable sum_ext :
   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
 Variable sum_linear :
@@ -479,13 +463,13 @@ Variable abs_sum_le_h :
   forall f : S -> R, le (abs (sumf f)) (sumf (fun s : S => abs (f s))).
 Variable abs_nonneg_h : forall a : R, le zero (abs a).
 
-(* ---- Boltzmann 侧证书子集 ---- *)
+(* ---- Boltzmann side slots ---- *)
 Variable D : R.
 Variable D_pos : lt zero D.
 Variable energy : S -> R.
 Variable Z_thermo_i_pos : lt zero (Z_thermo_i S sumf D D_pos energy).
 
-(* ---- Markov 侧证书子集 ---- *)
+(* ---- Markov side slots ---- *)
 Variable transition : S -> S -> R.
 Variable transition_row_i :
   forall s : S, req (sumf (fun s' : S => transition s s')) one.
@@ -509,28 +493,26 @@ Variable abs_ge_zero_i : forall a : R, le zero a -> req (abs a) a.
 Variable p_steady_i :
   forall s' : S,
     req (sumf (fun s : S => mult (bdist s) (transition s s'))) (bdist s').
-(* 几何击穿诚实接口槽（宿主 arch_pow_i 同形对应；幂底换 req_r_pow omd） *)
+(* Geometric decay honest-interface slot (power base req_r_pow omd) *)
 Variable arch_pow_i :
   forall (a : R), lt zero a -> forall eps : R, lt zero eps ->
     sigT (fun N : nat => lt (mult a (req_r_pow (req_minus one delta) N)) eps).
 
-(* ===== 率抽取双证书（exact 直接使用宿主出节件；出节实参经检验确定：      *)
-(*   agq_omd_pos 五参（无 delta_pos）、agq_omd_lt_one 五参（有 delta_pos） *)
-(*   ——同一节两主证书出节参数面分立，使用前逐件 Check @ 确定序。 ========== *)
+(* ===== Rate extraction certificates (direct use of the host exits) ===== *)
 
 Lemma aic_rate_pos : lt zero omd.
 Proof.
   exact (agq_omd_pos delta delta_lt_one lt_plus_compat_lt_le_i).
-Qed.
+Defined.
 
 Lemma aic_rate_lt_one : lt omd one.
 Proof.
   exact (agq_omd_lt_one delta delta_pos lt_plus_compat_le_lt_i).
-Qed.
+Defined.
 
-(* ===== 幂单调腿的 Set 载体重述（宿主 agq_r_pow_dec_iter 的 Prop 序界面   *)
-(*   (m <= n)%nat 在本件语句面以 NatLe 重述；Prop 界只经 NatLe_drop 进证明 *)
-(*   体，零 Prop 消入 Set。） ============================================ *)
+(* ===== Power monotonicity on the Set carrier: the host's nat order
+   premise (m <= n) is restated on the statement face as NatLe m n;
+   the Prop face is read out by NatLe_drop only inside the proof body. ===== *)
 
 Lemma aic_r_pow_dec_iter_set : forall m n : nat,
   NatLe m n -> le (req_r_pow omd n) (req_r_pow omd m).
@@ -538,9 +520,9 @@ Proof.
   intros m n Hmn.
   exact (agq_r_pow_dec_iter delta delta_pos delta_lt_one
            lt_plus_compat_lt_le_i m n (NatLe_drop m n Hmn)).
-Qed.
+Defined.
 
-(* ===== 诚实 arch 槽计算器（精度到步数的见证读数） ====================== *)
+(* ===== Honest arch-slot calculator (precision-to-step witness reading) ===== *)
 
 Definition aic_arch_k (a : R) (Ha : lt zero a)
   (eps : R) (Heps : lt zero eps) : nat :=
@@ -551,10 +533,10 @@ Theorem aic_arch_k_budget : forall (a : R) (Ha : lt zero a)
   lt (mult a (req_r_pow omd (aic_arch_k a Ha eps Heps))) eps.
 Proof.
   intros a Ha eps Heps. exact (projT2 (arch_pow_i a Ha eps Heps)).
-Qed.
+Defined.
 
-(* ===== 宿主主定理 2 直接使用（收缩脊柱读出面：率 req_r_pow omd n 显式在   *)
-(*   语句面） =========================================================== *)
+(* ===== Host main theorem 2, read out directly (the explicit rate
+   req_r_pow omd n sits on the statement face) ===== *)
 
 Theorem aic_tv_iter_proj : forall (n : nat) (mu : S -> R),
   req (sumf mu) one ->
@@ -566,13 +548,13 @@ Proof.
            D D_pos energy Z_thermo_i_pos transition transition_row_i
            delta delta_lt_one minorization lt_plus_compat_lt_le_i sum_swap_i
            abs_ge_zero_i p_steady_i n mu Hmu).
-Qed.
+Defined.
 
-(* ===== K7 主件：精度到步数计算器＋均匀收缩正确性 ======================= *)
-(*   aic_step_calc：TV0 := tv(mu0,p) > 0 的 arch 槽读数（projT1）；       *)
-(*   aic_step_calc_correct：对全部 n ≥ N（NatLe 序界），迭代 TV 严格低于   *)
-(*   预算 eps——agq_iterate_converges 同链 NatLe 重述（agq_tv_iter 腿＋    *)
-(*   NatLe 幂单调腿＋arch 预算腿，le_lt_trans 双段换轨）。 ================ *)
+(* ===== Precision-to-step calculator + uniform contraction correctness.
+   aic_step_calc reads the arch slot at TV0 := tv(mu0, p); its
+   correctness gives, for every n >= N (NatLe order carrier), an iterate
+   TV strictly below eps: the agq_tv_iter leg, the NatLe power
+   monotonicity leg and the arch budget leg chained by le_lt_trans. ===== *)
 
 Definition aic_step_calc (mu0 : S -> R) (Hmu : req (sumf mu0) one)
   (eps : R) (Heps : lt zero eps) (Htv0 : lt zero (tv_i S sumf mu0 bdist))
@@ -591,15 +573,14 @@ Proof.
   apply (le_lt_trans _ (mult (req_r_pow omd n) (tv_i S sumf mu0 bdist)) _).
   - exact (aic_tv_iter_proj n mu0 Hmu).
   - apply (le_lt_trans _ (mult (req_r_pow omd N) (tv_i S sumf mu0 bdist)) _).
-    + apply (le_mult_compat_weak (req_r_pow omd n) (req_r_pow omd N)
-               (tv_i S sumf mu0 bdist)).
+    + apply (le_mult_compat_weak _ _ _).
       * exact (agq_tv_nonneg S sumf sum_nonneg_h abs_nonneg_h mu0 bdist).
       * exact (aic_r_pow_dec_iter_set N n Hn).
     + exact (lt_id_l _ _ _
                (mult_comm (req_r_pow omd N) (tv_i S sumf mu0 bdist)) HN).
-Qed.
+Defined.
 
-(* sigT 封装（均匀 TV 收缩模量见证型；宿主主定理 3 结论面的 NatLe 载体形） *)
+(* sigT package (uniform TV contraction modulus witness type) *)
 Theorem aic_mixing_modulus_sigT : forall (mu0 : S -> R)
   (Hmu : req (sumf mu0) one) (eps : R) (Heps : lt zero eps)
   (Htv0 : lt zero (tv_i S sumf mu0 bdist)),
@@ -612,8 +593,9 @@ Proof.
   intros n Hn. exact (aic_step_calc_correct mu0 Hmu eps Heps Htv0 n Hn).
 Defined.
 
-(* ===== 端到端主定理 3 双投影（零重放纯投影：步数读数 projT1、均匀收缩   *)
-(*   正确性 projT2 经 NatLe_drop 桥、sigT 封装） ======================== *)
+(* ===== End-to-end convergence projections of the host main theorem 3:
+   the step reading projT1, the uniform correctness read through the
+   NatLe bridge, and the sigT package. ===== *)
 
 Definition aic_conv_step_calc (mu0 : S -> R) (Hmu : req (sumf mu0) one)
   (eps : R) (Heps : lt zero eps) (Htv0 : lt zero (tv_i S sumf mu0 bdist))
@@ -640,9 +622,9 @@ Proof.
               mu0 Hmu eps Heps Htv0) as [N HN].
   intros n Hn.
   exact (HN n (NatLe_drop _ _ Hn)).
-Qed.
+Defined.
 
-(* sigT 封装（端到端均匀收缩模量见证型） *)
+(* sigT package (end-to-end uniform contraction modulus witness type) *)
 Theorem aic_conv_modulus_sigT : forall (mu0 : S -> R)
   (Hmu : req (sumf mu0) one) (eps : R) (Heps : lt zero eps)
   (Htv0 : lt zero (tv_i S sumf mu0 bdist)),
@@ -658,18 +640,26 @@ Defined.
 End AicAttnIterCalc.
 
 (* ============================================================ *)
-(* 审计口：公理面（全 Closed 预期）＋可提取强证（照系列模板模式）        *)
+(* Audit section: assumption face (all expected Closed)                 *)
 (* ============================================================ *)
 
+Print Assumptions aic_ceil_div_le.
+Print Assumptions aic_iter_step_bound.
+Print Assumptions aic_pow_iter_exact_ge.
 Print Assumptions aic_k_enum_correct.
 Print Assumptions aic_k_enum_minimal.
 Print Assumptions aic_k_enum_first_break.
 Print Assumptions aic_k_enum_logface.
+Print Assumptions aic_iter_lt_decay.
+Print Assumptions aic_iter_lt_half.
+Print Assumptions aic_iter_lt_q.
+Print Assumptions aic_fuel_sufficient_gen.
 Print Assumptions aic_fuel_sufficient_half.
 Print Assumptions aic_fuel_sufficient_qbound.
 Print Assumptions aic_k_enum_auto_half.
 Print Assumptions aic_rate_pos.
 Print Assumptions aic_rate_lt_one.
+Print Assumptions aic_r_pow_dec_iter_set.
 Print Assumptions aic_arch_k_budget.
 Print Assumptions aic_tv_iter_proj.
 Print Assumptions aic_step_calc_correct.
@@ -677,5 +667,6 @@ Print Assumptions aic_mixing_modulus_sigT.
 Print Assumptions aic_conv_step_correct.
 Print Assumptions aic_conv_modulus_sigT.
 
-(* 提取口：nat 面计算器四件（真 Fixpoint，无桩无截断） *)
+(* Extraction face: the four nat-face calculator units (true Fixpoints,
+   no stubs, no truncation) *)
 Separate Extraction aic_ceil_div aic_iter aic_pow_iter aic_k_enum.

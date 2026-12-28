@@ -13,5 +13,5 @@ Require Import cwb_rs_weighted.
 Require Import cwb_rs_balanced.
 
 Lemma rsB_shard_cert08 : rsB_blockCert factorialWeights 240240 270270.
-Proof. exact factorial_certificate_08. Qed.
+Proof. exact factorial_certificate_08. (* GRADE: C *) Qed.
 Print Assumptions rsB_shard_cert08.

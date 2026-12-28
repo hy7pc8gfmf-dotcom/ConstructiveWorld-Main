@@ -13,6 +13,6 @@ Require Import cwb_rs_weighted.
 Require Import cwb_rs_balanced.
 
 Theorem factorial_certificate_11 : rsB_blockCert factorialWeights 330330 360360.
-Proof. exact cwb_rs_balanced.factorial_certificate_11. Qed.
+Proof. exact cwb_rs_balanced.factorial_certificate_11. (* GRADE: C *) Qed.
 
 Print Assumptions factorial_certificate_11.

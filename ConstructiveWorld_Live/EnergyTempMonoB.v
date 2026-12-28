@@ -1,31 +1,33 @@
-(* ============================================================
-   EnergyTempMonoB.v — 温度-能量单调性 Bishop 档（≤_B 形）。
-   使命：交付温度-能量单调性的 Real 层 Bishop 档——t1 < t2 ⟹
-     real_le_b (E(t1)) (E(t2))（Bishop 形非严格序，Real 层对位
-     Id energy_exp_temp_mono @S04_RealExpLogConv.v:3733 的构造性
-     最强免费档）。
-   路线（依存恒等档 + Bishop KL≥0 + leb3 序代数）：
-     ① 主恒等式 retm_energy_temp_kl_pair_ident：
-        KL(p_{t2}‖p_{t1}) + KL(p_{t1}‖p_{t2}) == (β1−β2)·(E2−E1)；
-     ② real_gibbs_inequality_B（Bishop 形 KL≥0：0 ≤_B Σ kl_term，
-        归一化前提由 retm_pB_norm 直供、逐点正性由 retm_pB_pos
-        语句面原生证书直供）；
-     ③ 两个合取肢相加得 0 ≤_B KL 对和；
-     ④ 恒等式换形得 0 ≤_B (β1−β2)·(E2−E1)（无条件件）；
-     ⑤ β 差正性：t1<t2 ⟹ 1/t2<1/t1 ⟹ 0<β1−β2；
-     ⑥ 负系数反变：正缩放乘 inv(β1−β2) 后代数链闭合得 0 ≤_B (E2−E1)；
-     ⑦ 终桥：0 ≤_B (E2−E1) ⟹ E1 ≤_B E2。
-   对标：UpReqTempDual.v:40-44（严格档需 KL 严格正接口，未建）；
-     UpRealLeB 结论 1（real_le_b → real_le 构造性不可证）；故本件
-     无条件闭合的最强免费档＝Bishop 形 ≤_B。
-   构造性：零承认件；语句面全 Set（real_le_b 为 Set 值 forall 型、
-     real_lt 为 sigT 见证型），零 Or 分支、零 Prop 前提位；全件
-     Qed 真证；可提取（Obj.magic=0）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   依赖：CW_ConstructiveWorld_219（S01–S15）；UpRealLeB/
-     UpRealLeB2/UpRealLeB3；RealEnergyTempMono（retm_ 恒等档族）。
-   ============================================================ *)
+(* ConstructiveWorld-Set -- temperature-energy monotonicity of the Gibbs ensemble in Bishop form. *)
 
+(** * EnergyTempMonoB: expected energy increases monotonically in temperature.
+
+    Mission.  For a finite sample with score [u], the expected energy
+      [retm_Eexp] is monotone in the temperature in the Bishop form:
+      [etm_energy_temp_mono_b] derives [real_le_b (E t1) (E t2)] from
+      [t1 < t2], summing the Gibbs bounds [real_gibbs_inequality_B] over
+      the KL pair identity [retm_energy_temp_kl_pair_ident], then
+      contracting by [etm_beta_diff_pos] and [etm_le_b_scale_inv_zero].
+
+    Dependencies.  Stdlib [QArith.Qring].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpRealLeB], [UpRealLeB2], [UpRealLeB3],
+      [RealEnergyTempMono] of this development.
+
+    References.  This development, EnergyTempMonoB.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" EnergyTempMonoB.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -48,30 +50,42 @@ Require Import UpRealLeB3.
 Require Import RealEnergyTempMono.
 
 (* ============================================================ *)
-(* Part 0：代数捷径 + 零乘左形                                        *)
+(* Part 0. Algebraic shortcut and the left zero-product form       *)
 (* ============================================================ *)
 
-(* 代数恒等捷径：加/乘/负/原子项上的 real_eq 一步 ring 闭合
-   （CWC 卡配方复刻，独立命名；含 inv_pos_correct/log 类 Bishop 等式
-   桥的恒等不可用本捷径，须走 real_eq_trans 链） *)
+(* Algebraic shortcut: an equality of reals whose two sides differ only in
+   the bracketing of plus, mult and opp closes in one step.  The tactic
+   reduces the goal to the underlying rational arithmetic: the pointwise
+   difference goal is carried by [QeqT], so the tactic first bridges it to
+   the propositional equality [Qeq] with [qeq_imp_qeqT] (the equality
+   [ring] is registered for), projects each operation with the pointwise
+   lemmas through the [qeqT_imp_qeq] conversion, and lets [ring] close the
+   remaining rational identity; equality bridges such as
+   [real_inv_pos_correct] do not reduce by projection and must travel
+   through [real_eq_trans] chains. *)
 Ltac etm_alg :=
-  apply real_eq_of_zero_diff; intro n;
-  repeat first [ rewrite real_plus_proj | rewrite real_mult_proj | rewrite real_opp_proj ];
+  apply real_eq_of_zero_diff; intro n; apply qeq_imp_qeqT;
+  repeat first [ rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _))
+               | rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _))
+               | rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _)) ];
   ring.
 
-(* 0·a == 0（库件 real_mult_zero 是 x·0==0 形，comm 桥补左乘形） *)
+(* [0 * a == 0]: the library lemma [real_mult_zero] has the shape
+   [x * 0 == 0]; commutativity bridges the left-factor form. *)
 Lemma etm_mult_zero_l : forall a : Real, real_eq (real_mult real_zero a) real_zero.
 Proof.
   intro a. exact (real_eq_trans (real_mult real_zero a) (real_mult a real_zero) real_zero (real_mult_comm real_zero a) (real_mult_zero a)).
 Qed.
 
 (* ============================================================ *)
-(* Part 1：β 差正性 + 负系数反变闭合件                                 *)
+(* Part 1. Beta-difference positivity and negative-coefficient     *)
+(* contravariance closers                                          *)
 (* ============================================================ *)
 
-(* t1 < t2 ⟹ 0 < β1−β2（β := 1/t）
-   链：real_inv_lt_contra（S07 严格逆反序）给 1/t2 < 1/t1，
-   real_lt_opp_plus（S07 差正性桥）给 0 < β1 + (−β2)。 *)
+(* [t1 < t2] implies [0 < b1 - b2] for the inverse temperatures
+   [b := 1/t].  The strict order reversal under inversion
+   [real_inv_lt_contra] gives [1/t2 < 1/t1], and the difference-positivity
+   bridge [real_lt_opp_plus] gives [0 < b1 + (-b2)]. *)
 Lemma etm_beta_diff_pos : forall (t1 t2 : Real)
   (Ht1 : real_lt real_zero t1) (Ht2 : real_lt real_zero t2),
   real_lt t1 t2 ->
@@ -83,11 +97,15 @@ Proof.
              (real_inv_lt_contra t1 t2 Ht1 Ht2 Ht12)).
 Qed.
 
-(* 正系数除闭合（负系数反变核心件）：0 < c、0 ≤_B c·D ⟹ 0 ≤_B D。
-   正缩放 leb3_le_b_pos_scale（右因子形）乘 inv(c)：
-   (0·inv c) ≤_B ((c·D)·inv c)，两端 real_eq 运输——左端 0·inv c == 0，
-   右端 (c·D)·inv c == (c·(D·inv c)) == (c·(inv c·D)) == ((c·inv c)·D)
-   == 1·D == D 五步 real_eq_trans 链（inv 处不可走 proj 捷径）。 *)
+(* Division by a positive coefficient closes the contravariance step:
+   [0 < c] and [0 <=_B c * D] imply [0 <=_B D].  Scaling the positive
+   multiple by [inv c] through the right-factor form
+   [leb3_le_b_pos_scale] gives [(0 * inv c) <=_B ((c * D) * inv c)]; both
+   endpoints transport along [real_eq] -- the left one because
+   [0 * inv c == 0], the right one through the five-step
+   [real_eq_trans] chain [(c * D) * inv c == c * (D * inv c) ==
+   c * (inv c * D) == (c * inv c) * D == 1 * D == D] (the inverse step
+   cannot take the projection shortcut). *)
 Lemma etm_le_b_scale_inv_zero : forall (c D : Real),
   real_lt real_zero c -> real_le_b real_zero (real_mult c D) ->
   real_le_b real_zero D.
@@ -123,13 +141,16 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：KL 对和 ≥_B 0 与缩放恒等式 ≥_B 0（均无条件）                *)
+(* Part 2. The KL pair sum and the scaled identity are             *)
+(* nonnegative in the Bishop order, unconditionally                *)
 (* ============================================================ *)
 
-(* 0 ≤_B KL(p_{t2}‖p_{t1}) + KL(p_{t1}‖p_{t2})（无条件件）
-   real_gibbs_inequality_B（UpRealLeB E.13 Bishop 形 KL≥0）两个合取肢：
-   归一化 retm_pB_norm、逐点正性 retm_pB_pos（语句面原生证书）直供；
-   real_le_b_plus_compat 相加后 0+0==0 左端运输。 *)
+(* [0 <=_B KL(p_{t2}||p_{t1}) + KL(p_{t1}||p_{t2})] holds
+   unconditionally.  The two conjunct premises of the Bishop-form Gibbs
+   bound [real_gibbs_inequality_B] are supplied by [retm_pB_norm]
+   (normalization) and [retm_pB_pos] (pointwise positivity);
+   [real_le_b_plus_compat] adds the two bounds, and the left endpoint
+   transports along [0 + 0 == 0]. *)
 Lemma etm_kl_pair_nonneg_b :
   forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
     (t1 : Real) (Ht1 : real_lt real_zero t1) (t2 : Real) (Ht2 : real_lt real_zero t2),
@@ -155,8 +176,10 @@ Proof.
              real_zero (retm_KL X u s0 l t1 Ht1 t2 Ht2) Hkl21 Hkl12).
 Qed.
 
-(* 0 ≤_B (β1−β2)·(E2−E1)（无条件件；恒等档 × Bishop KL≥0 直接合成）
-   恒等式 retm_energy_temp_kl_pair_ident 右端换形（leb3_le_b_eq_r）。 *)
+(* [0 <=_B (b1 - b2) * (E2 - E1)] holds unconditionally, composing the KL
+   pair nonnegativity with the identity
+   [retm_energy_temp_kl_pair_ident]; [leb3_le_b_eq_r] transports the
+   bound to the scaled right-hand side of that identity. *)
 Lemma etm_energy_scaled_nonneg_b :
   forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
     (t1 : Real) (Ht1 : real_lt real_zero t1) (t2 : Real) (Ht2 : real_lt real_zero t2),
@@ -174,15 +197,19 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 3：主定理——温度-能量单调 Bishop 档                             *)
+(* Part 3. Main theorem: temperature-energy monotonicity in        *)
+(* Bishop form                                                     *)
 (* ============================================================ *)
 
-(* t1 < t2 ⟹ E(t1) ≤_B E(t2)
-   终桥（0 ≤_B (E2−E1) ⟹ E1 ≤_B E2）逐 eps 展开：
-   给 eps>0，0 < (E2−E1)+eps（Hediff）右加平移 E1（real_lt_plus_compat_
-   lt_le 右加形）得 0+E1 < (E2−E1)+eps+E1；两端换形——左 0+E1 == E1
-   （comm + zero），右 (E2−E1)+eps+E1 == E2+eps（etm_alg 一步）；再
-   E1+0 == E1 左端运输闭合。 *)
+(* [t1 < t2] implies [E(t1) <=_B E(t2)].  The final bridge from
+   [0 <=_B E2 - E1] to [E1 <=_B E2] unfolds along [eps]: given
+   [eps > 0], positivity of [(E2 - E1) + eps] transports by right
+   addition of [E1] (the right-additive form of
+   [real_lt_plus_compat_lt_le]) to [0 + E1 < (E2 - E1) + eps + E1];
+   both endpoints then change form, the left one because
+   [0 + E1 == E1] (commutativity plus zero), the right one because
+   [(E2 - E1) + eps + E1 == E2 + eps] closes in one [etm_alg] step;
+   the left endpoint finally transports along [E1 + 0 == E1]. *)
 Theorem etm_energy_temp_mono_b :
   forall (X : Type) (u : X -> Real) (s0 : X) (l : list X)
     (t1 : Real) (Ht1 : real_lt real_zero t1) (t2 : Real) (Ht2 : real_lt real_zero t2),
@@ -202,7 +229,8 @@ Proof.
   apply (RealSetoid.real_lt_id_l (retm_Eexp X u s0 l t1 Ht1)
            (real_plus real_zero (retm_Eexp X u s0 l t1 Ht1))
            (real_plus (retm_Eexp X u s0 l t2 Ht2) eps)).
-  - (* E1 == 0+E1：zero 与 comm 双肢 trans（real_eq_sym 双 Real 参显式，term 式占位） *)
+  - (* [E1 == 0 + E1]: transitivity through the zero and commutativity
+       branches; [real_eq_sym] takes both [Real] arguments explicitly. *)
     exact (real_eq_trans (retm_Eexp X u s0 l t1 Ht1)
              (real_plus (retm_Eexp X u s0 l t1 Ht1) real_zero)
              (real_plus real_zero (retm_Eexp X u s0 l t1 Ht1))
@@ -219,7 +247,8 @@ Proof.
                                     eps)
                         (retm_Eexp X u s0 l t1 Ht1))
              (real_plus (retm_Eexp X u s0 l t2 Ht2) eps)).
-    + (* (E2−E1)+eps+E1 == E2+eps：纯加负代数一步闭合 *)
+    + (* [(E2 - E1) + eps + E1 == E2 + eps]: pure plus/minus algebra
+         closing in one [etm_alg] step. *)
       etm_alg.
     + apply (real_lt_plus_compat_lt_le real_zero
                (real_plus (real_plus (retm_Eexp X u s0 l t2 Ht2)
@@ -230,7 +259,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* G4 证据：全件零外部未证假设                                         *)
+(* Audit: every named statement is closed under the global context *)
 (* ============================================================ *)
 Print Assumptions etm_mult_zero_l.
 Print Assumptions etm_beta_diff_pos.

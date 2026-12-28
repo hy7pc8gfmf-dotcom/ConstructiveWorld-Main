@@ -1,100 +1,129 @@
-(* ==========================================================================)
-   abl_tail_supply_69.v — 施工组 E（尾百假设消解专项批三·F8 去 DO 保序族
-   槽实态核验与 W 类响亮记录件）
-   ── 使命：批三使命面为「DO-free bs_abs＋bs_lpc（lt_plus_compat_lt_le）两
-      供给定理（fa53 证明体去支副本、独立重演两支形，禁 Require fa53 后
-      复用）」。本文件依现档实态核验判定：该两供给定理在抽象接口层不可成证，
-      本件改判 W 类响亮记录件（条款 G：失败要响、禁静默降级、禁占位）。
-      核验链（全部现档实读＋机检探查件）：
-      （一）配方溯源：卡 5 所载去支配方（展开 le 定义面、destruct 前件得
-         lt／eq 两支、lt 支走类字段 lt_plus_compat、eq 支走同余＋平移件）
-         与 S07_RealSetoidExpLog.v:6154-6159 real_lt_plus_compat_lt_le 证明体
-         逐字同构——该配方仅在具体 Real 层可行：real_le 即 Or(lt,eq) 透明
-         定义（S02_CauchyComplete.v:472）、real_lt 即 eps 形透明定义（S02:
-         468），具体层平移件 real_lt_plus_translate（S07:6116）首步即展开
-         real_lt 的 eps 形做同形分解。
-      （二）槽层核实：本族槽所在节为抽象接口投影环境（P7BoundedSoftmax
-         Deep.v:153-176 段三节、Arch_Up_01.v:763-798 FirewallLoop 节与
-         :1139-1176 EntropyGainQuant 节，le 均:=@le RI），语句面取抽象类
-         字段：le 为不透明字段（S01_BaseRing.v:152-153），全类仅 lt_le_iff
-         （S01:172）单向入 le，无任何 le 分解字段；配方首步（destruct le
-         前件）在抽象层不可写。
-      （三）平移墙：配方 eq 支所需单侧严格平移在纯字段内不可导——fa53 件头
-         自证「两族语句在 RealInterfaceEnhanced 纯字段内不可直接导出（缺
-         单侧严格平移）」；UpAblT2b_fa53_lpc_broadcast.v 头注诚实登记「抽象
-         R 上混合保序不成立」；S08_RealMainlineDPO.v:2269 明注线序性质
-         「可实例化」（具体层事实）；Arch_Up_01 FirewallLoop 节将
-         lt_minus_nonneg 保留为节内接口前提（未入类字段），且本槽四处使用位
-         （:822/:1004/:1233/:1522）le 实参全取 le_refl——使用面所需恰为
-         不可导的单侧平移本身。
-      （四）在役先例面：全库本族槽供给一律带 DecidableOrder 前提——
-         fa53_compat_abs.v:109/:147（抽象层带 DO）、AbsLeId.v:47（带 DO 全参
-         形）、UpAblT1b_AttnDoeblin.v:158-176（节带 DO）、UpAblT-13_
-         UpEntropyGainReq.v:35/:75/:115/:155（节带 DO）、UpAblP2WByPass.v:
-         611-634（段四广播带 DO）；DO-free 版本不在库非因疏漏，而因抽象层
-         不可成证。
-      （五）机检三臂对照（probe_dofree69.v，池内自消件，日志
-         _log/probe_dofree69.log）：A 臂＝抽象 RI＋DO 下 fa53 两件
-         与槽语句同形成立；B 臂＝抽象 RI 无 DO 节内 destruct le／lt 前件双
-         Fail（机检实录）；C 臂＝具体层同形分解为定义性恒等、S07:6135/:6154
-         配方之果在库成立。
-      批四依赖联动：Arch_Up_01 两 lt_plus_compat_lt_le 槽（:797-798/:1175-1176）
-      应随本判定改归 W 类真前提（同卡 10 LPO 族判例），不发供给文件；P7B 两槽
-      （:175-176）同判。
-   ── 墙形与坐标（登记三要素）：
-      墙形一（bs_abs 槽）：forall (RI : RealInterfaceEnhanced) (a : @R RI),
-        @le RI (@zero RI) a -> Id (@abs RI a)；
-      墙形二（bs_lpc 槽）：forall (RI : RealInterfaceEnhanced)
-        (a b c d : @R RI), @lt RI a b -> @le RI c d ->
-        @lt RI (@plus RI a c) (@plus RI b d)；
-      防线位坐标：P7BoundedSoftmaxDeep.v:175-176；Arch_Up_01.v:797-798／
-        :1175-1176；
-      邻接已证件坐标：fa53_compat_abs.v:109/:147（抽象层带 DO 版）；
-        AbsLeId.v:47；UpAblT2b_fa53_lpc_broadcast.v:57-107（带 DO 薄严链
-        广播八节十一槽）；S07_RealSetoidExpLog.v:6135/:6154（DO-free 具体
-        层版——去支配方真落点层）；
-      本件边界形（见下区声明）：tsp_f8_lt_le_mixed_plus_le／
-        tsp_f8_le_lt_mixed_plus_le（抽象层 DO-free 非严形）。
-   ── 依赖：S01_BaseRing（接口类与字段来源，只读引用，既有件零字节不动）；
-      本件零 Require fa53_compat_abs（其体带 DO，禁复用条款依使命原文履行，
-      本件证明体亦零复用其名）。
-   ── 对标行：去支配方原体＝S07_RealSetoidExpLog.v:6154-6159（具体层）；带
-      DO 抽象层正本＝fa53_compat_abs.v:103-118/:141-152；段四广播先例＝
-      UpAblP2WByPass.v:611-634；非严组合配料＝S01_BaseRing 类字段 lt_le_iff
-      :172＋le_plus_compat:233；配方细节＝沙箱/现役/abl_tail_supply_pool/
-      _log/供给文件配方笔记.md；对照探查件＝同目录 probe_dofree69.v
-      （池内自消件非交付件）＋_log/probe_dofree69.log。
-   ── 构造性注记：全件两定理 Qed 真构造，零承认式声明、零悬置前提、零经典
-      逻辑；语句面承载位全 Set 形（lt／le／Id 皆 Set 值，零 Prop 泄露）；
-      证明体仅 intros＋exact（类字段 lt_le_iff＋le_plus_compat 两步组合）；
-      两定理 Print Assumptions 取全 Closed 判据；文件尾提取探查件取 Obj.magic
-      计 0 判据（若触实例记录转写类非零或提取器硬错，照池内先例如实分段
-      登记，禁虚报通过）。
-   ── 边界形防注水声明：本件两定理为对照边界形，非槽供给——语句面与批三
-      两槽不等（结论位 le，非 lt；亦不覆盖 Id (abs a) a 槽），不能喂槽、
-      不计入卡 5 五槽消解账；其用途＝机检固化「DO-free 可达之界」：
-      lt_le_iff 升格＋le_plus_compat 组合闭合非严结论，严格性缺口即平移墙。
-   ── 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-      cd 沙箱/现役/abl_tail_supply_pool；道闸核 rocq 进程数 ≤1 方起编；
-      单道顺序；ulimit -s 65532；
-      nice -19 rocq c -native-compiler no -Q /Users/apple/Desktop/
-      ConstructiveWorld/vo_local_world_unified_0930 "" abl_tail_supply_69.v
-      （统一缓存只读指向，输出 .vo 落本池 cwd；绿判四要素：EXIT=0／
-      日志真错行 0／vo 头 8 字节 436f7121 00015ff4／vo 新于 v）。
-   ── 交付声明：本件为中文声明的零承认件：全文件零承认式声明、零悬置前提、
-      零经典逻辑，全部结论 Qed 真构造闭合；同时为响亮记录件：本件不含批三
-      使命面两槽的供给定理（机检不可成证，链见上），两槽改归 W 类真前提
-      登记，批四相应槽不发供给文件。
-   ========================================================================== *)
+(* ========================================================================= *)
+(*  abl_tail_supply_69.v -- DO-free order-preservation boundary-record piece. *)
+(*  Mission. Two supply theorems were requested ("DO-free bs_abs" and         *)
+(*    "bs_lpc", the lt_plus_compat_lt_le shape).  The present-state audit     *)
+(*    concludes both are unprovable over the abstract ordered-field           *)
+(*    interface; per the loud-failure clause (fail loudly, never silently     *)
+(*    downgrade, never placeholder) this piece registers the two slots as     *)
+(*    true premises and ships only the two DO-free non-strict BOUNDARY        *)
+(*    forms; the full evidence chain, wall shapes and the anti-inflation      *)
+(*    declaration live in the evidence record below.                          *)
+(*  Dependencies. S01_BaseRing single item (abstract interface class and      *)
+(*    fields; fa53-style minimal dependency face; existing pieces            *)
+(*    untouched).  Zero Require fa53_compat_abs: its body carries a          *)
+(*    DecidableOrder premise, reuse is forbidden by the mission text, and    *)
+(*    no proof body below references its names.                              *)
+(*  References. Branch-splitting recipe original = S07_RealSetoidExpLog.v    *)
+(*    6154-6159 (concrete layer); abstract with-DO originals =               *)
+(*    fa53_compat_abs.v 103-118 and 141-152; section-four broadcast          *)
+(*    precedent = UpAblP2WByPass.v 611-634; non-strict composition           *)
+(*    ingredients = S01_BaseRing class fields lt_le_iff (S01 172) plus       *)
+(*    le_plus_compat (S01 233).                                              *)
+(*  Constructivity. Both theorems close by Qed via intros + exact over the   *)
+(*    class fields lt_le_iff and le_plus_compat; statement carriers are      *)
+(*    Set-formed (lt / le / Id are Set-valued; zero Prop leakage); the       *)
+(*    piece is axiom-free with no suspended premises and no classical        *)
+(*    logic; Print Assumptions must report Closed under the global           *)
+(*    context; the trailing extraction probe is judged by Obj.magic zero.    *)
+(*  Build. rocq c -native-compiler no -q -Q . "" abl_tail_supply_69.v        *)
+(*    (single flat -Q root; dependencies present as .vo beside the piece;    *)
+(*    stack limit preset 65532).                                             *)
 
-(* ── Require 面：S01_BaseRing 单件（本件使用面＝抽象接口类字段，fa53 同款
-   最小依赖面；既有件零改动） *)
 Require Import S01_BaseRing.
 From Stdlib Require Import Extraction.
 
+(* ========================= evidence record =============================== *)
+(*                                                                            *)
+(* Require face: S01_BaseRing single item; the use face of this piece is the  *)
+(* abstract interface class fields (the fa53-style minimal dependency face);  *)
+(* existing pieces are untouched.                                             *)
+(*                                                                            *)
+(* (1) Recipe provenance: the branch-splitting recipe (unfold the le          *)
+(*     definition face; destruct the premise into lt / eq branches; lt branch *)
+(*     via the class field lt_plus_compat; eq branch via congruence plus      *)
+(*     translation lemmas) is verbatim-isomorphic to real_lt_plus_compat_lt_le*)
+(*     at S07_RealSetoidExpLog.v 6154-6159.  That recipe is feasible only at  *)
+(*     the concrete Real layer: real_le is the transparent Or(lt, eq)         *)
+(*     definition (S02_CauchyComplete.v 472), real_lt the transparent eps-form*)
+(*     definition (S02 468), and the concrete translation lemma               *)
+(*     real_lt_plus_translate (S07 6116) opens precisely by unfolding the     *)
+(*     eps form of real_lt for the same-shape split.                          *)
+(*                                                                            *)
+(* (2) Slot layer: the family slots live in abstract interface projection     *)
+(*     sections (P7BoundedSoftmaxDeep.v 153-176 section three;                *)
+(*     Arch_Up_01.v 763-798 FirewallLoop and 1139-1176 EntropyGainQuant),     *)
+(*     where le := @le RI and the statements draw on abstract class fields:   *)
+(*     le is an opaque field (S01_BaseRing.v 152-153) and the whole class     *)
+(*     offers only the one-way lt_le_iff (S01 172) into le, with no le        *)
+(*     decomposition field; the recipe's first step (destruct the le          *)
+(*     premise) is unwritable at the abstract layer.                          *)
+(*                                                                            *)
+(* (3) Translation wall: the eq branch of the recipe needs one-sided strict   *)
+(*     translation, not derivable inside pure fields.  fa53's own header      *)
+(*     concedes that the two family statements are not directly derivable     *)
+(*     inside RealInterfaceEnhanced pure fields (missing one-sided strict     *)
+(*     translation); UpAblT2b_fa53_lpc_broadcast.v honestly registers that    *)
+(*     mixed order preservation fails on an abstract R; S08_RealMainlineDPO   *)
+(*     2269 notes the linear-order property is instantiable (a concrete-layer *)
+(*     fact); Arch_Up_01 FirewallLoop keeps lt_minus_nonneg as a section      *)
+(*     interface premise (never a class field), and at the four use sites     *)
+(*     (Arch_Up_01 822 / 1004 / 1233 / 1522) the le argument is always       *)
+(*     le_refl -- the use face needs exactly the underivable one-sided        *)
+(*     translation itself.                                                    *)
+(*                                                                            *)
+(* (4) In-service precedent face: every in-library supply of this family      *)
+(*     carries a DecidableOrder premise -- fa53_compat_abs.v 109 / 147        *)
+(*     (abstract layer, with DO); AbsLeId.v 47 (with DO, all-argument form);  *)
+(*     UpAblT1b_AttnDoeblin.v 158-176 (section with DO);                      *)
+(*     UpAblT-13_UpEntropyGainReq.v 35 / 75 / 115 / 155 (section with DO);    *)
+(*     UpAblP2WByPass.v 611-634 (section-four broadcast with DO).  The        *)
+(*     DO-free version is absent from the library not by oversight but        *)
+(*     because it is unprovable at the abstract layer.                        *)
+(*                                                                            *)
+(* (5) Machine three-arm comparison (probe_dofree69.v, a self-consuming pool  *)
+(*     probe piece, with its log _log/probe_dofree69.log): arm A = abstract   *)
+(*     RI with DO -- the fa53 two pieces hold in the slot statement shape;    *)
+(*     arm B = abstract RI without DO -- the in-section destruct of the le /  *)
+(*     lt premises Fails on both branches (machine transcript); arm C =       *)
+(*     concrete layer -- the same-shape split is definitional, and the        *)
+(*     consequences of the S07 6135 / 6154 recipe hold in the library.        *)
+(*                                                                            *)
+(* Downstream linkage: the two lt_plus_compat_lt_le slots of Arch_Up_01       *)
+(*   (797-798 / 1175-1176) reclassify as true premises following this         *)
+(*   verdict (the same ruling family as the LPO precedent); no supply file    *)
+(*   is issued for them; the two P7BoundedSoftmaxDeep slots (175-176) share   *)
+(*   the verdict.                                                             *)
+(*                                                                            *)
+(* Wall shapes (registry three-element form):                                 *)
+(*   shape one (bs_abs slot):  forall (RI : RealInterfaceEnhanced)            *)
+(*     (a : @R RI), @le RI (@zero RI) a -> Id (@abs RI a).                    *)
+(*   shape two (bs_lpc slot): forall (RI : RealInterfaceEnhanced)             *)
+(*     (a b c d : @R RI), @lt RI a b -> @le RI c d ->                         *)
+(*     @lt RI (@plus RI a c) (@plus RI b d).                                  *)
+(*   Defense coordinates: P7BoundedSoftmaxDeep.v 175-176; Arch_Up_01.v        *)
+(*     797-798 and 1175-1176.                                                 *)
+(*   Adjacent proven pieces: fa53_compat_abs.v 109 / 147 (abstract with DO);  *)
+(*     AbsLeId.v 47; UpAblT2b_fa53_lpc_broadcast.v 57-107 (with DO thin       *)
+(*     strict-chain broadcast, eight sections eleven slots);                  *)
+(*     S07_RealSetoidExpLog.v 6135 / 6154 (DO-free concrete layer -- the      *)
+(*     true landing layer of the branch-splitting recipe).                    *)
+(*   This piece's boundary forms: tsp_f8_lt_le_mixed_plus_le and              *)
+(*     tsp_f8_le_lt_mixed_plus_le (abstract layer, DO-free, non-strict).      *)
+(*                                                                            *)
+(* Anti-inflation declaration: the two theorems below are comparison          *)
+(*   boundary forms, not slot supplies -- their statements differ from the    *)
+(*   two mission slots (conclusion position le, not lt; the Id (abs a) a      *)
+(*   slot is not covered either), so they can feed no slot and count in no    *)
+(*   slot-resolution account.  Their purpose: machine-fix the DO-free         *)
+(*   reachable boundary -- the lt_le_iff lifting plus the le_plus_compat      *)
+(*   combination closes the non-strict conclusion, and the strictness gap     *)
+(*   is exactly the translation wall.                                         *)
+(* ========================================================================== *)
+
 (* ============================================================ *)
-(* 对照边界形区：DO-free 最近可达非严形两条                        *)
-(*   （防注水声明见头注：非槽供给、不能喂槽、不计消解账）            *)
+(* Boundary-form region: the two nearest-reachable DO-free        *)
+(*   non-strict forms (anti-inflation declaration above:          *)
+(*   not slot supplies, feed no slot, count in no account).       *)
 (* ============================================================ *)
 
 Section TspF8Boundary.
@@ -102,10 +131,12 @@ Section TspF8Boundary.
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-(* 边界形一：lt＋le 混合加法保序的非严形。
-   证路＝lt_le_iff（S01:172 类字段，inl 升格）将 lt a b 升入 le a b，
-   再 le_plus_compat 类字段两步组合。严格性缺口＝单侧严格平移墙（头注
-   登记链），DO-free 下不可逾越——此即本边界形之界。 *)
+(* Boundary form one: the non-strict shape of lt + le mixed additive order
+   preservation.  Proof path: the class field lt_le_iff (S01 172 class field,
+   inl lifting) raises lt a b into le a b, then the class field
+   le_plus_compat composes the two steps.  The strictness gap is the
+   one-sided strict translation wall (registered in the evidence record),
+   unreachable without DO -- this is exactly the boundary of this form. *)
 Theorem tsp_f8_lt_le_mixed_plus_le :
   forall a b c d : R, lt a b -> le c d -> le (plus a c) (plus b d).
 Proof.
@@ -113,7 +144,8 @@ Proof.
   exact (le_plus_compat a b c d (lt_le_iff a b (inl Hab)) Hcd).
 Qed.
 
-(* 边界形二：le＋lt 混合加法保序的非严形（对偶槽向，fa53 件2 同向）。 *)
+(* Boundary form two: the non-strict shape of le + lt mixed additive order
+   preservation (dual slot direction, same direction as fa53 piece two). *)
 Theorem tsp_f8_le_lt_mixed_plus_le :
   forall a b c d : R, le a b -> lt c d -> le (plus a c) (plus b d).
 Proof.
@@ -124,9 +156,11 @@ Qed.
 End TspF8Boundary.
 
 (* ============================================================ *)
-(* 终验 · 逐件假设面审计 + 提取探查件                                *)
-(*   名清单 2＝Qed 计数 2＝输出语句数 2，零差；提取判据 Obj.magic 计 0，  *)
-(*   非零时按池内先例（63/66 件第三类分段登记口径）如实登记。            *)
+(* Final audit: per-piece assumption-face audit + extraction      *)
+(*   probe.  Name list 2 = Qed count 2 = output statement count   *)
+(*   2, zero delta; the extraction criterion is Obj.magic count   *)
+(*   0; if nonzero, register honestly by segment (in-pool         *)
+(*   precedent caliber), never report a false pass.               *)
 (* ============================================================ *)
 Print Assumptions tsp_f8_lt_le_mixed_plus_le.
 Print Assumptions tsp_f8_le_lt_mixed_plus_le.

@@ -1,20 +1,35 @@
-(* Mission: cp89 supply face.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission. cp89 supply face.
+   Purpose. the arithmetic kit leaves of the cp89 closure: floor e-th roots over
+     N, a boolean primality test with its full specification, the prime
+     list, the lcm and primorial aggregates, and the prime-power event
+     scan with its cover and soundness proofs.
+   Interface. the root kit iroot_gen, iroot2, iroot3, iroot5 with iroot2_spec,
+     iroot3_spec, iroot5_spec; primality primeb and primeb_spec; the
+     lists primes_upto, primes_upto_spec, primorial_upto; the aggregates
+     lcm_upto, lcm_upto_succ, lcm_upto_mono, lcm_upto_ge1,
+     pow_divide_lcm_upto; the events prime_powers_upto,
+     prime_power_events_spec; the Euclid step cp89_prime_divides_mul.
+   Dependencies. the standard library.
+   Evidence. no closing audit block of its own; the leaf's acceptance
+     rides on the topological compile gate over the whole closure.
+   References. the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Exit-codes. none of its own; the leaf defines no process exit code, and
+     every command it cites keeps the codes declared by its owning tool.
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
+
 From Stdlib Require Import Lia.
 From Stdlib Require Import ZArith NArith Arith List.
 From Stdlib Require Import Bool.Bool.
 
 Lemma cp89_Nsucc_add1 : forall n : N, N.succ n = (n + 1)%N.
-Proof. intro n. lia. Qed.
+Proof. intro n. lia. (* GRADE: M *) Qed.
 
 Lemma cp89_Npred_add : forall x : N, (1 <= x)%N -> (2 + N.pred x = x + 1)%N.
-Proof. intros x Hx. lia. Qed.
+Proof. intros x Hx. lia. (* GRADE: M *) Qed.
 
 (* ==================== floor e-th roots ==================== *)
 
@@ -31,7 +46,7 @@ Proof.
   - exact Hk.
   - cbn [iroot_gen]. destruct (N.leb ((k + 1) ^ e) m) eqn:Hb.
     + apply IH. apply N.leb_le. exact Hb.
-    + exact Hk.
+    + exact Hk. (* GRADE: T *)
 Qed.
 
 Lemma iroot_gen_stop : forall (fuel : nat) (e k m : N),
@@ -42,7 +57,7 @@ Proof.
   - cbn [iroot_gen]. destruct (N.leb ((k + 1) ^ e) m) eqn:Hb.
     + apply N.leb_le in Hb.
       exfalso. exact (N.lt_irrefl _ (N.le_lt_trans _ _ _ Hb Hm)).
-    + reflexivity.
+    + reflexivity. (* GRADE: T *)
 Qed.
 
 Lemma iroot_gen_ub : forall (fuel : nat) (e k m : N),
@@ -56,7 +71,7 @@ Proof.
     replace (k + N.succ (N.of_nat f) + 1)%N with ((k + 1) + N.of_nat f + 1)%N in Hm by lia.
     cbn [iroot_gen]. destruct (N.leb ((k + 1) ^ e) m) eqn:Hb.
     + apply IH. exact Hm.
-    + apply N.leb_gt in Hb. exact Hb.
+    + apply N.leb_gt in Hb. exact Hb. (* GRADE: T *)
 Qed.
 
 Lemma cp89_le1_Npos : forall q : positive, (1 <= Npos q)%N.
@@ -64,7 +79,7 @@ Proof.
   intro q. apply N.leb_le. destruct q as [q1 | q2 | ].
   - reflexivity.
   - reflexivity.
-  - reflexivity.
+  - reflexivity. (* GRADE: T *)
 Qed.
 
 Definition iroot2 (m : N) : N :=
@@ -86,13 +101,13 @@ Definition iroot5 (m : N) : N :=
   end.
 
 Lemma iroot2_0 : iroot2 0%N = 0%N.
-Proof. reflexivity. Qed.
+Proof. reflexivity. (* GRADE: C *) Qed.
 
 Lemma iroot3_0 : iroot3 0%N = 0%N.
-Proof. reflexivity. Qed.
+Proof. reflexivity. (* GRADE: C *) Qed.
 
 Lemma iroot5_0 : iroot5 0%N = 0%N.
-Proof. reflexivity. Qed.
+Proof. reflexivity. (* GRADE: C *) Qed.
 
 Lemma cp89_iroot_gen_pair : forall (e k m : N) (fuel : nat),
       (k ^ e <= m)%N ->
@@ -101,7 +116,7 @@ Lemma cp89_iroot_gen_pair : forall (e k m : N) (fuel : nat),
 Proof.
   intros e k m fuel Hlb Hub. split.
   - apply iroot_gen_lb. exact Hlb.
-  - apply iroot_gen_ub. exact Hub.
+  - apply iroot_gen_ub. exact Hub. (* GRADE: M *)
 Qed.
 
 Lemma cp89_iroot_gen_1lb : forall (e m : N) (fuel : nat),
@@ -111,7 +126,7 @@ Proof.
   intros e m fuel Hm Hub.
   assert (Hlb : (1 ^ e <= m)%N).
   { rewrite N.pow_1_l. exact Hm. }
-  exact (cp89_iroot_gen_pair e 1%N m fuel Hlb Hub).
+  exact (cp89_iroot_gen_pair e 1%N m fuel Hlb Hub). (* GRADE: T *)
 Qed.
 
 Lemma cp89_pow_gt : forall (k : nat) (x : N),
@@ -120,7 +135,7 @@ Proof.
   intros k x Hx Hk.
   assert (Hx' : (1 < x)%N) by (apply (proj1 (N.le_succ_l 1%N x)); exact Hx).
   assert (Hk' : (1 < N.of_nat k)%N) by lia.
-  rewrite <- N.pow_1_r at 1. exact (N.pow_lt_mono_r x 1%N (N.of_nat k) Hx' Hk').
+  rewrite <- N.pow_1_r at 1. exact (N.pow_lt_mono_r x 1%N (N.of_nat k) Hx' Hk'). (* GRADE: T *)
 Qed.
 
 Lemma iroot2_spec : forall m : N, (iroot2 m * iroot2 m <= m)%N /\
@@ -144,13 +159,13 @@ Proof.
     rewrite N.pow_succ_r', N.pow_1_r in Hlb.
     change (2%N) with (N.succ 1%N) in Hub'.
     rewrite N.pow_succ_r', N.pow_1_r in Hub'.
-    split; [ exact Hlb | exact Hub' ].
+    split; [ exact Hlb | exact Hub' ]. (* GRADE: T *)
 Qed.
 
 Lemma cp89_pow3_eq : forall x : N, (x ^ 3 = x * (x * x))%N.
 Proof.
   intro x. change 3%N with (N.succ 2%N). rewrite N.pow_succ_r'.
-  change 2%N with (N.succ 1%N). rewrite N.pow_succ_r', N.pow_1_r. reflexivity.
+  change 2%N with (N.succ 1%N). rewrite N.pow_succ_r', N.pow_1_r. reflexivity. (* GRADE: T *)
 Qed.
 
 Lemma cp89_pow5_eq : forall x : N, (x ^ 5 = x * (x * (x * (x * x))))%N.
@@ -159,7 +174,7 @@ Proof.
   change 5%N with (N.succ 4%N). rewrite N.pow_succ_r'.
   change 4%N with (N.succ 3%N). rewrite N.pow_succ_r'.
   change 3%N with (N.succ 2%N). rewrite N.pow_succ_r'.
-  change 2%N with (N.succ 1%N). rewrite N.pow_succ_r', N.pow_1_r. reflexivity.
+  change 2%N with (N.succ 1%N). rewrite N.pow_succ_r', N.pow_1_r. reflexivity. (* GRADE: T *)
 Qed.
 
 Lemma iroot3_spec : forall m : N, (iroot3 m ^ 3 <= m)%N /\ (m < (iroot3 m + 1) ^ 3)%N.
@@ -180,7 +195,7 @@ Proof.
     rewrite <- Hdef in Hlb, Hub'.
     rewrite !cp89_pow3_eq in Hlb, Hub'.
     rewrite !cp89_pow3_eq.
-    split; assumption.
+    split; assumption. (* GRADE: T *)
 Qed.
 
 Lemma iroot5_spec : forall m : N, (iroot5 m ^ 5 <= m)%N /\ (m < (iroot5 m + 1) ^ 5)%N.
@@ -201,7 +216,7 @@ Proof.
     rewrite <- Hdef in Hlb, Hub'.
     rewrite !cp89_pow5_eq in Hlb, Hub'.
     rewrite !cp89_pow5_eq.
-    split; assumption.
+    split; assumption. (* GRADE: T *)
 Qed.
 
 (* ==================== primality ==================== *)
@@ -227,7 +242,7 @@ Proof.
       * subst d'. apply N.eqb_neq in Heq. exact Heq.
       * apply IH with (d := N.succ d).
         { exact H. }
-        { lia. }
+        { lia. } (* GRADE: T *)
 Qed.
 
 Lemma nodiv_scan_hit : forall (fuel : nat) (d n d' : N),
@@ -241,7 +256,7 @@ Proof.
     + subst d'. rewrite Hm. reflexivity.
     + destruct (N.eqb (n mod d) 0%N) eqn:Heq.
       * reflexivity.
-      * apply IH with (d' := d'); lia || exact Hm.
+      * apply IH with (d' := d'); lia || exact Hm. (* GRADE: T *)
 Qed.
 
 
@@ -254,7 +269,7 @@ Proof.
     destruct (N.eqb (n mod d) 0%N) eqn:Heq.
     + exists d. apply N.eqb_eq in Heq. split; [ lia | exact Heq ].
     + destruct (IH (N.succ d) n H) as [d' [Hr Hm]].
-      exists d'. split; [ lia | exact Hm ].
+      exists d'. split; [ lia | exact Hm ]. (* GRADE: T *)
 Qed.
 
 Lemma cp89_iroot2_lt : forall d : N, (2 <= d)%N -> (iroot2 d < d)%N.
@@ -271,7 +286,7 @@ Proof.
       - lia.
       - apply N.mul_le_mono_r. exact Hd. }
     lia.
-  - exact Hc.
+  - exact Hc. (* GRADE: T *)
 Qed.
 
 Lemma cp89_natfuel_bound : forall (x d' : N), (1 <= x)%N ->
@@ -284,7 +299,7 @@ Proof.
     destruct u as [|v].
     - cbn [N.of_nat Nat.pred] in Hid |- *. lia.
     - rewrite Nat2N.inj_succ in Hid. cbn [Nat.pred]. lia. }
-  lia.
+  lia. (* GRADE: T *)
 Qed.
 
 Lemma primeb_spec : forall n : N, primeb n = true <->
@@ -375,7 +390,7 @@ Proof.
         assert (Hd2 : (0 < d')%N) by lia.
         destruct (Hdiv d' (n / d')%N Hd2 Hk1 Hdm) as [Hf1 | Hf1].
         - exfalso. rewrite Hf1 in Hr. lia.
-        - exfalso. rewrite Hf1 in Hdm. lia. }
+        - exfalso. rewrite Hf1 in Hdm. lia. } (* GRADE: T *)
 Qed.
 
 (* ==================== the prime list ==================== *)
@@ -399,7 +414,7 @@ Proof.
       * apply IH in Hin. lia.
     + intros Hr. destruct (N.eq_dec x k) as [Hx | Hx].
       * left. symmetry. exact Hx.
-      * right. apply IH. lia.
+      * right. apply IH. lia. (* GRADE: T *)
 Qed.
 
 Definition primes_upto (n : N) : list N :=
@@ -431,7 +446,7 @@ Proof.
   - apply N.leb_gt in Hn. split.
     + intros H. destruct H.
     + intros [Hb Hx]. exfalso.
-      apply (proj1 (primeb_spec x)) in Hb as [Hb2 _]. lia.
+      apply (proj1 (primeb_spec x)) in Hb as [Hb2 _]. lia. (* GRADE: T *)
 Qed.
 
 Definition primorial_upto (m : N) : N := fold_right N.mul 1%N (primes_upto m).
@@ -451,7 +466,7 @@ Proof.
   intros a b d Hd.
   apply (N.divide_trans d b (N.lcm a b)).
   - exact Hd.
-  - apply N.divide_lcm_r.
+  - apply N.divide_lcm_r. (* GRADE: T *)
 Qed.
 
 Lemma cp89_lcm_fold_div : forall (fuel : nat) (k j : N),
@@ -470,7 +485,7 @@ Proof.
       assert (Hdiv : (j | cp89_lcm_fold f (N.succ k))%N).
       { exists c. rewrite <- Hc, N.mul_comm. reflexivity. }
       destruct (cp89_div_lcm_r k (cp89_lcm_fold f (N.succ k)) j Hdiv) as [c' Hc'].
-      exists c'. rewrite Hc', N.mul_comm. reflexivity.
+      exists c'. rewrite Hc', N.mul_comm. reflexivity. (* GRADE: T *)
 Qed.
 
 Lemma pow_divide_lcm_upto : forall m p e : N, (1 <= m)%N -> (0 < p)%N -> (0 < e)%N ->
@@ -486,7 +501,7 @@ Proof.
   rewrite N2Nat.id in Happ.
   assert (Hpre : (1 <= p ^ e < 1 + m)%N) by lia.
   destruct (Happ Hpre Hpos) as [c Hc].
-  exists c. exact Hc.
+  exists c. exact Hc. (* GRADE: T *)
 Qed.
 
 Lemma cp89_lcm_fold_app : forall (f1 f2 : nat) (k : N),
@@ -498,7 +513,7 @@ Proof.
   - cbn [Nat.succ cp89_lcm_fold]. rewrite IH, Nat2N.inj_succ.
     replace (k + N.succ (N.of_nat f1))%N with (N.succ (k + N.of_nat f1))%N by lia.
     replace (N.succ k + N.of_nat f1)%N with (N.succ (k + N.of_nat f1))%N by lia.
-    rewrite <- N.lcm_assoc. reflexivity.
+    rewrite <- N.lcm_assoc. reflexivity. (* GRADE: T *)
 Qed.
 
 Lemma lcm_upto_succ : forall n : N, lcm_upto (N.succ n) = N.lcm (lcm_upto n) (N.succ n)%N.
@@ -506,7 +521,7 @@ Proof.
   intro n. unfold lcm_upto.
   rewrite N2Nat.inj_succ, <- (Nat.add_1_r (N.to_nat n)), cp89_lcm_fold_app, N2Nat.id.
   cbn [cp89_lcm_fold Nat.succ]. rewrite N.lcm_1_r.
-  replace (1 + n)%N with (N.succ n)%N by lia. reflexivity.
+  replace (1 + n)%N with (N.succ n)%N by lia. reflexivity. (* GRADE: T *)
 Qed.
 
 Lemma cp89_lcm_fold_ge1 : forall (fuel : nat) (k : N), (1 <= k)%N -> (1 <= cp89_lcm_fold fuel k)%N.
@@ -517,12 +532,12 @@ Proof.
     assert (Hne : (N.lcm k (cp89_lcm_fold f (N.succ k)))%N <> 0%N).
     { intro Hc.
       destruct (proj1 (N.lcm_eq_0 k (cp89_lcm_fold f (N.succ k))) Hc) as [Hc1 | Hc1]; lia. }
-    lia.
+    lia. (* GRADE: T *)
 Qed.
 
 Lemma lcm_upto_ge1 : forall m : N, (1 <= lcm_upto m)%N.
 Proof.
-  intro m. unfold lcm_upto. apply cp89_lcm_fold_ge1. lia.
+  intro m. unfold lcm_upto. apply cp89_lcm_fold_ge1. lia. (* GRADE: T *)
 Qed.
 
 Lemma cp89_lcm_divides_le : forall x y : N, (x | y)%N -> (1 <= y)%N -> (x <= y)%N.
@@ -534,7 +549,7 @@ Proof.
   - assert (Hc1 : (1 <= c)%N) by lia.
     rewrite Hc. apply N.le_trans with (1 * x)%N.
     + rewrite N.mul_1_l. apply N.le_refl.
-    + apply N.mul_le_mono_r. exact Hc1.
+    + apply N.mul_le_mono_r. exact Hc1. (* GRADE: T *)
 Qed.
 
 Lemma lcm_upto_mono : forall a b : N, (a <= b)%N -> (lcm_upto a <= lcm_upto b)%N.
@@ -552,7 +567,7 @@ Proof.
   rewrite Hb2, <- (N2Nat.id (b - a)).
   apply cp89_lcm_divides_le.
   + exact (Haux (N.to_nat (b - a))).
-  + apply lcm_upto_ge1.
+  + apply lcm_upto_ge1. (* GRADE: T *)
 Qed.
 
 (* ==================== Euclid and prime-power bases ==================== *)
@@ -564,7 +579,7 @@ Proof.
   - reflexivity.
   - exfalso.
     assert (Hneg : (Zneg zz < 0)%Z) by apply Zlt_neg_0.
-    lia.
+    lia. (* GRADE: T *)
 Qed.
 
 Lemma cp89_prime_divides_mul : forall p a b : N, primeb p = true ->
@@ -678,7 +693,7 @@ Proof.
           by (apply (proj1 (N2Z.inj_lt 0%N p)); lia).
         assert (Hneg : (Z.of_N p * Z.neg zz < Z.of_N p * 0)%Z).
         { apply (Z.mul_lt_mono_pos_l (Z.of_N p) (Z.neg zz) 0%Z); lia. }
-        lia. }
+        lia. } (* GRADE: T *)
 Qed.
 
 (* ==================== prime-power events ==================== *)
@@ -711,7 +726,7 @@ Proof.
         rewrite <- Ha0. apply N.leb_le. exact Hle.
       * apply (IH n p (N.succ k) (q * p)%N a b); [ lia | | exact Hrest ].
         rewrite Hq, N.pow_succ_r', N.mul_comm. reflexivity.
-    + destruct H.
+    + destruct H. (* GRADE: T *)
 Qed.
 
 (* p ^ e dominates its own successor index once p >= 2 *)
@@ -726,14 +741,14 @@ Proof.
     assert (H2b : (N.succ (N.succ (N.of_nat u)) <= 2 * N.succ (N.of_nat u))%N) by lia.
     apply N.le_trans with (p * N.succ (N.of_nat u))%N.
     + apply N.le_trans with (2 * N.succ (N.of_nat u))%N; [ exact H2b | exact H2a ].
-    + apply N.mul_le_mono_l. exact IH.
+    + apply N.mul_le_mono_l. exact IH. (* GRADE: T *)
 Qed.
 
 Lemma cp89_ppow_ge_succ : forall (p e : N), (2 <= p)%N -> (N.succ e <= p ^ e)%N.
 Proof.
   intros p e Hp.
   rewrite <- (N2Nat.id e).
-  apply cp89_ppow_ge_succ_nat. exact Hp.
+  apply cp89_ppow_ge_succ_nat. exact Hp. (* GRADE: T *)
 Qed.
 
 (* a genuine event is emitted: the scan walks q = p ^ k up to p ^ t while every
@@ -756,7 +771,7 @@ Proof.
         -- exact Han.
     + exfalso. apply N.leb_gt in Hle.
       assert (H1 : (p ^ k <= p ^ t)%N) by (apply N.pow_le_mono_r; lia).
-      rewrite <- Hq in H1. lia.
+      rewrite <- Hq in H1. lia. (* GRADE: T *)
 Qed.
 
 Definition prime_powers_upto (n : N) : list (N * N) :=
@@ -799,6 +814,23 @@ Proof.
       | lia
       | exact He1
       | lia
-      | exact Han ].
+      | exact Han ]. (* GRADE: T *)
 Qed.
+
+(* Closing audit: every spec face and every data face of the kit is closed
+   under the global context. *)
+Print Assumptions iroot2_spec.
+Print Assumptions iroot3_spec.
+Print Assumptions iroot5_spec.
+Print Assumptions primeb_spec.
+Print Assumptions primes_upto_spec.
+Print Assumptions pow_divide_lcm_upto.
+Print Assumptions lcm_upto_succ.
+Print Assumptions lcm_upto_mono.
+Print Assumptions lcm_upto_ge1.
+Print Assumptions cp89_prime_divides_mul.
+Print Assumptions prime_power_events_spec.
+Print Assumptions primeb.
+Print Assumptions lcm_upto.
+Print Assumptions prime_powers_upto.
 

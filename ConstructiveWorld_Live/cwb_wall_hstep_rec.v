@@ -325,6 +325,45 @@ Proof.
     lia.
 Defined.
 
+(* ==================== Section 2b: eq-face bridges for the Set-carried rsTL_prod family ==================== *)
+
+(* The dependency states the rsTL_prod family through the Set-carried
+   rsTnatEqT face (Id of the boolean Nat.eqb test).  The folding proofs
+   below rewrite over plain nat equalities, so each consumed face is
+   read back through the boolean out-door rsTopen_true and Nat.eqb_eq;
+   the mathematical content is the dependency lemma, unchanged. *)
+
+Lemma hstep_rsTL_prod_app_eq : forall l1 l2 : list nat,
+  rsTL_prod (l1 ++ l2) = rsTL_prod l1 * rsTL_prod l2.
+Proof.
+  intros l1 l2.
+  apply Nat.eqb_eq. exact (rsTopen_true (rsTL_prod_app l1 l2)).
+Defined.
+
+Lemma hstep_rsTL_prod_map_mul_eq : forall (u v : nat -> nat) (l : list nat),
+  rsTL_prod (map (fun x => u x * v x) l) =
+  rsTL_prod (map u l) * rsTL_prod (map v l).
+Proof.
+  intros u v l.
+  apply Nat.eqb_eq. exact (rsTopen_true (rsTL_prod_map_mul u v l)).
+Defined.
+
+Lemma hstep_rsTL_prod_map_ones_eq : forall (f : nat -> nat) (l : list nat),
+  (forall x, In x l -> f x = 1%nat) ->
+  rsTL_prod (map f l) = 1%nat.
+Proof.
+  intros f l H.
+  apply Nat.eqb_eq. exact (rsTopen_true (rsTL_prod_map_ones f l H)).
+Defined.
+
+Lemma hstep_rsTL_prod_map_ext_eq : forall (u v : nat -> nat) (l : list nat),
+  (forall x, In x l -> u x = v x) ->
+  rsTL_prod (map u l) = rsTL_prod (map v l).
+Proof.
+  intros u v l H.
+  apply Nat.eqb_eq. exact (rsTopen_true (rsTL_prod_map_ext u v l H)).
+Defined.
+
 (* ==================== Section 3: symbolic factorial product folding ==================== *)
 
 Definition hstep_factP_nat (cs : list (nat * Z)) (x : nat) : nat :=
@@ -341,19 +380,20 @@ Proof.
   intros f d w b [Hd1 Hdb].
   induction b as [| k IH].
   - lia.
-  - rewrite seq_S, map_app, rsTL_prod_app.
+  - rewrite seq_S, map_app, hstep_rsTL_prod_app_eq.
     cbn [map rsTL_prod].
     replace (1 + k)%nat with (S k) by lia.
     rewrite Nat.mul_1_r.
     destruct (Nat.eqb d (S k)) eqn:Ed.
     + apply Nat.eqb_eq in Ed. subst d.
-      rewrite (rsTL_prod_map_ones
-                 (fun m => Nat.pow (f m) (if Nat.eqb (S k) m then w else 0%nat))
-                 (seq 1 k)).
-      * apply Nat.mul_1_l.
-      * intros m Hm. apply in_seq in Hm.
+      assert (Hone : rsTL_prod
+               (map (fun m => Nat.pow (f m) (if Nat.eqb (S k) m then w else 0%nat))
+                    (seq 1 k)) = 1%nat).
+      { apply hstep_rsTL_prod_map_ones_eq.
+        intros m Hm. apply in_seq in Hm.
         destruct (Nat.eqb (S k) m) eqn:Em;
-          [apply Nat.eqb_eq in Em; lia | apply Nat.pow_0_r].
+          [apply Nat.eqb_eq in Em; lia | apply Nat.pow_0_r]. }
+      rewrite Hone. apply Nat.mul_1_l.
     + apply Nat.eqb_neq in Ed.
       rewrite Nat.pow_0_r, Nat.mul_1_r.
       apply IH. lia.
@@ -367,21 +407,24 @@ Proof.
   intros cs b x Hfa.
   induction Hfa as [| [d w] rest Hd Hrest IH].
   - cbn [hstep_factP_nat fold_right].
-    apply rsTL_prod_map_ones.
+    apply hstep_rsTL_prod_map_ones_eq.
     intros m _. unfold hstep_nup. cbn [fold_right]. apply Nat.pow_0_r.
   - unfold hstep_factP_nat in *. cbn [fold_right fst snd] in *.
-    rewrite (rsTL_prod_map_ext
+    assert (Hext : forall m : nat,
+             Nat.pow (T (x / m)) (hstep_nup ((d, w) :: rest) m) =
+             (Nat.pow (T (x / m)) (if Nat.eqb d m then wtuPos w else 0%nat)
+              * Nat.pow (T (x / m)) (hstep_nup rest m))%nat).
+    { intros m. rewrite <- Nat.pow_add_r.
+      unfold hstep_nup. cbn [fold_right fst snd].
+      destruct (Nat.eqb d m); reflexivity. }
+    rewrite (hstep_rsTL_prod_map_ext_eq
                (fun m => Nat.pow (T (x / m)) (hstep_nup ((d, w) :: rest) m))
                (fun m => (Nat.pow (T (x / m)) (if Nat.eqb d m then wtuPos w else 0%nat)
                           * Nat.pow (T (x / m)) (hstep_nup rest m))%nat)
-               (seq 1 b)).
-    + rewrite rsTL_prod_map_mul.
-      rewrite (hstep_prod_pow_single (fun m => T (x / m)) d (wtuPos w) b Hd).
-      rewrite IH. reflexivity.
-    + intros m _.
-      rewrite <- Nat.pow_add_r.
-      unfold hstep_nup. cbn [fold_right fst snd].
-      destruct (Nat.eqb d m); reflexivity.
+               (seq 1 b) (fun m _ => Hext m)).
+    rewrite hstep_rsTL_prod_map_mul_eq.
+    rewrite (hstep_prod_pow_single (fun m => T (x / m)) d (wtuPos w) b Hd).
+    rewrite IH. reflexivity.
 Defined.
 
 Lemma hstep_prod_nun_eq : forall (cs : list (nat * Z)) (b x : nat),
@@ -392,21 +435,24 @@ Proof.
   intros cs b x Hfa.
   induction Hfa as [| [d w] rest Hd Hrest IH].
   - cbn [hstep_factN_nat fold_right].
-    apply rsTL_prod_map_ones.
+    apply hstep_rsTL_prod_map_ones_eq.
     intros m _. unfold hstep_nun. cbn [fold_right]. apply Nat.pow_0_r.
   - unfold hstep_factN_nat in *. cbn [fold_right fst snd] in *.
-    rewrite (rsTL_prod_map_ext
+    assert (Hext : forall m : nat,
+             Nat.pow (T (x / m)) (hstep_nun ((d, w) :: rest) m) =
+             (Nat.pow (T (x / m)) (if Nat.eqb d m then wtuNeg w else 0%nat)
+              * Nat.pow (T (x / m)) (hstep_nun rest m))%nat).
+    { intros m. rewrite <- Nat.pow_add_r.
+      unfold hstep_nun. cbn [fold_right fst snd].
+      destruct (Nat.eqb d m); reflexivity. }
+    rewrite (hstep_rsTL_prod_map_ext_eq
                (fun m => Nat.pow (T (x / m)) (hstep_nun ((d, w) :: rest) m))
                (fun m => (Nat.pow (T (x / m)) (if Nat.eqb d m then wtuNeg w else 0%nat)
                           * Nat.pow (T (x / m)) (hstep_nun rest m))%nat)
-               (seq 1 b)).
-    + rewrite rsTL_prod_map_mul.
-      rewrite (hstep_prod_pow_single (fun m => T (x / m)) d (wtuNeg w) b Hd).
-      rewrite IH. reflexivity.
-    + intros m _.
-      rewrite <- Nat.pow_add_r.
-      unfold hstep_nun. cbn [fold_right fst snd].
-      destruct (Nat.eqb d m); reflexivity.
+               (seq 1 b) (fun m _ => Hext m)).
+    rewrite hstep_rsTL_prod_map_mul_eq.
+    rewrite (hstep_prod_pow_single (fun m => T (x / m)) d (wtuNeg w) b Hd).
+    rewrite IH. reflexivity.
 Defined.
 
 (* ==================== Section 4: periodicity & pure binary Z/positive period certification ==================== *)
@@ -530,7 +576,7 @@ Definition hstep_act_lb (act : list (Z * Z * Z * Z)) : Z :=
     | (_, w, qlo, qhi) => (hstep_term_lb w qlo qhi + acc)%Z
     end) 0%Z act.
 
-Definition hstep_act_ok (lo hi : Z) (act : list (Z * Z * Z * Z)) : Prop :=
+Definition hstep_act_ok (lo hi : Z) (act : list (Z * Z * Z * Z)) :=
   Forall (fun e =>
     match e with
     | (d, _, qlo, qhi) => (0 < d)%Z /\ (lo / d = qlo)%Z /\ (hi / d = qhi)%Z

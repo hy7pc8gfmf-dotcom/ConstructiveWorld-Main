@@ -1,23 +1,43 @@
-(* zzphi_e_leaf17.v — literal certificate for leaf 17 of 96, the balanced-tree
-   factorisation of zzPhi_1024.
-   1. Mission: piu_zz_zprod_seg 1024%nat ((512%nat + 256%nat)%nat + 16%nat) 16%nat = piu_zz_lit_segA17
-      (= 1%Z) — the 16-wide segment product of the 1024 face starting at
-      index ((512%nat + 256%nat)%nat + 16%nat) (statement carried as a Set-level Z equality).
-   2. Dependencies: piu_zz_tau_enclosure_bank4, piu_zz_poincare_engine,
-      piu_zz_padic_clearing; Stdlib QArith, ZArith, Arith, PArith, Lia, List.
-   3. References: statement twin of the inline certificate
-      piu_zz_segleaf_1024_17 in piu_zz_tau_segtree_1024_leaf_b.v;
-      certificate shape follows piu_zz_tau_enclosure_literals.v.
-   4. Constructivity: assumption-free, zero classical logic; the proof body
-      is vm_compute normalisation closed by reflexivity, so the certificate
-      value is machine-checked at compile time (extraction-clean).
-   5. Build: coqc -time -native-compiler no -q
-      -Q D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo ""
-      -Q . "" zzphi_e_leaf17.v  (cpu_guard_v3-wrapped; .vos/.vok stubs follow). *)
-Require Import piu_zz_tau_enclosure_bank4.
+(* ========================================================================= *)
+(* Module   : zzphi_e_leaf17                                                *)
+(* Mission. Literal certificate for leaf 17 of 96 of the balanced-tree     *)
+(*            factorisation of zzPhi_1024: the 16-wide segment product of   *)
+(*            the 1024 face starting at index (512 + 256) + 16 equals the   *)
+(*            pinned literal 1, carried as a decidable equality between    *)
+(*            concrete Z carriers:                                         *)
+(*            piu_zz_zprod_seg 1024%nat ((512%nat + 256%nat)%nat + 16%nat)  *)
+(*            16%nat = piu_zz_lit_segA17.                                  *)
+(* Dependencies. piu_zz_tau_enclosure_bank4 (re-exporting, through the     *)
+(*            bank chain, piu_zz_tau_enclosure_base with the segment       *)
+(*            product piu_zz_zprod_seg), piu_zz_poincare_engine,           *)
+(*            piu_zz_padic_clearing (discretised membership zz_in_Pn);     *)
+(*            Stdlib QArith/ZArith/Arith/PArith/Lia/List.                  *)
+(* References. Statement twin of the certificate block for the same leaf   *)
+(*            in piu_zz_tau_segtree_1024_leaf_b; certificate shape follows *)
+(*            the segment-product literal certificates of that module.     *)
+(* Constructivity. The statement face is a decidable equality between      *)
+(*            concrete Z carriers (Set-carried, extraction-safe); the      *)
+(*            proof body is vm_compute normalisation on the pinned         *)
+(*            numerals closed by reflexivity; zero axioms, zero classical  *)
+(*            logic, zero admits; Qed appears only on this pure Prop       *)
+(*            computation bridge.                                          *)
+(* Build. rocq c -native-compiler no -q -Q <ConstructiveWorld-Set Live>    *)
+(*            "" zzphi_e_leaf17.v (single shot).                           *)
+(* ========================================================================= *)
+Require Import piu_zz_tau_enclosure_bank4 piu_zz_poincare_engine
+  piu_zz_padic_clearing.
 From Stdlib Require Import QArith ZArith Arith PArith Lia List.
-Require Import piu_zz_poincare_engine piu_zz_padic_clearing.
 
 Definition piu_zz_lit_segA17 : Z := 1%Z.
-Lemma piu_zz_segleaf_1024_17 : piu_zz_zprod_seg 1024%nat ((512%nat + 256%nat)%nat + 16%nat) 16%nat = piu_zz_lit_segA17.
+
+Lemma piu_zz_segleaf_1024_17 :
+  piu_zz_zprod_seg 1024%nat ((512%nat + 256%nat)%nat + 16%nat) 16%nat =
+  piu_zz_lit_segA17.
 Proof. vm_compute. reflexivity. Qed.
+
+(* Assumption audit. *)
+Print Assumptions piu_zz_segleaf_1024_17.
+
+(* Computation spot check on the pinned segment. *)
+Eval vm_compute in
+  (piu_zz_zprod_seg 1024%nat ((512%nat + 256%nat)%nat + 16%nat) 16%nat).

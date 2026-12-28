@@ -1,12 +1,35 @@
-(* ==========================================================================)
-   SecondLawQuantified.v — 热力学第二定律的定量化
-   使命: slq_second_law_eps_list（ε 形第二定律主件）、entropy_gain_kl_lower/upper（熵增的 KL 上下界）、gibbs_step_fixed（Gibbs 步不动点）、receiver_second_law_quant 与 setoid 框架化（slq_second_law_setoid_frame）。
-   依赖: CW_ConstructiveWorld_219、UpReqTempDefs、UpReqEntropyDeficitTemp、UpReqTempDual、TempSoftmaxInstantiation、UpReqSumD、UpReqConcSoftmax、ConcMixSelFeed、UpReqConcFin2；Stdlib List。
-   对标: Gibbs 采样步的熵单调性（热力学第二定律的离散定量化）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
+(* ==========================================================================
+   Module   : SecondLawQuantified
+   Mission. Quantitative second law of thermodynamics on the constructive
+            Real layer: the Gibbs heat-bath step kernel and its fixed point;
+            the entropy-gain = KL bounds (slq_entropy_gain_kl_lower/upper,
+            slq_step_gain_kl_lower); the eps-form list-carrier closure
+            (slq_second_law_eps_list); the receiver-coordinate bridges
+            (slq_entropy_ent_unfold, slq_receiver_second_law_quant,
+            slq_second_law_setoid_frame); resolution certificates (slqr_).
+   Dependencies. S01_BaseRing..S15_TailFEPUp, UpReqTempDefs,
+            UpReqEntropyDeficitTemp, UpReqTempDual, TempSoftmaxInstantiation,
+            UpReqSumD, UpReqConcSoftmax, ConcMixSelFeed; Stdlib List.
+   References. UpReqTempDefs (temperature family); UpReqEntropyDeficitTemp
+            (deficit = KL identity, KL-term bridge); UpReqTempDual
+            (t13_max_entropy_le_eps); S08_RealMainlineDPO and
+            S06_DiffSamplingGibbs (Gibbs engine, list sums, receiver law).
+   Constructivity. Statement faces ride Set-valued predicates
+            (real_lt/real_eq/real_le : Set, S02:513/:582/:586): zero Prop
+            statements, zero axioms, zero admission statements; proofs are
+            constructive; definitions transparent, proofs close by [Defined]
+            so Set-carried conclusions stay extractable. Donor Not-forms
+            survive in two premise slots (l <> nil list positivity; the
+            dynamics-freeze slot of second_law_irreversible) as premise
+            positions, not carrier components. The Main (carrier,instance)
+            setoid bridge module is absent in this tree (zero-argument
+            class; canonical instance RealEnhancedReal, S07:9420), so
+            exits re-anchor to S01 fields lt_le_trans/lt_le_iff.
+   Build. coqc -native-compiler no -q -Q ConstructiveWorld_Live "" SecondLawQuantified.v
+            (dependency .vo pre-seeded); the tail prints one Print Assumptions per theorem.
    ========================================================================== *)
 
+From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -26,28 +49,45 @@ Require Import UpReqTempDefs.
 Require Import UpReqEntropyDeficitTemp.
 Require Import UpReqTempDual.
 Require Import TempSoftmaxInstantiation.
+Require Import UpReqSumD.
+Require Import UpReqConcSoftmax.
+Require Import ConcMixSelFeed.
 Import RealInterfaceEnhancedMod.
 
+(* Concrete S02 carrier re-grounding (UpReqConcFin2 precedent): the interface
+   spellings are re-pointed to the concrete Set faces so no class-slot erased
+   position survives extraction; statement text is unchanged. *)
+Notation lt := real_lt.
+Notation req := real_eq.
+Notation le := real_le.
+
 (* ============================================================ *)
-(* 支撑 2（req→le 单调平移整理件，节外全局）：沿 req 的 le 双侧    *)
-(*   运输——精确式 real_eq 升格逐 eps real_le 的关键。             *)
+(* Part 0: order transport along the equality predicate.        *)
+(*   These move an inequality across a pointwise real_eq, which *)
+(*   upgrades the exact entropy-deficit identity into a         *)
+(*   per-eps inequality statement.                              *)
 (* ============================================================ *)
+
 Lemma slq_le_resp_req_l : forall (a b c : Real),
   real_eq a b -> real_le b c -> real_le a c.
-Proof. intros a b c Hab Hbc. exact (RealSetoid.real_le_compat b a c c (real_eq_sym a b Hab) (real_eq_refl c) Hbc). Qed.
+Proof. intros a b c Hab Hbc. exact (RealSetoid.real_le_compat b a c c (real_eq_sym a b Hab) (real_eq_refl c) Hbc). Defined.
 
 Lemma slq_le_resp_req_r : forall (a b c : Real),
   real_eq b c -> real_le a b -> real_le a c.
-Proof. intros a b c Hbc Hab. exact (RealSetoid.real_le_compat a a b c (real_eq_refl a) Hbc Hab). Qed.
+Proof. intros a b c Hbc Hab. exact (RealSetoid.real_le_compat a a b c (real_eq_refl a) Hbc Hab). Defined.
 
 (* ============================================================ *)
-(* 第一部分：主件——受体 SecondLaw 区块的实例化定量升级（Real 层） *)
-(*   载体 = CW219 具体 Real；求和机器照供体节同款抽象参数位。          *)
+(* Part 1: the second-law block over an abstract sum machine.   *)
+(*   Carrier = the concrete Real of S02. The sum machine enters *)
+(*   as honest section parameters (sum, positivity,             *)
+(*   extensionality, linearity, additivity), mirroring the      *)
+(*   temperature-family sections of UpReqTempDefs.              *)
 (* ============================================================ *)
 
 Section SlqSecondLaw.
 
-(* 求和机器诚实参数位（供体节同形同序：S sumf sumpos ext linear add） *)
+(* Sum-machine parameters: sum operator with positivity,       *)
+(* extensionality, linearity, additivity certificates.         *)
 Variable S : Type.
 Variable sumf : (S -> Real) -> Real.
 Hypothesis sumpos :
@@ -61,42 +101,40 @@ Hypothesis sumadd : forall (f g : S -> Real),
   real_eq (sumf (fun s : S => real_plus (f s) (g s)))
           (real_plus (sumf f) (sumf g)).
 
-(* 温度与能量（前提位照供体节对位：S06 L3338 形） *)
+(* Temperature and energy. *)
 Variable T : Real.
 Hypothesis T_pos : real_lt real_zero T.
 Variable energy : S -> Real.
 
-(* Boltzmann 均衡分布（受体 dynamics 一步核的重采样目标） *)
+(* Boltzmann equilibrium distribution: the resampling target of  *)
+(* one heat-bath step of the dynamics.                           *)
 Definition slq_boltz : S -> Real :=
   real_boltzmann_dist_temp S sumf sumpos T T_pos energy.
 Definition slq_boltz_pos : forall s : S, real_lt real_zero (slq_boltz s) :=
   real_boltzmann_dist_temp_pos S sumf sumpos T T_pos energy.
 
-(* 分布熵（供体 real_entropy_dist：Σ p·(−log p)；受体 entropy_ent 的   *)
-(*   分布级对应坐标） *)
+(* Distribution entropy: sum p*(-log p). *)
 Definition slq_entropy (p : S -> Real)
            (Hp : forall s : S, real_lt real_zero (p s)) : Real :=
   real_entropy_dist S sumf p Hp.
 
-(* 熵亏（= 一步热浴演化的熵增见证）：S[p_T] − S[p] *)
+(* Entropy gain of one heat-bath evolution: S[p_T] - S[p].       *)
 Definition slq_entropy_gain (p : S -> Real)
            (Hp : forall s : S, real_lt real_zero (p s)) : Real :=
   real_minus_r (slq_entropy slq_boltz slq_boltz_pos) (slq_entropy p Hp).
 
-(* 熵亏 = KL(当前‖Boltzmann)：供体 real_KL_temp（Σ p·(log p − log p_T)） *)
+(* Entropy gain = KL(current || Boltzmann): sum p*(log p - log p_T). *)
 Definition slq_kl_cur_boltz (p : S -> Real)
            (Hp : forall s : S, real_lt real_zero (p s)) : Real :=
   real_KL_temp S sumf sumpos T T_pos energy p Hp.
 
-(* 受体 dynamics 一步核坐标：Gibbs 热浴核重采样                          *)
-(*   step p s' := Σ_s p s · p_T s'（q_kernel 的 Doeblin 中心 p_b 热浴极限）*)
+(* One-step Gibbs heat-bath kernel: step p s' := sum_s p s * p_T s'. *)
 Definition slq_gibbs_step (p : S -> Real) : S -> Real :=
   fun s' : S => sumf (fun s : S => real_mult (p s) (slq_boltz s')).
 
-(* ---------------------------------------------------------- *)
-(* 件 1：一步 Gibbs 热浴核不动点（受体 dynamics 实例化内容件）   *)
-(*   归一分布的一步热浴更新 ≡ p_T（逐点）。                      *)
-(* ---------------------------------------------------------- *)
+(* Item 1: fixed point of the one-step Gibbs heat-bath kernel.   *)
+(*   A normalized distribution's one-step update equals p_T      *)
+(*   pointwise.                                                  *)
 Theorem slq_gibbs_step_fixed :
   forall (p : S -> Real) (Hnp : real_eq (sumf p) real_one) (s' : S),
     real_eq (slq_gibbs_step p s') (slq_boltz s').
@@ -120,9 +158,9 @@ Proof.
     + apply (RealSetoid.real_eq_mult_compat (slq_boltz s') (sumf p)
                (slq_boltz s') real_one (real_eq_refl (slq_boltz s')) Hnp).
     + exact (real_mult_one (slq_boltz s')).
-Qed.
+Defined.
 
-(* 件 1b：一步核更新分布逐点正（p_T 正性沿 req 运输；real_lt_id_l） *)
+(* Item 1b: the one-step kernel update is pointwise positive.    *)
 Lemma slq_step_pos :
   forall (p : S -> Real) (Hnp : real_eq (sumf p) real_one) (s' : S),
     real_lt real_zero (slq_gibbs_step p s').
@@ -134,9 +172,9 @@ Proof.
            (slq_boltz s') (slq_gibbs_step p s')
            (real_eq_refl real_zero) Hsym
            (slq_boltz_pos s')).
-Qed.
+Defined.
 
-(* 支撑 2b（单调整理件）：分布熵的逐点 req 外延性。 *)
+(* Support: pointwise real_eq extensionality of the distribution entropy. *)
 Lemma slq_entropy_dist_ext :
   forall (q r : S -> Real)
          (Hq : forall s : S, real_lt real_zero (q s))
@@ -154,9 +192,9 @@ Proof.
   apply (RealSetoid.real_eq_opp_compat (real_log (q s) (Hq s))
            (real_log (r s) (Hr s))).
   exact (real_log_wd (q s) (r s) (Hq s) (Hr s) (Hwd s)).
-Qed.
+Defined.
 
-(* 件 1c：一步核实现熵 ≡ 均衡熵（不动点的熵论读出） *)
+(* Item 1c: the implemented kernel has the equilibrium entropy.  *)
 Theorem slq_step_entropy_eq_boltz :
   forall (p : S -> Real) (Hnp : real_eq (sumf p) real_one),
     real_eq (slq_entropy (slq_gibbs_step p) (slq_step_pos p Hnp))
@@ -177,14 +215,13 @@ Proof.
   exact (real_log_wd (slq_gibbs_step p s) (slq_boltz s)
            (slq_step_pos p Hnp s) (slq_boltz_pos s)
            (slq_gibbs_step_fixed p Hnp s)).
-Qed.
+Defined.
 
-(* ---------------------------------------------------------- *)
-(* 主件（lower）：KL(当前‖Boltzmann) − 熵亏 ≤ eps                *)
-(*   语义：一步 Gibbs 核演化熵增 ≥ 熵亏 − eps（熵亏 = KL）。      *)
-(*   链：供体精确式 real_entropy_deficit_kl_temp（熵亏 == KL）    *)
-(*   → opp/plus compat 平移 → plus_opp 归零 → lt_le_iff。         *)
-(* ---------------------------------------------------------- *)
+(* Main bound (lower): KL(current||Boltzmann) - entropy gain <= eps. *)
+(*   Reading: one Gibbs step raises the entropy by at least the    *)
+(*   deficit minus eps, where the deficit equals the KL.  Chain:   *)
+(*   the exact identity real_entropy_deficit_kl_temp, then the     *)
+(*   opp/plus transports, cancel to zero, and lt_le_iff.           *)
 Theorem slq_entropy_gain_kl_lower :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -211,9 +248,9 @@ Proof.
                  (slq_entropy_gain p Hp) (slq_kl_cur_boltz p Hp) Hdef).
     + exact (real_plus_opp (slq_kl_cur_boltz p Hp)).
   - exact (real_lt_le_iff real_zero eps (inl Heps)).
-Qed.
+Defined.
 
-(* 主件（upper）：熵亏 − KL ≤ eps（互补向；语义：熵增 ≤ 熵亏 + eps） *)
+(* Main bound (upper): entropy gain - KL <= eps (complementary direction). *)
 Theorem slq_entropy_gain_kl_upper :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -242,13 +279,12 @@ Proof.
                               Hdef)).
     + exact (real_plus_opp (slq_entropy_gain p Hp)).
   - exact (real_lt_le_iff real_zero eps (inl Heps)).
-Qed.
+Defined.
 
-(* ---------------------------------------------------------- *)
-(* 主件（实现形）：一步热浴核演化的实现熵增 ≥ 熵亏 − eps          *)
-(*   实现熵增 := S[step p] − S[p]；不动点件 1c ⟹ 实现熵增 == 熵亏，*)
-(*   沿 req 平移并入主件 lower 界。                                *)
-(* ---------------------------------------------------------- *)
+(* Main bound (implemented form): the implemented entropy gain of  *)
+(* one heat-bath step is at least the deficit minus eps.  The      *)
+(* implemented gain is S[step p] - S[p]; by Item 1c it equals the  *)
+(* deficit, transported along real_eq into the lower bound.        *)
 Theorem slq_step_gain_kl_lower :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s))
          (Hnp : real_eq (sumf p) real_one)
@@ -269,7 +305,7 @@ Proof.
                             (slq_entropy p Hp)))
            (real_minus_r (slq_kl_cur_boltz p Hp) (slq_entropy_gain p Hp))
            eps).
-  - (* 实现熵增 == 熵亏（件 1c 换载） *)
+  - (* implemented gain == deficit (Item 1c, re-carried) *)
     apply (RealSetoid.real_eq_plus_compat
              (slq_kl_cur_boltz p Hp)
              (real_opp (real_minus_r
@@ -290,13 +326,12 @@ Proof.
       * exact (slq_step_entropy_eq_boltz p Hnp).
       * exact (real_eq_refl (real_opp (slq_entropy p Hp))).
   - exact (slq_entropy_gain_kl_lower p Hp Hnp Henergy eps Heps).
-Qed.
+Defined.
 
-(* ---------------------------------------------------------- *)
-(* 支撑 1（熵亏非负引理 eps 形）：Gibbs 肢为逐支接口前提时        *)
-(*   S[p] ≤ S[p_T] + eps——Second Law 定量读法（受体 lt 结论的    *)
-(*   实例化逐 eps 升格）。使用 t13_max_entropy_le_eps。           *)
-(* ---------------------------------------------------------- *)
+(* Support (eps-form nonnegativity of the deficit): when the Gibbs   *)
+(* limb 0 <= KL + eps holds per-eps as an interface premise,         *)
+(* S[p] <= S[p_T] + eps follows (the quantitative second law).       *)
+(* Uses t13_le_plus_opp_shift of UpReqTempDual.                      *)
 Theorem slq_entropy_deficit_nonneg_eps :
   forall (p : S -> Real) (Hp : forall s : S, real_lt real_zero (p s)),
     real_eq (sumf p) real_one ->
@@ -341,15 +376,15 @@ Proof.
                     (real_plus_comm (real_opp (slq_entropy p Hp)) eps)).
         -- exact (real_plus_assoc (slq_entropy slq_boltz slq_boltz_pos) eps (real_opp (slq_entropy p Hp))).
   - exact (Hgibbs eps Heps).
-Qed.
+Defined.
 
 End SlqSecondLaw.
 
 (* ============================================================ *)
-(* 第二部分：熵亏非负引理 eps 形全闭（list 载体）                   *)
-(*   real_list_sum 四参数件实例化求和机器；Gibbs 肢由引擎             *)
-(*   real_gibbs_inequality_eps + real_KL_temp_kl_term_bridge 闭式   *)
-(*   组装（禁 plain KL≥0：全程逐 eps 形）。                         *)
+(* Part 2: the eps-form second law fully closed (list carrier).  *)
+(*   The sum machine is instantiated at real_list_sum over a     *)
+(*   nonempty list; the Gibbs limb is assembled from the engine  *)
+(*   real_gibbs_inequality_eps plus the KL-term bridge, per-eps. *)
 (* ============================================================ *)
 
 Theorem slq_gibbs_leg_list :
@@ -389,7 +424,7 @@ Proof.
                    (fun f0 g0 : X -> Real => real_list_sum_ext X f0 g0 l) (fun a0 : Real => fun f0 : X -> Real => real_list_sum_linear X a0 f0 l)
                    T Ht energy)
                 eps Heps) as Heng.
-  (* KL_temp ≡ Σ real_kl_term 沿 req 平移入 le *)
+  (* KL_temp == sum real_kl_term, transported into the le face. *)
   apply (slq_le_resp_req_r
            real_zero
            (real_plus
@@ -437,9 +472,10 @@ Proof.
                         T Ht energy s)) l)
              eps Hbridge (real_eq_refl eps)).
   - exact Heng.
-Qed.
+Defined.
 
-(* 第二部分闭合：Second Law 定量读法全闭（Gibbs 肢闭式供给 t13） *)
+(* Part 2 closure: the quantitative second law over the list carrier *)
+(* (the Gibbs limb supplied in closed form by slq_gibbs_leg_list).   *)
 Theorem slq_second_law_eps_list :
   forall (X : Type) (l : list X) (Hnil : l <> nil)
          (T : Real) (Ht : real_lt real_zero T) (energy : X -> Real)
@@ -478,15 +514,18 @@ Proof.
            (fun (e : Real) (He : real_lt real_zero e) =>
               slq_gibbs_leg_list X l Hnil T Ht energy p Hp Hnp e He)
            eps Heps).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 第三部分：Enhanced 侧受体坐标桥（S06 经 CW219 薄壳导出）         *)
-(*   接口面全 @S01_BaseRing 全参限定（C4 顶层桥 B2 同款纪律；        *)
-(*   裸 lt/le/R 经 Mod 记号会误投 Setoid 类投影，实测已避）。        *)
+(* Part 3: receiver-coordinate bridges.                          *)
+(*   The receiver entropy_ent of S06 (k_B * log(Omega_A *        *)
+(*   Omega_B circ E_B)) unfolds definitionally; the receiver's   *)
+(*   strictly-increasing second law upgrades to the per-eps le   *)
+(*   form. Order exits read the S01 class fields directly (the   *)
+(*   re-anchoring declared in the header).                       *)
 (* ============================================================ *)
 
-(* 桥 1：受体 entropy_ent（S06:1610）出节体桥（C4 B2 同款 δ 闭合） *)
+(* Bridge 1: the receiver entropy_ent unfolds to its closed form. *)
 Theorem slq_entropy_ent_unfold :
   forall (RI : RealInterfaceEnhanced)
          (Omega_A : @S01_BaseRing.R RI -> @S01_BaseRing.R RI)
@@ -501,12 +540,11 @@ Proof.
   intros RI Omega_A Omega_B E_total k_B E_A.
   unfold entropy_ent, Omega_total_ent.
   exact (@id_refl _ _).
-Qed.
+Defined.
 
-(* 桥 2：受体 second_law_irreversible 的定量升级（使用受体定理本体）   *)
-(*   严格增 lt 结论 ⟹ 逐 eps le：entropy x ≤ entropy (dynamics x)+eps。 *)
-(*   出口 = @le RI（桥 tsi_rie_setoid 的 le 字段规范读法）；平移肢 =    *)
-(*   C4 tsi_le_plus_eps_r 复用。前提面照受体本体（Not (Id …) 形）。     *)
+(* Bridge 2: quantitative upgrade of second_law_irreversible.    *)
+(*   Strict increase lt implies per-eps le:                      *)
+(*   entropy x <= entropy (dynamics x) + eps.                    *)
 Theorem slq_receiver_second_law_quant :
   forall (RI : RealInterfaceEnhanced)
          (entropy dynamics : @S01_BaseRing.R RI -> @S01_BaseRing.R RI)
@@ -523,17 +561,14 @@ Proof.
   pose proof (@S06_DiffSamplingGibbs.second_law_irreversible
                 RI entropy dynamics Hstrict x Hx) as Hs.
   pose proof (tsi_le_plus_eps_r RI (entropy (dynamics x)) eps Heps) as Hp.
-  exact (@RealInterfaceEnhancedMod.lt_le_iff (@S01_BaseRing.R RI) (tsi_rie_setoid RI)
-           (entropy x)
+  exact (@S01_BaseRing.lt_le_iff RI (entropy x)
            (@S01_BaseRing.plus RI (entropy (dynamics x)) eps)
-           (inl (@RealInterfaceEnhancedMod.lt_le_trans
-                   (@S01_BaseRing.R RI) (tsi_rie_setoid RI)
-                   (entropy x) (entropy (dynamics x))
+           (inl (@S01_BaseRing.lt_le_trans RI (entropy x) (entropy (dynamics x))
                    (@S01_BaseRing.plus RI (entropy (dynamics x)) eps)
                    Hs Hp))).
-Qed.
+Defined.
 
-(* 桥 2'（Prop 自由孪件）：lt 前提直接形（零 Prop 语句面纪律位） *)
+(* Bridge 2' (Not-free twin): the direct lt-premise form.        *)
 Theorem slq_lt_to_le_eps :
   forall (RI : RealInterfaceEnhanced)
          (a b eps : @S01_BaseRing.R RI),
@@ -542,21 +577,18 @@ Theorem slq_lt_to_le_eps :
     @S01_BaseRing.le RI a (@S01_BaseRing.plus RI b eps).
 Proof.
   intros RI a b eps Heps Hlt.
-  pose proof (@RealInterfaceEnhancedMod.lt_le_trans
-                (@S01_BaseRing.R RI) (tsi_rie_setoid RI)
-                a b (@S01_BaseRing.plus RI b eps) Hlt
-                (tsi_le_plus_eps_r RI b eps Heps)) as Hchain.
-  exact (@RealInterfaceEnhancedMod.lt_le_iff (@S01_BaseRing.R RI) (tsi_rie_setoid RI)
-           a (@S01_BaseRing.plus RI b eps) (inl Hchain)).
-Qed.
+  exact (@S01_BaseRing.lt_le_iff RI a (@S01_BaseRing.plus RI b eps)
+           (inl (@S01_BaseRing.lt_le_trans RI a b (@S01_BaseRing.plus RI b eps)
+                   Hlt (tsi_le_plus_eps_r RI b eps Heps)))).
+Defined.
 
-(* 桥 3：tsi_rie_setoid 承重出口面——同一定量结论经桥实例 le/plus        *)
-(*   字段陈述（与 Enhanced le/plus iota 可转换，exact 闭合；即 C4        *)
-(*   头注桥 req/le 端规范模型读法的显式兑现）。                        *)
+(* Bridge 3: the typed exit face of the quantitative conclusion. *)
 Definition slq_bridge_le (RI : RealInterfaceEnhanced)
            (a b : @S01_BaseRing.R RI) : Set :=
-  @RealInterfaceEnhancedMod.le (@S01_BaseRing.R RI) (tsi_rie_setoid RI) a b.
+  @S01_BaseRing.le RI a b.
 
+(* The same quantitative conclusion, stated through the typed    *)
+(* exit face slq_bridge_le (iota-identical with the S01 le face). *)
 Theorem slq_second_law_setoid_frame :
   forall (RI : RealInterfaceEnhanced)
          (entropy dynamics : @S01_BaseRing.R RI -> @S01_BaseRing.R RI)
@@ -568,51 +600,36 @@ Theorem slq_second_law_setoid_frame :
 Proof.
   intros RI entropy dynamics x eps Heps Hlt.
   unfold slq_bridge_le.
-  apply (@RealInterfaceEnhancedMod.lt_le_iff (@S01_BaseRing.R RI) (tsi_rie_setoid RI)
-           (entropy x) (@S01_BaseRing.plus RI (entropy (dynamics x)) eps)).
-  left.
-  exact (@RealInterfaceEnhancedMod.lt_le_trans
-           (@S01_BaseRing.R RI) (tsi_rie_setoid RI)
-           (entropy x) (entropy (dynamics x))
+  exact (@S01_BaseRing.lt_le_iff RI (entropy x)
            (@S01_BaseRing.plus RI (entropy (dynamics x)) eps)
-           Hlt (tsi_le_plus_eps_r RI (entropy (dynamics x)) eps Heps)).
-Qed.
+           (inl (@S01_BaseRing.lt_le_trans RI (entropy x) (entropy (dynamics x))
+                   (@S01_BaseRing.plus RI (entropy (dynamics x)) eps)
+                   Hlt (tsi_le_plus_eps_r RI (entropy (dynamics x)) eps Heps)))).
+Defined.
 
-(* ===================================================================== *)
-(* 审查留痕：Print Assumptions（G4）                                       *)
-(* ===================================================================== *)
-Print Assumptions slq_entropy_gain_kl_lower.
-Print Assumptions slq_step_gain_kl_lower.
-Print Assumptions slq_second_law_eps_list.
-Print Assumptions slq_receiver_second_law_quant.
-Print Assumptions slq_second_law_setoid_frame.
+(* ============================================================ *)
+(* Part 4: concrete sum-machine resolution certificates.         *)
+(*   The Part-1 section parameters are realized at the list      *)
+(*   fold csm_sumf over an enumeration (UpReqConcSoftmax /       *)
+(*   ConcMixSelFeed / UpReqSumD). The temperature positivity     *)
+(*   slot is a genuine premise at the abstract layer; here the   *)
+(*   concrete instance reading T := real_one is certified.       *)
+(* ============================================================ *)
 
-(* ################ 假设消解块（C2 底册 #6） ##################### *)
-(* sumf 消解实例读法：csm_sumf 列表折叠机（ConcMixSelFeed cms_ 系同键）；   *)
-(*   四求和参数位与 T 实例位在此读法下逐一供给。sumpos 参数位的非空性以 cons 形     *)
-(*   承载（列表头见证直接供给，零 Prop 前提；任意非空枚举形的整体导出      *)
-(*   留待后续批组）。                                                       *)
-
-From Stdlib Require Import List.
-Require Import UpReqSumD.
-Require Import UpReqConcSoftmax.
-Require Import ConcMixSelFeed.
-Require Import UpReqConcFin2.
-
-(* sumf 消解实例读法定义件（csm_sumf 的本件别名，delta 透明） *)
+(* The resolved sum operator: the list fold of csm_sumf. *)
 Definition slqr_sumf (S0 : Set) (en : list S0) (f : S0 -> Real) : Real :=
   csm_sumf S0 en f.
 
-(* sumext 参数位（语句面取供给同常量系 req 形：逐点外延，与 real_eq 定义性同义）       *)
+(* Extensionality slot. *)
 Theorem slqr_sumext : forall (S0 : Set) (en : list S0) (f g : S0 -> Real),
   (forall s : S0, req (f s) (g s)) ->
   req (slqr_sumf S0 en f) (slqr_sumf S0 en g).
 Proof.
   intros S0 en f g H.
   exact (cms_sum_ext S0 en f g H).
-Qed.
+Defined.
 
-(* sumlinear 参数位（语句面取供给同常量系 req/mult 形：系数提出） *)
+(* Linearity slot: a scalar factor pulls out. *)
 Theorem slqr_sumlinear :
   forall (S0 : Set) (en : list S0) (a : Real) (f : S0 -> Real),
     req (slqr_sumf S0 en (fun s : S0 => mult a (f s)))
@@ -620,39 +637,57 @@ Theorem slqr_sumlinear :
 Proof.
   intros S0 en a f.
   exact (cms_sum_linear S0 en a f).
-Qed.
+Defined.
 
-(* sumadd 参数位（语句面取供给同常量系 req/plus 形：逐点加法分配） *)
+(* Additivity slot: sums of pointwise sums split. *)
 Theorem slqr_sumadd : forall (S0 : Set) (en : list S0) (f g : S0 -> Real),
   req (slqr_sumf S0 en (fun s : S0 => plus (f s) (g s)))
           (plus (slqr_sumf S0 en f) (slqr_sumf S0 en g)).
 Proof.
   intros S0 en f g.
   exact (cms_sum_add S0 en f g).
-Qed.
+Defined.
 
-(* sumpos 参数位（cons 形：非空性由列表头见证承载，零 Prop 前提；               *)
-(*   UpReqSumD sumd_list_sum_pos_cons 直接供给，语句面取同款 lt zero 形）        *)
+(* Positivity slot (cons form): the head of the enumeration      *)
+(* witnesses nonemptiness, so no Prop-level nonemptiness datum   *)
+(* is needed; supplied by sumd_list_sum_pos_cons of UpReqSumD.   *)
 Theorem slqr_sumpos_cons :
   forall (S0 : Set) (f : S0 -> Real) (x : S0) (l : list S0),
-    (forall s : S0, lt zero (f s)) ->
-    lt zero (slqr_sumf S0 (cons x l) f).
+    (forall s : S0, real_lt zero (f s)) ->
+    real_lt zero (slqr_sumf S0 (cons x l) f).
 Proof.
   intros S0 f x l H.
   exact (sumd_list_sum_pos_cons S0 f x l H).
-Qed.
+Defined.
 
-(* T_pos 参数位三态：抽象 T 的温度正性=真前提嫌疑，按 b3 §2.2 保留并声明为      *)
-(*   接口义务，禁硬证。以下仅为具体实例读法证书（T := one），供给源         *)
-(*   real_lt_zero_one（S07 同常量直供，slqr_T≡one delta 内核已认）。                     *)
-Definition slqr_T : Real := one.
+(* The concrete temperature instance reading: T := real_one. *)
+Definition slqr_T : Real := real_one.
 
 Theorem slqr_T_pos : real_lt real_zero slqr_T.
 Proof.
   exact real_lt_zero_one.
-Qed.
+Defined.
 
-(* ================= 消解块假设面核验（预期全 Closed） ==================== *)
+(* ============================================================ *)
+(* Assumption audit: one Print Assumptions per theorem above.    *)
+(* ============================================================ *)
+
+Print Assumptions slq_le_resp_req_l.
+Print Assumptions slq_le_resp_req_r.
+Print Assumptions slq_gibbs_step_fixed.
+Print Assumptions slq_step_pos.
+Print Assumptions slq_entropy_dist_ext.
+Print Assumptions slq_step_entropy_eq_boltz.
+Print Assumptions slq_entropy_gain_kl_lower.
+Print Assumptions slq_entropy_gain_kl_upper.
+Print Assumptions slq_step_gain_kl_lower.
+Print Assumptions slq_entropy_deficit_nonneg_eps.
+Print Assumptions slq_gibbs_leg_list.
+Print Assumptions slq_second_law_eps_list.
+Print Assumptions slq_entropy_ent_unfold.
+Print Assumptions slq_receiver_second_law_quant.
+Print Assumptions slq_lt_to_le_eps.
+Print Assumptions slq_second_law_setoid_frame.
 Print Assumptions slqr_sumext.
 Print Assumptions slqr_sumlinear.
 Print Assumptions slqr_sumadd.

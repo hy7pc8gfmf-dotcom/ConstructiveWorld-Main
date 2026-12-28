@@ -1,26 +1,32 @@
-(* ============================================================ *)
-(*  AttnLogSumExpBound.v —— 注意力聚合的 log-partition 型上界族      *)
-(*  使命: 值域 [0,B] 正值场下建立注意力聚合上界族——                   *)
-(*        attn_log_partition_bound / attn_log_partition_bound_full     *)
-(*        （log(Z·Agg) ≤ log Z + log B）、attn_tilted_le_log_bound、    *)
-(*        attn_logit_le_log_partition（s ≤ log Z）、                    *)
-(*        attn_log_partition_bound_B。聚合 Agg = Σ_s (e^s/Z)·f(s)       *)
-(*        （sf_attention_weights/sf_softmax 的逐点函数面），配分        *)
-(*        Z = sf_partition ss = Σ e^s；倾斜配分恒等 T = Σ e^s·f(s)      *)
-(*        = Z·Agg。                                                     *)
-(*  依赖: S01_BaseRing 至 S08_RealMainlineDPO、G01_CoreMicro、          *)
-(*        G08_Gibbs、S12_B5RecycleSF、UpRealLeB；Stdlib List。          *)
-(*  对标: sf_attention_weights_sum_one/sf_softmax_le_one（S12）、       *)
-(*        gibbsd_p_mult_ratio（G08）、real_log_le_mono（G01）、          *)
-(*        real_log_mult（S07）、real_le_to_le_b（UpRealLeB）。           *)
-(*  构造性: 语句面全 Set 层（real_le/real_le_b/real_lt/real_eq）、       *)
-(*        零承认语句、零经典逻辑；全链只走 log 单调升向                  *)
-(*        （real_log_le_mono ＋ real_log_mult 重排），零反单调；         *)
-(*        文末 Print Assumptions 审计；apply 全显参。                    *)
-(*  编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树  *)
-(*        同世界重编），COQLIB/ROCQLIB 全字面环境前缀。                  *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- attention aggregation bounds over the decidable real interface. *)
 
+(** * AttnLogSumExpBound: log-partition upper bounds for attention aggregation.
+
+    Mission.  The log-partition upper bound family for attention aggregation
+      over positive fields with values in [[0,B]]: [attn_log_partition_bound]
+      and [attn_log_partition_bound_full] give [log(Z·Agg) <= log Z + log B],
+      [attn_tilted_le_log_bound] carries the bound to the tilted partition
+      through the identity [T = Σ e^s·f(s) = Z·Agg], and
+      [attn_logit_le_log_partition] gives the per-logit bound [s <= log Z];
+      [attn_log_partition_bound_B] exits through the boolean order, with
+      [Agg = Σ_s (e^s/Z)·f(s)] and [Z = sf_partition ss = Σ e^s].
+
+    Dependencies.  Stdlib [List].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [G01_CoreMicro], [G08_Gibbs],
+      [S12_B5RecycleSF], [S14_B5BatchBlock] (UpLogMono bridge lemmas) and [UpRealLeB] of this development.
+
+    References.  This development, AttnLogSumExpBound.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" AttnLogSumExpBound.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import List.
 Import ListNotations.
 
@@ -35,29 +41,35 @@ Require Import S08_RealMainlineDPO.
 Require Import G01_CoreMicro.
 Require Import G08_Gibbs.
 Require Import S12_B5RecycleSF.
+Require Import S14_B5BatchBlock.
 Require Import UpRealLeB.
 
 (* ============================================================ *)
-(* 0. 注意力聚合定义面（attn_aggregate：S12 sf_attention_weights       *)
-(*    的点wise函数形；Wp 为配分正性证书）。                            *)
+(* 0. The attention aggregation definitions: [attn_aggregate] is the   *)
+(*   pointwise function form of the S12 [sf_attention_weights], and    *)
+(*   [Wp] carries the partition positivity witness.                    *)
 (* ============================================================ *)
 
-(* 注意力权重（≡ sf_softmax ss Wp s；sf_attention_weights 的逐点形）。 *)
+(* the attention weight: equal to [sf_softmax ss Wp s], the pointwise  *)
+(* form of [sf_attention_weights].                                     *)
 Definition attn_weight (ss : list Real)
   (Wp : real_lt real_zero (sf_partition ss)) (s : Real) : Real :=
   real_mult (sf_exp_score s) (real_inv_pos (sf_partition ss) Wp).
 
-(* 注意力聚合：值场 f 的权重平均 Σ_s w(s)·f(s)。 *)
+(* the attention aggregate: the weighted average Σ_s w(s)·f(s) of a    *)
+(* value field f.                                                      *)
 Definition attn_aggregate (ss : list Real) (f : Real -> Real)
   (Wp : real_lt real_zero (sf_partition ss)) : Real :=
   real_list_sum Real (fun s => real_mult (attn_weight ss Wp s) (f s)) ss.
 
-(* 倾斜配分（log-partition 分子面）：T = Σ_s e^s·f(s)。 *)
+(* the tilted partition, the numerator face of the log-partition:      *)
+(* [T = Σ_s e^s·f(s)].                                                 *)
 Definition attn_tilted (ss : list Real) (f : Real -> Real) : Real :=
   real_list_sum Real (fun s => real_mult (sf_exp_score s) (f s)) ss.
 
 (* ============================================================ *)
-(* 1. A 件 1 桥：权重和 == 1（map 面 → 点wise函数面）。                *)
+(* 1. The part-A bridge: the weight sum equals one, transported from   *)
+(*   the map face to the pointwise function face.                      *)
 (* ============================================================ *)
 
 Lemma attn_weights_sum_one_pt :
@@ -69,7 +81,7 @@ Proof.
   intros ss Hnil Wp.
   apply (real_eq_trans
            (real_list_sum Real (attn_weight ss Wp) ss)
-           (real_list_sum Real id (map (attn_weight ss Wp) ss))
+           (real_list_sum Real (fun x => x) (map (attn_weight ss Wp) ss))
            real_one).
   - apply real_eq_sym.
     exact (sf_rsum_map_id Real (attn_weight ss Wp) ss).
@@ -77,8 +89,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 2. 支撑（最大值控制件，list 面）：有界质量件 Σ w·f ≤ B·Σw           *)
-(*    （w 恒正、f 逐点 ≤ B；逐项正缩放保序 + 线性提取）。               *)
+(* 2. Support, the list-level bounded-mass bound Σ w·f <= B·Σw, for w  *)
+(*   strictly positive and f pointwise <= B: each term is scaled by a  *)
+(*   positive factor preserving the order, then linearity extracts the *)
+(*   common factor.                                                    *)
 (* ============================================================ *)
 
 Lemma attn_wsum_le_scale :
@@ -115,8 +129,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 3. 支撑（权重归一传递件，A 件 1 依存位）：值场逐点 ≤ B ⟹            *)
-(*    聚合 ≤ B（Σw == 1 归一闭合）。                                   *)
+(* 3. Support, transporting the weight normalization (consuming part 1): *)
+(*   a value field pointwise <= B gives an aggregate <= B, closed by   *)
+(*   the normalization Σw == 1.                                        *)
 (* ============================================================ *)
 
 Lemma attn_aggregate_le_bound :
@@ -149,8 +164,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 4. 支撑（最大值控制件 max ≤ sum 型，list 面，InT 逐点受限版）：      *)
-(*    逐点非负列表的非负和 + 任意元素 ≤ 全和。                          *)
+(* 4. Support, the max <= sum bound at the list level with pointwise   *)
+(*   InT bounds: the sum of a pointwise nonnegative list is            *)
+(*   nonnegative, and any element is <= the full sum.                  *)
 (* ============================================================ *)
 
 Lemma attn_sum_nonneg :
@@ -194,7 +210,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 5. 聚合/倾斜配分正性（逐点正值 + 元素支配 + lt-le 传递）。           *)
+(* 5. Positivity of the aggregate and of the tilted partition:         *)
+(*   pointwise positivity plus element domination plus lt-le           *)
+(*   transitivity.                                                     *)
 (* ============================================================ *)
 
 Lemma attn_aggregate_pos :
@@ -263,9 +281,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 6. B 件依存位（G08:192 gibbsd_p_mult_ratio）：倾斜配分恒等           *)
-(*    T == Z·Agg（逐项 real_list_sum_ext 装配；B 件在 A×B 装配中的      *)
-(*    主依存面）。                                                     *)
+(* 6. Dependency slot of part B (G08:192 [gibbsd_p_mult_ratio]): the   *)
+(*   tilted partition identity T == Z·Agg, assembled termwise by       *)
+(*   [real_list_sum_ext]; the main dependency of part B inside the     *)
+(*   A-by-B assembly.                                                  *)
 (* ============================================================ *)
 
 Lemma attn_tilted_eq :
@@ -312,9 +331,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 7. 主件：注意力聚合的 log-partition 型上界（plain real_le；          *)
-(*    单调升向，零反单调硬攻）。                                        *)
-(*    Z·Agg ≤ Z·B（聚合界 + 正缩放保序）⟹ log(Z·Agg) ≤ log Z + log B。 *)
+(* 7. The main bound: a log-partition type upper bound for attention   *)
+(*   aggregation, stated in plain [real_le] and running only in the    *)
+(*   monotone direction of log.  From Z·Agg <= Z·B, the aggregate      *)
+(*   bound plus order preservation under positive scaling, to          *)
+(*   log(Z·Agg) <= log Z + log B by [real_log_le_mono] and             *)
+(*   [real_log_mult].                                                  *)
 (* ============================================================ *)
 
 Theorem attn_log_partition_bound :
@@ -362,7 +384,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 8. 主件诚实接口全形：正性/聚合界证书由本文件支撑件实例化消解。             *)
+(* 8. The honest full interface of the main bound: the positivity and  *)
+(*   aggregate bound witnesses are discharged by the supports of this  *)
+(*   file.                                                             *)
 (* ============================================================ *)
 
 Theorem attn_log_partition_bound_full :
@@ -385,8 +409,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 9. 倾斜配分面：log(Σ e^s·f(s)) ≤ log Z + log B                      *)
-(*    （B 件恒等 attn_tilted_eq 运输 + 主件）。                         *)
+(* 9. The tilted partition face: log(Σ e^s·f(s)) <= log Z + log B,     *)
+(*   transported by the part-B identity [attn_tilted_eq] into the main *)
+(*   bound.                                                            *)
 (* ============================================================ *)
 
 Theorem attn_tilted_le_log_bound :
@@ -417,8 +442,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 10. A 件 2 依存位（S12:12017 sf_softmax_le_one）+ B 件第二依存位：   *)
-(*     逐 logit 配分控制 s ≤ log Z（log-partition 支配下界面）。        *)
+(* 10. Dependency slot of part A (S12:12017 [sf_softmax_le_one]) and    *)
+(*   the second dependency slot of part B: each logit is dominated by  *)
+(*   the partition, s <= log Z, the lower face of the log-partition    *)
+(*   domination.                                                       *)
 (* ============================================================ *)
 
 Theorem attn_logit_le_log_partition :
@@ -479,7 +506,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 11. B 形出口（UpRealLeB real_le_to_le_b 单向桥；eps/B 面零硬攻）。   *)
+(* 11. The boolean-shaped exit through the one-way bridge              *)
+(*   [real_le_to_le_b] of UpRealLeB.                                   *)
 (* ============================================================ *)
 
 Corollary attn_log_partition_bound_B :
@@ -499,7 +527,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 12. 假设审计（文末 Print Assumptions ≥1）。                          *)
+(* 12. Assumption audit: the [Print Assumptions] block at the end of   *)
+(*   the file covers the main exits.                                   *)
 (* ============================================================ *)
 
 Print Assumptions attn_log_partition_bound.

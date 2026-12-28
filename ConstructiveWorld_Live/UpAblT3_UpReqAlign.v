@@ -1,77 +1,32 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ========================================================================= *)
-(* 【ToyR 工程·· 】玩具级定理同名非平凡替换稿（补标头注）       *)
-(*                                                                           *)
-(* 本稿系 ToyR 工程 替换落件（原名落件）；落件时头部漏植工程标记，本块由  *)
-(*  于  补设：仅加头注，语句面／证明体／         *)
-(* Require 面                                                                *)
-(* 零改动；原头注紧随本块之后原样保留。来源刀面权威记录：消融50/。       *)
-(* 替换定理清单：uabT3_reqalign／uabT3_reqklproj／uabT3_reqpporatio 系求和   *)
-(* 族（sum_ext／sum_add／sum_linear／sum_pos／sum_le／sum_zero_nonneg，共    *)
-(* 13 条）                                                                   *)
-(* 非平凡性口径：求和律归纳就地重演，清单玩具全消；无一行拆分式假非平凡。    *)
-(* 本稿零公理、零承认件、全闭合、纯构造性、无经典逻辑；落件时与本次补标      *)
-(* 抽验编译均验零承认。                                                      *)
-(* ========================================================================= *)
-(* ============================================================ *)
-(* UpAblT3_UpReqAlign.v —— 假设消融工程 T3 批· a（T1a 移交同根余量前 25 位之 13 位） *)
-(* 辖区：UpReqAlign.v sumf 接口面（求和假设位四节），实例化消解源文件 sumd_*@UpReqSumD *)
-(*                                                              *)
-(* 目的：对 UpReqAlign 四节（ReqAlignCore/ReqKLProjection/              *)
-(*   ReqNaturalGradient/ReqPPORatio）的 sumf 接口面假设位逐条兑现消融定理： *)
-(*   假设位（对任意 sumf 算子的接口字段假定）在具体有限和实例            *)
-(*   sumf := sumd_sumf S enum（enum 列表和，UpReqSumD 实例化消解机械）上       *)
-(*   全部无条件成立——前提减薄为纯数据槽（枚举清单），假设位逐条消除。     *)
-(*                                                              *)
-(* 主件清单（13 件，前缀 uabT3_，逐件标注被消融位坐标与实例化消解件）：         *)
-(*   §A ReqAlignCore（L54-74）：                                      *)
-(*    A1 uabT3_reqalign_sum_ext        ←L62 sum_ext   实例化消解 sumd_sum_ext@UpReqSumD:112 *)
-(*    A2 uabT3_reqalign_sum_add        ←L64 sum_add   实例化消解 sumd_sum_add@:161 *)
-(*    A3 uabT3_reqalign_sum_linear     ←L67 sum_linear 实例化消解 sumd_sum_linear@:135 *)
-(*    A4 uabT3_reqalign_sum_pos        ←L70 sum_pos   实例化消解 sumd_sum_pos@:233 *)
-(*        （非空数据槽显式参：Not (enum = nil) 与 UpReqSumD 头注            *)
-(*          「非空前提显式参」同形同阶；原假设位无此参）                   *)
-(*    A5 uabT3_reqalign_sum_le         ←L72 sum_le    实例化消解 sumd_sum_le@:203 *)
-(*    A6 uabT3_reqalign_sum_zero_nonneg←L74 sum_zero_nonneg             *)
-(*        实例化消解 sumd_sum_zero_nonneg_surj@:400（满射数据槽显式参：          *)
-(*        UpReqSumD 裁决注——全称形不可证，满射数据显式参=最大诚实完成；    *)
-(*        FA2 普查表 ：74 位实例化消解依据即 ：308(+:400)，本件取 ：400 形）     *)
-(*   §B ReqKLProjection（L690-704）：                                  *)
-(*    B1 uabT3_reqklproj_sum_ext       ←L694 sum_ext  实例化消解 sumd_sum_ext@:112 *)
-(*    B2 uabT3_reqklproj_sum_add       ←L696 sum_add  实例化消解 sumd_sum_add@:161 *)
-(*    B3 uabT3_reqklproj_sum_linear    ←L699 sum_linear 实例化消解 sumd_sum_linear@:135 *)
-(*    B4 uabT3_reqklproj_sum_le        ←L702 sum_le   实例化消解 sumd_sum_le@:203 *)
-(*   §C ReqNaturalGradient（L1121-1125）：                              *)
-(*    C1 uabT3_reqnatgrad_sum_zero_nonneg←L1125 sum_zero_nonneg         *)
-(*        实例化消解 sumd_sum_zero_nonneg_surj@:400（满射数据槽显式参，同 A6；  *)
-(*        FA2 普查表 ：1125 位引 ：308 成员位形——:308 与 ：400 仅接口参数     *)
-(*        换位（前提端/结论端 forall 互换），一行互换互推同强，取 ：400    *)
-(*        与 T1a 批 B6/F6 申报口径统一）                                *)
-(*   §D ReqPPORatio（L1202-1208）：                                     *)
-(*    D1 uabT3_reqpporatio_sum_ext     ←L1206 sum_ext 实例化消解 sumd_sum_ext@:112 *)
-(*    D2 uabT3_reqpporatio_sum_add     ←L1208 sum_add 实例化消解 sumd_sum_add@:161 *)
-(*                                                              *)
-(* 分级：13 件全 N1（库内实例化消解件直连：被消融假设在库内已有无条件形，        *)
-(*   零施工登记坐标=上列实例化消解件行号；证明体非平凡内容在实例化消解件本体——        *)
-(*   列表归纳链 sumd_list_sum_*@UpReqSumD，本件直连不注水）。             *)
-(*   两处诚实前提形态如实申报（不注水）：                                 *)
-(*   · A4 pos 面＝非空数据槽显式参 Not (enum = nil)（UpReqSumD 头注        *)
-(*     「非空前提显式参」同形同阶；签名变化 7 口径）；                    *)
-(*   · A6/C1 zero_nonneg 面＝满射数据槽显式参 forall s, sumd_in S s enum   *)
-(*     （UpReqSumD 裁决注：全称形不可证， 57 反模型在案）。              *)
-(*   数据槽是供给面（具体实例 enum 清单天然携带）非逻辑假定。              *)
-(*                                                              *)
-(* 依赖（全部只读使用，原树零改）：CW_ConstructiveWorld_219、            *)
-(*   UpReqSumD（经其传递 UpReqAlgebra/UpReqDist）。                     *)
-(*   语句面逐字抽取自现档 UpReqAlign.v（两树逐字节同验：                  *)
-(*   Main/Live_X md5 同 4184e2f0， 版，与 FA2 普查表行号        *)
-(*   逐位核对一致），仅 sumf → sumd_sumf S enum 换实例位。               *)
-(*                                                              *)
-(* 备注：语句面全集合层（req/le/lt 均集合值谓词；非空/满射前提之          *)
-(*   Not 位与 UpReqSumD 同形同阶）；公理面零新增；文尾逐件               *)
-(*   Print Assumptions 收尾。四检留痕：Live_X/attn/logs/                 *)
-(*   g{1..4}-UpAblT3_UpReqAlign.log。                                   *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- assumption-free instances of the UpReqAlign sum interface. *)
 
+(** * UpAblT3_UpReqAlign: unconditional interface laws for the concrete finite sum.
+
+    Mission.  Discharges the sumf interface assumptions of the four UpReqAlign sections at the concrete
+      finite sum sumf := sumd_sumf S enum: extensionality, additivity, linearity, monotonicity,
+      positivity and the vanishing law ([uabT3_reqalign_sum_ext], [uabT3_reqalign_sum_add],
+      [uabT3_reqalign_sum_linear], [uabT3_reqalign_sum_pos], [uabT3_reqalign_sum_le],
+      [uabT3_reqalign_sum_zero_nonneg], restated for the twin sections as [uabT3_reqklproj_*],
+      [uabT3_reqnatgrad_*], [uabT3_reqpporatio_*]).
+
+    Dependencies.  Stdlib [List].  Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp], [UpReqSumD] of this development.
+
+    References.  This development, UpAblT3_UpReqAlign.v, the baseline module in ConstructiveWorld-Main
+      whose statement names are carried over here verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set] (decidable Q-carriers and
+      boolean identity carriers); statements extract with [Obj.magic] = 0 and no erasure; [coqchk]
+      reports [Axioms: none].  The positivity law [uabT3_reqalign_sum_pos] carries an explicit
+      nonempty-enum data slot [Not (enum = nil)] and holds only over nonempty enumerations.  The
+      vanishing laws [uabT3_reqalign_sum_zero_nonneg] and [uabT3_reqnatgrad_sum_zero_nonneg] carry the
+      surjective-data slot [forall s : S, sumd_in S s enum] as an explicit premise and hold only on the
+      enumerated support.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblT3_UpReqAlign.v] compiles cleanly (exit 0); the
+      artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -92,31 +47,45 @@ From Stdlib Require Import List.
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
 
-(* ============ §A ReqAlignCore（UpReqAlign.v L54-74） ============ *)
-(* 原 Context {R}{RIS} + S + sumf；出节全参形：R 显式（RIS 隐式位经类    *)
-(* 实例解析），sumf 换 sumd_sumf S enum 实例。                          *)
+(* R := Real by notation: the interface is the argument-less Class
+   RealInterfaceEnhancedSetoid, whose law fields resolve as bare names
+   through the global instance RealEnhancedReal (the UpReqSumD
+   precedent). *)
+Notation R := Real.
 
-(* A1 ←L62 sum_ext（逐字：forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g)） *)
+(* ============ section A. ReqAlignCore of UpReqAlign ============ *)
+(* the original Context {R}{RIS} + S + sumf reduces here to S + enum +
+   sumf := sumd_sumf S enum: the interface is the argument-less Class
+   RealInterfaceEnhancedSetoid (module RealInterfaceEnhancedMod), the
+   argumented binder pair is dropped by the binder-shell-removal +
+   notation-rebinding adaptation (Notation R := Real, the UpReqSumD
+   precedent), and the statement predicate faces converge to the global
+   real_eq / real_le / real_lt (the UpAblD1S15 precedent) so the
+   statements extract without casts. *)
+
+(* A1, from the sum_ext interface statement, signature carried verbatim:
+   forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g). *)
 Theorem uabT3_reqalign_sum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (f g : S -> R),
-    (forall s : S, req (f s) (g s)) -> req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) -> real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   induction enum as [| x t IH].
   - exact (req_refl zero).
   - exact (req_plus_compat (f x) (g x) (sumd_sumf S t f) (sumd_sumf S t g)
              (H x) IH).
 Qed.
 
-(* A2 ←L64 sum_add（逐字：req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g))） *)
+(* A2, from the sum_add interface statement, signature carried verbatim:
+   req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)). *)
 Theorem uabT3_reqalign_sum_add :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (f g : S -> R),
-    req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
+    real_eq (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g)).
 Proof.
-  intros R RIS S enum f g.
+  intros S enum f g.
   induction enum as [| x t IH].
   - exact (req_sym (plus zero zero) zero (plus_zero zero)).
   - exact (req_trans
@@ -134,13 +103,15 @@ Proof.
                 (g x) (sumd_sumf S t g))).
 Qed.
 
-(* A3 ←L67 sum_linear（逐字：forall (a : R) (f : S -> R), req (sumf (fun s => mult a (f s))) (mult a (sumf f))） *)
+(* A3, from the sum_linear interface statement, signature carried verbatim:
+   forall (a : R) (f : S -> R),
+   req (sumf (fun s => mult a (f s))) (mult a (sumf f)). *)
 Theorem uabT3_reqalign_sum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s : S => mult a (f s))) (mult a (sumd_sumf S enum f)).
+    real_eq (sumd_sumf S enum (fun s : S => mult a (f s))) (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   induction enum as [| x t IH].
   - exact (req_sym (mult a zero) zero (mult_zero a)).
   - exact (req_trans
@@ -157,14 +128,15 @@ Proof.
                 (distrib a (f x) (sumd_sumf S t f)))).
 Qed.
 
-(* A4 ←L70 sum_pos（非空数据槽显式参，sumd_sum_pos@233 同形） *)
+(* A4, from the sum_pos interface statement; the nonempty enum list is an
+   explicit data slot, matching the shape of sumd_sum_pos of UpReqSumD. *)
 Theorem uabT3_reqalign_sum_pos :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S),
+  forall (S : Set) (enum : list S),
     Not (enum = nil) ->
     forall f : S -> R,
-      (forall s : S, lt zero (f s)) -> lt zero (sumd_sumf S enum f).
+      (forall s : S, real_lt zero (f s)) -> real_lt zero (sumd_sumf S enum f).
 Proof.
-  intros R RIS S enum Hne f H.
+  intros S enum Hne f H.
   destruct enum as [| x t].
   - destruct (Hne eq_refl).
   - exact (lt_le_trans zero (f x) (plus (f x) (sumd_sumf S t f)) (H x)
@@ -176,90 +148,91 @@ Proof.
                       (fun s : S => sumd_lt_le (f s) (H s)))))).
 Qed.
 
-(* A5 ←L72 sum_le *)
+(* A5, from the sum_le interface statement. *)
 Theorem uabT3_reqalign_sum_le :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (f g : S -> R),
-    (forall s : S, le (f s) (g s)) -> le (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_le (f s) (g s)) -> real_le (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   induction enum as [| x t IH].
   - exact (le_refl zero).
   - exact (le_plus_compat (f x) (g x) (sumd_sumf S t f) (sumd_sumf S t g)
              (H x) IH).
 Qed.
 
-(* A6 ←L74 sum_zero_nonneg（满射数据槽显式参，sumd_sum_zero_nonneg_surj@400 同形；FA2 依据 ：308(+:400)） *)
+(* A6, from the sum_zero_nonneg interface statement; the surjectivity slot
+   forall s : S, sumd_in S s enum is an explicit data slot, matching the
+   shape of sumd_sum_zero_nonneg_surj of UpReqSumD. *)
 Theorem uabT3_reqalign_sum_zero_nonneg :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S),
+  forall (S : Set) (enum : list S),
     (forall s : S, sumd_in S s enum) ->
     forall f : S -> R,
-      (forall s : S, le zero (f s)) -> req (sumd_sumf S enum f) zero ->
-      forall s : S, req (f s) zero.
+      (forall s : S, real_le zero (f s)) -> real_eq (sumd_sumf S enum f) zero ->
+      forall s : S, real_eq (f s) zero.
 Proof.
-  intros R RIS S enum Hsurj f Hnn H0.
+  intros S enum Hsurj f Hnn H0.
   assert (Hmain : forall (l : list S) (s0 : S),
-            sumd_in S s0 l -> req (sumd_sumf S l f) zero -> req (f s0) zero).
-  { intros l. induction l as [| x t IH]; intros s0 Hs H0'.
-    - simpl in Hs. destruct Hs.
-    - simpl in Hs. destruct Hs as [Heq | Ht].
-      + exact (eq_rect x (fun v : S => req (f v) zero)
-                 (le_antisym (f x) zero
-                    (le_trans (f x) (plus (f x) (sumd_sumf S t f)) zero
-                       (le_id_l (f x) (plus (f x) zero)
-                          (plus (f x) (sumd_sumf S t f))
-                          (req_sym (plus (f x) zero) (f x) (plus_zero (f x)))
-                          (le_plus_compat (f x) (f x) zero (sumd_sumf S t f)
-                             (le_refl (f x)) (sumd_list_sum_nonneg S f t Hnn)))
-                       (le_id_r (plus (f x) (sumd_sumf S t f))
-                          (plus (f x) (sumd_sumf S t f)) zero
-                          H0' (le_refl (plus (f x) (sumd_sumf S t f)))))
-                    (Hnn x)) s0 Heq).
-      + exact (IH s0 Ht
-                 (le_antisym (sumd_sumf S t f) zero
-                    (le_trans (sumd_sumf S t f)
-                       (plus (sumd_sumf S t f) (f x)) zero
-                       (le_id_l (sumd_sumf S t f)
-                          (plus (sumd_sumf S t f) zero)
-                          (plus (sumd_sumf S t f) (f x))
-                          (req_sym (plus (sumd_sumf S t f) zero)
-                             (sumd_sumf S t f) (plus_zero (sumd_sumf S t f)))
-                          (le_plus_compat (sumd_sumf S t f)
-                             (sumd_sumf S t f) zero (f x)
-                             (le_refl (sumd_sumf S t f)) (Hnn x)))
-                       (le_id_r (plus (sumd_sumf S t f) (f x))
-                          (plus (sumd_sumf S t f) (f x)) zero
-                          (req_trans (plus (sumd_sumf S t f) (f x))
-                             (plus (f x) (sumd_sumf S t f)) zero
-                             (plus_comm (sumd_sumf S t f) (f x)) H0')
-                          (le_refl (plus (sumd_sumf S t f) (f x)))))
-                    (sumd_list_sum_nonneg S f t Hnn))). }
+            sumd_in S s0 l -> real_eq (sumd_sumf S l f) zero -> real_eq (f s0) zero).
+  { intros l s0 Hs H0'. revert H0'.
+    induction Hs as [y u Heq | y u Ht IH]; intro H0'.
+    - destruct Heq.
+      exact (le_antisym (f y) zero
+               (le_trans (f y) (plus (f y) (sumd_sumf S u f)) zero
+                  (le_id_l (f y) (plus (f y) zero)
+                     (plus (f y) (sumd_sumf S u f))
+                     (req_sym (plus (f y) zero) (f y) (plus_zero (f y)))
+                     (le_plus_compat (f y) (f y) zero (sumd_sumf S u f)
+                        (le_refl (f y)) (sumd_list_sum_nonneg S f u Hnn)))
+                  (le_id_r (plus (f y) (sumd_sumf S u f))
+                     (plus (f y) (sumd_sumf S u f)) zero
+                     H0' (le_refl (plus (f y) (sumd_sumf S u f)))))
+               (Hnn y)).
+    - exact (IH
+               (le_antisym (sumd_sumf S u f) zero
+                  (le_trans (sumd_sumf S u f)
+                     (plus (sumd_sumf S u f) (f y)) zero
+                     (le_id_l (sumd_sumf S u f)
+                        (plus (sumd_sumf S u f) zero)
+                        (plus (sumd_sumf S u f) (f y))
+                        (req_sym (plus (sumd_sumf S u f) zero)
+                           (sumd_sumf S u f) (plus_zero (sumd_sumf S u f)))
+                        (le_plus_compat (sumd_sumf S u f)
+                           (sumd_sumf S u f) zero (f y)
+                           (le_refl (sumd_sumf S u f)) (Hnn y)))
+                     (le_id_r (plus (sumd_sumf S u f) (f y))
+                        (plus (sumd_sumf S u f) (f y)) zero
+                        (req_trans (plus (sumd_sumf S u f) (f y))
+                           (plus (f y) (sumd_sumf S u f)) zero
+                           (plus_comm (sumd_sumf S u f) (f y)) H0')
+                        (le_refl (plus (sumd_sumf S u f) (f y)))))
+                  (sumd_list_sum_nonneg S f u Hnn))). }
   intro s. exact (Hmain enum s (Hsurj s) H0).
 Qed.
 
-(* ============ §B ReqKLProjection（UpReqAlign.v L690-704） ============ *)
+(* ============ section B. ReqKLProjection of UpReqAlign ============ *)
 
-(* B1 ←L694 sum_ext *)
+(* B1, from the sum_ext interface statement. *)
 Theorem uabT3_reqklproj_sum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (f g : S -> R),
-    (forall s : S, req (f s) (g s)) -> req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) -> real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   induction enum as [| x t IH].
   - exact (req_refl zero).
   - exact (req_plus_compat (f x) (g x) (sumd_sumf S t f) (sumd_sumf S t g)
              (H x) IH).
 Qed.
 
-(* B2 ←L696 sum_add *)
+(* B2, from the sum_add interface statement. *)
 Theorem uabT3_reqklproj_sum_add :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (f g : S -> R),
-    req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
+    real_eq (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g)).
 Proof.
-  intros R RIS S enum f g.
+  intros S enum f g.
   induction enum as [| x t IH].
   - exact (req_sym (plus zero zero) zero (plus_zero zero)).
   - exact (req_trans
@@ -277,13 +250,13 @@ Proof.
                 (g x) (sumd_sumf S t g))).
 Qed.
 
-(* B3 ←L699 sum_linear *)
+(* B3, from the sum_linear interface statement. *)
 Theorem uabT3_reqklproj_sum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s : S => mult a (f s))) (mult a (sumd_sumf S enum f)).
+    real_eq (sumd_sumf S enum (fun s : S => mult a (f s))) (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   induction enum as [| x t IH].
   - exact (req_sym (mult a zero) zero (mult_zero a)).
   - exact (req_trans
@@ -300,92 +273,93 @@ Proof.
                 (distrib a (f x) (sumd_sumf S t f)))).
 Qed.
 
-(* B4 ←L702 sum_le *)
+(* B4, from the sum_le interface statement. *)
 Theorem uabT3_reqklproj_sum_le :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (f g : S -> R),
-    (forall s : S, le (f s) (g s)) -> le (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_le (f s) (g s)) -> real_le (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   induction enum as [| x t IH].
   - exact (le_refl zero).
   - exact (le_plus_compat (f x) (g x) (sumd_sumf S t f) (sumd_sumf S t g)
              (H x) IH).
 Qed.
 
-(* ============ §C ReqNaturalGradient（UpReqAlign.v L1121-1125） ============ *)
+(* ============ section C. ReqNaturalGradient of UpReqAlign ============ *)
 
-(* C1 ←L1125 sum_zero_nonneg（满射数据槽显式参，同 A6；FA2 引 :308 成员位形，:308/:400 一行互换同强） *)
+(* C1, from the sum_zero_nonneg interface statement; the surjectivity slot
+   is an explicit data slot as in A6, matching the shape of
+   sumd_sum_zero_nonneg_surj of UpReqSumD. *)
 Theorem uabT3_reqnatgrad_sum_zero_nonneg :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S),
+  forall (S : Set) (enum : list S),
     (forall s : S, sumd_in S s enum) ->
     forall f : S -> R,
-      (forall s : S, le zero (f s)) -> req (sumd_sumf S enum f) zero ->
-      forall s : S, req (f s) zero.
+      (forall s : S, real_le zero (f s)) -> real_eq (sumd_sumf S enum f) zero ->
+      forall s : S, real_eq (f s) zero.
 Proof.
-  intros R RIS S enum Hsurj f Hnn H0.
+  intros S enum Hsurj f Hnn H0.
   assert (Hmain : forall (l : list S) (s0 : S),
-            sumd_in S s0 l -> req (sumd_sumf S l f) zero -> req (f s0) zero).
-  { intros l. induction l as [| x t IH]; intros s0 Hs H0'.
-    - simpl in Hs. destruct Hs.
-    - simpl in Hs. destruct Hs as [Heq | Ht].
-      + exact (eq_rect x (fun v : S => req (f v) zero)
-                 (le_antisym (f x) zero
-                    (le_trans (f x) (plus (f x) (sumd_sumf S t f)) zero
-                       (le_id_l (f x) (plus (f x) zero)
-                          (plus (f x) (sumd_sumf S t f))
-                          (req_sym (plus (f x) zero) (f x) (plus_zero (f x)))
-                          (le_plus_compat (f x) (f x) zero (sumd_sumf S t f)
-                             (le_refl (f x)) (sumd_list_sum_nonneg S f t Hnn)))
-                       (le_id_r (plus (f x) (sumd_sumf S t f))
-                          (plus (f x) (sumd_sumf S t f)) zero
-                          H0' (le_refl (plus (f x) (sumd_sumf S t f)))))
-                    (Hnn x)) s0 Heq).
-      + exact (IH s0 Ht
-                 (le_antisym (sumd_sumf S t f) zero
-                    (le_trans (sumd_sumf S t f)
-                       (plus (sumd_sumf S t f) (f x)) zero
-                       (le_id_l (sumd_sumf S t f)
-                          (plus (sumd_sumf S t f) zero)
-                          (plus (sumd_sumf S t f) (f x))
-                          (req_sym (plus (sumd_sumf S t f) zero)
-                             (sumd_sumf S t f) (plus_zero (sumd_sumf S t f)))
-                          (le_plus_compat (sumd_sumf S t f)
-                             (sumd_sumf S t f) zero (f x)
-                             (le_refl (sumd_sumf S t f)) (Hnn x)))
-                       (le_id_r (plus (sumd_sumf S t f) (f x))
-                          (plus (sumd_sumf S t f) (f x)) zero
-                          (req_trans (plus (sumd_sumf S t f) (f x))
-                             (plus (f x) (sumd_sumf S t f)) zero
-                             (plus_comm (sumd_sumf S t f) (f x)) H0')
-                          (le_refl (plus (sumd_sumf S t f) (f x)))))
-                    (sumd_list_sum_nonneg S f t Hnn))). }
+            sumd_in S s0 l -> real_eq (sumd_sumf S l f) zero -> real_eq (f s0) zero).
+  { intros l s0 Hs H0'. revert H0'.
+    induction Hs as [y u Heq | y u Ht IH]; intro H0'.
+    - destruct Heq.
+      exact (le_antisym (f y) zero
+               (le_trans (f y) (plus (f y) (sumd_sumf S u f)) zero
+                  (le_id_l (f y) (plus (f y) zero)
+                     (plus (f y) (sumd_sumf S u f))
+                     (req_sym (plus (f y) zero) (f y) (plus_zero (f y)))
+                     (le_plus_compat (f y) (f y) zero (sumd_sumf S u f)
+                        (le_refl (f y)) (sumd_list_sum_nonneg S f u Hnn)))
+                  (le_id_r (plus (f y) (sumd_sumf S u f))
+                     (plus (f y) (sumd_sumf S u f)) zero
+                     H0' (le_refl (plus (f y) (sumd_sumf S u f)))))
+               (Hnn y)).
+    - exact (IH
+               (le_antisym (sumd_sumf S u f) zero
+                  (le_trans (sumd_sumf S u f)
+                     (plus (sumd_sumf S u f) (f y)) zero
+                     (le_id_l (sumd_sumf S u f)
+                        (plus (sumd_sumf S u f) zero)
+                        (plus (sumd_sumf S u f) (f y))
+                        (req_sym (plus (sumd_sumf S u f) zero)
+                           (sumd_sumf S u f) (plus_zero (sumd_sumf S u f)))
+                        (le_plus_compat (sumd_sumf S u f)
+                           (sumd_sumf S u f) zero (f y)
+                           (le_refl (sumd_sumf S u f)) (Hnn y)))
+                     (le_id_r (plus (sumd_sumf S u f) (f y))
+                        (plus (sumd_sumf S u f) (f y)) zero
+                        (req_trans (plus (sumd_sumf S u f) (f y))
+                           (plus (f y) (sumd_sumf S u f)) zero
+                           (plus_comm (sumd_sumf S u f) (f y)) H0')
+                        (le_refl (plus (sumd_sumf S u f) (f y)))))
+                  (sumd_list_sum_nonneg S f u Hnn))). }
   intro s. exact (Hmain enum s (Hsurj s) H0).
 Qed.
 
-(* ============ §D ReqPPORatio（UpReqAlign.v L1202-1208） ============ *)
+(* ============ section D. ReqPPORatio of UpReqAlign ============ *)
 
-(* D1 ←L1206 sum_ext *)
+(* D1, from the sum_ext interface statement. *)
 Theorem uabT3_reqpporatio_sum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (f g : S -> R),
-    (forall s : S, req (f s) (g s)) -> req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) -> real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   induction enum as [| x t IH].
   - exact (req_refl zero).
   - exact (req_plus_compat (f x) (g x) (sumd_sumf S t f) (sumd_sumf S t g)
              (H x) IH).
 Qed.
 
-(* D2 ←L1208 sum_add *)
+(* D2, from the sum_add interface statement. *)
 Theorem uabT3_reqpporatio_sum_add :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set) (enum : list S)
+  forall (S : Set) (enum : list S)
     (f g : S -> R),
-    req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
+    real_eq (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g)).
 Proof.
-  intros R RIS S enum f g.
+  intros S enum f g.
   induction enum as [| x t IH].
   - exact (req_sym (plus zero zero) zero (plus_zero zero)).
   - exact (req_trans
@@ -403,7 +377,7 @@ Proof.
                 (g x) (sumd_sumf S t g))).
 Qed.
 
-(* ============ PA 收尾段（逐件 Closed 判读） ============ *)
+(* ============ assumption audit (every statement Closed under the global context) ============ *)
 Print Assumptions uabT3_reqalign_sum_ext.
 Print Assumptions uabT3_reqalign_sum_add.
 Print Assumptions uabT3_reqalign_sum_linear.

@@ -4,7 +4,7 @@
      b1 尾段桥: 判据输出常数 c₀ = t⁷/2⁸ = 1/71663616 的 real 层 μ 证书
        （Section Hypothesis 接口槽承载·P2③ 将供给）经常数折半换算
        （C₀ := 1/10⁹，折半链 Q 算术 vm_compute 双枚验证）与
-       leibsep_metric_pi_transport 复用（Local.LW0LeibSeparation·签名
+       leibsep_metric_pi_transport 复用（LW0LeibSeparation·签名
        probe 实测: ∀q eps, QltT 0 eps -> ∃Nr, ∀m≥Nr,
        |projT1(real_metric π (const q)) m − |xL m − q|| < eps），
        出 lw1m_dist_pt 距离形——正数域半出口双载体:
@@ -19,10 +19,10 @@
    依赖: S01_BaseRing、S02_CauchyComplete、S03_QExp、S10_KVQuantTrig、
      PiEnvelope（QltT'/QltT 互转）、LW0MLicBridge（lw0m_xL/lw0m_tail_bounded_pi）、
      LW1PiMeasure（lw1m_dist_pt/lw1m_height/lw1m_hpow/lw1m_snq_pos）、
-     Local.LW0LeibSeparation（leibsep_metric_pi_transport）、
+     LW0LeibSeparation（leibsep_metric_pi_transport）、
      piu1932_tight_bound_instantiated（ck_alpha 与 Q 桥型引理）、
      piu_mu_criterion（piu_mu_Qinv_nonneg 复用）。
-   构造性注记: 零 Axiom/Admitted/Parameter/Conjecture/Abort；接口槽
+   构造性注记: 零 Axiom/Postulated/Parameter/Conjecture/Abort；接口槽
      （piu_zz_Hmu_criterion）系 Section 内显式 Hypothesis·Set 承载
      （real_lt=sigT），出节即定理显式参数非公理——红线律口径
      （宅风判例=K01 mock 同款）；证内 Q 线性不等式步以 lia/lra 承担
@@ -44,7 +44,7 @@ Require Import S10_KVQuantTrig.
 Require Import PiEnvelope.
 Require Import LW0MLicBridge.
 Require Import LW1PiMeasure.
-Require Import Local.LW0LeibSeparation.
+Require Import LW0LeibSeparation.
 Require Import piu1932_tight_bound_instantiated.
 Require Import piu_mu_criterion.
 
@@ -248,12 +248,14 @@ Proof.
   { pose proof (NatLe_drop piu_zz_Nw k Hk) as Hk0. lia. }
   pose proof (lw0m_tail_bounded_pi piu_zz_Nw k HNw1 Hkge) as Hwin.
   pose proof (QltT_to_Qlt _ _ Hwin) as HwinQ.
-  assert (Hepos : Qlt 0 (lw0m_e piu_zz_Nw)).
-  { assert (Hb : Qlt_bool 0 (lw0m_e piu_zz_Nw) = true)
+  assert (Hepos : QltT 0 (lw0m_e piu_zz_Nw)).
+  { apply (Qlt_to_QltT 0 (lw0m_e piu_zz_Nw)).
+    assert (Hb : Qlt_bool 0 (lw0m_e piu_zz_Nw) = true)
       by (vm_compute; reflexivity).
     apply (proj1 (Z.ltb_lt _ _)). exact Hb. }
   pose proof (q_abs_gt_neg (lw0m_xL k - lw0m_xL piu_zz_Nw)%Q
-                (lw0m_e piu_zz_Nw) Hepos HwinQ) as HwinL.
+                (lw0m_e piu_zz_Nw) Hepos Hwin) as HwinLT.
+  pose proof (QltT_to_Qlt _ _ HwinLT) as HwinL.
   pose proof (QltT_to_Qlt _ _ piu_zz_pi3_witness) as Hwit.
   assert (Hxk : Qlt 3 (lw0m_xL k)) by lra.
   apply Qlt_to_QltT'.
@@ -315,7 +317,8 @@ Lemma piu_zz_thresh_nat_pos : forall q : Q, (0 < q)%Q ->
   QltT 0 ((piu_zz_C0 / (Z.of_nat (lw1m_hpow q 8) # 1))%Q).
 Proof.
   intros q Hq. apply piu1932_div_pos.
-  - exact (QltT'_to_Qlt _ _ piu_zz_C0_pos).
+  - (* QltT'_to_Qlt 实际产 QltT（名不副实），再串 QltT_to_Qlt 落 Qlt *)
+    exact (QltT_to_Qlt 0 piu_zz_C0 (QltT'_to_Qlt _ _ piu_zz_C0_pos)).
   - apply piu_zz_znat1_pos.
     apply Nat.leb_le.
     apply piu_zz_hpow_ge1.
@@ -372,7 +375,7 @@ Proof.
     pose proof (qeqT_imp_qeq _ _ (piu_zz_nat_hpow_qpow q a)) as Hnp.
     rewrite <- Hnp.
     apply Qle_refl.
-  - exact (QltT'_to_Qlt _ _ (HN k Hk)).
+  - exact (QltT_to_Qlt _ _ (QltT'_to_Qlt _ _ (HN k Hk))).
 Qed.
 
 (* —— T 终端供体形出口（G01 总图对表） —— *)

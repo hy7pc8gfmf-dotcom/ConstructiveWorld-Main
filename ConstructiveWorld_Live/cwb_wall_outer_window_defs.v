@@ -148,8 +148,11 @@ Proof.
       pose proof (outer_strip_lb_pin_plus q Hq2) as Hcap.
       rewrite (rsi_QofZ_add_eq (outer_scanB k) (outer_capB outer_B q)).
       rewrite (rsi_QofN_add_eq (outer_cnt k) 1%nat).
-      rewrite !outer_Qmult_distr_r, Qmult_plus_distr_r.
-      assert (Hreorder : (1024 * rsi_psi_ub k + 1024 * rsi_prime_lnub q)
+      rewrite (id_qeq (outer_Qmult_distr_r (rsi_QofZ (outer_scanB k))
+                         (rsi_QofZ (outer_capB outer_B q)) outer_c_lo)),
+              (id_qeq (outer_Qmult_distr_r (rsi_QofN (outer_cnt k))
+                          (rsi_QofN 1%nat) outer_c_lo)).
+      assert (Hreorder : (1024 * (rsi_psi_ub k + rsi_prime_lnub q))
                          + (rsi_QofN (outer_cnt k) * outer_c_lo
                             + rsi_QofN 1%nat * outer_c_lo)
                          == (1024 * rsi_psi_ub k
@@ -215,7 +218,7 @@ Proof.
   { apply (Qle_trans _ (rsi_QofZ (Z.of_nat (4 * n)))).
     - change (rsi_QofN (outer_cnt (4 * n)))
         with (rsi_QofZ (Z.of_nat (outer_cnt (4 * n)))).
-      apply outer_QofZ_le.
+      apply id_qle, outer_QofZ_le.
       apply (proj1 (Nat2Z.inj_le (outer_cnt (4 * n)) (4 * n))).
       apply outer_cnt_le_id.
     - rewrite HQ4. apply Qle_refl. }

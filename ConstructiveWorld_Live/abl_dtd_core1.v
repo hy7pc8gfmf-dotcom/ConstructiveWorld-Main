@@ -1,30 +1,32 @@
-(* ==========================================================================
-   abl_dtd_core1.v —— DTPT 本体前件参数消解供给·卷一（参数 1–35）。
-   ── 使命：宿主 DTPT.v 本体 138 前件参数登记序第 1–35 位（语句坐标
-   :129–:532，卷界零重叠）逐参数消解供给，全取 A 直供形：语句面＝登记形经
-   dtd_ 前缀映射逐字同构，证明体就地构造真构造、零宿主定理使用（卷一 35
-   参数前件全为任意数据上的 Q 序等／成员／置换／布尔判定义务，无条件化不
-   可构造）。35 参数＝27 供给＋8 登记：登记 8 位（dedup_aux_duck／Qmem_perm／
-   Qmem_cons_nodup／remove_one／same_set_length 等，混载旗或假结论面）照
-   登记不供给，其内核在 dtd_dedup_Qnodup 等证体内以构造性重演承载。宿主件
-   零字节动，本件零 Require 宿主。
-   ── 依赖：仅 stdlib（QArith.QArith／QArith.Qabs／List／Bool／Arith／Lia／
-   Permutation＋Extraction 检验面）——零宿主件 Require、零缓存根兄弟件。
-   ── 对标行：A 直供零宿主引用先例＝abl_s01_supply.v；数据同构副本惯例＝
-   DTPT↔DTPT_Entropy 的 xq_ 簇同名同构维持。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明、零悬置前提、零经典逻辑、
-   零节变量声明位；语句面全数＝stdlib Q 离散可判定层既成形态（Qle／Qeq／
-   eq-bool／Qmem／Qnodup／Permutation 应用位）；本地数据副本 dtd_Qmem／
-   dtd_Qnodup／dtd_dedup 系为宿主现档逐字同构、dtd_ 前缀防撞隔离；提取面＝
-   数据层真实现（dedup 去重族）＋逐件 Separate Extraction，Obj.magic 零判据。
-   ── 编译配方：池 cwd＝沙箱/现役/abl_r85_supply_pool；source Live 库根
-   toolchain/env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 后 nice -19
-   rocq c -native-compiler no
-   -Q /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 ""
-   abl_dtd_core1.v；绿判＝EXIT=0／日志零 Error／.vo 头 8 字节
-   436f7121 00015ff4／.vo 新于 .v；第五证 rocq check；产物只落本池。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- Q discrete-order supply lemmas, volume 1. *)
 
+(** * abl_dtd_core1: supply lemmas for premises 1-35 of the DTPT host.
+
+    Mission.  Supplies premises 1-35 of the host DTPT.v premise ledger
+      (statement coordinates :129-:532) in direct A-form: each supplied
+      statement reproduces the ledger form verbatim under the [dtd_]
+      name map, with proofs constructed in place and no host-theorem
+      use.  Also carries the local data copies [dtd_dedup],
+      [dtd_Qmem], [dtd_Qnodup], [dtd_remove] used by the dedup
+      counting family, and the audit exits at the file end.
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [List],
+      [Bool.Bool], [Arith], [Lia], [Permutation], [Extraction].
+      Requires no other module of this development.
+
+    References.  This development, abl_dtd_core1.v, the baseline
+      module in ConstructiveWorld-Main whose statement names are
+      carried over here verbatim (statement-face Set-carrier
+      completion).
+
+    Constructivity.  All named statements and fields are carried by
+      [Set] (decidable Q-carriers [QeqT]/[QleT'] and [Id] forms);
+      statements extract with [Obj.magic] = 0 and no erasure;
+      [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_dtd_core1.v]
+      compiles cleanly (exit 0); the first eight bytes of the artifact
+      are [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import List.
 From Stdlib Require Import Bool.Bool.
@@ -35,9 +37,10 @@ Import ListNotations.
 Open Scope Q_scope.
 
 (* ============================================================ *)
-(* 〇 数据层副本（DTPT.v 现档逐字同构，dtd_ 前缀隔离；见头注④；          *)
-(*    dtd_remove 为本件新增计算剔除函数——remove_one 内容的函数化，       *)
-(*    提取面真实现成员）                                                *)
+(* 1. Data-layer copies.  The duplicate-removing functions below       *)
+(*    mirror the host DTPT.v data layer verbatim, isolated under the   *)
+(*    dtd_ prefix to avoid name clashes.  dtd_remove is the element    *)
+(*    removal function used by the counting lemmas of section 3.       *)
 (* ============================================================ *)
 
 Fixpoint dtd_dedup_aux (x : Q) (l : list Q) : list Q :=
@@ -54,13 +57,31 @@ Fixpoint dtd_dedup (l : list Q) : list Q :=
 
 Definition dtd_H_ms (l : list Q) : Q := (Z.of_nat (length (dtd_dedup l)) # 1)%Q.
 
-Definition dtd_Qmem (a : Q) (l : list Q) : Prop :=
-  existsb (fun y => Qeq_bool a y) l = true.
+(* dtd_bid packages the boolean equation [b = true] into a one-        *)
+(* constructor Set carrier: its only constructor takes a proof of      *)
+(* [b = true], so a term of type [dtd_bid b] is exactly boolean        *)
+(* evidence for [b]. *)
+Inductive dtd_bid (b : bool) : Set :=
+| dtd_bid_intro : b = true -> dtd_bid b.
 
-Fixpoint dtd_Qnodup (l : list Q) : Prop :=
+(* bid-to-equation bridge: a bid term is exactly the boolean equation it
+   packages, so premise-position carriers convert before Prop reasoning *)
+Lemma dtd_bid_to_eq : forall b : bool, dtd_bid b -> b = true.
+Proof. intros b H. destruct H as [H]. exact H. Qed.
+
+(* dtd_Qmem carries membership of [a] in [l]: the membership boolean   *)
+(* is [existsb (fun y => Qeq_bool a y) l] and the carrier wraps its    *)
+(* truth. *)
+Definition dtd_Qmem (a : Q) (l : list Q) : Set :=
+  dtd_bid (existsb (fun y => Qeq_bool a y) l).
+
+(* dtd_Qnodup is the boolean kernel of duplicate-freedom: the head     *)
+(* differs from every tail element by [Qeq_bool], checked by           *)
+(* [existsb], and the tail is recursively duplicate-free. *)
+Fixpoint dtd_Qnodup (l : list Q) : bool :=
   match l with
-  | [] => True
-  | x :: xs => ~ dtd_Qmem x xs /\ dtd_Qnodup xs
+  | [] => true
+  | x :: xs => negb (existsb (fun y => Qeq_bool x y) xs) && dtd_Qnodup xs
   end.
 
 Fixpoint dtd_remove (x : Q) (n : list Q) : list Q :=
@@ -70,10 +91,10 @@ Fixpoint dtd_remove (x : Q) (n : list Q) : list Q :=
   end.
 
 (* ============================================================ *)
-(* 一 供给定理区（A 直供形；参数 1–17，语句 1–12）                       *)
+(* 2. Supply theorems: premises 1-17 (statements 1-12).                *)
 (* ============================================================ *)
 
-(* 参数 1（DTPT.v:129） *)
+(* premise 1 (DTPT.v:129) *)
 Theorem dtd_Qle_bool_false_le : forall x y : Q, Qle_bool x y = false -> y <= x.
 Proof.
   intros x y H. unfold Qle_bool in H. unfold Qle.
@@ -82,7 +103,7 @@ Proof.
   - apply Z.leb_gt in E. lia.
 Qed.
 
-(* 参数 2-3（DTPT.v:144） *)
+(* premises 2-3 (DTPT.v:144) *)
 Theorem dtd_qadd_le : forall a b c d : Q, a <= b -> c <= d -> (a + c <= b + d)%Q.
 Proof.
   intros [an ad] [bn bd] [cn cd] [dn dd] H H0;
@@ -96,14 +117,14 @@ Proof.
   lia.
 Qed.
 
-(* 参数 4（DTPT.v:157） *)
+(* premise 4 (DTPT.v:157) *)
 Theorem dtd_qopp_le : forall a b : Q, a <= b -> (- b <= - a)%Q.
 Proof.
   intros [an ad] [bn bd]; simpl in *; unfold Qle in *; simpl in *;
   unfold Qle; simpl; lia.
 Qed.
 
-(* 参数 5-6（DTPT.v:163） *)
+(* premises 5-6 (DTPT.v:163) *)
 Theorem dtd_qmul_le_r : forall n m p : Q, n <= m -> 0 <= p -> (n * p <= m * p)%Q.
 Proof.
   intros [nn nd] [mn md] [pn pd] H H0;
@@ -114,7 +135,7 @@ Proof.
   lia.
 Qed.
 
-(* 参数 7（DTPT.v:179） *)
+(* premise 7 (DTPT.v:179) *)
 Theorem dtd_qsub_le_r : forall a b c : Q, a <= b -> (a - c <= b - c)%Q.
 Proof.
   intros [an ad] [bn bd] [cn cd] H.
@@ -125,7 +146,7 @@ Proof.
   lia.
 Qed.
 
-(* 参数 8（DTPT.v:195） *)
+(* premise 8 (DTPT.v:195) *)
 Theorem dtd_abs_eq : forall a : Q, 0 <= a -> Qabs a == a.
 Proof.
   intros [n d] H. unfold Qle in H. simpl in H. unfold Qeq.
@@ -135,7 +156,7 @@ Proof.
   - exfalso. lia.
 Qed.
 
-(* 参数 9（DTPT.v:204） *)
+(* premise 9 (DTPT.v:204) *)
 Theorem dtd_abs_neg : forall a : Q, a <= 0 -> Qabs a == - a.
 Proof.
   intros [n d] H. unfold Qle in H. simpl in H. unfold Qeq.
@@ -145,7 +166,7 @@ Proof.
   - reflexivity.
 Qed.
 
-(* 参数 10（DTPT.v:218） *)
+(* premise 10 (DTPT.v:218) *)
 Theorem dtd_Qeqb_true_of : forall x y : Q, x == y -> Qeq_bool x y = true.
 Proof.
   intros x y H. unfold Qeq in H. unfold Qeq_bool.
@@ -153,7 +174,8 @@ Proof.
   exfalso. apply Z.eqb_neq in E. lia.
 Qed.
 
-(* 辅助件 H1：布尔对称（非参数位；参数 11-35 证体基础设施） *)
+(* auxiliary H1: symmetry of [Qeq_bool]; not a premise position, but   *)
+(* the premises 11-35 rest on it in their proofs. *)
 Lemma dtd_Qeqb_sym : forall x y : Q, Qeq_bool x y = Qeq_bool y x.
 Proof.
   intros x y. destruct (Qeq_bool x y) eqn:E1, (Qeq_bool y x) eqn:E2; try reflexivity.
@@ -165,7 +187,7 @@ Proof.
     apply dtd_Qeqb_true_of in E2'. congruence.
 Qed.
 
-(* 参数 11-12（DTPT.v:236） *)
+(* premises 11-12 (DTPT.v:236) *)
 Theorem dtd_Qeqb_trans : forall a b c : Q,
   Qeq_bool a b = true -> Qeq_bool b c = true -> Qeq_bool a c = true.
 Proof.
@@ -173,251 +195,240 @@ Proof.
   apply dtd_Qeqb_true_of. transitivity b; assumption.
 Qed.
 
-(* 参数 13-14（DTPT.v:257） *)
+(* premises 13-14 (DTPT.v:257) *)
 Theorem dtd_Qmem_weaken : forall a b (l : list Q),
   dtd_Qmem a l -> Qeq_bool a b = true -> dtd_Qmem b l.
 Proof.
-  intros a b l H Hab. unfold dtd_Qmem in H. apply existsb_exists in H.
-  destruct H as [w [Hw Hq]].
-  unfold dtd_Qmem. apply existsb_exists. exists w. split; [exact Hw|].
+  intros a b l H Hab. destruct H as [Hm]. apply dtd_bid_intro.
+  apply existsb_exists in Hm. destruct Hm as [w [Hw Hq]].
+  apply existsb_exists. exists w. split; [exact Hw|].
   apply (dtd_Qeqb_trans b a w). rewrite (dtd_Qeqb_sym b a). exact Hab. exact Hq.
 Qed.
 
-(* 参数 15（DTPT.v:266） *)
+(* premise 15 (DTPT.v:266) *)
 Theorem dtd_Qmem_dedup_aux_keep : forall a x (l : list Q),
   dtd_Qmem a (dtd_dedup_aux x l) -> dtd_Qmem a l.
 Proof.
   intros a x l. induction l as [| y ys IH]; simpl.
-  - intros H. discriminate.
+  - intros H. destruct H as [Hd]. discriminate Hd.
   - intros H. destruct (Qeq_bool x y).
-    + assert (Hc : dtd_Qmem a (y :: ys)
-                   <-> (Qeq_bool a y = true \/ dtd_Qmem a ys))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hc. right. exact (IH H).
-    + assert (Hc : dtd_Qmem a (y :: dtd_dedup_aux x ys)
-                   <-> (Qeq_bool a y = true \/ dtd_Qmem a (dtd_dedup_aux x ys)))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hc in H. destruct H as [H|H].
-      * assert (Hc2 : dtd_Qmem a (y :: ys)
-                      <-> (Qeq_bool a y = true \/ dtd_Qmem a ys))
-          by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-        rewrite Hc2. left. exact H.
-      * assert (Hc2 : dtd_Qmem a (y :: ys)
-                      <-> (Qeq_bool a y = true \/ dtd_Qmem a ys))
-          by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-        rewrite Hc2. right. exact (IH H).
+    + destruct (IH H) as [He].
+      apply dtd_bid_intro. simpl. apply orb_true_iff. right. exact He.
+    + destruct H as [Hm]. simpl in Hm. apply orb_true_iff in Hm.
+      apply dtd_bid_intro. simpl. apply orb_true_iff.
+      destruct Hm as [Hy | Hm'].
+      * left. exact Hy.
+      * apply dtd_bid_intro in Hm'.
+        right. apply dtd_bid_to_eq. exact (IH Hm').
 Qed.
 
-(* 参数 16-17（DTPT.v:278） *)
+(* premises 16-17 (DTPT.v:278) *)
 Theorem dtd_Qmem_dedup_aux_drop : forall a x (l : list Q),
   dtd_Qmem a l -> Qeq_bool a x = false -> dtd_Qmem a (dtd_dedup_aux x l).
 Proof.
   intros a x l. induction l as [| y ys IH]; simpl.
-  - intros H _. discriminate.
-  - intros H Hax.
-    assert (Hc : dtd_Qmem a (y :: ys)
-                 <-> (Qeq_bool a y = true \/ dtd_Qmem a ys))
-      by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-    rewrite Hc in H. destruct (Qeq_bool x y) eqn:Hxy.
-    + destruct H as [H|H].
+  - intros H _. destruct H as [Hd]. discriminate Hd.
+  - intros H Hax. destruct H as [Hm]. simpl in Hm. apply orb_true_iff in Hm.
+    destruct (Qeq_bool x y) eqn:Hxy.
+    + apply dtd_bid_intro. simpl.
+      destruct Hm as [Hy | Hm'].
       * exfalso.
-        assert (Hya : Qeq_bool y a = true) by (rewrite (dtd_Qeqb_sym y a); exact H).
+        assert (Hya : Qeq_bool y a = true) by (rewrite (dtd_Qeqb_sym y a); exact Hy).
         assert (Hxa : Qeq_bool x a = true) by (apply (dtd_Qeqb_trans x y a); assumption).
         rewrite (dtd_Qeqb_sym x a) in Hxa. rewrite Hxa in Hax. discriminate.
-      * exact (IH H Hax).
-    + assert (Hc2 : dtd_Qmem a (y :: dtd_dedup_aux x ys)
-                    <-> (Qeq_bool a y = true \/ dtd_Qmem a (dtd_dedup_aux x ys)))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hc2. destruct H as [H|H].
-      * left. exact H.
-      * right. exact (IH H Hax).
+      * apply dtd_bid_intro in Hm'. apply dtd_bid_to_eq. exact (IH Hm' Hax).
+    + apply dtd_bid_intro. simpl. apply orb_true_iff.
+      destruct Hm as [Hy | Hm'].
+      * left. exact Hy.
+      * apply dtd_bid_intro in Hm'.
+        right. apply dtd_bid_to_eq. exact (IH Hm' Hax).
 Qed.
 
 (* ============================================================ *)
-(* 【只登记】参数 18＝dedup_aux_duck（DTPT.v:296，IN）：结论面含「-> False」 *)
-(* 形，自检②（主定理陈述区无假结论面）相抵，照登记不供给；        *)
-(* 其反证内核在本件 dtd_dedup_Qnodup 证体内以 assert 形式真实重演（证明    *)
-(* 内 Prop 自由位，不泄入语句面），见区二。                                *)
+(* Premise 18 (dedup_aux_duck, DTPT.v:296) is recorded without direct  *)
+(* supply: its conclusion embeds an implication to False, a shape the  *)
+(* supplied statements avoid.  Its contradiction core is replayed for  *)
+(* real inside the proof of dtd_dedup_Qnodup as an internal assert,    *)
+(* which extraction erases together with the proof body. *)
 (* ============================================================ *)
 
-(* 参数 19（DTPT.v:314） *)
+(* premise 19 (DTPT.v:314) *)
 Theorem dtd_dedup_aux_Qnodup : forall x (l : list Q),
-  dtd_Qnodup l -> dtd_Qnodup (dtd_dedup_aux x l).
+  dtd_bid (dtd_Qnodup l) -> dtd_bid (dtd_Qnodup (dtd_dedup_aux x l)).
 Proof.
-  intros x l. induction l as [| y ys IH]; simpl; [intros _; exact I |].
-  - intros [Hny Hys]. destruct (Qeq_bool x y).
-    + apply IH. exact Hys.
-    + split.
-      * intros Hm. apply Hny. exact (dtd_Qmem_dedup_aux_keep y x _ Hm).
-      * apply IH. exact Hys.
+  intros x l. induction l as [| y ys IH]; simpl.
+  - intros _. apply dtd_bid_intro. reflexivity.
+  - intros H. apply dtd_bid_intro. destruct H as [Heq]. simpl in Heq.
+    apply andb_true_iff in Heq. destruct Heq as [Hny Hys].
+    destruct (Qeq_bool x y).
+    + apply dtd_bid_to_eq. apply IH. exact (dtd_bid_intro _ Hys).
+    + simpl. apply andb_true_iff. split.
+      * apply negb_true_iff in Hny. apply negb_true_iff.
+        destruct (existsb (fun z => Qeq_bool y z) (dtd_dedup_aux x ys)) eqn:E;
+          [| reflexivity].
+        exfalso. apply existsb_exists in E. destruct E as [w [Hw Hq]].
+        assert (Hk : dtd_Qmem y (dtd_dedup_aux x ys))
+          by (apply dtd_bid_intro; apply existsb_exists;
+              exists w; split; [exact Hw | exact Hq]).
+        destruct (dtd_Qmem_dedup_aux_keep y x _ Hk) as [Ht].
+        rewrite Hny in Ht. discriminate.
+      * destruct (IH (dtd_bid_intro _ Hys)) as [Heq2]. apply dtd_bid_to_eq. exact (dtd_bid_intro _ Heq2).
 Qed.
 
-(* 参数 20（DTPT.v:333） *)
+(* premise 20 (DTPT.v:333) *)
 Theorem dtd_dedup_Qmem_l : forall (l : list Q) a,
   dtd_Qmem a (dtd_dedup l) -> dtd_Qmem a l.
 Proof.
   induction l as [| x xs IH]; intros a; simpl.
-  - discriminate.
-  - assert (Hc : dtd_Qmem a (x :: dtd_dedup_aux x (dtd_dedup xs))
-                 <-> (Qeq_bool a x = true \/ dtd_Qmem a (dtd_dedup_aux x (dtd_dedup xs))))
-      by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-    rewrite Hc. intros [H|H].
-    + assert (Hc2 : dtd_Qmem a (x :: xs)
-                    <-> (Qeq_bool a x = true \/ dtd_Qmem a xs))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hc2. left. exact H.
-    + assert (Hc2 : dtd_Qmem a (x :: xs)
-                    <-> (Qeq_bool a x = true \/ dtd_Qmem a xs))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hc2. right. apply IH.
-      exact (dtd_Qmem_dedup_aux_keep a x _ H).
+  - intros H. destruct H as [Hd]. discriminate Hd.
+  - intros H. destruct H as [Hm]. simpl in Hm. apply orb_true_iff in Hm.
+    apply dtd_bid_intro. simpl. apply orb_true_iff.
+    destruct Hm as [Hx | Hs].
+    + left. exact Hx.
+    + right. apply dtd_bid_to_eq.
+      exact (IH a (dtd_Qmem_dedup_aux_keep a x _ (dtd_bid_intro _ Hs))).
 Qed.
 
-(* 参数 21（DTPT.v:343） *)
+(* premise 21 (DTPT.v:343) *)
 Theorem dtd_dedup_Qmem_r : forall (l : list Q) a,
   dtd_Qmem a l -> dtd_Qmem a (dtd_dedup l).
 Proof.
   induction l as [| x xs IH]; intros a; simpl.
-  - discriminate.
-  - intros H.
-    assert (Hc : dtd_Qmem a (x :: xs)
-                 <-> (Qeq_bool a x = true \/ dtd_Qmem a xs))
-      by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-    assert (Hc2 : dtd_Qmem a (x :: dtd_dedup_aux x (dtd_dedup xs))
-                  <-> (Qeq_bool a x = true \/ dtd_Qmem a (dtd_dedup_aux x (dtd_dedup xs))))
-      by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-    rewrite Hc in H. destruct H as [H|H].
-    + rewrite Hc2. left. exact H.
+  - intros H. destruct H as [Hd]. discriminate Hd.
+  - intros H. destruct H as [Hm]. simpl in Hm. apply orb_true_iff in Hm.
+    apply dtd_bid_intro. simpl. apply orb_true_iff.
+    destruct Hm as [Hx | Hs].
+    + left. exact Hx.
     + destruct (Qeq_bool a x) eqn:Hax.
-      * rewrite Hc2. left. reflexivity.
-      * rewrite Hc2. right. apply dtd_Qmem_dedup_aux_drop.
-        -- apply IH. exact H.
-        -- exact Hax.
+      * left. reflexivity.
+      * right. apply dtd_bid_to_eq.
+        exact (dtd_Qmem_dedup_aux_drop a x (dtd_dedup xs)
+                 (IH a (dtd_bid_intro _ Hs)) Hax).
 Qed.
 
 (* ============================================================ *)
-(* 【只登记】混载旗四条（底册 §2.3 混载形态：等价/否定/存在见证）：        *)
-(*   参数 22＝Qmem_perm（DTPT.v:357，PERM，iff 结论面）——照登记不供给；      *)
-(*   参数 23＝Qmem_cons_nodup（:364，IN+NOT，否定+iff）——照登记不供给；      *)
-(*   参数 24-25＝remove_one（:378，EQ+IN，iff+exists）——照登记不供给，内容   *)
-(*   以 dtd_remove 计算剔除＋下列四分解件干净陈述面真实重演；              *)
-(*   参数 26-28＝same_set_length（:434，EQ+IFF+IN+Q-ORD，iff）——照登记不供给，*)
-(*   内容以 dtd_len_eq_of_mem2（iff 前件化双单向 forall）真实重演。        *)
-(* 其分解件全数陈述面干净（原子离散承载），供参数 29 使用；不作为参数位供给记录。 *)
+(* Four premises with mixed statement shapes are recorded without      *)
+(* direct supply:                                                      *)
+(*   premise 22 = Qmem_perm (DTPT.v:357), an iff conclusion;           *)
+(*   premise 23 = Qmem_cons_nodup (DTPT.v:364), negation and iff;      *)
+(*   premises 24-25 = remove_one (DTPT.v:378), iff and an exists       *)
+(*     witness;                                                        *)
+(*   premises 26-28 = same_set_length (DTPT.v:434), an iff over the Q  *)
+(*     order.                                                          *)
+(* Their content is carried by the atomic decompositions of section 3: *)
+(* the computational removal function dtd_remove with the four removal *)
+(* lemmas, and dtd_len_eq_of_mem2 phrased as two one-way forall        *)
+(* implications. *)
 (* ============================================================ *)
 
 (* ============================================================ *)
-(* 二 辅助件区（非参数位基础设施；陈述面同守红线二——全原子离散承载）          *)
+(* 3. Auxiliary lemmas (infrastructure, not premise positions).  Their *)
+(*    statements use the same atomic discrete carriers as the supply   *)
+(*    theorems. *)
 (* ============================================================ *)
 
-(* 辅助件 H2：剔除函数子列成员（无前提） *)
+(* auxiliary H2: membership passes from a sublist to the full list. *)
 Lemma dtd_remove_sub_mem : forall a x (n : list Q),
   dtd_Qmem a (dtd_remove x n) -> dtd_Qmem a n.
 Proof.
   intros a x n. induction n as [| y ys IH]; simpl.
-  - discriminate.
-  - intros H. destruct (Qeq_bool x y).
-    + assert (Hcc : dtd_Qmem a (y :: ys)
-                    <-> (Qeq_bool a y = true \/ dtd_Qmem a ys))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hcc. right. exact H.
-    + assert (Hcc : dtd_Qmem a (y :: dtd_remove x ys)
-                    <-> (Qeq_bool a y = true \/ dtd_Qmem a (dtd_remove x ys)))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hcc in H. destruct H as [H|H].
-      * assert (Hcc2 : dtd_Qmem a (y :: ys)
-                       <-> (Qeq_bool a y = true \/ dtd_Qmem a ys))
-          by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-        rewrite Hcc2. left. exact H.
-      * assert (Hcc2 : dtd_Qmem a (y :: ys)
-                       <-> (Qeq_bool a y = true \/ dtd_Qmem a ys))
-          by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-        rewrite Hcc2. right. exact (IH H).
+  - intros H. destruct H as [Hd]. discriminate Hd.
+  - destruct (Qeq_bool x y).
+    + intros H. destruct H as [He].
+      apply dtd_bid_intro. simpl. apply orb_true_iff. right. exact He.
+    + intros H. destruct H as [Hm]. simpl in Hm. apply orb_true_iff in Hm.
+      apply dtd_bid_intro. simpl. apply orb_true_iff.
+      destruct Hm as [Hy | Hm'].
+      * left. exact Hy.
+      * right. apply dtd_bid_to_eq. exact (IH (dtd_bid_intro _ Hm')).
 Qed.
 
-(* 辅助件 H3：剔除函数成员保持（异于剔除元方向） *)
+(* auxiliary H3: membership survives removal of an element distinct    *)
+(* from the member. *)
 Lemma dtd_remove_mem_in : forall a x (n : list Q),
   dtd_Qmem a n -> Qeq_bool a x = false -> dtd_Qmem a (dtd_remove x n).
 Proof.
   intros a x n. induction n as [| y ys IH]; simpl.
-  - intros H _. discriminate.
-  - intros H Hax.
-    assert (Hcc : dtd_Qmem a (y :: ys)
-                 <-> (Qeq_bool a y = true \/ dtd_Qmem a ys))
-      by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-    rewrite Hcc in H. destruct (Qeq_bool x y) eqn:Hxy.
-    + destruct H as [H|H].
+  - intros H _. destruct H as [Hd]. discriminate Hd.
+  - intros H Hax. destruct H as [Hm]. simpl in Hm. apply orb_true_iff in Hm.
+    destruct (Qeq_bool x y) eqn:Hxy.
+    + apply dtd_bid_intro. simpl.
+      destruct Hm as [Hy | Hm'].
       * exfalso.
         assert (Hyx : Qeq_bool y x = true)
           by (rewrite <- (dtd_Qeqb_sym x y); exact Hxy).
         assert (Hayx : Qeq_bool a x = true)
           by (apply (dtd_Qeqb_trans a y x); assumption).
         rewrite Hayx in Hax. discriminate.
-      * exact H.
-    + assert (Hc2 : dtd_Qmem a (y :: dtd_remove x ys)
-                    <-> (Qeq_bool a y = true \/ dtd_Qmem a (dtd_remove x ys)))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hc2. destruct H as [H|H].
-      * left. exact H.
-      * right. exact (IH H Hax).
+      * exact Hm'.
+    + apply dtd_bid_intro. simpl. apply orb_true_iff.
+      destruct Hm as [Hy | Hm'].
+      * left. exact Hy.
+      * right. apply dtd_bid_to_eq. exact (IH (dtd_bid_intro _ Hm') Hax).
 Qed.
 
-(* 辅助件 H4：剔除保持无重 *)
+(* auxiliary H4: removal preserves duplicate-freedom. *)
 Lemma dtd_remove_nd : forall x (n : list Q),
-  dtd_Qnodup n -> dtd_Qmem x n -> dtd_Qnodup (dtd_remove x n).
+  dtd_bid (dtd_Qnodup n) -> dtd_Qmem x n -> dtd_bid (dtd_Qnodup (dtd_remove x n)).
 Proof.
   intros x n. induction n as [| y ys IH]; simpl.
-  - intros _ _. exact I.
-  - intros Hnd Hx. simpl in Hnd. destruct Hnd as [Hny Hndy].
+  - intros _ _. apply dtd_bid_intro. reflexivity.
+  - intros Hnd Hx. apply dtd_bid_intro. destruct Hnd as [Heq]. simpl in Heq.
+    apply andb_true_iff in Heq. destruct Heq as [Hny Hndy].
+    apply negb_true_iff in Hny.
     destruct (Qeq_bool x y) eqn:Hxy.
     + exact Hndy.
     + assert (Hxys : dtd_Qmem x ys).
-      { assert (Hcc : dtd_Qmem x (y :: ys)
-                      <-> (Qeq_bool x y = true \/ dtd_Qmem x ys))
-          by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-        rewrite Hcc in Hx. destruct Hx as [Hc | Hc].
+      { apply dtd_bid_intro. apply dtd_bid_to_eq in Hx. apply orb_true_iff in Hx.
+        destruct Hx as [Hc | Hc].
         - rewrite Hxy in Hc. discriminate.
         - exact Hc. }
-      split.
-      * intros Hm. apply Hny. exact (dtd_remove_sub_mem y x ys Hm).
-      * apply IH.
-        -- exact Hndy.
-        -- exact Hxys.
+      apply dtd_bid_intro. apply andb_true_iff. split.
+      * apply negb_true_iff.
+        destruct (existsb (fun z => Qeq_bool y z) (dtd_remove x ys)) eqn:E;
+          [| reflexivity].
+        exfalso. apply existsb_exists in E. destruct E as [w [Hw Hq]].
+        assert (Hk : dtd_Qmem y (dtd_remove x ys))
+          by (apply dtd_bid_intro; apply existsb_exists;
+              exists w; split; [exact Hw | exact Hq]).
+        destruct (dtd_remove_sub_mem y x ys Hk) as [Ht].
+        rewrite Hny in Ht. discriminate.
+      * apply dtd_bid_to_eq.
+        apply IH; [exact (dtd_bid_intro _ Hndy) | exact Hxys].
 Qed.
 
-(* 辅助件 H5：剔除长度恰减一 *)
+(* auxiliary H5: removal of a member shortens the list by exactly one. *)
 Lemma dtd_remove_len : forall x (n : list Q),
   dtd_Qmem x n -> length n = S (length (dtd_remove x n)).
 Proof.
   intros x n. induction n as [| y ys IH]; simpl.
-  - intros H. discriminate.
+  - intros H. destruct H as [Hd]. discriminate Hd.
   - intros H. destruct (Qeq_bool x y) eqn:Hxy.
     + reflexivity.
-    + assert (Hcc : dtd_Qmem x (y :: ys)
-                    <-> (Qeq_bool x y = true \/ dtd_Qmem x ys))
-        by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-      rewrite Hcc in H. destruct H as [H|H].
-      * rewrite Hxy in H. discriminate.
-      * specialize (IH H). simpl. rewrite <- IH. reflexivity.
+    + destruct H as [Hm]. simpl in Hm. apply orb_true_iff in Hm.
+      destruct Hm as [Hc | Hc].
+      * rewrite Hxy in Hc. discriminate.
+      * apply dtd_bid_intro in Hc.
+        specialize (IH Hc). simpl. rewrite <- IH. reflexivity.
 Qed.
 
-(* 辅助件 H6 *)
+(* auxiliary H6: the head of a list is a member of it. *)
 Lemma dtd_Qmem_refl_cons : forall x (l : list Q), dtd_Qmem x (x :: l).
 Proof.
-  intros x l.
-  assert (Hc : dtd_Qmem x (x :: l)
-               <-> (Qeq_bool x x = true \/ dtd_Qmem x l))
-    by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-  rewrite Hc. left. apply Qeq_bool_refl.
+  intros x l. apply dtd_bid_intro. simpl. apply orb_true_iff. left.
+  apply Qeq_bool_refl.
 Qed.
 
-(* 辅助件 H7：双单向成员一致＋双侧无重 → 基数相等（same_set_length 内容的 *)
-(* 干净陈述面分解版——iff 前件化两单向 forall，句面零混载形态；剔除走      *)
-(* dtd_remove 计算函数＋H2-H5 分解件；「剔除元等类无幸存」内核以证内       *)
-(* assert（Hkill）真实重演——其内容即参数 18 之 -> False 形，照自检②不入     *)
-(* 顶层陈述位，随证明体提取擦除） *)
+(* auxiliary H7: two lists with equal membership in both directions    *)
+(* and duplicate-freedom on both sides have equal length.  This        *)
+(* decomposes the recorded same_set_length content into two one-way    *)
+(* forall implications; removal goes through the computational          *)
+(* dtd_remove and H2-H5.  The fact that the removed element leaves no  *)
+(* survivor of its Qeq_bool class is proved as the internal assert     *)
+(* Hkill below, matching the -> False shape of premise 18; it stays    *)
+(* inside the proof and is erased by extraction. *)
 Lemma dtd_len_eq_of_mem2 : forall m n : list Q,
-  dtd_Qnodup m -> dtd_Qnodup n ->
+  dtd_bid (dtd_Qnodup m) -> dtd_bid (dtd_Qnodup n) ->
   (forall a, dtd_Qmem a m -> dtd_Qmem a n) ->
   (forall a, dtd_Qmem a n -> dtd_Qmem a m) ->
   length m = length n.
@@ -427,90 +438,100 @@ Proof.
     + reflexivity.
     + exfalso.
       pose proof (Hnm y (dtd_Qmem_refl_cons y ys)) as Hc.
-      unfold dtd_Qmem in Hc. simpl in Hc. discriminate.
+      destruct Hc as [Hc0]. discriminate Hc0.
   - destruct n as [| y ys].
     + exfalso.
       pose proof (Hmn x (dtd_Qmem_refl_cons x xs)) as Hc.
-      unfold dtd_Qmem in Hc. simpl in Hc. discriminate.
-    + simpl in Hm, Hn.
-      assert (Hmx : ~ dtd_Qmem x xs) by exact (proj1 Hm).
-      assert (Hmxs : dtd_Qnodup xs) by exact (proj2 Hm).
+      destruct Hc as [Hc0]. discriminate Hc0.
+    + destruct Hm as [Hm1]. simpl in Hm1.
+      apply andb_true_iff in Hm1. destruct Hm1 as [Hnx Hmxs].
+      apply negb_true_iff in Hnx.
+      assert (Hmx : dtd_Qmem x xs -> False).
+      { intros Hcq. destruct Hcq as [Hcq0].
+        rewrite Hnx in Hcq0. discriminate. }
       assert (Hx : dtd_Qmem x (y :: ys)) by (apply Hmn, dtd_Qmem_refl_cons).
       assert (Hkill : forall (u v : Q) (m0 : list Q),
-                   dtd_Qnodup m0 -> Qeq_bool u v = true ->
+                   dtd_bid (dtd_Qnodup m0) -> Qeq_bool u v = true ->
                    dtd_Qmem u (dtd_remove v m0) -> False).
       { intros u v m0. induction m0 as [| y0 ys0 IHk]; simpl.
-        - discriminate.
-        - intros Hnd Huv H. simpl in Hnd. destruct Hnd as [Hny Hndy].
+        - intros _ _ H0. destruct H0 as [H00]. discriminate H00.
+        - intros Hnd Huv H0. destruct Hnd as [Heq0]. simpl in Heq0.
+          apply andb_true_iff in Heq0. destruct Heq0 as [Hny0 Hndy0].
+          apply negb_true_iff in Hny0.
           destruct (Qeq_bool v y0) eqn:Hvy.
           + assert (Huy : Qeq_bool u y0 = true)
               by (apply (dtd_Qeqb_trans u v y0); assumption).
-            apply Hny. exact (dtd_Qmem_weaken u y0 ys0 H Huy).
-          + assert (Hcc : dtd_Qmem u (y0 :: dtd_remove v ys0)
-                          <-> (Qeq_bool u y0 = true \/ dtd_Qmem u (dtd_remove v ys0)))
-              by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-            rewrite Hcc in H. destruct H as [H|H].
-            * assert (Hyu : Qeq_bool y0 u = true) by (rewrite (dtd_Qeqb_sym y0 u); exact H).
-              assert (Hyv : Qeq_bool y0 v = true) by (apply (dtd_Qeqb_trans y0 u v); assumption).
-              rewrite (dtd_Qeqb_sym v y0) in Hvy. rewrite Hyv in Hvy. discriminate.
-            * exact (IHk Hndy Huv H). }
-      assert (Hnd' : dtd_Qnodup (dtd_remove x (y :: ys)))
+            simpl in H0.
+            assert (Hwy : dtd_Qmem y0 ys0)
+              by (apply (dtd_Qmem_weaken u y0 ys0 H0 Huy)).
+            apply dtd_bid_to_eq in Hwy. rewrite Hny0 in Hwy. discriminate.
+          + simpl in H0.
+            destruct H0 as [Hb1]. simpl in Hb1.
+            apply orb_true_iff in Hb1. destruct Hb1 as [Hb | Hb].
+            * assert (Hyu : Qeq_bool y0 u = true)
+                by (rewrite (dtd_Qeqb_sym y0 u); exact Hb).
+              assert (Hyv : Qeq_bool y0 v = true)
+                by (apply (dtd_Qeqb_trans y0 u v); assumption).
+              rewrite (dtd_Qeqb_sym v y0) in Hvy.
+              rewrite Hyv in Hvy. discriminate.
+            * apply dtd_bid_intro in Hb.
+              exact (IHk (dtd_bid_intro _ Hndy0) Huv Hb). }
+      assert (Hnd' : dtd_bid (dtd_Qnodup (dtd_remove x (y :: ys))))
         by (apply dtd_remove_nd; [exact Hn | exact Hx]).
       assert (Hlen' : length (y :: ys) = S (length (dtd_remove x (y :: ys))))
         by (apply dtd_remove_len; exact Hx).
       assert (Hlen : length xs = length (dtd_remove x (y :: ys))).
-      { apply (IH (dtd_remove x (y :: ys)) Hmxs Hnd').
+      { apply (IH (dtd_remove x (y :: ys)) (dtd_bid_intro _ Hmxs) Hnd').
         - intros a Ha.
           assert (Ham : dtd_Qmem a (x :: xs)).
-          { assert (Hcc : dtd_Qmem a (x :: xs)
-                          <-> (Qeq_bool a x = true \/ dtd_Qmem a xs))
-              by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-            rewrite Hcc. right. exact Ha. }
+          { apply dtd_bid_intro. simpl. apply orb_true_iff. right.
+            destruct Ha as [Hae]. exact Hae. }
           pose proof (Hmn a Ham) as Han.
           assert (Haxf : Qeq_bool a x = false).
-          { destruct (Qeq_bool a x) eqn:E; [| reflexivity].
-            exfalso. apply Hmx. exact (dtd_Qmem_weaken a x xs Ha E). }
+          { destruct (Qeq_bool a x) eqn:E.
+            - exfalso. exact (Hmx (dtd_Qmem_weaken a x xs Ha E)).
+            - reflexivity. }
           exact (dtd_remove_mem_in a x (y :: ys) Han Haxf).
         - intros a Ha.
           pose proof (dtd_remove_sub_mem a x (y :: ys) Ha) as Han.
-          pose proof (Hnm a Han) as Ham'.
-          assert (Hcc : dtd_Qmem a (x :: xs)
-                        <-> (Qeq_bool a x = true \/ dtd_Qmem a xs))
-            by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-          rewrite Hcc in Ham'. destruct Ham' as [Hax | Hax].
-          + exfalso. exact (Hkill a x (y :: ys) Hn Hax Ha).
-          + exact Hax. }
+          destruct (Hnm a Han) as [Ham'].
+          destruct (Qeq_bool a x) eqn:E2.
+          + exfalso. exact (Hkill a x (y :: ys) Hn E2 Ha).
+          + simpl in Ham'.
+            apply orb_true_iff in Ham'.
+            apply dtd_bid_intro.
+            destruct Ham' as [Hc1 | Hc1].
+            * rewrite E2 in Hc1. discriminate.
+            * exact Hc1. }
       rewrite Hlen'. rewrite <- Hlen. reflexivity.
 Qed.
 
-(* 辅助件 H8：dedup 无重（dedup_Qnodup :351 同内容——零前件语句，非参数位；  *)
-(* 参数 18 反证内核于此证体内 assert 真实重演） *)
-Lemma dtd_dedup_Qnodup : forall l : list Q, dtd_Qnodup (dtd_dedup l).
+(* auxiliary H8: dedup is duplicate-free (same content as the zero-    *)
+(* premise host statement at DTPT.v:351; not a premise position).  The *)
+(* premise 18 contradiction core is replayed as the internal assert    *)
+(* Hduck inside the proof. *)
+Lemma dtd_dedup_Qnodup : forall l : list Q, dtd_bid (dtd_Qnodup (dtd_dedup l)).
 Proof.
-  induction l as [| x xs IH]; simpl.
-  - exact I.
+  intros l. induction l as [| x xs IH]; simpl.
+  - apply dtd_bid_intro. reflexivity.
   - assert (Hduck : forall (a : Q) (m : list Q),
-               dtd_Qmem a (dtd_dedup_aux a m) -> False).
+               negb (existsb (fun z => Qeq_bool a z) (dtd_dedup_aux a m)) = true).
     { intros a m. induction m as [| y ys IHd]; simpl.
-      - discriminate.
-      - destruct (Qeq_bool a y) eqn:E.
-        + apply IHd.
-        + assert (Hc : dtd_Qmem a (y :: dtd_dedup_aux a ys)
-                       <-> (Qeq_bool a y = true \/ dtd_Qmem a (dtd_dedup_aux a ys)))
-            by (unfold dtd_Qmem; simpl; rewrite orb_true_iff; reflexivity).
-          rewrite Hc. intros [Hd|Hd].
-          * rewrite E in Hd. discriminate.
-          * apply IHd. exact Hd. }
-    split.
-    + intros Hm. exact (Hduck x (dtd_dedup xs) Hm).
-    + apply dtd_dedup_aux_Qnodup. exact IH.
+      - reflexivity.
+      - destruct (Qeq_bool a y) eqn:Eay; simpl.
+        + exact IHd.
+        + rewrite Eay. exact IHd. }
+    apply dtd_bid_intro. apply andb_true_iff. split.
+    + exact (Hduck x (dtd_dedup xs)).
+    + apply dtd_bid_to_eq.
+      exact (dtd_dedup_aux_Qnodup x (dtd_dedup xs) IH).
 Qed.
 
 (* ============================================================ *)
-(* 三 供给定理区续（参数 29-35，语句 21-26）                              *)
+(* 4. Supply theorems continued: premises 29-35 (statements 21-26). *)
 (* ============================================================ *)
 
-(* 参数 29（DTPT.v:465） *)
+(* premise 29 (DTPT.v:465) *)
 Theorem dtd_N9_ms_perm_inv : forall (l p : list Q),
   Permutation l p -> dtd_H_ms l = dtd_H_ms p.
 Proof.
@@ -519,40 +540,44 @@ Proof.
   - apply dtd_dedup_Qnodup.
   - apply dtd_dedup_Qnodup.
   - intros a Ha.
-    pose proof (dtd_dedup_Qmem_l l a Ha) as Hal.
-    unfold dtd_Qmem in Hal. apply existsb_exists in Hal.
-    destruct Hal as [w [Hw Hq]].
-    assert (Hap : dtd_Qmem a p).
-    { unfold dtd_Qmem. apply existsb_exists. exists w. split.
-      - apply (Permutation_in _ Hp). exact Hw.
-      - exact Hq. }
-    exact (dtd_dedup_Qmem_r p a Hap).
+    apply dtd_bid_intro.
+    assert (Hpeq : existsb (fun y => Qeq_bool a y) p = true).
+    { pose proof (dtd_dedup_Qmem_l l a Ha) as Hal.
+      apply dtd_bid_to_eq in Hal.
+      apply existsb_exists in Hal. destruct Hal as [w [Hw Hq]].
+      apply existsb_exists. exists w. split.
+      + apply (Permutation_in _ Hp). exact Hw.
+      + exact Hq. }
+    apply dtd_bid_to_eq.
+    exact (dtd_dedup_Qmem_r p a (dtd_bid_intro _ Hpeq)).
   - intros a Ha.
-    pose proof (dtd_dedup_Qmem_l p a Ha) as Hap.
-    unfold dtd_Qmem in Hap. apply existsb_exists in Hap.
-    destruct Hap as [w [Hw Hq]].
-    assert (Hal : dtd_Qmem a l).
-    { unfold dtd_Qmem. apply existsb_exists. exists w. split.
-      - apply (Permutation_in _ (Permutation_sym Hp)). exact Hw.
-      - exact Hq. }
-    exact (dtd_dedup_Qmem_r l a Hal).
+    apply dtd_bid_intro.
+    assert (Hleq : existsb (fun y => Qeq_bool a y) l = true).
+    { pose proof (dtd_dedup_Qmem_l p a Ha) as Hap.
+      apply dtd_bid_to_eq in Hap.
+      apply existsb_exists in Hap. destruct Hap as [w [Hw Hq]].
+      apply existsb_exists. exists w. split.
+      + apply (Permutation_in _ (Permutation_sym Hp)). exact Hw.
+      + exact Hq. }
+    apply dtd_bid_to_eq.
+    exact (dtd_dedup_Qmem_r l a (dtd_bid_intro _ Hleq)).
 Qed.
 
-(* 参数 30-31（DTPT.v:491） *)
+(* premises 30-31 (DTPT.v:491) *)
 Theorem dtd_qadd_nonneg : forall a b : Q, 0 <= a -> 0 <= b -> (0 <= a + b)%Q.
 Proof.
   intros [an ad] [bn bd]; simpl in *; unfold Qle in *; simpl in *;
   unfold Qle; simpl; lia.
 Qed.
 
-(* 参数 32（DTPT.v:499） *)
+(* premise 32 (DTPT.v:499) *)
 Theorem dtd_xq_Qle_bool_le : forall x y : Q, Qle_bool x y = true -> (x <= y)%Q.
 Proof.
   intros [nx dx] [ny dy]. unfold Qle, Qle_bool; simpl. intros H.
   apply Z.leb_le. exact H.
 Qed.
 
-(* 参数 33（DTPT.v:506） *)
+(* premise 33 (DTPT.v:506) *)
 Theorem dtd_xq_abs_id : forall x : Q, (0 <= x)%Q -> Qabs x == x.
 Proof.
   intros [n d] Hx. unfold Qle in Hx; simpl in Hx.
@@ -561,7 +586,7 @@ Proof.
   rewrite (Z.abs_eq n Hn). reflexivity.
 Qed.
 
-(* 参数 34（DTPT.v:514） *)
+(* premise 34 (DTPT.v:514) *)
 Theorem dtd_xq_abs_eq0 : forall x : Q, x == 0 -> Qabs x == 0.
 Proof.
   intros [n d] Hx. unfold Qeq in Hx; simpl in Hx.
@@ -570,7 +595,7 @@ Proof.
   rewrite Hn. reflexivity.
 Qed.
 
-(* 参数 35（DTPT.v:532） *)
+(* premise 35 (DTPT.v:532) *)
 Theorem dtd_xq_abs_eq : forall x y : Q, x == y -> Qabs x == Qabs y.
 Proof.
   intros [n1 d1] [n2 d2] Hxy.
@@ -583,8 +608,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 四 尾置验印区（文件最尾）：逐件承认面验印（全 Closed 判据）——          *)
-(*    名清单＝21 供给定理＋8 辅助件＝29 名，与 Qed 计数 29 零差           *)
+(* 5. Assumption audit at the end of the file: each supplied theorem   *)
+(*    and each auxiliary lemma prints its global assumptions; the      *)
+(*    expected report for all 29 names is Closed under the global      *)
+(*    context. *)
 (* ============================================================ *)
 
 Print Assumptions dtd_Qle_bool_false_le.
@@ -618,10 +645,11 @@ Print Assumptions dtd_len_eq_of_mem2.
 Print Assumptions dtd_dedup_Qnodup.
 
 (* ============================================================ *)
-(* 五 提取检验区（红线四：可提取验证，Obj.magic 计数＝0 判据）            *)
-(*    检验一：数据层真实现（去重族＋剔除函数 Qeq_bool 判定面）；           *)
-(*    检验二：29 件定理逐件 Separate Extraction（Prop 结论面随提取擦除，   *)
-(*     口径「构造子参提取擦除」惯例；产物归  专属桶）。      *)
+(* 6. Extraction check.  First the data layer (the duplicate-removal   *)
+(*    family and the Qeq_bool-driven removal function) extracts as     *)
+(*    real programs.  Then each of the 29 theorems is extracted        *)
+(*    separately; proof-only content, including the boolean evidence   *)
+(*    wrapped by dtd_bid, is erased by extraction. *)
 (* ============================================================ *)
 
 Separate Extraction dtd_dedup_aux dtd_dedup dtd_H_ms dtd_remove dtd_Qmem dtd_Qnodup.

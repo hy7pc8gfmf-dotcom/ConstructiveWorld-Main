@@ -1,61 +1,31 @@
-(* ============================================================
-   使命：本件数学使命叙述见下方原头注首段（既有件注记型头注整编尚待后续）。
-   依赖：见原头注 Require 面与依赖段。
-   对标：见原头注来源/对标行。
-   构造性：纯构造性、零承认件（详见原头注红线自审段）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   ============================================================ *)
-(* ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   uabd1s3_fep_st_real_detailed_balance（原 L134，2 句玩具证）          *)
-(*   uabd1s3_fep_st_real_transition_normalization（原 L116，2 句玩具证）  *)
-(*   uabd1s3_fep_st_real_transition_nonneg（原 L101，4 句玩具证）         *)
-(*   uabd1s3_fep_st_real_partition_condition（原 L84，2 句玩具证）        *)
-(*   uabd1s3_fep_st_Z_pos（原 L56，2 句玩具证）                           *)
-(* ============================================================ *)
-
-(* ============================================================ *)
-(* UpAblD1S3_fep_UpReqSteadyThermo.v —— FA-D1S3 批 D1-⑥ fa56-FEP 批    *)
-(*   接口参数（UpReqSteadyThermo.v，Real 面，语句逐字）：                    *)
-(*     槽1 L82  real_partition_condition：real_eq Z_r (real_sum_over_S   *)
-(*             (fun s => real_exp_neg (real_mult (real_inv_pos D D_pos)  *)
-(*             (energy s))))                                             *)
-(*     槽2 L95  real_transition_nonneg：forall s s', real_le real_zero   *)
-(*             (real_transition s s')                                    *)
-(*     槽3 L97  real_transition_normalization：forall s, real_eq         *)
-(*             (real_sum_over_S (fun s' => real_transition s s')) one    *)
-(*     槽4 L99  real_detailed_balance：forall s s', real_eq              *)
-(*             (real_mult (real_boltzmann_prob s) (real_transition s s'))*)
-(*             (real_mult (real_boltzmann_prob s') (real_transition s' s))) *)
-(*   源文件账（普查表钦定坐标＋面差诚实登记）：                            *)
-(*     槽1 ← req_fep_partition_condition@UpReqFEPAttn.v:137（P2:428      *)
-(*       五.2）：源文件 req 面经 RealEnhancedReal 实例（S07:8566，字段映照  *)
-(*       req:=real_eq/lt:=real_lt/mult:=real_mult/exp_neg:=real_exp_neg/  *)
-(*       inv_pos:=real_inv_pos 逐位 delta 重合）落 Real 载体；sumf 取     *)
-(*       sumd_sumf 消解实例、sum_ext 取 sumd_sum_ext；Z_r 取源文件 Zf 实例   *)
-(*       （exp_pos_fn_setoid 面，delta 展开＝real_exp_neg∘real_opp）、     *)
-(*       energy 取 real_opp∘z0、D 取源文件温度 ——源文件逐字实例化。        *)
-(*     槽2 ← fa56_markov_kernel_nonneg@fa56_id_carrier.v:129 之 Real 面   *)
-(*       同构件 real_boltzmann_dist_r_pos@S08_RealMainlineDPO.v:2488 直接代入 *)
-(*       （Id 面源文件不可达 Real 载体：无 RealInterfaceEnhanced 实例，      *)
-(*       FA-D1S1 偏差 4 同款复核；判例 A 同阶）。                         *)
-(*     槽3 ← fa56_markov_kernel_normalized@fa56_id_carrier.v:139 之       *)
-(*       Real 面副本 rfep_boltzmann_normalized_real@UpReqRealFEP.v:340     *)
-(*       直接代入（单条 partition 前提由本件槽1 链显式供给；独立核轴向）。    *)
-(*     槽4 ← fa56b_detailed_balance@fa56b_ext.v:195 之 Real 面副本：      *)
-(*       独立提议核 k(s,s'):=π(s')，mult_comm 闭合同构直接代入。              *)
-(*   兑现装载（判例装法同族）：转移核取独立提议核（与首参无关）；        *)
-(*     Z 取定义为 boltzmann 非正规和实例（sumd 引擎），partition 前提     *)
-(*     链显式承载。                                                       *)
-(*     UpAblP3S1_* 认领件；本四槽 Live_X 无既有同槽实例化消解件。             *)
-(*   纪律：零 git、原树零改、前缀 uabd1s3_ 全树零同名冲突；                  *)
-(*     文尾 Print Assumptions 收尾；G3 提取检验内嵌一人一目录            *)
-(*     _tuabd1s3_g3out（验后判读）。四检留痕 attn/logs/g1..4-UpAblD1S3_* *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Module   : PA_UpAblD1S3_fep_UpReqSteadyThermo                            *)
+(* Mission. Boltzmann thermodynamics over an enumerated finite carrier: the  *)
+(*            partition function Z (enumerated sum of exp(-(1/D)*loss(s))),  *)
+(*            its positivity, the Boltzmann distribution pi and the          *)
+(*            independent-proposal kernel k(s,s') := pi(s'); carrier         *)
+(*            theorems: partition condition, kernel nonnegativity,           *)
+(*            normalization, detailed balance (mult_comm closure).           *)
+(* Dependencies. S01_BaseRing..S15_TailFEPUp; UpReqSumD (sumd_sumf/ext/     *)
+(*            linear/pos), UpReqFEPAttn (req_fep_partition_condition);      *)
+(*            Stdlib List, Extraction.                                      *)
+(* References. ConstructiveWorld-Main PA_UpAblD1S3_fep_UpReqSteadyThermo.v, *)
+(*            statement names carried over; deviations: the enumeration     *)
+(*            nonemptiness slot Not (enum = nil) lifted to the Set witness  *)
+(*            (s0 : S0) (InT s0 enum0), and the normalization theorem       *)
+(*            proven in place (linear + comm + inv_pos_correct) instead of  *)
+(*            consuming rfep_boltzmann_normalized_real, whose module is     *)
+(*            not yet landed in this development; statement unchanged.      *)
+(* Constructivity. All statement faces are Set-carried: real_eq/real_lt/    *)
+(*            real_le and InT are Set-valued, the nonemptiness witness is a  *)
+(*            Set pair; all five theorems end Defined and no Qed is used     *)
+(*            (no pure-Prop proof bridge is needed); constructive Prop       *)
+(*            reasoning appears only inside proofs (the nil-case             *)
+(*            contradiction feeding the sum positivity slot); zero axioms,   *)
+(*            zero admits, zero classical logic.                             *)
+(* Build. coqc -native-compiler no -q -Q <development root> "" this file    *)
+(*            (single shot); the extraction unit writes _tuabd1s3_g3out/.    *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -74,45 +44,48 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import UpReqSumD.
 Require Import UpReqFEPAttn.
-Require Import UpReqRealFEP.
 From Stdlib Require Import List.
 From Stdlib Require Import Extraction.
 Import RealInterfaceEnhancedMod.
 
-(* ---- 载体件：boltzmann 非正规和 Z 实例（sumd 引擎） ---- *)
+(* ---- Carrier: the Boltzmann partition function as an enumerated sum ---- *)
 Definition uabd1s3_fep_st_Z (S0 : Set) (enum0 : list S0)
   (base_loss : S0 -> Real) (D : Real) (D_pos : real_lt real_zero D) : Real :=
   sumd_sumf S0 enum0
     (fun s : S0 => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s))).
 
-Lemma uabd1s3_fep_st_Z_pos :
-  forall (S0 : Set) (enum0 : list S0) (Hne : Not (enum0 = nil))
+Theorem uabd1s3_fep_st_Z_pos :
+  forall (S0 : Set) (enum0 : list S0) (s0 : S0) (Hin : InT s0 enum0)
          (base_loss : S0 -> Real) (D : Real) (D_pos : real_lt real_zero D),
     real_lt real_zero (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos).
 Proof.
-  intros S0 enum0 Hne base_loss D D_pos.
-  exact (sumd_sum_pos S0 enum0          (fun s : S0 => real_exp_neg (real_mult (real_inv_pos D D_pos) (base_loss s)))          Hne          (fun s : S0 => real_exp_neg_pos (real_mult (real_inv_pos D D_pos) (base_loss s)))).
-Qed.
+  intros S0 enum0 s0 Hin base_loss D D_pos.
+  apply (sumd_sum_pos S0 enum0
+           (fun s : S0 => real_exp_neg
+                           (real_mult (real_inv_pos D D_pos) (base_loss s)))).
+  - intro Heq. rewrite Heq in Hin. inversion Hin.
+  - intro s. apply real_exp_neg_pos.
+Defined.
 
-(* ---- 载体件：Boltzmann 分布 π 实例（real_boltzmann_dist_r 装配） ---- *)
+(* ---- Carrier: the Boltzmann distribution pi and the independent proposal ---- *)
+(* ---- kernel k(s,s') := pi(s') (independent of the first argument)       ---- *)
 Definition uabd1s3_fep_st_dist (S0 : Set) (enum0 : list S0)
-  (Hne : Not (enum0 = nil)) (base_loss : S0 -> Real) (D : Real)
+  (s0 : S0) (Hin : InT s0 enum0) (base_loss : S0 -> Real) (D : Real)
   (D_pos : real_lt real_zero D) (s : S0) : Real :=
   real_boltzmann_dist_r S0 base_loss D D_pos
     (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
-    (uabd1s3_fep_st_Z_pos S0 enum0 Hne base_loss D D_pos) s.
+    (uabd1s3_fep_st_Z_pos S0 enum0 s0 Hin base_loss D D_pos) s.
 
-(* ---- 载体件：独立提议核 k(s,s'):=π(s')（与首参无关，fa56b 同构） ---- *)
 Definition uabd1s3_fep_st_kernel (S0 : Set) (enum0 : list S0)
-  (Hne : Not (enum0 = nil)) (base_loss : S0 -> Real) (D : Real)
+  (s0 : S0) (Hin : InT s0 enum0) (base_loss : S0 -> Real) (D : Real)
   (D_pos : real_lt real_zero D) : S0 -> S0 -> Real :=
-  fun _ s' => uabd1s3_fep_st_dist S0 enum0 Hne base_loss D D_pos s'.
+  fun _ s' => uabd1s3_fep_st_dist S0 enum0 s0 Hin base_loss D D_pos s'.
 
-(* ---- 槽1 L82 real_partition_condition（源文件 req_fep_partition_condition *)
-(*    @UpReqFEPAttn:137 经 RealEnhancedReal 实例逐字实例化） ---- *)
+(* ---- Slot 1: the partition condition (Z equals the reshaped loss sum;    ---- *)
+(*      req_fep_partition_condition discharged on the enumerated sum)       ---- *)
 Theorem uabd1s3_fep_st_real_partition_condition :
-  forall (S0 : Set) (enum0 : list S0) (Hne : Not (enum0 = nil))
-         (z0 : S0 -> Real) (T0 : Real) (HT0 : real_lt real_zero T0),
+  forall (S0 : Set) (enum0 : list S0) (z0 : S0 -> Real) (T0 : Real)
+         (HT0 : real_lt real_zero T0),
     real_eq (sumd_sumf S0 enum0
               (fun s : S0 => real_exp_neg
                               (real_opp (real_mult (real_inv_pos T0 HT0) (z0 s)))))
@@ -120,63 +93,106 @@ Theorem uabd1s3_fep_st_real_partition_condition :
               (fun s : S0 => real_exp_neg
                               (real_mult (real_inv_pos T0 HT0) (real_opp (z0 s))))).
 Proof.
-  intros S0 enum0 Hne z0 T0 HT0.
-  exact (req_fep_partition_condition S0 (sumd_sumf S0 enum0)          (sumd_sum_ext S0 enum0) z0 T0 HT0).
-Qed.
+  intros S0 enum0 z0 T0 HT0.
+  exact (req_fep_partition_condition S0 (sumd_sumf S0 enum0)
+           (sumd_sum_ext S0 enum0) z0 T0 HT0).
+Defined.
 
-(* ---- 槽2 L95 real_transition_nonneg（real_boltzmann_dist_r_pos 严格形   *)
-(*    直接代入，real_lt_le_iff@S02:3179 升 le 一跳；偏差账登记） ---- *)
+(* ---- Slot 2: kernel nonnegativity (strict positivity of pi, lifted one  ---- *)
+(*      step through real_lt_le_iff)                                       ---- *)
 Theorem uabd1s3_fep_st_real_transition_nonneg :
-  forall (S0 : Set) (enum0 : list S0) (Hne : Not (enum0 = nil))
+  forall (S0 : Set) (enum0 : list S0) (s0 : S0) (Hin : InT s0 enum0)
          (base_loss : S0 -> Real) (D : Real) (D_pos : real_lt real_zero D)
          (s s' : S0),
-    real_le real_zero (uabd1s3_fep_st_kernel S0 enum0 Hne base_loss D D_pos s s').
+    real_le real_zero
+      (uabd1s3_fep_st_kernel S0 enum0 s0 Hin base_loss D D_pos s s').
 Proof.
-  intros S0 enum0 Hne base_loss D D_pos s s'.
+  intros S0 enum0 s0 Hin base_loss D D_pos s s'.
   apply real_lt_le_iff.
-  left.
-  exact (real_boltzmann_dist_r_pos S0 base_loss D D_pos          (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)          (uabd1s3_fep_st_Z_pos S0 enum0 Hne base_loss D D_pos) s').
-Qed.
+  apply inl.
+  exact (real_boltzmann_dist_r_pos S0 base_loss D D_pos
+           (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
+           (uabd1s3_fep_st_Z_pos S0 enum0 s0 Hin base_loss D D_pos) s').
+Defined.
 
-(* ---- 槽3 L97 real_transition_normalization（rfep_boltzmann_normalized_real *)
-(*    直接代入；partition 前提由 Z 定义件 real_eq_refl 承载） ---- *)
+(* ---- Slot 3: normalization (the kernel row sums to one; the partition   ---- *)
+(*      premise is carried by the defining equation of Z)                   ---- *)
 Theorem uabd1s3_fep_st_real_transition_normalization :
-  forall (S0 : Set) (enum0 : list S0) (Hne : Not (enum0 = nil))
+  forall (S0 : Set) (enum0 : list S0) (s0 : S0) (Hin : InT s0 enum0)
          (base_loss : S0 -> Real) (D : Real) (D_pos : real_lt real_zero D)
          (s : S0),
     real_eq (sumd_sumf S0 enum0
-              (fun s' : S0 => uabd1s3_fep_st_kernel S0 enum0 Hne base_loss D D_pos s s'))
+              (fun s' : S0 =>
+                 uabd1s3_fep_st_kernel S0 enum0 s0 Hin base_loss D D_pos s s'))
             real_one.
 Proof.
-  intros S0 enum0 Hne base_loss D D_pos s.
-  exact (rfep_boltzmann_normalized_real S0 (sumd_sumf S0 enum0)          (sumd_sum_ext S0 enum0) (sumd_sum_linear S0 enum0)          base_loss D D_pos          (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)          (uabd1s3_fep_st_Z_pos S0 enum0 Hne base_loss D D_pos)          (real_eq_refl _)).
-Qed.
+  intros S0 enum0 s0 Hin base_loss D D_pos s.
+  apply (real_eq_trans
+           (sumd_sumf S0 enum0
+              (fun s' : S0 =>
+                 uabd1s3_fep_st_kernel S0 enum0 s0 Hin base_loss D D_pos s s'))
+           (real_mult (real_inv_pos (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
+                        (uabd1s3_fep_st_Z_pos S0 enum0 s0 Hin base_loss D D_pos))
+                      (sumd_sumf S0 enum0
+                         (fun s : S0 => real_exp_neg
+                                         (real_mult (real_inv_pos D D_pos)
+                                                    (base_loss s)))))
+           real_one).
+  - exact (sumd_sum_linear S0 enum0
+             (real_inv_pos (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
+                (uabd1s3_fep_st_Z_pos S0 enum0 s0 Hin base_loss D D_pos))
+             (fun s : S0 => real_exp_neg
+                             (real_mult (real_inv_pos D D_pos) (base_loss s)))).
+  - apply (real_eq_trans
+             (real_mult (real_inv_pos (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
+                          (uabd1s3_fep_st_Z_pos S0 enum0 s0 Hin base_loss D D_pos))
+                        (sumd_sumf S0 enum0
+                           (fun s : S0 => real_exp_neg
+                                           (real_mult (real_inv_pos D D_pos)
+                                                      (base_loss s)))))
+             (real_mult (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
+                        (real_inv_pos (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
+                          (uabd1s3_fep_st_Z_pos S0 enum0 s0 Hin base_loss D D_pos)))
+             real_one).
+    + exact (real_mult_comm
+               (real_inv_pos (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
+                  (uabd1s3_fep_st_Z_pos S0 enum0 s0 Hin base_loss D D_pos))
+               (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)).
+    + exact (real_inv_pos_correct (uabd1s3_fep_st_Z S0 enum0 base_loss D D_pos)
+               (uabd1s3_fep_st_Z_pos S0 enum0 s0 Hin base_loss D D_pos)).
+Defined.
 
-(* ---- 槽4 L99 real_detailed_balance（fa56b 独立提议核副本，mult_comm 闭合） ---- *)
+(* ---- Slot 4: detailed balance (the proposal kernel closes by commutativity ---- *)
 Theorem uabd1s3_fep_st_real_detailed_balance :
-  forall (S0 : Set) (enum0 : list S0) (Hne : Not (enum0 = nil))
+  forall (S0 : Set) (enum0 : list S0) (s0 : S0) (Hin : InT s0 enum0)
          (base_loss : S0 -> Real) (D : Real) (D_pos : real_lt real_zero D)
          (s s' : S0),
-    real_eq (real_mult (uabd1s3_fep_st_dist S0 enum0 Hne base_loss D D_pos s)
-                       (uabd1s3_fep_st_kernel S0 enum0 Hne base_loss D D_pos s s'))
-            (real_mult (uabd1s3_fep_st_dist S0 enum0 Hne base_loss D D_pos s')
-                       (uabd1s3_fep_st_kernel S0 enum0 Hne base_loss D D_pos s' s)).
+    real_eq (real_mult (uabd1s3_fep_st_dist S0 enum0 s0 Hin base_loss D D_pos s)
+                       (uabd1s3_fep_st_kernel S0 enum0 s0 Hin base_loss D D_pos s s'))
+            (real_mult (uabd1s3_fep_st_dist S0 enum0 s0 Hin base_loss D D_pos s')
+                       (uabd1s3_fep_st_kernel S0 enum0 s0 Hin base_loss D D_pos s' s)).
 Proof.
-  intros S0 enum0 Hne base_loss D D_pos s s'.
-  exact (real_mult_comm (uabd1s3_fep_st_dist S0 enum0 Hne base_loss D D_pos s)                        (uabd1s3_fep_st_dist S0 enum0 Hne base_loss D D_pos s')).
-Qed.
+  intros S0 enum0 s0 Hin base_loss D D_pos s s'.
+  exact (real_mult_comm (uabd1s3_fep_st_dist S0 enum0 s0 Hin base_loss D D_pos s)
+                        (uabd1s3_fep_st_dist S0 enum0 s0 Hin base_loss D D_pos s')).
+Defined.
+
+(* ---- Concrete extraction unit: the partition function specialized to the ---- *)
+(*      two-point carrier bool with a pinned temperature and loss.          ---- *)
+Definition uabd1s3_fep_st_loss_conc (b : bool) : Real :=
+  if b then real_one else real_zero.
+Definition uabd1s3_fep_st_D_conc : Real := real_exp_neg real_zero.
+Definition uabd1s3_fep_st_D_pos_conc :
+  real_lt real_zero uabd1s3_fep_st_D_conc := real_exp_neg_pos real_zero.
+Definition uabd1s3_fep_st_Z_conc : Real :=
+  uabd1s3_fep_st_Z bool (true :: false :: nil)
+    uabd1s3_fep_st_loss_conc uabd1s3_fep_st_D_conc uabd1s3_fep_st_D_pos_conc.
 
 Set Extraction Output Directory "_tuabd1s3_g3out".
-Extraction "tuabd1s3_G3_fep_st_Z.ml" uabd1s3_fep_st_Z.
+Extraction "tuabd1s3_G3_fep_st_Z.ml" uabd1s3_fep_st_Z_conc.
 
 Print Assumptions uabd1s3_fep_st_Z_pos.
 Print Assumptions uabd1s3_fep_st_real_partition_condition.
 Print Assumptions uabd1s3_fep_st_real_transition_nonneg.
 Print Assumptions uabd1s3_fep_st_real_transition_normalization.
 Print Assumptions uabd1s3_fep_st_real_detailed_balance.
-
-Print Assumptions uabd1s3_fep_st_real_detailed_balance.
-Print Assumptions uabd1s3_fep_st_real_transition_normalization.
-Print Assumptions uabd1s3_fep_st_real_transition_nonneg.
-Print Assumptions uabd1s3_fep_st_real_partition_condition.
-Print Assumptions uabd1s3_fep_st_Z_pos.

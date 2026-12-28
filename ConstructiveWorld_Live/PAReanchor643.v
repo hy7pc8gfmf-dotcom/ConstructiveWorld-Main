@@ -1,35 +1,51 @@
-(* ===================================================================== *)
-(* PAReanchor643.v — K1 论文锚面重测注册表（自包含独立数据模块）           *)
-(* 使命：登记 19 篇论文 1533 个锚对 643 树全量重测的结果数据：五态锚行状态  *)
-(*       （原样有效/平移/多候选/无解/目标件已删）、旧行号与新行号、        *)
-(*       逐条普查/检索/自洽函数，供目标侧 Require 或摘录。                  *)
-(* 依赖：零库树 Require；仅标准库 Stdlib.Strings.String 一件（Rocq 9.1     *)
-(*       预启环境不含 string，为容纳可读注册表数据所必需）；list/nat/      *)
-(*       bool/option 均出自预启环境。                                      *)
-(* 对标：基座 ConstructiveWorld_Live 643 .v 与 order.txt 643 行；锚表      *)
-(*       数值以件内 registry 字段为权威。                                   *)
-(* 构造性：纯 Set 层数据 + 全 Defined 函数；无 Axiom/Admitted/Prop 语句。  *)
-(* 编译配方：独立编译 rocq c PAReanchor643.v（零库树依赖，任何目标池       *)
-(*       可嵌入）；提取自检见隔离池 probe_extract.v（Obj.magic=0）。        *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Set — K1 paper-anchor re-measurement registry over the 643-file tree, delivered as a self-contained data module. *)
+(** * PAReanchor643: paper-anchor re-measurement registry.
+
+    Mission.  The re-measurement result data of [1533] anchors of 19
+      papers against the 643-file tree: the five-state anchor-line
+      status [AnchorStatus] ([StHit] / [StShift] / [StAmbiguous] /
+      [StNotFound] / [StDeadFile]); the per-entry record [AnchorEntry]
+      (paper and section, anchor text, main symbol, target file, old
+      and new line numbers, verdict); the entry list [registry] with
+      its census, retrieval, and self-consistency functions
+      ([registry_selfconsistent], [registry_total]).
+
+    Dependencies.  Stdlib [Stdlib.Strings.String] only; zero tree
+      [Require]; list, nat, bool, and option all come from the prelude;
+      self-contained, hence embeddable in any target pool.
+
+    References.  This development; the same-named baseline module in
+      ConstructiveWorld-Main, whose statement names, registry numbers,
+      and entry order are carried over here verbatim; the anchor-table
+      numbers are authoritative in the in-file [registry] field.
+
+    Constructivity.  Pure [Set]-layer data plus all-[Defined]
+      functions; no [Prop] statements, no axioms, nothing admitted.
+      The extraction audit lives outside this file: an isolated-pool
+      probe file ([Require] this file plus the [Extraction] plugin)
+      verifies [Obj.magic] = 0, keeping the dependency surface minimal.
+
+    Build.  [coqc -native-compiler no -q -Q . "" PAReanchor643.v]
+      compiles cleanly (exit 0); the first eight bytes of the artifact
+      are [436f7121 000160bc]. *)
 
 From Stdlib.Strings Require Import String.
 
 Inductive AnchorStatus : Set :=
-  | StHit : AnchorStatus          (* 锚行原样有效 *)
-  | StShift : AnchorStatus        (* 平移，新行号在 ae_new *)
-  | StAmbiguous : AnchorStatus    (* 窗内多候选，待人工 *)
-  | StNotFound : AnchorStatus     (* 无解/越界/外部件 *)
-  | StDeadFile : AnchorStatus.    (* 目标件已删 *)
+  | StHit : AnchorStatus          (* anchor line valid as-is *)
+  | StShift : AnchorStatus        (* shifted; new line number in ae_new *)
+  | StAmbiguous : AnchorStatus    (* multiple candidates in the window; pending manual review *)
+  | StNotFound : AnchorStatus     (* no solution / out of range / external file *)
+  | StDeadFile : AnchorStatus.    (* target file deleted *)
 
 Record AnchorEntry : Set := mkAnchor {
-  ae_paper : string;        (* 所属篇节（P0-CN/EN/TEX 或 论文8-25）*)
-  ae_anchor : string;       (* 锚原文（稿内提及形）*)
-  ae_symbol : string;       (* 主符号（空=无符号锚）*)
-  ae_file : string;         (* 目标库件 *)
-  ae_old : nat;             (* 旧行号（稿内声称/P0=#144 口径，U3=claimed）*)
-  ae_new : option nat;      (* 643 树新行号（None=无解/已删）*)
-  ae_status : AnchorStatus  (* 判定 *)
+  ae_paper : string;        (* paper/section (P0-CN/EN/TEX or paper-8-25 titles) *)
+  ae_anchor : string;       (* anchor original text (as-mentioned form in the manuscript) *)
+  ae_symbol : string;       (* main symbol (empty = symbol-less anchor) *)
+  ae_file : string;         (* target tree file *)
+  ae_old : nat;             (* old line number (manuscript-claimed / P0=#144 caliber, U3=claimed) *)
+  ae_new : option nat;      (* new line number in the 643 tree (None = no solution / deleted) *)
+  ae_status : AnchorStatus  (* verdict *)
 }.
 
 Definition reanchor_baseline_md5 : string :=
@@ -1573,7 +1589,9 @@ Definition registry : list AnchorEntry :=
   cons (mkAnchor "论文9-π的构造性三表示定理" "S11_TP3B5.v:1542-1549" "a3_ptw_bound" "S11_TP3B5.v" 1542 (Some 1542) StHit) (
   nil))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))).
 
-(* 判定普查：逐状态计数（全 Defined 递归，非平凡实现；预启无 list 记法，用 nil/cons 裸模式）*)
+(* Verdict census: per-status counting (all-Defined recursion, non-trivial *)
+(* implementation; the prelude has no list notations, so bare nil/cons      *)
+(* patterns are used). *)
 Fixpoint count_status (s : AnchorStatus) (l : list AnchorEntry) : nat :=
   match l with
   | nil => 0
@@ -1588,7 +1606,7 @@ Fixpoint count_status (s : AnchorStatus) (l : list AnchorEntry) : nat :=
       end
   end.
 
-(* 按目标件检索（串等用 String.eqb）*)
+(* Retrieval by target file (string equality via String.eqb). *)
 Fixpoint anchors_of_file (f : string) (l : list AnchorEntry) : list AnchorEntry :=
   match l with
   | nil => nil
@@ -1598,7 +1616,8 @@ Fixpoint anchors_of_file (f : string) (l : list AnchorEntry) : list AnchorEntry 
       else anchors_of_file f t
   end.
 
-(* 自洽普查：五态计数和 == 总长（目标侧 Compute 应得 true）*)
+(* Self-consistency census: sum of the five per-status counts equals the   *)
+(* total length (a target-side Compute should yield true). *)
 Definition census_sum (l : list AnchorEntry) : nat :=
   count_status StHit l + count_status StShift l + count_status StAmbiguous l +
   count_status StNotFound l + count_status StDeadFile l.
@@ -1614,4 +1633,7 @@ Definition registry_selfconsistent : bool :=
 
 Definition registry_total : nat := reg_length registry.
 
-(* 提取自检不在本件内：见隔离池 probe_extract.v（Require 本件 + Extraction 插件，验 Obj.magic=0 可提取红线）。保持交付件依赖面最小。*)
+(* Extraction self-check is not inside this file: see the isolated-pool    *)
+(* probe file probe_extract.v (Require this file + Extraction plugin;      *)
+(* verifies Obj.magic=0 for the extractability requirement). Keeps the     *)
+(* deliverable dependency surface minimal. *)

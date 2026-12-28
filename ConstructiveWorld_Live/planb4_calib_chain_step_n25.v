@@ -1,16 +1,32 @@
-(* ===================================================================== *)
-(* ConstructiveWorld-Main - calibwin small-step chain: step certificates at the window point n = 25 *)
-(** * planb4_calib_chain_step_n25: the Laurent chains of planb4_g1_poleA/poleB 25 cut into 10 block certificates: point 25 carries K = 3n+1 = 76 stepper steps per channel, split into blocks of widths [8, 8, 8, 8, 8, 8, 8, 8, 8, 4].  For each channel and block i, a remainder-state literal (block 0 stays symbolic: the numerator state planb4_g1_shp/shm 25) and one Example: the w_i-step readout from that state equals its literal, closed by one vm_compute bite over w_i steps.  A build consumer assembles these through planb4_calib_chain_glue_laur instead of re-biting the whole chain.
-
-    Mission.  the Laurent chains of planb4_g1_poleA/poleB 25 cut into 10 block certificates: point 25 carries K = 3n+1 = 76 stepper steps per channel, split into blocks of widths [8, 8, 8, 8, 8, 8, 8, 8, 8, 4].  For each channel and block i, a remainder-state literal (block 0 stays symbolic: the numerator state planb4_g1_shp/shm 25) and one Example: the w_i-step readout from that state equals its literal, closed by one vm_compute bite over w_i steps.  A build consumer assembles these through planb4_calib_chain_glue_laur instead of re-biting the whole chain.
-
-    Dependencies.  zzm1_gauss (zzId carrier); planb4_g1_laur_extract (planb4_g1_laur_go, planb4_g1_shp, planb4_g1_shm, planb4_g1_denw); stdlib QArith, List.
-
-    References.  planb4_g1_laur_extract.v:73-112 (stepper and family faces); zzphi_e_leaf00.v:21-23 (one certificate per leaf precedent); planb4_g1_calibwin_b1.v (the landed naive-bite face this chain decomposes).
-
-    Constructivity.  Every statement is Set-borne (zzId on list Q); each Example is one w_i-step vm_compute bite; every bite carries its own Print Assumptions; no axioms, no admits.
-
-    Build.  coqc -native-compiler no -time -q -Q <this sandbox> "" -Q <tree ConstructiveWorld_Live> "" planb4_calib_chain_step_n25.v (Rocq 9.3.0; cpu_guard_v3 wrapped; products stay in this sandbox, the module tree is read-only). *)
+(* ========================================================================= *)
+(* Module   : planb4_calib_chain_step_n25                                    *)
+(* Mission. ten block certificates for the two Laurent coefficient chains    *)
+(*            of the pole extraction at n = 25: the shifted numerators       *)
+(*            N(5-w) and N(w-5) over the denominator (10-w)^{3n+1} =         *)
+(*            (10-w)^{76}, read as power series; the stepper                 *)
+(*            planb4_g1_laur_go emits one coefficient per step, the 76       *)
+(*            steps of each channel are cut into ten blocks of 8 steps       *)
+(*            (last block 4), and each certificate states, on the            *)
+(*            Set-level identity carrier zzId, that running the stepper      *)
+(*            from the recorded block state reproduces the recorded          *)
+(*            segment literal list (list Q) exactly.                         *)
+(* Dependencies. zzm1_gauss (zzId/zzIdR single-constructor Set identity);    *)
+(*            planb4_g1_laur_extract (planb4_g1_laur_go, planb4_g1_shp,      *)
+(*            planb4_g1_shm, planb4_g1_denw); Stdlib QArith.QArith,          *)
+(*            QArith.Qcanon, ZArith.ZArith, List.                            *)
+(* References. planb4_g1_laur_extract.v Sec. 1-2 (stepper and family         *)
+(*            faces); zzm1_gauss.v Part 0 (the zzId carrier and its          *)
+(*            constructor zzIdR).                                            *)
+(* Constructivity. every statement face is Set-borne: zzId on list Q, no     *)
+(*            Prop statement, no predicate position, no premises; each       *)
+(*            proof is a single vm_compute bite over fully concrete          *)
+(*            numerals closed by the constructor zzIdR, so proof terms       *)
+(*            carry no Prop component and all twenty certificates are        *)
+(*            transparent (Defined); zero axioms, zero classical logic;      *)
+(*            tail section audits each certificate with Print Assumptions.   *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live tree> ""                *)
+(*            planb4_calib_chain_step_n25.v (workdir = this directory).      *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith List.
 Import ListNotations.
@@ -65,80 +81,70 @@ Example pb4cwin_segA_n25_i0 :
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               (planb4_g1_shp 25))
        pb4cwin_lit_segA_n25_i0.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i0.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i1 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_state_n25_i1)
        pb4cwin_lit_segA_n25_i1.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i1.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i2 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_state_n25_i2)
        pb4cwin_lit_segA_n25_i2.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i2.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i3 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_state_n25_i3)
        pb4cwin_lit_segA_n25_i3.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i3.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i4 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_state_n25_i4)
        pb4cwin_lit_segA_n25_i4.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i4.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i5 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_state_n25_i5)
        pb4cwin_lit_segA_n25_i5.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i5.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i6 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_state_n25_i6)
        pb4cwin_lit_segA_n25_i6.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i6.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i7 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_state_n25_i7)
        pb4cwin_lit_segA_n25_i7.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i7.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i8 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_state_n25_i8)
        pb4cwin_lit_segA_n25_i8.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i8.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segA_n25_i9 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 4%nat
               pb4cwin_state_n25_i9)
        pb4cwin_lit_segA_n25_i9.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segA_n25_i9.
+Proof. vm_compute. apply zzIdR. Defined.
 
 (* B channel (numerator N(w-5), planb4_g1_shm 25): block states, then segment literals. *)
 Definition pb4cwin_stateB_n25_i0 : list Q := planb4_g1_shm 25.
@@ -186,77 +192,92 @@ Example pb4cwin_segB_n25_i0 :
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               (planb4_g1_shm 25))
        pb4cwin_lit_segB_n25_i0.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i0.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i1 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_stateB_n25_i1)
        pb4cwin_lit_segB_n25_i1.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i1.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i2 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_stateB_n25_i2)
        pb4cwin_lit_segB_n25_i2.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i2.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i3 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_stateB_n25_i3)
        pb4cwin_lit_segB_n25_i3.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i3.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i4 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_stateB_n25_i4)
        pb4cwin_lit_segB_n25_i4.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i4.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i5 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_stateB_n25_i5)
        pb4cwin_lit_segB_n25_i5.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i5.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i6 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_stateB_n25_i6)
        pb4cwin_lit_segB_n25_i6.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i6.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i7 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_stateB_n25_i7)
        pb4cwin_lit_segB_n25_i7.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i7.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i8 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 8%nat
               pb4cwin_stateB_n25_i8)
        pb4cwin_lit_segB_n25_i8.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
-Print Assumptions pb4cwin_segB_n25_i8.
+Proof. vm_compute. apply zzIdR. Defined.
 
 Example pb4cwin_segB_n25_i9 :
   zzId (planb4_g1_laur_go (planb4_g1_denw 25)
               (hd 0%Q (planb4_g1_denw 25)) 4%nat
               pb4cwin_stateB_n25_i9)
        pb4cwin_lit_segB_n25_i9.
-Proof. apply zzId_from_eq. vm_compute. reflexivity. Qed.
+Proof. vm_compute. apply zzIdR. Defined.
+
+(* ============================================================ *)
+(* Assumption audit: one Print Assumptions per certificate       *)
+(* ============================================================ *)
+
+Print Assumptions pb4cwin_segA_n25_i0.
+Print Assumptions pb4cwin_segA_n25_i1.
+Print Assumptions pb4cwin_segA_n25_i2.
+Print Assumptions pb4cwin_segA_n25_i3.
+Print Assumptions pb4cwin_segA_n25_i4.
+Print Assumptions pb4cwin_segA_n25_i5.
+Print Assumptions pb4cwin_segA_n25_i6.
+Print Assumptions pb4cwin_segA_n25_i7.
+Print Assumptions pb4cwin_segA_n25_i8.
+Print Assumptions pb4cwin_segA_n25_i9.
+Print Assumptions pb4cwin_segB_n25_i0.
+Print Assumptions pb4cwin_segB_n25_i1.
+Print Assumptions pb4cwin_segB_n25_i2.
+Print Assumptions pb4cwin_segB_n25_i3.
+Print Assumptions pb4cwin_segB_n25_i4.
+Print Assumptions pb4cwin_segB_n25_i5.
+Print Assumptions pb4cwin_segB_n25_i6.
+Print Assumptions pb4cwin_segB_n25_i7.
+Print Assumptions pb4cwin_segB_n25_i8.
 Print Assumptions pb4cwin_segB_n25_i9.

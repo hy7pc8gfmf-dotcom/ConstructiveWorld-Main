@@ -1,34 +1,32 @@
-(* ============================================================ *)
-(* NsepFirstSufficiency.v —— 预算足用性一般定理：预算化最小分离索引     *)
-(*   搜索 nsep_first 的输出与实际首中步数的足用关系（判定器参数化一般   *)
-(*   形，对任意 bool 判定器 dec 与任意预算 b 成立）。                    *)
-(*   数学使命：NsepFindGeneric 四推论刻画预算足用（[0,b] 内存在命中     *)
-(*   阶）时的输出行为；本件补足双向完整刻画——§1 精确停点：r 为         *)
-(*   [n,n+fuel] 内首中阶（r 处命中且之下逐阶非命中）则搜索逐字停于 r；  *)
-(*   §2 足用合成：预算内存在命中阶则输出为命中且之下逐阶非命中，即      *)
-(*   输出恰为实际首中步数；§3 足用预算无关性：任两足用预算输出逐字      *)
-(*   相等；§4 非足用特征：输出非命中则搜索耗尽——输出为预算端点且       *)
-(*   区间内全程无命中；§5 pi 侧实例接口：LW5SepComplexity 硬编码机      *)
-(*   lw5n_find 与通用机 nsep_find 函身同构（固定判定器 lw5n_sep_dec     *)
-(*   代参量 dec），归纳过渡后通用机在实例预算 lw5n_bnd 下与 lw5n_nsep  *)
-(*   逐字相等，足用合成定理对 pi 实例直接特化。lw5n_bnd 自身足用性      *)
-(*   （对每 q 存在命中阶不超过它，即窗宽衰减与点误差的竞争不等式）      *)
-(*   属实例方职责，本件不主张，闭证属后续工作。                         *)
-(*   依赖：LW0LeibWindow（leiblw_Id/leiblw_id_eq/leiblw_id_inv）、      *)
-(*   S01_BaseRing（And := A*B 的 Set 面合取）、NsepFindGeneric          *)
-(*   （nsep_find/nsep_first 及特征定理）、LW5SepComplexity（§5 接口）； *)
-(*   Stdlib：QArith/ZArith/Arith/Bool/Lia/Extraction。                  *)
-(*   对标：NsepFindGeneric.v nsep_find_hit/nsep_find_min/nsep_first_*   *)
-(*   （足用刻画与之衔接）；LW5SepComplexity.v lw5n_find :416（函身同    *)
-(*   构）/lw5n_bnd/lw5n_nsep :427-429；增长律闭证属后续工作（其头注）。 *)
-(*   构造性：零公理/零承认式/零经典逻辑；主结论面全 Set（leiblw_Id 与   *)
-(*   And := prod）；nat 序仅前提位置与端点等词位；结构归纳＋bool 分情   *)
-(*   形证明；提取面 Obj.magic = 0；文末 Print Assumptions 全 Closed。   *)
-(*   编译配方：coqc.exe -native-compiler no -q -Q <沙箱目录> "" -Q      *)
-(*   "D:/ComplexAnalysis/新算法实践/Live_X" "" NsepFirstSufficiency.v  *)
-(*   （双 export COQLIB/ROCQLIB 至 9.1 lib/coq，温控包裹下单发）。      *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- general sufficiency theorem for the budgeted minimal separation index search: decider-parameterized, machine-checked. *)
 
+(** * NsepFirstSufficiency: the two-sided output characterization of the budgeted minimal separation index search.
+
+    Mission.  Beyond the four NsepFindGeneric corollaries (the sufficient-budget case: a hit order in
+      [0, b]) this module completes the two-sided output characterization: exact stop (a first hit
+      order r inside the window stops the search verbatim at r); sufficiency synthesis (a hit order
+      within the budget makes the output a hit with every lower order a non-hit, so the output is
+      exactly the first hit order); budget independence (any two sufficient budgets give verbatim
+      equal outputs); non-sufficiency characterization (a non-hit output forces exhaustion: the output
+      is the budget endpoint and the interval is hit-free throughout); and the pi-side instance
+      interface (lw5n_find is functionally isomorphic to nsep_find under the fixed decider
+      lw5n_sep_dec, the generic machine at budget lw5n_bnd q equals lw5n_nsep verbatim, and the
+      synthesis specializes to the pi instance).  The sufficiency of lw5n_bnd itself (for every q a
+      hit order at most lw5n_bnd q) is the instance side's duty, not claimed here; its closed proof is future work.
+
+    Dependencies.  Stdlib [QArith.QArith], [ZArith.ZArith], [Arith.Arith], [Bool.Bool], [Lia],
+      [Extraction].  Requires [LW0LeibWindow] (leiblw_Id, leiblw_id_eq, leiblw_id_inv_in), [S01_BaseRing]
+      (the Set-face conjunction And := A * B), [NsepFindGeneric] (nsep_find, nsep_first, and their
+      characterization theorems), [LW5SepComplexity] (the pi-side instance interface).
+
+    References.  NsepFindGeneric.v nsep_find_hit/nsep_find_min/nsep_first_* (the sufficiency characterization joins them); LW5SepComplexity.v lw5n_find:416, lw5n_bnd/lw5n_nsep:427-429; the closed proof of the growth law is future work (its header).
+
+    Constructivity.  Axiom-free, zero admissions, zero classical logic; the main conclusion face is
+      entirely Set (leiblw_Id and And := prod), the nat order appears only in premises and at the
+      endpoint equality position; proofs are structural induction plus bool case analysis; Obj.magic = 0
+      on the extraction face; the closing Print Assumptions block reports Closed throughout.
+
+    Build.  [coqc -native-compiler no -q -Q . "" -Q "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" "" NsepFirstSufficiency.v] compiles cleanly (exit 0), run thermal-guard wrapped with COQLIB/ROCQLIB exported to the 9.1 lib tree; the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith ZArith.ZArith.
 From Stdlib Require Import Arith.Arith Bool.Bool Lia.
 From Stdlib Require Import Extraction.
@@ -38,10 +36,13 @@ Require Import NsepFindGeneric.
 Require Import LW5SepComplexity.
 
 (* ============================================================ *)
-(* §0 等词接口补充：leiblw_Id 的 false 面与一般等词面提取。             *)
-(*    库内 leiblw_id_eq/leiblw_id_inv 仅覆盖 bool 的 =true 面；非足用   *)
-(*    特征定理的前提以 leiblw_Id b false 面承载，此处按 leiblw_Id 的    *)
-(*    归纳定义补足其等词提取（对任意类型的一般提取面亦然）。            *)
+(* S0 identity-interface supplement: extraction of the false face of leiblw_Id *)
+(*    and of the general equality face.  The library leiblw_id_eq and *)
+(*    leiblw_id_inv cover only the = true face of bool; the premise of the *)
+(*    non-sufficiency characterization theorem is carried by the leiblw_Id b false *)
+(*    face, so the equality extraction is completed here from the induction *)
+(*    definition of leiblw_Id (likewise the general extraction face at an *)
+(*    arbitrary type). *)
 (* ============================================================ *)
 
 Lemma leiblw_id_eqv : forall (A : Type) (x y : A), leiblw_Id x y -> x = y.
@@ -57,7 +58,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §1 精确停点定理：首中阶 r 落在搜索窗内则有界搜索逐字停于 r。         *)
+(* S1 exact stop theorem: if the first hit order r lies inside the search window, *)
+(*    the bounded search stops verbatim at r. *)
 (* ============================================================ *)
 
 Lemma nsep_find_exact :
@@ -85,7 +87,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 预算足用下输出逐字等于首中步数（n=0 特化）。                      *)
+(* S2 under a sufficient budget the output equals verbatim the first hit order *)
+(*    (the n = 0 specialization). *)
 (* ============================================================ *)
 
 Theorem nsep_first_exact :
@@ -104,7 +107,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 足用合成：预算足用则输出为命中且输出之下逐阶非命中。              *)
+(* S3 sufficiency synthesis: a sufficient budget makes the output a hit with *)
+(*    every order below the output a non-hit. *)
 (* ============================================================ *)
 
 Theorem nsep_first_sufficient :
@@ -120,7 +124,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 足用预算无关性：首中步数不依赖足用预算的具体取值。                *)
+(* S4 budget independence of sufficiency: the first hit order does not depend on *)
+(*    the particular value of a sufficient budget. *)
 (* ============================================================ *)
 
 Theorem nsep_first_budget_indep :
@@ -137,9 +142,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §5 非足用特征：输出非命中则搜索耗尽——输出为预算端点且区间内        *)
-(*    全程无命中。等价逆否：预算端点可达搜索（输出非端点）或区间有     *)
-(*    命中，则输出为命中阶。                                           *)
+(* S5 non-sufficiency characterization: a non-hit output forces exhaustion -- the *)
+(*    output is the budget endpoint and the interval is hit-free throughout. *)
+(*    Contrapositive: if the search stops short of the budget endpoint (a non- *)
+(*    endpoint output) or some order in the interval is a hit, then the output is *)
+(*    a hit order. *)
 (* ============================================================ *)
 
 Lemma nsep_find_false_stop :
@@ -172,14 +179,15 @@ Proof.
       assert (Ht : leiblw_Id (dec q n0) true) by (apply leiblw_id_eq; exact E).
       pose proof (nsep_first_hit dec b q n0 Hn0 Ht) as HH.
       unfold nsep_first in HH.
-      apply leiblw_id_inv in HH. apply leiblw_id_false_inv in H.
+      leiblw_id_inv_in HH. apply leiblw_id_false_inv in H.
       rewrite HH in H. discriminate H.
     + apply leiblw_id_intro.
 Qed.
 
 (* ============================================================ *)
-(* §6 pi 侧实例接口：硬编码机与通用机的同构过渡与逐字相等，及足用       *)
-(*    合成定理对 pi 实例的直接特化。                                    *)
+(* S6 pi-side instance interface: the isomorphic passage and verbatim equality *)
+(*    between the hardcoded machine and the generic machine, and the direct *)
+(*    specialization of the sufficiency synthesis theorem to the pi instance. *)
 (* ============================================================ *)
 
 Lemma lw5n_find_nsep_find :
@@ -214,10 +222,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §7 计算抽查：sqrt(2) Newton 实例（NsepFindGeneric §3 判定器）上     *)
-(*    足用、非足用与预算无关三态。q = 3/2 的首中阶为 2（x_2 = 17/12，  *)
-(*    e_2 = 1/288，|3/2 - 17/12| = 1/12 > 1/288 出窗）；预算 3 足用得   *)
-(*    2，预算 1 内无命中耗尽得端点 1，预算 10 与预算 3 同得 2。         *)
+(* S7 computational spot checks on the sqrt(2) Newton instance (the decider of *)
+(*    NsepFindGeneric S3), covering the three states: sufficient, non-sufficient, *)
+(*    and budget-independent.  The first hit order of q = 3/2 is 2 (x_2 = 17/12, *)
+(*    e_2 = 1/288, |3/2 - 17/12| = 1/12 > 1/288 leaves the window); budget 3 *)
+(*    suffices and yields 2, budget 1 exhausts without a hit and yields the *)
+(*    endpoint 1, and budget 10 agrees with budget 3 at 2. *)
 (* ============================================================ *)
 
 Eval vm_compute in (nsep_first ir2_sep_dec 3 (3 # 2)).
@@ -225,7 +235,7 @@ Eval vm_compute in (nsep_first ir2_sep_dec 1 (3 # 2)).
 Eval vm_compute in (nsep_first ir2_sep_dec 10 (3 # 2)).
 
 (* ============================================================ *)
-(* §8 提取核查与假设审计。                                              *)
+(* S8 extraction check and the assumptions audit. *)
 (* ============================================================ *)
 
 Separate Extraction nsep_find nsep_first.

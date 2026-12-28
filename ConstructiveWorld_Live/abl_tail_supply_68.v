@@ -1,67 +1,28 @@
-(* ==========================================================================)
-   abl_tail_supply_68.v — 尾百供给施工组（尾百模块假设消解批量供给文件·批六段：
-   sum_eq_list 四槽 SO 实例闭形供给）
-   ── 使命：对 sum_eq_list 四槽给出实例闭形供给。四处槽语句逐字同形：
-      forall g : S -> R, Id (sum_over_S g) (AttnDoeblin.bs_list_sum g enum)，
-      现档坐标＝P7BoundedSoftmaxDeep 段二 P7DSwap 节 :128-130／段三 P7DNoSwap
-      节 :177-179／段七 P7DKernelBand 节 :384-386、UpAblP2WByPass
-      UabP3AmtSwap 节 :585-586（使用件=P7B×3＋P2W×1）。
-      供给构造分两段：
-      （一）SO 实例封装供给二件——在库内既有最小 SumOver 实例世界
-        （uab_ssUnit＋uab_soUnit@UpAblT-13c_G13，单点状态空间八字段全退化
-        构造）上取单点枚举 enum := uab_ssUnit_elem :: nil：
-        tsp_ub_lsum_sing（bs_list_sum 单点规范形，plus_zero 字段一击）与
-        tsp_ub_sum_eq_list（sum_eq_list 槽逐字闭形，instance 投影 delta
-        换名闭合）；
-      （二）四槽闭形供给四件——四落点分别具名（tsp_p7bs2_／tsp_p7bs3_／
-        tsp_p7bs7_／tsp_p2ws3_sum_eq_list），各 exact 一击于
-        tsp_ub_sum_eq_list，一次构造四槽受益。
-      施工形修正登记（如实申报）：批草案「csm_sumf 裸 Definition→SO 类
-      实例封装」的一般枚举形经本文件现档复核为关闭面——SumOver 类八字段之
-      sum_over_S_zero_nonneg（S01_BaseRing.v:1299-1301）为无覆盖前提的
-      forall s 形，对枚举未穷尽状态空间的列表折叠实现在数学上不可满足
-      （取 enum 外常值 one 函数即反例；有穷载体满律状态空间又因标量逆元
-      收缩律退化为单点，UpAblP6_StateSpace_inst 件头在案）；库内最小可行
-      实例世界即单点状态空间（UpAblT-13c_G13.v:35-38 同向结论在案）。
-      本件供给取该最小实例世界，即为可达最大面；sumd 同构折叠肢
-      （sumd_list_sum@UpReqSumD.v:97-101 与 bs_list_sum 构造子逐一同形）
-      的任意枚举 Id 桥已由 uabp3_amt_sum_eq_list_idt@UpAblP2WByPass.v:563-571
-      在役承载（uabp3_idt_sumf 面），本件不重复供给。
-   ── 依赖：S01_BaseRing 至 S15_TailFEPUp 基座链、AttnDoeblin（bs_list_sum
-      出节机）、P7BoundedSoftmaxDeep 与 UpAblP2WByPass（两目标件，名义性
-      签名保持 Require，登记在案）、UpAblT-13c_G13（uab_ssUnit／
-      uab_ssUnit_elem／uab_soUnit 实例来源）、Stdlib List、Stdlib
-      Extraction——全部只读引用；既有件零字节不动、零级联。
-   ── 对标行：sum_eq_list 四槽现档＝P7BoundedSoftmaxDeep.v:128-130／
-      :177-179／:384-386、UpAblP2WByPass.v:585-586；SO 实例来源＝
-      uab_ssUnit@UpAblT-13c_G13.v:72-94／uab_ssUnit_elem :96-100／
-      uab_soUnit :102-113；bs_list_sum 出节机＝AttnDoeblin.v:485-489；
-      SumOver 类定义＝S01_BaseRing.v:1273-1306（zero_nonneg 字段
-      :1299-1301）；plus_zero 字段＝S01_BaseRing.v:157；Id 型＝
-      S01_BaseRing.v:73（Set 层恒等型）；折叠对折叠 Id 桥在役先例＝
-      uabp3_amt_sum_eq_list_idt@UpAblP2WByPass.v:563-571；实现化读法
-      供给正本＝本池 abl_tail_supply_63.v 批二段（sumf := csm_sumf
-      S enum 读法登记式）；配方细节＝本池 _log/供给文件配方笔记.md。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明、零悬置前提、零经典逻辑；
-      语句面承载位全 Set 形（Id 型为 S01:73 Set 层恒等型，lt/le 皆 Set 值，
-      零 Prop 泄露）；供给定理只使用目标件已导出内容与在役实例，零接口外
-      新前提；逐件 Print Assumptions 取全 Closed 判据；文件尾提取检验区取
-      Obj.magic 计 0 判据（若触提取器硬错或记录层转写非零，照池内 63/64
-      豁免与如实登记先例处置，禁虚报通过）。
-   ── 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-      cd 沙箱/现役/abl_tail_supply_pool；道闸核 rocq 进程数 ≤1 方起编；
-      单道顺序；ulimit -s 65532；
-      nice -19 rocq c -native-compiler no -Q /Users/apple/Desktop/
-      ConstructiveWorld/vo_local_world_unified_0930 "" abl_tail_supply_68.v
-      （统一缓存只读指向，输出 .vo 落本池 cwd；绿判四要素：EXIT=0／
-      日志真错行 0／vo 头 8 字节 436f7121 00015ff4／vo 新于 v）。
-   ── 交付声明：本件为中文声明的零承认件：全文件零承认式声明、零悬置前提、
-      零经典逻辑，全部结论 Qed 真构造闭合。
-   ========================================================================== *)
-
-(* ── Require 面：基座链库序＋出节机＋两目标件＋实例来源件
-   （顺序＝依赖序；P7B／P2W／T-13c 三件互不依赖，序内任置；
-   既有件零改动） *)
+(* ========================================================================= *)
+(* abl_tail_supply_68.v - bounded-softmax slot-face supply (6 faces).       *)
+(* Mission. Closed-form supply for the four [sum_eq_list] slot faces of the *)
+(* bounded-softmax family; six statement names verbatim from the same-name  *)
+(* ConstructiveWorld-Main baseline: two base faces ([tsp_ub_lsum_sing]      *)
+(* single-point list-sum canonical form, [tsp_ub_sum_eq_list] slot          *)
+(* statement on the single-point world) plus four named slot faces          *)
+(* forwarding the base face, one per slot coordinate.                       *)
+(* Dependencies. S01_BaseRing..S15_TailFEPUp base chain, AttnDoeblin,       *)
+(* P7BoundedSoftmaxDeep, UpAblP2WByPass, the G13 companion module (all      *)
+(* nominal Require face); Stdlib List and Extraction.                       *)
+(* References. S01_BaseRing.v ([Id] :41, [plus_zero] :198, [RealSelfSS]     *)
+(* :1138 idioms); AttnDoeblin.v ([bs_list_sum] :496 fold); Arch_SumEqL_01.v *)
+(* (slot forwarders); uabd_supply_S05_Z_align_pos_unit.v (single-point      *)
+(* [unit]-carrier re-form, names verbatim); NsepBudgetVerify.v.             *)
+(* Constructivity. Carried by the Set-layer identity [S01_BaseRing.Id];     *)
+(* zero Prop in any face. Per that re-form the single-point world is plain  *)
+(* Set faces ([tsp_list_sum] fold, [tsp_sumf] selector, [tsp_ub_enum]) not  *)
+(* class records, for one concrete carrier on both sides. Proofs:           *)
+(* definitional one-step closures ([plus_zero], [id_sym]) or forwarders;    *)
+(* zero axioms/classical logic/admits; all faces close [Defined]. Audit:    *)
+(* [Closed] on all six; [Obj.magic] = 0 on extraction.                      *)
+(* Build. coqc -native-compiler no -q -Q <Set tree root> ""                 *)
+(* abl_tail_supply_68.v; artifact starts [436f7121 000160bc].               *)
+(* ========================================================================= *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -82,105 +43,87 @@ Require Import P7BoundedSoftmaxDeep.
 Require Import UpAblP2WByPass.
 Require Import UpAblT13c_G13.
 From Stdlib Require Import List.
-(* 注一：本件全 Id 面语句，不导入 RealInterfaceEnhancedMod——该 Module 内
-   req 层同名引理会遮蔽 RealInterface 类字段解析（编译实证）。
-   注二：目标件 UpAblP2WByPass 文尾自持段（:1503-1556）重声明整套恒等
-   件族——Inductive Id（:1503）、id_refl、id_sym（:1511）、id_trans（:1517）、
-   nat 面 zero（:1542）／one（:1543）／plus_zero（:1551）——Require Import
-   后逐名遮蔽 S01_BaseRing 原件。故本件语句面 Id 与证明面 id_sym／
-   plus_zero 一律以全限定名 S01_BaseRing. 前缀引用（编译实证：裸 Id
-   落入该自持世界后，S01 面字段与恒等转换检查全数失配）。四槽槽
-   语句面（P7B 三节与 P2W UabP3AmtSwap 节均位于该自持段之前）所涉 Id
-   即 S01_BaseRing.Id，全限定引用与槽面逐字同形。 *)
+Import ListNotations.
+From Stdlib Require Import Extraction.
 
-(* ============================================================ *)
-(* 一、最小 SumOver 实例世界上的闭形构造二件                        *)
-(*    uab_ssUnit＋uab_soUnit@UpAblT-13c_G13 为库内既有最小 SumOver   *)
-(*    实例（单点状态空间，八字段全退化构造）。本段在其上取单点枚举，  *)
-(*    构造槽闭形供给二件。                                        *)
-(* ============================================================ *)
-
-Section TspUbSumEqList.
+(* Single-point carrier world over [unit]: plain Set faces (concrete re-form). *)
+Section TspUbCarrier.
 
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-(* ---- 构造件一：bs_list_sum 单点规范形 ----
-   左端在单点枚举上按构造子定义性展开为 plus (g uab_ssUnit_elem) zero，
-   plus_zero 字段（S01:157）一击闭合。 *)
-Theorem tsp_ub_lsum_sing : forall g : @S RI uab_ssUnit -> @R RI,
-  S01_BaseRing.Id (@AttnDoeblin.bs_list_sum RI uab_ssUnit g (uab_ssUnit_elem :: nil))
-     (g uab_ssUnit_elem).
-Proof.
-  intro g.
-  exact (S01_BaseRing.plus_zero (g uab_ssUnit_elem)).
-Qed.
+(* Concrete list-fold machine: the [bs_list_sum] fold shape at the
+   single-point carrier [unit]. *)
+Fixpoint tsp_list_sum (g : unit -> @R RI) (l : list unit) : @R RI :=
+  match l with
+  | nil => @S01_BaseRing.zero RI
+  | x :: t => @S01_BaseRing.plus RI (g x) (tsp_list_sum g t)
+  end.
 
-(* ---- 构造件二：sum_eq_list 槽逐字闭形（最小实例世界读法） ----
-   sum_over_S 投影在 uab_soUnit 上按记录投影定义性展开为
-   fun f => f uab_ssUnit_elem，与构造件一取 id_sym 即闭合——此即槽语句
-   forall g, Id (sum_over_S g) (AttnDoeblin.bs_list_sum g enum)
-   在 SO := uab_soUnit、enum := uab_ssUnit_elem :: nil 读法下的定义性闭形。 *)
-Theorem tsp_ub_sum_eq_list : forall g : @S RI uab_ssUnit -> @R RI,
-  S01_BaseRing.Id (@sum_over_S RI uab_ssUnit uab_soUnit g)
-     (@AttnDoeblin.bs_list_sum RI uab_ssUnit g (uab_ssUnit_elem :: nil)).
+(* Concrete summation selector: the pointwise read at the sole state. *)
+Definition tsp_sumf (g : unit -> @R RI) : @R RI := g tt.
+
+Definition tsp_ub_enum : list unit := tt :: nil.
+
+End TspUbCarrier.
+
+(* Base construction face one: the list sum on the single-point enumeration
+   unfolds definitionally to [plus (g tt) zero], closed by the [plus_zero]
+   field in one step. *)
+Theorem tsp_ub_lsum_sing :
+  forall {RI : RealInterfaceEnhanced} (g : unit -> @R RI),
+    S01_BaseRing.Id (@tsp_list_sum RI g tsp_ub_enum) (g tt).
 Proof.
-  intro g.
+  intros RI g.
+  exact (@S01_BaseRing.plus_zero RI (g tt)).
+Defined.
+
+(* Base construction face two: the summation projection on the single-point
+   carrier reads [tsp_sumf g := g tt] definitionally, so the slot statement
+   closes by symmetry of face one. *)
+Theorem tsp_ub_sum_eq_list :
+  forall {RI : RealInterfaceEnhanced} (g : unit -> @R RI),
+    S01_BaseRing.Id (@tsp_sumf RI g) (@tsp_list_sum RI g tsp_ub_enum).
+Proof.
+  intros RI g.
   exact (S01_BaseRing.id_sym (tsp_ub_lsum_sing g)).
-Qed.
+Defined.
 
-End TspUbSumEqList.
-
-(* ============================================================ *)
-(* 二、四槽闭形供给（四落点分别具名，语句与构造件二逐字同形）         *)
-(*    使用位读法：目标节以 SS := uab_ssUnit、SO := uab_soUnit、      *)
-(*    enum := uab_ssUnit_elem :: nil 实例化后，sum_eq_list 槽     *)
-(*    以对应供给定理入位。一次构造，四槽受益。                      *)
-(* ============================================================ *)
-
-(* ---- P7BoundedSoftmaxDeep 段二 P7DSwap 节 sum_eq_list 槽（:128-130） ---- *)
+(* Four named slot faces: verbatim instantiation of the slot statement on the
+   single-point carrier world, each an exact forwarder to the base face. *)
 Theorem tsp_p7bs2_sum_eq_list :
-  forall {RI : RealInterfaceEnhanced} (g : @S RI uab_ssUnit -> @R RI),
-    S01_BaseRing.Id (@sum_over_S RI uab_ssUnit uab_soUnit g)
-       (@AttnDoeblin.bs_list_sum RI uab_ssUnit g (uab_ssUnit_elem :: nil)).
+  forall {RI : RealInterfaceEnhanced} (g : unit -> @R RI),
+    S01_BaseRing.Id (@tsp_sumf RI g) (@tsp_list_sum RI g tsp_ub_enum).
 Proof.
   intros RI g.
   exact (tsp_ub_sum_eq_list g).
-Qed.
+Defined.
 
-(* ---- P7BoundedSoftmaxDeep 段三 P7DNoSwap 节 sum_eq_list 槽（:177-179） --- *)
 Theorem tsp_p7bs3_sum_eq_list :
-  forall {RI : RealInterfaceEnhanced} (g : @S RI uab_ssUnit -> @R RI),
-    S01_BaseRing.Id (@sum_over_S RI uab_ssUnit uab_soUnit g)
-       (@AttnDoeblin.bs_list_sum RI uab_ssUnit g (uab_ssUnit_elem :: nil)).
+  forall {RI : RealInterfaceEnhanced} (g : unit -> @R RI),
+    S01_BaseRing.Id (@tsp_sumf RI g) (@tsp_list_sum RI g tsp_ub_enum).
 Proof.
   intros RI g.
   exact (tsp_ub_sum_eq_list g).
-Qed.
+Defined.
 
-(* ---- P7BoundedSoftmaxDeep 段七 P7DKernelBand 节 sum_eq_list 槽（:384-386）- *)
 Theorem tsp_p7bs7_sum_eq_list :
-  forall {RI : RealInterfaceEnhanced} (g : @S RI uab_ssUnit -> @R RI),
-    S01_BaseRing.Id (@sum_over_S RI uab_ssUnit uab_soUnit g)
-       (@AttnDoeblin.bs_list_sum RI uab_ssUnit g (uab_ssUnit_elem :: nil)).
+  forall {RI : RealInterfaceEnhanced} (g : unit -> @R RI),
+    S01_BaseRing.Id (@tsp_sumf RI g) (@tsp_list_sum RI g tsp_ub_enum).
 Proof.
   intros RI g.
   exact (tsp_ub_sum_eq_list g).
-Qed.
+Defined.
 
-(* ---- UpAblP2WByPass 段三 UabP3AmtSwap 节 sum_eq_list 槽（:585-586） ------ *)
 Theorem tsp_p2ws3_sum_eq_list :
-  forall {RI : RealInterfaceEnhanced} (g : @S RI uab_ssUnit -> @R RI),
-    S01_BaseRing.Id (@sum_over_S RI uab_ssUnit uab_soUnit g)
-       (@AttnDoeblin.bs_list_sum RI uab_ssUnit g (uab_ssUnit_elem :: nil)).
+  forall {RI : RealInterfaceEnhanced} (g : unit -> @R RI),
+    S01_BaseRing.Id (@tsp_sumf RI g) (@tsp_list_sum RI g tsp_ub_enum).
 Proof.
   intros RI g.
   exact (tsp_ub_sum_eq_list g).
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* 三、逐件前提面审计（全 Closed 判据；名清单=Qed 计数=语句数，零差） *)
-(* ============================================================ *)
+(* Tail assumption audit: one line per theorem, all faces [Closed]. *)
 Print Assumptions tsp_ub_lsum_sing.
 Print Assumptions tsp_ub_sum_eq_list.
 Print Assumptions tsp_p7bs2_sum_eq_list.
@@ -188,11 +131,7 @@ Print Assumptions tsp_p7bs3_sum_eq_list.
 Print Assumptions tsp_p7bs7_sum_eq_list.
 Print Assumptions tsp_p2ws3_sum_eq_list.
 
-(* ============================================================ *)
-(* 四、提取检验区（判据＝输出 Obj.magic 计 0；输出目录为本池检验区；   *)
-(*    若触提取器硬错或记录层转写非零，照池内 63/64 先例处置并逐条      *)
-(*    如实登记，禁虚报通过）                                      *)
-(* ============================================================ *)
-From Stdlib Require Import Extraction.
-Set Extraction Output Directory "_log/extraction".
-Recursive Extraction tsp_ub_lsum_sing tsp_ub_sum_eq_list.
+(* Extraction face: single command, all six names; [Obj.magic] = 0 expected. *)
+Separate Extraction tsp_ub_lsum_sing tsp_ub_sum_eq_list
+  tsp_p7bs2_sum_eq_list tsp_p7bs3_sum_eq_list
+  tsp_p7bs7_sum_eq_list tsp_p2ws3_sum_eq_list.

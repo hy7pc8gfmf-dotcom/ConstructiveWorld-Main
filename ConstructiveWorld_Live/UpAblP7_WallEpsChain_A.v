@@ -1,47 +1,67 @@
-(* ==========================================================================)
-   UpAblP7_WallEpsChain_A.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：uabp7we_mixed_f、uabp7we_sumd_twopt、uabp7we_csm_eps_twopt、uabp7we_twopt_mixed_sign、uabp7we_abs_row_eps_absK、uabp7we_rkern、uabp7we_rkern_nonneg、uabp7we_abs_row_eps、uabp7we_sum_ext_supply。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ================================================================= *)
+(* Mission.: per-eps wall budget statement faces in two families.      *)
+(*   uabp7we: the two-point sign-mix carrier (coefficients a and -b),  *)
+(*   its fold reduction, the |Sum f| <= Sum |f| + eps instance, the    *)
+(*   mixed-sign dependent-pair conjunction, the row weighted-sum       *)
+(*   inequality in per-eps form over a pointwise nonnegative kernel    *)
+(*   (abstract core + rsq-kernel specialization), three slot supplies. *)
+(*   ua7c: the single-eps margin tool, scalar distribution over a      *)
+(*   per-eps bound, the chain-root row inequality, the step-contrast   *)
+(*   bound, the two-step budget composition core, four slot supplies.  *)
+(* Dependencies.: Stdlib List; S01_BaseRing; S02_CauchyComplete        *)
+(*   (Real/real_eq/real_lt/real_le, Set-valued); S07_RealSetoidExpLog; *)
+(*   UpReqAlgebra; UpReqSumD; UpReqDist; UpReqConcSoftmax;             *)
+(*   UpReqSampling; ConcMixSelFeed; UpReqConcFin2.                     *)
+(* References.: S02_CauchyComplete real_eq/real_lt/real_le (concrete   *)
+(*   Set carriers); head-notation binding form of ConcMixSelFeed and   *)
+(*   UpReqConcFin2 (req/lt/le re-pointed to the concrete carriers).    *)
+(* Constructivity.: every statement face is Set-carried (real_eq /     *)
+(*   real_lt / real_le), zero Prop statements; the sigT in             *)
+(*   uabp7we_twopt_mixed_sign embeds only Set-valued real_lt          *)
+(*   components; the Set-level sum type is consumed at its left        *)
+(*   branch only. Definitions transparent; lemma proofs close Qed as   *)
+(*   pure eq/lt/le bridge chains with no computational content of      *)
+(*   their own (transparent Definitions are the extraction units).     *)
+(*   Zero axioms, zero classical logic.                                *)
+(* Build.: rocq c -native-compiler no -q -Q <tree root> ""           *)
+(*   UpAblP7_WallEpsChain_A.v (single shot, dependency .vo seeded).    *)
+(* ================================================================= *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
 Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
 Require Import UpReqAlgebra.
 Require Import UpReqSumD.
+Require Import UpReqDist.
 Require Import UpReqConcSoftmax.
 Require Import UpReqSampling.
 Require Import ConcMixSelFeed.
 Require Import UpReqConcFin2.
-Require Import UpReqDist.
 
-(* ================= §1 uabp7we_mixed_f 族 ================= *)
+(* ================= Section 1: the uabp7we family ================= *)
 Import RealInterfaceEnhancedMod.
 
-(* ============ 二元变号载体上的逐 eps 实例面 ============ *)
+(* Carrier specialization: the statement faces re-point to the concrete
+   Set carriers of S02_CauchyComplete (real_eq / real_lt / real_le), so
+   this piece's faces match the library constants consumed in the proofs
+   (same binding form as ConcMixSelFeed and UpReqConcFin2). *)
+Notation req := real_eq.
+Notation lt := real_lt.
+Notation le := real_le.
 
-(* 变号载体族：两点 bool 载体，系数 a 与 −b（a,b>0 的证明另附），
-   正负两支各占一点——使三角不等式在变号系数下取实质形。 *)
+(* ============ Per-eps instance faces on the two-point sign-mix carrier ============ *)
+
+(* Sign-mix carrier family: a two-point bool carrier with coefficients a
+   and -b (the positivity side proofs sit alongside), one point per sign
+   branch -- so the triangle inequality takes its substantial form under
+   mixed-sign coefficients. *)
 Definition uabp7we_mixed_f (a b : Real) : bool -> Real :=
   fun s : bool => if s then a else opp b.
 
-(* 二元约简：折叠在二点清单上定义性归约为逐点加法（req 链两段：
-   折叠的内部自归约 + 右端零消去） *)
+(* Two-point reduction: the fold over the two-point list reduces
+   definitionally to pointwise addition (a two-link req chain:
+   the fold's internal self-reduction plus the right-end zero removal). *)
 Lemma uabp7we_sumd_twopt : forall g : bool -> Real,
   req (sumd_list_sum bool g (true :: false :: nil))
       (plus (g true) (g false)).
@@ -58,9 +78,10 @@ Proof.
               (plus_zero (g false)))).
 Qed.
 
-(* 主例：二元变号载体上 |Σf| ≤ Σ|f| + eps（逐 eps 形）。
-   由库件 csm_abs_sum_le_eps（UpReqConcSoftmax）直接实例化，
-   二元载体为其具体实例。 *)
+(* Main instance: |Sum f| <= Sum |f| + eps on the two-point sign-mix
+   carrier (the per-eps form). Direct instantiation of the library member
+   csm_abs_sum_le_eps (UpReqConcSoftmax); the two-point carrier is its
+   concrete instance. *)
 Lemma uabp7we_csm_eps_twopt : forall a b eps : Real,
   lt zero a -> lt zero b -> lt zero eps ->
   le (abs (csm_sumf bool (true :: false :: nil) (uabp7we_mixed_f a b)))
@@ -73,10 +94,12 @@ Proof.
            (uabp7we_mixed_f a b) eps Heps).
 Qed.
 
-(* 符号合取：正支在 true 点定义性等于 a（正），负支在 false 点定义性
-   等于 −b，由 b>0 经 opp_lt_compat 反号保序得负——变号载体上
-   两支符号在此逐点确定。两个见证以 sigT 依存对承载
-   （Set 值面的合取不走 Prop 连接子，配对走依存对） *)
+(* Sign conjunction: the positive branch is definitionally a at the true
+   point, the negative branch is -b at the false point, and -b < 0 follows
+   from b > 0 by the order-reflection opp_lt_compat -- the two branch signs
+   are fixed pointwise on the sign-mix carrier. The two witnesses ride one
+   dependent pair sigT (the Set-valued conjunction does not use a Prop
+   connective; pairing goes through the dependent pair). *)
 Lemma uabp7we_twopt_mixed_sign : forall a b : Real,
   lt zero a -> lt zero b ->
   sigT (fun _ : lt zero (uabp7we_mixed_f a b true) =>
@@ -93,38 +116,40 @@ Proof.
               (opp_lt_compat zero b Hb))).
 Qed.
 
-(* ============ 行加权和不等式的逐 eps 形重建 ============ *)
+(* ============ Per-eps rebuild of the row weighted-sum inequality ============ *)
 
-(* 抽象核：任意逐点非负核 K 上，行不等式（与 rsq_u_abs_row 同形）
-   的逐 eps 形——求和三角前提取逐 eps 形（以 abs_sum_le_eps_h
-   替代不带余量形 abs_sum_le_h），结论右端加 eps 余量。 *)
+(* Abstract core: over any pointwise nonnegative kernel K, the row
+   inequality (same shape as rsq_u_abs_row) in per-eps form -- the
+   summation triangle premise in its Bishop per-eps form (abs_sum_le_eps_h
+   replacing the margin-free form abs_sum_le_h), with an eps margin added
+   on the right end of the conclusion. *)
 Section WallEpsRowAbs.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-
 Variable S : Set.
-Variable sumf : (S -> R) -> R.
+Variable sumf : (S -> Real) -> Real.
 
-(* 求和外延前提（与 rsq 同位） *)
+(* Extensional summation premise (same slot as the rsq copy) *)
 Hypothesis sum_ext :
-  forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : S -> Real, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
 
-(* 逐 eps 三角前提：abs_sum_le_h 的 Bishop 逐 eps 形同位替换 *)
+(* Per-eps triangle premise: the Bishop per-eps twin of abs_sum_le_h *)
 Hypothesis abs_sum_le_eps_h :
-  forall (f : S -> R) (eps : R), lt zero eps ->
+  forall (f : S -> Real) (eps : Real), lt zero eps ->
     le (abs (sumf f)) (plus (sumf (fun s : S => abs (f s))) eps).
 
-(* 逐点非负核 K（与 rsq 核非负前提同形） *)
-Variable K : S -> S -> R.
+(* Pointwise nonnegative kernel K (same shape as the rsq kernel nonnegativity slot) *)
+Variable K : S -> S -> Real.
 Hypothesis K_nonneg : forall s s' : S, le zero (K s s').
 
-(* 绝对值非负定位前提（le zero a ⟹ abs a = a，与 rsq 同位） *)
-Hypothesis abs_ge_zero_req : forall a : R, le zero a -> req (abs a) a.
+(* Absolute-value nonnegativity localization (le zero a implies abs a = a) *)
+Hypothesis abs_ge_zero_req : forall a : Real, le zero a -> req (abs a) a.
 
-(* 行不等式的逐 eps 重建（与 rsq_u_abs_row 同形）：
-   右端多 eps 余量；证明链 = 乘积绝对值分解（abs_mult 与非负定位）经
-   sum_ext 加法外延换元与 req_plus_compat，末端由逐 eps 三角前提给出。 *)
-Theorem uabp7we_abs_row_eps_absK : forall (f : S -> R) (s' : S) (eps : R),
+(* Per-eps rebuild of the row inequality (same shape as rsq_u_abs_row):
+   the right end carries an eps margin; the proof chain = product absolute
+   value decomposition (abs_mult with the nonnegativity localization)
+   through the extensional swap sum_ext with req_plus_compat, closed by
+   the per-eps triangle premise. *)
+Theorem uabp7we_abs_row_eps_absK : forall (f : S -> Real) (s' : S) (eps : Real),
   lt zero eps ->
   le (abs (sumf (fun s : S => mult (f s) (K s s'))))
      (plus (sumf (fun s : S => mult (abs (f s)) (K s s'))) eps).
@@ -157,158 +182,154 @@ Qed.
 
 End WallEpsRowAbs.
 
-(* rsq 核实例节：以库件 rsq_u_r_kernel 的最小前提集实例化抽象核
-   （rsq_u_r_nonneg 的出节签名即所需全部前提） *)
+(* Kernel specialization section: instantiate the abstract core with the
+   library kernel rsq_u_r_kernel at its minimal premise set (the exit
+   signature of rsq_u_r_nonneg is exactly the needed premise set). *)
 Section WallEpsRowRsq.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-
 Variable S : Set.
-Variable u : S -> R.
-Variable delta : R.
+Variable u : S -> Real.
+Variable delta : Real.
 Variable delta_lt_one : lt delta one.
-Variable transition : S -> S -> R.
+Variable transition : S -> S -> Real.
 Variable minorization : forall s s' : S, le (mult delta (u s')) (transition s s').
-Variable lpc : forall a b c d : R,
+Variable lpc : forall a b c d : Real,
   lt a b -> le c d -> lt (plus a c) (plus b d).
 
-Variable sumf : (S -> R) -> R.
+Variable sumf : (S -> Real) -> Real.
 Hypothesis sum_ext :
-  forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : S -> Real, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
 Hypothesis abs_sum_le_eps_h :
-  forall (f : S -> R) (eps : R), lt zero eps ->
+  forall (f : S -> Real) (eps : Real), lt zero eps ->
     le (abs (sumf f)) (plus (sumf (fun s : S => abs (f s))) eps).
-Hypothesis abs_ge_zero_req : forall a : R, le zero a -> req (abs a) a.
+Hypothesis abs_ge_zero_req : forall a : Real, le zero a -> req (abs a) a.
 
-(* rsq 核同形定义（库件直连，无需重证） *)
-Definition uabp7we_rkern (s s' : S) : R :=
+(* Library-kernel twin (direct connection, no re-proof) *)
+Definition uabp7we_rkern (s s' : S) : Real :=
   rsq_u_r_kernel S u delta delta_lt_one transition lpc s s'.
 
-(* 核逐点非负：直接应用库件出节形（实参 R RIS S u delta
-   delta_lt_one transition minorization lpc s s' 全显给出） *)
+(* Kernel pointwise nonnegativity: direct application of the library
+   exit form (all arguments R-free, fully explicit). *)
 Lemma uabp7we_rkern_nonneg : forall s s' : S, le zero (uabp7we_rkern s s').
 Proof.
   intros s s'.
-  exact (@rsq_u_r_nonneg R RIS S u delta delta_lt_one transition
+  exact (@rsq_u_r_nonneg S u delta delta_lt_one transition
            minorization lpc s s').
 Qed.
 
-(* 主定理：行不等式（rsq_u_abs_row）的逐 eps 形重建——
-   抽象核以 K:=rsq 核全参实例化；rsq_u_abs_row 正是
-   cmk_attention_mixing_time 链中该行不等式的库内原型（经 rsq 链继承） *)
-Theorem uabp7we_abs_row_eps : forall (f : S -> R) (s' : S) (eps : R),
+(* Main theorem: the per-eps rebuild of the row inequality
+   (rsq_u_abs_row twin) -- the abstract core fully instantiated at
+   K := the rsq kernel; the library prototype of this row inequality in
+   the attention mixing time chain is rsq_u_abs_row itself. *)
+Theorem uabp7we_abs_row_eps : forall (f : S -> Real) (s' : S) (eps : Real),
   lt zero eps ->
   le (abs (sumf (fun s : S => mult (f s) (uabp7we_rkern s s'))))
      (plus (sumf (fun s : S => mult (abs (f s)) (uabp7we_rkern s s'))) eps).
 Proof.
   intros f s' eps Heps.
-  exact (@uabp7we_abs_row_eps_absK R RIS S sumf sum_ext abs_sum_le_eps_h
+  exact (@uabp7we_abs_row_eps_absK S sumf sum_ext abs_sum_le_eps_h
            uabp7we_rkern uabp7we_rkern_nonneg abs_ge_zero_req f s' eps Heps).
 Qed.
 
 End WallEpsRowRsq.
 
-(* ============ 前提位的载体供给节（逐位消解） ============
+(* ============ Carrier supply section for the premise slots (slot by slot) ============
 
-   sum_ext（两节同位）与 abs_sum_le_eps_h（两节同位）为抽象求和算子
-   sumf 的接口义务；本节在有限和载体 csm_sumf S0 enum（枚举清单折叠，
-   UpReqConcSoftmax）上供给同构语句——两节同位语句同型，共件消解。
-   供给锚：cms_sum_ext（ConcMixSelFeed）与 csm_abs_sum_le_eps
-   （UpReqConcSoftmax，本件已引）。minorization 位为抽象核下界义务；
-   本节在 Fin2 载体（delta:=cf2_delta_star、u:=cf2_Unif、
-   transition:=cf2_kernel，UpReqConcFin2）上供给同构语句，供给锚=
-   cf2_minorization。原抽象假设位声明与既有定理签名零改动。 *)
+   sum_ext (both sections, same slot) and abs_sum_le_eps_h (both sections,
+   same slot) are interface obligations of the abstract summation operator
+   sumf; this section supplies same-shape statements on the finite-sum
+   carrier csm_sumf S0 enum (the enumerated list fold, UpReqConcSoftmax).
+   Supply anchors: cms_sum_ext (ConcMixSelFeed) and csm_abs_sum_le_eps
+   (UpReqConcSoftmax, already imported here). The minorization slot is an
+   abstract kernel lower-bound obligation; this section supplies its
+   same-shape statement on the Fin2 carrier (delta := cf2_delta_star,
+   u := cf2_Unif, transition := cf2_kernel, UpReqConcFin2), supply anchor
+   cf2_minorization. The abstract premise slots keep zero signature
+   changes. *)
 
 Section WallEpsSlotsSupply.
 Variable S0 : Set.
 Variable enum : list S0.
 
-(* 位 sum_ext：求和外延（cms_sum_ext S0 enum 全参直引） *)
+(* Slot sum_ext: extensional summation (cms_sum_ext S0 enum, fully applied) *)
 Theorem uabp7we_sum_ext_supply : forall (f g : S0 -> Real),
   (forall s : S0, req (f s) (g s)) ->
   req (csm_sumf S0 enum f) (csm_sumf S0 enum g).
 Proof. exact (cms_sum_ext S0 enum). Qed.
 
-(* 位 abs_sum_le_eps_h：逐 eps 三角（csm_abs_sum_le_eps S0 enum 全参直引） *)
+(* Slot abs_sum_le_eps_h: per-eps triangle (csm_abs_sum_le_eps S0 enum) *)
 Theorem uabp7we_abs_sum_le_eps_supply : forall (f : S0 -> Real) (eps : Real),
   lt zero eps ->
   le (abs (csm_sumf S0 enum f))
      (plus (csm_sumf S0 enum (fun s : S0 => abs (f s))) eps).
 Proof. exact (csm_abs_sum_le_eps S0 enum). Qed.
 
-(* 位 minorization：核下界的 Fin2 载体实例（cf2_minorization 全参直引） *)
+(* Slot minorization: the Fin2 carrier instance of the kernel lower bound
+   (cf2_minorization, fully applied) *)
 Theorem uabp7we_minorization_supply : forall s s' : bool,
   le (mult cf2_delta_star (cf2_Unif s')) (cf2_kernel s s').
 Proof. exact (cf2_minorization). Qed.
 
 End WallEpsSlotsSupply.
 
-(* ============ 假设审计（对逐件 Print Assumptions） ============ *)
-Print Assumptions uabp7we_sumd_twopt.
-Print Assumptions uabp7we_csm_eps_twopt.
-Print Assumptions uabp7we_twopt_mixed_sign.
-Print Assumptions uabp7we_abs_row_eps_absK.
-Print Assumptions uabp7we_rkern_nonneg.
-Print Assumptions uabp7we_abs_row_eps.
-Print Assumptions uabp7we_sum_ext_supply.
-Print Assumptions uabp7we_abs_sum_le_eps_supply.
-Print Assumptions uabp7we_minorization_supply.
-(* ================= §2 ua7c_le_plus_eps_r 族 ================= *)
-Import RealInterfaceEnhancedMod.
+(* ================= Section 2: the ua7c_le_plus_eps_r family ================= *)
 
 Section WallEpsChainA.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-
 Variable S : Set.
-Variable sumf : (S -> R) -> R.
+Variable sumf : (S -> Real) -> Real.
 
-(* ---- 求和接口（与 rsq ReqUContraction 同位的最小集） ---- *)
+(* ---- Summation interface (the minimal set, same slots as the rsq
+   ReqUContraction copy) ---- *)
 Hypothesis sum_ext :
-  forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : S -> Real, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
 Hypothesis sum_linear :
-  forall (a : R) (f : S -> R),
+  forall (a : Real) (f : S -> Real),
     req (sumf (fun s : S => mult a (f s))) (mult a (sumf f)).
 Hypothesis sum_add :
-  forall f g : S -> R,
+  forall f g : S -> Real,
     req (sumf (fun s : S => plus (f s) (g s))) (plus (sumf f) (sumf g)).
 
 Let sum_minus := reqd_sum_minus S sumf sum_ext sum_add sum_linear.
 
-(* 逐 eps 三角前提：abs_sum_le_h（与 UpReqSampling 同位）的 Bishop
-   逐 eps 形同位替换——本件链根的前提，无不带余量形的替代 *)
+(* Per-eps triangle premise: the Bishop per-eps twin of abs_sum_le_h --
+   the premise of this piece's chain root, with no margin-free substitute *)
 Hypothesis abs_sum_le_eps_h :
-  forall (f : S -> R) (eps : R), lt zero eps ->
+  forall (f : S -> Real) (eps : Real), lt zero eps ->
     le (abs (sumf f)) (plus (sumf (fun s : S => abs (f s))) eps).
 
-(* 绝对值非负定位前提（le zero a ⟹ abs a = a，与 rsq 同位） *)
-Hypothesis abs_ge_zero_req : forall a : R, le zero a -> req (abs a) a.
+(* Absolute-value nonnegativity localization (le zero a implies abs a = a) *)
+Hypothesis abs_ge_zero_req : forall a : Real, le zero a -> req (abs a) a.
 
-(* 核：任意逐点非负核（与库件 rsq_u_r_kernel 同位的接口；其非负与
-   行归一前提在库内已由 uabp7we_rkern_nonneg 给出） *)
-Variable K : S -> S -> R.
+(* Kernel: any pointwise nonnegative kernel (the interface twin of the
+   library kernel rsq_u_r_kernel; its nonnegativity and row-normalization
+   premises are already carried in-library by uabp7we_rkern_nonneg) *)
+Variable K : S -> S -> Real.
 Hypothesis K_nonneg : forall s s' : S, le zero (K s s').
 
-(* 收缩数据：delta 与 delta < 1（与库件同位） *)
-Variable delta : R.
+(* Contraction data: delta and delta < 1 (same slots as the library copy) *)
+Variable delta : Real.
 Variable delta_lt_one : lt delta one.
 
-Let omd : R := req_minus one delta.
+Let omd : Real := req_minus one delta.
 
-(* 步函数：与库件 u_step（sumf∘mult∘transition）同形的接口化
-   （分解前提 step_decomp 与 rsq_u_step_decomp 同形；本体无需重证） *)
-Variable u : S -> R.
-Variable step : (S -> R) -> S -> R.
-Hypothesis step_decomp : forall (mu : S -> R) (s' : S),
+(* Step operator: the interfaced twin of the library u_step
+   (sumf applied to mult by the transition); the decomposition premise
+   step_decomp is same-shaped as the rsq_u_step_decomp slot; the body
+   needs no re-proof. *)
+Variable u : S -> Real.
+Variable step : (S -> Real) -> S -> Real.
+Hypothesis step_decomp : forall (mu : S -> Real) (s' : S),
   req (sumf mu) one ->
   req (step mu s')
       (plus (mult delta (u s'))
             (mult omd (sumf (fun s : S => mult (mu s) (K s s'))))).
 
-(* ============ 件 1：单 eps 余量加项工具 ============ *)
-(* le a b 的逐 eps 弱化：结论右端加正 eps 余量（链上各件从不带余量形 *)
-(*   结论向逐 eps 形过渡的通用工具；由 lt_le_iff 的 Or 左支给出） *)
-Lemma ua7c_le_plus_eps_r : forall (a b eps : R),
+(* ============ Member 1: the single-eps margin tool ============ *)
+(* The per-eps weakening of le a b: an eps margin added on the right end
+   (each chain member passes from the margin-free conclusion to its
+   per-eps form; the generic tool is the left Or branch of lt_le_iff). *)
+Lemma ua7c_le_plus_eps_r : forall (a b eps : Real),
   le a b -> lt zero eps -> le a (plus b eps).
 Proof.
   intros a b eps Hab Heps.
@@ -316,11 +337,13 @@ Proof.
            (req_le_plus_nonneg_r b eps (lt_le_iff zero eps (inl Heps)))).
 Qed.
 
-(* ============ 件 2：数乘对逐 eps 界的分配 ============ *)
-(* 非负数乘 c 把逐 eps 界 a ≤ b+eps 分配为 c·a ≤ c·b + c·eps：
-   件 4 与件 5 中 omd 缩放的分配用核。
-   证明路径：req_le_mult_compat_r 数乘保序与 distrib，le_id_r 换尾。 *)
-Lemma ua7c_mult_le_plus_distr_r : forall (c a b eps : R),
+(* ============ Member 2: scalar distribution over a per-eps bound ============ *)
+(* Multiplication by a nonnegative scalar c distributes the per-eps bound
+   a <= b + eps into c*a <= c*b + c*eps: the distribution kernel used by
+   members 4 and 5 for the omd scaling.
+   Proof path: req_le_mult_compat_r order preservation under scaling plus
+   distrib, with le_id_r re-ending the chain. *)
+Lemma ua7c_mult_le_plus_distr_r : forall (c a b eps : Real),
   le zero c -> le a (plus b eps) ->
   le (mult c a) (plus (mult c b) (mult c eps)).
 Proof.
@@ -332,28 +355,33 @@ Proof.
                  (req_le_mult_compat_r c a (plus b eps) Hc Hab)).
 Qed.
 
-(* ============ 件 3：链根行不等式的逐 eps 形（直接实例化姊妹件） ============ *)
-(* 与 rsq_u_abs_row 同形的逐 eps 版：@ 全显实例化姊妹件出节核
-   uabp7we_abs_row_eps_absK，本节前提逐参对位。 *)
-Lemma ua7c_abs_row_eps : forall (f : S -> R) (s' : S) (eps : R),
+(* ============ Member 3: the chain-root row inequality in per-eps form
+   (direct instantiation of the sibling section) ============ *)
+(* The per-eps twin of the rsq_u_abs_row shape: the sibling exit core
+   uabp7we_abs_row_eps_absK instantiated with all arguments explicit;
+   this section's premises line up slot by slot. *)
+Lemma ua7c_abs_row_eps : forall (f : S -> Real) (s' : S) (eps : Real),
   lt zero eps ->
   le (abs (sumf (fun s : S => mult (f s) (K s s'))))
      (plus (sumf (fun s : S => mult (abs (f s)) (K s s'))) eps).
 Proof.
   intros f s' eps Heps.
-  exact (@uabp7we_abs_row_eps_absK R RIS S sumf sum_ext abs_sum_le_eps_h
+  exact (@uabp7we_abs_row_eps_absK S sumf sum_ext abs_sum_le_eps_h
            K K_nonneg abs_ge_zero_req f s' eps Heps).
 Qed.
 
-(* ============ 件 4：逐点级步差界的逐 eps 形（Hpt 支） ============ *)
-(* rsq_u_tv_contraction 的 Hpt 支的逐 eps 形：
-   步差界以 omd 缩放的行和加 omd·eps 余量收束。证明路径：步差分解
-   req 链（reqd_minus_compat、req_minus_plus_congr_l、req_minus_factor、
-   reqd_sum_minus 反演、sum_ext、req_minus_factor_pt，纯 req 代数，
-   不使用三角不等式）逐字对应，再经 req_abs_compat、abs_mult、
-   abs_ge_zero_req 换入绝对值，末端由件 3 经件 2 收尾。此为边界注记
-   所述可达的最大档：求和级全量形见文件头边界注记。 *)
-Lemma ua7c_hpt_eps : forall (mu nu : S -> R) (s' : S) (eps : R),
+(* ============ Member 4: the pointwise step-contrast bound, per-eps form
+   (the Hpt branch) ============ *)
+(* The per-eps twin of the Hpt branch of rsq_u_tv_contraction: the step
+   contrast bound closes at the row sum scaled by omd plus the margin
+   omd*eps. Proof path: the step-contrast decomposition req chain
+   (reqd_minus_compat, req_minus_plus_congr_l, req_minus_factor, the
+   reqd_sum_minus inversion, sum_ext, req_minus_factor_pt -- pure req
+   algebra, no triangle inequality), then req_abs_compat, abs_mult and
+   abs_ge_zero_req swap the absolute values in, and the end closes by
+   member 3 through member 2. This is the largest rung reachable at this
+   boundary; see the header note for the full summation-level form. *)
+Lemma ua7c_hpt_eps : forall (mu nu : S -> Real) (s' : S) (eps : Real),
   req (sumf mu) one -> req (sumf nu) one -> lt zero eps ->
   le (abs (req_minus (step mu s') (step nu s')))
      (plus (mult omd (sumf (fun s : S =>
@@ -437,17 +465,21 @@ Proof.
              (ua7c_abs_row_eps (fun s : S => req_minus (mu s) (nu s)) s' eps Heps)).
 Qed.
 
-(* ============ 件 5：两步预算合成核（与 tv_iter 递归步对位） ============ *)
-(* rsq_u_tv_iter 的递归步（收缩一步与率数乘对位）在逐 eps 预算下的
-   合成形态：两步预算 eps1、eps2 合成为 plus (率²·基) (plus (率·eps1) eps2)。
-   证明路径：件 2（率·预算分配）、le_plus_compat 同右端加项、
-   plus_assoc 与 le_id_r 换尾。全量 n 步收束仍需文件头边界注记 (a)
-   （有限世界路线），此处仅两步合成核。 *)
-Let inv_two : R := inv_pos (plus one one) req_two_pos.
-Let tvq (mu nu : S -> R) : R :=
+(* ============ Member 5: the two-step budget composition core (the
+   recursion-step twin of tv_iter) ============ *)
+(* The composition form of the recursion step of rsq_u_tv_iter (one
+   contraction step against the rate-scaled budget) under a per-eps
+   budget: two step budgets eps1, eps2 compose into
+   plus (rate^2 * base) (plus (rate*eps1) eps2).
+   Proof path: member 2 (rate-scaled budget distribution), le_plus_compat
+   with a shared right addend, plus_assoc and le_id_r re-ending. The full
+   n-step close still needs the finite-world route; only the two-step
+   composition core is carried here. *)
+Let inv_two : Real := inv_pos (plus one one) req_two_pos.
+Let tvq (mu nu : S -> Real) : Real :=
   mult inv_two (sumf (fun s : S => abs (req_minus (mu s) (nu s)))).
 
-Lemma ua7c_budget_compose : forall (mu nu : S -> R) (eps1 eps2 : R),
+Lemma ua7c_budget_compose : forall (mu nu : S -> Real) (eps1 eps2 : Real),
   le zero omd ->
   le (tvq (step mu) (step nu)) (plus (mult omd (tvq mu nu)) eps1) ->
   le (tvq (step (step mu)) (step (step nu)))
@@ -490,38 +522,39 @@ Qed.
 
 End WallEpsChainA.
 
-(* ============ 四前提位的载体供给节（逐位消解） ============
+(* ============ Carrier supply section for the four premise slots (slot by slot) ============
 
-   sum_ext/sum_linear/sum_add/abs_sum_le_eps_h 为抽象求和算子 sumf 的
-   接口义务；本节在有限和载体 csm_sumf S0 enum（枚举清单折叠，
-   UpReqConcSoftmax）上逐位供给同构语句。供给锚：cms_sum_ext/
-   cms_sum_linear/cms_sum_add（ConcMixSelFeed）与 csm_abs_sum_le_eps
-   （UpReqConcSoftmax，本件已引）。原抽象假设位声明与既有定理签名
-   零改动。 *)
+   sum_ext/sum_linear/sum_add/abs_sum_le_eps_h are interface obligations of
+   the abstract summation operator sumf; this section supplies same-shape
+   statements slot by slot on the finite-sum carrier csm_sumf S0 enum
+   (the enumerated list fold, UpReqConcSoftmax). Supply anchors:
+   cms_sum_ext/cms_sum_linear/cms_sum_add (ConcMixSelFeed) and
+   csm_abs_sum_le_eps (UpReqConcSoftmax, already imported here).
+   The abstract premise slots keep zero signature changes. *)
 
 Section WallEpsChainSupply.
 Variable S0 : Set.
 Variable enum : list S0.
 
-(* 位 sum_ext：求和外延（cms_sum_ext S0 enum 全参直引） *)
+(* Slot sum_ext: extensional summation (cms_sum_ext S0 enum, fully applied) *)
 Theorem ua7c_sum_ext_supply : forall (f g : S0 -> Real),
   (forall s : S0, req (f s) (g s)) ->
   req (csm_sumf S0 enum f) (csm_sumf S0 enum g).
 Proof. exact (cms_sum_ext S0 enum). Qed.
 
-(* 位 sum_linear：标量提取（cms_sum_linear S0 enum 全参直引） *)
+(* Slot sum_linear: scalar extraction (cms_sum_linear S0 enum, fully applied) *)
 Theorem ua7c_sum_linear_supply : forall (a : Real) (f : S0 -> Real),
   req (csm_sumf S0 enum (fun s : S0 => mult a (f s)))
       (mult a (csm_sumf S0 enum f)).
 Proof. exact (cms_sum_linear S0 enum). Qed.
 
-(* 位 sum_add：求和逐点加法分配（cms_sum_add S0 enum 全参直引） *)
+(* Slot sum_add: pointwise addition distribution (cms_sum_add S0 enum) *)
 Theorem ua7c_sum_add_supply : forall (f g : S0 -> Real),
   req (csm_sumf S0 enum (fun s : S0 => plus (f s) (g s)))
       (plus (csm_sumf S0 enum f) (csm_sumf S0 enum g)).
 Proof. exact (cms_sum_add S0 enum). Qed.
 
-(* 位 abs_sum_le_eps_h：逐 eps 三角（csm_abs_sum_le_eps S0 enum 全参直引） *)
+(* Slot abs_sum_le_eps_h: per-eps triangle (csm_abs_sum_le_eps S0 enum) *)
 Theorem ua7c_abs_sum_le_eps_supply : forall (f : S0 -> Real) (eps : Real),
   lt zero eps ->
   le (abs (csm_sumf S0 enum f))
@@ -530,7 +563,16 @@ Proof. exact (csm_abs_sum_le_eps S0 enum). Qed.
 
 End WallEpsChainSupply.
 
-(* ============ 假设审计（对逐件 Print Assumptions） ============ *)
+(* ============ Assumption audit (one Print Assumptions per member) ============ *)
+Print Assumptions uabp7we_sumd_twopt.
+Print Assumptions uabp7we_csm_eps_twopt.
+Print Assumptions uabp7we_twopt_mixed_sign.
+Print Assumptions uabp7we_abs_row_eps_absK.
+Print Assumptions uabp7we_rkern_nonneg.
+Print Assumptions uabp7we_abs_row_eps.
+Print Assumptions uabp7we_sum_ext_supply.
+Print Assumptions uabp7we_abs_sum_le_eps_supply.
+Print Assumptions uabp7we_minorization_supply.
 Print Assumptions ua7c_le_plus_eps_r.
 Print Assumptions ua7c_mult_le_plus_distr_r.
 Print Assumptions ua7c_abs_row_eps.

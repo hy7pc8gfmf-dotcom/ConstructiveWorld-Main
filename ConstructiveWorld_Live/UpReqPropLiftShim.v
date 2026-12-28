@@ -1,34 +1,39 @@
 (* ============================================================ *)
-(* UpReqPropLiftShim.v —— 升面兼容性适配引理件（pls_ 前缀）               *)
-(* 使命：为基座历史语句形态（存量形态，非违规、非假设消债）提供           *)
-(*   「老否定形 ⟷ sigT 见证形」的单向适配引理族，让新 Set 层代码免下行    *)
-(*   依存历史否定形、可直接产/消见证形。                                  *)
-(*   基座件（S 系/219 壳/G 系）一行未动：本件为纯新增独立件。              *)
-(* 设计：                                                                *)
-(*   - pls_vocab_ne       ：目标 Set 层见证形 {l : Tok | InT l vocab}     *)
-(*   - pls_vocab_ne_shim  ：见证形 ⟹ 老形 Not (Id vocab nil)              *)
-(*                          （升面生产者供证，旧依存者语句原样不变）       *)
-(*   - pls_vocab_ne_lift  ：老形 ⟹ 见证形（列表构造子分裂，构造性；        *)
-(*                          「单向 Not→sigT 需列表可判定性」的阻隔位精化：  *)
-(*                          Not (Id vocab nil) 形对具体列表数据免判定性    *)
-(*                          即可分裂——真墙在双重否定/抽象载体形）           *)
-(*   - pls_Qlt_to_QltT    ：stdlib Qlt(Prop) ⟹ S02 QltT(Set)（缺向补齐；   *)
-(*                          S02 已有反向 QltT_to_Qlt 与 Qle_to_QleT'/QleT'_to_Qle） *)
-(*   - pls_real_lt_eps/_rest / pls_real_le_cases：real_lt(sigT 见证形,     *)
-(*                          S02:456)/real_le(Or 形) 的依存面投影 accessor  *)
-(* 构造性注记：承认类/经典类字面量零命中，零承认；                        *)
-(*   全件 Print Assumptions 预期 Closed。                                 *)
-(* 依赖：S01_BaseRing（Id/Not/InT 连接词）、S02_CauchyComplete             *)
-(*   （QltT/QleT'/real_lt/real_le/Real）。零新增 Require 面。              *)
-(* 编译配方：Rocq 9.1 直调，cpu_guard，-Q . "" -native-compiler no。           *)
-(* ============================================================ *)
+(** ConstructiveWorld-Set — UpReqPropLiftShim: lifting adapters from legacy negative forms to sigT witness forms.
+
+    Mission.  One-directional adapter family (prefix [pls_]) relating legacy
+      premise shapes (existing forms, not violations and not assumption
+      discharges) to Set-layer witness forms, so new Set-layer code produces
+      and consumes witnesses directly.  [pls_vocab_ne] is the target witness
+      form [sigT (fun l : Tok => InT l vocab)]; [pls_vocab_ne_shim] turns it
+      into the legacy [Not (Id vocab nil)]; [pls_vocab_ne_lift] is the
+      constructive list-split converse: concrete list data splits with no
+      decidability assumption, unlike the general Not-to-sigT conversion.
+      The Q-layer aliases forward the S02 order-carrier conversions, and the
+      accessors [pls_real_lt_eps]/[pls_real_lt_rest]/[pls_real_le_cases] project
+      the [real_lt]/[real_le] dependency faces (sigT witness S02:456; Or form).
+
+    Dependencies.  Requires [S01_BaseRing] ([Id]/[Not]/[InT] connectors) and
+      [S02_CauchyComplete] ([QltT]/[QleT']/[real_lt]/[real_le]/[Real]); adds no
+      new Require beyond these.
+
+    References.  ConstructiveWorld-Main baseline module UpReqPropLiftShim.v,
+      whose statement names are carried over verbatim (statement-face
+      Set-carrier completion); the base modules are untouched; purely additive.
+
+    Constructivity.  All named statements are carried by [Set]; no
+      assumption-like or classical token appears; every proof closes in
+      [Qed]/[Defined]; [Print Assumptions] closed; [coqchk] [Axioms: none].
+
+    Build.  Rocq 9.1 direct [coqc -native-compiler no -q -Q . "" UpReqPropLiftShim.v]
+      compiles cleanly (exit 0); artifact starts [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 From Stdlib Require Import List QArith.QArith.
 Import ListNotations.
 
 (* ============================================================ *)
-(* 1. 目标 Set 层见证形 + 构造/投影 accessor                    *)
+(* 1. Target Set-layer witness forms plus construction/projection accessors *)
 (* ============================================================ *)
 Definition pls_vocab_ne {Tok : Set} (vocab : list Tok) : Set :=
   sigT (fun l : Tok => InT l vocab).
@@ -46,14 +51,14 @@ Definition pls_vocab_ne_member {Tok : Set} {vocab : list Tok}
   := projT2 H.
 
 (* ============================================================ *)
-(* 2. 单向适配引理核心：见证形 ⟹ 老依存形（旧依存者兼容面）        *)
+(* 2. Core one-directional adapters: witness form implies the legacy dependency form (compatibility face for legacy consumers) *)
 (* ============================================================ *)
 Lemma pls_inT_nil_empty : forall (A : Set) (x : A), InT x nil -> Empty_set.
 Proof.
   intros A x H. inversion H.
 Qed.
 
-(* Id 的 J 消解（S01 Id 是 Martin-Löf 恒等型；此形走索引变量退化，免 subst 坑） *)
+(* The J eliminator of Id (S01 Id is a Martin-Löf identity type; this shape degenerates on the index variable and avoids the subst pitfall) *)
 Lemma pls_id_transport {A : Set} {x y : A} (P : A -> Set)
   (Hxx : P x) (Hxy : Id x y) : P y.
 Proof.
@@ -68,7 +73,7 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* 3. 反向升面：老形 ⟹ 见证形（列表分裂构造性；阻隔位精化实证）  *)
+(* 3. Reverse lifting: legacy form implies the witness form (constructive list split; the blocking point is refined, not removed) *)
 (* ============================================================ *)
 Lemma pls_vocab_ne_lift {Tok : Set} (vocab : list Tok) :
   Not (Id vocab nil) -> pls_vocab_ne vocab.
@@ -78,9 +83,9 @@ Proof.
   - exact (existT _ v (InT_here v l')).
 Defined.
 
-(* 双向复合不丢信息（成员面）：lift∘shim 的复合见证是合法成员。
-   （见证精确形可漂移：lift 归一头元，H 见证可取任意成员位——故
-   只记成员合法性，不记 Leibniz 见证恒等。） *)
+(* The two directions compose without information loss on the membership face: the composite witness of lift after shim
+is a legitimate member. (The exact witness shape may drift: lift normalizes to the head element while H may witness
+any member position — hence only membership legitimacy is recorded, not Leibniz identity of witnesses.) *)
 Lemma pls_vocab_ne_shim_lift {Tok : Set} (vocab : list Tok)
   (H : pls_vocab_ne vocab)
   : InT (projT1 (pls_vocab_ne_lift vocab (pls_vocab_ne_shim vocab H))) vocab.
@@ -91,9 +96,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 4. Q 层桥薄别名（基座 S02 已备双向：QltT_to_Qlt L29 /        *)
-(*    Qlt_to_QltT L38 / Qle_to_QleT' L97 / QleT'_to_Qle L84；   *)
-(*    本件只做族内统一命名转发，零重复证明）                    *)
+(* 4. Thin aliases over the Q-layer carriers (the base S02 already provides both directions: *)
+(* QltT_to_Qlt L29 / Qlt_to_QltT L38 / Qle_to_QleT' L97 / QleT'_to_Qle L84; *)
+(* this file only forwards them under one family-wide naming scheme, with zero re-proofs) *)
 (* ============================================================ *)
 Definition pls_Qlt_to_QltT (x y : Q) (H : Qlt x y) : QltT x y
   := Qlt_to_QltT x y H.
@@ -108,7 +113,7 @@ Definition pls_QleT'_to_Qle (x y : Q) (H : QleT' x y) : Qle x y
   := QleT'_to_Qle x y H.
 
 (* ============================================================ *)
-(* 5. Real 层依存面 accessor（real_lt 本系 sigT 见证形 S02:456） *)
+(* 5. Real-layer dependency-face accessors (real_lt is a sigT witness form, S02:456) *)
 (* ============================================================ *)
 Definition pls_real_lt_eps {x y : Real} (H : real_lt x y) : Q := projT1 H.
 Definition pls_real_lt_rest {x y : Real} (H : real_lt x y) := projT2 H.

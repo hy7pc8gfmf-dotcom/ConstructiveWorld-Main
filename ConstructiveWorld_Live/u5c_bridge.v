@@ -1,21 +1,33 @@
-(* 五字段指针｜使命：构造性无理性判据的通用分离引理（逃逸点显式参数版）——
-   单参数族 x/e 同时承担尾控（lic_tail_bounded）、逃逸窗（lic_escape_window）
-   与窗宽消失（lic_vanish）三职时，任一有理数 q 若在某个 n0 ≥ 1 处逃出
-   e(n0) 窗（e(n0) < |q − x(n0)|），则极限 X 与 q 之间存在 Q 层正分离常数
-   c := (|q − x(n0)| − e(n0))/2。本件把母定理 lic_irrational_criterion
-   内嵌的逃逸点选取提升为显式参数，使闭式见证路线（不经存在型包装）得以
-   直接装配；u5c_criterion_from_window 表明存在型窗见证可无损还原。
-   依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、SumInvFactEscape、
-   UpReqBanachNormOpp、UpReqIrrationalCriterion；Stdlib QArith、Qabs、
-   ZArith、Arith、Bool、Factorial、Lia、Setoid、Morphisms、Qfield。
-   对标行：UpReqIrrationalCriterion.v lic_irrational_criterion；
-   UpReqSqrt3Irrational.v ir2_sqrt2_irrational_criterion、
-   is3_sqrt3_irrational_criterion、lic_e_irrational_criterion。
-   构造性注记：语句面全 Set 层（sigT/prod/QltT/real_lt），零 Prop 前提位；
-   分离常数正性来自逃逸余量折半（e(n0) < A ⟹ 0 < (A − e(n0))/2），
-   尾控在 n0 一点罩住全尾给出逐点下界，证明链全构造、零承认、零经典逻辑。
-   编译配方：coqc -native-compiler no -q -Q . "" -Q <ConstructiveWorld_vo 树> ""。 *)
+(* ConstructiveWorld-Set -- escape-window separation for irrationality criteria. *)
 
+(** * u5c_bridge: separation lemmas with an explicit escape point.
+
+    Mission.  When a centre family [x] and a radius family [e] serve at
+      once as tail bound ([lic_tail_bounded]), escape window
+      ([lic_escape_window]) and vanishing width ([lic_vanish]), any rational
+      [q] escaping the window [e n0] at some point [n0 >= 1] is separated
+      from the Cauchy limit [X] of [x] by a positive rational constant; the
+      escape-point choice inside [lic_irrational_criterion] becomes an
+      explicit argument: [u5c_escape_to_dist] proves the pointwise form and
+      [u5c_criterion_from_window] recovers it from the existential witness.
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [ZArith.ZArith],
+      [Arith.Arith], [Bool.Bool], [Arith.Factorial], [Lia], [Setoid],
+      [Morphisms], [Qfield], [Extraction].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [SumInvFactEscape],
+      [UpReqBanachNormOpp], [UpReqIrrationalCriterion] of this development.
+
+    References.  This development, u5c_bridge.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" u5c_bridge.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -27,13 +39,13 @@ From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
 From Stdlib Require Import Arith.Factorial.
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
-(* ============================================================ *)
-(* S1：通用分离引理（逃逸点显式）                                      *)
-(* ============================================================ *)
+(* ================= Section 1. General separation lemma (explicit escape point) ================= *)
 
-(* 逃逸余量折半：q 在 n0 处逃出 e(n0) 窗，则
-   c := (|q − x(n0)| − e(n0))/2 > 0 且 real_const c < |X − q|，
-   其中 X 为 x 的柯西极限（尾控 + 消失导出）。 *)
+(* halving the escape margin: if [q] escapes the window [e n0] at [n0],
+   then [c := (Qabs (q - x n0) - e n0) / 2] is positive and [real_const c]
+   lies below the distance from the Cauchy limit [X] of [x] to [q]; the
+   tail bound at the single point [n0] governs the whole tail, and the
+   limit identification uses the vanishing width. *)
 Lemma u5c_escape_to_dist :
   forall (x e : nat -> Q)
     (Ht : lic_tail_bounded x e) (Hv : lic_vanish e),
@@ -74,7 +86,8 @@ Proof.
       { pose proof (Qabs_triangle ((q - x k)%Q) ((x k - x n0)%Q)) as HT.
         apply (Qle_trans (Qabs ((q - x n0)%Q))
                  (Qabs (((q - x k) + (x k - x n0))%Q))).
-        - apply qeq_le. setoid_rewrite Hpre. apply Qeq_refl.
+        - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+          setoid_rewrite Hpre. apply Qeq_refl.
         - exact HT. }
       rewrite <- HA in Htri.
       remember (Qabs ((q - x k)%Q)) as Bk eqn:HB.
@@ -109,7 +122,7 @@ Proof.
                  (projT1 (real_metric (existT (fun u : Qseq => cauchy u) x
                                         (lic_seq_cauchy x e Ht Hv)) (real_const q)) k
                   - projT1 (real_const c) k) c).
-        -- rewrite real_const_proj. rewrite HPr.
+        -- rewrite (qeqT_imp_qeq _ _ (real_const_proj c k)). rewrite HPr.
            rewrite (Qabs_Qminus q (x k)). reflexivity.
         -- rewrite HB in Hfin. apply Qlt_to_QltT. exact Hfin.
       * exfalso.
@@ -124,8 +137,11 @@ Proof.
                     Hlt2 Hle5) (Qeq_refl (e n0 + (c + c))%Q)).
 Qed.
 
-(* 存在型窗见证还原：给定 lic_escape_window 装配形（母定理原入口），
-   选取其见证逃逸点后走 u5c_escape_to_dist——两条入口汇聚于同一构造。 *)
+(* recovery from the existential window witness: given the
+   [lic_escape_window] assembly form (the original entry of the master
+   theorem), select its witnessing escape point and apply
+   [u5c_escape_to_dist]; the two entries converge on the same
+   construction. *)
 Lemma u5c_criterion_from_window : forall (x e : nat -> Q)
   (Ht : lic_tail_bounded x e) (Hw : lic_escape_window x e) (Hv : lic_vanish e),
   forall q : Q,

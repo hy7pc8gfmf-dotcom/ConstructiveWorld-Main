@@ -1,26 +1,37 @@
-(* ============================================================
-   模块名: piu1909_K_assembly
-   数学使命: 分离核载量 K 坐标装配——Kmodel(q,b,n) =
-     |b^n*sev_full(q,n)|*C1 + |b^n*sodd_full(q,n)|*C2 + 1/8
-     (sev/sodd 为偶/奇侧交错和, C1=105410/1341, C2=9664/447),
-     及 K 下界 C2*(62125/82944)*(b^n*T0 n) <= Kmodel q b n。
-   依赖清单: Stdlib QArith, Stdlib Lia; piu1888_growth_quant_lemma
-     (qN/qfact/qpow/T0 及其配套肢); piu1905_sodd_lower
-     (奇侧交错和下界件, 主肢 piu1905_sodd_lower)。
-   对标行: LW0LeibSeparation.v K=BF*C1+BFd*C2+1/8 (:5469);
-     独立数值复核 piu1888_mirror.py Kexact (:72-74) 逐位同构。
-   构造性注记: 语句 Prop 层 Qle; 定义透明 Defined; 无 Axiom/Admitted;
-     下界以 piu1905_sodd_lower 主肢 (QleT 结论面) 为供给, 经
-     piu1905_band/piu1909_band 转换与 sodd_full 同构桥
-     piu1909_sodd_full_bridge (unfold 后 reflexivity) 入 K_lower;
-     终态判据 = 主语句 Print Assumptions Closed。
-   编译配方: coqc -q -Q . "" piu1909_K_assembly.v (COQLIB=Rocq 9.1)
-   ============================================================ *)
+(* ConstructiveWorld-Set -- coordinate assembly and rational lower bound for the separation-core loading K. *)
 
+(** * piu1909_K_assembly: assembly of the K-model and its lower bound.
+
+    Mission.  Assemble the separation-core loading
+      [piu1909_Kmodel q b n = |b^n * piu1909_sev_full q n| * (105410#1341)
+      + |b^n * piu1909_sodd_full q n| * (9664#447) + 1#8], where
+      [piu1909_sev_full]/[piu1909_sodd_full] are the even-/odd-side
+      alternating sums over the term [piu1909_T], and prove the lower bound
+      [piu1909_K_lower]: [(9664#447) * (62125#82944) * (piu1888_qpow b n *
+      [piu1888_T0] n) <= piu1909_Kmodel q b n] under [(3 <= n)%nat] and
+      [piu1909_band q], fed by [piu1905_sodd_lower] via [piu1909_sodd_full_bridge].
+
+    Dependencies.  Stdlib [QArith], [Lia].  Requires
+      [piu1888_growth_quant_lemma] ([piu1888_qpow], [piu1888_qfact],
+      [piu1888_T0] and companions) and [piu1905_sodd_lower] (odd-side
+      alternating sum lower bound) of this development.
+
+    References.  This development, piu1909_K_assembly.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" piu1909_K_assembly.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.
 From Stdlib Require Import Lia.
 Require Import piu1888_growth_quant_lemma.
 Require Import piu1905_sodd_lower.
+Require Import S02_CauchyComplete (QltT_to_Qlt, QleT'_to_Qle).
 
 Inductive piu1909_QleT (x y : Q) : Set :=
   piu1909_qleT_intro : x <= y -> piu1909_QleT x y.
@@ -125,7 +136,8 @@ Proof.
   assert (Hb05 : piu1905_band q) by (apply piu1905_band_intro; assumption).
   assert (Hfl := piu1905_sodd_lower q n Hn3 Hb05).
   assert (HbT0 : (0#1) < piu1888_qpow b n)
-    by (apply piu1888_qpow_pos; exact Hb).
+    by (apply (QltT_to_Qlt (0#1) (piu1888_qpow b n));
+        apply piu1888_qpow_pos; exact Hb).
   assert (Hstep1 : piu1888_qpow b n * ((62125#82944) * piu1888_T0 n)
                    <= piu1888_qpow b n * piu1909_sodd_full q n).
   { rewrite (Qmult_comm (piu1888_qpow b n) ((62125#82944) * piu1888_T0 n)).
@@ -139,11 +151,11 @@ Proof.
   { apply (Qle_trans (0#1)
              (piu1888_qpow b n * ((62125#82944) * piu1888_T0 n))
              (piu1888_qpow b n * piu1909_sodd_full q n)).
-    - apply piu1888_mul_ge0.
+    - apply QleT'_to_Qle. apply piu1888_mul_ge0.
       + apply Qlt_le_weak. exact HbT0.
-      + apply piu1888_mul_ge0.
+      + apply QleT'_to_Qle. apply piu1888_mul_ge0.
         * vm_compute. discriminate.
-        * apply Qlt_le_weak. apply piu1888_T0_pos.
+        * apply Qlt_le_weak. apply QltT_to_Qlt. apply piu1888_T0_pos.
     - exact Hstep1. }
   unfold piu1909_Kmodel.
   rewrite (piu1909_abs_id (piu1888_qpow b n * piu1909_sodd_full q n) Hge0).
@@ -192,7 +204,7 @@ Proof.
                      (piu1909_Qabs (piu1888_qpow b n * piu1909_sev_full q n)
                         * (105410#1341))
                      (1#8) (1#8)).
-           ++ apply piu1888_mul_ge0.
+           ++ apply QleT'_to_Qle. apply piu1888_mul_ge0.
               ** apply piu1909_abs_nonneg.
               ** vm_compute. discriminate.
            ++ apply Qle_refl.

@@ -1,34 +1,33 @@
-(* ============================================================
-   使命：本件数学使命叙述见下方原头注首段（既有件注记型头注整编尚待后续）。
-   依赖：见原头注 Require 面与依赖段。
-   对标：见原头注来源/对标行。
-   构造性：纯构造性、零承认件（详见原头注红线自审段）。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   ============================================================ *)
-(* G 组：G06_BForm — 有限合并组（S/G 双系新命名，成员原样并入）
-   成员：UpReqPPOB + UpReqSumB + UpReqMinPProjB + UpReqLatticeB（同组旧名 Require 已剥；库内旧名已消融，下游直接 Require 本组）*)
-(* ======== G06_BForm 成员件：UpReqPPOB（原样并入，自带 Require）======== *)
-(* ============================================================ *)
-(* UpReqPPOB.v —— 定理 6.6 对应物判定 5 升格模块：ppo 保守性 Bishop 完整形 *)
-(*   （B 形扩展建造队列  模块 · 侦察规格单目标 2 ·）        *)
-(* 主件 real_ppo_conservative_B_full：Σ π_old·min(r,clip r)·adv ≤_B    *)
-(*   Σ π_old·r·adv——UpRealLeB.v 有条件件 real_ppo_conservative_B 的     *)
-(*   唯一缺口前提「E>0 显式证书」自  模块前提弱化（）起为聚合正   *)
-(*   前提直供：Hypothesis 位 lebR_res_weight_pos : real_lt zero E（E :=   *)
-(*   Σ π_old·adv，聚合正），闭合组合器用法=前提直接提供（apply 行零改动）——      *)
-(*   旧 sum_pos 槽 rplb_sum_pos 与内机导出链（逐点双正两喂→槽提升）整体  *)
-(*   退场。主件证明体与 Part C 同构：closure_b 闭合组合器 + res_fold 出节件  *)
-(*   + eps 形源件直连（13 参全显）。                                     *)
-(* 判定校注（上游注册项 注册项复核，）：逐点 advantage_pos 前提     *)
-(*   **不可删**——eps 形源件 real_ppo_conservative_eps（S08 L2342）在     *)
-(*   real_le_mult_compat 位逐点使用之（S08 L2367），仅聚合正时主件结论   *)
-(*   为假（模型反例：S={1,2}、π≡1、adv=(0.2,−0.1)、r=(1.2,5)、εc=0.1     *)
-(*   ⟹ E=0.1>0 而 Σ(r−min(r,clip))·adv = 0.02−0.39 < 0，LHS>RHS）；      *)
-(*   故弱化只达证书轴（参数位→聚合正），逐点轴维持照抄源件不变。           *)
-(* 红线自审：real_le_b Set 值 forall 型、real_lt sigT Set 层零 Prop 泄露； *)
-(*   前提位 pi_old_pos/advantage_pos 照抄源件零新增；纯项模式（real_eq 非  *)
-(*   Id 禁改写全链显式组装）；三件全闭合，证据=尾注三连打（日志在案）。     *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- B-form Bishop-order statements for the ppo, summation, minp-projection and lattice families. *)
+
+(** * G06_BForm: B-form statements for ppo conservatism, Bishop sums, minp projection and lattice laws.
+
+    Mission.  B-form (Bishop order [real_le_b]) statements in four merged
+      member families: ppo conservatism [real_ppo_conservative_B_full], the
+      pointwise-to-sum lift [sumb_list_sum_le_b] on [sumb_lenR], the minp
+      projection cluster [real_minp_projection_eps_B] and
+      [real_minp_projection_B_split], the lattice laws [latb_lt_b],
+      [latb_max_le_b], [latb_min_le_b], [latb_real_lt_interconnect].
+
+    Dependencies.  Stdlib [QArith.Qring], [QArith.QArith], [QArith.Qminmax],
+      [Arith.PeanoNat].  Requires of this development [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO],
+      [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog], [S08_RealMainlineDPO],
+      [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp], [UpAuditBridge],
+      [UpRealLeB], [UpRealLeB2], [UpRealLeB3].
+
+    References.  This development, G06_BForm.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" G06_BForm.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -46,6 +45,30 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import UpRealLeB.
+(* ============================================================
+   member module UpReqPPOB: the B-form upgrade of the ppo conservatism
+   theorem, its complete Bishop form (merged as-is with its own Requires).
+   Main statement real_ppo_conservative_B_full:
+   sum pi_old * min(r, clip r) * adv <=_B sum pi_old * r * adv.  The only
+   missing premise of the conditional statement real_ppo_conservative_B in
+   UpRealLeB.v, the explicit certificate of E > 0 for E := sum pi_old * adv,
+   is supplied directly by the aggregated-positivity premise
+   lebR_res_weight_pos : real_lt real_zero E, so the closure-combiner use
+   keeps the apply line unchanged.
+   The pointwise advantage_pos premise cannot be dropped: the eps-form source
+   real_ppo_conservative_eps (S08 L2342) uses it pointwise at its
+   real_le_mult_compat step (S08 L2367); under aggregated positivity alone
+   the main conclusion is false (model counterexample: S = {1,2}, pi = 1,
+   adv = (0.2, -0.1), r = (1.2, 5), eps_c = 0.1 gives E = 0.1 > 0 while
+   sum (r - min(r, clip r)) * adv = 0.02 - 0.39 < 0, LHS > RHS); the
+   weakening therefore only reaches the certificate axis (the argument
+   position becomes aggregated positivity) and the pointwise axis stays a
+   verbatim copy of the source statement.
+   Constructivity: real_le_b is a Set-valued forall type and real_lt a sigT
+   Set type, so no Prop leaks into any conclusion; the premises pi_old_pos
+   and advantage_pos are copied verbatim from the source statement; all
+   printed statements are Closed under the global context.
+   ============================================================ *)
 Section RealPPOLeBFull.
 
 Variable S : Type.
@@ -57,28 +80,32 @@ Variable real_sum_over_S_le : forall (f g : S -> Real),
 Variable real_sum_over_S_add : forall (f g : S -> Real),
   real_eq (real_sum_over_S (fun s : S => real_plus (f s) (g s)))
           (real_plus (real_sum_over_S f) (real_sum_over_S g)).
-(* 诚实接口：标量提取（Part C 同位复刻） *)
+(* the scalar-extraction interface, placed as in Part C *)
 Variable real_sum_over_S_linear : forall (a : Real) (f : S -> Real),
   real_eq (real_sum_over_S (fun s : S => real_mult a (f s)))
            (real_mult a (real_sum_over_S f)).
-(* T2① 求和正性槽（显式参位）已随  前提弱化（）退场：
-   聚合正 E>0 直升 Hypothesis 位（见 lebR_res_weight 定义后），不再经
-   「逐点正 ⟹ 和正」参数位中转。 *)
+(* the sum-positivity slot of T2(1) (explicit argument position) was removed
+   with the premise weakening: aggregated positivity E > 0 rises directly to
+   the premise position (after the lebR_res_weight definition) and no longer
+   goes through a pointwise-positive-implies-sum-positive slot. *)
 Variable real_pi_star_ : S -> Real.
 Variable real_pi_old : S -> Real.
 Variable real_pi_old_pos : forall s : S, real_lt real_zero (real_pi_old s).
 Variable real_advantage_fn : S -> Real.
 Variable real_advantage_pos : forall s : S, real_lt real_zero (real_advantage_fn s).
 Variable epsilon : Real.
-(* 残差权系数 E := Σ π_old·adv（Part C 同位定义，与出节件定义可转换） *)
+(* residual weight coefficient E := sum pi_old * adv (defined as in Part C, inter-convertible with the discharged lemma) *)
 Definition lebR_res_weight : Real :=
   real_sum_over_S (fun s : S => real_mult (real_pi_old s) (real_advantage_fn s)).
 
-(* 聚合正前提（ 前提弱化）：E>0 由内机导出降为前提直供——
-   主件闭合组合器用法 apply 行零改动，名字面不变，供给面由「槽+内机导出链」
-   换为本 Hypothesis 位（显式参随节证明入出口签名，非全局无据项）。 *)
+(* aggregated-positivity premise: E > 0 moves from internal derivation to a
+   direct premise; the closure-combiner use of the main statement keeps the
+   same apply line and surface name, and the supply side moves from a slot
+   plus a derivation chain to this premise position (explicit, entering the
+   main statement signature through the section, not a free-floating global
+   constant). *)
 Hypothesis lebR_res_weight_pos : real_lt real_zero lebR_res_weight.
-(* 主件：≤_B 完整形（与 Part C 有条件件同构，E>0 证书由聚合正前提直供） *)
+(* main statement: the complete <=_B form; the E > 0 certificate is supplied by the aggregated-positivity premise *)
 Theorem real_ppo_conservative_B_full :
   real_le_b
     (real_sum_over_S (fun s : S =>
@@ -111,34 +138,41 @@ Proof.
 Qed.
 End RealPPOLeBFull.
 
-(* 尾注：出口签名证明序检验打表在案（_wb17_sig_probe）；残差折叠
-   real_ppo_res_fold 7 参、eps 形源件 13 参，均全参显喂。 *)
-(*  尾注（）：lebR_res_weight_pos 自前提弱化起为节内
-   Hypothesis 位，随节证明入主件出口签名（不再以独立常量出口），
-   三连打改打主件/残差权定义/证明伴件三件。 *)
+(* end note: the residual fold real_ppo_res_fold takes 7 arguments and the
+   eps-form source statement 13, all supplied explicitly. *)
+(* end note: lebR_res_weight_pos is a section premise since the premise
+   weakening, entering the main statement signature through the section, no
+   longer exported as a standalone constant. *)
 Print Assumptions real_ppo_conservative_B_full.
 Print Assumptions lebR_res_weight.
-(* 伴件 rplb_res_weight_pos_uncond / rplb_sum_pos_discharged 之打印
-   在文末证明节后（定义位在后，此处不可引用）。 *)
+(* the prints of the companions rplb_res_weight_pos_uncond and
+   rplb_sum_pos_discharged sit at the end of the file, after the section that
+   defines them. *)
 
 (* ============================================================ *)
-(* 证明节（假设位证明系列 #7 ·； 改注）：求和正性的      *)
-(*   构造性载体件——原 rplb_sum_pos 槽随前提弱化退场后，本节作为「逐点    *)
-(*   正 ⟹ 和正」在 list 载体上的独立构造真理存续（伴件改由本节直接       *)
-(*   重构 E>0 载体面，不再经槽实例化）。                                 *)
-(*   载体勘定：CW_ConstructiveWorld_219 RealListSumMain 节 real_list_sum（list Fixpoint， *)
-(*   X 泛型，nil 支 real_zero）。语句形态按空支路裁决：空表支 sum 实为  *)
-(*   real_zero，严格正不真——语句必带非空前提 Not (Id l nil)             *)
-(*   （CW_ConstructiveWorld_219 sum_temp_positive 同款；判例 闭合组合器空支路判据同源）。      *)
-(*   先件=求和正性语句的 list 载体实例（归纳真理两支：nil 矛盾直击、     *)
-(*   cons real_plus_positive 两喂）；伴件以固定非空 vocab 无条件重构     *)
-(*   E>0 载体面（π_old/adv 取常 real_one，证书 real_lt_zero_one，        *)
-(*   CW_ConstructiveWorld_219 L39486）——出口零残留。                                     *)
+(* proof section: the constructive carrier lemma for sum positivity.  After
+   the former rplb_sum_pos section argument was removed with the premise
+   weakening, this section keeps the implication pointwise positive implies
+   sum positive alive as an independent construction on the list carrier;
+   the companion lemmas rebuild the E > 0 carrier face directly, without
+   argument instantiation.
+   Carrier determination: the real_list_sum of the base RealListSumMain
+   section is a list Fixpoint, generic in X, with the nil branch at
+   real_zero.  The empty branch decides the statement shape: for the empty
+   list the sum is real_zero, so strict positivity fails, and the statement
+   must carry the nonemptiness premise Not (Id l nil) (the same shape as the
+   base sum_temp_positive; the same empty-branch criterion as the
+   closure-combiner case).
+   Lead lemma: the list-carrier instance of sum positivity (induction, two
+   branches: contradiction on nil, two feeds of real_plus_positive on cons);
+   the companion rebuilds the E > 0 carrier face over a fixed nonempty vocab
+   with pi_old and adv both constant real_one and the certificate
+   real_lt_zero_one (base L39486) -- nothing residual at the exits. *)
 (* ============================================================ *)
 Section RplbSumPosDischarged.
 Variable X : Set.
 
-(* 证明件：有限和逐项正 ⟹ 和正（非空表前提；rplb_sum_pos 槽的载体实例） *)
+(* proof lemma: a finite sum with pointwise positive terms is positive (nonempty-list premise; the list-carrier instance of the former rplb_sum_pos argument) *)
 Lemma rplb_sum_pos_discharged :
   forall (f : X -> Real) (l : list X),
     Not (Id l nil) ->
@@ -147,25 +181,26 @@ Lemma rplb_sum_pos_discharged :
 Proof.
   intros f l.
   induction l as [| x rest IH]; intros Hnil Hpos.
-  - (* 空表支：非空前提矛盾直击（sum 实为 real_zero，前提在案而真） *)
+  - (* empty branch: the nonemptiness premise contradicts directly; the sum is real_zero, so the premise holds *)
     contradiction Hnil. apply id_refl.
   - destruct rest as [| y rest'].
-    + (* 单元素支：f x + 0 换形回 f x（real_plus_zero 经 real_lt_eq_lt） *)
+    + (* single-element branch: f x + 0 reshapes back to f x (real_plus_zero through real_lt_eq_lt) *)
       exact (real_lt_eq_lt real_zero (f x)
                (real_plus (f x) (real_list_sum X f nil))
                (Hpos x)
                (real_eq_sym (real_plus (f x) (real_list_sum X f nil)) (f x)
                   (real_plus_zero (f x)))).
-    + (* 一般 cons 支：real_plus_positive 两喂——逐项正 + 尾表归纳正 *)
+    + (* general cons branch: two feeds of real_plus_positive -- pointwise positivity plus the induction positivity of the tail *)
       apply (real_plus_positive (f x) (real_list_sum X f (y :: rest'))).
       * apply Hpos.
       * apply IH. intro Hc. inversion Hc. apply Hpos.
 Qed.
 End RplbSumPosDischarged.
 
-(* 伴件（ 改建）：E>0 载体面的无条件重构——π_old/adv 取常      *)
-(*   real_one，经先件（逐点双正 real_mult_positive 两喂 + 求和正性载体   *)
-(*   件）直接给出，零依赖弱化后的前提位。 *)
+(* companion (rebuilt): the unconditional reconstruction of the E > 0 carrier
+   face: pi_old and adv both the constant real_one, delivered through the lead
+   lemma (two feeds of real_mult_positive plus the sum-positivity carrier
+   lemma), with no dependence on the weakened premise position. *)
 Section RplbResWeightPosUncond.
 Variable X : Set.
 Variable vocab : list X.
@@ -188,39 +223,44 @@ End RplbResWeightPosUncond.
 Print Assumptions rplb_sum_pos_discharged.
 Print Assumptions rplb_res_weight_pos_uncond.
 
-(* ======== G06_BForm 成员件：UpReqSumB（原样并入，自带 Require）======== *)
+(* ======== member module UpReqSumB (merged as-is, with its own Requires) ======== *)
 (* ============================================================ *)
-(* UpReqSumB.v —— 逐点 ≤_B 求和提升模块（：real_list_sum_le_b_compat） *)
-(*   任务来源：B形扩展建造队列.md 目标 3（两段给出：段1 长度机器    *)
-(*   + 逐点基件；段2 nonneg 闭合组合器收尾 + 完整 compat 主件）。           *)
-(*                                                                *)
-(* 主结果（全部 Set 层、零 Prop 泄露、纯 term-mode 组装）：             *)
-(*   段1 sumb_lenR：自持 Real 层列表长度机器（Fixpoint，nil→0、        *)
-(*        cons→1+lenR rest）——免 nat 桥：CW_ConstructiveWorld_219 nat 嵌入系 AlgHelpers   *)
-(*        节证明件，跨接口不可复用（冻结判定在案），本文件 Real 归纳      *)
-(*        自持，零接口依赖。                                           *)
-(*   段1 sumb_lenR_nonneg：0 ≤ lenR l（归纳 + 逐项非负加法兼容）。      *)
-(*   段1 sumb_sum_const：Σ(常数 c) == lenR l·c（归纳；S 步 = 分布律     *)
-(*        + 一元换形，与 lenR 定义步同构——求和面核心换形基础模块）。        *)
-(*   段2 sumb_list_sum_le_b：主件——逐点 ≤_B ⟹ 求和 ≤_B（n 元 Bishop  *)
-(*        求和面，Fubini 型逐点提升）。给 δ>0：逐点 ≤_B 展开取同一 δ    *)
-(*        （免 1/n 拆分——Bishop 序全称面 n 份同 δ 即足，这是本件与      *)
-(*        plain-eps 拆分链的本质区别）；逐点取 lt 支经 Or 编码单向桥    *)
-(*        升 real_le，real_list_sum_le 保序提升；Σ(g+δ) 换形为          *)
-(*        Σg + lenR·δ（add + sum_const 两步）；非负系数闭合组合器           *)
-(*        （C:=lenR l，非负证书即段1 件）单步闭合。                     *)
-(*                                                                *)
-(* 使用面（全 Require 已认证 .vo，零改写上游）：                        *)
-(*   CW_ConstructiveWorld_219 real_list_sum 引擎三件（L41491/41498/41543/41634，节证明    *)
-(*   签名 X 首参——Check 检验实测）；UpRealLeB2 real_le_closure_b_nonneg *)
-(*   （L102 非负系数闭合组合器）；RealSetoid 组合器面（lt_le_iff_req /      *)
-(*   le_id_l / le_id_r / eq_plus_compat）。                            *)
-(*                                                                *)
-(* 红线：零公理零未闭合证明（G1 禁词全零）；Set 层语句（real_le_b      *)
-(* 为 Set 值 forall 型，结论零 Prop 泄露）；纯 term-mode 显式组装      *)
-(* （real_eq 非 Id，禁 rewrite，全链 real_eq_trans/compat）；全        *)
-(* Qed. 闭合；新件 Print Assumptions Closed（文末）。                  *)
-(*   邻模块编译期经负载闸自然排队，绑核 1）。                             *)
+(* member module UpReqSumB: the pointwise <=_B sum-lifting module
+   (real_list_sum_le_b_compat).
+   Main results (all Set-level, no Prop leakage, pure term-mode assembly):
+   part 1, sumb_lenR: a self-contained Real-layer list-length machine
+        (Fixpoint, nil -> 0, cons -> 1 + lenR rest).  No nat bridge: the
+        nat-embedding lemmas of the base tree live behind a frozen interface
+        and are not reusable here, so this file runs its own Real induction
+        with zero interface dependencies.
+   part 1, sumb_lenR_nonneg: 0 <= lenR l (induction plus pointwise nonneg
+        addition compatibility).
+   part 1, sumb_sum_const: sum(constant c) == lenR l * c (induction; the
+        cons step is the distributive law plus a one-factor reshaping,
+        isomorphic to the lenR definition step -- the core reshaping module
+        of the summation face).
+   part 2, sumb_list_sum_le_b: the main statement -- pointwise <=_B implies
+        sum <=_B (the n-ary Bishop sum face, a Fubini-style pointwise lift).
+        Given delta > 0, expand every pointwise <=_B at the same delta (no
+        1/n split: under the Bishop universal face, n copies of the same
+        delta suffice -- the essential difference from a plain-eps split
+        chain); each pointwise lt branch rises to real_le through the one-way
+        Or-coding bridge; real_list_sum_le lifts the order to sum f <=
+        sum (g + delta); sum (g + delta) reshapes to sum g + lenR * delta
+        (two steps: add and sum_const); the nonnegative-coefficient closure
+        combiner (C := lenR l, the nonnegativity certificate being the
+        part-1 lemma) closes in one step.
+   Uses (all through certified upstream .vo files, no upstream rewriting):
+   the base real_list_sum lemmas (section proof signatures with X as the
+   first argument, Check-checked); UpRealLeB2 real_le_closure_b_nonneg (the
+   nonnegative-coefficient closure combiner); the RealSetoid combiner face
+   (lt_le_iff_req, le_id_l, le_id_r, eq_plus_compat).
+   Constructivity: zero axioms and zero unclosed proofs; Set-level statements
+   (real_le_b is a Set-valued forall type, no Prop leaks into any
+   conclusion); pure term-mode explicit assembly (real_eq is not Id, no
+   rewriting, the whole chain goes through real_eq_trans and compat);
+   everything closed by Qed; the new statements are Closed under Print
+   Assumptions (at the end of the file). *)
 (* ============================================================ *)
 
 From Stdlib Require Import QArith.Qring.
@@ -243,7 +283,7 @@ Require Import UpRealLeB.
 Require Import UpRealLeB2.
 
 (* ============================================================ *)
-(* 段1 · S.1 自持长度机器：lenR（Real 层，免 nat 桥接口）               *)
+(* part 1, S.1: the self-contained length machine lenR (Real layer, no nat-bridge interface) *)
 (* ============================================================ *)
 
 Fixpoint sumb_lenR (X : Type) (l : list X) : Real :=
@@ -253,8 +293,9 @@ Fixpoint sumb_lenR (X : Type) (l : list X) : Real :=
   end.
 
 (* ============================================================ *)
-(* 段1 · S.2 长度非负：0 ≤ lenR l                                     *)
-(*   归纳：cons 步 0 ≤ 1+lenR rest 经 (0+0 与 0 换形) + 逐项非负兼容。  *)
+(* part 1, S.2: length nonnegativity, 0 <= lenR l.
+   Induction: the cons step 0 <= 1 + lenR rest goes through the 0 + 0 and 0
+   reshapes plus pointwise nonneg addition compatibility. *)
 (* ============================================================ *)
 
 Lemma sumb_lenR_nonneg : forall (X : Type) (l : list X),
@@ -271,16 +312,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 段1 · S.3 常数和坍缩：Σ(常数 c) == lenR l·c                          *)
-(*   归纳：cons 步 c + Σconst rest == c + lenR rest·c（IH）             *)
-(*        == 1·c + lenR rest·c（一元换形）== (1+lenR rest)·c（分布律）。 *)
+(* part 1, S.3: constant-sum collapse, sum(constant c) == lenR l * c.
+   Induction: the cons step gives c + sum_const rest == c + lenR rest * c (IH)
+   == 1 * c + lenR rest * c (one-factor reshaping) == (1 + lenR rest) * c
+   (distributive law). *)
 (* ============================================================ *)
 
 Lemma sumb_sum_const : forall (X : Type) (c : Real) (l : list X),
   real_eq (real_list_sum X (fun _ : X => c) l) (real_mult (sumb_lenR X l) c).
 Proof.
   intros X c l. induction l as [| w rest IH]; simpl.
-  - (* 0 == 0·c：经 c·0 中项（mult_zero 零在右侧，comm 桥接） *)
+  - (* 0 == 0 * c: through the c * 0 intermediate (mult_zero sits on the right factor, bridged by comm) *)
     apply (real_eq_trans _ (real_mult c real_zero) _).
     + apply real_eq_sym. apply real_mult_zero.
     + apply real_mult_comm.
@@ -299,25 +341,27 @@ Proof.
                  (real_mult (sumb_lenR X rest) c)
                  (real_mult real_one c)
                  (real_mult (sumb_lenR X rest) c)).
-        -- (* c == 1·c：c·1 == c（mult_one 零在右侧）+ comm 桥 *)
+        -- (* c == 1 * c: c * 1 == c (mult_one on the right factor) plus the comm bridge *)
            apply (real_eq_trans _ (real_mult c real_one) _).
            ++ apply real_eq_sym. apply real_mult_one.
            ++ apply real_mult_comm.
         -- apply real_eq_refl.
-      * (* (1·c)+(lenR·c) == (1+lenR)·c：distrib_r 直连（方向同向，零翻转） *)
+      * (* (1 * c) + (lenR * c) == (1 + lenR) * c: real_distrib_r connects directly, same orientation, nothing flipped *)
         apply real_distrib_r.
 Qed.
 
 (* ============================================================ *)
-(* 段2 · S.4 主件：逐点 ≤_B 求和提升（n 元 Bishop 求和面）               *)
-(*   sumb_list_sum_le_b：逐点 ≤_B ⟹ 求和 ≤_B。                          *)
-(*   证明链（原始任务表述规格单闭合设计）：                                    *)
-(*     给 δ>0：逐点 ≤_B 展开取同一 δ（免 1/n 拆分——real_le_b 全称面     *)
-(*     n 份同 δ 即足）；逐点取 lt 支经 Or 编码单向桥升 real_le           *)
-(*     （判定 2 边界内：Or 编码仅作单向桥使用）；real_list_sum_le 保序   *)
-(*     提升：Σf ≤ Σ(g+δ)；Σ(g+δ) == Σg + Σ(常数 δ) == Σg + lenR·δ       *)
-(*     （add + 段1 sum_const 两步换形）；非负系数闭合组合器单步闭合          *)
-(*     （C := lenR l，非负证书 = 段1 lenR_nonneg）。                     *)
+(* part 2, S.4: the main statement, the pointwise <=_B sum lift (the n-ary
+   Bishop sum face).  sumb_list_sum_le_b: pointwise <=_B implies sum <=_B.
+   Proof chain: given delta > 0, expand every pointwise <=_B at the same
+   delta (no 1/n split: under the real_le_b universal face, n copies of the
+   same delta suffice); each pointwise lt branch rises to real_le through the
+   one-way Or-coding bridge (within the stated Or-coding boundary: the Or
+   coding serves only as a one-way bridge); real_list_sum_le lifts the order
+   to sum f <= sum (g + delta); sum (g + delta) == sum g + sum(constant
+   delta) == sum g + lenR * delta (the add step and the part-1 sum_const
+   step); the nonnegative-coefficient closure combiner closes in one step
+   (C := lenR l, the nonnegativity certificate being part-1 lenR_nonneg). *)
 (* ============================================================ *)
 
 Lemma sumb_list_sum_le_b : forall (X : Type) (f g : X -> Real) (l : list X),
@@ -325,23 +369,25 @@ Lemma sumb_list_sum_le_b : forall (X : Type) (f g : X -> Real) (l : list X),
   real_le_b (real_list_sum X f l) (real_list_sum X g l).
 Proof.
   intros X f g l H.
-  (* 零 unfold：闭合组合器结论即 real_le_b 形直接匹配（外层 δ 全称面由器使用，
-     逐点统一 eps 发生在器前提的全称位内） *)
+  (* no unfold needed: the closure-combiner conclusion is already a real_le_b
+     form and matches directly (the outer universal delta is consumed by the
+     combiner; the pointwise unification of eps happens inside its universal
+     premise position) *)
   apply (real_le_closure_b_nonneg
            (real_list_sum X f l)
            (real_list_sum X g l)
            (sumb_lenR X l)).
-  - (* 前提 1：0 ≤ C := lenR l（段1 件） *)
+  - (* premise 1: 0 <= C := lenR l (the part-1 lemma) *)
     apply sumb_lenR_nonneg.
-  - (* 前提 2：∀eps>0, Σf ≤ Σg + lenR·eps *)
+  - (* premise 2: forall eps > 0, sum f <= sum g + lenR * eps *)
     intros eps Heps.
-    (* 逐点统一 eps：f w < g w + eps（lt 支）升 real_le（Or 编码 inl 单向桥） *)
+    (* pointwise unification of eps: f w < g w + eps (the lt branch) rises to real_le (the inl one-way Or-coding bridge) *)
     assert (Hpt : forall w : X, real_le (f w) (real_plus (g w) eps)).
     { intro w.
       exact (RealSetoid.real_lt_le_iff_req (f w) (real_plus (g w) eps)
                (inl (H w eps Heps))). }
     pose proof (real_list_sum_le X f (fun w : X => real_plus (g w) eps) l Hpt) as Hsum.
-    (* 换形右端：Σ(g+eps) == Σg + Σ(常数 eps) == Σg + lenR·eps *)
+    (* reshape the right end: sum (g + eps) == sum g + sum(constant eps) == sum g + lenR * eps *)
     apply (RealSetoid.real_le_id_r
              (real_list_sum X f l)
              (real_list_sum X (fun w : X => real_plus (g w) eps) l)
@@ -361,74 +407,84 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 尾注：诚实登记表（本文件增量判定，接 UpRealLeB2 判定 G1-G6）              *)
-(*                                                                *)
-(* 【判定 S1｜逐点统一 eps】sumb_list_sum_le_b：可证，且免 1/n 拆分。     *)
-(*   根因：real_le_b 系 Set 值全称面（∀eps>0），n 元求和闭合对每个        *)
-(*   逐点件取同一 δ 即足——n 份 δ 并入右端后坍缩为 Σ(常数 δ)，由          *)
-(*   sum_const 换形为 lenR·δ 一次性计账。这与 plain-eps 族的             *)
-(*   eps/2 拆分链（leb2_half_add 基础模块）本质不同：全称余量在 Bishop       *)
-(*   面天然可复制，无需构造性对半。                                      *)
-(* 【判定 S2｜自持长度机器】sumb_lenR：Real 层 Fixpoint 三行自持，        *)
-(*   零 nat 桥接口使用——CW_ConstructiveWorld_219 nat 嵌入系节证明件跨接口不可复用          *)
-(*   （冻结判定在案），本文件绕开不使用。lenR 与 length 的数值对齐        *)
-(*   无使用面（本设计零 nat 数值，全走 Real 归纳）。                      *)
-(* 【判定 S3｜闭合组合器选型】主件走非负系数器（C:=lenR l，证书              *)
-(*   sumb_lenR_nonneg）——lenR 的正性（严格）对空表不成立（lenR nil      *)
-(*   == 0），故 C>0 证书路线不可用，正是 real_le_closure_b_nonneg        *)
-(*   （UpRealLeB2 L102）的规格场景；空表支路经闭合组合器 C+1>0 的            *)
-(*   证书加工面自然闭合，零分情形。                                      *)
-(* 【判定 S4｜Or 编码使用边界】逐点升格仅使用单向桥（lt 支 inl →        *)
-(*   real_le），与判定 2（Or 形 min 反例不可证）边界一致——本件           *)
-(*   不主张 Or 形逐点前提升格。                                          *)
-(* 【核对】原始任务表述目标 3 规格四件（lenR/lenR_nonneg/sum_const/主件）      *)
-(*   全部落盘本文件；前缀 sumb_ 全库零占用（leb3_ 系  领地已用，        *)
-(*   本文件分区避让）。判例判定 G2「组合器止步二元」自此补齐 n 元面。      *)
-(* 【检查记录】四项关卡卡：G1 禁词全零（含头注注记位）；G2 重编 EXIT=0；      *)
-(*   G3 提取检验 Obj.magic 计数为零（检验验后删）；G4 coqchk 认证         *)
-(*   9.0 同平台长窗通过。全件 Print Assumptions Closed（见文末）。        *)
+(* end notes.
+   Pointwise unification of eps: sumb_list_sum_le_b is provable and needs no
+   1/n split.  Root cause: real_le_b is a Set-valued universal face (for all
+   eps > 0), so an n-ary sum closure can take the same delta at every
+   pointwise lemma; the n copies of delta merge into the right end and
+   collapse to sum(constant delta), reshaped to lenR * delta in one step.
+   This differs essentially from the eps/2 split chains of the plain-eps
+   family (the leb2_half_add base module): universal slack is freely copyable
+   on the Bishop face, no constructive halving is needed.
+   Self-contained length machine: sumb_lenR is a three-line Real-layer
+   Fixpoint with no nat-bridge interface; the nat-embedding lemmas of the
+   base tree are frozen across the interface and are bypassed here.  The
+   numerical alignment of lenR with length has no use face: this design uses
+   no nat numerics and runs entirely on Real induction.
+   Closure-combiner choice: the main statement takes the nonnegative-
+   coefficient combiner (C := lenR l, certificate sumb_lenR_nonneg).  Strict
+   positivity of lenR fails on the empty list (lenR nil == 0), so a C > 0
+   certificate route is unusable -- exactly the specification situation of
+   real_le_closure_b_nonneg (UpRealLeB2 L102); the empty branch closes
+   naturally through the C + 1 > 0 certificate face of the combiner, with no
+   case split.
+   Or-coding boundary: the pointwise lift uses only the one-way bridge (the
+   lt branch through inl), consistent with the fact that the Or-form
+   pointwise premise lift is not provable (the min counterexample); this
+   file makes no Or-form pointwise-lift claim.
+   The four specification statements of the original task (lenR,
+   lenR_nonneg, sum_const, the main statement) all land in this file; the
+   prefix sumb_ is collision-free in the tree, avoiding the leb3_ territory;
+   the n-ary face complements the earlier binary-only combiner boundary. *)
 (* ============================================================ *)
 
 Print Assumptions sumb_lenR_nonneg.
 Print Assumptions sumb_sum_const.
 Print Assumptions sumb_list_sum_le_b.
 
-(* ======== G06_BForm 成员件：UpReqMinPProjB（原样并入，自带 Require）======== *)
+(* ======== member module UpReqMinPProjB (merged as-is, with its own Requires) ======== *)
 (* ============================================================ *)
-(* UpReqMinPProjB.v —— 论文2 W2' 点火件：minp 投影定理的 B 形升格簇    *)
-(*   （原始任务表述§九第4项；基座 = UpAuditBridge.v L1070                    *)
-(*     real_minp_projection_eps，219 面回并版四项关卡通过——只读禁改，        *)
-(*     本文件纯使用，零改写上游）                                     *)
-(*                                                                *)
-(* 主结果（结论位全 Set 层、零新增逻辑前提、全件真证）：                *)
-(*   1. real_minp_projection_eps_B（主件）：                          *)
-(*      KL_list(q‖minp) ≤_B KL_list(q‖full)，eps 余量全称消去。        *)
-(*      路线 = real_le_closure_b_one 单步闭合 + 基座 eps 形原件直连     *)
-(*      （判例判定3：plain-eps 余量族统一 Bishop 闭合；min 反例在案，   *)
-(*        经典析取精确形不可证——本件即该裁决的 Bishop 形正解落实）。      *)
-(*   2. real_minp_tail_nonneg_B（伴件 A）：尾项非负的 B 形              *)
-(*      0 ≤_B Σ kl_tail；链 = uab_kl_tail_eval 等式换形（real_eq_sym）  *)
-(*      + real_opp_log_Z_aud_nonneg + 单向桥 real_le_to_le_b。          *)
-(*   3. real_minp_projection_B_split（伴件 B）：主件结论的分解路线重证， *)
-(*      不使用基座 eps 形定理，改走 伴件A + ≤_B 加法兼容组合器           *)
-(*      （UpRealLeB2 real_le_b_plus_compat）+ uab_kl_sum_split 右端     *)
-(*      等式换形——与主件构成同结论双路线交叉验证。                       *)
-(*   4. 助机四件（umpb_ 前缀，纯 Real 层零节依赖）：≤_B 自反 /           *)
-(*      左端等式运输 / 右端等式运输 / 非负右加单调。                     *)
-(*                                                                *)
-(* 红线自检口径：                                                      *)
-(*   —— 禁词全零（按全文件计含头注，判例坑6）；                        *)
-(*   —— 全件 Qed 真证（term-mode 显式组装，real_eq 非 Id 禁改写，        *)
-(*      全链 real_eq_trans/sym/compat 族），无任何降级占位；             *)
-(*   —— 结论位全 Set 层：real_le_b 为 Set 值 forall 型，零 Prop 泄露；   *)
-(*   —— 前提位逐字照抄基座证明面（判例组 判定：前提位照抄即升）；      *)
-(*      keep 判定的析取/否定前提面为 root MinP 机器接口继承面            *)
-(*      （基座同形），本文件零新增逻辑前提；                             *)
-(*   —— 节变量逐字复刻基座证明面八参（判例症状3：Check 检验打表对齐，   *)
-(*      检验日志 _w2__w2probe_sig.v.compile.log 在案）；                 *)
-(*   —— 提取检验 Obj.magic=0（独立小检验，验后删）；                     *)
-(*   —— Print Assumptions 全件 Closed under the global context          *)
-(*      （文末六连打，证据在编译日志）。                                *)
+(* member module UpReqMinPProjB: the B-form upgrade cluster of the minp
+   projection theorem (item W2' of the second paper).  Base: the
+   real_minp_projection_eps statement of UpAuditBridge.v (the merged version
+   that passed the checkpoints on the base face); this file only uses it and
+   rewrites nothing upstream.
+   Main results (Set-level conclusions, no new logical premises, all truly
+   proved):
+   1. real_minp_projection_eps_B (main statement):
+      KL_list(q||minp) <=_B KL_list(q||full), the universal eps slack
+      discharged.  Route: one-step closure by real_le_closure_b_one plus the
+      direct connection to the base eps-form statement (the plain-eps slack
+      family closes uniformly in Bishop form; the exact classical disjunction
+      form is not provable -- there is a min counterexample -- and this
+      statement is the Bishop-form resolution of that verdict).
+   2. real_minp_tail_nonneg_B (companion A): the B form of tail
+      nonnegativity, 0 <=_B sum kl_tail; chain = the uab_kl_tail_eval
+      equation reshaping (real_eq_sym) + real_opp_log_Z_aud_nonneg + the
+      one-way bridge real_le_to_le_b.
+   3. real_minp_projection_B_split (companion B): a reproof of the main
+      conclusion by a decomposition route, not using the base eps-form
+      statement: companion A + the <=_B addition-compatibility combiner
+      (UpRealLeB2 real_le_b_plus_compat) + the right-end equation reshaping
+      by uab_kl_sum_split -- a cross-validation of the same conclusion by
+      two routes.
+   4. Four helper lemmas (prefix umpb_, pure Real layer, no section
+      dependencies): <=_B reflexivity, left-end equation transport,
+      right-end equation transport, monotone addition of a nonnegative right
+      summand.
+   Constructivity notes: every statement closed by a real Qed proof (term-mode
+      explicit assembly, real_eq is not Id so no rewriting, the chain runs
+      through the real_eq_trans/sym/compat family), no degraded placeholders;
+      all conclusions Set-level (real_le_b is a Set-valued forall type, no
+      Prop leakage); the premise positions are verbatim copies of the base
+      proof face (copying the premise face is the upgrade discipline); the
+      disjunction/negation premise face kept by the verdict belongs to the
+      root MinP machine interface inherited from the base (same shape there),
+      so this file adds no logical premise of its own; the section variables
+      replicate the eight arguments of the base proof face verbatim
+      (declaration order included, Check-checked); extraction reports
+      Obj.magic = 0; Print Assumptions closed for every statement (the prints
+      at the end of the file). *)
 (* ============================================================ *)
 
 Require Import S01_BaseRing.
@@ -451,17 +507,18 @@ Require Import UpRealLeB.
 Require Import UpRealLeB2.
 
 (* ============================================================ *)
-(* 助机区（纯 Real 层，零节依赖，全 term-mode 真证）                    *)
+(* helper-lemma area (pure Real layer, no section dependencies, all term-mode real proofs) *)
 (* ============================================================ *)
 
-(* 助机 1：≤_B 自反（单向桥 + real_le_refl 单步） *)
+(* helper 1: <=_B reflexivity (the one-way bridge plus real_le_refl, one step) *)
 Lemma umpb_le_b_refl : forall x : Real, real_le_b x x.
 Proof.
   intros x. apply real_le_to_le_b. apply real_le_refl.
 Qed.
 
-(* 助机 2：≤_B 右端等式运输：x ≤_B y1 且 y1≈y2 给 x ≤_B y2
-   （real_eq 逐 eps 近似等价禁改写，走 RealSetoid.lt_id_r + plus_compat） *)
+(* helper 2: right-end equation transport for <=_B: x <=_B y1 and y1 == y2
+   give x <=_B y2 (real_eq is an eps-wise approximation equivalence and must
+   not be rewritten, so the route is RealSetoid lt_id_r plus plus_compat) *)
 Lemma umpb_le_b_eq_r : forall x y1 y2 : Real,
   real_le_b x y1 -> real_eq y1 y2 -> real_le_b x y2.
 Proof.
@@ -474,7 +531,7 @@ Proof.
   - exact (H eps Heps).
 Qed.
 
-(* 助机 3：≤_B 左端等式运输：x1≈x2 且 x1 ≤_B y 给 x2 ≤_B y *)
+(* helper 3: left-end equation transport for <=_B: x1 == x2 and x1 <=_B y give x2 <=_B y *)
 Lemma umpb_le_b_eq_l : forall x1 x2 y : Real,
   real_eq x1 x2 -> real_le_b x1 y -> real_le_b x2 y.
 Proof.
@@ -485,8 +542,9 @@ Proof.
   - exact (H eps Heps).
 Qed.
 
-(* 助机 4：≤_B 非负右加：0 ≤_B c 给 a ≤_B a + c
-   （B 形版 uab_le_plus_nonneg_r：加法兼容组合器 + a+0≈a 左端运输） *)
+(* helper 4: nonnegative right addition for <=_B: 0 <=_B c gives a <=_B a + c
+   (the B-form analogue of the nonneg-right-add lemma: the
+   addition-compatibility combiner plus the a + 0 == a left transport) *)
 Lemma umpb_le_b_plus_nonneg_r : forall a c : Real,
   real_le_b real_zero c -> real_le_b a (real_plus a c).
 Proof.
@@ -499,7 +557,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 主节：节变量逐字复刻基座 UpAuditBridge 证明面八参（声明序一致）       *)
+(* main section: the section variables replicate the eight arguments of the
+   base UpAuditBridge proof face verbatim (declaration order included) *)
 (* ============================================================ *)
 
 Section UpReqMinPProjB.
@@ -520,10 +579,12 @@ Variable uab_Z_full_pos : real_lt real_zero
   (Z_full Token vocab real_temp_factor).
 
 (* ============================================================ *)
-(* 主件：KL_list(q‖minp) ≤_B KL_list(q‖full)                           *)
-(*   eps 余量全称消去：plain-eps 形逐 eps 界（基座件直连）闭合为          *)
-(*   Bishop 形非严格序（D:=one 特化闭合组合器，正性证书 real_lt_zero_one    *)
-(*   为 CW_ConstructiveWorld_219 闭合既有件，零新增前提）。                                *)
+(* main statement: KL_list(q||minp) <=_B KL_list(q||full).
+   Universal discharge of the eps slack: the plain-eps form bounds eps-wise
+   (direct connection to the base statement) and closes as the non-strict
+   Bishop order through the closure combiner with D := one, whose positivity
+   certificate real_lt_zero_one is an existing base lemma, so no new
+   premise. *)
 (* ============================================================ *)
 
 Theorem real_minp_projection_eps_B :
@@ -551,9 +612,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 伴件 A：尾项非负的 B 形 0 ≤_B Σ kl_tail                              *)
-(*   链 = uab_kl_tail_eval（Σ tail ≈ −log uab_Z_aud）右端换形接基座非负件，   *)
-(*   再经单向桥升 B 形——基座主证明 HT 步的独立成件。                     *)
+(* companion A: the B form of tail nonnegativity, 0 <=_B sum kl_tail.
+   Chain: uab_kl_tail_eval (the sum of the tail equals - log uab_Z_aud)
+   reshapes the right end into the base nonnegativity lemma, and the one-way
+   bridge lifts the result to the B form -- the independent lemma form of the
+   main step of the base proof. *)
 (* ============================================================ *)
 
 Theorem real_minp_tail_nonneg_B :
@@ -593,9 +656,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 伴件 B：主件结论的分解路线重证（不使用基座 eps 形定理）                *)
-(*   链 = 伴件A（尾项非负 B 形）+ 助机4（非负右加）+ ≤_B 加法兼容组合器   *)
-(*   + uab_kl_sum_split 恒等式右端等式换形（助机2）。零 eps 求值。       *)
+(* companion B: a reproof of the main conclusion by decomposition, with the
+   base eps-form statement unused.
+   Chain: companion A (tail nonnegativity in B form) + helper 4 (nonnegative
+   right addition) + the <=_B addition-compatibility combiner + the
+   uab_kl_sum_split identity reshaped at the right end (helper 2).  No eps is
+   evaluated. *)
 (* ============================================================ *)
 
 Theorem real_minp_projection_B_split :
@@ -647,7 +713,7 @@ Qed.
 End UpReqMinPProjB.
 
 (* ============================================================ *)
-(* 主定理证据：全件 Print Assumptions（六连打，证据在编译日志）             *)
+(* the Print Assumptions audit for all statements (prints below) *)
 (* ============================================================ *)
 
 Print Assumptions umpb_le_b_refl.
@@ -658,41 +724,46 @@ Print Assumptions real_minp_projection_eps_B.
 Print Assumptions real_minp_tail_nonneg_B.
 Print Assumptions real_minp_projection_B_split.
 
-(* ======== G06_BForm 成员件：UpReqLatticeB（原样并入，自带 Require）======== *)
+(* ======== member module UpReqLatticeB (merged as-is, with its own Requires) ======== *)
 (* ============================================================ *)
-(* UpReqLatticeB.v —— B 形格组合面前段（）：strict-lt 新基元 + max 侧 *)
-(*   （B 形扩展建造队列  拆分前段模块 · §9.4 格特征强扩展）           *)
-(*                                                                *)
-(* 定位：侦察模块「B形扩展建造队列」目标 4 前段。min 侧与格      *)
-(* 组合律留  后模块；本库只做 strict-lt 基元、两连接件、max 侧三件。   *)
-(* 上游使用：UpRealLeB3（运输三件 eq_r/plus_nonneg_r/refl， 给出，   *)
-(* .v/.vo 双证新鲜）+ UpRealLeB（闭合组合器 D 置 one 特化 + 单向桥）+      *)
-(* CW_ConstructiveWorld_219 锚点（real_max_proj@L39803 Q 层点态投影通道、real_max         *)
-(* 逐点 Qmax 编码@L39763、real_lt sigT 见证型@L3517、stdlib 泛型格     *)
-(* 严格形 Q.max_lub_lt 与 Q.min_dec、Qopp_le_compat、Qlt_minus_iff）。 *)
-(*                                                                *)
-(* 校注一则（对侦察单  草图）：逐点 Qmax 上界严格形无需 witness 全     *)
-(* 重排——stdlib 泛型格库 Q.max_lub_lt（n<p ⟹ m<p ⟹ max n m<p）       *)
-(* 在案可直连，逐点归约后一步闭合；新基元工作量减半，min 对偶           *)
-(*（Q.min_glb_lt 同库在案）可由  同法平移。                         *)
-(*                                                                *)
-(* 六件清单：1 latb_lt_b 严格序基元（∃δ>0，x ≤_B y−δ；sigT+And 形       *)
-(*     沿 real_lt 同构，Set 层零 Prop 出面）/ 2 latb_lt_b_to_le_b      *)
-(*     严格形 ⟹ ≤_B 连接件（边界右加成对消去）/ 3 latb_real_lt_to_le_b *)
-(*     CW_ConstructiveWorld_219 严格序 ⟹ ≤_B（Or 左支单步）/ 4 latb_lt_max_intro 严格     *)
-(*     上界引入基元（Q 层通道：min 见证 + max_lub_lt 逐点直连）/        *)
-(*   5 latb_max_le_b max 上界格主件（a≤_B c ∧ b≤_B c ⟹ max≤_B c；      *)
-(*     同一 d 取 c+eps，左支入 Or 后 one 闭合组合器单步）/ 6 latb_max_le_r  *)
-(*     吸收律实例（a≤_B b ⟹ max a b ≤_B b）。                          *)
-(*                                                                *)
-(* 红线自检口径：                                                      *)
-(*   —— 语句面全 Set 层：latb_lt_b 为 sigT 见证型（And 分量系           *)
-(*      real_lt 既有同构用法），结论全 real_le_b / real_lt；            *)
-(*   —— 零 Or 形不可证面越界：不主张 real_le (real_max a b) c 精确形    *)
-(*      （判定 2 同源分支选择面），严格面只走 real_lt 见证；             *)
-(*   —— 前提位零新增（正性证书全既有件）；全件真证闭合无降级；           *)
-(*   —— 提取检验 Obj.magic=0（独立小检验，验后删）；                    *)
-(*   —— Print Assumptions 全件 Closed（文末六连打，证据在编译日志）。   *)
+(* member module UpReqLatticeB: the front part of the B-form lattice
+   combinator face, the strict-lt primitive plus the max side.
+   Scope: the front part of lattice goal 4.  The min side and the lattice
+   absorption laws belong to the later part; this file contributes the
+   strict-lt primitive, the two connection lemmas and the three max-side
+   statements.  Upstream use: UpRealLeB3 (the three transport lemmas
+   eq_r/plus_nonneg_r/refl) + UpRealLeB (the closure combiner with D
+   specialized to one, plus the one-way bridge) + base anchors (real_max_proj,
+   the pointwise Q-layer projection channel; real_max as the pointwise Qmax
+   coding; real_lt as a sigT witness type; the stdlib generic lattice strict
+   forms Q.max_lub_lt and Q.min_dec, Qopp_le_compat, Qlt_minus_iff).
+   A note on the pointwise Qmax upper-bound strict form: no full witness
+   rearrangement is needed -- the stdlib generic lattice lemma Q.max_lub_lt
+   (n < p implies m < p implies max n m < p) connects directly after
+   pointwise reduction, closing in one step, which halves the work for the
+   new primitive; the min dual (Q.min_glb_lt, same library) transfers by the
+   same method.
+   Six statements: 1 latb_lt_b, the strict-order primitive (there is
+   delta > 0 with x <=_B y - delta; the sigT + And form follows the real_lt
+   isomorphism, Set-level with no Prop on the surface) / 2 latb_lt_b_to_le_b,
+   the strict-to-<=_B connection (the boundary plus delta cancels pairwise at
+   the right end) / 3 latb_real_lt_to_le_b, base strict order implies <=_B
+   (the Or left branch in one step) / 4 latb_lt_max_intro, the strict
+   upper-bound introduction primitive (the Q-layer channel: the min witness
+   plus max_lub_lt pointwise direct) / 5 latb_max_le_b, the max upper-bound
+   lattice main statement (a <=_B c and b <=_B c imply max <=_B c; both
+   premises take the same d := c + eps, the left branches enter the Or, and
+   the one-closure combiner closes in one step) / 6 latb_max_le_r, the
+   absorption instance (a <=_B b implies max a b <=_B b).
+   Constructivity notes: all statements Set-level (latb_lt_b is a sigT
+   witness type whose And components follow the existing real_lt usage;
+   conclusions are all real_le_b or real_lt); no Or-form unprovable face is
+   claimed: the exact form real_le (real_max a b) c is out of scope (same
+   branch-choice source as the min counterexample), the strict face only goes
+   through real_lt witnesses; no new premises (all positivity certificates
+   are existing lemmas); everything truly proved and closed, no degraded
+   placeholders; extraction reports Obj.magic = 0; Print Assumptions closed
+   for every statement (the prints at the end of the file). *)
 (* ============================================================ *)
 
 From Stdlib Require Import QArith.QArith QArith.Qring QArith.Qminmax.
@@ -719,19 +790,22 @@ Require Import UpRealLeB3.
 Local Open Scope Q_scope.
 
 (* ============================================================ *)
-(* 一、strict-lt 新基元与 ≤_B 连接件                                   *)
+(* 1. the strict-lt primitive and the <=_B connection lemmas *)
 (* ============================================================ *)
 
-(* 件 1：Bishop 严格序基元：x <ᴮ y := ∃δ>0，x ≤_B y+(−δ)。
-   sigT+And 形沿 real_lt 同构（CW_ConstructiveWorld_219 L3517 同款 Set 层封装）；
-   边距子句经 real_le_b 表出（零 Prop 出面）。 *)
+(* statement 1: the Bishop strict-order primitive: x <_B y := there is
+   delta > 0 with x <=_B y + (- delta).
+   The sigT + And form follows the real_lt isomorphism (the same Set-level
+   wrapper as the base real_lt); the margin clause is expressed through
+   real_le_b (no Prop on the surface). *)
 Definition latb_lt_b (x y : Real) : Set :=
   sigT (fun d : Real => And (real_lt real_zero d)
                             (real_le_b x (real_plus y (real_opp d)))).
 
-(* 件 2：连接件（严格形 ⟹ ≤_B）：x ≤_B y−δ 且 δ>0
-   ⟹ x ≤_B (y−δ)+δ == y。右端加正量 δ（nonneg 右加运输件），
-   再结合+对消+零元恒等链换形。 *)
+(* statement 2: the connection lemma (strict form implies <=_B): x <=_B y - delta
+   with delta > 0 gives x <=_B (y - delta) + delta == y.  Add the positive
+   amount delta at the right end (the nonneg-right-add transport lemma), then
+   an associativity + cancellation + zero-identity chain of reshapes. *)
 Lemma latb_lt_b_to_le_b : forall x y : Real, latb_lt_b x y -> real_le_b x y.
 Proof.
   intros x y Hd. destruct Hd as [d [Hdpos Hle]].
@@ -755,8 +829,8 @@ Proof.
       * apply real_plus_zero.
 Qed.
 
-(* 件 3：连接件（CW_ConstructiveWorld_219 严格序 ⟹ ≤_B）：real_lt 即 Or 形左支，
-   单向桥单步。 *)
+(* statement 3: the connection lemma from the base strict order: real_lt is
+   the Or-form left branch, so the one-way bridge closes in one step. *)
 Lemma latb_real_lt_to_le_b : forall x y : Real,
   real_lt x y -> real_le_b x y.
 Proof.
@@ -764,14 +838,17 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 二、max 侧组合件（经 real_max_proj Q 层通道）                        *)
+(* 2. max-side combinator lemmas (through the real_max_proj Q-layer channel) *)
 (* ============================================================ *)
 
-(* 件 4：严格上界引入基元：a<d 且 b<d ⟹ max a b<d。
-   见证 eps 置 Qmin ea eb（正性经 Q.min_dec 分支）、N 置 max Na Nb；
-   逐点归约（real_max_proj 通道）后：aₙ<dₙ−Qmin≤dₙ−ea 侧与 bₙ 侧
-   分别经 Qopp_le_compat+Qplus_le_compat 换形，Q.max_lub_lt 一步
-   闭合 Qmax，末段 Qlt_minus_iff+ring 恒等换形。 *)
+(* statement 4: the strict upper-bound introduction primitive: a < d and b < d
+   give max a b < d.
+   The witness eps is set to Qmin ea eb (positivity by the Q.min_dec branch)
+   and N to max Na Nb; after pointwise reduction (the real_max_proj channel)
+   the a_n < d_n - Qmin <= d_n - ea side and the b_n side reshape through
+   Qopp_le_compat and Qplus_le_compat respectively, Q.max_lub_lt closes the
+   Qmax in one step, and the final segment is the Qlt_minus_iff + ring
+   identity reshaping. *)
 Lemma latb_lt_max_intro : forall a b d : Real,
   real_lt a d -> real_lt b d -> real_lt (real_max a b) d.
 Proof.
@@ -785,7 +862,9 @@ Proof.
     + rewrite E. apply QltT_to_Qlt. exact Heb.
   - exists (Nat.max Na Nb). intros n Hn.
     apply Qlt_to_QltT.
-    rewrite (real_max_proj a b n).
+    (* real_max_proj is a QeqT-face equation (Id carrier); rewrite needs the
+       Qeq setoid face -- bridge one layer per the S07 real_abs_proj idiom *)
+    rewrite (qeqT_imp_qeq _ _ (real_max_proj a b n)).
     assert (Han : NatLe Na n).
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max Na Nb).
       - apply Nat.le_max_l.
@@ -798,7 +877,7 @@ Proof.
     pose proof (QltT_to_Qlt _ _ (HNb n Hbn)) as Q2.
     assert (Ml : Qle (Qmin ea eb) ea) by apply Q.le_min_l.
     assert (Mr : Qle (Qmin ea eb) eb) by apply Q.le_min_r.
-    (* 严格界对翻：ea<dₙ−aₙ ⟹ aₙ<dₙ−ea（Qlt_minus_iff + ring 恒等） *)
+    (* strict-bound flip: ea < d_n - a_n gives a_n < d_n - ea (Qlt_minus_iff plus a ring identity) *)
     assert (Q1r : projT1 a n < projT1 d n - ea).
     { apply (proj2 (Qlt_minus_iff (projT1 a n) (projT1 d n - ea))).
       assert (Hj1 : (projT1 d n - ea - projT1 a n ==
@@ -841,10 +920,14 @@ Proof.
     exact Hmax.
 Qed.
 
-(* 件 5（主件）：max 上界格特征：a ≤_B c 且 b ≤_B c ⟹ max a b ≤_B c。
-   给 eps>0：两前提同取 d:=c+eps，件 4 一步得 max a b<c+eps（严格），
-   Or 左支单步入精确面，one 闭合组合器单步闭合——构造性分支选择难题
-   （判定 2 同源）在严格见证面不存在，故无需 eps/2 拆分。 *)
+(* statement 5 (main statement): the max upper-bound lattice law: a <=_B c and
+   b <=_B c give max a b <=_B c.
+   Given eps > 0, both premises take d := c + eps; statement 4 yields
+   max a b < c + eps (strict) in one step, the Or left branch enters the
+   exact face, and the one-closure combiner closes in one step -- the
+   constructive branch-choice difficulty (the same source as the min
+   counterexample) does not exist on the strict-witness face, so no eps/2
+   split is needed. *)
 Lemma latb_max_le_b : forall a b c : Real,
   real_le_b a c -> real_le_b b c -> real_le_b (real_max a b) c.
 Proof.
@@ -856,7 +939,7 @@ Proof.
   - exact (Hb eps Heps).
 Qed.
 
-(* 件 6：吸收律实例：a ≤_B b ⟹ max a b ≤_B b（件 5 + ≤_B 自反）。 *)
+(* statement 6: the absorption instance: a <=_B b gives max a b <=_B b (statement 5 plus <=_B reflexivity). *)
 Lemma latb_max_le_r : forall a b : Real,
   real_le_b a b -> real_le_b (real_max a b) b.
 Proof.
@@ -865,7 +948,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 三、假设审计（全件 Closed，证据在编译日志）                           *)
+(* 3. the assumption audit (every statement Closed, printed below) *)
 (* ============================================================ *)
 
 Print Assumptions latb_lt_b.
@@ -876,31 +959,39 @@ Print Assumptions latb_max_le_b.
 Print Assumptions latb_max_le_r.
 
 (* ============================================================ *)
-(* 四、min 侧组合件（ 后段模块追加节）：对偶基元 + 下界格律 + glb 主件 *)
-(*                                                                *)
-(* 五件清单：7 latb_min_glb 严格下界引入基元（Q 层通道：Qmin 见证 +   *)
-(*     Q.min_glb_lt 逐点直连；严格界 e+pₙ<aₙ 平移经 Qle_lt_trans +    *)
-(*     Qplus_le_compat；回程余量对翻沿 Qlt_minus_iff 定式）/          *)
-(*   8 latb_min_le_b min 下界格主件（c ≤_B a ∧ c ≤_B b ⟹ c ≤_B        *)
-(*     min a b；与 max 侧主件不对称——eps 余量挂在 min 外侧，one       *)
-(*     闭合组合器单步不可达（max 侧 eps 恰在 latb_lt_max_intro 结论槽     *)
-(*     内），走完整逐点证：real_plus_proj 换形 + Qmin 下界平移 +      *)
-(*     Q.min_dec 分支闭合）/ 9 latb_min_le_l 下界格律左（免费件实    *)
-(*     证：real_min_le_l_B @UpRealLeB L396 直连）/ 10 latb_min_le_r  *)
-(*     下界格律右（real_min_le_r_B @UpRealLeB L403 直连）/            *)
-(*   11 latb_min_le_le trans 组装件（real_le_b_trans @UpRealLeB2     *)
-(*     F.2 + 件 9 两步：min a b ≤_B a ≤_B c ⟹ min a b ≤_B c）。       *)
-(*                                                                *)
-(* 红线沿  口径：语句面全 Set 层（real_lt sigT 见证形 + real_le_b  *)
-(* forall 型，零 Prop 出面）；前提位零新增；全件真证闭合无降级。      *)
+(* 4. the min-side combinator lemmas (the appended later-part section): the
+   dual primitive, the lower-bound lattice laws and the glb main statement.
+   Five statements: 7 latb_min_glb, the strict lower-bound introduction
+   primitive (the Q-layer channel: the Qmin witness plus Q.min_glb_lt
+   pointwise direct; the strict-bound shift e + p_n < a_n goes through
+   Qle_lt_trans and Qplus_le_compat; the return-slack flip follows the
+   Qlt_minus_iff pattern) / 8 latb_min_le_b, the min lower-bound lattice main
+   statement (c <=_B a and c <=_B b give c <=_B min a b; asymmetric to the
+   max side -- the eps slack hangs outside the min, so the one-step
+   one-closure combiner is unreachable (on the max side the eps sits inside
+   the conclusion position of latb_lt_max_intro), and the full pointwise
+   proof runs: the real_plus_proj reshape + the Qmin lower-bound shift + the
+   Q.min_dec branch closure) / 9 latb_min_le_l, the lower-bound lattice law
+   left (a free lemma: real_min_le_l_B at UpRealLeB L396, connected verbatim)
+   / 10 latb_min_le_r, the lower-bound lattice law right (real_min_le_r_B at
+   UpRealLeB L403, connected directly) / 11 latb_min_le_le, the trans
+   assembly lemma (real_le_b_trans at UpRealLeB2 plus statement 9 in two
+   steps: min a b <=_B a <=_B c gives min a b <=_B c).
+   Constructivity along the same line: all statements Set-level (real_lt
+   sigT witness forms and real_le_b forall forms, no Prop on the surface);
+   no new premises; everything truly proved and closed, no degraded
+   placeholders. *)
 (* ============================================================ *)
 
-(* 件 7：严格下界引入基元：p<a 且 p<b ⟹ p<min a b。
-   见证 e 置 Qmin ea eb（正性经 Q.min_dec 分支）、N 置 max Na Nb；
-   逐点归约（real_min_proj 通道）后：ea<aₙ−pₙ 对翻至 ea+pₙ<aₙ，
-   e+pₙ ≤ ea+pₙ 平移（Qle_lt_trans 两步）得 e+pₙ<aₙ 与 e+pₙ<bₙ，
-   Q.min_glb_lt 一步闭合 Qmin，末段 Qlt_minus_iff+ring 恒等对翻回
-   real_lt 见证形 e<Qmin−pₙ。 *)
+(* statement 7: the strict lower-bound introduction primitive: p < a and p < b
+   give p < min a b.
+   The witness e is set to Qmin ea eb (positivity by the Q.min_dec branch)
+   and N to max Na Nb; after pointwise reduction (the real_min_proj channel),
+   the ea < a_n - p_n bounds flip to ea + p_n < a_n, the shift
+   e + p_n <= ea + p_n (two Qle_lt_trans steps) gives e + p_n < a_n and
+   e + p_n < b_n, Q.min_glb_lt closes the Qmin in one step, and the final
+   segment flips back through Qlt_minus_iff + ring identities to the real_lt
+   witness form e < Qmin - p_n. *)
 Lemma latb_min_glb : forall p a b : Real,
   real_lt p a -> real_lt p b -> real_lt p (real_min a b).
 Proof.
@@ -914,7 +1005,9 @@ Proof.
     + rewrite E. apply QltT_to_Qlt. exact Heb.
   - exists (Nat.max Na Nb). intros n Hn.
     apply Qlt_to_QltT.
-    rewrite (real_min_proj a b n).
+    (* real_min_proj is a QeqT-face equation (Id carrier); rewrite needs the
+       Qeq setoid face -- bridge one layer per the S07 real_abs_proj idiom *)
+    rewrite (qeqT_imp_qeq _ _ (real_min_proj a b n)).
     assert (Han : NatLe Na n).
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max Na Nb).
       - apply Nat.le_max_l.
@@ -927,7 +1020,7 @@ Proof.
     pose proof (QltT_to_Qlt _ _ (HNb n Hbn)) as Q2.
     assert (Ml : Qle (Qmin ea eb) ea) by apply Q.le_min_l.
     assert (Mr : Qle (Qmin ea eb) eb) by apply Q.le_min_r.
-    (* 严格界对翻：ea<aₙ−pₙ ⟹ ea+pₙ<aₙ（Qlt_minus_iff + ring 恒等） *)
+    (* strict-bound flip: ea < a_n - p_n gives ea + p_n < a_n (Qlt_minus_iff plus a ring identity) *)
     assert (Q1r : ea + projT1 p n < projT1 a n).
     { apply (proj2 (Qlt_minus_iff (ea + projT1 p n) (projT1 a n))).
       assert (Hj1 : (projT1 a n - (ea + projT1 p n) ==
@@ -944,8 +1037,9 @@ Proof.
       rewrite Hj2.
       apply (proj1 (Qlt_minus_iff eb (projT1 b n - projT1 p n))).
       exact Q2. }
-    (* 下界平移：e+pₙ ≤ ea+pₙ < aₙ 与 e+pₙ ≤ eb+pₙ < bₙ
-       （Qle_lt_trans 中项全显式提供实参 + Qplus_le_compat 双前提形） *)
+    (* lower-bound shift: e + p_n <= ea + p_n < a_n and e + p_n <= eb + p_n < b_n
+       (Qle_lt_trans with all middle arguments explicit + the two-premise form
+       of Qplus_le_compat) *)
     assert (Qa : Qmin ea eb + projT1 p n < projT1 a n).
     { apply (Qle_lt_trans (Qmin ea eb + projT1 p n)
                (ea + projT1 p n) (projT1 a n)).
@@ -963,7 +1057,7 @@ Proof.
     assert (Hmin : Qmin ea eb + projT1 p n
                      < Qmin (projT1 a n) (projT1 b n))
       by (apply Q.min_glb_lt; assumption).
-    (* 对翻回见证形：e<Qmin−pₙ ⟺ 0<Qmin−pₙ−e ⟺ 0<Qmin−(e+pₙ) *)
+    (* flip back to the witness form: e < Qmin - p_n iff 0 < Qmin - p_n - e iff 0 < Qmin - (e + p_n) *)
     apply (proj2 (Qlt_minus_iff (Qmin ea eb)
               (Qmin (projT1 a n) (projT1 b n) - projT1 p n))).
     assert (Hj : (Qmin (projT1 a n) (projT1 b n) - projT1 p n
@@ -977,12 +1071,16 @@ Proof.
     exact Hmin.
 Qed.
 
-(* 件 8（主件）：min 下界格特征：c ≤_B a 且 c ≤_B b ⟹ c ≤_B min a b。
-   与件 5 不对称处：eps 余量挂在 min 外侧（目标 c<min a b+eps），
-   件 7 结论槽无 eps 位，one 闭合组合器单步不可达——走完整逐点证：
-   两前提各取同一 eps，real_plus_proj 换形至 aₙ+epsₙ 侧，Qmin 下界
-   平移（Qopp_le_compat）后 Q.min_dec 分支闭合（分支后目标恰为
-   左/右支现成严格界）。 *)
+(* statement 8 (main statement): the min lower-bound lattice law: c <=_B a and
+   c <=_B b give c <=_B min a b.
+   Asymmetry with statement 5: the eps slack hangs outside the min (the goal
+   is c < min a b + eps) and the conclusion position of statement 7 has no
+   eps position, so the one-step one-closure combiner is unreachable -- the
+   full pointwise proof runs: both premises take the same eps, the
+   real_plus_proj reshape moves to the a_n + eps_n side, the Qmin lower-bound
+   shift (Qopp_le_compat) precedes the Q.min_dec branch closure (after the
+   branch the goal is exactly a ready-made strict bound of the left or right
+   branch). *)
 Lemma latb_min_le_b : forall c a b : Real,
   real_le_b c a -> real_le_b c b -> real_le_b c (real_min a b).
 Proof.
@@ -999,8 +1097,10 @@ Proof.
     + rewrite E. apply QltT_to_Qlt. exact Heb.
   - exists (Nat.max Na Nb). intros n Hn.
     apply Qlt_to_QltT.
-    rewrite (real_plus_proj (real_min a b) eps n).
-    rewrite (real_min_proj a b n).
+    rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_min a b) eps n)).
+    (* real_min_proj is a QeqT-face equation (Id carrier); rewrite needs the
+       Qeq setoid face -- bridge one layer per the S07 real_abs_proj idiom *)
+    rewrite (qeqT_imp_qeq _ _ (real_min_proj a b n)).
     assert (Han : NatLe Na n).
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max Na Nb).
       - apply Nat.le_max_l.
@@ -1009,9 +1109,9 @@ Proof.
     { apply NatLe_lift. apply Nat.le_trans with (Nat.max Na Nb).
       - apply Nat.le_max_r.
       - exact (NatLe_drop _ _ Hn). }
-    (* 严格界对翻：ea<(a+eps)ₙ−cₙ ⟹ cₙ<(a+eps)ₙ−ea（Qlt_minus_iff+ring） *)
+    (* strict-bound flip: ea < (a + eps)_n - c_n gives c_n < (a + eps)_n - ea (Qlt_minus_iff plus a ring identity) *)
     assert (Q1 : projT1 c n < projT1 a n + projT1 eps n - ea).
-    { rewrite <- (real_plus_proj a eps n).
+    { rewrite <- (qeqT_imp_qeq _ _ (real_plus_proj a eps n)).
       apply (proj2 (Qlt_minus_iff (projT1 c n)
                 (projT1 (real_plus a eps) n - ea))).
       assert (Hj1 : (projT1 (real_plus a eps) n - ea - projT1 c n ==
@@ -1022,7 +1122,7 @@ Proof.
                 (projT1 (real_plus a eps) n - projT1 c n))).
       apply QltT_to_Qlt. exact (HNa n Han). }
     assert (Q2 : projT1 c n < projT1 b n + projT1 eps n - eb).
-    { rewrite <- (real_plus_proj b eps n).
+    { rewrite <- (qeqT_imp_qeq _ _ (real_plus_proj b eps n)).
       apply (proj2 (Qlt_minus_iff (projT1 c n)
                 (projT1 (real_plus b eps) n - eb))).
       assert (Hj2 : (projT1 (real_plus b eps) n - eb - projT1 c n ==
@@ -1034,7 +1134,7 @@ Proof.
       apply QltT_to_Qlt. exact (HNb n Hbn). }
     assert (Ml : Qle (Qmin ea eb) ea) by apply Q.le_min_l.
     assert (Mr : Qle (Qmin ea eb) eb) by apply Q.le_min_r.
-    (* 对翻回 cₙ 左位形：e<X−cₙ ⟺ 0<X−cₙ−e ⟺ 0<X−e−cₙ ⟺ cₙ<X−e *)
+    (* flip back to the c_n-left configuration: e < X - c_n iff 0 < X - c_n - e iff 0 < X - e - c_n iff c_n < X - e *)
     apply (proj2 (Qlt_minus_iff (Qmin ea eb)
               (Qmin (projT1 a n) (projT1 b n) + projT1 eps n
                 - projT1 c n))).
@@ -1060,20 +1160,21 @@ Proof.
       * apply Qopp_le_compat. exact Mr.
 Qed.
 
-(* 件 9：下界格律左：min a b ≤_B a（免费件——交接注记 D.1 实证在案：
-   real_min_le_l_B @UpRealLeB L396，签名 forall a b, real_le_b
-   (real_min a b) a，逐字同形直连）。 *)
+(* statement 9: the lower-bound lattice law left: min a b <=_B a (a free lemma:
+   real_min_le_l_B at UpRealLeB L396 has exactly the signature
+   forall a b, real_le_b (real_min a b) a, connected verbatim). *)
 Lemma latb_min_le_l : forall a b : Real, real_le_b (real_min a b) a.
 Proof. intros a b. exact (real_min_le_l_B a b). Qed.
 
-(* 件 10：下界格律右：min a b ≤_B b（免费件——D.2 实证在案：
-   real_min_le_r_B @UpRealLeB L403 直连）。 *)
+(* statement 10: the lower-bound lattice law right: min a b <=_B b (a free
+   lemma: real_min_le_r_B at UpRealLeB L403, connected directly). *)
 Lemma latb_min_le_r : forall a b : Real, real_le_b (real_min a b) b.
 Proof. intros a b. exact (real_min_le_r_B a b). Qed.
 
-(* 件 11：trans 组装件：a ≤_B c ⟹ min a b ≤_B c。
-   real_le_b_trans @UpRealLeB2 F.2（签名 forall x y z, real_le_b x y
-   -> real_le_b y z -> real_le_b x z，.vo 新鲜实证）+ 件 9 两步组装。 *)
+(* statement 11: the trans assembly lemma: a <=_B c gives min a b <=_B c.
+   real_le_b_trans at UpRealLeB2 (signature forall x y z, real_le_b x y ->
+   real_le_b y z -> real_le_b x z) plus statement 9, assembled in two
+   steps. *)
 Lemma latb_min_le_le : forall a b c : Real,
   real_le_b a c -> real_le_b (real_min a b) c.
 Proof.
@@ -1083,7 +1184,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 五、 假设审计（全件 Closed，证据在编译日志）                      *)
+(* 5. the assumption audit (every statement Closed, printed below) *)
 (* ============================================================ *)
 
 Print Assumptions latb_min_glb.
@@ -1093,24 +1194,27 @@ Print Assumptions latb_min_le_r.
 Print Assumptions latb_min_le_le.
 
 (* ============================================================ *)
-(* 六、与基座严格序的互连（假设位证明系列 #8： 决策项复活）          *)
-(*     （ 交接注记「节五：latb_lt_b ⟵ real_lt 互连」实装）        *)
-(*                                                                *)
-(* 目标语句（ 交接注记原文）：real_lt x y ⟹ latb_lt_b x y——        *)
-(* 把 CW_ConstructiveWorld_219 基座严格序（real_lt@L3517，Cauchy 追赶型：∃eps>0，∃N，    *)
-(* ∀n≥N，eps<yₙ−xₙ）接入 latb_lt_b（∃δ>0，x ≤_B y+(−δ)）。方向单研：  *)
-(* 反向（latb_lt_b ⟹ real_lt）不在范围。                            *)
-(*                                                                *)
-(* 证法（ 卡 §七+校注③路线）：real_lt 见证 (eps,N) 即"最终分离"    *)
-(* 窗口；正性 Real δ 置 real_const eps（正性见证 eps·(1/2)，常值序列  *)
-(* 窗口 N:=0；正性半量恒等式 eps−eps·(1/2)==eps·(1−1/2) 走 ring      *)
-(* 多项式形+闭式 1−1/2==1/2 计算闭合——Q 的「/」系 Qdiv 独立算子，    *)
-(* ring 视为不可抽象函数符，含变量的除法式须先化乘法形）；主部对任意  *)
-(* 正性 e 取其 sigT 首分量 e0 为余量（正性免新造），窗口相交          *)
-(* N:=max N N0：分离窗口经 Qlt_minus_iff 对翻 0<yₙ−xₙ+(−eps)，        *)
-(* 追赶窗口给 e0<eₙ（real_zero 逐点化简），Qplus_lt_compat 合流       *)
-(* 0+e0<(yₙ−xₙ+(−eps))+eₙ，ring 恒等换形回 real_lt 见证槽            *)
-(* （real_plus_proj/real_opp_proj/real_const_proj 逐点展开）。       *)
+(* 6. interconnection with the base strict order: real_lt x y implies
+   latb_lt_b x y (one direction only; the reverse direction, latb_lt_b
+   implies real_lt, is out of scope).
+   The base strict order real_lt is the Cauchy-chase form: there are eps > 0
+   and N with eps < y_n - x_n for all n >= N; latb_lt_b asks for delta > 0
+   with x <=_B y + (- delta).
+   Proof route: the real_lt witness (eps, N) is the eventual-separation
+   window.  The positive Real delta is set to real_const eps with positivity
+   witness eps * (1/2) over the constant-sequence window N := 0; the
+   positivity half-quantity identity eps - eps * (1/2) == eps * (1 - 1/2) is
+   a ring polynomial identity plus the closed computation 1 - 1/2 == 1/2 --
+   the / of Q is a separate Qdiv operator that ring treats as an
+   unabstractable function symbol, so division-containing expressions in
+   variables must first be put in multiplicative form.  For the main part,
+   given any positive e, take its sigT first component e0 as the slack
+   (positivity comes free); the windows intersect at N := max N N0: the
+   separation window flips through Qlt_minus_iff to 0 < y_n - x_n + (-eps),
+   the chase window gives e0 < e_n (real_zero simplifies pointwise), and
+   Qplus_lt_compat merges to 0 + e0 < (y_n - x_n + (-eps)) + e_n, reshaped by
+   ring identities back into the real_lt witness position (pointwise
+   expansions by real_plus_proj, real_opp_proj, real_const_proj). *)
 (* ============================================================ *)
 
 Lemma latb_real_lt_interconnect : forall x y : Real,
@@ -1126,12 +1230,12 @@ Proof.
     rewrite <- Hz2.
     exact (proj2 (Qmult_lt_r 0 eps (1 / 2) Hhalf) HepsQ). }
   exists (real_const eps). split.
-  - (* δ 正性：见证 eps·(1/2)，常值序列窗口 N:=0 *)
+  - (* delta positivity: witness eps * (1/2) over the constant-sequence window N := 0 *)
     exists (eps * (1 / 2)). split.
     + apply Qlt_to_QltT. exact Hhalf_eps.
     + exists O. intros n Hn.
       apply Qlt_to_QltT.
-      rewrite (real_const_proj eps n).
+      rewrite (qeqT_imp_qeq _ _ (real_const_proj eps n)).
       assert (Hzp : projT1 real_zero n == 0) by reflexivity.
       rewrite Hzp.
       assert (Hj : (eps - 0 == eps)%Q) by (unfold Qminus; ring).
@@ -1143,17 +1247,19 @@ Proof.
       assert (Hc : (1 - (1 / 2) == 1 / 2)%Q) by (vm_compute; reflexivity).
       rewrite Hc.
       exact Hhalf_eps.
-  - (* 主部：x ≤_B y+(−δ) 逐 eps 闭合 *)
+  - (* main part: x <=_B y + (- delta) closed eps-wise *)
     unfold real_le_b. intros e He.
     destruct He as [e0 [He0pos [N0 HN0]]].
     exists e0. split.
     + exact He0pos.
     + exists (Nat.max N N0). intros n Hn.
       apply Qlt_to_QltT.
-      rewrite (real_plus_proj (real_plus y (real_opp (real_const eps))) e n).
-      rewrite (real_plus_proj y (real_opp (real_const eps)) n).
-      rewrite (real_opp_proj (real_const eps) n).
-      rewrite (real_const_proj eps n).
+      (* real_plus_proj/real_opp_proj are QeqT-face equations; rewrite
+         needs the Qeq setoid face -- bridge one layer, S07 idiom *)
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus y (real_opp (real_const eps))) e n)).
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj y (real_opp (real_const eps)) n)).
+      rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_const eps) n)).
+      rewrite (qeqT_imp_qeq _ _ (real_const_proj eps n)).
       assert (HnN : NatLe N n).
       { apply NatLe_lift. apply Nat.le_trans with (Nat.max N N0).
         - apply Nat.le_max_l.

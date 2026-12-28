@@ -1,114 +1,137 @@
 (* ================================================================== *)
-(* TLW1459Fold —— 增长律闭合定理（显式预算界）与格形态双向带              *)
-(*                                                                    *)
-(* 数学使命：对任意有理数 q，在显式预算界 Bexp(q) := S(pie_modulus       *)
-(*   (ck q / 2)) 之内存在分离阶 n0（bool 分离判定器出窗），n0 不越预算   *)
-(*   界；其中 ck q 为分离距离 kernel 见证的首分量（定义化直取）。组件：  *)
-(*   参数化换基族 tlw1448_rebase（预算基 bexp 与搜索器 nsep_rebase）、   *)
-(*   kernel margin 定义化引出 tlw1448_transfer（ck 与 Bexp）、档二上界   *)
-(*   tlw1448_l2escape（距离证书 ⟹ 显式窗阶出窗）。合成件一给出双向带：  *)
-(*   格序下界（第 m 格含 q 则 m < 8·n0+9，格障碍逆否）与预算上界         *)
-(*   （换基搜索器 ≤ n0 ≤ Bexp q）。                                     *)
-(*                                                                    *)
-(* 依赖清单：Stdlib QArith/List/Bool/Arith/Setoid/Morphisms/Lia/Qminmax；*)
-(*   S01_BaseRing LW0LeibWindow LW5SepComplexity tlw1448_rebase          *)
-(*   tlw1448_transfer tlw1448_l2escape                                  *)
-(*                                                                    *)
-(* 对标行：LW5SepComplexity :778（lw5n_shape_band 形态定理）与 :716      *)
-(*   （lw5n_cell_obstacle 格障碍，零预算前提）；LW1PiMeasure :373        *)
-(*   （lw1m_dist_outwin）；LW0LeibWindow :63（leiblw_Id：项目 Id 的     *)
-(*   同构单点形，一行互译）。                                           *)
-(*                                                                    *)
-(* 构造性注记：全 Set/Type 层；零 Axiom/Admitted；零 Prop 泄露（nat 序   *)
-(*   分量以 NatLe 的 Id-of-bool 形承载，Prop 位序不出现在语句面）；      *)
-(*   闭合定理 witness 取 Bexp q 自身（定义项展开，非存在性提取）。       *)
-(*                                                                    *)
-(* 编译配方：coqc -native-compiler no -q -Q . "" tlw1459_fold.v          *)
+(* Module tlw1459_fold.  Mission. Explicit-budget closure of the pi           *)
+(* separation search and the two-sided grid band. For a rational q with       *)
+(* kernel certificate kc (a positive margin c and a tail index N bounding the *)
+(* projection column away from q), the separator lw5n_sep_dec q n0 reads true *)
+(* at the order n0 := tlw1448_Bexp q kc, the order stays within that budget,  *)
+(* and every grid cell m containing q gives S m <= 8 * n0 + 9 with the        *)
+(* re-based search <= n0; kc enters each statement as an explicit Set         *)
+(* argument.                                                                  *)
+(* Dependencies. Stdlib QArith; S01_BaseRing (Id, And, NatLe),                *)
+(* S02_CauchyComplete (QleT'), LW0LeibWindow (leiblw_Id, leiblw_id_eq),       *)
+(* LW5SepComplexity (lw5n_sep_dec, lw5n_cell_lo/hi, lw5n_cell_obstacle),      *)
+(* tlw1448_rebase, tlw1448_transfer, tlw1448_l2escape.                        *)
+(* References. LW5SepComplexity.v :859 lw5n_cell_obstacle, :912               *)
+(* lw5n_shape_lower; S01_BaseRing.v :41 Id, :46 And, :88 NatLe, :149          *)
+(* id_eq_SI; S02_CauchyComplete.v :201 QleT'; tlw1448_transfer.v (kernel-face *)
+(* carrier form).                                                             *)
+(* Constructivity. Statement faces are Set-carried throughout: existence by   *)
+(* sigT, conjunction by And (:= prod), and orders only in decidable Set form  *)
+(* (Id/leiblw_Id on bool, NatLe, QleT'); no Prop statement and no Prop        *)
+(* component inside any Set carrier. All items close with Defined so          *)
+(* witnesses stay extractable; the grid-order case analysis sits inside proof *)
+(* bodies; no assumption beyond the landed modules (tail audit).              *)
+(* Build. rocq c -native-compiler no -q -Q <this dir> "" tlw1459_fold.v       *)
 (* ================================================================== *)
 
-From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
-               Lists.List Bool.Bool Arith.Arith.
-Import ListNotations.
-From Stdlib Require Import Setoid Morphisms.
-From Stdlib Require Import Lia QArith.Qminmax.
+From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith Bool.Bool.
+From Stdlib Require Import Lia.
 Require Import S01_BaseRing.
+Require Import S02_CauchyComplete.
 Require Import LW0LeibWindow.
 Require Import LW5SepComplexity.
 Require Import tlw1448_rebase.
 Require Import tlw1448_transfer.
 Require Import tlw1448_l2escape.
 
-(* 闭合定理：显式预算界内的分离阶存在（语句面与档二结论同用项目 Id，零换形） *)
-Theorem tlw1459_fold_closed : forall q : Q,
+(* ============================================================ *)
+(* Section 1: the certified margin as an explicit rational      *)
+(* function.  The budget base and the re-based search consume   *)
+(* the margin function only at the search point q, so the       *)
+(* certificate at q extends constantly over the rationals.      *)
+(* ============================================================ *)
+
+Definition tlw1459_ckf (q : Q) (kc : tlw1448_kernel_shape q) : Q -> Q :=
+  fun _ : Q => tlw1448_ck q kc.
+
+(* ============================================================ *)
+(* Section 2: closure at the explicit budget.  The witness is   *)
+(* the budget base itself: the kernel margin is positive and    *)
+(* carries the tail certificate, so the tier-2 escape law puts  *)
+(* the boolean separator outside the criterion window at the    *)
+(* order Bexp; reflexivity gives the budget side.               *)
+(* ============================================================ *)
+
+Theorem tlw1459_fold_closed : forall (q : Q) (kc : tlw1448_kernel_shape q),
   sigT (fun n0 : nat =>
     And (Id (lw5n_sep_dec q n0) true)
-        (NatLe n0 (tlw1448_Bexp q))).
+        (NatLe n0 (tlw1448_Bexp q kc))).
 Proof.
-  intros q.
-  destruct (tlw1448_kernel_dist_ck q) as [Hc Hd].
-  exists (tlw1448_Bexp q).
+  intros q kc.
+  destruct (tlw1448_kernel_dist_ck q kc) as [Hc Hd].
+  exists (tlw1448_Bexp q kc).
   split.
-  - (* n0 := Bexp q 处出窗：kernel margin 的正性与距离证书过档二上界
-       （QltT 到 QltT' 换形走 tlw1448_qltT_to_qltT'） *)
-    exact (tlw1448_l2_escape q (tlw1448_ck q)
+  - exact (tlw1448_l2_escape q (tlw1448_ck q kc)
              (tlw1448_qltT_to_qltT' _ _ Hc) Hd).
-  - (* 预算界自反：n0 即 Bexp q *)
-    apply NatLe_lift. apply Nat.le_refl.
-Qed.
+  - exact (NatLe_refl (tlw1448_Bexp q kc)).
+Defined.
 
-(* 互译副本：同一闭合定理的 leiblw_Id 语句面（与项目 Id 一行互译） *)
-Theorem tlw1459_fold_closed_leiblw : forall q : Q,
+(* ============================================================ *)
+(* Section 3: the same closure on the leiblw equality-carrier   *)
+(* face: the boolean identity fact transports across the two    *)
+(* identity carriers of the base ring.                          *)
+(* ============================================================ *)
+
+Theorem tlw1459_fold_closed_leiblw : forall (q : Q) (kc : tlw1448_kernel_shape q),
   sigT (fun n0 : nat =>
     And (leiblw_Id (lw5n_sep_dec q n0) true)
-        (NatLe n0 (tlw1448_Bexp q))).
+        (NatLe n0 (tlw1448_Bexp q kc))).
 Proof.
-  intros q. destruct (tlw1459_fold_closed q) as [n0 [Hsep Hle]].
+  intros q kc.
+  destruct (tlw1459_fold_closed q kc) as [n0 [Hsep Hle]].
   exists n0. split.
-  - destruct Hsep. apply leiblw_id_intro.
+  - exact (leiblw_id_eq (lw5n_sep_dec q n0)
+             (id_eq_SI bool (lw5n_sep_dec q n0) true Hsep)).
   - exact Hle.
-Qed.
+Defined.
 
-(* 双向带：格序下界与预算上界在显式预算基上合成。
-   内容四支：n0 处分离；第 m 格含 q 则 m < 8·n0+9（格障碍逆否，零预算
-   前提）；换基搜索器不越 n0；n0 不越 Bexp q。 *)
-Theorem tlw1459_band : forall (q : Q) (m : nat),
-  Qle (lw5n_cell_lo m) q -> Qle q (lw5n_cell_hi m) ->
+(* ============================================================ *)
+(* Section 4: two-sided band.  When grid cell m contains q, the *)
+(* obstacle law presses the cell order below 8*n0+9 (lower      *)
+(* face), the re-based bounded search does not step past the    *)
+(* separating order n0 (search face), and n0 sits within its    *)
+(* budget (budget face).                                        *)
+(* ============================================================ *)
+
+Theorem tlw1459_band : forall (q : Q) (kc : tlw1448_kernel_shape q) (m : nat),
+  QleT' (lw5n_cell_lo m) q -> QleT' q (lw5n_cell_hi m) ->
   sigT (fun n0 : nat =>
     And (leiblw_Id (lw5n_sep_dec q n0) true)
         (And (NatLe (Datatypes.S m) (8 * n0 + 9)%nat)
-             (And (NatLe (tlw1448_nsep_rebase tlw1448_ck q) n0)
-                  (NatLe n0 (tlw1448_Bexp q))))).
+             (And (NatLe (tlw1448_nsep_rebase (tlw1459_ckf q kc) q) n0)
+                  (NatLe n0 (tlw1448_Bexp q kc))))).
 Proof.
-  intros q m Hlo Hhi.
-  destruct (tlw1459_fold_closed q) as [n0 [Hsep Hle]].
+  intros q kc m Hlo Hhi.
+  destruct (tlw1459_fold_closed q kc) as [n0 [Hsep Hle]].
   exists n0. split.
-  - destruct Hsep. apply leiblw_id_intro.
+  - exact (leiblw_id_eq (lw5n_sep_dec q n0)
+             (id_eq_SI bool (lw5n_sep_dec q n0) true Hsep)).
   - split.
-    + (* 格序下界：8·n0+9 ≤ m 时第 m 格含 q 蕴含 q 入第 n0 窗
-         （lw5n_cell_obstacle），与 n0 处分离相抵 *)
+    + (* grid-order lower face: if 8*n0+9 <= m held, cell m would sit
+         inside window n0, against separation at n0; hence S m <= 8*n0+9 *)
       apply NatLe_lift.
       destruct (Nat.le_gt_cases (8 * n0 + 9) m) as [Hge | Hlt].
       * exfalso.
-        pose proof (lw5n_cell_obstacle q m n0 Hge Hlo Hhi) as Hf.
-        assert (Hl : leiblw_Id (lw5n_sep_dec q n0) true).
-        { destruct Hsep. apply leiblw_id_intro. }
-        apply leiblw_id_inv in Hl. rewrite Hl in Hf. inversion Hf.
+        pose proof (lw5n_cell_obstacle q m n0 (NatLe_lift _ _ Hge) Hlo Hhi)
+          as Hf.
+        assert (Heq : lw5n_sep_dec q n0 = true)
+          by exact (id_eq_SI bool (lw5n_sep_dec q n0) true Hsep).
+        rewrite Heq in Hf. inversion Hf.
       * exact Hlt.
     + split.
-      * (* 换基搜索器不越分离阶（参数化不越定理在 ck 实例处） *)
-        assert (Hsepl : leiblw_Id (lw5n_sep_dec q n0) true).
-        { destruct Hsep. apply leiblw_id_intro. }
-        apply NatLe_lift.
-        exact (tlw1448_nsep_rebase_least tlw1448_ck q n0
-                 (NatLe_drop n0 (tlw1448_Bexp q) Hle) Hsepl).
-      * exact Hle.
-Qed.
+      * (* search face: the re-based search does not overshoot n0 *)
+        exact (tlw1448_nsep_rebase_least (tlw1459_ckf q kc) q n0 Hle
+                 (leiblw_id_eq (lw5n_sep_dec q n0)
+                    (id_eq_SI bool (lw5n_sep_dec q n0) true Hsep))).
+      * (* budget face: the closing order is the budget base itself *)
+        exact Hle.
+Defined.
 
-(* ---- 假设审计（应全 Closed）---- *)
+(* ============================================================ *)
+(* Section 5: assumption audit (every item of this file)        *)
+(* ============================================================ *)
+
+Print Assumptions tlw1459_ckf.
 Print Assumptions tlw1459_fold_closed.
 Print Assumptions tlw1459_fold_closed_leiblw.
 Print Assumptions tlw1459_band.
-
-(* ---- 提取检验（Obj.magic 计数如实登记；ck 走 projT1 路径为观察点）---- *)
-From Stdlib Require Import Extraction.
-Extraction "tlw1459_fold_ext.ml" tlw1448_ck tlw1448_Bexp tlw1459_fold_closed.

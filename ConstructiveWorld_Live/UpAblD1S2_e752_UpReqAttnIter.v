@@ -1,34 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpAblD1S2_e752_UpReqAttnIter.v —— FA-D1 批 D1-③ 判例族扩槽批        *)
-(*   求和交换／绝对值幂等·Δ1 域扩槽引用性消融件（扩槽不重立）            *)
-(*                                                              *)
-(*   槽1 UpReqAttnIter.v L152 sum_swap_i（req 载体层，双行语句逐字）     *)
-(*   槽2 UpReqAttnIter.v L156 abs_ge_zero_i（req 载体层，语句逐字）      *)
-(*                                                              *)
-(*   UpReqAttnMixTime L100/L103/L105 与 UpReqConcMixSel L767/L770/L772   *)
-(*   「扩槽不重立」纪律对六槽零重复立件，仅登记对账（见施工报告分级表）； *)
-(*   L149 保序双槽、未触本两槽，无交集）。                               *)
-(*                                                              *)
-(*   槽1：sumd_sum_swap@UpReqSumD.v:384（req 面列表 Fubini；其头注自述   *)
-(*     「sum_swap_i@AttnIter151 三槽同形一次消解」——源版本为本槽预造，      *)
-(*     逐字直接供给；判例 p7d_swap_of_sum_eq_list@P7BoundedSoftmaxDeep:107   *)
-(*   槽2：fa53_abs_ge_zero_id_dec@fa53_compat_abs.v:141（件3 绝对值幂等）*)
-(*     经装配桥（tsi_rie_setoid，req 取集合层幺等）实例供给直接供给；        *)
-(*     AbsLeId.v:50 ali_abs_ge_zero_id 同形先例在库。                    *)
-(*                                                              *)
-(* 载体分层（诚实降级，T2b 节7／P3S1 段A 同款）：槽1 源版本槽以抽象求和  *)
-(*   声明，转换读法＝sumf ↦ sumd_sumf S0 en（UpReqSumD 具体有限和实例，  *)
-(*   语境与源版本同形，抽象泛型面直接供给零降格）；槽2 抽象 req 面绝对值幂等   *)
-(*   不位（req 面 abs 字段仅逐 eps 邻接），转换＝典范载体实例供给形——    *)
-(*   抽象 R 上不消解，典范载体上成立，诚实登记。                         *)
-(*                                                              *)
-(* 依赖（全部只读使用，原树零改）：CW_ConstructiveWorld_219、            *)
-(*   UpReqSumD、fa53_compat_abs、TempSoftmaxInstantiation。              *)
-(* 纪律：语句面全集合层；零新增未证假设位；逐槽一条引用性消融定理；      *)
-(*   文尾逐件假设面打印收尾。                                            *)
-(*   四检留痕：Live_X/attn/logs/g{1..4}-UpAblD1S2_e752_UpReqAttnIter.*  *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- UpReq attention-iteration reference ablation pieces, completed on Set carriers. *)
 
+(** * UpAblD1S2_e752_UpReqAttnIter: Set-carrier completion of the two UpReqAttnIter iteration slots (double-sum exchange, absolute value bound).
+
+    Mission.  This file formalizes two reference results of the
+      attention-iteration family on Set carriers: the exchange law for a
+      double finite sum over one enumerated carrier type
+      [uabd1s2_iter_sum_swap_i], and the coincidence of an element with
+      its absolute value once zero precedes it [uabd1s2_iter_abs_ge_zero_i].
+
+    Dependencies.  Stdlib [List].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpReqAlgebra], [UpReqSumD], [fa53_compat_abs], and
+      [TempSoftmaxInstantiation] of this development.
+
+    References.  This development, UpAblD1S2_e752_UpReqAttnIter.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q <single-root world> ""
+      UpAblD1S2_e752_UpReqAttnIter.v] compiles cleanly (exit 0) on the
+      Rocq 9.3.0 tree; the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -51,20 +50,31 @@ Require Import fa53_compat_abs.
 Require TempSoftmaxInstantiation.
 Import RealInterfaceEnhancedMod.
 
-(* ============ 段S：槽1 UpReqAttnIter.v L152（sumd 实例供给直接供给） ========
-   原槽世界：Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R} 内
-   Variable sum_swap_i（语句逐字）：forall f : S -> S -> R,
+(* ================= Section S. Double finite sum of UpReqAttnIter, supplied
+   by the concrete sumd instance =================
+
+   The upstream slot is stated in the context {R : Set} {RIS :
+   RealInterfaceEnhancedSetoid R} as the variable sum_swap_i, verbatim:
+   forall f : S -> S -> R,
      req (sumf (fun s => sumf (fun s' => f s s')))
-         (sumf (fun s' => sumf (fun s => f s s')))。
-   转换读法：sumf ↦ sumd_sumf S0 en（具体列表折叠机），源版本逐字直接供给。 *)
+         (sumf (fun s' => sumf (fun s => f s s'))).
+   Tree-face re-anchor (per PA_TempSoftmaxInstantiation: the class
+   RealInterfaceEnhancedSetoid is zero-argument in this tree, its fields
+   at the global Real/real_eq carrier, S02:511/:513): the abstract
+   carrier R is completed at the global Real carrier, the abstract sumf
+   is read as sumd_sumf S0 enum0, the concrete fold over the enumerated
+   list, and the setoid req at the canonical instance reads as real_eq
+   (the discharged face of sumd_sum_swap itself).  Exchanging the two
+   bound variables does not change the accumulated value, since both
+   iterated folds traverse the same finite list, and the concrete
+   instance is supplied verbatim by sumd_sum_swap of UpReqSumD. *)
 Section UabD1S2IterSumFeed.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S0 : Set.
 Variable enum0 : list S0.
 
-Theorem uabd1s2_iter_sum_swap_i : forall f : S0 -> S0 -> R,
-  req (sumd_sumf S0 enum0 (fun s : S0 => sumd_sumf S0 enum0 (fun s' : S0 => f s s')))
-      (sumd_sumf S0 enum0 (fun s' : S0 => sumd_sumf S0 enum0 (fun s : S0 => f s s'))).
+Theorem uabd1s2_iter_sum_swap_i : forall f : S0 -> S0 -> Real,
+  real_eq (sumd_sumf S0 enum0 (fun s : S0 => sumd_sumf S0 enum0 (fun s' : S0 => f s s')))
+          (sumd_sumf S0 enum0 (fun s' : S0 => sumd_sumf S0 enum0 (fun s : S0 => f s s'))).
 Proof.
   intro f.
   exact (sumd_sum_swap S0 enum0 f).
@@ -72,26 +82,32 @@ Qed.
 
 End UabD1S2IterSumFeed.
 
-(* ============ 段A：槽2 UpReqAttnIter.v L156（装配桥实例供给直接供给） =======
-   原槽语句逐字：forall a : R, le zero a -> req (abs a) a。
-   转换＝装配桥实例供给形态（req 幺等），典范载体上由 fa53 件3 直接供给。 *)
+(* ================= Section A. Absolute value bound of UpReqAttnIter, supplied
+   through the setoid bridge instance =================
+
+   The upstream slot reads verbatim: forall a : R, le zero a ->
+   req (abs a) a.  Tree-face re-anchor (per PA_TempSoftmaxInstantiation:
+   the class RealInterfaceEnhancedSetoid is zero-argument in this tree
+   and its bridge instance tsi_rie_setoid takes no carrier argument, so
+   the per-carrier setoid bridge has no tree counterpart): the carrier
+   reads as the interface carrier @S01_BaseRing.R RI0, le/zero/abs as
+   the RealInterface fields of RI0, and the setoid req at the interface
+   as the interface equality Id; once zero precedes a, the element a
+   coincides with its absolute value, and the statement is supplied
+   directly by fa53_abs_ge_zero_id_dec (its discharged face, with the
+   implicit {RI}{DO} slots made explicit). *)
 
 Theorem uabd1s2_iter_abs_ge_zero_i :
   forall (RI0 : RealInterfaceEnhanced) (DO0 : DecidableOrder RI0)
          (a : @S01_BaseRing.R RI0),
-    @RealInterfaceEnhancedMod.le (@S01_BaseRing.R RI0)
-        (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-        (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-            (TempSoftmaxInstantiation.tsi_rie_setoid RI0)) a ->
-    @RealInterfaceEnhancedMod.req (@S01_BaseRing.R RI0)
-        (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-        (@RealInterfaceEnhancedMod.abs (@S01_BaseRing.R RI0)
-            (TempSoftmaxInstantiation.tsi_rie_setoid RI0) a) a.
+    @S01_BaseRing.le RI0 (@S01_BaseRing.zero RI0) a ->
+    Id (@S01_BaseRing.abs RI0 a) a.
 Proof.
   intros RI0 DO0 a Ha.
   exact (@fa53_abs_ge_zero_id_dec RI0 DO0 a Ha).
 Qed.
 
-(* ============ 收尾：文尾逐件假设面打印（G2 留痕） ============ *)
+(* ================= Closing. The assumption audit is printed for each
+   statement ================= *)
 Print Assumptions uabd1s2_iter_sum_swap_i.
 Print Assumptions uabd1s2_iter_abs_ge_zero_i.

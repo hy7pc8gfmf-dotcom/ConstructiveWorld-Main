@@ -1,28 +1,32 @@
-(*
-  piu_zz_jury_cubic.v — third-order Schur–Jury criterion over Q; part 2a of
-  the Poincaré root-limit engine build.
+(* ===================================================================== *)
+(* Module  : piu_zz_jury_cubic                                           *)
+(* Mission. Explicit rational form of the third-order Schur-Jury table   *)
+(*   for a monic cubic lam^3 + a*lam^2 + b*lam + c over Q: the four      *)
+(*   table conditions at unit radius and at a general radius r (Set      *)
+(*   conjunctions of two-sided absolute-value bounds); the scale         *)
+(*   transfer between the radii; the equivalence of the table with the   *)
+(*   Schur-reduced quadratic conditions; the quadratic base case; the    *)
+(*   commutation with the integer form piu_zz_charpoly_int; and the      *)
+(*   concrete instance at radius 25000 with its decision tuple.          *)
+(* Dependencies. Stdlib QArith, Qring; landed modules piu_zz_poincare_   *)
+(*   engine (piu_zz_Ainf/Binf/Cinf, piu_zz_charpoly_int) and             *)
+(*   piu_zz_gauss_pair (qeqT); explicit Q-order lemma chains only.       *)
+(* References. J. Schur, J. reine angew. Math. 147 (1918) 205-232;       *)
+(*   E. I. Jury, A note on the stability of discrete systems;            *)
+(*   S. Elaydi, An Introduction to Difference Equations, 3rd ed.         *)
+(* Constructivity. Statement faces are Set-carried: QltT, QltabsT, QleT  *)
+(*   and qeqT are Set-valued inductives mirroring the stdlib Q order or  *)
+(*   equality literal as their single Prop constructor argument          *)
+(*   (declared here); no complex numbers, no real analysis, zero axioms. *)
+(*   Set-concluded lemmas end Defined (data stays transparent); Qed      *)
+(*   only on the two pure-Prop bridge lemmas piu_zz_jury1_tab_nonzero    *)
+(*   and piu_zz_jury_tab_nonzero_gen: nonvanishing is Prop by nature,    *)
+(*   consumed only inside proofs, never extracted.                       *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> ""            *)
+(*   piu_zz_jury_cubic.v                                                 *)
+(* ===================================================================== *)
 
-  使命：三阶 Schur–Jury 判据的 Q 承载件：Jury 表不等式组的显式有理形（单位圆与
-  一般半径两种）、Jury 表形与 Schur 归约二次形的双向等价（判据核）、二次基底
-  健全性（实根模界）、与特征多项式 piu_zz_charpoly_int 的公度接续及引擎系数
-  (Ainf,Binf,Cinf) 在半径 25000 的具体判定实例；主判据定理（Jury 组 ↔ 全根模
-  界）语句面以注释冻结，证明核留待后续部分。
-  依赖：Stdlib QArith, Qring, Lia；本地件 piu_zz_poincare_engine（Ainf/Binf/
-  Cinf、charpoly_int、piu_zz_charpoly 接口）与 piu_zz_gauss_pair（qeqT 皿·
-  消解波起引）。Q 序推理全程走显式引理链
-  （Qplus_lt_r/Qopp_lt_compat/Qmult_lt_r 系），无黑箱求解器依赖。
-  对标：J. Schur, J. reine angew. Math. 147 (1918) 205-232；J. Jury, "A note
-  on the stability of discrete systems"（三项 Jury 表）；E. I. Jury & B. D. O.
-  Anderson, IEEE Trans. Automatic Control（经典三阶稳定性四条件）；S. Elaydi,
-  An Introduction to Difference Equations, 3rd ed.（Schur 稳定性章）。
-  构造性：语句面全部承于 Set（QltT/QltabsT/QleT 皿、qeqT 皿与 prod 组合；单元
-  判定皿 QltabsT 以双侧不等式承载绝对值，全程无复根对象、无实数分析；消解波将 33 条 Prop 结论全数落 Set 载体——Qlt 系走 QltT、Qle 系走本件 QleT
-  皿、Qeq 系走 qeqT、False 系走 Empty_set，qltabsT_l/qltabsT_r 两逃逸口除名
-  消解）；判定实例与公度引理为可计算 Q 字面，零未证语句入模块。
-  编译配方：rocq c -native-compiler no -q -Q . "" piu_zz_jury_cubic.v
-*)
-
-From Stdlib Require Import QArith Qring Lia.
+From Stdlib Require Import QArith Qring.
 Require Import piu_zz_poincare_engine.
 Require Import piu_zz_gauss_pair.
 
@@ -49,16 +53,16 @@ Lemma piu_zz_qplus_lt_r : forall x y z : Q, QltT x y -> QltT (z + x) (z + y)%Q.
 Proof.
   intros x y z H. apply qltT_intro. destruct H as [H].
   apply (proj2 (Qplus_lt_r x y z)). exact H.
-Qed.
+Defined.
 
 Lemma piu_zz_qplus_le_r : forall x y z : Q, QleT x y -> QleT (z + x) (z + y)%Q.
 Proof.
   intros x y z H. apply QleT_intro. destruct H as [H].
   apply (proj2 (Qplus_le_r x y z)). exact H.
-Qed.
+Defined.
 
 Lemma piu_zz_q01 : QltT 0%Q 1%Q.
-Proof. apply qltT_intro. unfold Qlt. reflexivity. Qed.
+Proof. apply qltT_intro. unfold Qlt. reflexivity. Defined.
 
 Lemma piu_zz_qpos_1pc : forall c : Q, QltT (- c) 1%Q -> QltT 0%Q (1 + c)%Q.
 Proof.
@@ -70,7 +74,7 @@ Proof.
   rewrite Qplus_opp_r in H2.
   rewrite Qplus_comm in H2.
   exact H2.
-Qed.
+Defined.
 
 Lemma piu_zz_qpos_1mc : forall c : Q, QltT c 1%Q -> QltT 0%Q (1 - c)%Q.
 Proof.
@@ -83,7 +87,7 @@ Proof.
   rewrite Qplus_opp_r in H2.
   rewrite (Qplus_comm (- c) 1) in H2.
   exact H2.
-Qed.
+Defined.
 
 Lemma piu_zz_qpos_of_qle1 : forall z : Q, QleT 1%Q z -> QltT 0%Q z.
 Proof.
@@ -91,7 +95,7 @@ Proof.
   apply (Qlt_le_trans 0%Q 1%Q z).
   - unfold Qlt. vm_compute. reflexivity.
   - exact H.
-Qed.
+Defined.
 
 Lemma piu_zz_qle_sub1 : forall z : Q, QleT 1%Q z -> QleT 0%Q (z - 1)%Q.
 Proof.
@@ -104,7 +108,7 @@ Proof.
   rewrite Qplus_opp_r in H2.
   rewrite (Qplus_comm (-1) z) in H2.
   exact H2.
-Qed.
+Defined.
 
 Lemma piu_zz_qlt_sum : forall x y : Q, QleT 0%Q x -> QltT 0%Q y%Q ->
   QltT 0%Q (x + y)%Q.
@@ -116,7 +120,7 @@ Proof.
   destruct Hxy as [Hxy]. destruct Hx as [Hx].
   rewrite Qplus_0_r in Hxy.
   exact (Qle_lt_trans 0%Q x (x + y) Hx Hxy).
-Qed.
+Defined.
 
 Lemma piu_zz_qlt_of_pos_diff : forall x y : Q, QltT 0%Q (x - y)%Q -> QltT y x.
 Proof.
@@ -128,7 +132,7 @@ Proof.
   rewrite Qplus_0_r in H2.
   assert (Hrid : (y + (x - y) == x)%Q) by ring.
   rewrite Hrid in H2. exact H2.
-Qed.
+Defined.
 
 Lemma piu_zz_pos_diff_of_qlt : forall x y : Q, QltT y x -> QltT 0%Q (x - y)%Q.
 Proof.
@@ -141,7 +145,7 @@ Proof.
   rewrite Qplus_opp_r in H2.
   rewrite (Qplus_comm (- y) x) in H2.
   exact H2.
-Qed.
+Defined.
 
 Lemma piu_zz_qlt_of_pos_sum : forall x y : Q, QltT 0%Q (x + y)%Q ->
   QltT (- y) x.
@@ -154,7 +158,7 @@ Proof.
   rewrite Qplus_0_r in H2.
   assert (Hrid : (- y + (x + y) == x)%Q) by ring.
   rewrite Hrid in H2. exact H2.
-Qed.
+Defined.
 
 Lemma piu_zz_pos_sum_of_qlt : forall x y : Q, QltT (- y) x ->
   QltT 0%Q (x + y)%Q.
@@ -167,7 +171,7 @@ Proof.
   rewrite Qplus_opp_r in H2.
   rewrite Qplus_comm in H2.
   exact H2.
-Qed.
+Defined.
 
 Lemma piu_zz_qpos_pqp1 : forall p q : Q, QltT (- p) (1 + q)%Q ->
   QltT 0%Q (p + q + 1)%Q.
@@ -181,7 +185,7 @@ Proof.
   destruct (piu_zz_pos_sum_of_qlt p (1 + q)%Q (qltT_intro _ _ Hsw)) as [Ht].
   rewrite <- Hrid2 in Ht.
   apply qltT_intro. exact Ht.
-Qed.
+Defined.
 
 Lemma piu_zz_qpos_zmq : forall z q : Q, QleT 1%Q z -> QltT q 1%Q ->
   QltT 0%Q (z - q)%Q.
@@ -195,11 +199,11 @@ Proof.
   destruct Hz as [Hz].
   assert (Hrid : (z - 1 + (1 - q) == z - q)%Q) by ring.
   rewrite Hrid in Hz. exact Hz.
-Qed.
+Defined.
 
 Lemma piu_zz_qle_of_qlt0 : forall x : Q, QltT 0%Q x -> QleT 0%Q x.
 Proof. intros x H. apply QleT_intro. destruct H as [H].
-  apply (Qlt_le_weak 0%Q x). exact H. Qed.
+  apply (Qlt_le_weak 0%Q x). exact H. Defined.
 
 Lemma piu_zz_qlt_neg_swap1 : forall z : Q, QltT (-1) z -> QltT (- z) 1%Q.
 Proof.
@@ -209,7 +213,7 @@ Proof.
   apply qltT_intro.
   destruct H2 as [H2].
   rewrite (Qopp_involutive 1%Q) in H2. exact H2.
-Qed.
+Defined.
 
 Lemma piu_zz_qle_neg_swap1 : forall z : Q, QleT z (-1)%Q -> QleT 1%Q (- z).
 Proof.
@@ -217,10 +221,10 @@ Proof.
   apply QleT_intro.
   rewrite <- (Qopp_involutive 1%Q).
   apply Qopp_le_compat. destruct H as [H]. exact H.
-Qed.
+Defined.
 
-(* Case split fuel: the 9.1 toolface has no Qle_lt_dec; Qle_bool plus
-   Qle_bool_iff / Qnot_le_lt carries the two-sided split. *)
+(* Decidable two-sided split: this Q library has no Qle_lt_dec;         *)
+(* Qle_bool plus Qle_bool_iff / Qnot_le_lt carries the split.           *)
 Lemma piu_zz_qlt_of_qle_bool_false : forall x y : Q,
   Qle_bool x y = false -> QltT y x.
 Proof.
@@ -230,22 +234,22 @@ Proof.
   intros Hle.
   assert (Ht : Qle_bool x y = true) by (apply Qle_bool_iff; exact Hle).
   rewrite Hb in Ht. discriminate Ht.
-Qed.
+Defined.
 
 Lemma piu_zz_qlt00_false : QltT 0%Q 0%Q -> Empty_set.
 Proof. intros H. destruct H as [H]. unfold Qlt in H. vm_compute in H.
-  discriminate H. Qed.
+  discriminate H. Defined.
 
 (* Multiplicative transfer (positive scalars), via Qmult_lt_r. *)
 Lemma piu_zz_qpos_mul_r : forall x k : Q, QltT 0%Q k -> QltT 0%Q x ->
   QltT 0%Q (x * k)%Q.
 Proof. intros x k Hk Hx. apply qltT_intro. destruct Hk as [Hk].
-  destruct Hx as [Hx]. apply Qmult_lt_0_compat; assumption. Qed.
+  destruct Hx as [Hx]. apply Qmult_lt_0_compat; assumption. Defined.
 
 Lemma piu_zz_qpos_mul_l : forall x k : Q, QltT 0%Q k -> QltT 0%Q x ->
   QltT 0%Q (k * x)%Q.
 Proof. intros x k Hk Hx. apply qltT_intro. destruct Hk as [Hk].
-  destruct Hx as [Hx]. apply Qmult_lt_0_compat; assumption. Qed.
+  destruct Hx as [Hx]. apply Qmult_lt_0_compat; assumption. Defined.
 
 Lemma piu_zz_qpos_of_mul_r : forall x k : Q, QltT 0%Q k ->
   QltT 0%Q (x * k)%Q -> QltT 0%Q x.
@@ -254,7 +258,7 @@ Proof.
   destruct Hk as [Hk]. destruct H as [H].
   apply (proj1 (Qmult_lt_r 0%Q x k Hk)).
   rewrite Qmult_0_l. exact H.
-Qed.
+Defined.
 
 Lemma piu_zz_qpos_of_mul_l : forall x k : Q, QltT 0%Q k ->
   QltT 0%Q (k * x)%Q -> QltT 0%Q x.
@@ -264,7 +268,7 @@ Proof.
   destruct Hk as [Hk]. destruct H as [H].
   apply (proj1 (Qmult_lt_r 0%Q x k Hk)).
   rewrite (Qmult_0_l k). rewrite <- (Qmult_comm k x). exact H.
-Qed.
+Defined.
 
 (* Sixth-power positivity, used by the radius-r scale transfers. *)
 Lemma piu_zz_qpos_r6 : forall r : Q, QltT 0%Q r ->
@@ -281,33 +285,33 @@ Proof.
   assert (Hr5 : (0 < r*r*r*r*r)%Q)
     by (apply (Qmult_lt_0_compat (r*r*r*r) r); assumption).
   apply (Qmult_lt_0_compat (r*r*r*r*r) r); assumption.
-Qed.
+Defined.
 
 (* Rational algebra identities used as rewrite rules. *)
 Lemma piu_zz_jury_diff_sq : forall c : Q,
   qeqT ((1 - c) * (1 + c))%Q (1 - c*c)%Q.
-Proof. intros c. apply qeqT_intro. ring. Qed.
+Proof. intros c. apply qeqT_intro. ring. Defined.
 
 Lemma piu_zz_jury_diff_sq_gen : forall c r : Q,
   qeqT ((r*r*r - c) * (r*r*r + c))%Q (r*r*r*r*r*r - c*c)%Q.
-Proof. intros c r. apply qeqT_intro. ring. Qed.
+Proof. intros c r. apply qeqT_intro. ring. Defined.
 
 Lemma piu_zz_jury_fact_pos : forall a b c : Q,
   qeqT (1 - c*c + (b - a*c) - (a - b*c))%Q ((1 + c)*(1 - a + b - c))%Q.
-Proof. intros a b c. apply qeqT_intro. ring. Qed.
+Proof. intros a b c. apply qeqT_intro. ring. Defined.
 
 Lemma piu_zz_jury_fact_neg : forall a b c : Q,
   qeqT (1 - c*c + (b - a*c) + (a - b*c))%Q ((1 - c)*(1 + a + b + c))%Q.
-Proof. intros a b c. apply qeqT_intro. ring. Qed.
+Proof. intros a b c. apply qeqT_intro. ring. Defined.
 
 Lemma piu_zz_quad_factor : forall p q z : Q,
   qeqT ((z - 1) * (z - q) + z * (p + q + 1))%Q (z*z + p*z + q)%Q.
-Proof. intros p q z. apply qeqT_intro. ring. Qed.
+Proof. intros p q z. apply qeqT_intro. ring. Defined.
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 1a: the Jury table in explicit rational form at unit      *)
-(* radius.  For the monic cubic f(lam) = lam^3 + a*lam^2 + b*lam + c    *)
-(* the four Schur-Jury conditions read:                                 *)
+(* Part 1a: the Jury table in explicit rational form at unit radius.    *)
+(* For the monic cubic f(lam) = lam^3 + a*lam^2 + b*lam + c the four    *)
+(* Schur-Jury conditions read:                                          *)
 (*   J1 |c| < 1,  J2 1 + a + b + c > 0,  J3 1 - a + b - c > 0,          *)
 (*   J4 |b - a*c| < 1 - c*c.                                            *)
 (* The table-reduction denominator 1 - c*c is nonzero as a consequence  *)
@@ -340,7 +344,7 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 1b: the Jury table in explicit rational form at radius r. *)
+(* Part 1b: the Jury table in explicit rational form at radius r.       *)
 (* Scaling lam = r*mu turns the unit conditions into purely polynomial  *)
 (* inequalities (multiplied through by the positive powers r^3, r^6):   *)
 (*   J1 |c| < r^3,                                                      *)
@@ -379,7 +383,7 @@ Proof.
   destruct (piu_zz_qlt00_false (qltT_intro _ _ H3)).
 Qed.
 
-(* Scale transfer, engine direction: conditions at radius r in the      *)
+(* Scale transfer, to-unit direction: conditions at radius r in the    *)
 (* coefficients (a,b,c) give the unit-radius conditions for the scaled  *)
 (* triple (a/r, b/r^2, c/r^3), expressed through scaling equations to   *)
 (* avoid rational division in the statement.                            *)
@@ -473,9 +477,9 @@ Proof.
            assert (Ht : QltT (b' - a'*c') (1 - c'*c')%Q)
              by (apply piu_zz_qlt_of_pos_diff; exact Hpos).
            destruct Ht as [Ht]. exact Ht.
-Qed.
+Defined.
 
-(* Scale transfer, inverse direction: unit-radius conditions for a      *)
+(* Scale transfer, from-unit direction: unit-radius conditions for a    *)
 (* scaled triple give the radius-r conditions for the unscaled          *)
 (* coefficients.                                                        *)
 Lemma piu_zz_jury_scale_from_unit :
@@ -557,15 +561,15 @@ Proof.
            apply piu_zz_qpos_mul_l.
            ++ exact Hr6.
            ++ apply piu_zz_pos_sum_of_qlt. apply qltT_intro. exact H4n.
-Qed.
+Defined.
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 2: the Schur-reduction core at unit radius (form-A        *)
-(* algebraic kernel).  With k = c the Schur reduction of                *)
-(* f(lam) = lam^3 + a*lam^2 + b*lam + c produces the quadratic          *)
+(* Part 2: the Schur-reduction core at unit radius (algebraic kernel).  *)
+(* With the Schur reduction of f(lam) = lam^3 + a*lam^2 + b*lam + c     *)
+(* producing the quadratic                                             *)
 (*   lam^2 + p*lam + q,  p = (a - b*c)/(1 - c*c),                       *)
 (*                      q = (b - a*c)/(1 - c*c),                        *)
-(* and the unit-disk condition for f is equivalent to |c| < 1 together  *)
+(* the unit-disk condition for f is equivalent to |c| < 1 together      *)
 (* with the quadratic conditions |q| < 1 and |p| < 1 + q.  Clearing the *)
 (* positive denominator 1 - c*c carries both reduced conditions         *)
 (* two-sided, giving piu_zz_schur_red below; the equivalence with the   *)
@@ -615,7 +619,7 @@ Proof.
         assert (Ht : QltT (a - b*c) (1 - c*c + (b - a*c))%Q)
           by (apply piu_zz_qlt_of_pos_diff; apply qltT_intro; exact Hd).
         destruct Ht as [Ht]. exact Ht.
-Qed.
+Defined.
 
 Lemma piu_zz_schur_red_to_jury1 : forall a b c : Q,
   piu_zz_schur_red a b c -> piu_zz_jury1_conds a b c.
@@ -657,13 +661,13 @@ Proof.
            apply qltT_intro. exact H1n.
         -- apply qltT_intro. exact Hs.
       * exact HS2.
-Qed.
+Defined.
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 2b: quadratic base case of the Schur chain, real-root     *)
-(* face.  If |q| < 1 and |p| < 1 + q then every rational (indeed every  *)
-(* real) root of lam^2 + p*lam + q lies strictly inside the unit disk.  *)
-(* The certificate is the factorization piu_zz_quad_factor,             *)
+(* Part 2b: quadratic base case of the Schur chain, rational-root       *)
+(* soundness.  If |q| < 1 and |p| < 1 + q then every rational (indeed   *)
+(* every real) root of lam^2 + p*lam + q lies strictly inside the unit  *)
+(* disk.  The certificate is the factorization piu_zz_quad_factor,      *)
 (*   lam^2 + p*lam + q = (lam - 1)*(lam - q) + lam*(p + q + 1),         *)
 (* whose two summands are nonnegative resp. positive once lam >= 1.     *)
 (* ------------------------------------------------------------------ *)
@@ -703,7 +707,7 @@ Proof.
               end) as Heq.
   rewrite Heq in Hpos.
   exact (piu_zz_qlt00_false (qltT_intro _ _ Hpos)).
-Qed.
+Defined.
 
 Lemma piu_zz_quad_schur_sound : forall p q z : Q,
   QltabsT q 1%Q -> QltabsT p (1 + q)%Q ->
@@ -738,16 +742,16 @@ Proof.
                   (qltabsT_intro p (1 + q)%Q Hpn Hpp)
                   (QleT_intro 1%Q z%Q Hb) Heqz).
     + apply piu_zz_qlt_of_qle_bool_false. exact Hb.
-Qed.
+Defined.
 
 (* ------------------------------------------------------------------ *)
-(* Born piece 3: the wiring face to the engine characteristic           *)
-(* polynomial.  The generic Jury cubic at the engine coefficient triple *)
-(* is, after clearing the denominator 108, exactly the integer form     *)
-(* piu_zz_charpoly_int of piu_zz_poincare_engine; and the triple        *)
-(* satisfies the radius-r Jury table at r = 25000, which brackets the   *)
-(* dominant root from above with an explicit rational margin (the       *)
-(* numerical reading:  |Cinf| = 2048/108 ~ 18.96 << r^3,                *)
+(* Part 3: connection to the characteristic polynomial supplied by      *)
+(* piu_zz_poincare_engine.  The generic Jury cubic at the coefficient   *)
+(* triple (piu_zz_Ainf, piu_zz_Binf, piu_zz_Cinf) is, after clearing    *)
+(* the denominator 108, exactly the integer form piu_zz_charpoly_int;   *)
+(* and the triple satisfies the radius-r Jury table at r = 25000, which *)
+(* brackets the dominant root from above with an explicit rational      *)
+(* margin (the numerical reading:  |Cinf| = 2048/108 ~ 18.96 << r^3,    *)
 (* f(25000) ~ 1.97e12 > 0,  -f(-25000) > 0,  J4 margin ~ 2.4e26).       *)
 (* ------------------------------------------------------------------ *)
 
@@ -765,7 +769,7 @@ Proof.
   unfold piu_zz_jury_engine_poly, piu_zz_jury_poly,
     piu_zz_Ainf, piu_zz_Binf, piu_zz_Cinf, piu_zz_charpoly_int.
   ring.
-Qed.
+Defined.
 
 Definition piu_zz_jury_engine_radius : Q := 25000%Q.
 
@@ -776,11 +780,11 @@ Proof.
   unfold piu_zz_jury_conds, piu_zz_Ainf, piu_zz_Binf, piu_zz_Cinf,
     piu_zz_jury_engine_radius.
   repeat split; unfold Qlt; vm_compute; reflexivity.
-Qed.
+Defined.
 
 (* ------------------------------------------------------------------ *)
-(* Decision data face: the five comparison operands of the Jury table   *)
-(* as one computable rational tuple, together with the engine instance. *)
+(* Decision data: the five comparison operands of the Jury table as     *)
+(* one computable rational tuple, together with the engine instance.    *)
 (* ------------------------------------------------------------------ *)
 
 Definition piu_zz_jury_qty (a b c r : Q) : Q * Q * Q * Q * Q :=
@@ -794,86 +798,67 @@ Definition piu_zz_jury_witness : Q * Q * Q * Q * Q :=
   piu_zz_jury_qty piu_zz_Ainf piu_zz_Binf piu_zz_Cinf
     piu_zz_jury_engine_radius.
 
-(* ================================================================== *)
-(* FROZEN STATEMENT — piu_zz_jury_cubic_criterion                       *)
-(* (proof core reserved for later parts; frozen here as a comment so    *)
-(* that this compiled module carries no unproved claim)                 *)
+(* ------------------------------------------------------------------ *)
+(* Remark on the criterion core (statement recorded in comment only;    *)
+(* this compiled module carries no unproved claim).                     *)
 (*                                                                      *)
 (*   The root side of the criterion, carried purely in rational         *)
-(*   coefficients (no complex root objects), is assembled in two        *)
-(*   stages:                                                            *)
+(*   coefficients (no complex root objects), assembles in two stages:   *)
 (*   (i)  circle separation: the resultant of f(X) = X^3 + a*X^2 +      *)
 (*        b*X + c and h(X) = c*X^3 + b*r^2*X^2 + a*r^4*X + r^6 is       *)
-(*        nonzero — a rational decidable statement equivalent to f      *)
+(*        nonzero, a decidable rational statement equivalent to f       *)
 (*        having no root on the circle |z| = r;                         *)
 (*   (ii) the Schur count: the sign chain of the recursive Schur        *)
-(*        reduction (born here at the first step: piu_zz_jury1_conds    *)
-(*        vs piu_zz_schur_red, plus the quadratic base case             *)
-(*        piu_zz_quad_schur_sound) deciding that all three roots lie    *)
-(*        strictly inside the circle.                                   *)
+(*        reduction deciding that all three roots lie strictly inside   *)
+(*        the circle; its first step (piu_zz_jury1_conds vs             *)
+(*        piu_zz_schur_red, both directions) and its quadratic base     *)
+(*        case (piu_zz_quad_schur_sound) are proved above.              *)
 (*                                                                      *)
-(*   Theorem piu_zz_jury_cubic_criterion :                              *)
+(*   Recorded statement (not compiled here):                            *)
 (*     forall a b c r : Q, (0 < r)%Q ->                                 *)
-(*     piu_zz_jury_conds a b c r <->                                    *)
-(*       (circle separation (i)) /\ (Schur count (ii)).                 *)
+(*       piu_zz_jury_conds a b c r <-> (i) /\ (ii).                     *)
 (*                                                                      *)
-(*   Sufficiency direction status: steps (i)+(ii) reduce the deep part  *)
-(*   to the Schur-Cohn induction over the complex-root pairing; the     *)
-(*   rational-root face alone is strictly weaker (the polynomial        *)
-(*   X^3 - 2 has no rational root yet violates J1), so no one-direction *)
-(*   rational-root reading of the master statement is sound.            *)
-(*                                                                      *)
-(* Sub-lemma checklist (statement shape / difficulty / proof outlook):  *)
-(*  L2a-1 scale transfer both directions — Proved above                   *)
-(*        (piu_zz_jury_scale_to_unit / _from_unit).                     *)
-(*  L2a-2 unit Jury table vs Schur-reduced quadratic conditions, both   *)
-(*        directions (the reduction-step algebra) — Proved above          *)
-(*        (piu_zz_jury1_to_schur_red / piu_zz_schur_red_to_jury1).      *)
-(*  L2a-3 quadratic base case, real-root soundness — Proved above         *)
-(*        (piu_zz_quad_no_root_ge1 / piu_zz_quad_schur_sound).          *)
-(*  L2a-4 table-denominator nonvanishing from J1 — Proved above           *)
-(*        (piu_zz_jury1_tab_nonzero / piu_zz_jury_tab_nonzero_gen).     *)
-(*  L2a-5 wiring: engine poly commutation + concrete instance at        *)
-(*        r = 25000 — Proved above (piu_zz_jury_engine_poly_commuted,     *)
-(*        piu_zz_jury_instance_engine).                                 *)
-(*  L2a-alpha resultant face: the 6x6 Sylvester determinant of f and h  *)
-(*        as a rational polynomial in (a,b,c,r), its nonvanishing       *)
-(*        carried in QneqT — mechanical but verbose — born-able next    *)
-(*        part (determinant by cofactor over Q; no division needed).    *)
-(*  L2a-beta Schur-Cohn sufficiency: jury table implies all (complex)   *)
-(*        roots inside the circle, closing the induction started by     *)
-(*        L2a-2/3 against the root pairing of the Schur transform —     *)
-(*        the research core of the criterion; routes: Schur-Cohn        *)
-(*        determinantal form, or Hermite-Fujiwara inertia counted by    *)
-(*        principal-minor signs (Sylvester criterion).                  *)
-(*  L2a-gamma engine instantiation at r = rho plus/minus eps with       *)
-(*        rational interval certificates for (Ainf,Binf,Cinf),          *)
-(*        mechanical after L2a-beta; the r = 25000 outer certificate    *)
-(*        is already born (L2a-5) and the pairing with Vieta            *)
-(*        |N1|^2 = 512/(27*N3) supplies the inner radius data.          *)
-(* ================================================================== *)
-
-(* ------------------------------------------------------------------ *)
-(* Audit: assumption accounting and decision-data extraction probe.     *)
+(*   A rational-root reading of the root side is strictly weaker and    *)
+(*   cannot replace it: X^3 - 2 has no rational root at all, hence      *)
+(*   vacuously satisfies any rational-root condition, yet it violates   *)
+(*   J1 (|c| < 1 fails for c = -2) while possessing a real root         *)
+(*   outside the unit circle.                                           *)
 (* ------------------------------------------------------------------ *)
 
-Print Assumptions piu_zz_qpos_of_mul_r.
-Print Assumptions piu_zz_qpos_of_mul_l.
-Print Assumptions piu_zz_qpos_mul_r.
-Print Assumptions piu_zz_qpos_mul_l.
+(* ------------------------------------------------------------------ *)
+(* Assumption audit: one Print Assumptions per named lemma of this      *)
+(* module, followed by the decision-data extraction probe.              *)
+(* ------------------------------------------------------------------ *)
+
+Print Assumptions piu_zz_q01.
+Print Assumptions piu_zz_qplus_lt_r.
+Print Assumptions piu_zz_qplus_le_r.
 Print Assumptions piu_zz_qpos_1pc.
 Print Assumptions piu_zz_qpos_1mc.
 Print Assumptions piu_zz_qpos_of_qle1.
-Print Assumptions piu_zz_qpos_pqp1.
 Print Assumptions piu_zz_qle_sub1.
 Print Assumptions piu_zz_qlt_sum.
 Print Assumptions piu_zz_qlt_of_pos_diff.
 Print Assumptions piu_zz_pos_diff_of_qlt.
 Print Assumptions piu_zz_qlt_of_pos_sum.
 Print Assumptions piu_zz_pos_sum_of_qlt.
+Print Assumptions piu_zz_qpos_pqp1.
 Print Assumptions piu_zz_qpos_zmq.
+Print Assumptions piu_zz_qle_of_qlt0.
 Print Assumptions piu_zz_qlt_neg_swap1.
 Print Assumptions piu_zz_qle_neg_swap1.
+Print Assumptions piu_zz_qlt_of_qle_bool_false.
+Print Assumptions piu_zz_qlt00_false.
+Print Assumptions piu_zz_qpos_mul_r.
+Print Assumptions piu_zz_qpos_mul_l.
+Print Assumptions piu_zz_qpos_of_mul_r.
+Print Assumptions piu_zz_qpos_of_mul_l.
+Print Assumptions piu_zz_qpos_r6.
+Print Assumptions piu_zz_jury_diff_sq.
+Print Assumptions piu_zz_jury_diff_sq_gen.
+Print Assumptions piu_zz_jury_fact_pos.
+Print Assumptions piu_zz_jury_fact_neg.
+Print Assumptions piu_zz_quad_factor.
 Print Assumptions piu_zz_jury1_tab_nonzero.
 Print Assumptions piu_zz_jury_tab_nonzero_gen.
 Print Assumptions piu_zz_jury_scale_to_unit.
@@ -884,19 +869,5 @@ Print Assumptions piu_zz_quad_no_root_ge1.
 Print Assumptions piu_zz_quad_schur_sound.
 Print Assumptions piu_zz_jury_engine_poly_commuted.
 Print Assumptions piu_zz_jury_instance_engine.
-Print Assumptions piu_zz_qpos_r6.
-Print Assumptions piu_zz_qlt_of_qle_bool_false.
-(* 补审块：33 条消解面中原件漏审的 10 条（qltabsT_l/qltabsT_r 两行
-   系除名消解随件除位，故现行 29 行＋补审 10 行＝39 行全 Closed）。 *)
-Print Assumptions piu_zz_q01.
-Print Assumptions piu_zz_qplus_lt_r.
-Print Assumptions piu_zz_qplus_le_r.
-Print Assumptions piu_zz_qlt00_false.
-Print Assumptions piu_zz_qle_of_qlt0.
-Print Assumptions piu_zz_jury_diff_sq.
-Print Assumptions piu_zz_jury_diff_sq_gen.
-Print Assumptions piu_zz_jury_fact_pos.
-Print Assumptions piu_zz_jury_fact_neg.
-Print Assumptions piu_zz_quad_factor.
 
 Extraction "piu_zz_jury_data.ml" piu_zz_jury_qty piu_zz_jury_witness.

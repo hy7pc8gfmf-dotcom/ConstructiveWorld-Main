@@ -1,73 +1,74 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* QstepConvergenceBound.v —— 位 C9：qstep 迭代收敛步数界          *)
-(*   （A4 移植榜 T9：迭代 eps 形模板 → Q 层 qstep 轨道移植）          *)
-(* ------------------------------------------------------------ *)
-(* 受体（单步收缩引擎，直接使用 .vo）：                               *)
-(*   S13_NLiveAudit.v L461 qstep_contracts：                        *)
-(*     forall h x g, QltT 0 h -> QleT' h (Qabs (g - x)) ->          *)
-(*       QId (Qabs (g - qstep h x g)) (Qabs (g - x) - h).           *)
-(*   qstep h x g = x + h * qsign (g - x)（L407）。                  *)
-(* 供体（迭代 eps 形模板，结构移植）：                                *)
-(*   UpReqGeomIter.v L587 geodi_iter_one_step_eps /                  *)
-(*   L663 two_steps_eps / L777 policy_iter_kl_geom_iter_eps：        *)
-(*   「t 步幂 κ^t·KL0 + eps 出口 + 可计算步数」形。                  *)
-(* ------------------------------------------------------------ *)
-(* 合成主件（全部 Q 层、出口零 Prop 语句面）：                        *)
-(*   qstep_iter_geometric_bound：                                   *)
-(*     forall r x0 xg k, QltT r 1 -> QleT' 0 r ->                   *)
-(*       QleT' (Qabs (xg - qiter r x0 xg k)) (qpow r k * Qabs (xg - x0)) *)
-(*     （前提面照 qstep_contracts 的 QltT/QleT' 面；内含 QId 精确形    *)
-(*      qiter_dist_geometric_id：dist_k == r^k·dist_0。）            *)
-(*   qstep_step_bound：                                             *)
-(*     forall r x0 xg eps, QltT 0 r -> QltT r 1 -> QltT' 0 eps ->    *)
-(*       sigT (fun N => forall k, (N <= k)%nat ->                   *)
-(*         QleT' (Qabs (xg - qiter r x0 xg k)) eps)                 *)
-(*     其中 N = qstep_step_N := Z.to_nat (Qceiling (d0/(eps·(1−r)))) *)
-(*     —— 由 r<1 的几何倒数经 Qceiling 的显式可计算步数公式。          *)
-(* 支撑件 ≥2：                                                       *)
-(*   qpow_mono_dec（r<1 幂单调递减件，QleT' 面）                     *)
-(*   qiter_dist_recur（迭代距离递推件，QId 面，逐例使用受体）          *)
-(*   qbern_kt（Bernoulli 型幂界：(1+kt)·r^k ≤ 1，可计算步数引擎）     *)
-(* ------------------------------------------------------------ *)
-(* 红线自审：出口 QltT'/QleT'/sigT；零 承认 族、零经典逻辑；          *)
-(*   文末 Print Assumptions ≥2；nat 加法全限定 PeanoNat.Nat.add；     *)
-(*   Q_scope 内 change 项带 %nat/%Z 标注；apply 显式喂项序；           *)
-(*   本版 stdlib 无 Qabs_eq——Qabs_pos/Qabs_neg + Q_dec 三分替代。    *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Module   : QstepConvergenceBound                                         *)
+(* Mission. Convergence speed of the rational fixed-point iteration          *)
+(*   x_{k+1} = x_k + (1-r)*|x*-x_k|*sgn(x*-x_k) with rate r in [0,1):       *)
+(*   exact geometric law dist_k == r^k*dist_0 (QId), bound dist_k <=        *)
+(*   r^k*dist_0 (QleT'), and computable step count                          *)
+(*   N = ceil(dist_0/(eps*(1-r))) meeting any eps > 0, as a sigT witness.   *)
+(* Dependencies. S01_BaseRing (Id, the Set-layer identity type);            *)
+(*   S02_CauchyComplete (QltT/QleT'/QeqT faces and bridges),                *)
+(*   S12_B5RecycleSF (QId/qid_intro/qid_elim), S13_NLiveAudit (qstep,       *)
+(*   qstep_contracts, qsign_zero, qle_congr_l/r); Stdlib QArith (+Qabs,     *)
+(*   Qround, Qminmax), ZArith, Arith, Bool, Lia.                            *)
+(* References. Single-step contraction contract qstep_contracts of          *)
+(*   S13_NLiveAudit (QltT 0 h -> QleT' h |g-x| -> QId ...); iterated-eps    *)
+(*   geometric template (t-step power times eps exit with computable step   *)
+(*   count) realized via the Bernoulli-type power bound (1+k*t)*r^k <= 1,   *)
+(*   proven from rate normalization r = 1-t and the recursion               *)
+(*   (1+(k+1)t)r == (1+kt) - (k+1)t^2 with Qsquare_nonneg.                  *)
+(* Constructivity. All statement faces are decidable Set forms (QltT/QleT'/ *)
+(*   QId/QeqT over Qlt_bool/Qle_bool/Qeq_bool); the existential of          *)
+(*   qstep_step_bound carries the explicit witness qstep_step_N; every      *)
+(*   Set-faced lemma ends Defined so carrier content extracts; Qed closes   *)
+(*   only pure Prop-side order derivations (Qle/Qlt/Qeq transport and the   *)
+(*   Bernoulli engine), never an extraction face. Zero axioms, zero         *)
+(*   classical logic, zero admits; splits use the Set-layer Q_dec.          *)
+(* Build. coqc -native-compiler no -q -Q <Set Live root> ""                 *)
+(*   QstepConvergenceBound.v (own directory as workdir; the Set Live world  *)
+(*   supplies all .vo dependencies).                                        *)
+(* ========================================================================= *)
 
+From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
+               QArith.Qminmax.
+From Stdlib Require Import
+               Arith.Arith ZArith.ZArith Bool.Bool Lia.
+From Stdlib Require Import Setoid Morphisms.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S12_B5RecycleSF.
 Require Import S13_NLiveAudit.
-Require Import UpReqGeomIter.
-From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qround
-               Lists.List Bool.Bool Arith.Arith ZArith.ZArith.
-From Stdlib Require Import Setoid Morphisms.
-From Stdlib Require Import Lia QArith.Qminmax.
 
 (* ============================================================ *)
-(* A. 薄壳严格 T 面：QltT'（对偶 S02 QleT' 的 bool 反映形；           *)
-(*    S02 只有 QltT/QleT'，补严格比较的 T' 面）                  *)
+(* Section A. The strict comparison face QltT' (dual of QleT'):  *)
+(*   the Set-layer mirror of Qlt decided by Qlt_bool; S02        *)
+(*   carries QltT/QleT' only, so the strict face lives here.     *)
 (* ============================================================ *)
 
 Definition QltT' (x y : Q) : Set := Id (Qlt_bool x y) true.
 
 Lemma QltT'_to_QltT : forall x y : Q, QltT' x y -> QltT x y.
-Proof. intros x y H. exact H. Qed.
+Proof. intros x y H. exact H. Defined.
 
 Lemma QltT'_to_Qlt : forall x y : Q, QltT' x y -> Qlt x y.
-Proof. intros x y H. exact (QltT_to_Qlt x y H). Qed.
+Proof. intros x y H. exact (QltT_to_Qlt x y H). Defined.
 
 Lemma Qlt_to_QltT' : forall x y : Q, Qlt x y -> QltT' x y.
-Proof. intros x y H. exact (Qlt_to_QltT x y H). Qed.
+Proof. intros x y H. exact (Qlt_to_QltT x y H). Defined.
 
 (* ============================================================ *)
-(* B. Prop-Q 有序小件（全部经 Qplus_le_compat + Qeq 同余装配，        *)
-(*    避免 lia 对 Q 分母结构的依赖）                                 *)
+(* Section B. Prop-side rational order toolkit (assembled via    *)
+(*   Qplus_le_compat and Qeq congruence, avoiding any reliance   *)
+(*   of lia on the Q fraction structure).                        *)
 (* ============================================================ *)
 
 Lemma qle_congr_l' : forall a b c : Q, a == b -> Qle a c -> Qle b c.
-Proof. exact qle_congr_l. Qed.
+Proof. intros a b c Hab H. exact (QleT'_to_Qle _ _ (qle_congr_l a b c Hab H)). Qed.
+
+Lemma qle_congr_r' : forall a b c : Q, b == c -> Qle a b -> Qle a c.
+Proof. intros a b c Hbc H. exact (QleT'_to_Qle _ _ (qle_congr_r a b c Hbc H)). Qed.
+
+Lemma qeq_leP : forall a b : Q, a == b -> Qle a b.
+Proof. intros a b Hab. exact (QleT'_to_Qle _ _ (qeq_leT' a b (qeq_imp_qeqT a b Hab))). Qed.
 
 Lemma qle_neq_imp_lt : forall x y : Q, Qle x y -> ~ (x == y) -> Qlt x y.
 Proof.
@@ -80,9 +81,9 @@ Qed.
 Lemma qle_pos_minus : forall a b : Q, Qle a b -> Qle 0 (b - a).
 Proof.
   intros a b Hle.
-  apply (qle_congr_l (a + - a) 0 (b - a)).
+  apply (qle_congr_l' (a + - a) 0 (b - a)).
   - ring.
-  - apply (qle_congr_r (a + - a) (b + - a) (b - a)).
+  - apply (qle_congr_r' (a + - a) (b + - a) (b - a)).
     + ring.
     + exact (Qplus_le_compat a b (- a) (- a) Hle (Qle_refl (- a))).
 Qed.
@@ -90,9 +91,9 @@ Qed.
 Lemma qle_minus_pos : forall a b : Q, Qle 0 (b - a) -> Qle a b.
 Proof.
   intros a b H.
-  apply (qle_congr_l (0 + a) a b).
+  apply (qle_congr_l' (0 + a) a b).
   - ring.
-  - apply (qle_congr_r (0 + a) ((b - a) + a) b).
+  - apply (qle_congr_r' (0 + a) ((b - a) + a) b).
     + ring.
     + exact (Qplus_le_compat 0 (b - a) a a H (Qle_refl a)).
 Qed.
@@ -114,9 +115,9 @@ Qed.
 Lemma qle_neg : forall x : Q, Qle x 0 -> Qle 0 (- x).
 Proof.
   intros x H.
-  apply (qle_congr_l (x + - x) 0 (- x)).
+  apply (qle_congr_l' (x + - x) 0 (- x)).
   - ring.
-  - apply (qle_congr_r (x + - x) (0 + - x) (- x)).
+  - apply (qle_congr_r' (x + - x) (0 + - x) (- x)).
     + ring.
     + exact (Qplus_le_compat x 0 (- x) (- x) H (Qle_refl (- x))).
 Qed.
@@ -139,23 +140,22 @@ Lemma qltT_pos_minus : forall a b : Q, QltT a b -> QltT 0 (b - a).
 Proof.
   intros a b Hab. apply Qlt_to_QltT'.
   apply qlt_pos_minus. exact (QltT_to_Qlt a b Hab).
-Qed.
+Defined.
 
 Lemma qleT'_one_minus : forall r : Q, QleT' 0 r -> QleT' (1 - r) 1.
 Proof.
   intros r H. apply Qle_to_QleT'.
   apply (qle_minus_pos (1 - r) 1).
-  apply (qle_congr_r 0 r (1 - (1 - r))).
+  apply (qle_congr_r' 0 r (1 - (1 - r))).
   - ring.
   - exact (QleT'_to_Qle 0 r H).
-Qed.
+Defined.
 
-(* Qabs 三分小件：|y| == 0 ⟺ y == 0；y == 0 \/ 0 < |y|。 *)
+(* Qabs toolkit: |y| == 0 collapses to y == 0; and y == 0 or 0 < |y|. *)
 Lemma qabs_eq0_imp : forall y : Q, Qabs y == 0 -> y == 0.
 Proof.
   intros y Hy. destruct (Q_dec y 0) as [[Hy1 | Hy1] | Hy1].
-  - (* y < 0 *)
-    exfalso.
+  - exfalso.
     assert (Hle : Qle y 0) by (exact (Qlt_le_weak y 0 Hy1)).
     rewrite (Qabs_neg y Hle) in Hy.
     assert (Hy0 : y == 0).
@@ -163,66 +163,59 @@ Proof.
       - ring.
       - rewrite Hy. reflexivity. }
     rewrite Hy0 in Hy1. exact (Qlt_irrefl 0 Hy1).
-  - (* 0 < y *)
-    exfalso.
+  - exfalso.
     assert (Hle : Qle 0 y) by (exact (Qlt_le_weak 0 y Hy1)).
     rewrite (Qabs_pos y Hle) in Hy.
     rewrite Hy in Hy1. exact (Qlt_irrefl 0 Hy1).
-  - (* y == 0 *)
-    exact Hy1.
+  - exact Hy1.
 Qed.
 
 Lemma qlt_abs_cases : forall y : Q, y == 0 \/ Qlt 0 (Qabs y).
 Proof.
   intros y. destruct (Q_dec y 0) as [[Hy | Hy] | Hy].
-  - (* y < 0 *)
-    right.
+  - right.
     assert (Hle : Qle y 0) by (exact (Qlt_le_weak y 0 Hy)).
     rewrite (Qabs_neg y Hle). apply qlt_neg. exact Hy.
-  - (* 0 < y *)
-    right.
+  - right.
     assert (Hle : Qle 0 y) by (exact (Qlt_le_weak 0 y Hy)).
     rewrite (Qabs_pos y Hle). exact Hy.
-  - (* y == 0 *)
-    left. exact Hy.
+  - left. exact Hy.
 Qed.
 
-(* Qabs 对 Qeq 的同余（stdlib 未注册 Qabs 形态隐喻，自证）：
-   只用整项重写 + 已注册的 Qopp/Qlt 形态隐喻。 *)
+(* Congruence of Qabs over Qeq (self-proved: only term rewriting and the *)
+(* registered Qopp/Qlt morphisms are used). *)
 Lemma qabs_eq_compat : forall x y : Q, x == y -> Qabs x == Qabs y.
 Proof.
   intros x y Hxy. destruct (Q_dec x 0) as [[Hx | Hx] | Hx].
-  - (* x < 0 *)
-    assert (Hle : Qle x 0) by (exact (Qlt_le_weak x 0 Hx)).
+  - assert (Hle : Qle x 0) by (exact (Qlt_le_weak x 0 Hx)).
     rewrite (Qabs_neg x Hle).
     assert (Hy : Qlt y 0).
     { rewrite <- Hxy. exact Hx. }
     assert (Hle2 : Qle y 0) by (exact (Qlt_le_weak y 0 Hy)).
     rewrite (Qabs_neg y Hle2).
     rewrite Hxy. reflexivity.
-  - (* 0 < x *)
-    assert (Hle : Qle 0 x) by (exact (Qlt_le_weak 0 x Hx)).
+  - assert (Hle : Qle 0 x) by (exact (Qlt_le_weak 0 x Hx)).
     rewrite (Qabs_pos x Hle).
     assert (Hy : Qlt 0 y).
     { rewrite <- Hxy. exact Hx. }
     assert (Hle2 : Qle 0 y) by (exact (Qlt_le_weak 0 y Hy)).
     rewrite (Qabs_pos y Hle2). exact Hxy.
-  - (* x == 0 *)
-    assert (Hz1 : Qabs x == 0).
+  - assert (Hz1 : Qabs x == 0).
     { apply (Qeq_trans (Qabs x) x 0).
-      - exact (Qabs_pos x (qeq_imp_qle 0 x (Qeq_sym x 0 Hx))).
+      - exact (Qabs_pos x (qeq_leP 0 x (Qeq_sym x 0 Hx))).
       - exact Hx. }
     assert (Hy : y == 0).
     { rewrite <- Hxy. exact Hx. }
     assert (Hz2 : Qabs y == 0).
     { apply (Qeq_trans (Qabs y) y 0).
-      - exact (Qabs_pos y (qeq_imp_qle 0 y (Qeq_sym y 0 Hy))).
+      - exact (Qabs_pos y (qeq_leP 0 y (Qeq_sym y 0 Hy))).
       - exact Hy. }
     exact (Qeq_trans (Qabs x) 0 (Qabs y) Hz1 (Qeq_sym (Qabs y) 0 Hz2)).
 Qed.
 
 (* ============================================================ *)
-(* C. 幂载体与幂单调递减件（支撑件一）                                *)
+(* Section C. Power carrier and power decrease under r < 1       *)
+(*   (support piece one).                                        *)
 (* ============================================================ *)
 
 Fixpoint qpow (r : Q) (k : nat) : Q :=
@@ -234,14 +227,15 @@ Fixpoint qpow (r : Q) (k : nat) : Q :=
 Lemma qpow_nonneg : forall (k : nat) (r : Q), Qle 0 r -> Qle 0 (qpow r k).
 Proof.
   induction k as [| k IH]; intros r Hr.
-  - exact Qle_0_1.
+  - change (qpow r 0) with 1. exact (QleT'_to_Qle _ _ Qle_0_1).
   - change (qpow r (Datatypes.S k)) with (r * qpow r k).
-    apply (qle_congr_l (0 * qpow r k) 0 (r * qpow r k)).
+    apply (qle_congr_l' (0 * qpow r k) 0 (r * qpow r k)).
     + ring.
     + exact (Qmult_le_compat_r 0 r (qpow r k) Hr (IH r Hr)).
 Qed.
 
-(* 支撑件一（r<1 幂单调递减，QleT' 面）：0 ≤ r ≤ 1 ⟹ r^(k+1) ≤ r^k。 *)
+(* Support piece one (powers decrease for r < 1, QleT' face):        *)
+(* 0 <= r <= 1 implies r^(k+1) <= r^k.                                *)
 Lemma qpow_mono_dec :
   forall (r : Q) (k : nat), QleT' 0 r -> QleT' r 1 ->
     QleT' (qpow r (Datatypes.S k)) (qpow r k).
@@ -252,26 +246,29 @@ Proof.
     by (exact (Qle_to_QleT' 0 (qpow r k) (qpow_nonneg k r (QleT'_to_Qle 0 r H0)))).
   apply (qleT'_trans (r * qpow r k) (1 * qpow r k) (qpow r k)).
   - exact (qleT'_mult_compat_r r 1 (qpow r k) Hqpos H1).
-  - apply (qeq_leT' (1 * qpow r k) (qpow r k)). ring.
-Qed.
+  - apply (qeq_leT' (1 * qpow r k) (qpow r k)). apply qeq_imp_qeqT. ring.
+Defined.
 
 (* ============================================================ *)
-(* D. 迭代轨道与距离递推件（支撑件二；受体 qstep 逐例使用）             *)
+(* Section D. Iteration orbit and the distance recursion         *)
+(*   (support piece two; the qstep contract of S13_NLiveAudit    *)
+(*   is used instance by instance).                              *)
 (* ============================================================ *)
 
-(* 受体步映射上的迭代轨道：x_0 := x0，
-   x_{k+1} = qstep ((1−r)·|x* − x_k|) x* x_k（率 r，步长 (1−r)·|d|）。
-   前提面照 qstep_contracts：0 < h ≤ |g−x| 的比率化：
-   QltT r 1（⟹ 0 < 1−r）与 QleT' 0 r（⟹ (1−r) ≤ 1）。 *)
+(* Orbit of the step map: x_0 := x, and
+   x_{k+1} = qstep ((1-r)*|x*-x_k|) x* x_k (rate r, step (1-r)*|d|).
+   Premise face follows qstep_contracts: 0 < h <= |g-x| rationalized
+   by QltT r 1 (whence 0 < 1-r) and QleT' 0 r (whence (1-r) <= 1). *)
 Fixpoint qiter (r x xg : Q) (k : nat) : Q :=
   match k with
   | O => x
   | Datatypes.S k' => qstep ((1 - r) * Qabs (xg - qiter r x xg k')) (qiter r x xg k') xg
   end.
 
-(* 支撑件二（迭代距离递推件，QId 面）：
-   主例（0 < |x* − x_k|）喂受体 qstep_contracts；退化例（x_k == x*）归零。
-   三分用 Set 层 Q_dec（Prop 判别式不可消去入 Set，红线纪律）。 *)
+(* Support piece two (distance recursion, QId face): the main case
+   (0 < |x* - x_k|) feeds the qstep contract; the degenerate case
+   (x_k reaches xstar) collapses to zero. The trichotomy uses the Set-layer
+   Q_dec (a Prop discriminator cannot be eliminated into Set). *)
 Lemma qiter_dist_recur_pos :
   forall (r x xg : Q) (k : nat),
     QltT r 1 -> QleT' 0 r -> QltT 0 (Qabs (xg - qiter r x xg k)) ->
@@ -291,21 +288,22 @@ Proof.
                (qabs_nonnegT (xg - qiter r x xg k))
                (qleT'_one_minus r Hr0)).
     - apply (qeq_leT' (1 * Qabs (xg - qiter r x xg k))
-                      (Qabs (xg - qiter r x xg k))). ring. }
+                      (Qabs (xg - qiter r x xg k))). apply qeq_imp_qeqT. ring. }
   apply qid_intro.
   apply (Qeq_trans (Qabs (xg - qstep ((1 - r) * Qabs (xg - qiter r x xg k))
                               (qiter r x xg k) xg))
                    (Qabs (xg - qiter r x xg k)
                       - (1 - r) * Qabs (xg - qiter r x xg k))
                    (r * Qabs (xg - qiter r x xg k))).
-  + exact (qid_elim (Qabs (xg - qstep ((1 - r) * Qabs (xg - qiter r x xg k))
-                                (qiter r x xg k) xg))
-                    (Qabs (xg - qiter r x xg k)
-                       - (1 - r) * Qabs (xg - qiter r x xg k))
-                    (qstep_contracts ((1 - r) * Qabs (xg - qiter r x xg k))
-                                     (qiter r x xg k) xg P1 P2)).
+  + exact (qeqT_imp_qeq _ _
+             (qid_elim (Qabs (xg - qstep ((1 - r) * Qabs (xg - qiter r x xg k))
+                                   (qiter r x xg k) xg))
+                       (Qabs (xg - qiter r x xg k)
+                          - (1 - r) * Qabs (xg - qiter r x xg k))
+                       (qstep_contracts ((1 - r) * Qabs (xg - qiter r x xg k))
+                                        (qiter r x xg k) xg P1 P2))).
   + ring.
-Qed.
+Defined.
 
 Lemma qiter_dist_recur :
   forall (r x xg : Q) (k : nat),
@@ -314,20 +312,20 @@ Lemma qiter_dist_recur :
 Proof.
   intros r x xg k Hr1 Hr0.
   destruct (Q_dec (xg - qiter r x xg k) 0) as [[Hlt0 | Hgt0] | Heq0].
-  - (* x* − x_k < 0：|·| == −(·) > 0 *)
+  - (* x* - x_k < 0: |.| == - . > 0 *)
     apply (qiter_dist_recur_pos r x xg k Hr1 Hr0).
     apply Qlt_to_QltT.
     assert (Hle : Qle (xg - qiter r x xg k) 0)
       by (exact (Qlt_le_weak (xg - qiter r x xg k) 0 Hlt0)).
     rewrite (Qabs_neg (xg - qiter r x xg k) Hle).
     apply qlt_neg. exact Hlt0.
-  - (* x* − x_k > 0：|·| == · > 0 *)
+  - (* x* - x_k > 0: |.| == . > 0 *)
     apply (qiter_dist_recur_pos r x xg k Hr1 Hr0).
     apply Qlt_to_QltT.
     assert (Hle : Qle 0 (xg - qiter r x xg k))
       by (exact (Qlt_le_weak 0 (xg - qiter r x xg k) Hgt0)).
     rewrite (Qabs_pos (xg - qiter r x xg k) Hle). exact Hgt0.
-  - (* 退化例：x* − x_k == 0 *)
+  - (* degenerate case: x* - x_k == 0 *)
     assert (Hxk : qiter r x xg k == xg).
     { apply (Qeq_trans (qiter r x xg k) (xg - (xg - qiter r x xg k)) xg).
       - ring.
@@ -336,7 +334,7 @@ Proof.
     { apply (Qeq_trans (Qabs (xg - qiter r x xg k))
                        (xg - qiter r x xg k) 0).
       - exact (Qabs_pos (xg - qiter r x xg k)
-                        (qeq_imp_qle 0 (xg - qiter r x xg k)
+                        (qeq_leP 0 (xg - qiter r x xg k)
                           (Qeq_sym (xg - qiter r x xg k) 0 Heq0))).
       - exact Heq0. }
     apply qid_intro.
@@ -349,14 +347,14 @@ Proof.
                            (qiter r x xg k) xg)
                0).
       unfold qstep.
-      rewrite (qsign_zero (xg - qiter r x xg k) Heq0).
+      rewrite (qeqT_imp_qeq _ _ (qsign_zero (xg - qiter r x xg k) Heq0)).
       rewrite Hzabs.
       rewrite Hxk.
       ring.
     + rewrite Hzabs. ring.
-Qed.
+Defined.
 
-(* 精确几何形：dist_k == r^k · dist_0（QId 面）。 *)
+(* Exact geometric form: dist_k == r^k * dist_0 (QId face). *)
 Lemma qiter_dist_geometric_id :
   forall (r x xg : Q) (k : nat),
     QltT r 1 -> QleT' 0 r ->
@@ -374,18 +372,21 @@ Proof.
                                   (qiter r x xg k) xg))
                      (r * Qabs (xg - qiter r x xg k))
                      (qpow r (Datatypes.S k) * Qabs (xg - x))).
-    + exact (qid_elim (Qabs (xg - qstep ((1 - r) * Qabs (xg - qiter r x xg k))
-                                    (qiter r x xg k) xg))
-                      (r * Qabs (xg - qiter r x xg k))
-                      (qiter_dist_recur r x xg k Hr1 Hr0)).
-    + rewrite (qid_elim (Qabs (xg - qiter r x xg k))
-                        (qpow r k * Qabs (xg - x)) (IH Hr1 Hr0)).
+    + exact (qeqT_imp_qeq _ _
+               (qid_elim (Qabs (xg - qstep ((1 - r) * Qabs (xg - qiter r x xg k))
+                                     (qiter r x xg k) xg))
+                         (r * Qabs (xg - qiter r x xg k))
+                         (qiter_dist_recur r x xg k Hr1 Hr0))).
+    + rewrite (qeqT_imp_qeq _ _
+                 (qid_elim (Qabs (xg - qiter r x xg k))
+                           (qpow r k * Qabs (xg - x)) (IH Hr1 Hr0))).
       change (qpow r (Datatypes.S k)) with (r * qpow r k).
       ring.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* E. 主件一：迭代 k 步距离 ≤ r^k · 初距（QleT' 出口）                *)
+(* Section E. Main piece one: distance after k steps bounded by  *)
+(*   r^k times the initial distance (QleT' exit face).           *)
 (* ============================================================ *)
 
 Theorem qstep_iter_geometric_bound :
@@ -397,20 +398,21 @@ Proof.
   apply (qeq_leT' (Qabs (xg - qiter r x0 xg k)) (qpow r k * Qabs (xg - x0))).
   exact (qid_elim (Qabs (xg - qiter r x0 xg k)) (qpow r k * Qabs (xg - x0))
                   (qiter_dist_geometric_id r x0 xg k Hr1 Hr0)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* F. Bernoulli 型幂界（可计算步数引擎）：(1 + kt)·r^k ≤ 1            *)
-(*    证法：r = 1−t 归一 + (1+(k+1)t)r == (1+kt) − (k+1)t² 一步      *)
-(*    递推（Qsquare_nonneg 喂非负余项），零经典逻辑。                 *)
+(* Section F. Bernoulli-type power bound (computable engine for  *)
+(*   the step count): (1 + k*t)*r^k <= 1. Proof: normalize       *)
+(*   r = 1-t and use the one-step recursion                      *)
+(*   (1+(k+1)t)r == (1+kt) - (k+1)t^2 with the nonnegative       *)
+(*   remainder fed by Qsquare_nonneg; no classical logic.        *)
 (* ============================================================ *)
 
 Definition QofN (k : nat) : Q := (Z.of_nat k # 1)%Q.
 
 Lemma QofN_succ : forall k : nat, QofN (Datatypes.S k) == QofN k + 1.
 Proof.
-  intros k. unfold QofN, Qeq.
-  cbn [Qnum Qden Qplus].
+  intros k. unfold QofN, Qeq. cbn [Qnum Qden Qplus].
   rewrite Nat2Z.inj_succ. lia.
 Qed.
 
@@ -429,16 +431,17 @@ Proof.
   intros r t k Ht Hrt Hr0. induction k as [| k IH].
   - rewrite QofN_0.
     change (qpow r 0) with 1.
-    apply (qeq_imp_qle ((1 + 0 * t) * 1) 1). ring.
+    apply (qeq_leP ((1 + 0 * t) * 1) 1). ring.
   - rewrite (QofN_succ k).
     change (qpow r (Datatypes.S k)) with (r * qpow r k).
     assert (Hr' : r == 1 - t).
     { apply (Qeq_trans r (r + t - t) (1 - t)).
       - ring.
       - rewrite Hrt. reflexivity. }
-    (* 率等价形经 Qmult_comp 换元（qpow 内 r 不可达，禁 rewrite） *)
-    apply (qle_congr_l ((1 + (QofN k + 1) * t) * ((1 - t) * qpow r k))
-                       ((1 + (QofN k + 1) * t) * (r * qpow r k)) 1).
+    (* rate substitution through Qmult_comp (r is not directly       *)
+    (* reachable inside qpow, so rewriting in place is impossible).  *)
+    apply (qle_congr_l' ((1 + (QofN k + 1) * t) * ((1 - t) * qpow r k))
+                        ((1 + (QofN k + 1) * t) * (r * qpow r k)) 1).
     + exact (@Qmult_comp (1 + (QofN k + 1) * t) (1 + (QofN k + 1) * t)
                (Qeq_refl (1 + (QofN k + 1) * t))
                ((1 - t) * qpow r k) (r * qpow r k)
@@ -450,10 +453,10 @@ Proof.
         by ring.
       rewrite Hstep.
       assert (Hsq : Qle 0 ((QofN k + 1) * (t * t))).
-      { apply (qle_congr_l (0 * (t * t)) 0 ((QofN k + 1) * (t * t))).
+      { apply (qle_congr_l' (0 * (t * t)) 0 ((QofN k + 1) * (t * t))).
         - ring.
         - exact (Qmult_le_compat_r 0 (QofN k + 1) (t * t)
-                   (qle0_QofN_succ k) (Qsquare_nonneg t)). }
+                   (qle0_QofN_succ k) (QleT'_to_Qle _ _ (Qsquare_nonneg t))). }
       assert (Hpos : Qle 0 (qpow r k)) by (exact (qpow_nonneg k r Hr0)).
       apply (Qle_trans (((1 + QofN k * t) - (QofN k + 1) * (t * t)) * qpow r k)
                        ((1 + QofN k * t) * qpow r k) 1).
@@ -465,23 +468,25 @@ Proof.
                             (1 + QofN k * t)).
            ++ exact (Qle_plus_nonneg_r ((1 + QofN k * t) - (QofN k + 1) * (t * t))
                                        ((QofN k + 1) * (t * t)) Hsq).
-           ++ apply (qeq_imp_qle (((1 + QofN k * t) - (QofN k + 1) * (t * t))
-                                    + (QofN k + 1) * (t * t))
-                                 (1 + QofN k * t)). ring.
+           ++ apply (qeq_leP (((1 + QofN k * t) - (QofN k + 1) * (t * t))
+                               + (QofN k + 1) * (t * t))
+                            (1 + QofN k * t)). ring.
         -- exact Hpos.
       * exact IH.
 Qed.
 
 (* ============================================================ *)
-(* G. 主件二：可计算步数界（sigT 出口，显式 N 公式）                   *)
-(*    N = Z.to_nat (Qceiling (d0 / (eps·(1−r))))                     *)
-(*    —— 由 r<1 与初距的几何倒数经 Qceiling 构造。                    *)
+(* Section G. Main piece two: computable step count (sigT exit   *)
+(*   face with an explicit witness formula)                      *)
+(*   N = Z.to_nat (Qceiling (d0 / (eps*(1-r)))) constructed from *)
+(*   the geometric reciprocal of r < 1 via Qceiling.             *)
 (* ============================================================ *)
 
 Definition qstep_step_N (r x0 xg eps : Q) : nat :=
   Z.to_nat (Qceiling (Qabs (xg - x0) / (eps * (1 - r)))).
 
-(* 主例引擎：0 < 初距 时显式 N 的达标证明（Qceiling 链 + Bernoulli 幂界）。 *)
+(* Main engine: with 0 < initial distance, the explicit N meets the *)
+(* target (Qceiling chain plus the Bernoulli power bound). *)
 Lemma qstep_step_bound_main :
   forall (r x0 xg eps : Q) (k : nat),
     QltT 0 r -> QltT r 1 -> QltT' 0 eps -> Qlt 0 (Qabs (xg - x0)) ->
@@ -500,8 +505,10 @@ Proof.
     by (exact (qmult_ltT_0_compat eps (1 - r) HepsT
                  (qltT_pos_minus r 1 Hr1))).
   assert (Hzne : ~ (eps * (1 - r) == 0)).
-  { intro Hc. exact (qltT_not_eq_zero (eps * (1 - r)) Hzp Hc). }
-  (* num := d0/(eps·(1−r)) 的 Qceiling 链 *)
+  { intro Hc.
+    destruct (qltT_not_eq_zero (eps * (1 - r)) Hzp
+                (qeq_imp_qeqT (eps * (1 - r)) 0 Hc)). }
+  (* Qceiling chain for num := d0/(eps*(1-r)) *)
   assert (Hnump : Qlt 0 (Qabs (xg - x0) / (eps * (1 - r)))).
   { apply (QltT_to_Qlt 0 _). apply (qltT_div_pos (Qabs (xg - x0)) (eps * (1 - r))).
     - exact (Qlt_to_QltT _ _ Hd).
@@ -522,7 +529,7 @@ Proof.
                     (QofN k)).
   { unfold QofN, inject_Z, Qle. cbn [Qnum Qden].
     rewrite <- HNz. lia. }
-  (* num ≤ QofN k，乘回 eps·(1−r) 得 d0 ≤ QofN k·(eps·(1−r)) *)
+  (* num <= QofN k; multiplying back by eps*(1-r) yields d0 <= QofN k*(eps*(1-r)) *)
   assert (HnumN : Qle (Qabs (xg - x0) / (eps * (1 - r))) (QofN k)).
   { apply (Qle_trans (Qabs (xg - x0) / (eps * (1 - r)))
                      (inject_Z (Qceiling (Qabs (xg - x0) / (eps * (1 - r)))))
@@ -536,7 +543,7 @@ Proof.
     exact (Qlt_le_weak 0 (eps * (1 - r))
              (QltT_to_Qlt 0 (eps * (1 - r)) Hzp)). }
   assert (Hf : Qle (Qabs (xg - x0)) (QofN k * (eps * (1 - r)))).
-  { apply (qle_congr_l ((Qabs (xg - x0) / (eps * (1 - r))) * (eps * (1 - r)))
+  { apply (qle_congr_l' ((Qabs (xg - x0) / (eps * (1 - r))) * (eps * (1 - r)))
                        (Qabs (xg - x0)) (QofN k * (eps * (1 - r)))).
     - apply (Qeq_trans ((Qabs (xg - x0) / (eps * (1 - r))) * (eps * (1 - r)))
                        ((eps * (1 - r)) * (Qabs (xg - x0) / (eps * (1 - r))))
@@ -544,16 +551,16 @@ Proof.
       + ring.
       + exact (Qmult_div_r (Qabs (xg - x0)) (eps * (1 - r)) Hzne).
     - exact Hmul. }
-  (* Bernoulli 幂界 + 尾链闭合（Prop-Q 层） *)
+  (* Bernoulli power bound plus tail closure (Prop-Q layer) *)
   assert (Hb : Qle ((1 + QofN k * (1 - r)) * qpow r k) 1).
   { exact (qbern_kt r (1 - r) k Htp Hrt Hr0p). }
   assert (Hb' : Qle (QofN k * (1 - r) * qpow r k) 1).
   { assert (Hb2 : Qle (qpow r k + QofN k * (1 - r) * qpow r k)
                       (qpow r k + (1 - qpow r k))).
-    { apply (qle_congr_r (qpow r k + QofN k * (1 - r) * qpow r k) 1
+    { apply (qle_congr_r' (qpow r k + QofN k * (1 - r) * qpow r k) 1
                          (qpow r k + (1 - qpow r k))).
       - ring.
-      - apply (qle_congr_l ((1 + QofN k * (1 - r)) * qpow r k)
+      - apply (qle_congr_l' ((1 + QofN k * (1 - r)) * qpow r k)
                            (qpow r k + QofN k * (1 - r) * qpow r k) 1).
         + ring.
         + exact Hb. }
@@ -563,7 +570,7 @@ Proof.
     assert (Hpos : Qle 0 (qpow r k)) by (exact (qpow_nonneg k r Hr0p)).
     apply (Qle_trans (QofN k * (1 - r) * qpow r k) (1 - qpow r k) 1 Hb3).
     apply (qle_minus_pos (1 - qpow r k) 1).
-    apply (qle_congr_r 0 (qpow r k) (1 - (1 - qpow r k))).
+    apply (qle_congr_r' 0 (qpow r k) (1 - (1 - qpow r k))).
     - ring.
     - exact Hpos. }
   assert (Hpos : Qle 0 (qpow r k)) by (exact (qpow_nonneg k r Hr0p)).
@@ -573,14 +580,14 @@ Proof.
                              (qpow r k) Hf Hpos). }
   assert (Hs3 : Qle (qpow r k * Qabs (xg - x0))
                     ((QofN k * (eps * (1 - r))) * qpow r k)).
-  { apply (qle_congr_l (Qabs (xg - x0) * qpow r k)
+  { apply (qle_congr_l' (Qabs (xg - x0) * qpow r k)
                        (qpow r k * Qabs (xg - x0))
                        ((QofN k * (eps * (1 - r))) * qpow r k)).
     - ring.
     - exact Hs2. }
   assert (Hs4 : Qle (qpow r k * Qabs (xg - x0))
                     ((QofN k * (1 - r) * qpow r k) * eps)).
-  { apply (qle_congr_r (qpow r k * Qabs (xg - x0))
+  { apply (qle_congr_r' (qpow r k * Qabs (xg - x0))
                        ((QofN k * (eps * (1 - r))) * qpow r k)
                        ((QofN k * (1 - r) * qpow r k) * eps)).
     - ring.
@@ -592,13 +599,14 @@ Proof.
     exact (Qlt_le_weak 0 eps (QltT'_to_Qlt 0 eps Heps)). }
   apply Qle_to_QleT'.
   apply (Qle_trans (Qabs (xg - qiter r x0 xg k)) (qpow r k * Qabs (xg - x0)) eps).
-  - apply (qeq_imp_qle (Qabs (xg - qiter r x0 xg k)) (qpow r k * Qabs (xg - x0))).
-    exact (qid_elim (Qabs (xg - qiter r x0 xg k)) (qpow r k * Qabs (xg - x0))
-                    (qiter_dist_geometric_id r x0 xg k Hr1 (qltT_leT' 0 r Hr0))).
-  - apply (qle_congr_r (qpow r k * Qabs (xg - x0)) (1 * eps) eps).
+  - apply (qeq_leP (Qabs (xg - qiter r x0 xg k)) (qpow r k * Qabs (xg - x0))).
+    exact (qeqT_imp_qeq _ _
+             (qid_elim (Qabs (xg - qiter r x0 xg k)) (qpow r k * Qabs (xg - x0))
+                       (qiter_dist_geometric_id r x0 xg k Hr1 (qltT_leT' 0 r Hr0)))).
+  - apply (qle_congr_r' (qpow r k * Qabs (xg - x0)) (1 * eps) eps).
     + ring.
     + exact Hs5.
-Qed.
+Defined.
 
 Theorem qstep_step_bound :
   forall (r x0 xg eps : Q),
@@ -609,45 +617,40 @@ Theorem qstep_step_bound :
 Proof.
   intros r x0 xg eps Hr0 Hr1 Heps.
   assert (HepsT : QltT 0 eps) by (exact (QltT'_to_QltT 0 eps Heps)).
-  assert (Hep : Qlt 0 eps) by (exact (QltT_to_Qlt 0 eps HepsT)).
   assert (Ht : QltT 0 (1 - r)) by (exact (qltT_pos_minus r 1 Hr1)).
-  assert (Htp : Qlt 0 (1 - r)) by (exact (QltT_to_Qlt 0 (1 - r) Ht)).
   assert (Hrt : r + (1 - r) == 1) by ring.
   assert (Hr0t : QleT' 0 r) by (exact (qltT_leT' 0 r Hr0)).
-  assert (Hr0p : Qle 0 r) by (exact (QleT'_to_Qle 0 r Hr0t)).
-  assert (Hzp : QltT 0 (eps * (1 - r)))
-    by (exact (qmult_ltT_0_compat eps (1 - r) HepsT Ht)).
-  assert (Hzne : ~ (eps * (1 - r) == 0)).
-  { intro Hc. exact (qltT_not_eq_zero (eps * (1 - r)) Hzp Hc). }
   destruct (Q_dec (Qabs (xg - x0)) 0) as [[Hd | Hd] | Hd].
-  - (* 初距 < 0：矛盾（Qabs 非负） *)
+  - (* initial distance < 0: impossible (Qabs is nonnegative) *)
     exfalso.
     assert (Hnn : Qle 0 (Qabs (xg - x0))) by (exact (Qabs_nonneg (xg - x0))).
     exact (Qlt_irrefl (Qabs (xg - x0))
             (Qlt_le_trans (Qabs (xg - x0)) 0 (Qabs (xg - x0)) Hd Hnn)).
-  - (* 主例：0 < d0 —— 装配主界引理 *)
+  - (* main case: 0 < d0, assemble the main bound *)
     exists (qstep_step_N r x0 xg eps).
     intros k Hk.
     exact (qstep_step_bound_main r x0 xg eps k Hr0 Hr1 Heps Hd Hk).
-  - (* 初距为零：N := 0 恒达标 *)
+  - (* zero initial distance: N := 0 already meets the target *)
     exists 0%nat. intros k _.
     assert (Hzd : Qabs (xg - qiter r x0 xg k) == 0).
     { assert (Hgeo : Qabs (xg - qiter r x0 xg k)
                        == qpow r k * Qabs (xg - x0)).
-      { exact (qid_elim (Qabs (xg - qiter r x0 xg k))
-                        (qpow r k * Qabs (xg - x0))
-                        (qiter_dist_geometric_id r x0 xg k Hr1 Hr0t)). }
+      { exact (qeqT_imp_qeq _ _
+                 (qid_elim (Qabs (xg - qiter r x0 xg k))
+                           (qpow r k * Qabs (xg - x0))
+                           (qiter_dist_geometric_id r x0 xg k Hr1 Hr0t))). }
       rewrite Hd in Hgeo.
       apply (Qeq_trans (Qabs (xg - qiter r x0 xg k)) (qpow r k * 0) 0).
       - exact Hgeo.
       - ring. }
     apply (qleT'_trans (Qabs (xg - qiter r x0 xg k)) 0 eps).
-    + apply (qeq_leT' (Qabs (xg - qiter r x0 xg k)) 0). exact Hzd.
+    + apply (qeq_leT' (Qabs (xg - qiter r x0 xg k)) 0).
+      apply qeq_imp_qeqT. exact Hzd.
     + exact (qltT_leT' 0 eps HepsT).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* H. 假设审计（G4 留痕面）                                          *)
+(* Section H. Assumption audit.                                  *)
 (* ============================================================ *)
 
 Print Assumptions qstep_iter_geometric_bound.

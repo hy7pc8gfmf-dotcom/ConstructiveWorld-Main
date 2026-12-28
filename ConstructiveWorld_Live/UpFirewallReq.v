@@ -1,53 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpFirewallReq.v *)
-(* *)
-(* 目的： 防火墙机制的 req 抽象载体同构件。 *)
-(* 主件： req_fw_energy_eta / req_entropy_temp_mono / req_entropy_temp_strict_mono 及 req_firewall_loop。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpReqAlgebra、UpReqDist。 *)
-(* 备注： Id 层陈述经假设位承担；温度严格层的显式假设注记见正文。 *)
-(* ============================================================ *)
-
-(* ============================================================ *)
-(*   （10 件）                                                    *)
-(*   源定理：attn\UpFirewall.v（熵防火墙：退化检测与恢复的构造性闭环, *)
-(*   伴件形态：req_* 独立伴 Section，与源定理同树（attn 目录）       *)
-(* -------------------------------------------------------------- *)
-(* 覆盖核对（req 件名 -> 源定理 Id 原件 @ 行号；件数规则：陈述含 Id  *)
-(* 或证明核为 Id 迁移的声明，Variable 假设位计入；grep 实测 10，   *)
-(* 规划书约 9，实测 10，全数结果零冻结；fw_double_pos @L130 零 Id  *)
-(* 内容，按辅件结果不计件）：                                      *)
-(*   件 1  req 假设位 req_Z_temp_spec           <- 源定理 L93        *)
-(*   件 2  req_fw_energy_eta                    <- 源定理 L113（δ 件）*)
-(*   件 3  req_fw_lt_double                     <- 源定理 L120        *)
-(*   件 4  req_recovery_entropy_gain            <- 源定理 L139（主定理一）*)
-(*   件 5  req_entropy_temp_mono                <- 源定理 L207        *)
-(*   件 6  req_entropy_temp_strict_mono         <- 源定理 L261        *)
-(*   件 7  req_recovery_entropy_gain_alt        <- 源定理 L318（主定理二）*)
-(*   件 8  req_fw_verdict                       <- 源定理 L382（陈述迁移）*)
-(*   件 9  req_fw_detect_warm                   <- 源定理 L388        *)
-(*   件 10 req_firewall_loop                    <- 源定理 L412        *)
-(* -------------------------------------------------------------- *)
-(*   批 2 余件清单 a) 项（variational_temp_bound/energy_exp_temp_  *)
-(*   mono/temp_strict_A_chain2/temp_strict_ident2/energy_exp_temp_ *)
-(*   strict_mono/temp_energy_dual_closed）与 UpReqTempEntropy 件 1  *)
-
-(*   位以 req Variable 槽承载（req_entropy_temp_explicit /          *)
-(*   req_relative_entropy_temp_decomp / req_energy_exp_temp_mono /  *)
-(*   req_energy_exp_temp_strict_mono / req_temp_strict_ident2），    *)
-(*   假设位逐位保留不放大主张。                                     *)
-(* 复用增量：Bt/归一/正性使用批 2 ReqTemp reqd_boltzmann_dist_temp  *)
-
-(*   dist_log_inv_one_inv / dist_log_le_linear 同位声明）；减法/    *)
-(*   旋转/分配使用批 1 UpReqAlgebra 引擎件。                        *)
-(* 非平凡性分级：件 4/7 = A+（源定理最重 AC 链的 req 全链真证）；     *)
-(*   件 5/6 = A（gibbs+恒等式迁移+加法保序 req 装配）；件 3 = A      *)
-(*   （id_transport→lt_id_l 字段的传输真改）；件 9/10 = B（闭环     *)
-(*   组装）；件 8 = 陈述迁移；件 2 = δ 平凡；件 1 = 假设位迁移。    *)
-(* 诚实边界（源定理同款红线）：防火墙不主张 TV-熵传递；fw_verdict 的  *)
-(*   Or 是证书和而非布尔判定器；全部接口假设有源定理同位先例。        *)
-(* 纪律：纯 term-mode（零 rewrite/零 Morphisms）；语句全 Set 层；   *)
-(*   全 Qed 完成；零禁词。                                          *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- real_eq-carried companion of the entropy firewall: a constructive closed loop for degeneracy detection and recovery over the real_eq equality interface. *)
+(** * UpFirewallReq: the entropy firewall of attn/UpFirewall.v
+    restated over the real_eq equality interface (companion Section).
+    Mission.  Degeneracy detection and recovery closed loop: the
+    source Id-equality statements are restated over real_eq, one
+    section assumption per source interface slot, no strengthened
+    claims.  Main entries: req_fw_energy_eta,
+    req_recovery_entropy_gain(_alt), req_entropy_temp_mono,
+    req_entropy_temp_strict_mono, req_fw_verdict,
+    req_fw_detect_warm, req_firewall_loop.
+    Dependencies.  S01_BaseRing through S15_TailFEPUp (the
+    real-interface chain); UpReqAlgebra (algebra engine); UpReqDist
+    (temperature-parameterized Boltzmann family, entropy, relative
+    entropy, Gibbs inequality); RealInterfaceEnhancedMod.
+    References.  attn/UpFirewall.v coordinates: req_Z_temp_spec
+    L93, req_fw_energy_eta L113, req_fw_lt_double L120,
+    req_recovery_entropy_gain L139, req_entropy_temp_mono L207,
+    req_entropy_temp_strict_mono L261, req_recovery_entropy_gain_alt
+    L318, req_fw_verdict L382, req_fw_detect_warm L388,
+    req_firewall_loop L412; fw_double_pos @L130 has no source-Id
+    content and stays auxiliary (not counted).
+    Constructivity.  Statements carried at the Set level; Id-level
+    statements restated through explicit section assumption slots;
+    no external assumptions anywhere; every proof closes by Qed in
+    pure term mode (no rewrite, no Morphisms).  Honest scope: no
+    TV-entropy transfer is claimed; req_fw_verdict's Or is a
+    disjunction of certificates, not a boolean decider.
+    Build.  rocq c -native-compiler no -q -Q <source-seat world> ""
+    UpFirewallReq.v (Rocq 9.1.0) against the same-world dependency
+    .vo chain, under the load wrapper. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -70,126 +50,135 @@ Import RealInterfaceEnhancedMod.
 
 Section FirewallReq.
 
-Context {R : Set}.
-Context {RIS : RealInterfaceEnhancedSetoid R}.
+(* Set-carrier completion: the interface class is unparameterized; the
+   carrier is the global Cauchy real and the instance the global
+   RealEnhancedReal.  The R bridge and the unparameterized binding: *)
+Notation R := Real.
+Let RIS := RealEnhancedReal.
 
-Let zero := @zero R RIS.
-Let one := @one R RIS.
-Let plus := @plus R RIS.
-Let mult := @mult R RIS.
-Let opp := @opp R RIS.
-Let lt := @lt R RIS.
-Let le := @le R RIS.
-Let log := @log R RIS.
-Let inv_pos := @inv_pos R RIS.
-Let exp_neg := @exp_neg R RIS.
+Let zero := @zero RIS.
+Let one := @one RIS.
+Let plus := @plus RIS.
+Let mult := @mult RIS.
+Let opp := @opp RIS.
+Let log := @log RIS.
+Let inv_pos := @inv_pos RIS.
+Let exp_neg := @exp_neg RIS.
 
-(* ---- req 求和假设位（源定理 SumOver 使用字段逐位 req 化） ---- *)
+(* ---- real_eq summation assumption slots (the source-theorem SumOver
+   usage fields, restated over real_eq slot by slot) ---- *)
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Hypothesis ssum_ext :
-  forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g).
 Hypothesis ssum_add :
   forall f g : S -> R,
-    req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
+    real_eq (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
 Hypothesis ssum_linear :
   forall (a : R) (f : S -> R),
-    req (sumf (fun s => mult a (f s))) (mult a (sumf f)).
+    real_eq (sumf (fun s => mult a (f s))) (mult a (sumf f)).
 Hypothesis ssum_le :
-  forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_le (f s) (g s)) -> real_le (sumf f) (sumf g).
 Hypothesis ssum_pos :
-  forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f).
+  forall f : S -> R, (forall s : S, real_lt zero (f s)) -> real_lt zero (sumf f).
 
 Variable base_loss : S -> R.
 
-(* 件 1：源定理 L93 Z_temp_spec 的 req 同形（假设位逐位保留） *)
+(* Item 1: real_eq form of the source-theorem L93 Z_temp_spec
+   (assumption slots preserved slot by slot) *)
 Variable Z_temp : R -> R.
-Hypothesis req_Z_temp_spec : forall (t : R) (Ht : lt zero t),
-  req (Z_temp t) (sumf (fun s => exp_neg (mult (inv_pos t Ht) (base_loss s)))).
+Hypothesis req_Z_temp_spec : forall (t : R) (Ht : real_lt zero t),
+  real_eq (Z_temp t) (sumf (fun s => exp_neg (mult (inv_pos t Ht) (base_loss s)))).
 
-(* 源定理 L96-102 严格性/保序接口（同位假设槽，零放大） *)
-Variable inv_pos_lt_compat : forall (a b : R) (Ha : lt zero a) (Hb : lt zero b),
-  lt a b -> lt (inv_pos b Hb) (inv_pos a Ha).
-Variable lt_minus_nonneg : forall a b : R, lt a b -> lt zero (req_minus b a).
+(* Source-theorem L96-102 strictness / order-compatibility interface
+   (same-position assumption slots, no strengthened claims) *)
+Variable inv_pos_lt_compat : forall (a b : R) (Ha : real_lt zero a) (Hb : real_lt zero b),
+  real_lt a b -> real_lt (inv_pos b Hb) (inv_pos a Ha).
+Variable lt_minus_nonneg : forall a b : R, real_lt a b -> real_lt zero (req_minus b a).
 Variable lt_plus_compat_lt_le : forall a b c d : R,
-  lt a b -> le c d -> lt (plus a c) (plus b d).
+  real_lt a b -> real_le c d -> real_lt (plus a c) (plus b d).
 
 
 Variable dist_log_inv_one_inv :
-  forall (x : R) (Hx : lt zero x) (Hi : lt zero (inv_pos x Hx)),
-    req (log (inv_pos x Hx) Hi) (opp (log x Hx)).
+  forall (x : R) (Hx : real_lt zero x) (Hi : real_lt zero (inv_pos x Hx)),
+    real_eq (log (inv_pos x Hx) Hi) (opp (log x Hx)).
 Variable dist_log_le_linear :
-  forall (x : R) (Hx : lt zero x), le (log x Hx) (req_minus x one).
+  forall (x : R) (Hx : real_lt zero x), real_le (log x Hx) (req_minus x one).
 
-(* ---- 温度参数化 Boltzmann 族（批 2 ReqTemp 直接使用） ---- *)
-Definition fw_bt (t : R) (Ht : lt zero t) : S -> R :=
+(* ---- Temperature-parameterized Boltzmann family (reused directly
+   from the UpReqDist temperature family) ---- *)
+Definition fw_bt (t : R) (Ht : real_lt zero t) : S -> R :=
   reqd_boltzmann_dist_temp S sumf ssum_pos base_loss Z_temp req_Z_temp_spec t Ht.
-Definition fw_bt_pos (t : R) (Ht : lt zero t) :
-  forall s : S, lt zero (fw_bt t Ht s) :=
+Definition fw_bt_pos (t : R) (Ht : real_lt zero t) :
+  forall s : S, real_lt zero (fw_bt t Ht s) :=
   reqd_boltzmann_dist_temp_pos S sumf ssum_pos base_loss Z_temp req_Z_temp_spec t Ht.
-Definition fw_norm (t : R) (Ht : lt zero t) : req (sumf (fw_bt t Ht)) one :=
+Definition fw_norm (t : R) (Ht : real_lt zero t) : real_eq (sumf (fw_bt t Ht)) one :=
   reqd_boltzmann_dist_temp_normalized S sumf ssum_linear ssum_pos base_loss Z_temp
                                       req_Z_temp_spec t Ht.
-Definition fw_h (t : R) (Ht : lt zero t) : R :=
+Definition fw_h (t : R) (Ht : real_lt zero t) : R :=
   reqd_entropy_dist S sumf (fw_bt t Ht) (fw_bt_pos t Ht).
-Definition fw_et (t : R) (Ht : lt zero t) : R :=
+Definition fw_et (t : R) (Ht : real_lt zero t) : R :=
   sumf (fun s => mult (fw_bt t Ht s) (base_loss s)).
-Definition fw_kl (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2) : R :=
+Definition fw_kl (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2) : R :=
   req_relative_entropy S sumf (fw_bt t1 Ht1) (fw_bt t2 Ht2)
                        (fw_bt_pos t1 Ht1) (fw_bt_pos t2 Ht2).
 
-Variable req_entropy_temp_explicit : forall (t : R) (Ht : lt zero t),
-  req (fw_h t Ht)
+Variable req_entropy_temp_explicit : forall (t : R) (Ht : real_lt zero t),
+  real_eq (fw_h t Ht)
       (plus (mult (inv_pos t Ht) (fw_et t Ht))
             (log (Z_temp t)
                  (req_Z_temp_pos S sumf ssum_pos base_loss Z_temp
                                  req_Z_temp_spec t Ht))).
 Variable req_relative_entropy_temp_decomp :
-  forall (t2 : R) (Ht2 : lt zero t2) (t1 : R) (Ht1 : lt zero t1),
-  req (fw_kl t1 t2 Ht1 Ht2)
+  forall (t2 : R) (Ht2 : real_lt zero t2) (t1 : R) (Ht1 : real_lt zero t1),
+  real_eq (fw_kl t1 t2 Ht1 Ht2)
       (plus (plus (opp (fw_h t1 Ht1)) (mult (inv_pos t2 Ht2) (fw_et t1 Ht1)))
             (log (Z_temp t2)
                  (req_Z_temp_pos S sumf ssum_pos base_loss Z_temp
                                  req_Z_temp_spec t2 Ht2))).
 Variable req_energy_exp_temp_mono :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  lt t1 t2 -> le (fw_et t1 Ht1) (fw_et t2 Ht2).
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_lt t1 t2 -> real_le (fw_et t1 Ht1) (fw_et t2 Ht2).
 Variable req_energy_exp_temp_strict_mono :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  lt t1 t2 ->
-  lt zero (req_relative_entropy S sumf (fw_bt t2 Ht2) (fw_bt t1 Ht1)
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_lt t1 t2 ->
+  real_lt zero (req_relative_entropy S sumf (fw_bt t2 Ht2) (fw_bt t1 Ht1)
                                  (fw_bt_pos t2 Ht2) (fw_bt_pos t1 Ht1)) ->
-  lt zero (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)).
+  real_lt zero (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)).
 Variable req_temp_strict_ident2 :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  req (plus (req_relative_entropy S sumf (fw_bt t2 Ht2) (fw_bt t1 Ht1)
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_eq (plus (req_relative_entropy S sumf (fw_bt t2 Ht2) (fw_bt t1 Ht1)
                                   (fw_bt_pos t2 Ht2) (fw_bt_pos t1 Ht1))
             (fw_kl t1 t2 Ht1 Ht2))
       (mult (req_minus (inv_pos t1 Ht1) (inv_pos t2 Ht2))
             (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1))).
 
-(* ---- 基础引理 ---- *)
+(* ---- Basic lemmas ---- *)
 
-(* 件 2（δ 件）：能量期望的 η-形式桥（源定理 L113 id_refl 同位；req_minus
-   /sumf 同形定义性展开） *)
+(* Item 2 (the delta piece): the eta-form bridge for the energy
+   expectation (same position as source-theorem L113 id_refl;
+   req_minus / sumf unfold definitionally in the same shape) *)
 Definition fw_energy_expectation (e p : S -> R) : R :=
   sumf (fun s => mult (p s) (e s)).
-Lemma req_fw_energy_eta : forall (t : R) (Ht : lt zero t),
-  req (fw_energy_expectation base_loss (fw_bt t Ht)) (fw_et t Ht).
+Lemma req_fw_energy_eta : forall (t : R) (Ht : real_lt zero t),
+  real_eq (fw_energy_expectation base_loss (fw_bt t Ht)) (fw_et t Ht).
 Proof.
   intros t Ht. unfold fw_energy_expectation, fw_et.
   exact (req_refl (sumf (fun s => mult (fw_bt t Ht s) (base_loss s)))).
 Qed.
 
-(* 辅件（零 Id 内容，不计件）：倍温正性（源定理 L130 同位） *)
-Lemma fw_double_pos : forall (t : R) (Ht : lt zero t), lt zero (plus t t).
+(* Auxiliary (no source-Id content, not counted): positivity of the
+   doubled temperature (same position as source-theorem L130) *)
+Lemma fw_double_pos : forall (t : R) (Ht : real_lt zero t), real_lt zero (plus t t).
 Proof.
   intros t Ht. apply plus_positive; exact Ht.
 Qed.
 
-(* 件 3：倍温严格升（源定理 L120；req 差异真证：源定理 id_transport 换 req
-   接口 lt_id_l 字段，zero+t ↦ t 的传输走 req_trans） *)
-Lemma req_fw_lt_double : forall (t : R) (Ht : lt zero t), lt t (plus t t).
+(* Item 3: doubling the temperature is a strict increase
+   (source-theorem L120; a genuine real_eq-difference proof: the source
+   id_transport is replaced by the real_eq-interface lt_id_l field, and
+   the transport of zero+t |-> t goes through req_trans) *)
+Lemma req_fw_lt_double : forall (t : R) (Ht : real_lt zero t), real_lt t (plus t t).
 Proof.
   intros t Ht.
   apply (lt_id_l t (plus zero t) (plus t t)
@@ -199,13 +188,16 @@ Proof.
   apply (lt_plus_compat_lt_le zero t t t Ht (le_refl t)).
 Qed.
 
-(* ===== 件 4（主定理一）：恢复增益精确恒等式 =====
-   源定理 L139：ΔH == β₂·(E₂ − E₁) + KL₁₂。req 全链真证：熵显式与
-   KL 温度分解为显式假设假设位，余为源定理 AC 重排的扁平 req 跳链
-   （u1/u2/v1-v3/u3/u4，每跳一个扁平项，零深嵌套）。 *)
+(* ===== Item 4 (first main theorem): exact recovery-gain identity =====
+   Source theorem L139: delta H == beta2*(E2 - E1) + KL_12.  A
+   genuine full-chain real_eq proof: the explicit entropy form and the
+   KL temperature decomposition are explicit assumption slots, and
+   the rest is a flat real_eq hop chain rearranging the source AC
+   identity (u1/u2/v1-v3/u3/u4, one flat term per hop, no deep
+   nesting). *)
 Theorem req_recovery_entropy_gain :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  req (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1))
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_eq (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1))
       (plus (mult (inv_pos t2 Ht2) (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
             (fw_kl t1 t2 Ht1 Ht2)).
 Proof.
@@ -216,14 +208,14 @@ Proof.
   set (L2 := log (Z_temp t2)
                   (req_Z_temp_pos S sumf ssum_pos base_loss Z_temp
                                   req_Z_temp_spec t2 Ht2)).
-  assert (Hex2 : req H2 (plus (mult b2 E2) L2))
+  assert (Hex2 : real_eq H2 (plus (mult b2 E2) L2))
     by exact (req_entropy_temp_explicit t2 Ht2).
-  assert (Hkl : req (fw_kl t1 t2 Ht1 Ht2) (plus (plus (opp H1) (mult b2 E1)) L2))
+  assert (Hkl : real_eq (fw_kl t1 t2 Ht1 Ht2) (plus (plus (opp H1) (mult b2 E1)) L2))
     by exact (req_relative_entropy_temp_decomp t2 Ht2 t1 Ht1).
-  assert (Hd : req (mult b2 (req_minus E2 E1)) (plus (mult b2 E2) (opp (mult b2 E1))))
+  assert (Hd : real_eq (mult b2 (req_minus E2 E1)) (plus (mult b2 E2) (opp (mult b2 E1))))
     by exact (req_mult_minus_distr_l b2 E2 E1).
-  (* v3 的零吸收子链 *)
-  assert (Hv3 : req (plus (plus (mult b2 E2) (opp H1))
+(* the zero-absorption subchain for v3 *)
+  assert (Hv3 : real_eq (plus (plus (mult b2 E2) (opp H1))
                           (plus (opp (mult b2 E1)) (mult b2 E1)))
                     (plus (mult b2 E2) (opp H1))).
   { apply (req_trans
@@ -241,8 +233,9 @@ Proof.
                                         (plus_comm (opp (mult b2 E1)) (mult b2 E1))
                                         (plus_opp (mult b2 E1)))).
     - apply plus_zero. }
-  (* u2 内核：b2(E2−E1) + (−H1 + b2E1) == b2E2 + −H1（Hd + swap_mid + 零吸收） *)
-  assert (Hu2 : req (plus (mult b2 (req_minus E2 E1)) (plus (opp H1) (mult b2 E1)))
+(* u2 kernel: b2(E2-E1) + (-H1 + b2E1) == b2E2 + -H1
+   (Hd + swap_mid + zero absorption) *)
+  assert (Hu2 : real_eq (plus (mult b2 (req_minus E2 E1)) (plus (opp H1) (mult b2 E1)))
                     (plus (mult b2 E2) (opp H1))).
   { apply (req_trans
               (plus (mult b2 (req_minus E2 E1)) (plus (opp H1) (mult b2 E1)))
@@ -258,8 +251,8 @@ Proof.
                 (plus (mult b2 E2) (opp H1))).
       + exact (req_plus_swap_mid (mult b2 E2) (opp (mult b2 E1)) (opp H1) (mult b2 E1)).
       + exact Hv3. }
-  (* u3：(b2E2 + −H1) + L2 == (b2E2 + L2) + −H1 *)
-  assert (Hu3 : req (plus (plus (mult b2 E2) (opp H1)) L2)
+(* u3: (b2E2 + -H1) + L2 == (b2E2 + L2) + -H1 *)
+  assert (Hu3 : real_eq (plus (plus (mult b2 E2) (opp H1)) L2)
                     (plus (plus (mult b2 E2) L2) (opp H1))).
   { apply (req_trans (plus (plus (mult b2 E2) (opp H1)) L2)
                      (plus (mult b2 E2) (plus (opp H1) L2))
@@ -274,7 +267,8 @@ Proof.
                                (plus (opp H1) L2) (plus L2 (opp H1))
                                (req_refl (mult b2 E2)) (plus_comm (opp H1) L2)).
       + exact (plus_assoc (mult b2 E2) L2 (opp H1)). }
-  (* 主体：G-RHS →[Hkl]→ X1 →[u1]→ … → H2 + −H1（= G-LHS，δ 透明） *)
+(* main body: G-RHS -[Hkl]-> X1 -[u1]-> ... -> H2 + -H1
+   (= G-LHS; the delta step is definitionally transparent) *)
   exact (req_sym
             (plus (mult b2 (req_minus E2 E1)) (fw_kl t1 t2 Ht1 Ht2))
             (plus H2 (opp H1))
@@ -315,26 +309,28 @@ Proof.
                                       (req_refl (opp H1))))))).
 Qed.
 
-(* ===== 件 5（主结果）：温度-熵单调 =====
-   源定理 L207：t1 < t2 ⟹ H(p_{t1}) ≤ H(p_{t2})。路径：能量单调显式假设槽
-   + 件 4 恒等式迁移 + 批 2 req_gibbs_inequality。 *)
+(* ===== Item 5 (main result): temperature-entropy monotonicity =====
+   Source theorem L207: t1 < t2 implies H(p_t1) <= H(p_t2).  Route:
+   explicit energy-monotonicity assumption slot + migration of the
+   Item 4 identity + req_gibbs_inequality from the UpReqDist
+   temperature family. *)
 Theorem req_entropy_temp_mono :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  lt t1 t2 -> le (fw_h t1 Ht1) (fw_h t2 Ht2).
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_lt t1 t2 -> real_le (fw_h t1 Ht1) (fw_h t2 Ht2).
 Proof.
   intros t1 t2 Ht1 Ht2 Hlt.
-  assert (HdE : le zero (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
+  assert (HdE : real_le zero (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
     by exact (req_le_minus_nonneg (fw_et t1 Ht1) (fw_et t2 Ht2)
                                   (req_energy_exp_temp_mono t1 t2 Ht1 Ht2 Hlt)).
-  assert (Hkl : le zero (fw_kl t1 t2 Ht1 Ht2))
-    by exact (@req_gibbs_inequality R RIS S sumf ssum_ext ssum_add ssum_linear
+  assert (Hkl : real_le zero (fw_kl t1 t2 Ht1 Ht2))
+    by exact (@req_gibbs_inequality S sumf ssum_ext ssum_add ssum_linear
                                     ssum_le dist_log_inv_one_inv dist_log_le_linear
                                     (fw_bt t1 Ht1) (fw_bt t2 Ht2)
                                     (fw_bt_pos t1 Ht1) (fw_bt_pos t2 Ht2)
                                     (fw_norm t1 Ht1) (fw_norm t2 Ht2)).
-  assert (Hb2 : le zero (inv_pos t2 Ht2))
+  assert (Hb2 : real_le zero (inv_pos t2 Ht2))
     by exact (lt_le_iff zero (inv_pos t2 Ht2) (inl (inv_pos_pos t2 Ht2))).
-  assert (Hterm : le zero (mult (inv_pos t2 Ht2)
+  assert (Hterm : real_le zero (mult (inv_pos t2 Ht2)
                                 (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))).
   { apply (le_id_l zero (mult (inv_pos t2 Ht2) zero)
                    (mult (inv_pos t2 Ht2) (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))).
@@ -343,7 +339,7 @@ Proof.
     - exact (req_le_mult_compat_r (inv_pos t2 Ht2) zero
                                   (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1))
                                   Hb2 HdE). }
-  assert (Hsum : le zero (plus (mult (inv_pos t2 Ht2)
+  assert (Hsum : real_le zero (plus (mult (inv_pos t2 Ht2)
                                       (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
                                (fw_kl t1 t2 Ht1 Ht2))).
   { apply (le_trans zero
@@ -355,7 +351,7 @@ Proof.
     - exact (req_le_plus_nonneg_r
                 (mult (inv_pos t2 Ht2) (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
                 (fw_kl t1 t2 Ht1 Ht2) Hkl). }
-  assert (Hfin : le zero (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1))).
+  assert (Hfin : real_le zero (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1))).
   { apply (le_id_r zero
                    (plus (mult (inv_pos t2 Ht2)
                                (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
@@ -375,30 +371,31 @@ Proof.
                                 (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1)) Hfin).
 Qed.
 
-(* ===== 件 6（严格档）：升温 ⟹ 熵严格恢复 =====
-   源定理 L261；诚实条件同款：KL(p_{t2}‖p_{t1}) > 0。 *)
+(* ===== Item 6 (strict tier): temperature increase implies strict
+   entropy recovery =====  Source theorem L261; same honest side
+   condition: KL(p_t2 || p_t1) > 0. *)
 Theorem req_entropy_temp_strict_mono :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  lt t1 t2 ->
-  lt zero (req_relative_entropy S sumf (fw_bt t2 Ht2) (fw_bt t1 Ht1)
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_lt t1 t2 ->
+  real_lt zero (req_relative_entropy S sumf (fw_bt t2 Ht2) (fw_bt t1 Ht1)
                                 (fw_bt_pos t2 Ht2) (fw_bt_pos t1 Ht1)) ->
-  lt (fw_h t1 Ht1) (fw_h t2 Ht2).
+  real_lt (fw_h t1 Ht1) (fw_h t2 Ht2).
 Proof.
   intros t1 t2 Ht1 Ht2 Hlt Hkl12.
-  assert (HdE : lt zero (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
+  assert (HdE : real_lt zero (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
     by exact (req_energy_exp_temp_strict_mono t1 t2 Ht1 Ht2 Hlt Hkl12).
-  assert (Hterm : lt zero (mult (inv_pos t2 Ht2)
+  assert (Hterm : real_lt zero (mult (inv_pos t2 Ht2)
                                 (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1))))
     by exact (mult_positive (inv_pos t2 Ht2)
                             (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1))
                             (inv_pos_pos t2 Ht2) HdE).
-  assert (Hkl21 : le zero (fw_kl t1 t2 Ht1 Ht2))
-    by exact (@req_gibbs_inequality R RIS S sumf ssum_ext ssum_add ssum_linear
+  assert (Hkl21 : real_le zero (fw_kl t1 t2 Ht1 Ht2))
+    by exact (@req_gibbs_inequality S sumf ssum_ext ssum_add ssum_linear
                                     ssum_le dist_log_inv_one_inv dist_log_le_linear
                                     (fw_bt t1 Ht1) (fw_bt t2 Ht2)
                                     (fw_bt_pos t1 Ht1) (fw_bt_pos t2 Ht2)
                                     (fw_norm t1 Ht1) (fw_norm t2 Ht2)).
-  assert (Hsum : lt zero (plus (mult (inv_pos t2 Ht2)
+  assert (Hsum : real_lt zero (plus (mult (inv_pos t2 Ht2)
                                       (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
                                (fw_kl t1 t2 Ht1 Ht2)))
     by exact (lt_le_trans zero
@@ -411,7 +408,7 @@ Proof.
                           (req_le_plus_nonneg_r
                               (mult (inv_pos t2 Ht2) (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
                               (fw_kl t1 t2 Ht1 Ht2) Hkl21)).
-  assert (Hfin : lt zero (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1))).
+  assert (Hfin : real_lt zero (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1))).
   { apply (lt_id_r zero
                    (plus (mult (inv_pos t2 Ht2)
                                (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
@@ -445,16 +442,20 @@ Proof.
                                       Hfin (le_refl (fw_h t1 Ht1))).
 Qed.
 
-(* ===== 件 7（主定理二，对偶形态）：对称 KL 联立 =====
-   形态 = req_temp_strict_ident2 假设位条件形（出节成显式参，假设位零放大）。
-   记 b1/b2、E1/E2、dE、H1/H2、K_A（假设位首和项）、K_B（fw_kl）：
-     β1·dE == β2·dE + (β1−β2)·dE →[假设位之对称]→ β2·dE + (K_A + K_B)
-            == (β2·dE + K_B) + K_A == ΔH + K_A（件 4 之对称），
-   故 (β1·dE) − K_A == (ΔH + K_A) − K_A == ΔH（req_minus_plus_cancel_r
-   经 plus_comm 两步完成），目标 req_sym 翻转。 *)
+(* ===== Item 7 (second main theorem, dual form): symmetric KL coupling =====
+   Shape = the conditional form of the req_temp_strict_ident2
+   assumption slot (on leaving the Section the slots become explicit
+   arguments; the slots never strengthen the claim).  Write b1/b2,
+   E1/E2, dE, H1/H2, K_A (the slot's first sum term), K_B (fw_kl):
+     beta1*dE == beta2*dE + (beta1-beta2)*dE -[slot symmetry]->
+     beta2*dE + (K_A + K_B) == (beta2*dE + K_B) + K_A ==
+     delta H + K_A (the Item 4 symmetry),
+   hence (beta1*dE) - K_A == (delta H + K_A) - K_A == delta H (via
+   req_minus_plus_cancel_r plus plus_comm, two steps); the goal is
+   flipped by req_sym. *)
 Theorem req_recovery_entropy_gain_alt :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  req (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1))
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_eq (req_minus (fw_h t2 Ht2) (fw_h t1 Ht1))
       (req_minus (mult (inv_pos t1 Ht1) (req_minus (fw_et t2 Ht2) (fw_et t1 Ht1)))
                  (req_relative_entropy S sumf (fw_bt t2 Ht2) (fw_bt t1 Ht1)
                                         (fw_bt_pos t2 Ht2) (fw_bt_pos t1 Ht1))).
@@ -470,23 +471,23 @@ Proof.
   set (KA := req_relative_entropy S sumf (fw_bt t2 Ht2) (fw_bt t1 Ht1)
                                (fw_bt_pos t2 Ht2) (fw_bt_pos t1 Ht1)).
   set (KB := fw_kl t1 t2 Ht1 Ht2).
-  assert (Hg4 : req (req_minus H2 H1) (plus (mult b2 dE) KB))
+  assert (Hg4 : real_eq (req_minus H2 H1) (plus (mult b2 dE) KB))
     by exact (req_recovery_entropy_gain t1 t2 Ht1 Ht2).
-  assert (Hsym : req (plus KA KB) (mult (req_minus b1 b2) dE))
+  assert (Hsym : real_eq (plus KA KB) (mult (req_minus b1 b2) dE))
     by exact (req_temp_strict_ident2 t1 t2 Ht1 Ht2).
-  assert (Hb1 : req b1 (plus b2 (req_minus b1 b2)))
+  assert (Hb1 : real_eq b1 (plus b2 (req_minus b1 b2)))
     by exact (req_sym (plus b2 (req_minus b1 b2)) b1
                       (req_minus_plus_cancel b2 b1)).
-  assert (Hsplit : req (mult b1 dE) (plus (mult b2 dE) (mult (req_minus b1 b2) dE))).
+  assert (Hsplit : real_eq (mult b1 dE) (plus (mult b2 dE) (mult (req_minus b1 b2) dE))).
   { exact (req_trans (mult b1 dE)
                      (mult (plus b2 (req_minus b1 b2)) dE)
                      (plus (mult b2 dE) (mult (req_minus b1 b2) dE))
                      (req_mult_compat b1 (plus b2 (req_minus b1 b2)) dE dE
                                       Hb1 (req_refl dE))
                      (req_mult_plus_distr_r b2 (req_minus b1 b2) dE)). }
-  assert (Hsym' : req (mult (req_minus b1 b2) dE) (plus KA KB))
+  assert (Hsym' : real_eq (mult (req_minus b1 b2) dE) (plus KA KB))
     by exact (req_sym (plus KA KB) (mult (req_minus b1 b2) dE) Hsym).
-  assert (Hb'' : req (mult b1 dE) (plus (req_minus H2 H1) KA)).
+  assert (Hb'' : real_eq (mult b1 dE) (plus (req_minus H2 H1) KA)).
   { exact (req_trans (mult b1 dE)
                      (plus (mult b2 dE) (plus KA KB))
                      (plus (req_minus H2 H1) KA)
@@ -540,26 +541,27 @@ Proof.
                                                                 (req_minus H2 H1))))).
 Qed.
 
-(* ===== 件 8/9/10：闭环封装（证书形态状态机） =====
-   （Set 层，非布尔判定器）；退化支重装判定仍为 inr。 *)
+(* ===== Items 8/9/10: closed-loop packaging (a certificate-shaped
+   state machine; Set level, not a boolean decider); the degenerate
+   branch's recovery verdict is still inr. *)
 
-Definition req_fw_verdict (Hmin : R) (t : R) (Ht : lt zero t) : Set :=
-  Or (le Hmin (fw_h t Ht))
-     (sigT (fun gap : R => req gap (req_minus (fw_h t Ht) Hmin))).
+Definition req_fw_verdict (Hmin : R) (t : R) (Ht : real_lt zero t) : Set :=
+  Or (real_le Hmin (fw_h t Ht))
+     (sigT (fun gap : R => real_eq gap (req_minus (fw_h t Ht) Hmin))).
 
 Theorem req_fw_detect_warm :
-  forall (Hmin : R) (t : R) (Ht : lt zero t)
-         (Hdef : sigT (fun gap : R => req gap (req_minus (fw_h t Ht) Hmin))),
-  sigT (fun t' => sigT (fun Ht' : lt zero t' =>
-    And (lt t t')
-        (And (le (fw_h t Ht) (fw_h t' Ht'))
-             (req (req_minus (fw_h t' Ht') (fw_h t Ht))
+  forall (Hmin : R) (t : R) (Ht : real_lt zero t)
+         (Hdef : sigT (fun gap : R => real_eq gap (req_minus (fw_h t Ht) Hmin))),
+  sigT (fun t' => sigT (fun Ht' : real_lt zero t' =>
+    And (real_lt t t')
+        (And (real_le (fw_h t Ht) (fw_h t' Ht'))
+             (real_eq (req_minus (fw_h t' Ht') (fw_h t Ht))
                   (plus (mult (inv_pos t' Ht') (req_minus (fw_et t' Ht') (fw_et t Ht)))
                         (fw_kl t t' Ht Ht')))))).
 Proof.
   intros Hmin t Ht Hdef.
-  assert (Ht' : lt zero (plus t t)) by exact (fw_double_pos t Ht).
-  assert (Hup : lt t (plus t t)) by exact (req_fw_lt_double t Ht).
+  assert (Ht' : real_lt zero (plus t t)) by exact (fw_double_pos t Ht).
+  assert (Hup : real_lt t (plus t t)) by exact (req_fw_lt_double t Ht).
   exists (plus t t). exists Ht'.
   split.
   - exact Hup.
@@ -569,10 +571,10 @@ Proof.
 Qed.
 
 Theorem req_firewall_loop :
-  forall (Hmin : R) (t : R) (Ht : lt zero t) (v : req_fw_verdict Hmin t Ht),
-  sigT (fun t' => sigT (fun Ht' : lt zero t' =>
-    And (le t t')
-        (And (le (fw_h t Ht) (fw_h t' Ht'))
+  forall (Hmin : R) (t : R) (Ht : real_lt zero t) (v : req_fw_verdict Hmin t Ht),
+  sigT (fun t' => sigT (fun Ht' : real_lt zero t' =>
+    And (real_le t t')
+        (And (real_le (fw_h t Ht) (fw_h t' Ht'))
              (req_fw_verdict Hmin t' Ht')))).
 Proof.
   intros Hmin t Ht v. destruct v as [Hok | Hdef].
@@ -582,8 +584,8 @@ Proof.
     + split.
       * apply le_refl.
       * left. exact Hok.
-  - assert (Ht' : lt zero (plus t t)) by exact (fw_double_pos t Ht).
-    assert (Hup : lt t (plus t t)) by exact (req_fw_lt_double t Ht).
+  - assert (Ht' : real_lt zero (plus t t)) by exact (fw_double_pos t Ht).
+    assert (Hup : real_lt t (plus t t)) by exact (req_fw_lt_double t Ht).
     exists (plus t t). exists Ht'.
     split.
     + exact (lt_le_iff t (plus t t) (inl Hup)).

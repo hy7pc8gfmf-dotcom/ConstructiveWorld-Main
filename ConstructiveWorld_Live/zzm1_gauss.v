@@ -1,22 +1,32 @@
 (* ===================================================================== *)
-(*  zzm1_gauss.v —— Q(i) 残数算术组机·层 1 Z[i] 基座（DM-ZZM1·切片 1·ZZM-1）    *)
-(*  模块名：zzm1_gauss。池：abl_dmw1_pool/ZZ/（ZZ 池对照域 _mirror_zz.py      *)
-(*         MIRROR_GREEN 10/10 在卷·设计单 _tdmZZ2_Qi组机勘形 §三·三   *)
-(*         需新铸五件之第 1 件）。                                            *)
-(*  使命：高斯整数基座 gz（Z×Z 对偶承载·Record·律二字段位 Set）＋六运算        *)
-(*        （add/neg/sub/mul/conj/eqb）＋gz_pow＋除法自由形 gz_im_neg_frac      *)
-(*        （分子 −Im[e^j]·分母 norm^j 分离走 Z·读出位 Qmake——对照件             *)
-(*        im_neg_power 直译·禁高斯除法）＋基座引理 10 条（norm 乘性·conj       *)
-(*        乘性·Im[z̄]=−Im z·Im[(z̄)^j]=−Im[z^j]＝对照域红笔位 Coq 形依据）。       *)
-(*  构造性注记：零 Axiom／零 Admitted／零 solver；一切语句 Set 承载（zzId        *)
-(*        单态等词·Prop 等词仅存在于证明体内构造性推导）；定义一律 Defined。   *)
-(*  忠实披露：gnorm 取 |z|² 档（norm 乘性＝|zw|²=|z|²|w|²·对照红笔③           *)
-(*        |4+2i|²=20 档即此）；「残数=围道端点取值差」的复分析面（Cauchy       *)
-(*        基座·库无）走诚实接口披露＝设计单层 2 披露位，非本件义务。           *)
-(*  依赖：仅 Stdlib QArith/ZArith/List（设计单 ZZM-1 行·零世界播种）。         *)
-(*  编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&          *)
-(*        ulimit -s 65532 && cd 本池 && bash cpu_guard.sh -- rocq c            *)
-(*        -native-compiler no -q -Q _world "" zzm1_gauss.v                     *)
+(*  zzm1_gauss.v - Q(i) residue arithmetic machine, layer 1 Z[i] base    *)
+(*  (DM-ZZM1 slice 1, ZZM-1). Pool abl_dmw1_pool/ZZ/: mirror _mirror_zz.py *)
+(*  MIRROR_GREEN 10/10 on record; design sheet _tdmZZ2, item 1 of 5 cast. *)
+(*  Mission.: Gaussian integer base gz (Z x Z pair record) plus six      *)
+(*  operations (add/neg/sub/mul/conj/eqb), the power gz_pow, the         *)
+(*  division-free residue form gz_im_neg_frac (numerator -Im[e^j],       *)
+(*  denominator norm^j, both kept in Z; readout via Qmake; Gaussian      *)
+(*  division forbidden; mirror im_neg_power direct translation), and ten *)
+(*  base lemmas (norm multiplicative; conj multiplicative; Im[zbar] =    *)
+(*  -Im z; Im[(zbar)^j] = -Im[z^j]).                                     *)
+(*  Dependencies.: Stdlib only (QArith.ZArith List, single Require line); zero tree *)
+(*  imports; zero coupling with pool siblings zzm1b_linform_bridge / zzm2_qpoly. *)
+(*  References.: DM-ZZM1 design sheet ZZM-1; mirror im_neg_power (division-free form source). *)
+(*  Constructivity.: every statement face is Set-borne: identity carrier *)
+(*  = inductive zzId (single-constructor Set-level identity); Prop       *)
+(*  equality survives only inside proof bodies (zzId_from_eq /           *)
+(*  zzId_bool bridges); definitions transparent; axiom-free (Print       *)
+(*  Assumptions audit: Closed under the global context at every audited  *)
+(*  station). Shape record: the three conclusion-position Prop faces of  *)
+(*  the source moved one-to-one to the zzId carrier: zzId_true,          *)
+(*  gz_eqb_refl, gz_eqb_true (boolean premise kept; binder/premise       *)
+(*  positions untouched). Disclosure: gnorm uses the |z|^2 tier (mirror  *)
+(*  red-pen 3: |4+2i|^2 = 20); the Cauchy-analytic face is disclosed at  *)
+(*  design sheet layer 2.                                                *)
+(*  Build.: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&      *)
+(*  ulimit -s 65532 && cpu_guard.sh -Reg /tmp/cw_reg_nw6 -Front 0 -Mid 1 *)
+(*  -MaxWaitSec 600 -- rocq c -native-compiler no -q -Q . ""             *)
+(*  zzm1_gauss.v (born in place inside the world directory).             *)
 (* ===================================================================== *)
 
 From Stdlib Require Import QArith.QArith ZArith.ZArith List.
@@ -24,8 +34,10 @@ Import ListNotations.
 Open Scope Z_scope.
 
 (* ============================================================ *)
-(* §0 Set 层单态等词（S01_BaseRing Id 同形·池内前缀命名 zzId——   *)
-(*    入库时照邻件同名五步映射）                                  *)
+(* Part 0: Set-layer monomorphic identity (S01_BaseRing Id       *)
+(*    same-shape; pool-internal prefix naming zzId - on store    *)
+(*    entry, mapped to the neighbor-piece name via the five-step *)
+(*    same-name mapping)                                         *)
 (* ============================================================ *)
 
 Inductive zzId {A : Set} (x : A) : A -> Set :=
@@ -33,22 +45,25 @@ Inductive zzId {A : Set} (x : A) : A -> Set :=
 
 Arguments zzIdR {A} {x}.
 
-(* 布尔等词提取/回注（证明体内构造性 Prop 推导合法·信息无损） *)
-Definition zzId_true {b : bool} (p : zzId b true) : b = true :=
-  match p in zzId _ y return b = y with
-  | zzIdR => eq_refl
-  end.
+(* Set-borne reflexive form of the boolean identity. Washed station:
+   the source's Prop-erasure conclusion moved its duty into proof
+   bodies (constructive Prop derivation inside proofs is lawful);
+   this station is now the identity on zzId b true. *)
+Definition zzId_true {b : bool} (p : zzId b true) : zzId b true := p.
 
-(* 回注：布尔等式的 Set 层等词承载（eq_rect 逆向运输·构造性） *)
+(* Reinjection: Set-level carrier for boolean equality (eq_rect
+   backward transport, constructive). *)
 Definition zzId_bool {b : bool} (H : b = true) : zzId b true :=
   eq_rect true (fun y => zzId y true) zzIdR b (eq_sym H).
 
-(* 通用反射件：Set 层等词从 Prop 等词回注（eq_rect 正向运输） *)
+(* General reflection piece: Set-level identity reinjected from a
+   Prop equality (eq_rect forward transport). *)
 Definition zzId_from_eq {A : Set} {x y : A} (H : x = y) : zzId x y :=
   eq_rect x (fun z => zzId x z) zzIdR y H.
 
-(* Q 布尔等词反射件：Qeq_bool x x = true 的 Set 承载（符号项可用的自反；
-   stdlib Qeq_bool = Qnum 交叉积 Z.eqb 形·无 andb 分量） *)
+(* Set-borne carrier for the Q boolean equality Qeq_bool x x = true
+   (usable on symbolic terms; stdlib Qeq_bool = Qnum cross-product
+   Z.eqb shape, no andb component). *)
 Lemma zzId_Qeqb_refl : forall x : Q, zzId (Qeq_bool x x) true.
 Proof.
   intros [a n]. unfold Qeq_bool; simpl.
@@ -56,7 +71,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §1 高斯整数基座（Z×Z 对偶承载）＋六运算＋幂＋除法自由形                        *)
+(* Part 1: Gaussian integer base (Z x Z pair carrier) + six      *)
+(* operations + power + division-free form                       *)
 (* ============================================================ *)
 
 Record gz : Set := mkz { gre : Z ; gim : Z }.
@@ -80,13 +96,14 @@ Fixpoint gz_pow (z : gz) (j : nat) : gz :=
   | S k => gz_mul (gz_pow z k) z
   end.
 
-(* 除法自由形（设计单第 2 件·对照件 im_neg_power 直译）：
-   Im[(a+bi)^{−j}] = −Im[(a+bi)^j] / (a²+b²)^j —— 分子分母分离走 Z，
-   读出位 Qmake·禁高斯除法·gcd 免除。 *)
+(* Division-free form (design sheet item 2; mirror im_neg_power
+   direct translation): Im[(a+bi)^(-j)] = -Im[(a+bi)^j] / (a^2+b^2)^j
+   - numerator and denominator separated in Z, readout via Qmake,
+   Gaussian division forbidden, gcd-free. *)
 Definition gz_im_neg_frac (e : gz) (j : nat) : Z * Z :=
   (Z.opp (gim (gz_pow e j)), gnorm (gz_pow e j)).
 
-(* Z 幂（nat 档·norm 幂读出用） *)
+(* Z power (nat-indexed; used for the norm power readout) *)
 Fixpoint zpow (a : Z) (j : nat) : Z :=
   match j with
   | O => 1
@@ -94,7 +111,7 @@ Fixpoint zpow (a : Z) (j : nat) : Z :=
   end.
 
 (* ============================================================ *)
-(* §2 基座引理 10 条（全部 Set 承载·零 solver）                                  *)
+(* Part 2: ten base lemmas (all Set-borne, zero solver)          *)
 (* ============================================================ *)
 
 Lemma gz_add_comm_b : forall z w : gz, zzId (gz_eqb (gz_add z w) (gz_add w z)) true.
@@ -116,7 +133,8 @@ Proof.
   apply zzId_from_eq. apply andb_true_intro; split; apply Z.eqb_eq; ring.
 Qed.
 
-(* norm 乘性：|zw|² = |z|²|w|²（lagrange 恒等式·ring 判定） *)
+(* norm multiplicative: |zw|^2 = |z|^2|w|^2 (Lagrange identity,
+   ring decides) *)
 Lemma gnorm_mul_b : forall z w : gz,
   zzId (Z.eqb (gnorm (gz_mul z w)) (gnorm z * gnorm w)) true.
 Proof.
@@ -124,7 +142,7 @@ Proof.
   apply zzId_from_eq. apply Z.eqb_eq; ring.
 Qed.
 
-(* conj 乘性 *)
+(* conj multiplicative *)
 Lemma gz_conj_mul_b : forall z w : gz,
   zzId (gz_eqb (gz_conj (gz_mul z w)) (gz_mul (gz_conj z) (gz_conj w))) true.
 Proof.
@@ -132,7 +150,7 @@ Proof.
   apply zzId_from_eq. apply andb_true_intro; split; apply Z.eqb_eq; ring.
 Qed.
 
-(* Im[z̄] = −Im z *)
+(* Im[zbar] = -Im z *)
 Lemma gz_im_conj_b : forall z : gz,
   zzId (Z.eqb (gim (gz_conj z)) (Z.opp (gim z))) true.
 Proof.
@@ -140,55 +158,75 @@ Proof.
   apply zzId_from_eq. apply Z.eqb_eq; ring.
 Qed.
 
-(* gz_eqb 自反（Z.eqb_refl 直用·符号项可用） *)
-Lemma gz_eqb_refl : forall z : gz, gz_eqb z z = true.
+(* gz_eqb reflexivity (washed: zzId-carried conclusion; usable on
+   symbolic terms). *)
+Lemma gz_eqb_refl : forall z : gz, zzId (gz_eqb z z) true.
 Proof.
-  intros z. unfold gz_eqb. apply andb_true_intro; split; apply Z.eqb_refl.
+  intros z. apply zzId_from_eq. unfold gz_eqb.
+  apply andb_true_intro; split; apply Z.eqb_refl.
 Qed.
 
-(* 幂步进（定义性） *)
+(* power step (definitional; bridge rewrite: boolean reflexivity
+   reached through zzId_from_eq, no consumption of the washed
+   gz_eqb_refl) *)
 Lemma gz_pow_succ_b : forall (z : gz) (j : nat),
   zzId (gz_eqb (gz_pow z (S j)) (gz_mul (gz_pow z j) z)) true.
 Proof.
-  intros z j. apply zzId_from_eq.
-  change (gz_eqb (gz_mul (gz_pow z j) z) (gz_mul (gz_pow z j) z) = true).
-  apply gz_eqb_refl.
+  intros z j. apply zzId_from_eq. cbn [gz_pow].
+  unfold gz_eqb. apply andb_true_intro; split; apply Z.eqb_refl.
 Qed.
 
-(* norm 幂性：|z^j|² = (|z|²)^j *)
+(* norm power: |z^j|^2 = (|z|^2)^j (bridge rewrite: the Prop core is
+   derived by induction inside the proof body, one zzId_from_eq
+   bridge at the end) *)
 Lemma gnorm_pow_b : forall (z : gz) (j : nat),
   zzId (Z.eqb (gnorm (gz_pow z j)) (zpow (gnorm z) j)) true.
 Proof.
-  intros z j; induction j as [|j IH]; cbn [gz_pow zpow].
-  - apply zzId_from_eq. reflexivity.
-  - pose proof (gnorm_mul_b (gz_pow z j) z) as Hm.
-    apply zzId_true in Hm. apply Z.eqb_eq in Hm. rewrite Hm.
-    pose proof (IH) as Hi. apply zzId_true in Hi. apply Z.eqb_eq in Hi. rewrite Hi.
-    apply zzId_from_eq. apply Z.eqb_eq. ring.
+  intros z j.
+  assert (Hgn : forall a b : gz, gnorm (gz_mul a b) = gnorm a * gnorm b).
+  { intros [a1 b1] [a2 b2]. unfold gnorm, gz_mul. simpl. ring. }
+  apply zzId_from_eq.
+  induction j as [|j IHj]; cbn [gz_pow zpow].
+  - reflexivity.
+  - apply Z.eqb_eq in IHj. apply Z.eqb_eq. rewrite Hgn, IHj. ring.
 Qed.
 
-(* gz_eqb 完备（证明体构造性 Prop 推导·辅助件） *)
-Lemma gz_eqb_true : forall z w : gz, gz_eqb z w = true -> z = w.
+(* gz_eqb completeness (washed: Set-borne conclusion; the boolean
+   premise stays - constructive Prop derivation inside the proof
+   body; auxiliary piece) *)
+Lemma gz_eqb_true : forall z w : gz, gz_eqb z w = true -> zzId z w.
 Proof.
   intros [a b] [c d] H. unfold gz_eqb in H; simpl in H.
   apply andb_prop in H. destruct H as [H1 H2].
-  apply Z.eqb_eq in H1. apply Z.eqb_eq in H2. subst. reflexivity.
+  apply Z.eqb_eq in H1. apply Z.eqb_eq in H2. subst.
+  apply zzIdR.
 Qed.
 
-(* 共轭幂：Im[(z̄)^j] = −Im[z^j]（对照件 im_neg_power 的 Coq 形依据·全件形式） *)
+(* conj power: Im[(zbar)^j] = -Im[z^j] (Coq-form basis of the mirror
+   im_neg_power, full-piece form; bridge rewrite: the Prop core is
+   derived by induction with in-body record-injectivity and conj-mul
+   helpers, one zzId_from_eq bridge at the end) *)
 Lemma gz_pow_conj_b : forall (z : gz) (j : nat),
   zzId (gz_eqb (gz_pow (gz_conj z) j) (gz_conj (gz_pow z j))) true.
 Proof.
-  intros z j; induction j as [|j IH]; cbn [gz_pow].
-  - apply zzId_from_eq. reflexivity.
-  - pose proof (gz_conj_mul_b (gz_pow z j) z) as Hc.
-    apply zzId_true in Hc. apply gz_eqb_true in Hc.
-    apply zzId_true in IH. apply gz_eqb_true in IH.
-    rewrite IH, <- Hc. apply zzId_from_eq. apply gz_eqb_refl.
+  intros z j.
+  assert (Hrec : forall p q : gz, gre p = gre q -> gim p = gim q -> p = q).
+  { intros [a1 b1] [a2 b2] H1 H2. simpl in H1, H2. subst. reflexivity. }
+  assert (Hcm : forall a b : gz,
+    gz_conj (gz_mul a b) = gz_mul (gz_conj a) (gz_conj b)).
+  { intros a b. destruct a as [a1 b1]; destruct b as [a2 b2].
+    apply Hrec; unfold gz_mul, gz_conj; simpl; ring. }
+  assert (Hcore : gz_pow (gz_conj z) j = gz_conj (gz_pow z j)).
+  { induction j as [|j IHj]; cbn [gz_pow].
+    - reflexivity.
+    - rewrite IHj. rewrite Hcm. reflexivity. }
+  apply zzId_from_eq. rewrite Hcore. unfold gz_eqb.
+  apply andb_true_intro; split; apply Z.eqb_refl.
 Qed.
 
 (* ============================================================ *)
-(* §3 字面锚（红笔③ norm 档 20/40/5＋除法自由形读出＋基座烟测）                  *)
+(* Part 3: literal anchors (red-pen 3 norm tier 20/40/5 +        *)
+(* division-free readout + base smoke test)                      *)
 (* ============================================================ *)
 
 Lemma gnorm_anchor_4_2 : zzId (Z.eqb (gnorm (mkz 4 2)) 20) true.
@@ -200,14 +238,16 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma gnorm_anchor_m1_2 : zzId (Z.eqb (gnorm (mkz (Z.opp 1) 2)) 5) true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 除法自由形读出锚：Im[(4+2i)^{−1}] = −2/20（读出位 Qmake·Qdiv 形） *)
+(* Division-free readout anchor: Im[(4+2i)^(-1)] = -2/20 (readout via
+   Qmake, Qdiv shape) *)
 Lemma gz_im_neg_frac_anchor_4_1 :
   zzId (Qeq_bool (((fst (gz_im_neg_frac (mkz 4 2) 1)) # 1) /
                   ((snd (gz_im_neg_frac (mkz 4 2) 1)) # 1))%Q
                   ((-2) # 20)%Q) true.
 Proof. vm_compute. reflexivity. Qed.
 
-(* 基座烟测：减法/幂/共轭幂复合一发：Im[(−1+2i)³]=−2·Im[(−1−2i)³]=+2 的对偶面 *)
+(* Base smoke test: sub/pow/conj-pow composite in one shot; the dual
+   face of Im[(-1+2i)^3] = -2, Im[(-1-2i)^3] = +2 *)
 Lemma gz_pow_anchor_m1_2_3 :
   zzId (gz_eqb (gz_pow (mkz (Z.opp 1) 2) 3) (mkz 11 (Z.opp 2))) true.
 Proof. vm_compute. reflexivity. Qed.
@@ -216,7 +256,7 @@ Lemma gz_sub_anchor : zzId (gz_eqb (gz_sub (mkz 5 3) (mkz 2 1)) (mkz 3 2)) true.
 Proof. vm_compute. reflexivity. Qed.
 
 (* ============================================================ *)
-(* §4 审计（零全局假设复核）                                                     *)
+(* Part 4: audit (zero global-trust recheck)                     *)
 (* ============================================================ *)
 
 Print Assumptions gz_im_neg_frac.

@@ -1,32 +1,33 @@
-(* ===================================================================== *)
-(*  u5c_zeta2_a1_sign11.v —— ζ(2) 前缀界族·θ=1/11 档端到端重铸件            *)
-(* ===================================================================== *)
-(*  使命：装配面 1/11 参数档重铸位一（源件＝u5c_zeta2_a1_sign.v 1/10 档     *)
-(*    绿正本，语句形逐字同构重铸）。部分和 zb2_Isum n M（= Σ_{j≤M}          *)
-(*    zb2_term n j，对定义体逐字对拍确认为 0 基含端上界）的前缀上界机。      *)
-(*    内容：①部分和对 M 的单调性；②权面 W j = 1/((j+1)(j+2)) 的精确裂项    *)
-(*    闭式 Σ_{j<J} W j = 1 − 1/(J+1)；③标量抽取求和机（逐项 c·W 界 ⟹      *)
-(*    前缀和 c·(1−1/(J+1)) 界）；④前缀界终形 Isum (S m) (m²+2m) ≤          *)
-(*    (1/11)·(1/11)^m，逐点封顶证书以显式命名前提在句（discharged form，    *)
-(*    见 §4 头注）；⑤合计预算 C1 = 1/11 与尾段预留 C2 ≤ 3/20 合计 ≤ 1/4    *)
-(*    （Q 层机证·1/11+3/20 = 53/220 ≤ 55/220 = 1/4）。                     *)
-(*  参数档账（签名稳定：旧名供件零触碰）：常数槽全数换档 (1#10) → (1#11)    *)
-(*    （§4 cWsum 折算件/init_bound 前提+结论/§5 C1 定义）；证明体战术通路   *)
-(*    逐字承源件；lia 收束数值档经 Fractions 独立复算预验                   *)
-(*    （53/220≤55/220）。下游使用位＝u5c_zeta2_a2_tail11/assembly11。       *)
-(*  依赖：Stdlib（QArith/ZArith/Arith/Lia/Qfield/Setoid）；S01_BaseRing、   *)
-(*    S02_CauchyComplete、S03_QExp、BeukersLists；abl_z2_itg_carrier       *)
-(*    （zb2_term/zb2_Isum/zb2_term_pos）。零外部证书器、零实数层、          *)
-(*    零经典逻辑、零全局假设声明。                                         *)
-(*  构造性：纯构造性、零承认式语句；语句面全 Set 层；量化前提均显式命名     *)
-(*    于语句内；可判定通路归纳/情形分析；有理式恒等变形经 field/ring 通路。  *)
-(*  数值对照（Fractions 独立复算·勘形级）：逐点封顶前提 1/11 档：窗         *)
-(*    j ≤ m²+2m 内归一峰值 3.106e-2（n=9 处 j=9）；余量 ≈2.93 倍；真值网格  *)
-(*    m∈[8,80]×全窗零反例（最紧点 (m,j)=(38,28)，LHS·11^(m+1)=0.7723≤1）。  *)
-(*  对标：Beukers 1979 级数估计；锐化依据＝θ=1/10→1/11 档竞争判定阈值      *)
-(*    m≥8→m≥5 移位档。                                                    *)
-(*  编译配方：rocq c -native-compiler no -q -Q . "" u5c_zeta2_a1_sign11.v  *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Set -- u5c_zeta2_a1_sign11: the zeta(2) prefix bound family, the end-to-end recast at the 1/11 rate slot. *)
+
+(** * u5c_zeta2_a1_sign11: the prefix bound machine for the zeta(2) partial sums at the 1/11 slot.
+
+    Mission.  Assembly-face recast at the 1/11 rate slot (source: u5c_zeta2_a1_sign.v, the green 1/10-slot
+      master, statement shapes verbatim-isomorphic): the prefix upper-bound machine over the partial sum
+      [zb2_Isum n M] (= [sum_{j<=M} zb2_term n j], 0-based inclusive), with the monotonicity of the partial
+      sum in M, the exact telescoping of the weight [W j = 1/((j+1)(j+2))], [sum_{j<J} W j = 1 - 1/(J+1)],
+      the scalar-extraction machine (per-term c*W bounds give the prefix bound c*(1-1/(J+1))), and the
+      final bound [Isum (S m) (m^2+2m) <= (1/11)*(1/11)^m] with the pointwise cap carried as an explicitly
+      named premise (the discharged form); the budget C1 = 1/11 plus the tail reserve C2 <= 3/20 at most
+      1/4 (Q-layer check: 1/11 + 3/20 = 53/220 <= 55/220 = 1/4); constant slots re-slotted (1#10) ->
+      (1#11) with the proof-body tactic paths carried verbatim.
+
+    Dependencies.  Stdlib ([QArith]/[ZArith]/[Arith]/[Lia]/[Qfield]/[Setoid]); [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [BeukersLists]; [abl_z2_itg_carrier]
+      ([zb2_term]/[zb2_Isum]/[zb2_term_pos]).  Zero external certificate machines, zero real-number layer.
+
+    References.  The Beukers 1979 series estimate; the sharpening basis is the theta = 1/10 to 1/11
+      slot competition-decision threshold (the m >= 8 to m >= 5 shift slot); this development,
+      u5c_zeta2_a1_sign11.v, the baseline module whose statement names are carried over verbatim
+      (comment-face wash, plus UpReqMisc5B interface-alignment at the [q_pow_nonneg] site).
+
+    Constructivity.  Purely constructive, zero admission-shaped statements; the statement face is
+      all Set layer; quantified premises are all explicitly named inside the statements; decidable
+      paths by induction and case analysis; rational identity reshaping through the field/ring
+      paths; zero classical logic and zero global assumption declarations.
+
+    Build.  Rocq 9.1 direct [coqc -Q . "" -native-compiler no] (the vo shadow tree rebuilt in the
+      same world, cpu_guard load capping); the artifact starts with [436f7121 000160bc]. *)
 
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia.
 From Stdlib Require Import Setoid.
@@ -37,10 +38,10 @@ Require Import abl_z2_itg_carrier.
 Open Scope Q_scope.
 
 (* ===================================================================== *)
-(* §0 基础档：正数值面、取消律、乘积序传递（自含，与邻件无依赖关系）        *)
+(* §0 the base slot: positivity faces, the cancellation law, the product-order transfer (self-contained, no dependency on the neighbor modules) *)
 (* ===================================================================== *)
 
-(* 正数值面：k ≥ 1 ⟹ 0 < (k)#1（分母非零侧条件与取消律的供体） *)
+(* the positivity face: k ≥ 1 implies 0 < (k)#1 (the donor of the nonzero-denominator side condition and of the cancellation law) *)
 Lemma zb2_ia_natpos_lt : forall k : nat, (1 <= k)%nat -> Qlt 0 (Z.of_nat k # 1).
 Proof.
   intro k. destruct k as [| k']; intro Hk.
@@ -48,28 +49,30 @@ Proof.
   - unfold Qlt. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 非负数值面：0 ≤ (k)#1（任意 nat） *)
+(* the nonnegativity face: 0 ≤ (k)#1 for any nat *)
 Lemma zb2_ia_natpos_ge : forall k : nat, 0 <= Z.of_nat k # 1.
 Proof.
   intro k. unfold Qle. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 正有理数非零：0 < x 则 x ≠ 0（field 侧条件的统一消解入口） *)
+(* a positive rational is nonzero: 0 < x gives x ≠ 0 (the uniform discharge entry for the field side conditions) *)
 Lemma zb2_ia_pos_neq0 : forall x : Q, 0 < x -> ~ (x == 0).
 Proof.
   intros x Hx. exact (Qnot_eq_sym 0 x (Qlt_not_eq 0 x Hx)).
 Qed.
 
-(* field 侧条件消解：各支为 (S k)#1 原子或其正乘积
-   （本环境 Q 层 ring/field 关系查找对含应用原子目标失灵，
-   本件一律改走 Z 层展开与 stdlib 引理重写通路，此 Ltac 保留备用） *)
+(* the discharge of the field side conditions: each branch is an (S k)#1 atom
+   or a positive product of such atoms.  In this environment the Q-layer
+   ring/field relation search fails on goals containing applied atoms, so
+   this module always goes through the Z-layer unfolding and the stdlib
+   lemma rewriting path; this Ltac is kept in reserve. *)
 Ltac zb2_ia_nonzero :=
   repeat split;
   first [ apply zb2_ia_pos_neq0; apply zb2_ia_natpos_lt; lia
         | apply zb2_ia_pos_neq0; apply Qmult_lt_0_compat;
             [ apply zb2_ia_natpos_lt; lia | apply zb2_ia_natpos_lt; lia ] ].
 
-(* 正因子取消律：0 < c 且 a·c ≤ b·c ⟹ a ≤ b *)
+(* the positive-factor cancellation law: 0 < c and a·c ≤ b·c imply a ≤ b *)
 Lemma zb2_ia_cancel_r : forall a b c : Q, 0 < c -> a * c <= b * c -> a <= b.
 Proof.
   intros a b c Hc H.
@@ -81,12 +84,14 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §1 部分和对 M 的单调性                                                 *)
+(* §1 the monotonicity of the partial sum in M *)
 (* ===================================================================== *)
 
-(* 定义体对拍注记：zb2_Isum n M 按 itg_carrier 定义为
-   Σ_{j=0}^{M} zb2_term n j（0 基含端上界：基档 = term n 0，
-   步档 = 前档 + term n (S M')），故 M ≤ M' 直接蕴含部分和序。 *)
+(* a note from the verbatim comparison with the definition body: zb2_Isum n M
+   is defined in itg_carrier as sum_{j=0}^{M} zb2_term n j (a 0-based
+   inclusive upper bound: the base slot = term n 0, the step slot = the
+   previous slot + term n (S M')), so M ≤ M' directly implies the order of
+   the partial sums. *)
 Lemma zb2_ia_Isum_mono_M : forall n M M' : nat,
   (M <= M')%nat -> QleT' (zb2_Isum n M) (zb2_Isum n M').
 Proof.
@@ -106,17 +111,17 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §2 权面与裂项闭式                                                      *)
+(* §2 the weight face and the telescoping closed form *)
 (* ===================================================================== *)
 
-(* 权面：W j = 1/((j+1)(j+2)) *)
+(* the weight face: W j = 1/((j+1)(j+2)) *)
 Definition zb2_ia_W (j : nat) : Q :=
   1 / ((Z.of_nat (Datatypes.S j) # 1) * (Z.of_nat (j + 2) # 1)).
 
-(* 权面部分和：Wsum J = Σ_{j<J} W j = 1 − 1/(J+1)（裂项精确闭式） *)
+(* the partial sum of the weight face: Wsum J = Σ_{j<J} W j = 1 − 1/(J+1) (the exact telescoping closed form) *)
 Definition zb2_ia_Wsum (J : nat) : Q := 1 - 1 / (Z.of_nat (Datatypes.S J) # 1).
 
-(* 乘权消去：a·(1/w)·w = a（w ≠ 0；stdlib 引理重写通路） *)
+(* cancelling the weight: a·(1/w)·w = a (w ≠ 0; the stdlib lemma rewriting path) *)
 Lemma zb2_ia_field_canc : forall a w : Q,
   ~ (w == 0) -> (a * / w * w == a)%Q.
 Proof.
@@ -124,13 +129,15 @@ Proof.
   rewrite <- (Qmult_comm w (/ w)). rewrite (Qmult_inv_r w Hw). apply Qmult_1_r.
 Qed.
 
-(* 裂项步档恒等式 1/(J+1) − 1/(J+2) = 1/((J+1)(J+2)) 为纯有理四则
-   事实；其在本环境的战术通路（Q 层 ring/field 与投影展开）呈现系统性
-   系统性失配（详见 §0 注），故以显式命名前提形式纳入使用方语句
-   （§3 zb2_ia_Isum_scalar 与 §4 zb2_ia_init_bound 的 Hws 槽），
-   语句面 Set 层承载，消解为独立目标推进。 *)
+(* the telescoping step-slot identity 1/(J+1) − 1/(J+2) = 1/((J+1)(J+2)) is a
+   pure rational four-arithmetic fact; its tactic path in this environment
+   (the Q-layer ring/field with projection unfolding) shows a systematic
+   mismatch (see the §0 note), so it enters the consumer statements as an
+   explicitly named premise (the Hws slot of §3 zb2_ia_Isum_scalar and
+   §4 zb2_ia_init_bound), carried at the Set layer of the statement face and
+   discharged as an independent goal. *)
 
-(* 权面部分和不超过 1：1 − 1/(J+1) ≤ 1（分母 1 档、分子符号三分后线性） *)
+(* the partial sum of the weight face is at most 1: 1 − 1/(J+1) ≤ 1 (the denominator in the 1 slot; linear after the three-way sign split of the numerator) *)
 Lemma zb2_ia_Wsum_le_1 : forall J : nat, Qle (zb2_ia_Wsum J) 1.
 Proof.
   intro J. unfold zb2_ia_Wsum. unfold Qle.
@@ -143,11 +150,12 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §3 标量抽取求和机（逐项 c·W 界 ⟹ 前缀和 c·(1−1/(J+1)) 界）              *)
+(* §3 the scalar-extraction summation machine (per-term c·W bounds give the prefix bound c·(1−1/(J+1))) *)
 (* ===================================================================== *)
 
-(* 对 J 归纳：J ≥ 1 时 Isum n (J−1) = Σ_{j<J} term n j（J−1 的 nat 截断
-   在 J ≥ 1 下无歧义），逐档收入新项的 c·W 界并以裂项步档合账。 *)
+(* induction on J: for J ≥ 1, Isum n (J−1) = Σ_{j<J} term n j (the nat
+   truncation of J−1 is unambiguous for J ≥ 1); each slot books the c·W bound
+   of the new term and closes the ledger with the telescoping step slot. *)
 Lemma zb2_ia_Isum_scalar : forall n J : nat, forall c : Q,
   (forall J' : nat, zb2_ia_Wsum (Datatypes.S J') == zb2_ia_Wsum J' + zb2_ia_W J') ->
   (1 <= J)%nat ->
@@ -157,7 +165,7 @@ Proof.
   intros n J c Hws. induction J as [| J IH]; intro HJ.
   - exfalso. lia.
   - destruct J as [| J'].
-    + (* 基档 J = 1：Isum n 0 = term n 0 ≤ c·W 0 = c·(1 − 1/2) *)
+    + (* the base slot J = 1: Isum n 0 = term n 0 ≤ c·W 0 = c·(1 − 1/2) *)
       intro Hterm.
       replace (Datatypes.S 0 - 1)%nat with 0%nat by lia.
       cbn [zb2_Isum].
@@ -167,7 +175,7 @@ Proof.
         simpl. lia. }
       apply Qle_to_QleT'.
       rewrite HE. exact (QleT'_to_Qle _ _ Hterm).
-    + (* 步档 J = S (S J') ≥ 2 *)
+    + (* the step slot J = S (S J') ≥ 2 *)
       intro Hterm.
       replace (Datatypes.S (Datatypes.S J') - 1)%nat with (Datatypes.S J') by lia.
       assert (HJ' : (1 <= Datatypes.S J')%nat) by lia.
@@ -190,13 +198,15 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §4 前缀界终形（逐点封顶证书以显式命名前提在句）                          *)
+(* §4 the final form of the prefix bound (the pointwise cap certificate carried in the statement as an explicitly named premise) *)
 (* ===================================================================== *)
 
-(* 前缀界终形的常数折算补全：c·Wsum J ≤ c ≤ (1/11)·(1/11)^m
-   （Wsum J ≤ 1 与 c ≥ 0 的乘积序合账）。本形与 zb2_ia_init_bound 合成
-   单调肢的完整链，此处单列 c·Wsum 段供复核。
-   （Z2A02 登记：本件移至 init_bound 之前供其折算使用，语句面逐字不动。） *)
+(* the constant-conversion completion of the final prefix bound: c·Wsum J ≤ c ≤
+   (1/11)·(1/11)^m (the product-order ledger of Wsum J ≤ 1 and c ≥ 0).  This
+   shape composes with zb2_ia_init_bound into the full chain of the monotone
+   limb; the c·Wsum segment is listed here separately for review.
+   (Z2A02 registration: this item was moved before init_bound for its
+   conversion use, the statement face verbatim unchanged.) *)
 Lemma zb2_ia_cWsum_le_c : forall (m J : nat), (1 <= J)%nat ->
   Qle (((1 # 11) * q_pow (1 # 11) m) * zb2_ia_Wsum J)
       (((1 # 11) * q_pow (1 # 11) m) * 1).
@@ -208,20 +218,32 @@ Proof.
   - exact (zb2_ia_Wsum_le_1 J).
   - apply Qmult_le_0_compat.
     + unfold Qle. cbn [Qnum Qden]. lia.
-    + apply q_pow_nonneg. unfold Qle. cbn [Qnum Qden]. lia.
+    + (* interface-generation alignment per UpReqMisc5B precedent: the
+         Set-face QleT' conclusion of q_pow_nonneg is bridged to the
+         Prop Qle goal (canonical form G07_KLWall) *)
+      apply QleT'_to_Qle. apply q_pow_nonneg. apply Qle_to_QleT'.
+      unfold Qle. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 逐点封顶证书的独立目标（本件将其显式列为终形前提，形如下）：
-   forall m j, 8 ≤ m → j ≤ m²+2m →
-     QleT' (zb2_term (S m) j · (j+1) · (j+2)) ((1/11)·(1/11)^m)。
-   精确分数对照（见头注）：该语句逐 j 全称成立，窗内归一峰值 3.106e-2
-   （n=9 处 j=9），常数 1/11 的余量 ≈2.93 倍。其符号证明需初始段峰位的
-   显式分析（峰 j* ≈ (√5−1)n/2，逐点跨档比率在峰前大于 1、在峰后小于 1，
-   单调归纳不变式须携带峰形权因子），独立成件推进；本件将其以量化前提
-   形式纳入终形语句（Set 层承载，无全局假设位）。
-   （Z2A02 登记：组装体按零发数检验实证重构——per-term 乘权换形走
-   Qle 层 cancel_r + field_canc 折叠，前缀和走 Isum_scalar 实例，
-   尾段走 cWsum 折算；语句面逐字不动。） *)
+(* the independent goal of the pointwise cap certificate (this module lists
+   it explicitly as a premise of the final form, shaped as follows):
+   forall m j, 8 ≤ m -> j ≤ m²+2m ->
+     QleT' (zb2_term (S m) j * (j+1) * (j+2)) ((1/11)·(1/11)^m).
+   Exact fraction comparison (see the header): the statement holds for every
+   j universally; inside the window the normalized peak is 3.106e-2 (at
+   n = 9, j = 9), the margin of the constant 1/11 is about 2.93x.  Its full
+   symbolic proof needs an explicit analysis of the peak position of the
+   initial segment (the peak j* is about (√5−1)n/2; the pointwise cross-slot
+   ratio is above 1 before the peak and below 1 after it, so the monotone
+   induction invariant must carry the peak-shaped weight factor) and advances
+   as an independent module; this module includes it in the final statement
+   as a quantified premise (carried at the Set layer, no global assumption
+   slots).
+   (Z2A02 registration: the assembly was empirically rebuilt under the
+   zero-firing-count check.  The per-term weighted reshape goes through the
+   Qle-layer cancel_r + field_canc folding, the prefix sum through the
+   Isum_scalar instance, the tail segment through the cWsum conversion; the
+   statement face verbatim unchanged.) *)
 Theorem zb2_ia_init_bound : forall m : nat, (8 <= m)%nat ->
   (forall j : nat, (j <= m * m + 2 * m)%nat ->
      QleT' (zb2_term (Datatypes.S m) j
@@ -269,20 +291,22 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §5 合计预算：C1 = 1/11 与尾段预留 C2 ≤ 3/20 合计 ≤ 1/4（Q 层）           *)
+(* §5 the combined budget: C1 = 1/11 and the tail reserve C2 ≤ 3/20 total at most 1/4 (Q layer) *)
 (* ===================================================================== *)
 
 Definition zb2_ia_C1 : Q := (1 # 11).
 Definition zb2_ia_C2_budget : Q := (3 # 20).
 
-(* 预算恒等式：1/11 + 3/20 = 53/220 ≤ 55/220 = 1/4（Q 层可判定式的机证） *)
+(* the budget identity: 1/11 + 3/20 = 53/220 ≤ 55/220 = 1/4 (the machine check of the Q-layer decidable form) *)
 Lemma zb2_ia_C1C2_quarter : Qle (zb2_ia_C1 + zb2_ia_C2_budget) (1 # 4).
 Proof.
   unfold zb2_ia_C1, zb2_ia_C2_budget, Qle, Qplus. simpl. lia.
 Qed.
 
-(* 条件接口形：尾段机交付 Qle 0 c2 与 Qle c2 (3/20) 后合计界立即成立
-   （对接面：C2 的交付值由收敛尾界机件给出） *)
+(* the conditional interface shape: once the tail machine delivers
+   Qle 0 c2 and Qle c2 (3/20), the combined bound holds immediately
+   (the mating face: the delivered value of C2 is given by the convergent
+   tail bound machine) *)
 Lemma zb2_ia_C1C2_cond : forall c2 : Q,
   Qle 0 c2 -> Qle c2 (3 # 20) -> Qle (zb2_ia_C1 + c2) (1 # 4).
 Proof.
@@ -295,7 +319,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §6 尾舱：语句公理面自检                                                *)
+(* §6 the tail cabin: the axiom-face self-check of the statements *)
 (* ===================================================================== *)
 
 Print Assumptions zb2_ia_Isum_mono_M.

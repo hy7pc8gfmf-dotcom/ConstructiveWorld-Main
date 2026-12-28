@@ -1,39 +1,78 @@
-(* ============================================================ *)
-(* u5c_pr_lcm_divide.v —— lcm(1..n) 的全局整除半程步：L(2m) ∣ C(2m,m)·L(m) *)
-(* 模块名：u5c_pr_lcm_divide                                      *)
-(* 数学使命：将逐素点态半程上界（u5c_pr_lcm_absorb 的 B' 档，带 p 因子余量）锐化为全局单一整除形： *)
-(*   hl_lcm_upto (2*m) ∣ hl_binom (2*m) m * hl_lcm_upto m。交付六面： *)
-(*   ①互素折叠两件：列表两两互素且逐项整除则积整除；相异素数的幂两两互素。 *)
-(*   ②环带层数计数面：p 幂布尔见证机（mod 递降＋燃料封顶）与 (m,2m] 内 p 幂值的过滤计数 plw_lvl_cnt。 *)
-(*   ③Legendre 走廊：fact n = p^(n/p)·fact(n/p)·(p 自由部) 的抽取式与赋值递推 *)
-(*     plm_v p (fact n) = n/p + plm_v p (fact (n/p))，经偶端/奇端两式配对归纳得 *)
-(*     v_p(C(2m,m)) ≥ #{j≥1 : m < p^j ≤ 2m}。 *)
-(*   ④指数桥：plw_maxpow p (2m) ≤ plw_maxpow p m ＋ 层数计数（幂值单射入计数表，NoDup_incl_length）。 *)
-(*   ⑤商抽取：L(2m) = L(m)·M，逐素 p^(v_p M) ∣ C(2m,m)。 *)
-(*   ⑥全局合并机：逐素幂整除界则整体整除（plw_dvd_of_prime_pows，最小素因子强归纳），装配主定理 plw_lcm2m_divide。 *)
-(* 依赖清单：HansonLcm（hl_lcm_upto/hl_lcm_divide_all/hl_binom）＋Hanson3Pow（h3_prod_from/h3_prod_binom_fact）＋ *)
-(*   abl_Pr_core_01（pr_prime/pr_min_factor_exists/pr_mod0_dvd/pr_dvd_mod0）＋abl_Pr_lcmdecomp_04 *)
-(*   （plm_v/plm_v_dvd/plm_v_max/plm_coprime_prod_dvd/plm_prime_gcd_1/plm_gcd_pow/plm_prime_dvd_mul）＋ *)
-(*   u5c_pr_lcm_absorb（plw_v_char/plw_v_mul/plw_pow_v_eq/plw_pow_dvd_lcm_iff/plw_maxpow_dvd_upto/ *)
-(*   plw_maxpow_ceil/plw_pow_le_dvd/plw_dvd_mul_mono/plw_mul_cancel_l/plw_pow_pos/plw_pow_lt_mono/ *)
-(*   plw_lcm_pos/plw_binom_pos/plw_v_lcm_upto）＋纯 Stdlib（Arith.Arith/Arith.Factorial/List/Lia）。 *)
-(* 对标行：Hanson 1972（Acta Arith.）lcm(1,…,n) < 3^n 分解第一行 L(2n) ∣ C(2n,n)·L(n)；Nagell 半程链的逐素锐化档。 *)
-(* 构造性注记：Set 面承载——计算件 plw_ispw_f/plw_ispw/plw_multp 皆一阶 nat Fixpoint/Definition 可提取 *)
-(*   （Separate Extraction）；Prop 面谓词仅推理脚手架；否定面全走 -> False 形（零否定记号书写，含证明内部）； *)
-(*   零公理零承认零经典逻辑；主定理收尾零 solver（lia 仅限支撑算术位）；数值定装走小实例 vm_compute（≤10，环带实例底数≤3）。 *)
-(* 编译配方：source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/env.sh && ulimit -s 65532 && cd <池> && *)
-(*   nice -19 rocq c -native-compiler no -q -Q . "" u5c_pr_lcm_divide.v（依赖件 vo 经 -Q 映射挂源根，只读引用） *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- the global half-step of the Hanson lcm machine. *)
+
+(** * u5c_pr_lcm_divide: the global divisibility L(2m) | C(2m,m)*L(m).
+    Mission.  Sharpen the per-prime annulus absorption of u5c_pr_lcm_absorb
+      into the global statement hl_lcm_upto (2*m) | hl_binom (2*m) m *
+      hl_lcm_upto m: coprime folding; coprimality of distinct-prime powers;
+      the plw_ispw witness machine with annulus count plw_lvl_cnt over
+      (m, 2m]; the Legendre corridor; the exponent bridge; the global
+      merge plw_dvd_of_prime_pows.
+    Dependencies.  Stdlib (Arith.Arith, Arith.Factorial, List, Lia);
+      S01_BaseRing (Id, id_refl, NatLe, NatLe_lift, NatLe_drop,
+      NatLe_drop_le, And, id_eq_SI); HansonLcm; Hanson3Pow; abl_Pr_core_01
+      (pr_prime, pr_eq_id, pr_min_factor_exists, pr_dvd_mod0, pr_mod0_dvd);
+      abl_Pr_lcmdecomp_04 (plm_v, plm_pairwise_coprime and family);
+      u5c_pr_lcm_absorb (plw_v_char, plw_v_mul, plw_maxpow and family).
+    References.  D. Hanson, Acta Arith. 1972 (the lcm(1..n) < 3^n route),
+      splitting line L(2n) | C(2n,n) * L(n); statement names carried over
+      verbatim from the ConstructiveWorld-Main module of the same name.
+    Constructivity.  Conclusion faces are Set-carried: plw_lcm2m_divide_ex
+      returns the quotient q in a sigT with the Set-level hl_id equation as
+      payload (zero Prop payload); plw_binom_ge_levels_t carries the
+      level-count bound as hl_le_t; plw_pow_coprime_id and the computation
+      pins are Id/bool/nat faces; every Set face ends Defined.  Qed is
+      confined to pure Prop reasoning bridges (divisibility, valuation and
+      order faces feeding lia; scaffolding only, never consumed as data).
+      Zero axioms, zero admits, zero classical logic; vm_compute confined
+      to concrete numeric pins (arguments at most 10).
+    Build.  rocq c -native-compiler no -q -Q <Set Live root> ""
+      u5c_pr_lcm_divide.v (this directory as workdir; python3 -I r237_compile.py). *)
 
 From Stdlib Require Import Arith.Arith Arith.Factorial Bool List Lia.
+Import ListNotations.
+Require Import S01_BaseRing (Id, id_refl, NatLe, NatLe_lift, NatLe_drop,
+  NatLe_drop_le, And, id_eq_SI).
 Require Import HansonLcm.
 Require Import Hanson3Pow.
 Require Import abl_Pr_core_01.
 Require Import abl_Pr_lcmdecomp_04.
 Require Import u5c_pr_lcm_absorb.
-Import ListNotations.
 
-(* ---- §0 列表、fold、除法与整除小件 ---- *)
+(* ---- Sec.0 carrier casters over the dependency faces ---- *)
+
+(* Equation to Set-level hl_id (eq elimination into Set; transparent). *)
+Definition plw_hlid_of_eq {A : Set} (x y : A) (H : x = y) : hl_id x y.
+Proof. destruct H. apply hl_idrefl. Defined.
+
+(* Divisibility to the boolean mod equation (eq face of pr_dvd_mod0). *)
+Lemma plw_dvd_mod0_eq : forall d n : nat,
+  1 <= d -> Nat.divide d n -> n mod d = 0.
+Proof. intros d n Hd Hdvd. exact (id_eq_SI nat _ _ (pr_dvd_mod0 d n Hd Hdvd)). Qed.
+
+(* Primality destructure: the base bound, as an order fact. *)
+Lemma plw_prime_ge2 : forall p : nat, pr_prime p -> 2 <= p.
+Proof. intros p Hpp. exact (NatLe_drop _ _ (fst Hpp)). Qed.
+
+(* Primality destructure: no divisor of p inside [2, p). *)
+Lemma plw_prime_nodvd : forall p d : nat, pr_prime p -> 2 <= d -> d < p ->
+  p mod d <> 0.
+Proof.
+  intros p d Hpp Hd2 Hlt.
+  assert (Hne : Id (Nat.eqb (p mod d) 0) false)
+    by (apply (snd Hpp); [apply NatLe_lift; exact Hd2 | apply NatLe_lift; lia]).
+  apply (proj1 (Nat.eqb_neq (p mod d) 0)).
+  exact (id_eq_SI bool _ _ Hne).
+Qed.
+
+(* Pairwise coprimality, from the equation form to the Set form. *)
+Definition plw_pairwise_coprime_of_eq (l : list nat)
+  (Heq : forall x y : nat, In x l -> In y l -> Nat.gcd x y = 1)
+  : plm_pairwise_coprime l.
+Proof.
+  intros x y Hx Hy. apply pr_eq_id. exact (Heq x y Hx Hy).
+Defined.
+
+(* ---- Sec.1 list, fold, division and divisibility utilities ---- *)
 
 Lemma plw_len_map : forall (f : nat -> nat) (l : list nat),
   length (map f l) = length l.
@@ -133,7 +172,6 @@ Qed.
 Lemma plw_div_0 : forall p : nat, 0 / p = 0.
 Proof. intros p. destruct p; reflexivity. Qed.
 
-(* 除法唯一性（div_mod_unique 包装） *)
 Lemma plw_div_unique_gen : forall n p q r : nat,
   p <> 0 -> r < p -> n = p * q + r -> n / p = q.
 Proof.
@@ -145,14 +183,12 @@ Proof.
   apply (proj1 (Nat.div_mod_unique p (n / p) q (n mod p) r H2 Hr Heq)).
 Qed.
 
-(* a*p/p = a（p ≠ 0） *)
 Lemma plw_div_mul : forall a p : nat, p <> 0 -> a * p / p = a.
 Proof.
   intros a p Hp.
   apply (plw_div_unique_gen (a * p) p a 0); [exact Hp | lia | lia].
 Qed.
 
-(* p ∣ n 且 n ≥ 1 时退一格：(n−1)/p = n/p − 1 *)
 Lemma plw_div_pred : forall n p : nat, 0 < p -> Nat.divide p n -> 1 <= n ->
   (n - 1) / p = n / p - 1.
 Proof.
@@ -169,11 +205,10 @@ Proof.
   replace (S q - 1) with q by (destruct q; reflexivity).
   apply (plw_div_unique_gen (n - 1) p q (p - 1)); [lia | lia |].
   pose proof (Nat.div_mod_eq n p) as Hdm.
-  assert (Hm0 : n mod p = 0) by (apply pr_dvd_mod0; [lia | exact Hd]).
+  assert (Hm0 : n mod p = 0) by (apply plw_dvd_mod0_eq; [lia | exact Hd]).
   rewrite Hm0, Nat.add_0_r, Eq in Hdm. lia.
 Qed.
 
-(* p ∤ n 时平移不变：(n−1)/p = n/p *)
 Lemma plw_div_step : forall n p : nat, 0 < p -> n mod p <> 0 ->
   (n - 1) / p = n / p.
 Proof.
@@ -184,7 +219,6 @@ Proof.
   lia.
 Qed.
 
-(* 倍增降档形一：(2n)/p ∈ {2(n/p), 2(n/p)+1} *)
 Lemma plw_div2_even : forall n p : nat, 0 < p ->
   (2 * n) / p = 2 * (n / p) \/ (2 * n) / p = 2 * (n / p) + 1.
 Proof.
@@ -201,7 +235,6 @@ Proof.
   - right. assert ((2 * (n mod p)) / p = 1) by lia. lia.
 Qed.
 
-(* 倍增降档形二：(2n+1)/p ∈ {2(n/p), 2(n/p)+1} *)
 Lemma plw_div2_odd : forall n p : nat, 0 < p ->
   (2 * n + 1) / p = 2 * (n / p) \/ (2 * n + 1) / p = 2 * (n / p) + 1.
 Proof.
@@ -218,7 +251,6 @@ Proof.
   - right. assert ((2 * (n mod p) + 1) / p = 1) by lia. lia.
 Qed.
 
-(* 2(a/p) ≤ (2a)/p *)
 Lemma plw_div_double : forall a p : nat, 0 < p -> 2 * (a / p) <= (2 * a) / p.
 Proof.
   intros a p Hp.
@@ -227,7 +259,6 @@ Proof.
   rewrite Nat.div_add_l by lia. lia.
 Qed.
 
-(* 正指数幂恒不低于 2 *)
 Lemma plw_pow_le_base : forall a b e : nat, a <= b -> a ^ e <= b ^ e.
 Proof.
   intros a b e H. induction e as [| e IH].
@@ -236,7 +267,6 @@ Proof.
     apply Nat.mul_le_mono; assumption.
 Qed.
 
-(* 同底倍增严格增 *)
 Lemma plw_lt_mul_same : forall p a : nat, 2 <= p -> 1 <= a -> a < p * a.
 Proof.
   intros p a Hp Ha. destruct p as [| [| p']].
@@ -245,7 +275,6 @@ Proof.
   - rewrite Nat.mul_succ_l, Nat.mul_succ_l. lia.
 Qed.
 
-(* 减法补偿：A ≤ T 时 S T ≤ S A + (T − A) *)
 Lemma plw_succ_add_sub : forall A T : nat, A <= T -> S T <= S A + (T - A).
 Proof. intros A T H. lia. Qed.
 
@@ -259,29 +288,39 @@ Proof.
   - apply plw_pow_le_base; lia.
 Qed.
 
-(* ---- §1 切片一：互素折叠整除 ---- *)
+(* ---- Sec.2 coprime folding of a pairwise-coprime list ---- *)
 
 Theorem plw_coprime_fold_dvd : forall (l : list nat) (N : nat),
   (forall x, In x l -> Nat.divide x N) ->
-  (forall x y, In x l -> In y l -> Nat.gcd x y = 1) ->
+  plm_pairwise_coprime l ->
   Nat.divide (fold_right Nat.mul 1 l) N.
 Proof.
   intros l N Hdiv Hpw.
   exact (plm_coprime_prod_dvd l N Hdiv Hpw).
 Qed.
 
-(* ---- §2 切片二：相异素数幂互素 ---- *)
+(* ---- Sec.3 coprimality of powers of distinct primes ---- *)
 
+(* Set face: the gcd equation carried as the decidable Id face. *)
+Theorem plw_pow_coprime_id : forall p q w u : nat,
+  pr_prime p -> pr_prime q -> (p = q -> False) ->
+  Id (Nat.gcd (p ^ w) (q ^ u)) 1.
+Proof.
+  intros p q w u Hpp Hqq Hne.
+  exact (plm_gcd_pow p q w u
+           (id_eq_SI nat _ _ (plm_prime_gcd_1 p q Hpp Hqq Hne))).
+Defined.
+
+(* Equation face, cast from the Id face. *)
 Theorem plw_pow_coprime_of_prime_coprime : forall p q w u : nat,
   pr_prime p -> pr_prime q -> (p = q -> False) ->
   Nat.gcd (p ^ w) (q ^ u) = 1.
 Proof.
   intros p q w u Hpp Hqq Hne.
-  apply (plm_gcd_pow p q w u).
-  exact (plm_prime_gcd_1 p q Hpp Hqq Hne).
+  exact (id_eq_SI nat _ _ (plw_pow_coprime_id p q w u Hpp Hqq Hne)).
 Qed.
 
-(* ---- §3 p 幂布尔见证机 ---- *)
+(* ---- Sec.4 the boolean prime-power witness machine ---- *)
 
 Definition plw_multp (p k : nat) : bool := Nat.eqb (k mod p) 0.
 
@@ -290,11 +329,12 @@ Lemma plw_multp_false_inv : forall p k : nat, 1 <= p ->
 Proof.
   intros p k Hp Hm Hd. unfold plw_multp in Hm.
   apply Nat.eqb_neq in Hm.
-  apply Hm. apply pr_dvd_mod0; [exact Hp | exact Hd].
+  apply Hm. apply plw_dvd_mod0_eq; [exact Hp | exact Hd].
 Qed.
 
-(* 燃料递降幂见证：k 为 p 的正幂（j ≥ 1，2 ≤ p）判 true；
-   递归形 k = p 或（p ∣ k 且 k/p 仍为正幂），燃料封顶防发散 *)
+(* Fuel-decreasing power witness: k is a positive power of p (j >= 1,
+   2 <= p) iff true; the recursion reads k = p, or p | k with k / p again
+   a positive power; the fuel cap keeps the recursion structural. *)
 Fixpoint plw_ispw_f (p k fuel : nat) : bool :=
   match fuel with
   | 0 => false
@@ -306,7 +346,6 @@ Fixpoint plw_ispw_f (p k fuel : nat) : bool :=
 
 Definition plw_ispw (p k : nat) : bool := plw_ispw_f p k (S k).
 
-(* 可靠性：true ⟹ 存在正指数幂表示 *)
 Lemma plw_ispw_f_sound : forall fuel p k : nat, 2 <= p ->
   plw_ispw_f p k fuel = true -> exists j : nat, 1 <= j /\ p ^ j = k.
 Proof.
@@ -332,7 +371,6 @@ Proof.
   exact (plw_ispw_f_sound (S k) p k Hp H).
 Qed.
 
-(* 完备性：正幂必判 true（燃料 ≥ 幂值即足） *)
 Lemma plw_ispw_f_pow : forall j p fuel : nat, 2 <= p -> 1 <= j -> p ^ j <= fuel ->
   plw_ispw_f p (p ^ j) fuel = true.
 Proof.
@@ -367,7 +405,7 @@ Proof.
       assert (Emod : Nat.eqb (p ^ S j mod p) 0 = true).
       { apply Nat.eqb_eq.
         replace (p ^ S j) with (p ^ j * p) by (rewrite Nat.pow_succ_r'; ring).
-        apply pr_dvd_mod0; [lia | exists (p ^ j); rewrite Nat.mul_comm; reflexivity]. }
+        apply plw_dvd_mod0_eq; [lia | exists (p ^ j); rewrite Nat.mul_comm; reflexivity]. }
       rewrite Emod.
       replace (p ^ S j / p) with (p ^ j).
       2:{ replace (p ^ S j) with (p ^ j * p) by (rewrite Nat.pow_succ_r'; ring).
@@ -388,7 +426,7 @@ Proof.
   apply plw_ispw_f_pow; [exact Hp | exact Hj | lia].
 Qed.
 
-(* ---- §4 环带层数计数面 ---- *)
+(* ---- Sec.5 annulus level counting over (m, 2m] ---- *)
 
 Definition plw_lvl_pred (p m : nat) : nat -> bool :=
   fun k => andb (Nat.ltb m k) (plw_ispw p k).
@@ -399,22 +437,20 @@ Definition plw_lvl_list (p m a n : nat) : list nat :=
 Definition plw_lvl_cnt (p m a n : nat) : nat :=
   length (plw_lvl_list p m a n).
 
-(* 层值单点指示：p 本身是否为 (a,t] 内层值 *)
+(* Single-point indicator: is p itself a level value inside (a, t]? *)
 Definition plw_ind_ge (a t p : nat) : nat :=
   if andb (Nat.ltb a p) (Nat.leb p t) then 1 else 0.
 
-(* 计数表成员的幂见证提升 *)
 Lemma plw_lvl_pred_pow : forall p m k : nat, pr_prime p ->
   plw_lvl_pred p m k = true ->
   exists j : nat, 1 <= j /\ p ^ j = k /\ m < k.
 Proof.
   intros p m k Hpp H. unfold plw_lvl_pred in H.
   apply andb_true_iff in H. destruct H as [Hlt Hik].
-  destruct (plw_ispw_sound p k (proj1 Hpp) Hik) as [j [Hj Hkj]].
+  destruct (plw_ispw_sound p k (NatLe_drop _ _ (fst Hpp)) Hik) as [j [Hj Hkj]].
   exists j. split; [exact Hj | split; [exact Hkj | apply Nat.ltb_lt; exact Hlt]].
 Qed.
 
-(* 除法单调：a ≤ t ⟹ a/p ≤ t/p *)
 Lemma plw_div_le_mono_b : forall p a t : nat, 0 < p -> a <= t -> a / p <= t / p.
 Proof.
   intros p a t Hp H.
@@ -431,7 +467,6 @@ Proof.
     lia.
 Qed.
 
-(* 乘法比较的除法下桥：x < p·y ⟹ x/p < y *)
 Lemma plw_div_lt_mul : forall p x y : nat, 0 < p -> x < p * y -> x / p < y.
 Proof.
   intros p x y Hp Hlt.
@@ -443,7 +478,6 @@ Proof.
   lia.
 Qed.
 
-(* 乘法比较的除法上桥：p·y ≤ t ⟹ y ≤ t/p *)
 Lemma plw_div_le_mul : forall p y t : nat, 0 < p -> p * y <= t -> y <= t / p.
 Proof.
   intros p y t Hp H.
@@ -459,14 +493,16 @@ Proof.
   lia.
 Qed.
 
-(* 倍增降档计数恒等式：层值表 (a,t] ＝ 单点 p（若为层值）＋ 层值表
-   (a/p, t/p]（经 k′ ↦ p·k′ 双向单射） *)
+(* Doubling descent identity for the level table: the level values in
+   (a, t] are the single point p (if it is one) together with the level
+   values of (a/p, t/p], through the bijection k' |-> p * k'. *)
 Lemma plw_lvl_cnt_descent : forall p a t : nat, pr_prime p ->
   1 <= a -> a <= t -> t <= 2 * a + 1 ->
   plw_lvl_cnt p a (S a) (t - a)
   = plw_ind_ge a t p + plw_lvl_cnt p (a / p) (S (a / p)) ((t / p) - (a / p)).
 Proof.
-  intros p a t [Hp2 Hpd] Ha H1 H2.
+  intros p a t Hpp Ha H1 H2.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
   assert (Hp1 : 1 < p) by lia.
   assert (Hpp0 : 0 < p) by lia.
   unfold plw_lvl_cnt, plw_lvl_list.
@@ -524,7 +560,7 @@ Proof.
       apply negb_true_iff in Hne. apply Nat.eqb_neq in Hne.
       unfold L in HkL. apply plw_filter_in in HkL.
       destruct HkL as [Hseq Hpred0].
-      destruct (plw_lvl_pred_pow p a k (conj Hp2 Hpd) Hpred0)
+      destruct (plw_lvl_pred_pow p a k Hpp Hpred0)
         as [j [Hj [Hkj Hkl]]].
       assert (Hj2 : 2 <= j).
       { destruct j as [| j']; [lia |].
@@ -571,7 +607,7 @@ Proof.
         assert (Hx2 : p * (a / p) + p <= p * k').
         { rewrite <- Nat.mul_succ_r. apply Nat.mul_le_mono_l. lia. }
         lia. }
-      destruct (plw_lvl_pred_pow p (a / p) k' (conj Hp2 Hpd) Hpred0)
+      destruct (plw_lvl_pred_pow p (a / p) k' Hpp Hpred0)
         as [j [Hj [Hkj _]]].
       assert (Hxle : x <= t).
       { rewrite <- Hxk.
@@ -612,7 +648,8 @@ Lemma plw_cnt_exp_bound : forall p a t : nat, pr_prime p ->
   1 <= a -> 2 * a <= t -> t <= 2 * a + 1 ->
   plw_ind_ge a t p + 2 * (a / p) <= t / p.
 Proof.
-  intros p a t [Hp2 Hpd] Ha H1 H2.
+  intros p a t Hpp Ha H1 H2.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
   assert (Hpp0 : 0 < p) by lia.
   pose proof (plw_div_double a p Hpp0) as Hdbl.
   assert (Hmono : (2 * a) / p <= t / p) by (apply Nat.div_le_mono; lia).
@@ -630,7 +667,7 @@ Proof.
   - lia.
 Qed.
 
-(* ---- §5 Legendre 走廊：阶乘抽取式与赋值递推 ---- *)
+(* ---- Sec.6 the Legendre corridor: factorial extraction and valuation recursion ---- *)
 
 Lemma plw_fact_pos : forall n : nat, 1 <= fact n.
 Proof.
@@ -662,7 +699,6 @@ Proof.
     replace (1 + n) with (S n) by lia. ring.
 Qed.
 
-(* 倍数部 fold：filter(mod p = 0)(seq 1 n) 之积 = p^(n/p)·fact(n/p) *)
 Lemma plw_mult_fold : forall n p : nat, 2 <= p ->
   fold_right Nat.mul 1 (filter (plw_multp p) (seq 1 n))
   = p ^ (n / p) * fold_right Nat.mul 1 (seq 1 (n / p)).
@@ -704,14 +740,13 @@ Proof.
       change (fold_right Nat.mul 1 (@nil nat)) with 1. ring.
 Qed.
 
-(* p 自由部不含 p *)
 Lemma plw_nonmult_nodvd : forall p n : nat, pr_prime p ->
   Nat.divide p (fold_right Nat.mul 1
     (filter (fun k => negb (plw_multp p k)) (seq 1 n))) -> False.
 Proof.
   intros p n Hpp. induction n as [| n IH]; intros Hd.
   - cbn [seq filter fold_right] in Hd. apply Nat.divide_1_r in Hd.
-    destruct Hpp as [H2 _]. lia.
+    pose proof (plw_prime_ge2 p Hpp) as Hpge. lia.
   - rewrite List.seq_S in Hd.
     replace (1 + n) with (S n) in Hd by lia.
     rewrite List.filter_app in Hd. cbn [filter] in Hd.
@@ -725,7 +760,7 @@ Proof.
       rewrite plw_fold_app in Hd.
       change (fold_right Nat.mul 1 (S n :: nil)) with (S n * 1) in Hd.
       rewrite Nat.mul_1_r in Hd.
-      assert (Hpp1 : 1 <= p) by (destruct Hpp as [H2 _]; lia).
+      assert (Hpp1 : 1 <= p) by (pose proof (plw_prime_ge2 p Hpp); lia).
       destruct (plm_prime_dvd_mul p
                   (fold_right Nat.mul 1
                      (filter (fun k => negb (plw_multp p k)) (seq 1 n)))
@@ -734,7 +769,6 @@ Proof.
       * exact (plw_multp_false_inv p (S n) Hpp1 Em H2).
 Qed.
 
-(* 阶乘抽取式：fact n = p^(n/p)·fact(n/p)·(p 自由部) *)
 Lemma plw_fact_extract : forall p n : nat, 2 <= p ->
   fact n = p ^ (n / p) * fact (n / p)
           * fold_right Nat.mul 1
@@ -748,11 +782,11 @@ Proof.
   reflexivity.
 Qed.
 
-(* 赋值递推：v_p(fact n) = n/p + v_p(fact (n/p))（n ≥ 1） *)
 Lemma plw_v_fact_descent : forall p n : nat, pr_prime p -> 1 <= n ->
   plm_v p (fact n) = n / p + plm_v p (fact (n / p)).
 Proof.
-  intros p n [Hp2 Hpd] Hn.
+  intros p n Hpp Hn.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
   assert (Hp1 : 1 < p) by lia.
   pose proof (plw_fact_extract p n Hp2) as Hx.
   pose proof (plw_fact_pos n) as Hf1.
@@ -772,22 +806,21 @@ Proof.
             (filter (fun k => negb (plw_multp p k)) (seq 1 n))) 1 Hp1 HR1)).
       lia. }
     rewrite Nat.pow_1_r in Hd1.
-    exact (plw_nonmult_nodvd p n (conj Hp2 Hpd) Hd1). }
+    exact (plw_nonmult_nodvd p n Hpp Hd1). }
   rewrite Hx.
   rewrite (plw_v_mul p (p ^ (n / p) * fact (n / p))
              (fold_right Nat.mul 1
                  (filter (fun k => negb (plw_multp p k)) (seq 1 n)))
-             (conj Hp2 Hpd)
+             Hpp
              (Nat.mul_le_mono _ _ _ _
                 (plw_pow_pos p (n / p) ltac:(lia)) Hf2)
              HR1).
-  rewrite (plw_v_mul p (p ^ (n / p)) (fact (n / p)) (conj Hp2 Hpd)
+  rewrite (plw_v_mul p (p ^ (n / p)) (fact (n / p)) Hpp
              (plw_pow_pos p (n / p) ltac:(lia)) Hf2).
   rewrite plw_pow_v_eq by exact Hp1.
   rewrite HR0, Nat.add_0_r. reflexivity.
 Qed.
 
-(* 阶乘区间切分：fact (a+b) = fact a · Π_{a+1}^{a+b} *)
 Lemma plw_fact_split : forall a b : nat,
   fact (a + b) = fact a * fold_right Nat.mul 1 (seq (S a) b).
 Proof.
@@ -802,7 +835,6 @@ Proof.
     ring.
 Qed.
 
-(* 区间积与 h3_prod_from 的桥 *)
 Lemma plw_h3_seq : forall a n : nat,
   h3_prod_from a n = fold_right Nat.mul 1 (seq a n).
 Proof.
@@ -823,7 +855,7 @@ Proof.
   lia.
 Qed.
 
-(* ---- §6 偶端/奇端配对归纳：层计数入二项式赋值 ---- *)
+(* ---- Sec.7 even/odd pairing: the level count enters the binomial valuation ---- *)
 
 Lemma plw_E_pair : forall p a : nat, pr_prime p ->
   (plw_lvl_cnt p a (S a) a + 2 * plm_v p (fact a) <= plm_v p (fact (2 * a)))
@@ -832,16 +864,20 @@ Lemma plw_E_pair : forall p a : nat, pr_prime p ->
 Proof.
   intros p a. induction a as [a IH] using Wf_nat.lt_wf_ind.
   intros Hpp.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
   destruct a as [| m].
-  - assert (Hp1 : 1 < p) by (destruct Hpp as [H2 _]; lia).
+  - assert (Hp1 : 1 < p) by lia.
+    assert (Hv1 : plm_v p 1 = 0) by (apply plw_v_1; exact Hp1).
     split.
-    + cbn [plw_lvl_cnt plw_lvl_list seq filter length fact].
-      rewrite plw_v_1 by exact Hp1. lia.
-    + cbn [plw_lvl_cnt plw_lvl_list seq filter length fact
-           plw_lvl_pred plw_ispw plw_ispw_f Nat.eqb andb Nat.ltb Nat.leb].
-      rewrite plw_v_1 by exact Hp1. lia.
-  - assert (Hp2 : 2 <= p) by (destruct Hpp as [H2 _]; exact H2).
-    assert (Hpp0 : 0 < p) by lia.
+    + change (plw_lvl_cnt p 0 (S 0) 0) with 0.
+      change (fact 0) with 1.
+      change (fact (2 * 0)) with 1.
+      rewrite Hv1. lia.
+    + change (plw_lvl_cnt p 0 (S 0) (S 0)) with 0.
+      change (fact 0) with 1.
+      change (fact (2 * 0 + 1)) with 1.
+      rewrite Hv1. lia.
+  - assert (Hpp0 : 0 < p) by lia.
     remember (S m / p) as ad eqn:Ead.
     assert (Hltad : ad < S m).
     { rewrite Ead. apply Nat.div_lt; lia. }
@@ -891,7 +927,7 @@ Proof.
         lia.
 Qed.
 
-(* ---- §7 勘形切片三：v_p(C(2m,m)) ≥ 环带层数 ---- *)
+(* ---- Sec.8 the level count sits under the binomial valuation ---- *)
 
 Theorem plw_binom_ge_annulus_levels : forall p m : nat,
   pr_prime p -> 1 <= m ->
@@ -901,7 +937,8 @@ Proof.
   destruct (plw_E_pair p m Hpp) as [HE2 _].
   assert (Hid : hl_binom (2 * m) m * fact m * fact m = fact (2 * m)).
   { replace (2 * m) with (m + m) by lia.
-    rewrite plw_fact_split, <- plw_h3_seq, h3_prod_binom_fact.
+    rewrite plw_fact_split, <- plw_h3_seq.
+    rewrite (hl_id_eq nat _ _ (h3_prod_binom_fact m m)).
     ring. }
   rewrite <- Hid in HE2.
   rewrite (plw_v_mul p (hl_binom (2 * m) m * fact m) (fact m) Hpp
@@ -913,12 +950,22 @@ Proof.
   lia.
 Qed.
 
-(* ---- §8 指数桥：maxpow(2m) ≤ maxpow(m) ＋ 层数计数 ---- *)
+(* Set face of Sec.8: the level-count bound as the decidable hl_le_t face. *)
+Definition plw_binom_ge_levels_t (p m : nat) (Hpp : pr_prime p) (Hm : NatLe 1 m)
+  : hl_le_t (plw_lvl_cnt p m (S m) m) (plm_v p (hl_binom (2 * m) m)).
+Proof.
+  apply hl_le_to_le_t.
+  apply plw_binom_ge_annulus_levels;
+    [exact Hpp | exact (NatLe_drop_le _ _ Hm)].
+Defined.
+
+(* ---- Sec.9 the exponent bridge: maxpow(2m) <= maxpow(m) + level count ---- *)
 
 Lemma plw_maxpow_split : forall p m j : nat, pr_prime p -> 1 <= m ->
   p ^ j <= 2 * m -> j <= plw_maxpow p m + plw_lvl_cnt p m (S m) m.
 Proof.
-  intros p m j [Hp2 Hpd] Hm Hpj.
+  intros p m j Hpp Hm Hpj.
+  pose proof (NatLe_drop _ _ (fst Hpp)) as Hp2.
   assert (Hp1 : 1 < p) by lia.
   set (l1 := filter (fun i => Nat.leb (p ^ i) m) (seq 1 j)).
   set (l2 := filter (fun i => negb (Nat.leb (p ^ i) m)) (seq 1 j)).
@@ -978,14 +1025,14 @@ Proof.
   lia.
 Qed.
 
-(* ---- §9 锐化逐素步：p^maxpow(2m) ∣ L(m)·C(2m,m)（无 p 余量） ---- *)
+(* ---- Sec.10 the sharpened per-prime step: p^maxpow(2m) | L(m)*C(2m,m) ---- *)
 
 Theorem plw_lcm2m_pow_dvd_sharp : forall p m : nat, pr_prime p -> 1 <= m ->
   Nat.divide (p ^ plw_maxpow p (2 * m))
              (hl_lcm_upto m * hl_binom (2 * m) m).
 Proof.
   intros p m Hpp Hm.
-  assert (Hp1 : 1 < p) by (destruct Hpp as [H2 _]; lia).
+  assert (Hp1 : 1 < p) by (apply (plw_prime_ge2 p Hpp); lia).
   pose proof (plw_maxpow_dvd_upto p (2 * m)) as Hdu.
   destruct Hdu as [Hle2 | Hzero]; [| exfalso; lia].
   pose proof (plw_maxpow_split p m (plw_maxpow p (2 * m)) Hpp Hm Hle2) as Hsplit.
@@ -1006,7 +1053,28 @@ Proof.
     [apply plw_pow_le_dvd; lia | exact Hcomb].
 Qed.
 
-(* ---- §10 勘形切片四：商抽取与逐素幂界 ---- *)
+(* Set face of Sec.10: the sharp per-prime divisibility with the quotient
+   witness extracted (sigT over the Set-level hl_id equation). *)
+Definition plw_lcm2m_pow_dvd_sharp_ex (p m : nat) (Hpp : pr_prime p)
+  (Hm : NatLe 1 m)
+  : { q : nat & hl_id (hl_lcm_upto m * hl_binom (2 * m) m)
+                       (p ^ plw_maxpow p (2 * m) * q) }.
+Proof.
+  pose proof (NatLe_drop_le _ _ Hm) as Hm'.
+  pose proof (plw_prime_ge2 p Hpp) as Hpge.
+  pose proof (plw_lcm2m_pow_dvd_sharp p m Hpp Hm') as Hd.
+  pose proof (plw_pow_pos p (plw_maxpow p (2 * m)) ltac:(lia)) as Hpos.
+  assert (Hmod : hl_lcm_upto m * hl_binom (2 * m) m
+                 mod (p ^ plw_maxpow p (2 * m)) = 0)
+    by (apply plw_dvd_mod0_eq; [exact Hpos | exact Hd]).
+  pose proof (Nat.div_mod_eq (hl_lcm_upto m * hl_binom (2 * m) m)
+                (p ^ plw_maxpow p (2 * m))) as Hdm.
+  exists (hl_lcm_upto m * hl_binom (2 * m) m / p ^ plw_maxpow p (2 * m)).
+  apply plw_hlid_of_eq.
+  rewrite Hmod, Nat.add_0_r in Hdm. exact Hdm.
+Defined.
+
+(* ---- Sec.11 quotient extraction: L(2m) = L(m) * M with per-prime bounds ---- *)
 
 Lemma plw_dvd_lcm_l : forall a b : nat, Nat.divide a (Nat.lcm a b).
 Proof.
@@ -1038,7 +1106,7 @@ Proof.
   exists M. split.
   - rewrite Hd. ring.
   - intros p Hpp.
-    assert (Hp1 : 1 < p) by (destruct Hpp as [H2 _]; lia).
+    assert (Hp1 : 1 < p) by (apply (plw_prime_ge2 p Hpp); lia).
     assert (HposM : 1 <= M).
     { destruct M as [| M']; [| lia].
       exfalso. pose proof (plw_lcm_pos (2 * m)) as Hp2.
@@ -1065,33 +1133,37 @@ Proof.
     lia.
 Qed.
 
-(* ---- §11 全局合并机：逐素幂界则整体整除 ---- *)
+(* ---- Sec.12 the global merge machine: per-prime bounds fold into one divisibility ---- *)
 
-(* 素整除幂 ⟹ 底相等 *)
 Lemma plw_prime_dvd_pow_eq : forall p q d : nat,
   pr_prime p -> pr_prime q -> Nat.divide q (p ^ d) -> p = q.
 Proof.
-  intros p q d [Hp2 Hpd] [Hq2 Hqd] Hd.
+  intros p q d Hpp Hqq Hd.
+  assert (Hq2 : 2 <= q) by (apply (plw_prime_ge2 q Hqq); lia).
+  assert (Hpge : 2 <= p) by (apply (plw_prime_ge2 p Hpp); lia).
   assert (Hqle : q <= p ^ d)
-    by (apply Nat.divide_pos_le; [apply plw_pow_pos; lia | exact Hd]).
+    by (apply Nat.divide_pos_le;
+         [exact (plw_pow_pos p d ltac:(lia)) | exact Hd]).
   induction d as [| d IH].
   - rewrite Nat.pow_0_r in Hqle. lia.
-  - destruct (plm_prime_dvd_mul q p (p ^ d) (conj Hq2 Hqd) Hd) as [H | H].
-    + assert (Hqp : q <= p)
-        by (apply Nat.divide_pos_le; [lia | exact H]).
+  - destruct (plm_prime_dvd_mul q p (p ^ d) Hqq Hd) as [H | H].
+    + assert (Hqp : q <= p) by (apply Nat.divide_pos_le; [lia | exact H]).
       destruct (le_lt_dec p q) as [Hge | Hlt].
       * lia.
-      * exfalso. exact (Hpd q Hq2 Hlt H).
+      * exfalso.
+        exact (plw_prime_nodvd p q Hpp Hq2 Hlt
+                 (plw_dvd_mod0_eq q p ltac:(lia) H)).
     + assert (Hqle2 : q <= p ^ d)
-        by (apply Nat.divide_pos_le; [apply plw_pow_pos; lia | exact H]).
+        by (apply Nat.divide_pos_le;
+             [exact (plw_pow_pos p d ltac:(lia)) | exact H]).
       exact (IH H Hqle2).
 Qed.
 
-(* 相异底：r 幂的 r 赋值为零（诚实修复：p 须素——原语句 p=4,r=2 反例） *)
 Lemma plw_v_pow_zero : forall r p d : nat,
   pr_prime r -> pr_prime p -> (p = r -> False) -> plm_v r (p ^ d) = 0.
 Proof.
-  intros r p d [Hr2 Hrd] [Hp2 Hpd] Hne.
+  intros r p d Hrr Hpp Hne.
+  assert (Hr2 : 2 <= r) by (apply (plw_prime_ge2 r Hrr); lia).
   assert (Hp1 : 1 < r) by lia.
   destruct (plm_v r (p ^ d)) as [| v] eqn:Ev; [reflexivity | exfalso].
   assert (Hk1 : 1 <= p ^ d).
@@ -1103,14 +1175,14 @@ Proof.
   assert (Hrd2 : Nat.divide r (p ^ d)).
   { apply (Nat.divide_trans r (r ^ 1) (p ^ d));
       [rewrite Nat.pow_1_r; apply Nat.divide_refl | exact Hd1]. }
-  apply Hne. exact (plw_prime_dvd_pow_eq p r d (conj Hp2 Hpd) (conj Hr2 Hrd) Hrd2).
+  apply Hne. exact (plw_prime_dvd_pow_eq p r d Hpp Hrr Hrd2).
 Qed.
 
-(* 素幂与无该素部互素 *)
 Lemma plw_gcd_powcoprime : forall p d x : nat,
   pr_prime p -> (Nat.divide p x -> False) -> Nat.gcd (p ^ d) x = 1.
 Proof.
-  intros p d x [Hp2 Hpd] Hnd.
+  intros p d x Hpp Hnd.
+  pose proof (plw_prime_ge2 p Hpp) as Hpge.
   destruct (Nat.eq_dec (Nat.gcd (p ^ d) x) 1) as [E1 | NE1]; [exact E1 |].
   exfalso.
   assert (Hg1 : 1 <= Nat.gcd (p ^ d) x).
@@ -1126,13 +1198,12 @@ Proof.
       [exact Hrg | apply Nat.gcd_divide_l]. }
   assert (Hpr : p = r)
     by (apply (plw_prime_dvd_pow_eq p r d);
-        [exact (conj Hp2 Hpd) | exact Hrr | exact Hrpd]).
+        [exact Hpp | exact Hrr | exact Hrpd]).
   apply Hnd. apply (Nat.divide_trans p (Nat.gcd (p ^ d) x) x).
   - rewrite <- Hpr in Hrg. exact Hrg.
   - apply Nat.gcd_divide_r.
 Qed.
 
-(* 全局合并：每素幂位入 C 则整体入 C（最小素因子强归纳） *)
 Theorem plw_dvd_of_prime_pows : forall M C : nat,
   1 <= M ->
   (forall p : nat, pr_prime p -> Nat.divide p M ->
@@ -1147,7 +1218,7 @@ Proof.
     + rewrite E1. apply Nat.divide_1_l.
     + assert (Hm2 : 2 <= S M') by lia.
       destruct (pr_min_factor_exists (S M') Hm2) as [p [Hpm Hpp]].
-      assert (Hp1 : 1 < p) by (destruct Hpp as [Hp2 _]; lia).
+      assert (Hp1 : 1 < p) by (apply (plw_prime_ge2 p Hpp); lia).
       remember (plm_v p (S M')) as vpp eqn:Evpp.
       pose proof Hpow as Hpow0.
       specialize (Hpow p Hpp Hpm).
@@ -1201,8 +1272,9 @@ Proof.
       * exact Hfin.
 Qed.
 
-(* ---- §12 勘形切片五：全局单一整除形装配 ---- *)
+(* ---- Sec.13 assembly: the single global divisibility, both faces ---- *)
 
+(* Reasoning face (verbatim Main statement). *)
 Theorem plw_lcm2m_divide : forall m : nat, 1 <= m ->
   Nat.divide (hl_lcm_upto (2 * m)) (hl_binom (2 * m) m * hl_lcm_upto m).
 Proof.
@@ -1218,36 +1290,59 @@ Proof.
   apply plw_dvd_mul_mono; [apply Nat.divide_refl | exact HM].
 Qed.
 
-(* ---- §13 数值定装烟测（小实例 vm_compute 零公设） ---- *)
+(* Set carrier face: the quotient q of the division of C(2m,m) * L(m) by
+   L(2m), witnessed by the Set-level hl_id equation (zero Prop payload). *)
+Definition plw_lcm2m_divide_ex (m : nat) (Hm : NatLe 1 m)
+  : { q : nat & hl_id (hl_binom (2 * m) m * hl_lcm_upto m)
+                       (hl_lcm_upto (2 * m) * q) }.
+Proof.
+  pose proof (NatLe_drop_le _ _ Hm) as Hm'.
+  pose proof (plw_lcm2m_divide m Hm') as Hd.
+  pose proof (plw_lcm_pos (2 * m)) as Hpos.
+  assert (Hmod : hl_binom (2 * m) m * hl_lcm_upto m
+                 mod hl_lcm_upto (2 * m) = 0)
+    by (apply plw_dvd_mod0_eq; [exact Hpos | exact Hd]).
+  pose proof (Nat.div_mod_eq (hl_binom (2 * m) m * hl_lcm_upto m)
+                (hl_lcm_upto (2 * m))) as Hdm.
+  exists (hl_binom (2 * m) m * hl_lcm_upto m / hl_lcm_upto (2 * m)).
+  apply plw_hlid_of_eq.
+  rewrite Hmod, Nat.add_0_r in Hdm. exact Hdm.
+Defined.
 
-Lemma plw_ispw_smoke_2_8 : plw_ispw 2 8 = true.
-Proof. vm_compute. reflexivity. Qed.
+(* ---- Sec.14 numeric pins (small instances by vm_compute) ---- *)
 
-Lemma plw_ispw_smoke_2_12 : plw_ispw 2 12 = false.
-Proof. vm_compute. reflexivity. Qed.
+Lemma plw_ispw_smoke_2_8 : Id (plw_ispw 2 8) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Lemma plw_ispw_smoke_3_9 : plw_ispw 3 9 = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma plw_ispw_smoke_2_12 : Id (plw_ispw 2 12) false.
+Proof. vm_compute. reflexivity. Defined.
 
-(* 环带层数计数：p=2 时 (5,10] 内层值 {8} 计 1；(2,4] 内 {4} 计 1 *)
-Lemma plw_lvl_cnt_smoke_2_5 : plw_lvl_cnt 2 5 6 5 = 1.
-Proof. vm_compute. reflexivity. Qed.
+Lemma plw_ispw_smoke_3_9 : Id (plw_ispw 3 9) true.
+Proof. vm_compute. reflexivity. Defined.
 
-Lemma plw_lvl_cnt_smoke_2_2 : plw_lvl_cnt 2 2 3 2 = 1.
-Proof. vm_compute. reflexivity. Qed.
+(* Annulus level counts: for p = 2 the level values inside (5, 10] are
+   {8}, count 1; inside (2, 4] they are {4}, count 1. *)
+Lemma plw_lvl_cnt_smoke_2_5 : Id (plw_lvl_cnt 2 5 6 5) 1.
+Proof. vm_compute. reflexivity. Defined.
 
-(* 主定理实例：L(10)=2520 ∣ C(10,5)·L(5)=252·60；L(6)=60 ∣ 20·3 *)
+Lemma plw_lvl_cnt_smoke_2_2 : Id (plw_lvl_cnt 2 2 3 2) 1.
+Proof. vm_compute. reflexivity. Defined.
+
+(* Instance pins: L(10) = 2520 divides C(10,5) * L(5) = 252 * 60;
+   L(6) = 60 divides C(6,3) * L(3) = 20 * 3. *)
 Lemma plw_lcm2m_divide_smoke_5 :
-  Nat.eqb ((hl_binom 10 5 * hl_lcm_upto 5) mod hl_lcm_upto 10) 0 = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Nat.eqb ((hl_binom 10 5 * hl_lcm_upto 5) mod hl_lcm_upto 10) 0) true.
+Proof. vm_compute. reflexivity. Defined.
 
 Lemma plw_lcm2m_divide_smoke_3 :
-  Nat.eqb ((hl_binom 6 3 * hl_lcm_upto 3) mod hl_lcm_upto 6) 0 = true.
-Proof. vm_compute. reflexivity. Qed.
+  Id (Nat.eqb ((hl_binom 6 3 * hl_lcm_upto 3) mod hl_lcm_upto 6) 0) true.
+Proof. vm_compute. reflexivity. Defined.
 
-(* ---- §14 公理审计（Print Assumptions 取证面） ---- *)
+(* ---- Sec.15 assumption audit ---- *)
 
 Print Assumptions plw_coprime_fold_dvd.
+Print Assumptions plw_pairwise_coprime_of_eq.
+Print Assumptions plw_pow_coprime_id.
 Print Assumptions plw_pow_coprime_of_prime_coprime.
 Print Assumptions plw_ispw_sound.
 Print Assumptions plw_ispw_pow.
@@ -1257,14 +1352,18 @@ Print Assumptions plw_cnt_exp_bound.
 Print Assumptions plw_v_fact_descent.
 Print Assumptions plw_E_pair.
 Print Assumptions plw_binom_ge_annulus_levels.
+Print Assumptions plw_binom_ge_levels_t.
 Print Assumptions plw_maxpow_split.
 Print Assumptions plw_lcm2m_pow_dvd_sharp.
+Print Assumptions plw_lcm2m_pow_dvd_sharp_ex.
 Print Assumptions plw_lcm2m_split.
 Print Assumptions plw_dvd_of_prime_pows.
 Print Assumptions plw_lcm2m_divide.
+Print Assumptions plw_lcm2m_divide_ex.
 Print Assumptions plw_ispw_smoke_2_8.
+Print Assumptions plw_lcm2m_divide_smoke_5.
 
-(* ---- §15 提取检查（Separate Extraction：可执行核直提） ---- *)
+(* ---- Sec.16 extraction check (Separate Extraction of the executable core) ---- *)
 
 From Stdlib Require Import Extraction.
-Separate Extraction plw_ispw.
+Separate Extraction plw_ispw plw_lvl_cnt.

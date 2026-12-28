@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   UpReqRatioTail.v — 几何比值尾项和的定量界
-   使命: rtb_qleT_* Q 层序件、rtb_tsum/rtb_ratio_tail_Q（尾项和 ≤ u_n·(1−ρ^N)/(1−ρ)）、rtb_rsum（Real 层版）与 rtb_rc_* 投影代数件。
-   依赖: CW_ConstructiveWorld_219；Stdlib QArith、ZArith、Arith、Lia
-   对标: 几何级数尾项估计（比值衰减序列的部分和控制，构造性定量形）。
-   构造性: 全件 Qed 闭合、零承认词面；证体不引入额外公理前提。
-   编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树同世界重编），COQLIB/ROCQLIB 全字面环境前缀。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- quantitative geometric tail-sum bounds. *)
+
+(** * UpReqRatioTail: geometric caps on finite tail sums of ratio-decaying sequences.
+
+    Mission.  A ratio certificate [u (S j) <= rho * u j] with [0 <= rho < 1]
+      caps every finite tail sum at [u n * (1 - rho ^ N) / (1 - rho)]; the
+      Q-layer toolkit [rtb_qleT_refl], [rtb_qleT_trans], [rtb_qleT_mult_l],
+      [rtb_qleT_mult_r], [rtb_qleT_div_r], [rtb_pow_le_one], the sums
+      [rtb_tsum] and [rtb_rsum], the mother lemmas [rtb_ratio_tail_Q_mult],
+      [rtb_ratio_tail_Q] and [rtb_ratio_tail_real], and the site instances
+      [rtb_exp_inst], [rtb_exp_real_inst] and [rtb_atan_inst].
+
+    Dependencies.  Stdlib [QArith.Qring], [QArith.Qabs], [ZArith], [Arith],
+      [Lia].  Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [S09_EntropyReal],
+      [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit],
+      [S14_B5BatchBlock] and [S15_TailFEPUp] of this development.
+
+    References.  This development, UpReqRatioTail.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  Main theorems [rtb_ratio_tail_Q_mult], [rtb_ratio_tail_Q],
+      [rtb_ratio_tail_real], [rtb_exp_inst], [rtb_exp_real_inst], [rtb_atan_inst]
+      are carried by [Set] (boolean Q-carriers [QleT'], [QltT]; [Set]-sorted
+      [Real]); the Stdlib-[Prop]-faced support lemmas serve reasoning only.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqRatioTail.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import QArith.Qabs.
 From Stdlib Require Import ZArith.
@@ -30,7 +52,7 @@ Require Import S15_TailFEPUp.
 Local Open Scope Q_scope.
 
 (* ============================================================ *)
-(* Part 1：Q 层工具                                                 *)
+(* Part 1: order and algebra utilities at the Q layer. *)
 (* ============================================================ *)
 
 Lemma rtb_qleT_refl : forall a : Q, QleT' a a.
@@ -44,7 +66,7 @@ Proof.
   - apply QleT'_to_Qle. exact Hbc.
 Qed.
 
-(* 左乘正（非负）常数的 QleT' 单调 *)
+(* Monotonicity of [QleT'] under left multiplication by a nonnegative constant. *)
 Lemma rtb_qleT_mult_l : forall a b c : Q,
   QleT' a b -> QleT' 0 c -> QleT' (c * a) (c * b).
 Proof.
@@ -55,7 +77,7 @@ Proof.
   rewrite (Qmult_comm c a). rewrite (Qmult_comm c b). exact H.
 Qed.
 
-(* 右乘非负常数的 QleT' 单调 *)
+(* Monotonicity of [QleT'] under right multiplication by a nonnegative constant. *)
 Lemma rtb_qleT_mult_r : forall a b c : Q,
   QleT' a b -> QleT' 0 c -> QleT' (a * c) (b * c).
 Proof.
@@ -66,28 +88,28 @@ Proof.
 Qed.
 
 
-(* ρ ≤ 1 ⟹ 0 ≤ 1-ρ（Qopp_le_compat 反向 + 循环依赖清单） *)
+(* A ratio at most one has [0 <= 1 - rho], by the converse of [Qopp_le_compat] and ring normalization. *)
 Lemma rtb_qle_0_minus : forall rho : Q, QleT' rho 1 -> QleT' 0 (1 - rho).
 Proof.
   intros rho H. apply Qle_to_QleT'. apply QleT'_to_Qle in H.
   apply (Qle_trans _ ((- 1) + 1)%Q).
-  - apply qeq_le. ring.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
   - apply (Qle_trans _ ((- rho) + 1)%Q).
     + apply Qplus_le_compat.
       * apply (Qopp_le_compat rho 1 H).
       * apply Qle_refl.
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* S n 型正整数分母正性（承 S03 q_fact_pos 同款） *)
+(* Positivity of the positive-integer denominator [Z.of_nat (S n) # 1], on the pattern of [q_fact_pos] in [S03_QExp]. *)
 Lemma rtb_zpos_S : forall n : nat, QltT 0 (Z.of_nat (Datatypes.S n) # 1).
 Proof. intro n. apply Qlt_to_QltT. unfold Qlt. simpl. lia. Qed.
 
-(* 正非零 *)
+(* A positive rational is distinct from zero. *)
 Lemma rtb_neq_of_ltT : forall q : Q, QltT 0 q -> ~ (q == 0).
-Proof. intros q H. exact (q_neq_of_lt q (QltT_to_Qlt 0 q H)). Qed.
+Proof. intros q H Hz. destruct (q_neq_of_lt q H (qeq_imp_qeqT q 0 Hz)). Qed.
 
-(* 除法保序（正分母）：a ≤T b ⟹ a/K ≤T b/K（承 Qmult_le_r） *)
+(* Division by a positive denominator preserves the order, [a <= b] giving [a / K <= b / K], reducing to [Qmult_le_r]. *)
 Lemma rtb_qleT_div_r : forall a b K : Q,
   QleT' a b -> QltT 0 K -> QleT' (a / K) (b / K).
 Proof.
@@ -96,13 +118,13 @@ Proof.
   assert (HKnz : ~ (K == 0)) by (apply rtb_neq_of_ltT; exact HK).
   apply (proj1 (Qmult_le_r (a / K) (b / K) K HK')).
   apply (Qle_trans _ a).
-  - apply qeq_le. field. exact HKnz.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. field. exact HKnz.
   - apply (Qle_trans _ b).
     + apply QleT'_to_Qle. exact Hab.
-    + apply qeq_le. field. exact HKnz.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. field. exact HKnz.
 Qed.
 
-(* 严格减：a < b ⟹ 0 < b - a（承 Qplus_lt_r） *)
+(* Strict subtraction: [a < b] gives [0 < b - a], by right translation in [Qplus_lt_r]. *)
 Lemma rtb_qlt_0_minus : forall a b : Q, Qlt a b -> Qlt 0 (b - a).
 Proof.
   intros a b H.
@@ -112,7 +134,7 @@ Proof.
   setoid_rewrite E1 in Ht. setoid_rewrite E2 in Ht. exact Ht.
 Qed.
 
-(* ρ < 1 ⟹ 1-ρ ≠ 0 *)
+(* ρ < 1 ⟹ 1-ρ ≠ 0.  The conclusion is a Stdlib [Prop] negation, kept for reasoning only and erasing at extraction. *)
 Lemma rtb_one_minus_neq : forall rho : Q, QltT rho 1 -> ~ ((1 - rho) == 0).
 Proof.
   intros rho H1 Hz.
@@ -122,7 +144,7 @@ Proof.
   apply (Qlt_not_eq rho 1 (QltT_to_Qlt rho 1 H1)). exact Hr.
 Qed.
 
-(* ρ^n ≤ 1（0 ≤ ρ ≤ 1） *)
+(* For [0 <= rho <= 1], every power satisfies [q_pow rho n <= 1]. *)
 Lemma rtb_pow_le_one : forall (rho : Q) (n : nat),
   QleT' 0 rho -> QleT' rho 1 -> QleT' (q_pow rho n) 1.
 Proof.
@@ -131,24 +153,24 @@ Proof.
   - change (q_pow rho (Datatypes.S n)) with (rho * q_pow rho n).
     apply (rtb_qleT_trans _ (1 * q_pow rho n)).
     + apply rtb_qleT_mult_r;
-        [exact H1 | apply Qle_to_QleT'; apply q_pow_nonneg; apply QleT'_to_Qle; exact H0].
+        [exact H1 | apply q_pow_nonneg; exact H0].
     + apply (rtb_qleT_trans _ (1 * 1)%Q).
-      * apply rtb_qleT_mult_l; [exact IH | apply Qle_to_QleT'; exact Qle_0_1].
-      * apply qeq_leT'. ring.
+      * apply rtb_qleT_mult_l; [exact IH | exact Qle_0_1].
+      * apply qeq_leT'. apply qeq_imp_qeqT. ring.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：母引理（Q 层）——比值证书 ⟹ 有限和被首项几何封顶        *)
+(* Part 2: the mother lemma at the Q layer -- a ratio certificate caps the finite sum at the first term times the geometric factor. *)
 (* ============================================================ *)
 
-(* 有限和：Σ_{k=0}^{N-1} u (n+k) *)
+(* The finite sum of the terms [u (n + k)] for [k < N]. *)
 Fixpoint rtb_tsum (u : nat -> Q) (n N : nat) : Q :=
   match N with
   | O => 0
   | Datatypes.S N' => u n + rtb_tsum u (Datatypes.S n) N'
   end.
 
-(* 追加引理：S d 项和 == d 项和 + 末项（供位点适配引理对齐依存形） *)
+(* Companion lemma: the sum with [S d] terms equals the sum with [d] terms plus the last term, aligning the mother theorem with the dependent shape of the site adapters. *)
 Lemma rtb_tsum_S : forall (u : nat -> Q) (n d : nat),
   rtb_tsum u n (Datatypes.S d) == rtb_tsum u n d + u (n + d)%nat.
 Proof.
@@ -166,7 +188,7 @@ Proof.
     ring.
 Qed.
 
-(* 母引理核心：乘形式（telescoping + Q 循环依赖清单，对任意变号 u 成立） *)
+(* Core of the mother lemma in multiplicative form, by telescoping and Q ring normalization; it holds for any sequence [u] without a sign condition. *)
 Lemma rtb_ratio_tail_Q_mult : forall (u : nat -> Q) (rho : Q) (N n : nat),
   QleT' 0 rho -> QltT rho 1 ->
   (forall j : nat, QleT' (u (Datatypes.S j)) (rho * u j)) ->
@@ -175,8 +197,10 @@ Proof.
   intros u rho N. induction N as [| N' IH]; intros n H0 H1 Hcert.
   - apply Qle_to_QleT'.
     apply (Qle_trans _ 0%Q).
-    + apply qeq_le. change (rtb_tsum u n 0%nat) with 0%Q. ring.
-    + apply qeq_le. change (q_pow rho 0%nat) with 1%Q. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+      change (rtb_tsum u n 0%nat) with 0%Q. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+      change (q_pow rho 0%nat) with 1%Q. ring.
   - assert (Hr1 : QleT' rho 1)
       by (apply Qle_to_QleT'; apply Qlt_le_weak; apply QltT_to_Qlt; exact H1).
     assert (Hle0 : QleT' 0 (1 - rho)) by (apply rtb_qle_0_minus; exact Hr1).
@@ -186,7 +210,7 @@ Proof.
     change (rtb_tsum u n (Datatypes.S N'))
       with (u n + rtb_tsum u (Datatypes.S n) N').
     apply (Qle_trans _ (u n * (1 - rho) + rtb_tsum u (Datatypes.S n) N' * (1 - rho))).
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     + apply (Qle_trans _ (u n * (1 - rho) + u (Datatypes.S n) * (1 - q_pow rho N'))).
       * apply Qplus_le_compat.
         -- apply Qle_refl.
@@ -199,10 +223,10 @@ Proof.
                 | exact (QleT'_to_Qle _ _
                            (rtb_qle_0_minus (q_pow rho N')
                               (rtb_pow_le_one rho N' H0 Hr1)))].
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 母引理（除形式）：Σ_{k<N} u_{n+k} ≤ u_n·(1-ρ^N)/(1-ρ) *)
+(* Mother lemma, division form: [rtb_tsum u n N <= u n * (1 - q_pow rho N) / (1 - rho)]. *)
 Lemma rtb_ratio_tail_Q : forall (u : nat -> Q) (rho : Q) (N n : nat),
   QleT' 0 rho -> QltT rho 1 ->
   (forall j : nat, QleT' (u (Datatypes.S j)) (rho * u j)) ->
@@ -223,34 +247,34 @@ Proof.
              (u n * ((1 - q_pow rho N) / (1 - rho))) (1 - rho)%Q Hlt0)).
   apply (Qle_trans _ (u n * (1 - q_pow rho N))).
   - exact (QleT'_to_Qle _ _ Hm).
-  - apply qeq_le. field. exact Hnz.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. field. exact Hnz.
 Qed.
 
 (* ============================================================ *)
-(* Part 3：母定理（Real 层，Bishop/eps 形）                       *)
+(* Part 3: the mother theorem at the Real layer, in Bishop/eps form. *)
 (* ============================================================ *)
 
-(* Real 有限和：Σ_{k<N} u (n+k) *)
+(* The Real-layer finite sum of [u (n + k)] for [k < N]. *)
 Fixpoint rtb_rsum (u : nat -> Real) (n N : nat) : Real :=
   match N with
   | O => real_zero
   | Datatypes.S N' => real_plus (u n) (rtb_rsum u (Datatypes.S n) N')
   end.
 
-(* 逐点循环依赖清单 tactic（承 UpReqMixingTime mix_rring / UpTVDoeblin tvd_rring 口径） *)
+(* Pointwise ring-normalization tactic, in the style of [mix_rring] of UpReqMixingTime and [tvd_rring] of UpTVDoeblin. *)
 Ltac rtb_rproj_ring :=
   repeat match goal with
          | [ x : Real |- _ ] => destruct x
          end;
   cbn [projT1 real_plus real_mult real_opp real_minus_r real_one real_zero
        real_const real_of_nat] in *;
-  ring.
+  apply qeq_imp_qeqT; ring.
 
-(* real_const 循环依赖清单族（全自含量化，destruct 安全） *)
+(* Ring-normalization family for [real_const]; the quantifications are fully self-contained, so [destruct] applies safely. *)
 Lemma rtb_rc_wd : forall a b : Q, a == b -> real_eq (real_const a) (real_const b).
 Proof.
   intros a b H. apply real_eq_of_zero_diff. intro n0.
-  cbn [projT1 real_const]. rewrite H. ring.
+  cbn [projT1 real_const]. apply qeq_imp_qeqT. rewrite H. ring.
 Qed.
 
 Lemma rtb_rc_mult0_plus : forall (x e : Real),
@@ -270,7 +294,7 @@ Lemma rtb_rc_step_eq : forall (x e : Real) (a b : Q),
           (real_plus (real_mult x (real_const (1 + a * b))) e).
 Proof. intros x e a b. apply real_eq_of_zero_diff. intro n0. rtb_rproj_ring. Qed.
 
-(* lt 在 real_eq 下的双向搬移（承 real_le_lt_trans/real_lt_le_trans） *)
+(* Transport of [real_lt] in both directions along [real_eq], reducing to [real_le_lt_trans] and [real_lt_le_trans]. *)
 Lemma rtb_rlt_eq_l : forall x y z : Real,
   real_eq x y -> real_lt z x -> real_lt z y.
 Proof.
@@ -287,7 +311,7 @@ Proof.
   apply (RealSetoid.real_eq_le y z Hyz).
 Qed.
 
-(* 加法右/左平移保 lt *)
+(* Right and left addition preserve [real_lt]. *)
 Lemma rtb_rlt_plus_r : forall a b c : Real,
   real_lt a b -> real_lt (real_plus a c) (real_plus b c).
 Proof.
@@ -318,7 +342,7 @@ Proof.
     setoid_rewrite E. exact HN'.
 Qed.
 
-(* 加法双单调（real_le） *)
+(* Additive bimonotonicity of [real_le]. *)
 Lemma rtb_rplus_le_compat : forall a b c d : Real,
   real_le a b -> real_le c d -> real_le (real_plus a c) (real_plus b d).
 Proof.
@@ -342,7 +366,7 @@ Proof.
   - right. apply (RealSetoid.real_eq_plus_compat a c b d Heqab Heqcd).
 Qed.
 
-(* 左乘 Q 常数的 real_le 单调（非平凡：0 支归 eq，正支 eps 缩放逐点） *)
+(* Monotonicity of [real_le] under left multiplication by a Q constant; the zero branch reduces to [real_eq], the positive branch scales the eps witness pointwise. *)
 Lemma rtb_rmult_le_compat_l : forall (x y : Real) (c : Q),
   real_le x y -> QleT' 0 c ->
   real_le (real_mult (real_const c) x) (real_mult (real_const c) y).
@@ -354,10 +378,10 @@ Proof.
                            (real_mult (real_const c) y)).
       * apply real_eq_of_zero_diff. intro n0.
         destruct x; destruct y; cbn [projT1 real_mult real_const real_zero] in *;
-          rewrite Hc; ring.
+          apply qeq_imp_qeqT. rewrite Hc. ring.
       * apply real_eq_sym. apply real_eq_of_zero_diff. intro n0.
         destruct x; destruct y; cbn [projT1 real_mult real_const real_zero] in *;
-          rewrite Hc; ring.
+          apply qeq_imp_qeqT. rewrite Hc. ring.
     + left.
       assert (Hcpos : Qlt 0 c).
       { destruct (Qle_lt_or_eq 0 c (QleT'_to_Qle 0 c Hc0)) as [Hlt0 | Heq0].
@@ -383,7 +407,7 @@ Proof.
              (real_eq_refl (real_const c)) Heq).
 Qed.
 
-(* 右乘 Q 常数的 real_le 单调（恒等重排 + 左乘版） *)
+(* Monotonicity of [real_le] under right multiplication by a Q constant, by commuting identities and the left-multiplication lemma. *)
 Lemma rtb_rmult_le_compat_r : forall (x y : Real) (c : Q),
   real_le x y -> QleT' 0 c ->
   real_le (real_mult x (real_const c)) (real_mult y (real_const c)).
@@ -400,7 +424,7 @@ Proof.
              (rtb_rc_mult_comm y c)).
 Qed.
 
-(* 递推常数恒等（field 账，供步例 rewrite） *)
+(* Recurrence identity for the geometric constants, closed by [field], available for rewriting in the inductive step. *)
 Lemma rtb_c_rec : forall (rho : Q) (N : nat), ~ ((1 - rho) == 0) ->
   (1 - q_pow rho (Datatypes.S N)) / (1 - rho)
     == (1 + rho * ((1 - q_pow rho N) / (1 - rho)))%Q.
@@ -410,7 +434,7 @@ Proof.
   field. intro Hzl. apply Hnz. rewrite Hzl. apply Qeq_refl.
 Qed.
 
-(* c_N ≥ 0（0 ≤ ρ < 1）：0/(1-ρ) ≤ (1-ρ^N)/(1-ρ) 承 div_r + pow_le_one *)
+(* Nonnegativity of the geometric constant for [0 <= rho < 1]: [0 <= (1 - rho ^ N) / (1 - rho)], via [rtb_qleT_div_r] and [rtb_pow_le_one]. *)
 Lemma rtb_c_nonneg : forall (rho : Q) (N : nat),
   QleT' 0 rho -> QltT rho 1 -> QleT' 0 ((1 - q_pow rho N) / (1 - rho)).
 Proof.
@@ -424,13 +448,13 @@ Proof.
     - exact Hlt.
     - exfalso. apply (rtb_one_minus_neq rho H1). apply Qeq_sym. exact Heq. }
   apply (rtb_qleT_trans _ (0 / (1 - rho))).
-  - apply qeq_leT'. unfold Qdiv. ring.
+  - apply qeq_leT'. apply qeq_imp_qeqT. unfold Qdiv. ring.
   - apply rtb_qleT_div_r.
     + apply rtb_qle_0_minus. apply rtb_pow_le_one; assumption.
     + apply Qlt_to_QltT. exact Hlt0.
 Qed.
 
-(* 步例右支独立化：u (S n)·cN + eps ≤ (ρ·u n)·cN + eps（单层，避免深嵌套） *)
+(* Isolating the step estimate [u (S n) * cN + eps <= (rho * u n) * cN + eps] as a single-level lemma to avoid deep nesting. *)
 Lemma rtb_step_le : forall (u : nat -> Real) (rho cN : Q) (n : nat) (eps : Real),
   real_le (u (Datatypes.S n)) (real_mult (real_const rho) (u n)) ->
   QleT' 0 cN ->
@@ -443,7 +467,7 @@ Proof.
   - apply real_le_refl.
 Qed.
 
-(* 母定理：比值证书 ⟹ 尾和 < u_n·(1-ρ^N)/(1-ρ) + eps（Bishop/eps 形） *)
+(* Mother theorem: a ratio certificate gives the strict bound [tail sum < u n * (1 - rho ^ N) / (1 - rho) + eps] in Bishop/eps form. *)
 Lemma rtb_ratio_tail_real : forall (u : nat -> Real) (rho : Q) (N n : nat),
   QleT' 0 rho -> QltT rho 1 ->
   (forall j : nat, real_le (u (Datatypes.S j)) (real_mult (real_const rho) (u j))) ->
@@ -452,7 +476,7 @@ Lemma rtb_ratio_tail_real : forall (u : nat -> Real) (rho : Q) (N n : nat),
           (real_plus (real_mult (u n) (real_const ((1 - q_pow rho N) / (1 - rho)))) eps).
 Proof.
   intros u rho N. induction N as [| N' IH]; intros n H0 H1 Hcert eps Heps.
-  - (* 基例：尾和 0 < 0·u_n + eps *)
+  - (* Base case: the empty tail sum [0] is below [0 * u n + eps]. *)
     assert (Hz : ((1 - 1) / (1 - rho))%Q == 0%Q)
       by (field; exact (rtb_one_minus_neq rho H1)).
     change (q_pow rho 0%nat) with 1%Q.
@@ -473,7 +497,7 @@ Proof.
              (real_eq_sym
                 (real_plus (real_mult (u n) (real_const ((1 - 1) / (1 - rho))%Q)) eps)
                 eps E0) Heps).
-  - (* 步例：c_{S N'} == 1 + ρ·c_{N'} 递推 + 单步证书 *)
+  - (* Inductive step: the recurrence [c (S N') == 1 + rho * c N'] plus the single-step certificate. *)
     assert (Hr1 : QleT' rho 1)
       by (apply Qle_to_QleT'; apply Qlt_le_weak; apply QltT_to_Qlt; exact H1).
     specialize (IH (Datatypes.S n) H0 H1 Hcert eps Heps).
@@ -513,11 +537,11 @@ Proof.
       * apply (RealSetoid.real_eq_le). exact Hstep_eq.
 Qed.
 
-(* Qle 沿 Qeq 的左右搬移（Prop 层，配合 qeq_le） *)
+(* Transport of the Stdlib order [Qle] along [Qeq] in both directions, combined with [qeq_le].  Both statements are [Qle]-sorted ([Prop]) and kept for reasoning only. *)
 Lemma rtb_qle_eq_l : forall X Y Z : Q, X == Y -> Qle Y Z -> Qle X Z.
 Proof.
   intros X Y Z Hxy Hyz. apply (Qle_trans X Y Z).
-  - apply qeq_le. exact Hxy.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hxy.
   - exact Hyz.
 Qed.
 
@@ -525,28 +549,28 @@ Lemma rtb_qle_eq_r : forall X Y Z : Q, Qle X Y -> Y == Z -> Qle X Z.
 Proof.
   intros X Y Z Hxy Hyz. apply (Qle_trans X Y Z).
   - exact Hxy.
-  - apply qeq_le. exact Hyz.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hyz.
 Qed.
 
 (* ============================================================ *)
-(* Part 4a：exp 位点实例（真走母定理）                               *)
+(* Part 4a: the exponential site instance, running through the mother theorem proper. *)
 (* ============================================================ *)
 
-(* exp 尾项族：u j := A^{S(m+j)}/(S(m+j))! *)
+(* The exponential tail family: [u j := A ^ (S (m + j)) / (S (m + j)) !]. *)
 Definition rtb_exp_term (A : Q) (m j : nat) : Q :=
   q_pow A (Datatypes.S (m + j)%nat) / q_fact (Datatypes.S (m + j)%nat).
 
-(* /-代数一步（field 闭合，侧条件显式化） *)
+(* One step of division algebra, closed by [field] with the side conditions made explicit. *)
 Lemma rtb_field_test : forall X dd D : Q, 0 < dd -> 0 < D -> 0 < dd * D ->
   ((1 / 2) * (X * dd)) / (dd * D) == (1 / 2) * (X / D).
 Proof.
   intros X dd D H1 H2 H3. unfold Qdiv. field.
   split.
-  - exact (q_neq_of_lt D H2).
-  - exact (q_neq_of_lt dd H1).
+  - apply rtb_neq_of_ltT. apply Qlt_to_QltT. exact H2.
+  - apply rtb_neq_of_ltT. apply Qlt_to_QltT. exact H1.
 Qed.
 
-(* 比值证书：u (S j) ≤ (1/2)·u j（由 S03 几何条件 2A ≤ t+1 于 t := m+j+1） *)
+(* Ratio certificate: [u (S j) <= (1/2) * u j], from the geometric condition [(1 + 1) * A <= t + 1] of [S03_QExp] at [t := m + j + 1]. *)
 Lemma rtb_exp_ratio : forall (A : Q) (m j : nat),
   QleT' 0 A ->
   (forall t : nat, (m <= t)%nat -> QleT' ((1 + 1) * A) (Z.of_nat (t + 1)%nat # 1)) ->
@@ -560,12 +584,12 @@ Proof.
     by reflexivity.
   assert (Hfact : q_fact (Datatypes.S (Datatypes.S k))
                   == (Z.of_nat (Datatypes.S (Datatypes.S k)) # 1) * q_fact (Datatypes.S k))
-    by apply q_fact_succ.
+    by (apply qeqT_imp_qeq; apply q_fact_succ).
   assert (Hm : (m <= Datatypes.S k)%nat) by (unfold k; lia).
   specialize (Hgeom (Datatypes.S k) Hm).
   replace (Datatypes.S k + 1)%nat with (Datatypes.S (Datatypes.S k)) in Hgeom by lia.
   assert (HX0 : Qle 0 (q_pow A (Datatypes.S k)))
-    by (apply q_pow_nonneg; apply QleT'_to_Qle; exact HA).
+    by (apply QleT'_to_Qle; apply q_pow_nonneg; exact HA).
   assert (HgeoQ : Qle ((1 + 1) * A) (Z.of_nat (Datatypes.S (Datatypes.S k)) # 1))
     by (apply QleT'_to_Qle; exact Hgeom).
   pose proof (Qmult_le_compat_r _ _ _ HgeoQ HX0) as Hmid.
@@ -575,23 +599,24 @@ Proof.
                         ((1 / 2) * (q_pow A (Datatypes.S k)
                            * (Z.of_nat (Datatypes.S (Datatypes.S k)) # 1)))).
   { apply (rtb_qleT_trans _ ((1 / 2) * ((1 + 1) * A * q_pow A (Datatypes.S k)))).
-    - apply qeq_leT'. field.
+    - apply qeq_leT'. apply qeq_imp_qeqT. field.
     - apply rtb_qleT_mult_l.
       + apply Qle_to_QleT'.
         apply (Qle_trans _ (((1 + 1) * A) * q_pow A (Datatypes.S k)));
-          [apply qeq_le; ring | exact Hmid].
+          [apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT; ring | exact Hmid].
       + apply Qle_to_QleT'. unfold Qle. simpl. lia. }
   assert (HddD_nz : ~ (((Z.of_nat (Datatypes.S (Datatypes.S k)) # 1)
                           * q_fact (Datatypes.S k)) == 0)).
   { intro Hz.
-    exact (q_neq_of_lt
+    exact (rtb_neq_of_ltT
              ((Z.of_nat (Datatypes.S (Datatypes.S k)) # 1) * q_fact (Datatypes.S k))
-             (Qmult_lt_0_compat (Z.of_nat (Datatypes.S (Datatypes.S k)) # 1)
-                (q_fact (Datatypes.S k))
-                (QltT_to_Qlt _ _ (rtb_zpos_S (Datatypes.S k)))
-                (q_fact_pos (Datatypes.S k))) Hz). }
+             (Qlt_to_QltT _ _
+                (Qmult_lt_0_compat (Z.of_nat (Datatypes.S (Datatypes.S k)) # 1)
+                   (q_fact (Datatypes.S k))
+                   (QltT_to_Qlt _ _ (rtb_zpos_S (Datatypes.S k)))
+                   (QltT_to_Qlt _ _ (q_fact_pos (Datatypes.S k))))) Hz). }
   assert (HqD_nz : ~ (q_fact (Datatypes.S k) == 0)).
-  { intro Hz. exact (q_neq_of_lt (q_fact (Datatypes.S k)) (q_fact_pos (Datatypes.S k)) Hz). }
+  { intro Hz. exact (rtb_neq_of_ltT (q_fact (Datatypes.S k)) (q_fact_pos (Datatypes.S k)) Hz). }
   apply (rtb_qleT_trans _
     ((A * q_pow A (Datatypes.S k))
        / ((Z.of_nat (Datatypes.S (Datatypes.S k)) # 1) * q_fact (Datatypes.S k)))).
@@ -606,24 +631,25 @@ Proof.
         apply (Qmult_lt_0_compat (Z.of_nat (Datatypes.S (Datatypes.S k)) # 1)
                                  (q_fact (Datatypes.S k))
                  (QltT_to_Qlt _ _ (rtb_zpos_S (Datatypes.S k)))
-                 (q_fact_pos (Datatypes.S k))).
-    + apply qeq_leT'. apply rtb_field_test.
+                 (QltT_to_Qlt _ _ (q_fact_pos (Datatypes.S k)))).
+    + apply qeq_leT'. apply qeq_imp_qeqT. apply rtb_field_test.
       * apply QltT_to_Qlt. apply rtb_zpos_S.
-      * apply q_fact_pos.
+      * apply QltT_to_Qlt. apply q_fact_pos.
       * apply (Qmult_lt_0_compat (Z.of_nat (Datatypes.S (Datatypes.S k)) # 1)
                                  (q_fact (Datatypes.S k))
                  (QltT_to_Qlt _ _ (rtb_zpos_S (Datatypes.S k)))
-                 (q_fact_pos (Datatypes.S k))).
+                 (QltT_to_Qlt _ _ (q_fact_pos (Datatypes.S k)))).
 Qed.
 
-(* 适配引理：exp_tail_abs 依存形 == rtb_tsum 母定理形（如实计件：1 件） *)
+(* Adapter lemma: the dependent form of [exp_tail_abs] equals the [rtb_tsum] form consumed by the mother theorem. *)
 Lemma rtb_exp_tsum_eq : forall (A : Q) (m d : nat),
   exp_tail_abs m (m + d)%nat A
     == rtb_tsum (fun k => rtb_exp_term A m k) 0%nat d.
 Proof.
   intros A m d. induction d as [| d IH].
   - replace (m + 0)%nat with m by lia.
-    rewrite (exp_tail_abs_le_m m m A (Nat.le_refl m)). reflexivity.
+    rewrite (qeqT_imp_qeq _ _ (exp_tail_abs_le_m m m A (Nat.le_refl m))).
+    reflexivity.
   - replace (m + Datatypes.S d)%nat with (Datatypes.S (m + d)) by lia.
     change (exp_tail_abs m (Datatypes.S (m + d)) A) with
       (exp_tail_abs m (m + d)%nat A
@@ -637,7 +663,7 @@ Proof.
     replace (0 + d)%nat with d by lia. cbn beta. reflexivity.
 Qed.
 
-(* exp 位点实例（Q 层，真走 rtb_ratio_tail_Q） *)
+(* The exponential site instance at the Q layer, running through [rtb_ratio_tail_Q] proper. *)
 Lemma rtb_exp_inst : forall (A : Q) (m n : nat),
   QleT' 0 A ->
   (forall t : nat, (m <= t)%nat -> QleT' ((1 + 1) * A) (Z.of_nat (t + 1)%nat # 1)) ->
@@ -679,7 +705,7 @@ Proof.
     + apply (rtb_qle_eq_r _ _ _ Hmother HR).
 Qed.
 
-(* real_const 间的 real_le（QleT' 提升供证书；Qle_lt_or_eq 判定分支） *)
+(* [real_le] between embedded constants: the certificate lifts from [QleT'], with the [Qle_lt_or_eq] dichotomy driving the case split. *)
 Lemma rtb_rc_le : forall a b : Q, QleT' a b -> real_le (real_const a) (real_const b).
 Proof.
   intros a b H.
@@ -696,22 +722,22 @@ Proof.
       apply (Qlt_le_trans _ (1 * (b - a))).
       * assert (Hhalf : Qlt (1 / 2) 1) by (unfold Qlt; simpl; lia).
         apply (Qmult_lt_compat_r (1 / 2) 1 (b - a) Hba Hhalf).
-      * apply qeq_le. apply Qmult_1_l.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qmult_1_l.
   - right. apply rtb_rc_wd.
     apply (Qle_antisym a b).
     + apply QleT'_to_Qle. exact H.
     + exact Hle.
 Qed.
 
-(* const-const 乘积折叠回 const *)
+(* A product of embedded constants folds back to an embedded constant. *)
 Lemma rtb_rc_mult_eq : forall a b : Q,
   real_eq (real_mult (real_const a) (real_const b)) (real_const (a * b)).
 Proof.
   intros a b. apply real_eq_of_zero_diff. intro n0.
-  cbn [projT1 real_mult real_const]. ring.
+  cbn [projT1 real_mult real_const]. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* Real 层依存实例：Q 序列经 real_const 嵌入，真走 rtb_ratio_tail_real *)
+(* The dependent Real-layer instance: a Q sequence embedded through [real_const], running through [rtb_ratio_tail_real] proper. *)
 Lemma rtb_exp_real_inst : forall (A : Q) (m N : nat),
   QleT' 0 A ->
   (forall t : nat, (m <= t)%nat -> QleT' ((1 + 1) * A) (Z.of_nat (t + 1)%nat # 1)) ->
@@ -763,9 +789,9 @@ Proof.
           H).
 Qed.
 
-(* arctan 位点比值证书（无条件，闭式代数）：                          *)
+(* Ratio certificate for the arctangent site, unconditional and by closed-form algebra: *)
 (*   atan_mag (S j) x = |x|^{2j+3}/(2j+3) ≤ x²·atan_mag j x          *)
-(*   （x² = |x|·|x| 承 atan_sq_abs；非线性目标禁 lia，走乘法单调）。   *)
+(*   where [x² = |x|·|x|] holds by [atan_sq_abs]; the nonlinear goal goes through multiplication monotonicity rather than [lia]. *)
 Lemma rtb_atan_ratio : forall (x : Q) (j : nat),
   QleT' (atan_mag (Datatypes.S j) x) (Qabs x * Qabs x * atan_mag j x).
 Proof.
@@ -773,16 +799,16 @@ Proof.
   replace (2 * Datatypes.S j + 1)%nat with (2 * j + 3)%nat by lia.
   assert (Hdd : QltT 0 (Z.of_nat (2 * j + 3)%nat # 1)).
   { replace (2 * j + 3)%nat with (2 * Datatypes.S j + 1)%nat by lia.
-    apply Qlt_to_QltT. apply atan_odd_pos. }
+    apply atan_odd_pos. }
   assert (Hd1 : QltT 0 (Z.of_nat (2 * j + 1)%nat # 1))
-    by (apply Qlt_to_QltT; apply atan_odd_pos).
+    by apply atan_odd_pos.
   assert (Hprod : QltT 0 ((Z.of_nat (2 * j + 1)%nat # 1) * (Z.of_nat (2 * j + 3)%nat # 1)))
     by (apply Qlt_to_QltT;
         apply (Qmult_lt_0_compat (Z.of_nat (2 * j + 1)%nat # 1)
                                  (Z.of_nat (2 * j + 3)%nat # 1)
                                  (QltT_to_Qlt _ _ Hd1) (QltT_to_Qlt _ _ Hdd))).
   assert (HP0 : QleT' 0 (q_pow (Qabs x) (2 * j + 3)%nat))
-    by (apply Qle_to_QleT'; apply q_pow_nonneg; apply Qabs_nonneg).
+    by (apply q_pow_nonneg; apply Qle_to_QleT'; apply Qabs_nonneg).
   assert (Hp : q_pow (Qabs x) (2 * j + 3)%nat
                == q_pow (Qabs x) (2 * j + 1)%nat * Qabs x * Qabs x).
   { replace (2 * j + 3)%nat with (Datatypes.S (Datatypes.S (2 * j + 1)))%nat by lia.
@@ -795,11 +821,11 @@ Proof.
     apply (rtb_qleT_trans _
              ((Z.of_nat (2 * j + 1)%nat # 1)
                 / ((Z.of_nat (2 * j + 1)%nat # 1) * (Z.of_nat (2 * j + 3)%nat # 1)))).
-    - apply qeq_leT'. unfold Qdiv. field.
+    - apply qeq_leT'. apply qeq_imp_qeqT. unfold Qdiv. field.
       + split.
         * exact (rtb_neq_of_ltT (Z.of_nat (2 * j + 3)%nat # 1) Hdd).
         * exact (rtb_neq_of_ltT (Z.of_nat (2 * j + 1)%nat # 1) Hd1).
-    - (* d1/(d1·dd) ≤ dd/(d1·dd) ≤ 1/d1：同分母除法保序 + 循环依赖清单闭合 *)
+    - (* for the common denominator [d1 * dd], the order [d1 <= dd] gives [d1 / (d1 * dd) <= dd / (d1 * dd) = 1 / d1], by order-preserving division and ring normalization. *)
       apply (rtb_qleT_trans _
                ((Z.of_nat (2 * j + 3)%nat # 1)
                   / ((Z.of_nat (2 * j + 1)%nat # 1) * (Z.of_nat (2 * j + 3)%nat # 1)))).
@@ -809,7 +835,7 @@ Proof.
                    ((Z.of_nat (2 * j + 1)%nat # 1) * (Z.of_nat (2 * j + 3)%nat # 1))).
         * exact Hle.
         * exact Hprod.
-      + apply qeq_leT'. unfold Qdiv. field.
+      + apply qeq_leT'. apply qeq_imp_qeqT. unfold Qdiv. field.
         * split.
           -- exact (rtb_neq_of_ltT (Z.of_nat (2 * j + 1)%nat # 1) Hd1).
           -- exact (rtb_neq_of_ltT (Z.of_nat (2 * j + 3)%nat # 1) Hdd). }
@@ -817,13 +843,13 @@ Proof.
            (q_pow (Qabs x) (2 * j + 3)%nat * (1 / (Z.of_nat (2 * j + 1)%nat # 1)))).
   - apply (rtb_qleT_trans _
              (q_pow (Qabs x) (2 * j + 3)%nat * (1 / (Z.of_nat (2 * j + 3)%nat # 1)))).
-    + apply qeq_leT'. unfold Qdiv. ring.
+    + apply qeq_leT'. apply qeq_imp_qeqT. unfold Qdiv. ring.
     + apply rtb_qleT_mult_l; [exact Hsub | exact HP0].
-  - apply qeq_leT'. rewrite Hp. unfold Qdiv. ring.
+  - apply qeq_leT'. apply qeq_imp_qeqT. rewrite Hp. unfold Qdiv. ring.
 Qed.
 
-(* 指标平移证书：u (S j) ≤ x²·u j（u j := atan_mag (S (m+j)) x），      *)
-(* 承 rtb_atan_ratio 于 j' := m + S j + atan_sq_abs 平方-绝对值切换。   *)
+(* Index-shift certificate: [u (S j) <= x²·u j] for [u j := atan_mag (S (m + j)) x], *)
+(*   by [rtb_atan_ratio] at [j' := m + S j] and the square/absolute-value switch of [atan_sq_abs]. *)
 Lemma rtb_atan_cert : forall (x : Q) (m j : nat),
   QleT' (atan_mag (Datatypes.S (m + Datatypes.S j)%nat) x)
         ((x * x) * atan_mag (Datatypes.S (m + j)%nat) x).
@@ -832,13 +858,14 @@ Proof.
   pose proof (rtb_atan_ratio x (m + Datatypes.S j)%nat) as Hr.
   apply (rtb_qleT_trans _ ((Qabs x * Qabs x) * atan_mag (m + Datatypes.S j)%nat x)).
   - exact Hr.
-  - apply qeq_leT'.
+  - apply qeq_leT'. apply qeq_imp_qeqT.
     replace (m + Datatypes.S j)%nat with (Datatypes.S (m + j)) by lia.
-    rewrite (atan_sq_abs x). reflexivity.
+    pose proof (qeqT_imp_qeq (x * x) (Qabs x * Qabs x) (atan_sq_abs x)) as Hsq.
+    rewrite Hsq. reflexivity.
 Qed.
 
-(* atan 位点实例（Q 层，真走 rtb_ratio_tail_Q）：|x|<1 时                *)
-(*   Σ_{k<d} atan_mag (S (m+k)) x ≤ atan_mag (S m) x·(1-(x²)^d)/(1-x²)。 *)
+(* The arctangent site instance at the Q layer, running through [rtb_ratio_tail_Q] proper: *)
+(*   for [|x| < 1], Σ_{k<d} atan_mag (S (m+k)) x ≤ atan_mag (S m) x·(1-(x²)^d)/(1-x²). *)
 Lemma rtb_atan_inst : forall (x : Q) (m d : nat),
   QltT (Qabs x) 1 ->
   QleT' (rtb_tsum (fun j => atan_mag (Datatypes.S (m + j)%nat) x) 0%nat d)
@@ -848,12 +875,13 @@ Proof.
   assert (Hrho0 : QleT' 0 (x * x)).
   { apply (rtb_qleT_trans _ (Qabs x * Qabs x)).
     - apply Qle_to_QleT'. apply Qmult_le_0_compat; apply Qabs_nonneg.
-    - apply qeq_leT'. apply Qeq_sym. apply atan_sq_abs. }
+    - apply qeq_leT'. apply qeq_imp_qeqT. apply Qeq_sym.
+      apply (qeqT_imp_qeq _ _ (atan_sq_abs x)). }
   assert (Hrho1 : QltT (x * x) 1).
   { apply Qlt_to_QltT.
     apply (Qle_lt_trans (x * x) (Qabs x * 1) (1 * 1)).
     - apply (Qle_trans (x * x) (Qabs x * Qabs x) (Qabs x * 1)).
-      + apply qeq_le. apply atan_sq_abs.
+      + apply QleT'_to_Qle. apply qeq_le. apply atan_sq_abs.
       + rewrite (Qmult_comm (Qabs x) 1).
         apply Qmult_le_compat_r.
         * apply Qlt_le_weak. apply QltT_to_Qlt. exact Hx.
@@ -886,7 +914,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 审计口：Print Assumptions                                   *)
+(* Audit exits: [Print Assumptions] for the main statements. *)
 (* ============================================================ *)
 
 Print Assumptions rtb_ratio_tail_Q_mult.

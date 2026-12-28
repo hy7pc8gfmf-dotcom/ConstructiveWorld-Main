@@ -1,25 +1,33 @@
-(* 五字段指针｜模块：LW0PiTrigValues.v。
-   使命：以几何法定义的圆周率 real_pi_geom（pi := 2 * cos_pi_half，其中
-   cos_pi_half 是余弦在区间 (3/2, 5/3) 内的唯一零点，见 S10）给出正弦与
-   余弦在 pi 处的值：cos(pi) == -1 与 sin(pi) == 0。此两端点值是 Niven 型
-   积分机制（pi 无理性的构造性证明框架）所需的边界输入。本件为值面封装件：
-   值面核心已 Closed 于库内 S12_B5RecycleSF 的 b5p 系（b5p_sin_pi_geom_zero /
-   b5p_cos_pi_geom_neg_one / b5p_pi_geom_double），本件核对其语句形并以
-   Set 层 And 桥与 real_const (-1) 表示桥补齐任务所需语句面。
-   依赖：S01_BaseRing、S02_CauchyComplete（构造性实数环核、real_eq、
-   real_eq_trans、real_eq_of_zero_diff、real_opp_proj）、
-   S10_KVQuantTrig（cauchy_real_sin / cauchy_real_cos、cos_pi_half、
-   real_pi_geom）、S12_B5RecycleSF（b5p_sin_pi_geom_zero、
-   b5p_cos_pi_geom_neg_one、b5p_pi_trig_signature）。
-   对标：I. Niven, A simple proof that pi is irrational, Bulletin of the
-   American Mathematical Society 53 (1947), 509——本件供应其积分法所用的
-   端点值 cos pi = -1 与 sin pi = 0；值面内核见库内 b5p 系
-   （S12_B5RecycleSF，pi 三角签名节）。
-   构造性：全部语句为 Set 层（real_eq : Real -> Real -> Set；And := A*B
-   为 Set 层积型；语句面零 Prop 命题）；零公理、零承认、零经典逻辑；
-   证明由库内 b5p 件的直接引用与一条 Q 层逐点恒等式（ring 闭合）组装，
-   支持 Separate Extraction。
-   编译配方：coqc -Q "D:\ComplexAnalysis\ConstructiveWorld-Main\ConstructiveWorld_vo" "" LW0PiTrigValues.v *)
+(* Five-field pointer | Module: LW0PiTrigValues.v.
+   Mission.  The values of sine and cosine at the geometric constant
+   real_pi_geom (pi := 2 * cos_pi_half, the unique zero of the cosine on
+   the interval (3/2, 5/3), see S10): the endpoint pair cos(pi) = -1 and
+   sin(pi) = 0, the boundary inputs consumed by the Niven-type integral
+   mechanism (constructive irrationality of pi).  Value-face wrapper
+   piece: the value core is already Closed in the library module
+   S12_B5RecycleSF (the b5p family); this piece restates the required
+   statement faces via a Set-level And bridge and a real_const (-1)
+   representation bridge.
+   Dependencies.  S01_BaseRing, S02_CauchyComplete (constructive real ring
+   core: real_eq, real_eq_trans, real_eq_of_zero_diff, qeq_imp_qeqT),
+   S10_KVQuantTrig (cauchy_real_sin, cauchy_real_cos, cos_pi_half,
+   real_pi_geom), S12_B5RecycleSF (b5p_sin_pi_geom_zero,
+   b5p_cos_pi_geom_neg_one, b5p_pi_trig_signature); the Import of
+   PropositionConvergenceCore resolves to the in-tree Module of that name
+   inside S01_BaseRing.  Stdlib: QArith, Qabs, Qround, List, Bool, Arith,
+   Setoid, Morphisms, Lia, Qminmax, Lqa.
+   References.  I. Niven, A simple proof that pi is irrational, Bulletin
+   of the American Mathematical Society 53 (1947), 509 - this piece
+   supplies the endpoint values cos pi = -1 and sin pi = 0; the value
+   core lives in the b5p family of S12_B5RecycleSF (pi trigonometric
+   signature section).
+   Constructivity.  All statement faces are Set-level (real_eq :
+   Real -> Real -> Set; And is the Set-level product; none lives in Prop).
+   Each proof cites a library b5p piece plus one Q-level pointwise identity
+   closed by ring; every lemma prints [Closed under the global context].
+   Build.  rocq c -native-compiler no -q -Q . "" LW0PiTrigValues.v, run in
+   the flat world directory holding the born-in-place tree modules.
+*)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -42,21 +50,20 @@ Import PropositionConvergenceCore.
 From Stdlib Require Import Lqa.
 Opaque Qred.
 
-(* ---- 表示桥：real_opp real_one == real_const (-1)（Q 层逐点恒等） ---- *)
+(* ---- Representation bridge: real_opp real_one == real_const (-1)
+   (a Q-level pointwise identity). ---- *)
 Lemma lw0_real_opp_one_const : real_eq (real_opp real_one) (real_const (-1)%Q).
 Proof.
   apply real_eq_of_zero_diff.
   intro n.
-  rewrite (real_opp_proj real_one n).
-  assert (Ho : projT1 real_one n == 1) by (cbn [projT1]; reflexivity).
-  rewrite Ho.
-  cbn [projT1 real_const].
+  apply qeq_imp_qeqT.
+  simpl.
   ring.
 Qed.
 
-(* ---- 主语句一：cos(pi) == -1 ----
-   b5p_cos_pi_geom_neg_one 给出 cos(pi) == real_opp real_one；
-   经 lw0_real_opp_one_const 换为 real_const (-1) 表示。 *)
+(* ---- Main statement 1: cos(pi) == -1 ----
+   b5p_cos_pi_geom_neg_one gives cos(pi) == real_opp real_one;
+   lw0_real_opp_one_const re-expresses it as real_const (-1). *)
 Lemma pi_geom_cos_pi_neg_one :
   real_eq (cauchy_real_cos real_pi_geom) (real_const (-1)%Q).
 Proof.
@@ -68,18 +75,24 @@ Proof.
   - exact lw0_real_opp_one_const.
 Qed.
 
-(* ---- 主语句二：sin(pi) == 0 ----
-   与 b5p_sin_pi_geom_zero 语句面逐字相同，直接引用。 *)
+(* ---- Main statement 2: sin(pi) == 0 ----
+   Literally the statement face of b5p_sin_pi_geom_zero; cited directly. *)
 Lemma pi_geom_sin_pi_zero :
   real_eq (cauchy_real_sin real_pi_geom) real_zero.
 Proof.
   exact b5p_sin_pi_geom_zero.
 Qed.
 
-(* ---- Set 层积型封装：两端点值的 And 证书 ---- *)
+(* ---- Set-level product wrapper: the And certificate of the two
+   endpoint values. ---- *)
 Lemma pi_geom_trig_values :
   And (real_eq (cauchy_real_sin real_pi_geom) real_zero)
       (real_eq (cauchy_real_cos real_pi_geom) (real_const (-1)%Q)).
 Proof.
   exact (pi_geom_sin_pi_zero, pi_geom_cos_pi_neg_one).
 Qed.
+
+Print Assumptions lw0_real_opp_one_const.
+Print Assumptions pi_geom_cos_pi_neg_one.
+Print Assumptions pi_geom_sin_pi_zero.
+Print Assumptions pi_geom_trig_values.

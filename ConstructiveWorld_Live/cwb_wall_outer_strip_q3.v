@@ -37,7 +37,7 @@ Require Import cwb_wall_outer_strip_base.
 
 (* The row-passing face consumed downstream: the abstract predicate at   *)
 (*   the row's own three projections. *)
-Definition outer_row_okP_q3 (row : outer_row) : Prop :=
+Definition outer_row_okP_q3 (row : outer_row) : bool :=
   outer_strip_row_ok (outer_row_r row) (outer_row_Nr row) (outer_row_t row).
 
 Definition outer_strips_tab_3_a : list outer_row :=
@@ -569,49 +569,45 @@ Definition outer_row_check_q3 (row : outer_row) : bool :=
 
 Lemma outer_row_ok_of_q3_check : forall row : outer_row,
   outer_row_check_q3 row = true ->
-  outer_strip_row_ok (outer_row_r row) (outer_row_Nr row) (outer_row_t row).
+  outer_strip_row_ok (outer_row_r row) (outer_row_Nr row) (outer_row_t row) = true.
 Proof.
   intros row Hchk. unfold outer_row_check_q3 in Hchk.
-  apply andb_true_iff in Hchk. destruct Hchk as [Hr_b Hrest].
-  apply andb_true_iff in Hrest. destruct Hrest as [Hpow_orb Hchk2].
-  apply andb_true_iff in Hchk2. destruct Hchk2 as [HDN_b Hchk3].
-  apply andb_true_iff in Hchk3. destruct Hchk3 as [Heq_b Hle_b].
-  apply Z.leb_le in Hr_b. apply Z.leb_le in HDN_b.
+  apply Bool.andb_true_iff in Hchk. destruct Hchk as [Hr_b Hrest].
+  apply Bool.andb_true_iff in Hrest. destruct Hrest as [Hpow_orb Hchk2].
+  apply Bool.andb_true_iff in Hchk2. destruct Hchk2 as [HDN_b Hchk3].
+  apply Bool.andb_true_iff in Hchk3. destruct Hchk3 as [Heq_b Hle_b].
+  apply (proj1 (Z.leb_le _ _)) in HDN_b.
   pose proof outer_D_pos as HDpos.
+  pose proof (id_zlt HDpos) as HDposZ.
   assert (HN0 : (0 <= outer_row_Nr row)%Z) by lia.
   assert (HD0 : (0 <= outer_D)%Z) by (unfold outer_D; lia).
-  apply (proj1 (Qle_bool_iff _ _)) in Hle_b.
-  apply orb_true_iff in Hpow_orb. destruct Hpow_orb as [Hpow_b | Hexact].
-  - pose proof (outer_pow1024_check_q3_sound (outer_row_r row) (outer_row_Nr row) outer_D
-                  Hr_b HN0 HD0 Hpow_b) as Hpow.
-    split; [exact Hpow | exact Hle_b].
-  - apply andb_true_iff in Hexact. destruct Hexact as [Hr0_b HND_b].
-    apply Z.eqb_eq in Hr0_b. apply Z.eqb_eq in HND_b.
-    split.
-    + rewrite Hr0_b, HND_b.
+  apply (proj2 (Bool.andb_true_iff _ _)). split.
+  - apply (proj2 (Z.leb_le _ _)).
+    apply (proj1 (Z.leb_le _ _)) in Hr_b.
+    apply orb_true_iff in Hpow_orb. destruct Hpow_orb as [Hpow_b | Hexact].
+    + exact (outer_pow1024_check_q3_sound (outer_row_r row) (outer_row_Nr row) outer_D
+               Hr_b HN0 HD0 Hpow_b).
+    + apply andb_true_iff in Hexact. destruct Hexact as [Hr0_b HND_b].
+      apply Z.eqb_eq in Hr0_b. apply Z.eqb_eq in HND_b.
+      rewrite Hr0_b, HND_b.
       change (Z.pow 2%Z 0%Z) with 1%Z.
-      rewrite Z.mul_1_l. apply Z.le_refl.
-    + exact Hle_b.
+      rewrite Z.mul_1_l.
+      apply Z.le_refl.
+  - exact Hle_b.
 Qed.
 
 Lemma outer_row_pass_of_q3_check : forall row : outer_row,
   outer_row_check_q3 row = true ->
-  outer_row_pass (outer_row_r row) (outer_row_Nr row) (outer_row_t row).
+  outer_row_pass (outer_row_r row) (outer_row_Nr row) (outer_row_t row) = true.
 Proof.
-  intros row Hchk.
-  assert (Hrowok : outer_strip_row_ok (outer_row_r row) (outer_row_Nr row) (outer_row_t row))
-    by (apply outer_row_ok_of_q3_check; exact Hchk).
-  destruct Hrowok as [Hpow Hlog].
-  unfold outer_row_check_q3 in Hchk.
-  apply andb_true_iff in Hchk. destruct Hchk as [Hr_b Hrest].
-  apply andb_true_iff in Hrest. destruct Hrest as [Hpow_orb Hchk2].
-  apply andb_true_iff in Hchk2. destruct Hchk2 as [HDN_b Hchk3].
-  apply andb_true_iff in Hchk3. destruct Hchk3 as [Heq_b Hle_b].
-  apply Z.leb_le in HDN_b.
-  apply (proj1 (Qle_bool_iff _ _)) in Hle_b.
-  apply (proj1 (Qeq_bool_iff _ _)) in Heq_b.
-  exact (outer_row_check_pass_sound (outer_row_r row) (outer_row_Nr row) (outer_row_t row)
-           Hpow HDN_b Heq_b Hlog).
+  intros row Hchk. unfold outer_row_check_q3 in Hchk.
+  destruct (proj1 (Bool.andb_true_iff _ _) Hchk) as [Hr_b Hrest].
+  destruct (proj1 (Bool.andb_true_iff _ _) Hrest) as [Hpow_orb Hchk2].
+  destruct (proj1 (Bool.andb_true_iff _ _) Hchk2) as [HDN_b Hchk3].
+  destruct (proj1 (Bool.andb_true_iff _ _) Hchk3) as [Heq_b Hle_b].
+  unfold outer_row_pass. apply (proj2 (Bool.andb_true_iff _ _)). split.
+  - exact (outer_row_ok_of_q3_check row Hchk).
+  - apply (proj2 (Bool.andb_true_iff _ _)). split; [exact HDN_b | exact Heq_b].
 Qed.
 
 (* Generic nth-indexed derivations: one per target face, shared by all
@@ -620,10 +616,11 @@ Lemma outer_row_ok_of_nth_q3 : forall (idx : Z) (tbl : list outer_row)
                                       (k : nat) (row : outer_row),
   outer_check_all outer_row_check_q3 idx tbl = true ->
   nth_error tbl k = Some row ->
-  outer_strip_row_ok (outer_row_r row) (outer_row_Nr row) (outer_row_t row).
+  outer_strip_row_ok (outer_row_r row) (outer_row_Nr row) (outer_row_t row) = true.
 Proof.
   intros idx tbl k row Hchk Hnth.
-  destruct (outer_check_all_nth outer_row_check_q3 tbl idx k row Hchk Hnth) as [_ Hb].
+  pose proof (outer_check_all_nth outer_row_check_q3 tbl idx k row Hchk Hnth) as Hidx.
+  destruct ((proj1 (Bool.andb_true_iff _ _)) (eq_of_id Hidx)) as [_ Hb].
   exact (outer_row_ok_of_q3_check row Hb).
 Qed.
 
@@ -631,10 +628,11 @@ Lemma outer_row_pass_of_nth_q3 : forall (idx : Z) (tbl : list outer_row)
                                         (k : nat) (row : outer_row),
   outer_check_all outer_row_check_q3 idx tbl = true ->
   nth_error tbl k = Some row ->
-  outer_row_pass (outer_row_r row) (outer_row_Nr row) (outer_row_t row).
+  outer_row_pass (outer_row_r row) (outer_row_Nr row) (outer_row_t row) = true.
 Proof.
   intros idx tbl k row Hchk Hnth.
-  destruct (outer_check_all_nth outer_row_check_q3 tbl idx k row Hchk Hnth) as [_ Hb].
+  pose proof (outer_check_all_nth outer_row_check_q3 tbl idx k row Hchk Hnth) as Hidx.
+  destruct ((proj1 (Bool.andb_true_iff _ _)) (eq_of_id Hidx)) as [_ Hb].
   exact (outer_row_pass_of_q3_check row Hb).
 Qed.
 
@@ -654,1792 +652,1792 @@ Proof. vm_compute. reflexivity. Qed.
 
 (* ==================== Section 4. The 256 named row lemmas (derived) ==================== *)
 
-Lemma outer_row_ok_q3_000 : outer_strip_row_ok 768%Z 55108%Z (22340 # 87876)%Q.
+Lemma outer_row_ok_q3_000 : outer_strip_row_ok 768%Z 55108%Z (22340 # 87876)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 0%nat
            (MkOuterRow 768%Z 55108%Z (22340 # 87876)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_001 : outer_strip_row_ok 769%Z 55146%Z (22378 # 87914)%Q.
+Lemma outer_row_ok_q3_001 : outer_strip_row_ok 769%Z 55146%Z (22378 # 87914)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 1%nat
            (MkOuterRow 769%Z 55146%Z (22378 # 87914)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_002 : outer_strip_row_ok 770%Z 55183%Z (22415 # 87951)%Q.
+Lemma outer_row_ok_q3_002 : outer_strip_row_ok 770%Z 55183%Z (22415 # 87951)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 2%nat
            (MkOuterRow 770%Z 55183%Z (22415 # 87951)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_003 : outer_strip_row_ok 771%Z 55221%Z (22453 # 87989)%Q.
+Lemma outer_row_ok_q3_003 : outer_strip_row_ok 771%Z 55221%Z (22453 # 87989)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 3%nat
            (MkOuterRow 771%Z 55221%Z (22453 # 87989)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_004 : outer_strip_row_ok 772%Z 55258%Z (22490 # 88026)%Q.
+Lemma outer_row_ok_q3_004 : outer_strip_row_ok 772%Z 55258%Z (22490 # 88026)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 4%nat
            (MkOuterRow 772%Z 55258%Z (22490 # 88026)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_005 : outer_strip_row_ok 773%Z 55295%Z (22527 # 88063)%Q.
+Lemma outer_row_ok_q3_005 : outer_strip_row_ok 773%Z 55295%Z (22527 # 88063)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 5%nat
            (MkOuterRow 773%Z 55295%Z (22527 # 88063)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_006 : outer_strip_row_ok 774%Z 55333%Z (22565 # 88101)%Q.
+Lemma outer_row_ok_q3_006 : outer_strip_row_ok 774%Z 55333%Z (22565 # 88101)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 6%nat
            (MkOuterRow 774%Z 55333%Z (22565 # 88101)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_007 : outer_strip_row_ok 775%Z 55370%Z (22602 # 88138)%Q.
+Lemma outer_row_ok_q3_007 : outer_strip_row_ok 775%Z 55370%Z (22602 # 88138)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 7%nat
            (MkOuterRow 775%Z 55370%Z (22602 # 88138)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_008 : outer_strip_row_ok 776%Z 55408%Z (22640 # 88176)%Q.
+Lemma outer_row_ok_q3_008 : outer_strip_row_ok 776%Z 55408%Z (22640 # 88176)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 8%nat
            (MkOuterRow 776%Z 55408%Z (22640 # 88176)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_009 : outer_strip_row_ok 777%Z 55445%Z (22677 # 88213)%Q.
+Lemma outer_row_ok_q3_009 : outer_strip_row_ok 777%Z 55445%Z (22677 # 88213)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 9%nat
            (MkOuterRow 777%Z 55445%Z (22677 # 88213)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_010 : outer_strip_row_ok 778%Z 55483%Z (22715 # 88251)%Q.
+Lemma outer_row_ok_q3_010 : outer_strip_row_ok 778%Z 55483%Z (22715 # 88251)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 10%nat
            (MkOuterRow 778%Z 55483%Z (22715 # 88251)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_011 : outer_strip_row_ok 779%Z 55520%Z (22752 # 88288)%Q.
+Lemma outer_row_ok_q3_011 : outer_strip_row_ok 779%Z 55520%Z (22752 # 88288)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 11%nat
            (MkOuterRow 779%Z 55520%Z (22752 # 88288)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_012 : outer_strip_row_ok 780%Z 55558%Z (22790 # 88326)%Q.
+Lemma outer_row_ok_q3_012 : outer_strip_row_ok 780%Z 55558%Z (22790 # 88326)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 12%nat
            (MkOuterRow 780%Z 55558%Z (22790 # 88326)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_013 : outer_strip_row_ok 781%Z 55596%Z (22828 # 88364)%Q.
+Lemma outer_row_ok_q3_013 : outer_strip_row_ok 781%Z 55596%Z (22828 # 88364)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 13%nat
            (MkOuterRow 781%Z 55596%Z (22828 # 88364)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_014 : outer_strip_row_ok 782%Z 55633%Z (22865 # 88401)%Q.
+Lemma outer_row_ok_q3_014 : outer_strip_row_ok 782%Z 55633%Z (22865 # 88401)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 14%nat
            (MkOuterRow 782%Z 55633%Z (22865 # 88401)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_015 : outer_strip_row_ok 783%Z 55671%Z (22903 # 88439)%Q.
+Lemma outer_row_ok_q3_015 : outer_strip_row_ok 783%Z 55671%Z (22903 # 88439)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 15%nat
            (MkOuterRow 783%Z 55671%Z (22903 # 88439)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_016 : outer_strip_row_ok 784%Z 55709%Z (22941 # 88477)%Q.
+Lemma outer_row_ok_q3_016 : outer_strip_row_ok 784%Z 55709%Z (22941 # 88477)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 16%nat
            (MkOuterRow 784%Z 55709%Z (22941 # 88477)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_017 : outer_strip_row_ok 785%Z 55746%Z (22978 # 88514)%Q.
+Lemma outer_row_ok_q3_017 : outer_strip_row_ok 785%Z 55746%Z (22978 # 88514)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 17%nat
            (MkOuterRow 785%Z 55746%Z (22978 # 88514)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_018 : outer_strip_row_ok 786%Z 55784%Z (23016 # 88552)%Q.
+Lemma outer_row_ok_q3_018 : outer_strip_row_ok 786%Z 55784%Z (23016 # 88552)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 18%nat
            (MkOuterRow 786%Z 55784%Z (23016 # 88552)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_019 : outer_strip_row_ok 787%Z 55822%Z (23054 # 88590)%Q.
+Lemma outer_row_ok_q3_019 : outer_strip_row_ok 787%Z 55822%Z (23054 # 88590)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 19%nat
            (MkOuterRow 787%Z 55822%Z (23054 # 88590)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_020 : outer_strip_row_ok 788%Z 55860%Z (23092 # 88628)%Q.
+Lemma outer_row_ok_q3_020 : outer_strip_row_ok 788%Z 55860%Z (23092 # 88628)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 20%nat
            (MkOuterRow 788%Z 55860%Z (23092 # 88628)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_021 : outer_strip_row_ok 789%Z 55897%Z (23129 # 88665)%Q.
+Lemma outer_row_ok_q3_021 : outer_strip_row_ok 789%Z 55897%Z (23129 # 88665)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 21%nat
            (MkOuterRow 789%Z 55897%Z (23129 # 88665)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_022 : outer_strip_row_ok 790%Z 55935%Z (23167 # 88703)%Q.
+Lemma outer_row_ok_q3_022 : outer_strip_row_ok 790%Z 55935%Z (23167 # 88703)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 22%nat
            (MkOuterRow 790%Z 55935%Z (23167 # 88703)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_023 : outer_strip_row_ok 791%Z 55973%Z (23205 # 88741)%Q.
+Lemma outer_row_ok_q3_023 : outer_strip_row_ok 791%Z 55973%Z (23205 # 88741)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 23%nat
            (MkOuterRow 791%Z 55973%Z (23205 # 88741)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_024 : outer_strip_row_ok 792%Z 56011%Z (23243 # 88779)%Q.
+Lemma outer_row_ok_q3_024 : outer_strip_row_ok 792%Z 56011%Z (23243 # 88779)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 24%nat
            (MkOuterRow 792%Z 56011%Z (23243 # 88779)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_025 : outer_strip_row_ok 793%Z 56049%Z (23281 # 88817)%Q.
+Lemma outer_row_ok_q3_025 : outer_strip_row_ok 793%Z 56049%Z (23281 # 88817)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 25%nat
            (MkOuterRow 793%Z 56049%Z (23281 # 88817)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_026 : outer_strip_row_ok 794%Z 56087%Z (23319 # 88855)%Q.
+Lemma outer_row_ok_q3_026 : outer_strip_row_ok 794%Z 56087%Z (23319 # 88855)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 26%nat
            (MkOuterRow 794%Z 56087%Z (23319 # 88855)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_027 : outer_strip_row_ok 795%Z 56125%Z (23357 # 88893)%Q.
+Lemma outer_row_ok_q3_027 : outer_strip_row_ok 795%Z 56125%Z (23357 # 88893)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 27%nat
            (MkOuterRow 795%Z 56125%Z (23357 # 88893)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_028 : outer_strip_row_ok 796%Z 56163%Z (23395 # 88931)%Q.
+Lemma outer_row_ok_q3_028 : outer_strip_row_ok 796%Z 56163%Z (23395 # 88931)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 28%nat
            (MkOuterRow 796%Z 56163%Z (23395 # 88931)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_029 : outer_strip_row_ok 797%Z 56201%Z (23433 # 88969)%Q.
+Lemma outer_row_ok_q3_029 : outer_strip_row_ok 797%Z 56201%Z (23433 # 88969)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 29%nat
            (MkOuterRow 797%Z 56201%Z (23433 # 88969)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_030 : outer_strip_row_ok 798%Z 56239%Z (23471 # 89007)%Q.
+Lemma outer_row_ok_q3_030 : outer_strip_row_ok 798%Z 56239%Z (23471 # 89007)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 30%nat
            (MkOuterRow 798%Z 56239%Z (23471 # 89007)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_031 : outer_strip_row_ok 799%Z 56277%Z (23509 # 89045)%Q.
+Lemma outer_row_ok_q3_031 : outer_strip_row_ok 799%Z 56277%Z (23509 # 89045)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 31%nat
            (MkOuterRow 799%Z 56277%Z (23509 # 89045)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_032 : outer_strip_row_ok 800%Z 56315%Z (23547 # 89083)%Q.
+Lemma outer_row_ok_q3_032 : outer_strip_row_ok 800%Z 56315%Z (23547 # 89083)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 32%nat
            (MkOuterRow 800%Z 56315%Z (23547 # 89083)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_033 : outer_strip_row_ok 801%Z 56353%Z (23585 # 89121)%Q.
+Lemma outer_row_ok_q3_033 : outer_strip_row_ok 801%Z 56353%Z (23585 # 89121)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 33%nat
            (MkOuterRow 801%Z 56353%Z (23585 # 89121)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_034 : outer_strip_row_ok 802%Z 56392%Z (23624 # 89160)%Q.
+Lemma outer_row_ok_q3_034 : outer_strip_row_ok 802%Z 56392%Z (23624 # 89160)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 34%nat
            (MkOuterRow 802%Z 56392%Z (23624 # 89160)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_035 : outer_strip_row_ok 803%Z 56430%Z (23662 # 89198)%Q.
+Lemma outer_row_ok_q3_035 : outer_strip_row_ok 803%Z 56430%Z (23662 # 89198)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 35%nat
            (MkOuterRow 803%Z 56430%Z (23662 # 89198)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_036 : outer_strip_row_ok 804%Z 56468%Z (23700 # 89236)%Q.
+Lemma outer_row_ok_q3_036 : outer_strip_row_ok 804%Z 56468%Z (23700 # 89236)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 36%nat
            (MkOuterRow 804%Z 56468%Z (23700 # 89236)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_037 : outer_strip_row_ok 805%Z 56506%Z (23738 # 89274)%Q.
+Lemma outer_row_ok_q3_037 : outer_strip_row_ok 805%Z 56506%Z (23738 # 89274)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 37%nat
            (MkOuterRow 805%Z 56506%Z (23738 # 89274)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_038 : outer_strip_row_ok 806%Z 56544%Z (23776 # 89312)%Q.
+Lemma outer_row_ok_q3_038 : outer_strip_row_ok 806%Z 56544%Z (23776 # 89312)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 38%nat
            (MkOuterRow 806%Z 56544%Z (23776 # 89312)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_039 : outer_strip_row_ok 807%Z 56583%Z (23815 # 89351)%Q.
+Lemma outer_row_ok_q3_039 : outer_strip_row_ok 807%Z 56583%Z (23815 # 89351)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 39%nat
            (MkOuterRow 807%Z 56583%Z (23815 # 89351)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_040 : outer_strip_row_ok 808%Z 56621%Z (23853 # 89389)%Q.
+Lemma outer_row_ok_q3_040 : outer_strip_row_ok 808%Z 56621%Z (23853 # 89389)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 40%nat
            (MkOuterRow 808%Z 56621%Z (23853 # 89389)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_041 : outer_strip_row_ok 809%Z 56659%Z (23891 # 89427)%Q.
+Lemma outer_row_ok_q3_041 : outer_strip_row_ok 809%Z 56659%Z (23891 # 89427)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 41%nat
            (MkOuterRow 809%Z 56659%Z (23891 # 89427)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_042 : outer_strip_row_ok 810%Z 56698%Z (23930 # 89466)%Q.
+Lemma outer_row_ok_q3_042 : outer_strip_row_ok 810%Z 56698%Z (23930 # 89466)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 42%nat
            (MkOuterRow 810%Z 56698%Z (23930 # 89466)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_043 : outer_strip_row_ok 811%Z 56736%Z (23968 # 89504)%Q.
+Lemma outer_row_ok_q3_043 : outer_strip_row_ok 811%Z 56736%Z (23968 # 89504)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 43%nat
            (MkOuterRow 811%Z 56736%Z (23968 # 89504)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_044 : outer_strip_row_ok 812%Z 56775%Z (24007 # 89543)%Q.
+Lemma outer_row_ok_q3_044 : outer_strip_row_ok 812%Z 56775%Z (24007 # 89543)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 44%nat
            (MkOuterRow 812%Z 56775%Z (24007 # 89543)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_045 : outer_strip_row_ok 813%Z 56813%Z (24045 # 89581)%Q.
+Lemma outer_row_ok_q3_045 : outer_strip_row_ok 813%Z 56813%Z (24045 # 89581)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 45%nat
            (MkOuterRow 813%Z 56813%Z (24045 # 89581)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_046 : outer_strip_row_ok 814%Z 56851%Z (24083 # 89619)%Q.
+Lemma outer_row_ok_q3_046 : outer_strip_row_ok 814%Z 56851%Z (24083 # 89619)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 46%nat
            (MkOuterRow 814%Z 56851%Z (24083 # 89619)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_047 : outer_strip_row_ok 815%Z 56890%Z (24122 # 89658)%Q.
+Lemma outer_row_ok_q3_047 : outer_strip_row_ok 815%Z 56890%Z (24122 # 89658)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 47%nat
            (MkOuterRow 815%Z 56890%Z (24122 # 89658)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_048 : outer_strip_row_ok 816%Z 56928%Z (24160 # 89696)%Q.
+Lemma outer_row_ok_q3_048 : outer_strip_row_ok 816%Z 56928%Z (24160 # 89696)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 48%nat
            (MkOuterRow 816%Z 56928%Z (24160 # 89696)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_049 : outer_strip_row_ok 817%Z 56967%Z (24199 # 89735)%Q.
+Lemma outer_row_ok_q3_049 : outer_strip_row_ok 817%Z 56967%Z (24199 # 89735)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 49%nat
            (MkOuterRow 817%Z 56967%Z (24199 # 89735)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_050 : outer_strip_row_ok 818%Z 57006%Z (24238 # 89774)%Q.
+Lemma outer_row_ok_q3_050 : outer_strip_row_ok 818%Z 57006%Z (24238 # 89774)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 50%nat
            (MkOuterRow 818%Z 57006%Z (24238 # 89774)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_051 : outer_strip_row_ok 819%Z 57044%Z (24276 # 89812)%Q.
+Lemma outer_row_ok_q3_051 : outer_strip_row_ok 819%Z 57044%Z (24276 # 89812)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 51%nat
            (MkOuterRow 819%Z 57044%Z (24276 # 89812)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_052 : outer_strip_row_ok 820%Z 57083%Z (24315 # 89851)%Q.
+Lemma outer_row_ok_q3_052 : outer_strip_row_ok 820%Z 57083%Z (24315 # 89851)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 52%nat
            (MkOuterRow 820%Z 57083%Z (24315 # 89851)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_053 : outer_strip_row_ok 821%Z 57121%Z (24353 # 89889)%Q.
+Lemma outer_row_ok_q3_053 : outer_strip_row_ok 821%Z 57121%Z (24353 # 89889)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 53%nat
            (MkOuterRow 821%Z 57121%Z (24353 # 89889)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_054 : outer_strip_row_ok 822%Z 57160%Z (24392 # 89928)%Q.
+Lemma outer_row_ok_q3_054 : outer_strip_row_ok 822%Z 57160%Z (24392 # 89928)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 54%nat
            (MkOuterRow 822%Z 57160%Z (24392 # 89928)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_055 : outer_strip_row_ok 823%Z 57199%Z (24431 # 89967)%Q.
+Lemma outer_row_ok_q3_055 : outer_strip_row_ok 823%Z 57199%Z (24431 # 89967)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 55%nat
            (MkOuterRow 823%Z 57199%Z (24431 # 89967)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_056 : outer_strip_row_ok 824%Z 57238%Z (24470 # 90006)%Q.
+Lemma outer_row_ok_q3_056 : outer_strip_row_ok 824%Z 57238%Z (24470 # 90006)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 56%nat
            (MkOuterRow 824%Z 57238%Z (24470 # 90006)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_057 : outer_strip_row_ok 825%Z 57276%Z (24508 # 90044)%Q.
+Lemma outer_row_ok_q3_057 : outer_strip_row_ok 825%Z 57276%Z (24508 # 90044)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 57%nat
            (MkOuterRow 825%Z 57276%Z (24508 # 90044)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_058 : outer_strip_row_ok 826%Z 57315%Z (24547 # 90083)%Q.
+Lemma outer_row_ok_q3_058 : outer_strip_row_ok 826%Z 57315%Z (24547 # 90083)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 58%nat
            (MkOuterRow 826%Z 57315%Z (24547 # 90083)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_059 : outer_strip_row_ok 827%Z 57354%Z (24586 # 90122)%Q.
+Lemma outer_row_ok_q3_059 : outer_strip_row_ok 827%Z 57354%Z (24586 # 90122)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 59%nat
            (MkOuterRow 827%Z 57354%Z (24586 # 90122)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_060 : outer_strip_row_ok 828%Z 57393%Z (24625 # 90161)%Q.
+Lemma outer_row_ok_q3_060 : outer_strip_row_ok 828%Z 57393%Z (24625 # 90161)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 60%nat
            (MkOuterRow 828%Z 57393%Z (24625 # 90161)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_061 : outer_strip_row_ok 829%Z 57432%Z (24664 # 90200)%Q.
+Lemma outer_row_ok_q3_061 : outer_strip_row_ok 829%Z 57432%Z (24664 # 90200)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 61%nat
            (MkOuterRow 829%Z 57432%Z (24664 # 90200)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_062 : outer_strip_row_ok 830%Z 57471%Z (24703 # 90239)%Q.
+Lemma outer_row_ok_q3_062 : outer_strip_row_ok 830%Z 57471%Z (24703 # 90239)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 62%nat
            (MkOuterRow 830%Z 57471%Z (24703 # 90239)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_063 : outer_strip_row_ok 831%Z 57509%Z (24741 # 90277)%Q.
+Lemma outer_row_ok_q3_063 : outer_strip_row_ok 831%Z 57509%Z (24741 # 90277)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 768%Z outer_strips_tab_3_a 63%nat
            (MkOuterRow 831%Z 57509%Z (24741 # 90277)%Q)
            outer_strips_3_chunk_a_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_064 : outer_strip_row_ok 832%Z 57548%Z (24780 # 90316)%Q.
+Lemma outer_row_ok_q3_064 : outer_strip_row_ok 832%Z 57548%Z (24780 # 90316)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 0%nat
            (MkOuterRow 832%Z 57548%Z (24780 # 90316)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_065 : outer_strip_row_ok 833%Z 57587%Z (24819 # 90355)%Q.
+Lemma outer_row_ok_q3_065 : outer_strip_row_ok 833%Z 57587%Z (24819 # 90355)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 1%nat
            (MkOuterRow 833%Z 57587%Z (24819 # 90355)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_066 : outer_strip_row_ok 834%Z 57626%Z (24858 # 90394)%Q.
+Lemma outer_row_ok_q3_066 : outer_strip_row_ok 834%Z 57626%Z (24858 # 90394)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 2%nat
            (MkOuterRow 834%Z 57626%Z (24858 # 90394)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_067 : outer_strip_row_ok 835%Z 57665%Z (24897 # 90433)%Q.
+Lemma outer_row_ok_q3_067 : outer_strip_row_ok 835%Z 57665%Z (24897 # 90433)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 3%nat
            (MkOuterRow 835%Z 57665%Z (24897 # 90433)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_068 : outer_strip_row_ok 836%Z 57704%Z (24936 # 90472)%Q.
+Lemma outer_row_ok_q3_068 : outer_strip_row_ok 836%Z 57704%Z (24936 # 90472)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 4%nat
            (MkOuterRow 836%Z 57704%Z (24936 # 90472)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_069 : outer_strip_row_ok 837%Z 57743%Z (24975 # 90511)%Q.
+Lemma outer_row_ok_q3_069 : outer_strip_row_ok 837%Z 57743%Z (24975 # 90511)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 5%nat
            (MkOuterRow 837%Z 57743%Z (24975 # 90511)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_070 : outer_strip_row_ok 838%Z 57783%Z (25015 # 90551)%Q.
+Lemma outer_row_ok_q3_070 : outer_strip_row_ok 838%Z 57783%Z (25015 # 90551)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 6%nat
            (MkOuterRow 838%Z 57783%Z (25015 # 90551)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_071 : outer_strip_row_ok 839%Z 57822%Z (25054 # 90590)%Q.
+Lemma outer_row_ok_q3_071 : outer_strip_row_ok 839%Z 57822%Z (25054 # 90590)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 7%nat
            (MkOuterRow 839%Z 57822%Z (25054 # 90590)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_072 : outer_strip_row_ok 840%Z 57861%Z (25093 # 90629)%Q.
+Lemma outer_row_ok_q3_072 : outer_strip_row_ok 840%Z 57861%Z (25093 # 90629)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 8%nat
            (MkOuterRow 840%Z 57861%Z (25093 # 90629)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_073 : outer_strip_row_ok 841%Z 57900%Z (25132 # 90668)%Q.
+Lemma outer_row_ok_q3_073 : outer_strip_row_ok 841%Z 57900%Z (25132 # 90668)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 9%nat
            (MkOuterRow 841%Z 57900%Z (25132 # 90668)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_074 : outer_strip_row_ok 842%Z 57939%Z (25171 # 90707)%Q.
+Lemma outer_row_ok_q3_074 : outer_strip_row_ok 842%Z 57939%Z (25171 # 90707)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 10%nat
            (MkOuterRow 842%Z 57939%Z (25171 # 90707)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_075 : outer_strip_row_ok 843%Z 57978%Z (25210 # 90746)%Q.
+Lemma outer_row_ok_q3_075 : outer_strip_row_ok 843%Z 57978%Z (25210 # 90746)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 11%nat
            (MkOuterRow 843%Z 57978%Z (25210 # 90746)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_076 : outer_strip_row_ok 844%Z 58018%Z (25250 # 90786)%Q.
+Lemma outer_row_ok_q3_076 : outer_strip_row_ok 844%Z 58018%Z (25250 # 90786)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 12%nat
            (MkOuterRow 844%Z 58018%Z (25250 # 90786)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_077 : outer_strip_row_ok 845%Z 58057%Z (25289 # 90825)%Q.
+Lemma outer_row_ok_q3_077 : outer_strip_row_ok 845%Z 58057%Z (25289 # 90825)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 13%nat
            (MkOuterRow 845%Z 58057%Z (25289 # 90825)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_078 : outer_strip_row_ok 846%Z 58096%Z (25328 # 90864)%Q.
+Lemma outer_row_ok_q3_078 : outer_strip_row_ok 846%Z 58096%Z (25328 # 90864)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 14%nat
            (MkOuterRow 846%Z 58096%Z (25328 # 90864)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_079 : outer_strip_row_ok 847%Z 58136%Z (25368 # 90904)%Q.
+Lemma outer_row_ok_q3_079 : outer_strip_row_ok 847%Z 58136%Z (25368 # 90904)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 15%nat
            (MkOuterRow 847%Z 58136%Z (25368 # 90904)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_080 : outer_strip_row_ok 848%Z 58175%Z (25407 # 90943)%Q.
+Lemma outer_row_ok_q3_080 : outer_strip_row_ok 848%Z 58175%Z (25407 # 90943)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 16%nat
            (MkOuterRow 848%Z 58175%Z (25407 # 90943)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_081 : outer_strip_row_ok 849%Z 58214%Z (25446 # 90982)%Q.
+Lemma outer_row_ok_q3_081 : outer_strip_row_ok 849%Z 58214%Z (25446 # 90982)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 17%nat
            (MkOuterRow 849%Z 58214%Z (25446 # 90982)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_082 : outer_strip_row_ok 850%Z 58254%Z (25486 # 91022)%Q.
+Lemma outer_row_ok_q3_082 : outer_strip_row_ok 850%Z 58254%Z (25486 # 91022)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 18%nat
            (MkOuterRow 850%Z 58254%Z (25486 # 91022)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_083 : outer_strip_row_ok 851%Z 58293%Z (25525 # 91061)%Q.
+Lemma outer_row_ok_q3_083 : outer_strip_row_ok 851%Z 58293%Z (25525 # 91061)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 19%nat
            (MkOuterRow 851%Z 58293%Z (25525 # 91061)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_084 : outer_strip_row_ok 852%Z 58333%Z (25565 # 91101)%Q.
+Lemma outer_row_ok_q3_084 : outer_strip_row_ok 852%Z 58333%Z (25565 # 91101)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 20%nat
            (MkOuterRow 852%Z 58333%Z (25565 # 91101)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_085 : outer_strip_row_ok 853%Z 58372%Z (25604 # 91140)%Q.
+Lemma outer_row_ok_q3_085 : outer_strip_row_ok 853%Z 58372%Z (25604 # 91140)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 21%nat
            (MkOuterRow 853%Z 58372%Z (25604 # 91140)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_086 : outer_strip_row_ok 854%Z 58412%Z (25644 # 91180)%Q.
+Lemma outer_row_ok_q3_086 : outer_strip_row_ok 854%Z 58412%Z (25644 # 91180)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 22%nat
            (MkOuterRow 854%Z 58412%Z (25644 # 91180)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_087 : outer_strip_row_ok 855%Z 58451%Z (25683 # 91219)%Q.
+Lemma outer_row_ok_q3_087 : outer_strip_row_ok 855%Z 58451%Z (25683 # 91219)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 23%nat
            (MkOuterRow 855%Z 58451%Z (25683 # 91219)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_088 : outer_strip_row_ok 856%Z 58491%Z (25723 # 91259)%Q.
+Lemma outer_row_ok_q3_088 : outer_strip_row_ok 856%Z 58491%Z (25723 # 91259)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 24%nat
            (MkOuterRow 856%Z 58491%Z (25723 # 91259)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_089 : outer_strip_row_ok 857%Z 58531%Z (25763 # 91299)%Q.
+Lemma outer_row_ok_q3_089 : outer_strip_row_ok 857%Z 58531%Z (25763 # 91299)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 25%nat
            (MkOuterRow 857%Z 58531%Z (25763 # 91299)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_090 : outer_strip_row_ok 858%Z 58570%Z (25802 # 91338)%Q.
+Lemma outer_row_ok_q3_090 : outer_strip_row_ok 858%Z 58570%Z (25802 # 91338)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 26%nat
            (MkOuterRow 858%Z 58570%Z (25802 # 91338)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_091 : outer_strip_row_ok 859%Z 58610%Z (25842 # 91378)%Q.
+Lemma outer_row_ok_q3_091 : outer_strip_row_ok 859%Z 58610%Z (25842 # 91378)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 27%nat
            (MkOuterRow 859%Z 58610%Z (25842 # 91378)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_092 : outer_strip_row_ok 860%Z 58650%Z (25882 # 91418)%Q.
+Lemma outer_row_ok_q3_092 : outer_strip_row_ok 860%Z 58650%Z (25882 # 91418)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 28%nat
            (MkOuterRow 860%Z 58650%Z (25882 # 91418)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_093 : outer_strip_row_ok 861%Z 58689%Z (25921 # 91457)%Q.
+Lemma outer_row_ok_q3_093 : outer_strip_row_ok 861%Z 58689%Z (25921 # 91457)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 29%nat
            (MkOuterRow 861%Z 58689%Z (25921 # 91457)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_094 : outer_strip_row_ok 862%Z 58729%Z (25961 # 91497)%Q.
+Lemma outer_row_ok_q3_094 : outer_strip_row_ok 862%Z 58729%Z (25961 # 91497)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 30%nat
            (MkOuterRow 862%Z 58729%Z (25961 # 91497)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_095 : outer_strip_row_ok 863%Z 58769%Z (26001 # 91537)%Q.
+Lemma outer_row_ok_q3_095 : outer_strip_row_ok 863%Z 58769%Z (26001 # 91537)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 31%nat
            (MkOuterRow 863%Z 58769%Z (26001 # 91537)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_096 : outer_strip_row_ok 864%Z 58809%Z (26041 # 91577)%Q.
+Lemma outer_row_ok_q3_096 : outer_strip_row_ok 864%Z 58809%Z (26041 # 91577)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 32%nat
            (MkOuterRow 864%Z 58809%Z (26041 # 91577)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_097 : outer_strip_row_ok 865%Z 58848%Z (26080 # 91616)%Q.
+Lemma outer_row_ok_q3_097 : outer_strip_row_ok 865%Z 58848%Z (26080 # 91616)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 33%nat
            (MkOuterRow 865%Z 58848%Z (26080 # 91616)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_098 : outer_strip_row_ok 866%Z 58888%Z (26120 # 91656)%Q.
+Lemma outer_row_ok_q3_098 : outer_strip_row_ok 866%Z 58888%Z (26120 # 91656)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 34%nat
            (MkOuterRow 866%Z 58888%Z (26120 # 91656)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_099 : outer_strip_row_ok 867%Z 58928%Z (26160 # 91696)%Q.
+Lemma outer_row_ok_q3_099 : outer_strip_row_ok 867%Z 58928%Z (26160 # 91696)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 35%nat
            (MkOuterRow 867%Z 58928%Z (26160 # 91696)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_100 : outer_strip_row_ok 868%Z 58968%Z (26200 # 91736)%Q.
+Lemma outer_row_ok_q3_100 : outer_strip_row_ok 868%Z 58968%Z (26200 # 91736)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 36%nat
            (MkOuterRow 868%Z 58968%Z (26200 # 91736)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_101 : outer_strip_row_ok 869%Z 59008%Z (26240 # 91776)%Q.
+Lemma outer_row_ok_q3_101 : outer_strip_row_ok 869%Z 59008%Z (26240 # 91776)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 37%nat
            (MkOuterRow 869%Z 59008%Z (26240 # 91776)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_102 : outer_strip_row_ok 870%Z 59048%Z (26280 # 91816)%Q.
+Lemma outer_row_ok_q3_102 : outer_strip_row_ok 870%Z 59048%Z (26280 # 91816)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 38%nat
            (MkOuterRow 870%Z 59048%Z (26280 # 91816)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_103 : outer_strip_row_ok 871%Z 59088%Z (26320 # 91856)%Q.
+Lemma outer_row_ok_q3_103 : outer_strip_row_ok 871%Z 59088%Z (26320 # 91856)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 39%nat
            (MkOuterRow 871%Z 59088%Z (26320 # 91856)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_104 : outer_strip_row_ok 872%Z 59128%Z (26360 # 91896)%Q.
+Lemma outer_row_ok_q3_104 : outer_strip_row_ok 872%Z 59128%Z (26360 # 91896)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 40%nat
            (MkOuterRow 872%Z 59128%Z (26360 # 91896)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_105 : outer_strip_row_ok 873%Z 59168%Z (26400 # 91936)%Q.
+Lemma outer_row_ok_q3_105 : outer_strip_row_ok 873%Z 59168%Z (26400 # 91936)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 41%nat
            (MkOuterRow 873%Z 59168%Z (26400 # 91936)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_106 : outer_strip_row_ok 874%Z 59208%Z (26440 # 91976)%Q.
+Lemma outer_row_ok_q3_106 : outer_strip_row_ok 874%Z 59208%Z (26440 # 91976)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 42%nat
            (MkOuterRow 874%Z 59208%Z (26440 # 91976)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_107 : outer_strip_row_ok 875%Z 59248%Z (26480 # 92016)%Q.
+Lemma outer_row_ok_q3_107 : outer_strip_row_ok 875%Z 59248%Z (26480 # 92016)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 43%nat
            (MkOuterRow 875%Z 59248%Z (26480 # 92016)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_108 : outer_strip_row_ok 876%Z 59288%Z (26520 # 92056)%Q.
+Lemma outer_row_ok_q3_108 : outer_strip_row_ok 876%Z 59288%Z (26520 # 92056)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 44%nat
            (MkOuterRow 876%Z 59288%Z (26520 # 92056)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_109 : outer_strip_row_ok 877%Z 59328%Z (26560 # 92096)%Q.
+Lemma outer_row_ok_q3_109 : outer_strip_row_ok 877%Z 59328%Z (26560 # 92096)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 45%nat
            (MkOuterRow 877%Z 59328%Z (26560 # 92096)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_110 : outer_strip_row_ok 878%Z 59368%Z (26600 # 92136)%Q.
+Lemma outer_row_ok_q3_110 : outer_strip_row_ok 878%Z 59368%Z (26600 # 92136)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 46%nat
            (MkOuterRow 878%Z 59368%Z (26600 # 92136)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_111 : outer_strip_row_ok 879%Z 59409%Z (26641 # 92177)%Q.
+Lemma outer_row_ok_q3_111 : outer_strip_row_ok 879%Z 59409%Z (26641 # 92177)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 47%nat
            (MkOuterRow 879%Z 59409%Z (26641 # 92177)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_112 : outer_strip_row_ok 880%Z 59449%Z (26681 # 92217)%Q.
+Lemma outer_row_ok_q3_112 : outer_strip_row_ok 880%Z 59449%Z (26681 # 92217)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 48%nat
            (MkOuterRow 880%Z 59449%Z (26681 # 92217)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_113 : outer_strip_row_ok 881%Z 59489%Z (26721 # 92257)%Q.
+Lemma outer_row_ok_q3_113 : outer_strip_row_ok 881%Z 59489%Z (26721 # 92257)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 49%nat
            (MkOuterRow 881%Z 59489%Z (26721 # 92257)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_114 : outer_strip_row_ok 882%Z 59529%Z (26761 # 92297)%Q.
+Lemma outer_row_ok_q3_114 : outer_strip_row_ok 882%Z 59529%Z (26761 # 92297)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 50%nat
            (MkOuterRow 882%Z 59529%Z (26761 # 92297)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_115 : outer_strip_row_ok 883%Z 59570%Z (26802 # 92338)%Q.
+Lemma outer_row_ok_q3_115 : outer_strip_row_ok 883%Z 59570%Z (26802 # 92338)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 51%nat
            (MkOuterRow 883%Z 59570%Z (26802 # 92338)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_116 : outer_strip_row_ok 884%Z 59610%Z (26842 # 92378)%Q.
+Lemma outer_row_ok_q3_116 : outer_strip_row_ok 884%Z 59610%Z (26842 # 92378)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 52%nat
            (MkOuterRow 884%Z 59610%Z (26842 # 92378)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_117 : outer_strip_row_ok 885%Z 59650%Z (26882 # 92418)%Q.
+Lemma outer_row_ok_q3_117 : outer_strip_row_ok 885%Z 59650%Z (26882 # 92418)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 53%nat
            (MkOuterRow 885%Z 59650%Z (26882 # 92418)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_118 : outer_strip_row_ok 886%Z 59691%Z (26923 # 92459)%Q.
+Lemma outer_row_ok_q3_118 : outer_strip_row_ok 886%Z 59691%Z (26923 # 92459)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 54%nat
            (MkOuterRow 886%Z 59691%Z (26923 # 92459)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_119 : outer_strip_row_ok 887%Z 59731%Z (26963 # 92499)%Q.
+Lemma outer_row_ok_q3_119 : outer_strip_row_ok 887%Z 59731%Z (26963 # 92499)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 55%nat
            (MkOuterRow 887%Z 59731%Z (26963 # 92499)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_120 : outer_strip_row_ok 888%Z 59772%Z (27004 # 92540)%Q.
+Lemma outer_row_ok_q3_120 : outer_strip_row_ok 888%Z 59772%Z (27004 # 92540)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 56%nat
            (MkOuterRow 888%Z 59772%Z (27004 # 92540)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_121 : outer_strip_row_ok 889%Z 59812%Z (27044 # 92580)%Q.
+Lemma outer_row_ok_q3_121 : outer_strip_row_ok 889%Z 59812%Z (27044 # 92580)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 57%nat
            (MkOuterRow 889%Z 59812%Z (27044 # 92580)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_122 : outer_strip_row_ok 890%Z 59853%Z (27085 # 92621)%Q.
+Lemma outer_row_ok_q3_122 : outer_strip_row_ok 890%Z 59853%Z (27085 # 92621)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 58%nat
            (MkOuterRow 890%Z 59853%Z (27085 # 92621)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_123 : outer_strip_row_ok 891%Z 59893%Z (27125 # 92661)%Q.
+Lemma outer_row_ok_q3_123 : outer_strip_row_ok 891%Z 59893%Z (27125 # 92661)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 59%nat
            (MkOuterRow 891%Z 59893%Z (27125 # 92661)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_124 : outer_strip_row_ok 892%Z 59934%Z (27166 # 92702)%Q.
+Lemma outer_row_ok_q3_124 : outer_strip_row_ok 892%Z 59934%Z (27166 # 92702)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 60%nat
            (MkOuterRow 892%Z 59934%Z (27166 # 92702)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_125 : outer_strip_row_ok 893%Z 59974%Z (27206 # 92742)%Q.
+Lemma outer_row_ok_q3_125 : outer_strip_row_ok 893%Z 59974%Z (27206 # 92742)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 61%nat
            (MkOuterRow 893%Z 59974%Z (27206 # 92742)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_126 : outer_strip_row_ok 894%Z 60015%Z (27247 # 92783)%Q.
+Lemma outer_row_ok_q3_126 : outer_strip_row_ok 894%Z 60015%Z (27247 # 92783)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 62%nat
            (MkOuterRow 894%Z 60015%Z (27247 # 92783)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_127 : outer_strip_row_ok 895%Z 60056%Z (27288 # 92824)%Q.
+Lemma outer_row_ok_q3_127 : outer_strip_row_ok 895%Z 60056%Z (27288 # 92824)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 832%Z outer_strips_tab_3_b 63%nat
            (MkOuterRow 895%Z 60056%Z (27288 # 92824)%Q)
            outer_strips_3_chunk_b_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_128 : outer_strip_row_ok 896%Z 60096%Z (27328 # 92864)%Q.
+Lemma outer_row_ok_q3_128 : outer_strip_row_ok 896%Z 60096%Z (27328 # 92864)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 0%nat
            (MkOuterRow 896%Z 60096%Z (27328 # 92864)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_129 : outer_strip_row_ok 897%Z 60137%Z (27369 # 92905)%Q.
+Lemma outer_row_ok_q3_129 : outer_strip_row_ok 897%Z 60137%Z (27369 # 92905)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 1%nat
            (MkOuterRow 897%Z 60137%Z (27369 # 92905)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_130 : outer_strip_row_ok 898%Z 60178%Z (27410 # 92946)%Q.
+Lemma outer_row_ok_q3_130 : outer_strip_row_ok 898%Z 60178%Z (27410 # 92946)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 2%nat
            (MkOuterRow 898%Z 60178%Z (27410 # 92946)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_131 : outer_strip_row_ok 899%Z 60218%Z (27450 # 92986)%Q.
+Lemma outer_row_ok_q3_131 : outer_strip_row_ok 899%Z 60218%Z (27450 # 92986)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 3%nat
            (MkOuterRow 899%Z 60218%Z (27450 # 92986)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_132 : outer_strip_row_ok 900%Z 60259%Z (27491 # 93027)%Q.
+Lemma outer_row_ok_q3_132 : outer_strip_row_ok 900%Z 60259%Z (27491 # 93027)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 4%nat
            (MkOuterRow 900%Z 60259%Z (27491 # 93027)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_133 : outer_strip_row_ok 901%Z 60300%Z (27532 # 93068)%Q.
+Lemma outer_row_ok_q3_133 : outer_strip_row_ok 901%Z 60300%Z (27532 # 93068)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 5%nat
            (MkOuterRow 901%Z 60300%Z (27532 # 93068)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_134 : outer_strip_row_ok 902%Z 60341%Z (27573 # 93109)%Q.
+Lemma outer_row_ok_q3_134 : outer_strip_row_ok 902%Z 60341%Z (27573 # 93109)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 6%nat
            (MkOuterRow 902%Z 60341%Z (27573 # 93109)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_135 : outer_strip_row_ok 903%Z 60382%Z (27614 # 93150)%Q.
+Lemma outer_row_ok_q3_135 : outer_strip_row_ok 903%Z 60382%Z (27614 # 93150)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 7%nat
            (MkOuterRow 903%Z 60382%Z (27614 # 93150)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_136 : outer_strip_row_ok 904%Z 60423%Z (27655 # 93191)%Q.
+Lemma outer_row_ok_q3_136 : outer_strip_row_ok 904%Z 60423%Z (27655 # 93191)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 8%nat
            (MkOuterRow 904%Z 60423%Z (27655 # 93191)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_137 : outer_strip_row_ok 905%Z 60464%Z (27696 # 93232)%Q.
+Lemma outer_row_ok_q3_137 : outer_strip_row_ok 905%Z 60464%Z (27696 # 93232)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 9%nat
            (MkOuterRow 905%Z 60464%Z (27696 # 93232)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_138 : outer_strip_row_ok 906%Z 60504%Z (27736 # 93272)%Q.
+Lemma outer_row_ok_q3_138 : outer_strip_row_ok 906%Z 60504%Z (27736 # 93272)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 10%nat
            (MkOuterRow 906%Z 60504%Z (27736 # 93272)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_139 : outer_strip_row_ok 907%Z 60545%Z (27777 # 93313)%Q.
+Lemma outer_row_ok_q3_139 : outer_strip_row_ok 907%Z 60545%Z (27777 # 93313)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 11%nat
            (MkOuterRow 907%Z 60545%Z (27777 # 93313)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_140 : outer_strip_row_ok 908%Z 60586%Z (27818 # 93354)%Q.
+Lemma outer_row_ok_q3_140 : outer_strip_row_ok 908%Z 60586%Z (27818 # 93354)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 12%nat
            (MkOuterRow 908%Z 60586%Z (27818 # 93354)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_141 : outer_strip_row_ok 909%Z 60627%Z (27859 # 93395)%Q.
+Lemma outer_row_ok_q3_141 : outer_strip_row_ok 909%Z 60627%Z (27859 # 93395)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 13%nat
            (MkOuterRow 909%Z 60627%Z (27859 # 93395)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_142 : outer_strip_row_ok 910%Z 60668%Z (27900 # 93436)%Q.
+Lemma outer_row_ok_q3_142 : outer_strip_row_ok 910%Z 60668%Z (27900 # 93436)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 14%nat
            (MkOuterRow 910%Z 60668%Z (27900 # 93436)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_143 : outer_strip_row_ok 911%Z 60710%Z (27942 # 93478)%Q.
+Lemma outer_row_ok_q3_143 : outer_strip_row_ok 911%Z 60710%Z (27942 # 93478)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 15%nat
            (MkOuterRow 911%Z 60710%Z (27942 # 93478)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_144 : outer_strip_row_ok 912%Z 60751%Z (27983 # 93519)%Q.
+Lemma outer_row_ok_q3_144 : outer_strip_row_ok 912%Z 60751%Z (27983 # 93519)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 16%nat
            (MkOuterRow 912%Z 60751%Z (27983 # 93519)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_145 : outer_strip_row_ok 913%Z 60792%Z (28024 # 93560)%Q.
+Lemma outer_row_ok_q3_145 : outer_strip_row_ok 913%Z 60792%Z (28024 # 93560)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 17%nat
            (MkOuterRow 913%Z 60792%Z (28024 # 93560)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_146 : outer_strip_row_ok 914%Z 60833%Z (28065 # 93601)%Q.
+Lemma outer_row_ok_q3_146 : outer_strip_row_ok 914%Z 60833%Z (28065 # 93601)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 18%nat
            (MkOuterRow 914%Z 60833%Z (28065 # 93601)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_147 : outer_strip_row_ok 915%Z 60874%Z (28106 # 93642)%Q.
+Lemma outer_row_ok_q3_147 : outer_strip_row_ok 915%Z 60874%Z (28106 # 93642)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 19%nat
            (MkOuterRow 915%Z 60874%Z (28106 # 93642)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_148 : outer_strip_row_ok 916%Z 60915%Z (28147 # 93683)%Q.
+Lemma outer_row_ok_q3_148 : outer_strip_row_ok 916%Z 60915%Z (28147 # 93683)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 20%nat
            (MkOuterRow 916%Z 60915%Z (28147 # 93683)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_149 : outer_strip_row_ok 917%Z 60957%Z (28189 # 93725)%Q.
+Lemma outer_row_ok_q3_149 : outer_strip_row_ok 917%Z 60957%Z (28189 # 93725)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 21%nat
            (MkOuterRow 917%Z 60957%Z (28189 # 93725)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_150 : outer_strip_row_ok 918%Z 60998%Z (28230 # 93766)%Q.
+Lemma outer_row_ok_q3_150 : outer_strip_row_ok 918%Z 60998%Z (28230 # 93766)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 22%nat
            (MkOuterRow 918%Z 60998%Z (28230 # 93766)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_151 : outer_strip_row_ok 919%Z 61039%Z (28271 # 93807)%Q.
+Lemma outer_row_ok_q3_151 : outer_strip_row_ok 919%Z 61039%Z (28271 # 93807)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 23%nat
            (MkOuterRow 919%Z 61039%Z (28271 # 93807)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_152 : outer_strip_row_ok 920%Z 61081%Z (28313 # 93849)%Q.
+Lemma outer_row_ok_q3_152 : outer_strip_row_ok 920%Z 61081%Z (28313 # 93849)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 24%nat
            (MkOuterRow 920%Z 61081%Z (28313 # 93849)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_153 : outer_strip_row_ok 921%Z 61122%Z (28354 # 93890)%Q.
+Lemma outer_row_ok_q3_153 : outer_strip_row_ok 921%Z 61122%Z (28354 # 93890)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 25%nat
            (MkOuterRow 921%Z 61122%Z (28354 # 93890)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_154 : outer_strip_row_ok 922%Z 61163%Z (28395 # 93931)%Q.
+Lemma outer_row_ok_q3_154 : outer_strip_row_ok 922%Z 61163%Z (28395 # 93931)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 26%nat
            (MkOuterRow 922%Z 61163%Z (28395 # 93931)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_155 : outer_strip_row_ok 923%Z 61205%Z (28437 # 93973)%Q.
+Lemma outer_row_ok_q3_155 : outer_strip_row_ok 923%Z 61205%Z (28437 # 93973)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 27%nat
            (MkOuterRow 923%Z 61205%Z (28437 # 93973)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_156 : outer_strip_row_ok 924%Z 61246%Z (28478 # 94014)%Q.
+Lemma outer_row_ok_q3_156 : outer_strip_row_ok 924%Z 61246%Z (28478 # 94014)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 28%nat
            (MkOuterRow 924%Z 61246%Z (28478 # 94014)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_157 : outer_strip_row_ok 925%Z 61288%Z (28520 # 94056)%Q.
+Lemma outer_row_ok_q3_157 : outer_strip_row_ok 925%Z 61288%Z (28520 # 94056)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 29%nat
            (MkOuterRow 925%Z 61288%Z (28520 # 94056)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_158 : outer_strip_row_ok 926%Z 61329%Z (28561 # 94097)%Q.
+Lemma outer_row_ok_q3_158 : outer_strip_row_ok 926%Z 61329%Z (28561 # 94097)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 30%nat
            (MkOuterRow 926%Z 61329%Z (28561 # 94097)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_159 : outer_strip_row_ok 927%Z 61371%Z (28603 # 94139)%Q.
+Lemma outer_row_ok_q3_159 : outer_strip_row_ok 927%Z 61371%Z (28603 # 94139)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 31%nat
            (MkOuterRow 927%Z 61371%Z (28603 # 94139)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_160 : outer_strip_row_ok 928%Z 61412%Z (28644 # 94180)%Q.
+Lemma outer_row_ok_q3_160 : outer_strip_row_ok 928%Z 61412%Z (28644 # 94180)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 32%nat
            (MkOuterRow 928%Z 61412%Z (28644 # 94180)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_161 : outer_strip_row_ok 929%Z 61454%Z (28686 # 94222)%Q.
+Lemma outer_row_ok_q3_161 : outer_strip_row_ok 929%Z 61454%Z (28686 # 94222)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 33%nat
            (MkOuterRow 929%Z 61454%Z (28686 # 94222)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_162 : outer_strip_row_ok 930%Z 61495%Z (28727 # 94263)%Q.
+Lemma outer_row_ok_q3_162 : outer_strip_row_ok 930%Z 61495%Z (28727 # 94263)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 34%nat
            (MkOuterRow 930%Z 61495%Z (28727 # 94263)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_163 : outer_strip_row_ok 931%Z 61537%Z (28769 # 94305)%Q.
+Lemma outer_row_ok_q3_163 : outer_strip_row_ok 931%Z 61537%Z (28769 # 94305)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 35%nat
            (MkOuterRow 931%Z 61537%Z (28769 # 94305)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_164 : outer_strip_row_ok 932%Z 61579%Z (28811 # 94347)%Q.
+Lemma outer_row_ok_q3_164 : outer_strip_row_ok 932%Z 61579%Z (28811 # 94347)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 36%nat
            (MkOuterRow 932%Z 61579%Z (28811 # 94347)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_165 : outer_strip_row_ok 933%Z 61620%Z (28852 # 94388)%Q.
+Lemma outer_row_ok_q3_165 : outer_strip_row_ok 933%Z 61620%Z (28852 # 94388)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 37%nat
            (MkOuterRow 933%Z 61620%Z (28852 # 94388)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_166 : outer_strip_row_ok 934%Z 61662%Z (28894 # 94430)%Q.
+Lemma outer_row_ok_q3_166 : outer_strip_row_ok 934%Z 61662%Z (28894 # 94430)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 38%nat
            (MkOuterRow 934%Z 61662%Z (28894 # 94430)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_167 : outer_strip_row_ok 935%Z 61704%Z (28936 # 94472)%Q.
+Lemma outer_row_ok_q3_167 : outer_strip_row_ok 935%Z 61704%Z (28936 # 94472)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 39%nat
            (MkOuterRow 935%Z 61704%Z (28936 # 94472)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_168 : outer_strip_row_ok 936%Z 61746%Z (28978 # 94514)%Q.
+Lemma outer_row_ok_q3_168 : outer_strip_row_ok 936%Z 61746%Z (28978 # 94514)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 40%nat
            (MkOuterRow 936%Z 61746%Z (28978 # 94514)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_169 : outer_strip_row_ok 937%Z 61788%Z (29020 # 94556)%Q.
+Lemma outer_row_ok_q3_169 : outer_strip_row_ok 937%Z 61788%Z (29020 # 94556)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 41%nat
            (MkOuterRow 937%Z 61788%Z (29020 # 94556)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_170 : outer_strip_row_ok 938%Z 61829%Z (29061 # 94597)%Q.
+Lemma outer_row_ok_q3_170 : outer_strip_row_ok 938%Z 61829%Z (29061 # 94597)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 42%nat
            (MkOuterRow 938%Z 61829%Z (29061 # 94597)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_171 : outer_strip_row_ok 939%Z 61871%Z (29103 # 94639)%Q.
+Lemma outer_row_ok_q3_171 : outer_strip_row_ok 939%Z 61871%Z (29103 # 94639)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 43%nat
            (MkOuterRow 939%Z 61871%Z (29103 # 94639)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_172 : outer_strip_row_ok 940%Z 61913%Z (29145 # 94681)%Q.
+Lemma outer_row_ok_q3_172 : outer_strip_row_ok 940%Z 61913%Z (29145 # 94681)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 44%nat
            (MkOuterRow 940%Z 61913%Z (29145 # 94681)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_173 : outer_strip_row_ok 941%Z 61955%Z (29187 # 94723)%Q.
+Lemma outer_row_ok_q3_173 : outer_strip_row_ok 941%Z 61955%Z (29187 # 94723)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 45%nat
            (MkOuterRow 941%Z 61955%Z (29187 # 94723)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_174 : outer_strip_row_ok 942%Z 61997%Z (29229 # 94765)%Q.
+Lemma outer_row_ok_q3_174 : outer_strip_row_ok 942%Z 61997%Z (29229 # 94765)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 46%nat
            (MkOuterRow 942%Z 61997%Z (29229 # 94765)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_175 : outer_strip_row_ok 943%Z 62039%Z (29271 # 94807)%Q.
+Lemma outer_row_ok_q3_175 : outer_strip_row_ok 943%Z 62039%Z (29271 # 94807)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 47%nat
            (MkOuterRow 943%Z 62039%Z (29271 # 94807)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_176 : outer_strip_row_ok 944%Z 62081%Z (29313 # 94849)%Q.
+Lemma outer_row_ok_q3_176 : outer_strip_row_ok 944%Z 62081%Z (29313 # 94849)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 48%nat
            (MkOuterRow 944%Z 62081%Z (29313 # 94849)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_177 : outer_strip_row_ok 945%Z 62123%Z (29355 # 94891)%Q.
+Lemma outer_row_ok_q3_177 : outer_strip_row_ok 945%Z 62123%Z (29355 # 94891)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 49%nat
            (MkOuterRow 945%Z 62123%Z (29355 # 94891)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_178 : outer_strip_row_ok 946%Z 62165%Z (29397 # 94933)%Q.
+Lemma outer_row_ok_q3_178 : outer_strip_row_ok 946%Z 62165%Z (29397 # 94933)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 50%nat
            (MkOuterRow 946%Z 62165%Z (29397 # 94933)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_179 : outer_strip_row_ok 947%Z 62207%Z (29439 # 94975)%Q.
+Lemma outer_row_ok_q3_179 : outer_strip_row_ok 947%Z 62207%Z (29439 # 94975)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 51%nat
            (MkOuterRow 947%Z 62207%Z (29439 # 94975)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_180 : outer_strip_row_ok 948%Z 62249%Z (29481 # 95017)%Q.
+Lemma outer_row_ok_q3_180 : outer_strip_row_ok 948%Z 62249%Z (29481 # 95017)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 52%nat
            (MkOuterRow 948%Z 62249%Z (29481 # 95017)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_181 : outer_strip_row_ok 949%Z 62291%Z (29523 # 95059)%Q.
+Lemma outer_row_ok_q3_181 : outer_strip_row_ok 949%Z 62291%Z (29523 # 95059)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 53%nat
            (MkOuterRow 949%Z 62291%Z (29523 # 95059)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_182 : outer_strip_row_ok 950%Z 62334%Z (29566 # 95102)%Q.
+Lemma outer_row_ok_q3_182 : outer_strip_row_ok 950%Z 62334%Z (29566 # 95102)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 54%nat
            (MkOuterRow 950%Z 62334%Z (29566 # 95102)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_183 : outer_strip_row_ok 951%Z 62376%Z (29608 # 95144)%Q.
+Lemma outer_row_ok_q3_183 : outer_strip_row_ok 951%Z 62376%Z (29608 # 95144)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 55%nat
            (MkOuterRow 951%Z 62376%Z (29608 # 95144)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_184 : outer_strip_row_ok 952%Z 62418%Z (29650 # 95186)%Q.
+Lemma outer_row_ok_q3_184 : outer_strip_row_ok 952%Z 62418%Z (29650 # 95186)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 56%nat
            (MkOuterRow 952%Z 62418%Z (29650 # 95186)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_185 : outer_strip_row_ok 953%Z 62460%Z (29692 # 95228)%Q.
+Lemma outer_row_ok_q3_185 : outer_strip_row_ok 953%Z 62460%Z (29692 # 95228)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 57%nat
            (MkOuterRow 953%Z 62460%Z (29692 # 95228)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_186 : outer_strip_row_ok 954%Z 62503%Z (29735 # 95271)%Q.
+Lemma outer_row_ok_q3_186 : outer_strip_row_ok 954%Z 62503%Z (29735 # 95271)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 58%nat
            (MkOuterRow 954%Z 62503%Z (29735 # 95271)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_187 : outer_strip_row_ok 955%Z 62545%Z (29777 # 95313)%Q.
+Lemma outer_row_ok_q3_187 : outer_strip_row_ok 955%Z 62545%Z (29777 # 95313)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 59%nat
            (MkOuterRow 955%Z 62545%Z (29777 # 95313)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_188 : outer_strip_row_ok 956%Z 62587%Z (29819 # 95355)%Q.
+Lemma outer_row_ok_q3_188 : outer_strip_row_ok 956%Z 62587%Z (29819 # 95355)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 60%nat
            (MkOuterRow 956%Z 62587%Z (29819 # 95355)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_189 : outer_strip_row_ok 957%Z 62630%Z (29862 # 95398)%Q.
+Lemma outer_row_ok_q3_189 : outer_strip_row_ok 957%Z 62630%Z (29862 # 95398)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 61%nat
            (MkOuterRow 957%Z 62630%Z (29862 # 95398)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_190 : outer_strip_row_ok 958%Z 62672%Z (29904 # 95440)%Q.
+Lemma outer_row_ok_q3_190 : outer_strip_row_ok 958%Z 62672%Z (29904 # 95440)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 62%nat
            (MkOuterRow 958%Z 62672%Z (29904 # 95440)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_191 : outer_strip_row_ok 959%Z 62715%Z (29947 # 95483)%Q.
+Lemma outer_row_ok_q3_191 : outer_strip_row_ok 959%Z 62715%Z (29947 # 95483)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 896%Z outer_strips_tab_3_c 63%nat
            (MkOuterRow 959%Z 62715%Z (29947 # 95483)%Q)
            outer_strips_3_chunk_c_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_192 : outer_strip_row_ok 960%Z 62757%Z (29989 # 95525)%Q.
+Lemma outer_row_ok_q3_192 : outer_strip_row_ok 960%Z 62757%Z (29989 # 95525)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 0%nat
            (MkOuterRow 960%Z 62757%Z (29989 # 95525)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_193 : outer_strip_row_ok 961%Z 62799%Z (30031 # 95567)%Q.
+Lemma outer_row_ok_q3_193 : outer_strip_row_ok 961%Z 62799%Z (30031 # 95567)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 1%nat
            (MkOuterRow 961%Z 62799%Z (30031 # 95567)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_194 : outer_strip_row_ok 962%Z 62842%Z (30074 # 95610)%Q.
+Lemma outer_row_ok_q3_194 : outer_strip_row_ok 962%Z 62842%Z (30074 # 95610)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 2%nat
            (MkOuterRow 962%Z 62842%Z (30074 # 95610)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_195 : outer_strip_row_ok 963%Z 62885%Z (30117 # 95653)%Q.
+Lemma outer_row_ok_q3_195 : outer_strip_row_ok 963%Z 62885%Z (30117 # 95653)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 3%nat
            (MkOuterRow 963%Z 62885%Z (30117 # 95653)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_196 : outer_strip_row_ok 964%Z 62927%Z (30159 # 95695)%Q.
+Lemma outer_row_ok_q3_196 : outer_strip_row_ok 964%Z 62927%Z (30159 # 95695)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 4%nat
            (MkOuterRow 964%Z 62927%Z (30159 # 95695)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_197 : outer_strip_row_ok 965%Z 62970%Z (30202 # 95738)%Q.
+Lemma outer_row_ok_q3_197 : outer_strip_row_ok 965%Z 62970%Z (30202 # 95738)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 5%nat
            (MkOuterRow 965%Z 62970%Z (30202 # 95738)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_198 : outer_strip_row_ok 966%Z 63012%Z (30244 # 95780)%Q.
+Lemma outer_row_ok_q3_198 : outer_strip_row_ok 966%Z 63012%Z (30244 # 95780)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 6%nat
            (MkOuterRow 966%Z 63012%Z (30244 # 95780)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_199 : outer_strip_row_ok 967%Z 63055%Z (30287 # 95823)%Q.
+Lemma outer_row_ok_q3_199 : outer_strip_row_ok 967%Z 63055%Z (30287 # 95823)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 7%nat
            (MkOuterRow 967%Z 63055%Z (30287 # 95823)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_200 : outer_strip_row_ok 968%Z 63098%Z (30330 # 95866)%Q.
+Lemma outer_row_ok_q3_200 : outer_strip_row_ok 968%Z 63098%Z (30330 # 95866)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 8%nat
            (MkOuterRow 968%Z 63098%Z (30330 # 95866)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_201 : outer_strip_row_ok 969%Z 63140%Z (30372 # 95908)%Q.
+Lemma outer_row_ok_q3_201 : outer_strip_row_ok 969%Z 63140%Z (30372 # 95908)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 9%nat
            (MkOuterRow 969%Z 63140%Z (30372 # 95908)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_202 : outer_strip_row_ok 970%Z 63183%Z (30415 # 95951)%Q.
+Lemma outer_row_ok_q3_202 : outer_strip_row_ok 970%Z 63183%Z (30415 # 95951)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 10%nat
            (MkOuterRow 970%Z 63183%Z (30415 # 95951)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_203 : outer_strip_row_ok 971%Z 63226%Z (30458 # 95994)%Q.
+Lemma outer_row_ok_q3_203 : outer_strip_row_ok 971%Z 63226%Z (30458 # 95994)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 11%nat
            (MkOuterRow 971%Z 63226%Z (30458 # 95994)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_204 : outer_strip_row_ok 972%Z 63269%Z (30501 # 96037)%Q.
+Lemma outer_row_ok_q3_204 : outer_strip_row_ok 972%Z 63269%Z (30501 # 96037)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 12%nat
            (MkOuterRow 972%Z 63269%Z (30501 # 96037)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_205 : outer_strip_row_ok 973%Z 63312%Z (30544 # 96080)%Q.
+Lemma outer_row_ok_q3_205 : outer_strip_row_ok 973%Z 63312%Z (30544 # 96080)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 13%nat
            (MkOuterRow 973%Z 63312%Z (30544 # 96080)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_206 : outer_strip_row_ok 974%Z 63355%Z (30587 # 96123)%Q.
+Lemma outer_row_ok_q3_206 : outer_strip_row_ok 974%Z 63355%Z (30587 # 96123)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 14%nat
            (MkOuterRow 974%Z 63355%Z (30587 # 96123)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_207 : outer_strip_row_ok 975%Z 63397%Z (30629 # 96165)%Q.
+Lemma outer_row_ok_q3_207 : outer_strip_row_ok 975%Z 63397%Z (30629 # 96165)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 15%nat
            (MkOuterRow 975%Z 63397%Z (30629 # 96165)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_208 : outer_strip_row_ok 976%Z 63440%Z (30672 # 96208)%Q.
+Lemma outer_row_ok_q3_208 : outer_strip_row_ok 976%Z 63440%Z (30672 # 96208)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 16%nat
            (MkOuterRow 976%Z 63440%Z (30672 # 96208)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_209 : outer_strip_row_ok 977%Z 63483%Z (30715 # 96251)%Q.
+Lemma outer_row_ok_q3_209 : outer_strip_row_ok 977%Z 63483%Z (30715 # 96251)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 17%nat
            (MkOuterRow 977%Z 63483%Z (30715 # 96251)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_210 : outer_strip_row_ok 978%Z 63526%Z (30758 # 96294)%Q.
+Lemma outer_row_ok_q3_210 : outer_strip_row_ok 978%Z 63526%Z (30758 # 96294)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 18%nat
            (MkOuterRow 978%Z 63526%Z (30758 # 96294)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_211 : outer_strip_row_ok 979%Z 63569%Z (30801 # 96337)%Q.
+Lemma outer_row_ok_q3_211 : outer_strip_row_ok 979%Z 63569%Z (30801 # 96337)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 19%nat
            (MkOuterRow 979%Z 63569%Z (30801 # 96337)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_212 : outer_strip_row_ok 980%Z 63612%Z (30844 # 96380)%Q.
+Lemma outer_row_ok_q3_212 : outer_strip_row_ok 980%Z 63612%Z (30844 # 96380)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 20%nat
            (MkOuterRow 980%Z 63612%Z (30844 # 96380)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_213 : outer_strip_row_ok 981%Z 63655%Z (30887 # 96423)%Q.
+Lemma outer_row_ok_q3_213 : outer_strip_row_ok 981%Z 63655%Z (30887 # 96423)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 21%nat
            (MkOuterRow 981%Z 63655%Z (30887 # 96423)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_214 : outer_strip_row_ok 982%Z 63699%Z (30931 # 96467)%Q.
+Lemma outer_row_ok_q3_214 : outer_strip_row_ok 982%Z 63699%Z (30931 # 96467)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 22%nat
            (MkOuterRow 982%Z 63699%Z (30931 # 96467)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_215 : outer_strip_row_ok 983%Z 63742%Z (30974 # 96510)%Q.
+Lemma outer_row_ok_q3_215 : outer_strip_row_ok 983%Z 63742%Z (30974 # 96510)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 23%nat
            (MkOuterRow 983%Z 63742%Z (30974 # 96510)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_216 : outer_strip_row_ok 984%Z 63785%Z (31017 # 96553)%Q.
+Lemma outer_row_ok_q3_216 : outer_strip_row_ok 984%Z 63785%Z (31017 # 96553)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 24%nat
            (MkOuterRow 984%Z 63785%Z (31017 # 96553)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_217 : outer_strip_row_ok 985%Z 63828%Z (31060 # 96596)%Q.
+Lemma outer_row_ok_q3_217 : outer_strip_row_ok 985%Z 63828%Z (31060 # 96596)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 25%nat
            (MkOuterRow 985%Z 63828%Z (31060 # 96596)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_218 : outer_strip_row_ok 986%Z 63871%Z (31103 # 96639)%Q.
+Lemma outer_row_ok_q3_218 : outer_strip_row_ok 986%Z 63871%Z (31103 # 96639)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 26%nat
            (MkOuterRow 986%Z 63871%Z (31103 # 96639)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_219 : outer_strip_row_ok 987%Z 63915%Z (31147 # 96683)%Q.
+Lemma outer_row_ok_q3_219 : outer_strip_row_ok 987%Z 63915%Z (31147 # 96683)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 27%nat
            (MkOuterRow 987%Z 63915%Z (31147 # 96683)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_220 : outer_strip_row_ok 988%Z 63958%Z (31190 # 96726)%Q.
+Lemma outer_row_ok_q3_220 : outer_strip_row_ok 988%Z 63958%Z (31190 # 96726)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 28%nat
            (MkOuterRow 988%Z 63958%Z (31190 # 96726)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_221 : outer_strip_row_ok 989%Z 64001%Z (31233 # 96769)%Q.
+Lemma outer_row_ok_q3_221 : outer_strip_row_ok 989%Z 64001%Z (31233 # 96769)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 29%nat
            (MkOuterRow 989%Z 64001%Z (31233 # 96769)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_222 : outer_strip_row_ok 990%Z 64044%Z (31276 # 96812)%Q.
+Lemma outer_row_ok_q3_222 : outer_strip_row_ok 990%Z 64044%Z (31276 # 96812)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 30%nat
            (MkOuterRow 990%Z 64044%Z (31276 # 96812)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_223 : outer_strip_row_ok 991%Z 64088%Z (31320 # 96856)%Q.
+Lemma outer_row_ok_q3_223 : outer_strip_row_ok 991%Z 64088%Z (31320 # 96856)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 31%nat
            (MkOuterRow 991%Z 64088%Z (31320 # 96856)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_224 : outer_strip_row_ok 992%Z 64131%Z (31363 # 96899)%Q.
+Lemma outer_row_ok_q3_224 : outer_strip_row_ok 992%Z 64131%Z (31363 # 96899)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 32%nat
            (MkOuterRow 992%Z 64131%Z (31363 # 96899)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_225 : outer_strip_row_ok 993%Z 64175%Z (31407 # 96943)%Q.
+Lemma outer_row_ok_q3_225 : outer_strip_row_ok 993%Z 64175%Z (31407 # 96943)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 33%nat
            (MkOuterRow 993%Z 64175%Z (31407 # 96943)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_226 : outer_strip_row_ok 994%Z 64218%Z (31450 # 96986)%Q.
+Lemma outer_row_ok_q3_226 : outer_strip_row_ok 994%Z 64218%Z (31450 # 96986)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 34%nat
            (MkOuterRow 994%Z 64218%Z (31450 # 96986)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_227 : outer_strip_row_ok 995%Z 64262%Z (31494 # 97030)%Q.
+Lemma outer_row_ok_q3_227 : outer_strip_row_ok 995%Z 64262%Z (31494 # 97030)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 35%nat
            (MkOuterRow 995%Z 64262%Z (31494 # 97030)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_228 : outer_strip_row_ok 996%Z 64305%Z (31537 # 97073)%Q.
+Lemma outer_row_ok_q3_228 : outer_strip_row_ok 996%Z 64305%Z (31537 # 97073)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 36%nat
            (MkOuterRow 996%Z 64305%Z (31537 # 97073)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_229 : outer_strip_row_ok 997%Z 64349%Z (31581 # 97117)%Q.
+Lemma outer_row_ok_q3_229 : outer_strip_row_ok 997%Z 64349%Z (31581 # 97117)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 37%nat
            (MkOuterRow 997%Z 64349%Z (31581 # 97117)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_230 : outer_strip_row_ok 998%Z 64392%Z (31624 # 97160)%Q.
+Lemma outer_row_ok_q3_230 : outer_strip_row_ok 998%Z 64392%Z (31624 # 97160)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 38%nat
            (MkOuterRow 998%Z 64392%Z (31624 # 97160)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_231 : outer_strip_row_ok 999%Z 64436%Z (31668 # 97204)%Q.
+Lemma outer_row_ok_q3_231 : outer_strip_row_ok 999%Z 64436%Z (31668 # 97204)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 39%nat
            (MkOuterRow 999%Z 64436%Z (31668 # 97204)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_232 : outer_strip_row_ok 1000%Z 64479%Z (31711 # 97247)%Q.
+Lemma outer_row_ok_q3_232 : outer_strip_row_ok 1000%Z 64479%Z (31711 # 97247)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 40%nat
            (MkOuterRow 1000%Z 64479%Z (31711 # 97247)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_233 : outer_strip_row_ok 1001%Z 64523%Z (31755 # 97291)%Q.
+Lemma outer_row_ok_q3_233 : outer_strip_row_ok 1001%Z 64523%Z (31755 # 97291)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 41%nat
            (MkOuterRow 1001%Z 64523%Z (31755 # 97291)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_234 : outer_strip_row_ok 1002%Z 64567%Z (31799 # 97335)%Q.
+Lemma outer_row_ok_q3_234 : outer_strip_row_ok 1002%Z 64567%Z (31799 # 97335)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 42%nat
            (MkOuterRow 1002%Z 64567%Z (31799 # 97335)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_235 : outer_strip_row_ok 1003%Z 64611%Z (31843 # 97379)%Q.
+Lemma outer_row_ok_q3_235 : outer_strip_row_ok 1003%Z 64611%Z (31843 # 97379)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 43%nat
            (MkOuterRow 1003%Z 64611%Z (31843 # 97379)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_236 : outer_strip_row_ok 1004%Z 64654%Z (31886 # 97422)%Q.
+Lemma outer_row_ok_q3_236 : outer_strip_row_ok 1004%Z 64654%Z (31886 # 97422)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 44%nat
            (MkOuterRow 1004%Z 64654%Z (31886 # 97422)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_237 : outer_strip_row_ok 1005%Z 64698%Z (31930 # 97466)%Q.
+Lemma outer_row_ok_q3_237 : outer_strip_row_ok 1005%Z 64698%Z (31930 # 97466)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 45%nat
            (MkOuterRow 1005%Z 64698%Z (31930 # 97466)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_238 : outer_strip_row_ok 1006%Z 64742%Z (31974 # 97510)%Q.
+Lemma outer_row_ok_q3_238 : outer_strip_row_ok 1006%Z 64742%Z (31974 # 97510)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 46%nat
            (MkOuterRow 1006%Z 64742%Z (31974 # 97510)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_239 : outer_strip_row_ok 1007%Z 64786%Z (32018 # 97554)%Q.
+Lemma outer_row_ok_q3_239 : outer_strip_row_ok 1007%Z 64786%Z (32018 # 97554)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 47%nat
            (MkOuterRow 1007%Z 64786%Z (32018 # 97554)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_240 : outer_strip_row_ok 1008%Z 64830%Z (32062 # 97598)%Q.
+Lemma outer_row_ok_q3_240 : outer_strip_row_ok 1008%Z 64830%Z (32062 # 97598)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 48%nat
            (MkOuterRow 1008%Z 64830%Z (32062 # 97598)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_241 : outer_strip_row_ok 1009%Z 64873%Z (32105 # 97641)%Q.
+Lemma outer_row_ok_q3_241 : outer_strip_row_ok 1009%Z 64873%Z (32105 # 97641)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 49%nat
            (MkOuterRow 1009%Z 64873%Z (32105 # 97641)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_242 : outer_strip_row_ok 1010%Z 64917%Z (32149 # 97685)%Q.
+Lemma outer_row_ok_q3_242 : outer_strip_row_ok 1010%Z 64917%Z (32149 # 97685)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 50%nat
            (MkOuterRow 1010%Z 64917%Z (32149 # 97685)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_243 : outer_strip_row_ok 1011%Z 64961%Z (32193 # 97729)%Q.
+Lemma outer_row_ok_q3_243 : outer_strip_row_ok 1011%Z 64961%Z (32193 # 97729)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 51%nat
            (MkOuterRow 1011%Z 64961%Z (32193 # 97729)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_244 : outer_strip_row_ok 1012%Z 65005%Z (32237 # 97773)%Q.
+Lemma outer_row_ok_q3_244 : outer_strip_row_ok 1012%Z 65005%Z (32237 # 97773)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 52%nat
            (MkOuterRow 1012%Z 65005%Z (32237 # 97773)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_245 : outer_strip_row_ok 1013%Z 65049%Z (32281 # 97817)%Q.
+Lemma outer_row_ok_q3_245 : outer_strip_row_ok 1013%Z 65049%Z (32281 # 97817)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 53%nat
            (MkOuterRow 1013%Z 65049%Z (32281 # 97817)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_246 : outer_strip_row_ok 1014%Z 65093%Z (32325 # 97861)%Q.
+Lemma outer_row_ok_q3_246 : outer_strip_row_ok 1014%Z 65093%Z (32325 # 97861)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 54%nat
            (MkOuterRow 1014%Z 65093%Z (32325 # 97861)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_247 : outer_strip_row_ok 1015%Z 65137%Z (32369 # 97905)%Q.
+Lemma outer_row_ok_q3_247 : outer_strip_row_ok 1015%Z 65137%Z (32369 # 97905)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 55%nat
            (MkOuterRow 1015%Z 65137%Z (32369 # 97905)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_248 : outer_strip_row_ok 1016%Z 65182%Z (32414 # 97950)%Q.
+Lemma outer_row_ok_q3_248 : outer_strip_row_ok 1016%Z 65182%Z (32414 # 97950)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 56%nat
            (MkOuterRow 1016%Z 65182%Z (32414 # 97950)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_249 : outer_strip_row_ok 1017%Z 65226%Z (32458 # 97994)%Q.
+Lemma outer_row_ok_q3_249 : outer_strip_row_ok 1017%Z 65226%Z (32458 # 97994)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 57%nat
            (MkOuterRow 1017%Z 65226%Z (32458 # 97994)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_250 : outer_strip_row_ok 1018%Z 65270%Z (32502 # 98038)%Q.
+Lemma outer_row_ok_q3_250 : outer_strip_row_ok 1018%Z 65270%Z (32502 # 98038)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 58%nat
            (MkOuterRow 1018%Z 65270%Z (32502 # 98038)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_251 : outer_strip_row_ok 1019%Z 65314%Z (32546 # 98082)%Q.
+Lemma outer_row_ok_q3_251 : outer_strip_row_ok 1019%Z 65314%Z (32546 # 98082)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 59%nat
            (MkOuterRow 1019%Z 65314%Z (32546 # 98082)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_252 : outer_strip_row_ok 1020%Z 65358%Z (32590 # 98126)%Q.
+Lemma outer_row_ok_q3_252 : outer_strip_row_ok 1020%Z 65358%Z (32590 # 98126)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 60%nat
            (MkOuterRow 1020%Z 65358%Z (32590 # 98126)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_253 : outer_strip_row_ok 1021%Z 65403%Z (32635 # 98171)%Q.
+Lemma outer_row_ok_q3_253 : outer_strip_row_ok 1021%Z 65403%Z (32635 # 98171)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 61%nat
            (MkOuterRow 1021%Z 65403%Z (32635 # 98171)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_254 : outer_strip_row_ok 1022%Z 65447%Z (32679 # 98215)%Q.
+Lemma outer_row_ok_q3_254 : outer_strip_row_ok 1022%Z 65447%Z (32679 # 98215)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 62%nat
            (MkOuterRow 1022%Z 65447%Z (32679 # 98215)%Q)
            outer_strips_3_chunk_d_q ltac:(cbn [nth_error]; reflexivity)).
 Qed.
 
-Lemma outer_row_ok_q3_255 : outer_strip_row_ok 1023%Z 65491%Z (32723 # 98259)%Q.
+Lemma outer_row_ok_q3_255 : outer_strip_row_ok 1023%Z 65491%Z (32723 # 98259)%Q = true.
 Proof.
   exact (outer_row_ok_of_nth_q3 960%Z outer_strips_tab_3_d 63%nat
            (MkOuterRow 1023%Z 65491%Z (32723 # 98259)%Q)
@@ -2448,290 +2446,49 @@ Qed.
 
 (* ==================== Section 5. Forall assembly ==================== *)
 
-Lemma outer_Forall_app_q3 : forall (P : outer_row -> Prop) (l1 l2 : list outer_row),
-  Forall P l1 -> Forall P l2 -> Forall P (l1 ++ l2).
+Lemma outer_Forall_app_q3 : forall (P : outer_row -> bool) (l1 l2 : list outer_row),
+  forallb P l1 = true -> forallb P l2 = true -> forallb P (l1 ++ l2) = true.
 Proof.
-  intros P l1 l2 H1 H2.
-  revert l2 H2.
-  induction H1 as [| x rest Hx HrestF IH]; intros l2 H2; cbn [app].
+  intros P l1. induction l1 as [| x rest IH]; intros l2 H1 H2; cbn [app forallb].
   - exact H2.
-  - apply Forall_cons; [exact Hx |].
-    apply IH. exact H2.
+  - apply Bool.andb_true_iff in H1. destruct H1 as [Hx Hrest].
+    apply (proj2 (Bool.andb_true_iff _ _)). split; [exact Hx |].
+    apply IH; assumption.
 Qed.
 
-Lemma outer_strips_3_chunk_a : Forall outer_row_okP_q3 outer_strips_tab_3_a.
+Lemma outer_strips_3_chunk_a : forallb outer_row_okP_q3 outer_strips_tab_3_a = true.
 Proof.
-  apply Forall_cons; [exact outer_row_ok_q3_000 |].
-  apply Forall_cons; [exact outer_row_ok_q3_001 |].
-  apply Forall_cons; [exact outer_row_ok_q3_002 |].
-  apply Forall_cons; [exact outer_row_ok_q3_003 |].
-  apply Forall_cons; [exact outer_row_ok_q3_004 |].
-  apply Forall_cons; [exact outer_row_ok_q3_005 |].
-  apply Forall_cons; [exact outer_row_ok_q3_006 |].
-  apply Forall_cons; [exact outer_row_ok_q3_007 |].
-  apply Forall_cons; [exact outer_row_ok_q3_008 |].
-  apply Forall_cons; [exact outer_row_ok_q3_009 |].
-  apply Forall_cons; [exact outer_row_ok_q3_010 |].
-  apply Forall_cons; [exact outer_row_ok_q3_011 |].
-  apply Forall_cons; [exact outer_row_ok_q3_012 |].
-  apply Forall_cons; [exact outer_row_ok_q3_013 |].
-  apply Forall_cons; [exact outer_row_ok_q3_014 |].
-  apply Forall_cons; [exact outer_row_ok_q3_015 |].
-  apply Forall_cons; [exact outer_row_ok_q3_016 |].
-  apply Forall_cons; [exact outer_row_ok_q3_017 |].
-  apply Forall_cons; [exact outer_row_ok_q3_018 |].
-  apply Forall_cons; [exact outer_row_ok_q3_019 |].
-  apply Forall_cons; [exact outer_row_ok_q3_020 |].
-  apply Forall_cons; [exact outer_row_ok_q3_021 |].
-  apply Forall_cons; [exact outer_row_ok_q3_022 |].
-  apply Forall_cons; [exact outer_row_ok_q3_023 |].
-  apply Forall_cons; [exact outer_row_ok_q3_024 |].
-  apply Forall_cons; [exact outer_row_ok_q3_025 |].
-  apply Forall_cons; [exact outer_row_ok_q3_026 |].
-  apply Forall_cons; [exact outer_row_ok_q3_027 |].
-  apply Forall_cons; [exact outer_row_ok_q3_028 |].
-  apply Forall_cons; [exact outer_row_ok_q3_029 |].
-  apply Forall_cons; [exact outer_row_ok_q3_030 |].
-  apply Forall_cons; [exact outer_row_ok_q3_031 |].
-  apply Forall_cons; [exact outer_row_ok_q3_032 |].
-  apply Forall_cons; [exact outer_row_ok_q3_033 |].
-  apply Forall_cons; [exact outer_row_ok_q3_034 |].
-  apply Forall_cons; [exact outer_row_ok_q3_035 |].
-  apply Forall_cons; [exact outer_row_ok_q3_036 |].
-  apply Forall_cons; [exact outer_row_ok_q3_037 |].
-  apply Forall_cons; [exact outer_row_ok_q3_038 |].
-  apply Forall_cons; [exact outer_row_ok_q3_039 |].
-  apply Forall_cons; [exact outer_row_ok_q3_040 |].
-  apply Forall_cons; [exact outer_row_ok_q3_041 |].
-  apply Forall_cons; [exact outer_row_ok_q3_042 |].
-  apply Forall_cons; [exact outer_row_ok_q3_043 |].
-  apply Forall_cons; [exact outer_row_ok_q3_044 |].
-  apply Forall_cons; [exact outer_row_ok_q3_045 |].
-  apply Forall_cons; [exact outer_row_ok_q3_046 |].
-  apply Forall_cons; [exact outer_row_ok_q3_047 |].
-  apply Forall_cons; [exact outer_row_ok_q3_048 |].
-  apply Forall_cons; [exact outer_row_ok_q3_049 |].
-  apply Forall_cons; [exact outer_row_ok_q3_050 |].
-  apply Forall_cons; [exact outer_row_ok_q3_051 |].
-  apply Forall_cons; [exact outer_row_ok_q3_052 |].
-  apply Forall_cons; [exact outer_row_ok_q3_053 |].
-  apply Forall_cons; [exact outer_row_ok_q3_054 |].
-  apply Forall_cons; [exact outer_row_ok_q3_055 |].
-  apply Forall_cons; [exact outer_row_ok_q3_056 |].
-  apply Forall_cons; [exact outer_row_ok_q3_057 |].
-  apply Forall_cons; [exact outer_row_ok_q3_058 |].
-  apply Forall_cons; [exact outer_row_ok_q3_059 |].
-  apply Forall_cons; [exact outer_row_ok_q3_060 |].
-  apply Forall_cons; [exact outer_row_ok_q3_061 |].
-  apply Forall_cons; [exact outer_row_ok_q3_062 |].
-  apply Forall_cons; [exact outer_row_ok_q3_063 | apply Forall_nil].
+  exact (outer_check_all_forallb outer_row_check_q3 outer_row_okP_q3
+           768%Z outer_strips_tab_3_a
+           (fun row Hb => outer_row_ok_of_q3_check row Hb)
+           outer_strips_3_chunk_a_q).
 Qed.
 
-Lemma outer_strips_3_chunk_b : Forall outer_row_okP_q3 outer_strips_tab_3_b.
+Lemma outer_strips_3_chunk_b : forallb outer_row_okP_q3 outer_strips_tab_3_b = true.
 Proof.
-  apply Forall_cons; [exact outer_row_ok_q3_064 |].
-  apply Forall_cons; [exact outer_row_ok_q3_065 |].
-  apply Forall_cons; [exact outer_row_ok_q3_066 |].
-  apply Forall_cons; [exact outer_row_ok_q3_067 |].
-  apply Forall_cons; [exact outer_row_ok_q3_068 |].
-  apply Forall_cons; [exact outer_row_ok_q3_069 |].
-  apply Forall_cons; [exact outer_row_ok_q3_070 |].
-  apply Forall_cons; [exact outer_row_ok_q3_071 |].
-  apply Forall_cons; [exact outer_row_ok_q3_072 |].
-  apply Forall_cons; [exact outer_row_ok_q3_073 |].
-  apply Forall_cons; [exact outer_row_ok_q3_074 |].
-  apply Forall_cons; [exact outer_row_ok_q3_075 |].
-  apply Forall_cons; [exact outer_row_ok_q3_076 |].
-  apply Forall_cons; [exact outer_row_ok_q3_077 |].
-  apply Forall_cons; [exact outer_row_ok_q3_078 |].
-  apply Forall_cons; [exact outer_row_ok_q3_079 |].
-  apply Forall_cons; [exact outer_row_ok_q3_080 |].
-  apply Forall_cons; [exact outer_row_ok_q3_081 |].
-  apply Forall_cons; [exact outer_row_ok_q3_082 |].
-  apply Forall_cons; [exact outer_row_ok_q3_083 |].
-  apply Forall_cons; [exact outer_row_ok_q3_084 |].
-  apply Forall_cons; [exact outer_row_ok_q3_085 |].
-  apply Forall_cons; [exact outer_row_ok_q3_086 |].
-  apply Forall_cons; [exact outer_row_ok_q3_087 |].
-  apply Forall_cons; [exact outer_row_ok_q3_088 |].
-  apply Forall_cons; [exact outer_row_ok_q3_089 |].
-  apply Forall_cons; [exact outer_row_ok_q3_090 |].
-  apply Forall_cons; [exact outer_row_ok_q3_091 |].
-  apply Forall_cons; [exact outer_row_ok_q3_092 |].
-  apply Forall_cons; [exact outer_row_ok_q3_093 |].
-  apply Forall_cons; [exact outer_row_ok_q3_094 |].
-  apply Forall_cons; [exact outer_row_ok_q3_095 |].
-  apply Forall_cons; [exact outer_row_ok_q3_096 |].
-  apply Forall_cons; [exact outer_row_ok_q3_097 |].
-  apply Forall_cons; [exact outer_row_ok_q3_098 |].
-  apply Forall_cons; [exact outer_row_ok_q3_099 |].
-  apply Forall_cons; [exact outer_row_ok_q3_100 |].
-  apply Forall_cons; [exact outer_row_ok_q3_101 |].
-  apply Forall_cons; [exact outer_row_ok_q3_102 |].
-  apply Forall_cons; [exact outer_row_ok_q3_103 |].
-  apply Forall_cons; [exact outer_row_ok_q3_104 |].
-  apply Forall_cons; [exact outer_row_ok_q3_105 |].
-  apply Forall_cons; [exact outer_row_ok_q3_106 |].
-  apply Forall_cons; [exact outer_row_ok_q3_107 |].
-  apply Forall_cons; [exact outer_row_ok_q3_108 |].
-  apply Forall_cons; [exact outer_row_ok_q3_109 |].
-  apply Forall_cons; [exact outer_row_ok_q3_110 |].
-  apply Forall_cons; [exact outer_row_ok_q3_111 |].
-  apply Forall_cons; [exact outer_row_ok_q3_112 |].
-  apply Forall_cons; [exact outer_row_ok_q3_113 |].
-  apply Forall_cons; [exact outer_row_ok_q3_114 |].
-  apply Forall_cons; [exact outer_row_ok_q3_115 |].
-  apply Forall_cons; [exact outer_row_ok_q3_116 |].
-  apply Forall_cons; [exact outer_row_ok_q3_117 |].
-  apply Forall_cons; [exact outer_row_ok_q3_118 |].
-  apply Forall_cons; [exact outer_row_ok_q3_119 |].
-  apply Forall_cons; [exact outer_row_ok_q3_120 |].
-  apply Forall_cons; [exact outer_row_ok_q3_121 |].
-  apply Forall_cons; [exact outer_row_ok_q3_122 |].
-  apply Forall_cons; [exact outer_row_ok_q3_123 |].
-  apply Forall_cons; [exact outer_row_ok_q3_124 |].
-  apply Forall_cons; [exact outer_row_ok_q3_125 |].
-  apply Forall_cons; [exact outer_row_ok_q3_126 |].
-  apply Forall_cons; [exact outer_row_ok_q3_127 | apply Forall_nil].
+  exact (outer_check_all_forallb outer_row_check_q3 outer_row_okP_q3
+           832%Z outer_strips_tab_3_b
+           (fun row Hb => outer_row_ok_of_q3_check row Hb)
+           outer_strips_3_chunk_b_q).
 Qed.
 
-Lemma outer_strips_3_chunk_c : Forall outer_row_okP_q3 outer_strips_tab_3_c.
+Lemma outer_strips_3_chunk_c : forallb outer_row_okP_q3 outer_strips_tab_3_c = true.
 Proof.
-  apply Forall_cons; [exact outer_row_ok_q3_128 |].
-  apply Forall_cons; [exact outer_row_ok_q3_129 |].
-  apply Forall_cons; [exact outer_row_ok_q3_130 |].
-  apply Forall_cons; [exact outer_row_ok_q3_131 |].
-  apply Forall_cons; [exact outer_row_ok_q3_132 |].
-  apply Forall_cons; [exact outer_row_ok_q3_133 |].
-  apply Forall_cons; [exact outer_row_ok_q3_134 |].
-  apply Forall_cons; [exact outer_row_ok_q3_135 |].
-  apply Forall_cons; [exact outer_row_ok_q3_136 |].
-  apply Forall_cons; [exact outer_row_ok_q3_137 |].
-  apply Forall_cons; [exact outer_row_ok_q3_138 |].
-  apply Forall_cons; [exact outer_row_ok_q3_139 |].
-  apply Forall_cons; [exact outer_row_ok_q3_140 |].
-  apply Forall_cons; [exact outer_row_ok_q3_141 |].
-  apply Forall_cons; [exact outer_row_ok_q3_142 |].
-  apply Forall_cons; [exact outer_row_ok_q3_143 |].
-  apply Forall_cons; [exact outer_row_ok_q3_144 |].
-  apply Forall_cons; [exact outer_row_ok_q3_145 |].
-  apply Forall_cons; [exact outer_row_ok_q3_146 |].
-  apply Forall_cons; [exact outer_row_ok_q3_147 |].
-  apply Forall_cons; [exact outer_row_ok_q3_148 |].
-  apply Forall_cons; [exact outer_row_ok_q3_149 |].
-  apply Forall_cons; [exact outer_row_ok_q3_150 |].
-  apply Forall_cons; [exact outer_row_ok_q3_151 |].
-  apply Forall_cons; [exact outer_row_ok_q3_152 |].
-  apply Forall_cons; [exact outer_row_ok_q3_153 |].
-  apply Forall_cons; [exact outer_row_ok_q3_154 |].
-  apply Forall_cons; [exact outer_row_ok_q3_155 |].
-  apply Forall_cons; [exact outer_row_ok_q3_156 |].
-  apply Forall_cons; [exact outer_row_ok_q3_157 |].
-  apply Forall_cons; [exact outer_row_ok_q3_158 |].
-  apply Forall_cons; [exact outer_row_ok_q3_159 |].
-  apply Forall_cons; [exact outer_row_ok_q3_160 |].
-  apply Forall_cons; [exact outer_row_ok_q3_161 |].
-  apply Forall_cons; [exact outer_row_ok_q3_162 |].
-  apply Forall_cons; [exact outer_row_ok_q3_163 |].
-  apply Forall_cons; [exact outer_row_ok_q3_164 |].
-  apply Forall_cons; [exact outer_row_ok_q3_165 |].
-  apply Forall_cons; [exact outer_row_ok_q3_166 |].
-  apply Forall_cons; [exact outer_row_ok_q3_167 |].
-  apply Forall_cons; [exact outer_row_ok_q3_168 |].
-  apply Forall_cons; [exact outer_row_ok_q3_169 |].
-  apply Forall_cons; [exact outer_row_ok_q3_170 |].
-  apply Forall_cons; [exact outer_row_ok_q3_171 |].
-  apply Forall_cons; [exact outer_row_ok_q3_172 |].
-  apply Forall_cons; [exact outer_row_ok_q3_173 |].
-  apply Forall_cons; [exact outer_row_ok_q3_174 |].
-  apply Forall_cons; [exact outer_row_ok_q3_175 |].
-  apply Forall_cons; [exact outer_row_ok_q3_176 |].
-  apply Forall_cons; [exact outer_row_ok_q3_177 |].
-  apply Forall_cons; [exact outer_row_ok_q3_178 |].
-  apply Forall_cons; [exact outer_row_ok_q3_179 |].
-  apply Forall_cons; [exact outer_row_ok_q3_180 |].
-  apply Forall_cons; [exact outer_row_ok_q3_181 |].
-  apply Forall_cons; [exact outer_row_ok_q3_182 |].
-  apply Forall_cons; [exact outer_row_ok_q3_183 |].
-  apply Forall_cons; [exact outer_row_ok_q3_184 |].
-  apply Forall_cons; [exact outer_row_ok_q3_185 |].
-  apply Forall_cons; [exact outer_row_ok_q3_186 |].
-  apply Forall_cons; [exact outer_row_ok_q3_187 |].
-  apply Forall_cons; [exact outer_row_ok_q3_188 |].
-  apply Forall_cons; [exact outer_row_ok_q3_189 |].
-  apply Forall_cons; [exact outer_row_ok_q3_190 |].
-  apply Forall_cons; [exact outer_row_ok_q3_191 | apply Forall_nil].
+  exact (outer_check_all_forallb outer_row_check_q3 outer_row_okP_q3
+           896%Z outer_strips_tab_3_c
+           (fun row Hb => outer_row_ok_of_q3_check row Hb)
+           outer_strips_3_chunk_c_q).
 Qed.
 
-Lemma outer_strips_3_chunk_d : Forall outer_row_okP_q3 outer_strips_tab_3_d.
+Lemma outer_strips_3_chunk_d : forallb outer_row_okP_q3 outer_strips_tab_3_d = true.
 Proof.
-  apply Forall_cons; [exact outer_row_ok_q3_192 |].
-  apply Forall_cons; [exact outer_row_ok_q3_193 |].
-  apply Forall_cons; [exact outer_row_ok_q3_194 |].
-  apply Forall_cons; [exact outer_row_ok_q3_195 |].
-  apply Forall_cons; [exact outer_row_ok_q3_196 |].
-  apply Forall_cons; [exact outer_row_ok_q3_197 |].
-  apply Forall_cons; [exact outer_row_ok_q3_198 |].
-  apply Forall_cons; [exact outer_row_ok_q3_199 |].
-  apply Forall_cons; [exact outer_row_ok_q3_200 |].
-  apply Forall_cons; [exact outer_row_ok_q3_201 |].
-  apply Forall_cons; [exact outer_row_ok_q3_202 |].
-  apply Forall_cons; [exact outer_row_ok_q3_203 |].
-  apply Forall_cons; [exact outer_row_ok_q3_204 |].
-  apply Forall_cons; [exact outer_row_ok_q3_205 |].
-  apply Forall_cons; [exact outer_row_ok_q3_206 |].
-  apply Forall_cons; [exact outer_row_ok_q3_207 |].
-  apply Forall_cons; [exact outer_row_ok_q3_208 |].
-  apply Forall_cons; [exact outer_row_ok_q3_209 |].
-  apply Forall_cons; [exact outer_row_ok_q3_210 |].
-  apply Forall_cons; [exact outer_row_ok_q3_211 |].
-  apply Forall_cons; [exact outer_row_ok_q3_212 |].
-  apply Forall_cons; [exact outer_row_ok_q3_213 |].
-  apply Forall_cons; [exact outer_row_ok_q3_214 |].
-  apply Forall_cons; [exact outer_row_ok_q3_215 |].
-  apply Forall_cons; [exact outer_row_ok_q3_216 |].
-  apply Forall_cons; [exact outer_row_ok_q3_217 |].
-  apply Forall_cons; [exact outer_row_ok_q3_218 |].
-  apply Forall_cons; [exact outer_row_ok_q3_219 |].
-  apply Forall_cons; [exact outer_row_ok_q3_220 |].
-  apply Forall_cons; [exact outer_row_ok_q3_221 |].
-  apply Forall_cons; [exact outer_row_ok_q3_222 |].
-  apply Forall_cons; [exact outer_row_ok_q3_223 |].
-  apply Forall_cons; [exact outer_row_ok_q3_224 |].
-  apply Forall_cons; [exact outer_row_ok_q3_225 |].
-  apply Forall_cons; [exact outer_row_ok_q3_226 |].
-  apply Forall_cons; [exact outer_row_ok_q3_227 |].
-  apply Forall_cons; [exact outer_row_ok_q3_228 |].
-  apply Forall_cons; [exact outer_row_ok_q3_229 |].
-  apply Forall_cons; [exact outer_row_ok_q3_230 |].
-  apply Forall_cons; [exact outer_row_ok_q3_231 |].
-  apply Forall_cons; [exact outer_row_ok_q3_232 |].
-  apply Forall_cons; [exact outer_row_ok_q3_233 |].
-  apply Forall_cons; [exact outer_row_ok_q3_234 |].
-  apply Forall_cons; [exact outer_row_ok_q3_235 |].
-  apply Forall_cons; [exact outer_row_ok_q3_236 |].
-  apply Forall_cons; [exact outer_row_ok_q3_237 |].
-  apply Forall_cons; [exact outer_row_ok_q3_238 |].
-  apply Forall_cons; [exact outer_row_ok_q3_239 |].
-  apply Forall_cons; [exact outer_row_ok_q3_240 |].
-  apply Forall_cons; [exact outer_row_ok_q3_241 |].
-  apply Forall_cons; [exact outer_row_ok_q3_242 |].
-  apply Forall_cons; [exact outer_row_ok_q3_243 |].
-  apply Forall_cons; [exact outer_row_ok_q3_244 |].
-  apply Forall_cons; [exact outer_row_ok_q3_245 |].
-  apply Forall_cons; [exact outer_row_ok_q3_246 |].
-  apply Forall_cons; [exact outer_row_ok_q3_247 |].
-  apply Forall_cons; [exact outer_row_ok_q3_248 |].
-  apply Forall_cons; [exact outer_row_ok_q3_249 |].
-  apply Forall_cons; [exact outer_row_ok_q3_250 |].
-  apply Forall_cons; [exact outer_row_ok_q3_251 |].
-  apply Forall_cons; [exact outer_row_ok_q3_252 |].
-  apply Forall_cons; [exact outer_row_ok_q3_253 |].
-  apply Forall_cons; [exact outer_row_ok_q3_254 |].
-  apply Forall_cons; [exact outer_row_ok_q3_255 | apply Forall_nil].
+  exact (outer_check_all_forallb outer_row_check_q3 outer_row_okP_q3
+           960%Z outer_strips_tab_3_d
+           (fun row Hb => outer_row_ok_of_q3_check row Hb)
+           outer_strips_3_chunk_d_q).
 Qed.
 
-Lemma outer_strips_3_check : Forall outer_row_okP_q3 outer_strips_tab_3.
+Lemma outer_strips_3_check : forallb outer_row_okP_q3 outer_strips_tab_3 = true.
 Proof.
   exact (outer_Forall_app_q3 outer_row_okP_q3
            ((outer_strips_tab_3_a ++ outer_strips_tab_3_b) ++ outer_strips_tab_3_c)

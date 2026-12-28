@@ -1,10 +1,31 @@
-(* ==========================================================================)
-   UpAblEps66Body.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：e66p_pi_old_boltzmann、e66p_pi_old_pos、e66p_sum2、e66p_sum2_ext、e66p_sum2_le、e66p_sum2_add、e66p_sum2_linear、e66p_term_le_of_lt、e66p_res_weight_pos。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- statement-family collection and instance carriers for the eps-0.66 ablation body. *)
+
+(** * UpAblEps66Body: statement family and concrete instances for the eps-0.66 ablation body.
+
+    Mission.  Statement family of the eps-0.66 ablation body over the abstract
+      reals: the Boltzmann carrier [e66p_pi_old_boltzmann] with pointwise
+      positivity [e66p_pi_old_pos]; the two-point sum [e66p_sum2] over [bool]
+      with [e66p_sum2_ext], [e66p_sum2_le], [e66p_sum2_add], [e66p_sum2_linear];
+      the term bound [e66p_term_le_of_lt]; the strict positivity
+      [e66p_res_weight_pos] of the residual weight and its marginal composition
+      [e66p_res_weight_pos_margin] over [e66p_real_advantage_pos_margin]; the
+      instances [tx2_ppo66_enum], [tx2_ppo66_flag], [tx2_ppo66_flag_closed].
+
+    Dependencies.  Stdlib [Extraction].  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO], [S06_DiffSamplingGibbs],
+      [S07_RealSetoidExpLog], [S08_RealMainlineDPO], [UpAblEps66Sum] of this development.
+
+    References.  This development, UpAblEps66Body.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblEps66Body.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -17,10 +38,12 @@ From Stdlib Require Import Extraction.
 Require Import S08_RealMainlineDPO.
 Require Import UpAblEps66Sum.
 
-(* ================= §1 e66p_pi_old_boltzmann 族 ================= *)
-(* ################ 件一：real_pi_old_pos 参数位的实例（Boltzmann 形逐点正性） ####### *)
-(* 对照 S08_RealMainlineDPO 的 real_boltzmann_dist_r（inv(Z)·e^{−e(s)/D}）形，    *)
-(* 及其正性结论 real_boltzmann_dist_r_pos；本件于独立载体独立陈述与证明。          *)
+(* ================== Section 1. The e66p_pi_old_boltzmann family ================== *)
+(* Statement one: an instance of the real_pi_old_pos slot in Boltzmann form, the
+   pointwise positivity of the policy.  It mirrors real_boltzmann_dist_r
+   (inv(Z) * e^{-e(s)/D}) of S08_RealMainlineDPO together with its positivity
+   conclusion real_boltzmann_dist_r_pos; this file states and proves it
+   independently on its own carrier. *)
 
 Section E66PPiOldPos.
 
@@ -46,9 +69,11 @@ Qed.
 
 End E66PPiOldPos.
 
-(* ################ 两点具体和：bool 载体上的有限和（枚举 true::false） ########## *)
-(* 对照 S08_RealMainlineDPO Section RealPPOMain 的求和接口四参数位                    *)
-(* （外延、保序、加法、齐次）：e66p_sum2 给出其在两点载体上的具体实例。            *)
+(* A two-point concrete sum: a finite sum over the bool carrier, enumerating
+   true and false.  It mirrors the four-field summation interface of Section
+   RealPPOMain of S08_RealMainlineDPO (extensionality, monotonicity,
+   additivity, homogeneity): e66p_sum2 gives its concrete instance on the
+   two-point carrier. *)
 
 Definition e66p_sum2 (f : bool -> Real) : Real :=
   real_plus (f true) (f false).
@@ -73,7 +98,8 @@ Proof.
   - apply H.
 Qed.
 
-(* 加法性：由结合律与交换律将 (a+b)+(c+d) 重排为 (a+c)+(b+d)。 *)
+(* Additivity: associativity and commutativity rearrange (a+b)+(c+d) into
+   (a+c)+(b+d). *)
 Lemma e66p_sum2_add : forall f g : bool -> Real,
   real_eq (e66p_sum2 (fun s : bool => real_plus (f s) (g s)))
           (real_plus (e66p_sum2 f) (e66p_sum2 g)).
@@ -109,10 +135,13 @@ Proof.
   apply real_eq_sym. apply real_distrib.
 Qed.
 
-(* ################ 件三：残差权 E := Σ pi_old·adv 的严格正性 ################### *)
-(* 构造要点：单点下界 + 逐项非负 + 求和保序 + 零和恒等式重排 + 序复合。           *)
-(* 用途：为 UpRealLeB 的 real_ppo_conservative_B 之前提                          *)
-(*   real_lt real_zero real_ppo_res_weight 提供实例供给。                        *)
+(* Statement three: the strict positivity of the residual weight
+   E := sum pi_old*adv.  The construction combines a single-point lower bound,
+   pointwise non-negativity of the terms, monotonicity of the sum, the
+   zero-sum identity rearrangement, and the composition of the order
+   relations.  It supplies the instance for the premise
+   real_lt real_zero real_ppo_res_weight of real_ppo_conservative_B of
+   UpRealLeB. *)
 
 Lemma e66p_term_le_of_lt : forall x : Real,
   real_lt real_zero x -> real_le real_zero x.
@@ -132,7 +161,8 @@ Proof.
   assert (Hterm : forall s : bool, real_le real_zero (real_mult (pi_old s) (adv s))).
   { intro s. apply e66p_term_le_of_lt.
     apply real_mult_positive; [apply Hpi | apply Hadv]. }
-  (* 单点下界：由 0 ≤ f(false) 与求和保序，得 f(true)+0 ≤ f(true)+f(false)。 *)
+  (* Single-point lower bound: 0 <= f(false) with the monotonicity of the sum
+     gives f(true)+0 <= f(true)+f(false). *)
   assert (Hstep : real_le (real_plus (real_mult (pi_old true) (adv true)) real_zero)
                           (e66p_sum2 (fun s : bool => real_mult (pi_old s) (adv s)))).
   { unfold e66p_sum2. apply real_le_plus_compat.
@@ -153,10 +183,13 @@ Proof.
   - exact Hge.
 Qed.
 
-(* ################ 件二：real_advantage_pos 参数位的边际条件形 #################### *)
-(* 以 beta·eps 的显式边际前提为条件，结论即源文件 real_advantage_pos 参数位语句之形。   *)
-(* 证明两步：由乘法正性得 0 < beta·eps，再由 real_lt 与 real_le 的传递复合。      *)
-(* adv 的逐点严格正性对任意 adv 不成立，故取条件形为其构造性表述。                *)
+(* Statement two: the marginal-condition form of the real_advantage_pos slot.
+   The conclusion is the source-file shape of the real_advantage_pos slot
+   conditioned on the explicit margin premise beta*eps; the pointwise strict
+   positivity of adv fails for an arbitrary adv, so the conditional form is
+   its constructive reading.  The proof takes two steps: the positivity of
+   multiplication gives 0 < beta*eps, and the transitivity composition of
+   real_lt and real_le concludes. *)
 
 Theorem e66p_real_advantage_pos_margin :
   forall (S : Type) (adv : S -> Real) (beta eps : Real),
@@ -171,9 +204,11 @@ Proof.
   - exact (Hm s).
 Qed.
 
-(* ################ 件四：边际前提全链下的 E > 0（件二与件三合成） ############## *)
-(* 逐点 beta·eps 边际前提 ⟹ adv 逐点严格正 ⟹ 残差权 E := Σ pi_old·adv 严格正，    *)
-(* 即件三在边际前提下的可达供给形。                                              *)
+(* Statement four: E > 0 under the full margin-premise chain, composing
+   statements two and three: the pointwise margin premise beta*eps implies the
+   pointwise strict positivity of adv, which in turn implies the strict
+   positivity of the residual weight E := sum pi_old*adv; this is the
+   reachable supply form of statement three under the margin premise. *)
 
 Theorem e66p_res_weight_pos_margin :
   forall (pi_old adv : bool -> Real) (beta eps : Real),
@@ -189,13 +224,15 @@ Proof.
   - intro s. apply (e66p_real_advantage_pos_margin bool adv beta eps Hbeta Heps Hm s).
 Qed.
 
-(* ############ 提取核验：e66p_sum2 与 e66p_pi_old_boltzmann 的计算内容提取 ##### *)
+(* Extraction audit: the computational content of e66p_sum2 and
+   e66p_pi_old_boltzmann. *)
 
 Set Extraction Output Directory "attn/ab6ex".
 Extraction "e66p_ab6_sum2" e66p_sum2.
 Extraction "e66p_ab6_boltz" e66p_pi_old_boltzmann.
 
-(* ############ 假设闭包核验：以下各定理的假设闭包应为空（Closed） ############## *)
+(* Assumption-closure audit: the assumption closure of each theorem below
+   should be empty (Closed under the global context). *)
 
 Print Assumptions e66p_pi_old_pos.
 Print Assumptions e66p_sum2_ext.
@@ -205,17 +242,20 @@ Print Assumptions e66p_sum2_linear.
 Print Assumptions e66p_res_weight_pos.
 Print Assumptions e66p_real_advantage_pos_margin.
 Print Assumptions e66p_res_weight_pos_margin.
-(* ================= §2 tx2_pi_old 族 ================= *)
-(* ############ 实例定义面：π_old 与重要性比率的 Boltzmann 形实例 ####### *)
+(* ================== Section 2. The tx2_pi_old family ================== *)
+(* Instance definitions: Boltzmann-form instances of the policy pi_old and of
+   the importance ratio. *)
 
-(* π_old 实例：Boltzmann 形载体件 e66p_pi_old_boltzmann，正性由 e66p_pi_old_pos 供给。 *)
+(* Instance of pi_old: the Boltzmann-form carrier e66p_pi_old_boltzmann, with
+   positivity supplied by e66p_pi_old_pos. *)
 Definition tx2_pi_old (energy : bool -> Real) (D Z : Real)
            (D_pos : real_lt real_zero D) (Z_pos : real_lt real_zero Z)
            (s : bool) : Real :=
   e66p_pi_old_boltzmann bool energy D Z D_pos Z_pos s.
 
-(* 重要性比率 ρ 实例：S08 的 real_importance_ratio_ 应用于上述实例
-   （π_old 取 e66p_pi_old_boltzmann，其正性前提取 e66p_pi_old_pos）。 *)
+(* Instance of the importance ratio rho: the real_importance_ratio_ of S08
+   applied to the instance above (pi_old taken as e66p_pi_old_boltzmann, with
+   its positivity premise taken as e66p_pi_old_pos). *)
 Definition tx2_rho (pi_star energy : bool -> Real) (D Z : Real)
            (D_pos : real_lt real_zero D) (Z_pos : real_lt real_zero Z)
            (s : bool) : Real :=
@@ -223,9 +263,11 @@ Definition tx2_rho (pi_star energy : bool -> Real) (D Z : Real)
     (e66p_pi_old_boltzmann bool energy D Z D_pos Z_pos)
     (e66p_pi_old_pos bool energy D Z D_pos Z_pos) s.
 
-(* ############ 主件①：任意 Set 载体与任意枚举表上的实例 ############ *)
-(* 剩余前提：D>0、Z>0（π_old 的正性见证）；β>0、eps>0、               *)
-(*   ∀s. β·eps ≤ adv(s)（advantage 参数位的 β·eps 边际前提）。             *)
+(* Main statement one: the instance over an arbitrary Set carrier with an
+   arbitrary enumeration list.  The remaining premises: D > 0 and Z > 0 (the
+   witnesses of the positivity of pi_old); beta > 0, eps > 0 and the pointwise
+   margin beta*eps <= adv(s) (the beta*eps margin premise of the advantage
+   slot). *)
 
 Theorem tx2_ppo66_enum :
   forall (S0 : Set) (enum0 : list S0) (pi_star energy adv : S0 -> Real)
@@ -272,8 +314,9 @@ Proof.
            epsR epsR Heps).
 Qed.
 
-(* ############ 主件②：bool 二元载体上的实例 ############ *)
-(* 剩余前提与主件①同形（β·eps 边际前提）。 *)
+(* Main statement two: the instance on the two-point bool carrier.  The
+   remaining premises take the same shape as in main statement one (the
+   beta*eps margin premise). *)
 
 Theorem tx2_ppo66_flag :
   forall (pi_star energy adv : bool -> Real) (D Z beta epsR : Real)
@@ -308,10 +351,12 @@ Proof.
            epsR epsR Heps).
 Qed.
 
-(* ############ 主件③：无假设位版（adv 取定 Boltzmann 形） ############ *)
-(* advantage 参数位不再留任何前提：adv := Boltzmann(energy2,D2,Z2)，        *)
-(* 其逐点正性由 e66p_pi_old_pos 无条件供给。                            *)
-(* 剩余前提仅余数据正性：D>0、Z>0、D2>0、Z2>0、eps>0——无接口假设位。    *)
+(* Main statement three: the version with no premise slot, adv fixed to the
+   Boltzmann form.  No premise remains at the advantage slot:
+   adv := Boltzmann(energy2, D2, Z2), whose pointwise positivity is supplied
+   unconditionally by e66p_pi_old_pos.  The remaining premises are only data
+   positivity: D > 0, Z > 0, D2 > 0, Z2 > 0 and eps > 0, with no interface
+   premise slots. *)
 
 Theorem tx2_ppo66_flag_closed :
   forall (pi_star energy1 energy2 : bool -> Real) (D Z D2 Z2 epsR : Real)
@@ -348,7 +393,8 @@ Proof.
            epsR epsR Heps).
 Qed.
 
-(* ############ 残差权具体形：Σ π_old·(eps·adv) 在 bool 载体上的实例（供提取） ### *)
+(* Concrete residual weight: the instance of sum pi_old*(eps*adv) on the bool
+   carrier (supplied for extraction). *)
 
 Definition tx2_flag_resid_weight (energy adv : bool -> Real) (D Z epsR : Real)
            (D_pos : real_lt real_zero D) (Z_pos : real_lt real_zero Z)
@@ -356,12 +402,14 @@ Definition tx2_flag_resid_weight (energy adv : bool -> Real) (D Z epsR : Real)
   e66s_flag_sumf (fun s : bool =>
     real_mult (tx2_pi_old energy D Z D_pos Z_pos s) (real_mult epsR (adv s))).
 
-(* ############ 提取核验：tx2_pi_old、tx2_rho、tx2_flag_resid_weight 的计算内容提取 # *)
+(* Extraction audit: the computational content of tx2_pi_old, tx2_rho and
+   tx2_flag_resid_weight. *)
 
 Set Extraction Output Directory "attn/tx2ex".
 Extraction "tx2_66body" tx2_pi_old tx2_rho tx2_flag_resid_weight.
 
-(* ############ 假设闭包核验：以下各定理的假设闭包应为空（Closed） ############## *)
+(* Assumption-closure audit: the assumption closure of each theorem below
+   should be empty (Closed under the global context). *)
 
 Print Assumptions tx2_ppo66_enum.
 Print Assumptions tx2_ppo66_flag.

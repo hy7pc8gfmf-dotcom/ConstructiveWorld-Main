@@ -1,37 +1,25 @@
-# rocqwash-triage.yml - furnace red triage watch via the local rocqwash MCP
-# server (companion driver: .github/scripts/rocqwash_triage.py, 20261114).
+# rocqwash-triage.yml (Set) - furnace red triage watch, observer v1 (20261119).
+# Ported from Main's rocqwash-triage.yml (same desk inbox, same driver family).
 #
 # Design notes:
-#   * Observer, not furnace: triggers on workflow_run of "Main CI 9.3" and
-#     only acts when that furnace run concluded failure. The furnace yml is
-#     not touched by this watch lane (zero edit to the certification core).
-#   * The runner is the desk machine, so the job reaches the resident
-#     rocqwash MCP server directly (stdio spawn, same wiring as the
-#     user-level MCP config) and mirrors the triage report into the desk
-#     inbox directory on this machine.
-#   * Test mode: workflow_dispatch with a run_id input triages any given
-#     historical run (no compile, read-only API face, netrc token masked
-#     in the report).
-#   * A red triage verdict is data, not a tool failure: the job stays green
-#     as long as the watch leg itself works. A non-zero driver exit means
-#     the watch leg is broken (server wiring, protocol, netrc, HTTP) and
-#     the job shows red - fail loud, the desk must see the watch die.
-#   * Heal leg (20261114 v2): for rerun-safe transient families only
-#     (netred / runner-lost, i.e. verdict action "rerun-after-stable-window"),
-#     the driver fast-forwards the bridge mirror main (guarded: clean tree,
-#     strictly ff, budget-capped 1 round per run) and re-dispatches the
-#     failed jobs. Content reds and toolchain breaks stay human-gated.
-#   * Rollback: delete this file (and optionally the driver script); the
-#     ledger entries already written stay valid history.
+#   * Observer, not furnace: triggers on workflow_run of "Coq CI" and only acts
+#     when that furnace run concluded failure. The furnace yml is untouched.
+#   * v1 = observer only: triage report + desk inbox mirror + artifact. The heal
+#     leg (--heal/--autofix) is NOT enabled for Set yet - Set's triage table must
+#     be calibrated first (Main's R-table is Main-shaped); enabling the heal leg
+#     is a follow-up ticket with the desk.
+#   * A red triage verdict is data, not a tool failure: the job stays green as
+#     long as the watch leg itself works. A non-zero driver exit means the watch
+#     leg is broken - fail loud.
+#   * Rollback: delete this file (and optionally the driver copy); ledger
+#     entries already written stay valid history.
 name: rocqwash triage watch
 
 on:
   workflow_run:
-    workflows: ["Main CI 9.3"]
+    workflows: ["Coq CI"]
     types: [completed]
   schedule:
-    # reconcile pass: record recent cancelled runs (intent; NOT revived -
-    # 20261115 order, manual rerun only) + PR adjudication; no compile.
     - cron: '*/30 * * * *'
   workflow_dispatch:
     inputs:
@@ -43,7 +31,12 @@ on:
 
 permissions:
   actions: write
-  contents: write
+  contents: read
+
+# Tick dedup (20261221): all three triggers are observer/record semantics
+# (red triage watch, scheduled reconcile, dispatch test) - a superseded
+# in-flight pass is safe to cancel, so collapse the */30 pile-up.
+concurrency: {group: rocqwash-triage, cancel-in-progress: true}
 
 jobs:
   triage:
@@ -55,7 +48,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_run" ]; then
             RUN_ID="${{ github.event.workflow_run.id }}"
             CONCL="${{ github.event.workflow_run.conclusion }}"
-            echo "watch: Main CI 9.3 run $RUN_ID concluded $CONCL"
+            echo "watch: Coq CI run $RUN_ID concluded $CONCL"
             if [ "$CONCL" = "failure" ]; then
               echo "RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
               echo "HEAD_BRANCH=${{ github.event.workflow_run.head_branch }}" >> "$GITHUB_ENV"
@@ -74,17 +67,10 @@ jobs:
             fi
           fi
 
-      - name: Check out triage driver (main)
-        if: env.RUN_ID != ''
-        uses: actions/checkout@v5
-        with:
-          ref: main
-          # NO sparse-checkout here on purpose: this runner shares one
-          # cached checkout repo across all workflows, and a sparse pattern
-          # left enabled there silently collapses every later job's working
-          # tree to that pattern (20261114 #69 att2/att3 - furnace gates
-          # died on a missing scripts/gates). Full checkout only.
-
+      # Driver is invoked DIRECTLY from the local aligned clone (zero network):
+      # the runner shares this machine with D:/ComplexAnalysis/ConstructiveWorld-Set,
+      # whose HEAD the desk keeps aligned to origin/main. NETRED-immune by design
+      # (20261119 lesson: the checkout step died on github.com 443 three-fold).
       - name: Reconcile pass (scheduled backlog recovery)
         if: env.RECONCILE == '1'
         shell: C:/Progra~1/Git/bin/bash.exe -e {0}
@@ -92,7 +78,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/rocqwash-triage"
-          "/c/Program Files/Python313/python.exe" .github/scripts/rocqwash_triage.py \
+          "/c/Program Files/Python313/python.exe" "D:/ComplexAnalysis/ConstructiveWorld-Set/.github/scripts/rocqwash_triage.py" \
             --repo "${{ github.repository }}" \
             --run 0 \
             --out "$GITHUB_WORKSPACE/rocqwash-triage" \
@@ -100,22 +86,20 @@ jobs:
             --state-dir "D:/ComplexAnalysis/attn/_rocqwash_watch_inbox" \
             --reconcile
 
-      - name: Triage red run via local rocqwash MCP
+      - name: Triage red run via local rocqwash MCP (observer v1)
         if: env.RUN_ID != ''
         shell: C:/Progra~1/Git/bin/bash.exe -e {0}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/rocqwash-triage"
-          "/c/Program Files/Python313/python.exe" .github/scripts/rocqwash_triage.py \
+          "/c/Program Files/Python313/python.exe" "D:/ComplexAnalysis/ConstructiveWorld-Set/.github/scripts/rocqwash_triage.py" \
             --repo "${{ github.repository }}" \
             --run "$RUN_ID" \
             --out "$GITHUB_WORKSPACE/rocqwash-triage" \
             --inbox "D:/ComplexAnalysis/attn/_rocqwash_watch_inbox" \
             --state-dir "D:/ComplexAnalysis/attn/_rocqwash_watch_inbox" \
-            --heal \
-            --autofix \
-            --mirror "D:/ComplexAnalysis/ConstructiveWorld-Main" \
+            --mirror "D:/ComplexAnalysis/ConstructiveWorld-Set" \
             --head-branch "$HEAD_BRANCH" \
             --head-sha "$HEAD_SHA"
 

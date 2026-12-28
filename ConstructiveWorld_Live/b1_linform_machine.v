@@ -1,24 +1,33 @@
-(* 模块：b1_linform_machine.v —— π 系数整值线性形式机
-   （Euler arctan 连分式脊柱）。使命：arctan(1) = π/4 的 Euler 连分式
-   1/(1 + 1²/(3 + 2²/(5 + 3²/(7 + …)))) 的收敛子对 (p_n, q_n) ∈ Z²，
-   三项递归 p_n = (2n+1)p_n + n²p_{n−1}（一步对偶态 (P_n, P_{n−1}) 携带）
-   显式生成；闭合面：
-     ①行列式恒等式 b1cf_detT n = p_{Sn}q_n − p_n q_{Sn} = (−1)ⁿ(n!)²
-       （一步折叠 b1cf_det_step：D_{Sn} = −(Sn)²·D_n，双步归一案）；
-     ②分母正性 q_n ≥ 1 与单调 q_n ≤ q_{Sn}（QltT Set 桥）；
-     ③增长率肢 q_{Sn} ≤ (Sn)²·q_n 与望远镜 q_n ≤ (n!)²；
-     ④数值锚（p/q 表、行列式——独立复算比对点）。
-   与 Beukers 积分 I_n 的 |q_n·π/4 − p_n| = D_n·I_n 型恒等式需实积分
-   语义，由竞争判定件的具名供给槽承载（不在本件）。
-   依赖：S01_BaseRing（QeqT/QltT/Id）、S02_CauchyComplete、
-   b1_kernel_pointwise；Stdlib ZArith/Arith/Factorial/Lia。
-   对标：witness 先例件的四可迁移机形对位迁移线。
-   构造性：主语句面全 Set（QeqT/QltT）；证明体 Z 层为命题面推理载体
-   （律二：体内构造性 Prop 推导合法），Set 面经显式桥引理由 Z 事实补全；
-   Z 层环恒等式经 micromega 线性化（合法辅助整理步；本机 Z-ring 战术
-   损坏已在册登记，线性化通路不受影响）；零公理、零承认、零经典逻辑。
-   编译配方：source Live/toolchain/env.sh 后经 cpu_guard 包裹
-   rocq c -native-compiler no -q -Q . "" b1_linform_machine.v。 *)
+(* ConstructiveWorld-Set — integer-valued linear-form machine on the Z layer. *)
+
+(** * b1_linform_machine: the Euler arctan continued-fraction machine.
+
+    Mission.  Convergents [(p_n, q_n)] of the Euler continued fraction for
+    [arctan(1) = pi/4] = [1/(1 + 1^2/(3 + 2^2/(5 + 3^2/(7 + ...))))], generated
+    by the three-term recurrence carried as a one-step dual state [(P_n,
+    P_{n-1})].  Closed faces: the determinant identity [b1cf_detT n = (-1)^n
+    (n!)^2] (one-step fold, two-step induction); denominator positivity
+    [q_n >= 1], monotonicity [q_n <= q_{S n}] (QltT Set bridge), the growth
+    limb [q_{S n} <= (S n)^2 * q_n] and the telescope [q_n <= (n!)^2];
+    numerical anchors (independently recomputed).  The Beukers-type identity
+    [|q_n pi/4 - p_n| = D_n I_n] needs real integral semantics; it lives in
+    the named supply slot of the competing-judgement file.
+
+    Dependencies.  S01_BaseRing (QeqT/QltT/Id), S02_CauchyComplete,
+    b1_kernel_pointwise; Stdlib ZArith/Arith/Factorial/Lia, Setoid,
+    Morphisms, Qfield.
+
+    References.  The witness-precedence file family; machine-shape transfer
+    of the four transferable properties.
+
+    Constructivity.  Statement faces all [Set] (QeqT/QltT); Z-layer proof
+    bodies are propositional reasoning carriers (in-body constructive Prop
+    derivation is legal), Set faces completed by explicit bridge citations
+    of Z facts; Z-ring identities via micromega linearization (the local
+    Z-ring tactic is broken on record).  Axioms: none; no classical logic.
+
+    Build.  Source Live/toolchain/env.sh, then inside the cpu_guard wrapper
+    run [rocq c -native-compiler no -q -Q . "" b1_linform_machine.v]. *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith Arith.Arith
   Arith.Factorial Lia.
@@ -30,9 +39,25 @@ Require Import b1_kernel_pointwise.
 Open Scope Z_scope.
 Open Scope Q_scope.
 
-(* ========== §0 Z→Q Set 桥与算术证书 ========== *)
+(* ========== Section 0. Preliminaries: the Id <-> eq and Z-order Set-bridge kit (in-file local bridge kit, canonical form) ========== *)
 
-(* Z 相等 → QeqT(#1 嵌入) *)
+Definition Id_eq {A : Set} (x y : A) (H : Id x y) : x = y.
+Proof. destruct H. apply eq_refl. Defined.
+
+Definition eq_Id {A : Set} (x y : A) (H : x = y) : Id x y.
+Proof. destruct H. apply id_refl. Defined.
+
+Definition ZLeT (a b : Z) : Set := Id (Z.leb a b) true.
+
+Lemma ZLeT_drop : forall a b : Z, ZLeT a b -> (a <= b)%Z.
+Proof. intros a b H. apply Z.leb_le. exact (Id_eq _ _ H). Defined.
+
+Lemma ZLeT_lift : forall a b : Z, (a <= b)%Z -> ZLeT a b.
+Proof. intros a b H. exact (eq_Id _ _ (proj2 (Z.leb_le a b) H)). Defined.
+
+(* ========== Section 0. The Z->Q Set bridge and arithmetic certificates ========== *)
+
+(* Z equality -> QeqT (the #1 embedding) *)
 Lemma b1_zeq_qeqT1 : forall a b : Z, (a = b)%Z -> QeqT (a # 1) (b # 1).
 Proof.
   intros a b Hab.
@@ -42,7 +67,7 @@ Proof.
   exact (qeq_imp_qeqT ((a # 1)%Q) ((b # 1)%Q) Hq).
 Qed.
 
-(* Z 序 1 ≤ z → QltT 0 (z#1)（严格档） *)
+(* Z order 1 <= z -> QltT 0 (z#1) (strict tier) *)
 Lemma b1_zle1_qltT0 : forall z : Z, (1 <= z)%Z -> QltT 0 (z # 1).
 Proof.
   intros z Hz. unfold QltT, Qlt_bool, Qcompare, Qle. cbn [Qnum Qden].
@@ -53,11 +78,13 @@ Proof.
   - exfalso. apply (proj1 (Z.compare_gt_iff 0 z)) in Ez. lia.
 Qed.
 
-(* 2k+3 ≤ (k+2)²（完全平方折叠：(k+2)² = (k+1)² + (2k+3)，(k+1)² ≥ 0） *)
-Lemma b1_sq_ge_2k3 : forall k : Z, (2 * k + 3 <= (k + 2) * (k + 2))%Z.
+(* 2k+3 <= (k+2)^2 (perfect-square fold: (k+2)^2 = (k+1)^2 + (2k+3), and (k+1)^2 >= 0) *)
+Lemma b1_sq_ge_2k3 : forall k : Z, ZLeT (2 * k + 3)%Z ((k + 2) * (k + 2))%Z.
 Proof.
   intro k.
-  assert (Hp : (0 <= (k + 1) * (k + 1))%Z) by (apply b1_zsq_nonneg).
+  apply ZLeT_lift.
+  assert (Hp : (0 <= (k + 1) * (k + 1))%Z)
+    by (exact (ZLeT_drop _ _ (b1_zsq_nonneg (k + 1)%Z))).
   replace ((k + 2) * (k + 2))%Z
     with ((k + 1) * (k + 1) + (2 * k + 3))%Z by lia.
   apply (Z.le_trans (2 * k + 3) (0 + (2 * k + 3))%Z
@@ -66,18 +93,21 @@ Proof.
   - apply (Zplus_le_compat_r 0 ((k + 1) * (k + 1)) (2 * k + 3)). exact Hp.
 Qed.
 
-(* 1 ≤ S n（nat 局部件） *)
-Lemma b1_1leS : forall n : nat, (1 <= Datatypes.S n)%nat.
-Proof. intro n. apply (proj1 (Nat.succ_le_mono 0 n)). apply Nat.le_0_l. Qed.
-
-(* 1 ≤ z → Z.pos (Z.to_pos z) = z（positive 读形还原） *)
-Lemma b1_zpos_of : forall z : Z, (1 <= z)%Z -> Z.pos (Z.to_pos z) = z.
+(* 1 <= S n (nat-layer local lemma) *)
+Lemma b1_1leS : forall n : nat, NatLe 1 (Datatypes.S n).
 Proof.
-  intro z. destruct z as [| p | p]; cbn [Z.to_pos];
-    [ lia | reflexivity | lia ].
+  intro n. apply NatLe_lift. apply (proj1 (Nat.succ_le_mono 0 n)).
+  apply Nat.le_0_l.
 Qed.
 
-(* ========== §1 连分式收敛子（一步对偶态递归，守卫安全形） ========== *)
+(* 1 <= z -> Z.pos (Z.to_pos z) = z (positive read-back form) *)
+Lemma b1_zpos_of : forall z : Z, (1 <= z)%Z -> Id (Z.pos (Z.to_pos z)) z.
+Proof.
+  intros z Hz. destruct z as [| p | p]; cbn [Z.to_pos];
+    [ exfalso; lia | apply id_refl | exfalso; lia ].
+Qed.
+
+(* ========== Section 1. Continued-fraction convergents (one-step dual-state recursion, guard-safe form) ========== *)
 
 Fixpoint b1cfP (n : nat) : Z * Z :=
   match n with
@@ -110,102 +140,107 @@ Fixpoint b1cfQ (n : nat) : Z * Z :=
 Definition b1cf_p (n : nat) : Z := fst (b1cfP n).
 Definition b1cf_q (n : nat) : Z := fst (b1cfQ n).
 
-Lemma b1cf_p0 : b1cf_p 0 = 0%Z. Proof. reflexivity. Qed.
-Lemma b1cf_p1 : b1cf_p 1 = 1%Z. Proof. reflexivity. Qed.
-Lemma b1cf_q0 : b1cf_q 0 = 1%Z. Proof. reflexivity. Qed.
-Lemma b1cf_q1 : b1cf_q 1 = 1%Z. Proof. reflexivity. Qed.
+Lemma b1cf_p0 : Id (b1cf_p 0) 0%Z. Proof. apply id_refl. Qed.
+Lemma b1cf_p1 : Id (b1cf_p 1) 1%Z. Proof. apply id_refl. Qed.
+Lemma b1cf_q0 : Id (b1cf_q 0) 1%Z. Proof. apply id_refl. Qed.
+Lemma b1cf_q1 : Id (b1cf_q 1) 1%Z. Proof. apply id_refl. Qed.
 
-(* 二步展开（定义性；iota 全约简） *)
+(* Two-step unfolding (definitional; full iota reduction) *)
 Lemma b1cfP_stepS : forall k : nat,
-  b1cfP (Datatypes.S (Datatypes.S k))
-  = let (p1, p2) := b1cfP (Datatypes.S k) in
-    ((Z.of_nat ((2 * Datatypes.S k + 1)%nat) * p1
-      + Z.of_nat (Datatypes.S k) * Z.of_nat (Datatypes.S k) * p2)%Z, p1).
-Proof. intros k. reflexivity. Qed.
+  Id (b1cfP (Datatypes.S (Datatypes.S k)))
+     (let (p1, p2) := b1cfP (Datatypes.S k) in
+      ((Z.of_nat ((2 * Datatypes.S k + 1)%nat) * p1
+        + Z.of_nat (Datatypes.S k) * Z.of_nat (Datatypes.S k) * p2)%Z, p1)).
+Proof. intros k. apply id_refl. Qed.
 
 Lemma b1cfQ_stepS : forall k : nat,
-  b1cfQ (Datatypes.S (Datatypes.S k))
-  = let (q1, q2) := b1cfQ (Datatypes.S k) in
-    ((Z.of_nat ((2 * Datatypes.S k + 1)%nat) * q1
-      + Z.of_nat (Datatypes.S k) * Z.of_nat (Datatypes.S k) * q2)%Z, q1).
-Proof. intros k. reflexivity. Qed.
+  Id (b1cfQ (Datatypes.S (Datatypes.S k)))
+     (let (q1, q2) := b1cfQ (Datatypes.S k) in
+      ((Z.of_nat ((2 * Datatypes.S k + 1)%nat) * q1
+        + Z.of_nat (Datatypes.S k) * Z.of_nat (Datatypes.S k) * q2)%Z, q1)).
+Proof. intros k. apply id_refl. Qed.
 
-(* 一步递归展开（对偶态；n ≥ 1 域，基档例外由前提排除） *)
+(* One-step recursive unfolding (dual state; domain n >= 1, the base case excluded by the premise) *)
 Lemma b1cf_p_unfold1 : forall n : nat, (1 <= n)%nat ->
-  b1cf_p (Datatypes.S n)
-  = (Z.of_nat ((2 * n + 1)%nat) * fst (b1cfP n)
-     + Z.of_nat n * Z.of_nat n * snd (b1cfP n))%Z.
+  Id (b1cf_p (Datatypes.S n))
+     ((Z.of_nat ((2 * n + 1)%nat) * fst (b1cfP n)
+       + Z.of_nat n * Z.of_nat n * snd (b1cfP n))%Z).
 Proof.
   intros n Hn. destruct n as [| k].
   - exfalso. lia.
   - unfold b1cf_p.
-    rewrite (b1cfP_stepS k).
+    rewrite (Id_eq _ _ (b1cfP_stepS k)).
     destruct (b1cfP (Datatypes.S k)) as [a b].
-    reflexivity.
+    apply id_refl.
 Qed.
 
 Lemma b1cf_q_unfold1 : forall n : nat, (1 <= n)%nat ->
-  b1cf_q (Datatypes.S n)
-  = (Z.of_nat ((2 * n + 1)%nat) * fst (b1cfQ n)
-     + Z.of_nat n * Z.of_nat n * snd (b1cfQ n))%Z.
+  Id (b1cf_q (Datatypes.S n))
+     ((Z.of_nat ((2 * n + 1)%nat) * fst (b1cfQ n)
+       + Z.of_nat n * Z.of_nat n * snd (b1cfQ n))%Z).
 Proof.
   intros n Hn. destruct n as [| k].
   - exfalso. lia.
   - unfold b1cf_q.
-    rewrite (b1cfQ_stepS k).
+    rewrite (Id_eq _ _ (b1cfQ_stepS k)).
     destruct (b1cfQ (Datatypes.S k)) as [a b].
-    reflexivity.
+    apply id_refl.
 Qed.
 
-(* 对偶态第二位面（fst 形）：snd (b1cfP (S n)) = P_n、snd (b1cfQ (S n)) = Q_n *)
-Lemma b1cf_p_snd_f : forall n : nat, snd (b1cfP (Datatypes.S n)) = fst (b1cfP n).
+(* Dual-state second component (fst form): snd (b1cfP (S n)) = P_n and snd (b1cfQ (S n)) = Q_n *)
+Lemma b1cf_p_snd_f : forall n : nat,
+  Id (snd (b1cfP (Datatypes.S n))) (fst (b1cfP n)).
 Proof.
   intros n. destruct n as [| k].
-  - reflexivity.
-  - rewrite (b1cfP_stepS k).
+  - apply id_refl.
+  - rewrite (Id_eq _ _ (b1cfP_stepS k)).
     destruct (b1cfP (Datatypes.S k)) as [a b].
-    reflexivity.
+    apply id_refl.
 Qed.
 
-Lemma b1cf_q_snd_f : forall n : nat, snd (b1cfQ (Datatypes.S n)) = fst (b1cfQ n).
+Lemma b1cf_q_snd_f : forall n : nat,
+  Id (snd (b1cfQ (Datatypes.S n))) (fst (b1cfQ n)).
 Proof.
   intros n. destruct n as [| k].
-  - reflexivity.
-  - rewrite (b1cfQ_stepS k).
+  - apply id_refl.
+  - rewrite (Id_eq _ _ (b1cfQ_stepS k)).
     destruct (b1cfQ (Datatypes.S k)) as [a b].
-    reflexivity.
+    apply id_refl.
 Qed.
 
-(* ========== §2 行列式恒等式（主铸承重） ========== *)
+(* ========== Section 2. The determinant identity (the main load-bearing statement) ========== *)
 
-(* D_n := p_{Sn}·q_n − p_n·q_{Sn} *)
+(* D_n := p_{S n} * q_n - p_n * q_{S n} *)
 Definition b1cf_detT (n : nat) : Z :=
   (b1cf_p (Datatypes.S n) * b1cf_q n - b1cf_p n * b1cf_q (Datatypes.S n))%Z.
 
-(* 线性形式消去核：(t·a + v·b)·c − a·(t·c + v·d) = −v·(a·d − b·c)
-   （全整数变元恒等式；纯分配律＋对消） *)
+(* Linear-form elimination core: (t*a + v*b)*c - a*(t*c + v*d) = -v*(a*d - b*c)
+   (an all-integer-variable identity; pure distributivity and cancellation) *)
 Lemma b1_z_lform_core : forall a b c d t v : Z,
-  ((t * a + v * b) * c - a * (t * c + v * d)
-   = (-(v)) * (a * d - b * c))%Z.
-Proof. intros a b c d t v. lia. Qed.
+  Id (((t * a + v * b) * c - a * (t * c + v * d))%Z)
+     (((-(v)) * (a * d - b * c))%Z).
+Proof. intros a b c d t v. apply eq_Id. lia. Qed.
 
-(* 行列式步核：−(x²)·(p f²) = (−p)·(xf)·(xf)（全整数变元恒等式） *)
+(* Determinant step core: -(x^2)*(p f^2) = (-p)*(x f)*(x f) (an all-integer-variable identity) *)
 Lemma b1_z_det_core : forall x f p : Z,
-  ((-(x * x)) * (p * f * f) = (Z.opp 1 * p) * (x * f) * (x * f))%Z.
-Proof. intros x f p. lia. Qed.
+  Id (((-(x * x)) * (p * f * f))%Z)
+     (((Z.opp 1 * p) * (x * f) * (x * f))%Z).
+Proof. intros x f p. apply eq_Id. lia. Qed.
 
-(* 一步折叠：D_{Sn} = −(Sn)²·D_n（双步递归展开＋线性形式消去核） *)
+(* One-step fold: D_{S n} = -(S n)^2 * D_n (two-step recursive unfolding + the linear-form elimination core) *)
 Lemma b1cf_det_step : forall n : nat,
-  b1cf_detT (Datatypes.S n)
-  = (-(Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n))
-     * b1cf_detT n)%Z.
+  Id (b1cf_detT (Datatypes.S n))
+     ((-(Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n))
+       * b1cf_detT n)%Z).
 Proof.
   intro n.
   unfold b1cf_detT.
-  rewrite (b1cf_p_unfold1 (Datatypes.S n) (b1_1leS n)).
-  rewrite (b1cf_q_unfold1 (Datatypes.S n) (b1_1leS n)).
-  rewrite (b1cf_p_snd_f n).
-  rewrite (b1cf_q_snd_f n).
+  rewrite (Id_eq _ _ (b1cf_p_unfold1 (Datatypes.S n)
+                       (NatLe_drop 1 (Datatypes.S n) (b1_1leS n)))).
+  rewrite (Id_eq _ _ (b1cf_q_unfold1 (Datatypes.S n)
+                       (NatLe_drop 1 (Datatypes.S n) (b1_1leS n)))).
+  rewrite (Id_eq _ _ (b1cf_p_snd_f n)).
+  rewrite (Id_eq _ _ (b1cf_q_snd_f n)).
   unfold b1cf_p, b1cf_q.
   apply (b1_z_lform_core
           (fst (b1cfP (Datatypes.S n))) (fst (b1cfP n))
@@ -214,18 +249,17 @@ Proof.
           (Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n))).
 Qed.
 
-(* 行列式恒等式（Z 核）：D_n = (−1)ⁿ·(n!)² *)
+(* The determinant identity (Z core): D_n = (-1)^n * (n!)^2 *)
 Theorem b1cf_det_eq : forall n : nat,
-  b1cf_detT n
-  = (Z.pow (Z.opp 1) (Z.of_nat n) * Z.of_nat (fact n) * Z.of_nat (fact n))%Z.
+  Id (b1cf_detT n)
+     ((Z.pow (Z.opp 1) (Z.of_nat n) * Z.of_nat (fact n) * Z.of_nat (fact n))%Z).
 Proof.
   induction n as [| n IH].
-  - unfold b1cf_detT. rewrite b1cf_p1, b1cf_p0, b1cf_q1, b1cf_q0.
-    cbn [fact]. reflexivity.
-  - rewrite (b1cf_det_step n). rewrite IH.
-    (* 本 stdlib 无 Nat.fact_succ/Z.pow_succ_r'（probe 实锤）：fact (S n)
-       定义性换岸（cbn [fact] iota＋inj_mul）＋ Z.pow_succ_r（0≤m 前提档，
-       m=Z.of_nat n 由 Nat2Z.is_nonneg 供给）显式补全。 *)
+  - unfold b1cf_detT. cbn [fact]. apply id_refl.
+  - rewrite (Id_eq _ _ (b1cf_det_step n)). rewrite (Id_eq _ _ IH).
+    (* This stdlib lacks Nat.fact_succ / Z.pow_succ_r' (established by probe):
+       fact (S n) takes the definitional detour (cbn [fact] iota + inj_mul) and
+       Z.pow_succ_r (premise tier 0 <= m, m = Z.of_nat n via Nat2Z.is_nonneg). *)
     replace (Z.of_nat (fact (Datatypes.S n)))
       with ((Z.of_nat (Datatypes.S n) * Z.of_nat (fact n))%Z)
       by (cbn [fact]; rewrite Nat2Z.inj_mul; reflexivity).
@@ -238,39 +272,42 @@ Proof.
                          (Z.pow (Z.opp 1) (Z.of_nat n))).
 Qed.
 
-(* 行列式恒等式（Set 证书形） *)
+(* The determinant identity (Set certificate form) *)
 Theorem b1cf_det : forall n : nat,
   QeqT ((b1cf_detT n) # 1)
        ((Z.pow (Z.opp 1) (Z.of_nat n) * Z.of_nat (fact n) * Z.of_nat (fact n)) # 1).
 Proof.
-  intros n. apply b1_zeq_qeqT1. exact (b1cf_det_eq n).
+  intros n. apply b1_zeq_qeqT1. exact (Id_eq _ _ (b1cf_det_eq n)).
 Qed.
 
-(* ========== §3 分母正性、单调与增长率（Z 核＋Set 桥） ========== *)
+(* ========== Section 3. Denominator positivity, monotonicity and growth (Z core + Set bridge) ========== *)
 
-(* q ≥ 1（Z 核；双基档对归纳，全部线性链） *)
-Lemma b1cf_q_ge1 : forall n : nat, (1 <= b1cf_q n)%Z.
+(* q >= 1 (Z core; a two-base pairing drives the induction, all chains linear) *)
+Lemma b1cf_q_ge1 : forall n : nat, ZLeT 1 (b1cf_q n).
 Proof.
   intro n.
   assert (Hpair : forall k : nat,
             (1 <= b1cf_q k)%Z /\ (1 <= b1cf_q (Datatypes.S k))%Z).
   { induction k as [| k IHk].
-    - split; [rewrite b1cf_q0 | rewrite b1cf_q1]; apply Z.le_refl.
+    - split; [rewrite (Id_eq _ _ b1cf_q0) | rewrite (Id_eq _ _ b1cf_q1)];
+        apply Z.le_refl.
     - destruct IHk as [H0 H1].
       split.
       + exact H1.
-      + rewrite (b1cf_q_unfold1 (Datatypes.S k) (b1_1leS k)).
-        (* 本 stdlib 无 Z.mul_le_mono_l/Z.le_add_r（probe 实锤）：
-           0≤p 前提档 Z.mul_le_mono_nonneg_l/r ＋ Y≥0 证书 lia 收束替岸 *)
+      + rewrite (Id_eq _ _ (b1cf_q_unfold1 (Datatypes.S k)
+                             (NatLe_drop 1 (Datatypes.S k) (b1_1leS k)))).
+        (* This stdlib lacks Z.mul_le_mono_l / Z.le_add_r (established by probe):
+           premise tier 0 <= p via Z.mul_le_mono_nonneg_l/r, plus a Y >= 0 certificate closed by lia. *)
         assert (Hq2 : (1 <= snd (b1cfQ (Datatypes.S k)))%Z).
-        { rewrite b1cf_q_snd_f. exact H0. }
+        { rewrite (Id_eq _ _ (b1cf_q_snd_f k)). exact H0. }
         assert (Hx : (0 <= Z.of_nat (Datatypes.S k) * Z.of_nat (Datatypes.S k)
                             * snd (b1cfQ (Datatypes.S k)))%Z).
         { assert (Hs0 : (0 <= snd (b1cfQ (Datatypes.S k)))%Z) by lia.
           pose proof (Z.mul_le_mono_nonneg_r 0
             (Z.of_nat (Datatypes.S k) * Z.of_nat (Datatypes.S k))
             (snd (b1cfQ (Datatypes.S k))) Hs0
-            (b1_zsq_nonneg (Z.of_nat (Datatypes.S k)))) as HH.
+            (ZLeT_drop _ _
+              (b1_zsq_nonneg (Z.of_nat (Datatypes.S k))))) as HH.
           rewrite Z.mul_0_l in HH. exact HH. }
         apply (Z.le_trans 1
                  (Z.of_nat ((2 * Datatypes.S k + 1)%nat)
@@ -282,18 +319,18 @@ Proof.
              ++ apply Nat2Z.is_nonneg.
              ++ exact H1.
         * lia. }
-  exact (proj1 (Hpair n)).
+  apply ZLeT_lift. exact (proj1 (Hpair n)).
 Qed.
 
-(* 分母正性（Set 证书形，严格档） *)
+(* Denominator positivity (Set certificate form, strict tier) *)
 Theorem b1cf_q_pos : forall n : nat, QltT 0 ((b1cf_q n) # 1).
 Proof.
-  intros n. apply b1_zle1_qltT0. exact (b1cf_q_ge1 n).
+  intros n. apply b1_zle1_qltT0. exact (ZLeT_drop _ _ (b1cf_q_ge1 n)).
 Qed.
 
-(* 单调：q_n ≤ q_{Sn}（Z 核；基档两枚＋步档加法支配） *)
+(* Monotonicity: q_n <= q_{S n} (Z core; two base cases + the step case by additive domination) *)
 Theorem b1cf_q_mono : forall n : nat,
-  (b1cf_q n <= b1cf_q (Datatypes.S n))%Z.
+  ZLeT (b1cf_q n) (b1cf_q (Datatypes.S n)).
 Proof.
   intro n.
   assert (Hpair : forall k : nat,
@@ -302,8 +339,8 @@ Proof.
                 <= b1cf_q (Datatypes.S (Datatypes.S k)))%Z).
   { induction k as [| k IHk].
     - split.
-      + rewrite b1cf_q0, b1cf_q1. apply Z.le_refl.
-      + rewrite (b1cf_q_unfold1 1 (Nat.le_refl 1)).
+      + rewrite (Id_eq _ _ b1cf_q0), (Id_eq _ _ b1cf_q1). apply Z.le_refl.
+      + rewrite (Id_eq _ _ (b1cf_q_unfold1 1 (Nat.le_refl 1))).
         change (b1cf_q 1) with 1%Z.
         change (Z.of_nat ((2 * Datatypes.S 0 + 1)%nat)) with 3%Z.
         change (Z.of_nat (Datatypes.S 0)) with 1%Z.
@@ -313,13 +350,15 @@ Proof.
     - destruct IHk as [H0 H1].
       split.
       + exact H1.
-      + rewrite (b1cf_q_unfold1 (Datatypes.S (Datatypes.S k))
-                   (b1_1leS (Datatypes.S k))).
-        unfold b1cf_q. rewrite b1cf_q_snd_f.
-        (* 本 stdlib 无 Z.le_add_l（probe 实锤）：B ≤ c·B（1≤B·1≤c 乘子链）
-           ＋ T2 ≥ 0 证书后 lia 收束替岸 *)
+      + rewrite (Id_eq _ _ (b1cf_q_unfold1 (Datatypes.S (Datatypes.S k))
+                             (NatLe_drop 1 (Datatypes.S (Datatypes.S k))
+                                          (b1_1leS (Datatypes.S k))))).
+        unfold b1cf_q. rewrite (Id_eq _ _ (b1cf_q_snd_f (Datatypes.S k))).
+        (* This stdlib lacks Z.le_add_l (established by probe): B <= c*B via the
+           multiplier chain (1 <= B, 1 <= c) plus a T2 >= 0 certificate, closed by lia. *)
         assert (H1B : (1 <= fst (b1cfQ (Datatypes.S (Datatypes.S k))))%Z)
-          by exact (b1cf_q_ge1 (Datatypes.S (Datatypes.S k))).
+          by exact (ZLeT_drop _ _
+                      (b1cf_q_ge1 (Datatypes.S (Datatypes.S k)))).
         assert (HB : (fst (b1cfQ (Datatypes.S (Datatypes.S k)))
                     <= Z.of_nat ((2 * Datatypes.S (Datatypes.S k) + 1)%nat)
                       * fst (b1cfQ (Datatypes.S (Datatypes.S k))))%Z).
@@ -334,35 +373,38 @@ Proof.
                              * Z.of_nat (Datatypes.S (Datatypes.S k))
                              * fst (b1cfQ (Datatypes.S k)))%Z).
         { assert (H1A2 : (1 <= fst (b1cfQ (Datatypes.S k)))%Z)
-            by exact (b1cf_q_ge1 (Datatypes.S k)).
+            by exact (ZLeT_drop _ _ (b1cf_q_ge1 (Datatypes.S k))).
           assert (H0A2 : (0 <= fst (b1cfQ (Datatypes.S k)))%Z) by lia.
           pose proof (Z.mul_le_mono_nonneg_r 0
             (Z.of_nat (Datatypes.S (Datatypes.S k)) * Z.of_nat (Datatypes.S (Datatypes.S k)))
             (fst (b1cfQ (Datatypes.S k))) H0A2
-            (b1_zsq_nonneg (Z.of_nat (Datatypes.S (Datatypes.S k))))) as HH.
+            (ZLeT_drop _ _
+              (b1_zsq_nonneg (Z.of_nat (Datatypes.S (Datatypes.S k)))))) as HH.
           rewrite Z.mul_0_l in HH. exact HH. }
         lia. }
-  exact (proj1 (Hpair n)).
+  apply ZLeT_lift. exact (proj1 (Hpair n)).
 Qed.
 
-(* 平方移位恒等式：(2k+3) + (k+1)² = (k+2)²（Z 读形） *)
+(* Square-shift identity: (2k+3) + (k+1)^2 = (k+2)^2 (Z reading) *)
 Lemma b1_z_sq_shift : forall k : nat,
-  (Z.of_nat ((2 * Datatypes.S k + 1)%nat)
-  + Z.of_nat (Datatypes.S k) * Z.of_nat (Datatypes.S k)
-  = Z.of_nat (Datatypes.S (Datatypes.S k))
-    * Z.of_nat (Datatypes.S (Datatypes.S k)))%Z.
-Proof. intro k. lia. Qed.
+  Id ((Z.of_nat ((2 * Datatypes.S k + 1)%nat)
+       + Z.of_nat (Datatypes.S k) * Z.of_nat (Datatypes.S k))%Z)
+     ((Z.of_nat (Datatypes.S (Datatypes.S k))
+       * Z.of_nat (Datatypes.S (Datatypes.S k)))%Z).
+Proof. intro k. apply eq_Id. lia. Qed.
 
-(* 增长率步：q_{Sn} ≤ (Sn)²·q_n（单调肢＋平方移位） *)
+(* Growth step: q_{S n} <= (S n)^2 * q_n (monotonicity limb + the square shift) *)
 Theorem b1cf_q_growth : forall n : nat,
-  (b1cf_q (Datatypes.S n)
-   <= Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n) * b1cf_q n)%Z.
+  ZLeT (b1cf_q (Datatypes.S n))
+       ((Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n) * b1cf_q n)%Z).
 Proof.
   induction n as [| n IHn].
-  - rewrite b1cf_q1, b1cf_q0.
+  - rewrite (Id_eq _ _ b1cf_q1), (Id_eq _ _ b1cf_q0).
     change (Z.of_nat (Datatypes.S 0)) with 1%Z.
-    apply Z.le_refl.
-  - rewrite (b1cf_q_unfold1 (Datatypes.S n) (b1_1leS n)).
+    apply id_refl.
+  - apply ZLeT_lift.
+    rewrite (Id_eq _ _ (b1cf_q_unfold1 (Datatypes.S n)
+                         (NatLe_drop 1 (Datatypes.S n) (b1_1leS n)))).
     apply (Z.le_trans _ ((Z.of_nat (2 * Datatypes.S n + 1)%nat
                           + Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n))
                          * b1cf_q (Datatypes.S n))%Z _).
@@ -370,65 +412,67 @@ Proof.
       apply Zplus_le_compat.
       * apply Z.le_refl.
       * apply Z.mul_le_mono_nonneg_l.
-        -- apply b1_zsq_nonneg.
-        -- rewrite b1cf_q_snd_f. exact (b1cf_q_mono n).
-    + rewrite <- (b1_z_sq_shift n). apply Z.le_refl.
+        -- exact (ZLeT_drop _ _ (b1_zsq_nonneg _)).
+        -- rewrite (Id_eq _ _ (b1cf_q_snd_f n)).
+           exact (ZLeT_drop _ _ (b1cf_q_mono n)).
+    + rewrite <- (Id_eq _ _ (b1_z_sq_shift n)). apply Z.le_refl.
 Qed.
 
-(* 平方乘积重排：(a²)(f²) = (af)²（Z 恒等式） *)
+(* Square-product regrouping: (a^2)*(f^2) = (a f)^2 (Z identity) *)
 Lemma b1_z_sq_mul_sq : forall a f : Z,
-  ((a * a) * (f * f) = (a * f) * (a * f))%Z.
-Proof. intros a f. lia. Qed.
+  Id (((a * a) * (f * f))%Z) (((a * f) * (a * f))%Z).
+Proof. intros a f. apply eq_Id. lia. Qed.
 
-(* 望远镜：q_n ≤ (n!)² *)
+(* Telescope: q_n <= (n!)^2 *)
 Theorem b1cf_q_le_fact_sq : forall n : nat,
-  (b1cf_q n <= Z.of_nat (fact n) * Z.of_nat (fact n))%Z.
+  ZLeT (b1cf_q n) ((Z.of_nat (fact n) * Z.of_nat (fact n))%Z).
 Proof.
   induction n as [| n IH].
-  - rewrite b1cf_q0. cbn [fact].
-    change (Z.of_nat 1) with 1%Z. apply Z.le_refl.
-  - apply (Z.le_trans _ (Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n)
-                           * (Z.of_nat (fact n) * Z.of_nat (fact n)))%Z _).
+  - rewrite (Id_eq _ _ b1cf_q0). cbn [fact].
+    change (Z.of_nat 1) with 1%Z. apply id_refl.
+  - apply ZLeT_lift.
+    apply (Z.le_trans _ (Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n)
+                         * (Z.of_nat (fact n) * Z.of_nat (fact n)))%Z _).
     + apply (Z.le_trans _ (Z.of_nat (Datatypes.S n) * Z.of_nat (Datatypes.S n)
-                             * b1cf_q n)%Z _).
-      * exact (b1cf_q_growth n).
+                           * b1cf_q n)%Z _).
+      * exact (ZLeT_drop _ _ (b1cf_q_growth n)).
       * apply Z.mul_le_mono_nonneg_l.
-        -- apply b1_zsq_nonneg.
-        -- exact IH.
+        -- exact (ZLeT_drop _ _ (b1_zsq_nonneg _)).
+        -- exact (ZLeT_drop _ _ IH).
     + replace (Z.of_nat (fact (Datatypes.S n)))
         with ((Z.of_nat (Datatypes.S n) * Z.of_nat (fact n))%Z)
         by (cbn [fact]; rewrite Nat2Z.inj_mul; reflexivity).
-      rewrite (b1_z_sq_mul_sq (Z.of_nat (Datatypes.S n))
-                              (Z.of_nat (fact n))).
+      rewrite (Id_eq _ _ (b1_z_sq_mul_sq (Z.of_nat (Datatypes.S n))
+                              (Z.of_nat (fact n)))).
       apply Z.le_refl.
 Qed.
 
-(* ========== §4 数值锚（独立复算比对点） ========== *)
+(* ========== Section 4. Numerical anchors (independently recomputed comparison points) ========== *)
 
-(* 锚一：p_3 = 19（连分式收敛子 19/24 的分子） *)
+(* Anchor 1: p_3 = 19 (numerator of the convergent 19/24) *)
 Lemma b1cf_p_anchor3 : Id (b1cf_p 3) (19%Z).
 Proof. reflexivity. Qed.
 
-(* 锚二：q_3 = 24（分母） *)
+(* Anchor 2: q_3 = 24 (the denominator) *)
 Lemma b1cf_q_anchor3 : Id (b1cf_q 3) (24%Z).
 Proof. reflexivity. Qed.
 
-(* 锚三：p_4 = 160, q_4 = 204（40/51 的未约分形） *)
+(* Anchor 3: p_4 = 160, q_4 = 204 (the unreduced form of 40/51) *)
 Lemma b1cf_p_anchor4 : Id (b1cf_p 4) (160%Z).
 Proof. reflexivity. Qed.
 
 Lemma b1cf_q_anchor4 : Id (b1cf_q 4) (204%Z).
 Proof. reflexivity. Qed.
 
-(* 锚四：行列式 D_3 = p_4q_3 − p_3q_4 = 3840 − 3876 = −36 = (−1)³·(3!)² *)
+(* Anchor 4: determinant D_3 = p_4 q_3 - p_3 q_4 = 3840 - 3876 = -36 = (-1)^3 * (3!)^2 *)
 Lemma b1cf_det_anchor3 : Id (b1cf_detT 3) ((-36)%Z).
 Proof. reflexivity. Qed.
 
-(* 锚五：D_2 = p_3q_2 − p_2q_3 = 76 − 72 = 4 = (−1)²·(2!)² *)
+(* Anchor 5: D_2 = p_3 q_2 - p_2 q_3 = 76 - 72 = 4 = (-1)^2 * (2!)^2 *)
 Lemma b1cf_det_anchor2 : Id (b1cf_detT 2) (4%Z).
 Proof. reflexivity. Qed.
 
-(* ========== §5 在件检验与假设审计 ========== *)
+(* ========== Section 5. In-file checks and the assumption audit ========== *)
 
 Check b1cf_det.
 Check b1cf_det_eq.
@@ -441,4 +485,5 @@ Print Assumptions b1cf_det.
 Print Assumptions b1cf_det_eq.
 Print Assumptions b1cf_q_pos.
 Print Assumptions b1cf_q_mono.
+Print Assumptions b1cf_q_growth.
 Print Assumptions b1cf_q_le_fact_sq.

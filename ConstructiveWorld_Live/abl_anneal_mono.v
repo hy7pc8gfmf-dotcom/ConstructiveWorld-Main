@@ -1,45 +1,42 @@
 (* ==========================================================================)
-   abl_anneal_mono.v —— 退火静态前置：δ*(T) 与步数预算对温度 T 的单调面（清单 A2）
-   使命: 按既定定理清单 A2（温度窗注意力面 §③A2）
-     落「退火静态前置」三件套——只做静态单调偏序面，退火动态调度留给停时线：
-     【ANM-1 核件】δ*(T) 对 T 单调：T ≤ T'（同正温）⟹ δ*(T) ≤ δ*(T')，其中
-       δ*(T) := e^{−c/T}、c := 2Δ = plus Delta Delta 显式（锚点实拍：AttnDoeblin
-       BoundedSoftmax 区 δ* := lo·lo、lo := e^{−Δ/T}、δ* = e^{−2Δ/T}，:693
-       bs_minorization 区；实参表勘正在案）。退火语义即：温度降 ⟹ δ* 降。
-     【ANM-2..4 衔接链】rate(T) := 1 − δ*(T) 随 T 升而降（乘法换向 + pow 单调）：
-       T ≤ T' ⟹ rate(T')ⁿ ≤ rate(T)ⁿ（S04 r_pow 口径）。
-     【ANM-5/6 静态步数面】预算传递件（「存在单调上界 k̃」形，即 S 报告 A2 存疑 4
-       预案的构造性闭合）：若 k 步静态界 (1−δ*(T))^k·TV0 ≤ budget 关住预算（冷端），
-       则同一 k 在 T' ≥ T（热端）亦关住。方向如实记录：本模型下温度升 ⟹ 步数降
-       （k 对 T 反单调）；冷端见证是热端见证。min-k 选择子的选择面反单调件待
-       k_select 单调面在册后一行衔接（BW 进行中件依令不依赖，本件零使用计算器）。
-   依赖: 本库 S01_BaseRing（RealInterfaceEnhanced：exp_neg 族单调字段
-     exp_neg_le_decr/exp_neg_decr、inv_pos_le_compat 反变、opp_le_compat、
-     le_mult_compat(_weak/_r)）；S04_RealExpLogConv（Fixpoint r_pow，RI 泛型）。
-     零 AttnDoeblin Require：第二 Section 按宿主 expf 接口逐形对应（drop-in：
-     以 AttnDoeblin 的 temp/Delta/z/expf 五槽实例化 T := temp 即得 bs δ* 同物）。
-     语出: 温度窗注意力面 §③A2 + §⑥存疑4；
-     相关件注记预读：AM（δ* 链实参表）、BH（Qinv 冻结——本件走 Real 接口层
-     inv_pos，零 Qinv 归一化，坑位不触）、AL（term-mode 全程零 rewrite）、
-     BB（编译配方与 q_scope 坑——本件无 Q 字面）、S 报告（A2 草案与存疑）。
-   构造性: 语句全 Set 层（le/lt 为接口 Set 值谓词；存在性用 sigT；无 Prop 载体
-     or/exists/Not 语句面）；证明全 term-mode 组装（唯一例外两处 nat 归纳用
-     induction/simpl，零 rewrite）；零承认词面、零经典逻辑、零新增公理——
-     全部单调性数据取自接口字段（exp_neg_le_decr 等，由实例供给，与宿主
-     expf_mono_le 同地位）；无否定记号词，前提一律 forall 显式。
-   编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-     ulimit -s 65532 && nice -19 rocq c -native-compiler no
-     -Q /Users/apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 ""
-     abl_anneal_mono.v（池内平铺，道闸 1＝单进程串行，禁触缓存根写入面）。
+   abl_anneal_mono
+   Mission. Static annealing preamble on the attention temperature
+     face (checklist A2): delta*(T) := exp(-2*Delta/T) is monotone in
+     positive temperature T; the factor rate(T) := 1 - delta*(T) is
+     antitone in T; budget transport closes constructively: k steps
+     of the static bound rate(T)^k * TV0 <= budget at the cold end T
+     witness the same bound at every warm end T' >= T (le form and
+     sigT form).  A Part 2 mirror restates the core over a free expf
+     interface, slot-compatible with the host softmax instance
+     (lo := expf(invT * (-Delta)), delta* := lo*lo).
+   Dependencies. S01_BaseRing (RealInterfaceEnhanced: the exp_neg_*
+     monotone field family, inv_pos_le_compat, the positivity and
+     multiplication fields, the le/lt core lemmas, the Id core
+     id_sym/id_trans/id_cong/opp_mult_l); S04_RealExpLogConv
+     (Fixpoint r_pow, RI-generic).
+   References. Attention temperature face A2, open item 4; host
+     anchor AttnDoeblin BoundedSoftmax (delta* := lo*lo =
+     exp(-2*Delta/T)); S01 temp_factor_antitone is the orthogonal
+     fixed-T face (here Delta is fixed and T varies).
+   Constructivity. Statement faces are Set-carried (interface le/lt
+     predicates, sigT existence, no or/exists/Not carriers); proofs
+     are term-mode assemblies (two nat inductions use induction/
+     simpl, zero rewrite); monotonicity data come from
+     instance-supplied interface fields; every proof ends in Qed.
+   Build. rocq c -native-compiler no -q -Q . "" abl_anneal_mono.v
+     (Rocq 9.1 toolchain, thermal-guard wrapped; world = the
+     S01_BaseRing and S04_RealExpLogConv .vo pool in this directory).
    ========================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import S04_RealExpLogConv.
 
 (* ============================================================ *)
-(* Part 1：定 Δ 面——δ*(T) := e^{−2Δ/T} 的温度单调核件与步数预算传递   *)
-(*   温度面 T 的承载＝宿主口径：RealInterfaceEnhanced 抽象 R 层           *)
-(*   （AttnDoeblin BoundedSoftmax 同款 Section 变量纪律）。              *)
+(* Part 1. The fixed-Delta face: temperature-monotone core of        *)
+(*   delta*(T) := exp(-2*Delta/T) and the step-budget transport.     *)
+(*   The temperature carrier T follows the host convention: the      *)
+(*   abstract R layer of RealInterfaceEnhanced (same Section         *)
+(*   variable discipline as AttnDoeblin BoundedSoftmax).             *)
 (* ============================================================ *)
 
 Section AnmAnnealMono.
@@ -58,27 +55,31 @@ Let opp := @opp RI.
 Variable Delta : R.
 Variable Delta_pos : lt zero Delta.
 
-(* 显式 c := 2Δ：logit 直径的加倍（bs_lo_hi_eq 同源代数面） *)
+(* Explicit c := 2*Delta: doubling of the logit diameter (bs_lo_hi_eq algebra face). *)
 Definition anm_two_Delta : R := plus Delta Delta.
 
-(* δ*(T) := e^{−2Δ/T}：Doeblin 收缩率（minorization 间隙），锚点 AttnDoeblin
-   delta_star := lo·lo = e^{−2Δ/T} 的值同物形（exp_neg 直接承载，单调数据
-   由接口字段 exp_neg_le_decr 供给，地位同宿主 expf_mono_le 字段） *)
+(* delta*(T) := exp(-2*Delta/T): the Doeblin contraction rate
+   (minorization gap).  Value-wise the same object as the AttnDoeblin
+   anchor delta_star := lo*lo = exp(-2*Delta/T): carried directly by
+   exp_neg, with the monotonicity datum supplied by the interface
+   field exp_neg_le_decr, same standing as the host expf_mono_le
+   field. *)
 Definition anm_dst (T : R) (HT : lt zero T) : R :=
   exp_neg (mult anm_two_Delta (inv_pos T HT)).
 
-(* 收缩因子 rate(T) := 1 − δ*(T)：迭代 TV 界的每步乘子 *)
+(* Contraction factor rate(T) := 1 - delta*(T): the per-step multiplier of the iterated TV bound. *)
 Definition anm_rate (T : R) (HT : lt zero T) : R :=
   minus one (anm_dst T HT).
 
-(* 2Δ > 0 与 ≥ 0 证书 *)
+(* Certificates that 2*Delta is > 0 and >= 0. *)
 Lemma anm_two_Delta_pos : lt zero anm_two_Delta.
 Proof. exact (plus_positive Delta Delta Delta_pos Delta_pos). Qed.
 
 Lemma anm_two_Delta_nonneg : le zero anm_two_Delta.
 Proof. exact (lt_le_iff zero anm_two_Delta (inl anm_two_Delta_pos)). Qed.
 
-(* 正温倒数反变（inv_pos_le_compat 接口字段直落；零 Qinv 位，BH 坑不触） *)
+(* Reciprocal antitone in positive temperature (direct drop of the inv_pos_le_compat
+   interface field; zero Qinv positions, the BH pitfall is untouched). *)
 Lemma anm_inv_antitone : forall (T T' : R) (HT : lt zero T) (HT' : lt zero T'),
   le T T' -> le (inv_pos T' HT') (inv_pos T HT).
 Proof.
@@ -86,10 +87,13 @@ Proof.
   exact (inv_pos_le_compat T T' HT HT' Hle).
 Qed.
 
-(* ===== ANM-1 核件：δ*(T) 对 T 单调（温度降 ⟹ δ* 降） =====
-   链：T ≤ T' ⟹ 1/T' ≤ 1/T（倒数反变）⟹ 2Δ/T' ≤ 2Δ/T（乘正数保序）
-       ⟹ e^{−2Δ/T} ≤ e^{−2Δ/T'}（exp_neg_le_decr 反单调）。
-   非平凡：负指数换向经倒数反变与 exp 反单调两级；S 清单 A2 首件。 *)
+(* ===== ANM-1 core: delta*(T) is monotone in T (temperature down
+   => delta* down). =====
+   Chain: T <= T' => 1/T' <= 1/T (reciprocal antitone) => 2*Delta/T'
+   <= 2*Delta/T (multiplication by a nonnegative factor) =>
+   exp(-2*Delta/T) <= exp(-2*Delta/T') (exp_neg_le_decr antitone).
+   Nontrivial: the negative-exponent turn passes through two levels,
+   reciprocal antitone and exp antitone; first item of checklist A2. *)
 Theorem anm_dst_mono : forall (T T' : R) (HT : lt zero T) (HT' : lt zero T'),
   le T T' -> le (anm_dst T HT) (anm_dst T' HT').
 Proof.
@@ -100,14 +104,14 @@ Proof.
               anm_two_Delta_nonneg (anm_inv_antitone T T' HT HT' Hle))).
 Qed.
 
-(* δ* 正性（exp 恒正） *)
+(* Positivity of delta* (exp is strictly positive). *)
 Lemma anm_dst_pos : forall (T : R) (HT : lt zero T), lt zero (anm_dst T HT).
 Proof.
   intros T HT. unfold anm_dst.
   exact (exp_neg_pos (mult anm_two_Delta (inv_pos T HT))).
 Qed.
 
-(* 指数参 2Δ/T > 0 *)
+(* The exponential argument 2*Delta/T is strictly positive. *)
 Lemma anm_exp_arg_pos : forall (T : R) (HT : lt zero T),
   lt zero (mult anm_two_Delta (inv_pos T HT)).
 Proof.
@@ -116,7 +120,7 @@ Proof.
            anm_two_Delta_pos (inv_pos_pos T HT)).
 Qed.
 
-(* δ* < 1：e^{−x} < e^{0} = 1（x > 0；exp_neg_decr 严格形 + exp_neg_zero） *)
+(* delta* < 1: exp(-x) < exp(0) = 1 for x > 0 (strict exp_neg_decr plus exp_neg_zero). *)
 Lemma anm_dst_lt_one : forall (T : R) (HT : lt zero T), lt (anm_dst T HT) one.
 Proof.
   intros T HT. unfold anm_dst.
@@ -132,9 +136,12 @@ Proof.
   exact (lt_le_iff (anm_dst T HT) one (inl (anm_dst_lt_one T HT))).
 Qed.
 
-(* rate(T) = 1 − δ*(T) ≥ 0：由 δ* ≤ 1 经 opp 反变＋加法弱保序；
-   注：严格形 0 < rate 需「严格从弱」加法产生子＝在册接口层结构墙
-   （S04 L325 墙族登记·RW-MIX 同款），本件静态面只需弱形——零墙使用。 *)
+(* rate(T) = 1 - delta*(T) >= 0: from delta* <= 1 via the opp
+   antitone plus additive weak compatibility.  Note: the strict form
+   0 < rate would need a strict-from-weak additive generator, a
+   structural wall registered in the S04 wall family (same class as
+   RW-MIX); the static face of this file needs only the weak form,
+   so the wall is not used. *)
 Lemma anm_rate_nonneg : forall (T : R) (HT : lt zero T), le zero (anm_rate T HT).
 Proof.
   intros T HT. unfold anm_rate, minus.
@@ -145,9 +152,11 @@ Proof.
               (opp_le_compat (anm_dst T HT) one (anm_dst_le_one T HT)))).
 Qed.
 
-(* ===== ANM-2：rate 对 T 反单调 =====
-   T ≤ T' ⟹ δ*(T) ≤ δ*(T')（ANM-1）⟹ 1 − δ*(T') ≤ 1 − δ*(T)：
-   热端收缩因子更小（收缩更快），温度升 ⟹ 步数需求的静态面下降。 *)
+(* ===== ANM-2: rate is antitone in T. =====
+   T <= T' => delta*(T) <= delta*(T') (ANM-1) => 1 - delta*(T') <=
+   1 - delta*(T): the warm end has the smaller contraction factor
+   (contracts faster); temperature up => the static face of the step
+   demand goes down. *)
 Theorem anm_rate_antitone : forall (T T' : R) (HT : lt zero T) (HT' : lt zero T'),
   le T T' -> le (anm_rate T' HT') (anm_rate T HT).
 Proof.
@@ -158,7 +167,7 @@ Proof.
               (anm_dst_mono T T' HT HT' Hle))).
 Qed.
 
-(* 幂非负（le zero r ⟹ (r)^n ≥ 0；S04 r_pow 口径，弱形自足零墙） *)
+(* Powers are nonnegative (0 <= r => (r)^n >= 0; S04 r_pow convention, weak form self-contained, wall-free). *)
 Lemma anm_rpow_nonneg : forall (r : R), le zero r ->
   forall n : nat, le zero (r_pow r n).
 Proof.
@@ -170,9 +179,11 @@ Proof.
              (le_mult_compat_r r zero (r_pow r m) Hr IH)).
 Qed.
 
-(* ===== ANM-3：幂的单调（0 ≤ r ≤ s ⟹ r^n ≤ s^n） =====
-   左乘保序（le_mult_compat_r）＋右乘弱保序（le_mult_compat_weak，乘子
-   第三槽＝非负）两段传递；归纳唯一。 *)
+(* ===== ANM-3: powers are monotone (0 <= r <= s => r^n <= s^n).
+   ===== Two-leg transitivity: left multiplication compatibility
+   (le_mult_compat_r) plus right weak compatibility
+   (le_mult_compat_weak, nonnegative multiplier in the third slot);
+   a single induction. *)
 Lemma anm_rpow_mono : forall (r s : R), le zero r -> le r s ->
   forall n : nat, le (r_pow r n) (r_pow s n).
 Proof.
@@ -186,8 +197,9 @@ Proof.
                  (anm_rpow_nonneg s (le_trans zero r s Hr Hrs) m) Hrs)).
 Qed.
 
-(* ===== ANM-4：收缩因子幂对 T 反单调 =====
-   T ≤ T' ⟹ rate(T')^k ≤ rate(T)^k：同一步数下热端 TV 界更紧。 *)
+(* ===== ANM-4: the contraction-factor power is antitone in T.
+   ===== T <= T' => rate(T')^k <= rate(T)^k: at equal step counts
+   the warm end gives the tighter TV bound. *)
 Theorem anm_rate_pow_antitone : forall (T T' : R) (HT : lt zero T) (HT' : lt zero T'),
   le T T' -> forall k : nat,
   le (r_pow (anm_rate T' HT') k) (r_pow (anm_rate T HT) k).
@@ -198,11 +210,15 @@ Proof.
                        (anm_rate_antitone T T' HT HT' Hle) k).
 Qed.
 
-(* ===== ANM-5 衔接件·静态步数面（预算传递） =====
-   冷端（T）k 步静态界关住预算 ⟹ 热端（T' ≥ T）同一 k 亦关住。
-   链：rate(T')^k ≤ rate(T)^k（ANM-4）⟹ 同乘 TV0（≥0）保序 ⟹ 传递。
-   语义：退火降温向（T↓）δ*↓、rate↑、原预算失效——温度降步数升的静态
-   偏序面；反向（升温向）预算守恒，即 k 对 T 的反单调静态面。 *)
+(* ===== ANM-5 linking piece, static step face (budget transport).
+   ===== If the k-step static bound at the cold end T closes the
+   budget, the same k closes it at every warm end T' >= T.  Chain:
+   rate(T')^k <= rate(T)^k (ANM-4) => order kept when multiplying by
+   TV0 (>= 0) => transitivity.  Reading: along the cooling direction
+   (T down) delta* goes down and rate goes up, so the original budget
+   fails: the static preorder says temperature down => steps up.
+   Along the warming direction the budget is conserved: the static
+   antitone face of k in T. *)
 Theorem anm_budget_transport : forall (T T' : R) (HT : lt zero T) (HT' : lt zero T'),
   le T T' -> forall (TV0 budget : R), le zero TV0 -> forall k : nat,
   le (mult (r_pow (anm_rate T HT) k) TV0) budget ->
@@ -225,9 +241,12 @@ Proof.
             Hk).
 Qed.
 
-(* ===== ANM-6 sigT 形（「存在单调上界 k̃」形，S 报告 A2 存疑 4 预案） =====
-   冷端有 k 步关住预算的见证 ⟹ 热端有同一 k 的见证——Set 层存在性传递，
-   零 k_select 使用（BW 进行中计算器依令不依赖）。 *)
+(* ===== ANM-6 sigT form (the "there is a monotone upper bound k"
+   shape, the constructive closure planned by open item 4 of the A2
+   section report). =====
+   A cold-end witness of k steps closing the budget yields a warm-end
+   witness with the same k: Set-level existential transport with zero
+   use of any k_select chooser. *)
 Theorem anm_budget_transport_sigT : forall (T T' : R) (HT : lt zero T) (HT' : lt zero T'),
   le T T' -> forall (TV0 budget : R), le zero TV0 ->
   sigT (fun k : nat => le (mult (r_pow (anm_rate T HT) k) TV0) budget) ->
@@ -241,11 +260,13 @@ Qed.
 End AnmAnnealMono.
 
 (* ============================================================ *)
-(* Part 2：宿主 expf 接口逐形对应——AttnDoeblin drop-in 同物件          *)
-(*   anm_e_lo(T) := expf(invT·(−Δ)) ＝ AttnDoeblin lo := expf(mult invT    *)
-(*   (opp Delta)) 的 T 参化；anm_e_dst(T) := lo·lo ＝ 宿主 delta_star      *)
-(*   同形。以 AttnDoeblin 的 temp/Delta/z/expf 五槽实例化 T := temp、      *)
-(*   expf 五字段同槽提供即与 bs_delta_star 逐字同物（对应面＝一处替换）。  *)
+(* Part 2. Slot-for-slot mirror over the host expf interface: the    *)
+(*   AttnDoeblin drop-in twin.  anm_e_lo(T) := expf(invT * (-Delta)) *)
+(*   is lo with T as an explicit argument, matching the host lo :=   *)
+(*   expf(mult invT (opp Delta)); anm_e_dst(T) := lo*lo matches the  *)
+(*   host delta_star shape.  Instantiating T := temp and supplying   *)
+(*   the five expf fields slot by slot yields literally the host     *)
+(*   bs_delta_star (the match is a single substitution).             *)
 (* ============================================================ *)
 
 Section AnmExpfMirror.
@@ -271,11 +292,12 @@ Variable expf_plus : forall a b : R, Id (expf (plus a b)) (mult (expf a) (expf b
 Variable expf_mono_lt : forall a b : R, lt a b -> lt (expf a) (expf b).
 Variable expf_mono_le : forall a b : R, le a b -> le (expf a) (expf b).
 
-(* T 参化的 lo := e^{−Δ/T}（宿主逐形：mult invT (opp Delta) 参数位同序） *)
+(* lo with T as an explicit argument: exp(-Delta/T) (host slot-for-slot:
+   mult invT (opp Delta), argument order preserved). *)
 Definition anm_e_lo (T : R) (HT : lt zero T) : R :=
   expf (mult (inv_pos T HT) (opp Delta)).
 
-(* δ* := lo·lo（宿主 delta_star 同形） *)
+(* delta* := lo*lo (the host delta_star shape). *)
 Definition anm_e_dst (T : R) (HT : lt zero T) : R :=
   mult (anm_e_lo T HT) (anm_e_lo T HT).
 
@@ -284,7 +306,7 @@ Proof.
   intros T HT. exact (expf_pos (mult (inv_pos T HT) (opp Delta))).
 Qed.
 
-(* 换向恒等式：invT·(−Δ) ＝ −(Δ·invT)（opp_mult_l 一跳 + mult_comm 一跳） *)
+(* Turn identity: invT * (-Delta) = -(Delta * invT) (one hop opp_mult_l plus one hop mult_comm). *)
 Lemma anm_e_lo_idform : forall (T : R) (HT : lt zero T),
   Id (mult (inv_pos T HT) (opp Delta)) (opp (mult Delta (inv_pos T HT))).
 Proof.
@@ -293,9 +315,12 @@ Proof.
                   (id_cong opp (mult_comm (inv_pos T HT) Delta))).
 Qed.
 
-(* ===== ANM-7：lo(T) = e^{−Δ/T} 对 T 单调（锚点同形核件的 expf 版） =====
-   链：倒数反变 ⟹ Δ/T' ≤ Δ/T（乘正 Δ）⟹ opp 换向 ⟹ invT·(−Δ) ≤ invT'·(−Δ)
-       ⟹ expf_mono_le。负因子换向以 opp_le_compat＋Id 推理步承载。 *)
+(* ===== ANM-7: lo(T) = exp(-Delta/T) is monotone in T (the expf
+   version of the anchor-shaped core). =====
+   Chain: reciprocal antitone => Delta/T' <= Delta/T (multiply by the
+   positive Delta) => opp turn => invT*(-Delta) <= invT'*(-Delta) =>
+   expf_mono_le.  The negative-factor turn is carried by
+   opp_le_compat plus Id reasoning steps. *)
 Theorem anm_e_lo_mono : forall (T T' : R) (HT : lt zero T) (HT' : lt zero T'),
   le T T' -> le (anm_e_lo T HT) (anm_e_lo T' HT').
 Proof.
@@ -317,7 +342,7 @@ Proof.
                       (anm_inv_antitone T T' HT HT' Hle)))))).
 Qed.
 
-(* ===== ANM-8：δ* := lo·lo 对 T 单调（宿主 delta_star 同形单调件） ===== *)
+(* ===== ANM-8: delta* := lo*lo is monotone in T (the monotone piece in the host delta_star shape). ===== *)
 Theorem anm_e_dst_mono : forall (T T' : R) (HT : lt zero T) (HT' : lt zero T'),
   le T T' -> le (anm_e_dst T HT) (anm_e_dst T' HT').
 Proof.
@@ -343,7 +368,8 @@ Qed.
 End AnmExpfMirror.
 
 (* ============================================================ *)
-(* G4 审计口（逐条 PA；全 Closed 预期：零新增公理）                      *)
+(* Audit block (per-station Print Assumptions; expected all Closed:  *)
+(*   zero new assumptions).                                          *)
 (* ============================================================ *)
 
 Print Assumptions anm_inv_antitone.
@@ -365,16 +391,22 @@ Print Assumptions anm_e_lo_mono.
 Print Assumptions anm_e_dst_mono.
 
 (* ============================================================ *)
-(* 红线取证块（四条逐条）                                                *)
-(* 1. Set 层零 Prop 载体：全部语句谓词取 RealInterface 的 Set 值 le/lt；   *)
-(*    存在性取 sigT（ANM-6）；无 or/exists/Not 载体语句（S01 自定义        *)
-(*    Set 层 Or 仅以 inl 证入口使用）。                                   *)
-(* 2. 非平凡：ANM-1 负指数两级换向链（倒数反变×exp 反单调）；ANM-5/6      *)
-(*    幂反单调×预算传递链；ANM-7 负因子乘法换向 Id 推理步——均多段构造，     *)
-(*    非库件重述（S01 temp_factor_antitone 为定 T 比损失轴，本件为定 Δ    *)
-(*    比温度轴，正交）。                                                 *)
-(* 3. 可提取：语句全 Set 型、零 Obj.magic、零 vm_compute；析取面全 Closed  *)
-(*    （上方 PA 十七条）。                                               *)
-(* 4. 零公理/零承认：承认式与经典逻辑词面全名单 grep    *)
-(*    零命中；PA 全 Closed under the global context。 *)
+(* Red-line forensics block (four items, item by item).              *)
+(* 1. Zero Prop carriers at Set level: every statement predicate is  *)
+(*    the Set-valued le/lt of RealInterface; existence uses sigT     *)
+(*    (ANM-6); no or/exists/Not carrier statements (the custom S01   *)
+(*    Set-level Or appears only as an inl proof entrance).           *)
+(* 2. Nontriviality: ANM-1 negative-exponent two-level turn chain    *)
+(*    (reciprocal antitone x exp antitone); ANM-5/6 power antitone x *)
+(*    budget transport chain; ANM-7 negative-factor multiplication   *)
+(*    turn via Id reasoning steps: all are multi-leg constructions,  *)
+(*    not restatements of library pieces (S01 temp_factor_antitone   *)
+(*    is the fixed-T loss-comparison axis; this file is the          *)
+(*    fixed-Delta temperature axis: orthogonal).                     *)
+(* 3. Extractability: statements are all Set-typed, zero Obj.magic,  *)
+(*    zero vm_compute; the disjunctive face is all Closed (the       *)
+(*    seventeen Print Assumptions stations above).                   *)
+(* 4. Zero assumptions, zero admission literals: the full admission  *)
+(*    and classical-logic word list greps clean; every PA station is *)
+(*    Closed under the global context.                               *)
 (* ============================================================ *)

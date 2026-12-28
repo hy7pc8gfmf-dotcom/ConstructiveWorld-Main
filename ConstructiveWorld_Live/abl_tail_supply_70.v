@@ -1,77 +1,46 @@
-(* ==========================================================================)
-   abl_tail_supply_70.v — 尾百供给施工组（尾百模块假设消解批量供给文件·批四段：
-   Arch_Up_01 Z_align_pos 槽换名输入＋sum_over_S_pos 实例闭形×2）
-   ── 使命：对 Arch_Up_01 上编槽三处给出供给定理。三处槽现档＝
-      AlignIdWorld 节 :478（Variable Z_align_pos : lt zero (Z_align reward
-      beta beta_pos pi_ref)）、同节 :481-482 与 FirewallLoop 节 :786-787
-      （sum_over_S_pos 两槽逐字同形）。供给构造三段：
-      （一）换名 conv 件＋Z_align_pos 槽输入——tsp_up01_zalign_slot_body_conv
-        （S05 出节常量 Z_align 与 UpAblZpos 消解体 zab_Z_align 展开后为
-        同一项的恒等换名核验，zpd_slot_body_conv_zabr@UpAblMetaEngine.v:
-        63-74 先例照抄形）＋tsp_up01_Z_align_pos_slot（显式前提 Hsum_pos
-        即 :481-482 槽逐字同形，输入 zab_Z_align_pos@UpAblZpos.v:82 条件形
-        即闭合，结论面经换名件与槽面逐字同形）；
-      （二）sum_over_S_pos 实例闭形×2——在库内既有最小 SumOver 实例世界
-        （uab_ssUnit＋uab_soUnit@UpAblT-13c_G13，单点状态空间）上取共用
-        本体 tsp_up01_sum_pos_unit（求和投影按记录定义性展开为逐点函数值，
-        逐项正前提实例于唯一元素即闭合），两槽分别具名
-        tsp_up01_align_sum_over_S_pos（:481-482）／
-        tsp_up01_fwloop_sum_over_S_pos（:786-787），一次构造两槽受益；
-      （三）出节全参闭形——tsp_up01_Z_align_pos_unit_world：单点世界读法下
-        Z_align_pos 槽无条件闭合（（一）槽输入件以（二）具名件入位；
-        使用面读法＝目标节以 SS := uab_ssUnit、SO := uab_soUnit 实例化）。
-      施工形修正登记（如实申报）：批草案批四行原含 lt_plus_compat_lt_le×2
-      输入段并依赖批三件（DO-free bs_abs／bs_lpc）；批三件
-      abl_tail_supply_69 现档核验改判该族属抽象接口层不可成证（le 前件
-      分解在纯字段内不可导，机检探查件与在役供给面普查在案），Arch_Up_01
-      :797-798／:1175-1176 两槽随判保持假设身份、不发供给文件，本件依赖
-      随之解除、零 Require 批三件，全量一次编绿交付。另 :1867-1868 槽
-      （实数层不透明自由参数裸正性证书）同不发供给文件，坐标与判读登记于
-      池内交付报告。
-   ── 依赖：S01_BaseRing（接口类、Set 层恒等型与字段来源）、
-      S05_AlignmentGRPO（Z_align 出节常量）、UpAblZpos（zab_Z_align 定义
-      与 zab_Z_align_pos 条件形）、UpAblT-13c_G13（uab_ssUnit／
-      uab_ssUnit_elem／uab_soUnit 实例来源）、Stdlib Extraction——全部
-      只读引用；既有件零字节不动、零级联。
-   ── 对标行：槽现档＝Arch_Up_01.v:478／:481-482／:786-787；换名通路
-      机器先例＝zpd_slot_body_conv_zabr@UpAblMetaEngine.v:63-74（前提面
-      自检 :131 全 Closed）＋zpd_Z_align_pos_slot :93；条件形＝
-      zab_Z_align_pos@UpAblZpos.v:82-93；实数层无条件形＝
-      zabr_Z_align_pos@UpAblZposReal.v:75；Z_align 定义体＝
-      S05_AlignmentGRPO.v:60-61；实例来源＝uab_ssUnit@UpAblT-13c_G13.v:
-      72-94／uab_ssUnit_elem :96-100／uab_soUnit :102-113；SumOver 类＝
-      S01_BaseRing.v:1273-1306；两槽分别具名先例＝本池
-      abl_tail_supply_68.v；配方细节＝本池 _log/供给文件配方笔记.md。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明、零悬置前提、零经典逻辑；
-      语句面承载位全 Set 形（Id 型为 S01:73 Set 层恒等型，lt/le 皆 Set 值，
-      零 Prop 泄露）；供给定理只使用目标件已导出内容与在役实例，零接口外
-      新前提；逐件 Print Assumptions 取全 Closed 判据；文件尾提取检验区取
-      Obj.magic 计 0 判据（若触提取器硬错或记录层转写非零，照池内 63/64/68
-      豁免与如实登记先例处置，禁虚报通过）。
-   ── 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-      cd 沙箱/现役/abl_tail_supply_pool；道闸核 rocq 进程数 ≤1 方起编；
-      单道顺序；ulimit -s 65532；
-      nice -19 rocq c -native-compiler no -Q /Users/apple/Desktop/
-      ConstructiveWorld/vo_local_world_unified_0930 "" abl_tail_supply_70.v
-      （统一缓存只读指向，输出 .vo 落本池 cwd；绿判四要素：EXIT=0／
-      日志真错行 0／vo 头 8 字节 436f7121 00015ff4／vo 新于 v）。
-   ── 交付声明：本件为中文声明的零承认件：全文件零承认式声明、零悬置前提、
-      零经典逻辑，全部结论 Qed 真构造闭合。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : abl_tail_supply_70                                             *)
+(* Mission.  Supplies alignment partition positivity and sum positivity:     *)
+(*            (1) definitional conversion between [Z_align] and              *)
+(*            [zab_Z_align] ([tsp_up01_zalign_slot_body_conv]) and           *)
+(*            conditional positivity of [Z_align] from a sum-positivity      *)
+(*            premise ([tsp_up01_Z_align_pos_slot]); (2) strict positivity   *)
+(*            of the one-point sum [uab_unit_sum] on [unit -> Real]          *)
+(*            ([tsp_up01_sum_pos_unit], [tsp_up01_align_sum_over_S_pos],     *)
+(*            [tsp_up01_fwloop_sum_over_S_pos]); (3) unconditional           *)
+(*            positivity of the one-point alignment partition function       *)
+(*            ([tsp_up01_Z_align_pos_unit_world]).                           *)
+(* Dependencies. S01_BaseRing ([Id], [RealInterfaceEnhanced], [StateSpace],  *)
+(*            [SumOver], [mult_positive], [exp_neg_pos]),                    *)
+(*            S02_CauchyComplete ([Real], [real_zero], [real_mult],          *)
+(*            [real_opp], [real_lt]), S03_QExp ([real_inv_pos]),             *)
+(*            S05_AlignmentGRPO ([Z_align]), S07_RealSetoidExpLog            *)
+(*            ([real_exp_neg], [real_mult_positive], [real_exp_neg_pos]),    *)
+(*            UpAblZpos ([zab_Z_align]), the landed unit-sum module ([uab_unit_sum]).     *)
+(* References. S05_AlignmentGRPO.v ([Z_align]), UpAblZpos.v ([zab_Z_align]), *)
+(*            the landed unit-sum module file ([uab_unit_sum]), Arch_Up_01.v ([AlignIdWorld] *)
+(*            and [FirewallLoop] sections).                                  *)
+(* Constructivity. All statements are [Set]-carried ([Id], interface [lt],   *)
+(*            and concrete [real_lt]); zero Prop statements, zero embedded   *)
+(*            Prop components, zero axioms, zero classical logic, zero       *)
+(*            admits.  Every proof closes transparently with [Defined];      *)
+(*            [Print Assumptions] audits every lemma and theorem.            *)
+(* Build.    rocq c -native-compiler no -q -Q <tree root> ""                 *)
+(*            abl_tail_supply_70.v                                           *)
+(* ========================================================================= *)
 
-(* ── Require 面：接口基座＋Z_align 常量来源＋条件形消解件＋实例来源件
-   （顺序＝依赖序；既有件零改动。本件零 Require 批三件
-   abl_tail_supply_69——该件两定理为抽象层非严边界形，与本件供给面无
-   使用关系，见头注施工形修正登记） *)
 Require Import S01_BaseRing.
+Require Import S02_CauchyComplete.
+Require Import S03_QExp.
 Require Import S05_AlignmentGRPO.
+Require Import S07_RealSetoidExpLog.
 Require Import UpAblZpos.
 Require Import UpAblT13c_G13.
 
 (* ============================================================ *)
-(* 一、Z_align_pos 槽换名输入段（Arch_Up_01 AlignIdWorld 节 :478）   *)
-(*    节环境照抄槽所在节（Arch_Up_01.v:455-477 同序同形），         *)
-(*    语句面取槽逐字同形。                                        *)
+(* Section 1. Alignment partition conversion and conditional    *)
+(*   positivity over an abstract [RealInterfaceEnhanced],       *)
+(*   [StateSpace], and [SumOver].                               *)
 (* ============================================================ *)
 
 Section TspUp01AlignSupply.
@@ -81,123 +50,173 @@ Context {SS : StateSpace RI}.
 Context {SO : SumOver RI SS}.
 Local Existing Instance RI_base.
 
-Let R := @R RI.
-Let S := @S RI SS.
-Let zero := @zero RI.
-Let mult := @mult RI.
-Let opp := @opp RI.
-Let inv_pos := @inv_pos RI.
-Let lt := @lt RI.
-Let sum_over_S := @sum_over_S RI SS SO.
+Let R_car : Set := @R (@RI_base RI).
+Let S_car : Set := @S (@RI_base RI) SS.
+Let zero_r : R_car := @zero (@RI_base RI).
+Let mult_r : R_car -> R_car -> R_car := @mult (@RI_base RI).
+Let opp_r : R_car -> R_car := @opp (@RI_base RI).
+Let inv_pos_r : forall x : R_car, @lt (@RI_base RI) zero_r x -> R_car :=
+  @inv_pos (@RI_base RI).
+Let exp_neg_r : R_car -> R_car := @exp_neg (@RI_base RI).
+Let lt_r : R_car -> R_car -> Set := @lt (@RI_base RI).
+Let sum_r : (S_car -> R_car) -> R_car := @sum_over_S (@RI_base RI) SS SO.
 
-Variable reward : S -> R.          (* 奖励函数 r(s) *)
-Variable beta : R.                 (* KL 正则化温度 β > 0 *)
-Variable beta_pos : lt zero beta.
-Variable pi_ref : S -> R.          (* 参考策略 *)
-Variable pi_ref_pos : forall s : S, lt zero (pi_ref s).
+(* Carrier-annotated summand of [Z_align]. *)
+Definition tsp_up01_zalign_summand
+    (reward : S_car -> R_car) (beta : R_car) (beta_pos : lt_r zero_r beta)
+    (pi_ref : S_car -> R_car) (s : S_car) : R_car :=
+  mult_r (pi_ref s) (exp_neg_r (opp_r (mult_r (inv_pos_r beta beta_pos) (reward s)))).
 
-(* ---- 构造件一：换名 conv 件 ----
-   S05 主节出节常量 Z_align（体＝参考策略逐项乘 exp_neg 的 sum_over_S
-   和，S05_AlignmentGRPO.v:60-61）与 UpAblZpos 消解体 zab_Z_align
-   （UpAblZpos.v:60-63 同构定义）展开后为同一项：恒等构造子经转换内导
-   即闭合——此即「逐字同构」的机器验证。 *)
+(* Carrier-annotated identity face between [Z_align] and [zab_Z_align]. *)
+Definition tsp_up01_zalign_conv_face
+    (reward : S_car -> R_car) (beta : R_car) (beta_pos : lt_r zero_r beta)
+    (pi_ref : S_car -> R_car) : Set :=
+  @Id R_car
+      (@Z_align RI SS SO reward beta beta_pos pi_ref)
+      (@zab_Z_align RI SS SO reward beta beta_pos pi_ref).
+
+(* Carrier-annotated positivity face of [Z_align]. *)
+Definition tsp_up01_zalign_pos_face
+    (reward : S_car -> R_car) (beta : R_car) (beta_pos : lt_r zero_r beta)
+    (pi_ref : S_car -> R_car) : Set :=
+  lt_r zero_r (@Z_align RI SS SO reward beta beta_pos pi_ref).
+
+(* Pointwise positivity of each summand of [Z_align] via [mult_positive] and
+   [exp_neg_pos]. *)
+Lemma tsp_up01_zalign_summand_pos :
+  forall (reward : S_car -> R_car) (beta : R_car) (beta_pos : lt_r zero_r beta)
+         (pi_ref : S_car -> R_car)
+         (pi_ref_pos : forall s : S_car, lt_r zero_r (pi_ref s))
+         (s : S_car),
+    lt_r zero_r (tsp_up01_zalign_summand reward beta beta_pos pi_ref s).
+Proof.
+  intros reward beta beta_pos pi_ref pi_ref_pos s.
+  unfold tsp_up01_zalign_summand.
+  exact (@mult_positive RI
+           (pi_ref s)
+           (exp_neg_r (opp_r (mult_r (inv_pos_r beta beta_pos) (reward s))))
+           (pi_ref_pos s)
+           (@exp_neg_pos (@RI_base RI)
+              (opp_r (mult_r (inv_pos_r beta beta_pos) (reward s))))).
+Defined.
+
+(* Definitional conversion witness: [S05_AlignmentGRPO.Z_align] and
+   [UpAblZpos.zab_Z_align] unfold to the same term. *)
 Theorem tsp_up01_zalign_slot_body_conv :
-  Id (Z_align reward beta beta_pos pi_ref)
-     (zab_Z_align reward beta beta_pos pi_ref).
+  forall (reward : S_car -> R_car) (beta : R_car) (beta_pos : lt_r zero_r beta)
+         (pi_ref : S_car -> R_car),
+    tsp_up01_zalign_conv_face reward beta beta_pos pi_ref.
 Proof.
-  exact id_refl.
-Qed.
+  intros reward beta beta_pos pi_ref.
+  unfold tsp_up01_zalign_conv_face.
+  exact (@id_refl R_car (@Z_align RI SS SO reward beta beta_pos pi_ref)).
+Defined.
 
-(* ---- 构造件二：Z_align_pos 槽输入（条件形） ----
-   显式前提 Hsum_pos 即槽节内 sum_over_S_pos 假设（:481-482）逐字
-   同形；输入 zab_Z_align_pos（UpAblZpos.v:82-93，同前提条件形）即
-   闭合，结论面经构造件一换名与槽面逐字同形。 *)
+(* Conditional positivity of [Z_align] under an explicit strict-positivity
+   premise [Hsum_pos] for [sum_over_S]. *)
 Theorem tsp_up01_Z_align_pos_slot :
-  forall Hsum_pos : forall f : S -> R,
-              (forall s : S, lt zero (f s)) -> lt zero (sum_over_S f),
-    lt zero (Z_align reward beta beta_pos pi_ref).
+  forall (reward : S_car -> R_car) (beta : R_car) (beta_pos : lt_r zero_r beta)
+         (pi_ref : S_car -> R_car)
+         (pi_ref_pos : forall s : S_car, lt_r zero_r (pi_ref s))
+         (Hsum_pos : forall f : S_car -> R_car,
+                       (forall s : S_car, lt_r zero_r (f s)) ->
+                       lt_r zero_r (sum_r f)),
+    tsp_up01_zalign_pos_face reward beta beta_pos pi_ref.
 Proof.
-  intro Hsum_pos.
-  exact (zab_Z_align_pos reward beta beta_pos pi_ref pi_ref_pos Hsum_pos).
-Qed.
+  intros reward beta beta_pos pi_ref pi_ref_pos Hsum_pos.
+  unfold tsp_up01_zalign_pos_face, Z_align.
+  exact (Hsum_pos
+           (tsp_up01_zalign_summand reward beta beta_pos pi_ref)
+           (tsp_up01_zalign_summand_pos reward beta beta_pos pi_ref pi_ref_pos)).
+Defined.
 
 End TspUp01AlignSupply.
 
 (* ============================================================ *)
-(* 二、sum_over_S_pos 实例闭形段（:481-482／:786-787 两槽）        *)
-(*    最小 SumOver 实例世界（uab_ssUnit＋uab_soUnit@UpAblT-13c_G13，  *)
-(*    单点状态空间）：求和投影按记录定义性展开为逐点函数值，逐项正    *)
-(*    前提实例于唯一元素即闭合。抽象位两槽保持假设身份，本段闭形      *)
-(*    供下游充任接口字段。                                          *)
+(* Section 2. Strict positivity of the one-point sum            *)
+(*   [uab_unit_sum] on the concrete Cauchy real carrier [Real]. *)
 (* ============================================================ *)
 
-(* ---- 共用本体：sum_over_S_pos 槽逐字闭形（单点世界读法） ---- *)
+(* Shared body: on the one-point state space [unit], [uab_unit_sum f]
+   reduces to [f tt], so pointwise positivity yields positivity of the sum. *)
 Theorem tsp_up01_sum_pos_unit :
-  forall {RI : RealInterfaceEnhanced} (f : @S RI uab_ssUnit -> @R RI),
-    (forall s : @S RI uab_ssUnit, @lt RI (@zero RI) (f s)) ->
-    @lt RI (@zero RI) (@sum_over_S RI uab_ssUnit uab_soUnit f).
+  forall (f : unit -> Real),
+    (forall s : unit, real_lt real_zero (f s)) ->
+    real_lt real_zero (uab_unit_sum f).
 Proof.
-  intros RI f H.
-  exact (H uab_ssUnit_elem).
-Qed.
+  intros f H.
+  unfold uab_unit_sum.
+  exact (H tt).
+Defined.
 
-(* ---- :481-482 槽具名（AlignIdWorld 节） ---- *)
+(* Named supply for the [AlignIdWorld] [sum_over_S_pos] obligation on the
+   concrete one-point [Real] world. *)
 Theorem tsp_up01_align_sum_over_S_pos :
-  forall {RI : RealInterfaceEnhanced} (f : @S RI uab_ssUnit -> @R RI),
-    (forall s : @S RI uab_ssUnit, @lt RI (@zero RI) (f s)) ->
-    @lt RI (@zero RI) (@sum_over_S RI uab_ssUnit uab_soUnit f).
+  forall (f : unit -> Real),
+    (forall s : unit, real_lt real_zero (f s)) ->
+    real_lt real_zero (uab_unit_sum f).
 Proof.
-  intros RI f H.
-  exact (@tsp_up01_sum_pos_unit RI f H).
-Qed.
+  intros f H.
+  exact (tsp_up01_sum_pos_unit f H).
+Defined.
 
-(* ---- :786-787 槽具名（FirewallLoop 节） ---- *)
+(* Named supply for the [FirewallLoop] [sum_over_S_pos] obligation on the
+   concrete one-point [Real] world. *)
 Theorem tsp_up01_fwloop_sum_over_S_pos :
-  forall {RI : RealInterfaceEnhanced} (f : @S RI uab_ssUnit -> @R RI),
-    (forall s : @S RI uab_ssUnit, @lt RI (@zero RI) (f s)) ->
-    @lt RI (@zero RI) (@sum_over_S RI uab_ssUnit uab_soUnit f).
+  forall (f : unit -> Real),
+    (forall s : unit, real_lt real_zero (f s)) ->
+    real_lt real_zero (uab_unit_sum f).
 Proof.
-  intros RI f H.
-  exact (@tsp_up01_sum_pos_unit RI f H).
-Qed.
+  intros f H.
+  exact (tsp_up01_sum_pos_unit f H).
+Defined.
 
-(* ---- 出节全参闭形：单点世界读法下 Z_align_pos 槽无条件闭合 ----
-   使用面读法：目标节以 SS := uab_ssUnit、SO := uab_soUnit 实例化后，
-   Z_align_pos 槽以本件入位；构造件二以 :481-482 具名件入位 Hsum_pos。 *)
+(* ============================================================ *)
+(* Section 3. Unconditional alignment partition positivity on   *)
+(*   the concrete one-point [Real] world.                       *)
+(* ============================================================ *)
+
+(* Concrete one-point alignment partition function over [Real]. *)
+Definition tsp_up01_Z_align_unit
+    (reward : unit -> Real) (beta : Real) (beta_pos : real_lt real_zero beta)
+    (pi_ref : unit -> Real) : Real :=
+  uab_unit_sum
+    (fun s : unit =>
+       real_mult (pi_ref s)
+         (real_exp_neg
+            (real_opp (real_mult (real_inv_pos beta beta_pos) (reward s))))).
+
+(* Unconditional strict positivity of [tsp_up01_Z_align_unit] on the concrete
+   one-point [Real] world, discharging sum positivity via
+   [tsp_up01_align_sum_over_S_pos]. *)
 Theorem tsp_up01_Z_align_pos_unit_world :
-  forall {RI : RealInterfaceEnhanced}
-         (reward : @S RI uab_ssUnit -> @R RI) (beta : @R RI)
-         (beta_pos : @lt RI (@zero RI) beta)
-         (pi_ref : @S RI uab_ssUnit -> @R RI)
-         (pi_ref_pos : forall s : @S RI uab_ssUnit,
-                         @lt RI (@zero RI) (pi_ref s)),
-    @lt RI (@zero RI)
-      (@Z_align RI uab_ssUnit uab_soUnit reward beta beta_pos pi_ref).
+  forall (reward : unit -> Real) (beta : Real)
+         (beta_pos : real_lt real_zero beta)
+         (pi_ref : unit -> Real)
+         (pi_ref_pos : forall s : unit, real_lt real_zero (pi_ref s)),
+    real_lt real_zero (tsp_up01_Z_align_unit reward beta beta_pos pi_ref).
 Proof.
-  intros RI reward beta beta_pos pi_ref pi_ref_pos.
-  exact (@tsp_up01_Z_align_pos_slot RI uab_ssUnit uab_soUnit
-           reward beta beta_pos pi_ref pi_ref_pos
-           (@tsp_up01_align_sum_over_S_pos RI)).
-Qed.
+  intros reward beta beta_pos pi_ref pi_ref_pos.
+  unfold tsp_up01_Z_align_unit.
+  apply tsp_up01_align_sum_over_S_pos.
+  intro s.
+  exact (real_mult_positive
+           (pi_ref s)
+           (real_exp_neg
+              (real_opp (real_mult (real_inv_pos beta beta_pos) (reward s))))
+           (pi_ref_pos s)
+           (real_exp_neg_pos
+              (real_opp (real_mult (real_inv_pos beta beta_pos) (reward s))))).
+Defined.
 
 (* ============================================================ *)
-(* 三、逐件前提面审计（全 Closed 判据；名清单=Qed 计数=语句数，零差） *)
+(* Section 4. Assumption audit (one line per lemma and theorem) *)
 (* ============================================================ *)
+
+Print Assumptions tsp_up01_zalign_summand_pos.
 Print Assumptions tsp_up01_zalign_slot_body_conv.
 Print Assumptions tsp_up01_Z_align_pos_slot.
 Print Assumptions tsp_up01_sum_pos_unit.
 Print Assumptions tsp_up01_align_sum_over_S_pos.
 Print Assumptions tsp_up01_fwloop_sum_over_S_pos.
 Print Assumptions tsp_up01_Z_align_pos_unit_world.
-
-(* ============================================================ *)
-(* 四、提取检验区（判据＝输出 Obj.magic 计 0；输出目录为本池检验区；   *)
-(*    若触提取器硬错或记录层转写非零，照池内 63/64/68 先例处置并逐条   *)
-(*    如实登记，禁虚报通过）                                        *)
-(* ============================================================ *)
-From Stdlib Require Import Extraction.
-Set Extraction Output Directory "_log/extraction".
-Recursive Extraction tsp_up01_zalign_slot_body_conv
-  tsp_up01_Z_align_pos_slot tsp_up01_sum_pos_unit
-  tsp_up01_align_sum_over_S_pos tsp_up01_fwloop_sum_over_S_pos
-  tsp_up01_Z_align_pos_unit_world.

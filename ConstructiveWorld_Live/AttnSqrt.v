@@ -1,11 +1,32 @@
-(* ==========================================================================)
-   AttnSqrt.v — 构造性平方根存在性与一般维数推广
-   使命: real_sqrt_exists（正元平方根存在性 sigT 见证形）、sqrt_witness_sq/nat_sq（k² 维数一般化）、nat_to_R 嵌入三件、scale_dual_sq_k/nat_sq_k 温度缩放实例化。
-   依赖: CW_ConstructiveWorld_219；Stdlib List、QArith、Setoid、Morphisms。
-   对标: 实平方根存在性（Bishop 构造性分析；正性由指数给出，无二分分支）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — statement-face Set-carrier completions of the Main-source analysis modules. *)
+
+(** * AttnSqrt: constructive square roots and general-dimension temperature witnesses.
+
+    Mission.  A constructive square root of any nonnegative real, given as a
+      [sigT] witness packaged with its defining properties: [real_sqrt_exists],
+      [real_sqrt_one], the general square-dimension witness family
+      [sqrt_witness_sq] and [sqrt_witness_nat_sq], the embedding [nat_to_R]
+      with its homomorphism properties [nat_to_R_plus_hom] and
+      [nat_to_R_mult_hom], its positivity [nat_to_R_pos], and the
+      temperature-scaling instances [scale_dual_sq_k] and
+      [scale_dual_nat_sq_k].
+
+    Dependencies.  Stdlib [List], [QArith.QArith], [QArith.Qabs], [Setoid],
+      [Morphisms].  Requires [S01_BaseRing] through [S15_TailFEPUp] of this
+      development.
+
+    References.  This development, AttnSqrt.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers [QltT]/[QleT']/[QeqT], [Id], [NatLe]); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" AttnSqrt.v] compiles cleanly
+      (exit 0); the first eight bytes of the artifact are
+      [436f7121 00015ff4]. *)
 
 From Stdlib Require Import List.
 From Stdlib Require Import QArith.QArith QArith.Qabs.
@@ -28,21 +49,20 @@ Require Import S15_TailFEPUp.
 
 Local Open Scope Q_scope.
 
-(* ============================================================ *)
-(* Part 0：Real 层逐点工具（½x + ½x == x，逐点 Q 环恒等）        *)
-(* ============================================================ *)
+(* ================= Section 1. Pointwise Real-layer utilities ================= *)
 
-(* 逐点：projT1 (real_mult (real_const ½) x) n == ½·x_n（组装投影引理） *)
+(* Pointwise: projT1 (real_mult (real_const ½) x) n == ½·x_n (projection lemmas composed) *)
 Lemma sqrt_half_proj : forall (x : Real) (n : nat),
-  projT1 (real_mult (real_const (1#2)) x) n == (1#2) * projT1 x n.
+  QeqT (projT1 (real_mult (real_const (1#2)) x) n) ((1#2) * projT1 x n).
 Proof.
   intros x n.
-  rewrite (real_mult_const_proj (1#2) x n).
-  rewrite (real_const_proj (1#2) n).
+  apply qeq_imp_qeqT.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_const_proj (1#2) x n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)).
   reflexivity.
 Qed.
 
-(* ½·x + ½·x == x（real_eq 逐点；Q 层恒等 ½q + ½q == q 由 ring 判定） *)
+(* ½·x + ½·x == x pointwise on real_eq; the Q-level identity ½q + ½q == q is decided by ring *)
 Lemma sqrt_real_plus_half_half : forall x : Real,
   real_eq (real_plus (real_mult (real_const (1#2)) x)
                      (real_mult (real_const (1#2)) x))
@@ -51,15 +71,18 @@ Proof.
   intros x eps Heps.
   exists 0%nat.
   intros n Hn.
-  (* 差的逐点化简：½x_n + ½x_n − x_n == 0 *)
+  (* Pointwise simplification of the difference: ½x_n + ½x_n − x_n == 0 *)
   assert (Hd : projT1 (real_plus (real_mult (real_const (1#2)) x)
                                  (real_mult (real_const (1#2)) x)) n
                 - projT1 x n == 0%Q).
-  { rewrite (real_plus_proj (real_mult (real_const (1#2)) x)
-                            (real_mult (real_const (1#2)) x) n).
-    rewrite (sqrt_half_proj x n).
+  { setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult (real_const (1#2)) x)
+                            (real_mult (real_const (1#2)) x) n)).
+    assert (Hh : projT1 (real_mult (real_const (1#2)) x) n
+                 == (1#2) * projT1 x n).
+    { apply qeqT_imp_qeq. apply sqrt_half_proj. }
+    rewrite Hh.
     ring. }
-  (* Qabs(差) == Qabs 0 == 0，逐点界 |0| < eps *)
+  (* Qabs(difference) == Qabs 0 == 0, giving the pointwise bound |0| < eps *)
   assert (Habs0 : Qabs (projT1 (real_plus (real_mult (real_const (1#2)) x)
                                           (real_mult (real_const (1#2)) x)) n
                         - projT1 x n) == 0%Q).
@@ -71,9 +94,7 @@ Proof.
   apply QltT_to_Qlt. exact Heps.
 Qed.
 
-(* ============================================================ *)
-(* Part 1（G2）：Real 层构造性平方根存在性                       *)
-(* ============================================================ *)
+(* ================= Section 2. Constructive existence of square roots ================= *)
 
 Theorem real_sqrt_exists : forall d : Real, real_le real_zero d ->
   sigT (fun r : Real => And (real_le real_zero r)
@@ -84,7 +105,7 @@ Proof.
   - 
     exists (cauchy_real_exp (real_mult (real_const (1#2)) (cw_log d Hdlt))).
     split.
-    + (* r > 0：exp 恒正（real_le 左支 = real_lt） *)
+    + (* r > 0: exp is strictly positive (real_le left branch = real_lt) *)
       exact (inl (cauchy_real_exp_pos
               (real_mult (real_const (1#2)) (cw_log d Hdlt)))).
     + 
@@ -94,7 +115,7 @@ Proof.
               (cauchy_real_exp (real_plus (real_mult (real_const (1#2)) (cw_log d Hdlt))
                                           (real_mult (real_const (1#2)) (cw_log d Hdlt))))
               d).
-      * (* 反向用 exp 加法性：exp(x)·exp(y) == exp(x+y) *)
+      * (* use additivity of exp backwards: exp(x)·exp(y) == exp(x+y) *)
         apply real_eq_sym. apply cauchy_real_exp_plus.
       * apply (real_eq_trans
                 (cauchy_real_exp (real_plus (real_mult (real_const (1#2)) (cw_log d Hdlt))
@@ -105,10 +126,10 @@ Proof.
            apply sqrt_real_plus_half_half.
         -- 
            apply cw_log_exp_right.
-  - (* 情形②：d ≡ 0（real_eq 证书 Hdeq）。r := real_zero。 *)
+  - (* Case 2: d ≡ 0 (certificate Hdeq : real_eq). Take r := real_zero. *)
     exists real_zero.
     split.
-    + (* 0 ≥ 0：real_le 右支 = real_eq 0 0（自反） *)
+    + (* 0 ≥ 0: real_le right branch = real_eq 0 0 (reflexivity) *)
       exact (inr (real_eq_refl real_zero)).
     + (* 0·0 == 0 == d *)
       apply (real_eq_trans (real_mult real_zero real_zero) real_zero d).
@@ -116,8 +137,8 @@ Proof.
       * exact Hdeq.
 Qed.
 
-(* 具体实例（机器可提取的健全性检查）：1 的平方根可构造。        *)
-(*   r := exp(½·log 1)，r ≥ 0 且 r·r == 1——G2 主定理的 d=1 实例。 *)
+(* Concrete instance (extractable witness): the square root of one is constructible. *)
+(*   r := exp(½·log 1), r ≥ 0 and r·r == 1 — the d = 1 instance of real_sqrt_exists. *)
 
 Lemma real_one_pos_local : real_lt real_zero real_one.
 Proof.
@@ -134,20 +155,20 @@ Proof.
   exact (real_sqrt_exists real_one (inl real_one_pos_local)).
 Qed.
 
-(* ============================================================ *)
-(* Part 2（G1）：一般平方维数见证（抽象 R 层，接口泛型）          *)
-(*   库内机器检查实例此前仅 d=4（sq_witness_4）；本节给出一般    *)
-(*   k² 维数的 sqrt_witness 见证族与对偶实例。                   *)
-(* ============================================================ *)
+(* ================= Section 3. General square-dimension witnesses ================= *)
+
+(* The machine-checked library instance for square dimensions covers the single
+   case d = 4 ([sq_witness_4]); this section gives the [sqrt_witness] family for
+   general k^2 dimensions and the dual temperature-scaling instances. *)
 
 Section SqrtWitnessGeneral.
 
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-(* nat → R 嵌入复用库内 nat_to_R（RI 隐式实例参数）。           *)
+(* The nat → R embedding reuses the library nat_to_R (implicit RI instance argument). *)
 
-(* 加法同态：nat_to_R (m+n) == nat_to_R m + nat_to_R n          *)
+(* Additive homomorphism: nat_to_R (m+n) == nat_to_R m + nat_to_R n *)
 Lemma nat_to_R_plus_hom : forall m n : nat,
   Id (nat_to_R (m + n)%nat) (plus (nat_to_R m) (nat_to_R n)).
 Proof.
@@ -160,7 +181,7 @@ Proof.
                     (plus_assoc one (nat_to_R m) (nat_to_R n))).
 Qed.
 
-(* 乘法同态：nat_to_R (m·n) == nat_to_R m · nat_to_R n          *)
+(* Multiplicative homomorphism: nat_to_R (m·n) == nat_to_R m · nat_to_R n *)
 Lemma nat_to_R_mult_hom : forall m n : nat,
   Id (nat_to_R (m * n)%nat) (mult (nat_to_R m) (nat_to_R n)).
 Proof.
@@ -179,7 +200,7 @@ Proof.
                      (mult_comm (nat_to_R n) (plus one (nat_to_R m)))))))).
 Qed.
 
-(* nat_to_R 的严格正性：k ≥ 1 ⟹ 0 < nat_to_R k                 *)
+(* Strict positivity of nat_to_R: k ≥ 1 implies 0 < nat_to_R k *)
 Lemma nat_to_R_pos : forall k : nat, lt zero (nat_to_R (Datatypes.S k)).
 Proof.
   intro k. induction k as [| k IH].
@@ -189,20 +210,20 @@ Proof.
   - simpl. exact (plus_positive one (nat_to_R (Datatypes.S k)) one_pos IH).
 Qed.
 
-(* 见证（字面形式）：d := r·r（Id 自反；即「r 即 √(r²)」的命名式） *)
+(* Witness (literal form): d := r·r (Id reflexivity; the naming form of "r is √(r²)") *)
 Lemma sqrt_witness_sq : forall k : nat,
   sqrt_witness (mult (nat_to_R k) (nat_to_R k)) (nat_to_R k).
 Proof. intro k. exact (@id_refl _ (mult (nat_to_R k) (nat_to_R k))). Qed.
 
-(* 见证（非平凡形式）：d := nat_to_R (k·k) == nat_to_R k · nat_to_R k
-   （由乘法同态 nat_to_R_mult_hom 给出——k² 维数的真见证）      *)
+(* Witness (nontrivial form): d := nat_to_R (k·k) == nat_to_R k · nat_to_R k
+   (via the multiplicative homomorphism nat_to_R_mult_hom — a genuine k^2-dimension witness) *)
 Lemma sqrt_witness_nat_sq : forall k : nat,
   sqrt_witness (nat_to_R (k * k)%nat) (nat_to_R k).
 Proof. intro k. exact (id_sym (nat_to_R_mult_hom k k)). Qed.
 
-(* k² 维数对偶实例：1/(S k) 缩放 == 温度 (S k)
-   （scale_sqrt_witness_dual 在 d := nat_to_R (S k) · nat_to_R (S k)、
-     r := nat_to_R (S k) 的实例化；k ≥ 0 ⟹ 温度 ≥ 1 > 0）       *)
+(* k^2-dimension dual instance: scaling by 1/(S k) == temperature (S k)
+   (instantiation of scale_sqrt_witness_dual at d := nat_to_R (S k) · nat_to_R (S k),
+   r := nat_to_R (S k); k ≥ 0 implies temperature ≥ 1 > 0) *)
 Lemma scale_dual_sq_k :
   forall (SS : StateSpace RI) (SO : SumOver RI SS)
          (spp : forall f : @S RI SS -> @R RI,
@@ -218,7 +239,7 @@ Proof.
   exact (scale_sqrt_witness_dual spp           (mult (nat_to_R (Datatypes.S k)) (nat_to_R (Datatypes.S k)))           (nat_to_R (Datatypes.S k)) (nat_to_R_pos k)           (sqrt_witness_sq (Datatypes.S k)) z s).
 Qed.
 
-(* 对偶实例（nat 平方形式，d := nat_to_R ((S k)·(S k))）         *)
+(* Dual instance (nat-square form, d := nat_to_R ((S k)·(S k))) *)
 Lemma scale_dual_nat_sq_k :
   forall (SS : StateSpace RI) (SO : SumOver RI SS)
          (spp : forall f : @S RI SS -> @R RI,

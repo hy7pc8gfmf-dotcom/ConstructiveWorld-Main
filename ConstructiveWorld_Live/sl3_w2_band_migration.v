@@ -1,39 +1,34 @@
-(* ================================================================== *)
-(* Ticket: D-SL3-7 - the B-arm band-swap migration unit.               *)
-(* Statement list, proven: sl3_w2_band_zlet_to_qpow_pointwise and      *)
-(*   sl3_w2_band_qpow_to_zlet_pointwise (the ZleT / QleT' dialect      *)
-(*   conversion pair at the point level); sl3_w2_band_b_slot_to_       *)
-(*   qpow_arm and sl3_w2_band_b_qpow_to_slot_arm (the pair at the      *)
-(*   arm level); sl3_w2_band_b_qpow18_of_planb17,                      *)
-(*   sl3_w2_band_b_slot18_of_planb17, sl3_w2_band_b_qpow18_of_slot17   *)
-(*   (the composed band-17-to-18 migrations off the joint faces).      *)
-(* Mission: move a B-arm band contract across the two slot dialects    *)
-(*   and compose the upward band lift with the projection and the      *)
-(*   dialect bridges, giving the B-only route its full machine path    *)
-(*   from the P4-era joint face to the QleT' arm at the band-18 pin.   *)
-(* Dependencies: Stdlib QArith, ZArith, Arith, Lia, Qpower; units      *)
-(*   piu_mu_criterion, S02_CauchyComplete,                             *)
-(*   planb1_hcage_zerotouch_prescription, sl3_d1_sigma_lift, and the   *)
-(*   companion unit sl3_w2_band_b_arm.                                 *)
-(* References: the upstream joint slot face and its agreement bites;   *)
-(*   the Q-power form conversion certificate of the calibration line;  *)
-(*   the QleT' bridge pair of the Cauchy carrier unit.                 *)
-(* Constructivity: every named statement Set-carried; all proofs are   *)
-(*   real derivation chains (constructor re-seating, rewrite chains    *)
-(*   over the power-form certificate, multi-lemma composition); zero   *)
-(*   assumption surfaces, zero proof surrender, no solver finish;      *)
-(*   proven statements close transparent (Defined).                    *)
-(* Build: coqc -native-compiler no -q -Q <live-closure-root> "" -Q     *)
-(*   <sandbox-out> "" -o <sandbox-out>/sl3_w2_band_migration.vo        *)
-(*   this file (full command line and source routing: the receipt's    *)
-(*   external provenance ledger).                                      *)
-(* ================================================================== *)
+(* ============================================================================================== *)
+(* Module   : sl3_w2_band_migration                                                               *)
+(* Mission. the B-arm band-swap migration unit: move a B-arm band contract across the two slot    *)
+(*   dialects and compose the upward band lift with the projection and the dialect bridges,       *)
+(*   giving the B-only route its full machine path from the joint face to the QleT' arm at the    *)
+(*   band-18 pin. Seven named faces: the ZleT/QleT' dialect conversion pair at the point level,   *)
+(*   the same pair at the arm level, and the three composed band-17-to-18 migrations off the      *)
+(*   joint faces.                                                                                 *)
+(* Dependencies. Stdlib QArith/ZArith/Arith/Lia/Qpower; landed units S01_BaseRing (NatLe carrier  *)
+(*   and its two-way kernel bridges), piu_mu_criterion (piu_mu_ZleT, piu_mu_and2),                *)
+(*   S02_CauchyComplete (QleT' plus the Qle_to_QleT'/QleT'_to_Qle bridge pair),                   *)
+(*   planb1_hcage_zerotouch_prescription (planb_b_hcoef17), sl3_d1_sigma_lift                     *)
+(*   (sl3_hcoef_slot_face), sl3_w2_band_b_arm (arm contract faces, agreement bites, projection,   *)
+(*   upward lifts).                                                                               *)
+(* References. the upstream joint slot face and its agreement bites; the Q-power form conversion  *)
+(*   certificate of the calibration line; the QleT' bridge pair of the Cauchy carrier unit.       *)
+(* Constructivity. every named statement Set-carried (the piu_mu_ZleT inductive, the Id-shaped    *)
+(*   QleT', the Set-valued arm and slot contract faces); proofs are real derivation chains        *)
+(*   (constructor re-seating, rewrite chains over the power-form certificate, multi-lemma         *)
+(*   composition); zero assumption surfaces, zero proof surrender, no solver finish; all faces    *)
+(*   close transparent (Defined). Prop reasoning stays inside proof bodies only.                  *)
+(* Build. rocq c -native-compiler no -q -Q <live-closure-root> "" -Q <sandbox-out> ""             *)
+(*   sl3_w2_band_migration.v (fastcheck lane).                                                    *)
+(* ============================================================================================== *)
 
 From Stdlib Require Import QArith.QArith.
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Arith.Arith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import Qpower.
+Require Import S01_BaseRing.
 Require Import piu_mu_criterion.
 Require Import S02_CauchyComplete.
 Require Import planb1_hcage_zerotouch_prescription.
@@ -133,11 +128,12 @@ Defined.
 (* The downward direction is false in general and no downward path   *)
 (* is cast or claimed.                                               *)
 
-(* The full B-only machine path off the P4-era joint face: the       *)
-(* joint ZleT face at 17 collapses to the B arm (the projection      *)
-(* through the agreement bite), crosses into the QleT' dialect, and  *)
-(* lifts upward onto the band-18 target pin.  Engine chain: upward   *)
-(* lift, dialect bridge, projection, agreement bite, the consumed    *)
+(* The full B-only machine path off the joint face: the joint ZleT   *)
+(* face at 17 collapses to the B arm (the projection through the     *)
+(* agreement bite), crosses into the QleT' dialect, and lifts upward *)
+(* onto the band-18 target pin.  Engine chain: upward lift, dialect  *)
+(* bridge, projection, agreement bite (consumed through its first    *)
+(* constructor leg over the Set conjunction carrier), the consumed   *)
 (* premise.                                                          *)
 Theorem sl3_w2_band_b_qpow18_of_planb17 :
   forall (A B : nat -> Z),
@@ -145,25 +141,25 @@ Theorem sl3_w2_band_b_qpow18_of_planb17 :
 Proof.
   intros A B H.
   apply (sl3_w2_band_b_qpow_arm_lift B 17 18).
-  - apply Nat.le_succ_diag_r.
+  - apply NatLe_lift. apply Nat.le_succ_diag_r.
   - apply sl3_w2_band_b_slot_to_qpow_arm.
     apply (sl3_w2_band_b_of_slot_face A B 17).
-    rewrite <- (sl3_w2_band_planb17_agrees_slot17 A B).
-    exact H.
+    destruct (sl3_w2_band_planb17_agrees_slot17 A B) as [Hfwd _].
+    exact (Hfwd H).
 Defined.
 
-(* The same path within the ZleT dialect: the P4-era joint face at   *)
-(* 17 yields the standalone B arm at the band-18 target pin.         *)
+(* The same path within the ZleT dialect: the joint face at 17       *)
+(* yields the standalone B arm at the band-18 target pin.            *)
 Theorem sl3_w2_band_b_slot18_of_planb17 :
   forall (A B : nat -> Z),
     planb_b_hcoef17 A B -> sl3_w2_band_b_slot_arm B 18.
 Proof.
   intros A B H.
   apply (sl3_w2_band_b_slot_arm_lift B 17 18).
-  - apply Nat.le_succ_diag_r.
+  - apply NatLe_lift. apply Nat.le_succ_diag_r.
   - apply (sl3_w2_band_b_of_slot_face A B 17).
-    rewrite <- (sl3_w2_band_planb17_agrees_slot17 A B).
-    exact H.
+    destruct (sl3_w2_band_planb17_agrees_slot17 A B) as [Hfwd _].
+    exact (Hfwd H).
 Defined.
 
 (* The migration off the carried joint face: the upstream joint      *)
@@ -175,7 +171,7 @@ Theorem sl3_w2_band_b_qpow18_of_slot17 :
 Proof.
   intros A B H.
   apply (sl3_w2_band_b_qpow_arm_lift B 17 18).
-  - apply Nat.le_succ_diag_r.
+  - apply NatLe_lift. apply Nat.le_succ_diag_r.
   - apply sl3_w2_band_b_slot_to_qpow_arm.
     exact (sl3_w2_band_b_of_slot_face A B 17 H).
 Defined.
@@ -213,5 +209,5 @@ Print Assumptions sl3_w2_band_b_qpow18_of_slot17.
 (*   Band direction: upward only (s <= s').  The downward direction  *)
 (*   is false in general; no downward bridge or migration is cast    *)
 (*   or claimed.  The pinned values 17 and 18 appear only in named   *)
-(*   upward instances composed off the landed upstream pattern; the   *)
-(*   contract faces themselves stay sigma-parameterized.             *)
+(*   upward instances composed off the landed upstream pattern; the  *)
+(*   contract faces themselves stay specialized.                     *)

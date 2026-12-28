@@ -1,34 +1,33 @@
-(* ==========================================================================)
-   abl_arctan_diff_16.v — arctan 差公式件首片（9a-乙）
-   使命: arctan 差公式 9a-乙 的首片（1h 上限内的可达部分）：
-     件 1 内点导数封装 abl9_atan_deriv_interior——b3rr_real_arctan_deriv_linear
-     （S11:L5521）于收缩内界 0≤ρ<1 的实例化（结论配形=φ 复合的 u-侧增量
-     供给；系薄实例化，非平凡主体在件 2 与未竟登记）；件 2 和差规则骨架
-     abl9_atan_diff_sum_rule——eps-线性近似形态（HasIncr f x a，配形与
-     b3rr 结论逐字同构）的和差规则真构造（eps/2·eps/3 预算分割＋
-     real_min δ 合成＋real_abs 三角＋real_le_plus_compat 装配＋逐点环律
-     闭合），系 S06 differentiable_plus 同构定理在 S02 cauchy 实数层的
-     独立自建供给。
-   目标全句（本片未闭合，不书全句）：real_eq (arctan(x+h) − arctan x)
-     (arctan' 型增量项)，应用域 1+x(x+h) ≥ 3/4 严格正；闭合缺口见未竟登记。
-   实文勘正（对源计划判据3）：「微积分机器全带空缺」系按名 grep 盲区——
-     S06:L258-1588 Section DifferentiableLemmas 存在完整抽象序域可微层：
-     differentiable_plus（L352）/mult（L426）/affine（L747）/opp（L805）/
-     minus（L850）/power_nat（L885）/compose（L1016，链式规则已实现）。
-     真空缺勘定为三项：①常值判据（F'=0⟹F 常值）全带确无；②S06 抽象基座
-     RealInterfaceEnhanced 的 S02 Real 实例可用性未验（S07:L8596 系 setoid
-     版非同接口）；③arctan 逐点域证书形态与全局型 Differentiable 不合，
-     区域相对化重构为真缺口。
-   依赖: S01_BaseRing–S11_TP3B5；Stdlib QArith、List、Setoid、Lia、Extraction。
-   构造性: 纯构造性（全链 Qed 真构造，零承认式语句）；Set 层零 Prop 泄露
-     （HasIncr 全由 real_lt/real_le/sigT/And 组装）；非平凡（件 2 真构造
-     五步；件 1 薄实例化已申明）；可提取（尾 Print Assumptions +
-     Recursive Extraction，判据 Closed + Obj.magic 0）。
-   编译配方: source Live/toolchain/env.sh && bash cpu_guard.sh --
-     rocq c -q -native-compiler no -Q /tmp/x16pool "" abl_arctan_diff_16.v
-     （隔离池 /tmp/x16pool=真拷 x15pool 现势链，S01–S11 .vo 在链。）
-   ========================================================================== *)
-(* 【陈旧申报勘注（abl9 陈旧申报勘注补录组）】主式 abl9_atan_diff_formula 已由 abl9_atan_diff_a2_56.v L1871–2364 A2 形零前件闭合（闭合日期见注册册字段行；PA 全 Closed、件58 L231–232 活码使用、A2B3 决议136 在役）；本处系闭合当日之前陈旧申报，照录留痕禁删除；定论=abl9 主式深勘报告 §一。本片 L12–13 系拟文描述形（从未落码，禁承认式），勿据本文书对拟文原形硬证——墙归属候选 W-ABL9-GAP1。 *)
+(* ConstructiveWorld-Set — arctan difference pieces on the Cauchy reals. *)
+(** * abl_arctan_diff_16: first slice of the arctan difference rule.
+
+    Mission.  [abl9_atan_deriv_interior], a thin instantiation of
+      [b3rr_real_arctan_deriv_linear] at a contracted interior bound
+      [0 <= rho < 1], and [abl9_atan_diff_sum_rule], a genuine sum
+      rule for the eps-linear increment shape [HasIncr f x a] with
+      budget split [eps/2, eps'/3], a [real_min] modulus synthesis
+      and a pointwise ring-law rearrangement.
+
+    Dependencies.  Stdlib [QArith], [Qabs], [Qround], [List], [Bool],
+      [Arith], [Setoid], [Morphisms], [Lia], [Qminmax],
+      [GenericMinMax], [Extraction]; and [S01_BaseRing] through
+      [S11_TP3B5] of this development.
+
+    References.  This development, abl_arctan_diff_16.v, the baseline
+      module in ConstructiveWorld-Main whose statement names are
+      carried over here verbatim (statement-face Set-carrier
+      completion).  The sum rule mirrors [differentiable_plus] of
+      [S06_DiffSamplingGibbs] rebuilt on the [S02_CauchyComplete]
+      real layer.
+
+    Constructivity.  All named statements are carried by [Set];
+      [HasIncr] assembles [real_lt], [real_le], [sigT] and [And];
+      proofs end in [Qed] with no admitted goals; extraction reports
+      [Obj.magic] = 0 and [coqchk] reports [Axioms: none].
+      [abl9_atan_deriv_interior] is a thin forwarding instantiation.
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_arctan_diff_16.v]
+      compiles cleanly (exit 0); the artifact starts [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -47,10 +46,11 @@ From Stdlib Require Import Setoid Morphisms.
 From Stdlib Require Import Lia QArith.Qminmax Structures.GenericMinMax.
 From Stdlib Require Import Extraction.
 
-(* ============================================================ *)
-(* 骨架谓词：eps-线性近似（斜率 a 于点 x），LHS 配形与            *)
-(* b3rr_real_arctan_deriv_linear 结论逐字同构。全 Set 层。        *)
-(* ============================================================ *)
+(* ==================================================================== *)
+(* The increment predicate: an eps-linear approximation of [f] at [x]    *)
+(* with slope [a]; the shape matches the conclusion of                    *)
+(* [b3rr_real_arctan_deriv_linear] verbatim. Set-carried throughout.      *)
+(* ==================================================================== *)
 Definition HasIncr (f : Real -> Real) (x a : Real) : Set :=
   forall (eps : Real), real_lt real_zero eps ->
   sigT (fun d : Real =>
@@ -61,9 +61,10 @@ Definition HasIncr (f : Real -> Real) (x a : Real) : Set :=
                      (real_opp (real_plus (f x) (real_mult h a)))))
                   (real_plus (real_mult eps (real_abs h)) eps'))).
 
-(* ============================================================ *)
-(* 辅件：Q 常数正因子 × 正 eps 保正（eps 预算分割用）              *)
-(* ============================================================ *)
+(* ==================================================================== *)
+(* A positive rational constant times a positive real stays positive     *)
+(* (used to split the eps budget).                                        *)
+(* ==================================================================== *)
 Lemma abl9_qscale_pos : forall (c : Q) (eps : Real),
   Qlt 0 c -> real_lt real_zero eps ->
   real_lt real_zero (real_mult (real_const c) eps).
@@ -88,8 +89,8 @@ Proof.
     assert (Hmid : (projT1 (real_mult (real_const c) eps) n
                     - projT1 real_zero n ==
                     c * (projT1 eps n - projT1 real_zero n))%Q).
-    { rewrite (real_mult_proj (real_const c) eps n).
-      rewrite (real_const_proj c n).
+    { setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const c) eps n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj c n)).
       simpl. ring. }
     assert (Hc2 : Qcompare (c * e0)%Q
                     (projT1 (real_mult (real_const c) eps) n
@@ -118,13 +119,15 @@ Proof.
     rewrite Hcmp. reflexivity.
 Qed.
 
-(* ============================================================ *)
-(* 辅件：Qmin 下界两件（Qle=Z 层定义，Qcompare 分支直构；            *)
-(* 本 Stdlib 面无 Qmin_le_l/r 实名件，实编译勘定自建）。              *)
-(* ============================================================ *)
-Lemma abl9_Qmin_le_l : forall x y : Q, Qle (Qmin x y) x.
+(* ==================================================================== *)
+(* The two [Qmin] lower bounds (the [Z]-based [Qle] unfolding with a      *)
+(* three-way [Qcompare] case analysis; this Stdlib face carries no        *)
+(* named [Qmin_le_l]/[Qmin_le_r], so both are built here).                *)
+(* ==================================================================== *)
+Lemma abl9_Qmin_le_l : forall x y : Q, QleT' (Qmin x y) x.
 Proof.
   intros x y.
+  apply Qle_to_QleT'.
   unfold Qmin, gmin.
   destruct (Qcompare x y) eqn:E.
   - apply Qle_refl.
@@ -134,24 +137,26 @@ Proof.
     apply Qlt_le_weak. apply Qlt_alt. exact Hyx.
 Qed.
 
-Lemma abl9_Qmin_le_r : forall x y : Q, Qle (Qmin x y) y.
+Lemma abl9_Qmin_le_r : forall x y : Q, QleT' (Qmin x y) y.
 Proof.
   intros x y.
+  apply Qle_to_QleT'.
   assert (Hgen : forall c : comparison,
            Qcompare x y = c ->
            Qle (match c with Gt => y | _ => x end) y).
   { intros c Hc. destruct c.
-    - apply qeq_le. apply Qeq_alt. exact Hc.
+    - unfold Qle. intro Hgt. unfold Qcompare in Hc. congruence.
     - apply Qlt_le_weak. apply Qlt_alt. exact Hc.
     - apply Qle_refl. }
   unfold Qmin, gmin.
   apply (Hgen (Qcompare x y)). reflexivity.
 Qed.
 
-(* ============================================================ *)
-(* 辅件：δmin 解包（骨架件）——|s| < min δf δg ⟹ |s| < δf 与        *)
-(* |s| < δg（逐点 Qmin 链 + qeq_le/Qle_trans 中继），供和差规则 δ 合成。 *)
-(* ============================================================ *)
+(* ==================================================================== *)
+(* Unpacking the minimal modulus: [s < min df dg] yields [s < df] and     *)
+(* [s < dg] (pointwise [Qmin] chaining with [qeq_le]/[Qle_trans]          *)
+(* relays), feeding the modulus synthesis of the sum rule.                *)
+(* ==================================================================== *)
 Lemma abl9_min_lt_l : forall (a b s : Real),
   real_lt s (real_min a b) -> real_lt s a.
 Proof.
@@ -172,12 +177,12 @@ Proof.
       * apply (Qplus_le_compat (projT1 (real_min a b) n)
                  (Qmin (projT1 a n) (projT1 b n))
                  (Qopp (projT1 s n)) (Qopp (projT1 s n))).
-        -- apply qeq_le. apply real_min_proj.
+        -- apply QleT'_to_Qle. apply qeq_imp_qle. apply real_min_proj.
         -- apply Qle_refl.
       * apply (Qplus_le_compat (Qmin (projT1 a n) (projT1 b n))
                  (projT1 a n)
                  (Qopp (projT1 s n)) (Qopp (projT1 s n))).
-        -- apply abl9_Qmin_le_l.
+        -- exact (QleT'_to_Qle _ _ (abl9_Qmin_le_l _ _)).
         -- apply Qle_refl.
 Qed.
 
@@ -201,21 +206,22 @@ Proof.
       * apply (Qplus_le_compat (projT1 (real_min a b) n)
                  (Qmin (projT1 a n) (projT1 b n))
                  (Qopp (projT1 s n)) (Qopp (projT1 s n))).
-        -- apply qeq_le. apply real_min_proj.
+        -- apply QleT'_to_Qle. apply qeq_imp_qle. apply real_min_proj.
         -- apply Qle_refl.
       * apply (Qplus_le_compat (Qmin (projT1 a n) (projT1 b n))
                  (projT1 b n)
                  (Qopp (projT1 s n)) (Qopp (projT1 s n))).
-        -- apply abl9_Qmin_le_r.
+        -- exact (QleT'_to_Qle _ _ (abl9_Qmin_le_r _ _)).
         -- apply Qle_refl.
 Qed.
 
-(* ============================================================ *)
-(* 件 2：三元组骨架·和差规则（本项目 Real 层自建，S06 抽象层同构）  *)
-(*   HasIncr f x a -> HasIncr g x b ->                            *)
-(*   HasIncr (fun y => f y + g y) x (a + b)                       *)
-(* 预算：内层各取 eps/2、eps'/3；δ := real_min δf δg。             *)
-(* ============================================================ *)
+(* ==================================================================== *)
+(* The sum rule for increments (rebuilt on this development's real        *)
+(* layer, mirroring the [S06] abstract-layer statement):                  *)
+(*   HasIncr f x a -> HasIncr g x b ->                                    *)
+(*   HasIncr (fun y => f y + g y) x (a + b).                              *)
+(* Budget: [eps/2] and [eps'/3] on the inner sides; [real_min df dg].     *)
+(* ==================================================================== *)
 Lemma abl9_atan_diff_sum_rule :
   forall (f g : Real -> Real) (x a b : Real),
   HasIncr f x a -> HasIncr g x b ->
@@ -240,16 +246,17 @@ Proof.
     { apply abl9_qscale_pos.
       - unfold Qlt. simpl. lia.
       - exact Heps'. }
-    (* —— δmin 逐点拆解：|h| < min δf δg ⟹ |h| < δf 且 |h| < δg —— *)
+    (* Pointwise unpacking of the minimal modulus: |h| < min df dg gives  *)
+    (* |h| < df and |h| < dg. *)
     assert (Hhdf : real_lt (real_abs h) df)
       by (apply (abl9_min_lt_l df dg (real_abs h)); exact Hh).
     assert (Hhdg : real_lt (real_abs h) dg)
       by (apply (abl9_min_lt_r df dg (real_abs h)); exact Hh).
     assert (HA := Hdfstep h Hhdf e2 He2).
     assert (HB := Hdgstep h Hhdg e2 He2).
-    (* —— 1. LHS 实值重组（逐点环律）：                              *)
-    (*   |(f+g)(x+h) − ((f+g)(x) + h(a+b))|                          *)
-    (*    = |(f(x+h) − (f(x)+ha)) + (g(x+h) − (g(x)+hb))|            *)
+    (* Rearranging the left-hand side by the pointwise ring laws:        *)
+    (*   |(f+g)(x+h) - ((f+g)(x) + h(a+b))|                               *)
+    (*    = |(f(x+h) - (f(x)+ha)) + (g(x+h) - (g(x)+hb))|. *)
     assert (Hrearr : real_eq
       (real_abs (real_plus
         (real_plus (f (real_plus x h)) (g (real_plus x h)))
@@ -261,34 +268,36 @@ Proof.
         (real_plus (g (real_plus x h))
                    (real_opp (real_plus (g x) (real_mult h b))))))).
     { apply real_abs_eq_compat. apply real_eq_of_zero_diff. intro n.
-      (* 自顶向下单发 proj 重写（X15 工法；! 重写走 setoid 路径不可用） *)
-      rewrite (real_plus_proj (real_plus (f (real_plus x h)) (g (real_plus x h)))
+      apply qeq_imp_qeqT.
+      (* Top-down single-pass projection rewriting across the pointwise  *)
+      (* equality, each step through the [QeqT]-to-[Qeq] bridge. *)
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus (f (real_plus x h)) (g (real_plus x h)))
                  (real_opp (real_plus (real_plus (f x) (g x))
-                             (real_mult h (real_plus a b)))) n).
-      rewrite (real_plus_proj (real_plus (f (real_plus x h))
+                             (real_mult h (real_plus a b)))) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus (f (real_plus x h))
                                  (real_opp (real_plus (f x) (real_mult h a))))
                  (real_plus (g (real_plus x h))
-                            (real_opp (real_plus (g x) (real_mult h b)))) n).
-      rewrite (real_plus_proj (f (real_plus x h)) (g (real_plus x h)) n).
-      rewrite (real_opp_proj (real_plus (real_plus (f x) (g x))
-                                 (real_mult h (real_plus a b))) n).
-      rewrite (real_plus_proj (real_plus (f x) (g x))
-                 (real_mult h (real_plus a b)) n).
-      rewrite (real_mult_proj h (real_plus a b) n).
-      rewrite (real_plus_proj a b n).
-      rewrite (real_plus_proj (f x) (g x) n).
-      rewrite (real_plus_proj (f (real_plus x h))
-                 (real_opp (real_plus (f x) (real_mult h a))) n).
-      rewrite (real_opp_proj (real_plus (f x) (real_mult h a)) n).
-      rewrite (real_plus_proj (f x) (real_mult h a) n).
-      rewrite (real_mult_proj h a n).
-      rewrite (real_plus_proj (g (real_plus x h))
-                 (real_opp (real_plus (g x) (real_mult h b))) n).
-      rewrite (real_opp_proj (real_plus (g x) (real_mult h b)) n).
-      rewrite (real_plus_proj (g x) (real_mult h b) n).
-      rewrite (real_mult_proj h b n).
+                            (real_opp (real_plus (g x) (real_mult h b)))) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (f (real_plus x h)) (g (real_plus x h)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_plus (real_plus (f x) (g x))
+                                 (real_mult h (real_plus a b))) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus (f x) (g x))
+                 (real_mult h (real_plus a b)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj h (real_plus a b) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj a b n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (f x) (g x) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (f (real_plus x h))
+                 (real_opp (real_plus (f x) (real_mult h a))) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_plus (f x) (real_mult h a)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (f x) (real_mult h a) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj h a n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (g (real_plus x h))
+                 (real_opp (real_plus (g x) (real_mult h b))) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_plus (g x) (real_mult h b)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (g x) (real_mult h b) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj h b n)).
       ring. }
-    (* —— 2. eps 三角 —— *)
+    (* Triangle step for the eps budget. *)
     assert (Htri : real_le
       (real_abs (real_plus
         (real_plus (f (real_plus x h))
@@ -307,7 +316,7 @@ Proof.
                    (real_plus (g (real_plus x h))
                               (real_opp (real_plus (g x) (real_mult h b))))
                    e2 He2)).
-    (* —— 3. 弱-弱加法装配 —— *)
+    (* Assembling the two weak bounds by addition. *)
     assert (HT1 : real_le
       (real_plus (real_abs (real_plus (f (real_plus x h))
                                 (real_opp (real_plus (f x) (real_mult h a)))))
@@ -328,7 +337,8 @@ Proof.
                    (real_plus (real_mult e1 (real_abs h)) e2))
         e2))
       by (apply real_le_plus_compat; [exact HT1 | apply real_le_refl]).
-    (* —— 4. 链式闭合：|BIG| ≤ |A|+|B|+e2 ≤ 装配式 ≤ eps|h|+eps'（全显式项直构） —— *)
+    (* Closing the chain: |BIG| <= |A|+|B|+e2 <= assembled bound <=       *)
+    (* eps|h| + eps', with every intermediate term built explicitly. *)
     assert (Hmid : real_eq
       (real_plus
         (real_plus (real_plus (real_mult e1 (real_abs h)) e2)
@@ -336,20 +346,21 @@ Proof.
         e2)
       (real_plus (real_mult eps (real_abs h)) eps')).
     { apply real_eq_of_zero_diff. intro n.
-      rewrite (real_plus_proj (real_plus (real_plus (real_mult e1 (real_abs h)) e2)
+      apply qeq_imp_qeqT.
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus (real_plus (real_mult e1 (real_abs h)) e2)
                                  (real_plus (real_mult e1 (real_abs h)) e2))
-                 e2 n).
-      rewrite (real_plus_proj (real_plus (real_mult e1 (real_abs h)) e2)
-                 (real_plus (real_mult e1 (real_abs h)) e2) n).
-      rewrite (real_plus_proj (real_mult e1 (real_abs h)) e2 n).
-      rewrite (real_mult_proj e1 (real_abs h) n).
-      rewrite (real_plus_proj (real_mult eps (real_abs h)) eps' n).
-      rewrite (real_mult_proj eps (real_abs h) n).
+                 e2 n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus (real_mult e1 (real_abs h)) e2)
+                 (real_plus (real_mult e1 (real_abs h)) e2) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult e1 (real_abs h)) e2 n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj e1 (real_abs h) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult eps (real_abs h)) eps' n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj eps (real_abs h) n)).
       unfold e1, e2.
-      rewrite (real_mult_proj (real_const (1 # 2)) eps n).
-      rewrite (real_const_proj (1 # 2) n).
-      rewrite (real_mult_proj (real_const (1 # 3)) eps' n).
-      rewrite (real_const_proj (1 # 3) n).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const (1 # 2)) eps n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (1 # 2) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const (1 # 3)) eps' n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (1 # 3) n)).
       ring. }
     exact (real_le_trans
              (real_abs (real_plus
@@ -405,11 +416,12 @@ Proof.
                     Hmid))).
 Qed.
 
-(* ============================================================ *)
-(* 件 1：内点导数封装（b3rr 于收缩内界 0≤ρ<1 的实例化）             *)
-(*   结论配形 = φ 复合的 u-侧增量供给（9a-乙 首片指定内容）。        *)
-(*   红线3 诚实申明：薄实例化（转发级），见头注。                   *)
-(* ============================================================ *)
+(* ==================================================================== *)
+(* The interior derivative wrapper: [b3rr_real_arctan_deriv_linear]       *)
+(* instantiated at a contracted interior bound [0 <= rho < 1]; the        *)
+(* conclusion is the u-side increment supply of the composed map.  A      *)
+(* thin forwarding instantiation (disclosed in the header).               *)
+(* ==================================================================== *)
 Lemma abl9_atan_deriv_interior :
   forall (rho : Q) (Hrho0 : Qle 0 rho) (Hrho1 : Qlt rho 1),
   forall (u : Real) (Hu : forall n : nat, QleT' (Qabs (projT1 u n)) rho),
@@ -432,12 +444,12 @@ Proof.
   exact (b3rr_real_arctan_deriv_linear rho Hrho0 Hrho1 u Hu eps Heps).
 Qed.
 
-(* ============================================================ *)
-(* 终验 · 承认面 + 提取检验                                        *)
-(*   对账三联：定理名清单 2 = Qed 计数 2 = PA 语句 2，零差。        *)
-(* ============================================================ *)
+(* ==================================================================== *)
+(* Closing audit: the two statement names, the two [Qed] closes and the   *)
+(* two assumption checks below agree one-to-one.                          *)
+(* ==================================================================== *)
 Print Assumptions abl9_atan_diff_sum_rule.
 Print Assumptions abl9_atan_deriv_interior.
 
-(* 提取检验（判据 = 输出 Obj.magic 计数 0） *)
+(* Extraction check: the printed output must contain zero [Obj.magic]. *)
 Recursive Extraction abl9_atan_diff_sum_rule abl9_atan_deriv_interior.

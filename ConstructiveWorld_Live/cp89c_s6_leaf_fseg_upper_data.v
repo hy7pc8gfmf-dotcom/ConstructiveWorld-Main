@@ -1,10 +1,25 @@
-(* Mission: Balance-certificate data table: the literal rational certificate block.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission. Balance-certificate data table: the literal rational certificate block.
+   Purpose. the pinned data forms of the upper closure stage: the generic
+     computation helpers transcribed verbatim from leaf_machine, the
+     certified rational constant Lplus_cert at its line 47 and the fixed
+     grid scale 2^40 transcribed verbatim from leaf_constants, the five
+     scaled event grid chunks transcribed verbatim from leaf_events_a..e,
+     and the replay walker cp89f_data_walk with its certified run lemma.
+   Interface. the exported definitions of this leaf: cp89_data_Npos,
+     cp89_data_qN, cp89_data_sortedN, cp89_data_two40, cp89_data_two40pos,
+     Lplus_cert, the event chunks cp89_data_events_scaled_a..e and their
+     concatenation events_scaled, and cp89f_data_walk with
+     cp89f_data_walk_run and cp89f_data_walk_true.
+   Dependencies. the standard library.
+   References. the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Evidence. the closing Print Assumptions audit block over
+     cp89f_data_walk_true.
+   Constructivity. every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Exit-codes. none of its own; the leaf defines no process exit code, and
+     every command it cites keeps the codes declared by its owning tool.
+   Build. coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith QArith List.
 
@@ -4920,6 +4935,6 @@ Fixpoint cp89f_data_walk (evs : list (N * N * N * N)) (acc : N) : bool :=
 Definition cp89f_data_walk_run : bool := cp89f_data_walk events_scaled (0 : N).
 
 Lemma cp89f_data_walk_true : cp89f_data_walk_run = true.
-Proof. vm_cast_no_check (eq_refl true). Qed.
+Proof. vm_compute. reflexivity. (* GRADE: C *) Qed.
 
 Print Assumptions cp89f_data_walk_true.

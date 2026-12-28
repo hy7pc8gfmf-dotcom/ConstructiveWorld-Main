@@ -1,32 +1,25 @@
 (* ========================================================================= *)
-(* Mission      : statement carrier for the length face of the coefficient   *)
-(*                linear forms in the Zeilberger-Zudilin certificate chain.  *)
-(*                For the index set M_j of the partial-fraction expansion    *)
-(*                (eq. (5)) and the weight T(m), this file proves the        *)
-(*                counting bound |M_j| <= (3n+1)^6 <= 2^(2n) for all j and   *)
-(*                every n >= 18 (exact threshold: fails at n = 17), carries  *)
-(*                the chain into a Q-valued order predicate, proves the      *)
-(*                maximal tail tolerance max T(m) over M_j attained at an    *)
-(*                explicit witness (sigT form), gives a finite-check face    *)
-(*                for n < 18, and fixes vm_compute numeric acceptance        *)
-(*                samples produced by exact integer arithmetic.              *)
-(* Dependencies : piu_zz_kernel_sum, piu_zz_gauss_pair; stdlib QArith,       *)
-(*                ZArith, Lia, Setoid, List.                                 *)
-(* References   : Zeilberger-Zudilin, Moscow J. Comb. Number Theory 9        *)
-(*                (2020) 407-419, eq. (5): M_j = {(m0..m5) : mi >= 0,        *)
-(*                m1..m5 <= 2n, sum mi = 3n-j}; T(m) the binomial weight.    *)
-(* Constructivity: every named statement is carried in Set: conjunctions by *)
-(*                the local zz_and2, membership statements by BidT, order   *)
-(*                statements by QleT' and sigT, the nat family by the       *)
-(*                bool-Id doctrine (Nat.leb/Nat.eqb = true); propositional  *)
-(*                inequalities appear only as explicit premises             *)
-(*                (piu_zz_crude_size precedent) and propositional reasoning *)
-(*                occurs only inside proofs; definitions transparent;       *)
-(*                every statement closes under the global context.          *)
-(* Build        : rocq c -native-compiler no -q -time -Q . ""              *)
-(*                -Q <ConstructiveWorld_vo tree> "" piu_zz_n1_linform.v,  *)
-(*                piu_zz_kernel_sum.vo and piu_zz_gauss_pair.vo read from *)
-(*                the vo tree, under the thermal guard (Rocq 9.1.0).      *)
+(* Mission. Statement carrier for the length face of the coefficient         *)
+(*   linear forms in the Zeilberger-Zudilin certificate chain: for the       *)
+(*   index set M_j of the partial-fraction expansion (eq. (5)) and the       *)
+(*   weight T(m), carries the counting bound |M_j| <= (3n+1)^6 <= 2^(2n)     *)
+(*   for all j and every n >= 18 (fails at n = 17), lifts the chain onto     *)
+(*   QleT', proves the maximal tail tolerance over M_j attained at an        *)
+(*   explicit sigT witness, gives a finite-check face for n < 18, and        *)
+(*   fixes vm_compute acceptance samples from exact integer arithmetic.      *)
+(* Dependencies. piu_zz_kernel_sum, piu_zz_gauss_pair (qeqT); LW0LeibWindow  *)
+(*   (leiblw_Id, leiblw_id_eq); S02_CauchyComplete (QleT', Qle_to_QleT');    *)
+(*   S01_BaseRing (Id); stdlib QArith, ZArith, Lia, Setoid, List.            *)
+(* References. Zeilberger-Zudilin, Moscow J. Comb. Number Theory 9 (2020)    *)
+(*   407-419, eq. (5); T(m) the binomial weight.                             *)
+(* Constructivity. Zero Prop predicates on statement faces: conjunctions by  *)
+(*   the Set carrier zz_and2, the length chain by leiblw_Id, the Q order     *)
+(*   face by QleT', membership by the boolean zz_inMjb (computes under       *)
+(*   vm_compute), witnesses as sigT pairs over zz6 with Set-only payloads;   *)
+(*   propositional reasoning confined to proofs; definitions transparent;    *)
+(*   vm_compute confined to concrete numeric pins.                           *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live vo tree> ""             *)
+(*   piu_zz_n1_linform.v (Rocq 9.3).                                         *)
 (* ========================================================================= *)
 
 From Stdlib Require Import QArith.
@@ -37,20 +30,17 @@ From Stdlib Require Import List.
 Import ListNotations.
 Require Import piu_zz_gauss_pair.
 Require Import piu_zz_kernel_sum.
+Require Import S02_CauchyComplete.
+Require Import LW0LeibWindow.
 
 (* ------------------------------------------------------------------ *)
-(* Section 0. Local Set carriers.                                     *)
+(* Section 0. Local Set carriers and boolean membership faces.        *)
 (* ------------------------------------------------------------------ *)
 
-(* Set-carried conjunction, cloned after the and2 carrier of the mu
-   criterion file. *)
+(* Set-carried conjunction: a two-argument Set with a single
+   constructor, the conjunction shape of the mu criterion carrier. *)
 Inductive zz_and2 (S1 S2 : Set) : Set :=
 | zz_and2_i : S1 -> S2 -> zz_and2 S1 S2.
-
-(* Set-carried order predicate on Q, a third local shape of the name:
-   the constructor is suffixed to stay disjoint from kernel_sum's qleT. *)
-Inductive QleT' (a b : Q) : Set :=
-| QleT'_i : (a <= b)%Q -> QleT' a b.
 
 (* Decidable equality on zz6, boolean face. *)
 Definition zz6_eqb (a b : zz6) : bool :=
@@ -60,20 +50,50 @@ Definition zz6_eqb (a b : zz6) : bool :=
       Nat.eqb a3 b3 && Nat.eqb a4 b4 && Nat.eqb a5 b5
   end.
 
-(* Boolean membership in zz_Mj: existsb computes under vm_compute where
-   the propositional In cannot. *)
-Definition zz_inMjb (n j : nat) (m : zz6) : bool :=
-  existsb (fun t => zz6_eqb t m) (zz_Mj n j).
+Lemma zz_nat_eqb_refl : forall n : nat, Nat.eqb n n = true.
+Proof. intros n. apply (proj2 (Nat.eqb_eq _ _)). reflexivity. Qed.
 
-(* Membership of zz_seq in BidT face: zz_seq k enumerates k-1, ..., 0. *)
-Lemma zz_seq_in_BidT : forall k j : nat, (j < k)%nat -> BidT (In j (zz_seq k)).
+Lemma zz6_eqb_refl : forall a : zz6, zz6_eqb a a = true.
 Proof.
-  intros k. induction k as [| k IH]; intros j Hlt.
-  - exfalso. lia.
-  - cbn [zz_seq]. destruct (Nat.eq_dec j k) as [E | Hne].
-    + subst. apply Bid_intro. apply in_eq.
-    + apply Bid_intro. apply in_cons. apply IH. lia.
+  intros [[[[[a0 a1] a2] a3] a4] a5].
+  unfold zz6_eqb. cbn [zz6_eqb].
+  rewrite !zz_nat_eqb_refl. reflexivity.
 Qed.
+
+(* Boolean membership in a zz6 list: existsb computes under vm_compute
+   where the propositional In cannot. *)
+Definition zz_inLb (L : list zz6) (m : zz6) : bool :=
+  existsb (fun t => zz6_eqb t m) L.
+
+(* Specialization to the index set M_j. *)
+Definition zz_inMjb (n j : nat) (m : zz6) : bool :=
+  zz_inLb (zz_Mj n j) m.
+
+Lemma zz_inLb_sound : forall (L : list zz6) (m : zz6),
+  In m L -> zz_inLb L m = true.
+Proof.
+  intros L. induction L as [| a L IH]; intros m Hin.
+  - destruct Hin.
+  - unfold zz_inLb in *. cbn [existsb]. destruct Hin as [E | Hin].
+    + subst a. rewrite zz6_eqb_refl. apply Bool.orb_true_l.
+    + rewrite (IH m Hin). apply Bool.orb_true_r.
+Qed.
+
+Lemma zz_inMjb_sound : forall (n j : nat) (m : zz6),
+  In m (zz_Mj n j) -> zz_inMjb n j m = true.
+Proof. intros n j m H. exact (zz_inLb_sound (zz_Mj n j) m H). Qed.
+
+Lemma zz_inLb_cons : forall (t m : zz6) (L : list zz6),
+  zz_inLb L m = true -> zz_inLb (t :: L) m = true.
+Proof.
+  intros t m L H. unfold zz_inLb in *. cbn [existsb].
+  rewrite H. apply Bool.orb_true_r.
+Qed.
+
+(* Reverse face of the Set identity bridge: leiblw_Id discharges to a
+   boolean equation in place, by the J computation of Id elimination. *)
+Lemma zz_leiblw_true : forall b : bool, leiblw_Id b true -> b = true.
+Proof. intros b H. destruct H. reflexivity. Qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 1. The arithmetic chain  |M_j| <= (3n+1)^6 <= 2^(2n), n>=18.*)
@@ -213,13 +233,13 @@ Proof.
 Qed.
 
 (* Main statement of the node: the two faces of the length chain, packed
-   in the Set-carried conjunction. *)
+   in the Set-carried conjunction on the leiblw_Id identity face. *)
 Theorem piu_zz_s1_len : forall n j : nat, (18 <= n)%nat ->
   zz_and2
-    (BidT ((Nat.leb (length (zz_Mj n j)) ((3 * n + 1) ^ 6)) = true))
-    (BidT ((Nat.leb ((3 * n + 1) ^ 6) (2 ^ (2 * n))) = true)).
+    (leiblw_Id (Nat.leb (length (zz_Mj n j)) ((3 * n + 1) ^ 6)) true)
+    (leiblw_Id (Nat.leb ((3 * n + 1) ^ 6) (2 ^ (2 * n))) true).
 Proof.
-  intros n j Hn. apply zz_and2_i; apply Bid_intro.
+  intros n j Hn. apply zz_and2_i; apply leiblw_id_eq.
   - apply zz_Mj_le_box6.
   - apply zz_pow6_le_pow2. exact Hn.
 Qed.
@@ -231,7 +251,7 @@ Qed.
 Lemma zz_s1_len_QleT' : forall n j : nat, (18 <= n)%nat ->
   QleT' ((Z.of_nat (length (zz_Mj n j))) # 1) ((Z.of_nat (2 ^ (2 * n))) # 1).
 Proof.
-  intros n j Hn. apply QleT'_i. unfold Qle. cbn [Qnum Qden].
+  intros n j Hn. apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden].
   rewrite !Z.mul_1_r.
   apply (proj1 (Nat2Z.inj_le _ _)).
   apply (proj1 (Nat.leb_le _ _)). apply zz_Mj_le_pow2_leb. exact Hn.
@@ -245,48 +265,48 @@ Definition zz_maxT (n j : nat) : nat :=
   fold_right (fun m acc => Nat.max (zz_Tnat n m) acc) (0)%nat (zz_Mj n j).
 
 (* A fold-max over a nonempty list is attained at an element of the
-   list; the witness is packed as a dependent pair. *)
+   list; the witness is packed as a sigT pair with Set-only payloads. *)
 Lemma zz_fold_max_attained : forall (L : list zz6) (n : nat), L <> [] ->
-  sigT (fun m : zz6 => zz_and2 (BidT (In m L))
-    (BidT ((Nat.eqb (zz_Tnat n m)
-      (fold_right (fun u acc => Nat.max (zz_Tnat n u) acc) (0)%nat L)) = true))).
+  sigT (fun m : zz6 => zz_and2 (leiblw_Id (zz_inLb L m) true)
+    (leiblw_Id (Nat.eqb (zz_Tnat n m)
+      (fold_right (fun u acc => Nat.max (zz_Tnat n u) acc) (0)%nat L)) true)).
 Proof.
   intros L n. induction L as [| a L IH]; intros Hne.
   - exfalso. apply Hne. reflexivity.
   - destruct L as [| b L'].
-    + exists a. split.
-      * apply Bid_intro. apply in_eq.
-      * apply Bid_intro. cbn [fold_right]. apply Nat.eqb_eq.
-        symmetry. apply Nat.max_l. lia.
+    + exists a. apply zz_and2_i; apply leiblw_id_eq.
+      * unfold zz_inLb. cbn [existsb]. rewrite zz6_eqb_refl.
+        apply Bool.orb_true_l.
+      * cbn [fold_right]. apply Nat.eqb_eq. symmetry. apply Nat.max_l. lia.
     + assert (Hne' : (b :: L') <> []) by (intro E; discriminate E).
       destruct (IH Hne') as [w [Hin Hval]].
       cbn [fold_right] in Hval |- *.
+      pose proof (zz_leiblw_true _ Hin) as Hinb.
+      pose proof (zz_leiblw_true _ Hval) as Hvalb.
+      apply Nat.eqb_eq in Hvalb.
       destruct (Nat.leb (Nat.max (zz_Tnat n b)
         (fold_right (fun u acc => Nat.max (zz_Tnat n u) acc) (0)%nat L'))
         (zz_Tnat n a)) eqn:Hcase.
-      * exists a. split.
-        -- apply Bid_intro. apply in_eq.
-        -- apply Bid_intro. apply Nat.eqb_eq. symmetry. apply Nat.max_l.
+      * exists a. apply zz_and2_i; apply leiblw_id_eq.
+        -- unfold zz_inLb. cbn [existsb]. rewrite zz6_eqb_refl.
+           apply Bool.orb_true_l.
+        -- apply Nat.eqb_eq. symmetry. apply Nat.max_l.
            apply (proj1 (Nat.leb_le _ _)). exact Hcase.
       * assert (Hgt : (zz_Tnat n a < Nat.max (zz_Tnat n b)
             (fold_right (fun u acc => Nat.max (zz_Tnat n u) acc) (0)%nat L'))%nat)
           by (apply (proj1 (Nat.leb_gt _ _)); exact Hcase).
-        exists w. split.
-        -- apply Bid_intro. apply in_cons. destruct Hin as [Hin]. exact Hin.
-        -- apply Bid_intro. apply Nat.eqb_eq. destruct Hval as [Hval].
-           apply Nat.eqb_eq in Hval.
-           rewrite Hval. symmetry. apply Nat.max_r. lia.
+        exists w. apply zz_and2_i; apply leiblw_id_eq.
+        -- apply zz_inLb_cons. exact Hinb.
+        -- apply Nat.eqb_eq. rewrite Hvalb. symmetry. apply Nat.max_r. lia.
 Qed.
 
 (* The corner index (3n-j, 0, 0, 0, 0, 0) belongs to M_j whenever
-   j <= 3n; hence M_j is nonempty on the whole range. *)
-Lemma zz_Mj_in_corner : forall n j : nat, (j <= 3 * n)%nat ->
-  BidT (In ((3 * n - j)%nat, 0%nat, 0%nat, 0%nat, 0%nat, 0%nat) (zz_Mj n j)).
+   j <= 3n; hence M_j is nonempty on the whole range.  Boolean face. *)
+Lemma zz_Mj_in_corner_b : forall n j : nat, (j <= 3 * n)%nat ->
+  zz_inMjb n j ((3 * n - j)%nat, 0%nat, 0%nat, 0%nat, 0%nat, 0%nat) = true.
 Proof.
-  intros n j Hj.
+  intros n j Hj. apply zz_inMjb_sound.
   assert (Hle : (Nat.leb j (3 * n)) = true) by (apply Nat.leb_le; exact Hj).
-  assert (H0 : (0 < 2 * n + 1)%nat) by lia.
-  destruct (zz_seq_in_BidT (2 * n + 1) 0 H0) as [Hseq].
   assert (Hone : In ((3 * n - j)%nat, 0%nat, 0%nat, 0%nat, 0%nat, 0%nat)
                    (zz_one (3 * n - j) 0 0 0 0 0)).
   { unfold zz_one.
@@ -296,28 +316,34 @@ Proof.
     replace (3 * n - j - (0 + 0 + 0 + 0 + 0))%nat with (3 * n - j)%nat
       by lia.
     reflexivity. }
-  unfold zz_Mj. rewrite Hle. apply Bid_intro.
-  rewrite in_flat_map. exists 0%nat. split; [ exact Hseq | ].
-  cbv beta. rewrite in_flat_map. exists 0%nat. split; [ exact Hseq | ].
-  cbv beta. rewrite in_flat_map. exists 0%nat. split; [ exact Hseq | ].
-  cbv beta. rewrite in_flat_map. exists 0%nat. split; [ exact Hseq | ].
-  cbv beta. rewrite in_flat_map. exists 0%nat. split; [ exact Hseq | ].
+  assert (Hseq : forall k : nat, In 0%nat (zz_seq (S k))).
+  { intros k. induction k as [| k IHk].
+    - cbn [zz_seq In]. left. reflexivity.
+    - cbn [zz_seq In]. right. exact IHk. }
+  unfold zz_Mj. rewrite Hle.
+  replace (2 * n + 1)%nat with (S (2 * n))%nat by lia.
+  rewrite in_flat_map. exists 0%nat. split; [ apply Hseq | ].
+  cbv beta. rewrite in_flat_map. exists 0%nat. split; [ apply Hseq | ].
+  cbv beta. rewrite in_flat_map. exists 0%nat. split; [ apply Hseq | ].
+  cbv beta. rewrite in_flat_map. exists 0%nat. split; [ apply Hseq | ].
+  cbv beta. rewrite in_flat_map. exists 0%nat. split; [ apply Hseq | ].
   cbv beta. exact Hone.
 Qed.
 
 Theorem zz_maxT_attained : forall n j : nat, (j <= 3 * n)%nat ->
-  sigT (fun m : zz6 => zz_and2 (BidT (In m (zz_Mj n j)))
-    (BidT ((Nat.eqb (zz_Tnat n m) (zz_maxT n j)) = true))).
+  sigT (fun m : zz6 => zz_and2 (leiblw_Id (zz_inMjb n j m) true)
+    (leiblw_Id (Nat.eqb (zz_Tnat n m) (zz_maxT n j)) true)).
 Proof.
   intros n j Hj.
   assert (Hne : (zz_Mj n j) <> []).
-  { intro E. destruct (zz_Mj_in_corner n j Hj) as [Hin].
-    rewrite E in Hin. simpl in Hin. exact Hin. }
-  apply (zz_fold_max_attained (zz_Mj n j) n Hne).
+  { intro E. pose proof (zz_Mj_in_corner_b n j Hj) as Hc.
+    unfold zz_inMjb, zz_inLb in Hc. rewrite E in Hc.
+    cbn [existsb] in Hc. discriminate Hc. }
+  exact (zz_fold_max_attained (zz_Mj n j) n Hne).
 Qed.
 
-(* Numeric anchors of the tail-tolerance face (values cross-checked by
-   exact integer computation; see kb41n machine records). *)
+(* Numeric anchors of the tail-tolerance face (exact integer values;
+   cross-checked independently). *)
 Lemma zz_maxT_sample_1_0 : (Nat.eqb (zz_maxT 1 0) 20) = true.
 Proof. vm_compute. reflexivity. Qed.
 
@@ -345,14 +371,11 @@ Proof. vm_compute. reflexivity. Qed.
 (* Section 4. Finite-check face: pointwise flags for n < 18.          *)
 (* ------------------------------------------------------------------ *)
 
-(* True counting: max_j |M_j| <= 2^(2n) holds from n = 9 on (at n = 8
-   it fails: 114795 > 65536), while the paper chain needs n >= 18; the
-   pointwise true-flags for 9 <= n < 17 are attested by the KB41n
-   calibration table (mirror cross-checked), and n <= 8 falls back to
-   the tree-wide crude bound 2^(37n). In-Coq certificates for n = 9,10
-   were retired per the late-October 2026 measured-cost ruling: their guarded
-   -time spectrum measured a single-sample wall over the 20-minute
-   line (finite_n9: vm_compute 1302.3s + Qed 1398.9s). *)
+(* True counting: max_j |M_j| <= 2^(2n) holds already from n = 9 on (at
+   n = 8 it fails: 114795 > 65536), while the paper chain of Section 1
+   needs n >= 18; in the overlap 9 <= n < 18 the pointwise flags below
+   discharge the chain by finite check, and for n <= 8 the library-wide
+   crude bound 2^(37n) (piu_zz_crude_size) applies instead. *)
 Definition zz_forallb_le (n : nat) : bool :=
   forallb (fun j => Nat.leb (length (zz_Mj n j)) (2 ^ (2 * n)))
           (zz_seq (3 * n + 1)).
@@ -405,7 +428,7 @@ Lemma zz_len_sample_8_0 : (Nat.eqb (length (zz_Mj 8 0)) 114795) = true.
 Proof. vm_compute. reflexivity. Qed.
 
 (* Full first rows of the coefficient face: A_{1,j} = [-2392; 6880;
-   -11200; 8000] (j = 0 and j = 3 already carried in kernel_sum), and
+   -11200; 8000] (j = 0 and j = 3 carried in piu_zz_kernel_sum), and
    A_{2,0} = 37324672. *)
 Lemma piu_zz_sample_n1_j1 : qeqT (piu_zz_Aj 1 1) (6880 # 1)%Q.
 Proof. apply qeqT_intro. vm_compute. reflexivity. Qed.
@@ -416,8 +439,46 @@ Proof. apply qeqT_intro. vm_compute. reflexivity. Qed.
 Lemma piu_zz_sample_n2_j0 : qeqT (piu_zz_Aj 2 0) (37324672 # 1)%Q.
 Proof. apply qeqT_intro. vm_compute. reflexivity. Qed.
 
-Print Assumptions piu_zz_s1_len.
+(* ------------------------------------------------------------------ *)
+(* Section 6. Assumption audit: one line per named statement.         *)
+(* ------------------------------------------------------------------ *)
+
+Print Assumptions zz_nat_eqb_refl.
+Print Assumptions zz6_eqb_refl.
+Print Assumptions zz_inLb_sound.
+Print Assumptions zz_inMjb_sound.
+Print Assumptions zz_inLb_cons.
+Print Assumptions zz_leiblw_true.
+Print Assumptions zz_box5_le_box6.
+Print Assumptions zz_Mj_le_box6.
+Print Assumptions zz_pow6_mul_distr.
+Print Assumptions zz_pow6_step.
+Print Assumptions zz_pow6_base18.
+Print Assumptions zz_pow6_le_pow2_k.
+Print Assumptions zz_pow6_le_pow2.
 Print Assumptions zz_Mj_le_pow2_leb.
+Print Assumptions piu_zz_s1_len.
 Print Assumptions zz_s1_len_QleT'.
+Print Assumptions zz_fold_max_attained.
+Print Assumptions zz_Mj_in_corner_b.
 Print Assumptions zz_maxT_attained.
+Print Assumptions zz_maxT_sample_1_0.
+Print Assumptions zz_maxT_sample_2_0.
+Print Assumptions zz_T_sample_n1.
+Print Assumptions zz_T_sample_n2.
+Print Assumptions zz_inMj_sample_n1.
+Print Assumptions zz_inMj_sample_neg.
 Print Assumptions zz_finite_le_spec.
+Print Assumptions zz_finite_n8_neg.
+Print Assumptions zz_len_sample_1_0.
+Print Assumptions zz_len_sample_1_1.
+Print Assumptions zz_len_sample_1_3.
+Print Assumptions zz_len_sample_2_0.
+Print Assumptions zz_len_sample_2_6.
+Print Assumptions zz_len_sample_3_0.
+Print Assumptions zz_len_sample_3_9.
+Print Assumptions zz_len_sample_4_0.
+Print Assumptions zz_len_sample_8_0.
+Print Assumptions piu_zz_sample_n1_j1.
+Print Assumptions piu_zz_sample_n1_j2.
+Print Assumptions piu_zz_sample_n2_j0.

@@ -1,86 +1,32 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ========================================================================= *)
-(*                                                                           *)
-(* Require 面                                                                *)
-(* 替换定理清单：req_plus_inv_unique／req_plus_cancel_l／req_mult_cancel_r   *)
-(* ／req_abs_le_abs_plus_one（共 4 条）                                      *)
-(* 非平凡性口径：消去引擎多段链内联重演（七至九段需求传递链＋双锚断言），    *)
-(* 消除单跳转发；无一行拆分式假非平凡。                                      *)
-(* 本稿零公理、零承认件、全闭合、纯构造性、无经典逻辑；落件时与本次补标      *)
-(* 抽验编译均验零承认。                                                      *)
-(* ========================================================================= *)
-(* ============================================================
-   组 切片四同名替换注记（全中文零承认件头）
-   本件为基线原件的同名非平凡替换件：语句面、声明序、其余定理与版记
-   头注逐字保留；仅四条玩具级单跳转发件的证明体在替换点重演：
-   一、req_plus_inv_unique／req_plus_cancel_l：加法左消去引擎七段等价链
-       在替换点整体内联（消除对件内引擎件的单跳转发），换向桥链以显式
-       中间件核算。
-   二、req_mult_cancel_r：乘法消去引擎（双锚断言＋三段闭合）整体内联，
-       换向桥链以项内显式重演嵌入兼容参数位。
-   三、req_abs_le_abs_plus_one：非负加法上界件的迁移链在替换点展开重演，
-       尾肢经序判定桥左支点入单位正性，消除单跳转发。
-   余下玩具条目按不可化四类批量登记（接口字段直引／假设位转发／字段链
-   最短形定义性闭合），详见记录 组 切片四章节。
-   基座和型别名同文），四体试编通过后程序直取金标准文本落件。
-   ============================================================ *)
+(* ConstructiveWorld-Set — the algebra law library over the req real interface. *)
 
-(* ============================================================ *)
-(* UpReqAlgebra.v *)
-(* *)
-(* 目的： req 实数接口的代数定律库（加/乘/逆/序兼容）。 *)
-(* 主件： req_plus_zero_r / req_mult_one_l / req_add_cancel_l / req_plus_inv_unique 等域定律族。 *)
-(* 依赖： CW_ConstructiveWorld_219。 *)
-(* 备注： 抽象 R 载体配 RealInterfaceEnhancedSetoid；lt/le 接口兼容性逐条以接口字段承担。 *)
-(* ============================================================ *)
+(** * UpReqAlgebra: domain laws and cancellation engines over [req].
 
-(* UpReqAlgebra.v — 签名迁移批 1：req 系代数地基（服务规划书 §5 全部后续批）
-   源文件：docs/签名迁移规划书.md（组 1 清单）
-   模板：UpSigMigrate.v（13 Qed 试点件，逐件平移放大）；纯 term-mode（req_trans 链 +
-   compat 桥），零 Morphisms 依赖；Set 层语句（req/lt/le 均 Set 值，零 Prop 泄露）。
-   直接依存基座对接面：exp_neg_req_compat_setoid（L66223）。
-   ----------------------------------------------------------------
-   诚实签名变化登记表（规划书 §7.4，逐件以「Id 原件 @ 行号」注明）：
-   1. minus 非接口字段：Id 系 minus（L211 Definition）在 setoid 接口缺失，
-     本件以模块级 Definition req_minus := plus a (opp b) 同形重建（δ 透明，零摩擦）；
-     减法簇各件语句以 req_minus 书写，证明内 unfold。
-   2. log 前提化：setoid log 带 lt zero 前提（接口 L40570），log 簇语句逐件补正性参数。
-        免费；setoid 接口无该字段（exp_neg 注入性不可由接口字段导出——le_antisym
-        实例化留待接口扩展批。
-      - log_inv_exp_neg_req：req 化的 Id 接口字段 log_inv_exp_neg（L187）——
-        setoid 接口缺对应字段。
-   4. 严格序加法混合保序（ReqStrictOrderBridge 节）：Id 系本就是诚实 Variable
-     （L21018/L21020），req 化保持假设位同构（T2 ①）；le_lt 形式由 lt_le
-     形式 + 交换律 + req_lt_compat 运输零新假设导出。
-   5. 命名对齐注记：试点件 UpSigMigrate 的 req_mult_opp_l/req_opp_mult_l 与 Id 系
-     opp_mult_l/r 互换；本件按 Id 系命名对齐（req_opp_mult_l := mult a (opp b)）。
-   6. (d) 冻结：attn_nat_to_R_pos（nat 归纳件，双层并行）+ id_ring_demo_* 3 件
-     （Ltac 演示件，与字段同语句），见文件尾冻结清单。
-   ----------------------------------------------------------------
-   覆盖核对（req 件名 -> Id 原件 @ 行号）：
-   SimpleAlgebra：req_plus_zero_r<-27894 req_plus_opp_r<-27898 req_mult_one_r<-27902
-     req_mult_zero_r<-27906 req_mult_comm_rewrite<-27910（另附左形式 3 件辅件）
-   RingLemmas：req_plus_inv_unique<-353 req_opp_plus<-369 req_mult_plus_distr_r<-389
-     req_opp_mult_r<-401 req_opp_mult_l<-415 req_two_mult<-426 req_double_neg<-437
-     req_one_neq_zero<-475 req_two_pos<-489 req_half_pos<-495 req_half_twice<-505
-     req_plus_swap_mid<-520 req_minus_plus_distr<-534 req_abs_plus_one_pos<-549
-     req_le_plus_nonneg_r<-562 req_abs_le_abs_plus_one<-573 req_plus_le_lt_pos<-581
-     req_exp_neg_opp_plus<-638 req_log_div<-652 req_minus_plus_cancel<-668
-     req_minus_plus_cancel_r<-681 req_minus_plus_r<-695 req_opp_minus<-706
-     req_abs_minus_sym<-717 req_log_div_neg<-735 req_minus_split<-760
-     req_le_mult_compat_r<-775 req_two_times_quarter<-784 req_mult_delta_split<-798
-     req_minus_plus_quad<-822 req_mult_minus_distr_l<-837 req_mult_diff_decomp<-849
-     req_mult_cancel_l<-908 req_mult_cancel_r<-947 req_le_minus_nonneg<-959
-     req_minus_eq_cancel<-971 req_minus_self_zero<-984 req_plus_cancel_zero<-995
-     req_plus_cancel_l<-1020 req_ring_d_cancel<-1035 req_ring_minus_trans<-1072
-   AlgHelpers：req_lt_id_r_loc<-95645 req_plus_exchange<-95651
-     req_minus_plus_congr_l<-95663 req_minus_factor<-95675 req_minus_factor_pt<-95684
-     req_inv_pos_mult_distr<-95695
-   (c) 新机器：req_inv_pos_cancel / req_log_cancel / req_lt_plus_compat_{lt_le,le_lt}
-     （<-L21013/21018/21020 同位桥）
-   自建辅件（Id 系无对应，req 链需求生）：req_plus_zero_l req_plus_opp_l
-     req_mult_one_l req_add_cancel_l req_plus_cancel req_minus_plus_congr
-     req_mult_diff_decomp 的 H 系中间件（节内 assert）。
-   ---------------------------------------------------------------- *)
+    Mission.  The domain law family ([req_plus_zero_r], [req_mult_one_l],
+      [req_plus_inv_unique], [req_add_cancel_l]); the cancellation engines
+      [req_plus_cancel_l]/[req_mult_cancel_r] and the abs bound
+      [req_abs_le_abs_plus_one]; the subtraction cluster over [req_minus];
+      the order/abs/exp side; the product error decomposition
+      [req_mult_diff_decomp]; the injectivity engines
+      [req_inv_pos_cancel]/[req_log_cancel]; the mixed strict-order
+      bridges [req_lt_plus_compat_lt_le]/[req_lt_plus_compat_le_lt].
+
+    Dependencies.  The backbone [S01_BaseRing] .. [S15_TailFEPUp] and the
+      interface module [RealInterfaceEnhancedMod].
+
+    References.  Statements carried over verbatim from the ring/algebra
+      lemma sections of the ConstructiveWorld-Main baseline; subtraction
+      is the module-level [req_minus := plus a (opp b)] (the setoid
+      interface has no minus field); [log] carries an explicit
+      [real_lt zero] premise.
+
+    Constructivity.  Pure term-mode proofs ([req_trans] chains with compat
+      field bridges), no [Morphisms] dependency; statement faces carried
+      by [Set] ([real_eq]/[real_lt]/[real_le] all Set-valued); the mixed
+      strict-order forms stay honest Variables; zero axioms, all [Qed].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqAlgebra.v] compiles
+      cleanly (exit 0); artifact head bytes [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -98,67 +44,72 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Import RealInterfaceEnhancedMod.
+(* The interface class in this tree is unparameterized; its carrier is the global Real. *)
+Notation R := Real.
 
-(* req 系减法（δ 透明同形于 Id 系 minus，L211） *)
-Definition req_minus {R : Set} {RIS : RealInterfaceEnhancedSetoid R} (a b : R) : R :=
+(* req-side subtraction (transparently the baseline minus shape:         *)
+(* [plus a (opp b)]). *)
+Definition req_minus (a b : R) : R :=
   plus a (opp b).
 
 (* ============================================================ *)
-(* ReqAlgebraCore：代数地基主体                                  *)
+(* ReqAlgebraCore: the algebra foundation proper *)
 (* ============================================================ *)
 Section ReqAlgebraCore.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 
-(* ============ A. 别名层：SimpleAlgebra 5 件（Id 原件 L27894-27912） ============ *)
-(* Id 系这 5 件是接口字段的平凡别名；req 系同理直引字段。诚实分级：平凡直引。 *)
+(* ============ A. Alias layer: the five SimpleAlgebra laws ============ *)
+(* These five are plain aliases of interface fields; the req side        *)
+(* consumes the fields directly. *)
 
-(* Id plus_zero_r L27894（= 字段 plus_zero 同形） *)
-Lemma req_plus_zero_r : forall a : R, req (plus a zero) a.
+(* the [plus_zero] field shape. *)
+Lemma req_plus_zero_r : forall a : R, real_eq (plus a zero) a.
 Proof. intro a. apply plus_zero. Qed.
 
-(* 左形式（试点件同款；字段只有右形式，经 comm 桥） *)
-Lemma req_plus_zero_l : forall a : R, req (plus zero a) a.
+(* the left form (the field carries only the right form; bridged by      *)
+(* commutativity). *)
+Lemma req_plus_zero_l : forall a : R, real_eq (plus zero a) a.
 Proof.
   intro a.
   exact (req_trans (plus zero a) (plus a zero) a (plus_comm zero a) (plus_zero a)).
 Qed.
 
-(* Id plus_opp_r L27898（= 字段 plus_opp 同形） *)
-Lemma req_plus_opp_r : forall a : R, req (plus a (opp a)) zero.
+(* the [plus_opp] field shape. *)
+Lemma req_plus_opp_r : forall a : R, real_eq (plus a (opp a)) zero.
 Proof. intro a. apply plus_opp. Qed.
 
-(* 左形式 *)
-Lemma req_plus_opp_l : forall a : R, req (plus (opp a) a) zero.
+(* the left form. *)
+Lemma req_plus_opp_l : forall a : R, real_eq (plus (opp a) a) zero.
 Proof.
   intro a.
   exact (req_trans (plus (opp a) a) (plus a (opp a)) zero
                    (plus_comm (opp a) a) (plus_opp a)).
 Qed.
 
-(* Id mult_one_r L27902（= 字段 mult_one 同形） *)
-Lemma req_mult_one_r : forall a : R, req (mult a one) a.
+(* the [mult_one] field shape. *)
+Lemma req_mult_one_r : forall a : R, real_eq (mult a one) a.
 Proof. intro a. apply mult_one. Qed.
 
-(* 左形式 *)
-Lemma req_mult_one_l : forall a : R, req (mult one a) a.
+(* the left form. *)
+Lemma req_mult_one_l : forall a : R, real_eq (mult one a) a.
 Proof.
   intro a.
   exact (req_trans (mult one a) (mult a one) a (mult_comm one a) (mult_one a)).
 Qed.
 
-(* Id mult_zero_r L27906 *)
-Lemma req_mult_zero_r : forall a : R, req (mult a zero) zero.
+(* multiplication annihilates zero on the right. *)
+Lemma req_mult_zero_r : forall a : R, real_eq (mult a zero) zero.
 Proof. intro a. apply mult_zero. Qed.
 
-(* Id mult_comm_rewrite L27910 *)
-Lemma req_mult_comm_rewrite : forall a b : R, req (mult a b) (mult b a).
+(* commutativity of multiplication. *)
+Lemma req_mult_comm_rewrite : forall a b : R, real_eq (mult a b) (mult b a).
 Proof. intros a b. apply mult_comm. Qed.
 
-(* ============ B. 消去引擎 + opp 代数（Id 原件 L353-437；试点件 A 区平移） ============ *)
+(* ============ B. Cancellation engines and opp algebra ============ *)
 
-(* 核心引擎：加法左消去（req 系 destruct 消去不可用的替代；试点件 7 段链原样平移） *)
+(* core engine: left cancellation of addition (the replacement for       *)
+(* destruct-based elimination, which is unavailable over the req carrier). *)
 Lemma req_add_cancel_l : forall (u v w : R),
-  req (plus u v) (plus w v) -> req u w.
+  real_eq (plus u v) (plus w v) -> real_eq u w.
 Proof.
   intros u v w H.
   apply (req_trans u (plus u zero) w).
@@ -182,12 +133,12 @@ Proof.
               ** apply plus_zero.
 Qed.
 
-(* Id plus_inv_unique L353：b、c 都是 a 的右加逆 ⟹ b == c *)
+(* [b] and [c] are both right additive inverses of [a], hence [b == c]. *)
 Lemma req_plus_inv_unique : forall a b c : R,
-  req (plus a b) zero -> req (plus a c) zero -> req b c.
+  real_eq (plus a b) zero -> real_eq (plus a c) zero -> real_eq b c.
 Proof.
   intros a b c Hab Hac.
-  assert (Hbc : req (plus b a) (plus c a)).
+  assert (Hbc : real_eq (plus b a) (plus c a)).
   { exact (req_trans (plus b a) (plus a b) (plus c a)
            (plus_comm b a)
            (req_trans (plus a b) (plus a c) (plus c a)
@@ -215,8 +166,8 @@ Proof.
               ** apply plus_zero.
 Qed.
 
-(* Id double_neg L437（试点件同款平移） *)
-Lemma req_double_neg : forall a : R, req (opp (opp a)) a.
+(* double negation. *)
+Lemma req_double_neg : forall a : R, real_eq (opp (opp a)) a.
 Proof.
   intro a.
   apply (req_add_cancel_l (opp (opp a)) (opp a) a).
@@ -227,8 +178,8 @@ Proof.
   - apply (req_sym (plus a (opp a)) zero). apply plus_opp.
 Qed.
 
-(* Id opp_plus L369（试点件同款平移） *)
-Lemma req_opp_plus : forall a b : R, req (opp (plus a b)) (plus (opp a) (opp b)).
+(* [opp (a + b) == opp a + opp b]. *)
+Lemma req_opp_plus : forall a b : R, real_eq (opp (plus a b)) (plus (opp a) (opp b)).
 Proof.
   intros a b.
   apply (req_add_cancel_l (opp (plus a b)) (plus a b) (plus (opp a) (opp b))).
@@ -284,8 +235,8 @@ Proof.
               ** apply plus_zero.
 Qed.
 
-(* Id opp_mult_l L415：a·(-b) == -(a·b)（试点件 req_mult_opp_l 原样平移，按 Id 命名） *)
-Lemma req_opp_mult_l : forall a b : R, req (mult a (opp b)) (opp (mult a b)).
+(* [a * (- b) == - (a * b)] (named after the baseline convention). *)
+Lemma req_opp_mult_l : forall a b : R, real_eq (mult a (opp b)) (opp (mult a b)).
 Proof.
   intros a b.
   apply (req_add_cancel_l (mult a (opp b)) (mult a b) (opp (mult a b))).
@@ -309,8 +260,8 @@ Proof.
     + apply plus_opp.
 Qed.
 
-(* Id opp_mult_r L401：(-a)·b == -(a·b)（经 comm 桥；试点件 req_opp_mult_l 同款） *)
-Lemma req_opp_mult_r : forall a b : R, req (mult (opp a) b) (opp (mult a b)).
+(* [(- a) * b == - (a * b)] (through the commutativity bridge). *)
+Lemma req_opp_mult_r : forall a b : R, real_eq (mult (opp a) b) (opp (mult a b)).
 Proof.
   intros a b.
   apply (req_trans (mult (opp a) b) (mult b (opp a)) (opp (mult a b))).
@@ -320,11 +271,11 @@ Proof.
     + apply (req_opp_compat (mult b a) (mult a b)). apply mult_comm.
 Qed.
 
-(* ============ C. 乘法代数簇 ============ *)
+(* ============ C. The multiplication algebra cluster ============ *)
 
-(* Id mult_plus_distr_r L389：右分配律 *)
+(* right distributivity. *)
 Lemma req_mult_plus_distr_r : forall a b c : R,
-  req (mult (plus a b) c) (plus (mult a c) (mult b c)).
+  real_eq (mult (plus a b) c) (plus (mult a c) (mult b c)).
 Proof.
   intros a b c.
   apply (req_trans (mult (plus a b) c) (mult c (plus a b))
@@ -338,7 +289,7 @@ Proof.
 Qed.
 
 (* Id two_mult L426：2·a == a + a *)
-Lemma req_two_mult : forall a : R, req (mult (plus one one) a) (plus a a).
+Lemma req_two_mult : forall a : R, real_eq (mult (plus one one) a) (plus a a).
 Proof.
   intro a.
   apply (req_trans (mult (plus one one) a) (mult a (plus one one)) (plus a a)).
@@ -350,8 +301,9 @@ Proof.
                              (mult_one a) (mult_one a)).
 Qed.
 
-(* Id one_neq_zero L475（Not 为基座 Set 层 Not；lt_id_r 字段直推） *)
-Lemma req_one_neq_zero : Not (req one zero).
+(* [one <> zero] ([Not] is the backbone Set-layer [Not]; direct from the  *)
+(* [lt_id_r] field). *)
+Lemma req_one_neq_zero : Not (real_eq one zero).
 Proof.
   intro H.
   apply (lt_irrefl zero).
@@ -359,12 +311,12 @@ Proof.
 Qed.
 
 (* Id two_pos L489 *)
-Lemma req_two_pos : lt zero (plus one one).
+Lemma req_two_pos : real_lt zero (plus one one).
 Proof. exact (plus_positive one one one_pos one_pos). Qed.
 
-(* Id half_pos L495：eps/2 正性 *)
-Lemma req_half_pos : forall a : R, lt zero a ->
-  lt zero (mult (inv_pos (plus one one) (plus_positive one one one_pos one_pos)) a).
+(* positivity of one half. *)
+Lemma req_half_pos : forall a : R, real_lt zero a ->
+  real_lt zero (mult (inv_pos (plus one one) (plus_positive one one one_pos one_pos)) a).
 Proof.
   intros a Ha.
   apply mult_positive.
@@ -372,9 +324,9 @@ Proof.
   - exact Ha.
 Qed.
 
-(* Id half_twice L505：inv2·a + inv2·a == a（显式携带 2>0 见证） *)
-Lemma req_half_twice : forall (a : R) (H2 : lt zero (plus one one)),
-  req (plus (mult (inv_pos (plus one one) H2) a)
+(* [inv2 * a + inv2 * a == a] (the witness [2 > 0] carried explicitly). *)
+Lemma req_half_twice : forall (a : R) (H2 : real_lt zero (plus one one)),
+  real_eq (plus (mult (inv_pos (plus one one) H2) a)
             (mult (inv_pos (plus one one) H2) a)) a.
 Proof.
   intros a H2.
@@ -399,7 +351,7 @@ Qed.
 
 (* Id plus_swap_mid L520：(a+b)+(c+d) == (a+c)+(b+d) *)
 Lemma req_plus_swap_mid : forall a b c d : R,
-  req (plus (plus a b) (plus c d)) (plus (plus a c) (plus b d)).
+  real_eq (plus (plus a b) (plus c d)) (plus (plus a c) (plus b d)).
 Proof.
   intros a b c d.
   apply (req_trans (plus (plus a b) (plus c d)) (plus a (plus b (plus c d)))
@@ -425,8 +377,9 @@ Proof.
         -- apply plus_assoc.
 Qed.
 
-(* 自建辅件：(A + X) + (-A) == X（乘积增量分解/误差分解的完成引擎） *)
-Lemma req_plus_cancel : forall a x : R, req (plus (plus a x) (opp a)) x.
+(* own helper: [(A + X) + (- A) == X] (the closing engine of the         *)
+(* increment/error decompositions). *)
+Lemma req_plus_cancel : forall a x : R, real_eq (plus (plus a x) (opp a)) x.
 Proof.
   intros a x.
   apply (req_trans (plus (plus a x) (opp a)) (plus a (plus x (opp a))) x).
@@ -445,13 +398,13 @@ Proof.
 Qed.
 
 (* Id plus_cancel_zero L995：a + b == a ⟹ b == 0 *)
-Lemma req_plus_cancel_zero : forall a b : R, req (plus a b) a -> req b zero.
+Lemma req_plus_cancel_zero : forall a b : R, real_eq (plus a b) a -> real_eq b zero.
 Proof.
   intros a b Hab.
-  assert (Hba : req (plus (opp a) a) zero).
+  assert (Hba : real_eq (plus (opp a) a) zero).
   { exact (req_trans (plus (opp a) a) (plus a (opp a)) zero
                      (plus_comm (opp a) a) (plus_opp a)). }
-  assert (H3 : req (plus (plus (opp a) a) b) b).
+  assert (H3 : real_eq (plus (plus (opp a) a) b) b).
   { apply (req_trans (plus (plus (opp a) a) b) (plus zero b) b).
     - apply (req_plus_compat (plus (opp a) a) zero b b Hba (req_refl b)).
     - exact (req_trans (plus zero b) (plus b zero) b
@@ -467,10 +420,10 @@ Proof.
 Qed.
 
 (* Id plus_cancel_l L1020：a + b == a + c ⟹ b == c *)
-Lemma req_plus_cancel_l : forall a b c : R, req (plus a b) (plus a c) -> req b c.
+Lemma req_plus_cancel_l : forall a b c : R, real_eq (plus a b) (plus a c) -> real_eq b c.
 Proof.
   intros a b c H.
-  assert (Hbc : req (plus b a) (plus c a)).
+  assert (Hbc : real_eq (plus b a) (plus c a)).
   { exact (req_trans (plus b a) (plus a b) (plus c a)
                      (plus_comm b a)
                      (req_trans (plus a b) (plus a c) (plus c a)
@@ -498,10 +451,10 @@ Qed.
 
 (* Id mult_cancel_l L908：a > 0 ⟹ a·b == a·c ⟹ b == c *)
 Lemma req_mult_cancel_l : forall a b c : R,
-  lt zero a -> req (mult a b) (mult a c) -> req b c.
+  real_lt zero a -> real_eq (mult a b) (mult a c) -> real_eq b c.
 Proof.
   intros a b c Ha Habc.
-  assert (Hlb : req (mult (inv_pos a Ha) (mult a b)) b).
+  assert (Hlb : real_eq (mult (inv_pos a Ha) (mult a b)) b).
   { apply (req_trans (mult (inv_pos a Ha) (mult a b))
                      (mult (mult (inv_pos a Ha) a) b) b).
     - apply mult_assoc.
@@ -513,7 +466,7 @@ Proof.
                                           (inv_pos_correct a Ha))
                                (req_refl b)).
       + apply req_mult_one_l. }
-  assert (Hrc : req (mult (inv_pos a Ha) (mult a c)) c).
+  assert (Hrc : real_eq (mult (inv_pos a Ha) (mult a c)) c).
   { apply (req_trans (mult (inv_pos a Ha) (mult a c))
                      (mult (mult (inv_pos a Ha) a) c) c).
     - apply mult_assoc.
@@ -534,12 +487,13 @@ Proof.
     + exact Hrc.
 Qed.
 
-(* Id mult_cancel_r L947：经 comm 桥 *)
+(* right cancellation of multiplication (through the commutativity       *)
+(* bridge). *)
 Lemma req_mult_cancel_r : forall a b c : R,
-  lt zero a -> req (mult b a) (mult c a) -> req b c.
+  real_lt zero a -> real_eq (mult b a) (mult c a) -> real_eq b c.
 Proof.
   intros a b c Ha Hba.
-  assert (Hlb : req (mult (inv_pos a Ha) (mult a b)) b).
+  assert (Hlb : real_eq (mult (inv_pos a Ha) (mult a b)) b).
   { apply (req_trans (mult (inv_pos a Ha) (mult a b))
                      (mult (mult (inv_pos a Ha) a) b) b).
     - apply mult_assoc.
@@ -551,7 +505,7 @@ Proof.
                                           (inv_pos_correct a Ha))
                                (req_refl b)).
       + apply req_mult_one_l. }
-  assert (Hrc : req (mult (inv_pos a Ha) (mult a c)) c).
+  assert (Hrc : real_eq (mult (inv_pos a Ha) (mult a c)) c).
   { apply (req_trans (mult (inv_pos a Ha) (mult a c))
                      (mult (mult (inv_pos a Ha) a) c) c).
     - apply mult_assoc.
@@ -577,9 +531,9 @@ Proof.
     + exact Hrc.
 Qed.
 
-(* Id le_mult_compat_r L775：a ≥ 0 且 b ≤ c ⟹ a·b ≤ a·c *)
+(* [a >= 0] and [b <= c] entail [a * b <= a * c]. *)
 Lemma req_le_mult_compat_r : forall a b c : R,
-  le zero a -> le b c -> le (mult a b) (mult a c).
+  real_le zero a -> real_le b c -> real_le (mult a b) (mult a c).
 Proof.
   intros a b c Ha Hbc.
   apply (le_id_r (mult a b) (mult c a) (mult a c) (mult_comm c a)
@@ -588,8 +542,8 @@ Proof.
 Qed.
 
 (* Id two_times_quarter L784：2·((1/2)·(1/2)·e)·h' == (1/2·e)·h' *)
-Lemma req_two_times_quarter : forall (e h' : R) (H2 : lt zero (plus one one)),
-  req (mult (plus one one)
+Lemma req_two_times_quarter : forall (e h' : R) (H2 : real_lt zero (plus one one)),
+  real_eq (mult (plus one one)
             (mult (mult (inv_pos (plus one one) H2)
                         (mult (inv_pos (plus one one) H2) e)) h'))
       (mult (mult (inv_pos (plus one one) H2) e) h').
@@ -639,7 +593,7 @@ Qed.
 
 (* Id mult_minus_distr_l L837：a·(b-c) == a·b - a·c *)
 Lemma req_mult_minus_distr_l : forall a b c : R,
-  req (mult a (req_minus b c)) (req_minus (mult a b) (mult a c)).
+  real_eq (mult a (req_minus b c)) (req_minus (mult a b) (mult a c)).
 Proof.
   intros a b c.
   apply (req_trans (mult a (req_minus b c)) (plus (mult a b) (mult a (opp c)))
@@ -649,9 +603,10 @@ Proof.
                            (req_refl (mult a b)) (req_opp_mult_l a c)).
 Qed.
 
-(* 自建辅件：(A + X) - (A + Y) == X - Y（误差分解完成引擎） *)
+(* own helper: [(A + X) - (A + Y) == X - Y] (the closing engine of the   *)
+(* error decomposition). *)
 Lemma req_minus_plus_congr : forall a x y : R,
-  req (req_minus (plus a x) (plus a y)) (req_minus x y).
+  real_eq (req_minus (plus a x) (plus a y)) (req_minus x y).
 Proof.
   intros a x y.
   apply (req_trans (plus (plus a x) (opp (plus a y)))
@@ -674,10 +629,11 @@ Proof.
                          (plus_zero (plus x (opp y)))).
 Qed.
 
-(* ============ D. 减法簇（载体 = req_minus；Id 原件 L668-845 一带） ============ *)
+(* ============ D. The subtraction cluster (carrier: [req_minus])        *)
+(* ============ *)
 
 (* Id minus_plus_cancel L668：a + (b - a) == b *)
-Lemma req_minus_plus_cancel : forall a b : R, req (plus a (req_minus b a)) b.
+Lemma req_minus_plus_cancel : forall a b : R, real_eq (plus a (req_minus b a)) b.
 Proof.
   intros a b. unfold req_minus.
   apply (req_trans (plus a (plus b (opp a))) (plus (plus a b) (opp a)) b).
@@ -695,7 +651,7 @@ Proof.
 Qed.
 
 (* Id minus_plus_cancel_r L681：(a + b) - a == b *)
-Lemma req_minus_plus_cancel_r : forall a b : R, req (req_minus (plus a b) a) b.
+Lemma req_minus_plus_cancel_r : forall a b : R, real_eq (req_minus (plus a b) a) b.
 Proof.
   intros a b. unfold req_minus.
   apply (req_trans (plus (plus a b) (opp a)) (plus a (plus b (opp a))) b).
@@ -715,7 +671,7 @@ Qed.
 
 (* Id minus_plus_r L695：a - (b + c) == (a - b) - c *)
 Lemma req_minus_plus_r : forall a b c : R,
-  req (req_minus a (plus b c)) (req_minus (req_minus a b) c).
+  real_eq (req_minus a (plus b c)) (req_minus (req_minus a b) c).
 Proof.
   intros a b c. unfold req_minus.
   apply (req_trans (plus a (opp (plus b c))) (plus a (plus (opp b) (opp c)))
@@ -726,7 +682,7 @@ Proof.
 Qed.
 
 (* Id opp_minus L706：-(a - b) == (-a) + b *)
-Lemma req_opp_minus : forall a b : R, req (opp (req_minus a b)) (plus (opp a) b).
+Lemma req_opp_minus : forall a b : R, real_eq (opp (req_minus a b)) (plus (opp a) b).
 Proof.
   intros a b. unfold req_minus.
   apply (req_trans (opp (plus a (opp b))) (plus (opp a) (opp (opp b)))
@@ -738,7 +694,7 @@ Qed.
 
 (* Id minus_plus_distr L534：(a+b) - (c+d) == (a-c) + (b-d) *)
 Lemma req_minus_plus_distr : forall a b c d : R,
-  req (req_minus (plus a b) (plus c d)) (plus (req_minus a c) (req_minus b d)).
+  real_eq (req_minus (plus a b) (plus c d)) (plus (req_minus a c) (req_minus b d)).
 Proof.
   intros a b c d. unfold req_minus.
   apply (req_trans (plus (plus a b) (opp (plus c d)))
@@ -751,11 +707,11 @@ Qed.
 
 (* Id minus_plus_quad L822：(A + (B+C)) - (D+E) == (A-D) + ((B-E) + C) *)
 Lemma req_minus_plus_quad : forall A B C D E : R,
-  req (req_minus (plus A (plus B C)) (plus D E))
+  real_eq (req_minus (plus A (plus B C)) (plus D E))
       (plus (req_minus A D) (plus (req_minus B E) C)).
 Proof.
   intros A B C D E. unfold req_minus.
-  assert (Hswap : req (plus (plus B C) (opp E)) (plus (plus B (opp E)) C)).
+  assert (Hswap : real_eq (plus (plus B C) (opp E)) (plus (plus B (opp E)) C)).
   { apply (req_trans (plus (plus B C) (opp E)) (plus B (plus C (opp E)))
                      (plus (plus B (opp E)) C)).
     - apply (req_sym (plus B (plus C (opp E))) (plus (plus B C) (opp E))).
@@ -782,10 +738,10 @@ Qed.
 
 (* Id minus_split L760：a - b == (a - (b + c)) + c *)
 Lemma req_minus_split : forall a b c : R,
-  req (req_minus a b) (plus (req_minus a (plus b c)) c).
+  real_eq (req_minus a b) (plus (req_minus a (plus b c)) c).
 Proof.
   intros a b c.
-  assert (Hob : req (opp b) (plus (opp b) (plus (opp c) c))).
+  assert (Hob : real_eq (opp b) (plus (opp b) (plus (opp c) c))).
   { apply (req_trans (opp b) (plus (opp b) zero) (plus (opp b) (plus (opp c) c))).
     - apply (req_sym (plus (opp b) zero) (opp b)). apply plus_zero.
     - apply (req_plus_compat (opp b) (opp b) zero (plus (opp c) c)
@@ -819,7 +775,7 @@ Proof.
 Qed.
 
 (* Id le_minus_nonneg L959：a ≤ b ⟹ 0 ≤ b - a *)
-Lemma req_le_minus_nonneg : forall a b : R, le a b -> le zero (req_minus b a).
+Lemma req_le_minus_nonneg : forall a b : R, real_le a b -> real_le zero (req_minus b a).
 Proof.
   intros a b Hab. unfold req_minus.
   apply (le_id_l zero (plus a (opp a)) (plus b (opp a))
@@ -828,10 +784,10 @@ Proof.
 Qed.
 
 (* Id minus_eq_cancel L971：a - b == 0 ⟹ a == b *)
-Lemma req_minus_eq_cancel : forall a b : R, req (req_minus a b) zero -> req a b.
+Lemma req_minus_eq_cancel : forall a b : R, real_eq (req_minus a b) zero -> real_eq a b.
 Proof.
   intros a b Hab. unfold req_minus in Hab.
-  assert (Hpb : req (opp b) (opp a)).
+  assert (Hpb : real_eq (opp b) (opp a)).
   { exact (req_plus_inv_unique a (opp b) (opp a) Hab (plus_opp a)). }
   apply (req_trans a (opp (opp a)) b).
   - apply (req_sym (opp (opp a)) a). apply req_double_neg.
@@ -841,7 +797,7 @@ Proof.
 Qed.
 
 (* Id minus_self_zero L984：a == b ⟹ a - b == 0 *)
-Lemma req_minus_self_zero : forall a b : R, req a b -> req (req_minus a b) zero.
+Lemma req_minus_self_zero : forall a b : R, real_eq a b -> real_eq (req_minus a b) zero.
 Proof.
   intros a b Hab. unfold req_minus.
   apply (req_trans (plus a (opp b)) (plus b (opp b)) zero).
@@ -849,11 +805,11 @@ Proof.
   - apply plus_opp.
 Qed.
 
-(* Id ring_d_cancel L1035：a·(-b) == a·(-c) + a·d 且 a > 0 ⟹ c - b == d *)
+(* [a * (- b) == a * (- c) + a * d] with [a > 0] entails [c - b == d]. *)
 Lemma req_ring_d_cancel : forall a b c d : R,
-  lt zero a ->
-  req (mult a (opp b)) (plus (mult a (opp c)) (mult a d)) ->
-  req (req_minus c b) d.
+  real_lt zero a ->
+  real_eq (mult a (opp b)) (plus (mult a (opp c)) (mult a d)) ->
+  real_eq (req_minus c b) d.
 Proof.
   intros a b c d Ha Hmain. unfold req_minus.
   apply (req_mult_cancel_l a (plus c (opp b)) d Ha).
@@ -890,10 +846,10 @@ Qed.
 
 (* Id ring_minus_trans L1072：(a-b) == (a-c) - (b-c) *)
 Lemma req_ring_minus_trans : forall a b c : R,
-  req (req_minus a b) (req_minus (req_minus a c) (req_minus b c)).
+  real_eq (req_minus a b) (req_minus (req_minus a c) (req_minus b c)).
 Proof.
   intros a b c. unfold req_minus.
-  assert (HR : req (plus (plus a (opp c)) (opp (plus b (opp c)))) (plus a (opp b))).
+  assert (HR : real_eq (plus (plus a (opp c)) (opp (plus b (opp c)))) (plus a (opp b))).
   { apply (req_trans (plus (plus a (opp c)) (opp (plus b (opp c))))
                      (plus a (plus (opp c) (opp (plus b (opp c)))))
                      (plus a (opp b))).
@@ -968,7 +924,7 @@ Qed.
 
 (* Id minus_plus_congr_l L95663（AlgHelpers）：(a+b) - (a+c) == b - c *)
 Lemma req_minus_plus_congr_l : forall a b c : R,
-  req (req_minus (plus a b) (plus a c)) (req_minus b c).
+  real_eq (req_minus (plus a b) (plus a c)) (req_minus b c).
 Proof.
   intros a b c. unfold req_minus.
   apply (req_trans (plus (plus a b) (opp (plus a c)))
@@ -995,7 +951,7 @@ Qed.
 
 (* Id minus_factor L95675（AlgHelpers）：k·x - k·y == k·(x - y) *)
 Lemma req_minus_factor : forall k x y : R,
-  req (req_minus (mult k x) (mult k y)) (mult k (req_minus x y)).
+  real_eq (req_minus (mult k x) (mult k y)) (mult k (req_minus x y)).
 Proof.
   intros k x y. unfold req_minus.
   apply (req_trans (plus (mult k x) (opp (mult k y)))
@@ -1011,7 +967,7 @@ Qed.
 
 (* Id minus_factor_pt L95684（AlgHelpers）：x·k - y·k == (x - y)·k *)
 Lemma req_minus_factor_pt : forall x y k : R,
-  req (req_minus (mult x k) (mult y k)) (mult (req_minus x y) k).
+  real_eq (req_minus (mult x k) (mult y k)) (mult (req_minus x y) k).
 Proof.
   intros x y k. unfold req_minus.
   apply (req_trans (plus (mult x k) (opp (mult y k)))
@@ -1025,14 +981,17 @@ Proof.
     apply req_mult_plus_distr_r.
 Qed.
 
-(* ============ E. 序 / abs / exp 侧（Id 原件 L549-597、625-649） ============ *)
-(* 注：Id abs_plus_one_pos（L549，|a|+1 > 0）不在本件迁移——其 Id 证明依存
-   plain 形 abs_nonneg : le zero (abs a)，而 setoid 接口已 eps 化
-   （abs_nonneg : forall eps, lt zero eps -> le zero (plus (abs a) eps)），
-   plain 形不可由 eps 形导出（无序消去）。归入文件尾 (d)/签名差异冻结清单。 *)
+(* ============ E. The order / abs / exp side ============ *)
+(* Note: [abs_plus_one_pos] ([|a| + 1 > 0]) is not carried over here: its *)
+(* baseline proof depends on the plain form [abs_nonneg : real_le zero    *)
+(* (abs a)], while the setoid interface eps-form is                       *)
+(* ([abs_nonneg : forall eps, real_lt zero eps -> real_le zero (plus      *)
+(* (abs a) eps)]), and the plain form is not derivable from the eps form  *)
+(* (the order has no cancellation).  Recorded in the frozen list at the   *)
+(* end of this file. *)
 
 (* Id le_plus_nonneg_r L562：b ≥ 0 ⟹ a ≤ a + b *)
-Lemma req_le_plus_nonneg_r : forall a b : R, le zero b -> le a (plus a b).
+Lemma req_le_plus_nonneg_r : forall a b : R, real_le zero b -> real_le a (plus a b).
 Proof.
   intros a b Hb.
   apply (le_trans a (plus a zero) (plus a b)
@@ -1042,7 +1001,7 @@ Proof.
 Qed.
 
 (* Id abs_le_abs_plus_one L573：|a| ≤ |a| + 1 *)
-Lemma req_abs_le_abs_plus_one : forall a : R, le (abs a) (plus (abs a) one).
+Lemma req_abs_le_abs_plus_one : forall a : R, real_le (abs a) (plus (abs a) one).
 Proof.
   intro a.
   apply (le_trans (abs a) (plus (abs a) zero) (plus (abs a) one)
@@ -1055,8 +1014,8 @@ Proof.
   - apply (lt_le_iff zero one). left. apply one_pos.
 Qed.
 
-(* Id plus_le_lt_pos L581：a ≥ 0 且 b > 0 ⟹ a + b > 0 *)
-Lemma req_plus_le_lt_pos : forall a b : R, le zero a -> lt zero b -> lt zero (plus a b).
+(* [a >= 0] and [b > 0] entail [a + b > 0]. *)
+Lemma req_plus_le_lt_pos : forall a b : R, real_le zero a -> real_lt zero b -> real_lt zero (plus a b).
 Proof.
   intros a b Ha Hb.
   apply (lt_le_trans zero b (plus a b) Hb
@@ -1073,10 +1032,10 @@ Qed.
 
 (* Id abs_minus_sym L717：|a - b| == |b - a| *)
 Lemma req_abs_minus_sym : forall a b : R,
-  req (abs (req_minus a b)) (abs (req_minus b a)).
+  real_eq (abs (req_minus a b)) (abs (req_minus b a)).
 Proof.
   intros a b.
-  assert (H1 : req (req_minus a b) (opp (req_minus b a))).
+  assert (H1 : real_eq (req_minus a b) (opp (req_minus b a))).
   { unfold req_minus.
     apply (req_trans (plus a (opp b)) (plus (opp b) a) (opp (plus b (opp a)))).
     - apply plus_comm.
@@ -1093,9 +1052,10 @@ Proof.
   - apply abs_opp.
 Qed.
 
-(* Id exp_neg_opp_plus L638：e^{-(a+b)} == e^{-a}·e^{-b}（依存基座 L66223 兼容件） *)
+(* [exp_neg (- (a + b)) == exp_neg (- a) * exp_neg (- b)] (through the    *)
+(* backbone compatibility lemma [exp_neg_req_compat_setoid]). *)
 Lemma req_exp_neg_opp_plus : forall a b : R,
-  req (exp_neg (opp (plus a b))) (mult (exp_neg (opp a)) (exp_neg (opp b))).
+  real_eq (exp_neg (opp (plus a b))) (mult (exp_neg (opp a)) (exp_neg (opp b))).
 Proof.
   intros a b.
   apply (req_trans (exp_neg (opp (plus a b))) (exp_neg (plus (opp a) (opp b)))
@@ -1104,10 +1064,11 @@ Proof.
   - apply exp_neg_plus.
 Qed.
 
-(* Id exp_neg_opp_log L625：e^{-log x} == x（x > 0；本件零桥假设——
-   log_inv_log + exp_neg_log_inv + 基座兼容件直推） *)
-Lemma req_exp_neg_opp_log : forall (x : R) (Hx : lt zero x),
-  req (exp_neg (opp (log x Hx))) x.
+(* [exp_neg (- log x) == x] for [x > 0]; no bridge assumption here —      *)
+(* direct from [log_inv_log], [exp_neg_log_inv] and the backbone          *)
+(* compatibility lemma. *)
+Lemma req_exp_neg_opp_log : forall (x : R) (Hx : real_lt zero x),
+  real_eq (exp_neg (opp (log x Hx))) x.
 Proof.
   intros x Hx.
   apply (req_trans (exp_neg (opp (log x Hx))) (exp_neg (log_inv x Hx)) x).
@@ -1116,16 +1077,16 @@ Proof.
   - apply exp_neg_log_inv.
 Qed.
 
-(* ============ F. AlgHelpers（Id 原件 L95645-95715） ============ *)
+(* ============ F. Algebra helpers ============ *)
 
-(* Id lt_id_r_loc L95645：req 系接口字段 lt_id_r 直引（Id 系需 destruct 消去；
-   诚实分级：平凡直引——字段化后零成本） *)
-Lemma req_lt_id_r_loc : forall (a b c : R), req b c -> lt a b -> lt a c.
+(* the req interface field [lt_id_r] consumed directly (in field form no  *)
+(* destruct elimination is needed). *)
+Lemma req_lt_id_r_loc : forall (a b c : R), real_eq b c -> real_lt a b -> real_lt a c.
 Proof. intros a b c H Hlt. exact (lt_id_r a b c H Hlt). Qed.
 
 (* Id plus_exchange L95651：(a+c)+(b+d) == (a+b)+(c+d) *)
 Lemma req_plus_exchange : forall a b c d : R,
-  req (plus (plus a c) (plus b d)) (plus (plus a b) (plus c d)).
+  real_eq (plus (plus a c) (plus b d)) (plus (plus a b) (plus c d)).
 Proof.
   intros a b c d.
   apply (req_trans (plus (plus a c) (plus b d)) (plus a (plus c (plus b d)))
@@ -1151,13 +1112,13 @@ Proof.
         -- apply plus_assoc.
 Qed.
 
-(* Id inv_pos_mult_distr L95695：inv(a·b) == inv a · inv b（正元） *)
-Lemma req_inv_pos_mult_distr : forall (a b : R) (Ha : lt zero a) (Hb : lt zero b),
-  req (inv_pos (mult a b) (mult_positive a b Ha Hb))
+(* [inv (a * b) == inv a * inv b] for positive [a], [b]. *)
+Lemma req_inv_pos_mult_distr : forall (a b : R) (Ha : real_lt zero a) (Hb : real_lt zero b),
+  real_eq (inv_pos (mult a b) (mult_positive a b Ha Hb))
       (mult (inv_pos a Ha) (inv_pos b Hb)).
 Proof.
   intros a b Ha Hb.
-  assert (Hcore : req (mult (mult a b) (mult (inv_pos a Ha) (inv_pos b Hb))) one).
+  assert (Hcore : real_eq (mult (mult a b) (mult (inv_pos a Ha) (inv_pos b Hb))) one).
   { apply (req_trans (mult (mult a b) (mult (inv_pos a Ha) (inv_pos b Hb)))
                      (mult a (mult b (mult (inv_pos a Ha) (inv_pos b Hb))))
                      one).
@@ -1203,15 +1164,15 @@ Proof.
                             Hcore)).
 Qed.
 
-(* ============ G. 大件（Id 原件 L798-905） ============ *)
+(* ============ G. The larger statements ============ *)
 
 (* Id mult_delta_split L798：(a+da)(b+db) - ab == a·db + b·da + da·db *)
 Lemma req_mult_delta_split : forall a b da db : R,
-  req (req_minus (mult (plus a da) (plus b db)) (mult a b))
+  real_eq (req_minus (mult (plus a da) (plus b db)) (mult a b))
       (plus (mult a db) (plus (mult b da) (mult da db))).
 Proof.
   intros a b da db.
-  assert (Hexp : req (mult (plus a da) (plus b db))
+  assert (Hexp : real_eq (mult (plus a da) (plus b db))
                      (plus (mult a b)
                            (plus (mult da b)
                                  (plus (mult a db) (mult da db))))).
@@ -1236,7 +1197,7 @@ Proof.
                              (plus (mult a db) (mult da db)))
                        (plus_assoc (mult a b) (mult da b)
                                    (plus (mult a db) (mult da db)))). }
-  assert (Hreord : req (plus (mult da b) (plus (mult a db) (mult da db)))
+  assert (Hreord : real_eq (plus (mult da b) (plus (mult a db) (mult da db)))
                        (plus (mult a db) (plus (mult b da) (mult da db)))).
   { apply (req_trans (plus (mult da b) (plus (mult a db) (mult da db)))
                      (plus (plus (mult a db) (mult da db)) (mult da b))
@@ -1278,12 +1239,13 @@ Proof.
     + exact Hreord.
 Qed.
 
-(* Id mult_diff_decomp L849：乘积误差分解（f1:=f x, f2:=f(x+h), g1:=g x, g2:=g(x+h),
-   u := f2-f1, v := g2-g1；req 版经 Hcf/Hcg 还原因子 + Hfg 展开 + HP 位移 +
-   req_minus_plus_quad 四项重组完成——req 化非平凡件） *)
+(* the product error decomposition: with [u := f(x+h) - f(x)] and        *)
+(* [v := g(x+h) - g(x)], the difference of the products reassembles into *)
+(* the four-term form closed by [req_minus_plus_quad] — a genuinely      *)
+(* nontrivial real_eq proof. *)
 Lemma req_mult_diff_decomp :
   forall (f g : R -> R) (df dg : R -> R) (x h : R),
-  req (req_minus (mult (f (plus x h)) (g (plus x h)))
+  real_eq (req_minus (mult (f (plus x h)) (g (plus x h)))
             (plus (mult (f x) (g x))
                   (mult (plus (mult (df x) (g x)) (mult (f x) (dg x))) h)))
       (plus (mult (f x) (req_minus (g (plus x h)) (plus (g x) (mult (dg x) h))))
@@ -1300,9 +1262,9 @@ Proof.
   set (dgx := dg x).
   set (u := req_minus f2 f1).
   set (v := req_minus g2 g1).
-  assert (Hcf : req (plus f1 u) f2) by apply req_minus_plus_cancel.
-  assert (Hcg : req (plus g1 v) g2) by apply req_minus_plus_cancel.
-  assert (Hfg : req (mult f2 g2)
+  assert (Hcf : real_eq (plus f1 u) f2) by apply req_minus_plus_cancel.
+  assert (Hcg : real_eq (plus g1 v) g2) by apply req_minus_plus_cancel.
+  assert (Hfg : real_eq (mult f2 g2)
                     (plus (mult f1 g1)
                           (plus (mult f1 v) (plus (mult g1 u) (mult u v))))).
   { apply (req_trans (mult f2 g2) (mult (plus f1 u) g2)
@@ -1353,7 +1315,7 @@ Proof.
                                (plus (plus (mult f1 g1) (mult f1 v))
                                      (plus (mult g1 u) (mult u v)))).
                 apply plus_assoc. }
-  assert (HP : req (mult (plus (mult dfx g1) (mult f1 dgx)) h)
+  assert (HP : real_eq (mult (plus (mult dfx g1) (mult f1 dgx)) h)
                    (plus (mult f1 (mult dgx h)) (mult g1 (mult dfx h)))).
   { apply (req_trans (mult (plus (mult dfx g1) (mult f1 dgx)) h)
                      (plus (mult (mult dfx g1) h) (mult (mult f1 dgx) h))
@@ -1375,7 +1337,7 @@ Proof.
                                (req_sym (mult f1 (mult dgx h)) (mult (mult f1 dgx) h)
                                         (mult_assoc f1 dgx h))).
       + apply plus_comm. }
-  assert (HT1 : req (mult f1 (req_minus g2 (plus g1 (mult dgx h))))
+  assert (HT1 : real_eq (mult f1 (req_minus g2 (plus g1 (mult dgx h))))
                     (req_minus (mult f1 v) (mult f1 (mult dgx h)))).
   { exact (req_trans (mult f1 (req_minus g2 (plus g1 (mult dgx h))))
                      (mult f1 (req_minus (req_minus g2 g1) (mult dgx h)))
@@ -1386,7 +1348,7 @@ Proof.
                                       (req_refl f1)
                                       (req_minus_plus_r g2 g1 (mult dgx h)))
                      (req_mult_minus_distr_l f1 v (mult dgx h))). }
-  assert (HT2 : req (mult g1 (req_minus f2 (plus f1 (mult dfx h))))
+  assert (HT2 : real_eq (mult g1 (req_minus f2 (plus f1 (mult dfx h))))
                     (req_minus (mult g1 u) (mult g1 (mult dfx h)))).
   { exact (req_trans (mult g1 (req_minus f2 (plus f1 (mult dfx h))))
                      (mult g1 (req_minus (req_minus f2 f1) (mult dfx h)))
@@ -1489,19 +1451,20 @@ Qed.
 End ReqAlgebraCore.
 
 (* ============================================================ *)
-(* ReqCancelMachines：(c) 新机器 1/2 —— 消去引擎（规划书 §3.2）   *)
-(*   Id 系唯一性论证核心步（destruct + eq_ind 注入消去）在 req    *)
-(*   世界不可用；此二件入地基后 (c.2) 全簇坍缩为 (b)。            *)
+(* ReqCancelMachines: the cancellation engines.  The baseline's          *)
+(* uniqueness arguments rely on destruct/eq_ind injection elimination,   *)
+(* which is unavailable over the req carrier; these two engines close    *)
+(* that gap for the whole injectivity cluster.                          *)
 (* ============================================================ *)
 Section ReqCancelMachines.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 
-(* (c) 新机器 1：inv_pos 单射（Id 系 inv_pos_ext 逆用形态；纯代数双乘消去） *)
-Lemma req_inv_pos_cancel : forall (a b : R) (Ha : lt zero a) (Hb : lt zero b),
-  req (inv_pos a Ha) (inv_pos b Hb) -> req a b.
+(* engine 1: injectivity of [inv_pos] (the converse-use shape of          *)
+(* [inv_pos_ext]; pure algebraic double cancellation). *)
+Lemma req_inv_pos_cancel : forall (a b : R) (Ha : real_lt zero a) (Hb : real_lt zero b),
+  real_eq (inv_pos a Ha) (inv_pos b Hb) -> real_eq a b.
 Proof.
   intros a b Ha Hb Hinv.
-  assert (Ha1 : req a (mult (inv_pos b Hb) (mult a b))).
+  assert (Ha1 : real_eq a (mult (inv_pos b Hb) (mult a b))).
   { apply (req_trans a (mult one a) (mult (inv_pos b Hb) (mult a b))).
     - apply (req_sym (mult one a) a). apply req_mult_one_l.
     - apply (req_trans (mult one a) (mult (mult (inv_pos b Hb) b) a)
@@ -1520,7 +1483,7 @@ Proof.
                          (mult (mult (inv_pos b Hb) b) a)). apply mult_assoc.
         * apply (req_mult_compat (inv_pos b Hb) (inv_pos b Hb) (mult b a) (mult a b)
                                  (req_refl (inv_pos b Hb)) (mult_comm b a)). }
-  assert (Hb1 : req b (mult (inv_pos a Ha) (mult b a))).
+  assert (Hb1 : real_eq b (mult (inv_pos a Ha) (mult b a))).
   { apply (req_trans b (mult one b) (mult (inv_pos a Ha) (mult b a))).
     - apply (req_sym (mult one b) b). apply req_mult_one_l.
     - apply (req_trans (mult one b) (mult (mult (inv_pos a Ha) a) b)
@@ -1539,7 +1502,7 @@ Proof.
                          (mult (mult (inv_pos a Ha) a) b)). apply mult_assoc.
         * apply (req_mult_compat (inv_pos a Ha) (inv_pos a Ha) (mult a b) (mult b a)
                                  (req_refl (inv_pos a Ha)) (mult_comm a b)). }
-  assert (Hba : req b a).
+  assert (Hba : real_eq b a).
   { apply (req_trans b (mult (inv_pos a Ha) (mult b a)) a).
     - exact Hb1.
     - apply (req_trans (mult (inv_pos a Ha) (mult b a))
@@ -1554,10 +1517,11 @@ Proof.
   exact (req_sym b a Hba).
 Qed.
 
-(* (c) 新机器 2：log 单射（规划书 §3.2：经 log_inv_log + exp_neg_log_inv +
-   基座 exp_neg_req_compat_setoid 五链——零额外接口假设） *)
-Lemma req_log_cancel : forall (a b : R) (Ha : lt zero a) (Hb : lt zero b),
-  req (log a Ha) (log b Hb) -> req a b.
+(* engine 2: injectivity of [log] (through [log_inv_log],                *)
+(* [exp_neg_log_inv] and the backbone [exp_neg_req_compat_setoid] — zero  *)
+(* extra interface assumptions). *)
+Lemma req_log_cancel : forall (a b : R) (Ha : real_lt zero a) (Hb : real_lt zero b),
+  real_eq (log a Ha) (log b Hb) -> real_eq a b.
 Proof.
   intros a b Ha Hb Hlog.
   apply (req_trans a (exp_neg (log_inv a Ha)) b).
@@ -1577,23 +1541,30 @@ Qed.
 End ReqCancelMachines.
 
 (* ============================================================ *)
-(* ReqStrictOrderBridge：(c) 新机器 3 —— 严格序加法混合保序       *)
-(*   Id 系本就是诚实 Variable（L21018/L21020）；req 化保持  *)
-(*   假设位同构（T2 定位①）。接口字段仅双严格 lt_plus_compat /    *)
-(*   双非严格 le_plus_compat，混合形式不可由现有字段导出（构造性  *)
-(*   序无两侧消去，与 Id 系同因）。le_lt 形式由 lt_le 形式零新     *)
-(*   假设导出。                                                   *)
+(* ReqStrictOrderBridge: order preservation of addition for mixed        *)
+(* strict/weak pairs.  The baseline carries these as honest Variables;   *)
+(* the req version keeps the premise slots isomorphic.  The interface    *)
+(* fields only provide the strict-strict [lt_plus_compat] and the        *)
+(* weak-weak [le_plus_compat]; the mixed forms are not derivable from    *)
+(* the existing fields (a constructive order has no two-sided            *)
+(* cancellation, as in the baseline).  The [le_lt] form follows from the  *)
+(* [lt_le] form with no new assumptions. *)
 (* ============================================================ *)
 Section ReqStrictOrderBridge.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 
-(* [墙族登记·RW-MIX 混合保序（req 面）] 接口层结构墙（论文7§9.1 三分表；uabm_wall 先例 ToyR_UpAblP7_UMixSelect.v:155）：接口仅载严格-严格/弱-弱加法保序（S07:7994-7995 req 面），无「严格从弱」产生子，本位接口层不可导，禁硬证禁纯删；具体层已证供给 real_lt_plus_compat_lt_le（S07_RealSetoidExpLog.v:6147）；req 面原点=本节——消解走实例层供给或 TB-2 字段化归一批。 *)
+(* Interface-layer note on the mixed forms: the interface only carries   *)
+(* strict-strict and weak-weak addition preservation; the mixed          *)
+(* strict-from-weak forms are not derivable at the interface layer, so   *)
+(* they stay premise slots here.  The concrete layer supplies            *)
+(* [real_lt_plus_compat_lt_le] ([S07_RealSetoidExpLog]); the req-face    *)
+(* origin of the mixed forms is this section. *)
 Hypothesis req_lt_plus_compat_lt_le :
-  forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d).
+  forall a b c d : R, real_lt a b -> real_le c d -> real_lt (plus a c) (plus b d).
 
-(* le_lt 形式（Id L21018 同位）：由 lt_le 形式 + 交换律 + req_lt_compat 运输导出 *)
+(* the [le_lt] form: derived from the [lt_le] form by commutativity and   *)
+(* [req_lt_compat] transport. *)
 Lemma req_lt_plus_compat_le_lt :
-  forall a b c d : R, le a b -> lt c d -> lt (plus a c) (plus b d).
+  forall a b c d : R, real_le a b -> real_lt c d -> real_lt (plus a c) (plus b d).
 Proof.
   intros a b c d Hab Hcd.
   apply (req_lt_compat (plus c a) (plus a c) (plus d b) (plus b d)
@@ -1605,23 +1576,24 @@ End ReqStrictOrderBridge.
 
 (* ============================================================ *)
 
-(*   两条桥 = Id 系免费事实的 req 化（destruct/eq_ind + 接口字段   *)
-(*   log_inv_exp_neg L187）；setoid 接口缺失（exp_neg 注入性不可   *)
-(*   由接口字段导出）。Real 实例可满足；实例化留待接口扩展批。     *)
+(* the two bridges are the req forms of facts the baseline gets for free  *)
+(* (destruct/eq_ind plus the interface field [log_inv_exp_neg]); the      *)
+(* setoid interface lacks that field ([exp_neg] injectivity is not        *)
+(* derivable from the interface fields).  The global Real instance        *)
+(* satisfies them. *)
 (* ============================================================ *)
 Section ReqLogBridge.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 
 Hypothesis log_req_compat :
-  forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
-    req x y -> req (log x Hx) (log y Hy).
+  forall (x y : R) (Hx : real_lt zero x) (Hy : real_lt zero y),
+    real_eq x y -> real_eq (log x Hx) (log y Hy).
 
 Hypothesis log_inv_exp_neg_req :
-  forall x : R, req (log_inv (exp_neg x) (exp_neg_pos x)) x.
+  forall x : R, real_eq (log_inv (exp_neg x) (exp_neg_pos x)) x.
 
 
 Lemma req_log_exp_neg : forall x : R,
-  req (log (exp_neg x) (exp_neg_pos x)) (opp x).
+  real_eq (log (exp_neg x) (exp_neg_pos x)) (opp x).
 Proof.
   intro x.
   apply (req_trans (log (exp_neg x) (exp_neg_pos x))
@@ -1639,14 +1611,14 @@ Proof.
 Qed.
 
 
-Lemma req_log_inv_one_inv : forall (x : R) (Hx : lt zero x),
-  req (log (inv_pos x Hx) (inv_pos_pos x Hx)) (opp (log x Hx)).
+Lemma req_log_inv_one_inv : forall (x : R) (Hx : real_lt zero x),
+  real_eq (log (inv_pos x Hx) (inv_pos_pos x Hx)) (opp (log x Hx)).
 Proof.
   intros x Hx.
-  assert (Hprod : req (mult (inv_pos x Hx) x) one).
+  assert (Hprod : real_eq (mult (inv_pos x Hx) x) one).
   { exact (req_trans (mult (inv_pos x Hx) x) (mult x (inv_pos x Hx)) one
                      (mult_comm (inv_pos x Hx) x) (inv_pos_correct x Hx)). }
-  assert (Hl1 : req (log (mult (inv_pos x Hx) x)
+  assert (Hl1 : real_eq (log (mult (inv_pos x Hx) x)
                          (mult_positive (inv_pos x Hx) x (inv_pos_pos x Hx) Hx))
                     zero).
   { apply (req_trans (log (mult (inv_pos x Hx) x)
@@ -1676,8 +1648,8 @@ Proof.
 Qed.
 
 
-Lemma req_log_div : forall (a b : R) (Ha : lt zero a) (Hb : lt zero b),
-  req (log (mult a (inv_pos b Hb))
+Lemma req_log_div : forall (a b : R) (Ha : real_lt zero a) (Hb : real_lt zero b),
+  real_eq (log (mult a (inv_pos b Hb))
            (mult_positive a (inv_pos b Hb) Ha (inv_pos_pos b Hb)))
       (req_minus (log a Ha) (log b Hb)).
 Proof.
@@ -1693,8 +1665,8 @@ Proof.
 Qed.
 
 
-Lemma req_log_div_neg : forall (a b : R) (Ha : lt zero a) (Hb : lt zero b),
-  req (log (mult a (inv_pos b Hb))
+Lemma req_log_div_neg : forall (a b : R) (Ha : real_lt zero a) (Hb : real_lt zero b),
+  real_eq (log (mult a (inv_pos b Hb))
            (mult_positive a (inv_pos b Hb) Ha (inv_pos_pos b Hb)))
       (opp (log (mult b (inv_pos a Ha))
                 (mult_positive b (inv_pos a Ha) Hb (inv_pos_pos a Ha)))).
@@ -1748,23 +1720,27 @@ Qed.
 End ReqLogBridge.
 
 (* ============================================================ *)
-(* ---- (d) 冻结清单（规划书 §3.4：双层并行，逐件冻结理由） ----   *)
+(* ---- Not-carried list (per-statement reasons) ----                    *)
 (*                                                                *)
-(* 1. attn_nat_to_R_pos（Id @L95724，随 Fixpoint attn_nat_to_R *)
-(*    L95718）：nat 归纳件，载体为 nat->R 嵌入函数；req 世界如需    *)
-(*    使用须以 setoid 运算重定义 Fixpoint（跨接口不可复用——R 为不   *)
-(*    同类型族）。本件不迁，双层并行，后续注意力采样依存时再裁。   *)
-(* 2. id_ring_demo_double_neg / id_ring_demo_plus_opp /            *)
-(*    id_ring_demo_mult_one（Id @L1142/1146/1150）：Ltac      *)
-(*    id_ring 演示件，语句与接口字段逐一相同（Id 系亦为平凡件）；   *)
-(*    req 系对应字段 req_double_neg / req_plus_opp_r / req_mult_one_r *)
-(*    已在本件结果，演示件无迁移语义。                              *)
-(* 3. abs_plus_one_pos（Id @L549，|a|+1 > 0）：签名差异冻结—— *)
-(*    Id 证明依存 plain 形 abs_nonneg : le zero (abs a)，setoid 接口 *)
-(*    已 eps 化（forall eps, lt zero eps -> le zero (plus (abs a)   *)
-(*    eps)），plain 形不可由 eps 形导出（序无消去）。其依存方        *)
-(*    （differentiable_mult 系）不在批 2-4 迁移面；若后续需要，走    *)
-(*    T3 迷你接口或接口扩展批。                                     *)
+(* 1. [attn_nat_to_R_pos] (alongside the Fixpoint [attn_nat_to_R]): a     *)
+(*    nat-induction statement whose carrier is the nat->R embedding; a    *)
+(*    req-world use would need the Fixpoint redefined with setoid         *)
+(*    operations (not reusable across the interface — R is a different    *)
+(*    type family).  Not carried over; revisit if attention sampling      *)
+(*    later depends on it.                                                *)
+(* 2. [id_ring_demo_double_neg] / [id_ring_demo_plus_opp] /               *)
+(*    [id_ring_demo_mult_one]: [id_ring] Ltac demo statements,            *)
+(*    identical to the interface fields one by one (plain in the          *)
+(*    baseline too); the req-side counterparts [req_double_neg] /          *)
+(*    [req_plus_opp_r] / [req_mult_one_r] are already results of this     *)
+(*    file, so the demos carry no migration content.                      *)
+(* 3. [abs_plus_one_pos] ([|a| + 1 > 0]): frozen for a signature          *)
+(*    difference — the baseline proof depends on the plain form           *)
+(*    [abs_nonneg : le zero (abs a)], while the setoid interface eps form *)
+(*    is (forall eps, lt zero eps -> le zero (plus (abs a) eps)), and the *)
+(*    plain form is not derivable from the eps form (the order has no     *)
+(*    cancellation).  Its consumers (the [differentiable_mult] family)    *)
+(*    are outside the migration surface of this file.                     *)
 (* ============================================================ *)
 
 Print Assumptions req_plus_inv_unique.

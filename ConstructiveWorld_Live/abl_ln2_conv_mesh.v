@@ -1,48 +1,32 @@
 (* ===================================================================== *)
-(*  abl_ln2_conv_mesh.v —— ln2 逼近链·卷积基建与基准列全形组装件           *)
-(*  模块名：abl_ln2_conv_mesh.                                            *)
-(*  使命: 把卷积核引理面（两歧引擎所在 conv_core）与基准列 ln2i_x 组合成     *)
-(*        终件，六节：                                                    *)
-(*        【§1 增长估计】阶乘不超过底自乘 n! ≤ nⁿ，规范分子面               *)
-(*        L_n·q̃_n ≤ (6n)ⁿ——分子增长的无条件算术账（零前提）；              *)
-(*        【§2 档位估计】4/5 < 1 与 (4/5)ⁿ < 1（n ≥ 1，使用 theta_total    *)
-(*        预算件）；                                                      *)
-(*        【§3 规范数据组合】改型分子对 A_n/B_n 的正性证明                 *)
-(*        （0 < |A_n| 沿规范面恒等传送）与线对象同一定义面证明             *)
-(*        （cc_line 与 ln2b_line 定义性同一）；                           *)
-(*        【§4 载体供给型】cm_supply：下界肢 clo ≤ 线、上界肢 线 ≤ (4/5)ⁿ、  *)
-(*        载体正性 0 < clo 三肢——唯一开槽为恒等式腿的下上界对              *)
-(*        （沿在案登记的未竟项如实悬置，到货即升格）；                 *)
-(*        【§5 分离常数终件】cm_bound：供给条件下对一切有理数 u/v 显式给出  *)
-(*        正分离常数 c 与终归指标 K，使 c ≤ |u/v − x_k| 对 k ≥ K 成立      *)
-(*        （直调两歧引擎，读数沿基准列投影确定）；配五肢供给投影件          *)
-(*        cm_pade_of_supply（档位与分子正性两肢已由本件无条件消解，        *)
-(*        五肢折为三肢纯投影）；                                          *)
-(*        【§6 数值锚组】q=1 带窗锚 (4/5)⁸ < 1/2、增长锚 L_1·q̃_1 ≤ 6、     *)
-(*        首项链面锚 A_1 = 3 与 B_1 = 4/2。                               *)
-(*  依赖: Stdlib QArith/Qabs/Arith/Factorial/ZArith/Lia；S01_BaseRing      *)
-(*        S02_CauchyComplete S03_QExp；UpReqLn2Irrational（基准列）；       *)
-(*        Ln2Bridge（ln2b_X/ln2b_line/ln2b_X_proj 供给面）；BeukersLists   *)
-(*        （q̃_n）、HansonLcm（L_n 与 L_n ≤ n!）；池件 tail_bound           *)
-(*        （lnt_leT'_eq_r 传送面）、growth_budget（q̃_n ≤ 6ⁿ、底乘幂拆）、   *)
-(*        theta_total（(4/5)ⁿ < 1 预算件）、assembly（改型分子对与正性     *)
-(*        三肢、首项锚）、conv_core（两歧引擎与线对象）。工艺注记：        *)
-(*        Qabs 与 QleT' 无相等-尊重实例，凡相等式在其内部一律走顶层        *)
-(*        Qabs_wd/lnt_leT'_eq_r 传送件，禁子项位改写。                     *)
-(*  对标: Ln2Bridge ln2b_delta_of_supply 的分离常数提取形；本件三处增强：  *)
-(*        带窗指标闭式化（conv_core n₀ := 8·⌊v⌋）、引擎对任意基准实数通用、  *)
-(*        分离核独立成件；增长估计为无条件新算术账（n! ≤ nⁿ 系归纳新证）。   *)
-(*  构造性: 纯构造性、零承认件；交付语句面全 Set（sigT/S01.And/QeqT/       *)
-(*        QleT'/QltT/real_le），nat 面增长算术脚手架语句与池件同款纪律；    *)
-(*        Qeq/Qle/Qlt 仅 Prop 推理面作脚手架；分离常数与指标全显式封闭项。  *)
-(*  诚实面: 恒等式腿（Σ_k bterm = q̃_n·ln2 − p_n 的代数恒等式）系 campaign  *)
-(*        级在案余件，本件如实不虚报闭合：cm_supply 以单开槽承载其下上界    *)
-(*        对，未竟项到货即经 cm_pade_of_supply 折入 cm_bound 升格无条件分离。 *)
-(*  编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&      *)
-(*        ulimit -s 65532 && nice -19 rocq c -native-compiler no           *)
-(*        -Q vo_local_world_unified_0930 "" 本件（独占池 ln2_theta_total/， *)
-(*        链序：tail_bound/growth_budget/theta_total/assembly/conv_core    *)
-(*        先编，道闸≤1 单道串行）。                                        *)
+(* abl_ln2_conv_mesh.v -- convolution kernel x baseline-column assembly. *)
+(* Mission.  Join the two-sided convolution engine for the Beukers-type  *)
+(*   ln2 sequence x_k = sum_{j<=k} 1/(j*2^j) (denominators divide        *)
+(*   L_n = lcm(1..n), Hanson 1972) with the modified numerators A_n/B_n: *)
+(*   growth fact n <= n^n and L_n*qtilde_n <= (6n)^n; decay budget       *)
+(*   4/5 < 1 and (4/5)^n < 1 (n >= 1); positivity of |A_n|; cm_supply    *)
+(*   (clo positivity, clo_n <= |A_n*x - B_n| <= (4/5)^n) with its        *)
+(*   five-legged form and projection; cm_bound: explicit positive c and  *)
+(*   index K, c <= |u/v - x_k| for k >= K; n = 1 anchors; the identity   *)
+(*   leg stays an honest open slot of cm_supply.                         *)
+(* Dependencies.  Stdlib QArith.QArith QArith.Qabs Arith.Arith           *)
+(*   Arith.Factorial ZArith.ZArith Lia; S01_BaseRing (Set pairing And),  *)
+(*   S02_CauchyComplete (Real, real_const, real_le, QltT/QeqT/QleT'),    *)
+(*   S03_QExp (q_pow), UpReqLn2Irrational (ln2i_x), Ln2Bridge,           *)
+(*   BeukersLists, HansonLcm (hl_le_t two-way bridges); abl_ln2_tail_    *)
+(*   bound (lnt_leT'_eq_r), abl_ln2_theta_total (lnt4_theta_budget_lt,   *)
+(*   lng2_qtilde_le_6pow), abl_ln2_assembly (lna_* data, anchors),       *)
+(*   abl_ln2_conv_core (cc_engine, cc_line, cc_band_anchor1).            *)
+(* References.  ConstructiveWorld-Main module abl_ln2_conv_mesh (names   *)
+(*   carried verbatim); Hanson, Canad. Math. Bull. 15 (1972) 33-37.      *)
+(* Constructivity.  Every delivered statement face is Set-carried        *)
+(*   (QltT/QeqT/QleT', leb-carried hl_le_t, real_le, sigT over And); no  *)
+(*   Prop statement face; the only Prop atoms inside Set carriers are    *)
+(*   the nat antecedents (1 <= n)/(K <= k), mirroring the consumed       *)
+(*   faces lnt4_theta_budget_lt and cc_engine; all items end Defined     *)
+(*   (no Qed), vm_compute only at the n = 1 pin, Prop reasoning stays    *)
+(*   inside proof bodies.                                                *)
+(* Build.  rocq c -native-compiler no -q -Q <Set Live root> "" -Q <world root> "" abl_ln2_conv_mesh.v (single shot). *)
 (* ===================================================================== *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith
@@ -50,18 +34,19 @@ From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp.
 Require Import UpReqLn2Irrational Ln2Bridge.
 Require Import BeukersLists HansonLcm.
-Require Import abl_ln2_tail_bound abl_ln2_growth_budget abl_ln2_theta_total
+Require Import abl_ln2_tail_bound abl_ln2_theta_total
   abl_ln2_assembly abl_ln2_conv_core.
 
 Open Scope nat_scope.
 
 (* ============================================================ *)
-(* §1 增长估计（无条件算术账）                                            *)
+(* Section 1: the unconditional growth account.                  *)
 (* ============================================================ *)
 
-(* 阶乘不超过底自乘：n! ≤ nⁿ（归纳） *)
-Theorem cm_fact_le_pow : forall n : nat, fact n <= n ^ n.
+(* Factorial is bounded by the base power: n! <= n^n (induction). *)
+Theorem cm_fact_le_pow : forall n : nat, hl_le_t (fact n) (n ^ n).
 Proof.
+  intro n. apply hl_le_to_le_t.
   induction n as [| n IH].
   - cbn. lia.
   - cbn [fact]. rewrite Nat.pow_succ_r'.
@@ -70,43 +55,54 @@ Proof.
     + eapply Nat.le_trans.
       * exact IH.
       * apply Nat.pow_le_mono_l. lia.
-Qed.
+Defined.
 
-(* 规范分子面增长账：L_n·q̃_n ≤ (6n)ⁿ
-   （链：L_n ≤ n! → n! ≤ nⁿ → q̃_n ≤ 6ⁿ → 底乘幂拆合） *)
-Theorem cm_A_le : forall n : nat, hl_lcm_upto n * bk_Qn_qtilde n <= (6 * n) ^ n.
+(* Canonical numerator growth: L_n*qtilde_n <= (6n)^n
+   (chain: L_n <= n!, n! <= n^n, qtilde_n <= 6^n, power split). *)
+Theorem cm_A_le : forall n : nat,
+  hl_le_t (hl_lcm_upto n * bk_Qn_qtilde n) ((6 * n) ^ n).
 Proof.
-  intro n.
-  replace ((6 * n) ^ n) with ((n * 6) ^ n)
-    by (f_equal; apply Nat.mul_comm).
-  rewrite lng2_pow_mul_l.
+  intro n. apply hl_le_to_le_t.
+  assert (Hsplit : forall m a b : nat, (a * b) ^ m = a ^ m * b ^ m).
+  { intros m a b. induction m as [| m IH].
+    - reflexivity.
+    - rewrite !Nat.pow_succ_r'. rewrite IH.
+      rewrite <- (Nat.mul_assoc a b (a ^ m * b ^ m)).
+      rewrite <- (Nat.mul_assoc a (a ^ m) (b * b ^ m)).
+      rewrite (Nat.mul_assoc b (a ^ m) (b ^ m)).
+      rewrite (Nat.mul_comm b (a ^ m)).
+      rewrite <- (Nat.mul_assoc (a ^ m) b (b ^ m)).
+      reflexivity. }
+  pose proof (hl_le_t_to_le (hl_lcm_upto n) (fact n) (hl_lcm_le_fact n)) as HL.
+  pose proof (hl_le_t_to_le (fact n) (n ^ n) (cm_fact_le_pow n)) as HF.
+  pose proof (lng2_qtilde_le_6pow n) as HQ.
+  rewrite (Hsplit n 6 n).
   eapply Nat.le_trans.
-  - apply Nat.mul_le_mono.
-    + apply hl_lcm_le_fact.
-    + apply lng2_qtilde_le_6pow.
-  - apply Nat.mul_le_mono.
-    + apply cm_fact_le_pow.
-    + apply Nat.le_refl.
-Qed.
+  - apply Nat.mul_le_mono. exact HL. exact HQ.
+  - eapply Nat.le_trans.
+    + apply Nat.mul_le_mono. exact HF. apply Nat.le_refl.
+    + rewrite (Nat.mul_comm (n ^ n) (6 ^ n)). apply Nat.le_refl.
+Defined.
 
 (* ============================================================ *)
-(* §2 档位估计                                                            *)
+(* Section 2: the decay budget.                                  *)
 (* ============================================================ *)
 
-(* 档位小于一：4/5 < 1 *)
+(* The ratio is below one: 4/5 < 1. *)
 Theorem cm_theta_lt1 : QltT (4 # 5)%Q (1 # 1)%Q.
-Proof. apply Qlt_to_QltT. unfold Qlt. cbn [Qnum Qden]. lia. Qed.
+Proof. apply Qlt_to_QltT. unfold Qlt. cbn [Qnum Qden]. lia. Defined.
 
-(* 预算件：n ≥ 1 处 (4/5)ⁿ < 1（使用 theta_total） *)
+(* Budget face: (4/5)^n < 1 for n >= 1. *)
 Theorem cm_theta_budget_lt1 : forall n : nat,
   (1 <= n)%nat -> QltT (q_pow (4 # 5)%Q n) (1 # 1)%Q.
-Proof. intros n Hn. exact (lnt4_theta_budget_lt n Hn). Qed.
+Proof. intros n Hn. exact (lnt4_theta_budget_lt n Hn). Defined.
 
 (* ============================================================ *)
-(* §3 规范数据组合                                                        *)
+(* Section 3: canonical numerator data.                          *)
 (* ============================================================ *)
 
-(* 改型分子对正性：0 < |A_n|（规范面恒等沿顶层传送件迁移） *)
+(* Positivity of the modified numerator face: 0 < |A_n|
+   (transported along the canonical identities). *)
 Theorem cm_A_pos : forall n : nat, QltT 0 (Qabs ((lna_Amod n) # 1)%Q).
 Proof.
   intro n.
@@ -119,18 +115,15 @@ Proof.
     - apply qeqT_imp_qeq. apply lna_lA_z. }
   rewrite Heq in Hf.
   apply Qlt_to_QltT. exact Hf.
-Qed.
-
-(* 线对象同一定义面证明：引擎线与供给线逐字同一（定义性展开即合） *)
-Lemma cm_line_dock : forall n : nat,
-  cc_line ln2b_X (lna_Amod n) (lna_Bmod n) = ln2b_line lna_Amod lna_Bmod n.
-Proof. intro n. unfold cc_line, ln2b_line. reflexivity. Qed.
+Defined.
 
 (* ============================================================ *)
-(* §4 载体供给型（单开槽＝恒等式腿下上界对，沿在案登记的未竟项）          *)
+(* Section 4: the supply types.                                  *)
 (* ============================================================ *)
 
-(* 交付供给型：三肢（正性/下界/上界），单开槽＝下上界对 *)
+(* Delivered supply type: three legs (positivity of clo, lower bound
+   clo_n <= line, upper bound line <= (4/5)^n).  The single open slot
+   is the lower/upper pair carrying the identity leg. *)
 Definition cm_supply : Set :=
   sigT (fun clo : nat -> Q =>
     And (forall n : nat, QltT 0 (clo n))
@@ -139,7 +132,8 @@ Definition cm_supply : Set :=
            (forall n : nat, real_le (ln2b_line lna_Amod lna_Bmod n)
                                     (real_const (q_pow (4 # 5)%Q n))))).
 
-(* 五肢供给型（档位与分子正性两肢已由 §2/§3 无条件消解，余三肢） *)
+(* Five-legged supply type (the ratio face and the numerator positivity
+   are discharged unconditionally by Sections 2/3; three legs remain). *)
 Definition cm_pade_supply : Set :=
   sigT (fun clo : nat -> Q =>
     And (QltT (4 # 5)%Q (1 # 1)%Q)
@@ -150,7 +144,7 @@ Definition cm_pade_supply : Set :=
                (forall n : nat, real_le (ln2b_line lna_Amod lna_Bmod n)
                                         (real_const (q_pow (4 # 5)%Q n))))))).
 
-(* 五肢折三肢纯投影：档位与正性两肢照 §2/§3 丢弃 *)
+(* Projection: the ratio and positivity legs are dropped (Sections 2/3). *)
 Theorem cm_pade_of_supply : cm_pade_supply -> cm_supply.
 Proof.
   intros [clo [_ [_ [Hclop [Hlo Hup]]]]].
@@ -159,14 +153,17 @@ Proof.
   - split.
     + exact Hlo.
     + exact Hup.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §5 分离常数终件                                                        *)
+(* Section 5: the separation final.                              *)
 (* ============================================================ *)
 
-(* 终件：供给条件下对一切有理数 u/v 显式给出正分离常数 c 与终归指标 K，
-   使 c ≤ |u/v − x_k| 对 k ≥ K 成立（直调两歧引擎，读数沿基准列投影确定） *)
+(* Under cm_supply, for every rational u/v an explicit positive constant
+   c and index K with c <= |u/v - x_k| for all k >= K.  The engine line
+   cc_line ln2b_X (A n) (B n) and the bridge line ln2b_line A B n agree
+   definitionally, so the bounds transfer by conversion alone; the
+   engine reading is transported along the baseline projection. *)
 Theorem cm_bound : forall (Hs : cm_supply) (u : Z) (v : positive),
   sigT (fun c : Q => And (QltT 0 c)
     (sigT (fun K : nat => forall k : nat, (K <= k)%nat ->
@@ -176,11 +173,11 @@ Proof.
   assert (Hup' : forall n : nat,
     real_le (cc_line ln2b_X (lna_Amod n) (lna_Bmod n))
             (real_const (q_pow (4 # 5)%Q n))).
-  { intro n. rewrite cm_line_dock. exact (Hup n). }
+  { intro n. exact (Hup n). }
   assert (Hlo' : forall n : nat,
     real_le (real_const (clo n))
             (cc_line ln2b_X (lna_Amod n) (lna_Bmod n))).
-  { intro n. rewrite cm_line_dock. exact (Hlo n). }
+  { intro n. exact (Hlo n). }
   destruct (cc_engine ln2b_X lna_Amod lna_Bmod clo Hup' Hlo' Hclo
              cm_A_pos u v) as [c [Hc0 [K HK]]].
   exists c. split.
@@ -189,33 +186,35 @@ Proof.
     apply (lnt_leT'_eq_r c
              (Qabs (((u # v)%Q - projT1 ln2b_X k)%Q))
              (Qabs (((u # v)%Q - ln2i_x k)%Q))).
-    + apply Qabs_wd. rewrite (ln2b_X_proj k). reflexivity.
+    + apply Qabs_wd.
+      rewrite (qeqT_imp_qeq _ _ (ln2b_X_proj k)). reflexivity.
     + exact (HK k Hk).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* §6 数值锚组                                                            *)
+(* Section 6: the numeric anchors.                               *)
 (* ============================================================ *)
 
-(* 带窗锚：q = 1 处 (4/5)⁸ < 1/2（使用 conv_core 数值锚） *)
+(* Band anchor at window q = 1: (4/5)^8 < 1/2. *)
 Theorem cm_anchor_band1 : QltT (q_pow (4 # 5)%Q 8) ((1 # 2)%Q).
-Proof. exact cc_band_anchor1. Qed.
+Proof. exact cc_band_anchor1. Defined.
 
-(* 增长锚：L_1·q̃_1 ≤ 6（vm 判谳） *)
-Theorem cm_anchor_growth1 : hl_lcm_upto 1 * bk_Qn_qtilde 1 <= (6 * 1) ^ 1.
-Proof. vm_compute. lia. Qed.
+(* Growth anchor: L_1*qtilde_1 <= 6. *)
+Theorem cm_anchor_growth1 :
+  hl_le_t (hl_lcm_upto 1 * bk_Qn_qtilde 1) ((6 * 1) ^ 1).
+Proof. apply hl_le_to_le_t. vm_compute. lia. Defined.
 
-(* 首项链面锚：A_1 = 3 与 B_1 = 4/2（使用 assembly 首项锚对） *)
+(* Leading-term anchors: A_1 = 3 and B_1 = 4/2. *)
 Theorem cm_anchor_chain1 :
   And (QeqT (3 # 1)%Q ((lna_Amod 1) # 1)%Q)
       (QeqT (4 # 2)%Q ((lna_Bmod 1) # 1)%Q).
 Proof. split.
   - exact lna_A1_anchor.
   - exact lna_B1_anchor.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 提取与假设审计（零承认复核）                                            *)
+(* Extraction and closedness audit.                              *)
 (* ============================================================ *)
 
 Separate Extraction cm_bound cm_pade_of_supply.
@@ -225,7 +224,6 @@ Print Assumptions cm_A_le.
 Print Assumptions cm_theta_lt1.
 Print Assumptions cm_theta_budget_lt1.
 Print Assumptions cm_A_pos.
-Print Assumptions cm_line_dock.
 Print Assumptions cm_pade_of_supply.
 Print Assumptions cm_bound.
 Print Assumptions cm_anchor_band1.

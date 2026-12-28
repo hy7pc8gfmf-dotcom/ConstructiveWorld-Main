@@ -1,28 +1,32 @@
 (* ============================================================
-   模块：LW0PiIrrational.v
-   使命：圆周率（π）无理性的构造性证明（Niven 路线）：对每个有理数 q，
-         给出圆周率与 q 的显式相离见证。技术路线为 Niven 型积分论证的
-         代数化——ℚ[t] 多项式微分代数、圆周率处的三角端点值、正弦在区
-         间 (0, pi) 上的正性、端点泛函与反导数构造、端点泛函值的整数
-         性、下界见证与无理性装配。
-   依赖：S01_BaseRing（NatLe、Set 层积型 And/Or）、S02_CauchyComplete
-        （Real、real_eq/real_lt 序环核心、QltT/QleT'、real_const）、
-        S03_QExp（q_pow、q_fact）、S07_RealSetoidExpLog
-        （real_lt_plus_translate、real_opp_lt_compat）、S08_RealMainlineDPO
-        （real_opp_opp）、S09_EntropyReal（real_mult_opp_one_l）、
-        S10_KVQuantTrig（cauchy_real_sin、cauchy_real_cos、real_pi_geom、
-        real_pi_geom_between、real_metric、real_mult_proj、
-        cos_pi_half_proj）、S12_B5RecycleSF（b5p_sin_pi_geom_zero、
-        b5p_cos_pi_geom_neg_one）、UpReqPadeTailPos（qtr_mult_eq_compat_l）、
-        UpReqAltSumPos（altsum 交错和引擎）、UpReqBanachAdd（bpa_binom
-        二项式系数面）、UpReqIrrationalCriterion（lic_metric_proj 度量投
-        影）；Stdlib QArith、Setoid、Morphisms、Arith（含 Arith.Factorial
-        的 fact）、ZArith、Lia、Lqa。
-   对标：I. Niven, A simple proof that pi is irrational, Bull. Amer.
-         Math. Soc. 53 (1947), 509；Coq 标准库无对应物。
-   构造性：全部语句 Set 层承载；零公理、零承认、零经典逻辑；主语句
-         支持 Separate Extraction。
-   编译配方：coqc -Q ConstructiveWorld_vo "" LW0PiIrrational.v
+   Module. LW0PiIrrational
+   Mission. A constructive proof that pi is irrational (the Niven route):
+      for every rational q, an explicit witness that pi and q are apart.
+      The route algebraizes the Niven integral argument: polynomial
+      differential algebra over Q[t], trigonometric endpoint values at
+      pi, positivity of sine on (0, pi), the endpoint functional and
+      antiderivative construction, integrality of the endpoint functional
+      value, the lower-bound witness, and the irrationality assembly.
+   Dependencies. S01_BaseRing (NatLe, the Set-level product And/Or),
+      S02_CauchyComplete (Real, the real_eq/real_lt ordered-ring core,
+      QltT/QleT', real_const), S03_QExp (q_pow, q_fact),
+      S07_RealSetoidExpLog (real_lt_plus_translate, real_opp_lt_compat),
+      S08_RealMainlineDPO (real_opp_opp), S09_EntropyReal
+      (real_mult_opp_one_l), S10_KVQuantTrig (cauchy_real_sin,
+      cauchy_real_cos, real_pi_geom, real_pi_geom_between, real_metric,
+      real_mult_proj, cos_pi_half_proj), S12_B5RecycleSF
+      (b5p_sin_pi_geom_zero, b5p_cos_pi_geom_neg_one), UpReqPadeTailPos
+      (qtr_mult_eq_compat_l), UpReqAltSumPos (the altsum alternating-sum
+      engine), UpReqBanachAdd (the bpa_binom binomial-coefficient face),
+      UpReqIrrationalCriterion (the lic_metric_proj metric projection);
+      Stdlib QArith, Setoid, Morphisms, Arith (fact of Arith.Factorial),
+      ZArith, Lia, Lqa.
+   References. I. Niven, A simple proof that pi is irrational, Bull. Amer.
+      Math. Soc. 53 (1947), 509. No counterpart in the Coq standard library.
+   Constructivity. Every statement is carried at the Set level; zero
+      axioms, zero admissions, zero classical logic; the main statement
+      supports Separate Extraction.
+   Build. coqc -q -Q ConstructiveWorld_vo "" LW0PiIrrational.v
    ============================================================ *)
 
 Require Import S01_BaseRing.
@@ -42,7 +46,7 @@ From Stdlib Require Import Arith.Arith Arith.Factorial ZArith.ZArith Lia Lqa.
 From Stdlib Require Import Setoid Morphisms.
 Import Datatypes.
 
-(* ================= §1 ℚ 上的多项式微分代数 ================= *)
+(* ================= Section 1: polynomial differential algebra over Q ================= *)
 
 (* A polynomial is its coefficient list, constant term first. *)
 Definition QPoly := list Q.
@@ -389,28 +393,28 @@ Proof.
     reflexivity.
 Qed.
 
-(* ---------- 阶乘增长与压制引擎 ---------- *)
+(* ---------- Factorial growth and the domination engine ---------- *)
 
-(* ---------- 有理数层的保序支撑件 ---------- *)
+(* ---------- Order-preserving support pieces at the Q level ---------- *)
 
-(* 自然数的有理像（与 q_fact 步进系数同形，便于定义性归约）。 *)
+(* The rational image of a natural number (same shape as the q_fact step coefficient, so definitional reduction applies). *)
 Definition lw0_q_of_nat (n : nat) : Q := (Z.of_nat n # 1)%Q.
 
-(* 自然数的有理像非负。 *)
+(* The rational image of a natural number is nonnegative. *)
 Lemma lw0_q_of_nat_nonneg : forall n : nat, QleT' 0 (lw0_q_of_nat n).
 Proof.
   intro n. apply Qle_to_QleT'.
   unfold Qle, lw0_q_of_nat. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 自然数的后继有理像不小于 1。 *)
+(* The rational image of a successor is at least 1. *)
 Lemma lw0_q_of_nat_ge_one : forall n : nat, QleT' 1 (lw0_q_of_nat (Datatypes.S n)).
 Proof.
   intro n. apply Qle_to_QleT'.
   unfold Qle, lw0_q_of_nat. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 有理像关于后继的单调性。 *)
+(* Monotonicity of the rational image under successor. *)
 Lemma lw0_q_of_nat_le_succ : forall n : nat,
   QleT' (lw0_q_of_nat n) (lw0_q_of_nat (Datatypes.S n)).
 Proof.
@@ -418,7 +422,7 @@ Proof.
   unfold Qle, lw0_q_of_nat. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 有理像关于加法的单调性：a 的有理像不超过 a+b 的有理像。 *)
+(* Monotonicity of the rational image under addition: the image of a does not exceed that of a + b. *)
 Lemma lw0_q_of_nat_le_add : forall a b : nat,
   QleT' (lw0_q_of_nat a) (lw0_q_of_nat (a + b)%nat).
 Proof.
@@ -426,7 +430,7 @@ Proof.
   unfold Qle, lw0_q_of_nat. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 幂关于底的单调性：0 ≤ x ≤ y 蕴含 x^n ≤ y^n。 *)
+(* Monotonicity of powers in the base: 0 <= x <= y implies x^n <= y^n. *)
 Lemma lw0_q_pow_mono_base : forall (x y : Q) (n : nat),
   QleT' 0 x -> QleT' x y -> QleT' (q_pow x n) (q_pow y n).
 Proof.
@@ -441,32 +445,30 @@ Proof.
       * exact (QleT'_to_Qle _ _ H0).
     + apply Qmult_le_compat_r.
       * exact (QleT'_to_Qle _ _ Hxy).
-      * apply q_pow_nonneg. exact (QleT'_to_Qle _ _ (qleT'_trans 0 x y H0 Hxy)).
+      * exact (QleT'_to_Qle _ _ (q_pow_nonneg y n (qleT'_trans 0 x y H0 Hxy))).
 Qed.
 
-(* 幂的后继放大：x ≥ 1 蕴含 x^n ≤ x^(n+1)。 *)
+(* Successor enlargement of powers: x >= 1 implies x^n <= x^(n+1). *)
 Lemma lw0_q_pow_le_succ_pow : forall (x : Q) (n : nat),
   QleT' 1 x -> QleT' (q_pow x n) (q_pow x (Datatypes.S n)).
 Proof.
   intros x n Hx. apply Qle_to_QleT'.
-  rewrite q_pow_succ.
+  rewrite (qeqT_imp_qeq _ _ (q_pow_succ x n)).
   apply (Qle_trans _ (1 * q_pow x n)%Q).
   - rewrite (Qmult_comm 1 (q_pow x n)), Qmult_1_r. apply Qle_refl.
   - apply Qmult_le_compat_r.
     + exact (QleT'_to_Qle _ _ Hx).
-    + apply q_pow_nonneg. apply (Qle_trans 0%Q 1%Q x).
-      * unfold Qle. cbn [Qnum Qden]. lia.
-      * exact (QleT'_to_Qle _ _ Hx).
+    + exact (QleT'_to_Qle _ _ (q_pow_nonneg x n (qleT'_trans 0%Q 1%Q x Qle_0_1 Hx))).
 Qed.
 
-(* ---------- 阶乘的因子表分解与半数底幂下界 ---------- *)
+(* ---------- Factor-table splits of factorials and the half-base power lower bound ---------- *)
 
-(* 阶乘的步进等式：q_fact (n+1) == (n+1)·q_fact n（系数与 lw0_q_of_nat 定义性一致）。 *)
+(* Step equation of the factorial: q_fact (n+1) == (n+1)·q_fact n (the coefficient is definitionally equal to lw0_q_of_nat). *)
 Lemma lw0_q_fact_step : forall k : nat,
   q_fact (Datatypes.S k) == lw0_q_of_nat (Datatypes.S k) * q_fact k.
 Proof. intro k. reflexivity. Qed.
 
-(* 阶乘不小于 1。 *)
+(* The factorial is at least 1. *)
 Lemma lw0_q_fact_ge_one : forall k : nat, QleT' 1 (q_fact k).
 Proof.
   intro k. apply Qle_to_QleT'.
@@ -478,7 +480,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 阶乘的双步等式：q_fact (n+2) == (n+2)·(n+1)·q_fact n。 *)
+(* Two-step equation of the factorial: q_fact (n+2) == (n+2)·(n+1)·q_fact n. *)
 Lemma lw0_q_fact_step2 : forall k : nat,
   q_fact (Datatypes.S (Datatypes.S k)) ==
   lw0_q_of_nat (Datatypes.S (Datatypes.S k)) * lw0_q_of_nat (Datatypes.S k) * q_fact k.
@@ -490,14 +492,14 @@ Proof.
   - ring.
 Qed.
 
-(* 因子表尾段：(a+1)·(a+2)···(a+k)，真构造的归纳结构。 *)
+(* Factor-table tail segment: (a+1)·(a+2)···(a+k), the induction structure of the genuine construction. *)
 Fixpoint lw0_fact_range (a k : nat) : Q :=
   match k with
   | 0%nat => 1%Q
   | Datatypes.S j => lw0_q_of_nat (a + Datatypes.S j) * lw0_fact_range a j
   end.
 
-(* 因子表分解：q_fact (a+k) == q_fact a·(a+1)···(a+k)。 *)
+(* Factor-table split: q_fact (a+k) == q_fact a·(a+1)···(a+k). *)
 Lemma lw0_q_fact_split : forall a k : nat,
   q_fact (a + k)%nat == q_fact a * lw0_fact_range a k.
 Proof.
@@ -508,7 +510,7 @@ Proof.
     rewrite lw0_q_fact_step, IH. ring.
 Qed.
 
-(* 尾段因子的幂下界：(a+1)^k ≤ (a+1)·(a+2)···(a+k)，逐因子比较。 *)
+(* Power lower bound for the tail factors: (a+1)^k <= (a+1)·(a+2)···(a+k), by factor-by-factor comparison. *)
 Lemma lw0_fact_range_ge_pow : forall a k : nat,
   QleT' (q_pow (lw0_q_of_nat (Datatypes.S a)) k) (lw0_fact_range a k).
 Proof.
@@ -527,13 +529,15 @@ Proof.
       * unfold Qle, lw0_q_of_nat. cbn [Qnum Qden]. lia.
       * apply (Qle_trans 0%Q (q_pow (lw0_q_of_nat (Datatypes.S a)) k)
                            (lw0_fact_range a k)).
-        -- apply q_pow_nonneg. apply QleT'_to_Qle. apply lw0_q_of_nat_nonneg.
+        -- exact (QleT'_to_Qle _ _ (q_pow_nonneg (lw0_q_of_nat (Datatypes.S a)) k
+             (lw0_q_of_nat_nonneg (Datatypes.S a)))).
         -- exact (QleT'_to_Qle _ _ IH).
 Qed.
 
-(** 半数底幂的双倍下界：对每个自然数 m，m^m ≤ (2m)!。数学含义：因子表
-    1·2···(2m) 的尾段 (m+1)···(2m) 共 m 个因子，逐个不小于 m+1 ≥ m。
-    证明策略：因子表分解至尾段，尾段逐因子与 (m+1)^m 比较，再乘回前段。 *)
+(** Doubled lower bound of the half-base power: for every natural m, m^m <= (2m)!. Mathematical
+    content: the tail segment (m+1)···(2m) of the factor table 1·2···(2m) has m factors, each at least
+    m+1 >= m. Proof strategy: split the factorial down to the tail segment, compare the tail
+    factor-by-factor against (m+1)^m, then multiply back the head segment. *)
 Lemma lw0_pow_half_le_fact_double : forall m : nat,
   QleT' (q_pow (lw0_q_of_nat m) m) (q_fact (2 * m)%nat).
 Proof.
@@ -552,21 +556,23 @@ Proof.
         -- exact (QleT'_to_Qle _ _ (lw0_q_fact_ge_one m)).
         -- apply (Qle_trans 0%Q (q_pow (lw0_q_of_nat (Datatypes.S m)) m)
                              (lw0_fact_range m m)).
-           ++ apply q_pow_nonneg. apply QleT'_to_Qle. apply lw0_q_of_nat_nonneg.
+           ++ exact (QleT'_to_Qle _ _ (q_pow_nonneg (lw0_q_of_nat (Datatypes.S m)) m
+                (lw0_q_of_nat_nonneg (Datatypes.S m)))).
            ++ exact (QleT'_to_Qle _ _ (lw0_fact_range_ge_pow m m)).
 Qed.
 
-(** 阶乘的半数底幂下界：对每个自然数 n，(n/2)^(n/2) ≤ n!，其中取半为
-    Nat.div2。数学含义：n 的因子表中自 n/2 起的因子逐个不小于 n/2。
-    证明策略：以 Nat.div2_odd 的奇偶方程按 Nat.odd 的布尔值分情形，
-    偶情形归约到双倍下界，奇情形再乘入最后一个因子。 *)
+(** Half-base power lower bound for the factorial: for every natural n, (n/2)^(n/2) <= n!, where
+    the halving is Nat.div2. Mathematical content: the factors of the factor table of n from n/2 on are
+    each at least n/2. Proof strategy: case on the boolean value of Nat.odd via the parity equations of
+    Nat.div2_odd; the even case reduces to the doubled lower bound, the odd case multiplies in the last
+    factor. *)
 Theorem lw0_fact_lower_growth : forall n : nat,
   QleT' (q_pow (lw0_q_of_nat (Nat.div2 n)) (Nat.div2 n)) (q_fact n).
 Proof.
   intro n.
   pose proof (Nat.div2_odd n) as Hd.
   destruct (Nat.odd n) eqn:Hodd.
-  - (* 情形 n 为奇数：n = 2·(n/2)+1。 *)
+  - (* Case n odd: n = 2·(n/2)+1. *)
     cbn [Nat.b2n] in Hd |- *.
     set (m := Nat.div2 n) in *.
     rewrite Hd.
@@ -579,18 +585,19 @@ Proof.
       * rewrite (Qmult_comm 1 (q_fact (2 * m))), Qmult_1_r. apply Qle_refl.
       * apply Qmult_le_compat_r.
         -- exact (QleT'_to_Qle _ _ (lw0_q_of_nat_ge_one (2 * m))).
-        -- apply (Qlt_le_weak 0). apply q_fact_pos.
-  - (* 情形 n 为偶数：n = 2·(n/2)。 *)
+        -- apply (Qlt_le_weak 0). exact (QltT_to_Qlt _ _ (q_fact_pos (2 * m)%nat)).
+  - (* Case n even: n = 2·(n/2). *)
     cbn [Nat.b2n] in Hd |- *. rewrite Nat.add_0_r in Hd.
     set (m := Nat.div2 n) in *.
     rewrite Hd.
     exact (lw0_pow_half_le_fact_double m).
 Qed.
 
-(* ---------- 圆周率有理上界的幂被阶乘压制 ---------- *)
+(* ---------- Factorial domination of the powers of rational upper bounds for pi ---------- *)
 
-(* 双步推进引理：若 1 ≤ c ≤ n+1 的有理像且 c^n ≤ n!，则 c^(n+2) ≤ (n+2)!。
-   由 c^(n+2) = c·(c·c^n) 与 (n+2)! = (n+2)·(n+1)·n! 逐因子放缩。 *)
+(* Two-step advance lemma: if 1 <= c <= the rational image of n+1 and c^n <= n!, then
+   c^(n+2) <= (n+2)!. Follows from c^(n+2) = c·(c·c^n) and (n+2)! = (n+2)·(n+1)·n! by factor-wise
+   comparison. *)
 Lemma lw0_q_pow_fact_step2 : forall (c : Q) (n : nat),
   QleT' 1 c ->
   QleT' c (lw0_q_of_nat (Datatypes.S n)) ->
@@ -599,14 +606,16 @@ Lemma lw0_q_pow_fact_step2 : forall (c : Q) (n : nat),
         (q_fact (Datatypes.S (Datatypes.S n))).
 Proof.
   intros c n H1c Hcn IH. apply Qle_to_QleT'.
-  rewrite lw0_q_fact_step2, !q_pow_succ.
+  rewrite lw0_q_fact_step2,
+          (qeqT_imp_qeq _ _ (q_pow_succ c (Datatypes.S n))),
+          (qeqT_imp_qeq _ _ (q_pow_succ c n)).
   rewrite <- (Qmult_assoc (lw0_q_of_nat (Datatypes.S (Datatypes.S n)))
                           (lw0_q_of_nat (Datatypes.S n)) (q_fact n))%Q.
   assert (H0c : Qle 0 c).
   { apply (Qle_trans 0%Q 1%Q c).
     - unfold Qle. cbn [Qnum Qden]. lia.
     - exact (QleT'_to_Qle _ _ H1c). }
-  assert (H0P : Qle 0 (q_pow c n)) by (apply q_pow_nonneg; exact H0c).
+  assert (H0P : Qle 0 (q_pow c n)) by (exact (QleT'_to_Qle _ _ (q_pow_nonneg c n (Qle_to_QleT' 0 c H0c)))).
   assert (HcP : Qle (c * q_pow c n)
                     (lw0_q_of_nat (Datatypes.S n) * q_fact n)).
   { apply (Qle_trans _ (lw0_q_of_nat (Datatypes.S n) * q_pow c n)).
@@ -623,7 +632,7 @@ Proof.
   assert (H0BF : Qle 0 (lw0_q_of_nat (Datatypes.S n) * q_fact n)).
   { apply Qmult_le_0_compat.
     - exact (QleT'_to_Qle _ _ (lw0_q_of_nat_nonneg (Datatypes.S n))).
-    - apply (Qlt_le_weak 0). apply q_fact_pos. }
+    - apply (Qlt_le_weak 0). exact (QltT_to_Qlt _ _ (q_fact_pos n)). }
   assert (HBA : Qle (lw0_q_of_nat (Datatypes.S n))
                     (lw0_q_of_nat (Datatypes.S (Datatypes.S n)))).
   { replace (Datatypes.S (Datatypes.S n))%nat with (Datatypes.S n + 1)%nat by lia.
@@ -645,19 +654,19 @@ Proof.
       * exact H0BF.
 Qed.
 
-(** 圆周率有理上界的幂的阶乘压制（偶数族）：对每个自然数 k，
-    (10/3)^(22+2k) ≤ (22+2k)!。数学含义：结合库内估计 π < 10/3
-    （S10_KVQuantTrig 的 real_pi_leibniz_lt_ten_thirds），对一切偶数
-    n ≥ 22，π 的上界 10/3 的 n 次幂不超过 n!。证明策略：基例以数值
-    判定闭合，归纳步由双步推进引理完成。 *)
+(** Factorial domination of the powers of rational upper bounds for pi (even family): for every
+    natural k, (10/3)^(22+2k) <= (22+2k)!. Mathematical content: combining the in-library estimate
+    pi < 10/3 (real_pi_leibniz_lt_ten_thirds of S10_KVQuantTrig), for every even n >= 22 the n-th power
+    of the upper bound 10/3 of pi is at most n!. Proof strategy: the base case is closed by a numerical
+    decision, the inductive step by the two-step advance lemma. *)
 Theorem lw0_pi_bound_dominated_even : forall k : nat,
   QleT' (q_pow (10 # 3) (22 + 2 * k)%nat) (q_fact (22 + 2 * k)%nat).
 Proof.
   intro k.
   induction k as [| k IH].
-  - (* 基例 k = 0，即 n = 22：数值判定。 *)
+  - (* Base case k = 0, i.e. n = 22: numerical decision. *)
     vm_compute. reflexivity.
-  - (* 归纳步：由 k 到 S k，即由 n 到 n+2。 *)
+  - (* Inductive step: from k to S k, i.e. from n to n+2. *)
     replace (22 + 2 * Datatypes.S k)%nat
       with (Datatypes.S (Datatypes.S (22 + 2 * k)))%nat by lia.
     apply (lw0_q_pow_fact_step2 (10 # 3)%Q (22 + 2 * k)%nat).
@@ -669,17 +678,17 @@ Proof.
     + exact IH.
 Qed.
 
-(** 圆周率有理上界的幂的阶乘压制（奇数族）：对每个自然数 k，
-    (10/3)^(23+2k) ≤ (23+2k)!。与偶数族合取，覆盖一切 n ≥ 22。
-    证明策略与偶数族相同：基例数值判定，归纳步双步推进。 *)
+(** Factorial domination of the powers of rational upper bounds for pi (odd family): for every
+    natural k, (10/3)^(23+2k) <= (23+2k)!. Conjoined with the even family this covers all n >= 22.
+    Proof strategy as in the even family: a numerical base case, the two-step advance in the induction. *)
 Theorem lw0_pi_bound_dominated_odd : forall k : nat,
   QleT' (q_pow (10 # 3) (23 + 2 * k)%nat) (q_fact (23 + 2 * k)%nat).
 Proof.
   intro k.
   induction k as [| k IH].
-  - (* 基例 k = 0，即 n = 23：数值判定。 *)
+  - (* Base case k = 0, i.e. n = 23: numerical decision. *)
     vm_compute. reflexivity.
-  - (* 归纳步：由 k 到 S k，即由 n 到 n+2。 *)
+  - (* Inductive step: from k to S k, i.e. from n to n+2. *)
     replace (23 + 2 * Datatypes.S k)%nat
       with (Datatypes.S (Datatypes.S (23 + 2 * k)))%nat by lia.
     apply (lw0_q_pow_fact_step2 (10 # 3)%Q (23 + 2 * k)%nat).
@@ -691,26 +700,26 @@ Proof.
     + exact IH.
 Qed.
 
-(* 接口适配壳：契约名 qpoly 对实产 QPoly，语句面书写全件一致。 *)
+(* Interface adapter shell: the contract name qpoly for the actual product QPoly; statement faces written uniformly across the file. *)
 Notation qpoly := QPoly.
 
-(* ================= §2 圆周率处的三角端点值 ================= *)
+(* ================= Section 2: trigonometric endpoint values at pi ================= *)
 
-(* ---- 表示桥：real_opp real_one == real_const (-1)（Q 层逐点恒等） ---- *)
+(* ---- Representation bridge: real_opp real_one == real_const (-1) (a pointwise identity at the Q level) ---- *)
 Lemma lw0_real_opp_one_const : real_eq (real_opp real_one) (real_const (-1)%Q).
 Proof.
   apply real_eq_of_zero_diff.
-  intro n.
-  rewrite (real_opp_proj real_one n).
+  intro n. apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (real_opp_proj real_one n)).
   assert (Ho : projT1 real_one n == 1) by (cbn [projT1]; reflexivity).
   rewrite Ho.
   cbn [projT1 real_const].
   ring.
 Qed.
 
-(* ---- 主语句一：cos(pi) == -1 ----
-   b5p_cos_pi_geom_neg_one 给出 cos(pi) == real_opp real_one；
-   经 lw0_real_opp_one_const 换为 real_const (-1) 表示。 *)
+(* ---- Main statement one: cos(pi) == -1 ----
+   b5p_cos_pi_geom_neg_one gives cos(pi) == real_opp real_one;
+   converted to the real_const (-1) representation via lw0_real_opp_one_const. *)
 Lemma pi_geom_cos_pi_neg_one :
   real_eq (cauchy_real_cos real_pi_geom) (real_const (-1)%Q).
 Proof.
@@ -722,15 +731,15 @@ Proof.
   - exact lw0_real_opp_one_const.
 Qed.
 
-(* ---- 主语句二：sin(pi) == 0 ----
-   与 b5p_sin_pi_geom_zero 语句面逐字相同，直接引用。 *)
+(* ---- Main statement two: sin(pi) == 0 ----
+   Literally identical to the statement face of b5p_sin_pi_geom_zero; cited directly. *)
 Lemma pi_geom_sin_pi_zero :
   real_eq (cauchy_real_sin real_pi_geom) real_zero.
 Proof.
   exact b5p_sin_pi_geom_zero.
 Qed.
 
-(* ---- Set 层积型封装：两端点值的 And 证书 ---- *)
+(* ---- Set-level product packaging: the And certificate of the two endpoint values ---- *)
 Lemma pi_geom_trig_values :
   And (real_eq (cauchy_real_sin real_pi_geom) real_zero)
       (real_eq (cauchy_real_cos real_pi_geom) (real_const (-1)%Q)).
@@ -738,10 +747,11 @@ Proof.
   exact (pi_geom_sin_pi_zero, pi_geom_cos_pi_neg_one).
 Qed.
 
-(* ================= §3 正弦函数在区间 (0, pi) 上的正性 ================= *)
+(* ================= Section 3: positivity of sine on the interval (0, pi) ================= *)
 
-(* ---- real_eq 对 real_plus 的双边合同 ----
-   逐点三角不等式：|(A+B)-(A'+B')| <= |A-A'| + |B-B'|，半额松弛 eps/2。 *)
+(* ---- Two-sided congruence of real_eq under real_plus ----
+   Pointwise triangle inequality: |(A+B)-(A'+B')| <= |A-A'| + |B-B'|, relaxed by the half amount
+   eps/2. *)
 
 Lemma lw0_sin_plus_eq_compat : forall a a' b b' : Real,
   real_eq a a' -> real_eq b b' ->
@@ -790,18 +800,23 @@ Proof.
     exact Hs.
 Qed.
 
-(* ---- 常数差的定义性算术：a + (-b) 逐点等于 a-b ---- *)
+(* ---- Definitional arithmetic of constant differences: a + (-b) equals a - b pointwise ---- *)
 
 Lemma lw0_sin_const_plus_opp_const : forall a b : Q,
   real_eq (real_plus (real_const a) (real_opp (real_const b)))
           (real_const (a - b)).
 Proof.
   intros a b. apply real_eq_of_zero_diff. intro n.
-  change ((a + (- b) - (a - b)) == 0)%Q.
+  apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_const a) (real_opp (real_const b)) n)),
+          (qeqT_imp_qeq _ _ (real_opp_proj (real_const b) n)),
+          (qeqT_imp_qeq _ _ (real_const_proj a n)),
+          (qeqT_imp_qeq _ _ (real_const_proj b n)),
+          (qeqT_imp_qeq _ _ (real_const_proj (a - b) n)).
   ring.
 Qed.
 
-(* ---- 10/3 - 4/3 == 2：常数桥（gap 二分右岸用） ---- *)
+(* ---- 10/3 - 4/3 == 2: constant bridge (used by the right side of the gap dichotomy) ---- *)
 
 Lemma lw0_sin_ten_thirds_bridge :
   real_eq (real_plus (real_const (10 / 3)) (real_opp (real_const (4 / 3))))
@@ -811,9 +826,9 @@ Proof.
   vm_compute. reflexivity.
 Qed.
 
-(* ---- 由 t < pi_geom 构造 0 < pi_geom - t ----
-   路径：real_lt_plus_translate 给出 (-t) + t < (-t) + pi_geom，
-   左端经 real_plus_opp 等于零，右端经 real_plus_comm 换序。 *)
+(* ---- From t < pi_geom construct 0 < pi_geom - t ----
+   Route: real_lt_plus_translate gives (-t) + t < (-t) + pi_geom; the left side equals zero via
+   real_plus_opp, the right side is reordered via real_plus_comm. *)
 
 Lemma lw0_sin_zero_lt_pi_minus : forall X : Real,
   real_lt X real_pi_geom ->
@@ -835,7 +850,7 @@ Proof.
     + apply real_plus_comm.
 Qed.
 
-(* ---- 由 4/3 < t 与 pi_geom < 10/3 构造 pi_geom - t < 2 ---- *)
+(* ---- From 4/3 < t and pi_geom < 10/3 construct pi_geom - t < 2 ---- *)
 
 Lemma lw0_sin_pi_minus_lt_two : forall X : Real,
   real_lt (real_const (4 / 3)) X ->
@@ -853,9 +868,9 @@ Proof.
   - apply lw0_sin_ten_thirds_bridge.
 Qed.
 
-(* ---- gap 二分：任意实数落在 X < 2 或 4/3 < X 之一 ----
-   在 1/12 精度封住 cauchy 尾，以 t_N 与 5/3 的 Qcompare 三分；
-   5/3 为 4/3 与 2 的中点，两岸各留 1/4 的实数间隙。 *)
+(* ---- Gap dichotomy: every real number falls under X < 2 or under 4/3 < X ----
+   The Cauchy tail is sealed at precision 1/12; t_N is trisected against 5/3 by Qcompare;
+   5/3 is the midpoint of 4/3 and 2, leaving a real gap of 1/4 on both sides. *)
 
 Lemma lw0_gap_dichotomy : forall X : Real,
   Or (real_lt X (real_const 2)) (real_lt (real_const (4 / 3)) X).
@@ -867,7 +882,7 @@ Proof.
   destruct (Hu (1 # 12)%Q Hpos12) as [N HN].
   assert (HNN : NatLe N N) by (apply NatLe_lift, Nat.le_refl).
   destruct ((u N ?= (5 # 3))%Q) eqn:Hcmp.
-  - (* 情形 u N = 5/3：u m 落在 (5/3 - 1/12, 5/3 + 1/12)，两岸皆通，取右岸 *)
+  - (* Case u N = 5/3: u m lies in (5/3 - 1/12, 5/3 + 1/12); both sides are reachable; take the right side *)
     right. exists (1 # 6)%Q. split.
     + exact Hpos6.
     + exists N. intros m Hm.
@@ -879,7 +894,7 @@ Proof.
         by (apply QltT_to_Qlt; exact HN).
       assert (Hq12 : Qlt 0 (1 # 12)) by (apply QltT_to_Qlt; exact Hpos12).
       assert (Hlow : Qlt (- (1 # 12)) (u m - u N))
-        by (apply (q_abs_gt_neg _ _ Hq12 Habs)).
+        by (apply QltT_to_Qlt; exact (q_abs_gt_neg (u m - u N) (1 # 12)%Q Hpos12 HN)).
       assert (Hum : Qlt (u N + (- (1 # 12))) (u m)).
       { assert (H1 : Qlt ((- (1 # 12)) + u N) ((u m - u N) + u N))
           by (apply (proj2 (Qplus_lt_l _ _ _)); exact Hlow).
@@ -922,7 +937,7 @@ Proof.
       setoid_rewrite Hr4 in Hfin.
       setoid_rewrite Hc43.
       exact Hfin.
-  - (* 情形 u N < 5/3：取左岸 X < 2 *)
+  - (* Case u N < 5/3: take the left side X < 2 *)
     left. exists (1 # 6)%Q. split.
     + exact Hpos6.
     + exists N. intros m Hm.
@@ -932,7 +947,7 @@ Proof.
       apply Qlt_to_QltT.
       assert (Habs : Qlt (Qabs (u m - u N)) (1 # 12))
         by (apply QltT_to_Qlt; exact HN).
-      (* 上岸：d < 0 时 d < 1/12 直接；d >= 0 时 |d| == d 逐字替换 *)
+      (* Upper side: for d < 0 the bound d < 1/12 is direct; for d >= 0 substitute |d| == d literally *)
       assert (Hub : Qlt (u m - u N) (1 # 12)).
       { destruct (Qlt_le_dec (u m - u N) 0) as [Hnegd | Hnond].
         - apply (Qlt_le_trans _ 0 _).
@@ -971,7 +986,7 @@ Proof.
         setoid_rewrite Hr5.
         exact Hfin. }
       exact (proj1 (Qplus_lt_l _ _ _) Hfin2).
-  - (* 情形 u N > 5/3：取右岸 4/3 < X *)
+  - (* Case u N > 5/3: take the right side 4/3 < X *)
     right. exists (1 # 6)%Q. split.
     + exact Hpos6.
     + exists N. intros m Hm.
@@ -983,7 +998,7 @@ Proof.
         by (apply QltT_to_Qlt; exact HN).
       assert (Hq12 : Qlt 0 (1 # 12)) by (apply QltT_to_Qlt; exact Hpos12).
       assert (Hlow : Qlt (- (1 # 12)) (u m - u N))
-        by (apply (q_abs_gt_neg _ _ Hq12 Habs)).
+        by (apply QltT_to_Qlt; exact (q_abs_gt_neg (u m - u N) (1 # 12)%Q Hpos12 HN)).
       assert (Hum : Qlt (u N + (- (1 # 12))) (u m)).
       { assert (H1 : Qlt ((- (1 # 12)) + u N) ((u m - u N) + u N))
           by (apply (proj2 (Qplus_lt_l _ _ _)); exact Hlow).
@@ -1028,10 +1043,10 @@ Proof.
       exact Hfin.
 Qed.
 
-(* ---- reflection：sin X == sin(pi_geom - X) ----
-   和角公式一次实例化：sin(pi + (-X)) = sin(pi)cos(-X) + cos(pi)sin(-X)，
-   端点值 sin(pi) = 0、cos(pi) = -1 代入后余
-   0·cos(-X) + (-1)·sin(-X) == 0 + (-1)·(-sin X) == sin X。 *)
+(* ---- reflection: sin X == sin(pi_geom - X) ----
+   One instantiation of the angle-addition formula: sin(pi + (-X)) = sin(pi)cos(-X) + cos(pi)sin(-X).
+   Substituting the endpoint values sin(pi) = 0 and cos(pi) = -1 leaves
+   0·cos(-X) + (-1)·sin(-X) == 0 + (-1)·(-sin X) == sin X. *)
 
 Lemma lw0_sin_reflection : forall X : Real,
   real_eq (cauchy_real_sin X)
@@ -1091,7 +1106,8 @@ Proof.
               ** apply (qtr_mult_eq_compat_l (cauchy_real_sin (real_opp X))
                           (real_opp (cauchy_real_sin X)) (real_opp real_one)
                           (real_sin_opp X)).
-        -- (* (−sin X)·(−1) == sin X：负负相消，库内乘法负元引理两级装配 *)
+        -- (* (-sin X)·(-1) == sin X: the double negation cancels; assembled in two steps from the in-library
+   multiplication-by-negation lemmas *)
            apply (real_eq_trans
              (real_mult (real_opp (cauchy_real_sin X)) (real_opp real_one))
              (real_opp (real_opp (cauchy_real_sin X)))
@@ -1106,10 +1122,10 @@ Proof.
       * apply real_plus_zero.
 Qed.
 
-(* ---- 主语句：sin 在 (0, pi_geom) 内逐点为正 ----
-   gap 二分：X < 2 支由库内 (0,2) 段正性直接供给；
-   4/3 < X 支：pi_geom - X < 10/3 - 4/3 = 2 且 pi_geom - X > 0，
-   reflection 把正性从 sin(pi_geom - X) 传回 sin X。 *)
+(* ---- Main statement: sin is pointwise positive inside (0, pi_geom) ----
+   Gap dichotomy: the branch X < 2 is supplied directly by the in-library positivity on (0,2);
+   the branch 4/3 < X: pi_geom - X < 10/3 - 4/3 = 2 and pi_geom - X > 0, and reflection
+   transports positivity from sin(pi_geom - X) back to sin X. *)
 
 Lemma lw0_sin_pos_pi : forall X : Real,
   real_lt real_zero X -> real_lt X real_pi_geom ->
@@ -1129,14 +1145,15 @@ Proof.
             HY (real_eq_sym _ _ (lw0_sin_reflection X))).
 Qed.
 
-(* ---------- W 序列的正性、上界与阶乘压制（[1, 2] 下界备料） ---------- *)
+(* ---------- Positivity, upper bound and factorial domination of the W sequence (stock for the [1, 2] lower bound) ---------- *)
 
 
-(* ---------- 有理数与自然数小件 ---------- *)
-(* 同物异名去重（方案①）：lw0_q_of_nat / lw0_q_of_nat_nonneg /
-   lw0_q_fact_step / lw0_q_pow_mono_base 四名直接复用 LW0FactGrowth 在库件，
-   本件不再自建；本件保留的三条真新语句 lw0_q_of_nat_succ / lw0_q_of_nat_add /
-   lw0_q_of_nat_le_mono 见语句对照表记录。 *)
+(* ---------- Small pieces about rationals and naturals ---------- *)
+(* Deduplication of identical objects under different names (option 1): the four names
+   lw0_q_of_nat / lw0_q_of_nat_nonneg / lw0_q_fact_step / lw0_q_pow_mono directly reuse the in-library
+   pieces of LW0FactGrowth and are not rebuilt here; the three genuinely new statements kept here,
+   lw0_q_of_nat_succ / lw0_q_of_nat_add / lw0_q_of_nat_le_mono, are recorded in the statement
+   correspondence table. *)
 
 Lemma lw0_q_of_nat_le_mono : forall a b : nat, (a <= b)%nat -> QleT' (lw0_q_of_nat a) (lw0_q_of_nat b).
 Proof. intros a b H. apply Qle_to_QleT'. unfold lw0_q_of_nat, Qle. simpl. lia. Qed.
@@ -1178,9 +1195,11 @@ Qed.
 
 Lemma lw0_q_fact_ne0 : forall k : nat, ~ (q_fact k == 0).
 Proof.
-  intro k. intro Hne. apply (qltT_not_eq_zero (q_fact k)).
-  - apply Qlt_to_QltT. apply q_fact_pos.
-  - exact Hne.
+  intro k. intro Hne.
+  apply qeq_imp_qeqT in Hne.
+  assert (Hpos : QltT 0 (q_fact k)) by (apply q_fact_pos).
+  apply (qltT_not_eq_zero (q_fact k) Hpos) in Hne.
+  destruct Hne.
 Qed.
 
 Lemma lw0_ltT_leT_trans : forall x y z : Q,
@@ -1257,7 +1276,7 @@ Proof.
   - replace (0 * (2#1))%Q with 0%Q by reflexivity. apply Hx.
 Qed.
 
-(* —— 补充小件：q_of_nat 正性/非零、乘正因子严格化、q_pow 1、Q 乘非零 —— *)
+(* Supplementary small pieces: q_of_nat positivity/nonzero, strictness under positive factors, q_pow 1, nonzero Q multiplication *)
 Lemma lw0_q_of_nat_lt0T_S : forall m : nat, QltT 0 (lw0_q_of_nat (Datatypes.S m)).
 Proof.
   intro m. apply (qltT_leT'_ltT 0 1 (lw0_q_of_nat (Datatypes.S m)) (qltT_0_1)).
@@ -1289,7 +1308,8 @@ Lemma lw0_div_lt : forall x y z : Q,
   QltT 0 z -> QltT x (y * z) -> QltT (x / z) y.
 Proof.
   intros x y z Hz Hlt.
-  assert (Hz0 : z == 0 -> False) by (apply qltT_not_eq_zero; exact Hz).
+  assert (Hz0 : z == 0 -> False)
+    by (intro Hzq; exact (match qltT_not_eq_zero z Hz (qeq_imp_qeqT _ _ Hzq) with end)).
   assert (Hpos : Qlt 0 (/ z)) by (apply Qinv_lt_0_compat; apply QltT_to_Qlt; exact Hz).
   apply Qlt_to_QltT. apply QltT_to_Qlt in Hlt.
   unfold Qdiv.
@@ -1302,17 +1322,22 @@ Lemma lw0_inv_le : forall x y : Q,
   QltT 0 x -> QltT 0 y -> QleT' x y -> QleT' (/ y) (/ x).
 Proof.
   intros x y Hx Hy Hle.
-  assert (Hx0 : x == 0 -> False) by (apply qltT_not_eq_zero; exact Hx).
-  assert (Hy0 : y == 0 -> False) by (apply qltT_not_eq_zero; exact Hy).
+  assert (Hx0 : x == 0 -> False)
+    by (intro Hxq; exact (match qltT_not_eq_zero x Hx (qeq_imp_qeqT _ _ Hxq) with end)).
+  assert (Hy0 : y == 0 -> False)
+    by (intro Hyq; exact (match qltT_not_eq_zero y Hy (qeq_imp_qeqT _ _ Hyq) with end)).
   assert (Hpos : QleT' 0 ((/ x) * (/ y))).
   { apply lw0_qmul_le0T; apply lw0_Qlt_le; apply Qinv_lt_0_compat, QltT_to_Qlt;
       [ exact Hx | exact Hy ]. }
   apply (qleT'_trans (/ y) (x * ((/ x) * (/ y))) (/ x)).
-  - apply qeq_leT'.
-    rewrite (Qmult_assoc x (/ x) (/ y)), (Qmult_inv_r x Hx0). ring.
+  - apply (qeq_leT' (/ y) (x * ((/ x) * (/ y)))).
+    apply (qeq_imp_qeqT (/ y) (x * ((/ x) * (/ y)))).
+    rewrite (Qmult_assoc x (/ x) (/ y)), (Qmult_inv_r x Hx0), (Qmult_1_l (/ y)).
+    ring.
   - apply (qleT'_trans (x * ((/ x) * (/ y))) (y * ((/ x) * (/ y))) (/ x)).
     + apply (lw0_qcompat_r x y ((/ x) * (/ y)) Hle Hpos).
-    + apply qeq_leT'.
+    + apply (qeq_leT' (y * ((/ x) * (/ y))) (/ x)).
+      apply (qeq_imp_qeqT (y * ((/ x) * (/ y))) (/ x)).
       rewrite (Qmult_comm y ((/ x) * (/ y))), <- (Qmult_assoc (/ x) (/ y) y).
       rewrite (Qmult_comm (/ y) y), (Qmult_inv_r y Hy0). ring.
 Qed.
@@ -1323,15 +1348,19 @@ Proof.
   intros x a b Hx Ha Hab.
   assert (Hbpos : QltT 0 b) by (apply (qltT_leT'_ltT 0 a b); [ exact Ha | exact Hab ]).
   apply (qleT'_trans (x / b) ((/ b) * x) (x / a)).
-  - apply qeq_leT'. unfold Qdiv. ring.
+  - apply (qeq_leT' (x / b) ((/ b) * x)).
+    apply (qeq_imp_qeqT (x / b) ((/ b) * x)).
+    unfold Qdiv. ring.
   - apply (qleT'_trans ((/ b) * x) ((/ a) * x) (x / a)).
     + apply lw0_qcompat_r.
       * apply lw0_inv_le; [ exact Ha | exact Hbpos | exact Hab ].
       * apply lw0_QltT_le. exact Hx.
-    + apply qeq_leT'. unfold Qdiv. ring.
+    + apply (qeq_leT' ((/ a) * x) (x / a)).
+      apply (qeq_imp_qeqT ((/ a) * x) (x / a)).
+      unfold Qdiv. ring.
 Qed.
 
-(* ---------- W 序列的 Beta 闭式与正性 ---------- *)
+(* ---------- Beta closed form and positivity of the W sequence ---------- *)
 
 Definition lw0_Wb (b q : Q) (n j : nat) : Q :=
   q_pow b n * q_pow q (2*n + 2*j + 2) * q_fact (n + 2*j + 1) /
@@ -1345,9 +1374,13 @@ Proof.
   { apply Qmult_lt_0_compat.
     - apply Qmult_lt_0_compat; apply QltT_to_Qlt;
         [ apply lw0_q_pow_pos; exact Hb | apply lw0_q_pow_pos; exact Hq ].
-    - apply q_fact_pos. }
+    - exact (QltT_to_Qlt _ _ (q_fact_pos (n + 2*j + 1))). }
   assert (Hden : Qlt 0 (q_fact n * q_fact (2*j + 1) * q_fact (2*n + 2*j + 2))).
-  { apply Qmult_lt_0_compat; [ apply Qmult_lt_0_compat; apply q_fact_pos | apply q_fact_pos ]. }
+  { apply Qmult_lt_0_compat.
+    - apply Qmult_lt_0_compat.
+      + exact (QltT_to_Qlt _ _ (q_fact_pos n)).
+      + exact (QltT_to_Qlt _ _ (q_fact_pos (2*j + 1))).
+    - exact (QltT_to_Qlt _ _ (q_fact_pos (2*n + 2*j + 2))). }
   unfold lw0_Wb, Qdiv. apply Qlt_to_QltT. apply Qmult_lt_0_compat.
   - exact Hnum.
   - apply Qinv_lt_0_compat. exact Hden.
@@ -1362,13 +1395,17 @@ Proof.
     + apply lw0_qmul_le0T.
       * exact (lw0_q_pow_nonnegT b n Hb).
       * exact (lw0_q_pow_nonnegT q (2*n + 2*j + 2)%nat Hq).
-    + exact (lw0_Qlt_le (q_fact (n + 2*j + 1)) (q_fact_pos (n + 2*j + 1))).
-  - apply lw0_Qlt_le. apply Qinv_lt_0_compat.
-    apply Qmult_lt_0_compat;
-      [ apply Qmult_lt_0_compat; apply q_fact_pos | apply q_fact_pos ].
+    + exact (lw0_Qlt_le (q_fact (n + 2*j + 1))
+               (QltT_to_Qlt _ _ (q_fact_pos (n + 2*j + 1)))).
+  - apply lw0_QltT_le. apply Qlt_to_QltT. apply Qinv_lt_0_compat.
+    apply Qmult_lt_0_compat.
+    + apply Qmult_lt_0_compat.
+      * exact (QltT_to_Qlt _ _ (q_fact_pos n)).
+      * exact (QltT_to_Qlt _ _ (q_fact_pos (2*j + 1))).
+    + exact (QltT_to_Qlt _ _ (q_fact_pos (2*n + 2*j + 2))).
 Qed.
 
-(* 递减比值的闭式：W_{j+1} == W_j · q²(n+2j+2)(n+2j+3)/((2j+2)(2j+3)(2n+2j+3)(2n+2j+4)) *)
+(* Closed form of the decreasing ratio: W_{j+1} == W_j · q²(n+2j+2)(n+2j+3)/((2j+2)(2j+3)(2n+2j+3)(2n+2j+4)) *)
 Lemma lw0_Wb_ratio_eq : forall (b q : Q) (n j : nat),
   lw0_Wb b q n (Datatypes.S j) ==
   lw0_Wb b q n j *
@@ -1426,30 +1463,36 @@ Proof.
   ring.
 Qed.
 
-(* 交叉相乘转移：0<Y, 0<D 且 X·D ≤ Y·P 则 X/Y ≤ P/D *)
+(* Cross-multiplication transfer: for 0<Y, 0<D and X·D <= Y·P, one gets X/Y <= P/D *)
 Lemma lw0_frac_le : forall X Y P D : Q,
   QltT 0 Y -> QltT 0 D -> QleT' (X * D) (Y * P) -> QleT' (X / Y) (P / D).
 Proof.
   intros X Y P D HY HD Hkey.
-  assert (HY0 : Y == 0 -> False) by (apply qltT_not_eq_zero; exact HY).
-  assert (HD0 : D == 0 -> False) by (apply qltT_not_eq_zero; exact HD).
+  assert (HY0 : Y == 0 -> False)
+    by (intro HYq; exact (match qltT_not_eq_zero Y HY (qeq_imp_qeqT _ _ HYq) with end)).
+  assert (HD0 : D == 0 -> False)
+    by (intro HDq; exact (match qltT_not_eq_zero D HD (qeq_imp_qeqT _ _ HDq) with end)).
   assert (Hpos : QleT' 0 ((/ Y) * (/ D))).
   { apply lw0_qmul_le0T; apply lw0_Qlt_le; apply Qinv_lt_0_compat, QltT_to_Qlt;
       [ exact HY | exact HD ]. }
   apply (qleT'_trans (X / Y) ((X * D) * ((/ Y) * (/ D))) (P / D)).
-  - apply qeq_leT'. unfold Qdiv.
+  - apply (qeq_leT' (X / Y) ((X * D) * ((/ Y) * (/ D)))).
+    apply (qeq_imp_qeqT (X / Y) ((X * D) * ((/ Y) * (/ D)))).
+    unfold Qdiv.
     rewrite <- (Qmult_assoc X D ((/ Y) * (/ D))), (Qmult_comm D ((/ Y) * (/ D))).
     rewrite <- (Qmult_assoc (/ Y) (/ D) D), (Qmult_comm (/ D) D), (Qmult_inv_r D HD0).
     ring.
   - apply (qleT'_trans ((X * D) * ((/ Y) * (/ D))) ((Y * P) * ((/ Y) * (/ D))) (P / D)).
     + apply (lw0_qcompat_r (X * D) (Y * P) ((/ Y) * (/ D)) Hkey Hpos).
-    + apply qeq_leT'.
-      unfold Qdiv. rewrite (Qmult_comm Y P).
-      rewrite <- (Qmult_assoc P Y ((/ Y) * (/ D))), (Qmult_assoc Y (/ Y) (/ D)).
-      rewrite (Qmult_inv_r Y HY0). ring.
+    + apply (qeq_leT' ((Y * P) * ((/ Y) * (/ D))) (P / D)).
+      apply (qeq_imp_qeqT ((Y * P) * ((/ Y) * (/ D))) (P / D)).
+      unfold Qdiv. rewrite (Qmult_comm Y P),
+        <- (Qmult_assoc P Y ((/ Y) * (/ D))), (Qmult_assoc Y (/ Y) (/ D)),
+        (Qmult_inv_r Y HY0).
+      ring.
 Qed.
 
-(* 二次因子对压：2(n+2j+2) ≤ (n+2)(2j+2)，3(n+2j+3) ≤ (n+3)(2j+3) *)
+(* Quadratic factor pairing compression: 2(n+2j+2) <= (n+2)(2j+2), 3(n+2j+3) <= (n+3)(2j+3) *)
 Lemma lw0_lin_beat2 : forall (n j : nat),
   QleT' ((2#1) * lw0_q_of_nat (n + 2*j + 2)) (lw0_q_of_nat (n + 2) * lw0_q_of_nat (2*j + 2)).
 Proof.
@@ -1465,6 +1508,8 @@ Proof.
                      (lw0_q_of_nat (n + 2) * lw0_q_of_nat (2*j + 2))).
   - apply (qeq_leT' ((2#1) * lw0_q_of_nat (n + 2*j + 2))
                     ((2#1) * lw0_q_of_nat (n + 2) + (2#1) * lw0_q_of_nat (2*j))).
+    apply (qeq_imp_qeqT ((2#1) * lw0_q_of_nat (n + 2*j + 2))
+            ((2#1) * lw0_q_of_nat (n + 2) + (2#1) * lw0_q_of_nat (2*j))).
     rewrite HA. ring.
   - apply (qleT'_trans
            ((2#1) * lw0_q_of_nat (n + 2) + (2#1) * lw0_q_of_nat (2*j))
@@ -1473,12 +1518,16 @@ Proof.
     + apply qleT'_plus_compat.
       * apply (qeq_leT' ((2#1) * lw0_q_of_nat (n + 2))
                         (lw0_q_of_nat (n + 2) * (2#1))).
+        apply (qeq_imp_qeqT ((2#1) * lw0_q_of_nat (n + 2))
+                (lw0_q_of_nat (n + 2) * (2#1))).
         ring.
       * apply lw0_qcompat_r.
         -- apply Qle_to_QleT'. unfold Qle, lw0_q_of_nat. cbn [Qnum Qden]. lia.
         -- apply lw0_q_of_nat_nonneg.
     + apply (qeq_leT' (lw0_q_of_nat (n + 2) * (2#1) + lw0_q_of_nat (n + 2) * lw0_q_of_nat (2*j))
                       (lw0_q_of_nat (n + 2) * lw0_q_of_nat (2*j + 2))).
+      apply (qeq_imp_qeqT (lw0_q_of_nat (n + 2) * (2#1) + lw0_q_of_nat (n + 2) * lw0_q_of_nat (2*j))
+              (lw0_q_of_nat (n + 2) * lw0_q_of_nat (2*j + 2))).
       rewrite HC. rewrite H2. ring.
 Qed.
 
@@ -1497,6 +1546,8 @@ Proof.
                      (lw0_q_of_nat (n + 3) * lw0_q_of_nat (2*j + 3))).
   - apply (qeq_leT' ((3#1) * lw0_q_of_nat (n + 2*j + 3))
                     ((3#1) * lw0_q_of_nat (n + 3) + (3#1) * lw0_q_of_nat (2*j))).
+    apply (qeq_imp_qeqT ((3#1) * lw0_q_of_nat (n + 2*j + 3))
+            ((3#1) * lw0_q_of_nat (n + 3) + (3#1) * lw0_q_of_nat (2*j))).
     rewrite HA. ring.
   - apply (qleT'_trans
            ((3#1) * lw0_q_of_nat (n + 3) + (3#1) * lw0_q_of_nat (2*j))
@@ -1505,16 +1556,20 @@ Proof.
     + apply qleT'_plus_compat.
       * apply (qeq_leT' ((3#1) * lw0_q_of_nat (n + 3))
                         (lw0_q_of_nat (n + 3) * (3#1))).
+        apply (qeq_imp_qeqT ((3#1) * lw0_q_of_nat (n + 3))
+                (lw0_q_of_nat (n + 3) * (3#1))).
         ring.
       * apply lw0_qcompat_r.
         -- apply Qle_to_QleT'. unfold Qle, lw0_q_of_nat. cbn [Qnum Qden]. lia.
         -- apply lw0_q_of_nat_nonneg.
     + apply (qeq_leT' (lw0_q_of_nat (n + 3) * (3#1) + lw0_q_of_nat (n + 3) * lw0_q_of_nat (2*j))
                       (lw0_q_of_nat (n + 3) * lw0_q_of_nat (2*j + 3))).
+      apply (qeq_imp_qeqT (lw0_q_of_nat (n + 3) * (3#1) + lw0_q_of_nat (n + 3) * lw0_q_of_nat (2*j))
+              (lw0_q_of_nat (n + 3) * lw0_q_of_nat (2*j + 3))).
       rewrite HC. rewrite H3. ring.
 Qed.
 
-(* 核不等式：12(n+2j+2)(n+2j+3) ≤ (2j+2)(2j+3)(2n+2j+3)(2n+2j+4) *)
+(* Core inequality: 12(n+2j+2)(n+2j+3) <= (2j+2)(2j+3)(2n+2j+3)(2n+2j+4) *)
 Lemma lw0_twelve_AB_le : forall (n j : nat), (2 <= n)%nat ->
   QleT' ((12#1) * lw0_q_of_nat (n + 2*j + 2) * lw0_q_of_nat (n + 2*j + 3))
         (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
@@ -1540,6 +1595,8 @@ Proof.
                        (lw0_q_of_nat (2*n + 3) * lw0_q_of_nat (2*n + 4))).
     - apply (qeq_leT' ((2#1) * lw0_q_of_nat (n + 2) * lw0_q_of_nat (n + 3))
                       (lw0_q_of_nat (n + 3) * lw0_q_of_nat (2 * n + 4))).
+      apply (qeq_imp_qeqT ((2#1) * lw0_q_of_nat (n + 2) * lw0_q_of_nat (n + 3))
+              (lw0_q_of_nat (n + 3) * lw0_q_of_nat (2 * n + 4))).
       rewrite HD. ring.
     - apply lw0_qcompat_r.
       + apply lw0_q_of_nat_le_mono. lia.
@@ -1555,7 +1612,7 @@ Proof.
         (((2#1) * lw0_q_of_nat (n + 2*j + 2)) * ((3#1) * lw0_q_of_nat (n + 2*j + 3)) * (2#1))
         (((lw0_q_of_nat (n + 2) * lw0_q_of_nat (2*j + 2)) *
           (lw0_q_of_nat (n + 3) * lw0_q_of_nat (2*j + 3))) * (2#1))).
-    + apply qeq_leT'. ring.
+    + apply qeq_leT'. apply qeq_imp_qeqT. ring.
     + apply lw0_qcompat_r.
       * apply lw0_qcompat4.
         -- apply lw0_qmul_le0T;
@@ -1574,7 +1631,7 @@ Proof.
          ((2#1) * lw0_q_of_nat (n + 2) * lw0_q_of_nat (n + 3)))
         (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
          lw0_q_of_nat (2*n + 2*j + 3) * lw0_q_of_nat (2*n + 2*j + 4))).
-    + apply qeq_leT'. ring.
+    + apply qeq_leT'. apply qeq_imp_qeqT. ring.
     + apply (qleT'_trans
           ((lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3)) *
            ((2#1) * lw0_q_of_nat (n + 2) * lw0_q_of_nat (n + 3)))
@@ -1596,7 +1653,7 @@ Proof.
                (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3)))
               (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
                lw0_q_of_nat (2*n + 2*j + 3) * lw0_q_of_nat (2*n + 2*j + 4))).
-        -- apply qeq_leT'. ring.
+        -- apply qeq_leT'. apply qeq_imp_qeqT. ring.
         -- apply (qleT'_trans
                 ((lw0_q_of_nat (2*n + 3) * lw0_q_of_nat (2*n + 4)) *
                  (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3)))
@@ -1607,10 +1664,10 @@ Proof.
            ++ apply lw0_qcompat_r.
               ** exact S3.
               ** apply lw0_qmul_le0T; apply lw0_q_of_nat_nonneg.
-           ++ apply qeq_leT'. ring.
+           ++ apply qeq_leT'. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 几何率：n≥2, 0<q≤10/3 时 W_{j+1} ≤ W_j·25/27 < W_j（Leibniz 收敛核） *)
+(* Geometric ratio: for n>=2 and 0<q<=10/3, W_{j+1} <= W_j·25/27 < W_j (the Leibniz convergence core) *)
 Lemma lw0_Wb_ratio_bound : forall (b q : Q) (n j : nat),
   QleT' 0 b -> QltT 0 q -> QleT' q (10/3) -> (2 <= n)%nat ->
   QleT' (lw0_Wb b q n (Datatypes.S j)) (lw0_Wb b q n j * (25#27)).
@@ -1627,7 +1684,7 @@ Proof.
   assert (Hqq : QleT' (q * q) ((100#9))).
   { apply (qleT'_trans (q * q) ((10#3) * (10#3)) ((100#9))).
     - apply lw0_qcompat4; assumption.
-    - apply qeq_leT'. reflexivity. }
+    - apply qeq_leT'. apply qeq_imp_qeqT. reflexivity. }
   assert (Hratio : QleT' (q * q * lw0_q_of_nat (n + 2*j + 2) * lw0_q_of_nat (n + 2*j + 3) /
                           (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
                            lw0_q_of_nat (2*n + 2*j + 3) * lw0_q_of_nat (2*n + 2*j + 4)))
@@ -1652,7 +1709,7 @@ Proof.
             ((25#1) * ((12#1) * lw0_q_of_nat (n + 2*j + 2) * lw0_q_of_nat (n + 2*j + 3)))
             (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
              lw0_q_of_nat (2*n + 2*j + 3) * lw0_q_of_nat (2*n + 2*j + 4) * (25#1))).
-        -- apply qeq_leT'. ring.
+        -- apply qeq_leT'. apply qeq_imp_qeqT. ring.
         -- apply (qleT'_trans
               ((25#1) * ((12#1) * lw0_q_of_nat (n + 2*j + 2) * lw0_q_of_nat (n + 2*j + 3)))
               ((25#1) * (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
@@ -1667,7 +1724,7 @@ Proof.
                        [ apply Qle_to_QleT'; unfold Qle; simpl; lia
                        | apply lw0_q_of_nat_nonneg ].
                  --- apply lw0_q_of_nat_nonneg.
-           ++ apply qeq_leT'. ring. }
+           ++ apply qeq_leT'. apply qeq_imp_qeqT. ring. }
   assert (Hratio0 : QleT' 0 (q * q * lw0_q_of_nat (n + 2*j + 2) * lw0_q_of_nat (n + 2*j + 3) /
                            (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
                             lw0_q_of_nat (2*n + 2*j + 3) * lw0_q_of_nat (2*n + 2*j + 4)))).
@@ -1687,7 +1744,7 @@ Proof.
                     (lw0_Wb b q n j * (q * q * lw0_q_of_nat (n + 2*j + 2) * lw0_q_of_nat (n + 2*j + 3) /
                      (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
                       lw0_q_of_nat (2*n + 2*j + 3) * lw0_q_of_nat (2*n + 2*j + 4))))).
-    exact (lw0_Wb_ratio_eq b q n j).
+    apply qeq_imp_qeqT. exact (lw0_Wb_ratio_eq b q n j).
   - apply (qleT'_trans (lw0_Wb b q n j * (q * q * lw0_q_of_nat (n + 2*j + 2) * lw0_q_of_nat (n + 2*j + 3) /
                         (lw0_q_of_nat (2*j + 2) * lw0_q_of_nat (2*j + 3) *
                          lw0_q_of_nat (2*n + 2*j + 3) * lw0_q_of_nat (2*n + 2*j + 4))))
@@ -1697,10 +1754,10 @@ Proof.
       * exact Hratio.
       * exact (lw0_Wb_nonneg b q n j Hb0 Hq0).
       * exact Hratio0.
-    + apply qeq_leT'. reflexivity.
+    + apply qeq_leT'. apply qeq_imp_qeqT. reflexivity.
 Qed.
 
-(* 严格首对：W_1 < W_0（b 须严格正：b=0 时 W 序列全零，非严格前提下命题为假） *)
+(* Strict first pair: W_1 < W_0 (b must be strictly positive: at b = 0 the W sequence is all zero, and the statement is false without strictness) *)
 Lemma lw0_Wb_lt01 : forall (b q : Q) (n : nat),
   QltT 0 b -> QltT 0 q -> QleT' q (10/3) -> (2 <= n)%nat ->
   QltT (lw0_Wb b q n 1) (lw0_Wb b q n 0).
@@ -1719,7 +1776,7 @@ Proof.
   - exact Hlt.
 Qed.
 
-(* 逐项严格递减（对每个 j；b 须严格正，理由同 lw0_Wb_lt01） *)
+(* Term-by-term strict decrease (for every j; b must be strictly positive, same reason as lw0_Wb_lt01) *)
 Lemma lw0_Wb_seq_dec_strict : forall (b q : Q) (n j : nat),
   QltT 0 b -> QltT 0 q -> QleT' q (10/3) -> (2 <= n)%nat ->
   QltT (lw0_Wb b q n (Datatypes.S j)) (lw0_Wb b q n j).
@@ -1739,19 +1796,20 @@ Proof.
   - exact Hlt.
 Qed.
 
-(* Bernoulli 线性下界：(1+x)^j ≥ 1 + j·x 的 c 形：1 ≤ c 时 c^j ≥ 1 + j(c−1) *)
+(* Bernoulli linear lower bound: the c-form of (1+x)^j >= 1 + j·x: for 1 <= c, c^j >= 1 + j(c-1) *)
 Lemma lw0_geom_lin_lb : forall (c : Q) (j : nat),
   QleT' 1 c -> QleT' (1 + lw0_q_of_nat j * (c - 1)) (q_pow c j).
 Proof.
   intros c j Hc. induction j as [| j IH].
   - change (q_pow c 0) with 1%Q.
     replace (lw0_q_of_nat 0) with 0%Q by reflexivity.
-    apply qeq_leT'. ring.
+    apply qeq_leT'. apply qeq_imp_qeqT. ring.
   - apply (qleT'_trans (1 + lw0_q_of_nat (Datatypes.S j) * (c - 1))
                        (1 + (lw0_q_of_nat j + 1) * (c - 1))
                        (q_pow c (Datatypes.S j))).
     + apply (qeq_leT' (1 + lw0_q_of_nat (Datatypes.S j) * (c - 1))
                       (1 + (lw0_q_of_nat j + 1) * (c - 1))).
+    apply qeq_imp_qeqT.
       rewrite lw0_q_of_nat_succ. reflexivity.
     + apply (qleT'_trans (1 + (lw0_q_of_nat j + 1) * (c - 1))
                          (c * (1 + lw0_q_of_nat j * (c - 1)))
@@ -1766,6 +1824,7 @@ Proof.
                                + lw0_q_of_nat j * (c - 1) * (c - 1))).
            ++ apply (qeq_leT' (1 + (lw0_q_of_nat j + 1) * (c - 1))
                               ((1 + (lw0_q_of_nat j + 1) * (c - 1)) + 0)).
+           apply qeq_imp_qeqT.
               ring.
            ++ apply (qleT'_plus_compat (1 + (lw0_q_of_nat j + 1) * (c - 1))
                           (1 + (lw0_q_of_nat j + 1) * (c - 1)) 0
@@ -1776,14 +1835,14 @@ Proof.
                      **** apply lw0_q_of_nat_nonneg.
                      **** apply (lw0_sub_le0T c 1); exact Hc.
                  *** apply (lw0_sub_le0T c 1); exact Hc.
-        -- apply qeq_leT'. ring.
+        -- apply qeq_leT'. apply qeq_imp_qeqT. ring.
       * apply (qleT'_trans (c * (1 + lw0_q_of_nat j * (c - 1)))
                            (c * q_pow c j)
                            (q_pow c (Datatypes.S j))).
         -- apply (qleT'_trans (c * (1 + lw0_q_of_nat j * (c - 1)))
                               ((1 + lw0_q_of_nat j * (c - 1)) * c)
                               (c * q_pow c j)).
-           ++ apply qeq_leT'. ring.
+           ++ apply qeq_leT'. apply qeq_imp_qeqT. ring.
            ++ apply (qleT'_trans ((1 + lw0_q_of_nat j * (c - 1)) * c)
                                  (q_pow c j * c)
                                  (c * q_pow c j)).
@@ -1791,19 +1850,20 @@ Proof.
                  *** exact IH.
                  *** apply (qleT'_trans 0 1 c);
                      [ apply Qle_to_QleT'; unfold Qle; simpl; lia | exact Hc ].
-              ** apply qeq_leT'. ring.
+              ** apply qeq_leT'. apply qeq_imp_qeqT. ring.
         -- apply (qeq_leT' (c * q_pow c j) (q_pow c (Datatypes.S j))).
+        apply qeq_imp_qeqT.
            rewrite <- lw0_q_pow_S. reflexivity.
 Qed.
 
-(* 几何包络：W_j ≤ W_0·(25/27)^j *)
+(* Geometric envelope: W_j <= W_0·(25/27)^j *)
 Lemma lw0_Wb_geo_le : forall (b q : Q) (n j : nat),
   QleT' 0 b -> QltT 0 q -> QleT' q (10/3) -> (2 <= n)%nat ->
   QleT' (lw0_Wb b q n j) (lw0_Wb b q n 0 * q_pow (25#27) j).
 Proof.
   intros b q n j Hb0 Hq Hq103 Hn.
   induction j as [| j IH].
-  - change (q_pow (25#27) 0) with 1%Q. apply qeq_leT'. ring.
+  - change (q_pow (25#27) 0) with 1%Q. apply qeq_leT'. apply qeq_imp_qeqT. ring.
   - apply (qleT'_trans
         (lw0_Wb b q n (Datatypes.S j))
         (lw0_Wb b q n j * (25#27))
@@ -1822,16 +1882,17 @@ Proof.
               ((lw0_Wb b q n 0 * q_pow (25#27) j) * (25#27))
               (lw0_Wb b q n 0 * (q_pow (25#27) j * (25#27)))
               (lw0_Wb b q n 0 * q_pow (25#27) (Datatypes.S j))).
-        -- apply qeq_leT'. ring.
+        -- apply qeq_leT'. apply qeq_imp_qeqT. ring.
         -- apply (qeq_leT' (lw0_Wb b q n 0 * (q_pow (25#27) j * (25#27)))
                            (lw0_Wb b q n 0 * q_pow (25#27) (Datatypes.S j))).
+        apply qeq_imp_qeqT.
            rewrite lw0_q_pow_S. ring.
 Qed.
 
 
-(* ---------- 交错和尾界机械（任意起点） ---------- *)
+(* ---------- Machinery for alternating-sum tail bounds (arbitrary start) ---------- *)
 
-(* 加法分解：acc sg k (a+b) == acc sg k a + acc（a 奇偶定号）W (k+a) b *)
+(* Additive decomposition: acc sg k (a+b) == acc sg k a + acc (sign fixed by the parity of a) W (k+a) b *)
 Lemma lw0_acc_add_gen : forall (a : nat) (sg : bool) (W : nat -> Q) (k b : nat),
   altsum_acc sg W k (a + b)%nat ==
   altsum_acc sg W k a +
@@ -1839,22 +1900,22 @@ Lemma lw0_acc_add_gen : forall (a : nat) (sg : bool) (W : nat -> Q) (k b : nat),
 Proof.
   intros a. induction a as [| a IH]; intros sg W k b.
   - replace (0 + b)%nat with b%nat by lia.
-    rewrite (altsum_acc_0_eq sg W k).
+    rewrite (qeqT_imp_qeq _ _ (altsum_acc_0_eq sg W k)).
     replace (k + 0)%nat with k%nat by lia.
     replace (if Nat.even 0 then sg else negb sg) with sg by reflexivity.
     ring.
   - destruct sg.
     + replace (Datatypes.S a + b)%nat with (Datatypes.S (a + b))%nat by lia.
-      rewrite altsum_acc_T.
+      rewrite (fun f k m => qeqT_imp_qeq _ _ (altsum_acc_T f k m)).
       rewrite (IH false W (Datatypes.S k) b).
-      rewrite (altsum_acc_T W k a).
+      rewrite (qeqT_imp_qeq _ _ (altsum_acc_T W k a)).
       replace (k + Datatypes.S a)%nat with (Datatypes.S k + a)%nat by lia.
       rewrite Nat.even_succ, <- Nat.negb_even.
       destruct (Nat.even a); cbn; ring.
     + replace (Datatypes.S a + b)%nat with (Datatypes.S (a + b))%nat by lia.
-      rewrite altsum_acc_F.
+      rewrite (fun f k m => qeqT_imp_qeq _ _ (altsum_acc_F f k m)).
       rewrite (IH true W (Datatypes.S k) b).
-      rewrite (altsum_acc_F W k a).
+      rewrite (qeqT_imp_qeq _ _ (altsum_acc_F W k a)).
       replace (k + Datatypes.S a)%nat with (Datatypes.S k + a)%nat by lia.
       rewrite Nat.even_succ, <- Nat.negb_even.
       destruct (Nat.even a); cbn; ring.
@@ -1869,7 +1930,7 @@ Proof.
   destruct (Nat.even a); cbn; ring.
 Qed.
 
-(* 四分量夹板：任意起点下 true 尾 ∈ [0, W k]、false 尾 ∈ [−W k, 0] *)
+(* Four-component splint: for arbitrary starts the true tail lies in [0, W k] and the false tail in [-W k, 0] *)
 Lemma lw0_acc_quad : forall (W : nat -> Q),
   (forall k, QleT' 0 (W k)) -> (forall k, QleT' (W (Datatypes.S k)) (W k)) ->
   forall m k : nat,
@@ -1884,11 +1945,11 @@ Proof.
   - intro k.
     destruct (IH k) as [I1 [I2 [I3 I4]]].
     destruct (IH (Datatypes.S k)) as [J1 [J2 [J3 J4]]].
-    (* 项数 S m *)
+    (* Number of terms S m *)
       assert (EA : altsum_acc true W k (Datatypes.S m)
-                   == W k + altsum_acc false W (Datatypes.S k) m) by apply altsum_acc_T.
+                   == W k + altsum_acc false W (Datatypes.S k) m) by exact (qeqT_imp_qeq _ _ (altsum_acc_T W k m)).
       assert (EB : altsum_acc false W k (Datatypes.S m)
-                   == Qopp (W k) + altsum_acc true W (Datatypes.S k) m) by apply altsum_acc_F.
+                   == Qopp (W k) + altsum_acc true W (Datatypes.S k) m) by exact (qeqT_imp_qeq _ _ (altsum_acc_F W k m)).
       split.
       * apply (qleT'_trans 0 (W k + Qopp (W (Datatypes.S k)))
                            (altsum_acc true W k (Datatypes.S m))).
@@ -1897,19 +1958,19 @@ Proof.
                               (W k + altsum_acc false W (Datatypes.S k) m)
                               (altsum_acc true W k (Datatypes.S m))).
            ++ apply qleT'_plus_compat; [ apply qleT'_refl | exact J4 ].
-           ++ apply qeq_leT'. rewrite EA. reflexivity.
+           ++ apply qeq_leT'. apply qeq_imp_qeqT. rewrite EA. reflexivity.
       * split.
         -- apply (qleT'_trans (altsum_acc true W k (Datatypes.S m)) (W k + 0) (W k)).
            ++ apply (qleT'_trans (altsum_acc true W k (Datatypes.S m))
                                  (W k + altsum_acc false W (Datatypes.S k) m)
                                  (W k + 0)).
-              ** apply qeq_leT'. rewrite EA. reflexivity.
+              ** apply qeq_leT'. apply qeq_imp_qeqT. rewrite EA. reflexivity.
               ** apply qleT'_plus_compat; [ apply qleT'_refl | exact J3 ].
-           ++ apply qeq_leT'. ring.
+           ++ apply qeq_leT'. apply qeq_imp_qeqT. ring.
         -- split.
               ** apply (qleT'_trans (altsum_acc false W k (Datatypes.S m))
                                     (Qopp (W k) + altsum_acc true W (Datatypes.S k) m) 0).
-                 --- apply qeq_leT'. rewrite EB. reflexivity.
+                 --- apply qeq_leT'. apply qeq_imp_qeqT. rewrite EB. reflexivity.
                  --- apply (qleT'_trans (Qopp (W k) + altsum_acc true W (Datatypes.S k) m)
                                         (Qopp (W k) + W k) 0).
                      +++ apply qleT'_plus_compat;
@@ -1917,18 +1978,18 @@ Proof.
                          | apply (qleT'_trans (altsum_acc true W (Datatypes.S k) m)
                                               (W (Datatypes.S k)) (W k));
                            [ exact J2 | apply Hd ] ].
-                     +++ apply qeq_leT'. ring.
+                     +++ apply qeq_leT'. apply qeq_imp_qeqT. ring.
               ** apply (qleT'_trans (Qopp (W k)) (Qopp (W k) + 0)
                                        (altsum_acc false W k (Datatypes.S m))).
-                 --- apply qeq_leT'. ring.
+                 --- apply qeq_leT'. apply qeq_imp_qeqT. ring.
                  --- apply (qleT'_trans (Qopp (W k) + 0)
                            (Qopp (W k) + altsum_acc true W (Datatypes.S k) m)
                            (altsum_acc false W k (Datatypes.S m))).
                      +++ apply qleT'_plus_compat; [ apply qleT'_refl | exact J1 ].
-                     +++ apply qeq_leT'. rewrite EB. reflexivity.
+                     +++ apply qeq_leT'. apply qeq_imp_qeqT. rewrite EB. reflexivity.
 Qed.
 
-(* 尾项绝对值界（任意起点）：|acc(sgp m) W m r| ≤ W m *)
+(* Absolute-value tail bound (arbitrary start): |acc(sgp m) W m r| <= W m *)
 Lemma lw0_altseq_rem_le : forall (W : nat -> Q),
   (forall k, QleT' 0 (W k)) -> (forall k, QleT' (W (Datatypes.S k)) (W k)) ->
   forall m r : nat,
@@ -1939,19 +2000,19 @@ Proof.
   unfold altsum_sgp. destruct (Nat.even m).
   - apply (qleT'_trans (Qabs (altsum_acc true W m r))
                        (altsum_acc true W m r) (W m)).
-    ++ apply qeq_leT'. exact (lw0_Qabs_pos_eq (altsum_acc true W m r) I1).
+    ++ apply qeq_leT'. apply qeq_imp_qeqT. exact (lw0_Qabs_pos_eq (altsum_acc true W m r) I1).
     ++ exact I2.
   - apply (qleT'_trans (Qabs (altsum_acc false W m r))
                        (Qopp (altsum_acc false W m r)) (W m)).
-    ++ apply qeq_leT'.
+    ++ apply qeq_leT'. apply qeq_imp_qeqT.
        exact (Qabs_neg (altsum_acc false W m r) (QleT'_to_Qle (altsum_acc false W m r) 0 I3)).
     ++ apply (qleT'_trans (Qopp (altsum_acc false W m r))
                          (Qopp (Qopp (W m))) (W m)).
        ** apply lw0_opp_le_swap. exact I4.
-       ** apply qeq_leT'. ring.
+       ** apply qeq_leT'. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 交错部分和序列的柯西见证（消逝界作显式前提——接口以 S05 交付为准） *)
+(* Cauchy witness for the sequence of alternating partial sums (the vanishing bound is an explicit premise; the interface follows the S05 delivery) *)
 Lemma lw0_altseq_cauchy : forall (W : nat -> Q),
   (forall k, QleT' 0 (W k)) -> (forall k, QleT' (W (Datatypes.S k)) (W k)) ->
   (forall eps : Q, QltT 0 eps ->
@@ -1972,14 +2033,13 @@ Proof.
     + apply (qleT'_trans (Qabs (altsum W m - altsum W (m + (n - m))%nat))
                          (Qabs (Qopp (altsum_acc (altsum_sgp m) W m (n - m)))) (W m)).
       * apply (qeq_leT' (Qabs (altsum W m - altsum W (m + (n - m))%nat))
-                        (Qabs (Qopp (altsum_acc (altsum_sgp m) W m (n - m))))
-                        (Qabs_wd (altsum W m - altsum W (m + (n - m))%nat)
-                                 (Qopp (altsum_acc (altsum_sgp m) W m (n - m))) Ed)).
+                        (Qabs (Qopp (altsum_acc (altsum_sgp m) W m (n - m))))).
+        apply qeq_imp_qeqT. apply Qabs_wd. exact Ed.
       * apply (qleT'_trans (Qabs (Qopp (altsum_acc (altsum_sgp m) W m (n - m))))
                            (Qabs (altsum_acc (altsum_sgp m) W m (n - m))) (W m)).
         -- apply (qeq_leT' (Qabs (Qopp (altsum_acc (altsum_sgp m) W m (n - m))))
-                           (Qabs (altsum_acc (altsum_sgp m) W m (n - m)))
-                           (Qabs_opp (altsum_acc (altsum_sgp m) W m (n - m)))).
+                           (Qabs (altsum_acc (altsum_sgp m) W m (n - m)))).
+           apply qeq_imp_qeqT. apply Qabs_opp.
         -- apply lw0_altseq_rem_le; assumption.
     + apply (lw0_ltT_leT_trans (W m) (eps / 2)%Q eps).
       * apply HN. exact (NatLe_drop N m Hm).
@@ -1996,9 +2056,8 @@ Proof.
     + apply (qleT'_trans (Qabs (altsum W (n + (m - n)) - altsum W n))
                          (Qabs (altsum_acc (altsum_sgp n) W n (m - n))) (W n)).
       * apply (qeq_leT' (Qabs (altsum W (n + (m - n)) - altsum W n))
-                        (Qabs (altsum_acc (altsum_sgp n) W n (m - n)))
-                        (Qabs_wd (altsum W (n + (m - n)) - altsum W n)
-                                 (altsum_acc (altsum_sgp n) W n (m - n)) Ed)).
+                        (Qabs (altsum_acc (altsum_sgp n) W n (m - n)))).
+        apply qeq_imp_qeqT. apply Qabs_wd. exact Ed.
       * apply lw0_altseq_rem_le; assumption.
     + apply (lw0_ltT_leT_trans (W n) (eps / 2)%Q eps).
       * apply HN. exact (NatLe_drop N n Hn).
@@ -2007,8 +2066,8 @@ Proof.
           [ apply QltT_to_Qlt; exact Heps | unfold Qlt; simpl; lia ].
 Qed.
 
-(* ---------- 端点泛函与正性/上界传递 ---------- *)
-(* lw0_L_of_seq 为 S05 模块之占位形——接口以 S05 交付为准。 *)
+(* ---------- Endpoint functional and the transport of positivity/upper bound ---------- *)
+(* lw0_L_of_seq is a placeholder form for module S05; the interface follows the S05 delivery. *)
 
 Definition lw0_L_of_seq (W : nat -> Q) (Hc : cauchy (fun m : nat => altsum W m)) : Real :=
   existT _ (fun m : nat => altsum W m) Hc.
@@ -2024,7 +2083,7 @@ Proof. intros n. unfold real_zero. reflexivity. Qed.
 Lemma lw0_proj_const : forall (c : Q) (n : nat), projT1 (real_const c) n == c.
 Proof. intros c n. unfold real_const. reflexivity. Qed.
 
-(* 正性传递：非负 + 递减 + 严格首对 ⟹ 0 < L *)
+(* Positivity transport: nonnegative + decreasing + strict first pair implies 0 < L *)
 Lemma lw0_L_pos : forall (W : nat -> Q) (Hc : cauchy (fun m : nat => altsum W m)),
   (forall k, QleT' 0 (W k)) -> (forall k, QleT' (W (Datatypes.S k)) (W k)) ->
   QltT (W 1%nat) (W 0%nat) ->
@@ -2044,10 +2103,10 @@ Proof.
     + apply (qleT'_trans (W 0%nat + Qopp (W 1%nat)) (altsum W n) (altsum W n - 0)%Q).
       * apply altsum_ge_pair0;
           [ assumption | assumption | apply NatLe_drop; exact Hn ].
-      * apply qeq_leT'. ring.
+      * apply qeq_leT'. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 上界传递：非负 + 递减 + 逐项严格递减 ⟹ L < W 0 *)
+(* Upper-bound transport: nonnegative + decreasing + termwise strict decrease implies L < W 0 *)
 Lemma lw0_L_upper : forall (W : nat -> Q) (Hc : cauchy (fun m : nat => altsum W m)),
   (forall k, QleT' 0 (W k)) -> (forall k, QleT' (W (Datatypes.S k)) (W k)) ->
   (forall j, QltT (W (Datatypes.S j)) (W j)) ->
@@ -2071,7 +2130,8 @@ Proof.
         [ apply QltT_to_Qlt; exact Hpos | unfold Qlt; simpl; lia ].
     + assert (E : altsum W (Datatypes.S (Datatypes.S m))
                   == (W 0%nat + Qopp (W 1%nat)) + altsum_acc true W 2 m).
-      { unfold altsum. rewrite altsum_acc_T, altsum_acc_F. ring. }
+      { unfold altsum. rewrite (fun f k m => qeqT_imp_qeq _ _ (altsum_acc_T f k m)),
+             (fun f k m => qeqT_imp_qeq _ _ (altsum_acc_F f k m)). ring. }
       destruct (lw0_acc_quad W H0 Hd m 2) as [Q1 [Q2 [Q3 Q4]]].
       apply (qleT'_trans (W 1%nat - W 2%nat)
                          (W 1%nat + Qopp (altsum_acc true W 2 m))
@@ -2079,10 +2139,10 @@ Proof.
       * apply qleT'_plus_compat.
         -- apply qleT'_refl.
         -- apply lw0_opp_le_swap. exact Q2.
-      * apply qeq_leT'. rewrite E. ring.
+      * apply qeq_leT'. apply qeq_imp_qeqT. rewrite E. ring.
 Qed.
 
-(* ---------- 实例装配：Niven 型 W 序列的 0 < L < W 0 ---------- *)
+(* ---------- Instance assembly: 0 < L < W 0 for the Niven-type W sequence ---------- *)
 
 Lemma lw0_Wb_seq_nonneg : forall (b q : Q) (n j : nat),
   QleT' 0 b -> QltT 0 q -> QleT' 0 (lw0_Wb b q n j).
@@ -2107,10 +2167,10 @@ Proof.
       * apply Qle_to_QleT'. unfold Qle. simpl. lia.
       * apply lw0_Wb_seq_nonneg; [ exact Hb | exact Hq ].
       * apply Qle_to_QleT'. unfold Qle. simpl. lia.
-    + apply qeq_leT'. ring.
+    + apply qeq_leT'. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 0 < L(f_n)：正性传递主件（b 严格正：lt01 前提支所需，见 lw0_Wb_lt01 注） *)
+(* 0 < L(f_n): main piece of positivity transport (b strictly positive: needed by the premise branch of lt01, see the note at lw0_Wb_lt01) *)
 Lemma lw0_L_f_n_pos : forall (b q : Q) (n : nat)
                              (Hc : cauchy (fun m : nat => altsum (lw0_Wb b q n) m)),
   QltT 0 b -> QltT 0 q -> QleT' q (10/3) -> (2 <= n)%nat ->
@@ -2129,7 +2189,7 @@ Proof.
   - apply lw0_Wb_lt01; assumption.
 Qed.
 
-(* L(f_n) < W 0：上界传递主件（b 严格正：seq_dec_strict 前提支所需） *)
+(* L(f_n) < W 0: main piece of upper-bound transport (b strictly positive: needed by the premise branch of seq_dec_strict) *)
 Lemma lw0_L_f_n_upper : forall (b q : Q) (n : nat)
                                (Hc : cauchy (fun m : nat => altsum (lw0_Wb b q n) m)),
   QltT 0 b -> QltT 0 q -> QleT' q (10/3) -> (2 <= n)%nat ->
@@ -2148,7 +2208,7 @@ Proof.
   - intros j. apply lw0_Wb_seq_dec_strict; assumption.
 Qed.
 
-(* ---------- 阶乘压制链（W 0 的显式 ℚ 上界） ---------- *)
+(* ---------- The factorial domination chain (an explicit Q upper bound for W 0) ---------- *)
 
 Lemma lw0_Wb0_closed : forall (b q : Q) (n : nat),
   lw0_Wb b q n 0 ==
@@ -2185,7 +2245,7 @@ Proof.
                      (q_pow b n * q_pow q (2*n + 2) * lw0_q_of_nat (n + 1) / q_fact (2*n + 2))
                      (q_pow b n * q_pow (10/3) (2*n + 2) * lw0_q_of_nat (n + 1)
                             / q_fact (2*n + 2))).
-  - apply qeq_leT'. apply lw0_Wb0_closed.
+  - apply qeq_leT'. apply qeq_imp_qeqT. apply lw0_Wb0_closed.
   - unfold Qdiv.
     apply (lw0_qcompat4 (q_pow b n * q_pow q (2*n + 2) * lw0_q_of_nat (n + 1))
                         (q_pow b n * q_pow (10/3) (2*n + 2) * lw0_q_of_nat (n + 1))
@@ -2209,7 +2269,8 @@ Proof.
         -- apply lw0_q_pow_mono_base; assumption.
       * apply lw0_q_of_nat_nonneg.
       * apply qleT'_refl.
-    + apply lw0_Qlt_le. apply Qinv_lt_0_compat. apply q_fact_pos.
+    + apply lw0_QltT_le. apply Qlt_to_QltT. apply Qinv_lt_0_compat.
+      exact (QltT_to_Qlt _ _ (q_fact_pos (2*n + 2))).
     + apply qleT'_refl.
 Qed.
 
@@ -2241,23 +2302,24 @@ Proof.
       exact Hgrow.
 Qed.
 
-(* ---------- 阶乘双 range 分裂下界 ---------- *)
+(* ---------- Two-range split lower bound of the factorial ---------- *)
 
-(* 幂的指数可加性：x^(m+n) == x^m·x^n，供压制链指数分裂取用。 *)
+(* Additivity of exponents for powers: x^(m+n) == x^m·x^n, for the exponent split of the domination chain. *)
 Lemma lw0_q_pow_add : forall (x : Q) (m n : nat),
   q_pow x (m + n)%nat == q_pow x m * q_pow x n.
 Proof.
   intros x m n. induction n as [| n IH].
   - rewrite Nat.add_0_r, Qmult_1_r. reflexivity.
   - replace (m + Datatypes.S n)%nat with (Datatypes.S (m + n))%nat by lia.
-    rewrite !q_pow_succ, IH. ring.
+    rewrite !(fun x n0 => qeqT_imp_qeq _ _ (q_pow_succ x n0)), IH. ring.
 Qed.
 
-(** 阶乘的双 range 分裂下界：对每个自然数 m，
-    (m+1)^m · (m/2)^(m/2) ≤ (2m)!。数学含义：(2m)! 的因子表自 m 处
-    分裂为前后两段，尾段 (m+1)···(2m) 共 m 个因子逐个不小于 m+1，
-    前段 m! 以半数底幂压制。证明策略：尾段经因子表分解与逐因子幂
-    比较，前段直用阶乘半数下界，两段下界按乘法单调合成。 *)
+(** Two-range split lower bound of the factorial: for every natural m,
+    (m+1)^m · (m/2)^(m/2) <= (2m)!. Mathematical content: the factor table of (2m)! splits at m into
+    a head and a tail segment; the tail segment (m+1)···(2m) has m factors, each at least m+1, and the
+    head segment m! is dominated by the half-base power. Proof strategy: the tail segment goes through
+    the factor-table split and a factor-wise power comparison, the head segment uses the factorial half
+    lower bound directly, and the two lower bounds are combined by multiplicativity and monotonicity. *)
 Lemma lw0_qfact_split_lower : forall m : nat,
   QleT' (q_pow (lw0_q_of_nat (Datatypes.S m)) m
          * q_pow (lw0_q_of_nat (Nat.div2 m)) (Nat.div2 m))%Q
@@ -2269,13 +2331,15 @@ Proof.
   assert (Hrpos : Qle 0 (lw0_fact_range m m)).
   { apply (Qle_trans 0%Q (q_pow (lw0_q_of_nat (Datatypes.S m)) m)
                      (lw0_fact_range m m)).
-    - apply q_pow_nonneg. apply QleT'_to_Qle. apply lw0_q_of_nat_nonneg.
+    - exact (QleT'_to_Qle _ _ (q_pow_nonneg (lw0_q_of_nat (Datatypes.S m)) m
+               (lw0_q_of_nat_nonneg (Datatypes.S m)))).
     - exact (QleT'_to_Qle _ _ Htail). }
   apply (qleT'_trans _
           (lw0_fact_range m m * q_pow (lw0_q_of_nat (Nat.div2 m)) (Nat.div2 m))%Q).
   - apply Qle_to_QleT'. apply Qmult_le_compat_r.
     + exact (QleT'_to_Qle _ _ Htail).
-    + apply q_pow_nonneg. apply QleT'_to_Qle. apply lw0_q_of_nat_nonneg.
+    + exact (QleT'_to_Qle _ _ (q_pow_nonneg (lw0_q_of_nat (Nat.div2 m)) (Nat.div2 m)
+               (lw0_q_of_nat_nonneg (Nat.div2 m)))).
   - apply Qle_to_QleT'.
     replace (2 * m)%nat with (m + m)%nat by lia.
     rewrite lw0_q_fact_split.
@@ -2286,7 +2350,7 @@ Proof.
     + exact Hrpos.
 Qed.
 
-(* 常值函数的单调性：QleT' x y ⟹ real_le (const x) (const y) *)
+(* Monotonicity of constant functions: QleT' x y implies real_le (const x) (const y) *)
 Lemma lw0_real_const_le : forall x y : Q, QleT' x y -> real_le (real_const x) (real_const y).
 Proof.
   intros x y H.
@@ -2311,12 +2375,14 @@ Proof.
     + exact Heps.
 Qed.
 
-(* ---------- 消逝见证（W_j → 0，显式 ℤ 阈值形） ---------- *)
-(* 阈值 N := Z.to_nat (Z.succ (Qceiling (25·W_0/(2·eps))))，配方照 PiEnvelope:576 先例
-   （Qle_ceiling / Qle_lt_trans / Z.succ / lia-zify）。Bernoulli c:=27/25 乘-through：
-   lw0_geom_lin_lb（本件在盘）给 (27/25)^j ≥ 1+2j/25 ≥ 2j/25，lw0_inv_le 转倒数得
-   (25/27)^j ≤ 25/(2j)，幂互逆桥走 lw0_q_pow_mult＋lw0_q_pow_one（本件在盘），
-   尾段 lw0_div_lt 直收除法形；全程 QleT'/QltT 承载，Qeq 改写仅于 Qeq 目标合法区。 *)
+(* ---------- Vanishing witness (W_j to 0, explicit Z-threshold form) ---------- *)
+(* Threshold N := Z.to_nat (Z.succ (Qceiling (25·W_0/(2·eps)))), the recipe following the
+   PiEnvelope:576 precedent (Qle_ceiling / Qle_lt_trans / Z.succ / lia-zify). Bernoulli c:=27/25
+   multiply-through: lw0_geom_lin_lb (on file) gives (27/25)^j >= 1+2j/25 >= 2j/25, and lw0_inv_le
+   converts to reciprocals giving (25/27)^j <= 25/(2j); the reciprocal-power bridge uses
+   lw0_q_pow_mult + lw0_q_pow_one (on file), the tail segment is collected by lw0_div_lt in division
+   form; carried by QleT'/QltT throughout, and Qeq rewriting is used only in regions where the goal is
+   a Qeq. *)
 Lemma lw0_Wb_vanish : forall (b q : Q) (n : nat),
   QltT 0 b -> QltT 0 q -> QleT' q (10/3) -> (2 <= n)%nat ->
   forall eps : Q, QltT 0 eps ->
@@ -2350,7 +2416,7 @@ Proof.
   assert (HCpos : QltT 0 (q_pow (27#25) (Datatypes.S j')))
     by (apply lw0_q_pow_pos; apply Qlt_to_QltT; unfold Qlt; simpl; lia).
   assert (Hc2725 : QleT' 1 (27#25)) by (apply Qle_to_QleT'; unfold Qle; simpl; lia).
-  (* Bernoulli：2j/25 ≤ (27/25)^j（j = S j' ≥ 1） *)
+  (* Bernoulli: 2j/25 <= (27/25)^j (j = S j' >= 1) *)
   assert (Hbern : QleT' (lw0_q_of_nat (Datatypes.S j') * (2#25))
                         (q_pow (27#25) (Datatypes.S j'))).
   { apply (qleT'_trans (lw0_q_of_nat (Datatypes.S j') * (2#25))
@@ -2362,9 +2428,9 @@ Proof.
     by (apply qmult_ltT_0_compat;
         [ apply lw0_q_of_nat_lt0T; lia
         | apply Qlt_to_QltT; unfold Qlt; simpl; lia ]).
-  (* 倒数比较：(25/27)^j == /(27/25)^j ≤ /(2j/25) *)
+  (* Reciprocal comparison: (25/27)^j == /(27/25)^j <= /(2j/25) *)
   assert (HC0 : q_pow (27#25) (Datatypes.S j') == 0 -> False)
-    by (apply qltT_not_eq_zero; exact HCpos).
+    by (intro HC0q; exact (match qltT_not_eq_zero (q_pow (27#25) (Datatypes.S j')) HCpos (qeq_imp_qeqT _ _ HC0q) with end)).
   assert (EP : q_pow (25#27) (Datatypes.S j') == / (q_pow (27#25) (Datatypes.S j'))).
   { apply (Qeq_trans _ (q_pow (25#27) (Datatypes.S j') *
                         (q_pow (27#25) (Datatypes.S j') * / (q_pow (27#25) (Datatypes.S j'))))).
@@ -2384,11 +2450,11 @@ Proof.
     - apply (qleT'_trans (q_pow (25#27) (Datatypes.S j'))
                          (/ (q_pow (27#25) (Datatypes.S j')))
                          (/ (lw0_q_of_nat (Datatypes.S j') * (2#25)))).
-      + apply qeq_leT'. exact EP.
+      + apply qeq_leT'. apply qeq_imp_qeqT. exact EP.
       + exact Hinv2.
     - apply lw0_QltT_le. exact HW0pos.
     - apply lw0_QltT_le. apply lw0_q_pow_pos. apply Qlt_to_QltT. unfold Qlt. simpl. lia. }
-  (* 阈值乘-through：T := 25·W_0/(2·eps)；j ≥ N ⟹ T < j ⟹ 25·W_0 < 2j·eps *)
+  (* Threshold multiply-through: T := 25·W_0/(2·eps); j >= N implies T < j implies 25·W_0 < 2j·eps *)
   assert (Hstep : Qlt ((25 * lw0_Wb b q n 0) / (2 * eps))
                       ((Z.succ (Qceiling ((25 * lw0_Wb b q n 0) / (2 * eps)))) # 1)).
   { apply (Qle_lt_trans ((25 * lw0_Wb b q n 0) / (2 * eps))
@@ -2411,7 +2477,8 @@ Proof.
   { apply Qmult_lt_0_compat.
     - unfold Qlt; simpl; lia.
     - apply QltT_to_Qlt; exact Heps. }
-  assert (HE0 : (2 * eps) == 0 -> False) by (apply qltT_not_eq_zero; apply Qlt_to_QltT; exact Heps2).
+  assert (HE0 : (2 * eps) == 0 -> False)
+    by (intro HE0q; exact (match qltT_not_eq_zero (2 * eps) (Qlt_to_QltT _ _ Heps2) (qeq_imp_qeqT _ _ HE0q) with end)).
   assert (Eprod : ((25 * lw0_Wb b q n 0) * / (2 * eps)) * (2 * eps)
                   == 25 * lw0_Wb b q n 0).
   { rewrite <- (Qmult_assoc (25 * lw0_Wb b q n 0) (/ (2 * eps)) (2 * eps)).
@@ -2432,7 +2499,7 @@ Proof.
             (Qinv_mult_distr 2 (lw0_q_of_nat (Datatypes.S j'))). ring. }
   assert (Hbridge : QleT' (((Z.of_nat (Datatypes.S j')) # 1) * (2 * eps))
                           (eps * (2 * lw0_q_of_nat (Datatypes.S j')))).
-  { apply qeq_leT'. rewrite <- EA1. ring. }
+  { apply qeq_leT'. apply qeq_imp_qeqT. rewrite <- EA1. ring. }
   assert (Hdiv : QltT ((25 * lw0_Wb b q n 0) / (2 * lw0_q_of_nat (Datatypes.S j'))) eps).
   { apply lw0_div_lt.
     - apply qmult_ltT_0_compat.
@@ -2454,12 +2521,13 @@ Proof.
                          (lw0_Wb b q n 0 * / (lw0_q_of_nat (Datatypes.S j') * (2#25)))
                          ((25 * lw0_Wb b q n 0) / (2 * lw0_q_of_nat (Datatypes.S j')))).
       * exact Hgeow.
-      * apply qeq_leT'. exact Efin.
+      * apply qeq_leT'. apply qeq_imp_qeqT. exact Efin.
   - exact Hdiv.
 Qed.
 
-(* 闭环柯西见证：实例化 lw0_altseq_cauchy（W := lw0_Wb b q n）——
-   消逝见证结论形（sigT＋Nat.le 界）直接喂其第三前提，交错部分和为柯西列。 *)
+(* Closed-loop Cauchy witness: instantiate lw0_altseq_cauchy (W := lw0_Wb b q n);
+   the conclusion form of the vanishing witness (a sigT + Nat.le bound) feeds its third premise
+   directly, so the alternating partial sums form a Cauchy sequence. *)
 Corollary lw0_Wb_altseq_cauchy : forall (b q : Q) (n : nat),
   QltT 0 b -> QltT 0 q -> QleT' q (10/3) -> (2 <= n)%nat ->
   cauchy (fun m : nat => altsum (lw0_Wb b q n) m).
@@ -2473,17 +2541,18 @@ Proof.
 Qed.
 
 
-(* ================= §4 端点泛函与反导数构造 ================= *)
-(* 段体来源：LW0Endpoint.v 现势 2080 行 md5 cb265ac19710f678dcd3b60912686d73
-   （S05 全量闭合版），取形时点 2026 09 29。内嵌适配面：QPoly 由 §1 在件
-   供形（qpoly 记号在 §1 尾），Require 面、提取面与公理自审面并入件级尾段。
-   以 S05 定版为准按三元组重验。 *)
+(* ================= Section 4: the endpoint functional and the antiderivative construction ================= *)
+(* Section body source: LW0Endpoint.v, current state 2080 lines, md5
+   cb265ac19710f678dcd3b60912686d73 (the S05 fully closed version), captured on 2026 09 29. Embedded
+   adaptation face: QPoly is supplied by Section 1 of this file (the qpoly notation at the end of
+   Section 1); the Require face, the extraction face and the axiom self-audit face are merged into the
+   file-level tail section. Re-verify against the S05 finalized version by the triple. *)
 
-(* 接口适配壳：契约名 qpoly 对实产 QPoly。 *)
+(* Interface adapter shell: the contract name qpoly for the actual product QPoly. *)
 
 (* ------------------------------------------------------------------ *)
-(* 接口缺口自带件（_tlw06_ :119 预留：S04 未交付 qpoly_zero/qpoly_opp，  *)
-(* 本件自带）。                                                          *)
+(* Interface gap self-supplied pieces (reserved at _tlw06_ :119: S04 did not deliver qpoly_zero/qpoly_opp,  *)
+(* supplied within this file). *)
 (* ------------------------------------------------------------------ *)
 
 Definition qpoly_zero : qpoly := nil.
@@ -2495,11 +2564,11 @@ Fixpoint qpoly_opp (p : qpoly) : qpoly :=
   end.
 
 (* ------------------------------------------------------------------ *)
-(* 除法消因子助手：除数恒为 (z # 1) 形，故无需非零前提。                  *)
+(* Division factor-cancelling helper: the divisor is always of the form (z # 1), so no nonzero premise is needed. *)
 (* ------------------------------------------------------------------ *)
 
-(* (z # 1) 的逆在正整数分母下回到 1；前提 (0 < z)%Z 在全部应用处由     *)
-(* 除数恒为 Z.of_nat (S k)（k:nat 恒正）卸载。                          *)
+(* The inverse of (z # 1) returns to 1 for positive integer denominators; the premise (0 < z)%Z is discharged *)
+(* at every use site because the divisor is Z.of_nat (S k) (k : nat is always positive). *)
 Lemma lw0_q_int_inv : forall z : Z, (0 < z)%Z -> (z # 1) * (/ (z # 1)) == 1.
 Proof.
   intros z Hz.
@@ -2520,9 +2589,9 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* 逐项不定积分：递归携带次数指标 k（第 j 层系数除以 j+k+1）。             *)
-(* 数学形：lw0_qp_ai p k = sum_j p_j t^j/(j+k+1)；lw0_qp_antideriv p      *)
-(* = cons 0 (lw0_qp_ai p 0) = sum_j p_j t^{j+1}/(j+1)。                  *)
+(* Term-by-term antiderivative: the recursion carries the degree index k (the layer-j coefficient is divided by j+k+1). *)
+(* Mathematical form: lw0_qp_ai p k = sum_j p_j t^j/(j+k+1); lw0_qp_antideriv p *)
+(* = cons 0 (lw0_qp_ai p 0) = sum_j p_j t^{j+1}/(j+1). *)
 (* ------------------------------------------------------------------ *)
 
 Fixpoint lw0_qp_ai (p : qpoly) (k : nat) : qpoly :=
@@ -2533,7 +2602,7 @@ Fixpoint lw0_qp_ai (p : qpoly) (k : nat) : qpoly :=
 
 Definition lw0_qp_antideriv (p : qpoly) : qpoly := cons 0 (lw0_qp_ai p 0).
 
-(* 求值基础：Horner 逐层展开。 *)
+(* Evaluation basis: Horner expansion layer by layer. *)
 Lemma lw0_qp_ai_cons_eval : forall a p k x,
   qpoly_eval (lw0_qp_ai (cons a p) k) x ==
   a / (Z.of_nat (S k) # 1) + x * qpoly_eval (lw0_qp_ai p (S k)) x.
@@ -2547,7 +2616,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* 常数项零表的求值：0/(k+1) 与 0 相消。 *)
+(* Evaluation of the all-zero list: 0/(k+1) cancels against 0. *)
 Lemma lw0_qp_ai_zero_head_eval : forall p k x,
   qpoly_eval (lw0_qp_ai (cons 0 p) k) x == x * qpoly_eval (lw0_qp_ai p (S k)) x.
 Proof.
@@ -2558,7 +2627,7 @@ Proof.
   ring.
 Qed.
 
-(* 求值可加性：对被积分表的第一变元归纳，次数指标随层递增。 *)
+(* Additivity of evaluation: induction on the first argument, the integrated list, with the degree index increasing layer by layer. *)
 Lemma lw0_qp_ai_add : forall p q k x,
   qpoly_eval (lw0_qp_ai (qpoly_add p q) k) x ==
   qpoly_eval (lw0_qp_ai p k) x + qpoly_eval (lw0_qp_ai q k) x.
@@ -2584,7 +2653,7 @@ Proof.
       ring.
 Qed.
 
-(* 求值数乘齐性。 *)
+(* Homogeneity of evaluation under scalar multiplication. *)
 Lemma lw0_qp_ai_scalar : forall c p k x,
   qpoly_eval (lw0_qp_ai (qpoly_scalar c p) k) x ==
   c * qpoly_eval (lw0_qp_ai p k) x.
@@ -2604,9 +2673,9 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* 右逆律的归纳核：积分片与其导数的加权恒等式（次数指标族）。              *)
-(* 数学内容：(k+1)·t^k·A_k(t) + t^{k+1}·A_k'(t) = t^k·p(t)，其中          *)
-(* A_k := lw0_qp_ai p k。cons 层与 k+1 指标处的归纳假设恰好相接。          *)
+(* Induction core of the right-inverse law: the weighted identity between an integral slice and its derivative (the degree-index family). *)
+(* Mathematical content: (k+1)·t^k·A_k(t) + t^{k+1}·A_k'(t) = t^k·p(t), where *)
+(* A_k := lw0_qp_ai p k. The cons layer meets the inductive step at the index k+1 exactly. *)
 (* ------------------------------------------------------------------ *)
 
 Lemma lw0_qp_ai_deriv_pair : forall p k x,
@@ -2625,8 +2694,8 @@ Proof.
       by (unfold Qeq; cbn [Qnum Qden Qplus Qmult]; rewrite Hn; lia).
     assert (Hf := IH (S k) x).
     rewrite <- Hz2 in Hf.
-    rewrite (q_pow_succ x (S k)) in Hf.
-    rewrite (q_pow_succ x k) in Hf.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (S k))) in Hf.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x k)) in Hf.
     rewrite (lw0_qp_ai_cons_eval a p k x).
     change (qpoly_deriv (cons (a / (Z.of_nat (S k) # 1)) (lw0_qp_ai p (S k))))
       with (qpoly_add (lw0_qp_ai p (S k))
@@ -2670,7 +2739,7 @@ Proof.
     { rewrite Hg. ring. }
 Qed.
 
-(* 右逆律：先积分后求导，逐点还原。 *)
+(* Right-inverse law: integrate first, differentiate after; restored pointwise. *)
 Lemma lw0_qp_antideriv_deriv : forall p x,
   qpoly_eval (qpoly_deriv (lw0_qp_antideriv p)) x == qpoly_eval p x.
 Proof.
@@ -2699,9 +2768,9 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* 牛顿-莱布尼茨律的归纳核：求导片的积分恒等式（次数指标族）。             *)
-(* 数学内容：t^{k+2}·B_{k+1}(t) + (k+1)·t^{k+1}·A_k(t) = t^{k+1}·p(t)，   *)
-(* 其中 A_k := ai p k，B_{k+1} := ai (deriv p) (S k)。                    *)
+(* Induction core of the Newton-Leibniz law: the integral identity of the derivative slice (the degree-index family). *)
+(* Mathematical content: t^{k+2}·B_{k+1}(t) + (k+1)·t^{k+1}·A_k(t) = t^{k+1}·p(t), *)
+(* where A_k := ai p k and B_{k+1} := ai (deriv p) (S k). *)
 (* ------------------------------------------------------------------ *)
 
 Lemma lw0_qp_ai_deriv_ft : forall p k x,
@@ -2720,9 +2789,9 @@ Proof.
       by (unfold Qeq; cbn [Qnum Qden Qplus Qmult]; rewrite Hn; lia).
     assert (Hf := IH (S k) x).
     rewrite <- Hz2 in Hf.
-    rewrite (q_pow_succ x (S (S k))) in Hf.
-    rewrite (q_pow_succ x (S k)) in Hf.
-    rewrite (q_pow_succ x k) in Hf.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (S (S k)))) in Hf.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (S k))) in Hf.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x k)) in Hf.
     change (qpoly_deriv (cons a p))
       with (qpoly_add p (cons 0 (qpoly_deriv p))).
     rewrite (lw0_qp_ai_add p (cons 0 (qpoly_deriv p)) (S k) x).
@@ -2773,7 +2842,7 @@ Proof.
     { rewrite Hg. ring. }
 Qed.
 
-(* 牛顿-莱布尼茨律：先求导后积分，相差常数值（eval 层基本定理）。 *)
+(* Newton-Leibniz law: differentiate first, integrate after; the two differ by a constant value (the fundamental theorem at the eval layer). *)
 Lemma lw0_qp_antideriv_deriv_at : forall p x,
   qpoly_eval (lw0_qp_antideriv (qpoly_deriv p)) x
   == qpoly_eval p x - qpoly_eval p 0.
@@ -2781,8 +2850,8 @@ Proof.
   induction p as [|a p IH]; intros x.
   - simpl. ring.
   - assert (Hf := lw0_qp_ai_deriv_ft p 0 x).
-    rewrite (q_pow_succ x (S 0)) in Hf.
-    rewrite (q_pow_succ x 0) in Hf.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (S 0))) in Hf.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x 0)) in Hf.
     change (q_pow x 0) with 1 in Hf.
     assert (Hz1 : (Z.of_nat (S 0) # 1)%Q == 1) by reflexivity.
     rewrite Hz1 in Hf.
@@ -2808,12 +2877,12 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* 超次数零化：求导次数达到表长即逐点为零（表长 ≥ 多项式次数 + 1）。       *)
-(* 判据取 (length p <= n)%nat：nat/Z 序前提为已注册语句先例形             *)
-(* （bno_qfact_scale_d 型先例）。                                  *)
+(* Degree-exhaustion annihilation: once the differentiation count reaches the list length the result is pointwise zero (list length >= degree + 1). *)
+(* The criterion is taken as (length p <= n)%nat: the nat/Z order premise follows the shape of a registered statement precedent *)
+(* (the bno_qfact_scale_d-type precedent). *)
 (* ------------------------------------------------------------------ *)
 
-(* 求和的表长不超过两表长的较大者（内部桥接）。 *)
+(* The length of a summed list is at most the larger of the two lengths (internal bridge). *)
 Lemma lw0_qp_length_add : forall p q,
   (length (qpoly_add p q) <= Nat.max (length p) (length q))%nat.
 Proof.
@@ -2828,7 +2897,7 @@ Proof.
       lia.
 Qed.
 
-(* 求导不增表长（内部桥接）。 *)
+(* Differentiation does not increase the list length (internal bridge). *)
 Lemma lw0_qp_length_deriv : forall p,
   (length (qpoly_deriv p) <= length p)%nat.
 Proof.
@@ -2842,7 +2911,7 @@ Proof.
     lia.
 Qed.
 
-(* 迭代求导的次数加法拆分（list 层等式）。 *)
+(* Degree-addition split of iterated differentiation (a list-level equation). *)
 Lemma lw0_qp_deriv_iter_plus : forall n m p,
   qpoly_deriv_iter (n + m) p = qpoly_deriv_iter n (qpoly_deriv_iter m p).
 Proof.
@@ -2854,21 +2923,21 @@ Proof.
     reflexivity.
 Qed.
 
-(* 迭代求导在求值层的可加性：该等式的 S n 步需把 deriv 穿过 add 的 list     *)
-(* 分解——正撞 qpoly_deriv_mul 同款表示墙                                   *)
-(* （deriv(add p q) 与 add(deriv p)(deriv q) 仅 eval 相等、list 不等），    *)
-(* 且本文件内无使用处，故不收录（诊断存同波交付记录）。                      *)
+(* Additivity of iterated differentiation at the evaluation layer: the S n step of that equation needs deriv pushed through the add decomposition at the list level *)
+(* which collides head-on with the same representation wall as qpoly_deriv_mul *)
+(* (deriv(add p q) and add(deriv p)(deriv q) are equal only at eval, not as lists), *)
+(* and the file has no use site, so it is not included (the diagnosis is kept in the same-wave delivery record). *)
 
-(* 超次数零化（lw0_qp_deriv_iter_zero）：语句 (length p <= n) ->            *)
-(* eval (deriv_iter n p) x == 0 存在粗粒度表长障碍——length 含尾零不        *)
-(* 收缩（deriv (a::p) = add p (cons 0 (deriv p)) 的表长可达 S (length p)，  *)
-(* n-归纳与 p-归纳双双无法卸载归纳前提；正解=先建 eval (deriv_iter m (add)) *)
-(* 可加性＋cons-0 核的互归纳论证（40–60 行）或改用 qpoly_degree 规范化）。  *)
-(* 本文件内无使用处（lw0_F_plus_deriv2 未落），故暂不收录（诊断存交付记录）；*)
-(* length 两件保留为后继施工基础设施。                                       *)
+(* Degree-exhaustion annihilation (lw0_qp_deriv_iter_zero): the statement (length p <= n) -> *)
+(* eval (deriv_iter n p) x == 0 has a coarse list-length obstruction: the length does not shrink past *)
+(* trailing zeros (the list length of deriv (a::p) = add p (cons 0 (deriv p)) can reach S (length p), *)
+(* so neither the n-induction nor the p-induction can discharge the induction premise; the correct fix is to build the additivity of eval (deriv_iter m (add)) *)
+(* first plus a mutual induction with the cons-0 core (40-60 lines), or to switch to qpoly_degree normalization). *)
+(* The file has no use site (lw0_F_plus_deriv2 was not landed), so it is not included for now (the diagnosis is kept in the delivery record); *)
+(* the two length pieces are kept as infrastructure for later construction. *)
 
 (* ------------------------------------------------------------------ *)
-(* 单项式与配对积。                                                      *)
+(* Monomials and paired products. *)
 (* ------------------------------------------------------------------ *)
 
 Fixpoint lw0_mono (m : nat) : qpoly :=
@@ -2888,15 +2957,15 @@ Proof.
     change (qpoly_eval (cons 0 (lw0_mono m)) x)
       with (0 + x * qpoly_eval (lw0_mono m) x).
     rewrite IH.
-    rewrite (q_pow_succ x m).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x m)).
     ring.
 Qed.
 
-(* 配对积：积分型双线性泛函 <f,g>_q := 积分片 mul f g 在 q 的取值。 *)
+(* The paired product: the integral-type bilinear functional <f,g>_q := the integral slice of mul f g evaluated at q. *)
 Definition lw0_qp_pair (f g : qpoly) (q : Q) : Q :=
   qpoly_eval (lw0_qp_antideriv (qpoly_mul f g)) q.
 
-(* 双线性生成元其一：mul 对第一变元加法的积分片可加（次数指标族）。 *)
+(* Bilinearity generator one: the integral slice of mul is additive in the first argument under addition (the degree-index family). *)
 Lemma lw0_qp_ai_mul_add_l : forall f1 f2 g k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul (qpoly_add f1 f2) g) k) x ==
   qpoly_eval (lw0_qp_ai (qpoly_mul f1 g) k) x
@@ -2935,7 +3004,7 @@ Proof.
       ring.
 Qed.
 
-(* 双线性生成元其二：mul 对第一变元数乘的积分片齐性。 *)
+(* Bilinearity generator two: the integral slice of mul is homogeneous in the first argument under scalar multiplication. *)
 Lemma lw0_qp_ai_mul_scalar_l : forall c f g k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul (qpoly_scalar c f) g) k) x ==
   c * qpoly_eval (lw0_qp_ai (qpoly_mul f g) k) x.
@@ -2963,7 +3032,7 @@ Proof.
     ring.
 Qed.
 
-(* 双线性生成元其三：mul 对第二变元加法的积分片可加（对 f 归纳）。 *)
+(* Bilinearity generator three: the integral slice of mul is additive in the second argument (induction on f). *)
 Lemma lw0_qp_ai_mul_add_r : forall f g1 g2 k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul f (qpoly_add g1 g2)) k) x ==
   qpoly_eval (lw0_qp_ai (qpoly_mul f g1) k) x
@@ -2997,7 +3066,7 @@ Proof.
     ring.
 Qed.
 
-(* 双线性生成元其四：mul 对第二变元数乘的积分片齐性。 *)
+(* Bilinearity generator four: the integral slice of mul is homogeneous in the second argument under scalar multiplication. *)
 Lemma lw0_qp_ai_mul_scalar_r : forall c f g k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul f (qpoly_scalar c g)) k) x ==
   c * qpoly_eval (lw0_qp_ai (qpoly_mul f g) k) x.
@@ -3025,7 +3094,7 @@ Proof.
     ring.
 Qed.
 
-(* 配对积双线性四件：由生成元在 k = 0 处直读。 *)
+(* The four bilinearity pieces of the paired product: read off the generators at k = 0. *)
 
 Lemma lw0_qp_pair_add_l : forall f1 f2 g q,
   lw0_qp_pair (qpoly_add f1 f2) g q
@@ -3086,19 +3155,19 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* 提取与假设核验。                                                  *)
+(* Extraction and the assumption audit. *)
 (* ------------------------------------------------------------------ *)
 
 
 
 (* ------------------------------------------------------------------ *)
-(* 分部积分层。数学内容：配对积满足 <R',S>_q + <R,S'>_q = (RS)(q)-(RS)(0)  *)
-(* （分部积分恒等式的纯多项式代数形）。证法分两段：先建加权基本定理族      *)
-(* （单项式权 t^k 的逐点牛顿-莱布尼茨律，对被导表归纳），再对第一变元      *)
-(* 归纳得主恒等式；cons 层的表头常数项贡献恰为加权族的实例，逐层卸载。     *)
+(* The integration-by-parts layer. Mathematical content: the paired product satisfies <R',S>_q + <R,S'>_q = (RS)(q)-(RS)(0) *)
+(* (the pure polynomial-algebra form of the integration-by-parts identity). The proof has two stages: first build the weighted fundamental-theorem family *)
+(* (the pointwise Newton-Leibniz law with monomial weight t^k, by induction on the differentiated list), then induct on the first argument *)
+(* to obtain the main identity; the head-constant contribution of the cons layer is exactly an instance of the weighted family, discharged layer by layer. *)
 (* ------------------------------------------------------------------ *)
 
-(* 零的幂：0^(S n) = 0（Q 值乘法零吸收）。 *)
+(* Powers of zero: 0^(S n) = 0 (zero absorption of Q multiplication). *)
 Lemma lw0_q_pow_zero_succ : forall n : nat, q_pow 0 (Datatypes.S n) == 0.
 Proof.
   intros n.
@@ -3106,9 +3175,9 @@ Proof.
   ring.
 Qed.
 
-(* 加权基本定理族：t^k 权下的逐点牛顿-莱布尼茨律（k=0 情形即既有引理      *)
-(* lw0_qp_antideriv_deriv_at 的展开形）。沿系数表归纳；cons 层分 k=0 与    *)
-(* k=S j 两支，k=S j 支的表头项经消因子引理归入归纳假设（指标 S(S j)）。   *)
+(* Weighted fundamental-theorem family: the pointwise Newton-Leibniz law under the weight t^k (the k=0 case is the expanded form of the existing lemma *)
+(* lw0_qp_antideriv_deriv_at). Induction along the coefficient list; the cons layer splits into the k=0 and *)
+(* k=S j branches; in the k=S j branch the head term joins the inductive step (index S(S j)) via the factor-cancelling lemma. *)
 Lemma lw0_qp_ai_deriv_ft_pow : forall p k x,
   q_pow x (Datatypes.S k) * qpoly_eval (lw0_qp_ai (qpoly_deriv p) k) x
   + (Z.of_nat k # 1) * q_pow x k * qpoly_eval (lw0_qp_ai p (Nat.sub k 1)) x
@@ -3147,7 +3216,7 @@ Proof.
       assert (Hc : (Z.of_nat (Datatypes.S j) # 1)
                      * (a / (Z.of_nat (Datatypes.S j) # 1)) == a)
         by exact (lw0_q_div_int_mul (Z.of_nat (Datatypes.S j)) a Hpos).
-      rewrite (q_pow_succ x (Datatypes.S j)).
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S j))).
       assert (Hsub : Nat.sub (Datatypes.S j) 1 = j) by lia.
       rewrite Hsub.
       change (qpoly_deriv (cons a p))
@@ -3160,8 +3229,8 @@ Proof.
         with (a + 0 * qpoly_eval p 0%Q).
       rewrite (lw0_q_pow_zero_succ j).
       assert (Hih := IH (Datatypes.S (Datatypes.S j)) x).
-      rewrite (q_pow_succ x (Datatypes.S (Datatypes.S j))) in Hih.
-      rewrite (q_pow_succ x (Datatypes.S j)) in Hih.
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S (Datatypes.S j)))) in Hih.
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S j))) in Hih.
       assert (Hn2 : Z.of_nat (Datatypes.S (Datatypes.S j))
                     = (Z.of_nat (Datatypes.S j) + 1)%Z) by lia.
       assert (Hz3 : (Z.of_nat (Datatypes.S (Datatypes.S j)) # 1)%Q
@@ -3218,9 +3287,9 @@ Proof.
       { rewrite Hg. ring. }
 Qed.
 
-(* 分部积分主恒等式（加权族）：对第一变元归纳；cons 层的表头常数项贡献     *)
-(* a·(t^k 权基本定理族的实例) 随归纳逐层卸载，表尾贡献恰为归纳假设在       *)
-(* 指标 S(S j) 处的实例。                                                *)
+(* The main identity of integration by parts (weighted family): induction on the first argument; the head-constant contribution of the cons layer *)
+(* a·(an instance of the t^k-weight fundamental-theorem family) is discharged layer by layer along the induction, and the tail contribution is exactly the inductive step *)
+(* instantiated at the index S(S j). *)
 Lemma lw0_qp_pair_ibp_family : forall R S k x,
   q_pow x (Datatypes.S k)
     * qpoly_eval (lw0_qp_ai (qpoly_mul (qpoly_deriv R) S) k) x
@@ -3284,7 +3353,7 @@ Proof.
       change (qpoly_eval (cons 0 (qpoly_mul R S)) 0%Q)
         with (0 + 0 * qpoly_eval (qpoly_mul R S) 0%Q).
       assert (Hih := IH S (Datatypes.S 0) x).
-      rewrite (q_pow_succ x (Datatypes.S 0)) in Hih.
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S 0))) in Hih.
       rewrite H2 in Hih.
       assert (Hz1 : (Z.of_nat (Datatypes.S 0) # 1)%Q == 1) by reflexivity.
       rewrite Hz1 in Hih.
@@ -3323,7 +3392,7 @@ Proof.
                                  * qpoly_eval (lw0_qp_ai S (Nat.sub 0 1)) x))%Q.
       { ring. }
       { rewrite Hg. ring. }
-    + rewrite (q_pow_succ x (Datatypes.S j)).
+    + rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S j))).
       assert (Hsub : Nat.sub (Datatypes.S j) 1 = j) by lia.
       rewrite Hsub.
       change (qpoly_deriv (cons a R))
@@ -3363,8 +3432,8 @@ Proof.
       change (qpoly_eval (cons 0 (qpoly_mul R S)) 0%Q)
         with (0 + 0 * qpoly_eval (qpoly_mul R S) 0%Q).
       assert (Hih := IH S (Datatypes.S (Datatypes.S j)) x).
-      rewrite (q_pow_succ x (Datatypes.S (Datatypes.S j))) in Hih.
-      rewrite (q_pow_succ x (Datatypes.S j)) in Hih.
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S (Datatypes.S j)))) in Hih.
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S j))) in Hih.
       assert (Hn2 : Z.of_nat (Datatypes.S (Datatypes.S j))
                     = (Z.of_nat (Datatypes.S j) + 1)%Z) by lia.
       assert (Hz3 : (Z.of_nat (Datatypes.S (Datatypes.S j)) # 1)%Q
@@ -3375,7 +3444,7 @@ Proof.
         with (Datatypes.S j) in Hih.
       rewrite (lw0_q_pow_zero_succ (Datatypes.S j)) in Hih.
       assert (Hn := lw0_qp_ai_deriv_ft_pow S (Datatypes.S j) x).
-      rewrite (q_pow_succ x (Datatypes.S j)) in Hn.
+      rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S j))) in Hn.
       assert (Hsubn : Nat.sub (Datatypes.S j) 1 = j) by lia.
       rewrite Hsubn in Hn.
       rewrite (lw0_q_pow_zero_succ j) in Hn.
@@ -3420,7 +3489,7 @@ Proof.
       { rewrite Hg. ring. }
 Qed.
 
-(* 分部积分恒等式（配对积形式）：加权族在 k = 0 处的直读。 *)
+(* Integration-by-parts identity (paired-product form): read off the weighted family at k = 0. *)
 Lemma lw0_qp_pair_ibp : forall R S q,
   lw0_qp_pair (qpoly_deriv R) S q + lw0_qp_pair R (qpoly_deriv S) q
   == qpoly_eval (qpoly_mul R S) q - qpoly_eval (qpoly_mul R S) 0.
@@ -3455,19 +3524,19 @@ Qed.
 
 
 (* ------------------------------------------------------------------ *)
-(* 部分和的多项式替身层（sigma / gamma）。数学内容：sin_partial N 与      *)
-(* cos_partial N 是 t 的多项式（截断泰勒表）；其系数表（低次在首）按      *)
-(* 「自高次段向低次段包入」的累积器递归给出。四条泛化引擎给出求值与      *)
-(* 逐点导数的精确换形；交付面沿库约定取 eval 层逐点等式（_tlw06_ §3.3    *)
-(* 原案的 list 层导数等式在「低次在首＋允许尾零」表示下非可靠不变量，    *)
-(* 依删除件判例的正路改取 eval 层，响亮登记）。                          *)
+(* The polynomial stand-in layer of the partial sums (sigma / gamma). Mathematical content: sin_partial N and *)
+(* cos_partial N are polynomials in t (truncated Taylor lists); their coefficient lists (lowest degree first) follow *)
+(* the accumulator recursion that wraps in from the high-degree segment toward the low-degree segment. Four generalized engines give exact conversions for *)
+(* evaluation and pointwise derivatives; the delivered face follows the library convention of pointwise equations at the eval layer (the list-level *)
+(* derivative equations of the original _tlw06_ §3.3 proposal are not a reliable invariant under the lowest-degree-first-with-trailing-zeros representation, *)
+(* so per the deleted-piece precedent the correct route is the eval layer, registered loudly). *)
 (* ------------------------------------------------------------------ *)
 
 
 (* ------------------------------------------------------------------ *)
-(* 部分和的多项式替身层（sigma / gamma）。sin 侧五件验收绿交付；cos 侧    *)
-(* 四件（引擎二、零点件与两交付面）已复绿去壳：前记三连拒经复核为施工    *)
-(* 脚本内作用域与指标缺陷，非 tactic 墙；破译取样存 _t58_probe1.v。      *)
+(* The polynomial stand-in layer of the partial sums (sigma / gamma). The five sin-side pieces were accepted green and delivered; the four cos-side *)
+(* pieces (engine two, the zero piece and two delivered faces) were re-greened and de-shelled: the recorded triple rejection was found on review to be *)
+(* scoping and index defects of the construction script, not a tactic wall; the deciphered sample is kept in _t58_probe1.v. *)
 (* ------------------------------------------------------------------ *)
 
 Fixpoint lw0_sin_aux (j : nat) (acc : qpoly) : qpoly :=
@@ -3495,8 +3564,8 @@ Fixpoint lw0_cos_aux (j : nat) (acc : qpoly) : qpoly :=
 Definition lw0_sin_qp (N : nat) : qpoly := lw0_sin_aux N nil.
 Definition lw0_cos_qp (N : nat) : qpoly := lw0_cos_aux N nil.
 
-(* 引擎一（sin 侧求值泛化）：表 = sigma_j 的表 ++ acc，Horner 展开后      *)
-(* 尾段以 t^(2j+2) 幂乘入。归纳步的段贡献经幂次换形与除法环展开归位。    *)
+(* Engine one (sin-side generalized evaluation): list = the list of sigma_j ++ acc; after Horner expansion *)
+(* the tail segment is multiplied in with the power t^(2j+2). The segment contribution of the induction step falls into place via power conversion and division ring expansion. *)
 Lemma lw0_sin_aux_eval : forall j acc x,
   qpoly_eval (lw0_sin_aux j acc) x
   == sin_partial j x
@@ -3571,10 +3640,10 @@ Qed.
 Lemma lw0_sin_qp_zero_eval : forall N, qpoly_eval (lw0_sin_qp N) 0 == 0.
 Proof. intros N. rewrite (lw0_sin_qp_eval N 0). exact (lw0_sin_partial_zero N). Qed.
 
-(* 引擎二（cos 侧求值泛化）：表 = gamma_j 的表 ++ acc，Horner 展开后      *)
-(* 尾段以 t^(2j+1) 幂乘入。证法为 sin 侧绿形逐字模板加指标映射：          *)
-(* cos_term 用自身 2j 指标（区别于 sin 的 2j+1），指标换算式带 %nat       *)
-(* 作用域标注（Q_scope 劫持防御），全局改写后两级幂降归位。              *)
+(* Engine two (cos-side generalized evaluation): list = the list of gamma_j ++ acc; after Horner expansion *)
+(* the tail segment is multiplied in with the power t^(2j+1). The proof is the sin-side green shape used as a literal template with an index mapping: *)
+(* cos_term uses its own 2j index (distinct from the sin 2j+1); the index conversion carries the %nat *)
+(* scope annotation (defense against Q_scope hijacking); after the global rewrite the two-level power descent falls into place. *)
 Lemma lw0_cos_aux_eval : forall j acc x,
   qpoly_eval (lw0_cos_aux j acc) x
   == cos_partial j x
@@ -3617,7 +3686,7 @@ Proof.
     unfold c. unfold Qdiv. ring.
 Qed.
 
-(* gamma 部分和在零点的取值：cos(0)=1（j=0 项 0^0/0!=1，j≥1 项零吸收）。 *)
+(* The gamma partial sum at zero: cos(0)=1 (the j=0 term 0^0/0!=1, terms j>=1 zero-absorbed). *)
 Lemma lw0_cos_partial_zero : forall N, cos_partial N 0 == 1.
 Proof.
   induction N as [|M IH].
@@ -3633,7 +3702,7 @@ Proof.
     unfold Qdiv. ring.
 Qed.
 
-(* 交付面一（eval 层）：gamma 表求值 == cos 部分和。 *)
+(* Delivered face one (eval layer): the evaluation of the gamma list == the cos partial sum. *)
 Lemma lw0_cos_qp_eval : forall N x,
   qpoly_eval (lw0_cos_qp N) x == cos_partial N x.
 Proof.
@@ -3644,23 +3713,23 @@ Proof.
   rewrite H0. ring.
 Qed.
 
-(* 交付面二（eval 层）：gamma 表在零点取值为 1（cos(0)=1）。 *)
+(* Delivered face two (eval layer): the gamma list evaluates to 1 at zero (cos(0)=1). *)
 Lemma lw0_cos_qp_zero_eval : forall N, qpoly_eval (lw0_cos_qp N) 0 == 1.
 Proof. intros N. rewrite (lw0_cos_qp_eval N 0). exact (lw0_cos_partial_zero N). Qed.
 
 (* ------------------------------------------------------------------ *)
-(* deriv 两件：eval 层三-term 泛化引擎（配方直读自 _tlw58_ 施工记录      *)
-(* §六.1）。数学内容：sin_aux j acc 的表 deriv 求值 = γ_j +              *)
-(* (2j+2)·t^{2j+1}·acc + t^{2j+2}·acc'；cos_aux (S i) acc 的表 deriv     *)
-(* 求值 = −σ_i + (2i+3)·t^{2i+2}·acc + t^{2i+3}·acc'（γ_{S i}′ = −σ_i   *)
-(* 移一位）。归纳步的段头系数消因子走 q_fact_succ＋Qinv_mult_distr＋     *)
-(* lw0_q_int_inv 手工链（lw0_q_div_int_mul 同款）；段头商在基例处整体    *)
-(* change 归一（禁拆散单侧 Qinv 原子）；nat 指标等式一律 %nat 标注。     *)
+(* Two deriv pieces: the three-term generalized evaluation engine at the eval layer (the recipe read off the _tlw58_ construction record *)
+(* §6.1). Mathematical content: the deriv of the sin_aux j acc list evaluates to γ_j + *)
+(* (2j+2)·t^{2j+1}·acc + t^{2j+2}·acc'; the deriv of the cos_aux (S i) acc list *)
+(* evaluates to -σ_i + (2i+3)·t^{2i+2}·acc + t^{2i+3}·acc' (γ_{S i}' = -σ_i *)
+(* shifted by one). In the induction step the segment-head coefficient factor cancellation goes through q_fact_succ + Qinv_mult_distr + *)
+(* the manual lw0_q_int_inv chain (the same as lw0_q_div_int_mul); the segment-head quotient is normalized in *)
+(* one change at the base case (the atomic one-sided Qinv must not be taken apart); nat index equations always carry the %nat annotation. *)
 (* ------------------------------------------------------------------ *)
 
-(* 消因子泛化助手：z 正时 (z#1)·(a/((z#1)·b)) = a/b。证法为                 *)
-(* lw0_q_div_int_mul 同款 Qmult_assoc/Qmult_comm 纯语法重连锁（ring 无法  *)
-(* 凭空造出 z·/z 相消形，原子净幂次不变）。                                *)
+(* Factor-cancelling generalization helper: for z positive, (z#1)·(a/((z#1)·b)) = a/b. The proof is *)
+(* the pure syntactic rewrite chain of lw0_q_div_int_mul via Qmult_assoc/Qmult_comm (ring cannot *)
+(* conjure the z·/z cancellation shape out of nothing; the atom's net exponents are unchanged). *)
 Lemma lw0_q_div_int_mul_gen : forall (z : Z) (a b : Q),
   (0 < z)%Z -> (z # 1) * (a / ((z # 1) * b)) == a / b.
 Proof.
@@ -3770,7 +3839,7 @@ Proof.
                          / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (2 * M)))))).
       { ring. }
       rewrite Hz3.
-      rewrite (q_fact_succ (Datatypes.S (Datatypes.S (2 * M)))).
+      rewrite (qeqT_imp_qeq _ _ (q_fact_succ (Datatypes.S (Datatypes.S (2 * M))))).
       rewrite (lw0_q_div_int_mul_gen
                  (Z.of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * M)))))
                  (q_pow (-1) (Datatypes.S M))
@@ -3937,7 +4006,7 @@ Proof.
                          / q_fact (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * M))))))).
       { ring. }
       rewrite Hz3c.
-      rewrite (q_fact_succ (Datatypes.S (Datatypes.S (Datatypes.S (2 * M))))).
+      rewrite (qeqT_imp_qeq _ _ (q_fact_succ (Datatypes.S (Datatypes.S (Datatypes.S (2 * M)))))).
       rewrite (lw0_q_div_int_mul_gen
                  (Z.of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * M))))))
                  (q_pow (-1) (Datatypes.S (Datatypes.S M)))
@@ -3970,7 +4039,7 @@ Proof.
     unfold Qdiv. ring.
 Qed.
 
-(* 交付面一：σ_N′ = γ_N（不移位）。 *)
+(* Delivered face one: σ_N' = γ_N (no shift). *)
 Lemma lw0_sin_qp_deriv_eval : forall N x,
   qpoly_eval (qpoly_deriv (lw0_sin_qp N)) x == cos_partial N x.
 Proof.
@@ -3984,7 +4053,7 @@ Proof.
   rewrite H0. rewrite H1. ring.
 Qed.
 
-(* 交付面二：γ_{S N}′ = −σ_N（移一位）。 *)
+(* Delivered face two: γ_{S N}' = -σ_N (shift by one). *)
 Lemma lw0_cos_qp_deriv_eval : forall N x,
   qpoly_eval (qpoly_deriv (lw0_cos_qp (Datatypes.S N))) x == - sin_partial N x.
 Proof.
@@ -3999,24 +4068,24 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* 配对积绝对值包络（S05 波施工；证面＝逐项 Qabs_triangle 压制）。        *)
-(* 数学内容：|<f,g>_q| = |q·Σ_j c_j q^j/(j+1)| ≤ |q|·Σ_j |c_j|·|q|^j/(j+1) *)
-(* （c_j 为 mul f g 系数；右端即积分片(abs 映射 mul f g)在 |q| 的取值）。 *)
-(* 引擎语句两侧取同一 ai 形：|A_k(p)(x)| ≤ A_k(map Qabs p)(|x|)——归纳步  *)
-(* 段头 |a/(z#1)| 走 Qabs_Qmult＋Qabs_Qinv＋Qabs_pos 纯 == 压制（z 正时   *)
-(* |z#1|==z#1），全件无除法-序拉伸（Qmult_le_compat_r 仅右乘形，左拉伸   *)
-(* 无库件，遂以此形规避；升级建议形（mul(map abs f)(map abs g)）尚差系   *)
-(* 数优势压制＋1/(j+1) 因子卸除两段，登记未竟（升级段不硬拼）。          *)
+(* Absolute-value envelope of the paired product (S05-wave construction; the proof face is term-by-term suppression by Qabs_triangle). *)
+(* Mathematical content: |<f,g>_q| = |q·Σ_j c_j q^j/(j+1)| <= |q|·Σ_j |c_j|·|q|^j/(j+1) *)
+(* (c_j the coefficients of mul f g; the right side is the value at |q| of the integral slice of the abs map over mul f g). *)
+(* Both sides of the engine statement take the same ai form: |A_k(p)(x)| <= A_k(map Qabs p)(|x|); in the induction step *)
+(* the segment head |a/(z#1)| is suppressed by pure == via Qabs_Qmult + Qabs_Qinv + Qabs_pos (for z positive, *)
+(* |z#1| == z#1); the whole piece has no division-order stretching (Qmult_le_compat_r exists only in the right-multiplication form; the left stretch *)
+(* has no library piece, so this shape avoids it; the upgrade shape (mul(map abs f)(map abs g)) is still missing the coefficient-advantage *)
+(* suppression and the removal of the 1/(j+1) factor, two stages; registered as unfinished (the upgrade segment is not forced). *)
 (* ------------------------------------------------------------------ *)
 
-(* 表映射：逐系数作用 h。abs 映射即 qpoly_map Qabs。 *)
+(* List mapping: apply h coefficientwise. The abs map is qpoly_map Qabs. *)
 Fixpoint qpoly_map (h : Q -> Q) (p : qpoly) : qpoly :=
   match p with
   | nil => nil
   | cons a p' => cons (h a) (qpoly_map h p')
   end.
 
-(* 正分母的绝对值==：|a/(z#1)| == |a|/(z#1)。 *)
+(* The absolute value == for positive denominators: |a/(z#1)| == |a|/(z#1). *)
 Lemma lw0_q_abs_div : forall (z : Z) (a : Q),
   (0 < z)%Z -> Qabs (a / (z # 1)) == Qabs a / (z # 1).
 Proof.
@@ -4030,7 +4099,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* == 到 ≤ 的桥（Z 层直读）。 *)
+(* The bridge from == to <= (read off directly at the Z level). *)
 Lemma lw0_q_eq_le : forall x y : Q, x == y -> x <= y.
 Proof.
   intros x y Hxy.
@@ -4038,7 +4107,7 @@ Proof.
   rewrite Hxy. apply Z.le_refl.
 Qed.
 
-(* 左乘单调（stdlib 仅 Qmult_le_compat_r 右乘形，左形自建）。 *)
+(* Left-multiplication monotonicity (the stdlib only has the right-multiplication Qmult_le_compat_r; the left form is built here). *)
 Lemma lw0_q_mult_le_l : forall c x y : Q, (0 <= c)%Q -> x <= y -> c * x <= c * y.
 Proof.
   intros c x y Hc Hxy.
@@ -4051,7 +4120,7 @@ Proof.
       * apply Qle_refl.
 Qed.
 
-(* 积分片三角引擎：|A_k(p)(x)| ≤ A_k(map Qabs p)(|x|)。 *)
+(* Integral-slice triangle engine: |A_k(p)(x)| <= A_k(map Qabs p)(|x|). *)
 Lemma lw0_qp_ai_abs_bound : forall p k x,
   Qabs (qpoly_eval (lw0_qp_ai p k) x)
   <= qpoly_eval (lw0_qp_ai (qpoly_map Qabs p) k) (Qabs x).
@@ -4088,7 +4157,7 @@ Proof.
         -- apply IH.
 Qed.
 
-(* 交付面：配对积绝对值包络（积分片形；建议形的系数优势升级段未竟）。     *)
+(* Delivered face: the absolute-value envelope of the paired product (integral-slice form; the coefficient-advantage upgrade segment of the suggested form is unfinished). *)
 Lemma lw0_pair_abs_bound : forall f g q,
   Qabs (lw0_qp_pair f g q)
   <= Qabs q * qpoly_eval (lw0_qp_ai (qpoly_map Qabs (qpoly_mul f g)) 0) (Qabs q).
@@ -4108,16 +4177,16 @@ Qed.
 
 
 (* ------------------------------------------------------------------ *)
-(* lw0_F 系基础设施第一刀（ENDPOINT6 §D 正解路线，尾段施工）。            *)
-(* deriv 穿 add 的「eval 层」可加性（m=1 层）：deriv(add p q) 与        *)
-(* add(deriv p)(deriv q) 仅 eval 相等、list 不等（406-409 行诊断注记    *)
-(* 在案），故只在 eval 层立。证路＝对 p 结构归纳（cons-0 核），v、x 全   *)
-(* 程泛化，cons-cons 步二次取用 qpoly_eval_add＋IH＋ring。零 length 归   *)
-(* 纳、零复活删件（lw0_qp_eval_deriv_iter_add/lw0_qp_deriv_iter_zero    *)
-(* 均未触碰；迭代层 m 归纳版需 I∧CD 同级互归纳＋nat 次数因子，登记未竟）。*)
+(* First cut of the lw0_F infrastructure (the ENDPOINT6 §D correct route, tail-segment construction). *)
+(* The eval-layer additivity of deriv through add (the m=1 layer): deriv(add p q) and *)
+(* add(deriv p)(deriv q) are equal only at eval, not as lists (the diagnosis notes of lines 406-409 *)
+(* are on file), so it is established only at the eval layer. Proof route: structural induction on p (the cons-0 core), with v and x *)
+(* generalized throughout; the cons-cons step uses qpoly_eval_add + IH + ring twice. Zero length *)
+(* induction and zero revived deleted pieces (lw0_qp_eval_deriv_iter_add/lw0_qp_deriv_iter_zero *)
+(* both untouched; the iterated layer m-induction version needs an I+CD mutual induction of the same level plus a nat degree factor; registered as unfinished). *)
 (* ------------------------------------------------------------------ *)
 
-(* nil 的迭代求导恒 nil（内部桥接）。 *)
+(* Iterated differentiation of nil is nil (internal bridge). *)
 Lemma lw0_deriv_iter_nil : forall n : nat, qpoly_deriv_iter n nil = nil.
 Proof.
   induction n as [|n IH].
@@ -4128,7 +4197,7 @@ Proof.
     reflexivity.
 Qed.
 
-(* deriv 穿 add 的 eval 层可加性（m=1 层）。 *)
+(* The eval-layer additivity of deriv through add (the m=1 layer). *)
 Lemma lw0_deriv_add_eval : forall p v x,
   qpoly_eval (qpoly_deriv (qpoly_add p v)) x ==
   qpoly_eval (qpoly_deriv p) x + qpoly_eval (qpoly_deriv v) x.
@@ -4170,13 +4239,13 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------ *)
-(* lw0_F 系本体（S05 终段施工；ENDPOINT6 §D 正解路线第二刀）。            *)
-(* 支柱 I：deriv 穿 add 的 eval 层可加性（m 级）；支柱 CD：cons 移位     *)
-(* Leibniz 式 (t·W)^{(S m)} == t·W^{(S m)} + (S m)·W^{(m)}（次数因子     *)
-(* Z.of_nat (S m) # 1 不可省）。两支柱以同级合取作 m 归纳：I(S m) 的      *)
-(* cons-cons 步取 CD(m)＋表内 p 归纳自举；CD(S m) 取 I(S m)＋CD(m)＋     *)
-(* deriv_iter 换序。零 length 归纳、零复活删除件（两条删除件语句均未     *)
-(* 重现；此处为 fresh 语句面）。                                          *)
+(* The lw0_F system proper (S05 final-segment construction; the second cut of the ENDPOINT6 §D correct route). *)
+(* Pillar I: the eval-layer additivity of deriv through add (at level m); pillar CD: the cons-shift *)
+(* Leibniz identity (t·W)^{(S m)} == t·W^{(S m)} + (S m)·W^{(m)} (the degree factor *)
+(* Z.of_nat (S m) # 1 cannot be dropped). The two pillars are joined by m-induction on their conjunction: the cons-cons step of I(S m) *)
+(* takes CD(m) plus a list-induction bootstrap on p; CD(S m) takes I(S m) + CD(m) + *)
+(* a deriv_iter reordering. Zero length induction and zero revived deleted pieces (neither deleted-piece statement reappears; *)
+(* this is a fresh statement face). *)
 (* ------------------------------------------------------------------ *)
 
 Lemma lw0_deriv_iter_cons_add_joint :
@@ -4248,21 +4317,21 @@ Proof.
       ring.
 Qed.
 
-(* 支柱 I 公开语句（m 级 eval 层可加性）。 *)
+(* Public statement of pillar I (eval-layer additivity at level m). *)
 Lemma lw0_deriv_iter_add_eval : forall m p v x,
   qpoly_eval (qpoly_deriv_iter m (qpoly_add p v)) x ==
   qpoly_eval (qpoly_deriv_iter m p) x + qpoly_eval (qpoly_deriv_iter m v) x.
 Proof. intros m p v x. exact (proj1 (lw0_deriv_iter_cons_add_joint m) p v x). Qed.
 
-(* 支柱 CD 公开语句（cons 移位 Leibniz 式）。 *)
+(* Public statement of pillar CD (the cons-shift Leibniz identity). *)
 Lemma lw0_deriv_iter_cons_eval : forall m c w x,
   qpoly_eval (qpoly_deriv_iter (Datatypes.S m) (cons c w)) x ==
   x * qpoly_eval (qpoly_deriv_iter (Datatypes.S m) w) x
   + (Z.of_nat (Datatypes.S m) # 1) * qpoly_eval (qpoly_deriv_iter m w) x.
 Proof. intros m c w x. exact (proj2 (lw0_deriv_iter_cons_add_joint m) c w x). Qed.
 
-(* 次数耗尽预算谓词（双支出形）：nil 恒真；cons 头在 0 步不保证零化，      *)
-(* S n 步把预算拆为子表两笔支出（S n 与 n 各一笔）。                       *)
+(* The degree-exhaustion budget predicate (double-spend form): trivially true on nil; the cons head is not guaranteed to vanish in 0 steps, *)
+(* the S n step splits the budget into two expenditures over the two sublists (S n and n, one each). *)
 Fixpoint lw0_die (p : qpoly) (n : nat) : bool :=
   match p with
   | nil => true
@@ -4273,7 +4342,7 @@ Fixpoint lw0_die (p : qpoly) (n : nat) : bool :=
       end
   end.
 
-(* 预算兑现：die p n = true 时 iterated deriv n 次后逐点零化（eval 层）。 *)
+(* Budget honored: when die p n = true the n-fold iterated derivative is pointwise zero (eval layer). *)
 Lemma lw0_die_zero : forall p n x,
   lw0_die p n = true -> qpoly_eval (qpoly_deriv_iter n p) x == 0%Q.
 Proof.
@@ -4288,7 +4357,7 @@ Proof.
       ring.
 Qed.
 
-(* 交错符号 (−1)^j 的 Q 层载件。 *)
+(* The Q-level carrier of the alternating sign (-1)^j. *)
 Fixpoint lw0_alt (j : nat) : Q :=
   match j with
   | Datatypes.O => 1%Q
@@ -4298,7 +4367,7 @@ Fixpoint lw0_alt (j : nat) : Q :=
 Lemma lw0_alt_opp : forall j : nat, lw0_alt (Datatypes.S j) == Qopp (lw0_alt j).
 Proof. intros j. reflexivity. Qed.
 
-(* deriv 二次穿 scalar 的 eval 层一致性（cons-0 核，表归纳）。 *)
+(* The eval-layer coherence of the second deriv pass through scalar (the cons-0 core, list induction). *)
 Lemma lw0_deriv2_scalar_eval : forall c p x,
   qpoly_eval (qpoly_deriv_iter 2 (qpoly_scalar c p)) x
   == c * qpoly_eval (qpoly_deriv_iter 2 p) x.
@@ -4333,7 +4402,7 @@ Proof.
     ring.
 Qed.
 
-(* 交错和算子：lw0_F f J = Σ_{j≤J} (−1)^j · f^{(2j)}（表层，低次在首）。  *)
+(* The alternating-sum operator: lw0_F f J = Σ_{j<=J} (-1)^j · f^{(2j)} (at the list level, lowest degree first). *)
 Fixpoint lw0_F_aux (f : qpoly) (c : Q) (J : nat) : qpoly :=
   match J with
   | Datatypes.O => qpoly_scalar c f
@@ -4345,7 +4414,7 @@ Fixpoint lw0_F_aux (f : qpoly) (c : Q) (J : nat) : qpoly :=
 
 Definition lw0_F (f : qpoly) (J : nat) : qpoly := lw0_F_aux f 1%Q J.
 
-(* F 与其二阶导之和＝c·f＋尾项（交错相消闭式；尾项系数 (−1)^J）。 *)
+(* F plus its second derivative equals c·f + tail term (the closed form of the alternating cancellation; the tail coefficient is (-1)^J). *)
 Lemma lw0_F_aux_plus_deriv2 : forall J f c x,
   qpoly_eval (lw0_F_aux f c J) x
   + qpoly_eval (qpoly_deriv_iter 2 (lw0_F_aux f c J)) x ==
@@ -4388,7 +4457,7 @@ Proof.
     ring.
 Qed.
 
-(* 交付面：超尾预算下 F + F 的二阶导 == f（交错相消＋尾项零化）。 *)
+(* Delivered face: under an exhausted tail budget, F + the second derivative of F == f (alternating cancellation + tail annihilation). *)
 Lemma lw0_F_plus_deriv2 : forall f J x,
   lw0_die f (2 * Datatypes.S J) = true ->
   qpoly_eval (lw0_F f J) x + qpoly_eval (qpoly_deriv_iter 2 (lw0_F f J)) x
@@ -4403,28 +4472,28 @@ Qed.
 
 
 (* ========================================================================== *)
-(* 尾段施工：实层包装（lw0_*_series_real 系）—— S05 波最后一块砖               *)
+(* Tail-segment construction: Real-layer packaging (the lw0_*_series_real family), the last brick of the S05 wave *)
 (* ------------------------------------------------------------              *)
-(* 使命：把 S10 级数部分和替身层包装进 S02 实数层 Real，并与 S10 双            *)
-(*   Defined 壳（cauchy_real_sin / cauchy_real_cos）立逐点差为零传输壳。      *)
-(* 依赖：S10_KVQuantTrig（sc_sin_partial_cauchy_bounded /                     *)
-(*   sc_cos_partial_cauchy_bounded 双柯西源件；cauchy_real_sin/cos）；        *)
-(*   S02_CauchyComplete（Real/real_eq/q_abs_self_zero/Qle_to_QleT'/           *)
-(*   Qcompare_comp/Qlt_alt，经 S10 的 Require 面传递可见）。                  *)
-(* 对标：S02 real_const 常值嵌入（Defined 可计算先例）与 real_eq_refl         *)
-(*   （逐点差为零判等模式）。                                                *)
-(* 构造性：全件 Defined/Qed 闭合、零承认词面；包装投影体取 S10 部分和逐点形，    *)
-(*   柯西界以 B:=Qabs q 自反闭合（QleT' (Qabs q) (Qabs q)）。                 *)
-(* 编译配方：同头注；S10_KVQuantTrig.vo 须在 vo 树就绪。                      *)
-(* 同名异体警示：本段 Require 之后 sin_partial / cos_partial 指称即切至       *)
-(*   S10 体（与本件前段替身层同名异体）；本段内所有指称均为 S10 体，为        *)
-(*   传输壳 unfold 路线所需；前段已解析面固化不受影响。                       *)
+(* Mission: wrap the S10 series partial-sum stand-in layer into the S02 Real layer, and with the two S10 *)
+(*   Defined shells (cauchy_real_sin / cauchy_real_cos) establish pointwise-zero-difference transport shells. *)
+(* Dependencies: S10_KVQuantTrig (sc_sin_partial_cauchy_bounded / *)
+(*   sc_cos_partial_cauchy_bounded, the two Cauchy source pieces; cauchy_real_sin/cos); *)
+(*   S02_CauchyComplete (Real/real_eq/q_abs_self_zero/Qle_to_QleT'/ *)
+(*   Qcompare_comp/Qlt_alt, visible transitively through the Require face of S10). *)
+(* Benchmarks: the S02 real_const constant embedding (a Defined computable precedent) and real_eq_refl *)
+(*   (the pointwise-zero-difference equality pattern). *)
+(* Constructivity: the whole piece is closed by Defined/Qed, zero admitted literals; the wrapping projection bodies take the pointwise S10 partial-sum form, *)
+(*   and the Cauchy bound closes reflexively with B := Qabs q (QleT' (Qabs q) (Qabs q)). *)
+(* Build recipe: as in the header; S10_KVQuantTrig.vo must be ready in the vo tree. *)
+(* Same-name-different-body warning: after the Require of this segment, sin_partial / cos_partial refer to the *)
+(*   S10 bodies (different bodies sharing names with the stand-in layer earlier in this file); all references in this segment *)
+(*   are to the S10 bodies, as required by the unfold route of the transport shells; the resolved faces fixed earlier in the file are unaffected. *)
 (* ========================================================================== *)
 
-(* S10 头部系 Require Import（非 Export），S02 实数层名字不随传递——         *)
-(* 本段显式 Require S02（Real/real_eq/q_abs_self_zero 等）后接 S10。        *)
+(* The S10 head family uses Require Import (not Export), so the S02 Real-layer names do not pass through; *)
+(* this segment Requires S02 explicitly (Real/real_eq/q_abs_self_zero etc.) before S10. *)
 
-(* 交付面：sin 级数在 q 处的实层包装（投影体逐点 sin_partial n q）。 *)
+(* Delivered face: the Real-layer wrapping of the sin series at q (projection body pointwise sin_partial n q). *)
 Definition lw0_sin_series_real (q : Q) : Real.
 Proof.
   exists (fun n : nat => sin_partial n q).
@@ -4435,7 +4504,7 @@ Proof.
   apply (HN m n Hm Hn q). apply Qle_to_QleT'. apply Qle_refl.
 Defined.
 
-(* 交付面：cos 级数在 q 处的实层包装（投影体逐点 cos_partial n q）。 *)
+(* Delivered face: the Real-layer wrapping of the cos series at q (projection body pointwise cos_partial n q). *)
 Definition lw0_cos_series_real (q : Q) : Real.
 Proof.
   exists (fun n : nat => cos_partial n q).
@@ -4446,18 +4515,18 @@ Proof.
   apply (HN m n Hm Hn q). apply Qle_to_QleT'. apply Qle_refl.
 Defined.
 
-(* 传输壳：S10 双 Defined 壳与本件包装在实层相等（逐点差为零路线；          *)
-(* 双侧投影 conversion 同归约——Qabs_wd＋Qeq_refl 闭合，Qcompare_comp 桥）。 *)
+(* Transport shell: the S10 double Defined shells and this file's wrapping are equal in the Real layer (the pointwise-zero-difference route; *)
+(* both-side projections reduce identically by conversion: closed by Qabs_wd + Qeq_refl, with the Qcompare_comp bridge). *)
 Lemma lw0_sin_series_real_eq : forall q : Q,
   real_eq (cauchy_real_sin (real_const q)) (lw0_sin_series_real q).
 Proof.
   intros q eps Heps. exists O. intros n Hn.
-  (* 双侧投影经 conversion 同归约到 sin_partial n q —— Qabs_wd 后 Qeq_refl 闭合 *)
+  (* Both-side projections reduce by conversion to sin_partial n q: closed by Qabs_wd then Qeq_refl *)
   assert (Hz : Qabs (projT1 (cauchy_real_sin (real_const q)) n
                - projT1 (lw0_sin_series_real q) n) == 0).
   { apply (Qeq_trans _ (Qabs (sin_partial n q - sin_partial n q)) _).
     - apply Qabs_wd. apply Qeq_refl.
-    - apply q_abs_self_zero. }
+    - exact (qeqT_imp_qeq _ _ (q_abs_self_zero _)). }
   unfold QltT, Qlt_bool.
   assert (H0lt : Qlt 0 eps) by (apply QltT_to_Qlt; exact Heps).
   assert (Hcmp0 : Qcompare 0 eps = Lt) by (apply Qlt_alt; exact H0lt).
@@ -4470,17 +4539,17 @@ Proof.
   rewrite Hcmp. reflexivity.
 Qed.
 
-(* 传输壳：cos 侧对称件。 *)
+(* Transport shell: the symmetric cos-side piece. *)
 Lemma lw0_cos_series_real_eq : forall q : Q,
   real_eq (cauchy_real_cos (real_const q)) (lw0_cos_series_real q).
 Proof.
   intros q eps Heps. exists O. intros n Hn.
-  (* 双侧投影经 conversion 同归约到 cos_partial n q —— Qabs_wd 后 Qeq_refl 闭合 *)
+  (* Both-side projections reduce by conversion to cos_partial n q: closed by Qabs_wd then Qeq_refl *)
   assert (Hz : Qabs (projT1 (cauchy_real_cos (real_const q)) n
                - projT1 (lw0_cos_series_real q) n) == 0).
   { apply (Qeq_trans _ (Qabs (cos_partial n q - cos_partial n q)) _).
     - apply Qabs_wd. apply Qeq_refl.
-    - apply q_abs_self_zero. }
+    - exact (qeqT_imp_qeq _ _ (q_abs_self_zero _)). }
   unfold QltT, Qlt_bool.
   assert (H0lt : Qlt 0 eps) by (apply QltT_to_Qlt; exact Heps).
   assert (Hcmp0 : Qcompare 0 eps = Lt) by (apply Qlt_alt; exact H0lt).
@@ -4494,11 +4563,13 @@ Proof.
 Qed.
 
 
-(* ================= §5 端点泛函值的整数性 ================= *)
-(* 段体来源：LW0Integrality2.v 现势 932 行 md5 2f53d4d44043134dae107b28c889be14
-   （K_integer 主见证在段版），取形时点 2026 09 29。内嵌适配面：qpoly_zero、
-   qpoly_opp、lw0_mono 三名与 §4 段同形同名，取 §4 份，本段零重定义；
-   Require 面、提取面与公理自审面并入件级尾段。以 S07 定版为准按三元组重验。 *)
+(* ================= Section 5: integrality of the endpoint functional value ================= *)
+(* Section body source: LW0Integrality2.v, current state 932 lines, md5
+   2f53d4d44043134dae107b28c889be14 (the K_integer main-witness-in-section version), captured on
+   2026 09 29. Embedded adaptation face: qpoly_zero, qpoly_opp and lw0_mono share shapes and names
+   with Section 4; take the Section 4 copies, zero redefinition in this section; the Require face, the
+   extraction face and the axiom self-audit face merge into the file-level tail section. Re-verify
+   against the S07 finalized version by the triple. *)
 
 (* ------------------------------------------------------------------ *)
 (* S05 adaptation shell (pending merge; see header).                   *)
@@ -4528,9 +4599,9 @@ Proof.
   repeat rewrite Z.mul_1_r. reflexivity.
 Qed.
 
-(* 接手注记：Qmake 头 Qeq 引理的 setoid rewrite 会降入 Qeq_bool 展开        *)
-(* 形搜索而失配（第一手 .err 实证）。故一切 (1+z)#1 原子改形不走 rewrite，   *)
-(* 走下面的 Leibniz 孪生件 + 纯 replace（无 setoid 机器）。                 *)
+(* Handover note: the setoid rewrite of the Qeq lemma with the Qmake head would descend into a Qeq_bool expansion- *)
+(* shaped search and fail (first-hand .err evidence). So every (1+z)#1 atom reshaping avoids rewrite, *)
+(* and instead uses the Leibniz twin piece below + pure replace (no setoid machinery). *)
 Lemma lw0_Qmake_succ_eq : forall z : Z,
   ((1 + z) # 1)%Q = (1 + (z # 1)%Q)%Q.
 Proof.
@@ -4638,8 +4709,8 @@ Proof.
     replace (j + Datatypes.S k)%nat with (Datatypes.S (j + k))%nat by lia.
     simpl (qpoly_deriv_iter (Datatypes.S k) p).
     rewrite lw0_coef_deriv.
-    rewrite q_fact_succ in IHj. rewrite q_fact_succ in IHj.
-    rewrite (q_fact_succ (j + k)).
+    rewrite (fun k => qeqT_imp_qeq _ _ (q_fact_succ k)) in IHj. rewrite (fun k => qeqT_imp_qeq _ _ (q_fact_succ k)) in IHj.
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ (j + k))).
     rewrite (Qmult_comm (Z.of_nat (Datatypes.S j) # 1)%Q
                (lw0_coef (Datatypes.S j) (qpoly_deriv_iter k p))).
     rewrite <- (Qmult_assoc (lw0_coef (Datatypes.S j) (qpoly_deriv_iter k p))
@@ -5059,7 +5130,7 @@ Proof.
       simpl (q_pow (-1)%Q 0).
       replace (Datatypes.S m - 0)%nat with (Datatypes.S m) by lia.
       replace (m - 0)%nat with m by lia.
-      rewrite q_pow_succ. ring.
+      rewrite (fun x n0 => qeqT_imp_qeq _ _ (q_pow_succ x n0)). ring.
     + rewrite (lw0_coef_mul_hS (lw0_qminus_pow q m) q j').
       rewrite (IH q (Datatypes.S j')), (IH q j').
       rewrite (bpa_binom_pascal m j').
@@ -5069,11 +5140,11 @@ Proof.
       * apply Nat.leb_le in Hb.
         assert (HM : q_pow q (m - Datatypes.S j')%nat * q == q_pow q (m - j')%nat).
         { replace (m - j')%nat with (Datatypes.S (m - Datatypes.S j'))%nat by lia.
-          rewrite q_pow_succ. ring. }
+          rewrite (fun x n0 => qeqT_imp_qeq _ _ (q_pow_succ x n0)). ring. }
         rewrite <- HM. ring.
       * apply Nat.leb_gt in Hb.
         assert (Ho1 : bpa_binom m (Datatypes.S j') == 0%Q)
-          by (apply (bpa_binom_out m (Datatypes.S j') Hb)).
+          by exact (qeqT_imp_qeq _ _ (bpa_binom_out m (Datatypes.S j') Hb)).
         rewrite Ho1.
         ring.
 Qed.
@@ -5123,7 +5194,7 @@ Lemma lw0_qfact_Z : forall n, q_fact n == ((Z.of_nat (fact n)) # 1)%Q.
 Proof.
   induction n as [|m IH].
   - reflexivity.
-  - rewrite q_fact_succ, IH.
+  - rewrite (fun k => qeqT_imp_qeq _ _ (q_fact_succ k)), IH.
     assert (Hf : fact (Datatypes.S m) = (Datatypes.S m * fact m)%nat)
       by reflexivity.
     rewrite Hf.
@@ -5254,17 +5325,17 @@ Proof.
 Qed.
 
 (* ================================================================== *)
-(* K_integer 装配段（判定实录与三元组见件头注；本段注释只述数学）。     *)
-(* 语句面口径：K 值＝F(0)+F(q) 的 Q 值；F(x)=Sum_j (-1)^j f^(2j)(x)    *)
-(* （偶阶格 k=2j）。lo 支＝f^(2j)(0) 闭式 lw0_z_lo a b n (2j)          *)
-(* （n<=2j 支，无前提绿件）；hi 支＝f^(2j)(q) 经对偶指标 2*(n-j) 的    *)
-(* lw0_z_hi a b n（k<=n 前提由守卫给出）。2j<n 支真端点值为零，由      *)
-(* 已绿件 lw0_niven_deriv_zero_0 覆盖（见 lw0_K_leg_else_zero）。      *)
-(* 端点求值接口靶面：qpoly_eval (qpoly_deriv_iter k f) 0，桥           *)
-(* lw0_eval_deriv_coef0（已绿），连接引理沿此立。                      *)
+(* The K_integer assembly section (the decision record and the triple are in the file header; the comments of this section describe only the mathematics). *)
+(* Statement-face convention: the K value is the Q value of F(0)+F(q); F(x)=Sum_j (-1)^j f^(2j)(x) *)
+(* (the even-degree grid k=2j). The lo branch is the closed form f^(2j)(0) of lw0_z_lo a b n (2j) *)
+(* (the n<=2j branch, a green piece without premises); the hi branch is f^(2j)(q) through the dual index *)
+(* lw0_z_hi a b n of 2*(n-j) (the k<=n premise is given by the guard). For the 2j<n branch the true endpoint value is zero, covered *)
+(* by the already-green piece lw0_niven_deriv_zero_0 (see lw0_K_leg_else_zero). *)
+(* Endpoint-evaluation interface target: qpoly_eval (qpoly_deriv_iter k f) 0, the bridge *)
+(* lw0_eval_deriv_coef0 (already green); the connecting lemmas are built along it. *)
 (* ================================================================== *)
 
-(* --- Q 有限和与 sigT 整数见证闭包（K 装配基建） --- *)
+(* --- Q finite sums and the sigT integer-witness closure (K assembly infrastructure) --- *)
 
 Fixpoint lw0_qsum (g : nat -> Q) (m : nat) : Q :=
   match m with
@@ -5272,7 +5343,7 @@ Fixpoint lw0_qsum (g : nat -> Q) (m : nat) : Q :=
   | Datatypes.S m' => lw0_qsum g m' + g (Datatypes.S m')
   end.
 
-(* sigT 见证对 Q 加法封闭：witness = (z1+z2)，桥 lw0_Qmake_plus。 *)
+(* The sigT witness is closed under Q addition: witness = (z1+z2), the bridge lw0_Qmake_plus. *)
 Lemma lw0_sigT_plus : forall v1 v2 : Q,
   sigT (fun w : Z => Qeq v1 ((w # 1)%Q)) ->
   sigT (fun w : Z => Qeq v2 ((w # 1)%Q)) ->
@@ -5287,7 +5358,7 @@ Proof.
   - apply lw0_Qmake_plus.
 Qed.
 
-(* sigT 见证对 (z#1) 型 Z 原子缩放封闭：witness = (u*z)，桥 lw0_Qmake_mul。 *)
+(* The sigT witness is closed under scaling by (z#1)-type Z atoms: witness = (u*z), the bridge lw0_Qmake_mul. *)
 Lemma lw0_sigT_Zscale : forall (u : Z) (v : Q),
   sigT (fun w : Z => Qeq v ((w # 1)%Q)) ->
   sigT (fun w : Z => Qeq ((u # 1)%Q * v) ((w # 1)%Q)).
@@ -5301,7 +5372,7 @@ Proof.
   - apply lw0_Qmake_mul.
 Qed.
 
-(* 有限和的 sigT 见证：逐项 witnessed 则和 witnessed。 *)
+(* The sigT witness of a finite sum: if each term is witnessed then the sum is witnessed. *)
 Lemma lw0_qsum_integer : forall (g : nat -> Q) (m : nat),
   (forall j : nat, sigT (fun w : Z => Qeq (g j) ((w # 1)%Q))) ->
   sigT (fun w : Z => Qeq (lw0_qsum g m) ((w # 1)%Q)).
@@ -5316,10 +5387,10 @@ Proof.
     + exact (Hg (Datatypes.S m')).
 Qed.
 
-(* --- K 值闭式拟形（三点钉死，见段首）与整数性主见证 --- *)
+(* --- The quasi-form of the K closed form (pinned at three points, see the section head) and the main integer witness --- *)
 
-(* 第 j 项（偶阶格 k=2j）：(-1)^j · [lo 支 f^(2j)(0) + hi 支 f^(2j)(q)]， *)
-(* n<=2j 守卫支内双支齐载；2j<n 支真值零（取用件见下）。                 *)
+(* The j-th term (even-degree grid k=2j): (-1)^j · [the lo branch f^(2j)(0) + the hi branch f^(2j)(q)], *)
+(* both branches carried inside the n<=2j guarded branch; for the 2j<n branch the true value is zero (pieces used, see below). *)
 Definition lw0_K_leg (a b : Z) (n j : nat) : Q :=
   (lw0_zsign j # 1)%Q *
   (if Nat.leb n (2 * j)
@@ -5329,8 +5400,8 @@ Definition lw0_K_leg (a b : Z) (n j : nat) : Q :=
 Definition lw0_K (a b : Z) (n : nat) : Q :=
   lw0_qsum (lw0_K_leg a b n) n.
 
-(* F(0) 支零值取用件：2j<n 支真端点值 == else 分支 (0#1)。挂已绿件      *)
-(* lw0_niven_deriv_zero_0（deriv_iter 2j 在零点求值为零）。             *)
+(* The zero-value use piece of the F(0) branch: for the 2j<n branch the true endpoint value == the else branch (0#1). Hooks the already-green piece *)
+(* lw0_niven_deriv_zero_0 (deriv_iter 2j evaluates to zero at the origin). *)
 Lemma lw0_K_leg_else_zero : forall (q : Q) (b : Z) (n j : nat),
   (2 * j < n)%nat ->
   qpoly_eval (qpoly_deriv_iter (2 * j) (lw0_niven_f_z q b n)) 0 == (0 # 1)%Q.
@@ -5340,7 +5411,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* 单项见证：守卫双支各自装配（lo 腿无前提件；hi 腿 k<=n 前提由守卫出）。 *)
+(* Single-term witness: the two guarded branches are assembled separately (the lo leg is premise-free; the hi leg's k<=n premise comes from the guard). *)
 Lemma lw0_K_leg_integer : forall (a b : Z) (n j : nat),
   sigT (fun w : Z => Qeq (lw0_K_leg a b n j) ((w # 1)%Q)).
 Proof.
@@ -5364,8 +5435,8 @@ Proof.
     + rewrite Z.mul_0_r. reflexivity.
 Qed.
 
-(* 整数性主见证：K 值＝F(0)+F(q) 的 Q 值的 sigT 惯形，                  *)
-(* lo/hi 双支合成。                                                     *)
+(* The main integer witness: the sigT convention form of the Q value of K = F(0)+F(q), *)
+(* composed from the lo/hi two branches. *)
 Lemma lw0_K_integer : forall (a b : Z) (n : nat),
   sigT (fun w : Z => Qeq (lw0_K a b n) ((w # 1)%Q)).
 Proof.
@@ -5375,13 +5446,13 @@ Proof.
 Qed.
 
 
-(* ================= §6 下界见证与无理性装配 ================= *)
-(* 显式指标选取、矛盾见证前提带与无理性装配。 *)
+(* ================= Section 6: the lower-bound witness and the irrationality assembly ================= *)
+(* Explicit index selection, the premise band of the contradiction witness, and the irrationality assembly. *)
 
-(* ---------- 实常数对有理序的严格序 ---------- *)
+(* ---------- The strict order of real constants over the rational order ---------- *)
 
-(* real_lt (real_const x) (real_const y) 的 sigT 见证给出逐点 QltT eps (y-x)，
-   与 QltT 0 eps 合取后经 Qlt_trans 与 Qlt_minus_iff 得 QltT x y。 *)
+(* The sigT witness of real_lt (real_const x) (real_const y) gives a pointwise QltT eps (y-x),
+   which, conjoined with QltT 0 eps, yields QltT x y via Qlt_trans and Qlt_minus_iff. *)
 Lemma lw0_real_lt_const_Qlt : forall x y : Q,
   real_lt (real_const x) (real_const y) -> QltT x y.
 Proof.
@@ -5398,9 +5469,9 @@ Proof.
   exact (Qlt_to_QltT x y Hxy).
 Qed.
 
-(* ---------- 有理点处的端点值 ---------- *)
+(* ---------- Endpoint values at rational points ---------- *)
 
-(* sin 端点值：sin(q) = 0 经 real_sin_eq_compat 自 real_pi_geom 点传输。 *)
+(* sin endpoint value: sin(q) = 0 transported from the real_pi_geom point via real_sin_eq_compat. *)
 Lemma lw0_sin_endpoint_transport : forall a b : Q,
   real_eq real_pi_geom (real_const (a / b)) ->
   real_eq (cauchy_real_sin (real_const (a / b))) real_zero.
@@ -5412,7 +5483,7 @@ Proof.
   - exact pi_geom_sin_pi_zero.
 Qed.
 
-(* cos 端点值：cos(q) = -1 经 real_cos_eq_compat 自 real_pi_geom 点传输。 *)
+(* cos endpoint value: cos(q) = -1 transported from the real_pi_geom point via real_cos_eq_compat. *)
 Lemma lw0_cos_endpoint_transport : forall a b : Q,
   real_eq real_pi_geom (real_const (a / b)) ->
   real_eq (cauchy_real_cos (real_const (a / b))) (real_const (-1)%Q).
@@ -5424,7 +5495,7 @@ Proof.
   - exact pi_geom_cos_pi_neg_one.
 Qed.
 
-(* 端点值链的 And 型合取壳（装配层供件）。 *)
+(* The And-type conjunction shell of the endpoint-value chain (an assembly-layer supply). *)
 Lemma lw0_endpoint_transport : forall a b : Q,
   real_eq real_pi_geom (real_const (a / b)) ->
   And (real_eq (cauchy_real_sin (real_const (a / b))) real_zero)
@@ -5435,10 +5506,11 @@ Proof.
   - apply lw0_cos_endpoint_transport. exact Hp.
 Qed.
 
-(* ---------- 假想有理点的双岸界 ---------- *)
+(* ---------- Two-sided bounds at the hypothetical rational point ---------- *)
 
-(* 由 Hp 与 pi 的双岸实层界（real_pi_geom_between）经换形件得 q = a/b 的
-   双岸 Q 界 3 < q < 10/3：左岸经 real_lt_eq_lt，右岸经 real_eq_lt_lt。 *)
+(* From the two-sided Real bounds on Hp and pi (real_pi_geom_between), the conversion pieces give the
+   two-sided Q bounds 3 < q < 10/3 for q = a/b: the left side via real_lt_eq_lt, the right side via
+   real_eq_lt_lt. *)
 Lemma lw0_pi_asm_q_bounds : forall a b : Q,
   real_eq real_pi_geom (real_const (a / b)) ->
   And (QltT 3 (a / b)) (QltT (a / b) (10 / 3)).
@@ -5456,9 +5528,9 @@ Proof.
                          Hlt).
 Qed.
 
-(* ---------- Niven 多项式族 ---------- *)
+(* ---------- The Niven polynomial family ---------- *)
 
-(* 单项式 t^m 的低次在首系数表：t^0 = [1]，t^{m+1} = t^m * [0;1]。 *)
+(* The lowest-degree-first coefficient list of the monomial t^m: t^0 = [1], t^{m+1} = t^m * [0;1]. *)
 Fixpoint lw0_pi_mono (m : nat) : qpoly :=
   match m with
   | 0%nat => cons 1%Q nil
@@ -5474,7 +5546,7 @@ Proof.
     cbn [qpoly_eval q_pow]. ring.
 Qed.
 
-(* 二项式 (q - t)^n 的低次在首系数表：逐次乘入表 [q; -1]。 *)
+(* The lowest-degree-first coefficient list of the binomial (q - t)^n: multiply in the list [q; -1] successively. *)
 Fixpoint lw0_pi_qminus_pow (q : Q) (n : nat) : qpoly :=
   match n with
   | 0%nat => cons 1%Q nil
@@ -5491,12 +5563,12 @@ Proof.
     cbn [qpoly_eval q_pow]. ring.
 Qed.
 
-(* Niven 缩放：f_n = (b^n / n!) * t^n * (q - t)^n 的多项式承载。 *)
+(* Niven scaling: the polynomial carrier of f_n = (b^n / n!) * t^n * (q - t)^n. *)
 Definition lw0_niven_f (q b : Q) (n : nat) : qpoly :=
   qpoly_scalar (q_pow b n / q_fact n)
     (qpoly_mul (lw0_pi_mono n) (lw0_pi_qminus_pow q n)).
 
-(* 求值恒等式：eval(f_n, t) == b^n * t^n * (q - t)^n / n!。 *)
+(* Evaluation identity: eval(f_n, t) == b^n * t^n * (q - t)^n / n!. *)
 Lemma lw0_niven_f_eval : forall (q b t : Q) (n : nat),
   qpoly_eval (lw0_niven_f q b n) t ==
   q_pow b n * q_pow t n * q_pow (q - t) n / q_fact n.
@@ -5510,27 +5582,28 @@ Qed.
 
 
 
-(* ---------- 显式指标选取 ---------- *)
+(* ---------- Explicit index selection ---------- *)
 
-(* 显式 n 选取函数：给定有理 q = a/b 的分母信息 b（nat 面）与精度阶 k，输出
-   分母信息 b（nat 面）与精度阶 k，输出
-       lw0_n_select b k = 22 + 2 * max k b，
-   即 n 对 b 与占优阈的显式 max 函数。数学含义：输出 n 恒为偶数形
-   22 + 2k'（k' = max k b），故 n >= 22 恒入阶乘占优域，且 n >= 2b >= b，
-   覆盖整数性 n >= b 选取（Niven 族 f_n 的分母整除核算所需的下界）。 *)
+(* The explicit n-selection function: given the denominator information b (nat face) of a rational
+   q = a/b and the precision order k, output
+       lw0_n_select b k = 22 + 2 * max k b,
+   i.e. the explicit max function of n in b and the domination threshold. Mathematical content: the
+   output n is always of the even form 22 + 2k' (k' = max k b), so n >= 22 always enters the factorial
+   domination domain, and n >= 2b >= b, covering the integrality selection n >= b (the lower bound needed
+   by the denominator-divisibility accounting of the Niven family f_n). *)
 Definition lw0_n_select (b k : nat) : nat := (22 + 2 * Nat.max k b)%nat.
 
-(* 规格一（整数性）：n >= b——分母整除核算的 nat 侧下界，经 NatLe_lift 落
-   Set 层 NatLe。 *)
+(* Spec one (integrality): n >= b, the nat-side lower bound for the denominator-divisibility
+   accounting, landed at the Set level NatLe via NatLe_lift. *)
 Lemma lw0_n_select_ge_b : forall b k : nat,
   NatLe b (lw0_n_select b k).
 Proof.
   intros b k. apply NatLe_lift. unfold lw0_n_select. lia.
 Qed.
 
-(* 规格二（阶乘占优）：输出 n 上 (10/3)^n <= n!——组合推论偶族件
-   lw0_pi_bound_dominated_even 在 k' = max k b 处的直实例化（n 的偶数形
-   设计使奇偶分族免分支）。 *)
+(* Spec two (factorial domination): on the output n, (10/3)^n <= n!; a direct instantiation of the
+   even-family combinatorial corollary piece lw0_pi_bound_dominated_even at k' = max k b (the even shape
+   of n keeps the parity split branch-free). *)
 Lemma lw0_n_select_dominated : forall b k : nat,
   QleT' (q_pow (10 # 3) (lw0_n_select b k)) (q_fact (lw0_n_select b k)).
 Proof.
@@ -5538,9 +5611,9 @@ Proof.
   exact (lw0_pi_bound_dominated_even (Nat.max k b)).
 Qed.
 
-(* 规格三（任意 q 上界参用形）：0 <= q <= 10/3 时 q^n <= n!——幂单调件
-   q_pow_mono 与规格二经 qleT'_trans 复合；q 的上界 (10#3) 由
-   lw0_pi_asm_q_bounds 的右岸给出（见下方降形桥）。 *)
+(* Spec three (upper bound for arbitrary q): for 0 <= q <= 10/3, q^n <= n!; composed from the power
+   monotonicity piece q_pow_mono and spec two via qleT'_trans; the upper bound (10#3) of q is given by
+   the right side of lw0_pi_asm_q_bounds (see the lowering bridge below). *)
 Lemma lw0_n_select_dominated_of_qle : forall (q : Q) (b k : nat),
   QleT' 0 q -> QleT' q (10 # 3) ->
   QleT' (q_pow q (lw0_n_select b k)) (q_fact (lw0_n_select b k)).
@@ -5549,15 +5622,13 @@ Proof.
   apply (qleT'_trans (q_pow q (lw0_n_select b k))
                      (q_pow (10 # 3) (lw0_n_select b k))
                      (q_fact (lw0_n_select b k))).
-  - apply Qle_to_QleT'.
-    apply q_pow_mono.
-    + exact (QleT'_to_Qle 0 q H0q).
-    + exact (QleT'_to_Qle q (10 # 3) Hqu).
+  - exact (q_pow_mono q (10 # 3) (lw0_n_select b k) H0q Hqu).
   - exact (lw0_n_select_dominated b k).
 Qed.
 
-(* 假设面 q 界降形桥：lw0_pi_asm_q_bounds 右岸 QltT (a/b) (10/3) 降到
-   QleT' (a/b) (10/3)，供规格三在终装配面的前提就位。 *)
+(* The assumption-face q-bound lowering bridge: the right side QltT (a/b) (10/3) of lw0_pi_asm_q_bounds
+   is lowered to QleT' (a/b) (10/3), placing the premise of spec three in position on the final assembly
+   face. *)
 Lemma lw0_pi_asm_q_bounds_upper_QleT' : forall a b : Q,
   real_eq real_pi_geom (real_const (a / b)) ->
   QleT' (a / b) (10 # 3).
@@ -5567,9 +5638,9 @@ Proof.
   apply Qle_to_QleT'. apply Qlt_le_weak. apply QltT_to_Qlt. exact Hhi.
 Qed.
 
-(* 规格四（阶乘半数底幂下界的直实例化）：输出 n 上
-   (n/2)^(n/2) <= n!——lw0_fact_lower_growth 在输出点 n 的直实例化，
-   供整数性核算面取用。 *)
+(* Spec four (direct instantiation of the factorial half-base power lower bound): on the output n,
+   (n/2)^(n/2) <= n!; the direct instantiation of lw0_fact_lower_growth at the output point n, for use
+   by the integrality accounting face. *)
 Lemma lw0_n_select_fact_lower : forall b k : nat,
   QleT' (q_pow (lw0_q_of_nat (Nat.div2 (lw0_n_select b k)))
                (Nat.div2 (lw0_n_select b k)))
@@ -5578,13 +5649,13 @@ Proof.
   intros b k. exact (lw0_fact_lower_growth (lw0_n_select b k)).
 Qed.
 
-(* ---------- 有理常数点的逆向换形 ---------- *)
+(* ---------- Inverse conversion at rational constant points ---------- *)
 
-(* 逆向换形：正向件 lw0_real_lt_const_Qlt 的逆向对偶件——
-   Q 层严格序 x < y 给出实层严格序 real_lt (real_const x) (real_const y)。
-   构造：eps := (y - x) * (1/2)（由 x < y 知 0 < eps < y - x 严格夹位），
-   N := 0；逐点目标经 cbn [projT1 real_const] 定点归约后即为 Q 层
-   半分不等式。 *)
+(* Inverse conversion: the inverse dual of the forward piece lw0_real_lt_const_Qlt; the Q-level strict
+   order x < y gives the Real-level strict order real_lt (real_const x) (real_const y). Construction:
+   eps := (y - x) * (1/2) (from x < y we get the strict sandwich 0 < eps < y - x), N := 0; after
+   cbn [projT1 real_const] the pointwise goal reduces to a fixed point, namely the Q-level halving
+   inequality. *)
 Lemma lw0_real_lt_const_Qlt_inv : forall x y : Q,
   QltT x y -> real_lt (real_const x) (real_const y).
 Proof.
@@ -5610,12 +5681,13 @@ Proof.
 Qed.
 
 
-(* ---------- 有理点前提带与度量投影闭式 ---------- *)
+(* ---------- The rational-point premise band and the closed form of the metric projection ---------- *)
 
-(* 接口面：度量投影 lic 语句组自库内 UpReqIrrationalCriterion 取用。 *)
+(* Interface face: the metric-projection lic statement group is taken from the in-library UpReqIrrationalCriterion. *)
 
-(* 左岸传递件：q 双岸界左岸 3 < q 与 0 < 3 经 Q 序传递合成 0 < q，
-   即 W 序列引理显式前提带的 QltT 0 q 支。 *)
+(* Left-side transport piece: the left side 3 < q of the two-sided bound on q and 0 < 3 compose by Q
+   order transitivity into 0 < q, i.e. the QltT 0 q branch of the explicit premise band of the W-sequence
+   lemmas. *)
 Lemma lw0_pi_asm_q_pos : forall a b : Q,
   real_eq real_pi_geom (real_const (a / b)) ->
   QltT 0 (a / b).
@@ -5628,8 +5700,9 @@ Proof.
   - exact (QltT_to_Qlt 3 (a / b) Hlo).
 Qed.
 
-(* 前提带产出件：W 序列引理的显式前提带——QltT 0 q 合取 QleT' q (10/3)，
-   两支同出 Hp（q 双岸界的传递与右岸降形）。 *)
+(* Premise-band output piece: the explicit premise band of the W-sequence lemmas, QltT 0 q conjoined
+   with QleT' q (10/3); both branches come out of Hp (the transitivity and the right-side lowering of the
+   two-sided bound on q). *)
 Lemma lw0_pi_asm_q_Wband : forall a b : Q,
   real_eq real_pi_geom (real_const (a / b)) ->
   And (QltT 0 (a / b)) (QleT' (a / b) (10 # 3)).
@@ -5639,17 +5712,18 @@ Proof.
   - apply lw0_pi_asm_q_bounds_upper_QleT'. exact Hp.
 Qed.
 
-(* 规格零：显式 n 选取的输出恒不低于 2（22 + 2 * max 形自动满足），
-   与既有规格一（n >= b）合成整数性核算的 n 双下界。 *)
+(* Spec zero: the output of the explicit n selection is never below 2 (satisfied automatically by the
+   22 + 2 * max form), and together with the existing spec one (n >= b) forms the two lower bounds of n
+   for the integrality accounting. *)
 Lemma lw0_n_select_ge_2 : forall b k : nat,
   NatLe 2 (lw0_n_select b k).
 Proof.
   intros b k. apply NatLe_lift. unfold lw0_n_select. lia.
 Qed.
 
-(* ---------- 压制终跳：W_0 < 1 严格形 ---------- *)
+(* ---------- Domination final jump: the strict form W_0 < 1 ---------- *)
 
-(* 严格序右乘单调：QltT x y 且 0 < z 给出 QltT (x·z) (y·z)。 *)
+(* Strict-order right-multiplication monotonicity: QltT x y and 0 < z give QltT (x·z) (y·z). *)
 Lemma lw0_qmult_lt_compat_r : forall x y z : Q,
   QltT x y -> QltT 0 z -> QltT (x * z) (y * z).
 Proof.
@@ -5657,10 +5731,11 @@ Proof.
   apply Qmult_lt_compat_r; apply QltT_to_Qlt; assumption.
 Qed.
 
-(* 压制数值核：对每个自然数 t，
-   (5/9)^(22+2t)·(100/9)·(23+2t) < (24+2t)·(11+t)^(11+t)。
-   t=0 为具体数值一次判定；步进：左岸乘 (25/81)·(25+2t)/(23+2t) < 1
-   严格压缩，右岸两因子均不降，经严格序传递合成。 *)
+(* Domination numerical core: for every natural t,
+   (5/9)^(22+2t)·(100/9)·(23+2t) < (24+2t)·(11+t)^(11+t).
+   t=0 is a single concrete numerical decision; the step: the left side is strictly compressed by
+   multiplying (25/81)·(25+2t)/(23+2t) < 1, both factors of the right side are nondecreasing, composed
+   via strict-order transitivity. *)
 Lemma lw0_pi_w0_lt1_core : forall t : nat,
   QltT (q_pow (5 # 9) (22 + 2 * t) * (100 # 9) * lw0_q_of_nat (23 + 2 * t))
        (lw0_q_of_nat (24 + 2 * t)
@@ -5668,7 +5743,7 @@ Lemma lw0_pi_w0_lt1_core : forall t : nat,
 Proof.
   intro t. induction t as [| t IH].
   - apply Qlt_to_QltT. unfold Qlt, lw0_q_of_nat. vm_compute. reflexivity.
-  - (* 步进：左岸严格压缩、右岸不降 *)
+  - (* Step: strict compression on the left, nondecreasing on the right *)
     assert (Hstep : QltT ((25 # 81) * lw0_q_of_nat (23 + 2 * Datatypes.S t))
                           (lw0_q_of_nat (23 + 2 * t))).
     { apply Qlt_to_QltT. unfold Qlt, lw0_q_of_nat. cbn [Qnum Qden Qmult Qinv]. lia. }
@@ -5728,16 +5803,18 @@ Proof.
     + exact HR.
 Qed.
 
-(* 终跳：基座联动下 W_0 < 1 严格形（分段交付备档取消，证明体补齐）。
-   链路：前提 b ≤ d 沿基座联动入幂单调（b·(100/9) ≤ d·(100/9)
-   ≤ (5/9)·(n+2)，沿 20d ≤ n）；n := lw0_n_select (10*d) k 沿输出点
-   偶形实例化双砖——压制数值核（(5/9)^n·(100/9)·(n+1) 严格压
-   (n+2)·(n/2)^(n/2)）与双 range 分裂下界（(2n+2)! ≥
-   (n+2)^(n+1)·(n/2)^(n/2)）。分子岸经幂合并（lw0_q_pow_add 双拆
-   (2n+2) 指数）与幂合流（lw0_q_pow_mult）等值为 (b·(100/9))^n 形，
-   经幂单调（lw0_q_pow_mono_base）压入 (5/9)^n·(n+2)^n；数值核右岸乘
-   (n+2)^n 后沿幂定义性展开与分裂岸合流（沿 Ebridge 等值方程于 Qlt
-   假设位改写合流），除正因子 (2n+2)! 降 1 出严格形。 *)
+(* Final jump: the strict form W_0 < 1 under the base linkage (the segmented delivery filing is
+   cancelled; the proof body is filled in).
+   Chain: the premise b <= d enters the power monotonicity along the base linkage (b·(100/9) <=
+   d·(100/9) <= (5/9)·(n+2), using 20d <= n); n := lw0_n_select (10*d) k instantiates the two bricks at
+   the output point in even form, the domination numerical core ((5/9)^n·(100/9)·(n+1) strictly dominates
+   (n+2)·(n/2)^(n/2)) and the two-range split lower bound ((2n+2)! >= (n+2)^(n+1)·(n/2)^(n/2)). The
+   numerator side, via power merging (lw0_q_pow_add splitting the (2n+2) exponent) and power confluence
+   (lw0_q_pow_mult), equals the (b·(100/9))^n form, pressed by power monotonicity (lw0_q_pow_mono_base)
+   into (5/9)^n·(n+2)^n; after the right side of the numerical core is multiplied by (n+2)^n it conflues
+   with the split side along the definitional unfolding of powers (rewriting along the Ebridge equalities
+   at the Qlt assumption positions), and dividing out the positive factor (2n+2)! drops to 1, giving the
+   strict form. *)
 Lemma lw0_pi_w0_lt1 : forall (b q : Q) (d k : nat),
   QltT 0 b -> QleT' 0 q -> QleT' q (10 / 3) ->
   QleT' b (lw0_q_of_nat d) ->
@@ -5750,12 +5827,12 @@ Proof.
   assert (HnumR : QleT' 0 (100 # 9)).
   { apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia. }
   assert (E100 : q_pow (10 # 3) 2 == (100 # 9)) by reflexivity.
-  (* 砖一：压制数值核，沿输出点偶形实例化 *)
+  (* Brick one: the domination numerical core, instantiated at the output point in even form *)
   pose proof (lw0_pi_w0_lt1_core (Nat.max k (10 * d))) as Hcore0.
   replace (22 + 2 * Nat.max k (10 * d))%nat with n%nat in Hcore0 by lia.
   replace (23 + 2 * Nat.max k (10 * d))%nat with (Datatypes.S n)%nat in Hcore0 by lia.
   replace (24 + 2 * Nat.max k (10 * d))%nat with (Datatypes.S (Datatypes.S n))%nat in Hcore0 by lia.
-  (* 砖二：双 range 分裂下界，(2n+2)! 的 (n+2)^(n+1)·(n/2)^(n/2) 分裂岸 *)
+  (* Brick two: the two-range split lower bound, the (n+2)^(n+1)·(n/2)^(n/2) split side of (2n+2)! *)
   pose proof (lw0_qfact_split_lower (23 + 2 * Nat.max k (10 * d))) as Hsplit0.
   assert (Hdv : Nat.div2 (23 + 2 * Nat.max k (10 * d)) = (11 + Nat.max k (10 * d))%nat).
   { replace (23 + 2 * Nat.max k (10 * d))%nat
@@ -5764,7 +5841,7 @@ Proof.
   rewrite Hdv in Hsplit0.
   replace (23 + 2 * Nat.max k (10 * d))%nat with (Datatypes.S n)%nat in Hsplit0 by lia.
   replace (2 * Datatypes.S n)%nat with (2 * n + 2)%nat in Hsplit0 by lia.
-  (* 前提 b 上界沿基座联动：b·(100/9) ≤ (5/9)·(n+2) *)
+  (* The b upper-bound premise along the base linkage: b·(100/9) <= (5/9)·(n+2) *)
   assert (Hmono : QleT' (q_pow (b * (100 # 9)) n)
                         (q_pow ((5 # 9) * lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n)).
   { apply lw0_q_pow_mono_base.
@@ -5777,7 +5854,7 @@ Proof.
         * exact HnumR.
       + apply Qle_to_QleT'. unfold Qle, lw0_q_of_nat.
         cbn [Qnum Qden Qmult Qinv]. lia. }
-  (* 分子岸等值：b^n·(10/3)^(2n+2) == (b·(100/9))^n·(100/9) *)
+  (* Numerator-side equality: b^n·(10/3)^(2n+2) == (b·(100/9))^n·(100/9) *)
   assert (Eq1 : (q_pow b n * q_pow (10 # 3) (2 * n + 2) * lw0_q_of_nat (n + 1))%Q
                 == (q_pow (b * (100 # 9)) n * (100 # 9) * lw0_q_of_nat (n + 1))%Q).
   { replace (2 * n + 2)%nat with (n + (n + 2))%nat by lia.
@@ -5791,7 +5868,7 @@ Proof.
     rewrite (lw0_q_pow_mult (b * (10 # 3)) (10 # 3) n).
     assert (E9 : ((b * (10 # 3)) * (10 # 3))%Q == (b * (100 # 9))%Q) by ring.
     rewrite E9. reflexivity. }
-  (* 数值核右岸幂合并等值：(5n/9)^n == (5/9)^n·(n+2)^n *)
+  (* Power-merge equality on the right of the numerical core: (5n/9)^n == (5/9)^n·(n+2)^n *)
   assert (Eq2 : (q_pow ((5 # 9) * lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n
                  * (100 # 9) * lw0_q_of_nat (n + 1))%Q
                 == ((q_pow (5 # 9) n * (100 # 9)
@@ -5801,7 +5878,7 @@ Proof.
       by (f_equal; lia).
     rewrite <- (lw0_q_pow_mult (5 # 9)
               (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n). ring. }
-  (* 分子岸压制：Num ≤ 数值核左岸·(n+2)^n *)
+  (* Numerator-side domination: Num <= the left side of the numerical core · (n+2)^n *)
   assert (Hnum : QleT' (q_pow b n * q_pow (10 # 3) (2 * n + 2)
                         * lw0_q_of_nat (n + 1))
                        ((q_pow (5 # 9) n * (100 # 9)
@@ -5809,15 +5886,15 @@ Proof.
                         * q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n)).
   { apply (qleT'_trans _
             (q_pow (b * (100 # 9)) n * (100 # 9) * lw0_q_of_nat (n + 1))%Q).
-    - apply qeq_leT'. exact Eq1.
+    - apply qeq_leT'. apply qeq_imp_qeqT. exact Eq1.
     - apply (qleT'_trans _
               (q_pow ((5 # 9) * lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n
                * (100 # 9) * lw0_q_of_nat (n + 1))%Q).
       + apply lw0_qcompat_r.
         * apply lw0_qcompat_r; [ exact Hmono | exact HnumR ].
         * apply lw0_q_of_nat_nonneg.
-      + apply qeq_leT'. exact Eq2. }
-  (* 严格桥：数值核右岸乘 (n+2)^n 后与分裂岸按定义性展开合流 *)
+      + apply qeq_leT'. apply qeq_imp_qeqT. exact Eq2. }
+  (* Strict bridge: after the right of the numerical core is multiplied by (n+2)^n it conflues with the split side by definitional unfolding *)
   assert (Hppos : QltT 0 (q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n)).
   { apply lw0_q_pow_pos. apply lw0_q_of_nat_lt0T. lia. }
   assert (Ebridge : ((lw0_q_of_nat (Datatypes.S (Datatypes.S n))
@@ -5877,9 +5954,9 @@ Proof.
              ((q_pow (5 # 9) n * (100 # 9) * lw0_q_of_nat (Datatypes.S n))
               * q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n)
              (q_fact (2 * n + 2)) Hnum Hstrict). }
-  (* 严格形出口：除正因子降 1，Hup 上界岸回接 *)
+  (* Strict-form exit: dividing out the positive factor drops to 1; the Hup upper-bound side reconnects *)
   assert (Hzpos : QltT 0 (q_fact (2 * n + 2))).
-  { apply Qlt_to_QltT. apply q_fact_pos. }
+  { exact (q_fact_pos (2 * n + 2)). }
   assert (Hfin : QltT (q_pow b n * q_pow (10 # 3) (2 * n + 2)
                        * lw0_q_of_nat (n + 1))
                       (1 * q_fact (2 * n + 2))%Q).
@@ -5896,9 +5973,9 @@ Proof.
            (lw0_Wb0_upper b q n (lw0_QltT_le b Hb) Hb Hq0 Hqu) Hdiv).
 Qed.
 
-(* apartness 出口壳：零包装三跳链——度量投影、积投影、半周余弦
-   投影逐跳换算，落 Q 面 Qabs (2 * cos_zero_seq n - q) 形，供 apartness
-   出口的显式余量见证面取用。 *)
+(* The apartness exit shell: the zero-wrapping three-jump chain, the metric projection, the product
+   projection and the half-period cosine projection converted jump by jump, landing in the Q-face form
+   Qabs (2 * cos_zero_seq n - q), for use by the explicit margin witness face of the apartness exit. *)
 Lemma lw0_pi_geom_metric_proj : forall (q : Q) (n : nat),
   projT1 (real_metric real_pi_geom (real_const q)) n ==
   Qabs.Qabs ((2 * cos_zero_seq n - q)%Q).
@@ -5906,36 +5983,39 @@ Proof.
   intros q n.
   unfold real_pi_geom.
   rewrite (lic_metric_proj (real_mult (real_const 2) cos_pi_half) q n).
-  rewrite (real_mult_proj (real_const 2) cos_pi_half n).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const 2) cos_pi_half n)).
   cbn [projT1 real_const].
-  rewrite cos_pi_half_proj.
+  rewrite (qeqT_imp_qeq _ _ (cos_pi_half_proj n)).
   reflexivity.
 Qed.
 
 
-(* 交错和上界的显式压制与无理性矛盾见证的装配面。 *)
+(* The explicit domination of the alternating-sum upper bound and the assembly face of the irrationality contradiction witness. *)
 
-(* ================= §6 后段 终装配面 ================= *)
+(* ================= Section 6 late segment: the final assembly face ================= *)
 
-(* 装配态记录：七步矛盾链的步 1（q 双岸界带 lw0_pi_asm_q_Wband）、步 2
-   （f_n 族与显式指标 lw0_n_select 系）、步 3＋步 4（W 序列实层双岸界，
-   本段合成件 lw0_pi_chain_L_cauchy／lw0_pi_chain_L_bounds）、步 5（整数
-   见证 lw0_K_integer，sigT (z#1) 形，§5 段在件）的在盘供形齐备；步 6
-   双判定闭闸（lw0_pi_contra_gate）与步 7 apartness 出口
-   （lw0_pi_irrational_exit）以真语句在件。主语句 lw0_pi_irrational 的
-   陈述形逐字备档于段尾：其证明体差分析性等值层供件——W 序列值与 K 值
-   的实层等值连接语句（S07 增量面，名 lw0_K_leg_connect，形
-   real_eq (L(f_n)) (real_const K)）未在盘；conn 系九名已于本段段头
-   （LW0Integrality2 1072 版连接块逐字入件）。等值层与压制终跳
-   （W_0<1 严格形）齐后按备档链路一段填装即闭合。 *)
+(* Assembly-state record: the on-disk supply forms of the seven-step contradiction chain are complete
+   for step 1 (the q two-sided bound band lw0_pi_asm_q_Wband), step 2 (the f_n family and the explicit
+   index lw0_n_select family), steps 3+4 (the Real two-sided bounds of the W sequence, the composed pieces
+   lw0_pi_chain_L_cauchy / lw0_pi_chain_L_bounds of this segment) and step 5 (the integer witness
+   lw0_K_integer, in sigT (z#1) form, in the Section 5 pieces); step 6 (the double-decision gate closure
+   lw0_pi_contra_gate) and step 7 (the apartness exit lw0_pi_irrational_exit) are on file as genuine
+   statements. The statement form of the main statement lw0_pi_irrational is archived verbatim at the end
+   of the segment: its proof body lacks the analytic equivalence-layer supply piece, namely the statement
+   connecting the W-sequence value and the K value in the Real layer (an S07 increment, named
+   lw0_K_leg_connect, of the form real_eq (L(f_n)) (real_const K)), not on disk; the nine conn-family
+   names were already placed at the head of this segment (copied verbatim from the connection block of the
+   LW0Integrality2 1072 version). Once the equivalence layer and the domination final jump (the strict
+   form W_0 < 1) are in place, one archived-chain fill closes the whole. *)
 
-(* ---------- 连接引理块出处注：本块取自 LW0Integrality2.v 1072 行版
-   （md5 f969ffc898a3e15cf4cb9750b6dab8c1）934–1072 行整段，逐字拷贝、
-   零语句面改写；依赖面（bpa_binom/q_pow/q_fact/lw0_ratio/lw0_fact_ratio/
-   lw0_binom/lw0_qfact_Z/lw0_zsign/lw0_Qmake_plus/lw0_eval_deriv_iter_scalar/
-   lw0_eval_deriv_coef0/lw0_coef_mul_mono_ge/lw0_coef_qminus_pow）由本件
-   §1/§4/§5 段与 Require 面在件供齐；Powpos 等九名经 grep 实测零碰撞。
-   入位裁决：入 §6 后段段头（后段段头入位），§5 已绿段零改动。 ---------- *)
+(* ---------- Provenance note of the connection-lemma block: this block is taken from lines 934-1072 of
+   the 1072-line version of LW0Integrality2.v (md5 f969ffc898a3e15cf4cb9750b6dab8c1), copied verbatim
+   with zero statement-face rewriting; the dependency face (bpa_binom/q_pow/q_fact/lw0_ratio/
+   lw0_fact_ratio/lw0_binom/lw0_qfact_Z/lw0_zsign/lw0_Qmake_plus/lw0_eval_deriv_iter_scalar/
+   lw0_eval_deriv_coef0/lw0_coef_mul_mono_ge/lw0_coef_qminus_pow) is supplied by the Sections 1/4/5 of
+   this file and the Require face; the nine names such as Powpos were measured by grep to be
+   collision-free. Placement ruling: placed at the head of the late segment of Section 6 (head placement
+   of the late segment), zero changes to the already-green Section 5. ---------- *)
 
 (* ================================================================== *)
 (* Connection block: endpoint evaluations of the Niven polynomial meet *)
@@ -6077,11 +6157,12 @@ Qed.
 Print Assumptions lw0_conn_lo.
 Print Assumptions lw0_conn_hi.
 
-(* ---------- 实层等值传递小壳（主语句适配件） ---------- *)
+(* ---------- Small Real-layer equivalence transport shell (the main-statement adapter piece) ---------- *)
 
-(* 等值左岸传递：R == S 时 R < T 传至 S < T。构造：见证取 eps·(1/2)
-   （Qdiv 免入项，lw0_mul_lt_one 供半分严格界），等值面自带指标下界与
-   原下界取 max，逐点经 Qabs_Qle_condition 降 Q 面后加法相容件合拢。 *)
+(* Left-side equivalence transport: R == S transports R < T to S < T. Construction: the witness takes
+   eps·(1/2) (no Qdiv entry, lw0_mul_lt_one supplies the half strict bound); the equivalence face carries
+   its own index lower bound and takes the max with the original one, and pointwise, after
+   Qabs_Qle_condition lowers to the Q face, the addition congruence piece closes it up. *)
 Lemma lw0_real_lt_eq_transport_l : forall R S T : Real,
   real_eq R S -> real_lt R T -> real_lt S T.
 Proof.
@@ -6126,7 +6207,7 @@ Proof.
     rewrite Hid1. rewrite <- Hid2. exact Hmain.
 Qed.
 
-(* 等值右岸传递：R == S 时 T < R 传至 T < S。构造同左岸件对称形。 *)
+(* Right-side equivalence transport: R == S transports T < R to T < S. The construction is the symmetric form of the left-side piece. *)
 Lemma lw0_real_lt_eq_transport_r : forall R S T : Real,
   real_eq R S -> real_lt T R -> real_lt T S.
 Proof.
@@ -6177,9 +6258,9 @@ Proof.
     rewrite Hid1. rewrite <- Hid2. exact Hmain.
 Qed.
 
-(* ---------- 步 3＋步 4 合成：显式指标下的 W 序列柯西面与实层双岸界 ---------- *)
+(* ---------- Composition of steps 3+4: the Cauchy face of the W sequence at the explicit index and the Real two-sided bounds ---------- *)
 
-(* W 序列交错和在显式指标 lw0_n_select d k 下的柯西面。 *)
+(* The Cauchy face of the W-sequence alternating sum at the explicit index lw0_n_select d k. *)
 Lemma lw0_pi_chain_L_cauchy : forall (B q : Q) (d k : nat),
   QltT 0 B -> QltT 0 q -> QleT' q (10 # 3) ->
   cauchy (fun m : nat => altsum (lw0_Wb B q (lw0_n_select d k)) m).
@@ -6189,7 +6270,7 @@ Proof.
     [ exact Hb | exact Hq | exact Hq103 | unfold lw0_n_select; lia ].
 Qed.
 
-(* 步 3＋步 4 双岸界：0 < L(f_n) 且 L(f_n) < W_0（实层 sigT 见证形）。 *)
+(* Two-sided bounds of steps 3+4: 0 < L(f_n) and L(f_n) < W_0 (the Real-level sigT witness form). *)
 Lemma lw0_pi_chain_L_bounds : forall (B q : Q) (d k : nat)
                              (Hc : cauchy (fun m : nat => altsum (lw0_Wb B q (lw0_n_select d k)) m)),
   QltT 0 B -> QltT 0 q -> QleT' q (10 # 3) ->
@@ -6204,11 +6285,12 @@ Proof.
       [ exact Hb | exact Hq | exact Hq103 | unfold lw0_n_select; lia ].
 Qed.
 
-(* ---------- 步 6：整数序＋ℚ 序双判定闭闸 ---------- *)
+(* ---------- Step 6: the double-decision gate of integer order plus Q order ---------- *)
 
-(* v 严格夹于 0 与 1 之间且 v 取 (z#1) 整数承载：z 的三分判定（零／负／
-   正）逐支落 Id false true。零支与负支由 QltT 0 v 的逐点可判定字面归约
-   反证；正支由 1 ≤ (z#1) 与 (z#1) < 1 经 Q 序传递得 QltT 1 1 反证。 *)
+(* v is strictly sandwiched between 0 and 1 and v carries the integer load (z#1): the trichotomy
+   decision on z (zero / negative / positive) lands each branch in Id false true. The zero and negative
+   branches are refuted by the pointwise decidable literal reduction of QltT 0 v; the positive branch is
+   refuted by the Q order transitivity of 1 <= (z#1) and (z#1) < 1 giving QltT 1 1. *)
 Lemma lw0_pi_contra_gate : forall (v : Q) (z : Z),
   QltT 0 v -> QltT v 1 -> Qeq v ((z # 1)%Q) -> Id false true.
 Proof.
@@ -6230,9 +6312,9 @@ Proof.
     unfold QltT, Qlt_bool in Hv0. rewrite Hc in Hv0. cbn in Hv0. inversion Hv0.
 Qed.
 
-(* ---------- 步 7：apartness 出口（荒谬大消去） ---------- *)
+(* ---------- Step 7: the apartness exit (elimination of the absurdity) ---------- *)
 
-(* Id false true 消去入任意 Set 目标；出口见证取 c := 1 的显式正值形。 *)
+(* Id false true eliminates into any Set goal; the exit witness takes the explicit positive form c := 1. *)
 Lemma lw0_pi_irrational_exit : forall a b : Q,
   Id false true ->
   sigT (fun c : Q => And (QltT 0 c)
@@ -6242,29 +6324,32 @@ Proof.
   intros a b Habs. inversion Habs.
 Qed.
 
-(* ================= §6 末段 ② K 连接供件面 ================= *)
+(* ================= Section 6 final segment 2: the K connection supply face ================= *)
 
-(* [核验裁定] real_eq 取形核实：S02_CauchyComplete
+(* [Verification ruling] The verified shape of real_eq: S02_CauchyComplete
    L399 real_eq (x y : Real) : Set := forall eps : Q, QltT 0 eps ->
    sigT (fun N : nat => forall n : nat, NatLe N n ->
-     QltT (Qabs (projT1 x n - projT1 y n)) eps)。即逐点 eps-差见证形：
-   形 2 的处方＝尾项估计（|altsum W n - c| < eps, n >= N），非整段恒等。
-   换算链（钉死）：填装面 b q : Q 实例化为 a' := Qnum q, b' := Qden q
-   （b' : positive 正合 conn 系参型），(a' # b')%Q == q 由 Qmake 规范形
-   直出；K 闭式 := lw0_K a' b' n_sel，n_sel := lw0_n_select (10*d) k。
-   【反例裁决】形 2 粗配对 real_eq (L(f_n)) (real_const (lw0_K a' b' n_sel))
-   以 n := 2、q := b := 1 实算为假：conn_lo 已证 z_lo ＝ f^(k)(0) 闭式
-   （f(t)=t^2(1-t)^2/2 实算 f''(0)=1=z_lo(2)、f''''(0)=12=z_lo(4)，K :=
-   lw0_qsum = -(1+1) + (12+12) = 22），而 altsum (lw0_Wb 1 1 2) 极限实算
-   1/240 - 1/4032 + 1/172800 - ... 约 0.00392，异于 22——K 闭式承载
-   (2j)!/n! 阶乘增长、Wb 项承载 (2n+2j+2)! 阶乘压制，两量不同标度，
-   正典等值面必须携带显式归一化因子；该因子连同 Wb 项级 IBP 望远镜恒等
-   全盘无备档、无在盘证明（_tlw113/156 审计同判「不同源、分析性事实」）。
-   故 ② 供件形 2 系假语句不予交付；交付以下两件已证桥接引理（对应半桥＋
-   real_eq 处方蒸馏件），归一化因子钉定另立后件。禁以粗配对填装
-   主语句。 *)
+     QltT (Qabs (projT1 x n - projT1 y n)) eps). This is the pointwise eps-difference witness form.
+   The prescription of form 2 is the tail-term estimate (|altsum W n - c| < eps for n >= N), not a
+   whole-range identity.
+   Conversion chain (pinned): the filling face instantiates b q : Q as a' := Qnum q, b' := Qden q
+   (b' : positive, exactly the conn coefficient argument type), and (a' # b')%Q == q comes out directly
+   from the Qmake normal form; the K closed form := lw0_K a' b' n_sel with n_sel := lw0_n_select (10*d) k.
+   [Counterexample ruling] The coarse pairing of form 2, real_eq (L(f_n)) (real_const (lw0_K a' b'
+   n_sel)), computed at n := 2 and q := b := 1, is false: conn_lo has proved z_lo to be the closed form of
+   f^(k)(0) (for f(t)=t^2(1-t)^2/2 a direct computation gives f''(0)=1=z_lo(2) and f''''(0)=12=z_lo(4),
+   with K := lw0_qsum = -(1+1) + (12+12) = 22), while the limit of altsum (lw0_Wb 1 1 2) computes to
+   1/240 - 1/4032 + 1/172800 - ... about 0.00392, different from 22. The K closed form carries (2j)!/n!
+   factorial growth while the Wb terms carry (2n+2j+2)! factorial domination: the two quantities have
+   different scales, so the canonical equivalence face must carry an explicit normalization factor; that
+   factor, together with the Wb-term-level IBP telescope identity, has no archive and no on-disk proof
+   (the _tlw113/156 audit reached the same verdict: different sources, an analytic fact).
+   Therefore supply form 2 of segment 2 is a false statement and is not delivered; the two already-proved
+   bridge lemmas below are delivered instead (corresponding to the half bridge plus the distilled real_eq
+   prescription piece), and the pinning of the normalization factor is spun off into a later piece.
+   Filling the main statement with the coarse pairing is forbidden. *)
 
-(* 对应半桥：z_lo 与 z_hi 在偶阶格逐点等值（conn_lo/conn_hi 直推）。 *)
+(* The corresponding half bridge: z_lo and z_hi agree pointwise on the even-degree grid (a direct consequence of conn_lo/conn_hi). *)
 Lemma lw0_z_lo_hi_mirror : forall (a : Z) (b : positive) (n j : nat),
   (n <= 2 * j)%nat -> (j <= n)%nat ->
   lw0_z_lo a (Zpos b) n (2 * j) == lw0_z_hi a (Zpos b) n (2 * (n - j)).
@@ -6274,9 +6359,11 @@ Proof.
   apply Qeq_sym. apply lw0_conn_lo. exact H1.
 Qed.
 
-(* real_eq 处方蒸馏件（形 2 的 Real 层完成形）：交错和尾项估计一步升
-   real_eq (L(W)) (real_const c)。逐点 eps-差见证形（S02 L399 取形）
-   直拆：见证 N 照搬尾项估计的 N，逐点经投影转换化简合拢。 *)
+(* The distilled real_eq prescription piece (the Real-layer completed form of form 2): the tail-term
+   estimate of the alternating sum is lifted in one step to real_eq (L(W)) (real_const c). Unpacked
+   directly from the pointwise eps-difference witness form (the S02 L399 shape): the witness N is copied
+   from the N of the tail-term estimate, and pointwise the projections are converted and simplified to
+   close. *)
 Lemma lw0_real_eq_const_tail : forall (W : nat -> Q) (c : Q)
                              (Hc : cauchy (fun m : nat => altsum W m)),
   (forall eps : Q, QltT 0 eps ->
@@ -6295,27 +6382,29 @@ Qed.
 Print Assumptions lw0_z_lo_hi_mirror.
 Print Assumptions lw0_real_eq_const_tail.
 
-(* ================= §6 末段 ② 供件二段施工面（连接桥正形） ================= *)
+(* ================= Section 6 final segment 2: the second supply construction face (the corrected form of the connection bridge) ================= *)
 
-(* [航向正形，沿调度数学航向第 2 条] 受界对象重新对准 conn
-   块同一 f 的 IBP 望远镜：L 对象取望远镜项序列 lw0_Ktel_seq——第 j 项＝
-   conn 块同一闭式 lw0_z_lo a b n (2j)＋lw0_z_hi a b n (2(n−j)) 的无符号支
-   （n≤2j 守卫同 lw0_K_leg，外加 j≤n 截断），与 conn 块同源同标度（项即
-   f^(2j) 端点值闭式本身）。Q 层望远镜恒等：altsum Ktel (S i) == lw0_qsum
-   lw0_K_leg i（i≤n；altsum 的 (−1)^j 交替恰与 K_leg 的 zsign j 逐项相消，
-   符号引理 lw0_alt_zsign），i:=n 时右岸即 lw0_K（定义形）。尾截断后序列恒定，
-   经在件蒸馏件 lw0_real_eq_const_tail 一步升形为 real_eq。数值判据
-   （实测于 (a,b,n)=(1,1,2)）：altsum Ktel 3 == lw0_K 1 1 2 == 22
-   （vm_compute 逐字闭合，见 lw0_Ktel_num22），22 vs 22 无 0.0039 型错配。
-   [响亮余量备档] Wb 序列（sin 级数逐项 Beta 式，0<L<W_0 界面向已绿
-   lw0_pi_chain_L_bounds）与 Ktel 序列在 π 条件
-   real_eq real_pi_geom (real_const q)（q=a/b；经典内容 I(q)=F(0)−cos q·F(q)
-   +sin q·F'(q)，sin π=0∧cos π=−1 时 =F(0)+F(π)=K；在件资产
-   pi_geom_sin_pi_zero／pi_geom_cos_pi_neg_one／lw0_F_plus_deriv2）下的实层
-   传输语句为 ② 剩余缺口，此处不超配。 *)
+(* [Course correction, along item 2 of the dispatch mathematical course] The bounded object is
+   realigned to the IBP telescope of the same f as the conn block: the L object takes the telescope term
+   sequence lw0_Ktel_seq, whose j-th term is the unsigned branch of the same closed forms
+   lw0_z_lo a b n (2j) + lw0_z_hi a b n (2(n-j)) as the conn block (the n<=2j guard as in lw0_K_leg, plus
+   the j<=n truncation), of the same source and scale as the conn block (the terms are the closed forms of
+   the f^(2j) endpoint values themselves). The Q-level telescope identity: altsum Ktel (S i) ==
+   lw0_qsum lw0_K_leg i (for i<=n; the (-1)^j alternation of altsum cancels term by term against the
+   zsign j of K_leg, the sign lemma lw0_alt_zsign), and at i:=n the right side is lw0_K (by definition).
+   After the tail truncation the sequence is constant, and via the on-file distilled piece
+   lw0_real_eq_const_tail it is lifted in one step to a real_eq. The numerical criterion (measured at
+   (a,b,n)=(1,1,2)): altsum Ktel 3 == lw0_K 1 1 2 == 22 (closed verbatim by vm_compute, see
+   lw0_Ktel_num22); 22 vs 22, no 0.0039-type mismatch.
+   [Loud margin archive] The Real-layer transport statements of the Wb sequence (the term-by-term Beta
+   form of the sin series, with the 0<L<W_0 bound face covered by the already-green
+   lw0_pi_chain_L_bounds) and of the Ktel sequence under the pi condition real_eq real_pi_geom
+   (real_const q) (q=a/b; the classical content I(q)=F(0)-cos q·F(q)+sin q·F'(q), which at sin pi=0 and
+   cos pi=-1 equals F(0)+F(pi)=K; on-file assets pi_geom_sin_pi_zero / pi_geom_cos_pi_neg_one /
+   lw0_F_plus_deriv2) remain the residual gap of segment 2; no over-promising here. *)
 
-(* 符号桥：lw0_alt 与 lw0_zsign 在 Q 层同值（望远镜交替与 K_leg 符号
-   逐项相消的桥）。 *)
+(* Sign bridge: lw0_alt and lw0_zsign have the same value at the Q level (the bridge for the
+   term-by-term cancellation of the telescope alternation against the K_leg signs). *)
 Lemma lw0_alt_zsign : forall j : nat, lw0_alt j == (lw0_zsign j # 1)%Q.
 Proof.
   induction j as [|j IH].
@@ -6323,8 +6412,8 @@ Proof.
   - rewrite lw0_alt_opp. rewrite IH. rewrite lw0_zsign_step. reflexivity.
 Qed.
 
-(* 奇偶值件：lw0_alt 在偶/奇足标的字面值（步进沿 lw0_alt_opp；联合归纳
-   绕开 destruct 对归纳假设前提的代换）。 *)
+(* Parity value piece: the literal values of lw0_alt at even/odd indices (the step uses lw0_alt_opp;
+   the joint induction sidesteps the substitution of the inductive premise by destruct). *)
 Lemma lw0_alt_parity : forall m : nat,
   (Nat.even m = true -> lw0_alt m == 1%Q) /\
   (Nat.even m = false -> lw0_alt m == (-1)%Q).
@@ -6350,13 +6439,13 @@ Proof. intros m He. exact (proj1 (lw0_alt_parity m) He). Qed.
 Lemma lw0_alt_odd_val : forall m : nat, Nat.even m = false -> lw0_alt m == (-1)%Q.
 Proof. intros m He. exact (proj2 (lw0_alt_parity m) He). Qed.
 
-(* 望远镜项序列：j≤n 且 n≤2j 支载 conn 块同一闭式，尾项零截断。 *)
+(* The telescope term sequence: for j<=n the n<=2j branch carries the same closed forms as the conn block; zero truncation of tail terms. *)
 Definition lw0_Ktel_seq (a b : Z) (n j : nat) : Q :=
   if andb (Nat.leb j n) (Nat.leb n (2 * j))
   then lw0_z_lo a b n (2 * j) + lw0_z_hi a b n (2 * (n - j))
   else (0 # 1)%Q.
 
-(* 逐项对齐：交替交替相消——alt j·Ktel j == K_leg j（j≤n）。 *)
+(* Term-by-term alignment: the alternations cancel, alt j·Ktel j == K_leg j (j<=n). *)
 Lemma lw0_Ktel_leg_alt : forall (a b : Z) (n j : nat), (j <= n)%nat ->
   lw0_alt j * lw0_Ktel_seq a b n j == lw0_K_leg a b n j.
 Proof.
@@ -6366,14 +6455,14 @@ Proof.
   destruct (Nat.leb n (2 * j)); ring.
 Qed.
 
-(* altsum 单步：altsum W (S m) == altsum W m + alt m·W m。 *)
+(* One altsum step: altsum W (S m) == altsum W m + alt m·W m. *)
 Lemma lw0_acc_sgp_one : forall (W : nat -> Q) (m : nat),
   altsum_acc (altsum_sgp m) W m 1 == lw0_alt m * W m.
 Proof.
   intros W m. unfold altsum_sgp. destruct (Nat.even m) eqn:Em.
-  - rewrite altsum_acc_T. rewrite altsum_acc_0_eq.
+  - rewrite (fun f k m => qeqT_imp_qeq _ _ (altsum_acc_T f k m)). rewrite (fun sg f k => qeqT_imp_qeq _ _ (altsum_acc_0_eq sg f k)).
     rewrite (lw0_alt_even_val m Em). ring.
-  - rewrite altsum_acc_F. rewrite altsum_acc_0_eq.
+  - rewrite (fun f k m => qeqT_imp_qeq _ _ (altsum_acc_F f k m)). rewrite (fun sg f k => qeqT_imp_qeq _ _ (altsum_acc_0_eq sg f k)).
     rewrite (lw0_alt_odd_val m Em). ring.
 Qed.
 
@@ -6385,14 +6474,14 @@ Proof.
   rewrite lw0_altsum_add. rewrite lw0_acc_sgp_one. apply Qeq_refl.
 Qed.
 
-(* Q 层望远镜恒等（部分和形）：i≤n 时 altsum Ktel (S i) == qsum K_leg i。 *)
+(* The Q-level telescope identity (partial-sum form): for i<=n, altsum Ktel (S i) == qsum K_leg i. *)
 Lemma lw0_Ktel_partial : forall (a b : Z) (n i : nat), (i <= n)%nat ->
   altsum (lw0_Ktel_seq a b n) (Datatypes.S i) == lw0_qsum (lw0_K_leg a b n) i.
 Proof.
   intros a b n i. induction i as [|i IH]; intro Hi.
   - cbn [lw0_qsum]. rewrite lw0_Ktel_altsum_step.
     assert (H0 : altsum (lw0_Ktel_seq a b n) 0%nat == 0)
-      by (unfold altsum; apply altsum_acc_0_eq).
+      by (unfold altsum; exact (qeqT_imp_qeq _ _ (altsum_acc_0_eq true (lw0_Ktel_seq a b n) 0))).
     rewrite H0. unfold lw0_K_leg, lw0_Ktel_seq.
     rewrite lw0_alt_zsign. cbn [lw0_zsign Nat.leb andb Nat.mul]. ring.
   - cbn [lw0_qsum]. rewrite lw0_Ktel_altsum_step.
@@ -6401,25 +6490,25 @@ Proof.
     apply Qplus_comp; [ apply Qeq_refl | apply lw0_Ktel_leg_alt; exact Hi ].
 Qed.
 
-(* 尾零件：j 越界（S n≤j）则 Ktel j == 0；连带 acc 尾零。 *)
+(* Tail-zero piece: for j out of range (S n <= j), Ktel j == 0; the acc tail is zero as well. *)
 Lemma lw0_Ktel_acc_zero : forall (a b : Z) (n r k : nat) (sg : bool),
   (Datatypes.S n <= k)%nat ->
   altsum_acc sg (lw0_Ktel_seq a b n) k r == 0.
 Proof.
   intros a b n r. induction r as [|r IH]; intros k sg Hk.
-  - apply altsum_acc_0_eq.
+  - exact (qeqT_imp_qeq _ _ (altsum_acc_0_eq sg (lw0_Ktel_seq a b n) k)).
   - assert (Hz : lw0_Ktel_seq a b n k == 0).
     { unfold lw0_Ktel_seq.
       assert (Ef : Nat.leb k n = false) by (apply Nat.leb_gt; lia).
       rewrite Ef. cbn [andb]. reflexivity. }
     destruct sg.
-    + rewrite altsum_acc_T. rewrite Hz.
+    + rewrite (fun f k m => qeqT_imp_qeq _ _ (altsum_acc_T f k m)). rewrite Hz.
       rewrite (IH (Datatypes.S k) false) by lia. ring.
-    + rewrite altsum_acc_F. rewrite Hz.
+    + rewrite (fun f k m => qeqT_imp_qeq _ _ (altsum_acc_F f k m)). rewrite Hz.
       rewrite (IH (Datatypes.S k) true) by lia. ring.
 Qed.
 
-(* 尾稳定性：S n≤m 后序列恒定。 *)
+(* Tail stability: for m >= S n the sequence is constant. *)
 Lemma lw0_Ktel_stable : forall (a b : Z) (n m : nat), (Datatypes.S n <= m)%nat ->
   altsum (lw0_Ktel_seq a b n) m == altsum (lw0_Ktel_seq a b n) (Datatypes.S n).
 Proof.
@@ -6429,7 +6518,7 @@ Proof.
   rewrite lw0_altsum_add. rewrite lw0_Ktel_acc_zero by lia. ring.
 Qed.
 
-(* Q 层望远镜恒等（闭合形）：S n≤m 时 altsum Ktel m == lw0_K a b n。 *)
+(* The Q-level telescope identity (closed form): for m >= S n, altsum Ktel m == lw0_K a b n. *)
 Lemma lw0_Ktel_tail : forall (a b : Z) (n m : nat), (Datatypes.S n <= m)%nat ->
   altsum (lw0_Ktel_seq a b n) m == lw0_K a b n.
 Proof.
@@ -6439,7 +6528,7 @@ Proof.
   unfold lw0_K. apply Qeq_refl.
 Qed.
 
-(* 柯西见证：序列尾恒定 ⟹ 柯西（见证 N := S n）。 *)
+(* Cauchy witness: a constant tail implies Cauchy (the witness N := S n). *)
 Lemma lw0_Ktel_cauchy : forall (a b : Z) (n : nat),
   cauchy (fun m : nat => altsum (lw0_Ktel_seq a b n) m).
 Proof.
@@ -6452,7 +6541,7 @@ Proof.
                      - altsum (lw0_Ktel_seq a b n) m') == 0).
   { apply (Qeq_trans _ (Qabs (lw0_K a b n - lw0_K a b n)) _).
     - apply Qabs_wd. apply Qminus_comp; assumption.
-    - apply q_abs_self_zero. }
+    - exact (qeqT_imp_qeq _ _ (q_abs_self_zero _)). }
   unfold QltT, Qlt_bool.
   assert (H0lt : Qlt 0 eps) by (apply QltT_to_Qlt; exact Heps).
   assert (Hcmp0 : Qcompare 0 eps = Lt) by (apply Qlt_alt; exact H0lt).
@@ -6462,9 +6551,11 @@ Proof.
   rewrite Hcmp. rewrite Hcmp0. reflexivity.
 Qed.
 
-(* 等值桥正形（② 供件语句，名沿 lw0_K_leg_connect）：望远镜实现 L 与
-   K 常值在实层相等。新形对照旧粗配对：L 对象由 Wb 交错序列（0.0039 型）
-   改为 conn 同源望远镜序列（22 型），等值无条件成立。 *)
+(* The corrected form of the equivalence bridge (the supply statement of segment 2, named after
+   lw0_K_leg_connect): the telescope realization L and the constant K are equal in the Real layer.
+   Compared with the old coarse pairing: the L object is changed from the Wb alternating sequence (the
+   0.0039 type) to the conn same-source telescope sequence (the 22 type), so the equivalence holds
+   unconditionally. *)
 Lemma lw0_K_leg_connect : forall (a b : Z) (n : nat),
   real_eq (lw0_L_of_seq (lw0_Ktel_seq a b n) (lw0_Ktel_cauchy a b n))
           (real_const (lw0_K a b n)).
@@ -6476,7 +6567,7 @@ Proof.
   assert (Hz : Qabs (altsum (lw0_Ktel_seq a b n) m - lw0_K a b n) == 0).
   { apply (Qeq_trans _ (Qabs (lw0_K a b n - lw0_K a b n)) _).
     - apply Qabs_wd. apply Qminus_comp; [ exact Ht | apply Qeq_refl ].
-    - apply q_abs_self_zero. }
+    - exact (qeqT_imp_qeq _ _ (q_abs_self_zero _)). }
   unfold QltT, Qlt_bool.
   assert (H0lt : Qlt 0 eps) by (apply QltT_to_Qlt; exact Heps).
   assert (Hcmp0 : Qcompare 0 eps = Lt) by (apply Qlt_alt; exact H0lt).
@@ -6486,7 +6577,7 @@ Proof.
   rewrite Hcmp. rewrite Hcmp0. reflexivity.
 Qed.
 
-(* 数值自洽判据（(a,b,n)=(1,1,2)）：两岸同为 22，vm_compute 逐字闭合。 *)
+(* Numerical self-consistency criterion ((a,b,n)=(1,1,2)): both sides are 22, closed verbatim by vm_compute. *)
 Lemma lw0_Ktel_num22 :
   (altsum (lw0_Ktel_seq 1%Z 1%Z 2%nat) 3%nat == (22 # 1)%Q) /\
   (lw0_K 1%Z 1%Z 2%nat == (22 # 1)%Q).
@@ -6527,31 +6618,37 @@ Proof.
 Qed.
 
 (* ============================================================
-   [语句二切片 2] 望远镜连接核（纯 Q 层代数、零分析）：
-   望远镜项＝f_n(t)=b^n t^n (q−t)^n / q_fact n 的分部积分核岸闭式——
-   第 j 项＝f_n 的 (2j+1) 重零基原函数在 q 的取值，Q 层可计算形
-     q_pow b n · q_pow q (2n+2j+2) · q_fact (n+2j+1) 除以
-     (q_fact (2j+1) · q_fact (2n+2j+2))；
-   分部积分引擎 lw0_qp_pair_ibp（配对积形式）沿核链逐项生成该序列，
-   列表级逐字推演归实层课（q⁶ 两岸不等在案，Q 层不超配）。
-   逐项过渡以切片 1 已绿件 lw0_Wb_norm_eq 直供（QeqT 面）；
-   迭代步递推面沿 lw0_Wb_ratio_eq 经过渡平移（纯 Qmult_assoc 收尾）；
-   altsum 前缀恒等照 lw0_Ktel_partial 同构。数值判据 (b,q,n)=(1,1,2)：
-   j=0 项 1/120、j=1 带交替号项 -1/2016，与切片 1 双锚逐字同值，
-   过渡向数值交叉印证。除法形零 ring 直证：刀面 /-形全经已绿过渡与
-   vm_compute 消化，递推岸纯 Qmult_assoc。
+   [Statement-two slice 2] The telescope connection core (pure Q-level algebra, zero analysis):
+   the telescope term is the integration-by-parts kernel-side closed form of
+   f_n(t)=b^n t^n (q-t)^n / q_fact n:
+   the j-th term is the value at q of the (2j+1)-fold zero-based antiderivative of f_n, the Q-level
+   computable form
+     q_pow b n · q_pow q (2n+2j+2) · q_fact (n+2j+1) divided by
+     (q_fact (2j+1) · q_fact (2n+2j+2));
+   the integration-by-parts engine lw0_qp_pair_ibp (paired-product form) generates this sequence term by
+   term along the kernel chain; the list-level verbatim derivation is deferred to the Real-layer lesson
+   (the q^6 two-side inequality is on file; no over-promising at the Q level).
+   The term-by-term transition is supplied directly by the already-green slice-1 piece lw0_Wb_norm_eq
+   (the QeqT face);
+   the iterative-step recursion goes along lw0_Wb_ratio_eq through the transition translation (a pure
+   Qmult_assoc finish);
+   the altsum prefix identity follows the same construction as lw0_Ktel_partial. Numerical criterion
+   (b,q,n)=(1,1,2): the j=0 term is 1/120 and the j=1 term with alternating sign is -1/2016, verbatim
+   equal to the two slice-1 anchors, cross-checking the transition numerically. The division shapes have
+   zero ring-direct proofs: the division forms of the cut face are all digested via the already-green
+   transitions and vm_compute, and the recursion side is pure Qmult_assoc.
    ============================================================ *)
 
 Definition lw0_Wtel_seq (b q : Q) (n j : nat) : Q :=
   q_pow b n * q_pow q (2*n + 2*j + 2) * q_fact (n + 2*j + 1) /
   (q_fact (2*j + 1) * q_fact (2*n + 2*j + 2)).
 
-(* 逐项过渡：归一 Wb 项＝望远镜项（切片 1 已绿件直供，QeqT 面）。 *)
+(* Term-by-term transition: the normalized Wb term = the telescope term (supplied directly by the already-green slice-1 piece, the QeqT face). *)
 Lemma lw0_Wtel_norm_bridge : forall (b q : Q) (n j : nat),
   QeqT (q_fact n * lw0_Wb b q n j) (lw0_Wtel_seq b q n j).
 Proof. intros b q n j. exact (lw0_Wb_norm_eq b q n j). Qed.
 
-(* 迭代步递推面：望远镜项 (S j) 项＝j 项·定比（沿 lw0_Wb_ratio_eq）。 *)
+(* The iterative-step recursion: the (S j)-th telescope term = the j-th term times the fixed ratio (along lw0_Wb_ratio_eq). *)
 Lemma lw0_Wtel_ratio_step : forall (b q : Q) (n j : nat),
   QeqT (lw0_Wtel_seq b q n (Datatypes.S j))
        (lw0_Wtel_seq b q n j *
@@ -6566,8 +6663,9 @@ Proof.
   rewrite <- HA. rewrite HR. rewrite <- HB. apply Qmult_assoc.
 Qed.
 
-(* altsum 前缀恒等：望远镜项交替和前缀＝归一 Wb 项交替 qsum 前缀
-   （照 lw0_Ktel_partial 同构，逐项经过渡件）。 *)
+(* The altsum prefix identity: the alternating-sum prefix of the telescope terms = the alternating qsum
+   prefix of the normalized Wb terms (the same construction as lw0_Ktel_partial, term by term through the
+   transition piece). *)
 Lemma lw0_Wtel_altsum_prefix : forall (b q : Q) (n i : nat),
   QeqT (altsum (fun j : nat => lw0_Wtel_seq b q n j) (Datatypes.S i))
        (lw0_qsum (fun j : nat => lw0_alt j * (q_fact n * lw0_Wb b q n j)) i).
@@ -6576,7 +6674,7 @@ Proof.
   induction i as [|i IH].
   - cbn [lw0_qsum]. rewrite lw0_Ktel_altsum_step.
     assert (H0q : QeqT (altsum (fun j : nat => lw0_Wtel_seq b q n j) 0%nat) 0%Q).
-    { unfold altsum. apply qeq_imp_qeqT. apply altsum_acc_0_eq. }
+    { unfold altsum. exact (altsum_acc_0_eq true (fun j : nat => lw0_Wtel_seq b q n j) 0). }
     rewrite (qeqT_imp_qeq _ _ H0q).
     assert (HB := qeqT_imp_qeq _ _ (lw0_Wtel_norm_bridge b q n 0%nat)).
     rewrite HB. cbv beta. ring.
@@ -6585,7 +6683,7 @@ Proof.
     apply Qplus_comp; [ apply Qeq_refl | rewrite HB; cbv beta; apply Qeq_refl ].
 Qed.
 
-(* 数值判据双实例：(b,q,n)=(1,1,2)。 *)
+(* Two instances of the numerical criterion: (b,q,n)=(1,1,2). *)
 Lemma lw0_Wtel_num120 :
   QeqT (lw0_Wtel_seq 1 1 2 0) (1 # 120)%Q.
 Proof. vm_compute; reflexivity. Qed.
@@ -6600,30 +6698,30 @@ Print Assumptions lw0_Wtel_altsum_prefix.
 Print Assumptions lw0_Wtel_num120.
 Print Assumptions lw0_Wtel_num2016.
 
-(* ================= §6.5 末段 ③ B 车道引擎面（F 系泛函 IBP 路线） ================= *)
-(* 出处：B 车道 F 系泛函 IBP 路线引擎块；基座依赖面见下清单，基线快照        *)
-(* 核验在卷（快照与源面逐字节全等）。                                       *)
-(* 插入锚＝引擎基座块之后、主语句备档区之前。命名空间 lw0_pitB_ 全隔离（与 A 车道零撞名）。  *)
-(* 勘察结论：F 系 IBP 引擎级半成品在件——lw0_qp_pair_ibp（步进恒等式，泛 R S q）、    *)
-(* 配对线性四件（lw0_qp_pair_add_l/r、lw0_qp_pair_scalar_l/r）、qpoly_eval_mul、              *)
-(* qpoly_deriv_mul、F 系 lw0_F_plus_deriv2（F+F''=f，die 预算 lw0_die_zero）、σ/γ 导数关系   *)
-(* （lw0_sin_qp_deriv_eval：σ_N′=γ_N；lw0_cos_qp_deriv_eval：γ_{SN}′=−σ_N）、实层包装与      *)
-(* 端点传输（lw0_sin_series_real_eq／lw0_cos_series_real_eq／lw0_endpoint_transport）。       *)
-(* 本块交付＝B 车道引擎件：二次 IBP 转移（泛 f 泛 g 泛 q）——配对积形式的步进件，纯多项式层， *)
-(* 不碰级数尾项（A 车道风险点天然绕开）。余量（两项）：(α) Wb↔配对积分 Beta 桥    *)
-(* （altsum Wb m ＝ <f_n, σ_{m+1}> 逐项恒等，Vandermonde 型交替项和）；(β) 三项收敛装配       *)
-(* （σ_M(q)→0、γ_M(q)→−1、<F,τ_M>→0；π 前提经 lw0_endpoint_transport 于 Real 层取用；        *)
-(* 柯西侧沿 (α) 与 lw0_Wb_altseq_cauchy 同列免证）。                                         *)
-(* 目标形备档（终装认先到者，与 A 车道同形）：本体＝                                         *)
+(* ================= Section 6.5 final segment 3: the B-lane engine face (the F-functional IBP route) ================= *)
+(* Provenance: the engine block of the B-lane F-functional IBP route; the base dependency list is below; the *)
+(* baseline snapshot verification is on file (snapshot and source face byte-for-byte equal). *)
+(* Insertion anchor = after the engine base block, before the main-statement archive area. The namespace lw0_pitB_ is fully isolated (zero name collisions with the A lane). *)
+(* Survey conclusion: the engine-level half-finished F-IBP pieces are on file: lw0_qp_pair_ibp (the step identity, general in R S q), *)
+(* the four pairing-linearity pieces (lw0_qp_pair_add_l/r, lw0_qp_pair_scalar_l/r), qpoly_eval_mul, *)
+(* qpoly_deriv_mul, the F-family lw0_F_plus_deriv2 (F+F''=f, the die budget lw0_die_zero), and the sigma/gamma derivative relations *)
+(* (lw0_sin_qp_deriv_eval: σ_N'=γ_N; lw0_cos_qp_deriv_eval: γ_{SN}'=-σ_N), the Real-layer wrapping and *)
+(* the endpoint transports (lw0_sin_series_real_eq / lw0_cos_series_real_eq / lw0_endpoint_transport). *)
+(* This block delivers the B-lane engine piece: the double IBP transfer (general f, g, q), the step piece in paired-product form, pure polynomial layer, *)
+(* not touching the series tail term (the A-lane risk point is naturally bypassed). Margins (two items): (alpha) the Wb-to-pairing-integral Beta bridge *)
+(* (the term-by-term identity altsum Wb m = <f_n, σ_{m+1}>, a Vandermonde-type alternating term sum); (beta) the three-term convergence assembly *)
+(* (σ_M(q)→0, γ_M(q)→-1, <F,τ_M>→0; the pi premise is consumed at the Real layer via lw0_endpoint_transport; *)
+(* the cos side is proof-free alongside (alpha) and lw0_Wb_altseq_cauchy). *)
+(* Archived goal forms (final assembly takes whichever arrives first, same form as the A lane): the body = *)
 (*   real_eq real_pi_geom (real_const (a # b)) ->                                            *)
-(*   real_eq (lw0_L_of_seq (lw0_Wb a' b' n) HcW) (lw0_L_of_seq (lw0_Ktel_seq a b n) HcK)；   *)
-(* 复合＝同前提 -> real_eq (lw0_L_of_seq (lw0_Wb a' b' n_sel) HcW) (real_const (lw0_K a b n_sel)) *)
-(* ＝本体＋lw0_K_leg_connect 传递（换算取：a'=Qnum q、b'=Zpos (Qden q)、    *)
-(* n_sel=lw0_n_select (10*d) k）。层纪律：π 前提只经 lw0_sin_endpoint_transport／            *)
-(* lw0_cos_endpoint_transport 于 Real 层取用；禁任何 Q 层 sin_Q(a/b)==0 形（π 无理性正是定理）。 *)
+(*   real_eq (lw0_L_of_seq (lw0_Wb a' b' n) HcW) (lw0_L_of_seq (lw0_Ktel_seq a b n) HcK); *)
+(* the composite = same premises -> real_eq (lw0_L_of_seq (lw0_Wb a' b' n_sel) HcW) (real_const (lw0_K a b n_sel)) *)
+(* = body + the lw0_K_leg_connect transport (conversions: a'=Qnum q, b'=Zpos (Qden q), *)
+(* n_sel=lw0_n_select (10*d) k). Layer discipline: the pi premise is consumed only via lw0_sin_endpoint_transport / *)
+(* lw0_cos_endpoint_transport at the Real layer; any Q-layer sin_Q(a/b)==0 form is forbidden (the irrationality of pi is the theorem). *)
 
-(* B 车道引擎件：二次 IBP 转移。证法＝lw0_qp_pair_ibp 两次实例（R:=f',S:=g 与 R:=f,S:=g'）， *)
-(* 公共项 <f', g'> 经 Q 环代换消去；边界交换式＝(fg')(q)−(fg')(0)−(f'g)(q)+(f'g)(0)。       *)
+(* The B-lane engine piece: the double IBP transfer. Proof = two instantiations of lw0_qp_pair_ibp (R:=f', S:=g and R:=f, S:=g'), *)
+(* the common term <f', g'> eliminated by Q-ring substitution; the boundary exchange is (fg')(q)-(fg')(0)-(f'g)(q)+(f'g)(0). *)
 Lemma lw0_pitB_ibp_dbl : forall (f g : qpoly) (q : Q),
   lw0_qp_pair f (qpoly_deriv_iter 2 g) q ==
   lw0_qp_pair (qpoly_deriv_iter 2 f) g q
@@ -6643,13 +6741,15 @@ Qed.
 
 Print Assumptions lw0_pitB_ibp_dbl.
 
-(* ---------- _tlw209 (alpha) Beta 桥块 ----------
-   组成：引擎十二件＋桥核 lw0_pitB_bridge_aux＋主桥 lw0_pitB_bridge
-   来源：引擎与主桥整件逐关验证后并入本块
-   锚位：Print Assumptions lw0_pitB_ibp_dbl. 之后、主语句备档区之前
-   语句面：lw0_pitB_bridge 为钉定形，逐字未改 *)
+(* ---------- _tlw209 (alpha) Beta bridge block ----------
+   Composition: twelve engine pieces + the bridge core lw0_pitB_bridge_aux + the main bridge
+   lw0_pitB_bridge
+   Source: the engine and the main bridge were verified gate-by-gate as whole pieces before being merged
+   into this block
+   Anchor: after Print Assumptions lw0_pitB_ibp_dbl. and before the main-statement archive area
+   Statement face: lw0_pitB_bridge is in pinned form, verbatim unchanged *)
 
-(* ===== 引擎一：二元素左乘 [0;1] 的 ai 族 ===== *)
+(* ===== Engine one: the ai family of left multiplication by the two-element list [0;1] ===== *)
 Lemma lw0_pitB_ai_mul01 : forall g k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul (cons 0%Q (cons 1%Q nil)) g) k) x
   == x * qpoly_eval (lw0_qp_ai g (Datatypes.S k)) x.
@@ -6670,7 +6770,7 @@ Proof.
   ring.
 Qed.
 
-(* ===== 引擎二：ai 层乘法再结合（对首表归纳，B C 泛形） ===== *)
+(* ===== Engine two: re-association of multiplication at the ai layer (induction on the first list, general in B C) ===== *)
 Lemma lw0_pitB_ai_mulA : forall A B C k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul (qpoly_mul A B) C) k) x
   == qpoly_eval (lw0_qp_ai (qpoly_mul A (qpoly_mul B C)) k) x.
@@ -6699,7 +6799,7 @@ Proof.
     unfold Qdiv. rewrite ?Qinv_mult_distr. ring.
 Qed.
 
-(* ===== 引擎三：单项式左移主引理（t^p * g 的 ai 族） ===== *)
+(* ===== Engine three: the monomial left-shift main lemma (the ai family of t^p * g) ===== *)
 Lemma lw0_pitB_ai_monoL : forall p g k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul (lw0_pi_mono p) g) k) x
   == q_pow x p * qpoly_eval (lw0_qp_ai g (k + p)) x.
@@ -6721,12 +6821,12 @@ Proof.
     rewrite (lw0_pitB_ai_mulA (lw0_pi_mono p) (cons 0%Q (cons 1%Q nil)) g k x).
     rewrite (IH (qpoly_mul (cons 0%Q (cons 1%Q nil)) g) k x).
     rewrite (lw0_pitB_ai_mul01 g (k + p)%nat x).
-    rewrite (q_pow_succ x p).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x p)).
     replace (k + Datatypes.S p)%nat with (Datatypes.S (k + p)) by lia.
     unfold Qdiv. rewrite ?Qinv_mult_distr. ring.
 Qed.
 
-(* ===== 引擎四：二元素右乘族（对被乘表归纳） ===== *)
+(* ===== Engine four: the two-element right-multiplication family (induction on the multiplied list) ===== *)
 Lemma lw0_pitB_ai_pair2 : forall g a b k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul g (cons a (cons b nil))) k) x
   == a * qpoly_eval (lw0_qp_ai g k) x
@@ -6764,7 +6864,7 @@ Proof.
   ring.
 Qed.
 
-(* ===== 引擎五：E 族——(q-t)^n 的逐项积分闭式（Beta 核） ===== *)
+(* ===== Engine five: the E family, the term-by-term integral closed form of (q-t)^n (the Beta kernel) ===== *)
 Lemma lw0_pitB_E : forall n q k,
   qpoly_eval (lw0_qp_ai (lw0_pi_qminus_pow q n) k) q
   == q_pow q n * q_fact n * q_fact k / q_fact (n + k + 1).
@@ -6776,9 +6876,9 @@ Proof.
     change (q_pow q 0) with 1%Q.
     change (q_fact 0) with 1%Q.
     replace (0 + k + 1)%nat with (Datatypes.S k) by lia.
-    rewrite (q_fact_succ k).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ k)).
     assert (Hk0 : ~ q_fact k == 0%Q).
-    { intro Hc. apply (Qlt_not_eq 0 (q_fact k) (q_fact_pos k)).
+    { intro Hc. apply (Qlt_not_eq 0 (q_fact k) (QltT_to_Qlt _ _ (q_fact_pos k))).
       symmetry. exact Hc. }
     assert (Hm2 : (1 * 1 * q_fact k * (Qinv (Z.of_nat (Datatypes.S k) # 1) * Qinv (q_fact k)))%Q
                   == ((1 * 1 * (q_fact k * Qinv (q_fact k))) * Qinv (Z.of_nat (Datatypes.S k) # 1))%Q) by ring.
@@ -6792,10 +6892,10 @@ Proof.
     rewrite (lw0_pitB_ai_pair2 (lw0_pi_qminus_pow q n) q (-1)%Q k q).
     rewrite (IH k). rewrite (IH (Datatypes.S k)).
     change (q_pow q (Datatypes.S n)) with (q * q_pow q n)%Q.
-    rewrite (q_fact_succ n). rewrite (q_fact_succ k).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ n)). rewrite (qeqT_imp_qeq _ _ (q_fact_succ k)).
     replace (n + Datatypes.S k + 1)%nat with (Datatypes.S (n + k + 1)) by lia.
     replace (Datatypes.S n + k + 1)%nat with (Datatypes.S (n + k + 1)) by lia.
-    rewrite (q_fact_succ (n + k + 1)).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ (n + k + 1))).
     assert (Hz : (Z.of_nat (Datatypes.S (n + k + 1))
                   = (Z.of_nat (Datatypes.S n) + Z.of_nat (Datatypes.S k)))%Z).
     { lia. }
@@ -6825,7 +6925,7 @@ Qed.
 
 
 
-(* ===== 引擎六：sin_aux 的 ai 族（纯 ai 形尾段移位） ===== *)
+(* ===== Engine six: the ai family of sin_aux (pure ai-form tail shift) ===== *)
 Lemma lw0_pitB_ai_sin_aux : forall j acc k x,
   qpoly_eval (lw0_qp_ai (lw0_sin_aux j acc) k) x
   == qpoly_eval (lw0_qp_ai (lw0_sin_qp j) k) x
@@ -6871,7 +6971,7 @@ Proof.
     unfold Qdiv. rewrite ?Qinv_mult_distr. ring.
 Qed.
 
-(* ===== 引擎七：配对积侧 sin_aux 族（F 泛形，对 F 表归纳） ===== *)
+(* ===== Engine seven: the pairing-product-side sin_aux family (F general form, induction on the F list) ===== *)
 Lemma lw0_pitB_ai_mul_sin_aux : forall F j acc k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul F (lw0_sin_aux j acc)) k) x
   == qpoly_eval (lw0_qp_ai (qpoly_mul F (lw0_sin_qp j)) k) x
@@ -6915,7 +7015,7 @@ Proof.
     unfold Qdiv. rewrite ?Qinv_mult_distr. ring.
 Qed.
 
-(* ===== 引擎八：零头右乘剥离 ===== *)
+(* ===== Engine eight: stripping a leading zero coefficient on the right ===== *)
 Lemma lw0_pitB_ai_mul_cons0 : forall F w k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul F (cons 0%Q w)) k) x
   == x * qpoly_eval (lw0_qp_ai (qpoly_mul F w) (Datatypes.S k)) x.
@@ -6944,7 +7044,7 @@ Proof.
     unfold Qdiv. rewrite ?Qinv_mult_distr. ring.
 Qed.
 
-(* ===== 引擎九：常数头右乘剥离 ===== *)
+(* ===== Engine nine: stripping a constant head on the right ===== *)
 Lemma lw0_pitB_ai_mul_cons1 : forall F c k x,
   qpoly_eval (lw0_qp_ai (qpoly_mul F (cons c%Q (@nil Q))) k) x
   == c * qpoly_eval (lw0_qp_ai F k) x.
@@ -6968,7 +7068,7 @@ Proof.
     unfold Qdiv. rewrite ?Qinv_mult_distr. ring.
 Qed.
 
-(* ===== 引擎十：altsum 单步（尾项符号 = (-1)^m） ===== *)
+(* ===== Engine ten: one altsum step (the tail term sign = (-1)^m) ===== *)
 Lemma lw0_pitB_acc_S : forall sg f k m,
   altsum_acc sg f k (Datatypes.S m)
   == altsum_acc sg f k m
@@ -7001,7 +7101,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* ===== 引擎十一：q_pow 加法分解（幂原子对齐用） ===== *)
+(* ===== Engine eleven: the additive split of q_pow (for aligning power atoms) ===== *)
 Lemma lw0_pitB_q_pow_add : forall (x : Q) (a b : nat),
   q_pow x (a + b)%nat == q_pow x a * q_pow x b.
 Proof.
@@ -7012,7 +7112,7 @@ Proof.
     cbn [q_pow]. rewrite IH. ring.
 Qed.
 
-(* ===== 引擎十二：Qeq 非零因子消去 ===== *)
+(* ===== Engine twelve: cancellation of a nonzero Qeq factor ===== *)
 Lemma lw0_pitB_Qeq_cancel_l : forall (z X Y : Q),
   ~ z == 0 -> z * X == z * Y -> X == Y.
 Proof.
@@ -7027,8 +7127,8 @@ Proof.
   exact Hs.
 Qed.
 
-(* ===== 桥核（除法自由形，对 m 归纳） =====
-   N²·altsum(S m) == b^n·q·q^n·A_m，其中 A_m = eval(ai(qmp^n · sin_qp m) n) q。 *)
+(* ===== The bridge core (division-free form, induction on m) =====
+   N²·altsum(S m) == b^n·q·q^n·A_m, where A_m = eval(ai(qmp^n · sin_qp m) n) q. *)
 Lemma lw0_pitB_bridge_aux : forall (n : nat) (b q : Q) (m : nat),
   q_fact n * (q_fact n * altsum (lw0_Wb b q n) (Datatypes.S m))
   == q_pow b n * (q * (q_pow q n
@@ -7045,7 +7145,7 @@ Proof.
     unfold lw0_Wb.
     replace (n + 2 * 0 + 1)%nat with (Datatypes.S n) by lia.
     replace (n + Datatypes.S n + 1)%nat with (2 * n + 2 * 0 + 2)%nat by lia.
-    rewrite (q_fact_succ n).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ n)).
     replace (2 * 0 + 1)%nat with 1%nat by lia.
     change (q_fact 1) with ((Z.of_nat 1 # 1) * q_fact 0)%Q.
     change (q_fact 0) with 1%Q.
@@ -7055,7 +7155,7 @@ Proof.
     rewrite (lw0_q_pow_S q n).
     unfold Qdiv. rewrite ?Qinv_mult_distr.
     assert (Hn0 : ~ q_fact n == 0%Q).
-    { intro Hc. apply (Qlt_not_eq 0 (q_fact n) (q_fact_pos n)).
+    { intro Hc. apply (Qlt_not_eq 0 (q_fact n) (QltT_to_Qlt _ _ (q_fact_pos n))).
       symmetry. exact Hc. }
     assert (Hc1 : (q_pow b n * (q * q_pow q n * (q * q_pow q n)) *
                     ((Z.of_nat (S n) # 1) * q_fact n) *
@@ -7102,7 +7202,7 @@ Proof.
       with (Datatypes.S (Datatypes.S (Datatypes.S (2 * m))))%nat by lia.
     replace (n + 2 * Datatypes.S m + 1)%nat
       with (Datatypes.S (n + 2 * m + 2))%nat by lia.
-    rewrite (q_fact_succ (n + 2 * m + 2)).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ (n + 2 * m + 2))).
     replace (2 * n + 2 * Datatypes.S m + 2)%nat
       with (Datatypes.S n + (n + Datatypes.S (Datatypes.S (Datatypes.S (2 * m)))))%nat by lia.
     rewrite (lw0_pitB_q_pow_add q (Datatypes.S n)
@@ -7114,7 +7214,7 @@ Proof.
     rewrite (lw0_q_pow_S q n).
     unfold Qdiv. rewrite ?Qinv_mult_distr.
     assert (Hn0 : ~ q_fact n == 0%Q).
-    { intro Hc. apply (Qlt_not_eq 0 (q_fact n) (q_fact_pos n)).
+    { intro Hc. apply (Qlt_not_eq 0 (q_fact n) (QltT_to_Qlt _ _ (q_fact_pos n))).
       symmetry. exact Hc. }
     assert (Hc1 : (q_fact n *
                     (q_fact n *
@@ -7134,14 +7234,14 @@ Proof.
     ring.
 Qed.
 
-(* ===== 主桥（语句面为钉定形，禁改） ===== *)
+(* ===== The main bridge (the statement face is in pinned form; do not modify) ===== *)
 Lemma lw0_pitB_bridge : forall (m : nat) (b q : Q) (n : nat),
   altsum (lw0_Wb b q n) (Datatypes.S m)
   == 1 / q_fact n * lw0_qp_pair (lw0_niven_f q b n) (lw0_sin_qp m) q.
 Proof.
   intros m b q n.
   assert (Hn0 : ~ q_fact n == 0%Q).
-  { intro Hc. apply (Qlt_not_eq 0 (q_fact n) (q_fact_pos n)).
+  { intro Hc. apply (Qlt_not_eq 0 (q_fact n) (QltT_to_Qlt _ _ (q_fact_pos n))).
     symmetry. exact Hc. }
   unfold lw0_niven_f.
   rewrite (lw0_qp_pair_scalar_l (q_pow b n / q_fact n)
@@ -7192,41 +7292,50 @@ Proof.
 Qed.
 
 
-(* ---------- _tlw245 (beta) Beta 块（已证定稿版）----------
-   出处：β 块已证定稿版（pwi 转录＋随块 35 锚并入）。
-   基座：attn/_tlw282_working.v（② 系 dc2ecc8f＋w0_lt1 活体 +157）md5 02910c6f88313ecd8ee202b393dc2231（7,326 行）。
-   插入锚：Print Assumptions lw0_pitB_ibp_dbl.（L6550）之后、主语句备档 banner（L7101）之前同缝（282 坐标新表）；命名空间隔离＝β 各名全前缀实名；lw0_qp_pair 曾与 ② 底同名件（L2896）撞名，裁定 (a) 去重——删块内副本（原块 L1530-1532），块内使用面与 PA 锚改指 ② 底供件（qpoly≡QPoly 记号别名同源，282 底 L48/L695 三证钉定），去重后全件该名声明唯一＝真零冲突。
-   幂等守卫依赖：GUARD_MARK 串（_tlw245 (beta) Beta 块）须在本块头注内逐字出现。 *)
+(* ---------- _tlw245 (beta) Beta block (the proved final version) ----------
+   Provenance: the proved final version of the beta block (pwi transcription + the 35 anchors of the
+   block).
+   Base: attn/_tlw282_working.v (segment 2's dc2ecc8f + the w0_lt1 live body + 157), md5
+   02910c6f88313ecd8ee202b393dc2231 (7,326 lines).
+   Insertion anchor: the same seam after Print Assumptions lw0_pitB_ibp_dbl. (L6550) and before the
+   main-statement archive banner (L7101) (the new 282 coordinate table); namespace isolation = every beta
+   name carries the full prefix; lw0_qp_pair had collided with the same-named piece of the segment-2 base
+   (L2896); ruling (a) dedup: delete the in-block copy (the original block L1530-1532) and redirect the
+   in-block use face and the PA anchor to the segment-2 supply (qpoly is the QPoly notation alias of the
+   same source, pinned by the three proofs at 282 base L48/L695); after the dedup the declaration of that
+   name in the whole file is unique, a genuine zero conflict.
+   Idempotence-guard dependency: the GUARD_MARK string (_tlw245 (beta) Beta block) must appear verbatim in
+   this block's header comment. *)
 
-(* ================= §6.6 末段 ④ B 车道三项收敛前置面================= *)
-(* 清障记录：geomscale 的 Hznat 残点经 stdlib Qround                                       *)
-(* Qceiling_resp_le（Qceiling 单调）＋Qceiling_Z 清障；γ 对应四件与    *)
-(* pwi 配对尾引擎续补于本块。红线与工艺坑实录在卷。                                       *)
-(* 出处：B 车道三项收敛前置件块；基座＝引擎块整件，                                       *)
-(* 基线快照核验在卷（快照与源面逐字节全等）。                                             *)
-(* 插入锚＝引擎块之后、主语句备档区之前。命名空间 lw0_pitB_conv_ 全隔离                   *)
-(* （与 (α) 桥面 lw0_pitB_* 其余名、引擎件 lw0_pitB_ibp_dbl 零撞名）。                     *)
-(* 使命：三项收敛装配的前置件——σ/γ 截断对象自身的实层极限引理，与 (α) 的确切措辞解耦：     *)
-(*   （一）σ_M → sin 发散控：sin 截断尾逐点阶乘占优＋eps 消逝见证（sigT 面，仿               *)
-(*         lw0_Wb_vanish 形）；（二）γ_M 方向控：cos 侧同型本体（端点 −1 衔接留              *)
-(*         (β) 主装配，经 lw0_cos_endpoint_transport 于 Real 层取用）；（三）配对尾项 → 0：    *)
-(*         <f, g_M>_q 型配对尾的 pwi 权重引擎＋阶乘占优上界＋eps 见证（τ_M 权重义务形        *)
-(*         已钉：QleT' (pwi τ_M 0 c) (Wg * t_M)，(β) 主装配按此实例化）。                        *)
-(* 层纪律：三条全无 π 前提（纯收敛分析，恒真）；π 前提只经 lw0_sin/cos_endpoint_transport   *)
-(* 于 Real 层取用；禁任何 Q 层 sin_Q(a/b)==0 形。语句面自决权已行使：基座 σ/γ 替身层         *)
-(* （lw0_sin_qp/lw0_cos_qp＋sin_partial/cos_partial/sin_term/cos_term）核验在件，零新替身。  *)
-(* 数值验算先行（vm_compute，q=1 锚）：sin_partial 14 1 ≈ 0.8414709848，                     *)
-(* cos_partial 14 1 ≈ 0.5403023059；尾差 |σ14−σM|(1) 对 M=0..5 实测压缩，对                  *)
-(* 2/(2M+1)! 全过；cos 侧同构过；<f_2, σ14−σM>_1 实测对 60/(2M+1)! 全过                      *)
-(* （_tlw193_scratch.v 十九断言一炮绿，实录 _tlw193_scratch_numbers.log）。                  *)
-(* 假命题一分钟杀实录：「σ_M(1)→0」为假（真极限 sin 1），已按 Cauchy 尾形改述；              *)
-(* 「γ_M→−1 无前提形」为假（γ_M(1)→cos 1），本体取 cos 收敛、−1 衔接留 (β)。                *)
-(* 工艺红线（实测坑）：QleT' 目标上禁 rewrite（delta 展开吃掉匹配）——一律            *)
-(* Qeq 目标改写／Qle 目标改写（库先例形）／qeq_leT'＋eq_rect 项级迁移。                       *)
-(* 红线照旧：Qeq-rewrite 打不透 Id 封装走 eq-rewrite/exact 项级；%Q/%nat/Datatypes.S；       *)
-(* Qabs 真=Z.abs、Qmax=gmax Qcompare。禁承认词面占位。                                       *)
+(* ================= Section 6.6 final segment 4: the B-lane three-term convergence prerequisite face ================= *)
+(* Obstruction record: the Hznat residual of geomscale was cleared via the stdlib Qround *)
+(* Qceiling_resp_le (monotonicity of Qceiling) + Qceiling_Z; the four corresponding gamma pieces and *)
+(* the pwi pairing-tail engine are supplemented in this block. The red-line and recipe pitfall records are on file. *)
+(* Provenance: the B-lane three-term convergence prerequisite block; the base = the engine block as a whole, *)
+(* the baseline snapshot verification is on file (snapshot and source face byte-for-byte equal). *)
+(* Insertion anchor = after the engine block, before the main-statement archive area. The namespace lw0_pitB_conv_ is fully isolated *)
+(* (zero collisions with the other lw0_pitB_* names of the (alpha) bridge face or with the engine piece lw0_pitB_ibp_dbl). *)
+(* Mission: the prerequisites of the three-term convergence assembly, the Real-layer limit lemmas of the sigma/gamma truncation objects themselves, decoupled from the exact wording of (alpha): *)
+(*   (1) sigma_M → sin divergence control: pointwise factorial domination of the sin truncation tail plus an eps vanishing witness (the sigT face, after *)
+(*         the lw0_Wb_vanish form); (2) gamma_M direction control: the same-type body on the cos side (the endpoint -1 splice is left to *)
+(*         (beta), the main assembly, consumed at the Real layer via lw0_cos_endpoint_transport); (3) the pairing tail → 0: *)
+(*         the pwi weight engine + factorial-domination upper bound + eps witness for the <f, g_M>_q-type pairing tail (the τ_M weight obligation form *)
+(*         is pinned: QleT' (pwi τ_M 0 c) (Wg * t_M), and (beta) instantiates accordingly). *)
+(* Layer discipline: none of the three carries a pi premise (pure convergence analysis, always true); the pi premise is consumed only via lw0_sin/cos_endpoint_transport *)
+(* at the Real layer; any Q-layer sin_Q(a/b)==0 form is forbidden. Statement-face self-determination has been exercised: the base sigma/gamma stand-in layer *)
+(* (lw0_sin_qp/lw0_cos_qp + sin_partial/cos_partial/sin_term/cos_term) is verified on file, zero new stand-ins. *)
+(* Numerical pre-check first (vm_compute, anchor q=1): sin_partial 14 1 ≈ 0.8414709848, *)
+(* cos_partial 14 1 ≈ 0.5403023059; the tail difference |σ14−σM|(1) measured compressed for M=0..5, all within *)
+(* 2/(2M+1)!; the cos side passes by the same construction; <f_2, σ14−σM>_1 measured within 60/(2M+1)! for all *)
+(* (_tlw193_scratch.v, nineteen assertions green in one shot; the record is _tlw193_scratch_numbers.log). *)
+(* One-minute kill record of a false proposition: "σ_M(1)→0" is false (the true limit is sin 1), restated in the Cauchy-tail form; *)
+(* "γ_M→−1 without premises" is false (γ_M(1)→cos 1); the body takes cos convergence and the -1 splice is left to (beta). *)
+(* Recipe red line (a measured pitfall): rewrite is forbidden on QleT' goals (delta expansion eats the match); always *)
+(* rewrite on Qeq goals / rewrite on Qle goals (the library precedent form) / qeq_leT' + eq_rect term-level transfer. *)
+(* The red line as before: when a Qeq-rewrite cannot penetrate an Id wrapper, use eq-rewrite or exact at the term level; %Q/%nat/Datatypes.S; *)
+(* Qabs true = Z.abs and Qmax = gmax Qcompare. No admitted-literal placeholders. *)
 
-(* ---------- 零件面：幂标尺与几何标尺 ---------- *)
+(* ---------- Small-piece face: the power yardstick and the geometric yardstick ---------- *)
 
 Lemma lw0_pitB_conv_lw0_succ : forall n : nat,
   QeqT (lw0_q_of_nat (Datatypes.S n)) (1 + lw0_q_of_nat n)%Q.
@@ -7258,8 +7367,8 @@ Proof.
                        (1 + lw0_q_of_nat (Datatypes.S L))%Q
                        (q_pow (2#1) (Datatypes.S L))).
     + apply (qeq_leT' (lw0_q_of_nat (Datatypes.S (Datatypes.S L)))
-                      (1 + lw0_q_of_nat (Datatypes.S L))%Q
-                      (qeqT_imp_qeq _ _ (lw0_pitB_conv_lw0_succ (Datatypes.S L)))).
+                      (1 + lw0_q_of_nat (Datatypes.S L))%Q).
+      exact (lw0_pitB_conv_lw0_succ (Datatypes.S L)).
     + apply Qle_to_QleT'.
       apply (Qle_trans (1 + lw0_q_of_nat (Datatypes.S L))%Q
                        (q_pow (2#1) L + q_pow (2#1) L)%Q
@@ -7305,20 +7414,20 @@ Proof.
   - apply (qleT'_trans (q_pow (1#2) (b + (a - b))%nat)
                        (q_pow (1#2) (a - b) * q_pow (1#2) b)
                        (q_pow (1#2) b)).
-    + apply qeq_leT'. rewrite Eadd. ring.
+    + apply qeq_leT'. apply qeq_imp_qeqT. rewrite Eadd. ring.
     + apply Qle_to_QleT'.
       apply (Qle_trans (q_pow (1#2) (a - b) * q_pow (1#2) b)
                        (1%Q * q_pow (1#2) b) (q_pow (1#2) b)).
       * assert (H02T : QleT' 0 (1#2)%Q) by (unfold QleT'; reflexivity).
         apply (Qmult_le_compat_r (q_pow (1#2) (a - b)) 1%Q (q_pow (1#2) b));
           [ exact (QleT'_to_Qle _ _ (lw0_pitB_conv_half_le1 (a - b)))
-          | apply q_pow_nonneg; exact (QleT'_to_Qle _ _ H02T) ].
+          | exact (QleT'_to_Qle _ _ (q_pow_nonneg (1 # 2) b H02T)) ].
       * assert (E1l : (1%Q * q_pow (1#2) b)%Q == (q_pow (1#2) b)%Q) by ring.
         rewrite E1l. apply Qle_refl.
   - exact (eq_sym E1).
 Qed.
 
-(* 阶乘占优泛化（lw0_pi_bound_dominated_odd 型去 π 化）。 *)
+(* Generalized factorial domination (the pi-free version of the lw0_pi_bound_dominated_odd type). *)
 Lemma lw0_pitB_conv_pow_fact_domin : forall (k0 k : nat) (c : Q),
   QleT' 1 c ->
   QleT' (q_pow c k0) (q_fact k0) ->
@@ -7350,12 +7459,13 @@ Proof.
     exact (eq_rect_r (fun n0 : nat => QleT' (q_pow c n0) (q_fact n0)) Hgoal E1).
 Qed.
 
-(* 几何消逝标尺：0 ≤ B、0 < eps 时存在 L 使 B ≤ 2^L·eps。 *)
+(* The geometric vanishing yardstick: for 0 <= B and 0 < eps there is L with B <= 2^L·eps. *)
 Lemma lw0_pitB_conv_div_mul_cancel : forall (a eps : Q),
   QltT 0 eps -> QeqT (a / eps * eps) a.
 Proof.
   intros a eps Heps. apply qeq_imp_qeqT.
-  assert (Hne : eps == 0%Q -> False) by (apply qltT_not_eq_zero; exact Heps).
+  assert (Hne : eps == 0%Q -> False)
+    by (intro Hneq; exact (match qltT_not_eq_zero eps Heps (qeq_imp_qeqT _ _ Hneq) with end)).
   unfold Qdiv.
   transitivity (a * (eps * / eps))%Q.
   - rewrite <- (Qmult_assoc a%Q (/ eps)%Q eps%Q).
@@ -7385,6 +7495,7 @@ Proof.
     { rewrite Z2Nat.id by exact Hznat. symmetry. apply Z.add_1_r. }
     apply (qeq_leT' ((Qceiling (B / eps) + 1)#1)
                     ((Z.of_nat (Z.to_nat (Z.succ (Qceiling (B / eps)))))#1)).
+    apply qeq_imp_qeqT.
     rewrite EZ. apply Qeq_refl. }
   exists (Z.to_nat (Z.succ (Qceiling (B / eps)))).
   assert (Hceil : Qle (B / eps) ((Qceiling (B / eps))#1)) by apply Qle_ceiling.
@@ -7419,7 +7530,7 @@ Proof.
            ++ apply Qlt_le_weak; exact (QltT_to_Qlt _ _ Heps).
 Qed.
 
-(* ---------- 零件面：绝对值代数 ---------- *)
+(* ---------- Small-piece face: absolute-value algebra ---------- *)
 
 Lemma lw0_pitB_conv_qabs_pow : forall (x : Q) (k : nat),
   QeqT (Qabs (q_pow x k)) (q_pow (Qabs x) k).
@@ -7427,7 +7538,7 @@ Proof.
   intros x k. apply qeq_imp_qeqT. induction k as [| k IH].
   - change (q_pow x 0) with 1%Q. change (q_pow (Qabs x) 0) with 1%Q.
     simpl. reflexivity.
-  - rewrite (q_pow_succ x k), (q_pow_succ (Qabs x) k), Qabs_Qmult, IH. reflexivity.
+  - rewrite (qeqT_imp_qeq _ _ (q_pow_succ x k)), (qeqT_imp_qeq _ _ (q_pow_succ (Qabs x) k)), Qabs_Qmult, IH. reflexivity.
 Qed.
 
 Lemma lw0_pitB_conv_m1_cases : forall j : nat,
@@ -7437,7 +7548,7 @@ Proof.
   - exists true. unfold QeqT. cbn. reflexivity.
   - destruct IH as [b Hb]. exists (negb b). apply qeq_imp_qeqT.
     pose proof (qeqT_imp_qeq _ _ Hb) as Hb'.
-    rewrite (q_pow_succ (-1)%Q j). destruct b.
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (-1)%Q j)). destruct b.
     + rewrite Hb'. reflexivity.
     + rewrite Hb'. reflexivity.
 Qed.
@@ -7447,11 +7558,11 @@ Lemma lw0_pitB_conv_t_nonneg : forall (c : Q) (k : nat),
 Proof.
   intros c k Hc. apply Qle_to_QleT'.
   apply Qmult_le_0_compat.
-  - apply q_pow_nonneg. exact (QleT'_to_Qle _ _ Hc).
-  - apply Qinv_le_0_compat. apply (Qlt_le_weak 0). apply q_fact_pos.
+  - exact (QleT'_to_Qle _ _ (q_pow_nonneg c k Hc)).
+  - apply Qinv_le_0_compat. apply (Qlt_le_weak 0). exact (QltT_to_Qlt _ _ (q_fact_pos k)).
 Qed.
 
-(* ---------- 首舍项减半步（泛化 N 形：2c² ≤ (N+1)(N+2)；sin/t_vanish 奇数梯按 N=S(2j) 取用） ---------- *)
+(* ---------- The halving step of the leading rounded term (generalized N form: 2c² <= (N+1)(N+2); the sin/t_vanish odd ladder takes N=S(2j)) ---------- *)
 
 Lemma lw0_pitB_conv_tstep : forall (c : Q) (N : nat),
   QleT' 0 c ->
@@ -7469,7 +7580,8 @@ Proof.
   assert (Hpos : QltT 0 D).
   { unfold D. apply Qlt_to_QltT. apply Qmult_lt_0_compat;
       [ unfold Qlt, lw0_q_of_nat; cbn; lia | unfold Qlt, lw0_q_of_nat; cbn; lia ]. }
-  assert (HDne : D == 0%Q -> False) by (apply qltT_not_eq_zero; exact Hpos).
+  assert (HDne : D == 0%Q -> False)
+    by (intro HDq; exact (match qltT_not_eq_zero D Hpos (qeq_imp_qeqT _ _ HDq) with end)).
   assert (HDinv : D * / D == 1%Q) by (apply Qmult_inv_r; exact HDne).
   assert (Hinvpos : QleT' 0 (/ D)).
   { apply Qle_to_QleT'. apply Qinv_le_0_compat.
@@ -7477,7 +7589,8 @@ Proof.
   assert (Hfactor : (q_pow c (Datatypes.S (Datatypes.S N)) / q_fact (Datatypes.S (Datatypes.S N)))%Q
                     == (c * c * / D) * (q_pow c N / q_fact N)).
   { rewrite Hstep.
-    rewrite (q_pow_succ c (Datatypes.S N)), (q_pow_succ c N).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ c (Datatypes.S N))),
+            (qeqT_imp_qeq _ _ (q_pow_succ c N)).
     unfold Qdiv.
     rewrite (Qinv_mult_distr D (q_fact N)).
     ring. }
@@ -7487,7 +7600,7 @@ Proof.
     apply (proj1 (Qmult_le_r (c * c * / D) (1#2) (2#1) (QltT_to_Qlt _ _ H2ltT))).
     assert (Er : (c * c * / D * 2%Q)%Q == (2 * c * c * / D)%Q) by ring.
     assert (E2 : q_pow c 2 == c * c)
-      by (rewrite (q_pow_succ c 1), (q_pow_succ c 0);
+      by (rewrite (qeqT_imp_qeq _ _ (q_pow_succ c 1)), (qeqT_imp_qeq _ _ (q_pow_succ c 0));
           change (q_pow c 0) with 1%Q; ring).
     assert (H2c2 : Qle (2 * c * c) D).
     { pose proof (QleT'_to_Qle _ _ H) as Hq.
@@ -7506,13 +7619,13 @@ Proof.
   apply (qleT'_trans (q_pow c (Datatypes.S (Datatypes.S N)) / q_fact (Datatypes.S (Datatypes.S N)))
                      ((c * c * / D) * (q_pow c N / q_fact N))
                      ((1#2) * (q_pow c N / q_fact N))).
-  - apply qeq_leT'. exact Hfactor.
+  - apply qeq_leT'. apply qeq_imp_qeqT. exact Hfactor.
   - apply Qle_to_QleT'. apply Qmult_le_compat_r.
     + exact (QleT'_to_Qle _ _ Hkey).
     + exact (QleT'_to_Qle _ _ (lw0_pitB_conv_t_nonneg c N Hc0)).
 Qed.
 
-(* ---------- 泛型尾归纳（sin/cos 共享引擎） ---------- *)
+(* ---------- Generic tail induction (the sin/cos shared engine) ---------- *)
 
 Lemma lw0_pitB_conv_tail_gen : forall (P Pd w : nat -> Q) (D M : nat),
   (forall n : nat, P (Datatypes.S n) == P n + Pd n) ->
@@ -7526,7 +7639,7 @@ Proof.
   - assert (E0 : (M + 0)%nat = M) by apply Nat.add_0_r.
     assert (Hbase : QleT' (Qabs (P M - P M)) (2 * w M)).
     { apply (qleT'_trans (Qabs (P M - P M)) 0%Q (2 * w M)).
-      - apply qeq_leT'. apply q_abs_self_zero.
+      - apply qeq_leT'. exact (q_abs_self_zero (P M)).
       - apply Qle_to_QleT'. apply Qmult_le_0_compat.
         + apply (Qlt_le_weak 0%Q (2#1)%Q).
           apply (QltT_to_Qlt 0%Q (2#1)%Q). unfold QltT. reflexivity.
@@ -7543,6 +7656,7 @@ Proof.
                          (2 * w M)).
       - apply (qeq_leT' (Qabs (P (Datatypes.S M + D)%nat - P M))
                         (Qabs (Pd M + (P (Datatypes.S M + D)%nat - P (Datatypes.S M))))).
+      apply qeq_imp_qeqT.
         rewrite Hz. apply Qeq_refl.
       - assert (Htri : Qle (Qabs (Pd M + (P (Datatypes.S M + D)%nat - P (Datatypes.S M))))
                            (Qabs (Pd M) + Qabs (P (Datatypes.S M + D)%nat - P (Datatypes.S M))))
@@ -7572,8 +7686,10 @@ Proof.
                            ((1#2) * w M) (Hhalf M (Nat.le_refl M))).
                   unfold QleT'. reflexivity.
                ++ apply (qeq_leT' (2%Q * ((1#2) * w M)) (w M)).
-                  (* Qmult_comp 终形勘定：Instance Proper (Qeq==>Qeq==>Qeq) Qmult，
-                     四显参 x x' y y' 返回 x==x' -> y==y' -> x*y==x'*y'。常数腿走 QeqT 闭项证书。 *)
+               apply qeq_imp_qeqT.
+                  (* Final-form determination of Qmult_comp: the Instance Proper (Qeq==>Qeq==>Qeq) Qmult,
+   with four explicit parameters x x' y y' returning x==x' -> y==y' -> x*y==x'*y'. The constant leg uses
+   a QeqT closed-term certificate. *)
                   assert (Ec2h : QeqT (2%Q * (1#2))%Q 1%Q)
                     by (unfold QeqT; cbn; reflexivity).
                   rewrite (Qmult_assoc 2%Q (1#2) (w M)).
@@ -7581,6 +7697,7 @@ Proof.
                   apply (Qmult_1_l (w M)).
           * apply QleT'_to_Qle.
             apply (qeq_leT' (w M + w M) (2 * w M)).
+            apply qeq_imp_qeqT.
             assert (Ec2q : QeqT 2%Q (1%Q + 1%Q))
               by (unfold QeqT; cbn; reflexivity).
             rewrite (qeqT_imp_qeq _ _ Ec2q).
@@ -7591,7 +7708,7 @@ Proof.
     exact (eq_rect_r (fun n0 : nat => QleT' (Qabs (P n0 - P M)) (2 * w M)) Hmain E1).
 Qed.
 
-(* ---------- 引理一：sin 实例（截断尾阶乘占优） ---------- *)
+(* ---------- Lemma one: the sin instance (truncation-tail factorial domination) ---------- *)
 
 Lemma lw0_pitB_conv_sin_term_abs : forall (j : nat) (q : Q),
   QeqT (Qabs (sin_term j q))
@@ -7600,9 +7717,11 @@ Proof.
   intros j q. apply qeq_imp_qeqT. unfold sin_term, Qdiv.
   rewrite Qabs_Qmult, Qabs_Qmult.
   rewrite (qeqT_imp_qeq _ _ (lw0_pitB_conv_qabs_pow q (Datatypes.S (2 * j)))).
-  rewrite (lw0_Qabs_pos_eq (Qinv (q_fact (Datatypes.S (2 * j)))))
-    by (apply Qle_to_QleT'; apply Qinv_le_0_compat;
-        apply (Qlt_le_weak 0%Q); apply q_fact_pos).
+  assert (Hqa : Qabs (Qinv (q_fact (Datatypes.S (2 * j))))
+                 == Qinv (q_fact (Datatypes.S (2 * j))))
+    by (apply lw0_Qabs_pos_eq; apply Qle_to_QleT'; apply Qinv_le_0_compat;
+        apply (Qlt_le_weak 0%Q); exact (QltT_to_Qlt _ _ (q_fact_pos (Datatypes.S (2 * j))))).
+  setoid_rewrite Hqa.
   destruct (lw0_pitB_conv_m1_cases j) as [b Hc]. destruct b;
     rewrite (qeqT_imp_qeq _ _ Hc); simpl; ring.
 Qed.
@@ -7618,14 +7737,14 @@ Proof.
   intros q M D Hr.
   assert (Hqnn : QleT' 0 (Qabs q))
     by (apply Qle_to_QleT'; apply Qabs_nonneg).
-  (* sin_partial (S m) = sin_partial m + sin_term (S m)：Pd/w 面整体 S 移位（§六.1 配方）。 *)
+  (* sin_partial (S m) = sin_partial m + sin_term (S m): an overall S shift on the Pd/w face (the §6.1 recipe). *)
   assert (Hhalf : forall j : nat, (M <= j)%nat ->
            QleT' (q_pow (Qabs q) (Datatypes.S (2 * Datatypes.S (Datatypes.S j)))
                    / q_fact (Datatypes.S (2 * Datatypes.S (Datatypes.S j))))
                  ((1#2) * (q_pow (Qabs q) (Datatypes.S (2 * Datatypes.S j))
                             / q_fact (Datatypes.S (2 * Datatypes.S j))))).
   { intros j Hj.
-    (* 2*S 归一到 2*j 纯净语法（add 对符号变量不化约，禁跨语法跳） *)
+    (* Normalizing 2*S to pure 2*j syntax (add does not reduce under a symbolic variable; no cross-syntax jumps) *)
     assert (E2j : (2 * Datatypes.S j)%nat = Datatypes.S (Datatypes.S (2 * j))).
     { rewrite Nat.mul_succ_r.
       rewrite (Nat.add_succ_r (2 * j) 1).
@@ -7641,7 +7760,7 @@ Proof.
     apply (lw0_pitB_conv_tstep (Qabs q)
                  (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))).
     - exact Hqnn.
-    - (* Hr：2q^2 <= (2j+1)(2j+2) 上移两跳至 (2j+4)(2j+5)（纯 2*j 语法） *)
+    - (* Hr: 2q^2 <= (2j+1)(2j+2) moved up two hops to (2j+4)(2j+5) (pure 2*j syntax) *)
       apply (qleT'_trans (2 * q_pow (Qabs q) 2)
                          (lw0_q_of_nat (Datatypes.S (2 * j))
                           * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
@@ -7663,9 +7782,8 @@ Proof.
           -- apply (qeq_leT' (lw0_q_of_nat (Datatypes.S (2 * j))
                               * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
                              (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j)))
-                              * lw0_q_of_nat (Datatypes.S (2 * j)))
-                             (Qmult_comm (lw0_q_of_nat (Datatypes.S (2 * j)))
-                                         (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j)))))).
+                              * lw0_q_of_nat (Datatypes.S (2 * j)))).
+             apply qeq_imp_qeqT. apply Qmult_comm.
           -- apply (lw0_pitB_conv_mult_le_l (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
                        (lw0_q_of_nat (Datatypes.S (2 * j)))
                        (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))).
@@ -7688,9 +7806,8 @@ Proof.
           -- apply (qeq_leT' (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j)))
                               * lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))
                              (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))
-                              * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
-                             (Qmult_comm (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
-                                         (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))))).
+                              * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))).
+             apply qeq_imp_qeqT. apply Qmult_comm.
           -- apply (lw0_pitB_conv_mult_le_l (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))
                        (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
                        (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))))).
@@ -7716,7 +7833,7 @@ Proof.
     rewrite E2M.
     apply (lw0_pitB_conv_tstep (Qabs q) (Datatypes.S (2 * M))).
     - exact Hqnn.
-    - (* Hr M：2q^2 <= (2M+1)(2M+2) 上移一跳至 (2M+2)(2M+3)（纯 2*M 语法） *)
+    - (* Hr M: 2q^2 <= (2M+1)(2M+2) moved up one hop to (2M+2)(2M+3) (pure 2*M syntax) *)
       apply (qleT'_trans (2 * q_pow (Qabs q) 2)
                          (lw0_q_of_nat (Datatypes.S (2 * M))
                           * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * M))))
@@ -7732,9 +7849,8 @@ Proof.
         * apply (qeq_leT' (lw0_q_of_nat (Datatypes.S (2 * M))
                            * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * M))))
                           (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * M)))
-                           * lw0_q_of_nat (Datatypes.S (2 * M)))
-                          (Qmult_comm (lw0_q_of_nat (Datatypes.S (2 * M)))
-                                      (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * M)))))).
+                           * lw0_q_of_nat (Datatypes.S (2 * M)))).
+          apply qeq_imp_qeqT. apply Qmult_comm.
         * apply (lw0_pitB_conv_mult_le_l (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * M))))
                      (lw0_q_of_nat (Datatypes.S (2 * M)))
                      (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * M)))))).
@@ -7776,6 +7892,7 @@ Proof.
     + apply (qeq_leT' (2%Q * ((1#2) * (q_pow (Qabs q) (Datatypes.S (2 * M))
                                         / q_fact (Datatypes.S (2 * M)))))
                       (q_pow (Qabs q) (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M)))).
+    apply qeq_imp_qeqT.
       rewrite (Qmult_assoc 2%Q (1#2) (q_pow (Qabs q) (Datatypes.S (2 * M))
                                           / q_fact (Datatypes.S (2 * M)))).
       rewrite (qeqT_imp_qeq _ _ Ec2h).
@@ -7784,9 +7901,9 @@ Proof.
                          (1%Q * (q_pow (Qabs q) (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M))))
                          (2 * (q_pow (Qabs q) (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M))))).
       * apply (qeq_leT' (q_pow (Qabs q) (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M)))
-                        (1%Q * (q_pow (Qabs q) (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M))))
-                        (Qeq_sym _ _ (Qmult_1_l (q_pow (Qabs q) (Datatypes.S (2 * M))
-                                              / q_fact (Datatypes.S (2 * M)))))).
+                        (1%Q * (q_pow (Qabs q) (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M))))).
+        apply qeq_imp_qeqT. apply (Qeq_sym _ _ (Qmult_1_l (q_pow (Qabs q) (Datatypes.S (2 * M))
+                                              / q_fact (Datatypes.S (2 * M))))).
       * apply Qle_to_QleT'. apply Qmult_le_compat_r.
         -- assert (H12 : QltT 1%Q 2%Q) by (unfold QltT, Qlt_bool; reflexivity).
            exact (Qlt_le_weak 1%Q 2%Q (QltT_to_Qlt 1%Q 2%Q H12)).
@@ -7794,7 +7911,7 @@ Proof.
                     (lw0_pitB_conv_t_nonneg (Qabs q) (Datatypes.S (2 * M)) Hqnn)).
 Qed.
 
-(* ---------- 减半迭代与 t 消逝（eps 见证引擎） ---------- *)
+(* ---------- Halving iteration and t-vanishing (the eps witness engine) ---------- *)
 
 Lemma lw0_pitB_conv_half_iter : forall (t : nat -> Q) (L M : nat),
   (forall j : nat, (M <= j)%nat -> QleT' (t (Datatypes.S j)) ((1#2) * t j)) ->
@@ -7805,6 +7922,7 @@ Proof.
     assert (Hbase : QleT' (t M) (t M * q_pow (1#2) 0)).
     { change (q_pow (1#2) 0) with 1%Q.
       apply (qeq_leT' (t M) (t M * 1%Q)).
+      apply qeq_imp_qeqT.
       exact (Qeq_sym _ _ (Qmult_1_r (t M))). }
     exact (eq_rect_r (fun n0 : nat => QleT' (t n0) (t M * q_pow (1#2) 0)) Hbase E0).
   - assert (E1 : (M + Datatypes.S L)%nat = (Datatypes.S (M + L))%nat)
@@ -7823,6 +7941,7 @@ Proof.
           unfold QleT'. reflexivity.
       - apply (qeq_leT' ((1#2) * (t M * q_pow (1#2) L))
                         (t M * q_pow (1#2) (Datatypes.S L))).
+      apply qeq_imp_qeqT.
         change (q_pow (1#2) (Datatypes.S L))
           with ((1#2) * q_pow (1#2) L)%Q.
         rewrite (Qmult_assoc (t M) (1#2) (q_pow (1#2) L)).
@@ -7832,7 +7951,7 @@ Proof.
     exact (eq_rect_r (fun n0 : nat => QleT' (t n0) (t M * q_pow (1#2) (Datatypes.S L))) Hmain E1).
 Qed.
 
-(* ---------- 阈值族共用面（c 侧） ---------- *)
+(* ---------- The threshold family shared face (c side) ---------- *)
 
 Lemma lw0_pitB_conv_qthr : forall (c : Q) (K j : nat),
   QleT' c (lw0_q_of_nat (Datatypes.S K)) -> QleT' 0 c -> (K <= j)%nat ->
@@ -7876,6 +7995,7 @@ Proof.
     - exact H2c.
     - apply (qeq_leT' (2 * lw0_q_of_nat (Datatypes.S j))
                       (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))).
+    apply qeq_imp_qeqT.
       exact (qeqT_imp_qeq _ _ H2lw). }
   assert (Emul2 : forall k : nat, (2 * k)%nat = (k + k)%nat).
   { intro k. rewrite (Nat.mul_comm 2 k). rewrite (Nat.mul_succ_r k 1).
@@ -7895,8 +8015,9 @@ Proof.
                      (lw0_q_of_nat (Datatypes.S (2 * j))
                       * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))).
   - apply (qeq_leT' (2 * q_pow c 2) (c * (2 * c))).
+  apply qeq_imp_qeqT.
     assert (E2 : q_pow c 2 == c * c)
-      by (rewrite (q_pow_succ c 1), (q_pow_succ c 0);
+      by (rewrite (qeqT_imp_qeq _ _ (q_pow_succ c 1)), (qeqT_imp_qeq _ _ (q_pow_succ c 0));
           change (q_pow c 0) with 1%Q; ring).
     rewrite E2. rewrite (Qmult_comm c (2%Q * c)).
     rewrite <- (Qmult_assoc 2%Q c c).
@@ -7925,14 +8046,14 @@ Proof.
                     (Qle_to_QleT' _ _ H2c2) (lw0_q_of_nat_nonneg (Datatypes.S (2 * j))))).
 Qed.
 
-(* ---------- QeqT 侧移桥（QltT 目标的 == 迁移，t_vanish/sin_vanish 共用） ---------- *)
+(* ---------- The QeqT side-shift bridge (the == transfer for QltT goals, shared by t_vanish/sin_vanish) ---------- *)
 
 Lemma lw0_pitB_conv_qeqL_ltT : forall (a b c : Q),
   QeqT a b -> QltT b c -> QltT a c.
 Proof.
   intros a b c Hab Hbc. apply Qlt_to_QltT.
   apply (Qle_lt_trans a b c).
-  - apply (qeq_imp_qle a b). exact (qeqT_imp_qeq _ _ Hab).
+  - apply QleT'_to_Qle. exact (qeq_imp_qle a b Hab).
   - exact (QltT_to_Qlt b c Hbc).
 Qed.
 
@@ -7942,7 +8063,7 @@ Proof.
   intros a b c Hab Hbc. apply Qlt_to_QltT.
   apply (Qlt_le_trans a b c).
   - exact (QltT_to_Qlt a b Hab).
-  - apply (qeq_imp_qle b c). exact (qeqT_imp_qeq _ _ Hbc).
+  - apply QleT'_to_Qle. exact (qeq_imp_qle b c Hbc).
 Qed.
 
 Lemma lw0_pitB_conv_t_vanish : forall (c : Q) (eps : Q),
@@ -7972,6 +8093,7 @@ Proof.
     - apply (qleT'_trans ((Qnum c)#1) (lw0_q_of_nat M1)
                          (lw0_q_of_nat (Datatypes.S M1))).
       + apply (qeq_leT' ((Qnum c)#1) (lw0_q_of_nat M1)).
+      apply qeq_imp_qeqT.
         assert (EZ : Z.of_nat (Z.to_nat (Qnum c)) = Qnum c)
           by (apply Z2Nat.id; exact Hnum0).
         unfold lw0_q_of_nat, M1. rewrite EZ. apply Qeq_refl.
@@ -8002,9 +8124,8 @@ Proof.
         * apply (qeq_leT' (lw0_q_of_nat (Datatypes.S (2 * j))
                             * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
                            (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j)))
-                            * lw0_q_of_nat (Datatypes.S (2 * j)))
-                           (Qmult_comm (lw0_q_of_nat (Datatypes.S (2 * j)))
-                                       (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j)))))).
+                            * lw0_q_of_nat (Datatypes.S (2 * j)))).
+          apply qeq_imp_qeqT. apply Qmult_comm.
         * apply (lw0_pitB_conv_mult_le_l (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
                            (lw0_q_of_nat (Datatypes.S (2 * j)))
                            (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))).
@@ -8055,6 +8176,7 @@ Proof.
                            (q_pow (1#2) L * t M1)).
         * apply (qeq_leT' (t M1 * q_pow (1#2) ((M - M1)%nat))
                           (q_pow (1#2) ((M - M1)%nat) * t M1)).
+        apply qeq_imp_qeqT.
           exact (Qmult_comm (t M1) (q_pow (1#2) ((M - M1)%nat))).
         * apply Qle_to_QleT'. apply Qmult_le_compat_r.
           -- exact (QleT'_to_Qle _ _
@@ -8072,12 +8194,12 @@ Proof.
                          ((1#2) * eps)).
       + apply (lw0_pitB_conv_mult_le_l (q_pow (1#2) L) (t M1)
                  (q_pow (2#1) L * ((1#2) * eps)) HL).
-        apply Qle_to_QleT'. apply q_pow_nonneg.
-        apply (Qlt_le_weak 0%Q (1#2)%Q).
-        apply (QltT_to_Qlt 0%Q (1#2)%Q).
-        unfold QltT. reflexivity.
+        apply q_pow_nonneg.
+        assert (H2p : QleT' 0 (2#1)%Q) by (unfold QleT'; reflexivity).
+        exact H2p.
       + apply (qeq_leT' (q_pow (1#2) L * (q_pow (2#1) L * ((1#2) * eps)))
                         ((1#2) * eps)).
+      apply qeq_imp_qeqT.
         assert (Ec12 : QeqT ((1#2) * (2#1))%Q 1%Q)
           by (unfold QeqT; cbn; reflexivity).
         rewrite (Qmult_assoc (q_pow (1#2) L) (q_pow (2#1) L) ((1#2) * eps)).
@@ -8092,10 +8214,12 @@ Proof.
     * apply (Qmult_lt_compat_r (1#2)%Q 1%Q eps).
       -- exact (QltT_to_Qlt _ _ Heps).
       -- apply (QltT_to_Qlt 0%Q 1%Q). unfold QltT. reflexivity.
-    * apply QleT'_to_Qle. apply (qeq_leT' (1%Q * eps) eps (Qmult_1_l eps)).
+    * apply QleT'_to_Qle. apply (qeq_leT' (1%Q * eps) eps).
+apply qeq_imp_qeqT. apply (Qmult_1_l eps).
+
 Qed.
 
-(* ---------- 引理一终形：σ_M → sin 的 Cauchy 尾形 eps 见证 ---------- *)
+(* ---------- Lemma one final form: the Cauchy-tail eps witness of σ_M → sin ---------- *)
 
 Lemma lw0_pitB_conv_sin_vanish : forall (q : Q) (eps : Q), QltT 0 eps ->
   sigT (fun M0 : nat => forall M N : nat, (M0 <= M)%nat -> (M <= N)%nat ->
@@ -8153,7 +8277,8 @@ Proof.
         * apply (Qmult_lt_compat_r (1#2)%Q 1%Q eps).
           -- exact (QltT_to_Qlt _ _ Heps).
           -- apply (QltT_to_Qlt 0%Q 1%Q). unfold QltT. reflexivity.
-        * apply QleT'_to_Qle. apply (qeq_leT' (1%Q * eps) eps (Qmult_1_l eps)). }
+        * apply QleT'_to_Qle. apply (qeq_leT' (1%Q * eps) eps).
+          apply qeq_imp_qeqT. apply (Qmult_1_l eps). }
       apply Qlt_to_QltT.
       apply (Qlt_le_trans (2%Q * (q_pow (Qabs q) (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M))))
                           ((1#2) * eps) eps).
@@ -8172,7 +8297,7 @@ Proof.
   - exact (eq_sym Ed).
 Qed.
 
-(* ---------- (γ) 引理二：γ 侧 cos 实例四件（零 Prop 直写；2j 指标沿 tstep N 泛形对应） ---------- *)
+(* ---------- (gamma) Lemma two: the four cos-instance pieces (zero direct Prop; the 2j index follows the tstep N general form) ---------- *)
 
 Lemma lw0_pitB_conv_cos_term_abs : forall (j : nat) (q : Q),
   QeqT (Qabs (cos_term j q))
@@ -8181,9 +8306,10 @@ Proof.
   intros j q. apply qeq_imp_qeqT. unfold cos_term, Qdiv.
   rewrite Qabs_Qmult, Qabs_Qmult.
   rewrite (qeqT_imp_qeq _ _ (lw0_pitB_conv_qabs_pow q (2 * j))).
-  rewrite (lw0_Qabs_pos_eq (Qinv (q_fact (2 * j))))
-    by (apply Qle_to_QleT'; apply Qinv_le_0_compat;
-        apply (Qlt_le_weak 0%Q); apply q_fact_pos).
+  assert (Hqa : Qabs (Qinv (q_fact (2 * j))) == Qinv (q_fact (2 * j)))
+    by (apply lw0_Qabs_pos_eq; apply Qle_to_QleT'; apply Qinv_le_0_compat;
+        apply (Qlt_le_weak 0%Q); exact (QltT_to_Qlt _ _ (q_fact_pos (2 * j)))).
+  setoid_rewrite Hqa.
   destruct (lw0_pitB_conv_m1_cases j) as [b Hc]. destruct b;
     rewrite (qeqT_imp_qeq _ _ Hc); simpl; ring.
 Qed.
@@ -8241,9 +8367,8 @@ Proof.
           -- apply (qeq_leT' (lw0_q_of_nat (Datatypes.S (2 * j))
                               * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
                              (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j)))
-                              * lw0_q_of_nat (Datatypes.S (2 * j)))
-                             (Qmult_comm (lw0_q_of_nat (Datatypes.S (2 * j)))
-                                         (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j)))))).
+                              * lw0_q_of_nat (Datatypes.S (2 * j)))).
+             apply qeq_imp_qeqT. apply Qmult_comm.
           -- apply (lw0_pitB_conv_mult_le_l (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
                        (lw0_q_of_nat (Datatypes.S (2 * j)))
                        (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))).
@@ -8262,9 +8387,8 @@ Proof.
           -- apply (qeq_leT' (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j)))
                               * lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))
                              (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))
-                              * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
-                             (Qmult_comm (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
-                                         (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))).
+                              * lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))).
+             apply qeq_imp_qeqT. apply Qmult_comm.
           -- apply (lw0_pitB_conv_mult_le_l (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))
                        (lw0_q_of_nat (Datatypes.S (Datatypes.S (2 * j))))
                        (lw0_q_of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))).
@@ -8314,6 +8438,7 @@ Proof.
                        (2 * (q_pow (Qabs q) (2 * M) / q_fact (2 * M)))).
     + apply (qeq_leT' (2%Q * ((1#2) * (q_pow (Qabs q) (2 * M) / q_fact (2 * M))))
                       (q_pow (Qabs q) (2 * M) / q_fact (2 * M))).
+    apply qeq_imp_qeqT.
       rewrite (Qmult_assoc 2%Q (1#2) (q_pow (Qabs q) (2 * M) / q_fact (2 * M))).
       rewrite (qeqT_imp_qeq _ _ Ec2h).
       apply (Qmult_1_l (q_pow (Qabs q) (2 * M) / q_fact (2 * M))).
@@ -8321,9 +8446,9 @@ Proof.
                          (1%Q * (q_pow (Qabs q) (2 * M) / q_fact (2 * M)))
                          (2 * (q_pow (Qabs q) (2 * M) / q_fact (2 * M)))).
       * apply (qeq_leT' (q_pow (Qabs q) (2 * M) / q_fact (2 * M))
-                        (1%Q * (q_pow (Qabs q) (2 * M) / q_fact (2 * M)))
-                        (Qeq_sym _ _ (Qmult_1_l (q_pow (Qabs q) (2 * M)
-                                              / q_fact (2 * M))))).
+                        (1%Q * (q_pow (Qabs q) (2 * M) / q_fact (2 * M)))).
+        apply qeq_imp_qeqT. apply (Qeq_sym _ _ (Qmult_1_l (q_pow (Qabs q) (2 * M)
+                                              / q_fact (2 * M)))).
       * apply Qle_to_QleT'. apply Qmult_le_compat_r.
         -- assert (H12 : QltT 1%Q 2%Q) by (unfold QltT, Qlt_bool; reflexivity).
            exact (Qlt_le_weak 1%Q 2%Q (QltT_to_Qlt 1%Q 2%Q H12)).
@@ -8331,7 +8456,7 @@ Proof.
                     (lw0_pitB_conv_t_nonneg (Qabs q) (2 * M) Hqnn)).
 Qed.
 
-(* ---------- (γ) 阈值族偶指标版：γ 侧第三件（tstep N:=2j 直取零移位） ---------- *)
+(* ---------- (gamma) The even-index version of the threshold family: the third gamma-side piece (tstep N:=2j taken with zero shift) ---------- *)
 
 Lemma lw0_pitB_conv_t_vanish_even : forall (c : Q) (eps : Q),
   QleT' 0 c -> QltT 0 eps ->
@@ -8360,6 +8485,7 @@ Proof.
     - apply (qleT'_trans ((Qnum c)#1) (lw0_q_of_nat M1)
                          (lw0_q_of_nat (Datatypes.S M1))).
       + apply (qeq_leT' ((Qnum c)#1) (lw0_q_of_nat M1)).
+      apply qeq_imp_qeqT.
         assert (EZ : Z.of_nat (Z.to_nat (Qnum c)) = Qnum c)
           by (apply Z2Nat.id; exact Hnum0).
         unfold lw0_q_of_nat, M1. rewrite EZ. apply Qeq_refl.
@@ -8416,6 +8542,7 @@ Proof.
                            (q_pow (1#2) L * t M1)).
         * apply (qeq_leT' (t M1 * q_pow (1#2) ((M - M1)%nat))
                           (q_pow (1#2) ((M - M1)%nat) * t M1)).
+        apply qeq_imp_qeqT.
           exact (Qmult_comm (t M1) (q_pow (1#2) ((M - M1)%nat))).
         * apply Qle_to_QleT'. apply Qmult_le_compat_r.
           -- exact (QleT'_to_Qle _ _
@@ -8433,12 +8560,12 @@ Proof.
                          ((1#2) * eps)).
       + apply (lw0_pitB_conv_mult_le_l (q_pow (1#2) L) (t M1)
                  (q_pow (2#1) L * ((1#2) * eps)) HL).
-        apply Qle_to_QleT'. apply q_pow_nonneg.
-        apply (Qlt_le_weak 0%Q (1#2)%Q).
-        apply (QltT_to_Qlt 0%Q (1#2)%Q).
-        unfold QltT. reflexivity.
+        apply q_pow_nonneg.
+        assert (H2p : QleT' 0 (2#1)%Q) by (unfold QleT'; reflexivity).
+        exact H2p.
       + apply (qeq_leT' (q_pow (1#2) L * (q_pow (2#1) L * ((1#2) * eps)))
                         ((1#2) * eps)).
+      apply qeq_imp_qeqT.
         assert (Ec12 : QeqT ((1#2) * (2#1))%Q 1%Q)
           by (unfold QeqT; cbn; reflexivity).
         rewrite (Qmult_assoc (q_pow (1#2) L) (q_pow (2#1) L) ((1#2) * eps)).
@@ -8453,10 +8580,12 @@ Proof.
     * apply (Qmult_lt_compat_r (1#2)%Q 1%Q eps).
       -- exact (QltT_to_Qlt _ _ Heps).
       -- apply (QltT_to_Qlt 0%Q 1%Q). unfold QltT. reflexivity.
-    * apply QleT'_to_Qle. apply (qeq_leT' (1%Q * eps) eps (Qmult_1_l eps)).
+    * apply QleT'_to_Qle. apply (qeq_leT' (1%Q * eps) eps).
+apply qeq_imp_qeqT. apply (Qmult_1_l eps).
+
 Qed.
 
-(* ---------- (γ) 引理二终形：γ_M → cos 的 Cauchy 尾形 eps 见证 ---------- *)
+(* ---------- (gamma) Lemma two final form: the Cauchy-tail eps witness of γ_M → cos ---------- *)
 
 Lemma lw0_pitB_conv_cos_vanish : forall (q : Q) (eps : Q), QltT 0 eps ->
   sigT (fun M0 : nat => forall M N : nat, (M0 <= M)%nat -> (M <= N)%nat ->
@@ -8514,7 +8643,8 @@ Proof.
         * apply (Qmult_lt_compat_r (1#2)%Q 1%Q eps).
           -- exact (QltT_to_Qlt _ _ Heps).
           -- apply (QltT_to_Qlt 0%Q 1%Q). unfold QltT. reflexivity.
-        * apply QleT'_to_Qle. apply (qeq_leT' (1%Q * eps) eps (Qmult_1_l eps)). }
+        * apply QleT'_to_Qle. apply (qeq_leT' (1%Q * eps) eps).
+          apply qeq_imp_qeqT. apply (Qmult_1_l eps). }
       apply Qlt_to_QltT.
       apply (Qlt_le_trans (2%Q * (q_pow (Qabs q) (2 * M) / q_fact (2 * M)))
                           ((1#2) * eps) eps).
@@ -8533,9 +8663,9 @@ Proof.
   - exact (eq_sym Ed).
 Qed.
 
-(* ---------- (γ) pwi 配对尾权重引擎＋pair 两件（零 Prop 直写；τ_M 义务形 QleT' (pwi τ 0 c) (Wg * t_M)） ---------- *)
+(* ---------- (gamma) The pwi pairing-tail weight engine + the two pair pieces (zero direct Prop; the τ_M obligation form QleT' (pwi τ 0 c) (Wg * t_M)) ---------- *)
 
-(* pwi p k c := Σ_j |p_j|·|c|^{j+1}/(k+j+1) —— |c·eval(ai p k)(c)| 的逐项占优权重。 *)
+(* pwi p k c := Σ_j |p_j|·|c|^{j+1}/(k+j+1), the term-by-term dominating weight of |c·eval(ai p k)(c)|. *)
 Fixpoint lw0_pitB_conv_pwi (p : QPoly) (k : nat) (c : Q) : Q :=
   match p with
   | nil => 0%Q
@@ -8591,6 +8721,7 @@ Proof.
       with (lw0_pitB_conv_pwi q k c).
     change (lw0_pitB_conv_pwi nil k c) with 0%Q.
     apply (qeq_leT' (lw0_pitB_conv_pwi q k c) (0%Q + lw0_pitB_conv_pwi q k c)).
+    apply qeq_imp_qeqT.
     rewrite Qplus_0_l. apply Qeq_refl.
   - destruct q as [| b q'].
     + change (lw0_pitB_conv_pwi (qpoly_add (cons a p) nil) k c)
@@ -8598,6 +8729,7 @@ Proof.
       change (lw0_pitB_conv_pwi nil k c) with 0%Q.
       apply (qeq_leT' (lw0_pitB_conv_pwi (cons a p) k c)
                       (lw0_pitB_conv_pwi (cons a p) k c + 0%Q)).
+      apply qeq_imp_qeqT.
       rewrite Qplus_0_r. apply Qeq_refl.
     + assert (HH0 : QleT' 0 (Qabs c / lw0_q_of_nat (Datatypes.S k))).
       { apply Qle_to_QleT'. apply Qmult_le_0_compat.
@@ -8642,8 +8774,8 @@ Proof.
                      + lw0_pitB_conv_pwi q' (Datatypes.S k) c)
                     (IH q' (Datatypes.S k) c)).
               apply Qle_to_QleT'. apply Qabs_nonneg.
-           ++ apply qeq_leT'. ring.
-      * apply qeq_leT'. ring.
+           ++ apply qeq_leT'. apply qeq_imp_qeqT. ring.
+      * apply qeq_leT'. apply qeq_imp_qeqT. ring.
 Qed.
 
 Lemma lw0_pitB_conv_pwi_mul_le : forall (a : Q) (f g : QPoly) (k : nat) (c : Q),
@@ -8672,6 +8804,7 @@ Proof.
                  + Qabs c * lw0_pitB_conv_pwi (qpoly_mul f g) (Datatypes.S k) c))
              (Qabs a * lw0_pitB_conv_pwi g k c
               + Qabs c * lw0_pitB_conv_pwi (qpoly_mul f g) (Datatypes.S k) c)).
+    apply qeq_imp_qeqT.
     + rewrite (qeqT_imp_qeq _ _ (lw0_pitB_conv_pwi_scalar a g k c)).
       assert (Ec0 : QeqT (Qabs 0%Q) 0%Q) by (unfold QeqT; cbn; reflexivity).
       rewrite (qeqT_imp_qeq _ _ Ec0).
@@ -8685,6 +8818,7 @@ Proof.
   intro p. induction p as [| a p IH]; intros k c.
   - change (lw0_pitB_conv_pwi nil k c) with 0%Q.
     apply (qeq_leT' (Qabs (c * qpoly_eval (lw0_qp_ai nil k) c)) 0%Q).
+    apply qeq_imp_qeqT.
     change (qpoly_eval (lw0_qp_ai nil k) c) with 0%Q.
     rewrite (Qmult_0_r c). apply Qeq_refl.
   - assert (Hltpos : Qlt 0 ((Z.of_nat (Datatypes.S k) # 1)%Q)).
@@ -8736,7 +8870,7 @@ Proof.
   apply (qleT'_trans (Qabs (lw0_qp_pair f g q))
                      (Qabs (q * qpoly_eval (lw0_qp_ai (qpoly_mul f g) 0) q))
                      (lw0_pitB_conv_pwi (qpoly_mul f g) 0 q)).
-  - apply qeq_leT'.
+  - apply qeq_leT'. apply qeq_imp_qeqT.
     unfold lw0_qp_pair, lw0_qp_antideriv. cbn [qpoly_eval].
     apply Qabs_wd. ring.
   - exact (lw0_pitB_conv_pwi_ai_le (qpoly_mul f g) 0 q).
@@ -8751,7 +8885,8 @@ Lemma lw0_pitB_conv_pair_vanish : forall (tau : nat -> QPoly) (Wg c eps : Q),
     QltT (Qabs (c * qpoly_eval (lw0_qp_ai (tau M) 0) c)) eps).
 Proof.
   intros tau Wg c eps Hc0 Heps HWg Hob.
-  assert (Hne : Wg == 0%Q -> False) by (intros Hw0; exact (qltT_not_eq_zero Wg HWg Hw0)).
+  assert (Hne : Wg == 0%Q -> False)
+    by (intros Hw0; exact (match qltT_not_eq_zero Wg HWg (qeq_imp_qeqT _ _ Hw0) with end)).
   assert (HepsW : QltT 0 (eps * / Wg)%Q).
   { apply Qlt_to_QltT. apply Qmult_lt_0_compat.
     - exact (QltT_to_Qlt _ _ Heps).
@@ -8789,7 +8924,7 @@ Proof.
       apply (Qmult_1_r eps).
 Qed.
 
-(* ---------- 随块 PA 锚（N_β＝35＝声明面 25＋pwi 十件逐名追加；判定包锚数式 198＋N_β 供件） ---------- *)
+(* ---------- With-block PA anchor (N_beta = 35 = 25 declared + the ten pwi pieces appended name by name; the decision-package anchor count 198 + N_beta supply) ---------- *)
 Print Assumptions lw0_pitB_conv_lw0_succ.
 Print Assumptions lw0_pitB_conv_mult_le_l.
 Print Assumptions lw0_pitB_conv_pow2_ge.
@@ -8828,68 +8963,85 @@ Print Assumptions lw0_pitB_conv_pair_vanish.
 
 
 
-(* [出处] 基座＝_tlw175 沙箱整件 LW0PiIrrational.v 6,577 行 md5
-   2b104ee962b90d9a4129fe593d13249d（cp 入 _tlw183_sbx 前后双记全等）。
-   入位锚点＝_tlw175 块（Print Assumptions lw0_Ktel_num22）之后、主语句备档区
-   之前；随块无既有行改动、无 Separate Extraction 名单改动（本块零新可计算名）。 *)
-(* [数学判定（本段实测）] 经典分解恒等式 I(q)=F(0)−cos q·F(q)+sin q·F'(q)
-   （I(q)=∫₀^q f_n·sin，F=Σ(−1)^j f^(2j)）双路手算坐真：(a,b,n,q)=(1,1,2,1)
-   时 I(1)≈0.00786 与 11−11·cos1−6·sin1≈0.007849 吻合（F(0)=11、F(1)=11、
-   F'(1)=−6；K=F(0)+F(q)=22）。q=1（无 π 前提）时 I(1)≈0.00786≠22＝K——
-   无前提传输命题为假，_tlw175 复证反例裁决；π 条件（sin q=0∧cos q=−1）下
-   I(q)=F(0)+F(q)=K 闭合。 *)
-(* [传输两语句逐字备档（终装取用形；证明体未落＝响亮缺供声明，禁假语句、
-   禁承认词面，沿 _tlw175 先例）]
-   [本段 vm_compute 判定（n=2,b=1,q=1 实测）]：lw0_Wb 1 1 2 0 = 1/240，
-   而 ∫f_2·sin 首项 = (1/2)·B(4,3)·1 = 1/120 ⟹ Wb_j = 真级数项的 1/q_fact n 倍
-   （Wb_1 = 1/4032 = (−1/2016)/2 同证；_tlw173 实测 0.00392＝altsum Wb 部分和
-   与 I(1)/2＝0.00393 截断吻合）。故传输语句 K 侧必须携带 / q_fact n 归一：
-   语句一（传输本体）：
+(* [Provenance] The base = the whole sandbox file _tlw175 LW0PiIrrational.v, 6,577 lines, md5
+   2b104ee962b90d9a4129fe593d13249d (recorded equal before and after the cp into _tlw183_sbx).
+   Placement anchor = after the _tlw175 block (Print Assumptions lw0_Ktel_num22) and before the
+   main-statement archive area; no existing-line changes and no Separate Extraction list changes with the
+   block (this block adds no new computable names). *)
+(* [Mathematical verdict (measured in this segment)] The classical decomposition identity
+   I(q)=F(0)-cos q·F(q)+sin q·F'(q) (I(q)= integral from 0 to q of f_n·sin, F=Σ(-1)^j f^(2j)) is
+   confirmed by two independent hand computations: at (a,b,n,q)=(1,1,2,1), I(1)≈0.00786 agrees with
+   11-11·cos1-6·sin1≈0.007849 (F(0)=11, F(1)=11, F'(1)=-6; K=F(0)+F(q)=22). At q=1 (no pi premise)
+   I(1)≈0.00786 ≠ 22 = K, so the premise-free transport statement is false, re-confirming the
+   counterexample ruling of _tlw175; under the pi condition (sin q=0 and cos q=-1),
+   I(q)=F(0)+F(q)=K closes. *)
+(* [Verbatim archive of the two transport statements (the final-assembly consumption form; the proof
+   bodies are not landed = a loud missing-supply declaration; no false statements, no admitted literals,
+   following the _tlw175 precedent)]
+   [The vm_compute verdict of this segment (measured at n=2, b=1, q=1)]: lw0_Wb 1 1 2 0 = 1/240, while
+   the first term of the integral of f_2·sin = (1/2)·B(4,3)·1 = 1/120, hence Wb_j = 1/q_fact n times the
+   true series term (Wb_1 = 1/4032 = (-1/2016)/2 by the same token; the _tlw173 measurement 0.00392
+   matches the truncated altsum Wb partial sum against I(1)/2 = 0.00393). The transport statement must
+   therefore carry the / q_fact n normalization on the K side.
+   Statement one (the transport body):
    Lemma lw0_pi_transport_Wb_Ktel : forall (B q : Q) (n : nat)
      (Hc : cauchy (fun m : nat => altsum (lw0_Wb B q n) m)),
      real_eq real_pi_geom (real_const (Qnum q # Zpos (Qden q))) ->
      real_eq (lw0_L_of_seq (lw0_Wb B q n) Hc)
              (lw0_L_of_seq (lw0_Ktel_seq (Qnum q) (Zpos (Qden q)) n)
                            (lw0_Ktel_cauchy (Qnum q) (Zpos (Qden q)) n)).
-   （变体：L(Wb) 与 real_const (lw0_K a' b' n / q_fact n) 的 real_eq 形——
-     两形二择一，取决于 Ktel 侧是否同步乘 q_fact n，归一架桥钉定后择定。）
-   语句二（复合推论，K 侧带 q_fact n 归一——终装取用形候选）：
+   (Variant: the real_eq form of L(Wb) and real_const (lw0_K a' b' n / q_fact n):
+   one of the two forms, depending on whether the Ktel side multiplies q_fact n in step; to be fixed once
+   the normalization bridge is pinned.)
+   Statement two (the composite corollary, the K side with the q_fact n normalization, the
+   final-assembly consumption-form candidate):
    Lemma lw0_pi_transport_Wb_K : forall (B q : Q) (n : nat)
      (Hc : cauchy (fun m : nat => altsum (lw0_Wb B q n) m)),
      real_eq real_pi_geom (real_const (Qnum q # Zpos (Qden q))) ->
      real_eq (lw0_L_of_seq (lw0_Wb B q n) Hc)
              (real_const (lw0_K (Qnum q) (Zpos (Qden q)) n / q_fact n)).
-   [指标面警示（响亮，后续件第一议题）]：K/n! 归一下 Kq 整数承载位
-   （lw0_K_integer 给 K=(w#1)，K/n! 非必整）与主语句闸门布线的自洽性
-   未钉——Wb 定义面 /n! 与 Ktel/K 面（无 /n!）的归一架桥（Wb 侧乘
-   q_fact n 或 L 对象换底）须先钉定再填装，禁粗配对。） *)
-(* [与 _tlw174 预跑 Hconn 对照（终装核对）] Hconn（Variable）: forall (B q : Q)
-   (n : nat) (Hc : cauchy ...), real_eq (lw0_L_of_seq (lw0_Wb B q n) Hc)
-   (real_const Kq)。终装替换：Hconn := fun B q n Hc =>
-   lw0_pi_transport_Wb_K B q n Hc Hpi（π 前提穿到主语句假设位 Hpi：
-   real_eq real_pi_geom (real_const (a / b))，与 Variable 面仅多一假设参，
-   实例化 B:=Qabs b、q:=a/b、n:=lw0_n_select (10*d0) 0%nat、Hc:=步 2 柯西面
-   （lw0_pi_chain_L_cauchy (Qabs b) (a/b) (10*d0) 0 Hab Hq0 Hq103）、
-   Kq:=lw0_K (Qnum (a/b)) (Zpos (Qden (a/b))) (lw0_n_select (10*d0) 0)
-   （整数见证 lw0_K_integer 随取）——_tlw174 六步布线（步 1／步 3+4／供件③／
-   闸门）零改动。 *)
+   [Index-face warning (loud; the first issue of the follow-up pieces)]: the self-consistency of the
+   integer carrying position of Kq under the K/n! normalization (lw0_K_integer gives K=(w#1); K/n! need
+   not be integral) with the gate wiring of the main statement is not pinned; the normalization bridge
+   between the /n! of the Wb definition face and the Ktel/K faces (without /n!) (multiplying the Wb side
+   by q_fact n, or changing the base of the L object) must be pinned before filling; coarse pairing is
+   forbidden.) *)
+(* [Cross-check against the _tlw174 pre-run Hconn (final-assembly verification)] Hconn (Variable):
+   forall (B q : Q) (n : nat) (Hc : cauchy ...),
+   real_eq (lw0_L_of_seq (lw0_Wb B q n) Hc) (real_const Kq).
+   Final-assembly substitution: Hconn := fun B q n Hc =>
+   lw0_pi_transport_Wb_K B q n Hc Hpi (the pi premise threads through to the main-statement assumption
+   position Hpi: real_eq real_pi_geom (real_const (a / b)), which differs from the Variable face by one
+   assumption argument only); instantiate B:=Qabs b, q:=a/b, n:=lw0_n_select (10*d0) 0%nat, Hc:=the
+   step-2 Cauchy face (lw0_pi_chain_L_cauchy (Qabs b) (a/b) (10*d0) 0 Hab Hq0 Hq103) and
+   Kq:=lw0_K (Qnum (a/b)) (Zpos (Qden (a/b))) (lw0_n_select (10*d0) 0) (the integer witness
+   lw0_K_integer comes along); the six-step wiring of _tlw174 (steps 1 / 3+4 / supply 3 / the gate) is
+   unchanged. *)
 
-(* ---- π 条件推论砖（本段绿件）：1 + cos q == 0（实层） ----
-   分解恒等式实层组装的首块砖：π 前提经 lw0_cos_endpoint_transport 降为
-   cos q = −1，再经 real_plus 双边合同件 lw0_sin_plus_eq_compat 闭合
-   1 + cos q == 0。sin q == 0 侧已在件（lw0_sin_endpoint_transport 绿）。 *)
+(* ---- The pi-condition corollary brick (a green piece of this segment): 1 + cos q == 0 (the Real
+   layer) ----
+   The first brick of the Real-layer assembly of the decomposition identity: the pi premise is lowered
+   by lw0_cos_endpoint_transport to cos q = -1, then closed as 1 + cos q == 0 by the two-sided Real
+   congruence piece lw0_sin_plus_eq_compat. The sin q == 0 side is already on file
+   (lw0_sin_endpoint_transport green). *)
 
 Lemma lw0_real_const_refl : forall c : Q, real_eq (real_const c) (real_const c).
 Proof.
   intros c. apply real_eq_of_zero_diff. intro n.
-  cbn [projT1 real_const]. ring.
+  apply qeq_imp_qeqT. cbn [projT1 real_const]. ring.
 Qed.
 
 Lemma lw0_one_plus_neg_one_zero :
   real_eq (real_plus (real_const 1) (real_const (-1)%Q)) (real_const 0).
 Proof.
   apply real_eq_of_zero_diff. intro n.
-  change ((1 + (-1) - 0) == 0)%Q. ring.
+  apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_const 1) (real_const (-1)%Q) n)),
+          (qeqT_imp_qeq _ _ (real_opp_proj (real_const (-1)%Q) n)),
+          (qeqT_imp_qeq _ _ (real_const_proj 1 n)),
+          (qeqT_imp_qeq _ _ (real_const_proj (-1)%Q n)),
+          (qeqT_imp_qeq _ _ (real_const_proj 0 n)).
+  ring.
 Qed.
 
 Lemma lw0_pi_one_plus_cos_zero : forall a b : Q,
@@ -8912,39 +9064,43 @@ Print Assumptions lw0_real_const_refl.
 Print Assumptions lw0_one_plus_neg_one_zero.
 Print Assumptions lw0_pi_one_plus_cos_zero.
 
-(* ================= §6 末段 ④ 归一架桥＋强化压制（_tlw190）施工面 ================= *)
-(* [出处] 基座＝_tlw183 沙箱整件 LW0PiIrrational.v 6,662 行 md5
-   a52dad5a5126c53aef8a3b2bff41697a（cp 入 _tlw190_sbx 前后双记全等）。
-   入位锚点＝_tlw183 块（Print Assumptions lw0_pi_one_plus_cos_zero）之后、
-   主语句备档区之前；随块零既有行改动、零 Separate Extraction 名单改动
-   （本块全部新名为 Lemma，纯证明面，无新可计算定义名）。
-   命名空间：lw0_pitS_*（π transport Scale 桥面）＋乙件主名 lw0_pi_w0n_lt1。
-   [Arch-1 标定（依 _tlw183 判定结论：lw0_Wb 逐项＝∫f_n·sin 级数项的 1/q_fact n 倍，
-   π 条件下 L(Wb) = K/q_fact n 非 K）] 受界对象改为缩放序列
-   Wb' := fun j => q_fact n * lw0_Wb b q n j（逐项 Q 乘，cauchy 保持）：
-   甲(a) 归一架桥＝altsum 逐项线性（Q 层）＋cauchy 正缩放保持＋实层桥
+(* ================= Section 6 final segment 4: the normalization bridge + reinforced domination (_tlw190) construction face ================= *)
+(* [Provenance] The base = the whole sandbox file _tlw183 LW0PiIrrational.v, 6,662 lines, md5
+   a52dad5a5126c53aef8a3b2bff41697a (recorded equal before and after the cp into _tlw190_sbx).
+   Placement anchor = after the _tlw183 block (Print Assumptions lw0_pi_one_plus_cos_zero) and before
+   the main-statement archive area; zero existing-line changes and zero Separate Extraction list changes
+   with the block (every new name of this block is a Lemma, pure proof face, no new computable definition
+   names).
+   Namespace: lw0_pitS_* (the pi transport Scale bridge face) + the Part-B main name lw0_pi_w0n_lt1.
+   [Arch-1 calibration (per the verdict of _tlw183: each lw0_Wb term = 1/q_fact n times a series term of
+   the integral of f_n·sin, so under the pi condition L(Wb) = K/q_fact n, not K)] The bounded object is
+   changed to the scaled sequence Wb' := fun j => q_fact n * lw0_Wb b q n j (termwise Q multiplication,
+   Cauchy preserved):
+   Part A(a) the normalization bridge = termwise linearity of altsum (Q level) + Cauchy preserved under
+   positive scaling + the Real-layer bridge
    real_eq (L(Wb')) (real_mult (real_const (q_fact n)) (L(Wb)))
-   （real_mult 逐点形，S02 real_mult_proj 勘明后零成本落绿）；
-   甲(b) 终装复合形＝scale-up ∘ 语句二传输 ∘ q_fact 消去，分解为三语句：
-   S1＝lw0_pitS_scale_const（const-transport，绿）、S2＝_tlw183 备档语句二
-   （传输件供体，本块以条件组装件 lw0_pitS_compose_Wbn_K 把它作假设位
-   先行闭闸）、S3＝lw0_pitS_qfact_elim（Q 层消去，绿）。
-   Kq 整数位自洽：终装复合形 RHS 取 real_const (lw0_K a' b' n) 直承
-   （零 /n!）——/n! 全部被 Wb' 分子岸 q_fact n 吸收，lw0_K_integer 的
-   (w#1) 承载位原样可用。
-   [数值先行实录（本块绿件 lw0_pitS_num_* vm_compute 铁证）]
-   (1,1,n) j=0 缩放值 q_fact n·Wb₀：n=2 → 1/120、n=3、n=5、n=42
-   （d=1,k=0 的 lw0_n_select (10·1) 0）全 <1；桥两态：altsum Wb' 3 ==
-   2·altsum Wb 3 且 Wb 3 == (1/2)·Wb' 3（漏乘 q_fact n 即错半，两态齐）；
-   消去两态：q_fact 2·(lw0_K 1 1 2 / q_fact 2) == lw0_K 1 1 2 == 22。
-   [乙件路线（强化压制＝③ 的 q_fact 分子岸升级，W'_0 < 1）] 闭式
-   q_fact n·Wb₀ == b^n·q^(2n+2)·(n+1)!/(2n+2)!，经 lw0_q_fact_split
-   因子表（(2n+2)! = (n+1)!·(n+2)⋯(2n+2)）与 lw0_fact_range_ge_pow
-   尾段幂下界压到 d^n·(100/9)^(S n)/(n+2)^(S n)，再经 (5/9) 线性比
-   q_of_nat d·(100/9) ≤ (5/9)·(n+2)（⟸ 20d ≤ n+2 ⟸ n = 22+2·max k (10d)
-   ≥ 22+20d）与闭数值锚 (5/9)^n ≤ 5/9、500/81 < 24 ≤ n+2 收 <1。 *)
+   (the pointwise real_mult form; landed green at zero cost after surveying S02 real_mult_proj);
+   Part A(b) the final-assembly composite form = scale-up after the statement-two transport and q_fact
+   elimination, decomposed into three statements:
+   S1 = lw0_pitS_scale_const (const-transport, green), S2 = the archived statement two of _tlw183 (the
+   transport supply donor; this block closes it first at an assumption position via the conditional
+   assembly piece lw0_pitS_compose_Wbn_K), S3 = lw0_pitS_qfact_elim (Q-level elimination, green).
+   Self-consistency of the integer position of Kq: the RHS of the final-assembly composite form takes
+   real_const (lw0_K a' b' n) directly (no /n!); the whole /n! is absorbed by the q_fact n of the Wb'
+   numerator side, and the (w#1) carrying position of lw0_K_integer remains usable as is.
+   [Numerical-first record (the vm_compute hard evidence of the green pieces lw0_pitS_num_* of this
+   block)] (1,1,n) j=0 scaled value q_fact n·Wb_0: for n=2 gives 1/120, and for n=3, n=5, n=42 (the
+   lw0_n_select (10·1) 0 of d=1, k=0) all < 1; the two states of the bridge: altsum Wb' 3 == 2·altsum
+   Wb 3 and Wb 3 == (1/2)·Wb' 3 (omitting the factor q_fact n halves it wrongly; both states checked);
+   the two states of the elimination: q_fact 2·(lw0_K 1 1 2 / q_fact 2) == lw0_K 1 1 2 == 22.
+   [Part-B route (reinforced domination = the q_fact numerator-side upgrade of segment 3, W'_0 < 1)]
+   The closed form q_fact n·Wb_0 == b^n·q^(2n+2)·(n+1)!/(2n+2)!, via the factor table of
+   lw0_q_fact_split ((2n+2)! = (n+1)!·(n+2)···(2n+2)) and the tail-segment power lower bound
+   lw0_fact_range_ge_pow, is pressed to d^n·(100/9)^(S n)/(n+2)^(S n), then via the (5/9) linear ratio
+   q_of_nat d·(100/9) <= (5/9)·(n+2) (implied by 20d <= n+2, implied by n = 22+2·max k (10d)
+   >= 22+20d) and the closed numerical anchors (5/9)^n <= 5/9 and 500/81 < 24 <= n+2 it ends below 1. *)
 
-(* ---- Q 层小件 ---- *)
+(* ---- Q-level small pieces ---- *)
 
 Lemma lw0_pitS_qne0_of_pos : forall x : Q, QltT 0 x -> ~ (x == 0).
 Proof.
@@ -8978,7 +9134,9 @@ Lemma lw0_pitS_q_pow_mul : forall (x y : Q) (t : nat),
 Proof.
   intros x y t. induction t as [|t IH].
   - reflexivity.
-  - rewrite (q_pow_succ x t), (q_pow_succ y t), (q_pow_succ (x * y) t).
+  - rewrite (qeqT_imp_qeq _ _ (q_pow_succ x t)),
+            (qeqT_imp_qeq _ _ (q_pow_succ y t)),
+            (qeqT_imp_qeq _ _ (q_pow_succ (x * y) t)).
     rewrite <- IH. ring.
 Qed.
 
@@ -9032,14 +9190,14 @@ Proof.
     reflexivity. }
   apply (qleT'_trans _ ((y * z) * / z)%Q).
   - apply (qleT'_trans _ ((x * z) * / z)%Q).
-    + apply qeq_leT'.
+    + apply qeq_leT'. apply qeq_imp_qeqT.
       rewrite <- (Qmult_assoc x z (/ z)), (Qmult_inv_r z Hne), Qmult_1_r.
       reflexivity.
     + apply Qle_to_QleT'. apply Qmult_le_compat_r.
       * exact (QleT'_to_Qle _ _ H).
       * apply (Qlt_le_weak 0). apply Qinv_lt_0_compat.
         apply QltT_to_Qlt. exact Hz0.
-  - apply qeq_leT'. exact E.
+  - apply qeq_leT'. apply qeq_imp_qeqT. exact E.
 Qed.
 
 Lemma lw0_pitS_pow_dec_helper : forall (x : Q) (t : nat),
@@ -9047,12 +9205,12 @@ Lemma lw0_pitS_pow_dec_helper : forall (x : Q) (t : nat),
 Proof.
   intros x t H0 H1.
   apply (qleT'_trans _ (x * q_pow x t)%Q).
-  - apply qeq_leT'. apply q_pow_succ.
+  - apply qeq_leT'. exact (q_pow_succ x t).
   - apply (qleT'_trans _ (1 * q_pow x t)%Q).
     + apply Qle_to_QleT'. apply Qmult_le_compat_r.
       * exact (QleT'_to_Qle _ _ H1).
-      * apply q_pow_nonneg. exact (QleT'_to_Qle _ _ H0).
-    + apply qeq_leT'. rewrite Qmult_1_l. reflexivity.
+      * apply QleT'_to_Qle. apply q_pow_nonneg. exact H0.
+    + apply qeq_leT'. apply qeq_imp_qeqT. rewrite Qmult_1_l. reflexivity.
 Qed.
 
 Lemma lw0_pitS_pow_le_base : forall (x : Q) (n : nat),
@@ -9069,20 +9227,20 @@ Proof.
   destruct n as [|n']; [ lia | apply Haux ].
 Qed.
 
-(* ---- 甲(a)-1：altsum 逐项标量线性（Q 层） ---- *)
+(* ---- Part A(a)-1: termwise scalar linearity of altsum (Q level) ---- *)
 
 Lemma lw0_pitS_altsum_scale : forall (V : nat -> Q) (c : Q) (m : nat),
   altsum (fun j : nat => c * V j) m == c * altsum V m.
 Proof.
   intros V c m. induction m as [|m IH].
   - unfold altsum.
-    rewrite (altsum_acc_0_eq true (fun j : nat => c * V j) 0%nat),
-            (altsum_acc_0_eq true V 0%nat). ring.
+    rewrite (qeqT_imp_qeq _ _ (altsum_acc_0_eq true (fun j : nat => c * V j) 0%nat)),
+            (qeqT_imp_qeq _ _ (altsum_acc_0_eq true V 0%nat)). ring.
   - replace (Datatypes.S m)%nat with (m + 1)%nat by lia.
     rewrite lw0_altsum_add, lw0_altsum_add, !lw0_acc_sgp_one, IH. ring.
 Qed.
 
-(* ---- 甲(a)-2：cauchy 在正缩放下保持 ---- *)
+(* ---- Part A(a)-2: Cauchy preserved under positive scaling ---- *)
 
 Lemma lw0_pitS_cauchy_scale : forall (V : nat -> Q) (c : Q),
   QltT 0 c -> cauchy (fun m : nat => altsum V m) ->
@@ -9118,26 +9276,28 @@ Proof.
   rewrite E2 in Hsc. exact Hsc.
 Qed.
 
-(* ---- 甲(a)-3：实层归一架桥（Arch-1 语句逐字：L(Wb') ≡ q_fact n·L(Wb)） ---- *)
+(* ---- Part A(a)-3: the Real-layer normalization bridge (Arch-1 statement verbatim: L(Wb') ≡ q_fact n·L(Wb)) ---- *)
 
 Lemma lw0_pitS_sbridge_scale : forall (b q : Q) (n : nat)
   (Hc : cauchy (fun m : nat => altsum (lw0_Wb b q n) m)),
   real_eq (lw0_L_of_seq (fun j : nat => q_fact n * lw0_Wb b q n j)
                         (lw0_pitS_cauchy_scale (lw0_Wb b q n) (q_fact n)
-                          (Qlt_to_QltT 0 (q_fact n) (q_fact_pos n)) Hc))
+                          (q_fact_pos n) Hc))
           (real_mult (real_const (q_fact n)) (lw0_L_of_seq (lw0_Wb b q n) Hc)).
 Proof.
   intros b q n Hc. apply real_eq_of_zero_diff. intro m.
-  rewrite real_mult_proj. cbn [projT1 real_const lw0_L_of_seq].
+  apply qeq_imp_qeqT.
+  pose proof (qeqT_imp_qeq _ _ (real_mult_proj (real_const (q_fact n)) (lw0_L_of_seq (lw0_Wb b q n) Hc) m)) as Hmp.
+  rewrite Hmp. cbn [projT1 real_const lw0_L_of_seq].
   rewrite lw0_pitS_altsum_scale. ring.
 Qed.
 
-(* ---- 甲(b)-S1：const-transport（复合形工作档；L 层最小线性） ---- *)
+(* ---- Part A(b)-S1: const-transport (the composite working draft; minimal linearity at the L layer) ---- *)
 
 Lemma lw0_pitS_const_eq : forall u v : Q, u == v -> real_eq (real_const u) (real_const v).
 Proof.
   intros u v H. apply real_eq_of_zero_diff. intro m.
-  cbn [projT1 real_const]. rewrite H. ring.
+  apply qeq_imp_qeqT. cbn [projT1 real_const]. rewrite H. ring.
 Qed.
 
 Lemma lw0_pitS_scale_const : forall (V : nat -> Q) (c y : Q)
@@ -9177,7 +9337,7 @@ Proof.
   rewrite E2 in Hsc. exact Hsc.
 Qed.
 
-(* ---- 甲(b)-S3：q_fact 消去（Q 层；Kq 整数位零 /n! 直承的代数根据） ---- *)
+(* ---- Part A(b)-S3: q_fact elimination (Q level; the algebraic ground for the /n!-free direct carrying of the integer position of Kq) ---- *)
 
 Lemma lw0_pitS_qfact_elim : forall (a b : Z) (n : nat),
   q_fact n * (lw0_K a b n / q_fact n) == lw0_K a b n.
@@ -9186,7 +9346,7 @@ Proof.
   exact (lw0_q_fact_ne0 n).
 Qed.
 
-(* ---- 甲(b) 条件组装（绿）：语句二在位即终装复合形 ---- *)
+(* ---- Part A(b) conditional assembly (green): statement two in place is the final-assembly composite form ---- *)
 
 Lemma lw0_pitS_compose_Wbn_K : forall (B q : Q) (n : nat)
   (Hc : cauchy (fun m : nat => altsum (lw0_Wb B q n) m)),
@@ -9194,25 +9354,25 @@ Lemma lw0_pitS_compose_Wbn_K : forall (B q : Q) (n : nat)
           (real_const (lw0_K (Qnum q) (Zpos (Qden q)) n / q_fact n)) ->
   real_eq (lw0_L_of_seq (fun j : nat => q_fact n * lw0_Wb B q n j)
                         (lw0_pitS_cauchy_scale (lw0_Wb B q n) (q_fact n)
-                          (Qlt_to_QltT 0 (q_fact n) (q_fact_pos n)) Hc))
+                          (q_fact_pos n) Hc))
           (real_const (lw0_K (Qnum q) (Zpos (Qden q)) n)).
 Proof.
   intros B q n Hc H2.
   apply (real_eq_trans
     (lw0_L_of_seq (fun j : nat => q_fact n * lw0_Wb B q n j)
                   (lw0_pitS_cauchy_scale (lw0_Wb B q n) (q_fact n)
-                    (Qlt_to_QltT 0 (q_fact n) (q_fact_pos n)) Hc))
+                    (q_fact_pos n) Hc))
     (real_const (q_fact n * (lw0_K (Qnum q) (Zpos (Qden q)) n / q_fact n)))
     (real_const (lw0_K (Qnum q) (Zpos (Qden q)) n))).
   - exact (lw0_pitS_scale_const (lw0_Wb B q n) (q_fact n)
              (lw0_K (Qnum q) (Zpos (Qden q)) n / q_fact n) Hc
              (lw0_pitS_cauchy_scale (lw0_Wb B q n) (q_fact n)
-               (Qlt_to_QltT 0 (q_fact n) (q_fact_pos n)) Hc)
-             (Qlt_to_QltT 0 (q_fact n) (q_fact_pos n)) H2).
+               (q_fact_pos n) Hc)
+             (q_fact_pos n) H2).
   - apply lw0_pitS_const_eq. apply lw0_pitS_qfact_elim.
 Qed.
 
-(* ---- 数值两态判据（vm_compute 铁证） ---- *)
+(* ---- The two-state numerical criterion (vm_compute hard evidence) ---- *)
 
 Lemma lw0_pitS_num_bridge :
   (altsum (fun j : nat => q_fact 2 * lw0_Wb 1 1 2 j) 3
@@ -9235,7 +9395,7 @@ Lemma lw0_pitS_num_w0n :
        * lw0_Wb 1 1 (lw0_n_select (10 * 1) 0) 0) 1.
 Proof. repeat split; vm_compute; reflexivity. Qed.
 
-(* ---- 乙件第 1 步闭式：j = 0 缩放恒等（q_fact 分子岸吸收定义面 /n!） ---- *)
+(* ---- Part B step 1 closed form: the j = 0 scaling identity (the q_fact numerator side absorbs the /n! of the definition face) ---- *)
 
 Lemma lw0_pitS_Wbn0_scale_eq : forall (b q : Q) (n : nat),
   q_fact n * lw0_Wb b q n 0 ==
@@ -9251,10 +9411,10 @@ Proof.
   rewrite E1, Qmult_1_r.
   apply (lw0_pitS_qmul_div_cancel (q_fact n)).
   - exact (lw0_q_fact_ne0 n).
-  - apply lw0_pitS_qne0_of_pos. apply Qlt_to_QltT. apply q_fact_pos.
+  - apply lw0_pitS_qne0_of_pos. apply q_fact_pos.
 Qed.
 
-(* ---- 乙件核：任意 n ≥ 22+20d 的强化压制 ---- *)
+(* ---- The Part-B core: reinforced domination for every n >= 22+20d ---- *)
 
 Lemma lw0_pitS_w0n_core : forall (b q : Q) (d n : nat),
   QltT 0 b -> QleT' 0 q -> QleT' q (10 / 3) -> QleT' b (lw0_q_of_nat d) ->
@@ -9295,11 +9455,11 @@ Proof.
     - apply Qlt_to_QltT. unfold Qlt. reflexivity.
     - apply Qle_to_QleT'.
       apply (Qle_trans _ (lw0_q_of_nat d * 100)%Q).
-      + apply QleT'_to_Qle. apply qeq_leT'. ring.
+      + apply QleT'_to_Qle. apply qeq_leT'. apply qeq_imp_qeqT. ring.
       + apply (Qle_trans _ (lw0_q_of_nat (5 * (n + 2)))).
         * apply QleT'_to_Qle.
           apply (qleT'_trans _ (lw0_q_of_nat (100 * d))).
-          -- apply qeq_leT'.
+          -- apply qeq_leT'. apply qeq_imp_qeqT.
              assert (Eq1 : (lw0_q_of_nat d * 100)%Q
                            == lw0_q_of_nat (100 * d)%nat).
              { rewrite (lw0_pitS_qof_mul 100 d).
@@ -9307,7 +9467,7 @@ Proof.
                apply Qmult_comm. }
              exact Eq1.
           -- apply lw0_q_of_nat_le_mono. lia.
-        * apply QleT'_to_Qle. apply qeq_leT'.
+        * apply QleT'_to_Qle. apply qeq_leT'. apply qeq_imp_qeqT.
           assert (Eq2 : (5 * lw0_q_of_nat (n + 2))%Q
                         == lw0_q_of_nat (5 * (n + 2))%nat).
           { rewrite (lw0_pitS_qof_mul 5 (n + 2)).
@@ -9342,14 +9502,14 @@ Proof.
   { rewrite (lw0_q_pow_add (10 / 3) (Datatypes.S n) (Datatypes.S n)),
       (lw0_pitS_q_pow_mul (10 / 3) (10 / 3) (Datatypes.S n)).
     assert (E1009 : ((10 / 3) * (10 / 3))%Q == (100 # 9)%Q) by reflexivity.
-    rewrite E1009. apply q_pow_succ. }
+    rewrite E1009. exact (qeqT_imp_qeq _ _ (q_pow_succ (100 # 9) n)). }
   assert (HMsucc : (q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n
                     * lw0_q_of_nat (Datatypes.S (Datatypes.S n))
                     == q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n)))
                              (Datatypes.S n))%Q).
   { rewrite (Qmult_comm (q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n)
               (lw0_q_of_nat (Datatypes.S (Datatypes.S n)))).
-    rewrite <- (q_pow_succ (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n).
+    rewrite <- (qeqT_imp_qeq _ _ (q_pow_succ (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n)).
     reflexivity. }
   assert (Hqt : forall u v w : Q, u == v -> QltT w u -> QltT w v).
   { intros u v w Huv Hwu. apply Qlt_to_QltT. rewrite <- Huv.
@@ -9382,7 +9542,7 @@ Proof.
                         * (500 # 81))%Q).
   { apply (qleT'_trans _
       (q_pow (lw0_q_of_nat d * (100 # 9)) n * (100 # 9))%Q).
-    - apply qeq_leT'.
+    - apply qeq_leT'. apply qeq_imp_qeqT.
       rewrite <- (lw0_pitS_q_pow_mul (lw0_q_of_nat d) (100 # 9) n). ring.
     - apply (qleT'_trans _
         (q_pow ((5 # 9) * lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n
@@ -9395,14 +9555,14 @@ Proof.
           (q_pow (5 # 9) n
            * q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n
            * (100 # 9))%Q).
-        * apply qeq_leT'.
+        * apply qeq_leT'. apply qeq_imp_qeqT.
           rewrite (lw0_pitS_q_pow_mul (5 # 9)
                     (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n).
           reflexivity.
         * apply (qleT'_trans _
             (q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n
              * (q_pow (5 # 9) n * (100 # 9)))%Q).
-          -- apply qeq_leT'. ring.
+          -- apply qeq_leT'. apply qeq_imp_qeqT. ring.
           -- apply (qleT'_trans _
               (q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n
                * ((5 # 9) * (100 # 9)))%Q).
@@ -9425,7 +9585,7 @@ Proof.
                             (Datatypes.S (Datatypes.S n))) n
                             (lw0_q_of_nat_nonneg
                               (Datatypes.S (Datatypes.S n))))).
-            ++ apply qeq_leT'. reflexivity. }
+            ++ apply qeq_leT'. apply qeq_imp_qeqT. reflexivity. }
   assert (Hb0 : QleT' 0 b)
     by (apply Qle_to_QleT'; apply (Qlt_le_weak 0); apply QltT_to_Qlt; exact Hb).
   assert (Hbpow : QleT' (q_pow b n) (q_pow (lw0_q_of_nat d) n))
@@ -9440,7 +9600,7 @@ Proof.
                           * q_pow q (Datatypes.S n + Datatypes.S n))%Q).
     - apply Qle_to_QleT'. apply Qmult_le_compat_r.
       + exact (QleT'_to_Qle _ _ Hbpow).
-      + apply q_pow_nonneg. exact (QleT'_to_Qle _ _ Hq0).
+      + apply QleT'_to_Qle. apply q_pow_nonneg. exact Hq0.
     - apply Qle_to_QleT'.
       rewrite (Qmult_comm (q_pow (lw0_q_of_nat d) n)
                 (q_pow q (Datatypes.S n + Datatypes.S n))),
@@ -9448,8 +9608,8 @@ Proof.
                 (q_pow (10 / 3) (Datatypes.S n + Datatypes.S n))).
       apply Qmult_le_compat_r.
       + exact (QleT'_to_Qle _ _ Hqp).
-      + apply q_pow_nonneg.
-        exact (QleT'_to_Qle _ _ (lw0_q_of_nat_nonneg d)). }
+      + apply QleT'_to_Qle. apply q_pow_nonneg.
+        exact (lw0_q_of_nat_nonneg d). }
   apply Qlt_to_QltT. rewrite lw0_pitS_Wbn0_scale_eq.
   replace (2 * n + 2)%nat with (Datatypes.S n + Datatypes.S n)%nat by lia.
   replace (n + 1)%nat with (Datatypes.S n)%nat by lia.
@@ -9494,7 +9654,7 @@ Proof.
     + apply (lw0_leT'_ltT_trans _
         (q_pow (lw0_q_of_nat d) n
          * ((100 # 9) * q_pow (100 # 9) n))%Q).
-      * apply qeq_leT'. rewrite Pform. reflexivity.
+      * apply qeq_leT'. apply qeq_imp_qeqT. rewrite Pform. reflexivity.
       * apply (lw0_leT'_ltT_trans _
           (q_pow (lw0_q_of_nat (Datatypes.S (Datatypes.S n))) n
            * (500 # 81))%Q).
@@ -9503,26 +9663,24 @@ Proof.
 Qed.
 
 (* ============================================================
-   模块：lw0_pi_d0_of ／ lw0_pi_d0_absorb（d0 自然数吸收）
-   使命：对任意正有理数 |b|，给出自然数阈值
-         d0 := Z.to_nat (Z.succ (Qceiling (Qabs b)))（上取整加一，
-         |b| 严格小于 d0 且无负截断歧义），并证明
-         QleT' (Qabs b) (lw0_q_of_nat d0)——即 |b| 被 d0 的
-         nat→Q 嵌入吸收；供 lw0_pi_w0n_lt1 第四前提
-         QleT' b (lw0_q_of_nat d) 以 b := Qabs b、d := d0
-         按 b 选阈值直接代入。
-   依赖：本件 lw0_q_of_nat 界面（nat→Q 嵌入）与 QleT'/QltT
-         序型及其桥接引理 Qle_to_QleT'、QltT_to_Qlt；Stdlib
-         QArith（Qle_ceiling、Qle_trans、Qlt_le_weak）、
-         ZArith（Z.to_nat、Z.succ、Z2Nat.id）、Lia。
-   对标：Niven, A simple proof that pi is irrational（1947）
-         链内阈值选择；上取整见证配方同本件 lw0_Wb_vanish
-         （Qceiling 上取整＋Z.to_nat (Z.succ …)）。
-   构造性：语句 Set 层承载（QltT/QleT'、nat）；零公理、
-         零承认、零经典逻辑；支持 Separate Extraction。
-   编译配方：coqc -Q ConstructiveWorld_vo "" LW0PiIrrational.v
-         （独立预验形：Require Import LW0PiIrrational. 检验件，
-         双 loadpath -Q . "" -Q ConstructiveWorld_vo ""）
+   Module: lw0_pi_d0_of / lw0_pi_d0_absorb (d0 natural-number absorption)
+   Mission: for every positive rational |b|, give the natural-number threshold
+         d0 := Z.to_nat (Z.succ (Qceiling (Qabs b))) (ceiling plus one;
+         |b| is strictly less than d0 with no negative-truncation ambiguity), and prove
+         QleT' (Qabs b) (lw0_q_of_nat d0), i.e. |b| is absorbed by the nat-to-Q embedding of d0;
+         consumed by the fourth premise QleT' b (lw0_q_of_nat d) of lw0_pi_w0n_lt1 with b := Qabs b
+         and d := d0 substituted directly, selecting the threshold by b.
+   Dependencies: the lw0_q_of_nat interface of this file (the nat-to-Q embedding) and the QleT'/QltT
+         order types with their bridge lemmas Qle_to_QleT' and QltT_to_Qlt; Stdlib QArith
+         (Qle_ceiling, Qle_trans, Qlt_le_weak), ZArith (Z.to_nat, Z.succ, Z2Nat.id), Lia.
+   References: Niven, A simple proof that pi is irrational (1947), the threshold selection inside
+         that chain; the ceiling-witness recipe as in lw0_Wb_vanish of this file (Qceiling ceiling +
+         Z.to_nat (Z.succ ...)).
+   Constructivity: the statements are carried at the Set level (QltT/QleT', nat); zero axioms, zero
+         admissions, zero classical logic; supports Separate Extraction.
+   Build: coqc -Q ConstructiveWorld_vo "" LW0PiIrrational.v (the standalone pre-verification form:
+         Require Import LW0PiIrrational. in the check file, double loadpath -Q . ""
+         -Q ConstructiveWorld_vo "")
    ============================================================ *)
 
 Definition lw0_pi_d0_of (b : Q) : nat := Z.to_nat (Z.succ (Qceiling (Qabs b))).
@@ -9548,7 +9706,7 @@ Qed.
 
 Print Assumptions lw0_pi_d0_absorb.
 
-(* ---- 乙件主名：强化压制（③ 的 q_fact n 分子岸升级，W'_0 < 1） ---- *)
+(* ---- The Part-B main name: reinforced domination (the q_fact n numerator-side upgrade of segment 3, W'_0 < 1) ---- *)
 
 Lemma lw0_pi_w0n_lt1 : forall (b q : Q) (d k : nat),
   QltT 0 b -> QleT' 0 q -> QleT' q (10 / 3) -> QleT' b (lw0_q_of_nat d) ->
@@ -9584,22 +9742,25 @@ Print Assumptions lw0_pitS_Wbn0_scale_eq.
 Print Assumptions lw0_pitS_w0n_core.
 Print Assumptions lw0_pi_w0n_lt1.
 
-(* ---------- π 传输语句面（尾项估计假设形） ---------- *)
-(* 模块名与数学使命：lw0_pi_transport_Wb_K_tail——π 前提下 Wb 交错和序列
-   与 K 的 q_fact 归一值的实层传输语句，规范实例化形（序列 B 槽钉 q 的
-   分母位 (Zpos (Qden q) # 1)）；余留分析缺口（sin/cos 部分和尾界联合给出
-   的 N(eps) 显式见证，Niven 分解实层组装）以显式尾项估计假设承载——
-   该假设消去即得终装传输语句。
-   依赖清单：lw0_real_eq_const_tail、lw0_Wb、lw0_K、q_fact、lw0_altsum_add、
-   lw0_altseq_rem_le、lw0_Wb_seq_nonneg、lw0_Wb_seq_decr、lw0_QltT_le、
-   altsum、altsum_sgp（皆在件绿，均在本块之前定义）。
-   对标行：语句形沿主语句备档区传输语句修正形（B 全称消除、钉
-   (Zpos (Qden q) # 1) 规范实例化形）；尾项假设形沿 lw0_real_eq_const_tail
-   前提位逐字。
-   构造性注记：语句与两尾件全 Set 载体（QeqT/QltT/real_eq/cauchy/sigT），
-   零裸 Prop；尾项配对界（任意起点的首项支配形）为 N(eps) 显式见证
-   构造的机械面实例，供后续段与 π 桥合流消去尾项假设。
-   编译配方：coqc -Q ConstructiveWorld_vo "" -Q . ""（本件名随所在箱）。 *)
+(* ---------- The pi transport statement face (the tail-term-estimate assumption form) ---------- *)
+(* Module name and mathematical mission: lw0_pi_transport_Wb_K_tail, the Real-layer transport
+   statement between the Wb alternating-sum sequence and the q_fact-normalized K under the pi premise,
+   in the canonical instantiation form (the sequence B slot pinned to the denominator position of q,
+   (Zpos (Qden q) # 1)); the residual analytic gap (an explicit N(eps) witness jointly given by the
+   sin/cos partial-sum tail bounds, the Niven decomposition assembled in the Real layer) is carried as an
+   explicit tail-term-estimate assumption; eliminating that assumption yields the final-assembly
+   transport statement.
+   Dependency list: lw0_real_eq_const_tail, lw0_Wb, lw0_K, q_fact, lw0_altsum_add,
+   lw0_altseq_rem_le, lw0_Wb_seq_nonneg, lw0_Wb_seq_decr, lw0_QltT_le, altsum, altsum_sgp (all green on
+   file, all defined before this block).
+   Reference lines: the statement form follows the corrected transport statement of the main-statement
+   archive area (B universally eliminated, pinned to the (Zpos (Qden q) # 1) canonical instantiation
+   form); the tail-term assumption form follows the premise position of lw0_real_eq_const_tail verbatim.
+   Constructivity note: the statement and the two tail pieces are carried entirely at Set
+   (QeqT/QltT/real_eq/cauchy/sigT), zero bare Prop; the tail-term pairing bound (the leading-term
+   domination form from arbitrary starts) is the mechanical-face instance of the explicit N(eps) witness
+   construction, consumed later when the pi bridge conflues and eliminates the tail assumption.
+   Build: coqc -Q ConstructiveWorld_vo "" -Q . "" (the file name follows its box). *)
 Lemma lw0_pi_transport_Wb_K_tail : forall (q : Q) (n : nat)
   (Hc : cauchy (fun m : nat => altsum (lw0_Wb (Zpos (Qden q) # 1)%Q q n) m)),
   (forall eps : Q, QltT 0 eps ->
@@ -9615,8 +9776,10 @@ Proof.
   exact Ht.
 Qed.
 
-(* 尾项配对界：Wb 交错和前向差的绝对值被起点项支配——非负＋递减
-   下的首项支配形（余项引擎直收），N(eps) 显式见证构造的原料件。 *)
+(* The tail-term pairing bound: the absolute value of the forward difference of the Wb alternating sum
+   is dominated by the starting term; the leading-term domination form under nonnegativity + decrease
+   (collected directly by the remainder engine), the raw material piece for the explicit N(eps) witness
+   construction. *)
 Lemma lw0_Wb_altsum_pair_tail : forall (b q : Q) (n : nat),
   QltT 0 b -> QltT 0 q -> QleT' q (10 / 3) -> (2 <= n)%nat ->
   forall (m r : nat),
@@ -9633,7 +9796,7 @@ Proof.
                   - altsum (lw0_Wb b q n) m)%Q)
            (Qabs (altsum_acc (altsum_sgp m) (lw0_Wb b q n) m r))
            (lw0_Wb b q n m)).
-  - apply qeq_leT'. apply Qabs_wd. exact Ed.
+  - apply qeq_leT'. apply qeq_imp_qeqT. apply Qabs_wd. exact Ed.
   - apply lw0_altseq_rem_le.
     + intros k. apply lw0_Wb_seq_nonneg;
         [ apply lw0_QltT_le; exact Hb | exact Hq ].
@@ -9644,45 +9807,52 @@ Qed.
 Print Assumptions lw0_pi_transport_Wb_K_tail.
 Print Assumptions lw0_Wb_altsum_pair_tail.
 
-(* ---------- π 桥承载块：N(eps) 值识别半·qp 配对收敛承载形（transport eps 链段 2） ----------
-   模块名与数学使命：把 311 lw0_pi_transport_Wb_K_tail 之显式尾项假设 Ht 的值识别半
-   做成实在战术链——主件 lw0_pi_pair_conv_altsum_tail 沿 α 桥 lw0_pitB_bridge
-   （altsum(Wb)(S m) == (1/n!)·<f,σ_m>，零前提在件绿）把 Wb 侧 eps 尾项形式
-   规约到 qp 配对侧收敛形式（Niven IBP 机器的原生栖息面）；承载件
-   lw0_pi_transport_Wb_K_ht_gap 按 prescribed 供件接口
-   （lw0_pi_transport_Wb_K_ht 同型＋一显式缺口前提位）落语句面，余留分析
-   缺口（<f,σ_m>(q) → K 的实层收敛＝π 前提消项＋IBP 望远镜＋端点 K_leg
-   闭合，即 ③ B 车道 (β) 三项收敛装配余量）以显式假设承载，证体一行
-   （pair_conv 合流）闭合 PA 归零——GAPASUME 工艺沿 311 判例；prescribed
-   名 lw0_pi_transport_Wb_K_ht 本块让出不占，终形消缺口后
-   「lw0_pi_transport_Wb_K_ht q n Hpi := _ht_gap q n Hpi <niven 实例>」
-   一行落供件，321 Part B 三行原样生效。
-   依赖清单：lw0_pi_transport_Wb_K_tail（本块无直接使用——其使用在终形
-   终形三行；本块直依赖面如下）、lw0_pitB_bridge、lw0_Wb_altseq_cauchy、
-   lw0_Wb、lw0_K、lw0_niven_f、lw0_sin_qp、lw0_qp_pair、lw0_div_lt、
-   NatLe_drop、NatLe_lift、Qcompare_comp、Qlt_to_QltT、QltT_to_Qlt、
-   Qmult_lt_0_compat、Qmult_1_r、Qabs_wd、altsum、q_fact、q_fact_pos
-   （皆在件绿，均在本块之前定义）。
-   对标行：语句面沿 prescribed 供件签名逐字（π 前提带红点
-   1 勘修正形 real_const ((Qnum q # Qden q)%Q)——299 草案 Zpos 形病态
-   禁复活）；缺口假设形沿 lw0_pitB_conv_pair_vanish 结论同款 eps-sigT 形；
-   Hab 退出使用链按 §一.8② 裁定，正性接班微件 lw0_pi_b_den_pos 构造子级
-   闭合（Qcompare 0 < Zpos p）；尾界除法消去 lw0_div_lt 逐字使用。
-   构造性注记：全件 Set 载体（QeqT/QltT/real_eq/cauchy/sigT），零裸 Prop；
-   零承认词面（四禁词不直书）；π 前提在承载件面零消费（321 Part C 先例：
-   承载不使用合规，使用位在终形缺口实例内部）；段 3 升形已被 _tail 证体
-   固化（apply lw0_real_eq_const_tail），本块主件即终形 Ht 槽的机械全供。
-   编译配方：coqc -Q ConstructiveWorld_vo "" -Q . ""（本件名随所在箱）。 *)
+(* ---------- The pi bridge carrier block: the value-recognition half of N(eps) · the qp pairing
+   convergence carrying form (transport eps chain segment 2) ----------
+   Module name and mathematical mission: turn the value-recognition half of the explicit tail assumption
+   Ht of 311 lw0_pi_transport_Wb_K_tail into a genuine tactic chain. The main piece
+   lw0_pi_pair_conv_altsum_tail, along the alpha bridge lw0_pitB_bridge (altsum(Wb)(S m) ==
+   (1/n!)·<f,σ_m>, zero premises, green on file), reduces the Wb-side eps tail form to the qp-pairing-side
+   convergence form (the native habitat of the Niven IBP machine); the carrier piece
+   lw0_pi_transport_Wb_K_ht_gap lands a statement face per the prescribed supply interface (same type as
+   lw0_pi_transport_Wb_K_ht plus one explicit gap premise position); the residual analytic gap (the
+   Real-layer convergence <f,σ_m>(q) → K = the pi-premise elimination + the IBP telescope + the endpoint
+   K_leg closure, i.e. the margin of the three-term convergence assembly of B-lane segment 3 (beta)) is
+   carried as an explicit assumption, and a one-line proof body (the pair_conv confluence) closes the PA
+   to zero: the GAPASUME recipe follows the 311 precedent; the prescribed name lw0_pi_transport_Wb_K_ht
+   is vacated by this block, and after the final form eliminates the gap, the one line
+   "lw0_pi_transport_Wb_K_ht q n Hpi := _ht_gap q n Hpi <niven instance>" lands the supply and the three
+   lines of 321 Part B take effect as is.
+   Dependency list: lw0_pi_transport_Wb_K_tail (no direct use in this block; its use is in the three
+   lines of the final form; the direct dependency face of this block is as follows), lw0_pitB_bridge,
+   lw0_Wb_altseq_cauchy, lw0_Wb, lw0_K, lw0_niven_f, lw0_sin_qp, lw0_qp_pair, lw0_div_lt, NatLe_drop,
+   NatLe_lift, Qcompare_comp, Qlt_to_QltT, QltT_to_Qlt, Qmult_lt_0_compat, Qmult_1_r, Qabs_wd, altsum,
+   q_fact, q_fact_pos (all green on file, all defined before this block).
+   Reference lines: the statement face follows the prescribed supply signature verbatim (the corrected
+   form of the pi premise band red-point 1 survey, real_const ((Qnum q # Qden q)%Q); the ill-typed Zpos
+   form of the 299 draft is forbidden to revive); the gap assumption form follows the eps-sigT form of
+   the conclusion of lw0_pitB_conv_pair_vanish; the Hab exit-use chain follows the §1.8(2) ruling, and
+   the positivity relay micro-piece lw0_pi_b_den_pos closes at the constructor level (Qcompare
+   0 < Zpos p); the tail-bound division elimination uses lw0_div_lt verbatim.
+   Constructivity note: the whole piece is carried at Set (QeqT/QltT/real_eq/cauchy/sigT), zero bare
+   Prop; zero admitted literals (the four forbidden words are never written); the pi premise is consumed
+   zero times at the carrier face (the 321 Part C precedent: carrying without using is compliant; the use
+   site is inside the final-form gap instance); the segment-3 lift was already fixed in the proof body of
+   _tail (apply lw0_real_eq_const_tail), and the main piece of this block is the mechanical full supply of
+   the final Ht slot.
+   Build: coqc -Q ConstructiveWorld_vo "" -Q . "" (the file name follows its box). *)
 
-(* Hab 退出使用链接班微件（§一.8②）：钉界分母位 b' := (Zpos (Qden q) # 1)
-   的正性——Qcompare 构造子级闭（Qnum 0 = Z0，Z.compare 0 (Zpos p) = Lt）。 *)
+(* The Hab exit-use relay micro-piece (§1.8(2)): the positivity of the pinned-bound denominator
+   position b' := (Zpos (Qden q) # 1), closed at the Qcompare constructor level (Qnum 0 = Z0,
+   Z.compare 0 (Zpos p) = Lt). *)
 Lemma lw0_pi_b_den_pos : forall q : Q, QltT 0 ((Zpos (Qden q) # 1)%Q).
 Proof.
   intros q. destruct (Qden q); reflexivity.
 Qed.
 
-(* π 前提表示桥微件：q/1 == q——端点传输件（lw0_sin_endpoint_transport 等
-   a/b 形）在钉界 q 处的输入桥（Qinv (1#1) 定义归约，Qmult_1_r 收尾）。 *)
+(* The pi-premise representation bridge micro-piece: q/1 == q, the input bridge at the pinned q for
+   the endpoint transport pieces (the a/b forms such as lw0_sin_endpoint_transport) (Qinv (1#1)
+   definitional reduction, finished by Qmult_1_r). *)
 Lemma lw0_pi_qdiv_one_self : forall q : Q, (q / 1)%Q == q.
 Proof.
   intros q.
@@ -9690,8 +9860,9 @@ Proof.
   unfold Qdiv. rewrite E1. apply Qmult_1_r.
 Qed.
 
-(* 钉界 b' 处柯西证书（Hc 供件；Hab 退出使用链的接班实例）：泛型件
-   lw0_Wb_altseq_cauchy 在 B := b' 处实例化，正性槽喂 lw0_pi_b_den_pos。 *)
+(* The Cauchy certificate at the pinned b' (the Hc supply; the relay instance of the Hab exit-use
+   chain): the generic piece lw0_Wb_altseq_cauchy instantiated at B := b', with the positivity slot fed
+   lw0_pi_b_den_pos. *)
 Lemma lw0_pi_b'_altseq_cauchy : forall (q : Q) (n : nat),
   QltT 0 q -> QleT' q (10 / 3) -> (2 <= n)%nat ->
   cauchy (fun m : nat => altsum (lw0_Wb (Zpos (Qden q) # 1)%Q q n) m).
@@ -9704,8 +9875,9 @@ Proof.
   - exact Hn.
 Qed.
 
-(* Qeq 右岸 QltT 换形微件（Qcompare_comp 轮；E446/QEQREWRITE 合规通道——
-   Qeq 改写禁穿 QltT 壳，先在 Qcompare 层换岸再回注）。 *)
+(* The Qeq-to-right-side QltT conversion micro-piece (a Qcompare_comp turn; the E446/QEQREWRITE
+   compliant channel: a Qeq rewrite must not penetrate the QltT shell; first switch carriers at the
+   Qcompare layer and then reinject). *)
 Lemma lw0_pi_qeq_ltT_r : forall x y e : Q, x == y -> QltT y e -> QltT x e.
 Proof.
   intros x y e Hxy Hy.
@@ -9715,11 +9887,13 @@ Proof.
   unfold QltT, Qlt_bool. rewrite Hcmp. exact Hy.
 Qed.
 
-(* 主件：qp 配对收敛 ⟹ Wb 侧 eps 尾项形式（311 _tail 之 Ht 槽机械全供）。
-   沿 α 桥 lw0_pitB_bridge 换岸：altsum(Wb)(S m) == (1/n!)·<f,σ_m>，差式闭于
-   (1/n!)·(<f,σ_m>−c)（unfold Qdiv 后 ring）；尾界配对以 (eps·n!) 计（与
-   lw0_div_lt 的 y*z 参序逐字对齐），绝对值标度闭于 Qabs_wd 面后除法消去
-   lw0_div_lt 直收；后继指数经 NatLe_drop／NatLe_lift 轮换。 *)
+(* The main piece: qp pairing convergence implies the Wb-side eps tail form (the mechanical full
+   supply of the Ht slot of 311 _tail).
+   Carrier switch along the alpha bridge lw0_pitB_bridge: altsum(Wb)(S m) == (1/n!)·<f,σ_m>; the
+   difference is closed under (1/n!)·(<f,σ_m>-c) (ring after unfold Qdiv); the tail-bound pairing is
+   counted with (eps·n!) (aligned verbatim with the y*z argument order of lw0_div_lt); the absolute-value
+   scale is closed at the Qabs_wd face and then the division elimination lw0_div_lt collects it directly;
+   the successor exponents rotate through NatLe_drop / NatLe_lift. *)
 Lemma lw0_pi_pair_conv_altsum_tail : forall (b q : Q) (n : nat) (c : Q),
   (forall eps : Q, QltT 0 eps ->
      sigT (fun M : nat => forall m : nat, NatLe M m ->
@@ -9730,11 +9904,11 @@ Lemma lw0_pi_pair_conv_altsum_tail : forall (b q : Q) (n : nat) (c : Q),
 Proof.
   intros b q n c Hpair eps Heps.
   assert (Hqf : QltT 0 (q_fact n)).
-  { apply Qlt_to_QltT. apply q_fact_pos. }
+  { apply q_fact_pos. }
   assert (Hscale : QltT 0 (eps * q_fact n)).
   { apply Qlt_to_QltT. apply Qmult_lt_0_compat.
     - apply QltT_to_Qlt. exact Heps.
-    - apply q_fact_pos. }
+    - apply QltT_to_Qlt. apply q_fact_pos. }
   destruct (Hpair (eps * q_fact n) Hscale) as [M HM].
   exists (Datatypes.S M). intros m' Hm'.
   assert (Hle : (Datatypes.S M <= m')%nat) by exact (NatLe_drop _ _ Hm').
@@ -9753,7 +9927,7 @@ Proof.
       { assert (Hinvpos : Qle 0 (1 * / q_fact n)).
         { apply Qmult_le_0_compat.
           - unfold Qle. cbn [Qnum Qden]. lia.
-          - apply Qinv_le_0_compat. apply (Qlt_le_weak 0). apply q_fact_pos. }
+          - apply Qinv_le_0_compat. apply (Qlt_le_weak 0). apply QltT_to_Qlt. apply q_fact_pos. }
         apply (Qeq_trans
                  (Qabs (altsum (lw0_Wb b q n) (Datatypes.S m) - c / q_fact n))
                  (Qabs (1 / q_fact n
@@ -9772,17 +9946,22 @@ Proof.
                eps (q_fact n) Hqf HM).
 Qed.
 
-(* 承载件（GAPASUME 工艺沿 311 判例；321 prescribed 供件接口同型＋缺口位）：
-   段 2 供件承载形——余留分析缺口＝<f,σ_m>(q) → K 的实层收敛（Niven IBP
-   望远镜＋π 前提消项＋端点 K_leg 闭合，即 ③ B 车道 (β) 三项收敛装配余量，
-   终形施工逐字对表本假设面）；π 前提按红点 1 勘修正形承载
-   （real_const ((Qnum q # Qden q)%Q)），其使用位在终形缺口实例内部
-   （lw0_sin_endpoint_transport／lw0_cos_endpoint_transport 经
-   lw0_pi_qdiv_one_self 表示桥取用）。证体一行（pair_conv 合流）闭合。
-   prescribed 名 lw0_pi_transport_Wb_K_ht 让出不占：终形消缺口后
-   `Lemma lw0_pi_transport_Wb_K_ht : forall q n, <π前提> -> <Ht 形> :=
-     fun q n Hpi => lw0_pi_transport_Wb_K_ht_gap q n Hpi <niven 实例>`
-   一行落供件，321 Part B 三行原样入主件即终形活体。 *)
+(* The carrier piece (the GAPASUME recipe follows the 311 precedent; the same type as the 321
+   prescribed supply interface plus a gap position):
+   the segment-2 supply carrying form. The residual analytic gap = the Real-layer convergence
+   <f,σ_m>(q) → K (the Niven IBP telescope + the pi-premise elimination + the endpoint K_leg closure,
+   i.e. the margin of the three-term convergence assembly of B-lane segment 3 (beta); the final-form
+   construction is checked verbatim against this assumption face); the pi premise is carried in the
+   red-point-1 survey corrected form (real_const ((Qnum q # Qden q)%Q)), with its use site inside the
+   final-form gap instance (lw0_sin_endpoint_transport / lw0_cos_endpoint_transport consumed via the
+   lw0_pi_qdiv_one_self representation bridge). The proof body closes in one line (the pair_conv
+   confluence).
+   The prescribed name lw0_pi_transport_Wb_K_ht is vacated and not occupied: after the final form
+   eliminates the gap, the one line
+   Lemma lw0_pi_transport_Wb_K_ht : forall q n, <pi premise> -> <Ht form> :=
+     fun q n Hpi => lw0_pi_transport_Wb_K_ht_gap q n Hpi <niven instance>
+   lands the supply, and the three lines of 321 Part B go into the main piece as is, becoming the live
+   final form. *)
 Lemma lw0_pi_transport_Wb_K_ht_gap : forall (q : Q) (n : nat),
   real_eq real_pi_geom (real_const ((Qnum q # Qden q)%Q)) ->
   (forall eps : Q, QltT 0 eps ->
@@ -9800,7 +9979,7 @@ Proof.
            (lw0_K (Qnum q) (Zpos (Qden q)) n) Hgap).
 Qed.
 
-(* ---------- 随块 PA 锚 ---------- *)
+(* ---------- With-block PA anchor ---------- *)
 Print Assumptions lw0_pi_b_den_pos.
 Print Assumptions lw0_pi_qdiv_one_self.
 Print Assumptions lw0_pi_b'_altseq_cauchy.
@@ -9808,9 +9987,11 @@ Print Assumptions lw0_pi_qeq_ltT_r.
 Print Assumptions lw0_pi_pair_conv_altsum_tail.
 Print Assumptions lw0_pi_transport_Wb_K_ht_gap.
 
-(* ---- ② π 钉点端点微件对（钉点＝(Qnum q # Qden q) 规范拼写；
-        端点双件 a/b 形禁以 num/den 对实例化——值 q/(Qden q) 错点——
-        本对经 compat 核直供任意钉点） ---- *)
+(* ---- The pair of pi-pinned endpoint micro-pieces (the pinned point = the canonical spelling
+        (Qnum q # Qden q);
+        the endpoint pair in a/b form must not be instantiated with the num/den pair, a wrong point
+        q/(Qden q);
+        this pair supplies any pinned point directly through the compat core) ---- *)
 Lemma lw0_pi_pin_sin_zero : forall q : Q,
   real_eq real_pi_geom (real_const (Qnum q # Qden q)) ->
   real_eq (cauchy_real_sin (real_const (Qnum q # Qden q))) real_zero.
@@ -9836,17 +10017,20 @@ Qed.
 Print Assumptions lw0_pi_pin_sin_zero.
 Print Assumptions lw0_pi_pin_cos_neg_one.
 
-(* ---- ③ 主件块（终形替换完成注记）：主件终形活体已在位——行首 Theorem lw0_pi_transport_Wb_K 计 1（备档区带内，随块 PA 逐发全净 Closed）；本位原注释形态件（语句面草案＋骨架装配注记）功成拆除。 ---- *)
+(* ---- Segment 3 main-piece block (a completion note of the final-form replacement): the live final form of the main piece is in place. The count of Theorem lw0_pi_transport_Wb_K at line start is 1 (inside the archive band, every PA of the block closed clean); the original comment-form piece at this position (a statement-face draft + skeleton assembly notes) has been dismantled, its duty done. ---- *)
 
-(* ---- ⑤ F 家族预算单调件（切片 B2 die 链第一砖） ----
-   [使命] lw0_die p m = true 且 m ≤ k 则 lw0_die p k = true——F 家族使用位
-   （lw0_F_plus_deriv2 的 die (2·S J) 位）供件链的预算单调基座；niven_f_z
-   表长 2n+1（mono n·qminus_pow q n 卷积），B2 沿本件接 die-mul 链证
-   n ≤ J -> die (lw0_niven_f_z q b n) (2·S J) = true。
-   [依赖] lw0_die 定义（双支出形 Fixpoint）／andb_true_iff／NatLe 算术 lia。
-   [对标] F 家族段头注记（lw0_F_aux/lw0_F_plus_deriv2 使用形）。
-   [构造性注记] bool 等式面＋nat 算术，零 Q 层零 Prop 载体；零公理零经典。
-   [编译配方] 同④。 *)
+(* ---- Segment 5: the F-family budget monotonicity piece (the first brick of the slice B2 die chain)
+   ----
+   [Mission] if lw0_die p m = true and m <= k then lw0_die p k = true: the budget-monotonicity base of
+   the supply chain of the F-family use sites (the die (2·S J) position of lw0_F_plus_deriv2); the list
+   length of niven_f_z is 2n+1 (the convolution mono n·qminus_pow q n), and B2 proves along this file's
+   die-mul chain n <= J -> die (lw0_niven_f_z q b n) (2·S J) = true.
+   [Dependencies] the lw0_die definition (the double-spend Fixpoint) / andb_true_iff / NatLe arithmetic
+   lia.
+   [References] the F-family section-head notes (the use forms of lw0_F_aux/lw0_F_plus_deriv2).
+   [Constructivity note] bool equation face + nat arithmetic, zero Q layer, zero Prop carriers; zero
+   axioms, zero classical logic.
+   [Build] same as segment 4. *)
 Lemma lw0_die_budget_mono : forall (p : QPoly) (m k : nat),
   lw0_die p m = true -> (m <= k)%nat -> lw0_die p k = true.
 Proof.
@@ -9865,18 +10049,24 @@ Qed.
 
 Print Assumptions lw0_die_budget_mono.
 
-(* ---------- die 链 sharp 形六件（自建单 §③ 证体级落地） ---------- *)
-(* [使命] F 家族使用位（lw0_F_plus_deriv2 的 die (2·S J) 位）供件链六件：
-   die-scalar 消去／die-add 副加（341 新勘件）／die-mul sharp 形（S(a+b) 精确
-   预算——328 ⑦ 松形在迭代 mul 下预算松弛累积闭不住，341 sharp 裁定）／
-   mono·qminus_pow 两支件／niven_f 终件（J:=n 直接代入形）。
-   [依赖] lw0_die 定义（双支出形）／qpoly_add·scalar·mul（§1 区）／上邻块 ⑤
-   lw0_die_budget_mono／lw0_pi_mono·qminus_pow·niven_f 定义面／andb_true_iff／lia。
-   [对标] 328 B2 缺口清单⑥⑦之 282 侧自建形（205 箱松形异构禁混引）；
-   自建单六件表与 diechain draft 语句面逐字（证体修正四处响亮登记于 347/347R
-   回执；第四处＝347R：件 3 S a' 支 g0/g' 未绑定残病，实参回 g 整体）。
-   [构造性注记] bool 等式面＋nat 算术，零 Q 层零 Prop 载体；零承认零假设零经典。
-   [编译配方] cpu_guard 包裹；coqc -Q . "" -Q ConstructiveWorld_vo ""（9.1 全路径）。 *)
+(* ---------- The six sharp-form pieces of the die chain (self-built, landed at the proof-body level of a single Section 3) ---------- *)
+(* [Mission] six pieces of the supply chain of the F-family use sites (the die (2·S J) position of
+   lw0_F_plus_deriv2):
+   die-scalar elimination / die-add sub-additivity (the newly surveyed piece 341) / the sharp form of
+   die-mul (the exact budget S(a+b); under iterated mul the budget slack of the loose form of 328 (7)
+   accumulates and cannot be closed, the sharp ruling of 341) / the two branch pieces mono·qminus_pow /
+   the final niven_f piece (the J:=n direct substitution form).
+   [Dependencies] the lw0_die definition (the double-spend form) / qpoly_add·scalar·mul (the Section 1
+   area) / the neighboring block above, segment 5 lw0_die_budget_mono / the definition faces of
+   lw0_pi_mono·qminus_pow·niven_f / andb_true_iff / lia.
+   [References] the self-built form on the 282 side of items (6)(7) of the 328 B2 gap list (the loose
+   form of box 205 is of a different construction and must not be mixed in); the six self-built pieces
+   match the diechain draft statement face verbatim (four proof-body corrections registered loudly in the
+   347/347R receipts; the fourth = 347R: the g0/g' unbound defect of the S a' branch of piece 3, the
+   argument restored to g as a whole).
+   [Constructivity note] bool equation face + nat arithmetic, zero Q layer, zero Prop carriers; zero
+   admissions, zero assumptions, zero classical logic.
+   [Build] wrapped by cpu_guard; coqc -Q . "" -Q ConstructiveWorld_vo "" (9.1 full paths). *)
 Lemma lw0_die_scalar : forall (c : Q) (p : qpoly) (M : nat),
   lw0_die (qpoly_scalar c p) M = lw0_die p M.
 Proof.
@@ -9983,21 +10173,27 @@ Proof.
 Qed.
 Print Assumptions lw0_niven_f_die.
 
-(* ---------- 段 2b 接口契约块（R1＝355 §四 R1 反号修复形逐字；R2＝GAPASUME 承载形交棒） ----------
-   [谱系] 332 需求定形→341 接口正本 e1aada59→355 判定（staged 边界号整体反号致消逝面假命题，冻结）→
-   本块落 355 §四 R1 修复形。落装前反测复做绿（独立反测脚本核验）：
-   staged 形泛点极限非零三实例复确认（m=15：−3.080605／−155.337141／+1713.975340）；
-   修复形 rtail 体 ≡ pair(F,σ_m+σ″_m) 4 实例×m=1..9 精确全等→0。
-   [R1] telescope 边界两处号差＝F 项带 (-1)、F′ 项去 (-1)（staged 形整体反号；名/类型/前提/其余项零改）。
-   [R2 缺口＝终形段目标形] ①HK：lw0_K (Qnum q) (Zpos (Qden q)) n ==
-   F(0)+F(q)（K 闭式；对应 F0 六实例 n=0..5 精确真，在件零先例）；②Hpair：pair(f,σ_m)(q) −
-   [F(0)+F′(q)σ_m(q)−F(q)σ′_m(q)] → 0（即 pair(F,σ_m+σ″_m) 消逝＝IBP 恒等式＋poly 级
-   F_plus_deriv2 变体〔NOEVALIFT L1860 管辖〕＋σ″ 三件＋pwi 链装配）。承载形证体已闭
-   （Qabs_wd＋lw0_pi_qeq_ltT_r＋ring 三步，零公理零缺口壳）；终形落装工艺（ht 款，9809 区先例）＝
-   终形证 ①② 后一行落 `lw0_pitB_pair_rtail_vanish`（本块让出不占名位）；2c 使用形候终形，
-   或带 ①② 前提上提改写。 *)
+(* ---------- Segment 2b interface contract block (R1 = the sign-fixed repair form of 355 §4 R1
+   verbatim; R2 = the GAPASUME carrying-form handover) ----------
+   [Genealogy] 332 requirement shaping, then 341 interface original e1aada59, then the 355 verdict (a
+   wholesale sign flip of the staged boundary indices made the vanishing face a false statement; frozen),
+   then this block lands the R1 repair form of 355 §4. The pre-landing counter-test was rerun green
+   (verified by an independent counter-test script): the staged form's generic-point limits are nonzero,
+   re-confirmed at three instances (m=15: -3.080605 / -155.337141 / +1713.975340); the repaired rtail body
+   ≡ pair(F,σ_m+σ″_m) is exactly zero at 4 instances × m=1..9.
+   [R1] the two boundary sign differences of the telescope = the F term carries (-1) and the F' term
+   drops (-1) (the staged form was flipped wholesale; names/types/premises/other terms unchanged).
+   [R2 gap = the goal form of the final-form segment] (1) HK: lw0_K (Qnum q) (Zpos (Qden q)) n ==
+   F(0)+F(q) (the K closed form; exactly true at the six F0 instances n=0..5, no precedent on file);
+   (2) Hpair: pair(f,σ_m)(q) - [F(0)+F'(q)σ_m(q)-F(q)σ'_m(q)] → 0 (i.e. the vanishing of
+   pair(F,σ_m+σ″_m) = the IBP identity + the poly-level F_plus_deriv2 variant [governed by NOEVALIFT
+   L1860] + the three σ″ pieces + the pwi chain assembly). The proof body of the carrying form is closed
+   (three steps: Qabs_wd + lw0_pi_qeq_ltT_r + ring, zero axioms, zero gap shells); the final-form landing
+   recipe (the ht clause, the 9809-area precedent) = after proving (1)(2) of the final form, land
+   lw0_pitB_pair_rtail_vanish in one line (this block vacates the name slot); the 2c use form awaits the
+   final form, or is rewritten with the (1)(2) premises lifted. *)
 
-(* 接口面 1／3：尾项泛名（341 e1aada59 类型面冻结；体＝355 §四 R1 钉死形；2c 零展开 opaque） *)
+(* Interface face 1/3: the tail-term generic name (the type face frozen at 341 e1aada59; the body = the form pinned by 355 §4 R1; zero unfolding in 2c, opaque) *)
 Definition lw0_pitB_pair_rtail (q : Q) (n m : nat) : Q :=
   lw0_qp_pair (lw0_niven_f q (Zpos (Qden q) # 1)%Q n) (lw0_sin_qp m) q
   - lw0_K (Qnum q) (Zpos (Qden q)) n
@@ -10006,7 +10202,7 @@ Definition lw0_pitB_pair_rtail (q : Q) (n m : nat) : Q :=
   - qpoly_eval (qpoly_deriv (lw0_F (lw0_niven_f q (Zpos (Qden q) # 1)%Q n) n)) q
       * qpoly_eval (lw0_sin_qp m) q.
 
-(* 接口面 2／3：望远镜恒等（R1 修复形＝355 §四 R1 逐字；证体 unfold＋ring 零耗） *)
+(* Interface face 2/3: the telescope identity (the R1 repair form = 355 §4 R1 verbatim; the proof body is unfold + ring at zero cost) *)
 Lemma lw0_pitB_pair_telescope : forall (q : Q) (n m : nat),
   lw0_qp_pair (lw0_niven_f q (Zpos (Qden q) # 1)%Q n) (lw0_sin_qp m) q
   == lw0_K (Qnum q) (Zpos (Qden q)) n
@@ -10021,8 +10217,9 @@ Proof.
   ring.
 Qed.
 
-(* 接口面 3／3：尾项消逝——GAPASUME 承载形（缺口＝上注 ①HK＋②Hpair；两前提承载、
-   零公理；结论面＝341 e1aada59 接口面 3 语句逐字；终形名位让出不占） *)
+(* Interface face 3/3: tail-term vanishing, the GAPASUME carrying form (the gap = (1) HK + (2) Hpair
+   of the note above; both premises carried, zero axioms; the conclusion face = interface face 3 of
+   341 e1aada59 verbatim; the final-form name slot is vacated and not occupied) *)
 Lemma lw0_pitB_pair_rtail_vanish_gap : forall (q : Q) (n : nat),
   lw0_K (Qnum q) (Zpos (Qden q)) n
   == qpoly_eval (lw0_F (lw0_niven_f q (Zpos (Qden q) # 1)%Q n) n) 0
@@ -10061,12 +10258,12 @@ Proof.
   - exact HMt.
 Qed.
 
-(* ---------- 随块 PA 锚（三新名逐发 Closed 判读） ---------- *)
+(* ---------- With-block PA anchor (the three new names judged Closed one shot each) ---------- *)
 Print Assumptions lw0_pitB_pair_rtail.
 Print Assumptions lw0_pitB_pair_telescope.
 Print Assumptions lw0_pitB_pair_rtail_vanish_gap.
 
-(* ---------- 主语句备档（陈述形逐字；证明体候一步供件） ---------- *)
+(* ---------- Main-statement archive (the statement form verbatim; the proof body awaits the one-step supply) ---------- *)
 
 (* Theorem lw0_pi_irrational :
      forall a b : Q,
@@ -10076,44 +10273,50 @@ Print Assumptions lw0_pitB_pair_rtail_vanish_gap.
                (real_lt (real_const c)
                   (real_metric real_pi_geom (real_const (a / b))))).
 
-   链路备档：Hp 供 lw0_pi_asm_q_Wband 得 0 < q ≤ 10/3（步 1）；取
-   n := lw0_n_select d k，lw0_niven_f 给 f_n（步 2）；B := Qabs b 供
-   lw0_pi_chain_L_cauchy／lw0_pi_chain_L_bounds 得 0 < L(f_n) < W_0
-   （步 3＋步 4）；lw0_K_integer 供 K = (z#1)（步 5）；W 序列值与 K 值的
-   Q 层等值连接语句（S07 增量面 lw0_K_leg_connect）到位后送
-   lw0_pi_contra_gate 得 Id false true（步 6），经 lw0_pi_irrational_exit
-   得 apartness 出口（步 7）。 *)
+   Archived chain: Hp supplies lw0_pi_asm_q_Wband with 0 < q <= 10/3 (step 1); take
+   n := lw0_n_select d k, lw0_niven_f gives f_n (step 2); B := Qabs b feeds
+   lw0_pi_chain_L_cauchy / lw0_pi_chain_L_bounds to give 0 < L(f_n) < W_0
+   (steps 3+4); lw0_K_integer supplies K = (z#1) (step 5); after the Q-level equivalence connection
+   statement between the W-sequence value and the K value (the S07 increment lw0_K_leg_connect) is in
+   place, feed lw0_pi_contra_gate to get Id false true (step 6), and via lw0_pi_irrational_exit
+   get the apartness exit (step 7). *)
 
-(* 缺供声明（fail-loud 缺供声明）：主语句证明体
-   未填装。三层结构现状：① 砖件层——连接块九名已在件（本段段头，
-   LW0Integrality2 1072 版逐字入件）；② 分析性等值层——lw0_K_leg_connect
-   （形 2：real_eq (lw0_L_of_seq ...) (real_const (lw0_K a' b' n))，
-   Wb 交错项和与导数端点和的 IBP 望远镜恒等）缺供；③ 压制终跳——
-   原记 W_0 < 1 严格形缺供（在件 lw0_Wb0_dominated 右岸 (n/2)^(n/2) 级
-   压制强度不足）。现状更新：③ 部分补齐——lw0_qfact_split_lower（双
-   range 分裂下界）与 lw0_pi_w0_lt1_core（压制数值核）两件已入本件绿；
-   终跳件 lw0_pi_w0_lt1（W_0<1 严格形，取形
-   QltT (lw0_Wb b q (lw0_n_select (10*d) k) 0) 1，前提含基座联动
-   QleT' b (lw0_q_of_nat d)）证明体未落，段尾备档。主语句证明体
-   仍待填装（缺 ② 与 ③ 终跳件）。另：形 1（Qeq 直连 W_0 == K）与形 3（有限截断
-   altsum == K）经 n=2 数值验算为假，禁用。禁承认词面占位。 *)
-     (* （备档毕·已激活引（激活于落点＝② 原生备档区死名位；本区＝③ 区随件拷贝留注释态，永禁激活）。） *)
+(* Missing-supply declaration (a fail-loud missing-supply declaration): the proof body of the main
+   statement is not filled in. Three-layer state: (1) the brick layer: the nine connection-block names
+   are on file (at the head of this segment, copied verbatim from the LW0Integrality2 1072 version);
+   (2) the analytic equivalence layer: lw0_K_leg_connect (form 2: real_eq (lw0_L_of_seq ...)
+   (real_const (lw0_K a' b' n)), the IBP telescope identity between the Wb alternating term sum and the
+   derivative endpoint sum) is missing; (3) the domination final jump: the originally recorded strict
+   form W_0 < 1 is missing (the in-file lw0_Wb0_dominated right side is only of (n/2)^(n/2) domination
+   strength). State update: (3) is partially completed. lw0_qfact_split_lower (the two-range split lower
+   bound) and lw0_pi_w0_lt1_core (the domination numerical core) have entered this file green; the proof
+   body of the final-jump piece lw0_pi_w0_lt1 (the strict form W_0 < 1, of the form
+   QltT (lw0_Wb b q (lw0_n_select (10*d) k) 0) 1, with premises including the base linkage
+   QleT' b (lw0_q_of_nat d)) is not landed; archived at the end of the segment. The proof body of the
+   main statement still awaits filling (missing (2) and the (3) final-jump piece). Also: form 1 (Qeq
+   directly connecting W_0 == K) and form 3 (the finite truncation altsum == K) were shown false by
+   numerical checks at n=2 and are forbidden. No admitted-literal placeholders. *)
+     (* (Archive complete; activated citation (activated at the landing point = the dead-name position of the native segment-2 archive area; this area = the segment-3 copy kept in comment state, forever forbidden to activate).) *)
 
-(* 假设面与提取面：每条语句 Closed，可计算内容全量 Separate Extraction。 *)
+(* Assumption face and extraction face: every statement Closed; the computable content fully Separately Extracted. *)
 From Stdlib Require Import Extraction.
-(* 提取面按节序并集：§1 qpoly 三名｜§1 阶乘引擎三名｜§3 尾 W 机械一名｜
-   §4 反导数机械三名｜§5 整数性机械十六名｜§6 前段二十二名。单命令多行形——多条 Separate
-   Extraction 命令相互覆盖主产物（预演二号坑 7）。 *)
-(* ---------- 主语句（已激活升格；本区＝② 原生备档区唯一激活落点） ---------- *)
+(* The extraction face as the section-order union: Section 1, the three qpoly names | Section 1, the
+   three factorial-engine names | Section 3, one tail-W machinery name | Section 4, the three
+   antiderivative machinery names | Section 5, sixteen integrality machinery names | Section 6, the
+   twenty-two names of the early segment. The single-command multi-line form: multiple Separate
+   Extraction commands overwrite each other's main output (pitfall 7 of rehearsal two). *)
+(* ---------- The main statement (activated and promoted; this area = the only activated landing point of the native segment-2 archive area) ---------- *)
 
 
-     (* 缺供声明（已闭）：备档毕·已激活引——主语句证明体已按 F3 修正形填装（激活落点＝本区；③ 区随件拷贝留注释态永禁激活，激活唯一性红线 280 红点③）。 *)
+     (* Missing-supply declaration (closed): archive complete and activated. The proof body of the main statement has been filled in per the F3 corrected form (the activation landing point = this area; the segment-3-area copy stays in comment state and is forever forbidden to activate; the activation-uniqueness red line, red point (3) of 280). *)
 
-(* 假设面与提取面：每条语句 Closed，可计算内容全量 Separate Extraction。 *)
+(* Assumption face and extraction face: every statement Closed; the computable content fully Separately Extracted. *)
 From Stdlib Require Import Extraction.
-(* 提取面按节序并集：§1 qpoly 三名｜§1 阶乘引擎三名｜§3 尾 W 机械一名｜
-   §4 反导数机械三名｜§5 整数性机械十六名｜§6 前段二十二名。单命令多行形——多条 Separate
-   Extraction 命令相互覆盖主产物（预演二号坑 7）。 *)
+(* The extraction face as the section-order union: Section 1, the three qpoly names | Section 1, the
+   three factorial-engine names | Section 3, one tail-W machinery name | Section 4, the three
+   antiderivative machinery names | Section 5, sixteen integrality machinery names | Section 6, the
+   twenty-two names of the early segment. The single-command multi-line form: multiple Separate
+   Extraction commands overwrite each other's main output (pitfall 7 of rehearsal two). *)
 Print Assumptions qpoly_deriv_mul.
 Print Assumptions qpoly_deriv_comp_scale.
 Print Assumptions qpoly_deriv_iter_succ.
@@ -10167,7 +10370,7 @@ Print Assumptions lw0_pi_asm_q_Wband.
 Print Assumptions lw0_n_select_ge_2.
 Print Assumptions lw0_pi_geom_metric_proj.
 
-(* §4 适配三件＋§5 整数性全语句＋§3 尾消逝见证两件的 Closed 自审面。 *)
+(* The Closed self-audit face of the three Section-4 adapter pieces + all Section-5 integrality statements + the two Section-3 tail vanishing witnesses. *)
 Print Assumptions qpoly_zero.
 Print Assumptions qpoly_opp.
 Print Assumptions lw0_mono.
@@ -10223,7 +10426,7 @@ Print Assumptions lw0_z_hi.
 Print Assumptions lw0_z_hi_integer.
 Print Assumptions lw0_Wb_vanish.
 Print Assumptions lw0_Wb_altseq_cauchy.
-(* §4 段体更新追加件＋§5 K 装配段＋§6 后段装配面：公理自审追加。 *)
+(* Assumption-free audit addendum: the Section-4 section-body update addenda + the Section-5 K assembly segment + the Section-6 late-segment assembly face. *)
 Print Assumptions qpoly_map.
 Print Assumptions lw0_q_abs_div.
 Print Assumptions lw0_q_eq_le.
@@ -10257,8 +10460,7 @@ Print Assumptions lw0_pi_chain_L_cauchy.
 Print Assumptions lw0_pi_chain_L_bounds.
 Print Assumptions lw0_pi_contra_gate.
 Print Assumptions lw0_pi_irrational_exit.
-(* §6 后段连接引理块＋等值传递小壳：公理自审追加（conn_lo/conn_hi 自审
-   线已随连接块在件）。 *)
+(* Assumption-free audit addendum: the Section-6 late-segment connection-lemma block + the small equivalence transport shell (the conn_lo/conn_hi audit lines came with the connection block). *)
 Print Assumptions Powpos.
 Print Assumptions lw0_posnat_zeq.
 Print Assumptions lw0_zpower_nat_add.
@@ -10268,25 +10470,25 @@ Print Assumptions lw0_q_pow_m1.
 Print Assumptions lw0_bpa_binom_eq.
 Print Assumptions lw0_real_lt_eq_transport_l.
 Print Assumptions lw0_real_lt_eq_transport_r.
-(* 压制终跳砖件（lw0_qfact_split_lower＋lw0_pi_w0_lt1_core）公理自审追加。 *)
+(* Assumption-free audit addendum for the domination final-jump bricks (lw0_qfact_split_lower + lw0_pi_w0_lt1_core). *)
 Print Assumptions lw0_q_pow_add.
 Print Assumptions lw0_qfact_split_lower.
 Print Assumptions lw0_qmult_lt_compat_r.
 Print Assumptions lw0_pi_w0_lt1_core.
 Print Assumptions lw0_pi_w0_lt1.
 
-(* ================= 361R 片一：q 端点导数事实件（M-对应主引理＋配套小件族） ================= *)
+(* ================= Slice 361R one: the q-endpoint derivative fact pieces (the M-correspondence main lemma + the accompanying small-piece family) ================= *)
 (* ================================================================== *)
-(* 361R 片一：q 端点导数事实件（M-对应主引理＋配套小件族）                *)
-(* 素材源：358R 冻结草稿 §2.2-2.4；工艺变更定案：                    *)
-(*   ① assoc 须 D1(scalar-left)+D2(add-left) 铺底（mul 首槽递归结构判定） *)
-(*   ② 边界 j=0 弃 falling/二项式读数，走 B(i,m) 自足对应族（双二项递推） *)
-(*   ③ 交付件＝lw0_niven_deriv_mirror_even（eval D^(2j) f q == ... 0 形） *)
-(*   ④ B/M 系数形取 lw0_alt 直乘（草稿 (lw0_alt # 1) Qmake 面 # 左参须 Z—— Z 槽笔误修正）  *)
-(* 全块 born-in-place，只使用既有在件，零新公理。                        *)
+(* Slice 361R one: the q-endpoint derivative fact pieces (the M-correspondence main lemma + the accompanying small-piece family) *)
+(* Material source: the frozen draft 358R §2.2-2.4; the recipe changes as decided: *)
+(*   (1) assoc must be laid on D1(scalar-left)+D2(add-left) (determined by the recursion structure of the first slot of mul) *)
+(*   (2) the boundary j=0 abandons the falling/binomial reading, using the self-contained B(i,m) correspondence family (the double binomial recurrences) *)
+(*   (3) the delivered piece = lw0_niven_deriv_mirror_even (the eval D^(2j) f q == ... 0 form) *)
+(*   (4) the B/M coefficient shapes take the lw0_alt direct product (the draft's (lw0_alt # 1) Qmake face # the left argument must be Z; a Z-slot typo corrected) *)
+(* The whole block born-in-place, using only existing on-file pieces, zero new axioms. *)
 (* ================================================================== *)
 
-(* ---- 右零消去：add p nil == p（mul_add_left 铺底；cons 支定义性自反） ---- *)
+(* ---- Right-zero elimination: add p nil == p (laid on mul_add_left; the cons branch definitionally reflexive) ---- *)
 Lemma lw0_add_nil_r : forall p : QPoly, qpoly_add p nil = p.
 Proof.
   intro p. destruct p as [|a p].
@@ -10294,7 +10496,7 @@ Proof.
   - reflexivity.
 Qed.
 
-(* ---- 右零系数化：mul p nil 的 coef 全零（mul_comm 铺底；coefwise 已证） ---- *)
+(* ---- Right-zero coefficientwise: the coef of mul p nil is all zero (laid on mul_comm; already proved coefwise) ---- *)
 Lemma lw0_mul_nil_r_coef : forall (p : QPoly) (j : nat),
   lw0_coef j (qpoly_mul p nil) == 0.
 Proof.
@@ -10308,7 +10510,7 @@ Proof.
     + rewrite (IH j'). ring.
 Qed.
 
-(* ---- D1：scalar 穿 mul 首槽（coef 级，B 表归纳） ---- *)
+(* ---- D1: scalar through the first slot of mul (coef level, induction on the B list) ---- *)
 Lemma lw0_mul_scalar_left : forall (a : Q) (B C : QPoly) (j : nat),
   lw0_coef j (qpoly_mul (qpoly_scalar a B) C)
   == a * lw0_coef j (qpoly_mul B C).
@@ -10328,7 +10530,7 @@ Proof.
     + cbn [lw0_coef]. rewrite (IH C j'). ring.
 Qed.
 
-(* ---- D2：add 穿 mul 首槽（coef 级，U 表归纳，V 分支） ---- *)
+(* ---- D2: add through the first slot of mul (coef level, induction on the U list, V branch) ---- *)
 Lemma lw0_mul_add_left : forall (U V C : QPoly) (j : nat),
   lw0_coef j (qpoly_mul (qpoly_add U V) C)
   == lw0_coef j (qpoly_mul U C) + lw0_coef j (qpoly_mul V C).
@@ -10355,7 +10557,7 @@ Proof.
       * cbn [lw0_coef]. rewrite (IH V C j'). ring.
 Qed.
 
-(* ---- mul-cons0 首槽：t·X 穿乘（无归纳，coef_add/scalar 直给） ---- *)
+(* ---- mul-cons0 first slot: t·X through multiplication (no induction, given directly by coef_add/scalar) ---- *)
 Lemma lw0_mul_cons0_left : forall (X C : QPoly) (j : nat),
   lw0_coef j (qpoly_mul (cons 0%Q X) C)
   == lw0_coef j (cons 0%Q (qpoly_mul X C)).
@@ -10367,7 +10569,7 @@ Proof.
   destruct j as [|j']; cbn [lw0_coef]; ring.
 Qed.
 
-(* ---- A1：mul 结合律（coef 级；D1+D2+cons0_left 铺底） ---- *)
+(* ---- A1: associativity of mul (coef level; laid on D1+D2+cons0_left) ---- *)
 Lemma lw0_mul_assoc : forall (A B C : QPoly) (j : nat),
   lw0_coef j (qpoly_mul A (qpoly_mul B C))
   == lw0_coef j (qpoly_mul (qpoly_mul A B) C).
@@ -10388,7 +10590,7 @@ Proof.
     + cbn [lw0_coef]. rewrite (IH B C j'). ring.
 Qed.
 
-(* ---- 单位元左：[1] 穿乘（coef 级） ---- *)
+(* ---- Left unit: [1] through multiplication (coef level) ---- *)
 Lemma lw0_mul_unit_left : forall (X : QPoly) (j : nat),
   lw0_coef j (qpoly_mul (cons 1%Q nil) X) == lw0_coef j X.
 Proof.
@@ -10399,7 +10601,7 @@ Proof.
   destruct j as [|j']; cbn [lw0_coef qpoly_mul]; ring.
 Qed.
 
-(* ---- 单位元右：穿乘 [1]（coef 级，X 表归纳） ---- *)
+(* ---- Right unit: multiply through [1] (coef level, induction on the X list) ---- *)
 Lemma lw0_mul_unit_right : forall (X : QPoly) (j : nat),
   lw0_coef j (qpoly_mul X (cons 1%Q nil)) == lw0_coef j X.
 Proof.
@@ -10414,7 +10616,7 @@ Proof.
     + cbn [lw0_coef]. rewrite (IH j'). ring.
 Qed.
 
-(* ---- A2：cons0 穿乘右槽（coef 级，A 表归纳） ---- *)
+(* ---- A2: cons0 through the right slot of mul (coef level, induction on the A list) ---- *)
 Lemma lw0_mul_cons0_right : forall (A B : QPoly) (j : nat),
   lw0_coef j (qpoly_mul A (cons 0%Q B))
   == lw0_coef j (cons 0%Q (qpoly_mul A B)).
@@ -10434,7 +10636,7 @@ Proof.
       ring.
 Qed.
 
-(* ---- A-mul 交换律（coef 级；A/B 嵌套双归纳） ---- *)
+(* ---- A-mul commutativity (coef level; nested double induction on A/B) ---- *)
 Lemma lw0_mul_comm : forall (A B : QPoly) (j : nat),
   lw0_coef j (qpoly_mul A B) == lw0_coef j (qpoly_mul B A).
 Proof.
@@ -10466,7 +10668,7 @@ Proof.
       * cbn [lw0_coef]. rewrite (IHA B j''). ring.
 Qed.
 
-(* ---- A-tail：线性因子 [q;−1] 右乘 == qtail（h0/hS 直给） ---- *)
+(* ---- A-tail: right multiplication by the linear factor [q;-1] == qtail (given directly by h0/hS) ---- *)
 Lemma lw0_lintail_qtail : forall (q : Q) (P : QPoly) (j : nat),
   lw0_coef j (qpoly_mul P (cons q (cons (-1)%Q nil)))
   == lw0_coef j (lw0_qtail q P).
@@ -10481,7 +10683,7 @@ Proof.
     cbn [lw0_coef]. rewrite lw0_coef_opp. ring.
 Qed.
 
-(* ---- cons0 下 coef 外延性（小桥） ---- *)
+(* ---- coef extensionality under cons0 (a small bridge) ---- *)
 Lemma lw0_cons0_congr : forall (A B : QPoly) (j : nat),
   (forall i, lw0_coef i A == lw0_coef i B) ->
   lw0_coef j (cons 0%Q A) == lw0_coef j (cons 0%Q B).
@@ -10491,7 +10693,7 @@ Proof.
   - cbn [lw0_coef]. apply H.
 Qed.
 
-(* ---- pi_mono 步进：t·t^i 形 == cons0 t^i（A2+unit_right 合成） ---- *)
+(* ---- pi_mono step: the t·t^i form == cons0 t^i (composed from A2+unit_right) ---- *)
 Lemma lw0_pi_mono_cons0 : forall (i j : nat),
   lw0_coef j (lw0_pi_mono (Datatypes.S i))
   == lw0_coef j (cons 0%Q (lw0_pi_mono i)).
@@ -10503,7 +10705,7 @@ Proof.
   - cbn [lw0_coef]. apply lw0_mul_unit_right.
 Qed.
 
-(* ---- pi_qminus 步进：×[q;−1] 形 == qtail（A-tail 直给） ---- *)
+(* ---- pi_qminus step: the ×[q;-1] form == qtail (given directly by A-tail) ---- *)
 Lemma lw0_pi_qminus_qtail : forall (q : Q) (i j : nat),
   lw0_coef j (lw0_pi_qminus_pow q (Datatypes.S i))
   == lw0_coef j (lw0_qtail q (lw0_pi_qminus_pow q i)).
@@ -10511,7 +10713,7 @@ Proof.
   intros q i j. cbn [lw0_pi_qminus_pow]. apply lw0_lintail_qtail.
 Qed.
 
-(* ---- [0;1] 右乘 == cons0（t·X 移位合成件） ---- *)
+(* ---- right multiplication by [0;1] == cons0 (the t·X shift composition piece) ---- *)
 Lemma lw0_mul_tshift : forall (X : QPoly) (j : nat),
   lw0_coef j (qpoly_mul X (cons 0%Q (cons 1%Q nil)))
   == lw0_coef j (cons 0%Q X).
@@ -10522,7 +10724,7 @@ Proof.
   - cbn [lw0_coef]. apply lw0_mul_unit_right.
 Qed.
 
-(* ---- qtail 在 0 端的导数闭式（qtail 定义＋shift/opp 四件） ---- *)
+(* ---- the derivative closed form of qtail at 0 (the qtail definition + the shift/opp four pieces) ---- *)
 Lemma lw0_qtail_eval_0 : forall (q : Q) (P : QPoly) (m : nat),
   qpoly_eval (qpoly_deriv_iter (Datatypes.S m) (lw0_qtail q P)) 0
   == q * qpoly_eval (qpoly_deriv_iter (Datatypes.S m) P) 0
@@ -10538,7 +10740,7 @@ Proof.
   ring.
 Qed.
 
-(* ---- 常数多项式的导数消失件 ---- *)
+(* ---- the derivative vanishing piece for constant polynomials ---- *)
 Lemma lw0_deriv_iter_one : forall (m : nat) (x : Q),
   qpoly_eval (qpoly_deriv_iter (Datatypes.S m) (cons 1%Q nil)) x == 0.
 Proof.
@@ -10552,7 +10754,7 @@ Proof.
   rewrite Hd. cbn [qpoly_eval]. ring.
 Qed.
 
-(* ---- 偶阶符号件：alt(j+j) == 1 ---- *)
+(* ---- the even-index sign piece: alt(j+j) == 1 ---- *)
 Lemma lw0_alt_double : forall j : nat, lw0_alt (j + j)%nat == 1%Q.
 Proof.
   induction j as [|j IH].
@@ -10563,7 +10765,7 @@ Proof.
     rewrite lw0_alt_opp, IH. ring.
 Qed.
 
-(* ---- 零减幂件：q_pow (x-0) n == q_pow x（Qmul 位环态射承载，q_pow 参位非 Proper） ---- *)
+(* ---- the zero-subtraction power piece: q_pow (x-0) n == q_pow x (carried by the Qmul-position ring morphism; the argument positions of q_pow are not Proper) ---- *)
 Lemma lw0_q_pow_m0 : forall (x : Q) (n : nat), q_pow (x - 0)%Q n == q_pow x n.
 Proof.
   intros x n. induction n as [|n IH].
@@ -10576,7 +10778,7 @@ Proof.
     reflexivity.
 Qed.
 
-(* ---- B 族：mono↔qminus 单因子对应（边界 j=0 的自足承载；系数形与 M 同） ---- *)
+(* ---- the B family: the mono-to-qminus single-factor correspondence (the self-contained carrier of the boundary j=0; the coefficient shape as in M) ---- *)
 Lemma lw0_pi_mirror_bnd : forall (q : Q) (i m : nat),
   qpoly_eval (qpoly_deriv_iter m (lw0_pi_mono i)) q
   == lw0_alt m *
@@ -10594,7 +10796,7 @@ Proof.
       rewrite lw0_pi_mono_eval, lw0_pi_qminus_pow_eval.
       rewrite lw0_q_pow_m0.
       ring.
-    + (* LHS：pi_mono 步进 cons0 化 → shift_deriv@q *)
+    + (* LHS: the pi_mono step cons0-ized, then shift_deriv@q *)
       change (lw0_pi_mono (Datatypes.S i))
         with (qpoly_mul (lw0_pi_mono i) (cons 0%Q (cons 1%Q nil))).
       rewrite (lw0_eval_iter_congr (Datatypes.S m) _
@@ -10603,7 +10805,7 @@ Proof.
       rewrite lw0_shift_deriv.
       change (lw0_pred_iter (Datatypes.S m) (lw0_pi_mono i))
         with (qpoly_deriv_iter m (lw0_pi_mono i)).
-      (* RHS：pi_qminus 步进 qtail 化 → qtail_eval_0 *)
+      (* RHS: the pi_qminus step qtail-ized, then qtail_eval_0 *)
       change (lw0_pi_qminus_pow q (Datatypes.S i))
         with (qpoly_mul (lw0_pi_qminus_pow q i) (cons q (cons (-1)%Q nil))).
       rewrite (lw0_eval_iter_congr (Datatypes.S m) _
@@ -10615,7 +10817,7 @@ Proof.
       ring.
 Qed.
 
-(* ---- M 主引理：pi_mono×pi_qminus 的 k 阶 q/0 端点对应（358R 草稿 §2.2 逐字） ---- *)
+(* ---- the M main lemma: the k-th order q/0 endpoint correspondence of pi_mono×pi_qminus (the 358R draft §2.2 verbatim) ---- *)
 Lemma lw0_niven_mirror : forall (q : Q) (i j k : nat),
   qpoly_eval (qpoly_deriv_iter k (qpoly_mul (lw0_pi_mono i) (lw0_pi_qminus_pow q j))) q
   == lw0_alt k *
@@ -10634,7 +10836,7 @@ Proof.
       assert (Hqq : (q - q)%Q == 0%Q) by ring.
       rewrite Hqq. ring.
   - destruct j as [|j'].
-    + (* 边界 j=0：单位元桥（右）→ B 族 *)
+    + (* Boundary j=0: the unit bridge (right), then the B family *)
       cbn [lw0_pi_qminus_pow lw0_pi_mono].
       rewrite (lw0_eval_iter_congr (Datatypes.S k)
                  (qpoly_mul (lw0_pi_mono i) (cons 1%Q nil))
@@ -10645,7 +10847,7 @@ Proof.
                  (lw0_pi_qminus_pow q i) 0
                  (fun j0 => lw0_mul_unit_right (lw0_pi_qminus_pow q i) j0)).
       apply (lw0_pi_mirror_bnd q i (Datatypes.S k)).
-    + (* 主步：q 端 qtail 剥 ／ 0 端 cons0 剥 *)
+    + (* The main step: strip qtail at the q endpoint / strip cons0 at the 0 endpoint *)
       change (lw0_pi_qminus_pow q (Datatypes.S j'))
         with (qpoly_mul (lw0_pi_qminus_pow q j') (cons q (cons (-1)%Q nil))).
       rewrite (lw0_eval_iter_congr (Datatypes.S k)
@@ -10685,7 +10887,7 @@ Proof.
       ring.
 Qed.
 
-(* ---- 片一交付件：q 端点导数事实（偶阶，niven_f 全形） ---- *)
+(* ---- the delivered piece of slice one: the q-endpoint derivative facts (even orders, the full niven_f form) ---- *)
 Lemma lw0_niven_deriv_mirror_even : forall (q b : Q) (n j : nat),
   qpoly_eval (qpoly_deriv_iter (2 * j)%nat (lw0_niven_f q b n)) q
   == qpoly_eval (qpoly_deriv_iter (2 * j)%nat (lw0_niven_f q b n)) 0.
@@ -10724,18 +10926,18 @@ Print Assumptions lw0_q_pow_m0.
 Print Assumptions lw0_pi_mirror_bnd.
 Print Assumptions lw0_niven_mirror.
 Print Assumptions lw0_niven_deriv_mirror_even.
-(* ================= 365 片二：①HK K 闭式装配（lw0_K_closure_F0Fq） ================= *)
+(* ================= Slice 365 two: the (1) HK K closed-form assembly (lw0_K_closure_F0Fq) ================= *)
 (* ================================================================== *)
-(* 365 片二：K 闭式装配（358R 两片拆分·片二；使用 361R 片一 .vo 资产）      *)
-(* 素材源：358R 冻结草稿 §2.5 装配件 A10-A12＋§三载荷账；语句面＝355R 回执   *)
-(* §7.1.3 ①HK 槽逐字（文件复制，PROOFVAR-UNDESTRUCT 工艺）。               *)
-(* 证体：F 展开＝Σ alt j·f^(2j)（A10）＋qsum 有界逐项外延（A11）＋逐项对装   *)
-(* K_leg（conn_lo/conn_hi 桥＋mirror_even＋zero_0 使用；b 槽规范配对载荷位   *)
-(* ——错配反例 20≠24 已手算确证，装配以 (Zpos (Qden q) # 1) 槽全程对齐）。   *)
-(* 全块 born-in-place，只使用既有在件，零新公理。                          *)
+(* Slice 365 two: the K closed-form assembly (the 358R two-slice split, slice two; using the .vo assets of slice 361R one) *)
+(* Material source: the frozen draft 358R §2.5 assembly pieces A10-A12 + the §3 load ledger; the statement face = the 355R receipt *)
+(* §7.1.3 (1) HK slot verbatim (a file copy, the PROOFVAR-UNDESTRUCT recipe). *)
+(* Proof body: the F expansion = Σ alt j·f^(2j) (A10) + bounded termwise extensionality of qsum (A11) + term-by-term pairing *)
+(* of K_leg (using the conn_lo/conn_hi bridges + mirror_even + zero_0; the b-slot canonical pairing load position *)
+(* the mismatch counterexample 20 ≠ 24 was confirmed by hand, and the assembly aligns with the (Zpos (Qden q) # 1) slot throughout). *)
+(* The whole block born-in-place, using only existing on-file pieces, zero new axioms. *)
 (* ================================================================== *)
 
-(* ---- cons 头系数同化：头 Q 值相等＋尾 coefwise ⇒ 整表 coefwise ---- *)
+(* ---- cons head-coefficient assimilation: equal head Q values + tail coefwise imply whole-list coefwise ---- *)
 Lemma lw0_cons_coef_congr : forall (a a' : Q) (A B : QPoly),
   a == a' -> (forall i : nat, lw0_coef i A == lw0_coef i B) ->
   forall j : nat, lw0_coef j (cons a A) == lw0_coef j (cons a' B).
@@ -10746,7 +10948,7 @@ Proof.
   - cbn [lw0_coef]. apply H.
 Qed.
 
-(* ---- mul 第一槽 coefwise 同化（A 表归纳；D1/D2 展开式直给） ---- *)
+(* ---- coefwise assimilation of the first slot of mul (induction on the A list; given directly by the D1/D2 expansions) ---- *)
 Lemma lw0_coef_mul_congr : forall (A U V : QPoly),
   (forall i : nat, lw0_coef i U == lw0_coef i V) ->
   forall j : nat, lw0_coef j (qpoly_mul A U) == lw0_coef j (qpoly_mul A V).
@@ -10764,7 +10966,7 @@ Proof.
       apply Qeq_refl.
 Qed.
 
-(* ---- qminus 族桥：pi/mul 形与 z 形 fixpoint 结构同构，coefwise 同一 ---- *)
+(* ---- the qminus family bridge: the pi/mul forms and the z forms are fixpoint-structurally isomorphic, identical coefwise ---- *)
 Lemma lw0_pi_qminus_z_bridge : forall (q : Q) (i j : nat),
   lw0_coef j (lw0_pi_qminus_pow q i) == lw0_coef j (lw0_qminus_pow q i).
 Proof.
@@ -10776,7 +10978,7 @@ Proof.
     apply lw0_coef_mul_congr. exact IH.
 Qed.
 
-(* ---- mono 族桥：pi/t· 形与 z/cons 形（361R pi_mono_cons0＋cons0_congr 铺底） ---- *)
+(* ---- the mono family bridge: the pi/t· forms and the z/cons forms (laid on 361R pi_mono_cons0 + cons0_congr) ---- *)
 Lemma lw0_pi_mono_z_bridge : forall (i j : nat),
   lw0_coef j (lw0_pi_mono i) == lw0_coef j (lw0_mono i).
 Proof.
@@ -10787,7 +10989,7 @@ Proof.
     exact (lw0_cons0_congr (lw0_pi_mono i) (lw0_mono i) j IH).
 Qed.
 
-(* ---- q_pow (x#1) 闭形：与 Zpower_nat 互化（Qmake_mul 定义性闭合） ---- *)
+(* ---- the closed form of q_pow (x#1): interconverted with Zpower_nat (closed definitionally by Qmake_mul) ---- *)
 Lemma lw0_q_pow_one_base : forall (x : Z) (n : nat),
   q_pow (x # 1)%Q n == (Zpower_nat x n # 1)%Q.
 Proof.
@@ -10800,8 +11002,8 @@ Proof.
     apply lw0_Qmake_mul.
 Qed.
 
-(* ---- niven 标量桥：b^n/n! 的 Z 基闭形（除法面经 q_int_inv 消元；     ---- *)
-(* ---- Qinv 对 Z.of_nat 元素不化约＝首发红点①，改 Hmul+q_int_inv 两段式） ---- *)
+(* ---- the niven scalar bridge: the Z-base closed form of b^n/n! (the division face eliminated via q_int_inv; ---- *)
+(* ---- Qinv does not reduce on Z.of_nat elements = the first red point; switched to the two-stage Hmul + q_int_inv) ---- *)
 Lemma lw0_niven_scalar_bridge : forall (x : Z) (n : nat),
   q_pow (x # 1)%Q n / q_fact n == (Zpower_nat x n # Pos.of_nat (fact n))%Q.
 Proof.
@@ -10828,7 +11030,7 @@ Proof.
   ring.
 Qed.
 
-(* ---- niven 族桥（A8）：pi 侧 bQ 载荷形 == z 侧 Z 基形（coefwise；b 槽规范配对位） ---- *)
+(* ---- the niven family bridge (A8): the pi-side bQ load form == the z-side Z-base form (coefwise; the canonical b-slot pairing position) ---- *)
 Lemma lw0_niven_pi_z_bridge : forall (a : Z) (b : positive) (n j : nat),
   lw0_coef j (lw0_niven_f (a # b)%Q (Zpos b # 1)%Q n)
   == lw0_coef j (lw0_niven_f_z (a # b)%Q (Zpos b) n).
@@ -10848,7 +11050,7 @@ Proof.
   rewrite Hm. apply Qeq_refl.
 Qed.
 
-(* ---- pi 侧端点事实·零支（ab 形；eval_iter_congr 过桥使用 z 侧认证件） ---- *)
+(* ---- pi-side endpoint fact, the zero branch (the ab form; eval_iter_congr crosses the bridge using the z-side certified pieces) ---- *)
 Lemma lw0_niven_deriv_zero_0_ab : forall (a : Z) (b : positive) (n k : nat),
   (k < n)%nat ->
   qpoly_eval (qpoly_deriv_iter k (lw0_niven_f (a # b)%Q (Zpos b # 1)%Q n)) 0 == 0.
@@ -10859,7 +11061,7 @@ Proof.
   - apply lw0_niven_deriv_zero_0. exact Hk.
 Qed.
 
-(* ---- pi 侧端点事实·lo 闭支（ab 形；conn_lo 直供） ---- *)
+(* ---- pi-side endpoint fact, the lo closed branch (the ab form; supplied directly by conn_lo) ---- *)
 Lemma lw0_niven_deriv_conn_lo_ab : forall (a : Z) (b : positive) (n k : nat),
   (n <= k)%nat ->
   qpoly_eval (qpoly_deriv_iter k (lw0_niven_f (a # b)%Q (Zpos b # 1)%Q n)) 0
@@ -10871,7 +11073,7 @@ Proof.
   - apply lw0_conn_lo. exact Hk.
 Qed.
 
-(* ---- pi 侧端点事实·hi 闭支（ab 形；conn_hi 直供） ---- *)
+(* ---- pi-side endpoint fact, the hi closed branch (the ab form; supplied directly by conn_hi) ---- *)
 Lemma lw0_niven_deriv_conn_hi_ab : forall (a : Z) (b : positive) (n j : nat),
   (n <= 2 * j)%nat -> (j <= n)%nat ->
   qpoly_eval (qpoly_deriv_iter (2 * j)%nat (lw0_niven_f (a # b)%Q (Zpos b # 1)%Q n)) 0
@@ -10883,7 +11085,7 @@ Proof.
   - apply lw0_conn_hi; assumption.
 Qed.
 
-(* ---- A10：F 展开＝Σ alt j·f^(2j)（lw0_qsum 定义步；qpoly_eval_add/scalar 直给） ---- *)
+(* ---- A10: the F expansion = Σ alt j·f^(2j) (the lw0_qsum definition step; given directly by qpoly_eval_add/scalar) ---- *)
 Lemma lw0_F_eval_qsum : forall (f : qpoly) (J : nat) (x : Q),
   qpoly_eval (lw0_F f J) x
   == lw0_qsum (fun j : nat => lw0_alt j * qpoly_eval (qpoly_deriv_iter (2 * j)%nat f) x) J.
@@ -10899,7 +11101,7 @@ Proof.
     rewrite IH. cbn [lw0_qsum]. ring.
 Qed.
 
-(* ---- A11：qsum 有界逐项外延（点态相等 j ≤ m ⇒ 和相等；两函数和拆分同件承载） ---- *)
+(* ---- A11: bounded termwise extensionality of qsum (pointwise equality j <= m implies equal sums; the split of a sum of two functions carried by the same piece) ---- *)
 Lemma lw0_qsum_ext2 : forall (g h1 h2 : nat -> Q) (m : nat),
   (forall j : nat, (j <= m)%nat -> g j == h1 j + h2 j) ->
   lw0_qsum g m == lw0_qsum h1 m + lw0_qsum h2 m.
@@ -10912,7 +11114,7 @@ Proof.
     ring.
 Qed.
 
-(* ---- ①HK 主件：K 闭式（语句面＝355R §7.1.3 ①HK 槽逐字；早 destruct 判定 (a,b) 形） ---- *)
+(* ---- the (1) HK main piece: the K closed form (the statement face = the 355R §7.1.3 (1) HK slot verbatim; the early destruct decision (a,b) form) ---- *)
 Lemma lw0_K_closure_F0Fq : forall (q : Q) (n : nat),
   lw0_K (Qnum q) (Zpos (Qden q)) n
   == qpoly_eval (lw0_F (lw0_niven_f q (Zpos (Qden q) # 1)%Q n) n) 0
@@ -10944,7 +11146,7 @@ Proof.
     ring.
 Qed.
 
-(* ---- 随块 PA 锚（365 片二；逐发 Closed 判读） ---- *)
+(* ---- With-block PA anchor (slice 365 two; each shot judged Closed) ---- *)
 Print Assumptions lw0_cons_coef_congr.
 Print Assumptions lw0_coef_mul_congr.
 Print Assumptions lw0_pi_qminus_z_bridge.
@@ -10959,19 +11161,27 @@ Print Assumptions lw0_F_eval_qsum.
 Print Assumptions lw0_qsum_ext2.
 Print Assumptions lw0_K_closure_F0Fq.
 
-(* ---------- 段 2b-ε 终形前置机件（GAPASUME 再交棒·绕开 σ″ 路线登记） ----------
-   [谱系] 355R §7.1.3 缺口目标形冻结 → 365 片二 ①HK 闭合（lw0_K_closure_F0Fq 在件）→ 本块装配。
-   [形] 终形名 lw0_pitB_pair_rtail_vanish 让出不占条款维持——360 前置闸门② regex 闸
-   不被前提承载形僭越（fail-loud：真形缺位须机器可见计 0）；本件＝①HK 槽在件直供消去
-   （lw0_K_closure_F0Fq q n 直供 vanish_gap 首前提，类型面全等经 Check 检验）＋
-   ②Hpair 槽＝355R §7.1.3 目标形逐字显式承载（本块语句面与 vanish_gap 第二前提字节
-   同源，生成器单源提取禁重打，回执规范化对表全等）＋结论面＝341 e1aada59 接口面 3 逐字。
-   [绕开登记] ②Hpair 全证＝E_m 等价改写〔ibp_dbl＋F_plus_deriv2_poly＋sin_deriv2〕＋
-   pwi 移位权界〔未采纳〕＋conv_pair_vanish 例示，百行级工程量过大——本块
-   零消费 σ″ 六件（363 落装），证体一行（vanish_gap 直供），零新分析面。
-   [终形工艺] ②Hpair 闭合落 lw0_pitB_pair_conv（②Hpair 结论面闭形）后，终形三行
-   turnkey（366 回执 §交接段全稿）落装——终形落装后 360 regex 闸计 1 为真满足，
-   v4 块 2c-3 L213 使用拼写零改。 *)
+(* ---------- The final-form prerequisite machinery of segment 2b-epsilon (a GAPASUME re-handover,
+   with the sigma-double-prime route bypass registered) ----------
+   [Genealogy] the gap goal form frozen at 355R §7.1.3, then closed by slice 365 two ((1) HK,
+   lw0_K_closure_F0Fq on file), then assembled by this block.
+   [Form] the vacated-name clause for the final form lw0_pitB_pair_rtail_vanish is maintained: the
+   premise carrying form must not usurp the regex gate (2) of the 360 prerequisite gate (fail-loud: if
+   the true form is absent it must be machine-visible with count 0); this piece = the on-file direct
+   supply elimination of the (1) HK slot (lw0_K_closure_F0Fq q n directly supplies the first premise of
+   vanish_gap, the type faces equal as verified by Check) + (2) the Hpair slot = the 355R §7.1.3 goal
+   form carried explicitly verbatim (this block's statement face and the second premise of vanish_gap are
+   byte-identical in source, the generator's single-source extraction is not re-struck, and the receipt
+   normalization table is equal) + the conclusion face = interface face 3 of 341 e1aada59 verbatim.
+   [Bypass registration] the full proof of (2) Hpair = the E_m equivalent rewrite [ibp_dbl +
+   F_plus_deriv2_poly + sin_deriv2] + the pwi shift-weight bounds [not adopted] + instantiations of
+   conv_pair_vanish, a hundred-line-scale engineering effort too large; this block consumes zero of the
+   six sigma-double-prime pieces (landed at 363), and the proof body is one line (the vanish_gap direct
+   supply), zero new analytic faces.
+   [Final-form recipe] after (2) Hpair is closed by lw0_pitB_pair_conv (the closed form of the (2) Hpair
+   conclusion face), the three final-form lines turnkey (the full text in the handover section of receipt
+   366) are installed; after the final form is installed the 360 regex gate counts 1, a genuine
+   satisfaction, and the L213 use spelling of block v4 2c-3 is unchanged. *)
 
 Lemma lw0_pitB_pair_rtail_vanish_hpair : forall (q : Q) (n : nat),
   (forall eps : Q, QltT 0 eps ->
@@ -10991,42 +11201,42 @@ Proof.
   exact (lw0_pitB_pair_rtail_vanish_gap q n (lw0_K_closure_F0Fq q n) Hpair eps Heps).
 Qed.
 
-(* ---------- 随块 PA 锚（①HK 消去＋②Hpair 承载面 Closed 判读） ---------- *)
+(* ---------- With-block PA anchor (the (1) HK elimination + the (2) Hpair carrying face judged Closed) ---------- *)
 Print Assumptions lw0_pitB_pair_rtail_vanish_hpair.
-(* ================= 363 σ″ 三件＋poly 级 F_plus_deriv2 变体 ================= *)
+(* ================= 363: the three sigma-double-prime pieces + the poly-level F_plus_deriv2 variant ================= *)
 (* ================================================================== *)
-(* 363：355R GAPASUME 交棒三类供件之二——                                 *)
-(*   ① σ″ 多项式级恒等三件（语句面冻结于 _tlw341 diechain 草稿 L135-144；    *)
-(*     三名 lw0_sin_qp_deriv_poly／lw0_cos_qp_deriv_poly／lw0_sin_qp_deriv2  *)
-(*     逐字保留）；② poly 级 F_plus_deriv2 变体 lw0_F_plus_deriv2_poly。     *)
-(* 〔对表微调令〕冻结语句面的 `==` 在 qpoly＝list Q 上无类型承载（stdlib      *)
-(*   Qeq : Q -> Q -> Prop；主件 10,808 行零 poly 级 == 在件实测；L3460 区库   *)
-(*   注记明载 list 层导数等式在「低次在首＋允许尾零」表示下非可靠不变量）——    *)
-(*   等词载体换本块 lw0_qpoly_eq（lw0_coef 系数级逐位相等），三件名与操作数    *)
-(*   结构逐字保留；使用侧经 lw0_eval_len_indep（在件）零损降岸。             *)
-(* 〔工艺〕NOEVALIFT L1860 全程：零 eval 桥（lw0_sin_qp_deriv_eval／         *)
-(*   lw0_cos_qp_deriv_eval 零消费），唯一路＝aux 表结构归纳直证（工艺对应＝    *)
-(*   lw0_sin_aux_deriv_eval／lw0_cos_aux_deriv_eval_S 的 poly 级重走）；      *)
-(*   红点位＝qpoly_deriv 的 qpoly_add 结构步（lw0_coef_deriv 系数桥消解）。   *)
-(* 〔数构〕sin 表归纳 acc 泛化主引理可组合：Wp 变换 ((2j+2+r)·acc_r) 与表     *)
-(*   递归前缀对 (0,σ_j) 精确吻合（(2j+3)·σ_j＝ε_j）；cos 侧 master_C 形      *)
-(*   （尾项起点 2j+2）同理吻合；F 块＝无-die 闭式纯代数归纳＋die→deriv_iter   *)
-(*   系数零化（lw0_die_coef_zero×lw0_coef_deriv_iter_zero）。                *)
-(* 全块 born-in-place，只使用既有在件，零新公理。                           *)
+(* 363: the second of the three supply classes of the 355R GAPASUME handover: *)
+(*   (1) the three poly-level identity pieces of sigma-double-prime (the statement faces frozen at the _tlw341 diechain draft L135-144; *)
+(*     the three names lw0_sin_qp_deriv_poly / lw0_cos_qp_deriv_poly / lw0_sin_qp_deriv2 *)
+(*     kept verbatim); (2) the poly-level F_plus_deriv2 variant lw0_F_plus_deriv2_poly. *)
+(* [Table-alignment fine-tuning order] the `==` of the frozen statement faces has no type carrier on qpoly = list Q (the stdlib *)
+(*   Qeq : Q -> Q -> Prop; the main piece at line 10,808 measured zero poly-level == on file; the L3460-area library *)
+(*   note records explicitly that list-level derivative equations are not a reliable invariant under the lowest-degree-first-with-trailing-zeros representation) *)
+(*   the equality carrier is switched to this block's lw0_qpoly_eq (coefficient-level positional equality of lw0_coef), the three names and operand *)
+(*   structures kept verbatim; the use side lands losslessly via lw0_eval_len_indep (on file). *)
+(* [Recipe] NOEVALIFT L1860 throughout: zero eval bridges (lw0_sin_qp_deriv_eval / *)
+(*   lw0_cos_qp_deriv_eval consumed zero times), the only route = direct proof by induction on the aux list structure (the recipe counterpart = *)
+(*   the poly-level redo of lw0_sin_aux_deriv_eval / lw0_cos_aux_deriv_eval_S); *)
+(*   the red-point position = the qpoly_add structural step of qpoly_deriv (resolved by the lw0_coef_deriv coefficient bridge). *)
+(* [Number-construction] the sin list-induction acc-generalized main lemma is composable: the Wp transform ((2j+2+r)·acc_r) fits the list *)
+(*   recursion prefix pair (0, σ_j) exactly ((2j+3)·σ_j = ε_j); the cos-side master_C form *)
+(*   (tail start 2j+2) fits likewise; the F block = the die-free closed-form pure algebra induction + the *)
+(*   coefficient annihilation of die-to-deriv_iter (lw0_die_coef_zero × lw0_coef_deriv_iter_zero). *)
+(* The whole block born-in-place, using only existing on-file pieces, zero new axioms. *)
 (* ================================================================== *)
 
-(* ---- D1 poly 等词载体：系数级逐位相等（对表微调令载体） ---- *)
-Definition lw0_qpoly_eq (p q : qpoly) : Prop :=
+(* ---- D1 poly equality carrier: coefficient-level positional equality ---- *)
+Definition lw0_qpoly_eq (p q : qpoly) :=
   forall j : nat, lw0_coef j p == lw0_coef j q.
 
-(* ---- D2 尾零移位：t^m·p 的系数表（低次在首） ---- *)
+(* ---- D2 trailing-zero shift: the coefficient list of t^m·p (lowest degree first) ---- *)
 Fixpoint qpoly_shift (n : nat) (p : qpoly) : qpoly :=
   match n with
   | Datatypes.O => p
   | Datatypes.S m => cons 0%Q (qpoly_shift m p)
   end.
 
-(* ---- Qmake 桥接引理三枚（Z 后继／加法／相等传输） ---- *)
+(* ---- the three Qmake bridge lemmas (Z successor / addition / equality transport) ---- *)
 Lemma lw0_qmake_Z_succ : forall n : nat,
   (Z.of_nat (Datatypes.S n) # 1)%Q == ((Z.of_nat n # 1) + 1)%Q.
 Proof.
@@ -11055,7 +11265,7 @@ Proof. unfold Qeq; cbn [Qnum Qden Qplus Qmult]; lia. Qed.
 Lemma lw0_qmake_1 : (Z.of_nat (Datatypes.S Datatypes.O) # 1)%Q == 1%Q.
 Proof. unfold Qeq; cbn [Qnum Qden]; lia. Qed.
 
-(* ---- 等词三件（自反／对称／传递） ---- *)
+(* ---- the three equality pieces (reflexivity / symmetry / transitivity) ---- *)
 Lemma lw0_qpoly_eq_refl : forall p : qpoly, lw0_qpoly_eq p p.
 Proof. intros p j. apply Qeq_refl. Qed.
 
@@ -11068,7 +11278,7 @@ Lemma lw0_qpoly_eq_trans : forall p q r : qpoly,
 Proof. intros p q r H1 H2 j. apply Qeq_trans with (lw0_coef j q).
   apply H1. apply H2. Qed.
 
-(* ---- cons 同余／加法同余／加法结合 ---- *)
+(* ---- cons congruence / addition congruence / associativity of addition ---- *)
 Lemma lw0_cons_congr : forall (a b : Q) (p q : qpoly),
   a == b -> lw0_qpoly_eq p q -> lw0_qpoly_eq (cons a p) (cons b q).
 Proof.
@@ -11094,7 +11304,7 @@ Proof.
   intros p q r k. repeat rewrite lw0_coef_add. ring.
 Qed.
 
-(* ---- deriv 同余（红点位消解：lw0_coef_deriv 系数桥） ---- *)
+(* ---- deriv congruence (red-point resolution: the lw0_coef_deriv coefficient bridge) ---- *)
 Lemma lw0_qpoly_eq_deriv : forall p q : qpoly,
   lw0_qpoly_eq p q -> lw0_qpoly_eq (qpoly_deriv p) (qpoly_deriv q).
 Proof.
@@ -11102,7 +11312,7 @@ Proof.
   rewrite lw0_coef_deriv, (H (Datatypes.S j)), lw0_coef_deriv. reflexivity.
 Qed.
 
-(* ---- 移位系数族 ---- *)
+(* ---- the shift coefficient family ---- *)
 Lemma lw0_coef_shift : forall (n r : nat) (p : qpoly),
   lw0_coef (n + r)%nat (qpoly_shift n p) == lw0_coef r p.
 Proof.
@@ -11130,7 +11340,7 @@ Proof.
     + simpl. apply IH. lia.
 Qed.
 
-(* 移位一格的均匀系数形（deriv 后 k·w_k 闭式；k=0 支 0·w_0＝0 零吸收） *)
+(* The uniform coefficient shape of a one-step shift (the k·w_k closed form after deriv; the k=0 branch 0·w_0 = 0 by zero absorption) *)
 Lemma lw0_shift1_deriv_coef : forall (k : nat) (w : qpoly),
   lw0_coef k (qpoly_shift 1 (qpoly_deriv w)) == (Z.of_nat k # 1)%Q * lw0_coef k w.
 Proof.
@@ -11141,7 +11351,7 @@ Proof.
   - rewrite lw0_coef_shift_1, lw0_coef_deriv. reflexivity.
 Qed.
 
-(* ---- 移位五件：分配／复合／推入／零表／同余 ---- *)
+(* ---- the five shift pieces: distributivity / composition / push-in / the zero list / congruence ---- *)
 Lemma lw0_shift_add : forall (m : nat) (p q : qpoly),
   lw0_qpoly_eq (qpoly_shift m (qpoly_add p q))
                (qpoly_add (qpoly_shift m p) (qpoly_shift m q)).
@@ -11200,7 +11410,7 @@ Proof.
     rewrite (lw0_coef_shift_lt m k q Hgt). ring.
 Qed.
 
-(* ---- 二元 cons vs shift2 拆装（头对钉死形） ---- *)
+(* ---- binary cons vs shift2 disassembly (the head-pair pinned form) ---- *)
 Lemma lw0_cons2_shift2 : forall (a b : Q) (w : qpoly),
   lw0_qpoly_eq (cons a (cons b w))
                (qpoly_add (cons a (cons b nil)) (qpoly_shift 2 w)).
@@ -11214,7 +11424,7 @@ Proof.
       ring.
 Qed.
 
-(* ---- 标量对偶件（头对拼装） ---- *)
+(* ---- the scalar duality piece (head-pair assembly) ---- *)
 Lemma lw0_scal_pair_shift : forall (c x y : Q) (w : qpoly),
   lw0_qpoly_eq (qpoly_scalar c (cons x (cons y w)))
                (qpoly_add (qpoly_scalar c (cons x (cons y nil)))
@@ -11234,7 +11444,7 @@ Proof.
       ring.
 Qed.
 
-(* ---- sin 表标量拼装（master_C 步进供件） ---- *)
+(* ---- the sin-list scalar assembly (supplying the master_C step) ---- *)
 Lemma lw0_sin_aux_scal_append : forall (j : nat) (c : Q) (w : qpoly),
   lw0_qpoly_eq (qpoly_scalar c (lw0_sin_aux j w))
                (qpoly_add (qpoly_scalar c (lw0_sin_aux j nil))
@@ -11268,8 +11478,10 @@ Proof.
     rewrite (lw0_coef_add k (qpoly_scalar c (lw0_sin_aux j nil))
                (qpoly_shift (Datatypes.S (Datatypes.S (j + j)))
                             (qpoly_scalar c (cons 0%Q (cons cig nil))))).
-    (* S1 项的 qpoly 层恒等链（congruence 组合器逐项构造，零 forall 形 rewrite——
-       屏障定律：lw0_coef/qpoly_shift 下零 morphism，forall 形引理仅根体可匹配，判例在案） *)
+    (* The qpoly-layer identity chain of the S1 term (constructed term by term with congruence combinators,
+       zero forall-form rewrites:
+       barrier law: under lw0_coef/qpoly_shift there are zero morphisms, and forall-form lemmas match
+       only at the root body; the precedent is on file) *)
     pose proof (lw0_shift_congr (Datatypes.S (Datatypes.S (j + j)))
                   (qpoly_scalar c (cons 0%Q (cons cig w)))
                   (qpoly_add (qpoly_scalar c (cons 0%Q (cons cig nil)))
@@ -11301,7 +11513,7 @@ Proof.
     ring.
 Qed.
 
-(* ---- aux 表同余双件（master 步进供件） ---- *)
+(* ---- the two aux-list congruence pieces (supplying the master step) ---- *)
 Lemma lw0_cos_aux_congr : forall (j : nat) (w1 w2 : qpoly),
   lw0_qpoly_eq w1 w2 -> lw0_qpoly_eq (lw0_cos_aux j w1) (lw0_cos_aux j w2).
 Proof.
@@ -11334,7 +11546,7 @@ Proof.
       * simpl. exact (H k0').
 Qed.
 
-(* ---- D3/D4 变换器：尾项承载 ((2j+2+r)·acc_r)／((2j+3+r)·acc_r) ---- *)
+(* ---- the D3/D4 transformers: tail carriers ((2j+2+r)·acc_r) / ((2j+3+r)·acc_r) ---- *)
 Definition lw0_Wp (j : nat) (acc : qpoly) : qpoly :=
   qpoly_add (qpoly_scalar (Z.of_nat (Datatypes.S (Datatypes.S (j + j))) # 1)%Q acc)
             (qpoly_shift 1 (qpoly_deriv acc)).
@@ -11359,7 +11571,7 @@ Proof.
   destruct k; simpl; ring.
 Qed.
 
-(* ---- Wp 推入：Wp j (0::c::acc) ＝ 0 :: ((2j+3)·c) :: Wp (S j) acc ---- *)
+(* ---- the Wp push-in: Wp j (0::c::acc) = 0 :: ((2j+3)·c) :: Wp (S j) acc ---- *)
 Lemma lw0_Wp_push : forall (j : nat) (c : Q) (acc : qpoly),
   lw0_qpoly_eq (lw0_Wp j (cons 0%Q (cons c acc)))
                (cons 0%Q
@@ -11394,7 +11606,7 @@ Proof.
       ring.
 Qed.
 
-(* ---- Xc 推入：Xc j (0::c::acc) ＝ 0 :: ((2j+4)·c) :: Xc (S j) acc ---- *)
+(* ---- the Xc push-in: Xc j (0::c::acc) = 0 :: ((2j+4)·c) :: Xc (S j) acc ---- *)
 Lemma lw0_Xc_push : forall (j : nat) (c : Q) (acc : qpoly),
   lw0_qpoly_eq (lw0_Xc j (cons 0%Q (cons c acc)))
                (cons 0%Q
@@ -11432,7 +11644,7 @@ Proof.
       ring.
 Qed.
 
-(* ---- Qmake 算术 key 双件（Hkey/Hkey2 提升为顶层；master 使用面 exact 化） ---- *)
+(* ---- the two Qmake arithmetic key pieces (Hkey/Hkey2 promoted to top level; the master use face made exact) ---- *)
 Lemma lw0_sin_qmake_key : forall j : nat,
   ((Z.of_nat (Datatypes.S (Datatypes.S (Datatypes.S (j + j))))) # 1)%Q
     * ((q_pow (-1) (Datatypes.S j)
@@ -11454,7 +11666,7 @@ Proof.
                 == (Z.of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))) # 1))
       by (unfold Qeq; cbn [Qnum Qden Qplus Qmult]; rewrite Hn3; lia).
     rewrite Hz3.
-    rewrite (q_fact_succ (Datatypes.S (Datatypes.S (2 * j)))).
+    rewrite (qeqT_imp_qeq _ _ (q_fact_succ (Datatypes.S (Datatypes.S (2 * j))))).
     rewrite (lw0_q_div_int_mul_gen
                (Z.of_nat (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))
                (q_pow (-1) (Datatypes.S j))
@@ -11478,7 +11690,7 @@ Proof.
     with (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))%nat by lia.
   change (q_pow (-1) (Datatypes.S (Datatypes.S j)))
     with ((-1)%Q * q_pow (-1) (Datatypes.S j))%Q.
-  rewrite (q_fact_succ (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))).
+  rewrite (qeqT_imp_qeq _ _ (q_fact_succ (Datatypes.S (Datatypes.S (Datatypes.S (2 * j)))))).
   rewrite (lw0_q_div_int_mul_gen
              (Z.of_nat (Datatypes.S (Datatypes.S (Datatypes.S (Datatypes.S (2 * j))))))
              ((-1)%Q * q_pow (-1) (Datatypes.S j))%Q
@@ -11486,7 +11698,7 @@ Proof.
   unfold Qdiv. ring.
 Qed.
 
-(* ---- master_S：sin 表导数 poly 级主引理（acc 泛化；NOEVALIFT 直证） ---- *)
+(* ---- master_S: the poly-level main lemma of the derivative of the sin list (acc generalized; NOEVALIFT direct proof) ---- *)
 Lemma lw0_sin_aux_deriv_poly_gen : forall (j : nat) (acc : qpoly),
   lw0_qpoly_eq (qpoly_deriv (lw0_sin_aux j acc)) (lw0_cos_aux j (lw0_Wp j acc)).
 Proof.
@@ -11543,7 +11755,7 @@ Proof.
            ++ apply lw0_qpoly_eq_refl.
 Qed.
 
-(* ---- master_C：cos 表导数 poly 级主引理（acc 泛化；尾项起点 2j+2） ---- *)
+(* ---- master_C: the poly-level main lemma of the derivative of the cos list (acc generalized; tail start 2j+2) ---- *)
 Lemma lw0_cos_aux_deriv_S_poly_gen : forall (j : nat) (acc : qpoly),
   lw0_qpoly_eq (qpoly_deriv (lw0_cos_aux (Datatypes.S j) acc))
                (qpoly_add (qpoly_scalar (-1)%Q (lw0_sin_aux j nil))
@@ -11682,7 +11894,7 @@ Proof.
               ** apply lw0_qpoly_eq_refl.
 Qed.
 
-(* ---- σ″ 三件（冻结名；载体＝lw0_qpoly_eq，对表微调令见块头） ---- *)
+(* ---- the three sigma-double-prime pieces (frozen names; the carrier = lw0_qpoly_eq, see the block head for the table-alignment fine-tuning order) ---- *)
 Lemma lw0_sin_qp_deriv_poly : forall N : nat,
   lw0_qpoly_eq (qpoly_deriv (lw0_sin_qp N)) (lw0_cos_qp N).
 Proof.
@@ -11721,7 +11933,7 @@ Proof.
   - apply lw0_cos_qp_deriv_poly.
 Qed.
 
-(* ---- F 块：die 语义系数化三件 ---- *)
+(* ---- the F block: the three coefficient-ized die-semantics pieces ---- *)
 Lemma lw0_die_coef_zero : forall (f : qpoly) (k : nat),
   lw0_die f k = true -> forall j : nat, (k <= j)%nat -> lw0_coef j f == 0%Q.
 Proof.
@@ -11758,11 +11970,13 @@ Proof.
   apply (lw0_die_coef_zero f (Datatypes.S n) Hf (Datatypes.S n + m)). lia.
 Qed.
 
-(* 去重记录：本块原重名件 lw0_coef_iter_scalar 已去重——复用主件在役版
-   （L4660 区，arg 序 k j a p），下方两使用位已按在役参序改写
-   （病源：368 回执 §六.3 配方完备性 FAIL 第五病；363 五发早死未及此位）。 *)
+(* Deduplication record: the original duplicate-named piece lw0_coef_iter_scalar of this block has been
+   deduplicated, reusing the in-service main version (the L4660 area, argument order k j a p); the two
+   use sites below were rewritten to the in-service argument order (the defect source: the
+   recipe-completeness FAIL, fifth defect, of §6.3 of receipt 368; the five shots of 363 died early
+   before reaching this position). *)
 
-(* ---- F_aux 无-die 闭式（纯代数归纳；eval 对应 lw0_F_aux_plus_deriv2 的 poly 级重走） ---- *)
+(* ---- the die-free closed form of F_aux (pure algebra induction; the eval counterpart is the poly-level redo of lw0_F_aux_plus_deriv2) ---- *)
 Lemma lw0_F_aux_plus_deriv2_poly : forall (J : nat) (f : qpoly) (c : Q),
   lw0_qpoly_eq (qpoly_add (lw0_F_aux f c J) (qpoly_deriv_iter 2 (lw0_F_aux f c J)))
                (qpoly_add (qpoly_scalar c f)
@@ -11812,7 +12026,7 @@ Proof.
       ring.
 Qed.
 
-(* ---- 交付件：poly 级 F_plus_deriv2 变体（355R §R2 供件） ---- *)
+(* ---- the delivered piece: the poly-level F_plus_deriv2 variant (the 355R §R2 supply) ---- *)
 Lemma lw0_F_plus_deriv2_poly : forall (f : qpoly) (J : nat),
   lw0_die f (2 * Datatypes.S J) = true ->
   lw0_qpoly_eq (qpoly_add (lw0_F f J) (qpoly_deriv_iter 2 (lw0_F f J))) f.
@@ -11828,7 +12042,7 @@ Proof.
   rewrite Hz. ring.
 Qed.
 
-(* ---- 随块 PA 锚（六名逐发 Closed 判读） ---- *)
+(* ---- With-block PA anchor (the six names judged Closed one shot each) ---- *)
 Print Assumptions lw0_sin_qp_deriv_poly.
 Print Assumptions lw0_cos_qp_deriv_poly.
 Print Assumptions lw0_sin_qp_deriv2.
@@ -11836,28 +12050,28 @@ Print Assumptions lw0_F_plus_deriv2_poly.
 Print Assumptions lw0_sin_aux_deriv_poly_gen.
 Print Assumptions lw0_cos_aux_deriv_S_poly_gen.
 
-(* 装配实例基座：f := niven_f q (1/den q) n（@11076 逐字）；F := lw0_F f n。 *)
+(* The assembly instance base: f := niven_f q (1/den q) n (verbatim @11076); F := lw0_F f n. *)
 Definition lw0_pitB_pair_conv_f (q : Q) (n : nat) : qpoly :=
   lw0_niven_f q (Zpos (Qden q) # 1)%Q n.
 
-(* 零前缀移位：系数列整体后移 m 位，低次端补 m 个零系数。 *)
+(* Zero-prefix shift: the coefficient sequence shifted as a whole by m positions, m zero coefficients padded at the low-degree end. *)
 Fixpoint lw0_pitB_conv_zero_shift (m : nat) (p : QPoly) : QPoly :=
   match m with
   | Datatypes.O => p
   | Datatypes.S m' => cons 0%Q (lw0_pitB_conv_zero_shift m' p)
   end.
 
-(* 增量单项式 δ_j = x^{2j+1}/(2j+1)!（与例示件 δ_M 同构，正系数承载）。 *)
+(* The incremental monomial δ_j = x^{2j+1}/(2j+1)! (isomorphic to the instantiated piece δ_M, a positive-coefficient carrier). *)
 Definition lw0_pitB_pair_conv_delta (j : nat) : qpoly :=
   qpoly_scalar (1 / q_fact (Datatypes.S (2 * j)))%Q
     (lw0_pitB_conv_zero_shift (Datatypes.S (2 * j)) (cons 1%Q nil)).
 
-(* δ 的主件 qpoly_shift 同构形（sin_inc coef 拆用；桥接引理回接）。 *)
+(* The qpoly_shift isomorphic form of the δ main piece (used by the sin_inc coef split; reconnected by the bridge lemmas). *)
 Definition lw0_pitB_pair_conv_delta' (j : nat) : qpoly :=
   qpoly_scalar (1 / q_fact (Datatypes.S (2 * j)))%Q
     (qpoly_shift (Datatypes.S (2 * j)) (cons 1%Q nil)).
 
-(* ---- 增补段〇：系数级等词 Type 载体（主会话裁决标准面） ---- *)
+(* ---- Supplementary segment zero: the coefficient-level equality Type carrier (the standard face ruled by the main session) ---- *)
 
 Definition lw0_qpoly_eqT (p q : qpoly) : Type :=
   forall j : nat, QeqT (lw0_coef j p) (lw0_coef j q).
@@ -11914,7 +12128,7 @@ Proof.
   - apply lw0_qpoly_eq_prop_of_eqT. exact H.
 Qed.
 
-(* ---- 增补段一：poly 级同余件族（mul 双变元／scalar／ai／pair 双变元） ---- *)
+(* ---- Supplementary segment one: the poly-level congruence piece family (mul in both arguments / scalar / ai / pair in both arguments) ---- *)
 
 Lemma lw0_pitB_pair_conv_scalar_congr : forall (c : Q) (p q : qpoly),
   lw0_qpoly_eqT p q -> lw0_qpoly_eqT (qpoly_scalar c p) (qpoly_scalar c q).
@@ -11936,7 +12150,7 @@ Proof.
       * apply IH. exact H.
 Qed.
 
-(* mul 左变元同余（槽①供件；coef 级 lw0_mul_comm 铺底三跳）。 *)
+(* mul left-argument congruence (the slot-(1) supply; three hops laid on the coef-level lw0_mul_comm). *)
 Lemma lw0_pitB_pair_conv_mul_comm_eqT : forall A B : qpoly,
   lw0_qpoly_eqT (qpoly_mul A B) (qpoly_mul B A).
 Proof.
@@ -11955,7 +12169,7 @@ Proof.
     + apply lw0_pitB_pair_conv_mul_comm_eqT.
 Qed.
 
-(* ai 系数展开：第 j 系＝p_j / (S (j+k) # 1)（递归次数指标 k 携带）。 *)
+(* ai coefficient expansion: the j-th coefficient = p_j / (S (j+k) # 1) (the recursive degree index k carried). *)
 Lemma lw0_pitB_pair_conv_coef_ai : forall (p : qpoly) (k j : nat),
   lw0_coef j (lw0_qp_ai p k)
   == lw0_coef j p / (Z.of_nat (Datatypes.S (j + k)) # 1)%Q.
@@ -11979,8 +12193,8 @@ Proof.
   rewrite (qeqT_imp_qeq _ _ (H j)). reflexivity.
 Qed.
 
-(* pair 对第二变元的 poly 级同余（mul_r→ai_congr→cons 0→eval_len_indep
-   降岸链；零 eval 外延桥——单向 poly→eval）。 *)
+(* The poly-level congruence of pair in the second argument (the mul_r, ai_congr, cons 0, eval_len_indep
+   down-carrier chain; zero eval extensionality bridges, one-way poly to eval). *)
 Lemma lw0_pitB_pair_conv_pair_congr_r : forall (f g1 g2 : qpoly) (x : Q),
   lw0_qpoly_eqT g1 g2 -> QeqT (lw0_qp_pair f g1 x) (lw0_qp_pair f g2 x).
 Proof.
@@ -11994,7 +12208,7 @@ Proof.
       apply lw0_pitB_pair_conv_ai_congr. apply lw0_pitB_pair_conv_mul_r. exact H.
 Qed.
 
-(* pair 对第一变元的 poly 级同余（槽①供件；mul_l 对应链）。 *)
+(* The poly-level congruence of pair in the first argument (the slot-(1) supply; the mul_l counterpart chain). *)
 Lemma lw0_pitB_pair_conv_pair_congr_l : forall (f1 f2 g : qpoly) (x : Q),
   lw0_qpoly_eqT f1 f2 -> QeqT (lw0_qp_pair f1 g x) (lw0_qp_pair f2 g x).
 Proof.
@@ -12008,7 +12222,7 @@ Proof.
       apply lw0_pitB_pair_conv_ai_congr. apply lw0_pitB_pair_conv_mul_l. exact H.
 Qed.
 
-(* ---- 增补段二：zero_shift↔qpoly_shift 桥（结构同构 cons 链） ---- *)
+(* ---- Supplementary segment two: the zero_shift-to-qpoly_shift bridge (a structurally isomorphic cons chain) ---- *)
 
 Lemma lw0_pitB_pair_conv_zshift_bridge : forall (n : nat) (p : qpoly),
   lw0_qpoly_eqT (lw0_pitB_conv_zero_shift n p) (qpoly_shift n p).
@@ -12028,7 +12242,7 @@ Proof.
   apply lw0_pitB_pair_conv_zshift_bridge.
 Qed.
 
-(* ---- 增补段三：sin_aux coef 拼接件（acc 出口深度 2j+2；hi 先位供 lo 界段使用） ---- *)
+(* ---- Supplementary segment three: the sin_aux coef splice piece (acc exit depth 2j+2; hi takes position first for use by the lo bound segment) ---- *)
 
 Lemma lw0_pitB_pair_conv_sin_aux_hi : forall (j : nat) (acc : qpoly) (r : nat),
   lw0_coef ((2 * j + 2 + r)%nat) (lw0_sin_aux j acc)
@@ -12090,10 +12304,11 @@ Proof.
       rewrite H1, H2. reflexivity.
 Qed.
 
-(* ---- 增补段四：σ 增量件（poly 级；实形＝(−1)^{S j}·δ_{S j}） ---- *)
+(* ---- Supplementary segment four: the σ increment piece (poly level; the real form = (-1)^{S j}·δ_{S j}) ---- *)
 
-(* 除法右逆微件：a/d 与 a·(1/d) 的 Qeq 对齐（环标准形差异；Qdiv 展开
-   Qinv 后 ring 闭合——sin_inc 主元档除法对齐用）。 *)
+(* The division right-inverse micro-piece: aligning a/d and a·(1/d) under Qeq (a ring-normal-form
+   difference; closed by ring after Qdiv expands Qinv; used for division alignment in the sin_inc pivot
+   archive). *)
 Lemma lw0_pitB_pair_conv_qdiv_mult_inv : forall a d : Q, a / d == a * (1 / d)%Q.
 Proof.
   intros a d. unfold Qdiv. ring.
@@ -12147,7 +12362,7 @@ Proof.
     ring.
 Qed.
 
-(* ---- 增补段五：|q_pow (−1) (S j)|＝1（符号因子吞号件） ---- *)
+(* ---- Supplementary segment five: |q_pow (-1) (S j)| = 1 (the sign-factor sign-swallowing piece) ---- *)
 
 Lemma lw0_pitB_pair_conv_qabs_sign1 : forall j : nat,
   Qabs (q_pow (-1) (Datatypes.S j)) == 1%Q.
@@ -12157,7 +12372,7 @@ Proof.
   change (Qabs (-1)%Q) with 1%Q. apply lw0_q_pow_one.
 Qed.
 
-(* ---- 增补段六：槽②消去供件（σ″-pair 岸；lw0_sin_qp_deriv2 直供） ---- *)
+(* ---- Supplementary segment six: the slot-(2) elimination supply (the sigma-double-prime pair side; supplied directly by lw0_sin_qp_deriv2) ---- *)
 
 Lemma lw0_pitB_pair_conv_sig2 : forall (q : Q) (n j : nat) (x : Q),
   QeqT (lw0_qp_pair (lw0_F (lw0_pitB_pair_conv_f q n) n)
@@ -12177,7 +12392,7 @@ Proof.
   ring.
 Qed.
 
-(* ---- 增补段七：槽③消去供件（σ 增量-pair 岸带符号因子） ---- *)
+(* ---- Supplementary segment seven: the slot-(3) elimination supply (the σ increment pair side with the sign factor) ---- *)
 
 Lemma lw0_pitB_pair_conv_sinc : forall (q : Q) (n j : nat) (x : Q),
   QeqT (lw0_qp_pair (lw0_F (lw0_pitB_pair_conv_f q n) n)
@@ -12212,7 +12427,7 @@ Proof.
   ring.
 Qed.
 
-(* 核心链（槽① GAPASUME 保留位）：E_m == pair(F,σ″_m) + pair(F,σ_m)。 *)
+(* The core chain (the slot-(1) GAPASUME reserved position): E_m == pair(F,σ″_m) + pair(F,σ_m). *)
 Lemma lw0_pitB_pair_conv_core : forall (q : Q) (n m : nat),
   (forall x : Q,
      QeqT (lw0_qp_pair (qpoly_deriv_iter 2 (lw0_F (lw0_pitB_pair_conv_f q n) n)) (lw0_sin_qp m) x
@@ -12257,7 +12472,7 @@ Proof.
   rewrite HA. ring.
 Qed.
 
-(* ---- 增补段八：Qabs 桥微件（stdlib 无 Qabs_wd 名面——Qabs_case 机械路自建） ---- *)
+(* ---- Supplementary segment eight: the Qabs bridge micro-piece (the stdlib has no Qabs_wd name; built by the Qabs_case mechanical route) ---- *)
 
 Lemma lw0_pitB_pair_conv_qabs_canon : forall x : Q,
   Qabs x == (if Qle_bool 0 x then x else (- x)%Q).
@@ -12292,11 +12507,11 @@ Proof.
   - rewrite Hxy. reflexivity.
 Qed.
 
-(* ---- 贴装闭包·fbound 16 件（_tlw376 跑匣 80a07e22 源剥壳；语句面证明体逐字未动） ---- *)
+(* ---- Mounting closure · the 16 fbound pieces (source de-shelled from the _tlw376 run box 80a07e22; the statement faces and proof bodies verbatim unchanged) ---- *)
 
-(* ---------- 移位占优砖原件拷入（零前缀移位与分母单调组） ---------- *)
+(* ---------- Copied in: the originals of the shift-domination bricks (the zero-prefix shift and the denominator monotonicity group) ---------- *)
 
-(* 零头系数对权重无贡献：移位一位时权重恰乘 |c| 且指标后移一位。 *)
+(* A leading zero coefficient contributes nothing to the weight: shifting by one multiplies the weight by exactly |c| and moves the index back by one. *)
 Lemma lw0_pitB_conv_pwi_shift1_eq : forall (p : QPoly) (k : nat) (c : Q),
   QeqT (lw0_pitB_conv_pwi (cons 0%Q p) k c)
        (Qabs c * lw0_pitB_conv_pwi p (Datatypes.S k) c).
@@ -12310,7 +12525,7 @@ Proof.
   ring.
 Qed.
 
-(* 移位换形：前置 m 个零系数恰把权重乘 |c|^m 并把指标平移 m。 *)
+(* Shift conversion: prefixing m zero coefficients multiplies the weight by exactly |c|^m and shifts the index by m. *)
 Lemma lw0_pitB_conv_pwi_zero_shift_eq : forall (m : nat) (p : QPoly) (k : nat) (c : Q),
   QeqT (lw0_pitB_conv_pwi (lw0_pitB_conv_zero_shift m p) k c)
        (q_pow (Qabs c) m * lw0_pitB_conv_pwi p (k + m)%nat c).
@@ -12329,11 +12544,11 @@ Proof.
     assert (E1 : (Datatypes.S k + m)%nat = Datatypes.S (k + m)%nat) by lia.
     rewrite E1.
     rewrite (Nat.add_succ_r k m).
-    rewrite (q_pow_succ (Qabs c) m).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (Qabs c) m)).
     ring.
 Qed.
 
-(* 非负分子关于正分母的逐项反单调：分母大者商不增。 *)
+(* Termwise antitone of a nonnegative numerator in a positive denominator: the larger the denominator, the smaller the quotient. *)
 Lemma lw0_pitB_conv_div_den_mono : forall (x d1 d2 : Q),
   QleT' 0 x -> QleT' 1 d1 -> QleT' d1 d2 ->
   QleT' (x / d2) (x / d1).
@@ -12350,21 +12565,21 @@ Proof.
     - exact H01.
     - apply QleT'_to_Qle. exact (qleT'_trans 1%Q d1 d2 Hd1 Hd12). }
   assert (Hne1 : d1 == 0%Q -> False).
-  { intros H. apply (qltT_not_eq_zero d1). apply Qlt_to_QltT. exact Hlt1. exact H. }
+  { intros H. exact (Qlt_not_eq 0%Q d1 Hlt1 (Qeq_sym _ _ H)). }
   assert (Hne2 : d2 == 0%Q -> False).
-  { intros H. apply (qltT_not_eq_zero d2). apply Qlt_to_QltT. exact Hlt2. exact H. }
+  { intros H. exact (Qlt_not_eq 0%Q d2 Hlt2 (Qeq_sym _ _ H)). }
   assert (HstepA : QleT' (d1 * / d2) 1%Q).
   { apply (qleT'_trans (d1 * / d2)%Q (/ d2 * d2)%Q 1%Q).
     - apply (qleT'_trans (d1 * / d2)%Q (/ d2 * d1)%Q (/ d2 * d2)%Q).
-      + apply qeq_leT'. ring.
+      + apply qeq_leT'. apply qeq_imp_qeqT. ring.
       + apply (lw0_pitB_conv_mult_le_l (/ d2) d1 d2 Hd12).
         apply Qle_to_QleT'. apply Qinv_le_0_compat.
         apply (Qlt_le_weak 0). exact Hlt2.
-    - apply qeq_leT'. rewrite (Qmult_comm (/ d2) d2).
+    - apply qeq_leT'. apply qeq_imp_qeqT. rewrite (Qmult_comm (/ d2) d2).
       apply Qmult_inv_r. exact Hne2. }
   assert (HstepB : QleT' (/ d2) (/ d1)).
   { apply (qleT'_trans (/ d2)%Q (/ d1 * (d1 * / d2))%Q (/ d1)%Q).
-    - apply qeq_leT'.
+    - apply qeq_leT'. apply qeq_imp_qeqT.
       rewrite (Qmult_assoc (/ d1) d1 (/ d2)).
       rewrite (Qmult_comm (/ d1) d1).
       rewrite (Qmult_inv_r d1 Hne1).
@@ -12373,19 +12588,19 @@ Proof.
       + apply (lw0_pitB_conv_mult_le_l (/ d1) (d1 * / d2)%Q 1%Q HstepA).
         apply Qle_to_QleT'. apply Qinv_le_0_compat.
         apply (Qlt_le_weak 0). exact Hlt1.
-      + apply qeq_leT'. ring. }
+      + apply qeq_leT'. apply qeq_imp_qeqT. ring. }
   apply QleT'_to_Qle.
   apply (lw0_pitB_conv_mult_le_l x (/ d2) (/ d1) HstepB Hx0).
 Qed.
 
-(* 分母指标单调：权重泛函随分母指标递增而不增。 *)
+(* Denominator-index monotonicity: the weight functional does not increase as the denominator index grows. *)
 Lemma lw0_pitB_conv_pwi_k_mono : forall (p : QPoly) (k : nat) (c : Q),
   QleT' (lw0_pitB_conv_pwi p (Datatypes.S k) c) (lw0_pitB_conv_pwi p k c).
 Proof.
   intro p. induction p as [| a p IH]; intros k c.
   - change (lw0_pitB_conv_pwi nil (Datatypes.S k) c) with 0%Q.
     change (lw0_pitB_conv_pwi nil k c) with 0%Q.
-    apply (qeq_leT' 0%Q 0%Q). apply Qeq_refl.
+    apply (qeq_leT' 0%Q 0%Q). apply qeq_imp_qeqT. apply Qeq_refl.
   - change (lw0_pitB_conv_pwi (cons a p) (Datatypes.S k) c)
       with (Qabs a * (Qabs c / lw0_q_of_nat (Datatypes.S (Datatypes.S k)))
             + Qabs c * lw0_pitB_conv_pwi p (Datatypes.S (Datatypes.S k)) c).
@@ -12422,7 +12637,7 @@ Proof.
       * apply Qle_refl.
 Qed.
 
-(* 多步分母指标单调：指标加 j 后权重不超过原指标下的权重。 *)
+(* Multi-step denominator-index monotonicity: after adding j to the index, the weight is at most the weight at the original index. *)
 Lemma lw0_pitB_conv_pwi_add_k_mono : forall (p : QPoly) (k j : nat) (c : Q),
   QleT' (lw0_pitB_conv_pwi p (k + j)%nat c) (lw0_pitB_conv_pwi p k c).
 Proof.
@@ -12437,15 +12652,15 @@ Proof.
     + exact (IH c).
 Qed.
 
-(* ---------- 系数权界组（本件新面） ---------- *)
+(* ---------- The coefficient weight-bound group (a new face of this file) ---------- *)
 
-(* 权重非负：权重为逐项绝对值加权和，恒非负。 *)
+(* Nonnegative weights: the weight is a sum of termwise absolute values, hence always nonnegative. *)
 Lemma lw0_pitB_conv_pwi_nonneg : forall (p : QPoly) (k : nat) (c : Q),
   QleT' 0 (lw0_pitB_conv_pwi p k c).
 Proof.
   intro p. induction p as [| a p IH]; intros k c.
   - change (lw0_pitB_conv_pwi nil k c) with 0%Q.
-    apply (qeq_leT' 0%Q 0%Q). apply Qeq_refl.
+    apply (qeq_leT' 0%Q 0%Q). apply qeq_imp_qeqT. apply Qeq_refl.
   - change (lw0_pitB_conv_pwi (cons a p) k c)
       with (Qabs a * (Qabs c / lw0_q_of_nat (Datatypes.S k))
             + Qabs c * lw0_pitB_conv_pwi p (Datatypes.S k) c).
@@ -12470,7 +12685,7 @@ Proof.
     apply Qle_to_QleT'. rewrite Qplus_0_l in Hsum. exact Hsum.
 Qed.
 
-(* 单位单项式权重：x = 1 的权重恰为 |c| 除以下一分母指标。 *)
+(* The weight of the unit monomial: the weight of x = 1 is exactly |c| divided by the next denominator index. *)
 Lemma lw0_pitB_conv_pwi_one_eq : forall (k : nat) (c : Q),
   QeqT (lw0_pitB_conv_pwi (cons 1%Q nil) k c)
        (Qabs c / lw0_q_of_nat (Datatypes.S k)).
@@ -12485,7 +12700,7 @@ Proof.
   ring.
 Qed.
 
-(* 逐系数遥括：对右因子 g，f 的权重按 |f_j|·|c|^j·pwi g (k+j) c 展开。 *)
+(* Coefficientwise remote bracketing: for the right factor g, the weight of f expands as |f_j|·|c|^j·pwi g (k+j) c. *)
 Fixpoint lw0_pitB_conv_pwi_muliter (f g : QPoly) (k : nat) (c : Q) : Q :=
   match f with
   | nil => 0%Q
@@ -12493,7 +12708,7 @@ Fixpoint lw0_pitB_conv_pwi_muliter (f g : QPoly) (k : nat) (c : Q) : Q :=
                  + Qabs c * lw0_pitB_conv_pwi_muliter f' g (Datatypes.S k) c
   end.
 
-(* 乘积权重嵌遥括和：乘积权重不超过逐系数遥括和。 *)
+(* The product weight nests into the remotely bracketed sum: the product weight does not exceed the coefficientwise remotely bracketed sum. *)
 Lemma lw0_pitB_conv_pwi_mul_le_iter : forall (f g : QPoly) (k : nat) (c : Q),
   QleT' (lw0_pitB_conv_pwi (qpoly_mul f g) k c)
         (lw0_pitB_conv_pwi_muliter f g k c).
@@ -12501,7 +12716,7 @@ Proof.
   intro f. induction f as [| a f' IH]; intros g k c.
   - change (lw0_pitB_conv_pwi (qpoly_mul nil g) k c) with 0%Q.
     change (lw0_pitB_conv_pwi_muliter nil g k c) with 0%Q.
-    apply (qeq_leT' 0%Q 0%Q). apply Qeq_refl.
+    apply (qeq_leT' 0%Q 0%Q). apply qeq_imp_qeqT. apply Qeq_refl.
   - apply (qleT'_trans
              (lw0_pitB_conv_pwi (qpoly_mul (cons a f') g) k c)
              (Qabs a * lw0_pitB_conv_pwi g k c
@@ -12519,8 +12734,9 @@ Proof.
         -- apply Qle_to_QleT'. apply Qabs_nonneg.
 Qed.
 
-(* 移位单位式点态压回：m 位移位单位式在任一指标下的权重不超过
-   |c|^m 倍的单位式权重（移位幂恰由分母单调逐项压回）。 *)
+(* The shifted-unit pointwise push-back: the weight of the m-shifted unit at any index is at most
+   |c|^m times the weight of the unit (the shift powers are pushed back term by term by the denominator
+   monotonicity). *)
 Lemma lw0_pitB_conv_pwi_shift_one_domin : forall (m j : nat) (c : Q),
   QleT' (lw0_pitB_conv_pwi (lw0_pitB_conv_zero_shift m (cons 1%Q nil)) j c)
         (q_pow (Qabs c) m * lw0_pitB_conv_pwi (cons 1%Q nil) j c).
@@ -12530,16 +12746,16 @@ Proof.
           (lw0_pitB_conv_pwi (lw0_pitB_conv_zero_shift m (cons 1%Q nil)) j c)
           (q_pow (Qabs c) m * lw0_pitB_conv_pwi (cons 1%Q nil) (j + m)%nat c)
           (q_pow (Qabs c) m * lw0_pitB_conv_pwi (cons 1%Q nil) j c)).
-  - apply qeq_leT'. apply qeqT_imp_qeq.
+  - apply qeq_leT'.
     exact (lw0_pitB_conv_pwi_zero_shift_eq m (cons 1%Q nil) j c).
   - apply (lw0_pitB_conv_mult_le_l (q_pow (Qabs c) m)
              (lw0_pitB_conv_pwi (cons 1%Q nil) (j + m)%nat c)
              (lw0_pitB_conv_pwi (cons 1%Q nil) j c)
              (lw0_pitB_conv_pwi_add_k_mono (cons 1%Q nil) j m c)).
-    apply Qle_to_QleT'. apply q_pow_nonneg. apply Qabs_nonneg.
+    apply q_pow_nonneg. apply Qle_to_QleT'. apply Qabs_nonneg.
 Qed.
 
-(* 遥括和标量外提：右因子带标量倍时标量绝对值整体外提。 *)
+(* Scalar extraction from the remotely bracketed sum: when the right factor carries a scalar multiple, the absolute value of the scalar is extracted wholesale. *)
 Lemma lw0_pitB_conv_pwi_muliter_scalar : forall (f : QPoly) (s : Q) (m : nat) (k : nat) (c : Q),
   QeqT (lw0_pitB_conv_pwi_muliter f (qpoly_scalar s (lw0_pitB_conv_zero_shift m (cons 1%Q nil))) k c)
        (Qabs s * lw0_pitB_conv_pwi_muliter f (lw0_pitB_conv_zero_shift m (cons 1%Q nil)) k c).
@@ -12567,7 +12783,7 @@ Proof.
     ring.
 Qed.
 
-(* 遥括和移位幂压回：右因子为 m 位移位单位式时至多付 |c|^m 幂因子。 *)
+(* Shift-power push-back of the remotely bracketed sum: when the right factor is an m-shifted unit, at most a |c|^m power factor is paid. *)
 Lemma lw0_pitB_conv_pwi_muliter_shift : forall (f : QPoly) (m : nat) (k : nat) (c : Q),
   QleT' (lw0_pitB_conv_pwi_muliter f (lw0_pitB_conv_zero_shift m (cons 1%Q nil)) k c)
         (q_pow (Qabs c) m * lw0_pitB_conv_pwi_muliter f (cons 1%Q nil) k c).
@@ -12577,6 +12793,7 @@ Proof.
       with 0%Q.
     change (lw0_pitB_conv_pwi_muliter nil (cons 1%Q nil) k c) with 0%Q.
     apply (qeq_leT' 0%Q (q_pow (Qabs c) m * 0%Q)).
+    apply qeq_imp_qeqT.
     rewrite Qmult_0_r. apply Qeq_refl.
   - change (lw0_pitB_conv_pwi_muliter (cons a f')
               (lw0_pitB_conv_zero_shift m (cons 1%Q nil)) k c)
@@ -12608,10 +12825,10 @@ Proof.
                     * lw0_pitB_conv_pwi_muliter f' (cons 1%Q nil) (Datatypes.S k) c)
                    (IH m (Datatypes.S k) c)).
         apply Qle_to_QleT'. apply Qabs_nonneg.
-    + apply qeq_leT'. ring.
+    + apply qeq_leT'. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 遥括和还原恒等：对单位式右因子，遥括和恰等于原权重。 *)
+(* The restoration identity of the remotely bracketed sum: for a unit right factor, the remotely bracketed sum equals the original weight exactly. *)
 Lemma lw0_pitB_conv_pwi_muliter_eq : forall (f : QPoly) (k : nat) (c : Q),
   QeqT (lw0_pitB_conv_pwi_muliter f (cons 1%Q nil) k c)
        (lw0_pitB_conv_pwi f k c).
@@ -12632,7 +12849,7 @@ Proof.
     ring.
 Qed.
 
-(* 系数权界主件：乘单项式 s·x^m 的权重至多付 |s|·|c|^m 倍。 *)
+(* The coefficient weight-bound main piece: the weight of multiplying the monomial s·x^m costs at most |s|·|c|^m times. *)
 Lemma lw0_pitB_conv_pwi_mul_shift_domin : forall (f : QPoly) (s : Q) (m : nat) (k : nat) (c : Q),
   QleT' (lw0_pitB_conv_pwi
           (qpoly_mul f (qpoly_scalar s (lw0_pitB_conv_zero_shift m (cons 1%Q nil)))) k c)
@@ -12655,20 +12872,21 @@ Proof.
               (lw0_pitB_conv_pwi_muliter f (qpoly_scalar s (lw0_pitB_conv_zero_shift m (cons 1%Q nil))) k c)
               (Qabs s * lw0_pitB_conv_pwi_muliter f (lw0_pitB_conv_zero_shift m (cons 1%Q nil)) k c)
               (Qabs s * (q_pow (Qabs c) m * lw0_pitB_conv_pwi_muliter f (cons 1%Q nil) k c))).
-      * apply qeq_leT'. apply qeqT_imp_qeq.
+      * apply qeq_leT'.
         exact (lw0_pitB_conv_pwi_muliter_scalar f s m k c).
       * apply (lw0_pitB_conv_mult_le_l (Qabs s)
                  (lw0_pitB_conv_pwi_muliter f (lw0_pitB_conv_zero_shift m (cons 1%Q nil)) k c)
                  (q_pow (Qabs c) m * lw0_pitB_conv_pwi_muliter f (cons 1%Q nil) k c)
                  (lw0_pitB_conv_pwi_muliter_shift f m k c)).
         apply Qle_to_QleT'. apply Qabs_nonneg.
-  - apply qeq_leT'.
+  - apply qeq_leT'. apply qeq_imp_qeqT.
     rewrite (qeqT_imp_qeq _ _ (lw0_pitB_conv_pwi_muliter_eq f k c)).
     ring.
 Qed.
 
-(* 规范化尾项权界：f 与 δ_M = x^{2M+1}/(2M+1)! 相乘的权重不超过
-   (1+pwi f 0 c)·c^{2M+1}/(2M+1)!（权因子取严格正承载形）。 *)
+(* The normalized tail-term weight bound: the weight of multiplying f with δ_M = x^{2M+1}/(2M+1)! is
+   at most (1+pwi f 0 c)·c^{2M+1}/(2M+1)! (the weight factor taken in a strictly positive carrying
+   form). *)
 Lemma lw0_pitB_conv_pair_deltamul_weight : forall (F : QPoly) (M : nat) (c : Q),
   QleT' 0 c ->
   QleT' (lw0_pitB_conv_pwi
@@ -12704,7 +12922,7 @@ Proof.
              * (q_pow c (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M)))%Q)).
     + exact (lw0_pitB_conv_pwi_mul_shift_domin F (1 / q_fact (Datatypes.S (2 * M)))
                (Datatypes.S (2 * M)) 0 c).
-    + apply qeq_leT'.
+    + apply qeq_leT'. apply qeq_imp_qeqT.
       rewrite (lw0_Qabs_pos_eq (1 / q_fact (Datatypes.S (2 * M))) Hs0).
       rewrite (lw0_Qabs_pos_eq c Hc0).
       unfold Qdiv. ring.
@@ -12715,7 +12933,7 @@ Proof.
              * lw0_pitB_conv_pwi F 0 c)
             ((1 + lw0_pitB_conv_pwi F 0 c)
              * (q_pow c (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M)))%Q)).
-    + apply qeq_leT'. apply Qmult_comm.
+    + apply qeq_leT'. apply qeq_imp_qeqT. apply Qmult_comm.
     + apply (qleT'_trans
               ((q_pow c (Datatypes.S (2 * M)) / q_fact (Datatypes.S (2 * M)))%Q
                * lw0_pitB_conv_pwi F 0 c)
@@ -12738,17 +12956,17 @@ Proof.
                + exact (Qlt_le_weak 0%Q 1%Q H01). }
            rewrite (Qplus_comm 1%Q (lw0_pitB_conv_pwi F 0 c)). exact Hle.
         -- apply Qle_to_QleT'. apply Qmult_le_0_compat.
-           ++ exact (q_pow_nonneg c (Datatypes.S (2 * M)) (QleT'_to_Qle _ _ Hc0)).
+           ++ exact (QleT'_to_Qle _ _ (q_pow_nonneg c (Datatypes.S (2 * M)) Hc0)).
            ++ apply Qinv_le_0_compat.
               apply (Qle_trans 0%Q 1%Q (q_fact (Datatypes.S (2 * M)))).
               ** exact (Qlt_le_weak 0%Q 1%Q H01).
               ** exact (QleT'_to_Qle _ _ (lw0_q_fact_ge_one (Datatypes.S (2 * M)))).
-      * apply qeq_leT'. apply Qmult_comm.
+      * apply qeq_leT'. apply qeq_imp_qeqT. apply Qmult_comm.
 Qed.
 
-(* ---- 贴装闭包·vanish_ex 1 件（_tlw380 跑匣 b85fb0b7 源剥壳） ---- *)
+(* ---- Mounting closure · the one vanish_ex piece (source de-shelled from the _tlw380 run box b85fb0b7) ---- *)
 
-(* 规范化尾项消逝例示：尾项族 F·x^{2M+1}/(2M+1)! 自某项起任意小。 *)
+(* The normalized tail-term vanishing instance: the tail family F·x^{2M+1}/(2M+1)! becomes arbitrarily small from some term on. *)
 Lemma lw0_pitB_conv_pair_vanish_deltam : forall (F : QPoly) (eps q : Q),
   QltT 0 eps ->
   sigT (fun M0 : nat => forall M : nat, (M0 <= M)%nat ->
@@ -12778,17 +12996,17 @@ Proof.
              (Qle_to_QleT' 0 (Qabs q) (Qabs_nonneg q))).
 Qed.
 
-(* ---- 贴装闭包·fplus 15 件（语句面载体 lw0_qpoly_eq 依 §五.3 逐字同构结论统一改写为 lw0_qpoly_eqT——draft 块 L67 载体定义为唯一载体，fplus 侧同名 Definition 已删） ---- *)
+(* ---- Mounting closure · the 15 fplus pieces (the statement-face carrier lw0_qpoly_eq, unified per the §5.3 verbatim-isomorphic verdict to lw0_qpoly_eqT; the L67 carrier definition of the draft block is the unique carrier, and the same-named fplus-side Definition has been deleted) ---- *)
 
-(* ---- q_fact 非零件（Qmult_integral_l 消去保航） ---- *)
+(* ---- the q_fact nonzero piece (Qmult_integral_l elimination keeps it afloat) ---- *)
 Lemma lw385_q_fact_neq : forall j : nat, ~ q_fact j == 0%Q.
 Proof.
   intro j. intro Hq.
-  apply (Qlt_not_eq 0%Q (q_fact j) (q_fact_pos j)).
+  apply (Qlt_not_eq 0%Q (q_fact j) (QltT_to_Qlt _ _ (q_fact_pos j))).
   apply Qeq_sym. exact Hq.
 Qed.
 
-(* ---- Qeq 右加法同余（原子级 rewrite，规避复合和改写撞 Z 展开形） ---- *)
+(* ---- Qeq right-addition congruence (atomic-level rewrite, avoiding composite-sum rewrites hitting the Z expansion form) ---- *)
 Lemma lw385_Qplus_eq_compat_r : forall x y z : Q, x == y -> x + z == y + z.
 Proof. intros x y z H. rewrite H. reflexivity. Qed.
 
@@ -12796,7 +13014,7 @@ Lemma lw385_Qplus_eq_compat2 : forall a b c d : Q,
   a == b -> a + c + d == b + c + d.
 Proof. intros a b c d H. rewrite H. reflexivity. Qed.
 
-(* ---- bool 等词的 Id 桥（主件 die 位 Prop 等式入 Set 层） ---- *)
+(* ---- the Id bridge of the bool equality (the Prop equation at the die position of the main piece entering the Set layer) ---- *)
 Lemma lw385_eq_Id : forall b : bool, b = true -> Id b true.
 Proof. intros b H. destruct H. apply id_refl. Qed.
 
@@ -12810,7 +13028,7 @@ Proof.
   - inversion H.
 Qed.
 
-(* ---- die 预算的表长兑现（die p n = true -> length p <= n） ---- *)
+(* ---- the list-length honor of the die budget (die p n = true -> length p <= n) ---- *)
 Lemma lw385_die_length : forall (p : qpoly) (n : nat),
   Id (lw0_die p n) true -> (length p <= n)%nat.
 Proof.
@@ -12825,7 +13043,7 @@ Proof.
       simpl. lia.
 Qed.
 
-(* ---- 表长界外的系数零 ---- *)
+(* ---- coefficients beyond the list-length bound are zero ---- *)
 Lemma lw385_coef_len_zero : forall (p : qpoly) (k : nat),
   (length p <= k)%nat -> lw0_coef k p == 0%Q.
 Proof.
@@ -12836,7 +13054,7 @@ Proof.
     + simpl in Hk. simpl. apply (IH k'). lia.
 Qed.
 
-(* ---- die 预算的系数级兑现：n 次迭代求导后系数逐位零化 ---- *)
+(* ---- the coefficient-level honor of the die budget: after n iterations of differentiation the coefficients vanish position by position ---- *)
 Lemma lw385_die_coef_zero : forall (p : qpoly) (n j : nat),
   Id (lw0_die p n) true -> lw0_coef j (qpoly_deriv_iter n p) == 0%Q.
 Proof.
@@ -12850,9 +13068,10 @@ Proof.
   apply (Qmult_integral_l _ _ (lw385_q_fact_neq j) H1).
 Qed.
 
-(* ---- 核心链：F_aux 二阶导望远镜（系数级逐位；尾项显式承载） ----
-   数学形：D²(F_aux J) + F_aux J == c·f + c·(−1)^J·D^{2(S J)} f，
-   与主件 eval 级 lw0_F_aux_plus_deriv2（@4349）逐项同构。 *)
+(* ---- the core chain: the second-derivative telescope of F_aux (coefficient-level, position by
+   position; the tail term carried explicitly) ----
+   Mathematical form: D²(F_aux J) + F_aux J == c·f + c·(-1)^J·D^{2(S J)} f,
+   term-by-term isomorphic to the eval-level main piece lw0_F_aux_plus_deriv2 (@4349). *)
 Lemma lw385_F_aux_plus_deriv2_coef : forall (J : nat) (f : qpoly) (c : Q),
   lw0_qpoly_eqT
     (qpoly_add (qpoly_deriv_iter 2 (lw0_F_aux f c J)) (lw0_F_aux f c J))
@@ -12904,7 +13123,7 @@ Proof.
       * rewrite (lw0_alt_opp J'). ring.
 Qed.
 
-(* ---- 槽①主件：F + F″ == f（poly 级；die 前提 Set 层 Id 承载） ---- *)
+(* ---- the slot-(1) main piece: F + F″ == f (poly level; the die premise carried at the Set level by Id) ---- *)
 Lemma lw385_F_plus_deriv2_coef : forall (f : qpoly) (J : nat),
   Id (lw0_die f (2 * Datatypes.S J)) true ->
   lw0_qpoly_eqT (qpoly_add (qpoly_deriv_iter 2 (lw0_F f J)) (lw0_F f J)) f.
@@ -12923,7 +13142,7 @@ Proof.
   rewrite Hz. ring.
 Qed.
 
-(* ---- niven 实例（die 位经 lw0_niven_f_die ＝ eq→Id 桥直供） ---- *)
+(* ---- the niven instance (the die position supplied directly via lw0_niven_f_die = the eq-to-Id bridge) ---- *)
 Lemma lw385_F_plus_deriv2_coef_niven : forall (q b : Q) (n : nat),
   lw0_qpoly_eqT
     (qpoly_add (qpoly_deriv_iter 2 (lw0_F (lw0_niven_f q b n) n))
@@ -12934,7 +13153,7 @@ Proof.
   apply lw385_eq_Id. apply lw0_niven_f_die.
 Qed.
 
-(* ---- ai·mul 零系数消去（congr 的缺配长支） ---- *)
+(* ---- ai·mul zero-coefficient elimination (the missing-length branch of congr) ---- *)
 Lemma lw385_ai_mul_zero : forall (g p : qpoly),
   (forall j : nat, lw0_coef j p == 0%Q) ->
   forall (k : nat) (x : Q),
@@ -12954,7 +13173,7 @@ Proof.
     ring.
 Qed.
 
-(* ---- eqT 的 ai·mul 逐点同值（pair 岸 congr 的内核步） ---- *)
+(* ---- the pointwise same-value of ai·mul under eqT (the kernel step of the congr on the pair side) ---- *)
 Lemma lw385_ai_mul_congr_eval : forall (g p f : qpoly),
   lw0_qpoly_eqT p f ->
   forall (k : nat) (x : Q),
@@ -12995,7 +13214,7 @@ Proof.
       reflexivity.
 Qed.
 
-(* ---- pair 第一变元的系数级 congr ---- *)
+(* ---- the coefficient-level congr of pair in the first argument ---- *)
 Lemma lw385_pair_congr_l : forall (p f g : qpoly) (x : Q),
   lw0_qpoly_eqT p f -> QeqT (lw0_qp_pair p g x) (lw0_qp_pair f g x).
 Proof.
@@ -13009,7 +13228,7 @@ Proof.
   reflexivity.
 Qed.
 
-(* ---- 槽①pair 岸兑付形（380 骨架 GAPASUME① 前提位逐字可消去） ---- *)
+(* ---- the slot-(1) pair-side redemption form (the premise position of GAPASUME(1) of the 380 skeleton, eliminable verbatim) ---- *)
 Lemma lw385_pair_F_plus_deriv2 : forall (f g : qpoly) (J : nat) (x : Q),
   Id (lw0_die f (2 * Datatypes.S J)) true ->
   QeqT (lw0_qp_pair (qpoly_deriv_iter 2 (lw0_F f J)) g x
@@ -13027,7 +13246,7 @@ Proof.
                 (lw385_F_plus_deriv2_coef f J Hd))).
 Qed.
 
-(* ---- 槽①turnkey：niven 基座实例（＝骨架 HF2 面逐字，die 位内消） ---- *)
+(* ---- the slot-(1) turnkey: the niven base instance (= the HF2 face of the skeleton verbatim, eliminated inside the die position) ---- *)
 Lemma lw385_pair_F_plus_deriv2_niven :
   forall (q b : Q) (n m : nat) (x : Q),
   QeqT (lw0_qp_pair (qpoly_deriv_iter 2 (lw0_F (lw0_niven_f q b n) n))
@@ -13039,9 +13258,9 @@ Proof.
   apply lw385_eq_Id. apply lw0_niven_f_die.
 Qed.
 
-(* ---- 贴装闭包·sign_sym 12 件（_tlw392 跑匣 c767fce8 源剥壳；零载体零重命名） ---- *)
+(* ---- Mounting closure · the 12 sign_sym pieces (source de-shelled from the _tlw392 run box c767fce8; zero carriers, zero renamings) ---- *)
 
-(* ---- 系数符号交替翻转型 flip（b = true：t ↦ −t 替身） ---- *)
+(* ---- the coefficient-sign alternation flip type (b = true: the t to -t stand-in) ---- *)
 Fixpoint lw385_flip_aux (b : bool) (p : qpoly) : qpoly :=
   match p with
   | nil => nil
@@ -13052,7 +13271,7 @@ Fixpoint lw385_flip_aux (b : bool) (p : qpoly) : qpoly :=
       end
   end.
 
-(* ---- 偶/奇次幂的负底规约 ---- *)
+(* ---- the negative-base reduction of even/odd powers ---- *)
 Lemma lw385_q_pow_neg_even : forall (n : nat) (x : Q),
   q_pow (- x)%Q (2 * n) == q_pow x (2 * n).
 Proof.
@@ -13060,11 +13279,11 @@ Proof.
   - reflexivity.
   - replace (2 * Datatypes.S n)%nat
       with (Datatypes.S (Datatypes.S (2 * n)))%nat by lia.
-    rewrite (q_pow_succ (- x)%Q (Datatypes.S (2 * n))).
-    rewrite (q_pow_succ (- x)%Q (2 * n)).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (- x)%Q (Datatypes.S (2 * n)))).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ (- x)%Q (2 * n))).
     rewrite IH.
-    rewrite (q_pow_succ x (Datatypes.S (2 * n))).
-    rewrite (q_pow_succ x (2 * n)).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (Datatypes.S (2 * n)))).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (2 * n))).
     ring.
 Qed.
 
@@ -13072,13 +13291,13 @@ Lemma lw385_q_pow_neg_odd : forall (n : nat) (x : Q),
   q_pow (- x)%Q (Datatypes.S (2 * n)) == (- q_pow x (Datatypes.S (2 * n)))%Q.
 Proof.
   intros n x.
-  rewrite (q_pow_succ (- x)%Q (2 * n)).
+  rewrite (qeqT_imp_qeq _ _ (q_pow_succ (- x)%Q (2 * n))).
   rewrite (lw385_q_pow_neg_even n x).
-  rewrite (q_pow_succ x (2 * n)).
+  rewrite (qeqT_imp_qeq _ _ (q_pow_succ x (2 * n))).
   ring.
 Qed.
 
-(* ---- 零前缀移位的积分片（ai 零前缀 n 阶抬升） ---- *)
+(* ---- the integral slice of the zero-prefix shift (the n-th order lift of ai on the zero prefix) ---- *)
 Lemma lw385_ai_zero_shift : forall (n : nat) (p : qpoly) (k : nat) (x : Q),
   qpoly_eval (lw0_qp_ai (lw0_pitB_conv_zero_shift n p) k) x
   == q_pow x n * qpoly_eval (lw0_qp_ai p (k + n)%nat) x.
@@ -13092,11 +13311,11 @@ Proof.
     rewrite (lw0_qp_ai_zero_head_eval (lw0_pitB_conv_zero_shift n p) k x).
     rewrite (IH p (Datatypes.S k) x).
     replace (Datatypes.S k + n)%nat with (k + Datatypes.S n)%nat by lia.
-    rewrite (q_pow_succ x n).
+    rewrite (qeqT_imp_qeq _ _ (q_pow_succ x n)).
     ring.
 Qed.
 
-(* ---- 奇单项式证书：δ_j 型 t^{2j+1} 的 ai 族奇性 ---- *)
+(* ---- the odd monomial certificate: the oddness of the ai family of the δ_j-type t^{2j+1} ---- *)
 Lemma lw385_ai_delta_odd : forall (j : nat) (c : Q) (k : nat) (x : Q),
   qpoly_eval (lw0_qp_ai (qpoly_scalar c
     (lw0_pitB_conv_zero_shift (Datatypes.S (2 * j)) (cons 1%Q nil))) k)
@@ -13123,9 +13342,10 @@ Proof.
   ring.
 Qed.
 
-(* ---- 核心链：mul·ai 的翻岸不变量（bool 交替消 s² 记录） ----
-   数学形：[ai(p·g, k)](−x) == ±[ai(flip p·g, k)](x)，g 的 ai 族
-   奇性前提下逐级 ring 闭合（flip 的系数 (−1)^k 交替由 b 翻转承载）。 *)
+(* ---- the core chain: the flip-side invariant of mul·ai (the bool alternation swallowing the s²
+   record) ----
+   Mathematical form: [ai(p·g, k)](-x) == ±[ai(flip p·g, k)](x); closed ring level by level under the
+   oddness premise on the ai family of g (the (-1)^k alternation of flip carried by the flip of b). *)
 Lemma lw385_ai_mul_flip_aux : forall (p : qpoly) (b : bool) (g : qpoly)
                                      (k : nat) (x : Q),
   (forall (j : nat) (y : Q),
@@ -13199,7 +13419,7 @@ Proof.
   - apply Qmult_1_l.
 Qed.
 
-(* ---- pair 的 q 槽同值传导（Qeq 改写无 Proper 实例，Horner 结构直证） ---- *)
+(* ---- the same-value transfer of the q slot of pair (Qeq rewriting has no Proper instance; direct proof by the Horner structure) ---- *)
 Lemma lw385_qp_eval_q_wd : forall (E : qpoly) (q q' : Q),
   q == q' -> qpoly_eval E q == qpoly_eval E q'.
 Proof.
@@ -13218,7 +13438,7 @@ Proof.
   exact (lw385_qp_eval_q_wd _ _ _ Hq).
 Qed.
 
-(* ---- 槽④(α) 正岸支：0 ≤ x 时 pair 在 x 与 |x| 同值 ---- *)
+(* ---- the slot-(4)(alpha) positive-side branch: for 0 <= x, pair agrees at x and |x| ---- *)
 Lemma lw385_pair_abs_shore : forall (p g : qpoly) (x : Q),
   QleT' 0 x -> QeqT (lw0_qp_pair p g x) (lw0_qp_pair p g (Qabs x)).
 Proof.
@@ -13227,7 +13447,7 @@ Proof.
   apply Qeq_sym. apply Qabs_pos. apply QleT'_to_Qle. exact Hx.
 Qed.
 
-(* ---- 槽④(β) 翻岸支：pair p g (−x) == −pair(flip p, g)(x) ---- *)
+(* ---- the slot-(4)(beta) flip-side branch: pair p g (-x) == -pair(flip p, g)(x) ---- *)
 Lemma lw385_pair_flip_shore : forall (p g : qpoly) (x : Q),
   (forall (j : nat) (y : Q),
      QeqT (qpoly_eval (lw0_qp_ai g j) (- y)%Q)
@@ -13247,7 +13467,7 @@ Proof.
   ring.
 Qed.
 
-(* ---- 槽④turnkey：δ_j 型奇单项式 g 的翻岸支（落装例示 g := δ_j） ---- *)
+(* ---- the slot-(4) turnkey: the flip-side branch of the δ_j-type odd monomial g (the landing instantiation g := δ_j) ---- *)
 Lemma lw385_pair_flip_shore_mono : forall (j : nat) (c : Q) (p : qpoly) (x : Q),
   QeqT (lw0_qp_pair p (qpoly_scalar c
           (lw0_pitB_conv_zero_shift (Datatypes.S (2 * j)) (cons 1%Q nil)))
@@ -13260,9 +13480,12 @@ Proof.
 Qed.
 
 
-(* ---- 全装配终形（四槽全消：②③供件在本块直供；①HF2 turnkey 入槽；
-   ④α/β 双支实例化（vanish 机 G:=F／G:=flip F 双例示）；语句面零前提零 Prop。
-   结论面＝@11076 Hpair 参数位逐字（基座 f 经 lw0_pitB_pair_conv_f δ 承载）。） ---- *)
+(* ---- the whole-assembly final form (all four slots eliminated: (2)(3) supplied directly in this
+   block; (1) the HF2 turnkey enters the slot;
+   (4) the alpha/beta branches instantiated (the vanish machine at G:=F / G:=flip F, both instances); the
+   statement face has zero premises and zero Prop.
+   The conclusion face = the Hpair argument position of @11076 verbatim (the base f carried by
+   lw0_pitB_pair_conv_f δ).) ---- *)
 
 Lemma lw0_pitB_pair_conv : forall (q : Q) (n : nat),
   forall eps : Q, QltT 0 eps ->
@@ -13280,7 +13503,7 @@ Proof.
   assert (Hsig2 := lw0_pitB_pair_conv_sig2 q n).
   assert (Hsinc := lw0_pitB_pair_conv_sinc q n).
   destruct (Qle_bool 0 q) eqn:Hqb.
-  - (* 槽④ α 支（q ≥ 0）：vanish 机例示 G := F；Hsym 腿换 lw385_pair_abs_shore。 *)
+  - (* The slot-(4) alpha branch (q >= 0): the vanish machine instantiated at G := F; the Hsym leg switched to lw385_pair_abs_shore. *)
     destruct (lw0_pitB_conv_pair_vanish_deltam
                 (lw0_F (lw0_pitB_pair_conv_f q n) n) eps q Heps) as [M0 HM0].
     exists (Datatypes.S M0). intros m Hm.
@@ -13348,7 +13571,7 @@ Proof.
           + unfold lw0_qp_pair, lw0_qp_antideriv. cbn [qpoly_eval]. ring. }
       exact (lw0_pitB_conv_qeqL_ltT _ _ _ Habs
                (lw0_pitB_conv_qeqL_ltT _ _ _ Hfin (HM0 (Datatypes.S j) Hj))).
-  - (* 槽④ β 支（q < 0）：vanish 机第二例示 G := flip F；翻岸支搬岸＋Qabs_opp 吞号。 *)
+  - (* The slot-(4) beta branch (q < 0): the second vanish-machine instance at G := flip F; the flip-side branch changes carrier + Qabs_opp swallows the sign. *)
     assert (Hnle : ~ (0 <= q)%Q).
     { intros Hc. rewrite (proj2 (Qle_bool_iff 0 q) Hc) in Hqb. discriminate Hqb. }
     assert (Hq_u : q == (- Qabs q)%Q).
@@ -13442,7 +13665,7 @@ Proof.
                (lw0_pitB_conv_qeqL_ltT _ _ _ Hfin (HM0 (Datatypes.S j) Hj))).
 Qed.
 
-(* ---- §7.3 turnkey（389 交接处方：rtail_vanish_hpair 使用直证——终形三行照抄） ---- *)
+(* ---- §7.3 turnkey (the 389 handover prescription: the lw0_pitB_pair_rtail_vanish use proved directly; the three final-form lines copied) ---- *)
 
 Lemma lw0_pitB_pair_conv_turnkey : forall (q : Q) (n : nat),
   forall eps : Q, QltT 0 eps ->
@@ -13453,7 +13676,7 @@ Proof.
   exact (lw0_pitB_pair_rtail_vanish_hpair q n (lw0_pitB_pair_conv q n) eps Heps).
 Qed.
 
-(* ---- 随块 PA 锚（②Hpair 落装块；Δ=4） ---- *)
+(* ---- With-block PA anchor (the (2) Hpair landing block; Δ=4) ---- *)
 Print Assumptions lw0_pitB_pair_conv_sig2.
 Print Assumptions lw0_pitB_pair_conv_sinc.
 Print Assumptions lw0_pitB_pair_conv.
@@ -13467,42 +13690,46 @@ Proof.
   exact (lw0_pitB_pair_rtail_vanish_hpair q n (lw0_pitB_pair_conv q n) eps Heps).
 Qed.
 
-(* ---------- transport F3 段 2c：⟨f,σ_m⟩(q)→K 收敛装配骨架（纯文本 staged 稿·未编译·编译检验先行后落装） ----------
+(* ---------- transport F3 segment 2c: the <f,σ_m>(q) → K convergence assembly skeleton (a plain-text
+   staged draft, not compiled; compilation verification first, installation after) ----------
 
-   [使命] 把段 2 唯一余留真数学缺口——qp 配对收敛 ⟨f_n,σ_m⟩(q) → K′（记号：
-   f_n := lw0_niven_f q (Zpos (Qden q) # 1)%Q n，σ_m := lw0_sin_qp m，
-   K′ := lw0_K (Qnum q) (Zpos (Qden q)) n）——装配为 Hgap 闭合主件
-   lw0_pitB_pair_conv_K（语句面＝lw0_pi_transport_Wb_K_ht_gap 之缺口前提位
-   逐字），并随之落 _ht 供件一行与终形三行。装配四步：
-     ① 望远镜恒等（上游 2b 供件 lw0_pitB_pair_telescope：零 π 前提的纯 Qeq
-       恒等，端点闭值 K′ 已由其语句面内承；目标差式经其换岸化归为三支——
-       F(q)·(σ_m′(q)+1)、(−1)·F′(q)·σ_m(q)、尾项 lw0_pitB_pair_rtail q n m）；
-     ② σ/γ 截断消逝（本块 sin_tail/cos_tail 两件：π 前提经 compat 核
-       （real_sin_eq_compat／real_cos_eq_compat＋pi_geom_* 常值件）于 Real 层
-       取值（sin q=0、cos q=−1），real_eq 逐点 eps-差见证形解包＋钉点→裸点
-       换岸＋σ_m/σ_m′ 求值桥（lw0_sin_qp_eval／lw0_sin_qp_deriv_eval）；
-     ③ ⟨F,τ_M⟩ 尾→0（上游 2b 供件 lw0_pitB_pair_rtail_vanish：其体内沿
-       lw0_pitB_conv_pair_weight_bound→pwi 权重义务形→t_vanish 阶乘占优链
-       闭合，本块零重复）；
-     ④ 端点闭值（K′ 认定由 2b 望远镜语句面内承；z_lo/z_hi 偶阶格＋Ktel 链
-       （lw0_Ktel_leg_alt/lw0_Ktel_partial/lw0_Ktel_tail/lw0_K_leg_connect）
-       使用账在 2b 侧，本块零重复）。
-   [依赖] 上游在件（行号系 2a 落装态 md5 a9a3649e／10,028 行实测，落装前重测）：
-   lw0_sin_qp_eval(L3561)／lw0_sin_qp_deriv_eval(L3974)／real_sin_eq_compat・
-   real_cos_eq_compat・pi_geom_sin_pi_zero・pi_geom_cos_pi_neg_one（S02/S10
-   导入面）／lw0_sin_endpoint_transport(L5404) 样范／lw0_pi_qeq_ltT_r(L9663，
-   2a 落)／lw0_pi_transport_Wb_K_ht_gap(L9740，2a 落)／
-   lw0_pi_transport_Wb_K_tail(L9557)／lw0_leT'_ltT_trans(L1193)／
-   Qabs_Qmult／Qabs_triangle／Qminus_0_r／Qmult_lt_0_compat／Qlt_to_QltT／
-   QltT_to_Qlt／Qcompare_comp／Qlt_le_weak／Qle_refl／Qlt_refl／
-   Qplus_le_compat／Qplus_lt_compat_l／Qplus_lt_compat_r／Qmult_le_compat_l／
-   Qmult_lt_compat_r／Qmult_inv_r／Qinv_mult_distr／Qlt_not_eq／Qle_trans／
-   Qlt_le_trans／Qlt_trans／Qabs_wd／Qplus_0_r／Qmult_1_l／Qmult_1_r／
-   Qabs_nonneg／NatLe_drop／NatLe_lift（stdlib／导入面，使用先例＝2a 主件
-   体内与 lw0_pitB_conv_pair_vanish 体内 L8745 区与
-   lw0_pitB_conv_div_mul_cancel 体内 L7354 区）。
-   上游 2b 供件接口（本块使用面；语句面需求侧定形、2b 落装时对本形负责或
-   对表微调后更新本块使用名实参——对表微调见段 2c 施工单）：
+   [Mission] Assemble the unique remaining genuine mathematical gap of segment 2, the qp pairing
+   convergence <f_n,σ_m>(q) → K' (notation: f_n := lw0_niven_f q (Zpos (Qden q) # 1)%Q n,
+   σ_m := lw0_sin_qp m, K' := lw0_K (Qnum q) (Zpos (Qden q)) n) into the Hgap-closing main piece
+   lw0_pitB_pair_conv_K (its statement face = the gap premise position of lw0_pi_transport_Wb_K_ht_gap
+   verbatim), and with it land the one-line _ht supply and the three final-form lines. The assembly has
+   four steps:
+     (1) the telescope identity (the upstream 2b supply lw0_pitB_pair_telescope: a pure Qeq identity with
+       zero pi premises, the endpoint closed value K' already carried inside its statement face; the goal
+       difference is reduced through its carrier switch to three branches:
+       F(q)·(σ_m'(q)+1), (-1)·F'(q)·σ_m(q), and the tail term lw0_pitB_pair_rtail q n m);
+     (2) the σ/γ truncation vanishing (the sin_tail/cos_tail two pieces of this block: the pi premise is
+       consumed at the Real layer through the compat core (real_sin_eq_compat / real_cos_eq_compat +
+       the pi_geom_* constant pieces) with values sin q=0 and cos q=-1; the real_eq pointwise
+       eps-difference witness form is unpacked + the pinned-point-to-bare-point carrier switch + the
+       σ_m/σ_m' evaluation bridges (lw0_sin_qp_eval / lw0_sin_qp_deriv_eval));
+     (3) the <F,τ_M> tail → 0 (the upstream 2b supply lw0_pitB_pair_rtail_vanish: inside its body it
+       closes along lw0_pitB_conv_pair_weight_bound, the pwi weight obligation form, and the t_vanish
+       factorial domination chain; zero repetition in this block);
+     (4) the endpoint closed value (the recognition of K' is carried inside the statement face of the 2b
+       telescope; the z_lo/z_hi even-grid + the Ktel chain (lw0_Ktel_leg_alt/lw0_Ktel_partial/
+       lw0_Ktel_tail/lw0_K_leg_connect) use ledger is on the 2b side, zero repetition in this block).
+   [Dependencies] upstream on file (line numbers of the 2a landing state, md5 a9a3649e / 10,028 lines
+   measured, re-measured before installation):
+   lw0_sin_qp_eval(L3561) / lw0_sin_qp_deriv_eval(L3974) / real_sin_eq_compat, real_cos_eq_compat,
+   pi_geom_sin_pi_zero, pi_geom_cos_pi_neg_one (the S02/S10 import faces) / the
+   lw0_sin_endpoint_transport(L5404) template / lw0_pi_qeq_ltT_r(L9663, landed at 2a) /
+   lw0_pi_transport_Wb_K_ht_gap(L9740, landed at 2a) / lw0_pi_transport_Wb_K_tail(L9557) /
+   lw0_leT'_ltT_trans(L1193) / Qabs_Qmult / Qabs_triangle / Qminus_0_r / Qmult_lt_0_compat /
+   Qlt_to_QltT / QltT_to_Qlt / Qcompare_comp / Qlt_le_weak / Qle_refl / Qlt_refl / Qplus_le_compat /
+   Qplus_lt_compat_l / Qplus_lt_compat_r / Qmult_le_compat_l / Qmult_lt_compat_r / Qmult_inv_r /
+   Qinv_mult_distr / Qlt_not_eq / Qle_trans / Qlt_le_trans / Qlt_trans / Qabs_wd / Qplus_0_r /
+   Qmult_1_l / Qmult_1_r / Qabs_nonneg / NatLe_drop / NatLe_lift (stdlib / import faces; use precedents =
+   inside the 2a main-piece body and the L8745 area of the lw0_pitB_conv_pair_vanish body and the L7354
+   area of the lw0_pitB_conv_div_mul_cancel body).
+   Upstream 2b supply interfaces (the use face of this block; the statement-face demand side fixes the
+   form, and 2b is answerable to this form at installation or updates the use names and arguments of this
+   block after table-alignment fine-tuning; see the segment 2c construction order):
      Lemma lw0_pitB_pair_telescope : forall (q : Q) (n m : nat),
        lw0_qp_pair (lw0_niven_f q (Zpos (Qden q) # 1)%Q n) (lw0_sin_qp m) q
        == lw0_K (Qnum q) (Zpos (Qden q)) n
@@ -13515,31 +13742,37 @@ Qed.
        forall eps : Q, QltT 0 eps ->
        sigT (fun Mt : nat => forall m : nat, NatLe Mt m ->
          QltT (Qabs (lw0_pitB_pair_rtail q n m)) eps).
-   其中 lw0_pitB_pair_rtail : Q -> nat -> nat -> Q 系 2b 块 Definition 供出的
-   尾项泛名（本块零展开、只经上两件使用）；两接口均零 q 界前提（t_vanish/
-   pair_weight_bound 只需 QleT' 0 (Qabs q)，Qabs_nonneg 免费在件——施工单
-   2b 草案之 QltT 0 q／QleT' q (10/3) 前提在本岸消去，对表微调已核算）。
-   [对标] 语句面＝lw0_pi_transport_Wb_K_ht_gap 缺口前提位逐字（GAPASUME
-   工艺缺口面）；π 前提修正形 real_const ((Qnum q # Qden q)%Q)；Real 层解包
-   取形＝real_eq 逐点 eps-差见证形（S02 L399 取形卡）；eps 分割压界沿
-   lw0_pitB_conv_sin_vanish 体内 (1#4)*eps 同族工艺（L8106-8110 在件先例）；
-   Qeq 换岸轮沿 2a 主件 HE 轮同型（Qabs_wd＋Qcompare_comp 双证位）；div 消
-   去沿 lw0_pitB_conv_div_mul_cancel（L7354）体内 transitivity 拆环＋
-   Qmult_inv_r 闭合工艺。
-   [构造性注记] 全件 Set 载体（QeqT/QltT/real_eq/sigT），零裸 Prop 分支；
-   π 前提只经 compat 核于 Real 层取值（禁 Q 层 sin_Q(q)==0 形）；Qeq 改写
-   禁穿 QltT/QleT' 壳（换岸一律 lw0_pi_qeq_ltT_r／Qcompare_comp）；零承认
-   终端、零中止、零公理化壳、零新参数面；〔红点预案 #n〕占位仅为首发检验
-   预期病灶注记，非证明缺位。
-   [编译配方] born-in-place 检验先行（独立件 Require 主件态一发判定后再落
-   主件）；落装序＝2a（已落）→ 2b → 本块（含 _ht／终形随块）；落装后四关
-   双发＋第五证；插入锚（串锚内容，落前重测禁抄行号）＝2a 块尾 PA 行
-   Print Assumptions lw0_pi_transport_Wb_K_ht_gap. 之后、主语句备档区头
-   banner 之前同缝（2b 块居本块之前，依赖序零前向引用）。 *)
+   Here lw0_pitB_pair_rtail : Q -> nat -> nat -> Q is the tail-term generic name supplied by the 2b
+   block Definition (this block never unfolds it, consuming it only through the two pieces above); both
+   interfaces have zero q-bound premises (t_vanish / pair_weight_bound only need QleT' 0 (Qabs q), and
+   Qabs_nonneg is on file for free; the QltT 0 q / QleT' q (10/3) premises of the 2b draft of the
+   construction order are eliminated on this carrier, and the table-alignment fine-tuning has been
+   accounted for).
+   [References] the statement face = the gap premise position of lw0_pi_transport_Wb_K_ht_gap verbatim
+   (the GAPASUME gap face); the pi premise corrected form real_const ((Qnum q # Qden q)%Q); the
+   Real-layer unpack shape = the real_eq pointwise eps-difference witness form (the S02 L399 shape
+   card); the eps split bound follows the (1#4)*eps family recipe inside lw0_pitB_conv_sin_vanish (the
+   L8106-8110 on-file precedent); the Qeq carrier-switch turn follows the HE turn of the 2a main piece
+   (the double-certificate positions Qabs_wd + Qcompare_comp); division elimination follows the
+   transitivity ring split + Qmult_inv_r closure recipe inside lw0_pitB_conv_div_mul_cancel (L7354).
+   [Constructivity note] the whole piece carried at Set (QeqT/QltT/real_eq/sigT), zero bare Prop
+   branches; the pi premise is consumed only through the compat core at the Real layer (any Q-layer
+   sin_Q(q)==0 form is forbidden); Qeq rewriting must not penetrate the QltT/QleT' shells (carrier
+   switches always lw0_pi_qeq_ltT_r / Qcompare_comp); zero admitted terminals, zero aborts, zero
+   axiomatized shells, zero new argument faces; [anticipated issue #n] placeholders are notes on the
+   expected defects of the first verification only, not missing proofs.
+   [Build] born-in-place verification first (a standalone file Requiring the main file, judged in one
+   shot, then installed into the main file); the installation order = 2a (landed), then 2b, then this
+   block (with _ht / the final form with the block); after installation the four gates double-shot + the
+   fifth certificate; the insertion anchor (a string anchor, re-measured before landing, line numbers
+   forbidden to copy) = after the 2a block-tail PA line
+   Print Assumptions lw0_pi_transport_Wb_K_ht_gap. and in the same seam before the head banner of the
+   main-statement archive area (the 2b block sits before this block, the dependency order has zero
+   forward references). *)
 
-(* ============ 2c-0 表示换点微件对：sin/cos 部分和对钉点拼写与裸点同值 ============ *)
+(* ============ 2c-0 the representation-switch micro-piece pair: the sin/cos partial sums at the pinned spelling agree with the bare point ============ *)
 
-(* Qeq 面顶层改写（QltT 壳零涉；sin_partial/cos_partial 对 Q 同值项同一求值）。 *)
+(* Top-level rewrite at the Qeq face (the QltT shell untouched; sin_partial/cos_partial evaluate identically on Q-equal terms). *)
 Lemma lw0_pitB_pair_pin_sin : forall (P q : Q) (m : nat),
   P == q -> sin_partial m P == sin_partial m q.
 Proof.
@@ -13552,11 +13785,12 @@ Proof.
   intros P q m Hpq. rewrite Hpq. apply Qeq_refl.
 Qed.
 
-(* ============ 2c-1 σ 截断尾件（π 前提 sin q = 0 的实层取值 → Q 层逐点尾界） ============ *)
+(* ============ 2c-1 the σ truncation tail piece (the Real-layer consumption of the pi premise sin q = 0, giving the Q-level pointwise tail bound) ============ *)
 
-(* Real 层 real_eq 逐点 eps-差见证形解包（S02 L399 取形）。解包投影面——
-   cauchy_real_sin (real_const P) 第 m 项对 sin_partial m P 的 change 表、
-   real_zero 投影零面——为首发检验判定位〔红点预案 #4〕。 *)
+(* Unpacking the Real-layer real_eq pointwise eps-difference witness form (the S02 L399 shape). The
+   unpack projection faces: the change table of the m-th term of cauchy_real_sin (real_const P) against
+   sin_partial m P, and the zero face of the real_zero projection, are the first-shot verification
+   judgment positions [anticipated issue #4]. *)
 Lemma lw0_pitB_pair_sin_tail : forall q : Q,
   real_eq (cauchy_real_sin (real_const ((Qnum q # Qden q)%Q))) real_zero ->
   forall eps : Q, QltT 0 eps ->
@@ -13566,9 +13800,10 @@ Proof.
   intros q Hsin0 eps Heps.
   assert (Hr : (Qnum q # Qden q)%Q == q) by reflexivity.
   unfold real_eq in Hsin0.
-  destruct (Hsin0 eps Heps) as [N HN].  (* 〔349R 修复 R1：real_eq 前提面＝QltT（S02 L399 源面勘定），QltT_to_Qlt 降岸形类型错位——直接代入 Heps〕 *)
-  (* 〔红点预案 #4：real_eq 展开形之 eps 前提型（Qlt/iff 桥）与参序以检验
-     Check 判定；iff 形改 proj 拆取，Qlt 形直接代入。〕 *)
+  destruct (Hsin0 eps Heps) as [N HN].  (* [349R repair R1: the premise face of real_eq = QltT (surveyed from the S02 L399 source face); the QltT_to_Qlt down-carrier form has a type mismatch: substitute Heps directly] *)
+  (* [Anticipated issue #4: the eps premise type (the Qlt/iff bridge) and the argument order of the
+     real_eq expansion are judged by the verification Check; for the iff form split by proj, for the Qlt
+     form substitute directly.] *)
   exists N. intros m Hm.
   specialize (HN m Hm).
   apply (lw0_pi_qeq_ltT_r (Qabs (qpoly_eval (lw0_sin_qp m) q))
@@ -13576,22 +13811,23 @@ Proof.
   - assert (HE : Qabs (qpoly_eval (lw0_sin_qp m) q)
                  == Qabs (sin_partial m ((Qnum q # Qden q)%Q) - 0%Q)).
     { apply Qabs_wd.
-      rewrite (lw0_pitB_pair_pin_sin _ q m Hr).  (* 〔349R 修复 R8（检验二战果）：pin 先行——原序 rewrite <- (lw0_sin_qp_eval m q) 找 sin_partial m q 而目标为 sin_partial m P（P≠q 句法位），Found no subterm 实测；对调后 eval 消去即达；cos_tail 同位系前向 rewrite 无此病（检验二对照）〕 *)
+      rewrite (lw0_pitB_pair_pin_sin _ q m Hr).  (* [349R repair R8 (the result of verification two): pin first. In the original order rewrite <- (lw0_sin_qp_eval m q) looks for sin_partial m q while the goal is sin_partial m P (a syntactic position with P ≠ q); Found no subterm was measured; after swapping, the eval elimination reaches the goal; the cos_tail same position is a forward rewrite and has no such defect (the verification-two control)] *)
       rewrite <- (lw0_sin_qp_eval m q).
-      symmetry. apply Qplus_0_r. }  (* 〔349R 修复 R3：Qminus_0_r 9.1 stdlib 无实名（QArith_base 全源零命中）；x-0 转换可达 x+0，主件 @4220 同型先例〕 *)
+      symmetry. apply Qplus_0_r. }  (* [349R repair R3: the stdlib 9.1 has no Qminus_0_r by that name (zero hits in the full QArith_base source); x-0 converts to x+0; the main piece @4220 same-type precedent] *)
     exact HE.
   - change (sin_partial m ((Qnum q # Qden q)%Q) - 0%Q)
       with (projT1 (cauchy_real_sin (real_const ((Qnum q # Qden q)%Q))) m
             - projT1 real_zero m).
-    (* 〔红点预案 #4：change 表两支以检验判定——若投影定义归约即达
-       sin_partial m P／0，change 直过；否则沿定义面 unfold 一步。〕 *)
+    (* [Anticipated issue #4: both branches of the change table judged by verification: if the projection
+       definition reduces to sin_partial m P / 0 directly, the change passes; otherwise unfold one step
+       along the definition face.] *)
     exact HN.
 Qed.
 
-(* ============ 2c-2 γ 截断尾件（π 前提 cos q = −1 的实层取值 → Q 层逐点尾界） ============ *)
+(* ============ 2c-2 the γ truncation tail piece (the Real-layer consumption of the pi premise cos q = -1, giving the Q-level pointwise tail bound) ============ *)
 
-(* σ_m′ 求值桥＝lw0_sin_qp_deriv_eval（eval(deriv(σ_m)) x == cos_partial m x，
-   L3974 在件逐字）；cos 值 −1 经 real_const (-1) 投影零面。 *)
+(* The σ_m' evaluation bridge = lw0_sin_qp_deriv_eval (eval(deriv(σ_m)) x == cos_partial m x,
+   L3974 on file verbatim); the cos value -1 via the zero face of the real_const (-1) projection. *)
 Lemma lw0_pitB_pair_cos_tail : forall q : Q,
   real_eq (cauchy_real_cos (real_const ((Qnum q # Qden q)%Q))) (real_const (-1)%Q) ->
   forall eps : Q, QltT 0 eps ->
@@ -13601,7 +13837,7 @@ Proof.
   intros q Hcosm1 eps Heps.
   assert (Hr : (Qnum q # Qden q)%Q == q) by reflexivity.
   unfold real_eq in Hcosm1.
-  destruct (Hcosm1 eps Heps) as [N HN].  (* 〔349R 修复 R2：同 R1〕 *)
+  destruct (Hcosm1 eps Heps) as [N HN].  (* [349R repair R2: as R1] *)
   exists N. intros m Hm.
   specialize (HN m Hm).
   apply (lw0_pi_qeq_ltT_r
@@ -13617,17 +13853,19 @@ Proof.
   - change (cos_partial m ((Qnum q # Qden q)%Q) - (-1)%Q)
       with (projT1 (cauchy_real_cos (real_const ((Qnum q # Qden q)%Q))) m
             - projT1 (real_const (-1)%Q) m).
-    (* 〔红点预案 #4 同位：cos 侧投影 change 表检验判定。〕 *)
+    (* [Anticipated issue #4 at the same position: the cos-side projection change table judged by verification.] *)
     exact HN.
 Qed.
 
-(* ============ 2c-3 主件（Hgap 闭合器）：⟨f,σ_m⟩(q) → K′ ============ *)
+(* ============ 2c-3 the main piece (the Hgap closer): <f,σ_m>(q) → K' ============ *)
 
-(* 望远镜换岸（2b-A，Qeq 面 rewrite 于 Qabs_wd 支）＋三支 eps 三分压界：
-   X1 := 1 + (|Fq|+|Fdq|)，D := 3·X1，eps1 := eps·/D；合拢
-   |Fq|·eps1 + (|Fdq|·eps1 + eps1) == (1/3)·eps（div 消去沿
-   lw0_pitB_conv_div_mul_cancel 体内工艺：transitivity 拆环＋Qmult_inv_r），
-   尾关 (1/3)·eps < eps（Qmult_lt_compat_r，0<z→x<y→x·z<y·z 单调向）。 *)
+(* The telescope carrier switch (2b-A, a Qeq-face rewrite on the Qabs_wd branch) + the three-branch
+   eps trisection bounds:
+   X1 := 1 + (|Fq|+|Fdq|), D := 3·X1, eps1 := eps·/D; closing
+   |Fq|·eps1 + (|Fdq|·eps1 + eps1) == (1/3)·eps (division elimination along the recipe inside
+   lw0_pitB_conv_div_mul_cancel: a transitivity ring split + Qmult_inv_r),
+   the tail gate (1/3)·eps < eps (Qmult_lt_compat_r, the monotone direction 0<z gives x<y implies
+   x·z<y·z). *)
 Lemma lw0_pitB_pair_conv_K : forall (q : Q) (n : nat),
   real_eq real_pi_geom (real_const ((Qnum q # Qden q)%Q)) ->
   forall eps : Q, QltT 0 eps ->
@@ -13637,8 +13875,7 @@ Lemma lw0_pitB_pair_conv_K : forall (q : Q) (n : nat),
                 - lw0_K (Qnum q) (Zpos (Qden q)) n)) eps).
 Proof.
   intros q n Hpi eps Heps.
-  (* —— π 端点值对（compat 核直供钉点；314 段 0 pose 块工艺，钉点拼写
-     用 QMAKEPOS 修正形） —— *)
+  (* The pi endpoint-value pair (supplied directly by the compat core at the pinned point; the 314 segment 0-pose recipe, the pinned spelling in the QMAKEPOS corrected form) *)
   assert (Hsin0 : real_eq (cauchy_real_sin (real_const ((Qnum q # Qden q)%Q)))
                           real_zero).
   { apply (real_eq_trans (cauchy_real_sin (real_const ((Qnum q # Qden q)%Q)))
@@ -13651,7 +13888,7 @@ Proof.
                          (cauchy_real_cos real_pi_geom) (real_const (-1)%Q)).
     - apply real_cos_eq_compat. apply real_eq_sym. exact Hpi.
     - exact pi_geom_cos_pi_neg_one. }
-  (* —— eps 三分基准：X1 := 1 + (|Fq|+|Fdq|)，D := 3·X1，eps1 := eps·/D —— *)
+  (* The eps trisection baseline: X1 := 1 + (|Fq|+|Fdq|), D := 3·X1, eps1 := eps·/D *)
   pose (Fq := qpoly_eval (lw0_F (lw0_niven_f q (Zpos (Qden q) # 1)%Q n) n) q).
   pose (Fdq := qpoly_eval
                  (qpoly_deriv (lw0_F (lw0_niven_f q (Zpos (Qden q) # 1)%Q n) n)) q).
@@ -13662,8 +13899,7 @@ Proof.
     - unfold X1. apply Qplus_le_compat.
       + apply Qle_refl.
       + apply (Qplus_le_compat 0%Q (Qabs Fq) 0%Q (Qabs Fdq)); apply Qabs_nonneg. }
-  (* 〔红点预案 #7：Qplus_le_compat／Qle_refl 桥名参序首发检验判定；红则
-     沿 Qle_refl＋Qplus_ge_compat_r 组装或 cbn[lia] 兜底（Qle 是 Prop 面）。〕 *)
+  (* Qplus_le_compat and Qle_refl establish 1 <= X1. *)
   assert (HX1lt : Qlt 0%Q X1).
   { apply (Qlt_le_trans 0%Q 1%Q X1).
     - apply (QltT_to_Qlt 0%Q 1%Q). unfold QltT. reflexivity.
@@ -13678,7 +13914,7 @@ Proof.
   { apply Qlt_to_QltT. apply Qmult_lt_0_compat.
     - exact (QltT_to_Qlt _ _ Heps).
     - apply Qinv_lt_0_compat. exact (QltT_to_Qlt _ _ HD). }
-  (* —— 三尾见证取 M := 后继 max（NatLe_lift 轮沿 2a 主件体内同型） —— *)
+  (* The three-tail witness takes M := the successor of the max (a NatLe_lift turn, the same type inside the main piece of 2a) *)
   destruct (lw0_pitB_pair_rtail_vanish q n eps1 Heps1) as [Mt HMt].
   destruct (lw0_pitB_pair_cos_tail q Hcosm1 eps1 Heps1) as [Mc HMc].
   destruct (lw0_pitB_pair_sin_tail q Hsin0 eps1 Heps1) as [Ms HMs].
@@ -13694,24 +13930,25 @@ Proof.
                   - lw0_K (Qnum q) (Zpos (Qden q)) n))
            (Qabs ((-1)%Q * Fq * (qpoly_eval (qpoly_deriv (lw0_sin_qp m)) q + (1 # 1)%Q)
                   + (Fdq * qpoly_eval (lw0_sin_qp m) q
-                     + lw0_pitB_pair_rtail q n m))) eps).  (* 〔349R 修补 E1（R3·仲裁令授权）：355R R1 反号形下真恒等式 pair−K' == −Fq(σ'+1)+Fdqσ+rtail——RHS 双边界反号；355 拟 Qabs_opp 轮在 rtail 项不成立（括号内 +rtail 取负即反），构造级勘定响亮登记〕 *)
+                     + lw0_pitB_pair_rtail q n m))) eps).  (* [349R patch E1 (authorized by the R3 arbitration order): under the R1 sign-fixed form the true identity is pair-K' == -Fq(σ'+1)+Fdqσ+rtail: both boundary terms of the RHS flip sign; the 355-proposed Qabs_opp turn fails at the rtail term (the +rtail inside the brackets flips too), a construction-level survey registered loudly] *)
   - assert (HE : Qabs (lw0_qp_pair (lw0_niven_f q (Zpos (Qden q) # 1)%Q n)
                                    (lw0_sin_qp m) q
                     - lw0_K (Qnum q) (Zpos (Qden q)) n)
                  == Qabs ((-1)%Q * Fq * (qpoly_eval (qpoly_deriv (lw0_sin_qp m)) q + (1 # 1)%Q)
                           + (Fdq * qpoly_eval (lw0_sin_qp m) q
-                             + lw0_pitB_pair_rtail q n m))).  (* 〔349R 修补 E2（R3）：同 E1——HE 证体零改（Qabs_wd＋telescope rewrite＋ring 在 R1 形下闭合）〕 *)
+                             + lw0_pitB_pair_rtail q n m))).  (* [349R patch E2 (R3): as E1: the HE proof body unchanged (Qabs_wd + the telescope rewrite + ring close under the R1 form)] *)
     { apply Qabs_wd.
       rewrite (lw0_pitB_pair_telescope q n m).
-      (* 〔红点预案 #6：2b-A 落装形对表——Qeq setoid 实例缺失回退展开形时，
-         改 unfold Qeq＋transitivity 拆环（328 c3/c4 零 rewrite 工艺在案）；
-         号记录若与 2b 实装 ± 形差一律 ring 面吸收。〕 *)
+      (* [Anticipated issue #6: table alignment of the 2b-A landing form: when the Qeq setoid instance is
+         missing and one falls back to the expanded form, switch to unfold Qeq + a transitivity ring
+         split (the zero-rewrite recipe of 328 c3/c4 on file); sign discrepancies with the ± form of the
+         2b actual implementation are absorbed at the ring face.] *)
       unfold Fq, Fdq, X1. ring. }
     exact HE.
-  - (* —— 三角压界合流：|A+B+C| ≤ |Fq|·eps1 + (|Fdq|·eps1 + |尾|) < eps —— *)
+  - (* The triangle bound confluence: |A+B+C| <= |Fq|·eps1 + (|Fdq|·eps1 + |tail|) < eps *)
     assert (HabsA : Qle (Qabs ((-1)%Q * Fq * (qpoly_eval (qpoly_deriv (lw0_sin_qp m)) q + (1 # 1)%Q)))
                         (Qabs Fq * Qabs (qpoly_eval (qpoly_deriv (lw0_sin_qp m)) q + (1 # 1)%Q))).
-    { (* 〔349R 修补 E4a（R3）：Habs 随 (−1) 移位重述；免 Qmult_assoc（old HabsB 该战术对左结合三积项无 x*(y*z) 子项匹配——staged 必红位勘定）显式路由〕 *)
+    { (* [349R patch E4a (R3): Habs restated after the (-1) shift; explicit routing avoiding Qmult_assoc (the old HabsB tactic has no x*(y*z) subterm match on the left-associated triple product; a measured must-red position in the staged draft)] *)
       rewrite (Qabs_Qmult ((-1)%Q * Fq)
                 (qpoly_eval (qpoly_deriv (lw0_sin_qp m)) q + (1 # 1)%Q)).
       rewrite (Qabs_Qmult (-1)%Q Fq).
@@ -13719,10 +13956,10 @@ Proof.
       apply Qle_refl. }
     assert (HabsB : Qle (Qabs (Fdq * qpoly_eval (lw0_sin_qp m) q))
                         (Qabs Fdq * Qabs (qpoly_eval (lw0_sin_qp m) q))).
-    { rewrite Qabs_Qmult. apply Qle_refl. }  (* 〔349R 修补 E4b（R3）：同 E4a——old HabsA 模式代入〕 *)
+    { rewrite Qabs_Qmult. apply Qle_refl. }  (* [349R patch E4b (R3): as E4a: the old HabsA pattern substitution] *)
     assert (Hle : Qle (Qabs ((-1)%Q * Fq * (qpoly_eval (qpoly_deriv (lw0_sin_qp m)) q + (1 # 1)%Q)
                               + (Fdq * qpoly_eval (lw0_sin_qp m) q
-                                  + lw0_pitB_pair_rtail q n m)))  (* 〔349R 修补 E3（R3）：同 E1〕 *)
+                                  + lw0_pitB_pair_rtail q n m)))  (* [349R patch E3 (R3): as E1] *)
                        (Qabs Fq * eps1
                         + (Qabs Fdq * eps1
                            + Qabs (lw0_pitB_pair_rtail q n m)))).
@@ -13735,10 +13972,8 @@ Proof.
         + apply (Qle_trans _
                     (Qabs Fq * Qabs (qpoly_eval (qpoly_deriv (lw0_sin_qp m)) q + (1 # 1)%Q))).
           * exact HabsA.
-          * (* 〔红点预案 #8：Qmult_le_compat_l／_r 参序首发检验判定——
-               本环境在件使用先例＝CONVGEOM 卡 L1769 ⑤（漏桥即 positive
-               错位）；目标形 x·y ≤ x·z 走 _l（y≤z→0≤x）。〕 *)
-            rewrite !(Qmult_comm (Qabs Fq)).  (* 〔349R 修复 R4：stdlib 无 Qmult_le_compat_l——comm 换岸走 _r，主件 @439 同型先例〕 *)
+          * (* Commute multiplication to apply Qmult_le_compat_r. *)
+            rewrite !(Qmult_comm (Qabs Fq)).
             apply Qmult_le_compat_r.
             -- exact (Qlt_le_weak _ _ (QltT_to_Qlt _ _ HMc)).
             -- apply Qabs_nonneg.
@@ -13749,7 +13984,7 @@ Proof.
           * apply Qplus_le_compat.
             -- apply (Qle_trans _ (Qabs Fdq * Qabs (qpoly_eval (lw0_sin_qp m) q))).
                ++ exact HabsB.
-               ++ rewrite !(Qmult_comm (Qabs Fdq)).  (* 〔349R 修复 R5：同 R4〕 *)
+               ++ rewrite !(Qmult_comm (Qabs Fdq)).  (* [349R repair R5: as R4] *)
                   apply Qmult_le_compat_r.
                   ** exact (Qlt_le_weak _ _ (QltT_to_Qlt _ _ HMs)).
                   ** apply Qabs_nonneg.
@@ -13758,7 +13993,7 @@ Proof.
                         + (Qabs Fdq * eps1
                            + Qabs (lw0_pitB_pair_rtail q n m)))
                        (Qabs Fq * eps1 + (Qabs Fdq * eps1 + eps1))).
-    { apply (proj2 (Qplus_lt_r _ _ _)).  (* 〔349R 修复 R6：stdlib 无 Qplus_lt_compat_l/r——Qplus_lt_r（QArith_base L1192 iff）proj2 两连 r 形拆分，语义同构〕 *)
+    { apply (proj2 (Qplus_lt_r _ _ _)).  (* [349R repair R6: the stdlib has no Qplus_lt_compat_l/r; split into the two consecutive r forms by proj2 of Qplus_lt_r (the QArith_base L1192 iff), semantically isomorphic] *)
       apply (proj2 (Qplus_lt_r _ _ _)).
       exact (QltT_to_Qlt _ _ HMt). }
     assert (Hsum : Qeq (Qabs Fq * eps1 + (Qabs Fdq * eps1 + eps1))
@@ -13773,12 +14008,12 @@ Proof.
           rewrite Qmult_1_r.
           change (Qinv 3%Q) with (1 # 3)%Q.
           ring. }
-    (* 〔红点预案 #8：Hsum 之 Qinv_mult_distr 无前提面以检验判定（QREWRITE
-       卡条 4 记其在册无前提；红则 unfold Qdiv 后按 div_mul_cancel 体内
-       transitivity 拆环工艺重走）。〕 *)
+    (* [Anticipated issue #8: the premise-free form of Qinv_mult_distr of Hsum judged by verification
+       (QREWRITE card item 4 records it registered as premise-free; if red, unfold Qdiv and redo along
+       the transitivity ring-split recipe inside div_mul_cancel).] *)
     apply Qlt_to_QltT.
     assert (Hlt2 : Qlt ((1 # 3) * eps)%Q eps%Q).
-    { assert (Hlt0 : Qlt ((1 # 3) * eps)%Q (1 * eps)%Q).  (* 〔349R 修复 R7：原 1*eps 中转第二腿 eps<eps 恒假（数学病）——Qmult_lt_compat_r 显式实例直证＋Qmult_1_l 桥（Qeq 改写 Qlt 面 L1848 在案）〕 *)
+    { assert (Hlt0 : Qlt ((1 # 3) * eps)%Q (1 * eps)%Q).  (* [349R repair R7: with the original 1*eps intermediate the second leg eps<eps is always false (a mathematical defect); the explicit instantiation of Qmult_lt_compat_r proves it directly + the Qmult_1_l bridge (the Qeq rewrite on a Qlt face, L1848 on file)] *)
       { apply (Qmult_lt_compat_r (1 # 3)%Q 1%Q eps).
         - exact (QltT_to_Qlt _ _ Heps).
         - unfold Qlt. reflexivity. }
@@ -13792,7 +14027,7 @@ Proof.
     + rewrite Hsum. exact Hlt2.
 Qed.
 
-(* ============ 2c-4 `_ht` 供件一行（prescribed 名位；施工单 §六.1 逐字） ============ *)
+(* ============ 2c-4 the one-line `_ht` supply (the prescribed name slot; verbatim §6.1 of the construction order) ============ *)
 
 Lemma lw0_pi_transport_Wb_K_ht : forall (q : Q) (n : nat),
   real_eq real_pi_geom (real_const ((Qnum q # Qden q)%Q)) ->
@@ -13806,7 +14041,7 @@ Proof.
   exact (lw0_pitB_pair_conv_K q n Hpi).
 Qed.
 
-(* ============ 2c-5 终形三行（321 Part B 原样；π 前提修正形；Theorem 守卫账随更） ============ *)
+(* ============ 2c-5 the three final-form lines (the 321 Part B as is; the pi premise corrected form; the Theorem guard ledger updated with it) ============ *)
 
 Theorem lw0_pi_transport_Wb_K : forall (q : Q) (n : nat)
   (Hc : cauchy (fun m : nat =>
@@ -13819,7 +14054,7 @@ Proof.
   exact (lw0_pi_transport_Wb_K_ht q n Hpi).
 Qed.
 
-(* ============ 随块 PA 锚（七线） ============ *)
+(* ============ With-block PA anchor (the seven lines) ============ *)
 Print Assumptions lw0_pitB_pair_pin_sin.
 Print Assumptions lw0_pitB_pair_pin_cos.
 Print Assumptions lw0_pitB_pair_sin_tail.
@@ -13836,13 +14071,13 @@ Theorem lw0_pi_irrational :
                (real_metric real_pi_geom (real_const (a / b))))).
 Proof.
   intros a b Hab Hpi.
-  (* 卡 2｜步 1 前提带 [L5633] *)
+  (* Card 2 | step 1 premise band [L5633] *)
   destruct (lw0_pi_asm_q_Wband a b Hpi) as [Hq0 Hq103].
   (* Hq0 : QltT 0 (a / b)   Hq103 : QleT' (a / b) (10 # 3) *)
-  (* 卡 3｜步 2-4 指标与界面（F3 连带：B 槽钉 b'，Hab 退出使用链留前提面） *)
+  (* Card 3 | steps 2-4 the index and the interface (the F3 side-effect: the B slot pinned to b', the Hab exit-use chain keeps the premise face) *)
   pose (b' := (Zpos (Qden (a / b)) # 1)%Q).
   assert (Hb'pos : QltT 0 b') by reflexivity.
-  (* Zpos 构造子级：0 ?= Zpos (Qden (a/b)) * 1 在 Zpos 头归约 Lt（314 §二.2.1） *)
+  (* At the Zpos constructor level: 0 ?= Zpos (Qden (a/b)) * 1 reduces to Lt at the Zpos head (314 §2.2.1) *)
   pose (d0 := lw0_pi_d0_of b').
   pose (Hd0abs := lw0_pi_d0_absorb b' Hb'pos).
   assert (Hd0abs' : QleT' b' (lw0_q_of_nat d0)).
@@ -13851,9 +14086,9 @@ Proof.
   pose (Hc' := lw0_pi_chain_L_cauchy b' (a / b) (10 * d0) 0 Hb'pos Hq0 Hq103).
   destruct (lw0_pi_chain_L_bounds b' (a / b) (10 * d0) 0 Hc' Hb'pos Hq0 Hq103)
     as [Hlow Hup].
-  (* 卡 4｜步 5 整数见证 *)
+  (* Card 4 | step 5 the integer witness *)
   destruct (lw0_K_integer (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel) as [z Hz].
-  (* 卡 5｜步 6 位 1 输入：P2 桥三行（兼验形 exact Hpi 直过则删桥——314 红点2） *)
+  (* Card 5 | step 6 position-1 input: the three lines of the P2 bridge (also verifying the shape: if exact Hpi passes directly, delete the bridge; red point 2 of 314) *)
   assert (Hpitr : real_eq real_pi_geom
                   (real_const (Qnum (a / b) # Qden (a / b)))).
   { apply (real_eq_trans real_pi_geom (real_const (a / b))
@@ -13863,15 +14098,15 @@ Proof.
   pose (H2 := lw0_pi_transport_Wb_K (a / b) n_sel Hc' Hpitr).
   pose (Hw0n := lw0_pi_w0n_lt1 b' (a / b) d0 0 Hb'pos
                 (lw0_QltT_le (a / b) Hq0) Hq103 Hd0abs').
-  (* ——Q 侧换岸块＝303 §2.1 R3-R8（B 参面已由骨架换 b'；HeqK 共享先证）—— *)
+  (* Rational-side carrier transport for the endpoint functional value. *)
   assert (HeqK : ((lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel / q_fact n_sel)
                   * q_fact n_sel)%Q
                  == lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel).
   { rewrite (Qmult_comm (lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel / q_fact n_sel)
                         (q_fact n_sel)).
     apply lw0_pitS_qfact_elim. }
-  pose (Qposf := Qlt_to_QltT 0 (q_fact n_sel) (q_fact_pos n_sel)).
-  (* R3 下界实层过 H2 ＋ R4 换岸（P1 零岸接缝：①δ 直过首响，红则 303 P1 ②③桥） *)
+  pose (Qposf := q_fact_pos n_sel).
+  (* R3 the lower bound crosses to the Real layer via H2 + R4 the carrier switch (the zero-carrier seam of P1: (1) delta passes directly at the first response, if red then the (2)(3) bridges of P1 of 303) *)
   pose (HlowT := lw0_real_lt_eq_transport_r
                    (lw0_L_of_seq (lw0_Wb b' (a / b) n_sel) Hc')
                    (real_const (lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel
@@ -13879,7 +14114,7 @@ Proof.
   pose (Hqf := lw0_real_lt_const_Qlt 0
                   (lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel / q_fact n_sel)
                   HlowT).
-  (* R5 下界乘序＋消分母（Qcompare_comp 样范＝gate 体） *)
+  (* R5 lower-bound multiplication order + denominator elimination (the Qcompare_comp template = the gate body) *)
   assert (H0lt : QltT 0 (lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel)).
   { pose (Hm0 := lw0_qmult_lt_compat_r 0 (lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel / q_fact n_sel) (q_fact n_sel) Hqf Qposf).
     apply Qlt_to_QltT.
@@ -13887,7 +14122,7 @@ Proof.
     rewrite Qmult_0_l in Hm0.
     rewrite HeqK in Hm0.
     exact Hm0. }
-  (* R6 上界实层过 H2 ＋ R7 换岸 ＋ R8 乘序消分母 *)
+  (* R6 the upper bound crosses to the Real layer via H2 + R7 the carrier switch + R8 multiplication order denominator elimination *)
   pose (HupT := lw0_real_lt_eq_transport_l
                   (lw0_L_of_seq (lw0_Wb b' (a / b) n_sel) Hc')
                   (real_const (lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel
@@ -13911,13 +14146,13 @@ Proof.
     rewrite HeqK in Hm1.
     rewrite (Qmult_comm (lw0_Wb b' (a / b) n_sel 0) (q_fact n_sel)) in Hm1.
     exact Hm1. }
-  (* Qlt 传递性合并（H1'＋Hw0n） *)
+  (* Merging by Qlt transitivity (H1' + Hw0n) *)
   assert (H1lt : QltT (lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel) 1).
   { apply Qlt_to_QltT.
     apply Qlt_trans with (q_fact n_sel * lw0_Wb b' (a / b) n_sel 0).
     - apply QltT_to_Qlt. exact H1'.
     - apply QltT_to_Qlt. exact Hw0n. }
-  (* 卡 6｜步 7 出口闭合：反证门 lw0_pi_contra_gate ＋ 出口 lw0_pi_irrational_exit *)
+  (* Card 6 | step 7 exit closure: the contradiction gate lw0_pi_contra_gate + the exit lw0_pi_irrational_exit *)
   pose (Hcontra := lw0_pi_contra_gate
                      (lw0_K (Qnum (a / b)) (Zpos (Qden (a / b))) n_sel) z H0lt H1lt Hz).
   exact (lw0_pi_irrational_exit a b Hcontra).

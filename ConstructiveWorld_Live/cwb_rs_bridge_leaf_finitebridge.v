@@ -1,10 +1,12 @@
-(* Mission: Unconditional-consistency closure deliver face (short-name world).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Unconditional-consistency closure deliver face (short-name world).
+   Dependencies.  Stdlib (List, QArith, PeanoNat, ZArith, Lia, Lqa),
+     cwb_rs_weighted, cwb_rs_induct_close, cwb_rs_induct_leaf_struct,
+     cwb_rs_bridge_leaf_small.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import List PeanoNat Lia.
 From Stdlib Require Import QArith.QArith ZArith.
@@ -17,9 +19,9 @@ Require Import cwb_rs_bridge_leaf_small.
 
 Open Scope Q_scope.
 
-(* ==================== face floor_div_sixty_lt, FiniteBridge 30 ======== *)
+(* ==================== floor_div_sixty_lt, FiniteBridge 30 ======== *)
 
-(* Donor face: the recurrence argument is strictly smaller for natural
+(* Source statement: the recurrence argument is strictly smaller for natural
    floor induction.  On the nat grain the floor of the sixtieth reads as
    the Euclidean quotient, and the strict drop holds from two on. *)
 Theorem floor_div_sixty_lt : forall x : nat,
@@ -31,13 +33,14 @@ Proof.
   pose proof (Nat.div_mod x 60 ltac:(lia)) as Hdm.
   pose proof (Nat.mod_upper_bound x 60 ltac:(lia)) as Hmod.
   lia.
+(* GRADE: M *)
 Qed.
 
-(* ==================== face psi_finite_of_integer_bounds, FiniteBridge 7 *)
+(* ==================== psi_finite_of_integer_bounds, FiniteBridge 7 *)
 
-(* Donor face: convert a certified finite integer interval to the strict
+(* Source statement: convert a certified finite integer interval to the strict
    constant bound.  The strictness travels by the exact margin at the
-   point scale; the small branch consumes the green small face. *)
+   point scale; the small branch applies the proven small bound. *)
 Theorem psi_finite_of_integer_bounds :
   forall B : nat,
     (forall m : nat, zzNatLeT 601 m -> zzNatLeT m B ->
@@ -61,11 +64,12 @@ Proof.
     apply rsi_le_imp_qleT.
     unfold rsis_c0, rsis_slope, rsis_margin in Hb |- *.
     lra.
+(* GRADE: T *)
 Qed.
 
 (* The pinned instance at the certified window 500000: the certificate
-   is the green join face psi_finite_integer of the struct leaf with its
-   two declared half window antecedents, exactly the donor composition. *)
+   is the proven join lemma psi_finite_integer of the struct leaf with its
+   two declared half window antecedents, exactly the source composition. *)
 Theorem psi_finite_of_integer_bounds_500000 :
   (forall m : nat, zzNatLeT 601 m -> zzNatLeT m 250600 ->
       rsiQleT (rsi_psi_ub m) (rsis_slope * rsi_QofN m)%Q) ->
@@ -77,9 +81,10 @@ Theorem psi_finite_of_integer_bounds_500000 :
 Proof.
   intros H1 H2.
   exact (psi_finite_of_integer_bounds 500000 (psi_finite_integer H1 H2)).
+(* GRADE: C *)
 Qed.
 
-(* The zero assumption account of the deliverable faces. *)
+(* The zero assumption account of the delivered theorems. *)
 Print Assumptions floor_div_sixty_lt.
 Print Assumptions psi_finite_of_integer_bounds.
 Print Assumptions psi_finite_of_integer_bounds_500000.

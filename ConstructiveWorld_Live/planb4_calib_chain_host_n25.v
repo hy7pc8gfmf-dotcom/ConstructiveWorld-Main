@@ -1,16 +1,27 @@
-(* ===================================================================== *)
-(* ConstructiveWorld-Main - calibwin small-step chain: host anchors at the window point n = 25 *)
-(** * planb4_calib_chain_host_n25: statement twins of the landed calibwin group-(c) anchors at 25, closed from the chain tail instead of a full-chain bite: each anchor is the exact landed statement face Z.eqb (Qnum (planb4_abqX 25)) (planb3_g1_X 25) = true; the proof rewrites with the chain-tail literal certificate pb4cwin_abqXeq_n25 imported from the build file and closes with one small integer comparison, so no anchor here re-triggers the Laurent chain or the fold.
-
-    Mission.  statement twins of the landed calibwin group-(c) anchors at 25, closed from the chain tail instead of a full-chain bite: each anchor is the exact landed statement face Z.eqb (Qnum (planb4_abqX 25)) (planb3_g1_X 25) = true; the proof rewrites with the chain-tail literal certificate pb4cwin_abqXeq_n25 imported from the build file and closes with one small integer comparison, so no anchor here re-triggers the Laurent chain or the fold.
-
-    Dependencies.  planb4_g1_ab_def (planb4_abqA, planb4_abqB); planb3_g1_calib (frozen tables); planb4_calib_chain_build_n25 (pb4cwin_abqAeq_n25, pb4cwin_abqBeq_n25); planb4_calib_chain_glue_qred (pb4cwin_zzId_eq); stdlib ZArith.
-
-    References.  planb4_g1_calibwin_b1.v / planb4_g1_calibwin_b2.v (the landed anchor face this file twins); planb4_g1_ab_def.v:157-181 (the group-(c) anchor block).
-
-    Constructivity.  Each proof is one rewrite from an imported certificate plus one small bite; no axioms, no admits; both anchors carry Print Assumptions.
-
-    Build.  coqc -native-compiler no -time -q -Q <this sandbox> "" -Q <tree ConstructiveWorld_Live> "" planb4_calib_chain_host_n25.v (Rocq 9.3.0; cpu_guard_v3 wrapped; products stay in this sandbox, the module tree is read-only). *)
+(* ========================================================================= *)
+(* Module   : planb4_calib_chain_host_n25                                    *)
+(* Mission. The two calibration anchors at the window point n = 25: the     *)
+(*   numerator faces of the assembled channel values planb4_abqA 25 and     *)
+(*   planb4_abqB 25 agree with the frozen integer rows planb3_g1_A 25 and   *)
+(*   planb3_g1_B 25, stated on the zzId Set-level equality carrier.         *)
+(* Dependencies. zzm1_gauss (zzId carrier, zzIdR, zzId_bool);               *)
+(*   planb4_g1_ab_def (planb4_abqA, planb4_abqB); planb3_g1_calib (the      *)
+(*   frozen integer tables planb3_g1_A, planb3_g1_B);                       *)
+(*   planb4_calib_chain_glue_qred (canonicalization bridges);               *)
+(*   planb4_calib_chain_build_n25 (the chain-tail certificates              *)
+(*   pb4cwin_abqAeq_n25, pb4cwin_abqBeq_n25 and the projector               *)
+(*   pb4cwin_projQ); Stdlib QArith.QArith, QArith.Qcanon, ZArith, List.     *)
+(* References. planb4_g1_ab_def.v, group (c) anchor block (the anchor face  *)
+(*   restated here at n = 25); planb4_calib_chain_build_n25.v, lines 371    *)
+(*   and 391 (the chain-tail certificates each proof closes from).          *)
+(* Constructivity. All conclusions live in Set on the zzId carrier; each    *)
+(*   proof rewrites once from an imported chain-tail certificate and        *)
+(*   closes with one small integer comparison, so no anchor re-triggers     *)
+(*   the Laurent chain or the fold; zero axioms, zero admits, no classical  *)
+(*   extensions; both anchors end Defined.                                  *)
+(* Build. rocq c -native-compiler no -q -Q <vo pool> "" -Q <rolling vo> ""  *)
+(*   planb4_calib_chain_host_n25.v                                          *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qcanon ZArith.ZArith List.
 Require Import zzm1_gauss.
@@ -19,20 +30,24 @@ Require Import planb3_g1_calib.
 Require Import planb4_calib_chain_glue_qred.
 Require Import planb4_calib_chain_build_n25.
 
-(* A-channel anchor: the assembled value lands on the frozen table row. *)
+(* Section 1. A-channel anchor at n = 25: the numerator of the assembled A
+   value agrees with the frozen row, through the chain-tail certificate. *)
 Example pb4cwin_ab_Acal_n25 :
-  Z.eqb (Qnum (planb4_abqA 25)) (planb3_g1_A 25) = true.
+  zzId (Z.eqb (Qnum (planb4_abqA 25)) (planb3_g1_A 25)) true.
 Proof.
-  rewrite (pb4cwin_zzId_eq pb4cwin_abqAeq_n25).
+  apply zzId_bool.
+  rewrite (pb4cwin_projQ pb4cwin_abqAeq_n25).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_ab_Acal_n25.
 
-(* B-channel anchor: the s-channel twin. *)
+(* Section 2. B-channel anchor at n = 25: the same closure from the
+   B-channel chain-tail certificate. *)
 Example pb4cwin_ab_Bcal_n25 :
-  Z.eqb (Qnum (planb4_abqB 25)) (planb3_g1_B 25) = true.
+  zzId (Z.eqb (Qnum (planb4_abqB 25)) (planb3_g1_B 25)) true.
 Proof.
-  rewrite (pb4cwin_zzId_eq pb4cwin_abqBeq_n25).
+  apply zzId_bool.
+  rewrite (pb4cwin_projQ pb4cwin_abqBeq_n25).
   vm_compute. reflexivity.
-Qed.
+Defined.
 Print Assumptions pb4cwin_ab_Bcal_n25.

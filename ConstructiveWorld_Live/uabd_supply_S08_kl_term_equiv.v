@@ -1,22 +1,28 @@
-(* ==========================================================================
-   uabd_supply_S08_kl_term_equiv.v
-   模块名：uabd_supply_S08_kl_term_equiv
-   数学使命：S08_RealMainlineDPO 的 KL 逐点封装槽「real_kl_term p q ≡
-     p·(log p − log q)」（KL 项等价，log 除法分解）之换向供给定理。
-     S08 内该槽以 real_kl_sum_term（p·(log p − log p_b) 封装）假设位呈现；
-     其逐点内容即本件语句对 (p, q) := (p s, p_b s) 之实例。本件由在库
-     RealKLDecomp.rkd_kl_point（KL 逐点展开：real_kl_term p q ≡
-     p·(log p − log q)）经 real_eq_sym 一步换向，得槽方向的独立具名供给面。
-   依赖：S01–S08（real_kl_term/real_log/real_eq 族）、RealKLDecomp
-     （rkd_kl_point 根供给）、Stdlib。
-   对标行：rkd_kl_point@RealKLDecomp（根构造体承载非平凡性）；本件为
-     换向喂形件（槽方向具名化），非占位、非平凡重述之独立槽形。
-   构造性注记：全件 Qed 真构造；语句面全 Set 形（real_lt 为 sigT 形、
-     real_eq 为逐 eps Set 形）；零 Axiom/Admitted/经典逻辑；文件尾
-     Print Assumptions 取 Closed 判据。
-   编译配方：coqc -q -Q <主vo树> "" -Q . "" uabd_supply_S08_kl_term_equiv.v
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- constructive pointwise KL-term equivalence supply for the DPO alignment mainline. *)
 
+(** * uabd_supply_S08_kl_term_equiv: direction-reversed named supply face of the pointwise KL-term equivalence slot.
+
+    Mission.  For positive reals [p] and [q], the pointwise KL expression
+      [p * (log p - log q)] and the slot form [real_kl_term p q] present the
+      same real up to [real_eq]; the file carries this as the named supply
+      statement [uabd_kl_term_equiv_sym], obtained from the root expansion
+      [rkd_kl_point] of [RealKLDecomp] by one application of [real_eq_sym],
+      fixing the slot direction consumed by [S08_RealMainlineDPO].
+
+    Dependencies.  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp] of this development.
+
+    References.  This development, uabd_supply_S08_kl_term_equiv.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" uabd_supply_S08_kl_term_equiv.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -27,7 +33,9 @@ Require Import S07_RealSetoidExpLog.
 Require Import S08_RealMainlineDPO.
 Require Import RealKLDecomp.
 
-(* 换向供给：p·(log p − log q) ≡ real_kl_term p q（KL 项等价槽方向） *)
+(* direction-reversed supply: p * (log p - log q) coincides with
+   real_kl_term p q up to real_eq, the pointwise KL-term equivalence stated
+   in the slot direction consumed by the DPO mainline *)
 Theorem uabd_kl_term_equiv_sym :
   forall (p q : Real) (Hp : real_lt real_zero p) (Hq : real_lt real_zero q),
     real_eq (real_mult p (real_plus (real_log p Hp) (real_opp (real_log q Hq))))

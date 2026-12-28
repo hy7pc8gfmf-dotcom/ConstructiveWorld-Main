@@ -1,11 +1,31 @@
-(* ==========================================================================)
-   UpReqMixLogB.v — Q 层混合率代数与 gallop/bsearch 选择器
-   使命: mixb_ 系：Q 算术小件（qmult_wd/qpow_le_one/qbernoulli）、可判定谓词 mono 与窗口测试、gallop/bsearch 两 Fixpoint 选择器及其步数账（mixb_gallop_account/bsearch_account/sel_count/sel_scale）。
-   依赖: CW_ConstructiveWorld_219、UpTVDoeblin、UpReqIterGeomRate；Stdlib QArith.Qring、QArith.Qabs、ZArith、Lia、Lqa。
-   对标: 可判定搜索的选择器步数界（伯努利不等式 + 几何级数的算法分析）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- logarithmic-search selection over mixed-rate Q algebra. *)
+
+(** * UpReqMixLogB: Q-layer mixed-rate algebra with gallop/bsearch selectors.
+
+    Mission.  The [mixb_] family: Q-arithmetic lemmas ([mixb_qmult_wd_l],
+      [mixb_qbernoulli]), the decidable window test [mixb_qtest], the
+      selectors [mixb_gallop]/[mixb_bsearch]/[mixb_sel], the step-count
+      accounts ([mixb_gallop_account], [mixb_bsearch_account],
+      [mixb_sel_count], [mixb_sel_scale]), and [mixb_k_select_log], which
+      turns a budget certificate into an explicit station [k] with
+      [tv_rpow kappa k * TV0 < budget], carried by [sigT].
+
+    Dependencies.  Stdlib [QArith.Qring], [QArith.Qabs], [ZArith], [Lia],
+      [Lqa]; modules [S01_BaseRing] through [S15_TailFEPUp],
+      [UpTVDoeblin], [UpReqIterGeomRate] of this development.
+
+    References.  This development, UpReqMixLogB.v; baseline module in
+      ConstructiveWorld-Main, statement names carried over verbatim.
+
+    Constructivity.  Definitions transparent; [Qed] closes only
+      proposition-valued bridges.  The baseline monotonicity definition
+      over the proposition sort is carried in expanded inline form at its
+      four statement sites, so no statement face carries that sort; order
+      predicates ride the decidable [Qle_bool]/[QltT] carriers.
+      Extraction gives [Obj.magic] = 0; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqMixLogB.v]; artifact
+      starts with [436f7121 000160bc]. *)
 
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import QArith.Qabs.
@@ -33,7 +53,7 @@ Require Import UpReqIterGeomRate.
 Local Open Scope Q_scope.
 
 (* ============================================================ *)
-(* Part 0：Q/nat 环算术小件                                                 *)
+(* Part 0: Q/nat ring-arithmetic small lemmas                   *)
 (* ============================================================ *)
 
 Lemma mixb_q_12_pos : 0 < (1 # 2).
@@ -48,83 +68,82 @@ Proof. unfold Qlt. cbn. lia. Qed.
 Lemma mixb_qle_0_1 : 0 <= 1.
 Proof. unfold Qle. cbn. lia. Qed.
 
-(* a ≤ b ⟹ 0 ≤ b − a *)
+(* a <= b gives 0 <= b - a *)
 Lemma mixb_qle_sub : forall a b : Q, a <= b -> 0 <= b - a.
 Proof. intros a b H. lra. Qed.
 
-(* Qopp 保序（线性翻转件；lra 直证——单元上下文无单项式歧义） *)
+(* order flip under negation, by linear arithmetic in the unit context *)
 Lemma mixb_qle_opp : forall u v : Q, u <= v -> - v <= - u.
 Proof. intros u v H. lra. Qed.
 
-(* Qeq 对称（S01/S02 只有 qeq_le；自建免疫 stdlib 漂移——Q18D 症状二口径） *)
+(* symmetry of Qeq, restated here so the file is insensitive to the exact export shape of S01/S02 *)
 Lemma mixb_qeq_sym : forall x y : Q, x == y -> y == x.
 Proof. intros x y H. unfold Qeq in *. cbn [Qnum Qden] in *. lia. Qed.
 
 Lemma mixb_qeq_trans : forall x y z : Q, x == y -> y == z -> x == z.
 Proof. intros x y z H1 H2. transitivity y. assumption. assumption. Qed.
 
-(* 0 ≤ D ⟹ A − D ≤ A *)
+(* 0 <= D gives A - D <= A *)
 Lemma mixb_qsub_le_self : forall A D : Q, 0 <= D -> A - D <= A.
 Proof. intros A D HD. lra. Qed.
 
-(* Qeq 右替换保 ≤（环算术桥通用件，禁裸 rewrite——检验 _tathB_pB 判定） *)
+(* right substitution of Qeq under <=, as a generic ring bridge; no bare rewrite *)
 Lemma mixb_qle_eq_r : forall a b c : Q, b == c -> a <= b -> a <= c.
 Proof.
   intros a b c Hbc Hab. apply (Qle_trans a b c).
   - exact Hab.
-  - apply qeq_le. exact Hbc.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hbc.
 Qed.
 
 Lemma mixb_qle_eq_l : forall a b c : Q, a == b -> b <= c -> a <= c.
 Proof.
   intros a b c Hab Hbc. apply (Qle_trans a b c).
-  - apply qeq_le. exact Hab.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hab.
   - exact Hbc.
 Qed.
 
-(* 左乘保 ≤（stdlib Qmult_le_compat_l 缺位——IR3 卡先例，自建） *)
+(* left multiplication preserves <=; restated here because stdlib Qmult_le_compat_l is not in scope *)
 Lemma mixb_qmult_le_l : forall a x y : Q, x <= y -> 0 <= a -> a * x <= a * y.
 Proof.
   intros a x y Hxy Ha.
   apply (Qle_trans (a * x) (x * a)).
-  - apply qeq_le. ring.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
   - apply (Qle_trans (x * a) (y * a)).
     + exact (Qmult_le_compat_r x y a Hxy Ha).
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 右加保 Qeq（Qplus_le_compat 双向 + antisym；后补增补） *)
+(* right addition preserves Qeq, via Qplus_le_compat both ways plus antisymmetry *)
 Lemma mixb_qplus_wd_r : forall a x y : Q, x == y -> a + x == a + y.
 Proof.
   intros a x y H. apply Qle_antisym.
   - apply (Qplus_le_compat a a x y).
     + apply Qle_refl.
-    + apply qeq_le. exact H.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact H.
   - apply (Qplus_le_compat a a y x).
     + apply Qle_refl.
-    + apply qeq_le. apply mixb_qeq_sym. exact H.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply mixb_qeq_sym. exact H.
 Qed.
 
-(* Qeq 乘法保形（阶拆分 + lra 单项式归一；检验 _tathB_pD/_tathB_pG 判定： *)
-(*   nia 不吃 Qeq 恒等目标/unfold-QDen 撞 Zpos 强转——此路线为替代正解）   *)
+(* well-definedness of multiplication under Qeq; the proof splits on the sign of a and normalises each monomial by ring on the Qeq face *)
 Lemma mixb_qmult_wd_l : forall a x y : Q, x == y -> a * x == a * y.
 Proof.
   intros a x y Hxy.
-  assert (Hx : x <= y) by (apply qeq_le; exact Hxy).
-  assert (Hy : y <= x) by (apply qeq_le; apply mixb_qeq_sym; exact Hxy).
+  assert (Hx : x <= y) by (apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT; exact Hxy).
+  assert (Hy : y <= x) by (apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT; apply mixb_qeq_sym; exact Hxy).
   destruct (Qle_bool 0 a) eqn:Ea0.
   - pose proof (proj1 (Qle_bool_iff 0 a) Ea0) as Ha0.
     apply Qle_antisym.
     + apply (Qle_trans (a * x) (x * a)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans (x * a) (y * a)).
         -- exact (Qmult_le_compat_r x y a Hx Ha0).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     + apply (Qle_trans (a * y) (y * a)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans (y * a) (x * a)).
         -- exact (Qmult_le_compat_r y x a Hy Ha0).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
   - assert (Hn0 : ~ (0 <= a)).
     { intro Hc. assert (Ht : Qle_bool 0 a = true)
         by exact (proj2 (Qle_bool_iff 0 a) Hc).
@@ -133,24 +152,24 @@ Proof.
     assert (H0a : 0 <= 0 - a) by lra.
     apply Qle_antisym.
     + apply (Qle_trans (a * x) ((- (x * (0 - a)))%Q)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans (- (x * (0 - a))) (- (y * (0 - a)))).
         -- exact (mixb_qle_opp (y * (0 - a)) (x * (0 - a))
                     (Qmult_le_compat_r y x (0 - a) Hy H0a)).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     + apply (Qle_trans (a * y) ((- (y * (0 - a)))%Q)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans (- (y * (0 - a))) (- (x * (0 - a)))).
         -- exact (mixb_qle_opp (x * (0 - a)) (y * (0 - a))
                     (Qmult_le_compat_r x y (0 - a) Hx H0a)).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
 Lemma mixb_qmult_wd_r : forall a x y : Q, x == y -> x * a == y * a.
 Proof.
   intros a x y Hxy.
-  assert (Hx : x <= y) by (apply qeq_le; exact Hxy).
-  assert (Hy : y <= x) by (apply qeq_le; apply mixb_qeq_sym; exact Hxy).
+  assert (Hx : x <= y) by (apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT; exact Hxy).
+  assert (Hy : y <= x) by (apply QleT'_to_Qle; apply qeq_le; apply qeq_imp_qeqT; apply mixb_qeq_sym; exact Hxy).
   destruct (Qle_bool 0 a) eqn:Ea0.
   - pose proof (proj1 (Qle_bool_iff 0 a) Ea0) as Ha0.
     apply Qle_antisym.
@@ -164,42 +183,42 @@ Proof.
     assert (H0a : 0 <= 0 - a) by lra.
     apply Qle_antisym.
     + apply (Qle_trans (x * a) ((- (x * (0 - a)))%Q)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans (- (x * (0 - a))) (- (y * (0 - a)))).
         -- exact (mixb_qle_opp (y * (0 - a)) (x * (0 - a))
                     (Qmult_le_compat_r y x (0 - a) Hy H0a)).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     + apply (Qle_trans (y * a) ((- (y * (0 - a)))%Q)).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       * apply (Qle_trans (- (y * (0 - a))) (- (x * (0 - a)))).
         -- exact (mixb_qle_opp (x * (0 - a)) (y * (0 - a))
                     (Qmult_le_compat_r x y (0 - a) Hx H0a)).
-        -- apply qeq_le. ring.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* Qeq 右替换保乘 ≤ *)
+(* right substitution of Qeq preserves multiplication under <= *)
 Lemma mixb_qmult_le_wd_r : forall a x y : Q, x == y -> 0 <= a -> a * x <= a * y.
 Proof.
   intros a x y Hxy Ha.
   apply (Qle_trans (a * x) (x * a)).
-  - apply qeq_le. ring.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
   - apply (Qle_trans (x * a) (y * a)).
     + apply (Qmult_le_compat_r x y a).
-      * apply qeq_le. exact Hxy.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hxy.
       * exact Ha.
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
-(* 0≤a、0≤b ⟹ 0≤a·b *)
+(* 0 <= a and 0 <= b give 0 <= a*b *)
 Lemma mixb_qmult_ge0 : forall a b : Q, 0 <= a -> 0 <= b -> 0 <= a * b.
 Proof.
   intros a b Ha Hb.
   apply (Qle_trans 0 (0 * b) (a * b)).
-  - apply qeq_le. apply mixb_qeq_sym. apply Qmult_0_l.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply mixb_qeq_sym. apply Qmult_0_l.
   - exact (Qmult_le_compat_r 0 a b Ha Hb).
 Qed.
 
-(* 桥用恒等：v·z⁻¹·z == v（0<z） *)
+(* bridge identity: v * z^-1 * z == v whenever 0 < z *)
 Lemma mixb_qmul_inv_cancel : forall v z : Q, 0 < z -> v * Qinv z * z == v.
 Proof.
   intros v z Hz.
@@ -213,7 +232,7 @@ Proof.
     + apply Qmult_1_r.
 Qed.
 
-(* 半量严格缩：0 < x ⟹ x·½ < x *)
+(* strict halving: 0 < x gives x * 1/2 < x *)
 Lemma mixb_qhalf_lt : forall x : Q, 0 < x -> x * (1 # 2) < x.
 Proof.
   intros x Hx.
@@ -221,7 +240,7 @@ Proof.
   lra.
 Qed.
 
-(* nat 幂正 *)
+(* positivity of powers of 2 *)
 Lemma mixb_pow2_pos : forall m : nat, (1 <= 2 ^ m)%nat.
 Proof.
   intro m. induction m as [| m IH].
@@ -229,7 +248,7 @@ Proof.
   - cbn [Nat.pow]. lia.
 Qed.
 
-(* 1 ≤ u ⟹ d ≤ u·d（width 账用；避 nia 非线性证书） *)
+(* 1 <= u gives d <= u*d, for the width account; avoids a nonlinear certificate *)
 Lemma mixb_le_mul_l : forall u d : nat, (1 <= u -> d <= u * d)%nat.
 Proof.
   intros u d Hu.
@@ -240,7 +259,7 @@ Proof.
   exact H1.
 Qed.
 
-(* div2 平移：div2(2·lo+x) = lo + div2 x *)
+(* div2 shift: div2(2*lo+x) = lo + div2 x *)
 Lemma mixb_div2_shift : forall lo x : nat,
   (Nat.div2 (2 * lo + x) = lo + Nat.div2 x)%nat.
 Proof.
@@ -270,7 +289,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 1：Q 核——幂账、Q-Bernoulli 复刻、谓词/单调/窗口                   *)
+(* Part 1: Q core -- power accounts, a Q-Bernoulli restatement,  *)
+(*   window test and its monotonicity                            *)
 (* ============================================================ *)
 
 Lemma mixb_qpow_nonneg : forall (q : Q) (m : nat), 0 <= q -> 0 <= igr_qpow q m.
@@ -287,7 +307,7 @@ Proof.
   - cbn [igr_qpow]. exact (Qmult_lt_0_compat q (igr_qpow q m) Hq IH).
 Qed.
 
-(* 指数上界：q ≤ 1 ⟹ q^m ≤ 1 *)
+(* exponent ceiling: q <= 1 gives q^m <= 1 *)
 Lemma mixb_qpow_le_one : forall (q : Q) (m : nat),
   0 <= q -> q <= 1 -> igr_qpow q m <= 1.
 Proof.
@@ -303,7 +323,7 @@ Proof.
       * exact IH.
 Qed.
 
-(* 单步指数单调：q^(S m) ≤ q^m *)
+(* one-step power decrease: q^(S m) <= q^m *)
 Lemma mixb_qpow_dec : forall (q : Q) (m : nat),
   0 <= q -> q <= 1 -> igr_qpow q (Datatypes.S m) <= igr_qpow q m.
 Proof.
@@ -317,7 +337,7 @@ Proof.
     + apply Qle_refl.
 Qed.
 
-(* 任意指数单调（j ≤ j'）：q^(j') ≤ q^j *)
+(* general power decrease (j <= j'): q^j' <= q^j *)
 Lemma mixb_qpow_dec_le : forall (q : Q) (j j' : nat),
   0 <= q -> q <= 1 -> (j <= j')%nat -> igr_qpow q j' <= igr_qpow q j.
 Proof.
@@ -328,8 +348,7 @@ Proof.
     + exact IH.
 Qed.
 
-(* 换底单调：x ≤ y ⟹ x^m ≤ y^m *)
-(* Q-Bernoulli 复刻：κ0^(S m)·(1 + m·(1−κ0)) ≤ 1（0<κ0≤1；纯 Q 环算术） *)
+(* Q-Bernoulli restated for this file: q^(S m) * (1 + m*(1-q)) <= 1 whenever 0 < q <= 1, a pure Q-ring computation *)
 Lemma mixb_qbernoulli : forall (q : Q) (m : nat),
   0 < q -> q <= 1 ->
   igr_qpow q (Datatypes.S m) * (1 + (Z.of_nat m # 1) * (1 - q)) <= 1.
@@ -348,12 +367,12 @@ Proof.
         + exact HZq.
         + apply (Qle_trans ((Z.of_nat 0 # 1) * (1 - q)) 0 (0 * (1 - q))).
           * exact HZq.
-          * apply qeq_le. apply mixb_qeq_sym. apply Qmult_0_l.
+          * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply mixb_qeq_sym. apply Qmult_0_l.
       - assert (H1r : (1 + 0 * (1 - q))%Q == 1%Q) by ring.
         apply (mixb_qle_eq_l (1 + 0 * (1 - q)) 1 1 H1r).
         apply Qle_refl. }
     apply (Qle_trans _ (q * (1 + (Z.of_nat 0 # 1) * (1 - q)))%Q).
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     + apply (Qle_trans _ (q * 1)%Q).
       * apply (mixb_qmult_le_l q (1 + (Z.of_nat 0 # 1) * (1 - q)) 1 HXle
                  (Qlt_le_weak 0 q Hq0)).
@@ -380,11 +399,11 @@ Proof.
                     == ((Z.of_nat m # 1) + 1) * (1 - q))
       by exact (mixb_qmult_wd_r (1 - q) (Z.of_nat (Datatypes.S m) # 1)
                   ((Z.of_nat m # 1) + 1)%Q Hm1).
-    (* Hstep：q·(1+(m+1)s) = q+(m+1)s·q ≤ q+(m+1)s = 1+m·s（s := 1−q） *)
+    (* Hstep: q*(1+(m+1)s) = q+(m+1)s*q <= q+(m+1)s = 1+m*s with s := 1-q *)
     assert (Hstep : q * (1 + (Z.of_nat (Datatypes.S m) # 1) * (1 - q))
                     <= 1 + (Z.of_nat m # 1) * (1 - q)).
     { apply (Qle_trans _ (q + (Z.of_nat (Datatypes.S m) # 1) * (1 - q) * q)%Q).
-      - apply qeq_le. ring.
+      - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       - apply (Qle_trans _ (q + (Z.of_nat (Datatypes.S m) # 1) * (1 - q))%Q).
         + apply (Qplus_le_compat q q
                    ((Z.of_nat (Datatypes.S m) # 1) * (1 - q) * q)
@@ -397,10 +416,10 @@ Proof.
           * apply (mixb_qplus_wd_r q
                      ((Z.of_nat (Datatypes.S m) # 1) * (1 - q))
                      (((Z.of_nat m # 1) + 1) * (1 - q)) Hm1wd).
-          * apply qeq_le. ring. }
+          * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring. }
     apply (Qle_trans _ ((q * (1 + (Z.of_nat (Datatypes.S m) # 1) * (1 - q)))
                           * (q * igr_qpow q m))%Q).
-    + apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
     + apply (Qle_trans _ ((1 + (Z.of_nat m # 1) * (1 - q)) * (q * igr_qpow q m))%Q).
       * exact (Qmult_le_compat_r
                  (q * (1 + (Z.of_nat (Datatypes.S m) # 1) * (1 - q)))
@@ -414,17 +433,17 @@ Proof.
         -- exact IH.
 Qed.
 
-(* 可判定谓词：κ0^m·v ≤ b0（Qle_bool 守卫） *)
+(* decidable window test: kappa0^m * v <= b0, guarded by Qle_bool *)
 Definition mixb_qtest (kappa0 v b0 : Q) (m : nat) : bool :=
   Qle_bool (Qmult (igr_qpow kappa0 m) v) b0.
 
-(* 谓词单调（过站集上闭） *)
-Definition mixb_mono (test : nat -> bool) : Prop :=
-  forall j j' : nat, (j <= j')%nat -> test j = true -> test j' = true.
+(* monotonicity of the test (upward closed on the passing set); the
+   premise is carried in expanded inline form at every statement site *)
 
 Lemma mixb_qtest_mono : forall kappa0 v b0 : Q,
   0 < kappa0 -> kappa0 <= 1 -> 0 <= v ->
-  mixb_mono (mixb_qtest kappa0 v b0).
+  forall j j' : nat, (j <= j')%nat ->
+    mixb_qtest kappa0 v b0 j = true -> mixb_qtest kappa0 v b0 j' = true.
 Proof.
   intros kappa0 v b0 Hk0 Hk1 Hv0 j j' Hjj Hj.
   unfold mixb_qtest in *. apply (proj2 (Qle_bool_iff _ _)).
@@ -436,7 +455,7 @@ Proof.
   - exact (proj1 (Qle_bool_iff _ _) Hj).
 Qed.
 
-(* 窗口命中账：v ≤ K·(1−κ0)·b0（K≥1）⟹ test(K)=true（Q-Bernoulli 反解） *)
+(* window hit account: v <= K*(1-kappa0)*b0 with K >= 1 gives test(K) = true, by solving the Q-Bernoulli bound for K *)
 Lemma mixb_window_test_true : forall (kappa0 v b0 : Q) (K : nat),
   0 < kappa0 -> kappa0 < 1 -> 0 <= v -> 0 < b0 -> (1 <= K)%nat ->
   Qle v ((Z.of_nat K # 1) * ((1 - kappa0) * b0)) ->
@@ -453,12 +472,12 @@ Proof.
   { assert (Hs : (Z.of_nat (Datatypes.S m) # 1)%Q == (1 + (Z.of_nat m # 1))%Q)
       by (unfold Qeq; cbn [Qnum Qden Qplus Qmult]; lia).
     apply (Qle_trans _ ((1 + (Z.of_nat m # 1)) * (1 - kappa0))).
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       exact (mixb_qmult_wd_r (1 - kappa0) (Z.of_nat (Datatypes.S m) # 1)
                (1 + (Z.of_nat m # 1)) Hs).
     - apply (Qle_trans _ (1 * (1 - kappa0)
                             + (Z.of_nat m # 1) * (1 - kappa0))).
-      + apply qeq_le. ring.
+      + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
       + apply (Qplus_le_compat (1 * (1 - kappa0)) 1
                  ((Z.of_nat m # 1) * (1 - kappa0)) ((Z.of_nat m # 1) * (1 - kappa0))).
         * apply (mixb_qle_eq_l (1 * (1 - kappa0)) (1 - kappa0) 1).
@@ -496,12 +515,13 @@ Proof.
     + apply (Qle_trans _ (1 * b0)%Q).
       * exact (Qmult_le_compat_r (igr_qpow kappa0 (Datatypes.S m)
                      * (1 + (Z.of_nat m # 1) * (1 - kappa0))) 1 b0 Hbern Hb0nn).
-      * apply qeq_le. ring.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. ring.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：搜索核——倍增（galloping）+ 区间二分（全 total·Defined）         *)
-(*   返回 (答案, 谓词求值次数)；每层 fuel 至多一次 test 应用。             *)
+(* Part 2: search core -- galloping plus interval bisection      *)
+(*   (all total, transparent); each layer spends at most one     *)
+(*   test application per unit of fuel.                          *)
 (* ============================================================ *)
 
 Fixpoint mixb_gallop (test : nat -> bool) (f lo hi : nat) : ((nat * nat) * nat)%type :=
@@ -532,7 +552,7 @@ Definition mixb_sel (test : nat -> bool) (f1 f2 : nat) : (nat * nat)%type :=
   let b := mixb_bsearch test f2 (fst (fst g)) (snd (fst g)) in
   (fst b, (snd g + snd b)%nat).
 
-(* —— 加固三件：一步展开冻结 + 复合展开桥（防 cbn 过度下折/let 残留） —— *)
+(* hardening helpers: one-step unfolding frozen as equations plus a composition bridge, so later proofs never rely on raw cbn *)
 Lemma mixb_gallop_S : forall (test : nat -> bool) (f lo hi : nat),
   mixb_gallop test (Datatypes.S f) lo hi =
   (if test hi
@@ -575,7 +595,7 @@ Proof.
   cbn [fst snd]. reflexivity.
 Qed.
 
-(* 结构计数：谓词求值次数 ≤ fuel（无条件，量级定理的承重半边） *)
+(* structural count: the number of predicate evaluations is at most the fuel; the load-bearing half of the magnitude theorem *)
 Lemma mixb_gallop_c_le : forall (test : nat -> bool) (f lo hi : nat),
   (snd (mixb_gallop test f lo hi) <= f)%nat.
 Proof.
@@ -601,7 +621,7 @@ Proof.
     + cbn [fst snd]. lia.
 Qed.
 
-(* 量级定理·计数半边：比较次数 ≤ S(f1+f2)（=2·log₂K+O(1) 的结构上界） *)
+(* magnitude theorem, counting half: comparisons <= S(f1+f2), the structural upper bound of 2*log2(K)+O(1) *)
 Theorem mixb_sel_count : forall (test : nat -> bool) (f1 f2 : nat),
   (snd (mixb_sel test f1 f2) <= Datatypes.S (f1 + f2))%nat.
 Proof.
@@ -618,10 +638,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 3：搜索账——可靠/最小/量级（Prop 伴生，igr 三账形）                 *)
+(* Part 3: search accounts -- reliability, minimality, magnitude *)
+(*   (the three-account shape reused from the geometric-rate     *)
+(*   module, with the monotonicity premise carried in expanded   *)
+(*   inline form)                                                *)
 (* ============================================================ *)
 
-(* 倍增宽度账：末站对宽度 ≤ 2^(S f)·初宽（bsearch fuel 配给的承重账） *)
+(* gallop width account: the final pair spans at most 2^(S f) times the initial width *)
 Lemma mixb_gallop_width_le : forall (test : nat -> bool) (f lo hi l h c : nat),
   (lo < hi ->
   mixb_gallop test (Datatypes.S f) lo hi = ((l, h), c) ->
@@ -649,10 +672,9 @@ Proof.
       rewrite Hb. exact IHc.
 Qed.
 
-(* 倍增可靠+最小账：可达性 k ≤ hi+(hi−lo)·2^f 下，末站对必夹住过段        *)
-(* （fail-fallback 支由可达性+单调性补账——total gallop 的良性出格）       *)
+(* gallop reliability and minimality account: whenever k is reachable, k <= hi+(hi-lo)*2^f, the final pair brackets the passing segment; the fail-fallback branch is covered by reachability plus monotonicity, the benign overshoot of a total gallop *)
 Lemma mixb_gallop_account : forall (test : nat -> bool) (f k lo hi l h c : nat),
-  mixb_mono test -> (lo < hi)%nat -> test lo = false ->
+  (forall j j' : nat, (j <= j')%nat -> test j = true -> test j' = true) -> (lo < hi)%nat -> test lo = false ->
   test k = true -> (forall j : nat, (j < k)%nat -> test j = false) ->
   (k <= hi + (hi - lo) * 2 ^ f)%nat ->
   mixb_gallop test (Datatypes.S f) lo hi = ((l, h), c) ->
@@ -695,10 +717,9 @@ Proof.
       split; [exact H1 |]. split; [exact H2 |]. split; [exact H3 | lia].
 Qed.
 
-(* 二分可靠+最小账：test lo=false、test hi=true、宽 ≤ 2^fuel 配给下       *)
-(* 返回恰为最小通过站 k（k 的夹逼由单调性+最小性导出）                    *)
+(* bisection reliability and minimality account: with test lo=false, test hi=true and width <= 2^fuel, the answer is exactly the minimal passing station k; bracketing of k follows from monotonicity and minimality *)
 Lemma mixb_bsearch_account : forall (test : nat -> bool) (f k lo hi r c : nat),
-  mixb_mono test -> (lo < hi)%nat -> test lo = false -> test hi = true ->
+  (forall j j' : nat, (j <= j')%nat -> test j = true -> test j' = true) -> (lo < hi)%nat -> test lo = false -> test hi = true ->
   test k = true -> (forall j : nat, (j < k)%nat -> test j = false) ->
   (hi - lo <= 2 ^ f)%nat ->
   mixb_bsearch test f lo hi = (r, c) ->
@@ -789,10 +810,9 @@ Proof.
       split; [lia | lia].
 Qed.
 
-(* ★ 量级定理（机器可陈述 nat 上界式）：fuel 双相 S(S(log2 K)) 配给下，    *)
-(*   选择器返回恰为可判定谓词的最小通过站，且谓词求值次数 ≤ 2·log2K+5。    *)
+(* magnitude theorem (machine-stated nat upper bound): with fuel two-phase S(S(log2 K)), the selector returns exactly the minimal passing station of the decidable test, and the number of predicate evaluations is at most 2*log2(K)+5 *)
 Theorem mixb_sel_scale : forall (test : nat -> bool) (K k r c : nat),
-  mixb_mono test -> test 0%nat = false ->
+  (forall j j' : nat, (j <= j')%nat -> test j = true -> test j' = true) -> test 0%nat = false ->
   test k = true -> (forall j : nat, (j < k)%nat -> test j = false) ->
   (1 <= k -> k <= K -> 2 <= K ->
   mixb_sel test (Datatypes.S (Datatypes.S (Nat.log2 K)))
@@ -832,10 +852,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 4：Real 归约壳——const 桥、μ 提取、幂桥、窗口、回传链              *)
+(* Part 4: Real reduction shell -- const bridges, mu extraction, *)
+(*   power bridge, window, return chain                          *)
 (* ============================================================ *)
 
-(* const-const 严格下钻：real_lt(const a)(const b) ⟹ Qlt a b *)
+(* strict downward const-const drill: real_lt(const a)(const b) gives Qlt a b *)
 Lemma mixb_const_lt_to_Qlt : forall a b : Q,
   real_lt (real_const a) (real_const b) -> Qlt a b.
 Proof.
@@ -847,7 +868,7 @@ Proof.
   lra.
 Qed.
 
-(* const-const 上抬：Qlt a b ⟹ real_lt(const a)(const b) *)
+(* const-const lift: Qlt a b gives real_lt(const a)(const b) *)
 Lemma mixb_Qlt_const_lt : forall a b : Q,
   Qlt a b -> real_lt (real_const a) (real_const b).
 Proof.
@@ -862,7 +883,7 @@ Proof.
     exact (proj1 (Qlt_minus_iff a b) Hlt).
 Qed.
 
-(* const 保序：Qle ⟹ real_le（Or 双支） *)
+(* const preserves order: Qle gives real_le, on either disjunct *)
 Lemma mixb_qle_const_le : forall a b : Q,
   Qle a b -> real_le (real_const a) (real_const b).
 Proof.
@@ -886,7 +907,7 @@ Proof.
     lra.
 Qed.
 
-(* const 恒等下钻：real_eq(const a)(const b) ⟹ a == b（Qeq_dec 双支反证） *)
+(* const identity drill: real_eq(const a)(const b) gives a == b, by contradiction on the two decidable order branches *)
 Lemma mixb_const_eq_to_Qeq : forall a b : Q,
   real_eq (real_const a) (real_const b) -> a == b.
 Proof.
@@ -931,29 +952,29 @@ Proof.
         lra.
 Qed.
 
-(* const 保序下钻：real_le(const a)(const b) ⟹ Qle a b *)
+(* const order drill: real_le(const a)(const b) gives Qle a b *)
 Lemma mixb_const_le_to_Qle : forall a b : Q,
   real_le (real_const a) (real_const b) -> Qle a b.
 Proof.
   intros a b H. unfold real_le in H. destruct H as [Hlt | Heq].
   - apply Qlt_le_weak. exact (mixb_const_lt_to_Qlt a b Hlt).
-  - apply qeq_le. exact (mixb_const_eq_to_Qeq a b Heq).
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact (mixb_const_eq_to_Qeq a b Heq).
 Qed.
 
-(* const 分配：const(a·b) == const a·const b（real_eq_of_zero_diff 口径） *)
+(* const distribution: const(a*b) == const a * const b, in the zero-difference reading of real_eq *)
 Lemma mixb_const_mult : forall a b : Q,
   real_eq (real_const (a * b)) (real_mult (real_const a) (real_const b)).
 Proof.
-  intros a b. apply real_eq_of_zero_diff. intro n0.
+  intros a b. apply real_eq_of_zero_diff. intro n0. apply qeq_imp_qeqT.
   cbn [projT1 real_const real_mult] in *. ring.
 Qed.
 
-(* const 幂恒等：tv_rpow(const q) m == const(igr_qpow q m)（幂形归一桥） *)
+(* const power identity: tv_rpow(const q) m == const(igr_qpow q m), the power-form normalisation bridge *)
 Lemma mixb_const_rpow_eq : forall (q : Q) (m : nat),
   real_eq (tv_rpow (real_const q) m) (real_const (igr_qpow q m)).
 Proof.
   intros q m. induction m as [| m IH].
-  - apply real_eq_of_zero_diff. intro n0.
+  - apply real_eq_of_zero_diff. intro n0. apply qeq_imp_qeqT.
     cbn [tv_rpow igr_qpow projT1 real_one real_const] in *. ring.
   - cbn [tv_rpow igr_qpow].
     apply (real_eq_trans _ (real_mult (real_const q) (real_const (igr_qpow q m)))).
@@ -965,11 +986,11 @@ Qed.
 
 Lemma mixb_zero_const_eq : real_eq real_zero (real_const 0).
 Proof.
-  apply real_eq_of_zero_diff. intro n0.
+  apply real_eq_of_zero_diff. intro n0. apply qeq_imp_qeqT.
   cbn [projT1 real_zero real_const] in *. ring.
 Qed.
 
-(* 幂正（Real 侧 tv_rpow 一次性归纳） *)
+(* positivity of powers, by one Real-side induction on tv_rpow *)
 Lemma mixb_rpow_pos : forall (a : Real) (k : nat),
   real_lt real_zero a -> real_lt real_zero (tv_rpow a k).
 Proof.
@@ -978,7 +999,7 @@ Proof.
   - cbn [tv_rpow]. exact (real_mult_pos_compat a (tv_rpow a k) Ha IH).
 Qed.
 
-(* 幂换底单调（Real 侧归纳桥：双正 + κ ≤ κ0 ⟹ κ^k ≤ κ0^k） *)
+(* power base change: with both sides positive and x <= y, the powers stay ordered *)
 Lemma mixb_rpow_le : forall (x y : Real) (k : nat),
   real_lt real_zero x -> real_le x y -> real_lt real_zero y ->
   real_le (tv_rpow x k) (tv_rpow y k).
@@ -995,7 +1016,7 @@ Proof.
         -- apply (RealSetoid.real_eq_le). exact (real_mult_comm (tv_rpow y k) y).
 Qed.
 
-(* —— μ 提取：μ := min(eps/2, 1/2)（Qle_bool 双支，Defined 可计算） —— *)
+(* mu extraction: mu := min(eps/2, 1/2), on the two Qle_bool branches, transparent and computable *)
 Definition mixb_mu (eps : Q) : Q :=
   if Qle_bool (eps * (1 # 2)) (1 # 2) then eps * (1 # 2) else (1 # 2).
 
@@ -1027,7 +1048,7 @@ Proof.
     lra.
 Qed.
 
-(* κ0 := 1 − μ 双支范围账 *)
+(* range account for kappa0 := 1 - mu on both branches *)
 Lemma mixb_kappa0_pos : forall eps : Q, 0 < eps -> 0 < 1 - mixb_mu eps.
 Proof.
   intros eps Heps.
@@ -1044,7 +1065,7 @@ Proof.
   pose proof (mixb_mu_pos eps Heps). lra.
 Qed.
 
-(* κ0 提取桥：real_lt κ 1 的 sigT 证书 ⟹ real_lt κ (const κ0)（gap := μ） *)
+(* kappa0 extraction bridge: the sigT certificate of real_lt kappa 1 gives real_lt kappa (const kappa0) with gap := mu *)
 Lemma mixb_kappa0_bridge : forall (kappa : Real) (eps : Q) (N : nat),
   QltT 0 eps ->
   (forall n : nat, NatLe N n -> QltT eps (projT1 real_one n - projT1 kappa n)) ->
@@ -1063,7 +1084,7 @@ Proof.
     lra.
 Qed.
 
-(* b0 := eps_b/2 提取桥：real_lt 0 budget 证书 ⟹ real_lt (const b0) budget *)
+(* b0 := eps_b/2 extraction bridge: a certificate of real_lt 0 budget gives real_lt (const b0) budget *)
 Lemma mixb_b0_bridge : forall (budget : Real) (eps : Q) (N : nat),
   QltT 0 eps ->
   (forall n : nat, NatLe N n -> QltT eps (projT1 budget n - projT1 real_zero n)) ->
@@ -1082,7 +1103,7 @@ Proof.
     lra.
 Qed.
 
-(* 0 ≤ TV0′ 桥（TV0 非负 + 上界证书 ⟹ 证书值非负） *)
+(* 0 <= TV0' bridge: TV0 nonnegative with an upper-bound certificate makes the certified value nonnegative *)
 Lemma mixb_v_nonneg : forall (TV0 : Real) (v : Q),
   real_le real_zero TV0 -> real_le TV0 (real_const v) -> 0 <= v.
 Proof.
@@ -1101,7 +1122,7 @@ Proof.
     apply Qlt_to_QltT. lra.
 Qed.
 
-(* Q 谓词上抬：test(k)=true ⟹ real_le(tv_rpow(const κ0) k · const v) (const b0) *)
+(* Q predicate lift: test(k)=true gives real_le(tv_rpow(const kappa0) k * const v) (const b0) *)
 Lemma mixb_qpow_test_le : forall (kappa0 v b0 : Q) (k : nat),
   Qle (igr_qpow kappa0 k * v) b0 ->
   real_le (real_mult (tv_rpow (real_const kappa0) k) (real_const v)) (real_const b0).
@@ -1118,7 +1139,7 @@ Proof.
   - apply mixb_qle_const_le. exact H.
 Qed.
 
-(* ★ 回传链（裁决 3 尾链）：test(k)=true（Q）⟹ κ^k·TV0 < budget（Real 严格） *)
+(* return chain: test(k)=true at the Q layer gives kappa^k * TV0 < budget strictly at the Real layer *)
 Lemma mixb_real_chain : forall (kappa TV0 budget : Real) (kappa0 v b0 : Q) (k : nat),
   real_lt real_zero kappa -> real_le kappa (real_const kappa0) ->
   real_lt real_zero (real_const kappa0) ->
@@ -1155,7 +1176,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 5：Q 引擎——mixb_qsel 与复合账（igr 三账复用：最小站扫描）          *)
+(* Part 5: Q engine -- mixb_qsel and the composed account,       *)
+(*   reusing the minimal-station scan of the geometric module    *)
 (* ============================================================ *)
 
 Lemma mixb_enum_le : forall (test : nat -> bool) (t k : nat),
@@ -1172,13 +1194,13 @@ Proof.
       * discriminate Hk.
 Qed.
 
-(* Q 引擎：fuel 由窗口 K 的 log2 配给（Defined，纯 Q 判定） *)
+(* Q engine: fuel is allotted from log2 of the window K; transparent, purely Q-decidable *)
 Definition mixb_qsel (kappa0 v b0 : Q) (K : nat) : (nat * nat)%type :=
   mixb_sel (mixb_qtest kappa0 v b0)
     (Datatypes.S (Datatypes.S (Nat.log2 K)))
     (Datatypes.S (Datatypes.S (Nat.log2 K))).
 
-(* 复合账：窗口存在过站 + test 0 败 ⟹ 返回站过、以下全败、计数对数级 *)
+(* composed account: a passing station inside the window plus a failed test at 0 give: the returned station passes, everything below it fails, and the count is logarithmic *)
 Lemma mixb_qsel_account_ex : forall (kappa0 v b0 : Q) (K r c : nat),
   0 < kappa0 -> kappa0 < 1 -> 0 <= v -> (2 <= K)%nat ->
   (exists k : nat, (k <= K)%nat /\ mixb_qtest kappa0 v b0 k = true) ->
@@ -1210,7 +1232,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 6：主件——mixb_k_select_log（Defined sigT）+ le 形 + 审计口        *)
+(* Part 6: main routine -- mixb_k_select_log (sigT, Defined),    *)
+(*   the <=-form variant, and the audit port                     *)
 (* ============================================================ *)
 
 Definition mixb_k_select_log (kappa TV0 budget : Real)
@@ -1239,11 +1262,11 @@ Proof.
     by exact (mixb_b0_bridge budget epsB NB HepsB HNB).
   assert (Hv0 : 0 <= v) by exact (mixb_v_nonneg TV0 v Ha Hvc).
   destruct (mixb_qtest (1 - mixb_mu epsK) v (epsB * (1 # 2)) 0%nat) eqn:Hq0.
-  - (* k := 0：TV0′ ≤ b0 已达标 *)
+  - (* k := 0: TV0' <= b0 already meets the budget *)
     exists 0%nat.
     exact (mixb_real_chain kappa TV0 budget (1 - mixb_mu epsK) v (epsB * (1 # 2)) 0%nat
              Hk1 Hk0le Hc0pos Ha Hvc Hbb Hq0).
-  - (* 倍增+二分：real_arch 兜底窗口（裁决 1(b)），Q 引擎精确定位 *)
+  - (* gallop plus bisection over the real_arch fallback window, with the Q engine pinpointing the station *)
     pose (k0 := (1 - mixb_mu epsK)%Q).
     pose (wb := ((1 - k0) * (epsB * (1 # 2)))%Q).
     assert (Hwbpos : 0 < wb).
@@ -1260,15 +1283,15 @@ Proof.
     assert (Hwin : Qle v ((Z.of_nat nA # 1) * wb)).
     { apply Qlt_le_weak.
       apply (Qle_lt_trans v ((v * Qinv wb) * wb) ((Z.of_nat nA # 1) * wb)).
-      - apply qeq_le. apply mixb_qeq_sym.
+      - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply mixb_qeq_sym.
         exact (mixb_qmul_inv_cancel v wb Hwbpos).
       - exact (Qmult_lt_compat_r (v * Qinv wb) (Z.of_nat nA # 1) wb Hwbpos Hqarch). }
     assert (HpassnA : mixb_qtest (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA = true).
     { apply (mixb_window_test_true (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA
-               Hk0 Hk0lt Hv0 Hb0); [lia | exact Hwin]. }
+               Hk0 Hk0lt Hv0 Hb0); [pose proof (NatLe_drop 2 nA Hnge2); lia | exact Hwin]. }
     destruct (mixb_qsel (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA) as [r c] eqn:Hsel.
     destruct (mixb_qsel_account_ex (1 - mixb_mu epsK) v (epsB * (1 # 2)) nA r c
-                Hk0 Hk0lt Hv0 Hnge2
+                Hk0 Hk0lt Hv0 (NatLe_drop 2 nA Hnge2)
                 (ex_intro _ nA (conj (Nat.le_refl nA) HpassnA)) Hq0 Hsel)
       as [Hrpass [Hrmin Hcnt]].
     exists r.
@@ -1287,7 +1310,7 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* G4 审计口（全 Closed 预期）                                           *)
+(* Audit port (all Closed expected)                              *)
 (* ============================================================ *)
 
 Print Assumptions mixb_k_select_log.

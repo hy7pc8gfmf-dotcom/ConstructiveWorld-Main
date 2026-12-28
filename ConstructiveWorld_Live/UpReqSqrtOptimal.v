@@ -1,108 +1,156 @@
-(* ==========================================================================)
-   UpReqSqrtOptimal.v — 平方根迭代步长的最优性
-   使命: sqo_one_le_sqrt_characterization（1≤s ⟺ 1≤s^2 特征化）、sqo_sqrt_ge_one_of_d/sqo_sqrt_eq_one_iff_d、sqo_chain_bound（链式吸收界）、sqo_plus1_optimal（+½ 步最优常数 ½/s）与 sqo_piecewise/sqo_plus1_margin。
-   依赖: Stdlib QArith、Lia、Lqa、Setoid
-   对标: 下降迭代 (x+½)/s 的最优步长分析（吸收界最优常数；Newton 迭代比较面）。
-   构造性: 全件 Qed 闭合、零承认词面；证体不引入额外公理前提。
-   编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树同世界重编），COQLIB/ROCQLIB 全字面环境前缀。
-   ========================================================================== *)
+(* ========================================================================== *)
+(*  UpReqSqrtOptimal.v -- optimality of the square-root iteration step        *)
+(* ========================================================================== *)
+(*  Mission. The optimality ledger of the (x + 1/2)/s descent step: the       *)
+(*    one-le-sqrt characterization family, the sqrt-side transfer family,     *)
+(*    the absorption chain with its optimal constant (sqo_absorb_half_le,     *)
+(*    sqo_absorb_general, sqo_chain_bound, sqo_absorb_breaks,                 *)
+(*    sqo_plus1_optimal, sqo_plus1_margin), the piecewise exact form          *)
+(*    (sqo_piecewise) and the decidable threshold split                       *)
+(*    (sqo_plus1_threshold_dec); 22 stations, names carried over verbatim.    *)
+(*  Dependencies. Stdlib QArith (QArith, Qring), Lia, Lqa, Setoid; the tree   *)
+(*    carriers S01_BaseRing (Id/And/Not over Empty_set) and                   *)
+(*    S02_CauchyComplete (QltT/QleT'/QeqT with the registered bridges         *)
+(*    QltT_to_Qlt, Qlt_to_QltT, QleT'_to_Qle, Qle_to_QleT', qeq_imp_qeqT,     *)
+(*    qeqT_imp_qeq, qeq_imp_qle), consumed read-only. No other Require.       *)
+(*  References. Baseline module UpReqSqrtOptimal.v of ConstructiveWorld_Live  *)
+(*    (census 22=22 ordered identity); the optimal-constant analysis of the   *)
+(*    descent iteration (x+1/2)/s with its Newton comparison face; the        *)
+(*    PROPCLEAN recipe book statement-face formula table P1 and bridge        *)
+(*    table B (recipe card 1484).                                             *)
+(*  Constructivity. All 22 statement faces are Set-carried: strict and weak   *)
+(*    order and equality on Q ride the boolean Id witnesses QltT/QleT'/QeqT,  *)
+(*    conjunction and negation ride the Set products And and Not              *)
+(*    (S01_BaseRing), the threshold split keeps its sumbool bracket form.     *)
+(*    Axiom-free; all proofs close with Qed; Print Assumptions must report    *)
+(*    Closed under the global context and bare extraction yields no           *)
+(*    Obj.magic.                                                              *)
+(*  Build. rocq c -native-compiler no -q -Q . "" (Rocq 9.1.0; single -Q root  *)
+(*    with an empty logical prefix over the S-tree world directory).          *)
+(* ========================================================================== *)
 
 From Stdlib Require Import QArith.QArith QArith.Qring.
 From Stdlib Require Import Lia Lqa Setoid.
+Require Import S01_BaseRing.
+Require Import S02_CauchyComplete.
 
 Open Scope Q_scope.
 
-(* ################ 第 0 部分：Q 桥接引理 ########################### *)
+(* ############ Section 0: Q bridge lemmas (Set-carried) ############ *)
 
-(* Qeq → Qle 桥（分量交叉积直写，Q 正性无关） *)
-Lemma sqo_qeq_le : forall x y : Q, x == y -> x <= y.
+(* QeqT -> QleT' bridge (statement type identical to the registered
+   qeq_imp_qle, S02:161 -- direct certificate supply, B9 form). *)
+Lemma sqo_qeq_le : forall x y : Q, QeqT x y -> QleT' x y.
 Proof.
-  intros [nx dx] [ny dy] H.
-  unfold Qeq, Qle in H |- *; cbn in *.
-  lia.
+  intros x y H. exact (qeq_imp_qle x y H).
 Qed.
 
-(* 坑位注记：Q_scope 的 <> 落 plain eq（not (@eq Q s 0)），不排除 0#ds
-   类表示——Qeq 不等必须显式写 ~ (s == 0)。 *)
-Lemma sqo_neq0_of_lt : forall s : Q, 0 < s -> ~ s == 0.
+(* Pitfall note: Q_scope <> lands on plain eq (not (@eq Q s 0)) and does not
+   rule out the 0#ds-style representations -- Q-side disequality must be
+   carried explicitly. Set-carried form: Not over QeqT (S01_BaseRing,
+   Not := A -> Empty_set), premise in QltT form. *)
+Lemma sqo_neq0_of_lt : forall s : Q, QltT 0 s -> Not (QeqT s 0).
 Proof.
   intros s Hps Heq.
+  assert (HpsQ : 0 < s) by (apply QltT_to_Qlt; exact Hps).
+  assert (HeqQ : s == 0) by (apply qeqT_imp_qeq; exact Heq).
+  exfalso.
   apply (Qlt_irrefl 0).
   apply (Qlt_le_trans 0 s 0).
-  - exact Hps.
-  - apply sqo_qeq_le. exact Heq.
+  - exact HpsQ.
+  - apply QleT'_to_Qle. apply sqo_qeq_le. exact Heq.
 Qed.
 
-(* 逆根自乘恒等：s·/s == 1（Qeq 意义 s ≠ 0；Zpos/Zneg 分支 Pos2Z 单跳
-   + ring；Z0 分支由 Qeq 否定给 0=0 矛盾） *)
-Lemma sqo_mul_inv : forall s : Q, ~ s == 0 -> s * / s == 1.
+(* Involutive self-multiplication identity: s * / s == 1 (QeqT meaning
+   s <> 0; Zpos/Zneg branches one Pos2Z.inj_mul hop + ring; the Z0 branch
+   consumes the premise contradiction -- Empty_set elimination). *)
+Lemma sqo_mul_inv : forall s : Q, Not (QeqT s 0) -> QeqT (s * / s) 1.
 Proof.
   intros [ns ds] Hne.
   destruct ns as [|p|p].
-  - exfalso. apply Hne. unfold Qeq. reflexivity.
-  - unfold Qeq. cbn. repeat rewrite Pos2Z.inj_mul. ring.
-  - unfold Qeq. cbn. repeat rewrite Pos2Z.inj_mul. ring.
+  - exfalso.
+    assert (Hs0 : (0 # ds) == 0) by (unfold Qeq; reflexivity).
+    destruct (Hne (qeq_imp_qeqT _ _ Hs0)).
+  - apply qeq_imp_qeqT. unfold Qeq. cbn. repeat rewrite Pos2Z.inj_mul. ring.
+  - apply qeq_imp_qeqT. unfold Qeq. cbn. repeat rewrite Pos2Z.inj_mul. ring.
 Qed.
 
-(* 头注②：√d ≥ 1 ⟹ inv(√d) ≤ 1（乘 /s 单调 + 自乘消去，非分量法） *)
-Lemma sqo_inv_sqrt_le_one : forall s : Q, 1 <= s -> / s <= 1.
+(* The sqrt(d) >= 1 implies inv(sqrt(d)) <= 1 lemma (monotone scaling by /s
+   + self-multiplication cancellation; not component-wise). *)
+Lemma sqo_inv_sqrt_le_one : forall s : Q, QleT' 1 s -> QleT' (/ s) 1.
 Proof.
   intros s H.
+  apply Qle_to_QleT'.
+  assert (Hle1 : 1 <= s) by (apply QleT'_to_Qle; exact H).
   assert (Hps : 0 < s) by lra.
   assert (Hle0 : 0 <= / s) by (apply Qinv_le_0_compat; lra).
   assert (Hle : 1 * / s <= s * / s).
-  { apply (Qmult_le_compat_r 1 s (/ s)); [exact H | exact Hle0]. }
+  { apply (Qmult_le_compat_r 1 s (/ s)); [exact Hle1 | exact Hle0]. }
   assert (Hcancel : s * / s == 1)
-    by (apply sqo_mul_inv; apply sqo_neq0_of_lt; lra).
+    by (apply qeqT_imp_qeq; apply sqo_mul_inv; apply sqo_neq0_of_lt;
+        apply Qlt_to_QltT; lra).
   setoid_replace (1 * / s) with (/ s) in Hle by (field; lra).
   setoid_replace (s * / s) with 1 in Hle by exact Hcancel.
   exact Hle.
 Qed.
 
-(* 头注②严格形：1 < s ⟹ /s < 1（k≥2 支的 inv 严格反序） *)
-Lemma sqo_inv_sqrt_lt_one : forall s : Q, 1 < s -> / s < 1.
+(* Strict form of the same lemma: 1 < s implies /s < 1 (the inv strict
+   reversal of the k >= 2 branch). *)
+Lemma sqo_inv_sqrt_lt_one : forall s : Q, QltT 1 s -> QltT (/ s) 1.
 Proof.
   intros s H.
+  apply Qlt_to_QltT.
+  assert (Hlt1 : 1 < s) by (apply QltT_to_Qlt; exact H).
   assert (Hps : 0 < s) by lra.
   assert (Hpos : 0 < / s) by (apply Qinv_lt_0_compat; exact Hps).
   assert (Hlt : 1 * / s < s * / s).
-  { apply (Qmult_lt_compat_r 1 s (/ s)); [exact Hpos | exact H]. }
+  { apply (Qmult_lt_compat_r 1 s (/ s)); [exact Hpos | exact Hlt1]. }
   assert (Hcancel : s * / s == 1)
-    by (apply sqo_mul_inv; apply sqo_neq0_of_lt; lra).
+    by (apply qeqT_imp_qeq; apply sqo_mul_inv; apply sqo_neq0_of_lt;
+        apply Qlt_to_QltT; lra).
   setoid_replace (1 * / s) with (/ s) in Hlt by ring.
   setoid_replace (s * / s) with 1 in Hlt by exact Hcancel.
   exact Hlt.
 Qed.
 
-(* ################ 第 1 部分：G1 吸收最优性表征族 ############### *)
+(* ############ Section 1: G1 absorptive optimality characterization ##### *)
 
-(* Q 正性 + 平方单调单跳：1 ≤ √d（非严格） *)
-Lemma sqo_one_le_sqrt : forall s : Q, 0 <= s -> 1 <= s * s -> 1 <= s.
+(* Q positivity + one-hop square monotonicity: 1 <= sqrt(s) (non-strict). *)
+Lemma sqo_one_le_sqrt : forall s : Q, QleT' 0 s -> QleT' 1 (s * s) -> QleT' 1 s.
 Proof.
   intros s H0 Hsq.
+  apply Qle_to_QleT'.
+  assert (H0q : 0 <= s) by (apply QleT'_to_Qle; exact H0).
+  assert (Hsqq : 1 <= s * s) by (apply QleT'_to_Qle; exact Hsq).
   destruct (Qlt_le_dec s 1) as [Hlt | Hle].
   - exfalso.
     assert (Hb : s * s <= 1 * s).
     { apply (Qmult_le_compat_r s 1 s);
-        [apply Qlt_le_weak; exact Hlt | exact H0]. }
+        [apply Qlt_le_weak; exact Hlt | exact H0q]. }
     setoid_replace (1 * s) with s in Hb by ring.
     assert (H1 : 1 <= s) by (apply (Qle_trans 1 (s * s) s); assumption).
     apply (Qlt_irrefl 1). apply (Qle_lt_trans 1 s 1); [exact H1 | exact Hlt].
   - exact Hle.
 Qed.
 
-(* 等号分界：s·s == 1 ⟹ s == 1（0 ≤ s；两侧严格支构造排除） *)
-Lemma sqo_sqrt_eq_one : forall s : Q, 0 <= s -> s * s == 1 -> s == 1.
+(* Equality boundary: s*s == 1 implies s == 1 (0 <= s; both strict branches
+   constructed away). *)
+Lemma sqo_sqrt_eq_one : forall s : Q, QleT' 0 s -> QeqT (s * s) 1 -> QeqT s 1.
 Proof.
   intros s H0 Hsq.
-  assert (Hss1 : 1 <= s * s)
-    by (apply (sqo_qeq_le 1 (s * s)); apply Qeq_sym; exact Hsq).
-  assert (Hss : s * s <= 1) by (apply (sqo_qeq_le (s * s) 1); exact Hsq).
+  apply qeq_imp_qeqT.
+  assert (H0q : 0 <= s) by (apply QleT'_to_Qle; exact H0).
+  assert (Hsqq : s * s == 1) by (apply qeqT_imp_qeq; exact Hsq).
+  assert (Hss1 : 1 <= s * s).
+  { apply QleT'_to_Qle. apply sqo_qeq_le. apply qeq_imp_qeqT. apply Qeq_sym.
+    exact Hsqq. }
+  assert (Hss : s * s <= 1).
+  { apply QleT'_to_Qle. apply sqo_qeq_le. apply qeq_imp_qeqT. exact Hsqq. }
   destruct (Qlt_le_dec s 1) as [Hlt | Hle].
   - exfalso.
     assert (Hb : s * s <= 1 * s).
     { apply (Qmult_le_compat_r s 1 s);
-        [apply Qlt_le_weak; exact Hlt | exact H0]. }
+        [apply Qlt_le_weak; exact Hlt | exact H0q]. }
     setoid_replace (1 * s) with s in Hb by ring.
     assert (Hlt2 : s * s < 1)
       by (apply (Qle_lt_trans (s * s) s 1); [exact Hb | exact Hlt]).
@@ -112,7 +160,7 @@ Proof.
     + exfalso.
       assert (Hb : 1 * s <= s * s).
       { apply (Qmult_le_compat_r 1 s s);
-          [apply Qlt_le_weak; exact Hgt | exact H0]. }
+          [apply Qlt_le_weak; exact Hgt | exact H0q]. }
       setoid_replace (1 * s) with s in Hb by ring.
       assert (Hlt2 : 1 < s * s)
         by (apply (Qlt_le_trans 1 s (s * s)); [exact Hgt | exact Hb]).
@@ -121,179 +169,230 @@ Proof.
     + apply Qle_antisym; assumption.
 Qed.
 
-(* 等号分界逆向：s == 1 ⟹ s·s == 1（平凡支，与上件合成 iff 账） *)
-Lemma sqo_sq_one_of_one : forall s : Q, s == 1 -> s * s == 1.
+(* Equality boundary converse: s == 1 implies s*s == 1 (trivial branch,
+   composing the iff ledger with the lemma above). *)
+Lemma sqo_sq_one_of_one : forall s : Q, QeqT s 1 -> QeqT (s * s) 1.
 Proof.
-  intros s H. rewrite H. reflexivity.
+  intros s H. apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq s 1 H). reflexivity.
 Qed.
 
-(* 严格分界：1 < s·s ⟹ 1 < s（d>1 支严格性） *)
-Lemma sqo_sqrt_gt_one : forall s : Q, 0 <= s -> 1 < s * s -> 1 < s.
+(* Strict boundary: 1 < s*s implies 1 < s (strictness of the d > 1 branch). *)
+Lemma sqo_sqrt_gt_one : forall s : Q, QleT' 0 s -> QltT 1 (s * s) -> QltT 1 s.
 Proof.
   intros s H0 Hss.
+  apply Qlt_to_QltT.
+  assert (H0q : 0 <= s) by (apply QleT'_to_Qle; exact H0).
+  assert (Hssq : 1 < s * s) by (apply QltT_to_Qlt; exact Hss).
   destruct (Qlt_le_dec 1 s) as [Hge | Hle].
   - exact Hge.
   - exfalso.
     assert (Hb : s * s <= 1 * s).
-    { apply (Qmult_le_compat_r s 1 s); [exact Hle | exact H0]. }
+    { apply (Qmult_le_compat_r s 1 s); [exact Hle | exact H0q]. }
     setoid_replace (1 * s) with s in Hb by ring.
     apply (Qlt_irrefl 1).
     apply (Qlt_le_trans 1 (s * s) 1).
-    + exact Hss.
+    + exact Hssq.
     + apply (Qle_trans (s * s) s 1); [exact Hb | exact Hle].
 Qed.
 
-(* G1 主账：1 ≤ √d ∧ 等号/严格分界三联（头注「1 ≤ √d（k=1 时相等、
-   k≥2 时严格）」的定理化） *)
-Theorem sqo_one_le_sqrt_characterization : forall s : Q, 0 <= s ->
-  (1 <= s * s -> 1 <= s) /\
-  ((s * s == 1 -> s == 1) /\ (1 < s * s -> 1 < s)).
+(* G1 master ledger: 1 <= sqrt(s) with the equality/strict boundary triple
+   (the theorem form of the header claim "1 <= sqrt(d), equality at k = 1
+   and strict for k >= 2"; conjunction carried by the Set product And). *)
+Theorem sqo_one_le_sqrt_characterization : forall s : Q, QleT' 0 s ->
+  And (QleT' 1 (s * s) -> QleT' 1 s)
+      (And (QeqT (s * s) 1 -> QeqT s 1) (QltT 1 (s * s) -> QltT 1 s)).
 Proof.
   intros s H0. split.
-  - apply sqo_one_le_sqrt. exact H0.
+  - intros Hsq1. apply sqo_one_le_sqrt; [exact H0 | exact Hsq1].
   - split.
-    + apply sqo_sqrt_eq_one. exact H0.
-    + apply sqo_sqrt_gt_one. exact H0.
+    + intros Hs1. apply sqo_sqrt_eq_one; [exact H0 | exact Hs1].
+    + intros Hss1. apply sqo_sqrt_gt_one; [exact H0 | exact Hss1].
 Qed.
 
-(* 见证接口形（Q 层副本 G10 root_of：√d 以 0 ≤ s ∧ s·s == d 承载）：
-   1 ≤ d ⟹ 1 ≤ √d *)
+(* Witness-interface form (the Q-layer copy of the G10 root_of: sqrt(d)
+   carried by 0 <= s and s*s == d): 1 <= d implies 1 <= sqrt(d). *)
 Lemma sqo_sqrt_ge_one_of_d : forall d s : Q,
-  0 <= s -> s * s == d -> 1 <= d -> 1 <= s.
+  QleT' 0 s -> QeqT (s * s) d -> QleT' 1 d -> QleT' 1 s.
 Proof.
   intros d s H0 Hsd Hd.
   apply sqo_one_le_sqrt; [exact H0 |].
-  setoid_replace (s * s) with d by exact Hsd.
-  exact Hd.
+  apply Qle_to_QleT'.
+  assert (Hsdq : s * s == d) by (apply qeqT_imp_qeq; exact Hsd).
+  assert (Hdq : 1 <= d) by (apply QleT'_to_Qle; exact Hd).
+  setoid_replace (s * s) with d by exact Hsdq.
+  exact Hdq.
 Qed.
 
-(* 头注①直译：(1/2)·inv(√d) ≤ 1/2（⟺ inv(√d) ≤ 1，s 版） *)
-Lemma sqo_absorb_half_le : forall s : Q, 1 <= s -> (1#2) * / s <= (1#2).
+(* Direct translation of the header claim (1): (1/2)*inv(sqrt(s)) <= 1/2
+   (equivalent to inv(sqrt(s)) <= 1, the s version). *)
+Lemma sqo_absorb_half_le : forall s : Q, QleT' 1 s -> QleT' ((1#2) * / s) (1#2).
 Proof.
   intros s H.
+  apply Qle_to_QleT'.
+  assert (Hle1 : 1 <= s) by (apply QleT'_to_Qle; exact H).
   setoid_replace ((1#2) * / s) with (/ s * (1#2)) by (field; lra).
   apply (Qle_trans (/ s * (1#2)) (1 * (1#2)) (1#2)).
   - apply (Qmult_le_compat_r (/ s) 1 (1#2)).
-    + apply sqo_inv_sqrt_le_one. exact H.
+    + apply QleT'_to_Qle. apply sqo_inv_sqrt_le_one. exact H.
     + lra.
-  - apply (sqo_qeq_le (1 * (1#2)) (1#2)). reflexivity.
+  - apply QleT'_to_Qle. apply sqo_qeq_le. apply qeq_imp_qeqT. reflexivity.
 Qed.
 
-(* 头注① witness 形：d ≥ 1 ⟹ (1/2)·inv(√d) ≤ 1/2（+1 精确吸收引理） *)
+(* Header claim (1) witness form: d >= 1 implies (1/2)*inv(sqrt(d)) <= 1/2
+   (the +1 exact absorption lemma). *)
 Lemma sqo_absorb_half_le_w : forall d s : Q,
-  0 <= s -> s * s == d -> 1 <= d -> (1#2) * / s <= (1#2).
+  QleT' 0 s -> QeqT (s * s) d -> QleT' 1 d -> QleT' ((1#2) * / s) (1#2).
 Proof.
   intros d s H0 Hsd Hd.
   apply sqo_absorb_half_le.
   apply (sqo_sqrt_ge_one_of_d d s); assumption.
 Qed.
 
-(* d == 1 ⟺ √d == 1（等号点在维度侧的迁移） *)
+(* d == 1 iff the sqrt side == 1 (the equality point migrated to the
+   dimension side; the iff carried by the Set product And). *)
 Lemma sqo_sqrt_eq_one_iff_d : forall d s : Q,
-  0 <= s -> s * s == d -> (s == 1 <-> d == 1).
+  QleT' 0 s -> QeqT (s * s) d -> And (QeqT s 1 -> QeqT d 1) (QeqT d 1 -> QeqT s 1).
 Proof.
   intros d s H0 Hsd. split; intros H.
-  - assert (Hs1 : s * s == 1) by (apply sqo_sq_one_of_one; exact H).
-    setoid_replace d with (s * s) by (symmetry; exact Hsd).
-    exact Hs1.
-  - assert (Hs1 : s * s == 1).
-    { setoid_replace (s * s) with d by exact Hsd. exact H. }
-    apply sqo_sqrt_eq_one; assumption.
+  - apply qeq_imp_qeqT.
+    assert (Hs1 : s * s == 1)
+      by (apply qeqT_imp_qeq; apply sqo_sq_one_of_one; exact H).
+    assert (Hssd : s * s == d) by (apply qeqT_imp_qeq; exact Hsd).
+    rewrite <- Hssd. exact Hs1.
+  - assert (Hdd : d == 1) by (apply qeqT_imp_qeq; exact H).
+    assert (Hssd : s * s == d) by (apply qeqT_imp_qeq; exact Hsd).
+    assert (Hs1 : s * s == 1) by (rewrite Hssd; exact Hdd).
+    apply sqo_sqrt_eq_one; [exact H0 | apply qeq_imp_qeqT; exact Hs1].
 Qed.
 
-(* d > 1 ⟹ √d > 1（严格性在维度侧的迁移） *)
+(* d > 1 implies sqrt(d) > 1 (strictness migrated to the dimension side). *)
 Lemma sqo_sqrt_gt_one_of_d : forall d s : Q,
-  0 <= s -> s * s == d -> 1 < d -> 1 < s.
+  QleT' 0 s -> QeqT (s * s) d -> QltT 1 d -> QltT 1 s.
 Proof.
   intros d s H0 Hsd Hd.
   apply sqo_sqrt_gt_one; [exact H0 |].
-  setoid_replace d with (s * s) in Hd by (symmetry; exact Hsd).
-  exact Hd.
+  apply Qlt_to_QltT.
+  assert (Hdq : 1 < d) by (apply QltT_to_Qlt; exact Hd).
+  assert (Hssd : s * s == d) by (apply qeqT_imp_qeq; exact Hsd).
+  setoid_replace d with (s * s) in Hdq by (symmetry; exact Hssd).
+  exact Hdq.
 Qed.
 
-(* ################ 第 2 部分：G2 紧性定理 ##################### *)
+(* ############ Section 2: the G2 tightness theorem ##################### *)
 
-(* 一般 h 一般 c 吸收链（h 参数位 = G10 件 2 的 eps 透传位；本件 h := 1/2）：
-   h·inv(√d) ≤ c ⟹ (x+h)·inv(√d) ≤ y·inv(√d) + c（x ≤ y）。
-   吸收发生处：平方展开后 h·inv(√d) 被 c 吃掉——紧性阈值即 h·inv(√d)。 *)
+(* General-h general-c absorption chain (the h argument slot = the eps
+   pass-through slot of the G10 piece 2; this piece uses h := 1/2):
+   h*inv(s) <= c implies (x+h)*inv(s) <= y*inv(s) + c (x <= y).
+   Absorption point: after expanding the square, h*inv(s) is swallowed by c
+   -- the tightness threshold is exactly h*inv(s). *)
 Lemma sqo_absorb_general : forall x y s c h : Q,
-  0 < s -> x <= y -> h * / s <= c -> (x + h) * / s <= y * / s + c.
+  QltT 0 s -> QleT' x y -> QleT' (h * / s) c ->
+  QleT' ((x + h) * / s) (y * / s + c).
 Proof.
   intros x y s c h Hs Hxy Hhc.
+  apply Qle_to_QleT'.
+  assert (Hsq : 0 < s) by (apply QltT_to_Qlt; exact Hs).
+  assert (Hxyq : x <= y) by (apply QleT'_to_Qle; exact Hxy).
+  assert (Hhcq : h * / s <= c) by (apply QleT'_to_Qle; exact Hhc).
   assert (Hinvs : 0 <= / s)
-    by (apply Qinv_le_0_compat; apply Qlt_le_weak; exact Hs).
+    by (apply Qinv_le_0_compat; apply Qlt_le_weak; exact Hsq).
   apply (Qle_trans ((x + h) * / s) (x * / s + h * / s) (y * / s + c)).
-  - apply (sqo_qeq_le ((x + h) * / s) (x * / s + h * / s)). field; lra.
+  - apply QleT'_to_Qle. apply sqo_qeq_le. apply qeq_imp_qeqT. field; lra.
   - apply (Qplus_le_compat (x * / s) (y * / s) (h * / s) c).
     + apply (Qmult_le_compat_r x y (/ s)); assumption.
-    + exact Hhc.
+    + exact Hhcq.
 Qed.
 
-(* G10 头注链理想形整体：件 2 输出界形输入 X ≤ 根积 + 1/2、根积 ≤ QK、
-   c ≥ (1/2)·inv(√d) ⟹ |logit| 形输出 X·inv(√d) ≤ QK·inv(√d) + c。
-   （G10 实证结论是 real_le 非严格——此处忠实对齐。） *)
+(* The G10 header-chain ideal form as a whole: piece-2 output-bound-form
+   input X <= root product + 1/2, root product <= QK, c >= (1/2)*inv(s)
+   implies the |logit|-shaped output X*inv(s) <= QK*inv(s) + c
+   (the G10 empirical conclusion is the non-strict face -- faithfully
+   aligned here). *)
 Theorem sqo_chain_bound : forall X D QC s c : Q,
-  0 < s -> 1 <= s -> X <= D + (1#2) -> D <= QC ->
-  (1#2) * / s <= c -> X * / s <= QC * / s + c.
+  QltT 0 s -> QleT' 1 s -> QleT' X (D + (1#2)) -> QleT' D QC ->
+  QleT' ((1#2) * / s) c -> QleT' (X * / s) (QC * / s + c).
 Proof.
   intros X D QC s c Hs H1 HX HD Hc.
+  apply Qle_to_QleT'.
+  assert (Hsq : 0 < s) by (apply QltT_to_Qlt; exact Hs).
+  assert (H1q : 1 <= s) by (apply QleT'_to_Qle; exact H1).
+  assert (HXq : X <= D + (1#2)) by (apply QleT'_to_Qle; exact HX).
+  assert (HDq : D <= QC) by (apply QleT'_to_Qle; exact HD).
+  assert (Hcq : (1#2) * / s <= c) by (apply QleT'_to_Qle; exact Hc).
   assert (Hinvs : 0 <= / s)
-    by (apply Qinv_le_0_compat; apply Qlt_le_weak; exact Hs).
+    by (apply Qinv_le_0_compat; apply Qlt_le_weak; exact Hsq).
   apply (Qle_trans (X * / s) ((D + (1#2)) * / s) (QC * / s + c)).
   - apply (Qmult_le_compat_r X (D + (1#2)) (/ s)); assumption.
   - apply (Qle_trans ((D + (1#2)) * / s) (D * / s + (1#2) * / s)
                      (QC * / s + c)).
-    + apply (sqo_qeq_le ((D + (1#2)) * / s) (D * / s + (1#2) * / s)).
-      field; lra.
+    + apply QleT'_to_Qle. apply sqo_qeq_le. apply qeq_imp_qeqT. field; lra.
     + apply (Qplus_le_compat (D * / s) (QC * / s) ((1#2) * / s) c).
       * apply (Qmult_le_compat_r D QC (/ s)); assumption.
-      * exact Hc.
+      * exact Hcq.
 Qed.
 
-(* 构造性破界（必要性）：c < (1/2)·inv(√d) ⟹ 吸收链在 根积=QK 点
-   （x 任意，q:=k 可达）严格违例——显式见证，非反证法。 *)
+(* Constructive boundary breaking (necessity): c < (1/2)*inv(s) implies the
+   absorption chain strictly fails at the root-product = QK point (x
+   arbitrary, q := k reachable) -- an explicit witness, not a proof by
+   contradiction. *)
 Lemma sqo_absorb_breaks : forall x s c : Q,
-  0 < s -> c < (1#2) * / s -> (x + (1#2)) * / s > x * / s + c.
+  QltT 0 s -> QltT c ((1#2) * / s) -> QltT (x * / s + c) ((x + (1#2)) * / s).
 Proof.
   intros x s c Hs Hc.
+  apply Qlt_to_QltT.
+  assert (Hsq : 0 < s) by (apply QltT_to_Qlt; exact Hs).
+  assert (Hcq : c < (1#2) * / s) by (apply QltT_to_Qlt; exact Hc).
   setoid_replace ((x + (1#2)) * / s) with (x * / s + (1#2) * / s) by (field; lra).
   remember (/ s) as u.
   lra.
 Qed.
 
-(* G2 主四联账：+1 换一般 c 的界保持条件完全刻画。
-   联 1（充分）：c ≥ (1/2)·inv(√d) ⟹ 吸收链对所有 x ≤ y 成立。
-   联 2（必要·构造破界）：c < (1/2)·inv(√d) ⟹ 对任意 x 严格违例。
-   联 3（d=1 退化点显式反例）：c < 1/2 ⟹ (0+1/2)·/1 > 0·/1 + c。
-   联 4（余量恰为零表征）：吸收恒等对全 x 成立 ⟺ c 恰为阈值
-   (1/2)·inv(√d)——「吸收余量恰为零」的机器形态。 *)
-Theorem sqo_plus1_optimal : forall s : Q, 0 < s ->
-  (forall c x y : Q, (1#2) * / s <= c -> x <= y ->
-        (x + (1#2)) * / s <= y * / s + c) /\
-  ((forall c x : Q, c < (1#2) * / s ->
-         (x + (1#2)) * / s > x * / s + c) /\
-   ((forall c : Q, c < (1#2) -> (0 + (1#2)) * / 1 > 0 * / 1 + c) /\
-    (forall c : Q, (forall x : Q, (x + (1#2)) * / s == x * / s + c) ->
-                   c == (1#2) * / s))).
+(* The G2 master four-fold ledger: the boundary-keeping condition of the +1
+   for-general-c exchange, fully characterized.
+   Fold 1 (sufficiency): c >= (1/2)*inv(s) implies the absorption chain holds
+   for all x <= y.
+   Fold 2 (necessity, constructive breaking): c < (1/2)*inv(s) implies a
+   strict violation for every x.
+   Fold 3 (explicit counterexample at the d = 1 degenerate point):
+   c < 1/2 implies (0+1/2)*inv(1) > 0*inv(1) + c.
+   Fold 4 (margin exactly zero characterized): the absorption identity holds
+   for all x iff c is exactly the threshold (1/2)*inv(s) -- the machine form
+   of "the absorption margin is exactly zero". *)
+Theorem sqo_plus1_optimal : forall s : Q, QltT 0 s ->
+  And (forall c x y : Q, QleT' ((1#2) * / s) c -> QleT' x y ->
+        QleT' ((x + (1#2)) * / s) (y * / s + c))
+      (And (forall c x : Q, QltT c ((1#2) * / s) ->
+             QltT (x * / s + c) ((x + (1#2)) * / s))
+           (And (forall c : Q, QltT c (1#2) ->
+                  QltT (0 * / 1 + c) ((0 + (1#2)) * / 1))
+                (forall c : Q, (forall x : Q, QeqT ((x + (1#2)) * / s)
+                                                (x * / s + c)) ->
+                               QeqT c ((1#2) * / s)))).
 Proof.
-  intros s Hs. split.
+  intros s Hs.
+  assert (Hsq : 0 < s) by (apply QltT_to_Qlt; exact Hs).
+  split.
   - intros c x y Hc Hxy. exact (sqo_absorb_general x y s c (1#2) Hs Hxy Hc).
   - split.
     + intros c x Hc. exact (sqo_absorb_breaks x s c Hs Hc).
     + split.
-      * intros c Hc.
+      * intros c Hc. apply Qlt_to_QltT.
         change (/ 1) with 1.
+        assert (Hcq : c < (1#2)) by (apply QltT_to_Qlt; exact Hc).
         setoid_replace ((0 + (1#2)) * 1) with ((1#2)) by ring.
         setoid_replace (0 * 1 + c) with c by ring.
-        exact Hc.
+        exact Hcq.
       * intros c Hfam.
-        assert (H0 : (0 + (1#2)) * / s == 0 * / s + c) by (apply Hfam).
+        assert (H0 : (0 + (1#2)) * / s == 0 * / s + c)
+          by (apply qeqT_imp_qeq; apply Hfam).
         setoid_replace ((0 + (1#2)) * / s) with ((1#2) * / s) in H0 by (field; lra).
         setoid_replace (0 * / s + c) with c in H0 by (field; lra).
-        exact (Qeq_sym _ _ H0).
+        apply qeq_imp_qeqT. exact (Qeq_sym _ _ H0).
 Qed.
 
-(* 阈值可判定二分（Set 层出口）：c ≥/＜ (1/2)·inv(√d) 构造可判 *)
+(* Decidable threshold split (the Set-layer exit): c >= / < (1/2)*inv(s)
+   constructively decidable (sumbool bracket form, kept verbatim). *)
 Lemma sqo_plus1_threshold_dec : forall s c : Q,
   { (1#2) * / s <= c } + { c < (1#2) * / s }.
 Proof.
@@ -303,43 +402,60 @@ Proof.
   - left. exact Hle.
 Qed.
 
-(* +1 余量定量账：G10 Δ 的吸收余量 1 − (1/2)·inv(√d) ≥ 1/2 恒正
-   （在 d ≥ 1 全域；余量恰为零只在阈值 c* 处发生，见联 4） *)
-Theorem sqo_plus1_margin : forall s : Q, 0 < s -> 1 <= s ->
-  (1#2) <= 1 - (1#2) * / s.
+(* The +1 margin quantitative ledger: the G10 Delta absorption margin
+   1 - (1/2)*inv(sqrt(d)) >= 1/2 is positive everywhere (on the whole
+   d >= 1 domain; the margin is exactly zero only at the threshold c*,
+   see fold 4). *)
+Theorem sqo_plus1_margin : forall s : Q, QltT 0 s -> QleT' 1 s ->
+  QleT' (1#2) (1 - (1#2) * / s).
 Proof.
   intros s Hs H1.
-  assert (Hab : (1#2) * / s <= (1#2)) by (apply sqo_absorb_half_le; exact H1).
+  apply Qle_to_QleT'.
+  assert (Hsq : 0 < s) by (apply QltT_to_Qlt; exact Hs).
+  assert (H1q : 1 <= s) by (apply QleT'_to_Qle; exact H1).
+  assert (Hab : (1#2) * / s <= (1#2))
+    by (apply QleT'_to_Qle; apply sqo_absorb_half_le; exact H1).
   remember (/ s) as u.
   lra.
 Qed.
 
-(* ################ 第 3 部分：G3 分段精确形 ################### *)
+(* ############ Section 3: the G3 piecewise exact form ################## *)
 
-(* 头注「k=1 时相等、k≥2 时严格」的精确分段形：
-   d == 1 ⟹ (1/2)·inv(√d) 恰为 1/2；d > 1 ⟹ 严格小于 1/2。 *)
-Theorem sqo_piecewise : forall d s : Q, 0 <= s -> s * s == d ->
-  (d == 1 -> (1#2) * / s == (1#2)) /\
-  (1 < d -> (1#2) * / s < (1#2)).
+(* The exact piecewise form of the header claim "equality at k = 1, strict
+   for k >= 2": d == 1 implies (1/2)*inv(sqrt(d)) is exactly 1/2;
+   d > 1 implies strictly below 1/2. *)
+Theorem sqo_piecewise : forall d s : Q, QleT' 0 s -> QeqT (s * s) d ->
+  And (QeqT d 1 -> QeqT ((1#2) * / s) (1#2))
+      (QltT 1 d -> QltT ((1#2) * / s) (1#2)).
 Proof.
   intros d s H0 Hsd. split.
   - intros Hd.
-    assert (Hs1 : s * s == 1).
-    { setoid_replace (s * s) with d by exact Hsd. exact Hd. }
-    assert (Heq : s == 1) by (apply sqo_sqrt_eq_one; assumption).
+    apply qeq_imp_qeqT.
+    assert (Hdd : d == 1) by (apply qeqT_imp_qeq; exact Hd).
+    assert (Hssd : s * s == d) by (apply qeqT_imp_qeq; exact Hsd).
+    assert (Hs1 : s * s == 1) by (rewrite Hssd; exact Hdd).
+    assert (Heq : s == 1).
+    { apply qeqT_imp_qeq. apply sqo_sqrt_eq_one.
+      - exact H0.
+      - apply qeq_imp_qeqT. exact Hs1. }
     setoid_replace s with 1 by exact Heq.
     change (/ 1) with 1.
     reflexivity.
   - intros Hd.
-    assert (Hgt1s : 1 < s).
+    apply Qlt_to_QltT.
+    assert (Hdq : 1 < d) by (apply QltT_to_Qlt; exact Hd).
+    assert (Hssd : s * s == d) by (apply qeqT_imp_qeq; exact Hsd).
+    assert (Hgt1s : QltT 1 s).
     { apply sqo_sqrt_gt_one; [exact H0 |].
-      setoid_replace d with (s * s) in Hd by (symmetry; exact Hsd).
-      exact Hd. }
+      apply Qlt_to_QltT.
+      setoid_replace d with (s * s) in Hdq by (symmetry; exact Hssd).
+      exact Hdq. }
+    assert (Hgt1q : 1 < s) by (apply QltT_to_Qlt; exact Hgt1s).
     assert (Hps : 0 < s) by lra.
     setoid_replace ((1#2) * / s) with (/ s * (1#2)) by (field; lra).
     apply (Qmult_lt_compat_r (/ s) 1 (1#2)).
     + lra.
-    + apply sqo_inv_sqrt_lt_one. exact Hgt1s.
+    + apply QltT_to_Qlt. apply sqo_inv_sqrt_lt_one. exact Hgt1s.
 Qed.
 
 Print Assumptions sqo_absorb_half_le_w.

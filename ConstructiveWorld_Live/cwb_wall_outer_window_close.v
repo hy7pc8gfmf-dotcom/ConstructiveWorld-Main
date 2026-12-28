@@ -191,7 +191,7 @@ Proof.
   - apply Hpsi.
     unfold zzNatLeT.
     assert (Hleb : Nat.leb 1 (4 * n) = true) by (apply Nat.leb_le; lia).
-    rewrite Hleb. exact tt.
+    rewrite Hleb. exact rsiId_refl.
 Qed.
 
 Theorem outer_lcm65_of_psi : forall n : nat, (1 <= n)%nat ->

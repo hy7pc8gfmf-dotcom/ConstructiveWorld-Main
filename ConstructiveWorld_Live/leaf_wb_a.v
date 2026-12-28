@@ -1,14 +1,15 @@
-(* Mission: Zero-axiom closure leaf.
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Zero-axiom closure leaf.
+   Dependencies.  The standard library and the leaf_wall export face.
+   References.  the closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith ZArith QArith List.
 
 Require Export leaf_wall.
+Require Export cwb_rs_weighted.
 (* the prime list up to 2416, regenerated as a literal. *)
 Definition primes_2416 : list N :=
     (2 : N) :: (3 : N) :: (5 : N) :: (7 : N) :: (11 : N) :: (13 : N) :: (17 : N) :: (19 : N) :: (23 : N) :: (29 : N) ::
@@ -53,14 +54,12 @@ Definition primes_2416 : list N :=
 
 Definition cp89_data_primes2416_ok : bool :=
   andb (cp89_data_sortedN primes_2416) (forallb cp89_data_primeb primes_2416).
-Lemma cp89_data_primes2416_ok_true : cp89_data_primes2416_ok = true.
-Proof. vm_compute. reflexivity. Qed.
-Lemma cp89_data_primes2416_last :
-  N.eqb (fold_left (fun _ x => x) primes_2416 (0 : N)) (2411 : N) = true.
-Proof. vm_compute. reflexivity. Qed.
-Lemma cp89_data_primes2416_count :
-  Nat.eqb (length primes_2416) (358 : nat) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_primes2416_ok_true : Id cp89_data_primes2416_ok true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
+Lemma cp89_data_primes2416_last : Id (N.eqb (fold_left (fun _ x => x) primes_2416 (0 : N)) (2411 : N)) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
+Lemma cp89_data_primes2416_count : Id (Nat.eqb (length primes_2416) (358 : nat)) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 
 
@@ -146,12 +145,11 @@ Definition cp89_data_wbdata_ok : bool :=
                    (Qle_bool (Qmake (Z.of_N cl) cp89_data_two40pos)
                              (cp89_data_logp_lb p))
           end) cp89_data_wbdata).
-Lemma cp89_data_wbdata_ok_true : cp89_data_wbdata_ok = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_wbdata_ok_true : Id cp89_data_wbdata_ok true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
-Lemma cp89_data_wbdata_count :
-  Nat.eqb (length cp89_data_wbdata) (358 : nat) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_wbdata_count : Id (Nat.eqb (length cp89_data_wbdata) (358 : nat)) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 
 
@@ -340,8 +338,8 @@ Definition cp89_data_wb_ok_a : bool :=
                             (N.mul s (29614952669346100 : N)))
             end)
            cp89_data_wbsums_a.
-Lemma cp89_data_wb_ok_a_true : cp89_data_wb_ok_a = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_wb_ok_a_true : Id cp89_data_wb_ok_a true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 Definition prod_121 : N := 47438341945334394898677137%N.
 Definition prod_122 : N := 47438341945334394898677137%N.
@@ -890,16 +888,16 @@ Definition prod_663 : N := 12936383970441110454753386010737839044783805560304461
 (* direct N-level spot check of the bridge inequality at one    *)
 (* bridge point; the full-segment certificate is the grid scan  *)
 (* above, the spots keep kernel-level anchors. *)
-Lemma wb_121 : (N.leb (N.pow (34 : N) 121)
-                         (N.mul prod_121 (N.pow (25 : N) 121))) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma wb_121 : Id (N.leb (N.pow (34 : N) 121)
+                         (N.mul prod_121 (N.pow (25 : N) 121))) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 (* direct N-level spot check of the bridge inequality at one    *)
 (* bridge point; the full-segment certificate is the grid scan  *)
 (* above, the spots keep kernel-level anchors. *)
-Lemma wb_600 : (N.leb (N.pow (34 : N) 600)
-                         (N.mul prod_600 (N.pow (25 : N) 600))) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma wb_600 : Id (N.leb (N.pow (34 : N) 600)
+                         (N.mul prod_600 (N.pow (25 : N) 600))) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 Definition cp89_data_win_entries_a : list (N * N) :=
     ((121 : N), prod_121) :: ((122 : N), prod_122) :: ((123 : N), prod_123) :: ((124 : N), prod_124) ::
@@ -1043,8 +1041,8 @@ Definition cp89_data_win_entries_a : list (N * N) :=
 Definition cp89_data_win_eq_run_a : bool :=
   andb (cp89_data_win_eq_ok cp89_data_win_entries_a)
        (Nat.eqb (length cp89_data_win_entries_a) (543 : nat)).
-Lemma cp89_data_win_eq_run_a_true : cp89_data_win_eq_run_a = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_win_eq_run_a_true : Id cp89_data_win_eq_run_a true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
 Definition cp89_data_bridge_ok_a : list bool :=
     true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true :: true ::
@@ -1068,11 +1066,23 @@ Definition cp89_data_bridge_ok_a : list bool :=
     true :: true :: true :: nil
 .
 
-Lemma cp89_data_bridge_ok_a_all : forallb (fun b : bool => b)
-                                          cp89_data_bridge_ok_a = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_bridge_ok_a_all : Id (forallb (fun b : bool => b)
+                                          cp89_data_bridge_ok_a) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
-Lemma cp89_data_bridge_ok_a_count :
-  Nat.eqb (length cp89_data_bridge_ok_a) (543 : nat) = true.
-Proof. vm_compute. reflexivity. Qed.
+Lemma cp89_data_bridge_ok_a_count : Id (Nat.eqb (length cp89_data_bridge_ok_a) (543 : nat)) true.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Defined.
 
+(* Closing audit: every statement of this leaf is closed under the
+   global context. *)
+Print Assumptions cp89_data_primes2416_ok_true.
+Print Assumptions cp89_data_primes2416_last.
+Print Assumptions cp89_data_primes2416_count.
+Print Assumptions cp89_data_wbdata_ok_true.
+Print Assumptions cp89_data_wbdata_count.
+Print Assumptions cp89_data_wb_ok_a_true.
+Print Assumptions wb_121.
+Print Assumptions wb_600.
+Print Assumptions cp89_data_win_eq_run_a_true.
+Print Assumptions cp89_data_bridge_ok_a_all.
+Print Assumptions cp89_data_bridge_ok_a_count.

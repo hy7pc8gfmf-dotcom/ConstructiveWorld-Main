@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   RateTheoryAblation.v — 率理论的消融对照件
-   使命: rta_delta_le_one_of_minorization（minorization 常数界）、rta_iter_contraction_wo_le_one（迭代收缩）、rta_strict_branch_real（严格支 Real 载体形）、rta_omd_powb_mono_b（幂单调）。
-   依赖: CW_ConstructiveWorld_219、UpRealLeB/2、G07_KLWall、KLWallClosed、UpTVDoeblin；Stdlib List、QArith.Qring。
-   对标: 马尔可夫链收敛率的组件化分解（消融分析）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- RateTheoryAblation: ablation control pieces of
+   the Markov-chain convergence-rate theory (theorem 4.1-4.4 decomposition). *)
+(** * RateTheoryAblation: ablation control pieces for Markov-chain
+    convergence rates, carried on Set.
+
+    Mission.  [rta_delta_le_one_of_minorization] derives delta <= 1 from the
+      row-normalization + uniform-reference + pointwise-minorization premises
+      alone (the first cut removing the redundant delta_le_one premise at the
+      theorem 4.1/4.2 interfaces); [rta_iter_contraction_wo_le_one] is the
+      premise-thinned n-step iterate contraction; [rta_strict_branch_real] is
+      the Real-carrier strict branch of theorem 4.4; [rta_rpow_powb_eq] is
+      the pointwise bridge between the rate carriers [tv_rpow] and [powb_pow];
+      [rta_omd_powb_mono_b] is the theorem 4.3 consumption form.
+
+    Dependencies.  Stdlib [List], [QArith.Qring]; the chain S01..S15 of this
+      development, [UpRealLeB], [UpRealLeB2], [G07_KLWall], [KLWallClosed]
+      and [UpTVDoeblin]; the [CW_ConstructiveWorld_219] dependency note of
+      the baseline header.
+
+    References.  Component-wise decomposition of Markov-chain convergence
+      rates (ablation analysis); theorems 4.1, 4.2, 4.3 and 4.4 of the
+      source paper; [tv_doeblin_iter] interface order pinned at L1991.
+
+    Constructivity.  All statements are carried by Set (order predicates and
+      equality are Set-valued, no Prop leakage); every proof ends in [Qed];
+      zero admission literals, no classical logic; [Print Assumptions]
+      reports Closed for the five main statements.
+
+    Build.  [rocq c -native-compiler no -q -Q . "" RateTheoryAblation.v] on
+      Rocq 9.1.0, compilation wrapped by the cpu_guard wrapper. *)
 
 From Stdlib Require Import List.
 Import ListNotations.
@@ -32,8 +54,10 @@ Require Import KLWallClosed.
 Require Import UpTVDoeblin.
 
 (* ============================================================ *)
-(* §1 delta_le_one 前提消去：minorization + 两侧归一 ⟹ δ ≤ 1       *)
-(*   （定理 4.1/4.2 接口中 delta_le_one 为冗余前提的第一刀）        *)
+(* Sec. 1 delta_le_one premise elimination: minorization +        *)
+(*   two-sided normalization implies delta <= 1 (the first cut    *)
+(*   removing the redundant delta_le_one premise at the theorem   *)
+(*   4.1/4.2 interfaces)                                          *)
 (* ============================================================ *)
 
 Theorem rta_delta_le_one_of_minorization :
@@ -46,12 +70,12 @@ Theorem rta_delta_le_one_of_minorization :
   real_le delta real_one.
 Proof.
   intros states K u delta HKrow Hunorm Hmin.
-  (* 逐点 minorization（取 i := nil；K_row/Hmin 对任意 i 成立） *)
+  (* Pointwise minorization (take i := nil; K_row/Hmin hold for every i) *)
   pose proof (HKrow nil) as Hrow0.
   assert (Hpt : forall j : list Real,
            real_le (real_mult delta (u j)) (K nil j))
     by (intro j; apply Hmin).
-  (* 逐点和单调：Σ(δ·u) ≤ Σ(K nil) *)
+  (* Monotonicity of the pointwise sum: sum(delta*u) <= sum(K nil) *)
   assert (Hle : real_le
                   (real_list_sum (list Real)
                      (fun j : list Real => real_mult delta (u j)) states)
@@ -59,7 +83,7 @@ Proof.
   { exact (@real_list_sum_le (list Real)
              (fun j : list Real => real_mult delta (u j))
              (K nil) states Hpt). }
-  (* LHS：Σ(δ·u) == δ·Σu == δ·1 == δ（数乘线性 + setoid 链） *)
+  (* LHS: sum(delta*u) == delta*sum(u) == delta*1 == delta (scalar-linearity + setoid chain) *)
   assert (Hlhs : real_eq
                    (real_list_sum (list Real)
                       (fun j : list Real => real_mult delta (u j)) states)
@@ -72,7 +96,7 @@ Proof.
                  (real_list_sum (list Real) u states)
                  delta real_one (real_eq_refl delta) Hunorm).
       + exact (real_mult_one delta). }
-  (* 组装：δ ≤ Σ(δ·u) ≤ Σ(K nil) == 1 *)
+  (* Assembly: delta <= sum(delta*u) <= sum(K nil) == 1 *)
   apply (real_le_trans delta
            (real_list_sum (list Real)
               (fun j : list Real => real_mult delta (u j)) states)
@@ -86,10 +110,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 定理 4.2 前提减薄实例形：无 delta_le_one（更无 delta_pos/     *)
-(*   K_pos/n_pos）的 n 步迭代收缩——δ ≤ 1 由 §1 从 minorization      *)
-(*   派生（使用出节后的 tv_doeblin_iter 全参形，接口位序实证坐标    *)
-(*   UpTVDoeblin.v L1991）                                        *)
+(* Sec. 2 Theorem 4.2 premise-thinning instance: the n-step       *)
+(*   iterate contraction WITHOUT delta_le_one (hence without      *)
+(*   delta_pos/K_pos/n_pos) -- delta <= 1 is derived from         *)
+(*   minorization by Sec. 1 (consumes the full-argument form of   *)
+(*   tv_doeblin_iter after its extraction; interface argument     *)
+(*   order empirically pinned at UpTVDoeblin.v L1991)             *)
 (* ============================================================ *)
 
 Theorem rta_iter_contraction_wo_le_one :
@@ -116,9 +142,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 定理 4.4 的 Real 载体对应支：0 ≤ η < 1 ⟹ 正性证书 × Bishop    *)
-(*   收缩 组合（klc_strict_branch 仅 Q 载体；本件 Real 载体，正性   *)
-(*   证书由 real_lt 的平移链构造性取得——tv_omd_pos_of_lt 泛化形）   *)
+(* Sec. 3 Real-carrier counterpart branch of Theorem 4.4: the     *)
+(*   composition of a positivity certificate with the Bishop      *)
+(*   contraction for 0 <= eta < 1 (klc_strict_branch is Q-carrier *)
+(*   only; this piece is Real-carrier, the positivity certificate *)
+(*   obtained constructively by the translation chain of real_lt  *)
+(*   -- the generalized tv_omd_pos_of_lt form)                    *)
 (* ============================================================ *)
 
 Theorem rta_strict_branch_real : forall (eta : Real) (t t1 : nat),
@@ -128,7 +157,7 @@ Theorem rta_strict_branch_real : forall (eta : Real) (t t1 : nat),
                   (powb_pow (real_plus real_one (real_opp eta)) t)).
 Proof.
   intros eta t t1 H0 Hlt Hle. split.
-  - (* 0 < 1−η：η<1 平移 + η+(−η)==0 换形（tv_omd_pos_of_lt 同链） *)
+  - (* 0 < 1-eta: translation of eta < 1 + the eta+(-eta)==0 reshaping (same chain as tv_omd_pos_of_lt) *)
     apply (RealSetoid.real_lt_id_l real_zero
              (real_plus eta (real_opp eta))
              (real_plus real_one (real_opp eta))).
@@ -136,14 +165,16 @@ Proof.
                (real_plus_opp eta)).
     + exact (real_lt_plus_compat_lt_le eta real_one (real_opp eta)
                (real_opp eta) Hlt (real_le_refl (real_opp eta))).
-  - (* Bishop 收缩：klc_closed_powb_mono 使用 0 ≤ η ≤ 1 *)
+  - (* Bishop contraction: klc_closed_powb_mono is used with 0 <= eta <= 1 *)
     exact (klc_closed_powb_mono eta t t1 H0 (inl Hlt) Hle).
 Qed.
 
 (* ============================================================ *)
-(* §4 率层桥：tv_rpow（§4.2 率载体，UpTVDoeblin L1552）与           *)
-(*   powb_pow（§4.3 率代数载体，G07_KLWall L1025）逐点相等——        *)
-(*   两个同构 Fixpoint 的 eq 证（率层 ⟷ 率代数层的接口翻译件）      *)
+(* Sec. 4 Rate-layer bridge: pointwise equality of tv_rpow (the   *)
+(*   Sec. 4.2 rate carrier, UpTVDoeblin L1552) and powb_pow (the  *)
+(*   Sec. 4.3 rate-algebra carrier, G07_KLWall L1025) -- an eq    *)
+(*   proof of two isomorphic Fixpoints (the interface translation *)
+(*   piece between the rate layer and the rate-algebra layer)     *)
 (* ============================================================ *)
 
 Lemma rta_rpow_powb_eq : forall (a : Real) (n : nat),
@@ -157,9 +188,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §5 定理 4.3 在 tv_rpow 率层上的消耗形：Doeblin 残差率 (1−δ) 的    *)
-(*   幂列 Bishop 单调——经 §4 桥把 klc_closed_powb_mono 运载到       *)
-(*   率层（§4.1/4.2 的率代数与 §4.3 的退化端处置就此闭合）          *)
+(* Sec. 5 The consumption form of Theorem 4.3 on the tv_rpow rate *)
+(*   layer: Bishop monotonicity of the power sequence of the      *)
+(*   Doeblin residual rate (1-delta) -- klc_closed_powb_mono is   *)
+(*   carried to the rate layer via the Sec. 4 bridge (the         *)
+(*   degenerate-endpoint handling of the Sec. 4.1/4.2 rate        *)
+(*   algebra closes here)                                         *)
 (* ============================================================ *)
 
 Theorem rta_omd_powb_mono_b : forall (delta : Real) (n m : nat),
@@ -184,7 +218,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 审计口（G4：零公理 Closed；G1 min-pa 审计位）                    *)
+(* Audit port (G4: zero axioms, Closed; G1 min-pa audit slot)     *)
 (* ============================================================ *)
 Print Assumptions rta_delta_le_one_of_minorization.
 Print Assumptions rta_iter_contraction_wo_le_one.

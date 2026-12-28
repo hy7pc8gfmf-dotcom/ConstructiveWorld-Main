@@ -1,16 +1,30 @@
-(* ============================================================ *)
-(* UpTVDoeblin.v —— 使命：形式化定理 5.10 双点全变差收缩的 Real 层性质：   *)
-(*   tv_doeblin_contraction：TV(K·μ, K·ν) ≤ (1−δ)·TV(μ,ν)，               *)
-(*   并经 tv_doeblin_iter 给出迭代形 TV(Kⁿ·μ, Kⁿ·ν) ≤ (1−δ)ⁿ·TV(μ,ν)。    *)
-(*                                                              *)
-(* 依赖清单：CW_ConstructiveWorld_219。                                  *)
-(*                                                              *)
-(* 构造性注记：Set 层承载/零承认/可提取；状态世界 list Real、求和沿        *)
-(*   枚举 real_list_sum、序用 real_lt/real_le/real_eq；δ 接口字段的       *)
-(*   实例层供给见 Part 2（tvd_dstar 系，含位 minorization 证书供给登记）。 *)
-(*                                                              *)
-(* 编译配方：Rocq 9.1 直调、cpu_guard 节流。                             *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set - total-variation contraction for the Doeblin kernel. *)
+(** * UpTVDoeblin: two-point total-variation contraction and its iterates.
+    Mission.  Formalize theorem 5.10 on the Real layer: for a row-stochastic
+      kernel K on a finite state world with uniform reference u and residual
+      rate delta in (0,1], [tv_doeblin_contraction] proves
+      TV(K*mu, K*nu) <= (1-delta)*TV(mu,nu); [tv_doeblin_iter] lifts it to
+      TV(K^n*mu, K^n*nu) <= (1-delta)^n*TV(mu,nu). Part 2 satisfies the delta
+      interface field with the explicit constant delta* := e^(-2*gamma/T)
+      (the [tvd_dstar] family): delta* positivity, delta* <= 1, the kernel
+      lower bound delta* * u <= K, the minorization certificate
+      [tvd_minorization_supply], the assembled interface instance
+      [tvd_dstar_instance], and the explicit-rate iterate theorem
+      [tvd_dstar_iter_contraction] with rate (1 - e^(-2*gamma/T))^n.
+    Dependencies.  Stdlib [List], [QArith.Qring]; [S01_BaseRing] through
+      [S15_TailFEPUp] of this development, consumed by Require only.
+    References.  ConstructiveWorld-Main, the baseline module [UpTVDoeblin.v]
+      whose statement names are carried over here verbatim (statement-face
+      Set-carrier completion); theorems 5.10 and 5.6b of the source paper;
+      the [CW_ConstructiveWorld_219] dependency note of the baseline header.
+    Constructivity.  All named statements are carried by [Set] (states are
+      [list Real], sums run along the enumeration [real_list_sum], the order
+      faces are [real_lt]/[real_le]/[real_eq]); extraction carries [Obj.magic]
+      = 0 on the [.ml] and [.mli] sides with no erasure; [coqchk] reports
+      [Axioms: none]; main statements close by [Qed].
+    Build.  [rocq c -native-compiler no -q -Q . "" UpTVDoeblin.v] compiles
+      cleanly (exit 0); the first eight bytes of the artifact are
+      [436f7121 00015ff4]. *)
 From Stdlib Require Import List.
 Import ListNotations.
 From Stdlib Require Import QArith.Qring.
@@ -30,14 +44,14 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 
-(* ################ Part 0：Real 层代数辅助 ################ *)
+(* ################ Part 0. Real-layer algebra helpers ################ *)
 
-(* 逐点环恒等桥：real_eq 目标 → 逐点 Q 恒等（ring 消解）。
-   real_plus/real_mult/real_opp/real_minus_r/real_one/real_zero 均透明，
-   cbn [projT1 ...] 后逐点化简为 Q 表达式；real_abs/real_inv_pos 保持
-   不透明（作原子参与 ring）。 *)
+(* Pointwise ring-identity bridge: a real_eq goal reduces to a pointwise Q
+   identity by ring resolution. real_plus/real_mult/real_opp/real_minus_r/
+   real_one/real_zero are all transparent: after cbn [projT1 ...] the goal
+   simplifies pointwise to a Q expression; real_abs/real_inv_pos stay opaque (ring atoms). *)
 Ltac tvd_rring :=
-  apply real_eq_of_zero_diff; intro n0;
+  apply real_eq_of_zero_diff; intro n0; apply qeq_imp_qeqT;
   repeat match goal with
          | [ x : Real |- _ ] => destruct x
          end;
@@ -45,9 +59,9 @@ Ltac tvd_rring :=
        real_list_sum real_of_nat] in *;
   ring.
 
-(* ---- 0.1 le 版 abs 恒等（任务件 1）：0 ≤ a ⟹ |a| == a ---- *)
-(* 路线：real_le = Or(real_lt)(real_eq) 逐支。
-   lt 支：real_abs_pos_req；eq 支：real_eq_abs_compat + real_abs_zero_req。 *)
+(* ---- 0.1 le-side abs identity (building block 1): 0 <= a implies |a| == a ---- *)
+(* Route: real_le = Or(real_lt)(real_eq), branch by branch.
+   lt branch: real_abs_pos_req; eq branch: real_eq_abs_compat + real_abs_zero_req. *)
 Lemma tvd_abs_le_id : forall a : Real,
   real_le real_zero a -> real_eq (real_abs a) a.
 Proof.
@@ -61,7 +75,7 @@ Proof.
       * exact Heq.
 Qed.
 
-(* ---- 0.2 减法 setoid 兼容 ---- *)
+(* ---- 0.2 Setoid compatibility of subtraction ---- *)
 Lemma tvd_eq_minus_compat : forall a b c d : Real,
   real_eq a b -> real_eq c d -> real_eq (real_minus_r a c) (real_minus_r b d).
 Proof.
@@ -71,29 +85,29 @@ Proof.
   - exact (RealSetoid.real_eq_opp_compat c d Hcd).
 Qed.
 
-(* 左公因子相减：(c+x) − (c+y) == x − y *)
+(* Left common factor: (c+x) - (c+y) == x - y *)
 Lemma tvd_minus_plus_congr_l : forall c x y : Real,
   real_eq (real_minus_r (real_plus c x) (real_plus c y)) (real_minus_r x y).
 Proof. intros c x y. tvd_rring. Qed.
 
-(* 公因子提出相减（k 在前）：k·x − k·y == k·(x−y) *)
+(* Factor out on subtraction (k in front): k*x - k*y == k*(x-y) *)
 Lemma tvd_minus_factor : forall k x y : Real,
   real_eq (real_minus_r (real_mult k x) (real_mult k y))
           (real_mult k (real_minus_r x y)).
 Proof. intros k x y. tvd_rring. Qed.
 
-(* 公因子提出相减（k 在后）：x·k − y·k == (x−y)·k *)
+(* Factor out on subtraction (k behind): x*k - y*k == (x-y)*k *)
 Lemma tvd_minus_factor_r : forall x y k : Real,
   real_eq (real_minus_r (real_mult x k) (real_mult y k))
           (real_mult (real_minus_r x y) k).
 Proof. intros x y k. tvd_rring. Qed.
 
-(* 减法吸收：x + (y − x) == y *)
+(* Subtraction absorption: x + (y - x) == y *)
 Lemma tvd_plus_minus_absorb_l : forall x y : Real,
   real_eq (real_plus x (real_minus_r y x)) y.
 Proof. intros x y. tvd_rring. Qed.
 
-(* 减法吸收（反序）：(y − x) + x == y *)
+(* Subtraction absorption (reversed): (y - x) + x == y *)
 Lemma tvd_plus_minus_absorb_r : forall x y : Real,
   real_eq (real_plus (real_minus_r y x) x) y.
 Proof. intros x y. tvd_rring. Qed.
@@ -102,7 +116,7 @@ Proof. intros x y. tvd_rring. Qed.
 Lemma tvd_plus_zero_l : forall x : Real, real_eq (real_plus real_zero x) x.
 Proof. intros x. tvd_rring. Qed.
 
-(* 乘法交换缔合重组：a·(b·c) == b·(a·c) *)
+(* Multiplicative swap-assoc reshuffle: a*(b*c) == b*(a*c) *)
 Lemma tvd_mult_swap_ab : forall a b c : Real,
   real_eq (real_mult a (real_mult b c)) (real_mult b (real_mult a c)).
 Proof.
@@ -120,8 +134,8 @@ Proof.
                (real_mult (real_mult b a) c) (real_mult_assoc b a c)).
 Qed.
 
-(* ---- 0.3 减法非负：b ≤ a ⟹ 0 ≤ a − b ---- *)
-(* Or 逐支：lt 支 real_lt_plus_compat_lt_le + real_lt_id_l；eq 支 setoid 链。 *)
+(* ---- 0.3 Nonnegativity of subtraction: b <= a implies 0 <= a - b ---- *)
+(* Or branch-by-branch: lt branch real_lt_plus_compat_lt_le + real_lt_id_l; eq branch setoid chain. *)
 Lemma tvd_le_minus_nonneg : forall a b : Real,
   real_le b a -> real_le real_zero (real_minus_r a b).
 Proof.
@@ -146,7 +160,7 @@ Proof.
       * apply real_eq_refl.
 Qed.
 
-(* ---- 0.4 二的正性（本文件自建，避免库内同名引理的节绑定） ---- *)
+(* ---- 0.4 Positivity of two (built in this file to avoid the section binding of the same-named library lemma) ---- *)
 Lemma tv_two_pos : real_lt real_zero (real_plus real_one real_one).
 Proof.
   apply (RealSetoid.real_lt_id_l real_zero
@@ -158,10 +172,10 @@ Proof.
              real_lt_zero_one real_lt_zero_one).
 Qed.
 
-(* ---- 0.5b 纯环恒等外提件（Part 2 节内 ring 位专用） ----
-   Section 变量语境下 tvd_rring（destruct 全部 Real 语境项）触发病态
-   编译开销（最小复现已证），节内一律改放此处（节外一般化，语句为
-   纯 AC/反号恒等）或直引基座引理；接口语句面零改动。 ---- *)
+(* ---- 0.5b Pure ring-identity lifted pieces (for the in-section ring sites of Part 2) ----
+   Under section-variable context, tvd_rring (destructing every Real context item)
+   triggers pathological compile cost (minimal reproduction proven); sections use
+   these lifted forms instead (generalized outside; pure AC/sign identities) or quote the base lemmas; statement face unchanged. ---- *)
 Lemma tvd_mult_opp_mult_zero : forall g t : Real,
   real_eq (real_plus (real_mult g t) (real_mult (real_opp g) t)) real_zero.
 Proof. intros g t. tvd_rring. Qed.
@@ -179,7 +193,7 @@ Lemma tvd_mult_assoc_id : forall a b c : Real,
   real_eq (real_mult (real_mult a b) c) (real_mult a (real_mult b c)).
 Proof. intros a b c. tvd_rring. Qed.
 
-(* ---- 0.5 list 和：零常量 / 外延（In 受限版）/ 零和逐点归零 ---- *)
+(* ---- 0.5 list sums: zero constant / extensionality (InT-restricted) / zero-sum pointwise annihilation ---- *)
 Section TVListHelpers.
 Variable X : Set.
 
@@ -206,17 +220,17 @@ Proof.
     + exact IH.
 Qed.
 
-(* ---- 0.5+ list 常数和：Σ const c == n·c（树重建新增，Part 2 用；
-        口径照基座 real_list_sum_g_const 的 eq 链式证明，一般 X 版） ---- *)
+(* ---- 0.5+ list constant sum: the sum of const c == n*c (introduced for Part 2;
+       the pattern follows the base real_list_sum_g_const eq-chain proof, general-X version) ---- *)
 Lemma tvd_list_sum_const : forall (c : Real) (l : list X),
   real_eq (real_list_sum X (fun _ : X => c) l)
           (real_mult (real_of_nat (length l)) c).
 Proof.
   intros c l.
   induction l as [| a rest IH]; cbn [real_list_sum length].
-  - (* nil：zero == c·0 == 0·c（of_nat 0 ≡ real_zero 定义性） *)
+  - (* nil: zero == c*0 == 0*c (of_nat 0 == real_zero definitionally) *)
     apply (real_eq_trans _ _ _ (real_eq_sym _ _ (real_mult_zero c)) (real_mult_comm c real_zero)).
-  - (* cons：c + of_nat(len)·c == (1 + of_nat(len))·c == of_nat(S len)·c *)
+  - (* cons: c + of_nat(len)*c == (1 + of_nat(len))*c == of_nat(S len)*c *)
     apply (real_eq_trans _ (real_plus c (real_mult (real_of_nat (length rest)) c)) _).
     + apply (RealSetoid.real_eq_plus_compat c (real_list_sum X (fun _ : X => c) rest)
                                             c (real_mult (real_of_nat (length rest)) c)
@@ -231,8 +245,8 @@ Proof.
         -- apply real_eq_refl.
 Qed.
 
-(* InT 受限外延：只需对枚举内成员逐点相等（有限世界语义；
-   InT 为库内 Set 层构造性成员关系，In 为 Prop 层不可消去到 Set） *)
+(* InT-restricted extensionality: pointwise equality on the enumerated members suffices (finite-world semantics;
+   InT is the library's Set-layer constructive membership; In is Prop-layer and cannot be eliminated into Set) *)
 Lemma tvd_list_sum_ext_in : forall (f g : X -> Real) (l : list X),
   (forall w : X, InT w l -> real_eq (f w) (g w)) ->
   real_eq (real_list_sum X f l) (real_list_sum X g l).
@@ -246,7 +260,7 @@ Proof.
     + exact (IH (fun w Hw => H w (InT_next w a rest Hw))).
 Qed.
 
-(* 表头正性与零和矛盾（供零和逐点归零使用；Empty_set 层矛盾） *)
+(* Head positivity and zero-sum contradiction (for zero-sum pointwise annihilation; Empty_set-layer contradiction) *)
 Lemma tvd_list_sum_head_pos_contra : forall (f : X -> Real) (a : X) (rest : list X),
   real_lt real_zero (f a) ->
   (forall v : X, real_le real_zero (f v)) ->
@@ -284,9 +298,9 @@ Proof.
   exact (real_lt_irrefl real_zero Hlt4).
 Qed.
 
-(* 非负项和为零 ⟹ 枚举内每项为零。
-   对 InT 见证归纳（表头情形下 l 被 witness 索引 w :: l0 直接替换，
-   避免 w 与表头变量的同一性判定——Or 编码下两支均可构造性处理）。 *)
+(* A sum of nonnegative terms is zero implies every enumerated term is zero.
+   Induction on the InT witness (in the head case l is directly replaced by the witness-indexed w :: l0,
+   avoiding an identity decision between w and the head variable -- under the Or encoding both branches are constructive). *)
 Lemma tvd_list_sum_zero_nonneg_eq : forall (f : X -> Real) (w : X) (l : list X),
   (forall v : X, real_le real_zero (f v)) ->
   InT w l ->
@@ -295,12 +309,12 @@ Lemma tvd_list_sum_zero_nonneg_eq : forall (f : X -> Real) (w : X) (l : list X),
 Proof.
   intros f w l Hnn Hin.
   induction Hin as [l0 | y l0 Hin' IH]; intro H0.
-  - (* 表头：l = w :: l0，和 == f w + 尾和 *)
+  - (* Head: l = w :: l0, sum == f w + tail sum *)
     cbn [real_list_sum] in H0.
     destruct (Hnn w) as [Halt | Hweq].
     + exact (match (tvd_list_sum_head_pos_contra f w l0 Halt Hnn H0) with end).
     + exact (real_eq_sym real_zero (f w) Hweq).
-  - (* 尾部：先归零尾和（表头 f y 逐支处理），再 IH *)
+  - (* Tail: annihilate the tail sum first (head f y handled branch-wise), then the IH *)
     cbn [real_list_sum] in H0.
     apply (IH).
     destruct (Hnn y) as [Halt | Hyeq].
@@ -320,16 +334,16 @@ Proof.
       * exact H0.
 Qed.
 
-(* ---- 0.6 list 双和交换（任务件 2） ----
-   一般形：Σ_{j∈l2} Σ_{i∈l1} f i j == Σ_{i∈l1} Σ_{j∈l2} f i j
-   （对 l1 归纳，l2 泛化；add 反向 + IH + 定义约一步闭合） *)
+(* ---- 0.6 list double-sum swap (building block 2) ----
+   General form: sum_{j in l2} sum_{i in l1} f i j == sum_{i in l1} sum_{j in l2} f i j
+   (induction on l1 with l2 generalized; add reversal + IH + one definitional step) *)
 Lemma tvd_list_sum_swap_gen : forall (l1 : list X) (l2 : list X)
                                          (f : X -> X -> Real),
   real_eq (real_list_sum X (fun j : X => real_list_sum X (fun i : X => f i j) l1) l2)
           (real_list_sum X (fun i : X => real_list_sum X (fun j : X => f i j) l2) l1).
 Proof.
   intro l1. induction l1 as [| a rest IH]; intros l2 f.
-  - (* l1 = nil：左端 = Σ_j 0 == 0 == 右端（右端直接定义约约化为 0） *)
+  - (* l1 = nil: left = sum_j 0 == 0 == right (the right side reduces definitionally to 0) *)
     apply (real_eq_trans
              (real_list_sum X (fun j : X => real_list_sum X (fun i : X => f i j) nil) l2)
              (real_list_sum X (fun _ : X => real_zero) l2)
@@ -371,7 +385,7 @@ Proof.
   intros l f. exact (real_eq_sym _ _ (tvd_list_sum_swap_gen l l f)).
 Qed.
 
-(* ---- 0.7 list 和的差：Σ(x − y) == Σx − Σy ---- *)
+(* ---- 0.7 Difference of list sums: sum(x - y) == sum x - sum y ---- *)
 Lemma tvd_list_sum_minus : forall (f g : X -> Real) (l : list X),
   real_eq (real_list_sum X (fun w : X => real_minus_r (f w) (g w)) l)
           (real_minus_r (real_list_sum X f l) (real_list_sum X g l)).
@@ -393,15 +407,15 @@ Qed.
 
 End TVListHelpers.
 
-(* ---- 0.8 树重建新增两件（Part 2 用；基座同名形不匹配故自建） ---- *)
-(* lt ⟹ le（Or 左支注入；基座 real_lt_le_iff 为 Id 系形，避用） *)
+(* ---- 0.8 Two auxiliary pieces (for Part 2; the same-named base forms do not match) ---- *)
+(* lt implies le (Or left-injection; the base real_lt_le_iff is an Id-family form, avoided) *)
 Lemma tvd_lt_le : forall a b : Real, real_lt a b -> real_le a b.
 Proof.
   intros a b H.
   apply (RealSetoid.real_lt_le_iff_req a b). left. exact H.
 Qed.
 
-(* 常数在左的 le 乘法保序：0 < a、b ≤ c ⟹ a·b ≤ a·c *)
+(* le multiplication order-preservation with the constant on the left: 0 < a, b <= c implies a*b <= a*c *)
 Lemma tvd_le_mult_compat_l : forall a b c : Real,
   real_lt real_zero a -> real_le b c -> real_le (real_mult a b) (real_mult a c).
 Proof.
@@ -413,14 +427,14 @@ Proof.
     + apply (RealSetoid.real_eq_le _ _). exact (real_mult_comm c a).
 Qed.
 
-(* ################ Part 1：list 离散状态世界 ################ *)
+(* ################ Part 1. The list discrete-state world ################ *)
 
 Section TVRealWorld.
 
-(* 离散状态世界：状态为 list Real，枚举 states；求和一律沿枚举。
-   （K : list Real -> list Real -> Real 为行随机核——状态类型
-     list Real，故枚举为 list (list Real)；real_list_sum 的类型参数
-     为 (list Real)，即任务说明 real_list_sum (K i) states 之形。） *)
+(* Discrete-state world: states are list Real, enumerated by states; sums always run along the enumeration.
+   (K : list Real -> list Real -> Real is a row-stochastic kernel -- the state type
+     is list Real, so the enumeration is list (list Real); the element type of real_list_sum
+     is (list Real), i.e. the real_list_sum (K i) states shape noted above.) *)
 Variable states : list (list Real).
 Variable n_pos : real_lt real_zero (real_of_nat (length states)).
 Variable K : list Real -> list Real -> Real.
@@ -435,32 +449,32 @@ Variable delta_le_one : real_le delta real_one.
 Variable minorization : forall i j : list Real,
   real_le (real_mult delta (u j)) (K i j).
 
-(* 诚实接口：list 版 abs_sum_le（SumOver.abs_sum_le 字段的同型） *)
+(* Honest interface: the list version of abs_sum_le (same shape as the SumOver.abs_sum_le field) *)
 Variable abs_sum_le_list : forall f : list Real -> Real,
   real_le (real_abs (real_list_sum (list Real) f states))
           (real_list_sum (list Real) (fun w : list Real => real_abs (f w)) states).
 
-(* ---- 1.1 TV 与 1/2 ---- *)
+(* ---- 1.1 TV and the 1/2 factor ---- *)
 Definition tv_half : Real :=
   real_inv_pos (real_plus real_one real_one) tv_two_pos.
 
 Lemma tv_half_pos : real_lt real_zero tv_half.
 Proof. exact (real_inv_pos_pos (real_plus real_one real_one) tv_two_pos). Qed.
 
-(* TV_REAL：tv(mu,nu) := (1/2)·Σ|mu_i − nu_i|（沿枚举逐项） *)
+(* TV_REAL: tv(mu,nu) := (1/2)*sum |mu_i - nu_i| (itemwise along the enumeration) *)
 Definition tv_doeblin (mu nu : list Real -> Real) : Real :=
   real_mult tv_half
     (real_list_sum (list Real)
        (fun s : list Real => real_abs (real_minus_r (mu s) (nu s))) states).
 
-(* 单步马尔可夫迭代：K·μ(j) := Σ_i μ(i)·K(i,j) *)
+(* One-step Markov iterate: K*mu(j) := sum_i mu(i)*K(i,j) *)
 Definition tv_step (mu : list Real -> Real) (j : list Real) : Real :=
   real_list_sum (list Real) (fun i : list Real => real_mult (mu i) (K i j)) states.
 
-(* ---- 1.2 残差常数 1−δ ---- *)
+(* ---- 1.2 Residual constant 1-delta ---- *)
 Definition tv_omd : Real := real_minus_r real_one delta.
 
-(* δ < 1 ⟹ 0 < 1−δ（lt 支：real_lt_plus_compat_lt_le + real_lt_id_l） *)
+(* delta < 1 implies 0 < 1-delta (lt branch: real_lt_plus_compat_lt_le + real_lt_id_l) *)
 Lemma tv_omd_pos_of_lt : real_lt delta real_one -> real_lt real_zero tv_omd.
 Proof.
   intro Hdlt. apply (RealSetoid.real_lt_id_l real_zero
@@ -472,7 +486,7 @@ Proof.
              (real_opp delta) Hdlt (real_le_refl (real_opp delta))).
 Qed.
 
-(* δ == 1 ⟹ 1−δ ≈ 0（setoid 链） *)
+(* delta == 1 implies 1-delta == 0 (setoid chain) *)
 Lemma tv_omd_eq_zero : real_eq delta real_one -> real_eq tv_omd real_zero.
 Proof.
   intro Hd1. apply (real_eq_trans (real_plus real_one (real_opp delta))
@@ -485,7 +499,7 @@ Proof.
   - exact (real_plus_opp real_one).
 Qed.
 
-(* 0 ≤ 1−δ（Or 逐支；δ=1 支经 setoid 链得 ≈ 0） *)
+(* 0 <= 1-delta (Or branch-wise; the delta=1 branch reaches == 0 through the setoid chain) *)
 Lemma tv_omd_nonneg : real_le real_zero tv_omd.
 Proof.
   destruct delta_le_one as [Hdlt | Hd1].
@@ -494,8 +508,8 @@ Proof.
   - apply (RealSetoid.real_eq_le).
     exact (real_eq_sym tv_omd real_zero (tv_omd_eq_zero Hd1)).
 Qed.
-(* ---- 1.3 残差核 R := inv(1−δ)·(K − δ·u) ---- *)
-(* 正性证明作显式参数（δ=1 支不使用 R） *)
+(* ---- 1.3 Residual kernel R := inv(1-delta)*(K - delta*u) ---- *)
+(* The positivity premise is carried as an explicit argument (the delta=1 branch does not use R) *)
 Definition tv_r_kernel (Homd : real_lt real_zero tv_omd) (i j : list Real) : Real :=
   real_mult (real_inv_pos tv_omd Homd)
             (real_minus_r (K i j) (real_mult delta (u j))).
@@ -528,7 +542,7 @@ Proof.
                   (minorization i j))).
 Qed.
 
-(* δ·u 的枚举和 == δ·1 *)
+(* The enumerated sum of delta*u == delta*1 *)
 Lemma tv_delta_u_sum : real_eq
   (real_list_sum (list Real) (fun j : list Real => real_mult delta (u j)) states)
   (real_mult delta real_one).
@@ -543,7 +557,7 @@ Proof.
     + exact u_norm.
 Qed.
 
-(* 残差行分子和：Σ_j (K i j − δ·u j) == 1 − δ == tv_omd *)
+(* Residual-row numerator sum: sum_j (K i j - delta*u j) == 1 - delta == tv_omd *)
 Lemma tv_r_row_sub : forall i : list Real,
   real_eq (real_list_sum (list Real)
              (fun j : list Real => real_minus_r (K i j) (real_mult delta (u j))) states)
@@ -574,7 +588,7 @@ Proof.
       * exact (real_mult_one delta).
 Qed.
 
-(* 残差核行归一化：Σ_j R(i,j) == 1 *)
+(* Residual-kernel row normalization: sum_j R(i,j) == 1 *)
 Lemma tv_r_row : forall (Homd : real_lt real_zero tv_omd) (i : list Real),
   real_eq (real_list_sum (list Real) (tv_r_kernel Homd i) states) real_one.
 Proof.
@@ -610,7 +624,7 @@ Proof.
       * exact (real_inv_pos_correct tv_omd Homd).
 Qed.
 
-(* 核分解：K(i,j) == δ·u j + (1−δ)·R(i,j) *)
+(* Kernel decomposition: K(i,j) == delta*u j + (1-delta)*R(i,j) *)
 Lemma tv_decomp : forall (Homd : real_lt real_zero tv_omd) (i j : list Real),
   real_eq (K i j)
           (real_plus (real_mult delta (u j))
@@ -658,8 +672,8 @@ Proof.
            ++ exact (real_mult_one (real_minus_r (K i j) (real_mult delta (u j)))).
 Qed.
 
-(* ---- 1.4 单步与单步分解 ---- *)
-(* 单步分解：K·μ(j) == δ·u j + (1−δ)·Σ_i μ(i)·R(i,j) *)
+(* ---- 1.4 One step and the one-step decomposition ---- *)
+(* One-step decomposition: K*mu(j) == delta*u j + (1-delta)*sum_i mu(i)*R(i,j) *)
 Lemma tv_step_decomp : forall (Homd : real_lt real_zero tv_omd)
                               (mu : list Real -> Real) (j : list Real),
   real_eq (real_list_sum (list Real) mu states) real_one ->
@@ -680,7 +694,7 @@ Proof.
               (real_list_sum (list Real)
                  (fun i : list Real =>
                     real_mult (mu i) (real_mult tv_omd (tv_r_kernel Homd i j))) states))).
-  - (* Σ μ·K ≈ Σ (μ·δu + μ·omd·R) ≈ Σ μ·δu + Σ μ·omd·R *)
+  - (* sum mu*K == sum (mu*deltau + mu*omd*R) == sum mu*deltau + sum mu*omd*R *)
     apply (real_eq_trans
              (real_list_sum (list Real)
                 (fun i : list Real => real_mult (mu i) (K i j)) states)
@@ -711,7 +725,7 @@ Proof.
                (fun i : list Real => real_mult (mu i) (real_mult delta (u j)))
                (fun i : list Real =>
                   real_mult (mu i) (real_mult tv_omd (tv_r_kernel Homd i j))) states).
-  - (* (Σ μ·δu) + (Σ μ·omd·R) ≈ δ·u j + omd·Σ μ·R *)
+  - (* (sum mu*deltau) + (sum mu*omd*R) == delta*u j + omd*sum mu*R *)
     apply (RealSetoid.real_eq_plus_compat
              (real_list_sum (list Real)
                 (fun i : list Real => real_mult (mu i) (real_mult delta (u j))) states)
@@ -759,7 +773,7 @@ Proof.
                    states).
 Qed.
 
-(* 单步保持归一化 *)
+(* One step preserves normalization *)
 Lemma tv_step_norm : forall mu : list Real -> Real,
   real_eq (real_list_sum (list Real) mu states) real_one ->
   real_eq (real_list_sum (list Real) (tv_step mu) states) real_one.
@@ -824,7 +838,7 @@ Proof.
       * exact Hmu.
 Qed.
 
-(* ---- 1.5 |Σ f·R| ≤ Σ|f|·R ---- *)
+(* ---- 1.5 |sum f*R| <= sum|f|*R ---- *)
 Lemma tv_abs_row : forall (Homd : real_lt real_zero tv_omd)
                           (f : list Real -> Real) (j : list Real),
   real_le
@@ -861,11 +875,11 @@ Proof.
              (fun i : list Real => real_mult (f i) (tv_r_kernel Homd i j))).
 Qed.
 
-(* ---- 1.6 主定理 A：双点 TV 收缩 ----
-   TV(K·μ, K·ν) ≤ (1−δ)·TV(μ,ν)。
-   δ<1 支：Doeblin 残差分解（K = δ·u + (1−δ)·R，R 行归一化）；
-   δ=1 支：minorization 逼出 K(i,j) == u j（非负零和逐点归零），
-   两侧 TV 均 ≈ 0（real_le 的 eq 支闭合）。 *)
+(* ---- 1.6 Main theorem A: two-point TV contraction ----
+   TV(K*mu, K*nu) <= (1-delta)*TV(mu,nu).
+   delta<1 branch: the Doeblin residual decomposition (K = delta*u + (1-delta)*R, R row-normalized);
+   delta=1 branch: the minorization forces K(i,j) == u j (zero-sum pointwise annihilation),
+   both TV sides == 0 (closed on the eq branch of real_le). *)
 Theorem tv_doeblin_contraction : forall mu nu : list Real -> Real,
   real_eq (real_list_sum (list Real) mu states) real_one ->
   real_eq (real_list_sum (list Real) nu states) real_one ->
@@ -874,9 +888,9 @@ Theorem tv_doeblin_contraction : forall mu nu : list Real -> Real,
 Proof.
   intros mu nu Hmu Hnu.
   destruct delta_le_one as [Hdlt | Hd1].
-  - (* ---- 支 1：δ < 1，Doeblin 残差分解 ---- *)
+  - (* ---- Branch 1: delta < 1, the Doeblin residual decomposition ---- *)
     assert (Homd : real_lt real_zero tv_omd) by exact (tv_omd_pos_of_lt Hdlt).
-    (* 逐点：|K·μ(j) − K·ν(j)| ≤ omd·Σ_i |μ(i)−ν(i)|·R(i,j) *)
+    (* Pointwise: |K*mu(j) - K*nu(j)| <= omd*sum_i |mu(i)-nu(i)|*R(i,j) *)
     assert (Hpt : forall j : list Real,
       real_le (real_abs (real_minus_r (tv_step mu j) (tv_step nu j)))
               (real_mult tv_omd
@@ -1068,9 +1082,9 @@ Proof.
                           real_mult (real_minus_r (mu i) (nu i))
                                     (tv_r_kernel Homd i j)) states))
                  Hdiffj).
-      + (* 子目标2：real_le (abs B) (mult B)——Hq1/Hq1x/Hq2 链收尾 exact Hq2 *)
-      (* |omd·ΣF| == omd·|ΣF|（|omd| == omd）+ 逐点 |Fi| == |μi−νi|·R 换形 *)
-      (* |F| 的换形恒等：Σ|F| == Σ(|μi−νi|·R)（逐点 |Fi| == |μi−νi|·R） *)
+      + (* Subgoal 2: real_le (abs B) (mult B) -- the Hq1/Hq1x/Hq2 chain closes by exact Hq2 *)
+      (* |omd*sum F| == omd*|sum F| (|omd| == omd) plus the pointwise |Fi| == |mu_i-nu_i|*R reshaping *)
+      (* The reshaping identity for |F|: sum|F| == sum(|mu_i-nu_i|*R) (pointwise |Fi| == |mu_i-nu_i|*R) *)
       assert (Hq1 : real_eq
                       (real_list_sum (list Real)
                          (fun i : list Real =>
@@ -1104,7 +1118,7 @@ Proof.
                       (tvd_abs_le_id (tv_r_kernel Homd i j)
                          (tv_r_nonneg Homd i j)))).
       }
-      (* A := |omd·ΣF| == |omd|·|ΣF| == omd·|ΣF|（= BM） *)
+      (* A := |omd*sum F| == |omd|*|sum F| == omd*|sum F| (= BM) *)
       assert (Hq1x : real_eq
                        (real_abs (real_mult tv_omd
                                     (real_list_sum (list Real)
@@ -1145,8 +1159,8 @@ Proof.
                                          real_mult (real_minus_r (mu i) (nu i))
                                                    (tv_r_kernel Homd i j)) states))))).
       }
-      (* Hq2 : |omd·ΣF| ≤ omd·Σ(|μi−νi|·R)：
-         leg1 eq-le 桥（Hq1x）；leg2 abs_sum_le（mult_compat_r）+ Hq1 换形。 *)
+      (* Hq2 : |omd*sum F| <= omd*sum(|mu_i-nu_i|*R):
+         leg1 the eq-le bridge (Hq1x); leg2 abs_sum_le (mult_compat_r) + the Hq1 reshaping. *)
       assert (Hq2 : real_le
                       (real_abs (real_mult tv_omd
                                    (real_list_sum (list Real)
@@ -1193,7 +1207,7 @@ Proof.
       }
       exact Hq2.
     }
-    (* 求和：Σ_j |diff j| ≤ omd·Σ_i |μi−νi|（swap + R 行归一化收尾） *)
+    (* Summing: sum_j |diff j| <= omd*sum_i |mu_i-nu_i| (swap + R row normalization close) *)
     assert (Hsum : real_le
                      (real_list_sum (list Real)
                         (fun j : list Real =>
@@ -1218,11 +1232,11 @@ Proof.
                                      (tv_r_kernel Homd i j)) states))
                         states)).
       { apply (real_list_sum_le (list Real)). intro j. exact (Hpt j). }
-      (* 中间项取 HA 的 RHS 形（对齐 HA），eq 链换序收尾：
-         Σ_j (omd·g j) == omd·Σ_j g（常数提取）
-                     == omd·Σ_j Σ_i (wi·R_ij)（ext 自反包裹）
-                     == omd·Σ_i Σ_j (wi·R_ij)（双和交换）
-                     == omd·Σ_i wi（逐点 linear + 行归一化 + ×1 消去） *)
+      (* The middle term takes the RHS shape of HA (aligned with HA); the eq chain reorders and closes:
+         sum_j (omd*g j) == omd*sum_j g (constant extraction)
+                     == omd*sum_j sum_i (wi*R_ij) (ext reflexivity wrap)
+                     == omd*sum_i sum_j (wi*R_ij) (double-sum swap)
+                     == omd*sum_i wi (pointwise linear + row normalization + *1 cancellation) *)
       apply (real_le_trans _
                (real_list_sum (list Real)
                   (fun j : list Real =>
@@ -1245,7 +1259,7 @@ Proof.
                   (real_list_sum (list Real)
                      (fun i : list Real =>
                         real_abs (real_minus_r (mu i) (nu i))) states)).
-        { (* Σ_j Σ_i (wi·R_ij) == Σ_i Σ_j (wi·R_ij) == Σ_i wi *)
+        { (* sum_j sum_i (wi*R_ij) == sum_i sum_j (wi*R_ij) == sum_i wi *)
           apply (real_eq_trans _
                    (real_list_sum (list Real)
                       (fun i : list Real =>
@@ -1267,7 +1281,7 @@ Proof.
                      (fun i : list Real =>
                         real_abs (real_minus_r (mu i) (nu i))) states).
             intro i.
-            (* Σ_j (wi·R_ij) == wi·Σ_j R_ij == wi·1 == wi *)
+            (* sum_j (wi*R_ij) == wi*sum_j R_ij == wi*1 == wi *)
             apply (real_eq_trans _
                      (real_mult (real_abs (real_minus_r (mu i) (nu i)))
                                 (real_list_sum (list Real)
@@ -1288,7 +1302,7 @@ Proof.
               * exact (real_mult_one
                          (real_abs (real_minus_r (mu i) (nu i)))).
         }
-        (* leg2：Σ_j (omd·g j) == omd·Σ_j g == omd·Σ_i wi *)
+        (* leg2: sum_j (omd*g j) == omd*sum_j g == omd*sum_i wi *)
         apply (RealSetoid.real_eq_le _ _).
         apply (real_eq_trans _
                  (real_mult tv_omd
@@ -1324,7 +1338,7 @@ Proof.
           -- apply real_eq_refl.
           -- exact Hchain.
     }
-    (* TV 完成：half·Σ|diff| ≤ half·omd·Σ|μ−ν| == omd·TV(μ,ν) *)
+    (* TV done: half*sum|diff| <= half*omd*sum|mu-nu| == omd*TV(mu,nu) *)
     apply (RealSetoid.real_le_id_r
              (tv_doeblin (tv_step mu) (tv_step nu))
              (real_mult tv_half
@@ -1337,8 +1351,8 @@ Proof.
                (real_list_sum (list Real)
                   (fun i : list Real =>
                      real_abs (real_minus_r (mu i) (nu i))) states)).
-    + (* half·Σ|diff| ≤ half·(omd·Σ|μ−ν|)：常数在左，用 compat_r +
-         lt→le 桥（Or inl 注入）供非负前提 *)
+    + (* half*sum|diff| <= half*(omd*sum|mu-nu|): constant on the left, via compat_r +
+         the lt->le bridge (Or inl injection) supplying the nonneg premise *)
       exact (real_le_mult_compat_r tv_half
                (real_list_sum (list Real)
                   (fun j : list Real =>
@@ -1349,7 +1363,7 @@ Proof.
                         real_abs (real_minus_r (mu i) (nu i))) states))
                (inl tv_half_pos)
                Hsum).
-  - (* ---- 支 2：δ == 1（退化支，eq 闭合） ---- *)
+  - (* ---- Branch 2: delta == 1 (degenerate branch, closed by eq) ---- *)
     assert (HKeq : forall i j : list Real, InT j states -> real_eq (K i j) (u j)).
     { intros i j Hj.
       assert (Hgnonneg : forall w : list Real,
@@ -1408,8 +1422,8 @@ Proof.
                    (real_plus (real_minus_r (K i j) (real_mult delta (u j)))
                               (real_mult delta (u j)))
                    (real_plus real_zero (real_mult delta (u j)))).
-          (* 逐项换形：minus==0（Hgj）、duj==duj ⟹ 加法保 eq；
-             再 0+duj==duj（tvd_plus_zero_l）完成 *)
+          (* Itemwise reshaping: minus==0 (Hgj), duj==duj implies addition preserves eq;
+             then 0+duj==duj (tvd_plus_zero_l) finishes *)
           * apply (RealSetoid.real_eq_plus_compat
                      (real_minus_r (K i j) (real_mult delta (u j)))
                      (real_mult delta (u j))
@@ -1446,7 +1460,7 @@ Proof.
           apply (RealSetoid.real_eq_mult_compat (m i) (K i j) (m i) (u j)).
           * apply real_eq_refl.
           * exact (HKeq i j Hj).
-        + (* Σ(m·u) == u·Σm == u·1（linear_r + 归一化 Hm） *)
+        + (* sum(m*u) == u*sum m == u*1 (linear_r + normalization Hm) *)
           apply (real_eq_trans _
                      (real_mult (u j) (real_list_sum (list Real) m states)) _).
           * exact (real_list_sum_linear_r (list Real) (u j) m states).
@@ -1514,7 +1528,7 @@ Proof.
                  (tv_doeblin mu nu) real_zero (tv_doeblin mu nu)).
         + exact (tv_omd_eq_zero Hd1).
         + apply real_eq_refl.
-      - (* 0·TV == TV·0 == 0（real_mult_zero 零在右，comm 桥） *)
+      - (* 0*TV == TV*0 == 0 (real_mult_zero zero-on-right, comm bridge) *)
         apply (real_eq_trans (real_mult real_zero (tv_doeblin mu nu))
                  (real_mult (tv_doeblin mu nu) real_zero)).
         + exact (real_mult_comm real_zero (tv_doeblin mu nu)).
@@ -1524,7 +1538,7 @@ Proof.
              (real_mult tv_omd (tv_doeblin mu nu)) HLHS (real_eq_sym _ _ HRHS)).
 Qed.
 
-(* ---- 1.7 迭代收缩：TV(Kⁿ·μ, Kⁿ·ν) ≤ (1−δ)ⁿ·TV(μ,ν) ---- *)
+(* ---- 1.7 Iterated contraction: TV(K^n*mu, K^n*nu) <= (1-delta)^n*TV(mu,nu) ---- *)
 Fixpoint tv_rpow (a : Real) (n : nat) : Real :=
   match n with
   | 0%nat => real_one
@@ -1554,7 +1568,7 @@ Theorem tv_doeblin_iter : forall (n : nat) (mu nu : list Real -> Real),
 Proof.
   intro n. induction n as [| n IH]; intros mu nu Hmu Hnu.
   - apply (RealSetoid.real_eq_le).
-    (* TV == TV·1 == 1·TV == tv_rpow tv_omd 0 · TV *)
+    (* TV == TV*1 == 1*TV == tv_rpow tv_omd 0 * TV *)
     exact (real_eq_trans (tv_doeblin mu nu)
              (real_mult (tv_doeblin mu nu) real_one)
              (real_mult real_one (tv_doeblin mu nu))
@@ -1574,7 +1588,7 @@ Proof.
                   (real_mult (tv_rpow tv_omd n) (tv_doeblin mu nu)))
                (real_mult (tv_rpow tv_omd (Datatypes.S n)) (tv_doeblin mu nu))).
       * exact (real_mult_assoc tv_omd (tv_rpow tv_omd n) (tv_doeblin mu nu)).
-      * (* 常数在左：omd·TVn ≤ omd·(rpow·TV)（compat_r） *)
+      * (* Constant on the left: omd*TVn <= omd*(rpow*TV) (compat_r) *)
         exact (real_le_mult_compat_r tv_omd
                  (tv_doeblin (tv_titer n mu) (tv_titer n nu))
                  (real_mult (tv_rpow tv_omd n) (tv_doeblin mu nu))
@@ -1586,13 +1600,13 @@ End TVRealWorld.
 
 
 
-(* ################ Part 2：δ* := e^{−2γ/T} 显式常数实例（评审 11 P4 卖点接续）####
-   双界 logits 前提（−γ ≤ z i j ≤ γ、γ > 0、T > 0、枚举非空 n_pos）下，
-   δ 接口（Section TVRealWorld 字段面：δ 正性 / δ ≤ 1 / 核下界 δ·u ≤ K）
-   被显式常数 δ* := e^{−2γ/T} 满足（lo·lo 形，零 eps 余量损耗），并以该
-   常数消解主迭代件，闭出显式率 (1 − e^{−2γ/T})ⁿ。γ 即论文/QK 管线记号 Δ。
-   诚实接口 abs_sum_le_list（|Σf| ≤ Σ|f|，解析二分）照存档件口径保持为
-   前提位——构造性逻辑下该形不可由基座消解，随接口显式携带。 *)
+(* ################ Part 2. The explicit-constant instance delta* := e^(-2*gamma/T) ####
+   Under the two-sided logit bounds (-gamma <= z i j <= gamma, gamma > 0, T > 0, nonempty enumeration n_pos),
+   the delta interface (the Section TVRealWorld field face: delta positivity / delta <= 1 / kernel lower bound delta*u <= K)
+   is satisfied by the explicit constant delta* := e^(-2*gamma/T) (the lo*lo form, zero eps slack loss), and the
+   main iterate theorem is resolved with this constant, closing the explicit rate (1 - e^(-2*gamma/T))^n. gamma is the paper/QK-pipeline Delta.
+   The honest interface abs_sum_le_list (|sum f| <= sum|f|, analytic bisection) stays a premise, as in Part 1 --
+   under constructive logic this shape is not resolvable from the base; it travels explicitly with the interface. *)
 
 Section TVDStar.
 
@@ -1607,13 +1621,13 @@ Variable z_lo : forall i j : list Real, real_le (real_opp gamma) (z i j).
 Variable z_hi : forall i j : list Real, real_le (z i j) gamma.
 
 Definition tvd_invT : Real := real_inv_pos Ttemp Ttemp_pos.
-Definition tvd_tg : Real := real_mult gamma tvd_invT.                  (* γ/T *)
-Definition tvd_lo : Real := real_exp_neg tvd_tg.                       (* e^{−γ/T} *)
+Definition tvd_tg : Real := real_mult gamma tvd_invT.                  (* gamma/T *)
+Definition tvd_lo : Real := real_exp_neg tvd_tg.                       (* e^(-gamma/T) *)
 Definition tvd_hi : Real :=
-  real_exp_neg (real_mult (real_opp gamma) tvd_invT).                  (* e^{+γ/T} *)
+  real_exp_neg (real_mult (real_opp gamma) tvd_invT).                  (* e^(+gamma/T) *)
 Definition tvd_hi_pos : real_lt real_zero tvd_hi :=
   real_exp_neg_pos (real_mult (real_opp gamma) tvd_invT).
-Definition tvd_dstar : Real := real_exp_neg (real_plus tvd_tg tvd_tg). (* e^{−2γ/T} *)
+Definition tvd_dstar : Real := real_exp_neg (real_plus tvd_tg tvd_tg). (* e^(-2*gamma/T) *)
 Definition tvd_expz (i j : list Real) : Real :=
   real_exp_neg (real_mult (real_opp (z i j)) tvd_invT).                (* e^{z(i,j)/T} *)
 Definition tvd_Z (i : list Real) : Real :=
@@ -1625,7 +1639,7 @@ Definition tvd_nhi_pos : real_lt real_zero tvd_nhi :=
 Definition tvd_u (j : list Real) : Real :=
   real_inv_pos (real_of_nat (length states)) n_pos.
 
-(* ---- 2.0 e^{−0} == 1（cauchy 层 zero 桥） ---- *)
+(* ---- 2.0 e^(-0) == 1 (the cauchy-layer zero bridge) ---- *)
 Lemma tvd_exp_neg_zero : real_eq (real_exp_neg real_zero) real_one.
 Proof.
   apply (real_eq_trans (real_exp_neg real_zero)
@@ -1637,7 +1651,7 @@ Proof.
     + exact cauchy_real_exp_zero.
 Qed.
 
-(* ---- 2.1 expz 双界：lo ≤ expz i j ≤ hi（z 下/上界两支） ---- *)
+(* ---- 2.1 The expz two-sided bound: lo <= expz i j <= hi (the lower/upper z branches) ---- *)
 Lemma tvd_expz_ge_lo : forall i j : list Real, real_le tvd_lo (tvd_expz i j).
 Proof.
   intros i j.
@@ -1662,7 +1676,7 @@ Proof.
               (real_inv_pos_pos Ttemp Ttemp_pos) Hopp)).
 Qed.
 
-(* ---- 2.2 分母上界：Z i ≤ n·hi（逐点 + 常数和） ---- *)
+(* ---- 2.2 Denominator upper bound: Z i <= n*hi (pointwise + constant sum) ---- *)
 Lemma tvd_Z_le : forall i : list Real,
   real_le (tvd_Z i) (real_mult tvd_n tvd_hi).
 Proof.
@@ -1675,7 +1689,7 @@ Proof.
     exact (tvd_list_sum_const (list Real) tvd_hi states).
 Qed.
 
-(* ---- 2.3 分母正性（nil 支以 n_pos 荒谬消去；list 非空 ⟹ 严格正） ---- *)
+(* ---- 2.3 Denominator positivity (the nil branch eliminated by n_pos absurdity; a nonempty list is strictly positive) ---- *)
 Lemma tvd_list_sum_pos : forall (l : list (list Real)) (f : list Real -> Real),
   real_lt real_zero (real_of_nat (length l)) ->
   (forall j : list Real, real_lt real_zero (f j)) ->
@@ -1712,7 +1726,7 @@ Proof.
            (fun j => real_exp_neg_pos (real_mult (real_opp (z i j)) tvd_invT))).
 Qed.
 
-(* ---- 2.4 核与均匀参考（正性证书构造性携带）；行归一化 ---- *)
+(* ---- 2.4 Kernel and uniform reference (positivity certificates carried constructively); row normalization ---- *)
 Definition tvd_K (i j : list Real) : Real :=
   real_mult (tvd_expz i j) (real_inv_pos (tvd_Z i) (tvd_Z_pos i)).
 
@@ -1772,7 +1786,7 @@ Proof.
   - exact (real_inv_pos_correct (real_of_nat (length states)) n_pos).
 Qed.
 
-(* ---- 2.5 lo·hi == 1（exp_neg_plus 反向 + γ/T + (−γ/T) == 0） ---- *)
+(* ---- 2.5 lo*hi == 1 (exp_neg_plus reversal + gamma/T + (-gamma/T) == 0) ---- *)
 Lemma tvd_lo_hi_mult_one : real_eq (real_mult tvd_lo tvd_hi) real_one.
 Proof.
   apply (real_eq_trans (real_mult tvd_lo tvd_hi)
@@ -1798,7 +1812,7 @@ Proof.
       * exact cauchy_real_exp_zero.
 Qed.
 
-(* ---- 2.6 接口 δ 字段：正性与 ≤ 1（0 ≤ γ/T + γ/T ⟹ e^{−2γ/T} ≤ e^{−0}） ---- *)
+(* ---- 2.6 The interface delta field: positivity and <= 1 (0 <= gamma/T + gamma/T implies e^(-2*gamma/T) <= e^(-0)) ---- *)
 Lemma tvd_tg_pos : real_lt real_zero tvd_tg.
 Proof.
   exact (real_mult_pos_compat gamma tvd_invT gamma_pos (real_inv_pos_pos Ttemp Ttemp_pos)).
@@ -1822,7 +1836,7 @@ Proof.
   - apply (RealSetoid.real_eq_le _ _). exact tvd_exp_neg_zero.
 Qed.
 
-(* ---- 2.7 逆的分裂：inv(n·hi) == inv n·inv hi（real_inv_unique 吸收链） ---- *)
+(* ---- 2.7 Splitting the inverse: inv(n*hi) == inv n * inv hi (the real_inv_unique absorption chain) ---- *)
 Lemma tvd_inv_split : real_eq (real_inv_pos tvd_nhi tvd_nhi_pos)
   (real_mult (real_inv_pos tvd_n n_pos) (real_inv_pos tvd_hi tvd_hi_pos)).
 Proof.
@@ -1855,7 +1869,7 @@ Proof.
            Hab Hac).
 Qed.
 
-(* ---- 2.8 零余量代数核：δ*·u j == lo·inv(n·hi) ---- *)
+(* ---- 2.8 The zero-slack algebraic core: dstar * u j == lo*inv(n*hi) ---- *)
 Lemma tvd_dstar_u_eq_lo_inv : forall j : list Real,
   real_eq (real_mult tvd_dstar (tvd_u j))
           (real_mult tvd_lo (real_inv_pos tvd_nhi tvd_nhi_pos)).
@@ -1905,7 +1919,7 @@ Proof.
                      (real_eq_refl tvd_lo) (real_eq_sym _ _ tvd_inv_split)).
 Qed.
 
-(* ---- 2.9 接口字段消解：δ*·u ≤ K（零 eps 余量） ---- *)
+(* ---- 2.9 Interface field resolution: dstar * u <= K (zero eps slack) ---- *)
 Lemma tvd_minorization : forall i j : list Real,
   real_le (real_mult tvd_dstar (tvd_u j)) (tvd_K i j).
 Proof.
@@ -1932,15 +1946,15 @@ Proof.
 Qed.
 
 
-(* ---- 2.9b 位 minorization 证书供给登记：语句与节位 minorization 逐字同型 ----
-   实例层核行供给锚＝tvd_minorization（本节 2.9；载体代换 delta := tvd_dstar、
-   u := tvd_u、K := tvd_K；核行随机与正性由 tvd_K_row/tvd_Z_pos 系构造承载，
-   cf2 核行供给面经树内检索由本件实例层承担）。原假设位声明与既有定理签名
-   零改动。 *)
+(* ---- 2.9b The instance-level minorization certificate: the statement is verbatim of the same shape as the section minorization ----
+   The instance-layer kernel-row certificate is tvd_minorization (section 2.9 above; carrier substitution delta := tvd_dstar,
+   u := tvd_u, K := tvd_K; kernel row-stochasticity and positivity are carried constructively by the tvd_K_row/tvd_Z_pos family;
+   the cf2 kernel-row certificate face is covered by this instance layer). The original premise-position declarations
+   and existing theorem signatures are unchanged. *)
 Theorem tvd_minorization_supply : forall i j : list Real,
   real_le (real_mult tvd_dstar (tvd_u j)) (tvd_K i j).
 Proof. exact tvd_minorization. Qed.
-(* ---- 2.10 装配：δ 接口字段面被显式常数满足（Set 层 And，定理 5.6b 同款口径） ---- *)
+(* ---- 2.10 Assembly: the delta interface field face is satisfied by the explicit constant (Set-layer And, the theorem-5.6b pattern) ---- *)
 Theorem tvd_dstar_instance :
   And (real_lt real_zero tvd_dstar)
   (And (real_le tvd_dstar real_one)
@@ -1959,8 +1973,8 @@ Proof.
         -- exact tvd_u_norm.
 Qed.
 
-(* ---- 2.11 主定理：显式率 (1 − e^{−2γ/T})ⁿ（主迭代件以 δ* 消解；
-        诚实接口 abs_sum_le_list 随前提位显式携带） ---- *)
+(* ---- 2.11 Main theorem: the explicit rate (1 - e^(-2*gamma/T))^n (the main iterate theorem resolved with delta*;
+        the honest interface abs_sum_le_list travels explicitly with the premise position) ---- *)
 Theorem tvd_dstar_iter_contraction :
   (forall f : list Real -> Real,
      real_le (real_abs (real_list_sum (list Real) f states))

@@ -1,10 +1,31 @@
-(* ==========================================================================)
-   UpAblD1S14_UpReqCauchy.v — UpReqCauchy 八条待供给语句在具体 Real 实例上的显式供给
-   使命: strict/strong concavity、entropy_tangent、r_arch_pow、lim_metric_approx 五条无条件供给，metric_triangle_plain 与 le_all_eps_zero 两条条件形，weak_trich 具体实例供给。
-   依赖: CW_ConstructiveWorld_219、UpReqAlgebra、CW220_Extensions；Stdlib QArith、QArith.Qabs、Setoid、Morphisms、Arith、Lia、Lqa。
-   对标: 阿基米德性质、极限的距离刻画（ε-N）与熵函数凹性不等式。
-   构造性: 语句面全 Set 层（接口的 Or/Not 亦 Set 层）；全件 Qed 闭合、零承认词面；两条条件供给以全称前提显式承载，Print Assumptions 全 Closed。
-   编译配方: Rocq 9.1 直调 coqc 编译（不带 -Q 包映射），cpu_guard 包裹限载；输出一律 -o 临时目录，树内 .vo 不重写。
+(* ==========================================================================
+   UpAblD1S14_UpReqCauchy.v - explicit supply of the eight UpReqCauchy
+   pending-supply statements at the concrete Real instance.
+   Mission.
+     Unconditional supply of five stations: strict/strong concavity,
+     entropy_tangent, r_arch_pow, lim_metric_approx; conditional-form supply
+     of two stations: metric_triangle_plain and le_all_eps_zero;
+     concrete-instance supply of weak_trich.
+   Dependencies.
+     CW_ConstructiveWorld_219; UpReqAlgebra; CW220_Extensions; S01-S15 chain
+     per Require face; Stdlib QArith, QArith.Qabs, Setoid, Morphisms, Arith,
+     Lia, Lqa.
+   References.
+     The Archimedean property; the epsilon-N distance characterization of
+     limits; concavity inequalities for entropy-type functions.
+   Constructivity.
+     Statement faces are Set-layer throughout (the interface Or/Not are
+     Set-layer as well); the interface projection predicates (real_eq, real_lt, real_le,
+     real_lim at the RealEnhancedReal instance) are canonically stated at their
+     definitional raw-layer forms real_eq, real_lt, real_le, real_lim,
+     discharged verbatim by exact; the piece is Qed-closed everywhere with
+     zero admission wordings; the two conditional supplies carry their
+     premises explicitly as universal hypotheses; Print Assumptions all
+     Closed.
+   Build.
+     Rocq 9.1 direct rocq c compile (no -Q package mapping), cpu_guard
+     thermal wrapper for load control; outputs go to a scratch directory;
+     in-tree .vo files are never rewritten.
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -32,53 +53,54 @@ From Stdlib Require Import Lqa.
 Import RealInterfaceEnhancedMod.
 Open Scope Q_scope.
 
-(* ============ 供给基础辅件（本件自持） ============ *)
+(* ============ supply-auxiliary foundations (self-contained in this piece) ============ *)
 
-(* opp(opp x) == x（对逐 eps 的 real_eq；经 real_opp_proj 两次投影） *)
-Lemma uabd1s14_cau_opp_opp : forall x : Real, req (opp (opp x)) x.
+(* opp(opp x) == x (real_eq pointwise in eps; via the real_opp_proj projection twice) *)
+Lemma uabd1s14_cau_opp_opp : forall x : Real, real_eq (opp (opp x)) x.
 Proof.
   intros x.
   change (real_eq (opp (opp x)) x).
   apply real_eq_of_zero_diff.
   intro n.
+  apply qeq_imp_qeqT.
   assert (H1 : projT1 (opp (opp x)) n == - projT1 (opp x) n)
-    by exact (real_opp_proj (real_opp x) n).
+    by exact (qeqT_imp_qeq _ _ (real_opp_proj (real_opp x) n)).
   assert (H2 : projT1 (opp x) n == - projT1 x n)
-    by exact (real_opp_proj x n).
+    by exact (qeqT_imp_qeq _ _ (real_opp_proj x n)).
   rewrite H1. rewrite H2.
   rewrite (Qopp_involutive (projT1 x n)).
   ring.
 Qed.
 
-(* half := inv_pos(1+1)（正性见证同 req_half_pos，UpReqAlgebra） *)
+(* half := inv_pos(1+1) (positivity witness same as req_half_pos of UpReqAlgebra) *)
 Definition uabd1s14_cau_half :=
   inv_pos (plus one one) (plus_positive one one one_pos one_pos).
 
-(* kappa 实例：κ := exp_neg half（κ>0 与 κ<1 均由接口字段直接推得） *)
+(* kappa instance: kappa := exp_neg half (both kappa>0 and kappa<1 follow directly from the interface fields) *)
 Definition uabd1s14_cau_kappa := exp_neg uabd1s14_cau_half.
 
-(* 幂函数副本：与源模块节内 Fixpoint req_r_pow 逐层展开相同（one/mult 相同） *)
+(* power-function replica: the same layer-by-layer unfolding as the in-section Fixpoint req_r_pow of the source module (same one/mult) *)
 Fixpoint uabd1s14_cau_rpow (x : Real) (n : nat) : Real :=
   match n with
   | O => one
   | Datatypes.S m => mult x (uabd1s14_cau_rpow x m)
   end.
 
-(* ============ §A1 · strict_concavity 供给（实例 entropy_gradient := opp） ============ *)
-(* 源模块语句：forall x y : R, lt x y -> lt (entropy_gradient y) (entropy_gradient x) *)
+(* ============ §A1 · strict_concavity supply (instance entropy_gradient := opp) ============ *)
+(* source-module statement: forall x y : R, real_lt x y -> real_lt (entropy_gradient y) (entropy_gradient x) *)
 Theorem uabd1s14_cau_strict_concavity_supply :
-  forall x y : Real, lt x y -> lt (opp y) (opp x).
+  forall x y : Real, real_lt x y -> real_lt (opp y) (opp x).
 Proof.
   intros x y H.
   exact (opp_lt_compat x y H).
 Qed.
 
-(* ============ §A2 · strong_concavity 供给（实例 mu := one，entropy_gradient := opp） ============ *)
-(* 源模块语句：forall x y : R, lt x y -> le (mult mu (req_minus y x))                *)
-(*   (req_minus (entropy_gradient x) (entropy_gradient y))                        *)
+(* ============ §A2 · strong_concavity supply (instances mu := one, entropy_gradient := opp) ============ *)
+(* source-module statement: forall x y : R, real_lt x y -> real_le (mult mu (req_minus y x))                *)
+(*   (req_minus (entropy_gradient x) (entropy_gradient y))                                        *)
 Theorem uabd1s14_cau_strong_concavity_supply :
   forall x y : Real,
-    le (mult one (req_minus y x)) (req_minus (opp x) (opp y)).
+    real_le (mult one (req_minus y x)) (req_minus (opp x) (opp y)).
 Proof.
   intros x y.
   apply (lt_le_iff _ _). right.
@@ -98,12 +120,12 @@ Proof.
     + apply plus_comm.
 Qed.
 
-(* ============ §A3 · entropy_tangent 供给（实例 entropy := 零函数，entropy_gradient := 零函数） ============ *)
-(* 源模块语句：forall x y : R,                                                     *)
-(*   le (entropy y) (plus (entropy x) (mult (entropy_gradient x) (req_minus y x))) *)
+(* ============ §A3 · entropy_tangent supply (instances entropy := zero function, entropy_gradient := zero function) ============ *)
+(* source-module statement: forall x y : R,                                                                       *)
+(*   real_le (entropy y) (plus (entropy x) (mult (entropy_gradient x) (req_minus y x)))                                *)
 Theorem uabd1s14_cau_entropy_tangent_supply :
   forall x y : Real,
-    le zero (plus zero (mult zero (req_minus y x))).
+    real_le zero (plus zero (mult zero (req_minus y x))).
 Proof.
   intros x y.
   apply (lt_le_iff _ _). right.
@@ -122,19 +144,19 @@ Proof.
     + apply mult_zero.
 Qed.
 
-(* ============ §A4 · r_arch_pow 供给（实例 kappa := exp_neg half） ============ *)
-(* 源模块语句：forall (a : R), lt zero a -> forall eps : R, lt zero eps ->           *)
-(*   sigT (fun n : nat => lt (mult a (req_r_pow kappa n)) eps)                    *)
+(* ============ §A4 · r_arch_pow supply (instance kappa := exp_neg half) ============ *)
+(* source-module statement: forall (a : R), real_lt zero a -> forall eps : R, real_lt zero eps ->           *)
+(*   sigT (fun n : nat => real_lt (mult a (req_r_pow kappa n)) eps)                                    *)
 Theorem uabd1s14_cau_r_arch_pow_supply :
-  forall (a : Real), lt zero a ->
-    forall eps : Real, lt zero eps ->
+  forall (a : Real), real_lt zero a ->
+    forall eps : Real, real_lt zero eps ->
     sigT (fun n : nat =>
-      lt (mult a (uabd1s14_cau_rpow uabd1s14_cau_kappa n)) eps).
+      real_lt (mult a (uabd1s14_cau_rpow uabd1s14_cau_kappa n)) eps).
 Proof.
   intros a Ha eps Heps.
-  assert (Hk1 : lt zero uabd1s14_cau_kappa).
+  assert (Hk1 : real_lt zero uabd1s14_cau_kappa).
   { apply exp_neg_pos. }
-  assert (Hk2 : lt uabd1s14_cau_kappa one).
+  assert (Hk2 : real_lt uabd1s14_cau_kappa one).
   { apply (lt_id_r (exp_neg uabd1s14_cau_half) (exp_neg zero) one).
     - apply exp_neg_zero.
     - apply (exp_neg_decr zero uabd1s14_cau_half).
@@ -142,18 +164,18 @@ Proof.
   exact (BudgetReal.r_arch_pow_real uabd1s14_cau_kappa Hk1 Hk2 a Ha eps Heps).
 Qed.
 
-(* ============ §A5 · lim_metric_approx 供给（ε-N 论证链，本件唯一实质构造） ============ *)
-(* 源模块语句：forall (u : nat -> R) (l : R), lim u l -> forall eps : R, lt zero eps -> *)
-(*   sigT (fun N : nat => forall n : nat, NatLe N n -> lt (metric (u n) l) eps)    *)
+(* ============ §A5 · lim_metric_approx supply (epsilon-N argument chain; the only substantive construction of this piece) ============ *)
+(* source-module statement: forall (u : nat -> R) (l : R), real_lim u l -> forall eps : R, real_lt zero eps -> *)
+(*   sigT (fun N : nat => forall n : nat, NatLe N n -> real_lt (metric (u n) l) eps)                     *)
 Theorem uabd1s14_cau_lim_metric_supply :
-  forall (u : nat -> Real) (l : Real), lim u l ->
-    forall eps : Real, lt zero eps ->
+  forall (u : nat -> Real) (l : Real), real_lim u l ->
+    forall eps : Real, real_lt zero eps ->
     sigT (fun N : nat => forall n : nat, NatLe N n ->
-      lt (metric (u n) l) eps).
+      real_lt (metric (u n) l) eps).
 Proof.
   intros u l Hu eps Heps.
   destruct Heps as [e0 [He0 [Ne HNe]]].
-  (* e0/4 与 e0/2 的 Q 正性（正数乘正有理数的正性） *)
+  (* Q positivity of e0/4 and e0/2 (positivity of a positive number times a positive rational) *)
   assert (He0' : 0 < e0) by (apply QltT_to_Qlt; exact He0).
   assert (Hq4 : QltT 0 (e0 * (1#4)%Q)) by (apply Qlt_to_QltT; lra).
   assert (Hq2 : QltT 0 (e0 * (1#2)%Q)) by (apply Qlt_to_QltT; lra).
@@ -171,11 +193,11 @@ Proof.
     - apply Nat.le_max_r.
     - apply NatLe_drop. exact Hn. }
   destruct (HN1 n (NatLe_drop _ _ Hn1)) as [Hup Hdn].
-  (* real_lt_abs_bound：双向夹逼 ⟹ 逐点 Qabs 界（对固定 n，取 m 尾段） *)
+  (* real_lt_abs_bound: two-sided sandwiching implies a pointwise Qabs bound (for fixed n, take the m tail segment) *)
   destruct (real_lt_abs_bound u l (e0 * (1#4)%Q) Hq4 N1
               (fun m Hm => HN1 m Hm) n
               (NatLe_drop _ _ Hn1)) as [M HM].
-  (* metric 的投影展开：projT1 (metric (u n) l) m ≡ Qabs (projT1 (u n) m - projT1 l m) *)
+  (* metric projection unfolding: projT1 (metric (u n) l) m == Qabs (projT1 (u n) m - projT1 l m) *)
   exists (e0 * (1#2)%Q). split.
   - exact Hq2.
   - exists (Nat.max M Ne). intros m Hm.
@@ -189,12 +211,12 @@ Proof.
       - apply Nat.le_max_r.
       - apply NatLe_drop. exact Hm. }
     assert (Hzm : projT1 zero m == 0) by apply Qeq_refl.
-    (* metric 投影展开的逐引理链 *)
+    (* lemma-by-lemma chain of the metric projection unfolding *)
     assert (Habs : projT1 (metric (u n) l) m == Qabs (projT1 (u n) m - projT1 l m)).
     { cbv beta iota delta [metric real_metric].
-      rewrite (real_abs_proj (real_plus (u n) (real_opp l)) m).
-      rewrite (real_plus_proj (u n) (real_opp l) m).
-      rewrite (real_opp_proj l m).
+      rewrite (qeqT_imp_qeq _ _ (real_abs_proj (real_plus (u n) (real_opp l)) m)).
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj (u n) (real_opp l) m)).
+      rewrite (qeqT_imp_qeq _ _ (real_opp_proj l m)).
       apply Qabs_wd. ring. }
     apply Qlt_to_QltT.
     setoid_rewrite Habs.
@@ -206,42 +228,42 @@ Proof.
     lra.
 Qed.
 
-(* ============ §B · 条件形组（结论以全称前提显式承载） ============ *)
-(* metric_triangle_plain 与 le_all_eps_zero：结论为 plain Or 形序谓词，             *)
-(* 无法由逐 eps 形消去导出（源模块头注自述「序无消去」；具体层 real_le 为 Or(lt,eq)   *)
-(* 两支，取支需序上的符号判定，非现有基础引理可构造）——故以全称前提显式承载，        *)
-(* 如实申报为条件供给而非无条件供给。 *)
+(* ============ §B · conditional-form group (conclusions carried by explicit universal premises) ============ *)
+(* metric_triangle_plain and le_all_eps_zero: conclusions are plain-Or-form order  *)
+(* predicates, not derivable from the per-eps elimination form (the source module  *)
+(* header itself states "no order elimination"; concrete real_le is Or(real_lt,eq) two- *)
+(* branches; branch selection needs a sign decision — hence declared conditional. *)
 Inductive uabd1s14_cau_cond_pack2 : Type :=
 | uabd1s14_cau_cond_pack2_intro :
     (forall a b c : Real,
-       le (metric a c) (plus (metric a b) (metric b c))) ->
+       real_le (metric a c) (plus (metric a b) (metric b c))) ->
     (forall x : Real,
-       (forall eps : Real, lt zero eps -> lt x eps) -> le x zero) ->
+       (forall eps : Real, real_lt zero eps -> real_lt x eps) -> real_le x zero) ->
     uabd1s14_cau_cond_pack2.
 
 Theorem uabd1s14_cau_cond_pack2_supplied :
   (forall a b c : Real,
-     le (metric a c) (plus (metric a b) (metric b c))) ->
+     real_le (metric a c) (plus (metric a b) (metric b c))) ->
   (forall x : Real,
-     (forall eps : Real, lt zero eps -> lt x eps) -> le x zero) ->
+     (forall eps : Real, real_lt zero eps -> real_lt x eps) -> real_le x zero) ->
   uabd1s14_cau_cond_pack2.
 Proof.
   intros H1 H2.
   exact (uabd1s14_cau_cond_pack2_intro H1 H2).
 Qed.
 
-(* ============ §C · weak_trich 具体实例供给（可分离节） ============ *)
-(* 边界注记：弱三分无法从抽象接口字段导出（序比较 Or 形需符号判定）。本节为           *)
-(* 具体实例供给：real_weak_trich 为已证引理（Qed 闭合；弱三分在 Real 实例上成立，      *)
-(* req 在该实例上即 real_eq）——直接推得，无新增辅件。本节可整体移除而不影响他件。      *)
+(* ============ §C · weak_trich concrete-instance supply (separable section) ============ *)
+(* Boundary note: weak trichotomy is not derivable from abstract interface fields  *)
+(* (Or-form order comparison needs a sign decision). Concrete-instance supply:     *)
+(* real_weak_trich is already-proven (Qed-closed; real_eq at this instance is real_eq) *)
 Theorem uabd1s14_cau_weak_trich_supply :
-  forall x y : Real, Not (lt x y) -> Not (lt y x) -> req x y.
+  forall x y : Real, Not (real_lt x y) -> Not (real_lt y x) -> real_eq x y.
 Proof.
   intros x y H1 H2.
   exact (real_weak_trich x y H1 H2).
 Qed.
 
-(* ============ 假设审计（Print Assumptions 全 Closed 为判据） ============ *)
+(* ============ assumption audit (Print Assumptions all Closed as the criterion) ============ *)
 
 Print Assumptions uabd1s14_cau_opp_opp.
 Print Assumptions uabd1s14_cau_strict_concavity_supply.

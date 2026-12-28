@@ -1,26 +1,33 @@
-(* LW3Kills.v                                                          *)
-(* 使命：环 6 kills 引理本体（Real 半边最后一环）。388 §5.2 草案落定形：      *)
-(*      ∃M, 2|X| ≤ M+1 ∧ (|X|^M/M!)·2 < eps（sigT+And 数据形，X 泛型＝      *)
-(*      390 界面点 1 家族无关铁据）。                                        *)
-(* 路线：S03 谱系在件四件直连（388 缺供四项的在库升格——勘形补账）：          *)
-(*      ①ceil 槽＝q_arch_geom（Set 层 sigT 形，stdlib Qarchimedean          *)
-(*        {p|q<p#1} 构造 sigT 直连，零公理——390 第五证闭包已认证）；         *)
-(*      ④前段定值×尾段比值积＝pow_fact_decay（A^b/b! ≤ front·(1/2)^{b-N0}）；*)
-(*      ③几何 eps-实例化＝arch_decay（∃t 显式 sigT 形，C·(1/2)^{S t}<eps）； *)
-(*      装配＝exp_tail_arch（b ≥ N0+S t 处 (A^b/b!)·2 < eps）。              *)
-(* M 显式门槛算式：M := projT1(q_arch_geom |X|) + S(projT1(arch_decay front  *)
-(*      eps …))——N0/t 全为 X,eps 的可计算函数（见证形态承 UpAblHalfPow      *)
-(*      在档口径：Qarchimedean 的 Pos.to_nat p），非纯存在形。               *)
-(* 对接：tlw398_carrier_discharge＝kills 填装 tlw383_eslot_carrier 的        *)
-(*      kills 前提位（carrier 前提位减一、E-槽桥位零改动的机械兑现）。       *)
-(* 构造性：语句面全 Set（QltT/QleT' Id-bool 形、sigT/And 数据组合）；        *)
-(*      禁引六族零命中；Q 域洁净；终形 regex ^Theorem lw3_ 计 0＝诚实态。    *)
-(* 编译配方：SW2 双 export COQLIB/ROCQLIB 全字面；coqc -q -Q . '""'          *)
-(*      -Q Main_vo '""'；cpu_guard 包裹（390 配方承继）。                    *)
-(* 依赖：Stdlib QArith/Lia/Arith/ZArith/List/QArith_base/QArith.Qabs/Extraction＋S01_BaseRing/S02_CauchyComplete/S03_QExp＋LW0QPoly/LW0FactGrowth/LW2Hermite＋LW3ESlot。 *)
-(* 对标：kills 前提位机械兑现件（E-槽桥位零改动；carrier 第二前提位逐字对照）。 *)
+(* ConstructiveWorld-Set -- the loop-6 kills lemma of the convergence chain. *)
 
-Require Import QArith Lia Arith ZArith List.
+(** * LW3Kills: the loop-6 kills lemma and the interface discharge at its witness.
+
+    Mission.  The loop-6 kills lemma [tlw398_kills]: for [QltT 0 eps] it
+      exhibits the threshold [M] with [2 * Qabs X <= M + 1] and the bound
+      [QltT (tlw383_geom_bound X M) eps] as sigT data over a Set-level
+      conjunction; [tlw398_kills_M] makes [M] an explicit computable
+      function of [X] and [eps]; [tlw398_carrier_discharge] fills the second
+      premise slot of [tlw383_eslot_carrier], and [tlw398_anchor_discharge]
+      anchors the interface at the anchor instance eps = 1.
+
+    Dependencies.  Stdlib [QArith.QArith], [Arith.Arith], [ZArith.ZArith],
+      [List.List], [Lia], [QArith_base], [QArith.Qabs], [Extraction].
+      Requires [S01_BaseRing], [S02_CauchyComplete], [S03_QExp],
+      [LW0QPoly], [LW0FactGrowth], [LW2Hermite], [LW3ESlot] of this
+      development.
+
+    References.  This development, LW3Kills.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" LW3Kills.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
+From Stdlib Require Import QArith Lia Arith ZArith List.
 From Stdlib Require Import QArith_base.
 From Stdlib Require Import QArith.Qabs.
 Require Import S01_BaseRing.
@@ -31,7 +38,7 @@ Require Import LW0FactGrowth.
 Require Import LW2Hermite.
 Require Import LW3ESlot.
 
-(* ===== 0. 链上引理可见性勘形（PROBEFIRST 判例件随件留存） ===== *)
+(* ================= Section 0. visibility of the chain lemmas in scope ================= *)
 
 Check q_arch_geom.
 Check arch_decay.
@@ -48,16 +55,20 @@ Check tlw383_geom_bound.
 Check tlw383_eslot_carrier.
 Print lw0_q_of_nat.
 
-(* ===== 1. kills 主件：环 6 缺口的 eps-实例化闭合 ===== *)
+(* ================= Section 1. the kills lemma: eps-instantiation closing the loop-6 gap ================= *)
 
-(* M 显式门槛构造：N0 := 阿基米德 ceil 槽见证（q_arch_geom |X|），
-   t := 几何 eps-实例化见证（arch_decay front eps），
-   M := N0 + S t。三段语义：
-   (a) N0 ≤ M+1 段：2|X| ≤ (u+1)#1 对一切 u ≥ N0（q_arch_geom 投影），
-       取 u := M 即 2|X| ≤ M+1（(1+1)·A ≡ 2·A 环恒等收形）；
-   (b) 前段定值：front := (|X|^{N0}/N0!)·2 ≥ 0（q_pow_fact2_nonneg）；
-   (c) 尾段：t 使 front·(1/2)^{S t} < eps（arch_decay），b := M ≥ N0+S t
-       处 exp_tail_arch 沿 pow_fact_decay 的比值积拆解压下 B_M < eps。 *)
+(* the explicit threshold datum: take [N0] from the archimedean ceiling slot
+   witness [q_arch_geom (Qabs X)], [t] from the geometric eps-instance
+   witness [arch_decay front eps], and [M := N0 + S t].  the three segments:
+   (a) the [N0 <= M+1] segment: [2*|X| <= (u+1)#1] holds for every [u >= N0]
+       by the projection of [q_arch_geom], and taking [u := M] gives
+       [2*|X| <= M+1] (the ring identity [(1+1)*A = 2*A] folds the shape);
+   (b) the front constant: [front := (|X|^N0 / N0!) * 2 >= 0] by
+       [q_pow_fact2_nonneg];
+   (c) the tail: [t] realizes [front * (1/2)^(S t) < eps] by [arch_decay],
+       and at [b := M >= N0 + S t] the ratio-product decomposition of
+       [exp_tail_arch] along [pow_fact_decay] presses the bound
+       [B_M < eps]. *)
 Theorem tlw398_kills : forall (X eps : Q),
   QltT 0 eps ->
   sigT (fun M : nat =>
@@ -66,38 +77,40 @@ Theorem tlw398_kills : forall (X eps : Q),
 Proof.
   intros X eps Heps0.
   destruct (q_arch_geom (Qabs X)) as [N0 Hgeom].
-  assert (HA : Qle 0 (Qabs X)).
-  { apply QleT'_to_Qle. apply qabs_nonnegT. }
-  assert (Hgq : forall u : nat, (N0 <= u)%nat ->
-           Qle (Qmult (1 + 1)%Q (Qabs X)) (Z.of_nat (u + 1) # 1)).
-  { intros u Hu. apply QleT'_to_Qle. apply Hgeom. apply (NatLe_lift N0 u Hu). }
+  assert (HA : QleT' 0 (Qabs X)).
+  { apply qabs_nonnegT. }
+  assert (Hgq : forall u : nat, NatLe N0 u ->
+           QleT' (Qmult (1 + 1)%Q (Qabs X)) (Z.of_nat (u + 1) # 1)).
+  { intros u Hu. apply Hgeom. exact Hu. }
   assert (Hf0 : QleT' 0 ((q_pow (Qabs X) N0 / q_fact N0) * (1 + 1)%Q)).
-  { apply Qle_to_QleT'. apply (q_pow_fact2_nonneg (Qabs X) N0 HA). }
+  { apply (q_pow_fact2_nonneg (Qabs X) N0 HA). }
   destruct (arch_decay ((q_pow (Qabs X) N0 / q_fact N0) * (1 + 1)%Q) eps
              Hf0 Heps0) as [t Hdec].
   exists ((N0 + Datatypes.S t)%nat). split.
   - apply (qleT'_trans (2 * Qabs X) (Qmult (1 + 1)%Q (Qabs X))
              (lw0_q_of_nat (((N0 + Datatypes.S t) + 1)%nat))).
-    + apply qeq_leT'. ring.
+    + apply qeq_leT'. apply qeq_imp_qeqT. ring.
     + unfold lw0_q_of_nat. apply Hgeom.
       apply NatLe_lift. lia.
-  - unfold tlw383_geom_bound. apply Qlt_to_QltT.
+  - unfold tlw383_geom_bound.
     apply (exp_tail_arch (Qabs X) N0 t ((N0 + Datatypes.S t)%nat) eps HA Hgq).
-    + exact (QltT_to_Qlt 0 eps Heps0).
-    + exact (QltT_to_Qlt _ _ Hdec).
+    + exact Heps0.
+    + exact Hdec.
     + lia.
 Qed.
 
-(* 见证抽取数据形：M 门槛的显式可计算函数（X,eps ↦ nat；G3 提取并集） *)
+(* the witness-extraction datum: the threshold M as an explicit computable function of X and eps into [nat] *)
 Definition tlw398_kills_M (X eps : Q) (Heps0 : QltT 0 eps) : nat :=
   projT1 (tlw398_kills X eps Heps0).
 
-(* ===== 2. 对接预验：kills 填装 tlw383_eslot_carrier 缺口位 ===== *)
+(* ================= Section 2. interface check: the kills witness fills the open premise slot of [tlw383_eslot_carrier] ================= *)
 
-(* carrier 前提位减一：原 carrier 取 (QltT 0 eps, kills 形) 两前提出
-   real_lt 面结论；本件以 QltT 0 eps 单前提直接产出同款结论——
-   tlw383_eslot_carrier 零改动（390 §6.2 消环记录的机械兑现，
-   使用接口＝LW3Kills 逐字对照 carrier 第二前提位）。 *)
+(* one premise slot fewer: the upstream carrier takes the two premises
+   ([QltT 0 eps] and the kills shape) to the [real_lt]-face conclusion,
+   and this file derives the same conclusion from the single premise
+   [QltT 0 eps] alone by instantiating the kills shape with
+   [tlw398_kills]; the upstream carrier is used unchanged, and the second
+   premise face matches its statement verbatim. *)
 Theorem tlw398_carrier_discharge : forall (X eps : Q),
   QltT 0 eps ->
   sigT (fun M : nat =>
@@ -109,10 +122,12 @@ Proof.
   exact (tlw383_eslot_carrier X eps Heps0 (tlw398_kills X eps Heps0)).
 Qed.
 
-(* ===== 3. 锚例钉：X := -node 2（|X|=2）、eps := 1 处 kills 产出实距 < 1 ===== *)
+(* ================= Section 3. anchored instance: at X := -node 2 (|X| = 2) and eps := 1 the kills shape yields the real distance < 1 ================= *)
 
-(* 与 tlw383_eslot_anchor 同款使用位：kills 在锚例上非vacuous——
-   单前提 0 < 1 即产出 M 见证与实距离 < 1（对接件的实例化形态）。 *)
+(* the same use position as [tlw383_eslot_anchor]: the kills shape is not
+   vacuous at the anchor, and the single premise 0 < 1 alone produces the
+   M witness together with the real distance < 1, the instantiation form
+   of the interface statement above. *)
 Theorem tlw398_anchor_discharge :
   sigT (fun M : nat =>
     real_lt (real_metric
@@ -127,7 +142,19 @@ Proof.
   unfold QltT, Qlt_bool. vm_compute. reflexivity.
 Qed.
 
-(* ===== 4. 提取检核（G3 数据名并集：M 门槛可计算函数） ===== *)
+(* ================= Section 4. extraction audit: the threshold-M computable function ================= *)
+
+(* The closedness audit of the named exit pieces, printed at build time. *)
+Print Assumptions tlw398_kills.
+Print Assumptions tlw398_kills_M.
+Print Assumptions tlw398_carrier_discharge.
+Print Assumptions tlw398_anchor_discharge.
 
 From Stdlib Require Import Extraction.
+
+(* The audit extraction reads the dependency lemmas through Qed opacity
+   by construction and writes beside the working directory; the two
+   extraction notices carry no substantive content here. *)
+Set Warnings "-extraction-opaque-accessed".
+Set Extraction Output Directory ".".
 Separate Extraction tlw398_kills_M.

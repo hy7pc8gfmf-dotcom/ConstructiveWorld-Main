@@ -1,76 +1,31 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   geod_policy_iter_kl_geom_step_eps（原 L460，3 句玩具证）             *)
-(*   geod_step_kl_eta_bound_eps（原 L431，3 句玩具证）                    *)
-(*   geod_kappa_pos（原 L393，2 句玩具证）                                *)
-(*   geod_lsum_linear（原 L247，3 句玩具证）                              *)
-(*   geod_lsum_add（原 L239，3 句玩具证）                                 *)
-(*   geod_lsum_le（原 L231，3 句玩具证）                                  *)
-(*   geod_amgm_pointwise_iface（原 L210，1 句玩具证）                     *)
-(*   geod_amgm_pointwise_eps（原 L178，2 句玩具证）                       *)
-(*   geod_le_to_le_b（原 L84，2 句玩具证）                                *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 上方 ToyR 头注所记「仅将文末清单所列定理之证明体替换为玩具证」，                                 *)
-(* 为恒等守恒——清单所列 9 参数位证明体与 Main 现版原件逐字同文（刀体                                *)
-(* 注一字未改（历史证据保全）；证明体、声明面、语句面、Require 面                                 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — one-step geometric KL inequality and interpolation partition on the enhanced real interface. *)
 
-(* ============================================================ *)
-(* UpReqGeomD.v *)
-(* *)
-(* 目的： step_kl_eta_bound 参数位的单步几何不等式消解。 *)
-(* 主件： geod_amgm_pointwise_eps / geod_lsum_le 几何-算术平均与求和界族。 *)
-(* 依赖： CW_ConstructiveWorld_219。 *)
-(* 备注： 普查核对经实读裁决，错位三处如实登记于正文；sum_le 接口为显式前提。 *)
-(* ============================================================ *)
+(** * UpReqGeomD: geometric step inequality for policy-iteration KL bounds.
 
-(* ============================================================ *)
-(*   主定理：UpReqAlign.req_policy_iter_kl_geom_step（评审 4.2 点名件） *)
-(*   假设位：req_step_kl_eta_bound（T2① 单步几何不等式假设位）        *)
-(* ---------------------------------------------------------------- *)
-(* 数学核：单步不等式归约为插值配分 Z = Σ pit^{1-eta}·pis^eta ≤ 1   *)
+    Mission.  The interface-level Bishop order [geod_le_b], the summation
+      collapse machine [geod_sum_collapse], the interpolation partition
+      bound [geod_interp_Z_le_one_eps], and the interface-form one-step KL
+      contraction statements [geod_step_kl_eta_bound_eps] and
+      [geod_policy_iter_kl_geom_step_eps].
 
-(* ---------------------------------------------------------------- *)
-(*   在盘引擎 real_step_kl_eta_bound_eps（根 L113142）与       *)
-(*   real_step_kl_eta_bound_B（UpRealLeB.v L437）与 req 参数位语句       *)
-(*   不是同形：①载体 nat-list(seq 0 n) vs 抽象 S+sumf；②序谓词      *)
-(*   eps 形/eps-le 语言 vs 接口 Or 形 le（real_le_to_le_b 单向桥，   *)
+    Dependencies.  Stdlib [QArith], [Arith], [Lia], [Setoid].  Requires the
+      backbone [S01_BaseRing] .. [S15_TailFEPUp]; statements are fixed to
+      the global instance [RealEnhancedReal].
 
-(*   ③下一策略 real_step_next（几何插值）vs pi_next_req（softmax/    *)
+    References.  The same-named baseline module in ConstructiveWorld-Main;
+      statement names are carried over verbatim (statement-face Set-carrier
+      completion).
 
+    Constructivity.  All statements are carried by [Set]; relations are the
+      global [real_lt]/[real_le]/[real_eq].  Honest boundary: an Or-form
+      ([real_le]) conclusion is not derivable from the eps-language engines
+      (constructive orders allow no elimination), so the exact Or-form
+      statement is not claimed.  Statements extract with [Obj.magic] = 0;
+      [coqchk] reports [Axioms: none].
 
-(*   裁决：按普查 ② 指令转「实例化消解件」路线——在盘引擎为理论核，   *)
-
-(*   （req 求和实例批的正内容）+ 引擎的接口形实例化消解。             *)
-(* ---------------------------------------------------------------- *)
-(* 本文件结果（前缀 geod_，grep 全库零撞名实测）：                    *)
-(*   [保底] geod_pow_pos / geod_pow_pos_correct / geod_amgm_pointwise_eps *)
-(*     逐点凸性（a^{1-e}b^e ≤ (1-e)a+e·b+eps），接口 req 语言换形；    *)
-(*     geod_amgm_pointwise_iface 为逐字接口投影语形版。               *)
-(*   [主件] geod_le_b（接口层 eps-le 非严格序语言，Set 值）+          *)
-(*     geod_sum_collapse（抽象求和收缩机：逐点 eps 配权 + 双归一化    *)
-(*     吸收，任意增强接口+sumf 机器可依存）+                          *)
-(*     geod_interp_Z_le_one_eps（插值 Z ≤ 1+eps 接口形实例——         *)
-(*     数学核的 req/eps 形落盘）。                                    *)
-(*   [主] geod_step_kl_eta_bound_eps（参数位语句的接口形消解件）+       *)
-(*     geod_policy_iter_kl_geom_step_eps（主结论件：换向实例        *)
-(*     KL(pis‖next) ≤ (1-eta)·KL(pis‖pit)+eps，假设位被 M2 引擎         *)
-(*     一次喂定——「参数位被消解件填充的具体形态」，无条件无假设位）。       *)
-(* ---------------------------------------------------------------- *)
-(* 诚实边界（阻塞裁决见合规自查报告）：req 参数位的 plain-le（Or 形）结论     *)
-(*   不可由 eps/eps-le 引擎消解——序无消去，逆向完成需强序闭包原理，   *)
-
-(*   与红线「不等式走逐 eps/eps-le 语言」一致。                       *)
-(* 红线：Set 层语句（real_lt/real_le/real_eq 均 Set 值，零泄露）；    *)
-(*   零未闭合证明（全 Qed）；既有文件零改；纯 term-mode 组装。        *)
-
-(*   （cpu_guard 包装，错峰单发）。                                   *)
-(* ============================================================ *)
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqGeomD.v] compiles
+      cleanly (exit 0); the first eight bytes of the artifact are
+      [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
@@ -89,112 +44,116 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Import RealInterfaceEnhancedMod.
+(* The interface class in this tree is unparameterized; its carrier is the global Real. *)
+Notation R := Real.
 
 (* ============================================================ *)
-(* G-A 抽象层：接口 eps-le 非严格序语言（任意增强接口可依存）        *)
-(*   投影全 @ 显式（RIS 显式参，免实例消解歧义）                     *)
+(* Part A: the interface-level eps-order language, usable at any enhanced *)
+(* interface instance. *)
 (* ============================================================ *)
 Section GeodLeB.
-Context {R : Set} (RIS : RealInterfaceEnhancedSetoid R).
 
-(* eps-le 语言：x ≤_ge y := 对全部正 eps，x ≤ y+eps（Set 值 forall 形；
-   与 UpRealLeB.real_le_b（lt 形）同族，取 le 支以适配 sum_le 直接收缩） *)
+
+(* The eps-order: x <=_ge y := forall positive eps, x <= y + eps (Set-level *)
+(* forall; same family as [real_le_b] of UpRealLeB, with the weak branch so *)
+(* that sum_le collapses directly). *)
 Definition geod_le_b (x y : R) : Set :=
-  forall eps : R, @lt R RIS zero eps -> @le R RIS x (@plus R RIS y eps).
+  forall eps : R, real_lt zero eps -> real_le x (plus y eps).
 
-(* 正移位：0 < eps 则 y ≤ y+eps（le 链：le_plus_compat + lt_le_iff） *)
+(* Positive shift: 0 < eps gives y <= y + eps (le_plus_compat + lt_le_iff). *)
 Lemma geod_shift_le : forall (y eps : R),
-  @lt R RIS zero eps -> @le R RIS y (@plus R RIS y eps).
+  real_lt zero eps -> real_le y (plus y eps).
 Proof.
   intros y eps Heps.
-  apply (@le_id_l R RIS y (@plus R RIS y zero) (@plus R RIS y eps)).
-  - apply (@req_sym R RIS (@plus R RIS y zero) y). apply (@plus_zero R RIS y).
-  - apply (@le_plus_compat R RIS y y zero eps).
-    + apply (@le_refl R RIS y).
-    + exact (@lt_le_iff R RIS zero eps (inl Heps)).
+  apply (le_id_l y (plus y zero) (plus y eps)).
+  - apply (req_sym (plus y zero) y). apply (plus_zero y).
+  - apply (le_plus_compat y y zero eps).
+    + apply (le_refl y).
+    + exact (lt_le_iff zero eps (inl Heps)).
 Qed.
 
-(* 单向桥：接口 le ⟹ eps-le（le_trans 一步，零分支） *)
+(* One-way bridge: interface [real_le] implies the eps-order (one le_trans step). *)
 Lemma geod_le_to_le_b : forall x y : R,
-  @le R RIS x y -> geod_le_b x y.
+  real_le x y -> geod_le_b x y.
 Proof.
   intros x y Hle eps Heps.
-  exact (@le_trans R RIS x y (@plus R RIS y eps) Hle (geod_shift_le y eps Heps)).
+  exact (le_trans x y (plus y eps) Hle (geod_shift_le y eps Heps)).
 Qed.
 
 End GeodLeB.
 
 (* ============================================================ *)
 
-(*   逐点 eps 配权（权 = u，归一化 sumf u == 1）⟹ 总误差恰为 eps。   *)
-(*   零除法、零折半，纯 sum_le + sum_add + sum_linear + 归一化吸收。  *)
+(* Pointwise eps-weighting (weight u with sumf u == 1) makes the total error *)
+(* exactly eps: no division, no bisection — only sum_le, sum_add, sum_linear *)
+(* and normalization absorption. *)
 (* ============================================================ *)
 Section GeodSum.
-Context {R : Set} (RIS : RealInterfaceEnhancedSetoid R).
+
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 Hypothesis sum_le : forall f g : S -> R,
-  (forall s : S, @le R RIS (f s) (g s)) -> @le R RIS (sumf f) (sumf g).
+  (forall s : S, real_le (f s) (g s)) -> real_le (sumf f) (sumf g).
 Hypothesis sum_add : forall f g : S -> R,
-  @req R RIS (sumf (fun s => @plus R RIS (f s) (g s)))
-       (@plus R RIS (sumf f) (sumf g)).
+  real_eq (sumf (fun s => plus (f s) (g s)))
+       (plus (sumf f) (sumf g)).
 Hypothesis sum_linear : forall (a : R) (f : S -> R),
-  @req R RIS (sumf (fun s => @mult R RIS a (f s))) (@mult R RIS a (sumf f)).
+  real_eq (sumf (fun s => mult a (f s))) (mult a (sumf f)).
 
 Lemma geod_sum_collapse : forall (u f g : S -> R),
-  @req R RIS (sumf u) one ->
-  (forall (eps : R), @lt R RIS zero eps -> forall s : S,
-     @le R RIS (f s) (@plus R RIS (g s) (@mult R RIS eps (u s)))) ->
-  geod_le_b RIS (sumf f) (sumf g).
+  real_eq (sumf u) one ->
+  (forall (eps : R), real_lt zero eps -> forall s : S,
+     real_le (f s) (plus (g s) (mult eps (u s)))) ->
+  geod_le_b (sumf f) (sumf g).
 Proof.
   intros u f g Hnorm Hpt eps Heps.
-  apply (@le_id_r R RIS (sumf f)
-                 (sumf (fun s => @plus R RIS (g s) (@mult R RIS eps (u s))))
-                 (@plus R RIS (sumf g) eps)).
-  - (* 求和端换形：Σ(g+eps·u) == Σg + eps·Σu == Σg + eps·1 == Σg+eps *)
-    apply (@req_trans R RIS
-             (sumf (fun s => @plus R RIS (g s) (@mult R RIS eps (u s))))
-             (@plus R RIS (sumf g) (sumf (fun s => @mult R RIS eps (u s))))
-             (@plus R RIS (sumf g) eps)).
-    + exact (sum_add g (fun s => @mult R RIS eps (u s))).
-    + apply (@req_plus_compat R RIS (sumf g) (sumf g)
-                               (sumf (fun s => @mult R RIS eps (u s))) eps
-                               (@req_refl R RIS (sumf g))).
-      apply (@req_trans R RIS (sumf (fun s => @mult R RIS eps (u s)))
-                         (@mult R RIS eps (sumf u))
+  apply (le_id_r (sumf f)
+                 (sumf (fun s => plus (g s) (mult eps (u s))))
+                 (plus (sumf g) eps)).
+  - (* Sum-side rewriting: sum(g + eps*u) == sum g + eps*sum u == sum g + eps. *)
+    apply (req_trans
+             (sumf (fun s => plus (g s) (mult eps (u s))))
+             (plus (sumf g) (sumf (fun s => mult eps (u s))))
+             (plus (sumf g) eps)).
+    + exact (sum_add g (fun s => mult eps (u s))).
+    + apply (req_plus_compat (sumf g) (sumf g)
+                               (sumf (fun s => mult eps (u s))) eps
+                               (req_refl (sumf g))).
+      apply (req_trans (sumf (fun s => mult eps (u s)))
+                         (mult eps (sumf u))
                          eps).
       * exact (sum_linear eps u).
-      * apply (@req_trans R RIS (@mult R RIS eps (sumf u))
-                             (@mult R RIS eps one)
+      * apply (req_trans (mult eps (sumf u))
+                             (mult eps one)
                              eps).
-        -- apply (@req_mult_compat R RIS eps eps (sumf u) one
-                    (@req_refl R RIS eps) Hnorm).
-        -- exact (@mult_one R RIS eps).
-  - (* 逐点 eps 配权提升 *)
-    apply (sum_le f (fun s => @plus R RIS (g s) (@mult R RIS eps (u s)))).
+        -- apply (req_mult_compat eps eps (sumf u) one
+                    (req_refl eps) Hnorm).
+        -- exact (mult_one eps).
+  - (* Lifting the pointwise eps-weighting through the sum. *)
+    apply (sum_le f (fun s => plus (g s) (mult eps (u s)))).
     exact (Hpt eps Heps).
 Qed.
 
 End GeodSum.
 
 (* ============================================================ *)
-(* G-C Real 实例：幂载体与保底逐点凸性（接口 req 语言换形）          *)
+(* Part C: the Real instance — power carrier and baseline pointwise convexity. *)
 
-(*   均为 RealEnhancedReal 实例投影，与 real_* 逐字段 delta 透明）。  *)
+(* All interface fields are RealEnhancedReal instance projections, transparently delta-equal to the global real_* operations. *)
 (* ============================================================ *)
 Definition geod_pow_pos (a alpha : Real) (Ha : real_lt real_zero a) : Real :=
   real_exp_neg (real_opp (real_mult alpha (real_log a Ha))).
 
-(* 环辅件：负负消去（逐点 ring，零名依赖） *)
+(* Ring helper: double negation elimination (pointwise rational computation). *)
 Lemma geod_opp_opp : forall x : Real,
   real_eq (real_opp (real_opp x)) x.
 Proof.
   intros x. destruct x as [u Hu]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring.
+  intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 载体换形：接口形幂 == 根内 real_pow_pos（cw_log 层 delta + 负负消去）
-   （real_exp_neg/real_log 与实例投影逐字段 delta 透明——载体即接口形） *)
+(* Carrier rewriting: the interface-form power equals the real_pow_pos of the *)
+(* log layer (delta transparency plus double-negation elimination). *)
 Lemma geod_pow_pos_correct : forall (a alpha : Real) (Ha : real_lt real_zero a),
   real_eq (geod_pow_pos a alpha Ha) (real_pow_pos a alpha Ha).
 Proof.
@@ -206,9 +165,9 @@ Proof.
   - apply (cauchy_real_exp_wd _ _). apply geod_opp_opp.
 Qed.
 
-(* 保底：逐点凸性/加权 AM-GM（a^{1-e}·b^e ≤ (1-e)a + e·b + eps）
-   证书供给链：real_le_compat 换形 + 根内 real_amgm_pointwise_eps 直连
-   （Varberg 锥引擎，L112817 在盘，零重建理论） *)
+(* Baseline: weighted AM-GM, a^{1-e}*b^e <= (1-e)*a + e*b + eps, by *)
+(* compatibility rewriting plus direct composition with the backbone engine *)
+(* real_amgm_pointwise_eps. *)
 Theorem geod_amgm_pointwise_eps : forall (a b eta : Real)
     (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
   real_lt real_zero eta -> real_le eta real_one ->
@@ -222,15 +181,14 @@ Proof.
   exact (RealSetoid.real_le_compat           (real_mult (real_pow_pos a (real_plus real_one (real_opp eta)) Ha)                      (real_pow_pos b eta Hb))           (real_mult (geod_pow_pos a (real_plus real_one (real_opp eta)) Ha)                      (geod_pow_pos b eta Hb))           (real_plus (real_plus (real_mult (real_plus real_one (real_opp eta)) a)                                 (real_mult eta b)) eps)           (real_plus (real_plus (real_mult (real_plus real_one (real_opp eta)) a)                                 (real_mult eta b)) eps)           (RealSetoid.real_eq_mult_compat              (real_pow_pos a (real_plus real_one (real_opp eta)) Ha)              (real_pow_pos b eta Hb)              (geod_pow_pos a (real_plus real_one (real_opp eta)) Ha)              (geod_pow_pos b eta Hb)              (real_eq_sym _ _ (geod_pow_pos_correct a (real_plus real_one (real_opp eta)) Ha))              (real_eq_sym _ _ (geod_pow_pos_correct b eta Hb)))           (real_eq_refl _)           (real_amgm_pointwise_eps a b eta Ha Hb Heta Hetale eps Heps)).
 Qed.
 
-(* 保底接口语形版：结论谓词与前提谓词逐字取接口投影（与保底件
-   delta 同体，登记接口形出口面） *)
+(* Interface-syntax variant: conclusion and premises spelled through interface *)
+(* projections (same body as the baseline lemma). *)
 Theorem geod_amgm_pointwise_iface : forall (a b eta : Real)
     (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
-  @lt Real RealEnhancedReal real_zero eta ->
-  @le Real RealEnhancedReal eta real_one ->
-  forall eps : Real, @lt Real RealEnhancedReal real_zero eps ->
-  @le Real RealEnhancedReal
-     (real_mult (geod_pow_pos a (real_plus real_one (real_opp eta)) Ha)
+  real_lt real_zero eta ->
+  real_le eta real_one ->
+  forall eps : Real, real_lt real_zero eps ->
+  real_le (real_mult (geod_pow_pos a (real_plus real_one (real_opp eta)) Ha)
                 (geod_pow_pos b eta Hb))
      (real_plus (real_plus (real_mult (real_plus real_one (real_opp eta)) a)
                            (real_mult eta b)) eps).
@@ -239,12 +197,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* G-D Real 实例：list 求和机器 + 插值 Z ≤ 1+eps（主件落盘）         *)
+(* Part D: the list summation machine and the interpolation bound Z <= 1 + eps. *)
 (* ============================================================ *)
 Definition geod_lsum (n : nat) (f : nat -> Real) : Real :=
   real_list_sum nat f (List.seq 0 n).
 
-(* list 求和三参数位（real_list_sum_* 显式应用，X := nat 显式） *)
+(* The three summation lemmas, applied with X := nat. *)
 Lemma geod_lsum_le : forall (n : nat) (f g : nat -> Real),
   (forall i : nat, real_le (f i) (g i)) ->
   real_le (geod_lsum n f) (geod_lsum n g).
@@ -272,24 +230,24 @@ Proof.
   exact (real_list_sum_linear nat a f (List.seq 0 n)).
 Qed.
 
-(* 环辅件：eta + (1-eta) == 1 *)
+(* Ring helper: eta + (1-eta) == 1. *)
 Lemma geod_eta_plus_kappa : forall eta : Real,
   real_eq (real_plus eta (real_plus real_one (real_opp eta))) real_one.
 Proof.
   intros eta. destruct eta as [v Hv]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring.
+  intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 环辅件：0 + x == x *)
+(* Ring helper: 0 + x == x. *)
 Lemma geod_plus_zero_l : forall x : Real,
   real_eq (real_plus real_zero x) x.
 Proof.
   intros x. destruct x as [u Hu]. apply real_eq_of_zero_diff.
-  intro n. simpl. ring.
+  intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* 加权和归一化：Σ(m·pit + eta·pis) == (1-eta)·Σpit + eta·Σpis == 1
-   （M1 同款吸收，list 件直连） *)
+(* Normalization of the interpolated weights: sum (m*pi_t + eta*pi_s) == *)
+(* (1-eta)*sum pi_t + eta*pi_s == 1 (list lemmas, direct composition). *)
 Lemma geod_lsum_pair_norm : forall (n : nat) (pit pist : nat -> Real) (eta : Real)
     (Hnormp : real_eq (geod_lsum n pit) real_one)
     (Hnormr : real_eq (geod_lsum n pist) real_one),
@@ -302,7 +260,7 @@ Proof.
   apply (real_eq_trans _
            (real_plus (real_mult (real_plus real_one (real_opp eta)) (geod_lsum n pit))
                       (real_mult eta (geod_lsum n pist)))).
-  - (* Σ(f+g) == Σf + Σg + 线性律 *)
+  - (* sum(f+g) == sum f + sum g by linearity. *)
     apply (real_eq_trans _
              (real_plus (geod_lsum n (fun i => real_mult (real_plus real_one (real_opp eta)) (pit i)))
                         (geod_lsum n (fun i => real_mult eta (pist i))))).
@@ -310,7 +268,7 @@ Proof.
     + apply (RealSetoid.real_eq_plus_compat _ _ _ _
                (geod_lsum_linear n (real_plus real_one (real_opp eta)) pit)
                (geod_lsum_linear n eta pist)).
-  - (* 归一化吸收 + (1-eta)+eta == 1 *)
+  - (* Normalization absorption plus (1-eta)+eta == 1. *)
     apply (real_eq_trans _
              (real_plus (real_mult (real_plus real_one (real_opp eta)) real_one)
                         (real_mult eta real_one))).
@@ -320,15 +278,15 @@ Proof.
     + apply (real_eq_trans _
                (real_plus (real_plus real_one (real_opp eta)) eta)).
       * apply (RealSetoid.real_eq_plus_compat _ _ _ _ (real_mult_one _) (real_mult_one _)).
-      * (* (1-eta)+eta == 1：换序 + eta+(1-eta)==1 *)
+      * (* (1-eta)+eta == 1 by commutativity. *)
         apply (real_eq_trans _
                  (real_plus eta (real_plus real_one (real_opp eta)))).
         -- apply real_plus_comm.
         -- exact (geod_eta_plus_kappa eta).
 Qed.
 
-(* list 版求和收缩（real 面——G3 提取闭包零实例记录；与抽象机
-   geod_sum_collapse 同构，sumf := geod_lsum n 实例化） *)
+(* The list-surface sum collapse (same shape as the abstract machine, with *)
+(* sumf instantiated to the list sum). *)
 Lemma geod_lsum_collapse_real : forall (n : nat) (u f g : nat -> Real),
   real_eq (geod_lsum n u) real_one ->
   (forall (eps : Real), real_lt real_zero eps -> forall i : nat,
@@ -361,9 +319,9 @@ Proof.
     exact (Hpt eps Heps).
 Qed.
 
-(* 主件：插值配分 Z ≤ 1 + eps（接口形，数学核落盘）
-   Z := Σ pit^{1-eta}·pis^eta ≤ 1+eps——逐点 AM-GM（保底件）配权
-   eps·pit(i)，geod_sum_collapse 求和收缩吸收（归一化双前提）。 *)
+(* Main lemma: the interpolation partition Z := sum pi_t^{1-eta} * pi_s^eta *)
+(* satisfies Z <= 1 + eps — pointwise AM-GM (the baseline lemma) with weight *)
+(* eps*pi_t(i), absorbed by the sum collapse (both normalization premises). *)
 Theorem geod_interp_Z_le_one_eps : forall (n : nat) (pit pist : nat -> Real) (eta : Real)
     (Hpit : forall i : nat, real_lt real_zero (pit i))
     (Hpist : forall i : nat, real_lt real_zero (pist i))
@@ -406,10 +364,9 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* G-E 主定理：参数位语句消解件 + 换向结论件（参数位被引擎一次喂定的具体形态）  *)
+(* Part E: the resolved interface-form statements of the step KL bound. *)
 (* ============================================================ *)
-(* eta 缩放辅件：0 < eta 则 1-eta > 0（m3_kappa_pos 同款直连，
-   本地零依赖复刻：ring 恒等 + lt 平移） *)
+(* eta scaling helper: 0 < eta gives 1-eta > 0 (ring identity plus order translation). *)
 Lemma geod_kappa_pos : forall eta : Real,
   real_lt eta real_one ->
   real_lt real_zero (real_plus real_one (real_opp eta)).
@@ -418,7 +375,7 @@ Proof.
   exact (real_eq_lt_lt real_zero (real_plus eta (real_opp eta))           (real_plus real_one (real_opp eta))           (real_eq_sym (real_plus eta (real_opp eta)) real_zero              (real_plus_opp eta))           (real_lt_plus_compat_lt_le eta real_one (real_opp eta)              (real_opp eta) Hlt (real_le_refl (real_opp eta)))).
 Qed.
 
-(* 0 < eta 则 1-eta ≤ 1（lt 支经 Or 左支入 le） *)
+(* 0 < eta gives 1-eta <= 1 (the real_lt branch injected into the Or-encoded order). *)
 Lemma geod_kappa_le_one : forall eta : Real,
   real_lt real_zero eta ->
   real_le (real_plus real_one (real_opp eta)) real_one.
@@ -439,10 +396,10 @@ Proof.
   exact (inl Hlt).
 Qed.
 
-(* 主假设位消解件：单步 KL 收缩的接口形 eps 版
-   KL(pit‖next) ≤ eta·KL(pit‖pis) + eps，next := 几何插值策略
-   （req 参数位语句 req_step_kl_eta_bound 的 eps-le 语言对应物；
-   证书链 = 根内 M2 引擎 real_step_kl_eta_bound_eps 一次喂定） *)
+(* Resolved assumption slot: the interface-form eps version of the one-step *)
+(* KL contraction, KL(pi_t||next) <= eta*KL(pi_t||pi_s) + eps with next the *)
+(* geometric interpolation policy; certificate: the backbone engine *)
+(* real_step_kl_eta_bound_eps, applied once. *)
 Theorem geod_step_kl_eta_bound_eps :
   forall (n : nat) (p r : nat -> Real) (eta : Real)
     (Hp : forall i : nat, real_lt real_zero (p i))
@@ -467,10 +424,12 @@ Proof.
   exact (real_step_kl_eta_bound_eps n p r eta Hp Hr Hnormp Hnormr HZ Hqv           Heta Hetale eps Heps).
 Qed.
 
-(* 主结论件：单步真几何收缩（policy_iter_kl_geom_step 的接口形
-   eps 对应物）——M2 换向实例（p-参数位 := pis、r-参数位 := pit、eta-参数位 :=
-   1-eta），假设位被引擎一次喂定，无条件无假设位：
-   KL(pis‖next) ≤ (1-eta)·KL(pis‖pit) + eps *)
+(* Main conclusion: the true one-step geometric contraction (the interface-form *)
+(* eps counterpart of the policy-iteration step), with the policy and *)
+(* step-size slots instantiated (p := pi_s, r := pi_t, eta := 1-eta); the *)
+(* premise slot is *)
+(* fed by the engine once, leaving no hypotheses: *)
+(* KL(pi_s||next) <= (1-eta)*KL(pi_s||pi_t) + eps. *)
 Theorem geod_policy_iter_kl_geom_step_eps :
   forall (n : nat) (r p : nat -> Real) (eta : Real)
     (Hr : forall i : nat, real_lt real_zero (r i))

@@ -1,26 +1,33 @@
-(* ============================================================ *)
-(* u4a_budget_flip.v                                            *)
-(*                                                              *)
-(* 使命：cos 零点唯一性定理的显式模量变体：在加细窗前提            *)
-(*       (31/20 < w < 2) 下，以 eps/4 份额闭合 Lipschitz 逆界     *)
-(*       （放大因子 120/61 < 2，终界 60/61·eps < eps 严格成立），  *)
-(*       佐证 eps/8 份额选取系窗前提余量的产物而非数学必然。       *)
-(* 主件：u4a_unique_widened_eps4（eps/4 版唯一性定理）；           *)
-(*       u4a_inv_dist_strict / u4a_inv_dist_wide（逆界族两档）；   *)
-(*       u4a_pi_leibniz_gt_31_10（Leibniz π 的 31/10 下界）；      *)
-(*       u4a_pi_unique_eps4（π_L/2 顶点应用形）。                  *)
-(* 依赖：S01–S09、S10_KVQuantTrig（lp 族、cos 零点序列、逆界、      *)
-(*       半量括号）、S14_B5BatchBlock（cos(π_L/2)==0）、Stdlib。    *)
-(* 对标：S10 cos_inv_dist_le2（v+u ≥ 3 放大因子 2、eps/8 份额）与  *)
-(*       cos_pi_half_unique_widened 的加细对偶。                  *)
-(* 构造性注记：纯 Set 层信息性主链（real_lt/real_eq/sigT）；        *)
-(*       Q 层辅助件按库内惯例；零公理、零承认件、零经典逻辑；       *)
-(*       31/10 下界的具体算术为 Q 层直构计算：lp_odd 12 的 13 对    *)
-(*       项部分和 4·lp_odd 12 ≈ 3.10315 > 3.101 = 31/10 + 1/1000，  *)
-(*       无常数黑箱。                                             *)
-(* 编译配方：coqc -native-compiler no -Q <Live 树> "" -Q <本目录> "" *)
-(*       u4a_budget_flip.v（Rocq 9.1）。                          *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — explicit-modulus variant of the cos zero uniqueness theorem. *)
+
+(** * u4a_budget_flip: an explicit-modulus variant of the cos zero uniqueness theorem.
+
+    Mission.  Under the refined window premise [31/20 < w < 2], the
+      Lipschitz inverse bound closes with eps/4 shares (amplification
+      factor [120/61 < 2], final bound [60/61 * eps < eps] strictly):
+      the eps/8 share of the baseline statement reflects window slack,
+      not necessity.  Main statements: [u4a_unique_widened_eps4],
+      [u4a_inv_dist_strict], [u4a_inv_dist_wide], [u4a_pi_leibniz_gt_31_10],
+      [u4a_pi_unique_eps4].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [QArith.Qround],
+      [QArith.Qminmax], [Setoid], [Morphisms], [Lia].  Requires
+      [S01_BaseRing]-[S09_EntropyReal], [S10_KVQuantTrig] (the [lp] family,
+      the cos zero sequence, the inverse bounds), [S14_B5BatchBlock].
+
+    References.  This development, u4a_budget_flip.v, the baseline
+      module in ConstructiveWorld-Main whose statement names are carried
+      over here verbatim (statement-face Set-carrier completion); a
+      refinement of [S10] [cos_inv_dist_le2]/[cos_pi_half_unique_widened].
+
+    Constructivity.  The main chain is informative at the [Set] layer
+      ([real_lt]/[real_eq]/[sigT]); no axioms, no classical logic.  The
+      31/10 lower bound is a direct Q-layer computation: the 13-term
+      partial sum gives [4 * lp_odd 12 ≈ 3.10315 > 3.101 = 31/10 + 1/1000].
+
+    Build.  [coqc -native-compiler no -q -Q . "" u4a_budget_flip.v]
+      compiles cleanly (exit 0); the first eight bytes of the artifact
+      are [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -42,32 +49,35 @@ Import PropositionConvergenceCore.
 Opaque Qred.
 
 (* ============================================================ *)
-(* §1 具体算术：4·lp_odd 12 的显式值与对 31/10 + 1/1000 的比较      *)
+(* §1 Concrete arithmetic: the explicit value of 4·lp_odd 12 and its comparison against 31/10 + 1/1000 *)
 (* ============================================================ *)
 
-(* lp_odd m = Σ_{j=0}^{m} (1/(4j+1) − 1/(4j+3))（S10 lp 族）；    *)
-(* 4·lp_odd 12 展开为 13 项 8/((4j+1)(4j+3)) 之和。               *)
+(* lp_odd m = Σ_{j=0}^{m} (1/(4j+1) − 1/(4j+3)) (the S10 lp family); *)
+(* 4·lp_odd 12 expands to a 13-term sum of 8/((4j+1)(4j+3)).         *)
 Lemma u4a_lp_odd12_value :
-  lp_four * lp_odd 12 ==
-  8 / (1 * 3) + 8 / (5 * 7) + 8 / (9 * 11) + 8 / (13 * 15) + 8 / (17 * 19)
+  QeqT (lp_four * lp_odd 12)
+  (8 / (1 * 3) + 8 / (5 * 7) + 8 / (9 * 11) + 8 / (13 * 15) + 8 / (17 * 19)
   + 8 / (21 * 23) + 8 / (25 * 27) + 8 / (29 * 31) + 8 / (33 * 35)
-  + 8 / (37 * 39) + 8 / (41 * 43) + 8 / (45 * 47) + 8 / (49 * 51).
+  + 8 / (37 * 39) + 8 / (41 * 43) + 8 / (45 * 47) + 8 / (49 * 51)).
 Proof.
+  apply qeq_imp_qeqT.
   unfold lp_four, lp_odd, lp_pair, lp_a.
   unfold Qeq. simpl. lia.
 Qed.
 
-(* 具体比较：31/10 + 1/1000 < 4·lp_odd 12（精确 Q 层判定）。       *)
+(* Concrete comparison: 31/10 + 1/1000 < 4·lp_odd 12 (exact Q-layer decision). *)
 Lemma u4a_lp_odd12_margin :
-  Qlt (31 / 10 + 1 / 1000) (lp_four * lp_odd 12).
+  QltT (31 / 10 + 1 / 1000) (lp_four * lp_odd 12).
 Proof.
-  rewrite u4a_lp_odd12_value.
+  apply Qlt_to_QltT.
+  rewrite (qeqT_imp_qeq _ _ u4a_lp_odd12_value).
   unfold Qlt. simpl. lia.
 Qed.
 
 (* ============================================================ *)
-(* §2 Leibniz π 的 31/10 下界（real_pi_leibniz_gt_three 加细变体：  *)
-(*    N := 12、margin := 1/1000、单调链 sc_lp_odd_chain）          *)
+(* §2 The 31/10 lower bound for the Leibniz π (refined variant of   *)
+(*    real_pi_leibniz_gt_three: N := 12, margin := 1/1000, the      *)
+(*    monotonicity chain sc_lp_odd_chain).                          *)
 (* ============================================================ *)
 
 Lemma u4a_pi_leibniz_gt_31_10 :
@@ -86,18 +96,19 @@ Proof.
       setoid_replace ((lp_four * lp_odd 12 - 31 / 10) - (1 / 1000))
         with (lp_four * lp_odd 12 - (31 / 10 + 1 / 1000)) by ring.
       apply (proj1 (Qlt_minus_iff (31 / 10 + 1 / 1000) (lp_four * lp_odd 12))).
-      exact u4a_lp_odd12_margin.
+      exact (QltT_to_Qlt _ _ u4a_lp_odd12_margin).
     + apply Qplus_le_compat.
       * setoid_replace (lp_four * lp_odd 12) with (lp_odd 12 * lp_four) by ring.
         setoid_replace (lp_four * lp_odd n) with (lp_odd n * lp_four) by ring.
         apply (Qmult_le_compat_r (lp_odd 12) (lp_odd n) lp_four).
-        -- apply sc_lp_odd_chain. apply NatLe_drop in Hn. lia.
-        -- apply sc_lp_four_nonneg.
+        -- apply QleT'_to_Qle. apply sc_lp_odd_chain.
+           apply NatLe_drop in Hn. lia.
+        -- apply QleT'_to_Qle. apply sc_lp_four_nonneg.
       * apply Qle_refl.
 Qed.
 
 (* ============================================================ *)
-(* §3 半量桥：(1/2)·(31/10) == 31/20 与 31/20 < π_L/2 < 2          *)
+(* §3 Half-quantity bridge: (1/2)·(31/10) == 31/20 and 31/20 < π_L/2 < 2 *)
 (* ============================================================ *)
 
 Lemma u4a_half_const_31_10 :
@@ -105,9 +116,13 @@ Lemma u4a_half_const_31_10 :
           (real_const (31 / 20)).
 Proof.
   apply real_eq_of_zero_diff. intro n.
-  rewrite !(real_mult_proj (real_const (1 / 2)) (real_const (31 / 10)) n).
-  rewrite !(real_const_proj (1 / 2) n). rewrite !(real_const_proj (31 / 10) n).
-  rewrite (real_const_proj (31 / 20) n). field.
+  apply qeq_imp_qeqT.
+  setoid_rewrite (qeqT_imp_qeq _ _
+    (real_mult_proj (real_const (1 / 2)) (real_const (31 / 10)) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (1 / 2) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (31 / 10) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_const_proj (31 / 20) n)).
+  field.
 Qed.
 
 Lemma u4a_pi_leibniz_half_lower :
@@ -130,25 +145,27 @@ Lemma u4a_pi_leibniz_half_upper_two :
 Proof.
   apply (real_lt_trans _ (real_const (5 / 3)) _).
   - exact real_pi_leibniz_half_upper.
-  - apply real_const_lt. change (Qlt (5 / 3) 2). compute. reflexivity.
+  - apply real_const_lt. apply Qlt_to_QltT. compute. reflexivity.
 Qed.
 
 (* ============================================================ *)
-(* §4 逆界族：和前提 u+v ≥ s ⟹ v−u < (6/s)·(du+dv) 两档            *)
-(*    核心估计 cos_inv_pt：(v²−u²)/6 < du+dv（S10）。              *)
+(* §4 The inverse-bound family: sum premise u+v >= s implies        *)
+(*    v−u < (6/s)·(du+dv), in two tiers.  The core estimate         *)
+(*    cos_inv_pt: (v²−u²)/6 < du+dv (S10).                          *)
 (* ============================================================ *)
 
-(* 31/10 档：u+v ≥ 31/10 ⟹ v−u < (60/31)·(du+dv)，60/31 < 2。     *)
+(* Tier 31/10: u+v >= 31/10 implies v−u < (60/31)·(du+dv), and 60/31 < 2. *)
 Lemma u4a_inv_dist_strict : forall (u v du dv : Q) (k : nat),
   (2 <= k)%nat -> Qle 0 u -> Qle u v -> Qle v 2 ->
   Qle (31 / 10) (u + v) ->
   Qlt (Qabs (projT1 (cauchy_real_cos (real_const u)) k - projT1 real_zero k)) du ->
   Qlt (Qabs (projT1 (cauchy_real_cos (real_const v)) k - projT1 real_zero k)) dv ->
-  Qlt (v - u) (60 / 31 * (du + dv)).
+  QltT (v - u) (60 / 31 * (du + dv)).
 Proof.
   intros u v du dv k Hk Hu0 Huv Hv2 Hsum Hdu Hdv.
+  apply Qlt_to_QltT.
   assert (Hq : Qlt ((v * v - u * u) * (1 / 6)) (du + dv)).
-  { apply (cos_inv_pt u v k du dv Hk Hu0 Huv Hv2 Hdu Hdv). }
+  { exact (QltT_to_Qlt _ _ (cos_inv_pt u v k du dv Hk Hu0 Huv Hv2 Hdu Hdv)). }
   assert (Hprod : (v - u) * (v + u) == v * v - u * u) by ring.
   assert (HvuS : Qle ((v - u) * (31 / 10)) ((v - u) * (v + u))).
   { apply (Qmult_le_compat_nonneg (v - u) (v - u) (31 / 10) (v + u)).
@@ -158,14 +175,14 @@ Proof.
       + rewrite (Qplus_comm v u). exact Hsum. }
   assert (Hle1 : Qle (v - u) ((v * v - u * u) * (10 / 31))).
   { apply (Qle_trans _ (((v - u) * (31 / 10)) * (10 / 31)) _).
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       assert (Hr : ((v - u) * (31 / 10)) * (10 / 31) == v - u)
         by (unfold Qdiv; field; unfold Qeq; simpl; lia).
       apply Qeq_sym. exact Hr.
     - apply (Qmult_le_compat_r ((v - u) * (31 / 10)) (v * v - u * u) (10 / 31)).
       + apply (Qle_trans _ ((v - u) * (v + u)) _).
         * exact HvuS.
-        * apply qeq_le. exact Hprod.
+        * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hprod.
       + apply (Qlt_le_weak 0 (10 / 31)).
         change (Qlt 0 (10 / 31)). unfold Qdiv. compute. reflexivity. }
   assert (Hm : (v * v - u * u) * (10 / 31) == ((v * v - u * u) * (1 / 6)) * (60 / 31))
@@ -177,25 +194,28 @@ Proof.
     + apply (Qle_lt_trans ((v * v - u * u) * (10 / 31))
                          (((v * v - u * u) * (1 / 6)) * (60 / 31))
                          ((du + dv) * (60 / 31))).
-      * apply qeq_le. exact Hm.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hm.
       * apply (Qmult_lt_compat_r ((v * v - u * u) * (1 / 6)) (du + dv) (60 / 31)).
         -- change (Qlt 0 (60 / 31)). unfold Qdiv. compute. reflexivity.
         -- exact Hq.
-  - apply qeq_le. exact Hm2.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hm2.
 Qed.
 
-(* 61/20 档：u+v ≥ 61/20（= 3/2 + 31/20）⟹ v−u < (120/61)·(du+dv)， *)
-(* 120/61 < 2。z 侧序列仅有下界 3/2，本档为唯一性定理的应用形。       *)
+(* Tier 61/20: u+v >= 61/20 (= 3/2 + 31/20) implies                 *)
+(* v−u < (120/61)·(du+dv), and 120/61 < 2.  The z-side sequence     *)
+(* has only the lower bound 3/2, so this tier is the application    *)
+(* form of the uniqueness theorem.                                  *)
 Lemma u4a_inv_dist_wide : forall (u v du dv : Q) (k : nat),
   (2 <= k)%nat -> Qle 0 u -> Qle u v -> Qle v 2 ->
   Qle (61 / 20) (u + v) ->
   Qlt (Qabs (projT1 (cauchy_real_cos (real_const u)) k - projT1 real_zero k)) du ->
   Qlt (Qabs (projT1 (cauchy_real_cos (real_const v)) k - projT1 real_zero k)) dv ->
-  Qlt (v - u) (120 / 61 * (du + dv)).
+  QltT (v - u) (120 / 61 * (du + dv)).
 Proof.
   intros u v du dv k Hk Hu0 Huv Hv2 Hsum Hdu Hdv.
+  apply Qlt_to_QltT.
   assert (Hq : Qlt ((v * v - u * u) * (1 / 6)) (du + dv)).
-  { apply (cos_inv_pt u v k du dv Hk Hu0 Huv Hv2 Hdu Hdv). }
+  { exact (QltT_to_Qlt _ _ (cos_inv_pt u v k du dv Hk Hu0 Huv Hv2 Hdu Hdv)). }
   assert (Hprod : (v - u) * (v + u) == v * v - u * u) by ring.
   assert (HvuW : Qle ((v - u) * (61 / 20)) ((v - u) * (v + u))).
   { apply (Qmult_le_compat_nonneg (v - u) (v - u) (61 / 20) (v + u)).
@@ -205,14 +225,14 @@ Proof.
       + rewrite (Qplus_comm v u). exact Hsum. }
   assert (Hle1 : Qle (v - u) ((v * v - u * u) * (20 / 61))).
   { apply (Qle_trans _ (((v - u) * (61 / 20)) * (20 / 61)) _).
-    - apply qeq_le.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
       assert (Hr : ((v - u) * (61 / 20)) * (20 / 61) == v - u)
         by (unfold Qdiv; field; unfold Qeq; simpl; lia).
       apply Qeq_sym. exact Hr.
     - apply (Qmult_le_compat_r ((v - u) * (61 / 20)) (v * v - u * u) (20 / 61)).
       + apply (Qle_trans _ ((v - u) * (v + u)) _).
         * exact HvuW.
-        * apply qeq_le. exact Hprod.
+        * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hprod.
       + apply (Qlt_le_weak 0 (20 / 61)).
         change (Qlt 0 (20 / 61)). unfold Qdiv. compute. reflexivity. }
   assert (Hm : (v * v - u * u) * (20 / 61) == ((v * v - u * u) * (1 / 6)) * (120 / 61))
@@ -224,17 +244,18 @@ Proof.
     + apply (Qle_lt_trans ((v * v - u * u) * (20 / 61))
                          (((v * v - u * u) * (1 / 6)) * (120 / 61))
                          ((du + dv) * (120 / 61))).
-      * apply qeq_le. exact Hm.
+      * apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hm.
       * apply (Qmult_lt_compat_r ((v * v - u * u) * (1 / 6)) (du + dv) (120 / 61)).
         -- change (Qlt 0 (120 / 61)). unfold Qdiv. compute. reflexivity.
         -- exact Hq.
-  - apply qeq_le. exact Hm2.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hm2.
 Qed.
 
 (* ============================================================ *)
-(* §5 主定理：eps/4 份额版加细窗零点唯一性                          *)
-(*    窗前提 31/20 < w < 2；对角两笔 + 柯西下标 + 逆界对全取 eps/4；  *)
-(*    终界 (120/61)·(eps/4+eps/4) = 60/61·eps < eps。               *)
+(* §5 Main theorem: uniqueness of the zero under the refined window, *)
+(*    eps/4 shares.  Window premise 31/20 < w < 2; the two diagonal  *)
+(*    bounds, the Cauchy indices, and the inverse-bound pair all     *)
+(*    take eps/4; final bound (120/61)·(eps/4+eps/4) = 60/61·eps < eps. *)
 (* ============================================================ *)
 
 Lemma u4a_unique_widened_eps4 : forall (w : Real),
@@ -249,14 +270,13 @@ Proof.
   { apply (Qlt_shift_div_l 0 eps 4).
     - change (Qlt 0 4). compute. reflexivity.
     - simpl. exact HepsQ. }
-  (* 逐点界来源：w 侧（端点 + cos w == 0 对角）、z 侧（cos_zero_lower/upper + cos z == 0 对角） *)
+  (* Sources of the pointwise bounds: w side (endpoints + the cos w == 0 diagonal), z side (cos_zero_lower/upper + the cos z == 0 diagonal) *)
   destruct (real_lt_lower_pt (31 / 20) w Hlow) as [Nlo HNlo].
   destruct (real_lt_upper_pt 2 w Hup) as [Nup HNup].
   destruct (cos_eq_zero_diag_bound w Hw0 (eps / 4) Heps4) as [Nwd Hwd].
   destruct (cos_eq_zero_diag_bound cos_pi_half real_cos_pi_half_zero (eps / 4) Heps4) as [Nzd Hzd].
-  destruct (q_pow_arch 1 (eps / 4)) as [t Ht].
-  { apply Qlt_le_weak. change (Qlt 0 1). compute. reflexivity. }
-  { exact Heps4. }
+  destruct (q_pow_arch 1 (eps / 4) (qltT_leT' 0 1 qltT_0_1)
+             (Qlt_to_QltT _ _ Heps4)) as [t Ht].
   set (A := Nat.max Nlo (Nat.max Nup (Nat.max Nwd Nzd))).
   exists (Nat.max 2 (Nat.max A (Datatypes.S t))).
   intros n Hn.
@@ -278,48 +298,50 @@ Proof.
   { apply (Nat.le_trans _ (Nat.max Nwd Nzd) _); [apply Nat.le_max_r | ].
     apply (Nat.le_trans _ (Nat.max Nup (Nat.max Nwd Nzd)) _); [apply Nat.le_max_r | ].
     apply (Nat.le_trans _ A _); [apply Nat.le_max_r | exact HnA]. }
-  (* w_n ∈ (31/20, 2)、z_n ∈ (3/2, 5/3)（Q 层） *)
+  (* w_n ∈ (31/20, 2) and z_n ∈ (3/2, 5/3) (Q layer) *)
   assert (Hwlo : Qle (31 / 20) (projT1 w n)) by (apply Qlt_le_weak; apply (HNlo n); exact Hnlo).
   assert (Hwup : Qle (projT1 w n) 2) by (apply Qlt_le_weak; apply (HNup n); exact Hnup).
-  assert (Hzlo : Qle (3 / 2) (cos_zero_seq n)) by (apply Qlt_le_weak; apply cos_zero_lower).
-  assert (Hzup : Qle (cos_zero_seq n) (5 / 3)) by (apply Qlt_le_weak; apply cos_zero_upper).
-  (* z 侧 v ≤ 2（5/3 ≤ 2 传递，cos_inv_pt 前提） *)
+  assert (Hzlo : Qle (3 / 2) (cos_zero_seq n)) by (apply Qlt_le_weak; apply QltT_to_Qlt; apply cos_zero_lower).
+  assert (Hzup : Qle (cos_zero_seq n) (5 / 3)) by (apply Qlt_le_weak; apply QltT_to_Qlt; apply cos_zero_upper).
+  (* z-side v <= 2 (by transitivity from 5/3 <= 2; premise of cos_inv_pt) *)
   assert (Hzup2 : Qle (cos_zero_seq n) 2).
   { apply (Qle_trans _ (5 / 3) _); [exact Hzup | change (Qle (5 / 3) 2); unfold Qle, Qdiv; simpl; lia]. }
-  (* 和前提两形：3/2 + 31/20 == 61/20 *)
+  (* Two forms of the sum premise: 3/2 + 31/20 == 61/20 *)
   assert (HsumB1 : Qle (61 / 20) (cos_zero_seq n + projT1 w n)).
   { apply (Qle_trans _ (3 / 2 + 31 / 20) _).
-    - apply qeq_le. unfold Qdiv. field.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. unfold Qdiv. field.
     - apply (Qplus_le_compat (3 / 2) (cos_zero_seq n) (31 / 20) (projT1 w n)).
-      + apply Qlt_le_weak. apply cos_zero_lower.
+      + apply Qlt_le_weak. apply QltT_to_Qlt. apply cos_zero_lower.
       + apply Qlt_le_weak. apply (HNlo n). exact Hnlo. }
   assert (HsumB2 : Qle (61 / 20) (projT1 w n + cos_zero_seq n)).
   { apply (Qle_trans _ (31 / 20 + 3 / 2) _).
-    - apply qeq_le. unfold Qdiv. field.
+    - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. unfold Qdiv. field.
     - apply (Qplus_le_compat (31 / 20) (projT1 w n) (3 / 2) (cos_zero_seq n)).
       + apply Qlt_le_weak. apply (HNlo n). exact Hnlo.
-      + apply Qlt_le_weak. apply cos_zero_lower. }
-  (* cos w_n 与 cos z_n 的对角界 < eps/4 *)
+      + apply Qlt_le_weak. apply QltT_to_Qlt. apply cos_zero_lower. }
+  (* Diagonal bounds |cos w_n| and |cos z_n| < eps/4 *)
   assert (Hwpt : Qlt (Qabs (projT1 (cauchy_real_cos w) n - projT1 real_zero n)) (eps / 4)).
-  { apply (Hwd n). exact Hnwd. }
+  { exact (QltT_to_Qlt _ _ (Hwd n Hnwd)). }
   assert (Hzpt : Qlt (Qabs (projT1 (cauchy_real_cos cos_pi_half) n - projT1 real_zero n)) (eps / 4)).
-  { apply (Hzd n). exact Hnzd. }
-  (* 分支：|w_n − z_n| ≤ (120/61)·(eps/2) = 60/61·eps < eps（逆界，u := 小者） *)
+  { exact (QltT_to_Qlt _ _ (Hzd n Hnzd)). }
+  (* Branch: |w_n − z_n| <= (120/61)·(eps/2) = 60/61·eps < eps (inverse bound, u := the smaller) *)
   destruct (Qlt_le_dec (cos_zero_seq n) (projT1 w n)) as [Hzw | Hwz].
-  - (* z_n < w_n：u := z_n、v := w_n *)
+  - (* z_n < w_n: u := z_n, v := w_n *)
     assert (Hd : Qlt (projT1 w n - cos_zero_seq n) (120 / 61 * (eps / 4 + eps / 4))).
-    { apply (u4a_inv_dist_wide (cos_zero_seq n) (projT1 w n) (eps / 4) (eps / 4) n).
+    { apply QltT_to_Qlt.
+      apply (u4a_inv_dist_wide (cos_zero_seq n) (projT1 w n)
+                               (eps / 4) (eps / 4) n).
       - exact Hn2.
       - apply (Qle_trans _ (3 / 2) _).
         + change (Qle 0 (3 / 2)). unfold Qle, Qdiv. simpl. lia.
-        + apply Qlt_le_weak. apply cos_zero_lower.
+        + apply Qlt_le_weak. apply QltT_to_Qlt. apply cos_zero_lower.
       - apply Qlt_le_weak. exact Hzw.
       - exact Hwup.
       - exact HsumB1.
       - apply (Qle_lt_trans (Qabs (projT1 (cauchy_real_cos (real_const (cos_zero_seq n))) n - projT1 real_zero n))
                             (Qabs (projT1 (cauchy_real_cos cos_pi_half) n - projT1 real_zero n))
                             (eps / 4)).
-        + apply qeq_le. apply Qabs_wd.
+        + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qabs_wd.
           assert (Hp : projT1 (cauchy_real_cos (real_const (cos_zero_seq n))) n ==
                        projT1 (cauchy_real_cos cos_pi_half) n).
           { cbn [projT1 cauchy_real_cos cos_pi_half real_const]. reflexivity. }
@@ -329,38 +351,40 @@ Proof.
         { apply (Qle_lt_trans (Qabs (projT1 (cauchy_real_cos (real_const (projT1 w n))) n - projT1 real_zero n))
                               (Qabs (projT1 (cauchy_real_cos w) n - projT1 real_zero n))
                               (eps / 4)).
-          - apply qeq_le. apply Qabs_wd.
+          - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qabs_wd.
             assert (Hq : projT1 (cauchy_real_cos (real_const (projT1 w n))) n == projT1 (cauchy_real_cos w) n).
-            { rewrite (real_cos_proj (real_const (projT1 w n)) n). rewrite (real_cos_proj w n). reflexivity. }
+            { rewrite (qeqT_imp_qeq _ _ (real_cos_proj (real_const (projT1 w n)) n)). rewrite (qeqT_imp_qeq _ _ (real_cos_proj w n)). reflexivity. }
             rewrite Hq. reflexivity.
           - exact Hwpt. }
         exact Hwpt'.
     }
     apply (Qle_lt_trans (Qabs (projT1 w n - cos_zero_seq n)) (projT1 w n - cos_zero_seq n) eps).
-    + apply qeq_le. apply Qabs_pos. apply (proj1 (Qle_minus_iff (cos_zero_seq n) (projT1 w n))). apply Qlt_le_weak. exact Hzw.
+    + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qabs_pos. apply (proj1 (Qle_minus_iff (cos_zero_seq n) (projT1 w n))). apply Qlt_le_weak. exact Hzw.
     + apply (Qle_lt_trans _ (120 / 61 * (eps / 4 + eps / 4)) _).
       * apply Qlt_le_weak. exact Hd.
       * assert (Hm : 120 / 61 * (eps / 4 + eps / 4) == 60 / 61 * eps) by (unfold Qdiv; field).
         apply (Qle_lt_trans (120 / 61 * (eps / 4 + eps / 4)) (60 / 61 * eps) eps).
-        -- apply qeq_le. exact Hm.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hm.
         -- apply (proj2 (Qlt_minus_iff (60 / 61 * eps) eps)).
            apply (Qlt_le_trans 0 (eps / 61) (eps - 60 / 61 * eps)).
            ++ apply (Qlt_shift_div_l 0 eps 61).
               ** change (Qlt 0 61). compute. reflexivity.
               ** simpl. exact HepsQ.
-           ++ apply qeq_le. unfold Qminus. field.
-  - (* w_n ≤ z_n：u := w_n、v := z_n（对称） *)
+           ++ apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. unfold Qminus. field.
+  - (* w_n <= z_n: u := w_n, v := z_n (symmetric) *)
     assert (Hwpt' : Qlt (Qabs (projT1 (cauchy_real_cos (real_const (projT1 w n))) n - projT1 real_zero n)) (eps / 4)).
     { apply (Qle_lt_trans (Qabs (projT1 (cauchy_real_cos (real_const (projT1 w n))) n - projT1 real_zero n))
                           (Qabs (projT1 (cauchy_real_cos w) n - projT1 real_zero n))
                           (eps / 4)).
-      - apply qeq_le. apply Qabs_wd.
+      - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qabs_wd.
         assert (Hq : projT1 (cauchy_real_cos (real_const (projT1 w n))) n == projT1 (cauchy_real_cos w) n).
-        { rewrite (real_cos_proj (real_const (projT1 w n)) n). rewrite (real_cos_proj w n). reflexivity. }
+        { rewrite (qeqT_imp_qeq _ _ (real_cos_proj (real_const (projT1 w n)) n)). rewrite (qeqT_imp_qeq _ _ (real_cos_proj w n)). reflexivity. }
         rewrite Hq. reflexivity.
       - exact Hwpt. }
     assert (Hd : Qlt (cos_zero_seq n - projT1 w n) (120 / 61 * (eps / 4 + eps / 4))).
-    { apply (u4a_inv_dist_wide (projT1 w n) (cos_zero_seq n) (eps / 4) (eps / 4) n).
+    { apply QltT_to_Qlt.
+      apply (u4a_inv_dist_wide (projT1 w n) (cos_zero_seq n)
+                               (eps / 4) (eps / 4) n).
       - exact Hn2.
       - apply (Qle_trans _ (31 / 20) _).
         + change (Qle 0 (31 / 20)). unfold Qle, Qdiv. simpl. lia.
@@ -372,7 +396,7 @@ Proof.
       - apply (Qle_lt_trans (Qabs (projT1 (cauchy_real_cos (real_const (cos_zero_seq n))) n - projT1 real_zero n))
                             (Qabs (projT1 (cauchy_real_cos cos_pi_half) n - projT1 real_zero n))
                             (eps / 4)).
-        + apply qeq_le. apply Qabs_wd.
+        + apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qabs_wd.
           assert (Hp : projT1 (cauchy_real_cos (real_const (cos_zero_seq n))) n ==
                        projT1 (cauchy_real_cos cos_pi_half) n).
           { cbn [projT1 cauchy_real_cos cos_pi_half real_const]. reflexivity. }
@@ -380,23 +404,24 @@ Proof.
         + exact Hzpt. }
     apply (Qle_lt_trans (Qabs (projT1 w n - cos_zero_seq n)) (cos_zero_seq n - projT1 w n) eps).
     + rewrite (Qabs_Qminus (projT1 w n) (cos_zero_seq n)).
-      apply qeq_le. apply Qabs_pos. apply (proj1 (Qle_minus_iff (projT1 w n) (cos_zero_seq n))). exact Hwz.
+      apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. apply Qabs_pos. apply (proj1 (Qle_minus_iff (projT1 w n) (cos_zero_seq n))). exact Hwz.
     + apply (Qle_lt_trans _ (120 / 61 * (eps / 4 + eps / 4)) _).
       * apply Qlt_le_weak. exact Hd.
       * assert (Hm : 120 / 61 * (eps / 4 + eps / 4) == 60 / 61 * eps) by (unfold Qdiv; field).
         apply (Qle_lt_trans (120 / 61 * (eps / 4 + eps / 4)) (60 / 61 * eps) eps).
-        -- apply qeq_le. exact Hm.
+        -- apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. exact Hm.
         -- apply (proj2 (Qlt_minus_iff (60 / 61 * eps) eps)).
            apply (Qlt_le_trans 0 (eps / 61) (eps - 60 / 61 * eps)).
            ++ apply (Qlt_shift_div_l 0 eps 61).
               ** change (Qlt 0 61). compute. reflexivity.
               ** simpl. exact HepsQ.
-           ++ apply qeq_le. unfold Qminus. field.
+           ++ apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT. unfold Qminus. field.
 Qed.
 
 (* ============================================================ *)
-(* §6 应用形：π_L/2 顶点（w_leibniz）在加细窗内仍满足三前提，         *)
-(*    eps/4 版定理给出 w_leibniz == cos_pi_half。                   *)
+(* §6 Application form: the π_L/2 vertex (w_leibniz) still satisfies *)
+(*    the three premises inside the refined window; the eps/4-form   *)
+(*    theorem gives w_leibniz == cos_pi_half.                        *)
 (* ============================================================ *)
 
 Lemma u4a_pi_unique_eps4 : real_eq w_leibniz cos_pi_half.

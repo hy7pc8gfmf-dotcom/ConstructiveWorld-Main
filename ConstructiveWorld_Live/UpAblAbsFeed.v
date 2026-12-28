@@ -1,11 +1,30 @@
-(* ==========================================================================)
-   UpAblAbsFeed.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：uabS4e_bform_to_eps、uabS4e_single_sum_eps、uabS4e_sumf、uabS4e_p2_abs_sum_le_B、uabS4e_p2_single_sum_eps、uabS4e_p2_single_sum_eps_direct、uabS4e_p2_margin_tight、uabf_kv_abs_triangle_list_eps、uabf_kv_abs_triangle_list_B。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
-
+(* ConstructiveWorld-Set -- instantiation feed for the finite-sum supply family. *)
+(** * UpAblAbsFeed: per-epsilon bounds for absolute list sums, carrier instances.
+    Mission.  [uabS4e_bform_to_eps] turns the Bishop bound [real_le_b x y]
+      and [0 < e] into [real_le x (y + e)]; [uabS4e_single_sum_eps] applies
+      it to absolute list sums; [uabS4e_sumf] binds the single-sum fold of
+      the paper-2 carrier (carrier [S0], enumeration [enum0]);
+      [uabS4e_p2_abs_sum_le_B], [uabS4e_p2_single_sum_eps] and
+      [uabS4e_p2_single_sum_eps_direct] close
+      [abs (sum f) <= sum (abs f) + eps] on that carrier (direct and
+      inversion-mediated routes side by side); [uabS4e_p2_margin_tight]
+      shows the margin admits no factor-2 improvement (a doubled-margin
+      strict bound contradicts the per-epsilon bound); the three
+      [uabf_kv_*] corollaries restate the bounds in list form with the
+      abstract-sum interface instantiated at [real_list_sum].
+    Dependencies.  Stdlib [List], [Extraction]; [S01_BaseRing] ..
+      [S15_TailFEPUp], [UpRealLeB], [UpAblAbsSumLeB], [UpAblAbsSumLeB2].
+    References.  The same-name baseline module in ConstructiveWorld-Main
+      (statement names carried over verbatim, statement-face Set-carrier
+      completion); the slot instances [uabS4b_slot_instance_list_nil] and
+      [uabS4b_slot_instance_list_cons] of [UpAblAbsSumLeB2].
+    Constructivity.  All statements carried by [Set]: [real_lt], [real_le],
+      [real_eq] are Set-valued (QltT/sigT carriers, [Or := A + B]);
+      [real_le_b] is a Set-level family; the margin contradiction lands in
+      [Empty_set].  Every proof is [Defined] (transparent); axiom-free;
+      [coqchk] reports [Axioms: none].
+    Build.  coqc -native-compiler no -q -Q . "" UpAblAbsFeed.v (exit 0);
+      the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import Extraction.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -27,23 +46,34 @@ Require Import UpAblAbsSumLeB.
 From Stdlib Require Import List.
 Require Import UpAblAbsSumLeB2.
 
-(* ================= §1 uabS4e_bform_to_eps 族 ================= *)
-(* §0 库内接口核对（Check 逐项对照真实签名）                              *)
+(* ============================================================ *)
+(* Part 0. Signature audit of the dependency interface (a signature drift fails compilation). *)
+(* ============================================================ *)
 
-Check uabS4_abs_list_sum_le_B.   (* B 形依赖模块：|Σ_l f| ≤_B Σ_l|f|（出自 UpAblAbsSumLeB） *)
-Check uabS4_abs_list_sum_le_eps. (* B 形的逐 eps 内联反演（UpAblAbsSumLeB B.3，对照件） *)
-Check uabS4_lt_double_margin_le_half_contr. (* 倍率 2 不可共存引理（UpAblAbsSumLeB C.1） *)
-Check real_le_b.                 (* Bishop 形 ≤ 谓词（Set 层全称型） *)
-Check RealSetoid.real_lt_le_iff_req. (* Or (lt) (eq) → le（inl 注入） *)
-Check real_list_sum.             (* 原生折叠（全称载体，见 S08_RealMainlineDPO） *)
+Check uabS4_abs_list_sum_le_B.
+Check uabS4_abs_list_sum_le_eps.
+Check uabS4_lt_double_margin_le_half_contr.
+Check uabS4b_slot_abs_sum_le_B.
+Check uabS4b_slot_instance_list_nil.
+Check uabS4b_slot_instance_list_cons.
+Check real_le_b.
+Check RealSetoid.real_lt_le_iff_req.
+Check real_list_sum.
+Check real_lt.
+Check real_le.
+Check real_eq.
 
-(* §1 B 形⟹逐 eps 形普适反演＋全称闭合                                   *)
+(* ============================================================ *)
+(* Part 1. Universal inversion from the B-form to the per-epsilon form. *)
+(* ============================================================ *)
 
-(* A.1 普适 inl 反演：B 形 x ≤_B y 在 e>0 处展开为 x < y+e，
-   经 real_lt_le_iff_req 左注入收 real_le x (y+e)。
-   库内 uabS4_abs_list_sum_le_eps 为本引理在 abs 和形上的内联特例；
-   普适命名版此前无。（注：无余量版「B 形 ⟹ Or 形」构造性不可证，
-   UpRealLeB 尾注结论 2 在案——本引理的 e>0 前提正是可达与开放问题的分界线。） *)
+(* The B-form [real_le_b x y] unfolds to the family [x < y + eps] over
+   [0 < eps]; [real_lt_le_iff_req] reinjects the left [Or] branch into
+   the [Or]-encoded [real_le].  The library corollary
+   [uabS4_abs_list_sum_le_eps] is the inlined special case on absolute
+   sums; this named universal inversion was missing.  (The residual-free
+   version "B-form implies the Or form at eps = 0" is not constructively
+   provable; the [0 < e] premise is exactly the reachable boundary.) *)
 Lemma uabS4e_bform_to_eps : forall x y e : Real,
   real_lt real_zero e ->
   real_le_b x y ->
@@ -52,11 +82,12 @@ Proof.
   intros x y e He Hb.
   apply (RealSetoid.real_lt_le_iff_req x (real_plus y e)). apply inl.
   exact (Hb e He).
-Qed.
+Defined.
 
-(* A.2 单求和形的全称闭合：|Σ_l f| ≤ Σ_l|f| + e（0<e，载体全称）。
-   两步合成：B 形依赖模块＋A.1 反演。与 uabS4_abs_list_sum_le_eps 语句面
-   同构（普适反演介导版 vs 内联一体版，两路线并存）。 *)
+(* Universal closure of the single-sum shape:
+   [abs (sum_l f) <= sum_l (abs f) + e] for [0 < e], carrier-general.
+   Two-step composition of the dependency-module B-form with the
+   inversion above. *)
 Theorem uabS4e_single_sum_eps : forall (X : Type) (f : X -> Real) (l : list X)
                                        (e : Real),
   real_lt real_zero e ->
@@ -66,28 +97,33 @@ Proof.
   intros X f l e He.
   apply (uabS4e_bform_to_eps _ _ e He).
   exact (uabS4_abs_list_sum_le_B X f l).
-Qed.
+Defined.
 
-(* §2 论文2 载体实例（S0 载体＋enum0 枚举表，minp/采样面单求和算子）       *)
+(* ============================================================ *)
+(* Part 2. The paper-2 carrier (carrier [S0], enumeration [enum0]); the *)
+(* single-sum operator is the native fold. *)
+(* ============================================================ *)
 
 Section P2EpsCarrier.
 
 Context (S0 : Set).
 Context (enum0 : list S0).
 
-(* 论文2 单求和算子：原生折叠（minp 链同体，非适配层）。 *)
+(* The paper-2 single-sum operator: the native fold (the same body the
+   minp chain uses, not an adapter). *)
 Definition uabS4e_sumf (f : S0 -> Real) : Real := real_list_sum S0 f enum0.
 
-(* B.1 B 形实例：|Σ_enum f| ≤_B Σ_enum|f|。 *)
+(* B-form instance on the carrier: [abs (sum_enum f) <=_B sum_enum (abs f)]. *)
 Theorem uabS4e_p2_abs_sum_le_B : forall f : S0 -> Real,
   real_le_b (real_abs (uabS4e_sumf f))
             (uabS4e_sumf (fun x => real_abs (f x))).
 Proof.
   intros f. exact (uabS4_abs_list_sum_le_B S0 f enum0).
-Qed.
+Defined.
 
-(* B.2 主件（单求和形的论文2 载体闭合）：
-   |Σ_enum f| ≤ Σ_enum|f| + ε（0<ε，对整个枚举表单求和一次闭合）。 *)
+(* Carrier closure of the single-sum bound:
+   [abs (sum_enum f) <= sum_enum (abs f) + eps] for [0 < eps], folding
+   over the whole enumeration once. *)
 Theorem uabS4e_p2_single_sum_eps : forall (f : S0 -> Real) (eps : Real),
   real_lt real_zero eps ->
   real_le (real_abs (uabS4e_sumf f))
@@ -96,11 +132,13 @@ Proof.
   intros f eps Heps.
   apply (uabS4e_bform_to_eps _ _ eps Heps).
   exact (uabS4e_p2_abs_sum_le_B f).
-Qed.
+Defined.
 
-(* B.3 对照件（零增量对照）：uabS4_abs_list_sum_le_eps 直接实例——与 B.2 语句面
-   逐字重合（uabS4e_sumf 定义性展开即原生折叠），两读并列：
-   反演介导路线 vs 上游全称件直接给出路线。 *)
+(* Companion instance: direct application of the upstream universal
+   corollary.  The statement face coincides with
+   [uabS4e_p2_single_sum_eps] word for word ([uabS4e_sumf] unfolds
+   definitionally to the native fold); the two routes are kept side by
+   side: inversion-mediated versus upstream-corollary-direct. *)
 Theorem uabS4e_p2_single_sum_eps_direct : forall (f : S0 -> Real) (eps : Real),
   real_lt real_zero eps ->
   real_le (real_abs (uabS4e_sumf f))
@@ -108,15 +146,19 @@ Theorem uabS4e_p2_single_sum_eps_direct : forall (f : S0 -> Real) (eps : Real),
 Proof.
   intros f eps Heps.
   exact (uabS4_abs_list_sum_le_eps S0 f enum0 eps Heps).
-Qed.
+Defined.
 
 End P2EpsCarrier.
 
-(* §3 余量紧性核验：主件余量不可再压半（倍率 2 不可共存的载体实例）         *)
+(* ============================================================ *)
+(* Part 3. Margin tightness: the per-epsilon margin cannot be halved. *)
+(* ============================================================ *)
 
-(* 若声称比主件好一倍的严格形 Σ|f| + (ε+ε) < |Σ f|，与逐 eps 主件
-   （|Σ f| ≤ Σ|f| + ε）经倍率 2 不可共存引理即刻矛盾——单求和 eps 形的余量
-   在 Or 世界不可再对半压，此半径界的形式化表述。 *)
+(* The strict form with the doubled margin, [sum (abs f) + (eps + eps) <
+   abs (sum f)], contradicts the per-epsilon bound
+   [abs (sum f) <= sum (abs f) + eps] through the doubled-margin
+   incompatibility lemma -- the formal statement that the margin radius
+   of the single-sum epsilon form admits no factor-2 improvement. *)
 Theorem uabS4e_p2_margin_tight : forall (S0 : Set) (enum0 : list S0)
                                         (f : S0 -> Real) (eps : Real),
   real_lt real_zero eps ->
@@ -131,32 +173,17 @@ Proof.
            (real_list_sum S0 (fun x => real_abs (f x)) enum0)
            eps Heps Hfar
            (uabS4_abs_list_sum_le_eps S0 f enum0 eps Heps)).
-Qed.
+Defined.
 
-(* 审计区：零外部未证假设核对（全 Closed 为判据）                         *)
-Print Assumptions uabS4e_bform_to_eps.
-Print Assumptions uabS4e_single_sum_eps.
-Print Assumptions uabS4e_p2_abs_sum_le_B.
-Print Assumptions uabS4e_p2_single_sum_eps.
-Print Assumptions uabS4e_p2_single_sum_eps_direct.
-Print Assumptions uabS4e_p2_margin_tight.
+(* ============================================================ *)
+(* Part 4. Key-value list form: the same bounds with the abstract-sum *)
+(* interface instantiated at [real_list_sum]. *)
+(* ============================================================ *)
 
-(* 提取区（输出目录 _tf1b_g3out）。                                        *)
-(*   计算内容＝论文2 单求和算子（真折叠链）；序谓词/反演面件               *)
-(*   以 Print Assumptions 审计替代提取。                                   *)
-Set Extraction Output Directory "_tf1b_g3out".
-Separate Extraction uabS4e_sumf.
-(* ================= §2 uabf_kv_abs_triangle_list_ep 族 ================= *)
-(* §1 · 供体引理在库核对：以下 Check 逐一确认供体签名在库                 *)
+(* Signature audit of the supply interface the instantiation consumes. *)
+Check uabS4b_slot_abs_sum_le_B.
 
-Check uabS4_abs_list_sum_le_B.    (* B 形：|Σ_l f| ≤_B Σ_l |f|（real_le_b 版） *)
-Check uabS4_abs_list_sum_le_eps.  (* 逐 eps 全称：0 < eps ⟹ |Σ_l f| ≤ Σ_l |f| + eps *)
-Check uabS4b_slot_abs_sum_le_B.   (* 抽象求和接口下的 B 形（供 uabf_kv_abs_triangle_list_B 实例化） *)
-Check uabS4e_bform_to_eps.        (* 提升引理：B 形与 0 < eps ⟹ 逐 eps 形 *)
-Check real_list_sum.              (* 表和定义：nil 归 real_zero，cons 递归求和 *)
-
-(* §2 · 逐 eps 形主推论：|Σ_l f| ≤ Σ_l |f| + eps（0 < eps）              *)
-
+(* Per-epsilon form: [abs (sum_l f) <= sum_l (abs f) + eps] for [0 < eps]. *)
 Corollary uabf_kv_abs_triangle_list_eps : forall (X : Set) (f : X -> Real)
   (l : list X) (eps : Real),
   real_lt real_zero eps ->
@@ -165,29 +192,29 @@ Corollary uabf_kv_abs_triangle_list_eps : forall (X : Set) (f : X -> Real)
 Proof.
   intros X f l eps Heps.
   exact (uabS4_abs_list_sum_le_eps X f l eps Heps).
-Qed.
+Defined.
 
-(* §3 · 第二路线：B 形推论与经 uabS4e_bform_to_eps 的提升                *)
-
-(* uabf_kv_abs_triangle_list_B：将表和 real_list_sum 代入
-   uabS4b_slot_abs_sum_le_B 的抽象求和接口——nil 与 cons 两方程均定义性成立，B 形直接推得。 *)
-Corollary uabf_kv_abs_triangle_list_B : forall (X : Type) (f : X -> Real)
+(* B-form: the list fold substituted into the abstract-sum interface of
+   [uabS4b_slot_abs_sum_le_B]; the nil and cons interface equations are
+   consumed from the named slot instances of [UpAblAbsSumLeB2] (both are
+   definitional, witnessed by [real_eq_refl]). *)
+Corollary uabf_kv_abs_triangle_list_B : forall (X : Set) (f : X -> Real)
   (l : list X),
   real_le_b (real_abs (real_list_sum X f l))
             (real_list_sum X (fun x : X => real_abs (f x)) l).
 Proof.
   intros X f l.
   exact (uabS4b_slot_abs_sum_le_B X (real_list_sum X)
-           (fun f0 => real_eq_refl real_zero)
-           (fun f0 w rest =>
-              real_eq_refl (real_plus (f0 w) (real_list_sum X f0 rest)))
+           (uabS4b_slot_instance_list_nil X)
+           (uabS4b_slot_instance_list_cons X)
            f l).
-Qed.
+Defined.
 
-(* uabf_kv_abs_triangle_list_eps_slotroute：由 B 形经 uabS4e_bform_to_eps
-   提升为逐 eps 形，与 uabf_kv_abs_triangle_list_eps 结论相同、证明路线不同。 *)
+(* Slot route to the per-epsilon form: the B-form above lifted through
+   [uabS4e_bform_to_eps]; the conclusion coincides with
+   [uabf_kv_abs_triangle_list_eps], the proof route differs. *)
 Corollary uabf_kv_abs_triangle_list_eps_slotroute :
-  forall (X : Type) (f : X -> Real) (l : list X) (eps : Real),
+  forall (X : Set) (f : X -> Real) (l : list X) (eps : Real),
   real_lt real_zero eps ->
   real_le (real_abs (real_list_sum X f l))
           (real_plus (real_list_sum X (fun x : X => real_abs (f x)) l) eps).
@@ -195,9 +222,15 @@ Proof.
   intros X f l eps Heps.
   apply (uabS4e_bform_to_eps _ _ eps Heps).
   exact (uabf_kv_abs_triangle_list_B X f l).
-Qed.
+Defined.
 
-(* §4 · 假设审计：三条结论的 Print Assumptions 应全为 Closed              *)
+(* ==================== Audit note: Print Assumptions is expected to report Closed for every exported statement (no external unproved premises) ==================== *)
+Print Assumptions uabS4e_bform_to_eps.
+Print Assumptions uabS4e_single_sum_eps.
+Print Assumptions uabS4e_p2_abs_sum_le_B.
+Print Assumptions uabS4e_p2_single_sum_eps.
+Print Assumptions uabS4e_p2_single_sum_eps_direct.
+Print Assumptions uabS4e_p2_margin_tight.
 Print Assumptions uabf_kv_abs_triangle_list_eps.
 Print Assumptions uabf_kv_abs_triangle_list_B.
 Print Assumptions uabf_kv_abs_triangle_list_eps_slotroute.

@@ -1,32 +1,33 @@
-(* ========================================================================= *)
-(* 模块     : tlw1463_pade_table                                             *)
-(* 使命     : arctan 的显式 Padé 表——w=z^2 上对角 [n/n] 有理逼近对，经       *)
-(*            Lambert 连分数三项递归铸成整系数表，含归一化、可计算匹配锚，   *)
-(*            以及带显式 Set 层前提槽的余项形状骨架。                        *)
-(* 依赖     : Stdlib QArith/QArith.Qabs/ZArith/List/Setoid/Lia/Extraction   *)
-(*            （构造性；零公理·零经典逻辑）＋Import ListNotations；          *)
-(*            提取证据经 Separate Extraction 于文件外另行出证。              *)
-(* 参考文献 : K. Mahler, On the approximation of pi, Indagationes Math. 15   *)
-(*            (1953) 30-42；Lambert 连分数收敛子；Wu (2017) 反三角函数       *)
-(*            Padé 逼近三实例 arctan[1/2]=3x/(x^2+3)、arctan[3/2]=           *)
-(*            (4x^3+15x)/(9x^2+15)、arctan[3/4]=(55x^3+105x)/                *)
-(*            (9x^4+90x^2+105)——三者均与下方表格逐项对拍（分别对应           *)
-(*            V_2、U_2、V_4 条目）。                                         *)
-(* 构造性   : arctan z = z*g(w)，w=z^2，g=sum (-1)^k w^k/(2k+1)。            *)
-(*            整系数表 U_k, V_k 满足三项递归 X_k=(2k+1)X_{k-1}+k^2·w·X_{k-2}，*)
-(*            初值 U_{-1}=0、U_0=1、V_{-1}=1、V_0=1。对角 Padé 对为          *)
-(*            P_n=U_{2n}/(4n+1)!!（奇部）与 Q_n=V_{2n}/(4n+1)!!（偶部）；    *)
-(*            除以 (4n+1)!! 永不执行——恒等式 (4n+1)!!·Q_n=V_{2n} 保持为      *)
-(*            交叉相乘的整形式，故无除法原子进入 ring 侧目标。匹配恒等式：   *)
-(*            conv(V_{2n}, altser)[j] = U_{2n}[j]（j<=2n），且首余项系数在   *)
-(*            下标 2n+1 处非零；下方锚以 vm_compute 验 n<=2。余项形状骨架    *)
-(*            陈述几何衰减前提、底有界于 21/100（经 2*50^2<71^2 认证，即     *)
-(*            (sqrt 2 - 1)/2 < 21/100）；该前提背后的解析积分估计由本表      *)
-(*            下游的无理性度量阶段消解，故本件零 admit。                     *)
-(* 编译配方 : 双 export COQLIB/ROCQLIB 全字面，然后 coqc                    *)
-(*            tlw1463_pade_table.v。                                        *)
-(* ========================================================================= *)
+(* ConstructiveWorld-Set -- explicit Pade table for arctan. *)
 
+(** * tlw1463_pade_table: diagonal Pade pairs for arctan over w = z^2.
+
+    Mission.  Explicit integer-coefficient Pade table for arctan:
+      diagonal [n/n] approximant pairs on w = z^2 built by the
+      Lambert continued-fraction three-term recursion, with
+      normalization identities, computable matching anchors, and a
+      remainder-shape skeleton with explicit Set-level premise slots.
+      Entries satisfy X_k = (2k+1) X_{k-1} + k^2 * w * X_{k-2},
+      U_{-1} = 0, U_0 = 1, V_{-1} = 1, V_0 = 1.
+
+    Dependencies.  Stdlib [QArith], [QArith.Qabs], [ZArith], [List],
+      [Setoid], [Lia], [Extraction].
+
+    References.  This development, tlw1463_pade_table.v, the baseline
+      module in ConstructiveWorld-Main whose statement names are
+      carried over here verbatim (statement-face Set-carrier
+      completion).  Ref.  K. Mahler, Indagationes Math. 15 (1953).
+
+    Constructivity.  All named statements and fields are carried by
+      [Set] (boolean identity carriers [bid] and [Id] forms); no
+      division atom enters ring-side goals: (4n+1)!! * Q_n = V_{2n}
+      is kept in cross-multiplied integer form; statements extract
+      with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" tlw1463_pade_table.v]
+      compiles cleanly (exit 0); the artifact starts with
+      [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.
 From Stdlib Require Import QArith.Qabs.
 From Stdlib Require Import ZArith.
@@ -399,9 +400,9 @@ Proof.
   apply bidI. vm_compute. reflexivity.
 Qed.
 
-(* The diagonal numerator tables match the shared leading coefficients:*)
-(* U_2 = V_2 on degrees 0..1 (both [15; 9-adjusted] integers), and     *)
-(* U_4, V_4 agree on degrees 0..2 up to the normalization factor.      *)
+(* The diagonal pairs share the leading coefficient on the anchored    *)
+(* orders: both pade_num 1 and pade_den 1 begin with 15, and both      *)
+(* pade_num 2 and pade_den 2 begin with 945 = pade_norm 2.             *)
 Lemma pade_diag_anchor_n1 :
   bid (vleeq (firstn 2 (pade_num 1)) (((15 # 1) :: (4 # 1) :: nil)%Q)) true.
 Proof.
@@ -434,7 +435,7 @@ Qed.
 (* The remainder of the diagonal pair at the endpoint z = 1 has first  *)
 (* residual coefficient res1_n = conv(V_{2n}, altser)[2n+1] (integer   *)
 (* side). Its absolute value decays geometrically with base bounded by *)
-(* pade_rho_hat = 21/100:  the certified chain is  rho = (sqrt2-1)/2   *)
+(* pade_rho_hat = 21/100: the certified chain is rho = (sqrt 2 - 1)/2  *)
 (* < 21/100, from sqrt 2 < 71/50, from 2*50^2 < 71^2.  The decay       *)
 (* statement is cast with the analytic estimate as an explicit         *)
 (* Set-level premise slot; discharging it is the task of the           *)

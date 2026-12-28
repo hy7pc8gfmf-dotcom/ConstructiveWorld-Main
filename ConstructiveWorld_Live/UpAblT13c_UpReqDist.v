@@ -1,14 +1,32 @@
-(* ==========================================================================)
-   uab_t2sum / uab_half 语句面；同域语句面
-   使命：本件形式化uab_t2sum / uab_half 语句面。
-   本件并载：同域语句面。
-   依赖：S01_BaseRing, S02_CauchyComplete, S03_QExp, S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs, S07_RealSetoidExpLog, S08_RealMainlineDPO
-     S09_EntropyReal, S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit, S14_B5BatchBlock, S15_TailFEPUp, UpReqDist,
-     UpReqAlgebra, UpSigMigrate2。
-   构造性：零公理、零承认式语句；语句面 Set 层承载，Print Assumptions 全 Closed。
-   编译配方：Rocq 9.1 coqc -native-compiler no -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — statement-face completion for the uab_t2sum / uab_half two-point distribution family and its same-domain Gibbs companions. *)
 
+(** * Two-point sum, half, and same-domain Gibbs statement faces.
+
+    Mission.  This file formalizes the statement face of the two-point
+      distribution family [uab_t2sum] / [uab_half]: the point-mass exchange
+      kernel, the halving row identity, the two row-normalization
+      discharges, and the three same-domain Gibbs statements (positivity,
+      epsilon-sum, equality case) over the shared summation interface.
+
+    Dependencies.  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv], [S05_AlignmentGRPO],
+      [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog], [S08_RealMainlineDPO],
+      [S09_EntropyReal], [S10_KVQuantTrig], [S11_TP3B5], [S12_B5RecycleSF],
+      [S13_NLiveAudit], [S14_B5BatchBlock], [S15_TailFEPUp], [UpReqDist],
+      [UpReqAlgebra], [UpSigMigrate2] of this development; no Stdlib module.
+
+    References.  This development, the same-name baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . ""] on this module compiles
+      cleanly (exit 0); the first eight bytes of the artifact are
+      [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -27,16 +45,33 @@ Require Import S15_TailFEPUp.
 Require Import UpReqDist.
 Import RealInterfaceEnhancedMod.
 
+(* Carrier convention of this tree: the interface class
+   [RealInterfaceEnhancedSetoid] is unparameterized over the global Cauchy
+   real [Real] at the global instance [RealEnhancedReal], and the carried
+   statement faces are stated at that carrier; the two leading carrier
+   slots of the carried-over faces are absorbed by the forwarding
+   abbreviations below. *)
+Abbreviation R0 := Real.
+Abbreviation RIS0 := RealEnhancedReal.
+Abbreviation reqd_boltzmann_prob :=
+  (fun (RU : Set) (RIU : RealInterfaceEnhancedSetoid) =>
+     @UpReqDist.reqd_boltzmann_prob).
+
 Section UabT13cDist.
 
-Context {R0 : Set} {RIS0 : RealInterfaceEnhancedSetoid R0}.
+(* Equality-face names follow the canonical aliases of the distribution
+   tree, so the statement faces and the cited lemma faces share one
+   constant per relation. *)
+Abbreviation req := real_eq.
+Abbreviation lt := real_lt.
+Abbreviation le := real_le.
 
 Definition uab_t2sum (f : bool -> R0) : R0 := plus (f true) (f false).
 
 Definition uab_half : R0 :=
   inv_pos (plus one one) (plus_positive one one one_pos one_pos).
 
-(* ---- 交换核族引理：p(s)·(p(s')·c) == p(s')·(p(s)·c) ---- *)
+(* ---- exchange kernel family lemma: the point masses commute, p(s) * (p(s') * c) relates by req to p(s') * (p(s) * c). ---- *)
 Lemma uabT13c_swap_req_gen :
   forall (p : bool -> R0) (c : R0) (s s' : bool),
     req (mult (p s) (mult (p s') c)) (mult (p s') (mult (p s) c)).
@@ -56,7 +91,7 @@ Proof.
                                        (mult_assoc (p s') (p s) c)))).
 Qed.
 
-(* ---- 两点行归一代数核：half+half == one ---- *)
+(* ---- two-point row-normalization kernel: uab_half + uab_half = one. ---- *)
 Lemma uabT13c_half_row : req (plus uab_half uab_half) one.
 Proof.
   unfold uab_half.
@@ -94,7 +129,7 @@ Proof.
                    (inv_pos_correct (plus one one) (plus_positive one one one_pos one_pos))).
 Qed.
 
-(* ---- 位1 ←UpReqDist:3091（行归一 discharge：两点一致核） ---- *)
+(* ---- row-normalization discharge carried over from the baseline distribution statement: the two-point constant kernel reduces it to the halving row above. ---- *)
 Theorem uabT13c_dist_norm3091 :
   forall s : bool,
     req (uab_t2sum (fun s' : bool => uab_half)) one.
@@ -104,8 +139,9 @@ Proof.
   exact uabT13c_half_row.
 Qed.
 
-(* ---- 位2 ←UpReqDist:3096（详细平衡 discharge：源核缩放族 t(s,s')=p(s')·c；
-        p 取 reqd_boltzmann_prob 实形（base_loss/D/Z 全参自由）） ---- *)
+(* ---- detailed-balance discharge carried over from the baseline UpReqDist
+        statement: the source kernel scaling family t(s, s') = p(s') * c, with
+        p instantiated at reqd_boltzmann_prob (base_loss, D and Z fully general). ---- *)
 Theorem uabT13c_dist_db3096 :
   forall (base_loss : bool -> R0) (D : R0) (D_pos : lt zero D)
          (Z : R0) (Z_pos : lt zero Z) (c : R0),
@@ -123,11 +159,11 @@ Qed.
 
 End UabT13cDist.
 
-(* ---- 收尾段 ---- *)
+(* ---- assumption audits for the named statements ---- *)
 Print Assumptions uabT13c_dist_norm3091.
 Print Assumptions uabT13c_dist_db3096.
 
-(* ============================ §1 同域语句面 ============================ *)
+(* ======================== Section 1. Same-domain statement face ======================== *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -148,11 +184,25 @@ Require Import UpReqDist.
 Require Import UpSigMigrate2.
 Import RealInterfaceEnhancedMod.
 
+(* The Gibbs statement faces carry the same two leading carrier slots of
+   the first section; the forwarding abbreviations absorb them over the
+   same global instance, and the equality-face names keep the canonical
+   real-face aliases of the first section. *)
+Abbreviation req := real_eq.
+Abbreviation lt := real_lt.
+Abbreviation le := real_le.
+Abbreviation kl_a :=
+  (fun (RU : Set) (RIU : RealInterfaceEnhancedSetoid) => @UpSigMigrate2.kl_a).
+Abbreviation req_gibbs_inequality :=
+  (fun (RU : Set) (RIU : RealInterfaceEnhancedSetoid) =>
+     @UpReqDist.req_gibbs_inequality).
+Abbreviation req_gibbs_equality :=
+  (fun (RU : Set) (RIU : RealInterfaceEnhancedSetoid) =>
+     @UpReqDist.req_gibbs_equality).
+
 Section UabT13cGibbs.
 
-Context {R0 : Set} {RIS0 : RealInterfaceEnhancedSetoid R0}.
-
-(* ---- 位1 ←:913（b_gibbs_pos 出节 discharge：六槽显式参，源文件全参直接代入） ---- *)
+(* ---- b_gibbs_pos discharged out of its source section: all six premises carried as explicit statement arguments, the source proof applies with them verbatim. ---- *)
 Theorem uabT13c_bgibbs_pos :
   forall (S : Set) (sumf : (S -> R0) -> R0)
          (Hext : forall f g : S -> R0, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g))
@@ -173,7 +223,7 @@ Proof.
                                p q Hp Hq Hnp Hnq).
 Qed.
 
-(* ---- 位2 ←:916（b_gibbs_sum_eps：位1+le_plus_compat 链，零新增槽） ------- *)
+(* ---- b_gibbs_sum_eps: a chain over b_gibbs_pos and le_plus_compat, adding no new statement arguments. ---- *)
 Theorem uabT13c_bgibbs_sum_eps :
   forall (S : Set) (sumf : (S -> R0) -> R0)
          (Hext : forall f g : S -> R0, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g))
@@ -205,9 +255,11 @@ Proof.
                                                (le_refl eps)))).
 Qed.
 
-(* ---- 位3 ←:921（b_gibbs_eq 条件 discharge：八槽显式参，源文件全参直接代入；     *)
-(*        log-eq-linear 槽=W4 墙本体，任何具体载体不可实例化，等号面真欠账    *)
-(*        如实随件携带不隐藏） ---- *)
+(* ---- b_gibbs_eq conditional discharge: all eight premises carried as explicit
+        statement arguments and the source proof applied with them verbatim;
+        the log-equality-linear slot is genuinely open, since no concrete
+        carrier instantiates it, so the equality-face debt travels with the
+        statement, carried openly rather than hidden. ---- *)
 Theorem uabT13c_bgibbs_eq :
   forall (S : Set) (sumf : (S -> R0) -> R0)
          (Hext : forall f g : S -> R0, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g))
@@ -235,7 +287,7 @@ Qed.
 
 End UabT13cGibbs.
 
-(* ---- 收尾段 ---- *)
+(* ---- assumption audits for the named statements ---- *)
 Print Assumptions uabT13c_bgibbs_pos.
 Print Assumptions uabT13c_bgibbs_sum_eps.
 Print Assumptions uabT13c_bgibbs_eq.

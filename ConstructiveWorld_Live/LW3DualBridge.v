@@ -1,26 +1,32 @@
-(* LW3DualBridge.v                                                           *)
-(* 使命：M3 变体线缺供双件——其一 k 迭代对偶引理（381 缺供 a：任意阶求导穿过  *)
-(*       标量算子的求值面恒等，一般 k 与一般标量的 Qeq 一般形，覆盖 381      *)
-(*       k=1 件为其一阶特例）；其二 λ 标量线性一般形（381 缺供 d：对任意     *)
-(*       标量 c 有 λ(c·f)==c·λ(f)，并落缩放桥一般形 q_fact m·λ(f_s)==λ(f)    *)
-(*       的一般 m 版与锚例两尺度实例，将 381 的 -265/-15 双尺度值钉升格为    *)
-(*       一般恒等引理）。                                                    *)
-(* 依赖：LW3ETranscendental（只读正本）及其 Require 闭包 S02/S03/LW0/        *)
-(*       LW1/LW2 系；库内承件 lw0_coef_iter_scalar（LW2Hermite 一般 k 系数    *)
-(*       面对偶在件）、lw2_eval_coef_sum（求值-系数和桥）、lw2_qsum0_ext、   *)
-(*       lw2_qsum0_scale、lw2_qsum0_extend、lw0_coef_beyond、               *)
-(*       lw0_q_fact_ge_one；锚例面自 _tlw381_famscale 逐字复刻（v c74d6b6b， *)
-(*       vo 1f0dd529，384 同批自足工艺，381 件只读）。                       *)
-(* 对标：E-STAGING-LW0-NOEVALIFT（检索索引 L1860：多项式级改写走系数级载体， *)
-(*       本件对偶恒等经系数面在件引理与求值-系数和桥合成，零 eval 级拼装）； *)
-(*       E-STAGING-LW3-PROBEPIN（检索索引 L1766：值钉透明归约路径）；        *)
-(*       attn\_tlw381 记录缺供清单 a/d 两项与三路线勘形；attn\_tlw384 记录    *)
-(*       红发记录（Qeq 点wise 目标先归约再 ring 的乘数顺序坑）。             *)
-(* 构造性：语句面全 Qeq 等式形与 nat le 数据判定前提（381/384 在件同面），   *)
-(*       零 Prop 语句新增、零前提承载位、零假设承载；值钉走 Qeq_bool         *)
-(*       match 形（381 同批工艺）；提取并集仅数据名四件（同 381 四名）。     *)
-(* 编译配方：coqc 全路径 -q -Q . "" -Q ConstructiveWorld-Main/               *)
-(*       ConstructiveWorld_vo ""，cpu_guard 包裹，SW2 双 export 全字面。     *)
+(* ConstructiveWorld-Set -- dual supply bridges of the M3 variant line over the polynomial node functional. *)
+
+(** * LW3DualBridge: the k-iterated derivative duality and the general-form scalar linearity of the node functional.
+
+    Mission.  Two supply pieces of the M3 variant line: the k-iterated derivative
+      duality, where differentiation of every order passes through a scalar
+      operator at every evaluation point, stated in general Q-equality form as
+      [lw387_deriv_iter_eval_scalar] over the coefficient-sum bridge
+      [lw387_eval_coef_sum_bound]; and the general-form scalar linearity of the
+      node functional [lw387_lambda_scalar], lifted to the factorial-rescaled
+      bridge [lw387_bridge_scaled_gen] with corollaries [lw387_bridge1_gen] and
+      [lw387_bridge0_gen] and witness [lw387_lam3s_val].
+
+    Dependencies.  Stdlib [QArith], [Lia], [Arith], [ZArith], [List], [QArith.Qabs],
+      [QArith_base].  Requires [LW0FactGrowth], [LW0QPoly], [LW1ZPoly], [LW2Hermite],
+      [LW2IntegMachine], [LW2NivenInt], [LW2UpperBound], [LW3ETranscendental],
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp] of this development.
+
+    References.  This development, LW3DualBridge.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" LW3DualBridge.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import QArith Lia Arith ZArith List.
 From Stdlib Require Import QArith.Qabs.
 From Stdlib Require Import QArith_base.
@@ -88,12 +94,14 @@ Lemma lw387_eval_coef_sum_bound : forall (L : nat) (p : QPoly) (x : Q),
   lw2_qsum0 (fun j => lw0_coef j p * lw2_qpow x j) L.
 Proof.
   intros L p x HL.
-  rewrite (lw2_eval_coef_sum p x).
+  rewrite (qeqT_imp_qeq _ _ (lw2_eval_coef_sum p x)).
   symmetry.
+  apply qeqT_imp_qeq.
   apply lw2_qsum0_extend.
   - exact HL.
   - intros j H1 H2.
-    rewrite (lw0_coef_beyond j p H1).
+    apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ (lw0_coef_beyond j p H1)).
     ring.
 Qed.
 
@@ -112,22 +120,26 @@ Proof.
                (length (qpoly_deriv_iter k (qpoly_scalar a p)) +
                 length (qpoly_deriv_iter k p))%nat
                (qpoly_deriv_iter k p) x).
-    + rewrite (lw2_qsum0_ext
-                 (length (qpoly_deriv_iter k (qpoly_scalar a p)) +
-                  length (qpoly_deriv_iter k p))%nat
-                 (fun j => lw0_coef j (qpoly_deriv_iter k (qpoly_scalar a p)) *
-                           lw2_qpow x j)
-                 (fun j => a * (lw0_coef j (qpoly_deriv_iter k p) *
-                                lw2_qpow x j))).
-      * rewrite (lw2_qsum0_scale
-                   (length (qpoly_deriv_iter k (qpoly_scalar a p)) +
-                    length (qpoly_deriv_iter k p))%nat
-                   (fun j => lw0_coef j (qpoly_deriv_iter k p) * lw2_qpow x j)
-                   a).
-        reflexivity.
-      * intros j Hj.
-        rewrite lw0_coef_iter_scalar.
-        ring.
+    + assert (Hcoef : forall j : nat,
+          QeqT (lw0_coef j (qpoly_deriv_iter k (qpoly_scalar a p)) *
+                lw2_qpow x j)
+               (a * (lw0_coef j (qpoly_deriv_iter k p) * lw2_qpow x j))).
+      { intros j.
+        apply qeq_imp_qeqT.
+        rewrite (qeqT_imp_qeq _ _ (lw0_coef_iter_scalar k a p j)).
+        ring. }
+      rewrite (qeqT_imp_qeq _ _
+                 (lw2_qsum0_ext
+                    (length (qpoly_deriv_iter k (qpoly_scalar a p)) +
+                     length (qpoly_deriv_iter k p))%nat
+                    _ _ (fun j _ => Hcoef j))).
+      rewrite (qeqT_imp_qeq _ _
+                 (lw2_qsum0_scale
+                    (length (qpoly_deriv_iter k (qpoly_scalar a p)) +
+                     length (qpoly_deriv_iter k p))%nat
+                    (fun j => lw0_coef j (qpoly_deriv_iter k p) * lw2_qpow x j)
+                    a)).
+      reflexivity.
     + lia.
   - lia.
 Qed.
@@ -147,41 +159,52 @@ Proof.
   { induction f as [|b f IH].
     - reflexivity.
     - cbn [qpoly_scalar length]. rewrite IH. reflexivity. }
+  assert (Hinner : forall (j k : nat), (k < length f)%nat ->
+      QeqT (((lw2_lambda_coef n j k) # 1)%Q *
+              qpoly_eval (qpoly_deriv_iter k (qpoly_scalar c f)) (lw2_node j))
+            (c * (((lw2_lambda_coef n j k) # 1)%Q *
+              qpoly_eval (qpoly_deriv_iter k f) (lw2_node j)))).
+  { intros j k _.
+    apply qeq_imp_qeqT.
+    rewrite lw387_deriv_iter_eval_scalar.
+    ring. }
+  assert (Houter : forall j : nat,
+      QeqT (lw2_qsum0
+              (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
+                 qpoly_eval (qpoly_deriv_iter k (qpoly_scalar c f))
+                            (lw2_node j))
+              (length f))
+            (c * lw2_qsum0
+              (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
+                 qpoly_eval (qpoly_deriv_iter k f) (lw2_node j))
+              (length f))).
+  { intros j.
+    apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _
+               (lw2_qsum0_ext (length f)
+                  (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
+                     qpoly_eval (qpoly_deriv_iter k (qpoly_scalar c f))
+                                (lw2_node j))
+                  (fun k => c * (((lw2_lambda_coef n j k) # 1)%Q *
+                     qpoly_eval (qpoly_deriv_iter k f) (lw2_node j)))
+                  (fun k l => Hinner j k l))).
+    rewrite (qeqT_imp_qeq _ _
+               (lw2_qsum0_scale (length f)
+                  (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
+                     qpoly_eval (qpoly_deriv_iter k f) (lw2_node j)) c)).
+    reflexivity. }
   unfold lw2_lambda.
   rewrite Hlen.
-  rewrite (lw2_qsum0_ext
-             (Datatypes.S (Datatypes.S n))
-             (fun j => lw2_qsum0
-                         (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
-                            qpoly_eval (qpoly_deriv_iter k (qpoly_scalar c f))
-                                       (lw2_node j))
-                         (length f))
-             (fun j => c * lw2_qsum0
-                         (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
-                            qpoly_eval (qpoly_deriv_iter k f) (lw2_node j))
-                         (length f))).
-  - rewrite (lw2_qsum0_scale
-               (Datatypes.S (Datatypes.S n))
-               (fun j => lw2_qsum0
-                           (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
-                              qpoly_eval (qpoly_deriv_iter k f) (lw2_node j))
-                           (length f)) c).
-    reflexivity.
-  - intros j Hj.
-    rewrite (lw2_qsum0_ext
-               (length f)
-               (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
-                  qpoly_eval (qpoly_deriv_iter k (qpoly_scalar c f))
-                             (lw2_node j))
-               (fun k => c * (((lw2_lambda_coef n j k) # 1)%Q *
-                  qpoly_eval (qpoly_deriv_iter k f) (lw2_node j)))).
-    + rewrite (lw2_qsum0_scale (length f)
-                 (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
-                    qpoly_eval (qpoly_deriv_iter k f) (lw2_node j)) c).
-      reflexivity.
-    + intros k Hk.
-      rewrite lw387_deriv_iter_eval_scalar.
-      ring.
+  rewrite (qeqT_imp_qeq _ _
+             (lw2_qsum0_ext (Datatypes.S (Datatypes.S n)) _ _
+                (fun j _ => Houter j))).
+  rewrite (qeqT_imp_qeq _ _
+             (lw2_qsum0_scale (Datatypes.S (Datatypes.S n))
+                (fun j => lw2_qsum0
+                            (fun k => ((lw2_lambda_coef n j k) # 1)%Q *
+                               qpoly_eval (qpoly_deriv_iter k f) (lw2_node j))
+                            (length f)) c)).
+  reflexivity.
 Qed.
 
 (* The scaled-family bridge in general rank form: multiplying the node  *)
@@ -223,15 +246,13 @@ Proof. exact (lw387_bridge_scaled_gen p381 (lw3_deg p381) N0_381 m381 n0_381). Q
 (* ------------------------------------------------------------------ *)
 
 (* A numeric witness at a fresh scale constant three, beyond the two    *)
-(* anchor scales of the 381 batch: the node functional value of the     *)
+(* anchor scales one and zero: the node functional value of the         *)
 (* triple-scaled family is three times the scaled value, that is        *)
 (* minus seven hundred ninety five over five thousand forty.            *)
 Definition lw387_lam3s_val :
-  match Qeq_bool (lw2_lambda n1_381 (qpoly_scalar (3 # 1)%Q f1_381))
-                 ((-795) # 5040)%Q with
-  | true => unit
-  | false => Empty_set
-  end := tt.
+  @Id bool true
+      (Qeq_bool (lw2_lambda n1_381 (qpoly_scalar (3 # 1)%Q f1_381))
+                ((-795) # 5040)%Q) := id_refl.
 
 Print Assumptions lw387_eval_coef_sum_bound.
 Print Assumptions lw387_deriv_iter_eval_scalar.

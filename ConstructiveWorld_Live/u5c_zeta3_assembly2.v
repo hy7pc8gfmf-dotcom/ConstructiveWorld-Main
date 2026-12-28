@@ -1,22 +1,33 @@
-(* ===================================================================== *)
-(*  u5c_zeta3_assembly2.v —— ζ(3) 装配面 Hws 放行件（四前提收缩为三）        *)
-(* ===================================================================== *)
-(*  使命：承 abl_z3_hws.v 的 Hws 独立消解（zb3_ia_Wsum_step_T），把装配     *)
-(*    主件 u5c_zeta3_assembly 的残位槽 u5c_z3_assembly_slot（NatLe 5 m ＋   *)
-(*    Hpw ＋ Hws ＋ HM2 四前提）收缩为 u5c_z3_assembly_slot2（NatLe 5 m ＋  *)
-(*    Hpw ＋ HM2 三前提）：Hws 槽自此对 ζ(2)/ζ(3) 双线永久放行。             *)
-(*    supply_chain 四层面（0 ≤ d、d ≤ 3^(m+1)、Σ ≤ (1/4)(1/40)^m、          *)
-(*    d³·Σ < 1）逐字同源（Require 使用 v1 正本，零重述）。缺口单调收缩账：   *)
-(*    装配槽残位 4 → 3（余 Hpw① 与 HM2③ 两处，均非本件新增）。              *)
-(*  依赖：缓存根 S01_BaseRing S02_CauchyComplete S03_QExp HansonLcm；       *)
-(*    abl_z2_valbridge、u5c_zeta2_gapB、abl_z3_itg_carrier、abl_z3_decay、   *)
-(*    abl_z3_tail、u5c_zeta3_assembly（v1 正本）、abl_z3_hws。               *)
-(*  对标：Beukers 1979 ζ(3) 级数估计（同 v1 装配面）。                       *)
-(*  构造性：纯构造性、零假设声明、零承认词面、零经典逻辑；主件 Defined       *)
-(*    透明供提取；语句面全 Set 层（sigT/And/NatLe/QleT'/QeqT）。             *)
-(*  编译配方：rocq c -native-compiler no -q -Q . "" u5c_zeta3_assembly2.v       *)
-(*    （cpu_guard v3 包裹·串行≤1）；PA 2/2 Closed；提取 Obj.magic=0。        *)
-(* ===================================================================== *)
+(* ========================================================================= *)
+(* Module   : u5c_zeta3_assembly2                                            *)
+(* Mission. Assemble the zeta(3) supply chain from a three-certificate       *)
+(*   slot: the telescoping-step certificate of the four-certificate slot     *)
+(*   u5c_z3_assembly_slot is supplied inside the proof by the independent    *)
+(*   Q-layer step identity zb3_ia_Wsum_step_indep (abl_z3_hws :85), so the   *)
+(*   new slot u5c_z3_assembly_slot2 carries only the threshold               *)
+(*   NatLe 5 <= m, the pointwise cap on zb3_term (S m) j (j+1)(j+2) over     *)
+(*   j <= m^2 + 2m, and the entropy bound C(S m) <= 3^(S m); the main        *)
+(*   theorem fills the old slot from these three and inhabits                *)
+(*   u5c_z3_supply_chain.                                                    *)
+(* Dependencies. S01_BaseRing (And, NatLe), S02_CauchyComplete (QleT',       *)
+(*   QeqT), S03_QExp (q_pow), abl_z2_valbridge (z2v_C),                      *)
+(*   abl_z3_itg_carrier (zb3_term), abl_z3_tail (zb3_ia_Wsum, zb3_ia_W),     *)
+(*   abl_z3_hws, u5c_zeta3_assembly (u5c_z3_supply_chain,                    *)
+(*   u5c_zeta3_assembly), HansonLcm, u5c_zeta2_gapB, abl_z3_decay;           *)
+(*   Stdlib QArith/ZArith/Arith/Lia.                                         *)
+(* References. F. Beukers, A note on the irrationality of zeta(2) and        *)
+(*   zeta(3), Bull. London Math. Soc. 11 (1979), series estimate face.       *)
+(* Constructivity. Statement faces Set-carried: conjunction as the S01       *)
+(*   Set-level And, comparisons as NatLe/QleT', no Prop component.  The      *)
+(*   telescoping-step certificate enters at the decidable QeqT face, so no   *)
+(*   Prop bridge runs in the body.  The consumed chain carrier sigT with     *)
+(*   an embedded QltT layer is the mirrored stdlib face of the consumed      *)
+(*   module u5c_zeta3_assembly (declared in its header), consumed here,      *)
+(*   not restated.  Both named faces close Defined; no Qed, so no            *)
+(*   Prop-bridge exception; zero axioms, zero admits, zero classical logic.  *)
+(* Build. rocq c -native-compiler no -q -Q <development root> ""             *)
+(*   u5c_zeta3_assembly2.v (Rocq 9.3), single shot, eleven landed .vo.       *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia.
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp.
@@ -32,7 +43,10 @@ Require Import abl_z3_hws.
 Open Scope Q_scope.
 
 (* ============================================================ *)
-(* §1 Hws 放行后的装配槽（三前提：NatLe 5 m ＋ Hpw ＋ HM2）                  *)
+(* Sec 1. The three-certificate slot: threshold, pointwise cap,   *)
+(* entropy bound.  The telescoping-step certificate is gone from  *)
+(* the interface: it is supplied inside the proof at the decidable *)
+(* QeqT face by zb3_ia_Wsum_step_indep.                           *)
 (* ============================================================ *)
 
 Definition u5c_z3_assembly_slot2 (m M : nat) : Set :=
@@ -44,14 +58,16 @@ Definition u5c_z3_assembly_slot2 (m M : nat) : Set :=
       (NatLe (z2v_C (Datatypes.S m)) (3 ^ (Datatypes.S m)))).
 
 (* ============================================================ *)
-(* §2 全链装配主件（使命语句）：三前提给定 ⟹ ζ(3) 供给链 inhabited          *)
-(*    证体＝Hws 槽以 zb3_ia_Wsum_step_T 逐字供给＋其余逐位转递 v1 主件。    *)
+(* Sec 2. Main theorem: from the three certificates the chain is  *)
+(* inhabited; the fourth certificate (the telescoping step) is    *)
+(* filled by the independent step identity.                       *)
 (* ============================================================ *)
 
 Theorem u5c_zeta3_assembly2 : forall (m M : nat),
   u5c_z3_assembly_slot2 m M -> u5c_z3_supply_chain m M.
 Proof.
   intros m M Hs.
+  unfold u5c_z3_assembly_slot2 in Hs.
   destruct Hs as [Hm5 [Hpw HM2]].
   apply (u5c_zeta3_assembly.u5c_zeta3_assembly m M).
   split.
@@ -59,12 +75,13 @@ Proof.
   - split.
     + exact Hpw.
     + split.
-      * intro J'. apply qeq_imp_qeqT. apply zb3_ia_Wsum_step.
+      * exact zb3_ia_Wsum_step_indep.
       * exact HM2.
 Defined.
 
 (* ============================================================ *)
-(* §3 提取与假设审计（零全局假设复核）                                   *)
+(* Sec 3. Extraction and assumption audit: one line per named     *)
+(* face; zero global assumptions rechecked at compile time.       *)
 (* ============================================================ *)
 
 Separate Extraction u5c_zeta3_assembly2.

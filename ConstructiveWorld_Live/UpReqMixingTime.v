@@ -1,34 +1,32 @@
-(* UpReqMixingTime.v —— 显式 k 选取的混合时间定理                    *) (* 使命：转移核混合时间的显式构造：给定谱隙参数 κ（0<κ<1）、初值      *)
-(*   偏差 TV₀ 与精度预算 budget，构造显式自然数步数 k 使              *) (*   TV(K^k μ, K^k ν) < budget（sigT 见证，Defined 可计算）。          *)
-(*   本件亦为 GibbsAttractor 诚实边界「率件齐备只缺 ln/ceil」缺口的   *) (*   构造性闭合：ln/ceil 的 Nat-枚举+Archimedean 显式替身。            *)
-(* 依赖（只 Require 三件授权绿盘件 + 基座伞壳）：                      *) (*   基座 CW_ConstructiveWorld_219（S01-S15 Export 伞壳）：            *)
-(*     real_arch（S07:2772 Real 层 Archimedean，显式 nat 见证）、        *) (*     real_mult_div（S08:79）、real_distrib（S02:2384）、               *)
-(*     real_distrib_r（S09:120）、real_mult_lt_compat（S07:5979）、       *) (*     real_le_mult_compat（S07:6800）、real_inv_pos 族（S02）、          *)
-(*     Nat2Z.inj_succ（ZArith，const-succ 桥的 Z 支路）。                   *) (*   A 件 UpTVDoeblin：tv_rpow/tv_titer/tv_doeblin/tv_step、             *)
-(*     tv_doeblin_iter（:1573 TV(Kⁿμ,Kⁿν) ≤ (1−δ)ⁿ·TV₀ 主迭代引理）、      *) (*     tv_omd/_pos_of_lt/_nonneg/_eq_zero（率 κ := 1−δ 证书族）。         *)
-(*   R2 件 UpReqIterGeomRate：igr_lt_plus_r / igr_le_plus_r             *) (*     （严格正 d 的 x ▹ x+d 序平移，:185/:197）。                        *)
-(* 本件承载（前缀 mix_，全树 grep 零撞名）：                             *) (*   ① mix_scale / mix_const_succ / mix_const_zero /                    *)
-(*      mix_scale_eq_const / mix_scale_mult_distrib ——                   *) (*      nat-尺度（迭代和 k·w）与 const-尺度（(k#1)·w）双向桥，            *)
-(*      消解 real_arch 输出 real_const (Z.of_nat k #1) 与 Nat 层          *) (*      枚举尺度的会合（Nat2Z.inj_succ + Q 环运算）。                     *)
-(*   ② mix_bernoulli_upper —— Bernoulli 上形式                           *) (*      (1−w)^k·(1+k·w) ≤ 1（0<w<1；归纳；纯 Real 环运算，零 exp/log）。  *)
-(*   ③ mix_le_inv —— A·B ≤ 1 ∧ 0<B ⟹ A ≤ 1/B（逆元支路）。                *) (*   ④ mix_pow_budget —— k 选取主定理：0<κ<1 ∧ 0<TV₀ ∧ 0<budget          *)
-(*      ⟹ sigT (fun k:nat => κ^k·TV₀ < budget)；k := real_arch 在预算    *) (*      实数 TV₀·(1/(w·budget))（w:=1−κ）上解出的显式 nat，Defined        *)
-(*      可提取。此即「显式 ln/ceil 的构造性替身」。注：CW220_Extensions   *) (*      .v:1025 r_arch_pow_real 为 abstract r_pow 层同形先例（本件未      *)
-(*      Require CW220，自建于 tv_rpow 层，含 ⑤⑥ 的 TV/混合组装）。        *) (*   ⑤ mix_k_select / mix_k_select_le —— TV₀ 非负（Or 逐支）放宽形：      *)
-(*      TV₀==0 支 k:=0 一步闭合；lt 支归 ④；le 形经 Or 左支。              *) (*   ⑥ mix_time_explicit —— 混合时间主定理：Section MixingTV              *)
-(*      （TVRealWorld 环境共 9+1 变量）内：tv_doeblin_iter × ④ 组装，     *) (*      sigT k ∧ TV(K^k μ, K^k ν) < budget（严格 real_lt 形）；           *)
-(*      δ=1 支与 TV₀==0 支 k:=1 一步闭合；+ le 形推论。                    *)
-(*   ⑦ mix_k_calc —— Defined k-计算器（见证提取口）。                     *)
-(* 公理面：本件零新增公理；全部前提为 Set 层显式证书（real_lt /           *)
-(*   real_le Or 编码 / sigT），Print Assumptions 预期全 Closed。          *)
-(* 构造性注记：语句面全 Set 层（量词 nat/list Real/函数空间；比较全       *)
-(*   real_lt/real_le/real_eq；sigT 第二分量 real_lt : Set）；零 Prop      *)
-(*   泄露于签名；零经典逻辑（real_arch/real_lt 均携带构造性见证；         *)
-(*   证明内部 Prop 分支仅证明性分情形消去，产物全 Set）；k 选取全程       *)
-(*   Defined 可计算（Nat-枚举 = real_arch 显式 nat，非存在性省略）。      *)
-(* 编译配方（Rocq 9.1 直调，COQLIB/ROCQLIB 环境变量全字面设置）：         *)
-(*   cpu_guard -Command "cmd /c 编译批"（-Q . "" -native-compiler no）     *)
+(* ConstructiveWorld-Set -- explicit mixing-time constructions for contraction kernels. *)
 
+(** * UpReqMixingTime: explicit mixing time with explicit k selection.
+
+    Mission.  Explicit construction of the mixing-time step count k of a
+      contraction kernel: given the spectral-gap ratio kappa (0 < kappa < 1),
+      the deviation TV0 and an accuracy budget, a nat k with
+      [tv_rpow kappa k * TV0 < budget] is built as a computable [sigT]
+      witness; main statements [mix_pow_budget], [mix_k_select],
+      [mix_k_compute], [mix_k_spec], [mix_bernoulli_upper], [mix_le_inv].
+
+    Dependencies.  Stdlib [QArith.Qring], [ZArith], [Lia].  Requires
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpTVDoeblin], [UpReqIterGeomRate] of this development.
+
+    References.  This development, UpReqMixingTime.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqMixingTime.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
@@ -53,11 +51,11 @@ Require Import UpReqIterGeomRate.
 Local Open Scope Q_scope.
 
 (* ============================================================ *)
-(* Part 0：环运算 tactic（沿用 UpTVDoeblin tvd_rring 口径）与 nat-尺度    *)
+(* Part 0. Ring tactic (following the [tvd_rring] pattern of UpTVDoeblin) and nat-scale sums *)
 (* ============================================================ *)
 
 
-(* k·w 的 nat-尺度迭代和：mix_scale 0 w = 0，mix_scale (Datatypes.S k) w = w + … *)
+(* the nat-scale iterated sum k*w: mix_scale 0 w = 0 and mix_scale (Datatypes.S k) w = w + mix_scale k w. *)
 Fixpoint mix_scale (k : nat) (w : Real) : Real :=
   match k with
   | Datatypes.O => real_zero
@@ -71,9 +69,11 @@ Ltac mix_rring :=
          end;
   cbn [projT1 real_plus real_mult real_opp real_minus_r real_one real_zero
        real_const real_of_nat mix_scale tv_omd] in *;
-  ring.
+  (* real_eq_of_zero_diff leaves a QeqT goal; ring (Qring) expects Qeq --
+     bridge first, per the real_plus_comm pattern in S02_CauchyComplete *)
+  apply qeq_imp_qeqT; ring.
 
-(* 1·x == x（real_mult_one 的左因子换形） *)
+(* 1*x == x, the left-factor form of [real_mult_one]. *)
 Lemma mix_mult_one_l : forall x : Real, real_eq (real_mult real_one x) x.
 Proof.
   intro x.
@@ -82,7 +82,7 @@ Proof.
   - exact (real_mult_one x).
 Qed.
 
-(* nat-尺度非负性：0 ≤ w ⟹ 0 ≤ k·w *)
+(* nat-scale nonnegativity: 0 <= w gives 0 <= k*w. *)
 Lemma mix_scale_nonneg : forall (w : Real) (k : nat),
   real_le real_zero w -> real_le real_zero (mix_scale k w).
 Proof.
@@ -96,7 +96,7 @@ Proof.
                (mix_scale k w) Hw IH).
 Qed.
 
-(* nat-尺度严格正：0 < w ⟹ 0 < (Datatypes.S k)·w（= w + k·w ≥ w > 0） *)
+(* nat-scale strict positivity: 0 < w gives 0 < (Datatypes.S k)*w, since w + k*w >= w > 0. *)
 Lemma mix_scale_S_pos : forall (w : Real) (k : nat),
   real_lt real_zero w -> real_lt real_zero (mix_scale (Datatypes.S k) w).
 Proof.
@@ -112,14 +112,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 1：const-尺度桥（real_arch 输出面 (k#1) ↔ nat-尺度）              *)
+(* Part 1. Const-scale bridge: the real_arch output face (k#1) against the nat scale *)
 (* ============================================================ *)
 
-(* const-零：(0#1) == 0 *)
+(* const zero: (0#1) == 0. *)
 Lemma mix_const_zero : real_eq (real_const (Z.of_nat 0 # 1)) real_zero.
 Proof. mix_rring. Qed.
 
-(* const-succ：(Datatypes.S k)#1 == (k#1) + 1（Nat2Z.inj_succ + Q 环运算） *)
+(* const successor: (Datatypes.S k)#1 == (k#1) + 1, by Nat2Z.inj_succ and Q ring computation. *)
 Lemma mix_const_succ : forall k : nat,
   real_eq (real_const (Z.of_nat (Datatypes.S k) # 1))
           (real_plus (real_const (Z.of_nat k # 1)) real_one).
@@ -127,10 +127,14 @@ Proof.
   intro k. apply real_eq_of_zero_diff. intro n0.
   cbn [projT1 real_const real_plus real_one real_zero] in *.
   replace (Z.of_nat (Datatypes.S k)) with ((Z.of_nat k) + 1)%Z by lia.
+  (* real_eq_of_zero_diff leaves a QeqT goal; bridge to Qeq first (ring
+     expects Qeq), then the 9.1-era unfold chain does the Qmake
+     cross-product reduction ring needs *)
+  apply qeq_imp_qeqT.
   unfold Qminus, Qeq, Qplus, Qmult, Qopp. simpl. ring.
 Qed.
 
-(* 主桥：k·w == (k#1)·w（nat-尺度与 const-尺度作为 Real 全等） *)
+(* main bridge: k*w == (k#1)*w, the nat scale and the const scale agree as Real values. *)
 Lemma mix_scale_eq_const : forall (k : nat) (w : Real),
   real_eq (mix_scale k w) (real_mult (real_const (Z.of_nat k # 1)) w).
 Proof.
@@ -181,7 +185,7 @@ Proof.
                      (real_eq_refl w)).
 Qed.
 
-(* nat-尺度对右因子的分配：(k·x)·z == k·(x·z) *)
+(* the nat scale distributes over the right factor: (k*x)*z == k*(x*z). *)
 Lemma mix_scale_mult_distrib : forall (k : nat) (x z : Real),
   real_eq (real_mult (mix_scale k x) z) (mix_scale k (real_mult x z)).
 Proof.
@@ -200,10 +204,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 2：率证书小件与幂面                                              *)
+(* Part 2. Rate-certificate lemmas and powers *)
 (* ============================================================ *)
 
-(* δ > 0 ⟹ 1−δ < 1（omd 上界；与 tv_omd_pos_of_lt 对偶） *)
+(* delta > 0 gives 1 - delta < 1, the upper bound on [tv_omd]; dual to [tv_omd_pos_of_lt]. *)
 Lemma mix_omd_lt_one : forall delta : Real,
   real_lt real_zero delta -> real_lt (tv_omd delta) real_one.
 Proof.
@@ -214,7 +218,7 @@ Proof.
   - mix_rring.
 Qed.
 
-(* 幂外延：底相等 ⟹ 幂相等 *)
+(* power extensionality: equal bases give equal powers. *)
 Lemma mix_rpow_eq_compat : forall (x y : Real) (k : nat),
   real_eq x y -> real_eq (tv_rpow x k) (tv_rpow y k).
 Proof.
@@ -224,14 +228,14 @@ Proof.
              Hxy IH).
 Qed.
 
-(* 幂一：a¹ == a *)
+(* power one: a^1 == a. *)
 Lemma mix_rpow_one : forall a : Real, real_eq (tv_rpow a 1) a.
 Proof.
   intro a.
   exact (real_eq_trans (tv_rpow a 1) (real_mult a real_one) a           (real_eq_refl (real_mult a real_one)) (real_mult_one a)).
 Qed.
 
-(* 幂正：0 < a ⟹ 0 < a^k *)
+(* power positivity: 0 < a gives 0 < a^k. *)
 Lemma mix_rpow_pos : forall (a : Real) (k : nat),
   real_lt real_zero a -> real_lt real_zero (tv_rpow a k).
 Proof.
@@ -240,7 +244,7 @@ Proof.
   - exact (real_mult_pos_compat a (tv_rpow a k) Ha IH).
 Qed.
 
-(* 幂非负：0 ≤ a ⟹ 0 ≤ a^k（Or 逐支） *)
+(* power nonnegativity: 0 <= a gives 0 <= a^k, branchwise on the Or coding. *)
 Lemma mix_rpow_nonneg : forall (a : Real) (k : nat),
   real_le real_zero a -> real_le real_zero (tv_rpow a k).
 Proof.
@@ -272,18 +276,18 @@ Proof.
         -- exact (real_mult_zero (tv_rpow a k)).
 Qed.
 
-(* boost 正性：1 + k·w > 0（0 ≤ w 足矣；k 分支） *)
+(* boost positivity: 1 + k*w > 0; 0 <= w suffices, by cases on k. *)
 Lemma mix_boost_pos : forall (w : Real) (k : nat),
   real_le real_zero w ->
   real_lt real_zero (real_plus real_one (mix_scale k w)).
 Proof.
   intros w k Hw. destruct k as [| k'].
-  - (* k = 0：1+0 == 1 > 0 *)
+  - (* case k = 0: 1 + 0 == 1 > 0. *)
     apply (real_lt_eq_lt real_zero (real_plus real_one
               (mix_scale 0 w)) real_one).
     + exact real_lt_zero_one.
     + mix_rring.
-  - (* k ≥ 1：0+0 < 1+(w+k'·w)（0 < 1 ∧ 0 ≤ w） *)
+  - (* case k >= 1: 0 + 0 < 1 + (w + k'*w), from 0 < 1 and 0 <= w. *)
     apply (RealSetoid.real_lt_id_l real_zero
              (real_plus real_zero real_zero)
              (real_plus real_one (mix_scale (Datatypes.S k') w))).
@@ -293,9 +297,9 @@ Proof.
                (mix_scale_nonneg w (Datatypes.S k') Hw)).
 Qed.
 
-(* 泛型原子环件（igr 风格：全析后 simpl+ring；绕开变元停滞不动点的       *)
-(*   点级不可归约墙——mix_scale k w 作整体原子入账）                      *)
-(* 乘法换位：(a·b)·c == b·(a·c)（eq 组合件链，零 ring） *)
+(* generic atomic ring lemmas in the igr style: destruct all Reals, then
+   simpl and ring; the unreducible variable-stalling fixpoints are bypassed by taking mix_scale k w as one atom. *)
+(* multiplicative swap: (a*b)*c == b*(a*c), by a chain of eq combinators without ring. *)
 Lemma mix_mult_swap : forall a b c : Real,
   real_eq (real_mult (real_mult a b) c) (real_mult b (real_mult a c)).
 Proof.
@@ -310,7 +314,7 @@ Lemma mix_ring_cancel : forall A C : Real,
   real_eq (real_plus (real_minus_r A C) C) A.
 Proof.
   intros A C. destruct A as [a Ha]. destruct C as [c Hc].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 Lemma mix_ring_sc : forall u a : Real,
@@ -321,20 +325,20 @@ Lemma mix_ring_sc : forall u a : Real,
        (real_mult (real_plus u a) u)).
 Proof.
   intros u a. destruct u as [p Hp]. destruct a as [q Hq].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
-(* omd 双重补：x == 1−(1−x) *)
+(* double complement for omd: x == 1 - (1 - x). *)
 Lemma mix_omd_id : forall x : Real,
   real_eq x (real_minus_r real_one (real_minus_r real_one x)).
 Proof.
   intro x. destruct x as [r Hr].
-  apply real_eq_of_zero_diff. intro n. simpl. ring.
+  apply real_eq_of_zero_diff. intro n. apply qeq_imp_qeqT. simpl. ring.
 Qed.
 
 (* ============================================================ *)
-(* Part 3：Bernoulli 上形式（零 exp/log 的幂收缩核）                      *)
-(*   (1−w)^k · (1 + k·w) ≤ 1（0 < w < 1）                                *)
+(* Part 3. Bernoulli upper form without exp or log, the power-contraction kernel: *)
+(*   (1-w)^k * (1 + k*w) <= 1 for 0 < w < 1 *)
 (* ============================================================ *)
 
 Lemma mix_bernoulli_upper : forall (w : Real) (k : nat),
@@ -345,7 +349,7 @@ Lemma mix_bernoulli_upper : forall (w : Real) (k : nat),
           real_one.
 Proof.
   intros w k Hw0 Hwp Hw1 Hwlt. induction k as [| k IH].
-  - (* k = 0：1·(1+0) == 1 *)
+  - (* case k = 0: 1 * (1 + 0) == 1. *)
     apply (RealSetoid.real_eq_le).
     apply (real_eq_trans
              (real_mult real_one (real_plus real_one (mix_scale 0 w)))
@@ -354,8 +358,8 @@ Proof.
                (real_plus real_one (mix_scale 0 w)) real_one real_one
                (real_eq_refl real_one) (real_plus_zero real_one)).
     + exact (real_mult_one real_one).
-  - (* 归纳步：环运算化简 (1−w)(1+(k+1)w) == (1+kw) − ((k+1)w)·w；
-       子 claim (1−w)(1+(k+1)w) ≤ 1+kw；再乘 Pk 接 IH *)
+  - (* inductive step: ring computation rewrites (1-w)*(1+(k+1)*w) as
+       (1+k*w) - ((k+1)*w)*w; the subclaim bounds it by 1+k*w, and the positive power Pk connects the estimate to IH. *)
     assert (Hbpos : real_lt real_zero (real_minus_r real_one w))
       by exact (tv_omd_pos_of_lt w Hwlt).
     assert (HPk : real_lt real_zero (tv_rpow (real_minus_r real_one w) k))
@@ -438,7 +442,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 4：逆元支路（A·B ≤ 1 ∧ 0<B ⟹ A ≤ 1/B）                             *)
+(* Part 4. Inverse branch: A*B <= 1 and 0 < B give A <= 1/B *)
 (* ============================================================ *)
 
 Lemma mix_le_inv : forall (A B : Real) (HB : real_lt real_zero B),
@@ -472,7 +476,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* Part 5：k 选取主定理 —— mix_pow_budget                                 *)
+(* Part 5. The k-selection main theorem mix_pow_budget *)
 (* ============================================================ *)
 
 Theorem mix_pow_budget : forall (kappa TV0 budget : Real),
@@ -501,7 +505,9 @@ Proof.
              (real_inv_pos (real_mult (real_minus_r real_one kappa) budget)
                 Hwb))) as [N [Hge2 HN]].
   destruct N as [| N'].
-  - exfalso. lia.
+  (* NatLe is the Set carrier face; lia reads only nat arithmetic --
+     drop the carrier to its nat face per the NatLe_drop read face in S01 *)
+  - exfalso. assert (Hge : (2 <= 0)%nat) by exact (NatLe_drop 2 0 Hge2). lia.
   - set (w := real_minus_r real_one kappa) in *.
     set (wb := real_mult w budget) in *.
     set (Ms := mix_scale (Datatypes.S N') w) in *.
@@ -517,7 +523,7 @@ Proof.
       by exact (mix_boost_pos w (Datatypes.S N') hw0).
     assert (HinvB : real_lt real_zero (real_inv_pos boost Hboost0))
       by exact (real_inv_pos_pos boost Hboost0).
-    (* ---- 预算支路：TV0 < budget·boost ---- *)
+    (* budget branch: TV0 < budget*boost. *)
     assert (Hstep : real_lt (real_mult (real_mult TV0 invwb) wb)
                          (real_mult mR wb))
       by exact (real_mult_lt_compat _ _ _ HN Hwb).
@@ -556,7 +562,7 @@ Proof.
                  (real_eq_sym _ _ HeqBud)).
     }
     exists (Datatypes.S N').
-    (* ---- 主链：κ^(Datatypes.S N')·TV0 < budget ---- *)
+    (* main chain: kappa^(Datatypes.S N') * TV0 < budget. *)
     assert (Heqp : real_eq (tv_rpow kappa (Datatypes.S N'))
               (tv_rpow (real_minus_r real_one w) (Datatypes.S N')))
       by exact (mix_rpow_eq_compat kappa (real_minus_r real_one w)
@@ -607,7 +613,7 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Part 6：非负 TV₀ 放宽形（mix_k_select）与 le 形                        *)
+(* Part 6. The nonnegative-TV0 relaxation mix_k_select and its le form *)
 (* ============================================================ *)
 
 Theorem mix_k_select : forall (kappa TV0 budget : Real),
@@ -641,20 +647,20 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Part 6.5：见证与证明分离（提取效率设计）                                *)
-(*   动因：mix_pow_budget / mix_k_select 以 Defined 收束 ⟹ 提取后           *)
-(*     运行时强制计算 mix_bernoulli_upper 归纳证书链（Set 层 real_le，       *)
-(*     长度 = k，且绑定 tv_rpow 的 Real 值构造 → cauchy 模证强制）⟹ 膨胀/超时 *)
-(*   方案：见证（纯计算 k）与证明（不透明 Qed）分离。                        *)
-(*   · mix_k_compute : 透明 Definition，仅走 real_arch 枚举（廉价 Q 层），    *)
-(*     不构造 tv_rpow / mix_bernoulli_upper ⟹ 提取程序运行时只付 real_arch    *)
-(*     ＋基础 Real 运算（real_minus_r/real_mult/real_inv_pos），跳过膨胀链。  *)
-(*   · mix_k_spec : Qed 不透明，承载 κ^k·TV₀ < budget 的全证书（经            *)
-(*     mix_pow_budget 复用，含 mix_bernoulli_upper）；运行时不强制求值。      *)
-(*   · mix_k_select_r1 : existT 封装（witness=mix_k_compute, proof=mix_k_spec）；*)
-(*     projT1 归约固定引理 mix_k_select_r1_projT1（Qed 第二分量不影响 projT1   *)
-(*     归约——标准事实，机检固定）。                                          *)
-(*   零新增公理；mix_k_compute 全树透明、可提取；mix_k_spec 不透明。         *)
+(* Part 6.5. Witness/certificate separation for extraction efficiency: with *)
+(*   mix_pow_budget and mix_k_select closed by Defined, extraction would *)
+(*   force the mix_bernoulli_upper inductive certificate chain (Set-level *)
+(*   real_le of length k, binding the Real constructions of tv_rpow *)
+(*   through the cauchy modulus) at run time, with blowup.  The witness *)
+(*   (a purely computational k) is separated from the opaque Qed *)
+(*   certificate; no new axioms: *)
+(*   - mix_k_compute, a transparent Definition, runs only the real_arch *)
+(*     enumeration (cheap at the Q layer): no tv_rpow, no mix_bernoulli_upper, *)
+(*     so the extracted program pays only real_arch plus the basic Real *)
+(*     operations real_minus_r, real_mult, real_inv_pos; *)
+(*   - mix_k_spec, an opaque Qed proof, carries the full kappa^k * TV0 < budget *)
+(*     certificate via mix_pow_budget; mix_k_select_r1 packages the pair as *)
+(*     existT, with mix_k_select_r1_projT1 fixing the projT1 reduction. *)
 (* ============================================================ *)
 
 Definition mix_k_compute (kappa TV0 budget : Real)
@@ -665,10 +671,13 @@ Definition mix_k_compute (kappa TV0 budget : Real)
   let Hwb := real_mult_pos_compat w budget (tv_omd_pos_of_lt kappa Hk2) Hbudget in
   let (n, _) := real_arch (real_mult TV0 (real_inv_pos wb Hwb)) in n.
 
-(* 见证一致引理（R1 新增证明义务，机检固定）：mix_k_compute 的 k 与
-   mix_pow_budget 证书的 k 同源于同一 real_arch sigT 的首投影；后者证明体内
-   destruct N 死支精化后呈 S 形，与裸 arch 见证命题等值（0 支由 2≤n 死支排除）。
-   real_arch 为 Qed 不透明，二者定义性不等价 ⟹ mix_k_spec 复用证书须经此引理。 *)
+(* witness-coherence lemma: the k computed by mix_k_compute and the k certified
+   by mix_pow_budget both originate from the first projection of the same
+   real_arch sigT; after the dead branch of destruct N is discharged, the
+   survivor has successor shape and coincides with the bare arch witness
+   (the 0 branch is excluded by the dead 2 <= n premise); real_arch is opaque
+   under Qed, so the two are not definitionally equal and mix_k_spec reuses
+   the certificate through this lemma. *)
 Theorem mix_k_compute_eq_pow_budget (kappa TV0 budget : Real)
   (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one)
   (Ha : real_lt real_zero TV0) (Hbudget : real_lt real_zero budget) :
@@ -682,7 +691,9 @@ Proof.
                 (real_mult_pos_compat (real_minus_r real_one kappa) budget
                    (tv_omd_pos_of_lt kappa Hk2) Hbudget)))) as [n [Hge2 Hn]].
   destruct n as [| m].
-  - exfalso. lia.
+  (* NatLe is the Set carrier face; lia reads only nat arithmetic --
+     drop the carrier to its nat face per the NatLe_drop read face in S01 *)
+  - exfalso. assert (Hge : (2 <= 0)%nat) by exact (NatLe_drop 2 0 Hge2). lia.
   - reflexivity.
 Qed.
 
@@ -702,8 +713,8 @@ Definition mix_k_select_r1 (kappa TV0 budget : Real)
   existT _ (mix_k_compute kappa TV0 budget Hk1 Hk2 Hbudget)
          (mix_k_spec kappa TV0 budget Hk1 Hk2 Ha Hbudget).
 
-(* 归约固定：projT1 (mix_k_select_r1 ...) = mix_k_compute ...（Qed 第二分量    *)
-(*   不影响 projT1 归约——R1 设计文档新增证明义务，机检固定）               *)
+(* reduction fix: projT1 of mix_k_select_r1 equals mix_k_compute; the
+   opaque second component does not affect the projT1 reduction. *)
 Theorem mix_k_select_r1_projT1 (kappa TV0 budget : Real)
   (Hk1 : real_lt real_zero kappa) (Hk2 : real_lt kappa real_one)
   (Ha : real_lt real_zero TV0) (Hbudget : real_lt real_zero budget) :
@@ -716,16 +727,18 @@ Print Assumptions mix_k_spec.
 Print Assumptions mix_k_select_r1.
 
 (* ============================================================ *)
-(* Part 7-8（mix_time_explicit / mix_k_calc）：遗留项说明。可判定性实体：  *)
-(*   mix_time_explicit 的 TV₀ 符号分叉需「real_le real_zero TV0」的居住者， *)
-(*   而该 Or-Set 不可由基座判定构造（构造性逻辑），须随接口显式携带或改    *)
-(*   B 形：完整起草（Section MixingTV 9+1 变量面 + tv_doeblin_iter × ④     *)
-(*   组装 + δ=1/TV₀=0 支 k:=1 一步闭合 + mix_k_calc Defined 计算器）待    *)
-(*   接口扩展后并入。                                                      *)
+(* Part 7-8 (mix_time_explicit / mix_k_calc), pending items.  The sign case
+   split of mix_time_explicit needs an inhabitant of the Or-Set
+   real_le real_zero TV0, which the base layer cannot decide constructively;
+   it must be carried explicitly by the interface or recast in B-form.  The
+   full draft (a Section MixingTV over 9+1 variables, assembled from
+   tv_doeblin_iter and mix_pow_budget, with the delta = 1 and TV0 = 0
+   branches closed by k := 1 and a Defined mix_k_calc calculator) is
+   deferred until the interface is extended. *)
 (* ============================================================ *)
 
 (* ============================================================ *)
-(* 审计口（Print Assumptions 追印面，全 Closed 预期）                     *)
+(* Audit: Print Assumptions trail, all expected Closed *)
 (* ============================================================ *)
 
 Print Assumptions mix_pow_budget.

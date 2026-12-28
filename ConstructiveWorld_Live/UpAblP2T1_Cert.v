@@ -1,10 +1,38 @@
-(* ==========================================================================)
-   UpAblP2T1_Cert.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：kv_id_transport、kv_Z_keep、kv_ofnat_nonneg、kv_ofnat_S_pos、kv_N_pos、kv_single_le_sum、kv_Z_keep_pos、kv_N_R、kv_N_R_pos。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : UpAblP2T1_Cert                                                 *)
+(* Mission. Proposition-family certificate carrier. (i) The kernel-drift     *)
+(*            block on a finite kept/dropped Markov world: kept-mass         *)
+(*            positivity, the exact row-TV identity tv_row = 2*(1 - Z_keep), *)
+(*            kernel non-expansion, and the drift bound D <= n*c + eps in    *)
+(*            Bishop per-eps form; (ii) a positivity supply family on        *)
+(*            constant rational carriers through the QltT decision bridges,  *)
+(*            single-point sum-world rows, an enumeration world, and         *)
+(*            explicit interface-premise rows; (iii) Bishop-form closure     *)
+(*            rows over the bound real_le_b.                                 *)
+(* Dependencies. S01_BaseRing..S15_TailFEPUp; UpRealLeB (real_le_b,          *)
+(*            real_le_closure_b_one); UpReqTempDefs (real_Z_temp,            *)
+(*            real_Z_temp_pos); UpReqPowMonoBridge (the x3d family);         *)
+(*            Stdlib List, QArith, Extraction.                               *)
+(* References. S02_CauchyComplete:150-165 (QltT/QleT bridges, converters),  *)
+(*            S02:1454 (real_const_proj, QeqT form), S07:8696               *)
+(*            (RealInterfaceEnhancedSetoid, instance RealEnhancedReal),     *)
+(*            UpRealLeB:435, UpReqPowMonoBridge:139/186,                    *)
+(*            UpReqTempDefs:131/136 (five-argument discharged real_Z_temp). *)
+(* Constructivity. Statement faces are Set-carried throughout (Id/Or/And/   *)
+(*            Not/sigT of S01, QltT of S02, real_le_b of UpRealLeB); zero   *)
+(*            axioms, zero classical logic, zero unproven premises.         *)
+(*            Definitions are transparent (Defined). Qed closes proof terms *)
+(*            only (reason: theorem proof bridges; witnesses stay           *)
+(*            extractable -- the audit prints [Closed under the global      *)
+(*            context] on all forty faces; witness p2t1_g3_pick is pure Q). *)
+(*            Surgery: row 13 rides the decidable nil-vs-cons bool reader   *)
+(*            with its Id face (p2t1_S_ne_dec, replacing the Set-sorted     *)
+(*            Not arm whose Empty_set result is not extractable); rows 8/9  *)
+(*            positivity rides the concrete real_lt face, so the extracted  *)
+(*            code carries zero Obj.magic.                                  *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> ""                   *)
+(*            UpAblP2T1_Cert.v (this directory as the work directory).       *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -23,16 +51,15 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 From Stdlib Require Import Extraction.
 From Stdlib Require Import List.
-Require Import UpAblT13c_G13.
 Require Import UpRealLeB.
 Require Import UpReqTempDefs.
 Require Import UpReqPowMonoBridge.
 
-(* ================= §1 kv_id_transport 族 ================= *)
+(* ================= Part 1: the kernel-drift block ================= *)
 Section UpKVDrift.
 
-(* ---------- 0. 契约世界（逐字对齐主会话契约；keep_nonempty 占位解析为
-   InT s states + Id (keep s) true，Set 层形态） ---------- *)
+(* ---------- 0. The contract world (keep_nonempty resolves to the pair of
+   Id (keep s) true and InT s states, all in S01 Set-level form) ---------- *)
 
 Variable Tok : Set.
 Variable states : list Tok.
@@ -45,7 +72,8 @@ Variable keep : Tok -> bool.
 Variable keep_nonempty :
   sigT (fun s : Tok => And (Id (keep s) true) (InT s states)).
 
-(* Id 沿形传输（bool 投影用；规避 std eq/Prop） *)
+(* Id transports proofs along the type shape (for the bool projection;
+   this sidesteps the Prop-level std equality) *)
 Lemma kv_id_transport : forall (A : Set) (x y : A) (P : A -> Set),
   P x -> Id x y -> P y.
 Proof.
@@ -55,7 +83,8 @@ Qed.
 Definition kv_Z_keep (s : Tok) : Real :=
   real_list_sum Tok (fun s' : Tok => if keep s' then K s s' else real_zero) states.
 
-(* 非空有限表势的正性（states_ne 直用；kv_ofnat 族的前置件） *)
+(* Positivity of the size of a nonempty finite list (direct use of
+   states_ne; feeds the kv_ofnat family) *)
 Lemma kv_ofnat_nonneg : forall k : nat, real_le real_zero (real_of_nat k).
 Proof.
   intro k. induction k as [| k IH].
@@ -89,9 +118,9 @@ Proof.
     exact (kv_ofnat_S_pos (length rest)).
 Qed.
 
-(* 单项 ≤ 全和（对 InT 推导本身归纳，Nil 矛盾支不进入提取闭包，   *)
-(* 保证 G3 提取 Obj.magic = 0；根内 single_le_sum_aux 的空 match    *)
-(* 会产出 2 处 Obj.magic，故不复用；构造对齐成果存档 ）。  *)
+(* A single term is at most the whole sum (induction on the InT derivation
+   itself; the nil contradiction branch stays outside the extraction
+   closure, so the extracted code carries no spurious nodes) *)
 Lemma kv_single_le_sum : forall (A : Set) (f : A -> Real) (x : A) (l : list A),
   InT x l -> (forall y : A, real_le real_zero (f y)) ->
   real_le (f x) (real_list_sum A f l).
@@ -110,8 +139,9 @@ Proof.
       apply real_le_plus_nonneg_r_aux. apply Hnn.
 Qed.
 
-(* kv_Z_keep 正性——升级为定理（对齐 ：keep 见证项 K(s,s0) > 0
-   且 ≤ kv_Z_keep s；原契约的 Z_keep_pos 前提由此免除） *)
+(* Positivity of the kept mass, stated as a theorem: the kept witness entry
+   satisfies K(s,s0) > 0 and is bounded by kv_Z_keep s, so the kept mass is
+   strictly positive *)
 Theorem kv_Z_keep_pos : forall s : Tok, real_lt real_zero (kv_Z_keep s).
 Proof.
   intro s.
@@ -135,9 +165,10 @@ Proof.
              (if keep s0 then K s s0 else real_zero) (kv_Z_keep s) Hlt0 Heq).
 Qed.
 
-(* 均匀分布与 δ minorization 前提（对齐  结果契约：delta_minor
-   对裸 K 逐点，不可省——数学修正警报已吸收）。件 3/4 的语句不依存
-   minorization，本块按 Coq 段规则仅在各自使用处进入语句。 *)
+(* The uniform distribution row and the delta-minorization premises: the
+   minorization holds pointwise on the bare kernel K and cannot be dropped;
+   the row-TV and drift statements below do not depend on it, and by the
+   section discipline each Variable enters the statements only where used *)
 Definition kv_N_R : Real := real_of_nat (length states).
 Theorem kv_N_R_pos : real_lt real_zero kv_N_R.
 Proof.
@@ -159,21 +190,22 @@ Variable delta_minor : forall s s' : Tok,
 Definition kv_K_ev (s s' : Tok) : Real :=
   if keep s' then real_mult (K s s') (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s)) else real_zero.
 
-(* ---------- 1. 派生定义 ---------- *)
+(* ---------- 1. Derived definitions ---------- *)
 
 Definition invZK (s : Tok) : Real := real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s).
 
-(* 逐出行误差（drop 质量）与行 TV *)
+(* Per-row dropped mass (the drop support) and the per-row total variation *)
 Definition tail_row (s : Tok) : Real :=
   real_list_sum Tok (fun s' : Tok => if keep s' then real_zero else K s s') states.
 Definition tv_row (s : Tok) : Real :=
   real_list_sum Tok (fun s' : Tok => real_abs (real_minus_r (K s s') (kv_K_ev s s'))) states.
 
-(* 一致行误差常数（件 4 前提，规避 sup） *)
+(* Uniform row-error constant (avoids a supremum; enters only the drift
+   statements that use it) *)
 Variable c : Real.
 Variable Hrow : forall s : Tok, real_le (tv_row s) c.
 
-(* 马尔可夫步算子与双核迭代 *)
+(* Markov step operator and the two-kernel iterates *)
 Definition lstep (P : Tok -> Tok -> Real) (mu : Tok -> Real) (s' : Tok) : Real :=
   real_list_sum Tok (fun s : Tok => real_mult (mu s) (P s s')) states.
 
@@ -192,9 +224,9 @@ Fixpoint k_iter (n : nat) (mu : Tok -> Real) : Tok -> Real :=
 Definition Ddist (mu nu : Tok -> Real) : Real :=
   real_list_sum Tok (fun x : Tok => real_abs (real_minus_r (mu x) (nu x))) states.
 
-(* ---------- 2. 局部代数辅助 ---------- *)
+(* ---------- 2. Local algebra helpers ---------- *)
 
-(* 0 + a == a（根内 real_plus_zero 只给 a + 0 == a） *)
+(* 0 + a == a (the root-layer real_plus_zero only gives a + 0 == a) *)
 Lemma kv_plus_zero_l : forall a : Real, real_eq (real_plus real_zero a) a.
 Proof.
   intro a.
@@ -202,7 +234,8 @@ Proof.
            (real_plus_comm real_zero a) (real_plus_zero a)).
 Qed.
 
-(* 1·a == a（real 层 real_mult_one 为右形 a·1 == a 的左形桥） *)
+(* 1*a == a (the real-layer real_mult_one is the right form a*1 == a;
+   this is the left-form bridge) *)
 Lemma kv_one_mult_l : forall a : Real, real_eq (real_mult real_one a) a.
 Proof.
   intro a.
@@ -210,7 +243,7 @@ Proof.
            (real_mult_comm real_one a) (real_mult_one a)).
 Qed.
 
-(* a·(−b) == −(a·b)（real_opp_mult 的 SYM 快捷形） *)
+(* a*(-b) == -(a*b) (the symmetric shortcut of real_opp_mult) *)
 Lemma kv_opp_mult_bridge : forall a b : Real,
   real_eq (real_mult a (real_opp b)) (real_opp (real_mult a b)).
 Proof.
@@ -240,7 +273,8 @@ Proof.
     + exact real_lt_zero_one.
 Qed.
 
-(* 右分配：(a + b)·c == a·c + b·c（real_distrib 为左形；comm 桥） *)
+(* Right distributivity: (a + b)*c == a*c + b*c (real_distrib is the left
+   form; commuted bridge) *)
 Lemma kv_distrib_r : forall a b c0 : Real,
   real_eq (real_mult (real_plus a b) c0)
           (real_plus (real_mult a c0) (real_mult b c0)).
@@ -257,7 +291,8 @@ Proof.
                (real_mult_comm c0 a) (real_mult_comm c0 b)).
 Qed.
 
-(* 0 ≤ a ⟹ |a| == a（real_abs_pos_req（lt 版）+ real_abs_zero_req 分解 le） *)
+(* 0 <= a implies |a| == a (real_abs_pos_req in lt form, with the le case
+   decomposed through real_abs_eq_compat) *)
 Lemma kv_abs_nonneg_id : forall a : Real,
   real_le real_zero a -> real_eq (real_abs a) a.
 Proof.
@@ -269,7 +304,7 @@ Proof.
                 real_abs_zero_req Heq)).
 Qed.
 
-(* Σ (fun _ => 0) == 0 *)
+(* A zero-valued list sums to zero *)
 Lemma kv_sum_zero_list : forall (X : Set) (l : list X),
   real_eq (real_list_sum X (fun _ : X => real_zero) l) real_zero.
 Proof.
@@ -288,7 +323,7 @@ Proof.
                (real_plus_zero real_zero)).
 Qed.
 
-(* Σ (fun _ => t) == of_nat(|l|)·t（常数和） *)
+(* A constant list sums to of_nat(|l|) * t *)
 Lemma kv_sum_const_list : forall (X : Set) (t : Real) (l : list X),
   real_eq (real_list_sum X (fun _ : X => t) l)
           (real_mult (real_of_nat (length l)) t).
@@ -310,7 +345,8 @@ Proof.
     + apply real_eq_sym. apply kv_distrib_r.
 Qed.
 
-(* t·(inv t·x) == x（inv 吸收通用形；N-平均与 ε/3 分摊共用） *)
+(* t*(inv t * x) == x (general inverse-absorption form; shared by the
+   N-averaging and the eps/3 apportionment) *)
 Lemma kv_inv_absorb : forall (t : Real) (Ht : real_lt real_zero t) (x : Real),
   real_eq (real_mult t (real_mult (real_inv_pos t Ht) x)) x.
 Proof.
@@ -328,7 +364,7 @@ Proof.
     + apply kv_one_mult_l.
 Qed.
 
-(* t + t == (1+1)·t *)
+(* t + t == (1+1)*t *)
 Lemma kv_plus_self_two : forall t : Real,
   real_eq (real_plus t t) (real_mult (real_plus real_one real_one) t).
 Proof.
@@ -351,7 +387,7 @@ Proof.
     + exact (real_eq_sym _ _ (kv_distrib_r real_one real_one t)).
 Qed.
 
-(* (t + t) + t == (2+1)·t *)
+(* (t + t) + t == (2+1)*t *)
 Lemma kv_plus_self_three : forall t : Real,
   real_eq (real_plus (real_plus t t) t)
           (real_mult (real_plus (real_plus real_one real_one) real_one) t).
@@ -388,9 +424,12 @@ Proof.
 Qed.
 
 
-(* |Σ l f| ≤ Σ l |f| + eps（Bishop 逐 eps 形；exact 三角在 Real 层不可得，
-   见文件头诚实边界。归纳步 ε 对半，half + half == eps 由 inv2 吸收。） *)
-(* 加法重排：(a+(b+h))+h == (a+b)+(h+h)（ε/2 吸收的结构步） *)
+(* |sum l f| <= sum l |f| + eps (Bishop per-eps form; the exact triangle is
+   unavailable at the Real layer -- see the Constructivity header field. The
+   induction step halves eps, and half + half == eps is absorbed by the
+   inverse of two.) *)
+(* Additive regrouping: (a+(b+h))+h == (a+b)+(h+h), the structural step of
+   the eps/2 absorption *)
 Lemma kv_merge_regroup : forall a b h : Real,
   real_eq (real_plus (real_plus a (real_plus b h)) h)
           (real_plus (real_plus a b) (real_plus h h)).
@@ -544,7 +583,8 @@ Proof.
     apply (real_le_trans _ _ _ (RealSetoid.real_eq_le _ _ H3)).
     exact H4.
 Qed.
-(* 二重列表和换序：Σ_{y∈l2} Σ_{x∈l1} F x y == Σ_{x∈l1} Σ_{y∈l2} F x y *)
+(* Double list-sum exchange: sum_{y in l2} sum_{x in l1} F x y ==
+   sum_{x in l1} sum_{y in l2} F x y *)
 Lemma kv_swap_list : forall (X : Set) (F : X -> X -> Real) (l1 l2 : list X),
   real_eq (real_list_sum X (fun y : X => real_list_sum X (fun x : X => F x y) l1) l2)
           (real_list_sum X (fun x : X => real_list_sum X (fun y : X => F x y) l2) l1).
@@ -579,15 +619,16 @@ Proof.
   - apply real_inv_pos_pos.
   - exact Heps.
 Qed.
-
-(* ---------- 3. tvL（inv2·Σ|−| 同构形态；依赖 kv_two_R_pos，后置定义） ---- *)
+(* ---------- 3. tvL (the inv2 * sum-abs form; depends on kv_two_R_pos,
+   hence defined after it) ---- *)
 
 Definition tvL (mu nu : Tok -> Real) : Real :=
   real_mult (real_inv_pos (real_plus real_one real_one) kv_two_R_pos) (Ddist mu nu).
 
-(* ---------- 4. 世界层：kv_Z_keep / tail_row / invZK 代数 ---------- *)
+(* ---------- 4. World layer: kv_Z_keep / tail_row / invZK algebra ---------- *)
 
-(* kv_Z_keep + tail_row == 1（keep 支 + drop 支 == 全行 == 1） *)
+(* kv_Z_keep + tail_row == 1 (the kept support plus the dropped support
+   equals the whole row, which is one) *)
 Lemma kv_ZK_plus_tail : forall s : Tok,
   real_eq (real_plus (kv_Z_keep s) (tail_row s)) real_one.
 Proof.
@@ -621,7 +662,7 @@ Proof.
       * apply kv_plus_zero_l.
     + exact (Krow s).
 Qed.
-(* tail_row == 1 − kv_Z_keep（由 Z + tail == 1 换形） *)
+(* tail_row == 1 - kv_Z_keep (re-shaped from Z + tail == 1) *)
 Lemma kv_tail_one_minus : forall s : Tok,
   real_eq (tail_row s) (real_minus_r real_one (kv_Z_keep s)).
 Proof.
@@ -668,9 +709,10 @@ Proof.
                 (real_eq_trans _ _ _ Hs3
                    (real_eq_trans _ _ _ Hs4 (kv_plus_zero_l _))))).
 Qed.
-(* 逐点符号证书恒等式（和式 RHS）：
-   |K − kv_K_ev| == (if keep then kv_K_ev − K else 0) + (if keep then 0 else K)
-   keep 支用 real_abs_minus_r_nonneg_aux（K ≤ kv_K_ev 符号证书），drop 支 |K−0| == K *)
+(* Pointwise sign-certificate identity (sum-side form):
+   |K - kv_K_ev| == (if keep then kv_K_ev - K else 0) + (if keep then 0 else K);
+   the kept branch uses real_abs_minus_r_nonneg_aux (the sign certificate
+   K <= kv_K_ev), the dropped branch uses |K - 0| == K *)
 
 Lemma kv_ZK_le_one : forall s : Tok, real_le (kv_Z_keep s) real_one.
 Proof.
@@ -683,7 +725,7 @@ Proof.
   - apply RealSetoid.real_eq_le. exact (Krow s).
 Qed.
 
-(* invZK ≥ 1（Z ≤ 1 + inv 反序 + inv(1) == 1） *)
+(* invZK >= 1 (Z <= 1, then inverse order-reversal plus inv(1) == 1) *)
 Lemma kv_invZ_ge_one : forall s : Tok, real_le real_one (invZK s).
 Proof.
   intro s.
@@ -700,7 +742,8 @@ Proof.
              (kv_Z_keep_pos s) real_lt_zero_one (kv_ZK_le_one s)).
 Qed.
 
-(* keep 支符号证书（缩放形）：K ≤ K·invZ（1 ≤ invZ 左乘保序） *)
+(* Kept-branch sign certificate (scaled form): K <= K*invZ (multiplying by
+   1 <= invZ on the left preserves order) *)
 Lemma kv_K_le_Kev_scaled : forall s s' : Tok,
   real_le (K s s') (real_mult (K s s') (invZK s)).
 Proof.
@@ -711,7 +754,8 @@ Proof.
              (Kpos s s') (kv_invZ_ge_one s)).
 Qed.
 
-(* ext 逐点：kv_K_ev 求和项 == (if keep then K else 0)·invZ（行归一化用） *)
+(* Pointwise ext: the kv_K_ev summand equals (if keep then K else 0)*invZ
+   (used by row normalization) *)
 Lemma kv_summand_eq : forall (s w : Tok),
   real_eq
     (if keep w
@@ -733,7 +777,8 @@ Proof.
                 (real_mult_zero (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s))))).
 Qed.
 
-(* 乘法形逐点：(if keep then kv_K_ev−K else 0) == (if keep then K else 0)·(invZ−1) *)
+(* Multiplicative pointwise form:
+   (if keep then kv_K_ev - K else 0) == (if keep then K else 0)*(invZ - 1) *)
 Lemma kv_summand_scaled : forall (s w : Tok),
   real_eq
     (if keep w then real_minus_r (kv_K_ev s w) (K s w) else real_zero)
@@ -741,7 +786,8 @@ Lemma kv_summand_scaled : forall (s w : Tok),
                (real_minus_r (invZK s) real_one)).
 Proof.
   intros s w. unfold kv_K_ev. destruct (keep w).
-  - (* keep 支：(K·invZ) + (−K) == K·(invZ + (−1))，经 −K == K·(−1) 桥 + sym 分配 *)
+  - (* Kept branch: (K*invZ) + (-K) == K*(invZ + (-1)), via the -K == K*(-1)
+       bridge and a symmetrized distributivity *)
     apply (real_eq_trans
              (real_minus_r
                 (real_mult (K s w) (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s)))
@@ -776,7 +822,8 @@ Proof.
       * apply real_eq_sym.
         exact (real_distrib (K s w)
                  (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s)) (real_opp real_one)).
-  - (* drop 支：0 == 0·(invZ−1)（real_eq_sym 假设位：conclusion real_eq y x） *)
+  - (* Dropped branch: 0 == 0*(invZ - 1) (real_eq_sym at the argument
+       position: the conclusion is real_eq y x) *)
     apply (real_eq_sym (real_mult real_zero (real_minus_r (invZK s) real_one))
               real_zero
               (real_eq_trans
@@ -787,8 +834,8 @@ Proof.
                  (real_mult_zero (real_minus_r (invZK s) real_one)))).
 Qed.
 
-(* 件 1 副本：kv_K_ev 行归一化 Σ_{s'} kv_K_ev(s,s') == 1
-   （依 _kv_tail.txt 快照还原；变动归纳的归一化前提所需） *)
+(* Row normalization of kv_K_ev: the sum over the row equals one
+   (required by the normalization premise of the drift induction) *)
 Lemma kv_kev_row_one : forall s : Tok,
   real_eq (real_list_sum Tok (kv_K_ev s) states) real_one.
 Proof.
@@ -824,8 +871,8 @@ Proof.
     + exact (real_inv_pos_correct (kv_Z_keep s) (kv_Z_keep_pos s)).
 Qed.
 
-(* keep 支和的缩放：Σ_keep(kv_K_ev − K) == (invZ − 1)·kv_Z_keep
-   （快照重写：逐点 kv_summand_scaled + real_list_sum_linear_r 两行闭合） *)
+(* Scaled kept-branch sum: sum_keep (kv_K_ev - K) == (invZ - 1)*kv_Z_keep
+   (pointwise kv_summand_scaled plus real_list_sum_linear_r) *)
 Lemma kv_gsum_scaled : forall s : Tok,
   real_eq
     (real_list_sum Tok
@@ -852,8 +899,9 @@ Proof.
               (fun w : Tok => if keep w then K s w else real_zero) states).
 Qed.
 
-(* (invZ − 1)·kv_Z_keep == 1 − kv_Z_keep == tail_row
-   （快照重写：kv_distrib_r + inv_pos_correct/opp 桥 compat，尾接 kv_tail_one_minus） *)
+(* (invZ - 1)*kv_Z_keep == 1 - kv_Z_keep == tail_row (distributivity with
+   the inverse identity and the opposite bridge, closed by
+   kv_tail_one_minus) *)
 Lemma kv_scaledZ_tail : forall s : Tok,
   real_eq (real_mult (real_minus_r (invZK s) real_one) (kv_Z_keep s)) (tail_row s).
 Proof.
@@ -885,8 +933,9 @@ Proof.
   - exact (real_eq_sym _ _ (kv_tail_one_minus s)).
 Qed.
 
-(* 逐点符号证书：|K − kv_K_ev| == keep ? (kv_K_ev − K) : K
-   （keep 支 real_abs_minus_r_nonneg_aux；drop 支 −0/加零/|K|=K 桥） *)
+(* Pointwise sign certificate: |K - kv_K_ev| == keep ? (kv_K_ev - K) : K
+   (kept branch by real_abs_minus_r_nonneg_aux; dropped branch by the
+   minus-zero, add-zero and |K| = K bridges) *)
 Lemma kv_tvrow_pointwise : forall s w : Tok,
   real_eq (real_abs (real_minus_r (K s w) (kv_K_ev s w)))
           (if keep w then real_minus_r (kv_K_ev s w) (K s w) else K s w).
@@ -909,7 +958,8 @@ Proof.
                (real_le_from_lt_aux real_zero (K s w) (Kpos s w))).
 Qed.
 
-(* 分部：tv_row == Σ_keep(kv_K_ev−K) + Σ_drop K（逐点证书 ext + 逐项拆装 ext/add） *)
+(* Splitting: tv_row == sum_keep (kv_K_ev - K) + sum_drop K (pointwise
+   certificate by ext, then reassembly by ext/add) *)
 Lemma kv_tvrow_split : forall s : Tok,
   real_eq (tv_row s)
           (real_plus
@@ -983,8 +1033,8 @@ Proof.
   - apply real_eq_refl.
 Qed.
 
-(* ===================== 件 3 主结果：精确恒等式 =========================
-   tv_row(s) == tail_row(s) + tail_row(s)（== 2·tail_row == 2·(1 − kv_Z_keep)） *)
+(* Main row result, the exact identity:
+   tv_row(s) == tail_row(s) + tail_row(s) (i.e. 2*tail_row == 2*(1-Z_keep)) *)
 Theorem kev_row_tv_exact : forall s : Tok,
   real_eq (tv_row s) (real_plus (tail_row s) (tail_row s)).
 Proof.
@@ -1016,14 +1066,15 @@ Proof.
              (real_eq_refl _)).
 Qed.
 
-(* ≤ 2·tail 形（与 exact 并列结果；real_le Type 编码，无 Prop 泄露） *)
+(* The <= 2*tail form (parallel result; a Set-valued real_le encoding, no
+   Prop leakage) *)
 Corollary kev_row_tv_bound : forall s : Tok,
   real_le (tv_row s) (real_plus (tail_row s) (tail_row s)).
 Proof.
   intro s. apply RealSetoid.real_eq_le. exact (kev_row_tv_exact s).
 Qed.
 
-(* 论文形态：tv_row == 2·(1 − kv_Z_keep)（语句依 _kv_tail.txt 快照还原） *)
+(* Paper form: tv_row == 2*(1 - kv_Z_keep) *)
 Corollary kev_row_tv_one_minus_Z : forall s : Tok,
   real_eq (tv_row s)
           (real_mult (real_plus real_one real_one)
@@ -1041,9 +1092,10 @@ Proof.
              (real_eq_refl _) (kv_tail_one_minus s)).
 Qed.
 
-(* ---------- 件 4 机器：步算子代数 ---------- *)
+(* ---------- Part 4 machinery: step-operator algebra ---------- *)
 
-(* 步差恒等式（同核）：Pμ(s') − Pν(s') == Σ_s (μ−ν)(s)·P(s,s') *)
+(* Step difference identity (same kernel):
+   P mu (s') - P nu (s') == sum_s (mu - nu)(s) * P(s,s') *)
 Lemma kv_lstep_minus_pt2 : forall (P : Tok -> Tok -> Real) (mu nu : Tok -> Real)
   (s' : Tok),
   real_eq (real_minus_r (lstep P mu s') (lstep P nu s'))
@@ -1097,8 +1149,8 @@ Proof.
     + apply real_eq_sym. apply kv_distrib_r.
 Qed.
 
-(* 两核心步差恒等式（同权重 w）：
-   Σ_s w(s)·P(s,s') − Σ_s w(s)·Q(s,s') == Σ_s w(s)·(P−Q)(s,s') *)
+(* Two-kernel step difference identity (same weight w):
+   sum_s w(s)*P(s,s') - sum_s w(s)*Q(s,s') == sum_s w(s)*(P-Q)(s,s') *)
 Lemma kv_lstep2_minus_pt : forall (P Q : Tok -> Tok -> Real) (w : Tok -> Real)
   (s' : Tok),
   real_eq (real_minus_r (lstep P w s') (lstep Q w s'))
@@ -1152,8 +1204,7 @@ Proof.
                (real_eq_sym _ _ (real_mult_opp_l (w s) (Q s s')))).
     + apply real_eq_sym. apply real_distrib.
 Qed.
-
-(* D(μ,μ) == 0 *)
+(* D(mu, mu) == 0 *)
 Lemma kv_D_zero : forall mu : Tok -> Real, real_eq (Ddist mu mu) real_zero.
 Proof.
   intro mu. unfold Ddist.
@@ -1169,7 +1220,7 @@ Proof.
   - apply kv_sum_zero_list.
 Qed.
 
-(* 马尔可夫步保持质量和 *)
+(* A Markov step preserves the total mass *)
 Lemma kv_lstep_norm : forall (P : Tok -> Tok -> Real),
   (forall s : Tok, real_eq (real_list_sum Tok (P s) states) real_one) ->
   forall mu : Tok -> Real,
@@ -1202,7 +1253,7 @@ Proof.
       * apply real_mult_one.
 Qed.
 
-(* 步算子非负（μ ≥ 0、P ≥ 0） *)
+(* The step operator is nonnegative (mu >= 0, P >= 0) *)
 Lemma kv_lstep_nonneg : forall (P : Tok -> Tok -> Real),
   (forall s s' : Tok, real_le real_zero (P s s')) ->
   forall mu : Tok -> Real,
@@ -1220,7 +1271,7 @@ Proof.
   - exact (real_le_mult_compat_weak real_zero (mu s) (P s s') (HP s s') (Hmu s)).
 Qed.
 
-(* kv_K_ev ≥ 0（契约核的非负性） *)
+(* Nonnegativity of the contract kernel *)
 Lemma kv_K_ev_nonneg : forall s s' : Tok, real_le real_zero (kv_K_ev s s').
 Proof.
   intros s s'. unfold kv_K_ev. destruct (keep s').
@@ -1233,7 +1284,8 @@ Proof.
                 (real_mult real_zero (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s)))
                 (real_mult (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s)) real_zero)
                 real_zero
-                (real_mult_comm real_zero (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s)))
+                (real_mult_comm real_zero
+                   (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s)))
                 (real_mult_zero (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s)))).
     + exact (real_le_mult_compat_weak real_zero (K s s')
                (real_inv_pos (kv_Z_keep s) (kv_Z_keep_pos s))
@@ -1244,7 +1296,7 @@ Proof.
   - apply real_le_refl.
 Qed.
 
-(* 迭代归一化与非负 *)
+(* Iteration preserves normalization and nonnegativity *)
 Lemma kv_kev_iter_norm : forall (n : nat) (mu : Tok -> Real),
   real_eq (real_list_sum Tok mu states) real_one ->
   real_eq (real_list_sum Tok (kev_iter n mu) states) real_one.
@@ -1287,9 +1339,11 @@ Proof.
              (k_iter n mu) (IH mu Hmu) s').
 Qed.
 
-(* D(μ,ν) 双重和化简：Σ_s'Σ_s |(μ−ν)(s)·P(s,s')| == Σ_s |μ(s)−ν(s)|
-   （kv_swap_list 换序 + 逐点 abs-mult 拆积 + 行归一吸收；tactic 模式统一，
-   term 模式下 kv_swap_list 结论与目标 alpha 等价却报无法统一） *)
+(* Double-sum simplification for D(mu, nu):
+   sum_{s'} sum_s |(mu - nu)(s) * P(s,s')| == sum_s |mu(s) - nu(s)|
+   (kv_swap_list exchange, pointwise abs-of-product splitting, and row
+   normalization absorption; stated in tactic mode since the term mode
+   reports a unification failure on alpha-equivalent conclusions) *)
 Lemma kv_dsum_abs_eq : forall (P : Tok -> Tok -> Real),
   (forall s s' : Tok, real_le real_zero (P s s')) ->
   (forall s : Tok, real_eq (real_list_sum Tok (P s) states) real_one) ->
@@ -1369,8 +1423,9 @@ Proof.
                (real_mult_one (real_abs (real_minus_r (mu s) (nu s))))).
 Qed.
 
-(* 马尔可夫核 TV 非扩张（Bishop ε 形）：
-   D(Pμ, Pν) ≤ D(μ,ν) + ε——行三角 + 二重和换序 + 行归一吸收 *)
+(* Kernel TV non-expansion (Bishop eps form):
+   D(P mu, P nu) <= D(mu, nu) + eps -- row triangle, double-sum exchange,
+   and row normalization absorption *)
 Lemma kv_nonexpansive : forall (P : Tok -> Tok -> Real),
   (forall s : Tok, real_eq (real_list_sum Tok (P s) states) real_one) ->
   (forall s s' : Tok, real_le real_zero (P s s')) ->
@@ -1510,7 +1565,7 @@ Proof.
                (kv_inv_absorb (real_of_nat (length states)) kv_N_pos eps)).
 Qed.
 
-(* a − c == (a − b) + (b − c)（D 三角的逐点恒等式） *)
+(* a - c == (a - b) + (b - c), the pointwise identity behind the D triangle *)
 Lemma kv_minus_split : forall a b c0 : Real,
   real_eq (real_minus_r a c0)
           (real_plus (real_minus_r a b) (real_minus_r b c0)).
@@ -1543,7 +1598,7 @@ Proof.
                    (kv_plus_zero_l (real_opp c0))))).
 Qed.
 
-(* |a − b| == |b − a| *)
+(* |a - b| == |b - a| *)
 Lemma kv_abs_minus_flip : forall a b : Real,
   real_eq (real_abs (real_minus_r a b)) (real_abs (real_minus_r b a)).
 Proof.
@@ -1571,7 +1626,7 @@ Proof.
                (real_plus_comm (real_opp a) b)).
 Qed.
 
-(* D 三角（Bishop ε 形）：D(a,c) ≤ D(a,b) + D(b,c) + ε *)
+(* D triangle (Bishop eps form): D(a,c) <= D(a,b) + D(b,c) + eps *)
 Lemma kv_D_triangle : forall (a b cc : Tok -> Real) (eps : Real),
   real_lt real_zero eps ->
   real_le (Ddist a cc)
@@ -1709,9 +1764,11 @@ Proof.
                   eps))).
 Qed.
 
-(* 行误差一步变动（件 4 的核心单步界）：
-   D(kv_K_ev μ, K μ) ≤ c + ε（行三角 + 换序 + Hrow + 归一化） *)
-(* 加权双重和化简：Σ_s'Σ_s |μ(s)·(kv_K_ev−K)(s,s')| == Σ_s μ(s)·tv_row(s) *)
+(* One-step row-error variation (the core single-step bound):
+   D(kv_K_ev mu, K mu) <= c + eps (row triangle, exchange, Hrow,
+   normalization) *)
+(* Weighted double-sum simplification:
+   sum_{s'} sum_s |mu(s) * (kv_K_ev - K)(s,s')| == sum_s mu(s) * tv_row(s) *)
 Lemma kv_dsum_row_err : forall mu : Tok -> Real,
   (forall s : Tok, real_le real_zero (mu s)) ->
   real_eq (real_list_sum Tok
@@ -1775,9 +1832,7 @@ Proof.
                  (kv_abs_minus_flip (kv_K_ev s s') (K s s'))).
     + apply real_list_sum_linear.
 Qed.
-
-(* 行误差一步变动（件 4 的核心单步界）：
-   D(kv_K_ev μ, K μ) ≤ c + ε（行三角 + 换序 + Hrow + 归一化） *)
+(* One-step row-error variation (continued): D(kv_K_ev mu, K mu) <= c + eps *)
 Lemma kv_step_drift : forall (mu : Tok -> Real) (eps : Real),
   real_lt real_zero eps ->
   real_eq (real_list_sum Tok mu states) real_one ->
@@ -1935,10 +1990,10 @@ Proof.
                  (real_eq_refl eps)).
 Qed.
 
-(* ---------- 件 4：主定理·变动 ---------- *)
-
-(* 望远镜主归纳：a_n ≤ n·c + n·ε0 对任意 ε0 > 0（三分支 ε/3 精确闭合） *)
-(* 四项 AC 重排：(a+b)+(c+d) == (a+c)+(real_plus b d)（assoc/comm 纯机械链） *)
+(* Telescope main induction: a_n <= n*c + n*eps0 for any eps0 > 0, closed
+   exactly by the three eps/3 apportionments *)
+(* Four-term AC regrouping: (a+b)+(c+d) == (a+c)+(b+d), a pure chain of
+   associativity and commutativity *)
 Lemma kv_regroup4 : forall a b c0 d : Real,
   real_eq (real_plus (real_plus a b) (real_plus c0 d))
           (real_plus (real_plus a c0) (real_plus b d)).
@@ -1975,8 +2030,6 @@ Proof.
 Qed.
 
 
-(* P2 修复路线：kv_regroup4 打头 + assoc 换位 + H3 末端吸收（4 步链）；
-   原稿中点 cc+(dd+ee) 处漏一步 (dd+h)+h 的 assoc 归位，全链重排 *)
 Lemma kv_assemble_le : forall cc dd h ee : Real,
   real_eq (real_plus h (real_plus h h)) ee ->
   real_eq (real_plus (real_plus cc h) (real_plus (real_plus dd h) h))
@@ -2050,7 +2103,7 @@ Proof.
     { apply real_mult_pos_compat.
       - apply real_inv_pos_pos.
       - exact Heps0. }
-    (* 3·H == ε0（H = inv3·ε0；kv_inv_absorb 精确闭合） *)
+    (* 3*H == eps0 where H = inv3*eps0, closed exactly by kv_inv_absorb *)
     assert (H3B : real_eq
               (real_plus (real_mult (real_inv_pos (real_plus (real_plus real_one real_one) real_one) kv_three_R_pos) eps0) (real_plus (real_mult (real_inv_pos (real_plus (real_plus real_one real_one) real_one) kv_three_R_pos) eps0) (real_mult (real_inv_pos (real_plus (real_plus real_one real_one) real_one) kv_three_R_pos) eps0))) eps0).
     {{ apply (real_eq_trans
@@ -2064,7 +2117,8 @@ Proof.
                  eps0).
         + apply (kv_plus_self_three (real_mult (real_inv_pos (real_plus (real_plus real_one real_one) real_one) kv_three_R_pos) eps0)).
         + exact (kv_inv_absorb (real_plus (real_plus real_one real_one) real_one) kv_three_R_pos eps0). }}
-    (* 主链：三角(ε/3) + 行误差(ε/3) + 非扩张(ε/3)，总和恰好 ε0 *)
+    (* Main chain: triangle (eps/3) + row error (eps/3) + non-expansion
+       (eps/3), with the total exactly eps0 *)
     apply (real_le_trans _ _ _ (kv_D_triangle
               (lstep kv_K_ev (kev_iter n mu)) (lstep K (kev_iter n mu))
               (lstep K (k_iter n mu)) (real_mult (real_inv_pos (real_plus (real_plus real_one real_one) real_one) kv_three_R_pos) eps0) Ht3)).
@@ -2102,8 +2156,8 @@ Proof.
                         (real_le_refl (real_plus c (real_plus (real_mult (real_of_nat n) c) (real_mult (real_of_nat n) eps0))))
                         (inr H3B))).
         -- apply inr.
-           (* P2 路线：assoc → 组内换位 → 再 assoc 的四项重排 + 分配吸收；
-             原稿链残留 inv3 项且 kv_one_mult_l 假设位错配，整链重写 *)
+           (* Four-term regrouping: associativity, an in-group commutation,
+              associativity again, then distributive absorption *)
            apply (real_eq_trans
                     (real_plus (real_plus c (real_plus (real_mult (real_of_nat n) c) (real_mult (real_of_nat n) eps0))) eps0)
                     (real_plus (real_plus c (real_mult (real_of_nat n) c)) (real_plus eps0 (real_mult (real_of_nat n) eps0)))
@@ -2148,8 +2202,9 @@ Proof.
 
 Qed.
 
-(* ===================== 件 4 主结果：变动界（Bishop ε 形） ==================
-   前提 Hrow（一致行误差常数）下，双核迭代 n 步的 TV 变动 ≤ n·c + ε。 *)
+(* Main drift result, in Bishop eps form: under the uniform row-error
+   premise Hrow, the TV variation of the two-kernel iterate after n steps is
+   at most n*c + eps *)
 Theorem kv_drift_bound : forall (n : nat) (mu : Tok -> Real) (eps : Real),
   real_eq (real_list_sum Tok mu states) real_one ->
   (forall s : Tok, real_le real_zero (mu s)) ->
@@ -2160,7 +2215,8 @@ Proof.
   intros n mu eps Hnorm Hnn Heps.
   destruct n as [| m].
   - cbn [kev_iter k_iter real_of_nat].
-    (* P2 修复：基例 0 == 0·c+eps 不成立；正链 D=0 ≤ eps == 0·c+eps *)
+    (* The base case 0 == 0*c + eps is false; the positive chain is
+       D = 0 <= eps == 0*c + eps *)
     apply (real_le_trans _ eps _).
     + apply (real_le_trans _ real_zero _).
       * apply RealSetoid.real_eq_le. exact (kv_D_zero mu).
@@ -2222,20 +2278,14 @@ Qed.
 
 End UpKVDrift.
 
-
-Extraction "upkvdrift_probe.ml" kv_Z_keep kv_K_ev tail_row tv_row kev_iter k_iter
-  lstep Ddist tvL
-  kv_kev_row_one kv_ZK_le_one kv_invZ_ge_one
-  kev_row_tv_exact kev_row_tv_bound kev_row_tv_one_minus_Z
-  kv_drift_bound kv_drift_bound_tv.
-(* ================= §2 p2t1_pos_const_core 族 ================= *)
+(* ================= Part 2: the constant-carrier positivity core ================= *)
 From Stdlib Require Import QArith.QArith.
+(* ############# Segment 1: the shared Real-carrier certificate core
+   (Q-layer multiplicative order transport, all arguments explicit) ########### *)
 
-(* ############# 段一：Real 载体证书共享核（Q 层乘法保序全参显式） ########### *)
-(* 体例同族件：p1t1_beta_pos_supply／p1t1_eta_le_one_supply（同构语句形）。   *)
-(*   real_lt 逐点展开，eps 取 q/2；Q 层乘法保序走全参显式项。                 *)
-(*   束间共享核，逐位行以具名引理直引到位。                                   *)
-
+(* Shape shared by the supply family: real_lt expanded pointwise with
+   eps := q/2; the Q-layer multiplicative order transport goes through the
+   fully explicit term form *)
 Theorem p2t1_pos_const_core : forall q : Q, QltT (0#1)%Q q ->
   real_lt real_zero (real_const q).
 Proof.
@@ -2253,7 +2303,8 @@ Proof.
     { exact (Qmult_lt_compat_r 0%Q q (1#2)%Q H02 Hq'). }
     setoid_rewrite Qmult_0_l in H2. exact H2.
   - exists 0%nat. intros n Hn. apply Qlt_to_QltT.
-    assert (Hc : projT1 (real_const q) n == q) by (apply real_const_proj).
+    assert (Hc : projT1 (real_const q) n == q)
+      by (apply qeqT_imp_qeq; apply real_const_proj).
     assert (Hz : projT1 real_zero n == 0) by (cbn [projT1]; reflexivity).
     setoid_rewrite Hc. setoid_rewrite Hz.
     assert (Hr1 : (q - 0)%Q == (1#1)%Q * q) by ring. setoid_rewrite Hr1.
@@ -2283,7 +2334,8 @@ Proof.
       { exact (Qmult_lt_compat_r 0%Q (1 - q)%Q (1#2)%Q H02 H0m). }
       setoid_rewrite Qmult_0_l in H2a. exact H2a.
     - exists 0%nat. intros n Hn. apply Qlt_to_QltT.
-      assert (Hc : projT1 (real_const q) n == q) by (apply real_const_proj).
+      assert (Hc : projT1 (real_const q) n == q)
+        by (apply qeqT_imp_qeq; apply real_const_proj).
       assert (Ho : projT1 real_one n == 1) by (cbn [projT1]; reflexivity).
       setoid_rewrite Hc. setoid_rewrite Ho.
       assert (HrB : (1 - q)%Q == (1#1)%Q * ((1#1)%Q + (- q))) by ring.
@@ -2297,29 +2349,30 @@ Proof.
               (real_eq (real_const q) real_one) Hlt).
 Qed.
 
-(* 端点双供（p1t1 端点形同款） *)
+(* The endpoint pair (same shape as the corresponding supply rows) *)
 Theorem p2t1_one_pos_lt : real_lt real_zero real_one.
 Proof. exact real_lt_zero_one. Qed.
 
 Theorem p2t1_one_le_one : real_le real_one real_one.
 Proof. exact (real_le_refl real_one). Qed.
 
-(* ################ 段二：逐位供给·正性数据位行（核直引到位） ############### *)
-(* 行 1/2：T／T_pos（FEPAttention 温度数据位与正性配对）。                    *)
-(* 行 3：D_pos（热力学温度正性，两区段同形）。                                *)
-(* 行 6：Delta_pos（双界 logits 上界正性）。                                  *)
-(* 行 7：temp_pos（RowView 区 12 位组）。                                     *)
-(* 行 10：min_p_pos（Min-P 超参正性，两节各一套，一证双覆盖）。               *)
-(* 行 12：temperature_pos（采样温度正性三区段）。                             *)
-(* 行 18：q_pos（参考策略逐点正——常值函数载体）。                            *)
-(* 行 11：min_p_lt_one（Min-P 上界位——序界核直引）。                         *)
-(* 行 24：lt_minus_nonneg（序差正性——real_lt 逐点展开）。                    *)
+(* ################ Segment 2: per-row supply, positivity data rows
+   (direct citation of the core) ########################################### *)
+(* Row 1/2: the temperature data face and its positivity pair.
+   Row 3: thermodynamic temperature positivity.
+   Row 6: positivity of the upper bound on the two-sided logits.
+   Row 7: the region-12 bit-group sampling temperature.
+   Row 10: Min-P hyperparameter positivity (two sections, one proof).
+   Row 12: sampling temperature positivity (three segments).
+   Row 18: per-token reference-policy positivity (constant function
+   carrier). Row 11: the Min-P upper bound (order-bound core). Row 24:
+   strict-order difference positivity (real_lt expanded pointwise). *)
 
 Theorem p2t1_T_pos_supply : forall q : Q, QltT (0#1)%Q q ->
   real_lt real_zero (real_const q).
 Proof. intros q Hq. exact (p2t1_pos_const_core q Hq). Qed.
 
-(* 行 2 载体：T 取正有理常数载体 *)
+(* Row 2 carrier: T is taken as a positive rational constant carrier *)
 Definition p2t1_T_c (q : Q) : Real := real_const q.
 
 Theorem p2t1_T_supply : forall q : Q, QltT (0#1)%Q q ->
@@ -2346,19 +2399,22 @@ Theorem p2t1_temperature_pos_supply : forall q : Q, QltT (0#1)%Q q ->
   real_lt real_zero (real_const q).
 Proof. intros q Hq. exact (p2t1_pos_const_core q Hq). Qed.
 
-(* 行 18：q 取常值函数载体，逐点正性由核直引 *)
+(* Row 18: q taken as a constant-function carrier; pointwise positivity by
+   the core *)
 Theorem p2t1_q_pos_supply : forall (q : Q), QltT (0#1)%Q q ->
   forall (S0 : Set) (s : S0),
     real_lt real_zero ((fun _ : S0 => real_const q) s).
 Proof. intros q Hq S0 s. exact (p2t1_pos_const_core q Hq). Qed.
 
-(* 行 11：min_p 取 (0,1) 内有理见证，不超过一由序界核直引 *)
+(* Row 11: min_p taken as a rational witness in (0,1); bounded by one via
+   the order-bound core *)
 Theorem p2t1_min_p_lt_one_supply : forall q : Q, QltT q (1#1)%Q ->
   real_le (real_const q) real_one.
 Proof. intros q Hq. exact (p2t1_le_one_const_core q Hq). Qed.
 
-(* 行 24：real_const 对的序差正性（real_minus_r a b := real_plus a (real_opp b) *)
-(*   逐点透明：q2 + (−q1) − 0 ＝ q2 − q1；eps 取 (q2−q1)/2 展开） *)
+(* Row 24: order-difference positivity of a real_const pair
+   (real_minus_r a b := real_plus a (real_opp b), expanded pointwise:
+   q2 + (-q1) - 0 = q2 - q1, with eps := (q2-q1)/2) *)
 Theorem p2t1_lt_minus_nonneg_supply : forall q1 q2 : Q, QltT q1 q2 ->
   real_lt real_zero (real_minus_r (real_const q2) (real_const q1)).
 Proof.
@@ -2393,74 +2449,34 @@ Proof.
     setoid_rewrite HrC.
     exact (Qmult_lt_compat_r (1#2)%Q (1#1)%Q (q2 - q1) H0m Hhalf).
 Qed.
+(* ################ Segment 3: the enumeration-carrier world rows
+   (enumeration list and the natural-number embedding) ##################### *)
 
-(* ################ 段三：单点 SumOver 实例世界行（T 簇载体） ############### *)
-(* 世界：uab_ssUnit＋uab_soUnit（全库唯一具体 SumOver 实例，                  *)
-(*   见 Require 面）：和退化为核元素取值。                                 *)
-(* 行 17：spp（求和正性函数前提）——单点世界上构造性成立：                     *)
-(*   和恒等于 f 于唯一点，前提逐点直取。                                      *)
-(* 行 8/9：evicted_partition_pos／topk_kept_partition_pos——保留判定取常真、   *)
-(*   保留分支取常一，配分和即一，                                            *)
-(*   one_pos 直引（p1t2 B11 形单点世界实现）。                                 *)
-
-Theorem p2t1_spp_supply : forall (RI0 : RealInterfaceEnhanced)
-    (f : @S RI0 (@uab_ssUnit (@RI_base RI0)) -> @R RI0),
-    (forall s : @S RI0 (@uab_ssUnit (@RI_base RI0)),
-       @lt RI0 (@zero RI0) (f s)) ->
-    @lt RI0 (@zero RI0)
-      (@sum_over_S RI0 (@uab_ssUnit (@RI_base RI0))
-         (@uab_soUnit (@RI_base RI0)) f).
-Proof.
-  intros RI0 f H.
-  exact (H (@uab_ssUnit_elem (@RI_base RI0))).
-Qed.
-
-(* 行 8 载体：保留判定常真＋保留分支常一的逐出配分（单点世界） *)
-Definition p2t1_keep_true (RI0 : RealInterfaceEnhanced)
-  (_ : @S RI0 (@uab_ssUnit (@RI_base RI0))) : bool := true.
-Definition p2t1_bf_one (RI0 : RealInterfaceEnhanced)
-  (_ : @S RI0 (@uab_ssUnit (@RI_base RI0))) : @R RI0 := @one RI0.
-Definition p2t1_evict_part_c (RI0 : RealInterfaceEnhanced) : @R RI0 :=
-  @sum_over_S RI0 (@uab_ssUnit (@RI_base RI0)) (@uab_soUnit (@RI_base RI0))
-    (fun s : @S RI0 (@uab_ssUnit (@RI_base RI0)) =>
-       if p2t1_keep_true RI0 s then p2t1_bf_one RI0 s else @zero RI0).
-
-Theorem p2t1_evicted_partition_pos_supply : forall RI0 : RealInterfaceEnhanced,
-  @lt RI0 (@zero RI0) (p2t1_evict_part_c RI0).
-Proof. intro RI0. unfold p2t1_evict_part_c. exact (@one_pos RI0). Qed.
-
-(* 行 9 载体：同形（top-k 保留判定常真） *)
-Definition p2t1_topk_keep_true (RI0 : RealInterfaceEnhanced)
-  (_ : @S RI0 (@uab_ssUnit (@RI_base RI0))) : bool := true.
-Definition p2t1_topk_kept_part_c (RI0 : RealInterfaceEnhanced) : @R RI0 :=
-  @sum_over_S RI0 (@uab_ssUnit (@RI_base RI0)) (@uab_soUnit (@RI_base RI0))
-    (fun s : @S RI0 (@uab_ssUnit (@RI_base RI0)) =>
-       if p2t1_topk_keep_true RI0 s then p2t1_bf_one RI0 s else @zero RI0).
-
-Theorem p2t1_topk_kept_partition_pos_supply :
-  forall RI0 : RealInterfaceEnhanced,
-  @lt RI0 (@zero RI0) (p2t1_topk_kept_part_c RI0).
-Proof. intro RI0. unfold p2t1_topk_kept_part_c. exact (@one_pos RI0). Qed.
-
-(* ############# 段四：枚举载体世界行（枚举表与自然数嵌入） ################## *)
-
-(* 二元枚举集载体（与 p1t2_g2 同构，前缀 p2t1_ 区分） *)
+(* The two-token enumeration carrier *)
 Inductive p2t1_tok : Set :=
 | T0 : p2t1_tok
 | T1 : p2t1_tok.
 
 Definition p2t1_S_enum : list p2t1_tok := T0 :: T1 :: nil.
 
-(* 行 13：vocab_nonempty（实形 Not (Id vocab nil)）——二元枚举表直构          *)
-(*   （Not 为 S01 Set 层别名 A -> Empty_set）；索引取字面构造子形＋          *)
-(*   空匹配消解（UpAblP2WByPass 同款体例，可转换性成立）。                    *)
-(*   注记：配套模块 p2wb_vocab_nonempty（UpAblP2WByPass）在库，与本件           *)
-(*   p2t1_vocab_nonempty_supply 并列在册，互不排斥。 *)
-Theorem p2t1_vocab_nonempty_supply : Not (Id (cons T0 (cons T1 nil)) nil).
-Proof. exact (fun h => match h with end). Qed.
+(* Row 13: vocab_nonempty (real form Not (Id vocab nil)) -- carried as the
+   decidable reading: the two-branch nil-vs-cons bool decider on the
+   enumeration list returns true on the vocab (Id face, mirroring the
+   p2t1_K_leb_true row and the ddec two-arm Id-face precedent); the
+   Empty_set-returning Not arm is not extractable, so the face rides the
+   decidable reader and the extracted code carries no Obj.magic *)
+Definition p2t1_S_ne_dec (l : list p2t1_tok) : bool :=
+  match l with
+  | nil => false
+  | cons _ _ => true
+  end.
 
-(* 行 14：S_finite_cover（实形 forall s, InT s S_enum）——                    *)
-(*   枚举表两支递推直构（InT_here／InT_next，参数全显式）。 *)
+Theorem p2t1_vocab_nonempty_supply : Id (p2t1_S_ne_dec p2t1_S_enum) true.
+Proof. exact (@id_refl _ true). Qed.
+
+(* Row 14: S_finite_cover (real form forall s, InT s S_enum) -- two-branch
+   recursion on the enumeration list with InT_here / InT_next, all
+   parameters explicit *)
 Theorem p2t1_S_finite_cover_supply : forall i : p2t1_tok, InT i p2t1_S_enum.
 Proof.
   unfold p2t1_S_enum. intro i. destruct i as [| ].
@@ -2468,20 +2484,22 @@ Proof.
   - apply InT_next. apply InT_here.
 Qed.
 
-(* 行 15：K（容量数据位，nat）——容量取一载体＋                              *)
-(*   (1<=K) 的 Set 层 Nat.leb 副本＋嵌入正性。 *)
+(* Row 15: K (capacity data face, nat) -- a capacity-one carrier with the
+   Set-level Nat.leb copy of (1 <= K) plus the embedding positivity *)
 Definition p2t1_K_supply : nat := 1.
 
 Theorem p2t1_K_leb_true : Id (Nat.leb 1 p2t1_K_supply) true.
 Proof. exact (@id_refl _ true). Qed.
 
-(* 行 20：default_token（默认 token 数据位）——常数载体平凡见证 *)
+(* Row 20: default_token (default token data face) -- constant-carrier
+   witness *)
 Definition p2t1_default_token_supply : p2t1_tok := T0.
 
 Theorem p2t1_default_token_witness : Id p2t1_default_token_supply T0.
 Proof. exact (@id_refl _ T0). Qed.
 
-(* 自然数嵌入 of_nat（计数嵌入形；避开 S01 顶层 S 遮蔽——用 Datatypes.S） *)
+(* Natural-number embedding of_nat (a counting embedding; Datatypes.S
+   avoids the top-level S shadowing) *)
 Section P2T1EnumPos.
 
 Context {RI : RealInterfaceEnhanced}.
@@ -2500,7 +2518,8 @@ Fixpoint p2t1_of_nat (n : nat) : R :=
   | Datatypes.S n' => plus one (p2t1_of_nat n')
   end.
 
-(* 行 15：枚举表长度二的嵌入＝一加一，正和字段直引 *)
+(* Row 15: the embedding of the two-element enumeration list is one plus
+   one; positivity from the positive-sum field *)
 Theorem p2t1_K_of_nat_pos :
   lt zero (p2t1_of_nat (length p2t1_S_enum)).
 Proof.
@@ -2514,23 +2533,27 @@ Qed.
 
 End P2T1EnumPos.
 
-(* ################ 段五：接口前提行（直引形与显式前提形） ################### *)
-(* 直引形体例（p1t2 段四同款）：常量载体配分和正性。行 4/5/23 三件            *)
-(*   （Setoid 语境）移段七置尾——Import RealInterfaceEnhancedMod 会遮蔽       *)
-(*   类字段投影（@one 类型不合期望），沿用同款节序：@形件在前、               *)
-(*   Setoid 节在尾。                                                         *)
+(* ################ Segment 4: interface premise rows (direct-citation and
+   explicit-premise forms) ################################################# *)
 
-(* 行 19：q_norm（实形 Id (sum_over_S q) one）——接口面不可构造，              *)
-(*   显式前提形（p1t2 B12 同形；具体载体实例＝req 层 boltzmann 归一化件）      *)
+(* Direct-citation rows: constant-carrier partition-sum positivity. Rows 4,
+   5 and 23 (Setoid context) are placed in the tail segment: importing
+   RealInterfaceEnhancedMod shadows the class-field projections, so the
+   interface-qualified pieces come first and the Setoid segment closes the
+   file. *)
+
+(* Row 19: q_norm (real form Id (sum_over_S q) one) -- not constructible at
+   the interface level, stated in explicit-premise form *)
 Theorem p2t1_q_norm_pack : forall (RI0 : RealInterfaceEnhanced)
     (SS0 : StateSpace RI0) (SO0 : SumOver RI0 SS0) (q : @S RI0 SS0 -> @R RI0),
     Id (@sum_over_S RI0 SS0 SO0 q) (@one RI0) ->
     Id (@sum_over_S RI0 SS0 SO0 q) (@one RI0).
 Proof. intros RI0 SS0 SO0 q Hn. exact Hn. Qed.
 
-(* 行 16：topk_pickmax_head（实形）——显式前提形；前提 (1 <= K)%nat 为裸       *)
-(*   命题面，改以 Set 层 Nat.leb 副本（Nat.leb_le 双向桥），                  *)
-(*   keep/pick 以函数参量全称化（出节签名如实保留）。 *)
+(* Row 16: topk_pickmax_head (real form) -- explicit-premise form; the
+   premise (1 <= K)%nat is a bare proposition, replaced by its Set-level
+   Nat.leb copy through the Nat.leb_le-style bridge, with keep/pick
+   universally quantified as functional arguments *)
 Theorem p2t1_topk_pickmax_head_pack :
   forall (Tok0 : Set)
          (keep : forall (K : nat) (prefix : list Tok0), Tok0 -> Set)
@@ -2541,9 +2564,10 @@ Theorem p2t1_topk_pickmax_head_pack :
        Id (Nat.leb 1 K) true -> keep K prefix (pick prefix).
 Proof. intros Tok0 keep pick H K prefix HK. exact (H K prefix HK). Qed.
 
-(* 行 21：Hrow（UpKVDrift，c 配对）——c 取常数载体 real_one；                 *)
-(*   一致行误差前提以 tv_row 展开体（real_list_sum∘real_abs∘real_minus_r）    *)
-(*   显式 forall 前提形（出节签名同构）。 *)
+(* Row 21: Hrow (paired with the drift constant c) -- c taken as the
+   constant-one carrier; the uniform row-error premise is stated in
+   explicit forall-premise form over the tv_row expansion body
+   (real_list_sum of real_abs of real_minus_r) *)
 Definition p2t1_Hrow_c_supply : Real := real_one.
 
 Theorem p2t1_Hrow_pack : forall (Tok0 : Set) (states : list Tok0)
@@ -2558,9 +2582,10 @@ Theorem p2t1_Hrow_pack : forall (Tok0 : Set) (states : list Tok0)
                   states) c.
 Proof. intros Tok0 states Kk kv c Hrow s. exact (Hrow s). Qed.
 
-(* 行 22：Z_temp_spec（参数形之 Real 载体对应面）——real_Z_temp_pos             *)
-(*   （UpReqTempDefs）在库直引（五参泛化形）；spec 恒等式面＝                *)
-(*   real_Z_temp 定义性展开（定义件头注自书「spec 退化定义性相等」）。        *)
+(* Row 22: Z_temp_spec (the Real-carrier face of the parameterized form) --
+   real_Z_temp of UpReqTempDefs cited directly; the spec identity face is
+   the definitional unfolding of real_Z_temp (the sum itself is the
+   partition) *)
 Theorem p2t1_Z_temp_pos_supply : forall (S0 : Type) (sumf : (S0 -> Real) -> Real),
     (forall f : S0 -> Real,
        (forall s : S0, real_lt real_zero (f s)) -> real_lt real_zero (sumf f)) ->
@@ -2571,8 +2596,9 @@ Proof.
   exact (real_Z_temp_pos S0 sumf Hsum T T_pos energy).
 Qed.
 
-(* 行 25：real_minp_temp_sum_pos（实形）——显式 forall 前提形                 *)
-(*   （截断和展开体逐字；保留判定取 Or/inl-inr S01 别名面，与 S08 同构）。 *)
+(* Row 25: real_minp_temp_sum_pos (real form) -- explicit forall-premise
+   form over the truncated-sum expansion body, with the keep decision in
+   the Or/inl-inr Set alias face *)
 Theorem p2t1_real_minp_temp_sum_pos_pack :
   forall (Token0 : Set) (vocab : list Token0) (tf : Token0 -> Real)
          (keep : list Token0 -> Token0 -> Set)
@@ -2594,11 +2620,15 @@ Theorem p2t1_real_minp_temp_sum_pos_pack :
             end) vocab).
 Proof. intros Token0 vocab tf keep kdec Hsum prefix. exact (Hsum prefix). Qed.
 
-(* ################ 段六：证书链升格位（T1/T3 两件＋T2 未竟注记） ########### *)
+(* ################ Segment 5: certificate-chain closure rows ############## *)
 
-(* T1：kv_drift_bound（UpKVDrift）plain-eps 形升格 Bishop 形——               *)
-(*   real_le_closure_b_one（UpRealLeB，D:=one 特化，证书 real_lt_zero_       *)
-(*   one 在库既有）单步直连（Not/And/sigT 全 Set 别名面）。                   *)
+(* T1: kv_drift_bound upgraded from the plain-eps form to the Bishop form --
+   one step through real_le_closure_b_one (UpRealLeB, specialized to the
+   certificate real_lt_zero_one), all premises explicit in the Set alias
+   faces (Not/And/sigT). Note on argument faces: after the section is
+   closed, kev_iter carries six section parameters (Tok, states, K, Kpos,
+   keep, keep_nonempty) while k_iter carries three (Tok, states, K), since
+   only the variables occurring in a body are discharged. *)
 Theorem p2t1_kv_drift_bound_B :
   forall (Tok0 : Set) (states : list Tok0) (Hne : Not (Id states nil))
          (K : Tok0 -> Tok0 -> Real)
@@ -2624,13 +2654,14 @@ Proof.
            n mu eps Hnorm Hnn Heps).
 Qed.
 
-(* T3：le_b 乘法因子合成器族（UpReqPowMonoBridge x3d_ 系）补全——             *)
-(*   常数因子直引形：c 取常数一，正性证书 real_lt_zero_one 直引               *)
-(*   x3d_le_b_mult_r_pos；任意非负 Or 形因子直引形：x3d_le_b_mult_r_         *)
-(*   nonneg_or 同参重申。                                                    *)
-(*   诚实注记：「纯 B 形无上界版」构造性不通——UpReqPowMonoBridge 自书         *)
-(*   B 形非负⟹Or 形反向构造性不通，因子无上界 M 时余量乘出无法压回 eps；      *)
-(*   有界版 x3d_le_b_mult_r_nonneg_bnd 在库。此否定性结论如实注记。           *)
+(* T3: the le_b multiplicative-factor synthesizer family completed with the
+   constant-factor direct form (c taken as one, certificate
+   real_lt_zero_one) and the arbitrary nonnegative Or-form factor direct
+   form. Honest note: the pure B-form without an upper bound on the factor
+   is constructively unreachable -- a nonnegative factor without an upper
+   bound M cannot keep the slack scaled into eps; the bounded variant is
+   provided by UpReqPowMonoBridge. This negative result is recorded as
+   stated. *)
 Theorem p2t1_x3d_le_b_mult_one : forall a b : Real,
   real_le_b a b -> real_le_b (real_mult a real_one) (real_mult b real_one).
 Proof.
@@ -2646,28 +2677,69 @@ Proof.
   exact (x3d_le_b_mult_r_nonneg_or a b c H Hc).
 Qed.
 
-(* T2 未竟注记：UpRealLeB 结论 9(e)/(f) 复合/多 eps 形升格面——源件面          *)
-(*   real_abs_le_quad_eps 五前提＋四分支内件链（real_abs_le_quad_ll/_le       *)
-(*   等），UpRealLeB 尾注自书「可升格但证书链长且语句须前提位改造——未建」；    *)
-(*   结论 10 的 plain-eps 面已在库。本件不虚报升格，如实留待后续工作。         *)
-(*   本件与在库升格件分工明确，互不重叠。                                     *)
-
-(* ################ 段七：Setoid 语境行（置尾节） ########################### *)
-(* 直引形体例：req 系 Setoid 语境，常量载体配分和正性。                       *)
-(* 行 4：Z_pos（配分和正性直引）。                                           *)
-(* 行 5：Z_thermo_pos（注意力侧热力学配分同形）。                             *)
+(* T2 open note: upgrading the composite / multi-eps faces (conclusions
+   9(e)/(f)) -- the source face real_abs_le_quad_eps carries five premises
+   and a four-branch inner chain, and the upgrade requires re-factoring the
+   premise positions; the plain-eps face of conclusion 10 is available
+   through real_le_closure_b_one above. This piece does not claim the
+   upgrade; it is left to later work. *)
+(* ################ Segment 6: the Setoid-context rows (tail segment) ######
+   Direct-citation rows over the req-family Setoid interface, with constant
+   carriers and partition-sum positivity. *)
+(* Row 3 (tail placement): the single-point sum world. The sum functional
+   over a one-point carrier reduces to the single evaluation, so the
+   sum-positivity premise is taken pointwise, and the keep-all partition
+   sums to one. *)
 
 Import RealInterfaceEnhancedMod.
 
+(* Row 17: spp (sum-positivity premise) -- constructively valid on the
+   one-point world: the sum equals f at the only point *)
+Definition p2t1_unit_sum (f : unit -> Real) : Real := f tt.
+
+Theorem p2t1_spp_supply : forall f : unit -> Real,
+  (forall s : unit, lt zero (f s)) -> lt zero (p2t1_unit_sum f).
+Proof. intros f H. exact (H tt). Qed.
+
+(* Row 8 carrier: the evicted partition with an always-true keep decision
+   and a constant-one kept branch *)
+Definition p2t1_keep_true (u : unit) : bool := true.
+Definition p2t1_bf_one (u : unit) : Real := one.
+Definition p2t1_evict_part_c : Real :=
+  p2t1_unit_sum
+    (fun s : unit => if p2t1_keep_true s then p2t1_bf_one s else zero).
+
+(* Row 8 face note: the positivity rides the concrete real_lt face (the
+   instance realization of the interface field), keeping the witness on an
+   extractable sigT carrier *)
+Theorem p2t1_evicted_partition_pos_supply : real_lt zero p2t1_evict_part_c.
+Proof. unfold p2t1_evict_part_c, p2t1_unit_sum. cbn. exact one_pos. Qed.
+
+(* Row 9 carrier: the same shape with the top-k keep decision always true *)
+Definition p2t1_topk_keep_true (u : unit) : bool := true.
+Definition p2t1_topk_kept_part_c : Real :=
+  p2t1_unit_sum
+    (fun s : unit => if p2t1_topk_keep_true s then p2t1_bf_one s else zero).
+
+Theorem p2t1_topk_kept_partition_pos_supply : real_lt zero p2t1_topk_kept_part_c.
+Proof. unfold p2t1_topk_kept_part_c, p2t1_unit_sum. cbn. exact one_pos. Qed.
+
+(* Rows 4/5/23: the Setoid-context section. Positivity positions ride the
+   concrete real_lt face, matching the field types of the Setoid interface
+   (inv_pos and exp_neg_pos take real_lt premises/conclusions); the algebra
+   fields zero, mult, exp_neg, inv_pos come from the RIS instance. *)
 Section P2T1ReqConst.
 
-Context {R0 : Set} {RIS : RealInterfaceEnhancedSetoid R0}.
+Context {RIS : RealInterfaceEnhancedSetoid}.
 
+(* Row 4: Z_pos (partition-sum positivity cited directly) *)
 Theorem p2t1_Z_pos_supply :
-  forall (S0 : Set) (sumf : (S0 -> R0) -> R0) (base_loss : S0 -> R0) (D0 : R0),
-    (forall f : S0 -> R0, (forall s : S0, lt zero (f s)) -> lt zero (sumf f)) ->
-    forall HDpos : lt zero D0,
-      lt zero (sumf (fun s : S0 =>
+  forall (S0 : Set) (sumf : (S0 -> Real) -> Real) (base_loss : S0 -> Real)
+         (D0 : Real),
+    (forall f : S0 -> Real,
+       (forall s : S0, real_lt zero (f s)) -> real_lt zero (sumf f)) ->
+    forall HDpos : real_lt zero D0,
+      real_lt zero (sumf (fun s : S0 =>
                exp_neg (mult (inv_pos D0 HDpos) (base_loss s)))).
 Proof.
   intros S0 sumf base_loss D0 Hfsum HDpos.
@@ -2676,37 +2748,48 @@ Proof.
   apply exp_neg_pos.
 Qed.
 
-(* 行 5：Z_thermo 形（energy 命名对位 boltzmann_factor 展开体） *)
+(* Row 5: the Z_thermo form (energy naming aligns with the Boltzmann-factor
+   expansion body) *)
 Theorem p2t1_Z_thermo_pos_supply :
-  forall (S0 : Set) (sumf : (S0 -> R0) -> R0) (energy : S0 -> R0) (D0 : R0),
-    (forall f : S0 -> R0, (forall s : S0, lt zero (f s)) -> lt zero (sumf f)) ->
-    forall HDpos : lt zero D0,
-      lt zero (sumf (fun s : S0 =>
+  forall (S0 : Set) (sumf : (S0 -> Real) -> Real) (energy : S0 -> Real)
+         (D0 : Real),
+    (forall f : S0 -> Real,
+       (forall s : S0, real_lt zero (f s)) -> real_lt zero (sumf f)) ->
+    forall HDpos : real_lt zero D0,
+      real_lt zero (sumf (fun s : S0 =>
                exp_neg (mult (inv_pos D0 HDpos) (energy s)))).
 Proof.
   intros S0 sumf energy D0 Hfsum HDpos.
   exact (p2t1_Z_pos_supply S0 sumf energy D0 Hfsum HDpos).
 Qed.
 
-(* 行 23：inv_pos_lt_compat（实形）——接口面不可构造，                        *)
-(*   显式前提形（p1t2 B12 同形；req 系同名字段副本）。 *)
+(* Row 23: inv_pos_lt_compat (real form) -- not constructible at the
+   interface level, stated in explicit-premise form (the req-family copy of
+   the same-named face) *)
 Theorem p2t1_inv_pos_lt_compat_pack :
-  forall (a b : R0) (Ha : lt zero a) (Hb : lt zero b),
+  forall (a b : Real) (Ha : real_lt zero a) (Hb : real_lt zero b),
     lt a b -> lt (inv_pos b Hb) (inv_pos a Ha) ->
     lt (inv_pos b Hb) (inv_pos a Ha).
 Proof. intros a b Ha Hb Hlt Hit. exact Hit. Qed.
 
 End P2T1ReqConst.
 
-(* ################ 收尾：提取与假设自检 #################################### *)
-(* 提取见证面取 Q 层纯函数（零 Real 实例闭包依赖）。 *)
+(* ################ Closing: extraction witness and assumption audit ####### *)
+(* The extraction witness face is a pure Q-layer function (no Real-instance
+   closure dependency). *)
 Definition p2t1_g3_pick (n : nat) : Q :=
   (1 # (Pos.succ (Pos.succ (Pos.of_succ_nat n))))%Q.
 
-Set Extraction Output Directory "_tp2t1_g3out".
 Extraction "p2t1_G3_Cert.ml" p2t1_g3_pick.
 
-(* ---- 假设审计段（文尾逐件） ---- *)
+(* ---- Assumption audit segment, one line per theorem ---- *)
+Print Assumptions kv_Z_keep_pos.
+Print Assumptions kv_N_R_pos.
+Print Assumptions kev_row_tv_exact.
+Print Assumptions kev_row_tv_bound.
+Print Assumptions kev_row_tv_one_minus_Z.
+Print Assumptions kv_drift_bound.
+Print Assumptions kv_drift_bound_tv.
 Print Assumptions p2t1_pos_const_core.
 Print Assumptions p2t1_le_one_const_core.
 Print Assumptions p2t1_one_pos_lt.
@@ -2721,17 +2804,11 @@ Print Assumptions p2t1_temperature_pos_supply.
 Print Assumptions p2t1_q_pos_supply.
 Print Assumptions p2t1_min_p_lt_one_supply.
 Print Assumptions p2t1_lt_minus_nonneg_supply.
-Print Assumptions p2t1_spp_supply.
-Print Assumptions p2t1_evicted_partition_pos_supply.
-Print Assumptions p2t1_topk_kept_partition_pos_supply.
 Print Assumptions p2t1_vocab_nonempty_supply.
 Print Assumptions p2t1_S_finite_cover_supply.
 Print Assumptions p2t1_K_leb_true.
-Print Assumptions p2t1_K_of_nat_pos.
 Print Assumptions p2t1_default_token_witness.
-Print Assumptions p2t1_Z_pos_supply.
-Print Assumptions p2t1_Z_thermo_pos_supply.
-Print Assumptions p2t1_inv_pos_lt_compat_pack.
+Print Assumptions p2t1_K_of_nat_pos.
 Print Assumptions p2t1_q_norm_pack.
 Print Assumptions p2t1_topk_pickmax_head_pack.
 Print Assumptions p2t1_Hrow_pack.
@@ -2740,8 +2817,9 @@ Print Assumptions p2t1_real_minp_temp_sum_pos_pack.
 Print Assumptions p2t1_kv_drift_bound_B.
 Print Assumptions p2t1_x3d_le_b_mult_one.
 Print Assumptions p2t1_x3d_le_b_mult_r.
-
-(* 替换验证位：对替换代表件做假设面核验（零承认件句式自证） *)
-Print Assumptions p2t1_pos_const_core.
-Print Assumptions p2t1_T_pos_supply.
-Print Assumptions p2t1_min_p_lt_one_supply.
+Print Assumptions p2t1_spp_supply.
+Print Assumptions p2t1_evicted_partition_pos_supply.
+Print Assumptions p2t1_topk_kept_partition_pos_supply.
+Print Assumptions p2t1_Z_pos_supply.
+Print Assumptions p2t1_Z_thermo_pos_supply.
+Print Assumptions p2t1_inv_pos_lt_compat_pack.

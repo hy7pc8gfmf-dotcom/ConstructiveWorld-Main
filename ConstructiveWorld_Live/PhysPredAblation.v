@@ -1,45 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   ppa_macro_entropy_scaled_nonneg（原 L254，2 句玩具证）               *)
-(*   ppa_attractor_transport（原 L178，2 句玩具证）                       *)
-(*   ppa_attractor_lim_unique（原 L166，2 句玩具证）                      *)
-(*   ppa_differentiation_attractor（原 L154，2 句玩具证）                 *)
-(*   ppa_dev_dynamics_zero（原 L135，2 句玩具证）                         *)
-(*   ppa_potential_scaled_mono（原 L101，2 句玩具证）                     *)
-(*   ppa_potential_scaled_strict_mono（原 L92，2 句玩具证）               *)
-(*   ppa_hamiltonian_dominates_potential（原 L82，2 句玩具证）            *)
-(*   ppa_physical_force_is_gradient（原 L72，2 句玩具证）                 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- physical prediction ablation slots on the real self-state-space. *)
+(** * PhysPredAblation: toy-proof ablation of the physical prediction slots.
 
-(* ============================================================ *)
-(*                                                               *)
-(*       fa56 系引擎兑现，全数施工）：                             *)
-(*                                                               *)
-(*  槽1  S05:5794 physical_force_is_gradient（PhysicalMechanics   *)
-(*  槽2  S05:5845 differentiation_attractor（DevelopmentalBiology *)
-(*        clim 收敛面按 fa56c max_entropy_production（S05:5824）  *)
-(*        先例「前提入签名」纪律处理。                             *)
-(*        :5902 漂移前坐标）——宏熵步进装法 + iterate 归纳 +        *)
-(*        opp 反变链兑现。                                        *)
-(*                                                               *)
-(*  - StateSpace 类与 Real 自状态空间实例 RealSelfSS（clim := lim）*)
-(*    在 S01_BaseRing:1160/:1230 基座在册；Enhanced 上下文经      *)
-(*    RI_base 投影提升（S01 PCTRealBridge :1744 先例逐字）。       *)
-(*  - 库内 Id 形 RealInterfaceEnhanced 零具体实例（P6A/CYD7 卡     *)
-(*    槽2 收敛前提逐槽诚实列出，离散一步入零见证明 ppa_dev_iterate_ *)
-(*    step_zero（lim 黑箱的构造性补充见证）。                      *)
-(*                                                               *)
-(* 使用：S01_BaseRing（官方 vo_901 基座）+ fa51_sumpos_id /        *)
-(*       fa56_id_carrier / fa56b_ext / fa56c_ext（vo_901 官编在册， *)
-(*       Require 零改）；直接使用位 = fa51_lt_le（§A/§C）、        *)
-(*       fa56c_lt_mult_compat_l（§A）、fa56b_id_transport（§B）。  *)
-(* 红线：纯构造性零承认位；语句面全 Set 层；纯项式组装（exact/apply *)
-(* ============================================================ *)
+    Mission.  Three S05 physical prediction statements realized on the real self-state-space
+      [RealInterfaceEnhanced]: the gradient identity [ppa_physical_force_is_gradient] with
+      its domination and scaled-potential monotonicity companions; the one-step collapse
+      [ppa_dev_dynamics_zero] with the assembly [ppa_differentiation_attractor], the iterate
+      witness [ppa_dev_iterate_step_zero], the limit companions [ppa_attractor_lim_unique],
+      [ppa_attractor_transport]; and the non-increase of macro loss [ppa_macro_loss_monotone]
+      along the orbit.
 
+    Dependencies.  Stdlib [Lists.List] (for [iterate]); requires [S01_BaseRing],
+      [fa51_sumpos_id], [fa56_id_carrier], [fa56b_ext], [fa56c_ext] of this development.
+
+    References.  This development; the ConstructiveWorld-Main baseline module whose
+      statement names are carried over verbatim (carrier faces disclosed per item
+      under Constructivity and at the sections).
+
+    Constructivity.  Per-item carrier disclosure (face tables at Sections A-C; audited
+      under Rocq 9.3.0 by Set-ascription probes, extraction and coqchk).  All conclusion
+      faces are [Set]-carried: identity statements via the boolean [Id] carrier, order
+      companions via the decidable Set-valued [le]/[lt] families, the assembly via the
+      Set-valued [And] of S01_BaseRing in a [sigT] over [Set]; no statement of this file
+      is [Prop]-carried.  Closed statement constants are [Type]-carried, generalized
+      over the implicit [{RI : RealInterfaceEnhanced}] binder, a [Type]-sorted record
+      whose [Id]/[le]/[lt]/[clim] fields are Set-valued families supplied for reasoning.
+      Extraction: [Obj.magic] = 0, no name erased; coqchk reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" PhysPredAblation.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import fa51_sumpos_id.
 Require Import fa56_id_carrier.
@@ -52,7 +40,8 @@ Section PpaPhysPred.
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-(* Real 自状态空间提升到 Enhanced 上下文（S01:1744 先例逐字） *)
+(* The real self-state-space lifted into the enhanced context through
+   the [RI_base] projection. *)
 Let SSR  : StateSpace RI := @RealSelfSS (@RI_base RI).
 Let S    := @S RI SSR.
 Let R    := @R RI.
@@ -67,12 +56,19 @@ Let splus := @splus RI SSR.
 Let sopp  := @sopp RI SSR.
 Let clim  := @clim RI SSR.
 
-(* ============ §A 槽1：physical_force_is_gradient（S05:5794）====== *)
-(* 槽节面：Q P : Set、Hamiltonian : Q -> P -> R、potential : Q -> R、
-   force_physical : Q -> Q、inj_Q_S : Q -> S、grad : (Q -> R) -> Q -> S。
-   兑现装法：Q := R（S = R 自状态空间，inj_Q_S := 恒等）、P := unit、
-   恒力场线性势 V(q) := q、梯度装法 grad V q := V q（线性势族
-   斜率 = 函数值）、力 F(q) := -(V q) + 0（零元归位链）。 *)
+(* ============ Section A. physical_force_is_gradient ============ *)
+(* Carrier faces (per item, audited Rocq 9.3.0): [ppa_physical_force_is_gradient]
+   concludes in the [Id] boolean carrier ([Set]); [ppa_hamiltonian_dominates_potential],
+   [ppa_potential_scaled_strict_mono] and [ppa_potential_scaled_mono] conclude in
+   the [le]/[lt] Set-valued decidable families ([Set]). *)
+(* Baseline signature: Q P : Set, Hamiltonian : Q -> P -> R,
+   potential : Q -> R, force_physical : Q -> Q, inj_Q_S : Q -> S,
+   grad : (Q -> R) -> Q -> S.  Realization: Q := R with the self
+   state space S = R and inj_Q_S the identity, P := unit, the constant
+   force field carries the linear potential V(q) := q, the gradient
+   acts by grad V q := V q (for a linear potential the slope equals
+   the function value), and the force is F(q) := -(V q) + 0,
+   normalized through the zero element. *)
 
 Definition ppa_potential (q : R) : R := q.
 Definition ppa_grad_lin (V : R -> R) (q : R) : R := V q.
@@ -85,7 +81,8 @@ Proof.
   exact (plus_zero (opp q)).
 Qed.
 
-(* 哈密顿量装法（动能项叠加）与支配伴件：p >= 0 时 H = V + p >= V。 *)
+(* The Hamiltonian sums the kinetic term p, and the domination
+   companion holds since p >= 0 gives H = V + p >= V. *)
 Definition ppa_hamiltonian (q p : R) : R := plus (ppa_potential q) p.
 
 Theorem ppa_hamiltonian_dominates_potential :
@@ -95,7 +92,8 @@ Proof.
   exact (le_plus_nonneg_r (ppa_potential q) p Hp).
 Qed.
 
-(* 标度势能严格单调伴件（fa56c 左乘严格兼容件直接供给）。 *)
+(* Strict monotonicity of the scaled potential, supplied directly by
+   the strict left-multiplication compatibility of fa56c. *)
 Definition ppa_potential_scaled (k q : R) : R := mult k q.
 
 Theorem ppa_potential_scaled_strict_mono :
@@ -106,7 +104,9 @@ Proof.
   exact (fa56c_lt_mult_compat_l q1 q2 k Hk H).
 Qed.
 
-(* 标度势能弱单调伴件（fa51 lt→le 降档件使用）。 *)
+(* Weak monotonicity of the scaled potential, obtained by weakening
+   the strict form to the non-strict order with the lt-to-le step of
+   fa51. *)
 Theorem ppa_potential_scaled_mono :
   forall k q1 q2 : R, lt zero k -> lt q1 q2 ->
     le (ppa_potential_scaled k q1) (ppa_potential_scaled k q2).
@@ -115,18 +115,25 @@ Proof.
   exact (fa51_lt_le _ _ (fa56c_lt_mult_compat_l q1 q2 k Hk H)).
 Qed.
 
-(* ============ §B 槽2：differentiation_attractor（S05:5845）====== *)
-(* 槽节面：Waddington_landscape : S -> R、noise : S -> S、
-   grad : (S -> R) -> S -> S、developmental_dynamics x :=
-   splus x (splus (sopp (grad W x)) (noise x))、dev_is_truth。
-   兑现装法（R 线载体）：平底景观 W := fun _ => zero、梯度装法
-   grad W x := x、噪声面 noise x := zero ——
-   dynamics x = x + ((-x) + 0) = x - x = 0（plus_zero 反向 +
-   plus_opp 两段链）：开发景观轨道一步落入零点。
-   吸引子 x_star := zero：dev_is_truth zero = le zero zero（le_refl）。
-   clim 收敛面 = 接口 lim 字段黑箱：库内 Id 形零具体实例
-   （P6A/CYD7 卡已证结论），按 fa56c 先例前提入签名——收敛前提
-   Hclim 为主定理显式参，逐槽诚实列出。 *)
+(* ============ Section B. differentiation_attractor ============ *)
+(* Carrier faces (per item): [ppa_dev_dynamics_zero], [ppa_dev_iterate_step_zero]
+   and [ppa_attractor_lim_unique] conclude in the [Id] carrier ([Set]);
+   [ppa_attractor_transport] in the [clim] Set-valued family ([Set]);
+   [ppa_differentiation_attractor] assembles the Set-valued [And] of
+   S01_BaseRing in a [sigT] over [Set] ([Set] face). *)
+(* Baseline signature: Waddington_landscape : S -> R, noise : S -> S,
+   grad : (S -> R) -> S -> S, developmental dynamics
+   x := splus x (splus (sopp (grad W x)) (noise x)), and dev_is_truth.
+   Realization over the linear carrier R: the flat landscape
+   W := fun _ => zero, the gradient grad W x := x, and the noise
+   noise x := zero, so dynamics x = x + ((-x) + 0) = x - x = 0 by the
+   plus_zero and plus_opp chain, and the development landscape orbit
+   reaches the zero point in one step.  The attractor is
+   x_star := zero, with dev_is_truth zero = le zero zero by le_refl.
+   The convergence face of clim is the lim field of the interface, kept
+   as a black box: the Id-shaped interface has no concrete instance in
+   the library, so the convergence premise Hclim is an explicit
+   premise of the main statement, as in fa56c. *)
 
 Definition ppa_waddington (x : R) : R := zero.
 Definition ppa_dev_grad (V : R -> R) (x : R) : R := x.
@@ -134,20 +141,23 @@ Definition ppa_dev_noise (x : R) : R := zero.
 Definition ppa_dev_dynamics (x : R) : R :=
   splus x (splus (sopp (ppa_dev_grad ppa_waddington x)) (ppa_dev_noise x)).
 
-(* 轨道装法：codomain 显式 S（clim 面同型；R = S 经 RealSelfSS
-   S 字段定义性相等，投影头处统一由本装法定型，防 clim_unique
-   裸名应用的 A 推断撞投影头）。 *)
+(* The orbit is given the explicit codomain S, the type of the clim
+   face; R = S holds definitionally through the S field of RealSelfSS,
+   and fixing the head of the projection here pins the implicit
+   carrier of a bare clim_unique application. *)
 Definition ppa_dev_orbit (x : R) : nat -> S :=
   fun n : nat => iterate ppa_dev_dynamics n x.
 
-(* 轨道一步入零：dynamics x == x + (-x + 0) == x + (-x) == 0。 *)
+(* One step of the orbit reaches zero:
+   dynamics x == x + (-x + 0) == x + (-x) == 0. *)
 Theorem ppa_dev_dynamics_zero : forall x : R, Id (ppa_dev_dynamics x) zero.
 Proof.
   intro x.
   apply (id_trans (id_cong (fun w => plus x w) (plus_zero (opp x)))                  (plus_opp x)).
 Qed.
 
-(* 离散收敛见证：S n 步迭代逐项恒为零（lim 黑箱的构造性补充）。 *)
+(* Discrete convergence witness: the iterates of S n steps are zero
+   termwise, the constructive supplement to the black-box lim. *)
 Theorem ppa_dev_iterate_step_zero :
   forall (n : nat) (x : R),
     Id (iterate ppa_dev_dynamics (Datatypes.S n) x) zero.
@@ -158,7 +168,8 @@ Proof.
                     (ppa_dev_dynamics_zero zero)).
 Qed.
 
-(* 槽2 主件：吸引子装配（sigT + And；收敛前提入签名）。 *)
+(* Main statement of the section: the attractor assembled as a sigT
+   with an And, the convergence premise entering the signature. *)
 Theorem ppa_differentiation_attractor :
   forall x : R,
     clim (ppa_dev_orbit x) zero ->
@@ -170,7 +181,8 @@ Proof.
   exact (existT _ zero (pair (fun s' => le_refl zero) Hcl)).
 Qed.
 
-(* 吸引子极限唯一伴件（StateSpace 字段 clim_unique 使用）。 *)
+(* Uniqueness companion for the attractor limit, by the clim_unique
+   field of StateSpace. *)
 Theorem ppa_attractor_lim_unique :
   forall (x l1 l2 : R),
     clim (ppa_dev_orbit x) l1 ->
@@ -181,8 +193,11 @@ Proof.
   exact (@clim_unique RI SSR (ppa_dev_orbit x) l1 l2 H1 H2).
 Qed.
 
-(* 吸引子起点传输伴件（fa56b J 消去器使用：Id x y 把收敛见证
-   从起点 x 搬到起点 y——Q 以起点为参直接换，无需函数外延性）。 *)
+(* Transport companion for the starting point of the attractor, by the
+   J eliminator of fa56b: Id x y moves the convergence witness from
+   the start x to the start y, since the predicate takes the start as
+   its argument and the substitution is direct, with no function
+   extensionality. *)
 Theorem ppa_attractor_transport :
   forall (x y l : R),
     Id x y ->
@@ -193,20 +208,28 @@ Proof.
   exact (fa56b_id_transport R           (fun z => clim (ppa_dev_orbit z) l)           x y p Hcl).
 Qed.
 
-(* ============ §C 槽3：macro_loss_monotone（S05:5893）============ *)
-(* 槽节面：macro_entropy : Macrostate -> R、macro_dynamics :
-   Macrostate -> Macrostate、macro_loss m := opp (macro_entropy m)。
-   兑现装法：Macrostate := R、熵读数 = 状态自读数、粗粒化动力学
-   m ↦ m + 1（宏熵每步 +1，macro_loss = -熵 沿轨道单调不增）。
-   of_nat 面：库内 RealInterface 无 nat -> R 注入（S05 Prediction1
-   节同以 Variable of_nat 承载），按槽先例以定理显式参入签名：
-   零元、步进、非负三前提逐槽诚实列出。 *)
+(* ============ Section C. macro_loss_monotone ============ *)
+(* Carrier faces (per item): [ppa_iterate_macro_step] concludes in the [Id]
+   carrier ([Set]); [ppa_macro_loss_monotone], [ppa_macro_loss_one_step] and
+   [ppa_macro_entropy_scaled_nonneg] conclude in the [le] Set-valued
+   decidable family ([Set]). *)
+(* Baseline signature: macro_entropy : Macrostate -> R,
+   macro_dynamics : Macrostate -> Macrostate, and
+   macro_loss m := opp (macro_entropy m).  Realization:
+   Macrostate := R, the entropy reading is the state reading itself,
+   and the coarse-graining dynamics is m -> m + 1 (the macro entropy
+   grows by one at each step, so macro_loss = -entropy is
+   non-increasing along the orbit).  The interface carries no
+   nat -> R injection; of_nat_R therefore enters the signatures as an
+   explicit premise, as in the baseline, with its three defining
+   premises: the zero element, the successor step, and non-negativity. *)
 
 Definition ppa_macro_entropy (m : R) : R := m.
 Definition ppa_macro_dynamics (m : R) : R := plus m one.
 Definition ppa_macro_loss (m : R) : R := opp (ppa_macro_entropy m).
 
-(* 迭代闭合引理：d^t m == m + of_nat t（t 归纳 + 结合律 + 步进前提）。 *)
+(* Iteration closing lemma: d^t m == m + of_nat t, by induction on t
+   with associativity and the successor premise. *)
 Theorem ppa_iterate_macro_step :
   forall (of_nat_R : nat -> R),
     Id (of_nat_R O) zero ->
@@ -223,8 +246,9 @@ Proof.
                 (id_cong (fun z => plus m z) (id_sym (Hstep t))))).
 Qed.
 
-(* 槽3 主件：宏损失沿轨道单调不增（iterate 闭合 + opp 反变 +
-   非负平移三段真链）。 *)
+(* Main statement of the section: macro loss non-increasing along the
+   orbit, by the iteration closing lemma, the contravariance of opp,
+   and the non-negative shift. *)
 Theorem ppa_macro_loss_monotone :
   forall (of_nat_R : nat -> R),
     Id (of_nat_R O) zero ->
@@ -243,7 +267,8 @@ Proof.
              (le_plus_nonneg_r m0 (of_nat_R t) (Hnn t))).
 Qed.
 
-(* 单步伴件：一步演化宏损失不增（one 正性供平移前提）。 *)
+(* Single-step companion: one evolution step does not increase the
+   macro loss, with the positivity of one supplying the shift premise. *)
 Theorem ppa_macro_loss_one_step :
   forall m : R, le (ppa_macro_loss (ppa_macro_dynamics m)) (ppa_macro_loss m).
 Proof.
@@ -255,8 +280,9 @@ Proof.
              (le_plus_nonneg_r m one (fa51_lt_le zero one one_pos))).
 Qed.
 
-(* 宏熵正标度非负伴件（fa51 lt→le 降档 + Enhanced 乘法保序 +
-   零元转换两段链）。 *)
+(* Non-negativity companion for the positively scaled macro entropy,
+   by the lt-to-le weakening of fa51 and the order preservation of the
+   enhanced multiplication, chained with the zero-element conversion. *)
 Theorem ppa_macro_entropy_scaled_nonneg :
   forall (k m : R), lt zero k -> le zero m -> le zero (mult k m).
 Proof.
@@ -266,7 +292,7 @@ Qed.
 
 End PpaPhysPred.
 
-(* ============ 假设面闭合申报（出节，G4 面） ============ *)
+(* ============ Assumption audit of the main exits ============ *)
 
 Print Assumptions ppa_physical_force_is_gradient.
 Print Assumptions ppa_hamiltonian_dominates_potential.

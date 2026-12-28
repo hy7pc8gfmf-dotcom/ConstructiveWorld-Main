@@ -1,11 +1,32 @@
-(* ==========================================================================)
-   Arch_UpAbl_01.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：uabT2a_rppo_log_req_compat、abl_S12_sf_log_antitone_le、uabT2a_ralt_log_req_compat、minorization 行和约束下 delta ≤ 1（承载 rta_delta_le_one_of_minorization）、正元左乘消去（承载 mult_cancel_l）、uabT9_sigm_pft_pos。
-   依赖：件内 Require 声明面所列库件。
-   对标：域归档合成件（无单一直接对标）。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Main -- up-ablation statement families: log compatibility, antitone log, minorization delta bound, positive-factor cancellation, partition-function positivity. *)
+
+(** * Arch_UpAbl_01: six statement families carried verbatim on the constructive Real layer.
+
+    Mission.  Six statement families, each a verbatim resolution on the Real
+      layer: the log compatibility [uabT2a_rppo_log_req_compat] and its alt
+      form [uabT2a_ralt_log_req_compat], the antitone log on positive reals
+      [abl_S12_sf_log_antitone_le], the delta <= 1 row-sum bound under the
+      minorization constraint (carried by [rta_delta_le_one_of_minorization]),
+      left cancellation by a positive factor (carried by [mult_cancel_l]),
+      and the partition-function positivity [uabT9_sigm_pft_pos].
+
+    Dependencies.  The library pieces listed by this file's Require
+      declaration face: [S01_BaseRing] through [S15_TailFEPUp],
+      [G05_LogSmall], [RateTheoryAblation], [fa53_compat_abs], [AbsLeId],
+      [TempSoftmaxInstantiation], [UpReqSumD], [UpSigMigrate]; Stdlib [List].
+
+    References.  Domain-archive composite piece (no single direct baseline);
+      this development, Arch_UpAbl_01.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are kept verbatim
+      (interface-generation alignment per the UpReqMisc5B precedent).
+
+    Constructivity.  Every statement closes by [Qed]; no open ends and no
+      classical logic; the statement face is carried at the [Set] layer with
+      zero [Prop] leakage.
+
+    Build.  Direct [coqc -native-compiler no -q -Q . "" Arch_UpAbl_01.v] under
+      the cpu_guard load cap; compiles cleanly (exit 0); the artifact starts
+      with [436f7121 000160bc]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -31,22 +52,25 @@ Require Import TempSoftmaxInstantiation.
 Require Import UpReqSumD.
 Require Import UpSigMigrate.
 
-(* ================= §1 uabT2a_rppo_log_req_compat 族 ================= *)
+(* ================= Section 1. the uabT2a_rppo_log_req_compat family ================= *)
 Import RealInterfaceEnhancedMod.
 
-(* ---- 位1 ←  rppo_log_req_compat（ReqPPOAdvantage 节；逐字，载体已 Real） ---- *)
+(* ---- slot one, from rppo_log_req_compat in the ReqPPOAdvantage section;
+   statement verbatim, the sort faces carried by the concrete real_lt/real_eq
+   constants (interface-generation alignment per the UpReqMisc5B precedent) ---- *)
 Theorem uabT2a_rppo_log_req_compat :
-  forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
-    req x y -> req (log x Hx) (log y Hy).
+  forall (x y : Real) (Hx : real_lt real_zero x) (Hy : real_lt real_zero y),
+    real_eq x y -> real_eq (real_log x Hx) (real_log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
   exact (logd_log_compat_real x y Hx Hy Hxy).
 Qed.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
+(* ---- assumption audit section; each Print Assumptions read off as Closed ---- *)
 Print Assumptions uabT2a_rppo_log_req_compat.
-(* ================= §2 abl_S12_sf_log_antitone_le 族 ================= *)
-(* ################ sf_log_antitone_le（源版本 L12061-12064 逐字参数形） ################ *)
+(* ================= Section 2. the abl_S12_sf_log_antitone_le family ================= *)
+(* ################ sf_log_antitone_le, argument shape verbatim from the
+   source version (source lines 12061-12064) ################ *)
 Theorem abl_S12_sf_log_antitone_le :
   forall (a b : Real) (Ha : real_lt real_zero a) (Hb : real_lt real_zero b),
     real_le a b ->
@@ -56,23 +80,28 @@ Proof.
   exact (real_log_le_mono a b Ha Hb Hab).
 Qed.
 
-(* ---- PA 自检段（文尾逐件留痕） ---- *)
+(* ---- assumption audit section; each statement keeps its Print Assumptions
+   record at the file end ---- *)
 Print Assumptions abl_S12_sf_log_antitone_le.
-(* ================= §3 uabT2a_ralt_log_req_compat 族 ================= *)
+(* ================= Section 3. the uabT2a_ralt_log_req_compat family ================= *)
 Import RealInterfaceEnhancedMod.
 
-(* ---- 位1 ←  ralt_log_req_compat（ReqRestACore 节；逐字，R:=Real） ---- *)
+(* ---- slot one, from ralt_log_req_compat in the ReqRestACore section;
+   statement verbatim with R := Real, the sort faces carried by the concrete
+   real_lt/real_eq constants (interface-generation alignment per the
+   UpReqMisc5B precedent) ---- *)
 Theorem uabT2a_ralt_log_req_compat :
-  forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
-    req x y -> req (log x Hx) (log y Hy).
+  forall (x y : Real) (Hx : real_lt real_zero x) (Hy : real_lt real_zero y),
+    real_eq x y -> real_eq (real_log x Hx) (real_log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
   exact (logd_log_compat_real x y Hx Hy Hxy).
 Qed.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
+(* ---- assumption audit section; each Print Assumptions read off as Closed ---- *)
 Print Assumptions uabT2a_ralt_log_req_compat.
-(* ================= §4 delta ≤ 1 族（minorization 行和约束；承载 rta_delta_le_one_of_minorization） ================= *)
+(* ================= Section 4. the delta <= 1 family (minorization row-sum
+   constraint; carried by rta_delta_le_one_of_minorization) ================= *)
 Theorem uabT13b_tv_delta_le_one :
   forall (states : list (list Real)) (K : list Real -> list Real -> Real)
          (u : list Real -> Real) (delta : Real),
@@ -86,44 +115,101 @@ Proof.
   exact (@rta_delta_le_one_of_minorization states K u delta HKrow Hunorm Hmin).
 Qed.
 
-(* ---- 收尾段 ---- *)
+(* ---- assumption audit section ---- *)
 Print Assumptions uabT13b_tv_delta_le_one.
-(* ================= §5 正元左乘消去族（a > 0、a·x = 0 蕴含 x = 0；承载 mult_cancel_l） ================= *)
+(* ================= Section 5. left cancellation by a positive factor (a > 0
+   and a * x = 0 imply x = 0; carried by mult_cancel_l) ================= *)
 Import RealInterfaceEnhancedMod.
 
 Section UabT13Sigm2.
 
-Context {RI0 : RealInterfaceEnhanced}.
-
+(* interface-generation alignment per the UpReqMisc5B precedent: the
+   cancellation law is rebuilt on the concrete Real face, since the
+   abstract-interface mult_cancel_l is Id-valued; the req face recomposes the
+   same argument from the concrete carriers (real_inv_pos_correct,
+   associativity, the one/zero absorptions), with the sort faces carried by
+   the real_eq/real_lt constants. *)
 Theorem uabT13_sigm2_b_mult_cancel :
-  forall a x : @S01_BaseRing.R RI0,
-    lt zero a -> req (mult a x) zero -> req x zero.
+  forall a x : Real,
+    real_lt real_zero a ->
+    real_eq (real_mult a x) real_zero -> real_eq x real_zero.
 Proof.
   intros a x Ha H.
-  assert (Hid : Id (@S01_BaseRing.mult RI0 a x) (@S01_BaseRing.zero RI0)) by exact H.
-  exact (@mult_cancel_l RI0 a x zero Ha
-          (S01_BaseRing.id_trans Hid
-             (S01_BaseRing.id_sym (@S01_BaseRing.mult_zero RI0 a)))).
+  (* the zero side rewrites as a times zero on the concrete equality face *)
+  assert (Hxz : real_eq (real_mult a x) (real_mult a real_zero)).
+  { exact (real_eq_trans (real_mult a x) real_zero (real_mult a real_zero) H
+             (real_eq_sym (real_mult a real_zero) real_zero
+                          (real_mult_zero a))). }
+  (* the inverse of the positive factor reassociates to one *)
+  assert (Hlinv : real_eq (real_mult (real_inv_pos a Ha) a) real_one).
+  { exact (real_eq_trans (real_mult (real_inv_pos a Ha) a)
+             (real_mult a (real_inv_pos a Ha)) real_one
+             (real_mult_comm (real_inv_pos a Ha) a)
+             (real_inv_pos_correct a Ha)). }
+  (* the cancel chain on the x side: reassociate, absorb the inverse, absorb one *)
+  assert (Hlb : real_eq (real_mult (real_inv_pos a Ha) (real_mult a x)) x).
+  { exact (real_eq_trans (real_mult (real_inv_pos a Ha) (real_mult a x))
+             (real_mult (real_mult (real_inv_pos a Ha) a) x) x
+             (real_mult_assoc (real_inv_pos a Ha) a x)
+             (real_eq_trans (real_mult (real_mult (real_inv_pos a Ha) a) x)
+                (real_mult real_one x) x
+                (RealSetoid.real_eq_mult_compat (real_mult (real_inv_pos a Ha) a) x
+                                     real_one x Hlinv (real_eq_refl x))
+                (real_eq_trans (real_mult real_one x) (real_mult x real_one) x
+                               (real_mult_comm real_one x)
+                               (real_mult_one x)))). }
+  (* the same chain on the zero side *)
+  assert (Hrc : real_eq (real_mult (real_inv_pos a Ha)
+                                   (real_mult a real_zero)) real_zero).
+  { exact (real_eq_trans (real_mult (real_inv_pos a Ha) (real_mult a real_zero))
+             (real_mult (real_mult (real_inv_pos a Ha) a) real_zero) real_zero
+             (real_mult_assoc (real_inv_pos a Ha) a real_zero)
+             (real_eq_trans (real_mult (real_mult (real_inv_pos a Ha) a) real_zero)
+                (real_mult real_one real_zero) real_zero
+                (RealSetoid.real_eq_mult_compat (real_mult (real_inv_pos a Ha) a) real_zero
+                                     real_one real_zero Hlinv
+                                     (real_eq_refl real_zero))
+                (real_eq_trans (real_mult real_one real_zero)
+                               (real_mult real_zero real_one) real_zero
+                               (real_mult_comm real_one real_zero)
+                               (real_mult_one real_zero)))). }
+  (* transfer through the shared positive left factor *)
+  assert (Hmid : real_eq (real_mult (real_inv_pos a Ha) (real_mult a x))
+                         (real_mult (real_inv_pos a Ha) (real_mult a real_zero))).
+  { exact (RealSetoid.real_eq_mult_compat (real_inv_pos a Ha) (real_mult a x)
+                               (real_inv_pos a Ha) (real_mult a real_zero)
+                               (real_eq_refl (real_inv_pos a Ha)) Hxz). }
+  exact (real_eq_trans x (real_mult (real_inv_pos a Ha) (real_mult a x)) real_zero
+           (real_eq_sym (real_mult (real_inv_pos a Ha) (real_mult a x)) x Hlb)
+           (real_eq_trans (real_mult (real_inv_pos a Ha) (real_mult a x))
+                          (real_mult (real_inv_pos a Ha) (real_mult a real_zero))
+                          real_zero Hmid Hrc)).
 Qed.
 
 End UabT13Sigm2.
 
-(* ---- 收尾段（逐件假设面打印，判读全闭） ---- *)
+(* ---- assumption audit section; assumption faces printed one by one, all
+   read as Closed ---- *)
 Print Assumptions uabT13_sigm2_b_mult_cancel.
-(* ================= §6 uabT9_sigm_pft_pos 族 ================= *)
+(* ================= Section 6. the uabT9_sigm_pft_pos family ================= *)
 Import RealInterfaceEnhancedMod.
 
+(* interface-generation alignment per the UpReqMisc5B precedent: this tree's
+   sigm_partition_function_temp is unparameterized, so the explicit
+   Real / RealEnhancedReal arguments are dropped and the sort faces are
+   carried by the real_lt, real_opp, real_exp_neg_pos constants. *)
 Theorem uabT9_sigm_pft_pos :
   forall (S : Set) (enum : list S) (Hne : Not (enum = nil))
-         (z : S -> Real) (T : Real) (T_pos : lt zero T),
-    lt zero (@sigm_partition_function_temp Real RealEnhancedReal S
+         (z : S -> Real) (T : Real) (T_pos : real_lt real_zero T),
+    real_lt real_zero (@sigm_partition_function_temp S
                (sumd_sumf S enum) T T_pos z).
 Proof.
   intros S enum Hne z T T_pos.
   unfold sigm_partition_function_temp, sigm_exp_pos_fn.
   exact (sumd_sum_pos S enum _ Hne
-           (fun s : S => exp_neg_pos (opp (mult (inv_pos T T_pos) (z s))))).
+           (fun s : S => real_exp_neg_pos
+                           (real_opp (real_mult (real_inv_pos T T_pos) (z s))))).
 Qed.
 
-(* ---- PA 收尾 ---- *)
+(* ---- assumption audit section ---- *)
 Print Assumptions uabT9_sigm_pft_pos.

@@ -1,32 +1,33 @@
-(*
-  piu_zz_poincare_engine.v — Poincaré root-limit engine for the (2,3) n/2
-  Salikhov-type pi recurrence; part 1 of the engine build.
+(* ConstructiveWorld-Set — Poincaré root-limit engine for a Salikhov-type pi recurrence. *)
 
-  使命 (mission): for the third-order recurrence with polynomial
-  coefficients p0..p3 (transcribed verbatim from oSALIKHOVpi3.txt:86-93) this
-  file provides: (i) the Set-carried Q-valued recurrence predicate piu_zz_seq
-  with non-vanishing of the shift coefficient p3; (ii) the limit characteristic
-  polynomial (Ainf/Binf/Cinf), its commuted integer form piu_zz_charpoly_int
-  (indicial polynomial of oSALIKHOVpi3.txt:138-147 up to sign), the
-  leading-coefficient commensuration quadruple, and the Vieta readings
-  piu_zz_vieta_root_prod/_sum/_pair mechanizing |N1|^2 = 512/(27*N3); (iii)
-  the two-sided epsilon power-cage predicate piu_zz_power_cage with the proof
-  outline and sub-lemma checklist of the root-limit theorem
-  piu_zz_poincare_rootlimit, whose proof core is reserved for later parts and
-  whose statement is frozen below as a comment (never as an admitted
-  proof, so the compiled module carries no unproved claim).
+(** * piu_zz_poincare_engine: Poincaré root-limit engine, part 1.
 
-  依赖 (dependencies): Stdlib QArith, Qring, QArith.Qabs, Lia, Extraction (clean
-  chains; the module is compiled closed, see the Print Assumptions audit).
-  对标 (references): oSALIKHOVpi3.txt; D. Zeilberger, "A sequence of Diophantine
-  approximations to Pi that implies its irrationality"; H. Poincaré, Amer. J.
-  Math. 7 (1885) 203-258; S. Elaydi, An Introduction to Difference Equations,
-  3rd ed. (Poincaré-type theorems chapter).
-  构造性 (constructive notes): statements carried in Set (QeqT/QleT'/QltT/QneqT/sigT/prod);
-  piu_zz_qpow transparent; the frozen theorem is a comment, so the compiled
-  module carries no unproved claim.
-  编译配方 (build): rocq c -native-compiler no -q -Q . "" piu_zz_poincare_engine.v
-*)
+    Mission.  For the third-order recurrence with polynomial coefficients
+      [p0..p3] (verbatim from oSALIKHOVpi3.txt:86-93): (i) the Set-carried
+      Q-valued recurrence predicate [piu_zz_seq] with non-vanishing shift
+      coefficient [p3]; (ii) the limit characteristic polynomial
+      ([Ainf]/[Binf]/[Cinf]) with integer form [piu_zz_charpoly_int]
+      (indicial polynomial of oSALIKHOVpi3.txt:138-147 up to sign), the
+      commensuration quadruple, and Vieta readings mechanizing [|N1|^2 = 512/(27*N3)];
+      (iii) the epsilon power-cage predicate [piu_zz_power_cage] and the
+      [piu_zz_poincare_rootlimit] statement, frozen as a comment (its proof core belongs to later parts).
+
+    Dependencies.  Stdlib [QArith], [Qring], [QArith.Qabs], [Lia],
+      [Extraction]; the module is compiled closed (see [Print Assumptions]).
+
+    References.  oSALIKHOVpi3.txt; D. Zeilberger, "A sequence of
+      Diophantine approximations to Pi that implies its irrationality";
+      H. Poincaré, Amer. J. Math. 7 (1885) 203-258; S. Elaydi, An
+      Introduction to Difference Equations, 3rd ed.; the same-name
+      ConstructiveWorld-Main baseline module of this development.
+
+    Constructivity.  Statements carried in [Set]
+      ([QeqT]/[QleT']/[QltT]/[QneqT]/[sigT]/[prod]); the frozen theorem
+      is a comment, so the compiled module carries no unproved claim.
+
+    Build.  [coqc -native-compiler no -q -Q ConstructiveWorld_Live ""
+      piu_zz_poincare_engine.v] compiles cleanly (exit 0); the first
+      eight bytes of the artifact are [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith Qring Lia.
 From Stdlib Require Import QArith.Qabs.
@@ -47,6 +48,9 @@ Inductive QneqT (a b : Q) : Set :=
 
 Inductive QltT (a b : Q) : Set :=
 | qltT_intro : a < b -> QltT a b.
+
+Inductive BoolTrueT (b : bool) : Set :=
+| boolTrueT_intro : b = true -> BoolTrueT b.
 
 (* ------------------------------------------------------------------ *)
 (* Recurrence coefficients p0..p3, transcribed verbatim from           *)
@@ -84,9 +88,9 @@ Definition pzz3 (n : nat) : Z :=
 (* Sub-lemma L0a: the shift coefficient never vanishes. The five linear
    factors and the quartic (all coefficients positive) are positive for all
    n : nat. Mechanical integer sign arithmetic. *)
-Lemma piu_zz_p3_pos : forall n : nat, (Z.ltb 0 (pzz3 n))%Z = true.
+Lemma piu_zz_p3_pos : forall n : nat, BoolTrueT (Z.ltb 0 (pzz3 n))%Z.
 Proof.
-  intros n. apply Z.ltb_lt. unfold pzz3.
+  intros n. apply boolTrueT_intro. apply Z.ltb_lt. unfold pzz3.
   assert (Hm : (0 <= Z.of_nat n)%Z) by lia.
   assert (H2 : (0 <= Z.of_nat n ^ 2)%Z) by (apply Z.pow_nonneg; lia).
   assert (H3 : (0 <= Z.of_nat n ^ 3)%Z) by (apply Z.pow_nonneg; lia).
@@ -189,15 +193,15 @@ Qed.
    kernel-level identities; the reading of the leading coefficients out of
    the factorized forms of pzz0..pzz3 is sub-lemma L1a, reserved. *)
 Lemma piu_zz_lead_coeff_commensuration :
-  ((Z.eqb (2237820 * 108) 241684560)%Z
+  BoolTrueT ((Z.eqb (2237820 * 108) 241684560)%Z
    && (Z.eqb (2237820 * 2359989) 5281230583980)%Z
    && (Z.eqb (2237820 * 138304) 309499457280)%Z
-   && (Z.eqb (2237820 * 2048) 4583055360)%Z) = true.
-Proof. reflexivity. Qed.
+   && (Z.eqb (2237820 * 2048) 4583055360)%Z).
+Proof. apply boolTrueT_intro. reflexivity. Qed.
 
 Lemma piu_zz_scale_nonzero :
-  (negb (Z.eqb 108 0)%Z && negb (Z.eqb 241684560 0)%Z) = true.
-Proof. reflexivity. Qed.
+  BoolTrueT (negb (Z.eqb 108 0)%Z && negb (Z.eqb 241684560 0)%Z).
+Proof. apply boolTrueT_intro. reflexivity. Qed.
 
 (* ------------------------------------------------------------------ *)
 (* Vieta readings in purely rational decidable form.                    *)

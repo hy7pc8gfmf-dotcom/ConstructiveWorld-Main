@@ -1,10 +1,32 @@
-(* ==========================================================================)
-   UpReqPinskerCore.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：w2t_q_p4、w2t_q_ep_mono、w2t_q_ep4、w2t_q_decay4、w2t_q_tail_struct、w2t_q_tail12、w2t_q_t4_nonneg、w2t_q_plus_le_r、w2t_q_exppartial_bound。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* Mission. tail-residual engine and sharpened Pinsker core over the
+   Cauchy-sequence Real carrier: the degree-4 Q polynomial upper bound
+   P4(t) = 1 + t + t^2/2 + t^3/6 + t^4/8 for the exp partial sums on
+   0 <= t <= 1 with the margin lemma P4(t - t^2/2) <= 1 + t; the Real
+   bound exp(t - t^2/2) <= 1 + t, the strict gap 1 + t + g/2 < (1+t)*e^g,
+   the log pair t - t^2/2 <= log(1+t) <= t, the bridge y + y^2/2 <=
+   -log(1-y); the Bishop-order tangent core (x+1)*2*log x <= (x-1)(x+3),
+   the global gap (p-q)^2 <= 2(p+q)(kl(p,q)+(q-p)), the 9/10 and unit
+   Pinsker constants TV^2 <= kl2, and the second-order branch bricks
+   (p-q)^2 <= 2p*kl2 (q < p) with its mirror for p < q.
+   Dependencies. the library chain in the Require face below
+   (S01_BaseRing .. S15_TailFEPUp, UpRealLeB/UpRealLeB2/UpRealLeB3,
+   G07_KLWall, PinskerTwoPoint); Stdlib QArith, Qring, Qabs, Arith, Bool,
+   Lia, Setoid.
+   References. M. S. Pinsker, On the information stability of random
+   variables (two-point KL/TV inequality); Bishop-style constructive
+   analysis (eps-certificate order real_le_b); explicit-polynomial
+   truncation bounds for exp and log.
+   Constructivity. conclusion faces are Set-carried: the Real results
+   use real_lt/real_le/real_le_b/real_eq and the Q-layer engine lemmas
+   are lifted to the decidable Set faces QeqT/QltT/QleT'; proof bodies
+   run as constructive Prop derivations behind the S02 bridges
+   (Qle_to_QleT', QleT'_to_Qle, qeq_imp_qeqT, qeqT_imp_qeq, Qlt_to_QltT,
+   QltT_to_Qlt); the sole Prop-face item is the pure-Prop equality bridge
+   w2t_qeq_le (== -> Qle) feeding the internal derivations; nat index
+   bounds stay in premise position only; no Prop component enters a
+   Set carrier; all proofs closed by Qed; axiom face empty (Print
+   Assumptions audit at end of file).
+   Build. coqc -native-compiler no -q -Q <Live tree> "" UpReqPinskerCore.v *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -29,21 +51,34 @@ Require Import UpRealLeB3.
 Require Import PinskerTwoPoint.
 From Stdlib Require Import Lia.
 
-(* ================= §1 w2t_q_p4 族 ================= *)
+(* ================= Section 1: the w2t_q_p4 family ================= *)
 From Stdlib Require Import QArith.Qring QArith.Qabs Arith.Arith Lia.
 
-(* Section 1：Q 层尾残差引擎（Real 层件的逐点内核）                    *)
+(* The sole Prop-face item of this module (declared in the header
+   Constructivity field): the Prop setoid equality face of Q feeds the
+   internal derivations; it never enters a Set carrier position. *)
+Lemma w2t_qeq_le : forall a b : Q, a == b -> Qle a b.
+Proof.
+  intros a b H.
+  apply QleT'_to_Qle.
+  apply qeq_le.
+  apply qeq_imp_qeqT.
+  exact H.
+Qed.
 
-(* Q 目标多项式：1 + t + (1/2)t² + (1/6)t³ + (1/8)t⁴（显式乘积形） *)
+(* Q-layer tail-residual engine: the pointwise kernel of the Real-layer pieces. *)
+
+(* Target Q polynomial: 1 + t + (1/2)t^2 + (1/6)t^3 + (1/8)t^4 (explicit product form). *)
 Definition w2t_q_p4 (t : Q) : Q :=
   (1 + t + (1#2) * (t * t) + (1#6) * (t * (t * t))
      + (1#8) * (t * (t * (t * t))))%Q.
 
-(* 引擎 1a：exp_partial 对 n 单调（t ≥ 0） *)
+(* Engine 1a: exp_partial is monotone in n (for t >= 0). *)
 Lemma w2t_q_ep_mono : forall (t : Q) (n m : nat),
-  Qle 0 t -> (n <= m)%nat -> Qle (exp_partial n t) (exp_partial m t).
+  QleT' 0 t -> (n <= m)%nat -> QleT' (exp_partial n t) (exp_partial m t).
 Proof.
   intros t n m Ht Hnm.
+  apply Qle_to_QleT'.
   induction m as [| m IH].
   - assert (Hn0 : n = 0%nat) by lia. subst n. apply Qle_refl.
   - destruct (Nat.eq_dec n (Datatypes.S m)) as [Heq | Hne].
@@ -54,19 +89,21 @@ Proof.
       * change (exp_partial (Datatypes.S m) t)
           with (exp_partial m t + q_pow t (Datatypes.S m) / q_fact (Datatypes.S m)).
         apply (Qle_trans _ (exp_partial m t + 0)).
-        -- apply qeq_le. ring.
+        -- apply w2t_qeq_le. ring.
         -- apply Qplus_le_compat.
            ++ apply Qle_refl.
-           ++ apply (q_pow_fact_nonneg t (Datatypes.S m)). exact Ht.
+           ++ apply QleT'_to_Qle.
+              apply (q_pow_fact_nonneg t (Datatypes.S m)). exact Ht.
 Qed.
 
-(* 引擎 1b：exp_partial 4 的显式形状 *)
+(* Engine 1b: the explicit shape of exp_partial 4. *)
 Lemma w2t_q_ep4 : forall t : Q,
-  exp_partial 4 t ==
+  QeqT (exp_partial 4 t)
   (1 + t + (1#2) * (t * t) + (1#6) * (t * (t * t))
      + (1#24) * (t * (t * (t * t))))%Q.
 Proof.
   intro t.
+  apply qeq_imp_qeqT.
   change (exp_partial 4 t)
     with (exp_partial 3 t + q_pow t 4 / q_fact 4).
   change (exp_partial 3 t)
@@ -87,14 +124,15 @@ Proof.
   field.
 Qed.
 
-(* 引擎 1c：衰减条件（t ≤ 1 ⟹ 2t ≤ u+1 对 u ≥ 4） *)
+(* Engine 1c: decay condition (t <= 1 implies 2t <= u+1 for u >= 4). *)
 Lemma w2t_q_decay4 : forall (t : Q),
-  Qle t 1 -> forall u : nat, (4 <= u)%nat -> Qle (2 * t) (Z.of_nat (u + 1) # 1).
+  QleT' t 1 -> forall u : nat, (4 <= u)%nat -> QleT' (2 * t) (Z.of_nat (u + 1) # 1).
 Proof.
   intros t H1 u Hu.
+  apply Qle_to_QleT'.
   assert (H2 : Qle (t * 2) (1 * 2))
     by (apply (Qmult_le_compat_r t 1 2);
-        [exact H1 | unfold Qle; cbn [Qnum Qden]; lia]).
+        [exact (QleT'_to_Qle _ _ H1) | unfold Qle; cbn [Qnum Qden]; lia]).
   apply (Qle_trans _ (2 * 1)%Q).
   - assert (Hc : (2 * t == t * 2)%Q) by ring.
     assert (Hc2 : (2 * 1 == 1 * 2)%Q) by ring.
@@ -106,11 +144,12 @@ Proof.
     lia.
 Qed.
 
-(* 引擎 1d-0：exp_tail 与 exp_tail_abs 结构同型（无前提） *)
+(* Engine 1d-0: exp_tail and exp_tail_abs have identical structure (no premises). *)
 Lemma w2t_q_tail_struct : forall (m n : nat) (x : Q),
-  exp_tail m n x == exp_tail_abs m n x.
+  QeqT (exp_tail m n x) (exp_tail_abs m n x).
 Proof.
   intros m n x.
+  apply qeq_imp_qeqT.
   induction n as [| n IH].
   - reflexivity.
   - change (exp_tail m (Datatypes.S n) x)
@@ -120,81 +159,91 @@ Proof.
     rewrite IH. reflexivity.
 Qed.
 
-(* 引擎 1d：尾和 ≤ (1/12)·t⁴（0 ≤ t ≤ 1） *)
+(* Engine 1d: tail sum <= (1/12) * t^4 (0 <= t <= 1). *)
 Lemma w2t_q_tail12 : forall (t : Q) (n : nat),
-  Qle 0 t -> Qle t 1 -> Qle (exp_tail 4 n t) ((1#12) * (t * (t * (t * t)))).
+  QleT' 0 t -> QleT' t 1 -> QleT' (exp_tail 4 n t) ((1#12) * (t * (t * (t * t)))).
 Proof.
   intros t n H0 H1.
+  apply Qle_to_QleT'.
   assert (Hp4 : q_pow t 4 == (t * (t * (t * t)))%Q) by (cbn [q_pow]; ring).
   assert (Hnn : Qle 0 ((1#12) * (t * (t * (t * t))))).
   { apply (Qmult_le_0_compat (1#12) (t * (t * (t * t)))).
     - unfold Qle. cbn [Qnum Qden]. lia.
-    - rewrite <- Hp4. apply (q_pow_nonneg t 4). exact H0. }
+    - rewrite <- Hp4. apply QleT'_to_Qle. apply (q_pow_nonneg t 4). exact H0. }
   destruct (Nat.leb_spec 4 n) as [H41 | H14].
   - apply (Qle_trans _ (exp_tail_abs 4 n t)).
-    + apply qeq_le. apply (w2t_q_tail_struct 4 n t).
+    + apply w2t_qeq_le. apply qeqT_imp_qeq. apply (w2t_q_tail_struct 4 n t).
     + apply (Qle_trans _ ((q_pow t 4 / q_fact 4) * (1 + 1)%Q)).
-      * apply (exp_tail_abs_geom2 t 4 n H0 (w2t_q_decay4 t H1) H41).
+      * apply QleT'_to_Qle.
+        apply (exp_tail_abs_geom2 t 4 n H0
+                 (fun u (Hu : NatLe 4 u) =>
+                    w2t_q_decay4 t H1 u (NatLe_drop _ _ Hu)) H41).
       * assert (Hf4 : q_fact 4 == (24#1)) by reflexivity.
         rewrite Hp4, Hf4.
         assert (Heq : ((t * (t * (t * t)) / (24#1)) * (1 + 1)%Q ==
                        (1#12) * (t * (t * (t * t))))%Q).
         { unfold Qdiv. cbn [Qinv]. field. }
-        apply qeq_le. exact Heq.
+        apply w2t_qeq_le. exact Heq.
   - assert (Hn4 : (n <= 4)%nat) by lia.
-    rewrite (exp_tail_le_m 4 n t Hn4).
+    rewrite (qeqT_imp_qeq _ _ (exp_tail_le_m 4 n t Hn4)).
     exact Hnn.
 Qed.
 
-(* Q 小件：t⁴ 非负（nia 数值区） *)
-Lemma w2t_q_t4_nonneg : forall t : Q, Qle 0 t -> Qle 0 (t * (t * (t * t))).
+(* Q utility: t^4 is nonnegative. *)
+Lemma w2t_q_t4_nonneg : forall t : Q, QleT' 0 t -> QleT' 0 (t * (t * (t * t))).
 Proof.
   intros t H.
+  apply Qle_to_QleT'.
   apply (Qmult_le_0_compat t (t * (t * t))).
-  - exact H.
+  - exact (QleT'_to_Qle _ _ H).
   - apply (Qmult_le_0_compat t (t * t)).
-    + exact H.
+    + exact (QleT'_to_Qle _ _ H).
     + apply (Qmult_le_0_compat t t).
-      * exact H.
-      * exact H.
+      * exact (QleT'_to_Qle _ _ H).
+      * exact (QleT'_to_Qle _ _ H).
 Qed.
 
-(* Q 小件：右加保序（显式参，消 Qplus_le_compat 分裂歧义） *)
+(* Q utility: right-addition monotonicity (explicit arguments fix the Qplus_le_compat split ambiguity). *)
 Lemma w2t_q_plus_le_r : forall (a b c : Q),
-  Qle a b -> Qle (c + a) (c + b).
+  QleT' a b -> QleT' (c + a) (c + b).
 Proof.
   intros a b c H.
+  apply Qle_to_QleT'.
   apply Qplus_le_compat.
   - apply Qle_refl.
-  - exact H.
+  - exact (QleT'_to_Qle _ _ H).
 Qed.
 
-(* 引擎 1e（Q 主件）：exp 部分和 ≤ 显式多项式（0 ≤ t ≤ 1，全体 n） *)
+(* Engine 1e (Q main piece): exp partial sums <= the explicit polynomial (0 <= t <= 1, all n). *)
 Lemma w2t_q_exppartial_bound : forall (t : Q) (n : nat),
-  Qle 0 t -> Qle t 1 -> Qle (exp_partial n t) (w2t_q_p4 t).
+  QleT' 0 t -> QleT' t 1 -> QleT' (exp_partial n t) (w2t_q_p4 t).
 Proof.
   intros t n H0 H1.
+  apply Qle_to_QleT'.
   destruct (Nat.leb_spec n 4) as [Hn4 | H4n].
   - apply (Qle_trans _ (exp_partial 4 t)).
-    + apply (w2t_q_ep_mono t n 4 H0 Hn4).
-    + rewrite (w2t_q_ep4 t).
+    + apply QleT'_to_Qle. apply (w2t_q_ep_mono t n 4 H0 Hn4).
+    + rewrite (qeqT_imp_qeq _ _ (w2t_q_ep4 t)).
+      apply QleT'_to_Qle.
       apply (w2t_q_plus_le_r
                ((1#24) * (t * (t * (t * t))))%Q
                ((1#8) * (t * (t * (t * t))))%Q
                (1 + t + (1#2) * (t * t) + (1#6) * (t * (t * t)))%Q).
-      * apply (Qmult_le_compat_r ((1#24)%Q) ((1#8)%Q) (t * (t * (t * t)))).
+      * apply Qle_to_QleT'.
+        apply (Qmult_le_compat_r ((1#24)%Q) ((1#8)%Q) (t * (t * (t * t)))).
         -- unfold Qle. cbn [Qnum Qden]. lia.
-        -- apply w2t_q_t4_nonneg. exact H0.
+        -- apply QleT'_to_Qle. apply w2t_q_t4_nonneg. exact H0.
   - assert (H45 : (4 <= n)%nat) by lia.
     assert (Hsplit : exp_partial n t == exp_partial 4 t + exp_tail 4 n t).
-    { pose proof (exp_partial_diff_tail 4 n t H45) as Hd.
+    { pose proof (qeqT_imp_qeq _ _ (exp_partial_diff_tail 4 n t H45)) as Hd.
       symmetry. rewrite <- Hd. ring. }
     rewrite Hsplit.
-    rewrite (w2t_q_ep4 t).
+    rewrite (qeqT_imp_qeq _ _ (w2t_q_ep4 t)).
     apply (Qle_trans _ (1 + t + (1#2) * (t * t) + (1#6) * (t * (t * t))
                            + (1#24) * (t * (t * (t * t)))
                            + (1#12) * (t * (t * (t * t))))%Q).
-    + apply (w2t_q_plus_le_r
+    + apply QleT'_to_Qle.
+      apply (w2t_q_plus_le_r
                (exp_tail 4 n t)
                ((1#12) * (t * (t * (t * t))))%Q
                (1 + t + (1#2) * (t * t) + (1#6) * (t * (t * t))
@@ -206,33 +255,35 @@ Proof.
                        + (1#12) * (t * (t * (t * t))) ==
                      1 + t + (1#2) * (t * t) + (1#6) * (t * (t * t))
                        + (1#8) * (t * (t * (t * t))))%Q) by ring.
-      apply qeq_le. exact Heq.
+      apply w2t_qeq_le. exact Heq.
 Qed.
 
-(* Q 小件：半系数序（nia 数值区） *)
-Lemma w2t_q_half_lt : forall x y : Q, Qlt x y -> Qlt ((1#2) * x) ((1#2) * y).
+(* Q utility: half-coefficient order. *)
+Lemma w2t_q_half_lt : forall x y : Q, QltT x y -> QltT ((1#2) * x) ((1#2) * y).
 Proof.
   intros x y H.
+  apply Qlt_to_QltT.
   rewrite (Qmult_comm (1#2) x), (Qmult_comm (1#2) y).
   apply (Qmult_lt_compat_r x y (1#2)).
   - unfold Qlt. cbn [Qnum Qden]. lia.
-  - exact H.
+  - exact (QltT_to_Qlt _ _ H).
 Qed.
 
-Lemma w2t_q_half_pos : forall x : Q, Qlt 0 x -> Qlt 0 ((1#2) * x).
+Lemma w2t_q_half_pos : forall x : Q, QltT 0 x -> QltT 0 ((1#2) * x).
 Proof.
   intros x H.
+  apply Qlt_to_QltT.
   apply (Qmult_lt_0_compat (1#2) x).
   - unfold Qlt. cbn [Qnum Qden]. lia.
-  - exact H.
+  - exact (QltT_to_Qlt _ _ H).
 Qed.
-(* Section 2：Real 层 exp 上界尾残差件（target 2 主件）                *)
+(* Section 2: Real-layer exponential upper-bound tail-residual pieces. *)
 
 Definition w2t_c_half : Real := real_const (1#2).
 Definition w2t_c_six : Real := real_const (1#6).
 Definition w2t_c_eight : Real := real_const (1#8).
 
-(* Real 层上界多项式 P(t) := 1 + t + (1/2)t² + (1/6)t³ + (1/8)t⁴ *)
+(* Real-layer upper-bound polynomial P(t) := 1 + t + (1/2)t^2 + (1/6)t^3 + (1/8)t^4. *)
 Definition w2t_exp_bound (t : Real) : Real :=
   real_plus real_one (real_plus t
     (real_plus (real_mult w2t_c_half (real_mult t t))
@@ -240,60 +291,61 @@ Definition w2t_exp_bound (t : Real) : Real :=
                  (real_mult w2t_c_eight
                     (real_mult (real_mult t t) (real_mult t t)))))).
 
-(* 投影引理：P(t) 逐点 = Q 层 p4 *)
+(* Projection lemma: P(t) agrees pointwise with the Q-layer p4. *)
 Lemma w2t_exp_bound_proj : forall (t : Real) (n : nat),
-  projT1 (w2t_exp_bound t) n ==
+  QeqT (projT1 (w2t_exp_bound t) n)
   (1 + projT1 t n + (1#2) * (projT1 t n * projT1 t n)
      + (1#6) * (projT1 t n * (projT1 t n * projT1 t n))
      + (1#8) * (projT1 t n * (projT1 t n * (projT1 t n * projT1 t n))))%Q.
 Proof.
   intros t n.
+  apply qeq_imp_qeqT.
   unfold w2t_exp_bound, w2t_c_half, w2t_c_six, w2t_c_eight.
-  rewrite (real_plus_proj real_one
+  rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one
             (real_plus t
               (real_plus (real_mult w2t_c_half (real_mult t t))
                 (real_plus (real_mult w2t_c_six (real_mult t (real_mult t t)))
                            (real_mult w2t_c_eight
                               (real_mult (real_mult t t) (real_mult t t))))))
-            n).
-  rewrite (real_plus_proj t
+            n)).
+  rewrite (qeqT_imp_qeq _ _ (real_plus_proj t
             (real_plus (real_mult w2t_c_half (real_mult t t))
               (real_plus (real_mult w2t_c_six (real_mult t (real_mult t t)))
                          (real_mult w2t_c_eight
                             (real_mult (real_mult t t) (real_mult t t)))))
-            n).
-  rewrite (real_plus_proj (real_mult w2t_c_half (real_mult t t))
+            n)).
+  rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult w2t_c_half (real_mult t t))
             (real_plus (real_mult w2t_c_six (real_mult t (real_mult t t)))
                        (real_mult w2t_c_eight
                           (real_mult (real_mult t t) (real_mult t t))))
-            n).
-  rewrite (real_plus_proj (real_mult w2t_c_six (real_mult t (real_mult t t)))
+            n)).
+  rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult w2t_c_six (real_mult t (real_mult t t)))
                           (real_mult w2t_c_eight
                              (real_mult (real_mult t t) (real_mult t t)))
-            n).
-  rewrite (real_mult_proj (real_const (1#2)) (real_mult t t) n).
-  rewrite (real_mult_proj (real_const (1#6)) (real_mult t (real_mult t t)) n).
-  rewrite (real_mult_proj (real_const (1#8)) (real_mult (real_mult t t) (real_mult t t)) n).
-  rewrite (real_const_proj (1#2) n).
-  rewrite (real_const_proj (1#6) n).
-  rewrite (real_const_proj (1#8) n).
-  rewrite (real_mult_proj t t n).
-  rewrite (real_mult_proj t (real_mult t t) n).
-  rewrite (real_mult_proj t t n).
-  rewrite (real_mult_proj (real_mult t t) (real_mult t t) n).
-  rewrite (real_mult_proj t t n).
+            n)).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const (1#2)) (real_mult t t) n)).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const (1#6)) (real_mult t (real_mult t t)) n)).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_const (1#8)) (real_mult (real_mult t t) (real_mult t t)) n)).
+  rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)).
+  rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#6) n)).
+  rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#8) n)).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj t t n)).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj t (real_mult t t) n)).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj t t n)).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_mult t t) (real_mult t t) n)).
+  rewrite (qeqT_imp_qeq _ _ (real_mult_proj t t n)).
   assert (H1 : projT1 real_one n == 1%Q) by reflexivity.
   rewrite H1.
   field.
 Qed.
 
-(* cauchy_real_exp 投影（定义性） *)
+(* The cauchy_real_exp projection (definitional). *)
 Lemma w2t_cexp_proj : forall (u : Qseq) (Hu : cauchy u) (n : nat),
-  projT1 (cauchy_real_exp (existT (fun s : Qseq => cauchy s) u Hu)) n
-  == exp_partial n (u n).
-Proof. intros u Hu n. reflexivity. Qed.
+  QeqT (projT1 (cauchy_real_exp (existT (fun s : Qseq => cauchy s) u Hu)) n)
+       (exp_partial n (u n)).
+Proof. intros u Hu n. apply qeq_imp_qeqT. reflexivity. Qed.
 
-(* wd：P 对 real_eq 兼容 *)
+(* Well-definedness: P respects real_eq. *)
 Lemma w2t_exp_bound_wd : forall t s : Real,
   real_eq t s -> real_eq (w2t_exp_bound t) (w2t_exp_bound s).
 Proof.
@@ -343,19 +395,20 @@ Proof.
           (Qabs (w2t_q_p4 (projT1 real_zero n) - projT1 real_one n))).
   - assert (Hm : (projT1 (w2t_exp_bound real_zero) n - projT1 real_one n ==
                   w2t_q_p4 (projT1 real_zero n) - projT1 real_one n)%Q).
-    { rewrite (w2t_exp_bound_proj real_zero n). unfold w2t_q_p4. ring. }
-    apply Qabs_wd. exact Hm.
+    { rewrite (qeqT_imp_qeq _ _ (w2t_exp_bound_proj real_zero n)).
+      unfold w2t_q_p4. ring. }
+    apply qeq_imp_qeqT. apply Qabs_wd. exact Hm.
   - replace (projT1 real_zero n) with 0%Q by reflexivity.
     replace (projT1 real_one n) with 1%Q by reflexivity.
     assert (Hq : w2t_q_p4 0 == 1%Q) by (unfold w2t_q_p4; cbn [q_pow]; field).
     apply (qltT_eq_compat_l (Qabs (1 - 1))).
-    + apply Qabs_wd.
+    + apply qeq_imp_qeqT. apply Qabs_wd.
       rewrite Hq. reflexivity.
     + replace (Qabs (1 - 1)) with 0 by reflexivity.
       exact Heps.
 Qed.
 
-(* Real 小件：lt 加法右保序 *)
+(* Real utility: strict order is preserved by right addition. *)
 Lemma w2t_lt_plus_compat_r : forall (a b c : Real),
   real_lt a b -> real_lt (real_plus c a) (real_plus c b).
 Proof.
@@ -369,53 +422,49 @@ Proof.
     apply (qltT_eq_compat_r
             (projT1 (real_plus c b) n - projT1 (real_plus c a) n)%Q
             (projT1 b n - projT1 a n)%Q eps).
-    + rewrite (real_plus_proj c b n), (real_plus_proj c a n). ring.
+    + apply qeq_imp_qeqT.
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj c b n)),
+              (qeqT_imp_qeq _ _ (real_plus_proj c a n)).
+      ring.
     + exact HN.
 Qed.
 
-(* 本段界线：以上为已验证件。                      *)
-(* 未竟清单（详见交付档案）：     *)
-(*   w2t_half_pos / w2t_half_lt / w2t_exp_upper_ptw /            *)
-(*   w2t_exp_upper_one / w2t_exp_upper_transport / w2t_exp_upper *)
-(*   —— 语句面已定稿（见报告 §伤单），全部卡在 real_lt 逐点        *)
-(*   witness 样板与 Qeq→QltT 运输（无态射实例）的平台摩擦，        *)
-(*   非数学缺口；Q 引擎（Section 1）全链闭合。                    *)
+(* Section 3: the log bound pair (t - t^2/2 <= log(1+t) <= t), the
+   truncation bridge y + y^2/2 <= -log(1-y), and the pointwise plumbing
+   lemmas they need. Route: the pointwise witness construction applies
+   the Q-layer engine to s := t - t^2/2 with the margin lemma
+   P4(s) <= 1 + t (difference t^3/4 - 7s^3/24 order, closed exactly via
+   t^2(t+s)/4 >= s^3/2); the equality branch of the order premise runs
+   through exp_wd/exp_zero transport only; the reflection side uses log
+   strict monotonicity with the log/exp inverse pair; the truncation
+   bridge splits log(1-y) = log((1-y)(1+y)) - log(1+y) and instantiates
+   the upper tangent line real_log_le_linear_B. *)
 
-(* Section 3（纯追加）：target1 log 界对 + target3 trunc5 桥   *)
-(*   + 三堵样板墙拆除件。前缀 w2t_ 延续；公理面零新增；              *)
-(*   全部声明在本注释框之后追加，既有行零改动。                      *)
-(*   路线（对 _tw2_ 报告 §四/§六 的落地化）：                         *)
-(*   · (★) exp(t−t²/2) ≤_B 1+t：逐点 witness 直构——Q 层引擎 1e 施于   *)
-(*     s := t−t²/2 + 余量引理 P4(s) ≤ 1+t（差 = t³/4 − 7s³/24 阶，    *)
-(*     经 t²(t+s)/4 ≥ s³/2 精确闭），Or 前件 eq 支走 exp_wd/exp_zero  *)
-(*     纯运输（免逐点级数分析）；                                    *)
-(*   · 反射：log 严格单调 + log/exp 双侧逆 + γ-隙逐点严格化；          *)
-(*   · trunc5 桥：log(1−y) = log((1−y)(1+y)) − log(1+y) 恒等式分解    *)
-(*     + 上切线 real_log_le_linear_B 实例 + target1 实例。            *)
+(* ---------------- 3.a Q-layer kernel pieces ---------------- *)
 
-
-(* ---------------- 3.a Q 层内核件 ---------------- *)
-
-(* Q 小件：平方非负（无前提） *)
-Lemma w2t_q_sq_nonneg : forall t : Q, Qle 0 (t * t).
+(* Q utility: nonnegativity of the square (no premises). *)
+Lemma w2t_q_sq_nonneg : forall t : Q, QleT' 0 (t * t).
 Proof.
-  intro t. destruct (Qlt_le_dec 0 t) as [H | H].
+  intro t.
+  apply Qle_to_QleT'.
+  destruct (Qlt_le_dec 0 t) as [H | H].
   - apply (Qmult_le_0_compat t t).
     + apply Qlt_le_weak. exact H.
     + apply Qlt_le_weak. exact H.
   - assert (Hn : Qle 0 (- t)).
     { apply (Qle_trans 0 (- 0) (- t)).
-      - apply qeq_le. ring.
+      - apply w2t_qeq_le. ring.
       - exact (Qopp_le_compat t 0 H). }
     apply (Qle_trans 0 ((- t) * (- t)) (t * t)).
     + apply (Qmult_le_0_compat (- t) (- t)); exact Hn.
-    + apply qeq_le. ring.
+    + apply w2t_qeq_le. ring.
 Qed.
 
-(* Q 小件：exp_partial 1 的显式形 *)
-Lemma w2t_q_ep1 : forall g : Q, exp_partial 1 g == (1 + g)%Q.
+(* Q utility: the explicit shape of exp_partial 1. *)
+Lemma w2t_q_ep1 : forall g : Q, QeqT (exp_partial 1 g) (1 + g)%Q.
 Proof.
   intro g.
+  apply qeq_imp_qeqT.
   change (exp_partial 1 g) with (exp_partial 0 g + q_pow g 1 / q_fact 1).
   change (exp_partial 0 g) with 1%Q.
   assert (Hf1 : q_fact 1 == (1#1)) by reflexivity.
@@ -425,166 +474,194 @@ Proof.
   field.
 Qed.
 
-(* Q 小件：exp ≥ 1 + g（g ≥ 0，n ≥ 1）——exp≥1+t 桥接件的 Q 内核 *)
+(* Q utility: exp >= 1 + g (g >= 0, n >= 1) -- the Q kernel of the exp >= 1 + t bridge. *)
 Lemma w2t_q_ep_ge_1plus : forall (g : Q) (n : nat),
-  Qle 0 g -> (1 <= n)%nat -> Qle (1 + g) (exp_partial n g).
+  QleT' 0 g -> (1 <= n)%nat -> QleT' (1 + g) (exp_partial n g).
 Proof.
   intros g n H0 H1.
+  apply Qle_to_QleT'.
   apply (Qle_trans _ (exp_partial 1 g)).
-  - rewrite (w2t_q_ep1 g). apply Qle_refl.
-  - exact (w2t_q_ep_mono g 1 n H0 H1).
+  - rewrite (qeqT_imp_qeq _ _ (w2t_q_ep1 g)). apply Qle_refl.
+  - exact (QleT'_to_Qle _ _ (w2t_q_ep_mono g 1 n H0 H1)).
 Qed.
 
-(* Q 小件：a ≤ b ⟹ 0 ≤ b − a *)
-Lemma w2t_q_sub_nonneg : forall a b : Q, Qle a b -> Qle 0 (b - a).
+(* Q utility: a <= b implies 0 <= b - a. *)
+Lemma w2t_q_sub_nonneg : forall a b : Q, QleT' a b -> QleT' 0 (b - a).
 Proof.
   intros a b H.
+  apply Qle_to_QleT'.
   apply (Qle_trans 0 (a + -a) (b - a)).
   - assert (Hz : (a + -a == 0)%Q) by ring.
     rewrite Hz. apply Qle_refl.
-  - apply (Qplus_le_compat a b (-a) (-a)); [exact H | apply Qle_refl].
+  - apply (Qplus_le_compat a b (-a) (-a));
+      [exact (QleT'_to_Qle _ _ H) | apply Qle_refl].
 Qed.
 
-(* Q 小件：0 ≤ b − a ⟹ a ≤ b *)
-Lemma w2t_q_le_sub : forall a b : Q, Qle 0 (b - a) -> Qle a b.
+(* Q utility: 0 <= b - a implies a <= b. *)
+Lemma w2t_q_le_sub : forall a b : Q, QleT' 0 (b - a) -> QleT' a b.
 Proof.
   intros a b H.
+  apply Qle_to_QleT'.
   apply (Qle_trans a (a + (b - a)) b).
   - apply (Qle_trans a (a + 0%Q) (a + (b - a))).
-    + apply qeq_le. ring.
-    + apply (w2t_q_plus_le_r 0 (b - a) a). exact H.
-  - apply qeq_le. ring.
+    + apply w2t_qeq_le. ring.
+    + apply QleT'_to_Qle. apply (w2t_q_plus_le_r 0 (b - a) a).
+      exact H.
+  - apply w2t_qeq_le. ring.
 Qed.
 
-(* Q 小件：s := t − t²/2 ≤ t（无条件） *)
-Lemma w2t_q_s_le_t : forall t : Q, Qle (t - (1#2)*(t*t)) t.
+(* Q utility: s := t - t^2/2 <= t (unconditional). *)
+Lemma w2t_q_s_le_t : forall t : Q, QleT' (t - (1#2)*(t*t)) t.
 Proof.
   intro t.
+  apply Qle_to_QleT'.
+  apply QleT'_to_Qle.
   apply w2t_q_le_sub.
+  apply Qle_to_QleT'.
   apply (Qle_trans 0 ((1#2)*(t*t)) (t - (t - (1#2)*(t*t)))).
   - apply (Qmult_le_0_compat (1#2)%Q (t*t)%Q).
     + unfold Qle. cbn [Qnum Qden]. lia.
-    + apply w2t_q_sq_nonneg.
-  - apply qeq_le. ring.
+    + apply QleT'_to_Qle. apply w2t_q_sq_nonneg.
+  - apply w2t_qeq_le. ring.
 Qed.
 
-(* Q 小件：s := t − t²/2 ≤ 1（无条件：差 = ((t−1)²+1)/2） *)
-Lemma w2t_q_s_le_1 : forall t : Q, Qle (t - (1#2)*(t*t)) 1.
+(* Q utility: s := t - t^2/2 <= 1 (unconditional: difference = ((t-1)^2 + 1)/2). *)
+Lemma w2t_q_s_le_1 : forall t : Q, QleT' (t - (1#2)*(t*t)) 1.
 Proof.
   intro t.
+  apply Qle_to_QleT'.
+  apply QleT'_to_Qle.
   apply w2t_q_le_sub.
-  assert (Hsq : Qle 0 ((t - 1) * (t - 1))) by apply w2t_q_sq_nonneg.
+  apply Qle_to_QleT'.
+  assert (Hsq : Qle 0 ((t - 1) * (t - 1)))
+    by (apply QleT'_to_Qle; apply w2t_q_sq_nonneg).
   assert (Hsum : Qle 0 ((t - 1) * (t - 1) + 1)).
   { apply (Qle_trans 0 ((t-1)*(t-1)) ((t-1)*(t-1) + 1)).
     - exact Hsq.
     - apply (Qle_trans _ ((t-1)*(t-1) + 0%Q)).
-      + apply qeq_le. ring.
-      + apply (w2t_q_plus_le_r 0 1 ((t-1)*(t-1))).
-        unfold Qle. cbn [Qnum Qden]. lia. }
+      + apply w2t_qeq_le. ring.
+      + apply QleT'_to_Qle. apply (w2t_q_plus_le_r 0 1 ((t-1)*(t-1))).
+        apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia. }
   apply (Qle_trans 0 ((1#2)*((t-1)*(t-1) + 1))%Q).
   - apply (Qmult_le_0_compat (1#2)).
     + unfold Qle. cbn [Qnum Qden]. lia.
     + exact Hsum.
-  - apply qeq_le. ring.
+  - apply w2t_qeq_le. ring.
 Qed.
 
-(* Q 小件：s := t − t²/2 ≥ 0（0 ≤ t ≤ 2：s = t(2−t)/2） *)
+(* Q utility: s := t - t^2/2 >= 0 (0 <= t <= 2: s = t(2-t)/2). *)
 Lemma w2t_q_s_nonneg : forall t : Q,
-  Qle 0 t -> Qle t 2 -> Qle 0 (t - (1#2)*(t*t)).
+  QleT' 0 t -> QleT' t 2 -> QleT' 0 (t - (1#2)*(t*t)).
 Proof.
   intros t H0 H2.
+  apply Qle_to_QleT'.
+  apply QleT'_to_Qle.
   apply w2t_q_sub_nonneg.
+  apply Qle_to_QleT'.
   apply (Qle_trans ((1#2)*(t*t)) ((t*t)*(1#2)) t).
-  - apply qeq_le. ring.
+  - apply w2t_qeq_le. ring.
   - apply (Qle_trans ((t*t)*(1#2)) ((2*t)*(1#2)) t).
     + apply (Qmult_le_compat_r (t*t) (2*t) (1#2)%Q).
-      * apply (Qmult_le_compat_r t 2 t); [exact H2 | exact H0].
+      * apply (Qmult_le_compat_r t 2 t);
+          [exact (QleT'_to_Qle _ _ H2) | exact (QleT'_to_Qle _ _ H0)].
       * unfold Qle. cbn [Qnum Qden]. lia.
-    + apply qeq_le. ring.
+    + apply w2t_qeq_le. ring.
 Qed.
 
-(* Q 小件：左乘保序（0 ≤ c、x ≤ y ⟹ c·x ≤ c·y） *)
-Lemma w2t_q_mult_le_l : forall c x y : Q, Qle 0 c -> Qle x y -> Qle (c*x) (c*y).
+(* Q utility: left multiplication preserves order (0 <= c, x <= y implies c*x <= c*y). *)
+Lemma w2t_q_mult_le_l : forall c x y : Q,
+  QleT' 0 c -> QleT' x y -> QleT' (c*x) (c*y).
 Proof.
   intros c x y Hc Hxy.
+  apply Qle_to_QleT'.
   apply (Qle_trans (c*x) (x*c) (c*y)).
-  - apply qeq_le. ring.
+  - apply w2t_qeq_le. ring.
   - apply (Qle_trans (x*c) (y*c) (c*y)).
-    + apply (Qmult_le_compat_r x y c); [exact Hxy | exact Hc].
-    + apply qeq_le. ring.
+    + apply (Qmult_le_compat_r x y c);
+        [exact (QleT'_to_Qle _ _ Hxy) | exact (QleT'_to_Qle _ _ Hc)].
+    + apply w2t_qeq_le. ring.
 Qed.
 
-(* Q 关键余量引理：P4(s) ≤ 1 + t（s := t − t²/2，0 ≤ t ≤ 2）。
-   差式 D = t²/2 − s²/2 − s³/6 − s⁴/8 = t²(t+s)/4 − s³(4+3s)/24，
-   下界链：t²(t+s)/4 ≥ t²·2s/4 = t²s/2 ≥ s³/2；
-   s³(4+3s)/24 ≤ s³·7/24 ≤ s³/2（s ≤ 1）。 *)
+(* Key margin lemma: P4(s) <= 1 + t for s := t - t^2/2 on 0 <= t <= 2.
+   Difference D = t^2/2 - s^2/2 - s^3/6 - s^4/8 = t^2(t+s)/4 - s^3(4+3s)/24;
+   lower chain: t^2(t+s)/4 >= t^2*2s/4 = t^2*s/2 >= s^3/2, and
+   s^3(4+3s)/24 <= s^3*7/24 <= s^3/2 for s <= 1. *)
 Lemma w2t_q_margin : forall t : Q,
-  Qle 0 t -> Qle t 2 ->
-  Qle (w2t_q_p4 (t - (1#2)*(t*t))) (1 + t).
+  QleT' 0 t -> QleT' t 2 ->
+  QleT' (w2t_q_p4 (t - (1#2)*(t*t))) (1 + t).
 Proof.
   intros t H0 H2.
+  apply Qle_to_QleT'.
   set (s := (t - (1#2)*(t*t))%Q).
   assert (Hsdef : s == (t - (1#2)*(t*t))%Q) by reflexivity.
-  assert (Hs0 : Qle 0 s)
+  assert (Hs0 : QleT' 0 s)
     by (unfold s; apply w2t_q_s_nonneg; [exact H0 | exact H2]).
-  assert (Hst : Qle s t) by exact (w2t_q_s_le_t t).
-  assert (Hs1 : Qle s 1) by exact (w2t_q_s_le_1 t).
-  (* HB1：(1/2)s³ ≤ (1/4)t²(t+s) *)
+  assert (Hst : QleT' s t) by exact (w2t_q_s_le_t t).
+  assert (Hs1 : QleT' s 1) by exact (w2t_q_s_le_1 t).
+  (* HB1: (1/2)s^3 <= (1/4)t^2(t+s) *)
   assert (Hss : Qle (s*s) (t*t)).
   { apply (Qle_trans (s*s) (s*t) (t*t)).
-    - exact (w2t_q_mult_le_l s s t Hs0 Hst).
+    - exact (QleT'_to_Qle _ _ (w2t_q_mult_le_l s s t Hs0 Hst)).
     - apply (Qle_trans (s*t) (t*s) (t*t)).
-      + apply qeq_le. ring.
-      + exact (w2t_q_mult_le_l t s t H0 Hst). }
+      + apply w2t_qeq_le. ring.
+      + exact (QleT'_to_Qle _ _ (w2t_q_mult_le_l t s t H0 Hst)). }
   assert (Hst2 : Qle s (t + s)).
-  { apply (Qle_trans s t (t + s)); [exact Hst |].
+  { apply (Qle_trans s t (t + s)); [exact (QleT'_to_Qle _ _ Hst) |].
     apply (Qle_trans t (t + 0) (t + s)).
-    - apply qeq_le. ring.
-    - apply (w2t_q_plus_le_r 0 s t). exact Hs0. }
+    - apply w2t_qeq_le. ring.
+    - apply QleT'_to_Qle. apply (w2t_q_plus_le_r 0 s t). exact Hs0. }
   assert (HB1 : Qle ((1#2)*(s*(s*s))) ((1#4)*(t*t*(t + s)))).
   { apply (Qle_trans _ ((1#2)*(t*t*s))%Q).
-    - apply (w2t_q_mult_le_l (1#2)%Q (s*(s*s)) (t*t*s)).
-      + unfold Qle. cbn [Qnum Qden]. lia.
-      + apply (Qle_trans (s*(s*s)) (s*(t*t)) (t*t*s)).
-        * exact (w2t_q_mult_le_l s (s*s) (t*t) Hs0 Hss).
-        * apply qeq_le. ring.
+    - apply QleT'_to_Qle.
+      apply (w2t_q_mult_le_l (1#2)%Q (s*(s*s)) (t*t*s)).
+      + apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia.
+      + apply Qle_to_QleT'.
+        apply (Qle_trans (s*(s*s)) (s*(t*t)) (t*t*s)).
+        * exact (QleT'_to_Qle _ _ (w2t_q_mult_le_l s (s*s) (t*t) Hs0 (Qle_to_QleT' _ _ Hss))).
+        * apply w2t_qeq_le. ring.
     - apply (Qle_trans _ ((1#4)*((2#1)*(t*t*s)))%Q).
-      + apply qeq_le. ring.
-      + apply (w2t_q_mult_le_l (1#4)%Q ((2#1)*(t*t*s)) (t*t*(t + s))).
-        * unfold Qle. cbn [Qnum Qden]. lia.
-        * apply (Qle_trans ((2#1)*(t*t*s)) ((t*t)*(s + s))
-                   (t*t*(t + s))).
-          -- apply qeq_le. ring.
-          -- apply (w2t_q_mult_le_l (t*t) (s + s) (t + s)).
+      + apply w2t_qeq_le. ring.
+      + apply QleT'_to_Qle.
+        apply (w2t_q_mult_le_l (1#4)%Q ((2#1)*(t*t*s)) (t*t*(t + s))).
+        * apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia.
+        * apply Qle_to_QleT'.
+          apply (Qle_trans ((2#1)*(t*t*s)) ((t*t)*(s + s))
+                     (t*t*(t + s))).
+          -- apply w2t_qeq_le. ring.
+          -- apply QleT'_to_Qle.
+             apply (w2t_q_mult_le_l (t*t) (s + s) (t + s)).
              ++ apply w2t_q_sq_nonneg.
-             ++ apply (Qle_trans (s + s) (s + t) (t + s)).
-                ** exact (w2t_q_plus_le_r s t s Hst).
-                ** apply qeq_le. ring. }
-  (* HB2：s³(4+3s)/24 ≤ (1/2)s³ *)
+             ++ apply Qle_to_QleT'.
+                apply (Qle_trans (s + s) (s + t) (t + s)).
+                ** exact (QleT'_to_Qle _ _ (w2t_q_plus_le_r s t s Hst)).
+                ** apply w2t_qeq_le. ring. }
+  (* HB2: s^3(4+3s)/24 <= (1/2)s^3 *)
   assert (Hlin : Qle (4 + 3*s) 12).
   { apply (Qle_trans (4 + 3*s) (4 + 3) 12).
-    - apply (w2t_q_plus_le_r (3*s) 3 4).
+    - apply QleT'_to_Qle. apply (w2t_q_plus_le_r (3*s) 3 4).
+      apply Qle_to_QleT'.
       apply (Qle_trans (3*s) (s*3) (1*3)).
-      + apply qeq_le. ring.
-      + apply (Qmult_le_compat_r s 1 3); [exact Hs1|].
+      + apply w2t_qeq_le. ring.
+      + apply (Qmult_le_compat_r s 1 3); [exact (QleT'_to_Qle _ _ Hs1)|].
         unfold Qle. cbn [Qnum Qden]. lia.
     - apply (Qle_trans (4 + 3) (7#1)%Q 12%Q).
-      + apply qeq_le. ring.
+      + apply w2t_qeq_le. ring.
       + unfold Qle. cbn [Qnum Qden]. lia. }
   assert (Hs3 : Qle 0 (s*(s*s)))
     by (apply (Qmult_le_0_compat s (s*s));
-        [exact Hs0 | apply w2t_q_sq_nonneg]).
+        [exact (QleT'_to_Qle _ _ Hs0) | apply QleT'_to_Qle; apply w2t_q_sq_nonneg]).
   assert (HB2 : Qle ((1#24)*(s*(s*(s*(4 + 3*s))))) ((1#2)*(s*(s*s)))).
   { assert (E1 : ((1#24)*(s*(s*(s*(4 + 3*s)))) ==
                   (1#24)*((s*(s*s))*(4 + 3*s)))%Q) by ring.
     assert (E2 : ((1#2)*(s*(s*s)) == (1#24)*((s*(s*s))*12))%Q) by ring.
     rewrite E1, E2.
+    apply QleT'_to_Qle.
     apply (w2t_q_mult_le_l (1#24)%Q ((s*(s*s))*(4 + 3*s)) ((s*(s*s))*12)).
-    - unfold Qle. cbn [Qnum Qden]. lia.
+    - apply Qle_to_QleT'. unfold Qle. cbn [Qnum Qden]. lia.
     - apply (w2t_q_mult_le_l (s*(s*s)) (4 + 3*s) 12).
-      + exact Hs3.
-      + exact Hlin. }
-  (* D ≥ 0 *)
+      + exact (Qle_to_QleT' _ _ Hs3).
+      + exact (Qle_to_QleT' _ _ Hlin). }
+  (* D >= 0 *)
   assert (HD : Qle 0 ((1#2)*(t*t) - (1#2)*(s*s) - (1#6)*(s*(s*s))
                         - (1#8)*(s*(s*(s*s))))).
   { assert (E3 : ((1#2)*(t*t) - (1#2)*(s*s) - (1#6)*(s*(s*s))
@@ -595,9 +672,11 @@ Proof.
     { rewrite Hsdef. ring. }
     rewrite E3.
     apply (Qplus_le_compat 0 _ 0 _).
-    - apply w2t_q_sub_nonneg. exact HB1.
-    - apply w2t_q_sub_nonneg. exact HB2. }
-  (* R 块：(1/2)s² + s³/6 + s⁴/8 ≤ t²/2 *)
+    - apply QleT'_to_Qle. apply w2t_q_sub_nonneg.
+      exact (Qle_to_QleT' _ _ HB1).
+    - apply QleT'_to_Qle. apply w2t_q_sub_nonneg.
+      exact (Qle_to_QleT' _ _ HB2). }
+  (* R block: (1/2)s^2 + s^3/6 + s^4/8 <= t^2/2 *)
   assert (HR : Qle ((1#2)*(s*s) + (1#6)*(s*(s*s)) + (1#8)*(s*(s*(s*s))))
                    ((1#2)*(t*t))).
   { assert (E4 : ((1#2)*(t*t) == (1#2)*(s*s) + (1#6)*(s*(s*s))
@@ -607,35 +686,37 @@ Proof.
     rewrite E4.
     apply (Qle_trans _ (((1#2)*(s*s) + (1#6)*(s*(s*s))
                           + (1#8)*(s*(s*(s*s)))) + 0)%Q).
-    - apply qeq_le. ring.
-    - apply (w2t_q_plus_le_r 0
+    - apply w2t_qeq_le. ring.
+    - apply QleT'_to_Qle.
+      apply (w2t_q_plus_le_r 0
                ((1#2)*(t*t) - (1#2)*(s*s) - (1#6)*(s*(s*s))
                 - (1#8)*(s*(s*(s*s))))%Q
                ((1#2)*(s*s) + (1#6)*(s*(s*s)) + (1#8)*(s*(s*(s*s))))%Q).
-      exact HD. }
-  (* 闭合：P4(s) = 1 + s + R ≤ 1 + s + t²/2 = 1 + t *)
+      exact (Qle_to_QleT' _ _ HD). }
+  (* Close: P4(s) = 1 + s + R <= 1 + s + t^2/2 = 1 + t *)
   unfold w2t_q_p4.
   apply (Qle_trans _ ((1 + s) + ((1#2)*(s*s) + (1#6)*(s*(s*s))
                                   + (1#8)*(s*(s*(s*s)))))%Q).
-  - apply qeq_le. ring.
+  - apply w2t_qeq_le. ring.
   - apply (Qle_trans _ ((1 + s) + (1#2)*(t*t))%Q).
-    + apply (w2t_q_plus_le_r
+    + apply QleT'_to_Qle.
+      apply (w2t_q_plus_le_r
                ((1#2)*(s*s) + (1#6)*(s*(s*s)) + (1#8)*(s*(s*(s*s))))%Q
                ((1#2)*(t*t))%Q (1 + s)%Q).
-      exact HR.
-    + apply qeq_le. rewrite Hsdef. ring.
+      exact (Qle_to_QleT' _ _ HR).
+    + apply w2t_qeq_le. rewrite Hsdef. ring.
 Qed.
 
-(* ---------------- 3.b Real 层样板墙拆除件 ---------------- *)
+(* ---------------- 3.b Real-layer plumbing pieces ---------------- *)
 
-(* 墙#2 拆除：cexp 投影对任意 Real（destruct 后定义性） *)
+(* The cauchy_real_exp projection holds for any Real (definitional after destruct). *)
 Lemma w2t_cexp_proj_t : forall (x : Real) (n : nat),
-  projT1 (cauchy_real_exp x) n == exp_partial n (projT1 x n).
+  QeqT (projT1 (cauchy_real_exp x) n) (exp_partial n (projT1 x n)).
 Proof.
-  intros x n. destruct x as [u Hu]. reflexivity.
+  intros x n. destruct x as [u Hu]. apply qeq_imp_qeqT. reflexivity.
 Qed.
 
-(* 墙#1/#3 拆除样板：real_const 正性逐点构造（NatLe 参直接弃用） *)
+(* Pointwise construction of the positivity of real_const (1/2). *)
 Lemma w2t_const_half_pos : real_lt real_zero (real_const (1#2)).
 Proof.
   unfold real_lt.
@@ -648,7 +729,7 @@ Proof.
     apply Qlt_to_QltT. compute. reflexivity.
 Qed.
 
-(* 半缩放保正：0 < g ⟹ 0 < g·(1/2) *)
+(* Half-scaling preserves positivity: 0 < g implies 0 < g*(1/2). *)
 Lemma w2t_lt_half_scale : forall g : Real,
   real_lt real_zero g -> real_lt real_zero (real_mult g w2t_c_half).
 Proof.
@@ -664,7 +745,7 @@ Proof.
              w2t_const_half_pos).
 Qed.
 
-(* 0 ≤ t ⟹ 0 < 1 + t（eq 支纯等式运输——墙#1 三参序对位样板） *)
+(* 0 <= t implies 0 < 1 + t (the equality branch is pure equality transport). *)
 Lemma w2t_one_plus_pos : forall t : Real,
   real_le real_zero t -> real_lt real_zero (real_plus real_one t).
 Proof.
@@ -677,7 +758,8 @@ Proof.
       apply (qltT_eq_compat_r
                (projT1 (real_plus real_one t) n - projT1 real_zero n)%Q
                (projT1 t n + 1)%Q eps).
-      * rewrite (real_plus_proj real_one t n).
+      * apply qeq_imp_qeqT.
+        rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one t n)).
         assert (Hz1 : projT1 real_one n == 1%Q) by reflexivity.
         rewrite Hz1.
         replace (projT1 real_zero n) with 0%Q by reflexivity.
@@ -687,12 +769,13 @@ Proof.
         -- apply QltT_to_Qlt. exact HN.
         -- apply (Qle_trans (projT1 t n - 0) (projT1 t n)
                     (projT1 t n + 1)).
-           ++ apply qeq_le. ring.
+           ++ apply w2t_qeq_le. ring.
            ++ apply (Qle_trans (projT1 t n) (projT1 t n + 0%Q)
                        (projT1 t n + 1%Q)).
-              ** apply qeq_le. ring.
-              ** apply (w2t_q_plus_le_r 0 1 (projT1 t n)).
-                 unfold Qle. cbn [Qnum Qden]. lia.
+              ** apply w2t_qeq_le. ring.
+              ** apply QleT'_to_Qle.
+                 apply (w2t_q_plus_le_r 0 1 (projT1 t n)).
+                 apply Qle_0_1.
   - apply (RealSetoid.real_lt_compat real_zero real_zero real_one
              (real_plus real_one t)).
     + apply real_eq_refl.
@@ -706,7 +789,7 @@ Proof.
     + exact real_lt_zero_one.
 Qed.
 
-(* 0 ≤ y < 1 ⟹ 0 < 1 − y *)
+(* 0 <= y < 1 implies 0 < 1 - y. *)
 Lemma w2t_one_minus_pos : forall y : Real,
   real_le real_zero y -> real_lt y real_one ->
   real_lt real_zero (real_plus real_one (real_opp y)).
@@ -718,8 +801,9 @@ Proof.
            (real_plus real_one (real_opp real_one))
            (real_plus real_one (real_opp y))).
   - apply real_eq_of_zero_diff. intro n.
-    setoid_rewrite (real_plus_proj real_one (real_opp real_one) n).
-    setoid_rewrite (real_opp_proj real_one n).
+  apply qeq_imp_qeqT.
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one (real_opp real_one) n)).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj real_one n)).
     assert (Hz : projT1 real_one n == 1%Q) by reflexivity.
     rewrite Hz. ring.
   - apply (real_lt_plus_translate real_one (real_opp real_one)
@@ -727,7 +811,7 @@ Proof.
     exact Hstep.
 Qed.
 
-(* 墙#1/#3 拆除样板：lt 换边（a < b + e ⟹ −b < −a + e，同一 witness） *)
+(* Strict-order side swap: a < b + e implies -b < -a + e with the same witness. *)
 Lemma w2t_lt_swap_opp : forall (a b e : Real),
   real_lt a (real_plus b e) ->
   real_lt (real_opp b) (real_plus (real_opp a) e).
@@ -742,15 +826,16 @@ Proof.
              (projT1 (real_plus (real_opp a) e) n
                 - projT1 (real_opp b) n)%Q
              (projT1 (real_plus b e) n - projT1 a n)%Q eps).
-    * rewrite (real_plus_proj (real_opp a) e n).
-      rewrite (real_opp_proj a n).
-      rewrite (real_opp_proj b n).
-      rewrite (real_plus_proj b e n).
+    * apply qeq_imp_qeqT.
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_opp a) e n)).
+      rewrite (qeqT_imp_qeq _ _ (real_opp_proj a n)).
+      rewrite (qeqT_imp_qeq _ _ (real_opp_proj b n)).
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj b e n)).
       ring.
     * exact HN.
 Qed.
 
-(* 0 < γ ⟹ 1 < 1 + γ（eq 支运输的基座严格不等式） *)
+(* 0 < g implies 1 < 1 + g (the base strict inequality of the equality-branch transport). *)
 Lemma w2t_lt_one_add : forall g : Real,
   real_lt real_zero g -> real_lt real_one (real_plus real_one g).
 Proof.
@@ -763,18 +848,20 @@ Proof.
     apply (qltT_eq_compat_r
              (projT1 (real_plus real_one g) n - projT1 real_one n)%Q
              (projT1 g n - 0)%Q eps).
-    * rewrite (real_plus_proj real_one g n).
+    * apply qeq_imp_qeqT.
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one g n)).
       assert (Hz : projT1 real_one n == 1%Q) by reflexivity.
       rewrite Hz.
       ring.
     * exact HN.
 Qed.
 
-(* eq/eq 矛盾支样板：t ≈ 0 且 t ≈ 1 不相容（Qabs 三角 + lra） *)
+(* Incompatibility of t approx 0 with t approx 1 (Qabs triangle inequality). *)
 Lemma w2t_real_eq01_contra : forall t : Real,
-  real_eq real_zero t -> real_eq real_one t -> False.
+  real_eq real_zero t -> real_eq real_one t -> Empty_set.
 Proof.
   intros t H0 H1.
+  assert (Hfalse : False).
   assert (Hlt2 : QltT 0 (1#4)) by (apply Qlt_to_QltT; compute; reflexivity).
   destruct (H0 (1#4) Hlt2) as [N0 HN0].
   destruct (H1 (1#4) Hlt2) as [N1 HN1].
@@ -796,10 +883,10 @@ Proof.
   { apply (Qle_trans (Qabs 1)
              (Qabs ((projT1 t (Nat.max N0 N1) - 0)
                     + (1 - projT1 t (Nat.max N0 N1))))).
-    - apply qeq_le. apply Qabs_wd. ring.
+    - apply w2t_qeq_le. apply Qabs_wd. ring.
     - apply Qabs_triangle. }
   replace (Qabs 1) with 1%Q in Htri by reflexivity.
-  assert (Hmid : Qle ((1#4) + (1#4)) (1#2)) by (apply qeq_le; ring).
+  assert (Hmid : Qle ((1#4) + (1#4)) (1#2)) by (apply w2t_qeq_le; ring).
   pose proof Hu as Hu2.
   rewrite (Qabs_Qminus (projT1 t (Nat.max N0 N1)) 1) in Hu2.
   assert (Hsum : Qlt (Qabs (projT1 t (Nat.max N0 N1) - 0)
@@ -818,85 +905,88 @@ Proof.
                + Qabs (1 - projT1 t (Nat.max N0 N1))) (1#2)%Q);
         [exact Htri | exact Hsum2]).
   unfold Qlt in Hbad. cbn [Qnum Qden] in Hbad. lia.
+  exact (False_rect Empty_set Hfalse).
 Qed.
 
-(* (★) 的 Real 语句形：s := t − t²/2 *)
+(* The Real statement shape of the exponential bound: s := t - t^2/2. *)
 Definition w2t_s_real (t : Real) : Real :=
   real_plus t (real_opp (real_mult w2t_c_half (real_mult t t))).
 
 Lemma w2t_s_proj : forall (t : Real) (n : nat),
-  projT1 (w2t_s_real t) n ==
+  QeqT (projT1 (w2t_s_real t) n)
   (projT1 t n - (1#2)*(projT1 t n * projT1 t n))%Q.
 Proof.
-  intros t n. unfold w2t_s_real.
-  setoid_rewrite (real_plus_proj t (real_opp (real_mult w2t_c_half
-             (real_mult t t))) n).
-  setoid_rewrite (real_opp_proj (real_mult w2t_c_half (real_mult t t)) n).
-  setoid_rewrite (real_mult_proj w2t_c_half (real_mult t t) n).
-  setoid_rewrite (real_mult_proj t t n).
-  unfold w2t_c_half. rewrite (real_const_proj (1#2) n).
+  intros t n.
+  apply qeq_imp_qeqT.
+  unfold w2t_s_real.
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj t (real_opp (real_mult w2t_c_half
+             (real_mult t t))) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_mult w2t_c_half (real_mult t t)) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj w2t_c_half (real_mult t t) n)).
+  setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj t t n)).
+  unfold w2t_c_half. rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)).
   ring.
 Qed.
 
-(* ---------------- 3.c/3.d（未竟段——源文存 attn/_tw2b_伤单片段-） ---------------- *)
-(* 以下四件语句面已定稿、证明链已写至样板层（Qminus-in-Qlt 重写墙+逐点差值链），
-   完整源文含逐条注释移存伤单片段文件，后续按配方续写即可：
-   w2t_exp_s_le / w2t_lt_gap_strict / w2t_log_lower_quad / w2t_log_upper_lin /
-   w2t_log_bound / w2t_trunc5_bridge。本段仅交付至 3.b 样板墙拆除件。 *)
-(* W2B 段界线：以上为已验证件。未竟详见                   *)
-(*   交付档案 §四（未竟件清单+续写配方）。    *)
+(* ---------------- 3.c/3.d reflection pieces, log bound pair, trunc5 bridge ---------------- *)
+(* Six pieces: w2t_exp_s_le / w2t_lt_gap_strict / w2t_log_lower_quad /
+   w2t_log_upper_lin / w2t_log_bound / w2t_trunc5_bridge. Method: the
+   compat lemmas first normalize the target into a pointwise difference
+   shape, and all linear-arithmetic steps run as explicit Q transitivity
+   chains (Qle_lt_trans / Qlt_le_trans / Qopp_lt_compat /
+   Qplus_lt_r) over the decidable faces. *)
 
-(* Section 4（纯追加）：3.c/3.d 未竟清结。                   *)
-(*   六件：w2t_exp_s_le（★）/ w2t_lt_gap_strict /                   *)
-(*   w2t_log_lower_quad / w2t_log_upper_lin / w2t_log_bound /       *)
-(*   w2t_trunc5_bridge。配方：compat 先行拆 Qminus-in-QltT 墙；      *)
-(*   lra 全数替换为显式 Q 传递链（Qle_lt_trans/Qlt_le_trans/         *)
-(*   Qopp_lt_compat/Qplus_lt_r(proj2)/qeq_le 系）。                  *)
+(* ---------------- 4.a Qeq transport helpers (explicit chain base) ---------------- *)
 
-(* ---------------- 4.a Qeq-运输辅助件（替代 lra 的显式链基座） ---------------- *)
-
-(* Qeq 左换形：a == b ⟹ b < c ⟹ a < c *)
-Lemma w2t_q_lt_eq_l : forall a b c : Q, a == b -> Qlt b c -> Qlt a c.
+(* Qeq left swap: a == b implies b < c implies a < c. *)
+Lemma w2t_q_lt_eq_l : forall a b c : Q, QeqT a b -> QltT b c -> QltT a c.
 Proof.
   intros a b c H Hlt.
+  apply Qlt_to_QltT.
   apply (Qle_lt_trans a b c).
-  - apply qeq_le. exact H.
-  - exact Hlt.
+  - apply QleT'_to_Qle. apply qeq_leT'. exact H.
+  - exact (QltT_to_Qlt _ _ Hlt).
 Qed.
 
-(* Qeq 右换形：a < b ⟹ b == c ⟹ a < c *)
-Lemma w2t_q_lt_eq_r : forall a b c : Q, Qlt a b -> b == c -> Qlt a c.
+(* Qeq right swap: a < b implies b == c implies a < c. *)
+Lemma w2t_q_lt_eq_r : forall a b c : Q, QltT a b -> QeqT b c -> QltT a c.
 Proof.
   intros a b c H Hbc.
+  apply Qlt_to_QltT.
   apply (Qlt_le_trans a b c).
-  - exact H.
-  - apply qeq_le. exact Hbc.
+  - exact (QltT_to_Qlt _ _ H).
+  - apply QleT'_to_Qle. apply qeq_leT'. exact Hbc.
 Qed.
 
-(* 数值：0 < 1/4 *)
-Lemma w2t_q_lt_0_quarter : Qlt 0 (1#4).
-Proof. compute. reflexivity. Qed.
+(* Numeric pin: 0 < 1/4. *)
+Lemma w2t_q_lt_0_quarter : QltT 0 (1#4).
+Proof. apply Qlt_to_QltT. compute. reflexivity. Qed.
 
-(* 右乘保严格序：a < b、0 < c ⟹ a·c < b·c *)
-Lemma w2t_q_lt_scale_r : forall a b c : Q, Qlt a b -> Qlt 0 c -> Qlt (a * c) (b * c).
+(* Right multiplication preserves the strict order: a < b, 0 < c implies a*c < b*c. *)
+Lemma w2t_q_lt_scale_r : forall a b c : Q,
+  QltT a b -> QltT 0 c -> QltT (a * c) (b * c).
 Proof.
   intros a b c H Hc.
+  apply Qlt_to_QltT.
   apply (Qmult_lt_compat_r a b c).
-  - exact Hc.
-  - exact H.
+  - exact (QltT_to_Qlt _ _ Hc).
+  - exact (QltT_to_Qlt _ _ H).
 Qed.
 
-(* exp_partial 对 Qeq 兼容（q_pow_wd 同型归纳） *)
-Lemma w2t_q_ep_wd : forall (n : nat) (x y : Q), x == y -> exp_partial n x == exp_partial n y.
+(* exp_partial respects Qeq (induction in the shape of q_pow_wd). *)
+Lemma w2t_q_ep_wd : forall (n : nat) (x y : Q),
+  QeqT x y -> QeqT (exp_partial n x) (exp_partial n y).
 Proof.
-  intros n x y Hxy. induction n as [| n IH]; simpl.
+  intros n x y Hxy.
+  apply qeq_imp_qeqT.
+  induction n as [| n IH]; simpl.
   - reflexivity.
-  - rewrite IH. rewrite Hxy. reflexivity.
+  - rewrite IH. rewrite (qeqT_imp_qeq _ _ Hxy). reflexivity.
 Qed.
 
-(* ---------------- 4.b (★) exp(t−t²/2) ≤_B 1+t（3.c 未竟段清结） ---------------- *)
+(* ---------------- 4.b exp(t - t^2/2) <= 1 + t ---------------- *)
 
-(* ---------------- 3.c (★)：exp(t−t²/2) ≤_B 1 + t ---------------- *)
+(* ---------------- 3.c exp(t - t^2/2) <=_B 1 + t ---------------- *)
 
 Lemma w2t_exp_s_le : forall t : Real,
   real_le real_zero t -> real_le t real_one ->
@@ -907,7 +997,7 @@ Proof.
   destruct Hgamma as [epsg [Hepsg [Ng HNg]]].
   unfold real_le in H0, H1.
   destruct H0 as [H0lt | H0eq].
-  - (* H0-lt：逐点引擎 + 余量引理（H1 两支统一：只用到 t_n ≤ 2） *)
+  - (* The H0 strict branch: pointwise engine plus the margin lemma (both H1 branches only need t_n <= 2). *)
     destruct H0lt as [eps0 [Heps0 [N0 HN0]]].
     assert (Hn1le : sigT (fun N1 : nat =>
       forall n : nat, NatLe N1 n -> Qle (projT1 t n) 2)).
@@ -918,22 +1008,25 @@ Proof.
         assert (Hq : Qlt eps1 (1 - projT1 t n))
           by (apply QltT_to_Qlt; exact HN1).
         assert (Hneg : Qlt (projT1 t n - 1) (- eps1)).
-        { apply (w2t_q_lt_eq_l (projT1 t n - 1) (-(1 - projT1 t n)) (- eps1)).
-          - ring.
-          - exact (Qopp_lt_compat eps1 (1 - projT1 t n) Hq). }
+        { apply QltT_to_Qlt.
+          apply (w2t_q_lt_eq_l (projT1 t n - 1) (-(1 - projT1 t n)) (- eps1)).
+          - apply qeq_imp_qeqT. ring.
+          - apply Qlt_to_QltT. exact (Qopp_lt_compat eps1 (1 - projT1 t n) Hq). }
         assert (Hsh : Qlt (1 + (projT1 t n - 1)) (1 + (- eps1)))
           by exact (proj2 (Qplus_lt_r (projT1 t n - 1) (- eps1) 1) Hneg).
         apply (Qle_trans (projT1 t n) 1 2).
         + apply Qlt_le_weak.
           apply (Qlt_le_trans (projT1 t n) (1 - eps1) 1).
-          * apply (w2t_q_lt_eq_l (projT1 t n) (1 + (projT1 t n - 1)) (1 - eps1)).
-            -- ring.
+          * apply QltT_to_Qlt.
+            apply (w2t_q_lt_eq_l (projT1 t n) (1 + (projT1 t n - 1)) (1 - eps1)).
+            -- apply qeq_imp_qeqT. ring.
             -- apply (w2t_q_lt_eq_r (1 + (projT1 t n - 1)) (1 + (- eps1)) (1 - eps1)).
-               ++ exact Hsh.
-               ++ ring.
+               ++ apply Qlt_to_QltT. exact Hsh.
+               ++ apply qeq_imp_qeqT. ring.
           * apply (Qle_trans (1 - eps1) (1 + (- eps1)) 1).
-            -- apply qeq_le. ring.
-            -- apply (w2t_q_plus_le_r (- eps1) 0 1).
+            -- apply w2t_qeq_le. ring.
+            -- apply QleT'_to_Qle. apply (w2t_q_plus_le_r (- eps1) 0 1).
+               apply Qle_to_QleT'.
                apply (Qopp_le_compat 0 eps1).
                apply Qlt_le_weak. apply QltT_to_Qlt. exact Heps1.
         + unfold Qle. cbn [Qnum Qden]. lia.
@@ -950,19 +1043,21 @@ Proof.
         assert (Hopp : Qlt (-(1 - projT1 t n)) (- (-(1#2))))
           by exact (Qopp_lt_compat (-(1#2)) (1 - projT1 t n) HA).
         assert (Hneg : Qlt (projT1 t n - 1) (- (-(1#2)))).
-        { apply (w2t_q_lt_eq_l (projT1 t n - 1) (-(1 - projT1 t n)) (- (-(1#2)))).
-          - ring.
-          - exact Hopp. }
+        { apply QltT_to_Qlt.
+          apply (w2t_q_lt_eq_l (projT1 t n - 1) (-(1 - projT1 t n)) (- (-(1#2)))).
+          - apply qeq_imp_qeqT. ring.
+          - apply Qlt_to_QltT. exact Hopp. }
         assert (Hsh : Qlt (1 + (projT1 t n - 1)) (1 + (- (-(1#2)))))
           by exact (proj2 (Qplus_lt_r (projT1 t n - 1) (- (-(1#2))) 1) Hneg).
         apply (Qle_trans (projT1 t n) (3#2) 2).
         + apply Qlt_le_weak.
+          apply QltT_to_Qlt.
           apply (w2t_q_lt_eq_l (projT1 t n) (1 + (projT1 t n - 1)) (3#2)).
-          * ring.
+          * apply qeq_imp_qeqT. ring.
           * apply (w2t_q_lt_eq_r (1 + (projT1 t n - 1))
                      (1 + (- (-(1#2)))) (3#2)).
-            -- exact Hsh.
-            -- ring.
+            -- apply Qlt_to_QltT. exact Hsh.
+            -- apply qeq_imp_qeqT. ring.
         + unfold Qle. cbn [Qnum Qden]. lia. }
     destruct Hn1le as [N1 HN1b].
     unfold real_lt.
@@ -995,17 +1090,20 @@ Proof.
         * apply (Qlt_le_trans 0 eps0 (projT1 t n - 0)).
           -- apply QltT_to_Qlt. exact Heps0.
           -- apply Qlt_le_weak. apply QltT_to_Qlt. exact Hq0.
-        * apply qeq_le. ring. }
+        * apply w2t_qeq_le. ring. }
       assert (Htn2 : Qle (projT1 t n) 2) by exact Hb1.
       assert (Hsn0 : Qle 0 (projT1 t n - (1#2)*(projT1 t n * projT1 t n)))
-        by (apply w2t_q_s_nonneg; assumption).
+        by (apply QleT'_to_Qle; apply w2t_q_s_nonneg;
+            [exact (Qle_to_QleT' _ _ Htn0) | exact (Qle_to_QleT' _ _ Htn2)]).
       assert (Hsn1 : Qle (w2t_q_p4 (projT1 t n - (1#2)*(projT1 t n * projT1 t n)))
                          (1 + projT1 t n))
-        by exact (w2t_q_margin (projT1 t n) Htn0 Htn2).
+        by exact (QleT'_to_Qle _ _
+               (w2t_q_margin (projT1 t n)
+                  (Qle_to_QleT' _ _ Htn0) (Qle_to_QleT' _ _ Htn2))).
       assert (Heng := w2t_q_exppartial_bound
                (projT1 t n - (1#2)*(projT1 t n * projT1 t n)) n
-               Hsn0 (w2t_q_s_le_1 (projT1 t n))).
-      (* 归一目标形：compat 先行，Qeq 区内投影重写（墙#1 配方） *)
+               (Qle_to_QleT' _ _ Hsn0) (w2t_q_s_le_1 (projT1 t n))).
+      (* Normalized target shape: compat first, then projection rewriting inside the Qeq zone. *)
       apply (qltT_eq_compat_r
                (projT1 (real_plus (real_plus real_one t) gamma) n
                   - projT1 (cauchy_real_exp (w2t_s_real t)) n)%Q
@@ -1013,12 +1111,14 @@ Proof.
                   - exp_partial n (projT1 t n
                       - (1#2)*(projT1 t n * projT1 t n)))%Q
                epsg).
-      * rewrite (real_plus_proj (real_plus real_one t) gamma n).
-        rewrite (real_plus_proj real_one t n).
-        rewrite (w2t_cexp_proj_t (w2t_s_real t) n).
+      * apply qeq_imp_qeqT.
+        rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus real_one t) gamma n)).
+        rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one t n)).
+        rewrite (qeqT_imp_qeq _ _ (w2t_cexp_proj_t (w2t_s_real t) n)).
         assert (Hsp : exp_partial n (projT1 (w2t_s_real t) n) ==
                       exp_partial n (projT1 t n - (1#2)*(projT1 t n * projT1 t n)))
-          by (apply w2t_q_ep_wd; exact (w2t_s_proj t n)).
+          by (apply qeqT_imp_qeq; apply w2t_q_ep_wd;
+              apply qeq_imp_qeqT; exact (qeqT_imp_qeq _ _ (w2t_s_proj t n))).
         rewrite Hsp.
         assert (Hz1 : projT1 real_one n == 1%Q) by reflexivity.
         rewrite Hz1.
@@ -1027,11 +1127,11 @@ Proof.
         assert (Hqgl : Qlt epsg (projT1 gamma n)).
         { apply (Qlt_le_trans epsg (projT1 gamma n - 0) (projT1 gamma n)).
           - apply QltT_to_Qlt. exact Hqg.
-          - apply qeq_le. ring. }
+          - apply w2t_qeq_le. ring. }
         assert (Hepub : Qle (exp_partial n (projT1 t n - (1#2)*(projT1 t n * projT1 t n)))
                            (1 + projT1 t n)).
         { apply (Qle_trans _ (w2t_q_p4 (projT1 t n - (1#2)*(projT1 t n * projT1 t n))));
-            [exact Heng | exact Hsn1]. }
+            [exact (QleT'_to_Qle _ _ Heng) | exact Hsn1]. }
         apply Qlt_to_QltT.
         apply (Qlt_le_trans epsg (projT1 gamma n)
                   (1 + projT1 t n + projT1 gamma n
@@ -1045,16 +1145,20 @@ Proof.
                    (1 + projT1 t n + projT1 gamma n
                       - exp_partial n (projT1 t n
                           - (1#2)*(projT1 t n * projT1 t n)))).
-           ++ apply w2t_q_le_sub.
+           ++ apply QleT'_to_Qle.
+              apply w2t_q_le_sub.
+              apply Qle_to_QleT'.
               assert (Hz5 : (projT1 gamma n + (1 + projT1 t n
                              - exp_partial n (projT1 t n - (1#2)*(projT1 t n * projT1 t n)))
                              - projT1 gamma n == 1 + projT1 t n
                              - exp_partial n (projT1 t n - (1#2)*(projT1 t n * projT1 t n)))%Q)
                 by ring.
               rewrite Hz5.
-              apply w2t_q_sub_nonneg. exact Hepub.
-           ++ apply qeq_le. ring.
-  - (* H0-eq：纯等式运输（exp_wd + exp_zero + s ≈ 0 + 1+t ≈ 1） *)
+              apply QleT'_to_Qle.
+              apply w2t_q_sub_nonneg.
+              exact (Qle_to_QleT' _ _ Hepub).
+           ++ apply w2t_qeq_le. ring.
+  - (* The H0 equality branch: pure equality transport (exp_wd + exp_zero + s approx 0 + 1+t approx 1). *)
     apply (RealSetoid.real_lt_compat real_one (cauchy_real_exp (w2t_s_real t))
              (real_plus real_one gamma)
              (real_plus (real_plus real_one t) gamma)).
@@ -1083,7 +1187,8 @@ Proof.
         { apply (RealSetoid.real_eq_opp_compat _ _). exact Hh. }
         assert (Ho0 : real_eq (real_opp real_zero) real_zero).
         { apply real_eq_of_zero_diff. intro n.
-          setoid_rewrite (real_opp_proj real_zero n).
+        apply qeq_imp_qeqT.
+          setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj real_zero n)).
           assert (Hz : projT1 real_zero n == 0%Q) by reflexivity.
           rewrite Hz. ring. }
         apply (real_eq_trans (w2t_s_real t)
@@ -1110,9 +1215,9 @@ Proof.
     + exact (w2t_lt_one_add gamma Hgamma0).
 Qed.
 
-(* ---------------- 3.d 反射件 + log 界对 + trunc5 桥 ---------------- *)
+(* ---------------- 3.d reflection pieces + log bound pair + trunc5 bridge ---------------- *)
 
-(* 严格隙：1 + t + γ/2 < (1+t)·e^γ *)
+(* Strict gap: 1 + t + g/2 < (1+t)*e^g. *)
 Lemma w2t_lt_gap_strict : forall (t : Real) (g : Real),
   real_le real_zero t -> real_lt real_zero g ->
   real_lt (real_plus (real_plus real_one t) (real_mult g w2t_c_half))
@@ -1133,7 +1238,7 @@ Proof.
         * apply (Qlt_le_trans 0 eps0 (projT1 t n - 0)).
           -- apply QltT_to_Qlt. exact Heps0.
           -- apply Qlt_le_weak. apply QltT_to_Qlt. exact HN0.
-      + apply qeq_le. ring.
+      + apply w2t_qeq_le. ring.
     - assert (Hlt4 : QltT 0 (1#4))
         by (apply Qlt_to_QltT; compute; reflexivity).
       destruct (H0eq (1#4) Hlt4) as [N0 HN0].
@@ -1144,9 +1249,10 @@ Proof.
       destruct (proj1 (Qabs_Qlt_condition (0 - projT1 t n) (1#4)) Hq)
         as [HA HB].
       apply Qlt_le_weak.
+      apply QltT_to_Qlt.
       apply (w2t_q_lt_eq_r (-(1#4)) (-(0 - projT1 t n)) (projT1 t n)).
-      + exact (Qopp_lt_compat (0 - projT1 t n) (1#4) HB).
-      + ring. }
+      + apply Qlt_to_QltT. exact (Qopp_lt_compat (0 - projT1 t n) (1#4) HB).
+      + apply qeq_imp_qeqT. ring. }
   destruct Hlow as [N0 HN0].
   unfold real_lt.
   exists ((1#4)*epsg)%Q. split.
@@ -1176,20 +1282,22 @@ Proof.
     assert (Hqglt : Qlt epsg (projT1 g n)).
     { apply (Qlt_le_trans epsg (projT1 g n - 0) (projT1 g n)).
       - apply QltT_to_Qlt. exact Hqg.
-      - apply qeq_le. ring. }
+      - apply w2t_qeq_le. ring. }
     assert (Hgpos : Qle 0 (projT1 g n)).
     { apply Qlt_le_weak. apply (Qlt_trans 0 epsg (projT1 g n)).
       - apply QltT_to_Qlt. exact Hepsg.
       - exact Hqglt. }
-    assert (Hge := w2t_q_ep_ge_1plus (projT1 g n) n Hgpos Hn1).
+    assert (Hge := w2t_q_ep_ge_1plus (projT1 g n) n
+                     (Qle_to_QleT' _ _ Hgpos) Hn1).
     assert (Hge1 : Qle 1 (exp_partial n (projT1 g n))).
     { apply (Qle_trans 1 (1 + 0%Q) (exp_partial n (projT1 g n))).
-      - apply qeq_le. ring.
+      - apply w2t_qeq_le. ring.
       - apply (Qle_trans (1 + 0%Q) (1 + projT1 g n)
                  (exp_partial n (projT1 g n))).
-        + apply (w2t_q_plus_le_r 0 (projT1 g n) 1). exact Hgpos.
-        + exact Hge. }
-    (* 归一形（compat 先行）：Qeq 区内投影重写 *)
+        + apply QleT'_to_Qle. apply (w2t_q_plus_le_r 0 (projT1 g n) 1).
+          exact (Qle_to_QleT' _ _ Hgpos).
+        + exact (QleT'_to_Qle _ _ Hge). }
+    (* Normalized shape (compat first): projection rewriting inside the Qeq zone. *)
     apply (qltT_eq_compat_r
              (projT1 (real_mult (real_plus real_one t) (cauchy_real_exp g)) n
                 - projT1 (real_plus (real_plus real_one t)
@@ -1197,29 +1305,41 @@ Proof.
              ((1 + projT1 t n) * exp_partial n (projT1 g n)
                 - (1 + projT1 t n + (1#2) * projT1 g n))%Q
              ((1#4) * epsg)%Q).
-    + rewrite (real_mult_proj (real_plus real_one t) (cauchy_real_exp g) n).
-      rewrite (w2t_cexp_proj_t g n).
-      rewrite (real_plus_proj (real_plus real_one t) (real_mult g w2t_c_half) n).
-      rewrite (real_plus_proj real_one t n).
-      rewrite (real_mult_proj g w2t_c_half n).
-      unfold w2t_c_half. rewrite (real_const_proj (1#2) n).
+    + apply qeq_imp_qeqT.
+      rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_plus real_one t) (cauchy_real_exp g) n)).
+      rewrite (qeqT_imp_qeq _ _ (w2t_cexp_proj_t g n)).
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus real_one t) (real_mult g w2t_c_half) n)).
+      rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one t n)).
+      rewrite (qeqT_imp_qeq _ _ (real_mult_proj g w2t_c_half n)).
+      unfold w2t_c_half. rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)).
       assert (Hz1 : projT1 real_one n == 1%Q) by reflexivity.
       rewrite Hz1.
       ring.
     + assert (Hg1 : Qle (projT1 g n) (exp_partial n (projT1 g n) - 1)).
-      { apply w2t_q_le_sub.
+      { apply QleT'_to_Qle.
+        apply w2t_q_le_sub.
+        apply Qle_to_QleT'.
         assert (Hz : (exp_partial n (projT1 g n) - 1 - projT1 g n
                       == exp_partial n (projT1 g n) - (1 + projT1 g n))%Q) by ring.
-        rewrite Hz. apply w2t_q_sub_nonneg. exact Hge. }
+        rewrite Hz.
+        apply QleT'_to_Qle.
+        apply w2t_q_sub_nonneg.
+        exact Hge. }
       assert (Hsc : Qle (3#4) (1 + projT1 t n)).
-      { apply w2t_q_le_sub.
+      { apply QleT'_to_Qle.
+        apply w2t_q_le_sub.
+        apply Qle_to_QleT'.
         assert (Hz2 : (1 + projT1 t n - (3#4) == projT1 t n - (-(1#4)))%Q) by ring.
         rewrite Hz2.
-        apply w2t_q_sub_nonneg. exact Hlow'. }
+        apply QleT'_to_Qle.
+        apply w2t_q_sub_nonneg.
+        exact (Qle_to_QleT' _ _ Hlow'). }
       assert (Hfin : Qle ((3#4)*(exp_partial n (projT1 g n) - 1) - (1#2)*projT1 g n)
                          ((1 + projT1 t n)*(exp_partial n (projT1 g n) - 1)
                             - (1#2)*projT1 g n)).
-      { apply w2t_q_le_sub.
+      { apply QleT'_to_Qle.
+        apply w2t_q_le_sub.
+        apply Qle_to_QleT'.
         assert (Hz : ((1 + projT1 t n)*(exp_partial n (projT1 g n) - 1)
                       - (1#2)*projT1 g n
                       - ((3#4)*(exp_partial n (projT1 g n) - 1) - (1#2)*projT1 g n)
@@ -1228,28 +1348,35 @@ Proof.
         rewrite Hz.
         apply (Qmult_le_0_compat (1 + projT1 t n - (3#4))%Q
                                  (exp_partial n (projT1 g n) - 1)%Q).
-        * apply w2t_q_sub_nonneg. exact Hsc.
-        * apply w2t_q_sub_nonneg. exact Hge1. }
+        * apply QleT'_to_Qle.
+          apply w2t_q_sub_nonneg.
+          exact (Qle_to_QleT' _ _ Hsc).
+        * apply QleT'_to_Qle.
+          apply w2t_q_sub_nonneg.
+          exact (Qle_to_QleT' _ _ Hge1). }
       assert (Hrw : ((1 + projT1 t n) * exp_partial n (projT1 g n)
                      - (1 + projT1 t n + (1#2)*projT1 g n) ==
                      (1 + projT1 t n)*(exp_partial n (projT1 g n) - 1)
                      - (1#2)*projT1 g n)%Q) by ring.
-      apply Qlt_to_QltT.
       apply (w2t_q_lt_eq_r ((1#4)*epsg)
                ((1 + projT1 t n) * (exp_partial n (projT1 g n) - 1)
                   - (1#2)*projT1 g n)
                ((1 + projT1 t n) * exp_partial n (projT1 g n)
                   - (1 + projT1 t n + (1#2) * projT1 g n))).
-      * apply (Qlt_le_trans ((1#4)*epsg)
+      * apply Qlt_to_QltT.
+        apply (Qlt_le_trans ((1#4)*epsg)
                  ((3#4)*(exp_partial n (projT1 g n) - 1) - (1#2)*projT1 g n)
                  ((1 + projT1 t n) * (exp_partial n (projT1 g n) - 1)
                     - (1#2)*projT1 g n)).
         -- apply (Qlt_le_trans ((1#4)*epsg) ((1#4)*projT1 g n)
                     ((3#4)*(exp_partial n (projT1 g n) - 1) - (1#2)*projT1 g n)).
            ++ rewrite (Qmult_comm (1#4) epsg), (Qmult_comm (1#4) (projT1 g n)).
+              apply QltT_to_Qlt.
               apply (w2t_q_lt_scale_r epsg (projT1 g n) (1#4)
-                       Hqglt w2t_q_lt_0_quarter).
-           ++ apply w2t_q_le_sub.
+                       (Qlt_to_QltT _ _ Hqglt) w2t_q_lt_0_quarter).
+           ++ apply QleT'_to_Qle.
+              apply w2t_q_le_sub.
+              apply Qle_to_QleT'.
               assert (Hz3 : ((3#4)*(exp_partial n (projT1 g n) - 1)
                              - (1#2)*projT1 g n - (1#4)*projT1 g n
                              == (3#4)*(exp_partial n (projT1 g n) - 1 - projT1 g n))%Q)
@@ -1258,14 +1385,16 @@ Proof.
               apply (Qmult_le_0_compat (3#4)%Q
                                        (exp_partial n (projT1 g n) - 1 - projT1 g n)%Q).
               ** unfold Qle. cbn [Qnum Qden]. lia.
-              ** exact (w2t_q_sub_nonneg (projT1 g n)
-                          (exp_partial n (projT1 g n) - 1) Hg1).
+              ** exact (QleT'_to_Qle _ _
+                          (w2t_q_sub_nonneg (projT1 g n)
+                             (exp_partial n (projT1 g n) - 1)
+                             (Qle_to_QleT' _ _ Hg1))).
         -- exact Hfin.
-      * apply Qeq_sym. exact Hrw.
+      * apply qeq_imp_qeqT. apply Qeq_sym. exact Hrw.
 Qed.
 
 
-(* target1 主件（下界）：t − t²/2 ≤_B log(1+t) *)
+(* target1 main piece (lower bound): t - t^2/2 <=_B log(1+t). *)
 Lemma w2t_log_lower_quad : forall (t : Real)
   (H0 : real_le real_zero t) (H1 : real_le t real_one)
   (Hs : real_lt real_zero (real_plus real_one t)),
@@ -1310,7 +1439,7 @@ Proof.
   - exact Hmono.
 Qed.
 
-(* target1 上界半边：log(1+t) ≤_B t（既有件直取） *)
+(* target1 upper half: log(1+t) <=_B t (direct library instance). *)
 Lemma w2t_log_upper_lin : forall (t : Real)
   (Hs : real_lt real_zero (real_plus real_one t)),
   real_le_b (real_log (real_plus real_one t) Hs) t.
@@ -1318,7 +1447,7 @@ Proof.
   intros t Hs. exact (real_log_one_plus_le_B t Hs).
 Qed.
 
-(* target1 闭合：log(1+x) 上下界对（Set 层 sigT 对偶） *)
+(* target1 closure: the upper/lower bound pair for log(1+x) (Set-layer sigT pair). *)
 Definition w2t_log_bound (t : Real)
   (H0 : real_le real_zero t) (H1 : real_le t real_one)
   (Hs : real_lt real_zero (real_plus real_one t))
@@ -1327,7 +1456,7 @@ Definition w2t_log_bound (t : Real)
           real_le_b (real_log (real_plus real_one t) Hs) t)
   := existT _ (w2t_log_lower_quad t H0 H1 Hs) (w2t_log_upper_lin t Hs).
 
-(* target3 trunc5 桥：y + y²/2 ≤_B −log(1−y) *)
+(* target3 trunc5 bridge: y + y^2/2 <=_B -log(1-y). *)
 Lemma w2t_trunc5_bridge : forall (y : Real)
   (Hy0 : real_le real_zero y) (Hy1 : real_lt y real_one)
   (Hm : real_lt real_zero (real_plus real_one (real_opp y))),
@@ -1340,7 +1469,7 @@ Proof.
   pose (Hp := w2t_one_plus_pos y Hy0).
   pose (HM := real_mult_positive (real_plus real_one (real_opp y))
                  (real_plus real_one y) Hm Hp).
-  (* A：log M < −y² + γ/2（上切线 real_log_le_linear_B 实例 + 逐点换形） *)
+  (* A: log M < -y^2 + g/2 (upper tangent line real_log_le_linear_B instance + pointwise transport). *)
   pose proof (real_log_le_linear_B
                (real_mult (real_plus real_one (real_opp y))
                           (real_plus real_one y)) HM) as HA0.
@@ -1362,26 +1491,27 @@ Proof.
                 (real_mult gamma w2t_c_half))).
     - apply real_eq_refl.
     - apply real_eq_of_zero_diff. intro n.
-      setoid_rewrite (real_plus_proj
+    apply qeq_imp_qeqT.
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj
                  (real_plus (real_mult (real_plus real_one (real_opp y))
                              (real_plus real_one y))
                             (real_opp real_one))
-                 (real_mult gamma w2t_c_half) n).
-      setoid_rewrite (real_plus_proj (real_mult (real_plus real_one (real_opp y))
+                 (real_mult gamma w2t_c_half) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult (real_plus real_one (real_opp y))
                                 (real_plus real_one y))
-                 (real_opp real_one) n).
-      setoid_rewrite (real_mult_proj (real_plus real_one (real_opp y))
-                 (real_plus real_one y) n).
-      setoid_rewrite (real_plus_proj real_one (real_opp y) n).
-      setoid_rewrite (real_opp_proj y n).
-      setoid_rewrite (real_plus_proj real_one y n).
-      setoid_rewrite (real_opp_proj real_one n).
-      setoid_rewrite (real_plus_proj (real_opp (real_mult y y))
-                 (real_mult gamma w2t_c_half) n).
-      setoid_rewrite (real_opp_proj (real_mult y y) n).
-      setoid_rewrite (real_mult_proj y y n).
-      setoid_rewrite (real_mult_proj gamma w2t_c_half n).
-      unfold w2t_c_half. rewrite (real_const_proj (1#2) n).
+                 (real_opp real_one) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj (real_plus real_one (real_opp y))
+                 (real_plus real_one y) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one (real_opp y) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj y n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj real_one y n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj real_one n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_opp (real_mult y y))
+                 (real_mult gamma w2t_c_half) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_mult y y) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj y y n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj gamma w2t_c_half n)).
+      unfold w2t_c_half. rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)).
       assert (Hd : ((projT1 real_one n + - projT1 y n) * (projT1 real_one n + projT1 y n)
                     + - projT1 real_one n + projT1 gamma n * (1#2)
                     - (- (projT1 y n * projT1 y n) + projT1 gamma n * (1#2)) == 0)%Q).
@@ -1389,7 +1519,7 @@ Proof.
         rewrite Hz1. ring. }
       exact Hd.
     - exact HA1. }
-  (* B：−log(1+y) < −(y − y²/2) + γ/2（target1 实例 + 换边样板） *)
+  (* B: -log(1+y) < -(y - y^2/2) + g/2 (target1 instance + side swap). *)
   assert (Hyle : real_le y real_one).
   { unfold real_le. left. exact Hy1. }
   pose proof (w2t_log_lower_quad y Hy0 Hyle Hp
@@ -1398,7 +1528,7 @@ Proof.
                (real_log (real_plus real_one y) Hp)
                (real_mult gamma w2t_c_half)
                HB0) as HB.
-  (* 求和 + HE 换形（log M ≈ log(1−y)+log(1+y)）+ 数值闭合 + 换边 *)
+  (* Sum + HE transport (log M approx log(1-y)+log(1+y)) + numeric closing + side swap. *)
   pose proof (real_lt_plus_compat
                (real_log (real_mult (real_plus real_one (real_opp y))
                           (real_plus real_one y)) HM)
@@ -1446,14 +1576,15 @@ Proof.
         * exact HE.
         * apply real_eq_refl.
       + apply real_eq_of_zero_diff. intro n.
-        setoid_rewrite (real_plus_proj
+      apply qeq_imp_qeqT.
+        setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj
                    (real_plus (real_log (real_plus real_one (real_opp y)) Hm)
                     (real_log (real_plus real_one y) Hp))
-                   (real_opp (real_log (real_plus real_one y) Hp)) n).
-        setoid_rewrite (real_plus_proj
+                   (real_opp (real_log (real_plus real_one y) Hp)) n)).
+        setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj
                    (real_log (real_plus real_one (real_opp y)) Hm)
-                   (real_log (real_plus real_one y) Hp) n).
-        setoid_rewrite (real_opp_proj (real_log (real_plus real_one y) Hp) n).
+                   (real_log (real_plus real_one y) Hp) n)).
+        setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_log (real_plus real_one y) Hp) n)).
         ring.
     - apply real_eq_refl.
     - exact HS. }
@@ -1471,28 +1602,29 @@ Proof.
                          (real_mult w2t_c_half (real_mult y y)))) gamma)).
     - apply real_eq_refl.
     - apply real_eq_of_zero_diff. intro n.
-      setoid_rewrite (real_plus_proj (real_plus (real_opp (real_mult y y))
+    apply qeq_imp_qeqT.
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_plus (real_opp (real_mult y y))
                                   (real_mult gamma w2t_c_half))
                        (real_plus (real_opp (w2t_s_real y))
-                                  (real_mult gamma w2t_c_half)) n).
-      setoid_rewrite (real_plus_proj (real_opp (real_mult y y))
-                  (real_mult gamma w2t_c_half) n).
-      setoid_rewrite (real_opp_proj (real_mult y y) n).
-      setoid_rewrite (real_mult_proj y y n).
-      setoid_rewrite (real_plus_proj (real_opp (w2t_s_real y))
-                  (real_mult gamma w2t_c_half) n).
-      setoid_rewrite (real_opp_proj (w2t_s_real y) n).
-      rewrite (w2t_s_proj y n).
-      setoid_rewrite (real_plus_proj (real_opp (real_plus y
-                  (real_mult w2t_c_half (real_mult y y)))) gamma n).
-      setoid_rewrite (real_opp_proj (real_plus y
-                  (real_mult w2t_c_half (real_mult y y))) n).
-      setoid_rewrite (real_plus_proj y
-                  (real_mult w2t_c_half (real_mult y y)) n).
-      setoid_rewrite (real_mult_proj w2t_c_half (real_mult y y) n).
-      setoid_rewrite (real_mult_proj y y n).
-      setoid_rewrite (real_mult_proj gamma w2t_c_half n).
-      unfold w2t_c_half. rewrite (real_const_proj (1#2) n).
+                                  (real_mult gamma w2t_c_half)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_opp (real_mult y y))
+                  (real_mult gamma w2t_c_half) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_mult y y) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj y y n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_opp (w2t_s_real y))
+                  (real_mult gamma w2t_c_half) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (w2t_s_real y) n)).
+      rewrite (qeqT_imp_qeq _ _ (w2t_s_proj y n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_opp (real_plus y
+                  (real_mult w2t_c_half (real_mult y y)))) gamma n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_plus y
+                  (real_mult w2t_c_half (real_mult y y))) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj y
+                  (real_mult w2t_c_half (real_mult y y)) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj w2t_c_half (real_mult y y) n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj y y n)).
+      setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj gamma w2t_c_half n)).
+      unfold w2t_c_half. rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)).
       ring.
     - exact HSL. }
   pose proof (w2t_lt_swap_opp (real_log (real_plus real_one (real_opp y)) Hm)
@@ -1507,27 +1639,29 @@ Proof.
            (real_plus (real_opp (real_log (real_plus real_one (real_opp y)) Hm))
               gamma)).
   - apply real_eq_of_zero_diff. intro n.
-    setoid_rewrite (real_opp_proj (real_opp (real_plus y
-                (real_mult w2t_c_half (real_mult y y)))) n).
-    setoid_rewrite (real_opp_proj (real_plus y
-                (real_mult w2t_c_half (real_mult y y))) n).
-    setoid_rewrite (real_plus_proj y
-                (real_mult w2t_c_half (real_mult y y)) n).
-    setoid_rewrite (real_mult_proj w2t_c_half (real_mult y y) n).
-    setoid_rewrite (real_mult_proj y y n).
-    unfold w2t_c_half. rewrite (real_const_proj (1#2) n).
+  apply qeq_imp_qeqT.
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_opp (real_plus y
+                (real_mult w2t_c_half (real_mult y y)))) n)).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj (real_plus y
+                (real_mult w2t_c_half (real_mult y y))) n)).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj y
+                (real_mult w2t_c_half (real_mult y y)) n)).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj w2t_c_half (real_mult y y) n)).
+    setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj y y n)).
+    unfold w2t_c_half. rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)).
     ring.
   - apply real_eq_refl.
   - exact HSW.
 Qed.
-(* ================= §2 pnk_two 族 ================= *)
+(* ================= Section 2: the pnk_two family ================= *)
 From Stdlib Require Import QArith.Qring Setoid.
 
-(* inv 不透明化：防 cbn [projT1] 强制 delta-展开 real_inv_pos 暴露
-   卡壳 match（destruct-let 病根）；ring 段以整投影原子通过。 *)
+(* real_inv_pos stays opaque: this prevents cbn [projT1] from
+   delta-unfolding real_inv_pos into a stuck match; the ring steps then
+   see whole projection atoms. *)
 Local Opaque real_inv_pos.
 
-(* ---- 0. 常数 ---- *)
+(* ---- 0. Constants ---- *)
 
 Definition pnk_two : Real := real_plus real_one real_one.
 
@@ -1543,28 +1677,28 @@ Qed.
 
 Definition pnk_three : Real := real_plus pnk_two real_one.
 
-(* 常数投影叶：ring 前置降元（projT1 C k → Q 字面量） *)
-Lemma pnk_one_proj : forall k : nat, projT1 real_one k == 1%Q.
-Proof. intro k. cbv [projT1 real_one]. reflexivity. Qed.
+(* Constant projection leaves: lower to Q literals before ring (projT1 C k -> Q literal). *)
+Lemma pnk_one_proj : forall k : nat, QeqT (projT1 real_one k) 1%Q.
+Proof. intro k. apply qeq_imp_qeqT. cbv [projT1 real_one]. reflexivity. Qed.
 
-Lemma pnk_zero_proj : forall k : nat, projT1 real_zero k == 0%Q.
-Proof. intro k. cbv [projT1 real_zero]. reflexivity. Qed.
+Lemma pnk_zero_proj : forall k : nat, QeqT (projT1 real_zero k) 0%Q.
+Proof. intro k. apply qeq_imp_qeqT. cbv [projT1 real_zero]. reflexivity. Qed.
 
-Lemma pnk_two_proj : forall k : nat, projT1 pnk_two k == (1 + 1)%Q.
-Proof. intro k. cbv [projT1 pnk_two real_plus real_one]. reflexivity. Qed.
+Lemma pnk_two_proj : forall k : nat, QeqT (projT1 pnk_two k) (1 + 1)%Q.
+Proof. intro k. apply qeq_imp_qeqT. cbv [projT1 pnk_two real_plus real_one]. reflexivity. Qed.
 
-Lemma pnk_three_proj : forall k : nat, projT1 pnk_three k == (1 + 1 + 1)%Q.
-Proof. intro k. cbv [projT1 pnk_three real_plus real_one]. reflexivity. Qed.
+Lemma pnk_three_proj : forall k : nat, QeqT (projT1 pnk_three k) (1 + 1 + 1)%Q.
+Proof. intro k. apply qeq_imp_qeqT. cbv [projT1 pnk_three real_plus real_one]. reflexivity. Qed.
 
-(* ---- 1. Bishop 工具箱 ---- *)
+(* ---- 1. Bishop toolbox ---- *)
 
-(* 严格序入 Bishop 形 *)
+(* Strict order into Bishop form. *)
 Lemma pnk_lt_le_b : forall x y : Real, real_lt x y -> real_le_b x y.
 Proof.
   intros x y H. apply real_le_to_le_b. unfold real_le. left. exact H.
 Qed.
 
-(* opp 的 eq 兼容（库内 grep 零命中，自建七步 setoid 链） *)
+(* real_eq compatibility of negation (seven-step setoid chain). *)
 Lemma pnk_eq_opp_compat : forall a b : Real,
   real_eq a b -> real_eq (real_opp a) (real_opp b).
 Proof.
@@ -1614,7 +1748,7 @@ Proof.
       * apply real_plus_zero.
 Qed.
 
-(* Bishop 左消去：z+x ≤_B z+y ⟹ x ≤_B y *)
+(* Bishop left cancellation: z+x <=_B z+y implies x <=_B y. *)
 Lemma pnk_le_b_cancel_l : forall z x y : Real,
   real_le_b (real_plus z x) (real_plus z y) -> real_le_b x y.
 Proof.
@@ -1672,9 +1806,9 @@ Proof.
     + exact H2.
 Qed.
 
-(* ---- 2. 锐化上切线核（共轭对抽象形） ---- *)
-(*   假设：t1·t2 == x；log 拆分 EQ；(x+1)·t1 == 2x；2·(x+1)·t2 == (x+1)² *)
-(*   结论：(x+1)·2·log x ≤_B (x−1)(x+3)。Bishop 组装纯序组合。           *)
+(* ---- 2. Sharpened upper tangent core (abstract conjugate-pair form) ---- *)
+(*   Hypotheses: t1*t2 == x; the log-split EQ; (x+1)*t1 == 2x; 2*(x+1)*t2 == (x+1)^2. *)
+(*   Conclusion: (x+1)*2*log x <=_B (x-1)(x+3). The Bishop assembly is pure order combinatorics. *)
 
 Lemma pnk_core_pair : forall (x t1 t2 : Real)
   (Hx : real_lt real_zero x) (Ht1 : real_lt real_zero t1)
@@ -1735,7 +1869,7 @@ Proof.
                                        (real_mult pnk_two
                                           (real_plus t2 (real_opp real_one))))))
     by exact (real_le_b_plus_compat _ _ _ _ S1 S2).
-  (* 左端：分配律收拢 log 项和 *)
+  (* Left side: distributivity collects the log term sum. *)
   assert (EL : real_eq
                  (real_plus (real_mult (real_plus x real_one)
                                        (real_mult pnk_two (real_log t1 Ht1)))
@@ -1766,7 +1900,7 @@ Proof.
                    (real_plus (real_log t1 Ht1) (real_log t2 Ht2)))).
       + apply real_eq_refl.
       + apply real_eq_sym. apply real_distrib. }
-  (* 拆分 EQ 运输至 log x *)
+  (* The split EQ transported to log x. *)
   assert (ES : real_eq
                  (real_mult (real_plus x real_one)
                             (real_mult pnk_two
@@ -1784,7 +1918,7 @@ Proof.
                 pnk_two (real_log x Hx)).
       + apply real_eq_refl.
       + exact Hsplit. }
-  (* 右端换形 ER：三段（环重排 / 焊接 / 环收尾） *)
+  (* Right-side transport ER in three stages: ring rearrangement / welding / ring closing. *)
   assert (ER : real_eq
                  (real_plus (real_mult (real_plus x real_one)
                                        (real_mult pnk_two
@@ -1815,10 +1949,10 @@ Proof.
                                             (real_mult pnk_two
                                                (real_opp real_one)))))).
     { apply real_eq_of_zero_diff. intro n0.
+    apply qeq_imp_qeqT.
       cbn [p2_diff p2_tvsq p2_one_minus].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
-                  match goal with |- ?g => idtac "RG3:" g end.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
                   ring. }
     assert (E2 : real_eq
                    (real_plus
@@ -1885,13 +2019,13 @@ Proof.
                    (real_mult (real_plus x (real_opp real_one))
                               (real_plus x pnk_three))).
     { apply real_eq_of_zero_diff. intro n0.
+    apply qeq_imp_qeqT.
       cbn [p2_diff p2_tvsq p2_one_minus].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
-            match goal with |- ?g => idtac "RG2:" g end.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
             ring. }
     exact (real_eq_trans _ _ _ E1 (real_eq_trans _ _ _ E2 E3)). }
-  (* 组装：SA 经 EL/ES 左运、经 ER 右运 *)
+  (* Assembly: SA transported on the left through EL/ES and on the right through ER. *)
   apply (leb3_le_b_eq_l
            (real_plus (real_mult (real_plus x real_one)
                                  (real_mult pnk_two (real_log t1 Ht1)))
@@ -1919,8 +2053,8 @@ Proof.
     + exact ER.
 Qed.
 
-(* ---- 3. 锐化上切线核（具体形）：(x+1)·2·log x ≤_B (x−1)(x+3) ---- *)
-(*   共轭对 t1 := 2x·inv(x+1)、t2 := (x+1)·inv(2)；t1·t2 == x。         *)
+(* ---- 3. Sharpened upper tangent core (concrete form): (x+1)*2*log x <=_B (x-1)(x+3) ---- *)
+(*   Conjugate pair t1 := 2x*inv(x+1), t2 := (x+1)*inv(2); t1*t2 == x. *)
 
 Theorem pnk_core : forall (x : Real) (Hx : real_lt real_zero x),
   real_le_b (real_mult (real_plus x real_one)
@@ -1958,7 +2092,7 @@ Proof.
   { apply (real_mult_positive (real_plus x real_one)
               (real_inv_pos pnk_two pnk_two_pos) Hx1).
     apply real_inv_pos_pos. }
-  (* 尺度 EQ 一：(x+1)·t1 == 2x *)
+  (* Scale EQ one: (x+1)*t1 == 2x. *)
   assert (Hsc1 : real_eq
                    (real_mult (real_plus x real_one)
                               (real_mult pnk_two
@@ -1977,11 +2111,12 @@ Proof.
                                       (real_inv_pos (real_plus x real_one)
                                                     Hx1))))
              (real_mult pnk_two x)).
-    - (* 环重排（原子化 inv 投影后 ring） *)
+    - (* Ring rearrangement (ring over projection atoms). *)
       apply real_eq_of_zero_diff. intro n0.
+      apply qeq_imp_qeqT.
       cbn [p2_diff p2_tvsq p2_one_minus].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
             ring.
     - apply (RealSetoid.real_eq_mult_compat pnk_two
                 (real_mult x
@@ -2001,7 +2136,7 @@ Proof.
           -- apply real_eq_refl.
           -- exact HU1.
         * apply real_mult_one. }
-  (* 尺度 EQ 二：2·(x+1)·t2 == (x+1)² *)
+  (* Scale EQ two: 2*(x+1)*t2 == (x+1)^2. *)
   assert (Hsc2 : real_eq
                    (real_mult pnk_two
                       (real_mult (real_plus x real_one)
@@ -2024,9 +2159,10 @@ Proof.
              (real_mult (real_plus x real_one)
                         (real_plus x real_one))).
     - apply real_eq_of_zero_diff. intro n0.
+    apply qeq_imp_qeqT.
       cbn [p2_diff p2_tvsq p2_one_minus].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
             ring.
     - apply (real_eq_trans
                 (real_mult (real_plus x real_one)
@@ -2054,7 +2190,7 @@ Proof.
                   (real_plus x real_one) (real_plus x real_one)).
         * apply real_eq_refl.
         * apply real_mult_one. }
-  (* 乘积 EQ：t1·t2 == x *)
+  (* Product EQ: t1*t2 == x. *)
   assert (Hprod : real_eq
                     (real_mult (real_mult pnk_two
                                           (real_mult x
@@ -2080,9 +2216,10 @@ Proof.
                                    (real_inv_pos pnk_two pnk_two_pos)))
              x).
     - apply real_eq_of_zero_diff. intro n0.
+    apply qeq_imp_qeqT.
       cbn [p2_diff p2_tvsq p2_one_minus].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
             ring.
     - apply (real_eq_trans
                (real_mult (real_mult x
@@ -2114,7 +2251,7 @@ Proof.
                        x real_one
                        (real_eq_refl x) (real_mult_one real_one)).
           -- apply real_mult_one. }
-  (* 拆分 EQ：log t1 + log t2 == log x *)
+  (* Split EQ: log t1 + log t2 == log x. *)
   assert (Hsplit : real_eq
                      (real_plus (real_log (real_mult pnk_two
                                                      (real_mult x
@@ -2165,7 +2302,7 @@ Proof.
            Hx Ht1p Ht2p Hprod Hsplit Hsc1 Hsc2).
 Qed.
 
-(* ---- 4. G1 全局统一形：2(p+q)·(kl(p,q)+(q−p)) ≥_B (p−q)² ---- *)
+(* ---- 4. G1 global uniform form: 2(p+q)*(kl(p,q)+(q-p)) >=_B (p-q)^2 ---- *)
 
 Theorem pnk_gap_global_B : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q),
@@ -2174,11 +2311,11 @@ Theorem pnk_gap_global_B : forall (p q : Real)
        (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p))))).
 Proof.
   intros p q Hp Hq.
-  (* X := q·inv p 的正性证书（与 real_kl_term 内部同源） *)
+  (* Positivity certificate for X := q*inv p (same shape as inside real_kl_term). *)
   assert (HX : real_lt real_zero (real_mult q (real_inv_pos p Hp)))
     by exact (real_mult_positive q (real_inv_pos p Hp) Hq
                 (real_inv_pos_pos p Hp)).
-  (* core 于 X 实例化并 ×p² 尺度 *)
+  (* The core instantiated at X and scaled by p^2. *)
   assert (HS : real_le_b
                  (real_mult p
                     (real_mult p
@@ -2269,7 +2406,7 @@ Proof.
         * apply (RealSetoid.real_eq_plus_compat q (real_mult p real_one)
                     q p (real_eq_refl q) (real_mult_one p)).
         * apply real_plus_comm. }
-  (* 焊接 EQF：coreL' + T(X-焊接形) == coreR' + p2_tvsq(X-形) *)
+  (* Welding EQF: coreL' + T(X-welded form) == coreR' + p2_tvsq(X-form). *)
   assert (EQF : real_eq
     (real_plus
        (real_mult p
@@ -2302,14 +2439,18 @@ Proof.
                         (real_plus real_one (real_opp
                                    (real_mult q (real_inv_pos p Hp))))))))).
   { apply real_eq_of_zero_diff. intro n0.
+  apply qeq_imp_qeqT.
       cbn [p2_diff p2_tvsq p2_one_minus].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
       ring. }
-  (* p2_tvsq X-形等价：(p−q)² == p·(p·((1−X)·(1−X)))——含 HE 关系的条件恒等式。
-     leg1=setoid 因子级焊接（HE 经 plus/opp compat 消化，全 Real 层，零 apply 显式
-     trans 实参）；leg2=of_zero_diff+projT1 分配配方——welded² 与 p²(1−X)² 为
-     {p,q,i} 自由原子环恒等式（手验：(p−p·q·i)² == p²(1−q·i)²），无需 HE。 *)
+  (* p2_tvsq X-form equivalence: (p-q)^2 == p*(p*((1-X)*(1-X))), a
+   conditional identity carrying the HE relation. leg1 welds at the
+   factor level with setoid rewriting (HE absorbed by plus/opp compat,
+   all Real layer); leg2 uses the of_zero_diff + projT1 distributivity
+   recipe: welded^2 and p^2(1-X)^2 are ring identities in the free
+   atoms {p, q, i} (checked by hand: (p - p*q*i)^2 == p^2(1-q*i)^2),
+   not needing HE. *)
   assert (EQD1 : real_eq
     (real_mult (real_plus p (real_opp q)) (real_plus p (real_opp q)))
     (real_mult (real_plus (real_mult p real_one)
@@ -2343,9 +2484,10 @@ Proof.
           (real_mult (real_plus real_one (real_opp (real_mult q (real_inv_pos p Hp))))
                      (real_plus real_one (real_opp (real_mult q (real_inv_pos p Hp)))))))).
   { apply real_eq_of_zero_diff. intro n0.
+  apply qeq_imp_qeqT.
     cbn [p2_diff p2_tvsq p2_one_minus].
-    repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-    rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
+    repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+    rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
     ring. }
   assert (EQD : real_eq
     (real_mult (real_plus p (real_opp q)) (real_plus p (real_opp q)))
@@ -2354,7 +2496,7 @@ Proof.
           (real_mult (real_plus real_one (real_opp (real_mult q (real_inv_pos p Hp))))
                      (real_plus real_one (real_opp (real_mult q (real_inv_pos p Hp))))))))
     by exact (real_eq_trans _ _ _ EQD1 EQD2).
-  (* klst_gap_shape：A-原形 == p·((X−1) + opp logX) *)
+  (* klst_gap_shape: the A-original form == p*((X-1) + opp logX). *)
   assert (HGAP : real_eq
     (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))
     (real_mult p
@@ -2363,8 +2505,10 @@ Proof.
                   (real_opp
                      (real_log (real_mult q (real_inv_pos p Hp)) (real_mult_positive q (real_inv_pos p Hp) Hq (real_inv_pos_pos p Hp)))))))
     by exact (klst_gap_shape p q Hp Hq).
-  (* 证书对齐：HGAP 内 log 证书（显式 real_mult_positive 项）经 real_log_wd
-     运至 HX 形——TWELD/EQF 侧的 log 恒持 HX，二者须同件方可焊接 *)
+  (* Certificate alignment: the log certificate inside HGAP (the explicit
+     real_mult_positive term) is transported to the HX form via
+     real_log_wd; the TWELD/EQF side carries HX throughout, and both
+     sides must use the same certificate before welding. *)
   assert (HGAPE : real_eq
     (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))
     (real_mult p
@@ -2390,8 +2534,8 @@ Proof.
                  (real_mult_positive q (real_inv_pos p Hp) Hq (real_inv_pos_pos p Hp))
                  HX).
         apply real_eq_refl. }
-  (* TWELD==TARGET：2·(p(X+1))·(p((X−1)−logX)) == 2·(p+q)·(kl+q−p)，
-     因子级 setoid 焊接（HE2 对称 × HGAP 对称） *)
+  (* TWELD == TARGET: 2*(p(X+1))*(p((X-1)-logX)) == 2*(p+q)*(kl+q-p),
+     welded at the factor level (HE2 symmetric x HGAP symmetric). *)
   assert (EQTW : real_eq
     (real_mult pnk_two (real_mult (real_mult p (real_plus (real_mult q (real_inv_pos p Hp)) real_one)) (real_mult p (real_plus (real_plus (real_mult q (real_inv_pos p Hp)) (real_opp real_one)) (real_opp (real_log (real_mult q (real_inv_pos p Hp)) HX))))))
     (real_mult pnk_two (real_mult (real_plus p q) (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))))).
@@ -2408,8 +2552,9 @@ Proof.
                (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))).
       + apply real_eq_sym. exact HE2.
       + apply real_eq_sym. exact HGAPE. }
-  (* EQ3：coreR'+(p−q)² == coreL'+TARGET（EQD 接 EQF 对称接 EQTW；
-     数学核：2(x²−1)−(1−x)² == (x−1)(x+3) 恰为 core） *)
+  (* EQ3: coreR' + (p-q)^2 == coreL' + TARGET (EQD composed with EQF and
+     symmetrically with EQTW; the mathematical core is
+     2(x^2-1) - (1-x)^2 == (x-1)(x+3), exactly the core inequality). *)
   assert (EQ3 : real_eq
     (real_plus (real_mult p (real_mult p (real_mult (real_plus (real_mult q (real_inv_pos p Hp)) (real_opp real_one)) (real_plus (real_mult q (real_inv_pos p Hp)) pnk_three)))) (real_mult (real_plus p (real_opp q)) (real_plus p (real_opp q))))
     (real_plus (real_mult p (real_mult p (real_mult (real_plus (real_mult q (real_inv_pos p Hp)) real_one) (real_mult pnk_two (real_log (real_mult q (real_inv_pos p Hp)) HX))))) (real_mult pnk_two (real_mult (real_plus p q) (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p))))))).
@@ -2434,7 +2579,7 @@ Proof.
                    (real_mult pnk_two (real_mult (real_plus p q) (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))))
                    (real_eq_refl (real_mult p (real_mult p (real_mult (real_plus (real_mult q (real_inv_pos p Hp)) real_one) (real_mult pnk_two (real_log (real_mult q (real_inv_pos p Hp)) HX))))))
                    EQTW))). }
-  (* HTGT：coreL'+TV² ≤_B coreL'+TARGET（HS 加法兼容 + EQ3 右端运输） *)
+  (* HTGT: coreL' + TV^2 <=_B coreL' + TARGET (HS addition compat + EQ3 transport on the right). *)
   assert (HTGT : real_le_b
     (real_plus (real_mult p (real_mult p (real_mult (real_plus (real_mult q (real_inv_pos p Hp)) real_one) (real_mult pnk_two (real_log (real_mult q (real_inv_pos p Hp)) HX))))) (p2_tvsq p q))
     (real_plus (real_mult p (real_mult p (real_mult (real_plus (real_mult q (real_inv_pos p Hp)) real_one) (real_mult pnk_two (real_log (real_mult q (real_inv_pos p Hp)) HX))))) (real_mult pnk_two (real_mult (real_plus p q) (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p))))))).
@@ -2450,40 +2595,32 @@ Proof.
       + exact HS.
       + exact (leb3_le_b_refl (p2_tvsq p q)).
     - exact EQ3. }
-  (* 闭合：coreL' 左消去（p2_tvsq δ-可转换 (p−q)²，目标即定理语句） *)
+  (* Closing: left cancellation of coreL' (p2_tvsq is delta-convertible to (p-q)^2, so the goal is exactly the theorem statement). *)
   apply (pnk_le_b_cancel_l (real_mult p (real_mult p (real_mult (real_plus (real_mult q (real_inv_pos p Hp)) real_one) (real_mult pnk_two (real_log (real_mult q (real_inv_pos p Hp)) HX)))))).
   exact HTGT.
 Qed.
 
 
-(*   ① 常数族 four/three_pos/nine/ten/nine_ten（9/10 := 9·inv 10）      *)
-(*   ② pnk_log_mirror_B：对称切线 log s ≥_B 1−1/s（s>0）                *)
-(*      链＝real_log_le_linear_B 于 inv s + log_mult 拆分 + opp_rev。    *)
-(*   ③ pnk_log1p_ge_far：S1 远支（t>1）：log(1+t) ≥_B t−t²/2            *)
-(*      （镜切线 + (1+t) 尺度消 inv：A·(1+t) == t−t²(t−1)/2 纯环恒等，   *)
-(*   ④ pnk_tvsq_pos：TV²>0（Or 前提两支；PinskerTwoPoint 缺件补齐）。    *)
-(*      kl₂ ≥ d²·(1/(2(p+q))+1/(2(2−p−q))) ≥_B (9/10)·TV²。              *)
-(*      常数步核＝4·s(2−s)+(2s−2)²==4 环恒等+平方非负 ⟹ s(2−s)≤1。      *)
-(*   coqchk 四项全 none（公理/类型在类型/不安全不动点/假设正性）；         *)
-(*   G1 禁词计数 0（头注以「禁词」代指，不落字面量）。                    *)
-(*   ⑤ pnk_pinsker_frac2（G2 主件）：kl₂ ≥_B (9/10)·TV²。               *)
-(*      装配＝pnk_gap_global_B×2（(p,q) 支与 (1−p,1−q) 支各              *)
-(*      d²≤2aA / d²≤2bB）+ 正缩放消 inv（real_inv_pos_correct 因子级     *)
-(*      （核心＝s(2−s)≤_B 1 ⟸ 4·s(2−s)+(2s−2)²==4 环恒等+平方非负）。    *)
-(*   诚实边界：S1 近支/S2（−log(1−y) ≥ y+y²/2）未落。实测：一阶      *)
-(*   三明治族（切线+对称+整数 k 嵌套 [1−(1+s)^{−k}]/k）的 s² 系数恒为     *)
-(*   −(k+1)/(2k) < −1/2，严格低于所需 −1/2（数值核 361 点同证），即      *)
-(*   首阶引擎无论怎样嵌套都不可能闭合 S2——需真二阶核（交替级数截断/     *)
-(*   0.9 合成界 361 个 (p,q) 采样 assert 全过（bound/kl₂ 最小 0.30）。    *)
+(* Constant family four/three/nine/ten/nine_ten with positivity
+   (9/10 := 9 * inv 10); the mirror tangent line log s >=_B 1 - 1/s for
+   s > 0 (real_log_le_linear_B at inv s, the log-mult split and the
+   order-reversal lemma); the TV^2 positivity lemma over both branches
+   of the strict-order premise; the fracsum main piece
+   kl2 >= d^2 * (1/(2(p+q)) + 1/(2(2-p-q))) with the constant step
+   closed by the ring identity 4*s(2-s) + (2s-2)^2 == 4 plus square
+   nonnegativity, giving s(2-s) <= 1; and the 9/10 Pinsker main piece
+   kl2 >=_B (9/10)*TV^2 assembled from two instances of the global gap
+   (the (p,q) branch and the (1-p,1-q) branch) with positive scaling
+   absorbing the inverses factorwise via real_inv_pos_correct. *)
 
-(* ---- 5. 常数族 ---- *)
+(* ---- 5. Constant family ---- *)
 
 Definition pnk_four : Real := real_mult pnk_two pnk_two.
 
-(* ---- 常数投影叶补：pnk_four ---- *)
+(* Constant projection leaf for pnk_four. *)
 
-Lemma pnk_four_proj : forall k : nat, projT1 pnk_four k == (1 + 1 + 1 + 1)%Q.
-Proof. intro k. cbv [projT1 pnk_four pnk_two real_one real_plus real_mult]. reflexivity. Qed.
+Lemma pnk_four_proj : forall k : nat, QeqT (projT1 pnk_four k) (1 + 1 + 1 + 1)%Q.
+Proof. intro k. apply qeq_imp_qeqT. cbv [projT1 pnk_four pnk_two real_one real_plus real_mult]. reflexivity. Qed.
 
 
 
@@ -2533,7 +2670,7 @@ Proof.
            (RealSetoid.real_lt_id_r (real_plus real_one real_zero)
               (real_plus real_one pnk_nine) pnk_ten
               (real_eq_of_zero_diff (real_plus real_one pnk_nine) pnk_ten
-                 (fun n0 => eq_refl))
+                 (fun n0 => id_refl))
               (real_lt_plus_translate real_one real_zero pnk_nine
                  pnk_nine_pos))).
 Qed.
@@ -2564,7 +2701,7 @@ Proof.
   apply pnk_lt_le_b. exact pnk_nine_ten_lt_one.
 Qed.
 
-(* 纯组合子环化简件（零 real_eq_of_zero_diff，绕开 setoid 侧目标） *)
+(* Pure combinatorial ring simplification (no real_eq_of_zero_diff, avoiding the setoid-side goal). *)
 Lemma pnk_eq_add_shuffle : forall a c : Real,
   real_eq (real_plus (real_opp a) (real_plus a c)) c.
 Proof.
@@ -2640,7 +2777,7 @@ Proof.
                  (real_plus_comm real_zero b) (real_plus_zero b)).
 Qed.
 
-(* ---- 6. 对称切线：log s ≥_B 1 − 1/s ---- *)
+(* ---- 6. Mirror tangent line: log s >=_B 1 - 1/s ---- *)
 
 Lemma pnk_log_mirror_B : forall (s : Real) (Hs : real_lt real_zero s),
   real_le_b (real_plus real_one (real_opp (real_inv_pos s Hs)))
@@ -2700,9 +2837,10 @@ Proof.
            (real_plus real_one (real_opp (real_inv_pos s Hs)))
            (real_log s Hs)).
   - apply real_eq_of_zero_diff. intro n0.
+  apply qeq_imp_qeqT.
     cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-    repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-    rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
+    repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+    rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
     ring.
   - apply (leb3_le_b_eq_r
              (real_opp (real_plus (real_inv_pos s Hs) (real_opp real_one)))
@@ -2717,14 +2855,15 @@ Proof.
       * apply pnk_eq_double_opp.
 Qed.
 
-(* ---- 7. S1 远支：t>1 ⟹ log(1+t) ≥_B t−t²/2 ---- *)
+(* ---- 7. S1 far branch (t > 1: log(1+t) >=_B t - t^2/2) ---- *)
 
-(* S1 远支（t>1: log(1+t) ≥_B t−t²/2）已测绘未落：其恒等式块
-   (t−t²h)(1+t) == t−t²(t−1)h 依赖 h·pnk_two==1（h:=inv 2）条件环，
-   纯 ring 不可闭（h 原子化后非恒等式），需 real_inv_pos_correct 因子级
-   运输再组装，机械量 ≈40–60 行，遗留 R7 与 S1 近支/S2 同批。 *)
+(* Open analytic slot in this module: the identity block of the far
+   branch depends on the conditional ring fact inv(2)*pnk_two == 1,
+   which pure ring cannot close once the inverse becomes an atom; the
+   assembly needs factorwise transport via real_inv_pos_correct and is
+   not carried out here. *)
 
-(* ---- 8. TV² 正性（PinskerTwoPoint 缺件补齐） ---- *)
+(* ---- 8. TV^2 positivity ---- *)
 
 Lemma pnk_tvsq_pos : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -2745,30 +2884,33 @@ Proof.
     exact (real_mult_positive (p2_diff p q) (p2_diff p q) Hpq0 Hpq0).
 Qed.
 
-(* ---- 9. G2 主件：kl₂ ≥_B (9/10)·TV² ---- *)
+(* ---- 9. G2 main piece: kl2 >=_B (9/10)*TV^2 ---- *)
 
 Lemma pnk_tvsq_onem : forall p q : Real,
   real_eq (p2_tvsq (p2_one_minus p) (p2_one_minus q)) (p2_tvsq p q).
 Proof.
   intros p q. apply real_eq_of_zero_diff. intro n0.
+  apply qeq_imp_qeqT.
   cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-  repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-  rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj.
+  repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+  rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
   ring.
   all: try (exact n0).
 Qed.
 
-(*   10.1 pnk_kl2_ge_fracsum：kl₂ ≥ d²·(1/(2(p+q))+1/(2(2−p−q)))。      *)
-(*        装配＝pnk_gap_global_B×2 + leb3_le_b_pos_scale 消 inv           *)
-(*        （real_inv_pos_correct 因子级焊接）+ p2_one_minus_diff         *)
-(*        支内消去 + real_distrib 合流 + kl₂ 定义面环化简。                 *)
-(*   10.2 pnk_pinsker_frac2（0.9 档主件）：kl₂ ≥ (9/10)·TV²。            *)
-(*        常数步核：4·s(2−s)+(2s−2)²==4 环恒等（RIDENT）+                *)
-(*        real_square_nonneg_B ⟹ s(2−s) ≤ 1（HX4 缩 inv4=HX1）；         *)
-(*        EQE：(i1+i2)·MM == 4 ⟹ 1 == (i1+i2)·s(2−s)（EQ4/EQ4M）；       *)
-(*        故 1 ≤ (i1+i2)（HTEN）≥ 9/10 ⟹ pos_scale 合成闭合。           *)
+(* 10.1 pnk_kl2_ge_fracsum: kl2 >= d^2 * (1/(2(p+q)) + 1/(2(2-p-q))),
+   assembled from two pnk_gap_global_B instances with positive scaling
+   absorbing the inverses factorwise (real_inv_pos_correct), the
+   in-branch cancellation via p2_one_minus_diff, real_distrib
+   confluence, and the kl2 definitional ring simplification.
+   10.2 pnk_pinsker_frac2 (the 9/10 main piece): kl2 >= (9/10)*TV^2.
+   Constant step core: the ring identity 4*s(2-s) + (2s-2)^2 == 4
+   (RIDENT) plus real_square_nonneg_B give s(2-s) <= 1 (HX4 shrunk by
+   inv4 = HX1); EQE: (i1+i2)*MM == 4 gives 1 == (i1+i2)*s(2-s)
+   (EQ4/EQ4M); hence 1 <= (i1+i2) (HTEN) >= 9/10 closes by positive
+   scaling. *)
 
-(* ---- 10.1 fracsum 主件 ---- *)
+(* ---- 10.1 fracsum main piece ---- *)
 
 Theorem pnk_kl2_ge_fracsum : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -2848,10 +2990,10 @@ Proof.
                      (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s)))
                (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))).
       + apply real_eq_of_zero_diff. intro n0.
+      apply qeq_imp_qeqT.
         cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-        repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-        rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-                ?pnk_four_proj.
+        repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+        rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
         ring.
         all: try (exact n0).
       + apply (real_eq_trans
@@ -2979,10 +3121,10 @@ Proof.
                     (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)
                     (real_plus (p2_one_minus q) (real_opp (p2_one_minus p))))).
         + apply real_eq_of_zero_diff. intro n0.
+        apply qeq_imp_qeqT.
           cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-          repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-          rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-                  ?pnk_four_proj.
+          repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+          rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
           ring.
           all: try (exact n0).
         + apply (real_eq_trans
@@ -3190,16 +3332,16 @@ Proof.
                     (real_plus p (real_opp q)))
                  T1 T2).
       + apply real_eq_of_zero_diff. intro n0.
+      apply qeq_imp_qeqT.
         cbn [p2_kl2].
-        repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-        rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-                ?pnk_four_proj.
+        repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+        rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
         ring.
         all: try (exact n0). }
   exact T3.
 Qed.
 
-(* ---- 10.2 0.9 档主件：kl₂ ≥ (9/10)·TV² ---- *)
+(* ---- 10.2 The 9/10 main piece: kl2 >= (9/10)*TV^2 ---- *)
 
 Theorem pnk_pinsker_frac2 : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -3241,7 +3383,7 @@ Proof.
                    H2b)).
   assert (HPOS : real_lt real_zero (p2_tvsq p q))
     by exact (pnk_tvsq_pos p q Hp Hq Hp1 Hq1 Hne).
-  (* E1：(inv B1)·(B1·B2) == B2（assoc + inv_correct + mult_one） *)
+  (* E1: (inv B1)*(B1*B2) == B2 (assoc + inv_correct + mult_one). *)
   assert (E1 : real_eq
                  (real_mult (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s)
                             (real_mult
@@ -3319,7 +3461,7 @@ Proof.
                             (real_plus (p2_one_minus p) (p2_one_minus q)))).
       * apply real_mult_comm.
       * apply real_mult_one. }
-  (* E2：(inv B2)·(B1·B2) == B1 *)
+  (* E2: (inv B2)*(B1*B2) == B1. *)
   assert (E2 : real_eq
                  (real_mult
                     (real_inv_pos
@@ -3353,10 +3495,10 @@ Proof.
                 (real_mult pnk_two (real_plus p q)))
              (real_mult pnk_two (real_plus p q))).
     - apply real_eq_of_zero_diff. intro n0.
+    apply qeq_imp_qeqT.
       cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-              ?pnk_four_proj.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
       ring.
       all: try (exact n0).
     - apply (real_eq_trans
@@ -3421,7 +3563,7 @@ Proof.
                  (real_mult pnk_two (real_plus p q))).
         * apply real_mult_comm.
         * apply real_mult_one. }
-  (* EB：B2+B1 == 4（环化简） *)
+  (* EB: B2 + B1 == 4 (ring simplification). *)
   assert (EB : real_eq
                  (real_plus
                     (real_mult pnk_two
@@ -3429,13 +3571,13 @@ Proof.
                     (real_mult pnk_two (real_plus p q)))
                  pnk_four).
   { apply real_eq_of_zero_diff. intro n0.
+  apply qeq_imp_qeqT.
     cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-    repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-    rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-            ?pnk_four_proj.
+    repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+    rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
     ring.
     all: try (exact n0). }
-  (* EQE：(i1+i2)·(B1·B2) == 4 *)
+  (* EQE: (i1+i2)*(B1*B2) == 4. *)
   assert (EQE : real_eq
                   (real_mult
                      (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))
@@ -3474,7 +3616,7 @@ Proof.
                E1 E2).
           -- exact EB. }
 
-  (* EQMM：MM == 4·(s·(2−s))（环化简） *)
+  (* EQMM: MM == 4*(s*(2-s)) (ring simplification). *)
   assert (EQMM : real_eq
                    (real_mult
                       (real_mult pnk_two (real_plus p q))
@@ -3486,13 +3628,13 @@ Proof.
                                          (real_plus (p2_one_minus p)
                                                     (p2_one_minus q))))).
   { apply real_eq_of_zero_diff. intro n0.
+  apply qeq_imp_qeqT.
     cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-    repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-    rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-            ?pnk_four_proj.
+    repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+    rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
     ring.
     all: try (exact n0). }
-  (* RIDENT：4·s(2−s) + (2s−2)² == 4（环恒等式核） *)
+  (* RIDENT: 4*s(2-s) + (2s-2)^2 == 4 (ring identity core). *)
   assert (RIDENT : real_eq
                      (real_plus
                         (real_mult pnk_four
@@ -3506,13 +3648,13 @@ Proof.
                                       (real_opp pnk_two))))
                      pnk_four).
   { apply real_eq_of_zero_diff. intro n0.
+  apply qeq_imp_qeqT.
     cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-    repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-    rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-            ?pnk_four_proj.
+    repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+    rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
     ring.
     all: try (exact n0). }
-  (* HX4：4·s(2−s) ≤ 4（平方非负+环恒等） *)
+  (* HX4: 4*s(2-s) <= 4 (square nonnegativity + ring identity). *)
   assert (HX4 : real_le_b
                   (real_mult pnk_four
                              (real_mult (real_plus p q)
@@ -3544,10 +3686,10 @@ Proof.
                   (real_mult pnk_four (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))))
                   (real_mult (real_plus (real_mult pnk_two (real_plus p q)) (real_opp pnk_two)) (real_plus (real_mult pnk_two (real_plus p q)) (real_opp pnk_two))))).
       + apply real_eq_of_zero_diff. intro n0.
+      apply qeq_imp_qeqT.
         cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-        repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-        rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-                ?pnk_four_proj.
+        repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+        rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
         ring.
         all: try (exact n0).
       + apply (real_le_b_plus_compat
@@ -3558,7 +3700,7 @@ Proof.
                  (leb3_le_b_refl (real_mult pnk_four (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q)))))
                  (real_square_nonneg_B (real_plus (real_mult pnk_two (real_plus p q)) (real_opp pnk_two)))).
     - exact RIDENT. }
-  (* EQ4M：MM·inv4 == s(2−s) *)
+  (* EQ4M: MM*inv4 == s(2-s). *)
   assert (EQ4M : real_eq
                    (real_mult
                       (real_mult
@@ -3610,10 +3752,10 @@ Proof.
                (real_mult (real_plus p q)
                           (real_plus (p2_one_minus p) (p2_one_minus q)))).
       + apply real_eq_of_zero_diff. intro n0.
+      apply qeq_imp_qeqT.
         cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-        repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-        rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-                ?pnk_four_proj.
+        repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+        rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
         ring.
         all: try (exact n0).
       + apply (real_eq_trans
@@ -3637,7 +3779,7 @@ Proof.
         -- apply real_eq_refl.
         -- exact (real_inv_pos_correct pnk_four pnk_four_pos).
         * apply real_mult_one. }
-  (* EQ4：1 == s(2−s)·(i1+i2) *)
+  (* EQ4: 1 == s(2-s)*(i1+i2). *)
   assert (EQ4 : real_eq real_one
                   (real_mult (real_mult (real_plus p q)
                                         (real_plus (p2_one_minus p)
@@ -3658,7 +3800,7 @@ Proof.
         * apply real_eq_sym. apply real_mult_assoc.
         * apply (real_eq_trans (real_mult (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)) (real_mult (real_mult (real_mult pnk_two (real_plus p q)) (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q)))) (real_inv_pos pnk_four pnk_four_pos))) (real_mult (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)) (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q)))) (real_mult (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))) (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)))).
           -- exact (RealSetoid.real_eq_mult_compat (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)) (real_mult (real_mult (real_mult pnk_two (real_plus p q)) (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q)))) (real_inv_pos pnk_four pnk_four_pos)) (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)) (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))) (real_eq_refl (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))) EQ4M).
-          -- apply real_mult_comm. }  (* HX1：s(2−s) ≤ 1（HX4 缩 inv4） *)
+          -- apply real_mult_comm. }  (* HX1: s(2-s) <= 1 (HX4 shrunk by inv4). *)
   assert (HX1 : real_le_b (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))) real_one).
   { apply (leb3_le_b_eq_r (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))) (real_mult pnk_four (real_inv_pos pnk_four pnk_four_pos)) real_one).
     - apply (leb3_le_b_eq_l (real_mult (real_inv_pos pnk_four pnk_four_pos) (real_mult pnk_four (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))))) (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))) (real_mult pnk_four (real_inv_pos pnk_four pnk_four_pos))).
@@ -3666,10 +3808,10 @@ Proof.
                  (real_mult (real_mult (real_inv_pos pnk_four pnk_four_pos) pnk_four) (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))))
                  (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q)))).
         * apply real_eq_of_zero_diff. intro n0.
+        apply qeq_imp_qeqT.
           cbn [p2_diff p2_tvsq p2_one_minus p2_kl2].
-          repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-          rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj, ?pnk_three_proj,
-                  ?pnk_four_proj.
+          repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+          rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
           ring.
           all: try (exact n0).
         * apply (real_eq_trans
@@ -3681,7 +3823,7 @@ Proof.
       + apply (leb3_le_b_eq_r (real_mult (real_inv_pos pnk_four pnk_four_pos) (real_mult pnk_four (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))))) (real_mult (real_inv_pos pnk_four pnk_four_pos) pnk_four) (real_mult pnk_four (real_inv_pos pnk_four pnk_four_pos))).
         * exact (leb3_le_b_pos_scale_l (real_mult pnk_four (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q)))) pnk_four (real_inv_pos pnk_four pnk_four_pos) HX4 (real_inv_pos_pos pnk_four pnk_four_pos)).
         * apply real_mult_comm.
-    - exact (real_inv_pos_correct pnk_four pnk_four_pos). }  (* HTEN：9/10 ≤ i1+i2 *)
+    - exact (real_inv_pos_correct pnk_four pnk_four_pos). }  (* HTEN: 9/10 <= i1+i2. *)
   assert (HTEN : real_le_b pnk_nine_ten (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))).
   { apply (real_le_b_trans pnk_nine_ten real_one (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))).
     - exact pnk_nine_ten_le_one.
@@ -3690,7 +3832,7 @@ Proof.
       + apply (leb3_le_b_eq_r (real_mult (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))) (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))) (real_mult real_one (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))) (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))).
         * exact (leb3_le_b_pos_scale (real_mult (real_plus p q) (real_plus (p2_one_minus p) (p2_one_minus q))) real_one (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)) HX1 HSUM).
         * apply (real_eq_trans (real_mult real_one (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))) (real_mult (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)) real_one) (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)) (real_mult_comm real_one (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b))) (real_mult_one (real_plus (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s) (real_inv_pos (real_mult pnk_two (real_plus (p2_one_minus p) (p2_one_minus q))) H2b)))). }
-  (* 闭合：9/10·d² ≤ (i1+i2)·d² == d²·(i1+i2) ≤ kl₂（fracsum） *)
+  (* Closing: (9/10)*d^2 <= (i1+i2)*d^2 == d^2*(i1+i2) <= kl2 (fracsum). *)
   apply (real_le_b_trans
            (real_mult pnk_nine_ten (p2_tvsq p q))
            (real_mult
@@ -3732,106 +3874,87 @@ Proof.
     + exact (pnk_kl2_ge_fracsum p q Hp Hq Hp1 Hq1 Hne).
 Qed.
 
-(* ---- 文尾假设审计 ---- *)
-Print Assumptions pnk_core.
-Print Assumptions pnk_gap_global_B.
-Print Assumptions pnk_log_mirror_B.
-Print Assumptions pnk_tvsq_pos.
-Print Assumptions pnk_tvsq_onem.
-Print Assumptions pnk_kl2_ge_fracsum.
-Print Assumptions pnk_pinsker_frac2.
+(* Q-layer alternating truncation family: the S1 core even truncation
+   polynomial P4(x) := x - x^2/2 + x^3/3 - x^4/4 (log(1+x) >= P4(x) on
+   [0,1]), and the constant-2 keystone: the AM-GM quadruple lemma
+   4ab <=_B (a+b)^2 (connected directly to the ring identity
+   (a+b)^2 == 4ab + (a-b)^2 and square nonnegativity) with the in-branch
+   quadruple confluence main piece. *)
 
-(*   ① Q 层交替截断族（G1-Q 件）：S1 核多项式参数位 P4 := x−x²/2+x³/3−x⁴/4  *)
-(*     「Q 层有限和族基建」的首块。                                   *)
-(*   ② 常数 2 键石（G2 键件）：AM-GM 四倍件 4ab ≤_B (a+b)²（平方非负    *)
-(*     环恒等 (a+b)² == 4ab+(a−b)² 直连）+ 支内四倍合流主件             *)
-(*     装配（A ≥ d²/(2p) ⟕ B ≥ d²/(2(1−q)) 合流 (p+q−1)² ≥ 0）的       *)
-(*     秩序件。                                                       *)
-(*   系）；对称侧双切线合流族二阶系数 Σλᵢ²>0 恒正，数学上到不了 S2      *)
-(*   _tpnska_r8_sanity.py 数值账：S1 25 点/S2 24 点/装配 342 点零违反，  *)
-(*   2·TV² ≤ KL 最小余量 0.0033·d²）。常数 2 装配图：                   *)
-(*   p>q 支 A := p·g(q/p) ≥ d²/(2p)（S2-核）＋ B := (1−p)·g(Y) ≥        *)
-(*   d²/(2(1−q))（pnk_core 于 Y=(1−q)/(1−p)）；合流=本节 pnk_conf4_     *)
-
-
-
-(* S1 核偶截断多项式（log(1+x) ≥ P4(x)，x∈[0,1]） *)
+(* The S1 core even truncation polynomial (log(1+x) >= P4(x) on [0,1]). *)
 Definition pnk_s1_poly (x : Q) : Q :=
   x - x*x*(1#2) + x*x*x*(1#3) - x*x*x*x*(1#4).
 
-(* Qeq ≤ 桥（DTPT_Entropy xq_Qeq_le 同款；Q 等式给非严格序） *)
-Lemma pnk_qeq_le : forall x y : Q, x == y -> (x <= y)%Q.
+(* Qeq-to-order bridge: a Q equality gives the non-strict order
+   (decidable Set faces; the == face is carried by w2t_qeq_le). *)
+Lemma pnk_qeq_le : forall x y : Q, QeqT x y -> QleT' x y.
 Proof.
-  intros [nx dx] [ny dy] Hxy. unfold Qeq in Hxy; simpl in Hxy.
-  unfold Qle; simpl.
-  (* Qeq 前件即两侧交叉积的 Z 相等：目标亦为交叉积的 Z 序，            *)
-  (* 等式重写后余下的相等序由 Z.le_refl 构造                            *)
-  rewrite Hxy.
-  apply Z.le_refl.
+  intros x y Hxy.
+  apply qeq_le.
+  exact Hxy.
 Qed.
 
-(* 常数正性：0 ≤ 1/5（余项参数位系数） *)
-Lemma pnk_qpos_1_5 : Qle 0 (1#5).
+(* Constant positivity: 0 <= 1/5 (remainder-slot coefficient). *)
+Lemma pnk_qpos_1_5 : QleT' 0 (1#5).
 Proof.
+  apply Qle_to_QleT'.
   unfold Qle, Qnum, Qden; cbn [Qnum Qden].
-  (* 目标即 Z 序 0·den(1/5) ≤ 1·den(0)：乘法以 Z.mul_0_l/Z.mul_1_l      *)
-  (* 显式归约，余下 0 ≤ 1 由 Z.lt_le_incl 与 1 的正性见证               *)
-  (* Pos2Z.is_pos 构造                                                  *)
   rewrite Z.mul_0_l, Z.mul_1_l.
   apply Z.lt_le_incl.
   exact (Pos2Z.is_pos 1%positive).
 Qed.
 
-(* 尾增量换形（纯环）：x³/3−x⁴/4 == x³·(4−3x)·(1/12) *)
+(* Tail-increment shape (pure ring): x^3/3 - x^4/4 == x^3*(4-3x)*(1/12). *)
 Lemma pnk_s1_tail2_shape : forall x : Q,
-  x*x*x*(1#3) - x*x*x*x*(1#4) == x*x*x*(4 - 3*x)*(1#12).
-Proof. intros x. ring. Qed.
+  QeqT (x*x*x*(1#3) - x*x*x*x*(1#4)) (x*x*x*(4 - 3*x)*(1#12)).
+Proof. intros x. apply qeq_imp_qeqT. ring. Qed.
 
-(* 偶截断单调尾步件（深度 2 实例）：x³(4−3x)/12 ≥ 0（x∈[0,1]）
-   —— P4 ≥ P2 的尾增量非负；证法＝Q 层保号乘法显式链（Qmult_le_0_compat）：
-   0 ≤ x ≤ 1 ⟹ x³ ≥ 0 且 4−3x ≥ 4−3 == 1 > 0（乘法保序与反号保序），
-   逐级保号收束；深度 m 的同型件同构展开（单跳）。 *)
+(* Even-truncation monotone tail step (depth-2 instance):
+   x^3(4-3x)/12 >= 0 on [0,1] -- the nonnegative tail increment giving
+   P4 >= P2. Method: explicit Q sign-preserving multiplication chains
+   (Qmult_le_0_compat): 0 <= x <= 1 gives x^3 >= 0 and 4-3x >= 1 > 0. *)
 Lemma pnk_s1_tail2_nonneg : forall x : Q,
-  Qle 0 x -> Qle x 1 -> Qle 0 (x*x*x*(4 - 3*x)*(1#12)).
+  QleT' 0 x -> QleT' x 1 -> QleT' 0 (x*x*x*(4 - 3*x)*(1#12)).
 Proof.
   intros x Hx0 Hx1.
-  (* ① x³ ≥ 0：非负数乘法保号（Qmult_le_0_compat 两步显式实参） *)
+  apply Qle_to_QleT'.
+  (* x^3 >= 0 *)
   assert (Hx3 : Qle 0 (x*x*x)).
   { apply (Qmult_le_0_compat (x*x) x).
-    - apply (Qmult_le_0_compat x x); exact Hx0.
-    - exact Hx0. }
-  (* ② 0 ≤ 3 与 3*x ≤ 3：乘法右单调（Qmult_le_compat_r）+ 1*3 == 3 桥 *)
+    - apply (Qmult_le_0_compat x x); exact (QleT'_to_Qle _ _ Hx0).
+    - exact (QleT'_to_Qle _ _ Hx0). }
+  (* 0 <= 3 and 3*x <= 3 *)
   assert (H0le3 : Qle 0 3).
   { unfold Qle, Qnum, Qden; cbn [Qnum Qden].
     rewrite Z.mul_0_l, Z.mul_1_r.
     apply Z.lt_le_incl. exact (Pos2Z.is_pos 3%positive). }
   assert (H3x : Qle (3*x) 3).
   { apply (Qle_trans (3*x) (x*3) 3).
-    - apply pnk_qeq_le. apply Qmult_comm.
+    - apply w2t_qeq_le. apply Qmult_comm.
     - apply (Qle_trans (x*3) (1*3) 3).
-      + apply (Qmult_le_compat_r x 1 3); [exact Hx1 | exact H0le3].
-      + apply pnk_qeq_le. apply Qmult_1_l. }
-  (* ③ 3*x ≤ 3 ⟹ −3 ≤ −(3*x)（Qopp_le_compat），左加 4 保序：       *)
-  (*    0 ≤ 1 == 4 + −3 ≤ 4 + −(3*x)，即 0 ≤ 4 − 3*x。               *)
+      + apply (Qmult_le_compat_r x 1 3);
+          [exact (QleT'_to_Qle _ _ Hx1) | exact H0le3].
+      + apply w2t_qeq_le. apply Qmult_1_l. }
+  (* 3*x <= 3 gives -3 <= -(3*x); add 4 on the left: 0 <= 4 - 3*x. *)
   assert (HtailP : Qle 0 (4 + (-(3*x)))).
   { apply (Qle_trans 0 (4 + (-3)) (4 + (-(3*x)))).
     - apply (Qle_trans 0 1 (4 + (-3))).
-      + exact Qle_0_1.
+      + apply QleT'_to_Qle. apply Qle_0_1.
       + assert (Hz : (4 + (-3) == 1)%Q) by ring.
-        apply pnk_qeq_le. exact (Qeq_sym (4 + (-3)) 1 Hz).
+        apply w2t_qeq_le. exact (Qeq_sym (4 + (-3)) 1 Hz).
     - apply (Qplus_le_compat 4 4 (-3) (-(3*x))).
       + apply Qle_refl.
       + exact (Qopp_le_compat (3*x) 3 H3x). }
   assert (Htail : Qle 0 (4 - 3*x)).
   { apply (Qle_trans 0 (4 + (-(3*x))) (4 - 3*x)).
     - exact HtailP.
-    - apply pnk_qeq_le. reflexivity. }
-  (* ④ 0 ≤ 1/12：num/den 降 Z 显式构造（0·den(1/12) ≤ 1·den(0)） *)
+    - apply w2t_qeq_le. reflexivity. }
+  (* 0 <= 1/12 *)
   assert (Hq12 : Qle 0 (1#12)).
   { unfold Qle, Qnum, Qden; cbn [Qnum Qden].
     rewrite Z.mul_0_l, Z.mul_1_l.
     apply Z.lt_le_incl. exact (Pos2Z.is_pos 1%positive). }
-  (* ⑤ 汇合：0 ≤ x³·(4−3x)·(1/12) 由保号乘法两级收束 *)
+  (* Close by two levels of sign-preserving multiplication. *)
   apply (Qmult_le_0_compat (x*x*x*(4 - 3*x)) (1#12)).
   - apply (Qmult_le_0_compat (x*x*x) (4 - 3*x)).
     + exact Hx3.
@@ -3839,32 +3962,34 @@ Proof.
   - exact Hq12.
 Qed.
 
-(* 余项参数位非负（深度 3 实例）：x⁵/5 ≥ 0 —— P5 == P4 + x⁵/5 的显式余项
-   （S1 陈述：log(1+x) ≥ P4(x) 且 P5−P4 == x⁵/5，Q 层参数位宽恒等）。 *)
+(* Remainder-slot nonnegativity (depth-3 instance): x^5/5 >= 0 -- the
+   explicit remainder of P5 == P4 + x^5/5. *)
 Lemma pnk_s1_rem_nonneg : forall x : Q,
-  Qle 0 x -> Qle 0 (x*x*x*x*x*(1#5)).
+  QleT' 0 x -> QleT' 0 (x*x*x*x*x*(1#5)).
 Proof.
   intros x Hx0.
-  (* ① x⁴ ≥ 0：非负数乘法保号三级链（Qmult_le_0_compat 显式实参） *)
+  apply Qle_to_QleT'.
+  (* x^4 >= 0 *)
   assert (Hx4 : Qle 0 (x*x*x*x)).
   { apply (Qmult_le_0_compat (x*x*x) x).
     - apply (Qmult_le_0_compat (x*x) x).
-      + apply (Qmult_le_0_compat x x); exact Hx0.
-      + exact Hx0.
-    - exact Hx0. }
-  (* ② 0 ≤ 1/5：num/den 降 Z 显式构造（0·den(1/5) ≤ 1·den(0)） *)
+      + apply (Qmult_le_0_compat x x); exact (QleT'_to_Qle _ _ Hx0).
+      + exact (QleT'_to_Qle _ _ Hx0).
+    - exact (QleT'_to_Qle _ _ Hx0). }
+  (* 0 <= 1/5 *)
   assert (Hq5 : Qle 0 (1#5)).
   { unfold Qle, Qnum, Qden; cbn [Qnum Qden].
     rewrite Z.mul_0_l, Z.mul_1_l.
     apply Z.lt_le_incl. exact (Pos2Z.is_pos 1%positive). }
-  (* ③ 汇合：0 ≤ x⁵·(1/5)，x⁵ == x⁴·x 由保号乘法收束 *)
+  (* Close: x^5 == x^4 * x. *)
   apply (Qmult_le_0_compat (x*x*x*x*x) (1#5)).
-  - apply (Qmult_le_0_compat (x*x*x*x) x); [exact Hx4 | exact Hx0].
+  - apply (Qmult_le_0_compat (x*x*x*x) x);
+      [exact Hx4 | exact (QleT'_to_Qle _ _ Hx0)].
   - exact Hq5.
 Qed.
 
 
-(* 环恒等式：(a+b)² == 4ab + (a−b)² *)
+(* Ring identity: (a+b)^2 == 4ab + (a-b)^2. *)
 Lemma pnk_sq_split_eq : forall a b : Real,
   real_eq (real_mult (real_plus a b) (real_plus a b))
           (real_plus (real_mult pnk_four (real_mult a b))
@@ -3873,13 +3998,14 @@ Lemma pnk_sq_split_eq : forall a b : Real,
 Proof.
   intros a b.
   apply real_eq_of_zero_diff. intro n0.
-  repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-  rewrite ?pnk_four_proj.
+  apply qeq_imp_qeqT.
+  repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+  rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
   ring.
   all: try (exact n0).
 Qed.
 
-(* AM-GM 四倍件：4ab ≤_B (a+b)²（无前提；链=平方非负 + 环恒等式换形） *)
+(* AM-GM quadruple lemma: 4ab <=_B (a+b)^2 (no premises; square nonnegativity + ring identity transport). *)
 Lemma pnk_amgm4_B : forall a b : Real,
   real_le_b (real_mult pnk_four (real_mult a b))
             (real_mult (real_plus a b) (real_plus a b)).
@@ -3906,10 +4032,11 @@ Proof.
     apply pnk_sq_split_eq.
 Qed.
 
-(* 支内四倍合流主件（常数 2 键石）：0<q、0<1−p、q ≤_B p ⟹
-   4·q·(1−p) ≤_B q+(1−p)。
-   链：4q(1−p) ≤_B (q+(1−p))² [amgm4] ≤_B (q+(1−p))·1 [正尺度 pos_scale
-   于 q+(1−p) ≤_B 1（q ≤_B p 右加 1−p + 换形 p+(1−p)==1）] == q+(1−p)。 *)
+(* In-branch quadruple confluence main piece (the constant-2 keystone):
+   0 < q, 0 < 1-p, q <=_B p imply 4*q*(1-p) <=_B q+(1-p).
+   Chain: 4q(1-p) <=_B (q+(1-p))^2 [amgm4] <=_B (q+(1-p))*1 [positive
+   scaling at q+(1-p) <=_B 1, from q <=_B p by adding 1-p on the right
+   and the identity p+(1-p) == 1] == q+(1-p). *)
 Theorem pnk_conf4_branch : forall p q : Real,
   real_lt real_zero q ->
   real_lt real_zero (p2_one_minus p) ->
@@ -3928,9 +4055,10 @@ Proof.
       + exact Hqp.
       + apply leb3_le_b_refl.
     - apply real_eq_of_zero_diff. intro n0.
+    apply qeq_imp_qeqT.
       cbn [p2_one_minus].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
       ring.
       all: try (exact n0). }
   apply (real_le_b_trans (real_mult pnk_four (real_mult q (p2_one_minus p)))
@@ -3945,40 +4073,21 @@ Proof.
     + apply (leb3_le_b_pos_scale (real_plus q (p2_one_minus p)) real_one
                (real_plus q (p2_one_minus p)) Hsum Hcpos).
     + apply real_eq_of_zero_diff. intro n0.
+    apply qeq_imp_qeqT.
       cbn [p2_one_minus].
-      repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-      rewrite ?pnk_one_proj, ?pnk_zero_proj.
+      repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+      rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
       ring.
       all: try (exact n0).
 Qed.
 
-Print Assumptions pnk_amgm4_B.
-Print Assumptions pnk_conf4_branch.
-(*   相位=编译重；纯追加（af_ 冻结纪律，不动上文 35 Qed 任何一行）。    *)
-(* 早期三项对照（诚实口径）：*)
-(*   第 6 项（G3 阶梯）本节执行闭合：常数 1 档显式主件 pnk2_pinsker_one。 *)
-(*     阶梯定位：9/10（pnk_pinsker_frac2）< 1（本节）< 2（待 W3）。    *)
-(*     「数值选形」已证结论：在盘引擎（pnk_core 二阶上切线 + fracsum 全局）  *)
-(*     的一致可达常数上确界=1（角点 p→1,q→0 处 1/(2p)+1/(2(1−q))→1，   *)
-(*     对角线仅到 2 的下确界靠高阶尾残差，属 W3 开放解析环）。          *)
-(*   第 5 项（常数 2 完整形 pnk_binary_pinsker2）本窗不落——前置缺口：   *)
-(*     W3 全局解析环（Σp·L*_5(u) ≥ 2d²，EXP-D1 报告明示开放项）未闭；   *)
-(*     且清单第 5 项所引支内合流式 1/(2p)+1/(2(1−q)) ≥ 2 不成立      *)
-(*     （(p,q)=(0.9,0.1) 处实值≈1.11），按红线③显式申报禁硬性拼合。        *)
-(*   第 4 项（S1/S2 Real 层本体）本窗不落——exp 桥所需 Real 层级数尾     *)
-(*     控制基建（W2 pnk_qsum 族+几何尾）未在盘；工作量自估 ≥1 个工作段。 *)
-(*   跨件组合使用：本节主件使用 pnk_kl2_ge_fracsum（本件）+             *)
-(*     p2_kl2/p2_tvsq（PinskerTwoPoint）+ UpRealLeB3 序代数族；         *)
-(*     cec_trunc_sup（UpReqEngineCeiling）为 Q 层常数算术层（天花板    *)
-(*     常数 c*(k)=2 的 k≥5 段），与 KL 语义的桥接件（kl₂ ≥ c*(k)·TV²） *)
-(*     即 W3 依赖的 pnk_pinsker_trunc5，未在盘，遗留如实登记。          *)
-(* 新增件：pnk2_half（1/2 常数）；pnk2_half_mult_two / pnk2_half_expand *)
-(*   / pnk2_si_half（inv 焊接三件）；pnk2_sprod_le_one（s(2−s) ≤ 1，    *)
-(*   平方恒等直证，替代 frac2 的 EQ4/inv4 长链，无前提）；              *)
-(*   pnk2_pinsker_one（阶梯主件：1·TV² ≤ kl₂；链=fracsum +              *)
-(*   s(2−s)≤1 + HTEN 同构 pos_scale 闭合）。                            *)
-(* 红线自审：纯构造性；公理面预期全 Closed；语句面 Set 纪律沿 frac2     *)
-(*   （无 Prop 前提泄漏）；非平凡性=真装配定理（使用 fracsum 非重述）。 *)
+(* The unit-constant main piece pnk2_pinsker_one (1*TV^2 <= kl2) sits
+   between the 9/10 constant and the open constant-2 analytic ring.
+   New pieces: the 1/2 constant pnk2_half with the inverse-welding triple
+   pnk2_half_mult_two / pnk2_half_expand / pnk2_si_half; the product
+   bound pnk2_sprod_le_one (s(2-s) <= 1 by the direct square identity);
+   and the ladder main piece closed by fracsum plus the same
+   positive-scaling assembly. *)
 
 
 Definition pnk2_half : Real :=
@@ -4025,7 +4134,7 @@ Proof.
   - exact (real_inv_pos_correct pnk_four pnk_four_pos).
 Qed.
 
-(* 左展开形：x == 1/2·(2·x)（供 inv 焊接） *)
+(* Left expansion form: x == (1/2)*(2*x) (for inverse welding). *)
 Lemma pnk2_half_expand : forall x : Real,
   real_eq x (real_mult pnk2_half (real_mult pnk_two x)).
 Proof.
@@ -4046,7 +4155,7 @@ Proof.
     + apply real_eq_sym. apply real_mult_assoc.
 Qed.
 
-(* inv 焊接件：s·inv(2s) == 1/2（近支/远支共用） *)
+(* Inverse welding piece: s*inv(2s) == 1/2 (shared by both branches). *)
 Lemma pnk2_si_half : forall (s : Real)
   (H2s : real_lt real_zero (real_mult pnk_two s)),
   real_eq (real_mult s (real_inv_pos (real_mult pnk_two s) H2s)) pnk2_half.
@@ -4126,9 +4235,10 @@ Proof.
       * apply real_square_nonneg_B.
   - apply real_eq_sym.
     apply real_eq_of_zero_diff. intro n0.
+    apply qeq_imp_qeqT.
     cbn [p2_one_minus].
-    repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-    rewrite ?pnk_one_proj, ?pnk_zero_proj.
+    repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+    rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
     ring.
     all: try (exact n0).
 Qed.
@@ -4174,7 +4284,7 @@ Proof.
                    H2b)).
   assert (HPOS : real_lt real_zero (p2_tvsq p q))
     by exact (pnk_tvsq_pos p q Hp Hq Hp1 Hq1 Hne).
-  (* 支内乘积恒等：s·(2−s)·(i1+i2) == 1 的两个组成恒等式 *)
+  (* In-branch product identities: the two constituents of s*(2-s)*(i1+i2) == 1. *)
   assert (W1 : real_eq
                  (real_mult
                     (real_mult (real_plus p q)
@@ -4263,18 +4373,19 @@ Proof.
                pnk2_half).
       + apply real_eq_refl.
       + apply pnk2_si_half. }
-  (* t+s == 2（点级环恒等） *)
+  (* t + s == 2 (point-level ring identity). *)
   assert (TS : real_eq
                  (real_plus (real_plus (p2_one_minus p) (p2_one_minus q))
                             (real_plus p q))
                  pnk_two).
   { apply real_eq_of_zero_diff. intro n0.
+  apply qeq_imp_qeqT.
     cbn [p2_one_minus].
-    repeat (setoid_rewrite real_mult_proj || setoid_rewrite real_plus_proj || setoid_rewrite real_opp_proj).
-    rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj.
+    repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+    rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _)).
     ring.
     all: try (exact n0). }
-  (* EQ4O：1 == s(2−s)·(i1+i2)（frac2 EQ4 的平方直证替代形） *)
+  (* EQ4O: 1 == s(2-s)*(i1+i2) (direct square proof replacing the frac2 EQ4/inv4 chain). *)
   assert (EQ4O : real_eq real_one
                   (real_mult
                      (real_mult (real_plus p q)
@@ -4382,7 +4493,7 @@ Proof.
                         pnk2_half pnk_two
                         (real_eq_refl pnk2_half) TS).
             ++ apply pnk2_half_mult_two. }
-  (* HTEN1：1 ≤ i1+i2（HX1 缩 + EQ4O） *)
+  (* HTEN1: 1 <= i1+i2 (HX1 shrinking + EQ4O). *)
   assert (HONE : real_le_b real_one
                   (real_plus
                      (real_inv_pos (real_mult pnk_two (real_plus p q)) H2s)
@@ -4476,7 +4587,7 @@ Proof.
                                              (p2_one_minus q))) H2b))).
         * apply real_mult_comm.
         * apply real_mult_one. }
-  (* 闭合：1·d² ≤ (i1+i2)·d² == d²·(i1+i2) ≤ kl₂（fracsum） *)
+  (* Closing: 1*d^2 <= (i1+i2)*d^2 == d^2*(i1+i2) <= kl2 (fracsum). *)
   apply (real_le_b_trans
            (real_mult real_one (p2_tvsq p q))
            (real_mult
@@ -4518,47 +4629,36 @@ Proof.
     + exact (pnk_kl2_ge_fracsum p q Hp Hq Hp1 Hq1 Hne).
 Qed.
 
-Print Assumptions pnk2_sprod_le_one.
-Print Assumptions pnk2_pinsker_one.
 
-(* PNK2B 块（纯追加）—— Pinsker 常数 2 桥接件层      *)
-(* 使命：头注「已知边界」测绘的常数 2 装配路径之支内二阶砖。            *)
-(*   数值已证结论（400² 网格，_tpnk2b_交付报告 §反例见证）：                    *)
-(*   ① 近支砖 q<p：d² ≤ 2p·KL₂ 全域零违反——pnk2_pinsker_trunc5；        *)
-(*   ② 对称件 p<q：d² ≤ 2(1−p)·KL₂ 全域零违反——mirror（经二点 KL       *)
-(*      原子反射恒等式 p2_kl2(1−p,1−q)==p2_kl2(p,q) 归约到①）；          *)
-(*   ③ 测绘路径的远支砖 2(1−p)·gap₂ ≥ d² 网格 79,401 处违反             *)
-(*      （(0.7,0.2) 处 0.2058<0.4167）——字面合流式算术不成立；          *)
-(*   ④ 即便配齐理想 harmonic 远支引擎，合流系数 (1/2)(1/p+1/(1−q))      *)
-(*      全域 inf≈1.0025（角点）——逐点 log 不等式装配的一致天花板=1：     *)
-(*      常数 2 需 Bregman/插值层（D″(s)=1/s+1/(1−s)≥4 即 (1−2s)²≥0，     *)
-(*      积分式 KL₂=∫(p−s)D″(s)ds≥2d²——头注「逐点近似三分基建」缺位）。  *)
-(*   故 2·TV² 完整形终装按红线③申报受阻（精确伤单见交付报告）；本块     *)
-(*   交付装配路径中真实可达的两块支内砖（终装合流的直接前件）。         *)
-(* 装配（①）：w2t_trunc5_bridge（y+y²/2 ≤_B −log(1−y)，y:=d·inv p）      *)
-(*   + klst_gap_shape（kl₁+(q−p) == p·(x−1−log x)，x:=q·inv p）          *)
-(*   + 换形 x−1−log x == −y−log(1−y)（pnk2_one_minus_scale+real_log_wd） *)
-(*   ⟹ p·(y²/2) ≤_B gap₁；                                              *)
-(*   + klst_gibbs_core_strict 于 (1−p,1−q)（(1−p)<(1−q) 支）⟹ gap₂>0     *)
-(*   ⟹ gap₁ ≤_B kl₂ ⟹ p·(y²/2) ≤_B kl₂；                                *)
-(*   + 尺度闭合 eq d·d == 2p·(p·(y²/2))（real_inv_pos_correct 焊接）     *)
-(*   ⟹ d² ≤_B 2p·KL₂。                                                  *)
-(* 红线自审：结论全 real_le_b 全称 Bishop 形（对全体正性证书点成立）；   *)
-(*   前提全显式证书（real_lt/real_le Set 面，零 Prop 泄露）；公理面      *)
-(*   预期全 Closed；纯追加不改既有行。                                   *)
+(* PNK2B block -- the second-order branch bricks of the Pinsker
+   constant-2 assembly path.
+   Near branch (q < p): d^2 <= 2p*kl2, assembled from the trunc5 bridge
+   y + y^2/2 <=_B -log(1-y) at y := d*inv p, the gap shape
+   kl1 + (q-p) == p*(x-1-log x) at x := q*inv p, the rescaling
+   x-1-log x == -y-log(1-y) (pnk2_one_minus_scale + real_log_wd), the
+   strict Gibbs core at (1-p,1-q) giving gap2 > 0 and hence
+   gap1 <=_B kl2, and the scale closing d*d == 2p*(p*(y^2/2)) welded by
+   real_inv_pos_correct.
+   Mirror piece (p < q): d^2 <= 2(1-p)*kl2, reduced to the near branch
+   through the two-point KL reflection p2_kl2(1-p,1-q) == p2_kl2(p,q)
+   and the TV^2 reflection ((1-p)-(1-q))^2 == (p-q)^2.
+   All conclusions are universally quantified Bishop forms (real_le_b)
+   over explicit real_lt/real_le certificates. *)
 
 
-(* ---- PNK2B.1 点级环消解与代数小件 ---- *)
+(* ---- PNK2B.1 point-level ring discharge and algebra utilities ---- *)
 
 Ltac pnk2_ring_eq :=
   apply real_eq_of_zero_diff; intro n0;
   unfold p2_kl2, p2_tvsq, p2_diff, p2_one_minus;
-  repeat (setoid_rewrite real_plus_proj || setoid_rewrite real_mult_proj
-          || setoid_rewrite real_opp_proj);
-  rewrite ?pnk_one_proj, ?pnk_zero_proj, ?pnk_two_proj;
+  apply qeq_imp_qeqT;
+  repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _))
+       || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _))
+       || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _)));
+  rewrite ?(qeqT_imp_qeq _ _ (pnk_four_proj _)), ?(qeqT_imp_qeq _ _ (pnk_one_proj _)), ?(qeqT_imp_qeq _ _ (pnk_zero_proj _)), ?(qeqT_imp_qeq _ _ (pnk_two_proj _)), ?(qeqT_imp_qeq _ _ (pnk_three_proj _));
   ring.
 
-(* (p−q)+q == p 与 q+(p−q) == p（点级环） *)
+(* (p-q)+q == p and q+(p-q) == p (point-level ring). *)
 Lemma pnk2_diff_plus_r : forall p q : Real,
   real_eq (real_plus (p2_diff p q) q) p.
 Proof. intros p q. pnk2_ring_eq. Qed.
@@ -4567,11 +4667,11 @@ Lemma pnk2_diff_plus_l : forall p q : Real,
   real_eq (real_plus q (p2_diff p q)) p.
 Proof. intros p q. pnk2_ring_eq. Qed.
 
-(* 1·z == z（点级环） *)
+(* 1*z == z (point-level ring). *)
 Lemma pnk2_mult_one_l : forall z : Real, real_eq (real_mult real_one z) z.
 Proof. intros z. pnk2_ring_eq. Qed.
 
-(* inv·y 消去：(inv y)·(y·z) == z *)
+(* Inverse cancellation: (inv y)*(y*z) == z. *)
 Lemma pnk2_cancel_mul : forall (y z : Real) (Hy : real_lt real_zero y),
   real_eq (real_mult (real_inv_pos y Hy) (real_mult y z)) z.
 Proof.
@@ -4597,7 +4697,7 @@ Proof.
     + apply pnk2_mult_one_l.
 Qed.
 
-(* inv 对 real_eq 的兼容 *)
+(* real_inv_pos respects real_eq. *)
 Lemma pnk2_inv_wd : forall (x y : Real) (Hx : real_lt real_zero x) (Hy : real_lt real_zero y),
   real_eq x y -> real_eq (real_inv_pos x Hx) (real_inv_pos y Hy).
 Proof.
@@ -4623,7 +4723,7 @@ Proof.
     + apply real_mult_one.
 Qed.
 
-(* −(a·b) == (−a)·b（点级环；库内 real_opp_mult 参序未测绘，自建） *)
+(* -(a*b) == (-a)*b (point-level ring). *)
 Lemma pnk2_opp_mult : forall a b : Real,
   real_eq (real_opp (real_mult a b)) (real_mult (real_opp a) b).
 Proof.
@@ -4631,7 +4731,7 @@ Proof.
 Qed.
 
 
-(* 同因子分配归并：(u·w)+(v·w) == (u+v)·w *)
+(* Same-factor distributive merge: (u*w)+(v*w) == (u+v)*w. *)
 Lemma pnk2_distrib_join : forall u v w : Real,
   real_eq (real_plus (real_mult u w) (real_mult v w))
           (real_mult (real_plus u v) w).
@@ -4653,18 +4753,19 @@ Proof.
 Qed.
 
 
-(* 2·(1/2) == 1（w2t_c_half 常数面，供尺度闭合） *)
+(* 2*(1/2) == 1 (the w2t_c_half constant face, for scale closing). *)
 Lemma pnk2_c2_one : real_eq (real_mult pnk_two w2t_c_half) real_one.
 Proof.
   apply real_eq_of_zero_diff. intro n0.
-  repeat (setoid_rewrite real_mult_proj).
-  rewrite (pnk_two_proj n0), (pnk_one_proj n0).
-  assert (Hc : projT1 w2t_c_half n0 == (1#2)%Q) by (apply real_const_proj).
+  apply qeq_imp_qeqT.
+  repeat (setoid_rewrite (qeqT_imp_qeq _ _ (real_mult_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_plus_proj _ _ _)) || setoid_rewrite (qeqT_imp_qeq _ _ (real_opp_proj _ _))).
+  rewrite (qeqT_imp_qeq _ _ (pnk_two_proj n0)), (qeqT_imp_qeq _ _ (pnk_one_proj n0)).
+  assert (Hc : projT1 w2t_c_half n0 == (1#2)%Q) by (apply qeqT_imp_qeq; apply real_const_proj).
   rewrite Hc. ring.
 Qed.
 
 
-(* projT1 环恒等：(2·p)·s == 2·(p·s)（s 为任意 Real 原子） *)
+(* projT1 ring identity: (2*p)*s == 2*(p*s) for any Real atom s. *)
 Lemma pnk2_ring_eq_lscale : forall (p s : Real),
   real_eq (real_mult (real_mult pnk_two p) s)
           (real_mult pnk_two (real_mult p s)).
@@ -4673,7 +4774,7 @@ Proof.
 Qed.
 
 
-(* inv 焊接内层恒等式：p·(d·inv p) == d *)
+(* Inner welding identity: p*(d*inv p) == d. *)
 Lemma pnk2_mult_inv_scale : forall (p d : Real) (Hp : real_lt real_zero p),
   real_eq (real_mult p (real_mult d (real_inv_pos p Hp))) d.
 Proof.
@@ -4706,7 +4807,7 @@ Proof.
 Qed.
 
 
-(* 一减尺度件：p·w == 1 且 u+v == p ⟹ 1−(u·w) == v·w *)
+(* One-minus scaling: p*w == 1 and u+v == p imply 1-(u*w) == v*w. *)
 Lemma pnk2_one_minus_scale : forall (p u v w : Real)
   (Hw : real_eq (real_mult p w) real_one)
   (Huv : real_eq (real_plus u v) p),
@@ -4759,7 +4860,7 @@ Proof.
 Qed.
 
 
-(* real_kl_term 对 real_eq 的四参兼容（real_log_wd 吸收证书项差） *)
+(* real_kl_term respects real_eq in all four arguments (real_log_wd absorbs the certificate differences). *)
 Lemma pnk2_kl_term_refl_eq : forall (a b c d : Real)
   (Ha : real_lt real_zero a) (Hb : real_lt real_zero b)
   (Hc : real_lt real_zero c) (Hd : real_lt real_zero d),
@@ -4784,12 +4885,12 @@ Proof.
                     Hbd (pnk2_inv_wd a c Ha Hc Hac))))).
 Qed.
 
-(* 1−p 的对合：p2_one_minus(p2_one_minus p) == p（对称前提运输用） *)
+(* Involution of 1-p: p2_one_minus(p2_one_minus p) == p (for transporting symmetric premises). *)
 Lemma pnk2_one_minus_inv : forall p : Real,
   real_eq (p2_one_minus (p2_one_minus p)) p.
 Proof. intros p. pnk2_ring_eq. Qed.
 
-(* 二点 KL 原子反射恒等式：p2_kl2(1−p,1−q) == p2_kl2(p,q)（eq 运输版） *)
+(* Two-point KL reflection identity: p2_kl2(1-p,1-q) == p2_kl2(p,q) (equality-transport form). *)
 Lemma pnk2_kl2_reflect : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
   (Hp1 : real_lt real_zero (p2_one_minus p))
@@ -4822,7 +4923,7 @@ Proof.
   - apply real_plus_comm.
 Qed.
 
-(* 尺度闭合：d·d == 2p·(p·(y²/2))，y := d·inv(p) *)
+(* Scale closing: d*d == 2p*(p*(y^2/2)) with y := d*inv(p). *)
 Lemma pnk2_close_scale : forall (p d : Real) (Hp : real_lt real_zero p),
   real_eq (real_mult d d)
           (real_mult pnk_two (real_mult p
@@ -4860,7 +4961,7 @@ Proof.
     + pnk2_ring_eq.
 Qed.
 
-(* ---- PNK2B.2 桥接件（近支砖）：q<p ⟹ d² ≤ 2p·KL₂ ---- *)
+(* ---- PNK2B.2 the near-branch brick: q < p implies d^2 <= 2p*kl2 ---- *)
 
 Theorem pnk2_pinsker_trunc5 : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -4878,7 +4979,7 @@ Proof.
   assert (Hy : real_lt real_zero (real_mult (p2_diff p q) (real_inv_pos p Hp)))
     by exact (real_mult_positive (p2_diff p q) (real_inv_pos p Hp) HD
                 (real_inv_pos_pos p Hp)).
-  (* E1m : 1−y == X₁ *)
+  (* E1m: 1-y == X1. *)
   assert (E1m : real_eq (real_plus real_one
                           (real_opp (real_mult (p2_diff p q) (real_inv_pos p Hp))))
                         (real_mult q (real_inv_pos p Hp)))
@@ -4895,13 +4996,13 @@ Proof.
     by exact (real_lt_zero_minus _ _ Hm).
   assert (Hy0 : real_le real_zero (real_mult (p2_diff p q) (real_inv_pos p Hp)))
     by exact (inl Hy).
-  (* E2 : log(1−y) == log X₁ *)
+  (* E2: log(1-y) == log X1. *)
   assert (E2 : real_eq
                  (real_log (real_plus real_one
                               (real_opp (real_mult (p2_diff p q) (real_inv_pos p Hp)))) Hm)
                  (real_log (real_mult q (real_inv_pos p Hp)) HX1))
     by exact (real_log_wd _ _ _ _ E1m).
-  (* HT' : y + y²/2 ≤_B −log X₁ *)
+  (* HT': y + y^2/2 <=_B -log X1. *)
   assert (HT' : real_le_b
                   (real_plus (real_mult (p2_diff p q) (real_inv_pos p Hp))
                              (real_mult w2t_c_half
@@ -4911,7 +5012,7 @@ Proof.
     by exact (leb3_le_b_eq_r _ _ _
           (w2t_trunc5_bridge (real_mult (p2_diff p q) (real_inv_pos p Hp)) Hy0 Hy1 Hm)
           (pnk_eq_opp_compat _ _ E2)).
-  (* E4 : X₁−1 == −y *)
+  (* E4: X1-1 == -y. *)
   assert (E4 : real_eq (real_plus (real_mult q (real_inv_pos p Hp)) (real_opp real_one))
                        (real_opp (real_mult (p2_diff p q) (real_inv_pos p Hp)))).
   { apply (real_eq_trans
@@ -4922,7 +5023,7 @@ Proof.
     - apply pnk_eq_opp_compat.
       exact (pnk2_one_minus_scale p q (p2_diff p q) (real_inv_pos p Hp)
                (real_inv_pos_correct p Hp) (pnk2_diff_plus_l p q)). }
-  (* H9a : y²/2 ≤_B φ₁ := (X₁−1) − log X₁ *)
+  (* H9a: y^2/2 <=_B phi1 := (X1-1) - log X1. *)
   assert (H9a : real_le_b
                   (real_mult w2t_c_half
                      (real_mult (real_mult (p2_diff p q) (real_inv_pos p Hp))
@@ -4959,7 +5060,7 @@ Proof.
                     (real_opp (real_mult (p2_diff p q) (real_inv_pos p Hp)))
                     (real_opp (real_log (real_mult q (real_inv_pos p Hp)) HX1))
                     E4 (real_eq_refl _))). }
-  (* H10 : p·(y²/2) ≤_B gap₁ *)
+  (* H10: p*(y^2/2) <=_B gap1. *)
   assert (H10 : real_le_b
                   (real_mult p (real_mult w2t_c_half
                      (real_mult (real_mult (p2_diff p q) (real_inv_pos p Hp))
@@ -4967,7 +5068,7 @@ Proof.
                   (real_mult p (real_plus (real_plus (real_mult q (real_inv_pos p Hp)) (real_opp real_one))
                      (real_opp (real_log (real_mult q (real_inv_pos p Hp)) HX1)))))
     by exact (leb3_le_b_pos_scale_l _ _ p H9a Hp).
-  (* gap₂ > 0（G07 严格 Gibbs 核于 (1−p,1−q) 支） *)
+  (* gap2 > 0 (the strict Gibbs core at the (1-p,1-q) branch). *)
   assert (Hhpos : real_lt real_zero
                     (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)
                                (real_plus (p2_one_minus q) (real_opp (p2_one_minus p)))))
@@ -4977,7 +5078,7 @@ Proof.
                      (real_plus (real_kl_term (p2_one_minus p) (p2_one_minus q) Hp1 Hq1)
                                 (real_plus (p2_one_minus q) (real_opp (p2_one_minus p)))))
     by exact (pnk_lt_le_b _ _ Hhpos).
-  (* Hstep : kl₁+(q−p) ≤_B kl₂ *)
+  (* Hstep: kl1 + (q-p) <=_B kl2. *)
   assert (Hstep : real_le_b (real_plus (real_kl_term p q Hp Hq) (real_plus q (real_opp p)))
                             (p2_kl2 p q Hp Hq Hp1 Hq1)).
   { apply (leb3_le_b_eq_r
@@ -4995,7 +5096,7 @@ Proof.
       + apply real_plus_zero.
       + apply (real_le_b_plus_compat _ _ _ _ (leb3_le_b_refl _) Hh_leb).
     - pnk2_ring_eq. }
-  (* HGL : gap₁ ≤_B kl₂ *)
+  (* HGL: gap1 <=_B kl2. *)
   assert (HGL : real_le_b
                   (real_mult p (real_plus (real_plus (real_mult q (real_inv_pos p Hp)) (real_opp real_one))
                      (real_opp (real_log (real_mult q (real_inv_pos p Hp))
@@ -5003,7 +5104,7 @@ Proof.
                                    (real_inv_pos_pos p Hp))))))
                   (p2_kl2 p q Hp Hq Hp1 Hq1))
     by exact (leb3_le_b_eq_l _ _ _ (klst_gap_shape p q Hp Hq) Hstep).
-  (* HM2 : p·(y²/2) ≤_B kl₂（EW 焊接见证项差） *)
+  (* HM2: p*(y^2/2) <=_B kl2 (EW welds the witness-certificate difference). *)
   assert (EW : real_eq (real_log (real_mult q (real_inv_pos p Hp)) HX1) (real_log (real_mult q (real_inv_pos p Hp)) (real_mult_positive q (real_inv_pos p Hp) Hq (real_inv_pos_pos p Hp))))
     by exact (real_log_wd _ _ _ _ (real_eq_refl (real_mult q (real_inv_pos p Hp)))).
   assert (HGL' : real_le_b
@@ -5030,7 +5131,7 @@ Proof.
                                 (real_mult (p2_diff p q) (real_inv_pos p Hp)))))
                   (p2_kl2 p q Hp Hq Hp1 Hq1))
     by exact (real_le_b_trans _ _ _ H10 HGL').
-  (* 闭合：d² ≤_B 2p·kl₂ *)
+  (* Closing: d^2 <=_B 2p*kl2. *)
   assert (H2p : real_lt real_zero (real_mult pnk_two p))
     by exact (real_mult_positive pnk_two p pnk_two_pos Hp).
   apply (leb3_le_b_eq_l
@@ -5054,9 +5155,10 @@ Proof.
     + exact (pnk2_ring_eq_lscale p (p2_kl2 p q Hp Hq Hp1 Hq1)).
 Qed.
 
-(* ---- PNK2B.3 对称件：p<q ⟹ d² ≤ 2(1−p)·KL₂ ---- *)
-(*   经二点 KL 原子反射恒等式 p2_kl2(1−p,1−q) == p2_kl2(p,q) 与        *)
-(*   TV² 反射 ((1−p)−(1−q))² == (p−q)² 归约到近支砖。                   *)
+(* ---- PNK2B.3 the mirror piece: p < q implies d^2 <= 2(1-p)*kl2 ---- *)
+(*   Reduced to the near branch through the two-point KL reflection
+   identity p2_kl2(1-p,1-q) == p2_kl2(p,q) and the TV^2 reflection
+   ((1-p)-(1-q))^2 == (p-q)^2. *)
 
 Theorem pnk2_pinsker_trunc5_mirror : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -5103,6 +5205,108 @@ Proof.
                   (pnk2_kl2_reflect p q Hp Hq Hp1 Hq1 Hpp Hqq))).
 Qed.
 
-(* ---- PNK2B 假设审计 ---- *)
+(* ============================================================ *)
+(* Assumption audit: one Print Assumptions per theorem of this piece. *)
+(* ============================================================ *)
+Print Assumptions w2t_qeq_le.
+Print Assumptions w2t_q_ep_mono.
+Print Assumptions w2t_q_ep4.
+Print Assumptions w2t_q_decay4.
+Print Assumptions w2t_q_tail_struct.
+Print Assumptions w2t_q_tail12.
+Print Assumptions w2t_q_t4_nonneg.
+Print Assumptions w2t_q_plus_le_r.
+Print Assumptions w2t_q_exppartial_bound.
+Print Assumptions w2t_q_half_lt.
+Print Assumptions w2t_q_half_pos.
+Print Assumptions w2t_exp_bound_proj.
+Print Assumptions w2t_cexp_proj.
+Print Assumptions w2t_exp_bound_wd.
+Print Assumptions w2t_exp_bound_zero.
+Print Assumptions w2t_lt_plus_compat_r.
+Print Assumptions w2t_q_sq_nonneg.
+Print Assumptions w2t_q_ep1.
+Print Assumptions w2t_q_ep_ge_1plus.
+Print Assumptions w2t_q_sub_nonneg.
+Print Assumptions w2t_q_le_sub.
+Print Assumptions w2t_q_s_le_t.
+Print Assumptions w2t_q_s_le_1.
+Print Assumptions w2t_q_s_nonneg.
+Print Assumptions w2t_q_mult_le_l.
+Print Assumptions w2t_q_margin.
+Print Assumptions w2t_cexp_proj_t.
+Print Assumptions w2t_const_half_pos.
+Print Assumptions w2t_lt_half_scale.
+Print Assumptions w2t_one_plus_pos.
+Print Assumptions w2t_one_minus_pos.
+Print Assumptions w2t_lt_swap_opp.
+Print Assumptions w2t_lt_one_add.
+Print Assumptions w2t_real_eq01_contra.
+Print Assumptions w2t_s_proj.
+Print Assumptions w2t_q_lt_eq_l.
+Print Assumptions w2t_q_lt_eq_r.
+Print Assumptions w2t_q_lt_0_quarter.
+Print Assumptions w2t_q_lt_scale_r.
+Print Assumptions w2t_q_ep_wd.
+Print Assumptions w2t_exp_s_le.
+Print Assumptions w2t_lt_gap_strict.
+Print Assumptions w2t_log_lower_quad.
+Print Assumptions w2t_log_upper_lin.
+Print Assumptions w2t_trunc5_bridge.
+Print Assumptions pnk_two_pos.
+Print Assumptions pnk_one_proj.
+Print Assumptions pnk_zero_proj.
+Print Assumptions pnk_two_proj.
+Print Assumptions pnk_three_proj.
+Print Assumptions pnk_lt_le_b.
+Print Assumptions pnk_eq_opp_compat.
+Print Assumptions pnk_le_b_cancel_l.
+Print Assumptions pnk_core_pair.
+Print Assumptions pnk_core.
+Print Assumptions pnk_gap_global_B.
+Print Assumptions pnk_four_proj.
+Print Assumptions pnk_four_pos.
+Print Assumptions pnk_three_pos.
+Print Assumptions pnk_nine_pos.
+Print Assumptions pnk_ten_pos.
+Print Assumptions pnk_ten_gt_one.
+Print Assumptions pnk_nine_lt_ten.
+Print Assumptions pnk_nine_ten_lt_one.
+Print Assumptions pnk_nine_ten_le_one.
+Print Assumptions pnk_eq_add_shuffle.
+Print Assumptions pnk_eq_double_opp.
+Print Assumptions pnk_log_mirror_B.
+Print Assumptions pnk_tvsq_pos.
+Print Assumptions pnk_tvsq_onem.
+Print Assumptions pnk_kl2_ge_fracsum.
+Print Assumptions pnk_pinsker_frac2.
+Print Assumptions pnk_qeq_le.
+Print Assumptions pnk_qpos_1_5.
+Print Assumptions pnk_s1_tail2_shape.
+Print Assumptions pnk_s1_tail2_nonneg.
+Print Assumptions pnk_s1_rem_nonneg.
+Print Assumptions pnk_sq_split_eq.
+Print Assumptions pnk_amgm4_B.
+Print Assumptions pnk_conf4_branch.
+Print Assumptions pnk2_half_mult_two.
+Print Assumptions pnk2_half_expand.
+Print Assumptions pnk2_si_half.
+Print Assumptions pnk2_sprod_le_one.
+Print Assumptions pnk2_pinsker_one.
+Print Assumptions pnk2_diff_plus_r.
+Print Assumptions pnk2_diff_plus_l.
+Print Assumptions pnk2_mult_one_l.
+Print Assumptions pnk2_cancel_mul.
+Print Assumptions pnk2_inv_wd.
+Print Assumptions pnk2_opp_mult.
+Print Assumptions pnk2_distrib_join.
+Print Assumptions pnk2_c2_one.
+Print Assumptions pnk2_ring_eq_lscale.
+Print Assumptions pnk2_mult_inv_scale.
+Print Assumptions pnk2_one_minus_scale.
+Print Assumptions pnk2_kl_term_refl_eq.
+Print Assumptions pnk2_one_minus_inv.
+Print Assumptions pnk2_kl2_reflect.
+Print Assumptions pnk2_close_scale.
 Print Assumptions pnk2_pinsker_trunc5.
 Print Assumptions pnk2_pinsker_trunc5_mirror.

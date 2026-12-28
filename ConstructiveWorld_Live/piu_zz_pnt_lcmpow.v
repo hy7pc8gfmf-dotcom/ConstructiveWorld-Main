@@ -1,34 +1,37 @@
-(* ==========================================================================
-   Module: piu_zz_pnt_lcmpow
-   Mission: Power characterization of the least common multiple 1..N for
-     the effective-PNT consumption chain: every prime power p^e <= N
-     divides lcm(1..N) (node B3.1), distinct prime powers are coprime in
-     Set-carried boolean face (node B3.2), every m >= 2 has a prime
-     factor and the exact power of a prime dividing m can be stripped
-     (node B3.3), and the psi fold zz_psi N (product of primorials of
-     the integer k-th roots of N) absorbs every m in [1, N], so
-     lcm(1..N) divides zz_psi N (node B3.4).
-   Dependencies: piu_zz_padic_clearing (zz_lcm_range, zz_j_div_lcm, Bdiv,
-     BidT, Bid, zz_primeb, zz_primeb_prime, zz_primeb_spec,
-     zz_nodiv_upto), abl_Pr_erdos_theta (pec_prim), Stdlib
-     ZArith/Znumtheory/Wf_nat/List (prime, rel_prime, Gauss,
-     Zgcd_1_rel_prime, prime_divisors, prime_ge_2, lt_wf_ind).
-   References: the identity psi(N) = sum_{p <= N} floor(log_p N) * ln p,
-     consumed in the window assembly of Zeilberger-Zudilin 2020 (Lemma 3
-     context, tree module piu_zz_padic_clearing); lcm face is
-     zz_lcm_range (fold of Z.lcm over 1..K).
-   Constructivity: statement faces Set-carried (Bdiv = sigT witness of
-     an equality, BidT = boolean identity); the stdlib Prop lemmas prime,
-     rel_prime, Gauss appear in proof bodies only; definitions transparent
-     (none in this module beyond lemmas); every lemma closes with a full
-     proof under the global context.
-   Build: coqc -native-compiler no -q
-     -Q <certified vo tree> "" -Q <this directory> ""
-     piu_zz_pnt_lcmpow.v  (single compile lane under cpu_guard wrap).
-   ========================================================================== *)
+(* ========================================================================== *)
+(* Module   : piu_zz_pnt_lcmpow                                              *)
+(* Mission.  Divisibility theory of the least common multiple L(1..N) for    *)
+(*            the effective prime number theorem: every prime power p^e     *)
+(*            <= N divides L(1..N); distinct prime powers are coprime       *)
+(*            (boolean gcd face); every m >= 2 has a prime factor and the   *)
+(*            exact power of a prime dividing m can be stripped; and the    *)
+(*            psi fold psi(N), the product of the primorials of the         *)
+(*            integer k-th roots of N, absorbs every m in [1, N], so        *)
+(*            L(1..N) divides psi(N).                                       *)
+(* Dependencies. piu_zz_padic_clearing (Bdiv, BidT, zz_lcm_range,           *)
+(*            zz_j_div_lcm, zz_primeb, zz_primeb_prime, zz_primeb_spec,     *)
+(*            zz_nodiv_upto), abl_Pr_core_01 (pr_prime, pr_prime_bool,      *)
+(*            pr_prime_bool_false, pr_leb_id, pr_eq_id),                    *)
+(*            abl_Pr_erdos_core (pec_win), abl_Pr_erdos_theta (pec_prim),   *)
+(*            S01_BaseRing (Id, id_eq_SI, NatLe_liftI, NatLe_drop_le, And); *)
+(*            Stdlib ZArith/Znumtheory/Arith/List/Bool/Lia (prime,          *)
+(*            rel_prime, Gauss, prime_divisors, prime_ge_2,                 *)
+(*            prime_rel_prime, Zgcd_1_rel_prime).                           *)
+(* References. The identity psi(N) = sum over primes p <= N of              *)
+(*            floor(log_p N) * ln p behind the effective prime number       *)
+(*            theorem; the lcm face is zz_lcm_range (fold of Z.lcm over     *)
+(*            1..K).                                                        *)
+(* Constructivity. Conclusion faces are Set-carried: Bdiv = sigT witness    *)
+(*            of an equation, BidT = boolean identity carrier, pr_prime =   *)
+(*            NatLe/Id pair; zero Prop components inside any Set carrier,   *)
+(*            zero axioms.  Pure Prop proof bridges (stdlib prime/          *)
+(*            rel_prime/Z.divide/nat-order read-outs) closed with Qed.      *)
+(* Build. rocq c -native-compiler no -q -Q <world root> "" piece file.      *)
+(* ========================================================================== *)
 
-From Stdlib Require Import ZArith Arith Wf_nat Lia Bool List.
-From Stdlib Require Import Znumtheory.
+From Stdlib Require Import ZArith Znumtheory Arith List Bool Lia.
+(* Selective import keeps the StateSpace projection namespace closed. *)
+Require Import S01_BaseRing (id_eq_SI, NatLe_liftI, NatLe_drop_le).
 Require Import piu_zz_padic_clearing.
 Require Import abl_Pr_core_01.
 Require Import abl_Pr_erdos_core.
@@ -36,12 +39,15 @@ Require Import abl_Pr_erdos_theta.
 
 Local Open Scope Z_scope.
 
-(* ================= Section 1. Primality bridge ================= *)
+(* ==================================================================== *)
+(* Section 1. The trial-division primality bridge                       *)
+(* ==================================================================== *)
 
-(* The tree trial-division face zz_primeb implies the stdlib Z-level
-   predicate prime. Proof: every m in [1, k) with gcd(m, k) > 1 would
+(* The boolean trial-division face zz_primeb implies the stdlib Z-level
+   predicate prime: every m in [1, Z.of_nat k) with gcd(m, k) > 1 would
    give a divisor g = gcd(m, k) of k with 2 <= g < k, contradicting
-   zz_primeb_spec (k has no divisor in [2, k-1]). *)
+   zz_primeb_spec (the decidable test k mod g =? 0 answers false for
+   every such g). *)
 Lemma zz_primeb_prime_std : forall k : nat,
   zz_primeb k = true -> prime (Z.of_nat k).
 Proof.
@@ -72,11 +78,13 @@ Proof.
       discriminate Hb.
 Qed.
 
-(* ================= Section 2. Coprimality of prime powers ================= *)
+(* ==================================================================== *)
+(* Section 2. Coprimality of distinct prime powers                      *)
+(* ==================================================================== *)
 
 (* Two distinct primes are coprime: a common divisor of p and q other
-   than 1 would be a divisor of the prime q different from 1 and q,
-   contradicting prime_divisors. *)
+   than 1 and q itself would be a divisor of the prime q different from
+   1 and q, contradicting prime_divisors. *)
 Lemma zz_rel_prime_prime_pair : forall p q : nat,
   zz_primeb p = true -> zz_primeb q = true -> (p <> q)%nat ->
   rel_prime (Z.of_nat p) (Z.of_nat q).
@@ -115,8 +123,9 @@ Proof.
   apply rel_prime_sym. exact Hab.
 Qed.
 
-(* Node B3.2 (born face, Set-carried): distinct prime powers are
-   coprime, in the boolean gcd face used across the tree. *)
+(* Distinct prime powers are coprime, in the boolean gcd face: the
+   conclusion is the decidable test [gcd(p^e, q^f) =? 1] held by the
+   boolean identity carrier BidT. *)
 Theorem zz_ppow_coprime : forall (p q e f : nat),
   BidT (zz_primeb p) -> BidT (zz_primeb q) -> (p <> q)%nat ->
   BidT (Z.eqb (Z.gcd (Z.of_nat p ^ Z.of_nat e)
@@ -133,13 +142,14 @@ Proof.
   - exact Hbq.
   - exact Hbp.
   - congruence.
-Qed.
+Defined.
 
-(* ================= Section 3. lcm power absorption and combiners ================= *)
+(* ==================================================================== *)
+(* Section 3. lcm absorption of prime powers and divisibility combiners *)
+(* ==================================================================== *)
 
-(* Node B3.1 (born face, Set-carried): a prime power p^e with
-   1 <= p^e <= N divides lcm(1..N), because lcm(1..N) absorbs every
-   integer in [1, N] (zz_j_div_lcm). *)
+(* A prime power p^e with 1 <= p^e <= N divides lcm(1..N), because
+   lcm(1..N) absorbs every integer in [1, N] (zz_j_div_lcm). *)
 Theorem zz_lcm_range_pow_divides : forall (N p e : nat),
   (1 <= p ^ e)%nat -> (p ^ e <= N)%nat ->
   Bdiv (Z.of_nat (p ^ e)) (zz_lcm_range N).
@@ -149,7 +159,7 @@ Proof.
   apply BidT_intro. apply Bool.andb_true_iff. split.
   - apply Nat.ltb_lt. exact Hlo.
   - apply Nat.leb_le. exact Hhi.
-Qed.
+Defined.
 
 (* Divisibility combination: a divides c and b divides d imply the
    product a*b divides the product c*d (witness the swapped product of
@@ -163,14 +173,15 @@ Proof.
   apply Bid_intro.
   replace (a * b * (y * x)) with (a * x * (b * y)) by ring.
   rewrite Hx, Hy. reflexivity.
-Qed.
+Defined.
 
 (* Coprime splitting: a divides the product b*c and gcd(a, b) = 1 imply
    a divides c. The witness is constructed arithmetically as z / b: the
    stdlib Gauss lemma runs at the Prop level to certify b divides z, the
-   resulting zero-modulus equation feeds the division identity
-   Z.div_mod, and b cancels by Z.mul_cancel_l. The degenerate case b = 0
-   forces a = ±1 (Z.gcd_0_r) and is closed with witness ±c directly. *)
+   resulting zero-modulus equation feeds the division identity Z.div_mod,
+   and b cancels by Z.mul_eq_0. The degenerate case b = 0 forces
+   a = 1 or a = -1 (Z.gcd_0_r = Z.abs a) and is closed with witness
+   c or -c directly. *)
 Theorem zz_bdiv_gauss_split : forall a b c : Z,
   Bdiv a (b * c) -> Z.gcd a b = 1 -> Bdiv a c.
 Proof.
@@ -200,9 +211,11 @@ Proof.
         with (a * (b * (z / b)) - b * c) by ring.
       rewrite Hz. ring. }
     destruct (proj1 (Z.mul_eq_0 _ _) H1) as [E | E]; lia.
-Qed.
+Defined.
 
-(* ================= Section 5. Divisibility combiners ================= *)
+(* ==================================================================== *)
+(* Section 4. Divisibility combiners                                    *)
+(* ==================================================================== *)
 
 (* Bdiv passes through right multiplication of the target. *)
 Lemma zz_bdiv_mul_absorb_r : forall a b c : Z,
@@ -212,7 +225,7 @@ Proof.
   exists (z * c). apply Bid_intro.
   replace (a * (z * c)) with (a * z * c) by ring.
   rewrite Hz. reflexivity.
-Qed.
+Defined.
 
 (* Bdiv transitivity. *)
 Lemma zz_bdiv_trans : forall a b c : Z,
@@ -222,7 +235,7 @@ Proof.
   exists (x * y). apply Bid_intro.
   replace (a * (x * y)) with (a * x * y) by ring.
   rewrite Hx. exact Hy.
-Qed.
+Defined.
 
 (* Two coprime divisors of M have coprime product dividing M: from
    M = a * w and gcd(b, a) = 1, Gauss moves b down to the quotient w. *)
@@ -239,26 +252,35 @@ Proof.
   exists z. apply Bid_intro.
   replace (a * b * z) with (a * (b * z)) by ring.
   rewrite Hz, <- Hw. ring.
-Qed.
+Defined.
 
-(* ================= Section 6. Prime factor existence (B3.3) ================= *)
+(* ==================================================================== *)
+(* Section 5. Prime factor existence and the exact power strip          *)
+(* ==================================================================== *)
 
-(* Bridge from the tree trial-division face to the certified-tree prime
-   predicate: a divisor d of k with 2 <= d < k would make k mod d zero,
-   contradicting zz_primeb_spec. *)
+(* Bridge from the boolean trial-division face zz_primeb to the
+   Set-carried primality statement pr_prime: 2 <= k as the NatLe face of
+   the computed bound test, and for every divisor candidate d with
+   2 <= d < k the decidable test [k mod d =? 0] answers false -- held as
+   the Id face of the boolean equation. *)
 Lemma zz_primeb_pr_prime : forall k : nat, zz_primeb k = true -> pr_prime k.
 Proof.
-  intros k Hk. split.
-  - pose proof (zz_primeb_prime k Hk) as H1.
+  intros k Hk. unfold pr_prime. split.
+  - apply NatLe_liftI. apply pr_leb_id.
+    pose proof (zz_primeb_prime k Hk) as H1.
     apply (proj1 (Nat.ltb_lt 1 k)) in H1. lia.
-  - intros d Hd2 Hdlt Hdiv.
-    pose proof (zz_primeb_spec k Hk (Z.of_nat d) ltac:(lia) ltac:(lia) ltac:(lia))
-      as Hne.
-    destruct Hdiv as [q Hq].
-    assert (HdZ : (Z.of_nat d | Z.of_nat k)%Z).
-    { exists (Z.of_nat q). rewrite <- Nat2Z.inj_mul, Hq. reflexivity. }
-    apply Zdivide_mod in HdZ. rewrite HdZ in Hne. discriminate.
-Qed.
+  - intros d Hd2 Hdlt.
+    pose proof (NatLe_drop_le 2 d Hd2) as Hd2le.
+    pose proof (NatLe_drop_le (S d) k Hdlt) as Hdltle.
+    pose proof (zz_primeb_spec k Hk (Z.of_nat d)
+                  ltac:(lia) ltac:(lia) ltac:(lia)) as Hne.
+    assert (Hdm : Z.of_nat (k mod d) = Z.of_nat k mod Z.of_nat d)
+      by (apply Nat2Z.inj_mod; lia).
+    rewrite <- Hdm in Hne.
+    apply (proj1 (Z.eqb_neq _ _)) in Hne.
+    apply pr_eq_id. apply (proj2 (Nat.eqb_neq _ _)).
+    intro H0. rewrite H0 in Hne. exact (Hne eq_refl).
+Defined.
 
 (* When the trial-division fold answers false, a divisor in [2, d] has
    been found (witness extracted along the fold). *)
@@ -289,12 +311,11 @@ Proof.
               apply (proj1 (Nat.leb_le _ _)) in Hw3.
               apply BidT_intro. apply Nat.leb_le. lia.
            ++ exact Hw4.
-Qed.
+Defined.
 
-(* Node B3.3a: every m >= 2 has a prime factor, in the Set-carried face
-   (boolean prime flag plus a divisibility witness). The auxiliary form
-   inducts on a bound k (Set-valued goals need the bound-induction
-   shape; lt_wf_ind is Prop-only). *)
+(* Every m >= 2 has a prime factor, in the Set-carried face (boolean
+   prime flag plus a divisibility witness). The auxiliary form inducts
+   on a bound k because the sigT-valued goal needs bound induction. *)
 Lemma zz_prime_factor_aux : forall k m : nat, (m <= k)%nat ->
   (2 <= m)%nat ->
   sigT (fun p : nat => prod (BidT (zz_primeb p))
@@ -324,7 +345,7 @@ Proof.
       + apply BidT_intro. exact Hpb.
       + apply (zz_bdiv_trans (Z.of_nat p) (Z.of_nat d) (Z.of_nat m) Hpd).
         apply Bdiv_of_mod; [lia | exact Hmod].
-Qed.
+Defined.
 
 Theorem zz_prime_factor_ex : forall m : nat,
   (2 <= m)%nat ->
@@ -332,13 +353,12 @@ Theorem zz_prime_factor_ex : forall m : nat,
         (Bdiv (Z.of_nat p) (Z.of_nat m))).
 Proof.
   intro m. apply (zz_prime_factor_aux m m (Nat.le_refl m)).
-Qed.
+Defined.
 
-(* Node B3.3b: stripping the exact power of a prime dividing m. For p
-   prime with p | m there are e >= 0 and u with m = p^(e+1) * u and
-   p not dividing u (both faces Set-carried; the non-divisibility is
-   carried by a boolean congruence flag). *)
-(* Bound-induction core of node B3.3b (Set-valued goal shape). *)
+(* Stripping the exact power of a prime dividing m: for p prime with
+   p | m there are e >= 0 and u with m = p^(e+1) * u and p not dividing
+   u (both faces Set-carried; the non-divisibility is carried by the
+   boolean congruence flag negb (u mod p =? 0)). *)
 Lemma zz_prime_strip_aux : forall (k p m : nat), (m <= k)%nat ->
   (1 <= m)%nat -> BidT (zz_primeb p) -> (2 <= p)%nat ->
   Bdiv (Z.of_nat p) (Z.of_nat m) ->
@@ -360,8 +380,9 @@ Proof.
         by (apply (proj2 (Nat2Z.inj_lt _ _)); exact Hzlt).
       assert (Hqdiv : Bdiv (Z.of_nat p) (Z.of_nat (Z.to_nat z))).
       { apply Bdiv_of_mod; [lia |]. rewrite Hzid. exact Hmod0. }
-      destruct (IH (Z.to_nat z) ltac:(lia) ltac:(lia) (BidT_intro (zz_primeb p) Hpb)
-                  ltac:(lia) Hqdiv) as [e [u [Hu Hnu]]].
+      destruct (IH (Z.to_nat z) ltac:(lia) ltac:(lia)
+                  (BidT_intro (zz_primeb p) Hpb) ltac:(lia) Hqdiv)
+        as [e [u [Hu Hnu]]].
       apply Bid_elim in Hu.
       exists (S e). exists u. split.
       * assert (Hpe : Nat.pow p (S (S e)) = (p * Nat.pow p (S e))%nat)
@@ -373,7 +394,7 @@ Proof.
       * apply Bid_intro. rewrite Nat.pow_1_r. exact Hz.
       * apply BidT_intro. apply Bool.negb_true_iff.
         apply (proj2 (Z.eqb_neq _ _)). exact Hmodne.
-Qed.
+Defined.
 
 Theorem zz_prime_strip_ex : forall (m p : nat),
   (1 <= m)%nat -> BidT (zz_primeb p) -> (2 <= p)%nat ->
@@ -383,9 +404,11 @@ Theorem zz_prime_strip_ex : forall (m p : nat),
          (BidT (negb (Z.eqb (u mod Z.of_nat p) 0))))).
 Proof.
   intros m p. apply (zz_prime_strip_aux m p m (Nat.le_refl m)).
-Qed.
+Defined.
 
-(* ================= Section 7. Integer k-th root and the psi fold (B3.4) ================= *)
+(* ==================================================================== *)
+(* Section 6. Integer k-th roots                                        *)
+(* ==================================================================== *)
 
 (* Integer k-th root: largest r with r^k <= N, by a one-step recurrence
    that grows the root by at most one as N grows. *)
@@ -485,9 +508,13 @@ Proof.
     lia.
 Qed.
 
+(* ==================================================================== *)
+(* Section 7. The psi fold                                              *)
+(* ==================================================================== *)
+
 (* The psi fold: zz_psi_prod N k is the product over i = 1..k of the
    primorial of the integer i-th root of N, and zz_psi N is the full
-   fold up to log2 N — the prime-power assembly behind e^psi. *)
+   fold up to log2 N -- the prime-power assembly behind e^psi. *)
 Definition zz_psi_fac (N k : nat) : nat := pec_prim (zz_iroot k N).
 
 Fixpoint zz_psi_prod (N k : nat) : nat :=
@@ -573,7 +600,8 @@ Proof.
       destruct (pr_prime_bool (1 + S k)) eqn:Eb.
       * simpl. left. reflexivity.
       * exfalso. rewrite <- Heq in Eb.
-        rewrite (pr_prime_bool_false p Hpp) in Eb. discriminate.
+        pose proof (pr_prime_bool_false p Hpp) as Hib.
+        apply id_eq_SI in Hib. rewrite Hib in Eb. discriminate.
     + destruct (pr_prime_bool (1 + S k)) eqn:Eb.
       * simpl. right. apply IH; try lia. exact Hpp.
       * apply IH; try lia. exact Hpp.
@@ -604,11 +632,11 @@ Proof.
   apply Bdiv_of_mod; [exact Hp0 |].
   apply (proj2 (Z.mod_divide _ _ Hp0)).
   apply pec_fold_dvd. exact Hin.
-Qed.
+Defined.
 
 (* Core fold-counting lemma: with multiplicity e <= zz_cnt p N k (the
    count of indices i <= k with p^i <= N), the prime power p^e divides
-   the psi fold — each qualifying index contributes one factor p. *)
+   the psi fold -- each qualifying index contributes one factor p. *)
 Theorem zz_psi_prod_pow_div : forall (p N k : nat),
   BidT (zz_primeb p) -> (2 <= p)%nat ->
   forall e : nat, (1 <= e)%nat -> (Nat.pow p e <= N)%nat ->
@@ -658,11 +686,11 @@ Proof.
       rewrite (zz_cnt_S_false p N k E) in Hcntle.
       apply zz_bdiv_mul_absorb_r.
       apply IH; try assumption; try lia.
-Qed.
+Defined.
 
-(* Node B3.4: the psi fold absorbs every m in [1, N] — induction on a
-   bound peels one prime factor at a time (nodes B3.3a + B3.3b;
-   Set-valued goal shape). *)
+(* The psi fold absorbs every m in [1, N]: induction on a bound peels
+   one prime factor at a time (factor existence plus the exact power
+   strip), and the coprime combination reassembles the two halves. *)
 Lemma zz_psi_absorbs_aux : forall (N k m : nat), (m <= k)%nat ->
   (1 <= N)%nat -> (1 <= m)%nat -> (m <= N)%nat ->
   Bdiv (Z.of_nat m) (Z.of_nat (zz_psi N)).
@@ -672,13 +700,14 @@ Proof.
   - destruct (Nat.eq_dec m 1) as [Hm1eq | Hm1ne].
     + rewrite Hm1eq. exists (Z.of_nat (zz_psi N)). apply Bid_intro.
       change (Z.of_nat 1) with 1%Z. rewrite Z.mul_1_l. reflexivity.
-  + assert (Hm2 : (2 <= m)%nat) by lia.
+    + assert (Hm2 : (2 <= m)%nat) by lia.
       destruct (zz_prime_factor_ex m Hm2) as [p [Hpb Hpd]].
       apply BidT_elim in Hpb.
       assert (Hp2 : (2 <= p)%nat).
       { pose proof (zz_primeb_prime p Hpb) as H1p.
         apply (proj1 (Nat.ltb_lt 1 p)) in H1p. lia. }
-      destruct (zz_prime_strip_ex m p ltac:(lia) (BidT_intro (zz_primeb p) Hpb) ltac:(lia) Hpd)
+      destruct (zz_prime_strip_ex m p ltac:(lia)
+                  (BidT_intro (zz_primeb p) Hpb) ltac:(lia) Hpd)
         as [e [u [Hu Hnu]]].
       apply Bid_elim in Hu.
       assert (Hp1 : (Nat.pow p 1 <= Nat.pow p (S e))%nat)
@@ -703,15 +732,15 @@ Proof.
         assert (Hp2le : (Nat.pow 2 (S e) <= Nat.pow p (S e))%nat)
           by (apply Nat.pow_le_mono_l; lia).
         destruct (Nat.le_gt_cases (S e) (Nat.log2 N)) as [Hok | Hgt].
-  + exact Hok.
-  + exfalso.
+        + exact Hok.
+        + exfalso.
           assert (H4 : (Nat.pow 2 (S (Nat.log2 N)) <= Nat.pow 2 (S e))%nat)
             by (apply Nat.pow_le_mono_r; lia).
           lia. }
       assert (Hcnt : (S e <= zz_cnt p N (Nat.log2 N))%nat).
       { apply Nat.le_trans with (zz_cnt p N (S e)).
-  + apply zz_cnt_ge; lia.
-  + apply zz_cnt_mono. exact Hlog. }
+        + apply zz_cnt_ge; lia.
+        + apply zz_cnt_mono. exact Hlog. }
       assert (Hpow : Bdiv (Z.of_nat (Nat.pow p (S e))) (Z.of_nat (zz_psi N))).
       { unfold zz_psi.
         apply zz_psi_prod_pow_div;
@@ -724,8 +753,8 @@ Proof.
       { rewrite Hpowconv. apply (proj2 (Zgcd_1_rel_prime _ _)).
         apply zz_rel_prime_pow_l.
         apply (prime_rel_prime (Z.of_nat p)).
-  + apply zz_primeb_prime_std. exact Hpb.
-  + intro Hdvd.
+        + apply zz_primeb_prime_std. exact Hpb.
+        + intro Hdvd.
           apply Bid_elim in Hnu.
           pose proof (proj1 (Bool.negb_true_iff _) Hnu) as Hne0.
           pose proof (proj1 (Z.eqb_neq _ _) Hne0) as Hne.
@@ -734,14 +763,14 @@ Proof.
       rewrite <- Hu.
       apply zz_bdiv_coprime_combine;
         [lia | exact Hpow | exact Hud | exact Hgcd].
-Qed.
+Defined.
 
 Theorem zz_psi_absorbs : forall (N m : nat),
   (1 <= N)%nat -> (1 <= m)%nat -> (m <= N)%nat ->
   Bdiv (Z.of_nat m) (Z.of_nat (zz_psi N)).
 Proof.
   intros N m. apply (zz_psi_absorbs_aux N m m (Nat.le_refl m)).
-Qed.
+Defined.
 
 (* The lcm of [1, N] divides any common multiple of [1, N]. *)
 Lemma zz_lcm_range_common : forall (N : nat) (M : Z),
@@ -772,8 +801,8 @@ Proof.
       * discriminate H0.
 Qed.
 
-(* Node B3.4 (born face, Set-carried): lcm(1..N) divides the psi fold,
-   hence lcm(1..N) <= zz_psi N for all N >= 1. *)
+(* lcm(1..N) divides the psi fold, hence lcm(1..N) <= psi(N) for all
+   N >= 1. *)
 Theorem zz_lcm_range_div_psi : forall N : nat, (1 <= N)%nat ->
   Bdiv (zz_lcm_range N) (Z.of_nat (zz_psi N)).
 Proof.
@@ -786,9 +815,11 @@ Proof.
   intros j Hj1 Hj2.
   destruct (zz_psi_absorbs N j HN Hj1 Hj2) as [z Hz].
   apply Bid_elim in Hz. exists z. rewrite Z.mul_comm. symmetry. exact Hz.
-Qed.
+Defined.
 
-(* ================= Section 4. Certification face ================= *)
+(* ==================================================================== *)
+(* Section 8. Assumption audit                                          *)
+(* ==================================================================== *)
 
 Print Assumptions zz_primeb_prime_std.
 Print Assumptions zz_ppow_coprime.

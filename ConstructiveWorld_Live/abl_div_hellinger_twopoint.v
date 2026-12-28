@@ -1,35 +1,32 @@
-(* ============================================================ *)
-(* abl_div_hellinger_twopoint.v                                   *)
-(* 模块名：abl_div_hellinger_twopoint                              *)
-(* 数学使命：两点分布 Hellinger² ≤ KL₂ 见证形（f-散度海峡成桥接件单     *)
-(*   第 3 件）——H² := (√p−√q)²+(√(1−p)−√(1−q))² 以四正 witness      *)
-(*   (sp,sq,sp1,sq1)（平方方程+正性证书随件）承载，亲核 Σ√(pᵢqᵢ)      *)
-(*   用 sp·sq 多项式形（见证乘法免二次开方：√(pq) 直接取 sp·sq，     *)
-(*   (sp·sq)²=sp²·sq²=pq 环闭合）。主件 dhe_h2_le_kl2 路线：        *)
-(*   log_le_linear 于根比 t:=sq·inv(sp) 处 ⟹ 1−t ≤ −log t，乘 p     *)
-(*   求和得 KL₂ ≥ 2(1−Σ√pq) = H²（逐点 gap ≥ (√x−√y)²）；配套       *)
-(*   log 方根替换桥（real_log_wd）、见证乘法闭合（real_inv_unique）、  *)
-(*   kl 的二倍根比分 liar 恒等、pnt 运输互认、eps 形出口、Bishop 非负、  *)
-(*   等号侧（KL₂==0⟹H²==0）、sqrt 见证提取供弹位（AttnSqrt）与        *)
-(*   四见证封装推论。                                                *)
-(* 依赖清单：件 1 abl_div_chisq_twopoint（d2_two/d2_two_pos/d2_ring_eq）*)
-(*   +件 2 abl_div_kl_chisq_twopoint（dkc_kl2_eq_gaps/dkc_kl2_pnt_eq）, *)
-(*   PinskerTwoPoint（p2_tvsq/p2_diff/p2_one_minus/p2_kl2）、        *)
-(*   S03/S07/S08（inv/log 基座：real_log_mult/real_log_wd/           *)
-(*   real_inv_unique/real_inv_pos_correct）、UpRealLeB（real_le_b/    *)
-(*   real_log_le_linear_B/real_square_nonneg_B）、UpRealLeB2（和兼容）、  *)
-(*   UpRealLeB3（leb3_eq_l/eq_r/opp_rev/pos_scale_l）、G08_Gibbs       *)
-(*   （gibbe2_le_b_antisym 等号侧）、UpReqPinskerTransport（pnt_kl2）、   *)
-(*   UpReqTrainingEquiv（real_log_inv_pos_opp）、AttnSqrt              *)
-(*   （real_sqrt_exists 见证提取）。                                  *)
-(* 构造性注记：全件 Set 层出口；非严格序一律 Bishop 形 real_le_b（零 Or  *)
-(*   形出口）；inv 证书逐点穿线（real_inv_pos 证书位显式随行）；        *)
-(*   零承认式语句、零经典公理、全部 Qed 闭合。                        *)
-(* 编译配方：                                                       *)
-(*   source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&        *)
-(*   ulimit -s 65532 && cd <池> && nice -19 rocq c -native-compiler  *)
-(*   no -Q <缓存根> "" abl_div_hellinger_twopoint.v                   *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- two-point Hellinger-square versus KL divergence. *)
+
+(** * abl_div_hellinger_twopoint: two-point H^2 <= KL2 in witness form.
+
+    Mission.  Carrier [dhe_h2] = (sp − sq)^2 + (sp1 − sq1)^2 under four positive
+      witnesses (sp^2=p, sq^2=q, sp1^2=1−p, sq1^2=1−q); the cross term sqrt(p·q)
+      is read as sp·sq ((sp·sq)^2 = p·q by ring closure, no second square root);
+      main route: log-le-linear at t := sq·inv(sp), multiply by p and sum:
+      H^2 ≤_B KL2; plus pnt recognition, eps exit, nonnegativity, equality side.
+
+    Dependencies.  abl_div_chisq_twopoint (d2_ring_eq), abl_div_kl_chisq_twopoint
+      (dkc_kl2_eq_gaps/dkc_kl2_pnt_eq), PinskerTwoPoint (p2 family), S03/S07/S08
+      (real_log_mult, real_log_wd, real_inv_unique, real_inv_pos_correct),
+      UpRealLeB/B2/B3 (real_le_b family, leb3 eq_l/eq_r/opp_rev/pos_scale_l),
+      G08_Gibbs, UpReqPinskerTransport, UpReqTrainingEquiv, AttnSqrt, S01/S02.
+
+    References.  ConstructiveWorld-Main baseline module of the same name;
+      statement names and proof bodies are carried over verbatim.
+
+    Constructivity.  All statement faces are Set-carried: strict order and
+      equality are the Set-sorted [real_lt]/[real_eq] over the decidable Q faces
+      QltT/QeqT, the non-strict order is Bishop-form [real_le_b] (zero Or-form
+      exit); the two sigT statements embed only Set-sorted faces, so no Prop
+      component enters a Set carrier; [dhe_h2] is a transparent Definition, all
+      closures are Qed on proof terms only; zero admissions, zero classical axioms.
+
+    Build.  python3 -I r237_compile.py <sandbox>/abl_div_hellinger_twopoint.v
+      (rocq c -native-compiler no -q -Q <Set Live root> ""); green verdict
+      machine-judged; tail Print Assumptions audit, one line per theorem. *)
 
 From Stdlib Require Import QArith.Qring QArith.Qfield.
 Require Import S01_BaseRing.
@@ -48,16 +45,19 @@ Require Import AttnSqrt.
 Require Import abl_div_chisq_twopoint.
 Require Import abl_div_kl_chisq_twopoint.
 
-(* ---- 1. 载件定义：H² := (√p−√q)² + (√(1−p)−√(1−q))²（见证形） ---- *)
-(*   sp²==p、sq²==q、sp1²==1−p、sq1²==1−q 四见证随件（定理证书位）；   *)
-(*   亲核 Σ√(pᵢqᵢ) 不出现——p2_tvsq sp sq 即 (√p−√q)² 本身。          *)
+(* ---- 1. carrier definition: H^2 := (sqrt p − sqrt q)^2 + (sqrt(1−p) − sqrt(1−q))^2 (witness form) ---- *)
+(*   the four witnesses sp^2 == p, sq^2 == q, sp1^2 == 1−p, sq1^2 == 1−q ride *)
+(*   alongside (theorem certificate positions); the inner product sum *)
+(*   sqrt(p_i q_i) never appears — p2_tvsq sp sq is exactly (sqrt p − sqrt q)^2. *)
 
 Definition dhe_h2 (p q sp sq sp1 sq1 : Real) : Real :=
   real_plus (p2_tvsq sp sq) (p2_tvsq sp1 sq1).
 
-(* ---- 1b. 纯环重组小件：(a·b)·(c·j) == (a·c)·(b·j) ---- *)
-(*   （全变量形：环闭原子位避开证书依赖位的 remember 阻断——            *)
-(*     调用位以 real_inv_pos 项直取代 j，环内 j 为不透明变量）           *)
+(* ---- 1b. pure-ring shuffle: (a·b)·(c·j) == (a·c)·(b·j) ---- *)
+(*   (full-variable form: the ring-closure atom position avoids the remember *)
+(*     blockage at certificate-dependent positions — call sites substitute the *)
+(*     j position by the real_inv_pos term directly; inside the ring j stays *)
+(*     an opaque variable) *)
 
 Lemma dhe_ring_shuffle4 : forall (a b c j : Real),
   real_eq (real_mult (real_mult a b) (real_mult c j))
@@ -66,8 +66,9 @@ Proof.
   intros a b c j. d2_ring_eq.
 Qed.
 
-(* ---- 2. log 方根替换桥：x == s·s ⟹ log x == log s + log s ---- *)
-(*   （real_log_wd 证书桥 + real_log_mult； witnesses 替换的钥匙件）    *)
+(* ---- 2. log root-substitution bridge: x == s·s gives log x == log s + log s ---- *)
+(*   (real_log_wd certificate bridge + real_log_mult; the key piece for *)
+(*     substituting witnesses) *)
 
 Lemma dhe_log_sq : forall (x s : Real) (Hx : real_lt real_zero x)
   (Hs : real_lt real_zero s) (Hse : real_eq (real_mult s s) x),
@@ -84,9 +85,10 @@ Proof.
   - exact (real_log_mult s s Hs Hs).
 Qed.
 
-(* ---- 3. 见证乘法闭合：q·inv(p) == (sq·inv(sp))·(sq·inv(sp)) ---- *)
-(*   （sp²==p、sq²==q 的环闭合：inv 唯一性 real_inv_unique 闭合——      *)
-(*     inv(p) == inv(sp)·inv(sp)，乘 q 后纯环重组；免二次开方的核心）   *)
+(* ---- 3. witness multiplication closure: q·inv(p) == (sq·inv(sp))·(sq·inv(sp)) ---- *)
+(*   (ring closure of sp^2 == p and sq^2 == q via inv uniqueness real_inv_unique — *)
+(*     inv(p) == inv(sp)·inv(sp); multiply by q and regroup purely in the ring; *)
+(*     the core piece that avoids forming a second square root) *)
 
 Lemma dhe_wit_ratio_sq : forall (p q sp sq : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -101,7 +103,7 @@ Proof.
     by exact (real_inv_pos_correct p Hp).
   assert (HJ : real_eq (real_mult sp (real_inv_pos sp Hsp)) real_one)
     by exact (real_inv_pos_correct sp Hsp).
-  (* p·(inv sp·inv sp) == 1：(sp·sp)·(j·j) == (sp·j)·(sp·j) == 1·1 == 1 *)
+(* p·(inv sp·inv sp) == 1: (sp·sp)·(j·j) == (sp·j)·(sp·j) == 1·1 == 1 *)
   assert (H2 : real_eq (real_mult p
                           (real_mult (real_inv_pos sp Hsp)
                                      (real_inv_pos sp Hsp)))
@@ -136,14 +138,14 @@ Proof.
           -- exact HJ.
           -- exact HJ.
         * apply real_mult_one. }
-  (* inv 唯一性：inv(p) == inv(sp)·inv(sp) *)
+(* inv uniqueness: inv(p) == inv(sp)·inv(sp) *)
   assert (HIJ : real_eq (real_inv_pos p Hp)
                         (real_mult (real_inv_pos sp Hsp)
                                    (real_inv_pos sp Hsp))).
   { exact (real_inv_unique p (real_inv_pos p Hp)
              (real_mult (real_inv_pos sp Hsp) (real_inv_pos sp Hsp))
              H1 H2). }
-  (* 主式：q·inv(p) == q·(j·j) == (sq·sq)·(j·j) == (sq·j)·(sq·j) *)
+(* main step: q·inv(p) == q·(j·j) == (sq·sq)·(j·j) == (sq·j)·(sq·j) *)
   apply (real_eq_trans
            (real_mult q (real_inv_pos p Hp))
            (real_mult q (real_mult (real_inv_pos sp Hsp)
@@ -171,8 +173,8 @@ Proof.
     + remember (real_inv_pos sp Hsp) as j. d2_ring_eq.
 Qed.
 
-(* ---- 4. log 比值二倍形：log(q/p) == L + L（L := log(√q/√p)） ---- *)
-(*   （log(q·inv p) == log q − log p == 2M−2K 环闭；L+L == 2(M−K)）    *)
+(* ---- 4. doubled log-ratio form: log(q/p) == L + L (L := log(sqrt q / sqrt p)) ---- *)
+(*   (log(q·inv p) == log q − log p == 2M − 2K closed in the ring; L+L == 2(M−K)) *)
 
 Lemma dhe_log_ratio_double : forall (p q sp sq : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -279,7 +281,7 @@ Proof.
                HL HL).
 Qed.
 
-(* ---- 5. kl 的二倍根比恒等：kl == 贰·p·(−L)（主桥换形件） ---- *)
+(* ---- 5. doubled root-ratio identity for kl: kl == two·p·(−L) (main-bridge reshaping piece) ---- *)
 
 Lemma dhe_kl_twoL : forall (p q sp sq : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -421,7 +423,7 @@ Proof.
                             Hsq (real_inv_pos_pos sp Hsp)))))).
 Qed.
 
-(* ---- 6. H 项展开：(sp−sq)² == p + q − 贰·(sp·sq)（见证平方回代） ---- *)
+(* ---- 6. H term expansion: (sp−sq)^2 == p + q − two·(sp·sq) (witness square substitution) ---- *)
 
 Lemma dhe_h2_term_expand : forall (p q sp sq : Real)
   (Hspe : real_eq (real_mult sp sp) p) (Hsqe : real_eq (real_mult sq sq) q),
@@ -463,10 +465,11 @@ Proof.
                  (real_opp_mult_r d2_two (real_mult sp sq))).
 Qed.
 
-(* ---- 7. 根比下臂（单引擎核）：−(sp·sq) + p ≤_B p·(−L) ---- *)
-(*   real_log_le_linear_B 于 t := sq·inv(sp) 处：log t ≤_B t−1         *)
-(*   ⟹ 1−t ≤_B −log t（leb3_le_b_opp_rev 反序）⟹ 乘 p 正缩放，        *)
-(*   p·t == sp·sq 环闭（sp·inv(sp)==1 右消去）。                        *)
+(* ---- 7. root-ratio lower arm (single-engine core): −(sp·sq) + p ≤_B p·(−L) ---- *)
+(*   real_log_le_linear_B at t := sq·inv(sp): log t ≤_B t−1 *)
+(*   gives 1−t ≤_B −log t (reversed by leb3_le_b_opp_rev), then multiplied by p *)
+(*   as a positive scale; p·t == sp·sq closes in the ring (right cancellation by *)
+(*   sp·inv(sp) == 1). *)
 
 Lemma dhe_log_root_ratio_bound : forall (p q sp sq : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -549,7 +552,7 @@ Proof.
                                        (real_inv_pos sp Hsp) Hsq
                                        (real_inv_pos_pos sp Hsp))))
                 p E3 Hp).
-  (* 左端换形：p·((−t)+1) == −(p·t) + p == −(sp·sq) + p *)
+(* left-end reshape: p·((−t)+1) == −(p·t) + p == −(sp·sq) + p *)
   apply (leb3_le_b_eq_l
            (real_mult p
               (real_plus (real_opp (real_mult sq (real_inv_pos sp Hsp)))
@@ -596,7 +599,7 @@ Proof.
         { apply (RealSetoid.real_eq_opp_compat
                    (real_mult p (real_mult sq (real_inv_pos sp Hsp)))
                    (real_mult sp sq)).
-          (* p·(sq·inv sp) == sp·sq：sp²==p 回代 + sp·inv(sp)==1 右消去 *)
+(* p·(sq·inv sp) == sp·sq: substitute sp^2 == p, then right-cancel by sp·inv(sp) == 1 *)
           apply (real_eq_trans
                    (real_mult p (real_mult sq (real_inv_pos sp Hsp)))
                    (real_mult (real_mult sp sp)
@@ -631,9 +634,10 @@ Proof.
   - exact E4.
 Qed.
 
-(* ---- 8. 逐点核：H 项 ≤_B gap（gap := kl + (y−x)） ---- *)
-(*   差元 == 贰·(p·(−L) − (−sp·sq+p)) ≥_B 0（件 7 缩放）；              *)
-(*   H 项按件 6 展开，kl 按件 5 回代贰·p·(−L) 后纯环对消。               *)
+(* ---- 8. pointwise core: H term ≤_B gap (gap := kl + (y−x)) ---- *)
+(*   the difference element == two·(p·(−L) − (−sp·sq+p)) ≥_B 0 (piece 7 scaled); *)
+(*   the H term is expanded by piece 6, kl is substituted by two·p·(−L) via piece *)
+(*   5, and the normalization cancellation is pure ring. *)
 
 Lemma dhe_gap_ge_h2term : forall (p q sp sq : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -659,7 +663,7 @@ Proof.
                                           (real_inv_pos sp Hsp) Hsq
                                           (real_inv_pos_pos sp Hsp))))))
     by exact (dhe_log_root_ratio_bound p q sp sq Hp Hq Hsp Hsq Hspe Hsqe).
-  (* 贰倍缩放：贰·(−sp·sq+p) ≤_B 贰·p·(−L) *)
+(* doubling scale: two·(−sp·sq+p) ≤_B two·p·(−L) *)
   assert (HE4 : real_le_b
                   (real_mult d2_two (real_plus (real_opp (real_mult sp sq)) p))
                   (real_mult d2_two
@@ -676,7 +680,7 @@ Proof.
                                 Hsq (real_inv_pos_pos sp Hsp)))))
                 d2_two HRB d2_two_pos).
   unfold real_le_b. intros e He.
-  (* 差元非负的 eps 形：0 < (贰·p·(−L) + e) + −(贰·(−sp·sq+p)) *)
+(* eps form of the nonnegative difference: 0 < (two·p·(−L) + e) + −(two·(−sp·sq+p)) *)
   assert (H0 : real_lt real_zero
                  (real_plus
                     (real_plus
@@ -702,7 +706,7 @@ Proof.
                                    (real_inv_pos_pos sp Hsp))))))
                 e)
              (HE4 e He)). }
-  (* 换形：0 < 贰·p·(−L) + (−贰·(−sp·sq+p) + e)（纯环重排） *)
+(* reshape: 0 < two·p·(−L) + (−two·(−sp·sq+p) + e) (pure ring rearrangement) *)
   assert (H0' : real_lt real_zero
                   (real_plus
                      (real_mult d2_two
@@ -749,7 +753,7 @@ Proof.
                                   (real_inv_pos_pos sp Hsp)))))) as XB.
       d2_ring_eq.
     - exact H0. }
-  (* 平移：C + 0 < C + 差元 + e，C := p + q − 贰·sp·sq *)
+(* translate: C + 0 < C + difference + e, C := p + q − two·sp·sq *)
   apply (RealSetoid.real_lt_id_l (p2_tvsq sp sq)
            (real_plus (real_plus p q)
                       (real_opp (real_mult d2_two (real_mult sp sq))))
@@ -884,10 +888,11 @@ Proof.
                        e)) H0').
 Qed.
 
-(* ---- 9. 主件：H² ≤_B KL₂（两点，Bishop 形出口，零 Or 分支） ---- *)
-(*   双肢逐点核（件 8）plus_compat 合流 + dkc_kl2_eq_gaps（件 2 使用）    *)
-(*   回代闭合。kl₂ == gap1+gap2 与 H² == H项1+H项2 的归一化对消都在       *)
-(*   各腿内部完成，主件纯组装。                                          *)
+(* ---- 9. main theorem: H^2 ≤_B KL2 (two points, Bishop-form exit, zero Or branch) ---- *)
+(*   both arms run the pointwise core (piece 8) merged by plus_compat and closed *)
+(*   by substituting back via dkc_kl2_eq_gaps (use of piece 2).  The *)
+(*   normalizations kl2 == gap1 + gap2 and H^2 == Hterm1 + Hterm2 are completed *)
+(*   inside each arm; the main theorem is pure assembly. *)
 
 Theorem dhe_h2_le_kl2 : forall (p q sp sq sp1 sq1 : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -926,7 +931,7 @@ Proof.
   - apply real_eq_sym. exact (dkc_kl2_eq_gaps p q Hp Hq Hp1 Hq1).
 Qed.
 
-(* ---- 10. pnt 运输互认：H² ≤_B pnt_kl2（禁第四别名守约） ---- *)
+(* ---- 10. pnt transport recognition: H^2 ≤_B pnt_kl2 (no fourth alias, by the no-alias contract) ---- *)
 
 Theorem dhe_h2_le_kl2_pnt : forall (p q sp sq sp1 sq1 : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -948,7 +953,7 @@ Proof.
   - exact (dkc_kl2_pnt_eq p q Hp Hq Hp1 Hq1).
 Qed.
 
-(* ---- 11. 推论 A（eps 形出口）：H² < KL₂ + eps 逐 eps 显式形 ---- *)
+(* ---- 11. corollary A (eps-form exit): H^2 < KL2 + eps, explicit per eps ---- *)
 
 Theorem dhe_h2_le_kl2_eps : forall (p q sp sq sp1 sq1 : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -969,7 +974,7 @@ Proof.
            Hspe Hsqe Hsp1e Hsq1e eps Heps).
 Qed.
 
-(* ---- 12. H² 的 Bishop 非负（平方和，real_square_nonneg_B 完成件） ---- *)
+(* ---- 12. Bishop nonnegativity of H^2 (sum of squares, real_square_nonneg_B finisher) ---- *)
 
 Theorem dhe_h2_nonneg : forall (p q sp sq sp1 sq1 : Real),
   real_le_b real_zero (dhe_h2 p q sp sq sp1 sq1).
@@ -984,8 +989,9 @@ Proof.
              (real_square_nonneg_B (p2_diff sp1 sq1))).
 Qed.
 
-(* ---- 13. 推论 B（等号侧）：KL₂==0 ⟹ H²==0 ---- *)
-(*   H² ≤_B KL₂==0（主件+eq_r）∧ 0 ≤_B H²（件 12）⟹ Bishop 反对称闭合。  *)
+(* ---- 13. corollary B (equality side): KL2 == 0 gives H^2 == 0 ---- *)
+(*   H^2 ≤_B KL2 == 0 (main theorem + eq_r) and 0 ≤_B H^2 (piece 12); *)
+(*   Bishop antisymmetry closes. *)
 
 Theorem dhe_kl2_zero_of_h2_zero : forall (p q sp sq sp1 sq1 : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -1011,9 +1017,9 @@ Proof.
            (dhe_h2_nonneg p q sp sq sp1 sq1)).
 Qed.
 
-(* ---- 14. sqrt 见证提取供弹位（AttnSqrt 使用）：0<d ⟹ 正 witness ---- *)
-(*   real_sqrt_exists 给 (r, 0≤r ∧ r·r==d)；r==0 情形经 d==0 与        *)
-(*   real_lt_irrefl 矛盾排除，闭合为 0<r。                              *)
+(* ---- 14. sqrt witness extraction slot (downstream supply): 0 < d gives a positive witness ---- *)
+(*   real_sqrt_exists returns (r, 0 ≤ r and r·r == d); the r == 0 case is excluded *)
+(*   by contradiction with d == 0 and real_lt_irrefl, closing as 0 < r. *)
 
 Theorem dhe_sqrt_witness : forall (d : Real) (Hd : real_lt real_zero d),
   sigT (fun r : Real =>
@@ -1043,9 +1049,10 @@ Proof.
              (RealSetoid.real_lt_id_r real_zero d real_zero Hdz Hd) with end).
 Qed.
 
-(* ---- 15. 四见证封装推论：正 p,q ⟹ 见证存在 ∧ H² ≤_B KL₂ 同束 ---- *)
-(*   （AttnSqrt 提取四正 witness + 主件直接组装——「四见证乘法免二次       *)
-(*     开方」端到端：全程只调一次 sqrt_exists/支，无再开方。）            *)
+(* ---- 15. four-witness packaged corollary: positive p,q give witness existence and H^2 ≤_B KL2 in one bundle ---- *)
+(*   (four positive witnesses extracted via AttnSqrt + main theorem assembled *)
+(*     directly — end to end: the sqrt extraction branch is taken once per point, *)
+(*     and no square root is formed again anywhere.) *)
 
 Theorem dhe_h2_le_kl2_of_sqrt : forall (p q : Real)
   (Hp : real_lt real_zero p) (Hq : real_lt real_zero q)
@@ -1093,7 +1100,7 @@ Proof.
                        Hspl Hsql Hsp1l Hsq1l Hspe Hsqe Hsp1e Hsq1e))))).
 Qed.
 
-(* ---- 99. 尾检 ---- *)
+(* ---- 99. tail audit ---- *)
 Print Assumptions dhe_h2_le_kl2.
 Print Assumptions dhe_h2_le_kl2_pnt.
 Print Assumptions dhe_h2_le_kl2_eps.

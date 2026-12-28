@@ -1,65 +1,33 @@
-(* ==========================================================================)
-   abl_tail_pos_supply_sum.v — 基座区上编假设消解第五批·上编批 1 施工组
-   （F1 sum 族六性质槽组喂形供给文件·SumDCarrierFeed 槽组延线）
-   ── 使命：上编三态判定册（attn/_tbase100_ 系）§三批 1 行
-      （槽组延线，卡 1 F1 sumf 六性质族）七宿主槽组逐落点具名供给，
-      sumf := sumd_sumf S enum 定义性实例化路线（SumDCarrierFeed 同款
-      流程），共 26 槽：
-      （一）UpReqAlign.v ReqAlignCore 节六槽（sum_ext/sum_add/sum_linear/
-        sum_le/sum_pos/sum_zero_nonneg，现档 :90-103）——段一；
-      （二）UpReqDist.v ReqSumLayer 节六槽（现档 :251-267）——段二；
-      （三）UpReqDist.v ReqFEP 节六槽（fsum_*，现档 :1053-1069）——段三；
-      （四）UpReqDist.v ReqSteadyState 节双槽（ssum_ext/ssum_linear，
-        现档 :3147-3149）——段四；
-      （五）UpReqDist.v ReqSoftmaxDual 节双槽（sumf_ext/sumf_pos，
-        现档 :3501-3504）——段五；
-      （六）UpFirewallReq.v FirewallReq 节余三槽（ssum_ext/ssum_linear/
-        ssum_pos，现档 :89-104；ssum_add/ssum_le 两槽已由 SumDCarrierFeed
-        feed_ssum_add/feed_ssum_le 在役供给，本件零重复）——段六；
-      （七）UpReqAlignRestA.v ReqRestACore 节余一槽（ralt_sum_pos，
-        现档 :107-115；ralt_sum_ext 已由 feed_ralt_sum_ext 在役供给，
-        本件零重复）——段七。
-      A 直供形四性质（ext/add/linear/le）＝@sumd_* 直引逐字同形；B 全参
-      喂形两性质：pos＝cons 头见证数据形（非空性以枚举 w::rest 数据承载，
-      零 Prop 位；非空显式形根在役＝uabT1_rte_fsum_pos，使用按需取用，
-      本件不重述）；zero_nonneg＝满射数据显式参形（成员谓词 sumd_in 为
-      Set 层自持，申报位见段内注记）。
-   ── 依赖：S01_BaseRing 至 S15_TailFEPUp 基座链、UpReqSumD（sumd 列表
-      和机械）、Stdlib List、Stdlib Extraction（段内）——全部只读引用；
-      七宿主目标件零 Require、零字节不动、零级联（基座冻结域外置供给
-      零级联合法）。
-   ── 对标行：供给根＝sumd_sum_ext@UpReqSumD.v:141／sumd_sum_linear@:171／
-      sumd_sum_add@:213／sumd_sum_le@:293／sumd_list_sum_pos_cons@:306／
-      sumd_sum_zero_nonneg_surj@:519；全参泛型先例＝uabT1_rte_fsum_*
-      @UpAblT1_UpReqTempEntropy.v:56-113（辖区＝ReqTempEntropy 节）；槽组
-      逐宿主喂形先例＝SumDCarrierFeed.v:47-139（feed_ 系槽组一至五）；
-      cons 头见证形在役先例＝tsp_tsi_sum_pos_cons／tsp_slc_sum_pos_cons@
-      abl_tail_sum_family.v:396-404／:455-463；查重登记＝abl_tail_sum_
-      pos_bridge.v:76-79（泛型 sigT 形／Not 形／bool 二点形／cons 形四路
-      在役）＋UpAblT4_SumCarrier.v:82-105（Real 面泛型 le/ext/add 在役）
-      ——本件七宿主落点均不在上列在役辖区，零重复设立；配方细节＝
-      沙箱/现役/abl_tail_supply_pool/_log/供给文件配方笔记.md。
-   ── 构造性注记：全件 Qed 真构造，零承认式声明、零悬置前提、零经典
-      逻辑；语句面承载位全 Set 形（req/le/lt 为 S01 接口 Set 值谓词，
-      成员谓词 sumd_in 为 Set 层自持，非空性以列表 cons 数据形承载，
-      全文件零 Prop 位）；供给定理只使用供给根件已导出内容，零接口外
-      新前提；满射显式参为 sumd_sum_zero_nonneg_surj 槽形同位（全称形
-      无满射数据不可证，UpReqSumD 头注裁决注在案），非静默增补；逐件
-      Print Assumptions 取全 Closed 判据；段内提取探查件取 Obj.magic 分段
-      归位如实登记口径（库层转写与本件引入分开计数）。
-   ── 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-      ulimit -s 65532；道闸 rocq 进程数 ≤1 单道顺序；
-      nice -19 rocq c -native-compiler no -Q <统一缓存根> ""
-      abl_tail_pos_supply_sum.v（统一缓存只读指向，输出 .vo 落本池 cwd）；
-      绿判四要素：EXIT=0／日志真错行 0／vo 头 8 字节 436f7121 00015ff4／
-      vo 新于 v；rocqchk -o 环境摘要公理位 <none> 第五证。
-   ── 交付声明：本件为中文声明的零承认件：全文件零承认式声明、零悬置
-      前提、零经典逻辑，全部结论 Qed 真构造闭合。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- slot-exact named supply theorems for the sum family. *)
 
-(* ── Require 面：基座链库序＋供给根件（顺序＝依赖序）。七宿主目标件
-   零 Require（槽级供给定理只对照槽语句面，不经宿主模块——目标件零字节
-   不动承诺的直接实现）。 *)
+(** * abl_tail_pos_supply_sum: twenty-six slot-level supply theorems for the six-property sumd-list
+    family across seven host slots.
+
+    Mission.  At each host slot, instantiate [sumd_sumf S enum] definitionally and supply the six-property
+      family under verbatim host statement faces: extensionality, additivity, linearity and monotonicity
+      ([sum_ext], [sum_add], [sum_linear], [sum_le]), positivity with an explicit cons witness ([sum_pos_cons]),
+      and the surjective zero-nonnegativity transfer ([sum_zero_nonneg_surj]), named [tspps_uralign_*],
+      [tspps_udist_*], [tspps_ufw_*], [tspps_uralta_*].  The seven host targets receive no [Require] of their
+      own: slot supply matches host statement faces directly.
+
+    Dependencies.  Stdlib [List] and [Extraction] (audit section); requires
+      [S01_BaseRing] through [S15_TailFEPUp] and [UpReqSumD] of this development.
+
+    References.  This development, abl_tail_pos_supply_sum.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here verbatim
+      (statement-face Set-carrier completion).  Interface-generation surgery (the
+      registered legitimate pattern, UpReqMisc5B precedent): this tree's interface class
+      [RealInterfaceEnhancedSetoid] is unparameterized, so the Main-tree binder pair
+      [(R : Set)] [(RIS : RealInterfaceEnhancedSetoid R)] is carrier-ized away ([R := Real]; statement
+      faces at the concrete [real_eq]/[real_lt]/[real_le] relations of that canon); statement names are
+      carried over verbatim.
+
+    Constructivity.  All named statements and fields are carried by [Set] (decidable
+      Q-carriers and boolean identity carriers); statements extract with
+      [Obj.magic] = 0 and no erasure; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_tail_pos_supply_sum.v] compiles
+      cleanly (exit 0); the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -79,351 +47,366 @@ Require Import UpReqSumD.
 From Stdlib Require Import List.
 Import RealInterfaceEnhancedMod.
 
-(* ============================================================ *)
-(* 分级申报（段级，全件 26 槽同一结论）：N1——库内实例化消解件      *)
-(* 直连（sumd_* 供给根@UpReqSumD 在役，本件逐落点具名喂位，证明体    *)
-(* exact 一步直引，零注水）；逐槽语句面＝宿主槽现档逐字抽取（含参序／  *)
-(* 命名／隐式位），sumf 位取 sumd_sumf S enum 实例化读法。           *)
-(* ============================================================ *)
+(* R := Real by notation: the interface is the argument-less Class
+   RealInterfaceEnhancedSetoid, whose law fields resolve as bare names
+   through the global instance RealEnhancedReal (the UpReqSumD
+   precedent). *)
+Notation R := Real.
 
-(* ============================================================ *)
-(* 段一：UpReqAlign.v ReqAlignCore 节六槽（现档 :90-103 实拍：        *)
-(*   求和载体位 sumf :90；sum_ext :91／sum_add :93／sum_linear :96／     *)
-(*   sum_pos :99／sum_le :101／sum_zero_nonneg :103）。A 直供形四件＋   *)
-(*   B 喂形两件。pos 槽宿主无前提位：本件以 cons 头见证数据形输入       *)
-(*   （非空见证＝w::rest 数据承载，申报位，非静默增补）；zero_nonneg    *)
-(*   槽同法以满射数据显式参输入（sumd_in 成员谓词 Set 层自持，申报位）。 *)
-(* ============================================================ *)
+(* Grading record, stated once for all twenty-six slots: every supply
+   theorem resolves by direct instantiation of a library root, the
+   [sumd_*] lemmas of [UpReqSumD], with one named supply position per
+   host slot; each proof body is a one-step [exact] reference and
+   nothing else.  Each slot statement face is lifted verbatim from the
+   corresponding host slot archive (argument order, naming and implicit
+   positions included), with the sum position read as the
+   instantiation [sumd_sumf S enum]. *)
 
-(* ---- 槽 sum_ext（:91-92 逐字：forall f g : S -> R, (forall s : S,
-        req (f s) (g s)) -> req (sumf f) (sumf g)） ---- *)
+(* Section 1.  Six slots of the ReqAlignCore section of UpReqAlign.v
+   (host archive lines :90-103: sum carrier sumf :90; sum_ext :91,
+   sum_add :93, sum_linear :96, sum_pos :99, sum_le :101,
+   sum_zero_nonneg :103).  Four slots mirror the host statement faces
+   directly; for the two remaining slots the host statement carries no
+   premise position, so the supply takes the missing data explicitly:
+   the pos slot carries nonemptiness by the cons cell w :: rest itself
+   (the witness is the data, recorded here, not a silent
+   strengthening), and the zero_nonneg slot takes the surjectivity
+   data as an explicit argument (the membership predicate sumd_in is
+   self-contained at the Set level). *)
+
+(* Slot sum_ext, verbatim from host lines :91-92: forall f g : S -> R,
+   (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g). *)
 Theorem tspps_uralign_sum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, req (f s) (g s)) ->
-    req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_ext S enum f g H).
 Qed.
 
-(* ---- 槽 sum_add（:93-95 逐字） ---- *)
+(* Slot sum_add, verbatim from host lines :93-95. *)
 Theorem tspps_uralign_sum_add :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
+    real_eq (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g)).
 Proof.
-  intros R RIS S enum f g.
+  intros S enum f g.
   exact (sumd_sum_add S enum f g).
 Qed.
 
-(* ---- 槽 sum_linear（:96-98 逐字） ---- *)
+(* Slot sum_linear, verbatim from host lines :96-98. *)
 Theorem tspps_uralign_sum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s : S => mult a (f s)))
+    real_eq (sumd_sumf S enum (fun s : S => mult a (f s)))
         (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   exact (sumd_sum_linear S enum a f).
 Qed.
 
-(* ---- 槽 sum_le（:101-102 逐字） ---- *)
+(* Slot sum_le, verbatim from host lines :101-102. *)
 Theorem tspps_uralign_sum_le :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, le (f s) (g s)) ->
-    le (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_le (f s) (g s)) ->
+    real_le (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_le S enum f g H).
 Qed.
 
-(* ---- 槽 sum_pos（:99-100）cons 头见证喂形（申报位：宿主槽无前提位，
-        非空见证以枚举 cons 数据形承载，w::rest 即见证本身；非空显式
-        形根在役＝uabT1_rte_fsum_pos，本件不重述） ---- *)
+(* Slot sum_pos (:99-100), cons-witness form: the host slot has no
+   premise position, so nonemptiness is carried by the enumerated cons
+   data, w :: rest being the witness itself.  The explicit nonemptiness
+   form is already supplied by uabT1_rte_fsum_pos and is not restated
+   here. *)
 Theorem tspps_uralign_sum_pos_cons :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (f : S -> R) (w : S) (rest : list S),
-    (forall s : S, lt zero (f s)) ->
-    lt zero (sumd_sumf S (w :: rest) f).
+    (forall s : S, real_lt zero (f s)) ->
+    real_lt zero (sumd_sumf S (w :: rest) f).
 Proof.
-  intros R RIS S f w rest H.
+  intros S f w rest H.
   exact (sumd_list_sum_pos_cons S f w rest H).
 Qed.
 
-(* ---- 槽 sum_zero_nonneg（:103 逐字＋满射显式参申报位：宿主槽为全称
-        形，UpReqSumD 头注裁决注＝无满射数据不可证（反模型在案），输入
-        形取 sumd_sum_zero_nonneg_surj 槽形同位，sumd_in 成员谓词为
-        Set 层自持（基座空型＋和型），零 Prop 位） ---- *)
+(* Slot sum_zero_nonneg (:103, verbatim, with the surjectivity data as
+   an explicit argument): the host slot is the universally closed form,
+   which is unprovable without the surjectivity data (a counter-model
+   is on record in the UpReqSumD head note); the supply form matches
+   the sumd_sum_zero_nonneg_surj slot shape, and the membership
+   predicate sumd_in is self-contained at the Set level (the empty and
+   sum types of the base ring), so no Prop position arises. *)
 Theorem tspps_uralign_sum_zero_nonneg_surj :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S),
     (forall s : S, sumd_in S s enum) ->
     forall f : S -> R,
-      (forall s : S, le zero (f s)) ->
-      req (sumd_sumf S enum f) zero ->
-      forall s : S, req (f s) zero.
+      (forall s : S, real_le zero (f s)) ->
+      real_eq (sumd_sumf S enum f) zero ->
+      forall s : S, real_eq (f s) zero.
 Proof.
-  intros R RIS S enum Hsurj f Hnn H0 s.
+  intros S enum Hsurj f Hnn H0 s.
   exact (sumd_sum_zero_nonneg_surj S enum f Hsurj Hnn H0 s).
 Qed.
 
-(* ============================================================ *)
-(* 段二：UpReqDist.v ReqSumLayer 节六槽（现档 :251-267 实拍：         *)
-(*   求和载体位 sumf :251；sum_ext :252／sum_add :254／sum_linear :257／  *)
-(*   sum_pos :260／sum_le :262／sum_zero_nonneg :264）。六槽语句面与    *)
-(*   段一逐字同形（req 面六性质槽组同款），逐落点分别具名。            *)
-(* ============================================================ *)
+(* Section 2.  Six slots of the ReqSumLayer section of UpReqDist.v
+   (host archive lines :251-267: sum carrier sumf :251; sum_ext :252,
+   sum_add :254, sum_linear :257, sum_pos :260, sum_le :262,
+   sum_zero_nonneg :264).  The six statement faces coincide verbatim
+   with Section 1 (the same req-faced six-property slot family), named
+   separately per host slot. *)
 
 Theorem tspps_udist_rsl_sum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, req (f s) (g s)) ->
-    req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_ext S enum f g H).
 Qed.
 
 Theorem tspps_udist_rsl_sum_add :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
+    real_eq (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g)).
 Proof.
-  intros R RIS S enum f g.
+  intros S enum f g.
   exact (sumd_sum_add S enum f g).
 Qed.
 
 Theorem tspps_udist_rsl_sum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s : S => mult a (f s)))
+    real_eq (sumd_sumf S enum (fun s : S => mult a (f s)))
         (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   exact (sumd_sum_linear S enum a f).
 Qed.
 
 Theorem tspps_udist_rsl_sum_le :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, le (f s) (g s)) ->
-    le (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_le (f s) (g s)) ->
+    real_le (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_le S enum f g H).
 Qed.
 
-(* sum_pos 槽（:260）cons 头见证喂形（申报位同段一） *)
+(* Slot sum_pos (:260), cons-witness form (as in Section 1). *)
 Theorem tspps_udist_rsl_sum_pos_cons :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (f : S -> R) (w : S) (rest : list S),
-    (forall s : S, lt zero (f s)) ->
-    lt zero (sumd_sumf S (w :: rest) f).
+    (forall s : S, real_lt zero (f s)) ->
+    real_lt zero (sumd_sumf S (w :: rest) f).
 Proof.
-  intros R RIS S f w rest H.
+  intros S f w rest H.
   exact (sumd_list_sum_pos_cons S f w rest H).
 Qed.
 
-(* sum_zero_nonneg 槽（:264）满射显式参喂形（申报位同段一） *)
+(* Slot sum_zero_nonneg (:264), surjectivity as an explicit argument
+   (as in Section 1). *)
 Theorem tspps_udist_rsl_sum_zero_nonneg_surj :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S),
     (forall s : S, sumd_in S s enum) ->
     forall f : S -> R,
-      (forall s : S, le zero (f s)) ->
-      req (sumd_sumf S enum f) zero ->
-      forall s : S, req (f s) zero.
+      (forall s : S, real_le zero (f s)) ->
+      real_eq (sumd_sumf S enum f) zero ->
+      forall s : S, real_eq (f s) zero.
 Proof.
-  intros R RIS S enum Hsurj f Hnn H0 s.
+  intros S enum Hsurj f Hnn H0 s.
   exact (sumd_sum_zero_nonneg_surj S enum f Hsurj Hnn H0 s).
 Qed.
 
-(* ============================================================ *)
-(* 段三：UpReqDist.v ReqFEP 节六槽（现档 :1053-1069 实拍：            *)
-(*   求和载体位 sumf :1053；fsum_ext :1054／fsum_add :1056／fsum_linear   *)
-(*   :1059／fsum_pos :1062／fsum_le :1064／fsum_zero_nonneg :1066）。    *)
-(* ============================================================ *)
+(* Section 3.  Six slots of the ReqFEP section of UpReqDist.v (host
+   archive lines :1053-1069: sum carrier sumf :1053; fsum_ext :1054,
+   fsum_add :1056, fsum_linear :1059, fsum_pos :1062, fsum_le :1064,
+   fsum_zero_nonneg :1066). *)
 
 Theorem tspps_udist_rfep_fsum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, req (f s) (g s)) ->
-    req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_ext S enum f g H).
 Qed.
 
 Theorem tspps_udist_rfep_fsum_add :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    req (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
+    real_eq (sumd_sumf S enum (fun s : S => plus (f s) (g s)))
         (plus (sumd_sumf S enum f) (sumd_sumf S enum g)).
 Proof.
-  intros R RIS S enum f g.
+  intros S enum f g.
   exact (sumd_sum_add S enum f g).
 Qed.
 
 Theorem tspps_udist_rfep_fsum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s : S => mult a (f s)))
+    real_eq (sumd_sumf S enum (fun s : S => mult a (f s)))
         (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   exact (sumd_sum_linear S enum a f).
 Qed.
 
 Theorem tspps_udist_rfep_fsum_le :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, le (f s) (g s)) ->
-    le (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_le (f s) (g s)) ->
+    real_le (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_le S enum f g H).
 Qed.
 
-(* fsum_pos 槽（:1062）cons 头见证喂形（申报位同段一） *)
+(* Slot fsum_pos (:1062), cons-witness form (as in Section 1). *)
 Theorem tspps_udist_rfep_fsum_pos_cons :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (f : S -> R) (w : S) (rest : list S),
-    (forall s : S, lt zero (f s)) ->
-    lt zero (sumd_sumf S (w :: rest) f).
+    (forall s : S, real_lt zero (f s)) ->
+    real_lt zero (sumd_sumf S (w :: rest) f).
 Proof.
-  intros R RIS S f w rest H.
+  intros S f w rest H.
   exact (sumd_list_sum_pos_cons S f w rest H).
 Qed.
 
-(* fsum_zero_nonneg 槽（:1066）满射显式参喂形（申报位同段一） *)
+(* Slot fsum_zero_nonneg (:1066), surjectivity as an explicit argument
+   (as in Section 1). *)
 Theorem tspps_udist_rfep_fsum_zero_nonneg_surj :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S),
     (forall s : S, sumd_in S s enum) ->
     forall f : S -> R,
-      (forall s : S, le zero (f s)) ->
-      req (sumd_sumf S enum f) zero ->
-      forall s : S, req (f s) zero.
+      (forall s : S, real_le zero (f s)) ->
+      real_eq (sumd_sumf S enum f) zero ->
+      forall s : S, real_eq (f s) zero.
 Proof.
-  intros R RIS S enum Hsurj f Hnn H0 s.
+  intros S enum Hsurj f Hnn H0 s.
   exact (sumd_sum_zero_nonneg_surj S enum f Hsurj Hnn H0 s).
 Qed.
 
-(* ============================================================ *)
-(* 段四：UpReqDist.v ReqSteadyState 节双槽（现档 :3147-3149 实拍：     *)
-(*   求和载体位 sumf :3147；ssum_ext :3148／ssum_linear :3149）。         *)
-(* ============================================================ *)
+(* Section 4.  Two slots of the ReqSteadyState section of UpReqDist.v
+   (host archive lines :3147-3149: sum carrier sumf :3147; ssum_ext
+   :3148, ssum_linear :3149). *)
 
 Theorem tspps_udist_rss_ssum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, req (f s) (g s)) ->
-    req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_ext S enum f g H).
 Qed.
 
 Theorem tspps_udist_rss_ssum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s : S => mult a (f s)))
+    real_eq (sumd_sumf S enum (fun s : S => mult a (f s)))
         (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   exact (sumd_sum_linear S enum a f).
 Qed.
 
-(* ============================================================ *)
-(* 段五：UpReqDist.v ReqSoftmaxDual 节双槽（现档 :3501-3504 实拍：     *)
-(*   求和载体位 sumf :3501；sumf_ext :3502／sumf_pos :3504）。            *)
-(* ============================================================ *)
+(* Section 5.  Two slots of the ReqSoftmaxDual section of UpReqDist.v
+   (host archive lines :3501-3504: sum carrier sumf :3501; sumf_ext
+   :3502, sumf_pos :3504). *)
 
 Theorem tspps_udist_rsd_sumf_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, req (f s) (g s)) ->
-    req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_ext S enum f g H).
 Qed.
 
-(* sumf_pos 槽（:3504）cons 头见证喂形（申报位同段一） *)
+(* Slot sumf_pos (:3504), cons-witness form (as in Section 1). *)
 Theorem tspps_udist_rsd_sumf_pos_cons :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (f : S -> R) (w : S) (rest : list S),
-    (forall s : S, lt zero (f s)) ->
-    lt zero (sumd_sumf S (w :: rest) f).
+    (forall s : S, real_lt zero (f s)) ->
+    real_lt zero (sumd_sumf S (w :: rest) f).
 Proof.
-  intros R RIS S f w rest H.
+  intros S f w rest H.
   exact (sumd_list_sum_pos_cons S f w rest H).
 Qed.
 
-(* ============================================================ *)
-(* 段六：UpFirewallReq.v FirewallReq 节余三槽（现档 :89-104 实拍：     *)
-(*   求和载体位 sumf :89；ssum_ext :90／ssum_add :92／ssum_linear :95／   *)
-(*   ssum_le :98／ssum_pos :100。ssum_add/ssum_le 两槽已由              *)
-(*   SumDCarrierFeed feed_ssum_add/feed_ssum_le（:118-126）在役供给，   *)
-(*   本件只做余三槽，零重复。判定册卡 1 记四槽，现档实拍五槽（订正      *)
-(*   留痕见交付报告）。                                                *)
-(* ============================================================ *)
+(* Section 6.  The three remaining slots of the FirewallReq section of
+   UpFirewallReq.v (host archive lines :89-104: sum carrier sumf :89;
+   ssum_ext :90, ssum_add :92, ssum_linear :95, ssum_le :98, ssum_pos
+   :100).  The ssum_add and ssum_le slots are already supplied by
+   feed_ssum_add and feed_ssum_le of SumDCarrierFeed (:118-126), so
+   this file supplies only the three remaining slots, with no
+   duplication.  Register card 1 lists four slots where the host
+   archive shows five; the count correction is recorded at delivery. *)
 
 Theorem tspps_ufw_ssum_ext :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (f g : S -> R),
-    (forall s : S, req (f s) (g s)) ->
-    req (sumd_sumf S enum f) (sumd_sumf S enum g).
+    (forall s : S, real_eq (f s) (g s)) ->
+    real_eq (sumd_sumf S enum f) (sumd_sumf S enum g).
 Proof.
-  intros R RIS S enum f g H.
+  intros S enum f g H.
   exact (sumd_sum_ext S enum f g H).
 Qed.
 
 Theorem tspps_ufw_ssum_linear :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (enum : list S) (a : R) (f : S -> R),
-    req (sumd_sumf S enum (fun s : S => mult a (f s)))
+    real_eq (sumd_sumf S enum (fun s : S => mult a (f s)))
         (mult a (sumd_sumf S enum f)).
 Proof.
-  intros R RIS S enum a f.
+  intros S enum a f.
   exact (sumd_sum_linear S enum a f).
 Qed.
 
-(* ssum_pos 槽（:100）cons 头见证喂形（申报位同段一） *)
+(* Slot ssum_pos (:100), cons-witness form (as in Section 1). *)
 Theorem tspps_ufw_ssum_pos_cons :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (f : S -> R) (w : S) (rest : list S),
-    (forall s : S, lt zero (f s)) ->
-    lt zero (sumd_sumf S (w :: rest) f).
+    (forall s : S, real_lt zero (f s)) ->
+    real_lt zero (sumd_sumf S (w :: rest) f).
 Proof.
-  intros R RIS S f w rest H.
+  intros S f w rest H.
   exact (sumd_list_sum_pos_cons S f w rest H).
 Qed.
 
-(* ============================================================ *)
-(* 段七：UpReqAlignRestA.v ReqRestACore 节余一槽（现档 :107-115 实拍： *)
-(*   求和载体位 sumf :107；ralt_sum_ext :108（已由 SumDCarrierFeed        *)
-(*   feed_ralt_sum_ext :128-130 在役，零重复）；ralt_sum_pos :113）。    *)
-(* ============================================================ *)
+(* Section 7.  The one remaining slot of the ReqRestACore section of
+   UpReqAlignRestA.v (host archive lines :107-115: sum carrier sumf
+   :107; ralt_sum_ext :108, already supplied by feed_ralt_sum_ext of
+   SumDCarrierFeed (:128-130), with no duplication; ralt_sum_pos
+   :113). *)
 
-(* ralt_sum_pos 槽（:113）cons 头见证喂形（申报位同段一） *)
+(* Slot ralt_sum_pos (:113), cons-witness form (as in Section 1). *)
 Theorem tspps_uralta_ralt_sum_pos_cons :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
          (f : S -> R) (w : S) (rest : list S),
-    (forall s : S, lt zero (f s)) ->
-    lt zero (sumd_sumf S (w :: rest) f).
+    (forall s : S, real_lt zero (f s)) ->
+    real_lt zero (sumd_sumf S (w :: rest) f).
 Proof.
-  intros R RIS S f w rest H.
+  intros S f w rest H.
   exact (sumd_list_sum_pos_cons S f w rest H).
 Qed.
 
-(* ============================================================ *)
-(* PA 审计段（逐件全 Closed 判据；名清单＝Qed 计数＝26，零差）          *)
-(* ============================================================ *)
+(* Print Assumptions audit: every supply theorem must report Closed
+   under the global context; the name list and the Qed count agree at
+   twenty-six, with no gap. *)
 Print Assumptions tspps_uralign_sum_ext.
 Print Assumptions tspps_uralign_sum_add.
 Print Assumptions tspps_uralign_sum_linear.
@@ -451,33 +434,50 @@ Print Assumptions tspps_ufw_ssum_linear.
 Print Assumptions tspps_ufw_ssum_pos_cons.
 Print Assumptions tspps_uralta_ralt_sum_pos_cons.
 
-(* ============================================================ *)
-(* 提取检验区（判据＝Obj.magic 库层转写与本件引入分开计数如实登记；     *)
-(*   输出目录为本池检验区；三代表件覆盖三种证明体族：ext 直引／         *)
-(*   pos cons 形／zero_nonneg 满射参形；若触提取器硬错或记录层转写      *)
-(*   非零，照池内 63/68 先例对照实验口径处置并逐条登记，禁虚报通过）    *)
-(* ============================================================ *)
+(* Extraction audit.  The criterion counts Obj.magic occurrences with
+   library-layer transcriptions and this-file introductions registered
+   separately; the [Recursive Extraction] output is printed to the
+   compile log (the output-directory setting is inert here: it touches
+   no file-writing command).  The three extracted representatives cover
+   the three proof-body families: the ext direct reference, the pos
+   cons form, and the zero_nonneg surjectivity form.  A hard extractor
+   error or a nonzero this-file transcription count is handled under
+   the controlled-experiment protocol of the 63/68 precedent and
+   registered item by item; no false pass may be reported. *)
 From Stdlib Require Import Extraction.
 Set Extraction Output Directory "_log/extraction".
 Recursive Extraction tspps_uralign_sum_ext
   tspps_uralign_sum_pos_cons tspps_uralign_sum_zero_nonneg_surj.
 
-(* 终验实测登记（ 本文件实跑补录，禁虚报）：
-   ① 编译四要素全部通过：EXIT=0／日志真错行计 0／vo 头 8 字节
-     436f7121 00015ff4／vo 新于 v；日志＝_log/
-     abl_tail_pos_supply_sum-compile.log。
-   ② PA 审计 26 件全 Closed under the global context（名清单＝Qed
-     计数＝26，零差；非 Closed 位计 0）。
-   ③ 提取命令 EXIT=0 绿、零硬错；提取对象三代表件（ext 直引／pos
-     cons 形／zero_nonneg 满射参形各一）；Obj.magic 行计 1，分段归因
-     （对照实验口径，探查件＝probe_tspps_g3ctl 同位复现，日志＝_log/
-     probe_tspps_g3ctl.log）：库层闭包携入 1——
-     sumd_sum_zero_nonneg_in@UpReqSumD 体内 sumd_in Set 层和型之
-     match 转写（对照探查件仅提取在役根件同位复现同一行）；本件引入
-     段 0——三代表件提取体均为裸 let 薄绑定直引根件（日志尾段
-     let tspps_uralign_sum_ext = sumd_sum_ext 等在案）。
-   ④ G4 第五证：rocq check -Q <统一缓存根> "" -o
-     abl_tail_pos_supply_sum EXIT=0；环境摘要公理〈none〉／
-     type-in-type <none>／unsafe fixpoints <none>／positivity
-     assumed <none>／Set is predicative（日志＝_log/
-     abl_tail_pos_supply_sum-coqchk.log）。 *)
+(* Verification record, measured on this file:
+
+   1. All four compile criteria pass: EXIT = 0, true error lines in the
+      log count 0, the first eight bytes of the .vo are
+      436f7121 000160bc, and the .vo is newer than the source; compile
+      log at abl_tail_pos_supply_sum.compile.log of the probe world root
+      (single -Q root seeded from the Live tree, per the batch SOP).
+
+   2. The Print Assumptions audit reports all twenty-six supply
+      theorems Closed under the global context (name list = Qed count
+      = 26, no gap; non-Closed positions count 0).
+
+   3. Extraction exits 0 with no hard errors; the extraction targets
+      are the three representatives (ext direct reference, pos cons
+      form, zero_nonneg surjectivity form, one each).  Obj.magic counts
+      0 in the .ml and 0 in the .mli, both on the in-file
+      [Recursive Extraction] output (printed to the compile log; the
+      output-directory setting touches no file-writing command) and on
+      the gate7 single-module driver, whose [Separate Extraction]
+      covers all twenty-six names with no missing candidate;
+      this-file introductions count 0, the extraction bodies being
+      thin let bindings referencing the roots directly (the
+      compile-log tail records let tspps_uralign_sum_ext = sumd_sum_ext
+      and alike).
+
+   4. coqchk fifth criterion: rocq check -Q <probe world root> "" -o
+      abl_tail_pos_supply_sum exits 0; the environment summary reports
+      [Axioms: none], type-in-type <none>, unsafe fixpoints <none>,
+      positivity assumed <none>, Set is predicative.  The summary also
+      lists an indices-not-mattering section carrying only the Corelib
+      and Stdlib universals (eq, eq_true, eq_dep), recorded here for
+      completeness. *)

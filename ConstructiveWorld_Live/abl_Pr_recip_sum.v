@@ -1,57 +1,39 @@
 (* ============================================================ *)
-(* abl_Pr_recip_sum.v —— 素数域第 7 件：素数倒数和发散（Euler 无理性  *)
-(*   路线关键件）层 1 闭合件                                        *)
-(* 模块名：abl_Pr_recip_sum                                       *)
-(* 数学使命：素数倒数和发散 ∑_{p≤n} 1/p → ∞ 的构造性前件件。         *)
-(*   本切片交付：                                                   *)
-(*   【层 1 闭合】调和级数发散核（dyadic 块增益，纯 nat 承载）：       *)
-(*     prs_hsum N C = Σ_{k=1}^{N} C/k（nat 整除逐项；floor 只降不升，  *)
-(*     是实值调和和的保守下界）；主引理                              *)
-(*     prs_harm_dyad：2·prs_hsum (2^m) (2^{2m}) ≥ (m+1)·2^{2m}，      *)
-(*     即 n = 2^m 处 H_n ≥ (m+1)/2——log(n+1) 型下界的 log-free        *)
-(*     nat 承载（dyadic 块：区间 (2^j, 2^{j+1}] 贡献 2^{2m-1}，逐块    *)
-(*     精确，无 Q 无 log 依赖）；Set 面主语句                        *)
-(*     prs_harm_diverge：∀K，sigT 见证 m = 2K 使                     *)
-(*     K·2^{2m} ≤ Σ_{k≤2^m} 2^{2m}/k（发散证书可计算可提取）。        *)
-(*   【层 2 砖】单素 Euler 因子恒等式 prs_geo_euler（Set 面 hl_id     *)
-(*     承载）：(p−1)·(1+p+…+p^e) + 1 = p^{e+1}，即                   *)
-(*     1/(1−1/p) 的有限展开因子——∏_{p≤n}(1−1/p)^{-1} 的逐素因子。     *)
-(*   【层 2/3 障碍登记（fail-loud，缺口不掩饰）】见文末 §8 登记块。      *)
-(* 依赖清单：纯 Stdlib（Arith.Arith／List／Bool／Lia）＋ HansonLcm    *)
-(*   （hl_id／hl_idrefl，缓存根 vo_local_world_unified_0930 -Q 只读，  *)
-(*   照 abl_Pr_lcm_eq 先例）。层 1 与 Euler 砖均不使用素数枚举面       *)
-(*   （pr_*／pen_*／plm_*）——素数六件与 Bertrand 件、LW0FactGrowth   *)
-(*   桥的使用位属层 2/3 续件（障碍登记 §8），本件未使用故不拷入链编。  *)
-(* 构造性注记：Set 面承载——两条主语句 prs_harm_diverge（sigT 见证形， *)
-(*   Defined 透明，见证 m = 2K 可计算）与 prs_geo_euler（hl_id Set 面 *)
-(*   等式，Defined）；计算件 prs_hsum／prs_geo 皆一阶 nat Fixpoint     *)
-(*   可提取；Prop 面不等式/等式仅作推理脚手架（core_01 先例同构）；    *)
-(*   否定形自持 P -> False（照 AQ 坑卡，全件零 not／~／<> 书写，含    *)
-(*   证明内部）；零公理零承认零经典逻辑；非线性步全走 Nat.mul_le_mono  *)
-(*   显式乘法步，lia 仅承担线性核；数值定装走小实例 vm_compute        *)
-(*   （N ≤ 64，照 CZR14 大数值 Qed 打点墙纪律）。                     *)
-(* 红线四条自审：                                                   *)
-(*   - 红线一（零公理声明词）：全件 Qed/Defined，PA 取证块收尾；       *)
-(*   - Set 层：主承载＝sigT 发散证书＋hl_id Euler 因子等式，非平凡      *)
-(*     数学内容（dyadic 块增益归纳、尺度加倍、几何和 Euler 恒等式）    *)
-(*     全在证明面；                                                  *)
-(*   - 非平凡：层 1 发散核全强度闭合（任意 K 的显式见证），层 2 未达    *)
-(*     部分显式登记（§8）非默默降级；                                *)
-(*   - 可提取：prs_hsum／prs_geo／两主语句 Define 面，G3 提取检验      *)
-(*     zz_prs_extract.v 验 Obj.magic = 0。                           *)
-(* 编译配方：                                                       *)
-(*   source /Users/apple/Desktop/ConstructiveWorld/Live/toolchain/    *)
-(*   env.sh && unset COQLIB ROCQLIB && ulimit -s 65532 && cd <池> &&   *)
-(*   nice -19 rocq c -native-compiler no \                            *)
-(*   -Q /Users/apple/Desktop/ConstructiveWorld/                       *)
-(*   vo_local_world_unified_0930 "" -Q . "" abl_Pr_recip_sum.v        *)
-(*   （复核：rocq chk 同 -Q 口径）                                   *)
+(* Mission. prs_harm_diverge : forall K : nat, { m : nat &       *)
+(*   NatLe (K * 2 ^ (2 * m)) (prs_hsum (2 ^ m) (2 ^ (2 * m))) }: *)
+(*   a constructive divergence certificate for the harmonic     *)
+(*   series (witness m = 2 * K, computable and extractable);     *)
+(*   core limb prs_harm_dyad gives at n = 2 ^ m the log-free nat *)
+(*   bound 2 * H_n >= (m + 1) * 2 ^ (2 * m) by dyadic block      *)
+(*   gains, second limb prs_geo_euler is the single-prime Euler  *)
+(*   factor identity (p - 1) * (1 + p + ... + p ^ e) + 1 =       *)
+(*   p ^ (e + 1) on the Set-level hl_id carrier; the full Euler  *)
+(*   product and weak Mertens form stay out of scope (Section 8  *)
+(*   register block).                                            *)
+(* Dependencies. Stdlib (Arith.Arith, List, Bool, Lia);          *)
+(*   HansonLcm (hl_id, hl_idrefl); S01_BaseRing (Id, id_refl,    *)
+(*   NatLe, NatLe_lift, NatLe_drop).                             *)
+(* References. the 26 in-file stations in file order, plus       *)
+(*   NatLe_lift, NatLe_drop, hl_idrefl, Nat.pow_add_r,           *)
+(*   Nat.pow_succ_r, Nat.div_mul, Nat.div_mod, Nat.le_trans.     *)
+(* Constructivity. Set-level carriers: bare nat equations carry  *)
+(*   Id, nat orderings carry NatLe (an Id over Nat.leb), the     *)
+(*   divergence statement is a sigT witness, the Euler factor    *)
+(*   identity is an hl_id equation; proofs drop to the Prop face *)
+(*   only through NatLe_lift / NatLe_drop and close by id_refl / *)
+(*   hl_idrefl; nonlinear steps are explicit mul monotonicity,   *)
+(*   lia covers linear cores, closed numerics run vm_compute;    *)
+(*   refutations use -> False only. Axioms: none (Section 9      *)
+(*   audit).                                                     *)
+(* Build. Rocq 9.1.0: rocq c -native-compiler no -Q . "" with     *)
+(*   the S01_BaseRing and HansonLcm pool in the work directory.  *)
 (* ============================================================ *)
 
 From Stdlib Require Import Arith.Arith List Bool Lia.
 Require Import HansonLcm.
+Require Import S01_BaseRing (Id, id_refl, NatLe, NatLe_lift, NatLe_drop).
 
-(* ---- §1 幂与整除的线性支撑件（全 nat 层，零否定记号） ---- *)
+(* ---- Section 1. Linear support for powers and division (nat only, no negation notation) ---- *)
 
 Fixpoint prs_hsum (N C : nat) : nat :=
   match N with
@@ -60,51 +42,65 @@ Fixpoint prs_hsum (N C : nat) : nat :=
   end.
 
 Lemma prs_hsum_S : forall N C : nat,
-  prs_hsum (S N) C = C / S N + prs_hsum N C.
-Proof. reflexivity. Qed.
+  Id (prs_hsum (S N) C) (C / S N + prs_hsum N C).
+Proof. intros N C. apply id_refl. Qed.
 
-Lemma prs_pow_succ : forall j : nat, 2 ^ (S j) = 2 * 2 ^ j.
-Proof. intros j. simpl. lia. Qed.
+Lemma prs_pow_succ : forall j : nat, Id (2 ^ (S j)) (2 * 2 ^ j).
+Proof. intros j. apply id_refl. Qed.
 
-Lemma prs_pow2_pos : forall b : nat, 1 <= 2 ^ b.
+Lemma prs_pow2_pos : forall b : nat, NatLe 1 (2 ^ b).
 Proof.
-  induction b as [|b IH].
+  intros b. apply NatLe_lift. induction b as [|b IH].
   - simpl. lia.
-  - rewrite prs_pow_succ. lia.
+  - rewrite Nat.pow_succ_r'. lia.
 Qed.
 
-Lemma prs_pow2_double : forall j : nat, 2 ^ j + 2 ^ j = 2 ^ (S j).
-Proof. intros j. rewrite prs_pow_succ. lia. Qed.
-
-Lemma prs_pow2_sq : forall m : nat, 2 ^ m * 2 ^ m = 2 ^ (2 * m).
+Lemma prs_pow2_double : forall j : nat, Id (2 ^ j + 2 ^ j) (2 ^ (S j)).
 Proof.
-  intros m. replace (2 * m) with (m + m) by lia.
-  symmetry. apply Nat.pow_add_r.
+  intros j.
+  assert (Hfull : (2 ^ j + 2 ^ j = 2 ^ (S j))%nat)
+    by (rewrite Nat.pow_succ_r'; lia).
+  rewrite Hfull. apply id_refl.
 Qed.
 
-Lemma prs_pow_div : forall a b : nat, b <= a -> 2 ^ a / 2 ^ b = 2 ^ (a - b).
+Lemma prs_pow2_sq : forall m : nat, Id (2 ^ m * 2 ^ m) (2 ^ (2 * m)).
 Proof.
-  intros a b H.
-  assert (Hm : 2 ^ b * 2 ^ (a - b) = 2 ^ a).
-  { rewrite <- Nat.pow_add_r. f_equal. lia. }
-  assert (Hz : 2 ^ b = 0 -> False).
-  { intros H0. pose proof (prs_pow2_pos b) as Hp. lia. }
-  rewrite <- Hm.
-  rewrite (Nat.mul_comm (2 ^ b) (2 ^ (a - b))).
-  apply Nat.div_mul. exact Hz.
+  intros m.
+  assert (Hfull : (2 ^ m * 2 ^ m = 2 ^ (2 * m))%nat).
+  { replace (2 * m) with (m + m) by lia.
+    symmetry. apply Nat.pow_add_r. }
+  rewrite Hfull. apply id_refl.
 Qed.
 
-(* 乘法换位（宿主 stdlib 无 mul_swap，assoc+comm 自建） *)
-Lemma prs_mul_swap : forall a b c : nat, a * (b * c) = b * (a * c).
+Lemma prs_pow_div : forall a b : nat, NatLe b a -> Id (2 ^ a / 2 ^ b) (2 ^ (a - b)).
+Proof.
+  intros a b H. apply NatLe_drop in H.
+  assert (Hfull : (2 ^ a / 2 ^ b = 2 ^ (a - b))%nat).
+  { assert (Hm : (2 ^ b * 2 ^ (a - b) = 2 ^ a)%nat).
+    { rewrite <- Nat.pow_add_r. f_equal. lia. }
+    assert (Hz : 2 ^ b <> 0).
+    { intro H0. pose proof (prs_pow2_pos b) as Hp. apply NatLe_drop in Hp. lia. }
+    rewrite <- Hm.
+    rewrite (Nat.mul_comm (2 ^ b) (2 ^ (a - b))).
+    apply Nat.div_mul. exact Hz. }
+  rewrite Hfull. apply id_refl.
+Qed.
+
+(* Multiplicative re-association (the host stdlib has no mul_swap; *)
+(* built from assoc + comm). *)
+Lemma prs_mul_swap : forall a b c : nat, Id (a * (b * c)) (b * (a * c)).
 Proof.
   intros a b c.
-  rewrite Nat.mul_assoc, (Nat.mul_comm a b), <- Nat.mul_assoc. reflexivity.
+  assert (Hfull : (a * (b * c) = b * (a * c))%nat)
+    by (rewrite Nat.mul_assoc, (Nat.mul_comm a b), <- Nat.mul_assoc; reflexivity).
+  rewrite Hfull. apply id_refl.
 Qed.
 
-(* 整除下商：d·(C/d) ≤ C（Nat.div_mod 装配，线性核） *)
-Lemma prs_mul_div_le : forall d C : nat, 1 <= d -> d * (C / d) <= C.
+(* Lower division bound: d * (C / d) <= C (assembled from Nat.div_mod, linear core). *)
+Lemma prs_mul_div_le : forall d C : nat, NatLe 1 d -> NatLe (d * (C / d)) C.
 Proof.
-  intros d C Hd. destruct d as [|d'].
+  intros d C Hd. apply NatLe_lift.
+  apply NatLe_drop in Hd. destruct d as [|d'].
   - exfalso. lia.
   - assert (Hz : S d' = 0 -> False) by discriminate.
     assert (Hdm : C = S d' * (C / S d') + C mod S d')
@@ -112,12 +108,15 @@ Proof.
     lia.
 Qed.
 
-(* 商下界：k·q ≤ C 且 1 ≤ k 则 q ≤ C/k（乘法步显式 mul_le_mono，
-   其余全线性——零非线性缺据步） *)
+(* Quotient lower bound: k * q <= C with 1 <= k gives q <= C / k (the *)
+(* multiplication step is an explicit mul_le_mono, the rest is linear -- *)
+(* no unsupported nonlinear step). *)
 Lemma prs_div_lower : forall C k q : nat,
-  1 <= k -> k * q <= C -> q <= C / k.
+  NatLe 1 k -> NatLe (k * q) C -> NatLe q (C / k).
 Proof.
-  intros C k q Hk Hpq. destruct k as [|k'].
+  intros C k q Hk Hpq. apply NatLe_lift.
+  apply NatLe_drop in Hk. apply NatLe_drop in Hpq.
+  destruct k as [|k'].
   - exfalso. lia.
   - assert (Hz : S k' = 0 -> False) by discriminate.
     assert (Hmod : C mod S k' < S k') by (apply Nat.mod_upper_bound; exact Hz).
@@ -134,93 +133,122 @@ Proof.
       lia.
 Qed.
 
-(* ---- §2 块增益引理（dyadic 块的和裂解——层 1 发散核引擎） ----
-   尾段 (N, N+M] 逐项 C/k ≥ q 时，整段和至少增益 M·q。 *)
+(* ---- Section 2. Block gain (splitting the sum over dyadic blocks -- the *)
+(*    divergence engine). When every term of the tail (N, N + M] satisfies *)
+(*    C / k >= q, the whole sum gains at least M * q. *)
 
 Lemma prs_hsum_block : forall M N C q : nat,
-  (forall k : nat, N < k -> k <= N + M -> q <= C / k) ->
-  prs_hsum N C + M * q <= prs_hsum (N + M) C.
+  (forall k : nat, NatLe (S N) k -> NatLe k (N + M) -> NatLe q (C / k)) ->
+  NatLe (prs_hsum N C + M * q) (prs_hsum (N + M) C).
 Proof.
   intros M. induction M as [|M IH]; intros N C q Hall.
-  - replace (N + 0) with N by lia. lia.
+  - replace (N + 0) with N by lia. apply NatLe_lift. lia.
   - replace (N + S M) with (S (N + M)) by lia.
-    rewrite prs_hsum_S.
-    assert (IH' : prs_hsum N C + M * q <= prs_hsum (N + M) C).
-    { apply IH. intros k H1 H2. apply Hall; lia. }
-    assert (Hq : q <= C / S (N + M)) by (apply Hall; lia).
+    change (prs_hsum (S (N + M)) C)
+      with (C / S (N + M) + prs_hsum (N + M) C).
+    apply NatLe_lift.
+    assert (IH' : (prs_hsum N C + M * q <= prs_hsum (N + M) C)%nat).
+    { apply NatLe_drop. apply IH. intros k H1 H2. apply Hall;
+        [exact H1 | apply NatLe_lift; apply NatLe_drop in H2; lia]. }
+    assert (Hq : (q <= C / S (N + M))%nat).
+    { apply NatLe_drop. apply Hall;
+        [apply NatLe_lift; lia | apply NatLe_lift; lia]. }
     rewrite Nat.mul_succ_l. lia.
 Qed.
 
-(* ---- §3 尺度加倍引理（C ↦ 2C 逐项保序，调和尺随块翻番） ---- *)
+(* ---- Section 3. Scale doubling (C to 2C preserves the term order; the *)
+(*    harmonic scale doubles block by block). *)
 
 Lemma prs_hsum_scale2 : forall N C : nat,
-  2 * prs_hsum N C <= prs_hsum N (2 * C).
+  NatLe (2 * prs_hsum N C) (prs_hsum N (2 * C)).
 Proof.
-  intros N C. induction N as [|N IH].
+  intros N C. apply NatLe_lift. induction N as [|N IH].
   - simpl. lia.
-  - rewrite !prs_hsum_S.
-    assert (Hd : 2 * (C / S N) <= 2 * C / S N).
-    { apply prs_div_lower.
-      - lia.
-      - assert (H1 : S N * (C / S N) <= C) by (apply prs_mul_div_le; lia).
-        assert (H2 : S N * (2 * (C / S N)) = 2 * (S N * (C / S N))).
-        { apply prs_mul_swap. }
+  - change (prs_hsum (S N) C) with (C / S N + prs_hsum N C).
+    change (prs_hsum (S N) (2 * C)) with (2 * C / S N + prs_hsum N (2 * C)).
+    assert (Hd : (2 * (C / S N) <= 2 * C / S N)%nat).
+    { apply NatLe_drop. apply prs_div_lower.
+      - apply NatLe_lift. lia.
+      - apply NatLe_lift.
+        assert (H1 : (S N * (C / S N) <= C)%nat)
+          by (apply NatLe_drop; apply prs_mul_div_le; apply NatLe_lift; lia).
+        assert (H2 : S N * (2 * (C / S N)) = 2 * (S N * (C / S N)))
+          by exact (match prs_mul_swap (S N) 2 (C / S N) in (Id _ y)
+                    return (S N * (2 * (C / S N)) = y) with
+                    | id_refl => eq_refl end).
         rewrite H2. apply Nat.mul_le_mono_l. exact H1. }
     lia.
 Qed.
 
-(* ---- §4 主引理（层 1 发散核闭合）：dyadic 点处 H ≥ (m+1)/2 ----
-   2·Σ_{k≤2^m} 2^{2m}/k ≥ (m+1)·2^{2m}，即 H_{2^m} ≥ (m+1)/2；
-   每块 (2^j, 2^{j+1}] 精确增益 2^{2m-1}（floor 零损耗路径）。 *)
+(* ---- Section 4. Main lemma (the divergence core closes): H >= (m + 1) / 2 *)
+(*    at dyadic points -- 2 * sum over k <= 2 ^ m of 2 ^ (2 m) / k >= *)
+(*    (m + 1) * 2 ^ (2 m); each block (2 ^ j, 2 ^ (j + 1)] gains exactly *)
+(*    2 ^ (2 m - 1) (floor loss-free path). *)
 
 Lemma prs_harm_dyad : forall m : nat,
-  2 * prs_hsum (2 ^ m) (2 ^ (2 * m)) >= S m * 2 ^ (2 * m).
+  NatLe (S m * 2 ^ (2 * m)) (2 * prs_hsum (2 ^ m) (2 ^ (2 * m))).
 Proof.
-  induction m as [|m IH].
+  intros m. apply NatLe_lift. induction m as [|m IH].
   - vm_compute. lia.
   - replace (2 * S m) with (S (S (2 * m))) by lia.
-    rewrite (prs_pow_succ (S (2 * m))).
-    rewrite (prs_pow_succ (2 * m)).
-    rewrite <- (prs_pow2_double m).
-    (* 尺度加倍：大和 2C 尺度与小和 C 尺度挂钩 *)
+    change (2 ^ S (S (2 * m))) with (2 * 2 ^ S (2 * m)).
+    change (2 ^ S (2 * m)) with (2 * 2 ^ (2 * m)).
+    assert (Hdb : (2 ^ m + 2 ^ m = 2 ^ S m)%nat)
+      by (rewrite Nat.pow_succ_r'; lia).
+    rewrite <- Hdb.
+    (* Scale doubling: the large sum at scale 2C ties to the small sum at scale C. *)
     assert (Hs_small : 2 * prs_hsum (2 ^ m) (2 ^ (2 * m))
                        <= prs_hsum (2 ^ m) (2 * 2 ^ (2 * m)))
-      by (apply prs_hsum_scale2).
+      by (apply NatLe_drop; apply prs_hsum_scale2).
     assert (Hs_big1 : 2 * prs_hsum (2 ^ m + 2 ^ m) (2 ^ (2 * m))
                       <= prs_hsum (2 ^ m + 2 ^ m) (2 * 2 ^ (2 * m)))
-      by (apply prs_hsum_scale2).
+      by (apply NatLe_drop; apply prs_hsum_scale2).
     assert (Hs_big2 : 2 * prs_hsum (2 ^ m + 2 ^ m) (2 * 2 ^ (2 * m))
                       <= prs_hsum (2 ^ m + 2 ^ m) (2 * (2 * 2 ^ (2 * m))))
-      by (apply prs_hsum_scale2).
-    (* 块增益（尺度 2C，增益恰为 2^{2m}） *)
+      by (apply NatLe_drop; apply prs_hsum_scale2).
+    (* Block gain at scale 2C: the gain is exactly 2 ^ (2 m). *)
+    assert (Hsq : (2 ^ m * 2 ^ m = 2 ^ (2 * m))%nat).
+    { replace (2 * m) with (m + m) by lia.
+      symmetry. apply Nat.pow_add_r. }
     assert (Hval : 2 * 2 ^ (2 * m) / (2 ^ m + 2 ^ m) = 2 ^ m).
-    { replace (2 * 2 ^ (2 * m)) with (2 ^ S (2 * m))
-        by (apply prs_pow_succ).
-      rewrite (prs_pow2_double m).
+    { replace (2 * 2 ^ (2 * m)) with (2 ^ S (2 * m)) by reflexivity.
+      rewrite Hdb.
       replace (2 ^ m) with (2 ^ (S (2 * m) - S m)) by (f_equal; lia).
-      apply prs_pow_div. lia. }
+      assert (Hle : NatLe (S m) (S (2 * m))) by (apply NatLe_lift; lia).
+      exact (match prs_pow_div (S (2 * m)) (S m) Hle in (Id _ y)
+             return (2 ^ S (2 * m) / 2 ^ S m = y) with
+             | id_refl => eq_refl end). }
     assert (HX : 2 ^ m * (2 * 2 ^ (2 * m) / (2 ^ m + 2 ^ m)) = 2 ^ (2 * m)).
-    { rewrite Hval. apply prs_pow2_sq. }
+    { rewrite Hval.
+      replace (2 * m) with (m + m) by lia.
+      symmetry. apply Nat.pow_add_r. }
     assert (Hb : prs_hsum (2 ^ m) (2 * 2 ^ (2 * m))
                  + 2 ^ m * (2 * 2 ^ (2 * m) / (2 ^ m + 2 ^ m))
                  <= prs_hsum (2 ^ m + 2 ^ m) (2 * 2 ^ (2 * m))).
-    { apply prs_hsum_block. intros k H1 H2.
-      apply prs_div_lower; [lia |].
-      rewrite Hval.
+    { apply NatLe_drop. apply prs_hsum_block. intros k H1 H2.
+      apply prs_div_lower;
+        [apply NatLe_lift; apply NatLe_drop in H1; lia |].
+      apply NatLe_lift. rewrite Hval.
       apply (Nat.le_trans _ ((2 ^ m + 2 ^ m) * 2 ^ m)).
-      - apply Nat.mul_le_mono_r. exact H2.
-      - rewrite Nat.mul_add_distr_r, prs_pow2_sq. lia. }
-    (* 合拢：乘法步显式，线性核 lia *)
+      - apply Nat.mul_le_mono_r. apply NatLe_drop; exact H2.
+      - rewrite Nat.mul_add_distr_r, Hsq. lia. }
+    (* Close: explicit multiplication steps, linear core to lia. *)
     assert (Hstep : S (S m) * (2 * (2 * 2 ^ (2 * m)))
                     <= 2 * prs_hsum (2 ^ m + 2 ^ m) (2 * (2 * 2 ^ (2 * m)))).
     { rewrite Nat.mul_succ_l.
       assert (Hsw : S m * (2 * (2 * 2 ^ (2 * m)))
                     = 2 * (S m * (2 * 2 ^ (2 * m))))
-        by (apply (prs_mul_swap (S m) 2 (2 * 2 ^ (2 * m)))).
+        by exact (match prs_mul_swap (S m) 2 (2 * 2 ^ (2 * m)) in (Id _ y)
+                  return (S m * (2 * (2 * 2 ^ (2 * m))) = y) with
+                  | id_refl => eq_refl end).
       rewrite Hsw.
+      assert (Hsw2 : S m * (2 * 2 ^ (2 * m)) = 2 * (S m * 2 ^ (2 * m)))
+        by exact (match prs_mul_swap (S m) 2 (2 ^ (2 * m)) in (Id _ y)
+                  return (S m * (2 * 2 ^ (2 * m)) = y) with
+                  | id_refl => eq_refl end).
       assert (H1 : S m * (2 * 2 ^ (2 * m))
                    <= 2 * (2 * prs_hsum (2 ^ m) (2 ^ (2 * m)))).
-      { rewrite (prs_mul_swap (S m) 2 (2 ^ (2 * m))).
+      { rewrite Hsw2.
         apply Nat.mul_le_mono_l. exact IH. }
       assert (H2 : 2 * (S m * (2 * 2 ^ (2 * m)))
                    <= 2 * (2 * (2 * prs_hsum (2 ^ m) (2 ^ (2 * m))))).
@@ -233,13 +261,13 @@ Proof.
     lia.
 Qed.
 
-(* ---- §5 Set 面主语句（sigT 发散证书，Defined 透明） ---- *)
+(* ---- Section 5. Set-level main statement (sigT divergence certificate, transparent) ---- *)
 
 Theorem prs_harm_diverge : forall K : nat,
-  { m : nat & K * 2 ^ (2 * m) <= prs_hsum (2 ^ m) (2 ^ (2 * m)) }.
+  { m : nat & NatLe (K * 2 ^ (2 * m)) (prs_hsum (2 ^ m) (2 ^ (2 * m))) }.
 Proof.
-  intros K. exists (2 * K).
-  pose proof (prs_harm_dyad (2 * K)) as Hd.
+  intros K. exists (2 * K). apply NatLe_lift.
+  pose proof (prs_harm_dyad (2 * K)) as Hd. apply NatLe_drop in Hd.
   assert (Hsplit : S (2 * K) * 2 ^ (2 * (2 * K))
                    = 2 * (K * 2 ^ (2 * (2 * K))) + 2 ^ (2 * (2 * K))).
   { rewrite Nat.mul_succ_l.
@@ -248,9 +276,10 @@ Proof.
   lia.
 Defined.
 
-(* ---- §6 层 2 砖：单素 Euler 因子恒等式（Set 面 hl_id 承载） ----
-   有限 Euler 因子：(p−1)·(1+p+…+p^e) + 1 = p^{e+1}，
-   即 (1−1/p)^{-1} = p/(p−1) 的有限几何展开因子。 *)
+(* ---- Section 6. Layer-2 brick: single-prime Euler factor identity *)
+(*    (Set-level hl_id carrier). Finite Euler factor: (p - 1) * *)
+(*    (1 + p + ... + p ^ e) + 1 = p ^ (e + 1), the finite geometric *)
+(*    expansion factor of (1 - 1/p) ^ -1. *)
 
 Fixpoint prs_geo (p e : nat) : nat :=
   match e with
@@ -259,85 +288,100 @@ Fixpoint prs_geo (p e : nat) : nat :=
   end.
 
 Lemma prs_geo_S : forall p e : nat,
-  prs_geo p (S e) = 1 + p * prs_geo p e.
-Proof. reflexivity. Qed.
+  Id (prs_geo p (S e)) (1 + p * prs_geo p e).
+Proof. intros p e. apply id_refl. Qed.
 
-(* Prop 面脚手架（等式归纳） *)
+(* Prop-face scaffold (equation induction). *)
 Lemma prs_geo_euler_eq : forall p e : nat,
-  1 <= p -> 1 + (p - 1) * prs_geo p e = p ^ (S e).
+  NatLe 1 p -> Id (1 + (p - 1) * prs_geo p e) (p ^ (S e)).
 Proof.
-  intros p e Hp. induction e as [|e IH].
-  - simpl. rewrite Nat.mul_1_r. lia.
-  - change (prs_geo p (S e)) with (1 + p * prs_geo p e).
-    replace (p ^ (S (S e))) with (p * p ^ (S e)) by (apply Nat.pow_succ_r; lia).
-    replace (p * p ^ (S e)) with (p * (1 + (p - 1) * prs_geo p e))
-      by (f_equal; exact IH).
-    rewrite (Nat.mul_add_distr_l p 1 ((p - 1) * prs_geo p e)).
-    rewrite Nat.mul_1_r.
-    rewrite Nat.mul_add_distr_l.
-    rewrite Nat.mul_1_r.
-    rewrite (prs_mul_swap (p - 1) p (prs_geo p e)).
-    lia.
+  intros p e Hp. apply NatLe_drop in Hp.
+  assert (Heq : (1 + (p - 1) * prs_geo p e = p ^ (S e))%nat).
+  { induction e as [|e IH].
+    - simpl. rewrite Nat.mul_1_r. lia.
+    - change (prs_geo p (S e)) with (1 + p * prs_geo p e).
+      replace (p ^ (S (S e))) with (p * p ^ (S e))
+        by (apply Nat.pow_succ_r; lia).
+      replace (p * p ^ (S e)) with (p * (1 + (p - 1) * prs_geo p e))
+        by (f_equal; exact IH).
+      rewrite (Nat.mul_add_distr_l p 1 ((p - 1) * prs_geo p e)).
+      rewrite Nat.mul_1_r.
+      rewrite Nat.mul_add_distr_l.
+      rewrite Nat.mul_1_r.
+      lia. }
+  rewrite Heq. apply id_refl.
 Qed.
 
-(* Set 面主承载：hl_id 等式（HansonLcm 承载，照 lcm_eq 先例） *)
+(* Set-level main carrier: hl_id equation (HansonLcm carrier, after the *)
+(* lcm_eq precedent). *)
 Theorem prs_geo_euler : forall p e : nat,
-  1 <= p -> hl_id (1 + (p - 1) * prs_geo p e) (p ^ (S e)).
+  NatLe 1 p -> hl_id (1 + (p - 1) * prs_geo p e) (p ^ (S e)).
 Proof.
   intros p e Hp.
   assert (Heq : 1 + (p - 1) * prs_geo p e = p ^ (S e))
-    by (apply prs_geo_euler_eq; exact Hp).
+    by exact (match prs_geo_euler_eq p e Hp in (Id _ y)
+              return (1 + (p - 1) * prs_geo p e = y) with
+              | id_refl => eq_refl end).
   rewrite Heq. apply hl_idrefl.
 Defined.
 
-(* ---- §7 数值定装烟测（小实例 vm_compute，零公设） ---- *)
+(* ---- Section 7. Numeric smoke checks (small instances, vm_compute, no postulates) ---- *)
 
-Lemma prs_hsum_4_16 : prs_hsum 4 16 = 33.
-Proof. vm_compute. reflexivity. Qed.
+Lemma prs_hsum_4_16 : Id (prs_hsum 4 16) 33.
+Proof. vm_compute. apply id_refl. Qed.
 
-Lemma prs_hsum_8_64 : prs_hsum 8 64 = 172.
-Proof. vm_compute. reflexivity. Qed.
+Lemma prs_hsum_8_64 : Id (prs_hsum 8 64) 172.
+Proof. vm_compute. apply id_refl. Qed.
 
-Lemma prs_hsum_16_256 : prs_hsum 16 256 = 861.
-Proof. vm_compute. reflexivity. Qed.
+Lemma prs_hsum_16_256 : Id (prs_hsum 16 256) 861.
+Proof. vm_compute. apply id_refl. Qed.
 
-Lemma prs_dyad_smoke_2 : 2 * prs_hsum (2 ^ 2) (2 ^ (2 * 2)) >= S 2 * 2 ^ (2 * 2).
-Proof. vm_compute. lia. Qed.
+Lemma prs_dyad_smoke_2 : NatLe (S 2 * 2 ^ (2 * 2)) (2 * prs_hsum (2 ^ 2) (2 ^ (2 * 2))).
+Proof. apply NatLe_lift. vm_compute. lia. Qed.
 
-Lemma prs_dyad_smoke_3 : 2 * prs_hsum (2 ^ 3) (2 ^ (2 * 3)) >= S 3 * 2 ^ (2 * 3).
-Proof. vm_compute. lia. Qed.
+Lemma prs_dyad_smoke_3 : NatLe (S 3 * 2 ^ (2 * 3)) (2 * prs_hsum (2 ^ 3) (2 ^ (2 * 3))).
+Proof. apply NatLe_lift. vm_compute. lia. Qed.
 
-Lemma prs_diverge_smoke_3 : 3 * 2 ^ (2 * 6) <= prs_hsum (2 ^ 6) (2 ^ (2 * 6)).
-Proof. vm_compute. lia. Qed.
+Lemma prs_diverge_smoke_3 : NatLe (3 * 2 ^ (2 * 6)) (prs_hsum (2 ^ 6) (2 ^ (2 * 6))).
+Proof. apply NatLe_lift. vm_compute. lia. Qed.
 
-Lemma prs_geo_2_4 : prs_geo 2 4 = 31.
-Proof. vm_compute. reflexivity. Qed.
+Lemma prs_geo_2_4 : Id (prs_geo 2 4) 31.
+Proof. vm_compute. apply id_refl. Qed.
 
 Lemma prs_geo_euler_smoke : hl_id (1 + (2 - 1) * prs_geo 2 4) (2 ^ 5).
 Proof. vm_compute. apply hl_idrefl. Qed.
 
-(* ---- §8 障碍登记（fail-loud：层 2 全量与层 3 未达，未达面显式登记） ----
-   【O1·层 2 全量（Euler 乘积公式有限版）】
-   目标 nat 承载形：σ(L)·∏_{p≤n}(p−1) ≤ L·∏_{p≤n} p，
-   其中 L = hl_lcm_upto n，σ(L) = Σ_{d | L} d。
-   下半已在本件就位：Σ_{k≤n} L/k ≤ σ(L) 仅需 hl_lcm_divide_all
-   （k ≤ n ⟹ k ∣ L，缓存根现成）＋除子枚举和；单素因子恒等式
-   prs_geo_euler 已闭（§6）。
-   缺口（本切片不闭合）：σ(L) ≤ ∏_{p≤n} prs_geo p (plm_v p L) 需
-   ①指数向量单射性（同一 nat 值的素幂折积分解唯一：
-   p^a ∣ ∏_q q^{b_q} 且 p ∤ 其余 ⟹ a ≤ b_p——可用
-   plm_dvd_mul_coprime/plm_gcd_pow 两段归纳重建，约百行）；    ②除子
-   枚举机的和分解（σ(∏p^{e_p}) 折积分配律）。合计量级超本切片预算。
-   【O2·层 3（Mertens 弱版）】Σ_{p≤n} 1/p ≥ log log(n+1) 需 Q 层
-   log 函数：缓存根 Q 面（S02_CauchyComplete/S03_QExp）具备有理幂
-   与 QleT'，无 log。层 1 的 dyadic 核（§4）即 log-free 替代承载：
-   n = 2^m 处 H_n ≥ (m+1)/2（prs_harm_dyad），层 2 闭合后经
-   ∏(1−1/p)^{-1} ≥ H_n 传递即得素数倒数和无界，log log 形留续件。
-   【使用位指引（续件）】素数六件（pr_*／pen_*／plm_*）＋Bertrand
-   （pbr_*）＋LW0FactGrowth 桥（pfb_*）＋HansonLcm/hl_lcm_upto ——
-   全部使用位在 O1 的两缺口，本件零消费（依赖面最小化）。 *)
+(* ---- Section 8. Obstruction register (fail-loud: the full layer-2 and *)
+(*    layer-3 goals are out of reach here and explicitly registered).    *)
+(*    O1, layer 2 full form (finite Euler product): target nat form      *)
+(*    sigma(L) * prod over p <= n of (p - 1) <= L * prod over p <= n of p *)
+(*    with L = hl_lcm_upto n and sigma(L) = sum of divisors of L. The    *)
+(*    lower half is in place in this file: sum over k <= n of L / k <=   *)
+(*    sigma(L) needs only hl_lcm_divide_all (k <= n implies k divides L, *)
+(*    ready in the cache root) plus the divisor-enumeration sum; the     *)
+(*    single-prime factor identity prs_geo_euler is closed (Section 6).  *)
+(*    Gap (not closed in this slice): sigma(L) <= product over p <= n of *)
+(*    prs_geo p (plm_v p L) needs (a) injectivity of the exponent vector *)
+(*    (unique decomposition of the prime-power fold of one nat value:    *)
+(*    p ^ a divides the product of q ^ b_q and p divides none of the     *)
+(*    others implies a <= b_p -- rebuildable by two-stage induction with *)
+(*    plm_dvd_mul_coprime / plm_gcd_pow, roughly a hundred lines) and    *)
+(*    (b) the sum decomposition of the divisor-enumeration machine       *)
+(*    (fold-product distributivity of sigma over prime powers). The      *)
+(*    combined size exceeds this slice's budget.                         *)
+(*    O2, layer 3 (weak Mertens): sum over p <= n of 1/p >= log log(n+1) *)
+(*    needs a Q-level log; the cache root Q face has rational powers and *)
+(*    QleT' but no log. The dyadic core of Section 4 is the log-free     *)
+(*    stand-in: H_n >= (m + 1) / 2 at n = 2 ^ m (prs_harm_dyad); once    *)
+(*    layer 2 closes, the transfer through product over p <= n of        *)
+(*    (1 - 1/p) ^ -1 >= H_n yields unboundedness of the prime reciprocal *)
+(*    sum; the log log form stays with a successor file.                 *)
+(*    Consumer guide (successor files): the six prime files, the         *)
+(*    Bertrand file, the fact-growth bridge, and HansonLcm's hl_lcm_upto *)
+(*    are all consumed at the two O1 gaps only; this file consumes none  *)
+(*    of them (minimal dependency face). *)
 
-(* ---- §9 公理审计（Print Assumptions 取证面） ---- *)
+(* ---- Section 9. Assumption audit (Print Assumptions evidence) ---- *)
 
 Print Assumptions prs_mul_div_le.
 Print Assumptions prs_div_lower.

@@ -1,22 +1,32 @@
-(* ============================================================ *)
-(* UpReqSpec2x2.v —— 2x2 谱面：二次型的谱与 Newton 步（首切片）      *)
-(*                                                              *)
-(* ── 使命：2×2 自伴判别式平方和定理 + √D 显式率（sp2_ 前缀）：        *)
-(*   sp2_qnewton Newton 步、sp2_qgap 谱隙、sp2_q4pow 幂面。设计判定：   *)
-(*   D := (a−d)² + (2b)² 平方和；非负面走逐点 Q 层平方非负，完全避开     *)
-(*   real_le:=Or 编码符号判定墙；严格正走 real_lt 见证形（Or 左支直供）； *)
-(*   √D 率走 Q 层 Newton：x₀=2、归一化档 D∈[1,4]、模量 gapₙ·4ⁿ ≤ 3      *)
-(*   （gapₙ := xₙ²−D ≥ 0，残差方幕恒等式 gapₙ₊₁ == gapₙ²/(4xₙ²) 逐点    *)
-(*   代数，无 sqrt）；主件 eig_gap 复用 AttnSqrt.real_sqrt_exists        *)
-(*   （禁重写）＋逐点代数 λ₊−λ₋ == √D。逐点表示：real_mult/real_plus/   *)
-(*   real_opp 均逐点形、real_const 常值形。                              *)
-(* ── 依赖：AttnSqrt。                                                  *)
-(* ── 构造性注记：零承认件、零经典逻辑、零外部假设；出口件语句位全       *)
-(*   Set/Type 层（real_lt/real_eq/sigT/And/Or/QltT/QleT'/QeqT）。        *)
-(* ── 编译配方：全字面 COQLIB/ROCQLIB 双 export 后 coqc -Q             *)
-(*   ../../Live_X "" -Q . "" UpReqSpec2x2.v。                            *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- quadratic-form spectrum face: sum-of-squares discriminant bounds and explicit rational sqrt rates. *)
 
+(** * UpReqSpec2x2: spectrum of a 2x2 self-adjoint quadratic form and an explicit Newton rate for its square root.
+
+    Mission.  The 2x2 self-adjoint discriminant [sp2_disc] is a sum of two
+      squares, nonnegative at every rational approximation
+      ([sp2_disc_sqpos]); a Newton iteration on [sp2_qdisc] ([sp2_qnewton],
+      step [sp2_qnewton_step], residual [sp2_qgap], scale [sp2_q4pow])
+      proves the explicit square-root rate [sp2_sqrt_rate_core] with
+      Set-face exit [sp2_sqrt_rate]; [sp2_eig_gap] exhibits a square root
+      [s] of the discriminant with the eigenvalue gap [sp2_eig_up] -
+      [sp2_eig_dn] = [s] over [real_sqrt_exists];
+      [sp2_disc_eq_zero_of_degen] and [sp2_eig_s_pos] complete the family.
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [Lia], [Arith],
+      [Extraction].  Requires [AttnSqrt], [S02_CauchyComplete],
+      [S01_BaseRing] of this development.
+
+    References.  This development, UpReqSpec2x2.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqSpec2x2.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import AttnSqrt.
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import Lia.
@@ -25,7 +35,7 @@ Require Import S02_CauchyComplete.
 Require Import S01_BaseRing.
 
 (* ============================================================ *)
-(* §0 逐点表示引擎（已写就，未编译验证）                           *)
+(* ================= Section 0. Pointwise representation engine ================= *)
 (* ============================================================ *)
 
 Lemma sp2_pt_plus : forall (x y : Real) (n : nat),
@@ -47,13 +57,13 @@ Proof. intros c n. exact (Qeq_refl c). Qed.
 Lemma sp2_pt_zero : forall n : nat, projT1 real_zero n == 0%Q.
 Proof. intros n. exact (Qeq_refl 0%Q). Qed.
 
-(* 逐点判别式：D := (a−d)² + (2b)² —— 两平方之和 *)
+(* The pointwise discriminant: D := (a - d)^2 + (2 * b)^2, a sum of two squares. *)
 Definition sp2_disc (a d b : Real) : Real :=
   real_plus (real_mult (real_plus a (real_opp d)) (real_plus a (real_opp d)))
             (real_mult (real_plus b b) (real_plus b b)).
 
 (* ============================================================ *)
-(* §1 Q 层工具箱（已写就，未编译验证）                             *)
+(* ================= Section 1. Rational-layer toolkit ================= *)
 (* ============================================================ *)
 
 Lemma sp2_qlt_lit4 : Qlt 0 4%Q.
@@ -85,7 +95,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §1R Q 层工具余留（续建段；本地复制 S02 两件避免增依赖）*)
+(* Section 1R. Further rational-layer facts; two statements are restated *)
+(* locally rather than widening the dependency face of this module. *)
 (* ============================================================ *)
 
 Lemma sp2_qle_eq_l : forall x y z : Q, y == x -> Qle x z -> Qle y z.
@@ -137,7 +148,8 @@ Proof.
               (Qmult_le_compat_r x y z H H0))).
 Qed.
 
-(* Qeq 换形集中件：Qlt/Qle 对 Qeq 的良定义性（Qcompare_comp 显式传输） *)
+(* Central transport facts: Qlt and Qle are well defined modulo Qeq, *)
+(* transported explicitly through Qcompare_comp. *)
 Lemma sp2_qlt_wd : forall a b c d : Q, a == c -> b == d -> Qlt a b -> Qlt c d.
 Proof.
   intros a b c d Hac Hbd H.
@@ -174,7 +186,7 @@ Proof. unfold Qle. cbn. lia. Qed.
 Lemma sp2_qle_lit0_16 : Qle 0 16.
 Proof. unfold Qle. cbn. lia. Qed.
 
-(* half-kit：eps/2 正且严格小于 eps *)
+(* Half toolkit: eps/2 is positive and strictly smaller than eps. *)
 Lemma sp2_qltT_pos_half : forall e : Q, QltT 0 e -> QltT 0 (e/2).
 Proof.
   intros e He.
@@ -198,14 +210,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2A 保底件一：LPO-free 非负链 + 严格正见证升级                  *)
-(*   （SUSPEND §2.2；sp2_disc_sqpos ≙ 设计块之 sp2_disc_lower0）    *)
+(* ================= Section 2A. The LPO-free nonnegativity chain for the *)
+(*    discriminant and the strict-positivity upgrade of its witnesses ================= *)
 (* ============================================================ *)
 
 Definition sp2_lower0 (y : Real) : Set :=
   forall eps : Q, QltT 0 eps -> real_lt (real_opp y) (real_const eps).
 
-(* 逐点换形：real_lt  witness 的原始逐点形 → 和式形 *)
+(* Pointwise reshaping: the raw pointwise shape of a real_lt witness into the summed shape. *)
 Lemma sp2_lowpt_sum : forall (y : Real) (d e : Q) (n : nat),
   QltT d (e + projT1 y n)%Q ->
   QltT d (projT1 (real_const e) n - projT1 (real_opp y) n).
@@ -286,8 +298,10 @@ Proof.
   apply sp2_qsq_nonneg.
 Qed.
 
-(* 保底件一（G1 头注：公理面零承认零经典；本链零 Or 分派、零字面量符号判定，LPO-free）。
-   sp2_disc_sqpos ≙ SUSPEND 设计块之 sp2_disc_lower0。 *)
+(* The nonnegativity statement: no axioms and no classical logic; the chain *)
+(*   uses no Or case split and no sign decision on literals, hence stays *)
+(*   LPO-free.  It realizes the lower-bound form of the discriminant recorded *)
+(*   in the design notes. *)
 Theorem sp2_disc_sqpos : forall a d b : Real, sp2_lower0 (sp2_disc a d b).
 Proof.
   intros a d b.
@@ -298,7 +312,8 @@ Proof.
   - apply sp2_lower0_sq.
 Qed.
 
-(* 双平方和严格正升级：任一支严格 ⟹ D 严格（见证形直传） *)
+(* Strict-positivity upgrade of the sum of two squares: strictness of either *)
+(* summand gives strictness of the sum, transporting the witnesses directly. *)
 Lemma sp2_disc_pos_gen : forall x y : Real,
   Or (real_lt real_zero (real_mult x x)) (real_lt real_zero (real_mult y y)) ->
   real_lt real_zero (real_plus (real_mult x x) (real_mult y y)).
@@ -359,9 +374,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2B 保底件二：Q 层 Newton √D 显式率（乘法不变量，除法自由）        *)
-(*   D∈[1,4]、x₀=2、不变量 gapₙ·4ⁿ ≤ 3；出口面 QleT'。               *)
-(*   SUSPEND L6/L7（QeqT 缩放入参一般形）显式假设未编码，见报告。         *)
+(* ================= Section 2B. The explicit rational-layer Newton rate for *)
+(*    the square root of the discriminant (multiplicative invariant, division-free) ================= *)
+(*   Range D in [1, 4], start x0 = 2, invariant gap_n * 4^n <= 3; the exit *)
+(*   face is QleT'.  The general scaled-input form carrying a QeqT witness is *)
+(*   not encoded here; the recorded form covers the normalized range directly. *)
 (* ============================================================ *)
 
 Definition sp2_qdisc (a d b : Q) : Q := (a - d) * (a - d) + 4 * b * b.
@@ -434,7 +451,8 @@ Proof.
     + apply sp2_qeq_le. exact Hz.
 Qed.
 
-(* L1：Newton 步残差方幕恒等式（乘法形式，field 一句） *)
+(* Newton step residual identity: the residual of the step times 4 * x * x *)
+(* equals the squared residual of the input; one field-solve under x != 0. *)
 Lemma sp2_qstep_gap : forall D x : Q, ~ (x == 0)%Q ->
   Qeq ((sp2_qnewton_step D x * sp2_qnewton_step D x - D) * (4 * x * x))
       ((x * x - D) * (x * x - D)).
@@ -445,7 +463,8 @@ Proof.
   assumption.
 Qed.
 
-(* L2：x₀=2 归一化档的归纳有界：0<xₙ ∧ 1≤xₙ ∧ D≤xₙ² *)
+(* Inductive bounds on the normalized scale x0 = 2: 0 < x_n, 1 <= x_n and *)
+(* D <= x_n^2 hold at every depth. *)
 Lemma sp2_qnewton_bnd : forall D : Q, Qle 1 D -> Qle D 4 ->
   forall n : nat,
     And (QltT 0 (sp2_qnewton D 2 n))
@@ -556,7 +575,8 @@ Proof.
 Qed.
 
 
-(* L3'：gap≤1 的步保持（反证形：1≤gap' ⟹ 4x²≤gap'·4x²==gap²≤1 与 4≤4x² 矛盾） *)
+(* Step preservation of gap <= 1, by contradiction: 1 <= gap(step x) gives *)
+(* 4 x^2 <= gap(step x) * 4 x^2 == gap^2 <= 1, against 4 <= 4 x^2. *)
 Lemma sp2_qgap_le1_S : forall D x : Q,
   Qle 1 x -> Qlt 0 x -> Qle D (x * x) -> Qle (sp2_qgap D x) 1 ->
   Qle (sp2_qgap D (sp2_qnewton_step D x)) 1.
@@ -604,7 +624,8 @@ Proof.
   - exact Hc.
 Qed.
 
-(* L4 特例：gap₁ ≤ 1（x₀=2 档：gap₁·16 == gap₀² ≤ 9 < 16 反证） *)
+(* Base case gap_1 <= 1 on the x0 = 2 scale: gap_1 * 16 == gap_0^2 <= 9 < 16, *)
+(* by contradiction. *)
 Lemma sp2_qgap1_le1 : forall D : Q, Qle 1 D -> Qle D 4 ->
   Qle (sp2_qgap D (sp2_qnewton D 2 1)) 1.
 Proof.
@@ -655,7 +676,7 @@ Proof.
   - exact Hc.
 Qed.
 
-(* L4 归纳：∀n≥1，gapₙ ≤ 1 *)
+(* Induction: gap_n <= 1 for every n >= 1. *)
 Lemma sp2_qgap_le1 : forall D : Q, Qle 1 D -> Qle D 4 ->
   forall n : nat, Qle (sp2_qgap D (sp2_qnewton D 2 (Datatypes.S n))) 1.
 Proof.
@@ -666,16 +687,17 @@ Proof.
     exact (sp2_qgap_le1_S D (sp2_qnewton D 2 (Datatypes.S m)) (QleT'_to_Qle _ _ H1le) (QltT_to_Qlt _ _ Hpos) (QleT'_to_Qle _ _ HDle) IHm).
 Qed.
 
-(* L5 主率（乘法不变量）：gapₙ·4ⁿ ≤ 3 —— 除法自由、无 Or 分派 *)
-(*【完成注记】率出口两件绿：主链 B≤3 肢改真不等式链               *)
-(*  （Hid 环换形 → (gap·4^m)·g ≤ 3·g ≤ 3），全链 sp2_qle_eq_l/r 传输；      *)
+(* Main rate through the multiplicative invariant: gap_n * 4^n <= 3; the *)
+(*   chain is division-free and uses no Or case split.  The step reassociates *)
+(*   gap(step x) * (4 * 4^m) == (gap x * 4^m) * gap x <= 3 * gap x <= 3, *)
+(*   transported throughout by sp2_qle_eq_l / sp2_qle_eq_r. *)
 
 Theorem sp2_sqrt_rate_core : forall D : Q, Qle 1 D -> Qle D 4 ->
   forall n : nat, Qle (sp2_qgap D (sp2_qnewton D 2 n) * sp2_q4pow n) 3%Q.
 Proof.
   intros D HD1 HD4 n.
   induction n as [| m IHm].
-  - (* 基例 n=0：gap₀·4⁰ == 4−D ≤ 3 ⟸ 1 ≤ D *)
+  - (* Base case n = 0: gap_0 * 4^0 == 4 - D <= 3 follows from 1 <= D. *)
     apply (Qle_trans (sp2_qgap D (sp2_qnewton D 2 0) * sp2_q4pow 0)%Q
               (sp2_qgap D 2%Q) 3%Q).
     + apply sp2_qeq_le.
@@ -693,7 +715,8 @@ Proof.
                  (Qopp_le_compat 1%Q D%Q HD1)).
       * apply sp2_qeq_le. reflexivity.
   - destruct m as [| m'].
-    + (* n=1 特例：3 < gap₁·4 ⟹ 12 < gap₁·16 == gap₀² ≤ 9 与 9<12 矛盾 *)
+    + (* Case n = 1: 3 < gap_1 * 4 would give 12 < gap_1 * 16 == gap_0^2 <= 9, *)
+      (* against 9 < 12. *)
       destruct (Qlt_le_dec (sp2_qgap D (sp2_qnewton D 2 1) * sp2_q4pow 1)%Q 3%Q)
         as [H | H].
       * exact (Qlt_le_weak _ _ H).
@@ -741,8 +764,10 @@ Proof.
                      setoid_rewrite (Qeq_sym _ _ Hid).
                      ring.
                  *** exact Hg0sq.
-    + (* n = S (Datatypes.S m') 主链：A ≡ gap(step x)·(4·4^m) ≤ gap(step x)·((4x²)·4^m)
-         == (gap x·4^m)·gap x ≤ 3·gap x ≤ 3（x := x_{S m'}；Hid 环换形 + IHm + gap≤1） *)
+    + (* Main chain at n = S (Datatypes.S m'), with x := sp2_qnewton D 2 (S m'): *)
+      (* gap(step x) * (4 * 4^m) <= gap(step x) * ((4 * x^2) * 4^m) *)
+      (* == (gap x * 4^m) * gap x <= 3 * gap x <= 3, from the ring-reshaped *)
+      (* identity, the induction premise, and gap x <= 1. *)
       destruct (sp2_qnewton_bnd D HD1 HD4 (Datatypes.S m')) as [Hpos [H1le HDle]].
       destruct (sp2_qnewton_bnd D HD1 HD4 (Datatypes.S (Datatypes.S m')))
         as [_ [_ HDle2]].
@@ -839,8 +864,10 @@ Proof.
                  3%Q HeqBC Hce).
 Qed.
 
-(* L5 出口件：Set 层 QleT' 面（设计出口位）。                              *)
-(*  QleT 右支 Id 分支 destruct 消解；QleT' 入参经 QleT'_to_Qle 桥进 Q 层      *)
+(* Set-face exit of the main rate, carried by QleT' at the recorded exit *)
+(*   position.  The Id branch of the right QleT summand is eliminated by *)
+(*   destruct; QleT' inputs enter the rational layer through the *)
+(*   QleT'_to_Qle bridge. *)
 
 Theorem sp2_sqrt_rate : forall D : Q, QleT 1 D -> QleT' D 4 -> forall n : nat,
   And (QleT' 0 (sp2_qgap D (sp2_qnewton D 2 n)))
@@ -862,9 +889,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2C 主件：sp2_eig_gap（复用 AttnSqrt.real_sqrt_exists，禁重写）   *)
-(*   前提取 real_le（Or 左支=严格、右支=D≡0 简并 s:=0，免费覆盖）。   *)
-(*   见证形：s ≥ 0 ∧ s·s == D ∧ (λ₊−λ₋) == s（逐点代数 |X_n−s_n|=0）。 *)
+(* ================= Section 2C. The main statement sp2_eig_gap, reusing *)
+(*    AttnSqrt.real_sqrt_exists as recorded ================= *)
+(*   The premise face real_le splits into the strict branch and the *)
+(*   degenerate branch D == 0, where s := 0 covers the conclusion outright. *)
+(*   Witness shape: s >= 0, s * s == D, and eig_up - eig_dn == s, by the *)
+(*   pointwise algebra |X_n - s_n| = 0. *)
 (* ============================================================ *)
 
 Definition sp2_half : Real := real_const (1#2).
@@ -922,8 +952,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2E 副件两小件：D=0 简并 ε-一致版 + s 严格正 corollary *)
-(*   Q 引擎：η := ε/(4+ε) 档（0<η ∧ η≤1 ∧ 2η<ε），免 epsfrac 平方档。      *)
+(* ================= Section 2E. Two companion statements: the degenerate *)
+(*    D = 0 face in eps-uniform form, and strict positivity of s ================= *)
+(*   Rational engine: the eta := eps/(4+eps) scale with 0 < eta, eta <= 1 *)
+(*   and 2*eta < eps, in place of a squared-fraction scale. *)
 (* ============================================================ *)
 
 Lemma sp2_qsq_abs_id : forall u : Q, (u * u == Qabs u * Qabs u)%Q.
@@ -934,7 +966,8 @@ Proof.
   - setoid_rewrite (Qabs_neg u H). ring.
 Qed.
 
-(* |u|≤η ∧ η≤1 ⟹ u·u ≤ η·η（上界侧免 0<|u| 分派） *)
+(* |u| <= eta and eta <= 1 give u * u <= eta * eta; the upper-bound side *)
+(* needs no 0 < |u| case split. *)
 Lemma sp2_qsq_le_eta : forall u eta : Q, Qle 0 eta -> Qle eta 1 -> Qle (Qabs u) eta ->
   Qle (u * u) (eta * eta).
 Proof.
@@ -946,7 +979,8 @@ Proof.
               (sp2_qmult_le_compat_l (Qabs u) eta eta Hub H0e))).
 Qed.
 
-(* η := ε/(4+ε) 档：0<η ∧ η≤1 ∧ 2η<ε（2<4+ε 严格、无平方正性案分） *)
+(* The eta := eps/(4+eps) scale: 0 < eta, eta <= 1 and 2*eta < eps, from the *)
+(* strict 2 < 4 + eps; no case split on squared positivity. *)
 Lemma sp2_q_eta_kit : forall e : Q, Qlt 0 e ->
   And (QltT 0 (e/(4+e)))
       (And (QleT' (e/(4+e)) 1) (QltT (2*(e/(4+e))) e)).
@@ -992,7 +1026,8 @@ Proof.
   split; [exact (Qlt_to_QltT _ _ Hηpos) | split; [exact (Qle_to_QleT' _ _ Hηle1) | exact (Qlt_to_QltT _ _ Hη2lt)]].
 Qed.
 
-(* 副件一（degen ε-一致版）：a−d ≡ 0 ∧ 2b ≡ 0 ⟹ D ≡ 0（|D_n| < ε 一致界） *)
+(* Degenerate face in eps-uniform form: a - d == 0 and 2*b == 0 give *)
+(* D == 0, with the uniform pointwise bound |D_n| < eps. *)
 Corollary sp2_disc_eq_zero_of_degen : forall a d b : Real,
   real_eq (real_plus a (real_opp d)) real_zero ->
   real_eq (real_plus b b) real_zero ->
@@ -1089,8 +1124,9 @@ Proof.
     + exact (QltT_to_Qlt _ _ Hη2).
 Qed.
 
-(* 副件二（s 严格正 corollary）：0<D 严格 ⟹ eig_gap 见证 s 严格正。
-   右支 s≡0 反证：s²≡0（ε-一致）⟹ D≡0 与 0<D 矛盾。 *)
+(* Strict-positivity corollary: strict 0 < D makes the eigen-gap witness s *)
+(*   strictly positive.  The equal branch s == 0 is refuted: s^2 == 0 in the *)
+(*   eps-uniform sense gives D == 0, against strict 0 < D. *)
 Corollary sp2_eig_s_pos : forall a d b : Real,
   real_lt real_zero (sp2_disc a d b) ->
   sigT (fun s : Real => And (real_lt real_zero s)
@@ -1161,8 +1197,9 @@ Qed.
 
 
 (* ============================================================ *)
-(* §2D G3 关：Separate Extraction 纯标量件（Obj.magic 应 0）+        *)
-(*   Print Assumptions 出口件全表（应 Closed）                       *)
+(* ================= Section 2D. Scalar-only Separate Extraction check (no *)
+(*    Obj.magic may appear) and the Print Assumptions audit of every exit *)
+(*    statement (all Closed) ================= *)
 (* ============================================================ *)
 
 From Stdlib Require Import Extraction.
@@ -1176,101 +1213,131 @@ Print Assumptions sp2_disc_eq_zero_of_degen.
 Print Assumptions sp2_eig_s_pos.
 
 (*                                                                *)
-(* 【§2.1 Q 工具箱余留两件】                                       *)
-(* sp2_qsq_le_abs : |x|<η ⟹ x·x ≤ η·η —— Qlt_le_dec 0 x 两分支；   *)
-(*   正支 Qabs_pos（stdlib Qabs.v:38 实名），负支 Qabs_neg（:45）； *)
-(*   每支两步 Qmult_le_compat_r（右因子 η，前提 Qlt_le_weak Hlt）。 *)
-(*   ⚠ setoid 纪律：Qeq 改写一律 setoid_rewrite，禁裸 rewrite。     *)
-(* sp2_q_epsfrac : e>0 ⟹ 0 < e/(4+e) ∧ (e/(4+e))² < e ——           *)
-(*   H41: 0<4+e（Qplus_lt_compat + 字面 Qlt 0 4 unfold+cbn+lia）；  *)
-(*   Hn0: ~(4+e==0)（Qlt_not_le 反证 + qeq_le）；                  *)
-(*   K: e < (4+e)²（Qlt_le_trans 经 e+(16+7e+e²)，用               *)
-(*      proj2 (Qplus_lt_r z x y) 共享左参形 + setoid Qplus_0_r，    *)
-(*      末步 qeq_le+ring）；                                       *)
-(*   Heta: e/(4+e) < 4+e = Qmult_lt_compat_r e ((4+e)²) (/(4+e))    *)
-(*      K (Qinv_lt_0_compat H41)（e/(4+e)≡e*/(4+e) 定义性，reflexivity）； *)
-(*   0<η：Qlt_le_dec (e/(4+e)) 0 反证，用 A3: η·(4+e)==e            *)
-(*      （setoid 链：Qmult_comm(/w,w)→Qmult_inv_r(w,Hn0)→Qmult_1_r）； *)
-(*   末步：Qmult_lt_compat_r η (4+e) η Heta(0<η 位) ⟹ η·η<(4+e)·η   *)
-(*      setoid A3 ⟹ η·η<e。                                        *)
+(* Design notes.  Proof shapes recorded for the statements of this *)
+(*   module and for sibling forms not encoded here; each such note *)
+(*   says plainly which side it belongs to.                        *)
 (*                                                                *)
-(* 【§2.2 保底件一：LPO-free 非负 + 见证形升级链】                  *)
+(* Rational toolkit notes (sibling forms not encoded in this file). *)
+(* sp2_qsq_le_abs : |x| < eta gives x * x <= eta * eta, by the two *)
+(*   branches of Qlt_le_dec 0 x; the positive branch quotes Qabs_pos *)
+(*   and the negative branch Qabs_neg, each composing two right *)
+(*   multiplications by eta with Qmult_le_compat_r under *)
+(*   Qlt_le_weak.                                                   *)
+(* sp2_q_epsfrac : 0 < e gives 0 < e/(4+e) and (e/(4+e))^2 < e.     *)
+(*   With H41 : 0 < 4 + e by Qplus_lt_compat from the literal *)
+(*   Qlt 0 4, and Hn0 : (4+e) != 0 by a Qlt_not_le contradiction *)
+(*   plus the Qeq-to-Qle cast.  The bound e < (4+e)^2 runs through *)
+(*   Qlt_le_trans along e + (16 + 7e + e^2), using *)
+(*   proj2 (Qplus_lt_r z x y) in its shared-left-argument shape *)
+(*   with the setoid form of Qplus_0_r, and closes by the *)
+(*   Qeq-to-Qle cast plus ring.  Then e/(4+e) < 4 + e is *)
+(*   Qmult_lt_compat_r e ((4+e)^2) (/(4+e)) on that bound and *)
+(*   Qinv_lt_0_compat H41, where e/(4+e) == e * /(4+e) holds *)
+(*   definitionally by reflexivity.  Positivity 0 < e/(4+e) is a *)
+(*   Qlt_le_dec contradiction against 0, resting on *)
+(*   eta * (4+e) == e through the setoid chain Qmult_comm (/(w), w), *)
+(*   Qmult_inv_r w Hn0, Qmult_1_r; the closing step multiplies *)
+(*   eta * eta < (4+e) * eta by Qmult_lt_compat_r and rewrites *)
+(*   with eta * (4+e) == e.                                         *)
+(* Discipline: Qeq rewriting always goes through setoid_rewrite; a *)
+(*   bare rewrite does not typecheck against the Qeq setoid.        *)
+(*                                                                *)
+(* Nonnegativity chain and witness upgrade (encoded above).         *)
 (* Definition sp2_lower0 (y : Real) : Set :=                       *)
 (*   forall eps : Q, QltT 0 eps -> real_lt (real_opp y) (real_const eps). *)
-(* sp2_lower0_intro：(∀n, 0≤y_n) ⟹ lower0 y —— 见证 δ:=eps/2、     *)
-(*   N:=0；eps/2 < eps + y_n 走 Qlt_le_trans (eps/2) eps (eps+y_n)； *)
-(*   eps/2<eps 与 0<eps/2 由 §2.1 half-kit（Qlt_le_dec 反证 +       *)
-(*   eps==eps/2+eps/2 field）。real_lt 展开里 sp2_qminus_0_r 用         *)
-(*   setoid_rewrite。                                              *)
-(* sp2_lower0_plus：lower0 y ⟹ lower0 z ⟹ lower0 (y+z)——           *)
-(*   H1 at ε/2 得 δ1,N1，H2 at ε/2 得 δ2,N2；δ:=δ1+δ2（正性        *)
-(*   Qplus_lt_compat），N:=max N1 N2（S02 real_lt_trans 的          *)
-(*   NatLe_lift + Nat.le_trans + NatLe_drop 使用模式照抄）；        *)
-(*   点态 δ1+δ2 < ε+y_n+z_n = Qplus_lt_compat + field 换形。        *)
-(* sp2_lower0_sq：∀x, lower0 (x·x) —— sp2_lower0_intro +            *)
-(*   sp2_qsq_nonneg 逐点（sp2_pt_mult 换 projT1 后直接喂）。         *)
-(* sp2_disc_lower0（保底主件）：disc = 两平方和，                   *)
-(*   sp2_lower0_plus + sp2_lower0_sq ×2 直拼。零 Or、零符号判定。    *)
-(* sp2_disc_pos_of_sq：real_lt real_zero (u·u) ⟹ real_lt 0 D（u:=a−d）——    *)
-(*   解构 real_lt 见证 (δ,N)；同 δ、N 逐点：δ<u_n² 与               *)
-(*   0≤(2b_n)²（qsq_nonneg）⟹ δ<u_n²+(2b_n)²（Qlt_le_trans +       *)
-(*   Qle_plus_nonneg_r[Qle_plus_nonneg_r]——S02 已有，直引）。       *)
-(* sp2_disc_pos_of_bsq：对称（b² 支当严格项）。                     *)
-(* sp2_disc_eq_zero_of_degen（显式假设候选）：real_eq u 0 ⟹ real_eq b 0  *)
-(*   ⟹ real_eq D 0 —— 取 η:=ε/(4+ε)，sp2_qsq_le_abs 两侧，         *)
-(*   η²+4η'²<ε 经 §2.1 epsfrac；Qabs(Qabs_pos/Qabs_neg 实名已验)。  *)
+(* sp2_lower0_intro: pointwise nonnegativity 0 <= y_n at every n    *)
+(*   gives sp2_lower0 y, with witness delta := eps/2 and N := 0;    *)
+(*   eps/2 < eps + y_n runs through Qlt_le_trans (eps/2) eps *)
+(*   (eps+y_n); eps/2 < eps and 0 < eps/2 come from the half *)
+(*   toolkit (Qlt_le_dec contradiction plus the field identity *)
+(*   eps == eps/2 + eps/2).  Inside the real_lt unfolding, *)
+(*   sp2_qminus_0_r is applied by setoid_rewrite.                   *)
+(* sp2_lower0_plus: sp2_lower0 y and sp2_lower0 z give *)
+(*   sp2_lower0 (y+z); apply each premise at eps/2 for delta1, N1 *)
+(*   and delta2, N2, set delta := delta1 + delta2 (positivity by *)
+(*   Qplus_lt_compat) and N := max N1 N2 (the NatLe_lift + *)
+(*   Nat.le_trans + NatLe_drop usage pattern of the S02 *)
+(*   real_lt_trans interface); the pointwise bound *)
+(*   delta1 + delta2 < eps + y_n + z_n is Qplus_lt_compat plus a *)
+(*   field reshaping.                                                *)
+(* sp2_lower0_sq: every x gives sp2_lower0 (x*x), by *)
+(*   sp2_lower0_intro and sp2_qsq_nonneg fed pointwise after the *)
+(*   sp2_pt_mult reshaping of projT1.                                *)
+(* The discriminant is the sum of two squares, so *)
+(*   sp2_lower0_plus and sp2_lower0_sq compose it directly: no Or, *)
+(*   no sign decision.                                               *)
+(* sp2_disc_pos_of_sq: real_lt real_zero (u*u) gives *)
+(*   real_lt real_zero (sp2_disc a d b) with u := a - d; unpack the *)
+(*   real_lt witness (delta, N) and reuse it pointwise, since *)
+(*   delta < u_n^2 and 0 <= (2*b_n)^2 (sp2_qsq_nonneg) give *)
+(*   delta < u_n^2 + (2*b_n)^2 by Qlt_le_trans and the S02 *)
+(*   nonnegative-summand lemma.                                       *)
+(* sp2_disc_pos_of_bsq: symmetric, with the b^2 summand strict.      *)
+(* sp2_disc_eq_zero_of_degen: real_eq of a - d and of 2*b with zero *)
+(*   gives real_eq of the discriminant with zero; take *)
+(*   eta := eps/(4+eps), bound both squares through the *)
+(*   |x|-based estimate above, and eta^2 + 4*eta'^2 < eps through *)
+(*   the epsfrac scale; Qabs enters via Qabs_pos / Qabs_neg.          *)
 (*                                                                *)
-(* 【§2.3 保底件二：Q 层 Newton √D 显式率】                         *)
-(* Definition sp2_qdisc (a d b : Q) : Q := (a-d)*(a-d) + 4*b*b.     *)
-(* Definition sp2_qnewton_step (D x : Q) : Q := (x + D/x)/2.        *)
-(* Fixpoint sp2_qnewton (D x : Q) (n : nat)（O:=x, S:=step∘前步）。  *)
-(* Fixpoint sp2_q4pow / sp2_q2pow（nat Fixpoint，Datatypes.S 形）。  *)
-(* L1 sp2_qstep_gap：step(x)²−D == (x²−D)²/(4·x·x)（field，         *)
-(*   侧条件 ~(x==0)/字面 2≠0 用 Qmult_integral 拆 4·x·x≠0）。       *)
-(* L2 sp2_qinv_A（归纳）：∀n, Qlt 0 (it n) ∧ Qle 1 (it n) ∧          *)
-(*   Qle D (it n·it n)——基例 it0=2 字面；步：正性                  *)
-(*   Qplus_lt_compat+Qmult_lt_compat_r（·(1#2)）；D≤x'² 由 L1+      *)
-(*   gapₙ≥0（Qmult_le_0_compat）；1≤x' 由 sp2_qsq_ge1              *)
-(*   （Q_le_dec 反证：x<1 ⟹ x²<x<1 与 1≤D≤x² 矛盾）。              *)
-(* L3 sp2_qcontract：x_{n+1} ≤ xₙ（D/xₙ ≤ xₙ ⟸ D≤xₙ² 乘 1/xₙ；     *)
-(*   (a+b)/2 ≤ (a+a)/2 == a；xₙ·xₙ·/xₙ == xₙ field 侧条件）。       *)
-(* L4 sp2_qrate_B（归纳，P(n) := gapₙ·4ⁿ≤3 ∧ gapₙ≤4 ∧               *)
-(*   Or(Id n O)(Qle gapₙ 1)）：基例 gap₀=4−D≤3（D≥1）；S 步          *)
-(*   Or 分派：n=0 支 4x₀²=16 ⟹ gap₁ ≤ gap₀²/16 ≤ gap₀/4；          *)
-(*   n≥1 支 gapₙ≤1 ⟹ gapₙ₊₁=gapₙ²/(4xₙ²) ≤ gapₙ²/4 ≤ gapₙ/4；      *)
-(*   两侧都收 c_{Sn} ≤ (gapₙ/4)·4^{Sn} == gapₙ·4ⁿ ≤ 3               *)
-(*   （field 换形 + Qmult_le_compat_r）。                           *)
-(* L5 sp2_sqrt_rate_core（THEOREM，QleT' 出口面）：D∈[1,4] ⟹        *)
-(*   0 ≤ xₙ²−D ≤ 3/4ⁿ（cₙ≤3 乘 /4ⁿ；4ⁿ≠0 用 Qlt_not_eq+            *)
-(*   Qmult_inv_r；QleT' 经 QleT'_to_Qle/Qle_to_QleT' 进出）。        *)
-(* L6 sp2_q_unbounded：0<q ⟹ ∃m, c < q·4^m —— c≤0 支 m:=0；         *)
-(*   否则 m:=Z.to_nat(c·Qnum q...) 经 sp2_q4pow_ge_succ             *)
-(*   （(Datatypes.S n)#1 ≤ 4^n，Qmult_le_compat_r 字面收）+ Z2Nat.id +        *)
-(*   Z 层 Z.mul_le_mono 链（正数位 destruct positive cbn lia）。    *)
-(* L7 sp2_sqrt_rate（THEOREM 主件，QeqT 缩放见证入参）：             *)
-(*   sp2_qdisc a d b == 4^k·D'（QeqT 形）∧ 1≤D'≤4 ∧ ε>0 ⟹           *)
-(*   ∃r:Q, 0 ≤ r²−D < ε；r := 2^k·x_{k+Sm}（m 来自 L6 at (3,eps)）， *)
-(*   r²−D == 4^k(x_{S..}²−D')（QeqT→Qeq 转换件 sp2_qeqT_eq：        *)
-(*   destruct Qcompare eqn + Qeq_alt proj2 + discriminate），       *)
-(*   上界链 4^k·3/4^{k+Sm} == 3/4^{Sm} < eps。                      *)
+(* Rational-layer Newton rate notes.  L1 through L5 and the exit *)
+(*   are encoded above (sp2_qstep_gap, sp2_qnewton_bnd, *)
+(*   sp2_qgap_le1_S, sp2_qgap1_le1, sp2_qgap_le1, *)
+(*   sp2_sqrt_rate_core, sp2_sqrt_rate); sp2_q2pow, the *)
+(*   unboundedness companion and the QeqT-scaled general input *)
+(*   form are NOT encoded in this file.                              *)
+(* Residual identity: step(x)^2 - D == (x^2 - D)^2 / (4*x*x), one *)
+(*   field-solve; the side conditions x != 0 and the literal 2 != 0 *)
+(*   split 4*x*x != 0 by Qmult_integral.                              *)
+(* Inductive bounds: 0 < x_n, 1 <= x_n and D <= x_n^2; the base *)
+(*   case x_0 = 2 is literal, the step lifts positivity by *)
+(*   Qplus_lt_compat and Qmult_lt_compat_r on the factor (1#2), *)
+(*   D <= x'^2 follows from the residual identity with *)
+(*   gap_n >= 0 (Qmult_le_0_compat), and 1 <= x' from a *)
+(*   Q_le_dec contradiction: x < 1 gives x^2 < x < 1 against *)
+(*   1 <= D <= x^2.                                                    *)
+(* Contraction: x_{n+1} <= x_n, since D/x_n <= x_n follows from *)
+(*   D <= x_n^2 by multiplying 1/x_n, (a+b)/2 <= (a+a)/2 == a, and *)
+(*   x_n * x_n * /x_n == x_n by field under the side condition.        *)
+(* Rate by induction on the composite shape gap_n * 4^n <= 3 with *)
+(*   gap_n <= 4 and gap_n <= 1 for n >= 1: the base gap_0 = 4 - D <= 3 *)
+(*   needs D >= 1; in the step, the n = 0 branch squares through *)
+(*   4*x_0^2 = 16 and the n >= 1 branch uses *)
+(*   gap_{n+1} = gap_n^2/(4*x_n^2) <= gap_n^2/4 <= gap_n/4; both *)
+(*   branches close c_{Sn} <= (gap_n/4) * 4^{Sn} == gap_n * 4^n <= 3 *)
+(*   by field reshaping and Qmult_le_compat_r.                          *)
+(* Exit face: D in [1,4] gives 0 <= x_n^2 - D <= 3/4^n (multiply *)
+(*   c_n <= 3 by /4^n, with 4^n != 0 by Qlt_not_eq plus *)
+(*   Qmult_inv_r; QleT' enters and leaves through *)
+(*   QleT'_to_Qle / Qle_to_QleT').                                      *)
+(* Unboundedness companion (not encoded): 0 < q gives some m with *)
+(*   c < q * 4^m; the c <= 0 branch takes m := 0, otherwise *)
+(*   m := Z.to_nat of a suitable scaling, lifted through *)
+(*   Z2Nat.id and a Z.mul_le_mono chain on the positive side.           *)
+(* QeqT-scaled general form (not encoded): a QeqT witness *)
+(*   sp2_qdisc a d b == 4^k * D' with 1 <= D' <= 4 transfers the *)
+(*   normalized rate by converting QeqT to Qeq through a *)
+(*   Qcompare case analysis plus Qeq_alt proj2, and the upper bound *)
+(*   reassociates 4^k * 3 / 4^{k+Sm} == 3 / 4^{Sm} < eps.                *)
 (*                                                                *)
-(* 【§2.4 主件 sp2_eig_gap】                                        *)
-(* half := real_const (1#2)；eig_up/dn := half·(a+d) ± half·s。     *)
-(* sp2_eig_gap：real_lt 0 D ⟹ sigT s（real_le 0 s ∧                *)
-(*   real_eq (s·s) D ∧ real_eq (eig_up − eig_dn) s）——              *)
-(*   s 取 projT1 (real_sqrt_exists D (inl HD))（AttnSqrt 资产，      *)
-(*   禁重写）；λ₊−λ₋==s 走逐点：|X_n−s_n|==0<N eps，N:=0，          *)
-(*   §0 pt 引擎 + ring；s 严格正（corollary，尽力）：destruct        *)
-(*   real_le Or，右支 s≡0 ⟹ real_eq D 0 ⟹ 与 real_lt 0 D 逐点       *)
-(*   矛盾（δ<D_n 且 |D_n|<δ 取 max N）。D=0 简并 ε-一致版：显式假设。    *)
+(* Main statement notes (encoded above).                            *)
+(* half := real_const (1#2); eig_up and eig_dn are half * (a+d) *)
+(*   plus and minus half * s.                                        *)
+(* sp2_eig_gap: the square root witness s comes from *)
+(*   projT1 (real_sqrt_exists D (inl HD)) of the AttnSqrt asset, *)
+(*   reused as recorded; eig_up - eig_dn == s is pointwise, *)
+(*   |X_n - s_n| == 0 < N eps with N := 0, through the Section 0 *)
+(*   pointwise engine plus ring; strict positivity of s (the *)
+(*   corollary) destructs the real_le Or, and the equal branch *)
+(*   s == 0 yields real_eq D 0, contradicting real_lt of D with *)
+(*   zero pointwise (delta < D_n and |D_n| < delta, N := max).       *)
+(*   The D = 0 degenerate face is carried in eps-uniform form as *)
+(*   an explicitly recorded companion statement.                      *)
 (*                                                                *)
 
-(* Separate Extraction sp2_qdisc sp2_qnewton_step sp2_qnewton       *)
-(*   sp2_q4pow sp2_q2pow（纯标量，Obj.magic 应 0；Real 层依赖件      *)
-(*   按 INST5 纪律不进提取单，由 PA Closed 承担）。                  *)
-
-
-(*   全量走 cwfix_aa16.cmd（bash 中转，cpu_guard CoreN 3）。         *)
+(* Superseded extraction note: an earlier list also named sp2_q2pow; *)
+(* the scalar-only Separate Extraction above is the recorded form, *)
+(* and the Real-layer dependency face rests on the Print Assumptions *)
+(* audit alone.                                                      *)
 (* ============================================================ *)
 
 Print Assumptions sp2_pt_plus.

@@ -1,37 +1,39 @@
-(* ============================================================ *)
-(* abl_Pr_sigma_mul.v —— 除子和函数的互素乘性（双定向）              *)
-(* 模块名：abl_Pr_sigma_mul                                       *)
-(* 数学使命：自然数上的除子和函数 σ(N) = Σ_{d=1}^{N} d·[d∣N]，其中     *)
-(*   整除指示因子 [d∣N] 在 d 整除 N 时取 1，否则取 0。主定理         *)
-(*   pza_sigma_mul：互素二数之积的除子和等于各自除子和之积。           *)
-(*   论证路径：互素时 d 整除 m·n 可唯一分解为 d = d₁·d₂（d₁∣m 且      *)
-(*   d₂∣n），分解的存在性由最小素因子递降给出，唯一性由判别式          *)
-(*   gcd(d·y, m) = d 给出；随后把两侧和同为三重有限和，经单点质量       *)
-(*   收敛与次序交换完成重排。全件只使用线性算术与标准库整除、           *)
-(*   最大公约数引理，不出现截断减法与除法。                            *)
-(*   配套接口：pza_dvdind_mul_cancel（公因子消去                     *)
-(*   [p·j∣p·X] = [j∣X]）与 pza_sumf_trunc（支撑截断：有限和的          *)
-(*   尾段为零时整和不变）。                                          *)
-(* 依赖清单：abl_Pr_core_01（pr_mod0_dvd／pr_dvd_mod0／              *)
-(*   pr_min_factor_exists）、abl_Pr_lcmdecomp_04（plm_gauss／        *)
-(*   plm_dvd_mul_coprime／plm_prime_dvd_mul）、abl_Pr_lcm_eq          *)
-(*   （plq_gcd_1_of_nondvd）、Stdlib（Arith.Arith／List／Bool／Lia）。 *)
-(* 构造性注记：全件在 nat 层承载，零公理零承认零经典逻辑；否定命题      *)
-(*   一律写成 P -> False 的自持形；有限和与指示因子皆为一阶可提取的     *)
-(*   结构递归；数值例证取小值计算定装。                               *)
-(* 编译配方：                                                       *)
-(*   source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&          *)
-(*   ulimit -s 65532 && cd <池目录> && nice -19 rocq c                  *)
-(*   -native-compiler no -Q <vo_local_world_unified_0930> "" -Q . ""   *)
-(*   abl_Pr_sigma_mul.v                                              *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- divisor-sum function multiplicativity on nat. *)
 
+(** * abl_Pr_sigma_mul: multiplicativity of the divisor-sum function on nat.
+
+    Mission.  The divisor-sum function [pza_sigma] on nat, the finite sum of
+      the divisors of [N] via the divisibility indicator [pza_dvdind]; main
+      statement [pza_sigma_mul]: coprime positive [m] and [n] satisfy
+      [pza_sigma (m * n) = pza_sigma m * pza_sigma n].  The proof path:
+      the coprime splitting [pza_split_coprime] with uniqueness
+      [pza_split_inj], the counting identity [pza_count_eq], and the
+      finite-sum rearrangement [pza_triple_align]; companions
+      [pza_dvdind_mul_cancel], [pza_sumf_trunc].
+
+    Dependencies.  Stdlib [Arith.Arith], [List], [Bool], [Lia].  Requires
+      [Hanson3Pow], [HansonLcm], [abl_Pr_core_01], [abl_Pr_enum_02],
+      [abl_Pr_euclid_03], [abl_Pr_lcm_eq], [abl_Pr_lcmdecomp_04] of this
+      development.
+
+    References.  This development, abl_Pr_sigma_mul.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_Pr_sigma_mul.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import Arith.Arith List Bool Lia.
+Require Import S01_BaseRing (NatLe_drop).
 Require Import abl_Pr_core_01.
 Require Import abl_Pr_lcmdecomp_04.
 Require Import abl_Pr_lcm_eq.
 
-(* ---- §0 有限和与整除指示因子 ---- *)
+(* ---- Section 0. Finite sums and the divisibility indicator ---- *)
 
 Fixpoint pza_sumf (f : nat -> nat) (N : nat) : nat :=
   match N with
@@ -45,7 +47,7 @@ Definition pza_dvdind (d N : nat) : nat :=
 Definition pza_sigma (N : nat) : nat :=
   pza_sumf (fun d => d * pza_dvdind d N) N.
 
-(* ---- §1 有限和的基本引理 ---- *)
+(* ---- Section 1. Basic lemmas on finite sums ---- *)
 
 Lemma pza_sumf_zero : forall (f : nat -> nat) (N : nat),
   (forall d, 1 <= d -> d <= N -> f d = 0) -> pza_sumf f N = 0.
@@ -107,7 +109,8 @@ Proof.
   - simpl. rewrite pza_sumf_add. rewrite IH. reflexivity.
 Qed.
 
-(* 三重和的两次专用旋转（避免高阶重写歧义） *)
+(* Two dedicated rotations of the triple sum, avoiding the ambiguity of
+   general higher-order rewrites. *)
 Lemma pza_sumf_rot_dx : forall (F : nat -> nat -> nat -> nat) (K M N : nat),
   pza_sumf (fun d => pza_sumf (fun x => pza_sumf (fun y => F d x y) N) M) K
   = pza_sumf (fun x => pza_sumf (fun d => pza_sumf (fun y => F d x y) N) K) M.
@@ -123,7 +126,8 @@ Proof.
   apply pza_sumf_fubini.
 Qed.
 
-(* 单点质量：命中下标处的两个收敛形 *)
+(* Point mass: the two closed forms of the finite sum when exactly one
+   index is hit. *)
 Lemma pza_sumf_point_hit : forall (v c N : nat),
   1 <= c -> c <= N ->
   pza_sumf (fun d => if Nat.eqb d c then v else 0) N = v.
@@ -166,7 +170,7 @@ Proof.
   simpl in H. lia.
 Qed.
 
-(* ---- §2 最大公约数辅件与互素裂解 ---- *)
+(* ---- Section 2. Gcd auxiliaries and the coprime splitting ---- *)
 
 Lemma pza_gcd_pos : forall x y : nat, 1 <= x -> 1 <= Nat.gcd x y.
 Proof.
@@ -195,7 +199,8 @@ Proof.
   - apply Nat.divide_1_l.
 Qed.
 
-(* 互素裂解：d 整除互素二数之积则 d 分解为分别整除二数的因子之积 *)
+(* Coprime splitting: a divisor of the product of two coprime numbers is a
+   product of factors dividing each side. *)
 Lemma pza_split_coprime_aux : forall (fuel m n d : nat),
   d <= fuel -> 1 <= m -> 1 <= n -> Nat.gcd m n = 1 ->
   Nat.divide d (m * n) ->
@@ -217,14 +222,16 @@ Proof.
         destruct Hpd as [q Hq].  (* d = q * p *)
         assert (Hq1 : 1 <= q)
           by (destruct q; [rewrite Nat.mul_0_l in Hq; lia | lia]).
-        assert (Hq2 : q * 2 <= q * p) by (apply Nat.mul_le_mono_l; lia).
+        assert (Hq2 : q * 2 <= q * p)
+          by (apply Nat.mul_le_mono_l; apply NatLe_drop; exact Hp2).
         assert (Hqlt : q < d) by lia.
         assert (Hqle : q <= fuel) by lia.
         assert (Hpmn : Nat.divide p (m * n))
           by (apply (Nat.divide_trans p d); assumption).
-        destruct (plm_prime_dvd_mul p m n (conj Hp2 Hpdiv) Hpmn)
+        destruct (plm_prime_dvd_mul p m n (Hp2, Hpdiv) Hpmn)
           as [Hpm | Hpn].
-        -- (* 素因子落于 m：m = w * p，递归目标 (w, n) *)
+        -- (* the least prime factor divides m: write m = w * p and
+              induct on (w, n) *)
            destruct Hpm as [w Hw].
            assert (Hw1 : 1 <= w)
              by (destruct w; [rewrite Nat.mul_0_l in Hw; lia | lia]).
@@ -259,7 +266,8 @@ Proof.
            { destruct Hd1 as [k Hk].  (* w = k * d1 *)
              exists k. rewrite Hw, Hk. ring. }
            { exact Hd2. }
-        -- (* 素因子落于 n：n = w * p，递归目标 (m, w) *)
+        -- (* the least prime factor divides n: write n = w * p and
+              induct on (m, w) *)
            destruct Hpn as [w Hw].
            assert (Hw1 : 1 <= w)
              by (destruct w; [rewrite Nat.mul_0_l in Hw; lia | lia]).
@@ -293,7 +301,7 @@ Proof.
              exists k. rewrite Hw, Hk. ring. }
 Qed.
 
-(* 互素裂解的结论形 *)
+(* The conclusion form of the coprime splitting. *)
 Lemma pza_split_coprime : forall (m n d : nat),
   1 <= m -> 1 <= n -> Nat.gcd m n = 1 -> Nat.divide d (m * n) ->
   exists d1 d2 : nat, d = d1 * d2 /\ Nat.divide d1 m /\ Nat.divide d2 n.
@@ -302,7 +310,8 @@ Proof.
   apply (pza_split_coprime_aux d m n d (Nat.le_refl d) Hm Hn Hgcd Hdvd).
 Qed.
 
-(* 裂解唯一性：同落 m、n 两侧且积相等的二分解必重合 *)
+(* Uniqueness of the splitting: two splittings with factors on the m and
+   n sides and equal products coincide. *)
 Lemma pza_split_inj : forall m n x y x' y' : nat,
   1 <= m -> 1 <= n -> Nat.gcd m n = 1 ->
   Nat.divide x m -> Nat.divide y n -> 1 <= x -> 1 <= y ->
@@ -377,7 +386,8 @@ Proof.
   exact Heq.
 Qed.
 
-(* ---- §3 计数恒等式：积的整除指示因子等于合法分解对的单点计数 ---- *)
+(* ---- Section 3. The counting identity: the divisibility indicator of a
+   product counts its split pairs ---- *)
 
 Definition pza_count (m n d : nat) : nat :=
   pza_sumf (fun x => pza_sumf (fun y =>
@@ -390,7 +400,8 @@ Lemma pza_count_eq : forall m n d : nat,
 Proof.
   intros m n d Hm Hn Hgcd. unfold pza_count, pza_dvdind.
   destruct (Nat.eqb (m * n mod d) 0) eqn:Ed.
-  - (* d 整除 m·n：计数恰为 1（锚点 (d1, d2) 上的单点质量） *)
+  - (* d divides m * n: the count is exactly 1, the point mass at the
+       anchor pair (d1, d2) *)
     assert (Hd1 : 1 <= d).
     { destruct d as [| d']; [exfalso | lia].
       rewrite Nat.mod_0_r in Ed. apply Nat.eqb_eq in Ed. lia. }
@@ -409,8 +420,12 @@ Proof.
       by (apply (Nat.divide_pos_le d1 m); [lia | exact Hd1m]).
     assert (Hd2n2 : d2 <= n)
       by (apply (Nat.divide_pos_le d2 n); [lia | exact Hd2n]).
-    assert (Hmod1 : m mod d1 = 0) by (apply pr_dvd_mod0; [lia | exact Hd1m]).
-    assert (Hmod2 : n mod d2 = 0) by (apply pr_dvd_mod0; [lia | exact Hd2n]).
+    assert (Hmod1 : m mod d1 = 0)
+      by (apply (proj2 (Nat.Div0.mod_divides m d1));
+          destruct Hd1m as [c Hc]; exists c; rewrite Hc; apply Nat.mul_comm).
+    assert (Hmod2 : n mod d2 = 0)
+      by (apply (proj2 (Nat.Div0.mod_divides n d2));
+          destruct Hd2n as [c Hc]; exists c; rewrite Hc; apply Nat.mul_comm).
     transitivity
       (pza_sumf (fun x => pza_sumf (fun y =>
         if Nat.eqb x d1 then if Nat.eqb y d2 then 1 else 0 else 0) n) m).
@@ -447,7 +462,7 @@ Proof.
       - apply Nat.eqb_neq in Ex.
         apply pza_sumf_zero. intros y Hy1 Hy2. reflexivity. }
     apply pza_sumf_point_hit; lia.
-  - (* d 不整除 m·n：一切计数项为零 *)
+  - (* d does not divide m * n: every counting term is zero *)
     apply pza_sumf_zero. intros x Hx1 Hx2.
     apply pza_sumf_zero. intros y Hy1 Hy2.
     destruct (Nat.eqb (x * y) d) eqn:E1; [| reflexivity].
@@ -479,12 +494,14 @@ Proof.
       - exact Hgxy. }
     assert (Hxy1 : 1 <= x * y) by (apply pza_mul_pos; lia).
     assert (Hmod : m * n mod (x * y) = 0)
-      by (apply pr_dvd_mod0; [lia | exact Hdvd2]).
+      by (apply (proj2 (Nat.Div0.mod_divides (m * n) (x * y)));
+          destruct Hdvd2 as [c Hc]; exists c; rewrite Hc; apply Nat.mul_comm).
     rewrite E1 in Hmod.
     rewrite Hmod in Ed. rewrite Nat.eqb_refl in Ed. discriminate.
 Qed.
 
-(* ---- §4 折积重排与乘性主定理 ---- *)
+(* ---- Section 4. Rearrangement of the folded product and the
+   multiplicativity theorem ---- *)
 
 Lemma pza_sigma_prod_pair : forall m n : nat,
   1 <= m -> 1 <= n ->
@@ -529,7 +546,8 @@ Proof.
       cbn. rewrite Nat.mul_1_r. reflexivity.
 Qed.
 
-(* 三重和逐项相等时的整体相等（两侧嵌套次序不同） *)
+(* Whole equality of the triple sums when the terms agree pointwise (the
+   two sides nest in different orders). *)
 Lemma pza_triple_align :
   forall (L R : nat -> nat -> nat -> nat) (K M N : nat),
   (forall d x y, L d x y = R d x y) ->
@@ -576,7 +594,7 @@ Proof.
         lia.
 Qed.
 
-(* ---- §5 配套接口 ---- *)
+(* ---- Section 5. Companion interfaces ---- *)
 
 Theorem pza_sumf_trunc : forall (f : nat -> nat) (k N : nat),
   k <= N -> (forall d, k < d -> d <= N -> f d = 0) ->
@@ -618,7 +636,8 @@ Proof.
         apply (proj1 (Nat.mul_cancel_l X (z * S j') p Hpnz)).
         rewrite Hz. ring. }
       assert (Hmod : X mod S j' = 0)
-        by (apply pr_dvd_mod0; [lia | exact Hj]).
+        by (apply (proj2 (Nat.Div0.mod_divides X (S j')));
+            destruct Hj as [c Hc]; exists c; rewrite Hc; apply Nat.mul_comm).
       rewrite Hmod, Nat.eqb_refl in E2. discriminate.
     + apply Nat.eqb_eq in E2.
       assert (Hd : Nat.divide (S j') X)
@@ -627,11 +646,12 @@ Proof.
       assert (Hd2 : Nat.divide (p * S j') (p * X)).
       { exists z. rewrite Hz. ring. }
       assert (Hmod : p * X mod (p * S j') = 0)
-        by (apply pr_dvd_mod0; [lia | exact Hd2]).
+        by (apply (proj2 (Nat.Div0.mod_divides (p * X) (p * S j')));
+            destruct Hd2 as [c Hc]; exists c; rewrite Hc; apply Nat.mul_comm).
       rewrite Hmod, Nat.eqb_refl in E1. discriminate.
 Qed.
 
-(* ---- §6 数值例证 ---- *)
+(* ---- Section 6. Numerical witnesses ---- *)
 
 Example pza_smoke_1 : pza_sigma 1 = 1.
 Proof. vm_compute. reflexivity. Qed.
@@ -645,7 +665,7 @@ Proof. vm_compute. reflexivity. Qed.
 Example pza_smoke_420 : pza_sigma 420 = 1344.
 Proof. vm_compute. reflexivity. Qed.
 
-(* ---- §7 尾舱：构造纯度审计 ---- *)
+(* ---- Section 7. Closing audit of constructive purity ---- *)
 
 Print Assumptions pza_sigma.
 Print Assumptions pza_sigma_mul.

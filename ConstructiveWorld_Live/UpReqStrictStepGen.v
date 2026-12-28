@@ -1,33 +1,24 @@
-(* UpReqStrictStepGen.v —— 严格步生成器族。                      *) (* 使命： 本件形式化 eps 拆分惯用法的接口级命名引理族：半量/季量  *)
-(*   常数 h := real_const (1#2)、q := real_const (1#4) 的序与乘法 *) (*   严格步（库内 Q 层 eps/2、eps/4 内联惯用法的 Real 层命名件）。*)
-(* 依赖： CW_ConstructiveWorld_219（S02/S07 导出面）。独立件，    *) (*   与 UpReqRealLtShiftBridge 互补：彼件供 Or 分解升温/平移桥，  *)
-(*   本件供常数乘子严格步，零相互 Require。                      *) (* 构造性： Set 层语句（real_lt/real_eq）；全 Qed 闭合；零假设位； *)
-(*   全显式项组装，可提取。                                      *) (* 编译配方： 9.1 直调（toolchain env.sh 同源）、cpu_guard 绑核。  *)
-(* 验收面：G1 禁词为零；G2 全量编译通过；G3 提取面全 Set/Prop 桥  *) (*   零计算内容，以说明替代提取检验；G4 假设闭包检验 + coqchk。   *)
-(* 对标： mathlib 的半量拆分恒等式（half_add）与常数严格序层；    *) (*   本库自建于柯西实数层。                                      *)
-(* 件表： ssg_eq_const_plus（助记）/ ssg_lt_mul_one（参数化源）    *)
-(*   / ssg_half_lt / ssg_lt_mul_one_l（实例与左乘副本）/          *)
-(*   ssg_half_add（拆分恒等式）/ ssg_half_quarter_eps_lt（终局    *)
-(*   主定理）/ ssg_h_lt_one / ssg_q_lt_h / ssg_q_lt_one /         *)
-(*   …/ ssg_quarter_eps_lt / ssg_half_eps_lt（标准严格链）。       *)
-(* 常数与设计：h := real_const (1#2)、q := real_const (1#4)。      *)
-(* ①参数化源：ssg_lt_mul_one : c<1 -> 0<p -> p·c < p              *)
-(*   （real_lt_mult_compat 左乘形 + 换形；实例 ssg_half_lt：      *)
-(*    p·(1/2) < p，即 p/2<p）。                                   *)
-(* ②拆分恒等式：ssg_half_add : p·(1/2) + p·(1/2) == p             *)
-(*   （①的严格步组合基础：real_distrib + 常数和 + mult_one）。    *)
-(* ③终局主定理：ssg_half_quarter_eps_lt :                        *)
-(*   0<eps -> (1/2)·eps + (1/4)·eps < eps。                      *)
-(*   （SCFIX 认定的终局严格步依存形参数化；路线 h·e + q·e ==     *)
-(*    e·h + e·q == e·(h+q) < e·one == e，(h+q)==3/4 与 3/4<1      *)
-(*    的常数链 + 乘法保序。）                                     *)
-(* ④标准严格链：ssg_h_lt_one / ssg_q_lt_one /                    *)
-(*   ssg_quarter_eps_lt / ssg_half_eps_lt                        *)
-(*   （0<1 经 const 序 + 乘法保序组合的即用严格步）。             *)
-(* 助记：ssg_eq_const_plus——常数和逐点恒等式（逐点差为零统一      *)
-(*   模式：real_eq_of_zero_diff 入手 + 逐点计算闭合）。           *)
-(* 独立性：本件与 UpReqRealLtShiftBridge 零相互 Require；         *)
-(*   ssg_ 前缀库内独占，防同名。                                  *)
+(* UpReqStrictStepGen.v -- strict-step generator family.                    *)
+(* Mission.: interface-level named lemma family formalizing the eps-split   *)
+(*   idiom of the Q layer as named pieces of the Real layer: the order and  *)
+(*   multiplicative strict steps of the constants h := real_const (1#2),    *)
+(*   q := real_const (1#4) (the Real-layer named counterparts of the inline *)
+(*   eps/2, eps/4 idiom of the Q layer).                                    *)
+(* Dependencies.: CW_ConstructiveWorld_219 (exported faces of S02/S07).     *)
+(*   Standalone piece, complementary to UpReqRealLtShiftBridge: that piece  *)
+(*   supplies Or-decomposition order-shift lemmas, this piece supplies      *)
+(*   constant-multiplier strict steps; zero mutual Require.                 *)
+(* References.: the half-split identities (half_add) and the constant       *)
+(*   strict-order layer of mathlib; self-built here on the Cauchy real      *)
+(*   layer of this library.                                                 *)
+(* Constructivity.: Set-layer statements (real_lt/real_eq); every proof     *)
+(*   ends in Qed; zero assumption slots; fully explicit term assembly,      *)
+(*   extractable. Statement faces carry no Prop-valued comparisons; the     *)
+(*   proof bodies consume only registered conversion lemmas of the tree     *)
+(*   (Qlt_to_QltT of S02 and the RealSetoid faces of S07).                  *)
+(* Build.: Rocq 9.1 direct invocation (toolchain env.sh of the same         *)
+(*   source), every compile wrapped by the cpu_guard thermal protocol,      *)
+(*   rocq c -native-compiler no -q.                                         *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs QArith.Qring.
 Require Import S01_BaseRing.
@@ -46,22 +37,23 @@ Require Import S13_NLiveAudit.
 Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 
-(* ============ 常数乘子（Q 层 eps 拆分惯用法的 Real 载体化） ============ *)
+(* ============ Constant multipliers: Real carriers of the Q-layer eps-split idiom ============ *)
 Definition ssg_h : Real := real_const (1#2)%Q.
 Definition ssg_q : Real := real_const (1#4)%Q.
 
-(* ============ 助记：常数加法/常数幺（逐点差为零统一模式） ============ *)
+(* ============ Mnemonics: constant addition / constant unit (pointwise zero-difference pattern) ============ *)
 Lemma ssg_eq_const_plus : forall c d : Q,
   real_eq (real_plus (real_const c) (real_const d)) (real_const (c + d)%Q).
 Proof.
   intros c d.
   apply real_eq_of_zero_diff.
   intro n.
+  apply qeq_imp_qeqT.
   simpl.
   ring.
 Qed.
 
-(* ============ ④链基：常数序（1/4 < 1/2 < 1、正性） ============ *)
+(* ============ Chain base: constant order (1/4 < 1/2 < 1) and positivity ============ *)
 Lemma ssg_h_lt_one : real_lt ssg_h real_one.
 Proof.
   apply (real_const_lt (1#2)%Q 1%Q).
@@ -97,8 +89,9 @@ Proof.
   reflexivity.
 Qed.
 
-(* ============ ① 参数化源模块：严格乘幺消去 p·c < p ============ *)
-(* c<1、0<p ⟹ p·c < p·1 == p（real_lt_mult_compat 左乘形 + 换形） *)
+(* ============ Part 1, parameterized source: strict multiplication-by-unit cancellation p*c < p ============ *)
+(* c<1 and 0<p imply p*c < p*1 == p (left-multiplication form of            *)
+(* real_lt_mult_compat, plus rewriting).                                    *)
 Lemma ssg_lt_mul_one : forall c p : Real,
   real_lt c real_one -> real_lt real_zero p ->
   real_lt (real_mult p c) p.
@@ -108,7 +101,7 @@ Proof.
   exact (real_lt_mult_compat c real_one p Hp Hc).
 Qed.
 
-(* —— ①实例：p/2 < p（半量严格小于） —— *)
+(* -- Part 1 instance: p/2 < p (half-amount strict inequality) -- *)
 Lemma ssg_half_lt : forall p : Real,
   real_lt real_zero p -> real_lt (real_mult p ssg_h) p.
 Proof.
@@ -116,7 +109,7 @@ Proof.
   exact (ssg_lt_mul_one ssg_h p ssg_h_lt_one Hp).
 Qed.
 
-(* —— ①左乘副本：c·p < p（c<1、0<p） —— *)
+(* -- Part 1 left-multiplication copy: c*p < p (c<1, 0<p) -- *)
 Lemma ssg_lt_mul_one_l : forall c p : Real,
   real_lt c real_one -> real_lt real_zero p ->
   real_lt (real_mult c p) p.
@@ -130,8 +123,9 @@ Proof.
   - exact (real_mult_lt_compat c real_one p Hc Hp).
 Qed.
 
-(* ============ ② 拆分恒等式：p/2 + p/2 == p ============ *)
-(* 半和常数 (1/2)+(1/2) 经 Q 层 Qeq 与幺逐点重合。                   *)
+(* ============ Part 2, splitting identity: p/2 + p/2 == p ============ *)
+(* The half-sum constant (1/2)+(1/2) coincides pointwise with the unit via  *)
+(* the Q-layer Qeq.                                                         *)
 Lemma ssg_half_add : forall p : Real,
   real_eq (real_plus (real_mult p ssg_h) (real_mult p ssg_h)) p.
 Proof.
@@ -142,6 +136,7 @@ Proof.
     - exact (ssg_eq_const_plus (1#2)%Q (1#2)%Q).
     - apply real_eq_of_zero_diff.
       intro n.
+      apply qeq_imp_qeqT.
       simpl.
       ring. }
   apply (real_eq_trans
@@ -160,10 +155,11 @@ Proof.
   - exact (real_mult_one p).
 Qed.
 
-(* ============ ③ 终局母定理：half·eps + qrt·eps < eps ============ *)
-(* SCFIX 认定的依存形参数化。路线：                                *)
-(*   h·e + q·e == e·h + e·q == e·(h+q) < e·one == e                *)
-(*   （(h+q)==3/4 与 3/4<1 的常数链 + 乘法保序）。                  *)
+(* ============ Part 3, main theorem: half*eps + quarter*eps < eps ============ *)
+(* The parameterized dependency shape targeted for consumption. Route:      *)
+(*   h*e + q*e == e*h + e*q == e*(h+q) < e*one == e                         *)
+(*   (constant chain (h+q) == 3/4 and 3/4 < 1, plus order-preserving        *)
+(*   multiplication).                                                       *)
 Lemma ssg_half_quarter_eps_lt : forall eps : Real,
   real_lt real_zero eps ->
   real_lt (real_plus (real_mult ssg_h eps) (real_mult ssg_q eps)) eps.
@@ -201,8 +197,9 @@ Proof.
            Hhq Heps).
 Qed.
 
-(* ============ ④ 标准严格链（即用严格步） ============ *)
-(* q·eps < eps：季量乘幺消去（0<1 → q<1/2<1 链 + ①源模块）            *)
+(* ============ Part 4, standard strict chain (ready-made strict steps) ============ *)
+(* q*eps < eps: quarter multiplication-by-unit cancellation (0<1, then the  *)
+(* q<1/2<1 chain, via the Part 1 source module).                            *)
 Lemma ssg_quarter_eps_lt : forall eps : Real,
   real_lt real_zero eps -> real_lt (real_mult ssg_q eps) eps.
 Proof.
@@ -210,7 +207,8 @@ Proof.
   exact (ssg_lt_mul_one_l ssg_q eps ssg_q_lt_one Heps).
 Qed.
 
-(* h·eps < eps：半量同构（①源模块实例于 c:=h）                         *)
+(* h*eps < eps: half-amount twin (Part 1 source module instantiated at      *)
+(* c:=h).                                                                   *)
 Lemma ssg_half_eps_lt : forall eps : Real,
   real_lt real_zero eps -> real_lt (real_mult ssg_h eps) eps.
 Proof.
@@ -218,7 +216,7 @@ Proof.
   exact (ssg_lt_mul_one_l ssg_h eps ssg_h_lt_one Heps).
 Qed.
 
-(* ============ 关卡 G4：假设闭包检验（八件全 Closed 为过关判据） ==== *)
+(* ============ Assumption-closure check (all eight statements Closed = pass criterion) ==== *)
 Print Assumptions ssg_eq_const_plus.
 Print Assumptions ssg_lt_mul_one.
 Print Assumptions ssg_half_lt.

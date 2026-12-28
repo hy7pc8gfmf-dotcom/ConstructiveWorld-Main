@@ -1,42 +1,31 @@
-(* ============================================================
-   使命：本件定理/引理声明面所述性质的形式化（原头注为历史注记块，
-         实质整编尚待后续；本块为五字段指针）。
-   依赖：件内 Require 声明面所列库件。
-   编译配方：coqc -native-compiler no -q -Q . ""。
-   ============================================================ *)
+(* ConstructiveWorld-Set — extension of the Banach algebra class with scalar and separation fields. *)
 
-(* ============================================================ *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   bxce_binom_merge（原 L176，3 句轻证）	*)
-(* ============================================================ *)
+(** * UpReqBanachClassExt: an extended Banach-algebra class and the discharge of explicit
+      scalar premises.
 
-(* ============================================================ *)
-(* ============================================================ *)
-(* 使命：为冻结类 BanachAlg（UpReqBanachExp.v）缺「Q 加法同调入     *)
-(*   bcoef」与「Qeq 同调入 bcoef」两字段做原型验证与设计单。         *)
-(*   「范数任意小 ⟹ bae 零」，B25 遗留 exp(0) 等式面与极限唯一性      *)
-(*   的共同钥匙；依存件 UpReqBanachLimUniq.v（bxuq_lim_uniq）。      *)
-(* 本件承载：                                                      *)
-(*   S1 = Class BanachAlgExt（扩展类：底类 + 三新字段，前两形状与     *)
-(*        BA 件 hplus/hwd 假设逐字对齐，bxce_hplus_shape/           *)
-(*        bxce_hwd_shape 定义形机器验证；第三字段 bxce_sep 见下）；   *)
-(*   S2 = bxce_mk 迁移桥（任意 BanachAlg + 两系数引理 → Ext 实例，  *)
-(*        阶段落地后实例侧迁移的两步作业面）；                       *)
-(*   S3 = 消解演示四件（bpa_scal_plus/bpa_pair_mid/bpa_pair_tail    *)
-(*        同型引理在 Ext 类下无显式假设重证，四检绿）。              *)
-(* 红线自审：                                                      *)
-(*   - 语句面全 Set 层：返回型只 bae/Id；bxce_coef_wd 的 Qeq 前提    *)
-(*     承袭 BA 件 hwd 假设原形（显式假设面既有形，非新增泄露）；      *)
-(*   - 纯构造性：vernac 禁用面零命中、零经典逻辑；                   *)
-(*   - 冻结类未动一字：本件只 Require UpReqBanachExp。              *)
-(* 设计单（裁决）：完备性字段 bcauchy_complete 为无前提字段 ⟹ Q 载体  *)
-(*   不可满足（有理柯西列极限非构造可得）⟹ 具体实例须完备载体，       *)
-(*   桥 + 形状机器验证承担原型可行性，实例破坏面为零（见交付报告）。  *)
-(* ============================================================ *)
+    Mission.  The algebra class [BanachAlg] of [UpReqBanachExp] leaves two scalar-image laws as
+      explicit premises downstream: additivity of the rational scalar image and its congruence.
+      This file packages an extension class [BanachAlgExt] carrying those laws as fields plus a
+      separation field (arbitrarily small norm implies equality), checks each field
+      definitionally against the premise shape it discharges, provides the migration
+      constructor [bxce_mk], and re-derives four representative statements ([bxce_scal_plus],
+      [bxce_binom_merge]).
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qabs], [Arith.Arith], [Lia].  Requires
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [UpReqBanachExp]; the frozen class
+      [BanachAlg] is consumed, never redefined.
+
+    References.  This development, ConstructiveWorld-Main UpReqBanachClassExt.v, the baseline
+      module whose statement names are carried over here verbatim.
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      ([QltT : Q -> Q -> Set]; the [Qeq] premise of [bxce_coef_wd] mirrors the explicit-premise
+      shape it discharges).  Extraction gives [Obj.magic] = 0; [coqchk] reports [Axioms: none].
+      The completeness field being premise-free, concrete instances must use a complete
+      carrier; this file is the interface-level deliverable.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqBanachClassExt.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -45,173 +34,157 @@ Require Import UpReqBanachExp.
 From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith.
 From Stdlib Require Import Lia.
 
-(* ============================================================ *)
-(* S1：Class BanachAlgExt —— 冻结类 BanachAlg 的扩展（禁改原类）    *)
-(* 两新字段形状与 UpReqBanachAdd.v 显式假设逐字对齐：                *)
-(*   hplus := forall q r, bae (bplus (bcoef q) (bcoef r))          *)
-(*                            (bcoef (q + r))                      *)
-(*   hwd   := forall q r, q == r -> bae (bcoef q) (bcoef r)        *)
-(* 工程注：类投影实例参为隐式（PB 卡），字段引用一律 @显式喂实例。    *)
-(* ============================================================ *)
+(* ================= Section 1. The extension class [BanachAlgExt] ================= *)
 
-Class BanachAlgExt := {
-  bxce_base : BanachAlg;
+(* The two scalar fields are shaped verbatim after the explicit premises of
+   [UpReqBanachAdd]:
+     hplus := forall q r, bae (bplus (bcoef q) (bcoef r)) (bcoef (q + r))
+     hwd   := forall q r, q == r -> bae (bcoef q) (bcoef r)
+   Class projections take the instance as an implicit argument, so field
+   references feed the instance through [@ ... _ _ E] explicitly. *)
+Class BanachAlgExt (BA : Set) (bae : BA -> BA -> Set) := {
+  bxce_base : BanachAlg BA bae;
 
-  (* 新字段一：Q 加法同调入 bcoef（消 hplus） *)
+  (* Field one: additivity of the scalar image into [bcoef]. *)
   bxce_coef_plus : forall q r : Q,
-    @bae bxce_base (@bplus bxce_base (@bcoef bxce_base q)
-                                    (@bcoef bxce_base r))
-                   (@bcoef bxce_base (q + r)%Q);
+    bae (@bplus _ _ bxce_base (@bcoef _ _ bxce_base q)
+                                    (@bcoef _ _ bxce_base r))
+                   (@bcoef _ _ bxce_base (q + r)%Q);
 
-  (* 新字段二：Qeq 同调入 bcoef（消 hwd） *)
+  (* Field two: congruence of the scalar image under [Qeq]. *)
   bxce_coef_wd : forall q r : Q,
-    q == r -> @bae bxce_base (@bcoef bxce_base q) (@bcoef bxce_base r);
+    q == r -> bae (@bcoef _ _ bxce_base q) (@bcoef _ _ bxce_base r);
 
-  (*
-     签名与 BCE 报告设计单①草案逐字一致；全 Set 层（QltT : Q->Q->Set，
-     S02 L26），无 Prop 前提面。依存件：UpReqBanachLimUniq.v。 *)
-  bxce_sep : forall a : (@BA bxce_base),
-    (forall eps : Q, QltT 0 eps -> QltT (@bnorm bxce_base a) eps) ->
-    @bae bxce_base a (@bzero bxce_base)
+  (* Separation field: arbitrarily small norm implies equality; all-Set
+     carriers, no Prop premises. *)
+  bxce_sep : forall a : BA,
+    (forall eps : Q, QltT 0 eps -> QltT (@bnorm _ _ bxce_base a) eps) ->
+    bae a (@bzero _ _ bxce_base)
 }.
 
-(* 形状机器验证：字段形 = BA 件显式假设形（逐字对齐，类型即证明） *)
-Definition bxce_hplus_shape (E : BanachAlgExt) (q r : Q) :
-  @bae (@bxce_base E) (@bplus (@bxce_base E) (@bcoef (@bxce_base E) q)
-                                          (@bcoef (@bxce_base E) r))
-       (@bcoef (@bxce_base E) (q + r)%Q)
-  := @bxce_coef_plus E q r.
+(* Machine shape checks: each field is definitionally the premise shape it
+   discharges — the type of each definition is exactly the checked shape. *)
+Definition bxce_hplus_shape (BA : Set) (bae : BA -> BA -> Set) (E : BanachAlgExt BA bae) (q r : Q) :
+  bae (@bplus _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) q)
+                                          (@bcoef _ _ (@bxce_base _ _ E) r))
+       (@bcoef _ _ (@bxce_base _ _ E) (q + r)%Q)
+  := @bxce_coef_plus _ _ E q r.
 
-Definition bxce_hwd_shape (E : BanachAlgExt) (q r : Q) :
-  q == r -> @bae (@bxce_base E) (@bcoef (@bxce_base E) q)
-                                (@bcoef (@bxce_base E) r)
-  := @bxce_coef_wd E q r.
+Definition bxce_hwd_shape (BA : Set) (bae : BA -> BA -> Set) (E : BanachAlgExt BA bae) (q r : Q) :
+  q == r -> bae (@bcoef _ _ (@bxce_base _ _ E) q)
+                                (@bcoef _ _ (@bxce_base _ _ E) r)
+  := @bxce_coef_wd _ _ E q r.
 
-(* 反可分性字段形状机器验证（同款：定义形即类型证明） *)
-Definition bxce_sep_shape (E : BanachAlgExt) (a : (@BA (@bxce_base E))) :
-  (forall eps : Q, QltT 0 eps -> QltT (@bnorm (@bxce_base E) a) eps) ->
-  @bae (@bxce_base E) a (@bzero (@bxce_base E))
-  := @bxce_sep E a.
+(* Separation-field shape check, same style. *)
+Definition bxce_sep_shape (BA : Set) (bae : BA -> BA -> Set) (E : BanachAlgExt BA bae) (a : BA) :
+  (forall eps : Q, QltT 0 eps -> QltT (@bnorm _ _ (@bxce_base _ _ E) a) eps) ->
+  bae a (@bzero _ _ (@bxce_base _ _ E))
+  := @bxce_sep _ _ E a.
 
-(* 范数零推论：Id (bnorm a) 0 ⟹ bae a 0（B25 遗留「范数零⟹相等」直取形） *)
-Lemma bxce_sep_norm0 : forall (E : BanachAlgExt) (a : (@BA (@bxce_base E))),
-  Id (@bnorm (@bxce_base E) a) 0%Q ->
-  @bae (@bxce_base E) a (@bzero (@bxce_base E)).
+(* Norm-zero corollary: a vanishing norm [Id (bnorm a) 0] forces [bae a 0]. *)
+Lemma bxce_sep_norm0 : forall (BA : Set) (bae : BA -> BA -> Set) (E : BanachAlgExt BA bae) (a : BA),
+  Id (@bnorm _ _ (@bxce_base _ _ E) a) 0%Q ->
+  bae a (@bzero _ _ (@bxce_base _ _ E)).
 Proof.
-  intros E a H.
-  apply (@bxce_sep E a).
+  intros BA bae E a H.
+  apply (@bxce_sep _ _ E a).
   intros eps Heps.
   rewrite H.
   exact Heps.
 Qed.
 
-(* ============================================================ *)
-(* S2：bxce_mk 迁移桥 —— 实例侧两步迁移作业面                       *)
-(* 任意 BanachAlg 模型 + 系数两引理 + 反可分性定理 ⟹ Ext 实例。      *)
-(* 二波注：bxce_sep 字段落地后本桥扩为三引理形（签名扩参，           *)
-(* 旧两参调用点随字段义务一并补喂——现库调用点为零，破坏面 ∅）。       *)
-(* ============================================================ *)
+(* ================= Section 2. The migration constructor [bxce_mk] ================= *)
 
-Definition bxce_mk (B : BanachAlg)
+(* Any algebra model together with the two scalar laws and a separation
+   theorem is bundled into an extension instance. *)
+Definition bxce_mk (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae)
   (hp : forall q r : Q,
-    @bae B (@bplus B (@bcoef B q) (@bcoef B r)) (@bcoef B (q + r)%Q))
-  (hw : forall q r : Q, q == r -> @bae B (@bcoef B q) (@bcoef B r))
-  (sp : forall a : (@BA B),
-    (forall eps : Q, QltT 0 eps -> QltT (@bnorm B a) eps) ->
-    @bae B a (@bzero B)) :
-  BanachAlgExt
+    bae (@bplus _ _ B (@bcoef _ _ B q) (@bcoef _ _ B r)) (@bcoef _ _ B (q + r)%Q))
+  (hw : forall q r : Q, q == r -> bae (@bcoef _ _ B q) (@bcoef _ _ B r))
+  (sp : forall a : BA,
+    (forall eps : Q, QltT 0 eps -> QltT (@bnorm _ _ B a) eps) ->
+    bae a (@bzero _ _ B)) :
+  BanachAlgExt BA bae
 := {| bxce_base := B; bxce_coef_plus := hp; bxce_coef_wd := hw;
       bxce_sep := sp |}.
 
-(* ============================================================ *)
-(* S3：消解演示 —— BA 件显式假设同型引理在 Ext 类下无假设重证          *)
-(* 判据：以下四件无 hplus/hwd 字样假设（Print Assumptions Closed）。  *)
-(* ============================================================ *)
+(* ================= Section 3. Hypotheses discharged under the extension ================= *)
 
-(* 演示一：bpa_scal_plus 副本（原版带 hplus 显式假设）
-   bcoef q·T + bcoef r·T == bcoef (q+r)·T —— Ext 类下零假设。 *)
-Lemma bxce_scal_plus : forall (E : BanachAlgExt) (q r : Q)
-    (T : @BA (@bxce_base E)),
-  @bae (@bxce_base E)
-    (@bplus (@bxce_base E)
-       (@bmult (@bxce_base E) (@bcoef (@bxce_base E) q) T)
-       (@bmult (@bxce_base E) (@bcoef (@bxce_base E) r) T))
-    (@bmult (@bxce_base E) (@bcoef (@bxce_base E) (q + r)%Q) T).
+(* Each re-derivation below uses no scalar-additivity or scalar-congruence
+   premise of the base development; [Print Assumptions] closes them all. *)
+
+(* Scalar additivity: [bcoef q * T + bcoef r * T] equals [bcoef (q + r) * T]. *)
+Lemma bxce_scal_plus : forall (BA : Set) (bae : BA -> BA -> Set) (E : BanachAlgExt BA bae) (q r : Q)
+    (T : BA),
+  bae
+    (@bplus _ _ (@bxce_base _ _ E)
+       (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) q) T)
+       (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) r) T))
+    (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) (q + r)%Q) T).
 Proof.
-  intros E q r T.
-  eapply bae_trans.
-  - apply (@bae_sym (@bxce_base E)).
-    exact (@bdistrib_r (@bxce_base E) (@bcoef (@bxce_base E) q)
-                        (@bcoef (@bxce_base E) r) T).
-  - apply (@bmult_wd (@bxce_base E)
-             (@bplus (@bxce_base E) (@bcoef (@bxce_base E) q)
-                                    (@bcoef (@bxce_base E) r)) T
-             (@bcoef (@bxce_base E) (q + r)%Q) T).
-    + exact (@bxce_coef_plus E q r).
-    + apply (@bae_refl (@bxce_base E)).
+  intros BA bae E q r T.
+  eapply (@bae_trans BA bae (@bxce_base _ _ E)).
+  - apply (@bae_sym _ _ (@bxce_base _ _ E)).
+    exact (@bdistrib_r _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) q)
+                        (@bcoef _ _ (@bxce_base _ _ E) r) T).
+  - apply (@bmult_wd _ _ (@bxce_base _ _ E)
+             (@bplus _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) q)
+                                    (@bcoef _ _ (@bxce_base _ _ E) r)) T
+             (@bcoef _ _ (@bxce_base _ _ E) (q + r)%Q) T).
+    + exact (@bxce_coef_plus _ _ E q r).
+    + apply (@bae_refl _ _ (@bxce_base _ _ E)).
 Qed.
 
-(* 演示二：hwd 在乘法语境的下拉（bpa_pair_tail 核心步副本，原版带 hwd）
-   q == r ⟹ bcoef q·X == bcoef r·X —— Ext 类下零假设。 *)
-Lemma bxce_mult_coef_wd : forall (E : BanachAlgExt) (q r : Q)
-    (X : @BA (@bxce_base E)),
+(* Congruence under scalar multiplication: [q == r] forces
+   [bcoef q * X] and [bcoef r * X] equal. *)
+Lemma bxce_mult_coef_wd : forall (BA : Set) (bae : BA -> BA -> Set) (E : BanachAlgExt BA bae) (q r : Q)
+    (X : BA),
   q == r ->
-  @bae (@bxce_base E)
-    (@bmult (@bxce_base E) (@bcoef (@bxce_base E) q) X)
-    (@bmult (@bxce_base E) (@bcoef (@bxce_base E) r) X).
+  bae
+    (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) q) X)
+    (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) r) X).
 Proof.
-  intros E q r X H.
-  apply (@bmult_wd (@bxce_base E)
-           (@bcoef (@bxce_base E) q) X
-           (@bcoef (@bxce_base E) r) X).
-  - exact (@bxce_coef_wd E q r H).
-  - apply (@bae_refl (@bxce_base E)).
+  intros BA bae E q r X H.
+  apply (@bmult_wd _ _ (@bxce_base _ _ E)
+           (@bcoef _ _ (@bxce_base _ _ E) q) X
+           (@bcoef _ _ (@bxce_base _ _ E) r) X).
+  - exact (@bxce_coef_wd _ _ E q r H).
+  - apply (@bae_refl _ _ (@bxce_base _ _ E)).
 Qed.
 
-(* 演示三：bpa_pair_tail 出界收拢形副本（原版带 hwd + Qplus_0_r）
-   c2 == 0 ⟹ bcoef (c1+c2)·Y == bcoef c1·Y —— Ext 类下零假设。 *)
-Lemma bxce_pair_tail_shape : forall (E : BanachAlgExt) (c1 c2 : Q)
-    (Y : @BA (@bxce_base E)),
+(* Out-of-range merge: [c2 == 0] forces [bcoef (c1 + c2) * Y] and
+   [bcoef c1 * Y] equal. *)
+Lemma bxce_pair_tail_shape : forall (BA : Set) (bae : BA -> BA -> Set) (E : BanachAlgExt BA bae) (c1 c2 : Q)
+    (Y : BA),
   c2 == 0%Q ->
-  @bae (@bxce_base E)
-    (@bmult (@bxce_base E) (@bcoef (@bxce_base E) (c1 + c2)%Q) Y)
-    (@bmult (@bxce_base E) (@bcoef (@bxce_base E) c1) Y).
+  bae
+    (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) (c1 + c2)%Q) Y)
+    (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) c1) Y).
 Proof.
-  intros E c1 c2 Y H2.
-  apply (@bmult_wd (@bxce_base E)
-           (@bcoef (@bxce_base E) (c1 + c2)%Q) Y
-           (@bcoef (@bxce_base E) c1) Y).
-  - apply (@bxce_coef_wd E (c1 + c2)%Q c1).
+  intros BA bae E c1 c2 Y H2.
+  apply (@bmult_wd _ _ (@bxce_base _ _ E)
+           (@bcoef _ _ (@bxce_base _ _ E) (c1 + c2)%Q) Y
+           (@bcoef _ _ (@bxce_base _ _ E) c1) Y).
+  - apply (@bxce_coef_wd _ _ E (c1 + c2)%Q c1).
     setoid_rewrite H2.
     apply Qplus_0_r.
-  - apply (@bae_refl (@bxce_base E)).
+  - apply (@bae_refl _ _ (@bxce_base _ _ E)).
 Qed.
 
-(* 演示四：bpa_pair_mid 依存形完整副本（系数 Pascal 合并进标量载体）
-   bcoef (c+d)·Z == bcoef c·Z + bcoef d·Z —— 演示一之对称直接系。 *)
-Lemma bxce_binom_merge : forall (E : BanachAlgExt) (c d : Q)
-    (Z : @BA (@bxce_base E)),
-  @bae (@bxce_base E)
-    (@bmult (@bxce_base E) (@bcoef (@bxce_base E) (c + d)%Q) Z)
-    (@bplus (@bxce_base E)
-       (@bmult (@bxce_base E) (@bcoef (@bxce_base E) c) Z)
-       (@bmult (@bxce_base E) (@bcoef (@bxce_base E) d) Z)).
+(* Binomial merge of the scalar image: [bcoef (c + d) * Z] equals
+   [bcoef c * Z + bcoef d * Z] — the symmetry companion of scalar
+   additivity above. *)
+Lemma bxce_binom_merge : forall (BA : Set) (bae : BA -> BA -> Set) (E : BanachAlgExt BA bae) (c d : Q)
+    (Z : BA),
+  bae
+    (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) (c + d)%Q) Z)
+    (@bplus _ _ (@bxce_base _ _ E)
+       (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) c) Z)
+       (@bmult _ _ (@bxce_base _ _ E) (@bcoef _ _ (@bxce_base _ _ E) d) Z)).
 Proof.
-  intros E c d Z.
-  apply (@bae_sym (@bxce_base E)).
-  exact (bxce_scal_plus E c d Z).
+  intros BA bae E c d Z.
+  apply (@bae_sym _ _ (@bxce_base _ _ E)).
+  exact (bxce_scal_plus _ _ E c d Z).
 Qed.
 
-(* ============================================================ *)
-(*   - 正式迁移：改 UpReqBanachExp.v 类声明补两字段 → 实例补字段     *)
-(*     （或经 bxce_mk 两步）→ 下游 UpReqBanachAdd.v 18 件摘除        *)
-(*   hplus/hwd 携带（bpa_scal_plus/bpa_pair_mid/bpa_pair_tail/       *)
-(*   bpa_bpow_add/bpa_esp_term_binom/bpa_esp_binom 及其依存链）。    *)
-(*     签名 bxce_sep : forall a, (forall eps, QltT 0 eps ->           *)
-(*                QltT (bnorm a) eps) -> bae a bzero；形状机器验证     *)
-(*     bxce_sep_shape + 范数零直取形 bxce_sep_norm0；极限唯一性        *)
-(*     依存件见 UpReqBanachLimUniq.v（bxuq_lim_uniq）。               *)
-(* ============================================================ *)
-
-(* ---- ToyR 追印：清单件假设面逐件打印，判读全闭 ---- *)
 Print Assumptions bxce_binom_merge.

@@ -1,49 +1,28 @@
 (* sl2_w2_rint_decay_chain.v - the SL2 wave-2 remainder: the            *)
 (* real-integral recast assembly chain and the elementary recast bricks *)
-(* of the |I_n| bound ontology (contour route: registered backup only). *)
+(* of the |I_n| bound ontology.                                         *)
 (* Mission. (1) The rate algebra: the Q power product identity and the  *)
-(*  two-factor composition (normalization face x kernel certificate ->  *)
-(*  the pi-anchored decay face). (2) The flagship chain: certificates   *)
-(*  plus the band nu*rho <= 1/4 discharge the (B) Hval-direct live      *)
-(*  consumption face via the landed band-end bridge. (3) The recast     *)
-(*  bricks: square nonnegativity, quarter band, the kernel numerator    *)
-(*  band on the unit square (division-free integrand form), the         *)
-(*  geometric tail with its Qpower bridge. (4) ratio measurement        *)
-(*  anchors (vm_compute-measured).                                     *)
-(* Dependencies. Stdlib QArith/Qabs/ZArith/Arith/Lia/Qpower; sandbox    *)
-(*  closure S02_CauchyComplete, piu_mu_criterion, piu_zz_e_carrier,     *)
-(*  planb4_g1_witness, planb4_l2_dv_cast, planb3_g1_g2_design,          *)
-(*  planb1_hcage_zerotouch_prescription, planb3_g1_calib,               *)
-(*  sl2_anchor_carrier (sources from origin/main git objects only).     *)
-(* Statement faces. sl12_w2_zsq_nonneg, sq_nonneg, le1_nonneg, flip,    *)
-(*  amgm_band, sum_le_denom, quarter_band, kernel_num_band,             *)
-(*  qpower_mul_alg, decay_compose, hval_from_certs (the flagship),      *)
-(*  gpow, geo_sum, geo_tail, gpow_qpower, ratio + 4 measurement anchors.*)
-(* References. [1] slot draft SL12 section 2 (supply faces). [2] the    *)
-(*  SL12 survey 4.2/5/7 (the SL12-5 slice; the band end 1/4). [3]       *)
-(*  CARRIER-SWAP ANNOTATION (interface-change obligation): the          *)
-(*  fourslots hcage-slot face (planb4_l4_hcage_slot, the x = 1 l2_dv    *)
-(*  carrier, (13/400)^n) is NOT re-cast here and must not be           *)
-(*  discharged; the live consumption position is the (B) Hval-direct    *)
-(*  face only; the carrier swap belongs to the landing step with the    *)
-(*  migration ledger (zero tree writes). [4] landed sl2_anchor_carrier  *)
-(*  and sl2_rint_recast. [5] piu_zz_gauss_pair, zzm1b_linform_bridge    *)
-(*  (certified tables to n = 6). The ZZ2020 v2 source is absent on      *)
-(*  disk: the two certificate inputs stay named breakthrough debts      *)
-(*  (registered, not discharged). Provenance ledger: seat receipt only. *)
-(* Constructivity. Postulate-free; all statements Set-carried (QleT',   *)
-(*  QeqT, piu_mu_QleT, piu_mu_QltT, sigT); zero new Prop statements;    *)
-(*  Defined transparent throughout; no solver at the flagship;          *)
-(*  auxiliary leaf arithmetic may use lia.                              *)
-(* Build. coqc -native-compiler no -q -Q <sandbox world> ""             *)
-(*  sl2_w2_rint_decay_chain.v (E952 script form; needs                  *)
-(*  sl2_anchor_carrier.vo on the load path).                            *)
-(*  sl2_w2_rint_decay_chain.v (E952 script form; needs                  *)
-(*  sl2_anchor_carrier.vo on the load path).                            *)
-(*  sl2_w2_rint_decay_chain.v (E952 script form; needs the sandbox      *)
-(*  closure with sl2_anchor_carrier.vo on the load path).               *)
-(*  sl2_w2_rint_decay_chain.v (E952 script form; needs the sandbox       *)
-(*  closure with sl2_anchor_carrier.vo on the load path).                *)
+(* two-factor composition. (2) The flagship chain: certificates plus    *)
+(* the band nu*rho <= 1/4 discharge the (B) Hval-direct live face via   *)
+(* the landed band-end bridge. (3) The recast bricks: square            *)
+(* nonnegativity, quarter band, kernel numerator band, geometric tail   *)
+(* with Qpower bridge. (4) ratio measurement anchors (vm_compute).      *)
+(* Dependencies. Stdlib QArith/Qabs/ZArith/Arith/Lia/Qpower; world      *)
+(* closure S02_CauchyComplete, piu_mu_criterion, piu_zz_e_carrier,      *)
+(* planb4_g1_witness, planb4_l2_dv_cast, planb3_g1_g2_design,           *)
+(* planb1_hcage_zerotouch_prescription, planb3_g1_calib,                *)
+(* sl2_anchor_carrier (landed in this worktree).                        *)
+(* References. SL12 slot draft section 2; the SL12 survey 4.2/5/7;      *)
+(* landed sl2_anchor_carrier and sl2_rint_recast; certified ZZ tables   *)
+(* to n = 6. The ZZ2020 v2 source is absent on disk: the two            *)
+(* certificate inputs stay named breakthrough debts.                    *)
+(* Constructivity. Postulate-free; statements Set-carried (QleT',       *)
+(* QeqT, piu_mu_QltT, sigT); zero new Prop statements; no solver at     *)
+(* the flagship; auxiliary leaf arithmetic may use lia. Faces byte-     *)
+(* conserved with the Main source (J8); the two Qed closers reopen as   *)
+(* Defined; the 46-line duplicated Main header heals to five fields.    *)
+(* Build. rocq c -native-compiler no -q -Q <live root> ""               *)
+(* sl2_w2_rint_decay_chain.v (needs sl2_anchor_carrier.vo on the path). *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import ZArith Arith.Arith Lia.
@@ -179,7 +158,7 @@ Proof.
     rewrite Z.mul_opp_l, Z.mul_opp_r, Z.opp_involutive in Hm.
     exact Hm.
   - apply Z.mul_nonneg_nonneg; lia.
-Qed.
+Defined.
 
 (* square nonnegativity (the engine behind the band lemmas).            *)
 Lemma sl12_w2_sq_nonneg : forall t : Q, S02_CauchyComplete.QleT' 0 (t * t)%Q.
@@ -187,7 +166,7 @@ Proof.
   intros t. destruct t as [tn td].
   apply Qle_to_QleT'. unfold Qle. cbn.
   pose proof (sl12_w2_zsq_nonneg tn) as Hz. lia.
-Qed.
+Defined.
 
 (* the upper-unit nonnegativity helper: x <= 1 gives 0 <= 1 - x.        *)
 Lemma sl12_w2_le1_nonneg : forall x : Q, (x <= 1)%Q -> (0 <= 1 - x)%Q.

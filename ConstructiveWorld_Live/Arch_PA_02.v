@@ -1,10 +1,31 @@
-(* ==========================================================================)
-   Arch_PA_02.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：fa57_sum_carrier_realizes、fa57_sumd_mult_const_r、fa57_lt_minus_nonneg、fa57_minus_lt_strict、fa57_nat_to_R、fa57_nat_to_R_pos、fa57_grpo_G_pos、fa57_two、fa57_two_pos。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- Arch_PA_02: the fa57 / sqrt / mwi / sa / frd / pint
+   proposition families collected and instantiated on Set-borne carriers. *)
+(** * Arch_PA_02: proposition-family collection and instantiation carrier.
+
+    Mission.  This file formalizes the proposition families
+    fa57_sum_carrier_realizes, fa57_sumd_mult_const_r, fa57_lt_minus_nonneg,
+    fa57_minus_lt_strict, fa57_nat_to_R, fa57_nat_to_R_pos, fa57_grpo_G_pos,
+    fa57_two, fa57_two_pos, together with the sqrt_half_proj family (Part 0-2),
+    the mwi_step degenerate-window family, the sa_A ln2 three-leg supply
+    family, the frd_req entropy-temperature discharge family, and the
+    pint_eval polynomial-integration family.  Every statement face is carried
+    on the Set layer: equalities ride Id (or QeqT at the Q layer), orders ride
+    the Set-valued lt/le (or QltT/QleT'/NatLe at the arithmetic layers); zero
+    Prop leakage at statement level.
+
+    Dependencies.  The Require block below: S01_BaseRing through
+    S15_TailFEPUp (the real-interface chain), UpReq* engines, Beukers* and
+    Ln2* (the ln2 supply bridge), fa51/fa53/fa56/fa56b (the finite-sum
+    engines), and Stdlib List/Setoid/Morphisms/Lia/Qfield/Extraction/
+    QArith/ZArith/Arith/Bool.
+
+    Constructivity.  All proofs close by Qed/Defined; zero axioms and nothing left open; no
+    classical logic.  Q-layer equality statements are stated as QeqT with the
+    two gates (qeq_imp_qeqT / qeqT_imp_qeq) used inside proofs only; Q-layer
+    order statements are stated as QleT'/QltT; nat comparisons ride NatLe.
+
+    Build.  rocq c -native-compiler no -Q world "" Arch_PA_02.v
+    (Rocq 9.1.0), same-world dependency .vo tree, cpu_guard wrapper. *)
 
 Require Import S01_BaseRing.
 Require Import fa51_sumpos_id.
@@ -42,7 +63,7 @@ From Stdlib Require Import Extraction.
 Require Import UpReqTempEntropy.
 Require Import UpFirewallReq.
 
-(* ================= §1 fa57_sum_carrier_realizes 族 ================= *)
+(* ================= Section 1: the fa57_sum_carrier_realizes family ================= *)
 From Stdlib Require Import Lists.List.
 Import ListNotations.
 
@@ -50,22 +71,28 @@ Section Fa57Ext.
 
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
-(* fa53 件依存位：单侧严格平移族需可判定序扩展（ 先例：
-   @ 全参显式喂 DO； discharge 后 DO 仅进簇二两件签名，与 fa53 件1
-   槽实例化消解口径同阶——UpFirewall:104/UpEntropyGain:86 槽的诚实消解形） *)
+(* fa53 dependency slot: the one-sided strict translation family needs the
+   decidable-order extension (precedent: the all-arguments-explicit DO feed;
+   after discharge DO enters only the two cluster-two signatures -- same
+   order as the fa53 piece-1 slot instantiation resolution, the honest
+   resolution shape of the UpFirewall:104 / UpEntropyGain:86 slots). *)
 Context {DO : DecidableOrder RI}.
 
-Let R := @R RI.
-Let zero := @zero RI.
-Let one := @one RI.
-Let plus := @plus RI.
-Let mult := @mult RI.
-Let opp := @opp RI.
-Let inv_pos := @inv_pos RI.
-Let lt := @lt RI.
+(* The interface projections are imported qualified: downstream Requires
+   (S10 onward) rebind the bare R as the Notation R := Real, so the Let block
+   pins every slot to the S01_BaseRing projection at this section's RI. *)
+Let R := @S01_BaseRing.R RI.
+Let zero := @S01_BaseRing.zero RI.
+Let one := @S01_BaseRing.one RI.
+Let plus := @S01_BaseRing.plus RI.
+Let mult := @S01_BaseRing.mult RI.
+Let opp := @S01_BaseRing.opp RI.
+Let inv_pos := @S01_BaseRing.inv_pos RI.
+Let lt := @S01_BaseRing.lt RI.
 
-(*   pos_preserved：逐点正 ⟹ 和正；ext：逐点相等 ⟹ 和相等；            *)
-(*   linear：和 (a·f) == a·(和 f)。本包给 sigT 见证：list 折叠。        *)
+(*   pos_preserved: pointwise positive implies positive sum; ext: pointwise     *)
+(*   equality implies equal sum; linear: sum (a . f) == a . (sum f).            *)
+(*   This piece supplies the sigT witness: list fold.                           *)
 
 Theorem fa57_sum_carrier_realizes :
   forall (X : Set) (enum : list X),
@@ -83,8 +110,8 @@ Proof.
   exact (existT _                (fun f => fa51_sumd X f enum)                ((fun f Hf => fa51_sumd_nonnil_pos X f enum Hne Hf),                 ((fun f g Hpt => fa56b_sumd_cong X f g enum Hpt),                  (fun a f => fa56_sumd_mult_const X a f enum)))).
 Qed.
 
-(* ---- 右因子线性（G02:174 之 (fun x => mult (f x) a) 变体）：
-        swap（fa56b）× const（fa56）× comm 三步 Id 链。 ---- *)
+(* ---- Right-factor linearity (the (fun x => mult (f x) a) variant of
+        G02:174): the swap (fa56b) x const (fa56) x comm three-step Id chain. ---- *)
 Lemma fa57_sumd_mult_const_r :
   forall (X : Set) (a : R) (f : X -> R) (l : list X),
     Id (fa51_sumd X (fun x => mult (f x) a) l)
@@ -94,8 +121,9 @@ Proof.
   exact (id_trans (fa56b_sumd_cong X (fun x => mult (f x) a)                                    (fun x => mult a (f x)) l                                    (fun x => mult_comm (f x) a))                  (id_trans (fa56_sumd_mult_const X a f l)                            (mult_comm a (fa51_sumd X f l)))).
 Qed.
 
-(* 槽语句：lt a b ⟹ lt zero (minus b a)（minus 定义性 = plus·opp）。     *)
-(* 正向：a+(opp a)==zero 归位＋fa53 单侧严格平移。                        *)
+(* Slot statement: lt a b implies lt zero (minus b a) (minus definitionally     *)
+(* = plus . opp).  Forward: a+(opp a)==zero repositioning + the fa53 one-sided  *)
+(* strict translation.                                                          *)
 
 Lemma fa57_lt_minus_nonneg :
   forall a b : R, lt a b -> lt zero (minus b a).
@@ -104,8 +132,8 @@ Proof.
   exact (lt_id_l zero (plus a (opp a)) (plus b (opp a))           (id_sym (plus_opp a))           (@fa53_lt_plus_translate_r RI DO a b (opp a) Hab)).
 Qed.
 
-(* 逆向（与 G01:685 le_of_minus_nonneg 严格档对偶）：
-   zero 平移回移＋assoc/opp/zero 恒等运河。 *)
+(* Reverse (dual of the strict tier of G01:685 le_of_minus_nonneg):
+   zero translation back + the assoc/opp/zero identity canal. *)
 Lemma fa57_minus_lt_strict :
   forall a b : R, lt zero (minus b a) -> lt a b.
 Proof.
@@ -121,11 +149,13 @@ Proof.
   - exact (@fa53_lt_plus_translate_r RI DO zero (plus b (opp a)) a H).
 Qed.
 
-(* 参数位：G := nat_to_R_g (length group_enum)；G_pos : lt zero G 原为 Variable。
-   兑现＝cover（全称 InT 见证）＋任点 g0 ⟹ enum 非空（nil 支由 InT 零
-   构造子灭）⟹ length 定义性 S k ⟹ 正性归纳件。载体按既有先例本地
-   重声明（UpGRPO.v:51-65 同构：S 位 plus one 递归＋plus_positive/
-   one_pos 归纳，证体逐字同构）。 *)
+(* Parameter slot: G := nat_to_R_g (length group_enum); G_pos : lt zero G was
+   originally a Variable.  Discharge = cover (the total InT witness) + any
+   point g0 implies enum nonempty (the nil branch is killed by the InT zero
+   constructor) implies length definitionally S k implies the positivity
+   induction piece.  The carrier is redeclared locally per existing precedent
+   (UpGRPO.v:51-65 isomorphic: the S slot plus-one recursion plus
+   plus_positive/one_pos induction, proof term verbatim isomorphic). *)
 
 Fixpoint fa57_nat_to_R (k : nat) : R :=
   match k with
@@ -148,18 +178,21 @@ Theorem fa57_grpo_G_pos :
       lt zero (fa57_nat_to_R (Datatypes.length group_enum)).
 Proof.
   intros Group group_enum cover g0.
-  (* 对 InT 推导本身归纳：两构造子皆 cons 形，Nil 支不进证明项
-     （G04 projp_single_le_sum 同法；规避空匹配的提取魔力包装）。 *)
+  (* Induction on the InT derivation itself: both constructors are cons-shaped,
+     the Nil branch never enters the proof term (same method as G04
+     projp_single_le_sum; avoids the extraction magic wrapper of empty
+     matching). *)
   induction (cover g0) as [l0 | y l0 Hin IH].
   - exact (fa57_nat_to_R_pos (Datatypes.length l0)).
   - exact (fa57_nat_to_R_pos (Datatypes.length l0)).
 Qed.
 
-(* ==================== 簇四：G04 W2' 簇两点均匀投影族 ==================== *)
-(* -181/394-400 参数位面（I/f/idx/f_norm/f_pos/P_witness）
-   的两点均匀实例全兑现。I:=bool、idx:=[true;false]、f≡half、
-   P≡true。half 归一链：half+half==half·1+half·1==half·two==one
-   （distrib＋mult_one＋mult_comm＋inv_pos_correct 四段）。          *)
+(* ==================== Cluster four: the G04 W2' two-point uniform projection family ==================== *)
+(* The two-point uniform instantiation of the -181/394-400 argument-slot face
+   (I/f/idx/f_norm/f_pos/P_witness) is fully discharged.  I := bool,
+   idx := [true; false], f = half, P = true.  The half normalization chain:
+   half + half == half . 1 + half . 1 == half . two == one (the four stages:
+   distrib + mult_one + mult_comm + inv_pos_correct). *)
 
 Definition fa57_two : R := plus one one.
 
@@ -180,7 +213,8 @@ Proof.
   exact (id_trans (id_cong2 plus (id_sym (mult_one fa57_half))                                (id_sym (mult_one fa57_half)))                  (id_trans (id_sym (distrib fa57_half one one))                            (id_trans (mult_comm fa57_half fa57_two)                                      (inv_pos_correct fa57_two fa57_two_pos)))).
 Qed.
 
-(* ---- W2' 七槽面兑现包（norm/pos/witness 三槽 + 结构槽由类型面自证）---- *)
+(* ---- The W2' seven-slot face discharge package (the norm/pos/witness three
+        slots + the structural slots self-evidenced by the type face) ---- *)
 Theorem fa57_W2p_uniform_two_realized :
   And (Id (fa51_sumd bool (fun _ : bool => fa57_half) [true; false]) one)
       (And (forall i : bool, lt zero ((fun _ : bool => fa57_half) i))
@@ -200,9 +234,11 @@ Proof.
                     true (id_refl, @InT_here bool true [false])).
 Qed.
 
-(* 参数位：Z_align : Real（裸参数位）＋Z_align_pos : lt zero Z_align（诚实参数位）。
-   装载＝fa51_Z_align 真实器一次喂定两槽（CYC6 槽装载先例；
-   UpDPOLip 节内以该真实器实例化即销两槽）。 *)
+(* Argument slots: Z_align : Real (bare argument slot) and
+   Z_align_pos : lt zero Z_align (honest argument slot).  Loading = the
+   fa51_Z_align realizer feeding both slots in one shot (the CYC6 slot-loading
+   precedent; inside UpDPOLip instantiating with this realizer kills both
+   slots). *)
 
 Definition fa57_dpolip_Z_realizer :
   forall (X : Set) (enum : list X) (reward : X -> R) (beta : R)
@@ -221,7 +257,7 @@ Qed.
 
 End Fa57Ext.
 
-(* ============ 假设面闭合申报（G4 前置） ============ *)
+(* ============ Assumption-face closure declaration (G4 prerequisite) ============ *)
 
 Print Assumptions fa57_sum_carrier_realizes.
 Print Assumptions fa57_sumd_mult_const_r.
@@ -237,24 +273,28 @@ Print Assumptions fa57_two_pos.
 Print Assumptions fa57_lt_minus_nonneg.
 Print Assumptions fa57_sumd_mult_const_r.
 Print Assumptions fa57_sum_carrier_realizes.
-(* ================= §2 sqrt_half_proj 族 ================= *)
+(* ================= Section 2: the sqrt_half_proj family ================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 
 Local Open Scope Q_scope.
 
-(* Part 0：Real 层逐点工具（½x + ½x == x，逐点 Q 环恒等）        *)
+(* Part 0: the Real-layer pointwise tool (half x + half x == x, the pointwise
+   Q-ring identity) *)
 
-(* 逐点：projT1 (real_mult (real_const ½) x) n == ½·x_n（组装投影引理） *)
+(* Pointwise: projT1 (real_mult (real_const 1/2) x) n == 1/2 * x_n
+   (assembled from the projection lemmas; statement on the QeqT carrier). *)
 Lemma sqrt_half_proj : forall (x : Real) (n : nat),
-  projT1 (real_mult (real_const (1#2)) x) n == (1#2) * projT1 x n.
+  QeqT (projT1 (real_mult (real_const (1#2)) x) n) ((1#2) * projT1 x n).
 Proof.
   intros x n.
-  rewrite (real_mult_const_proj (1#2) x n).
-  rewrite (real_const_proj (1#2) n).
+  apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (real_mult_const_proj (1#2) x n)).
+  rewrite (qeqT_imp_qeq _ _ (real_const_proj (1#2) n)).
   reflexivity.
 Qed.
 
-(* ½·x + ½·x == x（real_eq 逐点；Q 层恒等 ½q + ½q == q 由 ring 判定） *)
+(* 1/2 x + 1/2 x == x (pointwise via real_eq; the Q-layer identity
+   1/2 q + 1/2 q == q is decided by ring) *)
 Lemma sqrt_real_plus_half_half : forall x : Real,
   real_eq (real_plus (real_mult (real_const (1#2)) x)
                      (real_mult (real_const (1#2)) x))
@@ -263,15 +303,15 @@ Proof.
   intros x eps Heps.
   exists 0%nat.
   intros n Hn.
-  (* 差的逐点化简：½x_n + ½x_n − x_n == 0 *)
+  (* Pointwise simplification of the difference: 1/2 x_n + 1/2 x_n - x_n == 0 *)
   assert (Hd : projT1 (real_plus (real_mult (real_const (1#2)) x)
                                  (real_mult (real_const (1#2)) x)) n
                 - projT1 x n == 0%Q).
-  { rewrite (real_plus_proj (real_mult (real_const (1#2)) x)
-                            (real_mult (real_const (1#2)) x) n).
-    rewrite (sqrt_half_proj x n).
+  { rewrite (qeqT_imp_qeq _ _ (real_plus_proj (real_mult (real_const (1#2)) x)
+                            (real_mult (real_const (1#2)) x) n)).
+    rewrite (qeqT_imp_qeq _ _ (sqrt_half_proj x n)).
     ring. }
-  (* Qabs(差) == Qabs 0 == 0，逐点界 |0| < eps *)
+  (* Qabs(difference) == Qabs 0 == 0; the pointwise bound |0| < eps *)
   assert (Habs0 : Qabs (projT1 (real_plus (real_mult (real_const (1#2)) x)
                                           (real_mult (real_const (1#2)) x)) n
                         - projT1 x n) == 0%Q).
@@ -283,7 +323,7 @@ Proof.
   apply QltT_to_Qlt. exact Heps.
 Qed.
 
-(* Part 1（G2）：Real 层构造性平方根存在性                       *)
+(* Part 1 (G2): constructive square-root existence at the Real layer *)
 
 Theorem real_sqrt_exists : forall d : Real, real_le real_zero d ->
   sigT (fun r : Real => And (real_le real_zero r)
@@ -291,43 +331,44 @@ Theorem real_sqrt_exists : forall d : Real, real_le real_zero d ->
 Proof.
   intros d Hd.
   destruct Hd as [Hdlt | Hdeq].
-  - 
+  - (* Case (i): 0 < d.  r := exp(half . log d). *)
     exists (cauchy_real_exp (real_mult (real_const (1#2)) (cw_log d Hdlt))).
     split.
-    + (* r > 0：exp 恒正（real_le 左支 = real_lt） *)
+    + (* r > 0: exp is everywhere positive (the real_le left branch = real_lt) *)
       exact (inl (cauchy_real_exp_pos
               (real_mult (real_const (1#2)) (cw_log d Hdlt)))).
-    + 
+    + (* r . r == d: the exp additivity + log/exp right-inverse canal. *)
       apply (real_eq_trans
               (real_mult (cauchy_real_exp (real_mult (real_const (1#2)) (cw_log d Hdlt)))
                          (cauchy_real_exp (real_mult (real_const (1#2)) (cw_log d Hdlt))))
               (cauchy_real_exp (real_plus (real_mult (real_const (1#2)) (cw_log d Hdlt))
                                           (real_mult (real_const (1#2)) (cw_log d Hdlt))))
               d).
-      * (* 反向用 exp 加法性：exp(x)·exp(y) == exp(x+y) *)
+      * (* Backward via exp additivity: exp(x) . exp(y) == exp(x+y) *)
         apply real_eq_sym. apply cauchy_real_exp_plus.
       * apply (real_eq_trans
                 (cauchy_real_exp (real_plus (real_mult (real_const (1#2)) (cw_log d Hdlt))
                                             (real_mult (real_const (1#2)) (cw_log d Hdlt))))
                 (cauchy_real_exp (cw_log d Hdlt)) d).
-        -- 
+        -- (* exp respects real_eq (the half + half == identity piece feeds in) *)
            apply cauchy_real_exp_wd.
            apply sqrt_real_plus_half_half.
-        -- 
+        -- (* exp(log d) == d *)
            apply cw_log_exp_right.
-  - (* 情形②：d ≡ 0（real_eq 证书 Hdeq）。r := real_zero。 *)
+  - (* Case (ii): d == 0 (the real_eq certificate Hdeq).  r := real_zero. *)
     exists real_zero.
     split.
-    + (* 0 ≥ 0：real_le 右支 = real_eq 0 0（自反） *)
+    + (* 0 >= 0: the real_le right branch = real_eq 0 0 (reflexivity) *)
       exact (inr (real_eq_refl real_zero)).
-    + (* 0·0 == 0 == d *)
+    + (* 0 . 0 == 0 == d *)
       apply (real_eq_trans (real_mult real_zero real_zero) real_zero d).
       * apply real_mult_zero.
       * exact Hdeq.
 Qed.
 
-(* 具体实例（机器可提取的健全性检查）：1 的平方根可构造。        *)
-(*   r := exp(½·log 1)，r ≥ 0 且 r·r == 1——G2 主定理的 d=1 实例。 *)
+(* Concrete instance (a machine-extractable sanity check): the square root of
+   one is constructible.  r := exp(half . log 1), r >= 0 and r . r == 1 --
+   the d = 1 instance of the G2 main theorem. *)
 
 Lemma real_one_pos_local : real_lt real_zero real_one.
 Proof.
@@ -344,18 +385,20 @@ Proof.
   exact (real_sqrt_exists real_one (inl real_one_pos_local)).
 Qed.
 
-(* Part 2（G1）：一般平方维数见证（抽象 R 层，接口泛型）          *)
-(*   库内机器检查实例此前仅 d=4（sq_witness_4）；本节给出一般    *)
-(*   k² 维数的 sqrt_witness 见证族与对偶实例。                   *)
+(* Part 2 (G1): the general square-dimension witness family (abstract R layer,
+   interface-generic).  The in-library machine-checked instances previously
+   covered only d = 4 (sq_witness_4); this section gives the sqrt_witness
+   witness family for general k-square dimensions plus the dual instances. *)
 
 Section SqrtWitnessGeneral.
 
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-(* nat → R 嵌入复用库内 nat_to_R（RI 隐式实例参数）。           *)
+(* The nat -> R embedding reuses the in-library nat_to_R (RI implicit instance
+   argument). *)
 
-(* 加法同态：nat_to_R (m+n) == nat_to_R m + nat_to_R n          *)
+(* Additive homomorphism: nat_to_R (m+n) == nat_to_R m + nat_to_R n *)
 Lemma nat_to_R_plus_hom : forall m n : nat,
   Id (nat_to_R (m + n)%nat) (plus (nat_to_R m) (nat_to_R n)).
 Proof.
@@ -368,7 +411,7 @@ Proof.
                     (plus_assoc one (nat_to_R m) (nat_to_R n))).
 Qed.
 
-(* 乘法同态：nat_to_R (m·n) == nat_to_R m · nat_to_R n          *)
+(* Multiplicative homomorphism: nat_to_R (m . n) == nat_to_R m . nat_to_R n *)
 Lemma nat_to_R_mult_hom : forall m n : nat,
   Id (nat_to_R (m * n)%nat) (mult (nat_to_R m) (nat_to_R n)).
 Proof.
@@ -387,7 +430,7 @@ Proof.
                      (mult_comm (nat_to_R n) (plus one (nat_to_R m)))))))).
 Qed.
 
-(* nat_to_R 的严格正性：k ≥ 1 ⟹ 0 < nat_to_R k                 *)
+(* Strict positivity of nat_to_R: k >= 1 implies 0 < nat_to_R k *)
 Lemma nat_to_R_pos : forall k : nat, lt zero (nat_to_R (Datatypes.S k)).
 Proof.
   intro k. induction k as [| k IH].
@@ -397,26 +440,29 @@ Proof.
   - simpl. exact (plus_positive one (nat_to_R (Datatypes.S k)) one_pos IH).
 Qed.
 
-(* 见证（字面形式）：d := r·r（Id 自反；即「r 即 √(r²)」的命名式） *)
+(* Witness (literal form): d := r . r (Id reflexivity; the naming form of
+   "r is exactly sqrt(r^2)") *)
 Lemma sqrt_witness_sq : forall k : nat,
   sqrt_witness (mult (nat_to_R k) (nat_to_R k)) (nat_to_R k).
 Proof. intro k. exact id_refl. Qed.
 
-(* 见证（非平凡形式）：d := nat_to_R (k·k) == nat_to_R k · nat_to_R k
-   （由乘法同态 nat_to_R_mult_hom 给出——k² 维数的真见证）      *)
+(* Witness (nontrivial form): d := nat_to_R (k . k) == nat_to_R k . nat_to_R k
+   (supplied by the multiplicative homomorphism nat_to_R_mult_hom -- the true
+   witness of the k-square dimension) *)
 Lemma sqrt_witness_nat_sq : forall k : nat,
   sqrt_witness (nat_to_R (k * k)%nat) (nat_to_R k).
 Proof. intro k. exact (id_sym (nat_to_R_mult_hom k k)). Qed.
 
-(* k² 维数对偶实例：1/(S k) 缩放 == 温度 (S k)
-   （scale_sqrt_witness_dual 在 d := nat_to_R (S k) · nat_to_R (S k)、
-     r := nat_to_R (S k) 的实例化；k ≥ 0 ⟹ 温度 ≥ 1 > 0）       *)
+(* The k-square dual instance: 1/(S k) scaling == temperature (S k)
+   (the instantiation of scale_sqrt_witness_dual at
+   d := nat_to_R (S k) . nat_to_R (S k), r := nat_to_R (S k);
+   k >= 0 implies temperature >= 1 > 0) *)
 Lemma scale_dual_sq_k :
   forall (SS : StateSpace RI) (SO : SumOver RI SS)
-         (spp : forall f : @S RI SS -> @R RI,
-                (forall s : @S RI SS, lt zero (f s)) ->
+         (spp : forall f : @S01_BaseRing.S RI SS -> @S01_BaseRing.R RI,
+                (forall s : @S01_BaseRing.S RI SS, lt zero (f s)) ->
                 lt zero (@sum_over_S RI SS SO f))
-         (k : nat) (z : @logits RI SS) (s : @S RI SS),
+         (k : nat) (z : @logits RI SS) (s : @S01_BaseRing.S RI SS),
     Id (@softmax_scaled RI SS SO spp
           (@inv_pos RI (nat_to_R (Datatypes.S k)) (nat_to_R_pos k)) z s)
        (@softmax_temp_param RI SS SO spp
@@ -426,13 +472,13 @@ Proof.
   exact (scale_sqrt_witness_dual spp           (mult (nat_to_R (Datatypes.S k)) (nat_to_R (Datatypes.S k)))           (nat_to_R (Datatypes.S k)) (nat_to_R_pos k)           (sqrt_witness_sq (Datatypes.S k)) z s).
 Qed.
 
-(* 对偶实例（nat 平方形式，d := nat_to_R ((S k)·(S k))）         *)
+(* Dual instance (nat-square form, d := nat_to_R ((S k) . (S k))) *)
 Lemma scale_dual_nat_sq_k :
   forall (SS : StateSpace RI) (SO : SumOver RI SS)
-         (spp : forall f : @S RI SS -> @R RI,
-                (forall s : @S RI SS, lt zero (f s)) ->
+         (spp : forall f : @S01_BaseRing.S RI SS -> @S01_BaseRing.R RI,
+                (forall s : @S01_BaseRing.S RI SS, lt zero (f s)) ->
                 lt zero (@sum_over_S RI SS SO f))
-         (k : nat) (z : @logits RI SS) (s : @S RI SS),
+         (k : nat) (z : @logits RI SS) (s : @S01_BaseRing.S RI SS),
     Id (@softmax_scaled RI SS SO spp
           (@inv_pos RI (nat_to_R (Datatypes.S k)) (nat_to_R_pos k)) z s)
        (@softmax_temp_param RI SS SO spp
@@ -449,17 +495,20 @@ Print Assumptions scale_dual_sq_k.
 Print Assumptions sqrt_witness_nat_sq.
 Print Assumptions sqrt_witness_sq.
 Print Assumptions real_sqrt_one.
-(* ================= §3 mwi_step 族 ================= *)
+(* ================= Section 3: the mwi_step family ================= *)
 Import RealInterfaceEnhancedMod.
 
-(* §1 退化侧机器：泛型核一步演化 + 基座代数桥                                      *)
+(* Section 1: the degenerate-side machinery: the generic one-step kernel
+   evolution + the base-ring algebra bridge *)
 
-(* 泛型一步演化器：与供体 mtw_step 同构，核 K 提升为显式参数 *)
+(* The generic one-step evolver: isomorphic to the donor mtw_step with the
+   kernel K lifted to an explicit argument *)
 Definition mwi_step (K : bool -> bool -> Real) (mu : bool -> Real) (s' : bool) : Real :=
   plus (mult (mu true) (K true s')) (mult (mu false) (K false s')).
 
-(* 左零乘：0·a == 0（基座 mult_zero 仅右零形，comm 桥） *)
-Lemma mwi_mult_zero_l : forall a : Real, req (mult zero a) zero.
+(* Left zero multiplication: 0 . a == 0 (the base mult_zero is right-zero
+   shaped only; bridge via comm) *)
+Lemma mwi_mult_zero_l : forall a : Real, real_eq (mult zero a) zero.
 Proof.
   intro a.
   apply (req_trans (mult zero a) (mult a zero) zero).
@@ -467,30 +516,33 @@ Proof.
   - exact (mult_zero a).
 Defined.
 
-(* 自差为零：a − a == 0 *)
-Lemma mwi_req_minus_self : forall a : Real, req (req_minus a a) zero.
+(* Self-difference is zero: a - a == 0 *)
+Lemma mwi_req_minus_self : forall a : Real, real_eq (req_minus a a) zero.
 Proof.
   intro a.
   unfold req_minus.
   exact (plus_opp a).
 Defined.
 
-(* 零的绝对值：|0| == 0 *)
-Lemma mwi_abs_zero : req (abs zero) zero.
+(* The absolute value of zero: |0| == 0 *)
+Lemma mwi_abs_zero : real_eq (abs zero) zero.
 Proof. exact abs_zero. Defined.
 
-(* §2 退化面定理：核行全同 ⟹ 一步退化（TV == 0，混合窗退化侧）                      *)
-(*   注：行随机前提为世界资格前提；退化本体只需行全同（两行同为首行）。                *)
+(* Section 2: the degenerate-face theorem: all kernel rows equal implies
+   one-step collapse (TV == 0, the mixed-window degenerate side).  Note: the
+   row-stochastic premise is a world-eligibility premise; the collapse body
+   only needs row equality (both rows equal to the first row). *)
 
 Theorem mwi_collapse_row_equal :
   forall K : bool -> bool -> Real,
-    (forall s : bool, req (plus (K s true) (K s false)) one) ->
-    (forall s s' : bool, req (K s s') (K true s')) ->
-    req (mtw_tv (mwi_step K mtw_mu0) (mwi_step K mtw_nu0)) zero.
+    (forall s : bool, real_eq (plus (K s true) (K s false)) one) ->
+    (forall s s' : bool, real_eq (K s s') (K true s')) ->
+    real_eq (mtw_tv (mwi_step K mtw_mu0) (mwi_step K mtw_nu0)) zero.
 Proof.
   intros K Hrow Heq.
-  (* 质量对在核 K 下一步演化逐点等于首行：mu0 侧 = 1·K(t,·) + 0·K(f,·) *)
-  assert (Ht : forall s' : bool, req (mwi_step K mtw_mu0 s') (K true s')).
+  (* Under kernel K the one-step evolution of the mass pair is pointwise the
+     first row: the mu0 side = 1 . K(t,.) + 0 . K(f,.) *)
+  assert (Ht : forall s' : bool, real_eq (mwi_step K mtw_mu0 s') (K true s')).
   { intro s'.
     apply (req_trans (mwi_step K mtw_mu0 s')
                      (plus (K true s') zero)
@@ -501,8 +553,8 @@ Proof.
                (req_mult_one_l (K true s'))
                (mwi_mult_zero_l (K false s'))).
     - exact (plus_zero (K true s')). }
-  (* nu0 侧 = 0·K(t,·) + 1·K(f,·) = K(f,·) = K(t,·)（行全同） *)
-  assert (Hf : forall s' : bool, req (mwi_step K mtw_nu0 s') (K true s')).
+  (* The nu0 side = 0 . K(t,.) + 1 . K(f,.) = K(f,.) = K(t,.) (rows equal) *)
+  assert (Hf : forall s' : bool, real_eq (mwi_step K mtw_nu0 s') (K true s')).
   { intro s'.
     apply (req_trans (mwi_step K mtw_nu0 s')
                      (plus zero (K false s'))
@@ -515,9 +567,9 @@ Proof.
     - exact (req_trans (plus zero (K false s')) (K false s') (K true s')
                (req_plus_zero_l (K false s'))
                (Heq false s')). }
-  (* 逐点差为零 ⟹ 逐点绝对值为零 *)
+  (* Pointwise difference zero implies pointwise absolute value zero *)
   assert (Hz : forall s' : bool,
-           req (abs (req_minus (mwi_step K mtw_mu0 s')
+           real_eq (abs (req_minus (mwi_step K mtw_mu0 s')
                                (mwi_step K mtw_nu0 s'))) zero).
   { intro s'.
     apply (req_trans
@@ -539,7 +591,7 @@ Proof.
                                (Hf s')))
                   (mwi_req_minus_self (K true s')))).
     - exact mwi_abs_zero. }
-  (* TV = (1/2)·(0+0) = 0 *)
+  (* TV = (1/2) . (0+0) = 0 *)
   apply (req_trans (mtw_tv (mwi_step K mtw_mu0) (mwi_step K mtw_nu0))
                    (mult mtw_half zero) zero).
   - exact (req_mult_compat mtw_half mtw_half
@@ -563,43 +615,48 @@ Proof.
   - exact (mult_zero mtw_half).
 Defined.
 
-(* §3 退化世界显式实例：均匀核（每行 (1/2,1/2)，行全同）TV(1) == 0                  *)
+(* Section 3: the explicit degenerate-world instance: the uniform kernel
+   (every row (1/2, 1/2), rows equal) has TV(1) == 0 *)
 
 Definition mwi_Kunif (s s' : bool) : Real := mtw_half.
 
 Lemma mwi_Kunif_row : forall s : bool,
-  req (plus (mwi_Kunif s true) (mwi_Kunif s false)) one.
+  real_eq (plus (mwi_Kunif s true) (mwi_Kunif s false)) one.
 Proof. intro s. exact mtw_hh_one. Defined.
 
 Lemma mwi_Kunif_rows_eq : forall s s' : bool,
-  req (mwi_Kunif s s') (mwi_Kunif true s').
+  real_eq (mwi_Kunif s s') (mwi_Kunif true s').
 Proof. intros s s'. exact (req_refl mtw_half). Defined.
 
 Theorem mwi_degenerate_collapse_uniform :
-  req (mtw_tv (mwi_step mwi_Kunif mtw_mu0) (mwi_step mwi_Kunif mtw_nu0)) zero.
+  real_eq (mtw_tv (mwi_step mwi_Kunif mtw_mu0) (mwi_step mwi_Kunif mtw_nu0)) zero.
 Proof.
   exact (mwi_collapse_row_equal mwi_Kunif mwi_Kunif_row mwi_Kunif_rows_eq).
 Defined.
 
-(* §4 主件：双侧混合窗定理（S01 基座 Set 层合取承载）                               *)
-(*   左肢=退化侧（退化世界窗退化）；右肢=存在侧（非退化世界窗真实存在：               *)
-(*   精确幂律 + 预算下界两个合取肢合取）。                                              *)
+(* Section 4: the host piece: the two-sided mixing-window theorem (carried by
+   the S01 base Set-layer conjunction).  Left limb = the degenerate side (the
+   degenerate-world window collapses); right limb = the existence side (the
+   non-degenerate world window genuinely exists: the exact power law plus the
+   budget lower bound, two conjuncts conjoined). *)
 
 Theorem mtw_window_two_sided :
   And
-    (* 退化侧：核行全同的行随机核 ⟹ 一步退化 TV == 0 *)
+    (* Degenerate side: a row-stochastic kernel with equal rows implies
+       one-step collapse TV == 0 *)
     (forall K : bool -> bool -> Real,
-       (forall s : bool, req (plus (K s true) (K s false)) one) ->
-       (forall s s' : bool, req (K s s') (K true s')) ->
-       req (mtw_tv (mwi_step K mtw_mu0) (mwi_step K mtw_nu0)) zero)
-    (* 存在侧：非退化世界（World3）精确幂律 + 混合窗预算下界 *)
+       (forall s : bool, real_eq (plus (K s true) (K s false)) one) ->
+       (forall s s' : bool, real_eq (K s s') (K true s')) ->
+       real_eq (mtw_tv (mwi_step K mtw_mu0) (mwi_step K mtw_nu0)) zero)
+    (* Existence side: the non-degenerate (World3) exact power law + the
+       mixing-window budget lower bound *)
     (And
        (forall n : nat,
-          req (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+          real_eq (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
               (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0)))
        (forall (n : nat) (B : Real),
-          lt B (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0)) ->
-          lt B (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))).
+          real_lt B (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0)) ->
+          real_lt B (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))).
 Proof.
   split.
   - exact mwi_collapse_row_equal.
@@ -608,7 +665,7 @@ Proof.
     + exact mtw_no_mixing_below.
 Defined.
 
-(* 四项自检：全件 Closed（零新假设）                                              *)
+(* The four-item self-check: every piece Closed (zero new assumptions) *)
 
 Print Assumptions mwi_step.
 Print Assumptions mwi_mult_zero_l.
@@ -620,39 +677,44 @@ Print Assumptions mwi_Kunif_rows_eq.
 Print Assumptions mwi_degenerate_collapse_uniform.
 Print Assumptions mtw_window_two_sided.
 
-(* PA 追印段（ 核验副本件） *)
+(* PA re-anchor block (verification copy pieces) *)
 Print Assumptions mwi_degenerate_collapse_uniform.
 Print Assumptions mwi_Kunif_rows_eq.
 Print Assumptions mwi_Kunif_row.
 Print Assumptions mwi_abs_zero.
 Print Assumptions mwi_req_minus_self.
-(* ================= §4 sa_A 族 ================= *)
+(* ================= Section 4: the sa_A family ================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
   Arith.Arith Bool.Bool.
 
-(* §1 A_n 整数面（肢②）+ 归一桥换算                                     *)
+(* Section 1: the integer face of A_n (leg 2) + the normalization-bridge
+   conversion *)
 
-(* A_n := 2^{n+1}·q̃_n 的整数面（nat 承载 Z 化） *)
+(* A_n := 2^{n+1} . q_n-tilde, the integer face (nat-carried, Z-converted) *)
 Definition sa_A (n : nat) : Z :=
   Z.of_nat (2 ^ (Datatypes.S n) * bk_Qn_qtilde n).
 
-(* A_n 的 Q 承载 == 2^{n+1}·q̃_n（bi_q_pow_2 + bk_Qmul_nat 换算） *)
+(* The Q carrier of A_n == 2^{n+1} . q_n-tilde (the bi_q_pow_2 + bk_Qmul_nat
+   conversion; statement on the QeqT carrier). *)
 Lemma sa_A_q : forall n : nat,
-  ((sa_A n) # 1)%Q
-  == ((q_pow (2 # 1)%Q (Datatypes.S n)) * (Z.of_nat (bk_Qn_qtilde n) # 1))%Q.
+  QeqT ((sa_A n) # 1)%Q
+       ((q_pow (2 # 1)%Q (Datatypes.S n)) * (Z.of_nat (bk_Qn_qtilde n) # 1))%Q.
 Proof.
-  intro n. rewrite bi_q_pow_2. symmetry. apply bk_Qmul_nat.
+  intro n. apply qeq_imp_qeqT.
+  rewrite (qeqT_imp_qeq _ _ (bi_q_pow_2 (Datatypes.S n))).
+  symmetry.
+  exact (qeqT_imp_qeq _ _ (bk_Qmul_nat (2 ^ Datatypes.S n) (bk_Qn_qtilde n))).
 Qed.
 
-(* 肢②真证：0 < |A_n|（q̃_n ≥ 3^n ≥ 1 ⟹ A_n ≥ 2） *)
+(* The true proof of leg 2: 0 < |A_n| (q_n-tilde >= 3^n >= 1 implies A_n >= 2) *)
 Theorem sa_A_nonzeroT : forall n : nat, QltT 0 (Qabs ((sa_A n) # 1)%Q).
 Proof.
   intro n.
   assert (Hge : (2 <= 2 ^ (Datatypes.S n) * bk_Qn_qtilde n)%nat).
   { rewrite Nat.pow_succ_r'.
-    pose proof (bk_Qn_ge_3pow_nat n) as H3.
-    pose proof (bi_pow3_pos n) as Hp.
-    pose proof (ln2b_pow_ge1 2 n ltac:(lia)) as H21.
+    pose proof (NatLe_drop _ _ (bk_Qn_ge_3pow_nat n)) as H3.
+    pose proof (NatLe_drop _ _ (ln2b_pow_ge1 3 n ltac:(lia))) as H31.
+    pose proof (NatLe_drop _ _ (ln2b_pow_ge1 2 n ltac:(lia))) as H21.
     nia. }
   apply Qlt_to_QltT.
   unfold sa_A. unfold Qabs, Qlt. cbn [Qnum Qden].
@@ -660,131 +722,172 @@ Proof.
     eqn:HM; cbn in *; lia.
 Qed.
 
-(* sa_norm_bridge：sa_A n # 1 == 2^{2n+1}·Q_n(1/2)（由 bi_norm_factor
-   全等换算；真归一因子 2^{n+1}·q̃_n 的闭式落点） *)
+(* sa_norm_bridge: sa_A n # 1 == 2^{2n+1} . Q_n(1/2) (the congruent conversion
+   via bi_norm_factor; the closed-form landing spot of the true normalization
+   factor 2^{n+1} . q_n-tilde) *)
 Theorem sa_norm_bridge : forall n : nat,
   QeqT ((sa_A n) # 1)%Q
        ((q_pow (2 # 1)%Q (Datatypes.S (2 * n))
           * bkQ (bk_Qn_list n) (1 # 2)%Q)%Q).
 Proof. intro n. exact (bi_norm_factor n). Qed.
 
-(* §2 clo_n 正性肢（肢③）+ 载体整性/上界支撑面                          *)
+(* Section 2: the positivity leg of clo_n (leg 3) + the carrier integrality /
+   upper-bound support faces *)
 
-(* 载体：clo_n := lne_B n = ∫₀¹ tⁿ(1−t)ⁿ dt 的闭式 (n!)²/(2n+1)! *)
+(* Carrier: clo_n := lne_B n = the closed form (n!)^2/(2n+1)! of the integral
+   int_0^1 t^n (1-t)^n dt *)
 Definition sa_clo (n : nat) : Q := lne_B n.
 
-(* 肢③真证：0 < clo_n（由 lne_B_posT） *)
+(* The true proof of leg 3: 0 < clo_n (via lne_B_posT) *)
 Theorem sa_clo_posT : forall n : nat, QltT 0 (sa_clo n).
 Proof. intro n. apply lne_B_posT. Qed.
 
-(* sa_clo_int：载体整性面 clo_n·(2n+1)! == (n!)² ∈ Z（存在型见证——
-   B_n 整数面的组合原料；分子侧 Z 化即走此面） *)
+(* sa_clo_int: the carrier integrality face clo_n . (2n+1)! == (n!)^2 in Z
+   (the sigT-witness form -- the combinatorial raw material of the B_n integer
+   face; the numerator-side Z conversion goes through this face) *)
 Theorem sa_clo_int : forall n : nat,
   sigT (fun m : Z =>
     QeqT (sa_clo n * q_fact (Datatypes.S (n + n))%nat) (m # 1)).
 Proof. exact lne_B_int. Qed.
 
-(* sa_clo_le_p4：载体上界面 clo_n ≤ 4^{−n}（I_n ≤ 2^{n+1}·clo_n ≤
-   2^{1−n} 的 Q 端原料；积分端半边 1/(1−t/2)^{n+1} ≤ 2^{n+1} 待本体到货） *)
+(* sa_clo_le_p4: the carrier upper bound clo_n <= 4^{-n} (the Q-side raw
+   material of I_n <= 2^{n+1} . clo_n <= 2^{1-n}; the integral-side half
+   1/(1-t/2)^{n+1} <= 2^{n+1} awaits the body piece) *)
 Theorem sa_clo_le_p4 : forall n : nat, QleT' (sa_clo n) (Qinv (lne_p4 n)).
 Proof. exact lne_B_le_p4. Qed.
 
-(* §3 θ 档（肢①）+ 半幂换算                                            *)
+(* Section 3: the theta tier (leg 1) + the half-power conversion *)
 
 Definition sa_theta : Q := (1 # 2)%Q.
 
-(* 肢①真证：θ = 1/2 < 1 *)
+(* The true proof of leg 1: theta = 1/2 < 1 *)
 Theorem sa_theta_lt1 : QltT sa_theta (1 # 1)%Q.
 Proof.
   apply Qlt_to_QltT. unfold Qlt, sa_theta. cbn [Qnum Qden]. lia.
 Qed.
 
-(* sa_theta_posT：θ 正性（ln2b_decay 的前置面） *)
+(* sa_theta_posT: theta positivity (the prerequisite face of ln2b_decay) *)
 Theorem sa_theta_posT : QltT 0 sa_theta.
 Proof.
   apply Qlt_to_QltT. unfold Qlt, sa_theta. cbn [Qnum Qden]. lia.
 Qed.
 
-(* 1 的幂 *)
-Lemma sa_qpow_one_q : forall n : nat, q_pow (1 # 1)%Q n == (1 # 1)%Q.
+(* The powers of one *)
+Lemma sa_qpow_one_q : forall n : nat, QeqT (q_pow (1 # 1)%Q n) (1 # 1)%Q.
 Proof.
   induction n as [| n IH].
-  - reflexivity.
-  - cbn [q_pow]. rewrite IH. reflexivity.
+  - apply qeq_imp_qeqT. reflexivity.
+  - cbn [q_pow]. apply qeq_imp_qeqT.
+    rewrite (qeqT_imp_qeq _ _ IH). reflexivity.
 Qed.
 
-(* 半幂逆：q_pow (1/2) n · q_pow 2 n == 1（ln2b_qpow_inv 换算） *)
+(* The half-power inverse: q_pow (1/2) n . q_pow 2 n == 1 (the ln2b_qpow_inv
+   conversion) *)
 Lemma sa_half_pow : forall n : nat,
-  q_pow (1 # 2)%Q n * q_pow (2 # 1)%Q n == (1 # 1)%Q.
+  QeqT (q_pow (1 # 2)%Q n * q_pow (2 # 1)%Q n) (1 # 1)%Q.
 Proof.
-  intro n. rewrite (ln2b_qpow_inv 1%Z 2%positive n).
-  apply sa_qpow_one_q.
+  intro n. apply qeq_imp_qeqT.
+  transitivity (q_pow (1 # 1)%Q n).
+  - exact (qeqT_imp_qeq _ _ (ln2b_qpow_inv 1%Z 2%positive n)).
+  - exact (qeqT_imp_qeq _ _ (sa_qpow_one_q n)).
 Qed.
 
-(* 半幂逆换算：2^{−n} == (1/2)^n *)
+(* The half-power inverse conversion: 2^{-n} == (1/2)^n *)
 Theorem sa_theta_pow_inv2 : forall n : nat,
-  Qinv (q_pow (2 # 1)%Q n) == q_pow (1 # 2)%Q n.
+  QeqT (Qinv (q_pow (2 # 1)%Q n)) (q_pow (1 # 2)%Q n).
 Proof.
   intro n.
   assert (Hnz : ~ (q_pow (2 # 1)%Q n == 0%Q)).
-  { intro E. pose proof (bi_q_pow_pos2 n) as Hp.
-    apply (Qlt_not_eq 0%Q (q_pow (2 # 1)%Q n) Hp). exact (Qeq_sym _ _ E). }
+  { intro E.
+    (* q_neq_of_lt lands in the S01 Set-layer Not (Empty_set flavor); the
+       empty match lowers it to the False-flavored goal. *)
+    exact (match q_neq_of_lt (q_pow (2 # 1)%Q n) (bi_q_pow_pos2 n)
+             (qeq_imp_qeqT _ _ E) with end). }
   assert (Hm := sa_half_pow n).
   assert (H1 : (Qinv (q_pow (2 # 1)%Q n) * q_pow (2 # 1)%Q n)%Q
                == (q_pow (1 # 2)%Q n * q_pow (2 # 1)%Q n)%Q).
   { rewrite (Qmult_comm (Qinv (q_pow (2 # 1)%Q n)) (q_pow (2 # 1)%Q n)).
     rewrite (Qmult_inv_r (q_pow (2 # 1)%Q n) Hnz).
-    rewrite Hm. reflexivity. }
+    rewrite (qeqT_imp_qeq _ _ Hm). reflexivity. }
   apply (lne_mult_canc _ _ (q_pow (2 # 1)%Q n)); [exact H1 | exact Hnz].
 Qed.
 
-(* sa_Qinv_le：Q 逆单调 0 < a ≤ b ⟹ 1/b ≤ 1/a（Q 层支撑引理，Z 分段 nia） *)
-Lemma sa_Qinv_le : forall a b : Q, Qlt 0%Q a -> Qle a b -> Qle (Qinv b) (Qinv a).
+(* sa_Qinv_le: the Q-inverse monotonicity 0 < a <= b implies 1/b <= 1/a
+   (a Q-layer support lemma stated on the QltT/QleT' carriers; the Z case
+   split decided by nia) *)
+Lemma sa_Qinv_le : forall a b : Q,
+  QltT 0%Q a -> QleT' a b -> QleT' (Qinv b) (Qinv a).
 Proof.
   intros [an ad] [bn bd] Ha Hab.
-  unfold Qlt, Qle in Ha, Hab. cbn [Qnum Qden] in Ha, Hab.
+  apply Qle_to_QleT'.
+  pose proof (QltT_to_Qlt 0%Q ((an # ad)%Q) Ha) as Hlt.
+  pose proof (QleT'_to_Qle ((an # ad)%Q) ((bn # bd)%Q) Hab) as Hle.
+  unfold Qlt, Qle in Hlt, Hle. cbn [Qnum Qden] in Hlt, Hle.
   unfold Qle, Qinv. cbn [Qnum Qden].
   destruct an; destruct bn; cbn in *; nia.
 Qed.
 
-(* sa_theta_leg_scaffold（纯 Q 换算，真证）：1/(2^{n+1}·q̃_n) ≤
-   (1/2)^n = θ^n——误差端 2^{−2n}/q̃_n ≤ θ^n 的收尾档（q̃_n ≥ 3^n ≥ 1） *)
+(* sa_q2_le_mul: the exponent-slot comparison q_pow 2 n <= q_pow 2 (S n) .
+   q_n-tilde (all three rewrites ride the gated bi_q_pow_2 / bk_Qmul_nat
+   conversions; the nat tail is the NatLe_lift bridge + nia with
+   q_n-tilde >= 1). *)
+Lemma sa_q2_le_mul : forall n : nat,
+  QleT' (q_pow (2 # 1)%Q n)
+        ((q_pow (2 # 1)%Q (Datatypes.S n) * (Z.of_nat (bk_Qn_qtilde n) # 1))%Q).
+Proof.
+  intro n.
+  assert (Hq1 : (1 <= bk_Qn_qtilde n)%nat).
+  { pose proof (NatLe_drop _ _ (bk_Qn_ge_3pow_nat n)) as H3.
+    pose proof (NatLe_drop _ _ (ln2b_pow_ge1 3 n ltac:(lia))) as H31. lia. }
+  apply Qle_to_QleT'.
+  rewrite (qeqT_imp_qeq _ _ (bi_q_pow_2 (Datatypes.S n))).
+  rewrite (qeqT_imp_qeq _ _ (bk_Qmul_nat (2 ^ Datatypes.S n) (bk_Qn_qtilde n))).
+  rewrite (qeqT_imp_qeq _ _ (bi_q_pow_2 n)).
+  apply QleT'_to_Qle. apply bk_Qle_nat. apply NatLe_lift.
+  rewrite Nat.pow_succ_r'. nia.
+Qed.
+
+(* sa_theta_leg_scaffold (pure Q conversion, true proof):
+   1/(2^{n+1} . q_n-tilde) <= (1/2)^n = theta^n -- the closing tier of the
+   error end 2^{-2n}/q_n-tilde <= theta^n (q_n-tilde >= 3^n >= 1).  The Qinv
+   monotonicity piece sa_Qinv_le is fed its two premises as terms; the
+   2^{-n} = (1/2)^n slot rides the sa_theta_pow_inv2 gate. *)
 Theorem sa_theta_leg_scaffold : forall n : nat,
   QleT' (Qinv ((q_pow (2 # 1)%Q (Datatypes.S n)
                  * (Z.of_nat (bk_Qn_qtilde n) # 1))%Q))
         (q_pow (1 # 2)%Q n).
 Proof.
-  intro n. apply Qle_to_QleT'.
-  setoid_rewrite <- (sa_theta_pow_inv2 n).
-  apply sa_Qinv_le.
-  - apply bi_q_pow_pos2.
-  - assert (Hq1 : (1 <= bk_Qn_qtilde n)%nat).
-    { pose proof (bk_Qn_ge_3pow_nat n) as H3.
-      pose proof (bi_pow3_pos n) as Hp. lia. }
-    setoid_rewrite (bi_q_pow_2 (Datatypes.S n)).
-    setoid_rewrite (bk_Qmul_nat (2 ^ Datatypes.S n) (bk_Qn_qtilde n)).
-    setoid_rewrite (bi_q_pow_2 n).
-    apply bk_Qle_nat. rewrite Nat.pow_succ_r'. nia.
+  intro n.
+  apply Qle_to_QleT'.
+  rewrite <- (qeqT_imp_qeq _ _ (sa_theta_pow_inv2 n)).
+  exact (QleT'_to_Qle _ _
+           (sa_Qinv_le (q_pow (2 # 1)%Q n)
+                       ((q_pow (2 # 1)%Q (Datatypes.S n)
+                          * (Z.of_nat (bk_Qn_qtilde n) # 1))%Q)
+                       (bi_q_pow_pos2 n) (sa_q2_le_mul n))).
 Qed.
 
-(* sa_clo_in_theta_window（真证）：clo_n < θ^n（n ≥ 1）——载体严格落入
-   θ 档判定窗（lne_B_lt_p2 的 2^{−n} 窗经 sa_theta_pow_inv2 换算） *)
+(* sa_clo_in_theta_window (true proof): clo_n < theta^n (n >= 1) -- the
+   carrier lands strictly inside the theta-tier decision window (the 2^{-n}
+   window of lne_B_lt_p2 converted via sa_theta_pow_inv2) *)
 Theorem sa_clo_in_theta_window : forall n : nat, (1 <= n)%nat ->
   QltT (sa_clo n) (q_pow sa_theta n).
 Proof.
   intros n Hn.
-  apply Qlt_to_QltT.
   apply (bi_qlt_eq (lne_B n) (Qinv (ln2i_p2 n)) (sa_clo n) (q_pow sa_theta n)).
-  - exact (QltT_to_Qlt _ _ (lne_B_lt_p2 n Hn)).
-  - reflexivity.
+  - exact (lne_B_lt_p2 n Hn).
+  - apply qeq_imp_qeqT. reflexivity.
   - unfold sa_theta.
-    rewrite ln2i_p2_Z. rewrite <- (bi_q_pow_2 n).
-    apply sa_theta_pow_inv2.
+    apply qeq_imp_qeqT.
+    rewrite (ln2i_p2_Z n).
+    rewrite <- (qeqT_imp_qeq _ _ (bi_q_pow_2 n)).
+    exact (qeqT_imp_qeq _ _ (sa_theta_pow_inv2 n)).
 Qed.
 
-(* §4 三肢独立封装件（①②③已装面）                                      *)
+(* Section 4: the three independent packaged pieces (legs 1-2-3 mounted) *)
 
-(* sa_supply_head：supply 五肢之①②③的独立封装 *)
+(* sa_supply_head: the independent package of legs 1-2-3 of the five-leg
+   supply *)
 Definition sa_supply_head : Set :=
   sigT (fun A : nat -> Z =>
     sigT (fun clo : nat -> Q =>
@@ -803,17 +906,23 @@ Proof.
     + apply sa_clo_posT.
 Qed.
 
-(* §5 条件接口（④⑤肢）+ 两段式装配闭合                                  *)
+(* Section 5: the conditional interface (legs 4-5) + the two-stage assembly
+   closure *)
 
-(* sa_supply_rem：条件接口 B_n 整数面 + ④下界/⑤上界两实数肢——恒等式
-   本体（I_n = 2^{n+1}·q̃_n·X − r_n，三子件见头注）到货后的实例化消解槽。
-   语义精确：本接口非空性即 θ 档 Padé 逼近列的存在性，本件不妄断。 *)
+(* sa_supply_rem: the conditional interface, the B_n integer face plus the two
+   real legs (the 4 lower bound / 5 upper bound) -- the instantiation
+   resolution slot to be filled once the identity body (I_n =
+   2^{n+1} . q_n-tilde . X - r_n, three sub-pieces per the header note)
+   arrives.  Semantics made precise: the nonemptiness of this interface is
+   exactly the existence of the theta-tier Pade approximation column; this
+   piece asserts nothing beyond it. *)
 Definition sa_supply_rem : Set :=
   sigT (fun B : nat -> Z =>
     And (ln2b_line_lower sa_A B sa_clo)
         (ln2b_line_upper sa_A B sa_theta)).
 
-(* sa_supply_assemble：两段式装配——三肢已装面 + 条件接口 ⟹ supply 全型 *)
+(* sa_supply_assemble: the two-stage assembly -- the three mounted legs plus
+   the conditional interface imply the full supply type *)
 Theorem sa_supply_assemble : forall Hm : sa_supply_rem, ln2i_pade_supply.
 Proof.
   intros [B [Hlow Hup]].
@@ -829,9 +938,10 @@ Proof.
         -- exact Hup.
 Qed.
 
-(* sa_ln2_irrational：ln2 无理数两段式闭合——由 Ln2Bridge  源模块
-   ln2b_irrational_from_supply（真走 lic_irrational_criterion，零旁路）。
-   语句面 = L4 结论面的展开形（全 Set：sigT/And/QltT/real_lt）。 *)
+(* sa_ln2_irrational: the ln2-irrationality two-stage closure -- via the
+   Ln2Bridge source module's ln2b_irrational_from_supply (going genuinely
+   through lic_irrational_criterion, zero bypass).  The statement face = the
+   expanded form of the L4 conclusion face (all Set: sigT/And/QltT/real_lt). *)
 Theorem sa_ln2_irrational : forall (Hm : sa_supply_rem) (q : Q),
   sigT (fun c : Q => And (QltT 0 c)
     (real_lt (real_const c)
@@ -843,8 +953,9 @@ Proof.
   exact (ln2b_irrational_from_supply (sa_supply_assemble Hm) q).
 Qed.
 
-(* §6 数值锚组（vm_compute 精确判定：A_1 = 2²·q̃_1 = 12，                 *)
-(*    A_2 = 2³·q̃_2 = 104，clo_1 = 1/6，θ² 半幂锚）                      *)
+(* Section 6: the numerical anchor group (exact vm_compute decisions:
+   A_1 = 2^2 . q_1-tilde = 12, A_2 = 2^3 . q_2-tilde = 104, clo_1 = 1/6,
+   the theta^2 half-power anchor) *)
 
 Theorem sa_A1_anchor : QeqT ((sa_A 1) # 1)%Q (12 # 1)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
@@ -858,7 +969,7 @@ Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 Theorem sa_theta2_anchor : QeqT (q_pow sa_theta 2) (1 # 4)%Q.
 Proof. apply qeq_imp_qeqT. vm_compute. reflexivity. Qed.
 
-(* §7 提取复核与假设审计                                                 *)
+(* Section 7: the extraction recheck and the assumption audit *)
 
 Separate Extraction sa_ln2_irrational sa_supply_assemble
   sa_supply_three_legs sa_A_nonzeroT sa_clo_posT sa_clo_int
@@ -875,59 +986,65 @@ Print Assumptions sa_clo_le_p4.
 Print Assumptions sa_clo_int.
 Print Assumptions sa_clo_posT.
 Print Assumptions sa_norm_bridge.
-(* ================= §5 frd_req_entropy_temp_explici 族 ================= *)
+(* ================= Section 5: the frd_req_entropy_temp_explicit family ================= *)
 Import RealInterfaceEnhancedMod.
 
-(* Section FrdTempDischarge：宿主 Section FirewallReq 见证面与          *)
-(*   UpReqTempEntropy Section ReqTempEntropy 消解面之并集。见证每型     *)
-(*   一个，宿主位/消解位同喂（重述桥判定见头注）。                      *)
+(* Section FrdTempDischarge: the union of the host Section FirewallReq
+   witness face and the UpReqTempEntropy Section ReqTempEntropy resolution
+   face.  One witness per type; the host slot and the resolution slot are fed
+   together (the restatement-bridge adjudication is in the header note). *)
 Section FrdTempDischarge.
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* Set-carrier completion: the interface class is unparameterized in this
+   tree; the carrier is the global Cauchy Real (the R bridge notation) and
+   every interface slot resolves through the module's global instance, so the
+   section runs without a Context pair (precedent UpFirewallReq:51-56). *)
+Notation R := Real.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
 
-(* ---- 求和面（宿主 ssum_* 与消解面 fsum_* 同型合并） ---- *)
+(* ---- The summation face (the host ssum_* and the resolution fsum_*
+   same-shape merge) ---- *)
 Hypothesis frd_sum_ext :
-  forall f g : S -> R, (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_eq (f s) (g s)) -> real_eq (sumf f) (sumf g).
 Hypothesis frd_sum_add :
   forall f g : S -> R,
-    req (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
+    real_eq (sumf (fun s => plus (f s) (g s))) (plus (sumf f) (sumf g)).
 Hypothesis frd_sum_linear :
   forall (a : R) (f : S -> R),
-    req (sumf (fun s => mult a (f s))) (mult a (sumf f)).
+    real_eq (sumf (fun s => mult a (f s))) (mult a (sumf f)).
 Hypothesis frd_sum_pos :
-  forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f).
+  forall f : S -> R, (forall s : S, real_lt zero (f s)) -> real_lt zero (sumf f).
 Hypothesis frd_sum_le :
-  forall f g : S -> R, (forall s : S, le (f s) (g s)) -> le (sumf f) (sumf g).
+  forall f g : S -> R, (forall s : S, real_le (f s) (g s)) -> real_le (sumf f) (sumf g).
 Hypothesis frd_sum_zero_nonneg :
   forall f : S -> R,
-    (forall s : S, le zero (f s)) -> req (sumf f) zero ->
-    forall s : S, req (f s) zero.
+    (forall s : S, real_le zero (f s)) -> real_eq (sumf f) zero ->
+    forall s : S, real_eq (f s) zero.
 
 Variable base_loss : S -> R.
 
 Hypothesis frd_dist_log_inv_one_inv :
-  forall (x : R) (Hx : lt zero x) (Hi : lt zero (inv_pos x Hx)),
-    req (log (inv_pos x Hx) Hi) (opp (log x Hx)).
+  forall (x : R) (Hx : real_lt zero x) (Hi : real_lt zero (inv_pos x Hx)),
+    real_eq (log (inv_pos x Hx) Hi) (opp (log x Hx)).
 Hypothesis frd_dist_log_exp_neg :
-  forall u : R, req (log (exp_neg u) (exp_neg_pos u)) (opp u).
+  forall u : R, real_eq (log (exp_neg u) (exp_neg_pos u)) (opp u).
 Hypothesis frd_dist_log_le_linear :
-  forall (x : R) (Hx : lt zero x), le (log x Hx) (req_minus x one).
+  forall (x : R) (Hx : real_lt zero x), real_le (log x Hx) (req_minus x one).
 Hypothesis frd_dist_log_eq_linear :
-  forall (x : R) (Hx : lt zero x),
-    req (log x Hx) (req_minus x one) -> req x one.
+  forall (x : R) (Hx : real_lt zero x),
+    real_eq (log x Hx) (req_minus x one) -> real_eq x one.
 
-(* ---- Z_temp 接口（宿主 req_Z_temp_spec 同位） ---- *)
+(* ---- The Z_temp interface (co-located with the host req_Z_temp_spec) ---- *)
 Variable Z_temp : R -> R.
-Hypothesis frd_Z_temp_spec : forall (t : R) (Ht : lt zero t),
-  req (Z_temp t) (sumf (fun s => exp_neg (mult (inv_pos t Ht) (base_loss s)))).
+Hypothesis frd_Z_temp_spec : forall (t : R) (Ht : real_lt zero t),
+  real_eq (Z_temp t) (sumf (fun s => exp_neg (mult (inv_pos t Ht) (base_loss s)))).
 
 Theorem frd_req_entropy_temp_explicit :
-  forall (t : R) (Ht : lt zero t),
-  req (@UpFirewallReq.fw_h R RIS S sumf frd_sum_pos base_loss Z_temp
+  forall (t : R) (Ht : real_lt zero t),
+  real_eq (UpFirewallReq.fw_h S sumf frd_sum_pos base_loss Z_temp
                            frd_Z_temp_spec t Ht)
       (plus (mult (inv_pos t Ht)
-                  (@UpFirewallReq.fw_et R RIS S sumf frd_sum_pos base_loss
+                  (UpFirewallReq.fw_et S sumf frd_sum_pos base_loss
                                         Z_temp frd_Z_temp_spec t Ht))
             (log (Z_temp t)
                  (req_Z_temp_pos S sumf frd_sum_pos base_loss Z_temp
@@ -937,16 +1054,17 @@ Proof.
   exact (UpReqTempEntropy.req_entropy_temp_explicit           S sumf frd_sum_ext frd_sum_add frd_sum_linear frd_sum_pos           base_loss           frd_dist_log_inv_one_inv frd_dist_log_exp_neg           Z_temp frd_Z_temp_spec t Ht).
 Qed.
 
-(*   归一化证人 = fw_norm（fw_ 见证同喂）。                              *)
+(* The normalization witness = fw_norm (the fw_ witnesses fed in the same
+   slots). *)
 Theorem frd_req_relative_entropy_temp_decomp :
-  forall (t2 : R) (Ht2 : lt zero t2) (t1 : R) (Ht1 : lt zero t1),
-  req (@UpFirewallReq.fw_kl R RIS S sumf frd_sum_pos base_loss Z_temp
+  forall (t2 : R) (Ht2 : real_lt zero t2) (t1 : R) (Ht1 : real_lt zero t1),
+  real_eq (UpFirewallReq.fw_kl S sumf frd_sum_pos base_loss Z_temp
                             frd_Z_temp_spec t1 t2 Ht1 Ht2)
-      (plus (plus (opp (@UpFirewallReq.fw_h R RIS S sumf frd_sum_pos
+      (plus (plus (opp (UpFirewallReq.fw_h S sumf frd_sum_pos
                                             base_loss Z_temp
                                             frd_Z_temp_spec t1 Ht1))
                   (mult (inv_pos t2 Ht2)
-                        (@UpFirewallReq.fw_et R RIS S sumf frd_sum_pos
+                        (UpFirewallReq.fw_et S sumf frd_sum_pos
                                               base_loss Z_temp
                                               frd_Z_temp_spec t1 Ht1)))
             (log (Z_temp t2)
@@ -954,28 +1072,28 @@ Theorem frd_req_relative_entropy_temp_decomp :
                                  frd_Z_temp_spec t2 Ht2))).
 Proof.
   intros t2 Ht2 t1 Ht1.
-  exact (UpReqTempEntropy.req_relative_entropy_temp_decomp           S sumf frd_sum_ext frd_sum_add frd_sum_linear frd_sum_pos           base_loss           frd_dist_log_inv_one_inv frd_dist_log_exp_neg           Z_temp frd_Z_temp_spec t2 Ht2           (@UpFirewallReq.fw_bt R RIS S sumf frd_sum_pos base_loss Z_temp                                 frd_Z_temp_spec t1 Ht1)           (@UpFirewallReq.fw_bt_pos R RIS S sumf frd_sum_pos base_loss                                    Z_temp frd_Z_temp_spec t1 Ht1)           (@UpFirewallReq.fw_norm R RIS S sumf frd_sum_linear frd_sum_pos                                   base_loss Z_temp frd_Z_temp_spec t1 Ht1)).
+  exact (UpReqTempEntropy.req_relative_entropy_temp_decomp           S sumf frd_sum_ext frd_sum_add frd_sum_linear frd_sum_pos           base_loss           frd_dist_log_inv_one_inv frd_dist_log_exp_neg           Z_temp frd_Z_temp_spec t2 Ht2           (UpFirewallReq.fw_bt S sumf frd_sum_pos base_loss Z_temp                                 frd_Z_temp_spec t1 Ht1)           (UpFirewallReq.fw_bt_pos S sumf frd_sum_pos base_loss                                    Z_temp frd_Z_temp_spec t1 Ht1)           (UpFirewallReq.fw_norm S sumf frd_sum_linear frd_sum_pos                                   base_loss Z_temp frd_Z_temp_spec t1 Ht1)).
 Qed.
 
-(*   A_chain2 交叉，装配链完备）。                                       *)
+(* The A_chain2 crossing, the assembly chain complete). *)
 Theorem frd_req_temp_strict_ident2 :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  req (plus (req_relative_entropy S sumf
-             (@UpFirewallReq.fw_bt R RIS S sumf frd_sum_pos base_loss
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_eq (plus (req_relative_entropy S sumf
+             (UpFirewallReq.fw_bt S sumf frd_sum_pos base_loss
                                    Z_temp frd_Z_temp_spec t2 Ht2)
-             (@UpFirewallReq.fw_bt R RIS S sumf frd_sum_pos base_loss
+             (UpFirewallReq.fw_bt S sumf frd_sum_pos base_loss
                                    Z_temp frd_Z_temp_spec t1 Ht1)
-             (@UpFirewallReq.fw_bt_pos R RIS S sumf frd_sum_pos base_loss
+             (UpFirewallReq.fw_bt_pos S sumf frd_sum_pos base_loss
                                       Z_temp frd_Z_temp_spec t2 Ht2)
-             (@UpFirewallReq.fw_bt_pos R RIS S sumf frd_sum_pos base_loss
+             (UpFirewallReq.fw_bt_pos S sumf frd_sum_pos base_loss
                                       Z_temp frd_Z_temp_spec t1 Ht1))
-            (@UpFirewallReq.fw_kl R RIS S sumf frd_sum_pos base_loss
+            (UpFirewallReq.fw_kl S sumf frd_sum_pos base_loss
                                   Z_temp frd_Z_temp_spec t1 t2 Ht1 Ht2))
       (mult (req_minus (inv_pos t1 Ht1) (inv_pos t2 Ht2))
-            (req_minus (@UpFirewallReq.fw_et R RIS S sumf frd_sum_pos
+            (req_minus (UpFirewallReq.fw_et S sumf frd_sum_pos
                                              base_loss Z_temp
                                              frd_Z_temp_spec t2 Ht2)
-                       (@UpFirewallReq.fw_et R RIS S sumf frd_sum_pos
+                       (UpFirewallReq.fw_et S sumf frd_sum_pos
                                              base_loss Z_temp
                                              frd_Z_temp_spec t1 Ht1))).
 Proof.
@@ -983,54 +1101,55 @@ Proof.
   exact (UpReqTempEntropy.req_temp_strict_ident2           S sumf frd_sum_ext frd_sum_add frd_sum_linear frd_sum_pos           base_loss           frd_dist_log_inv_one_inv frd_dist_log_exp_neg           Z_temp frd_Z_temp_spec t1 t2 Ht1 Ht2).
 Qed.
 
-(*   槽A/槽B 参位实喂上面两重申件。                                     *)
+(* The slot-A/slot-B argument slots feed the two restatement pieces above. *)
 Theorem frd_recovery_entropy_gain :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  req (req_minus (@UpFirewallReq.fw_h R RIS S sumf frd_sum_pos base_loss
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_eq (req_minus (UpFirewallReq.fw_h S sumf frd_sum_pos base_loss
                                       Z_temp frd_Z_temp_spec t2 Ht2)
-                 (@UpFirewallReq.fw_h R RIS S sumf frd_sum_pos base_loss
+                 (UpFirewallReq.fw_h S sumf frd_sum_pos base_loss
                                       Z_temp frd_Z_temp_spec t1 Ht1))
       (plus (mult (inv_pos t2 Ht2)
-                  (req_minus (@UpFirewallReq.fw_et R RIS S sumf frd_sum_pos
+                  (req_minus (UpFirewallReq.fw_et S sumf frd_sum_pos
                                                     base_loss Z_temp
                                                     frd_Z_temp_spec t2 Ht2)
-                             (@UpFirewallReq.fw_et R RIS S sumf frd_sum_pos
+                             (UpFirewallReq.fw_et S sumf frd_sum_pos
                                                    base_loss Z_temp
                                                    frd_Z_temp_spec t1 Ht1)))
-            (@UpFirewallReq.fw_kl R RIS S sumf frd_sum_pos base_loss
+            (UpFirewallReq.fw_kl S sumf frd_sum_pos base_loss
                                   Z_temp frd_Z_temp_spec t1 t2 Ht1 Ht2)).
 Proof.
   intros t1 t2 Ht1 Ht2.
   exact (UpFirewallReq.req_recovery_entropy_gain           S sumf frd_sum_pos base_loss Z_temp frd_Z_temp_spec           frd_req_entropy_temp_explicit           frd_req_relative_entropy_temp_decomp           t1 t2 Ht1 Ht2).
 Qed.
 
-(*   重申件 C（槽A/槽B 经件4 链式带入）。三槽替换至此全闭环。           *)
+(* The restatement piece C (slots A/B chained in through piece 4).  The
+   three-slot replacement closes the loop here. *)
 Theorem frd_recovery_entropy_gain_alt :
-  forall (t1 t2 : R) (Ht1 : lt zero t1) (Ht2 : lt zero t2),
-  req (req_minus (@UpFirewallReq.fw_h R RIS S sumf frd_sum_pos base_loss
+  forall (t1 t2 : R) (Ht1 : real_lt zero t1) (Ht2 : real_lt zero t2),
+  real_eq (req_minus (UpFirewallReq.fw_h S sumf frd_sum_pos base_loss
                                       Z_temp frd_Z_temp_spec t2 Ht2)
-                 (@UpFirewallReq.fw_h R RIS S sumf frd_sum_pos base_loss
+                 (UpFirewallReq.fw_h S sumf frd_sum_pos base_loss
                                       Z_temp frd_Z_temp_spec t1 Ht1))
       (req_minus (mult (inv_pos t1 Ht1)
-                       (req_minus (@UpFirewallReq.fw_et R RIS S sumf
+                       (req_minus (UpFirewallReq.fw_et S sumf
                                                         frd_sum_pos
                                                         base_loss Z_temp
                                                         frd_Z_temp_spec
                                                         t2 Ht2)
-                                  (@UpFirewallReq.fw_et R RIS S sumf
+                                  (UpFirewallReq.fw_et S sumf
                                                         frd_sum_pos
                                                         base_loss Z_temp
                                                         frd_Z_temp_spec
                                                         t1 Ht1)))
                  (req_relative_entropy S sumf
-                    (@UpFirewallReq.fw_bt R RIS S sumf frd_sum_pos base_loss
+                    (UpFirewallReq.fw_bt S sumf frd_sum_pos base_loss
                                           Z_temp frd_Z_temp_spec t2 Ht2)
-                    (@UpFirewallReq.fw_bt R RIS S sumf frd_sum_pos base_loss
+                    (UpFirewallReq.fw_bt S sumf frd_sum_pos base_loss
                                           Z_temp frd_Z_temp_spec t1 Ht1)
-                    (@UpFirewallReq.fw_bt_pos R RIS S sumf frd_sum_pos
+                    (UpFirewallReq.fw_bt_pos S sumf frd_sum_pos
                                              base_loss Z_temp
                                              frd_Z_temp_spec t2 Ht2)
-                    (@UpFirewallReq.fw_bt_pos R RIS S sumf frd_sum_pos
+                    (UpFirewallReq.fw_bt_pos S sumf frd_sum_pos
                                              base_loss Z_temp
                                              frd_Z_temp_spec t1 Ht1))).
 Proof.
@@ -1040,56 +1159,62 @@ Qed.
 
 End FrdTempDischarge.
 
-(* Print Assumptions 假设审计（五件全量；与 bbd/enp 文末同款惯例），     *)
-(* 语句面零改动、零新增假设位。                                          *)
+(* Print Assumptions audit (all five pieces; the same convention as the
+   bbd/enp file tails): the statement face is unchanged, zero new assumption
+   slots. *)
 Print Assumptions frd_req_entropy_temp_explicit.
 Print Assumptions frd_req_relative_entropy_temp_decomp.
 Print Assumptions frd_req_temp_strict_ident2.
 Print Assumptions frd_recovery_entropy_gain.
 Print Assumptions frd_recovery_entropy_gain_alt.
 
-(* PA 追印段（ 核验副本件） *)
+(* PA re-anchor block (verification copy pieces) *)
 Print Assumptions frd_recovery_entropy_gain_alt.
 Print Assumptions frd_recovery_entropy_gain.
 Print Assumptions frd_req_temp_strict_ident2.
 Print Assumptions frd_req_relative_entropy_temp_decomp.
 Print Assumptions frd_req_entropy_temp_explicit.
-(* ================= §6 pint_eval 族 ================= *)
+(* ================= Section 6: the pint_eval family ================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs Lists.List Arith.Arith
                ZArith.ZArith Lia.
 Import ListNotations.
 
-(* §A 定义（全 Set 面；载体 Q；多项式 = 系数列表，头为常数项）         *)
+(* Section A: definitions (all Set face; carrier Q; a polynomial = a
+   coefficient list, head = constant term) *)
 
-(* 求值（Horner 复现）：pint_eval p x = a_0 + x·(a_1 + x·(…)) = Σ a_k x^k *)
+(* Evaluation (Horner recurrence): pint_eval p x = a_0 + x . (a_1 + x . (...))
+   = sum_k a_k x^k *)
 Fixpoint pint_eval (p : list Q) (x : Q) : Q :=
   match p with
   | [] => 0
   | a :: p' => a + x * pint_eval p' x
   end.
 
-(* 单项式积分值：∫_0^1 a·x^k dx = a/(k+1)（k+1 于 Q 内非零，除法全定义） *)
+(* Monomial integral value: int_0^1 a . x^k dx = a/(k+1) (k+1 is nonzero in Q;
+   division is total) *)
 Definition pint_monomial_int (a : Q) (k : nat) : Q :=
   a / (Z.of_nat (Datatypes.S k) # 1).
 
-(* 定积分（起始偏移 k 版，供归纳；第 i 项系数配分母 k+i+1） *)
+(* The definite integral (the starting-offset k version, for induction; the
+   i-th coefficient is paired with denominator k+i+1) *)
 Fixpoint pint_integral_from (p : list Q) (k : nat) : Q :=
   match p with
   | [] => 0
   | a :: p' => pint_monomial_int a k + pint_integral_from p' (Datatypes.S k)
   end.
 
-(* [0,1] 定积分主定义 *)
+(* The main definite integral over [0,1] *)
 Definition pint_integral (p : list Q) : Q := pint_integral_from p 0.
 
-(* x^k 的系数列表编码：k 个 0 接一个 1 *)
+(* The coefficient encoding of x^k: k zeros followed by one 1 *)
 Fixpoint pint_pow_poly (k : nat) : list Q :=
   match k with
   | 0%nat => 1 :: []
   | Datatypes.S m => 0 :: pint_pow_poly m
   end.
 
-(* 逐项运算：数乘 / 加法（等长语义）/ 取第 i 项系数（越界为 0） *)
+(* Termwise operations: scaling / addition (equal-length semantics) / the i-th
+   coefficient (0 out of range) *)
 Fixpoint pint_scale (a : Q) (p : list Q) : list Q :=
   match p with
   | [] => []
@@ -1116,25 +1241,28 @@ Fixpoint pint_coeff (p : list Q) (i : nat) : Q :=
       end
   end.
 
-(* §B Q 层内部支撑（== / Qle 仅证内面）                               *)
+(* Section B: internal Q-layer support (== / Qle appear inside proofs only) *)
 
-(* 0 除任意 Q 为 0（Qdiv = 乘 Qinv，零乘一步） *)
-Lemma pint_zero_div : forall d : Q, 0 / d == 0.
-Proof. intros d. unfold Qdiv. apply Qmult_0_l. Qed.
+(* Zero divided by any Q is zero (Qdiv = multiply by Qinv; the zero product
+   closes in one step); statement on the QeqT carrier *)
+Lemma pint_zero_div : forall d : Q, QeqT (0 / d) 0.
+Proof. intros d. apply qeq_imp_qeqT. unfold Qdiv. apply Qmult_0_l. Qed.
 
-(* 乘法对除法的结合：(a·c)/d == a·(c/d) *)
-Lemma pint_div_mult_assoc : forall a c d : Q, a * c / d == a * (c / d).
-Proof. intros a c d. unfold Qdiv. ring. Qed.
+(* Multiplication associates over division: (a . c)/d == a . (c/d) *)
+Lemma pint_div_mult_assoc : forall a c d : Q, QeqT (a * c / d) (a * (c / d)).
+Proof. intros a c d. apply qeq_imp_qeqT. unfold Qdiv. ring. Qed.
 
-(* 除法对加法的分配：(a+b)/d == a/d + b/d *)
-Lemma pint_div_add_distr : forall a b d : Q, (a + b) / d == a / d + b / d.
-Proof. intros a b d. unfold Qdiv. ring. Qed.
+(* Division distributes over addition: (a+b)/d == a/d + b/d *)
+Lemma pint_div_add_distr : forall a b d : Q, QeqT ((a + b) / d) (a / d + b / d).
+Proof. intros a b d. apply qeq_imp_qeqT. unfold Qdiv. ring. Qed.
 
-(* 1/(k+1) 严格正：Qinv 于 (n#1)（n>0）定义性折回 (1#n)；
-   Z.of_nat (Datatypes.S k) 的符号判定经 Nat2Z 桥（Z0 支矛盾、Zneg 支非负矛盾） *)
-Lemma pint_invS_pos : forall k : nat, Qlt 0 ((/ (Z.of_nat (Datatypes.S k) # 1))%Q).
+(* 1/(k+1) strictly positive: Qinv at (n#1) (n > 0) folds definitionally back
+   to (1#n); the sign analysis of Z.of_nat (Datatypes.S k) goes through the
+   Nat2Z bridge (the Z0 branch is contradictory, the Zneg branch contradicts
+   nonnegativity); statement on the QltT carrier *)
+Lemma pint_invS_pos : forall k : nat, QltT 0 ((/ (Z.of_nat (Datatypes.S k) # 1))%Q).
 Proof.
-  intros k.
+  intros k. apply Qlt_to_QltT.
   assert (Hnn : (0 <= Z.of_nat (Datatypes.S k))%Z) by apply Nat2Z.is_nonneg.
   assert (Hz : Z.of_nat (Datatypes.S k) <> 0%Z).
   { intros Hc. discriminate Hc. }
@@ -1144,7 +1272,8 @@ Proof.
   - exfalso. simpl in Hnn. lia.
 Qed.
 
-(* 单项式积分非负：0 ≤ a ⟹ 0 ≤ a/(k+1)（QleT' 进出，Qle 仅证内） *)
+(* Monomial integral nonnegative: 0 <= a implies 0 <= a/(k+1) (QleT' in and
+   out; Qle appears inside the proof only) *)
 Lemma pint_monomial_int_nonneg : forall (a : Q) (k : nat),
   QleT' 0 a -> QleT' 0 (pint_monomial_int a k).
 Proof.
@@ -1152,13 +1281,15 @@ Proof.
   unfold pint_monomial_int, Qdiv.
   apply (Qle_trans 0 (0 * (1 / (Z.of_nat (Datatypes.S k) # 1)))
                     (a * (1 / (Z.of_nat (Datatypes.S k) # 1)))).
-  - apply qeq_le. apply Qeq_sym. apply Qmult_0_l.
+  - apply QleT'_to_Qle. apply qeq_le. apply qeq_imp_qeqT.
+    apply Qeq_sym. apply Qmult_0_l.
   - apply (Qmult_le_compat_r 0 a).
     + exact (QleT'_to_Qle 0 a Ha).
-    + apply Qlt_le_weak. apply pint_invS_pos.
+    + apply Qlt_le_weak. apply QltT_to_Qlt. apply pint_invS_pos.
 Qed.
 
-(* §C 求值正确性伴侣：pint_pow_poly k 的求值 ≡ q_pow x k（S03 幂引擎） *)
+(* Section C: the evaluation-correctness companion: the evaluation of
+   pint_pow_poly k agrees with q_pow x k (the S03 power engine) *)
 
 Theorem pint_eval_pow_poly : forall (k : nat) (x : Q),
   QeqT (pint_eval (pint_pow_poly k) x) (q_pow x k).
@@ -1172,18 +1303,23 @@ Proof.
     apply Qplus_0_l.
 Qed.
 
-(* §D 正确性锚：∫ x^k == 1/(k+1)（含偏移推广版）                      *)
+(* Section D: the correctness anchor: int x^k == 1/(k+1) (with the offset
+   generalization) *)
 
-(* 偏移推广：∫（起始偏移 k）x^m == 1/(k+m+1)。对 m 归纳；                *)
-(*   nat 层 S 归一经 lia 桥（Hnat），Z.of_nat 原子两侧同步重写。          *)
+(* Offset generalization: int (starting offset k) x^m == 1/(k+m+1).  Induction
+   on m; the nat-layer S induction goes through the lia bridge (Hnat), and
+   the Z.of_nat atom is rewritten on both sides in step. *)
 Lemma pint_integral_from_pow_poly : forall (m k : nat),
-  pint_integral_from (pint_pow_poly m) k == 1 / (Z.of_nat (Datatypes.S (k + m)) # 1).
+  QeqT (pint_integral_from (pint_pow_poly m) k)
+    (1 / (Z.of_nat (Datatypes.S (k + m)) # 1)).
 Proof.
-  intros m. induction m as [| m' IH]; intros k.
+  intros m k. apply qeq_imp_qeqT. revert k.
+  induction m as [| m' IH]; intros k.
   - cbn [pint_integral_from pint_monomial_int pint_pow_poly].
     rewrite Nat.add_0_r. apply Qplus_0_r.
   - cbn [pint_integral_from pint_monomial_int pint_pow_poly].
-    unfold pint_monomial_int. rewrite pint_zero_div.
+    unfold pint_monomial_int.
+    rewrite (fun d => qeqT_imp_qeq _ _ (pint_zero_div d)).
     rewrite (IH (Datatypes.S k)).
     assert (Hnat : Datatypes.S (k + Datatypes.S m')
                    = Datatypes.S (Datatypes.S k + m')) by lia.
@@ -1191,44 +1327,47 @@ Proof.
     apply Qplus_0_l.
 Qed.
 
-(* 正确性锚（Set 面）：∫_0^1 x^k dx == 1/(k+1) *)
+(* Correctness anchor (Set face): int_0^1 x^k dx == 1/(k+1) *)
 Theorem pint_integral_pow_poly : forall k : nat,
   QeqT (pint_integral (pint_pow_poly k)) (1 / (Z.of_nat (Datatypes.S k) # 1)).
 Proof.
   intros k. apply qeq_imp_qeqT. unfold pint_integral.
-  rewrite (pint_integral_from_pow_poly k 0).
+  rewrite (qeqT_imp_qeq _ _ (pint_integral_from_pow_poly k 0)).
   rewrite Nat.add_0_l. reflexivity.
 Qed.
 
-(* 退化锚：∫ 1 == 1 *)
+(* Degenerate anchor: int 1 == 1 *)
 Theorem pint_integral_one : QeqT (pint_integral (pint_pow_poly 0)) (1 # 1).
 Proof.
   apply qeq_imp_qeqT. unfold pint_integral.
-  rewrite (pint_integral_from_pow_poly 0 0).
+  rewrite (qeqT_imp_qeq _ _ (pint_integral_from_pow_poly 0 0)).
   rewrite Nat.add_0_l. reflexivity.
 Qed.
 
-(* §E 线性性（系数层面偏移版 + 0 偏移组装，Set 面）                    *)
+(* Section E: linearity (the coefficient-level offset version + the 0-offset
+   assembly, Set face) *)
 
-(* 数乘：∫（偏移 k）(a·p) == a·∫（偏移 k）p *)
+(* Scaling: int (offset k) (a . p) == a . int (offset k) p *)
 Lemma pint_integral_from_scale : forall (a : Q) (p : list Q) (k : nat),
-  pint_integral_from (pint_scale a p) k == a * pint_integral_from p k.
+  QeqT (pint_integral_from (pint_scale a p) k) (a * pint_integral_from p k).
 Proof.
-  intros a p. induction p as [| c p' IH]; intros k.
+  intros a p k. apply qeq_imp_qeqT. revert k.
+  induction p as [| c p' IH]; intros k.
   - cbn [pint_integral_from pint_scale]. symmetry. apply Qmult_0_r.
   - cbn [pint_integral_from pint_monomial_int pint_scale].
-    rewrite (pint_div_mult_assoc a c (Z.of_nat (Datatypes.S k) # 1)).
+    rewrite (qeqT_imp_qeq _ _ (pint_div_mult_assoc a c (Z.of_nat (Datatypes.S k) # 1))).
     rewrite (IH (Datatypes.S k)).
     unfold pint_monomial_int. ring.
 Qed.
 
-(* 加法（等长前提）：∫（偏移 k）(p+q) == ∫p + ∫q *)
+(* Addition (equal-length premise): int (offset k) (p+q) == int p + int q *)
 Lemma pint_integral_from_add : forall (p q : list Q) (k : nat),
   length p = length q ->
-  pint_integral_from (pint_add p q) k
-  == pint_integral_from p k + pint_integral_from q k.
+  QeqT (pint_integral_from (pint_add p q) k)
+    (pint_integral_from p k + pint_integral_from q k).
 Proof.
-  intros p. induction p as [| a p' IH]; intros q k Hlen.
+  intros p q k Hlen. apply qeq_imp_qeqT. revert q k Hlen.
+  induction p as [| a p' IH]; intros q k Hlen.
   - destruct q as [| b q'].
     + cbn [pint_integral_from pint_add]. ring.
     + discriminate Hlen.
@@ -1237,18 +1376,18 @@ Proof.
     + cbn [pint_integral_from pint_monomial_int pint_add].
       injection Hlen as Hlen'.
       rewrite (IH q' (Datatypes.S k) Hlen').
-      rewrite (pint_div_add_distr a b (Z.of_nat (Datatypes.S k) # 1)).
+      rewrite (qeqT_imp_qeq _ _ (pint_div_add_distr a b (Z.of_nat (Datatypes.S k) # 1))).
       unfold pint_monomial_int. ring.
 Qed.
 
-(* 组装（0 偏移，QeqT 面） *)
+(* Assembly (0 offset, QeqT face) *)
 Theorem pint_integral_scale : forall (a : Q) (p : list Q),
   QeqT (pint_integral (pint_scale a p)) (a * pint_integral p).
 Proof.
   intros a p.
   apply qeq_imp_qeqT.
   unfold pint_integral.
-  apply pint_integral_from_scale.
+  exact (qeqT_imp_qeq _ _ (pint_integral_from_scale a p 0)).
 Qed.
 
 Theorem pint_integral_add : forall p q : list Q,
@@ -1258,14 +1397,16 @@ Proof.
   intros p q Hlen.
   apply qeq_imp_qeqT.
   unfold pint_integral.
-  apply pint_integral_from_add.
-  exact Hlen.
+  exact (qeqT_imp_qeq _ _ (pint_integral_from_add p q 0 Hlen)).
 Qed.
 
-(* §F 单调性加分件（逐项版；QleT' 面，Qle 仅证内）                     *)
+(* Section F: the monotonicity companion pieces (coefficientwise; the QleT'
+   face, Qle inside the proof only) *)
 
-(* 逐项非负 ⟹ 偏移积分非负（Qplus_le_compat 双肢：单项式非负肢 +        *)
-(*   归纳肢；系数索引偏移由 pint_coeff 的 S 分支定义性对齐）             *)
+(* Coefficientwise nonnegative implies a nonnegative offset integral (the two
+   Qplus_le_compat branches: the monomial nonnegativity branch + the induction
+   branch; the coefficient index offset aligns definitionally with the S
+   branch of pint_coeff) *)
 Lemma pint_integral_from_nonneg : forall (p : list Q) (k : nat),
   (forall i : nat, QleT' 0 (pint_coeff p i)) ->
   QleT' 0 (pint_integral_from p k).
@@ -1283,8 +1424,9 @@ Proof.
       cbn [pint_coeff] in Hcoeff. exact Hcoeff.
 Qed.
 
-(* 逐项 ≤（等长）⟹ 偏移积分 ≤：双肢 Qmult_le_compat_r（右因子 = 1/(k+1) *)
-(*   严格正肢经 pint_invS_pos）+ 归纳肢                                  *)
+(* Coefficientwise <= (equal lengths) implies the offset integral <=: the two
+   Qmult_le_compat_r branches (the right factor 1/(k+1) strictly positive via
+   pint_invS_pos) + the induction branch *)
 Lemma pint_integral_from_mono : forall (p q : list Q) (k : nat),
   length p = length q ->
   (forall i : nat, QleT' (pint_coeff p i) (pint_coeff q i)) ->
@@ -1304,22 +1446,21 @@ Proof.
         apply (Qmult_le_compat_r a b).
         -- apply QleT'_to_Qle.
            specialize (Hcoeff 0%nat). cbn [pint_coeff] in Hcoeff. exact Hcoeff.
-        -- apply Qlt_le_weak. apply pint_invS_pos.
+        -- apply Qlt_le_weak. apply QltT_to_Qlt. apply pint_invS_pos.
       * apply QleT'_to_Qle. apply IH.
         -- exact Hlen'.
         -- intros i. specialize (Hcoeff (Datatypes.S i)).
            cbn [pint_coeff] in Hcoeff. exact Hcoeff.
 Qed.
 
-(* 组装（0 偏移，QleT' 面） *)
+(* Assembly (0 offset, QleT' face) *)
 Theorem pint_integral_nonneg : forall p : list Q,
   (forall i : nat, QleT' 0 (pint_coeff p i)) ->
   QleT' 0 (pint_integral p).
 Proof.
   intros p H.
   unfold pint_integral.
-  apply pint_integral_from_nonneg.
-  exact H.
+  exact (pint_integral_from_nonneg p 0 H).
 Qed.
 
 Theorem pint_integral_mono : forall p q : list Q,
@@ -1329,10 +1470,11 @@ Theorem pint_integral_mono : forall p q : list Q,
 Proof.
   intros p q Hlen Hcoeff.
   unfold pint_integral.
-  apply pint_integral_from_mono; assumption.
+  exact (pint_integral_from_mono p q 0 Hlen Hcoeff).
 Qed.
 
-(* 假设审计留痕：Print Assumptions（编译期 stdout，verify 复核）        *)
+(* Assumption audit trail: Print Assumptions (compile-time stdout, rechecked
+   by verify) *)
 
 Print Assumptions pint_integral_pow_poly.
 Print Assumptions pint_integral_one.

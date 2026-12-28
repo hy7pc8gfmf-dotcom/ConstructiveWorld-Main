@@ -1,6 +1,6 @@
 (* ========================================================================= *)
 (* Module   : piu_zz_mu_assembly                                             *)
-(* Mission  : real-layer interface adapters for the pi irrationality measure *)
+(* Mission.     real-layer interface adapters for the pi irrationality measure *)
 (*            certificate in rate form |pi - q| >= c0/h(q)^8 (c0=1/71663616, *)
 (*            h(q) = 1 + denominator of q): conversion between the pointwise *)
 (*            distance certificate lw1m_dist_pt and the rate-form real_lt   *)
@@ -8,23 +8,23 @@
 (*            pins (kappa = 1/(2*c0) = 35831808, sigma = 7*tau = 14,        *)
 (*            tau = 2) aligning piu_mu_c0 = 1/(2*kappa) with c0; and the    *)
 (*            tau-th power cancellation lemma for piu_mu_criterion.         *)
-(* Dependencies: S01_BaseRing, S02_CauchyComplete, S03_QExp, S10_KVQuantTrig,*)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp, S10_KVQuantTrig,*)
 (*            PiEnvelope, LW0MLicBridge, LW1PiMeasure,                      *)
-(*            Local.LW0LeibSeparation, piu1932_tight_bound_instantiated,     *)
+(*            LW0LeibSeparation, piu1932_tight_bound_instantiated,     *)
 (*            piu_mu_criterion, piu_zz_bridge_real; Stdlib QArith, Qring,    *)
 (*            Lqa, Qpower.                                                  *)
-(* References: Zeilberger-Zudilin, Moscow J. Comb. Number Theory 9 (2020)   *)
+(* References. Zeilberger-Zudilin, Moscow J. Comb. Number Theory 9 (2020)   *)
 (*            407-419 (arXiv:1912.06345), Lemma 2; real_lt                  *)
 (*            (S02_CauchyComplete), lw1m_dist_pt (LW1PiMeasure),            *)
-(*            leibsep_metric_pi_transport (Local/LW0LeibSeparation).        *)
-(* Constructivity: every named statement is carried in Set (QltT, QltT',    *)
+(*            leibsep_metric_pi_transport (LW0LeibSeparation).        *)
+(* Constructivity. every named statement is carried in Set (QltT, QltT',    *)
 (*            QeqT, sigT); no unproved goals; no global assumptions; no     *)
 (*            classical logic; definitions transparent; lia/lra only as    *)
 (*            auxiliary linear-arithmetic steps inside proofs (piu1904 and  *)
 (*            piu_mu_criterion precedent).                                  *)
-(* Build    : full-literal COQLIB/ROCQLIB export, then coqc -native-compiler *)
+(* Build.       full-literal COQLIB/ROCQLIB export, then coqc -native-compiler *)
 (*            no -q with world tree, Local subtree and this directory as    *)
-(*            -Q roots (Rocq 9.1.0, thermal guard on every compile).        *)
+(*            -Q roots (Rocq 9.3.0, thermal guard on every compile).        *)
 (* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs.
@@ -39,7 +39,7 @@ Require Import S10_KVQuantTrig.
 Require Import PiEnvelope.
 Require Import LW0MLicBridge.
 Require Import LW1PiMeasure.
-Require Import Local.LW0LeibSeparation.
+Require Import LW0LeibSeparation.
 Require Import piu1932_tight_bound_instantiated.
 Require Import piu_mu_criterion.
 Require Import piu_zz_bridge_real.
@@ -158,6 +158,7 @@ Proof.
     apply Qlt_to_QltT.
     set (P := projT1 (real_metric real_pi_geom (real_const q)) k) in *.
     set (X := Qabs ((lw0m_xL k - q)%Q)) in *.
+    pose proof (QltT_to_Qlt _ _ HlowQ) as HlowQl.
     lra.
 Qed.
 

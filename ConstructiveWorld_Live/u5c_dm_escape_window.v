@@ -1,21 +1,33 @@
-(* 五字段指针｜使命：√2 牛顿序列 x(n) 的统一逃逸窗口件——对任意有理数 q = a/b，
-   逃逸点 n0 := Z.to_nat (Z.pos b) + 3 对全体 q 一致可行：ir2_e(n0) ≤ 1/(12 b²) 且
-   ir2_e(n0) < |q − x(n0)|（Qabs 见证形）。这是首个不依赖逐 q 分支选取窗口
-   位置的显式逃逸点定理：四分支（q≤0 / q²<2 / 2<q²∧q≤3/2 / q>3/2）共用同一
-   窗口，闭式分离常元 1/(12 b²) 路线的窗口件供给。
-   依赖：S01_BaseRing、S02_CauchyComplete、S03_QExp、SumInvFactEscape、
-   UpReqBanachNormOpp、UpReqIrrationalCriterion、UpReqSqrt3Irrational
-   （以上皆池内在册件，只读引用）；Stdlib QArith、Qabs、ZArith、Arith、
-   Bool、Lia、Setoid、Morphisms、Qfield。
-   对标行：UpReqSqrt3Irrational.v ir2_decay、ir2_e_step、ir2_delta_pow_le、
-   ir2_le_inv、ir2_inv_le、ir2_gap_lower、ir2_gap_upper_small、ir2_escape；
-   UpReqIrrationalCriterion.v lic_escape_window。
-   构造性注记：四语句语句面全 Set 层（sigT/And/QltT），零承认、零经典逻辑、
-   零全局假设位；证明体实质推导链＝归纳（e≤2^−(n+2)）＋三连换算
-   （delta_pow_le → qp_pow → le_inv）＋幂界归纳自携副本（dmew_pow12/dmew_pow4）
-   ＋四分支可判定分叉（Qlt_bool ×3 ＋ Qeq_dec）显式构造 n0=den(q)+3。
-   编译配方：source Live/toolchain/env.sh 后
-   rocq c -native-compiler no -q -Q . "" u5c_dm_escape_window.v。 *)
+(* ========================================================================= *)
+(* Module   : u5c_dm_escape_window                                          *)
+(* Mission.  Uniform escape-window supply for the Newton sequence x(n) of   *)
+(*   sqrt 2.  For every rational q = a/b the escape point                   *)
+(*   n0 := Z.to_nat (Z.pos b) + 3 works for all q at once:                  *)
+(*   ir2_e (n0) <= 1/(12 b^2) and ir2_e (n0) < |q - x(n0)| (Qabs witness    *)
+(*   form).  This is an explicit escape-point theorem that fixes the        *)
+(*   window position uniformly instead of choosing it branch by branch:     *)
+(*   the four branches (q <= 0, q^2 < 2, 2 < q^2 with q <= 3/2, q > 3/2)    *)
+(*   share the same window and the closed separation constant 1/(12 b^2).   *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp,                *)
+(*   SumInvFactEscape, UpReqBanachNormOpp, UpReqIrrationalCriterion,        *)
+(*   UpReqSqrt3Irrational; Stdlib QArith.QArith, QArith.Qabs,               *)
+(*   ZArith.ZArith, Arith.Arith, Bool.Bool, Lia, Setoid, Morphisms,         *)
+(*   Qfield. References. UpReqSqrt3Irrational.v (ir2_decay, ir2_e_step,  *)
+(*   ir2_delta_pow_le, ir2_le_inv, ir2_inv_le, ir2_gap_lower,               *)
+(*   ir2_gap_upper_small, ir2_escape); UpReqIrrationalCriterion.v           *)
+(*   (lic_escape_window, lic_qlt_bool_true, lic_qlt_bool_false_le).         *)
+(* Constructivity. All named faces are Set-carried: the two nat power       *)
+(*   bounds ride the boolean identity carrier NatLe, the Q order faces      *)
+(*   ride QeqT/QleT'/QltT, and the main theorem is sigT + And + QltT.       *)
+(*   Zero axioms, zero admits, zero classical logic; no statement face is   *)
+(*   Prop.  No Qed is used: there is no pure Prop bridge face, every named  *)
+(*   face closes transparent with Defined, so all conclusions extract.      *)
+(*   Constructive Prop reasoning (nat and Q induction, lia/nia              *)
+(*   linear-arithmetic discharges, Qeq algebra) is confined to proof        *)
+(*   bodies; no vm_compute anywhere.                                        *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> ""                   *)
+(*   u5c_dm_escape_window.v                                                 *)
+(* ========================================================================= *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -29,10 +41,11 @@ From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith
 From Stdlib Require Import Lia Setoid Morphisms Qfield.
 
 (* ============================================================ *)
-(* S1：nat 幂界自携副本（12b²≤2^(b+5)、4b²≤2^(b+3)）                    *)
+(* Section 1. nat power bounds on the NatLe boolean identity carrier:      *)
+(* 12*b^2 <= 2^(b+5) and 4*b^2 <= 2^(b+3).                                 *)
 (* ============================================================ *)
 
-Lemma dmew_pow12 : forall j : nat, (12 * (j * j) <= 2 ^ (j + 5))%nat.
+Lemma dmew_pow12 : forall j : nat, NatLe (12 * (j * j)) (2 ^ (j + 5)).
 Proof.
   assert (H32 : forall j : nat, (32 * j + 32 <= 2 ^ (j + 5))%nat).
   { induction j as [|j IH].
@@ -40,15 +53,16 @@ Proof.
     - replace ((Datatypes.S j) + 5)%nat with (Datatypes.S (j + 5))%nat by lia.
       rewrite (Nat.pow_succ_r' 2%nat (j + 5)).
       lia. }
+  intros j. apply NatLe_lift.
   induction j as [|j IH].
   - cbn. lia.
   - replace ((Datatypes.S j) + 5)%nat with (Datatypes.S (j + 5))%nat by lia.
     rewrite (Nat.pow_succ_r' 2%nat (j + 5)).
     replace (12 * (Datatypes.S j * Datatypes.S j))%nat with (12 * (j * j) + 24 * j + 12)%nat by ring.
     pose proof (H32 j) as Hx. lia.
-Qed.
+Defined.
 
-Lemma dmew_pow4 : forall j : nat, (4 * (j * j) <= 2 ^ (j + 3))%nat.
+Lemma dmew_pow4 : forall j : nat, NatLe (4 * (j * j)) (2 ^ (j + 3)).
 Proof.
   assert (H8 : forall j : nat, (8 * j + 8 <= 2 ^ (j + 3))%nat).
   { induction j as [|j IH].
@@ -56,16 +70,17 @@ Proof.
     - replace ((Datatypes.S j) + 3)%nat with (Datatypes.S (j + 3))%nat by lia.
       rewrite (Nat.pow_succ_r' 2%nat (j + 3)).
       lia. }
+  intros j. apply NatLe_lift.
   induction j as [|j IH].
   - cbn. lia.
   - replace ((Datatypes.S j) + 3)%nat with (Datatypes.S (j + 3))%nat by lia.
     rewrite (Nat.pow_succ_r' 2%nat (j + 3)).
     replace (4 * (Datatypes.S j * Datatypes.S j))%nat with (4 * (j * j) + 8 * j + 4)%nat by ring.
     pose proof (H8 j) as Hx. lia.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S2：Qinv 换算小件（半_inv = 乘二_inv）与衰减二件                       *)
+(* Section 2. the Qinv conversion (half reciprocal) and the decay faces.   *)
 (* ============================================================ *)
 
 Lemma dmew_inv_half : forall z : Z,
@@ -73,9 +88,10 @@ Lemma dmew_inv_half : forall z : Z,
 Proof.
   intro z. apply qeq_imp_qeqT. destruct z as [|p|p]; unfold Qeq;
     cbn [Z.mul Qinv Qmult Qnum Qden Pos.mul]; reflexivity.
-Qed.
+Defined.
 
-(* 语句一：e(n) ≤ 2^−(n+2)（归纳：基座 n=1 走 change，步进 ir2_e_step＋半_inv 换算） *)
+(* Statement one: e(n) <= 2^-(n+2).  Induction with base n = 1 by change,   *)
+(* step by ir2_e_step with the half-reciprocal conversion.                  *)
 Lemma dmew_e_pow_le : forall n : nat, (1 <= n)%nat ->
   QleT' (ir2_e n) (Qinv ((Z.of_nat (2 ^ (Datatypes.S (Datatypes.S n)))) # 1)).
 Proof.
@@ -107,9 +123,10 @@ Proof.
   intros n Hn. apply Qle_to_QleT'. destruct n as [|n'].
   - lia.
   - apply (Hmain n').
-Qed.
+Defined.
 
-(* 语句二：δ(n) ≤ 2^−n（delta_pow_le → qp_pow → le_inv 三连） *)
+(* Statement two: delta(n) <= 2^-n (the chain delta_pow_le -> qp_pow ->     *)
+(* le_inv).                                                                 *)
 Lemma dmew_delta_pow_inv : forall n : nat, (1 <= n)%nat ->
   QleT' (ir2_delta n) (Qinv ((Z.of_nat (2 ^ n)) # 1)).
 Proof.
@@ -124,10 +141,10 @@ Proof.
   - rewrite (Qmult_comm ((Z.of_nat (2 ^ n)) # 1) (ir2_delta n)).
     rewrite <- (ir2_qp_pow n).
     apply (ir2_delta_pow_le n Hn).
-Qed.
+Defined.
 
-(* 语句三：e 界——n ≥ den(q)+3 时 e(n) ≤ 1/(12 b²)）
-   链：dmew_e_pow_le → 2^(n+2) ≥ 2^(b+5) ≥ 12b² → ir2_inv_le 反向收尾 *)
+(* Statement three: the e bound -- for n >= den(q)+3, e(n) <= 1/(12 b^2).   *)
+(* Chain: dmew_e_pow_le -> 2^(n+2) >= 2^(b+5) >= 12 b^2 -> ir2_inv_le.      *)
 Lemma dmew_e_bnd : forall (b : positive) (n : nat),
   (Z.to_nat (Z.pos b) + 3 <= n)%nat ->
   QleT' (ir2_e n) ((Qinv ((12 * (Z.pos b * Z.pos b)) # 1))%Q).
@@ -140,7 +157,7 @@ Proof.
                       ((Z.of_nat (2 ^ (Datatypes.S (Datatypes.S n)))) # 1)).
     + pose proof (Pos2Z.is_pos b) as Hb0.
       unfold Qlt. cbn [Qnum Qden Qinv]. nia.
-    + pose proof (dmew_pow12 (Z.to_nat (Z.pos b))) as H12.
+    + pose proof (NatLe_drop _ _ (dmew_pow12 (Z.to_nat (Z.pos b)))) as H12.
       apply (proj1 (Nat2Z.inj_le _ _)) in H12.
       pose proof (Nat.pow_le_mono_r 2%nat (Z.to_nat (Z.pos b) + 5) (Datatypes.S (Datatypes.S n))
                     (ltac:(lia)) (ltac:(lia))) as Hpw.
@@ -150,13 +167,16 @@ Proof.
       cbn [Z.of_nat Pos.of_succ_nat Pos.succ] in H12.
       rewrite Hbt in H12.
       unfold Qle. cbn [Qnum Qden Qinv]. lia.
-Qed.
+Defined.
 
-(* Qinv 桥接引理（辅助结构豁免·使用于主件证体）：Qinv 定义面 match on Qnum，
-   非构造子分子（Z.mul 形）下 cbn 不归约、nia 面对不透明原子无法衔接——
-   主件 10 站点统一以此二件桥接：1p 折叠正分子为正分母形；lt 走 9-case 构造子归约。 *)
+(* Qinv bridge lemmas (used throughout the main theorem): Qinv reduces on   *)
+(* the Qnum match, so under a non-constructor numerator (a Z.mul face) cbn  *)
+(* does not reduce and nia cannot connect the opaque atoms.  The main       *)
+(* theorem uses these two at every conversion site: dmew_Qinv_1p folds a    *)
+(* positive numerator into a positive-denominator form; dmew_Qinv_lt goes   *)
+(* through the nine-constructor case reduction.                             *)
 Lemma dmew_Qinv_1p : forall p : positive, QeqT (Qinv ((Z.pos p) # 1)) (1 # p)%Q.
-Proof. intros p. apply qeq_imp_qeqT. unfold Qeq, Qinv. cbn [Qnum Qden]. lia. Qed.
+Proof. intros p. apply qeq_imp_qeqT. unfold Qeq, Qinv. cbn [Qnum Qden]. lia. Defined.
 
 Lemma dmew_Qinv_lt : forall u v : Z, (0 < u)%Z -> (u < v)%Z ->
   QltT (Qinv (v # 1)) (Qinv (u # 1)).
@@ -164,10 +184,11 @@ Proof.
   intros u v Hu Hv. apply Qlt_to_QltT.
   destruct u as [|pu|pu]; destruct v as [|pv|pv];
     unfold Qlt, Qinv; cbn [Qnum Qden]; try lia; nia.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* S3：统一逃逸窗口主件（n0 := den(q)+3 对全体 q 一致可行）                  *)
+(* Section 3. the uniform escape-window main theorem:                      *)
+(* n0 := den(q)+3 is feasible for every q at once.                         *)
 (* ============================================================ *)
 
 Theorem dmew_escape_closed_window : forall (a : Z) (b : positive),
@@ -206,7 +227,7 @@ Proof.
   - (* q > 0 *)
     pose proof (lic_qlt_bool_true 0%Q ((a # b)%Q) Hpos) as Hq0.
     destruct (Qlt_bool (((a # b)%Q) * ((a # b)%Q)) 2%Q) eqn:H2b.
-    + (* 分支二：q² < 2——x − q ≥ (2−q²)/3 ≥ 1/(3b²) > 1/(12b²) ≥ e 界 *)
+    + (* Branch two: q^2 < 2 -- x - q >= (2-q^2)/3 >= 1/(3b^2) > 1/(12b^2) >= the e bound. *)
       pose proof (lic_qlt_bool_true (((a # b)%Q) * ((a # b)%Q)) 2%Q H2b) as H2.
       exists (Z.to_nat (Z.pos b) + 3)%nat. split. lia.
       apply Qlt_to_QltT.
@@ -238,7 +259,7 @@ Proof.
            ++ exact (ir2_gap_lower (ir2_x (Z.to_nat (Z.pos b) + 3)) ((a # b)%Q)
                        (Qlt_le_weak _ _ Hq0) (Qlt_le_weak _ _ Hqx)
                        Hx_ub Hx_sq H2).
-    + (* q² ≥ 2：先以整隙排除 q² == 2，再入 q² > 2 两侧 *)
+    + (* q^2 >= 2: first exclude q^2 == 2 by the integer gap, then the two q^2 > 2 sides. *)
       pose proof (lic_qlt_bool_false_le (((a # b)%Q) * ((a # b)%Q)) 2%Q H2b)
         as Hge2.
       destruct (Qeq_dec (((a # b)%Q) * ((a # b)%Q)) 2%Q) as [Heq2 | Hne2].
@@ -247,7 +268,7 @@ Proof.
         -- pose proof (lic_qlt_bool_true 2%Q (((a # b)%Q) * ((a # b)%Q)) H2lt)
              as Hlt2.
            destruct (Qlt_bool (3#2)%Q ((a # b)%Q)) eqn:H32b.
-           ++ (* 分支四：q > 3/2——q − x ≥ q − 3/2 ≥ 1/(2b) > 1/(12b²) ≥ e 界 *)
+           ++ (* Branch four: q > 3/2 -- q - x >= q - 3/2 >= 1/(2b) > 1/(12b^2) >= the e bound. *)
               pose proof (lic_qlt_bool_true (3#2)%Q ((a # b)%Q) H32b) as H32.
               exists (Z.to_nat (Z.pos b) + 3)%nat. split. lia.
               apply Qlt_to_QltT.
@@ -285,9 +306,9 @@ Proof.
               exact (Qle_lt_trans (ir2_e (Z.to_nat (Z.pos b) + 3))
                       ((Qinv ((12 * (Z.pos b * Z.pos b)) # 1))%Q)
                       ((((a # b)%Q) - ir2_x (Z.to_nat (Z.pos b) + 3))%Q) He Hlt12).
-           ++ (* 分支三：2 < q² ∧ q ≤ 3/2——q − x ≥ (μ−δ)/3 ≥ 1/(4b²) > 1/(12b²)；
-                 δ ≤ 1/(4b²) 走 dmew_delta_pow_inv＋dmew_pow4，收尾走
-                 ir2_gap_upper_small（μ ≥ 1/b² 整隙肢为本件自建） *)
+           ++ (* Branch three: 2 < q^2 and q <= 3/2 -- q - x >= (mu-delta)/3 >= 1/(4b^2) > 1/(12b^2);
+                 delta <= 1/(4b^2) goes through dmew_delta_pow_inv with dmew_pow4, and the closing
+                 step through ir2_gap_upper_small (the mu >= 1/b^2 integer-gap arm is built here). *)
               pose proof (lic_qlt_bool_false_le (3#2)%Q ((a # b)%Q) H32b) as H32.
               exists (Z.to_nat (Z.pos b) + 3)%nat. split. lia.
               apply Qlt_to_QltT.
@@ -300,7 +321,7 @@ Proof.
                 - apply (ir2_inv_le ((4 * (Z.pos b * Z.pos b)) # 1)
                           ((Z.of_nat (2 ^ (Z.to_nat (Z.pos b) + 3))) # 1)).
                   + unfold Qlt. cbn [Qnum Qden Qinv]. nia.
-                  + pose proof (dmew_pow4 (Z.to_nat (Z.pos b))) as H4.
+                  + pose proof (NatLe_drop _ _ (dmew_pow4 (Z.to_nat (Z.pos b)))) as H4.
                     apply (proj1 (Nat2Z.inj_le _ _)) in H4.
                     rewrite !Nat2Z.inj_mul in H4.
                     cbn [Z.of_nat Pos.of_succ_nat Pos.succ] in H4.
@@ -367,13 +388,13 @@ Proof.
               ** reflexivity.
               ** apply (ir2_delta_ge0 (Z.to_nat (Z.pos b) + 3)).
               ** exact Hd5.
-        -- (* 2 ≤ q² 且 ¬(2 < q²)：q² == 2 与整隙矛盾 *)
+        -- (* 2 <= q^2 and not 2 < q^2: q^2 == 2 contradicts the integer gap. *)
            exfalso. apply Hne2.
            pose proof (lic_qlt_bool_false_le 2%Q (((a # b)%Q) * ((a # b)%Q)) H2lt)
              as Hle2.
            exact (Qle_antisym (((a # b)%Q) * ((a # b)%Q)) 2%Q Hle2 Hge2).
 
-  - (* 分支一：q ≤ 0——x − q ≥ 7/5 > 1/(12b²) ≥ e 界 *)
+  - (* Branch one: q <= 0 -- x - q >= 7/5 > 1/(12b^2) >= the e bound. *)
     pose proof (lic_qlt_bool_false_le 0%Q ((a # b)%Q) Hpos) as Hq0.
     exists (Z.to_nat (Z.pos b) + 3)%nat. split. lia.
     apply Qlt_to_QltT.
@@ -401,9 +422,18 @@ Proof.
                      (ir2_x (Z.to_nat (Z.pos b) + 3)) 0%Q (Qopp ((a # b)%Q)));
               [apply Qle_refl | exact Hnq]. }
         exact Hxq5.
-Qed.
+Defined.
 
+(* ============================================================ *)
+(* Section 4. assumption audit: one Print Assumptions per named face.      *)
+(* ============================================================ *)
+
+Print Assumptions dmew_pow12.
+Print Assumptions dmew_pow4.
+Print Assumptions dmew_inv_half.
 Print Assumptions dmew_e_pow_le.
 Print Assumptions dmew_delta_pow_inv.
 Print Assumptions dmew_e_bnd.
+Print Assumptions dmew_Qinv_1p.
+Print Assumptions dmew_Qinv_lt.
 Print Assumptions dmew_escape_closed_window.

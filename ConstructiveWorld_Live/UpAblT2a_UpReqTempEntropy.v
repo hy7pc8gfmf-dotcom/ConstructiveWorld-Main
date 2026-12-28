@@ -1,14 +1,34 @@
-(* ==========================================================================)
-   UpAblT2a_UpReqTempEntropy —— 假设消融工程 T2a （FA2 第 2 ·log 三面）；同域语句面
-   使命：本件形式化假设消融工程 T2a （FA2 第 2 ·log 三面）。
-   本件并载：uabT2a_align_log_req_compat_core / uabT2a_align_log_req_compat_klproj 语句面；假设消融工程 T2a （FA2 第 2 ·log 三面）；假设消融工程 T2a （FA2 第 2 ·log 三面）；uabT2a_fep_log_inv_one_inv / uabT2a_fep_log_exp_neg / uabT2a_fep_log_req_compat 语句面；假设消融工程 T2a （FA2 第 2 ·log 三面）；uabT2a_sigm2_req_log_exp_neg / uabT2a_sigm2_req_log_compat / uabT2a_sigm2_b_log_exp_neg 语句面。
-   依赖：S01_BaseRing, S02_CauchyComplete, S03_QExp, S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs, S07_RealSetoidExpLog, S08_RealMainlineDPO
-     S09_EntropyReal, S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit, S14_B5BatchBlock, S15_TailFEPUp, G05_LogSmall。
-   构造性：零公理、零承认式语句；语句面 Set 层承载，Print Assumptions 全 Closed。
-   编译配方：Rocq 9.1 coqc -native-compiler no -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — log-face alignment cluster: temperature-entropy group. *)
 
-(* ============================ §1 uabT2a_align_log_req_compat_core / uabT2a_align_log_req_compat_klproj 语句面 ============================ *)
+(** * UpAblT2a_UpReqTempEntropy: interface-slot alignment theorems for the
+      log/exp temperature-entropy face at the concrete Real instance
+      [RealEnhancedReal] of [RealInterfaceEnhancedSetoid].
+
+    Mission.  Eighteen interface slots of the log/exp temperature-entropy
+      face hold unconditionally at the Real instance: logarithm
+      compatibility under pointwise agreement (8 stations), the inverse
+      identity log(1/x) = −log x (4 stations), the exponential identity
+      log(e^{−u}) = −u (6 stations); every assumption slot reduces to a
+      data slot (a positivity witness); predicate positions carried by
+      the Set-valued relations [req]/[lt]; names in source order.
+
+    Dependencies.  [S01_BaseRing] through [S15_TailFEPUp], [G05_LogSmall];
+      interface = the argument-less Class [RealInterfaceEnhancedSetoid]
+      (module [RealInterfaceEnhancedMod]), instance [RealEnhancedReal].
+
+    References.  Slot faces carried verbatim (with [R := Real]) from the
+      interface segments of the modules imported below; content consumed
+      from the [G05_LogSmall] Real-layer closures ([logd_log_compat_real],
+      [logd_log_inv_one_inv_real], [logd_log_exp_neg_real]).
+
+    Constructivity.  All statements Set-carried ([req]/[lt] are
+      [Real -> Real -> Set]); every station closes by [Defined] (a
+      computable per-eps witness function); zero admitted items, no new
+      axioms; tail [Print Assumptions] report closure.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblT2a_UpReqTempEntropy.v]
+      compiles cleanly (exit 0); artifact bytes [436f7121 000160bc]. *)
+
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -27,305 +47,190 @@ Require Import S15_TailFEPUp.
 Require Import G05_LogSmall.
 Import RealInterfaceEnhancedMod.
 
-(* ---- 位1 ←UpReqAlign.v L81 log_req_compat（ReqAlignCore 节；逐字，R:=Real） ---- *)
+(* The interface class in this tree is unparameterized; its carrier is the
+   global Real.  The interface vocabulary below is bound to the global
+   concrete constants (the [G05_LogSmall] carrier convention), so every
+   statement face elaborates onto the Set-valued carriers of the supply
+   closures and extraction converges without casts. *)
+Notation req := real_eq.
+Notation zero := real_zero.
+Notation opp := real_opp.
+Notation lt := real_lt.
+Notation inv_pos := real_inv_pos.
+Notation exp_neg := real_exp_neg.
+Notation exp_neg_pos := real_exp_neg_pos.
+Notation log := real_log.
+
+(* ---- log compatibility (core alignment slot) ---- *)
 Theorem uabT2a_align_log_req_compat_core :
   forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
     req x y -> req (log x Hx) (log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
   exact (logd_log_compat_real x y Hx Hy Hxy).
-Qed.
+Defined.
 
-(* ---- 位2 ←UpReqAlign.v L704 log_req_compat（ReqKLProjection 节；逐字，R:=Real） ---- *)
+(* ---- log compatibility (KL-projection alignment slot) ---- *)
 Theorem uabT2a_align_log_req_compat_klproj :
   forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
     req x y -> req (log x Hx) (log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
   exact (logd_log_compat_real x y Hx Hy Hxy).
-Qed.
+Defined.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
-Print Assumptions uabT2a_align_log_req_compat_core.
-Print Assumptions uabT2a_align_log_req_compat_klproj.
-
-(* ============================ §2 假设消融工程 T2a （FA2 第 2 ·log 三面）（pReqAlign2 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import G05_LogSmall.
-Import RealInterfaceEnhancedMod.
-
-(* ---- 位1 ←UpReqAlign2.v L83 log_req_compat（Req2AlignCore 节；逐字，R:=Real） ---- *)
+(* ---- log compatibility (second alignment segment slot) ---- *)
 Theorem uabT2a_a2_log_req_compat :
   forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
     req x y -> req (log x Hx) (log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
   exact (logd_log_compat_real x y Hx Hy Hxy).
-Qed.
+Defined.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
-Print Assumptions uabT2a_a2_log_req_compat.
-
-(* ============================ §3 假设消融工程 T2a （FA2 第 2 ·log 三面）（pReqDist 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import G05_LogSmall.
-Import RealInterfaceEnhancedMod.
-
-(* ---- 位1 ←UpReqDist.v L1030 dist_log_inv_one_inv（逐字，R:=Real） ---- *)
+(* ---- inverse identity (distribution-layer slot): log(1/x) = −log x ---- *)
 Theorem uabT2a_dist_log_inv_one_inv :
   forall (x : Real) (Hx : lt zero x) (Hi : lt zero (inv_pos x Hx)),
     req (log (inv_pos x Hx) Hi) (opp (log x Hx)).
 Proof.
   intros x Hx Hi.
   exact (logd_log_inv_one_inv_real x Hx Hi).
-Qed.
+Defined.
 
-(* ---- 位2 ←UpReqDist.v L1033 dist_log_exp_neg（逐字，R:=Real） ---- *)
+(* ---- exponential identity (distribution-layer slot): log(e^{−u}) = −u ---- *)
 Theorem uabT2a_dist_log_exp_neg :
   forall u : Real, req (log (exp_neg u) (exp_neg_pos u)) (opp u).
 Proof.
   intro u.
   exact (logd_log_exp_neg_real u).
-Qed.
+Defined.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
-Print Assumptions uabT2a_dist_log_inv_one_inv.
-Print Assumptions uabT2a_dist_log_exp_neg.
-
-(* ============================ §4 uabT2a_fep_log_inv_one_inv / uabT2a_fep_log_exp_neg / uabT2a_fep_log_req_compat 语句面 ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import G05_LogSmall.
-Import RealInterfaceEnhancedMod.
-
-(* ==== ReqFEPAttn 节 ==== *)
-
-(* ---- 位1 ←UpReqFEPAttn.v L94 log_inv_one_inv（逐字，R:=Real） ---- *)
+(* ---- inverse identity (FEP-layer slot) ---- *)
 Theorem uabT2a_fep_log_inv_one_inv :
   forall (x : Real) (Hx : lt zero x) (Hi : lt zero (inv_pos x Hx)),
     req (log (inv_pos x Hx) Hi) (opp (log x Hx)).
 Proof.
   intros x Hx Hi.
   exact (logd_log_inv_one_inv_real x Hx Hi).
-Qed.
+Defined.
 
-(* ---- 位2 ←UpReqFEPAttn.v L97 log_exp_neg（逐字，R:=Real） ---- *)
+(* ---- exponential identity (FEP-layer slot) ---- *)
 Theorem uabT2a_fep_log_exp_neg :
   forall u : Real, req (log (exp_neg u) (exp_neg_pos u)) (opp u).
 Proof.
   intro u.
   exact (logd_log_exp_neg_real u).
-Qed.
+Defined.
 
-(* ---- 位3 ←UpReqFEPAttn.v L106 log_req_compat（逐字，R:=Real） ---- *)
+(* ---- log compatibility (FEP-layer slot) ---- *)
 Theorem uabT2a_fep_log_req_compat :
   forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
     req x y -> req (log x Hx) (log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
   exact (logd_log_compat_real x y Hx Hy Hxy).
-Qed.
+Defined.
 
-(* ==== ReqFEPLogZ 节（节内定义 lz_ 前缀位与本件无关） ==== *)
-
-(* ---- 位4 ←UpReqFEPAttn.v L348 log_inv_one_inv（逐字，R:=Real） ---- *)
+(* ---- inverse identity (log-zero segment slot) ---- *)
 Theorem uabT2a_lz_log_inv_one_inv :
   forall (x : Real) (Hx : lt zero x) (Hi : lt zero (inv_pos x Hx)),
     req (log (inv_pos x Hx) Hi) (opp (log x Hx)).
 Proof.
   intros x Hx Hi.
   exact (logd_log_inv_one_inv_real x Hx Hi).
-Qed.
+Defined.
 
-(* ---- 位5 ←UpReqFEPAttn.v L351 log_exp_neg（逐字，R:=Real） ---- *)
+(* ---- exponential identity (log-zero segment slot) ---- *)
 Theorem uabT2a_lz_log_exp_neg :
   forall u : Real, req (log (exp_neg u) (exp_neg_pos u)) (opp u).
 Proof.
   intro u.
   exact (logd_log_exp_neg_real u).
-Qed.
+Defined.
 
-(* ---- 位6 ←UpReqFEPAttn.v L353 log_req_compat（逐字，R:=Real） ---- *)
+(* ---- log compatibility (log-zero segment slot) ---- *)
 Theorem uabT2a_lz_log_req_compat :
   forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
     req x y -> req (log x Hx) (log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
   exact (logd_log_compat_real x y Hx Hy Hxy).
-Qed.
+Defined.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
-Print Assumptions uabT2a_fep_log_inv_one_inv.
-Print Assumptions uabT2a_fep_log_exp_neg.
-Print Assumptions uabT2a_fep_log_req_compat.
-Print Assumptions uabT2a_lz_log_inv_one_inv.
-Print Assumptions uabT2a_lz_log_exp_neg.
-Print Assumptions uabT2a_lz_log_req_compat.
-
-(* ============================ §5 假设消融工程 T2a （FA2 第 2 ·log 三面）（pReqMisc5 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import G05_LogSmall.
-Import RealInterfaceEnhancedMod.
-
-(* ---- 位1 ←UpReqMisc5.v L977 req_log_compat_slot（ReqDiffAlgebra 节；逐字单行形，R:=Real） ---- *)
+(* ---- log compatibility (single-line miscellaneous slot) ---- *)
 Theorem uabT2a_m5_req_log_compat_slot :
   forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y), req x y -> req (log x Hx) (log y Hy).
 Proof.
   intros x y Hx Hy Hxy.
   exact (logd_log_compat_real x y Hx Hy Hxy).
-Qed.
+Defined.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
-Print Assumptions uabT2a_m5_req_log_compat_slot.
-
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import G05_LogSmall.
-Import RealInterfaceEnhancedMod.
-
-(* ---- 位1 ←UpReqTempEntropy.v L64 dist_log_inv_one_inv（逐字，R:=Real） ---- *)
+(* ---- inverse identity (temperature-entropy slot) ---- *)
 Theorem uabT2a_te_dist_log_inv_one_inv :
   forall (x : Real) (Hx : lt zero x) (Hi : lt zero (inv_pos x Hx)),
     req (log (inv_pos x Hx) Hi) (opp (log x Hx)).
 Proof.
   intros x Hx Hi.
   exact (logd_log_inv_one_inv_real x Hx Hi).
-Qed.
+Defined.
 
-(* ---- 位2 ←UpReqTempEntropy.v L67 dist_log_exp_neg（逐字，R:=Real） ---- *)
+(* ---- exponential identity (temperature-entropy slot) ---- *)
 Theorem uabT2a_te_dist_log_exp_neg :
   forall u : Real, req (log (exp_neg u) (exp_neg_pos u)) (opp u).
 Proof.
   intro u.
   exact (logd_log_exp_neg_real u).
-Qed.
+Defined.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
-Print Assumptions uabT2a_te_dist_log_inv_one_inv.
-Print Assumptions uabT2a_te_dist_log_exp_neg.
-
-(* ============================ §6 uabT2a_sigm2_req_log_exp_neg / uabT2a_sigm2_req_log_compat / uabT2a_sigm2_b_log_exp_neg 语句面 ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import G05_LogSmall.
-Import RealInterfaceEnhancedMod.
-
-(* ---- 位1 ←UpSigMigrate2.v L117 req_log_exp_neg（逐字，R:=Real） ---- *)
+(* ---- exponential identity (signature-migration request slot) ---- *)
 Theorem uabT2a_sigm2_req_log_exp_neg :
   forall x : Real, req (log (exp_neg x) (exp_neg_pos x)) (opp x).
 Proof.
   intro x.
   exact (logd_log_exp_neg_real x).
-Qed.
+Defined.
 
-(* ---- 位2 ←UpSigMigrate2.v L120 req_log_compat（逐字，R:=Real） ---- *)
+(* ---- log compatibility (signature-migration request slot) ---- *)
 Theorem uabT2a_sigm2_req_log_compat :
   forall (a b : Real) (Ha : lt zero a) (Hb : lt zero b),
     req a b -> req (log a Ha) (log b Hb).
 Proof.
   intros a b Ha Hb Hab.
   exact (logd_log_compat_real a b Ha Hb Hab).
-Qed.
+Defined.
 
-(* ---- 位3 ←UpSigMigrate2.v L908 b_log_exp_neg（逐字，R:=Real） ---- *)
+(* ---- exponential identity (signature-migration base slot) ---- *)
 Theorem uabT2a_sigm2_b_log_exp_neg :
   forall x : Real, req (log (exp_neg x) (exp_neg_pos x)) (opp x).
 Proof.
   intro x.
   exact (logd_log_exp_neg_real x).
-Qed.
+Defined.
 
-(* ---- 位4 ←UpSigMigrate2.v L910 b_log_compat（逐字，R:=Real） ---- *)
+(* ---- log compatibility (signature-migration base slot) ---- *)
 Theorem uabT2a_sigm2_b_log_compat :
   forall (a b : Real) (Ha : lt zero a) (Hb : lt zero b),
     req a b -> req (log a Ha) (log b Hb).
 Proof.
   intros a b Ha Hb Hab.
   exact (logd_log_compat_real a b Ha Hb Hab).
-Qed.
+Defined.
 
-(* ---- PA 收尾段（逐件 Closed 判读） ---- *)
+(* ---- closure audit: per-station [Print Assumptions] ---- *)
+Print Assumptions uabT2a_align_log_req_compat_core.
+Print Assumptions uabT2a_align_log_req_compat_klproj.
+Print Assumptions uabT2a_a2_log_req_compat.
+Print Assumptions uabT2a_dist_log_inv_one_inv.
+Print Assumptions uabT2a_dist_log_exp_neg.
+Print Assumptions uabT2a_fep_log_inv_one_inv.
+Print Assumptions uabT2a_fep_log_exp_neg.
+Print Assumptions uabT2a_fep_log_req_compat.
+Print Assumptions uabT2a_lz_log_inv_one_inv.
+Print Assumptions uabT2a_lz_log_exp_neg.
+Print Assumptions uabT2a_lz_log_req_compat.
+Print Assumptions uabT2a_m5_req_log_compat_slot.
+Print Assumptions uabT2a_te_dist_log_inv_one_inv.
+Print Assumptions uabT2a_te_dist_log_exp_neg.
 Print Assumptions uabT2a_sigm2_req_log_exp_neg.
 Print Assumptions uabT2a_sigm2_req_log_compat.
 Print Assumptions uabT2a_sigm2_b_log_exp_neg.

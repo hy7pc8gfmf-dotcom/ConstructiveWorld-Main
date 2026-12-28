@@ -1,62 +1,32 @@
 (* ===================================================================== *)
-(*  abl_audit_base_v6.v —— 审计载体扩容 v6·S13 审计引擎自靠面直审闭合件      *)
-(* ===================================================================== *)
-(*  使命: Z 裸奔 Top（S13 0/63：审计引擎自身的可靠性面——「审计者谁来审计」  *)
-(*        问题在本库的具体形态）的甲形态直审闭合。本件 Require S13_NLiveAudit *)
-(*        （其 LCAudit Module 包壳经 repl Check 实拍后 Import），对审计引擎    *)
-(*        可靠性面三引擎五条真定理各铸一条轻量真使用载体（使用＝证明体真实  *)
-(*        行使上游定理非空壳），共五载体十一使用点：                        *)
-(*        ① abf_early_stop_fuel_and_run——序贯置信停止双面：燃料账主定理     *)
-(*          （early_stop_confidence，析取「停止条件满足∨燃料耗尽长度账」）  *)
-(*          在 threshold:=1、max_iter:=5、acc:=[[0]] 具体实例化使用，        *)
-(*          与早停计算面（停止条件真实例化消解零步、结果恒 [[0]] 与 PRNG 流无关）  *)
-(*          单语句 And 并载（Set 层 Id 翼×2）；                             *)
-(*        ② abf_early_stop_all_pass_concrete——早停合格主定理               *)
-(*          （early_stop_confidence'：停止即全员过线）在具体候选表 [[0]]、   *)
-(*          阈 1 的实例使用：Hstop 槽喂停止条件计算实拍，InT 槽喂表头见证，  *)
-(*          结论 QleT' 1（自洽分）Set 型比较面；                            *)
-(*        ③ abf_top_p_cumulative_concrete——top-p 截断累计主定理            *)
-(*          （top_p_cumulative_ge：p≤全质量⟹p≤前缀质量）在 p:=1、           *)
-(*          sorted:=[0;1]、均匀权实例使用：截断前缀 [0] 计算实拍＋结论经     *)
-(*          qle_to_qleT 桥升 QleT' Set 型（Qle 仅前提位，E364 判例合规）；   *)
-(*        ④ abf_q_branch_weight_conserved——PRNG 系随机游走分支权重守恒      *)
-(*          主定理（q_branch_weight）一般形逐字直引与具体实例（种子光线      *)
-(*          权 4 对半分两子光线 2+2=4，qid_intro+field 闭合）双使用；        *)
-(*        ⑤ abf_resample_fallback——审计重采样兜底主定理                    *)
-(*          （resample_terminates：过审∨回退安全序列，S01.Or:=A+B Set 层    *)
-(*          析取）在 default_seq:=[0] 部分实例化使用（实例化消解首参定位），       *)
-(*          与兜底计算面（审计恒拒、生成恒 [1]、两试后兜底回 [0]）并载。     *)
-(*  依赖: S01_BaseRing S02_CauchyComplete S12_B5RecycleSF S13_NLiveAudit    *)
-(*        （-Q 预编译树 vo_local_world_unified_0930 只读引用；QId/qid_intro  *)
-(*        出口命名空间经 S12 直 Require 入域）；                            *)
-(*        Stdlib（QArith/List/Arith/Lia/Extraction 出口舱）。               *)
-(*  构造性: 零承认语句、零经典逻辑、零 Prop 载体：语句面合取全 S01.And       *)
-(*        （:=A*B，Set 层），析取全 S01.Or（:=A+B，Set 层），等同全 S01.Id   *)
-(*        （Set 层），比较结论面全 QleT'/QId（Set 型）；上游 top-p 主定理    *)
-(*        出口前提位 Qle（stdlib Prop 原子谓词）沿 E364 判例（前提位不构成   *)
-(*        Set 层泄露）原样保留，本件证明体经 Qle_bool 判定面反射供给后由    *)
-(*        qle_to_qleT 桥升 Set 型出口；无 exists/Prop 连词、无否定形书写；  *)
-(*        证明体全 exact/apply/id_refl 显式项直交（born-green 全计算面）。   *)
-(*  编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&        *)
-(*        ulimit -s 65532 && nice -19 rocq c -native-compiler no            *)
-(*        -Q vo_local_world_unified_0930 "" <池>/abl_audit_base_v6.v          *)
-(*        （独占池 audit_base_v6/，道闸 ≤1，单件无池内链序）。                *)
-(*  核验注: ①S13 五主定理出口签名以 rocq repl Check 实拍为准——           *)
-(*        early_stop_confidence/early_stop_confidence'/top_p_cumulative_ge  *)
-(*        三件零节参直出；resample_terminates 实例化消解形首参 default_seq         *)
-(*        （LiveCore 节参唯一实例化消解位）实拍定位；q_branch_weight 顶层顶层零参  *)
-(*        （NBranch 节无节参）。②S13 审计引擎面在 Module LCAudit 包壳内     *)
-(*        （L1121-2092），plain Module 非自动导出，本件显式 Import 实拍。    *)
-(*        ③空壳甄别（CS 判例照办）：五定理语句面逐条实拍皆非空壳——          *)
-(*        early_stop_confidence 为 orb 析取燃料账（非 ->True 形）、          *)
-(*        early_stop_confidence' 结论落 QleT' 具体比较、top_p_cumulative_ge *)
-(*        归纳证 60+ 行非平凡、q_branch_weight 为 field 闭合守恒等式、       *)
-(*        resample_terminates 为 S01.Or 真析取；同面其他 sound/correct 名件  *)
-(*        （threshold_auditor_sound/parallel_audit_correct/post_audit_sound  *)
-(*        /audited_hallucination_zero/stateful_generation_consistent 等）   *)
-(*        留总账未入选（五条配额）。④abf_ 前缀全树 grep 零命中             *)
-(*        （uabf_ 系异前缀不撞）。⑤PRNG Record 构造子不具名——载体①②       *)
-(*        对 PRNG 流变元全称量化，回避构造子名耦合。                        *)
+(*  abl_audit_base_v6.v - audit-carrier expansion v6: direct audit of the  *)
+(*  audit engine's own reliability surface (five-carrier closure file).    *)
+(*  Mission. Five true-use carriers for five main theorems of the S13      *)
+(*  audit-engine reliability surface; use = the proof body genuinely       *)
+(*  exercises the upstream theorem (non-vacuous):                          *)
+(*  (1) abf_early_stop_fuel_and_run - early_stop_confidence (stop flag OR  *)
+(*  fuel-ledger disjunction) at threshold 1, 5 steps, acc [[0]], conjoined *)
+(*  with the zero-step sampling computation face (result constant [[0]]);  *)
+(*  (2) abf_early_stop_all_pass_concrete - early_stop_confidence' (a stop  *)
+(*  is a unanimous pass) at candidates [[0]], threshold 1;                *)
+(*  (3) abf_top_p_cumulative_concrete - top_p_cumulative_ge (mass bound of *)
+(*  the truncated prefix) at p=1, sorted [0;1], uniform weights;           *)
+(*  (4) abf_q_branch_weight_conserved - q_branch_weight general form plus  *)
+(*  seed-ray instance (weight 4 = 2+2 over two sub-rays);                  *)
+(*  (5) abf_resample_fallback - resample_terminates (audit pass OR safe    *)
+(*  fallback sequence) at fallback [0], plus its computation face.         *)
+(*  Dependencies. S01_BaseRing S02_CauchyComplete S12_B5RecycleSF          *)
+(*  S13_NLiveAudit (plain module LCAudit imported explicitly; QId and      *)
+(*  qid_intro arrive via S12); Stdlib QArith.QArith QArith.Qabs            *)
+(*  Lists.List Arith.Arith; Extraction exit bay at file end.               *)
+(*  References. abl_audit_base_v5, same-family in-tree precedent shape.    *)
+(*  Constructivity. Conjunctions S01.And, disjunctions S01.Or, equalities  *)
+(*  S01.Id / QId, comparisons QleT': all Set level; no Prop-valued         *)
+(*  statements, no classical logic. The Qle premise slot of                *)
+(*  top_p_cumulative_ge is fed via Qle_bool reflection (in-tree form).     *)
+(*  Build. source toolchain env; unset COQLIB ROCQLIB; ulimit -s 65532;    *)
+(*  rocq c -native-compiler no -q -Q <world-dir> "" abl_audit_base_v6.v    *)
+(*  (single -Q pool; world supplied by the Live tree generation).          *)
 (* ===================================================================== *)
 
 Require Import S01_BaseRing.
@@ -70,23 +40,28 @@ Local Open Scope Q_scope.
 Import S13_NLiveAudit.LCAudit.
 
 (* ============================================================ *)
-(* §0 内部管件舱（常量生成器与具体对象，非载体语句）                 *)
+(* Sec.0 Internal fittings bay (constant generators and concrete *)
+(* objects; not carrier statements)                              *)
 (* ============================================================ *)
 
-(* 常量抽取器：每次发放同一序列 [t] 并原样回传种子流（PRNG 流无关面）。 *)
+(* Constant drawer: emits the same sequence [t] on every call and returns  *)
+(* the seed stream unchanged (PRNG-stream-independent face).               *)
 Definition abf_const_draw (t : nat) : PRNG -> Sequence * PRNG :=
   fun p => (t :: nil, p).
 
-(* 均匀权重：每 token 权 1（top-p 具体实例用）。 *)
+(* Uniform weights: every token has weight 1 (used by the top-p concrete   *)
+(* instance).                                                              *)
 Definition abf_uniform_w (t : nat) : Q := 1%Q.
 
-(* 种子光线：位置原点、切线向 (1,0)、权 4、无历史比特、零累计偏转。 *)
+(* Seed ray: position origin, tangent (1,0), weight 4, no history bits,    *)
+(* zero accumulated deflection.                                            *)
 Definition abf_seed_ray : QRay :=
   Build_QRay 0 0 1 0 4 nil 0.
 
 (* ============================================================ *)
-(* §1 载体一·序贯置信停止（甲）：燃料账主定理具体实例＋早停计算面     *)
-(*    （Set 层 Id 翼×2，And 并载，双使用）                           *)
+(* Sec.1 Carrier 1 - sequential confidence stopping (A): fuel-ledger *)
+(* main theorem concrete instance + early-stop computation face      *)
+(* (Set-level Id wings x2, And-conjoined, double use)                *)
 (* ============================================================ *)
 
 Theorem abf_early_stop_fuel_and_run :
@@ -103,18 +78,22 @@ Theorem abf_early_stop_fuel_and_run :
             ((0%nat :: nil) :: nil)).
 Proof.
   intros prng0. split.
-  - (* 燃料账翼：主定理 threshold:=1、max_iter:=5、acc:=[[0]] 具体实例化 *)
-    (* （使用真行使——let 包络经转换展开严合）。                          *)
+  - (* Fuel-ledger wing: main theorem instantiated at threshold:=1,        *)
+    (* max_iter:=5, acc:=[[0]] (true use - the let envelope closes up to    *)
+    (* conversion).                                                         *)
     exact (early_stop_confidence 1 5%nat ((0%nat :: nil) :: nil)
              (abf_const_draw 0) prng0).
-  - (* 早停计算面：唯一候选 [0] 自洽分 1≥1，停止条件计算为真，           *)
-    (* 采样零步实例化消解，结果恒 [[0]] 与种子流无关（id_refl 定义性计算）。    *)
+  - (* Early-stop computation face: the sole candidate [0] has self-coherence *)
+    (* 1 >= 1, the stop condition computes to true, sampling takes zero steps, *)
+    (* and the result is constantly [[0]] regardless of the seed stream        *)
+    (* (id_refl, definitional).                                                *)
     exact id_refl.
 Qed.
 
 (* ============================================================ *)
-(* §2 载体二·序贯置信停止（乙）：早停合格主定理具体实例——             *)
-(*    停止即全员过线（结论 QleT' Set 型比较面）                        *)
+(* Sec.2 Carrier 2 - sequential confidence stopping (B): early-stop  *)
+(* pass main theorem concrete instance - a stop is a unanimous pass  *)
+(* (conclusion QleT', Set-level comparison face)                     *)
 (* ============================================================ *)
 
 Theorem abf_early_stop_all_pass_concrete :
@@ -123,18 +102,22 @@ Theorem abf_early_stop_all_pass_concrete :
         (QleT' 1 (self_consistency_score (0%nat :: nil) ((0%nat :: nil) :: nil))).
 Proof.
   intros prng0. split.
-  - (* 停止条件计算实拍：forallb 全员 Qle_bool 1 1＝true。 *)
+  - (* Stop condition computed: forallb sees every candidate pass the       *)
+    (* Qle_bool 1 1 = true test.                                            *)
     exact id_refl.
-  - (* 合格面：早停合格主定理 max_iter:=0 具体实例化，Hstop 槽喂第一翼，  *)
-    (* InT 槽先约化采样零步实例化消解形再落表头见证（使用真行使）。             *)
+  - (* Pass face: early-stop pass main theorem instantiated at max_iter:=0;  *)
+    (* the stop slot is fed the first wing, the membership slot receives the *)
+    (* reduced zero-step sampling shape and then the head witness (true use).*)
     apply (early_stop_confidence' 1 0%nat ((0%nat :: nil) :: nil)
              (abf_const_draw 0) prng0 id_refl (0%nat :: nil)).
     cbn [sample_until_confident fst]. apply InT_here.
 Qed.
 
 (* ============================================================ *)
-(* §3 载体三·top-p 截断：累计主定理具体实例——截断前缀计算实拍＋        *)
-(*    质量下界面（结论经 qle_to_qleT 桥升 QleT' Set 型，三使用点）      *)
+(* Sec.3 Carrier 3 - top-p truncation: cumulative main theorem       *)
+(* concrete instance - truncated prefix by computation + mass        *)
+(* lower bound (conclusion lands on the Set-typed QleT' of the       *)
+(* current tree generation)                                          *)
 (* ============================================================ *)
 
 Theorem abf_top_p_cumulative_concrete :
@@ -144,20 +127,24 @@ Theorem abf_top_p_cumulative_concrete :
                  (top_p_prefix 1 (0%nat :: 1%nat :: nil) abf_uniform_w))).
 Proof.
   split.
-  - (* 截断计算实拍：p=1>0 不空转；w 0=1 封顶命中 → 前缀恰 [0]。 *)
+  - (* Truncation computed: p=1>0 so no early cutoff; w 0 = 1 hits the cap   *)
+    (* so the prefix is exactly [0].                                         *)
     exact id_refl.
-  - (* 质量下界面：累计主定理 p:=1、sorted:=[0;1]、均匀权具体实例化；      *)
-    (* 前提 Qle 1 (1+(1+0)) 经 Qle_bool 判定面反射供给（前提位 E364 合规）， *)
-    (* 结论 Qle 经 qle_to_qleT 桥升 Set 型出口（使用真行使）。             *)
-    apply qle_to_qleT.
+  - (* Mass lower bound: cumulative main theorem instantiated at p:=1,       *)
+    (* sorted:=[0;1], uniform weights. The premise Qle 1 (1+(1+0)) is        *)
+    (* supplied by Qle_bool reflection with eq_refl (premise position,       *)
+    (* in-tree precedent); the upstream conclusion is already Set-typed      *)
+    (* QleT' in the current tree generation and lands on the goal directly   *)
+    (* (true use).                                                           *)
     apply (top_p_cumulative_ge 1 (0%nat :: 1%nat :: nil) abf_uniform_w).
     apply (proj1 (Qle_bool_iff 1 (qsum_w abf_uniform_w (0%nat :: 1%nat :: nil)))).
     exact eq_refl.
 Qed.
 
 (* ============================================================ *)
-(* §4 载体四·PRNG 系随机游走：分支权重守恒主定理一般形直引＋           *)
-(*    具体实例（种子光线权 4 对半分两子光线 2+2=4）双使用              *)
+(* Sec.4 Carrier 4 - PRNG random walk: branch-weight conservation    *)
+(* main theorem general form verbatim + concrete instance (seed      *)
+(* ray weight 4 splits into two sub-rays 2+2=4), double use          *)
 (* ============================================================ *)
 
 Theorem abf_q_branch_weight_conserved :
@@ -168,16 +155,20 @@ Theorem abf_q_branch_weight_conserved :
            4%Q).
 Proof.
   split.
-  - (* 一般形：主定理逐字直引（跨件直审本翼）。 *)
+  - (* General form: main theorem cited verbatim (cross-file direct audit    *)
+    (* wing).                                                                *)
     intros phi r. exact (q_branch_weight phi r).
-  - (* 具体实例：rw 子光线各 4/2，QId 经 qid_intro 入 field 闭合。 *)
+  - (* Concrete instance: each sub-ray carries weight 4/2; QId enters via     *)
+    (* qid_intro and closes by field.                                        *)
     cbn [abf_seed_ray q_branch rw fst snd].
     apply qid_intro. field.
 Qed.
 
 (* ============================================================ *)
-(* §5 载体五·审计重采样兜底：主定理 default_seq:=[0] 部分实例化        *)
-(*    （S01.Or:=A+B Set 层析取直出）＋兜底计算面双使用                 *)
+(* Sec.5 Carrier 5 - audit resampling fallback: main theorem with    *)
+(* leading section argument default_seq resolved at [0]              *)
+(* (S01.Or Set-level disjunction, direct) + fallback computation     *)
+(* face, double use                                                  *)
 (* ============================================================ *)
 
 Theorem abf_resample_fallback :
@@ -190,21 +181,26 @@ Theorem abf_resample_fallback :
           (0%nat :: nil)).
 Proof.
   split.
-  - (* 一般形：兜底主定理实例化消解首参 default_seq 定位 [0]（使用真行使）。 *)
+  - (* General form: fallback main theorem with its leading section argument  *)
+    (* default_seq located at [0] by explicit instantiation (true use).       *)
     intros post_aud g attempts.
     exact (resample_terminates (0%nat :: nil) post_aud g attempts).
-  - (* 具体实例：审计恒拒、生成恒 [1]、两次尝试后兜底回 [0]（计算实拍）。 *)
+  - (* Concrete instance: the audit always rejects, the generator always      *)
+    (* emits [1], and after two tries the fallback returns [0] (computation). *)
     exact id_refl.
 Qed.
 
 (* ============================================================ *)
-(* §6 尾舱·假设审计（S13 自靠面五主定理跨件直审＋本件五载体自审）      *)
-(*    判读判据：十一条全输出 Closed under the global context。         *)
-(*    前 6 条＝S13 审计引擎可靠性面主定理族的跨件追审（含 qle_to_qleT   *)
-(*    桥——载体③第三使用点；自靠面此前全树 PA 直审缺位，Z 裸奔 Top 本体）； *)
-(*    后 5 条＝本件五载体自审。                                        *)
-(*    注：Require 闭包含 S01-S12 全链，coqchk 环境公理面沿 CT1B 判例    *)
-(*    与逐定理 PA 定检分账，非本件引入。                                *)
+(* Sec.6 Tail bay - assumption audit (cross-file audit of the S13    *)
+(* reliability-surface main-theorem family + self-audit of the five  *)
+(* carriers). Expected reading: all eleven lines print               *)
+(* "Closed under the global context".                                *)
+(* First 6 = the S13 audit-engine reliability-surface main-theorem   *)
+(* family (including the qle_to_qleT bridge lemma adjacent to the    *)
+(* top-p conclusion); last 5 = the five carriers of this file.       *)
+(* Note: the Require closure spans the S01-S12 chain; the            *)
+(* environment-level closure audit is kept separate from the         *)
+(* per-theorem audit and is not introduced by this file.             *)
 (* ============================================================ *)
 
 Print Assumptions S13_NLiveAudit.LCAudit.early_stop_confidence.
@@ -220,7 +216,8 @@ Print Assumptions abf_q_branch_weight_conserved.
 Print Assumptions abf_resample_fallback.
 
 (* ============================================================ *)
-(* §7 出口舱：载体兼任提取端口（G3：提取面零魔数）                     *)
+(* Sec.7 Exit bay - carriers double as extraction ports            *)
+(* (the extraction face carries zero magic constants)              *)
 (* ============================================================ *)
 
 From Stdlib Require Import Extraction.

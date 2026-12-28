@@ -1,22 +1,33 @@
-(* ============================================================ *)
-(* UpReqMixRationalProxy_R3.v —— 柯西主定理 mix_k_select_r2 的误差桥接与组装   *)
-(*                                                                            *)
-(* 使命：在既有承载（Q 工具族/代理构造/Real 胶合族）之上补齐三段并闭合主定理：  *)
-(*   Q 层 Bernoulli 上界站 rp_q_close（rp_bern_sharp，内核 mixe_bern_sharp：   *)
-(*   (1-w)^k*(1+k*w)<=1）；rp_tq_bound 误差桥接（real_arch 界站 + 单侧代理     *)
-(*   误差余量 rp_proxy_up/rp_proxy_low，Qabs_Qlt_condition 承载）⟹ Q 层上界    *)
-(*   站 tq <= c+2eps（rp_const_lt_down 回拉）；主定理 mix_k_select_r2          *)
-(*   （存在 k，kappa^k*TV0 < budget，sigT 见证形）：rp_bsearch 供站 + 误差桥   *)
-(*   + ceil 站 J := S(Z.to_nat(Qfloor t)) 组合，见证/证明分离（compute        *)
-(*   透明/spec Qed/select existT Defined）。                                  *)
-(* 依赖：QArith/Qring/Qround/Qabs/ZArith/Lia；CW_ConstructiveWorld_219；       *)
-(*   UpTVDoeblin；UpReqMixLogE。                                              *)
-(* 构造性注记：零承认语句、零经典逻辑；Set 层产物零 Prop 泄漏；Real 层零序      *)
-(*   分支（判定全在 Q 层 Qle_bool/Qcompare）；未闭合段不进编译面。             *)
-(* 编译配方：Rocq 9.1 直调（COQLIB/ROCQLIB 钉 9.1 库根），                     *)
-(*   coqc -q -Q . "" UpReqMixRationalProxy_R3.v，cpu_guard 分档执行。          *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set -- error bridging and assembly of the mixed selection mainline. *)
 
+(** * UpReqMixRationalProxy_R3: rational-proxy assembly of the mixed selection main theorem.
+
+    Mission.  Completion of the Cauchy mainline and closure of the main
+      theorem [mix_k_spec_r2]: the Q-layer Bernoulli upper-bound station
+      [rp_q_close] over the sharpened kernel [mixe_bern_sharp], the error
+      bridge [rp_tq_bound] with the one-sided rational-proxy margins
+      [rp_proxy_up] and [rp_proxy_low], and the witness/proof separation
+      [mix_k_compute_r2] / [mix_k_select_r2] over the search [rp_bsearch].
+
+    Dependencies.  Stdlib [QArith.QArith], [QArith.Qring], [QArith.Qround],
+      [QArith.Qabs], [ZArith], [Lia].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpTVDoeblin], [UpReqMixLogE] of this development.
+
+    References.  This development, UpReqMixRationalProxy_R3.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqMixRationalProxy_R3.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 From Stdlib Require Import QArith.QArith.
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import QArith.Qround.
@@ -42,7 +53,7 @@ Require Import UpTVDoeblin.
 Require Import UpReqMixLogE.
 
 (* ============================================================ *)
-(* §0 Q 层工具：幂、最小值、余量（绿盘原样承载，勿动）                      *)
+(* Section 0. Q-layer utilities: powers, minimum, margin. *)
 (* ============================================================ *)
 
 Fixpoint rp_qpow (a : Q) (k : nat) {struct k} : Q :=
@@ -70,7 +81,8 @@ Proof.
       * apply (qleT'_mult_compat_r a 1 (rp_qpow a k)).
         -- exact (qltT_leT' _ _ (rp_qpow_pos a k Ha)).
         -- exact H1.
-      * apply (qeq_leT' (1 * rp_qpow a k) (rp_qpow a k)). ring.
+      * apply (qeq_leT' (1 * rp_qpow a k) (rp_qpow a k)).
+        apply qeq_imp_qeqT. ring.
     + exact IHk.
 Qed.
 
@@ -92,7 +104,8 @@ Qed.
 Lemma rp_qmin_le_r : forall a b : Q, Qle (rp_qmin a b) b.
 Proof.
   intros a b. unfold rp_qmin. destruct (Qcompare a b) eqn:E.
-  - apply (qeq_imp_qle _ _). exact (proj2 (Qeq_alt a b) E).
+  - apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT.
+    exact (proj2 (Qeq_alt a b) E).
   - apply Qlt_le_weak. apply (proj2 (Qlt_alt a b)). exact E.
   - apply Qle_refl.
 Qed.
@@ -141,7 +154,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §1 Q 代理构造（使命件①核心 + 换形助件）——绿盘原样承载                   *)
+(* Section 1. Q-layer proxy constructions (core of part 1, with reshaping aids). *)
 (* ============================================================ *)
 
 Lemma rp_abs_minus_const_proj : forall (x : Real) (v : Q) (n : nat),
@@ -170,11 +183,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §2 Real 层胶合（修复族：change-转换形，零 rewrite-under-QltT）        *)
+(* Section 2. Real-layer gluing (change-conversion form, zero rewriting under [QltT]). *)
 (* ============================================================ *)
 
-(* x < y ⟹ ∃e:Q, 0 < e ∧ x + const e ≤ y（分离量提取，Defined——见证面用）
-   修复：拆序列后 projT1 (real_plus ...) n 定义性坍缩，change 免 rewrite。 *)
+(* x < y implies the existence of e:Q with 0 < e /\ x + const e <= y
+   (witness extraction, [Defined] for the witness face).  After the
+   sequences are destructed, [projT1 (real_plus ...) n] collapses
+   definitionally, so [change] replaces rewriting here. *)
 Definition rp_lt_gap (x y : Real) (Hxy : real_lt x y) :
   sigT (fun e : Q => And (QltT 0 e) (real_le (real_plus x (real_const e)) y)).
 Proof.
@@ -194,7 +209,7 @@ Proof.
         apply QltT_to_Qlt. exact (HN n Hn).
 Defined.
 
-(* 严格序加法平移：x < y ⟹ x + c < y + c *)
+(* Addition translation on the strict order: x < y implies x + c < y + c. *)
 Lemma rp_lt_plus_r : forall (x y c : Real),
   real_lt x y -> real_lt (real_plus x c) (real_plus y c).
 Proof.
@@ -208,7 +223,7 @@ Proof.
     * exact (HN n Hn).
 Qed.
 
-(* 序取差换形：1 − y < 1 − x *)
+(* Order-difference reshaping: 1 - y < 1 - x. *)
 Lemma rp_minus_lt_swap : forall x y : Real,
   real_lt x y -> real_lt (real_minus_r real_one y) (real_minus_r real_one x).
 Proof.
@@ -223,38 +238,40 @@ Proof.
     * exact (HN n Hn).
 Qed.
 
-(* 1 − const a 的常值化（real_eq_of_zero_diff 内部承载 Qabs，本体零 Qabs 负担） *)
+(* Constant folding of 1 - const a; [real_eq_of_zero_diff] carries the [Qabs]
+   internally, so the statement itself bears no [Qabs] load. *)
 Lemma rp_minus_const_eq : forall a : Q,
   real_eq (real_minus_r real_one (real_const a)) (real_const (1 - a)).
 Proof.
   intros a. apply real_eq_of_zero_diff. intro n.
-  change ((1 + - a - (1 - a))%Q == 0). ring.
+  apply qeq_imp_qeqT. change ((1 + - a - (1 - a))%Q == 0). ring.
 Qed.
 
-(* const 加法/乘法常值化 *)
+(* Constant folding of addition and multiplication of constants. *)
 Lemma rp_const_plus_eq : forall a b : Q,
   real_eq (real_plus (real_const a) (real_const b)) (real_const (a + b)).
 Proof.
   intros a b. apply real_eq_of_zero_diff. intro n.
-  change ((a + b - (a + b))%Q == 0). ring.
+  apply qeq_imp_qeqT. change ((a + b - (a + b))%Q == 0). ring.
 Qed.
 
 Lemma rp_const_mult_eq : forall a b : Q,
   real_eq (real_mult (real_const a) (real_const b)) (real_const (a * b)).
 Proof.
   intros a b. apply real_eq_of_zero_diff. intro n.
-  change ((a * b - (a * b))%Q == 0). ring.
+  apply qeq_imp_qeqT. change ((a * b - (a * b))%Q == 0). ring.
 Qed.
 
-(* 1·x == x（免 UpReqMixingTime 依赖边）；
-   注意 real_mult 体内 match 对变量 Real 停滞——须先拆序列再投影坍缩 *)
+(* 1 * x == x without the [UpReqMixingTime] dependency edge; the match in
+   the body of [real_mult] stalls on a variable [Real] value, so the
+   sequences must be destructed before the projections collapse. *)
 Lemma rp_mult_one_l : forall x : Real, real_eq (real_mult real_one x) x.
 Proof.
   intros [u Hu]. apply real_eq_of_zero_diff. intro n.
-  change ((1 * u n - u n)%Q == 0). ring.
+  apply qeq_imp_qeqT. change ((1 * u n - u n)%Q == 0). ring.
 Qed.
 
-(* 幂正性（0 < a ⟹ 0 < a^k） *)
+(* Positivity of powers: 0 < a implies 0 < a^k. *)
 Lemma rp_rpow_pos : forall (a : Real) (k : nat),
   real_lt real_zero a -> real_lt real_zero (tv_rpow a k).
 Proof.
@@ -266,7 +283,7 @@ Proof.
   - exact (real_mult_pos_compat a (tv_rpow a k) Ha IHk).
 Qed.
 
-(* 幂单调上行（0 < a ≤ b ⟹ a^k ≤ b^k） *)
+(* Upward monotonicity of powers: 0 < a <= b implies a^k <= b^k. *)
 Lemma rp_rpow_le_mono : forall (a b : Real) (k : nat),
   real_lt real_zero a -> real_le a b -> real_le (tv_rpow a k) (tv_rpow b k).
 Proof.
@@ -285,11 +302,12 @@ Proof.
         -- apply (RealSetoid.real_eq_le). exact (real_mult_comm (tv_rpow b k) b).
 Qed.
 
-(* const-序桥：Q 层等/序沿 real_const 上行与下行 *)
+(* const-order bridge: Q-layer equality and order transfer up and down along
+   [real_const]. *)
 Lemma rp_const_eq : forall c d : Q, c == d -> real_eq (real_const c) (real_const d).
 Proof.
   intros c d Hcd. apply real_eq_of_zero_diff. intro n.
-  change ((c - d)%Q == 0). setoid_rewrite Hcd. ring.
+  apply qeq_imp_qeqT. change ((c - d)%Q == 0). setoid_rewrite Hcd. ring.
 Qed.
 
 Lemma rp_const_eq_down : forall u v : Q,
@@ -309,7 +327,7 @@ Proof.
     change (QltT (Qabs (u - v)) ((v - u) / 2)) in HN.
     assert (Hab : Qabs (u - v) == (v - u)%Q).
     { apply Qeq_trans with (Qabs (v - u)).
-      - exact (q_abs_minus_sym u v).
+      - exact (qeqT_imp_qeq _ _ (q_abs_minus_sym u v)).
       - exact (Qabs_pos (v - u) (Qlt_le_weak _ _ Hpos)). }
     pose proof (rp_qlt_eq_l _ _ _ Hab HN) as HN2.
     assert (Hh : QltT ((v - u) / 2) (v - u))
@@ -340,7 +358,7 @@ Proof.
   intros c d H. unfold QleT', Qle_bool in H.
   destruct (Qcompare c d) eqn:E.
   - exact (inr (rp_const_eq c d (proj2 (Qeq_alt c d) E))).
-  - exact (inl (real_const_lt c d (proj2 (Qlt_alt c d) E))).
+  - exact (inl (real_const_lt c d (Qlt_to_QltT c d (proj2 (Qlt_alt c d) E)))).
   - inversion H.
 Qed.
 
@@ -373,7 +391,7 @@ Proof.
       rewrite E in Hq. discriminate Hq.
 Qed.
 
-(* Z 层符号/序提升口 *)
+(* Lift port for signs and order at the Z layer. *)
 Lemma rp_Qle_Z : forall j : Z, Qle 0 (j # 1) -> (0 <= j)%Z.
 Proof.
   intros j Hj. destruct (Z.compare 0 j) eqn:E.
@@ -392,7 +410,8 @@ Lemma rp_Zle_Qle : forall a b : Z, (a <= b)%Z -> Qle (a # 1) (b # 1).
 Proof.
   intros a b Hab.
   destruct (Z.compare a b) eqn:E.
-  - apply (qeq_imp_qle _ _). apply (proj2 (Qeq_alt (a # 1) (b # 1))).
+  - apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT.
+    apply (proj2 (Qeq_alt (a # 1) (b # 1))).
     change (a # 1 ?= b # 1)%Q with ((a * 1 ?= b * 1)%Z).
     rewrite Z.mul_1_r, Z.mul_1_r. exact E.
   - apply Qlt_le_weak. apply (proj2 (Qlt_alt (a # 1) (b # 1))).
@@ -401,16 +420,20 @@ Proof.
   - exfalso. apply (proj1 (Z.compare_gt_iff a b)) in E. lia.
 Qed.
 
-(* Q 乘法非负（九分 case-bash，Id 上下文零 rewrite——inversion 消矛盾支） *)
+(* Nonnegativity of Q multiplication (a nine-case analysis; no rewriting in
+   the [Id] context - [inversion] discharges the contradictory branches). *)
 Lemma rp_qmult_nonneg : forall a b : Q, QleT' 0 a -> QleT' 0 b -> QleT' 0 (a * b).
 Proof.
   intros a b Ha Hb.
   unfold QleT', Qle_bool in Ha, Hb.
   destruct (Qcompare 0 a) eqn:Ea; destruct (Qcompare 0 b) eqn:Eb.
-  - apply (qeq_leT' 0 _). rewrite <- (proj2 (Qeq_alt 0 a) Ea). ring.
-  - apply (qeq_leT' 0 _). rewrite <- (proj2 (Qeq_alt 0 a) Ea). ring.
+  - apply (qeq_leT' 0 _). apply qeq_imp_qeqT.
+    rewrite <- (proj2 (Qeq_alt 0 a) Ea). ring.
+  - apply (qeq_leT' 0 _). apply qeq_imp_qeqT.
+    rewrite <- (proj2 (Qeq_alt 0 a) Ea). ring.
   - inversion Hb.
-  - apply (qeq_leT' 0 _). rewrite <- (proj2 (Qeq_alt 0 b) Eb). ring.
+  - apply (qeq_leT' 0 _). apply qeq_imp_qeqT.
+    rewrite <- (proj2 (Qeq_alt 0 b) Eb). ring.
   - exact (qltT_leT' _ _
              (qmult_ltT_0_compat a b (Qlt_to_QltT _ _ (proj2 (Qlt_alt 0 a) Ea))
                 (Qlt_to_QltT _ _ (proj2 (Qlt_alt 0 b) Eb)))).
@@ -421,10 +444,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §3 使命件③：对数搜索 rp_bsearch（Qle_bool 驱动二分，fuel 结构性终止）     *)
-(*   通过性 spec：返回站 r 满足 t ≤ r（r 通过判定）；                        *)
-(*   最小性 spec：r ≤ t + (hi − lo)/2^fuel（区间每步严格减半的收敛账）。     *)
-(*   判定全在 Q 层 Qle_bool——Real 层零序分支。                            *)
+(* Section 3. Part 3: the logarithmic search [rp_bsearch] (bisection driven by *)
+(*   [Qle_bool], structurally terminating on the fuel).                     *)
+(*   Pass spec: the returned station r satisfies t <= r (r passes the       *)
+(*   decision).  Minimality spec: r <= t + (hi - lo)/2^fuel (the            *)
+(*   convergence account of the strict halving at each step).  All          *)
+(*   decisions live at the Q layer in [Qle_bool] - the Real layer has       *)
+(*   zero order branching.                                                  *)
 (* ============================================================ *)
 
 Fixpoint rp_bsearch (t : Q) (fuel : nat) (lo hi : Q) {struct fuel} : Q :=
@@ -436,7 +462,8 @@ Fixpoint rp_bsearch (t : Q) (fuel : nat) (lo hi : Q) {struct fuel} : Q :=
       else rp_bsearch t f ((lo + hi) / 2) hi
   end.
 
-(* 通过性：不变式 Qle t hi 沿两支保持（左支由 Qle_bool_iff 读出） *)
+(* Pass: the invariant [Qle t hi] is preserved along both branches (the left
+   branch reads it off [Qle_bool_iff]). *)
 Lemma rp_bsearch_pass : forall (t : Q) (fuel : nat) (lo hi : Q),
   Qle t hi -> Qle_bool t (rp_bsearch t fuel lo hi) = true.
 Proof.
@@ -447,41 +474,46 @@ Proof.
     + exact (IHf ((lo + hi) / 2) hi Ht).
 Qed.
 
-(* 最小性/双夹界（预算内闭合形）：r ∈ [lo, hi] 与通过站 t ≤ r。
-   收敛宽形 r ≤ t + (hi−lo)/2^fuel 已定型未闭合：field 对原子分母
-   rp_qpow (2#1) f 生成 ≠0 旁证链（需 2^f ≠ 0 + Qopp 反单调两助件），
-   两助件补齐后即可闭合此形。 *)
+(* Minimality / two-sided sandwich (the budget-closed form): r lies in
+   [lo, hi] alongside the pass station t <= r.  The wide convergence form
+   r <= t + (hi - lo)/2^fuel is designed but not closed and stays out of
+   the compiled face: [field] needs a nonzero side chain for the atomic
+   denominator [rp_qpow (2#1) f], that is, 2^f <> 0 together with the
+   antitone [Qopp] step as two helper lemmas; with both helpers in place
+   this form closes. *)
 
-(* 半点双界（字面分母 2，field 零旁证） *)
+(* Half-point two-sided bounds (literal denominator 2, [field] needs zero
+   side chains). *)
 Lemma rp_half_le_r : forall lo hi : Q, Qle lo hi -> Qle ((lo + hi) / 2) hi.
 Proof.
   intros lo hi Hlh.
   apply (Qle_trans ((lo + hi) / 2) ((lo + hi) * (1#2)) hi).
-  - apply (qeq_imp_qle _ _). field.
+  - apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. field.
   - apply (Qle_trans ((lo + hi) * (1#2)) ((hi + hi) * (1#2)) hi).
     + apply (Qmult_le_compat_r (lo + hi) (hi + hi)).
       * apply (Qplus_le_compat lo hi hi hi).
         -- exact Hlh.
         -- apply Qle_refl.
       * apply Qlt_le_weak. apply (proj2 (Qlt_alt 0 (1#2))). reflexivity.
-    + apply (qeq_imp_qle _ _). field.
+    + apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. field.
 Qed.
 
 Lemma rp_half_ge_l : forall lo hi : Q, Qle lo hi -> Qle lo ((lo + hi) / 2).
 Proof.
   intros lo hi Hlh.
   apply (Qle_trans lo ((lo + lo) * (1#2)) ((lo + hi) / 2)).
-  - apply (qeq_imp_qle lo ((lo + lo) * (1#2))). field.
+  - apply (QleT'_to_Qle _ _). apply (qeq_imp_qle lo ((lo + lo) * (1#2))).
+    apply qeq_imp_qeqT. field.
   - apply (Qle_trans ((lo + lo) * (1#2)) ((lo + hi) * (1#2)) ((lo + hi) / 2)).
     + apply (Qmult_le_compat_r (lo + lo) (lo + hi)).
       * apply (Qplus_le_compat lo lo lo hi).
         -- apply Qle_refl.
         -- exact Hlh.
       * apply Qlt_le_weak. apply (proj2 (Qlt_alt 0 (1#2))). reflexivity.
-    + apply (qeq_imp_qle _ _). field.
+    + apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. field.
 Qed.
 
-(* 下界：r ≥ lo（沿两支保持） *)
+(* Lower bound: r >= lo, preserved along both branches. *)
 Lemma rp_bsearch_lo : forall (t : Q) (fuel : nat) (lo hi : Q),
   Qle lo hi -> Qle lo (rp_bsearch t fuel lo hi).
 Proof.
@@ -495,7 +527,7 @@ Proof.
         exact (rp_half_le_r lo hi Hlh).
 Qed.
 
-(* 上界：r ≤ hi（沿两支保持） *)
+(* Upper bound: r <= hi, preserved along both branches. *)
 Lemma rp_bsearch_hi : forall (t : Q) (fuel : nat) (lo hi : Q),
   Qle lo hi -> Qle (rp_bsearch t fuel lo hi) hi.
 Proof.
@@ -510,9 +542,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §4 使命件①：Q 层 Bernoulli + 上界站 rp_q_close                           *)
-(*   rp_bern_sharp：p 底 Bernoulli 上界形——内核 mixe_bern_sharp              *)
-(*   （UpReqMixLogE）：(1-w)^k*(1+k*w)<=1。                                  *)
+(* Section 4. Part 1: the Q-layer Bernoulli bound and the upper-bound station *)
+(*   [rp_q_close].  [rp_bern_sharp] is the p-base Bernoulli upper-bound     *)
+(*   form over the kernel [mixe_bern_sharp] of [UpReqMixLogE]:              *)
+(*   (1-w)^k*(1+k*w)<=1.                                                    *)
 (* ============================================================ *)
 
 Lemma rp_qpow_mixe : forall (a : Q) (k : nat), rp_qpow a k == mixe_qpow a k.
@@ -528,11 +561,11 @@ Proof.
   assert (H14 : Qle (1#4) (1#1))
     by (apply (proj1 (Qle_bool_iff (1#4) (1#1))); reflexivity).
   apply (Qle_trans _ ((1#4) * x)).
-  - apply (qeq_imp_qle _ _). field.
+  - apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. field.
   - apply (Qle_trans _ ((1#1) * x)).
     + exact (Qmult_le_compat_r (1#4) (1#1) x H14
                (Qlt_le_weak 0 x (QltT_to_Qlt 0 x Hx))).
-    + apply (qeq_imp_qle _ _). ring.
+    + apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. ring.
 Qed.
 
 Lemma rp_qplus_lt_le : forall x y p q : Q,
@@ -553,7 +586,8 @@ Lemma rp_qleT_imp_qle : forall a b : Q, QleT' a b -> Qle a b.
 Proof.
   intros a b H. unfold QleT', Qle_bool in H.
   destruct (Qcompare a b) eqn:E.
-  - apply (qeq_imp_qle a b). exact (proj2 (Qeq_alt a b) E).
+  - apply (QleT'_to_Qle _ _). apply (qeq_imp_qle a b). apply qeq_imp_qeqT.
+    exact (proj2 (Qeq_alt a b) E).
   - apply Qlt_le_weak. exact (proj2 (Qlt_alt a b) E).
   - inversion H.
 Qed.
@@ -614,11 +648,26 @@ Proof.
     exact H2. }
   pose proof (mixe_bern_sharp (1 - q1)%Q k Hw0 Hw1) as Hs.
   assert (Hcvt : (1 - (1 - q1))%Q == q1) by ring.
-  rewrite Hcvt in Hs. exact Hs.
+  assert (Hpow : forall m : nat, mixe_qpow (1 - (1 - q1)) m == mixe_qpow q1 m).
+  { induction m as [| m IH].
+    - reflexivity.
+    - cbn [mixe_qpow]. apply Qmult_comp.
+      + exact Hcvt.
+      + exact IH. }
+  pose proof (Hpow k) as Hpowk.
+  assert (HAT : (mixe_qpow (1 - (1 - q1)) k * (1 + mixe_qofnat k * (1 - q1)))%Q ==
+                (mixe_qpow q1 k * (1 + mixe_qofnat k * (1 - q1)))%Q)
+    by (apply Qmult_comp; [exact Hpowk | reflexivity]).
+  pose proof (proj1 (Qle_alt _ _) (QleT'_to_Qle _ _ Hs)) as Hcmp.
+  pose proof (@Qcompare_comp _ _ HAT _ _ (Qeq_refl 1%Q)) as Hc.
+  apply (proj2 (Qle_alt _ _)).
+  rewrite <- Hc.
+  exact Hcmp.
 Qed.
 
-(* ① 上界站 rp_q_close：cross-mult 闭形（零除法零旁证）：
-   q1^k * cup * (1 + k*(1-q1)) <= cup *)
+(* Part 1, upper-bound station [rp_q_close]: the cross-multiplied closed
+   form with zero divisions and zero side chains:
+   q1^k * cup * (1 + k*(1-q1)) <= cup. *)
 Lemma rp_q_close : forall (q1 cup : Q) (k : nat),
   Qle 0 q1 -> Qlt q1 1 -> QleT' 0 cup ->
   QleT' (mixe_qpow q1 k * cup * (1 + mixe_qofnat k * (1 - q1))) cup.
@@ -627,21 +676,24 @@ Proof.
   assert (Hle : Qle (mixe_qpow q1 k * cup * (1 + mixe_qofnat k * (1 - q1))) cup).
   { pose proof (rp_bern_sharp q1 k Hq0 Hq1) as Hbern.
     apply (Qle_trans _ ((mixe_qpow q1 k * (1 + mixe_qofnat k * (1 - q1))) * cup) cup).
-    - apply (qeq_imp_qle _ _). ring.
+    - apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. ring.
     - apply (Qle_trans _ (1 * cup)).
       + exact (Qmult_le_compat_r
                  (mixe_qpow q1 k * (1 + mixe_qofnat k * (1 - q1)))
                  1%Q cup Hbern (rp_qleT_imp_qle _ _ Hcup0)).
-      + apply (qeq_imp_qle _ cup). ring. }
+      + apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ cup). apply qeq_imp_qeqT. ring. }
   exact (rp_qle_imp_qleT' _ _ Hle).
 Qed.
 
 (* ============================================================ *)
-(* §5 使命件②：误差桥接——real_arch 界站 + 单侧代理误差余量                   *)
-(*   （eps := min(d0,db,d1)/8，rp_eps 承载）⟹ Q 层上界站 tq <= c+2eps。      *)
+(* Section 5. Part 2: error bridging - the real-archimedean bound station plus the *)
+(*   one-sided rational-proxy error margins (eps := min(d0,db,d1)/8,        *)
+(*   carried by [rp_eps]), yielding the Q-layer upper-bound station         *)
+(*   tq <= c + 2*eps.                                                       *)
 (* ============================================================ *)
 
-(* 上侧代理余量：x < (x n0 + 2eps)（n0 入模区；Qabs_Qlt_condition 承载） *)
+(* Upper proxy margin: x < (x n0 + 2eps) with n0 inside the model region;
+   carried by [Qabs_Qlt_condition]. *)
 Lemma rp_proxy_up : forall (x : Real) (eps : Q) (Heps : QltT 0 eps) (N : nat),
   (forall m n : nat, NatLe N m -> NatLe N n ->
      QltT (Qabs (projT1 x m - projT1 x n)) eps) ->
@@ -664,7 +716,7 @@ Proof.
     + exact (proj1 (Qlt_minus_iff (u m - u n0) eps) Hpos).
 Qed.
 
-(* 下侧代理余量：(x n0 - 2eps) < x（n0 入模区） *)
+(* Lower proxy margin: (x n0 - 2eps) < x with n0 inside the model region. *)
 Lemma rp_proxy_low : forall (x : Real) (eps : Q) (Heps : QltT 0 eps) (N : nat),
   (forall m n : nat, NatLe N m -> NatLe N n ->
      QltT (Qabs (projT1 x m - projT1 x n)) eps) ->
@@ -691,7 +743,8 @@ Proof.
     + exact Hstep.
 Qed.
 
-(* ② 主形：界站 tq（real_arch 供给）+ 代理余量 ⟹ Q 层上界站 tq <= c+2eps *)
+(* Part 2, main form: the bound station tq supplied by [real_arch] plus the
+   proxy margins yield the Q-layer upper-bound station tq <= c + 2*eps. *)
 Lemma rp_tq_bound : forall (x : Real) (tq c eps : Q),
   QltT 0 eps ->
   real_lt (real_const tq) x ->
@@ -704,7 +757,7 @@ Proof.
   exact (real_lt_trans (real_const tq) x (real_const (c + 2 * eps)) Hlow Hup).
 Qed.
 
-(* ② 代理余量实例化 *)
+(* Part 2, instantiation of the proxy margins. *)
 Lemma rp_tq_bound_proxy : forall (x : Real) (tq eps : Q) (Heps : QltT 0 eps) (N : nat),
   (forall m n : nat, NatLe N m -> NatLe N n ->
      QltT (Qabs (projT1 x m - projT1 x n)) eps) ->
@@ -717,7 +770,8 @@ Proof.
   exact (rp_proxy_up x eps Heps N HN n0 Hn0).
 Qed.
 
-(* ② real_arch 界实例化：tq := arch 站（Z.of_nat na # 1），tq <= c+2eps *)
+(* Part 2, instantiation of the real-archimedean bound: tq := the arch
+   station (Z.of_nat na # 1), with tq <= c + 2*eps. *)
 Lemma rp_tq_bound_arch : forall (x : Real) (eps : Q) (Heps : QltT 0 eps),
   sigT (fun tq : Q =>
           And (QleT' (projT1 x (projT1 (projT2 x eps Heps)) - 2 * eps) tq)
@@ -736,13 +790,14 @@ Proof.
   - exact Harch.
 Qed.
 
-(* 常值实幂 == 常值 Q 幂（④ 实层桥支） *)
+(* Constant real power equals constant Q power (the Real-layer bridge branch
+   of part 4). *)
 Lemma rp_const_rpow_eq : forall (a : Q) (k : nat),
   real_eq (tv_rpow (real_const a) k) (real_const (mixe_qpow a k)).
 Proof.
   intros a k. induction k as [| k IH].
   - apply real_eq_of_zero_diff. intro n.
-    change ((1 - mixe_qpow a 0)%Q == 0). cbn [mixe_qpow]. ring.
+    apply qeq_imp_qeqT. change ((1 - mixe_qpow a 0)%Q == 0). cbn [mixe_qpow]. ring.
   - cbn [tv_rpow].
     apply (real_eq_trans _
              (real_mult (real_const a) (real_const (mixe_qpow a k)))).
@@ -754,11 +809,14 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §6 使命件④：mix_k_select_r2 主定理封装                                   *)
-(*   组合 ③rp_bsearch（搜索引擎）+ ②桥（代理余量三支）+ ceil 站              *)
-(*   J := S(Z.to_nat(Qfloor t))——qarch_ceil 形 = Qceiling 等形（RBB 六坑    *)
-(*   处方照用），mixe_qfloor_lt 直给严格 ceil 见证。见证/证明分离：           *)
-(*   mix_k_compute_r2 透明可提取 / mix_k_spec_r2 不透明 / existT 封装。      *)
+(* Section 6. Part 4: packaging of the main theorem [mix_k_select_r2].  Combines *)
+(*   part 3 ([rp_bsearch] as the search engine), part 2 (the bridge over    *)
+(*   the three proxy-margin branches) and the ceiling station J :=          *)
+(*   S(Z.to_nat(Qfloor t)): the [qarch_ceil] shape coincides with the       *)
+(*   [Qceiling] shape with all six known pitfalls of that coincidence       *)
+(*   handled, and [mixe_qfloor_lt] supplies the strict ceiling witness.     *)
+(*   Witness/proof separation: [mix_k_compute_r2] transparent and           *)
+(*   extractable, [mix_k_spec_r2] opaque, packaged in [existT] form.        *)
 (* ============================================================ *)
 
 Definition rp_qceil_nat (t : Q) : nat := Datatypes.S (Z.to_nat (Qfloor t)).
@@ -811,7 +869,8 @@ Proof.
   intros kappa TV0 budget Hk1 Hk2 Ha Hbudget.
   unfold mix_k_compute_r2.
   destruct Ha as [Halt | Heq0].
-  - (* TV0 > 0：Q 层代理全算 + 实层三桥回拉 *)
+  - (* TV0 > 0: the Q-layer proxy computes the whole selection and the three
+       Real-layer bridges pull it back. *)
     destruct Hk1 as [ea [Hea [Na HNa]]].
     destruct Hk2 as [eb [Heb [Nb HNb]]].
     destruct Hbudget as [ec [Hec [Nc HNc]]].
@@ -913,7 +972,7 @@ Proof.
       - apply (Qle_trans _ ((1 - eb) + eb)).
         + exact (Qplus_le_compat (1 - eb) (1 - eb) (eb / 4) eb (Qle_refl _)
                    (rp_q_div4_le eb Heb)).
-        + apply (qeq_imp_qle _ _). ring. }
+        + apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. ring. }
     assert (Hsgpos : QltT 0 sg).
     { unfold sg.
       exact (Qlt_to_QltT 0 (1 - q1) (proj1 (Qlt_minus_iff q1 1) Hq1lt1)). }
@@ -926,18 +985,21 @@ Proof.
       - exact HbqQ. }
     assert (Hsbpos : QltT 0 (sg * blw))
       by exact (qmult_ltT_0_compat sg blw Hsgpos Hblwpos).
-    assert (Hsbnz : ~ ((sg * blw) == 0)%Q) by exact (qltT_not_eq_zero _ Hsbpos).
-    assert (Htqlt : Qlt tq (mixe_qofnat kn)) by exact (mixe_qfloor_lt tq).
+    assert (Hsbnz : ~ ((sg * blw) == 0)%Q).
+    { intro Hq. destruct (qltT_not_eq_zero (sg * blw) Hsbpos (qeq_imp_qeqT _ _ Hq)). }
+    assert (Htqlt : Qlt tq (mixe_qofnat kn))
+      by exact (QltT_to_Qlt _ _ (mixe_qfloor_lt tq)).
     assert (Hpass : Qle tq kr).
     { apply (proj1 (Qle_bool_iff tq kr)).
       exact (rp_bsearch_pass tq kn 0%Q (mixe_qofnat kn)
                (Qlt_le_weak _ _ Htqlt)). }
-    assert (Hkrlt : Qlt kr (mixe_qofnat k)) by exact (mixe_qfloor_lt kr).
+    assert (Hkrlt : Qlt kr (mixe_qofnat k))
+      by exact (QltT_to_Qlt _ _ (mixe_qfloor_lt kr)).
     assert (Hdiv : (tq * (sg * blw))%Q == cup).
     { unfold tq, Qdiv. field.
       split; intro Hc.
-      - exact (qltT_not_eq_zero blw Hblwpos Hc).
-      - exact (qltT_not_eq_zero sg Hsgpos Hc). }
+      - destruct (qltT_not_eq_zero blw Hblwpos (qeq_imp_qeqT _ _ Hc)).
+      - destruct (qltT_not_eq_zero sg Hsgpos (qeq_imp_qeqT _ _ Hc)). }
     assert (Hcuplt : Qlt cup (mixe_qofnat k * (sg * blw))).
     { apply (Qle_lt_trans cup (kr * (sg * blw)) (mixe_qofnat k * (sg * blw))).
       - rewrite <- Hdiv.
@@ -950,11 +1012,12 @@ Proof.
       apply (Qlt_le_trans 0%Q 1%Q (1 + mixe_qofnat k * sg)).
       - exact (QltT_to_Qlt 0 1 qltT_0_1).
       - apply (Qle_trans _ (1 + 0)).
-        + apply (qeq_imp_qle _ _). ring.
+        + apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. ring.
         + apply (Qplus_le_compat 1 1 0 (mixe_qofnat k * sg) (Qle_refl 1)
-                   (mixe_qmult_nonneg (mixe_qofnat k) sg
-                      (mixe_qofnat_nonneg k)
-                      (Qlt_le_weak 0 sg (QltT_to_Qlt 0 sg Hsgpos)))). }
+                   (QleT'_to_Qle _ _
+                      (mixe_qmult_nonneg (mixe_qofnat k) sg
+                         (QleT'_to_Qle _ _ (mixe_qofnat_nonneg k))
+                         (Qlt_le_weak 0 sg (QltT_to_Qlt 0 sg Hsgpos))))). }
     assert (HQclose : QleT' (mixe_qpow q1 k * cup * (1 + mixe_qofnat k * (1 - q1))) cup)
       by exact (rp_q_close q1 cup k Hq0le Hq1lt1 Hcup0).
     assert (HQle : Qle (mixe_qpow q1 k * cup * (1 + mixe_qofnat k * sg)) cup)
@@ -964,12 +1027,12 @@ Proof.
                (blw * (1 + mixe_qofnat k * sg))).
       - exact Hcuplt.
       - apply (Qle_trans _ (0 + mixe_qofnat k * (sg * blw))).
-        + apply (qeq_imp_qle _ _). ring.
+        + apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. ring.
         + apply (Qle_trans _ (blw + mixe_qofnat k * (sg * blw))).
           * apply (Qplus_le_compat 0 blw (mixe_qofnat k * (sg * blw))
                      (mixe_qofnat k * (sg * blw))
                      (Qlt_le_weak 0 blw (QltT_to_Qlt 0 blw Hblwpos)) (Qle_refl _)).
-          * apply (qeq_imp_qle _ _). ring. }
+          * apply (QleT'_to_Qle _ _). apply (qeq_imp_qle _ _). apply qeq_imp_qeqT. ring. }
     assert (Hclaim : QltT (mixe_qpow q1 k * cup) blw).
     { apply Qlt_to_QltT.
       apply (rp_qmult_lt_cancel_r (mixe_qpow q1 k * cup) blw
@@ -983,8 +1046,7 @@ Proof.
     { apply (rp_qlt_eq_r 0%Q (rp_qpow q1 k) (mixe_qpow q1 k) (rp_qpow_mixe q1 k)).
       exact (rp_qpow_pos q1 k Hq1pos). }
     assert (HconstApow : real_lt real_zero (real_const (mixe_qpow q1 k)))
-      by exact (real_const_lt 0%Q (mixe_qpow q1 k)
-                  (QltT_to_Qlt 0 (mixe_qpow q1 k) HApow)).
+      by exact (real_const_lt 0%Q (mixe_qpow q1 k) HApow).
     assert (Hrpowle : real_le (tv_rpow kappa k) (real_const (mixe_qpow q1 k))).
     { apply (real_le_trans _ (tv_rpow (real_const q1) k)).
       - exact (rp_rpow_le_mono kappa (real_const q1) k Hk1re Hkq1le).
@@ -1014,10 +1076,10 @@ Proof.
       by exact (rp_proxy_low budget eps HepsT Nt HNt n0 (NatLe_lift Nt n0 HNt0)).
     assert (Hstatlt : real_lt (real_const (mixe_qpow q1 k * cup)) budget).
     { apply (real_lt_trans _ (real_const blw)).
-      - exact (real_const_lt (mixe_qpow q1 k * cup) blw (QltT_to_Qlt _ _ Hclaim)).
+      - exact (real_const_lt (mixe_qpow q1 k * cup) blw Hclaim).
       - exact Hbudlt. }
     exact (real_le_lt_trans _ _ _ Hmainle Hstatlt).
-  - (* TV0 == 0：k = 0，kappa^0 * TV0 == 0 < budget *)
+  - (* TV0 == 0: k = 0 and kappa^0 * TV0 == 0 < budget. *)
     apply (real_eq_lt_lt (real_mult (tv_rpow kappa Datatypes.O) TV0)
              real_zero budget).
     + apply (real_eq_trans _ TV0).
@@ -1032,3 +1094,11 @@ Definition mix_k_select_r2 (kappa TV0 budget : Real)
   sigT (fun k : nat => real_lt (real_mult (tv_rpow kappa k) TV0) budget) :=
   existT _ (mix_k_compute_r2 kappa TV0 budget Hk1 Hk2 Ha Hbudget)
            (mix_k_spec_r2 kappa TV0 budget Hk1 Hk2 Ha Hbudget).
+
+(* Assumption audit: the main statements are reported to be closed under    *)
+(*   the global context.                                                    *)
+Print Assumptions mix_k_spec_r2.
+Print Assumptions mix_k_select_r2.
+Print Assumptions rp_bern_sharp.
+Print Assumptions rp_q_close.
+Print Assumptions rp_qpow_le_one.

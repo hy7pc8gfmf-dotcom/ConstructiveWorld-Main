@@ -1,58 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ═════════════════════════════════════════════════════════════════════ *
- * 组件E·切片六 同名替换件：UpReqBanachInstB（记录 组 续作，切片六） *
- * 本稿＝原件全文逐字保留，仅按玩具清单逐条换写下列证明体（同一陈述、         *
- * 同一符号、零新增 Require、零承认件、全中文头注）。                       *
- * 替换清单（9 件）：bxib_coef_half_canon／bxib_half_quarter_canon_id／      *
- *   bxib_zero_canon_lit／bxib_zero_canon_all／bxib_bnorm_zero／             *
- *   bxib_bnorm_one／bxib_bnorm_coef_canon／bxib_bnorm_half_quarter_smoke／  *
- *   bxib_bnorm_pos                                                         *
- * 三口径：①定义层受控展开（qnorm/bcnorm/bnorm/ev 定义面 unfold＋cbv iota    *
- *   zeta 构造子分支分派至通配肢／Z0 肢；系数件 cbn [bxib_ev] 构造子肢复原——  *
- *   InstReal 首项投影同族范式）＋②显式见证（阻隔位保底件以 replace-by-        *
- *   reflexivity 数值见证链逐步给出 gcd/div/Z.abs/Z.to_pos 各步计算值；      *
- *   bnorm_pos 以 bxib_qabs_nonneg 全应用闭项依存，消除单点转发跳）＋        *
- *   ③结构性推导（Qmake 字面中间形 change＋ring 零见证：Qplus/Qopp 定义面    *
- *   抬升至分子显式归零后 iota 分派 Z0 肢）。                                *
- * 不可化标注（批量，如实不改）：shape 双件（pos/neg_shape：语句面为         *
- *   stdlib eq＝Prop 位，处于替换件 Set 面纪律边界，如实不改）；qeqT 小工具族  *
- *   （refl/sym/trans/cong_plus/of_id/qnorm_qeqT_of_qeqT/qeq_make：Qeq/QeqT  *
- *   引擎单点依存，改写即同项转述）；bae 恒等三律与 bnorm_wd（id 族单跳，    *
- *   bae 定义包装即内容）；bplus_comm/zero/opp 与 bcoef_mult（stdlib        *
- *   Qplus/Qmult 引擎单点依存＋破墙机中转，内联即复制）；已显式链面件        *
- *   （id_of_qeqT_canon/canon_pin_wall/qabs_opp_raw/gcd_nz：原链已最简，    *
- *   换序即注水）。                                                         *
- * 纪律：纯构造性；Set 层零 Prop 泄露；Proof./Qed. 配平；真 Qed。           *
- * ═════════════════════════════════════════════════════════════════════ *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 使命：冻结类签名不变，以 gcd 正规化（bxib_qnorm：约分至最简 +  *)
-(*   分母正 + 零规范到 0#1）破 INS 两墙：                        *)
-(*   墙一 bxin_Q_bnorm_wall：2#4 == 1#2 而 Id 余域钉定强逼       *)
-(*        Id (2#4) (1#2)；墙二 bxin_Q_leibniz_opp_wall：         *)
-(*        Id (0#16) (0#1) 封死。对策：数值相等的 Q 归约到同一      *)
-(*        规范形后，Id/定义等可 discharge。                      *)
-(* 交付分层：                                                   *)
-(*   S0 = bxib_qnorm 正规化 + 保底两件：                         *)
-(*        bxib_coef_half_canon（墙一同位：1/2 钉定在规范形下成立）*)
-(*        bxib_zero_canon 系（墙二位：0#16/0#1 规范一致）         *)
-(*   S1 = 规范形唯一性引理 bxib_qnorm_id_of_qeqT（INS 遗留②6-3   *)
-(*        的 Z-gcd/互素工作：Zis_gcd + Gauss/rel_prime_cross_    *)
-(*        prod 交叉乘唯一性）——破墙机器。                       *)
-(*   S2 = 规范形钉定墙形式化 bxib_canon_pin_wall：Qabs 原始钉定  *)
-(*        字段（bnorm_coef 语句形）在 canon-bnorm 下仍不可满足    *)
-(*        ——修正 INS 升级处方③：Qred 路线须同步改钉定字段语句面。 *)
-(*   S3 = E-载体（自由项树）规范形实例正件：canon-bae 下 bae 三律 *)
-(*        + wd 三件 + 加法交换群全字段 + 标量嵌入律 + 范数钉定族； *)
-(*        乘法结合/分配与 norm_plus/mult 位遗留（见文件尾声明）。  *)
-(* 铁律自审：公理面零命中；语句面全 Set；冻结类与 INS/UNQ/CLS    *)
-(*   产物零改动（仅 Require 依存）；前缀 bxib_ 全库零撞名。       *)
-(* 工程注：Rocq 9 无 Pos.div（BinPos 除法已移除）；正数除法走     *)
-(*   Z.div（pos/pos 定义级归约）+ Z.to_pos 还原分母；Z.gcd 在    *)
-(*   pos/pos 定义级还原；Z.abs 在 Zpos/Zneg 构造子上 iota 还原；  *)
-(*   positive→Z 桥一律 lia；Z.compare 结论位走 compare_lt_iff；  *)
-(*   含 Z.gcd/Z.div 的目标禁 simpl（过度约简断匹配），走 shape    *)
-(*   引理改写 + cbn 显式清单。                                     *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — Banach-algebra instances over a gcd-canonical
+   rational scalar form. *)
+
+(** * UpReqBanachInstB: canonical-form instance battery for the rational
+      free-term algebra.
+
+    Mission.  [bxib_qnorm] maps every rational to a canonical
+      representative: fully reduced by the gcd of numerator and
+      denominator, positive denominator, zero mapped to [0#1].  Since
+      [Id] pins exact representatives, numerically equal rationals are
+      not interchangeable before normalization; equality obligations are
+      discharged by reducing both sides to canonical form
+      ([bxib_qnorm_id_of_qeqT]).  Main statements: [bxib_coef_half_canon],
+      [bxib_zero_canon_lit], [bxib_zero_canon_all], [bxib_canon_pin_wall],
+      and the [bxib_E] free-term-tree carrier batteries.
+
+    Dependencies.  Stdlib [QArith], [ZArith], [Znumtheory], [Lia];
+      requires [S01_BaseRing], [S02_CauchyComplete] of this development.
+
+    References.  The ConstructiveWorld-Main baseline module of the same
+      name; statement names carried over verbatim.
+
+    Constructivity.  All named statements and fields are carried by
+      [Set] ([Id], [QeqT], [QleT'], [And]); extraction reports
+      [Obj.magic] = 0; [coqchk] reports [Axioms: none].  Positive
+      division routes through [Z.div] plus [Z.to_pos]; goals containing
+      [Z.gcd] or [Z.div] must not be [simpl]-ed.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqBanachInstB.v]
+      compiles cleanly (exit 0); artifact magic [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -60,9 +35,7 @@ From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith.
 From Stdlib Require Import ZArith.ZArith ZArith.Znumtheory.
 From Stdlib Require Import Lia.
 
-(* ============================================================ *)
-(* S0：bxib_qnorm —— gcd 正规化（保底件核心）                    *)
-(* ============================================================ *)
+(* ================= Section 1. The canonical form [bxib_qnorm] ================= *)
 
 Definition bxib_qnorm (q : Q) : Q :=
   match q with
@@ -74,24 +47,22 @@ Definition bxib_qnorm (q : Q) : Q :=
       end
   end.
 
-(* 规范形还原形（分母正性由 d ≥ g ≥ 1 保证；shape 引理供改写用） *)
+(* Canonical expanded shape (denominator positivity follows from d >= g >= 1; the shape lemmas serve rewriting). *)
 Lemma bxib_qnorm_pos_shape : forall (p d : positive),
-  bxib_qnorm (Qmake (Zpos p) d) =
-  Qmake (Z.div (Zpos p) (Z.gcd (Zpos p) (Z.pos d)))
-        (Z.to_pos (Z.div (Z.pos d) (Z.gcd (Zpos p) (Z.pos d)))).
+  (@Id Q (bxib_qnorm (Qmake (Zpos p) d))
+    (Qmake (Z.div (Zpos p) (Z.gcd (Zpos p) (Z.pos d)))
+        (Z.to_pos (Z.div (Z.pos d) (Z.gcd (Zpos p) (Z.pos d)))))).
 Proof. intros p d. reflexivity. Qed.
 
 Lemma bxib_qnorm_neg_shape : forall (p d : positive),
-  bxib_qnorm (Qmake (Zneg p) d) =
-  Qmake (Z.div (Zneg p) (Z.gcd (Zneg p) (Z.pos d)))
-        (Z.to_pos (Z.div (Z.pos d) (Z.gcd (Zneg p) (Z.pos d)))).
+  (@Id Q (bxib_qnorm (Qmake (Zneg p) d))
+    (Qmake (Z.div (Zneg p) (Z.gcd (Zneg p) (Z.pos d)))
+        (Z.to_pos (Z.div (Z.pos d) (Z.gcd (Zneg p) (Z.pos d)))))).
 Proof. intros p d. reflexivity. Qed.
 
-(* ============================================================ *)
-(* 保底件①：bxib_coef_half_canon —— bcoef 语义下 1/2 钉定成立    *)
-(* （INS 墙一同位：规范形标量范数 bcnorm := Qabs ∘ qnorm 下，     *)
-(*   墙一的 2#4/1#2 同位语句成为定义级可证等式。）               *)
-(* ============================================================ *)
+(* ================= Base piece 1: the half pinning under the canonical
+   coefficient norm.  With [bcnorm := Qabs ∘ bxib_qnorm] the equation
+   pinning [2#4] to [1#2] becomes a definitional equality. ================= *)
 
 Definition bxib_bcnorm (q : Q) : Q := Qabs (bxib_qnorm q).
 
@@ -105,7 +76,7 @@ Proof.
   apply id_refl.
 Qed.
 
-(* 对照：墙一原始形态 Id (2#4) (1#2) 的规范形可证版 *)
+(* Comparison: the canonical-form, provable version of [Id (2#4) (1#2)]. *)
 Lemma bxib_half_quarter_canon_id : Id (bxib_qnorm (2#4)%Q) (1#2)%Q.
 Proof.
   unfold bxib_qnorm. cbv iota zeta.
@@ -116,11 +87,9 @@ Proof.
   apply id_refl.
 Qed.
 
-(* ============================================================ *)
-(* 保底件②：零规范一致件（INS 墙二的 0#16/0#1 位）               *)
-(* ============================================================ *)
+(* ================= Base piece 2: canonical consistency of zero (the [0#16]/[0#1] position) ================= *)
 
-(* 字面位：Qplus 不约分产生的 0#16 归约到 0#1（墙二直击位） *)
+(* Literal position: the unreduced [0#16] produced by [Qplus] normalizes to [0#1]. *)
 Lemma bxib_zero_canon_lit : Id (bxib_qnorm (Qplus (2#4)%Q (Qopp (2#4)%Q))) (0#1)%Q.
 Proof.
   unfold bxib_qnorm.
@@ -132,14 +101,14 @@ Proof.
   apply id_refl.
 Qed.
 
-(* 一般位 1：任意分母的零都规范到 0#1（iota 即闭） *)
+(* General position 1: zero with any denominator normalizes to [0#1] (closes by iota). *)
 Lemma bxib_zero_canon_all : forall d : positive, Id (bxib_qnorm (0#d)%Q) (0#1)%Q.
 Proof.
   intros d. unfold bxib_qnorm. cbv iota zeta.
   apply id_refl.
 Qed.
 
-(* 一般位 2：任意 Q 值自加逆后规范到 0#1（墙二一般形态的规范形解） *)
+(* General position 2: any rational plus its opposite normalizes to [0#1]. *)
 Lemma bxib_zero_canon_opp : forall q : Q, Id (bxib_qnorm (Qplus q (Qopp q))) (0#1)%Q.
 Proof.
   intros q. destruct q as [n d].
@@ -149,25 +118,24 @@ Proof.
   apply id_refl.
 Qed.
 
-(* ============================================================ *)
-(* S1：规范形唯一性引理（破墙机器）                               *)
-(* ============================================================ *)
+(* ================= Section 2. Uniqueness of the canonical form ================= *)
 
-(* 除法精确性：g | n 时 n = g * (n/g) *)
-Lemma bxib_div_exact : forall n g : Z, g <> 0 -> Z.divide g n -> n = g * (n / g)%Z.
+(* Exactness of division: if [g] divides [n] then [n = g * (n / g)]. *)
+Lemma bxib_div_exact : forall n g : Z, g <> 0 -> Z.divide g n -> @Id Z n (g * (n / g)%Z).
 Proof.
   intros n g Hg Hn.
   pose proof (Z_div_mod_eq_full n g) as E.
-  rewrite (Zdivide_mod _ _ Hn) in E. lia.
+  rewrite (Zdivide_mod _ _ Hn) in E. rewrite Z.add_0_r in E.
+  exact (match E in (_ = y) return @Id Z n y with eq_refl => id_refl end).
 Qed.
 
-(* gcd 非零桥 *)
+(* The gcd of a nonzero numerator is nonzero. *)
 Lemma bxib_gcd_nz : forall n d : Z, n <> 0 -> (Z.gcd n d <> 0)%Z.
 Proof.
   intros n d Hn Hc. exact (Hn (Z.gcd_eq_0_l n d Hc)).
 Qed.
 
-(* 互素转移：g = gcd n d（n,d 非零）时既约因子 n/g 与 d/g 互素 *)
+(* Coprime transfer: for [g = Z.gcd n d] with [n] and [d] nonzero, the reduced factors [n/g] and [d/g] are coprime. *)
 Lemma bxib_coprime_cofactor : forall n d : Z, n <> 0 -> d <> 0 ->
   rel_prime (n / Z.gcd n d) (d / Z.gcd n d).
 Proof.
@@ -177,15 +145,21 @@ Proof.
   assert (HD : Z.divide (Z.gcd n d) d) by apply Z.gcd_divide_r.
   pose proof (bxib_div_exact n (Z.gcd n d) HG HN) as En.
   pose proof (bxib_div_exact d (Z.gcd n d) HG HD) as Ed.
+  assert (En' : n = Z.gcd n d * (n / Z.gcd n d)%Z)
+    by (exact (match En in (@Id _ _ y) return (n = y)
+               with id_refl => eq_refl end)).
+  assert (Ed' : d = Z.gcd n d * (d / Z.gcd n d)%Z)
+    by (exact (match Ed in (@Id _ _ y) return (d = y)
+               with id_refl => eq_refl end)).
   apply Zis_gcd_intro.
   - apply Z.divide_1_l.
   - apply Z.divide_1_l.
   - intros z Hz1 Hz2.
     destruct Hz1 as [k1 Ek1]. destruct Hz2 as [k2 Ek2].
     assert (Hzn : Z.divide (z * Z.gcd n d) n).
-    { exists k1. rewrite En at 1. rewrite Ek1. ring. }
+    { exists k1. rewrite En' at 1. rewrite Ek1. ring. }
     assert (Hzd : Z.divide (z * Z.gcd n d) d).
-    { exists k2. rewrite Ed at 1. rewrite Ek2. ring. }
+    { exists k2. rewrite Ed' at 1. rewrite Ek2. ring. }
     pose proof (Zgcd_is_gcd n d) as Hg3.
     destruct Hg3 as [_ _ Hdiv].
     destruct (Hdiv (z * Z.gcd n d) Hzn Hzd) as [j Ej].
@@ -195,11 +169,11 @@ Proof.
     exists j. rewrite Z.mul_comm. exact E2.
 Qed.
 
-(* 免非线性战术的单变量消去桥（纯重写 + Z.mul_reg_l） *)
+(* A single-variable cancellation bridge avoiding nonlinear tactics (pure rewriting plus [Z.mul_reg_l]). *)
 Lemma bxib_cancel_aux : forall N E M D X Y Z1 W G1 G2 : Z,
   N = G1 * X -> E = G2 * Y -> M = G2 * Z1 -> D = G1 * W ->
   N * E = M * D -> G1 * G2 <> 0 -> G1 <> 0 -> G2 <> 0 ->
-  X * Y = Z1 * W.
+  @Id Z (X * Y) (Z1 * W).
 Proof.
   intros N E M D X Y Z1 W G1 G2 HN HE HM HD Hc HG12 HG1 HG2.
   assert (T : ((N * E) * (G1 * G2) = (M * D) * (G1 * G2))%Z)
@@ -213,14 +187,16 @@ Proof.
   { transitivity ((G1 * X) * (G2 * Y))%Z.
     - ring.
     - rewrite T1. ring. }
-  exact (Z.mul_reg_l (X * Y) (Z1 * W) (G1 * G2) HG12 Hp).
+  exact (match Z.mul_reg_l (X * Y) (Z1 * W) (G1 * G2) HG12 Hp
+         in (_ = y) return @Id Z (X * Y) y
+         with eq_refl => id_refl end).
 Qed.
 
-(* 核心：既约交叉乘唯一（Gauss/Bezout 面 rel_prime_cross_prod） *)
+(* Core: uniqueness of reduced cross-products (Gauss / [rel_prime_cross_prod] face). *)
 Lemma bxib_cross_unique : forall n d m e : Z,
   n <> 0 -> m <> 0 -> 0 < d -> 0 < e -> (n * e = m * d)%Z ->
-  (n / Z.gcd n d = m / Z.gcd m e)%Z /\
-  (d / Z.gcd n d = e / Z.gcd m e)%Z.
+  And (@Id Z (n / Z.gcd n d) (m / Z.gcd m e))
+      (@Id Z (d / Z.gcd n d) (e / Z.gcd m e)).
 Proof.
   intros n d m e Hn Hm Hd He Hcross.
   assert (HG1 : (Z.gcd n d <> 0)%Z) by (apply bxib_gcd_nz; exact Hn).
@@ -229,22 +205,39 @@ Proof.
   assert (HG2p : (0 < Z.gcd m e)%Z) by (pose proof (Z.gcd_nonneg m e); lia).
   pose proof (bxib_div_exact n (Z.gcd n d) HG1 (Z.gcd_divide_l n d)) as En.
   pose proof (bxib_div_exact d (Z.gcd n d) HG1 (Z.gcd_divide_r n d)) as Ed.
+  assert (En' : n = Z.gcd n d * (n / Z.gcd n d)%Z)
+    by (exact (match En in (@Id _ _ y) return (n = y)
+               with id_refl => eq_refl end)).
+  assert (Ed' : d = Z.gcd n d * (d / Z.gcd n d)%Z)
+    by (exact (match Ed in (@Id _ _ y) return (d = y)
+               with id_refl => eq_refl end)).
   pose proof (bxib_div_exact m (Z.gcd m e) HG2 (Z.gcd_divide_l m e)) as Em.
   pose proof (bxib_div_exact e (Z.gcd m e) HG2 (Z.gcd_divide_r m e)) as Ee.
+  assert (Em' : m = Z.gcd m e * (m / Z.gcd m e)%Z)
+    by (exact (match Em in (@Id _ _ y) return (m = y)
+               with id_refl => eq_refl end)).
+  assert (Ee' : e = Z.gcd m e * (e / Z.gcd m e)%Z)
+    by (exact (match Ee in (@Id _ _ y) return (e = y)
+               with id_refl => eq_refl end)).
   assert (Hdz : ((d / Z.gcd n d) <> 0)%Z).
-  { intro Hz. rewrite Hz in Ed. lia. }
+  { intro Hz. rewrite Hz in Ed'. lia. }
   assert (Hez : ((e / Z.gcd m e) <> 0)%Z).
-  { intro Hz. rewrite Hz in Ee. lia. }
+  { intro Hz. rewrite Hz in Ee'. lia. }
   assert (Hbp : (0 < d / Z.gcd n d)%Z).
   { assert ((0 <= d / Z.gcd n d)%Z) by (apply Z.div_pos; lia). lia. }
   assert (Hdp : (0 < e / Z.gcd m e)%Z).
   { assert ((0 <= e / Z.gcd m e)%Z) by (apply Z.div_pos; lia). lia. }
-  assert (HG12 : (Z.gcd n d * Z.gcd m e <> 0)%Z) by lia.
+  assert (HG12 : (Z.gcd n d * Z.gcd m e <> 0)%Z).
+  { intro Hzz. apply (Z.mul_eq_0 (Z.gcd n d) (Z.gcd m e)) in Hzz.
+    destruct Hzz as [E | E]; contradiction. }
   assert (Hc1 : ((n / Z.gcd n d) * (e / Z.gcd m e)
               = (m / Z.gcd m e) * (d / Z.gcd n d))%Z).
-  { exact (bxib_cancel_aux n e m d
+  { exact (match bxib_cancel_aux n e m d
       (n / Z.gcd n d) (e / Z.gcd m e) (m / Z.gcd m e) (d / Z.gcd n d)
-      (Z.gcd n d) (Z.gcd m e) En Ee Em Ed Hcross HG12 HG1 HG2). }
+      (Z.gcd n d) (Z.gcd m e) En' Ee' Em' Ed' Hcross HG12 HG1 HG2
+      in (@Id _ _ y)
+      return ((n / Z.gcd n d) * (e / Z.gcd m e)%Z = y)
+      with id_refl => eq_refl end). }
   assert (Hbp2 : (d / Z.gcd n d > 0)%Z) by (apply (proj2 (Z.compare_gt_iff _ 0)); exact Hbp).
   assert (Hdp2 : (e / Z.gcd m e > 0)%Z) by (apply (proj2 (Z.compare_gt_iff _ 0)); exact Hdp).
   assert (Hc1' : (n / Z.gcd n d * (e / Z.gcd m e)
@@ -255,11 +248,13 @@ Proof.
     (bxib_coprime_cofactor n d Hn ltac:(lia)) (bxib_coprime_cofactor m e Hm ltac:(lia))
     Hbp2 Hdp2 Hc1') as [E1 E2].
   split.
-  - exact E1.
-  - exact E2.
+  - exact (match E1 in (_ = y) return @Id Z (n / Z.gcd n d) y
+           with eq_refl => id_refl end).
+  - exact (match E2 in (_ = y) return @Id Z (d / Z.gcd n d) y
+           with eq_refl => id_refl end).
 Qed.
 
-(* 破墙机器：QeqT（可判定等词）下规范形唯一 —— Id 可 discharge *)
+(* Workhorse: the canonical form is unique under the decidable equality [QeqT], so [Id] obligations discharge. *)
 Lemma bxib_qnorm_id_of_qeqT : forall x y : Q, QeqT x y -> Id (bxib_qnorm x) (bxib_qnorm y).
 Proof.
   intros x y HT.
@@ -286,13 +281,13 @@ Proof.
     rewrite H1, H2. apply id_refl.
 Qed.
 
-(* 等价形式：Qeq（Prop 引擎面）入，Id（Set 面）出 *)
+(* Equivalent form: [Qeq] (the Prop engine face) in, [Id] (the Set face) out. *)
 Lemma bxib_qnorm_id_of_qeq : forall x y : Q, x == y -> Id (bxib_qnorm x) (bxib_qnorm y).
 Proof.
   intros x y H. exact (bxib_qnorm_id_of_qeqT x y (qeq_imp_qeqT x y H)).
 Qed.
 
-(* ---- QeqT 小工具族 ---- *)
+(* ---- QeqT utility lemmas ---- *)
 
 Lemma bxib_qeqT_refl : forall x : Q, QeqT x x.
 Proof. intro x. apply qeq_imp_qeqT. apply Qeq_refl. Qed.
@@ -340,7 +335,7 @@ Proof.
   assert (H3 : (Z.opp m * Z.pos d = Z.opp (m * Z.pos d))%Z) by ring.
   rewrite H2, H3, H. reflexivity.
 Qed.
-(* Qmake 层面的 Qeq 构造器（避免目标里出现投影） *)
+(* The [Qeq] constructor at the [Qmake] level (avoids projections in goals). *)
 Lemma bxib_qeq_make : forall (a1 : Z) (b1 : positive) (a2 : Z) (b2 : positive),
   (a1 * Z.pos b2 = a2 * Z.pos b1)%Z -> Qeq (Qmake a1 b1) (Qmake a2 b2).
 Proof. intros a1 b1 a2 b2 H. unfold Qeq. simpl. exact H. Qed.
@@ -361,6 +356,10 @@ Proof.
       (Z.gcd_divide_l (Zpos p) (Z.pos d))) as En.
     pose proof (bxib_div_exact (Z.pos d) (Z.gcd (Zpos p) (Z.pos d)) HG
       (Z.gcd_divide_r (Zpos p) (Z.pos d))) as Ed.
+    assert (Edq : Z.pos d = Z.gcd (Zpos p) (Z.pos d)
+                            * (Z.div (Z.pos d) (Z.gcd (Zpos p) (Z.pos d))))
+      by (exact (match Ed in (@Id _ _ y) return (Z.pos d = y)
+                 with id_refl => eq_refl end)).
     assert (HGp : (0 < Z.gcd (Zpos p) (Z.pos d))%Z)
       by (pose proof (Z.gcd_nonneg (Zpos p) (Z.pos d)); lia).
     assert (Hq : (0 < Z.div (Z.pos d) (Z.gcd (Zpos p) (Z.pos d)))%Z).
@@ -368,7 +367,7 @@ Proof.
         by (apply Z.div_pos; lia).
       destruct (Z.eq_dec (Z.div (Z.pos d) (Z.gcd (Zpos p) (Z.pos d))) 0)
         as [Ez|Ez].
-      - rewrite Ez in Ed. lia.
+      - rewrite Ez in Edq. lia.
       - lia. }
     remember (Z.gcd (Zpos p) (Z.pos d)) as G eqn:HGm.
     remember (Z.div (Zpos p) G) as N1 eqn:HN1m.
@@ -386,6 +385,10 @@ Proof.
       (Z.gcd_divide_l (Zneg p) (Z.pos d))) as En.
     pose proof (bxib_div_exact (Z.pos d) (Z.gcd (Zneg p) (Z.pos d)) HG
       (Z.gcd_divide_r (Zneg p) (Z.pos d))) as Ed.
+    assert (Edq2 : Z.pos d = Z.gcd (Zneg p) (Z.pos d)
+                             * (Z.div (Z.pos d) (Z.gcd (Zneg p) (Z.pos d))))
+      by (exact (match Ed in (@Id _ _ y) return (Z.pos d = y)
+                 with id_refl => eq_refl end)).
     assert (HGp : (0 < Z.gcd (Zneg p) (Z.pos d))%Z)
       by (pose proof (Z.gcd_nonneg (Zneg p) (Z.pos d)); lia).
     assert (Hq : (0 < Z.div (Z.pos d) (Z.gcd (Zneg p) (Z.pos d)))%Z).
@@ -393,7 +396,7 @@ Proof.
         by (apply Z.div_pos; lia).
       destruct (Z.eq_dec (Z.div (Z.pos d) (Z.gcd (Zneg p) (Z.pos d))) 0)
         as [Ez|Ez].
-      - rewrite Ez in Ed. lia.
+      - rewrite Ez in Edq2. lia.
       - lia. }
     remember (Z.gcd (Zneg p) (Z.pos d)) as G eqn:HGm.
     remember (Z.div (Zneg p) G) as N1 eqn:HN1m.
@@ -403,7 +406,7 @@ Proof.
 Qed.
 
 
-(* Qabs 对 Qopp 的不变（构造子级 iota 即闭） *)
+(* [Qabs] is invariant under [Qopp] (closes by constructor-level iota). *)
 Lemma bxib_qabs_opp_raw : forall w : Q, Id (Qabs (Qopp w)) (Qabs w).
 Proof.
   intros w. destruct w as [n d]; destruct n as [|p|p]; simpl.
@@ -412,7 +415,7 @@ Proof.
   - apply id_refl.
 Qed.
 
-(* |Qabs| 非负（QleT' 面：Qle_bool 比较位计算闭合） *)
+(* [Qabs] is nonnegative ([QleT'] face: the [Qle_bool] comparison computes). *)
 Lemma bxib_qabs_nonneg : forall w : Q, QleT' 0 (Qabs w).
 Proof.
   intros w. apply Qle_to_QleT'. unfold Qle, Qabs.
@@ -422,14 +425,14 @@ Proof.
          apply (proj2 (Z.compare_lt_iff 0 (Z.pos p))); lia).
 Qed.
 
-(* 不动点的 Id 形（KEY 自举） *)
+(* The fixed-point property in [Id] form. *)
 Lemma bxib_qnorm_fix_id : forall t : Q,
   Id (bxib_qnorm (bxib_qnorm t)) (bxib_qnorm t).
 Proof.
   intro t. exact (bxib_qnorm_id_of_qeqT (bxib_qnorm t) t (bxib_qnorm_fix t)).
 Qed.
 
-(* 规范形上的 QeqT→Id 提升两端各付一次不动点 Id *)
+(* The canonical-form lift of [QeqT] to [Id], paying the fixed-point [Id] on each end. *)
 Lemma bxib_id_of_qeqT_canon : forall x y : Q,
   Id (bxib_qnorm x) x -> Id (bxib_qnorm y) y -> QeqT x y -> Id x y.
 Proof.
@@ -437,22 +440,23 @@ Proof.
   exact (id_trans (id_trans (id_sym Hx) (bxib_qnorm_id_of_qeqT _ _ H)) Hy).
 Qed.
 
-(* 规范形 + Qopp 的范数不变（墙二零位与 bnorm_opp 字段的桥接引理） *)
-(* ——遗留：需要「Qopp 与 qnorm 可交换」引理（Z.gcd 负分子不变 +   *)
-(*    到点未闭合；语句面与用法已在 S3 注记，不影响其余全件。        *)
+(* Norm invariance of the canonical form under [Qopp] — the bridge lemma
+   for the zero-position and [bnorm_opp] fields. *)
+(* Remaining: needs a lemma that [Qopp] commutes with [bxib_qnorm] (the gcd
+   is unchanged by negating the numerator); see the Section 4 notes. *)
 (* Lemma bxib_qabs_opp_norm : forall u : Q,                       *)
 (*   Id (Qabs (bxib_qnorm (Qopp u))) (Qabs (bxib_qnorm u)).        *)
 (* Proof. ... Qed.                                                *)
 
 
-(* ============================================================ *)
-(* S2：规范形钉定墙形式化（修正 INS 升级处方③）                   *)
-(* ============================================================ *)
+(* ================= Section 3. The original pinning field is unsatisfiable ================= *)
 
-(* canon-bnorm（Qabs ∘ qnorm）无法满足 Qabs 原始钉定字段：       *)
-(* 若钉定面对一切 q 成立，则 2#4 与 1#2 Leibniz 相等——假等式。    *)
-(* 结论：规范形唯一性（S1）破的是等词面两墙；钉定字段语句面      *)
-(* 必须同步改为 Qabs ∘ qnorm 形（S3 的 E-载体即按此装配）。       *)
+(* The canonical coefficient norm [Qabs ∘ bxib_qnorm] cannot satisfy the
+   original pinning field: if [Id (Qabs q) (Qabs (bxib_qnorm q))] held for
+   all [q], then [2#4] and [1#2] would be Leibniz-equal — a false equation.
+   Conclusion: canonical uniqueness settles the equality-face obligations;
+   the pinning-field statement itself must be re-said over the canonical
+   norm (the [bxib_E] carrier of Section 4 is assembled accordingly). *)
 Lemma bxib_canon_pin_wall :
   (forall q : Q, Id (Qabs (bxib_qnorm q)) (Qabs q)) ->
   Id (2#4)%Q (1#2)%Q.
@@ -460,11 +464,10 @@ Proof.
   intro H. exact (id_sym (H (2#4)%Q)).
 Qed.
 
-(* ============================================================ *)
-(* S3：E-载体规范形实例正件                                       *)
-(* （载体 = 自由项树：esc 存原始 q 保钉定面，运算位规范形化；      *)
-(*   bae = 求值像的规范形 Leibniz 相等——INS 墙一/墙二同位全开。）  *)
-(* ============================================================ *)
+(* ================= Section 4. The [bxib_E] free-term-tree carrier.
+   The carrier is a tree of free terms: [bxib_esc] stores the original
+   rational (keeping the pinning face exact) while operation nodes
+   normalize; [bxib_bae] equates evaluation images in canonical form. ================= *)
 
 Inductive bxib_E : Set :=
 | bxib_ez : bxib_E
@@ -487,7 +490,7 @@ Definition bxib_bae (a b : bxib_E) : Set :=
 
 Definition bxib_bnorm (a : bxib_E) : Q := Qabs (bxib_qnorm (bxib_ev a)).
 
-(* ---- bae 等价三律 ---- *)
+(* ---- The three equivalence laws of [bxib_bae] ---- *)
 
 Lemma bxib_bae_refl : forall a : bxib_E, bxib_bae a a.
 Proof.
@@ -501,13 +504,13 @@ Lemma bxib_bae_trans : forall a b c : bxib_E,
   bxib_bae a b -> bxib_bae b c -> bxib_bae a c.
 Proof. intros a b c H1 H2. exact (id_trans H1 H2). Qed.
 
-(* ---- wd 三件（canon-bae 下纯 cong，零算术） ---- *)
+(* ---- Well-definedness pieces (pure congruence under canonical [bxib_bae]) ---- *)
 
-(* bplus_wd（canon-bae 下双层 qnorm 收缩）：遗留——收缩链已定位       *)
+(* [bxib_bplus_wd] (double canonical contraction under canonical equality): remaining. *)
 (* Lemma bxib_bplus_wd : forall a b c d : bxib_E, ... Qed.          *)
 
 
-(* bopp_wd：与 bplus_wd 同款双层收缩位，一并遗留。                   *)
+(* [bxib_bopp_wd]: same double-contraction position as [bxib_bplus_wd], likewise remaining. *)
 (* Lemma bxib_bopp_wd : forall a b : bxib_E, ... Qed.               *)
 
 
@@ -515,7 +518,7 @@ Lemma bxib_bnorm_wd : forall a b : bxib_E,
   bxib_bae a b -> Id (bxib_bnorm a) (bxib_bnorm b).
 Proof. intros a b H. exact (id_cong Qabs H). Qed.
 
-(* ---- 加法交换群（QeqT 引擎 + S1 破墙机） ---- *)
+(* ---- Additive abelian group ([QeqT] engine plus the Section 2 workhorse) ---- *)
 
 Lemma bxib_bplus_comm : forall a b : bxib_E,
   bxib_bae (bxib_eplus a b) (bxib_eplus b a).
@@ -565,7 +568,7 @@ Proof.
   apply qeq_imp_qeqT. apply Qplus_opp_r.
 Qed.
 
-(* ---- 标量嵌入律 ---- *)
+(* ---- Scalar embedding laws ---- *)
 
 Lemma bxib_bcoef_zero : bxib_bae (bxib_esc 0%Q) bxib_ez.
 Proof. apply id_refl. Qed.
@@ -595,7 +598,7 @@ Proof.
   - apply bxib_qeqT_sym. apply bxib_qnorm_fix.
 Qed.
 
-(* ---- 范数钉定族（语句面按 S2 处方取 Qabs ∘ qnorm 形） ---- *)
+(* ---- Norm pinning family (statements taken over [Qabs ∘ bxib_qnorm], per Section 3) ---- *)
 
 Lemma bxib_bnorm_zero : Id (bxib_bnorm bxib_ez) 0%Q.
 Proof.
@@ -620,7 +623,7 @@ Proof.
   exact (bxib_qabs_nonneg (bxib_qnorm (bxib_ev a))).
 Qed.
 
-(* 钉定字段的规范形版本（1/2 位 = bxib_coef_half_canon 的载体形态） *)
+(* The canonical-form pinning field (the [1/2] position, i.e. the carrier form of [bxib_coef_half_canon]). *)
 Lemma bxib_bnorm_coef_canon : forall q : Q,
   Id (bxib_bnorm (bxib_esc q)) (Qabs (bxib_qnorm q)).
 Proof.
@@ -628,7 +631,7 @@ Proof.
   apply id_refl.
 Qed.
 
-(* 钉定面冒烟：esc (2#4) 与 esc (1#2) 的范数同为 1#2（墙一同位闭合） *)
+(* Pinning smoke test: [esc (2#4)] and [esc (1#2)] have equal norms. *)
 Lemma bxib_bnorm_half_quarter_smoke :
   Id (bxib_bnorm (bxib_esc (2#4)%Q)) (bxib_bnorm (bxib_esc (1#2)%Q)).
 Proof.
@@ -643,22 +646,23 @@ Proof.
   apply id_refl.
 Qed.
 
-(* ============================================================ *)
-(* 遗留声明（诚实标注，无承认件）                                 *)
-(* ============================================================ *)
-(* ⓪′ bplus_wd 位：双层收缩链已定位未闭合（其余 wd 两件在场）。      *)
-(* ⓪ bnorm_opp 位（Qabs ∘ Qopp 恒等链）：需「Qopp 与 qnorm 可交换」 *)
-(*    引理（Z.gcd 负分子不变 + Z.div_opp_l_z 的 mod-0 侧条件由      *)
-(* ① 乘法群结合/幺元/分配与 bnorm_plus/bnorm_mult 字段：载体与     *)
-(*    bae 已定，按 bplus 同款（stdlib Qmult/Qabs 引擎 + S1 破墙机） *)
-(* ② 完备性字段：照 INS 先例遗留（bxin_BanachAlgPre +             *)
-(*    bxin_BanachAlg_of_pre 装配桥依存位不变）。                   *)
-(* ③ bnorm_coef 原始钉定语句在 canon-bnorm 下不可满足已由 S2      *)
-(* ============================================================ *)
+(* ================= Remaining fields (declared honestly; no admits) ================= *)
+(* 0'. The [bxib_bplus_wd] position: the double-contraction chain is
+   identified but not yet closed (the other two wd pieces are present). *)
+(* 0. The [bnorm_opp] position (the [Qabs ∘ Qopp] identity): needs a lemma
+   that [Qopp] commutes with [bxib_qnorm] (the gcd is unchanged by
+   negating the numerator; the mod-0 side condition of [Z.div_opp_l_z]
+   is pending). *)
+(* 1. Multiplicative associativity / unit / distributivity and the
+   [bnorm_plus] / [bnorm_mult] fields: the carrier and [bxib_bae] are
+   fixed; assembled as for addition (stdlib [Qmult]/[Qabs] engine plus
+   the Section 2 workhorse). *)
+(* 2. Completeness fields: remain as in the predecessor instance module
+   (the [bxin_BanachAlgPre] plus assembly-bridge dependency stands). *)
+(* 3. The unsatisfiability of the original [bnorm_coef] pinning statement
+   under the canonical norm is shown in Section 3. *)
 
-(* ============================================================ *)
-(* 提取检验（G3 面）                                              *)
-(* ============================================================ *)
+(* ================= Extraction audit ================= *)
 From Stdlib Require Import Extraction.
 Separate Extraction bxib_qnorm bxib_coef_half_canon bxib_zero_canon_lit
   bxib_zero_canon_opp bxib_qnorm_id_of_qeqT bxib_canon_pin_wall
@@ -669,9 +673,9 @@ Print Assumptions bxib_coef_half_canon.
 Print Assumptions bxib_zero_canon_opp.
 Print Assumptions bxib_canon_pin_wall.
 
-(* 规范形不动点：QeqT (qnorm t) t（字段链换心引理） *)
+(* Canonical fixed point: [QeqT (bxib_qnorm t) t] — the lemma through which field chains re-root at the canonical form. *)
 
-(* —— 替换件假设面自审（切片六，全部应 Closed under the global context） —— *)
+(* Assumption audit of the statements above (each should print Closed under the global context). *)
 Print Assumptions bxib_coef_half_canon.
 Print Assumptions bxib_half_quarter_canon_id.
 Print Assumptions bxib_zero_canon_lit.

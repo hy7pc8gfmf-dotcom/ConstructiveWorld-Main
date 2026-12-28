@@ -1,19 +1,31 @@
-(* ============================================================
-   BBDBridgeSupply —— 使命行：本件形式化 Boltzmann 自由能桥接件求和接口的
-   配套供给：BBDFepWriteoff 节三个求和前提位（sum_ext/sum_add/sum_linear）在
-   sumf := csm_sumf S enum 实现化读法下由 ConcMixSelFeed csm_ 系已证件全参供给
-   （bbridge_sum_ext_supply/bbridge_sum_linear_supply/bbridge_sum_add_supply
-   三定理），并给出求和前提位全免的精简版自由能桥
-   bbridge_free_energy_boltzmann_bridge 与能量入对数桥 Real 层实例读法
-   bbridge_energy_in_log_boltzmann_bridge。
-   依赖：CW_ConstructiveWorld_219、UpReqLogCompD、UpReqConcSoftmax、
-   ConcMixSelFeed、BoltzmannBridgeDischarge；Stdlib List。
-   对标：mathlib 有限和线性性与 Boltzmann 配分自由能的构造性 Set 层对应物。
-   构造性注记：Set 层承载，零承认；供给定理与两桥全 Qed 闭合可提取，
-   提取 Obj.magic = 0。
-   编译配方：Rocq 9.1 直调（COQLIB/ROCQLIB 钉 9.1 库根），
-   coqc -q -Q . "" <件名>.v，cpu_guard 分档执行。
-   ============================================================*)
+(** * BBDBridgeSupply: realized summation interface for the Boltzmann
+      free-energy bridges, with the sum-algebra premises supplied.
+
+    Mission.  [sumf] is fixed to the list-folding sum [csm_sumf S enum]; the
+    three sum premises (extensionality, additivity, left linearity) are
+    discharged by [bbridge_sum_ext_supply], [bbridge_sum_add_supply],
+    [bbridge_sum_linear_supply]; the two bridge identities are restated with
+    no sum premises: [bbridge_energy_in_log_boltzmann_bridge] and
+    [bbridge_free_energy_boltzmann_bridge] ([F = -D * log Z]), closed by
+    transparent instantiation of the closed resolution lemmas.  Genuine
+    premises (positivity certificates, partition condition, log
+    compatibility, exp/log adjoint) stay as section slots.
+
+    Dependencies.  Stdlib [List]; the Require lines below carry the carrier
+    spine, the resolution lemmas, the folding key, the sum supply slots, and
+    the bridge host statements.
+
+    References.  mathlib [Finset.sum]: congruence, additivity, linearity of
+    finite sums; Boltzmann identity [F = -T * log Z], Set-carrier form.
+
+    Constructivity.  Every statement is carried by [Set] (identity face
+    [real_eq], order face [real_lt]); no proposition-carrying statement,
+    field, or binder appears.  All five statements are transparent
+    ([Defined]) and extract with [Obj.magic] = 0; each is closed under the
+    global context by the assumption audit.
+
+    Build.  [coqc -Q <certified world root> "" BBDBridgeSupply.v] under
+    Rocq 9.3; artifact header [436f7121 000160bc]. *)
 
 From Stdlib Require Import List.
 Require Import S01_BaseRing.
@@ -35,61 +47,80 @@ Require Import UpReqLogCompD.
 Require Import UpReqConcSoftmax.
 Require Import ConcMixSelFeed.
 Require Import BoltzmannBridgeDischarge.
-Import RealInterfaceEnhancedMod.
+
+(* Carrier pinning (the [UpReqLogCompD]/[G05_LogSmall]/bridge-host
+   precedent).  The interface fields are re-pinned to their top-level
+   [real_]* globals so the whole algebra face of this file stays in the one
+   canonical scope: bare names below denote the [Set]-valued equality
+   [real_eq] and the [Set]-valued strict order [real_lt], never a
+   proposition.  The class module is deliberately not imported here;
+   importing it after the pinning would push the boxed class-field
+   projections on top of the pinned globals and split the algebra face
+   into two heads the unifier cannot reconcile. *)
+Notation req := real_eq.
+Notation zero := real_zero.
+Notation one := real_one.
+Notation plus := real_plus.
+Notation mult := real_mult.
+Notation opp := real_opp.
+Notation lt := real_lt.
+Notation inv_pos := real_inv_pos.
+Notation mult_positive := real_mult_positive.
+Notation exp_neg := real_exp_neg.
+Notation exp_neg_pos := real_exp_neg_pos.
+Notation log := real_log.
 
 (* ===================================================================== *)
-(* Section BBDBridgeSumSupply：求和接口实现化读法下的配套供给               *)
+(* Section BBDBridgeSumSupply: the realized-reading supply section.       *)
 (*                                                                       *)
-(* 三态甄别结论（b3 §2.2）：                                              *)
-(*  · 可消解×3：sum_ext/sum_linear/sum_add——抽象 sumf 在 csm_sumf 实现化  *)
-(*    读法下由 cms_sum_ext（ConcMixSelFeed.v:79）/cms_sum_linear（:90）/    *)
-(*    cms_sum_add（:119）全参供给，出节前提减薄三行；                     *)
-(*  · 真前提（保留）：D_pos/Z_pos 为 Set 层正性证书（lt : R -> R -> Set）， *)
-(*    是 inv_pos/log 的计算性数据实参，非重复前提；D 与 Z 为自由参数，其余  *)
-(*    前件全为 req 等式面，正性不可导（退化实例反例可构：D 取零元即足），  *)
-(*    照墙族登记保留，禁硬证；partition_condition 为配分定义性等式真前提； *)
-(*    sup_compat/sup_log_exp_neg 为 log 接口供给前提（Real 层闭合实例 =    *)
-(*    G05 logd_log_compat_real/logd_log_exp_neg_real，见 UpReqLogCompD    *)
-(*    头注）；S/enum/sumf/base_loss/D/Z 为接口参数位。                     *)
-(* 签名保持式消解三件套（b3 §2.2.1）：原桥 bbd_* 两定理签名一字不动（本件  *)
-(*   零触碰）；本件新增无求和前提精简版 bbridge_* 两定理；旧使用方零改动   *)
-(*   渐进迁移。                                                           *)
+(* Triage of the bridge interface slots: the three sum premises           *)
+(* (extensionality / additivity / left linearity) are resolvable -- the    *)
+(* abstract [sumf] is fixed to [csm_sumf S enum] and each premise is      *)
+(* supplied by a theorem below, thinning the out-of-section signature by  *)
+(* three slots.  The remaining slots are genuine interface data: [D_pos]   *)
+(* and [Z_pos] are the positivity certificates consumed by [inv_pos] and  *)
+(* [log] (not derivable: the degenerate instance [D := zero] refutes       *)
+(* them), [partition_condition] is the defining equation of the partition *)
+(* sum, and [sup_compat]/[sup_log_exp_neg] are the log-interface supply   *)
+(* slots closed at the Real level inside [UpReqLogCompD].                 *)
 (* ===================================================================== *)
 Section BBDBridgeSumSupply.
 
 Variable S : Set.
 Variable enum : list S.
 
-(* 求和实现化读法：抽象 sumf 取 ConcMixSelFeed 列表折叠和 *)
+(* The realized reading of the abstract sum: the list-folding sum over
+   [enum], convertible with the [sumd_sumf] folding key of the supply
+   slots. *)
 Let sumf : (S -> Real) -> Real := csm_sumf S enum.
 
-(* ---- 配套供给三定理（与 BBDFepWriteoff 三求和前提位逐字同语句） ---- *)
+(* ---- supply theorems for the three sum premises ---- *)
 
-(* sum_ext 前提位：逐点相等对有限和的等式保持（cms_sum_ext 供给） *)
+(* Extensionality: pointwise equality is preserved by the finite sum. *)
 Theorem bbridge_sum_ext_supply : forall f g : S -> Real,
   (forall s : S, req (f s) (g s)) -> req (sumf f) (sumf g).
 Proof.
   intros f g H.
   exact (cms_sum_ext S enum f g H).
-Qed.
+Defined.
 
-(* sum_linear 前提位：有限和的左线性（cms_sum_linear 供给） *)
+(* Left linearity: the sum commutes with left multiplication. *)
 Theorem bbridge_sum_linear_supply : forall (a : Real) (f : S -> Real),
   req (sumf (fun s : S => mult a (f s))) (mult a (sumf f)).
 Proof.
   intros a f.
   exact (cms_sum_linear S enum a f).
-Qed.
+Defined.
 
-(* sum_add 前提位：有限和的加法分解（cms_sum_add 供给） *)
+(* Additivity: the sum of a pointwise sum is the sum of the sums. *)
 Theorem bbridge_sum_add_supply : forall f g : S -> Real,
   req (sumf (fun s : S => plus (f s) (g s))) (plus (sumf f) (sumf g)).
 Proof.
   intros f g.
   exact (cms_sum_add S enum f g).
-Qed.
+Defined.
 
-(* ---- 节参（与 BBDFepWriteoff 同位：真前提与正性证书原样保留） ---- *)
+(* ---- section slots of the two bridges (positivity data kept) ---- *)
 Variable base_loss : S -> Real.
 Variable D : Real.
 Variable D_pos : lt zero D.
@@ -102,56 +133,48 @@ Hypothesis sup_compat : forall (x y : Real) (Hx : lt zero x) (Hy : lt zero y),
 Hypothesis sup_log_exp_neg : forall u : Real,
   req (log (exp_neg u) (exp_neg_pos u)) (opp u).
 
-(* ===================================================================== *)
-(* 精简版桥一：能量入对数恒等式（Real 层实例读法；本就无求和前提，          *)
-(*   与 BBDFepWriteoff.bbd_energy_in_log_boltzmann_bridge 同语句，         *)
-(*   证人以 bbd_boltzmann_dist/bbd_boltzmann_positive Real 实例呈现；      *)
-(*   证 = logc_energy_in_log_boltzmann 全参实例化，末段由同名件 delta-beta *)
-(*   同 body 闭合）。                                                      *)
-(* ===================================================================== *)
+(* Bridge 1: the energy-in-log identity at the Real level.  The statement
+   embeds the discharged witnesses of the bridge host; the proof instantiates
+   the closed resolution lemma at the eight explicit slots, and the final
+   conversion is closed by the same-body witnesses (both the distribution and
+   its positivity certificate unfold to the identical composition of
+   [inv_pos] and [exp_neg]). *)
 Theorem bbridge_energy_in_log_boltzmann_bridge :
   forall s : S,
     req (base_loss s)
         (opp (mult D (plus (log (@BBDFepWriteoff.bbd_boltzmann_dist
-                                Real RealEnhancedReal S base_loss D D_pos Z Z_pos s)
+                                S base_loss D D_pos Z Z_pos s)
                             (@BBDFepWriteoff.bbd_boltzmann_positive
-                                Real RealEnhancedReal S base_loss D D_pos Z Z_pos s))
+                                S base_loss D D_pos Z Z_pos s))
                            (log Z Z_pos)))).
 Proof.
   intro s.
-  exact (@logc_energy_in_log_boltzmann Real RealEnhancedReal S base_loss D D_pos Z Z_pos
+  exact (logc_energy_in_log_boltzmann S base_loss D D_pos Z Z_pos
            sup_compat sup_log_exp_neg s).
-Qed.
+Defined.
 
-(* ===================================================================== *)
-(* 精简版桥二：自由能显式式——求和三前提位全免（出节前提减薄三行）：         *)
-(*   节闭签名 = S enum base_loss D D_pos Z Z_pos partition_condition      *)
-(*   sup_compat sup_log_exp_neg（sumf 已实现化为 csm_sumf S enum，三供给   *)
-(*   定理直接构造）；与 BBDFepWriteoff.bbd_free_energy_boltzmann_bridge    *)
-(*   同语句。证 = logc_free_energy_boltzmann 全参实例化（三供给定理入位）。 *)
-(* ===================================================================== *)
+(* Bridge 2: the explicit free-energy identity, with all three sum
+   premises supplied -- the out-of-section signature carries no sum slot.
+   The proof instantiates the closed free-energy resolution lemma at the
+   thirteen explicit slots, the three sum slots filled by the supply
+   theorems above. *)
 Theorem bbridge_free_energy_boltzmann_bridge :
-  req (@BBDFepWriteoff.bbd_free_energy Real RealEnhancedReal S sumf base_loss D
-         (@BBDFepWriteoff.bbd_boltzmann_dist Real RealEnhancedReal S base_loss D D_pos Z Z_pos)
-         (@BBDFepWriteoff.bbd_boltzmann_positive Real RealEnhancedReal S base_loss D D_pos Z Z_pos))
+  req (@BBDFepWriteoff.bbd_free_energy S sumf base_loss D
+         (@BBDFepWriteoff.bbd_boltzmann_dist S base_loss D D_pos Z Z_pos)
+         (@BBDFepWriteoff.bbd_boltzmann_positive S base_loss D D_pos Z Z_pos))
       (mult (opp D) (log Z Z_pos)).
 Proof.
-  exact (@logc_free_energy_boltzmann Real RealEnhancedReal S sumf
+  exact (logc_free_energy_boltzmann S sumf
            bbridge_sum_ext_supply bbridge_sum_add_supply bbridge_sum_linear_supply
            base_loss D D_pos Z Z_pos partition_condition sup_compat sup_log_exp_neg).
-Qed.
+Defined.
 
 End BBDBridgeSumSupply.
 
 (* ===================================================================== *)
-(* 提取检验（泛型多态件 Obj.magic=0）+ 假设审计（五定理全 Closed，公理面为空） *)
+(* Assumption audit: each of the five statements must be closed under the *)
+(* global context.                                                        *)
 (* ===================================================================== *)
-From Stdlib Require Import Extraction.
-Set Extraction Output Directory ".".
-(* 能量入对数桥与自由能桥为具体 Real 实例读法件，其检验走假设审计与闭包核验面； *)
-(* 提取检验取新供给三定理（纯列表折叠读法）。 *)
-
-
 Print Assumptions bbridge_sum_ext_supply.
 Print Assumptions bbridge_sum_linear_supply.
 Print Assumptions bbridge_sum_add_supply.

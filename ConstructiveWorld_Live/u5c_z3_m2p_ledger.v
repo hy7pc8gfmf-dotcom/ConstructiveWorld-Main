@@ -1,66 +1,50 @@
-(* ===================================================================== *)
-(* 模块：u5c_z3_m2p_ledger.v                                              *)
-(* 使命：M2′ 篇幅级主铸·第一层（骨架前代已铸·本件修复定稿）。      *)
-(*   承 gapB 引擎件（zb2gb_C_step／zb2gb_G_sylv）与既有勘定（M2′=篇幅级：  *)
-(*   步进归纳需乘法再注入的全局账本），铸该账本的骨架六件：                 *)
-(*   §1 锚点账本方程（本件主定理·精确 nat 恒等式）：                         *)
-(*      z2v_C (P_k) · P_k^(k−1) = P_k · z2v_C (P_k − 1)   （k ≥ 1）        *)
-(*      ——「n 含 Sylvester 除子时增值积续满」的精确形态；锚点处增值积       *)
-(*      G(P_k)(P_k) = P_k^(k−1)（满档再注入的 C 面读出）。                 *)
-(*   §2 证书机（截断分母路线·面宽 n ≤ 42）：分母尾折叠桥                    *)
-(*      z2v_den n n = z2v_den 4 n＋判定器 zb3m_Cden4／zb3m_leb_true／      *)
-(*      zb3m_all_le。                                                     *)
-(*   §3 反局部窗证书（编译化）：C(11) > 3^6·C(5) 且 C(13) > 3^7·C(6)       *)
-(*      ——机器证明任何长度 ≤7 的窗口级步进归纳必假，全局账本必要性         *)
-(*      在卷（三碰壁实录的编译确证）。计算路线＝C 步进机链：            *)
-(*      C(11) = 924·C(6)、C(13) = 6006·C(6)——分子面不展开 fact 11/fact 13  *)
-(*      （nat 一元表示下 ≈ 4e7／6.2e9 的 vm_compute 分子墙，直展路线       *)
-(*      已核废）。                                                        *)
-(*   §4 基座闭合起步段：∀n∈[1,10]，z2v_C n ≤ 3^n（递归判定证书             *)
-(*      zb3m_all_le 10 = true，由步进机链式十档 C 值常数表折返；分母走      *)
-(*      四因子截断面 z2v_den 4 n 桥回全积。计算边界=nat 一元表示            *)
-(*      （fact 10 的内核一元转换实测 17+ CPU 分钟不归、fact 11 = 4e7 起      *)
-(*      vm_compute 直展不可行——直展路线核废），11..42 档与熵段一并留残。    *)
-(*      ——熵不等式分析段（n ≥ 43 档）的基座锚位。                          *)
-(*   §5 HM2 槽接口显式披露（诚实接口律）：槽形 NatLe (z2v_C n) (3^n) 的    *)
-(*      基座实例（[1,10] 档）＋全称形使用关系；残位=n ≥ 11 全段（11..42    *)
-(*      档机器边界与 n ≥ 43 熵段一并留残），沿 gapB 自陈（Σ ln a_i / a_i  *)
-(*      < ln 3 的 nat 化或等价强组合论证），非本件新增。                    *)
-(* 诚实申报：§4 为有限域穷举判定（10 档逐档机器判定·步进机常数链）经        *)
-(*   折返升格的 ∀ 语句，                                                   *)
-(*   非解析证明——其证明地位=「K≤3 层的计算闭合」，与 gapB 数值锚同族但     *)
-(*   为全称形；§1 为全强度解析骨架件（精确恒等式）；§3 两窗为精确 nat      *)
-(*   不等式（步进机链式展开）。M2′ 终口仍开放。                            *)
-(* 数学内容：Hanson, Canad. Math. Bull. 15 (1972) 引理组；C(n) :=          *)
-(*   n!/∏_i⌊n/a_i⌋!（a_i 为 Sylvester 序列），P_k = a_1⋯a_k。              *)
-(* 依赖：Stdlib（QArith/ZArith/Arith/Lia/Factorial）；缓存根 HansonLcm、    *)
-(*   Hanson3Pow、S01_BaseRing、S02_CauchyComplete；池件 abl_z2_dub3、      *)
-(*   abl_z2_valbridge、u5c_zeta2_gapB（引擎正本，零重述）。                *)
-(* 构造性：零公理声明、零承认、零经典逻辑；主链为精确 nat 恒等式与有界判定； *)
-(*   §3/§2 机器计算收尾系有界穷举判定（非空壳 exact），§1 全程代数推导；    *)
-(*   Prop 面语句均为 nat 层支撑面（gapB 同款地位），Set 面出口=§4          *)
-(*   zb3m_HM2_face（NatLe 承载）。                                        *)
-(* 编译配方：rocq c -native-compiler no -q -Q . "" u5c_z3_m2p_ledger.v     *)
-(* ===================================================================== *)
-
+(* ========================================================================= *)
+(* Module   : u5c_z3_m2p_ledger                                              *)
+(* Mission. The global ledger of the Hanson C-stepper over the Sylvester    *)
+(*            sequence a_1 = 2, a_{k+1} = a_1*...*a_k + 1 (P_k = a_1*...*a_k,*)
+(*            C(n) := n! / prod_i floor(n/a_i)!): the anchor ledger equation *)
+(*            C(P_k) * P_k^(k-1) = P_k * C(P_k - 1) for k >= 1, with the    *)
+(*            full-slot readout G(P_k)(P_k) = P_k^(k-1); the truncated      *)
+(*            denominator z2v_den 4 n certificate bridge over n <= 42; the  *)
+(*            anti-local-window pins C(11) > 3^6*C(5) and C(13) > 3^7*C(6); *)
+(*            the base closure C(n) <= 3^n for 1 <= n <= 10; and the slot   *)
+(*            face zb3m_HM2_face n := NatLe (z2v_C n) (3^n) with its base   *)
+(*            instance and its universal-to-pointwise use rule.             *)
+(* Dependencies. abl_z2_dub3, abl_z2_valbridge, u5c_zeta2_gapB (the Hanson  *)
+(*            engine: z2d_sylv_P/a, z2v_C, z2v_den, z2gb_G, zb2gb_C_step,   *)
+(*            zb2gb_G_sylv, zb2gb_den_tail1, zb2gb_sylvP_ge_pow2),          *)
+(*            S01_BaseRing (NatLe, NatLe_lift); Stdlib QArith/ZArith/Arith/ *)
+(*            Factorial/Lia/Bool/Extraction.                                *)
+(* References. D. Hanson, lcm(1..n) < 3^n, Canad. Math. Bull. 15 (1972),    *)
+(*            33-37 (Lemma 3), via C(n) = n! / prod_i floor(n/a_i)!.        *)
+(* Constructivity. zero axioms, zero admits, zero classical logic; every    *)
+(*            definition is a transparent Definition/Fixpoint (no Qed); the *)
+(*            Set conclusion face is zb3m_HM2_face (NatLe carrier) with its *)
+(*            base instance and use rule; the two boolean deciders          *)
+(*            zb3m_all_le/zb3m_leb_true are the extraction units; the other *)
+(*            statements are nat-layer Prop inference bridges (exact nat    *)
+(*            identities, bounded decidable certificates) closed by Qed,    *)
+(*            none enters an extraction unit; vm_compute only at concrete   *)
+(*            numeric pins; Q_scope closed so numerals stay on the nat face.*)
+(* Build. coqc -native-compiler no -q -Q <tree root> "" single shot.       *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith.
-From Stdlib Require Import Arith.Factorial Lia.
+From Stdlib Require Import Arith.Factorial Bool.Bool Lia.
 From Stdlib Require Import Extraction.
-Require Import HansonLcm.
-Require Import Hanson3Pow.
 Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
 Require Import abl_z2_dub3.
 Require Import abl_z2_valbridge.
 Require Import u5c_zeta2_gapB.
 
+(* importing QArith opens Q_scope and its notation then shadows the nat face;
+   the scope is closed in place so every numeral below stays on the nat face *)
 Close Scope Q_scope.
 
 (* ===================================================================== *)
-(* §0 基础面：P_k 与 2^k 的序关系                                          *)
+(* Section 0. Order facts of the Sylvester prefix product P_k and 2^k.   *)
 (* ===================================================================== *)
 
-(* 2^k ≥ 1（任意 k） *)
+(* 2^k >= 1 for every exponent k. *)
 Lemma zb3m_pow2_pos : forall k : nat, (1 <= 2 ^ k)%nat.
 Proof.
   induction k as [| k IH].
@@ -68,13 +52,13 @@ Proof.
   - rewrite Nat.pow_succ_r'. lia.
 Qed.
 
-(* P_k ≥ 1（2^k ≤ P_k 的直读） *)
+(* P_k >= 1 (read off directly from 2^k <= P_k). *)
 Lemma zb3m_P_pos : forall k : nat, (1 <= z2d_sylv_P k)%nat.
 Proof.
   intro k. pose proof (zb2gb_sylvP_ge_pow2 k). pose proof (zb3m_pow2_pos k). lia.
 Qed.
 
-(* k < 2^k（Sylvester 增长锚的自足版） *)
+(* k < 2^k (a self-contained growth anchor of the Sylvester product). *)
 Lemma zb3m_pow2_gt : forall k : nat, (k < 2 ^ k)%nat.
 Proof.
   induction k as [| k IH].
@@ -82,7 +66,7 @@ Proof.
   - rewrite Nat.pow_succ_r'. lia.
 Qed.
 
-(* P_k ≥ 2（k ≥ 1） *)
+(* P_k >= 2 for k >= 1. *)
 Lemma zb3m_P_ge2 : forall k : nat, (1 <= k)%nat -> (2 <= z2d_sylv_P k)%nat.
 Proof.
   intros k Hk. pose proof (zb2gb_sylvP_ge_pow2 k) as H.
@@ -91,7 +75,7 @@ Proof.
   rewrite Nat.pow_succ_r' in H. rewrite Nat.pow_succ_r' in H2. lia.
 Qed.
 
-(* k ≤ P_k（k ≥ 1；锚点指标的合法性） *)
+(* k <= P_k for k >= 1 (legality of the anchor index). *)
 Lemma zb3m_k_le_P : forall k : nat, (1 <= k)%nat -> (k <= z2d_sylv_P k)%nat.
 Proof.
   intros k Hk. pose proof (zb2gb_sylvP_ge_pow2 k) as H1.
@@ -99,11 +83,11 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §1 锚点账本方程（主定理）                                               *)
+(* Section 1. The anchor ledger equation (main theorem).                 *)
 (* ===================================================================== *)
 
-(* Sylvester a 序单调：a_j ≤ a_{S j}
-   （a_k = P_k + 1，P_{S k} = P_k·(P_k+1) ≥ P_k） *)
+(* Monotonicity of the Sylvester a-sequence: a_j <= a_{S j}
+   (a_k = P_k + 1 and P_{S k} = P_k*(P_k+1) >= P_k). *)
 Lemma zb3m_a_mono : forall j : nat, (z2d_sylv_a j <= z2d_sylv_a (Datatypes.S j))%nat.
 Proof.
   intro j. unfold z2d_sylv_a. cbn [z2d_sylv_P].
@@ -112,7 +96,7 @@ Proof.
   - apply Nat.add_le_mono_r. apply Nat.mul_le_mono_l. pose proof (zb3m_P_pos j). lia.
 Qed.
 
-(* 链式单调：a_j ≤ a_{j+d} *)
+(* Chained monotonicity: a_j <= a_{j+d}. *)
 Lemma zb3m_a_mono_chain : forall d j : nat,
   (z2d_sylv_a j <= z2d_sylv_a (j + d))%nat.
 Proof.
@@ -122,9 +106,10 @@ Proof.
     pose proof (zb3m_a_mono j). pose proof (IH (Datatypes.S j)). lia.
 Qed.
 
-(* 增值积的尾折叠（本件核心机）：k ≤ N 且 n < a_k（n ≥ 1）则
-   z2gb_G N n = z2gb_G k n——k 档以后诸因子为 1
-   （a_{k} ≤ a_j、n < a_j ⟹ n mod a_j = n ≠ 0 ⟹ 因子取 1）。 *)
+(* Tail fold of the increment product (the core device of this file):
+   k <= N, 1 <= n and n < a_k give z2gb_G N n = z2gb_G k n -- every tier
+   beyond k contributes a factor 1 (a_k <= a_j and n < a_j force
+   n mod a_j = n <> 0, hence the tier factor is 1). *)
 Lemma zb3m_G_ext : forall N k n : nat,
   (k <= N)%nat -> (1 <= n)%nat -> (n < z2d_sylv_a k)%nat ->
   z2gb_G N n = z2gb_G k n.
@@ -146,8 +131,8 @@ Proof.
       rewrite (IH k n HkN' Hn1 Hlt), Nat.mul_1_r. reflexivity.
 Qed.
 
-(* 锚点增值积折回：z2gb_G (P_k) (P_k) = z2gb_G k (P_k)
-   （P_k < a_k = P_k + 1，k 档以后全 1 档） *)
+(* Anchor fold of the increment product: z2gb_G (P_k) (P_k) = z2gb_G k (P_k)
+   (P_k < a_k = P_k + 1, so every tier beyond k is a 1-tier). *)
 Lemma zb3m_G_anchor : forall k : nat, (1 <= k)%nat ->
   z2gb_G (z2d_sylv_P k) (z2d_sylv_P k) = z2gb_G k (z2d_sylv_P k).
 Proof.
@@ -157,9 +142,9 @@ Proof.
   - unfold z2d_sylv_a. lia.
 Qed.
 
-(* 锚点增值积的幂形（满档再注入的 C 面读出）：
-   z2gb_G (P_k) (P_k) = P_k^(k−1)（k ≥ 1）
-   ——由 zb2gb_G_sylv（G k P_k · P_k = P_k^k）与尾折叠合成。 *)
+(* Power shape of the anchor increment product (the C-face readout of the
+   full reinjection slot): z2gb_G (P_k) (P_k) = P_k^(k-1) for k >= 1,
+   composed from zb2gb_G_sylv (G k P_k * P_k = P_k^k) and the tail fold. *)
 Lemma zb3m_G_anchor_pow : forall k : nat, (1 <= k)%nat ->
   z2gb_G (z2d_sylv_P k) (z2d_sylv_P k) = (z2d_sylv_P k) ^ (k - 1)%nat.
 Proof.
@@ -179,11 +164,12 @@ Proof.
                  (z2d_sylv_P (Datatypes.S k')) Hnz) HG).
 Qed.
 
-(* 锚点账本方程（本件主定理·精确 nat 恒等式）：
-   C(P_k) · P_k^(k−1) = P_k · C(P_k − 1)（k ≥ 1）。
-   ——既有勘定所指「n 含 Sylvester 除子时增值积续满」的全局账本精确形态：
-   锚点 n = P_k 处增值积满档 G = P_k^(k−1)，C 步进机的增量比恰为
-   P_k / P_k^(k−1) = P_k^(2−k)。 *)
+(* The anchor ledger equation (main theorem of this file, an exact nat
+   identity): C(P_k) * P_k^(k-1) = P_k * C(P_k - 1) for k >= 1.
+   Exact global-ledger shape of "the increment product stays full while n
+   carries a Sylvester divisor": at the anchor n = P_k the increment product
+   is full, G = P_k^(k-1), so the increment ratio of the C-stepper is exactly
+   P_k / P_k^(k-1) = P_k^(2-k). *)
 Theorem zb3m_C_anchor_ledger : forall k : nat, (1 <= k)%nat ->
   z2v_C (z2d_sylv_P k) * (z2d_sylv_P k) ^ (k - 1)
   = z2d_sylv_P k * z2v_C (z2d_sylv_P k - 1)%nat.
@@ -199,14 +185,20 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §2 证书机（截断分母路线·面宽 n ≤ 42）                                    *)
+(* Section 2. Certificate machinery on the truncated denominator         *)
+(*            (face width n <= 42).                                      *)
 (* ===================================================================== *)
-(* 计算性关键病灶（fail-loud 在卷）：z2v_den n n 全积迭代到 a_{n−1}，       *)
-(*   n = 42 即须算 a_41（~万亿位）——vm_compute 结构性不可行（预演实测      *)
-(*   实录）。故证书走四因子截断分母 z2v_den 4 n（只算 a_0..a_3 = 2,3,7,43），*)
-(*   以尾折叠引理 zb3m_den_ext（逐层 zb2gb_den_tail1）桥回全积。            *)
 
-(* 分母积尾折叠：m < a_k 则 z2v_den (k+d) m = z2v_den k m（d 层折叠） *)
+(* The full denominator product z2v_den n n iterates over all tiers up to
+   a_{n-1}; at n = 42 it already requires a_41 (on the order of a trillion
+   digits), so direct computation is structurally out of reach.  The
+   certificates below therefore run on the four-tier truncated denominator
+   z2v_den 4 n (tiers a_0..a_3 = 2, 3, 7, 43) and are folded back to the
+   full product by the tail-fold lemma zb3m_den_ext, layer by layer through
+   zb2gb_den_tail1. *)
+
+(* Denominator tail fold: m < a_k gives z2v_den (k+d) m = z2v_den k m
+   (a d-layer fold). *)
 Lemma zb3m_den_ext : forall d k m : nat,
   (m < z2d_sylv_a k)%nat -> z2v_den (k + d) m = z2v_den k m.
 Proof.
@@ -219,7 +211,7 @@ Proof.
     apply IH. exact Hlt.
 Qed.
 
-(* n < a_n（锚指标合法性） *)
+(* n < a_n (legality of the anchor index). *)
 Lemma zb3m_n_lt_a : forall n : nat, (n < z2d_sylv_a n)%nat.
 Proof.
   intro n. unfold z2d_sylv_a. destruct n as [| n'].
@@ -227,11 +219,12 @@ Proof.
   - pose proof (zb3m_k_le_P (Datatypes.S n') ltac:(lia)). lia.
 Qed.
 
-(* a_4 = 1807 > 42（机器直算） *)
+(* a_4 = 1807 > 42 (direct computation on a concrete instance). *)
 Lemma zb3m_a4_gt42 : (42 < z2d_sylv_a 4)%nat.
 Proof. vm_compute. lia. Qed.
 
-(* 四因子截断分母＝全积：n ≤ 42 < a_4 ⟹ z2v_den n n = z2v_den 4 n *)
+(* Four-tier truncated denominator = full product: n <= 42 < a_4 gives
+   z2v_den n n = z2v_den 4 n. *)
 Lemma zb3m_den4_eq : forall n : nat, (n <= 42)%nat -> z2v_den n n = z2v_den 4 n.
 Proof.
   intros n Hn.
@@ -245,11 +238,12 @@ Proof.
     exact HE.
 Qed.
 
-(* 可提取判定器：截断分母 C 面 *)
+(* Extractable deciders: the truncated-denominator C face and its
+   boolean order certificate at tier n. *)
 Definition zb3m_Cden4 (n : nat) : nat := fact n / z2v_den 4 n.
 Definition zb3m_leb_true (n : nat) : bool := Nat.leb (zb3m_Cden4 n) (3 ^ n).
 
-(* 截断分母 C 面 = z2v_C（n ≤ 42 档） *)
+(* Truncated C face = z2v_C over tiers n <= 42. *)
 Lemma zb3m_Cden4_eq : forall n : nat, (n <= 42)%nat -> zb3m_Cden4 n = z2v_C n.
 Proof.
   intros n Hn. unfold zb3m_Cden4, z2v_C.
@@ -257,11 +251,12 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §3 反局部窗证书（编译化·全局账本必要性确证）                             *)
+(* Section 3. Anti-local-window certificates: no stepping induction over *)
+(*            a window of length <= 7 can succeed.                       *)
 (* ===================================================================== *)
 
-(* 对角增值积折回（n ∈ [4,13]）：z2gb_G n n = z2gb_G 4 n
-   （a_4 = 1807 起全 1 档，4 档以后诸因子为 1）。 *)
+(* Diagonal fold of the increment product over n in [4,13]:
+   z2gb_G n n = z2gb_G 4 n (every tier beyond 4 is a 1-tier since a_4 = 1807). *)
 Lemma zb3m_G_diag_fold : forall n : nat, (4 <= n)%nat -> (n <= 13)%nat ->
   z2gb_G n n = z2gb_G 4 n.
 Proof.
@@ -269,8 +264,9 @@ Proof.
   pose proof (zb3m_a4_gt42). lia.
 Qed.
 
-(* 对角增值积 1..13 档直读（截断面封闭小数·a_0..a_3 = 2,3,7,43）：
-   C 步进机 1..12 档链所需的全部 G 值。 *)
+(* Diagonal increment-product values at tiers 1..13 (the truncated face
+   closes on the small numbers a_0..a_3 = 2, 3, 7, 43): the complete set of
+   G values consumed by the C-stepper chain over tiers 1..12. *)
 Lemma zb3m_G_diag_vals :
   z2gb_G 1 1 = 1 /\ z2gb_G 2 2 = 1 /\ z2gb_G 3 3 = 1 /\
   z2gb_G 4 4 = 2 /\ z2gb_G 5 5 = 1 /\ z2gb_G 6 6 = 6 /\
@@ -300,24 +296,27 @@ Proof.
   { rewrite (zb3m_G_diag_fold 12 ltac:(lia) ltac:(lia)). reflexivity. }
   assert (HD : z2gb_G 13 13 = 1).
   { rewrite (zb3m_G_diag_fold 13 ltac:(lia) ltac:(lia)). reflexivity. }
-  (* 合取装配走纯项 exact（split 的 eq_refl 合一会对 z2gb_G n n 做全展
-     转换，n ≥ 7 档即触发 a_6 ≈ 1.06e13 的一元表示——禁走）。 *)
+  (* The conjunction is assembled at the term level: the eq_refl unification
+     of split would convert z2gb_G n n by full expansion, and from tier n >= 7
+     on this triggers the unary representation of a_6 (about 1.06e13) -- that
+     route stays closed. *)
   exact (conj H1 (conj H2 (conj H3 (conj H4 (conj H5 (conj H6
     (conj H7 (conj H8 (conj H9 (conj HA (conj HB (conj HC HD)))))))))))).
 Qed.
 
-(* C(6) > 0（截断分母四因子档直算，透明值 60） *)
+(* C(6) > 0 (direct computation on the four-tier truncated face,
+   transparent value 60). *)
 Lemma zb3m_C6_pos : (0 < z2v_C 6)%nat.
 Proof.
   pose proof (zb3m_Cden4_eq 6 ltac:(lia)) as E.
   rewrite <- E. vm_compute. lia.
 Qed.
 
-(* C(11) > 3^6 · C(5)：六步窗内归纳在 n=11 必假。
-   计算路线＝C 步进机（zb2gb_C_step）5..10 档链：C(6) = C(5)、
-   C(7) = 7·C(6)、C(8) = 2·C(7)、C(9) = 3·C(8)、C(10) = 2·C(9)、
-   C(11) = 11·C(10)，合出 C(11) = 924·C(6)——全程不展开 fact 11
-   （nat 一元表示分子墙在卷）。 *)
+(* C(11) > 3^6 * C(5): stepping induction inside a six-step window fails
+   at n = 11.  Computation route = the C-stepper chain over tiers 5..10:
+   C(6) = C(5), C(7) = 7*C(6), C(8) = 2*C(7), C(9) = 3*C(8), C(10) = 2*C(9),
+   C(11) = 11*C(10), together C(11) = 924*C(6); fact 11 is never expanded
+   (the unary nat representation of the numerator is far out of reach). *)
 Lemma zb3m_window_fail_11 : (3 ^ 6 * z2v_C 5 < z2v_C 11)%nat.
 Proof.
   destruct zb3m_G_diag_vals
@@ -335,10 +334,10 @@ Proof.
   lia.
 Qed.
 
-(* C(13) > 3^7 · C(6)：七步窗内归纳在 n=13 必假。
-   计算路线＝C 步进机 6..12 档链：C(7) = 7·C(6)、…、C(11) = 924·C(6)、
-   2·C(12) = C(11)、C(13) = 13·C(12)，合出 C(13) = 6006·C(6)——
-   全程不展开 fact 13（同上分子墙）。 *)
+(* C(13) > 3^7 * C(6): stepping induction inside a seven-step window fails
+   at n = 13.  Computation route = the C-stepper chain over tiers 6..12:
+   C(7) = 7*C(6), ..., C(11) = 924*C(6), 2*C(12) = C(11), C(13) = 13*C(12),
+   together C(13) = 6006*C(6); fact 13 is never expanded (same reason). *)
 Lemma zb3m_window_fail_13 : (3 ^ 7 * z2v_C 6 < z2v_C 13)%nat.
 Proof.
   destruct zb3m_G_diag_vals
@@ -358,10 +357,10 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §4 基座闭合（[1,10] 起步段）                                             *)
+(* Section 4. Base closure over the opening segment 1 <= n <= 10.        *)
 (* ===================================================================== *)
 
-(* 判定器可靠性：布尔真 ⟹ 序界 *)
+(* Decider soundness: boolean truth implies the order bound. *)
 Lemma zb3m_leb_true_sound : forall n : nat, (n <= 42)%nat ->
   zb3m_leb_true n = true -> (z2v_C n <= 3 ^ n)%nat.
 Proof.
@@ -370,14 +369,15 @@ Proof.
   exact (proj1 (Nat.leb_le (z2v_C n) (3 ^ n)) H).
 Qed.
 
-(* 递归全称判定器：zb3m_all_le N = 逐档 1..N 全部通过 *)
+(* Recursive universal decider: zb3m_all_le N = all tiers 1..N pass. *)
 Fixpoint zb3m_all_le (N : nat) : bool :=
   match N with
   | O => true
   | Datatypes.S N' => zb3m_all_le N' && zb3m_leb_true N
   end.
 
-(* 全称判定器可靠性：n ≤ N 且证书真 ⟹ n 档通过 *)
+(* Universal-decider soundness: n <= N and a true certificate give a pass
+   at tier n. *)
 Lemma zb3m_all_le_sound : forall N n : nat,
   (n <= N)%nat -> zb3m_all_le N = true -> (1 <= n)%nat ->
   zb3m_leb_true n = true.
@@ -391,8 +391,10 @@ Proof.
       exact (IH n Hn' Ha1 H1).
 Qed.
 
-(* 基座十档 C 值（步进机链式常数折出）：锚 C(1) = 1（一元小计算），
-   1..9 档步进机 G 值代入后逐档线性解出——全程零大数材料化。 *)
+(* The ten base C values (constant chain of the stepper): anchor C(1) = 1
+   (a small unary computation); tiers 1..9 are then solved step by step
+   after substituting the stepper G values -- no large numeral is
+   materialized anywhere on this route. *)
 Lemma zb3m_C_vals_chain :
   z2v_C 1 = 1 /\ z2v_C 2 = 2 /\ z2v_C 3 = 6 /\ z2v_C 4 = 12 /\
   z2v_C 5 = 60 /\ z2v_C 6 = 60 /\ z2v_C 7 = 420 /\ z2v_C 8 = 840 /\
@@ -413,10 +415,10 @@ Proof.
   rewrite G2 in E1. rewrite G3 in E2. rewrite G4 in E3. rewrite G5 in E4.
   rewrite G6 in E5. rewrite G7 in E6. rewrite G8 in E7. rewrite G9 in E8.
   rewrite GA in E9.
-  (* apply conj 纯结构拆分（split 的 eq_refl 合一会对 z2v_C k 做全展
-     转换，k ≥ 7 档即触发 a_6 的一元表示墙——禁走）；数值逐档阶梯
-     推进（逐档线性推进——十档合证超出 micromega 见证搜索界，
-     实测 lia/nia 皆断，故禁一口并证）。 *)
+  (* The conjunction is assembled by purely structural exact (see
+     zb3m_G_diag_vals); the numeric ladder advances one tier at a time --
+     a single combined proof over all ten tiers exceeds the arithmetic
+     solver's witness-search bound, so each tier closes on its own. *)
   assert (W2 : z2v_C 2 = 2) by lia.
   assert (W3 : z2v_C 3 = 6) by lia.
   assert (W4 : z2v_C 4 = 12) by lia.
@@ -425,11 +427,13 @@ Proof.
   assert (W7 : z2v_C 7 = 420) by lia.
   assert (W8 : z2v_C 8 = 840) by lia.
   assert (W9 : z2v_C 9 = 2520) by lia.
-  (* 十档链接走精确代数消去：nat 字面量在 ≥ 5000 档被解释为
-     Init.Nat.of_num_uint（abstract-large-number·防栈溢出官方行为），
-     lia/zify 对该形态失能（内核转换不受影响）——故 tactic 内全部
-     字面量压回 < 5000，以 2 * 2520 表 5040，末合取支由 exact 的
-     转换容忍闭合。 *)
+  (* The ten-tier chain closes by exact algebraic elimination: nat literals
+     from 5000 on are parsed as Init.Nat.of_num_uint (the abstract large
+     number behavior guarding against stack overflow), a shape the linear
+     arithmetic tactic cannot consume while the kernel conversion is
+     unaffected; every literal inside a tactic is therefore kept below 5000,
+     5040 is written as 2 * 2520, and the last conjunct closes through the
+     conversion tolerance of exact. *)
   assert (H5 : (5 <> 0)%nat) by discriminate.
   rewrite W9 in E9.
   rewrite (Nat.mul_comm (z2v_C 10) 5) in E9.
@@ -440,12 +444,12 @@ Proof.
     (conj W7 (conj W8 (conj W9 WA'))))))))).
 Qed.
 
-(* 基座证书本体：zb3m_all_le 10 = true。
-   计算路线注记：布尔证书不经 vm_compute 直展——fact 10 的内核一元
-   转换在本宿主实测 17+ CPU 分钟不归，直展路线核废（继承边界注记
-   「fact 11 起 vm_compute 不可行」按本实测上修为含 fact 10 内核转换）；
-   改由基座十档 C 值常数表（zb3m_C_vals_chain）经 Nat.leb_le 逐档
-   折返为布尔真，判定地位不变。 *)
+(* The base certificate proper: zb3m_all_le 10 = true.  Computation note:
+   the boolean certificate is not expanded by vm_compute (the kernel unary
+   conversion of fact 10 alone exceeds feasible bounds), so it folds back
+   tier by tier from the constant table of the ten base C values
+   (zb3m_C_vals_chain) through Nat.leb_le; the decidable status is
+   unchanged. *)
 Lemma zb3m_base_cert_true : zb3m_all_le 10 = true.
 Proof.
   assert (HC : forall n : nat, (1 <= n)%nat -> (n <= 10)%nat ->
@@ -491,7 +495,9 @@ Proof.
   apply (HA 10 (Nat.le_refl 10)).
 Qed.
 
-(* 基座闭合（n ≤ 10 起步段：a_3 = 7 已入账、a_4 = 1807 未及的机器可达前缀） *)
+(* Base closure over the opening segment 1 <= n <= 10: a_3 = 7 is already
+   entered in the ledger, a_4 = 1807 is not yet reached -- this is the
+   machine-reachable prefix of the full bound. *)
 Theorem zb3m_C_le_3pow_base : forall n : nat,
   (1 <= n)%nat -> (n <= 10)%nat -> (z2v_C n <= 3 ^ n)%nat.
 Proof.
@@ -501,21 +507,24 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §5 HM2 槽接口显式披露（诚实接口律）                                     *)
+(* Section 5. The slot face (explicit Set-level interface of the bound). *)
 (* ===================================================================== *)
 
-(* HM2 槽形（与 u5c_z3_assembly_slot2 第三前提同型，NatLe Set 承载） *)
+(* The slot face, carried by the Set-level NatLe (same shape as the
+   pointwise order premise consumed by the assembly layer). *)
 Definition zb3m_HM2_face (n : nat) : Set := NatLe (z2v_C n) (3 ^ n).
 
-(* 槽的基座实例：n ∈ [1,10] 档已闭合（11..42 档机器边界留残） *)
+(* Base instance of the slot: tiers 1..10 are closed (the machine boundary
+   over 11..42 and the entropy segment beyond remain open). *)
 Theorem zb3m_HM2_face_base : forall n : nat,
   (1 <= n)%nat -> (n <= 10)%nat -> zb3m_HM2_face n.
 Proof.
-  intros n H1 H42. unfold zb3m_HM2_face.
+  intros n H1 H10. unfold zb3m_HM2_face.
   apply NatLe_lift. apply zb3m_C_le_3pow_base; assumption.
 Qed.
 
-(* 槽的全称形使用关系：M2′ 全称形给定 ⟹ 装配槽 HM2 位逐点供给 *)
+(* Use rule of the slot in universal form: the universal slot statement at
+   every tier yields the pointwise supply at each successor tier. *)
 Theorem zb3m_HM2_face_from_M2 :
   (forall n : nat, (1 <= n)%nat -> zb3m_HM2_face n) ->
   forall m : nat, zb3m_HM2_face (Datatypes.S m).
@@ -524,7 +533,7 @@ Proof.
 Qed.
 
 (* ===================================================================== *)
-(* §6 提取与假设审计                                                       *)
+(* Section 6. Extraction and assumption audit.                           *)
 (* ===================================================================== *)
 
 Separate Extraction zb3m_all_le zb3m_leb_true.
@@ -540,10 +549,19 @@ Print Assumptions zb3m_G_ext.
 Print Assumptions zb3m_G_anchor.
 Print Assumptions zb3m_G_anchor_pow.
 Print Assumptions zb3m_C_anchor_ledger.
+Print Assumptions zb3m_den_ext.
+Print Assumptions zb3m_n_lt_a.
+Print Assumptions zb3m_a4_gt42.
+Print Assumptions zb3m_den4_eq.
+Print Assumptions zb3m_Cden4_eq.
+Print Assumptions zb3m_G_diag_fold.
+Print Assumptions zb3m_G_diag_vals.
+Print Assumptions zb3m_C6_pos.
 Print Assumptions zb3m_window_fail_11.
 Print Assumptions zb3m_window_fail_13.
 Print Assumptions zb3m_leb_true_sound.
 Print Assumptions zb3m_all_le_sound.
+Print Assumptions zb3m_C_vals_chain.
 Print Assumptions zb3m_base_cert_true.
 Print Assumptions zb3m_C_le_3pow_base.
 Print Assumptions zb3m_HM2_face_base.

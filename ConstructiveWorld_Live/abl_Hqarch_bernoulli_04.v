@@ -1,100 +1,105 @@
-(* ==========================================================================)
-   abl_Hqarch_bernoulli_04.v — R2BishopLogSel Hqarch 构造性闭合切片 1/2：Q 层 Bernoulli 下界件 + Hqarch 站点形状接口（独立消融件）
-   使命: 独立闭合 ConstructiveWorld_Live/R2BishopLogSel.v 主件 mix_k_select_bishop
-     前件 Hqarch（Q 层收缩幂 Archimedean 站点，L314-321）的构造性闭合第 1 片
-     （源件自注 L314-315：「其构造性闭合件=Bernoulli×Archimedes」）。交付两件：
-     ① abl_bern_lower——Bernoulli 不等式 Q 层下形 1 + n·q ≤ (1+q)^n
-        （q ≥ 0，n:nat 迭代幂），纯 Q 循环归纳；随件 abl_qpow_ge1（≥1 面）。
-     ② abl_hqarch_bern_step / abl_hqarch_via_bern——Hqarch 站点形状接口：
-        Hqarch 前件精确形状（源件 L319-320）为
-          forall (p v b : Q), Qlt 0 p -> Qlt p 1 -> Qlt 0 v -> Qlt 0 b ->
-            sigT (fun j : nat => Qle (mixe_qpow p j * v) b)
-        本件 abl_hqarch_via_bern 以同形 sigT 收束，谓词体内幂件为 abl_qpow。
-     接口对应说明（abl_qpow ↔ mixe_qpow）：UpReqMixLogE.v:L296-299 mixe_qpow
-       与本件 abl_qpow 为同体 Fixpoint（match 0 => 1 | S m => x * 自身 m end，
-       仅命名异）——结论 Qle (abl_qpow p j * v) b 与站点 Qle (mixe_qpow p j * v) b
-       逐项对应（同一函数更名）。本件取纯 Stdlib 依赖面（零本库 Require），
-       故不 Require UpReqMixLogE，幂件自备同名体；两体文本恒同（源件
-       UpReqMixLogE.v:296 对照确认）。
-     下片（2/2 桥接件）接续点：第四前件 Qle v (b * (1 + n·(/p - 1)))（即
-       v ≤ b·(1+n·w)，w := /p - 1 = (1-p)/p）的 n 见证生产——纯 Q 层
-       Archimedean（w > 0 时取 n·w ≥ v/b）；Q 层参照=UpReqMixLogA real_arch
-       （Real 层）与 Arch_UpReq_10 / Arch_UpAbl_30 的 Q 层 nat 尺度件。
-   源件: ConstructiveWorld_Live/R2BishopLogSel.v:L311-321（Hqarch 自注+形状，
-     只读对照）；库内参照: UpReqMixLogE.v:L287-299（mixe_qpow 定义+F 族清单）、
-     UpReqMixLogE.v:L381（mixe_bern_lower 库内同形件——本件独立重证不引用）。
-   依赖: 纯 Stdlib（QArith、ZArith、Lia、Extraction）——自包含新件。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑； witness 以 sigT（Set/Type 层）
-     承载，序谓词沿站点口径用 stdlib Qle/Qlt（Hqarch 前件同款）。
-   编译配方: 隔离池真拷单件，cpu_guard 包裹 rocq c -Q <池> "" 本件（cwd 异地）。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — Q-layer Archimedean stepping-stone modules. *)
+
+(** * abl_Hqarch_bernoulli_04: the Q-layer Bernoulli lower bound and the
+    Hqarch site-shape interface.
+
+    Mission.  Two deliveries toward the constructive closure of the
+      [Hqarch] contraction-power premise: the Bernoulli inequality in Q
+      ([abl_bern_lower], 1 + n*q <= (1+q)^n for q >= 0, with the
+      companion [abl_qpow_ge1]) over the locally defined power
+      [abl_qpow]; and the site-shape interface ([abl_hqarch_bern_step],
+      [abl_hqarch_via_bern]) closing in the premise's [sigT] shape.
+
+    Dependencies.  Stdlib [QArith.QArith], [ZArith], [Lia],
+      [Extraction]; requires [S01_BaseRing] ([Not]) and a selective
+      import of [S02_CauchyComplete] (carriers and two-way bridges).
+
+    References.  The baseline module abl_Hqarch_bernoulli_04.v in
+      ConstructiveWorld-Main, whose statement names are carried over
+      here verbatim; the power [abl_qpow] is the baseline's [mixe_qpow]
+      Fixpoint body under a different name, so this file carries its
+      own copy instead of requiring the unwashed source.
+
+    Constructivity.  All statements close by [Qed] with no admissions
+      and no classical logic; witnesses are carried by [sigT]; statement
+      faces use [QleT']/[QltT]; [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . ""
+      abl_Hqarch_bernoulli_04.v] compiles cleanly (exit 0); its artifact
+      begins [436f7121 00015ff4]. *)
+
 
 From Stdlib Require Import QArith.QArith.
 From Stdlib Require Import ZArith.
 From Stdlib Require Import Lia.
 From Stdlib Require Import Extraction.
+Require Import S01_BaseRing (Not).
+Require Import S02_CauchyComplete
+  (QeqT, QleT', QltT, Qle_to_QleT', QleT'_to_Qle, Qlt_to_QltT, QltT_to_Qlt,
+   qeq_imp_qeqT, qeqT_imp_qeq).
 
 Open Scope Q_scope.
 
-(* ============================================================ *)
-(* Part A：Q 层传输小件（Qeq→Qle/Qlt 项式传输；Qeq 目标内 rewrite）       *)
-(* ============================================================ *)
+(* ================= Part A. Q-layer transport helpers ================= *)
 
-Lemma abl_qlt_01 : Qlt 0 1.
-Proof. unfold Qlt. cbn. lia. Qed.
+Lemma abl_qlt_01 : QltT 0 1.
+Proof. apply Qlt_to_QltT. unfold Qlt. cbn. lia. Qed.
 
-Lemma abl_qeq_le : forall a b : Q, Qeq a b -> Qle a b.
+Lemma abl_qeq_le : forall a b : Q, Qeq a b -> QleT' a b.
 Proof.
-  intros a b Hab. unfold Qle, Qeq in *. rewrite Hab. apply Z.le_refl.
+  intros a b Hab. apply Qle_to_QleT'. unfold Qle, Qeq in *. rewrite Hab.
+  apply Z.le_refl.
 Qed.
 
-Lemma abl_qle_eq_l : forall a b c : Q, Qeq a b -> Qle b c -> Qle a c.
+Lemma abl_qle_eq_l : forall a b c : Q, Qeq a b -> Qle b c -> QleT' a c.
 Proof.
-  intros a b c Hab Hbc. apply (Qle_trans a b c).
-  - apply abl_qeq_le. exact Hab.
+  intros a b c Hab Hbc. apply Qle_to_QleT'.
+  apply (Qle_trans a b c).
+  - exact (QleT'_to_Qle _ _ (abl_qeq_le a b Hab)).
   - exact Hbc.
 Qed.
 
-Lemma abl_qle_eq_r : forall a b c : Q, Qle a b -> Qeq b c -> Qle a c.
+Lemma abl_qle_eq_r : forall a b c : Q, Qle a b -> Qeq b c -> QleT' a c.
 Proof.
-  intros a b c Hab Hbc. apply (Qle_trans a b c).
+  intros a b c Hab Hbc. apply Qle_to_QleT'.
+  apply (Qle_trans a b c).
   - exact Hab.
-  - apply abl_qeq_le. exact Hbc.
+  - exact (QleT'_to_Qle _ _ (abl_qeq_le b c Hbc)).
 Qed.
 
-Lemma abl_qlt_eq_l : forall a b c : Q, Qeq a b -> Qlt b c -> Qlt a c.
+Lemma abl_qlt_eq_l : forall a b c : Q, Qeq a b -> Qlt b c -> QltT a c.
 Proof.
-  intros a b c Hab Hbc. apply (Qle_lt_trans a b c).
-  - apply abl_qeq_le. exact Hab.
+  intros a b c Hab Hbc. apply Qlt_to_QltT.
+  apply (Qle_lt_trans a b c).
+  - exact (QleT'_to_Qle _ _ (abl_qeq_le a b Hab)).
   - exact Hbc.
 Qed.
 
-Lemma abl_qlt_eq_r : forall a b c : Q, Qlt a b -> Qeq b c -> Qlt a c.
+Lemma abl_qlt_eq_r : forall a b c : Q, Qlt a b -> Qeq b c -> QltT a c.
 Proof.
-  intros a b c Hab Hbc. apply (Qlt_le_trans a b c).
+  intros a b c Hab Hbc. apply Qlt_to_QltT.
+  apply (Qlt_le_trans a b c).
   - exact Hab.
-  - apply abl_qeq_le. exact Hbc.
+  - exact (QleT'_to_Qle _ _ (abl_qeq_le b c Hbc)).
 Qed.
 
-Lemma abl_qmult_eq_l : forall a b c : Q, Qeq a b -> Qeq (a * c) (b * c).
+Lemma abl_qmult_eq_l : forall a b c : Q, Qeq a b -> QeqT (a * c) (b * c).
 Proof.
-  intros a b c Hab. rewrite Hab. apply Qeq_refl.
+  intros a b c Hab. apply qeq_imp_qeqT. rewrite Hab. apply Qeq_refl.
 Qed.
 
-(* ============================================================ *)
-(* Part B：nat 尺度有理化与幂件（abl_qpow：同 mixe_qpow 体，自备零撞名）   *)
-(* ============================================================ *)
+(* ================= Part B. nat-scaled rationalization and powers ================= *)
 
 Definition abl_qofnat (k : nat) : Q := (Z.of_nat k # 1)%Q.
 
-Lemma abl_qofnat_nonneg : forall n : nat, Qle 0 (abl_qofnat n).
+Lemma abl_qofnat_nonneg : forall n : nat, QleT' 0 (abl_qofnat n).
 Proof.
-  intro n. unfold Qle, abl_qofnat. cbn [Qnum Qden]. lia.
+  intro n. apply Qle_to_QleT'. unfold Qle, abl_qofnat. cbn [Qnum Qden]. lia.
 Qed.
 
-Lemma abl_qofnat_S : forall n : nat, abl_qofnat (S n) == (1 + abl_qofnat n)%Q.
+Lemma abl_qofnat_S : forall n : nat, QeqT (abl_qofnat (S n)) ((1 + abl_qofnat n)%Q).
 Proof.
-  intro n. unfold Qeq, Qplus, abl_qofnat. cbn [Qnum Qden]. lia.
+  intro n. apply qeq_imp_qeqT. unfold Qeq, Qplus, abl_qofnat. cbn [Qnum Qden]. lia.
 Qed.
 
 Fixpoint abl_qpow (x : Q) (n : nat) : Q :=
@@ -103,64 +108,110 @@ Fixpoint abl_qpow (x : Q) (n : nat) : Q :=
   | Datatypes.S m => x * abl_qpow x m
   end.
 
-Lemma abl_boost : forall (n : nat) (q : Q), Qle 0 q -> Qle 1 (1 + abl_qofnat n * q).
+Lemma abl_boost : forall (n : nat) (q : Q), Qle 0 q -> QleT' 1 (1 + abl_qofnat n * q).
 Proof.
-  intros n q Hq0.
+  intros n q Hq0. apply Qle_to_QleT'.
+  assert (Hhq_qlt_01 : Qlt 0 1) by exact (QltT_to_Qlt _ _ abl_qlt_01).
+  assert (Hhq_qeq_le : forall ka kb : Q, Qeq ka kb -> Qle ka kb)
+    by (intros ka kb kHab; exact (QleT'_to_Qle _ _ (abl_qeq_le ka kb kHab))).
+  assert (Hhq_qle_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qle kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qle_eq_r : forall ka kb kc : Q, Qle ka kb -> Qeq kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qlt kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_r : forall ka kb kc : Q, Qlt ka kb -> Qeq kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qmult_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qeq (ka * kc) (kb * kc))
+    by (intros ka kb kc kHab; exact (qeqT_imp_qeq _ _ (abl_qmult_eq_l ka kb kc kHab))).
+  assert (Hhq_qofnat_nonneg : forall kn : nat, Qle 0 (abl_qofnat kn))
+    by (intro kn; exact (QleT'_to_Qle _ _ (abl_qofnat_nonneg kn))).
+  assert (Hhq_qofnat_S : forall kn : nat, abl_qofnat (S kn) == (1 + abl_qofnat kn)%Q)
+    by (intro kn; exact (qeqT_imp_qeq _ _ (abl_qofnat_S kn))).
   assert (Hnq0 : Qle (0 * q) (abl_qofnat n * q)).
-  { exact (Qmult_le_compat_r 0 (abl_qofnat n) q (abl_qofnat_nonneg n) Hq0). }
+  { exact (Qmult_le_compat_r 0 (abl_qofnat n) q (Hhq_qofnat_nonneg n) Hq0). }
   assert (Hnq0' : Qle 0 (abl_qofnat n * q)).
-  { apply (abl_qle_eq_l 0 (0 * q) (abl_qofnat n * q)).
+  { apply (Hhq_qle_eq_l 0 (0 * q) (abl_qofnat n * q)).
     - ring.
     - exact Hnq0. }
-  apply (abl_qle_eq_l 1 (1 + 0) (1 + abl_qofnat n * q)).
+  apply (Hhq_qle_eq_l 1 (1 + 0) (1 + abl_qofnat n * q)).
   - ring.
   - exact (Qplus_le_compat 1 1 0 (abl_qofnat n * q) (Qle_refl 1) Hnq0').
 Qed.
 
-Lemma abl_qpow_pos : forall (u : Q) (n : nat), Qlt 0 u -> Qlt 0 (abl_qpow u n).
+Lemma abl_qpow_pos : forall (u : Q) (n : nat), Qlt 0 u -> QltT 0 (abl_qpow u n).
 Proof.
-  intros u n Hu. induction n as [| n IH].
-  - cbn [abl_qpow]. exact abl_qlt_01.
+  intros u n Hu. apply Qlt_to_QltT.
+  induction n as [| n IH].
+  - cbn [abl_qpow]. exact (QltT_to_Qlt _ _ abl_qlt_01).
   - cbn [abl_qpow]. exact (Qmult_lt_0_compat u (abl_qpow u n) Hu IH).
 Qed.
 
-Lemma abl_qlt_neq0 : forall x : Q, Qlt 0 x -> ~ (x == 0).
+Lemma abl_qlt_neq0 : forall x : Q, Qlt 0 x -> Not (QeqT x 0).
 Proof.
-  intros x Hx Hc. apply (Qlt_irrefl 0).
-  exact (abl_qlt_eq_r 0 x 0 Hx Hc).
+  intros x Hx Hc. apply qeqT_imp_qeq in Hc.
+  exact (False_rect Empty_set (Qlt_irrefl 0
+    (QltT_to_Qlt _ _ (abl_qlt_eq_r 0 x 0 Hx Hc)))).
 Qed.
 
 (* ============================================================ *)
-(* Part C：Bernoulli 下界主件（本片核心交付①）                            *)
-(*   (1+q)^n ≥ 1 + n·q（q ≥ 0）——nat 迭代幂，纯 Q 循环归纳：             *)
-(*   步进肢两链：1+nq+q ≤ (1+q)^n+q（IH 平移）；(1+q)^n+q ≤ (1+q)^n+q(1+q)^n *)
-(*   （q ≤ q·(1+q)^n 由 ≥1 面右乘）；合 (1+q)·(1+q)^n，q²·n 项吸收为换形。 *)
+(* ================= Part C. The Bernoulli lower bound ================= *)
+(*   (1+q)^n >= 1 + n*q for q >= 0, by induction over the iterated power:
+     the step chains 1+nq+q <= (1+q)^n+q (shifting the induction
+     claim) and (1+q)^n+q <= (1+q)^n+q*(1+q)^n (right-multiplying
+     q <= q*(1+q)^n by the at-least-one face), reassembling to
+     (1+q)*(1+q)^n with the n*q^2 term absorbed by rewriting. *)
 (* ============================================================ *)
 
 Lemma abl_bern_lower : forall (q : Q) (n : nat),
-  Qle 0 q -> Qle (1 + abl_qofnat n * q) (abl_qpow (1 + q) n).
+  Qle 0 q -> QleT' (1 + abl_qofnat n * q) (abl_qpow (1 + q) n).
 Proof.
-  intros q n Hq0. induction n as [| n IH].
+  intros q n Hq0. apply Qle_to_QleT'.
+  assert (Hhq_qlt_01 : Qlt 0 1) by exact (QltT_to_Qlt _ _ abl_qlt_01).
+  assert (Hhq_qeq_le : forall ka kb : Q, Qeq ka kb -> Qle ka kb)
+    by (intros ka kb kHab; exact (QleT'_to_Qle _ _ (abl_qeq_le ka kb kHab))).
+  assert (Hhq_qle_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qle kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qle_eq_r : forall ka kb kc : Q, Qle ka kb -> Qeq kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qlt kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_r : forall ka kb kc : Q, Qlt ka kb -> Qeq kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qmult_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qeq (ka * kc) (kb * kc))
+    by (intros ka kb kc kHab; exact (qeqT_imp_qeq _ _ (abl_qmult_eq_l ka kb kc kHab))).
+  assert (Hhq_qofnat_nonneg : forall kn : nat, Qle 0 (abl_qofnat kn))
+    by (intro kn; exact (QleT'_to_Qle _ _ (abl_qofnat_nonneg kn))).
+  assert (Hhq_qofnat_S : forall kn : nat, abl_qofnat (S kn) == (1 + abl_qofnat kn)%Q)
+    by (intro kn; exact (qeqT_imp_qeq _ _ (abl_qofnat_S kn))).
+  assert (Hhq_boost : forall (kn : nat) (kq : Q), Qle 0 kq -> Qle 1 (1 + abl_qofnat kn * kq))
+    by (intros kn kq kHq0; exact (QleT'_to_Qle _ _ (abl_boost kn kq kHq0))).
+  assert (Hhq_qpow_pos : forall (ku : Q) (kn : nat), Qlt 0 ku -> Qlt 0 (abl_qpow ku kn))
+    by (intros ku kn kHu; exact (QltT_to_Qlt _ _ (abl_qpow_pos ku kn kHu))).
+  assert (Hhq_qlt_neq0 : forall kx : Q, Qlt 0 kx -> ~ (kx == 0))
+    by (intros kx kHx kHc;
+        exact (Qlt_irrefl 0 (QltT_to_Qlt _ _ (abl_qlt_eq_r 0 kx 0 kHx kHc)))).
+  induction n as [| n IH].
   - cbn [abl_qpow].
-    apply (abl_qle_eq_l (1 + abl_qofnat 0 * q) 1 1).
+    apply (Hhq_qle_eq_l (1 + abl_qofnat 0 * q) 1 1).
     + change (abl_qofnat 0) with 0%Q. ring.
     + apply Qle_refl.
   - cbn [abl_qpow].
-    assert (Hge1 : Qle 1 (1 + abl_qofnat n * q)) by (apply (abl_boost n q Hq0)).
+    assert (Hge1 : Qle 1 (1 + abl_qofnat n * q)) by (apply (Hhq_boost n q Hq0)).
     assert (Hge1' : Qle 1 (abl_qpow (1 + q) n))
       by (apply (Qle_trans 1 (1 + abl_qofnat n * q) (abl_qpow (1 + q) n) Hge1 IH)).
     assert (Hqle : Qle q (q * abl_qpow (1 + q) n)).
-    { apply (abl_qle_eq_l q (1 * q) (q * abl_qpow (1 + q) n)).
+    { apply (Hhq_qle_eq_l q (1 * q) (q * abl_qpow (1 + q) n)).
       - ring.
-      - apply (abl_qle_eq_r (1 * q) (abl_qpow (1 + q) n * q)
+      - apply (Hhq_qle_eq_r (1 * q) (abl_qpow (1 + q) n * q)
                  (q * abl_qpow (1 + q) n)).
         + exact (Qmult_le_compat_r 1 (abl_qpow (1 + q) n) q Hge1' Hq0).
         + ring. }
-    apply (abl_qle_eq_l (1 + abl_qofnat (S n) * q)
+    apply (Hhq_qle_eq_l (1 + abl_qofnat (S n) * q)
                         (1 + abl_qofnat n * q + q)
                         ((1 + q) * abl_qpow (1 + q) n)).
-    + rewrite (abl_qofnat_S n). ring.
-    + apply (abl_qle_eq_r (1 + abl_qofnat n * q + q)
+    + rewrite (Hhq_qofnat_S n). ring.
+    + apply (Hhq_qle_eq_r (1 + abl_qofnat n * q + q)
                (abl_qpow (1 + q) n + q * abl_qpow (1 + q) n)
                ((1 + q) * abl_qpow (1 + q) n)).
       * apply (Qle_trans (1 + abl_qofnat n * q + q)
@@ -174,25 +225,26 @@ Proof.
       * ring.
 Qed.
 
-(* Bernoulli ≥1 面：(1+q)^n ≥ 1（下界件直取） *)
-Lemma abl_qpow_ge1 : forall (q : Q) (n : nat), Qle 0 q -> Qle 1 (abl_qpow (1 + q) n).
+(* The at-least-one face of Bernoulli: (1+q)^n >= 1. *)
+Lemma abl_qpow_ge1 : forall (q : Q) (n : nat), Qle 0 q -> QleT' 1 (abl_qpow (1 + q) n).
 Proof.
-  intros q n Hq0.
+  intros q n Hq0. apply Qle_to_QleT'.
   apply (Qle_trans 1 (1 + abl_qofnat n * q) (abl_qpow (1 + q) n)).
-  - exact (abl_boost n q Hq0).
-  - exact (abl_bern_lower q n Hq0).
+  - exact (QleT'_to_Qle _ _ (abl_boost n q Hq0)).
+  - exact (QleT'_to_Qle _ _ (abl_bern_lower q n Hq0)).
 Qed.
 
 (* ============================================================ *)
-(* Part D：Hqarch 站点形状接口（本片核心交付②）                           *)
-(*   倒数单调（正数上 ≤ 倒下）；幂倒数换形；Bernoulli 下形 ⟹ 收缩幂上界；  *)
-(*   收束于 sigT 形（Hqarch 前件谓词体同形，abl_qpow↔mixe_qpow 同体）。    *)
-(* ============================================================ *)
+(* ================= Part D. The Hqarch site-shape interface ================= *)
+(*   Reciprocal monotonicity (on positives, <= reverses under the
+     reciprocal); reciprocal rewriting of powers; the Bernoulli lower
+     bound turned into the contraction-power upper bound; closed in the
+     [sigT] shape of the premise (power body renamed as in the header). *)
 
 Lemma abl_qmult_cancel_r : forall (a x y : Q),
-  ~ (a == 0) -> Qeq (x * a) (y * a) -> Qeq x y.
+  ~ (a == 0) -> Qeq (x * a) (y * a) -> QeqT x y.
 Proof.
-  intros a x y Ha Hc.
+  intros a x y Ha Hc. apply qeq_imp_qeqT.
   assert (Hs1 : Qeq x (x * (a * / a))).
   { rewrite (Qmult_inv_r a Ha). symmetry. apply Qmult_1_r. }
   assert (Hs2 : Qeq (x * (a * / a)) (x * a * / a)) by (apply Qmult_assoc).
@@ -205,11 +257,13 @@ Proof.
 Qed.
 
 Lemma abl_qinv_eq_compat_nz : forall a b : Q,
-  ~ (a == 0) -> Qeq a b -> Qeq (/ a) (/ b).
+  ~ (a == 0) -> Qeq a b -> QeqT (/ a) (/ b).
 Proof.
   intros a b Ha Hab.
   assert (Hb0 : ~ (b == 0)).
   { intro Hc. apply Ha. rewrite <- Hc. exact Hab. }
+  apply qeq_imp_qeqT.
+  apply (qeqT_imp_qeq _ _).
   apply (abl_qmult_cancel_r a (/ a) (/ b) Ha).
   apply (Qeq_trans (/ a * a) 1 ((/ b) * a)).
   - rewrite (Qmult_comm (/ a) a). apply (Qmult_inv_r a Ha).
@@ -218,73 +272,153 @@ Proof.
 Qed.
 
 Lemma abl_qinv_le_contravar : forall a b : Q,
-  Qlt 0 a -> Qlt 0 b -> Qle a b -> Qle (/ b) (/ a).
+  Qlt 0 a -> Qlt 0 b -> Qle a b -> QleT' (/ b) (/ a).
 Proof.
-  intros a b Ha Hb Hab.
+  intros a b Ha Hb Hab. apply Qle_to_QleT'.
+  assert (Hhq_qlt_01 : Qlt 0 1) by exact (QltT_to_Qlt _ _ abl_qlt_01).
+  assert (Hhq_qeq_le : forall ka kb : Q, Qeq ka kb -> Qle ka kb)
+    by (intros ka kb kHab; exact (QleT'_to_Qle _ _ (abl_qeq_le ka kb kHab))).
+  assert (Hhq_qle_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qle kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qle_eq_r : forall ka kb kc : Q, Qle ka kb -> Qeq kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qlt kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_r : forall ka kb kc : Q, Qlt ka kb -> Qeq kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qmult_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qeq (ka * kc) (kb * kc))
+    by (intros ka kb kc kHab; exact (qeqT_imp_qeq _ _ (abl_qmult_eq_l ka kb kc kHab))).
+  assert (Hhq_qofnat_nonneg : forall kn : nat, Qle 0 (abl_qofnat kn))
+    by (intro kn; exact (QleT'_to_Qle _ _ (abl_qofnat_nonneg kn))).
+  assert (Hhq_qofnat_S : forall kn : nat, abl_qofnat (S kn) == (1 + abl_qofnat kn)%Q)
+    by (intro kn; exact (qeqT_imp_qeq _ _ (abl_qofnat_S kn))).
+  assert (Hhq_boost : forall (kn : nat) (kq : Q), Qle 0 kq -> Qle 1 (1 + abl_qofnat kn * kq))
+    by (intros kn kq kHq0; exact (QleT'_to_Qle _ _ (abl_boost kn kq kHq0))).
+  assert (Hhq_qpow_pos : forall (ku : Q) (kn : nat), Qlt 0 ku -> Qlt 0 (abl_qpow ku kn))
+    by (intros ku kn kHu; exact (QltT_to_Qlt _ _ (abl_qpow_pos ku kn kHu))).
+  assert (Hhq_qlt_neq0 : forall kx : Q, Qlt 0 kx -> ~ (kx == 0))
+    by (intros kx kHx kHc;
+        exact (Qlt_irrefl 0 (QltT_to_Qlt _ _ (abl_qlt_eq_r 0 kx 0 kHx kHc)))).
+  assert (Hhq_bern_lower : forall (kq : Q) (kn : nat),
+      Qle 0 kq -> Qle (1 + abl_qofnat kn * kq) (abl_qpow (1 + kq) kn))
+    by (intros kq kn kHq0; exact (QleT'_to_Qle _ _ (abl_bern_lower kq kn kHq0))).
+  assert (Hhq_qpow_ge1 : forall (kq : Q) (kn : nat), Qle 0 kq -> Qle 1 (abl_qpow (1 + kq) kn))
+    by (intros kq kn kHq0; exact (QleT'_to_Qle _ _ (abl_qpow_ge1 kq kn kHq0))).
+  assert (Hhq_qmult_cancel_r : forall (ka kx ky : Q),
+      ~ (ka == 0) -> Qeq (kx * ka) (ky * ka) -> Qeq kx ky)
+    by (intros ka kx ky kHa kHc; exact (qeqT_imp_qeq _ _ (abl_qmult_cancel_r ka kx ky kHa kHc))).
+  assert (Hhq_qinv_eq_compat_nz : forall ka kb : Q, ~ (ka == 0) -> Qeq ka kb -> Qeq (/ ka) (/ kb))
+    by (intros ka kb kHa kHab; exact (qeqT_imp_qeq _ _ (abl_qinv_eq_compat_nz ka kb kHa kHab))).
   destruct (Qlt_le_dec a b) as [Hlt | Hge].
   - apply (Qlt_le_weak (/ b) (/ a)).
     exact (proj1 (Qinv_lt_contravar a b Ha Hb) Hlt).
-  - apply abl_qeq_le.
-    exact (abl_qinv_eq_compat_nz b a (abl_qlt_neq0 b Hb)
+  - apply Hhq_qeq_le.
+    exact (Hhq_qinv_eq_compat_nz b a (Hhq_qlt_neq0 b Hb)
              (Qeq_sym _ _ (Qle_antisym a b Hab Hge))).
 Qed.
 
 Lemma abl_qpow_ext : forall (u v : Q) (n : nat),
-  Qeq u v -> Qeq (abl_qpow u n) (abl_qpow v n).
+  Qeq u v -> QeqT (abl_qpow u n) (abl_qpow v n).
 Proof.
-  intros u v n H. induction n as [| n IH].
+  intros u v n H. apply qeq_imp_qeqT.
+  induction n as [| n IH].
   - apply Qeq_refl.
   - cbn [abl_qpow].
     apply (Qeq_trans _ (v * abl_qpow u n) _).
-    + exact (abl_qmult_eq_l u v (abl_qpow u n) H).
+    + exact (qeqT_imp_qeq _ _ (abl_qmult_eq_l u v (abl_qpow u n) H)).
     + rewrite IH. apply Qeq_refl.
 Qed.
 
 Lemma abl_qpow_inv : forall (u : Q) (n : nat),
-  Qeq (abl_qpow (/ u) n) (/ (abl_qpow u n)).
+  QeqT (abl_qpow (/ u) n) (/ (abl_qpow u n)).
 Proof.
-  intros u n. induction n as [| n IH].
+  intros u n. apply qeq_imp_qeqT.
+  induction n as [| n IH].
   - cbn [abl_qpow]. apply Qeq_refl.
   - cbn [abl_qpow]. rewrite IH.
     exact (Qeq_sym _ _ (Qinv_mult_distr u (abl_qpow u n))).
 Qed.
 
-(* Bernoulli ⟹ 收缩步：p == 1/(1+w)，0 < v，v ≤ b·(1+n·w) ⟹ p^n·v ≤ b。
-   证链：p^n == 1/(1+w)^n（幂倒数换形）≤ 1/(1+n·w)（Bernoulli 下界倒数化，
-   正数上倒数反序）⟹ 乘 v 并以 (1+n·w) 倒数归一。
-   四值前提 (0<w, 0<v, 0<b, p==1/(1+w)) 与 Hqarch 站点口径对齐。 *)
+(* Bernoulli to the contraction step: p == 1/(1+w), 0 < v, and
+   v <= b*(1+n*w) give p^n*v <= b.
+   Chain: p^n == 1/(1+w)^n (reciprocal rewriting of powers) at most
+   1/(1+n*w) (the Bernoulli lower bound recast on reciprocals, which
+   reverse order on positives); multiply by v and normalize by the
+   reciprocal of (1+n*w).  The four positivity premises align with the
+   Hqarch site convention. *)
 Lemma abl_hqarch_bern_step : forall (p w v b : Q) (n : nat),
   Qeq p (/ (1 + w)) -> Qle 0 w -> Qlt 0 v -> Qlt 0 b ->
   Qle v (b * (1 + abl_qofnat n * w)) ->
-  Qle (abl_qpow p n * v) b.
+  QleT' (abl_qpow p n * v) b.
 Proof.
-  intros p w v b n Hp Hw0 Hvt0 Hb0 Hv.
+  intros p w v b n Hp Hw0 Hvt0 Hb0 Hv. apply Qle_to_QleT'.
+  assert (Hhq_qlt_01 : Qlt 0 1) by exact (QltT_to_Qlt _ _ abl_qlt_01).
+  assert (Hhq_qeq_le : forall ka kb : Q, Qeq ka kb -> Qle ka kb)
+    by (intros ka kb kHab; exact (QleT'_to_Qle _ _ (abl_qeq_le ka kb kHab))).
+  assert (Hhq_qle_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qle kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qle_eq_r : forall ka kb kc : Q, Qle ka kb -> Qeq kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qlt kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_r : forall ka kb kc : Q, Qlt ka kb -> Qeq kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qmult_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qeq (ka * kc) (kb * kc))
+    by (intros ka kb kc kHab; exact (qeqT_imp_qeq _ _ (abl_qmult_eq_l ka kb kc kHab))).
+  assert (Hhq_qofnat_nonneg : forall kn : nat, Qle 0 (abl_qofnat kn))
+    by (intro kn; exact (QleT'_to_Qle _ _ (abl_qofnat_nonneg kn))).
+  assert (Hhq_qofnat_S : forall kn : nat, abl_qofnat (S kn) == (1 + abl_qofnat kn)%Q)
+    by (intro kn; exact (qeqT_imp_qeq _ _ (abl_qofnat_S kn))).
+  assert (Hhq_boost : forall (kn : nat) (kq : Q), Qle 0 kq -> Qle 1 (1 + abl_qofnat kn * kq))
+    by (intros kn kq kHq0; exact (QleT'_to_Qle _ _ (abl_boost kn kq kHq0))).
+  assert (Hhq_qpow_pos : forall (ku : Q) (kn : nat), Qlt 0 ku -> Qlt 0 (abl_qpow ku kn))
+    by (intros ku kn kHu; exact (QltT_to_Qlt _ _ (abl_qpow_pos ku kn kHu))).
+  assert (Hhq_qlt_neq0 : forall kx : Q, Qlt 0 kx -> ~ (kx == 0))
+    by (intros kx kHx kHc;
+        exact (Qlt_irrefl 0 (QltT_to_Qlt _ _ (abl_qlt_eq_r 0 kx 0 kHx kHc)))).
+  assert (Hhq_bern_lower : forall (kq : Q) (kn : nat),
+      Qle 0 kq -> Qle (1 + abl_qofnat kn * kq) (abl_qpow (1 + kq) kn))
+    by (intros kq kn kHq0; exact (QleT'_to_Qle _ _ (abl_bern_lower kq kn kHq0))).
+  assert (Hhq_qpow_ge1 : forall (kq : Q) (kn : nat), Qle 0 kq -> Qle 1 (abl_qpow (1 + kq) kn))
+    by (intros kq kn kHq0; exact (QleT'_to_Qle _ _ (abl_qpow_ge1 kq kn kHq0))).
+  assert (Hhq_qmult_cancel_r : forall (ka kx ky : Q),
+      ~ (ka == 0) -> Qeq (kx * ka) (ky * ka) -> Qeq kx ky)
+    by (intros ka kx ky kHa kHc; exact (qeqT_imp_qeq _ _ (abl_qmult_cancel_r ka kx ky kHa kHc))).
+  assert (Hhq_qinv_eq_compat_nz : forall ka kb : Q, ~ (ka == 0) -> Qeq ka kb -> Qeq (/ ka) (/ kb))
+    by (intros ka kb kHa kHab; exact (qeqT_imp_qeq _ _ (abl_qinv_eq_compat_nz ka kb kHa kHab))).
+  assert (Hhq_qinv_le_contravar : forall ka kb : Q,
+      Qlt 0 ka -> Qlt 0 kb -> Qle ka kb -> Qle (/ kb) (/ ka))
+    by (intros ka kb kHa kHb kHab; exact (QleT'_to_Qle _ _ (abl_qinv_le_contravar ka kb kHa kHb kHab))).
+  assert (Hhq_qpow_ext : forall (ku kv : Q) (kn : nat), Qeq ku kv -> Qeq (abl_qpow ku kn) (abl_qpow kv kn))
+    by (intros ku kv kn kH; exact (qeqT_imp_qeq _ _ (abl_qpow_ext ku kv kn kH))).
+  assert (Hhq_qpow_inv : forall (ku : Q) (kn : nat), Qeq (abl_qpow (/ ku) kn) (/ (abl_qpow ku kn)))
+    by (intros ku kn; exact (qeqT_imp_qeq _ _ (abl_qpow_inv ku kn))).
   assert (Hv0 : Qle 0 v) by (apply (Qlt_le_weak 0 v); exact Hvt0).
   assert (Hge : Qle 1 (1 + w)).
-  { apply (abl_qle_eq_l 1 (1 + 0) (1 + w)).
+  { apply (Hhq_qle_eq_l 1 (1 + 0) (1 + w)).
     - ring.
     - exact (Qplus_le_compat 1 1 0 w (Qle_refl 1) Hw0). }
-  assert (Hp1 : Qlt 0 (1 + w)) by (apply (Qlt_le_trans 0 1 (1 + w) abl_qlt_01 Hge)).
-  assert (Hpowpos : Qlt 0 (abl_qpow (1 + w) n)) by (apply (abl_qpow_pos (1 + w) n Hp1)).
-  assert (Hpowne : ~ (abl_qpow (1 + w) n == 0)) by (apply (abl_qlt_neq0 _ Hpowpos)).
+  assert (Hp1 : Qlt 0 (1 + w)) by (apply (Qlt_le_trans 0 1 (1 + w) Hhq_qlt_01 Hge)).
+  assert (Hpowpos : Qlt 0 (abl_qpow (1 + w) n)) by (apply (Hhq_qpow_pos (1 + w) n Hp1)).
+  assert (Hpowne : ~ (abl_qpow (1 + w) n == 0)) by (apply (Hhq_qlt_neq0 _ Hpowpos)).
   assert (HYpos : Qlt 0 (1 + abl_qofnat n * w))
-    by (apply (Qlt_le_trans 0 1 (1 + abl_qofnat n * w) abl_qlt_01 (abl_boost n w Hw0))).
-  assert (HYne : ~ (1 + abl_qofnat n * w == 0)) by (apply (abl_qlt_neq0 _ HYpos)).
+    by (apply (Qlt_le_trans 0 1 (1 + abl_qofnat n * w) Hhq_qlt_01 (Hhq_boost n w Hw0))).
+  assert (HYne : ~ (1 + abl_qofnat n * w == 0)) by (apply (Hhq_qlt_neq0 _ HYpos)).
   assert (HYinvpos : Qlt 0 (/ (1 + abl_qofnat n * w))) by (apply (Qinv_lt_0_compat _ HYpos)).
   assert (Hmp : Qeq (abl_qpow p n) (/ (abl_qpow (1 + w) n))).
   { apply (Qeq_trans _ (abl_qpow (/ (1 + w)) n) _).
-    - exact (abl_qpow_ext p (/ (1 + w)) n Hp).
-    - exact (abl_qpow_inv (1 + w) n). }
+    - exact (Hhq_qpow_ext p (/ (1 + w)) n Hp).
+    - exact (Hhq_qpow_inv (1 + w) n). }
   assert (Hmono : Qle (/ (abl_qpow (1 + w) n)) (/ (1 + abl_qofnat n * w))).
-  { apply (abl_qinv_le_contravar (1 + abl_qofnat n * w) (abl_qpow (1 + w) n)
+  { apply (Hhq_qinv_le_contravar (1 + abl_qofnat n * w) (abl_qpow (1 + w) n)
              HYpos Hpowpos).
-    exact (abl_bern_lower w n Hw0). }
+    exact (Hhq_bern_lower w n Hw0). }
   assert (Hstep1 : Qle (abl_qpow p n * v) (v * / (1 + abl_qofnat n * w))).
-  { apply (abl_qle_eq_r (abl_qpow p n * v) (/ (1 + abl_qofnat n * w) * v)
+  { apply (Hhq_qle_eq_r (abl_qpow p n * v) (/ (1 + abl_qofnat n * w) * v)
              (v * / (1 + abl_qofnat n * w))).
-    - apply (abl_qle_eq_l (abl_qpow p n * v) (/ (abl_qpow (1 + w) n) * v)
+    - apply (Hhq_qle_eq_l (abl_qpow p n * v) (/ (abl_qpow (1 + w) n) * v)
                (/ (1 + abl_qofnat n * w) * v)).
-      + exact (abl_qmult_eq_l _ _ v Hmp).
+      + exact (Hhq_qmult_eq_l _ _ v Hmp).
       + exact (Qmult_le_compat_r (/ (abl_qpow (1 + w) n))
                    (/ (1 + abl_qofnat n * w)) v Hmono Hv0).
     - ring. }
@@ -293,7 +427,7 @@ Proof.
     rewrite (Qmult_inv_r (1 + abl_qofnat n * w) HYne).
     apply Qmult_1_r. }
   assert (Hstep2 : Qle (v * / (1 + abl_qofnat n * w)) b).
-  { apply (abl_qle_eq_r (v * / (1 + abl_qofnat n * w))
+  { apply (Hhq_qle_eq_r (v * / (1 + abl_qofnat n * w))
              ((b * (1 + abl_qofnat n * w)) * / (1 + abl_qofnat n * w)) b).
     - exact (Qmult_le_compat_r v (b * (1 + abl_qofnat n * w))
                  (/ (1 + abl_qofnat n * w)) Hv
@@ -302,45 +436,92 @@ Proof.
   exact (Qle_trans _ _ _ Hstep1 Hstep2).
 Qed.
 
-(* 规范耦合：w := /p - 1（= (1-p)/p）满足 1 + w == 1/p，即 p == 1/(1+w)。 *)
-Lemma abl_canon_w_inv : forall p : Q, Qeq p (/ (1 + (/ p - 1))).
+(* Canonical coupling: w := /p - 1 (= (1-p)/p) satisfies 1 + w == 1/p,
+   i.e. p == 1/(1+w). *)
+Lemma abl_canon_w_inv : forall p : Q, QeqT p (/ (1 + (/ p - 1))).
 Proof.
-  intros p.
+  intros p. apply qeq_imp_qeqT.
   assert (Hs : (1 + (/ p - 1))%Q == (/ p)%Q) by ring.
   rewrite Hs. symmetry. apply Qinv_involutive.
 Qed.
 
-Lemma abl_canon_w_pos : forall p : Q, Qlt 0 p -> Qlt p 1 -> Qlt 0 (/ p - 1).
+Lemma abl_canon_w_pos : forall p : Q, Qlt 0 p -> Qlt p 1 -> QltT 0 (/ p - 1).
 Proof.
-  intros p Hp0 Hp1.
+  intros p Hp0 Hp1. apply Qlt_to_QltT.
+  assert (Hhq_qlt_01 : Qlt 0 1) by exact (QltT_to_Qlt _ _ abl_qlt_01).
+  assert (Hhq_qeq_le : forall ka kb : Q, Qeq ka kb -> Qle ka kb)
+    by (intros ka kb kHab; exact (QleT'_to_Qle _ _ (abl_qeq_le ka kb kHab))).
+  assert (Hhq_qle_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qle kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qle_eq_r : forall ka kb kc : Q, Qle ka kb -> Qeq kb kc -> Qle ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QleT'_to_Qle _ _ (abl_qle_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qlt kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_l ka kb kc kHab kHbc))).
+  assert (Hhq_qlt_eq_r : forall ka kb kc : Q, Qlt ka kb -> Qeq kb kc -> Qlt ka kc)
+    by (intros ka kb kc kHab kHbc; exact (QltT_to_Qlt _ _ (abl_qlt_eq_r ka kb kc kHab kHbc))).
+  assert (Hhq_qmult_eq_l : forall ka kb kc : Q, Qeq ka kb -> Qeq (ka * kc) (kb * kc))
+    by (intros ka kb kc kHab; exact (qeqT_imp_qeq _ _ (abl_qmult_eq_l ka kb kc kHab))).
+  assert (Hhq_qofnat_nonneg : forall kn : nat, Qle 0 (abl_qofnat kn))
+    by (intro kn; exact (QleT'_to_Qle _ _ (abl_qofnat_nonneg kn))).
+  assert (Hhq_qofnat_S : forall kn : nat, abl_qofnat (S kn) == (1 + abl_qofnat kn)%Q)
+    by (intro kn; exact (qeqT_imp_qeq _ _ (abl_qofnat_S kn))).
+  assert (Hhq_boost : forall (kn : nat) (kq : Q), Qle 0 kq -> Qle 1 (1 + abl_qofnat kn * kq))
+    by (intros kn kq kHq0; exact (QleT'_to_Qle _ _ (abl_boost kn kq kHq0))).
+  assert (Hhq_qpow_pos : forall (ku : Q) (kn : nat), Qlt 0 ku -> Qlt 0 (abl_qpow ku kn))
+    by (intros ku kn kHu; exact (QltT_to_Qlt _ _ (abl_qpow_pos ku kn kHu))).
+  assert (Hhq_qlt_neq0 : forall kx : Q, Qlt 0 kx -> ~ (kx == 0))
+    by (intros kx kHx kHc;
+        exact (Qlt_irrefl 0 (QltT_to_Qlt _ _ (abl_qlt_eq_r 0 kx 0 kHx kHc)))).
+  assert (Hhq_bern_lower : forall (kq : Q) (kn : nat),
+      Qle 0 kq -> Qle (1 + abl_qofnat kn * kq) (abl_qpow (1 + kq) kn))
+    by (intros kq kn kHq0; exact (QleT'_to_Qle _ _ (abl_bern_lower kq kn kHq0))).
+  assert (Hhq_qpow_ge1 : forall (kq : Q) (kn : nat), Qle 0 kq -> Qle 1 (abl_qpow (1 + kq) kn))
+    by (intros kq kn kHq0; exact (QleT'_to_Qle _ _ (abl_qpow_ge1 kq kn kHq0))).
+  assert (Hhq_qmult_cancel_r : forall (ka kx ky : Q),
+      ~ (ka == 0) -> Qeq (kx * ka) (ky * ka) -> Qeq kx ky)
+    by (intros ka kx ky kHa kHc; exact (qeqT_imp_qeq _ _ (abl_qmult_cancel_r ka kx ky kHa kHc))).
+  assert (Hhq_qinv_eq_compat_nz : forall ka kb : Q, ~ (ka == 0) -> Qeq ka kb -> Qeq (/ ka) (/ kb))
+    by (intros ka kb kHa kHab; exact (qeqT_imp_qeq _ _ (abl_qinv_eq_compat_nz ka kb kHa kHab))).
+  assert (Hhq_qinv_le_contravar : forall ka kb : Q,
+      Qlt 0 ka -> Qlt 0 kb -> Qle ka kb -> Qle (/ kb) (/ ka))
+    by (intros ka kb kHa kHb kHab; exact (QleT'_to_Qle _ _ (abl_qinv_le_contravar ka kb kHa kHb kHab))).
+  assert (Hhq_qpow_ext : forall (ku kv : Q) (kn : nat), Qeq ku kv -> Qeq (abl_qpow ku kn) (abl_qpow kv kn))
+    by (intros ku kv kn kH; exact (qeqT_imp_qeq _ _ (abl_qpow_ext ku kv kn kH))).
+  assert (Hhq_qpow_inv : forall (ku : Q) (kn : nat), Qeq (abl_qpow (/ ku) kn) (/ (abl_qpow ku kn)))
+    by (intros ku kn; exact (qeqT_imp_qeq _ _ (abl_qpow_inv ku kn))).
+  assert (Hhq_bern_step : forall (kp kw kv kb : Q) (kn : nat),
+      Qeq kp (/ (1 + kw)) -> Qle 0 kw -> Qlt 0 kv -> Qlt 0 kb ->
+      Qle kv (kb * (1 + abl_qofnat kn * kw)) -> Qle (abl_qpow kp kn * kv) kb)
+    by (intros kp kw kv kb kn kHp kHw0 kHvt0 kHb0 kHv;
+        exact (QleT'_to_Qle _ _ (abl_hqarch_bern_step kp kw kv kb kn kHp kHw0 kHvt0 kHb0 kHv))).
+  assert (Hhq_canon_w_inv : forall kp : Q, Qeq kp (/ (1 + (/ kp - 1))))
+    by (intro kp; exact (qeqT_imp_qeq _ _ (abl_canon_w_inv kp))).
   apply (proj1 (Qlt_minus_iff 1 (/ p))).
-  apply (abl_qlt_eq_l 1 (/ 1) (/ p)).
+  apply (Hhq_qlt_eq_l 1 (/ 1) (/ p)).
   - apply Qeq_refl.
-  - exact (proj1 (Qinv_lt_contravar p 1 Hp0 abl_qlt_01) Hp1).
+  - exact (proj1 (Qinv_lt_contravar p 1 Hp0 Hhq_qlt_01) Hp1).
 Qed.
 
-(* Hqarch 站点形状闭合：前件四值前提与源件 L319 逐项同形
-   (Qlt 0 p -> Qlt p 1 -> Qlt 0 v -> Qlt 0 b) + Bernoulli 桥步 ⟹ sigT 见证。
-   与站点唯一文本差：幂件 abl_qpow 与 mixe_qpow 同体更名（头注接口对应说明）。
-   下片（2/2 桥接件）只需由 Q 层 Archimedean 生产末前件的 n 见证。 *)
+(* Closure in the Hqarch site shape: the four positivity premises in the
+   premise's exact form (Qlt 0 p -> Qlt p 1 -> Qlt 0 v -> Qlt 0 b) plus
+   the Bernoulli bridge step give the [sigT] witness.  The only textual
+   difference from the site is the renamed power body; a companion piece
+   can produce the final premise's nat witness by a Q-layer Archimedean
+   argument. *)
 Lemma abl_hqarch_via_bern : forall (p v b : Q) (n : nat),
   Qlt 0 p -> Qlt p 1 -> Qlt 0 v -> Qlt 0 b ->
   Qle v (b * (1 + abl_qofnat n * (/ p - 1))) ->
-  sigT (fun j : nat => Qle (abl_qpow p j * v) b).
+  sigT (fun j : nat => QleT' (abl_qpow p j * v) b).
 Proof.
   intros p v b n Hp0 Hp1 Hvt0 Hb0 Hv.
   exists n.
-  apply (abl_hqarch_bern_step p (/ p - 1) v b n).
-  - exact (abl_canon_w_inv p).
-  - apply (Qlt_le_weak 0 (/ p - 1)). exact (abl_canon_w_pos p Hp0 Hp1).
-  - exact Hvt0.
-  - exact Hb0.
-  - exact Hv.
+  exact (abl_hqarch_bern_step p (/ p - 1) v b n
+           (qeqT_imp_qeq _ _ (abl_canon_w_inv p))
+           (Qlt_le_weak 0 (/ p - 1) (QltT_to_Qlt _ _ (abl_canon_w_pos p Hp0 Hp1)))
+           Hvt0 Hb0 Hv).
 Qed.
 
-(* ============================================================ *)
-(* 检验审计：提取 Obj.magic 计数应为 0 + 逐件假设闭包                      *)
-(* ============================================================ *)
+(* ================= Verification: extraction and assumption closure ================= *)
 
 Extraction "abl_hqarch_bern_04_G3.ml" abl_bern_lower abl_qpow_ge1
   abl_hqarch_bern_step abl_hqarch_via_bern.

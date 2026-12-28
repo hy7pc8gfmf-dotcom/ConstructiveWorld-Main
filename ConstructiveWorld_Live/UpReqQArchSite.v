@@ -1,56 +1,52 @@
-(* ============================================================
-   UpReqQArchSite —— 使命行：Hqarch 前件构造性闭合
-   （Bernoulli × Archimedes Q 层站点件）。
-(* 使命：闭合主定理 mix_k_select_bishop（R2BishopLogSel.v L330，只读）  *)
-(*   的显式前件 Hqarch——「Q 层收缩幂 Archimedean 站点」：               *)
-(*     forall (p v b : Q), Qlt 0 p -> Qlt p 1 -> Qlt 0 v -> Qlt 0 b ->  *)
-(*       sigT (fun j : nat => Qle (mixe_qpow p j * v) b).              *)
-(*                                                                    *)
-(* 数学路线（全构造，j 显式可计算项，无反证存在性）：                    *)
-(*   记 w := 1-p ∈ (0,1]。Bernoulli 锐化（mixe_bern_sharp 直取）：      *)
-(*     p^j * (1 + j*w) <= 1。                                          *)
-(*   Archimedes 站（mixe_qfloor_lt 直取 ceil 见证，无前提）：            *)
-(*     j := S(Z.to_nat(Qfloor(v / (b*w)))) 满足 v/(b*w) < j。          *)
-(*   两侧乘 (w*b) > 0：v < j*w*b（除法代数 v/(b*w)*(w*b) == v）。       *)
-(*   链：p^j*(1+j*w)*v <= 1*v < j*w*b <= (1+j*w)*b，                    *)
-(*   再以 (1+j*w) > 0 右消（Qmult_lt_0_le_reg_r）得 p^j*v <= b。        *)
-(*                                                                    *)
-(* 复用件（绿盘只读 Require）：UpReqMixLogE——mixe_qpow / mixe_qofnat /  *)
-(*   mixe_bern_sharp / mixe_qfloor_lt / mixe_qofnat_nonneg。           *)
-(* 红线自检：无承认件/无经典逻辑/无任何外挂假设；j 为 nat 显式项        *)
-(*   （stdlib Qfloor + Z.to_nat，Q 层全可判定零墙）；语句面与 Hqarch    *)
-(*   契约原形逐字同构（sigT 见证形，projT1 可提取）。                   *)
-   依赖：UpReqMixLogE（mixe_qpow/mixe_qofnat/mixe_bern_sharp/mixe_qfloor_lt/mixe_qofnat_nonneg，Require 引入）。
-   构造性注记：全构造（j 为 nat 显式可计算项，无反证存在性）；零承认件、零经典逻辑、零外加假设。
-   编译配方：Rocq 9.1 直调（COQLIB/ROCQLIB 钉 9.1 库根），
-   coqc -q -Q . "" <件名>.v，cpu_guard 分档执行。
-   ============================================================*)
+(* ========================================================================= *)
+(* Module   : UpReqQArchSite                                                 *)
+(* Mission. For rationals p, v, b with 0 < p < 1 and 0 < v, 0 < b, build an  *)
+(*   explicit natural index j with (mixe_qpow p j) * v <= b, closing the     *)
+(*   Q-arch site contract demanded by mix_k_select_bishop.                   *)
+(* Dependencies. UpReqMixLogE, R2BishopLogSel, S02_CauchyComplete, Stdlib    *)
+(*   QArith (QArith_base, Qround, Qring), Lia.                               *)
+(* References. Bernoulli inequality via rb_bern_sharp'; Archimedean floor    *)
+(*   station mixe_qfloor_lt on the rational line Q.                          *)
+(* Constructivity. All conclusions live in Set; proofs are constructive,     *)
+(*   ending Defined; zero axioms, zero admits, no classical extensions.      *)
+(* Build. rocq c -native-compiler no -q -Q ConstructiveWorld_Live "" UpReqQArchSite.v *)
+(* ========================================================================= *)
 
 From Stdlib Require Import QArith.QArith_base.
 From Stdlib Require Import QArith.Qround.
 From Stdlib Require Import QArith.Qring.
 From Stdlib Require Import Lia.
+Require Import S02_CauchyComplete.
 Require Import UpReqMixLogE.
 Require Import R2BishopLogSel.
 
 Open Scope Q_scope.
 
-(* ============================================================ *)
-(* 站点选取器：j := S(Z.to_nat(Qfloor(x/y)))——x/y 的显式上取整 nat 站    *)
-(* mixe_qfloor_lt 保证 x/y < mixe_qofnat j（无任何前提，全 Q 可判定）。  *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Section 1. Ceiling station: j := S (Z.to_nat (Qfloor (x / y))) is an      *)
+(* explicit nat index with x / y < mixe_qofnat j, by mixe_qfloor_lt alone.   *)
+(* ========================================================================= *)
 Definition qarch_ceil (x y : Q) : nat :=
   Datatypes.S (Z.to_nat (Qfloor (Qdiv x y))).
 
-(* 消解件：与 R2BishopLogSel.v L330 主定理前件 Hqarch 逐字同构 *)
+(* Section 2. Site theorem. The statement face matches the antecedent
+   contract of mix_k_select_bishop verbatim: the four order antecedents
+   use the boolean face QltT and the witness body is the boolean face
+   QleT', so the whole statement is Set carried and projT1 extracts. *)
 Theorem qarch_site : forall (p v b : Q),
-  Qlt 0 p -> Qlt p 1 -> Qlt 0 v -> Qlt 0 b ->
-  sigT (fun j : nat => Qle (mixe_qpow p j * v) b).
+  QltT 0 p -> QltT p 1 -> QltT 0 v -> QltT 0 b ->
+  sigT (fun j : nat => QleT' (mixe_qpow p j * v) b).
 Proof.
   intros p v b Hp0 Hp1 Hv Hb.
-  (* 0 < w <= 1，w := 1-p *)
-  assert (Hw0s : (0 < 1 - p)%Q) by (exact (proj1 (Qlt_minus_iff p 1) Hp1)).
-  assert (Hp0le : (0 <= p)%Q) by (apply (Qlt_le_weak 0%Q p); exact Hp0).
+  (* Section 3. Propositional shadows of the four antecedents, used only as
+     scaffolding inside the chain; every exit returns to a Set face. *)
+  pose proof (QltT_to_Qlt 0 p Hp0) as Hp0p.
+  pose proof (QltT_to_Qlt p 1 Hp1) as Hp1p.
+  pose proof (QltT_to_Qlt 0 v Hv) as Hvp.
+  pose proof (QltT_to_Qlt 0 b Hb) as Hbp.
+  (* 0 < w <= 1 for w := 1 - p *)
+  assert (Hw0s : (0 < 1 - p)%Q) by (exact (proj1 (Qlt_minus_iff p 1) Hp1p)).
+  assert (Hp0le : (0 <= p)%Q) by (apply (Qlt_le_weak 0%Q p); exact Hp0p).
   assert (Hw1 : ((1 - p) <= 1)%Q).
   { pose proof (Qopp_le_compat 0%Q p Hp0le) as H1.
     pose proof (Qplus_le_compat (- p)%Q (- 0)%Q 1%Q 1%Q H1 (Qle_refl 1%Q)) as H2.
@@ -60,20 +56,20 @@ Proof.
     rewrite Hr2 in H2.
     exact H2. }
   assert (Hw0le : (0 <= 1 - p)%Q) by (apply (Qlt_le_weak 0%Q (1 - p)%Q); exact Hw0s).
-  assert (Hb0le : (0 <= v)%Q) by (apply (Qlt_le_weak 0%Q v); exact Hv).
-  assert (Hbb0le : (0 <= b)%Q) by (apply (Qlt_le_weak 0%Q b); exact Hb).
-  (* b*w > 0 及其非零 *)
+  assert (Hv0le : (0 <= v)%Q) by (apply (Qlt_le_weak 0%Q v); exact Hvp).
+  assert (Hb0le : (0 <= b)%Q) by (apply (Qlt_le_weak 0%Q b); exact Hbp).
+  (* Section 4. b * w > 0 and its nonvanishing. *)
   assert (Hbw : (0 < b * (1 - p))%Q)
-    by (apply (Qmult_lt_0_compat b (1 - p)%Q Hb Hw0s)).
+    by (apply (Qmult_lt_0_compat b (1 - p)%Q Hbp Hw0s)).
   assert (Hbwne : ~ ((b * (1 - p)) == 0)%Q).
   { intro Hz.
     apply (Qlt_not_eq 0%Q (b * (1 - p))%Q Hbw).
     exact (Qeq_sym (b * (1 - p))%Q 0%Q Hz). }
-  (* Archimedes 站：v/(b*w) < mixe_qofnat j（j 全称显式） *)
+  (* Section 5. Archimedean station: v / (b*w) < mixe_qofnat j with j
+     explicit; then the division algebra v / (b*w) * (w*b) == v. *)
   assert (Harch : (Qdiv v (b * (1 - p)) <
                    mixe_qofnat (qarch_ceil v (b * (1 - p))))%Q).
-  { exact (mixe_qfloor_lt (Qdiv v (b * (1 - p))%Q)). }
-  (* 除法代数：v/(b*w) * (w*b) == v *)
+  { exact (QltT_to_Qlt _ _ (mixe_qfloor_lt (Qdiv v (b * (1 - p))%Q))). }
   assert (Hinv1 : (Qinv (b * (1 - p)) * (b * (1 - p)) == 1)%Q).
   { rewrite (Qmult_comm (Qinv (b * (1 - p))) (b * (1 - p))).
     apply (Qmult_inv_r (b * (1 - p))%Q).
@@ -84,9 +80,8 @@ Proof.
     rewrite <- Qmult_assoc.
     rewrite Hinv1.
     apply (Qmult_1_r v). }
-  (* 乘 (w*b) > 0 得 v < j*w*b *)
   assert (Hwb0 : (0 < (1 - p) * b)%Q)
-    by (apply (Qmult_lt_0_compat (1 - p)%Q b Hw0s Hb)).
+    by (apply (Qmult_lt_0_compat (1 - p)%Q b Hw0s Hbp)).
   assert (Hvlt : (v < mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p) * b)%Q).
   { pose proof (Qmult_lt_compat_r (Qdiv v (b * (1 - p)))
                   (mixe_qofnat (qarch_ceil v (b * (1 - p))))
@@ -94,10 +89,12 @@ Proof.
     rewrite HdivA in Hm.
     rewrite Qmult_assoc in Hm.
     exact Hm. }
-  (* j*w > 0；1+j*w > 0；Bernoulli 锐化 *)
+  (* Section 6. j*w >= 0; 1 + j*w > 0; Bernoulli sharpening on p. *)
   assert (Hjw : (0 <= mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))%Q).
-  { apply (Qmult_le_0_compat (mixe_qofnat (qarch_ceil v (b * (1 - p)))) (1 - p)%Q).
-    - apply mixe_qofnat_nonneg.
+  { pose proof (QleT'_to_Qle 0 (mixe_qofnat (qarch_ceil v (b * (1 - p))))
+                  (mixe_qofnat_nonneg (qarch_ceil v (b * (1 - p))))) as Hjn.
+    apply (Qmult_le_0_compat (mixe_qofnat (qarch_ceil v (b * (1 - p)))) (1 - p)%Q).
+    - exact Hjn.
     - exact Hw0le. }
   assert (H01 : (0 < 1)%Q) by (unfold Qlt; cbn [Qnum Qden]; lia).
   assert (HS0 : (0 < 1 + mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))%Q).
@@ -108,27 +105,29 @@ Proof.
                (Qle_refl 1%Q) Hjw). }
   assert (Hbern : (mixe_qpow p (qarch_ceil v (b * (1 - p))) *
                    (1 + mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p)) <= 1)%Q).
-  { exact (rb_bern_sharp' p (qarch_ceil v (b * (1 - p))) Hp0le Hp1). }
+  { pose proof (rb_bern_sharp' p (qarch_ceil v (b * (1 - p)))
+                  (qltT_leT' 0 p Hp0) Hp1) as HbS.
+    exact (QleT'_to_Qle _ _ HbS). }
   set (S := (1 + mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))%Q).
-  (* 链一：(p^j * S) * v <= 1 * v *)
+  (* Section 7. Chain one: (p^j * S) * v <= 1 * v. *)
   assert (Hstep1 : ((mixe_qpow p (qarch_ceil v (b * (1 - p))) * S) * v <= 1 * v)%Q).
   { apply (Qmult_le_compat_r (mixe_qpow p (qarch_ceil v (b * (1 - p))) * S) 1%Q v).
     - exact Hbern.
-    - exact Hb0le. }
-  (* 链二：j*w*b <= S*b（j*w <= 1 + j*w = S 平移，经 0+j*w 中站） *)
+    - exact Hv0le. }
+  (* Section 8. Chain two: j*w*b <= S*b, with the 0 + j*w relay station. *)
   assert (Hstep2 : (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p) * b <= S * b)%Q).
   { apply (Qmult_le_compat_r (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p)) S b).
     - apply (Qle_trans _ (0 + mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))%Q).
-      + apply (mixe_qeq_le (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))
-                 (0 + mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))%Q).
-        * ring.
+      + assert (Hj0 : (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p) ==
+                       0 + mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))%Q) by ring.
+        exact (QleT'_to_Qle _ _ (mixe_qeq_le _ _ Hj0)).
       + exact (Qplus_le_compat 0%Q 1%Q
                  (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))
                  (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))
                  (Qlt_le_weak 0%Q 1%Q H01)
                  (Qle_refl (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p))%Q)).
-    - exact Hbb0le. }
-  (* 总链：(p^j * S) * v <= S * b *)
+    - exact Hb0le. }
+  (* Section 9. Full chain: (p^j * S) * v <= S * b. *)
   assert (Hchain : ((mixe_qpow p (qarch_ceil v (b * (1 - p))) * S) * v <= S * b)%Q).
   { apply (Qle_trans _ _ _ Hstep1).
     apply (Qle_trans _ (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p) * b)%Q).
@@ -136,22 +135,26 @@ Proof.
       apply (Qlt_le_weak v (mixe_qofnat (qarch_ceil v (b * (1 - p))) * (1 - p) * b)%Q).
       exact Hvlt.
     - exact Hstep2. }
-  (* S 换位到右因子，再以 S > 0 右消（Qmult_lt_0_le_reg_r） *)
+  (* Section 10. Move S to the left factor, then cancel the positive S. *)
   assert (HeqS : ((mixe_qpow p (qarch_ceil v (b * (1 - p))) * S) * v ==
                   S * (mixe_qpow p (qarch_ceil v (b * (1 - p))) * v))%Q) by ring.
   rewrite HeqS in Hchain.
   rewrite (Qmult_comm S (mixe_qpow p (qarch_ceil v (b * (1 - p))) * v)) in Hchain.
   rewrite (Qmult_comm S b) in Hchain.
-  (* 站点见证交付 *)
+  (* Section 11. Witness delivery: exit back to the Set face QleT'. *)
   exists (qarch_ceil v (b * (1 - p))).
-  exact (Qmult_lt_0_le_reg_r (mixe_qpow p (qarch_ceil v (b * (1 - p))) * v) b S HS0 Hchain).
+  exact (Qle_to_QleT' (mixe_qpow p (qarch_ceil v (b * (1 - p))) * v) b
+          (Qmult_lt_0_le_reg_r
+            (mixe_qpow p (qarch_ceil v (b * (1 - p))) * v) b S HS0 Hchain)).
 Defined.
 
-(* 提取面封装：j 构造函数（四个 Qlt 前件在提取层擦除，余项纯计算 nat） *)
+(* Section 12. Extraction wrapper: j as a pure computational nat. The four
+   boolean antecedents erase at extraction time, so the extracted term is
+   a function into nat. *)
 Definition qarch_site_j (p v b : Q)
-  (Hp0 : Qlt 0 p) (Hp1 : Qlt p 1) (Hv : Qlt 0 v) (Hb : Qlt 0 b) : nat :=
+  (Hp0 : QltT 0 p) (Hp1 : QltT p 1) (Hv : QltT 0 v) (Hb : QltT 0 b) : nat :=
   projT1 (qarch_site p v b Hp0 Hp1 Hv Hb).
 
-(* 编译期自证：闭合无外挂假设（输出入编译日志作 G4 旁证） *)
+(* Kernel audit: both constants close under the global context. *)
 Print Assumptions qarch_site.
 Print Assumptions qarch_site_j.

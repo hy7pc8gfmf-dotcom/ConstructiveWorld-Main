@@ -1,44 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpAbl_UpRealLeB2.v —— 假设消融工程  （sumf 零头 5 位之 UpRealLeB2  *)
-(* 1 位，Real 载体）                                                          *)
-(* 辖区：UpRealLeB2.v RealKVQuantLeB 节（L464-616）求和正性假设位               *)
-(*   L482-483 real_evicted_partition_pos（一位）                                *)
-(* 实例化消解源文件：正和族 sumd_list_sum_pos@UpReqSumD:224（同构自持升 Type 层）        *)
-(*   + real_exp_neg_pos@S07_RealSetoidExpLog:7774                               *)
-(*                                                              *)
-(* 目的：real_evicted_partition_pos（Z=逐出配分函数 > 0）在具体有限和实例        *)
-(*   real_sum_over_S := fun g => uab_rsum S g enum 上无条件成立——            *)
-(*   前提减薄为纯数据槽（枚举清单 + 保留元证书），假设位消除。                   *)
-(*                                                              *)
-(* 主件清单（1 件，前缀 uab_）：                                             *)
-(*    A1 uab_rl2_evicted_partition_pos ←L482-483                             *)
-(*        实例化消解：正和族同构自持机械（本节 uab_rsum_pos，逐肢同                 *)
-(*        sumd_list_sum_pos_cons@UpReqSumD 款式）× real_exp_neg_pos 直接代入。       *)
-(*                                                              *)
-(* 升层申报（诚实口径，非降档）：                                               *)
-(*   ① 被消融位所在节 S : Type（UpRealLeB2 L466 逐字），而 sumd_list_sum/in      *)
-(*     机械钉 S : Set（UpReqSumD 出节签名 Check 实测）——照搬即隐性降档。        *)
-(*     本件同构自持本节机械于 S : Type 层，零降格零窄化；归纳链逐肢复刻           *)
-(*     sumd_list_sum_pos_cons/nonneg 款式（纯接口字段组装）。                   *)
-(*   ② 数据槽显式参（移交单预告「列表级 pos 形，非 sumf 槽形」实测核实）：        *)
-(*     被消融函数对非保留元取值 real_zero（非严格正），全列表逐项严格正不可得——  *)
-(*     pos 面须加强为「保留元证书」槽 uab_find_kept（枚举清单携带保留元）      *)
-(*     + 逐点两支（保留支严格正 × 非保留支非负）。槽形变化如实登记。             *)
-(*                                                              *)
-(* 分级：N2（由库内已证件 sumd 正和族同构导出 + real_exp_neg_pos 直接代入；           *)
-(*   witness 归纳链为本件独立构造内容，非 trivial 直连）。                       *)
-(*                                                              *)
-(* 依赖（全部只读使用，原树零改）：CW_ConstructiveWorld_219（real_evicted_      *)
-(*   partition/real_kv_boltzmann_factor/real_exp_neg_pos 经其 Export 链供给）、  *)
-(*   UpReqSumD（sumd_lt_le 抬升肢）。                                           *)
-(*   语句面逐字抽取自现档 UpRealLeB2.v L482-483（两树逐字节同验：Main/Live_X    *)
-(*   md5 同 3655bc7f，667 行）；real_evicted_partition 七参形经 Check 轮实测。   *)
-(*                                                              *)
-(* 备注：语句面全集合层；公理面零新增；文尾 Print Assumptions 收尾。              *)
-(*   四检留痕：Live_X/attn/logs/g{1..4}-UpAbl_UpRealLeB2.log。               *)
-(*   G3 预期：Real 载体树拉入 S07_RealSetoidExpLog，inherent 伪影按 T6a 登记口径  *)
-(*   放行（T6a 同形先例 71 处，实例记录字段封装位，与被消融语句零涉）。          *)
-(* ============================================================ *)
+(* Ablation pack, Real-carrier line: the UpRealLeB2 positive-sum           *)
+(* assumption slot (source section lines 482-483).                         *)
+(* Mission. Discharge real_evicted_partition_pos (UpRealLeB2.v lines       *)
+(*   482-483: real_lt real_zero (real_evicted_partition S keep keep_dec    *)
+(*   real_energy D D_pos real_sum_over_S)) at the concrete finite-sum      *)
+(*   instance real_sum_over_S := the enumerated list sum over enum: the    *)
+(*   premise thins to pure data slots (an enum list plus a kept-element    *)
+(*   certificate) and the assumption slot is eliminated. Honesty notes,    *)
+(*   both carried: (1) the ablated section declares S : Type while the     *)
+(*   stock sumd_list_sum machinery is pinned at S : Set, so the isomorphic *)
+(*   machinery is rebuilt here at S : Type (zero downgrading; the chain    *)
+(*   re-enacts sumd_list_sum_pos_cons limb by limb); (2) the ablated       *)
+(*   function takes real_zero off the kept elements, so the pos face adds  *)
+(*   a kept-element certificate slot (kept strictly positive, dropped      *)
+(*   nonnegative; recast r3 to the sumd_in_fam family shape, name stable). *)
+(* Dependencies. Stdlib List; the declared Require face S01_BaseRing       *)
+(*   through S15_TailFEPUp plus UpReqSumD, all in-tree, read-only use      *)
+(*   (S07 real_exp_neg_pos; S10 real_evicted_partition and                 *)
+(*   real_kv_boltzmann_factor via the Export chain; UpReqSumD sumd_lt_le). *)
+(* References. The read-only source section UpRealLeB2 (lines 464-616,     *)
+(*   statement face verbatim from 482-483); kin sumd_list_sum_pos@UpReqSumD. *)
+(* Constructivity. Set-layer statement face; zero assumption slots; the    *)
+(*   theorem closes by an explicit structural-induction term ending in     *)
+(*   Qed; the tail Print Assumptions reports Closed under the global       *)
+(*   context; no classical reasoning anywhere. Bridges (r0 probe, measured *)
+(*   tree signature): R and the statement-face predicates rail onto the    *)
+(*   tree's global-Real exits and unparameterized interface, UpReqSumD     *)
+(*   in-tree form.                                                         *)
+(* Build. rocq c -native-compiler no -q -Q . "" (every compile wrapped     *)
+(*   by the thermal-guard protocol of the CI).                             *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -60,30 +49,48 @@ From Stdlib Require Import List.
 Import ListNotations.
 Import RealInterfaceEnhancedMod.
 
-(* ============ 正和机械（S : Type 层，sumd 同构自持） ============ *)
-(* 与 UpReqSumD SumDischarge 节的 sumd_list_sum/sumd_in 同构，S 升 Type 层       *)
-(* （被消融位所在节 S : Type 逐字对齐）；接口字段纯组装，零新公理。              *)
+(* ============ Positive-sum machinery (S : Type layer, sumd-isomorphic self-carried) ============ *)
+(* Isomorphic to the sumd_list_sum/sumd_in pair of the UpReqSumD SumDischarge    *)
+(* section, lifted to S : Type (the ablated section's S : Type verbatim);        *)
+(* interface fields assembled plainly; zero assumption slots added.              *)
 Section UabT12RListPos.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
+(* Bridge (r0 pristine probe, measured tree signature): the tree's         *)
+(* RealInterfaceEnhancedSetoid is the unparameterized global-Real class    *)
+(* (S07 RealInterfaceEnhancedMod, canonical instance registered), so the   *)
+(* R-carried face rails onto it exactly as UpReqSumD SumDischarge does:    *)
+(* R := Real (definitional, eta-neutral), interface fields resolve through *)
+(* the global instance; the statement-face predicates rail onto the tree's *)
+(* global exit faces (the certified statement-face convention of UpReqSumD:*)
+(* real_le/real_lt named, zero/plus bare data).                            *)
+Notation R := Real.
+Notation le := real_le.
+Notation lt := real_lt.
 Variable S : Type.
 Variable keep : S -> Set.
 
-(* 列表和机器（sumd_list_sum 同构，Type 层） *)
+(* List-sum machine (sumd_list_sum isomorph, Type layer) *)
 Fixpoint uabT12_rsum (f : S -> R) (l : list S) : R :=
   match l with
   | nil => zero
   | y :: t => plus (f y) (uabT12_rsum f t)
   end.
 
-(* 保留元证书（sumd_in 同构换 keep 形：免等词、免成员归纳，证书即保留元本体） *)
-Fixpoint uabT12_find_kept (l : list S) : Set :=
-  match l with
-  | nil => Empty_set
-  | y :: t => (keep y) + (uabT12_find_kept t)
-  end.
+(* Kept-element certificate (recast r3, extraction gate round 1: the source  *)
+(* [keep]-sum fixpoint erases to __ under extraction and casts at every      *)
+(* consumer; recast to the sumd_in_fam certified shape -- an inductive       *)
+(* derivation family, empty at nil, head-witness/tail at cons -- with the    *)
+(* named synonym keeping the statement names stable, contract unchanged:     *)
+(* the certificate is the kept element itself. The family sits at Type (the  *)
+(* section's S : Type verbatim: the constructor data lives at Type), not a   *)
+(* downgrading of the Set-sort slot shape. *)
+Inductive uabT12_kept_fam : list S -> Type :=
+| uabT12_kept_head : forall (x : S) (t : list S), keep x -> uabT12_kept_fam (x :: t)
+| uabT12_kept_tail : forall (x : S) (t : list S), uabT12_kept_fam t -> uabT12_kept_fam (x :: t).
 
-(* 非负肢（sumd_list_sum_nonneg 同构） *)
+Definition uabT12_find_kept (l : list S) : Type := uabT12_kept_fam l.
+
+(* Nonnegative limb (sumd_list_sum_nonneg isomorph) *)
 Lemma uabT12_rsum_nonneg : forall (f : S -> R) (l : list S),
   (forall s : S, le zero (f s)) -> le zero (uabT12_rsum f l).
 Proof.
@@ -95,46 +102,49 @@ Proof.
                 (Hnn y) IH)).
 Qed.
 
-(* 正和肢（保留元证书形；归纳链逐肢同 sumd_list_sum_pos_cons 款式） *)
+(* Positive limb (kept-element certificate form; induction chain limb by limb  *)
+(* after the sumd_list_sum_pos_cons pattern) *)
 Lemma uabT12_rsum_pos : forall (f : S -> R) (l : list S),
   (forall s : S, le zero (f s)) ->
   (forall s : S, keep s -> lt zero (f s)) ->
   uabT12_find_kept l ->
   lt zero (uabT12_rsum f l).
 Proof.
-  intros f l Hnn Hpos. induction l as [| y t IH]; intro Hw.
-  - destruct Hw.
-  - destruct Hw as [Hy | Hwt].
-    + (* 头元保留：f y > 0 抬全和（pos_cons 同构） *)
-      exact (lt_le_trans zero (f y) (plus (f y) (uabT12_rsum f t)) (Hpos y Hy)
-               (le_id_l (f y) (plus (f y) zero) (plus (f y) (uabT12_rsum f t))
-                  (req_sym (plus (f y) zero) (f y) (plus_zero (f y)))
-                  (le_plus_compat (f y) (f y) zero (uabT12_rsum f t)
-                     (le_refl (f y))
-                     (uabT12_rsum_nonneg f t Hnn)))).
-    + (* 尾段携带证书：和尾 > 0，头项非负抬全和（comm 换位后 pos_cons 同构；
-         接口 plus_zero 为右零形，左零经 plus_comm+req_lt_compat 换轨） *)
-      exact (req_lt_compat zero zero
-               (plus (uabT12_rsum f t) (f y)) (plus (f y) (uabT12_rsum f t))
-               (req_refl zero) (plus_comm (uabT12_rsum f t) (f y))
-               (lt_le_trans zero (uabT12_rsum f t)
-                  (plus (uabT12_rsum f t) (f y))
-                  (IH Hwt)
-                  (le_id_l (uabT12_rsum f t) (plus (uabT12_rsum f t) zero)
-                     (plus (uabT12_rsum f t) (f y))
-                     (req_sym (plus (uabT12_rsum f t) zero) (uabT12_rsum f t)
-                        (plus_zero (uabT12_rsum f t)))
-                     (le_plus_compat (uabT12_rsum f t) (uabT12_rsum f t) zero (f y)
-                        (le_refl (uabT12_rsum f t)) (Hnn y))))).
+  intros f l Hnn Hpos Hw. induction Hw as [x t Hx | x t Hwt IH].
+  - (* Head kept: the head constructor hands (x :: t) directly; f x > 0 lifts *)
+    (* the whole sum (pos_cons isomorph) *)
+    exact (lt_le_trans zero (f x) (plus (f x) (uabT12_rsum f t)) (Hpos x Hx)
+             (le_id_l (f x) (plus (f x) zero) (plus (f x) (uabT12_rsum f t))
+                (req_sym (plus (f x) zero) (f x) (plus_zero (f x)))
+                (le_plus_compat (f x) (f x) zero (uabT12_rsum f t)
+                   (le_refl (f x))
+                   (uabT12_rsum_nonneg f t Hnn)))).
+  - (* Tail carries the certificate: the IH gives tail sum > 0, head term       *)
+    (* nonnegative lifts the whole sum (comm re-rail then pos_cons isomorph;    *)
+    (* interface plus_zero is the right-zero form, the left-zero form re-rails  *)
+    (* via plus_comm and req_lt_compat) *)
+    exact (req_lt_compat zero zero
+             (plus (uabT12_rsum f t) (f x)) (plus (f x) (uabT12_rsum f t))
+             (req_refl zero) (plus_comm (uabT12_rsum f t) (f x))
+             (lt_le_trans zero (uabT12_rsum f t)
+                (plus (uabT12_rsum f t) (f x))
+                IH
+                (le_id_l (uabT12_rsum f t) (plus (uabT12_rsum f t) zero)
+                   (plus (uabT12_rsum f t) (f x))
+                   (req_sym (plus (uabT12_rsum f t) zero) (uabT12_rsum f t)
+                      (plus_zero (uabT12_rsum f t)))
+                   (le_plus_compat (uabT12_rsum f t) (uabT12_rsum f t) zero (f x)
+                      (le_refl (uabT12_rsum f t)) (Hnn x))))).
 Qed.
 
 End UabT12RListPos.
 
-(* ============ A1 ←UpRealLeB2.v L482-483（逐字语句面，实例位重述） ============ *)
-(* 原位：Variable real_evicted_partition_pos : real_lt real_zero
+(* ============ A1 <- UpRealLeB2.v L482-483 (verbatim statement face, instance site restated) ============ *)
+(* Original site: Variable real_evicted_partition_pos : real_lt real_zero
    (real_evicted_partition S keep keep_dec real_energy D D_pos real_sum_over_S).
-   本件：real_sum_over_S 换具体实例 fun g => uab_rsum S g enum，
-   并以数据槽（enum + 保留元证书）替代原假设位。 *)
+   This file: real_sum_over_S replaced by the concrete instance
+   fun g => the enumerated list sum over enum, the assumption slot replaced by data slots
+   (enum + kept-element certificate). *)
 Theorem uabT12_rl2_evicted_partition_pos :
   forall (S : Type) (keep : S -> Set)
     (keep_dec : forall s : S, Or (keep s) (Not (keep s)))
@@ -169,5 +179,5 @@ Proof.
            enum Hnn Hpos Hkept).
 Qed.
 
-(* ============ PA 收尾段（逐件 Closed 判读） ============ *)
+(* ============ Assumption audit tail (per-piece Closed reading) ============ *)
 Print Assumptions uabT12_rl2_evicted_partition_pos.

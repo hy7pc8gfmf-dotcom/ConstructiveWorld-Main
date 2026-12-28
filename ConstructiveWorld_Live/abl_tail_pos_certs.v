@@ -1,85 +1,33 @@
-(* ==========================================================================)
-   abl_tail_pos_certs.v — 尾百假设消解专项第四批·施工组A（包① 正性证书族
-   ·温度/配分/步长类 one 实例化证书合件）
-   ── 使命：第四批选槽蓝图包① 十二落点一次施工（tspp_ 语句前缀，防合并
-      撞名）。全部为证书形槽（lt 面正性数据义务位）与 G3 逐项零化翻译
-      槽，供给形＝one 实例化统一构造：
-      （一）Real 面六闭形：落点一 ToyR_EntropyMonoSplitInst.v:135
-        T_star_pos、落点二 UpAblP6_EntropyMonoSplit_C.v:66 T_star_pos
-        （逐字双落，两落分别具名）、落点三 PA_ToyR_SecondLawConsume.v:128
-        T_pos、落点四 Arch_ToyR_04.v:90 T_pos（逐字双落）、落点八
-        BBDBridgeSupply.v:95 D_pos、落点九 BBDBridgeSupply.v:97 Z_pos
-        ——各槽命题在 T_star/T/D/Z := one 实例化下为 real_lt real_zero
-        real_one 闭形，六件零重证 exact 直引；
-      （二）RI 面（S01 RealInterfaceEnhanced）一闭形：落点五
-        PA_TempSoftmaxInstantiation.v:207 temperature_pos
-        （@S01_BaseRing.lt RI (@zero RI) temperature），temperature := one
-        实例化后为泛 RI 形闭式，证＝类自带字段 @S01_BaseRing.one_pos RI
-        直引（蓝图原设计 RI:=Real 具体实例化路线经全库 grep 实测无
-        RealInterfaceEnhanced 具体实例，升级为泛 RI 形——泛形覆盖原路径，
-        具体实例化为推论）；
-      （三）RIS 面（RealInterfaceEnhancedSetoid）四闭形：落点六
-        Arch_PA_04.v:1359 T_pos、落点七 :1361 D_pos（ReqGibbsPilot 节）、
-        落点十 :883 D_pos、落点十一 :885 Z_pos（ReqFreeEnergyPilot 节）
-        ——T/D/Z := one 实例化后为泛 R/RIS 形闭式，证＝setoid 类自带
-        字段 one_pos 直引（蓝图 R:=Real＋RIS:=RealEnhancedReal 实例化
-        为本泛形之推论；S07 实例块该字段装配值＝real_lt_zero_one）；
-      （四）G3 逐项零化翻译两件：落点十二 PA_TempMonoW2Mark.v:54
-        tmw_sum_zero_nonneg（RIS 面）＋双落受益 Arch_PA_02.v:902
-        frd_sum_zero_nonneg（同面逐字）：泛 en 抽象算子槽形输入件
-        （满射覆盖前提＋载体一致前提，71 件 tspb 同族口径）＋bool 二点
-        枚举实例闭形（覆盖见证自持重演，bool 二点直给满射）。
-      覆盖槽数 12 落点（其中落点十二连同双落覆盖两处 Hypothesis 位）。
-      C3 注记（照蓝图申报）：落点一至四宿主件 S 节参为 Type 面（C3 账），
-      本件供给＝槽级闭形（只消 T 值证书位，不触 S 承载），满链输入候 C3
-      裁，槽级独立不受阻。
-   ── 依赖：S01_BaseRing 至 S15_TailFEPUp 基座链、UpReqSumD（sumd_in
-      成员谓词与 sumd_sum_zero_nonneg_surj 满射数据件）、Stdlib List 与
-      Extraction——全部只读引用；十二落点目标件零 Require（槽级闭形零
-      使用其导出面，67 件「使用件零 Require」先例口径，登记备查）、零
-      字节不动、零级联；不 Require 批件（66/70 池规，64 件语义零使用）。
-   ── 对标行：one 实例化证书闭形先例＝uab1_T_star_pos@UpAblMetaEngine
-      .v:1480、uabd1s5_doe_Ht@UpAblD1S5_UpReqDoeblinEntropy.v:95、
-      p2t1_one_pos_lt@UpAblP2T1_Cert.v:2301；one_pos 字段直引先例＝
-      p2t1_evict_part_c@UpAblP2T1_Cert.v:2430（exact (@one_pos RI0)）；
-      G3 翻译先例＝uabT1_rte_fsum_zero_nonneg@UpAblT1_UpReqTempEntropy
-      .v:108（bool 二点枚举直给满射之满射数据槽显式参形）；满射数据件
-      根＝sumd_sum_zero_nonneg_surj@UpReqSumD.v:519（成员件
-      sumd_sum_zero_nonneg_in@:417、头尾剥离肢@:360/:379）；泛 en 抽象
-      算子槽形输入句式先例＝tspb_sum_pos_slot_of_carrier_agree@
-      abl_tail_sum_pos_bridge.v:95；64 件具体系兄弟件（sumd 具体算子面，
-      非重复）＝tsp_sumd_sum_zero_nonneg_full_bool@abl_tail_supply_64
-      .v:84 与覆盖见证 tsp_bool_enum_sumd_in_witness@:77；S01 类字段
-      one_pos@S01_BaseRing.v:230；S07 setoid 类字段 one_pos 与 Real 层
-      实例装配（one_pos := real_lt_zero_one）@S07_RealSetoidExpLog.v
-      :7945 起类体与 :8596 起实例块；配方细节＝沙箱/现役/
-      abl_tail_supply_pool/_log/供给文件配方笔记.md（§2.3 坑
-      1-8＋§九跨批注意条＋§十命名律）。
-   ── 构造性注记：全件零承认式声明、零悬置前提、零经典逻辑；全件十五
-      项声明（十四件 Qed 定理／引理＋一件数据定义）全部真构造闭合；语句面
-      承载位全 Set 形（real_lt／lt／le／req／sumd_in 皆 Set 值，等词
-      仅居库内成员谓词定义体与证明体，不居本件语句面）；供给定理只
-      使用在役已证内容（real_lt_zero_one、两类 one_pos 字段投影、
-      sumd_sum_zero_nonneg_surj），零接口外新前提；Print Assumptions
-      逐件全 Closed 判据；提取探查件取 Obj.magic 计 0 判据，另设对照
-      实验命令（树外探查件单抽 real_lt_zero_one／one_pos／
-      sumd_sum_zero_nonneg_surj 三库件根），库层转写与本件引入分开
-      计数如实登记禁虚报（G3 对照实验口径）。
-   ── 编译配方：source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-      ulimit -s 65532 && cd 本池；道闸核 rocq 进程数 ≤1 方起编，单道
-      顺序，先写后编；nice -19 rocq c -native-compiler no -Q /Users/
-      apple/Desktop/ConstructiveWorld/vo_local_world_unified_0930 ""
-      abl_tail_pos_certs.v；绿判四要素：EXIT=0／日志真错行
-      （^Error|Error: 锚形）计 0／vo 头 8 字节 436f7121 00015ff4／
-      vo 新于 v；第五证 rocqchk -o 环境摘要公理位 none。
-   ── 交付声明：本件为中文声明的零承认件：全文件零承认式声明、零悬置
-      前提、零经典逻辑，全部结论 Qed 真构造闭合。
-   （命名登记： 用户令命名改制，件名取数学主题 pos_certs，语句
-      前缀 tspp_（正性证书族专用，与 tspb_/tspd_/tspu_/tspn_ 分族防撞），
-      使命面照第四批选槽蓝图包①。终稿 14 Qed＜15，照 §四.4 自行申报
-      合并候选，候合并波同主题上游件归并评估。）
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- tail entropy supply positivity certificates. *)
 
+(** * abl_tail_pos_certs: one-instantiated positivity certificates for tail entropy supply.
+
+    Mission.  Twelve certificate slots, each fixing a designated real to
+      [one]: six Real-face statements [tspp_ems_t_star_pos_one] through
+      [tspp_bbd_z_pos_one] asserting [real_lt real_zero real_one]; the
+      generic interface statement [tspp_tsi_temperature_pos_one]; four setoid
+      statements [tspp_pa04_rqg_t_pos_one] through [tspp_pa04_rfe_z_pos_one]; and
+      the sum-zero translations [tspp_sum_zero_nonneg_slot_of_carrier_agree] and
+      [tspp_sum_zero_nonneg_slot_bool_two].
+
+    Dependencies.  Stdlib [List], [Extraction].  Requires [S01_BaseRing],
+      [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpReqAlgebra], [UpReqDist], [UpReqSumD] of this development.
+
+    References.  This development, abl_tail_pos_certs.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_tail_pos_certs.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -100,76 +48,109 @@ From Stdlib Require Import List.
 Import ListNotations.
 From Stdlib Require Import Extraction.
 Import RealInterfaceEnhancedMod.
+(* Interface adaptation: the interface class in this tree is unparameterized; its carrier is
+   the global Real (S07_RealSetoidExpLog.v:8075 zero-argument Class RealInterfaceEnhancedSetoid
+   plus the global Instance RealEnhancedReal).  The parameterized binders
+   forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R}. are removed from the statement
+   faces; the carrier R is bound to the global Real and the used field names resolve through
+   the concrete global twins below (the bindings the instance assigns), the world's own
+   UpReqAlign3.v precedent spelled with the Abbreviation vernacular.  Statement names are
+   unchanged apart from the dropped binder arguments. *)
+Abbreviation R := Real.
+Abbreviation req := real_eq.
+Abbreviation le := real_le.
+Abbreviation zero := real_zero.
+Abbreviation lt := real_lt.
+Abbreviation one := real_one.
+Abbreviation one_pos := real_lt_zero_one.
 
 (* ============================================================ *)
-(* 查重登记块（禁重复供给声明，R1 条款照办； 本文件全库 grep 实测）：*)
-(*   ①Real 面六闭形语句面＝real_lt real_zero real_one，与在役定理        *)
-(*     real_lt_zero_one（S07_RealSetoidExpLog.v:6967）同面——此系 one     *)
-(*     实例化的定义性结果（槽值 T:=one 后槽命题即该形），本件六件为      *)
-(*     落点具名转发（零重证，exact 直引），同面在役先例＝p2t1_one_pos_lt *)
-(*     （UpAblP2T1_Cert.v:2301）；泛 RI/RIS 两闭形全库 grep 零同语句。    *)
-(*   ②zero_nonneg 翻译两件与 64 件兄弟件语句面不同：64 件                *)
-(*     tsp_sumd_sum_zero_nonneg_full_bool 为 sumd 具体算子面（结论位     *)
-(*     即 sumd_sumf），本件为抽象 sumf 槽形输入延伸（载体一致前提），     *)
-(*     71 件「槽形输入延伸（非重复）」同族口径；泛 en 形与                *)
-(*     uabT1_rte_fsum_zero_nonneg（sumd 算子泛 en 形）语句面亦不同。      *)
-(*   ③覆盖见证小件与 64 件 tsp_bool_enum_sumd_in_witness 同面，系不      *)
-(*     Require 批件池规下的自持重演（如实双登记，74 件先例口径）。        *)
-(*   ④本件零触碰禁碰位：BBD :98 partition（72 件已供）与 :100/:102        *)
-(*     sup（R1 在役）、PA_04 :886/:910/:915/:1354/:1356/:1370/:1377      *)
-(*     （64/66/71/72/73 各件已供）、tmw :50/:65-71/:74-76（71 件与        *)
-(*     W 类在册）、slc/ToyR_04 sumpos 与 EMS/EmsC real_sum_pos_preserved  *)
-(*     （63/65/71 件已供）。                                             *)
+(* Duplication review (no repeated supply statements; whole-library         *)
+(* grep):                                                                   *)
+(*   (1) The six Real-face closed statements have the face real_lt          *)
+(*     real_zero real_one, the same face as the in-service theorem          *)
+(*     real_lt_zero_one (S07_RealSetoidExpLog.v:6967): once the slot value  *)
+(*     is set to one, the slot statements take exactly this form, so these  *)
+(*     six are named forwarders (no reproof, one exact citation each).      *)
+(*     The in-service same-face precedent is p2t1_one_pos_lt                *)
+(*     (UpAblP2T1_Cert.v:2301); the generic RI and RIS closed forms below   *)
+(*     have no same-statement match in the whole library.                   *)
+(*   (2) The two zero_nonneg translations differ in statement face from the *)
+(*     sibling tsp_sumd_sum_zero_nonneg_full_bool, which states the         *)
+(*     concrete sumd operator form (its conclusion is the sumd_sumf list    *)
+(*     sum); this file states the abstract sumf slot form extended by a     *)
+(*     carrier-agreement premise, the family pattern of the slot-form       *)
+(*     input extensions; the generic en form also differs in statement      *)
+(*     face from the sumd operator generic en form                          *)
+(*     uabT1_rte_fsum_zero_nonneg.                                          *)
+(*   (3) The coverage witness below restates, self-contained, the face of   *)
+(*     the sibling tsp_bool_enum_sumd_in_witness: the target modules are    *)
+(*     not required here, so the two-point coverage witness is rebuilt      *)
+(*     locally.                                                             *)
+(*   (4) No reserved position is touched: BBD :98 partition and             *)
+(*     :100/:102 sup, PA_04 :886/:910/:915/:1354/:1356/:1370/:1377,         *)
+(*     tmw :50 and :65-71/:74-76, and the slc/ToyR_04 sumpos with the       *)
+(*     EMS/EmsC real_sum_pos_preserved statements all stay untouched.       *)
 (* ============================================================ *)
 
 (* ============================================================ *)
-(* 一、Real 面六闭形（落点一至四＋八至九；one 实例化，落点分别具名）     *)
+(* Section 1.  Six closed Real-face statements (targets 1-4 and 8-9;        *)
+(*   one instantiation, a distinct name per target).                        *)
 (* ============================================================ *)
 
-(* ---- 落点一：ToyR_EntropyMonoSplitInst.v:135                          ---- *)
-(* ----   （Section EntropyMonoSplitInst，S:Type C3 注记照蓝图申报）     ---- *)
+(* ---- Target 1: ToyR_EntropyMonoSplitInst.v:135.                         ---- *)
+(* ----   (Section EntropyMonoSplitInst; the host section variable S lives  ---- *)
+(* ----   in Type, and that account stays with the full chain: this         ---- *)
+(* ----   slot-level closed form consumes only the T value certificate      ---- *)
+(* ----   position and does not touch the S carrier.)                       ---- *)
 Theorem tspp_ems_t_star_pos_one : real_lt real_zero real_one.
 Proof.
   exact real_lt_zero_one.
 Qed.
 
-(* ---- 落点二：UpAblP6_EntropyMonoSplit_C.v:66（逐字双落，分别具名）    ---- *)
+(* ---- Target 2: UpAblP6_EntropyMonoSplit_C.v:66 (the same host statement ---- *)
+(* ----   fills a second target verbatim; each target keeps its own name). ---- *)
 Theorem tspp_emsc_t_star_pos_one : real_lt real_zero real_one.
 Proof.
   exact real_lt_zero_one.
 Qed.
 
-(* ---- 落点三：PA_ToyR_SecondLawConsume.v:128                           ---- *)
+(* ---- Target 3: PA_ToyR_SecondLawConsume.v:128                           ---- *)
 Theorem tspp_slc_t_pos_one : real_lt real_zero real_one.
 Proof.
   exact real_lt_zero_one.
 Qed.
 
-(* ---- 落点四：Arch_ToyR_04.v:90（逐字双落，分别具名）                  ---- *)
+(* ---- Target 4: Arch_ToyR_04.v:90 (the same host statement fills a       ---- *)
+(* ----   second target verbatim; each target keeps its own name).         ---- *)
 Theorem tspp_toyr04_t_pos_one : real_lt real_zero real_one.
 Proof.
   exact real_lt_zero_one.
 Qed.
 
-(* ---- 落点八：BBDBridgeSupply.v:95（Section BBDBridgeSumSupply；       ---- *)
-(* ----   该节无 Context，lt/zero 经 RealEnhancedReal 全局实例解析，     ---- *)
-(* ----   D:=one 闭形与 real_lt 面转换相容）                             ---- *)
+(* ---- Target 8: BBDBridgeSupply.v:95 (Section BBDBridgeSumSupply; the    ---- *)
+(* ----   section carries no context, so lt and zero resolve through the   ---- *)
+(* ----   global RealEnhancedReal instance, and the D := one closed form   ---- *)
+(* ----   agrees with the real_lt face).                                   ---- *)
 Theorem tspp_bbd_d_pos_one : real_lt real_zero real_one.
 Proof.
   exact real_lt_zero_one.
 Qed.
 
-(* ---- 落点九：BBDBridgeSupply.v:97                                     ---- *)
+(* ---- Target 9: BBDBridgeSupply.v:97                                     ---- *)
 Theorem tspp_bbd_z_pos_one : real_lt real_zero real_one.
 Proof.
   exact real_lt_zero_one.
 Qed.
 
 (* ============================================================ *)
-(* 二、RI 面（S01 RealInterfaceEnhanced）一闭形（落点五）                *)
-(*   蓝图原设计「RI:=Real 全参喂」经全库 grep 实测无具体实例，升级为     *)
-(*   泛 RI 形：类自带字段 one_pos（S01:230）即 zero<one 证书本体，        *)
-(*   直引即证（p2t1 先例同款）。                                         *)
+(* Section 2.  One closed RI-face statement (S01 RealInterfaceEnhanced,     *)
+(*   target 5).  The blueprint originally fixed RI := Real, but the whole   *)
+(*   library contains no concrete RealInterfaceEnhanced instance            *)
+(*   (grep-checked), so the statement is lifted to the generic RI form:     *)
+(*   the class field one_pos (S01_BaseRing.v:230) is itself the zero < one  *)
+(*   certificate, and one direct citation proves the goal (the p2t1         *)
+(*   precedent pattern).                                                    *)
 (* ============================================================ *)
 
 Theorem tspp_tsi_temperature_pos_one :
@@ -181,63 +162,57 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 三、RIS 面（RealInterfaceEnhancedSetoid）四闭形（落点六至七、十至十一） *)
-(*   泛 R/RIS 形：setoid 类自带字段 one_pos（S07:7945 起类体）即          *)
-(*   zero<one 证书本体；蓝图 R:=Real＋RIS:=RealEnhancedReal 实例化        *)
-(*   为本泛形之推论（实例块装配值＝real_lt_zero_one，S07:8596 起）。      *)
+(* Section 3.  Four closed RIS-face statements                             *)
+(*   (RealInterfaceEnhancedSetoid; targets 6-7 and 10-11).  The carrier    *)
+(*   faces: the setoid class field one_pos (class body from                *)
+(*   S07_RealSetoidExpLog.v:7945 on) is itself the zero < one certificate; *)
+(*   the blueprint instantiation R := Real with RIS := RealEnhancedReal    *)
+(*   is stated directly over the concrete global twins (the instance block *)
+(*   assembles one_pos := real_lt_zero_one, from S07_RealSetoidExpLog.v    *)
+(*   :8596 on), so the statements below carry the same face as the six     *)
+(*   Real-face statements of Section 1.                                    *)
 (* ============================================================ *)
 
-(* ---- 落点六：Arch_PA_04.v:1359（Section ReqGibbsPilot，T:=one）       ---- *)
+(* ---- Target 6: Arch_PA_04.v:1359 (Section ReqGibbsPilot, T := one).     ---- *)
 Theorem tspp_pa04_rqg_t_pos_one :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R},
-    @RealInterfaceEnhancedMod.lt R RIS
-      (@RealInterfaceEnhancedMod.zero R RIS)
-      (@RealInterfaceEnhancedMod.one R RIS).
+  lt zero one.
 Proof.
-  intros R RIS.
-  exact (@RealInterfaceEnhancedMod.one_pos R RIS).
+  exact one_pos.
 Qed.
 
-(* ---- 落点七：Arch_PA_04.v:1361（同节，D:=one）                        ---- *)
+(* ---- Target 7: Arch_PA_04.v:1361 (same section, D := one).              ---- *)
 Theorem tspp_pa04_rqg_d_pos_one :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R},
-    @RealInterfaceEnhancedMod.lt R RIS
-      (@RealInterfaceEnhancedMod.zero R RIS)
-      (@RealInterfaceEnhancedMod.one R RIS).
+  lt zero one.
 Proof.
-  intros R RIS.
-  exact (@RealInterfaceEnhancedMod.one_pos R RIS).
+  exact one_pos.
 Qed.
 
-(* ---- 落点十：Arch_PA_04.v:883（Section ReqFreeEnergyPilot，D:=one）   ---- *)
+(* ---- Target 10: Arch_PA_04.v:883 (Section ReqFreeEnergyPilot, D := one). ---- *)
 Theorem tspp_pa04_rfe_d_pos_one :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R},
-    @RealInterfaceEnhancedMod.lt R RIS
-      (@RealInterfaceEnhancedMod.zero R RIS)
-      (@RealInterfaceEnhancedMod.one R RIS).
+  lt zero one.
 Proof.
-  intros R RIS.
-  exact (@RealInterfaceEnhancedMod.one_pos R RIS).
+  exact one_pos.
 Qed.
 
-(* ---- 落点十一：Arch_PA_04.v:885（同节，Z:=one）                       ---- *)
+(* ---- Target 11: Arch_PA_04.v:885 (same section, Z := one).              ---- *)
 Theorem tspp_pa04_rfe_z_pos_one :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R},
-    @RealInterfaceEnhancedMod.lt R RIS
-      (@RealInterfaceEnhancedMod.zero R RIS)
-      (@RealInterfaceEnhancedMod.one R RIS).
+  lt zero one.
 Proof.
-  intros R RIS.
-  exact (@RealInterfaceEnhancedMod.one_pos R RIS).
+  exact one_pos.
 Qed.
 
 (* ============================================================ *)
-(* 四、G3 逐项零化翻译（落点十二：tmw_sum_zero_nonneg@PA_TempMonoW2Mark  *)
-(*    .v:54-57＋双落 frd_sum_zero_nonneg@Arch_PA_02.v:902-905 同面）      *)
-(*   语句面照现档逐字（forall f, 逐点非负 -> 和为零 -> 逐点为零）；       *)
-(*   槽形输入延伸＝满射覆盖前提（forall s, sumd_in S s en）加载体一致    *)
-(*   前提（sumf 与 sumd 列表和逐点 req 同一），71 件 tspb 同族口径；      *)
-(*   bool 二点实例件覆盖见证自持重演（64 件同面，双登记）。               *)
+(* Section 4.  Itemwise zeroing translation (target 12:                     *)
+(*   tmw_sum_zero_nonneg of PA_TempMonoW2Mark.v:54-57, together with the    *)
+(*   same-face verbatim second filling frd_sum_zero_nonneg of               *)
+(*   Arch_PA_02.v:902-905).  Statement face follows the current archive     *)
+(*   verbatim: forall f, pointwise nonnegative -> zero sum -> pointwise     *)
+(*   zero.  The slot-form input extension carries a surjective coverage     *)
+(*   premise (forall s, sumd_in S s en) and a carrier-agreement premise     *)
+(*   (sumf and the sumd list sum are req-equal pointwise), the family       *)
+(*   pattern of the slot-form input extensions; the bool two-point          *)
+(*   instance restates the coverage witness in a self-contained way (same   *)
+(*   face as the sibling tsp_bool_enum_sumd_in_witness).                    *)
 (* ============================================================ *)
 
 Definition tspp_enum_bool : list bool := true :: false :: nil.
@@ -247,12 +222,13 @@ Lemma tspp_bool_enum_sumd_in_witness :
 Proof.
   intro s.
   destruct s as [|].
-  - exact (inl eq_refl).
-  - exact (inr (inl eq_refl)).
+  - exact (sumd_in_head bool true true (false :: nil) (@id_refl bool true)).
+  - exact (sumd_in_tail bool false true (false :: nil)
+             (sumd_in_head bool false false nil (@id_refl bool false))).
 Qed.
 
 Theorem tspp_sum_zero_nonneg_slot_of_carrier_agree :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R} (S : Set)
+  forall (S : Set)
     (sumf : (S -> R) -> R) (en : list S),
     (forall s : S, sumd_in S s en) ->
     (forall f : S -> R, req (sumf f) (sumd_sumf S en f)) ->
@@ -260,28 +236,29 @@ Theorem tspp_sum_zero_nonneg_slot_of_carrier_agree :
       (forall s : S, le zero (f s)) -> req (sumf f) zero ->
       forall s : S, req (f s) zero.
 Proof.
-  intros R RIS S sumf en Hcov Hagree f Hnn H0 s.
+  intros S sumf en Hcov Hagree f Hnn H0 s.
   exact (sumd_sum_zero_nonneg_surj S en f Hcov Hnn
            (req_trans (sumd_sumf S en f) (sumf f) zero
               (req_sym (sumf f) (sumd_sumf S en f) (Hagree f)) H0) s).
 Qed.
 
 Theorem tspp_sum_zero_nonneg_slot_bool_two :
-  forall (R : Set) {RIS : RealInterfaceEnhancedSetoid R}
-    (sumf : (bool -> R) -> R),
+  forall (sumf : (bool -> R) -> R),
     (forall f : bool -> R,
        req (sumf f) (sumd_sumf bool tspp_enum_bool f)) ->
     forall f : bool -> R,
       (forall s : bool, le zero (f s)) -> req (sumf f) zero ->
       forall s : bool, req (f s) zero.
 Proof.
-  intros R RIS sumf Hagree f Hnn H0 s.
-  exact (@tspp_sum_zero_nonneg_slot_of_carrier_agree R RIS bool sumf
+  intros sumf Hagree f Hnn H0 s.
+  exact (tspp_sum_zero_nonneg_slot_of_carrier_agree bool sumf
            tspp_enum_bool tspp_bool_enum_sumd_in_witness Hagree f Hnn H0 s).
 Qed.
 
 (* ============================================================ *)
-(* 五、前提面审计（逐件 Closed 判据；名清单＝Qed 计数＝14，零差）        *)
+(* Section 5.  Assumption audit: Print Assumptions at every named exit,     *)
+(*   each Closed under the global context; the name list and the Qed        *)
+(*   count agree at 14.                                                     *)
 (* ============================================================ *)
 Print Assumptions tspp_ems_t_star_pos_one.
 Print Assumptions tspp_emsc_t_star_pos_one.
@@ -299,11 +276,13 @@ Print Assumptions tspp_sum_zero_nonneg_slot_of_carrier_agree.
 Print Assumptions tspp_sum_zero_nonneg_slot_bool_two.
 
 (* ============================================================ *)
-(* 六、提取检验区（G3 对照实验口径：库层转写与本件引入分开计数；          *)
-(*   输出目录为本池检验区；对照实验＝树外探查件单抽三库件根               *)
-(*   （real_lt_zero_one／one_pos 两投影／sumd_sum_zero_nonneg_surj），    *)
-(*   同段 Obj.magic 复现即闭包固有，探查件与本件同名带 ctrl 后缀         *)
-(*   非交付件）。                                                        *)
+(* Section 6.  Extraction probe.  Library-layer transcriptions and this     *)
+(*   file's own introductions are counted separately: a control probe       *)
+(*   outside this file extracts the three library roots alone               *)
+(*   (real_lt_zero_one, the two one_pos projections and                     *)
+(*   sumd_sum_zero_nonneg_surj), so any Obj.magic reproduced there is       *)
+(*   inherent to the library closure; the probe file shares this module's   *)
+(*   name with a ctrl suffix and is not part of the delivered set.          *)
 (* ============================================================ *)
 Set Extraction Output Directory "_log/extraction".
 Recursive Extraction tspp_ems_t_star_pos_one tspp_emsc_t_star_pos_one

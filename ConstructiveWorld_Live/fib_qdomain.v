@@ -1,63 +1,65 @@
-(* 五字段指针｜使命：Q 层全有理数域装配——非折半线整隙层从 D=2、D=5 特例向任意非平方
-   D 一般形的扩张：Hardy-Wright 一步矛盾法（最低项化＋gcd＋Gauss＋floor 界）替代逐素模
-   分类，一般形 |a²−D·b²| ≥ 1（b≠0·D 非完全平方）零前提闭式，及 Q 层全有理数域装配
-   |(a/b)² − D| ≥ 1/b²（QleT' 全 Set 承载·无需命名 √D）。
-   机形（对 B5 b5_machine §G／FIB fib_machine §I·§T／FIB2 fib_norm_gap §N·§G）：
-   §F floor 界件：sqrtD_floor——Z.sqrt_spec 桥＋非平方前提（∀c, D≠c²）给
-     m² < D < (m+1)²（m := Z.sqrt D）；
-   §Z 一般无平方层：genD_no_sqrtZ——Z.abs 归一＋Z.gcd 最低项化
-     （Z.gcd_divide_l/r 见证＋Z.div_unique 商还原＋Z.gcd_div_gcd 互素）＋
-     floor 界（m·k2 < k1 < (m+1)·k2）＋交叉相乘供给＋Z.gauss 一步矛盾：
-     b1 | a1+mb1 ⟹ b1 | a1 ⟹ b1 | u:=a1−mb1 与 0<u<b1 矛盾
-     ＋genD_no_sqrtZ_ne（b≠0 形·Z.abs 桥同 FIB2 sqrt5_no_sqrtZ_ne）；
-   §M 偶奇非平方实例：sqrt2_nonsquare/sqrt3_nonsquare（Z.Even_or_Odd 分派·
-     D ≡ 2,3 (mod 4) 路）＋sqrt5_nonsquare（sqrt5_no_sqrtZ b:=1 直收）；
-   §G 一般整隙层：genD_gap（Z 函数计算面）／gen_gapD_ne（b≠0 全称件）／
-     gen_gapD_pos（正分母位使用形）／gen_gapD_2·gen_gapD_3·gen_gapD_5
-     （D=2/3/5 特例直得——一般形含 B5 |a²−2b²|≥1 与 FIB2 fib2_gap5_ne）；
-   §Q 全有理数域装配层：q_square_cross（Qeq 交叉恒等·fib_cross_mult 平方形）＋
-     q_square_gap——任意有理数 a/b 的平方与 D 的距离 ≥ 1/b²
-     （fib_qleT_congr_r＋fib_qabs_congr＋fib_qle_abs_ge 三桥直拼·零 √D 命名）；
-   §A 审计：PA＋Separate Extraction＋vm_compute 数值锚八件（Pell 对 (3,2)/(7,4)/
-     (9,4)、floor 界 8、Q 平方隙精确等号 1/4 与严格例 11/9、计算面 genD_gap/
-     genD_gapQ 直算）。
-   独立复算先行（假件拦截第一道）：整数/Fraction 精确路 ALL PASS
-   （floor 界 2..199 全域·非平方 D 零解 2..40 全域＋平方 D 有解对照·整隙 ≥1
-   网格·Q 平方隙 Fraction 精确·交叉恒等 4000 例·偶奇实例勘形·范数=1 解画像）。
-   依赖：S02_CauchyComplete（QleT'）＋fib_machine（zabs_ge1/fib_qabs_congr/
-   fib_qle_abs_ge/fib_qleT_congr_r）＋fib_norm_gap（sqrt5_no_sqrtZ）；Stdlib
-   ZArith、Arith、Bool、Lia、QArith、Qabs。
-   构造性注记：Z 层反证语句面（-> False）为在册先例形（ir2_no_sqrtZ/
-   sqrt5_no_sqrtZ 同位同形的一般化）；唯一前提位 (2 ≤ D)%Z·(∀c, D≠c²)%Z·
-   (·<>0)%Z 为 B5/FIB 在册同款先例形；Q 层语句面 QleT' 全 Set 承载；证明体内
-   构造性 Prop 推导合法（实质链＝最低项化＋Gauss＋floor 界整除矛盾，终局符号
-   分派 nia 计量与 fib_norm_gap_ge1 的 nia 桥同位）；零承认、零 Abort、零全局
-   假设、零经典逻辑；定义面透明。
-   编译配方：rocq c -native-compiler no -q -Q . "" fib_qdomain.v *)
+(* fib_qdomain.v -- rational-field gap assembly: |a^2 - D*b^2| >= 1     *)
+(* (2 <= D, D a non-square, b <> 0), zero premises, by the              *)
+(* Hardy-Wright one-step contradiction (lowest terms + gcd + Gauss +    *)
+(* floor bound), D=2 / D=5 generalized; plus |(a/b)^2 - D| >= 1/b^2     *)
+(* on the QleT' Set carrier, never naming a square root of D.           *)
+(* Mission.  Sec F floor bound sqrtD_floor (m := Z.sqrt D).  Sec Z      *)
+(* genD_no_sqrtZ / _ne: a^2 = D*b^2 with b <> 0 has no solution.        *)
+(* Sec M sqrt2_nonsquare, sqrt3_nonsquare (even/odd case split),        *)
+(* sqrt5_nonsquare.  Sec G gap layer genD_gap, genD_gapQ,               *)
+(* gen_gapD_ne / _pos / _2 / _3 / _5.  Sec Q q_square_cross,            *)
+(* q_square_gap.  Sec A audit block.                                    *)
+(* Dependencies.  S02_CauchyComplete (QleT'), fib_machine (zabs_ge1,    *)
+(* fib_qabs_congr, fib_qle_abs_ge, fib_qleT_congr_r), fib_norm_gap      *)
+(* (sqrt5_no_sqrtZ), S01_BaseRing (Id, id_refl, And); Stdlib ZArith,    *)
+(* Arith, Bool, Lia, QArith, Qabs -- the in-file Require list.          *)
+(* References.  genD_no_sqrtZ engine: Z.abs normalization; lowest       *)
+(* terms (Z.gcd_divide_l/r, Z.div_unique, Z.gcd_div_gcd); floor         *)
+(* bound m*k2 < k1 < (m+1)*k2; supply k2 | k1*(k1 + m*k2); then         *)
+(* Z.gauss: k2 | k1 with 0 < k1 - m*k2 < k2, impossible.                *)
+(* Audit: Print Assumptions x21, Separate Extraction, vm_compute        *)
+(* anchors.  Machine parallels: b5_machine, fib_machine, fib_norm_gap.  *)
+(* Constructivity.  Statements carry Id / QleT' (Set); Prop occurs      *)
+(* in proofs only.  The -> False conclusions generalize registered      *)
+(* same-shape precedents ir2_no_sqrtZ / sqrt5_no_sqrtZ; the slots       *)
+(* (2 <= D), (forall c, D <> c^2), (b <> 0) reuse them.  No             *)
+(* admission-style statements, no global premises, no classical         *)
+(* logic, definitions transparent; Print Assumptions at file end        *)
+(* reports all results Closed.                                          *)
+(* Build.  rocq c -native-compiler no -q -Q <world root> ""             *)
+(* fib_qdomain.v (Rocq 9.1.0), same-world dependency .vo chain.         *)
+
 Require Import S02_CauchyComplete.
 Require Import fib_machine.
 Require Import fib_norm_gap.
+Require Import S01_BaseRing (Id, id_refl, And).
 From Stdlib Require Import ZArith.ZArith Arith.Arith Bool.Bool.
 From Stdlib Require Import Lia QArith.QArith QArith.Qabs.
 
 (* ============================================================ *)
-(* §F floor 界件：非平方 D 的 Z.sqrt 两侧严格界                        *)
+(* Sec F. Floor-bound piece: strict two-sided Z.sqrt bounds for a non-square D. *)
 (* ============================================================ *)
 
 Lemma sqrtD_floor : forall D : Z, (2 <= D)%Z -> (forall c : Z, (D <> c * c)%Z) ->
-  (Z.sqrt D * Z.sqrt D < D < Z.succ (Z.sqrt D) * Z.succ (Z.sqrt D))%Z.
+  And (Id (Z.ltb (Z.sqrt D * Z.sqrt D) D) true)
+      (Id (Z.ltb D (Z.succ (Z.sqrt D) * Z.succ (Z.sqrt D))) true).
 Proof.
   intros D HD Hns.
   assert (HD0 : (0 <= D)%Z) by lia.
   pose proof (Z.sqrt_spec D HD0) as H. cbv zeta in H.
   pose proof (Hns (Z.sqrt D)) as Hne.
   split.
-  - lia.
-  - exact (proj2 H).
+  - assert (Hlt : (Z.sqrt D * Z.sqrt D < D)%Z) by lia.
+    pose proof (proj2 (Z.ltb_lt (Z.sqrt D * Z.sqrt D) D) Hlt) as Hltb.
+    rewrite Hltb. apply id_refl.
+  - pose proof (proj2 (Z.ltb_lt D
+        (Z.succ (Z.sqrt D) * Z.succ (Z.sqrt D))) (proj2 H)) as Hltb.
+    rewrite Hltb. apply id_refl.
 Qed.
 
 (* ============================================================ *)
-(* §Z 一般无平方层：非平方 D 无有理平方根（最低项化＋Gauss 一步矛盾）      *)
+(* Sec Z. General no-square-root layer: a non-square D has no
+   integer square root (lowest terms + one-step Gauss). *)
 (* ============================================================ *)
 
 Lemma genD_no_sqrtZ : forall (D a b : Z), (2 <= D)%Z ->
@@ -65,10 +67,21 @@ Lemma genD_no_sqrtZ : forall (D a b : Z), (2 <= D)%Z ->
 Proof.
   intros D a b HD Hns Hb Heq.
   assert (Hfl := sqrtD_floor D HD Hns).
+  assert (HflP : (Z.sqrt D * Z.sqrt D < D
+                  < Z.succ (Z.sqrt D) * Z.succ (Z.sqrt D))%Z).
+  { destruct Hfl as [Hf1 Hf2]. split.
+    - apply (proj1 (Z.ltb_lt (Z.sqrt D * Z.sqrt D) D)).
+      exact (match Hf1 in (Id _ y)
+               return (Z.ltb (Z.sqrt D * Z.sqrt D) D = y)
+             with id_refl => eq_refl end).
+    - apply (proj1 (Z.ltb_lt D (Z.succ (Z.sqrt D) * Z.succ (Z.sqrt D)))).
+      exact (match Hf2 in (Id _ y)
+               return (Z.ltb D (Z.succ (Z.sqrt D) * Z.succ (Z.sqrt D)) = y)
+             with id_refl => eq_refl end). }
   pose proof (Z.abs_square a) as Habs.
   assert (Ha0 : (Z.abs a * Z.abs a = D * (b * b))%Z) by (rewrite Habs; exact Heq).
   assert (Ha0p : (0 <= Z.abs a)%Z) by apply Z.abs_nonneg.
-  (* 最低项化：g := gcd(|a|, b)，整除见证 k1/k2 *)
+  (* Lowest terms: g := gcd(|a|, b), divisibility witnesses k1/k2 *)
   assert (Hg0 : (0 < Z.gcd (Z.abs a) b)%Z).
   { pose proof (Z.gcd_nonneg (Z.abs a) b) as H1.
     assert (H2 : Z.gcd (Z.abs a) b <> 0%Z).
@@ -81,7 +94,7 @@ Proof.
   unfold Z.divide in Hda, Hdb.
   destruct Hda as [k1 Hk1]. destruct Hdb as [k2 Hk2].
   remember (Z.gcd (Z.abs a) b) as g eqn:Eg.
-  (* 商还原：a0/g = k1，b/g = k2 *)
+  (* Quotient recovery: |a| / g = k1 and b / g = k2 *)
   assert (Hq1 : (Z.abs a / g = k1)%Z).
   { symmetry. apply Z.div_unique with (r := 0%Z).
     - left. lia.
@@ -91,19 +104,19 @@ Proof.
     - left. lia.
     - lia. }
   rewrite Hq1, Hq2 in Hcop0.
-  (* 方程转移与正性 *)
+  (* Equation transfer and positivity *)
   assert (Heq1 : (k1 * k1 = D * (k2 * k2))%Z).
   { rewrite Hk1, Hk2 in Ha0. nia. }
   assert (Hk2p : (0 < k2)%Z) by nia.
   assert (Hk1p : (0 < k1)%Z) by nia.
-  (* floor 界：m·k2 < k1 < (m+1)·k2 *)
+  (* Floor bound: m*k2 < k1 < (m+1)*k2 *)
   assert (Hfl2 : (Z.sqrt D * Z.sqrt D < D)%Z) by lia.
   assert (Hfl3 : (D < (Z.sqrt D + 1) * (Z.sqrt D + 1))%Z) by lia.
   remember (Z.sqrt D) as m eqn:Em.
   assert (Hm0 : (0 <= m)%Z) by (rewrite Em; apply Z.sqrt_nonneg).
   assert (Hfb : (m * k2 < k1 < (m + 1) * k2)%Z).
   { split; nia. }
-  (* 交叉相乘供给＋Gauss 一步矛盾 *)
+  (* Cross-multiplied supply + one-step Gauss contradiction *)
   assert (Hcr : (k1 * (k1 + m * k2) = k2 * (m * k1 + D * k2))%Z).
   { replace (k1 * (k1 + m * k2))%Z with (k1 * k1 + m * k1 * k2)%Z by ring.
     rewrite Heq1. ring. }
@@ -119,7 +132,7 @@ Proof.
   assert (Hgu : Z.divide k2 (k1 - m * k2)).
   { replace (k1 - m * k2)%Z with (k1 + (-(m * k2)))%Z by ring.
     apply Z.divide_add_r. exact Hgk1. apply Z.divide_opp_r. exact Hdm. }
-  (* 终局：0 < u < k2 且 k2 | u 不可能 *)
+  (* Endgame: 0 < u < k2 with k2 | u is impossible *)
   unfold Z.divide in Hgu. destruct Hgu as [k Hk].
   destruct k as [|p|p].
   - lia.
@@ -127,7 +140,7 @@ Proof.
   - pose proof (Pos2Z.is_pos p). nia.
 Qed.
 
-(* b≠0 形（Z.abs 桥·FIB2 sqrt5_no_sqrtZ_ne 同款） *)
+(* b <> 0 form (Z.abs bridge; same shape as sqrt5_no_sqrtZ_ne in fib_norm_gap) *)
 Lemma genD_no_sqrtZ_ne : forall (D a b : Z), (2 <= D)%Z ->
   (forall c : Z, (D <> c * c)%Z) -> b <> 0%Z -> (a * a = D * (b * b))%Z -> False.
 Proof.
@@ -138,7 +151,7 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* §M 偶奇非平方实例（D ≡ 2,3 (mod 4) 路）＋√5 池件直收                  *)
+(* Sec M. Even/odd non-square instances (D = 2,3 mod 4) + sqrt5 pool reuse *)
 (* ============================================================ *)
 
 Lemma sqrt2_nonsquare : forall c : Z, (2 <> c * c)%Z.
@@ -155,76 +168,83 @@ Proof.
   - subst c. assert (Hx : ((2*k+1)*(2*k+1) = 4*(k*k) + 4*k + 1)%Z) by ring. lia.
 Qed.
 
-(* 池内 sqrt5_no_sqrtZ 直收（b := 1 一步） *)
+(* Direct reuse of the library sqrt5_no_sqrtZ (one step at b := 1) *)
 Lemma sqrt5_nonsquare : forall c : Z, (5 <> c * c)%Z.
 Proof.
   intro c. intro Hc. apply (sqrt5_no_sqrtZ c 1%Z); [ lia | lia ].
 Qed.
 
 (* ============================================================ *)
-(* §G 一般整隙层：|a²−D·b²| ≥ 1（b≠0·D 非平方）＋特例直得                 *)
+(* Sec G. General integer-gap layer |a^2 - D*b^2| >= 1 (b <> 0, *)
+(* D non-square) + special cases obtained directly. *)
 (* ============================================================ *)
 
-(* 计算面（透明定义·可执行见证） *)
+(* Computational face (transparent definitions, executable witnesses) *)
 Definition genD_gap (D a b : Z) : Z := a * a - D * (b * b).
 Definition genD_gapQ (D : Z) (a : Z) (b : positive) : Q :=
   (genD_gap D a (Z.pos b) # (b * b))%Q.
 
-(* 全称件：任意整对 (a,b)·b≠0 ⟹ |a²−D·b²| ≥ 1 *)
+(* Universal form: for all integers a, b with b <> 0: |a^2 - D*b^2| >= 1 *)
 Lemma gen_gapD_ne : forall (D a b : Z), (2 <= D)%Z ->
   (forall c : Z, (D <> c * c)%Z) -> b <> 0%Z ->
-  (1 <= Z.abs (a * a - D * (b * b)))%Z.
+  Id (Z.leb 1 (Z.abs (a * a - D * (b * b)))) true.
 Proof.
   intros D a b HD Hns Hb. apply zabs_ge1.
   intro H0. apply (genD_no_sqrtZ_ne D a b HD Hns Hb). lia.
 Qed.
 
-(* 正分母位使用形（B5 b5_gap_ge1／FIB2 fib_norm_gap5_pos 同位） *)
+(* Positive-denominator use form (same slot as b5_gap_ge1 / fib_norm_gap5_pos) *)
 Lemma gen_gapD_pos : forall (D a : Z) (b : positive), (2 <= D)%Z ->
   (forall c : Z, (D <> c * c)%Z) ->
-  (1 <= Z.abs (a * a - D * (Z.pos b * Z.pos b)))%Z.
+  Id (Z.leb 1 (Z.abs (a * a - D * (Z.pos b * Z.pos b)))) true.
 Proof.
   intros D a b HD Hns. apply (gen_gapD_ne D a (Z.pos b) HD Hns).
   intro Hc. pose proof (Pos2Z.is_pos b). lia.
 Qed.
 
-(* D=2 特例直得（B5 |a²−2b²|≥1 一般化） *)
+(* D = 2 special case, direct (generalizes the |a^2 - 2*b^2| >= 1 bound) *)
 Lemma gen_gapD_2 : forall a b : Z, b <> 0%Z ->
-  (1 <= Z.abs (a * a - 2 * (b * b)))%Z.
+  Id (Z.leb 1 (Z.abs (a * a - 2 * (b * b)))) true.
 Proof.
   intros a b Hb. apply (gen_gapD_ne 2 a b); [ lia | exact sqrt2_nonsquare | exact Hb ].
 Qed.
 
-(* D=3 特例直得 *)
+(* D = 3 special case, direct *)
 Lemma gen_gapD_3 : forall a b : Z, b <> 0%Z ->
-  (1 <= Z.abs (a * a - 3 * (b * b)))%Z.
+  Id (Z.leb 1 (Z.abs (a * a - 3 * (b * b)))) true.
 Proof.
   intros a b Hb. apply (gen_gapD_ne 3 a b); [ lia | exact sqrt3_nonsquare | exact Hb ].
 Qed.
 
-(* D=5 特例直得（FIB2 fib2_gap5_ne 一般形重推） *)
+(* D = 5 special case, direct (re-derives the general form of fib2_gap5_ne) *)
 Lemma gen_gapD_5 : forall a b : Z, b <> 0%Z ->
-  (1 <= Z.abs (a * a - 5 * (b * b)))%Z.
+  Id (Z.leb 1 (Z.abs (a * a - 5 * (b * b)))) true.
 Proof.
   intros a b Hb. apply (gen_gapD_ne 5 a b); [ lia | exact sqrt5_nonsquare | exact Hb ].
 Qed.
 
 (* ============================================================ *)
-(* §Q 全有理数域装配层：|(a/b)² − D| ≥ 1/b²（QleT' 全 Set 承载）          *)
+(* Sec Q. Full rational-field assembly layer:
+   |(a/b)^2 - D| >= 1/b^2 (QleT' all-Set carrier). *)
 (* ============================================================ *)
 
-(* Qeq 交叉恒等（fib_cross_mult 平方形） *)
+(* Qeq cross identity (square form of fib_cross_mult) *)
 Lemma q_square_cross : forall (a D0 : Z) (b : positive),
-  ((a # b)%Q * (a # b)%Q - (D0 # 1))%Q
-  == ((a*a - D0*(Z.pos b * Z.pos b)) # (b * b))%Q.
+  QeqT ((a # b)%Q * (a # b)%Q - (D0 # 1))%Q
+       ((a*a - D0*(Z.pos b * Z.pos b)) # (b * b))%Q.
 Proof.
   intros a D0 b.
-  unfold Qeq, Qminus, Qmult, Qopp, Qplus, Qnum, Qden. cbn.
-  lia.
+  assert (Hcore : ((a # b)%Q * (a # b)%Q - (D0 # 1))%Q
+                  == ((a*a - D0*(Z.pos b * Z.pos b)) # (b * b))%Q).
+  { unfold Qeq, Qminus, Qmult, Qopp, Qplus, Qnum, Qden. cbn.
+    lia. }
+  apply qeq_imp_qeqT. exact Hcore.
 Qed.
 
-(* 全有理数域装配主语句：任意有理数 a/b 的平方与 D 的距离 ≥ 1/b²
-   （零 √D 命名·全 Set 承载·B5/FIB 分离证书的一般 D 形） *)
+(* Main statement of the rational-field assembly: for any rational a/b, *)
+(* its square stays at distance >= 1/b^2 from D (no square root of D *)
+(* named; all-Set carrier; general-D form of the separation *)
+(* certificates). *)
 Lemma q_square_gap : forall (D : Z) (a : Z) (b : positive), (2 <= D)%Z ->
   (forall c : Z, (D <> c * c)%Z) ->
   QleT' (Qinv ((Z.pos b * Z.pos b) # 1))
@@ -232,17 +252,24 @@ Lemma q_square_gap : forall (D : Z) (a : Z) (b : positive), (2 <= D)%Z ->
 Proof.
   intros D a b HD Hns.
   assert (Hgap := gen_gapD_pos D a b HD Hns).
+  assert (HgapP : (1 <= Z.abs (a * a - D * (Z.pos b * Z.pos b)))%Z).
+  { apply Z.leb_le.
+    exact (match Hgap in (Id _ y)
+             return (Z.leb 1 (Z.abs (a * a - D * (Z.pos b * Z.pos b))) = y)
+           with id_refl => eq_refl end). }
   apply (fib_qleT_congr_r
         (Qabs ((a*a - D*(Z.pos b * Z.pos b)) # (b * b))%Q)
         (Qabs (((a # b)%Q * (a # b)%Q - (D # 1))%Q))
         (Qinv ((Z.pos b * Z.pos b) # 1)%Q)).
-  - apply fib_qabs_congr. apply Qeq_sym. apply (q_square_cross a D).
+  - apply qeqT_imp_qeq. apply fib_qabs_congr.
+    apply Qeq_sym. apply qeqT_imp_qeq. apply (q_square_cross a D).
   - exact (fib_qle_abs_ge (b * b)%positive
-      (a * a - D * (Z.pos b * Z.pos b)) Hgap).
+      (a * a - D * (Z.pos b * Z.pos b)) HgapP).
 Qed.
 
 (* ============================================================ *)
-(* §A 审计：PA＋Separate Extraction＋vm_compute 数值锚                   *)
+(* Sec A. Audit: Print Assumptions + Separate Extraction +
+   vm_compute numerical anchors. *)
 (* ============================================================ *)
 
 Print Assumptions sqrtD_floor.
@@ -259,40 +286,40 @@ Print Assumptions gen_gapD_5.
 Print Assumptions q_square_cross.
 Print Assumptions q_square_gap.
 
-(* 数值锚一（Pell 对·D=2）：|3²−2·2²| = 1 *)
-Lemma smoke_gapD2 : Z.eqb (Z.abs (3 * 3 - 2 * (2 * 2))) 1%Z = true.
-Proof. vm_compute. reflexivity. Qed.
+(* Numerical anchor 1 (Pell pair, D = 2): |3^2 - 2*2^2| = 1 *)
+Lemma smoke_gapD2 : Id (Z.eqb (Z.abs (3 * 3 - 2 * (2 * 2))) 1%Z) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚二（Pell 对·D=3）：|7²−3·4²| = 1 *)
-Lemma smoke_gapD3 : Z.eqb (Z.abs (7 * 7 - 3 * (4 * 4))) 1%Z = true.
-Proof. vm_compute. reflexivity. Qed.
+(* Numerical anchor 2 (Pell pair, D = 3): |7^2 - 3*4^2| = 1 *)
+Lemma smoke_gapD3 : Id (Z.eqb (Z.abs (7 * 7 - 3 * (4 * 4))) 1%Z) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚三（Pell 对·D=5）：|9²−5·4²| = 1（FIB2 同对·一般形重达） *)
-Lemma smoke_gapD5 : Z.eqb (Z.abs (9 * 9 - 5 * (4 * 4))) 1%Z = true.
-Proof. vm_compute. reflexivity. Qed.
+(* Numerical anchor 3 (Pell pair, D = 5): |9^2 - 5*4^2| = 1, via the general form *)
+Lemma smoke_gapD5 : Id (Z.eqb (Z.abs (9 * 9 - 5 * (4 * 4))) 1%Z) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚四（floor 界实例·D=8 非平方）：2² < 8 < 3² *)
-Lemma smoke_floor : (Z.eqb (Z.sqrt 8 * Z.sqrt 8) 4%Z,
-                     Z.eqb ((Z.sqrt 8 + 1) * (Z.sqrt 8 + 1)) 9%Z) = (true, true).
-Proof. vm_compute. reflexivity. Qed.
+(* Numerical anchor 4 (floor-bound instance, D = 8 non-square): 2^2 < 8 < 3^2 *)
+Lemma smoke_floor : Id (Z.eqb (Z.sqrt 8 * Z.sqrt 8) 4%Z,
+                     Z.eqb ((Z.sqrt 8 + 1) * (Z.sqrt 8 + 1)) 9%Z) (true, true).
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚五（Q 平方隙精确等号）：|(3/2)²−2| = 1/4 *)
-Lemma smoke_q_square : Qeq_bool (Qabs (((3 # 2)%Q * (3 # 2)%Q - (2 # 1))%Q))
-  (Qinv ((4 # 1)%Q)) = true.
-Proof. vm_compute. reflexivity. Qed.
+(* Numerical anchor 5 (Q square-gap exact equality): |(3/2)^2 - 2| = 1/4 *)
+Lemma smoke_q_square : Id (Qeq_bool (Qabs (((3 # 2)%Q * (3 # 2)%Q - (2 # 1))%Q))
+  (Qinv ((4 # 1)%Q))) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚六（Q 平方隙严格例）：|(4/3)²−3| = 11/9 > 1/9 *)
-Lemma smoke_q_square_strict : Qeq_bool (Qabs (((4 # 3)%Q * (4 # 3)%Q - (3 # 1))%Q))
-  ((11 # 9)%Q) = true.
-Proof. vm_compute. reflexivity. Qed.
+(* Numerical anchor 6 (Q square-gap strict case): |(4/3)^2 - 3| = 11/9 > 1/9 *)
+Lemma smoke_q_square_strict : Id (Qeq_bool (Qabs (((4 # 3)%Q * (4 # 3)%Q - (3 # 1))%Q))
+  ((11 # 9)%Q)) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚七（计算面直算·D=3）：genD_gap 3 7 4 = 1 *)
-Lemma smoke_genD_gap : Z.eqb (Z.abs (genD_gap 3 7 4)) 1%Z = true.
-Proof. vm_compute. reflexivity. Qed.
+(* Numerical anchor 7 (computational face, D = 3): genD_gap 3 7 4 = 1 *)
+Lemma smoke_genD_gap : Id (Z.eqb (Z.abs (genD_gap 3 7 4)) 1%Z) true.
+Proof. vm_compute. apply id_refl. Qed.
 
-(* 数值锚八（Q 计算面直算·D=2）：Qabs (genD_gapQ 2 3 2) = 1/4 *)
-Lemma smoke_genD_gapQ : Qeq_bool (Qabs (genD_gapQ 2 3 2)) (Qinv ((4 # 1)%Q)) = true.
-Proof. vm_compute. reflexivity. Qed.
+(* Numerical anchor 8 (Q face, D = 2): Qabs (genD_gapQ 2 3 2) = 1/4 *)
+Lemma smoke_genD_gapQ : Id (Qeq_bool (Qabs (genD_gapQ 2 3 2)) (Qinv ((4 # 1)%Q))) true.
+Proof. vm_compute. apply id_refl. Qed.
 
 Print Assumptions smoke_gapD2.
 Print Assumptions smoke_gapD3.

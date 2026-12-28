@@ -1,26 +1,33 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpRealLeB2.v *)
-(* *)
-(* 目的： 多 eps 组合链与广义完成器（Bishop 显式假设攻坚第二段）。 *)
-(* 主件： real_le_b_plus_compat / real_abs_le_quad_B 组合链与 real_db_breaking_bound_B 完成器。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpRealLeB。 *)
-(* 备注： 正性证书缺位场景（如仅非负）以免倒逆形态处理；keep 可判定与迁移对称为 Variable 前提。 *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* UpRealLeB2.v —— Bishop：多 eps 组合链四件＋广义完成器                 *)
-(*   （上游 UpRealLeB 引擎的续建层；Require 使用，上游零变动）        *)
-(* *)
-(* 主结果（全部 Set 层、零 Prop 泄露、纯 term-mode 组装）：          *)
-(*   F.1 real_le_closure_b_nonneg：非负系数完成器（广义完成器之一）——C ≥ 0 证书＋(∀eps>0, x ≤ y + C·eps) ⟹ x ≤_B y；与 real_le_closure_b（C>0 证书版）的关键差异：系数只须非负——见证 e₀ := δ·inv(2)·inv(C+1)（C+1 > 0 可从 C≥0 构造），C·e₀ ≤ δ·inv(2) < δ（C·inv(C+1) ≤ 1 单调一步），免去 C 本身的倒逆——正性证书缺位（如 T 仅 ≥0）场景的复合系数链完成规格件。 *)
-(*   F.2 real_le_b_trans：≤_B 传递组合器（x ≤_B y ∧ y ≤_B z ⟹ x ≤_B z，eps/2 拆分：δ·inv(2) 双份，(z+dh)+dh == z+δ 换形完成）。 *)
-(*   F.3 real_le_b_plus_compat：≤_B 加法兼容组合器（x ≤_B y ∧ u ≤_B v ⟹ x+u ≤_B y+v，同 eps/2 拆分手法）。 *)
-(*   F.4 real_abs_le_quad_B：|X| ≤_B 2t²+(eps1+eps2)——源件尾带全称 eps 余量，one 特化完成单步＋源件直连。 *)
-(*   F.5 real_quad_t_le_h_B：2(h/x)² ≤_B (1/2)·eps·|h|——源件 eps' 为全称求和余量，完成后 eps' 从界内消去。 *)
-(*   F.6 real_abs_h_sq_le_B：A|h|² ≤_B (A·eps3)·|h|——同链，eps' 消去。 *)
-(*   F.7 real_db_breaking_bound_B：db ≤_B invZ·T·(e^{E/D}·M)——源件 eps/eps' 内嵌于 invZ·T·(exp·(eps+eps')) 复合系数，F.1 非负系数完成器实例（C := invZ·T·(exp+1)，非负性由 invZ>0、T≥0、exp+1>0 逐级组装——T 的正性不可证故 C>0 证书路线不可行，正是 F.1 的规格动机）。 *)
-(* *)
-(* 红线：零未闭合证明（G1 禁词全零）；Set 层语句；纯 term-mode 显式组装（real_eq 非 Id，禁 rewrite，全链 real_eq_trans/compat）；全 Qed 闭合；新件 Print Assumptions Closed（文末）。 *)
-(* ============================================================ *)
+(* ConstructiveWorld-Set — multi-eps composition chains and generalized completion for the Bishop order. *)
+
+(** * UpRealLeB2: composition combinators and a generalized completer for the Bishop non-strict order.
+
+    Mission.  Built on the engines of [UpRealLeB]: the nonnegative-coefficient
+      completer [real_le_closure_b_nonneg] (a C >= 0 certificate plus a
+      C-scaled eps-family completes to Bishop form), the transitivity
+      [real_le_b_trans] and addition [real_le_b_plus_compat] combinators (eps/2
+      splitting), and four upgrades of eps-form bounds to Bishop form:
+      [real_abs_le_quad_B], [real_quad_t_le_h_B], [real_abs_h_sq_le_B], and
+      [real_db_breaking_bound_B].
+
+    Dependencies.  Stdlib [QArith], [Arith], [Lia], [Setoid].  Requires
+      [UpRealLeB] and the backbone [S01_BaseRing] .. [S15_TailFEPUp].
+
+    References.  This development, the same-named baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All statements are carried by [Set]; proofs are explicit
+      term-mode [real_eq] chains.  Where only nonnegativity of a coefficient
+      is available, the generalized completer substitutes the witness
+      e0 := delta * inv(2) * inv(C+1), avoiding a positivity premise.  The
+      upgraded statements carry their source premises verbatim and add none.
+      Statements extract with [Obj.magic] = 0; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpRealLeB2.v] compiles
+      cleanly (exit 0); the first eight bytes of the artifact are
+      [436f7121 00015ff4]. *)
 
 From Stdlib Require Import QArith.Qring.
 Require Import S01_BaseRing.
@@ -41,7 +48,7 @@ Require Import S15_TailFEPUp.
 Require Import UpRealLeB.
 
 (* ============================================================ *)
-(* F.0 辅助：δ·inv(2) + δ·inv(2) == δ（eps/2 拆分换形基础模块）          *)
+(* F.0 Helper: delta*inv(2) + delta*inv(2) == delta (basis of the eps/2 split). *)
 (* ============================================================ *)
 
 Lemma leb2_half_add : forall d : Real,
@@ -52,7 +59,7 @@ Lemma leb2_half_add : forall d : Real,
     d.
 Proof.
   intro d.
-  (* dh + dh == d·(h+h) == d·(h+h) 换形链 *)
+  (* dh + dh == d*(h+h) rewriting chain. *)
   apply (real_eq_trans _
            (real_mult d
               (real_plus
@@ -96,10 +103,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* F.1 非负系数完成器（广义完成器规格件）                             *)
-(*   C ≥ 0 时 C 的正性不可证场景（复合系数含 ≥0 因子）仍可完成：        *)
-(*   见证 e₀ := δ·inv(2)·inv(C+1)，C·e₀ == δ·inv(2)·(C·inv(C+1))       *)
-(*        ≤ δ·inv(2)·((C+1)·inv(C+1)) == δ·inv(2) < δ。                *)
+(* F.1 Nonnegative-coefficient completer: completion still works when the      *)
+(* positivity of C is not provable (composite coefficients with >= 0 factors). *)
+(* Witness e0 := delta * inv(2) * inv(C+1), with C*e0 == delta*inv(2)*(C*inv(C+1)) *)
+(*        ≤ δ·inv(2)·((C+1)·inv(C+1)) == δ·inv(2) < δ.                 *)
 (* ============================================================ *)
 
 Lemma real_le_closure_b_nonneg : forall x y C : Real,
@@ -109,14 +116,14 @@ Lemma real_le_closure_b_nonneg : forall x y C : Real,
   real_le_b x y.
 Proof.
   intros x y C HC H. unfold real_le_b. intros d Hd.
-  (* 半见证 dh := δ·inv(2) 及其正性 *)
+  (* Half-witness dh := delta*inv(2) and its positivity. *)
   assert (Hhalfpos : real_lt real_zero (real_inv_pos (real_plus real_one real_one) real_two_pos_local))
     by exact (real_inv_pos_pos (real_plus real_one real_one) real_two_pos_local).
   assert (Hdh : real_lt real_zero
                   (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)))
     by exact (real_mult_positive d
                 (real_inv_pos (real_plus real_one real_one) real_two_pos_local) Hd Hhalfpos).
-  (* C + 1 > 0 与 C ≤ C + 1（非负系数的唯一证书加工面） *)
+  (* C + 1 > 0 and C <= C + 1 (the only certificate work for a nonnegative coefficient). *)
   assert (HCltp : real_lt C (real_plus C real_one)).
   { apply (RealSetoid.real_lt_id_l C (real_plus C real_zero) (real_plus C real_one)).
     - apply real_eq_sym. apply real_plus_zero.
@@ -135,14 +142,14 @@ Proof.
       + apply real_le_refl. }
   assert (HinvCp : real_lt real_zero (real_inv_pos (real_plus C real_one) HCp))
     by exact (real_inv_pos_pos (real_plus C real_one) HCp).
-  (* 见证 e₀ := δ·inv(2)·inv(C+1) > 0 *)
+  (* Witness e0 := delta*inv(2)*inv(C+1) > 0. *)
   assert (He0pos : real_lt real_zero
     (real_mult (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local))
                (real_inv_pos (real_plus C real_one) HCp)))
     by exact (real_mult_positive
                 (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local))
                 (real_inv_pos (real_plus C real_one) HCp) Hdh HinvCp).
-  (* 关键界：C·e₀ ≤ δ·inv(2) < δ *)
+  (* Key bound: C*e0 <= delta*inv(2) < delta. *)
   assert (Hkey : real_le
     (real_mult C
        (real_mult (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local))
@@ -217,7 +224,7 @@ Proof.
              (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local))
              (RealSetoid.real_le_id_l _ _ _ Heq1 (real_le_refl _))
              (RealSetoid.real_le_id_r _ _ _ Heq3 Hle2)). }
-  (* 使用假设（Or 编码两支分别闭合） *)
+  (* Using the premise (both Or branches close separately). *)
   destruct (H _
     (real_mult_positive
        (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local))
@@ -263,8 +270,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* F.2 ≤_B 传递组合器：x ≤_B y ∧ y ≤_B z ⟹ x ≤_B z                    *)
-(*   （eps/2 拆分：双份 δ·inv(2)，中项 (z+dh)+dh == z+δ 换形）          *)
+(* F.2 Transitivity combinator: x <=_B y and y <=_B z give x <=_B z, by the    *)
+(* eps/2 split (two shares of delta*inv(2); middle term (z+dh)+dh == z+delta). *)
 (* ============================================================ *)
 
 Lemma real_le_b_trans : forall x y z : Real,
@@ -279,7 +286,7 @@ Proof.
                 (real_inv_pos (real_plus real_one real_one) real_two_pos_local) Hd Hhalfpos).
   pose proof (Hxy (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)) Hdh) as H1.
   pose proof (Hyz (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)) Hdh) as H2.
-  (* 中项：y + dh < (z + dh) + dh（dh+y 平移路线 + comm 换形） *)
+  (* Middle term: y + dh < (z + dh) + dh (translation plus commutativity). *)
   assert (Hmid : real_lt
     (real_plus y (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)))
     (real_plus (real_plus z (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)))
@@ -294,7 +301,7 @@ Proof.
                  (real_plus z (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local))))
       (real_plus (real_plus z (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)))
                  (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)))).
-    - (* y+dh < dh+(z+dh)：左项 comm 换形（real_lt_id_l）+ 平移 *)
+    - (* y+dh < dh+(z+dh): left commutation rewrite plus translation. *)
       apply (RealSetoid.real_lt_id_l
                (real_plus y (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)))
                (real_plus (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)) y)
@@ -304,7 +311,7 @@ Proof.
       + exact H3.
     - (* dh+(z+dh) == (z+dh)+dh：plus_comm *)
       apply real_plus_comm. }
-  (* 尾项：(z+dh)+dh == z+δ *)
+  (* Final term: (z+dh)+dh == z+delta. *)
   assert (Heqz : real_eq
     (real_plus (real_plus z (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)))
                (real_mult d (real_inv_pos (real_plus real_one real_one) real_two_pos_local)))
@@ -332,8 +339,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* F.3 ≤_B 加法兼容组合器：x ≤_B y ∧ u ≤_B v ⟹ x+u ≤_B y+v            *)
-(*   （eps/2 拆分：两份 δ·inv(2)，(y+dh)+(v+dh) == (y+v)+δ 换形）       *)
+(* F.3 Addition combinator: x <=_B y and u <=_B v give x+u <=_B y+v, by the    *)
+(* eps/2 split (two shares of delta*inv(2); (y+dh)+(v+dh) == (y+v)+delta).     *)
 (* ============================================================ *)
 
 Lemma real_le_b_plus_compat : forall x y u v : Real,
@@ -350,7 +357,7 @@ Proof.
   pose proof (Hx dh Hdh) as H1.
   pose proof (Hu dh Hdh) as H2.
   pose proof (real_lt_plus_compat x (real_plus y dh) u (real_plus v dh) H1 H2) as H3.
-  (* (y+dh)+(v+dh) == (y+v)+δ：assoc/comm 六步换形，逐 assert 定位 *)
+  (* (y+dh)+(v+dh) == (y+v)+delta: six assoc/comm steps, one assert each. *)
   assert (HstepA : real_eq (real_plus (real_plus y dh) (real_plus v dh))
                            (real_plus y (real_plus dh (real_plus v dh)))).
   { apply real_eq_sym. apply real_plus_assoc. }
@@ -389,9 +396,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* F.4 盘点 #24 real_abs_le_quad_eps 升格：|X| ≤_B 2t²+(eps1+eps2)     *)
-(*   源件结论尾带全称 eps 余量（eps1/eps2 为前提位固定正量并入右端），   *)
-(*   证书链 = one 特化完成单步 + 源件直连，零新增前提。                 *)
+(* F.4 Upgrade of real_abs_le_quad_eps: |X| <=_B 2t^2 + (eps1+eps2).  The      *)
+(* source concludes with a universal eps remainder (eps1/eps2 are fixed        *)
+(* positive premises absorbed into the right side); certificate: one step of   *)
+(* the D := 1 completer plus direct composition; no new premises.             *)
 (* ============================================================ *)
 
 Lemma real_abs_le_quad_B : forall (X t eps1 eps2 : Real),
@@ -409,9 +417,10 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* F.5 盘点 #25 real_quad_t_le_h_eps 升格：2(h/x)² ≤_B (1/2)·eps·|h|   *)
-(*   源件 eps' 为全称求和余量（0<eps' 前提位），完成后 eps' 从界内      *)
-(*   消去；余量内嵌 |h| 因子随固定端并入右端。零新增前提。              *)
+(* F.5 Upgrade of real_quad_t_le_h_eps: 2(h/x)^2 <=_B (1/2)*eps*|h|.  The     *)
+(* source eps' is a universal sum remainder (premise 0 < eps') which vanishes *)
+(* from the bound after completion; the embedded |h| factor joins the fixed   *)
+(* side.  No new premises.                                                    *)
 (* ============================================================ *)
 
 Lemma real_quad_t_le_h_B : forall (x h eps : Real) (Hx : real_lt real_zero x),
@@ -433,8 +442,8 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* F.6 盘点 #28 real_abs_h_sq_le_eps 升格：A|h|² ≤_B (A·eps3)·|h|      *)
-(*   同 F.5 链型（双余量 A·eps3·|h| + eps'，eps' 全称消去）。           *)
+(* F.6 Upgrade of real_abs_h_sq_le_eps: A*|h|^2 <=_B (A*eps3)*|h|. *)
+(* Same chain as F.5 (double remainder A*eps3*|h| + eps', eps' universally discharged). *)
 (* ============================================================ *)
 
 Lemma real_abs_h_sq_le_B : forall A h eps3 : Real,
@@ -448,11 +457,12 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* F.7 盘点 #32 real_db_breaking_bound_eps 升格（复合系数非负完成）   *)
-(*   源件 eps 与 eps' 内嵌于 invZ·T·(exp·eps + eps') 复合系数；系数     *)
-(*   C := invZ·T·(exp+1) 仅非负（T ≥ 0 无正性证书），正走 F.1 器。      *)
-(*   完成后 eps 与 eps' 同时从界内消去：db ≤_B invZ·T·(exp·M)。        *)
-(*   节变量逐字对偶源件 discharged 前缀（15 参，检验实测）。           *)
+(* F.7 Upgrade of real_db_breaking_bound_eps (nonnegative composite            *)
+(* coefficient).  The source eps and eps' sit inside the composite coefficient *)
+(* invZ*T*(exp*eps + eps'); the coefficient C := invZ*T*(exp+1) is only        *)
+(* nonnegative (T >= 0 has no positivity certificate), so the F.1 completer    *)
+(* applies.  Both eps and eps' vanish from the bound: db <=_B invZ*T*(exp*M).  *)
+(* Section variables mirror the source discharged prefix.                      *)
 (* ============================================================ *)
 
 Section RealKVQuantLeB.
@@ -513,7 +523,7 @@ Proof.
               (real_mult (real_transition s s')
                          (real_plus (cauchy_real_exp (real_mult (real_inv_pos D D_pos) E_max))
                                     real_one)))).
-  (* 前提 1：0 ≤ C := invZ·(T·(exp+1))——invZ>0、T≥0、exp+1>0 逐级组装 *)
+  (* Premise 1: 0 <= C := invZ*(T*(exp+1)), assembled from invZ>0, T>=0, exp+1>0. *)
   {
   set (W := real_inv_pos (real_evicted_partition S keep keep_dec real_energy D D_pos
                              real_sum_over_S) real_evicted_partition_pos).
@@ -540,7 +550,7 @@ Proof.
   - apply (real_le_mult_compat_r W real_zero (real_mult T (real_plus E1 real_one)) HWle).
     exact HTG.
   }
-  (* 前提 2：∀ε>0, db ≤ y + C·ε——源件取 eps := eps' := ε，分配律换形 *)
+  (* Premise 2: forall eps > 0, db <= y + C*eps (source with eps := eps' := eps, by distributivity). *)
   intros ep Hep.
   set (W := real_inv_pos (real_evicted_partition S keep keep_dec real_energy D D_pos
                              real_sum_over_S) real_evicted_partition_pos) in *.
@@ -612,43 +622,39 @@ End RealKVQuantLeB.
 (* ============================================================ *)
 
 (*                                                                *)
-(* 【结论 G1｜非负系数完成器】real_le_closure_b_nonneg：可证。         *)
-(*   规格（供未来引擎升级引用）：源完成器 real_le_closure_b 要求系数     *)
-(*   正性证书（零小于 D），而多 eps 组合链的复合系数常仅非负——典型：    *)
-(*   正量乘非负量（如 invZ·T，其中 T 仅有非负接口）。本器证明：非负      *)
-(*   证书即足——见证 e₀ := δ·inv(2)·inv(C+1)（C+1 的正性由 C≥0 与        *)
-(*   零小于一构造），C·e₀ 换形后 ≤ δ·inv(2)·((C+1)·inv(C+1))            *)
-(*   == δ·inv(2) < δ。零稠密性、零经典、零新增前提。                     *)
-(* 【结论 G2｜组合器双件】real_le_b_trans 与 real_le_b_plus_compat：     *)
-(*   可证。拆分取 δ·inv(2)（real_inv_two_lt_one 既有）；传递件中项       *)
-(*   (z+dh)+dh == z+δ、加法件 (y+dh)+(v+dh) == (y+v)+δ 全经             *)
-(*   assoc/comm/leb2_half_add 换形闭合。Bishop 序自此具备传递与加法      *)
-(*   组合面：多 eps 项可逐段完成后组合（引擎升级面第二规格）。           *)
-(* 【结论 G3｜盘点 #24 real_abs_le_quad_B】可升格（完整）——源件结论     *)
-(*   尾带全称 eps 余量（|X| ≤ 2t²+(eps1+eps2)+eps），属 plain-eps 直连   *)
-(*   形：eps1/eps2 为前提位固定正量并入右端。one 特化完成单步 + 源件     *)
-(*   直连，零新增前提。盘点判 9(e) 的「证书链长」在升格面不成立——        *)
-(*   四分支证书链在源件内部已闭合，升格面只使用其出口语句。              *)
-(* 【结论 G4｜盘点 #25 real_quad_t_le_h_B】可升格（完整）——源件 eps'    *)
-(*   为全称求和余量（自带零小于前提位），one 完成后 eps' 从界内消去：    *)
-(*   2(h/x)² ≤_B (1/2)·eps·|h|。余量内嵌 |h| 因子随固定端并入右端。      *)
-(* 【结论 G5｜盘点 #28 real_abs_h_sq_le_B】可升格（完整）——同 G4 链型： *)
-(*   双余量 (A·eps3)·|h| + eps' 中 eps' 全称消去：A|h|² ≤_B (A·eps3)·|h|。*)
-(* 【结论 G6｜盘点 #32 real_db_breaking_bound_B】可升格（完整，非冻结）  *)
-(*   ——判 9(f) 设想的复合系数正性路线（invZ·T·exp 作 D）确不可行：      *)
-(*   T 仅非负接口，其正性构造性不可证。改走非负系数路线：C :=            *)
-(*   invZ·T·(exp+1)，非负性由 invZ>0（接口既有）、T≥0（接口既有）、      *)
-(*   exp>0（cauchy_real_exp_pos 既有）逐级组装；源件取 eps := eps' := ε  *)
-(*   后分配律换形 db ≤ y + C·ε，F.1 器单步完成。eps 与 eps' 同时消去：   *)
-(*   db ≤_B invZ·T·(exp·(L/D·m)·exp(L/D·m))。零新增前提（15 参 discharged *)
-(*   前缀照抄源件，节变量对偶声明）。                                    *)
-(* 【核对】盘点清单显式假设 4 件（#24/25/28/32）全部升格落盘本文件。         *)
+(* Verdict G1 [nonnegative-coefficient completer]: real_le_closure_b_nonneg   *)
+(* is provable.  The source completer demands a positivity certificate         *)
+(* (0 < D), while composite coefficients in multi-eps chains are often only    *)
+(* nonnegative (a positive times a nonnegative factor).  A nonnegative         *)
+(* certificate suffices: witness e0 := delta*inv(2)*inv(C+1) (positivity of    *)
+(* C+1 from C >= 0 and 0 < 1), giving C*e0 <= delta*inv(2)*((C+1)*inv(C+1))    *)
+(* == delta*inv(2) < delta.  No density, no classical reasoning, no new        *)
+(* premises.                                                                   *)
+(* Verdict G2 [two combinators]: real_le_b_trans and real_le_b_plus_compat    *)
+(* are provable; the split uses delta*inv(2) (existing real_inv_two_lt_one),   *)
+(* the middle terms close by assoc/comm rewriting.  The Bishop order hence     *)
+(* admits transitivity and addition composition: multi-eps statements can be   *)
+(* completed piecewise and combined.                                           *)
+(* Verdict G3 [real_abs_le_quad_B]: full upgrade.  The source concludes with  *)
+(* a universal eps remainder — a plain-eps shape; the certificate chain lives  *)
+(* inside the source statement, so the upgrade is one step plus direct         *)
+(* composition, no new premises.                                              *)
+(* Verdict G4 [real_quad_t_le_h_B]: full upgrade — the source eps' is a       *)
+(* universal sum remainder with its own 0 < eps' premise; after the D := 1     *)
+(* completion it vanishes from the bound.                                      *)
+(* Verdict G5 [real_abs_h_sq_le_B]: full upgrade, same chain as G4. *)
+(* Verdict G6 [real_db_breaking_bound_B]: full upgrade (not frozen).  The     *)
+(* positivity route for the composite coefficient (invZ*T*exp as D) is         *)
+(* constructively unavailable (T carries only a nonnegativity interface); the *)
+(* nonnegative route applies instead with C := invZ*T*(exp+1), its             *)
+(* nonnegativity assembled from existing interface facts, and the F.1          *)
+(* completer finishes in one step after distributivity.  No new premises.      *)
+(* All four explicit-assumption statements of the inventory are upgraded here. *)
 
-(*   == 二十九件 Bishop 形；余七件为冻结族（结论 9(a)-(d)），形态不匹配 *)
+(* The remaining seven inventory entries are deliberately excluded (shape mismatch). *)
 
 
-(*   Obj.magic 计数为零（检验验后删）；G4 认证 9.0 同平台通过。           *)
-(*   全件 Print Assumptions Closed（见文末）。                           *)
+(* Statements extract with [Obj.magic] = 0; closedness checks close the file. *)
 (* ============================================================ *)
 
 Print Assumptions leb2_half_add.

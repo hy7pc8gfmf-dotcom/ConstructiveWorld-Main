@@ -1,18 +1,16 @@
-(* ==========================================================================)
-   AbsLeIdReal53.v — 实数具体层 le 版绝对值恒等引理族
-   使命: 主件 r53_real_abs_ge_zero_id（le zero a -> Id (abs a) a 的 Real 层独立兑现），并交付 strict/eq/le 三种平移形扩展与乘法兼容引理 r53_real_abs_mult_id；与抽象层 fa53 件相互独立，仅 Require 复用。
-   依赖: S01_BaseRing、fa53_compat_abs、S02_CauchyComplete、S03_QExp、S07_RealSetoidExpLog。
-   对标: 数学原型：绝对值的恒等性 |a|=a（a≥0）及其平移与乘法形式；库内抽象层对应件为 fa53_compat_abs。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面全 Set 层（序谓词与等词为 Set 值，零 Prop 泄露）；文末 Print Assumptions 审计全部 Closed。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树原地重编），cpu_guard 包裹限载。
+(* ==========================================================================
+   AbsLeIdReal53.v — Real-layer (concrete) absolute-value identity family, le version.
+   Mission. Formalization of the properties stated by this file's theorem declaration faces: the identity |a| = a for 0 <= a at the concrete Real layer, its strict / eq / le translate forms, and the multiplication compatibility lemma r53_real_abs_mult_id.  Dependencies. S01_BaseRing, fa53_compat_abs, S02_CauchyComplete, S03_QExp, S07_RealSetoidExpLog (the Require face below).  References. The abstract-interface counterpart is fa53_compat_abs, reused by Require only and not duplicated.  Constructivity. Every piece is Qed-closed, zero admission-style statements, no classical logic; statement faces are all Set-valued (the order predicates and the equality are Set-valued, zero Prop leakage). The closing Print Assumptions statements audit every piece.  Build. coqc -native-compiler no -q -Q . "".
    ========================================================================== *)
 
 Require Import S01_BaseRing.
 Require Import fa53_compat_abs.
 
-(* ============ 第一层：抽象桥（fa53 系基座件直接匹配，槽语句同面） ==== *)
-(* 与 fa53 同款上下文；@ 全显使用（DO 为证明体使用的节参，CYB6    *)
-(* 结论：省略写法不如显式代入）。                        *)
+(* ============ Layer 1: the abstract interface level (direct match
+   against the fa53 base lemma, statement face identical) ============ *)
+(* Same context as fa53; the @ explicit-application form throughout
+   (DO is the section variable the proof body consumes; explicit
+   substitution reads better than the omitted form). *)
 Section R53AbsBridge.
 
 Context {RI : RealInterfaceEnhanced}.
@@ -27,28 +25,31 @@ Qed.
 
 End R53AbsBridge.
 
-(* ============ 第二层：Real 具体层兑现（本件主体） ================ *)
-(* 柯西实数层（S02 Real := sigT (fun u : Qseq => cauchy u)）；     *)
-(* real_le = Or real_lt real_eq（S02:469）两支分决。               *)
-(* Require 置于抽象节之后（CYB6 坑谱：具体层名隔离，防遮蔽接口     *)
-(* 投影名解析）。real_abs 定义在 S03_QExp:6510——语句面用到，       *)
-(* 须显式 Require（Require Import 不传递）。                       *)
+(* ============ Layer 2: the concrete Real-level realization (main
+   body of this file) ============ *)
+(* Cauchy reals (S02: Real := sigT (fun u : Qseq => cauchy u));
+   real_le = Or real_lt real_eq, decided branch by branch. *)
+(* The Requires stand after the abstract section: concrete-layer
+   names are kept apart from interface projection names so the
+   latter's name resolution is not shadowed. real_abs is defined in
+   S03_QExp — the statement faces use it, so it must be Required
+   explicitly (Require Import does not transit through re-export). *)
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 Require Import S07_RealSetoidExpLog.
 
-(* ---- 主件：CYB6 路径独立重铸（real_abs_pos_req +               *)
-(*      real_abs_zero_req 双处使用） ---- *)
+(* ---- Main piece: an independent recast at the Real layer
+   (uses real_abs_pos_req and real_abs_zero_req) ---- *)
 Theorem r53_real_abs_ge_zero_id :
   forall a : Real, real_le real_zero a -> real_eq (real_abs a) a.
 Proof.
   intros a H.
   unfold real_le in H.
   destruct H as [Hlt | Heq].
-  - (* 0 < a：严格版逐点件直给（S07:7289） *)
+  - (* 0 < a: the strict pointwise lemma supplies it directly (real_abs_pos_req) *)
     exact (real_abs_pos_req a Hlt).
-  - (* 0 == a：|a| ≈ |0| ≈ 0 ≈ a（compat + zero_req + sym/trans 链；
-       real_eq_trans 三显参 _ MID _ 留洞式，Q18C 卡定式） *)
+  - (* 0 == a: |a| ≈ |0| ≈ 0 ≈ a (abs-compat + zero lemma + sym/trans chain;
+       real_eq_trans is applied with the middle point left implicit) *)
     apply (real_eq_trans _ (real_abs real_zero)).
     + apply (RealSetoid.real_eq_abs_compat a real_zero).
       apply real_eq_sym.
@@ -58,11 +59,12 @@ Proof.
       * exact Heq.
 Qed.
 
-(* ---- 扩展件1（使用 real_lt_plus_translate S07:6086）：strict 平移形
-   real_lt_plus_translate 只做左加法平移（b+c < b+d），此处先把
-   0 < a 搬成 b+0 < b+a，再用 ≈ 运河把右端点 b+a 重述 b+|a|
-   （|a| ≈ a 来自主件 lt 支；real_lt_id_r S07:456：req y z ->
-   lt x y -> lt x z）。 ---- *)
+(* ---- Extension 1 (uses real_lt_plus_translate): the strict translate form.
+   real_lt_plus_translate only shifts by left addition (b+c < b+d); here
+   0 < a is first moved to b+0 < b+a, then the right endpoint b+a is
+   restated as b+|a| through the real_eq congruence (|a| ≈ a comes from
+   the main piece's lt branch; real_lt_id_r: real_eq y z -> real_lt x y ->
+   real_lt x z). ---- *)
 Theorem r53_real_abs_lt_translate :
   forall a b : Real, real_lt real_zero a ->
     real_lt (real_plus b real_zero) (real_plus b (real_abs a)).
@@ -77,12 +79,13 @@ Proof.
   - exact (real_lt_plus_translate b real_zero a Hlt).
 Qed.
 
-(* ---- 扩展件2（使用 real_abs_zero_req）：eq 支平移形 ----
-   0 == a 时 b+0 ≈ b+|a|：sym 逆行后 |a| ≈ |0|（compat，a≈0 由
-   Heq sym 供给）+ |0| ≈ 0（zero_req）单层 trans 即达；加法位经
-   real_eq_plus_compat（参序 (a,c)/(b,d) 配对，交接文档 §4.2.15
-   口诀）。坑记：嵌套 trans 尾段中项被 zero_req 定死为 real_zero
-   后 Heq 对不上。 ---- *)
+(* ---- Extension 2 (uses real_abs_zero_req): the eq-branch translate form ----
+   For 0 == a: b+0 ≈ b+|a| — after sym, |a| ≈ |0| (abs-compat, with a ≈ 0
+   supplied by sym of Heq) and |0| ≈ 0 (zero lemma) reach the goal with a
+   single trans level; the plus positions go through real_eq_plus_compat
+   (its argument order pairs (a,c)/(b,d)). Pitfall note: in a nested trans
+   the tail middle term gets pinned to real_zero by the zero lemma, after
+   which Heq no longer matches — the single-level arrangement avoids this. ---- *)
 Theorem r53_real_abs_eq_translate :
   forall a b : Real, real_eq real_zero a ->
     real_eq (real_plus b real_zero) (real_plus b (real_abs a)).
@@ -98,8 +101,10 @@ Proof.
     + exact real_abs_zero_req.
 Qed.
 
-(* ---- 扩展件3：le 版 Or 编码组合（S02:469 两支分决到件1/件2） ----
-   语句面 Or = S01:67-68 Set 层（A + B），inl/inr 构造。 ---- *)
+(* ---- Extension 3: the le-version Or-encoded combination (the two
+   branches of real_le are decided out to Extension 1 / Extension 2) ----
+   Statement-face Or is the Set-level sum type (S01: Or A B := A + B),
+   constructed with inl/inr. ---- *)
 Theorem r53_real_abs_plus_translate :
   forall a b : Real, real_le real_zero a ->
     Or (real_lt (real_plus b real_zero) (real_plus b (real_abs a)))
@@ -112,9 +117,10 @@ Proof.
   - exact (inr (r53_real_abs_eq_translate a b Heq)).
 Qed.
 
-(* ---- 扩展件4：Real 层乘位组合（对应副本 CYB6 抽象层 ali_abs_id_mult_l）
-   real_eq_mult_compat（S07:282）参序 (a,c)/(b,d) 配对：
-   |a| ≈ a 喂 Hac 槽，b ≈ b 喂 Hbd 槽。 ---- *)
+(* ---- Extension 4: the Real-layer multiplication combination (the
+   concrete counterpart of the abstract-layer ali_abs_id_mult_l).
+   real_eq_mult_compat pairs its arguments (a,c)/(b,d):
+   |a| ≈ a supplies the first premise, b ≈ b the second. ---- *)
 Theorem r53_real_abs_mult_id :
   forall a b : Real, real_le real_zero a ->
     real_eq (real_mult (real_abs a) b) (real_mult a b).
@@ -125,7 +131,8 @@ Proof.
   - apply real_eq_refl.
 Qed.
 
-(* ---- G1 内嵌自检段（文件内显式 PA 声明，min-pa≥1） ---- *)
+(* ---- Closing self-audit: an explicit Print Assumptions statement
+   for every piece ---- *)
 Print Assumptions r53_abs_ge_zero_id.
 Print Assumptions r53_real_abs_ge_zero_id.
 Print Assumptions r53_real_abs_lt_translate.

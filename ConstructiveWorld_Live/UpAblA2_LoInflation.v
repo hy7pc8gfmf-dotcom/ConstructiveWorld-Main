@@ -1,36 +1,33 @@
-(* ==========================================================================
-   UpAblA2_LoInflation.v — k ∝ lo⁻² 膨胀律定理（新形式化）
-   ── 使命：评审升格位（意见 §6.4：lo 衰减速率与 winner-takes-all onset 的定量
-      对照可升格）——把论文7 §2.3 的「定性对照」（lo → 0 时 δ* → 0、收缩因子
-      1−δ* → 1、Doeblin 界混合时间无界）升格为库内定量推论。核心观察：选择器
-      Arch 输入上界 ub(lo) := TV₀·inv(lo²·budget) 满足精确四倍律
-      ub(lo/2) == 4·ub(lo)（Id 层面，无损耗），由 k 上界 ∝ 1/δ* = 1/lo² 直接
-      导出。Part A 抽象膨胀引擎四件（接口层 Section：δ* 减半律、四倍律、双配置
-      预算达成与支配腿主定理、k-上界反单调）＋Part B 注意力实例化四件
-      （δ* < 1、TV 形预算达成、减半四倍、全参实例化）。
-   ── 依赖：S01（接口/环律）、S04（r_pow）、S06（tv）、AttnDoeblin
-      （BoundedSoftmax 实例化族）、UpReqUMixSelect（ums_pow_tail/ums_scale/
-      ums_le_plus_r/ums_mult_one_l）。
-   ── 对标：AttnDoeblin.v BoundedSoftmax 节（lo := expf(invT·(−Δ))、
-      delta_star := lo·lo、bs_delta_star_lt_one）；UpReqMixingTime.v
-      mix_k_select 线性代价结构（k ≈ TV₀/((1−κ)·budget)，κ := 1−δ*）；
-      UpReqUMixSelect.v ums_pow_tail（出节形尾链核，Arch 输入
-      TV₀·inv(w·budget) 显式取用口）；诚实接口（Variable，照
-      AttnDoeblin/UpReqUMixSelect 同款，Arch 前件取 ums_k_select 实形
-      nat-尺度 ums_scale 形，本件零新增接口槽）；Part B 照 UpReqAttnMixTime.v
-      变参面重装 BoundedSoftmax 全集。
-   ── 构造性：语句面全 Set 层（量词 R/nat；比较全接口 lt/le Set 字段；
-      sigT + And 承载照 AttnDoeblin.v Part C real_expf_realizable 先例）；
-      零经典逻辑；零新增公理，全部前提为 Set 层显式证书值参，
-      Print Assumptions 预期全 Closed；主定理 Defined 可提取。口径注记：
-      um_pow_tail 的 Arch 输入 x := TV₀·inv(w·budget) 与 ums_k_select
-      内部应用点逐字同型——本件 projT1 给出的步数即选择器在同 Arch 见证下的
-      返回步数（同型 congruence）。诚实边界：winner-takes-all 的「不可混合」
-      下界方向（TV 下界估计）本库无承载面，本件只升格上界侧定量律
-      （四倍律＋反单调），下界方向仍开放，与论文7 §2.3 末注一致。
-   ── 编译配方：Rocq 9.1 直调轨，COQLIB/ROCQLIB 必设（WALL-2/条线83 坑）：
-      cpu_guard 包裹 → coqc -q -native-compiler no -Q . "" UpAblA2_LoInflation.v。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : UpAblA2_LoInflation                                           *)
+(* Mission. Low-inflation law for the mixing-time selector: with ub(lo) :=  *)
+(*   TV0 * inv(lo^2 * budget) the four-fold identity ub(lo/2) = 4 * ub(lo)  *)
+(*   holds exactly at the Id level, so halving lo quadruples the explicit   *)
+(*   bound on the selector step count. Part A: abstract engine -- the       *)
+(*   halving law (lo/2)^2 * 4 = lo^2, the four-fold law, the                *)
+(*   two-configuration budget + dominance theorem, antitonicity of the      *)
+(*   k-bound in lo. Part B: attention instantiation on the bounded-logits   *)
+(*   softmax kernel, lo := expf(invT * (-Delta)), delta* := lo * lo         *)
+(*   (upper-bound side only; the TV lower-bound direction stays open).      *)
+(* Dependencies. S01_BaseRing; S04_RealExpLogConv (r_pow);                  *)
+(*   S06_DiffSamplingGibbs (tv_dist); AttnDoeblin (BoundedSoftmax family,   *)
+(*   inv_pos_mult_distr, u_titer); UpReqUMixSelect (ums_pow_tail,           *)
+(*   ums_scale, ums_le_plus_r, ums_mult_one_l); Stdlib List.                *)
+(* References. AttnDoeblin.v BoundedSoftmax section (lo/delta* forms,       *)
+(*   bs_delta_star_lt_one); UpReqUMixSelect.v ums_pow_tail (Arch input      *)
+(*   TV0 * inv(w * budget) consumed verbatim, so projT1 of the result is    *)
+(*   the selector step count under the same witness); honest-interface      *)
+(*   Variables as in AttnDoeblin/UpReqUMixSelect; no new interface slots.   *)
+(* Constructivity. Statement faces fully Set-carried: quantifiers over     *)
+(*   R/nat, comparisons via the Set-valued lt/le interface fields,          *)
+(*   existentials as sigT witnesses under the Set-level And; the only       *)
+(*   sigT-embedded predicate forms are those Set fields and the Set         *)
+(*   identity Id, mirroring existing library faces; zero Prop statement,    *)
+(*   zero classical logic, zero axioms. All results end Defined             *)
+(*   (extraction-transparent); no Qed bridge, no Constructivity exception. *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> ""            *)
+(*   UpAblA2_LoInflation.v  (workdir: this sandbox directory).            *)
+(* ========================================================================= *)
 
 From Stdlib Require Import List.
 Require Import AttnDoeblin.
@@ -39,7 +36,7 @@ Require Import S01_BaseRing.
 Require Import S04_RealExpLogConv.
 Require Import S06_DiffSamplingGibbs.
 
-(* ################ Part A：抽象 lo 膨胀引擎 ################ *)
+(* ################ Part A: the abstract lo-inflation engine ################ *)
 
 Section LoInflation.
 
@@ -53,27 +50,28 @@ Let lt := @lt RI.
 Let plus := @plus RI.
 Let mult := @mult RI.
 
-(* 诚实接口：混合 lt+le 加法保序（UpReqUMixSelect 同名槽，               *)
-(*   ums_pow_tail 取用；本节不出节提升，照 AT1 先例显式声明）            *)
+(* Honest interface: mixed lt+le additive order compatibility (the          *)
+(*   same-name slot consumed by ums_pow_tail); declared explicitly here     *)
+(*   and not lifted out of the section.                                     *)
 Variable lt_plus_compat_lt_le : forall a b c d : R,
   lt a b -> le c d -> lt (plus a c) (plus b d).
 
-(* ---- 固定面：TV₀ / budget（底本口径「固定 TV₀/budget」） ---- *)
+(* ---- Fixed faces: TV0 / budget ---- *)
 Variable TV0 : R.
 Variable Htv0 : le zero TV0.
 Variable budget : R.
 Variable Hbudget : lt zero budget.
 
-(* ---- 膨胀参数：lo（注意力实例里 = expf(−Δ/T)） ---- *)
+(* ---- Inflation coefficient: lo (= expf(-Delta/T) in the attention instance) ---- *)
 Variable lo : R.
 Variable Hlo0 : lt zero lo.
-Variable Hds1 : lt (mult lo lo) one.   (* δ* < 1：Doeblin 证书 *)
+Variable Hds1 : lt (mult lo lo) one.   (* delta* < 1: Doeblin certificate *)
 
-(* Arch 前件（ums_k_select 实形：le 前件 + nat-尺度 ums_scale 形） *)
+(* Arch premise (selector actual form: le premise + nat-scale ums_scale shape) *)
 Variable Harch : forall x : R, le zero x ->
   sigT (fun N : nat => lt x (ums_scale (Datatypes.S N) one)).
 
-(* ---- 缩放常量：two / four 与逆元 ---- *)
+(* ---- Scaling constants: two / four and their inverses ---- *)
 Let two := plus one one.
 Let Htwo0 : lt zero two := plus_positive one one one_pos one_pos.
 Let inv2 := inv_pos two Htwo0.
@@ -81,14 +79,15 @@ Let four := plus two two.
 Let Hfour0 : lt zero four := plus_positive two two Htwo0 Htwo0.
 Let inv4 := inv_pos four Hfour0.
 
-(* ---- 两配置：lo 与 lo/2；δ* := lo² 与 δ*₂ := (lo/2)² = δ*⁄4 ---- *)
+(* ---- Two configurations: lo and lo/2;                                    *)
+(*      delta* := lo^2 and delta*_2 := (lo/2)^2 = delta*/4 ---- *)
 Let lo_half := mult lo inv2.
 Let ds := mult lo lo.
 Let ds2 := mult lo_half lo_half.
 Let kap := minus one ds.
 Let kap2 := minus one ds2.
 
-(* ---- 两配置的 Arch 输入 = 选择器显式 k-上界 ---- *)
+(* ---- Arch inputs of the two configurations = explicit selector k-bounds ---- *)
 Let Hds0 : lt zero ds := mult_positive lo lo Hlo0 Hlo0.
 Let Hwb : lt zero (mult ds budget) :=
   mult_positive ds budget Hds0 Hbudget.
@@ -100,9 +99,9 @@ Let Hwb2 : lt zero (mult ds2 budget) :=
   mult_positive ds2 budget Hds2_0 Hbudget.
 Let ub2 := mult TV0 (inv_pos (mult ds2 budget) Hwb2).
 
-(* ---------- 基础序小件 ---------- *)
+(* ---------- Elementary order facts ---------- *)
 
-(* 1 ≤ 4（1 ≤ 2 ≤ 4） *)
+(* 1 <= 4 (via 1 <= 2 <= 4) *)
 Lemma loi_le_one_four : le one four.
 Proof.
   apply (le_trans one (plus one one) four).
@@ -113,17 +112,17 @@ Proof.
                 (le_plus_compat zero one zero one
                    (lt_le_iff zero one (inl one_pos))
                    (lt_le_iff zero one (inl one_pos))))).
-Qed.
+Defined.
 
-(* ---------- 环恒等小件（接口层 id 链式，无 ring） ---------- *)
+(* ---------- Ring identities (interface-level id chains; no ring tactic) ---------- *)
 
-(* 2·inv2 == 1 *)
+(* 2 * inv2 == 1 *)
 Lemma loi_inv2_two : Id (mult two inv2) one.
 Proof.
   exact (inv_pos_correct two Htwo0).
-Qed.
+Defined.
 
-(* inv2·four == two（= 4/2） *)
+(* inv2 * four == two (= 4/2) *)
 Lemma loi_inv2_four_two : Id (mult inv2 four) two.
 Proof.
   apply (id_trans (mult_comm inv2 four)).
@@ -132,9 +131,9 @@ Proof.
              (inv_pos_correct two Htwo0)
              (inv_pos_correct two Htwo0))).
   exact (id_refl : Id (plus one one) two).
-Qed.
+Defined.
 
-(* 逆元外延：a == b（皆正）⟹ inv a == inv b *)
+(* Inverse extensionality: a == b (both positive) implies inv a == inv b *)
 Lemma loi_inv_wd : forall (a b : R) (Ha : lt zero a) (Hb : lt zero b),
   Id a b -> Id (inv_pos a Ha) (inv_pos b Hb).
 Proof.
@@ -145,9 +144,9 @@ Proof.
               (id_cong (fun x => mult x (inv_pos a Ha)) (id_sym Hab))
               (inv_pos_correct a Ha))
            (id_sym (inv_pos_correct b Hb))).
-Qed.
+Defined.
 
-(* ---------- ① δ* 减半律：(lo/2)²·4 == lo² ---------- *)
+(* ---------- (1) delta* halving law: (lo/2)^2 * 4 == lo^2 ---------- *)
 Lemma loi_ds2_scale : Id (mult four ds2) ds.
 Proof.
   assert (H1 : Id (mult four lo_half) (mult lo two)).
@@ -180,9 +179,9 @@ Proof.
            (id_trans (id_cong (fun x => mult (mult lo lo) x) loi_inv2_two)
                      (mult_one (mult lo lo)))). }
   exact (id_trans (id_trans (id_trans H2 H3) H4) (id_trans H5 H6)).
-Qed.
+Defined.
 
-(* (lo/2)² ≤ lo²（经 four ≥ 1 与 ②） *)
+(* (lo/2)^2 <= lo^2 (via four >= 1 and (1)) *)
 Lemma loi_ds2_le_ds : le ds2 ds.
 Proof.
   apply (le_trans ds2 (mult ds2 one) ds).
@@ -193,16 +192,16 @@ Proof.
                (lt_le_iff zero ds2 (inl Hds2_0)) (loi_le_one_four)).
     + exact (le_id_l (mult ds2 four) ds ds
                (id_trans (mult_comm ds2 four) loi_ds2_scale) (le_refl ds)).
-Qed.
+Defined.
 
-(* δ*₂ = (lo/2)² < 1（κ₂ 证书） *)
+(* delta*_2 = (lo/2)^2 < 1 (kappa_2 certificate) *)
 Lemma loi_ds2_lt_one : lt ds2 one.
 Proof.
   exact (le_lt_trans ds2 ds one loi_ds2_le_ds Hds1).
-Qed.
+Defined.
 
 
-(* ---------- ② 核心四倍律：ub(lo/2) == 4·ub(lo) ---------- *)
+(* ---------- (2) The core four-fold law: ub(lo/2) == 4 * ub(lo) ---------- *)
 Lemma loi_ub2_quad : Id ub2 (mult four ub).
 Proof.
   assert (Hsplit : Id (mult ds budget) (mult four (mult ds2 budget))).
@@ -237,12 +236,14 @@ Proof.
                         (id_refl : Id ub2 ub2))
                      (ums_mult_one_l ub2))). }
   exact (id_sym (id_trans (id_cong (fun x => mult four x) Hub') Hfin)).
-Qed.
+Defined.
 
-(* ---------- ③ 主定理：膨胀律（双配置预算腿 + 四倍支配腿） ---------- *)
-(* k₁ 达成 κ^k₁·TV₀ < budget（κ := 1−lo²）；k₂ 达成 κ₂^k₂·TV₀ < budget  *)
-(* （κ₂ := 1−(lo/2)²）；且 k₂ > 4·ub(lo) = 4·TV₀/(lo²·budget)——          *)
-(* 即固定 TV₀/budget 下 lo 减半使选择器所需 k 的上界精确翻四倍。         *)
+(* ---------- (3) Main theorem: the inflation law ---------- *)
+(* k1 realizes kappa^k1 * TV0 < budget (kappa := 1 - lo^2); k2 realizes      *)
+(* kappa_2^k2 * TV0 < budget (kappa_2 := 1 - (lo/2)^2); and                  *)
+(* k2 > 4 * ub(lo) = 4 * TV0/(lo^2 * budget): with TV0/budget fixed,         *)
+(* halving lo exactly quadruples the explicit upper bound on the k the       *)
+(* selector needs.                                                           *)
 Theorem loi_lo_inflation :
   sigT (fun k1 : nat =>
     sigT (fun k2 : nat =>
@@ -292,9 +293,10 @@ Proof.
                (id_sym loi_ub2_quad) HN2).
 Defined.
 
-(* ---------- ④ k-上界的反单调律 ---------- *)
-(* lo² ≤ lo'² ⟹ ub(lo') ≤ ub(lo)：lo 越小（Doeblin 常数越弱），          *)
-(* 选择器所需 k 的显式上界越大——onset 方向的单调定量律。                 *)
+(* ---------- (4) Antitonicity of the k-bound ---------- *)
+(* lo^2 <= lo'^2 implies ub(lo') <= ub(lo): the weaker the Doeblin constant  *)
+(* (the smaller lo), the larger the explicit upper bound on the required k   *)
+(* -- the monotone quantitative onset law.                                   *)
 Lemma loi_ub_antitone :
   forall (lo' : R) (Htv0s : lt zero TV0)
          (Hlo2b : lt zero (mult (mult lo' lo') budget)),
@@ -323,13 +325,14 @@ Proof.
                  (inv_pos (mult (mult lo' lo') budget) Hlo2b)
                  (inv_pos (mult ds budget) Hwb)
                  TV0 Htv0s Hinv))).
-Qed.
+Defined.
 
 End LoInflation.
 
-(* ################ Part B：注意力实例化（§6.4 升格位） ################
-   照 UpReqAttnMixTime.v 变参面重装 BoundedSoftmax 全集；
-   lo := expf(invT·(−Δ))、delta_star := lo·lo（AttnDoeblin 精确无损耗）。 *)
+(* ################ Part B: the attention instantiation ################
+   The BoundedSoftmax interface family is re-instantiated with named
+   variables; lo := expf(invT * (-Delta)) and delta* := lo * lo (exact,
+   loss-free, as in AttnDoeblin). *)
 
 Section LoInflationAttn.
 
@@ -347,7 +350,7 @@ Let mult := @mult RI.
 Let sum_over_S := @sum_over_S RI SS SO.
 Let tv := @tv_dist RI SS SO.
 
-(* ---- BoundedSoftmax 接口全集（照 AttnDoeblin.v L453-485 逐一照抄） ---- *)
+(* ---- BoundedSoftmax interface family (mirrors AttnDoeblin item by item) ---- *)
 Variable enum : list S.
 Variable enum_nonempty : Not (Id enum nil).
 Variable temp : R.
@@ -370,7 +373,7 @@ Variable bs_abs : forall a : R, le zero a -> Id (abs a) a.
 Variable bs_lpc : forall a b c d : R, lt a b -> le c d -> lt (plus a c) (plus b d).
 Variable sum_eq_list : forall g : S -> R, Id (sum_over_S g) (bs_list_sum g enum).
 
-(* ---- 核实例（具名实例化重装，照 UpReqAttnMixTime.v） ---- *)
+(* ---- Core instance (named re-instantiation) ---- *)
 Let invT := inv_pos temp temp_pos.
 Let lo := expf (mult invT (opp Delta)).
 Let delta_star := mult lo lo.
@@ -378,7 +381,7 @@ Let amt_kernel : S -> S -> R :=
   bs_kernel enum enum_nonempty temp temp_pos Delta z z_lb expf expf_pos
             expf_mono_le sum_eq_list.
 
-(* ---- 缩放常量与两配置（同 Part A 形） ---- *)
+(* ---- Scaling constants and the two configurations (same shape as Part A) ---- *)
 Let two := plus one one.
 Let Htwo0 : lt zero two := plus_positive one one one_pos one_pos.
 Let inv2 := inv_pos two Htwo0.
@@ -393,16 +396,17 @@ Let Hlohalf0 : lt zero lo_half_star :=
 Let Hds2s0 : lt zero (mult lo_half_star lo_half_star) :=
   mult_positive lo_half_star lo_half_star Hlohalf0 Hlohalf0.
 
-(* δ* < 1（取用 bs_delta_star_lt_one，参量序照 _tat2_probe1 实测） *)
+(* delta* < 1 (via bs_delta_star_lt_one) *)
 Lemma loi_attn_ds_lt_one : lt delta_star one.
 Proof.
   exact (bs_delta_star_lt_one temp temp_pos Delta Delta_pos expf expf_pos
            expf_zero expf_plus expf_mono_lt).
-Qed.
+Defined.
 
-(* ---------- ⑥ 注意力核 TV 形膨胀律（主定理） ---------- *)
-(* 同一 Arch 见证下选择器返回步数 k 满足：                              *)
-(*   TV(T^k μ, T^k ν) < budget  且  k > TV₀/(δ*·budget)（支配腿）。      *)
+(* ---------- (6) The TV-form inflation law on the attention kernel (main theorem) ---------- *)
+(* Under one and the same Arch witness the selector returns k with           *)
+(*   TV(T^k mu, T^k nu) < budget   and   k > TV0/(delta* * budget)           *)
+(* (the dominance leg).                                                      *)
 Theorem loi_attention_inflation :
   forall mu nu : S -> R,
   Id (sum_over_S mu) one -> Id (sum_over_S nu) one ->
@@ -453,8 +457,8 @@ Proof.
   - exact HN.
 Defined.
 
-(* ---------- ⑦ 注意力核上的精确四倍律 ---------- *)
-(* TV₀ := tv μ ν 固定、budget 固定：ub(lo/2) == 4·ub(lo)（Id）。         *)
+(* ---------- (7) The exact four-fold law on the attention kernel ---------- *)
+(* With TV0 := tv mu nu and budget fixed: ub(lo/2) == 4 * ub(lo) (Id).       *)
 Theorem loi_attention_halving_quad :
   forall (mu nu : S -> R) (budget : R) (Hbudget : lt zero budget),
   Id (mult (tv mu nu)
@@ -468,9 +472,9 @@ Theorem loi_attention_halving_quad :
 Proof.
   intros mu nu budget Hbudget.
   exact (loi_ub2_quad (tv mu nu) budget Hbudget lo Hlo0).
-Qed.
+Defined.
 
-(* ---------- ⑧ Part A 主定理在注意力 TV₀/lo 的全参实例化 ---------- *)
+(* ---------- (8) The Part A main theorem fully instantiated at the attention TV0/lo ---------- *)
 Theorem loi_attention_inflation_half :
   forall mu nu : S -> R,
   Id (sum_over_S mu) one -> Id (sum_over_S nu) one ->
@@ -492,12 +496,12 @@ Proof.
   intros mu nu Hmu Hnu budget Hbudget Harch.
   exact (loi_lo_inflation bs_lpc (tv mu nu) (tv_dist_nonneg mu nu)
            budget Hbudget lo Hlo0 loi_attn_ds_lt_one Harch).
-Qed.
+Defined.
 
 End LoInflationAttn.
 
 (* ============================================================ *)
-(* G2/G4 审计口（全 Closed 预期）                                       *)
+(* Assumption audit (one line per theorem; all expected Closed)  *)
 (* ============================================================ *)
 
 Print Assumptions loi_ds2_scale.

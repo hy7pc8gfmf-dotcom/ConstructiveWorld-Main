@@ -1,36 +1,29 @@
-(* sl12_w3_sl1_certs.v - the two SL1 conditional-chain premise
-   certificates: K = 121 frozen-domain instances and forall-n reduction bodies with named tail premises.
-   Ticket: SL12 ticket SL1 supply line (T3 certificate delivery, wave
-   three; GD single number external per provenance).
-   Mission: supply the two open premises of the in-tree conditional
-   chain theorem at the machine-verified freeze point and reduce their
-   forall-n forms to named tail premises: the lcm band at B = 65 and
-   the Phi-window band at c = 34/25 from N0 = 15 (bounded certificates
-   plus reduction bodies; the Phi tail lives on the prime window
-   product (3n/2, 2n] via the window-inclusion lemma).
-   Statement inventory: sl12_w3_QleT'_of_Zle; sl12_w3_win_gate;
-   sl12_w3_winprodf; sl12_w3_winprodf_le_zzprodf; sl12_w3_winprodf_le_Phi;
-   the lcm65 and phi bounded faces with anchors at K = 121;
-   sl12_w3_lcm_face_split; sl12_w3_phi_face_reduced; the pairing pins.
-   NOT claimed: neither forall-n premise certificate is discharged;
-   the tail premises remain the registered heavy debts (margin account
-   in the external receipt); the pins only register assembly margins.
-   Dependencies: S02_CauchyComplete; piu_zz_padic_clearing;
-   planb4_g1_witness; sl1_phase_faces; sl1_phi_divides_L;
-   sl1_w2_extended_anchors; sl12_w3_zz2020_transcript.
-   References: slot statement draft SL12 sections 1.1/1.3; survey
-   volume sections 4.1/5.1; the in-tree conditional chain snapshot.
-   Constructivity: Set-carried QleT'/QltT faces; zero global
-   assumptions, zero proof surrender, zero solver closers; the named
-   tail premises are explicit hypotheses; definitions, faces, and
-   lemmas are Defined.
-   Build: coqc -native-compiler no -q -Q world "" sl12_w3_sl1_certs.v
-   (script driver form; output to the sandbox OUT; after the transcript unit).
-   Related registrations: consumes the wave-two SL1 world closure and
-   the transcript unit; the Phi reduction feeds the SL2-b supply line. *)
+(* ========================================================================= *)
+(* Mission. Module sl12_w3_sl1_certs. the two SL1 conditional-chain premise certificates at the *)
+(*   machine-verified freeze point K = 121: the bounded faces (the lcm band at B = 65 over n = *)
+(*   0..120; the Phi-window band at c = 34/25 from N0 = 15 over n = 15..120), the forall-n *)
+(*   reduction bodies with named tail premises, the pairing pins, and the (3n/2, 2n] *)
+(*   window-inclusion lift. *)
+(* Dependencies. S02_CauchyComplete (QleT', QltT, Qle_to_QleT', qleT'_trans); *)
+(*   piu_zz_padic_clearing (Bid, BidT, zz_prodf, zz_Phi, zz_primeb, zz_in_Pn); planb4_g1_witness *)
+(*   (planb4_L, planb4_Phi); sl1_phase_faces (sl1_lcm_pow_bound_face, sl1_phi_pow_lower_from, *)
+(*   sl1_N0, the head_ok/transfer pairs); sl1_phi_divides_L (sl1_planb4_Phi_eq_zz_Phi); *)
+(*   sl1_w2_extended_anchors (the K = 121 machine anchors); sl12_w3_zz2020_transcript *)
+(*   (sl12_w3_window_in_Pn); S01_BaseRing (NatLe_drop, id_eq_SI); Stdlib *)
+(*   QArith/ZArith/Arith/Bool/Lia/Qpower/List. *)
+(* References. the slot statement sections 1.1/1.3; the survey volume sections 4.1/5.1; the *)
+(*   in-tree conditional chain snapshot. *)
+(* Constructivity. every statement face is Set-carried: decidable QleT'/QltT comparators, tail *)
+(*   premises as explicit forall-n Set faces; zero axioms, zero admits, zero solver closers; *)
+(*   proof bodies use constructive Prop reasoning (Bool unfolding, le_lt_dec, nat/Z lia); all *)
+(*   faces close Defined so certificates stay extractable; vm_compute confined to the two *)
+(*   concrete rational pins. *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" sl12_w3_sl1_certs.v *)
+(* ========================================================================= *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
-From Stdlib Require Import ZArith Arith.Arith Lia.
+From Stdlib Require Import ZArith Arith.Arith Bool.Bool Lia.
 From Stdlib Require Import Qpower List.
+Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import piu_zz_padic_clearing.
 Require Import planb4_g1_witness.
@@ -38,6 +31,10 @@ Require Import sl1_phase_faces.
 Require Import sl1_phi_divides_L.
 Require Import sl1_w2_extended_anchors.
 Require Import sl12_w3_zz2020_transcript.
+(* Re-expose the prelude after the world row: the S01_BaseRing export
+   face carries a record projection named S, which shadows the nat
+   constructor for import precedence. *)
+From Stdlib Require Import Datatypes.
 
 Import ListNotations.
 
@@ -87,11 +84,14 @@ Proof.
     + exfalso.
       apply Bool.andb_true_iff in Hw. destruct Hw as [Hp Hr].
       apply Bool.andb_true_iff in Hr. destruct Hr as [Hwin Hle2].
-      apply (proj1 (Nat.ltb_lt (3 * n) (2 * S K))) in Hwin.
-      apply (proj1 (Nat.leb_le (S K) (2 * n))) in Hle2.
-      pose proof (sl12_w3_window_in_Pn n (S K) Hn Hp Hwin Hle2) as Hin.
+      pose proof (sl12_w3_window_in_Pn n (S K)
+                    (BidT_intro (Nat.leb 4 n) (proj2 (Nat.leb_le 4 n) Hn))
+                    (BidT_intro (zz_primeb (S K)) Hp)
+                    (BidT_intro (Nat.ltb (3 * n) (2 * S K)) Hwin)
+                    (BidT_intro (Nat.leb (S K) (2 * n)) Hle2)) as Hin.
       apply BidT_elim in Hin. rewrite Hin in Hz. discriminate.
-    + pose proof (zz_prodf_pos n K) as Hpos.
+    + pose proof (proj1 (Z.ltb_lt 0 (zz_prodf n K)) (zz_prodf_pos n K))
+        as Hpos.
       assert (Hp1 : (1 <= Z.of_nat (S K))%Z) by lia.
       assert (Hstep : (zz_prodf n K * 1 <= zz_prodf n K * Z.of_nat (S K))%Z)
         by nia.
@@ -104,8 +104,9 @@ Defined.
 Lemma sl12_w3_winprodf_le_Phi : forall n : nat, (4 <= n)%nat ->
   (sl12_w3_winprodf n (2 * n) <= planb4_Phi n)%Z.
 Proof.
-  intros n Hn. rewrite sl1_planb4_Phi_eq_zz_Phi. unfold zz_Phi.
-  apply sl12_w3_winprodf_le_zzprodf. exact Hn.
+  intros n Hn.
+  rewrite (Bid_elim Z (planb4_Phi n) (zz_Phi n) (sl1_planb4_Phi_eq_zz_Phi n)).
+  unfold zz_Phi. apply sl12_w3_winprodf_le_zzprodf. exact Hn.
 Defined.
 
 (* ==== Section 3: the premise certificates at the K = 121 freeze point ==== *)
@@ -127,7 +128,9 @@ Defined.
 
 Example sl12_w3_lcm65_bounded_121 : sl12_w3_lcm65_bounded_face 121.
 Proof.
-  exact (sl12_w3_lcm65_bounded_face_of_anchor 121 sl1_w2_lcm65_ext_anchor).
+  exact (sl12_w3_lcm65_bounded_face_of_anchor 121
+           (id_eq_SI bool (sl1_lcm_head_ok ((65 # 1)%Q) 121) true
+                      sl1_w2_lcm65_ext_anchor)).
 Defined.
 
 (* The Phi-window band at c = 34/25 from N0 = 15, bounded form: the
@@ -151,16 +154,16 @@ Defined.
 
 Example sl12_w3_phi_bounded_121 : sl12_w3_phi_bounded_face 121.
 Proof.
-  exact (sl12_w3_phi_bounded_face_of_anchor 121 sl1_w2_phi_ext_anchor).
+  exact (sl12_w3_phi_bounded_face_of_anchor 121
+           (id_eq_SI bool (sl1_phi_band_head_ok ((34 # 25)%Q) 15 106) true
+                      sl1_w2_phi_ext_anchor)).
 Defined.
 
 (* ==== Section 4: the forall-n reduction bodies (named tail premises) ==== *)
 
 (* The lcm band split body: the full face follows from the machine
    anchors over n = 0..120 plus the named tail premise over n >= 121.
-   The tail premise is stated in the same integer-idiom face form (no
-   narrower decidable tail idiom exists without the explicit-error
-   psi-band machinery; see the receipt margin account). *)
+   The tail premise is stated in the same integer-idiom face form. *)
 Theorem sl12_w3_lcm_face_split :
   (forall n : nat, (121 <= n)%nat ->
      S02_CauchyComplete.QleT'
@@ -172,15 +175,16 @@ Proof.
   destruct (le_lt_dec 121 n) as [Hge | Hlt].
   - exact (Htail n Hge).
   - exact (sl1_lcm_head_transfer ((65 # 1)%Q) 121 n
-             sl1_w2_lcm65_ext_anchor Hlt).
+             (id_eq_SI bool (sl1_lcm_head_ok ((65 # 1)%Q) 121) true
+                        sl1_w2_lcm65_ext_anchor) Hlt).
 Defined.
 
 (* The Phi-window reduction body: the full face follows from the
    machine anchors over n = 15..120 plus the named tail premise in the
-   NARROWED window-product form - a theta-window lower bound over the
-   prime window (3n/2, 2n], which the window-inclusion lemma lifts to
-   the full P_n product.  This narrows the SL1-b supply target from
-   the Phi-window band to the literature-certifiable window bound. *)
+   narrowed window-product form - a lower bound over the prime window
+   (3n/2, 2n], which the window-inclusion lemma lifts to the full
+   P_n product.  This narrows the open Phi-band target to the
+   literature-certifiable window bound. *)
 Theorem sl12_w3_phi_face_reduced :
   (forall n : nat, (121 <= n)%nat ->
      S02_CauchyComplete.QleT'
@@ -189,13 +193,16 @@ Theorem sl12_w3_phi_face_reduced :
   sl1_phi_pow_lower_from sl1_N0 ((34 # 25)%Q).
 Proof.
   intros Htail n Hn.
+  pose proof (NatLe_drop sl1_N0 n Hn) as Hn15.
+  unfold sl1_N0 in Hn15.
   destruct (le_lt_dec 121 n) as [Hge | Hlt].
   - apply S02_CauchyComplete.qleT'_trans
       with (inject_Z (sl12_w3_winprodf n (2 * n))).
     + exact (Htail n Hge).
     + apply sl12_w3_QleT'_of_Zle. apply sl12_w3_winprodf_le_Phi. lia.
   - exact (sl1_phi_band_head_transfer ((34 # 25)%Q) 15 106 n
-             sl1_w2_phi_ext_anchor (conj Hn Hlt)).
+             (id_eq_SI bool (sl1_phi_band_head_ok ((34 # 25)%Q) 15 106) true
+                        sl1_w2_phi_ext_anchor) (conj Hn15 Hlt)).
 Defined.
 
 (* ==== Section 5: the pairing pins ==== *)
@@ -206,12 +213,13 @@ Defined.
    these two margins in its tail transfer). *)
 Example sl12_w3_pairing_pos :
   S02_CauchyComplete.QltT 0 ((65 # 1)%Q / (34 # 25)%Q).
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Defined.
 
 Example sl12_w3_pairing_le_48 :
   S02_CauchyComplete.QleT' ((65 # 1)%Q / (34 # 25)%Q) ((48 # 1)%Q).
-Proof. vm_compute. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Defined.
 
+(* Assumption audit: one line per theorem/example face. *)
 Print Assumptions sl12_w3_QleT'_of_Zle.
 Print Assumptions sl12_w3_winprodf_le_zzprodf.
 Print Assumptions sl12_w3_winprodf_le_Phi.

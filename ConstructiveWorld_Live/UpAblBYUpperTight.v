@@ -1,23 +1,42 @@
-(* ==========================================================================)
-   UpAblBYUpperTight.v -- 命题族集注与实例化承载
-   使命：本件形式化以下命题族：bylb_run、bylb_depth、bylb_nleaves、bylb_ft、bylb_thr_spec、bylb_ft_spec、bylb_ft_mono、bylb_nodup_cons_notin、bylb_nodup_app_inv。
-   依赖：件内 Require 声明面所列库件。
-   构造性：全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载，零 Prop 泄露。
-   编译配方：Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- decision-tree threshold counting family. *)
 
+(** * UpAblBYUpperTight: balanced threshold trees with tight bounds.
 
+    Mission.  Binary decision trees over monotone threshold queries:
+      run/depth/leaf-count core [bylb_run], [bylb_depth],
+      [bylb_nleaves]; threshold function [bylb_ft] with specification
+      carrier [bylb_thr_spec], instances [bylb_ft_spec],
+      [bylb_ft_mono]; NoDup lemmas [bylb_nodup_cons_notin],
+      [bylb_nodup_app_inv], [bylb_nodup_map_inj], [bylb_seq_nodup],
+      [bylb_run_nodup_split]; counting core [bylb_count_leaves_ge]
+      with lower bound [bylb_lower_bound]; builder [btight_build]
+      with [btight_build_spec], [btight_nleaves_exact], [bylb_tight].
 
-(* ================= §1 bylb_run 族 ================= *)
+    Dependencies.  Stdlib [List], [Bool.Bool], [Arith.Arith], [Lia].
+      Self-contained; requires no other module of this development.
+
+    References.  This development, UpAblBYUpperTight.v, the baseline
+      module in ConstructiveWorld-Main whose statement names are
+      carried over here verbatim (statement-face Set-carrier
+      completion).
+
+    Constructivity.  All named statements and fields are carried by
+      [Set] (specifications as single-constructor inductive carriers);
+      statements extract with [Obj.magic] = 0 and no erasure;
+      [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblBYUpperTight.v]
+      compiles cleanly (exit 0); the artifact starts with
+      [436f7121 000160bc]. *)
 From Stdlib Require Import Lists.List Bool.Bool Arith.Arith Lia.
 
-(* ========== 1. 最小布尔比较决策树（nat 查询位，叶带阈值判定标签） ========== *)
+(* ========== 1. minimal boolean comparison decision trees (nat query positions, leaves tagged with the threshold verdict) ========== *)
 
 Inductive bylb_dtree : Type :=
 | bylb_dleaf : nat -> bylb_dtree
 | bylb_dnode : nat -> bylb_dtree -> bylb_dtree -> bylb_dtree.
 
-(* 运行核：oracle f 在查询位 n 上答 true 走右、false 走左；叶即停。 *)
+(* run core: at a query position n the oracle f sends the walk right on true and left on false; a leaf stops the walk. *)
 Fixpoint bylb_run (T : bylb_dtree) (f : nat -> bool) : bylb_dtree :=
   match T with
   | bylb_dleaf m => bylb_dleaf m
@@ -36,23 +55,26 @@ Fixpoint bylb_nleaves (T : bylb_dtree) : nat :=
   | bylb_dnode _ l r => bylb_nleaves l + bylb_nleaves r
   end.
 
-(* ========== 2. 单调阈值函数族（nat -> bool + 阈值规范） ========== *)
+(* ========== 2. monotone threshold functions (nat -> bool, with the threshold specification) ========== *)
 
-(* 阈值 t 的身份函数：n < t 处 false，n >= t 处 true（t ∈ {0,...,K}）。 *)
+(* characteristic function of a threshold t: false for n < t, true for t <= n; the thresholds at play range over {0, ..., K}. *)
 Definition bylb_ft (t : nat) : nat -> bool := fun n => t <=? n.
 
-(* 阈值规范：Set 层等式形（bool 等式，非 Prop 序关系出口）。 *)
-Definition bylb_thr_spec (t : nat) (f : nat -> bool) : Prop :=
-  (forall n, n < t -> f n = false) /\ (forall n, t <= n -> f n = true).
+(* threshold specification: the two boolean equations on f, bundled as a
+   single-constructor inductive carrier in Set. *)
+Inductive bylb_thr_spec (t : nat) (f : nat -> bool) : Set :=
+| bylb_thr_spec_intro :
+    (forall n, n < t -> f n = false) -> (forall n, t <= n -> f n = true) ->
+    bylb_thr_spec t f.
 
 Lemma bylb_ft_spec : forall t : nat, bylb_thr_spec t (bylb_ft t).
 Proof.
-  intros t. split; intros n H; unfold bylb_ft.
+  intros t. apply bylb_thr_spec_intro; intros n H; unfold bylb_ft.
   - apply Nat.leb_gt. exact H.
   - apply Nat.leb_le. exact H.
 Qed.
 
-(* 单调性前件：固定阈值 t，点随 n 增长一旦 true 永远 true（点状形）。 *)
+(* monotonicity premise: at a fixed threshold t, a point reading true keeps reading true as n grows (pointwise form). *)
 Lemma bylb_ft_mono : forall (t n1 n2 : nat),
   n1 <= n2 -> bylb_ft t n1 = true -> bylb_ft t n2 = true.
 Proof.
@@ -62,8 +84,8 @@ Proof.
   - exact Hle.
 Qed.
 
-(* ========== 3. NoDup 辅件（引 stdlib NoDup_cons_iff /                     *)
-(*    NoDup_app_remove_l / NoDup_app_remove_r） ========== *)
+(* ========== 3. NoDup helpers, on the stdlib lemmas NoDup_cons_iff and *)
+(*    NoDup_app_remove_l / NoDup_app_remove_r ========== *)
 
 Lemma bylb_nodup_cons_notin : forall (A : Type) (a : A) (l : list A),
   NoDup (a :: l) -> ~ In a l.
@@ -99,13 +121,15 @@ Proof.
     + apply IH.
 Qed.
 
-(* ========== 4. 配分计数核 ========== *)
+(* ========== 4. split-and-count core ========== *)
 
-(* 节点查询位 n 上，答案 false/true 把阈值表 ts 分为左右两子表； *)
-(* 两侧子表的子树运行像各自保持 NoDup。 *)
-(* 注：运行像不成立「原表像 = 左子表像 ++ 右子表像」的列表等式（同表 *)
-(* 一真一假两阈值时左右序与原序不同），故此处直接证 NoDup 保持， *)
-(* 不经过任何列表等式。 *)
+(* at a node query position n, the answers false/true split the threshold list
+   ts into left and right sublists, and the run image of each subtree over its
+   sublist stays NoDup. *)
+(* the list equation [image ts = image left ++ image right] fails here: with
+   one threshold below n and one above n, the two sublists appear in an order
+   different from ts, so the proof keeps NoDup directly and never passes
+   through a list equation. *)
 Lemma bylb_run_nodup_split :
   forall (n : nat) (l r : bylb_dtree) (ts : list nat),
     NoDup (map (fun t => bylb_run (bylb_dnode n l r) (bylb_ft t)) ts) ->
@@ -163,9 +187,11 @@ Proof.
   - destruct (bylb_ft a n); cbn [negb filter length]; lia.
 Qed.
 
-(* 主计数：运行像在 ts 上两两不同（NoDup）=> ts 长度 <= 叶数。 *)
-(* 叶情形：常值叶至多覆盖 1 个阈值；节点情形：由 bylb_run_nodup_split *)
-(* 把 NoDup 传入左右两子表，归纳闭合，加法性给出不等式。 *)
+(* main count: when the run images over ts are pairwise distinct (NoDup), the
+   length of ts is at most the leaf count. *)
+(* leaf case: a constant leaf covers at most one threshold; node case: the
+   lemma [bylb_run_nodup_split] hands the NoDup premise to the left and right
+   sublists, the two inductions close it, and additivity gives the bound. *)
 Theorem bylb_count_leaves_ge :
   forall (T : bylb_dtree) (ts : list nat),
     NoDup (map (fun t => bylb_run T (bylb_ft t)) ts) ->
@@ -186,7 +212,7 @@ Proof.
     rewrite <- Hsp. apply Nat.add_le_mono; assumption.
 Qed.
 
-(* ========== 5. 叶数-深度控制与主定理 ========== *)
+(* ========== 5. leaf count versus depth, and the main statements ========== *)
 
 Lemma bylb_leaves_pow_depth :
   forall T : bylb_dtree, bylb_nleaves T <= 2 ^ bylb_depth T.
@@ -206,9 +232,11 @@ Proof.
     lia.
 Qed.
 
-(* 正确性假设取「叶标签即阈值」形：跑完阈值 t 的 oracle 必停在 bylb_dleaf t。 *)
-(* 由此 K+1 个阈值的运行像两两不同（构造子注入），计数核给出叶数 >= K+1， *)
-(* 叶数 <= 2^深度 给出 log2(S K) <= 深度。 *)
+(* the correctness premise takes the form: running the oracle on threshold t
+   must stop at [bylb_dleaf t], the leaf labeled by that same threshold. *)
+(* the run images of the K+1 thresholds are then pairwise distinct by
+   constructor injectivity; the count core gives leaves >= K+1, and
+   leaves <= 2^depth gives Nat.log2 (S K) <= depth. *)
 Theorem bylb_correct_tree_leaves :
   forall (K : nat) (T : bylb_dtree),
     (forall t, t <= K -> bylb_run T (bylb_ft t) = bylb_dleaf t) ->
@@ -235,9 +263,10 @@ Proof.
       apply Nat.le_refl.
 Qed.
 
-(* BY-LB-1 主出口（sigT nat 见证形；witness d := Nat.log2 (S K)）。 *)
-(* 注意：0 < K 前件并非必需——K = 0 时 Nat.log2 1 = 0，平凡成立， *)
-(* 故按无前件的更强形式陈述（自然数全域）。 *)
+(* main exit in sigT nat witness form: the witness is d := Nat.log2 (S K). *)
+(* the premise 0 < K is not needed: for K = 0, Nat.log2 1 = 0 and the depth of
+   every tree is >= 0, so the statement holds without premises over all of
+   nat. *)
 Theorem bylb_lower_bound : forall K : nat,
   sigT (fun d : nat =>
     Nat.log2 (S K) <= d /\
@@ -251,20 +280,22 @@ Proof.
     destruct (bylb_correct_tree_leaves K T Hcorr) as [_ Hlog]. exact Hlog.
 Qed.
 
-(* ========== G4 审计口 ========== *)
+(* ========== assumption checks on the counting family ========== *)
 
 Print Assumptions bylb_count_leaves_ge.
 Print Assumptions bylb_correct_tree_leaves.
 Print Assumptions bylb_lower_bound.
-(* ================= §2 btight_build 族 ================= *)
+(* ================= part 2. the btight_build family ================= *)
 From Stdlib Require Import Arith.Arith Lia.
 
-(* ========== 1. 燃料限步区间折半构造 ========== *)
+(* ========== 1. fuel-limited balanced halving over a threshold interval ========== *)
 
-(* btight_build f lo w：对宽度为 w 的阈值区间 [lo, lo+w-1] 构造平衡二分树。 *)
-(* f 为燃料位：f = 0 或 w <= 1 时返回叶 lo；w = S (S w') 时取中点           *)
-(* m := lo + w'/2：t <= m 时 bylb_ft t m = true 走第三子树（覆盖 [lo, m]）， *)
-(* t > m 时 bylb_ft t m = false 走第二子树（覆盖 [m+1, lo+w-1]）。          *)
+(* [btight_build f lo w] builds a balanced binary tree over the threshold
+   interval [lo, lo+w-1] of width w. *)
+(* f is the fuel: f = 0 or w <= 1 returns the leaf lo; for w = S (S w') the
+   node queries the midpoint m := lo + w'/2, where a threshold t <= m reads
+   true and descends into the subtree over [lo, m], while t > m reads false
+   and descends into the subtree over [m+1, lo+w-1]. *)
 Fixpoint btight_build (f lo w : nat) {struct f} : bylb_dtree :=
   match f with
   | 0 => bylb_dleaf lo
@@ -279,11 +310,12 @@ Fixpoint btight_build (f lo w : nat) {struct f} : bylb_dtree :=
       end
   end.
 
-(* ========== 2. 区间不变量归纳：正确性与燃料深度界 ========== *)
+(* ========== 2. induction on the interval invariant: correctness and the depth bound ========== *)
 
-(* 除法事实引理（两处共用）：父宽 S (S w') <= 2 * 2^f 时，                  *)
-(* 两子宽 S (w'/2) 与 S w' - w'/2 均 <= 2^f，且 w'/2 <= w'。                *)
-(* 奇偶分情形后为纯线性。 *)
+(* division fact used at both call sites: when the parent width S (S w') is at
+   most 2 * 2^f, the two child widths S (w'/2) and S w' - w'/2 are each at
+   most 2^f, and w'/2 <= w'. *)
+(* after the parity case split on w' the arithmetic is purely linear. *)
 Lemma btight_half_fuel : forall (f w' : nat),
   S (S w') <= 2 ^ S f ->
   S (w' / 2) <= 2 ^ f /\ S w' - w' / 2 <= 2 ^ f /\ w' / 2 <= w'.
@@ -309,7 +341,7 @@ Lemma btight_build_spec : forall (f lo w : nat),
   /\ bylb_depth (btight_build f lo w) <= f.
 Proof.
   intros f. induction f as [| f IH]; intros lo w Hw.
-  (* 归纳基：f = 0，则 w <= 1，树为叶 lo。 *)
+  (* base case: f = 0 forces w <= 1, and the tree is the leaf lo. *)
   - assert (Hw1 : w <= 1) by (cbn in Hw; exact Hw).
     destruct w as [| w'].
     + split.
@@ -320,8 +352,10 @@ Proof.
       * intros t Hlo Hhi. cbn [btight_build bylb_run].
         assert (Ht : t = lo) by lia. rewrite Ht. reflexivity.
       * cbn [btight_build bylb_depth]. lia.
-  (* 归纳步：由 f 到 S f；父宽折半成两子宽（btight_half_fuel），       *)
-  (* 正确性按 t <=? lo + w'/2 分流到两子区间，深度取两侧归纳上界。 *)
+  (* step: from f to S f; the parent width splits into the two child widths,
+     bounded by [btight_half_fuel]. *)
+  (* correctness dispatches on t <=? lo + w'/2 between the two child intervals,
+     and the depth bound takes the larger of the two induction bounds. *)
   - destruct w as [|[|w']].
     + split.
       * intros t Hlo Hhi. exfalso. lia.
@@ -347,7 +381,7 @@ Proof.
       * cbn [bylb_depth]. lia.
 Qed.
 
-(* ========== 3. 叶数恰等（与下界侧叶数计数呼应） ========== *)
+(* ========== 3. exact leaf count (matches the leaf count on the lower-bound side) ========== *)
 
 Lemma btight_nleaves_exact : forall (f lo w : nat),
   1 <= w -> w <= 2 ^ f -> bylb_nleaves (btight_build f lo w) = w.
@@ -371,9 +405,10 @@ Proof.
       lia.
 Qed.
 
-(* ========== 4. 合成出口：可达半边主定理 ========== *)
+(* ========== 4. combined exit: the reachability half of the tight bound ========== *)
 
-(* 三联合形式：正确识别 K+1 个阈值位置 + 叶数恰 = S K + 深度 <= S(log2(S K))。 *)
+(* threefold conjunction: the K+1 threshold positions are correctly recognized,
+   the leaf count is exactly S K, and the depth is <= S (Nat.log2 (S K)). *)
 Theorem btight_leaves_tight : forall K : nat,
   sigT (fun T : bylb_dtree =>
     (forall t, t <= K -> bylb_run T (bylb_ft t) = bylb_dleaf t) /\
@@ -394,8 +429,8 @@ Proof.
     + exact Hdep.
 Qed.
 
-(* 目标形（两联合）：存在树，正确识别 K+1 个单调阈值位置，                *)
-(* 且深度 <= S (Nat.log2 (S K))。 *)
+(* target form, a twofold conjunction: some tree correctly recognizes the K+1
+   monotone threshold positions and has depth <= S (Nat.log2 (S K)). *)
 Theorem btight_tight : forall K : nat,
   sigT (fun T : bylb_dtree =>
     (forall t, t <= K -> bylb_run T (bylb_ft t) = bylb_dleaf t) /\
@@ -407,13 +442,13 @@ Proof.
   - exact Hd.
 Qed.
 
-(* 按目标形命名的同体出口（基座件无此名，零冲突）。 *)
+(* the same body exported under the target-form name. *)
 Definition bylb_tight : forall K : nat,
   sigT (fun T : bylb_dtree =>
     (forall t, t <= K -> bylb_run T (bylb_ft t) = bylb_dleaf t) /\
     bylb_depth T <= S (Nat.log2 (S K))) := btight_tight.
 
-(* ========== 5. 公理面自审 ========== *)
+(* ========== assumption checks on the builder family ========== *)
 
 Print Assumptions btight_half_fuel.
 Print Assumptions btight_build_spec.

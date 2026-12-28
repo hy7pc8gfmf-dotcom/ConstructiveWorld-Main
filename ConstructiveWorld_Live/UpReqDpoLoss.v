@@ -1,42 +1,34 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* UpReqDpoLoss.v *)
-(* *)
-(* 目的： DPO 损失的 req 层折叠与最优点刻画。 *)
-(* 主件： rdl_dpo_total_loss_at_star / rdl_dpo_total_loss_star_characterization 最优点刻画。 *)
-(* 依赖： CW_ConstructiveWorld_219、UpReqAlgebra、UpReqAlign、UpReqAlignRestA。 *)
-(* 备注： 奖励、温度与逐点正性为 Variable 前提；折叠外延性 rdl_fold_plus_ext 为构造核。 *)
-(* ============================================================ *)
-
-(* UpReqDpoLoss.v —  完成行动清单第 2 项：dpo_total_loss 簇解冻评估（可行）+ 建设
-   冻结结论（UpReqAlignRestA.v 头注区3）：“total_loss 簇冻结（fold_right_ext 载体，
-     _monotone/_star_characterization (d) 冻结（fold 载体 + nat/list 层 Id 双层并行）。
-   ----------------------------------------------------------------
-   判定书（解冻依据，证据坐标）：
-     ralt_dpo_pair_loss/ralt_dpo_pair_loss_star/ralt_dpo_pair_loss_at_star
-     （UpReqAlignRestA.v L404-462，.vo 出口签名已检验实证）。
-   2. 载体形路径：Id 泛型 fold_right_ext（L20160，{A B : Set} 全称形）的 req
-     伴件不可直建——req 接口无通用 id_cong 字段（函数外延性敏感件，(d) 冻结维持）。
-     ："逐点 req 前提版，语义无变动不冻结"）：fold 递归载体直接归纳，
-     rdl_fold_plus_ext_on（InT 限制形，主件）+ rdl_fold_plus_ext（全称形推论）。
-   3. 结论：total_loss 簇 3 件全部解冻建成为真证（本文件）；Id 泛型 fold_right_ext
-     (d) 冻结维持（泛型形需任意 g 的 compat 场，接口不可表达——诚实边界在案）。
-   ----------------------------------------------------------------
-   上游（全部 .vo 态使用，开节源码不重编）：CW_ConstructiveWorld_219（基座：
-     dpo_total_loss L20152/dpo_total_loss_star L20155/fold_right_ext L20160/
-     dpo_total_loss_at_star L20171/dpo_total_loss_monotone L20181/
-     dpo_total_loss_star_characterization L20199/InT L99）+ UpReqAlgebra（req_minus/
-     req 系代数）+ UpReqAlign（req_pi_star_pos 系）+ UpReqAlignRestA（ralt_* 出口）。
-   诚实签名变化登记表（规划书 §7.4 沿用 RestA 决定）：
-   1. rdl_pair/rdl_pair req 化携带 Hpi 逐点正性见证位（log 前提化，RestA 登记表 1）。
-   2. monotone 逐点前提 le 形与 Id 同位；Hpi1/Hpi2 见证位为诚实新增。
-   3. fold 外延件 (b) 化逐点改述（先例：u2_kl_arg2_ext）；InT 限制形为
-     characterization 的诚实对偶（Id 原件 L20199 逐元素 InT 供给形）。
-   4. 桥假设位自持（RestA 同形，自持纪律）：rdl_log_req_compat /
-     rdl_log_inv_exp_neg_req；节闭后随件出参，使用以 .vo 出口签名为准
-   Set 层语句（req/lt/le 均 Set 值，零 Prop 泄露）；纯 term-mode（req_trans 链 +
-     compat 桥），零模性等变结构依赖（禁词扫描全零面）。
-   ---------------------------------------------------------------- *)
-
+(* ========================================================================= *)
+(* Module   : UpReqDpoLoss                                                  *)
+(* Mission.  The DPO total-loss cluster over a finite preference data set:  *)
+(*            fold extensionality on the req carrier (rdl_fold_plus_ext_on  *)
+(*            with InT-restricted premises, rdl_fold_plus_ext unrestricted),*)
+(*            single-pair loss extensionality (rdl_pair_loss_ext), the      *)
+(*            total loss as the fold of single-pair losses                 *)
+(*            (rdl_dpo_total_loss, rdl_dpo_total_loss_star), equality of    *)
+(*            the total loss at the canonical policy with the star constant *)
+(*            (rdl_dpo_total_loss_at_star), monotonicity under pointwise    *)
+(*            loss domination (rdl_dpo_total_loss_monotone), and the local  *)
+(*            optimality characterization (rdl_dpo_total_loss_star_char).   *)
+(* Dependencies. S01_BaseRing .. S15_TailFEPUp, UpReqAlgebra, UpReqAlign,   *)
+(*            UpReqAlignRestA (ralt_* DPO exports) of this development;     *)
+(*            Stdlib List.                                                  *)
+(* References.  UpReqAlignRestA.v (ralt_* export signatures, section        *)
+(*            premises, global-Real notation block); the upstream           *)
+(*            ConstructiveWorld-Main UpReqDpoLoss.v (statement names kept). *)
+(* Constructivity. Statement faces are Set-carried: req/lt/le abbreviate    *)
+(*            real_eq/real_lt/real_le : Real -> Real -> Set with Real :=    *)
+(*            sigT (fun u : Qseq => cauchy u), the development-wide         *)
+(*            carrier shape; no sigT embedding beyond that mirror. Zero     *)
+(*            axioms, zero admits, no classical or extensional additions.   *)
+(*            No statement is Prop, hence no Qed appears anywhere: all six  *)
+(*            proofs end in Defined (delta-transparent, extraction-ready    *)
+(*            conclusion face). fold_right is instantiated at the concrete  *)
+(*            carrier (Preference -> R) built inside this file.             *)
+(* Build.     rocq c -native-compiler no -q -Q <development root> ""        *)
+(*            UpReqDpoLoss.v.                                               *)
+(* ========================================================================= *)
+From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -55,20 +47,23 @@ Require Import S15_TailFEPUp.
 Require Import UpReqAlgebra.
 Require Import UpReqAlign.
 Require Import UpReqAlignRestA.
-From Stdlib Require Import List.
 Import RealInterfaceEnhancedMod.
 
+(* The interface class of this development is unparameterized; the carrier
+   and the order/equality faces are bound to their global names, matching
+   the notation block of UpReqAlign.v and UpReqAlignRestA.v. *)
+Notation R := Real.
+Notation req := real_eq.
+Notation lt := real_lt.
+Notation le := real_le.
+
 (* ============================================================ *)
-(* ReqDpoLossCore：total_loss 簇 req 化主体节                      *)
-(*   （节参数与 RestA ReqRestACore 逐位对齐 + pref_dataset 第十参） *)
+(* Section ReqDpoLossCore: the total-loss fold over the data set. *)
 (* ============================================================ *)
 Section ReqDpoLossCore.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
 Variable S : Set.
 Variable sumf : (S -> R) -> R.
-(* T4R2 扩位（既有节签调整后）：RestA ralt_pistar 系新出节签 sum_pos 位（T5 既成刀面
-   同形）；Z_align_pos 槽保留（ralt_dpo_pair_loss_at_star 出节签仍在用）。 *)
 Hypothesis rdl_sum_pos :
   forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f).
 Variable reward : S -> R.
@@ -77,7 +72,8 @@ Variable beta_pos : lt zero beta.
 Variable pi_ref : S -> R.
 Variable pi_ref_pos : forall s : S, lt zero (pi_ref s).
 Variable Z_align_pos : lt zero (Z_align_req S sumf reward beta beta_pos pi_ref).
-(* ---- 桥假设位（RestA 同形自持；批 1 ReqLogBridge 接口缺口桥同位） ---- *)
+(* Logarithm compatibility premises; on section close they are read back
+   out as explicit theorem arguments. *)
 Hypothesis rdl_log_req_compat :
   forall (x y : R) (Hx : lt zero x) (Hy : lt zero y),
     req x y -> req (log x Hx) (log y Hy).
@@ -88,7 +84,8 @@ Variable pref_win : Preference -> S.
 Variable pref_lose : Preference -> S.
 Variable pref_dataset : list Preference.
 
-(* ---- δ 透明薄包装（U2 主体同款纪律；出参对齐 RestA .vo 出口签名） ---- *)
+(* ---- Delta-transparent thin wrappers over the DPO exports ---- *)
+
 Definition rdl_pair (pi : S -> R) (Hpi : forall s : S, lt zero (pi s))
            (pref : Preference) : R :=
   ralt_dpo_pair_loss S beta pi_ref pi_ref_pos Preference pref_win pref_lose
@@ -105,17 +102,19 @@ Definition rdl_diff (pi : S -> R) (Hpi : forall s : S, lt zero (pi s))
 Definition rdl_diff_star (pref : Preference) : R :=
   req_minus (reward (pref_win pref)) (reward (pref_lose pref)).
 
+(* The canonical policy and its pointwise positivity witness. *)
 Definition rdl_pistar : S -> R :=
   ralt_pistar S sumf rdl_sum_pos reward beta beta_pos pi_ref pi_ref_pos.
 
 Definition rdl_pistar_pos : forall s : S, lt zero (rdl_pistar s) :=
   ralt_pistar_pos S sumf rdl_sum_pos reward beta beta_pos pi_ref pi_ref_pos.
 
-(* ============ 主件 1：fold 外延 req 载体（(b) 化逐点改述） ============ *)
+(* ============ Main result 1: fold extensionality on the req carrier ============ *)
 
-(* InT 限制形：逐元素 req 前提 ⟹ fold 全体 req。真证：list 归纳 +
-   req_plus_compat 双肢链（头元素换形 + 尾栈归纳运输），零函数外延性。
-   （Id 泛型 fold_right_ext L20160 的 DPO 实例 req 同位；先例 u2_kl_arg2_ext） *)
+(* InT-restricted form: a pointwise req premise on the listed elements
+   transports through the whole fold. Proof: list induction, each step a
+   two-leg req_plus_compat chain (swap the head, then carry the induction
+   invariant through the tail); no function extensionality anywhere. *)
 Lemma rdl_fold_plus_ext_on :
   forall (f g : Preference -> R) (l : list Preference),
     (forall a, InT a l -> req (f a) (g a)) ->
@@ -123,7 +122,7 @@ Lemma rdl_fold_plus_ext_on :
         (fold_right (fun p acc => plus (g p) acc) zero l).
 Proof.
   intros f g l Hpt.
-  induction l as [| p rest IH]; simpl.
+  induction l as [| p rest IH]; cbn [fold_right].
   - exact (req_refl zero).
   - apply (req_trans
              (plus (f p) (fold_right (fun p0 acc => plus (f p0) acc) zero rest))
@@ -139,9 +138,10 @@ Proof.
                (fold_right (fun p0 acc => plus (g p0) acc) zero rest)
                (req_refl (g p))
                (IH (fun a Hin => Hpt a (InT_next a p rest Hin)))).
-Qed.
+Defined.
 
-(* 全称形推论：无 InT 限制的逐点前提版（at_star 使用形；1 行直推） *)
+(* Unrestricted form: a pointwise premise on every element (the shape used
+   by the characterization); one-line corollary of the restricted form. *)
 Lemma rdl_fold_plus_ext :
   forall (f g : Preference -> R) (l : list Preference),
     (forall a, req (f a) (g a)) ->
@@ -150,9 +150,9 @@ Lemma rdl_fold_plus_ext :
 Proof.
   intros f g l Hpt.
   exact (rdl_fold_plus_ext_on f g l (fun a _ => Hpt a)).
-Qed.
+Defined.
 
-(* ============ 定义：总损失 = 单对损失的 fold（基座 L20152/20155 同形） ============ *)
+(* ============ Definitions: the total loss as a fold ============ *)
 
 Definition rdl_dpo_total_loss (pi : S -> R) (Hpi : forall s : S, lt zero (pi s)) : R :=
   fold_right (fun pref acc => plus (rdl_pair pi Hpi pref) acc) zero pref_dataset.
@@ -160,10 +160,11 @@ Definition rdl_dpo_total_loss (pi : S -> R) (Hpi : forall s : S, lt zero (pi s))
 Definition rdl_dpo_total_loss_star : R :=
   fold_right (fun pref acc => plus (rdl_pair_star pref) acc) zero pref_dataset.
 
-(* ============ 辅件：单对损失 req 外延（前提版；characterization 使用） ============ *)
+(* ============ Auxiliary: single-pair loss extensionality ============ *)
 
-(* 逐点差分 req 前提 ⟹ 单对损失 req。真证：log 缺口桥 + one 同位 +
-   exp_neg 兼容（ralt_dpo_pair_loss_at_star RestA L448 的前提版改述） *)
+(* A pointwise premise on the implicit-reward difference transports through
+   the sigmoid cross-entropy: logarithm compatibility premise, then the
+   one-leg and exp_neg compatibility chain. *)
 Lemma rdl_pair_loss_ext :
   forall (pi : S -> R) (Hpi : forall s : S, lt zero (pi s)) (pref : Preference),
     req (rdl_diff pi Hpi pref) (rdl_diff_star pref) ->
@@ -178,9 +179,9 @@ Proof.
            (req_refl one)
            (exp_neg_req_compat_setoid (rdl_diff pi Hpi pref)
                                       (rdl_diff_star pref) Hdiff)).
-Qed.
+Defined.
 
-(* ============ 主件 2：π* 处总损失 = 显式常数（基座 L20171 同位） ============ *)
+(* ============ Main result 2: total loss at the canonical policy ============ *)
 
 Theorem rdl_dpo_total_loss_at_star :
   req (rdl_dpo_total_loss rdl_pistar rdl_pistar_pos) rdl_dpo_total_loss_star.
@@ -193,9 +194,9 @@ Proof.
   exact (ralt_dpo_pair_loss_at_star S sumf rdl_sum_pos reward beta beta_pos
            pi_ref pi_ref_pos Z_align_pos rdl_log_req_compat
            rdl_log_inv_exp_neg_req Preference pref_win pref_lose a).
-Qed.
+Defined.
 
-(* ============ 主件 3：总损失单调性（基座 L20181 同位） ============ *)
+(* ============ Main result 3: monotonicity of the total loss ============ *)
 
 Theorem rdl_dpo_total_loss_monotone :
   forall (pi1 pi2 : S -> R)
@@ -207,14 +208,14 @@ Theorem rdl_dpo_total_loss_monotone :
 Proof.
   intros pi1 pi2 Hpi1 Hpi2 Hpt.
   unfold rdl_dpo_total_loss.
-  induction pref_dataset as [| p rest IH]; simpl.
+  induction pref_dataset as [| p rest IH]; cbn [fold_right].
   - apply le_refl.
   - apply le_plus_compat.
     + exact (Hpt p (InT_here p rest)).
     + apply IH. intros pref Hin. exact (Hpt pref (InT_next pref p rest Hin)).
-Qed.
+Defined.
 
-(* ============ 主件 4：π* 处局部最优性刻画（基座 L20199 同位） ============ *)
+(* ============ Main result 4: local optimality characterization ============ *)
 
 Theorem rdl_dpo_total_loss_star_characterization :
   forall (pi : S -> R) (Hpi : forall s : S, lt zero (pi s)),
@@ -228,19 +229,17 @@ Proof.
   intros a Hin.
   apply rdl_pair_loss_ext.
   exact (Heq a Hin).
-Qed.
+Defined.
 
 End ReqDpoLossCore.
 
-(* ----------------------------------------------------------------
-   - 结果 6 件：rdl_fold_plus_ext_on（主件，(b) 化逐点 req 载体）+
-     rdl_fold_plus_ext（全称形推论）+ rdl_pair_loss_ext（前提版辅件）+
-     rdl_dpo_total_loss_at_star / rdl_dpo_total_loss_monotone /
-     rdl_dpo_total_loss_star_characterization（簇 3 件真证）。
-     另 δ 透明薄包装 6（rdl_pair/_star/_diff/_diff_star/_pistar/_pistar_pos）
-     与定义 2（rdl_dpo_total_loss/_star）不计件数。
-   - Id 泛型 fold_right_ext（L20160）(d) 冻结维持：泛型 {A B} 形需任意
-     fold 函数的 compat 场，req 接口不可表达（函数外延性敏感边界在案）；
-     DPO 实例形已由本件 (b) 化完成。
-   - 使用入口：Require Import UpReqDpoLoss.
-   ---------------------------------------------------------------- *)
+(* ============================================================ *)
+(* Assumption audit: one Print Assumptions per theorem of this piece. *)
+(* ============================================================ *)
+
+Print Assumptions rdl_fold_plus_ext_on.
+Print Assumptions rdl_fold_plus_ext.
+Print Assumptions rdl_pair_loss_ext.
+Print Assumptions rdl_dpo_total_loss_at_star.
+Print Assumptions rdl_dpo_total_loss_monotone.
+Print Assumptions rdl_dpo_total_loss_star_characterization.

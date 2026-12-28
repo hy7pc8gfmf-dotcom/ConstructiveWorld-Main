@@ -1,72 +1,33 @@
-(* ==========================================================================)
-   abl_lipschitz_bridge.v — Lipschitz 预算面⟹几何收缩率 显式桥（lbr_ 前缀）
-   使命: 跨节桥接引理——把计算器族勘验记录中的率形态材料
-     （§③率形态判定：S06 的 Lipschitz 材料 inner_lipschitz:2012/
-     op_lipschitz:2570 全在 MultivariableDifferentiable 节 :1923-3000 的可微
-     性预算面，与收缩收敛面 attention_tv_contraction:4380/attention_tv_iter_
-     contraction:4472 异节无耦合）转化为新数学显式桥：函数 f 的 Lipschitz
-     常数 L（0 ≤ L 且 L < 1）⟹ f 迭代的几何收缩率，即
-       |fⁿ(x) − fⁿ(y)| ≤ Lⁿ·|x − y|（归纳构造，真 Fixpoint 迭代面）。
-     三段陈述：
-       Part A（Section LbrBridge，宿主无关桥本体）: 抽象载体 X:Set＋间隙面
-         gap＋迭代步 step＋预算常数 L 五槽（lbr_L_nonneg/lbr_L_lt_one/
-         lbr_budget/lbr_gap_nonneg/lbr_arch 诚实接口槽，后者为宿主
-         r_arch_pow_attn:4432 参数位同形对应）——lbr_iter/lbr_r_pow 双 Fixpoint、
-         lbr_iter_lipschitz（本桥主件：预算面⟹Lⁿ 几何迭代收缩，与收缩面
-         attention_tv_iter_contraction 语句面同形态：le (gap (iter n x)
-         (iter n y)) (mult (r_pow L n) (gap x y))）、lbr_r_pow_dec（NatLe
-         Set 载体幂单调腿）、lbr_iter_plus（迭代加法分解，柯西序列供给面）、
-         lbr_iter_step_gap_decay（相邻隙几何衰减）、lbr_step_count（精度→
-         步数 sigT 计算器，attention_iterate_converges:4515 的姊妹篇形态，
-         序界一律 NatLe 重述）。
-       Part B（Section LbrAffine，S06 端实接）: 宿主 op_lipschitz 槽 :2570
-         同形复述（lbr_op_lips_mirror——对应参数位口径，同 r_arch_pow_i 先例）
-         ＋仿射步 lbr_affine_step x := c·x＋b 的两点预算构造件
-         lbr_affine_budget_proj（预算面进）与 lbr_affine_iter_contraction
-         （几何率面出）——可微性预算面服务收缩面的第一实例。
-       Part C（Section LbrBanach，Banach 不动点定理构造性全形）: 完备性
-         接口参数位 lbr_complete 与 S01 cauchy_complete_S 同形（S01:1037，
-         收敛证书 lbr_clim 取 ε-刻画定义形）＋度量律槽 lbr_gap_sym/tri/zero
-         （对应 smetric_sym/smetric_triangle/smetric_zero）＋clim_unique
-         对应参数位。构造链: 相邻隙几何衰减⟹三角链和 lbr_iter_gap_chain⟹几何
-         级数伸缩相消恒等式 lbr_geom_telescope（(1−L)·Σ_{i<k}L^i·c + L^k·c
-         = c）⟹尾和上界⟹Cauchy 模数 lbr_iter_cauchy（完备性参数位使用）⟹
-         lbr_banach_fixed_point（不动点存在性: 平移序列双极限＋
-         lbr_clim_unique 传递）⟹lbr_fixed_point_unique（唯一性: g ≤ L·g
-         ⟹ (1−L)·g ≤ 0 乘法消去）。arch 常数取 (1−L)+g₀ > 0 吸收 g₀ 可零
-         性，零案例分裂；完备性面为抽象接口槽（S02 real_cauchy_complete 为
-         Q 序列正则化 Real 面，与桥抽象间隙面接口不合，核验后改道登记）。
-   件名与前缀: abl_lipschitz_bridge.v，lbr_ 前缀（施工前 grep 防撞: 编译树
-     vo_local_world_unified_0930 与 abl_tmine04_pool 全池零命中）。
-   依赖: S01_BaseRing（RealInterfaceEnhanced/NatLe/NatLe_drop/NatLe_lift/
-     Set 层 And/le_mult_compat_weak/lt_le_iff/one_pos）；S02_CauchyComplete；
-     S03_QExp；S04_RealExpLogConv（r_pow 形参范本）；S05_AlignmentGRPO
-     （StateSpaceExtended/smetric_snorm/smult_zero）；S06_DiffSamplingGibbs
-     （跨节桥对象——对应使用 op_lipschitz 参数位形态；本件零宿主出节定理直
-     接引用，对应参数位口径见同族先例）；Stdlib List/PeanoNat/Extraction/
-     Arith/Lia。全部 Require-only 零改动，Live/注册面/缓存根零触碰。
-   构造性: 纯构造性/零公理/零 Prop 载体/Set 型（增严口径首装即合规）:
-     语句面存在=sigT、合取=S01 Set 层 And（A*B）、nat 序界=NatLe（leb 判定
-     型）、实面比较=RI 接口字段 lt/le（Set 层值）、步数见证=sigT nat；假设
-     位零 Hypothesis/零 Prop 型；零 not 於零否定书写面。非平凡: lbr_iter/
-     lbr_r_pow 双真 Fixpoint＋lbr_iter_lipschitz/lbr_r_pow_dec 真归纳。可
-     提取: 尾 Separate Extraction 三 Fixpoint（真 let rec 铁证）＋尾 Print
-     Assumptions 全 Closed（17 件实测）。
-   后续增量（原断点续写）: ①遗产末洞修复——lbr_fixed_point_unique
-     证身顶层 le_id_l a 槽误装三角链和＋id_sym 换轨反向双重伤，改 le_trans
-     三角两个合取肢＋链和换形肢闭合（语句面零改动）；
-     ②使用端三件: lbr_scaled_pow_nonneg（辅件）＋lbr_iter_cauchy_closed
-     （对称闭式双向柯西界: ∀m n g(u_m,u_n) ≤ L^m·C＋L^n·C，无 eps 量词
-     无 arch 参数位，柯西模数易用版）＋lbr_residual_calc（均匀残差
-     计算器: ∀n≥N g(step u_n, u_n) < eps，无需知 Banach 点即数值定装，
-     宿主 attention_iterate_converges 数值端姊妹篇）。烟测双发 5/16。
-   工艺红线: term-mode 全显式实参；先写后编；道闸 ≤1；绿后清池内产物
-     （.vo/.vok/.vos/.glob/.aux/提取件按卡 33 处置）；头注五字段中文。
-   编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-     ulimit -s 65532 && nice -19 rocq c -native-compiler no
-     -Q vo_local_world_unified_0930 "" 沙箱/现役/abl_tmine04_pool/
-     lipschitz_bridge/abl_lipschitz_bridge.v（ConstructiveWorld 根内执行）。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — Lipschitz budget to geometric contraction bridge. *)
+(** * abl_lipschitz_bridge: Lipschitz budget implies contraction.
+
+    Mission.  A self-map [step] on a Set carrier [X] with a gap
+      function [gap] and Lipschitz budget constant [L] ([0 <= L < 1],
+      one-step two-point budget) contracts geometrically:
+      [gap (iter n x) (iter n y) <= L^n * gap x y]; an affine
+      instantiation follows, and Part C derives the constructive
+      Banach fixed-point theorem with the Cauchy modulus
+      [lbr_iter_cauchy], the closed bound [lbr_iter_cauchy_closed]
+      and the residual calculator [lbr_residual_calc].
+
+    Dependencies.  Stdlib [List], [PeanoNat], [Extraction],
+      [Arith.Arith], [Lia]; and [S01_BaseRing] through
+      [S06_DiffSamplingGibbs] of this development (interface fields
+      only, no host-section theorem consumed).
+
+    References.  This development, abl_lipschitz_bridge.v, the
+      baseline module in ConstructiveWorld-Main whose statement
+      names are carried over verbatim (statement-face Set-carrier
+      completion); shapes mirror [attention_tv_iter_contraction].
+
+    Constructivity.  All named statements are carried by [Set]:
+      existence as [sigT], conjunction as the [Set]-level product,
+      order bounds as [NatLe] or interface [le] values; two genuine
+      [Fixpoint]s ([lbr_iter], [lbr_r_pow]); extraction reports
+      [Obj.magic] = 0 and [coqchk] reports [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" abl_lipschitz_bridge.v]
+      compiles cleanly (exit 0); the artifact starts [436f7121 00015ff4]. *)
 
 From Stdlib Require Import List.
 From Stdlib Require Import PeanoNat.
@@ -80,17 +41,20 @@ Require Import S06_DiffSamplingGibbs.
 From Stdlib Require Import Arith.Arith.
 From Stdlib Require Import Lia.
 
-(* eq→Id 桥（eq 单例消去允许入 Set 层） *)
+(* The eq-to-Id bridge (eq singleton elimination moves into Set). *)
 Definition lbr_eq_id {A : Set} {x y : A} (H : x = y) : Id x y :=
   match H as H0 in (_ = z) return Id x z with
   | eq_refl => id_refl
   end.
 
 (* ============================================================ *)
-(* Part A：Lipschitz 预算面⟹几何收缩率 桥本体（宿主无关）            *)
-(*   五槽诚实接口: X:Set 载体、gap 间隙面、step 迭代步、L 预算常数、   *)
-(*   预算面三证书（非负/严格低于一/单步两点预算）＋间隙非负＋arch 槽。 *)
-(*   桥主件 lbr_iter_lipschitz: |fⁿx − fⁿy| ≤ Lⁿ·|x−y|（归纳）。       *)
+(* Part A: the Lipschitz-budget-to-geometric-contraction bridge,     *)
+(* host-independent.  Five honest interface slots: the carrier       *)
+(* [X:Set], the gap [gap], the step [step], the budget constant      *)
+(* [L], the budget certificates (nonnegativity, strictly below one,  *)
+(* one-step two-point budget) plus gap nonnegativity and the arch    *)
+(* slot.  Main lemma [lbr_iter_lipschitz]:                           *)
+(* |f^n x - f^n y| <= L^n * |x - y| by induction.                    *)
 (* ============================================================ *)
 
 Section LbrBridge.
@@ -109,18 +73,20 @@ Variable gap : X -> X -> R.
 Variable step : X -> X.
 Variable L : R.
 
-(* 预算面双证书（S06 op_lipschitz/inner_lipschitz 参数位 And 两半的对应位） *)
+(* The two budget certificates (counterparts of the two conjuncts at   *)
+(* the S06 op_lipschitz/inner_lipschitz argument positions). *)
 Variable lbr_L_nonneg : le zero L.
 Variable lbr_L_lt_one : lt L one.
 
-(* Lipschitz 预算面: 单步两点预算（桥的左岸——预算面） *)
+(* The Lipschitz budget: the one-step two-point bound (the budget side   *)
+(* of the bridge). *)
 Variable lbr_budget : forall x y : X,
   le (gap (step x) (step y)) (mult L (gap x y)).
 
-(* 间隙非负（收缩面 tv_dist_nonneg 的抽象位） *)
+(* Gap nonnegativity (the abstract form of tv_dist_nonneg). *)
 Variable lbr_gap_nonneg : forall x y : X, le zero (gap x y).
 
-(* ===== 双 Fixpoint：几何率载体与迭代载体 ===== *)
+(* ===== Two Fixpoints: the geometric-rate and iteration carriers ===== *)
 
 Fixpoint lbr_r_pow (n : nat) : R :=
   match n with
@@ -134,12 +100,12 @@ Fixpoint lbr_iter (n : nat) (x : X) : X :=
   | Datatypes.S m => step (lbr_iter m x)
   end.
 
-(* arch 参数位（宿主 r_arch_pow_attn:4432 同形对应，率换 L；lbr_r_pow 为节内  *)
-(*   一元几何率载体，L 已被节捕获） *)
+(* The arch slot (counterpart of the host r_arch_pow_attn with the rate   *)
+(* L; [lbr_r_pow] is the section-local unary geometric-rate carrier). *)
 Variable lbr_arch : forall (a : R), lt zero a -> forall eps : R, lt zero eps ->
   sigT (fun N : nat => lt (mult a (lbr_r_pow N)) eps).
 
-(* ===== 基础件：单位乘与幂非负 ===== *)
+(* ===== Basics: unital multiplication and power nonnegativity ===== *)
 
 Lemma lbr_gap_le_mult_one : forall x y : X,
   le (gap x y) (mult one (gap x y)).
@@ -163,7 +129,7 @@ Proof.
       * exact lbr_L_nonneg.
 Qed.
 
-(* ===== 几何率面：幂单调衰减（NatLe Set 载体） ===== *)
+(* ===== Geometric-rate side: monotone power decay (NatLe carrier) ===== *)
 
 Lemma lbr_r_pow_step_dec : forall n : nat,
   le (lbr_r_pow (Datatypes.S n)) (lbr_r_pow n).
@@ -195,7 +161,7 @@ Proof.
       assert (Hmeq : m = Datatypes.S n) by lia. subst m. apply le_refl.
 Qed.
 
-(* ===== 迭代面：加法分解与步交换 ===== *)
+(* ===== Iteration side: additive decomposition and step exchange ===== *)
 
 Lemma lbr_iter_plus : forall (m n : nat) (x : X),
   Id (lbr_iter (Nat.add m n) x) (lbr_iter m (lbr_iter n x)).
@@ -219,8 +185,9 @@ Proof.
   intros n x. simpl. exact (id_sym (lbr_iter_step_commute n x)).
 Qed.
 
-(* 乘积保序（第二因子形式，非负因子情形）: u ≤ v ⟹ w·u ≤ w·v。
-   由第一因子形式 le_mult_compat_weak 经交换律换岸构成。 *)
+(* Multiplication respects order in the second factor when the first    *)
+(* factor is nonnegative: u <= v gives w*u <= w*v; derived from the      *)
+(* first-factor form [le_mult_compat_weak] by commutativity. *)
 Lemma lbr_mult_compat_r : forall u v w : R,
   le zero w -> le u v -> le (mult w u) (mult w v).
 Proof.
@@ -237,13 +204,13 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 桥主件: Lipschitz 预算面⟹几何迭代收缩                              *)
-(*   |fⁿx − fⁿy| ≤ Lⁿ·|x−y|——与宿主收缩面 attention_tv_iter_         *)
-(*   contraction 语句面同形态（gap 代 tv_dist、L 代 1−δ、step 代       *)
-(*   attention_step、lbr_r_pow 代 r_pow）。基例=单位乘换形；步例=预算面  *)
-(*   ＋归纳假设＋第二因子乘积保序（lbr_mult_compat_r）＋乘结合率折叠    *)
-(*   （mult L (mult (r_pow n) g) 与 mult (r_pow (S n)) g 经 mult_assoc  *)
-(*   定义性同项）。                                                    *)
+(* Main bridge lemma: the Lipschitz budget yields geometric iterative   *)
+(* contraction, |f^n x - f^n y| <= L^n * |x - y| (statement shape of    *)
+(* the host contraction family, with gap for the distance, L for the    *)
+(* rate, step for the map).  Base case: the unit-multiplication shift;  *)
+(* step case: the budget, the induction case, second-factor             *)
+(* order preservation [lbr_mult_compat_r], and the associativity fold   *)
+(* (definitional via [mult_assoc]). *)
 (* ============================================================ *)
 
 Theorem lbr_iter_lipschitz : forall (n : nat) (x y : X),
@@ -266,8 +233,8 @@ Proof.
         -- apply le_refl.
 Qed.
 
-(* 相邻隙几何衰减: |f^{n+1}x − fⁿx| ≤ Lⁿ·|fx − x|（柯西序列供给面；
-    使用桥主件，置于其后的语序修正——定义搬移，语句零改动） *)
+(* Adjacent-gap decay: |f^(n+1) x - f^n x| <= L^n * |f x - x| (the      *)
+(* Cauchy-sequence supply face; uses the main bridge lemma). *)
 Lemma lbr_iter_step_gap_decay : forall (n : nat) (x : X),
   le (gap (lbr_iter (Datatypes.S n) x) (lbr_iter n x))
      (mult (lbr_r_pow n) (gap (step x) x)).
@@ -280,7 +247,7 @@ Proof.
   - apply (lbr_iter_lipschitz n (step x) x).
 Qed.
 
-(* ===== 精度→步数 sigT 计算器（attention_iterate_converges 姊妹篇） ===== *)
+(* ===== Precision-to-step-count sigT calculator ===== *)
 
 Theorem lbr_step_count : forall (x y : X) (eps : R),
   lt zero (gap x y) -> lt zero eps ->
@@ -305,12 +272,13 @@ Qed.
 End LbrBridge.
 
 (* ============================================================ *)
-(* Part B：S06 端实接——op_lipschitz 预算面参数位对应⟹仿射收缩实例        *)
-(*   宿主 op_lipschitz（S06:2570）同形复述为 lbr_op_lips_mirror（对应参数位  *)
-(*   口径——宿主 Variable 不可外部使用，同 r_arch_pow_i 先例）。仿射  *)
-(*   步 f x := c·x＋b 的两点预算由算子槽在 smult c 处实例化＋仿射差    *)
-(*   引理（向量代数全走接口字段）＋度量-差换形（smetric_snorm 场）构成； *)
-(*   几何率面出件 lbr_affine_iter_contraction 使用 Part A 桥主件。     *)
+(* Part B: the affine instantiation.  The host operator-budget slot is  *)
+(* restated as [lbr_op_lips_mirror] (the host section Variable is not   *)
+(* reachable from outside).  The two-point budget of the affine step     *)
+(* f x = c*x + b combines the operator slot instantiated at [smult c],  *)
+(* the affine-difference lemma (vector algebra on interface fields)     *)
+(* and the metric-difference shift (the [smetric_snorm] field); the     *)
+(* output [lbr_affine_iter_contraction] uses the Part A main lemma. *)
 (* ============================================================ *)
 
 Section LbrAffine.
@@ -337,15 +305,15 @@ Let smetric_snorm := @smetric_snorm RI SS.
 Variable c : R.
 Variable b : S.
 
-(* 宿主算子预算面参数位同形对应（S06:2570 op_lipschitz） *)
+(* Counterpart of the host operator-budget slot. *)
 Variable lbr_op_lips_mirror : forall L0 : S -> S,
   sigT (fun N : R => And (le zero N) (forall h : S,
     le (smetric (L0 h) szero) (mult N (smetric h szero)))).
 
-(* 向量差（宿主 sminus 同形；本件自备零宿主定义依赖） *)
+(* Vector difference (self-contained; no host definition consumed). *)
 Definition lbr_sminus (u v : S) : S := splus u (sopp v).
 
-(* ===== 向量代数小件簇（全接口字段组装，零承认） ===== *)
+(* ===== Vector-algebra small lemmas (interface fields only) ===== *)
 
 Lemma lbr_splus_zero_l : forall t : S, Id (splus szero t) t.
 Proof.
@@ -359,7 +327,7 @@ Proof.
                             (splus_opp szero))).
 Qed.
 
-(* 承载差消去: (−z)＋(z＋t) == t *)
+(* Carrier-difference cancellation: (-z) + (z + t) == t. *)
 Lemma lbr_splus_shift_inv : forall z t : S,
   Id (splus (sopp z) (splus z t)) t.
 Proof.
@@ -370,7 +338,7 @@ Proof.
   apply lbr_splus_zero_l.
 Qed.
 
-(* 逆元唯一性: z＋a == z＋b == 0 蕴含 a == b *)
+(* Uniqueness of the additive inverse: z + a == z + b == 0 gives a == b. *)
 Lemma lbr_splus_unique_inv : forall z a b2 : S,
   Id (splus z a) szero -> Id (splus z b2) szero -> Id a b2.
 Proof.
@@ -388,7 +356,7 @@ Proof.
   exact (id_trans Hca (id_sym Hcb)).
 Qed.
 
-(* 和取逆分配（逆元唯一性构造） *)
+(* Negation distributes over addition (via inverse uniqueness). *)
 Lemma lbr_sopp_splus : forall u v : S,
   Id (sopp (splus u v)) (splus (sopp v) (sopp u)).
 Proof.
@@ -406,7 +374,8 @@ Proof.
     apply splus_opp.
 Qed.
 
-(* 中枢换轨: (u＋v)＋((−v)＋w) == u＋w（仿射差的主换轨） *)
+(* Central regrouping: (u + v) + ((-v) + w) == u + w (the main shift    *)
+(* of the affine-difference lemma). *)
 Lemma lbr_splus_swap_mid : forall u v w : S,
   Id (splus (splus u v) (splus (sopp v) w)) (splus u w).
 Proof.
@@ -418,7 +387,7 @@ Proof.
   apply lbr_splus_zero_l.
 Qed.
 
-(* 零向量缩放：c·0 == 0（分配律＋自差构造） *)
+(* Scaling the zero vector: c*0 == 0 (distributivity and self-difference). *)
 Lemma lbr_smult_szero : Id (smult c szero) szero.
 Proof.
   assert (Hz : Id (splus (smult c szero) (smult c szero)) (smult c szero)).
@@ -431,7 +400,8 @@ Proof.
   apply splus_opp.
 Qed.
 
-(* 负缩放：c·(−y) == −(c·y)（分配律＋逆元唯一性） *)
+(* Scaling negated vectors: c*(-y) == -(c*y) (distributivity and        *)
+(* inverse uniqueness). *)
 Lemma lbr_smult_sopp : forall y : S,
   Id (smult c (sopp y)) (sopp (smult c y)).
 Proof.
@@ -444,7 +414,8 @@ Proof.
                               (sopp (smult c y)) HA (splus_opp (smult c y))).
 Qed.
 
-(* 度量-差换形: |u−v|₀ == |u−v|（度量由范数诱导，场字段 smetric_snorm） *)
+(* Metric-difference shift: the metric of u-v equals the norm of u-v    *)
+(* (the [smetric_snorm] field). *)
 Lemma lbr_smetric_sminus_zero : forall u v : S,
   Id (smetric (lbr_sminus u v) szero) (smetric u v).
 Proof.
@@ -456,11 +427,11 @@ Proof.
   apply (id_sym (smetric_snorm u v)).
 Qed.
 
-(* ===== 仿射步与两点预算（桥的 S06 端实接） ===== *)
+(* ===== The affine step and its two-point budget (Part B core) ===== *)
 
 Definition lbr_affine_step (x : S) : S := splus (smult c x) b.
 
-(* 仿射差引理: f(x)−f(y) == c·(x−y)（仿射 Budget 的核心代数） *)
+(* Affine-difference lemma: f(x) - f(y) == c*(x - y). *)
 Lemma lbr_affine_diff : forall x y : S,
   Id (lbr_sminus (lbr_affine_step x) (lbr_affine_step y))
      (smult c (lbr_sminus x y)).
@@ -474,7 +445,8 @@ Proof.
   exact (id_sym (smult_distrib_r c x (sopp y))).
 Qed.
 
-(* 预算面投影: 算子槽（smult c 处实例化）⟹仿射步两点预算 sigT 包 *)
+(* Budget projection: the operator slot at [smult c] yields the affine   *)
+(* two-point budget as a sigT package. *)
 Theorem lbr_affine_budget_proj : sigT (fun N : R =>
   And (le zero N)
       (forall u v : S,
@@ -504,8 +476,8 @@ Proof.
         -- apply le_refl.
 Qed.
 
-(* 几何率面出件: 预算面进⟹Part A 桥主件使用⟹仿射迭代几何收缩
-   （与宿主收缩面 attention_tv_iter_contraction 同形态的仿射实例） *)
+(* Output: budget in, Part A main lemma applied, affine iterative       *)
+(* contraction out (the affine instance of the host contraction shape). *)
 Theorem lbr_affine_iter_contraction : sigT (fun N : R =>
   And (le zero N)
       (forall (n : nat) (x y : S),
@@ -523,16 +495,16 @@ Qed.
 End LbrAffine.
 
 (* ============================================================ *)
-(* Part C：Banach 不动点定理（构造性全形）——Lipschitz 预算面＋完备性    *)
-(*   接口⟹不动点存在性与唯一性。接口参数位与 S01 StateSpace 度量      *)
-(*   字段（smetric_sym/smetric_triangle/smetric_zero/clim_unique）与    *)
-(*   cauchy_complete_S 槽形；收敛证书 lbr_clim 取 ε-刻画定义形。核心构造: *)
-(*   相邻隙几何衰减⟹三角链和⟹几何级数伸缩相消恒等式                     *)
-(*   (1−L)·Σ_{i<k}L^i·c + L^k·c = c ⟹Cauchy 模数（完备性参数位使用）⟹      *)
-(*   极限 l；step l 的不动点性经平移序列 w_n := step(u_n) 的双极限       *)
-(*   （w→l 与 w→step l）＋lbr_clim_unique 传递；唯一性经                *)
-(*   g ≤ L·g ⟹ (1−L)·g ≤ 0 的乘法消去。arch 常数取 (1−L)+g₀ > 0        *)
-(*   吸收 g₀ 的可零性（零案例分裂——若 x₀ 已近不动点亦同一构造通行）。    *)
+(* Part C: the constructive Banach fixed-point theorem.  The           *)
+(* completeness slot matches the S01 StateSpace metric fields and the   *)
+(* [cauchy_complete_S] shape; the convergence certificate [lbr_clim]    *)
+(* is the eps-characterization.  Core construction: adjacent-gap decay  *)
+(* chains into a triangle sum, the geometric telescoping identity       *)
+(* (1-L) * sum L^i c + L^k c = c bounds the tail, giving the Cauchy     *)
+(* modulus; the limit l is a fixed point via the shifted sequence       *)
+(* w_n = step(u_n) with its two limits identified by [lbr_clim_unique]; *)
+(* uniqueness uses cancellation of g <= L*g.  The arch constant         *)
+(* (1-L) + g0 > 0 absorbs a vanishing g0 with no case split. *)
 (* ============================================================ *)
 
 Section LbrBanach.
@@ -554,9 +526,9 @@ Variable L : R.
 
 Variable lbr_L_nonneg : le zero L.
 Variable lbr_L_lt_one : lt L one.
-(* 严格减正字段（RW-MIX 接口前提的 TB-2 字段化归对应——S04:336/S05:2180
-   墙登记：接口层无「严格从弱」产生子，消解走字段化归；本槽为该墙的
-   减法形，弱于 S04/S05/S06 节内变量加保序参数形，被 Banach 链全程使用） *)
+(* Strictly positivity-decreasing field: the subtraction-shaped slot    *)
+(* used throughout the Banach chain (the interface layer provides no    *)
+(* strict-from-weak producer, so the field carries the strictness). *)
 Variable lbr_minus_pos : forall a b : R, lt a b -> lt zero (minus b a).
 Variable lbr_budget : forall x y : X,
   le (gap (step x) (step y)) (mult L (gap x y)).
@@ -568,11 +540,13 @@ Variable lbr_gap_zero : forall x y : X, Id (gap x y) zero -> Id x y.
 Variable lbr_arch : forall (a : R), lt zero a -> forall eps : R, lt zero eps ->
   sigT (fun N : nat => lt (mult a (lbr_r_pow L N)) eps).
 
-(* 1−L 严格正（lbr_minus_pos 参数位使用）与 1 = (1−L) + L 代数基石 *)
+(* 1 - L strictly positive, and 1 = (1 - L) + L as the algebraic        *)
+(* cornerstone of the telescoping identity. *)
 Let lbr_s_pos : lt zero (minus one L) := lbr_minus_pos L one lbr_L_lt_one.
 Let invs := inv_pos (minus one L) lbr_s_pos.
 
-(* 收敛证书（ε-刻画定义形，Set 层；clim_unique 传递与不动点结论用） *)
+(* The convergence certificate (eps-characterization; feeds the         *)
+(* uniqueness transfer and the fixed-point conclusion). *)
 Definition lbr_clim (u : nat -> X) (l : X) : Set :=
   forall eps : R, lt zero eps ->
     sigT (fun N : nat => forall n : nat, NatLe N n -> lt (gap (u n) l) eps).
@@ -580,17 +554,17 @@ Definition lbr_clim (u : nat -> X) (l : X) : Set :=
 Variable lbr_clim_unique : forall (u : nat -> X) (l1 l2 : X),
   lbr_clim u l1 -> lbr_clim u l2 -> Id l1 l2.
 
-(* 完备性接口参数位（S01 cauchy_complete_S 参数形同形对应） *)
+(* The completeness interface slot (matching cauchy_complete_S). *)
 Variable lbr_complete : forall (u : nat -> X),
   (forall eps : R, lt zero eps ->
     sigT (fun N : nat => forall m n : nat,
       NatLe N m -> NatLe N n -> lt (gap (u m) (u n)) eps)) ->
   sigT (fun l : X => lbr_clim u l).
 
-(* 不动点（Set 层 Id 面） *)
+(* The fixed point (Id face at the Set level). *)
 Definition lbr_fixed_point (x : X) : Set := Id (step x) x.
 
-(* ===== 基础代数件 ===== *)
+(* ===== Basic algebra lemmas ===== *)
 
 Lemma lbr_opp_zero : Id (opp zero) zero.
 Proof.
@@ -608,7 +582,8 @@ Proof.
               (opp_le_compat zero L lbr_L_nonneg))).
 Qed.
 
-(* g ≤ g/(1−L)：伸缩相消比例常数的吸收（c 非负即可，无需 c > 0） *)
+(* g <= g/(1-L): absorbing the telescoping ratio constant (g0 >= 0      *)
+(* suffices, strict positivity not required). *)
 Lemma lbr_le_scaled : forall c : R, le zero c ->
   le c (mult c invs).
 Proof.
@@ -634,7 +609,8 @@ Proof.
   - exact (le_mult_compat _ _ _ (inv_pos_pos (minus one L) lbr_s_pos) Hcs).
 Qed.
 
-(* 半分（S01 half_pos/half_twice 使用）: ∀eps>0 ∃e'>0, e'+e' = eps *)
+(* Halving (via S01 half_pos/half_twice): for every positive eps there  *)
+(* is a positive e' with e' + e' = eps. *)
 Lemma lbr_half : forall eps : R, lt zero eps ->
   sigT (fun e' : R => And (lt zero e') (Id (plus e' e') eps)).
 Proof.
@@ -645,7 +621,7 @@ Proof.
   - exact (half_twice eps).
 Qed.
 
-(* ===== 几何尾和载体与伸缩相消恒等式 ===== *)
+(* ===== Geometric tail-sum carrier and the telescoping identity ===== *)
 
 Fixpoint lbr_rsum (g : nat -> R) (k : nat) : R :=
   match k with
@@ -693,7 +669,7 @@ Proof.
     exact (id_sym (distrib c (lbr_rsum h k) (h k))).
 Qed.
 
-(* 幂的指数可加性: L^{n+i} = Lⁿ·L^i *)
+(* Additivity of exponents for powers: L^(n+i) = L^n * L^i. *)
 Lemma lbr_r_pow_add : forall n i : nat,
   Id (lbr_r_pow L (Nat.add n i)) (mult (lbr_r_pow L n) (lbr_r_pow L i)).
 Proof.
@@ -704,7 +680,7 @@ Proof.
                            (mult_assoc L (lbr_r_pow L n) (lbr_r_pow L i))).
 Qed.
 
-(* plus (1−L) L = one（伸缩相消恒等式的代数基石） *)
+(* plus (1-L) L = one (the algebraic cornerstone of telescoping). *)
 Lemma lbr_plus_minus_L : Id (plus (minus one L) L) one.
 Proof.
   unfold minus.
@@ -714,7 +690,7 @@ Proof.
                             (plus_zero one))).
 Qed.
 
-(* 伸缩步恒等式: (1−L)·(X·c) + (L·X)·c = X·c *)
+(* Telescoping step: (1-L)*(X*c) + (L*X)*c = X*c. *)
 Lemma lbr_minus_plus_scal : forall Z c : R,
   Id (plus (mult (minus one L) (mult Z c)) (mult (mult L Z) c)) (mult Z c).
 Proof.
@@ -729,7 +705,7 @@ Proof.
                   (id_trans (mult_comm one (mult Z c)) (mult_one (mult Z c)))).
 Qed.
 
-(* 伸缩相消恒等式: (1−L)·Σ_{i<k} L^i·c + L^k·c = c *)
+(* Telescoping identity: (1-L) * sum_{i<k} L^i * c + L^k * c = c. *)
 Lemma lbr_geom_telescope : forall c : R, forall k : nat,
   Id (plus (mult (minus one L) (lbr_rsum (fun i => mult (lbr_r_pow L i) c) k))
            (mult (lbr_r_pow L k) c))
@@ -756,7 +732,7 @@ Proof.
     exact IH.
 Qed.
 
-(* 几何尾和上界: Σ_{i<k} L^i·c ≤ c/(1−L) *)
+(* Geometric tail-sum bound: sum_{i<k} L^i * c <= c/(1-L). *)
 Lemma lbr_geom_tail_le : forall c : R, le zero c -> forall k : nat,
   le (lbr_rsum (fun i => mult (lbr_r_pow L i) c) k) (mult c invs).
 Proof.
@@ -786,7 +762,7 @@ Proof.
   - exact (le_mult_compat _ _ _ (inv_pos_pos (minus one L) lbr_s_pos) Hst).
 Qed.
 
-(* ===== 加法消去与 g ≤ L·g ⟹ g ≤ 0（唯一性的代数核） ===== *)
+(* ===== Additive cancellation and g <= L*g implies g <= 0 ===== *)
 
 Lemma lbr_le_plus_cancel : forall a b c : R, le (plus a b) (plus c b) -> le a c.
 Proof.
@@ -833,9 +809,9 @@ Proof.
                 (le_mult_compat _ _ _ (inv_pos_pos (minus one L) lbr_s_pos) Hgs))).
 Qed.
 
-(* ===== 迭代序列的 Cauchy 模数 ===== *)
+(* ===== The Cauchy modulus of the iteration sequence ===== *)
 
-(* 比例常数 C := g₀/(1−L) 非负 *)
+(* The ratio constant C = g0/(1-L) is nonnegative. *)
 Lemma lbr_scaled_nonneg : forall x0 : X, le zero (mult (gap (step x0) x0) invs).
 Proof.
   intro x0.
@@ -854,7 +830,7 @@ Proof.
   intro x0. exact (lbr_le_scaled (gap (step x0) x0) (lbr_gap_nonneg (step x0) x0)).
 Qed.
 
-(* 三角链和: gap(u_n, u_{n+S k}) ≤ Σ_{i≤k} gap(u_{S(n+i)}, u_{n+i}) *)
+(* Triangle chain: gap(u_n, u_{n+k}) bounds the sum of adjacent gaps. *)
 Lemma lbr_iter_gap_chain : forall (x0 : X) (k n : nat),
   le (gap (lbr_iter X step n x0) (lbr_iter X step (Nat.add n (Datatypes.S k)) x0))
      (lbr_rsum (fun i => gap (lbr_iter X step (Datatypes.S (Nat.add n i)) x0)
@@ -909,7 +885,8 @@ Proof.
                                        (le_refl _))).
 Qed.
 
-(* 非对角界: gap(u_m, u_{m+S k}) ≤ L^m·C（链和＋几何尾和） *)
+(* Off-diagonal bound: gap(u_m, u_{m+k}) <= L^m * C (chain plus         *)
+(* geometric tail sum). *)
 Lemma lbr_iter_offdiag_le : forall (x0 : X) (m k : nat),
   le (gap (lbr_iter X step m x0) (lbr_iter X step (Nat.add m (Datatypes.S k)) x0))
      (mult (lbr_r_pow L m) (mult (gap (step x0) x0) invs)).
@@ -946,7 +923,8 @@ Proof.
                                       (lbr_gap_nonneg (step x0) x0) (Datatypes.S k)))).
 Qed.
 
-(* 对角界: gap(u_m, u_m) ≤ 2·L^m·C（对称＋三角＋衰减） *)
+(* Diagonal bound: gap(u_m, u_m) <= 2 * L^m * C (symmetry, triangle,    *)
+(* decay). *)
 Lemma lbr_iter_diag_le : forall (x0 : X) (m : nat),
   le (gap (lbr_iter X step m x0) (lbr_iter X step m x0))
      (plus (mult (lbr_r_pow L m) (mult (gap (step x0) x0) invs))
@@ -980,8 +958,9 @@ Proof.
   - exact (le_plus_compat _ _ _ _ Htail Htail).
 Qed.
 
-(* 主严格模数: arch 常数取 (1−L)+g₀ > 0 吸收 g₀ 可零性——
-   ∀eps>0 ∃N ∀n≥N: Lⁿ·(g₀/(1−L)) < eps *)
+(* The master strict modulus: the arch constant (1-L)+g0 > 0 absorbs    *)
+(* a vanishing g0, giving for every positive eps an N with              *)
+(* L^n * (g0/(1-L)) < eps for all n >= N. *)
 Lemma lbr_iter_master_lt : forall (x0 : X) (eps : R), lt zero eps ->
   sigT (fun N : nat => forall n : nat, NatLe N n ->
     lt (mult (lbr_r_pow L n) (mult (gap (step x0) x0) invs)) eps).
@@ -1028,7 +1007,7 @@ Proof.
       exact HN.
 Qed.
 
-(* 迭代序列 Cauchy 模数（完备性槽的供给面） *)
+(* The iteration-sequence Cauchy modulus (feeds the completeness slot). *)
 Lemma lbr_iter_cauchy : forall x0 : X, forall eps : R, lt zero eps ->
   sigT (fun N : nat => forall m n : nat,
     NatLe N m -> NatLe N n -> lt (gap (lbr_iter X step m x0) (lbr_iter X step n x0)) eps).
@@ -1073,7 +1052,7 @@ Proof.
       exact (NatLe_lift n m (Nat.lt_le_incl _ _ Emn)).
 Qed.
 
-(* ===== Banach 不动点定理与唯一性 ===== *)
+(* ===== The Banach fixed-point theorem and uniqueness ===== *)
 
 Theorem lbr_banach_fixed_point : forall x0 : X,
   sigT (fun l : X => And (lbr_fixed_point l)
@@ -1085,7 +1064,8 @@ Proof.
   - unfold lbr_fixed_point.
     apply id_sym.
     apply (lbr_clim_unique (fun n : nat => step (lbr_iter X step n x0)) l (step l)).
-    + (* 平移序列 w → l：三角链＋几何衰减＋Hcl *)
+    + (* The shifted sequence w converges to l: triangle chain, geometric   *)
+      (* decay, and Hcl. *)
       intros eps Hep.
       destruct (lbr_half eps Hep) as [e' [He'p He'eq]].
       destruct (Hcl e' He'p) as [Nc HNc].
@@ -1113,7 +1093,7 @@ Proof.
         apply (lt_plus_compat _ _ _ _
                   (le_lt_trans _ _ _ Hd1 (HNd n Hnd))
                   (HNc n Hnc)).
-    + (* 平移序列 w → step l：预算面＋L ≤ 1＋Hcl *)
+    + (* The shifted sequence converges to step l: budget, L <= 1, Hcl. *)
       intros eps Hep.
       destruct (Hcl eps Hep) as [Nc HNc].
       exists Nc. intros n Hn.
@@ -1129,7 +1109,7 @@ Proof.
   - exact Hcl.
 Qed.
 
-(* 收缩不动点的自隙为零（收缩面给出 d(x,x)=0） *)
+(* The contraction fixes the self-gap to zero (d(x,x) = 0). *)
 Lemma lbr_fix_self_gap : forall x : X, lbr_fixed_point x -> Id (gap x x) zero.
 Proof.
   intros x Hfix. unfold lbr_fixed_point in Hfix.
@@ -1150,7 +1130,8 @@ Proof.
   apply (lbr_gap_zero l1 l2).
   apply (le_antisym (gap l1 l2) zero).
   - apply (lbr_le_self_mult_zero (gap l1 l2)).
-    (* g ≤ g·0 + (L·g + 0) 换形：外项为不动点自隙（为零），中项为预算面 *)
+    (* Rewriting g <= g*0 + (L*g + 0): the outer term is the zero        *)
+    (* self-gap of the fixed point, the middle term is the budget. *)
     assert (Hout1 : Id (gap l1 (step l1)) zero).
     { exact (id_trans (id_cong (fun z => gap l1 z) H1) (lbr_fix_self_gap l1 H1)). }
     assert (Hout2 : Id (gap (step l2) l2) zero).
@@ -1159,7 +1140,8 @@ Proof.
                     (plus (gap l1 (step l1))
                           (plus (gap (step l1) (step l2)) (gap (step l2) l2)))
                     (mult L (gap l1 l2))).
-    + (* 腿一: 三角两次——gap l1 l2 ≤ g(l1,s1) + (g(s1,s2) + g(s2,l2)) *)
+    + (* First leg: two triangle steps bound gap l1 l2 by the three-gap     *)
+      (* sum. *)
       apply (le_trans _ (plus (gap l1 (step l1)) (gap (step l1) l2))).
       * exact (lbr_gap_tri l1 (step l1) l2).
       * exact (le_plus_compat (gap l1 (step l1)) (gap l1 (step l1))
@@ -1167,7 +1149,8 @@ Proof.
                               (plus (gap (step l1) (step l2)) (gap (step l2) l2))
                               (le_refl (gap l1 (step l1)))
                               (lbr_gap_tri (step l1) (step l2) l2)).
-    + (* 肢二: 链和 ≡ 0+(g(s1,s2)+0) ≡ g(s1,s2) ≤ L·g(l1,l2)（预算面闭合） *)
+    + (* Second leg: the chain reduces to g(s1,s2) <= L * g(l1,l2) by the   *)
+      (* budget. *)
       apply (le_id_l (plus (gap l1 (step l1))
                            (plus (gap (step l1) (step l2)) (gap (step l2) l2)))
                      (plus zero (plus (gap (step l1) (step l2)) zero))
@@ -1189,15 +1172,11 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 后续增量（原断点续写，已闭合语句零改动）:          *)
-(*   使用端双件——①对称闭式双向柯西界（无 eps 量词、无 arch 参数位使用，     *)
-(*   任意 m n 直取 L^m·C + L^n·C 闭式——柯西模数的易用版）;       *)
-(*   ②均匀残差计算器（精度→步数: ∀n≥N 不动点残差                       *)
-(*   g(step u_n, u_n) < eps——宿主 attention_iterate_converges 的       *)
-(*   数值端姊妹篇，使用桥主件＋master_lt，不动点数值定装闭环）。        *)
+
 (* ============================================================ *)
 
-(* 增量辅件: 比例常数幂乘非负 Lⁿ·C ≥ 0（双向界与残差计算器共用） *)
+(* The scaled power L^n * C is nonnegative (shared by the two lemmas    *)
+(* below). *)
 Lemma lbr_scaled_pow_nonneg : forall (x0 : X) (n : nat),
   le zero (mult (lbr_r_pow L n) (mult (gap (step x0) x0) invs)).
 Proof.
@@ -1213,8 +1192,10 @@ Proof.
               (lbr_r_pow_nonneg L lbr_L_nonneg n)).
 Qed.
 
-(* 增量①: 对称闭式双向柯西界——∀m n: g(u_m, u_n) ≤ L^m·C + L^n·C
-   （等例=自隙对角界; 序例=离对角界双向对称＋plus 非负吸收; 零 arch 槽） *)
+(* Closed two-sided Cauchy bound: for all m n,                          *)
+(* g(u_m, u_n) <= L^m * C + L^n * C (equal case by the diagonal bound;  *)
+(* ordered case by the off-diagonal bound with symmetry and             *)
+(* nonnegativity absorption). *)
 Lemma lbr_iter_cauchy_closed : forall (x0 : X) (m n : nat),
   le (gap (lbr_iter X step m x0) (lbr_iter X step n x0))
      (plus (mult (lbr_r_pow L m) (mult (gap (step x0) x0) invs))
@@ -1224,7 +1205,8 @@ Proof.
   destruct (Nat.eq_dec m n) as [Emn | Hneq].
   - subst n. exact (lbr_iter_diag_le x0 m).
   - destruct (Nat.leb m n) eqn:Eleb.
-    + (* m < n: n = m + S k，离对角界＋plus 非负吸收（m 项在前的顺序直接匹配） *)
+    + (* m < n: n = m + S k; off-diagonal bound with nonnegativity          *)
+      (* absorption, matching the m-first order directly. *)
       assert (Hk : sigT (fun k : nat => Id n (Nat.add m (Datatypes.S k)))).
       { exists (Nat.pred (Nat.sub n m)).
         pose proof (NatLe_lift m n (proj1 (PeanoNat.Nat.leb_le m n) Eleb)) as Hmn.
@@ -1243,7 +1225,8 @@ Proof.
         -- exact (le_plus_nonneg_r (mult (lbr_r_pow L m) (mult (gap (step x0) x0) invs))
                                    (mult (lbr_r_pow L n) (mult (gap (step x0) x0) invs))
                                    (lbr_scaled_pow_nonneg x0 n)).
-    + (* n < m 对称: m = n + S k，离对角界取 n 项＋plus 交换律归位 *)
+    + (* n < m symmetric: m = n + S k; off-diagonal bound at n, then        *)
+      (* commutativity of plus. *)
       apply (le_id_l (gap (lbr_iter X step m x0) (lbr_iter X step n x0))
                      (gap (lbr_iter X step n x0) (lbr_iter X step m x0))
                      (plus (mult (lbr_r_pow L m) (mult (gap (step x0) x0) invs))
@@ -1280,9 +1263,9 @@ Proof.
                                                (mult (lbr_r_pow L n) (mult (gap (step x0) x0) invs))))).
 Qed.
 
-(* 增量②: 均匀残差计算器——∀eps>0 ∃N ∀n≥N: g(step u_n, u_n) < eps
-   （不动点残差数值定装: 衰减界 ≤ Lⁿ·g₀ ≤ Lⁿ·C < eps 三段换轨；
-     知 l 与否两用——无需 Banach 点即可定装精度） *)
+(* Uniform residual calculator: for every positive eps there is an N    *)
+(* with g(step u_n, u_n) < eps for all n >= N (decay bound, scaling,    *)
+(* master modulus in three shifts; no fixed point needed). *)
 Theorem lbr_residual_calc : forall (x0 : X) (eps : R), lt zero eps ->
   sigT (fun N : nat => forall n : nat, NatLe N n ->
     lt (gap (step (lbr_iter X step n x0)) (lbr_iter X step n x0)) eps).
@@ -1303,10 +1286,10 @@ Qed.
 
 End LbrBanach.
 
-(* ============================================================ *)
-(* 尾取证块: Print Assumptions（零公理判据 Closed）＋烟测双发＋          *)
-(*   Separate Extraction 三 Fixpoint（真 let rec 铁证）。               *)
-(* ============================================================ *)
+(* ================================================================== *)
+(* Closing audit: assumption checks (all Closed), numerical smoke      *)
+(* tests, and Separate Extraction of the three Fixpoints.              *)
+(* ================================================================== *)
 
 Print Assumptions lbr_iter_lipschitz.
 Print Assumptions lbr_step_count.
@@ -1326,10 +1309,10 @@ Print Assumptions lbr_fixed_point_unique.
 Print Assumptions lbr_iter_cauchy_closed.
 Print Assumptions lbr_residual_calc.
 
-(* 烟测双发（数值定装）: lbr_iter 以 nat 实例化——步进函数自复合读数 *)
-(* 一发: step := S，五步迭代 0 → 5（迭代 Fixpoint 数值面） *)
+(* Numerical smoke tests: [lbr_iter] instantiated at nat. *)
+(* Five iterates of the successor step from 0 give 5. *)
 Eval vm_compute in (lbr_iter nat Datatypes.S 5 0).
-(* 二发: step := 倍加，四步迭代 1 → 16（几何面数值面） *)
+(* Four iterates of the doubling step from 1 give 16. *)
 Eval vm_compute in (lbr_iter nat (fun k => k * 2) 4 1).
 
 Separate Extraction lbr_iter lbr_r_pow lbr_rsum.

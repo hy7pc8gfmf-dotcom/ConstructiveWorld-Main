@@ -1,314 +1,390 @@
-(* ==========================================================================)
-   UpReqBanachInstPre —— S02 Real 载体上的 BanachAlgPre 具体实例；同域语句面
-   使命：本件形式化S02 Real 载体上的 BanachAlgPre 具体实例。
-   本件并载：路径 B exp_neg 元素化件；bxem_mult/bxem_one 定义、bxem_qeqT_cong_mult（QeqT 乘法外推）与 bxem_mult_assoc/one_l/；语句面弱化形下游的强形式恢复件；bxce_sep 字段定理化（Banach 完全等式面） 使命：「exp(0) 完全等式面」未消解项的转化件——bxce_sep 字段。
-   依赖：S01_BaseRing, S02_CauchyComplete, S03_QExp, UpReqBanachExp, UpReqBanachExpDef, QArith.QArith, QArith.Qabs, Arith.Arith
-     Lia, UpReqBanachInstB, ZArith.ZArith, Extraction, UpReqBanachExpBasic, UpReqNormConv, UpReqBanachCauchyD, UpReqBanachInst,
-     UpReqBanachInstReal, UpReqBanachClassExt, UpReqBanachLimUniq。
-   构造性：零公理、零承认式语句；语句面 Set 层承载，Print Assumptions 全 Closed。
-   编译配方：Rocq 9.1 coqc -native-compiler no -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : UpReqBanachInstPre                                             *)
+(* Mission.  The concrete Banach-algebra pre-class instance over the Real    *)
+(*            carrier, in five loads: the exp_neg element face [bxn_*] (the  *)
+(*            exponential at the additive inverse, alternating-sign series   *)
+(*            shapes at the negative unit, vanishing tail at negative zero); *)
+(*            the Real-carrier pre-class assembly [bxip_*] (39-field weak    *)
+(*            class, germ equality, field discharges, the concrete instance, *)
+(*            the raw-pinning walls); the multiplication laws [bxem_*]; the  *)
+(*            canonical recovery faces [bxst_*]; the separation field [spt_*]. *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp, UpReqBanachExp, *)
+(*            UpReqBanachExpDef, UpReqBanachExpBasic, UpReqNormConv,         *)
+(*            UpReqBanachCauchyD, UpReqBanachInstB, UpReqBanachInst,         *)
+(*            UpReqBanachInstReal, UpReqBanachClassExt, UpReqBanachLimUniq;  *)
+(*            Stdlib QArith, QArith.Qabs, ZArith, Arith, Lia.                *)
+(* References. The Banach-algebra stack of this development (explicit-       *)
+(*            carrier [BanachAlg], canonical representatives [bxib_qnorm],   *)
+(*            the Real instance [bxra_*], the separation field [bxce_sep]);  *)
+(*            rational absolute value with triangle inequality.              *)
+(* Constructivity. Every statement face is carried by [Set]: comparisons at  *)
+(*            the decidable gates [QltT]/[QleT']/[QeqT], carrier equality    *)
+(*            [bae]/[Id], witnesses in [sigT], bounds in [NatLe]; the field  *)
+(*            [bxip_bcoef_wd] carries its congruence premise at the          *)
+(*            decidable [QeqT] face (the library mirror keeps a Stdlib       *)
+(*            [Qeq] premise there) and the raw-pinning absurdity concludes   *)
+(*            at the decidable-false [QeqT (0#1) (1#1)]; Stdlib [Qlt]/[Qeq]  *)
+(*            reasoning stays inside proof bodies; all items close [Defined].*)
+(*            Extraction-clean surgery: the pre-class types every           *)
+(*            informative field on the concrete Real-carrier faces (no      *)
+(*            value-dependent slots), the smoke tests state the concrete    *)
+(*            germ face, and the separation assembly [spt_*] is stated on   *)
+(*            the raw Real faces with the completeness premise as an        *)
+(*            explicit Set argument [spt_real_pre_complete] and the         *)
+(*            concrete bridge [spt_real_alg_of], so no record slot and no   *)
+(*            downstream statement needs a class-instance literal at        *)
+(*            extraction time.                                              *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> ""                    *)
+(*            UpReqBanachInstPre.v (this directory as workdir).               *)
+(* ========================================================================= *)
 
-(* ============================ §1 路径 B exp_neg 元素化件 ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 Require Import UpReqBanachExp.
 Require Import UpReqBanachExpDef.
-From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith.
+Require Import UpReqBanachExpBasic.
+Require Import UpReqNormConv.
+Require Import UpReqBanachCauchyD.
+Require Import UpReqBanachInstB.
+Require Import UpReqBanachInst.
+Require Import UpReqBanachInstReal.
+Require Import UpReqBanachClassExt.
+Require Import UpReqBanachLimUniq.
+From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith Arith.Arith.
 From Stdlib Require Import Lia.
 
 (* ============================================================ *)
-(* S2 主件：exp_neg 元素（bxdef_exp 于 bopp a 实例化）+ 收敛规格   *)
+(* Section A. The exp_neg element face: the exponential at the   *)
+(* additive inverse [bxn_*], with convergence specification.     *)
+(*                                                               *)
+(* Honest note: the inverse law [(e^a)^{-1} = e^{-a}] itself     *)
+(* needs the exponential addition law; this section supplies its *)
+(* standing reference faces: the element, the convergence        *)
+(* specification, and the alternating-sign series shapes.        *)
 (* ============================================================ *)
 
-(* exp_neg 元素定义：exp 在加法逆元处的取值（一行直构）。          *)
-Definition bxn_exp_neg (B : BanachAlg) (a : (@BA B)) : (@BA B) :=
-  bxdef_exp B (@bopp B a).
+(* The exp_neg element: the exponential at the additive inverse of [a]. *)
+Definition bxn_exp_neg (BA : Set) (bae : BA -> BA -> Set)
+           (B : BanachAlg BA bae) (a : BA) : BA :=
+  bxdef_exp BA bae B (@bopp BA bae B a).
 
-(* 收敛规格（零新证转引）：exp_neg 是 bopp a 处级数部分和的极限。  *)
-Lemma bxn_exp_neg_spec : forall (B : BanachAlg) (a : (@BA B)),
-  blim B (fun n => exp_series_partial B (@bopp B a) n) (bxn_exp_neg B a).
+(* Convergence specification: exp_neg is the limit of the partial sums at [bopp a]. *)
+Lemma bxn_exp_neg_spec : forall (BA : Set) (bae : BA -> BA -> Set)
+                               (B : BanachAlg BA bae) (a : BA),
+  blim BA bae B (fun n => exp_series_partial BA bae B (@bopp BA bae B a) n)
+       (bxn_exp_neg BA bae B a).
 Proof.
-  intros B a. exact (bxdef_exp_spec B (@bopp B a)).
-Qed.
+  intros BA bae B a. exact (bxdef_exp_spec BA bae B (@bopp BA bae B a)).
+Defined.
 
-(* 收敛规格的 eps/N 展开形（下游免再 destruct 的便利面，同 B25）。 *)
-Lemma bxn_exp_neg_spec_eps : forall (B : BanachAlg) (a : (@BA B)) (eps : Q),
+(* Eps/N-unfolded form of the specification. *)
+Lemma bxn_exp_neg_spec_eps : forall (BA : Set) (bae : BA -> BA -> Set)
+                                    (B : BanachAlg BA bae) (a : BA) (eps : Q),
   QltT 0 eps ->
   sigT (fun N : nat => forall n : nat,
     NatLe N n ->
-    QltT (@bnorm B (@bplus B (exp_series_partial B (@bopp B a) n)
-                              (@bopp B (bxn_exp_neg B a)))) eps).
+    QltT (@bnorm BA bae B (@bplus BA bae B
+             (exp_series_partial BA bae B (@bopp BA bae B a) n)
+             (@bopp BA bae B (bxn_exp_neg BA bae B a)))) eps).
 Proof.
-  intros B a eps Heps. exact (bxdef_exp_spec_eps B (@bopp B a) eps Heps).
-Qed.
+  intros BA bae B a eps Heps.
+  exact (bxdef_exp_spec_eps BA bae B (@bopp BA bae B a) eps Heps).
+Defined.
 
-(* ============================================================ *)
-(* S1 系列面：bopp a 处级数的形态定形                              *)
-(* （Class 无 bneg 类字段——(−1)^k 载体取 bmult (bopp bone) 路线：  *)
-(*   偶次 bae bone、奇次 bae (bopp bone)，符号交错定位。）         *)
-(* ============================================================ *)
+(* ---- The alternating-sign series shapes at the negative unit.  *)
+(* (The class carries no multiplicative inverse field, so the       *)
+(* carrier of [(-1)^k] is [bmult (bopp bone) ...]: even powers are  *)
+(* [bae bone], odd powers are [bae (bopp bone)].)                  *)
 
-(* 负单位平方：bmult (bopp bone) (bopp bone) bae bone。            *)
-(* （bopp_unique 于「单位逆 + 乘积 ≡ 0」：分配展开 + 单位清边。）   *)
-Lemma bxn_mone_sq : forall (B : BanachAlg),
-  @bae B (@bmult B (@bopp B (@bone B)) (@bopp B (@bone B))) (@bone B).
+(* The negative unit squares to the unit. *)
+Lemma bxn_mone_sq : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae),
+  bae (@bmult BA bae B (@bopp BA bae B (@bone BA bae B))
+                     (@bopp BA bae B (@bone BA bae B)))
+      (@bone BA bae B).
 Proof.
-  intros B.
-  eapply bae_trans.
-  { apply (@bopp_unique B
-        (@bmult B (@bopp B (@bone B)) (@bopp B (@bone B)))
-        (@bopp B (@bone B))).
-    (* bplus (乘积) (bopp bone) bae bzero *)
-    eapply bae_trans.
-    { exact (@bplus_comm B (@bmult B (@bopp B (@bone B)) (@bopp B (@bone B)))
-                           (@bopp B (@bone B))). }
-    eapply bae_trans.
-    { exact (@bae_sym B _ _
-        (@bae_trans B _ _ _
-          (@bdistrib_l B (@bopp B (@bone B)) (@bone B) (@bopp B (@bone B)))
-          (@bplus_wd B (@bmult B (@bopp B (@bone B)) (@bone B))
-                       (@bmult B (@bopp B (@bone B)) (@bopp B (@bone B)))
-                       (@bopp B (@bone B))
-                       (@bmult B (@bopp B (@bone B)) (@bopp B (@bone B)))
-                       (@bmult_one_r B (@bopp B (@bone B)))
-                       (@bae_refl B (@bmult B (@bopp B (@bone B))
-                                              (@bopp B (@bone B))))))). }
-    eapply bae_trans.
-    { exact (@bmult_wd B (@bopp B (@bone B))
-                         (@bplus B (@bone B) (@bopp B (@bone B)))
-                         (@bopp B (@bone B)) (@bzero B)
-                         (@bae_refl B (@bopp B (@bone B)))
-                         (@bplus_opp B (@bone B))). }
-    exact (@bmult_zero B (@bopp B (@bone B))).
-  }
-  exact (@bae_sym B _ _
-    (@bopp_unique B (@bone B) (@bopp B (@bone B)) (@bplus_opp B (@bone B)))).
-Qed.
+  intros BA bae B.
+  eapply (@bae_trans BA bae B).
+  { apply (@bopp_unique BA bae B
+        (@bmult BA bae B (@bopp BA bae B (@bone BA bae B))
+                         (@bopp BA bae B (@bone BA bae B)))
+        (@bopp BA bae B (@bone BA bae B))).
+    (* The product plus the negative unit equals zero. *)
+    eapply (@bae_trans BA bae B).
+    { exact (@bplus_comm BA bae B
+          (@bmult BA bae B (@bopp BA bae B (@bone BA bae B))
+                           (@bopp BA bae B (@bone BA bae B)))
+          (@bopp BA bae B (@bone BA bae B))). }
+    eapply (@bae_trans BA bae B).
+    { exact (@bae_sym BA bae B _ _
+        (@bae_trans BA bae B _ _ _
+          (@bdistrib_l BA bae B (@bopp BA bae B (@bone BA bae B))
+                              (@bone BA bae B)
+                              (@bopp BA bae B (@bone BA bae B)))
+          (@bplus_wd BA bae B
+              (@bmult BA bae B (@bopp BA bae B (@bone BA bae B)) (@bone BA bae B))
+              (@bmult BA bae B (@bopp BA bae B (@bone BA bae B))
+                               (@bopp BA bae B (@bone BA bae B)))
+              (@bopp BA bae B (@bone BA bae B))
+              (@bmult BA bae B (@bopp BA bae B (@bone BA bae B))
+                               (@bopp BA bae B (@bone BA bae B)))
+              (@bmult_one_r BA bae B (@bopp BA bae B (@bone BA bae B)))
+              (@bae_refl BA bae B (@bmult BA bae B (@bopp BA bae B (@bone BA bae B))
+                                                (@bopp BA bae B (@bone BA bae B))))))). }
+    eapply (@bae_trans BA bae B).
+    { exact (@bmult_wd BA bae B
+          (@bopp BA bae B (@bone BA bae B))
+          (@bplus BA bae B (@bone BA bae B) (@bopp BA bae B (@bone BA bae B)))
+          (@bopp BA bae B (@bone BA bae B)) (@bzero BA bae B)
+          (@bae_refl BA bae B (@bopp BA bae B (@bone BA bae B)))
+          (@bplus_opp BA bae B (@bone BA bae B))). }
+    exact (@bmult_zero BA bae B (@bopp BA bae B (@bone BA bae B))). }
+  exact (@bae_sym BA bae B _ _
+    (@bopp_unique BA bae B (@bone BA bae B) (@bopp BA bae B (@bone BA bae B))
+                  (@bplus_opp BA bae B (@bone BA bae B)))).
+Defined.
 
-(* 双步自然数（偶次序载体；库内自定义，避开 stdlib 名依赖）。      *)
+(* The step-two function on naturals (the even-power carrier; defined *)
+(* in-tree to avoid a Stdlib name dependence).                        *)
 Fixpoint bxn_double (n : nat) : nat :=
   match n with
   | 0%nat => 0%nat
   | Datatypes.S m => Datatypes.S (Datatypes.S (bxn_double m))
   end.
 
-(* 符号交错偶次面：bpow (bopp bone) (bxn_double k) bae bone。      *)
-Lemma bxn_series_mone_even : forall (B : BanachAlg) (k : nat),
-  @bae B (bpow B (@bopp B (@bone B)) (bxn_double k)) (@bone B).
+(* Even powers of the negative unit equal the unit. *)
+Lemma bxn_series_mone_even : forall (BA : Set) (bae : BA -> BA -> Set)
+                                    (B : BanachAlg BA bae) (k : nat),
+  bae (bpow BA bae B (@bopp BA bae B (@bone BA bae B)) (bxn_double k))
+      (@bone BA bae B).
 Proof.
-  intros B k. induction k as [| j IHj].
-  - exact (@bae_refl B (@bone B)).
+  intros BA bae B k. induction k as [| j IHj].
+  - exact (@bae_refl BA bae B (@bone BA bae B)).
   - change (bxn_double (Datatypes.S j))
       with (Datatypes.S (Datatypes.S (bxn_double j))).
-    change (bpow B (@bopp B (@bone B))
-                   (Datatypes.S (Datatypes.S (bxn_double j))))
-      with (@bmult B (@bmult B (bpow B (@bopp B (@bone B)) (bxn_double j))
-                               (@bopp B (@bone B)))
-                     (@bopp B (@bone B))).
-    eapply bae_trans.
-    { exact (@bmult_wd B
-          (@bmult B (bpow B (@bopp B (@bone B)) (bxn_double j))
-                   (@bopp B (@bone B)))
-          (@bopp B (@bone B))
-          (@bmult B (@bone B) (@bopp B (@bone B))) (@bopp B (@bone B))
-          (@bmult_wd B (bpow B (@bopp B (@bone B)) (bxn_double j))
-                       (@bopp B (@bone B))
-                       (@bone B) (@bopp B (@bone B))
-                       IHj (@bae_refl B (@bopp B (@bone B))))
-          (@bae_refl B (@bopp B (@bone B)))). }
-    eapply bae_trans.
-    { exact (@bmult_wd B (@bmult B (@bone B) (@bopp B (@bone B)))
-                        (@bopp B (@bone B))
-                        (@bopp B (@bone B)) (@bopp B (@bone B))
-                        (@bmult_one_l B (@bopp B (@bone B)))
-                        (@bae_refl B (@bopp B (@bone B)))). }
-    exact (bxn_mone_sq B).
-Qed.
+    change (bpow BA bae B (@bopp BA bae B (@bone BA bae B))
+                 (Datatypes.S (Datatypes.S (bxn_double j))))
+      with (@bmult BA bae B
+              (@bmult BA bae B (bpow BA bae B (@bopp BA bae B (@bone BA bae B))
+                                                (bxn_double j))
+                                (@bopp BA bae B (@bone BA bae B)))
+              (@bopp BA bae B (@bone BA bae B))).
+    eapply (@bae_trans BA bae B).
+    { exact (@bmult_wd BA bae B
+          (@bmult BA bae B (bpow BA bae B (@bopp BA bae B (@bone BA bae B))
+                                            (bxn_double j))
+                           (@bopp BA bae B (@bone BA bae B)))
+          (@bopp BA bae B (@bone BA bae B))
+          (@bmult BA bae B (@bone BA bae B) (@bopp BA bae B (@bone BA bae B)))
+          (@bopp BA bae B (@bone BA bae B))
+          (@bmult_wd BA bae B (bpow BA bae B (@bopp BA bae B (@bone BA bae B))
+                                               (bxn_double j))
+                              (@bopp BA bae B (@bone BA bae B))
+                              (@bone BA bae B) (@bopp BA bae B (@bone BA bae B))
+                              IHj (@bae_refl BA bae B (@bopp BA bae B (@bone BA bae B))))
+          (@bae_refl BA bae B (@bopp BA bae B (@bone BA bae B)))). }
+    eapply (@bae_trans BA bae B).
+    { exact (@bmult_wd BA bae B
+          (@bmult BA bae B (@bone BA bae B) (@bopp BA bae B (@bone BA bae B)))
+          (@bopp BA bae B (@bone BA bae B))
+          (@bopp BA bae B (@bone BA bae B)) (@bopp BA bae B (@bone BA bae B))
+          (@bmult_one_l BA bae B (@bopp BA bae B (@bone BA bae B)))
+          (@bae_refl BA bae B (@bopp BA bae B (@bone BA bae B)))). }
+    exact (bxn_mone_sq BA bae B).
+Defined.
 
-(* 符号交错奇次面：bpow (bopp bone) (S (bxn_double k))             *)
-(*   bae (bopp bone)。                                            *)
-Lemma bxn_series_mone_odd : forall (B : BanachAlg) (k : nat),
-  @bae B (bpow B (@bopp B (@bone B)) (Datatypes.S (bxn_double k)))
-        (@bopp B (@bone B)).
+(* Odd powers of the negative unit equal the negative unit. *)
+Lemma bxn_series_mone_odd : forall (BA : Set) (bae : BA -> BA -> Set)
+                                   (B : BanachAlg BA bae) (k : nat),
+  bae (bpow BA bae B (@bopp BA bae B (@bone BA bae B))
+                     (Datatypes.S (bxn_double k)))
+      (@bopp BA bae B (@bone BA bae B)).
 Proof.
-  intros B k.
-  change (bpow B (@bopp B (@bone B)) (Datatypes.S (bxn_double k)))
-    with (@bmult B (bpow B (@bopp B (@bone B)) (bxn_double k))
-                   (@bopp B (@bone B))).
-  eapply bae_trans.
-  { exact (@bmult_wd B (bpow B (@bopp B (@bone B)) (bxn_double k))
-                      (@bopp B (@bone B))
-                      (@bone B) (@bopp B (@bone B))
-                      (bxn_series_mone_even B k)
-                      (@bae_refl B (@bopp B (@bone B)))). }
-  exact (@bmult_one_l B (@bopp B (@bone B))).
-Qed.
+  intros BA bae B k.
+  change (bpow BA bae B (@bopp BA bae B (@bone BA bae B))
+                 (Datatypes.S (bxn_double k)))
+    with (@bmult BA bae B (bpow BA bae B (@bopp BA bae B (@bone BA bae B))
+                                           (bxn_double k))
+                          (@bopp BA bae B (@bone BA bae B))).
+  eapply (@bae_trans BA bae B).
+  { exact (@bmult_wd BA bae B (bpow BA bae B (@bopp BA bae B (@bone BA bae B))
+                                               (bxn_double k))
+                              (@bopp BA bae B (@bone BA bae B))
+                              (@bone BA bae B) (@bopp BA bae B (@bone BA bae B))
+                              (bxn_series_mone_even BA bae B k)
+                              (@bae_refl BA bae B (@bopp BA bae B (@bone BA bae B)))). }
+  exact (@bmult_one_l BA bae B (@bopp BA bae B (@bone BA bae B))).
+Defined.
 
-(* ============================================================ *)
-(* S3 加分：范数面（S4 尾界复用）+ exp_neg(0) 邻域面               *)
-(* ============================================================ *)
+(* ---- Norm faces and the negative-zero tail (used by the vanishing series). ---- *)
 
-(* 范数面出口：‖bopp a‖ == ‖a‖（Class 字段具名引出，S4 尾界直引）。 *)
-Lemma bxn_bnorm_opp : forall (B : BanachAlg) (a : (@BA B)),
-  Id (@bnorm B (@bopp B a)) (@bnorm B a).
+(* Norm of the additive inverse (class-field exit). *)
+Lemma bxn_bnorm_opp : forall (BA : Set) (bae : BA -> BA -> Set)
+                             (B : BanachAlg BA bae) (a : BA),
+  Id (@bnorm BA bae B (@bopp BA bae B a)) (@bnorm BA bae B a).
 Proof.
-  intros B a. exact (@bnorm_opp B a).
-Qed.
+  intros BA bae B a. exact (@bnorm_opp BA bae B a).
+Defined.
 
-(* 幂范数面：‖(bopp a)^k‖ ≤T ‖a‖^k（尾界在 bopp a 处同界复用）。   *)
-Lemma bxn_bnorm_bpow_opp : forall (B : BanachAlg) (a : (@BA B)) (k : nat),
-  QleT' (@bnorm B (bpow B (@bopp B a) k)) (q_pow (@bnorm B a) k).
+(* A [QleT'] transport along [Id] on the right argument. *)
+Lemma bxn_qleT'_id_r : forall x y z : Q, QleT' x y -> Id y z -> QleT' x z.
 Proof.
-  intros B a k.
-  rewrite <- (@bnorm_opp B a).
-  exact (bnorm_bpow B (@bopp B a) k).
-Qed.
+  intros x y z H1 H2. destruct H2. exact H1.
+Defined.
 
-(* 负零面：bopp bzero bae bzero（单位消 + 加法逆两步）。           *)
-Lemma bxn_opp_bzero : forall (B : BanachAlg),
-  @bae B (@bopp B (@bzero B)) (@bzero B).
+(* Norm of a power of the additive inverse: bounded by the norm of [a] to the same power. *)
+Lemma bxn_bnorm_bpow_opp : forall (BA : Set) (bae : BA -> BA -> Set)
+                                  (B : BanachAlg BA bae) (a : BA) (k : nat),
+  QleT' (@bnorm BA bae B (bpow BA bae B (@bopp BA bae B a) k))
+        (q_pow (@bnorm BA bae B a) k).
 Proof.
-  intros B.
-  eapply bae_trans.
-  { exact (@bae_sym B _ _ (@bplus_zero B (@bopp B (@bzero B)))). }
-  eapply bae_trans.
-  { exact (@bae_sym B _ _ (@bplus_comm B (@bzero B) (@bopp B (@bzero B)))). }
-  exact (@bplus_opp B (@bzero B)).
-Qed.
+  intros BA bae B a k.
+  apply (bxn_qleT'_id_r _ _ _
+           (bnorm_bpow BA bae B (@bopp BA bae B a) k)).
+  exact (id_cong (fun x => q_pow x k) (@bnorm_opp BA bae B a)).
+Defined.
 
-(* 负零幂尾：bpow (bopp bzero) (S k) bae bzero。                   *)
-Lemma bxn_bpow_opp_zero_tail : forall (B : BanachAlg) (k : nat),
-  @bae B (bpow B (@bopp B (@bzero B)) (Datatypes.S k)) (@bzero B).
+(* The negative zero equals zero. *)
+Lemma bxn_opp_bzero : forall (BA : Set) (bae : BA -> BA -> Set) (B : BanachAlg BA bae),
+  bae (@bopp BA bae B (@bzero BA bae B)) (@bzero BA bae B).
 Proof.
-  intros B k. induction k as [| j IHj].
-  - change (bpow B (@bopp B (@bzero B)) (Datatypes.S 0%nat))
-      with (@bmult B (@bone B) (@bopp B (@bzero B))).
-    eapply bae_trans.
-    { exact (@bmult_one_l B (@bopp B (@bzero B))). }
-    exact (bxn_opp_bzero B).
-  - change (bpow B (@bopp B (@bzero B)) (Datatypes.S (Datatypes.S j)))
-      with (@bmult B (bpow B (@bopp B (@bzero B)) (Datatypes.S j))
-                     (@bopp B (@bzero B))).
-    eapply bae_trans.
-    { exact (@bmult_wd B (bpow B (@bopp B (@bzero B)) (Datatypes.S j))
-                        (@bopp B (@bzero B))
-                        (@bzero B) (@bzero B)
-                        IHj (bxn_opp_bzero B)). }
-    exact (@bmult_zero B (@bzero B)).
-Qed.
+  intros BA bae B.
+  eapply (@bae_trans BA bae B).
+  { exact (@bae_sym BA bae B _ _ (@bplus_zero BA bae B (@bopp BA bae B (@bzero BA bae B)))). }
+  eapply (@bae_trans BA bae B).
+  { exact (@bae_sym BA bae B _ _ (@bplus_comm BA bae B (@bzero BA bae B)
+                                                 (@bopp BA bae B (@bzero BA bae B)))). }
+  exact (@bplus_opp BA bae B (@bzero BA bae B)).
+Defined.
 
-(* 负零级数项退化：负零幂 × 系数 bae bzero。                       *)
-Lemma bxn_esp_term_opp_zero : forall (B : BanachAlg) (k : nat) (q : Q),
-  @bae B (@bmult B (bpow B (@bopp B (@bzero B)) (Datatypes.S k))
-                   (@bcoef B q))
-        (@bzero B).
+(* Tail: positive powers of the negative zero equal zero. *)
+Lemma bxn_bpow_opp_zero_tail : forall (BA : Set) (bae : BA -> BA -> Set)
+                                      (B : BanachAlg BA bae) (k : nat),
+  bae (bpow BA bae B (@bopp BA bae B (@bzero BA bae B)) (Datatypes.S k))
+      (@bzero BA bae B).
 Proof.
-  intros B k q.
-  eapply bae_trans.
-  { exact (@bmult_wd B (bpow B (@bopp B (@bzero B)) (Datatypes.S k))
-                      (@bcoef B q)
-                      (@bzero B) (@bcoef B q)
-                      (bxn_bpow_opp_zero_tail B k)
-                      (@bae_refl B (@bcoef B q))). }
-  eapply bae_trans.
-  { exact (@bcoef_comm B q (@bzero B)). }
-  exact (@bmult_zero B (@bcoef B q)).
-Qed.
+  intros BA bae B k. induction k as [| j IHj].
+  - change (bpow BA bae B (@bopp BA bae B (@bzero BA bae B)) (Datatypes.S 0%nat))
+      with (@bmult BA bae B (@bone BA bae B) (@bopp BA bae B (@bzero BA bae B))).
+    eapply (@bae_trans BA bae B).
+    { exact (@bmult_one_l BA bae B (@bopp BA bae B (@bzero BA bae B))). }
+    exact (bxn_opp_bzero BA bae B).
+  - change (bpow BA bae B (@bopp BA bae B (@bzero BA bae B))
+                 (Datatypes.S (Datatypes.S j)))
+      with (@bmult BA bae B (bpow BA bae B (@bopp BA bae B (@bzero BA bae B))
+                                             (Datatypes.S j))
+                            (@bopp BA bae B (@bzero BA bae B))).
+    eapply (@bae_trans BA bae B).
+    { exact (@bmult_wd BA bae B (bpow BA bae B (@bopp BA bae B (@bzero BA bae B))
+                                                 (Datatypes.S j))
+                                (@bopp BA bae B (@bzero BA bae B))
+                                (@bzero BA bae B) (@bzero BA bae B)
+                                IHj (bxn_opp_bzero BA bae B)). }
+    exact (@bmult_zero BA bae B (@bzero BA bae B)).
+Defined.
 
-(* exp_neg(0) 部分和恒一：esp (bopp bzero) n bae bone。            *)
-(* （对接 BXB 的 bxb_series_zero 同族面：负零处级数列同退化。）     *)
-Lemma bxn_series_opp_zero : forall (B : BanachAlg) (n : nat),
-  @bae B (exp_series_partial B (@bopp B (@bzero B)) n) (@bone B).
+(* At the negative zero every series term beyond the head vanishes. *)
+Lemma bxn_esp_term_opp_zero : forall (BA : Set) (bae : BA -> BA -> Set)
+                                     (B : BanachAlg BA bae) (k : nat) (q : Q),
+  bae (@bmult BA bae B (bpow BA bae B (@bopp BA bae B (@bzero BA bae B))
+                                        (Datatypes.S k))
+                       (@bcoef BA bae B q))
+      (@bzero BA bae B).
 Proof.
-  intros B n. induction n as [| m IHm].
-  - change (exp_series_partial B (@bopp B (@bzero B)) 0%nat) with (@bone B).
-    exact (@bae_refl B (@bone B)).
-  - change (exp_series_partial B (@bopp B (@bzero B)) (Datatypes.S m))
-      with (@bplus B (exp_series_partial B (@bopp B (@bzero B)) m)
-              (@bmult B (bpow B (@bopp B (@bzero B)) (Datatypes.S m))
-                        (@bcoef B (/ q_fact (Datatypes.S m))))).
-    eapply bae_trans.
-    { exact (@bplus_wd B (exp_series_partial B (@bopp B (@bzero B)) m)
-                        (@bmult B (bpow B (@bopp B (@bzero B)) (Datatypes.S m))
-                                  (@bcoef B (/ q_fact (Datatypes.S m))))
-                        (@bone B) (@bzero B)
+  intros BA bae B k q.
+  eapply (@bae_trans BA bae B).
+  { exact (@bmult_wd BA bae B (bpow BA bae B (@bopp BA bae B (@bzero BA bae B))
+                                               (Datatypes.S k))
+                              (@bcoef BA bae B q)
+                              (@bzero BA bae B) (@bcoef BA bae B q)
+                              (bxn_bpow_opp_zero_tail BA bae B k)
+                              (@bae_refl BA bae B (@bcoef BA bae B q))). }
+  eapply (@bae_trans BA bae B).
+  { exact (@bcoef_comm BA bae B q (@bzero BA bae B)). }
+  exact (@bmult_zero BA bae B (@bcoef BA bae B q)).
+Defined.
+
+(* The partial sums of the exponential at the negative zero all equal the unit. *)
+Lemma bxn_series_opp_zero : forall (BA : Set) (bae : BA -> BA -> Set)
+                                   (B : BanachAlg BA bae) (n : nat),
+  bae (exp_series_partial BA bae B (@bopp BA bae B (@bzero BA bae B)) n)
+      (@bone BA bae B).
+Proof.
+  intros BA bae B n. induction n as [| m IHm].
+  - change (exp_series_partial BA bae B (@bopp BA bae B (@bzero BA bae B)) 0%nat)
+      with (@bone BA bae B).
+    exact (@bae_refl BA bae B (@bone BA bae B)).
+  - change (exp_series_partial BA bae B (@bopp BA bae B (@bzero BA bae B))
+                 (Datatypes.S m))
+      with (@bplus BA bae B (exp_series_partial BA bae B (@bopp BA bae B (@bzero BA bae B)) m)
+              (@bmult BA bae B (bpow BA bae B (@bopp BA bae B (@bzero BA bae B))
+                                                (Datatypes.S m))
+                                (@bcoef BA bae B (/ q_fact (Datatypes.S m))))).
+    eapply (@bae_trans BA bae B).
+    { exact (@bplus_wd BA bae B (exp_series_partial BA bae B (@bopp BA bae B (@bzero BA bae B)) m)
+                        (@bmult BA bae B (bpow BA bae B (@bopp BA bae B (@bzero BA bae B))
+                                                          (Datatypes.S m))
+                                          (@bcoef BA bae B (/ q_fact (Datatypes.S m))))
+                        (@bone BA bae B) (@bzero BA bae B)
                         IHm
-                        (bxn_esp_term_opp_zero B m
-                           (/ q_fact (Datatypes.S m)))). }
-    exact (@bplus_zero B (@bone B)).
-Qed.
+                        (bxn_esp_term_opp_zero BA bae B m (/ q_fact (Datatypes.S m)))). }
+    exact (@bplus_zero BA bae B (@bone BA bae B)).
+Defined.
 
-(* exp_neg(0) 极限邻域面：bone 与 exp_neg(bzero) 范数任意贴近。     *)
-(* （完全等式面被「范数任意小推 bae bzero」接口位缺失挡住——         *)
-(*   承上游件同源未消解项，不作无依据凑形。）                      *)
-Lemma bxn_exp_neg_zero_close : forall (B : BanachAlg) (eps : Q),
+(* Limit neighborhood face: the unit and exp_neg at negative zero have *)
+(* arbitrarily close norms.  (The full carrier identity exp(0) = 1     *)
+(* would need a cancellation field, which the class does not carry;    *)
+(* this is the neighborhood form of that unresolved face.)            *)
+Lemma bxn_exp_neg_zero_close : forall (BA : Set) (bae : BA -> BA -> Set)
+                                      (B : BanachAlg BA bae) (eps : Q),
   QltT 0 eps ->
-  QltT (@bnorm B (@bplus B (@bone B)
-                           (@bopp B (bxn_exp_neg B (@bzero B))))) eps.
+  QltT (@bnorm BA bae B (@bplus BA bae B (@bone BA bae B)
+                          (@bopp BA bae B (bxn_exp_neg BA bae B (@bzero BA bae B))))) eps.
 Proof.
-  intros B eps Heps.
-  destruct (bxn_exp_neg_spec B (@bzero B) eps Heps) as [N HN].
+  intros BA bae B eps Heps.
+  destruct (bxn_exp_neg_spec BA bae B (@bzero BA bae B) eps Heps)
+    as [N HN].
   specialize (HN N (NatLe_lift N N (Nat.le_refl N))).
-  pose proof (@bnorm_wd B
-      (@bplus B (exp_series_partial B (@bopp B (@bzero B)) N)
-                (@bopp B (bxn_exp_neg B (@bzero B))))
-      (@bplus B (@bone B) (@bopp B (bxn_exp_neg B (@bzero B))))
-      (@bplus_wd B (exp_series_partial B (@bopp B (@bzero B)) N)
-                  (@bopp B (bxn_exp_neg B (@bzero B)))
-                  (@bone B) (@bopp B (bxn_exp_neg B (@bzero B)))
-                  (bxn_series_opp_zero B N)
-                  (@bae_refl B (@bopp B (bxn_exp_neg B (@bzero B)))))) as HWn.
+  pose proof (@bnorm_wd BA bae B
+      (@bplus BA bae B (exp_series_partial BA bae B (@bopp BA bae B (@bzero BA bae B)) N)
+                (@bopp BA bae B (bxn_exp_neg BA bae B (@bzero BA bae B))))
+      (@bplus BA bae B (@bone BA bae B)
+                (@bopp BA bae B (bxn_exp_neg BA bae B (@bzero BA bae B))))
+      (@bplus_wd BA bae B (exp_series_partial BA bae B (@bopp BA bae B (@bzero BA bae B)) N)
+                  (@bopp BA bae B (bxn_exp_neg BA bae B (@bzero BA bae B)))
+                  (@bone BA bae B) (@bopp BA bae B (bxn_exp_neg BA bae B (@bzero BA bae B)))
+                  (bxn_series_opp_zero BA bae B N)
+                  (@bae_refl BA bae B (@bopp BA bae B (bxn_exp_neg BA bae B (@bzero BA bae B)))))) as HWn.
   exact (QeqT_Qlt_bool_cong _ _ eps HWn HN).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 未消解项申报（对称，不落承认件）：                              *)
-(*   ① S4 可逆性本体（(e^a)^{-1}=e^{-a}）：需 exp_add 装配         *)
-(*      （BA/BT/BNC ）；本件已备齐其前置引用面：          *)
-(*      bxn_exp_neg（元素）+ bxn_exp_neg_spec(_eps)（收敛规格）     *)
-(*      + bxn_bnorm_opp/bxn_bnorm_bpow_opp（范数面）                *)
-(*      + bxn_series_mone_even/odd（符号交错定形）。                *)
-(*   ② 符号交错级数的正性面：非本件范围。                               *)
-(*   ③ exp_neg(0)=bone 完全等式面：同上游件未消解项（接口位缺失），*)
-(*      本件交至邻域面 bxn_exp_neg_zero_close。                     *)
+(* Section B. The Real-carrier pre-class assembly [bxip_*]:      *)
+(* head evaluation, germ equality, the 39-field weak class, the  *)
+(* pointwise field discharges, the first concrete instance.      *)
 (* ============================================================ *)
 
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import UpReqBanachExp.
-Require Import UpReqBanachInstB.
-From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith.
-From Stdlib Require Import Lia.
-
-(* ============================================================ *)
-(* S0：载体面工具（head 评估 / 常值规范实数 / 种型等价 / 范数）      *)
-(* ============================================================ *)
-
-(* 首项评估：Real -> Q（定义级） *)
+(* Head evaluation: [Real -> Q] (definitional). *)
 Definition bxip_head (x : Real) : Q := projT1 x 0%nat.
 
-(* 常值实数构造器（S02 real_const 透明：head 定义级还原） *)
+(* Constant-real constructor ([real_const] of S02 is transparent: the head *)
+(* reduces definitionally).                                                *)
 Definition bxip_cR (q : Q) : Real := real_const q.
 
 Lemma bxip_head_cR : forall q : Q, Id (bxip_head (bxip_cR q)) q.
 Proof.
-  intro q.
-  unfold bxip_head, bxip_cR, real_const.
-  cbv beta iota zeta.
-  apply id_refl.
-Qed.
+  intro q. unfold bxip_head, bxip_cR.
+  cbn [projT1]. apply id_refl.
+Defined.
 
-(* 种型等价：规范种型（Set 层，全库唯一实例位） *)
+(* Germ equality: canonical germs (Set carrier). *)
 Definition bxip_bae_germ (a b : Real) : Set :=
   Id (bxib_qnorm (bxip_head a)) (bxib_qnorm (bxip_head b)).
 
-(* 范数：Qabs∘qnorm∘head（处方定形） *)
+(* The norm: [Qabs of bxib_qnorm of head]. *)
 Definition bxip_bnorm_f (x : Real) : Q := Qabs (bxib_qnorm (bxip_head x)).
 
-(* 运算面：首项有理运算后规范化，包常值实数 *)
+(* Operations: rational arithmetic on heads, then renormalization (constants included). *)
 Definition bxip_bplus_f (x y : Real) : Real :=
   bxip_cR (bxib_qnorm (bxip_head x + bxip_head y)%Q).
 Definition bxip_bmult_f (x y : Real) : Real :=
@@ -319,21 +395,31 @@ Definition bxip_bzero_f : Real := bxip_cR 0%Q.
 Definition bxip_bone_f : Real := bxip_cR 1%Q.
 Definition bxip_bcoef_f (q : Q) : Real := bxip_cR (bxib_qnorm q).
 
-(* head 面还原（运算输出位定义级消化） *)
+(* Head-face restoration (operation outputs reduce definitionally). *)
 Lemma bxip_head_bplus : forall x y : Real,
   Id (bxip_head (bxip_bplus_f x y)) (bxib_qnorm (bxip_head x + bxip_head y)%Q).
 Proof.
-  intros x y.
-  unfold bxip_head, bxip_bplus_f, bxip_cR, real_const.
-  cbv beta iota zeta.
-  apply id_refl.
-Qed.
+  intros x y. unfold bxip_head, bxip_bplus_f, bxip_cR.
+  cbn [projT1]. apply id_refl.
+Defined.
 
-(* ============================================================ *)
-(* S1：Q 层工作件（==-合同 / Qabs 助件 / 规范不动点）               *)
-(* ============================================================ *)
+Lemma bxip_head_bmult : forall x y : Real,
+  Id (bxip_head (bxip_bmult_f x y)) (bxib_qnorm (bxip_head x * bxip_head y)%Q).
+Proof.
+  intros x y. unfold bxip_head, bxip_bmult_f, bxip_cR.
+  cbn [projT1]. apply id_refl.
+Defined.
 
-(* QeqT 乘法合同（INSTB cong 机器补位） *)
+Lemma bxip_head_bopp : forall x : Real,
+  Id (bxip_head (bxip_bopp_f x)) (bxib_qnorm (- bxip_head x)%Q).
+Proof.
+  intro x. unfold bxip_head, bxip_bopp_f, bxip_cR.
+  cbn [projT1]. apply id_refl.
+Defined.
+
+(* ---- Q-layer working pieces ---- *)
+
+(* QeqT congruence of multiplication. *)
 Lemma bxip_qeqT_cong_mult : forall a b c d : Q,
   QeqT a b -> QeqT c d -> QeqT (a * c)%Q (b * d)%Q.
 Proof.
@@ -341,23 +427,97 @@ Proof.
   apply qeq_imp_qeqT.
   rewrite (qeqT_imp_qeq a b Hab), (qeqT_imp_qeq c d Hcd).
   apply Qeq_refl.
-Qed.
+Defined.
 
-(* |xy| = |x||y|（Qabs_mult 缺名，自建） *)
-Lemma bxip_qabs_mult : forall x y : Q, Qabs (x * y)%Q == Qabs x * Qabs y%Q.
+(* [Qabs (x*y) = Qabs x * Qabs y] (built here; the Stdlib name is absent). *)
+Lemma bxip_qabs_mult : forall x y : Q, QeqT (Qabs (x * y)%Q) (Qabs x * Qabs y%Q).
 Proof.
   intros [n d] [m e].
-  unfold Qabs, Qmult, Qeq; simpl.
+  apply qeq_imp_qeqT. unfold Qabs, Qmult, Qeq; simpl.
   rewrite Z.abs_mul. ring.
-Qed.
+Defined.
 
-(* Qabs 非负（QleT' 叶；由 Qabs_nonneg 一步给出） *)
+(* [Qabs] is nonnegative ([QleT'] leaf). *)
 Lemma bxip_qleT_zero_abs_qn : forall x : Q, QleT' 0 (Qabs (bxib_qnorm x)).
 Proof.
-  intro x. exact (Qle_to_QleT' _ _ (Qabs_nonneg (bxib_qnorm x))).
-Qed.
+  intros [n d]. destruct n as [|p|p];
+    apply Qle_to_QleT'; unfold Qle, Qabs, bxib_qnorm; cbn; lia.
+Defined.
 
-(* 规范正偶对不动点：互素正偶对的 qnorm 定义级自返 *)
+(* Equal rationals have [Id]-equal carriers. *)
+Lemma bxip_id_of_eq : forall (A : Set) (x y : A), x = y -> Id x y.
+Proof.
+  intros A x y H. rewrite H. apply id_refl.
+Defined.
+
+(* The absolute value of the quotient by a common divisor is unchanged by sign. *)
+Lemma bxip_zabs_div_opp : forall p g : Z,
+  g <> 0%Z -> Z.divide g p -> Z.divide g (Z.opp p) ->
+  Id (Z.abs (Z.div (Z.opp p) g)) (Z.abs (Z.div p g)).
+Proof.
+  intros p g Hg0 Hp Hn.
+  assert (Hdp : (p = Z.mul g (Z.div p g))%Z)
+    by (exact (match bxib_div_exact p g Hg0 Hp
+               in (@Id _ _ y) return (p = y)
+               with id_refl => eq_refl end)).
+  assert (Hdn : (Z.opp p = Z.mul g (Z.div (Z.opp p) g))%Z)
+    by (exact (match bxib_div_exact (Z.opp p) g Hg0 Hn
+               in (@Id _ _ y) return (Z.opp p = y)
+               with id_refl => eq_refl end)).
+  assert (Hq : (Z.div (Z.opp p) g = Z.opp (Z.div p g))%Z).
+  { apply (Z.mul_reg_l (Z.div (Z.opp p) g) (Z.opp (Z.div p g)) g Hg0).
+    rewrite <- Hdn. replace p with (Z.mul g (Z.div p g)) at 1
+      by (symmetry; exact Hdp).
+    ring. }
+  rewrite Hq, Z.abs_opp. reflexivity.
+Defined.
+
+(* The absolute norm of the additive inverse is unchanged. *)
+Lemma bxip_qabs_opp_norm : forall u : Q,
+  Id (Qabs (bxib_qnorm (Qopp u))) (Qabs (bxib_qnorm u)).
+Proof.
+  intro u. apply bxip_id_of_eq.
+  destruct u as [n d]. destruct n as [|p|p].
+  - reflexivity.
+  - change (Qopp (Qmake (Zpos p) d)) with (Qmake (Zneg p) d).
+    rewrite bxib_qnorm_neg_shape, bxib_qnorm_pos_shape.
+    unfold Qabs. cbn [Qnum Qden].
+    change (Zneg p) with (- (Zpos p))%Z.
+    rewrite (Z.gcd_opp_l (Zpos p) (Z.pos d)).
+    f_equal.
+    assert (Hg0 : Z.gcd (Zpos p) (Z.pos d) <> 0%Z).
+    { intro H0.
+      destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
+      rewrite H0, Z.mul_0_r in Hk. discriminate Hk. }
+    assert (Hid : Id (Z.abs (Z.div (Z.opp (Zpos p)) (Z.gcd (Zpos p) (Z.pos d))))
+                     (Z.abs (Z.div (Zpos p) (Z.gcd (Zpos p) (Z.pos d))))).
+    { apply bxip_zabs_div_opp.
+      - exact Hg0.
+      - exact (Z.gcd_divide_l (Zpos p) (Z.pos d)).
+      - destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
+        exists (-k)%Z. rewrite Hk at 1. ring. }
+    exact (match Hid with id_refl => eq_refl end).
+  - change (Qopp (Qmake (Zneg p) d)) with (Qmake (Zpos p) d).
+    rewrite bxib_qnorm_pos_shape, bxib_qnorm_neg_shape.
+    unfold Qabs. cbn [Qnum Qden].
+    change (Zneg p) with (- (Zpos p))%Z.
+    rewrite (Z.gcd_opp_l (Zpos p) (Z.pos d)).
+    f_equal.
+    assert (Hg0 : Z.gcd (Zpos p) (Z.pos d) <> 0%Z).
+    { intro H0.
+      destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
+      rewrite H0, Z.mul_0_r in Hk. discriminate Hk. }
+    assert (Hid : Id (Z.abs (Z.div (Z.opp (Zpos p)) (Z.gcd (Zpos p) (Z.pos d))))
+                     (Z.abs (Z.div (Zpos p) (Z.gcd (Zpos p) (Z.pos d))))).
+    { apply bxip_zabs_div_opp.
+      - exact Hg0.
+      - exact (Z.gcd_divide_l (Zpos p) (Z.pos d)).
+      - destruct (Z.gcd_divide_l (Zpos p) (Z.pos d)) as [k Hk].
+        exists (-k)%Z. rewrite Hk at 1. ring. }
+    symmetry. exact (match Hid with id_refl => eq_refl end).
+Defined.
+
+(* Fixed-point pins of the canonical representative at gcd-normal positive pairs. *)
 Lemma bxip_qnorm_pos_pair_fix : forall w t : positive,
   (Z.gcd (Zpos w) (Z.pos t) = Z.pos 1)%Z ->
   Id (bxib_qnorm (Qmake (Zpos w) t)) (Qmake (Zpos w) t).
@@ -366,9 +526,9 @@ Proof.
   rewrite bxib_qnorm_pos_shape, Hg1.
   repeat rewrite Z.div_1_r.
   reflexivity.
-Qed.
+Defined.
 
-(* Qabs 壳形偶对不动点（apply 统一友好形） *)
+(* Absolute-value shell of the same fixed point (application-friendly form). *)
 Lemma bxip_qnorm_abs_pair_fix : forall w t : positive,
   (Z.gcd (Zpos w) (Z.pos t) = Z.pos 1)%Z ->
   Id (bxib_qnorm (Qabs (Qmake (Zpos w) t))) (Qabs (Qmake (Zpos w) t)).
@@ -376,31 +536,22 @@ Proof.
   intros w t Hg1.
   change (Id (bxib_qnorm (Qmake (Zpos w) t)) (Qmake (Zpos w) t)).
   apply bxip_qnorm_pos_pair_fix. exact Hg1.
-Qed.
+Defined.
 
-(* INSTB 未消解项闭合：Qopp 与 qnorm 的 Qabs-范数不变 *)
-(* 墙一弱化形（实为 Id 形直证）：种型等价的范数 Id-良定 *)
+(* ---- Norm bridges over the germ equality ---- *)
+
 Lemma bxip_norm_wd : forall a b : Real,
   bxip_bae_germ a b -> Id (bxip_bnorm_f a) (bxip_bnorm_f b).
 Proof.
-  intros a b H.
-  unfold bxip_bae_germ in H.
-  unfold bxip_bnorm_f.
-  exact (id_cong Qabs H).
-Qed.
+  intros a b Hab. unfold bxip_bnorm_f.
+  apply (id_cong Qabs). exact Hab.
+Defined.
 
-(* 墙一 QeqT 形 *)
 Lemma bxip_norm_wd_qeqt : forall a b : Real,
   bxip_bae_germ a b -> QeqT (bxip_bnorm_f a) (bxip_bnorm_f b).
-Proof.
-  intros a b H.
-  unfold bxip_bnorm_f.
-  apply bxib_qeqT_of_id.
-  unfold bxip_bae_germ in H.
-  exact (id_cong Qabs H).
-Qed.
+Proof. intros a b Hab. apply bxib_qeqT_of_id. apply bxip_norm_wd. exact Hab. Defined.
 
-(* 墙二弱化形：钉定面的 QeqT 形（原始 Qabs 右端，代表元级成立） *)
+(* The norm pinning reduces to the original rational absolute value. *)
 Lemma bxip_norm_coef_qeqt : forall q : Q,
   QeqT (bxip_bnorm_f (bxip_bcoef_f q)) (Qabs q).
 Proof.
@@ -414,9 +565,10 @@ Proof.
   - apply (Qeq_trans _ (Qabs q)).
     + apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
     + apply Qeq_refl.
-Qed.
+Defined.
 
-(* 原始钉定墙固化：Id 形 Qabs-原始钉定在规范形下不可满足 *)
+(* The original raw pinning face, made precise: the [Qabs]-shell pinning *)
+(* in [Id] form at a non-normal representative is unsatisfiable.         *)
 Lemma bxip_raw_pin_wall :
   Id (bxip_bnorm_f (bxip_bcoef_f (2#4)%Q)) (Qabs (2#4)%Q) ->
   Id (1#2)%Q (2#4)%Q.
@@ -425,99 +577,127 @@ Proof.
   change (Id (Qabs (bxib_qnorm (bxib_qnorm (2#4)%Q))) (Qabs (2#4)%Q)) in H.
   rewrite bxib_qnorm_fix_id in H.
   exact H.
-Qed.
+Defined.
 
-Lemma bxip_raw_pin_absurd : Id (1#2)%Q (2#4)%Q -> False.
+(* The raw pinning leads to the decidable-false quarter-half identity: *)
+(* its conclusion face is carried by the decidable gate [QeqT].        *)
+Lemma bxip_raw_pin_absurd : Id (1#2)%Q (2#4)%Q -> QeqT (0#1)%Q (1#1)%Q.
 Proof.
   intro H.
+  apply (False_rect (QeqT (0#1)%Q (1#1)%Q)).
   apply (id_cong Qnum) in H.
   change (Id (Zpos 1) (Zpos 2)) in H.
   inversion H.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* S3：BanachAlgPre 弱化类（39 字段＝两字段扩容对齐后的同构副本，       *)
-(*   钉定面按处方修正）＋首例装配                                  *)
-(* ============================================================ *)
+(* ---- The 39-field weak pre-class over the germ equality ----
+   (a field-by-field mirror of the library pre-class [bxin_BanachAlgPre];
+   the congruence field [bxip_bcoef_wd] carries its premise at the
+   decidable [QeqT] face.  Every informative field is typed on the
+   concrete Real-carrier faces [bxip_bae_germ]/[bxip_b*_f] instead of
+   other fields, so no slot is value-dependent and the whole record
+   extracts as plain data).                                             *)
 
 Class bxip_BanachAlgPre := {
   bxip_BA : Set;
-  bxip_bae : bxip_BA -> bxip_BA -> Set;
-  bxip_bae_refl   : forall a : bxip_BA, bxip_bae a a;
-  bxip_bae_sym    : forall a b : bxip_BA, bxip_bae a b -> bxip_bae b a;
-  bxip_bae_trans  : forall a b c : bxip_BA,
-    bxip_bae a b -> bxip_bae b c -> bxip_bae a c;
-  bxip_bzero : bxip_BA;
-  bxip_bone : bxip_BA;
-  bxip_bplus : bxip_BA -> bxip_BA -> bxip_BA;
-  bxip_bmult : bxip_BA -> bxip_BA -> bxip_BA;
-  bxip_bopp : bxip_BA -> bxip_BA;
-  bxip_bcoef : Q -> bxip_BA;
-  bxip_bnorm : bxip_BA -> Q;
-  bxip_bplus_assoc : forall a b c : bxip_BA,
-    bxip_bae (bxip_bplus a (bxip_bplus b c)) (bxip_bplus (bxip_bplus a b) c);
-  bxip_bplus_comm  : forall a b : bxip_BA,
-    bxip_bae (bxip_bplus a b) (bxip_bplus b a);
-  bxip_bplus_zero  : forall a : bxip_BA, bxip_bae (bxip_bplus a bxip_bzero) a;
-  bxip_bplus_opp   : forall a : bxip_BA,
-    bxip_bae (bxip_bplus a (bxip_bopp a)) bxip_bzero;
-  bxip_bmult_assoc : forall a b c : bxip_BA,
-    bxip_bae (bxip_bmult a (bxip_bmult b c)) (bxip_bmult (bxip_bmult a b) c);
-  bxip_bmult_one_l : forall a : bxip_BA, bxip_bae (bxip_bmult bxip_bone a) a;
-  bxip_bmult_one_r : forall a : bxip_BA, bxip_bae (bxip_bmult a bxip_bone) a;
-  bxip_bdistrib_l  : forall a b c : bxip_BA,
-    bxip_bae (bxip_bmult a (bxip_bplus b c))
-             (bxip_bplus (bxip_bmult a b) (bxip_bmult a c));
-  bxip_bdistrib_r  : forall a b c : bxip_BA,
-    bxip_bae (bxip_bmult (bxip_bplus a b) c)
-             (bxip_bplus (bxip_bmult a c) (bxip_bmult b c));
-  bxip_bmult_zero  : forall a : bxip_BA,
-    bxip_bae (bxip_bmult a bxip_bzero) bxip_bzero;
-  bxip_bplus_wd : forall a b c d : bxip_BA,
-    bxip_bae a c -> bxip_bae b d -> bxip_bae (bxip_bplus a b) (bxip_bplus c d);
-  bxip_bmult_wd : forall a b c d : bxip_BA,
-    bxip_bae a c -> bxip_bae b d -> bxip_bae (bxip_bmult a b) (bxip_bmult c d);
-  bxip_bopp_wd  : forall a b : bxip_BA,
-    bxip_bae a b -> bxip_bae (bxip_bopp a) (bxip_bopp b);
-  bxip_bnorm_wd : forall a b : bxip_BA,
-    bxip_bae a b -> Id (bxip_bnorm a) (bxip_bnorm b);
-  bxip_bcoef_zero : bxip_bae (bxip_bcoef 0%Q) bxip_bzero;
-  bxip_bcoef_one  : bxip_bae (bxip_bcoef 1%Q) bxip_bone;
+  bxip_bae : Real -> Real -> Set;
+  bxip_bae_refl   : forall a : Real, bxip_bae_germ a a;
+  bxip_bae_sym    : forall a b : Real, bxip_bae_germ a b -> bxip_bae_germ b a;
+  bxip_bae_trans  : forall a b c : Real,
+    bxip_bae_germ a b -> bxip_bae_germ b c -> bxip_bae_germ a c;
+  bxip_bzero : Real;
+  bxip_bone : Real;
+  bxip_bplus : Real -> Real -> Real;
+  bxip_bmult : Real -> Real -> Real;
+  bxip_bopp : Real -> Real;
+  bxip_bcoef : Q -> Real;
+  bxip_bnorm : Real -> Q;
+  bxip_bplus_assoc : forall a b c : Real,
+    bxip_bae_germ (bxip_bplus_f a (bxip_bplus_f b c))
+             (bxip_bplus_f (bxip_bplus_f a b) c);
+  bxip_bplus_comm  : forall a b : Real,
+    bxip_bae_germ (bxip_bplus_f a b) (bxip_bplus_f b a);
+  bxip_bplus_zero  : forall a : Real,
+    bxip_bae_germ (bxip_bplus_f a bxip_bzero_f) a;
+  bxip_bplus_opp   : forall a : Real,
+    bxip_bae_germ (bxip_bplus_f a (bxip_bopp_f a)) bxip_bzero_f;
+  bxip_bmult_assoc : forall a b c : Real,
+    bxip_bae_germ (bxip_bmult_f a (bxip_bmult_f b c))
+             (bxip_bmult_f (bxip_bmult_f a b) c);
+  bxip_bmult_one_l : forall a : Real, bxip_bae_germ (bxip_bmult_f bxip_bone_f a) a;
+  bxip_bmult_one_r : forall a : Real, bxip_bae_germ (bxip_bmult_f a bxip_bone_f) a;
+  bxip_bdistrib_l  : forall a b c : Real,
+    bxip_bae_germ (bxip_bmult_f a (bxip_bplus_f b c))
+             (bxip_bplus_f (bxip_bmult_f a b) (bxip_bmult_f a c));
+  bxip_bdistrib_r  : forall a b c : Real,
+    bxip_bae_germ (bxip_bmult_f (bxip_bplus_f a b) c)
+             (bxip_bplus_f (bxip_bmult_f a c) (bxip_bmult_f b c));
+  bxip_bmult_zero  : forall a : Real,
+    bxip_bae_germ (bxip_bmult_f a bxip_bzero_f) bxip_bzero_f;
+  bxip_bplus_wd : forall a b c d : Real,
+    bxip_bae_germ a c -> bxip_bae_germ b d ->
+    bxip_bae_germ (bxip_bplus_f a b) (bxip_bplus_f c d);
+  bxip_bmult_wd : forall a b c d : Real,
+    bxip_bae_germ a c -> bxip_bae_germ b d ->
+    bxip_bae_germ (bxip_bmult_f a b) (bxip_bmult_f c d);
+  bxip_bopp_wd  : forall a b : Real,
+    bxip_bae_germ a b -> bxip_bae_germ (bxip_bopp_f a) (bxip_bopp_f b);
+  bxip_bnorm_wd : forall a b : Real,
+    bxip_bae_germ a b -> QeqT (bxip_bnorm_f a) (bxip_bnorm_f b);
+  bxip_bcoef_zero : bxip_bae_germ (bxip_bcoef_f 0%Q) bxip_bzero_f;
+  bxip_bcoef_one  : bxip_bae_germ (bxip_bcoef_f 1%Q) bxip_bone_f;
   bxip_bcoef_mult : forall q r : Q,
-    bxip_bae (bxip_bcoef (q * r)%Q) (bxip_bmult (bxip_bcoef q) (bxip_bcoef r));
-  bxip_bcoef_comm : forall (q : Q) (a : bxip_BA),
-    bxip_bae (bxip_bmult a (bxip_bcoef q)) (bxip_bmult (bxip_bcoef q) a);
-(* ---- 两字段扩容联动：Pre 副本扩容（37→39，                    *)
-(*   语句形逐字承 UpReqBanachInst.v 同构副本）---- *)
+    bxip_bae_germ (bxip_bcoef_f (q * r)%Q)
+             (bxip_bmult_f (bxip_bcoef_f q) (bxip_bcoef_f r));
+  bxip_bcoef_comm : forall (q : Q) (a : Real),
+    bxip_bae_germ (bxip_bmult_f a (bxip_bcoef_f q))
+             (bxip_bmult_f (bxip_bcoef_f q) a);
   bxip_bcoef_plus : forall q r : Q,
-    bxip_bae (bxip_bplus (bxip_bcoef q) (bxip_bcoef r)) (bxip_bcoef (q + r)%Q);
-  bxip_bcoef_wd : forall q r : Q, q == r -> bxip_bae (bxip_bcoef q) (bxip_bcoef r);
-  bxip_bnorm_zero : Id (bxip_bnorm bxip_bzero) 0%Q;
-  bxip_bnorm_one  : Id (bxip_bnorm bxip_bone) 1%Q;
-  bxip_bnorm_opp  : forall a : bxip_BA, QeqT (bxip_bnorm (bxip_bopp a)) (bxip_bnorm a);
-  bxip_bnorm_pos  : forall a : bxip_BA, QleT' 0 (bxip_bnorm a);
-  bxip_bnorm_plus : forall a b : bxip_BA,
-    QleT' (bxip_bnorm (bxip_bplus a b)) (bxip_bnorm a + bxip_bnorm b)%Q;
-  bxip_bnorm_mult : forall a b : bxip_BA,
-    QleT' (bxip_bnorm (bxip_bmult a b)) (bxip_bnorm a * bxip_bnorm b)%Q;
-  bxip_bnorm_coef : forall q : Q, Id (bxip_bnorm (bxip_bcoef q)) (Qabs (bxib_qnorm q));
+    bxip_bae_germ (bxip_bplus_f (bxip_bcoef_f q) (bxip_bcoef_f r))
+             (bxip_bcoef_f (q + r)%Q);
+  bxip_bcoef_wd : forall q r : Q,
+    QeqT q r -> bxip_bae_germ (bxip_bcoef_f q) (bxip_bcoef_f r);
+  bxip_bnorm_zero : Id (bxip_bnorm_f bxip_bzero_f) 0%Q;
+  bxip_bnorm_one  : Id (bxip_bnorm_f bxip_bone_f) 1%Q;
+  bxip_bnorm_opp  : forall a : Real, Id (bxip_bnorm_f (bxip_bopp_f a)) (bxip_bnorm_f a);
+  bxip_bnorm_pos  : forall a : Real, QleT' 0 (bxip_bnorm_f a);
+  bxip_bnorm_plus : forall a b : Real,
+    QleT' (bxip_bnorm_f (bxip_bplus_f a b)) (bxip_bnorm_f a + bxip_bnorm_f b)%Q;
+  bxip_bnorm_mult : forall a b : Real,
+    QleT' (bxip_bnorm_f (bxip_bmult_f a b)) (bxip_bnorm_f a * bxip_bnorm_f b)%Q;
+  bxip_bnorm_coef : forall q : Q, QeqT (bxip_bnorm_f (bxip_bcoef_f q)) (Qabs q);
 }.
 
-(* Pre 上的完备性语句（与 INS bxin_pre_complete 逐字同构） *)
+(* The completeness statement over the pre-class: the sequence face is   *)
+(* carried by the concrete Real carrier, the comparison faces by the     *)
+(* class fields [bxip_bnorm]/[bxip_bplus]/[bxip_bopp].                   *)
 Definition bxip_pre_complete (p : bxip_BanachAlgPre) : Set :=
-  forall (u : nat -> (@bxip_BA p)),
+  forall (u : nat -> Real),
     (forall eps : Q, QltT 0 eps ->
       sigT (fun N : nat => forall m n : nat,
         NatLe N m -> NatLe N n ->
         QltT (@bxip_bnorm p
           (@bxip_bplus p (u m) (@bxip_bopp p (u n)))) eps)) ->
-    sigT (fun l : (@bxip_BA p) => forall eps : Q, QltT 0 eps ->
+    sigT (fun l : Real => forall eps : Q, QltT 0 eps ->
       sigT (fun N : nat => forall n : nat,
         NatLe N n ->
         QltT (@bxip_bnorm p
           (@bxip_bplus p (u n) (@bxip_bopp p l))) eps)).
 
-(* ---- 字段 discharge 件（种型载体） ---- *)
+(* ---- Field-by-field discharges ---- *)
+
+(* The three equivalence laws. *)
+Lemma bxip_f_refl : forall a : Real, bxip_bae_germ a a.
+Proof. intro a. apply id_refl. Defined.
+
+Lemma bxip_f_sym : forall a b : Real, bxip_bae_germ a b -> bxip_bae_germ b a.
+Proof. intros a b H. apply id_sym. exact H. Defined.
+
+Lemma bxip_f_trans : forall a b c : Real,
+  bxip_bae_germ a b -> bxip_bae_germ b c -> bxip_bae_germ a c.
+Proof. intros a b c H1 H2. apply (id_trans H1 H2). Defined.
+
+(* ---- Additive group ---- *)
 
 Lemma bxip_f_plus_assoc : forall a b c : Real,
   bxip_bae_germ (bxip_bplus_f a (bxip_bplus_f b c))
@@ -537,53 +717,7 @@ Proof.
     + apply qeq_imp_qeqT. apply Qplus_assoc.
     + apply bxib_qeqT_cong_plus;
         [apply bxib_qeqT_sym; apply bxib_qnorm_fix | apply bxib_qeqT_refl].
-Qed.
-
-Lemma bxip_head_bmult : forall x y : Real,
-  Id (bxip_head (bxip_bmult_f x y)) (bxib_qnorm (bxip_head x * bxip_head y)%Q).
-Proof.
-  intros x y.
-  unfold bxip_head, bxip_bmult_f, bxip_cR, real_const.
-  cbv beta iota zeta.
-  apply id_refl.
-Qed.
-
-Lemma bxip_head_bopp : forall x : Real,
-  Id (bxip_head (bxip_bopp_f x)) (bxib_qnorm (- bxip_head x)%Q).
-Proof.
-  intro x.
-  unfold bxip_head, bxip_bopp_f, bxip_cR, real_const.
-  cbv beta iota zeta.
-  apply id_refl.
-Qed.
-
-(* ---- 等价三律 ---- *)
-
-Lemma bxip_f_refl : forall a : Real, bxip_bae_germ a a.
-Proof.
-  intro a.
-  unfold bxip_bae_germ.
-  exact (@id_refl _ (bxib_qnorm (bxip_head a))).
-Qed.
-
-Lemma bxip_f_sym : forall a b : Real, bxip_bae_germ a b -> bxip_bae_germ b a.
-Proof.
-  intros a b H.
-  unfold bxip_bae_germ in H |- *.
-  exact (id_sym H).
-Qed.
-
-Lemma bxip_f_trans : forall a b c : Real,
-  bxip_bae_germ a b -> bxip_bae_germ b c -> bxip_bae_germ a c.
-Proof.
-  intros a b c H1 H2.
-  unfold bxip_bae_germ in H1 |- *.
-  unfold bxip_bae_germ in H2.
-  exact (@id_trans _ (bxib_qnorm (bxip_head a))
-            (bxib_qnorm (bxip_head b)) (bxib_qnorm (bxip_head c)) H1 H2).
-Qed.
-
-(* ---- 加法群 ---- *)
+Defined.
 
 Lemma bxip_f_plus_comm : forall a b : Real,
   bxip_bae_germ (bxip_bplus_f a b) (bxip_bplus_f b a).
@@ -594,7 +728,7 @@ Proof.
   rewrite (bxib_qnorm_fix_id (bxip_head b + bxip_head a)%Q).
   apply bxib_qnorm_id_of_qeqT.
   apply qeq_imp_qeqT. apply Qplus_comm.
-Qed.
+Defined.
 
 Lemma bxip_f_plus_zero : forall a : Real,
   bxip_bae_germ (bxip_bplus_f a bxip_bzero_f) a.
@@ -609,7 +743,7 @@ Proof.
   apply (Qeq_trans _ (bxip_head a)).
   - apply Qplus_0_r.
   - apply Qeq_refl.
-Qed.
+Defined.
 
 Lemma bxip_f_plus_opp : forall a : Real,
   bxip_bae_germ (bxip_bplus_f a (bxip_bopp_f a)) bxip_bzero_f.
@@ -625,9 +759,9 @@ Proof.
   - apply bxib_qeqT_cong_plus;
       [apply bxib_qeqT_refl | apply bxib_qnorm_fix].
   - apply qeq_imp_qeqT. apply Qplus_opp_r.
-Qed.
+Defined.
 
-(* ---- 乘法群 ---- *)
+(* ---- Multiplicative group ---- *)
 
 Lemma bxip_f_mult_assoc : forall a b c : Real,
   bxip_bae_germ (bxip_bmult_f a (bxip_bmult_f b c))
@@ -647,7 +781,7 @@ Proof.
     + apply qeq_imp_qeqT. apply Qmult_assoc.
     + apply bxip_qeqT_cong_mult;
         [apply bxib_qeqT_sym; apply bxib_qnorm_fix | apply bxib_qeqT_refl].
-Qed.
+Defined.
 
 Lemma bxip_f_mult_one_l : forall a : Real,
   bxip_bae_germ (bxip_bmult_f bxip_bone_f a) a.
@@ -659,7 +793,7 @@ Proof.
   rewrite (bxib_qnorm_fix_id (1%Q * bxip_head a)%Q).
   apply bxib_qnorm_id_of_qeqT.
   apply qeq_imp_qeqT. apply Qmult_1_l.
-Qed.
+Defined.
 
 Lemma bxip_f_mult_one_r : forall a : Real,
   bxip_bae_germ (bxip_bmult_f a bxip_bone_f) a.
@@ -671,7 +805,9 @@ Proof.
   rewrite (bxib_qnorm_fix_id (bxip_head a * 1%Q)%Q).
   apply bxib_qnorm_id_of_qeqT.
   apply qeq_imp_qeqT. apply Qmult_1_r.
-Qed.
+Defined.
+
+(* ---- Distributivity ---- *)
 
 Lemma bxip_f_distrib_l : forall a b c : Real,
   bxip_bae_germ (bxip_bmult_f a (bxip_bplus_f b c))
@@ -693,7 +829,7 @@ Proof.
     + apply bxib_qeqT_cong_plus;
         [apply bxib_qeqT_sym; apply bxib_qnorm_fix |
          apply bxib_qeqT_sym; apply bxib_qnorm_fix].
-Qed.
+Defined.
 
 Lemma bxip_f_distrib_r : forall a b c : Real,
   bxip_bae_germ (bxip_bmult_f (bxip_bplus_f a b) c)
@@ -715,7 +851,7 @@ Proof.
     + apply bxib_qeqT_cong_plus;
         [apply bxib_qeqT_sym; apply bxib_qnorm_fix |
          apply bxib_qeqT_sym; apply bxib_qnorm_fix].
-Qed.
+Defined.
 
 Lemma bxip_f_mult_zero : forall a : Real,
   bxip_bae_germ (bxip_bmult_f a bxip_bzero_f) bxip_bzero_f.
@@ -727,9 +863,9 @@ Proof.
   rewrite (bxib_qnorm_fix_id (bxip_head a * 0%Q)%Q).
   apply bxib_qnorm_id_of_qeqT.
   apply qeq_imp_qeqT. apply Qmult_0_r.
-Qed.
+Defined.
 
-(* ---- 良定三件 ---- *)
+(* ---- Well-definedness trio ---- *)
 
 Lemma bxip_f_plus_wd : forall a b c d : Real,
   bxip_bae_germ a c -> bxip_bae_germ b d ->
@@ -751,7 +887,7 @@ Proof.
     + apply (bxib_qeqT_trans _ (bxib_qnorm (bxip_head d))).
       * apply bxib_qeqT_of_id. exact Hbd.
       * apply bxib_qnorm_fix.
-Qed.
+Defined.
 
 Lemma bxip_f_mult_wd : forall a b c d : Real,
   bxip_bae_germ a c -> bxip_bae_germ b d ->
@@ -773,7 +909,7 @@ Proof.
     + apply (bxib_qeqT_trans _ (bxib_qnorm (bxip_head d))).
       * apply bxib_qeqT_of_id. exact Hbd.
       * apply bxib_qnorm_fix.
-Qed.
+Defined.
 
 Lemma bxip_f_opp_wd : forall a b : Real,
   bxip_bae_germ a b -> bxip_bae_germ (bxip_bopp_f a) (bxip_bopp_f b).
@@ -789,27 +925,27 @@ Proof.
   - apply (bxib_qeqT_trans _ (bxib_qnorm (bxip_head b))).
     + apply bxib_qeqT_of_id. exact Hab.
     + apply bxib_qnorm_fix.
-Qed.
+Defined.
 
-(* ---- 标量嵌入面 ---- *)
+(* ---- Scalar embedding face ---- *)
 
 Lemma bxip_f_coef_zero : bxip_bae_germ (bxip_bcoef_f 0%Q) bxip_bzero_f.
 Proof.
-  unfold bxip_bae_germ, bxip_bcoef_f, bxip_bzero_f, bxip_head, real_const.
-  unfold bxib_qnorm.
-  cbv beta iota zeta.
+  unfold bxip_bae_germ, bxip_bcoef_f, bxip_bzero_f.
+  rewrite (bxip_head_cR (bxib_qnorm 0%Q)).
+  rewrite (bxip_head_cR 0%Q).
+  rewrite (bxib_qnorm_fix_id 0%Q).
   apply id_refl.
-Qed.
+Defined.
 
 Lemma bxip_f_coef_one : bxip_bae_germ (bxip_bcoef_f 1%Q) bxip_bone_f.
 Proof.
-  unfold bxip_bae_germ, bxip_bcoef_f, bxip_bone_f, bxip_head, real_const.
-  unfold bxib_qnorm.
-  cbv beta iota zeta.
-  replace (Z.gcd (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.gcd_1_l).
-  replace (Z.div (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.div_1_r).
+  unfold bxip_bae_germ, bxip_bcoef_f, bxip_bone_f.
+  rewrite (bxip_head_cR (bxib_qnorm 1%Q)).
+  rewrite (bxip_head_cR 1%Q).
+  rewrite (bxib_qnorm_fix_id 1%Q).
   apply id_refl.
-Qed.
+Defined.
 
 Lemma bxip_f_coef_mult : forall q r : Q,
   bxip_bae_germ (bxip_bcoef_f (q * r)%Q)
@@ -824,7 +960,7 @@ Proof.
   apply bxib_qnorm_id_of_qeqT.
   apply bxib_qeqT_sym.
   apply bxip_qeqT_cong_mult; apply bxib_qnorm_fix.
-Qed.
+Defined.
 
 Lemma bxip_f_coef_comm : forall (q : Q) (a : Real),
   bxip_bae_germ (bxip_bmult_f a (bxip_bcoef_f q))
@@ -839,11 +975,9 @@ Proof.
   rewrite (bxib_qnorm_fix_id (bxib_qnorm q * bxip_head a)%Q).
   apply bxib_qnorm_id_of_qeqT.
   apply qeq_imp_qeqT. apply Qmult_comm.
-Qed.
+Defined.
 
-(* ---- W6a 二字段 discharge（INST3 已建 qnorm 机器同款链） ---- *)
-
-(* bcoef_plus：q+r 嵌入＝嵌入和（种型载体上归 qnorm 环链一发修） *)
+(* Scalar additivity of the embedding. *)
 Lemma bxip_f_coef_plus : forall q r : Q,
   bxip_bae_germ (bxip_bplus_f (bxip_bcoef_f q) (bxip_bcoef_f r))
                 (bxip_bcoef_f (q + r)%Q).
@@ -856,56 +990,49 @@ Proof.
   rewrite (bxib_qnorm_fix_id (q + r)%Q).
   apply bxib_qnorm_id_of_qeqT.
   apply bxib_qeqT_cong_plus; apply bxib_qnorm_fix.
-Qed.
+Defined.
 
-(* bcoef_wd：Qeq 代表元无关（QeqT 过桥 qnorm 良定） *)
+(* Congruence of the embedding, premise at the decidable [QeqT] face. *)
 Lemma bxip_f_coef_wd : forall q r : Q,
-  q == r -> bxip_bae_germ (bxip_bcoef_f q) (bxip_bcoef_f r).
+  QeqT q r -> bxip_bae_germ (bxip_bcoef_f q) (bxip_bcoef_f r).
 Proof.
   intros q r Hqr. unfold bxip_bae_germ, bxip_bcoef_f.
   repeat rewrite bxip_head_cR.
   rewrite (bxib_qnorm_fix_id q), (bxib_qnorm_fix_id r).
   apply bxib_qnorm_id_of_qeqT.
-  apply qeq_imp_qeqT. exact Hqr.
-Qed.
+  exact Hqr.
+Defined.
 
-(* ---- 范数面 ---- *)
+(* ---- Norm face ---- *)
 
 Lemma bxip_f_norm_zero : Id (bxip_bnorm_f bxip_bzero_f) 0%Q.
 Proof.
-  unfold bxip_bnorm_f, bxip_bzero_f, bxip_head, real_const, bxib_qnorm, Qabs.
-  cbv beta iota zeta.
+  unfold bxip_bnorm_f, bxip_bzero_f.
+  rewrite (bxip_head_cR 0%Q).
   apply id_refl.
-Qed.
+Defined.
 
 Lemma bxip_f_norm_one : Id (bxip_bnorm_f bxip_bone_f) 1%Q.
 Proof.
-  unfold bxip_bnorm_f, bxip_bone_f, bxip_head, real_const, bxib_qnorm, Qabs.
-  cbv beta iota zeta.
-  replace (Z.gcd (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.gcd_1_l).
-  replace (Z.div (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.div_1_r).
+  unfold bxip_bnorm_f, bxip_bone_f.
+  rewrite (bxip_head_cR 1%Q).
   apply id_refl.
-Qed.
+Defined.
 
 Lemma bxip_f_norm_opp : forall a : Real,
-  QeqT (bxip_bnorm_f (bxip_bopp_f a)) (bxip_bnorm_f a).
+  Id (bxip_bnorm_f (bxip_bopp_f a)) (bxip_bnorm_f a).
 Proof.
-  intro a. unfold bxip_bnorm_f.
-  rewrite (bxip_head_bopp a).
+  intro a.
+  change (Id (Qabs (bxib_qnorm (bxib_qnorm (- bxip_head a)%Q)))
+             (Qabs (bxib_qnorm (bxip_head a)))).
   rewrite (bxib_qnorm_fix_id (- bxip_head a)%Q).
-  apply qeq_imp_qeqT.
-  apply (Qeq_trans _ (Qabs (- bxip_head a)%Q)).
-  - apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
-  - rewrite Qabs_opp.
-    apply (Qeq_sym (Qabs (bxib_qnorm (bxip_head a))) (Qabs (bxip_head a))).
-    apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
-Qed.
+  apply bxip_qabs_opp_norm.
+Defined.
 
 Lemma bxip_f_norm_pos : forall a : Real, QleT' 0 (bxip_bnorm_f a).
 Proof.
-  intro a.
-  exact (Qle_to_QleT' _ _ (Qabs_nonneg (bxib_qnorm (bxip_head a)))).
-Qed.
+  intro a. unfold bxip_bnorm_f. apply bxip_qleT_zero_abs_qn.
+Defined.
 
 Lemma bxip_f_norm_plus : forall a b : Real,
   QleT' (bxip_bnorm_f (bxip_bplus_f a b))
@@ -916,22 +1043,15 @@ Proof.
   rewrite (bxib_qnorm_fix_id (bxip_head a + bxip_head b)%Q).
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs (bxip_head a + bxip_head b)%Q)).
-  - apply qeq_imp_qle.
-    apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
+  - apply QleT'_to_Qle. apply qeq_imp_qle.
+    apply qeq_imp_qeqT. apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
   - apply (Qle_trans _ (Qabs (bxip_head a) + Qabs (bxip_head b))%Q).
     + apply Qabs_triangle.
-    + apply qeq_imp_qle.
-      apply (@Qplus_comp (Qabs (bxip_head a)) (Qabs (bxib_qnorm (bxip_head a)))
-           (Qeq_sym (Qabs (bxib_qnorm (bxip_head a))) (Qabs (bxip_head a))
-                (Qabs_wd (bxib_qnorm (bxip_head a)) (bxip_head a)
-                     (qeqT_imp_qeq (bxib_qnorm (bxip_head a)) (bxip_head a)
-                          (bxib_qnorm_fix (bxip_head a)))))
-           (Qabs (bxip_head b)) (Qabs (bxib_qnorm (bxip_head b)))
-           (Qeq_sym (Qabs (bxib_qnorm (bxip_head b))) (Qabs (bxip_head b))
-                (Qabs_wd (bxib_qnorm (bxip_head b)) (bxip_head b)
-                     (qeqT_imp_qeq (bxib_qnorm (bxip_head b)) (bxip_head b)
-                          (bxib_qnorm_fix (bxip_head b)))))).
-Qed.
+    + apply QleT'_to_Qle. apply qeq_imp_qle.
+      apply qeq_imp_qeqT. apply Qplus_comp.
+      * apply Qeq_sym. apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
+      * apply Qeq_sym. apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
+Defined.
 
 Lemma bxip_f_norm_mult : forall a b : Real,
   QleT' (bxip_bnorm_f (bxip_bmult_f a b))
@@ -942,35 +1062,19 @@ Proof.
   rewrite (bxib_qnorm_fix_id (bxip_head a * bxip_head b)%Q).
   apply Qle_to_QleT'.
   apply (Qle_trans _ (Qabs (bxip_head a) * Qabs (bxip_head b))%Q).
-  - apply qeq_imp_qle.
-    apply (Qeq_trans (Qabs (bxib_qnorm (bxip_head a * bxip_head b)%Q))
+  - apply QleT'_to_Qle. apply qeq_imp_qle.
+    apply qeq_imp_qeqT. apply (Qeq_trans (Qabs (bxib_qnorm (bxip_head a * bxip_head b)%Q))
                      (Qabs (bxip_head a * bxip_head b)%Q)
                      (Qabs (bxip_head a) * Qabs (bxip_head b))%Q).
     + apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
-    + apply bxip_qabs_mult.
-  - apply qeq_imp_qle.
-    apply (@Qmult_comp (Qabs (bxip_head a)) (Qabs (bxib_qnorm (bxip_head a)))
-         (Qeq_sym (Qabs (bxib_qnorm (bxip_head a))) (Qabs (bxip_head a))
-              (Qabs_wd (bxib_qnorm (bxip_head a)) (bxip_head a)
-                   (qeqT_imp_qeq (bxib_qnorm (bxip_head a)) (bxip_head a)
-                        (bxib_qnorm_fix (bxip_head a)))))
-         (Qabs (bxip_head b)) (Qabs (bxib_qnorm (bxip_head b)))
-         (Qeq_sym (Qabs (bxib_qnorm (bxip_head b))) (Qabs (bxip_head b))
-              (Qabs_wd (bxib_qnorm (bxip_head b)) (bxip_head b)
-                   (qeqT_imp_qeq (bxib_qnorm (bxip_head b)) (bxip_head b)
-                        (bxib_qnorm_fix (bxip_head b)))))).
-Qed.
+    + apply qeqT_imp_qeq. apply bxip_qabs_mult.
+  - apply QleT'_to_Qle. apply qeq_imp_qle.
+    apply qeq_imp_qeqT. apply Qmult_comp.
+    * apply Qeq_sym. apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
+    * apply Qeq_sym. apply Qabs_wd. apply qeqT_imp_qeq. apply bxib_qnorm_fix.
+Defined.
 
-Lemma bxip_f_norm_coef : forall q : Q,
-  Id (bxip_bnorm_f (bxip_bcoef_f q)) (Qabs (bxib_qnorm q)).
-Proof.
-  intro q. unfold bxip_bnorm_f, bxip_bcoef_f.
-  rewrite (bxip_head_cR (bxib_qnorm q)).
-  rewrite (bxib_qnorm_fix_id q).
-  reflexivity.
-Qed.
-
-(* ---- 首例装配（B 路第一个具体实例，弱化形） ---- *)
+(* ---- The concrete instance: the first Real-carrier pre-class assembly. ---- *)
 
 Instance bxip_real_pre : bxip_BanachAlgPre := {|
   bxip_BA := Real;
@@ -998,7 +1102,7 @@ Instance bxip_real_pre : bxip_BanachAlgPre := {|
   bxip_bplus_wd := bxip_f_plus_wd;
   bxip_bmult_wd := bxip_f_mult_wd;
   bxip_bopp_wd := bxip_f_opp_wd;
-  bxip_bnorm_wd := bxip_norm_wd;
+  bxip_bnorm_wd := bxip_norm_wd_qeqt;
   bxip_bcoef_zero := bxip_f_coef_zero;
   bxip_bcoef_one := bxip_f_coef_one;
   bxip_bcoef_mult := bxip_f_coef_mult;
@@ -1011,105 +1115,68 @@ Instance bxip_real_pre : bxip_BanachAlgPre := {|
   bxip_bnorm_pos := bxip_f_norm_pos;
   bxip_bnorm_plus := bxip_f_norm_plus;
   bxip_bnorm_mult := bxip_f_norm_mult;
-  bxip_bnorm_coef := bxip_f_norm_coef;
+  bxip_bnorm_coef := bxip_norm_coef_qeqt;
 |}.
 
-(* 装配检验：实例投影面（bcoef 1 ~ bone，经实例字段） *)
+(* Assembly smoke tests: each statement face is the concrete germ        *)
+(* equality, discharged by the matching field discharger lemma.          *)
 Lemma bxip_inst_smoke :
-  @bxip_bae bxip_real_pre
-    (@bxip_bcoef bxip_real_pre 1%Q)
-    (@bxip_bone bxip_real_pre).
+  bxip_bae_germ (bxip_bcoef_f 1%Q) bxip_bone_f.
 Proof.
-  unfold bxip_bae, bxip_bcoef, bxip_bone.
-  cbv delta [bxip_real_pre] beta iota zeta.
-  unfold bxip_bae_germ, bxip_bcoef_f, bxip_bone_f, bxip_head, real_const.
-  unfold bxib_qnorm.
-  cbv beta iota zeta.
-  replace (Z.gcd (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.gcd_1_l).
-  replace (Z.div (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.div_1_r).
-  apply id_refl.
-Qed.
+  exact bxip_f_coef_one.
+Defined.
 
-(* 装配检验：W6a 二字段投影位（bcoef plus/wd 经实例字段） *)
 Lemma bxip_inst_smoke_plus : forall q r : Q,
-  @bxip_bae bxip_real_pre
-    (@bxip_bplus bxip_real_pre (@bxip_bcoef bxip_real_pre q)
-                               (@bxip_bcoef bxip_real_pre r))
-    (@bxip_bcoef bxip_real_pre (q + r)%Q).
+  bxip_bae_germ (bxip_bplus_f (bxip_bcoef_f q) (bxip_bcoef_f r))
+                (bxip_bcoef_f (q + r)%Q).
 Proof.
   intros q r.
-  unfold bxip_bae, bxip_bcoef, bxip_bplus.
-  cbv delta [bxip_real_pre] beta iota zeta.
-  unfold bxip_bae_germ.
-  rewrite (bxip_head_bplus (bxip_bcoef_f q) (bxip_bcoef_f r)).
-  unfold bxip_bcoef_f.
-  repeat rewrite bxip_head_cR.
-  rewrite (bxib_qnorm_fix_id (bxib_qnorm q + bxib_qnorm r)%Q).
-  rewrite (bxib_qnorm_fix_id (q + r)%Q).
-  apply bxib_qnorm_id_of_qeqT.
-  apply bxib_qeqT_cong_plus; apply bxib_qnorm_fix.
-Qed.
+  exact (bxip_f_coef_plus q r).
+Defined.
 
 Lemma bxip_inst_smoke_wd : forall q r : Q,
-  q == r ->
-  @bxip_bae bxip_real_pre
-    (@bxip_bcoef bxip_real_pre q) (@bxip_bcoef bxip_real_pre r).
+  QeqT q r ->
+  bxip_bae_germ (bxip_bcoef_f q) (bxip_bcoef_f r).
 Proof.
   intros q r Hqr.
-  unfold bxip_bae, bxip_bcoef.
-  cbv delta [bxip_real_pre] beta iota zeta.
-  unfold bxip_bae_germ, bxip_bcoef_f.
-  repeat rewrite bxip_head_cR.
-  rewrite (bxib_qnorm_fix_id q), (bxib_qnorm_fix_id r).
-  apply bxib_qnorm_id_of_qeqT.
-  apply qeq_imp_qeqT. exact Hqr.
-Qed.
+  exact (bxip_f_coef_wd q r Hqr).
+Defined.
+
+(* Projection shape checks: the projected fields of the concrete         *)
+(* instance reduce definitionally to the raw faces, exercised at the     *)
+(* decidable [Id] gate.                                                  *)
+Definition bxip_inst_proj_coef :
+  Id (@bxip_bcoef bxip_real_pre 1%Q) (bxip_bcoef_f 1%Q) := id_refl.
+
+Definition bxip_inst_proj_plus (q r : Q) :
+  Id (@bxip_bplus bxip_real_pre (@bxip_bcoef bxip_real_pre q)
+                                (@bxip_bcoef bxip_real_pre r))
+     (bxip_bplus_f (bxip_bcoef_f q) (bxip_bcoef_f r)) := id_refl.
+
+Definition bxip_inst_proj_norm (q : Q) :
+  Id (@bxip_bnorm bxip_real_pre (@bxip_bcoef bxip_real_pre q))
+     (bxip_bnorm_f (bxip_bcoef_f q)) := id_refl.
 
 (* ============================================================ *)
-(* 提取检验 + 假设面自审                                      *)
-(* ============================================================ *)
-From Stdlib Require Import Extraction.
-Separate Extraction bxip_bnorm_f bxip_qeqT_cong_mult bxip_qabs_mult bxip_raw_pin_wall bxip_norm_wd_qeqt
-  bxip_norm_coef_qeqt bxip_f_coef_plus bxip_f_coef_wd.
-
-Print Assumptions bxip_raw_pin_wall.
-Print Assumptions bxip_norm_wd_qeqt.
-Print Assumptions bxip_f_plus_assoc.
-Print Assumptions bxip_f_norm_mult.
-Print Assumptions bxip_inst_smoke.
-Print Assumptions bxip_f_coef_plus.
-Print Assumptions bxip_f_coef_wd.
-Print Assumptions bxip_inst_smoke_plus.
-Print Assumptions bxip_inst_smoke_wd.
-
-(* ============================ §2 bxem_mult/bxem_one 定义、bxem_qeqT_cong_mult（QeqT 乘法外推）与 bxem_mult_assoc/one_l/ ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import UpReqBanachInstB.
-From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith.
-From Stdlib Require Import ZArith.ZArith.
-From Stdlib Require Import Lia.
-
-(* ============================================================ *)
-(* E0：乘法定义与单位元（构造子位选型，零新算术）                   *)
+(* Section C. The multiplication laws [bxem_*] on the            *)
+(* rational-expression carrier [bxib_E]: definitions, the QeqT   *)
+(* congruence of multiplication, and the algebra laws.           *)
 (* ============================================================ *)
 
 Definition bxem_mult (a b : bxib_E) : bxib_E := bxib_emult a b.
 
 Definition bxem_one : bxib_E := bxib_esc 1%Q.
 
-(* ---- QeqT 乘法cong（与 INSTB bxib_qeqT_cong_plus 同构，stdlib 缺口） ---- *)
-
+(* QeqT congruence of multiplication (the Stdlib-shaped contract). *)
 Lemma bxem_qeqT_cong_mult : forall a b c d : Q,
   QeqT a b -> QeqT c d -> QeqT (Qmult a c) (Qmult b d).
 Proof.
   intros a b c d Hab Hcd. apply qeq_imp_qeqT.
   apply qeqT_imp_qeq in Hab. apply qeqT_imp_qeq in Hcd.
   rewrite <- Hab, <- Hcd. apply Qeq_refl.
-Qed.
+Defined.
 
-(* ---- 通用桥：bae x y -> QeqT (ev x) (ev y)（bae 判据开锁件） ---- *)
-
+(* General bridge: [bxib_bae x y] implies [QeqT (ev x) (ev y)]. *)
 Lemma bxem_qeqT_of_bae : forall a b : bxib_E,
   bxib_bae a b -> QeqT (bxib_ev a) (bxib_ev b).
 Proof.
@@ -1119,13 +1186,9 @@ Proof.
   - apply (bxib_qeqT_trans _ (bxib_qnorm (bxib_ev b)) _).
     + exact (bxib_qeqT_of_id _ _ H).
     + apply bxib_qnorm_fix.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* E1：保底件②——bxem_mult_wd（bae-良定义）                        *)
-(*   双 qnorm 退化（fix_id）+ 求值像 Q 层 cong_mult + id_of_qeqT。  *)
-(* ============================================================ *)
-
+(* Well-definedness of multiplication for the carrier equality. *)
 Lemma bxem_mult_wd : forall a b c d : bxib_E,
   bxib_bae a c -> bxib_bae b d ->
   bxib_bae (bxem_mult a b) (bxem_mult c d).
@@ -1142,13 +1205,9 @@ Proof.
     (id_trans (bxib_qnorm_fix_id (Qmult (bxib_ev a) (bxib_ev b)))
               (bxib_qnorm_id_of_qeqT _ _ H))
     (id_sym (bxib_qnorm_fix_id (Qmult (bxib_ev c) (bxib_ev d))))).
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* E2：保底件③——bxem_mult_assoc（结合律，R2L 向对齐               *)
-(*   bxin_bmult_assoc：bae (mult a (mult b c)) (mult (mult a b) c)） *)
-(* ============================================================ *)
-
+(* Associativity. *)
 Lemma bxem_mult_assoc : forall a b c : bxib_E,
   bxib_bae (bxem_mult a (bxem_mult b c))
            (bxem_mult (bxem_mult a b) c).
@@ -1180,12 +1239,9 @@ Proof.
         -- apply bxib_qeqT_sym. apply bxib_qnorm_fix.
         -- apply bxib_qeqT_refl.
       * apply bxib_qeqT_sym. apply bxib_qnorm_fix.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* E3：主件——单位律 / 分配律 / 交换律 / 零吸收（乘法群成套）        *)
-(* ============================================================ *)
-
+(* Unit laws. *)
 Lemma bxem_mult_one_l : forall a : bxib_E,
   bxib_bae (bxem_mult bxem_one a) a.
 Proof.
@@ -1194,7 +1250,7 @@ Proof.
     with (bxib_qnorm (Qmult 1%Q (bxib_ev a))).
   apply (id_trans (bxib_qnorm_fix_id (Qmult 1%Q (bxib_ev a)))).
   apply bxib_qnorm_id_of_qeqT. apply qeq_imp_qeqT. apply Qmult_1_l.
-Qed.
+Defined.
 
 Lemma bxem_mult_one_r : forall a : bxib_E,
   bxib_bae (bxem_mult a bxem_one) a.
@@ -1204,8 +1260,9 @@ Proof.
     with (bxib_qnorm (Qmult (bxib_ev a) 1%Q)).
   apply (id_trans (bxib_qnorm_fix_id (Qmult (bxib_ev a) 1%Q))).
   apply bxib_qnorm_id_of_qeqT. apply qeq_imp_qeqT. apply Qmult_1_r.
-Qed.
+Defined.
 
+(* Distributivities. *)
 Lemma bxem_distrib_l : forall a b c : bxib_E,
   bxib_bae (bxem_mult a (bxib_eplus b c))
            (bxib_eplus (bxem_mult a b) (bxem_mult a c)).
@@ -1238,7 +1295,7 @@ Proof.
         -- apply bxib_qeqT_sym. apply bxib_qnorm_fix.
         -- apply bxib_qeqT_sym. apply bxib_qnorm_fix.
       * apply bxib_qeqT_sym. apply bxib_qnorm_fix.
-Qed.
+Defined.
 
 Lemma bxem_distrib_r : forall a b c : bxib_E,
   bxib_bae (bxem_mult (bxib_eplus a b) c)
@@ -1272,16 +1329,18 @@ Proof.
         -- apply bxib_qeqT_sym. apply bxib_qnorm_fix.
         -- apply bxib_qeqT_sym. apply bxib_qnorm_fix.
       * apply bxib_qeqT_sym. apply bxib_qnorm_fix.
-Qed.
+Defined.
 
+(* Commutativity of the multiplication. *)
 Lemma bxem_mult_comm : forall a b : bxib_E,
   bxib_bae (bxem_mult a b) (bxem_mult b a).
 Proof.
   intros a b. unfold bxem_mult, bxib_bae.
   apply bxib_qnorm_id_of_qeqT.
   apply bxib_qnorm_qeqT_of_qeqT. apply qeq_imp_qeqT. apply Qmult_comm.
-Qed.
+Defined.
 
+(* Zero absorption. *)
 Lemma bxem_mult_zero : forall a : bxib_E,
   bxib_bae (bxem_mult a bxib_ez) bxib_ez.
 Proof.
@@ -1291,14 +1350,10 @@ Proof.
   change (bxib_ev bxib_ez) with (0#1)%Q.
   apply (id_trans (bxib_qnorm_fix_id (Qmult (bxib_ev a) 0%Q))).
   apply bxib_qnorm_id_of_qeqT. apply qeq_imp_qeqT. apply Qmult_0_r.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* E4：附带供给——INSTB 未消解项 ⓪′/⓪ 的 wd 位（同款退化技术顺带闭合）*)
-(*   （bxem_bplus_wd / bxem_bopp_wd：装配位与类字段 bplus_wd/       *)
-(*    bopp_wd 逐字同形，W6 可直取。）                              *)
-(* ============================================================ *)
-
+(* Companion supply: well-definedness of the addition and the additive *)
+(* inverse for the carrier equality (same degeneration technique).     *)
 Lemma bxem_bplus_wd : forall a b c d : bxib_E,
   bxib_bae a c -> bxib_bae b d ->
   bxib_bae (bxib_eplus a b) (bxib_eplus c d).
@@ -1315,7 +1370,7 @@ Proof.
     (id_trans (bxib_qnorm_fix_id (Qplus (bxib_ev a) (bxib_ev b)))
               (bxib_qnorm_id_of_qeqT _ _ H))
     (id_sym (bxib_qnorm_fix_id (Qplus (bxib_ev c) (bxib_ev d))))).
-Qed.
+Defined.
 
 Lemma bxem_bopp_wd : forall a b : bxib_E,
   bxib_bae a b -> bxib_bae (bxib_eopp a) (bxib_eopp b).
@@ -1325,45 +1380,14 @@ Proof.
   change (bxib_ev (bxib_eopp b)) with (Qopp (bxib_ev b)).
   apply bxib_qnorm_id_of_qeqT.
   apply bxib_qeqT_cong_opp. apply bxem_qeqT_of_bae. exact H.
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* 提取检验                                                       *)
+(* Section D. Canonical-form recovery faces [bxst_*]: the        *)
+(* [bxib_qnorm]-carried strong forms of the norm statements.     *)
 (* ============================================================ *)
 
-From Stdlib Require Import Extraction.
-Separate Extraction bxem_mult bxem_one bxem_mult_wd bxem_mult_assoc
-  bxem_mult_one_l bxem_mult_one_r bxem_distrib_l bxem_distrib_r
-  bxem_mult_comm bxem_mult_zero bxem_bplus_wd bxem_bopp_wd.
-
-Print Assumptions bxem_mult_wd.
-Print Assumptions bxem_mult_assoc.
-Print Assumptions bxem_mult_one_l.
-Print Assumptions bxem_mult_one_r.
-Print Assumptions bxem_distrib_l.
-Print Assumptions bxem_distrib_r.
-Print Assumptions bxem_mult_comm.
-Print Assumptions bxem_mult_zero.
-Print Assumptions bxem_bplus_wd.
-Print Assumptions bxem_bopp_wd.
-
-(* ============================ §3 语句面弱化形下游的强形式恢复件 ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import UpReqBanachExp.
-Require Import UpReqBanachInstB.
-Require Import UpReqBanachExpBasic.
-Require Import UpReqBanachExpDef.
-Require Import UpReqNormConv.
-Require Import UpReqBanachCauchyD.
-From Stdlib Require Import QArith.QArith QArith.Qabs Arith.Arith.
-
-(* ============================================================ *)
-(* S0：qnorm 字面规范支持件                                       *)
-(* ============================================================ *)
-
-(* 1 的 gcd 正规化定义级不动（qnorm 1 = 1，iota/zeta 即闭） *)
+(* The canonical representative of 1 is 1 (definitional fixed point). *)
 Lemma bxst_qnorm_one : Id (bxib_qnorm 1%Q) 1%Q.
 Proof.
   unfold bxib_qnorm.
@@ -1371,56 +1395,53 @@ Proof.
   replace (Z.gcd (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.gcd_1_l).
   replace (Z.div (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.div_1_r).
   apply id_refl.
-Qed.
+Defined.
 
-(* Qabs∘qnorm 在 1 位的不动形（钉定面规范位） *)
-(* 经 bxst_qnorm_one 与 Qabs 的合同性（id_cong）一步得出，不再重演 Z 正规化 *)
+(* The absolute-value shell of the same fixed point. *)
 Lemma bxst_qabs_qnorm_one : Id (Qabs (bxib_qnorm 1%Q)) (Qabs 1%Q).
 Proof.
   exact (id_cong Qabs bxst_qnorm_one).
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* S1 核心恢复件①：关键引理一 bnorm_wd 的 Id 强形式（规范形恢复）  *)
-(*   原 Id 形：bae a b -> Id (bnorm a) (bnorm b)                  *)
-(*   恢复形：规范形位置 Id（qnorm 链；抽象层全量恢复不可能如头注） *)
-(* ============================================================ *)
-
-Lemma bxst_norm_wd_id : forall (B : BanachAlg) (a b : (@BA B)),
-  @bae B a b -> Id (bxib_qnorm (@bnorm B a)) (bxib_qnorm (@bnorm B b)).
+(* Strong form of the norm well-definedness: [bxib_qnorm]-carried. *)
+Lemma bxst_norm_wd_id : forall (BA : Set) (bae : BA -> BA -> Set)
+                              (B : BanachAlg BA bae) (a b : BA),
+  bae a b -> Id (bxib_qnorm (@bnorm BA bae B a)) (bxib_qnorm (@bnorm BA bae B b)).
 Proof.
-  intros B a b H.
+  intros BA bae B a b H.
   apply bxib_qnorm_id_of_qeq.
   apply qeqT_imp_qeq.
-  exact (@bnorm_wd B a b H).
-Qed.
+  exact (@bnorm_wd BA bae B a b H).
+Defined.
 
-(* S1 核心恢复件②：关键引理二 bnorm_coef 的 Id 强形式（规范形恢复）
-   原 Id 形：Id (bnorm (bcoef q)) (Qabs q) *)
-Lemma bxst_norm_coef_id : forall (B : BanachAlg) (q : Q),
-  Id (bxib_qnorm (@bnorm B (@bcoef B q))) (bxib_qnorm (Qabs q)).
+(* Strong form of the scalar norm pinning: [bxib_qnorm]-carried. *)
+Lemma bxst_norm_coef_id : forall (BA : Set) (bae : BA -> BA -> Set)
+                                (B : BanachAlg BA bae) (q : Q),
+  Id (bxib_qnorm (@bnorm BA bae B (@bcoef BA bae B q)))
+     (bxib_qnorm (Qabs q)).
 Proof.
-  intros B q.
+  intros BA bae B q.
   apply bxib_qnorm_id_of_qeq.
   apply qeqT_imp_qeq.
-  exact (@bnorm_coef B q).
-Qed.
+  exact (@bnorm_coef BA bae B q).
+Defined.
 
-(* S1 伴件：标量 1 位的全量字面 Id 形（qnorm 1 = 1 收尾） *)
-Lemma bxst_norm_coef_one : forall (B : BanachAlg),
-  Id (bxib_qnorm (@bnorm B (@bcoef B 1%Q))) 1%Q.
+(* Companion: the full literal [Id] form at the scalar 1. *)
+Lemma bxst_norm_coef_one : forall (BA : Set) (bae : BA -> BA -> Set)
+                                 (B : BanachAlg BA bae),
+  Id (bxib_qnorm (@bnorm BA bae B (@bcoef BA bae B 1%Q))) 1%Q.
 Proof.
-  intros B.
-  apply (id_trans (bxib_qnorm_id_of_qeqT _ _ (@bnorm_coef B 1%Q))).
+  intros BA bae B.
+  apply (id_trans (bxib_qnorm_id_of_qeqT _ _ (@bnorm_coef BA bae B 1%Q))).
   unfold bxib_qnorm, Qabs.
   cbv iota zeta.
   replace (Z.gcd (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.gcd_1_l).
   replace (Z.div (Z.pos 1) (Z.pos 1)) with (Zpos 1) by (symmetry; apply Z.div_1_r).
   apply id_refl.
-Qed.
+Defined.
 
-(* S1 伴件：INSTB 规范实例同位语句的全量 Id 形（定义级；INSTB 已证，
-   此处同位再出口使本件自足） *)
+(* Companion: the same-position statement for the rational-expression *)
+(* carrier, in the full literal [Id] form.                            *)
 Lemma bxst_inst_norm_wd_id : forall (a b : bxib_E),
   bxib_bae a b -> Id (bxib_bnorm a) (bxib_bnorm b).
 Proof.
@@ -1428,105 +1449,100 @@ Proof.
   unfold bxib_bae in H.
   unfold bxib_bnorm.
   exact (id_cong Qabs H).
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* S2 主件：四处语句面弱化位点的强形式对应件                      *)
-(* ============================================================ *)
-
-(* 主件①：ExpBasic bxb_norm_series_zero（原 Id (bnorm (esp B bzero m)) 1） *)
-Lemma bxst_bxb_norm_series_zero_strong : forall (B : BanachAlg) (m : nat),
-  Id (bxib_qnorm (@bnorm B (exp_series_partial B (@bzero B) m))) 1%Q.
+(* Strong form one: the vanishing-series norm statement, canonical-form carried. *)
+Lemma bxst_bxb_norm_series_zero_strong : forall (BA : Set) (bae : BA -> BA -> Set)
+                                                (B : BanachAlg BA bae) (m : nat),
+  Id (bxib_qnorm (@bnorm BA bae B (exp_series_partial BA bae B (@bzero BA bae B) m))) 1%Q.
 Proof.
-  intros B m.
-  pose proof (bxib_qnorm_fix (@bnorm B (exp_series_partial B (@bzero B) m))) as Hf.
+  intros BA bae B m.
+  pose proof (bxib_qnorm_fix (@bnorm BA bae B (exp_series_partial BA bae B (@bzero BA bae B) m))) as Hf.
   apply (id_trans (id_sym (bxib_qnorm_id_of_qeqT _ _ Hf))).
   apply (id_trans (bxib_qnorm_id_of_qeqT _ _
-                     (bxib_qeqT_trans _ _ _ Hf (bxb_norm_series_zero B m)))).
+                     (bxib_qeqT_trans _ _ _ Hf (bxb_norm_series_zero BA bae B m)))).
   exact bxst_qnorm_one.
-Qed.
+Defined.
 
-(* 主件②：ExpDef bxdef_esp_zero_bnorm（原 Id (bnorm (esp B bzero n)) 1） *)
-Lemma bxst_bxdef_esp_zero_bnorm_strong : forall (B : BanachAlg) (n : nat),
-  Id (bxib_qnorm (@bnorm B (exp_series_partial B (@bzero B) n))) 1%Q.
+(* Strong form two: the same statement for the exponential definition module. *)
+Lemma bxst_bxdef_esp_zero_bnorm_strong : forall (BA : Set) (bae : BA -> BA -> Set)
+                                                (B : BanachAlg BA bae) (n : nat),
+  Id (bxib_qnorm (@bnorm BA bae B (exp_series_partial BA bae B (@bzero BA bae B) n))) 1%Q.
 Proof.
-  intros B n.
-  pose proof (bxib_qnorm_fix (@bnorm B (exp_series_partial B (@bzero B) n))) as Hf.
+  intros BA bae B n.
+  pose proof (bxib_qnorm_fix (@bnorm BA bae B (exp_series_partial BA bae B (@bzero BA bae B) n))) as Hf.
   apply (id_trans (id_sym (bxib_qnorm_id_of_qeqT _ _ Hf))).
   apply (id_trans (bxib_qnorm_id_of_qeqT _ _
-                     (bxib_qeqT_trans _ _ _ Hf (bxdef_esp_zero_bnorm B n)))).
+                     (bxib_qeqT_trans _ _ _ Hf (bxdef_esp_zero_bnorm BA bae B n)))).
   exact bxst_qnorm_one.
-Qed.
+Defined.
 
-(* 主件③：NormConv ncv_norm_diff_sym
-   （原 Id (bnorm (bplus x (bopp y))) (bnorm (bplus y (bopp x)))） *)
-Lemma bxst_ncv_norm_diff_sym_strong : forall (B : BanachAlg) (x y : (@BA B)),
-  Id (bxib_qnorm (@bnorm B (@bplus B x (@bopp B y))))
-     (bxib_qnorm (@bnorm B (@bplus B y (@bopp B x)))).
+(* Strong form three: symmetry of the difference norm, canonical-form carried. *)
+Lemma bxst_ncv_norm_diff_sym_strong : forall (BA : Set) (bae : BA -> BA -> Set)
+                                             (B : BanachAlg BA bae) (x y : BA),
+  Id (bxib_qnorm (@bnorm BA bae B (@bplus BA bae B x (@bopp BA bae B y))))
+     (bxib_qnorm (@bnorm BA bae B (@bplus BA bae B y (@bopp BA bae B x)))).
 Proof.
-  intros B x y.
-  exact (id_sym (bxib_qnorm_id_of_qeqT _ _ (ncv_norm_diff_sym B y x))).
-Qed.
+  intros BA bae B x y.
+  exact (bxib_qnorm_id_of_qeqT _ _ (ncv_norm_diff_sym BA bae B x y)).
+Defined.
 
-(* 主件④：CauchyD bxcd_prod_close
-   （原 Id (bnorm (bplus (bmult (esp a n) (esp (bopp a) n)) (bopp bone))) (bnorm U)） *)
-Lemma bxst_bxcd_prod_close_strong : forall (B : BanachAlg) (a : (@BA B)) (n : nat)
-                                           (U : (@BA B)),
-  @bae B (@bmult B (exp_series_partial B a n)
-                   (exp_series_partial B (@bopp B a) n))
-         (@bplus B (@bone B) U) ->
-  Id (bxib_qnorm (@bnorm B (@bplus B (@bmult B (exp_series_partial B a n)
-                                             (exp_series_partial B (@bopp B a) n))
-                                   (@bopp B (@bone B)))))
-     (bxib_qnorm (@bnorm B U)).
+(* Strong form four: the product pairing face, canonical-form carried. *)
+Lemma bxst_bxcd_prod_close_strong : forall (BA : Set) (bae : BA -> BA -> Set)
+                                           (B : BanachAlg BA bae) (a : BA) (n : nat)
+                                           (U : BA),
+  bae (@bmult BA bae B (exp_series_partial BA bae B a n)
+                       (exp_series_partial BA bae B (@bopp BA bae B a) n))
+      (@bplus BA bae B (@bone BA bae B) U) ->
+  Id (bxib_qnorm (@bnorm BA bae B (@bplus BA bae B
+                    (@bmult BA bae B (exp_series_partial BA bae B a n)
+                                     (exp_series_partial BA bae B (@bopp BA bae B a) n))
+                    (@bopp BA bae B (@bone BA bae B)))))
+     (bxib_qnorm (@bnorm BA bae B U)).
 Proof.
-  intros B a n U H.
-  pose proof (bxib_qnorm_fix (@bnorm B (@bplus B (@bmult B (exp_series_partial B a n)
-                                                (exp_series_partial B (@bopp B a) n))
-                                      (@bopp B (@bone B))))) as Hf.
+  intros BA bae B a n U H.
+  pose proof (bxib_qnorm_fix (@bnorm BA bae B (@bplus BA bae B
+                 (@bmult BA bae B (exp_series_partial BA bae B a n)
+                                  (exp_series_partial BA bae B (@bopp BA bae B a) n))
+                 (@bopp BA bae B (@bone BA bae B))))) as Hf.
   apply (id_trans (id_sym (bxib_qnorm_id_of_qeqT _ _ Hf))).
   apply (bxib_qnorm_id_of_qeqT _ _).
-  exact (bxib_qeqT_trans _ _ _ Hf (bxcd_prod_close B a n U H)).
-Qed.
-
-(* —— 完结：两个关键引理恢复 + 四处语句面弱化位点强形式全对应 —— *)
-
-(* ============================ §4 bxce_sep 字段定理化（Banach 完全等式面） 使命：「exp(0) 完全等式面」未消解项的转化件——bxce_sep 字段 ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import UpReqBanachExp.
-Require Import UpReqBanachInstB.
-Require Import UpReqBanachInst.
-Require Import UpReqBanachInstReal.
-Require Import UpReqBanachClassExt.
-Require Import UpReqBanachLimUniq.
-From Stdlib Require Import QArith.QArith QArith.Qabs.
+  exact (bxib_qeqT_trans _ _ _ Hf (bxcd_prod_close BA bae B a n U H)).
+Defined.
 
 (* ============================================================ *)
-(* S0：① Q 引擎件                                                     *)
+(* Section E. The separation-field theoremization [spt_*]: the   *)
+(* rational engine, the carrier specialization, the theorem on   *)
+(* the Real instance, and the extension assembly with the        *)
+(* limit-uniqueness dividend.                                    *)
 (* ============================================================ *)
 
-(* 桥消解件：|x| == 0 ⟹ x == 0（三分构造子级直拆，Qabs 定义级归约） *)
-Lemma spt_qabs_eq0_inv : forall x : Q, Qabs x == 0 -> x == 0.
+(* Bridge: [Qabs x = 0] forces [x = 0]; premise and conclusion at the *)
+(* decidable [QeqT] face (constructor-level case analysis in the body). *)
+Lemma spt_qabs_eq0_inv : forall x : Q, QeqT (Qabs x) 0%Q -> QeqT x 0%Q.
 Proof.
-  intros [n d] H.
+  intros x H.
+  apply qeqT_imp_qeq in H.
+  apply qeq_imp_qeqT.
+  destruct x as [n d].
   unfold Qeq in H. unfold Qeq.
   destruct n as [|p|p].
   - exact H.
   - exfalso. simpl in H. discriminate H.
   - exfalso. simpl in H. discriminate H.
-Qed.
+Defined.
 
-(* 引擎主件：|x| 小于任意正 eps ⟹ x == 0（三分判定构造）        *)
+(* Engine: a rational whose absolute value is smaller than every positive *)
+(* eps equals zero.  The conclusion face is the decidable [QeqT]; the     *)
+(* case analysis on the comparison engine [Qlt_le_dec] stays in the body. *)
 Theorem spt_q_abs_arb_small_eq0 : forall x : Q,
-  (forall eps : Q, QltT 0 eps -> QltT (Qabs x) eps) -> x == 0.
+  (forall eps : Q, QltT 0 eps -> QltT (Qabs x) eps) -> QeqT x 0%Q.
 Proof.
   intros x Hall.
   destruct (Qlt_le_dec 0 (Qabs x)) as [Hpos | Hnonpos].
-  - (* 正臂 0 < |x|：eps := 0·|x|（=½·|x| 的乘积正性形），Hall 给
-       |x| < 0·|x| < ½·|x| ≤ 1·|x| = |x| 自反矛盾 *)
-    exfalso.
+  - (* Positive arm: 0 < |x|; the premise at eps = half |x| gives the      *)
+    (* chain |x| < half|x| <= |x|, a strict-order contradiction.           *)
+    apply (False_rect (QeqT x 0%Q)).
     assert (Hhalfpos : Qlt 0 (1#2)%Q) by exact Z.lt_0_1.
     assert (Hhalf_le : Qle (1#2)%Q 1%Q).
     { unfold Qle. simpl. exact (Z.le_succ_diag_r 1). }
@@ -1542,15 +1558,14 @@ Proof.
     exact (Qlt_irrefl (Qabs x)
              (Qlt_le_trans (Qabs x) ((1#2)%Q * Qabs x) (Qabs x)
                 (QltT_to_Qlt _ _ (Hall ((1#2)%Q * Qabs x)%Q Heps)) Hle)).
-  - (* 负臂 |x| ≤ 0：与非负性（Qabs_nonneg）合流 ⟹ |x| == 0 ⟹ 消桥 *)
-    exact (spt_qabs_eq0_inv x (Qle_antisym (Qabs x) 0 Hnonpos
-                                        (Qabs_nonneg x))).
-Qed.
+  - (* Nonpositive arm: |x| <= 0 with nonnegativity forces |x| = 0, and   *)
+    (* the cancellation bridge lifts it to the decidable conclusion.      *)
+    exact (spt_qabs_eq0_inv x (qeq_imp_qeqT (Qabs x) 0%Q
+             (Qle_antisym (Qabs x) 0 Hnonpos (Qabs_nonneg x)))).
+Defined.
 
-(* ============================================================ *)
-(* S1：② 载体特化——范数处方的 Qabs 换代表元桥                          *)
-(* ============================================================ *)
-
+(* Representative bridge: the absolute norm equals the absolute value of *)
+(* the representative.                                                   *)
 Lemma spt_qabs_qnorm_head : forall q : Q, QeqT (Qabs (bxib_qnorm q)) (Qabs q).
 Proof.
   intro q.
@@ -1558,93 +1573,235 @@ Proof.
   apply Qabs_wd.
   apply qeqT_imp_qeq.
   apply bxib_qnorm_fix.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* S1.5：③ 核心件（具体 Id 面算法形，G3 提取出口——类投影型语句面       *)
-(* 提取必生类型擦除产物（bxin_bae＝__，bxra_real_pre 实例同因），        *)
-(* 故提取走本件；主件保持字段面语句、经本件定义级转换衔接）              *)
-(* ============================================================ *)
-
+(* Carrier specialization: the separation core on a single Real element, *)
+(* with the norm read at the head (the extraction exit; the class-        *)
+(* projection statements erase their carrier after extraction, so the    *)
+(* extraction face goes through this concrete form).                     *)
 Definition spt_bxce_sep_core (a : Real)
   (Hall : forall eps : Q,
     QltT 0 eps -> QltT (Qabs (bxib_qnorm (bxra_head a))) eps) :
   Id (bxib_qnorm (bxra_head a)) (bxib_qnorm (bxra_head bxra_bzero_f)) :=
   bxib_qnorm_id_of_qeqT (bxra_head a) 0%Q
-    (qeq_imp_qeqT (bxra_head a) 0%Q
-       (spt_q_abs_arb_small_eq0 (bxra_head a)
-          (fun eps Heps =>
-            bxra_qltT_wd (Qabs (bxib_qnorm (bxra_head a)))
-                         (Qabs (bxra_head a)) eps
-              (spt_qabs_qnorm_head (bxra_head a)) (Hall eps Heps)))).
+    (spt_q_abs_arb_small_eq0 (bxra_head a)
+       (fun eps Heps =>
+          bxra_qltT_wd (Qabs (bxib_qnorm (bxra_head a)))
+                       (Qabs (bxra_head a)) eps
+            (spt_qabs_qnorm_head (bxra_head a)) (Hall eps Heps))).
 
-(* ============================================================ *)
-(* S2：③ 主件——bxce_sep 字段语句面在 bxra_real_pre 上的定理化          *)
-(* （目标形逐字，承自 Pre 实例投影：bnorm＝Qabs∘qnorm∘head，            *)
-(*   bae＝规范种型 Id(qnorm(head ·))(qnorm(head ·))，bzero＝const 0）  *)
-(* ============================================================ *)
-
+(* The separation-field statement on the Real carrier: arbitrarily       *)
+(* small norm implies the germ equality with zero, stated on the raw     *)
+(* Real faces (the pre-instance projections reduce to exactly these).    *)
 Theorem spt_bxce_sep_real : forall a : Real,
-  (forall eps : Q, QltT 0 eps -> QltT (@bxin_bnorm bxra_real_pre a) eps) ->
-  @bxin_bae bxra_real_pre a (@bxin_bzero bxra_real_pre).
+  (forall eps : Q, QltT 0 eps -> QltT (bxra_bnorm_f a) eps) ->
+  bxra_bae_germ a bxra_bzero_f.
 Proof.
   intros a Hall.
   exact (spt_bxce_sep_core a Hall).
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* S3：装配位使用（条件件，完备性闸门 Hc＝显式 Set 参数）               *)
-(* ============================================================ *)
+(* The concrete completeness face over the Real raw operations: the      *)
+(* [bxin_pre_complete] shape with the pre-instance projections reduced   *)
+(* away, so no class instance enters the extraction universe.            *)
+Definition spt_real_pre_complete : Set :=
+  forall (u : nat -> Real),
+    (forall eps : Q, QltT 0 eps ->
+      sigT (fun N : nat => forall m n : nat,
+        NatLe N m -> NatLe N n ->
+        QltT (bxra_bnorm_f (bxra_bplus_f (u m) (bxra_bopp_f (u n)))) eps)) ->
+    sigT (fun l : Real => forall eps : Q, QltT 0 eps ->
+      sigT (fun N : nat => forall n : nat,
+        NatLe N n ->
+        QltT (bxra_bnorm_f (bxra_bplus_f (u n) (bxra_bopp_f l))) eps)).
 
-(* bxce_sep 参数位定理化面（Ext 装配位点：桥产物 BanachAlg 上的字段形） *)
+(* The concrete assembly bridge: a full [BanachAlg] on the Real carrier  *)
+(* built field-by-field from the raw Real faces, with the completeness   *)
+(* premise fed into the final field.  Every slot is concrete, so the     *)
+(* record extracts as plain data.                                        *)
+Definition spt_real_alg_of (Hc : spt_real_pre_complete) :
+  BanachAlg Real bxra_bae_germ :=
+  {| bae_refl := bxra_f_refl;
+     bae_sym := bxra_f_sym;
+     bae_trans := bxra_f_trans;
+     bzero := bxra_bzero_f;
+     bone := bxra_bone_f;
+     bplus := bxra_bplus_f;
+     bmult := bxra_bmult_f;
+     bopp := bxra_bopp_f;
+     bcoef := bxra_bcoef_f;
+     bnorm := bxra_bnorm_f;
+     bplus_assoc := bxra_f_plus_assoc;
+     bplus_comm := bxra_f_plus_comm;
+     bplus_zero := bxra_f_plus_zero;
+     bplus_opp := bxra_f_plus_opp;
+     bmult_assoc := bxra_f_mult_assoc;
+     bmult_one_l := bxra_f_mult_one_l;
+     bmult_one_r := bxra_f_mult_one_r;
+     bdistrib_l := bxra_f_distrib_l;
+     bdistrib_r := bxra_f_distrib_r;
+     bmult_zero := bxra_f_mult_zero;
+     bplus_wd := bxra_f_plus_wd;
+     bmult_wd := bxra_f_mult_wd;
+     bopp_wd := bxra_f_opp_wd;
+     bnorm_wd := bxra_norm_wd_qeqt;
+     bcoef_zero := bxra_f_coef_zero;
+     bcoef_one := bxra_f_coef_one;
+     bcoef_mult := bxra_f_coef_mult;
+     bcoef_comm := bxra_f_coef_comm;
+     bcoef_plus := bxra_f_coef_plus;
+     bcoef_wd := fun q r (Hqr : QeqT q r) =>
+                   bxra_f_coef_wd q r (qeqT_imp_qeq q r Hqr);
+     bnorm_zero := bxra_f_norm_zero;
+     bnorm_one := bxra_f_norm_one;
+     bnorm_opp := bxra_f_norm_opp;
+     bnorm_pos := bxra_f_norm_pos;
+     bnorm_plus := bxra_f_norm_plus;
+     bnorm_mult := bxra_f_norm_mult;
+     bnorm_coef := bxra_norm_coef_qeqt;
+     bcauchy_complete := Hc |}.
+
+(* Assembly slot: the separation theorem feeds the [bxce_sep] argument   *)
+(* position of the migration constructor over the concrete assembled     *)
+(* Real algebra (the completeness premise is the explicit Set argument   *)
+(* [Hc]).                                                                *)
 Lemma spt_ext_sep_slot_theorem :
-  forall (Hc : bxin_pre_complete bxra_real_pre)
-         (a : (@BA (bxra_BanachAlg_of_real Hc))),
+  forall (Hc : spt_real_pre_complete) (a : Real),
     (forall eps : Q,
-      QltT 0 eps -> QltT (@bnorm (bxra_BanachAlg_of_real Hc) a) eps) ->
-    @bae (bxra_BanachAlg_of_real Hc) a (@bzero (bxra_BanachAlg_of_real Hc)).
+      QltT 0 eps ->
+      QltT (@bnorm Real bxra_bae_germ (spt_real_alg_of Hc) a) eps) ->
+    bxra_bae_germ a (@bzero Real bxra_bae_germ (spt_real_alg_of Hc)).
 Proof.
   intros Hc a Hall.
   exact (spt_bxce_sep_real a Hall).
-Qed.
+Defined.
 
-(* 全装配：bxce_mk 三引理桥，sp 参数位由定理供给（落地时直接接入）   *)
-Definition spt_ext_of_real (Hc : bxin_pre_complete bxra_real_pre) :
-  BanachAlgExt :=
-  bxce_mk (bxra_BanachAlg_of_real Hc)
-          (@bcoef_plus (bxra_BanachAlg_of_real Hc))
-          (@bcoef_wd (bxra_BanachAlg_of_real Hc))
+(* Full assembly: the migration constructor over the concrete assembled  *)
+(* Real algebra; the scalar additivity and congruence arguments are the  *)
+(* raw Real faces, the separation argument is the slot theorem above.    *)
+Definition spt_ext_of_real (Hc : spt_real_pre_complete) :
+  BanachAlgExt Real bxra_bae_germ :=
+  bxce_mk Real bxra_bae_germ (spt_real_alg_of Hc)
+          bxra_f_coef_plus
+          bxra_f_coef_wd
           (spt_ext_sep_slot_theorem Hc).
 
-(* 接入件：极限唯一性未消解项第二件在条件装配下的实现演示——
-   bxuq_lim_uniq 使用 spt_ext_of_real，泛型双极限 ⟹ bae 相等 *)
+(* Dividend: the limit-uniqueness statement, consumed over the assembled *)
+(* extension: two limits of one sequence have equal germs.               *)
 Lemma spt_uniq_reap :
-  forall (Hc : bxin_pre_complete bxra_real_pre)
-         (u : nat -> (@BA (@bxce_base (spt_ext_of_real Hc))))
-         (l1 l2 : (@BA (@bxce_base (spt_ext_of_real Hc)))),
-    blim (@bxce_base (spt_ext_of_real Hc)) u l1 ->
-    blim (@bxce_base (spt_ext_of_real Hc)) u l2 ->
-    @bae (@bxce_base (spt_ext_of_real Hc)) l1 l2.
+  forall (Hc : spt_real_pre_complete)
+         (u : nat -> Real) (l1 l2 : Real),
+    blim Real bxra_bae_germ (spt_real_alg_of Hc) u l1 ->
+    blim Real bxra_bae_germ (spt_real_alg_of Hc) u l2 ->
+    bxra_bae_germ l1 l2.
 Proof.
   intros Hc u l1 l2 H1 H2.
-  exact (bxuq_lim_uniq (spt_ext_of_real Hc) u l1 l2 H1 H2).
-Qed.
+  exact (bxuq_lim_uniq Real bxra_bae_germ (spt_ext_of_real Hc) u l1 l2 H1 H2).
+Defined.
 
 (* ============================================================ *)
-(* 尾注（G1 面）：本件零公理、零承认、零中断；语句面 Prop 泄露仅        *)
-(*   x == 0（Qeq，ClassExt 既有形）；出口闭包自检见编译 stdout。       *)
-(* ============================================================ *)
-
-(* ============================================================ *)
-(* G3 面：提取检验 + 出口闭包自检                                      *)
+(* Extraction probes (the extraction exit of this piece).        *)
 (* ============================================================ *)
 From Stdlib Require Import Extraction.
-Set Extraction Output Directory "../attn/_taa7_bak/ml".
-Separate Extraction spt_qabs_eq0_inv spt_q_abs_arb_small_eq0
-  spt_qabs_qnorm_head spt_bxce_sep_core.
+Set Extraction Output Directory ".".
+Separate Extraction bxip_bnorm_f bxip_qeqT_cong_mult bxip_qabs_mult bxip_raw_pin_wall
+  bxip_norm_wd_qeqt bxip_norm_coef_qeqt bxip_f_coef_plus bxip_f_coef_wd
+  bxem_mult bxem_one bxem_mult_wd spt_q_abs_arb_small_eq0 spt_bxce_sep_core.
 
+(* ============================================================ *)
+(* Assumption audit: one line per theorem of this piece.         *)
+(* ============================================================ *)
+
+Print Assumptions bxn_exp_neg_spec.
+Print Assumptions bxn_exp_neg_spec_eps.
+Print Assumptions bxn_mone_sq.
+Print Assumptions bxn_series_mone_even.
+Print Assumptions bxn_series_mone_odd.
+Print Assumptions bxn_bnorm_opp.
+Print Assumptions bxn_qleT'_id_r.
+Print Assumptions bxn_bnorm_bpow_opp.
+Print Assumptions bxn_opp_bzero.
+Print Assumptions bxn_bpow_opp_zero_tail.
+Print Assumptions bxn_esp_term_opp_zero.
+Print Assumptions bxn_series_opp_zero.
+Print Assumptions bxn_exp_neg_zero_close.
+
+Print Assumptions bxip_head_cR.
+Print Assumptions bxip_head_bplus.
+Print Assumptions bxip_head_bmult.
+Print Assumptions bxip_head_bopp.
+Print Assumptions bxip_qeqT_cong_mult.
+Print Assumptions bxip_qabs_mult.
+Print Assumptions bxip_qleT_zero_abs_qn.
+Print Assumptions bxip_id_of_eq.
+Print Assumptions bxip_zabs_div_opp.
+Print Assumptions bxip_qabs_opp_norm.
+Print Assumptions bxip_qnorm_pos_pair_fix.
+Print Assumptions bxip_qnorm_abs_pair_fix.
+Print Assumptions bxip_norm_wd.
+Print Assumptions bxip_norm_wd_qeqt.
+Print Assumptions bxip_norm_coef_qeqt.
+Print Assumptions bxip_raw_pin_wall.
+Print Assumptions bxip_raw_pin_absurd.
+Print Assumptions bxip_f_refl.
+Print Assumptions bxip_f_sym.
+Print Assumptions bxip_f_trans.
+Print Assumptions bxip_f_plus_assoc.
+Print Assumptions bxip_f_plus_comm.
+Print Assumptions bxip_f_plus_zero.
+Print Assumptions bxip_f_plus_opp.
+Print Assumptions bxip_f_mult_assoc.
+Print Assumptions bxip_f_mult_one_l.
+Print Assumptions bxip_f_mult_one_r.
+Print Assumptions bxip_f_distrib_l.
+Print Assumptions bxip_f_distrib_r.
+Print Assumptions bxip_f_mult_zero.
+Print Assumptions bxip_f_plus_wd.
+Print Assumptions bxip_f_mult_wd.
+Print Assumptions bxip_f_opp_wd.
+Print Assumptions bxip_f_coef_zero.
+Print Assumptions bxip_f_coef_one.
+Print Assumptions bxip_f_coef_mult.
+Print Assumptions bxip_f_coef_comm.
+Print Assumptions bxip_f_coef_plus.
+Print Assumptions bxip_f_coef_wd.
+Print Assumptions bxip_f_norm_zero.
+Print Assumptions bxip_f_norm_one.
+Print Assumptions bxip_f_norm_opp.
+Print Assumptions bxip_f_norm_pos.
+Print Assumptions bxip_f_norm_plus.
+Print Assumptions bxip_f_norm_mult.
+Print Assumptions bxip_inst_smoke.
+Print Assumptions bxip_inst_smoke_plus.
+Print Assumptions bxip_inst_smoke_wd.
+
+Print Assumptions bxem_qeqT_cong_mult.
+Print Assumptions bxem_qeqT_of_bae.
+Print Assumptions bxem_mult_wd.
+Print Assumptions bxem_mult_assoc.
+Print Assumptions bxem_mult_one_l.
+Print Assumptions bxem_mult_one_r.
+Print Assumptions bxem_distrib_l.
+Print Assumptions bxem_distrib_r.
+Print Assumptions bxem_mult_comm.
+Print Assumptions bxem_mult_zero.
+Print Assumptions bxem_bplus_wd.
+Print Assumptions bxem_bopp_wd.
+
+Print Assumptions bxst_qnorm_one.
+Print Assumptions bxst_qabs_qnorm_one.
+Print Assumptions bxst_norm_wd_id.
+Print Assumptions bxst_norm_coef_id.
+Print Assumptions bxst_norm_coef_one.
+Print Assumptions bxst_inst_norm_wd_id.
+Print Assumptions bxst_bxb_norm_series_zero_strong.
+Print Assumptions bxst_bxdef_esp_zero_bnorm_strong.
+Print Assumptions bxst_ncv_norm_diff_sym_strong.
+Print Assumptions bxst_bxcd_prod_close_strong.
+
+Print Assumptions spt_qabs_eq0_inv.
 Print Assumptions spt_q_abs_arb_small_eq0.
-Print Assumptions spt_bxce_sep_core.
+Print Assumptions spt_qabs_qnorm_head.
 Print Assumptions spt_bxce_sep_real.
-Print Assumptions spt_ext_of_real.
+Print Assumptions spt_ext_sep_slot_theorem.
 Print Assumptions spt_uniq_reap.

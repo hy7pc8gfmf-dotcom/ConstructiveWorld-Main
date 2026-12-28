@@ -1,25 +1,26 @@
-(* 五字段指针｜模块：Lw4cPiLicFaceNonempty。使命：lw4c_pi_lic_face（＝
-   lic_escape_window lw0m_xL lw4c_pi_win，LW4EPiContrast :72）的无条件非空化——
-   由 leibsep_escape_window_at（Lw0LeibEscapeAt：对每一有理数 a/b 给出逃逸阶
-   n >= 1 使窗距 lw0m_e n 严格小于点距 |a/b - xL n|）给出逐 q 出闸数据型
-   lw4p_pi_gate_supply 的项：出闸精度取量 c0 := (|q/1 - xL n| - lw0m_e n)*(1/4)，
-   则 lw4c_pi_win n + 2*c0 < |xL n - q|（窗宽换算 lw4c_pi_win n ＝ lw0m_e n，
-   Qabs 对称一步），再经单步定理 lw4p_pi_lic_face_of_gate 得无条件见证。
-  依赖：S01_BaseRing（And/sigT）、S02_CauchyComplete（QltT/QltT_to_Qlt/
-   Qlt_to_QltT）、LW0MLicBridge（lw0m_e/lw0m_xL）、PiEnvelope（pie_mag）、
-   LW4EPiContrast（lw4c_pi_win/lw4c_pi_lic_face）、Lw4cPiLicGate
-   （lw4p_pi_gate_supply/lw4p_pi_lic_face_of_gate）、Lw0LeibEscapeAt
-   （leibsep_escape_window_at）。
-  对标行：Lw4cPiLicGate.v :116/:125（出闸数据型与单步定理）；Lw0LeibEscapeAt.v
-   :32（逃逸阶见证源）；LW4EPiContrast.v :30/:72（窗宽与对照面）；LW0MLicBridge.v
-   :16/:20（窗距/序列名）；UpReqIrrationalCriterion.v :242（窗型）。
-  构造性注记：零公理声明、零承认式（件尾 Print Assumptions 应 Closed）；语句面
-   全 Set 层（sigT/And/QltT），证内 Prop（Qlt）仅脚手架、出口位一律 Qlt_to_QltT
-   回 Set；c0 由正距离取四分之一真算，非空转。诚实边界：本件不主张 e·π、e+π
-   无理性等独立性面；lw4c_pi_lic_face 非空化使对照面两支（e 支/π 支）同时具有
-   无条件见证。
-  编译配方：coqc -native-compiler no -q -Q "<本件目录>" "" -Q
-   "D:/ComplexAnalysis/ConstructiveWorld-Main/ConstructiveWorld_vo" ""。 *)
+(* Mission.  Unconditional non-emptiness of lw4c_pi_lic_face (= the escape
+   window face lic_escape_window lw0m_xL lw4c_pi_win): for every rational q
+   the escape index n >= 1 comes from leibsep_escape_window_at; the gate
+   datum carries c0 := (|q - xL n| - lw0m_e n) * (1/4), so lw4c_pi_win n +
+   2*c0 < |xL n - q| (one Qabs symmetry step), and lw4p_pi_lic_face_of_gate
+   closes unconditionally.
+   Dependencies.  S01_BaseRing (And/sigT/NatLe_drop), S02_CauchyComplete
+   (QltT/QltT_to_Qlt/Qlt_to_QltT), PiEnvelope (pie_mag), LW0MLicBridge
+   (lw0m_e/lw0m_xL), LW4EPiContrast, Lw4cPiLicGate, Lw0LeibEscapeAt
+   (leibsep_escape_window_at).
+   References.  Lw4cPiLicGate.v L118/L131 (gate type and one-step theorem);
+   Lw0LeibEscapeAt.v L40; LW4EPiContrast.v L51/L96; LW0MLicBridge.v L61/L64;
+   UpReqIrrationalCriterion.v L234 (window shape).
+   Constructivity.  Zero axioms, zero admits (Print Assumptions must report
+   Closed); statement face fully Set-carried (sigT/And/QltT); Prop (Qlt)
+   inside proofs is scaffolding only, every exit returns to Set via
+   Qlt_to_QltT; c0 genuinely computed from the positive distance.  J8
+   declared: the Set-world leibsep_escape_window_at first And field is
+   NatLe 1 n, lowered to (1 <= n)%nat via NatLe_drop; statement faces
+   byte-conserved with Main.  Honest boundary: no independence claims on
+   e*pi or e+pi; both contrast branches carry unconditional witnesses.
+   Build.  coqc -native-compiler no -q -Q . "" Lw4cPiLicFaceNonempty.v
+   compiles cleanly (exit 0); artifact starts with 436f7121 000160bc. *)
 
 From Stdlib Require Import QArith.QArith QArith.Qabs ZArith.ZArith.
 From Stdlib Require Import Arith.Arith Bool.Bool Lia.
@@ -52,11 +53,11 @@ Proof.
   exists n.
   exists ((Qabs ((q - lw0m_xL n)%Q) - lw0m_e n) * (1 # 4))%Q.
   split.
-  - exact Hn1.
+  - exact (NatLe_drop 1 n Hn1).
   - split.
     + apply Qlt_to_QltT. lra.
     + assert (Ewin : lw4c_pi_win n == lw0m_e n)
-        by (unfold lw4c_pi_win, lw0m_e, pie_mag, Qdiv; ring).
+        by reflexivity.
       apply Qlt_to_QltT.
       rewrite (Qabs_Qminus (lw0m_xL n) q).
       rewrite Ewin.

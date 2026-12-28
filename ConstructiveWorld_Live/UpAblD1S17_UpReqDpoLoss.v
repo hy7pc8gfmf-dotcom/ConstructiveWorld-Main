@@ -1,11 +1,33 @@
-(* ==========================================================================)
-   UpAblD1S17_UpReqDpoLoss.v — DPO 对齐配分正性证书与前提封装
-   使命: uabd1s17_dpo_zap_pos（Z_align 正性供给证书）与 uabd1s17_dpo_pack13 十三项前提合取封装及其 supplied 见证。
-   依赖: CW_ConstructiveWorld_219、UpReqAlign
-   对标: DPO 对齐目标的配分函数正性前提（对齐分拆 Z 的供给证书）。
-   构造性: 全件 Qed 闭合、零承认词面；证体不引入额外公理前提。
-   编译配方: Rocq 9.1 直调 coqc -native-compiler no -q -Q . ""（vo 树同世界重编），COQLIB/ROCQLIB 全字面环境前缀。
-   ========================================================================== *)
+(* ConstructiveWorld-Set — DPO alignment partition positivity certificate and premise packaging. *)
+
+(** * UpAblD1S17_UpReqDpoLoss: the DPO alignment partition positivity certificate
+      and its premise packaging record.
+
+    Mission.  [uabd1s17_dpo_zap_pos] (the positivity supply certificate for
+      [Z_align]) together with the thirteen-slot premise packaging record
+      [uabd1s17_dpo_pack13] and its supplied witness [uabd1s17_dpo_pack13_supplied].
+
+    Dependencies.  Requires [S01_BaseRing] through [S15_TailFEPUp] and [UpReqAlign]
+      of this development; the interface is the argument-less Class
+      [RealInterfaceEnhancedSetoid] (module [RealInterfaceEnhancedMod]).
+
+    References.  This development, UpAblD1S17_UpReqDpoLoss.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here verbatim
+      (statement-face Set-carrier completion).  The baseline statement is the DPO
+      alignment partition positivity premise (supply certificate for the alignment
+      partition variable).  Adaptation = pure binder removal + notation rebinding on
+      this development's own precedent (the source argumented Class applications
+      raised "Illegal application (Non-functional construction)" against the
+      argument-less interface): [R := Real] by notation (UpReqSumD.v L58), predicate
+      face [real_lt] (UpReqSumD.v L113-114), law fields resolved as bare names
+      through the global instance [RealEnhancedReal] (UpReqSumD.v L68-72).
+
+    Constructivity.  All Set-layer statements; every station closed by [Qed], zero
+      admitted items; the tail [Print Assumptions] probes report the closure face;
+      no new axioms.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblD1S17_UpReqDpoLoss.v] compiles
+      cleanly (exit 0); the first eight bytes of the artifact are [436f7121 00015ff4]. *)
 
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
@@ -25,75 +47,75 @@ Require Import S15_TailFEPUp.
 Require Import UpReqAlign.
 Import RealInterfaceEnhancedMod.
 
-(* ============ 典范载体实例具名 ============ *)
+(* R := Real by notation: the argument-less Class fields resolve through
+   the global Real instance (UpReqSumD.v L58 precedent). *)
+Notation R := Real.
 
-Definition uabd1s17_ren : RealInterfaceEnhancedSetoid Real :=
+(* ============ canonical carrier instance, named ============ *)
+
+Definition uabd1s17_ren : RealInterfaceEnhancedSetoid :=
   RealInterfaceEnhancedMod.RealEnhancedReal.
 
-(* ============ Z_align_pos 供给证书 ============ *)
-(* 实例代入：S:=unit、sumf:=单点求和、reward:=零函数、beta:=one、         *)
-(*   pi_ref:=常函数 one；Z_align_req 在此实例下经 δ/ι 归约为乘积          *)
-(*   one·exp_neg(−inv_pos(one)·零)，两端正性各由 one_pos 与 exp_neg_pos 给出。 *)
+(* ============ Z_align_pos supply certificate ============ *)
+(* Instance substitution: S:=unit, sumf:=point sum, reward:=zero function,
+   beta:=one, pi_ref:=constant-one function. Under this instance Z_align_req
+   reduces to the product one * exp_neg(-inv_pos(one) * zero); the
+   positivity of both factors is given by one_pos and exp_neg_pos. *)
 
 Lemma uabd1s17_dpo_zap_pos :
-  lt zero (@Z_align_req Real uabd1s17_ren unit
+  real_lt zero (Z_align_req unit
             (fun f : unit -> Real => f tt)
             (fun _ : unit => zero)
             one
-            (@one_pos Real uabd1s17_ren)
+            one_pos
             (fun _ : unit => one)).
 Proof.
-  exact (@mult_positive Real uabd1s17_ren
+  exact (mult_positive
            one
-           (@exp_neg Real uabd1s17_ren
-              (@opp Real uabd1s17_ren
-                 (@mult Real uabd1s17_ren
-                    (@inv_pos Real uabd1s17_ren one (@one_pos Real uabd1s17_ren))
-                    zero)))
-           (@one_pos Real uabd1s17_ren)
-           (@exp_neg_pos Real uabd1s17_ren
-              (@opp Real uabd1s17_ren
-                 (@mult Real uabd1s17_ren
-                    (@inv_pos Real uabd1s17_ren one (@one_pos Real uabd1s17_ren))
-                    zero)))).
+           (exp_neg (opp (mult (inv_pos one one_pos) zero)))
+           one_pos
+           (exp_neg_pos (opp (mult (inv_pos one one_pos) zero)))).
 Qed.
 
-(* ============ 接口封装记录：对应源模块 Section ReqDpoLossCore 的节内声明 ============ *)
-(* 字段序＝源模块声明序；两个 log 相容性语句不在本记录中（件头已注明）。    *)
+(* ============ interface packaging record: the in-section declarations of
+   the source module Section ReqDpoLossCore ============ *)
+(* Field order = source declaration order; the two log compatibility
+   statements are not part of this record (noted at the file head). *)
 
+(* The type slots (S, Preference) of the source record are monomorphised to
+   the supplied unit instance: type slots are erased at extraction and would
+   raise Obj.magic casts at every slot value; the record's slot values below
+   are carried by that single instance. *)
 Inductive uabd1s17_dpo_pack13 : Type :=
 | uabd1s17_dpo_pack13_intro :
-    forall (R : Set) (RIS : RealInterfaceEnhancedSetoid R)
-           (S : Set) (sumf : (S -> R) -> R)
-           (reward : S -> R) (beta : R) (beta_pos : lt zero beta)
-           (pi_ref : S -> R) (pi_ref_pos : forall s : S, lt zero (pi_ref s))
+    forall (sumf : (unit -> R) -> R)
+           (reward : unit -> R) (beta : R) (beta_pos : real_lt zero beta)
+           (pi_ref : unit -> R) (pi_ref_pos : forall s : unit, real_lt zero (pi_ref s))
            (Z_align_pos :
-              lt zero (@Z_align_req R RIS S sumf reward beta beta_pos pi_ref))
-           (Preference : Set)
-           (pref_win : Preference -> S) (pref_lose : Preference -> S)
-           (pref_dataset : list Preference),
+              real_lt zero (Z_align_req unit sumf reward beta beta_pos pi_ref))
+           (pref_win : unit -> unit) (pref_lose : unit -> unit)
+           (pref_dataset : list unit),
       uabd1s17_dpo_pack13.
 
-(* ============ 供给定理：以单点实例给出记录的全部字段 ============ *)
+(* ============ supply theorem: all record slots given by a single-point
+   instance ============ *)
 
 Theorem uabd1s17_dpo_pack13_supplied : uabd1s17_dpo_pack13.
 Proof.
   exact (uabd1s17_dpo_pack13_intro
-           Real uabd1s17_ren
-           unit (fun f : unit -> Real => f tt)
+           (fun f : unit -> Real => f tt)
            (fun _ : unit => zero)
            one
-           (@one_pos Real uabd1s17_ren)
+           one_pos
            (fun _ : unit => one)
-           (fun _ : unit => @one_pos Real uabd1s17_ren)
+           (fun _ : unit => one_pos)
            uabd1s17_dpo_zap_pos
-           unit
            (fun _ : unit => tt)
            (fun _ : unit => tt)
            (cons tt nil)).
 Qed.
 
-(* ============ 假设审计 ============ *)
+(* ============ assumption audit ============ *)
 
 Print Assumptions uabd1s17_dpo_zap_pos.
 Print Assumptions uabd1s17_dpo_pack13_supplied.

@@ -1,30 +1,32 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。 *)
-(* ===================================================================== *)
-(* r_max 左右参 plain 形对称交换桥 + rpl_clip_lower 回喂特化                  *)
-(*                                                                       *)
-(* 争议坐标（经验判例）：                                              *)
-(*   · UpReqRDF.v ReqDiffPlain 类 r_max_ge_plain : le a (r_max a b)        *)
-(*     （左参 plain 槽，<- Id r_max_le_l 同构，T2① 零证明槽）；              *)
-(*   · UpReqPPOPlain.v 节1 自持槽 r_max_le_r_plain : le b (r_max a b)      *)
-(*     （右参 plain 槽，<- Id r_max_le_r 同构）。                           *)
-(*   根因：req 层接口 RealInterfaceEnhancedSetoid 的 r_max le 方向仅有      *)
-(*   逐 eps 形（r_max_le_l/_r : le _ (plus (r_max a b) eps)），plain 形     *)
-(*   无接口支撑（「序无消去」，UpReqAlign3 裁定结论同因）；两槽单向重复占位，     *)
-(*   库内无对称交换桥（判例卡登记缺口）。                                  *)
-(* 本件：                                                                  *)
-(*   1. 交换槽 rms_r_max_comm（T2① 显式参非公理，实例化一次全桥解锁）；      *)
-(*   2. 双向桥 rms_le_r_of_ge / rms_ge_of_le_r（req_le_compat 运输，        *)
-(*      非平凡组合逻辑真证：任一侧 plain 槽 + 交换 ⟹ 另一侧 plain 形，       *)
-(*      双槽占位可归一为「一侧槽 + 本桥」）；                                *)
-(*   3. 复合回归件 rms_ge_roundtrip（桥系无漂移自检）；                      *)
-(*   4. 回喂件 rms_rpl_clip_lower：结论与 UpReqPPOPlain.v rpl_clip_lower    *)
-(*      逐字同形（minus 位 req_minus δ 透明随 rms_clip 语句面），槽源换为    *)
-(*      RDP 左参槽 + 桥 B——自持右参槽 r_max_le_r_plain 消解。               *)
-(* 纪律：纯构造性；Set 层语句零 Prop 泄露（req/le 均 Set 值）；纯项模式      *)
-(*   （组合器逐段直引，零 Ltac 重写层）；假设位 = T2① 显式参非公理；         *)
-(*   全链可提取。                                                          *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Set -- symmetric swap bridges over the plain-form r_max bounds and a clip specialization in the req world. *)
 
+(** * RMaxSwap: symmetric exchange for the plain-form r_max bounds in the req world.
+
+    Mission.  Symmetric exchange for the plain-form r_max bounds in the req world: given the
+      swap witness [rms_r_max_comm] as an explicit section premise, the one-way bridges
+      [rms_le_r_of_ge] and [rms_ge_of_le_r] transport a left-slot bound to the right-slot
+      form and back, the composite [rms_ge_roundtrip] returns the left-slot bound unchanged,
+      and the clip [rms_clip] yields the lower bound [rms_rpl_clip_lower] on [req_minus one
+      epsilon] from the left slot [r_max_ge_plain] alone.
+
+    Dependencies.  No direct Stdlib Requires; requires of this development
+      [S01_BaseRing], [S02_CauchyComplete], [S03_QExp], [S04_RealExpLogConv],
+      [S05_AlignmentGRPO], [S06_DiffSamplingGibbs], [S07_RealSetoidExpLog],
+      [S08_RealMainlineDPO], [S09_EntropyReal], [S10_KVQuantTrig],
+      [S11_TP3B5], [S12_B5RecycleSF], [S13_NLiveAudit], [S14_B5BatchBlock],
+      [S15_TailFEPUp], [UpReqAlgebra], [UpReqRDF].
+
+    References.  This development, RMaxSwap.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" RMaxSwap.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 00015ff4]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -44,20 +46,34 @@ Require Import UpReqAlgebra.
 Require Import UpReqRDF.
 Import RealInterfaceEnhancedMod.
 
+(* Carrier pinning (the [UpReqRDF] pattern): [RealInterfaceEnhancedSetoid] is  *)
+(* a zero-argument Class in this tree ([S07_RealSetoidExpLog]); the global    *)
+(* instance [RealEnhancedReal] resolves the fields and the carrier R is       *)
+(* pinned to the global Real by the Notations below.  The generation binders  *)
+(* {R : Set} / {RIS : RealInterfaceEnhancedSetoid R} of the Main baseline     *)
+(* were removed; the relation fields req/le are bound by Notation to the      *)
+(* concrete S02_CauchyComplete shapes [real_eq]/[real_le] -- exactly the      *)
+(* global instance's field values, the same terms the statement face          *)
+(* elaborates to (bound forms extract as true data; boxed class field         *)
+(* projections are erasure faces when mixed with the concrete carrier).       *)
+Notation R := Real.
+Notation req := real_eq.
+Notation le := real_le.
+
 Section RMaxSwap.
 
-Context {R : Set} {RIS : RealInterfaceEnhancedSetoid R}.
-Context {RDP : ReqDiffPlain R}.
+Context {RDP : ReqDiffPlain}.
 Variable epsilon : R.
 
-(* ---- T2① 对称交换槽（判例卡缺口位；显式参非公理） ----
-   实例化来源注记：plain 形 req (r_max a b) (r_max b a) 在抽象接口层
-   具体模型侧若提供 r_max 交换见证（逐坐标 Qmax 对称），本节全桥一次解锁。 *)
+(* ---- symmetric swap slot, held as an explicit section premise ----
+   instantiation note: the plain form req (r_max a b) (r_max b a) holds in a
+   concrete model whose r_max is symmetric coordinatewise (as for Qmax);
+   supplying that witness unlocks every bridge of this section at once. *)
 Hypothesis rms_r_max_comm : forall a b : R, req (r_max a b) (r_max b a).
 
-(* ---- 桥 B（回喂方向）：左参 plain 槽 ⟹ 右参 plain 形 ----
-   le b (r_max b a)（左参槽实例 Hge b a）经 req 运输 y 肢（交换）得
-   le b (r_max a b)。 *)
+(* ---- bridge B (return direction): left-slot plain bound implies the right-slot plain form ----
+   le b (r_max b a), the left-slot instance Hge b a, transports along req
+   through the swap in the second argument, giving le b (r_max a b). *)
 Lemma rms_le_r_of_ge :
   forall (Hge : forall a b : R, le a (r_max a b)) (a b : R),
     le b (r_max a b).
@@ -67,8 +83,9 @@ Proof.
                         (req_refl b) (rms_r_max_comm b a) (Hge b a)).
 Qed.
 
-(* ---- 桥 A（消槽方向）：右参 plain 槽 ⟹ 左参 plain 形 ----
-   le a (r_max b a)（右参槽实例 Hler b a）经同一运输得 le a (r_max a b)。 *)
+(* ---- bridge A (slot-elimination direction): right-slot plain bound implies the left-slot plain form ----
+   le a (r_max b a), the right-slot instance Hler b a, transports by the
+   same swap step, giving le a (r_max a b). *)
 Lemma rms_ge_of_le_r :
   forall (Hler : forall a b : R, le b (r_max a b)) (a b : R),
     le a (r_max a b).
@@ -78,7 +95,7 @@ Proof.
                         (req_refl a) (rms_r_max_comm b a) (Hler b a)).
 Qed.
 
-(* ---- 复合回归件：桥 A ∘ 桥 B 还原左参槽自身（桥系无漂移自检） ---- *)
+(* ---- composite: bridge A applied after bridge B restores the left-slot bound itself ---- *)
 Lemma rms_ge_roundtrip :
   forall (Hge : forall a b : R, le a (r_max a b)) (a b : R),
     le a (r_max a b).
@@ -87,19 +104,22 @@ Proof.
   exact (rms_ge_of_le_r (rms_le_r_of_ge Hge) a b).
 Qed.
 
-(* ---- Id ppo_clip L19506 / UpReqPPOPlain rpl_clip 同形定义 ----
-   （minus 位 req_minus δ 透明 plus a (opp b)，语句面随之） *)
+(* ---- definition of the same shape as rpl_clip in UpReqPPOPlain ----
+   the minus position is req_minus, transparently plus a (opp b) in
+   general, and the statement face follows that shape. *)
 Definition rms_clip (r : R) : R :=
   r_max (min r (plus one epsilon)) (req_minus one epsilon).
 
-(* ---- rpl_clip_lower 回喂特化 ----
-   结论与 UpReqPPOPlain.v rpl_clip_lower（Id L19518 req 同位）逐字同形；
-   槽源 = RDP 左参槽（r_max_ge_plain）+ 桥 B，自持右参槽零需求。 *)
+(* ---- specialization of rpl_clip_lower ----
+   the conclusion has the same shape, verbatim, as rpl_clip_lower in
+   UpReqPPOPlain.v; the slot source is the RDP left-slot bound
+   (r_max_ge_plain) together with bridge B, with no use of the
+   self-standing right-slot bound. *)
 Lemma rms_rpl_clip_lower :
   forall r : R, le (req_minus one epsilon) (rms_clip r).
 Proof.
   intro r. unfold rms_clip.
-  exact (rms_le_r_of_ge (@r_max_ge_plain R _ RDP)
+  exact (rms_le_r_of_ge (@r_max_ge_plain RDP)
                         (min r (plus one epsilon)) (req_minus one epsilon)).
 Qed.
 

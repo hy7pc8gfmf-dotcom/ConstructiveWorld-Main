@@ -1,12 +1,29 @@
-(* ==========================================================================)
-   DTPT_DigTheory.v — 判码理论：编码树尺寸/序/判定面
-   使命: Module DTPT_DigTheory：dig_ne_ 互斥族、dig_size/lsize 尺寸方程族、dig_Q 投影与往返、is_num 数值性、sub_dig 子项严格单调、h_alg 判定链与组合面三重一致件。
-   依赖: DTPT；Stdlib QArith、List、Arith、Lia、Bool、ZArith。
-   对标: 前缀自由编码的尺寸可判定性与子项序（组合逻辑/编码理论）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- DTPT_DigTheory: coding-tree size, order, and the decision face of the dig codes. *)
 
+(** * DTPT_DigTheory: size, order, and decision theory of the Dig coding tree.
+
+    Mission.  Module DTPT_DigTheory: the [dig_ne_] mutual-exclusion family
+      over constructor pairs, the [dig_size] / [dig_lsize] size-equation
+      family, the [dig_Q] projection with its round trip, [is_num]
+      numericity, [sub_dig] with strict subterm size monotonicity, the
+      [h_alg] decision chain, and the triple-agreement combination face.
+
+    Dependencies.  [DTPT] of this development; Stdlib [QArith.QArith],
+      [List], [Arith], [Lia], [Bool], [ZArith].
+
+    References.  Size decidability and the subterm order of prefix-free
+      codes (combinatory logic / coding theory); this development,
+      DTPT_DigTheory.v, the baseline module in ConstructiveWorld-Main whose
+      statement names are carried over here verbatim (comment-face English
+      wash only, zero statement edits).
+
+    Constructivity.  Every proof closes by [Qed], zero admission lexemes,
+      no classical logic; the statement face is carried at the [Set] layer
+      (order predicates and equalities are Set-valued, zero [Prop] leakage).
+
+    Build.  Rocq 9.1 direct [coqc -Q . "" -native-compiler no] (the vo
+      shadow tree rebuilt in the same world, cpu_guard load capping); the
+      artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith.QArith QArith.Qabs.
 From Stdlib Require Import List.
 From Stdlib Require Import Arith Lia.
@@ -18,7 +35,7 @@ Import DTPT.DTPT.
 
 Module DTPT_DigTheory.
 
-(* ========== §1 构造子单射性【保底件】 ========== *)
+(* ========== §1 constructor injectivity (floor piece) ========== *)
 
 Lemma dig_inj_dQ : forall x y : Q, dQ x = dQ y -> x = y.
 Proof. intros x y H. injection H as Hxy. exact Hxy. Qed.
@@ -54,8 +71,9 @@ Lemma dig_inj_dProofT : forall a b c d : Dig,
   dProofT a b = dProofT c d -> a = c /\ b = d.
 Proof. intros a b c d H. split; congruence. Qed.
 
-(* ========== §2 跨构造子互斥性（21 对）【保底件】 ========== *)
-(* 逐对 discriminate；反向由等式对称性免费获得，不重复落面。 *)
+(* ========== §2 cross-constructor mutual exclusion (21 pairs) (floor piece) ========== *)
+(* pairwise discriminate; the reverse directions come free by symmetry
+   of equality and are not restated as separate lemmas. *)
 
 Lemma dig_ne_dQ_dPair : forall (x : Q) (a b : Dig), dQ x <> dPair a b.
 Proof. intros; discriminate. Qed.
@@ -136,13 +154,18 @@ Lemma dig_ne_dModel_dProofT : forall (a : Dig) (b c : Dig),
   dModel a <> dProofT b c.
 Proof. intros; discriminate. Qed.
 
-(* ========== §3 塔尺寸理论【主件】 ========== *)
-(* dig_size：按构造子结构递归，二叉节点取子件尺寸求和加一，
-   序列节点取表内子件尺寸求和加一，dCode 取参数位计数（见头注 a)。
-   实现注记：mutual Fixpoint 方案被守卫拒绝（dig_lsize 作用于表头的
-   dig_size x 调用，x 非尾参 xs 的子项）——改用 dSeq 分支内嵌
-   匿名 fix：y 经 d ⊳ l ⊳ m ⊳ y 三层 match 嵌套仍是 d 的子项，
-   守卫通过；dig_lsize 随后独立定义，方程组 face 经转换性成立。 *)
+(* ========== §3 tower size theory (main piece) ========== *)
+(* dig_size recurses on the constructor structure: a binary node takes
+   one plus the sum of the child sizes, a sequence node takes one plus
+   the sum of the sizes listed in the table, and dCode counts its
+   leading argument slot (see header note a).
+   implementation note: a mutual Fixpoint scheme is rejected by the
+   guard check (dig_lsize would apply dig_size x to the list head,
+   and x is not a subterm of the tail argument xs) — instead the dSeq
+   branch embeds an anonymous fix: y stays a subterm of d through the
+   three nested matches d ⊳ l ⊳ m ⊳ y, so the guard is satisfied;
+   dig_lsize is then defined separately, and the equation face holds
+   by convertibility. *)
 
 Fixpoint dig_size (d : Dig) : nat :=
   match d with
@@ -160,19 +183,21 @@ Fixpoint dig_size (d : Dig) : nat :=
   | dProofT a b => S (dig_size a + dig_size b)%nat
   end.
 
-(* 独立表尺寸函数（与 dig_size 的 dSeq 内嵌 fix 同体，转换相等） *)
+(* standalone list size function (same body as the dSeq-embedded fix
+   of dig_size, convertible) *)
 Fixpoint dig_lsize (l : list Dig) : nat :=
   match l with
   | [] => 0%nat
   | x :: xs => (dig_size x + dig_lsize xs)%nat
   end.
 
-(* --- 构造子方程组（全部定义性成立） --- *)
+(* --- constructor equation family (all hold definitionally) --- *)
 
 Theorem dig_size_eq_dQ : forall x : Q, dig_size (dQ x) = 1%nat.
 Proof.
   intros x.
-  (* 口径一：展开递归定义体，数值支对 dQ 构造子 iota 归约落常量一 *)
+  (* route one: unfold the recursive body; the numeric branch
+     iota-reduces on the dQ constructor to the constant one *)
   change (dig_size (dQ x)) with 1%nat.
   reflexivity.
 Qed.
@@ -181,7 +206,8 @@ Theorem dig_size_eq_dPair : forall a b : Dig,
   dig_size (dPair a b) = S (dig_size a + dig_size b)%nat.
 Proof.
   intros a b.
-  (* 口径一：展开递归体，二叉支 iota 归约出子件尺寸求和加一 *)
+  (* route one: unfold the recursive body; the binary branch
+     iota-reduces to one plus the sum of the child sizes *)
   change (dig_size (dPair a b)) with (S (dig_size a + dig_size b))%nat.
   reflexivity.
 Qed.
@@ -190,7 +216,9 @@ Theorem dig_size_eq_dSeq : forall l : list Dig,
   dig_size (dSeq l) = S (dig_lsize l).
 Proof.
   intros l.
-  (* 口径一：展开递归体，序列支经内嵌表扫描归约出表尺寸后继形 *)
+  (* route one: unfold the recursive body; the sequence branch reduces
+     through the embedded list scan to the successor form of the list
+     size *)
   change (dig_size (dSeq l)) with (S (dig_lsize l)).
   reflexivity.
 Qed.
@@ -199,7 +227,8 @@ Theorem dig_size_eq_dCode : forall (n : nat) (f : nat -> Dig),
   dig_size (dCode n f) = S n.
 Proof.
   intros n f.
-  (* 口径一：展开递归体，码支按参数位计数归约出后继槽深 *)
+  (* route one: unfold the recursive body; the code branch reduces by
+     counting its leading argument slot to the successor slot depth *)
   change (dig_size (dCode n f)) with (S n).
   reflexivity.
 Qed.
@@ -208,7 +237,8 @@ Theorem dig_size_eq_dJudge : forall a b : Dig,
   dig_size (dJudge a b) = S (dig_size a + dig_size b)%nat.
 Proof.
   intros a b.
-  (* 口径一：展开递归体，判断支 iota 归约出子件尺寸求和加一 *)
+  (* route one: unfold the recursive body; the judge branch
+     iota-reduces to one plus the sum of the child sizes *)
   change (dig_size (dJudge a b)) with (S (dig_size a + dig_size b))%nat.
   reflexivity.
 Qed.
@@ -217,7 +247,8 @@ Theorem dig_size_eq_dModel : forall a : Dig,
   dig_size (dModel a) = S (dig_size a).
 Proof.
   intros a.
-  (* 口径一：展开递归体，模型支归约出单子件尺寸加一 *)
+  (* route one: unfold the recursive body; the model branch reduces to
+     one plus the single child size *)
   change (dig_size (dModel a)) with (S (dig_size a)).
   reflexivity.
 Qed.
@@ -226,14 +257,16 @@ Theorem dig_size_eq_dProofT : forall a b : Dig,
   dig_size (dProofT a b) = S (dig_size a + dig_size b)%nat.
 Proof.
   intros a b.
-  (* 口径一：展开递归体，证明支归约出子件尺寸求和加一 *)
+  (* route one: unfold the recursive body; the proof branch reduces to
+     one plus the sum of the child sizes *)
   change (dig_size (dProofT a b)) with (S (dig_size a + dig_size b))%nat.
   reflexivity.
 Qed.
 
 Theorem dig_lsize_eq_nil : dig_lsize [] = 0%nat.
 Proof.
-  (* 口径一：表尺寸函数对空构造子 iota 归约落零 *)
+  (* route one: the list size function iota-reduces on the empty
+     constructor to zero *)
   change (dig_lsize (@nil Dig)) with 0%nat.
   reflexivity.
 Qed.
@@ -242,12 +275,13 @@ Theorem dig_lsize_eq_cons : forall (x : Dig) (l : list Dig),
   dig_lsize (x :: l) = (dig_size x + dig_lsize l)%nat.
 Proof.
   intros x l.
-  (* 口径一：表尺寸函数对单元素 cons 支归约出头尺寸加尾累计 *)
+  (* route one: the list size function reduces on the single-element
+     cons branch to the head size plus the tail accumulation *)
   change (dig_lsize (x :: l)) with (dig_size x + dig_lsize l)%nat.
   reflexivity.
 Qed.
 
-(* --- 正性与下界面 --- *)
+(* --- positivity and lower-bound face --- *)
 
 Theorem dig_size_pos : forall d : Dig, (0 < dig_size d)%nat.
 Proof. intros d. destruct d; simpl; lia. Qed.
@@ -275,8 +309,10 @@ Proof.
   - rewrite IH. lia.
 Qed.
 
-(* 分支节点尺寸至少为 2（需子件正性前提——子件尺寸是不透明原子，
-   裸 lia 会以 X=Y=0 反例拒证：自设子目标先验真再证的活教材） *)
+(* branch node sizes are at least 2 (the child positivity premise is
+   needed — child sizes are opaque atoms and bare lia refuses the
+   goal with the X=Y=0 counterexample: the canonical worked example
+   for asserting a subgoal's truth before proving it) *)
 
 Theorem dig_size_dPair_ge2 : forall a b : Dig,
   (2 <= dig_size (dPair a b))%nat.
@@ -306,8 +342,10 @@ Proof.
   pose proof (dig_size_ge1 a). lia.
 Qed.
 
-(* ========== §4 数值投影 dig_Q【主件】 ========== *)
-(* 全函数：dQ 槽取原值，其余构造子取默认 0（头注 c：非单射）。 *)
+(* ========== §4 numeric projection dig_Q (main piece) ========== *)
+(* total function: the dQ slot returns the original value and every
+   other constructor returns the default 0 (header note c:
+   non-injective). *)
 
 Definition dig_Q (d : Dig) : Q :=
   match d with
@@ -318,7 +356,8 @@ Definition dig_Q (d : Dig) : Q :=
 Theorem dig_Q_eq_dQ : forall x : Q, dig_Q (dQ x) = x.
 Proof.
   intros x.
-  (* 口径一：展开投影定义体，数值支取回原值 *)
+  (* route one: unfold the projection body; the numeric branch returns
+     the original value *)
   change (dig_Q (dQ x)) with x.
   reflexivity.
 Qed.
@@ -327,8 +366,9 @@ Theorem dig_Q_roundtrip : forall (d : Dig) (x : Q),
   d = dQ x -> dig_Q d = x.
 Proof.
   intros d x H.
-  (* 口径三重写链：先沿形状前提改写目标，再展开投影体归约闭合，
-     替代原先一次性代入的单跳 *)
+  (* route three, rewrite chain: rewrite the goal along the shape
+     premise, then unfold the projection body and close by reduction,
+     replacing the earlier single-hop substitution *)
   rewrite H.
   change (dig_Q (dQ x)) with x.
   reflexivity.
@@ -337,14 +377,16 @@ Qed.
 Theorem dig_Q_not_injective_witness :
   dig_Q (dModel (dQ 0)) = dig_Q (dQ 0).
 Proof.
-  (* 口径二见证显式化：两侧投影沿各自分支分别归约——模型支落
-     默认零支、数值支取回原值，双侧同落零后闭合（非单射见证） *)
+  (* route two, explicit witness: each projection reduces along its
+     own branch — the model branch lands on the default-zero arm, the
+     numeric branch returns the original value, and both sides land
+     on zero before the goal closes (the non-injectivity witness) *)
   change (dig_Q (dModel (dQ 0))) with 0%Q.
   change (dig_Q (dQ 0)) with 0%Q.
   reflexivity.
 Qed.
 
-(* ========== §5 数字域判定 is_num 与组合面【加分项】 ========== *)
+(* ========== §5 numeric-domain decision is_num and the combination face (bonus piece) ========== *)
 
 Definition is_num (d : Dig) : bool :=
   match d with
@@ -355,12 +397,13 @@ Definition is_num (d : Dig) : bool :=
 Theorem is_num_eq_dQ : forall x : Q, is_num (dQ x) = true.
 Proof.
   intros x.
-  (* 口径一：展开判定器定义体，数值支归约出真值 *)
+  (* route one: unfold the decision procedure body; the numeric branch
+     reduces to true *)
   change (is_num (dQ x)) with true.
   reflexivity.
 Qed.
 
-(* 特征定理·弱形（Prop 存在） *)
+(* characterization, weak form (the Prop existential) *)
 Theorem is_num_inv : forall d : Dig,
   is_num d = true -> exists x : Q, d = dQ x.
 Proof.
@@ -369,7 +412,7 @@ Proof.
   exists x. reflexivity.
 Qed.
 
-(* 特征定理·构造形（sigT，可提取见证） *)
+(* characterization, constructive form (sigT, witness extractable) *)
 Theorem is_num_inv_sigT : forall d : Dig,
   is_num d = true -> { x : Q & d = dQ x }.
 Proof.
@@ -385,7 +428,8 @@ Proof.
   discriminate.
 Qed.
 
-(* 组合面一：非数字域节点的投影恒落默认零 *)
+(* combination face one: the projection of a non-numeric node always
+   lands on the default zero *)
 Theorem dig_Q_default0 : forall d : Dig,
   is_num d = false -> dig_Q d = 0%Q.
 Proof.
@@ -393,7 +437,8 @@ Proof.
     simpl in H; try discriminate; reflexivity.
 Qed.
 
-(* 组合面二：数字域节点的尺寸恒为 1（只证正向，头注 b） *)
+(* combination face two: a numeric node has size exactly 1 (only the
+   forward direction, header note b) *)
 Theorem is_num_size1 : forall d : Dig,
   is_num d = true -> dig_size d = 1%nat.
 Proof.
@@ -402,13 +447,16 @@ Proof.
   reflexivity.
 Qed.
 
-(* 组合面三：dQ 检验三重一致（投影往返 + 尺寸 + 判定）——主定理 *)
+(* combination face three: the triple agreement of the dQ probe
+   (projection round trip + size + decision) — the main theorem *)
 Theorem dQ_probe_roundtrip : forall x : Q,
   dig_Q (dQ x) = x /\ dig_size (dQ x) = 1%nat /\ is_num (dQ x) = true.
 Proof.
   intros x.
-  (* 口径三分合结构：三重一致逐支展开——投影、尺寸、判定各走
-     显式归约链，替代单射闭式拆分 *)
+  (* route three, split-and-combine structure: the triple agreement
+     unfolds branch by branch — projection, size, and decision each
+     go through an explicit reduction chain, replacing the
+     closed-form injection split *)
   split.
   - change (dig_Q (dQ x)) with x. reflexivity.
   - split.
@@ -416,18 +464,21 @@ Proof.
     + change (is_num (dQ x)) with true. reflexivity.
 Qed.
 
-(* 诚实边界：尺寸 1 不等价于数字域（dSeq [] 反例，定义性见证） *)
+(* honest boundary: size 1 does not coincide with the numeric domain
+   (the dSeq [] counterexample, definitional witness) *)
 Theorem dig_size_one_not_only_num :
   dig_size (dSeq []) = 1%nat /\ is_num (dSeq []) = false.
 Proof.
-  (* 口径三分合结构：反例见证两侧分别走显式归约——空序列尺寸
-     经内嵌表扫描落一，判定器落假 *)
+  (* route three, split-and-combine structure: each side of the
+     counterexample witness goes through an explicit reduction — the
+     empty sequence size lands on one through the embedded list scan,
+     the decision procedure lands on false *)
   split.
   - change (dig_size (dSeq [])) with 1%nat. reflexivity.
   - change (is_num (dSeq [])) with false. reflexivity.
 Qed.
 
-(* ========== 终验：公理闭包审计 ========== *)
+(* ========== final audit: assumption-closure check ========== *)
 
 Print Assumptions dQ_probe_roundtrip.
 Print Assumptions dig_size_pos.
@@ -437,18 +488,23 @@ Print Assumptions dig_ne_dQ_dPair.
 Print Assumptions dig_inj_dCode_pointwise.
 
 (* ============================================================
-   H 代理段（M4 归并：原件 DTPT_HAlg.v；源件 DTPT-U13R，
-   全量并入，上方既有语句零改动，Qed 面零改动）
-   防撞检索：h_alg / sub_dig / dig_eqb 在全库 .v 零命中（U13R 段
-   grep 实证，前版无遗存，本段以本文件为唯一事实源）。
-   温控纪律：全部编译走 cpu_guard（LoadLimit 60 / CoolSec 10），
-   编译前 coqc/coqchk 串行化检查，每件落盘即快照。
+   H proxy segment (M4 merge: from the original DTPT_HAlg.v; source
+   file DTPT-U13R, merged in full, zero changes to the statements
+   above, zero changes to the Qed face)
+   collision search: h_alg / sub_dig / dig_eqb have zero hits across
+   all .v files of the repository (grep-verified on the U13R segment,
+   no residue from earlier versions, this file is the single source
+   of truth for the segment).
+   load discipline: all compilations go through cpu_guard
+   (LoadLimit 60 / CoolSec 10), with coqc/coqchk serialization
+   checked before each compile and a snapshot taken as each piece
+   lands on disk.
    ============================================================ *)
 
 Import ListNotations.
 Open Scope Q_scope.
 
-(* ========== §1 保底件：h_alg 定义 + 非负 / 正性 + 最小码面 ========== *)
+(* ========== §1 floor piece: the h_alg definition + nonnegativity / positivity + the minimal code face ========== *)
 
 Definition h_alg (d : Dig) : Q := ((Z.of_nat (dig_size d)) # 1)%Q.
 
@@ -456,8 +512,9 @@ Theorem h_alg_dQ : forall x : Q, h_alg (dQ x) == 1.
 Proof.
   intros x.
   unfold h_alg.
-  (* 口径一两步链：先展开深度代理定义体，再沿尺寸分支把整数化
-     深度显式归约出常量一并落形闭合 *)
+  (* route one, two-step chain: first unfold the depth proxy body,
+     then reduce the integer-converted depth explicitly along the
+     size branch to the constant one and close in that form *)
   change ((Z.of_nat (dig_size (dQ x))) # 1)%Q with ((1:Z) # 1)%Q.
   reflexivity.
 Qed.
@@ -473,10 +530,12 @@ Qed.
 Theorem h_alg_nonneg : forall d : Dig, 0 <= h_alg d.
 Proof. intros d. apply Qlt_le_weak. apply h_alg_pos. Qed.
 
-(* ========== §2 主件·子项序：sub_dig + 尺寸严格单调（核心件） ========== *)
-(* dig_eqb：Dig 上尺寸单调的匹配近似（头注 c）。dSeq 分支按 S7 守卫墙
-   定式走 dSeq l1 的直接子项 l1 内嵌匿名 fix（双层表扫描），独立方程
-   面经转换性成立。 *)
+(* ========== §2 main piece, subterm order: sub_dig + strict size monotonicity (core piece) ========== *)
+(* dig_eqb: a size-monotone matching approximation on Dig (header
+   note c). the dSeq branch follows the S7 guardedness pattern: the
+   direct subterm l1 of dSeq l1 carries the embedded anonymous fix
+   (a two-layer list scan), and the independent equation face holds
+   by convertibility. *)
 
 Fixpoint dig_eqb (a b : Dig) {struct a} : bool :=
   match a, b with
@@ -495,20 +554,24 @@ Fixpoint dig_eqb (a b : Dig) {struct a} : bool :=
   | _, _ => false
   end.
 
-(* dSeq 面方程（转换性直取，供归纳使用） *)
+(* the dSeq-face equation (taken directly by convertibility, for use
+   in inductions) *)
 Theorem dig_eqb_dSeq_cons : forall (x : Dig) (xs : list Dig) (y : Dig) (ys : list Dig),
   dig_eqb (dSeq (x :: xs)) (dSeq (y :: ys)) =
   (dig_eqb x y && dig_eqb (dSeq xs) (dSeq ys)).
 Proof.
   intros x xs y ys.
-  (* 口径一：展开匹配器定义体，序列支经内嵌双层表扫描归约出
-     逐元与合取面 *)
+  (* route one: unfold the matcher body; the sequence branch reduces
+     through the embedded two-layer list scan to the per-element
+     conjunction face *)
   change (dig_eqb (dSeq (x :: xs)) (dSeq (y :: ys)))
     with (dig_eqb x y && dig_eqb (dSeq xs) (dSeq ys)).
   reflexivity.
 Qed.
 
-(* dig_eqb 尺寸可传（有界归纳；dSeq 面经内层表归纳 + 逐元 IH 供量） *)
+(* dig_eqb transfers size (bounded induction; the dSeq face goes
+   through the inner list induction, with the per-element IH supplying
+   the measure) *)
 Lemma dig_eqb_size_bound : forall (n : nat) (a b : Dig),
   (dig_size a <= n)%nat -> dig_eqb a b = true -> (dig_size a <= dig_size b)%nat.
 Proof.
@@ -561,9 +624,12 @@ Proof.
       simpl. lia.
 Qed.
 
-(* sub_dig：结构真子项判定（七构造子递归；dQ 无真子项；dCode 支保守
-   false，头注 b）。dSeq 分支同 S7 守卫定式：表扫描内嵌匿名 fix，
-   尾参 m 上递归，元素 y 经 d ⊳ l ⊳ m ⊳ y 保持子项证据链。 *)
+(* sub_dig: the structural proper-subterm decision (recursion over
+   the seven constructors; dQ has no proper subterm; the dCode branch
+   is conservatively false, header note b). the dSeq branch follows
+   the same S7 guardedness pattern: the list scan is an embedded
+   anonymous fix recursing on the tail argument m, and the element y
+   keeps its subterm evidence chain through d ⊳ l ⊳ m ⊳ y. *)
 Fixpoint sub_dig (a d : Dig) {struct d} : bool :=
   match d with
   | dQ _ => false
@@ -580,11 +646,14 @@ Fixpoint sub_dig (a d : Dig) {struct d} : bool :=
   | dProofT b c => (((dig_eqb a b || dig_eqb a c) || sub_dig a b) || sub_dig a c)
   end.
 
-(* dSeq 面方程（转换性直取）与定义性见证 *)
+(* the dSeq-face equation (taken directly by convertibility) and the
+   definitional witness *)
 Theorem sub_dig_dSeq_nil : forall a : Dig, sub_dig a (dSeq []) = false.
 Proof.
   intro a.
-  (* 口径一：展开真子项判定体，空表支经内嵌表扫描直接落假 *)
+  (* route one: unfold the proper-subterm decision body; the
+     empty-list branch lands on false directly through the embedded
+     list scan *)
   change (sub_dig a (dSeq [])) with false.
   reflexivity.
 Qed.
@@ -594,8 +663,10 @@ Theorem sub_dig_dSeq_cons : forall (a y : Dig) (ys : list Dig),
   ((dig_eqb a y || sub_dig a y) || sub_dig a (dSeq ys)).
 Proof.
   intros a y ys.
-  (* 口径一：展开真子项判定体，序列支经内嵌表扫描归约出
-     等值直击、递归下钻、表尾续扫三路析取面 *)
+  (* route one: unfold the proper-subterm decision body; the sequence
+     branch reduces through the embedded list scan to the three-way
+     disjunctive face — direct equality hit, recursive descent, and
+     continued scan of the list tail *)
   change (sub_dig a (dSeq (y :: ys)))
     with ((dig_eqb a y || sub_dig a y) || sub_dig a (dSeq ys)).
   reflexivity.
@@ -603,8 +674,10 @@ Qed.
 
 Theorem sub_dig_witness : sub_dig (dQ 0) (dPair (dQ 0) (dQ 0)) = true.
 Proof.
-  (* 口径二见证显式化：先展开二叉支判定面（等值直击两路 +
-     递归两路），左路等值匹配在零码上归约出真后闭合 *)
+  (* route two, explicit witness: first unfold the binary-branch
+     decision face (two equality-hit routes and two recursive
+     routes), then the left equality match reduces to true on the
+     zero code and the goal closes *)
   change (sub_dig (dQ 0) (dPair (dQ 0) (dQ 0)))
     with (((dig_eqb (dQ 0) (dQ 0) || dig_eqb (dQ 0) (dQ 0))
            || sub_dig (dQ 0) (dQ 0)) || sub_dig (dQ 0) (dQ 0)).
@@ -613,12 +686,14 @@ Qed.
 
 Theorem sub_dig_witness_neg : sub_dig (dQ 0) (dQ 0) = false.
 Proof.
-  (* 口径一：展开真子项判定体，数值支无真子项直接落假 *)
+  (* route one: unfold the proper-subterm decision body; the numeric
+     branch has no proper subterm and lands on false directly *)
   change (sub_dig (dQ 0) (dQ 0)) with false.
   reflexivity.
 Qed.
 
-(* 灵魂件：子项序 → 尺寸严格单调（有界归纳；dSeq 面内层表归纳） *)
+(* the central lemma: subterm order implies strict size monotonicity
+   (bounded induction; the dSeq face by inner list induction) *)
 Lemma sub_dig_size_bound : forall (n : nat) (d a : Dig),
   (dig_size d <= n)%nat -> sub_dig a d = true -> (dig_size a < dig_size d)%nat.
 Proof.
@@ -689,7 +764,8 @@ Proof.
         pose proof (IHn c a Hc H). simpl. lia.
 Qed.
 
-(* 单调定理（原陈述 ≤ 形）与严格形 *)
+(* the monotone theorem (the original ≤-shaped statement) and the
+   strict form *)
 Theorem sub_dig_size_mono : forall (d a : Dig),
   sub_dig a d = true -> (dig_size a <= dig_size d)%nat.
 Proof.
@@ -703,8 +779,9 @@ Proof.
   intros d a H. apply (sub_dig_size_bound (dig_size d) d a (le_n (dig_size d)) H).
 Qed.
 
-(* ========== §3 主件·可加性族：构造子方程组直推 ========== *)
-(* 整值 Q 面：n # 1 形的加法单位吸收（ring 面一次成型） *)
+(* ========== §3 main piece, additivity family: direct derivation from the constructor equation family ========== *)
+(* the integer-valued Q face: absorption of the additive unit in the
+   n # 1 shape (the ring face settled in one pass) *)
 Lemma qZ1_eq : forall p : Z, (((p + 1) # 1) == (((p # 1) + 1))%Q).
 Proof. intros p. unfold Qeq, Qplus. cbn. ring. Qed.
 
@@ -759,7 +836,7 @@ Proof.
   apply qZ1_eq.
 Qed.
 
-(* ========== §4 加分件：is_num × h_alg 联合刻画（可证受限形） ========== *)
+(* ========== §4 bonus piece: the joint characterization of is_num × h_alg (the provable restricted form) ========== *)
 
 Theorem is_num_h_alg1 : forall d : Dig, is_num d = true -> h_alg d == 1.
 Proof.
@@ -767,13 +844,17 @@ Proof.
   rewrite Hx. apply h_alg_dQ.
 Qed.
 
-(* dQ 检验三重一致：最小码面 + 判定 + 正性 *)
+(* the triple agreement of the dQ probe: minimal code face + decision
+   + positivity *)
 Theorem h_alg_dQ_probe : forall x : Q,
   h_alg (dQ x) == 1 /\ is_num (dQ x) = true /\ 0 < h_alg (dQ x).
 Proof.
   intros x.
-  (* 口径三分合结构：深度代理、判定器、正性三重一致逐支展开——
-     判定支走显式归约链，另两支使用已替换方程件 *)
+  (* route three, split-and-combine structure: the triple agreement of
+     depth proxy, decision procedure, and positivity unfolds branch by
+     branch — the decision branch goes through an explicit reduction
+     chain, the other two branches use the established equation
+     lemmas *)
   split.
   - apply h_alg_dQ.
   - split.
@@ -781,12 +862,15 @@ Proof.
     + apply h_alg_pos.
 Qed.
 
-(* 诚实边界 d)：码面 1 不等价于数字域（dSeq [] 反例，定义性见证） *)
+(* honest boundary d): code face 1 does not coincide with the numeric
+   domain (the dSeq [] counterexample, definitional witness) *)
 Theorem h_alg_one_not_only_num :
   h_alg (dSeq []) == 1 /\ is_num (dSeq []) = false.
 Proof.
-  (* 口径三分合结构：反例见证两侧分别走显式归约——空序列深度
-     经内嵌表扫描落一，判定器落假 *)
+  (* route three, split-and-combine structure: each side of the
+     counterexample witness goes through an explicit reduction — the
+     empty sequence depth lands on one through the embedded list
+     scan, the decision procedure lands on false *)
   split.
   - unfold h_alg.
     change (Z.of_nat (dig_size (dSeq []))) with ((1:Z)).
@@ -797,7 +881,7 @@ Qed.
 End DTPT_DigTheory.
 Import DTPT_DigTheory.
 
-(* ========== 终验：公理闭包审计 ========== *)
+(* ========== final audit: assumption-closure check ========== *)
 
 Print Assumptions sub_dig_size_mono.
 Print Assumptions sub_dig_size_lt.
@@ -806,7 +890,8 @@ Print Assumptions h_alg_nonneg.
 Print Assumptions h_alg_dPair.
 Print Assumptions is_num_h_alg1.
 
-(* ========== 切片替换追加：替换件公理闭包打印（G4 面） ========== *)
+(* ========== slice-replacement addendum: assumption-closure prints
+   for the replacement pieces (G4 face) ========== *)
 
 Print Assumptions dig_size_eq_dPair.
 Print Assumptions dQ_probe_roundtrip.

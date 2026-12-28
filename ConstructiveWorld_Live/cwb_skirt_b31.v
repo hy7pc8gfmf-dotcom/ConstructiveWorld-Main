@@ -1,16 +1,16 @@
-(* Mission: Skirt certificate face (b31).
-   Dependencies: the standard library.
-   References: the closure baseline certificates (tier-2 volumes in this
+(* Mission.  Skirt certificate face (b31).
+   Dependencies.  The standard library.
+   References.  The closure baseline certificates (tier-2 volumes in this
      repository's docs and ledger faces).
-   Constructivity: every statement is closed under the global context; the
+   Constructivity.  Every statement is closed under the global context; the
      module is free of axiom carriers, proof abandonment and classical imports.
-   Build: coqc (Rocq 9.3.0) with the bytecode compiler, in topological
+   Build.  coqc (Rocq 9.3.0) with the bytecode compiler, in topological
      leaf order. *)
 From Stdlib Require Import NArith.
 
 Local Open Scope N_scope.
 
-(* ==================== Set-carried bool identity ==================== *)
+(* ==================== Section 1. Set-carried bool identity ==================== *)
 
 (* The statement carrier of every face below is Set, after the sandbox
    kit practice of cp89_lcm_kit_leaf_ln: an identity type on bool with
@@ -22,7 +22,7 @@ Inductive Id {A : Set} (x : A) : A -> Set :=
 
 Arguments id_refl {A} {x}.
 
-(* ============ N ledger carriers (donor FixedCheck.lean 5-16) ============ *)
+(* ============ Section 2. N ledger carriers (donor FixedCheck.lean 5-16) ============ *)
 
 (* positiveFixed and negativeFixed are the donor expanded ledger trees,
    copied from FixedCheck.lean lines 6 and 9 with the single mechanical
@@ -62,7 +62,7 @@ Fixpoint checkFixedBlock (start : N) (count : nat) : bool :=
   end.
 
 
-(* ==================== batch 31 skirt faces ==================== *)
+(* ==================== Section 3. batch 31 skirt faces ==================== *)
 
 (* One Example per donor leaf, named exactly as the donor faceName,
    over the exact donor judgment checkFixedBlock <lo> <width>.  Each
@@ -70,76 +70,76 @@ Fixpoint checkFixedBlock (start : N) (count : nat) : bool :=
    constructor; the kernel rechecks the computation at Qed. *)
 
 Example factorial_block_192430_192680_check : Id (checkFixedBlock 192430 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_192680_192930_check : Id (checkFixedBlock 192680 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_192930_193180_check : Id (checkFixedBlock 192930 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_193180_193430_check : Id (checkFixedBlock 193180 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_193430_193680_check : Id (checkFixedBlock 193430 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_193680_193930_check : Id (checkFixedBlock 193680 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_193930_194180_check : Id (checkFixedBlock 193930 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_194180_194430_check : Id (checkFixedBlock 194180 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_194430_194680_check : Id (checkFixedBlock 194430 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_194680_194930_check : Id (checkFixedBlock 194680 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_194930_195180_check : Id (checkFixedBlock 194930 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_195180_195430_check : Id (checkFixedBlock 195180 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_195430_195680_check : Id (checkFixedBlock 195430 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_195680_195930_check : Id (checkFixedBlock 195680 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_195930_196180_check : Id (checkFixedBlock 195930 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_196180_196430_check : Id (checkFixedBlock 196180 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_196430_196680_check : Id (checkFixedBlock 196430 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_196680_196930_check : Id (checkFixedBlock 196680 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_196930_197180_check : Id (checkFixedBlock 196930 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_197180_197430_check : Id (checkFixedBlock 197180 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_197430_197680_check : Id (checkFixedBlock 197430 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_197680_197930_check : Id (checkFixedBlock 197680 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_197930_198180_check : Id (checkFixedBlock 197930 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_198180_198430_check : Id (checkFixedBlock 198180 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.
 
 Example factorial_block_198430_198680_check : Id (checkFixedBlock 198430 250) true.
-Proof. vm_compute. exact id_refl. Qed.
+Proof. vm_compute. exact id_refl. (* GRADE: C *) Qed.

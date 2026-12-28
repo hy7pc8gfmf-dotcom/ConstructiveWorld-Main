@@ -1,16 +1,34 @@
-(* ==========================================================================)
-   同域语句面；同域语句面
-   使命：本件形式化同域语句面。
-   本件并载：同域语句面；同域语句面；同域语句面；同域语句面；同域语句面；同域语句面；同域语句面。
-   依赖：QArith.Qring, S01_BaseRing, S02_CauchyComplete, S03_QExp, S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs, S07_RealSetoidExpLog
-     S08_RealMainlineDPO, S09_EntropyReal, S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit, S14_B5BatchBlock, S15_TailFEPUp,
-     UpAuditBridge, G06_BForm, List, G13_EvictFam, TempSoftmaxInstantiation, UpReqAlign, UpReqAlign2, UpSigMigrate2,
-     UpSigMigrate。
-   构造性：零公理、零承认式语句；语句面 Set 层承载，Print Assumptions 全 Closed。
-   编译配方：Rocq 9.1 coqc -native-compiler no -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
-
-From Stdlib Require Import QArith.Qring.
+(* ========================================================================= *)
+(* Module   : G06 B-form discharge slots, seat-series carrier face          *)
+(* Mission. Same-domain statement face over the Cauchy-setoid real carrier: *)
+(*   the finite-list-sum algebra (extensionality, monotonicity, additivity, *)
+(*   linearity), positivity of the weighted aggregate, truncated-mass and   *)
+(*   full-partition positivity, then interface-level positive-partition     *)
+(*   items for the eviction family, the two alignment cores, the two-state  *)
+(*   partition pin, and the sigmoid migrate pair, each discharged through   *)
+(*   its host module with the summation slot carried explicitly.            *)
+(* Dependencies. S01_BaseRing .. S15_TailFEPUp; UpAuditBridge (uab_temp_sum, *)
+(*   Z_full); G06_BForm (lebR_res_weight, rplb_sum_pos_discharged);         *)
+(*   G13_EvictFam (evq family); UpReqAlign (Z_align_req); UpReqAlign2       *)
+(*   (req2_Z_align); UpSigMigrate (sigm family); UpSigMigrate2 (bsum,       *)
+(*   two_state_*, c_partition, Z_align_a_sum); Stdlib List.                 *)
+(* References. S02_CauchyComplete (Real, real_lt as the per-eps sigT face); *)
+(*   S08_RealMainlineDPO (real_list_sum family); the argument-less          *)
+(*   interface adaptation of UpReqAlign.v / G13_EvictFam.v (R := Real,      *)
+(*   req/lt/le := carrier relations, value fields via global instance).     *)
+(* Constructivity. Every statement face is Set-carried: relations are       *)
+(*   real_lt/real_le/real_eq (Set-valued; real_lt is the S02 per-eps sigT   *)
+(*   face, witness eps and bounds as Set data, zero Prop components inside  *)
+(*   the carrier), so every conclusion extracts; all items close with       *)
+(*   Defined (transparent Set certificates; no item is sealed opaque, as    *)
+(*   this piece carries no pure-Prop bridge face); proof-side constructive  *)
+(*   Prop derivations (nonemptiness contradiction, eq-to-Id bridge) erase   *)
+(*   under extraction; zero axiom, zero admission literals, no classical    *)
+(*   logic.                                                                 *)
+(* Build. rocq c -native-compiler no -q -Q <live tree> ""                   *)
+(*   this piece file (green-verdict driver: exit 0, PA all closed).         *)
+(* ========================================================================= *)
+From Stdlib Require Import List.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -28,9 +46,25 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import UpAuditBridge.
 Require Import G06_BForm.
-From Stdlib Require Import List.
+Require Import G13_EvictFam.
+Require Import UpReqAlign.
+Require Import UpReqAlign2.
+Require Import UpSigMigrate.
+Require Import UpSigMigrate2.
+Import RealInterfaceEnhancedMod.
 
-(* 位1 ←:32（求和外延槽：实和实例材料化） *)
+(* Concrete-carrier binding (UpReqAlign.v / G13_EvictFam.v precedent): the  *)
+(* carrier is the global Cauchy real [Real]; the relation faces [req]/[lt]  *)
+(* are bound to the global Set-carrier relations; the value fields ([zero], *)
+(* [plus], [mult], [exp_neg], [inv_pos], ...) resolve through the global    *)
+(* interface instance.                                                      *)
+Notation R := Real.
+Notation req := real_eq.
+Notation lt := real_lt.
+
+(* ================ Section 1: the raw Real-carrier list-sum face ================ *)
+
+(* Item 1: list-sum extensionality. *)
 Theorem uabT13b_g06_ros_ext :
   forall (S : Type) (l : list S) (f g : S -> Real),
     (forall s : S, real_eq (f s) (g s)) ->
@@ -43,9 +77,9 @@ Proof.
              (g w) (real_list_sum S g rest)).
     + exact (H w).
     + exact IH.
-Qed.
+Defined.
 
-(* 位2 ←:34（求和单调槽） *)
+(* Item 2: list-sum monotonicity. *)
 Theorem uabT13b_g06_ros_le :
   forall (S : Type) (l : list S) (f g : S -> Real),
     (forall s : S, real_le (f s) (g s)) ->
@@ -58,9 +92,9 @@ Proof.
              (real_list_sum S g rest)).
     + exact (H w).
     + exact IH.
-Qed.
+Defined.
 
-(* 位3 ←:36（求和可加槽） *)
+(* Item 3: additivity of the list sum. *)
 Theorem uabT13b_g06_ros_add :
   forall (S : Type) (l : list S) (f g : S -> Real),
     real_eq (real_list_sum S (fun s : S => real_plus (f s) (g s)) l)
@@ -82,9 +116,9 @@ Proof.
       * exact IH.
     + apply (real_plus_swap_mid (f w) (g w) (real_list_sum S f rest)
                (real_list_sum S g rest)).
-Qed.
+Defined.
 
-(* 位4 ←:40（求和线性槽） *)
+(* Item 4: linearity of the list sum. *)
 Theorem uabT13b_g06_ros_linear :
   forall (S : Type) (l : list S) (a : Real) (f : S -> Real),
     real_eq (real_list_sum S (fun s : S => real_mult a (f s)) l)
@@ -106,9 +140,10 @@ Proof.
     + apply (real_eq_sym (real_mult a (real_plus (f w) (real_list_sum S f rest)))
                (real_plus (real_mult a (f w)) (real_mult a (real_list_sum S f rest)))).
       apply (real_distrib a (f w) (real_list_sum S f rest)).
-Qed.
+Defined.
 
-(* 位5 ←:59（残差权聚合正；词表非空前提显式参） *)
+(* Item 5: positivity of the weighted aggregate; the vocabulary nonemptiness *)
+(* premise is carried at the Set level (Not over the Set-level Id).          *)
 Theorem uabT13b_g06_lebR_weight_pos :
   forall (X : Set) (vocab : list X), Not (Id vocab nil) ->
     real_lt real_zero
@@ -121,12 +156,13 @@ Proof.
            (fun s : X => real_mult real_one real_one) vocab Hne).
   intro s.
   exact (real_mult_positive real_one real_one real_lt_zero_one real_lt_zero_one).
-Qed.
+Defined.
 
-(* 位6 ←:464（截断质量正；保留判定全保留实例供入+逐项正/非空前提显式参） *)
+(* Item 6: truncated-mass positivity; every token is kept by the constant    *)
+(* decidable keep face, so the kept sum is the plain list sum.               *)
 Theorem uabT13b_g06_uabtemp_sum_pos :
-  forall (Token : Type) (vocab : list Token) (rtf : Token -> Real),
-    (forall w : Token, real_lt real_zero (rtf w)) -> vocab <> nil ->
+  forall (Token : Set) (vocab : list Token) (rtf : Token -> Real),
+    (forall w : Token, real_lt real_zero (rtf w)) -> Not (Id vocab nil) ->
     forall prefix : list Token,
       real_lt real_zero
         (@uab_temp_sum Token vocab rtf
@@ -135,19 +171,23 @@ Theorem uabT13b_g06_uabtemp_sum_pos :
              prefix).
 Proof.
   intros Token vocab rtf Hf Hne prefix.
-  exact (real_list_sum_pos Token rtf vocab Hf Hne).
-Qed.
+  assert (Hnp : vocab <> nil).
+  { intro Hc. destruct (Hne (RealSetoid.eq_Id vocab nil Hc)). }
+  exact (real_list_sum_pos Token rtf vocab Hf Hnp).
+Defined.
 
-(* 位7 ←:470（完整配分正；逐项正/非空前提显式参） *)
+(* Item 7: full-partition positivity; the nonemptiness premise is consumed   *)
+(* on the empty branch only.                                                 *)
 Theorem uabT13b_g06_Zfull_pos :
-  forall (Token : Type) (vocab : list Token) (rtf : Token -> Real),
-    (forall w : Token, real_lt real_zero (rtf w)) -> vocab <> nil ->
+  forall (Token : Set) (vocab : list Token) (rtf : Token -> Real),
+    (forall w : Token, real_lt real_zero (rtf w)) -> Not (Id vocab nil) ->
     real_lt real_zero (Z_full Token vocab rtf).
 Proof.
   intros Token vocab rtf Hf Hne.
   unfold Z_full.
-  induction vocab as [| w rest IH]; simpl.
-  - exfalso. exact (Hne eq_refl).
+  revert Hne.
+  induction vocab as [| w rest IH]; simpl; intros Hne.
+  - destruct (Hne id_refl).
   - destruct rest as [| w' rest'].
     + apply (RealSetoid.real_lt_id_r real_zero (rtf w) (real_plus (rtf w) real_zero)).
       * apply (real_eq_sym (real_plus (rtf w) real_zero) (rtf w)).
@@ -160,63 +200,34 @@ Proof.
       * apply (real_lt_plus_compat real_zero (rtf w) real_zero
                  (real_list_sum Token rtf (w' :: rest'))).
         -- exact (Hf w).
-        -- apply IH. discriminate.
-Qed.
+        -- apply IH. intro Hc. inversion Hc.
+Defined.
 
-(* ---- 收尾段（逐件假设面打印） ---- *)
-Print Assumptions uabT13b_g06_ros_ext.
-Print Assumptions uabT13b_g06_ros_le.
-Print Assumptions uabT13b_g06_ros_add.
-Print Assumptions uabT13b_g06_ros_linear.
-Print Assumptions uabT13b_g06_lebR_weight_pos.
-Print Assumptions uabT13b_g06_uabtemp_sum_pos.
-Print Assumptions uabT13b_g06_Zfull_pos.
+(* ================ Section 2: the eviction family face (G13_EvictFam) ================ *)
 
-(* ============================ §1 同域语句面（G13 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import G13_EvictFam.
-Require Import TempSoftmaxInstantiation.
-Import RealInterfaceEnhancedMod.
-
-Section UabT13bEvq.
-
-Context {RI0 : RealInterfaceEnhanced}.
-Let R0 : Set := @S01_BaseRing.R RI0.
-
-(* 位1 ←:455（正和面加逐点正；正和参数位显式参） *)
+(* Item 1: the thermodynamic partition sum is positive; pointwise positivity *)
+(* is fed through the summation slot.                                        *)
 Theorem uabT13b_evq_Zthermo_pos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (D : R0) (D_pos : lt zero D) (energy : S -> R0),
-    lt zero (@evq_Z_thermo R0 (tsi_rie_setoid RI0) S sumf D D_pos energy).
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (D : R) (D_pos : lt zero D) (energy : S -> R),
+    lt zero (@evq_Z_thermo S sumf D D_pos energy).
 Proof.
   intros S sumf Hpos D D_pos energy.
   unfold evq_Z_thermo, evq_boltzmann_factor.
   apply Hpos.
   intros s.
   exact (exp_neg_pos (mult (inv_pos D D_pos) (energy s))).
-Qed.
+Defined.
 
-(* 位2 ←:484（保留判定具体实例全保留供入+正和面逐点正） *)
+(* Item 2: the evicted partition is positive; every item is kept by the      *)
+(* constant decidable keep face, so the pointwise term is the plain          *)
+(* Boltzmann factor.                                                         *)
 Theorem uabT13b_evq_evicted_partition_pos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (D : R0) (D_pos : lt zero D) (energy : S -> R0),
-    lt zero (@evq_evicted_partition R0 (tsi_rie_setoid RI0) S sumf D D_pos energy
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (D : R) (D_pos : lt zero D) (energy : S -> R),
+    lt zero (@evq_evicted_partition S sumf D D_pos energy
                (fun (_ : S) => unit)
                (fun (_ : S) => inl tt : Or unit (Not unit))).
 Proof.
@@ -225,46 +236,18 @@ Proof.
   apply Hpos.
   intros s.
   exact (exp_neg_pos (mult (inv_pos D D_pos) (energy s))).
-Qed.
+Defined.
 
-End UabT13bEvq.
+(* ================ Section 3: the alignment core face (UpReqAlign) ================ *)
 
-(* ---- 收尾段 ---- *)
-Print Assumptions uabT13b_evq_Zthermo_pos.
-Print Assumptions uabT13b_evq_evicted_partition_pos.
-
-(* ============================ §2 同域语句面（UpReqAlign 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import UpReqAlign.
-Require Import TempSoftmaxInstantiation.
-Import RealInterfaceEnhancedMod.
-
-Section UabT13bAlign.
-
-Context {RI0 : RealInterfaceEnhanced}.
-Let R0 : Set := @S01_BaseRing.R RI0.
-
-(* 位1 ←:100（正和面加逐点双正链实例化消解；正和数据参数位显式参） *)
+(* Item 1: the alignment partition function is positive; the pointwise chain *)
+(* is pi_ref positivity times exp positivity.                                *)
 Theorem uabT13b_align_Zalign_pos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (reward : S -> R0) (beta : R0) (beta_pos : lt zero beta)
-         (pi_ref : S -> R0) (Hpi : forall s : S, lt zero (pi_ref s)),
-    lt zero (@Z_align_req R0 (tsi_rie_setoid RI0) S sumf reward beta beta_pos pi_ref).
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (reward : S -> R) (beta : R) (beta_pos : lt zero beta)
+         (pi_ref : S -> R) (Hpi : forall s : S, lt zero (pi_ref s)),
+    lt zero (@Z_align_req S sumf reward beta beta_pos pi_ref).
 Proof.
   intros S sumf Hpos reward beta beta_pos pi_ref Hpi.
   unfold Z_align_req.
@@ -272,45 +255,17 @@ Proof.
   exact (mult_positive (pi_ref s)
            (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s))))
            (Hpi s) (exp_neg_pos _)).
-Qed.
+Defined.
 
-End UabT13bAlign.
+(* ================ Section 4: the alignment-2 core face (UpReqAlign2) ================ *)
 
-(* ---- 收尾段（逐件假设面打印，判读全闭） ---- *)
-Print Assumptions uabT13b_align_Zalign_pos.
-
-(* ============================ §3 同域语句面（UpReqAlign2 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import UpReqAlign2.
-Require Import TempSoftmaxInstantiation.
-Import RealInterfaceEnhancedMod.
-
-Section UabT13bAlign2.
-
-Context {RI0 : RealInterfaceEnhanced}.
-Let R0 : Set := @S01_BaseRing.R RI0.
-
-(* 位1 ←:106（正和面加逐点双正链实例化消解；正和数据参数位显式参） *)
+(* Item 1: the same chain for the second alignment core. *)
 Theorem uabT13b_align2_Zalign_pos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (reward : S -> R0) (beta : R0) (beta_pos : lt zero beta)
-         (pi_ref : S -> R0) (Hpi : forall s : S, lt zero (pi_ref s)),
-    lt zero (@req2_Z_align R0 (tsi_rie_setoid RI0) S sumf reward beta beta_pos pi_ref).
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (reward : S -> R) (beta : R) (beta_pos : lt zero beta)
+         (pi_ref : S -> R) (Hpi : forall s : S, lt zero (pi_ref s)),
+    lt zero (@req2_Z_align S sumf reward beta beta_pos pi_ref).
 Proof.
   intros S sumf Hpos reward beta beta_pos pi_ref Hpi.
   unfold req2_Z_align.
@@ -318,45 +273,17 @@ Proof.
   exact (mult_positive (pi_ref s)
            (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s))))
            (Hpi s) (exp_neg_pos _)).
-Qed.
+Defined.
 
-End UabT13bAlign2.
+(* ================ Section 5: the alignment-rest face (UpReqAlign support) ================ *)
 
-(* ---- 收尾段 ---- *)
-Print Assumptions uabT13b_align2_Zalign_pos.
-
-(* ============================ §4 同域语句面（UpReqAlignRestA 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import UpReqAlign.
-Require Import TempSoftmaxInstantiation.
-Import RealInterfaceEnhancedMod.
-
-Section UabT13bRestA.
-
-Context {RI0 : RealInterfaceEnhanced}.
-Let R0 : Set := @S01_BaseRing.R RI0.
-
-(* 位1 ←:77（正和面加逐点双正链实例化消解；正和数据参数位显式参） *)
+(* Item 1: the same chain for the rest-alignment statement family. *)
 Theorem uabT13b_ralt_Zalign_pos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (reward : S -> R0) (beta : R0) (beta_pos : lt zero beta)
-         (pi_ref : S -> R0) (Hpi : forall s : S, lt zero (pi_ref s)),
-    lt zero (@Z_align_req R0 (tsi_rie_setoid RI0) S sumf reward beta beta_pos pi_ref).
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (reward : S -> R) (beta : R) (beta_pos : lt zero beta)
+         (pi_ref : S -> R) (Hpi : forall s : S, lt zero (pi_ref s)),
+    lt zero (@Z_align_req S sumf reward beta beta_pos pi_ref).
 Proof.
   intros S sumf Hpos reward beta beta_pos pi_ref Hpi.
   unfold Z_align_req.
@@ -364,34 +291,12 @@ Proof.
   exact (mult_positive (pi_ref s)
            (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s))))
            (Hpi s) (exp_neg_pos _)).
-Qed.
+Defined.
 
-End UabT13bRestA.
+(* ================ Section 6: the two-state partition pin (UpSigMigrate2) ================ *)
 
-(* ---- 收尾段 ---- *)
-Print Assumptions uabT13b_ralt_Zalign_pos.
-
-(* ============================ §5 同域语句面（UpReqDist 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import UpSigMigrate2.
-Import RealInterfaceEnhancedMod.
-
-(* 位1 ←:1026（两状态实例装配；Z:=two_state_Z、sumf:=bsum、D:=real_one、          *)
-(*   base_loss:=two_state_loss，配分条件实形=c_partition 语句转换同一） *)
+(* Item 1: concrete instance assembly; the partition condition resolves to   *)
+(* the two-state instance lemma (transparent instance algebra).              *)
 Theorem uabT13b_dist_partition_cond :
   req two_state_Z
       (bsum (fun s : bool =>
@@ -399,70 +304,43 @@ Theorem uabT13b_dist_partition_cond :
                              (two_state_loss s)))).
 Proof.
   exact c_partition.
-Qed.
+Defined.
 
-(* ---- 收尾段 ---- *)
-Print Assumptions uabT13b_dist_partition_cond.
+(* ================ Section 7: the sigmoid migrate face (UpSigMigrate) ================ *)
 
-(* ============================ §6 同域语句面（UpSigMigrate 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import UpSigMigrate.
-Require Import UpSigMigrate2.
-Require Import TempSoftmaxInstantiation.
-Import RealInterfaceEnhancedMod.
-
-Section UabT13bSigm.
-
-Context {RI0 : RealInterfaceEnhanced}.
-Let R0 : Set := @S01_BaseRing.R RI0.
-
-(* 位1 ←:49（配分条件迁移正和正性；正和参数位与配分参数位显式参） *)
+(* Item 1: partition-condition migration to positivity of the partition      *)
+(* value, through the lt_id_r read face of the interface.                    *)
 Theorem uabT13b_sigm_Zpos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (base_loss : S -> R0) (D : R0) (D_pos : lt zero D) (Z : R0),
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (base_loss : S -> R) (D : R) (D_pos : lt zero D) (Z : R),
     req Z (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s)))) ->
     lt zero Z.
 Proof.
   intros S sumf Hpos base_loss D D_pos Z Hpc.
-  apply (@lt_id_r R0 (tsi_rie_setoid RI0) zero
+  apply (lt_id_r zero
            (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s)))) Z).
   - apply req_sym. exact Hpc.
   - apply Hpos. intros s.
     exact (exp_neg_pos (mult (inv_pos D D_pos) (base_loss s))).
-Qed.
+Defined.
 
-(* 位3 ←:549（正和面加逐点正；正和参数位显式参） *)
+(* Item 2: the thermodynamic partition sum is positive. *)
 Theorem uabT13b_sigm_Zthermo_pos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (D : R0) (D_pos : lt zero D) (energy : S -> R0),
-    lt zero (@sigm_Z_thermo R0 (tsi_rie_setoid RI0) S sumf D D_pos energy).
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (D : R) (D_pos : lt zero D) (energy : S -> R),
+    lt zero (@sigm_Z_thermo S sumf D D_pos energy).
 Proof.
   intros S sumf Hpos D D_pos energy.
   unfold sigm_Z_thermo, sigm_boltzmann_factor.
   apply Hpos.
   intros s.
   exact (exp_neg_pos (mult (inv_pos D D_pos) (energy s))).
-Qed.
+Defined.
 
-End UabT13bSigm.
-
-(* 位2 ←:50（两状态具体实例供给；实载体 Real 载体面，全局实例消解） *)
+(* Item 3: concrete two-state instance supply (the Real carrier face,        *)
+(* resolved through the global instance).                                    *)
 Theorem uabT13b_sigm_partition_cond :
   req two_state_Z
       (bsum (fun s : bool =>
@@ -470,61 +348,33 @@ Theorem uabT13b_sigm_partition_cond :
                              (two_state_loss s)))).
 Proof.
   exact c_partition.
-Qed.
+Defined.
 
-(* ---- 收尾段 ---- *)
-Print Assumptions uabT13b_sigm_Zpos.
-Print Assumptions uabT13b_sigm_Zthermo_pos.
-Print Assumptions uabT13b_sigm_partition_cond.
+(* ================ Section 8: the sigmoid migrate-2 face (UpSigMigrate2) ================ *)
 
-(* ============================ §7 同域语句面（UpSigMigrate2 支） ============================ *)
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import UpSigMigrate2.
-Require Import TempSoftmaxInstantiation.
-Import RealInterfaceEnhancedMod.
-
-Section UabT13bSigm2.
-
-Context {RI0 : RealInterfaceEnhanced}.
-Let R0 : Set := @S01_BaseRing.R RI0.
-
-(* 位1 ←:111（配分条件迁移正和正性；正和参数位与配分参数位显式参） *)
+(* Item 1: partition-condition migration to positivity (second migrate core). *)
 Theorem uabT13b_sigm2_Zpos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (base_loss : S -> R0) (D : R0) (D_pos : lt zero D) (Z : R0),
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (base_loss : S -> R) (D : R) (D_pos : lt zero D) (Z : R),
     req Z (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s)))) ->
     lt zero Z.
 Proof.
   intros S sumf Hpos base_loss D D_pos Z Hpc.
-  apply (@lt_id_r R0 (tsi_rie_setoid RI0) zero
+  apply (lt_id_r zero
            (sumf (fun s : S => exp_neg (mult (inv_pos D D_pos) (base_loss s)))) Z).
   - apply req_sym. exact Hpc.
   - apply Hpos. intros s.
     exact (exp_neg_pos (mult (inv_pos D D_pos) (base_loss s))).
-Qed.
+Defined.
 
-(* 位2 ←:891（正和面加逐点双正链；正和参数位显式参） *)
+(* Item 2: the align-a partition sum is positive. *)
 Theorem uabT13b_sigm2_Zalign_a_pos :
-  forall (S : Set) (sumf : (S -> R0) -> R0)
-         (Hpos : forall f : S -> R0, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
-         (reward : S -> R0) (beta : R0) (beta_pos : lt zero beta)
-         (pi_ref : S -> R0) (Hpi : forall s : S, lt zero (pi_ref s)),
-    lt zero (@Z_align_a_sum R0 (tsi_rie_setoid RI0) S sumf reward beta beta_pos pi_ref).
+  forall (S : Set) (sumf : (S -> R) -> R)
+         (Hpos : forall f : S -> R, (forall s : S, lt zero (f s)) -> lt zero (sumf f))
+         (reward : S -> R) (beta : R) (beta_pos : lt zero beta)
+         (pi_ref : S -> R) (Hpi : forall s : S, lt zero (pi_ref s)),
+    lt zero (@Z_align_a_sum S sumf reward beta beta_pos pi_ref).
 Proof.
   intros S sumf Hpos reward beta beta_pos pi_ref Hpi.
   unfold Z_align_a_sum.
@@ -532,10 +382,25 @@ Proof.
   exact (mult_positive (pi_ref s)
            (exp_neg (opp (mult (inv_pos beta beta_pos) (reward s))))
            (Hpi s) (exp_neg_pos _)).
-Qed.
+Defined.
 
-End UabT13bSigm2.
+(* ================ Tail: per-item assumption audit ================ *)
 
-(* ---- 收尾段 ---- *)
+Print Assumptions uabT13b_g06_ros_ext.
+Print Assumptions uabT13b_g06_ros_le.
+Print Assumptions uabT13b_g06_ros_add.
+Print Assumptions uabT13b_g06_ros_linear.
+Print Assumptions uabT13b_g06_lebR_weight_pos.
+Print Assumptions uabT13b_g06_uabtemp_sum_pos.
+Print Assumptions uabT13b_g06_Zfull_pos.
+Print Assumptions uabT13b_evq_Zthermo_pos.
+Print Assumptions uabT13b_evq_evicted_partition_pos.
+Print Assumptions uabT13b_align_Zalign_pos.
+Print Assumptions uabT13b_align2_Zalign_pos.
+Print Assumptions uabT13b_ralt_Zalign_pos.
+Print Assumptions uabT13b_dist_partition_cond.
+Print Assumptions uabT13b_sigm_Zpos.
+Print Assumptions uabT13b_sigm_Zthermo_pos.
+Print Assumptions uabT13b_sigm_partition_cond.
 Print Assumptions uabT13b_sigm2_Zpos.
 Print Assumptions uabT13b_sigm2_Zalign_a_pos.

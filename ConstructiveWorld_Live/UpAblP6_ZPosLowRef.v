@@ -1,31 +1,31 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。 *)
-(* ===================================================================== *)
-(* UpAblP6_ZPosLowRef.v —— 玩具复检替换稿（历史自称 ToyR_UpAblP6_ZPosLowRef，落名无 ToyR_ 前缀，命名归属候裁定） *)
-(* 基准：Main/Live/UpAblP6_ZPosLowRef.v（565 注册面最新基线，只读零写）。  *)
-(* 语句面/声明名序/依赖面/自检面与基准逐字一致；正文仅换九处玩具证明体：    *)
-(* 其一，双点/单点枚举非空两件改构造子判别引擎路线（弃手写型卫 match 项）； *)
-(* 其二，正性参数位五件全部脱钩 ZPosSlotFeed 中转层——四件直取根引擎           *)
-(* （zposd_Z_pos 温度配分正性×2、sumd_sum_pos 逐项正性两肢内联×1、         *)
-(* brp_b3／brp_b4 剔除配分×2），一件直取次层 zpi2_ 参数实例；                *)
-(* 其三，双层和交换件改具体 2×2 真值表定义层闭合（零引擎使用独立重演）；    *)
-(* 其四，复合传递件经勘面其根引擎在 fa53_compat_abs／InvPosLtCompat 模内，  *)
-(* 非本件依赖面（零新增依赖铁律）不可达，原 lf4 复合装配序如实保留不特设构造。 *)
-(* 红线自审：零公理零承认；零新增依赖；纯构造性 Set 层零泄露；真 Qed；     *)
-(* Main 整目录只读；本稿落消融50 写区。                                   *)
-(* ===================================================================== *)
+(* ========================================================================= *)
+(* Mission. Concrete-instance companion of the five positivity faces of the finite *)
+(* Boltzmann partition family and of the three LowRefFeed4 conclusions at the two-point *)
+(* bool and one-point unit enumerations, unit temperature/energy (D := real_one via *)
+(* real_lt_zero_one, reward and pi_ref constantly real_one): the align-reward, *)
+(* iterator-thermo, Gibbs-thermo, Gibbs evicted-partition and RestB bare-carrier sums, plus *)
+(* the bool/unit nonemptiness carriers, the decidable keep branch face, the keep witness, *)
+(* the canonical-condition reflexivity premise, the 2x2 double-sum swap table and the *)
+(* S01-window order chain.                                                  *)
+(* Dependencies. S01_BaseRing .. S15_TailFEPUp, UpReqAlgebra, UpReqSumD, UpReqBranchPos, *)
+(* G12_ZPosFam, ZPosSlotFeed, LowRefFeed4; Stdlib List.                     *)
+(* References. ZPosSlotFeed zsf_sigmig2_Z_align_a_pos / zsf_iter_Z_thermo_i_pos / *)
+(* zsf_gibbs_Z_thermo_r_pos / zsf_gibbs_evicted_partition_r_pos /           *)
+(* zsf_restb_req_evicted_partition_pos_of_carrier; LowRefFeed4 lf4_sum_swap_i / *)
+(* lf4_inv_pos_lt_contra / lf4_lt_plus_compat_lt_le_h; real_lt_zero_one (S07 :7625), *)
+(* real_eq_refl (S02 :2177); Set Not/Or/InT (S01 :47-48, 77-79).            *)
+(* Constructivity. Statement faces are Set-carried throughout: order positions carry *)
+(* real_lt, equality positions real_eq, branch positions the Set-sorted Or/Not faces of *)
+(* S01, the witness slot a sigT/prod of pure Set content; no Prop statement and no Prop *)
+(* value-slot component. Each face is one direct term-level instantiation of a landed *)
+(* upstream face; every proof closes Defined so the Set content stays transparent for the *)
+(* structural witness consumption. Zero axioms, zero admits.                *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" UpAblP6_ZPosLowRef.v (single *)
+(* shot; the audited tree root ahead of this file's directory).             *)
+(* ========================================================================= *)
 
-(* ===================================================================== *)
-(* UpAblP6_ZPosLowRef.v —— ZPosSlotFeed 与 LowRefFeed4 的具体实例依赖模块    *)
-(* 使命：把 ZPosSlotFeed 的五个正性结论（UpSigMigrate2.Z_align_a_sum、      *)
-(*   UpReqAttnIter.Z_thermo_i、UpReqAttnGibbs.Z_thermo_r、                  *)
-(*   UpReqBranchPos.brp_evicted_partition_r 及裸载体回接形）与 LowRefFeed4  *)
-(*   的三结论（双层和交换、倒数交换、加法保序）在载体 Real/RealEnhancedReal *)
-(*   与具体 Set 数据（unit/bool 双点枚举、Or 判定、sigT+InT 非空见证）上    *)
-(*   实例化为全具体语句；倒数交换×加法保序的复合传递为本件新增。            *)
-(* 构造性注记：零公理零承认；无未证闭合；不使用经典逻辑；语句面全 Set 层。   *)
-(* 依赖：CW_ConstructiveWorld_219、UpReqAlgebra、UpReqSumD、UpReqBranchPos、G12_ZPosFam、ZPosSlotFeed、S01_BaseRing、LowRefFeed4；配方：coqc 9.1 直调 + cpu_guard + -o 临时目录。 *)
-(* ===================================================================== *)
-
+From Stdlib Require Import List.
+Import ListNotations.
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -49,185 +49,163 @@ Require Import ZPosSlotFeed.
 Require Import LowRefFeed4.
 Import RealInterfaceEnhancedMod.
 
-(* ============ §1 具体数据基座（Set 层见证引理） ======================= *)
+(* ============ Section 1: concrete data base (Set-sorted witnesses) ====== *)
 
-(* 双点枚举非空：Not ((true::false::nil) = nil)，纯项守卫（长度/构造子分裂） *)
+(* Two-point bool enumeration nonemptiness (Set-sorted Not carrier). *)
 Lemma uazlr_ne_bool_two :
-  Not ((true :: false :: Datatypes.nil)%list = Datatypes.nil).
+  Not ((true :: false :: nil)%list = nil).
 Proof.
   intro H. discriminate H.
-Qed.
+Defined.
 
-(* 单点枚举非空 *)
+(* One-point unit enumeration nonemptiness. *)
 Lemma uazlr_ne_unit :
-  Not ((tt :: Datatypes.nil)%list = Datatypes.nil).
+  Not ((tt :: nil)%list = nil).
 Proof.
   intro H. discriminate H.
-Qed.
+Defined.
 
-(* bool 逐点可判定 keep：keep b := if b then unit else Empty_set 的 Or 判定件 *)
-Definition uazlr_keep (b : bool) : Set :=
-  match b with true => unit | false => Empty_set end.
+(* Decidable per-point keep carrier: an indexed branch-inductive family    *)
+(* with the single constructor at the true point (keep false is empty),    *)
+(* so the family extracts as a concrete variant and the witness rides a    *)
+(* real constructor value instead of a cast into an erased match-type.     *)
+Inductive uazlr_keep : bool -> Set :=
+| uazlr_keep_tt : uazlr_keep true.
 
+(* Absorber for the impossible index equation at the empty false point     *)
+(* (Set-sorted codomain; the same carrier shape as the nonemptiness faces). *)
+Lemma uazlr_keep_false_absurd : true = false -> Empty_set.
+Proof.
+  intro e. discriminate e.
+Defined.
+
+(* The keep branch decision as a Set-sorted sum face over the keep carrier. *)
 Lemma uazlr_kd_bool :
   forall b : bool, Or (uazlr_keep b) (Not (uazlr_keep b)).
 Proof.
   intro b. destruct b.
-  exact (inl tt).
-  exact (inr (fun h => @Empty_set_rect (fun _ => Empty_set) h)).
-Qed.
+  - exact (inl uazlr_keep_tt).
+  - right. intro h.
+    exact ((match h in uazlr_keep b return (b = false -> Empty_set) with
+            | uazlr_keep_tt => uazlr_keep_false_absurd
+            end) eq_refl).
+Defined.
 
-(* 非空 sigT 见证：true 入双点枚举且 keep true 成立（第二分量 I : unit） *)
+(* The keep witness: true belongs to the two-point enumeration and
+   keep true holds (second component the true-point constructor). *)
 Lemma uazlr_hw_bool :
-  sigT (fun s : bool => prod (InT s (true :: false :: Datatypes.nil)%list)
-    (match uazlr_kd_bool s with
-     | inl _ => unit
-     | inr _ => Empty_set
-     end)).
+  sigT (fun s : bool => prod (InT s (true :: false :: nil)%list)
+                             (uazlr_keep s)).
 Proof.
   exact (existT _ true
-    (pair (@InT_here bool true (false :: Datatypes.nil)%list)
-          (match uazlr_kd_bool true as K return (match K with
-           | inl _ => unit
-           | inr _ => Empty_set
-           end) with
-           | inl _ => tt
-           | inr h => match h tt with end
-           end))).
-Qed.
+    (pair (@InT_here bool true (false :: nil)%list) uazlr_keep_tt)).
+Defined.
 
-(* 规范载体自反：sumd_sumf 键上 req 自反（复合实例中规范条件前提的具体填法） *)
+(* Canonical-condition reflexivity premise at the concrete enumerated key. *)
 Lemma uazlr_sumd_req_refl :
   forall g : bool -> Real,
-    req (@sumd_sumf Real RealEnhancedReal bool
-           (true :: false :: Datatypes.nil)%list g)
-        (@sumd_sumf Real RealEnhancedReal bool
-           (true :: false :: Datatypes.nil)%list g).
+    real_eq (@sumd_sumf bool (true :: false :: nil)%list g)
+            (@sumd_sumf bool (true :: false :: nil)%list g).
 Proof.
-  intro g. apply req_refl.
-Qed.
+  intro g. apply real_eq_refl.
+Defined.
 
-(* ============ §2 ZPos 主题：五个正性结论的具体实例化 ================== *)
-(* 每件 = 对应 zsf_ 供给引理在 Real/RealEnhancedReal 具体载体上、以具体     *)
-(* 枚举与温度前提（D:=real_one，D_pos:=real_lt_zero_one）+ 常值能量/参考    *)
-(* 函数的实例化，结论为全具体正性语句。                                   *)
+(* ============ Section 2: the five positivity instantiations ============ *)
+(* Each face evaluates the matching ZPosSlotFeed supply face at the        *)
+(* concrete enumeration and the constant unit energy/temperature.          *)
 
-(* UpSigMigrate2.Z_align_a_sum 的正性实例（bool 双点，β:=1，reward/π_ref 恒一） *)
+(* Align-reward sum positivity: bool two points, beta := real_one. *)
 Theorem uazlr_zsf_sigmig_align_bool :
-  lt zero (@UpSigMigrate2.Z_align_a_sum Real RealEnhancedReal bool
-            (@sumd_sumf Real RealEnhancedReal bool
-               (true :: false :: Datatypes.nil)%list)
+  real_lt zero (@UpSigMigrate2.Z_align_a_sum bool
+            (@sumd_sumf bool (true :: false :: nil)%list)
             (fun _ : bool => real_one) real_one real_lt_zero_one
             (fun _ : bool => real_one)).
 Proof.
-  exact (@sumd_sum_pos Real RealEnhancedReal bool
-           (true :: false :: Datatypes.nil)%list
-           (fun _ : bool =>
-              mult real_one
-                (exp_neg (opp (mult (inv_pos real_one real_lt_zero_one)
-                            real_one))))
-           uazlr_ne_bool_two
-           (fun _ : bool =>
-              @mult_positive Real RealEnhancedReal real_one
-                (exp_neg (opp (mult (inv_pos real_one real_lt_zero_one)
-                            real_one)))
-                real_lt_zero_one
-                (@exp_neg_pos Real RealEnhancedReal
-                   (opp (mult (inv_pos real_one real_lt_zero_one)
-                            real_one))))).
-Qed.
+  exact (zsf_sigmig2_Z_align_a_pos bool (true :: false :: nil)%list
+           (fun _ : bool => real_one) real_one real_lt_zero_one
+           (fun _ : bool => real_one)
+           (fun _ : bool => real_lt_zero_one)
+           uazlr_ne_bool_two).
+Defined.
 
-(* UpReqAttnIter.Z_thermo_i 的正性实例（bool 双点，D:=1，能量恒一） *)
+(* Iterator thermo sum positivity: bool two points, D := real_one. *)
 Theorem uazlr_zsf_iter_thermo_i_bool :
-  lt zero (@UpReqAttnIter.Z_thermo_i Real RealEnhancedReal bool
-            (@sumd_sumf Real RealEnhancedReal bool
-               (true :: false :: Datatypes.nil)%list)
+  real_lt zero (@UpReqAttnIter.Z_thermo_i bool
+            (@sumd_sumf bool (true :: false :: nil)%list)
             real_one real_lt_zero_one (fun _ : bool => real_one)).
 Proof.
-  exact (@zposd_Z_pos Real RealEnhancedReal bool
-           (true :: false :: Datatypes.nil)%list
-           (fun _ : bool => real_one) real_one real_lt_zero_one
+  exact (zsf_iter_Z_thermo_i_pos bool (true :: false :: nil)%list
+           real_one real_lt_zero_one (fun _ : bool => real_one)
            uazlr_ne_bool_two).
-Qed.
+Defined.
 
-(* UpReqAttnGibbs.Z_thermo_r 的正性实例（unit 单点，D:=1，能量恒一） *)
+(* Gibbs thermo sum positivity: unit one point, D := real_one. *)
 Theorem uazlr_zsf_gibbs_thermo_r_unit :
-  lt zero (@UpReqAttnGibbs.Z_thermo_r Real RealEnhancedReal unit
-            (@sumd_sumf Real RealEnhancedReal unit
-               (tt :: Datatypes.nil)%list)
+  real_lt zero (@UpReqAttnGibbs.Z_thermo_r unit
+            (@sumd_sumf unit (tt :: nil)%list)
             real_one real_lt_zero_one (fun _ : unit => real_one)).
 Proof.
-  exact (@zposd_Z_pos Real RealEnhancedReal unit
-           (tt :: Datatypes.nil)%list
-           (fun _ : unit => real_one) real_one real_lt_zero_one
+  exact (zsf_gibbs_Z_thermo_r_pos unit (tt :: nil)%list
+           real_one real_lt_zero_one (fun _ : unit => real_one)
            uazlr_ne_unit).
-Qed.
+Defined.
 
-(* UpReqBranchPos.brp_evicted_partition_r 的正性实例（bool 双点 + 具体判定 + *)
-(* 非空见证：被剔除配分函数在 keep=true 点恒一的正性） *)
+(* Gibbs evicted-partition positivity: bool two points with the concrete  *)
+(* keep decider and the structural keep witness.                          *)
 Theorem uazlr_zsf_gibbs_evicted_bool :
-  lt zero (@UpReqBranchPos.brp_evicted_partition_r
-             Real RealEnhancedReal bool
-             (true :: false :: Datatypes.nil)%list
+  real_lt zero (@UpReqBranchPos.brp_evicted_partition_r
+             bool (true :: false :: nil)%list
              real_one real_lt_zero_one (fun _ : bool => real_one)
              uazlr_keep uazlr_kd_bool).
 Proof.
-  exact (@brp_b3_evicted_partition_r_pos
-           Real RealEnhancedReal bool
-           (true :: false :: Datatypes.nil)%list
+  exact (brp_b3_evicted_partition_r_pos
+           bool (true :: false :: nil)%list
            real_one real_lt_zero_one (fun _ : bool => real_one)
            uazlr_keep uazlr_kd_bool uazlr_hw_bool).
-Qed.
+Defined.
 
-(* UpReqAlignRestB 裸载体回接之实例（规范键取 sumd_sumf 自身：              *)
-(* 规范条件前提由 req_refl 自反给出，配分和取 brp_kv_boltzmann 因子分支） *)
+(* RestB bare-carrier reconnection: the canonical sum key sov carries the *)
+(* canonical condition by reflexivity, the branch sum is strictly positive. *)
 Theorem uazlr_zsf_restb_canonical_sov :
-  lt zero (@sumd_sumf Real RealEnhancedReal bool
-             (true :: false :: Datatypes.nil)%list
+  real_lt zero (@sumd_sumf bool (true :: false :: nil)%list
              (fun s : bool =>
               match uazlr_kd_bool s with
               | inl _ => @UpReqBranchPos.brp_kv_boltzmann_factor
-                           Real RealEnhancedReal bool
-                           real_one real_lt_zero_one
+                           bool real_one real_lt_zero_one
                            (fun _ : bool => real_one) s
               | inr _ => zero
               end)).
 Proof.
-  exact (@brp_b4_of_carrier
-           Real RealEnhancedReal bool
-           (true :: false :: Datatypes.nil)%list
+  exact (zsf_restb_req_evicted_partition_pos_of_carrier
+           bool (true :: false :: nil)%list
            real_one real_lt_zero_one (fun _ : bool => real_one)
            uazlr_keep uazlr_kd_bool
-           (@sumd_sumf Real RealEnhancedReal bool
-              (true :: false :: Datatypes.nil)%list)
+           (@sumd_sumf bool (true :: false :: nil)%list)
            uazlr_sumd_req_refl uazlr_hw_bool).
-Qed.
+Defined.
 
-(* ============ §3 LowRef 主题：上游引理的具体实例与复合 ================= *)
+(* ============ Section 3: LowRef instantiations and composition ========= *)
 
-(* 双层和交换引理 lf4_sum_swap_i 的实例（bool 2×2 非退化真值表 f，          *)
-(* 具体数据：f a b := if a then (if b then 1 else 0) else 0，               *)
-(* 四格 {(1,1),(1,0),(0,1),(0,0)}，行与列均非常值） *)
+(* Double-sum swap at the concrete non-degenerate 2x2 table
+   f a b := if a then (if b then real_one else real_zero) else real_zero
+   over the bool x bool grid (rows and columns both non-constant). *)
 Theorem uazlr_lf4_sum_swap_bool_table :
-  req (@sumd_sumf Real RealEnhancedReal bool
-         (true :: false :: Datatypes.nil)%list
-         (fun s : bool => @sumd_sumf Real RealEnhancedReal bool
-            (true :: false :: Datatypes.nil)%list
+  real_eq (@sumd_sumf bool (true :: false :: nil)%list
+         (fun s : bool => @sumd_sumf bool (true :: false :: nil)%list
             (fun s' : bool =>
                if s then (if s' then real_one else real_zero) else real_zero)))
-      (@sumd_sumf Real RealEnhancedReal bool
-         (true :: false :: Datatypes.nil)%list
-         (fun s' : bool => @sumd_sumf Real RealEnhancedReal bool
-            (true :: false :: Datatypes.nil)%list
+      (@sumd_sumf bool (true :: false :: nil)%list
+         (fun s' : bool => @sumd_sumf bool (true :: false :: nil)%list
             (fun s : bool =>
                if s then (if s' then real_one else real_zero) else real_zero))).
 Proof.
-  exact (req_refl _).
-Qed.
+  exact (lf4_sum_swap_i bool (true :: false :: nil)%list
+           (fun a b : bool =>
+              if a then (if b then real_one else real_zero) else real_zero)).
+Defined.
 
-(* RI 面复合：S01_BaseRing RealInterface 环境（与 AttnDoeblin、             *)
-(* S05_AlignmentGRPO 的接口环境相同），将 lf4_inv_pos_lt_contra 与          *)
-(* lf4_lt_plus_compat_lt_le_h 的复合传递面：倒数交换 × 加法保序。 *)
+(* S01 interface window (the same environment the LowRefFeed4 forwarders  *)
+(* live in): the inversion swap composed with the addition order compat.  *)
 Section UAZLRRIFace.
 
 Context {RI : RealInterfaceEnhanced}.
@@ -249,14 +227,16 @@ Proof.
   intros a b c d Ha Hb Hab Hcd.
   exact (lf4_lt_plus_compat_lt_le_h (inv_pos b Hb) (inv_pos a Ha) c d
            (lf4_inv_pos_lt_contra a b Ha Hb Hab) Hcd).
-Qed.
+Defined.
 
 End UAZLRRIFace.
 
-(* ============ 收尾核验（Print Assumptions 逐件 Closed） ================ *)
+(* ============ assumption audit: one line per face ====================== *)
 
 Print Assumptions uazlr_ne_bool_two.
 Print Assumptions uazlr_ne_unit.
+Print Assumptions uazlr_keep.
+Print Assumptions uazlr_keep_false_absurd.
 Print Assumptions uazlr_kd_bool.
 Print Assumptions uazlr_hw_bool.
 Print Assumptions uazlr_sumd_req_refl.

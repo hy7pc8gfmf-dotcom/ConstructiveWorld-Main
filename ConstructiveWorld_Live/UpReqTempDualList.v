@@ -1,33 +1,26 @@
-(* UpReqTempDualList.v —— 温度族 sigT 对偶的通用 list 载体装配               *) (* 使命：本件形式化定理 4.6d 的通用 list 载体版：从熵等 + 同能量 + 归一化/    *)
-(*       逐点正 ⟹ 指定位逐点 p ≡ p_T，并以五合取支（归一化/正性/约束/        *) (*       最优/唯一）sigT 形装配总件 temp_energy_dual_closed_list。           *)
-(* 依赖：CW_ConstructiveWorld_219、UpRealLeB、G08_Gibbs、UpReqTempDefs、      *) (*       UpReqEntropyDeficitTemp、UpReqEntropyMaxTemp、UpReqKLSTangent、      *)
-(*       UpReqTempDual。                                                     *) (* 对标：stdlib List 折叠求和；Gibbs 分布温度族（Boltzmann 分布族）。         *)
-(* 构造性注记：Set 层承载——装配语句全 real_eq/real_lt/real_le 逐点 Set 值  *) (*   + sigT/prod 组装，零 Prop 泄露；零承认、公理面为空；全 Qed；             *)
-(*   非平凡交付（两处定义层直接归纳/五步链内联重演，无拆分式假非平凡）。      *) (* 编译配方：Rocq 9.1 直调，cpu_guard 温控包装，-Q 单根。                     *)
-(* 数学结构：                                                               *) (*   逐项 kl_term 消去链（gibbe2/gibbsd 组内件逐位复用，零重建）：           *)
-(*   1. Σ(p−q) ≡ 0（gibbsd_list_sum_minus + 双归一化 + plus_opp）            *) (*   2. Σ(kl + −(p−q)) ≡ 0（real_list_sum_add + real_list_sum_opp           *)
-(*      + 前步换载）                                                        *) (*   3. 逐点 0 ≤_B kl + −(p−q)（gibbsd_gibbs_pointwise_B[D0 切线参数位]     *)
-(*      + gibbe2_le_b_nonneg_diff[B3]）                                     *) (*   4. 分解位提取：载体取 app l1 (cons s0 l2) 分解形（同                    *)
-(*      UpReqKLSTangent l1++s0::l2 形先例），前缀归纳 + 二项钳零             *) (*      （gibbe2_clamp_head/_r[C1/C2]）+ 非负和抬升（gibbsd_list_sum_le_b    *)
-(*      实例）⟹                                                            *) (*   5. kl ≡ p−q（gibbe2_kl_eq_of_w_zero[D0]）⟹ 切点等式                    *)
-(*      （gibbe2_tangent_eq[D1]）⟹ q/p ≡ 1（t1_log_eq_linear_inject         *) (*      [无条件注入形]）⟹ p ≡ q（gibbsd_p_mult_ratio）。                    *)
-(* 装配件五合取支逐位对照（Id 层 4.6d）：                                  *) (*   Id sigT (fun pb => …)        ↝ Real sigT×2（pb + 正性见证 Hpb          *)
-(*     第二见证位——real_entropy_dist 前提位所需；同族两装配件同形）         *) (*   Id And                       ↝ Real prod（Set 层乘积，零 Prop）        *)
-(*   支1 归一化 normalized pb     ↝ real_eq (Σ pb) one                      *) (*     （real_boltzmann_dist_temp_normalized 全 arity 显式应用）             *)
-(*   支2 正性 positive_dist pb    ↝ sigT 第二见证 Hpb                       *) (*   支3 约束 Id (E pb) (E_temp)  ↝ real_eq (E pb) E_T（定义性收敛，        *)
-(*     real_eq_refl 完成；E 位 UpReqEntropyDeficitTemp real_energy_exp_temp  *) (*     同位）                                                               *)
-(*   支4 最优 le (S p) (S pb)     ↝ 逐 eps 档 real_le (S p) (S pb+eps)      *) (*     （real_max_entropy_is_boltzmann_temp_eps 全 arity 显式应用——         *)
-(*     list 载体单调接口 real_list_sum_le 直接供给，Gibbs 支零接口前提      *) (*     消解；Or 形无条件版受比较判定界，逐 eps 档为序档最强可达形，         *)
-(*     与依赖族分档结论同源）                                               *) (*   支5 唯一 熵等⟹逐点 p≡pb    ↝ 分解位档 real_eq (p s0) (p_T s0)：       *)
-(*     t13_entropy_eq_kl_zero[熵亏件反向] ⟹ KL≡0 + 熵亏桥换载              *) (*     kl_term 消去链完成。受判定界说明：通用载体 Or 形精确逐点仍受          *)
-(*     三分判定界；Bishop ≤_B 档 + 分解位提取为构造性可达最强档，           *)
-(*     KL 的构造内容（切线+钳零+注入）全量进入，非缩水。                    *)
-(* 节内前提位申报：节 ListTempDual 七位接口字段（X、l1、s0、l2、T0、         *)
-(*   T0_pos、e0）为通用载体数据参数：求和面结构位（求和/正性/外延/单调/     *)
-(*   线性/加法）已由 S08 real_list_sum 族在节内以 Let 直接供给消解；         *)
-(*   余七位全部被节内定理语句面使用，实例化将收窄语句签名，按签名不动       *)
-(*   纪律保留为显式接口前提。温度正性 T0_pos 与表非空由 t34_app_cons_nonnil *)
-(*   结构位消解。                                                           *)
+(* ========================================================================= *)
+(* Module   : UpReqTempDualList                                              *)
+(* Mission. General list carrier for the temperature-family duality: from    *)
+(*   equal entropy, equal expected energy, and normalization, with the       *)
+(*   candidate pointwise positive, it derives the designated-point equality  *)
+(*   p s0 = p_T s0 on the decomposed carrier app l1 (cons s0 l2), and        *)
+(*   assembles the five-clause certificate temp_energy_dual_closed_list      *)
+(*   (normalization, positivity, energy constraint, optimality, uniqueness)  *)
+(*   in sigT form.                                                           *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp,                 *)
+(*   S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs,           *)
+(*   S07_RealSetoidExpLog, S08_RealMainlineDPO, S09_EntropyReal,             *)
+(*   S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit,            *)
+(*   S14_B5BatchBlock, S15_TailFEPUp, UpRealLeB, G08_Gibbs, UpReqTempDefs,   *)
+(*   UpReqEntropyDeficitTemp, UpReqEntropyMaxTemp, UpReqKLSTangent,          *)
+(*   UpReqTempDual.                                                          *)
+(* References. Gibbs (Boltzmann) temperature family; stdlib List fold sums;  *)
+(*   Bishop constructive order carrier of UpRealLeB.                         *)
+(* Constructivity. All conclusions live in Set; proofs are constructive,     *)
+(*   ending Defined; zero axioms, zero admits, no classical extensions.      *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> "" UpReqTempDualList.v *)
+(* ========================================================================= *)
+
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -52,17 +45,20 @@ Require Import UpReqKLSTangent.
 Require Import UpReqTempDual.
 
 (* ============================================================ *)
-
+(* Section 1: helper lemmas for the general list carrier.        *)
 (* ============================================================ *)
 
-(* 常零折叠 ≡ 0（换载支用；nil 支 refl，cons 支 comm+plus_zero） *)
+(* Constant-zero fold: a list of pointwise zeros sums to zero.        *)
+(* nil case by real_eq_refl, cons case by comm plus plus_zero.        *)
 Lemma t34_list_sum_const_zero : forall (X : Type) (l : list X),
   real_eq (real_list_sum X (fun _ : X => real_zero) l) real_zero.
 Proof.
   intros X l. induction l as [| w l IH].
   - apply real_eq_refl.
-  - (* cons：Σ(cons w l) ≡ 0+Σl ≡ Σl+0 ≡ Σl ≡ 0（refl/comm/plus_zero/IH； *)
-    (*   零 simpl——simpl 会把 real_zero delta 展开，unfold 形与库件失配） *)
+  - (* cons: sum (cons w l) = 0 + sum l = sum l + 0 = sum l = 0, via   *)
+    (*   refl, comm, plus_zero and IH. No simpl: simpl would delta     *)
+    (*   expand real_zero and the unfolded shape would miss the        *)
+    (*   library lemma.                                                *)
     exact (real_eq_trans
              (real_list_sum X (fun _ : X => real_zero) (cons w l))
              (real_list_sum X (fun _ : X => real_zero) l)
@@ -77,9 +73,10 @@ Proof.
                    (real_list_sum X (fun _ : X => real_zero) l))
                 (real_plus_zero (real_list_sum X (fun _ : X => real_zero) l)))
              IH).
-Qed.
+Defined.
 
-(* 逐点 0 ≤_B ⟹ 和 0 ≤_B（real_le_b 定义层直接归纳闭合） *)
+(* Pointwise zero <=_B implies sum zero <=_B, closed by direct        *)
+(* induction at the real_le_b unfolding level.                        *)
 Lemma t34_list_sum_le_b_nonneg : forall (X : Type) (f : X -> Real) (l : list X),
   (forall w : X, real_le_b real_zero (f w)) ->
   real_le_b real_zero (real_list_sum X f l).
@@ -87,10 +84,12 @@ Proof.
   intros X f l Hpt.
   unfold real_le_b.
   induction l as [| w l IH].
-  - (* nil：Σnil ≡ 0（iota 换向检查闭合），0 < 0+eps（lt 平移件直取） *)
+  - (* nil: sum nil = 0 closes by the iota-side conversion check;        *)
+    (*   0 < 0 + eps is the lt-shift lemma applied directly.             *)
     intros eps Heps.
     exact (real_lt_plus_r_zero real_zero eps Heps).
-  - (* cons：eps 折半见证 + 逐点/归纳双支 + real_lt_compat 四段换形闭合 *)
+  - (* cons: eps-halving witness, pointwise and induction branches,      *)
+    (*   closed by the four-part real_lt_compat reshaping.               *)
     intros eps Heps.
     assert (Hpos : real_lt real_zero (real_mult eps gibbsd_half)).
     { exact (real_mult_positive eps gibbsd_half Heps gibbsd_half_pos). }
@@ -129,22 +128,28 @@ Proof.
                   (real_eq_refl (real_plus (f w) (real_list_sum X f l)))
                   (gibbsd_half_sum eps))).
     + exact (real_lt_plus_compat _ _ _ _ Ha Ht).
-Qed.
+Defined.
 
-(* A-3：分解位载体非空证（pos 接口槽用；前缀两案 discriminate） *)
+(* Nonemptiness of the decomposed carrier, feeding the positivity     *)
+(* interface slot; the two prefix cases close by discriminate, and    *)
+(* the conclusion exits in Set through Empty_set.                     *)
 Lemma t34_app_cons_nonnil : forall (X : Type) (l1 : list X) (s0 : X) (l2 : list X),
-  app l1 (cons s0 l2) <> nil.
+  app l1 (cons s0 l2) = nil -> Empty_set.
 Proof.
   intros X l1 s0 l2 H. destruct l1.
   - simpl in H. discriminate H.
   - simpl in H. discriminate H.
-Qed.
+Defined.
 
-(* A-4【主新件·和零⟹位零提取】：载体取分解形 app l1 (cons s0 l2)，     *)
-(*   逐项 0 ≤_B + 折叠 ≡ 0 ⟹ 指定位 s0 项 ≡ 0。                         *)
-(*   前缀归纳：nil 支二项钳零（clamp_head）；cons 支钳尾（clamp_head_r） *)
-(*   + 归纳。受判定界说明：Bishop ≤_B（UpRealLeB）档构造性可达；         *)
-(*   「全位 Or 形精确提取」才触三分判定界——本件为 ≤_B 档最强形。         *)
+(* Main extraction lemma. On the decomposed carrier app l1 (cons s0   *)
+(* l2), pointwise zero <=_B plus a fold equal to zero force the       *)
+(* designated-position term to equal zero.                            *)
+(* Prefix induction: the nil case clamps the two-term head            *)
+(* (clamp_head); the cons case clamps the tail sum (clamp_head_r)     *)
+(* and continues by induction. Grade note: the Bishop <=_B grade      *)
+(* (UpRealLeB) is the constructively reachable form; only an exact    *)
+(* Or-form extraction at every position would touch the trichotomy    *)
+(* decidability bound.                                                *)
 Lemma t34_list_sum_zero_extract : forall (X : Type) (f : X -> Real)
     (l1 : list X) (s0 : X) (l2 : list X),
   (forall w : X, real_le_b real_zero (f w)) ->
@@ -153,14 +158,16 @@ Lemma t34_list_sum_zero_extract : forall (X : Type) (f : X -> Real)
 Proof.
   intros X f l1.
   induction l1 as [| w l1 IH]; intros s0 l2 Hpt Hsum.
-  - (* 前缀空：app nil 归约（change 换形，免 simpl delta 变动）；
-       二项钳零取首项（展开形靠 exact 换向检查完成） *)
+  - (* Empty prefix: app nil reduces (change keeps the delta shape       *)
+    (*   stable); the two-term clamp takes the head term, the unfolded  *)
+    (*   shape matches by the exact-side conversion check.               *)
     change (real_eq (real_list_sum X f (cons s0 l2)) real_zero) in Hsum.
     exact (gibbe2_clamp_head (f s0) (real_list_sum X f l2)
              (Hpt s0)
              (t34_list_sum_le_b_nonneg X f l2 Hpt)
              Hsum).
-  - (* 前缀非空：app cons 归约 + 二项钳零取尾和，归纳推进入前缀余部 *)
+  - (* Nonempty prefix: app cons reduces, the two-term clamp takes the   *)
+    (*   tail sum, and induction advances into the remaining prefix.     *)
     change (real_eq
               (real_plus (f w) (real_list_sum X f (app l1 (cons s0 l2))))
               real_zero) in Hsum.
@@ -173,13 +180,16 @@ Proof.
                (t34_list_sum_le_b_nonneg X f (app l1 (cons s0 l2)) Hpt)
                Hsum). }
     exact (IH s0 l2 Hpt Htail).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part B：通用 list 逐点提取主件（t34_gibbs_equality_list）             *)
-(*   gibbe2_gibbs_equality_bool（G08，bool 两态样板）的通用 list         *)
-(*   分解位推广：双归一化 + Σ kl_term ≡ 0 ⟹ 指定位 p s0 ≡ q s0。         *)
-(*   链见头注「逐项 kl_term 消去链」五步。                               *)
+(* Section 2: general list pointwise extraction, main theorem    *)
+(*   t34_gibbs_equality_list. This is the general list           *)
+(*   decomposed-position generalization of                       *)
+(*   gibbe2_gibbs_equality_bool (G08, two-state Boolean sample): *)
+(*   double normalization plus sum kl_term = 0 force p s0 = q s0 *)
+(*   at the designated position. The chain is the five-step      *)
+(*   termwise kl_term elimination chain.                         *)
 (* ============================================================ *)
 Theorem t34_gibbs_equality_list :
   forall (X : Type) (p q : X -> Real)
@@ -195,7 +205,8 @@ Theorem t34_gibbs_equality_list :
     real_eq (p s0) (q s0).
 Proof.
   intros X p q Hp Hq l1 s0 l2 Hnp Hnq Hkl.
-  (* 步 1：Σ(p−q) ≡ 0（gibbsd_list_sum_minus + 双归一化 + plus_opp） *)
+  (* Step 1: sum (p - q) = 0, from gibbsd_list_sum_minus plus double   *)
+  (*   normalization plus plus_opp.                                    *)
   assert (HsumG : real_eq
            (real_list_sum X
               (fun s : X => real_plus (p s) (real_opp (q s)))
@@ -224,7 +235,8 @@ Proof.
                     (real_list_sum X q (app l1 (cons s0 l2)))
                     real_one Hnq)).
       + exact (real_plus_opp real_one). }
-  (* 步 2：Σ(kl + −(p−q)) ≡ 0（add 分和 + opp 换载 + 双零支） *)
+  (* Step 2: sum (kl + -(p - q)) = 0, from the add split sum, the opp  *)
+  (*   reshaping, and the two zero branches.                           *)
   assert (HsumD : real_eq
            (real_list_sum X
               (fun s : X => real_plus
@@ -328,7 +340,8 @@ Proof.
                     (real_opp real_zero) real_zero real_zero
                     (real_eq_refl real_zero) (real_opp_zero)).
         * exact (real_plus_zero real_zero). }
-  (* 步 3：逐点 0 ≤_B kl + −(p−q)（D0 切线槽 + B3 差正） *)
+  (* Step 3: pointwise zero <=_B for kl + -(p - q), from the D0        *)
+  (*   tangent slot plus the B3 difference positivity.                 *)
   assert (HptD : forall s : X,
            real_le_b real_zero
              (real_plus (real_kl_term (p s) (q s) (Hp s) (Hq s))
@@ -338,7 +351,8 @@ Proof.
              (real_plus (p s) (real_opp (q s)))
              (real_kl_term (p s) (q s) (Hp s) (Hq s))
              (gibbsd_gibbs_pointwise_B X p q s (Hp s) (Hq s))). }
-  (* 步 4：分解位提取（A-4 主新件）⟹ s0 位 D ≡ 0 *)
+  (* Step 4: decomposed-position extraction (main helper) gives        *)
+  (*   D s0 = 0.                                                       *)
   assert (Hclamp0 : real_eq real_zero
            (real_plus (real_kl_term (p s0) (q s0) (Hp s0) (Hq s0))
                       (real_opp (real_plus (p s0) (real_opp (q s0)))))).
@@ -347,7 +361,8 @@ Proof.
                 (real_kl_term (p s) (q s) (Hp s) (Hq s))
                 (real_opp (real_plus (p s) (real_opp (q s)))))
              l1 s0 l2 HptD HsumD). }
-  (* 步 5：kl ≡ p−q（D0）⟹ 切点（D1）⟹ 注入（T1）⟹ p ≡ q *)
+  (* Step 5: kl = p - q (D0), tangent equality (D1), injectivity (T1), *)
+  (*   then p = q.                                                     *)
   assert (HkG : real_eq (real_kl_term (p s0) (q s0) (Hp s0) (Hq s0))
                         (real_plus (p s0) (real_opp (q s0)))).
   { exact (gibbe2_kl_eq_of_w_zero (p s0) (q s0) (Hp s0) (Hq s0)
@@ -381,12 +396,15 @@ Proof.
                (real_eq_sym (real_mult (q s0) (real_inv_pos (p s0) (Hp s0)))
                   real_one Hu1)).
   - exact (gibbsd_p_mult_ratio (p s0) (q s0) (Hp s0)).
-Qed.
+Defined.
 
 (* ============================================================ *)
-(* Part C：节 ListTempDual——通用 list 载体装配                          *)
-(*   载体 = app l1 (cons s0 l2) 分解形（T1 Part D 同形先例）；求和面    *)
-(*   四接口 + 单调扩容位全由 S08 real_list_sum 族即插即用供给。          *)
+(* Section 3: Section ListTempDual, general list carrier         *)
+(*   assembly. The carrier is the decomposed form                *)
+(*   app l1 (cons s0 l2) (same shape as the Part 4 precedent);   *)
+(*   the four sum-face interfaces and the monotone extension     *)
+(*   slot are supplied off the shelf by the S08 real_list_sum    *)
+(*   family.                                                     *)
 (* ============================================================ *)
 Section ListTempDual.
 
@@ -398,13 +416,19 @@ Variable T0 : Real.
 Variable T0_pos : real_lt real_zero T0.
 Variable e0 : X -> Real.
 
-(* 求和面与五接口（S08 real_list_sum 族全 arity 供给） *)
+(* Sum face and the five interfaces, all supplied at full arity by    *)
+(* the S08 real_list_sum family.                                      *)
 Let Lst : list X := app l1 (cons s0 l2).
 Let lsumf : (X -> Real) -> Real := fun f : X -> Real => real_list_sum X f Lst.
 Let lpos : forall f : X -> Real,
     (forall w : X, real_lt real_zero (f w)) -> real_lt real_zero (lsumf f) :=
   fun (f : X -> Real) (Hf : forall w : X, real_lt real_zero (f w)) =>
-    real_list_sum_pos X f Lst Hf (t34_app_cons_nonnil X l1 s0 l2).
+    (* The Set-carrier nonemptiness lemma feeds the upstream Prop       *)
+    (*   nonnil slot through the empty elimination (proof-level         *)
+    (*   scaffold only; the exit type stays real_lt in Set).            *)
+    real_list_sum_pos X f Lst Hf
+      (fun Hc : app l1 (cons s0 l2) = nil =>
+         match t34_app_cons_nonnil X l1 s0 l2 Hc with end).
 Let lext : forall (f g : X -> Real),
     (forall w : X, real_eq (f w) (g w)) -> real_eq (lsumf f) (lsumf g) :=
   fun (f g : X -> Real) (Hfg : forall w : X, real_eq (f w) (g w)) =>
@@ -422,7 +446,8 @@ Let ladd : forall (f g : X -> Real),
             (real_plus (lsumf f) (lsumf g)) :=
   fun (f g : X -> Real) => real_list_sum_add X f g Lst.
 
-(* 温度族全 arity 实例（T6 件显式应用） *)
+(* Temperature family instances at full arity, by explicit            *)
+(* application of the T6 lemmas.                                      *)
 Let bB : X -> Real := real_boltzmann_dist_temp X lsumf lpos T0 T0_pos e0.
 Let bBpos : forall w : X, real_lt real_zero (bB w) :=
   real_boltzmann_dist_temp_pos X lsumf lpos T0 T0_pos e0.
@@ -438,10 +463,12 @@ Let bBnorm : real_eq (lsumf bB) real_one :=
   real_boltzmann_dist_temp_normalized X lsumf lpos lext llinear T0 T0_pos e0.
 
 (* ---------------------------------------------------------- *)
-
-(*   的 4.6d 档）：熵等 + 同能量 + 归一化 ⟹ 指定位 p s0 ≡ p_T s0。      *)
-(*   链 = 辅助引理 t13_entropy_eq_kl_zero（熵亏件反向 ⟹ KL≡0）+ 熵亏桥换载           *)
-(*   Σ kl_term ≡ 0 + Part B 逐项 kl_term 消去完成。                      *)
+(* Grade 4.6d: equal entropy plus equal energy plus             *)
+(* normalization force the designated point p s0 = p_T s0.      *)
+(* The chain is the helper t13_entropy_eq_kl_zero (entropy      *)
+(* deficit converse gives KL = 0) plus the entropy-deficit      *)
+(* bridge reshaping to sum kl_term = 0, closed by the Section 2 *)
+(* termwise kl_term elimination.                                *)
 (* ---------------------------------------------------------- *)
 Lemma t34_entropy_eq_pointwise_list :
   forall (p : X -> Real) (Hp : forall w : X, real_lt real_zero (p w)),
@@ -462,11 +489,13 @@ Proof.
              (real_KL_temp_kl_term_bridge X lsumf lpos lext T0 T0_pos e0 p Hp)).
   - exact (t13_entropy_eq_kl_zero X lsumf lpos lext llinear ladd
              T0 T0_pos e0 p Hp Hnp Henergy Hent).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 支4 实例（最优支·逐 eps 档零接口前提）：熵上界件五步链内联      *)
-(*   重演（熵亏件+KL 件两见证+负消去闭合），零整件转发。                  *)
+(* Optimality clause instance (per-eps grade, zero interface    *)
+(* premises): the entropy upper bound is re-derived inline in   *)
+(* five steps (entropy deficit lemma, KL lemma, two witnesses,  *)
+(* negative elimination), with no whole-lemma forwarding.       *)
 (* ---------------------------------------------------------- *)
 Lemma t34_list_max_entropy_le_eps :
   forall (p : X -> Real) (Hp : forall w : X, real_lt real_zero (p w)),
@@ -476,14 +505,17 @@ Lemma t34_list_max_entropy_le_eps :
     real_le (lH p Hp) (real_plus (lH bB bBpos) eps).
 Proof.
   intros p Hp Hnp Henergy eps Heps.
-  (* 段一：熵亏温度版全 arity 十三参显式（T6b 件）：S_{p_T} − S_p ≡ KL_p *)
+  (* Part one: the temperature version of the entropy deficit at       *)
+  (*   full arity, thirteen explicit arguments (T6b lemma):            *)
+  (*   S_{p_T} - S_p = KL_p.                                           *)
   assert (Hdef : real_eq (real_minus_r (lH bB bBpos) (lH p Hp)) (lKL p Hp)).
   { exact (real_entropy_deficit_kl_temp X lsumf lpos lext llinear ladd
              T0 T0_pos e0 p Hp Hnp Henergy). }
   assert (Hkl : real_le real_zero (real_plus (lKL p Hp) eps)).
   { exact (real_KL_temp_ge_zero_eps X lsumf lpos lext lle llinear ladd
              T0 T0_pos e0 p Hp Hnp eps Heps). }
-  (* 段三：KL 换形到熵亏支（real_le_id_r + eq_plus_compat_adapt 对角） *)
+  (* Part three: reshaping from KL to the entropy-deficit branch       *)
+  (*   (real_le_id_r plus the eq_plus_compat_adapt diagonal).          *)
   assert (Hstep : real_le real_zero
            (real_plus (real_plus (lH bB bBpos) (real_opp (lH p Hp))) eps)).
   { apply (RealSetoid.real_le_id_r real_zero (real_plus (lKL p Hp) eps)
@@ -494,26 +526,32 @@ Proof.
                              (lKL p Hp) Hdef)
                 (real_eq_refl eps))).
     exact Hkl. }
-  (* 段四：非负加法支（辅助引理 real_le_plus_nonneg_r） *)
+  (* Part four: nonnegative addend branch (helper                      *)
+  (*   real_le_plus_nonneg_r).                                         *)
   assert (H1 : real_le (lH p Hp)
            (real_plus (lH p Hp)
               (real_plus (real_plus (lH bB bBpos) (real_opp (lH p Hp))) eps))).
   { exact (real_le_plus_nonneg_r (lH p Hp)
              (real_plus (real_plus (lH bB bBpos) (real_opp (lH p Hp))) eps)
              Hstep). }
-  (* 段五：负消去换形闭合（辅助引理 real_plus_neg_cancel_shift_eps） *)
+  (* Part five: negative elimination reshaping closes (helper          *)
+  (*   real_plus_neg_cancel_shift_eps).                                *)
   exact (RealSetoid.real_le_id_r (lH p Hp)
            (real_plus (lH p Hp)
               (real_plus (real_plus (lH bB bBpos) (real_opp (lH p Hp))) eps))
            (real_plus (lH bB bBpos) eps)
            (real_plus_neg_cancel_shift_eps (lH p Hp) (lH bB bBpos) eps)
            H1).
-Qed.
+Defined.
 
 (* ---------------------------------------------------------- *)
-(* 装配件：temp_energy_dual_closed_list（通用 list 载体五合取支 sigT 形）*)
-(*   支1 归一化 + 支2 正性（sigT 第二见证位）+ 支3 约束（定义性收敛）   *)
-(*   + 支4 最优（逐 eps 档，零接口前提）+ 支5 唯一（分解位档）全闭。    *)
+(* Assembly: temp_energy_dual_closed_list, the five-clause      *)
+(* sigT form on the general list carrier. Clause 1              *)
+(* normalization, clause 2 positivity (second sigT witness      *)
+(* slot), clause 3 energy constraint (definitional              *)
+(* convergence), clause 4 optimality (per-eps grade, zero       *)
+(* interface premises), clause 5 uniqueness (decomposed-position*)
+(* grade), all closed.                                          *)
 (* ---------------------------------------------------------- *)
 Theorem temp_energy_dual_closed_list :
   sigT (fun pb : X -> Real =>
@@ -541,12 +579,13 @@ Proof.
         exact (t34_list_max_entropy_le_eps p Hp Hnp Henergy eps Heps).
       * intros p Hp Hnp Henergy HeqH.
         exact (t34_entropy_eq_pointwise_list p Hp Hnp Henergy HeqH).
-Qed.
+Defined.
 
 End ListTempDual.
 
 (* ============================================================ *)
-(* 尾核：提取检验（零公理见证） *)
+(* Section 4: audit tail, extraction check with zero-axiom       *)
+(* witnesses.                                                    *)
 (* ============================================================ *)
 Print Assumptions t34_list_sum_const_zero.
 Print Assumptions t34_list_sum_le_b_nonneg.

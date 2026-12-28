@@ -1,14 +1,29 @@
-(* ==========================================================================)
-   UpAblD1S3_sum_pos_AlignIdUnclosed —— FA-D1S3 D1-⑤ sum_pos 完成；同域语句面
-   使命：本件形式化FA-D1S3 D1-⑤ sum_pos 完成。
-   本件并载：FA-D1S3 D1-⑤；uabd1s3_upreqalign3_carrier / uabd1s3_upreqalign3_sum_pos 语句面；FA-D1S3 D1-⑤ sum_pos 完成；uabd1s3_upreqattngibbs_carrier / uabd1s3_upreqattngibbs_sum_pos 语句面；FA-D1S3 D1-⑤ sum_pos 完成；FA-D1S3 D1-⑤ sum_pos 完成；FA-D1S3 D1-⑤ sum_pos 完成；uabd1s3_upreqtempdefs_sumf / uabd1s3_upreqtempdefs_real_sum_pos_preserved 语句面。
-   依赖：S01_BaseRing, S02_CauchyComplete, S03_QExp, S04_RealExpLogConv, S05_AlignmentGRPO, S06_DiffSamplingGibbs, S07_RealSetoidExpLog, S08_RealMainlineDPO
-     S09_EntropyReal, S10_KVQuantTrig, S11_TP3B5, S12_B5RecycleSF, S13_NLiveAudit, S14_B5BatchBlock, S15_TailFEPUp, fa57_ext,
-     TempSoftmaxInstantiation, List, Extraction, UpReqSumD。
-   构造性：零公理、零承认式语句；语句面 Set 层承载，Print Assumptions 全 Closed。
-   编译配方：Rocq 9.1 coqc -native-compiler no -Q . ""，cpu_guard 包裹限载。
-   ========================================================================== *)
+(* ConstructiveWorld-Set -- FA-D1S3 D1-5 sum_pos completion over the finite-sum carrier, nine aligned statement faces. *)
 
+(** * UpAblD1S3_sum_pos_AlignIdUnclosed: positivity of finite sums, one statement face per host use site.
+
+    Mission.  The FA-D1S3 D1-5 sum_pos completion: for a nonempty enumeration
+      and a pointwise positive function the finite sum is positive.  Nine
+      aligned statement faces, each realized by [fa57_sum_carrier_realizes]
+      or [sumd_sum_pos]: the carrier pairs [uabd1s3_alignidunclosed],
+      [uabd1s3_tempsoftmaxinst] ([_Hsum_pos]), [uabd1s3_upreqalign3],
+      [uabd1s3_upreqalignclose], [uabd1s3_upreqattngibbs] (each
+      [_carrier]/[_sum_pos]), and the sumf pairs
+      [uabd1s3_upreqentropydeficittemp], [uabd1s3_upreqentropymonosplit],
+      [uabd1s3_upreqentropyuniquetemp], [uabd1s3_upreqtempdefs] (each
+      [_sumf]/[_real_sum_pos_preserved]).
+
+    Dependencies.  [S01_BaseRing] through [S15_TailFEPUp], [fa57_ext],
+      [TempSoftmaxInstantiation], [UpReqSumD]; Stdlib [List], [Extraction].
+
+    References.  FA-D1S3 D1-5; this development, statement names carried over
+      verbatim from the baseline module in ConstructiveWorld-Main.
+
+    Constructivity.  No axioms and no admitted statements; statements are
+      carried at the [Set] layer; [Print Assumptions] reports Closed.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpAblD1S3_sum_pos_AlignIdUnclosed.v]
+      under Rocq 9.1; the artifact starts with [436f7121 000160bc]. *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -38,14 +53,8 @@ Theorem uabd1s3_alignidunclosed_sum_pos :
   forall (RI0 : RealInterfaceEnhanced) (X : Set) (enum0 : list X)
          (Hne : Not (Id enum0 nil)) (f : X -> @S01_BaseRing.R RI0),
     (forall s : X,
-       @RealInterfaceEnhancedMod.lt (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-         (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-            (TempSoftmaxInstantiation.tsi_rie_setoid RI0)) (f s)) ->
-    @RealInterfaceEnhancedMod.lt (@S01_BaseRing.R RI0)
-      (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-      (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0))
+       @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0) (f s)) ->
+    @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0)
       (uabd1s3_alignidunclosed_carrier RI0 X enum0 Hne f).
 Proof.
   intros RI0 X enum0 Hne f Hf.
@@ -57,7 +66,7 @@ Extraction "tuabd1s3_G3_alignidunclosed_carrier.ml" uabd1s3_alignidunclosed_carr
 
 Print Assumptions uabd1s3_alignidunclosed_sum_pos.
 
-(* ============================ §1 FA-D1S3 D1-⑤ ============================ *)
+(* ============================ Section 1: FA-D1S3 D1-5 ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -98,7 +107,7 @@ Extraction "tuabd1s3_G3_tempsoftmaxinst_carrier.ml" uabd1s3_tempsoftmaxinst_carr
 
 Print Assumptions uabd1s3_tempsoftmaxinst_Hsum_pos.
 
-(* ============================ §2 uabd1s3_upreqalign3_carrier / uabd1s3_upreqalign3_sum_pos 语句面 ============================ *)
+(* ============================ Section 2: statement face of uabd1s3_upreqalign3_carrier / uabd1s3_upreqalign3_sum_pos ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -128,14 +137,8 @@ Theorem uabd1s3_upreqalign3_sum_pos :
   forall (RI0 : RealInterfaceEnhanced) (X : Set) (enum0 : list X)
          (Hne : Not (Id enum0 nil)) (f : X -> @S01_BaseRing.R RI0),
     (forall s : X,
-       @RealInterfaceEnhancedMod.lt (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-         (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-            (TempSoftmaxInstantiation.tsi_rie_setoid RI0)) (f s)) ->
-    @RealInterfaceEnhancedMod.lt (@S01_BaseRing.R RI0)
-      (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-      (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0))
+       @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0) (f s)) ->
+    @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0)
       (uabd1s3_upreqalign3_carrier RI0 X enum0 Hne f).
 Proof.
   intros RI0 X enum0 Hne f Hf.
@@ -147,7 +150,7 @@ Extraction "tuabd1s3_G3_upreqalign3_carrier.ml" uabd1s3_upreqalign3_carrier.
 
 Print Assumptions uabd1s3_upreqalign3_sum_pos.
 
-(* ============================ §3 FA-D1S3 D1-⑤ sum_pos 完成（sum_pos_UpReqAlignClose 支） ============================ *)
+(* ============================ Section 3: FA-D1S3 D1-5 sum_pos completion (the sum_pos_UpReqAlignClose branch) ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -177,14 +180,8 @@ Theorem uabd1s3_upreqalignclose_sum_pos :
   forall (RI0 : RealInterfaceEnhanced) (X : Set) (enum0 : list X)
          (Hne : Not (Id enum0 nil)) (f : X -> @S01_BaseRing.R RI0),
     (forall s : X,
-       @RealInterfaceEnhancedMod.lt (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-         (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-            (TempSoftmaxInstantiation.tsi_rie_setoid RI0)) (f s)) ->
-    @RealInterfaceEnhancedMod.lt (@S01_BaseRing.R RI0)
-      (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-      (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0))
+       @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0) (f s)) ->
+    @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0)
       (uabd1s3_upreqalignclose_carrier RI0 X enum0 Hne f).
 Proof.
   intros RI0 X enum0 Hne f Hf.
@@ -196,7 +193,7 @@ Extraction "tuabd1s3_G3_upreqalignclose_carrier.ml" uabd1s3_upreqalignclose_carr
 
 Print Assumptions uabd1s3_upreqalignclose_sum_pos.
 
-(* ============================ §4 uabd1s3_upreqattngibbs_carrier / uabd1s3_upreqattngibbs_sum_pos 语句面 ============================ *)
+(* ============================ Section 4: statement face of uabd1s3_upreqattngibbs_carrier / uabd1s3_upreqattngibbs_sum_pos ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -226,14 +223,8 @@ Theorem uabd1s3_upreqattngibbs_sum_pos :
   forall (RI0 : RealInterfaceEnhanced) (X : Set) (enum0 : list X)
          (Hne : Not (Id enum0 nil)) (f : X -> @S01_BaseRing.R RI0),
     (forall s : X,
-       @RealInterfaceEnhancedMod.lt (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-         (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-            (TempSoftmaxInstantiation.tsi_rie_setoid RI0)) (f s)) ->
-    @RealInterfaceEnhancedMod.lt (@S01_BaseRing.R RI0)
-      (TempSoftmaxInstantiation.tsi_rie_setoid RI0)
-      (@RealInterfaceEnhancedMod.zero (@S01_BaseRing.R RI0)
-         (TempSoftmaxInstantiation.tsi_rie_setoid RI0))
+       @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0) (f s)) ->
+    @S01_BaseRing.lt RI0 (@S01_BaseRing.zero RI0)
       (uabd1s3_upreqattngibbs_carrier RI0 X enum0 Hne f).
 Proof.
   intros RI0 X enum0 Hne f Hf.
@@ -245,7 +236,7 @@ Extraction "tuabd1s3_G3_upreqattngibbs_carrier.ml" uabd1s3_upreqattngibbs_carrie
 
 Print Assumptions uabd1s3_upreqattngibbs_sum_pos.
 
-(* ============================ §5 FA-D1S3 D1-⑤ sum_pos 完成（_pos_UpReqEntropyDeficitTemp 支） ============================ *)
+(* ============================ Section 5: FA-D1S3 D1-5 sum_pos completion (the _pos_UpReqEntropyDeficitTemp branch) ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -283,7 +274,7 @@ Extraction "tuabd1s3_G3_upreqentropydeficittemp_sumf.ml" uabd1s3_upreqentropydef
 
 Print Assumptions uabd1s3_upreqentropydeficittemp_real_sum_pos_preserved.
 
-(* ============================ §6 FA-D1S3 D1-⑤ sum_pos 完成（um_pos_UpReqEntropyMonoSplit 支） ============================ *)
+(* ============================ Section 6: FA-D1S3 D1-5 sum_pos completion (the um_pos_UpReqEntropyMonoSplit branch) ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -321,7 +312,7 @@ Extraction "tuabd1s3_G3_upreqentropymonosplit_sumf.ml" uabd1s3_upreqentropymonos
 
 Print Assumptions uabd1s3_upreqentropymonosplit_real_sum_pos_preserved.
 
-(* ============================ §7 FA-D1S3 D1-⑤ sum_pos 完成（m_pos_UpReqEntropyUniqueTemp 支） ============================ *)
+(* ============================ Section 7: FA-D1S3 D1-5 sum_pos completion (the m_pos_UpReqEntropyUniqueTemp branch) ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
@@ -359,7 +350,7 @@ Extraction "tuabd1s3_G3_upreqentropyuniquetemp_sumf.ml" uabd1s3_upreqentropyuniq
 
 Print Assumptions uabd1s3_upreqentropyuniquetemp_real_sum_pos_preserved.
 
-(* ============================ §8 uabd1s3_upreqtempdefs_sumf / uabd1s3_upreqtempdefs_real_sum_pos_preserved 语句面 ============================ *)
+(* ============================ Section 8: statement face of uabd1s3_upreqtempdefs_sumf / uabd1s3_upreqtempdefs_real_sum_pos_preserved ============================ *)
 Require Import S01_BaseRing.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.

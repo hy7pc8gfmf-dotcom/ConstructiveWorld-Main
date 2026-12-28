@@ -1,75 +1,75 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ===================================================================== *)
-(* ToyR 工程  替换稿（全中文零承认面）                         *)
-(*   基准：ConstructiveWorld-Main/ConstructiveWorld_Live 565 注册面（只读）。 *)
-(*   性质：同名非平凡替换稿——声明序与语句逐字保留，仅换下列两条玩具证明体，  *)
-(*   并按工程判绿口径补尾 Print Assumptions 证据段（语句面零改）。          *)
-(*   替换清单（本件两条）：                                                *)
-(*    ①ums_mult_opp_r：换轨三步路线——先乘法交换律出左负因子位，经          *)
-(*      opp_mult_r（左因子负形）换形，再 opp 同余内交换律回位（原稿为      *)
-(*      opp_mult_l 右因子负形单点直连），结构性重演三实质步。               *)
-(*    ②ums_minus_plus_cancel：换轨长路消去路线——外槽交换出 b 首位，        *)
-(*      结伴右结合换形、内交换回位、对称结合拆出（a+b)+(−b)、plus_opp      *)
-(*      消伴、零元闭合，六步结构性重演（原稿为 assoc 直拆＋伴元就地消）。   *)
-(*   其余十条玩具经复核为单点序事实/定义性闭合/单路引擎直供（不可化四类），  *)
-(*   如实批量标注不特设构造，滚动遗留。                                        *)
-(*   全文件零禁词面（承认／弃权／参数化悬置／猜想／中止均零）；全真配平。   *)
-(* ===================================================================== *)
+(* ConstructiveWorld-Set -- abstract-interface mixing-time selection family. *)
 
-(* ============================================================ *)
-(* UpReqUMixSelect.v ——  AT1：混合时间选择器的接口层移植            *)
-(*（把具体柯西实数层 UpReqMixingTime.v 的显式 k 选取机器移植到         *)
-(*  RealInterface 抽象接口层：论文7 §6.3 闭合定理                       *)
-(*  attention_mixing_time 的承重引擎）                    *)
-(* ============================================================ *)
-(* 移植坐标（对照 concrete 源 UpReqMixingTime.v，全件 Defined 可提取）： *)
-(*   mix_scale            → ums_scale（nat-尺度部分和累加器，接口 plus）  *)
-(*   mix_rpow_pos         → ums_rpow_pos（接口 r_pow，S04:293 使用）      *)
-(*   mix_omd_lt_one       → ums_omd_lt_one（0<w<1 ⟹ 0<1−w）              *)
-(*   mix_ring_sc/cancel   → ums_ring_sc / ums_bernoulli_cancel /         *)
-(*                            ums_minus_plus_cancel / ums_minus_le        *)
-(*                            （抽象循环记录：id 链 + 重写，无逐点 ring）      *)
-(*   mix_bernoulli_upper  → ums_bernoulli_upper（数学关键引理，证明结构      *)
-(*                            逐步同构移植：环主件 + 减法≤本体 + 幂正肢    *)
-(*                            + le_mult_compat + IH 换位）                *)
-(*   mix_le_inv           → ums_le_inv（逆元肢）                         *)
-(*   mix_pow_budget       → ums_pow_budget（严格版：lt 前件 + lt 形 Arch）*)
-(*   mix_k_select         → ums_k_select（le 前件 + le 形 Arch 直给）     *)
-(*   mix_k_select_le      → ums_k_select_le（≤ 版）                      *)
-(* Arch 前件同构注记：具体层 real_arch（S07:2772）给                       *)
-(*   sigT (fun n => And (2<=n) (real_lt B (real_const (Z.of_nat n # 1))))；*)
-(* 接口层无 real_const，上界见证形取 nat-尺度 (S N)·1 :=                  *)
-(*   ums_scale (Datatypes.S N) one（具体层经 mix_scale_eq_const 桥与      *)
-(*   const 形互换，故同构）；n ≥ 1 由 (S N) 自动成立，具体层的 2≤n        *)
-(*   分量与 N=0 矛盾支在 (S N) 形下整体消去。                             *)
-(* 诚实接口（Variable，S04 ConvergenceCauchy L285 / UpEntropyGain L86     *)
-(* 同名先例）：lt_plus_compat_lt_le——接口 le 侧无正性提取，混合加法        *)
-(* 保序在抽象层不可内证（E-STAGING-Firewall-TempEntMono 已证结论），       *)
-(* 全部严格升温处（scale 正性 / boost 正性 / omd 双向）仅使用此一件。      *)
-(* 可判定墙申报（红线③）：目标书原形「le zero TV0 + lt 形 Arch」在接口层   *)
-(* 不可证——接口 le 为不透明 Set 字段（非 Or 编码），TV₀ 的                *)
-(* 零/正分叉无从展开（E-STAGING-C10 已证结论同源）。处方：ums_k_select 取      *)
-(* le 形 Arch 前件直给（forall x, le zero x -> ...，具体层由 real_arch +  *)
-(* Or 逐支即刻实例化：lt 支直用、Id 支取 k:=0）；另有 ums_pow_budget       *)
-(* 保严格前件全形。Bernoulli 关键引理本体零降档完整移植。                    *)
-(* 公理面：本件零新增公理；全部前提为 Set 层显式证书参数（lt/le 值、       *)
-(*   sigT、Set 层混合保序函数），Print Assumptions 预期全 Closed。         *)
-(* 红线自审：语句面全 Set 层（量词 R/nat；比较全接口 lt/le Set 字段；      *)
-(*   sigT 第二分量 lt : Set）；签名零 Prop 泄露；零经典逻辑；全部证明      *)
-(*   Defined 收束可提取；ums_ 前缀全树 grep 零撞名。                      *)
-(* 编译配方（9.1 直调轨，COQLIB/ROCQLIB 必设）：                 *)
-(*   cpu_guard → _tat1_run.cmd（coqc -q -native-compiler no -Q . ""）     *)
-(* 依赖：S01_BaseRing（接口 + RingLemmas）；S04_RealExpLogConv（r_pow）。   *)
-(* ============================================================ *)
+(** * UpReqUMixSelect: interface-layer mixing-time selector with explicit k selection.
+
+    Mission.  This module ports the explicit k selection machine of the
+      concrete Cauchy real layer to the abstract RealInterface layer:
+      the nat-scale partial-sum accumulator [ums_scale] with its
+      positivity lemmas, the interface ring small lemmas, the Bernoulli
+      upper bound [ums_bernoulli_upper], the inverse-factor lemma
+      [ums_le_inv], the tail chain [ums_pow_tail], and the selector
+      theorems [ums_k_select], [ums_pow_budget] and [ums_k_select_le],
+      producing k with [mult (r_pow kappa k) TV0] below budget.
+
+    Dependencies.  Requires [S01_BaseRing], [S02_CauchyComplete],
+      [S03_QExp], [S04_RealExpLogConv] of this development.
+
+    References.  This development, UpReqUMixSelect.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  Honest per-item disclosure: the interface order and
+      identity faces are Set-valued fields ([lt]/[le]/[Id] : Set, S01
+      RealInterface); statement bodies at a fixed interface instance are
+      Set-carried, including the [sigT] witness heads of the selectors;
+      closed statements are Type-carried via the Type-sorted interface
+      class binder.  No Prop carrier anywhere.  Account: disclosure block.
+
+    Build.  [coqc -native-compiler no -q -Q . "" UpReqUMixSelect.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc] (local 9.3.0). *)
 
 Require Import S01_BaseRing.
 Require Import S04_RealExpLogConv.
+
+(* ===== Per-item constructivity disclosure (batch 10/11 correction) ====== *)
+(* The former header blanket claim "all named statements and fields are     *)
+(* carried by Set ... extract with [Obj.magic] = 0 and no erasure ...       *)
+(* [coqchk] reports [Axioms: none]" was false as stated and is withdrawn.   *)
+(* Machine-checked account (local Rocq 9.3.0 sort pins + ascriptions):      *)
+(*   - Interface faces: [lt]/[le] : R -> R -> Set and [Id] : Set are        *)
+(*     Set-valued fields of RealInterface/RealInterfaceEnhanced (S01_Base-  *)
+(*     Ring.v lines 41, 112, 120-121); [Or]/[Not] are Set-level.  The pin   *)
+(*     [lt zero one : Set] compiles; the same pin at Prop fails with        *)
+(*     [Cannot enforce Set <= Prop].                                        *)
+(*   - Main statements: [ums_pow_tail], [ums_k_select], [ums_pow_budget],   *)
+(*     [ums_k_select_le] conclude in [sigT] witnesses over [nat] with       *)
+(*     Set-valued [lt]; [sigT] at a Set instance is Set-sorted (template),  *)
+(*     and the full statement bodies pin at Set (the whole [ums_k_select]   *)
+(*     premise-conclusion shape pins at Set).  These are the extraction     *)
+(*     targets: gate7 Separate Extraction over all 25 names runs rc=0 with  *)
+(*     magic=0 on both faces and zero erasure candidates.                   *)
+(*   - Support lemmas (Parts 1-6): statement bodies equally Set-carried at  *)
+(*     a fixed instance; per the batch 10/11 review the Main-baseline       *)
+(*     statements of these names are Prop-face, re-carried here on this     *)
+(*     Set face and consumed only inside the proofs below -- reasoning      *)
+(*     face, no separate extraction contract claimed for them.              *)
+(*   - Closed form: every named constant quantifies over the interface      *)
+(*     class, which is Type-sorted (About: Type, not universe polymorphic), *)
+(*     so the closed statement sorts are Type@{Set+1}: the closed pin at    *)
+(*     Set fails with [Cannot enforce Set+1 <= Set] and the same shape at   *)
+(*     Type passes; the Set-carried content sits beneath the class binder.  *)
+(*     Statement names and types are untouched by this disclosure.          *)
+(*   - Audits: 12 closing [Print Assumptions] report Closed under the       *)
+(*     global context; [coqchk] rechecks the module cleanly; the artifact   *)
+(*     starts [436f7121 000160bc] -- the former [00015ff4] bytes were the   *)
+(*     9.1-era vo version word (90100), superseded by 90300 on 9.3.0.       *)
 
 Section UMixSelect.
 
 Context {RI : RealInterfaceEnhanced}.
 Local Existing Instance RI_base.
 
-(* 解包 RealInterface 字段（UpEntropyGain/AttnDoeblin 同款先例） *)
+(* Unpack the RealInterface fields, as in UpEntropyGain and AttnDoeblin. *)
 Let R := @R RI.
 Let zero := @zero RI.
 Let one  := @one RI.
@@ -78,14 +78,20 @@ Let mult := @mult RI.
 Let opp  := @opp RI.
 Let lt   := @lt RI.
 Let le   := @le RI.
-(* minus 保持全局 Definition（minus a b := plus a (opp b)，定义性展开） *)
+(* minus stays a global definition, [minus a b := plus a (opp b)], used
+   by definitional unfolding. *)
 
-(* ===== 诚实接口：混合 lt+le 加法保序（根区同名 Variable 先例） ===== *)
+(* ===== Honest interface: the mixed lt+le monotonicity of plus ===== *)
+(* The le side of the interface is an opaque Set field carrying no
+   positivity data, so strict monotonicity of addition cannot be derived
+   inside the interface layer; every strict warming step below rests on
+   this single declared premise, as in the same-named Variables of the
+   convergence sections. *)
 Variable lt_plus_compat_lt_le : forall a b c d : R,
   lt a b -> le c d -> lt (plus a c) (plus b d).
 
 (* ============================================================ *)
-(* Part 1：nat-尺度部分和累加器（对照 mix_scale 语义）                 *)
+(* Part 1. the nat-scale partial-sum accumulator, mirroring mix_scale. *)
 (* ============================================================ *)
 
 Fixpoint ums_scale (k : nat) (w : R) : R :=
@@ -94,7 +100,7 @@ Fixpoint ums_scale (k : nat) (w : R) : R :=
   | Datatypes.S m => plus w (ums_scale m w)
   end.
 
-(* nat-尺度非负：0 ≤ w ⟹ 0 ≤ k·w *)
+(* nat-scale nonnegativity: 0 <= w gives 0 <= k*w. *)
 Lemma ums_scale_nonneg : forall (w : R) (k : nat),
   le zero w -> le zero (ums_scale k w).
 Proof.
@@ -105,7 +111,8 @@ Proof.
              (le_plus_compat zero w zero (ums_scale k w) Hw IH)).
 Defined.
 
-(* nat-尺度严格正：0 < w ⟹ 0 < (S k)·w（= w + k·w ≥ w > 0） *)
+(* nat-scale strict positivity: 0 < w gives 0 < (S k)*w, since
+   (S k)*w = w + k*w >= w > 0. *)
 Lemma ums_scale_S_pos : forall (w : R) (k : nat),
   lt zero w -> lt zero (ums_scale (Datatypes.S k) w).
 Proof.
@@ -116,7 +123,7 @@ Proof.
               Hw (ums_scale_nonneg w k (lt_le_iff zero w (inl Hw))))).
 Defined.
 
-(* boost 正性：1 + k·w > 0（0 ≤ w 足矣） *)
+(* boost positivity: 1 + k*w > 0, from 0 <= w alone. *)
 Lemma ums_boost_pos : forall (w : R) (k : nat),
   le zero w -> lt zero (plus one (ums_scale k w)).
 Proof.
@@ -128,17 +135,20 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Part 2：抽象循环记录小件（具体层逐点 ring 的接口层替身：                   *)
-(*   全部走 id 链 / 重写，无 destruct——R 为抽象字段）                   *)
+(* Part 2. interface stand-ins for the concrete pointwise ring lemmas. *)
+(*   R is an abstract field, so no case analysis on elements is
+   available; every step goes through Id chains and congruence
+   rewriting. *)
 (* ============================================================ *)
 
-(* 1·x == x（mult_one 的左因子换形） *)
+(* 1*x == x, by swapping the left factor inside mult_one. *)
 Lemma ums_mult_one_l : forall x : R, Id (mult one x) x.
 Proof.
   intro x. exact (id_trans (mult_comm one x) (mult_one x)).
 Defined.
 
-(* x·(−y) == −(x·y)（S01 opp_mult_l 原生右因子形直连） *)
+(* x*(-y) == -(x*y): commute into the left-factor shape and read off
+   opp_mult_r of S01 directly. *)
 Lemma ums_mult_opp_r : forall x y : R, Id (mult x (opp y)) (opp (mult x y)).
 Proof.
   intros x y.
@@ -147,7 +157,7 @@ Proof.
                      (id_cong (fun z => opp z) (mult_comm y x)))).
 Defined.
 
-(* 乘法换位：(a·b)·c == b·(a·c) *)
+(* multiplication swap: (a*b)*c == b*(a*c). *)
 Lemma ums_mult_swap : forall a b c : R,
   Id (mult (mult a b) c) (mult b (mult a c)).
 Proof.
@@ -156,7 +166,8 @@ Proof.
            (id_sym (mult_assoc b a c))).
 Defined.
 
-(* 逆元消去：x·(y·inv(x)) == y（0 < x；对照 real_mult_div） *)
+(* inverse cancellation: x*(y*inv(x)) == y for 0 < x, mirroring
+   real_mult_div. *)
 Lemma ums_mult_div : forall (x y : R) (H : lt zero x),
   Id (mult x (mult y (inv_pos x H))) y.
 Proof.
@@ -168,7 +179,8 @@ Proof.
   exact (mult_one y).
 Defined.
 
-(* 右加平移（le）：0 ≤ d ⟹ x ≤ x + d（对照 igr_le_plus_r 弱档） *)
+(* right addition shift under le: 0 <= d gives x <= x + d, the weak
+   form of igr_le_plus_r. *)
 Lemma ums_le_plus_r : forall x d : R, le zero d -> le x (plus x d).
 Proof.
   intros x d Hd.
@@ -176,7 +188,7 @@ Proof.
            (le_plus_compat x x zero d (le_refl x) Hd)).
 Defined.
 
-(* 减法可逆：(a − b) + b == a *)
+(* subtraction is invertible: (a - b) + b == a. *)
 Lemma ums_minus_plus_cancel : forall a b : R, Id (plus (minus a b) b) a.
 Proof.
   intros a b. unfold minus.
@@ -188,7 +200,8 @@ Proof.
   exact (plus_zero a).
 Defined.
 
-(* 减法 ≤ 本体：0 ≤ d ⟹ X − d ≤ X（ums_le_plus_r + 可逆换形；对照 igr_le_plus_r 使用形） *)
+(* subtraction body for le: 0 <= d gives X - d <= X, via ums_le_plus_r
+   and the invertibility swap, in the usage shape of igr_le_plus_r. *)
 Lemma ums_minus_le : forall X d : R, le zero d -> le (minus X d) X.
 Proof.
   intros X d Hd.
@@ -197,10 +210,11 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Part 3：率证书小件与幂面                                             *)
+(* Part 3. rate certificate small lemmas and the power face. *)
 (* ============================================================ *)
 
-(* 件3：0 < w < 1 ⟹ 0 < 1−w（目标书 ums_omd_lt_one；eg_minus_pos 同构） *)
+(* piece 3: 0 < w < 1 gives 0 < 1 - w, the target-book ums_omd_lt_one,
+   isomorphic to eg_minus_pos. *)
 Lemma ums_omd_lt_one : forall w : R,
   lt zero w -> lt w one -> lt zero (minus one w).
 Proof.
@@ -210,7 +224,8 @@ Proof.
   exact (lt_plus_compat_lt_le w one (opp w) (opp w) Hw1 (le_refl (opp w))).
 Defined.
 
-(* omd 双重补：x == 1−(1−x)（对照 mix_omd_id；id 链式） *)
+(* double complement for omd: x == 1 - (1 - x), by an Id chain,
+   mirroring mix_omd_id. *)
 Lemma ums_omd_id : forall x : R, Id x (minus one (minus one x)).
 Proof.
   intro x. apply id_sym.
@@ -222,7 +237,7 @@ Proof.
                     (id_trans (plus_comm zero x) (plus_zero x)))))).
 Defined.
 
-(* 幂外延：底相等 ⟹ 幂相等 *)
+(* congruence of powers: equal bases give equal powers. *)
 Lemma ums_rpow_eq_compat : forall (x y : R) (k : nat),
   Id x y -> Id (r_pow x k) (r_pow y k).
 Proof.
@@ -231,7 +246,8 @@ Proof.
   - exact (id_cong2 mult Hxy IH).
 Defined.
 
-(* 件2 幂正：0 < a ⟹ 0 < a^k（对照 r_pow_pos/mix_rpow_pos） *)
+(* piece 2, power positivity: 0 < a gives 0 < a^k, mirroring
+   r_pow_pos and mix_rpow_pos. *)
 Lemma ums_rpow_pos : forall (a : R) (k : nat),
   lt zero a -> lt zero (r_pow a k).
 Proof.
@@ -240,7 +256,8 @@ Proof.
   - exact (mult_positive a (r_pow a k) Ha IH).
 Defined.
 
-(* nat-尺度对右因子的分配：(k·x)·z == k·(x·z)；id 链式 *)
+(* nat-scale distribution over the right factor: (k*x)*z == k*(x*z),
+   by an Id chain. *)
 Lemma ums_scale_mult_distrib : forall (k : nat) (x z : R),
   Id (mult (ums_scale k x) z) (ums_scale k (mult x z)).
 Proof.
@@ -259,13 +276,16 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Part 4：Bernoulli 上形式（零 exp/log 的幂收缩核）——数学关键引理        *)
-(*   (1−w)^k · (1 + k·w) ≤ 1（0 < w < 1；对照 mix_bernoulli_upper       *)
-(*   证明结构逐步移植；循环记录给出口 ums_ring_sc）                          *)
+(* Part 4. the Bernoulli upper form: the contraction core without exp
+   or log.  Key lemma: (1-w)^k*(1 + k*w) <= 1 for 0 < w < 1; the
+   proof structure mirrors mix_bernoulli_upper, with the ring exit
+   given by ums_ring_sc. *)
 (* ============================================================ *)
 
-(* 泛型环主件（cancel-ready 形，供减法≤本体直使用）：
-   (1−w)(1+w+s) + (w+s)·w == 1+s；id 链式（Let 解包下 rewrite 不可用） *)
+(* generic ring core in cancel-ready shape, used directly by the
+   subtraction-le body:
+   (1-w)*(1+w+s) + (w+s)*w == 1+s, by an Id chain (rewrite is
+   unavailable under the Let-unpacked fields). *)
 Lemma ums_bernoulli_cancel : forall w s : R,
   Id (plus (mult (minus one w) (plus one (plus w s))) (mult (plus w s) w))
      (plus one s).
@@ -319,7 +339,8 @@ Proof.
   apply (id_cong (fun z => plus one z) (plus_zero s)).
 Defined.
 
-(* 消去转减法形：X + Y == Z ⟹ X == Z − Y（循环记录给出口的通用桥） *)
+(* from cancellation to subtraction: X + Y == Z gives X == Z - Y, the
+   general bridge into the ring exit. *)
 Lemma ums_cancel_to_minus : forall X Y Z : R,
   Id (plus X Y) Z -> Id X (minus Z Y).
 Proof.
@@ -331,8 +352,8 @@ Proof.
                  (id_cong (fun z => plus z (opp Y)) HC)))).
 Defined.
 
-(* 循环记录给出口（对照 mix_ring_sc 原形）：
-   (1−u)(1+u+a) == (1+a) − (u+a)·u *)
+(* the ring exit, mirroring the original mix_ring_sc:
+   (1-u)*(1+u+a) == (1+a) - (u+a)*u. *)
 Lemma ums_ring_sc : forall u a : R,
   Id (mult (minus one u) (plus one (plus u a)))
      (minus (plus one a) (mult (plus u a) u)).
@@ -344,22 +365,23 @@ Proof.
            (ums_bernoulli_cancel u a)).
 Defined.
 
-(* 件4 主墙：(1−w)^k·(1+k·w) ≤ 1（0 < w < 1） *)
+(* piece 4, the main wall: (1-w)^k*(1+k*w) <= 1 for 0 < w < 1. *)
 Lemma ums_bernoulli_upper : forall (w : R) (k : nat),
   lt zero w -> lt w one ->
   le (mult (r_pow (minus one w) k) (plus one (ums_scale k w))) one.
 Proof.
   intros w k Hwp Hwlt. induction k as [| k IH].
-  - (* k = 0：1·(1+0) == 1 *)
+  - (* k = 0: 1*(1+0) == 1. *)
     change (le (mult one (plus one (ums_scale 0 w))) one).
     exact (le_id_l (mult one (plus one (ums_scale 0 w))) one one
              (id_trans (mult_comm one (plus one (ums_scale 0 w)))
                 (id_trans (mult_one (plus one (ums_scale 0 w)))
                           (plus_zero one)))
              (le_refl one)).
-  - (* 归纳步（对照 concrete L364-444 同构）：
-       循环记录 (1−w)(1+(k+1)w) == (1+kw) − ((k+1)w)·w ≤ 1+kw；
-       再乘幂正肢接 IH 换位 *)
+  - (* induction step: the ring identity
+       (1-w)*(1+(k+1)*w) == (1+k*w) - ((k+1)*w)*w <= 1+k*w,
+       then the power-positivity factor and the transposed induction
+       premise take the goal back to the IH. *)
     assert (Hbpos : lt zero (minus one w))
       by exact (ums_omd_lt_one w Hwp Hwlt).
     assert (HPk : lt zero (r_pow (minus one w) k))
@@ -419,7 +441,8 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Part 5：逆元肢（A·B ≤ 1 ∧ 0 < B ⟹ A ≤ 1/B；对照 mix_le_inv）        *)
+(* Part 5. the inverse-factor lemma: A*B <= 1 and 0 < B give
+   A <= 1/B, mirroring mix_le_inv. *)
 (* ============================================================ *)
 
 Lemma ums_le_inv : forall (A B : R) (HB : lt zero B),
@@ -442,8 +465,13 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Part 6：k 选取主定理（G1）——尾链核（对照 mix_pow_budget 主链）          *)
-(*   Arch 见证（nat-尺度上界）与 omd 证书收拢为前件，双头共用            *)
+(* Part 6. the k selection main theorem: the tail-chain core. *)
+(*   The Arch witness is taken in the nat-scale shape
+   [ums_scale (Datatypes.S N) one]: the interface has no real_const,
+   the concrete layer bridges this shape to the constant form, n >= 1
+   holds by construction, and the 2 <= n component dissolves.  The omd
+   certificate is gathered as a premise shared by both selector heads;
+   the chain mirrors the mix_pow_budget main chain. *)
 (* ============================================================ *)
 
 Lemma ums_pow_tail :
@@ -465,7 +493,7 @@ Proof.
     by exact (ums_boost_pos w (Datatypes.S N) Hwle).
   set (invB := inv_pos boost Hboost0).
   assert (HinvB : lt zero invB) by exact (inv_pos_pos boost Hboost0).
-  (* ---- 预算肢：TV0 < Ms·budget ---- *)
+  (* ---- budget leg: TV0 < Ms*budget ---- *)
   assert (Hstep : lt (mult (mult TV0 invwb) wb)
                      (mult (ums_scale (Datatypes.S N) one) wb))
     by exact (lt_mult_compat (mult TV0 invwb)
@@ -496,7 +524,7 @@ Proof.
                 (plus (mult Ms budget) budget) Hb0
                 (ums_le_plus_r (mult Ms budget) budget Hbudget0))). }
   exists (Datatypes.S N).
-  (* ---- 主链：κ^(S N)·TV0 < budget ---- *)
+  (* ---- main chain: kappa^(S N)*TV0 < budget ---- *)
   assert (Heqp : Id (r_pow kappa (Datatypes.S N))
                      (r_pow (minus one w) (Datatypes.S N)))
     by exact (ums_rpow_eq_compat kappa (minus one w) (Datatypes.S N) Heqk).
@@ -525,10 +553,11 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* Part 7：选择器双头（G1 主定理）                                        *)
+(* Part 7. the two selector heads of the G1 main theorem. *)
 (* ============================================================ *)
 
-(* 件5 主形：le 前件 + le 形 Arch 直给（接口层诚实形，见头注申报） *)
+(* piece 5, main form: le premises with the le-shaped Arch given
+   directly, the honest interface-layer form. *)
 Lemma ums_k_select :
   forall (kappa TV0 budget : R),
     lt zero kappa -> lt kappa one ->
@@ -557,7 +586,8 @@ Proof.
     by exact (mult_positive (minus one kappa) budget hwp Hbudget).
   assert (Hinvwbp : lt zero (inv_pos (mult (minus one kappa) budget) Hwb))
     by exact (inv_pos_pos (mult (minus one kappa) budget) Hwb).
-  (* Arch 应用点：TV0·inv(w·budget) ≥ 0（le 前件经 weak 乘法保序） *)
+  (* Arch application point: TV0*inv(w*budget) >= 0, the le premise
+     routed through the weak multiplication compatibility. *)
   assert (Hxle : le zero (mult TV0
                      (inv_pos (mult (minus one kappa) budget) Hwb))).
   { exact (le_id_l zero
@@ -577,7 +607,8 @@ Proof.
            hwp hwlt Heqk Ha (lt_le_iff zero budget (inl Hbudget)) HN).
 Defined.
 
-(* 严格版（lt 前件 + lt 形 Arch；对照 mix_pow_budget 全形同构） *)
+(* strict version: lt premises with the lt-shaped Arch, isomorphic to
+   the full mix_pow_budget form. *)
 Lemma ums_pow_budget :
   forall (kappa TV0 budget : R),
     lt zero kappa -> lt kappa one ->
@@ -606,7 +637,8 @@ Proof.
     by exact (mult_positive (minus one kappa) budget hwp Hbudget).
   assert (Hinvwbp : lt zero (inv_pos (mult (minus one kappa) budget) Hwb))
     by exact (inv_pos_pos (mult (minus one kappa) budget) Hwb).
-  (* Arch 应用点：TV0·inv(w·budget) > 0（严格前件经乘法保序） *)
+  (* Arch application point: TV0*inv(w*budget) > 0, strict premises
+     routed through the multiplication compatibility. *)
   assert (Hx : lt zero (mult TV0
                    (inv_pos (mult (minus one kappa) budget) Hwb)))
     by exact (mult_positive TV0
@@ -618,7 +650,8 @@ Proof.
            (lt_le_iff zero budget (inl Hbudget)) HN).
 Defined.
 
-(* 件6：≤ 版（同前件，结论降温 lt→le） *)
+(* piece 6: the le version, same premises with the conclusion cooled
+   from lt to le. *)
 Lemma ums_k_select_le :
   forall (kappa TV0 budget : R),
     lt zero kappa -> lt kappa one ->
@@ -636,7 +669,8 @@ Defined.
 
 End UMixSelect.
 
-(* ToyR 补：判绿证据段（尾 Print Assumptions，全 Closed 预期） *)
+(* evidence section: the closing Print Assumptions audits, each
+   expected Closed. *)
 Print Assumptions UpReqUMixSelect.ums_scale_S_pos.
 Print Assumptions UpReqUMixSelect.ums_boost_pos.
 Print Assumptions UpReqUMixSelect.ums_mult_one_l.

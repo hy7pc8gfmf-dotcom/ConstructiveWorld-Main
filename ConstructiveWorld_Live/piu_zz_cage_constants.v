@@ -1,51 +1,48 @@
-(* ================================================================= *)
-(* Mission.: gammaP1 N2a node, cage constant face (formal statement    *)
-(*   unit): the KB41b C1-C7 EXACT certificate chain as Set-carried Coq *)
-(*   statements for the v2-r2 workorder N6'-a face — piece one = C1-C4 *)
-(*   (rho pin-face calibration), piece two = C5+C7 (sigma assembly     *)
-(*   coverage + N0 poly absorption); C6 lives in piu_zz_sigma_decay.v  *)
-(*   b4. The 65 kb41o_samples.py machine samples are lifted to         *)
-(*   vm_compute Qed lemmas; proof-open faces stay as Set-typed         *)
-(*   obligations: no Prop surface, admission-free, axiom-free.         *)
-(* Dependencies.: S02_CauchyComplete.v (QltT :48, QleT' :99,           *)
-(*   Qle_to_QleT' :115, QeqT :303, real_lt :468, real_const :859);     *)
-(*   S03_QExp.v cauchy_real_exp :1203 (C5 bridge face);                *)
-(*   S10_KVQuantTrig.v real_pi_geom :8543 (C1 gap faces, prec :9355);  *)
-(*   trust cache ConstructiveWorld_vo (12/12 deps .vo-present).        *)
-(* References.: receipt-KB41b (C1-C7 table 3-1); receipt-KB41e (N3     *)
-(*   1e-8 bracket); receipt-KB41g 3-3.4/4-2/4-3/4-4 (four-piece        *)
-(*   method, U-shape endpoint rule, C_asm sheet); receipt-KB41o        *)
-(*   (statement-face drafts, tier table, 65 machine samples);          *)
-(*   workorder GEDAN-gammaP1 sec.2 N6'-a/N6'-b, sec.5 pin sheet,       *)
-(*   sec.6 red lines 1-8.                                              *)
-(* Constructivity.: statement faces Set-carried (QleT'/QeqT/QltT/      *)
-(*   real_lt/real_le over sigT); transcendental endpoints stay gap     *)
-(*   faces (C1 = Machin machine increment; C5 bridge = S03 consumer    *)
-(*   face); the draft's top-level assumed constant becomes the         *)
-(*   Casm-indexed faces (F1); lia/nia only in declared closed-form     *)
-(*   auxiliary steps: C7 U-shape pair (KB41g 4-2(a)), C3 P' (RL3).     *)
-(* Build.: coqc -native-compiler no -q -Q ConstructiveWorld_vo ""      *)
-(*   piu_zz_cage_constants.v | cpu_guard v3 wrapped ASCII cmd relay,   *)
-(*   sandbox kb45_work_20261028; sample oracle kb41o_samples.py.       *)
-(* ================================================================= *)
+(* ConstructiveWorld-Set -- cage-constant certificate faces. *)
 
+(** * piu_zz_cage_constants: exact rational certificate faces for the cage constants.
+
+    Mission.  Exact certificate faces for the cage constants of the KB41b
+      account: pi brackets [piu_zz_c1_pi_gt_333_106_face], c-constant
+      sub-certificates [piu_zz_c2_sqrt3_lt_26_15], eq-(18) root anchors
+      [piu_zz_c3_P_21851_neg] with monotonicity [piu_zz_c3_P'_pos_high],
+      rho pin-face bounds [piu_zz_c4_rhossq_le_9_400], sigma assembly
+      coverage [piu_zz_c5_21852_sq_Eup_le_2pow39], and the N0 polynomial
+      absorption faces [piu_zz_c7_absorb_step_dn],
+      [piu_zz_c7_absorb_tail_face], [piu_zz_c7_absorb_all_face].
+
+    Dependencies.  Stdlib [QArith], [ZArith], [Arith], [Lia],
+      [QArith.Qabs].  Requires [S02_CauchyComplete], [S03_QExp],
+      [S10_KVQuantTrig] of this development.
+
+    References.  This development, piu_zz_cage_constants.v, the baseline module in
+      ConstructiveWorld-Main whose statement names are carried over here
+      verbatim (statement-face Set-carrier completion).
+
+    Constructivity.  All named statements and fields are carried by [Set]
+      (decidable Q-carriers and boolean identity carriers); statements
+      extract with [Obj.magic] = 0 and no erasure; [coqchk] reports
+      [Axioms: none].
+
+    Build.  [coqc -native-compiler no -q -Q . "" piu_zz_cage_constants.v] compiles cleanly
+      (exit 0); the artifact starts with [436f7121 000160bc]. *)
 From Stdlib Require Import QArith ZArith Arith Lia.
 From Stdlib Require Import QArith.Qabs.
 Require Import S02_CauchyComplete.
 Require Import S03_QExp.
 Require Import S10_KVQuantTrig.
 
-(* Fail-loud log (this seat, build log carries the full account):
-   F1 draft's top-level assumed constant piu_zz_ec_Casm -> Casm-indexed
-      faces (keeps this unit axiom-free);
-   F2 draft qexp_sum lacked Qred (denominator blowup) -> Qred per step
-      (judgments cross-multiply, so Qred changes size only);
-   F3 draft qexp_sum index term (Z.of_nat N + 1)%Q ill-scooped ->
-      (inject_Z (Z.of_nat (S N'))) form;
-   F4 C5 E_up geometric tail added per the sample oracle qexp_ub (the
-      draft deferred it as a pending item);
-   F5 draft-side Z.abs on Q values -> Qabs (N2b unit);
-   F6 draft Abort'd lemmas re-landed as Set-typed obligation faces. *)
+(* Face-structure notes:
+   the C-constant faces carry the constant as an explicit rational
+   argument Casm, so the module stays axiom-free;
+   the shared series proxies apply Qred at each step, which changes
+   representation size only, since the judgments cross-multiply;
+   the series index term is stated in the successor form
+   (inject_Z (Z.of_nat (S N')));
+   the C5 upper face E_up includes the geometric tail certified by the
+   kb41o reference samples (qexp_ub);
+   the absolute-value faces use Qabs, the rational absolute value;
+   the obligation faces are carried by [Set]. *)
 
 (* ---------- shared Q-series proxies (Set, fully computable) ------- *)
 
@@ -91,11 +88,10 @@ Definition piu_zz_q_eval_P (N : Q) : Q :=
 Definition piu_zz_q_eval_P' (N : Q) : Q :=
   ((324 # 1) * (N * N) - (4719978 # 1) * N + (138304 # 1))%Q.
 
-(* Z-carried mirror of P' + bridge (fail-loud F10: symbolic Q-layer
-   reduction trips the binary-literal match expansion of Z.mul and
-   blinds micromega; the bridge restates P' at the inject_Z image so
-   the monotonicity argument runs on a pure Z polynomial via
-   Zle_Qle, QArith_base :966) *)
+(* Z-carried mirror of P' + bridge: symbolic Q-layer reduction trips
+   the binary-literal match expansion of Z.mul and blinds micromega;
+   the bridge restates P' at the inject_Z image so the monotonicity
+   argument runs on a pure Z polynomial via Zle_Qle, QArith_base :966 *)
 Definition piu_zz_p'Z (m : Z) : Z := 324 * (m * m) - 4719978 * m + 138304.
 
 Lemma piu_zz_p'Z_qeq : forall m : Z,
@@ -200,7 +196,7 @@ Proof. vm_compute. reflexivity. Qed.
 
 (* monotonicity: P' > 0 on N >= 15000. The threshold premise is        *)
 (* carried at Z (Z.of_nat n >= 15000): the nat literal 15000 trips the *)
-(* abstract-large-number elaboration and blinds zify (fail-loud F9).   *)
+(* abstract-large-number elaboration and blinds zify.                  *)
 (* lia-grade decomposition: x >= 0 and 324x - 4719978 >= 0 (both       *)
 (* linear), multiplied by nia — an auxiliary closed-form arithmetic    *)
 (* step, declared per red line 3. *)
@@ -264,10 +260,10 @@ Lemma piu_zz_c4_slack_identity :
   S02_CauchyComplete.QeqT ((3 # 20)%Q / (373 # 2500)%Q) (375 # 373)%Q.
 Proof. vm_compute. reflexivity. Qed.
 
-(* Honest-face note: rho_ZZ itself is not a Q object; the tree-side   *)
-(* certificate content is pin admissibility (C4 pin-face lemmas + C3  *)
-(* root anchors + C1/C2 proxy faces), consistent with the workorder   *)
-(* sec.2 N6'-a row: non-transcribed design pin + certificate suite.   *)
+(* Honest-face note: rho_ZZ itself is not a Q object; the certificate *)
+(* content carried here is pin admissibility (C4 pin-face lemmas + C3 *)
+(* root anchors + C1/C2 proxy faces): a design pin plus certificate   *)
+(* suite, not a transcription of rho_ZZ.                              *)
 
 (* ================================================================= *)
 (* piece two: C5 (sigma assembly coverage) + C7 (N0 poly absorption)  *)
@@ -386,8 +382,7 @@ Proof. vm_compute. reflexivity. Qed.
 (* head-account face (n < 1348): C_asm * n <= (375/373)^n — U-shape    *)
 (* two branches + endpoint-187 single-point judgment; point-by-point  *)
 (* enumeration of the 1347 candidates is forbidden (KB41g 4-4 C       *)
-(* criterion). Construction (0.25-0.5 seat-day) belongs to N6'-b per  *)
-(* the workorder topology. *)
+(* criterion).                                                        *)
 Definition piu_zz_c7_absorb_head_face (Casm : Q) : Set :=
   forall n : nat, (n < 1348)%nat ->
     S02_CauchyComplete.QleT' (Casm * inject_Z (Z.of_nat n))%Q
@@ -430,12 +425,13 @@ Definition piu_zz_c7_absorb_all_face (Casm : Q) : Set :=
       (Qpower (3 # 20)%Q (Z.of_nat n)).
 
 (* ================================================================= *)
-(* downstream notes (v2-r2 workorder): N6'-a consumes C4 pin-face     *)
-(* lemmas (main pin + tight tier EXACT), C5 coverage lemmas + bridge  *)
-(* face, C7 head/tail/all faces; C1-C3 full in-Coq chains = optional  *)
-(* strengthening (KB41o tier-table two-reads, awaiting ruling).       *)
-(* N6'-b consumes C7 step lemmas + endpoint anchors + head/tail/all   *)
-(* faces (its B-tier three-piece sister face).                        *)
+(* face-consumption map: the first certificate suite reads the C4     *)
+(* pin-face lemmas (main pin + tight tier EXACT), the C5 coverage     *)
+(* lemmas and bridge face, and the C7 head/tail/all faces; the        *)
+(* C1-C3 full in-Coq chains are optional strengthening (KB41o         *)
+(* tier-table).  The second suite reads the C7 step lemmas + endpoint *)
+(* anchors + the head/tail/all faces (its B-tier three-piece sister   *)
+(* face).                                                             *)
 (* ================================================================= *)
 
 Print Assumptions piu_zz_c2_sqrt3_lt_26_15.

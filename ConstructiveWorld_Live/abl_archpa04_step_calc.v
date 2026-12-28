@@ -1,121 +1,33 @@
-(* ==========================================================================)
-   abl_archpa04_step_calc.v — 收敛计算器系列第十件（Arch_PA_04 收缩收敛面，
-   ap4_ 前缀，K 矿脉表 K5 位）
-   谱系: born-green 独立成件（非既有件改写；使命见下），
-     全件自含独立编译。
-   使命: 按定量完备性矿脉表 K5——Arch_PA_04.v（2338 行，认证轨命题族集注
-     与实例化承载）的收缩收敛面: 率 kappa := real_plus real_one (real_opp
-     delta) 即 1−delta 在 r_arch_pow_attn_real/tv_iter_decay_real/
-     attention_iterate_converges_real 三件语句面直书，率双证书 one_minus_
-     delta_pos_real/one_minus_delta_lt_one_real 根级在案；宿主自嵌 BudgetReal
-     全机（:1423-:2129，含 r_arch_pow_real bernoulli+real_arch 预算引擎/
-     real_pow_log_form/budget_cond_sufficient log 闭式预算/real_pow_anti_
-     mono/geo_tail_budget/budget_min_tail），收敛面三件全部闭环于宿主单文
-     件内（认证轨自含面）——端到端主定理 attention_iterate_converges_real
-     的步数 sigT 直经 r_arch_pow_attn_real，缺「精度到步数」Defined 计算器。
-     本件补齐三段:
-     率抽取（显式直用——ap4_rate_pos/ap4_rate_lt_one exact 直接引用宿主双证
-       书，零新增抽取步，同 cfc_rate_pos 先例）；
-     nat 定点档（真 Fixpoint，CQ 第九件范本滚转: ap4_ceil_div/ap4_iter/
-       ap4_pow_iter/ap4_k_enum 有界燃料上取整衰减枚举＋正确性两半＋首破
-       最小性见证两件＋严格衰减三件＋燃料充足性三件＋auto_half）；
-     实面 Real 载体平行形（K5 认证轨自含面直接使用，全显式参数化——宿主为闭
-       式定理，免 Section 证书参数位复制）: 率载体 ap4_kappa＋幂反单调 NatLe
-       重述（ap4_r_pow_anti_mono_set，宿主 BudgetReal.real_pow_anti_mono
-       的 Prop 序界 NatLe 化）＋闭合 arch 步数读数两件（ap4_arch_k/
-       ap4_arch_k_budget）＋宿主衰减链直接使用（ap4_tv_decay）＋K 面主件
-       （ap4_step_calc/ap4_step_calc_correct 均匀于全部 n ≥ N，NatLe 序界
-       面）＋sigT 模量见证（ap4_mixing_modulus_sigT）＋端到端主定理双投影
-       三件（ap4_conv_step_calc/_correct/_conv_modulus_sigT 零重放纯投影）
-       ＋min 尾界三件（ap4_min_tail_k/_correct/_modulus_sigT，宿主
-       BudgetReal.budget_min_tail 直接投影，(N <= Nat.min p q) Prop 序界
-       NatLe 重述）＋log 闭式预算面两件（ap4_log_pow_form/ap4_log_cond_
-       budget，宿主 BudgetReal.real_pow_log_form/budget_cond_sufficient 直
-       使用——系列前九件未涉的 K5 面增量）。
-   覆盖核验与定位记录: ①率显式性——kappa := 1−delta 三件语句面直书，双证
-       书根级在案，按任务令「显式直用」，零隐式抽取；②覆盖复核——CD 件
-       （cfc_，UpReqConcFin2 面）/CL 件（aic_，UpReqAttnIter 面）/CN 件
-       （cw2_，CW220_Extensions 面）/CQ 件（p2c_，p2a_AttnClimClose 面）
-       grep 实拍宿主均非本面（CN/CQ 报告明记 Arch_PA_04 仅列备选位未启
-       用），全池零 ap4_/abl_archpa04_step_calc 使用件——真缺口，本件就地
-       闭合，无转位（K 表待续位 K3(S06)/K9(UpTVDoeblin) 非本件任务位）；
-       ③K5 结论现档复核——「同 K4 同文（认证轨件，需保 Print Assumptions
-       自含面）」成立: attention_iterate_converges_real（:2292）步数 sigT
-       直经 r_arch_pow_attn_real（:2214，Qed 闭合定理直引自嵌
-       BudgetReal.r_arch_pow_real），无 Defined 计算器，结论确凿；本件按
-       结论要求全件自带 Print Assumptions 取证块（20 件），宿主自含面零触
-       碰。K5 面独有增量勘验: 宿主自嵌 BudgetReal 全机（非 Require 独立
-       UpBudgetReal）＝认证轨自含轨，本件 Part 1 全部锚点取 Arch_PA_04 自
-       含机（顶层五件＋内嵌 BudgetReal 模块限定使用）；log 闭式预算面
-       （real_pow_log_form/budget_cond_sufficient）为 CW220 面与
-       p2a 面清单所未涉，本件首发直接使用两件。
-   件名与前缀: abl_archpa04_step_calc.v，ap4_ 前缀（施工前全库 grep 防撞:
-     编译树 vo_local_world_unified_0930 与 abl_tmine04_pool 全池零命中）。
-   本件陈述（两段，37 个 ap4_ 常数）:
-     Part 2 nat 定点档（真 Fixpoint，语句面全 Set 载体）: ap4_ceil_div/
-       ap4_ceil_div_le/ap4_iter/ap4_iter_step_bound/ap4_pow_iter/ap4_pow_
-       iter_comm/ap4_pow_iter_exact_ge/ap4_k_enum（Nat.ltb 首破停机——严
-       格档）＋正确性两半（ap4_k_enum_correct 严格面 NatLe (S ·) 形/ap4_
-       k_enum_logface 精确面 x·p^N ≤ e·q^N）＋首破最小性见证两件（ap4_k_
-       enum_minimal 每早步 j 仍 ≥ e/ap4_k_enum_first_break sigT＋prod 打
-       包）＋严格衰减三件（ap4_iter_lt_decay/lt_half/lt_q）＋燃料充足性
-       三件（ap4_fuel_sufficient_gen/half/qbound）＋ap4_k_enum_auto_half。
-     Part 1 实面 Real 载体平行形（Arch_PA_04 收缩收敛面直接使用，18 件）:
-       率载体 ap4_kappa＋率抽取双证书（ap4_rate_pos/ap4_rate_lt_one）＋幂
-       反单调 NatLe 载体重述件（ap4_r_pow_anti_mono_set）＋闭合 arch 步数
-       读数两件（ap4_arch_k/ap4_arch_k_budget）＋宿主衰减链直接使用
-       （ap4_tv_decay）＋K 面主件两件（ap4_step_calc/ap4_step_calc_
-       correct）＋sigT 模量见证（ap4_mixing_modulus_sigT）＋端到端主定理
-       双投影三件（ap4_conv_step_calc/ap4_conv_step_correct/ap4_conv_
-       modulus_sigT）＋min 尾界三件（ap4_min_tail_k/ap4_min_tail_correct/
-       ap4_min_tail_modulus_sigT）＋log 闭式预算面两件（ap4_log_pow_form/
-       ap4_log_cond_budget）。
-   Set 载体纪律（语句面零 Prop）: 存在以 sigT、合取以 prod、nat 序界以
-     NatLe（S01 的 leb 判定型 Set 载体，NatLe_drop/NatLe_lift 双向桥）；
-     严格序界以 NatLe (S ·) 表达；实面比较以 S02 柯西实数面 real_lt/
-     real_le/real_eq（全 Set 型语句）；步数见证以 sigT nat。宿主
-     attention_iterate_converges_real/budget_min_tail 的 (N <= n)%nat/
-     (N <= Nat.min p q)%nat Prop 序界在本件语句面一律 NatLe 重述，Prop 界
-     只经 NatLe_drop 进证明体；假设位零 Hypothesis/零 Prop 型；零 not/~/
-     <> 书写面。
-   fail-loud 记录: Real 面步数读数（ap4_arch_k/ap4_step_calc/ap4_conv_
-     step_calc/ap4_min_tail_k）取 projT1 于宿主 Qed 闭合定理，读数不规约
-     （同系列 arch 槽口径；本面 arch 由宿主全证闭合，无接口槽）；可执行
-     面由 Part 2 nat 定点档承载（真 Fixpoint，Obj.magic=0 附加证）；tv_seq
-     为宿主主定理同款抽象 Real 序列（每步收缩 Hstep 显式前提——宿主覆盖
-     面注记原文: 抽象 Section 世界的 TV/iterate 对象整体 Real 实例化需
-     detailed_balance/minorization 等接口前提整体消解，天级工程不属宿主
-     范围，本件继承宿主边界不扩 scope）；燃料充足性限衰减域（half 域
-     2·p ≤ q、E ≥ 2；qbound 域 q ≤ E、任意 p<q——严格版预算位）；严格档
-     与 le 档语义分立: 首破「x < e」与首达「x ≤ e」读数可差一步（烟
-     测实拍: 同数据严格档 11、le 档 10，各自正确于本档语义）；宿主自嵌
-     BudgetReal 模块的 Import 不传递（透传 Require 不导出），
-     本件平行形面一律 BudgetReal. 全限定使用。
-   依赖: S01_BaseRing（NatLe/NatLe_drop/NatLe_lift）；S02_CauchyComplete
-     （Real/real_lt/real_le/real_eq/real_mult/real_plus/real_opp/real_one/
-     real_zero/real_const/real_le_lt_trans/real_eq_lt_lt/real_mult_comm）；
-     S07_RealSetoidExpLog（real_log/real_le_mult_compat）；S14_B5BatchBlock
-     （real_lt_le_bridge）；Arch_PA_04（one_minus_delta_pos_real/one_minus_
-     delta_lt_one_real/r_arch_pow_attn_real/tv_iter_decay_real/attention_
-     iterate_converges_real＋自嵌 BudgetReal.real_pow/real_pow_anti_mono/
-     real_pow_log_form/budget_cond_sufficient/budget_min_tail/
-     cwe_real_pow_pos）；PeanoNat/ZArith/QArith/Arith/Lia/Extraction。全部
-     Require-only 零改动，Live/注册面/缓存根零触碰（宿主 .vo 在编译树实
-     测 Require 绿）。
-   对标: mathlib 马尔可夫链混合时间界（几何收缩显式迭代预算）的构造性 Set
-     层柯西实数面对应物；同系列 dsc_/asc_/cmc_/mtc2_/atn_/cfc_/aic_/cw2_/
-     p2c_ 的 K 表 K5 位补全。
-   构造性: 纯构造性/Set 层零 Prop 载体（步数见证 nat 面 sigT；序谓词均
-     Set 层值；nat 面算术不消入实面目标）；非平凡（ap4_k_enum 为真
-     Fixpoint 首破枚举）；可提取（Separate Extraction Obj.magic=0 附加
-     证）；零公理（尾 Print Assumptions 全 Closed 预期）。
-   工艺红线: term-mode 全显式实参；数值定装（Eval vm_compute 烟测入日志）；
-     注释内禁右括号星杠字面。
-   编译配方: source Live/toolchain/env.sh && unset COQLIB ROCQLIB &&
-     ulimit -s 65532 && nice -19 rocq c -native-compiler no -Q
-     vo_local_world_unified_0930 "" 沙箱/现役/abl_tmine04_pool/archpa04_
-     calc/abl_archpa04_step_calc.v（ConstructiveWorld 根内执行）。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : abl_archpa04_step_calc                                        *)
+(* Mission. Step calculators for geometric contraction on the constructive *)
+(*            Cauchy reals: for the rate kappa := 1 - delta (0 < delta < 1) *)
+(*            the nat face gives true Fixpoint solvers (the ceil-division  *)
+(*            decay step, its iterates, a fuel-bounded first-break          *)
+(*            enumerator with minimality and fuel-sufficiency witnesses),  *)
+(*            and the Real face gives the rate carrier, the antitone NatLe *)
+(*            power restatement, the arch step budget, sigT modulus        *)
+(*            witnesses, and the min-tail and log closed-form budget faces. *)
+(* Dependencies. S01_BaseRing (NatLe); S02_CauchyComplete (Real with the   *)
+(*            decidable real_lt/real_le/real_eq faces); S07_RealSetoidExpLog *)
+(*            (real_log, real_le_mult_compat); S14_B5BatchBlock            *)
+(*            (real_lt_le_bridge); Arch_PA_04 (convergence theorems, the   *)
+(*            BudgetReal machine); Stdlib PeanoNat/ZArith/QArith/Arith/Lia/Extraction. *)
+(* References. NsepBudgetVerify.v (landing form); S01_BaseRing.v, LW0LeibWindow.v (bridges). *)
+(* Constructivity. Statement faces are Set-carried: existence by sigT,     *)
+(*            conjunction by prod, nat order by NatLe, strict order by     *)
+(*            NatLe (S n), real order by the decidable real_lt/real_le/    *)
+(*            real_eq faces; real_lt embeds Q-order components inside sigT *)
+(*            as an existing library form, reused verbatim (declared);     *)
+(*            host (N <= n)%nat bounds enter proofs only via NatLe_drop.   *)
+(*            Definitions and the seven sigT witness theorems end in       *)
+(*            Defined; Qed is confined to projection and order-bridge      *)
+(*            lemmas. Real-face step readings do not reduce (they project  *)
+(*            closed host proofs); the executable face is the nat          *)
+(*            Fixpoints; vm_compute is confined to concrete numeric pins.  *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> ""              *)
+(*            abl_archpa04_step_calc.v (this directory as workdir).        *)
+(* ========================================================================= *)
 
 From Stdlib Require Import PeanoNat.
 From Stdlib Require Import Extraction.
@@ -127,14 +39,17 @@ Require Import Arch_PA_04.
 From Stdlib Require Import Arith.Arith.
 From Stdlib Require Import Lia.
 (* ============================================================ *)
-(* Part 2：收缩率定点枚举解算器（真 Fixpoint/严格档/Set 载体）——          *)
-(*   CL 第六件范本滚转（aic_ 系经 cw2_ 系 rename ap4_ 系），宿主无关。     *)
-(*   收缩率 kappa=p/q（0<p<q）、初值 A、预算 E 的定点表示，首破枚举 N 使    *)
-(*   powIter N A < E（严格）。序界全走 NatLe Set 载体，严格序界以          *)
-(*   NatLe (S ·) 表达。本段含首破最小性见证两件与燃料充足性三件。          *)
+(* Part 2: the contraction-rate fixed-point solver on nat (true          *)
+(*   Fixpoints, strict mode, Set carrier), independent of the host.      *)
+(*   Fixed-point representation of a rate kappa = p/q (0 < p < q), an    *)
+(*   initial value A and a budget E; the enumerator finds the first N    *)
+(*   with the rounded iterate below E in the strict mode. Order bounds   *)
+(*   all travel the NatLe Set carrier; strict bounds are expressed as    *)
+(*   NatLe (S n). This part holds the minimality witnesses and the fuel  *)
+(*   sufficiency witnesses.                                              *)
 (* ============================================================ *)
 
-(* ceil 整除：上取整 (a+q−1)/q（q ≥ 1），上取整保上界方向 *)
+(* Ceil division: (a+q-1)/q for q >= 1; it preserves the upper-bound side. *)
 Definition ap4_ceil_div (a q : nat) : nat := Nat.div (a + q - 1) q.
 
 Lemma ap4_ceil_div_le : forall a q,
@@ -148,7 +63,8 @@ Proof.
   apply (NatLe_lift _ _). lia.
 Qed.
 
-(* 衰减步：x 走 kappa=p/q 的定点乘步（上取整） *)
+(* The decay step: the fixed-point multiplication step of kappa = p/q
+   with ceiling rounding. *)
 Definition ap4_iter (p q x : nat) : nat := ap4_ceil_div (x * p) q.
 
 Lemma ap4_iter_step_bound : forall p q x,
@@ -157,14 +73,16 @@ Proof.
   intros p q x Hq. unfold ap4_iter. apply (ap4_ceil_div_le (x * p) q Hq).
 Qed.
 
-(* 迭代幂：ap4_iter 的 k 次复合（几何衰减序列的上取整面） *)
+(* Iterated powers: the k-fold composition of ap4_iter (the rounded face
+   of the geometric decay sequence). *)
 Fixpoint ap4_pow_iter (p q x k : nat) : nat :=
   match k with
   | O => x
   | Datatypes.S k' => ap4_iter p q (ap4_pow_iter p q x k')
   end.
 
-(* 复合交换：先走一步再迭代 k 步 = 迭代 k 步后再走一步（同一 S+1 次复合） *)
+(* Composition exchange: one step then k iterations equals k iterations
+   then one step (the same S+1-fold composition). *)
 Lemma ap4_pow_iter_comm : forall p q x k,
   ap4_pow_iter p q (ap4_iter p q x) k = ap4_iter p q (ap4_pow_iter p q x k).
 Proof.
@@ -173,8 +91,9 @@ Proof.
   - simpl. rewrite IH. simpl. reflexivity.
 Qed.
 
-(* 枚举器：有界燃料 Fixpoint——x < e 首破即停（返回已走步数），
-   否则走衰减步再搜（Nat.ltb 判定，严格档停机面） *)
+(* The enumerator: a fuel-bounded Fixpoint. It stops at the first x < e
+   (returning the number of steps taken), otherwise takes a decay step
+   and searches on (Nat.ltb decision, strict-mode termination face). *)
 Fixpoint ap4_k_enum (fuel p q x e : nat) : nat :=
   match fuel with
   | O => O
@@ -182,7 +101,8 @@ Fixpoint ap4_k_enum (fuel p q x e : nat) : nat :=
       if Nat.ltb x e then O else Datatypes.S (ap4_k_enum f p q (ap4_iter p q x) e)
   end.
 
-(* 精确面不变量：上取整值恒盖住精确几何值（x·p^k ≤ iter^k(x)·q^k） *)
+(* Exact-face invariant: the rounded value always covers the exact
+   geometric value (x * p^k <= iterate^k(x) * q^k). *)
 Lemma ap4_pow_iter_exact_ge : forall p q x k,
   NatLe 1 p -> NatLe 1 q -> NatLe (x * p ^ k) (ap4_pow_iter p q x k * q ^ k).
 Proof.
@@ -205,8 +125,10 @@ Proof.
         apply (Nat.le_refl _).
 Qed.
 
-(* 正确性（首破严格面）：燃料内可达，枚举返回的 N 步处上取整值 < e
-   （NatLe (S ·) e 严格序界载体）。可达见证为 sigT＋prod＋NatLe 全 Set 载体。 *)
+(* Correctness (first-break strict face): if the budget can be reached
+   within the fuel, then at the returned step N the rounded value is
+   below e (the strict order carrier NatLe (S .) e). The reachability
+   witness is sigT + prod + NatLe, all Set carriers. *)
 Theorem ap4_k_enum_correct : forall fuel p q x e,
   (sigT (fun k : nat =>
     prod (NatLe k fuel) (NatLe (Datatypes.S (ap4_pow_iter p q x k)) e))) ->
@@ -240,9 +162,10 @@ Proof.
         exact IH.
 Qed.
 
-(* 首破最小性见证（承首破新数学）：燃料内可达，则对每个早于返回
-   步数 N 的步 j（S j ≤ N），第 j 步上取整值仍 ≥ e——枚举读数是首个跌破
-   预算的步。 *)
+(* First-break minimality witness: if the budget is reachable within the
+   fuel, then for every step j earlier than the returned N (S j <= N)
+   the rounded value at step j is still at least e; the returned reading
+   is the first step that drops below the budget. *)
 Theorem ap4_k_enum_minimal : forall fuel p q x e,
   (sigT (fun k : nat =>
     prod (NatLe k fuel) (NatLe (Datatypes.S (ap4_pow_iter p q x k)) e))) ->
@@ -283,8 +206,10 @@ Proof.
         simpl. rewrite <- (ap4_pow_iter_comm p q x j'). exact IH.
 Qed.
 
-(* 首破见证封装：燃料内可达，则枚举读数 N 携带双证书——第 N 步跌破预算
-   （严格）＋每个早步仍保预算。sigT＋prod＋forall nat 全 Set 载体。 *)
+(* First-break witness package: if the budget is reachable within the
+   fuel, the returned reading N carries a double certificate: at step N
+   the value drops below the budget (strict), and every earlier step
+   keeps the budget. sigT + prod + forall over nat, all Set carriers. *)
 Theorem ap4_k_enum_first_break : forall fuel p q x e,
   (sigT (fun k : nat =>
     prod (NatLe k fuel) (NatLe (Datatypes.S (ap4_pow_iter p q x k)) e))) ->
@@ -297,10 +222,12 @@ Proof.
   exists (ap4_k_enum fuel p q x e). split.
   - exact (ap4_k_enum_correct fuel p q x e H).
   - exact (ap4_k_enum_minimal fuel p q x e H).
-Qed.
+Defined.
 
-(* log 模量方程的 nat 形：枚举终止，x·p^N ≤ e·q^N（log 单调下的等价面；
-   严格首破面 y < e 由 NatLe (S y) e 一跳降为 y ≤ e） *)
+(* The nat form of the log modulus equation: the enumeration terminates
+   with x * p^N <= e * q^N (the face equivalent under log monotonicity;
+   the strict first break y < e drops one notch to y <= e through
+   NatLe (S y) e). *)
 Theorem ap4_k_enum_logface : forall fuel p q x e,
   NatLe 1 p -> NatLe 1 q ->
   (sigT (fun k : nat =>
@@ -322,9 +249,11 @@ Proof.
     lia.
 Qed.
 
-(* ---------- 严格衰减三件与燃料充足性见证（调用侧 Hterm 闭合） ---------- *)
+(* ---------- The strict decay trio and the fuel sufficiency witnesses
+   (the caller closes Hterm) ---------- *)
 
-(* 衰减核：x·p + q ≤ x·q 时上取整走步严格递降（floor 判据 d·q ≤ a < x·q） *)
+(* Decay core: when x*p + q <= x*q, a rounded step strictly decreases
+   (the floor criterion d*q <= a < x*q). *)
 Lemma ap4_iter_lt_decay : forall p q x,
   NatLe 1 q -> NatLe (x * p + q) (x * q) ->
   NatLe (Datatypes.S (ap4_iter p q x)) x.
@@ -346,7 +275,8 @@ Proof.
   apply (NatLe_lift _ _). lia.
 Qed.
 
-(* half 域衰减：2·p ≤ q 且 x ≥ 2 时走步严格递降（x·(q−p) ≥ 2(q−p) ≥ q） *)
+(* Half-domain decay: 2p <= q and x >= 2 give a strictly decreasing step
+   (x*(q-p) >= 2(q-p) >= q). *)
 Lemma ap4_iter_lt_half : forall p q x,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 2 x ->
   NatLe (Datatypes.S (ap4_iter p q x)) x.
@@ -365,7 +295,8 @@ Proof.
     rewrite Hsplit. lia.
 Qed.
 
-(* qbound 域衰减：p < q 且 x ≥ q 时走步严格递降（x·(q−p) ≥ q·1 ≥ q） *)
+(* qbound-domain decay: p < q and x >= q give a strictly decreasing step
+   (x*(q-p) >= q*1 >= q). *)
 Lemma ap4_iter_lt_q : forall p q x,
   NatLe 1 p -> NatLe (Datatypes.S p) q -> NatLe q x ->
   NatLe (Datatypes.S (ap4_iter p q x)) x.
@@ -386,9 +317,10 @@ Proof.
     rewrite Hsplit. lia.
 Qed.
 
-(* 燃料充足性（泛形·严格版）：凡预算位及以上走步严格递降，则 fuel := x
-   必产首破步（结论 NatLe (S ·) 严格序界载体）。结构归纳，见证 sigT＋
-   prod＋NatLe 全 Set 载体。 *)
+(* Fuel sufficiency (generic, strict mode): whenever every value at or
+   above the budget strictly decreases under a step, fuel := x yields a
+   first-break step (the strict order carrier NatLe (S .)). Structural
+   induction; the witness is sigT + prod + NatLe, all Set carriers. *)
 Theorem ap4_fuel_sufficient_gen : forall fuel p q x E,
   NatLe x fuel ->
   (forall y : nat, NatLe E y ->
@@ -426,9 +358,10 @@ Proof.
       * pose proof (NatLe_drop k0 f Hk0) as Hk0'.
         apply (NatLe_lift _ _). lia.
       * simpl. rewrite <- (ap4_pow_iter_comm p q x k0). exact Hb0.
-Qed.
+Defined.
 
-(* half 域燃料充足性：2·p ≤ q、预算 E ≥ 2，fuel := x 即足（严格首破面） *)
+(* Half-domain fuel sufficiency: 2p <= q and budget E >= 2 give
+   fuel := x (strict first-break face). *)
 Theorem ap4_fuel_sufficient_half : forall fuel p q x E,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 2 E -> NatLe x fuel ->
   sigT (fun k : nat => prod (NatLe k fuel)
@@ -443,9 +376,10 @@ Proof.
     + apply (NatLe_lift 2 y).
       pose proof (NatLe_drop 2 E HE).
       pose proof (NatLe_drop E y Hy). lia.
-Qed.
+Defined.
 
-(* qbound 域燃料充足性：预算 E ≥ q、任意 p<q，fuel := x 即足（严格首破面） *)
+(* qbound-domain fuel sufficiency: budget E >= q and any p < q give
+   fuel := x (strict first-break face). *)
 Theorem ap4_fuel_sufficient_qbound : forall fuel p q x E,
   NatLe 1 p -> NatLe (Datatypes.S p) q -> NatLe q E -> NatLe x fuel ->
   sigT (fun k : nat => prod (NatLe k fuel)
@@ -460,9 +394,10 @@ Proof.
     + apply (NatLe_lift q y).
       pose proof (NatLe_drop q E HqE).
       pose proof (NatLe_drop E y Hy). lia.
-Qed.
+Defined.
 
-(* 调用侧自动燃料：half 域上枚举器读数即首破步数（Hterm 供给面闭合） *)
+(* Caller-side automatic fuel: on the half domain the enumerator reading
+   is the first-break step (the Hterm supply face closed here). *)
 Theorem ap4_k_enum_auto_half : forall p q A E,
   NatLe 1 p -> NatLe (2 * p) q -> NatLe 2 E -> NatLe (Datatypes.S E) A ->
   NatLe (Datatypes.S (ap4_pow_iter p q A (ap4_k_enum A p q A E))) E.
@@ -476,34 +411,41 @@ Proof.
   - apply (NatLe_lift A A). pose proof (NatLe_drop (Datatypes.S E) A HAE). lia.
 Qed.
 
-(* 定点档烟测一（数值定装）：kappa=1/2、A=1000、E=5 的减半首破枚举
-   （衰减链 1000→500→250→125→63→32→16→8→4，4 < 5 首破于第 8 步） *)
+(* Fixed-point numeric pin one: kappa = 1/2, A = 1000, E = 5; the halving
+   chain 1000 - 500 - 250 - 125 - 63 - 32 - 16 - 8 - 4 first breaks
+   (4 < 5) at step 8. *)
 Eval vm_compute in (ap4_k_enum 50 1 2 1000 5).
 
-(* 定点档烟测二：kappa=3/4、A=50、E=4 严格档（衰减链至第 10 步达 4，
-   4 < 4 不破，第 11 步达 3 首破——le 档同数据读 10 对照，语义分立实拍） *)
+(* Fixed-point numeric pin two: kappa = 3/4, A = 50, E = 4 in the strict
+   mode; the chain reaches 4 at step 10 (4 < 4 fails), reaches 3 at step
+   11 and first breaks there; the non-strict mode would read 10 on the
+   same data, so the two modes are semantically distinct. *)
 Eval vm_compute in (ap4_k_enum 50 3 4 50 4).
 
 (* ============================================================ *)
-(* Part 1：实面 Real 载体平行形（Arch_PA_04 收缩收敛面＋自嵌 BudgetReal 全机  *)
-(*   直接使用——率 kappa := ap4_kappa delta := real_plus real_one (real_opp  *)
-(*   delta) 即 1−delta，宿主三件语句面显式直书。率双证书 exact 直接引用宿主  *)
-(*   根级出节件；幂反单调腿以 NatLe Set 载体重述；闭合 arch 槽步数读数     *)
-(*   （宿主 r_arch_pow_attn_real 为已证定理，无诚实接口槽）；宿主衰减链直  *)
-(*   使用；K 面主件（均匀于全部 n ≥ N 的几何衰减，NatLe 序界面）＋sigT 模  *)
-(*   量见证；端到端主定理双投影三件（零重放纯投影）；min 尾界三件（宿主    *)
-(*   BudgetReal.budget_min_tail 直接引用）；log 闭式预算面两件（宿主         *)
-(*   BudgetReal.real_pow_log_form/budget_cond_sufficient 直接使用——系列前   *)
-(*   九件未涉的 K5 面增量）。全显式参数化——宿主为闭式定理，免 Section 证  *)
-(*   参数位复制。宿主自嵌 BudgetReal 模块 Import 不传递，本件一律 BudgetReal.*)
-(*   全限定使用。                                                          *)
+(* Part 1: the Real-face carrier parallel form (the contraction face of  *)
+(*   Arch_PA_04 with its embedded BudgetReal machine used directly). The *)
+(*   rate kappa := real_plus real_one (real_opp delta), i.e. 1 - delta,  *)
+(*   is spelled out on the host statement faces. The two rate            *)
+(*   certificates are exact citations of the host root-level faces; the  *)
+(*   antitone power leg is restated over the NatLe Set carrier; the      *)
+(*   closed arch step reading is projected from the host theorem (no     *)
+(*   interface gap); the host decay chain is used directly; the K-face   *)
+(*   main items give the uniform geometric decay for all n >= N over     *)
+(*   NatLe bounds plus the sigT modulus witnesses; the end-to-end        *)
+(*   projection trio, the min-tail trio and the log closed-form budget   *)
+(*   pair follow. Everything is explicitly parameterized (the host       *)
+(*   theorems are closed, so no Section certificate copying is needed).  *)
+(*   The embedded BudgetReal module of Arch_PA_04 is not re-exported     *)
+(*   through Require, so this face uses it fully qualified.              *)
 (* ============================================================ *)
 
-(* 率的载体定义（1−delta；宿主语句面同形直书） *)
+(* The rate carrier (1 - delta; spelled out as on the host statement face). *)
 Definition ap4_kappa (delta : Real) : Real :=
   real_plus real_one (real_opp delta).
 
-(* ===== 率抽取双证书（显式直用，exact 直接引用宿主根级证书——零新增抽取步） *)
+(* ===== The two rate certificates (explicit direct use, exact citations
+   of the host root-level faces, no new extraction step) ===== *)
 
 Lemma ap4_rate_pos : forall delta : Real,
   real_lt delta real_one -> real_lt real_zero (ap4_kappa delta).
@@ -517,9 +459,10 @@ Proof.
   intros delta Hd. exact (one_minus_delta_lt_one_real delta Hd).
 Qed.
 
-(* ===== 幂反单调腿的 Set 载体重述（宿主 BudgetReal.real_pow_anti_mono 的  *)
-(*   Prop 序界 (p <= q)%nat 面在本件语句面以 NatLe 重述；Prop 界只经       *)
-(*   NatLe_drop 进证明体，零 Prop 消入 Set。） ============================ *)
+(* ===== The Set-carrier restatement of the antitone power leg (the host
+   BudgetReal.real_pow_anti_mono carries the Prop bound (p <= q)%nat;
+   on this statement face it is restated over NatLe, and the Prop bound
+   enters the proof body only through NatLe_drop). ===== *)
 
 Lemma ap4_r_pow_anti_mono_set : forall (delta : Real)
   (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
@@ -536,8 +479,9 @@ Proof.
            m n (NatLe_drop m n Hmn)).
 Qed.
 
-(* ===== 闭合 arch 槽步数读数（宿主 r_arch_pow_attn_real 为已证定理——     *)
-(*   直引自嵌 BudgetReal.r_arch_pow_real 闭合，本面无诚实接口槽） ========= *)
+(* ===== The closed arch step reading (the host r_arch_pow_attn_real is a
+   proved theorem citing the BudgetReal engine; no interface gap on this
+   face) ===== *)
 
 Definition ap4_arch_k (delta : Real) (Hd1 : real_lt real_zero delta)
   (Hd2 : real_lt delta real_one) (a : Real) (Ha : real_lt real_zero a)
@@ -557,8 +501,9 @@ Proof.
   exact (projT2 (r_arch_pow_attn_real delta Hd1 Hd2 a Ha eps Heps)).
 Qed.
 
-(* ===== 宿主衰减链直接使用（每步收缩前提 Hstep 显式，同宿主                 *)
-(*   tv_iter_decay_real 签名；结论面 kappa 以 ap4_kappa delta 承载） ====== *)
+(* ===== The host decay chain used directly (the per-step contraction
+   premise Hstep is explicit, matching the host tv_iter_decay_real
+   signature; the conclusion face carries kappa as ap4_kappa delta) ====== *)
 
 Lemma ap4_tv_decay : forall (delta : Real)
   (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
@@ -575,11 +520,14 @@ Proof.
   exact (tv_iter_decay_real delta Hd1 Hd2 tv_seq Hstep n).
 Qed.
 
-(* ===== K 面主件：精度到步数计算器＋均匀几何衰减正确性 ================== *)
-(*   ap4_step_calc: 预算 eps 下以 tv₀ 为幅位的闭合 arch 读数（projT1）；   *)
-(*   ap4_step_calc_correct: 对全部 n ≥ N（NatLe 序界），tv_seq n < eps——   *)
-(*   衰减链腿＋NatLe 幂反单调腿＋arch 预算腿，real_le_lt_trans 双段换轨，  *)
-(*   链幂以 real_mult_comm 对齐宿主 arch 结论的乘序。 ==================== *)
+(* ===== The K-face main items: the precision-to-step calculator and the
+   uniform geometric decay correctness. ap4_step_calc is the closed arch
+   reading under budget eps with amplitude tv_0 (projT1);
+   ap4_step_calc_correct gives tv_seq n < eps for all n >= N (NatLe
+   bound): the decay chain leg, the NatLe antitone power leg and the arch
+   budget leg are joined by real_le_lt_trans in two segments, with the
+   chain power realigned to the host arch multiplication order by
+   real_mult_comm. ===== *)
 
 Definition ap4_step_calc (delta : Real) (Hd1 : real_lt real_zero delta)
   (Hd2 : real_lt delta real_one) (tv_seq : nat -> Real)
@@ -634,7 +582,8 @@ Proof.
                HN).
 Qed.
 
-(* sigT 封装（均匀几何衰减模量见证型；宿主主定理结论面的 NatLe 载体形） *)
+(* sigT package (the uniform geometric decay modulus witness form, the
+   NatLe carrier shape of the host main theorem conclusion). *)
 Theorem ap4_mixing_modulus_sigT : forall (delta : Real)
   (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
   (tv_seq : nat -> Real)
@@ -652,9 +601,10 @@ Proof.
   exact (ap4_step_calc_correct delta Hd1 Hd2 tv_seq Hstep eps Heps Htv0 n Hn).
 Defined.
 
-(* ===== 端到端主定理双投影（零重放纯投影: 步数读数 projT1、均匀收缩正确  *)
-(*   性 projT2 经 NatLe_drop 桥、sigT 封装——宿主 attention_iterate_       *)
-(*   converges_real 的 (N <= n)%nat Prop 序界只经 NatLe_drop 进证明体） == *)
+(* ===== End-to-end main theorem double projection (pure projection, no
+   replay: the step reading projT1, the uniform contraction correctness
+   projT2 bridged through NatLe_drop, and the sigT package; the host
+   (N <= n)%nat bound enters the proof body only through NatLe_drop) ==== *)
 
 Definition ap4_conv_step_calc (delta : Real) (Hd1 : real_lt real_zero delta)
   (Hd2 : real_lt delta real_one) (tv_seq : nat -> Real)
@@ -685,7 +635,7 @@ Proof.
   exact (HN n (NatLe_drop _ _ Hn)).
 Qed.
 
-(* sigT 封装（端到端均匀几何衰减模量见证型） *)
+(* sigT package (the end-to-end uniform geometric decay modulus form). *)
 Theorem ap4_conv_modulus_sigT : forall (delta : Real)
   (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
   (tv_seq : nat -> Real)
@@ -703,9 +653,10 @@ Proof.
   exact (ap4_conv_step_correct delta Hd1 Hd2 tv_seq Hstep eps Heps Htv0 n Hn).
 Defined.
 
-(* ===== 论文 4 定理 4.10 min 尾界三件（宿主 BudgetReal.budget_min_tail    *)
-(*   直接投影: 步数读数 projT1＋NatLe 序界正确性＋sigT 封装——(N <=      *)
-(*   Nat.min p q)%nat Prop 序界在本件语句面一律 NatLe 重述） ============== *)
+(* ===== The min-tail trio (theorem 4.10; the host BudgetReal.budget_min_
+   tail projected directly: the step reading projT1, the NatLe-bound
+   correctness, and the sigT package; the (N <= Nat.min p q)%nat Prop
+   bound is restated over NatLe on this statement face) ===== *)
 
 Definition ap4_min_tail_k (delta : Real) (Hd1 : real_lt real_zero delta)
   (Hd2 : real_lt delta real_one) (a : Real) (Ha : real_lt real_zero a)
@@ -731,7 +682,7 @@ Proof.
   exact (HN p q (NatLe_drop _ _ Hpq)).
 Qed.
 
-(* sigT 封装（min 尾界模量见证型） *)
+(* sigT package (the min-tail modulus witness form). *)
 Theorem ap4_min_tail_modulus_sigT : forall (delta : Real)
   (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
   (a : Real) (Ha : real_lt real_zero a) (eps : Real)
@@ -748,16 +699,18 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* K5 独有增量：log 闭式预算面两件（宿主 BudgetReal.real_pow_log_form /    *)
-(*   budget_cond_sufficient 直接使用——log 模量方程实面形与预算条件充分性     *)
-(*   的均匀读出面；系列前九件清单未涉。语句面全 Set real_lt/real_eq    *)
-(*   形，零 Prop。） ====================================================== *)
+(* The log closed-form budget pair: the host BudgetReal.real_pow_log_form *)
+(*   and budget_cond_sufficient used directly, giving the real face of    *)
+(*   the log modulus equation and the sufficiency of the log budget       *)
+(*   condition. Statement faces all Set real_lt/real_eq forms. ========== *)
+(* ============================================================ *)
 
 From Stdlib Require Import ZArith.
 From Stdlib Require Import QArith.QArith.
 Local Open Scope Q_scope.
 
-(* log(κ^n) == (n#1)·log κ（log 幂多项式恒等式的均匀读出面） *)
+(* log(k^n) == (n#1) * log k (the uniform reading of the log power
+   polynomial identity). *)
 Theorem ap4_log_pow_form : forall (delta : Real)
   (Hd2 : real_lt delta real_one) (n : nat),
   real_eq (real_log (BudgetReal.real_pow (ap4_kappa delta) n)
@@ -772,8 +725,10 @@ Proof.
            (ap4_rate_pos delta Hd2) n).
 Qed.
 
-(* 预算条件充分性: N·|log κ| > log a − log eps ⟹ a·κ^N < eps
-   （log 闭式条件的步数预算读出面——给定满足 log 条件的 N，出预算结论） *)
+(* Sufficiency of the budget condition: N * |log kappa| > log a - log eps
+   gives a * kappa^N < eps (the step-budget reading of the log closed
+   form: a given N satisfying the log condition yields the budget
+   conclusion). *)
 Theorem ap4_log_cond_budget : forall (delta a eps : Real)
   (Hd1 : real_lt real_zero delta) (Hd2 : real_lt delta real_one)
   (Ha : real_lt real_zero a) (Heps : real_lt real_zero eps) (N : nat),
@@ -792,13 +747,22 @@ Proof.
 Qed.
 
 (* ============================================================ *)
-(* 审计口：公理面（全 Closed 预期）＋可提取强证（照系列模板模式）          *)
+(* Audit: the assumption face of every theorem of this piece (each is    *)
+(*   expected to be closed under the global context).                    *)
 (* ============================================================ *)
 
+Print Assumptions ap4_ceil_div_le.
+Print Assumptions ap4_iter_step_bound.
+Print Assumptions ap4_pow_iter_comm.
+Print Assumptions ap4_pow_iter_exact_ge.
 Print Assumptions ap4_k_enum_correct.
 Print Assumptions ap4_k_enum_minimal.
 Print Assumptions ap4_k_enum_first_break.
 Print Assumptions ap4_k_enum_logface.
+Print Assumptions ap4_iter_lt_decay.
+Print Assumptions ap4_iter_lt_half.
+Print Assumptions ap4_iter_lt_q.
+Print Assumptions ap4_fuel_sufficient_gen.
 Print Assumptions ap4_fuel_sufficient_half.
 Print Assumptions ap4_fuel_sufficient_qbound.
 Print Assumptions ap4_k_enum_auto_half.
@@ -816,6 +780,7 @@ Print Assumptions ap4_min_tail_modulus_sigT.
 Print Assumptions ap4_log_pow_form.
 Print Assumptions ap4_log_cond_budget.
 
-(* 提取口：nat 面计算器四件（真 Fixpoint，无桩无截断） *)
+(* Extraction port: the four nat-face calculators (true Fixpoints, no
+   stubs, no truncation). *)
 Set Extraction Output Directory ".".
 Separate Extraction ap4_ceil_div ap4_iter ap4_pow_iter ap4_k_enum.

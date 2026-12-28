@@ -1,10 +1,23 @@
-(* ==========================================================================)
-   UpAblMetaWorld3.v — 三号亚稳世界的 TV 精确迭代
-   使命: mtw_tv_exact_iter/tv_step_exact（TV 距离的精确迭代公式）、mtw_no_mixing_below（低于阈值的非混合）、mtw_tv_lower（TV 下界）与 mtw_omd/ds 常数正性。
-   依赖: CW_ConstructiveWorld_219、UpReqAlgebra、UpReqDist、UpReqSampling。
-   对标: 二态马尔可夫链总变差的精确可解性（混合时间下界反例世界）。
-   构造性: 全件 Qed 闭合、零承认词面、无经典逻辑；语句面以 Set 层承载（序谓词与等词为 Set 值，零 Prop 泄露）。
-   编译配方: Rocq 9.1 直调 coqc -Q . "" -native-compiler no（vo 影子树同世界重编），cpu_guard 包裹限载。
+(* ==========================================================================
+   UpAblMetaWorld3.v -- Exact TV iteration for the third metastable world
+
+   Mission. Exact iteration of the total-variation distance on the two-state
+     metastable world: mtw_tv_exact_iter / mtw_tv_step_exact (the exact TV
+     iterates), mtw_no_mixing_below (no mixing below threshold),
+     mtw_tv_lower (the TV lower bound), and positivity of the constants
+     mtw_omd / mtw_ds.
+   Dependencies. ConstructiveWorld-Set backbone (S01_BaseRing .. S15_TailFEPUp),
+     UpReqAlgebra, UpReqDist.
+   References. Exact solvability of total variation for two-state Markov
+     chains -- a counterexample world for mixing-time lower bounds.
+   Constructivity. Every proof ends in Qed/Defined with explicit term-level
+     steps; no classical logic anywhere; all statements are carried at the
+     Set level (the order predicate and the equality are Set-valued; no
+     Prop leakage); the end-of-file audit reports every result Closed under
+     the global context.
+   Build. Rocq 9.1, direct: rocq c -native-compiler no -q -Q <source-seat
+     world> "" (the seventeen dependency .vo files reused read-only from that
+     world), wrapped by cpu_guard load control.
    ========================================================================== *)
 
 Require Import S01_BaseRing.
@@ -24,28 +37,37 @@ Require Import S14_B5BatchBlock.
 Require Import S15_TailFEPUp.
 Require Import UpReqAlgebra.
 Require Import UpReqDist.
-Require Import UpReqSampling.
 Import RealInterfaceEnhancedMod.
 
+(* Power rebinding (the R bridge). The baseline tree defined req_r_pow as a
+   setoid rebinding parameterized over a carrier: Fixpoint req_r_pow
+   {R : Set} {RIS : RealInterfaceEnhancedSetoid R}. This tree's interface
+   class is unparameterized over the global Real, and its native power is
+   real_r_pow (S09_EntropyReal), built from real_one/real_mult -- the very
+   values the global instance RealEnhancedReal pins for the fields one and
+   mult, so the rebinding below is definitionally the class-field power.
+   The name is bound unparameterized; statement faces are untouched. *)
+Notation req_r_pow := real_r_pow (only parsing).
+
 (* ============================================================ *)
-(* §0 常数（half/quarter/threeq）与纯代数辅件                                    *)
+(* Sec 0: constants (half/quarter/threeq) and pure algebra helpers *)
 (* ============================================================ *)
 
 Definition mtw_half : Real := inv_pos (plus one one) req_two_pos.
 Definition mtw_quarter : Real := mult mtw_half mtw_half.
 Definition mtw_threeq : Real := req_minus one mtw_quarter.
 
-(* 不可化批注（接口字段直引）：inv_pos_pos 正性字段一跳直引（req_two_pos 证书位），定义层最短形。 *)
-Lemma mtw_half_pos : lt zero mtw_half.
+(* Irreducibility note (direct interface-field use): one-hop direct use of the positivity field inv_pos_pos (certificate slot req_two_pos); shortest definitional form. *)
+Lemma mtw_half_pos : real_lt zero mtw_half.
 Proof. exact (inv_pos_pos (plus one one) req_two_pos). Defined.
 
-(* 不可化批注（接口字段直引）：req_half_twice 二参特化一跳直引。 *)
-(* quarter + quarter == half（1/4 + 1/4 = 1/2） *)
-Lemma mtw_qq_half : req (plus mtw_quarter mtw_quarter) mtw_half.
+(* Irreducibility note (direct interface-field use): one-hop direct use of the two-argument specialization req_half_twice. *)
+(* quarter + quarter == half (1/4 + 1/4 = 1/2) *)
+Lemma mtw_qq_half : real_eq (plus mtw_quarter mtw_quarter) mtw_half.
 Proof. exact (req_half_twice mtw_half req_two_pos). Defined.
 
-(* half + half == one（1/2 + 1/2 = 1） *)
-Lemma mtw_hh_one : req (plus mtw_half mtw_half) one.
+(* half + half == one (1/2 + 1/2 = 1) *)
+Lemma mtw_hh_one : real_eq (plus mtw_half mtw_half) one.
 Proof.
   apply (req_trans (plus mtw_half mtw_half)
                    (plus (mult mtw_half one) (mult mtw_half one)) one).
@@ -57,15 +79,15 @@ Proof.
   - exact (req_half_twice one req_two_pos).
 Defined.
 
-(* 不可化批注（上游两跳换轨直连）：plus_comm 换轨肢＋plus_opp 零消肢经 req_trans 复合，最短形。 *)
-Lemma mtw_oo_one_zero : req (plus (opp one) one) zero.
+(* Irreducibility note (two-hop upstream reroute, direct): the plus_comm rerouting leg and the plus_opp zero-cancellation leg composed via req_trans; shortest form. *)
+Lemma mtw_oo_one_zero : real_eq (plus (opp one) one) zero.
 Proof.
   exact (req_trans (plus (opp one) one) (plus one (opp one)) zero
            (plus_comm (opp one) one) (plus_opp one)).
 Defined.
 
-(* (a − b) + b == a *)
-Lemma mtw_minus_plus_r : forall a b : Real, req (plus (req_minus a b) b) a.
+(* (a - b) + b == a *)
+Lemma mtw_minus_plus_r : forall a b : Real, real_eq (plus (req_minus a b) b) a.
 Proof.
   intros a b. unfold req_minus.
   apply (req_trans (plus (plus a (opp b)) b) (plus a (plus (opp b) b)) a).
@@ -79,8 +101,8 @@ Proof.
     + exact (plus_zero a).
 Defined.
 
-(* one − half == half（1 − 1/2 = 1/2） *)
-Lemma mtw_moh : req (req_minus one mtw_half) mtw_half.
+(* one - half == half (1 - 1/2 = 1/2) *)
+Lemma mtw_moh : real_eq (req_minus one mtw_half) mtw_half.
 Proof.
   apply (req_trans (req_minus one mtw_half)
                    (req_minus (plus mtw_half mtw_half) mtw_half) mtw_half).
@@ -90,8 +112,8 @@ Proof.
   - exact (req_minus_plus_cancel_r mtw_half mtw_half).
 Defined.
 
-(* threeq − quarter == half（3/4 − 1/4 = 1/2）——单步差分耦合系数 *)
-Lemma mtw_3q_minus_q : req (req_minus mtw_threeq mtw_quarter) mtw_half.
+(* threeq - quarter == half (3/4 - 1/4 = 1/2) -- the one-step difference-coupling coefficient *)
+Lemma mtw_3q_minus_q : real_eq (req_minus mtw_threeq mtw_quarter) mtw_half.
 Proof.
   apply (req_trans (req_minus mtw_threeq mtw_quarter)
                    (plus one (plus (opp mtw_quarter) (opp mtw_quarter))) mtw_half).
@@ -113,8 +135,8 @@ Proof.
     + exact mtw_moh.
 Defined.
 
-(* quarter + half == threeq（1/4 + 1/2 = 3/4） *)
-Lemma mtw_q_plus_h : req (plus mtw_quarter mtw_half) mtw_threeq.
+(* quarter + half == threeq (1/4 + 1/2 = 3/4) *)
+Lemma mtw_q_plus_h : real_eq (plus mtw_quarter mtw_half) mtw_threeq.
 Proof.
   apply (req_trans (plus mtw_quarter mtw_half)
                    (plus mtw_quarter (req_minus mtw_threeq mtw_quarter)) mtw_threeq).
@@ -126,22 +148,22 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* §1 世界数据：bool 载体 + 硬编码对称常数核 + 迭代器 + TV 算子                    *)
+(* Sec 1: world data -- bool carrier + hard-coded symmetric constant kernel + iterator + TV operator *)
 (* ============================================================ *)
 
 Definition mtw_K (s s' : bool) : Real :=
   if s then (if s' then mtw_threeq else mtw_quarter)
        else (if s' then mtw_quarter else mtw_threeq).
 
-(* 不可化批注（定义性闭合×4）：mtw_K 载体 if 定义级求值后 req_refl 自反闭合，四件同形透明最短。 *)
-(* 核四参显式账：K(t,t)=3/4、K(t,f)=1/4、K(f,t)=1/4、K(f,f)=3/4 *)
-Lemma mtw_K_tt : req (mtw_K true true) mtw_threeq.
+(* Irreducibility note (definitional closure x4): the mtw_K carrier if-terms evaluate at definition level and req_refl closes by reflexivity; all four are transparent, same-shaped, shortest. *)
+(* Explicit four-entry kernel table: K(t,t)=3/4, K(t,f)=1/4, K(f,t)=1/4, K(f,f)=3/4 *)
+Lemma mtw_K_tt : real_eq (mtw_K true true) mtw_threeq.
 Proof. exact (req_refl mtw_threeq). Defined.
-Lemma mtw_K_tf : req (mtw_K true false) mtw_quarter.
+Lemma mtw_K_tf : real_eq (mtw_K true false) mtw_quarter.
 Proof. exact (req_refl mtw_quarter). Defined.
-Lemma mtw_K_ft : req (mtw_K false true) mtw_quarter.
+Lemma mtw_K_ft : real_eq (mtw_K false true) mtw_quarter.
 Proof. exact (req_refl mtw_quarter). Defined.
-Lemma mtw_K_ff : req (mtw_K false false) mtw_threeq.
+Lemma mtw_K_ff : real_eq (mtw_K false false) mtw_threeq.
 Proof. exact (req_refl mtw_threeq). Defined.
 
 Definition mtw_sumf (f : bool -> Real) : Real := plus (f true) (f false).
@@ -155,39 +177,39 @@ Fixpoint mtw_titer (n : nat) (mu : bool -> Real) : bool -> Real :=
   | Datatypes.S m => mtw_step (mtw_titer m mu)
   end.
 
-(* 点质量对 *)
+(* The point-mass pair *)
 Definition mtw_mu0 (s : bool) : Real := if s then one else zero.
 Definition mtw_nu0 (s : bool) : Real := if s then zero else one.
 
-(* TV 算子（cf2_tv 同形：(1/2)·Σ|mu−nu|） *)
+(* TV operator (same shape as cf2_tv: (1/2) * sum |mu - nu|) *)
 Definition mtw_tv (mu nu : bool -> Real) : Real :=
   mult mtw_half (mtw_sumf (fun s : bool => abs (req_minus (mu s) (nu s)))).
 
-(* 两列差分（差分耦合演化的主变量） *)
+(* The two-column differences (the main variables of the difference-coupled evolution) *)
 Definition mtw_dv (mu nu : bool -> Real) : Real := req_minus (mu true) (nu true).
 Definition mtw_df (mu nu : bool -> Real) : Real := req_minus (mu false) (nu false).
 
-(* 不可化批注（接口字段直引）：plus_zero 一跳直引（mtw_mu0 true＝one 定义透明）。 *)
-Lemma mtw_mu0_mass : req (mtw_sumf mtw_mu0) one.
+(* Irreducibility note (direct interface-field use): one-hop direct use of plus_zero (mtw_mu0 true = one is definitionally transparent). *)
+Lemma mtw_mu0_mass : real_eq (mtw_sumf mtw_mu0) one.
 Proof. exact (plus_zero one). Defined.
 
-(* 不可化批注（接口字段直引）：req_plus_zero_l 一跳直引（mtw_nu0 true 前项＝zero 定义透明）。 *)
-Lemma mtw_nu0_mass : req (mtw_sumf mtw_nu0) one.
+(* Irreducibility note (direct interface-field use): one-hop direct use of req_plus_zero_l (the left summand mtw_nu0 true = zero is definitionally transparent). *)
+Lemma mtw_nu0_mass : real_eq (mtw_sumf mtw_nu0) one.
 Proof. exact (req_plus_zero_l one). Defined.
 
 (* ============================================================ *)
-(* §2 Part 1a：行随机账（每行和 = one）+ 行互异账（非退化判据）                    *)
+(* Sec 2 / Part 1a: row-stochastic ledger (each row sums to one) + row-distinctness ledger (the non-degeneracy criterion) *)
 (* ============================================================ *)
 
-(* 位一（双中间断言）：单跳 mtw_minus_plus_r one mtw_quarter 就地重演。
-   断言一 Hdef：3/4＋1/4 换形至定义形 (1−1/4)＋1/4；断言二 Hasso：结合换轨肢。 *)
-Lemma mtw_row_t : req (mtw_sumf (mtw_K true)) one.
+(* Spot one (a pair of intermediate assertions): the one-hop chain mtw_minus_plus_r one mtw_quarter is replayed in place.
+   Assertion one Hdef: 3/4 + 1/4 rewrites to the definitional form (1 - 1/4) + 1/4; assertion two Hasso: the associativity rerouting leg. *)
+Lemma mtw_row_t : real_eq (mtw_sumf (mtw_K true)) one.
 Proof.
   unfold mtw_sumf, mtw_K.
-  assert (Hdef : req (plus mtw_threeq mtw_quarter)
+  assert (Hdef : real_eq (plus mtw_threeq mtw_quarter)
                      (plus (plus one (opp mtw_quarter)) mtw_quarter)).
   { exact (req_refl (plus (plus one (opp mtw_quarter)) mtw_quarter)). }
-  assert (Hasso : req (plus (plus one (opp mtw_quarter)) mtw_quarter)
+  assert (Hasso : real_eq (plus (plus one (opp mtw_quarter)) mtw_quarter)
                       (plus one (plus (opp mtw_quarter) mtw_quarter))).
   { exact (req_sym (plus one (plus (opp mtw_quarter) mtw_quarter))
                    (plus (plus one (opp mtw_quarter)) mtw_quarter)
@@ -209,7 +231,7 @@ Proof.
           (plus_zero one)))).
 Defined.
 
-Lemma mtw_row_f : req (mtw_sumf (mtw_K false)) one.
+Lemma mtw_row_f : real_eq (mtw_sumf (mtw_K false)) one.
 Proof.
   apply (req_trans (mtw_sumf (mtw_K false))
                    (plus mtw_threeq mtw_quarter) one).
@@ -217,22 +239,22 @@ Proof.
   - exact mtw_row_t.
 Defined.
 
-(* 行互异：第 true 列 3/4 ≠ 1/4——与 AID 的核行全同病灶正面对照 *)
-Lemma mtw_rows_ne : Not (req mtw_threeq mtw_quarter).
+(* Row distinctness: the true column holds 3/4 against 1/4 -- the deliberate contrast with the companion world whose kernel rows are all identical *)
+Lemma mtw_rows_ne : Not (real_eq mtw_threeq mtw_quarter).
 Proof.
   intro H.
-  assert (Hq1 : req (plus mtw_quarter mtw_quarter) one).
+  assert (Hq1 : real_eq (plus mtw_quarter mtw_quarter) one).
   { apply (req_trans (plus mtw_quarter mtw_quarter)
                      (plus mtw_threeq mtw_quarter) one).
     - exact (req_sym (plus mtw_threeq mtw_quarter) (plus mtw_quarter mtw_quarter)
                (req_plus_compat mtw_threeq mtw_quarter mtw_quarter mtw_quarter
                   H (req_refl mtw_quarter))).
     - exact mtw_row_t. }
-  assert (Hho : req mtw_half one).
+  assert (Hho : real_eq mtw_half one).
   { apply (req_trans mtw_half (plus mtw_quarter mtw_quarter) one).
     - exact (req_sym (plus mtw_quarter mtw_quarter) mtw_half mtw_qq_half).
     - exact Hq1. }
-  assert (H33 : req (plus one one) one).
+  assert (H33 : real_eq (plus one one) one).
   { apply (req_trans (plus one one) (plus mtw_half mtw_half) one).
     - exact (req_plus_compat one mtw_half one mtw_half
                (req_sym mtw_half one Hho) (req_sym mtw_half one Hho)).
@@ -244,10 +266,10 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* §3 幂的正性（几何衰减基准 (1/2)^n > 0）                                       *)
+(* Sec 3: positivity of powers (the geometric decay base (1/2)^n > 0) *)
 (* ============================================================ *)
 
-Lemma mtw_rpow_pos : forall n : nat, lt zero (req_r_pow mtw_half n).
+Lemma mtw_rpow_pos : forall n : nat, real_lt zero (req_r_pow mtw_half n).
 Proof.
   intro n. induction n as [| n IH].
   - exact one_pos.
@@ -255,12 +277,12 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* §4 差分耦合机器：质量守恒 → 补元 → df = −dv → dv 单步半缩                       *)
+(* Sec 4: the difference-coupling machine: mass conservation -> complement -> df = -dv -> one-step halving of dv *)
 (* ============================================================ *)
 
-(* 质量守恒：行随机核保持总质量（自含归纳，对任意分布 mu） *)
+(* Mass conservation: the row-stochastic kernel preserves total mass (self-contained induction, valid for an arbitrary distribution mu) *)
 Lemma mtw_mass_iter : forall (n : nat) (mu : bool -> Real),
-  req (mtw_sumf mu) one -> req (mtw_sumf (mtw_titer n mu)) one.
+  real_eq (mtw_sumf mu) one -> real_eq (mtw_sumf (mtw_titer n mu)) one.
 Proof.
   intro n. induction n as [| n IH]; intros mu Hm.
   - exact Hm.
@@ -328,25 +350,25 @@ Proof.
            ++ exact (IH mu Hm).
 Defined.
 
-(* 补元提取：总质量 one 的二列分布，第二列 == one − 第一列 *)
+(* Complement extraction: in a two-column distribution of total mass one, the second column equals one minus the first *)
 Lemma mtw_compl : forall mu : bool -> Real,
-  req (mtw_sumf mu) one -> req (mu false) (req_minus one (mu true)).
+  real_eq (mtw_sumf mu) one -> real_eq (mu false) (req_minus one (mu true)).
 Proof.
   intros mu Hm. unfold mtw_sumf in Hm.
-  assert (Hbase : req (plus (opp one) (plus (mu true) (mu false))) zero).
+  assert (Hbase : real_eq (plus (opp one) (plus (mu true) (mu false))) zero).
   { exact (req_trans (plus (opp one) (plus (mu true) (mu false)))
                      (plus (opp one) one) zero
              (req_plus_compat (opp one) (opp one)
                 (plus (mu true) (mu false)) one (req_refl (opp one)) Hm)
              mtw_oo_one_zero). }
-  assert (Ha : req (plus (plus (opp one) (mu true)) (mu false)) zero).
+  assert (Ha : real_eq (plus (plus (opp one) (mu true)) (mu false)) zero).
   { exact (req_trans (plus (plus (opp one) (mu true)) (mu false))
                      (plus (opp one) (plus (mu true) (mu false))) zero
              (req_sym (plus (opp one) (plus (mu true) (mu false)))
                       (plus (plus (opp one) (mu true)) (mu false))
                       (plus_assoc (opp one) (mu true) (mu false)))
              Hbase). }
-  assert (Hc : req (plus (plus (opp one) (mu true)) (req_minus one (mu true))) zero).
+  assert (Hc : real_eq (plus (plus (opp one) (mu true)) (req_minus one (mu true))) zero).
   { exact (req_trans (plus (plus (opp one) (mu true)) (req_minus one (mu true)))
                      (plus (plus (opp one) one) (plus (mu true) (opp (mu true)))) zero
              (req_plus_swap_mid (opp one) (mu true) one (opp (mu true)))
@@ -360,16 +382,16 @@ Proof.
            (req_minus one (mu true)) Ha Hc).
 Defined.
 
-(* 差分副本：第二列差 == −第一列差（质量守恒 + 补元的推论，零归纳） *)
+(* The difference reflection: the second-column difference equals minus the first-column difference (a consequence of mass conservation + complement extraction; no induction) *)
 Lemma mtw_df_opp_dv : forall n : nat,
-  req (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  real_eq (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
       (opp (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))).
 Proof.
   intro n.
-  assert (HX : req ((mtw_titer n mtw_mu0) false)
+  assert (HX : real_eq ((mtw_titer n mtw_mu0) false)
                    (req_minus one ((mtw_titer n mtw_mu0) true))).
   { exact (mtw_compl (mtw_titer n mtw_mu0) (mtw_mass_iter n mtw_mu0 mtw_mu0_mass)). }
-  assert (HY : req ((mtw_titer n mtw_nu0) false)
+  assert (HY : real_eq ((mtw_titer n mtw_nu0) false)
                    (req_minus one ((mtw_titer n mtw_nu0) true))).
   { exact (mtw_compl (mtw_titer n mtw_nu0) (mtw_mass_iter n mtw_nu0 mtw_nu0_mass)). }
   apply (req_trans (req_minus ((mtw_titer n mtw_mu0) false) ((mtw_titer n mtw_nu0) false))
@@ -409,9 +431,9 @@ Proof.
                                       ((mtw_titer n mtw_nu0) true))).
 Defined.
 
-(* 单步差分耦合（泛型）：dv 走核第 true 列的行差系数、df 走第 false 列的 *)
+(* One-step difference coupling (generic): dv picks up the row-difference coefficient of the kernel's true column, df the one of the false column *)
 Lemma mtw_dv_step_gen : forall x y : bool -> Real,
-  req (mtw_dv (mtw_step x) (mtw_step y))
+  real_eq (mtw_dv (mtw_step x) (mtw_step y))
       (plus (mult (mtw_dv x y) (mtw_K true true))
             (mult (mtw_df x y) (mtw_K false true))).
 Proof.
@@ -442,9 +464,9 @@ Proof.
              (req_minus_factor_pt (x false) (y false) (mtw_K false true))).
 Defined.
 
-(* 常数尾件：h·(3/4) − h·(1/4) == h·(1/2) == (1/2)·h *)
+(* Constant tail lemma: h*(3/4) - h*(1/4) == h*(1/2) == (1/2)*h *)
 Lemma mtw_h_3q_q_half : forall h : Real,
-  req (plus (mult h mtw_threeq) (opp (mult h mtw_quarter))) (mult mtw_half h).
+  real_eq (plus (mult h mtw_threeq) (opp (mult h mtw_quarter))) (mult mtw_half h).
 Proof.
   intro h.
   apply (req_trans (plus (mult h mtw_threeq) (opp (mult h mtw_quarter)))
@@ -459,9 +481,9 @@ Proof.
     + exact (mult_comm h mtw_half).
 Defined.
 
-(* 主归纳：dv(n) == (1/2)^n（单步差分耦合 + 副本，全显式） *)
+(* Main induction: dv(n) == (1/2)^n (one-step difference coupling + the reflection lemma, fully explicit) *)
 Lemma mtw_dv_iter : forall n : nat,
-  req (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  real_eq (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
       (req_r_pow mtw_half n).
 Proof.
   intro n. induction n as [| n IH].
@@ -469,7 +491,7 @@ Proof.
              (req_plus_compat one one (opp zero) zero
                 (req_refl one) reqd_opp_zero)
              (plus_zero one)).
-  - assert (Hdf : req (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  - assert (Hdf : real_eq (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
                       (opp (req_r_pow mtw_half n))).
     { exact (req_trans (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
                        (opp (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
@@ -523,17 +545,17 @@ Proof.
 Defined.
 
 Lemma mtw_df_iter : forall n : nat,
-  req (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  real_eq (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
       (opp (req_r_pow mtw_half n)).
 Proof.
   intro n.
-  (* 位二（中间项显式命名）：副本支 Hmir＝mtw_df_opp_dv n（补元副本）、
-     取负支 Hneg＝req_opp_compat 运载 mtw_dv_iter n（幂律），两个合取肢显式命名，
-     req_trans 复合闭合重演。 *)
-  assert (Hmir : req (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  (* Spot two (intermediates named explicitly): the reflection branch Hmir = mtw_df_opp_dv n (the complement reflection),
+     the negation branch Hneg = req_opp_compat carrying mtw_dv_iter n (the power law); both conjunction branches named explicitly,
+     composed via req_trans to close the replay. *)
+  assert (Hmir : real_eq (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
                      (opp (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))).
   { exact (mtw_df_opp_dv n). }
-  assert (Hneg : req (opp (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
+  assert (Hneg : real_eq (opp (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
                      (opp (req_r_pow mtw_half n))).
   { exact (req_opp_compat (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
                           (req_r_pow mtw_half n) (mtw_dv_iter n)). }
@@ -544,13 +566,13 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* §5 Part 1b+2+3：TV₀ 正性 · 精确迭代 · 步恒等 · 下界                            *)
+(* Sec 5 / Parts 1b+2+3: TV0 positivity, exact iteration, step identity, lower bound *)
 (* ============================================================ *)
 
-(* TV₀ == one（点质量对） *)
-Lemma mtw_tv0_one : req (mtw_tv mtw_mu0 mtw_nu0) one.
+(* TV0 == one (the point-mass pair) *)
+Lemma mtw_tv0_one : real_eq (mtw_tv mtw_mu0 mtw_nu0) one.
 Proof.
-  assert (Ha1 : req (abs (req_minus (mtw_mu0 true) (mtw_nu0 true))) one).
+  assert (Ha1 : real_eq (abs (req_minus (mtw_mu0 true) (mtw_nu0 true))) one).
   { exact (req_trans (abs (req_minus one zero)) (abs one) one
              (req_abs_compat (req_minus one zero) one
                 (req_trans (plus one (opp zero)) (plus one zero) one
@@ -558,8 +580,8 @@ Proof.
                       (req_refl one) reqd_opp_zero)
                    (plus_zero one)))
              (abs_pos one one_pos)). }
-  assert (Ha2 : req (abs (req_minus (mtw_mu0 false) (mtw_nu0 false))) one).
-  { exact (req_trans (abs (req_minus zero one)) (abs (opp one)) one
+  assert (Ha2 : real_eq (abs (req_minus (mtw_mu0 false) (mtw_nu0 false))) one).
+  { exact (req_trans (abs (req_minus zero one)) (abs one) one
              (req_trans (abs (req_minus zero one)) (abs (opp one)) (abs one)
                 (req_abs_compat (req_minus zero one) (opp one)
                    (req_plus_zero_l (opp one)))
@@ -580,34 +602,34 @@ Proof.
              (inv_pos_correct (plus one one) req_two_pos)).
 Defined.
 
-(* 不可化批注（接口字段一跳链）：lt_id_r 右端换值＋同件 mtw_tv0_one 换形＋one_pos 证书闭合。 *)
-(* Part 1c：TV₀ 严格正（非退化判据之电视面） *)
-Lemma mtw_tv0_pos : lt zero (mtw_tv mtw_mu0 mtw_nu0).
+(* Irreducibility note (one-hop interface-field chain): lt_id_r right-end value substitution + same-file mtw_tv0_one reshaping + one_pos certificate to close. *)
+(* Part 1c: TV0 strictly positive (the TV face of the non-degeneracy criterion) *)
+Lemma mtw_tv0_pos : real_lt zero (mtw_tv mtw_mu0 mtw_nu0).
 Proof.
   exact (lt_id_r zero one (mtw_tv mtw_mu0 mtw_nu0)
            (req_sym (mtw_tv mtw_mu0 mtw_nu0) one mtw_tv0_one) one_pos).
 Defined.
 
-(* TV(n) == (1/2)^n（精确迭代主账） *)
+(* TV(n) == (1/2)^n (the main exact-iteration ledger) *)
 Lemma mtw_tv_iter_rpow : forall n : nat,
-  req (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  real_eq (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
       (req_r_pow mtw_half n).
 Proof.
   intro n.
-  assert (Hdv : req (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  assert (Hdv : real_eq (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
                     (req_r_pow mtw_half n)).
   { exact (mtw_dv_iter n). }
-  assert (Hdf : req (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  assert (Hdf : real_eq (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
                     (opp (req_r_pow mtw_half n))).
   { exact (mtw_df_iter n). }
-  assert (Ha1 : req (abs (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
+  assert (Ha1 : real_eq (abs (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
                     (req_r_pow mtw_half n)).
   { exact (req_trans (abs (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
                      (abs (req_r_pow mtw_half n)) (req_r_pow mtw_half n)
              (req_abs_compat (mtw_dv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
                              (req_r_pow mtw_half n) Hdv)
              (abs_pos (req_r_pow mtw_half n) (mtw_rpow_pos n))). }
-  assert (Ha2 : req (abs (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
+  assert (Ha2 : real_eq (abs (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
                     (req_r_pow mtw_half n)).
   { exact (req_trans (abs (mtw_df (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)))
                      (abs (req_r_pow mtw_half n)) (req_r_pow mtw_half n)
@@ -661,9 +683,9 @@ Proof.
         -- exact (req_mult_one_l (req_r_pow mtw_half n)).
 Defined.
 
-(* Part 3 甲：TV(n) == (1/2)^n · TV₀（AID 的 mtl_tv_lower 同形在此世界为真之精确版） *)
+(* Part 3a: TV(n) == (1/2)^n * TV0 (the exact form: the same-shape statement behind mtl_tv_lower is TRUE in this world) *)
 Theorem mtw_tv_exact_iter : forall n : nat,
-  req (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
+  real_eq (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))
       (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0)).
 Proof.
   intro n.
@@ -682,9 +704,9 @@ Proof.
                (req_sym (mtw_tv mtw_mu0 mtw_nu0) one mtw_tv0_one)).
 Defined.
 
-(* Part 2：TV(S n) == (1/2)·TV(n)（步恒等——(1/2)^n 幂律的定义级一步） *)
+(* Part 2: TV(S n) == (1/2) * TV(n) (the step identity -- the definitional one step of the (1/2)^n power law) *)
 Theorem mtw_tv_step_exact : forall n : nat,
-  req (mtw_tv (mtw_titer (Datatypes.S n) mtw_mu0) (mtw_titer (Datatypes.S n) mtw_nu0))
+  real_eq (mtw_tv (mtw_titer (Datatypes.S n) mtw_mu0) (mtw_titer (Datatypes.S n) mtw_nu0))
       (mult mtw_half (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0))).
 Proof.
   intro n.
@@ -711,12 +733,12 @@ Proof.
                         (mtw_tv_exact_iter n))).
 Defined.
 
-(* Part 3 乙：混合时间下界（AID 的 mtl_no_mixing_refuted 同形语句在此世界为真）：
-   预算 B 严格小于 (1/2)^n·TV₀ 则 B 严格小于 TV(n)——未混合窗下界成立。 *)
-(* 不可化批注（接口字段一跳链）：lt_id_r＋同件 mtw_tv_exact_iter 换形，前提 H 直接匹配闭合。 *)
+(* Part 3b: the mixing-time lower bound (the same-shape statement behind
+   mtl_no_mixing_refuted is TRUE in this world): a budget B strictly below (1/2)^n * TV0 is strictly below TV(n) -- the not-yet-mixed window lower bound holds. *)
+(* Irreducibility note (one-hop interface-field chain): lt_id_r + same-file mtw_tv_exact_iter reshaping; the premise H closes by direct matching. *)
 Theorem mtw_no_mixing_below : forall (n : nat) (B : Real),
-  lt B (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0)) ->
-  lt B (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)).
+  real_lt B (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0)) ->
+  real_lt B (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)).
 Proof.
   intros n B H.
   exact (lt_id_r B (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0))
@@ -726,11 +748,11 @@ Proof.
                    (mtw_tv_exact_iter n)) H).
 Defined.
 
-(* 跨世界对照正件：le ((1/2)^n·TV₀) (TV(n))（AID 的 mtl_refute_lower 同形语句
-   在此世界为真——精确等值经 le 的 req 支直供，零 Or 分裂） *)
-(* 不可化批注（接口字段一跳链）：lt_le_iff inr 支＋同件 mtw_tv_exact_iter 换形，零 Or 分裂。 *)
+(* Cross-world comparison piece: real_le ((1/2)^n * TV0) (TV(n)) (the same-shape statement
+   behind mtl_refute_lower is TRUE in this world -- the exact equality feeds the real_eq branch of real_le directly, with no Or splitting) *)
+(* Irreducibility note (one-hop interface-field chain): the inr branch of lt_le_iff + same-file mtw_tv_exact_iter reshaping; no Or splitting. *)
 Theorem mtw_tv_lower : forall n : nat,
-  le (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0))
+  real_le (mult (req_r_pow mtw_half n) (mtw_tv mtw_mu0 mtw_nu0))
      (mtw_tv (mtw_titer n mtw_mu0) (mtw_titer n mtw_nu0)).
 Proof.
   intro n.
@@ -742,22 +764,22 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* §6 Part 4（量力）：率常数与 minorization 常数证书                              *)
-(*   率常数 omd := 1/2（= 第二特征值 = TV 收缩率，与 cf2 的 omd:=1−δ* 解耦）；      *)
-(*   minorization 常数 ds := 1/4（= 核最小元）。正性证书全 Q 可判定。              *)
+(* Sec 6 / Part 4 (as far as the world reaches): rate constant and minorization-constant certificates *)
+(*   rate constant omd := 1/2 (= second eigenvalue = TV contraction rate, decoupled from the cf2 omd := 1 - delta_star); *)
+(*   minorization constant ds := 1/4 (= kernel minimum). All positivity certificates are decidable. *)
 (* ============================================================ *)
 
 Definition mtw_omd : Real := mtw_half.
 Definition mtw_ds : Real := mtw_quarter.
 
-(* 不可化批注（同件已证件单跳直引）：mtw_omd:=mtw_half 定义透明，mtw_half_pos 直接匹配。 *)
-Lemma mtw_omd_pos : lt zero mtw_omd.
+(* Irreducibility note (one-hop direct use of a same-file proved lemma): mtw_omd := mtw_half is definitionally transparent and mtw_half_pos matches directly. *)
+Lemma mtw_omd_pos : real_lt zero mtw_omd.
 Proof. exact mtw_half_pos. Defined.
 
-(* 位三（引擎体整体内联）：mult_positive 投影位就地重演（模板
-   S07_RealSetoidExpLog.v:6969 real_mult_positive；本件 lt/mult/zero 与柯西层
-   字段 eq_refl 直通）：0·h ≡ 0 换序桥＋real_mult_lt_compat 闭合。 *)
-Lemma mtw_ds_pos : lt zero mtw_ds.
+(* Spot three (the engine body inlined wholesale): the mult_positive projection slot replayed in place (template
+   S07_RealSetoidExpLog.v:6969 real_mult_positive; this file's real_lt/mult/zero are eq_refl-interchangeable with the
+   Cauchy-layer fields): the 0*h = 0 reordering bridge plus real_mult_lt_compat to close. *)
+Lemma mtw_ds_pos : real_lt zero mtw_ds.
 Proof.
   unfold mtw_ds, mtw_quarter.
   apply (real_eq_lt_lt zero (mult zero mtw_half) (mult mtw_half mtw_half)).
@@ -769,7 +791,7 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* 公理面自审：全件 Closed（零新假设）                                             *)
+(* Global-context self-audit: the whole file stays Closed (zero new assumptions) *)
 (* ============================================================ *)
 
 Print Assumptions mtw_half_pos.
@@ -805,3 +827,4 @@ Print Assumptions mtw_no_mixing_below.
 Print Assumptions mtw_tv_lower.
 Print Assumptions mtw_omd_pos.
 Print Assumptions mtw_ds_pos.
+

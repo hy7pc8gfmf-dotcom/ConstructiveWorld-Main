@@ -1,22 +1,21 @@
-(* ==========================================================================)
-   abl_R2Bishop_unfinished_01.v — R2BishopLogSel 未竟项闭合消融件
-   使命: 独立闭合 ConstructiveWorld_Live/R2BishopLogSel.v 头注【R2-B 未竟项】两件：
-     ① rb_le_b_mult_r（≤_B 右乘保序）：前件 real_le real_zero c 两支——
-       strict 支证人 e' := eps·(real_inv_pos c)（正性由 real_mult_positive 链），
-       real_mult_lt_compat 右乘 + rb_mult_plus_distr_r 分配 + klst_r_pqx_eq_q
-       （c·(eps·cinv)==eps 经 real_mult_comm 回环）换形；
-       eq 支 real_eq_mult_compat 两侧归零（rb_mult_zero_r），0 < y·c+eps 由
-       real_eq_lt_lt 沿 y·c==0 运输 real_lt_plus_r_zero。
-     ② rb_valid_up（klc 向上谱系/有效站向上闭合）：klc_closed_powb_mono κ j j''
-       (inl Hk0) (inl Hk1) Hjj 直给 (1−κ)^{j''} ≤_B (1−κ)^j，经 rb_le_b_mult_r
-       右乘 TV0 + real_le_b_trans 串联有效站。
-   源件: ConstructiveWorld_Live/R2BishopLogSel.v:L303-310 未竟项自注路线。
-   依赖: 基座链 S01_BaseRing 至 S15_TailFEPUp、UpRealLeB、UpRealLeB2、G07_KLWall、
-     KLWallClosed、R2BishopLogSel；Stdlib Extraction。
-   构造性: 全件 Qed 闭合；语句面 Set 层承载（real_lt/real_le/real_le_b/sigT），
-     零经典逻辑零承认词面；提取后 Obj.magic 计数应为 0。
-   编译配方: 隔离池依赖件真拷贝，cpu_guard 包裹 rocq c -Q <池> "" 本件。
-   ========================================================================== *)
+(* ========================================================================= *)
+(* Module   : abl_R2Bishop_unfinished_01                                     *)
+(* Mission. Closes the two open items annotated in the header of             *)
+(*   R2BishopLogSel.v. First, rb_le_b_mult_r: right multiplication by a      *)
+(*   nonnegative real preserves the Bishop order real_le_b. Second,          *)
+(*   rb_valid_up: rb_valid_at is upward closed along the exponent lattice,   *)
+(*   so a valid station at exponent j stays valid at every j'' >= j.         *)
+(* Dependencies. S01_BaseRing through S15_TailFEPUp, UpRealLeB,              *)
+(*   UpRealLeB2, G07_KLWall, KLWallClosed, R2BishopLogSel;                   *)
+(*   Stdlib Extraction.                                                      *)
+(* References. R2BishopLogSel.v, lines 303 to 310, self-annotated open-item  *)
+(*   route.                                                                  *)
+(* Constructivity. All conclusions live in Set (real_lt, real_le,            *)
+(*   real_le_b, sigT); proofs are constructive, ending Defined; zero         *)
+(*   axioms, zero admits, no classical extensions.                           *)
+(* Build. rocq c -native-compiler no -q -Q <Set Live root> ""                *)
+(*   abl_R2Bishop_unfinished_01.v                                            *)
+(* ========================================================================= *)
 
 From Stdlib Require Import Extraction.
 Require Import S01_BaseRing.
@@ -42,15 +41,18 @@ Require Import R2BishopLogSel.
 
 Open Scope nat_scope.
 
-(* ============================================================ *)
-(* Part A：rb_le_b_mult_r —— ≤_B 右乘保序（未竟项①）                     *)
-(*   前件 real_le 0 c（Set 层 Or 编码）两支：                              *)
-(*   strict 支：证人 e' := eps·inv(c)（正性由 real_mult_positive 链），   *)
-(*     real_mult_lt_compat 右乘 + rb_mult_plus_distr_r 分配 +            *)
-(*     klst_r_pqx_eq_q（c·(eps·cinv)==eps 经 real_mult_comm 回环）换形。  *)
-(*   eq 支：c==0 两侧归零（real_eq_mult_compat + rb_mult_zero_r），       *)
-(*     0 < y·c+eps 由 real_eq_lt_lt 沿 y·c==0 运输 real_lt_plus_r_zero。  *)
-(* ============================================================ *)
+(* ======================================================================== *)
+(* Section 1. rb_le_b_mult_r: right multiplication preserves real_le_b.     *)
+(*   The premise real_le real_zero c (a Set-level Or) splits in two.        *)
+(*   Strict branch: the gap witness is e' := eps * real_inv_pos c, whose    *)
+(*   positivity comes from the real_mult_positive chain;                    *)
+(*   real_mult_lt_compat performs the right multiplication,                 *)
+(*   rb_mult_plus_distr_r redistributes, and klst_r_pqx_eq_q rewrites       *)
+(*   c * (eps * cinv) == eps, closed by real_mult_comm.                     *)
+(*   Equality branch: c == 0 zeroes both sides through                      *)
+(*   real_eq_mult_compat and rb_mult_zero_r; real_eq_lt_lt then transports  *)
+(*   real_lt_plus_r_zero along y*c == 0 to give 0 < y*c + eps.              *)
+(* ======================================================================== *)
 
 Lemma rb_le_b_mult_r : forall (x y c : Real),
   real_le_b x y -> real_le real_zero c ->
@@ -60,7 +62,7 @@ Proof.
   unfold real_le_b in Hxy. unfold real_le_b.
   intros eps Heps.
   destruct Hc as [Hcpos | Hceq].
-  - (* strict 支：0 < c *)
+  - (* strict branch: 0 < c *)
     assert (Hcinvpos : real_lt real_zero (real_inv_pos c Hcpos))
       by exact (real_inv_pos_pos c Hcpos).
     assert (Hepos : real_lt real_zero
@@ -93,7 +95,7 @@ Proof.
               (real_mult y c) eps).
       * apply real_eq_refl.
       * exact Hmeps.
-  - (* eq 支：c == 0 *)
+  - (* equality branch: c == 0 *)
     assert (Hxz : real_eq (real_mult x c) real_zero).
     { apply (real_eq_trans (real_mult x c) (real_mult x real_zero) real_zero).
       - exact (RealSetoid.real_eq_mult_compat x c x real_zero (real_eq_refl x)
@@ -113,13 +115,16 @@ Proof.
             (real_plus (real_mult y c) eps)).
     + exact Hxz.
     + exact Hple.
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* Part B：rb_valid_up —— klc 向上谱系（未竟项②：有效站向上闭合）        *)
-(*   klc_closed_powb_mono 给 (1−κ)^{j''} ≤_B (1−κ)^j（0≤κ≤1 全域，        *)
-(*   免序判定），rb_le_b_mult_r 右乘 TV0 后 real_le_b_trans 串联有效站。  *)
-(* ============================================================ *)
+(* ======================================================================== *)
+(* Section 2. rb_valid_up: validity of a klc station is upward closed.      *)
+(*   klc_closed_powb_mono gives (1 - kappa)^(j'') <=_B (1 - kappa)^j over   *)
+(*   the full range 0 <= kappa <= 1 (no ordering decision needed);          *)
+(*   rb_le_b_mult_r multiplies through by TV0 and real_le_b_trans chains    *)
+(*   the validity station from exponent j up to j''.                        *)
+(*   rb_valid_at packages the bound as a Set-carried statement.             *)
+(* ======================================================================== *)
 
 Definition rb_valid_at (kappa TV0 budget : Real) (k : nat) : Set :=
   real_le_b (rb_gval kappa TV0 k) budget.
@@ -136,11 +141,12 @@ Proof.
           (rb_le_b_mult_r (powb_pow (rb_delta0 kappa) j'')
                           (powb_pow (rb_delta0 kappa) j) TV0 Hmono HTV0)
           Hvalid).
-Qed.
+Defined.
 
-(* ============================================================ *)
-(* 检验审计：提取后 Obj.magic 计数应为 0；语句假设闭包应全封闭             *)
-(* ============================================================ *)
+(* ======================================================================== *)
+(* Section 3. Audit: the extracted OCaml must carry Obj.magic count 0, and  *)
+(*   every statement must be closed under the global context.               *)
+(* ======================================================================== *)
 
 Extraction "abl_R2Bishop_unfinished_01_G3.ml" rb_le_b_mult_r rb_valid_up.
 

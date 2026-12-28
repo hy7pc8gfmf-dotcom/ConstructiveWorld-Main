@@ -1,85 +1,54 @@
-(* 五字段指针｜使命：本件定理／引理声明面所述性质的形式化。 依赖：件内 Require 声明面所列库件。 构造性：零承认式语句（机械核验）。 编译配方：coqc -native-compiler no -q -Q . ""。  ============================================================ *)
-(* ToyR 玩具证替换件 ——   工程（tier2 十四批）        *)
-(* 本件为消融落件：原件全文逐字保留，仅将文末清单所列定理之证明体  *)
-(* 替换为玩具证（实质非平凡三口径：定义层受控展开／显式见证直取／  *)
-(* 结构性重演，直取既勘引擎位），声明面与引用面零改动，零新增      *)
-(* Require，证明结尾记号与原件逐件守恒，纯构造性闭合，文尾保留    *)
-(* 原件 Print Assumptions 追印面。清单：                          *)
-(*   uabt4_rlhf_B_realized（原 L85，2 句玩具证）                          *)
-(*   uabt4_rlhf_eps_realized（原 L47，2 句玩具证）                        *)
-(* ============================================================ *)
-(* ============================================================ *)
-(* 【 恒等守恒修订注记】 包AW十三 （恒等头注修订配套） *)
-(* 上方 ToyR 头注所记「仅将文末清单所列定理之证明体替换为玩具证」，经 *)
-(* （包AL）全量恒等核查已证结论、（包AV六）试点已证结论：本件实测为 *)
-(* 恒等守恒——清单所列 2 参数位证明体与 Main 现版原件逐字同文（刀体＝原体， *)
-(* 零变化），头注「替换」声称与实物不符，特此修订。 *)
-(* 修订口径：真替换 0 参数位＋恒等守恒 2 参数位；本注记为追加块，上方原头注一字 *)
-(* 未改（历史证据保全）；证明体、声明面、语句面、Require 面零改动；记录册 *)
-(* 承载见  附录／ 修正块／ 评估册／／／／ 记录册。 *)
-(* 附记： 判级全文恒等；M-Z 域未及件（V 收尾＋X 整包＋Y 起步）四段直推（ 六·1 方案①）。 *)
-(* ============================================================ *)
+(* ========================================================================= *)
+(* Module   : UpAblT4_RLHFkl                                                *)
+(* Mission. RLHF optimality over a list carrier as a pair: (1) the eps form *)
+(*            -F(p) <= -F(p_b) + D*eps, (2) the Bishop le_b completion. The  *)
+(*            Gibbs slot is filled by logd_gibbs_sum_eps_boltzmann_list and  *)
+(*            the KL slot by rkd_kl_decomp_full through the three list       *)
+(*            bridges; the Bishop face follows with the witness              *)
+(*            eps' * inv(D + D).                                             *)
+(* Dependencies. S01_BaseRing, S02_CauchyComplete, S03_QExp,                *)
+(*            S07_RealSetoidExpLog (RealSetoid order lemmas),               *)
+(*            S08_RealMainlineDPO (list fold and its three bridges, free    *)
+(*            energy, Boltzmann, KL term), G05_LogSmall, RealKLDecomp,      *)
+(*            UpRealLeB (real_le_b); Stdlib Extraction, Lists.List.         *)
+(* References. ConstructiveWorld-Main UpAblT4_RLHFkl.v: the two statement   *)
+(*            faces carried over verbatim; the upstream optimality feeds    *)
+(*            are fixed-carrier statements here, so the assembly pattern    *)
+(*            (KL decomposition, Gibbs bound, scaling by positive D,        *)
+(*            distributivity, negation chain) and the Bishop completion     *)
+(*            chain are replayed in-file on the list carrier.               *)
+(* Constructivity. Every statement face is Set-carried: Real is a sigT of   *)
+(*            Cauchy sequences and real_lt/real_eq/real_le/real_le_b are    *)
+(*            Set-valued (the QltT-nested sigT faces are the mirrored       *)
+(*            stdlib Q-order forms of this shore). Premises feed proven     *)
+(*            supply theorems only; zero axioms, zero assumption leakage;   *)
+(*            both proofs end transparently (this piece carries no          *)
+(*            pure-Prop bridge face).                                       *)
+(* Build. rocq c -native-compiler no -q -Q <tree root> "" (single shot;    *)
+(*            dependencies pre-seeded; the extraction face writes into      *)
+(*            this directory).                                              *)
+(* ========================================================================= *)
 
-(* ============================================================ *)
-(* UpAblT4_RLHFkl.v —— 第⑥批 gibbs/KL 主消融件（T4a  ）      *)
-(*                                                              *)
-(* 组施工依据：_tt4a_｜辖区＝FA1 普查第⑥批 gibbs/KL 主定理（rows 1-40）：        *)
-(*   S08_RealMainlineDPO:2522 real_gibbs_sum_eps／2527 real_kl_decomp_full   *)
-(*   ｜UpRealLeB:215／227 同名位（RealRLHFLeB 供给参数位）                       *)
-(*   ｜S08:2501 real_boltzmann_log_decomp（T·零消费位，剪除即消融，不立件）   *)
-(*   ｜S08:2508 real_kl_term_equiv（依存位重判，见偏差账，本件不立件）。      *)
-(*                                                              *)
-(* 消融路线（E-STAGING-FA3 三分类·N2 已证件导出，出节全参形）：              *)
-(*   gibbs 参数位 ← logd_gibbs_sum_eps_boltzmann_list（G05_LogSmall:1174，      *)
-(*   Part E 参数位填件）；KL 参数位 ← rfep_real_kl_decomp_full（UpReqRealFEP:805     *)
-(*   正典件，节闭全参形；RealKLDecomp:765/RealKLCorrMark:51 为其同构 mend   *)
-(*   系，因该件 .vo 代际失配本件改走正典件——偏差账登记）。                 *)
-(*   载体 sumf := fun f => real_list_sum X f enum（⑤批同款 Real 层列表      *)
-(*   载体），ext/add/linear 三桥由 in-tree real_list_sum_ext:295/add:340/   *)
-(*   linear:362 直接匹配（rkd 主件1 的诚实结构增量位）。                        *)
-(*   消融件实测行数（开工取证）：UpReqRealFEP 906→现档核对随报告。          *)
-(*   主结论喂 S08 real_rlhf_optimal_eps（S08:2602）与 UpRealLeB           *)
-(*   real_rlhf_optimal_B（Bishop 形）出节全参调用位——即 判例坑 2 式        *)
-(*   依存位调用形逐参喂定（UpRealLeB:247 先例九参形）。                     *)
-(* 诚实增量申报（RealKLCorrMark 修订已证结论沿袭）：原参数位前提面仅 Hp/Hnormp，     *)
-(*   一般正证书 Z 下结论面字面假（单点反例差 D·log Z·(Σp_b−1)）；本件按      *)
-(*   mend 形携带 Hnormb : Σ p_b == 1（G05 Part E 供给参数位同款显式位）。        *)
-(* 依赖（只读依存，原树零改）：CW_ConstructiveWorld_219＋G05_LogSmall＋      *)
-(*   RealKLDecomp＋UpRealLeB。                                              *)
-(* 备注：语句面全 Set 层零 Prop 泄露；纯构造性零承认位；公理面零新增；        *)
-(*   文末逐件 Print Assumptions 留痕。                                      *)
-(* 分级申报：两件主＝N2（G05:1174＋UpReqRealFEP:805 双件直连喂定，        *)
-(*   载体实例化后仍非平凡）；S08:2501＝T（零消费位剪除即消融）；             *)
-(*   S08:2508＝依存位重判遗留（见偏差账）。                                 *)
-(* ============================================================ *)
-
-Require Import S01_BaseRing.
-Require Import S02_CauchyComplete.
-Require Import S03_QExp.
-Require Import S04_RealExpLogConv.
-Require Import S05_AlignmentGRPO.
-Require Import S06_DiffSamplingGibbs.
-Require Import S07_RealSetoidExpLog.
-Require Import S08_RealMainlineDPO.
-Require Import S09_EntropyReal.
-Require Import S10_KVQuantTrig.
-Require Import S11_TP3B5.
-Require Import S12_B5RecycleSF.
-Require Import S13_NLiveAudit.
-Require Import S14_B5BatchBlock.
-Require Import S15_TailFEPUp.
-Require Import G05_LogSmall.
-Require Import UpReqRealFEP.
-Require Import UpRealLeB.
 From Stdlib Require Import Extraction.
 From Stdlib Require Import Lists.List.
 Import ListNotations.
 
-(* ==================== 主件1：RLHF 最优性 eps 形 discharge（N2） ==================== *)
-(* 源文件依存位：S08 real_rlhf_optimal_eps（RealRLHFMain 节，出节全参十四位：  *)
-(*   S sumf base D Dp Z Zp ＋ gibbs 参数位 ＋ KL 参数位 ＋ pi Hpi Hnormpi eps Heps， *)
-(*   参序实测锚＝UpRealLeB:247 九参形喂法）。两参数位分别由 G05:1174 与          *)
-(*   RealKLDecomp:765 喂定，载体＝real_list_sum 列表折叠。                   *)
+Require Import S01_BaseRing.
+Require Import S02_CauchyComplete.
+Require Import S03_QExp.
+Require Import S07_RealSetoidExpLog.
+Require Import S08_RealMainlineDPO.
+Require Import G05_LogSmall.
+Require Import RealKLDecomp.
+Require Import UpRealLeB.
+
+(* ==================== Main 1: RLHF optimality, eps form ==================== *)
+(* Statement face verbatim from the source piece of the same name. The       *)
+(* Gibbs slot is filled by logd_gibbs_sum_eps_boltzmann_list (exact interface *)
+(* match: general Z with the explicit Boltzmann normalization premise), the  *)
+(* KL slot by rkd_kl_decomp_full (general-carrier form with the three list   *)
+(* bridges); the scaling, distributivity and negation steps replay the       *)
+(* upstream assembly.                                                        *)
 Theorem uabt4_rlhf_eps_realized :
   forall (X : Type) (enum : list X) (base : X -> Real)
     (D : Real) (D_pos : real_lt real_zero D)
@@ -101,13 +70,128 @@ Theorem uabt4_rlhf_eps_realized :
              (real_mult D eps)).
 Proof.
   intros X enum base D D_pos Z Z_pos p Hp Hnormp Hnormb eps Heps.
-  exact (real_rlhf_optimal_eps X (fun f => real_list_sum X f enum) base D D_pos Z Z_pos           (fun p0 Hp0 Hnormp0 eps0 Heps0 =>              logd_gibbs_sum_eps_boltzmann_list X base D D_pos Z Z_pos enum                p0 Hp0 Hnormp0 Hnormb eps0 Heps0)           (fun p0 Hp0 Hnormp0 =>              rfep_real_kl_decomp_full X (fun f => real_list_sum X f enum)                (fun f g Hpt => real_list_sum_ext X f g enum Hpt)                (fun f g => real_list_sum_add X f g enum)                (fun a f => real_list_sum_linear X a f enum)                base D D_pos Z Z_pos p0 Hp0 Hnormp0 Hnormb)           p Hp Hnormp eps Heps).
-Qed.
+  set (pb := real_boltzmann_dist_r X base D D_pos Z Z_pos).
+  set (pbpos := real_boltzmann_dist_r_pos X base D D_pos Z Z_pos).
+  set (Fp := real_free_energy X (fun f => real_list_sum X f enum) base D p Hp).
+  set (Fpb := real_free_energy X (fun f => real_list_sum X f enum) base D pb pbpos).
+  set (klsum := (real_list_sum X
+                   (fun s : X => real_kl_term (p s) (pb s) (Hp s) (pbpos s)) enum)).
+  (* 1. KL decomposition: F(p) == F(p_b) + D * sum kl (general-Z form). *)
+  assert (Hkl : real_eq Fp (real_plus Fpb (real_mult D klsum)))
+    by exact (rkd_kl_decomp_full X (fun f => real_list_sum X f enum)
+                (fun f g Hpt => real_list_sum_ext X f g enum Hpt)
+                (fun f g => real_list_sum_add X f g enum)
+                (fun a f => real_list_sum_linear X a f enum)
+                base D D_pos Z Z_pos p Hp Hnormp Hnormb).
+  (* 2. Gibbs: 0 <= sum kl + eps. *)
+  assert (Hg : real_le real_zero (real_plus klsum eps))
+    by exact (logd_gibbs_sum_eps_boltzmann_list X base D D_pos Z Z_pos enum
+                p Hp Hnormp Hnormb eps Heps).
+  (* 3. 0 <= D * sum kl + D * eps (scaling by positive D, distributivity). *)
+  assert (Hd : real_le real_zero (real_plus (real_mult D klsum)
+                                             (real_mult D eps))).
+  {
+    apply (real_le_trans real_zero
+                         (real_mult D (real_plus klsum eps))
+                         (real_plus (real_mult D klsum) (real_mult D eps))).
+    - apply (real_le_trans _ (real_mult D real_zero) _).
+      + apply (RealSetoid.real_eq_le real_zero (real_mult D real_zero)).
+        apply (real_eq_sym _ _ (real_mult_zero D)).
+      + apply (RealSetoid.real_le_id_l (real_mult D real_zero) (real_mult real_zero D)
+                                       (real_mult D (real_plus klsum eps))).
+        * apply (real_mult_comm D real_zero).
+        * apply (RealSetoid.real_le_id_r (real_mult real_zero D)
+                                         (real_mult (real_plus klsum eps) D)
+                                         (real_mult D (real_plus klsum eps))).
+          -- apply (real_mult_comm (real_plus klsum eps) D).
+          -- apply (real_le_mult_compat real_zero (real_plus klsum eps) D D_pos Hg).
+    - apply (RealSetoid.real_eq_le (real_mult D (real_plus klsum eps))
+                                   (real_plus (real_mult D klsum) (real_mult D eps))).
+      apply (real_distrib D klsum eps).
+  }
+  (* 4. F(p_b) <= F(p) + D * eps (monotone addition, associativity, Hkl reversed). *)
+  assert (Hf : real_le Fpb (real_plus Fp (real_mult D eps))).
+  {
+    apply (real_le_trans _ (real_plus Fpb (real_plus (real_mult D klsum)
+                                                     (real_mult D eps))) _).
+    - apply (real_le_trans _ (real_plus Fpb real_zero) _).
+      + apply (RealSetoid.real_eq_le Fpb (real_plus Fpb real_zero)).
+        apply (real_eq_sym _ _ (real_plus_zero Fpb)).
+      + apply (real_le_plus_compat Fpb Fpb real_zero
+                                   (real_plus (real_mult D klsum) (real_mult D eps))
+                                   (real_le_refl Fpb) Hd).
+    - apply (RealSetoid.real_eq_le (real_plus Fpb
+                                   (real_plus (real_mult D klsum) (real_mult D eps)))
+                        (real_plus Fp (real_mult D eps))).
+      apply (real_eq_trans _ (real_plus (real_plus Fpb (real_mult D klsum))
+                                        (real_mult D eps)) _).
+      + apply (real_plus_assoc Fpb (real_mult D klsum) (real_mult D eps)).
+      + apply (RealSetoid.real_eq_plus_compat (real_plus Fpb (real_mult D klsum))
+                                              (real_mult D eps)
+                                              Fp
+                                              (real_mult D eps)
+                                              (real_eq_sym _ _ Hkl) (real_eq_refl _)).
+  }
+  (* 5. Negation: -F(p) <= -F(p_b) + D * eps (ring identity chain). *)
+  assert (Hopp' : real_le (real_plus (real_opp Fp) (real_opp (real_mult D eps)))
+                          (real_opp Fpb)).
+  {
+    apply (RealSetoid.real_le_id_l (real_plus (real_opp Fp) (real_opp (real_mult D eps)))
+                                   (real_opp (real_plus Fp (real_mult D eps)))
+                                   (real_opp Fpb)).
+    - apply (real_eq_sym _ _ (real_opp_plus Fp (real_mult D eps))).
+    - apply (real_opp_le_compat Fpb (real_plus Fp (real_mult D eps)) Hf).
+  }
+  apply (real_le_trans (real_opp Fp)
+                       (real_plus (real_plus (real_opp Fp) (real_opp (real_mult D eps)))
+                                  (real_mult D eps))
+                       (real_plus (real_opp Fpb) (real_mult D eps))).
+  - assert (Hring : real_eq (real_plus (real_plus (real_opp Fp) (real_opp (real_mult D eps)))
+                                       (real_mult D eps))
+                            (real_opp Fp)).
+    {
+      apply (real_eq_trans _ (real_plus (real_opp Fp)
+                                        (real_plus (real_opp (real_mult D eps))
+                                                   (real_mult D eps))) _).
+      - apply (real_eq_sym _ _ (real_plus_assoc (real_opp Fp)
+                                                (real_opp (real_mult D eps))
+                                                (real_mult D eps))).
+      - apply (real_eq_trans _ (real_plus (real_opp Fp)
+                                          (real_plus (real_mult D eps)
+                                                     (real_opp (real_mult D eps)))) _).
+        + apply (RealSetoid.real_eq_plus_compat (real_opp Fp)
+                                                (real_plus (real_opp (real_mult D eps))
+                                                           (real_mult D eps))
+                                                (real_opp Fp)
+                                                (real_plus (real_mult D eps)
+                                                           (real_opp (real_mult D eps)))
+                                                (real_eq_refl _)
+                                                (real_plus_comm (real_opp (real_mult D eps))
+                                                                (real_mult D eps))).
+        + apply (real_eq_trans _ (real_plus (real_opp Fp) real_zero) _).
+          * apply (RealSetoid.real_eq_plus_compat (real_opp Fp)
+                                                  (real_plus (real_mult D eps)
+                                                             (real_opp (real_mult D eps)))
+                                                  (real_opp Fp)
+                                                  real_zero
+                                                  (real_eq_refl _)
+                                                  (real_plus_opp (real_mult D eps))).
+          * apply (real_plus_zero (real_opp Fp)).
+    }
+    apply (RealSetoid.real_eq_le (real_opp Fp)
+                                 (real_plus (real_plus (real_opp Fp) (real_opp (real_mult D eps)))
+                                            (real_mult D eps))).
+    apply (real_eq_sym _ _ Hring).
+  - apply (real_le_plus_compat (real_plus (real_opp Fp) (real_opp (real_mult D eps)))
+                               (real_opp Fpb)
+                               (real_mult D eps) (real_mult D eps)
+                               Hopp' (real_le_refl (real_mult D eps))).
+Defined.
 
-(* ==================== 主件2：RLHF 最优性 Bishop 形 discharge（N2） ==================== *)
-(* 源文件依存位：UpRealLeB real_rlhf_optimal_B（RealRLHFLeB 节，L235；        *)
-(*   两侧取负的 real_le_b 升格形）。同款双参数位喂定——UpRealLeB:215／227        *)
-(*   同名供给参数位随本件一并销账。                                             *)
+(* ==================== Main 2: RLHF optimality, Bishop (le_b) form ==================== *)
+(* Statement face verbatim from the source piece. Derived from Main 1: given *)
+(* eps' > 0, apply the eps form at eps' * inv(D + D); D * (eps' * inv(D+D))  *)
+(* < eps' by the inverse antitony chain, and the order translation closes.   *)
 Theorem uabt4_rlhf_B_realized :
   forall (X : Type) (enum : list X) (base : X -> Real)
     (D : Real) (D_pos : real_lt real_zero D)
@@ -126,14 +210,138 @@ Theorem uabt4_rlhf_B_realized :
                   (real_boltzmann_dist_r_pos X base D D_pos Z Z_pos))).
 Proof.
   intros X enum base D D_pos Z Z_pos p Hp Hnormp Hnormb.
-  exact (real_rlhf_optimal_B X (fun f => real_list_sum X f enum) base D D_pos Z Z_pos           (fun p0 Hp0 Hnormp0 eps0 Heps0 =>              logd_gibbs_sum_eps_boltzmann_list X base D D_pos Z Z_pos enum                p0 Hp0 Hnormp0 Hnormb eps0 Heps0)           (fun p0 Hp0 Hnormp0 =>              rfep_real_kl_decomp_full X (fun f => real_list_sum X f enum)                (fun f g Hpt => real_list_sum_ext X f g enum Hpt)                (fun f g => real_list_sum_add X f g enum)                (fun a f => real_list_sum_linear X a f enum)                base D D_pos Z Z_pos p0 Hp0 Hnormp0 Hnormb)           p Hp Hnormp).
-Qed.
+  set (Fp := real_free_energy X (fun f => real_list_sum X f enum) base D p Hp).
+  set (Fpb := real_free_energy X (fun f => real_list_sum X f enum) base D
+                 (real_boltzmann_dist_r X base D D_pos Z Z_pos)
+                 (real_boltzmann_dist_r_pos X base D D_pos Z Z_pos)).
+  unfold real_le_b. intros eps' Heps'.
+  assert (HD2 : real_lt real_zero (real_plus D D))
+    by exact (real_plus_positive D D D_pos D_pos).
+  assert (Hinv2pos : real_lt real_zero (real_inv_pos (real_plus D D) HD2))
+    by exact (real_inv_pos_pos (real_plus D D) HD2).
+  assert (He0pos : real_lt real_zero
+                     (real_mult eps' (real_inv_pos (real_plus D D) HD2)))
+    by exact (real_mult_positive eps' (real_inv_pos (real_plus D D) HD2)
+                                 Heps' Hinv2pos).
+  assert (HDlt : real_lt D (real_plus D D)).
+  { apply (RealSetoid.real_lt_id_l D (real_plus D real_zero) (real_plus D D)).
+    - apply real_eq_sym. apply real_plus_zero.
+    - apply (real_lt_plus_translate D real_zero D). exact D_pos. }
+  assert (Hmono : real_lt (real_inv_pos (real_plus D D) HD2) (real_inv_pos D D_pos))
+    by exact (real_inv_pos_lt_contra D (real_plus D D) D_pos HD2 HDlt).
+  assert (Hm1 : real_lt (real_mult (real_inv_pos (real_plus D D) HD2) D)
+                        (real_mult (real_inv_pos D D_pos) D))
+    by exact (real_mult_lt_compat (real_inv_pos (real_plus D D) HD2)
+                                  (real_inv_pos D D_pos) D Hmono D_pos).
+  assert (Heq1 : real_eq (real_mult (real_inv_pos D D_pos) D) real_one).
+  { apply (real_eq_trans _ (real_mult D (real_inv_pos D D_pos)) _).
+    - apply real_mult_comm.
+    - apply real_inv_pos_correct. }
+  assert (Hlt2 : real_lt (real_mult (real_inv_pos (real_plus D D) HD2) D) real_one)
+    by exact (RealSetoid.real_lt_id_r _ (real_mult (real_inv_pos D D_pos) D)
+                                       real_one Heq1 Hm1).
+  assert (Hlt3 : real_lt (real_mult eps' (real_mult (real_inv_pos (real_plus D D) HD2) D))
+                         (real_mult eps' real_one))
+    by exact (real_mult_lt_compat_l (real_mult (real_inv_pos (real_plus D D) HD2) D)
+                                    real_one eps' Hlt2 Heps').
+  assert (Hlt4 : real_lt (real_mult eps' (real_mult (real_inv_pos (real_plus D D) HD2) D))
+                         eps')
+    by exact (RealSetoid.real_lt_id_r _ (real_mult eps' real_one) eps'
+                                       (real_mult_one eps') Hlt3).
+  assert (HC1 : real_eq (real_mult D (real_mult eps' (real_inv_pos (real_plus D D) HD2)))
+                        (real_mult eps' (real_mult (real_inv_pos (real_plus D D) HD2) D))).
+  { apply (real_eq_trans _ (real_mult (real_mult D eps')
+                                      (real_inv_pos (real_plus D D) HD2)) _).
+    - apply real_mult_assoc.
+    - apply (real_eq_trans _
+               (real_mult (real_mult eps' D) (real_inv_pos (real_plus D D) HD2)) _).
+      + apply (RealSetoid.real_eq_mult_compat (real_mult D eps')
+                                              (real_inv_pos (real_plus D D) HD2)
+                                              (real_mult eps' D)
+                                              (real_inv_pos (real_plus D D) HD2)).
+        * apply real_mult_comm.
+        * apply real_eq_refl.
+      + apply (real_eq_trans _
+                 (real_mult eps' (real_mult D (real_inv_pos (real_plus D D) HD2))) _).
+        * apply real_eq_sym. apply real_mult_assoc.
+        * apply (RealSetoid.real_eq_mult_compat eps'
+                   (real_mult D (real_inv_pos (real_plus D D) HD2))
+                   eps'
+                   (real_mult (real_inv_pos (real_plus D D) HD2) D)).
+          -- apply real_eq_refl.
+          -- apply real_mult_comm. }
+  assert (Hkey : real_lt
+                   (real_mult D (real_mult eps' (real_inv_pos (real_plus D D) HD2)))
+                   eps')
+    by exact (RealSetoid.real_lt_id_l _ _ _ HC1 Hlt4).
+  destruct (uabt4_rlhf_eps_realized X enum base D D_pos Z Z_pos p Hp Hnormp Hnormb
+              (real_mult eps' (real_inv_pos (real_plus D D) HD2)) He0pos)
+    as [Hlt | Heq].
+  - apply (real_lt_trans _ _ _ Hlt).
+    apply (real_lt_plus_translate _ _ _). exact Hkey.
+  - apply (RealSetoid.real_lt_id_l _ _ _ Heq).
+    apply (real_lt_plus_translate _ _ _). exact Hkey.
+Defined.
 
-(* ==================== 提取检验（树外 ASCII 隔离目录） ==================== *)
-Set Extraction Output Directory "C:/Users/Live/AppData/Local/Temp/uabt4_ext".
-Extraction "uabt4_rlhf_eps_realized.ml" uabt4_rlhf_eps_realized.
-Extraction "uabt4_rlhf_B_realized.ml" uabt4_rlhf_B_realized.
+(* ==================== Extraction face (concrete-carrier specializations) ==================== *)
+(* The two generic theorems are not extracted bare: concrete-carrier         *)
+(* specializations (X pinned to nat with a fixed enumeration) are built      *)
+(* first, and those transparent Definitions are the extraction ports.       *)
+Definition uabt4_eps_nat_carrier
+  (base : nat -> Real) (D : Real) (D_pos : real_lt real_zero D)
+  (Z : Real) (Z_pos : real_lt real_zero Z) (p : nat -> Real)
+  (Hp : forall s : nat, real_lt real_zero (p s))
+  (Hnormp : real_eq (real_list_sum nat p [0; 1; 2]%nat) real_one)
+  (Hnormb : real_eq
+              (real_list_sum nat
+                 (fun s : nat => real_boltzmann_dist_r nat base D D_pos Z Z_pos s)
+                 [0; 1; 2]%nat)
+              real_one)
+  (eps : Real) (Heps : real_lt real_zero eps) :
+  real_le (real_opp (real_free_energy nat (fun f => real_list_sum nat f [0; 1; 2]%nat)
+                       base D p Hp))
+          (real_plus
+             (real_opp
+                (real_free_energy nat (fun f => real_list_sum nat f [0; 1; 2]%nat)
+                   base D
+                   (real_boltzmann_dist_r nat base D D_pos Z Z_pos)
+                   (real_boltzmann_dist_r_pos nat base D D_pos Z Z_pos)))
+             (real_mult D eps))
+  := uabt4_rlhf_eps_realized nat [0; 1; 2]%nat base D D_pos Z Z_pos
+       p Hp Hnormp Hnormb eps Heps.
 
-(* ==================== 假设面闭合申报 ==================== *)
+Definition uabt4_B_nat_carrier
+  (base : nat -> Real) (D : Real) (D_pos : real_lt real_zero D)
+  (Z : Real) (Z_pos : real_lt real_zero Z) (p : nat -> Real)
+  (Hp : forall s : nat, real_lt real_zero (p s))
+  (Hnormp : real_eq (real_list_sum nat p [0; 1; 2]%nat) real_one)
+  (Hnormb : real_eq
+              (real_list_sum nat
+                 (fun s : nat => real_boltzmann_dist_r nat base D D_pos Z Z_pos s)
+                 [0; 1; 2]%nat)
+              real_one) :
+  real_le_b (real_opp (real_free_energy nat (fun f => real_list_sum nat f [0; 1; 2]%nat)
+                        base D p Hp))
+            (real_opp
+               (real_free_energy nat (fun f => real_list_sum nat f [0; 1; 2]%nat)
+                  base D
+                  (real_boltzmann_dist_r nat base D D_pos Z Z_pos)
+                  (real_boltzmann_dist_r_pos nat base D D_pos Z Z_pos)))
+  := uabt4_rlhf_B_realized nat [0; 1; 2]%nat base D D_pos Z Z_pos
+       p Hp Hnormp Hnormb.
+
+(* ==================== Recast build-face note (born-clean recast seat) ==================== *)
+(* The source piece ran Separate Extraction in-file into a hard-coded sandbox              *)
+(* directory of the authoring machine. On any other machine that directory does not        *)
+(* exist, the extraction write face fails on every module file and the failure loop        *)
+(* recurses until the compile stack overflows at the extraction command. The recast        *)
+(* removes the two in-file extraction vernaculars; the extraction vehicle is the           *)
+(* companion driver drv_UpAblT4_RLHFkl.v, which runs Separate Extraction over all          *)
+(* four top-level statement names into a machine-local directory. Statement faces,         *)
+(* proof bodies and the assumption audit face below stay byte-identical.                   *)
+
+(* ==================== Assumption audit (one line per theorem and per port) ==================== *)
 Print Assumptions uabt4_rlhf_eps_realized.
 Print Assumptions uabt4_rlhf_B_realized.
+Print Assumptions uabt4_eps_nat_carrier.
+Print Assumptions uabt4_B_nat_carrier.

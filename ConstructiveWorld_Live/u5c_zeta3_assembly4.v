@@ -1,24 +1,32 @@
 (* ===================================================================== *)
-(*  u5c_zeta3_assembly4.v —— ζ(3) 装配面 2→1 收缩＋[5,9] 段零前提闭合        *)
+(*  u5c_zeta3_assembly4.v                                                  *)
+(* Mission. Shrink the zeta(3) assembly slot: the pointwise Hpw cap        *)
+(*            certificate from zb3p_hpw is substituted once, moving the    *)
+(*            second premise of u5c_z3_assembly_slot3 out of the slot.     *)
+(*            Two faces: u5c_zeta3_assembly4 (universal M2' face plus      *)
+(*            NatLe 5 m implies the supply chain) and                      *)
+(*            u5c_zeta3_assembly4_base (m in [5,9]: zero open premises;    *)
+(*            M2' closed by the ledger base face zb3m_C_le_3pow_base,      *)
+(*            the first fully closed [5,9] supply segment).                *)
+(* Dependencies. zb3p_hpw (zb3r_Hpw_closed), u5c_zeta3_assembly3 (slot3    *)
+(*            and both consumed theorems), u5c_z3_m2p_ledger               *)
+(*            (zb3m_HM2_face), S01_BaseRing (NatLe, NatLe_drop); Stdlib    *)
+(*            QArith/ZArith/Arith/Lia/Extraction; all Requires landed.     *)
+(* References. u5c_zeta3_assembly3.v:56/:70/:91, zb3p_hpw.v:447,           *)
+(*            u5c_z3_m2p_ledger.v:515, S01_BaseRing.v:88/:97.              *)
+(* Constructivity. Both statement faces are Set-carried end to end:        *)
+(*            conclusions are u5c_z3_supply_chain (Set); every predicate   *)
+(*            position is a decidable Set form (NatLe as Id on a boolean,  *)
+(*            QleT', zb3m_HM2_face). Sole Prop component: the nat guard    *)
+(*            (1 <= n)%nat under the universal M2' premise, the exact      *)
+(*            premise face of landed u5c_zeta3_assembly3:70 (same shape    *)
+(*            also at zb3p_hpw.v:447), forwarded verbatim, declared here.  *)
+(*            Prop reasoning stays in proof bodies (nat-only lia, no Q     *)
+(*            arithmetic tactic); both pieces end Defined for extraction;  *)
+(*            zero axioms, zero admits, zero classical logic.              *)
+(* Build. rocq c -native-compiler no -q -Q <live root> ""                 *)
+(*            u5c_zeta3_assembly4.v (single shot, live directory).         *)
 (* ===================================================================== *)
-(*  一 使命：                                                            *)
-(*    承 zb3p_hpw 的 ①Hpw 逐点封顶证书零前提闭合（无窗全称形），把装配槽    *)
-(*    u5c_z3_assembly_slot3 的第二前提（Hpw）一次代入移出槽外：            *)
-(*      · u5c_zeta3_assembly4：M2′ 全称形＋NatLe 5 m ⟹ supply_chain       *)
-(*      · u5c_zeta3_assembly4_base：NatLe 5 m ＋ NatLe m 9 ⟹ supply_chain  *)
-(*        （M2′ 位由 zb3m_C_le_3pow_base 无条件闭合——[5,9] 段              *)
-(*         ζ(3) 装配面零前提·B4 线首个全闭合供给段）。                      *)
-(*    缺口单调收缩账：装配槽前提 4 → 3 → 2 → 1（全称 m≥10 段唯一残余＝     *)
-(*    M2′ 全称形·Hanson 链面所有）；[5,9] 段 = 0。                         *)
-(*  二 依赖：                                                            *)
-(*    库内 zb3p_hpw（①Hpw 零前提证书正本）、u5c_zeta3_assembly3（槽形与    *)
-(*    基座分段正本·零重述）、u5c_z3_m2p_ledger（HM2 面）。                  *)
-(*  三 构造性：                                                          *)
-(*    纯构造性、零假设声明、零承认词面；两主件 Defined 透明供提取。          *)
-(*  四 编译配方：                                                        *)
-(*    rocq c -native-compiler no -q -Q . "" u5c_zeta3_assembly4.v          *)
-(* ===================================================================== *)
-
 From Stdlib Require Import QArith.QArith ZArith.ZArith Arith.Arith Lia.
 From Stdlib Require Import Extraction.
 Require Import S01_BaseRing S02_CauchyComplete S03_QExp.
@@ -38,7 +46,9 @@ Require Import u5c_zeta3_assembly3.
 Open Scope Q_scope.
 
 (* ============================================================ *)
-(* §1 收缩主件：M2′ 全称形 ＋ NatLe 5 m ⟹ supply_chain（唯一残位＝M2′）     *)
+(* Sec 1. Main shrink face: universal M2' plus NatLe 5 m inhabits   *)
+(* the chain (the sole slot residue, the pointwise Hpw cap, is      *)
+(* substituted once by zb3r_Hpw_closed).                            *)
 (* ============================================================ *)
 
 Theorem u5c_zeta3_assembly4 : forall (m M : nat),
@@ -54,8 +64,9 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* §2 基座段零前提闭合：m ∈ [5,9] ⟹ supply_chain（装配面零前提）            *)
-(*    Hpw 位一次代入 ＋ M2′ 位由账本基座 zb3m_C_le_3pow_base 无条件供给。   *)
+(* Sec 2. Base segment closure: m in [5,9] inhabits the chain       *)
+(* with zero open premises (Hpw substituted once; the M2' position  *)
+(* is supplied unconditionally by the ledger base face).            *)
 (* ============================================================ *)
 
 Theorem u5c_zeta3_assembly4_base : forall (m M : nat),
@@ -68,7 +79,8 @@ Proof.
 Defined.
 
 (* ============================================================ *)
-(* §3 提取与假设审计（零全局假设复核）                                      *)
+(* Sec 3. Extraction and assumption audit (one line per named       *)
+(* face; zero global assumptions rechecked at compile time).        *)
 (* ============================================================ *)
 
 Separate Extraction u5c_zeta3_assembly4 u5c_zeta3_assembly4_base.
