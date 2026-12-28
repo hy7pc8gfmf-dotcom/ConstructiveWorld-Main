@@ -1,9 +1,11 @@
-name: Coq CI
+name: Coq CI (retired to explicit opt-in)
 
+# 【CI 禁复活清单·MAINCOVER-001 P5 20261228】本工作流退役为显式 opt-in 门：
+# push / pull_request 永不激活（inputs 恒空 → 门恒 false，RX-14 opt-in 正形·
+# 20261224 硬禁 if:false 死档形故不用 if:false）；仅显式 workflow_dispatch 且
+# revive_coq_ci=true 才可复活。文件保留不删（禁删除文件）。Main 认证面现役=
+# .github/workflows/set-ci-core-mac.yml（mac 池）。
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -12,6 +14,9 @@ concurrency:
 
 jobs:
   coq-build:
+    # 【禁复活门】push/PR 事件 inputs 恒空 → 本条件恒 false → job 永 skip；
+    # 复活唯一通道 = 手动 dispatch 且 revive_coq_ci=true（有意动作·禁静默复活）。
+    if: ${{ inputs.revive_coq_ci == true }}
     name: Rocq 9.3 build + coqchk (single Live tree, cold build)
     # 【20261026 标签收窄】裸 self-hosted 亦可匹配 Mac runner——Mac 接单后 Windows 壳
     # 路径（C:/Progra~1/Git/bin/bash.exe）在 macOS 不存在＝gate1 步级秒红
