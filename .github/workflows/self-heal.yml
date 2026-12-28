@@ -4,16 +4,16 @@
 # this repository.  The selfheal_rocqwash.py script is universal (takes
 # --repo parameter) — no rocqwash repo modification needed.
 #
-# Triggers: Main CI 9.3 failure (workflow_run) + */30 scheduled reconcile.
+# Triggers: workflow_dispatch only (manual reconcile). 20261229 MAINCOVER-001
+# CI-face revision (user order: self-heal family cancelled on this repo): the
+# workflow_run face (Main CI 9.3 failure) and the */30 schedule auto-fire faces
+# are removed; the file is retained, never deleted. Dispatch runs the same
+# reconcile pass with run 0.
 
 name: self-heal watch
 
 on:
-  workflow_run:
-    workflows: ["Main CI 9.3"]
-    types: [completed]
-  schedule:
-    - cron: '*/30 * * * *'
+  workflow_dispatch:
 
 permissions:
   actions: write
