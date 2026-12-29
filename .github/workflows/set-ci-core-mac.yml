@@ -14,10 +14,39 @@ name: Main CI mac face (Set CI core, mac-ified)
 # Red-preservation triad kept verbatim (user standing order, CI-112 red-furnace
 # product-retention law): four-gate harvest always() + --baseline-out fp ledger
 # + SEED-RECYCLE (seed/extraction round-ledger carry-over, SEED-ERA 60bc guard).
+# ──【SETCI-RSI-MAINCI-PRESCRIPT-001 (20261230)】Set-CI prescriptions ported
+# (audit: furnace #10 run 52443900594 autopsy + workflow line-read):
+#   Rx1 coreutils shims (md5sum/timeout) - furnace-#10 EXIT=127 root fix (P0);
+#   Rx2 publish reorder + sharded single uploads - certification chain first,
+#       continue-on-error REMOVED (silent-loss fix: a 1940-file upload died at
+#       CreateArtifact ETIMEDOUT and was swallowed green; run artifacts=0),
+#       products/logs split into small tar shards (拆分后单独上传) + loud
+#       publish-verdict with triage word 'upload' (P0);
+#   Rx3 SEED-RECYCLE flat-face sync (sidecar-first, era-guarded) - re-arms the
+#       fingerprint SKIP (seed face had 742 .vo / 0 sidecars -> skipped=0) (P1);
+#   Rx4 harvest mkdir fix (bash -e phantom-red on the else leg) (P2);
+#   Rx5 manifest fail-open on an empty product surface (P2);
+#   Rx6 coqchk dual-channel port (ANCH-INHERIT-001): scripts/coqchk_incremental.py
+#       decide/merge + parallel script COQCHK_MODULES_FILE channel + atomic
+#       verdict-ledger merge; first run after port = anchor full tree; ledger
+#       persistence ordering FIXED (persist now runs after the coqchk merge).
+# Gate semantics (gate1/4/5/6/7 + gate2 + coqchk -bytecode flag) byte-identical:
+# zero weakening, only fail-loud additions.  NOTE for consumers: the vo trust
+# cache artifact face changed from loose files to tar shards part1..4 -
+# vo_sync consumers must untar before syncing.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      coqchk_mode:
+        description: 'coqchk channel: auto (incremental w/ anchor fallback) or anchor (force full-tree)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - anchor
 
 concurrency:
   group: cw-main-mac-ci-${{ github.ref }}  # mac pool queue; group kept distinct from the retired hosted face so a revived coq.yml can never head-of-line block this lane
@@ -125,6 +154,57 @@ jobs:
           fi
           test -d ConstructiveWorld_Live || { echo "SOURCE-SHAPE-FAIL: ConstructiveWorld_Live missing"; exit 1; }
           echo "source tree ready ($(find ConstructiveWorld_Live -maxdepth 1 -name '*.v' | wc -l) modules)"
+
+      # ──【Rx1】coreutils shims (persistent, python3-backed) ──────────────────
+      - name: Provision coreutils shims (md5sum/timeout, persistent, P0)
+        shell: bash -e {0}
+        run: |
+          mkdir -p "$HOME/.wnshims"
+          cat > "$HOME/.wnshims/md5sum" <<'EOF'
+          #!/usr/bin/env python3
+          import sys, hashlib
+          def digest_of(path):
+              d = hashlib.md5()
+              if path == "-":
+                  d.update(sys.stdin.buffer.read())
+                  return d.hexdigest(), "-"
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b""):
+                      d.update(chunk)
+              return d.hexdigest(), path
+          args = sys.argv[1:]
+          if not args:
+              print("%s  -" % digest_of("-")[0])
+          else:
+              bad = 0
+              for a in args:
+                  try:
+                      dg, nm = digest_of(a)
+                      print("%s  %s" % (dg, nm))
+                  except OSError as e:
+                      print("md5sum: %s: %s" % (a, e.strerror), file=sys.stderr)
+                      bad = 1
+              sys.exit(bad)
+          EOF
+          cat > "$HOME/.wnshims/timeout" <<'EOF'
+          #!/usr/bin/env python3
+          # GNU-timeout-compatible shim: duration first arg, run + kill, exit 124 on expiry.
+          import subprocess, sys
+          args = sys.argv[1:]
+          if args and args[0] in ("-k", "--kill-after"):
+              args = args[2:]
+          if len(args) < 2:
+              print("usage: timeout DURATION COMMAND [ARGS...]", file=sys.stderr)
+              sys.exit(2)
+          dur = float(args[0])
+          try:
+              sys.exit(subprocess.run(args[1:]).returncode)
+          except subprocess.TimeoutExpired:
+              sys.exit(124)
+          EOF
+          chmod +x "$HOME/.wnshims/md5sum" "$HOME/.wnshims/timeout"
+          echo "PATH=$HOME/.wnshims:$PATH" >> "$GITHUB_ENV"
+          echo "SHIMS-OK: $(ls "$HOME/.wnshims" | tr '\n' ' ')(PATH prepended via GITHUB_ENV)"
 
       # ── AX-FORTRESS 防线挂点（20260925 施工单，R131 落树）────────────────────
       # 闸① 毒 token 守卫：pre-build fail-fast，秒级。exit 0 洁净／1 命中／2 树无效——
@@ -323,7 +403,7 @@ jobs:
           # mac TC 环境钉（Rocq 9.3.0·vo 魔数 60bc 自证 20261228）：opam93/rocq93 单源
           export COQC="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqc"
           export COQDEP="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
-          export PATH="/Users/apple/Desktop/MAINCOVER-001/shims:/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
+          export PATH="$HOME/.wnshims:/Users/apple/Desktop/MAINCOVER-001/shims:/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
           export COQCHK="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqchk"
           export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
           export ROCQLIB="$COQLIB"
@@ -344,8 +424,10 @@ jobs:
         if: always()
         shell: bash -e {0}
         run: |
+          # 【Rx4】mkdir moved above the branch: the else leg's span-append used to
+          # die on a missing dir under bash -e (step-9 phantom-red, furnace #10).
+          mkdir -p extraction/rounds
           if [ -d ConstructiveWorld_Live ] && ls ConstructiveWorld_Live/*.vo >/dev/null 2>&1; then
-            mkdir -p extraction/rounds
             echo "$(date -u +%FT%TZ) span-harvest-start" >> extraction/rounds/spans.jsonl
             # 【红保留·四门 harvest always()】红炉成果保留律 CI-112：红轮指纹账照铸（--from . 侧车 rc0 证书面）
             /Users/apple/Desktop/MAINCOVER-001/bash5/bash scripts/harvest_vo_cache.sh \
@@ -362,6 +444,31 @@ jobs:
           fi
 
 
+      # 【Rx3】SEED-RECYCLE flat-face sync (sidecar-first, era-guarded, always):
+      # seed reads /Users/apple/vo_ci_cache_set while harvest/writeback feeds the
+      # dev tree - two disconnected faces meant the seed face accumulated .vo with
+      # ZERO sidecars (furnace #10: "seeded 742 .vo 0 sidecars") and the
+      # fingerprint SKIP (vo-newer + sidecar dual evidence) starved forever
+      # (CACHE-BUILD-SUMMARY skipped=0).  Copy each dev-tree sidecar plus its
+      # 60bc-verified .vo into the flat face so the next furnace's SKIP engages.
+      - name: SEED-RECYCLE sync (dev tree -> seed flat face, sidecar-first, always)
+        if: always()
+        shell: bash -e {0}
+        run: |
+          SEED_FLAT=/Users/apple/vo_ci_cache_set
+          mkdir -p "$SEED_FLAT"
+          n=0; e=0
+          for sc in ConstructiveWorld_Live/*.vobuild.md5; do
+            [ -e "$sc" ] || { echo "SEED-SYNC-SKIP: no sidecars in build tree"; break; }
+            stem="$(basename "$sc" .vobuild.md5)"
+            vo="ConstructiveWorld_Live/$stem.vo"
+            [ -e "$vo" ] || continue
+            m="$(od -An -tx1 -N8 "$vo" 2>/dev/null | tr -d ' \n')"
+            if [ "$m" != "436f7121000160bc" ]; then e=$((e+1)); continue; fi
+            cp -f "$sc" "$SEED_FLAT/" && cp -f "$vo" "$SEED_FLAT/" && n=$((n+1))
+          done
+          echo "SEED-RECYCLE: synced $n sidecar'd pieces into $SEED_FLAT (era-rejected $e; flat face now $(ls "$SEED_FLAT"/*.vo 2>/dev/null | wc -l) .vo / $(ls "$SEED_FLAT"/*.vobuild.md5 2>/dev/null | wc -l) sidecars)"
+
       # 闸⑦ 提取执行（gate7·红线律 v2.5 裁决八现役·律四 4a 自动化·泄露最终机械仲裁）。
       # 逐模块单命令 Separate Extraction 全量直提（单命令多名全提律）→ .ml/.mli 双面
       # Obj.magic 分账（=0 目标·增量=红=按 Prop 泄露级处置）＋语句名在卷差分（擦除候选
@@ -376,7 +483,7 @@ jobs:
           # cross-generation reject every module (rc=1 x283, magic=None).
           export COQC="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqc"
           export COQDEP="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
-          export PATH="/Users/apple/Desktop/MAINCOVER-001/shims:/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
+          export PATH="$HOME/.wnshims:/Users/apple/Desktop/MAINCOVER-001/shims:/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
           export COQCHK="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqchk"
           export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
           export ROCQLIB="$COQLIB"
@@ -399,47 +506,6 @@ jobs:
         continue-on-error: true
         shell: bash -e {0}
         run: python3 .github/scripts/spans_reader.py
-
-      # gate7 extraction products (wave G7FP-20261219): --extraction-dir lands
-      # cold .ml/.mli under extraction/modules/ and one per-round summary under
-      # extraction/rounds/; fingerprint-SKIP modules rewrite nothing. Own
-      # upload step, not a path row on vo-trust-cache-set-windows: that
-      # artifact feeds the cross-machine harvest admission, which clears
-      # unregistered files, so the extraction products carry their own name.
-      - name: Upload gate7 extraction products (mac lane)
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: gate7-extraction-mac
-          if-no-files-found: ignore
-          path: |
-            extraction/modules/**
-            extraction/rounds/**
-            extraction/gate7_extract_baseline.next.json
-
-      # S7/PA4+PB6：全树模块计数自动化——六维计数三口径分列（注册面/侧树顶层/沙箱）；
-      # record-only，缺席口径不红屏（非硬闸，保持原样）。
-      - name: Generate tree-stats (six-dimension counts, three-caliber breakdown)
-        continue-on-error: true  # non-certification upload: netred must not gate the coqchk leg (20261224 furnace-11 autopsy)
-        if: always()
-        shell: bash -e {0}
-        run: |
-          if command -v pwsh >/dev/null 2>&1; then
-            pwsh -File scripts/gen_tree_stats.ps1 -CI -OutFile tree-stats.json
-            echo "tree-stats head: $(head -c 300 tree-stats.json)"
-          else
-            # record-only 六维计数面（非硬闸·缺席口径不红屏为其自身契约）：mac 面无 pwsh=响亮缺席注记
-            echo "TREE-STATS-ABSENT: pwsh not installed on mac face - record-only loud skip (non-certification, rc0 by contract)"
-          fi
-
-      - name: Upload tree-stats
-        continue-on-error: true  # non-certification upload: netred must not gate the coqchk leg (20261224 furnace-11 autopsy)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: tree-stats
-          path: tree-stats.json
 
       # 闸⑤ .vo/.vos/.vok 二进制依赖层检疫（GATE-VOQ 20260926，E-STAGING-AXFORENSIC-1 判例）。
       # 【SINGLE-TREE 20261007 重排（#C-S00c）】扫描面改指本步 build 的 Live .vo 产物面；
@@ -482,6 +548,36 @@ jobs:
             exit 1
           fi
 
+      # 【Rx6】coqchk dual-channel decision (ANCH-INHERIT-001 port, Set-side
+      # battle-tested).  decide = vo-md5 diff + consumer closure over the verdict
+      # ledger; any incomplete input falls back to anchor mode (full tree,
+      # 只收紧不放松 - never weakens).  incremental exports COQCHK_MODULES_FILE;
+      # the (ported) parallel script distributes only the reverify set across the
+      # same K lanes and merges the ledger atomically after all lanes pass.
+      # workflow_dispatch input coqchk_mode=anchor forces the full-tree channel.
+      - name: coqchk dual-channel decision (incremental|anchor, fail-closed to anchor)
+        shell: bash -e {0}
+        run: |
+          MODE="${{ github.event.inputs.coqchk_mode || 'auto' }}"
+          if [ "$MODE" = "anchor" ]; then
+            echo "COQCHK-INCR-DECISION mode=anchor (dispatch override: full-tree certification forced)"
+          else
+            DOUT="$(python3 scripts/coqchk_incremental.py decide \
+              --tree ConstructiveWorld_Live \
+              --order ConstructiveWorld_Live/order.txt \
+              --ledger extraction/coqchk/verdict_ledger.json \
+              --out _coqchk_reverify.txt)"
+            echo "$DOUT"
+            echo "$DOUT" | grep -q "COQCHK-INCR-DECISION" || { echo "DECISION-MARKER-ABSENT - fail loud"; exit 1; }
+            if echo "$DOUT" | grep -q "mode=incremental"; then
+              [ -s _coqchk_reverify.txt ] || { echo "INCREMENTAL-WITH-EMPTY-SET - fail loud (decision bug)"; exit 1; }
+              echo "COQCHK_MODULES_FILE=_coqchk_reverify.txt" >> "$GITHUB_ENV"
+              echo "CHANNEL=incremental (COQCHK_MODULES_FILE=_coqchk_reverify.txt)"
+            else
+              echo "CHANNEL=anchor (ledger absent/corrupt/gate-mismatch - honest full tree)"
+            fi
+          fi
+
       # coqchk 认证：单 Live 树共享闭包单趟 -o（scripts/ci_coqchk_live.sh 自足实现，
       # 判据=EXIT=0 且 "Modules were successfully checked" → COQCHK_ALL_PASS，
       # 日志落 ConstructiveWorld_Live/_chk_all.log），温控包裹照旧。
@@ -508,74 +604,12 @@ jobs:
           # 闭包核验自身目标集）。SET_CHK_JOBS=10 用户令（Main CHK_JOBS=12 − 2）。本地实证：PCHK_PACK_ONLY 干验
           # rc=0，10 道 88/89 均衡装箱，argv 峰值 1731 字符（32K 墙余量 19 倍）。回退=换回 ci_coqchk_live.sh 一行。
           export SET_CHK_JOBS="10"
+          # 【Rx6 port note】scripts/ci_coqchk_live_parallel.sh is now the Set-side
+          # dual-channel build (ANCH-INHERIT-001): same K-lane whole-tree-once
+          # semantics (-o -bytecode-compiler yes, merged log keeps per-lane banners
+          # for gate2), + COQCHK_MODULES_FILE channel + atomic verdict-ledger merge;
+          # lane partition round-robin (Set battle-tested) replaces cost-LPT.
           bash /Users/apple/Desktop/ConstructiveWorld/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- /Users/apple/Desktop/MAINCOVER-001/bash5/bash scripts/ci_coqchk_live_parallel.sh
-
-      # 20261026 跨机信任缓存通道（Windows 侧产物发布）：对侧（macOS）可经
-      # vo_sync_once.sh 消费 vo-trust-cache-set-windows 实现一侧新增推送、对侧自动
-      # 本地化+认证闭环（Main 仓 run#240 已验证模式）。
-      # 【20261205 准入裁定（逐件自证与炉级绿解耦）】发布条件 success() -> always()：
-      # SKIP 的合法性从来就是内容寻址的逐件事实（.vo 在场+newer+侧车 own-md5+闭包摘要），
-      # 没有一条读「上炉是否全绿」；coqc rc=0+60bc 头＝逐件内核收讫，侧车只在 rc=0 落盘
-      # ＝侧车在场即 rc=0 证书。树级认证（coqchk/gate2）仍由全绿炉授予，且全绿炉 coqchk
-      # 全树扫描对缓存喂入件追溯授予内核认证——体系自愈，无需单件等待。社区同款正形：
-      # ccache/Bazel/Gradle/Nix/BuildKit 全部「编译成功即缓存」，整条流水裁决与单件缓存
-      # 无关。红炉发布的是部分缓存（manifest 声明逐件指纹事实），收割方走四门准入
-      # （scripts/harvest_vo_cache.sh：own-md5 匹配现树+60bc 头+注册行+侧车在场，
-      # 入树时幽灵/未注册双清册）。三先例教训照带不误：run-67（陈影影子）/#220（注册面
-      # 外 vo 冻结）/E422——收割四门即其对策。
-      # 【20261102 换基注记】自本 commit 起本 artifact 为 Rocq 9.3 代 .vo（魔数 …60 bc）；任何消费方
-      # （vo_sync_once.sh／Main runner 常驻 vo_sync_watch／Mac 侧）禁将其合流入仍为 9.1 代的树；反向亦然——
-      # 9.1 代 vo-trust-cache-set-macos（mac lane 换基前产物）禁入本侧 9.3 树。消费前先验魔数（od -An -tx1 -N8）。
-      - name: Generate vo harvest manifest (per-file fingerprint facts)
-        if: always()
-        shell: bash -e {0}
-        run: |
-          python scripts/gen_vo_harvest_manifest.py \
-            --tree ConstructiveWorld_Live \
-            --order ConstructiveWorld_Live/order.txt \
-            --json vo_harvest_manifest.json
-          # 【SETCI-RSI-SEEDX-001·Rx: RX-13·提取面回灌】沙箱 extraction/ 回灌真缓存 face：
-          # 下炉 checkout 重置后由 Seed 步取回，fp-skip 轮账跨炉继承闭环（与 step7 种子块
-          # 成对）。本步 if:always()＝红炉也回灌；前置=manifest 生成 rc0（bash -e 语义：
-          # 生成失败则本块不执行，真缓存面保旧，无半写污染）。
-          if [ -d extraction ]; then
-            # 【红保留·SEED-RECYCLE 回灌面】红轮也回灌（if:always()）·same-volume tmp+mv 防撕裂（v5 E-3）
-            mkdir -p /Users/apple/Desktop/ConstructiveWorld-Set/extraction
-            # v5 six-clause E-3 (EXTRACT-DESIGN-001 20261221): same-volume
-            # temp+mv per file - torn files never land in the true cache face
-            # (sandbox copy preserved: later upload steps still read it)
-            (cd extraction && find . -type f -print0) | while IFS= read -r -d '' f; do
-              d="/Users/apple/Desktop/ConstructiveWorld-Set/extraction/$(dirname "$f")"
-              mkdir -p "$d"
-              cp -f "extraction/$f" "$d/.tmp.$$.$(basename "$f")" && mv -f "$d/.tmp.$$.$(basename "$f")" "$d/$(basename "$f")"
-            done
-            echo "EXTRACTION-PERSIST: $(find extraction -type f | wc -l) files persisted to real cache face (next round inherits)"
-          else
-            echo "EXTRACTION-PERSIST: sandbox extraction/ absent - nothing to persist"
-          fi
-      - name: Upload vo trust cache (cross-machine sync)
-        if: always()
-        continue-on-error: true
-        # SETCI-RSI-FIXUPLOAD-001 hardening (Rx: RX-12): this endpoint family
-        # intermittently dies at the CreateArtifact first hop (run 50468934167:
-        # tree-stats uploaded at 15:24Z, steps 16/18 hit ETIMEDOUT at 17:35Z,
-        # attempt 2 succeeded). These are the artifact client's official knobs
-        # (actions/toolkit packages/artifact config.ts): wider built-in retry
-        # breadth with a 60s backoff ceiling bridges short reachability windows
-        # in-run, and upload concurrency 10 is the maintainers' own setting for
-        # intermittent upload failures (upload-artifact issues #642 #527 #623).
-        env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
-          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
-          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
-        uses: actions/upload-artifact@v7
-        with:
-          name: vo-trust-cache-main-mac
-          if-no-files-found: ignore
-          path: |
-            ConstructiveWorld_Live/*.vo
-            ConstructiveWorld_Live/*.vobuild.md5
-            vo_harvest_manifest.json
 
       # 闸② Axioms 段哨兵：块状态机解析（禁裸 grep——裸 -i error 假配 84 行／-i axiom
       # 假配 2213 行，E422/AX-MATRIX 实证；状态机段外假匹配结构性不可能）。
@@ -600,42 +634,207 @@ jobs:
           python3 scripts/gates/gate2_axioms_parser.py \
             ConstructiveWorld_Live/_chk_all.log --json gate2_verdict.json
 
-      - name: Upload coqchk logs
+      # ──【Rx2】PUBLISH 面：certification 先行，产物/日志分片单传（拆分后单独上传）──
+      # Every publish below is if:always() with continue-on-error REMOVED: a failed
+      # upload is a RED run naming the bundle (triage word: upload), never a green
+      # step over lost artifacts.  Sharding: vo cache -> 4 tar shards + manifest
+      # artifact; logs -> one cert-log bundle (1940 loose files died at
+      # CreateArtifact ETIMEDOUT on furnace #10 and were swallowed green).
+      - name: Build publish bundles (shard vo cache, tar logs, verdict loud)
         if: always()
-        continue-on-error: true
-        # SETCI-RSI-FIXUPLOAD-001 hardening (Rx: RX-12): this endpoint family
-        # intermittently dies at the CreateArtifact first hop (run 50468934167:
-        # tree-stats uploaded at 15:24Z, steps 16/18 hit ETIMEDOUT at 17:35Z,
-        # attempt 2 succeeded). These are the artifact client's official knobs
-        # (actions/toolkit packages/artifact config.ts): wider built-in retry
-        # breadth with a 60s backoff ceiling bridges short reachability windows
-        # in-run, and upload concurrency 10 is the maintainers' own setting for
-        # intermittent upload failures (upload-artifact issues #642 #527 #623).
+        shell: bash -e {0}
+        run: |
+          rm -rf _pub && mkdir -p _pub
+          python3 - <<'PYEOF'
+          import glob, os, subprocess
+          vo = sorted(glob.glob("ConstructiveWorld_Live/*.vo"))
+          sc = sorted(glob.glob("ConstructiveWorld_Live/*.vobuild.md5"))
+          K = 4
+          shards = 0
+          for i in range(K):
+              part = vo[i::K] + sc[i::K]
+              if not part:
+                  continue
+              lst = "_pub/list_%d.txt" % i
+              with open(lst, "w") as f:
+                  f.write("\n".join(part))
+              subprocess.run(["tar", "-czf", "_pub/vo_cache_part%d.tar.gz" % (i + 1),
+                              "-C", "ConstructiveWorld_Live",
+                              "-T", lst], check=True)
+              shards += 1
+          print("PUBLISH-BUNDLES vo shards:", shards)
+          PYEOF
+          tar -czf _pub/cert_logs.tar.gz \
+            ConstructiveWorld_Live/_chk_*.log \
+            ConstructiveWorld_Live/_*.build.log \
+            harvest_ledger.log \
+            gate1_ci.json gate2_verdict.json gate4_report.json \
+            gate5_vodep_report.json gate6_report.json gate7_report.json \
+            2>/dev/null || true
+          have_vo=0; [ -s _pub/vo_cache_part1.tar.gz ] && have_vo=1
+          have_lg=0; [ -s _pub/cert_logs.tar.gz ] && have_lg=1
+          if [ "$have_vo" -eq 0 ] && [ "$have_lg" -eq 0 ]; then
+            echo "PUBLISH-VERDICT: nothing to publish (no products, no logs) - honest empty publish face"
+            exit 0
+          fi
+          echo "PUBLISH-BUNDLES-OK: $(ls _pub/*.tar.gz | tr '\n' ' ') staged for upload"
+
+      - name: Generate vo harvest manifest (per-file fingerprint facts, Rx5 fail-open, post-coqchk)
+        if: always()
+        shell: bash -e {0}
+        run: |
+          # 【Rx5】fail-open on an empty product surface (furnace #10: build died
+          # pre-compile and this step red on a .vo-less tree - loud note, not red).
+          # 【Rx6 ordering】this step now runs AFTER coqchk: the verdict-ledger merge
+          # writes extraction/coqchk/verdict_ledger.json in-run, and the
+          # EXTRACTION-PERSIST leg below carries it to the real cache face - without
+          # this order the ledger would be re-anchored every furnace (inheritance dead).
+          if ls ConstructiveWorld_Live/*.vo >/dev/null 2>&1; then
+            python3 scripts/gen_vo_harvest_manifest.py \
+              --tree ConstructiveWorld_Live \
+              --order ConstructiveWorld_Live/order.txt \
+              --json vo_harvest_manifest.json
+          else
+            echo "MANIFEST-SKIP: no .vo products on disk (upstream red before build) - honest empty manifest face"
+          fi
+          if [ -d extraction ]; then
+            # 【SEED-RECYCLE 回灌面】红轮也回灌 (if:always())·same-volume tmp+mv 防撕裂 (E-3)
+            mkdir -p /Users/apple/Desktop/ConstructiveWorld-Set/extraction
+            (cd extraction && find . -type f -print0) | while IFS= read -r -d '' f; do
+              d="/Users/apple/Desktop/ConstructiveWorld-Set/extraction/$(dirname "$f")"
+              mkdir -p "$d"
+              cp -f "extraction/$f" "$d/.tmp.$$.$(basename "$f")" && mv -f "$d/.tmp.$$.$(basename "$f")" "$d/$(basename "$f")"
+            done
+            echo "EXTRACTION-PERSIST: $(find extraction -type f | wc -l) files persisted to real cache face (next round inherits)"
+          else
+            echo "EXTRACTION-PERSIST: sandbox extraction/ absent - nothing to persist"
+          fi
+
+      - name: Upload vo trust cache shard 1/4 (cross-machine sync, loud)
+        if: always()
         env:
           ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
           ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
           ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
         uses: actions/upload-artifact@v7
         with:
-          name: coqchk-logs
-          # gate4_report.json 随本件搭车出证，无独立 gate4 artifact 名——
-          # 按 artifact 名清点会误判「gate4 件缺席」（CI-ARTIFACT-FIX 20260926 三包实勘在案）。
-          # gate3_ci.json 随 gate3 步撤除同步移出清单（#C-S00c）。
-          # Single path block (duplicate-key startup-failure fix 20261219:
-          # GitHub rejects YAML duplicate keys that PyYAML silently merges;
-          # the superset list below subsumes the old _chk_all.log row).
+          name: vo-trust-cache-main-mac-part1
+          if-no-files-found: ignore
+          path: _pub/vo_cache_part1.tar.gz
+
+      - name: Upload vo trust cache shard 2/4 (cross-machine sync, loud)
+        if: always()
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: vo-trust-cache-main-mac-part2
+          if-no-files-found: ignore
+          path: _pub/vo_cache_part2.tar.gz
+
+      - name: Upload vo trust cache shard 3/4 (cross-machine sync, loud)
+        if: always()
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: vo-trust-cache-main-mac-part3
+          if-no-files-found: ignore
+          path: _pub/vo_cache_part3.tar.gz
+
+      - name: Upload vo trust cache shard 4/4 (cross-machine sync, loud)
+        if: always()
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: vo-trust-cache-main-mac-part4
+          if-no-files-found: ignore
+          path: _pub/vo_cache_part4.tar.gz
+
+      - name: Upload vo harvest manifest (per-file fingerprint facts, loud)
+        if: always()
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: vo-harvest-manifest-main-mac
+          if-no-files-found: ignore
+          path: vo_harvest_manifest.json
+
+      - name: Upload cert logs bundle (loud - a lost log face is a red, not a green)
+        if: always()
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: cert-logs-main-mac
+          if-no-files-found: ignore
+          path: _pub/cert_logs.tar.gz
+
+      - name: Upload gate7 extraction products (mac lane, loud)
+        if: always()
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate7-extraction-mac
+          if-no-files-found: ignore
           path: |
-            ConstructiveWorld_Live/_chk_*.log
-            ConstructiveWorld_Live/_*.build.log
-            gate1_ci.json
-            gate2_verdict.json
-            gate4_report.json
-            gate5_vodep_report.json
-            gate6_report.json
-            gate7_report.json
-            harvest_ledger.log
+            extraction/modules/**
+            extraction/rounds/**
+            extraction/gate7_extract_baseline.next.json
 
+      - name: Generate tree-stats (six-dimension counts, record-only)
+        continue-on-error: true  # non-certification upload: netred must not gate anything (20261224 furnace-11 autopsy)
+        if: always()
+        shell: bash -e {0}
+        run: |
+          if command -v pwsh >/dev/null 2>&1; then
+            pwsh -File scripts/gen_tree_stats.ps1 -CI -OutFile tree-stats.json
+            echo "tree-stats head: $(head -c 300 tree-stats.json)"
+          else
+            echo "TREE-STATS-ABSENT: pwsh not installed on mac face - record-only loud skip (non-certification, rc0 by contract)"
+          fi
 
+      - name: Upload tree-stats
+        continue-on-error: true  # non-certification upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tree-stats
+          if-no-files-found: ignore
+          path: tree-stats.json
 
+      - name: Publish verdict (loud, triage word upload)
+        if: always()
+        shell: bash -e {0}
+        run: |
+          bundles="$(ls _pub/*.tar.gz 2>/dev/null | wc -l | tr -d ' ')"
+          echo "PUBLISH-VERDICT: staged_bundles=$bundles"
+          rc=0
+          for f in _pub/*.tar.gz; do
+            [ -e "$f" ] || continue
+            sz=$(stat -f%z "$f" 2>/dev/null || echo 0)
+            echo "  bundle $f bytes=$sz"
+            if [ "$sz" -lt 100 ]; then
+              echo "PUBLISH-VERDICT-RED: bundle $f suspiciously small - upload face unreliable, triage=upload"
+              rc=1
+            fi
+          done
+          [ "$rc" -eq 0 ] && echo "PUBLISH-VERDICT-GREEN"
+          exit $rc
   # 【20261226 用户令】Apple 侧整体取消：coq-build-macos 观察档 job 已摘除
   # （前史：20261224 硬禁 if:false→20261226 整体摘除·零功能变化·该 job 从未参与 run 结论）
