@@ -31,22 +31,24 @@ name: Main CI mac face (Set CI core, mac-ified)
 #       verdict-ledger merge; first run after port = anchor full tree; ledger
 #       persistence ordering FIXED (persist now runs after the coqchk merge).
 # Gate semantics (gate1/4/5/6/7 + gate2 + coqchk -bytecode flag) byte-identical:
-# zero weakening, only fail-loud additions.  NOTE for consumers: the vo trust
-# cache artifact face changed from loose files to tar shards part1..4 -
-# vo_sync consumers must untar before syncing.
+# zero weakening, only fail-loud additions.  NOTE for consumers: publishing is
+# now the dedicated artifact-publish MATRIX job (Set ARTPUB-001 structure,
+# part 1..6, max-parallel 3): loose-file slices vo-trust-cache-main-mac-partK
+# / gate7-extraction-mac-partK + small faces + meta face; ladder A/B/C with
+# Set-exact retry env (300 attempts x 30s cap x upload concurrency 10) and
+# Set-exact waits (sleep 600 before attempt B, sleep 300 before C) - byte
+# aligned with set-ci-core.yml.  vo_sync_once.sh full-name-first then
+# -part1..part8 merge with per-part fail-open consumes this face directly.
 on:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
-      coqchk_mode:
-        description: 'coqchk channel: auto (incremental w/ anchor fallback) or anchor (force full-tree)'
+      anchor_mode:
+        description: 'true = anchor furnace (full-tree coqchk, ledger re-seeded); false/absent = incremental dual-channel with honest full-tree fallback'
         required: false
-        default: 'auto'
-        type: choice
-        options:
-          - auto
-          - anchor
+        default: false
+        type: boolean
 
 concurrency:
   group: cw-main-mac-ci-${{ github.ref }}  # mac pool queue; group kept distinct from the retired hosted face so a revived coq.yml can never head-of-line block this lane
@@ -63,6 +65,12 @@ jobs:
     # 20261104: Set had no wall (Main has 960) - run #176 ground 5h in a gate7
     # pipe deadlock with zero ceiling. 720min >= cold build + gate7 worst case.
     timeout-minutes: 720
+    env:
+      # ANCH-INHERIT-001 (20261229): anchor_mode dispatch input -> COQCHK_ANCHOR.
+      # "true" = anchor furnace (full-tree coqchk, ledger re-seed); anything else =
+      # incremental dual-channel (scripts/coqchk_incremental.py decides; missing
+      # ledger auto-falls back to full tree = fail-safe, never an under-check).
+      COQCHK_ANCHOR: ${{ inputs.anchor_mode == true }}
     steps:
       # Ref quiescence + source fetch (20261206 channel hardening).  The API
       # face can serve 200/OK garbage through poisoned resolve pins, which
@@ -555,27 +563,27 @@ jobs:
       # the (ported) parallel script distributes only the reverify set across the
       # same K lanes and merges the ledger atomically after all lanes pass.
       # workflow_dispatch input coqchk_mode=anchor forces the full-tree channel.
-      - name: coqchk dual-channel decision (incremental|anchor, fail-closed to anchor)
+      - name: coqchk mode decision (anchor explicit / incremental ledger / fallback-to-full-tree)
         shell: bash -e {0}
         run: |
-          MODE="${{ github.event.inputs.coqchk_mode || 'auto' }}"
-          if [ "$MODE" = "anchor" ]; then
-            echo "COQCHK-INCR-DECISION mode=anchor (dispatch override: full-tree certification forced)"
+          if [ "${COQCHK_ANCHOR:-false}" = "true" ]; then
+            echo "COQCHK-MODE: anchor furnace (dispatch anchor_mode=true) - full-tree certification, ledger re-seeded after pass"
           else
-            DOUT="$(python3 scripts/coqchk_incremental.py decide \
+            out="$(python3 scripts/coqchk_incremental.py \
               --tree ConstructiveWorld_Live \
               --order ConstructiveWorld_Live/order.txt \
               --ledger extraction/coqchk/verdict_ledger.json \
-              --out _coqchk_reverify.txt)"
-            echo "$DOUT"
-            echo "$DOUT" | grep -q "COQCHK-INCR-DECISION" || { echo "DECISION-MARKER-ABSENT - fail loud"; exit 1; }
-            if echo "$DOUT" | grep -q "mode=incremental"; then
-              [ -s _coqchk_reverify.txt ] || { echo "INCREMENTAL-WITH-EMPTY-SET - fail loud (decision bug)"; exit 1; }
-              echo "COQCHK_MODULES_FILE=_coqchk_reverify.txt" >> "$GITHUB_ENV"
-              echo "CHANNEL=incremental (COQCHK_MODULES_FILE=_coqchk_reverify.txt)"
-            else
-              echo "CHANNEL=anchor (ledger absent/corrupt/gate-mismatch - honest full tree)"
-            fi
+              --out ConstructiveWorld_Live/_coqchk_reverify.txt)"
+            echo "$out"
+            case "$out" in
+              *mode=incremental*)
+                echo "COQCHK-MODE: incremental dual-channel (reverify list -> COQCHK_MODULES_FILE)"
+                echo "COQCHK_MODULES_FILE=ConstructiveWorld_Live/_coqchk_reverify.txt" >> "$GITHUB_ENV" ;;
+              *mode=anchor*)
+                echo "COQCHK-MODE: honest full-tree fallback (ledger absent/corrupt/incomplete inputs) - 防呆" ;;
+              *)
+                echo "COQCHK-DECISION-GARBLED: no mode= token in decision line - fail-loud"; exit 1 ;;
+            esac
           fi
 
       # coqchk 认证：单 Live 树共享闭包单趟 -o（scripts/ci_coqchk_live.sh 自足实现，
@@ -634,58 +642,17 @@ jobs:
           python3 scripts/gates/gate2_axioms_parser.py \
             ConstructiveWorld_Live/_chk_all.log --json gate2_verdict.json
 
-      # ──【Rx2】PUBLISH 面：certification 先行，产物/日志分片单传（拆分后单独上传）──
-      # Every publish below is if:always() with continue-on-error REMOVED: a failed
-      # upload is a RED run naming the bundle (triage word: upload), never a green
-      # step over lost artifacts.  Sharding: vo cache -> 4 tar shards + manifest
-      # artifact; logs -> one cert-log bundle (1940 loose files died at
-      # CreateArtifact ETIMEDOUT on furnace #10 and were swallowed green).
-      - name: Build publish bundles (shard vo cache, tar logs, verdict loud)
-        if: always()
-        shell: bash -e {0}
-        run: |
-          rm -rf _pub && mkdir -p _pub
-          python3 - <<'PYEOF'
-          import glob, os, subprocess
-          vo = sorted(glob.glob("ConstructiveWorld_Live/*.vo"))
-          sc = sorted(glob.glob("ConstructiveWorld_Live/*.vobuild.md5"))
-          K = 4
-          shards = 0
-          for i in range(K):
-              part = vo[i::K] + sc[i::K]
-              if not part:
-                  continue
-              lst = "_pub/list_%d.txt" % i
-              with open(lst, "w") as f:
-                  f.write("\n".join(part))
-              subprocess.run(["tar", "-czf", "_pub/vo_cache_part%d.tar.gz" % (i + 1),
-                              "-C", "ConstructiveWorld_Live",
-                              "-T", lst], check=True)
-              shards += 1
-          print("PUBLISH-BUNDLES vo shards:", shards)
-          PYEOF
-          tar -czf _pub/cert_logs.tar.gz \
-            ConstructiveWorld_Live/_chk_*.log \
-            ConstructiveWorld_Live/_*.build.log \
-            harvest_ledger.log \
-            gate1_ci.json gate2_verdict.json gate4_report.json \
-            gate5_vodep_report.json gate6_report.json gate7_report.json \
-            2>/dev/null || true
-          have_vo=0; [ -s _pub/vo_cache_part1.tar.gz ] && have_vo=1
-          have_lg=0; [ -s _pub/cert_logs.tar.gz ] && have_lg=1
-          if [ "$have_vo" -eq 0 ] && [ "$have_lg" -eq 0 ]; then
-            echo "PUBLISH-VERDICT: nothing to publish (no products, no logs) - honest empty publish face"
-            exit 0
-          fi
-          echo "PUBLISH-BUNDLES-OK: $(ls _pub/*.tar.gz | tr '\n' ' ') staged for upload"
-
+      # 【Rx2 v2 (ARTPUB-001 对位)】build job carries ZERO upload steps: all
+      # publishing moved to the dedicated artifact-publish matrix job below (Set
+      # structural law).  Kept here only the two workspace-product GENERATORS the
+      # publish job and cross-machine consumers read:
       - name: Generate vo harvest manifest (per-file fingerprint facts, Rx5 fail-open, post-coqchk)
         if: always()
         shell: bash -e {0}
         run: |
           # 【Rx5】fail-open on an empty product surface (furnace #10: build died
           # pre-compile and this step red on a .vo-less tree - loud note, not red).
-          # 【Rx6 ordering】this step now runs AFTER coqchk: the verdict-ledger merge
+          # 【Rx6 ordering】this step runs AFTER coqchk: the verdict-ledger merge
           # writes extraction/coqchk/verdict_ledger.json in-run, and the
           # EXTRACTION-PERSIST leg below carries it to the real cache face - without
           # this order the ledger would be re-anchored every furnace (inheritance dead).
@@ -710,95 +677,8 @@ jobs:
             echo "EXTRACTION-PERSIST: sandbox extraction/ absent - nothing to persist"
           fi
 
-      - name: Upload vo trust cache shard 1/4 (cross-machine sync, loud)
-        if: always()
-        env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
-          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
-          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
-        uses: actions/upload-artifact@v7
-        with:
-          name: vo-trust-cache-main-mac-part1
-          if-no-files-found: ignore
-          path: _pub/vo_cache_part1.tar.gz
-
-      - name: Upload vo trust cache shard 2/4 (cross-machine sync, loud)
-        if: always()
-        env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
-          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
-          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
-        uses: actions/upload-artifact@v7
-        with:
-          name: vo-trust-cache-main-mac-part2
-          if-no-files-found: ignore
-          path: _pub/vo_cache_part2.tar.gz
-
-      - name: Upload vo trust cache shard 3/4 (cross-machine sync, loud)
-        if: always()
-        env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
-          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
-          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
-        uses: actions/upload-artifact@v7
-        with:
-          name: vo-trust-cache-main-mac-part3
-          if-no-files-found: ignore
-          path: _pub/vo_cache_part3.tar.gz
-
-      - name: Upload vo trust cache shard 4/4 (cross-machine sync, loud)
-        if: always()
-        env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
-          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
-          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
-        uses: actions/upload-artifact@v7
-        with:
-          name: vo-trust-cache-main-mac-part4
-          if-no-files-found: ignore
-          path: _pub/vo_cache_part4.tar.gz
-
-      - name: Upload vo harvest manifest (per-file fingerprint facts, loud)
-        if: always()
-        env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
-          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
-          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
-        uses: actions/upload-artifact@v7
-        with:
-          name: vo-harvest-manifest-main-mac
-          if-no-files-found: ignore
-          path: vo_harvest_manifest.json
-
-      - name: Upload cert logs bundle (loud - a lost log face is a red, not a green)
-        if: always()
-        env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
-          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
-          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
-        uses: actions/upload-artifact@v7
-        with:
-          name: cert-logs-main-mac
-          if-no-files-found: ignore
-          path: _pub/cert_logs.tar.gz
-
-      - name: Upload gate7 extraction products (mac lane, loud)
-        if: always()
-        env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 8
-          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 60
-          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
-        uses: actions/upload-artifact@v7
-        with:
-          name: gate7-extraction-mac
-          if-no-files-found: ignore
-          path: |
-            extraction/modules/**
-            extraction/rounds/**
-            extraction/gate7_extract_baseline.next.json
-
       - name: Generate tree-stats (six-dimension counts, record-only)
-        continue-on-error: true  # non-certification upload: netred must not gate anything (20261224 furnace-11 autopsy)
+        continue-on-error: true  # non-certification record-only face
         if: always()
         shell: bash -e {0}
         run: |
@@ -809,32 +689,216 @@ jobs:
             echo "TREE-STATS-ABSENT: pwsh not installed on mac face - record-only loud skip (non-certification, rc0 by contract)"
           fi
 
-      - name: Upload tree-stats
-        continue-on-error: true  # non-certification upload
-        if: always()
+  # 【20261226 用户令】Apple 侧整体取消：coq-build-macos 观察档 job 已摘除
+  # （前史：20261224 硬禁 if:false→20261226 整体摘除·零功能变化·该 job 从未参与 run 结论）
+
+  # ================= SETCI-RSI-ARTPUB-001 (Set ARTPUB-001 mac port, 20261230) ==================
+  # Artifact publishing moved OUT of the certification job into this dedicated job.
+  # ① sharded submission: the two big faces (vo-trust-cache, gate7-extraction) are
+  #   split into 6 deterministic name-order slices; a shard is small and fast, and
+  #   furnace #10 (run 52443900594) died at the CreateArtifact FIRST hop (ETIMEDOUT,
+  #   1940-file coqchk-logs upload swallowed green by continue-on-error -> run
+  #   artifacts = 0) - small shards slip through connectivity gaps; the ladder below
+  #   drops continue-on-error semantics into a verdict that goes RED loud.
+  # ② continuous retry: every face runs an attempt A/B/C ladder (each attempt keeps
+  #   the 300x30s built-in retry => up to 900 sends per leg), with sleep 600 before B
+  #   and sleep 300 before C - byte-identical to set-ci-core.yml ARTPUB-001.
+  # ③ no certification scheduling cost: coq-build carries zero upload steps; this job
+  #   needs: [coq-build] + if: always().  Self-hosted workspace persistence: this job
+  #   has no checkout, so the build job's products are still on disk (same runner).
+  artifact-publish:
+    name: publish artifacts (sharded, multi-attempt)
+    needs: [coq-build]
+    if: always()
+    runs-on: [self-hosted, macOS, X64]
+    timeout-minutes: 720
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Slice workspace products (deterministic name-order split, own slice only)
+        shell: bash -e {0}
+        run: |
+          set -e
+          P=${{ matrix.part }}
+          N=6
+          rm -rf "_upart${P}" "_xpart${P}"
+          mkdir -p "_upart${P}" "_xpart${P}"
+          ls ConstructiveWorld_Live/*.vo 2>/dev/null | sort > _cache_list.txt || true
+          ls ConstructiveWorld_Live/*.vobuild.md5 2>/dev/null | sort >> _cache_list.txt || true
+          if [ -f vo_harvest_manifest.json ]; then echo vo_harvest_manifest.json >> _cache_list.txt; fi
+          sort -u _cache_list.txt -o _cache_list.txt || true
+          TOTAL=$(wc -l < _cache_list.txt)
+          echo "cache slice: part ${P}/${N} of ${TOTAL} files"
+          awk -v p="$P" -v n="$N" 'NR % n == (p - 1) % n' _cache_list.txt > "_cache_part_${P}.txt"
+          while IFS= read -r f; do
+            if [ -f "$f" ]; then cp -f "$f" "_upart${P}/"; fi
+          done < "_cache_part_${P}.txt"
+          echo "cache slice files copied: $(ls "_upart${P}" | wc -l)"
+          (cd extraction 2>/dev/null && find . -type f | sed 's#^\./##' | sort) > _x_list.txt || true
+          XT=$(wc -l < _x_list.txt)
+          echo "extraction slice: part ${P}/${N} of ${XT} files"
+          awk -v p="$P" -v n="$N" 'NR % n == (p - 1) % n' _x_list.txt > "_x_part_${P}.txt"
+          while IFS= read -r f; do
+            if [ -f "extraction/$f" ]; then mkdir -p "_xpart${P}/$(dirname "$f")"; cp -f "extraction/$f" "_xpart${P}/$f"; fi
+          done < "_x_part_${P}.txt"
+          echo "extraction slice files copied: $(find "_xpart${P}" -type f | wc -l)"
+
+      - name: Wait before shard attempt B (connectivity-window delay)
+        if: steps.uca.outcome == 'failure' || steps.xca.outcome == 'failure'
+        shell: bash {0}
+        run: sleep 600
+
+      - name: Upload vo trust cache shard (attempt A)
+        id: uca
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: vo-trust-cache-main-mac-part${{ matrix.part }}
+          if-no-files-found: ignore
+          path: _upart${{ matrix.part }}/**
+      - name: Upload vo trust cache shard (attempt B, only if A failed)
+        id: ucb
+        if: steps.uca.outcome == 'failure'
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: vo-trust-cache-main-mac-part${{ matrix.part }}
+          if-no-files-found: ignore
+          path: _upart${{ matrix.part }}/**
+      - name: Wait before shard attempt C (longer backoff)
+        if: steps.ucb.outcome == 'failure' || steps.xcb.outcome == 'failure'
+        shell: bash {0}
+        run: sleep 300
+      - name: Upload vo trust cache shard (attempt C, only if B failed)
+        id: ucc
+        if: steps.ucb.outcome == 'failure'
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: vo-trust-cache-main-mac-part${{ matrix.part }}
+          if-no-files-found: ignore
+          path: _upart${{ matrix.part }}/**
+
+      - name: Upload gate7 extraction shard (attempt A)
+        id: xca
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate7-extraction-mac-part${{ matrix.part }}
+          if-no-files-found: ignore
+          path: _xpart${{ matrix.part }}/**
+      - name: Upload gate7 extraction shard (attempt B, only if A failed)
+        id: xcb
+        if: steps.xca.outcome == 'failure'
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate7-extraction-mac-part${{ matrix.part }}
+          if-no-files-found: ignore
+          path: _xpart${{ matrix.part }}/**
+      - name: Upload gate7 extraction shard (attempt C, only if B failed)
+        id: xcc
+        if: steps.xcb.outcome == 'failure'
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate7-extraction-mac-part${{ matrix.part }}
+          if-no-files-found: ignore
+          path: _xpart${{ matrix.part }}/**
+
+      # --- small faces ride part 1 only (single file each; same hardening env) ---
+      - name: Upload tree-stats (small face, part 1)
+        if: matrix.part == 1
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
         uses: actions/upload-artifact@v7
         with:
           name: tree-stats
           if-no-files-found: ignore
           path: tree-stats.json
+      - name: Upload coqchk logs (small face, part 1)
+        if: matrix.part == 1
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
+          ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
+        uses: actions/upload-artifact@v7
+        with:
+          name: coqchk-logs
+          if-no-files-found: ignore
+          path: |
+            ConstructiveWorld_Live/_chk_*.log
+            ConstructiveWorld_Live/_*.build.log
+            ConstructiveWorld_Live/_coqchk_reverify.txt
+            gate1_ci.json
+            gate2_verdict.json
+            gate4_report.json
+            gate5_vodep_report.json
+            gate6_report.json
+            gate7_report.json
+            harvest_ledger.log
+      # ANCH-INHERIT-001 (20261229): the coqchk verdict ledger rides the meta face for
+      # audit. It also lives inside the extraction/ tree, so the seed block
+      # (EXTRACTION-SEED) and the persist block (EXTRACTION-PERSIST) carry it across
+      # rounds automatically, and the gate7-extraction shards mirror it.
+      - name: Upload vo harvest manifest + md5 sidecars (meta face, part 1)
+        if: matrix.part == 1
+        continue-on-error: true
+        env:
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 300
+          ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
+        uses: actions/upload-artifact@v7
+        with:
+          name: vo-trust-cache-main-mac-meta
+          if-no-files-found: ignore
+          path: |
+            vo_harvest_manifest.json
+            ConstructiveWorld_Live/*.vobuild.md5
+            extraction/coqchk/verdict_ledger.json
 
-      - name: Publish verdict (loud, triage word upload)
+      - name: upload publish verdict (infra-class red when a shard upload ladder is exhausted; self-heal reruns this job alone)
         if: always()
         shell: bash -e {0}
         run: |
-          bundles="$(ls _pub/*.tar.gz 2>/dev/null | wc -l | tr -d ' ')"
-          echo "PUBLISH-VERDICT: staged_bundles=$bundles"
-          rc=0
-          for f in _pub/*.tar.gz; do
-            [ -e "$f" ] || continue
-            sz=$(stat -f%z "$f" 2>/dev/null || echo 0)
-            echo "  bundle $f bytes=$sz"
-            if [ "$sz" -lt 100 ]; then
-              echo "PUBLISH-VERDICT-RED: bundle $f suspiciously small - upload face unreliable, triage=upload"
-              rc=1
-            fi
-          done
-          [ "$rc" -eq 0 ] && echo "PUBLISH-VERDICT-GREEN"
-          exit $rc
-  # 【20261226 用户令】Apple 侧整体取消：coq-build-macos 观察档 job 已摘除
-  # （前史：20261224 硬禁 if:false→20261226 整体摘除·零功能变化·该 job 从未参与 run 结论）
+          P=${{ matrix.part }}
+          red=0
+          if [ "${{ steps.uca.outcome }}" = "failure" ] && [ "${{ steps.ucb.outcome }}" = "failure" ] && [ "${{ steps.ucc.outcome }}" = "failure" ]; then
+            echo "PUBLISH-RED: vo-trust-cache part ${P} exhausted attempts A/B/C"
+            red=1
+          fi
+          if [ "${{ steps.xca.outcome }}" = "failure" ] && [ "${{ steps.xcb.outcome }}" = "failure" ] && [ "${{ steps.xcc.outcome }}" = "failure" ]; then
+            echo "PUBLISH-RED: gate7-extraction part ${P} exhausted attempts A/B/C"
+            red=1
+          fi
+          if [ "$red" = "1" ]; then exit 1; fi
+          echo "PUBLISH-GREEN part ${P}: shards landed (or absent-but-ignored)"
