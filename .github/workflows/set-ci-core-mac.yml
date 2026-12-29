@@ -323,6 +323,7 @@ jobs:
           # mac TC 环境钉（Rocq 9.3.0·vo 魔数 60bc 自证 20261228）：opam93/rocq93 单源
           export COQC="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqc"
           export COQDEP="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
+          export PATH="/Users/apple/Desktop/MAINCOVER-001/shims:/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
           export COQCHK="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqchk"
           export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
           export ROCQLIB="$COQLIB"
@@ -375,6 +376,7 @@ jobs:
           # cross-generation reject every module (rc=1 x283, magic=None).
           export COQC="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqc"
           export COQDEP="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
+          export PATH="/Users/apple/Desktop/MAINCOVER-001/shims:/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
           export COQCHK="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqchk"
           export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
           export ROCQLIB="$COQLIB"
