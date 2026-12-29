@@ -15,29 +15,24 @@ concurrency:
 
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, X64]
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
 
-      - uses: ocaml/setup-ocaml@v3
-        with:
-          ocaml-compiler: 5.2.0
-
-      - name: Install Rocq 9.3.0 (defensive multi-archive)
+      - name: Pin Rocq 9.3.0 toolchain (mac local TC, zero-install)
         run: |
-          opam repo add rocq-archive https://github.com/rocq-prover/opam || true
-          opam repo add coq-released https://coq.inria.fr/opam-repository || true
-          opam update
-          opam install -y rocq-runtime.9.3.0 rocq-core.9.3.0 coq-core.9.3.0 coq-stdlib.9.3.0 || \
-          opam install -y rocq-runtime.9.3.0 rocq-core.9.3.0 rocq-stdlib.9.3.0 || \
-          opam install -y coq.9.3.0 || \
-          opam install -y coq-core.9.3.0 coq-stdlib.9.3.0
-          opam exec -- coqc -v
+          export PATH="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
+          export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
+          export ROCQLIB="$COQLIB"
+          coqc -v
 
       - name: "7-shot cascade + coqchk (sigma18 - planb1 + planb5_hesc18_assembly)"
         run: |
-          opam exec -- bash -c '
+          bash -c '
+            export PATH="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
+            export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
+            export ROCQLIB="$COQLIB"
             set -e
             cd ConstructiveWorld_Live
             for f in S01_BaseRing S02_CauchyComplete piu_mu_criterion \
@@ -49,7 +44,7 @@ jobs:
             done
             echo "[probe] coqchk planb5_hesc18_assembly"
             coqchk -o -silent -Q . "" planb5_hesc18_assembly
-            echo "SIGMA18-PROBE-GREEN: hosted rocq93 7-shot cascade rc=0 + coqchk clean"
+            echo "SIGMA18-PROBE-GREEN: mac-local rocq93 7-shot cascade rc=0 + coqchk clean"
           '
 
       - name: Probe stamp
