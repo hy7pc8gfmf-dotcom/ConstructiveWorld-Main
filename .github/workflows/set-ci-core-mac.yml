@@ -309,8 +309,8 @@ jobs:
           rm -f ConstructiveWorld_Live/*.vo ConstructiveWorld_Live/*.vos ConstructiveWorld_Live/*.vok ConstructiveWorld_Live/*.vobuild.md5 2>/dev/null || true
           # 【红保留·SEED-RECYCLE 平铺侧】mac SEED 缓存路径钉 /Users/apple/vo_ci_cache_set（60bc 采样实证；
           # 侧车缺席=诚实冷编，skip 须 vo-newer+侧车双证故不受影响）；SEED-ERA 60bc 守卫下方原样保留禁删。
-          cp /Users/apple/vo_ci_cache_set/*.vo ConstructiveWorld_Live/ 2>/dev/null || true
-          cp /Users/apple/vo_ci_cache_set/*.vobuild.md5 ConstructiveWorld_Live/ 2>/dev/null || true
+          cp -fX /Users/apple/vo_ci_cache_set/*.vo ConstructiveWorld_Live/ 2>/dev/null || true
+          cp -fX /Users/apple/vo_ci_cache_set/*.vobuild.md5 ConstructiveWorld_Live/ 2>/dev/null || true
           # 20261101 gate7 ghost lesson (UpReqAlign3 magic=370 after M52R withdrawal):
           # a withdrawn piece leaves its stale .vo in the mirror; purge any .vo
           # whose .v is absent so gate7 never sees ghosts.
@@ -366,7 +366,7 @@ jobs:
           # 目录存在才播（fail-open：缺席=诚实首轮，正确性不依赖本步）。
           if [ -d /Users/apple/Desktop/ConstructiveWorld-Set/extraction ]; then
             mkdir -p extraction
-            cp -rf /Users/apple/Desktop/ConstructiveWorld-Set/extraction/. extraction/
+            cp -rfX /Users/apple/Desktop/ConstructiveWorld-Set/extraction/. extraction/
             echo "EXTRACTION-SEED: $(find extraction -type f | wc -l) files seeded from real cache face (modules+rounds ledger carry-over)"
           else
             echo "EXTRACTION-SEED: real cache face extraction/ absent - honest first round (fail-open)"
@@ -473,7 +473,7 @@ jobs:
             [ -e "$vo" ] || continue
             m="$(od -An -tx1 -N8 "$vo" 2>/dev/null | tr -d ' \n')"
             if [ "$m" != "436f7121000160bc" ]; then e=$((e+1)); continue; fi
-            cp -f "$sc" "$SEED_FLAT/" && cp -f "$vo" "$SEED_FLAT/" && n=$((n+1))
+            cp -fX "$sc" "$SEED_FLAT/" && cp -fX "$vo" "$SEED_FLAT/" && n=$((n+1))
           done
           echo "SEED-RECYCLE: synced $n sidecar'd pieces into $SEED_FLAT (era-rejected $e; flat face now $(ls "$SEED_FLAT"/*.vo 2>/dev/null | wc -l) .vo / $(ls "$SEED_FLAT"/*.vobuild.md5 2>/dev/null | wc -l) sidecars)"
 
@@ -670,7 +670,7 @@ jobs:
             (cd extraction && find . -type f -print0) | while IFS= read -r -d '' f; do
               d="/Users/apple/Desktop/ConstructiveWorld-Set/extraction/$(dirname "$f")"
               mkdir -p "$d"
-              cp -f "extraction/$f" "$d/.tmp.$$.$(basename "$f")" && mv -f "$d/.tmp.$$.$(basename "$f")" "$d/$(basename "$f")"
+              cp -fX "extraction/$f" "$d/.tmp.$$.$(basename "$f")" && mv -f "$d/.tmp.$$.$(basename "$f")" "$d/$(basename "$f")"
             done
             echo "EXTRACTION-PERSIST: $(find extraction -type f | wc -l) files persisted to real cache face (next round inherits)"
           else
