@@ -328,7 +328,7 @@ jobs:
           # mac 热卫=cpu_guard.sh v3（队列梯 queue: Front2/Mid2·温控门 ThrottleFloor 90·ThermalMaxWait 3600）；
           # -MaxWaitSec 14400 照 Windows 面参数；v3 无 -LoadLimit/-CoolSec 负载门（队列梯度天然约束·20261023 三参数律的 mac 等形）。
           # 【WX3-02 判例】长编译前台等毕：guard 前台等毕禁后台裸奔；CPU 独占窗照 RX-20 单发持续炮。
-          bash /Users/apple/Desktop/ConstructiveWorld/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- bash scripts/ci_build_live_cached.sh
+          bash /Users/apple/Desktop/ConstructiveWorld/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- /Users/apple/Desktop/MAINCOVER-001/bash5/bash scripts/ci_build_live_cached.sh
 
       # 20261206 red-round fingerprint registration (user ruling, sec-20 cache
       # mechanism): any compile product with a sidecar (rc=0 certificate, the
@@ -346,7 +346,7 @@ jobs:
             mkdir -p extraction/rounds
             echo "$(date -u +%FT%TZ) span-harvest-start" >> extraction/rounds/spans.jsonl
             # 【红保留·四门 harvest always()】红炉成果保留律 CI-112：红轮指纹账照铸（--from . 侧车 rc0 证书面）
-            bash scripts/harvest_vo_cache.sh \
+            /Users/apple/Desktop/MAINCOVER-001/bash5/bash scripts/harvest_vo_cache.sh \
               --from . \
               --into /Users/apple/Desktop/ConstructiveWorld-Set \
               --source "ci-round-${{ github.run_id }}-attempt${{ github.run_attempt }}" \
@@ -504,7 +504,7 @@ jobs:
           # 闭包核验自身目标集）。SET_CHK_JOBS=10 用户令（Main CHK_JOBS=12 − 2）。本地实证：PCHK_PACK_ONLY 干验
           # rc=0，10 道 88/89 均衡装箱，argv 峰值 1731 字符（32K 墙余量 19 倍）。回退=换回 ci_coqchk_live.sh 一行。
           export SET_CHK_JOBS="10"
-          bash /Users/apple/Desktop/ConstructiveWorld/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- bash scripts/ci_coqchk_live_parallel.sh
+          bash /Users/apple/Desktop/ConstructiveWorld/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- /Users/apple/Desktop/MAINCOVER-001/bash5/bash scripts/ci_coqchk_live_parallel.sh
 
       # 20261026 跨机信任缓存通道（Windows 侧产物发布）：对侧（macOS）可经
       # vo_sync_once.sh 消费 vo-trust-cache-set-windows 实现一侧新增推送、对侧自动
