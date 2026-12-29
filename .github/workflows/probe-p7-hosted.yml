@@ -18,24 +18,29 @@ concurrency:
 
 jobs:
   probe:
-    runs-on: [self-hosted, macOS, X64]
+    runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v5
 
-      - name: Pin Rocq 9.3.0 toolchain (mac local TC, zero-install)
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.2.0
+
+      - name: Install Rocq 9.3.0 (defensive multi-archive)
         run: |
-          export PATH="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
-          export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
-          export ROCQLIB="$COQLIB"
-          coqc -v
+          opam repo add rocq-archive https://github.com/rocq-prover/opam || true
+          opam repo add coq-released https://coq.inria.fr/opam-repository || true
+          opam update
+          opam install -y rocq-runtime.9.3.0 rocq-core.9.3.0 coq-core.9.3.0 coq-stdlib.9.3.0 || \
+          opam install -y rocq-runtime.9.3.0 rocq-core.9.3.0 rocq-stdlib.9.3.0 || \
+          opam install -y coq.9.3.0 || \
+          opam install -y coq-core.9.3.0 coq-stdlib.9.3.0
+          opam exec -- coqc -v
 
       - name: "34-shot cascade + coqchk (P7 - machine-expanded dependency closure, coqdep topological order)"
         run: |
-          bash -c '
-            export PATH="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
-            export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
-            export ROCQLIB="$COQLIB"
+          opam exec -- bash -c '
             set -e
             cd ConstructiveWorld_Live
             for f in S01_BaseRing piu_zz_padic_clearing S02_CauchyComplete \
@@ -55,15 +60,12 @@ jobs:
             echo "[probe] coqchk planb5_p7_mach_assembly (two roots: assembly + table)"
             test -f planb5_p7_mach_assembly.vo
             coqchk -o -bytecode-compiler yes -Q . "" planb5_p7_mach_assembly
-            echo "P7-PROBE-GREEN: mac-local rocq93 34-shot cascade rc=0 + coqchk clean"
+            echo "P7-PROBE-GREEN: hosted rocq93 34-shot cascade rc=0 + coqchk clean"
           '
 
       - name: "coqchk table root (second certification root)"
         run: |
-          bash -c '
-            export PATH="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
-            export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
-            export ROCQLIB="$COQLIB"
+          opam exec -- bash -c '
             set -e
             cd ConstructiveWorld_Live
             coqchk -o -bytecode-compiler yes -Q . "" planb5_p7_hval_table
