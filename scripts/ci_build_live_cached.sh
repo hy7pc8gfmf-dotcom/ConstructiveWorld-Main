@@ -15,7 +15,7 @@ case "$COQC" in
   *) export COQLIB="${COQLIB:-D:/ComplexAnalysis/attn/ocaml_work_20261101/opam-root/default/lib/coq}"; export ROCQLIB="${ROCQLIB:-$COQLIB}" ;;
 esac
 cd "$(dirname "$0")/.." || exit 1
-fail=0; n=0; s=0; vld=0; stale=0
+fail=0; n=0; s=0; vld=0; stale=0; vad=0
 LIVE="ConstructiveWorld_Live"
 
 # ---- 20261102 dependency-closure fingerprint (run-113 lesson) ------------------
@@ -187,7 +187,26 @@ while IFS= read -r line || [ -n "$line" ]; do
   sc_own=""; sc_dep=""
   [ -f "$sc" ] && read -r sc_own sc_dep _ < "$sc"
   skip=0
-  if [ -f "$v" ] && [ "$v" -nt "$LIVE/$f" ] && [ -n "$cur" ] && [ "$sc_own" = "$cur" ]; then
+  # [SETCI-RSI-MAINCI-PRESCRIPT-005 (20261230 user ruling: 废除侧车死门)] the
+  # sidecar-own-digest outer gate locked out the legacy flat cache forever
+  # (742 .vo / 0 sidecars => skipped=0 => every furnace cold-built all stems).
+  # Adoption path: sidecar-less .vo + 60bc magic + vo-newer + LOAD PROBE OK
+  # (probe_load_ok runs a real coqc Require against the current dependency
+  # closure) -> sidecar minted with the current digests -> SKIP.  Safety stack:
+  # load probe = dependency consistency, coqchk full-tree = kernel backstop,
+  # gate7 extraction baseline = statement-face drift; any later .v edit re-opens
+  # the own-digest mismatch -> true recompile.  ccache semantics: certification
+  # truth belongs to coqchk; the cache is a speed heuristic.
+  if [ -f "$v" ] && [ "$v" -nt "$LIVE/$f" ] && [ -n "$cur" ] && [ -z "$sc_own" ]; then
+    m8="$(od -An -tx1 -N8 "$v" 2>/dev/null | tr -d ' 
+')"
+    if [ "$m8" = "436f7121000160bc" ] && probe_load_ok "$m"; then
+      printf '%s %s
+' "$cur" "$cdig" > "$sc"
+      skip=1; why="era-adopt load-validated"; vad=$((vad+1))
+    fi
+  fi
+  if [ "$skip" -eq 0 ] && [ -f "$v" ] && [ "$v" -nt "$LIVE/$f" ] && [ -n "$cur" ] && [ "$sc_own" = "$cur" ]; then
     if [ "$dep_graph" -ne 1 ]; then
       skip=1; why="vo-newer+digest"
     elif [ "$sc_dep" = "$cdig" ]; then
@@ -272,6 +291,6 @@ if [ "$fail" -eq 0 ] && [ -n "${CACHE_WRITEBACK_DIR:-}" ]; then
     echo "CACHE-WRITEBACK: $wb .vo (+digest sidecars) -> $CACHE_WRITEBACK_DIR"
   fi
 fi
-echo "CACHE-BUILD-DEPCHECK legacy_validated=$vld stale_recompiled=$stale"
+echo "CACHE-BUILD-DEPCHECK legacy_validated=$vld era_adopted=$vad stale_recompiled=$stale"
 echo "CACHE-BUILD-SUMMARY compiled=$n skipped=$s fail=$fail"
 exit $fail

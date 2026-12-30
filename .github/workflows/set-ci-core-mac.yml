@@ -30,6 +30,11 @@ name: Main CI mac face (Set CI core, mac-ified)
 #       decide/merge + parallel script COQCHK_MODULES_FILE channel + atomic
 #       verdict-ledger merge; first run after port = anchor full tree; ledger
 #       persistence ordering FIXED (persist now runs after the coqchk merge).
+#   Rx7 (PRESCRIPT-005, user ruling) sidecar dead-gate abolished: build script
+#       era-adopt path — sidecar-less .vo + 60bc magic + vo-newer + load-probe
+#       OK -> sidecar minted -> SKIP (probe = dependency consistency, coqchk =
+#       kernel backstop, later .v edit re-opens digest mismatch); SEED-RECYCLE
+#       syncs ALL era-valid .vo unconditionally (red products integrate in full).
 # Gate semantics (gate1/4/5/6/7 + gate2 + coqchk -bytecode flag) byte-identical:
 # zero weakening, only fail-loud additions.  NOTE for consumers: publishing is
 # now the dedicated artifact-publish MATRIX job (Set ARTPUB-001 structure,
@@ -471,17 +476,20 @@ jobs:
         run: |
           SEED_FLAT=/Users/apple/vo_ci_cache_set
           mkdir -p "$SEED_FLAT"
-          n=0; e=0
-          for sc in ConstructiveWorld_Live/*.vobuild.md5; do
-            [ -e "$sc" ] || { echo "SEED-SYNC-SKIP: no sidecars in build tree"; break; }
-            stem="$(basename "$sc" .vobuild.md5)"
-            vo="ConstructiveWorld_Live/$stem.vo"
-            [ -e "$vo" ] || continue
+          # [PRESCRIPT-005 (20261230 user ruling: sidecar dead-gate abolished)] sync ALL
+          # era-valid .vo unconditionally (sidecar carried along when present) —
+          # red-furnace products integrate into the trust cache in full.
+          n=0; e=0; scs=0
+          for vo in ConstructiveWorld_Live/*.vo; do
+            [ -e "$vo" ] || { echo "SEED-SYNC-SKIP: no .vo products in build tree"; break; }
+            stem="$(basename "$vo" .vo)"
             m="$(od -An -tx1 -N8 "$vo" 2>/dev/null | tr -d ' \n')"
             if [ "$m" != "436f7121000160bc" ]; then e=$((e+1)); continue; fi
-            cp -fX "$sc" "$SEED_FLAT/" && cp -fX "$vo" "$SEED_FLAT/" && n=$((n+1))
+            cp -fX "$vo" "$SEED_FLAT/" && n=$((n+1))
+            sc="ConstructiveWorld_Live/$stem.vobuild.md5"
+            if [ -f "$sc" ]; then cp -fX "$sc" "$SEED_FLAT/" && scs=$((scs+1)); fi
           done
-          echo "SEED-RECYCLE: synced $n sidecar'd pieces into $SEED_FLAT (era-rejected $e; flat face now $(ls "$SEED_FLAT"/*.vo 2>/dev/null | wc -l) .vo / $(ls "$SEED_FLAT"/*.vobuild.md5 2>/dev/null | wc -l) sidecars)"
+          echo "SEED-RECYCLE: synced $n era-valid .vo (+$scs sidecars) into $SEED_FLAT (era-rejected $e; flat face now $(ls "$SEED_FLAT"/*.vo 2>/dev/null | wc -l) .vo / $(ls "$SEED_FLAT"/*.vobuild.md5 2>/dev/null | wc -l) sidecars)"
 
       # 闸⑦ 提取执行（gate7·红线律 v2.5 裁决八现役·律四 4a 自动化·泄露最终机械仲裁）。
       # 逐模块单命令 Separate Extraction 全量直提（单命令多名全提律）→ .ml/.mli 双面
