@@ -395,7 +395,12 @@ jobs:
           # 目录存在才播（fail-open：缺席=诚实首轮，正确性不依赖本步）。
           if [ -d /Users/apple/Desktop/ConstructiveWorld-Set/extraction ]; then
             mkdir -p extraction
-            cp -rfX /Users/apple/Desktop/ConstructiveWorld-Set/extraction/. extraction/
+            # furnace ec32cdc8 red root: cp -rfX died EPERM on a metadata-protected file and
+            # bash -e killed the whole SEED step, cascading gate5/gate2/manifest reds. The seed
+            # is an optimization by declaration (absent = honest first round), so a blocked file
+            # must downgrade to per-file skip, never kill the step.
+            rsync -a --ignore-errors /Users/apple/Desktop/ConstructiveWorld-Set/extraction/ extraction/ \
+              || echo "SEED-EPERM-SKIP: extraction seed partial/blocked - honest cold build for blocked faces"
             echo "EXTRACTION-SEED: $(find extraction -type f | wc -l) files seeded from real cache face (modules+rounds ledger carry-over)"
           else
             echo "EXTRACTION-SEED: real cache face extraction/ absent - honest first round (fail-open)"
