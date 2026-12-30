@@ -30,11 +30,15 @@ name: Main CI mac face (Set CI core, mac-ified)
 #       decide/merge + parallel script COQCHK_MODULES_FILE channel + atomic
 #       verdict-ledger merge; first run after port = anchor full tree; ledger
 #       persistence ordering FIXED (persist now runs after the coqchk merge).
-#   Rx7 (PRESCRIPT-005, user ruling) sidecar dead-gate abolished: build script
-#       era-adopt path — sidecar-less .vo + 60bc magic + vo-newer + load-probe
-#       OK -> sidecar minted -> SKIP (probe = dependency consistency, coqchk =
-#       kernel backstop, later .v edit re-opens digest mismatch); SEED-RECYCLE
-#       syncs ALL era-valid .vo unconditionally (red products integrate in full).
+#   Rx7 (PRESCRIPT-005, user ruling) sidecar dead-gate abolished — SUPERSEDED by
+#       Rx8 (SKIPRESTORE-002 port from the Set lane, same user order executed
+#       there with a superior design): content-addressed vo cache
+#       _vocache/<key>.vo, key = md5(own .v md5 | closure digest) over CURRENT
+#       inputs — no mtime test (a hit is strictly stronger), no sidecar reads,
+#       multi-writer safe by design; seed-time migrate bootstraps keys from the
+#       seeded products; batch SKIP verdicts precomputed by build_skip_precompute
+#       (one python pass, no per-item spawn tax); coqchk full-tree stays the
+#       kernel backstop.  Set-lane live-fire: skip=2031/todo=19 (99.1%).
 # Gate semantics (gate1/4/5/6/7 + gate2 + coqchk -bytecode flag) byte-identical:
 # zero weakening, only fail-loud additions.  NOTE for consumers: publishing is
 # now the dedicated artifact-publish MATRIX job (Set ARTPUB-001 structure,
@@ -322,6 +326,11 @@ jobs:
           # 侧车缺席=诚实冷编，skip 须 vo-newer+侧车双证故不受影响）；SEED-ERA 60bc 守卫下方原样保留禁删。
           cp -fX /Users/apple/vo_ci_cache_set/*.vo ConstructiveWorld_Live/ 2>/dev/null || true
           cp -fX /Users/apple/vo_ci_cache_set/*.vobuild.md5 ConstructiveWorld_Live/ 2>/dev/null || true
+          # 【Rx8 (SKIPRESTORE-002 port)】seed the keyed vo cache face (dev-tree _vocache):
+          # entries are content-addressed (key = md5(own .v md5 | closure digest)),
+          # self-validating, multi-writer safe — the sidecar ledger is abolished.
+          mkdir -p ConstructiveWorld_Live/_vocache
+          cp -fX /Users/apple/Desktop/ConstructiveWorld-Set/ConstructiveWorld_Live/_vocache/*.vo ConstructiveWorld_Live/_vocache/ 2>/dev/null || true
           # 20261101 gate7 ghost lesson (UpReqAlign3 magic=370 after M52R withdrawal):
           # a withdrawn piece leaves its stale .vo in the mirror; purge any .vo
           # whose .v is absent so gate7 never sees ghosts.
@@ -370,6 +379,15 @@ jobs:
             echo "SEED-ERA-GUARD: WARN $era_unk .vo unreadable by od — magic unverified, seeding kept (fail-open)"
           fi
           echo "seeded $(ls ConstructiveWorld_Live/*.vo 2>/dev/null | wc -l) .vo $(ls ConstructiveWorld_Live/*.vobuild.md5 2>/dev/null | wc -l) sidecars (mirror-deleted stale)"
+          # 【Rx8】keyed-cache migrate over the sandbox state: every seeded .vo gets
+          # its _vocache key entry (own=.v md5 now, closure=dep vo md5s) -> skip
+          # verdicts hit at full strength; fail-open (absent = honest cold build).
+          export COQDEP="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
+          if python3 scripts/vo_key_cache.py migrate; then
+            echo "VOCACHE-MIGRATE: $(ls ConstructiveWorld_Live/_vocache 2>/dev/null | wc -l) keyed entries"
+          else
+            echo "VOCACHE-MIGRATE-FAIL-OPEN: keyed cache unavailable - honest cold build"
+          fi
           # 【SETCI-RSI-SEEDX-001·Rx: RX-13·提取面种子】gate7 v4 fingerprint-skip 驱动读
           # extraction/rounds/ 前轮账判 SKIP，而 runner 沙箱每次 checkout 重置清零轮账
           # → 每炉保守全量提取（fp-skip 铸而不触发）。镜像语义（同上 .vo 播种形）：真缓存
@@ -462,34 +480,6 @@ jobs:
             echo "$(date -u +%FT%TZ) span-harvest-end" >> extraction/rounds/spans.jsonl  # v5 E-6
           fi
 
-
-      # 【Rx3】SEED-RECYCLE flat-face sync (sidecar-first, era-guarded, always):
-      # seed reads /Users/apple/vo_ci_cache_set while harvest/writeback feeds the
-      # dev tree - two disconnected faces meant the seed face accumulated .vo with
-      # ZERO sidecars (furnace #10: "seeded 742 .vo 0 sidecars") and the
-      # fingerprint SKIP (vo-newer + sidecar dual evidence) starved forever
-      # (CACHE-BUILD-SUMMARY skipped=0).  Copy each dev-tree sidecar plus its
-      # 60bc-verified .vo into the flat face so the next furnace's SKIP engages.
-      - name: SEED-RECYCLE sync (dev tree -> seed flat face, sidecar-first, always)
-        if: always()
-        shell: bash -e {0}
-        run: |
-          SEED_FLAT=/Users/apple/vo_ci_cache_set
-          mkdir -p "$SEED_FLAT"
-          # [PRESCRIPT-005 (20261230 user ruling: sidecar dead-gate abolished)] sync ALL
-          # era-valid .vo unconditionally (sidecar carried along when present) —
-          # red-furnace products integrate into the trust cache in full.
-          n=0; e=0; scs=0
-          for vo in ConstructiveWorld_Live/*.vo; do
-            [ -e "$vo" ] || { echo "SEED-SYNC-SKIP: no .vo products in build tree"; break; }
-            stem="$(basename "$vo" .vo)"
-            m="$(od -An -tx1 -N8 "$vo" 2>/dev/null | tr -d ' \n')"
-            if [ "$m" != "436f7121000160bc" ]; then e=$((e+1)); continue; fi
-            cp -fX "$vo" "$SEED_FLAT/" && n=$((n+1))
-            sc="ConstructiveWorld_Live/$stem.vobuild.md5"
-            if [ -f "$sc" ]; then cp -fX "$sc" "$SEED_FLAT/" && scs=$((scs+1)); fi
-          done
-          echo "SEED-RECYCLE: synced $n era-valid .vo (+$scs sidecars) into $SEED_FLAT (era-rejected $e; flat face now $(ls "$SEED_FLAT"/*.vo 2>/dev/null | wc -l) .vo / $(ls "$SEED_FLAT"/*.vobuild.md5 2>/dev/null | wc -l) sidecars)"
 
       # 闸⑦ 提取执行（gate7·红线律 v2.5 裁决八现役·律四 4a 自动化·泄露最终机械仲裁）。
       # 逐模块单命令 Separate Extraction 全量直提（单命令多名全提律）→ .ml/.mli 双面

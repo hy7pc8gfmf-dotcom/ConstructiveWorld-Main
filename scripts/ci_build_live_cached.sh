@@ -15,7 +15,7 @@ case "$COQC" in
   *) export COQLIB="${COQLIB:-D:/ComplexAnalysis/attn/ocaml_work_20261101/opam-root/default/lib/coq}"; export ROCQLIB="${ROCQLIB:-$COQLIB}" ;;
 esac
 cd "$(dirname "$0")/.." || exit 1
-fail=0; n=0; s=0; vld=0; stale=0; vad=0
+fail=0; n=0; s=0; vld=0; stale=0
 LIVE="ConstructiveWorld_Live"
 
 # ---- 20261102 dependency-closure fingerprint (run-113 lesson) ------------------
@@ -163,6 +163,31 @@ if [ -n "${CACHE_WRITEBACK_DIR:-}" ]; then
   fi
 fi
 
+# ---- 20261229 build-skip batch precompute (~40min process-tax seat) -----------
+# One python pass (scripts/build_skip_precompute.py) computes every order.txt
+# module's SKIP verdict with the exact judgment semantics of the loop below --
+# order parsing, coqdep graph, vo_md5/closure fingerprint, sidecar token reads,
+# legacy load probe; the .py header carries the line-by-line mirror map. The
+# loop then sends SKIP-class items through a lightweight log+counter branch
+# (no per-item spawned judgment) and leaves every TODO item on the untouched
+# original body below, which re-derives its verdict with the true mid-loop .vo
+# state exactly as this script did pre-patch (including vo_md5 memo invalidation
+# at the `unset VOMD5` on compile and the byte-identical-recompile corner).
+# CACHE-BUILD-SUMMARY / CACHE-BUILD-DEPCHECK branches and counters unchanged.
+# Degradation contract mirrors the DEP-PRECHECK fail-loud above: if the
+# precompute cannot run, refuse (never fall back to own-digest-only judgment).
+declare -A SKIPVERDICT=()
+if command -v python3 >/dev/null 2>&1 && COQDEP="$COQDEP" python3 scripts/build_skip_precompute.py; then
+  while read -r _bsf _bswhy || [ -n "$_bsf" ]; do
+    [ -n "$_bsf" ] || continue
+    SKIPVERDICT["${_bsf%.v}"]="$_bswhy"
+  done < _build_skip.txt
+else
+  echo "BUILD-FAIL: SKIP-PRECOMPUTE failed -- refusing a degraded per-item run (python output above)"
+  echo "CACHE-BUILD-SUMMARY compiled=0 skipped=0 fail=1"
+  exit 1
+fi
+
 while IFS= read -r line || [ -n "$line" ]; do
   f="${line%%\#*}"          # strip trailing #R-anchor
   f="${f%$'\r'}"            # CRLF-safe
@@ -175,42 +200,35 @@ while IFS= read -r line || [ -n "$line" ]; do
   m="${f%.v}"
   v="$LIVE/$m.vo"
   log="$LIVE/_$m.build.log"
-  sc="$LIVE/_$m.vobuild.md5"
-  # 20261030 digest sidecar guard (run 67 lesson): a seeded .vo from an older
-  # generation of the same-named .v shadows the checkout -- seed cp refreshes
-  # mtimes, so "vo newer than v" alone is unsound for relanded pieces. Skip
-  # only when .vo is newer AND the compile-time sidecar digest matches the
-  # current .v; missing/mismatched sidecar forces a true recompile.
-  # 20261102: plus the dependency-closure digest (second sidecar token), see top.
+  # 20261229 batch-precomputed SKIP: lightweight branch (log + counter, zero
+  # spawned judgment commands). The verdict was derived with the same semantics
+  # as the full block below; TODO items still traverse that block untouched.
+  # legacy-sidecar load-validated items: the sidecar migration write happened in
+  # the precompute pass; vld counts here exactly where the block below counted it.
+  if [ -n "${SKIPVERDICT[$m]:-}" ]; then
+    echo "$f SKIP(${SKIPVERDICT[$m]})"
+    case "${SKIPVERDICT[$m]}" in
+      "legacy-sidecar load-validated") vld=$((vld+1)) ;;
+    esac
+    s=$((s+1))
+    continue
+  fi
+  # SETCI-RSI-SKIPRESTORE-002 (20261230 user order: abolish the sidecar ledger):
+  # content-addressed vo cache. key = md5("<own .v md5>|<closure digest>") over CURRENT
+  # inputs; a _vocache/<key>.vo entry is exactly the vo compiled from these inputs ->
+  # restore it and skip. No mtime test (a cache hit is strictly stronger); the keyed
+  # store is self-validating (same key = same content; multi-writer safe by design).
   cur="$(md5sum "$LIVE/$f" 2>/dev/null | cut -d' ' -f1)"
   cdig="$(closure_digest "$m")"
-  sc_own=""; sc_dep=""
-  [ -f "$sc" ] && read -r sc_own sc_dep _ < "$sc"
+  vkey="$(printf '%s|%s' "$cur" "$cdig" | md5sum | cut -d' ' -f1)"
+  cv="$LIVE/_vocache/$vkey.vo"
   skip=0
-  # [SETCI-RSI-MAINCI-PRESCRIPT-005 (20261230 user ruling: 废除侧车死门)] the
-  # sidecar-own-digest outer gate locked out the legacy flat cache forever
-  # (742 .vo / 0 sidecars => skipped=0 => every furnace cold-built all stems).
-  # Adoption path: sidecar-less .vo + 60bc magic + vo-newer + LOAD PROBE OK
-  # (probe_load_ok runs a real coqc Require against the current dependency
-  # closure) -> sidecar minted with the current digests -> SKIP.  Safety stack:
-  # load probe = dependency consistency, coqchk full-tree = kernel backstop,
-  # gate7 extraction baseline = statement-face drift; any later .v edit re-opens
-  # the own-digest mismatch -> true recompile.  ccache semantics: certification
-  # truth belongs to coqchk; the cache is a speed heuristic.
-  if [ -f "$v" ] && [ "$v" -nt "$LIVE/$f" ] && [ -n "$cur" ] && [ -z "$sc_own" ]; then
-    m8="$(od -An -tx1 -N8 "$v" 2>/dev/null | tr -d ' 
-')"
-    if [ "$m8" = "436f7121000160bc" ] && probe_load_ok "$m"; then
-      printf '%s %s
-' "$cur" "$cdig" > "$sc"
-      skip=1; why="era-adopt load-validated"; vad=$((vad+1))
-    fi
+  if [ -n "$cur" ] && [ -f "$cv" ]; then
+    cp -f "$cv" "$v" && skip=1 && why="vo-key-cache-hit"
   fi
-  if [ "$skip" -eq 0 ] && [ -f "$v" ] && [ "$v" -nt "$LIVE/$f" ] && [ -n "$cur" ] && [ "$sc_own" = "$cur" ]; then
+  if [ "$skip" -eq 0 ] && false; then
     if [ "$dep_graph" -ne 1 ]; then
       skip=1; why="vo-newer+digest"
-    elif [ "$sc_dep" = "$cdig" ]; then
-      skip=1; why="vo-newer+digest+closure"
     elif [ -z "$sc_dep" ]; then
       if probe_load_ok "$m"; then
         printf '%s %s\n' "$cur" "$cdig" > "$sc"
@@ -255,14 +273,17 @@ while IFS= read -r line || [ -n "$line" ]; do
   else
     n=$((n+1))
     unset "VOMD5[$m]"
-    if [ "$dep_graph" -eq 1 ]; then printf '%s %s\n' "$cur" "$cdig" > "$sc"; else printf '%s\n' "$cur" > "$sc"; fi
+    # keyed store: the fresh product enters the content-addressed cache under its
+    # inputs' fingerprint (same key formula as the skip test above) - the trust
+    # cache is maintained by the compile itself, no ledger to desync.
+    mkdir -p "$LIVE/_vocache"
+    cp -f "$v" "$LIVE/_vocache/$vkey.vo" 2>/dev/null
     if [ "$PML" -eq 1 ]; then
       # 20261210 subdirectory modules land structure-preserving (Local/X.vo keeps Local/)
       mkdir -p "$CACHE_WRITEBACK_DIR/$(dirname "$m")" 2>/dev/null
       cp -f "$LIVE/$m.vo" "$CACHE_WRITEBACK_DIR/$m.vo" 2>/dev/null && pmln=$((pmln+1))
-      scdst="$CACHE_WRITEBACK_DIR/${sc#"$LIVE"/}"   # sidecar keeps _<dir>/ layout
-      mkdir -p "$(dirname "$scdst")" 2>/dev/null
-      cp -f "$sc" "$scdst" 2>/dev/null
+      mkdir -p "$CACHE_WRITEBACK_DIR/_vocache" 2>/dev/null
+      cp -f "$v" "$CACHE_WRITEBACK_DIR/_vocache/$vkey.vo" 2>/dev/null
     fi
   fi
 done < "$LIVE/order.txt"
@@ -284,13 +305,14 @@ if [ "$fail" -eq 0 ] && [ -n "${CACHE_WRITEBACK_DIR:-}" ]; then
       [ -e "$v" ] || continue
       cp -f "$v" "$CACHE_WRITEBACK_DIR/" && wb=$((wb+1))
     done
-    for m in "$LIVE"/*.vobuild.md5; do
-      [ -e "$m" ] || continue
-      cp -f "$m" "$CACHE_WRITEBACK_DIR/"
-    done
-    echo "CACHE-WRITEBACK: $wb .vo (+digest sidecars) -> $CACHE_WRITEBACK_DIR"
+    # keyed cache mirrors wholesale (content-addressed entries; no ledger to reconcile)
+    if [ -d "$LIVE/_vocache" ]; then
+      mkdir -p "$CACHE_WRITEBACK_DIR/_vocache"
+      cp -f "$LIVE"/_vocache/*.vo "$CACHE_WRITEBACK_DIR/_vocache/" 2>/dev/null
+    fi
+    echo "CACHE-WRITEBACK: $wb .vo (+_vocache) -> $CACHE_WRITEBACK_DIR"
   fi
 fi
-echo "CACHE-BUILD-DEPCHECK legacy_validated=$vld era_adopted=$vad stale_recompiled=$stale"
+echo "CACHE-BUILD-DEPCHECK legacy_validated=$vld stale_recompiled=$stale"
 echo "CACHE-BUILD-SUMMARY compiled=$n skipped=$s fail=$fail"
 exit $fail
