@@ -39,6 +39,11 @@ def graph():
         batch = vfiles[i:i + CHUNK]
         r = subprocess.run([COQD, "-Q", "ConstructiveWorld_Live", "", *[os.path.join("ConstructiveWorld_Live", f) for f in batch]],
                            cwd=REPO, capture_output=True, timeout=1200)
+        if r.returncode != 0:
+            # furnace #17 lesson: Desktop TCC revocation makes the coqdep binary
+            # unreadable/unexecutable -> silent empty graph -> 0 keys. Fail loud.
+            print("VOKEYCACHE-COQDEP-FAIL rc=%d: %s" % (r.returncode, ((r.stderr or b"") + (r.stdout or b"")).decode("utf-8", "replace")[-300:]))
+            sys.exit(3)
         out = (r.stdout or b"").decode("utf-8", "replace")
         for line in out.splitlines():
             if ":" not in line or not line.startswith("ConstructiveWorld_Live"):
