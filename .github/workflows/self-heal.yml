@@ -9,11 +9,8 @@
 name: self-heal watch
 
 on:
-  workflow_run:
-    workflows: ["Main CI 9.3"]
-    types: [completed]
-  schedule:
-    - cron: '*/30 * * * *'
+  # self-heal family ban: workflow_run + cron triggers removed; manual triage only
+  workflow_dispatch:
 
 permissions:
   actions: write

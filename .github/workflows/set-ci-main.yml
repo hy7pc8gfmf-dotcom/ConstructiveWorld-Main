@@ -7,8 +7,7 @@ name: Set CI (main)
 # the shared set-ci-core.yml (workflow_call; gate steps carried verbatim).
 
 on:
-  push:
-    branches: [main]
+  # CI-16 retire: opt-in only (push trigger removed; callee body is the Windows lane)
   workflow_dispatch:
     inputs:
       macos_only:

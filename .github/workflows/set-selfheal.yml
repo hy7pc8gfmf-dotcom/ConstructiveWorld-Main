@@ -20,11 +20,8 @@ name: Set self-heal
 # (selfheal_rocqwash.py legs), adapted for this repo's two-lane layout.
 
 on:
-  workflow_run:
-    workflows: ["Set CI (main)", "Set CI (PR)"]
-    types: [completed]
-  schedule:
-    - cron: '*/30 * * * *'
+  # self-heal family ban: workflow_run + cron triggers removed (61-watcher spam lineage);
+  # manual triage only, file kept per ban doctrine
   workflow_dispatch:
     inputs:
       run_id:

@@ -38,9 +38,7 @@
 name: Main CI 9.3
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # CI-16 retire: opt-in only (push/PR triggers removed; Windows lane has no Main-pool runner)
   workflow_dispatch:
     inputs:
       macos_only:

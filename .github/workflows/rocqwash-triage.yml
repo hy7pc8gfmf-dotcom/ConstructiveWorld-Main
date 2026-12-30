@@ -16,11 +16,7 @@
 name: rocqwash triage watch
 
 on:
-  workflow_run:
-    workflows: ["Coq CI"]
-    types: [completed]
-  schedule:
-    - cron: '*/30 * * * *'
+  # self-heal family ban: workflow_run + cron triggers removed; manual triage only
   workflow_dispatch:
     inputs:
       run_id:
