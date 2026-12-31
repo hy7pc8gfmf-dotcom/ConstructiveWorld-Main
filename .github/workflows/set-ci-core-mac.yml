@@ -509,7 +509,14 @@ jobs:
               --into /Users/apple/vo_ci_cache_set \
               --source "ci-round-${{ github.run_id }}-attempt${{ github.run_attempt }}" \
               --ledger harvest_ledger.log \
-              --purge || echo "HARVEST-FAIL-OPEN: ingest rejected by the four gates - next round cold-builds honestly"
+              || echo "HARVEST-FAIL-OPEN: ingest rejected by the four gates - next round cold-builds honestly"
+            # --purge removed (furnace 52896708614 round, inheritance law): the purge ghost
+            # rule deletes every INTO .vo whose .v is absent - the trust-cache home carries
+            # NO .v files (truce clause), so a purge run would mass-delete the whole seed
+            # face. Ingest here is merge-only; ghost hygiene lives in the seed step, which
+            # does have the .v tree. Note: keyed products carry no sidecars, so the four-gate
+            # ingestion will fail-open on them - the trust cache flows through the hand/keyed
+            # faces (_vocache + flat), and harvest stays as belt-only.
             echo "harvest ledger head:"
             head -5 harvest_ledger.log 2>/dev/null || true
           else
