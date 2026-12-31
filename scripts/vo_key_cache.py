@@ -22,7 +22,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if os.path.ba
 LIVE = os.path.join(REPO, "ConstructiveWorld_Live")
 CACHE = os.path.join(LIVE, "_vocache")
 # mac face: toolchain from env (yml exports COQDEP) with the mac93 root as default
-COQD = os.environ.get("COQDEP") or "/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
+COQD = os.environ.get("COQDEP") or "/Users/apple/maincover-assets/rocq93/bin/coqdep"
 
 vomd5 = {}
 def vo_md5(m):

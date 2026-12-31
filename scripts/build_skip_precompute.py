@@ -104,7 +104,7 @@ def mtime_ns(path):
 def build_env():
     # mirror of :11-16 env derivation, applied to child processes even standalone
     env = dict(os.environ)
-    coqc = env.get("COQC") or "/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqc"
+    coqc = env.get("COQC") or "/Users/apple/maincover-assets/rocq93/bin/coqc"
     coqdep = env.get("COQDEP") or (coqc[:-len("/coqc")] + "/coqdep"
                                    if coqc.endswith("/coqc.exe") else coqc + "/coqdep.exe")
     if coqc.endswith("/bin/coqc.exe"):

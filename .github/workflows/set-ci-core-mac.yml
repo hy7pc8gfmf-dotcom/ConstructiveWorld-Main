@@ -6,9 +6,9 @@ name: Main CI mac face (Set CI core, mac-ified)
 # mac mappings (this commit):
 #   runs-on        [self-hosted, Windows] -> [self-hosted, macOS, main-pool]
 #   thermal guard  pwsh cpu_guard_v3.ps1  -> bash ~/Desktop/ConstructiveWorld/cpu_guard.sh v3
-#   Rocq 9.3 TC    D:/.../opam-root/...   -> /Users/apple/Desktop/mac93_install_work/opam93/rocq93
+#   Rocq 9.3 TC    D:/.../opam-root/...   -> /Users/apple/maincover-assets/rocq93
 #   SEED flat      /d/.../ConstructiveWorld-Set/ConstructiveWorld_Live -> /Users/apple/vo_ci_cache_set
-#   build 库       (writeback/harvest/extraction face) -> /Users/apple/Desktop/ConstructiveWorld-Set
+#   build 库       (trust-cache home / extraction mirror) -> /Users/apple/vo_ci_cache_set + /Users/apple/maincover-assets (non-Desktop; TCC law)
 #   shell          C:/Progra~1/Git/bin/bash.exe -> bash
 #   python         python -> python3
 # Red-preservation triad kept verbatim (user standing order, CI-112 red-furnace
@@ -326,11 +326,17 @@ jobs:
           # 侧车缺席=诚实冷编，skip 须 vo-newer+侧车双证故不受影响）；SEED-ERA 60bc 守卫下方原样保留禁删。
           cp -fX /Users/apple/vo_ci_cache_set/*.vo ConstructiveWorld_Live/ 2>/dev/null || true
           cp -fX /Users/apple/vo_ci_cache_set/*.vobuild.md5 ConstructiveWorld_Live/ 2>/dev/null || true
+          # harvest-product face (TCC law): the harvest leg lands red-furnace products under
+          # ConstructiveWorld_Live/ of the trust-cache home (--into /Users/apple/vo_ci_cache_set),
+          # so the next furnace re-seeds them here - seed this face AFTER the flat face so the
+          # newest harvest products overwrite their older flat-face twins.
+          cp -fX /Users/apple/vo_ci_cache_set/ConstructiveWorld_Live/*.vo ConstructiveWorld_Live/ 2>/dev/null || true
+          cp -fX /Users/apple/vo_ci_cache_set/ConstructiveWorld_Live/*.vobuild.md5 ConstructiveWorld_Live/ 2>/dev/null || true
           # 【Rx8 (SKIPRESTORE-002 port)】seed the keyed vo cache face (dev-tree _vocache):
           # entries are content-addressed (key = md5(own .v md5 | closure digest)),
           # self-validating, multi-writer safe — the sidecar ledger is abolished.
           mkdir -p ConstructiveWorld_Live/_vocache
-          cp -fX /Users/apple/Desktop/ConstructiveWorld-Set/ConstructiveWorld_Live/_vocache/*.vo ConstructiveWorld_Live/_vocache/ 2>/dev/null || true
+          cp -fX /Users/apple/vo_ci_cache_set/_vocache/*.vo ConstructiveWorld_Live/_vocache/ 2>/dev/null || true
           # 20261101 gate7 ghost lesson (UpReqAlign3 magic=370 after M52R withdrawal):
           # a withdrawn piece leaves its stale .vo in the mirror; purge any .vo
           # whose .v is absent so gate7 never sees ghosts.
@@ -382,7 +388,7 @@ jobs:
           # 【Rx8】keyed-cache migrate over the sandbox state: every seeded .vo gets
           # its _vocache key entry (own=.v md5 now, closure=dep vo md5s) -> skip
           # verdicts hit at full strength; fail-open (absent = honest cold build).
-          export COQDEP="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
+          export COQDEP="/Users/apple/maincover-assets/rocq93/bin/coqdep"
           if python3 scripts/vo_key_cache.py migrate; then
             echo "VOCACHE-MIGRATE: $(ls ConstructiveWorld_Live/_vocache 2>/dev/null | wc -l) keyed entries"
           else
@@ -393,13 +399,15 @@ jobs:
           # → 每炉保守全量提取（fp-skip 铸而不触发）。镜像语义（同上 .vo 播种形）：真缓存
           # face extraction/ 在位则整拷入沙箱 extraction/，modules+rounds 轮账随炉继承；
           # 目录存在才播（fail-open：缺席=诚实首轮，正确性不依赖本步）。
-          if [ -d /Users/apple/Desktop/ConstructiveWorld-Set/extraction ]; then
+          if [ -d /Users/apple/maincover-assets/extraction-mirror ]; then
             mkdir -p extraction
-            # furnace ec32cdc8 red root: cp -rfX died EPERM on a metadata-protected file and
-            # bash -e killed the whole SEED step, cascading gate5/gate2/manifest reds. The seed
-            # is an optimization by declaration (absent = honest first round), so a blocked file
-            # must downgrade to per-file skip, never kill the step.
-            rsync -a --ignore-errors /Users/apple/Desktop/ConstructiveWorld-Set/extraction/ extraction/ \
+            # TCC law (furnace 52828088612 autopsy): the runner agent context CANNOT read
+            # ~/Desktop (launchd TCC grant dead: one-shot agent probe EPERM while the same
+            # read succeeds from an interactive session). All runner-reachable assets live
+            # under /Users/apple/maincover-assets/ (non-TCC territory). Seed source is the
+            # mirror face synced from the Set repo extraction face; a blocked/partial copy
+            # downgrades to honest first round - the seed is an optimization by declaration.
+            rsync -a --ignore-errors /Users/apple/maincover-assets/extraction-mirror/ extraction/ \
               || echo "SEED-EPERM-SKIP: extraction seed partial/blocked - honest cold build for blocked faces"
             echo "EXTRACTION-SEED: $(find extraction -type f | wc -l) files seeded from real cache face (modules+rounds ledger carry-over)"
           else
@@ -425,12 +433,14 @@ jobs:
 
           # 【20261102 换基·封存律联动】播种步若测得非 9.3 魔数播种源（SEED_ERA_MISMATCH=1 经 GITHUB_ENV 传递），
           # 本炉不回写——9.3 新编 .vo/侧车禁写入仍为 9.1 代的开发树（R2 缓存换装未落时的腐蚀防线）。
+          # CACHE_WRITEBACK_DIR intentionally unset (furnace 52828088612 autopsy): the old
+          # WX3-01 host shape wrote back into the Desktop Set repo working tree - blocked by
+          # the TCC Desktop gate for the runner agent context (launchd TCC grant dead), and
+          # a cross-line pollution vector (1849-vo incident). Trust-cache home is now
+          # /Users/apple/vo_ci_cache_set (harvest --into) + the workspace dev-tree _vocache
+          # (Rx8). Writeback touches no .v and no order.txt registry content (truce clause).
           if [ "${SEED_ERA_MISMATCH:-0}" = "1" ]; then
             echo "CACHE-WRITEBACK: disabled this run (seed source not 9.3 era; dev tree sealed — run R2 swap_cache_93_set.sh first)"
-          else
-            # mac 侧 build 库（WX3-01 闭包批同款宿·CW_SET）：回写只落 .vo+侧车（四门准入），
-            # 禁触 ConstructiveWorld_Live/.v 与 order.txt 注册面内容（双库停战条款 01-方案 §5）。
-            export CACHE_WRITEBACK_DIR=/Users/apple/Desktop/ConstructiveWorld-Set/ConstructiveWorld_Live
           fi
 
           # 【20261102 Rocq 9.3 换基·形A 环境注入】脚本消费位=ci_build_live_cached.sh 顶部
@@ -443,16 +453,16 @@ jobs:
           # (UpReqCf2TvGenSupply class after content fixes; bank/planb4/tau family 400-800s).
           export PER_FILE_TIMEOUT=2700
           # mac TC 环境钉（Rocq 9.3.0·vo 魔数 60bc 自证 20261228）：opam93/rocq93 单源
-          export COQC="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqc"
-          export COQDEP="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
-          export PATH="$HOME/.wnshims:/Users/apple/Desktop/MAINCOVER-001/shims:/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
-          export COQCHK="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqchk"
-          export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
+          export COQC="/Users/apple/maincover-assets/rocq93/bin/coqc"
+          export COQDEP="/Users/apple/maincover-assets/rocq93/bin/coqdep"
+          export PATH="$HOME/.wnshims:/Users/apple/maincover-assets/shims:/Users/apple/maincover-assets/rocq93/bin:$PATH"
+          export COQCHK="/Users/apple/maincover-assets/rocq93/bin/coqchk"
+          export COQLIB="/Users/apple/maincover-assets/rocq93/lib/coq"
           export ROCQLIB="$COQLIB"
           # mac 热卫=cpu_guard.sh v3（队列梯 queue: Front2/Mid2·温控门 ThrottleFloor 90·ThermalMaxWait 3600）；
           # -MaxWaitSec 14400 照 Windows 面参数；v3 无 -LoadLimit/-CoolSec 负载门（队列梯度天然约束·20261023 三参数律的 mac 等形）。
           # 【WX3-02 判例】长编译前台等毕：guard 前台等毕禁后台裸奔；CPU 独占窗照 RX-20 单发持续炮。
-          bash /Users/apple/Desktop/ConstructiveWorld/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- /Users/apple/Desktop/MAINCOVER-001/bash5/bash scripts/ci_build_live_cached.sh
+          bash /Users/apple/maincover-assets/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- /Users/apple/maincover-assets/bash5/bash scripts/ci_build_live_cached.sh
 
       # 20261206 red-round fingerprint registration (user ruling, sec-20 cache
       # mechanism): any compile product with a sidecar (rc=0 certificate, the
@@ -472,9 +482,9 @@ jobs:
           if [ -d ConstructiveWorld_Live ] && ls ConstructiveWorld_Live/*.vo >/dev/null 2>&1; then
             echo "$(date -u +%FT%TZ) span-harvest-start" >> extraction/rounds/spans.jsonl
             # 【红保留·四门 harvest always()】红炉成果保留律 CI-112：红轮指纹账照铸（--from . 侧车 rc0 证书面）
-            /Users/apple/Desktop/MAINCOVER-001/bash5/bash scripts/harvest_vo_cache.sh \
+            /Users/apple/maincover-assets/bash5/bash scripts/harvest_vo_cache.sh \
               --from . \
-              --into /Users/apple/Desktop/ConstructiveWorld-Set \
+              --into /Users/apple/vo_ci_cache_set \
               --source "ci-round-${{ github.run_id }}-attempt${{ github.run_attempt }}" \
               --ledger harvest_ledger.log \
               --purge || echo "HARVEST-FAIL-OPEN: ingest rejected by the four gates - next round cold-builds honestly"
@@ -498,14 +508,14 @@ jobs:
           # gate7 drivers compile against the freshly built .vo tree — without
           # the injected 9.3 toolchain they pick machine-PATH 9.1 coqc and
           # cross-generation reject every module (rc=1 x283, magic=None).
-          export COQC="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqc"
-          export COQDEP="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqdep"
-          export PATH="$HOME/.wnshims:/Users/apple/Desktop/MAINCOVER-001/shims:/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin:$PATH"
-          export COQCHK="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqchk"
-          export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
+          export COQC="/Users/apple/maincover-assets/rocq93/bin/coqc"
+          export COQDEP="/Users/apple/maincover-assets/rocq93/bin/coqdep"
+          export PATH="$HOME/.wnshims:/Users/apple/maincover-assets/shims:/Users/apple/maincover-assets/rocq93/bin:$PATH"
+          export COQCHK="/Users/apple/maincover-assets/rocq93/bin/coqchk"
+          export COQLIB="/Users/apple/maincover-assets/rocq93/lib/coq"
           export ROCQLIB="$COQLIB"
           python3 scripts/gates/gate7_extract_run.py \
-            --coqc "/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqc" \
+            --coqc "/Users/apple/maincover-assets/rocq93/bin/coqc" \
             --tree ConstructiveWorld_Live \
             --order ConstructiveWorld_Live/order.txt \
             --workdir _gate7_work \
@@ -543,7 +553,7 @@ jobs:
           # inherited environment (same root as the head of CONTROL_BASES in the script).
           # mac 9.3 root 即 CONTROL_BASES 之 env 腿（脚本 CONTROL_BASES 含 os.environ COQLIB/ROCQLIB；
           # mac root 双布局俱在：coq/user-contrib/Stdlib/Reals 与 rocq-stdlib/rocq.d/Reals 对照件实勘 20261228）→ SELF-HIT 校准免脚本改
-          export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
+          export COQLIB="/Users/apple/maincover-assets/rocq93/lib/coq"
           export ROCQLIB="$COQLIB"
           set +e
           python3 scripts/gates/gate5_vodep_quarantine.py \
@@ -608,8 +618,8 @@ jobs:
           # 【20261119 三捷径升级】认证面切换 ci_coqchk_live_parallel.sh（K 道分片·lane admit 互认·
           # 合并日志保 gate2 契约；SET_CHK_JOBS=14 用户令 20261119·白皮书 v1.3 §8 字节码旗脚本内置；
           # 回退=删 SET_CHK_JOBS 或换回 ci_coqchk_live.sh 一行）。
-          export COQCHK="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/bin/coqchk"
-          export COQLIB="/Users/apple/Desktop/mac93_install_work/opam93/rocq93/lib/coq"
+          export COQCHK="/Users/apple/maincover-assets/rocq93/bin/coqchk"
+          export COQLIB="/Users/apple/maincover-assets/rocq93/lib/coq"
           export ROCQLIB="$COQLIB"
           # 【20261119 回退】K 道轮转分片触发 admit 边界异常（missing dep zzm2_qpoly·串行同树同件绿）——
           # 正式移植需 Main 级 packing（cost 表+skip-file 分区）非轮转可代；票已立。回退=绿基线串行。
@@ -626,7 +636,7 @@ jobs:
           # semantics (-o -bytecode-compiler yes, merged log keeps per-lane banners
           # for gate2), + COQCHK_MODULES_FILE channel + atomic verdict-ledger merge;
           # lane partition round-robin (Set battle-tested) replaces cost-LPT.
-          bash /Users/apple/Desktop/ConstructiveWorld/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- /Users/apple/Desktop/MAINCOVER-001/bash5/bash scripts/ci_coqchk_live_parallel.sh
+          bash /Users/apple/maincover-assets/cpu_guard.sh -Front 2 -Mid 2 -MaxWaitSec 14400 -ThrottleFloor 90 -ThermalMaxWait 3600 -- /Users/apple/maincover-assets/bash5/bash scripts/ci_coqchk_live_parallel.sh
 
       # 闸② Axioms 段哨兵：块状态机解析（禁裸 grep——裸 -i error 假配 84 行／-i axiom
       # 假配 2213 行，E422/AX-MATRIX 实证；状态机段外假匹配结构性不可能）。
@@ -675,9 +685,9 @@ jobs:
           fi
           if [ -d extraction ]; then
             # 【SEED-RECYCLE 回灌面】红轮也回灌 (if:always())·same-volume tmp+mv 防撕裂 (E-3)
-            mkdir -p /Users/apple/Desktop/ConstructiveWorld-Set/extraction
+            mkdir -p /Users/apple/maincover-assets/extraction-mirror
             (cd extraction && find . -type f -print0) | while IFS= read -r -d '' f; do
-              d="/Users/apple/Desktop/ConstructiveWorld-Set/extraction/$(dirname "$f")"
+              d="/Users/apple/maincover-assets/extraction-mirror/$(dirname "$f")"
               mkdir -p "$d"
               cp -fX "extraction/$f" "$d/.tmp.$$.$(basename "$f")" && mv -f "$d/.tmp.$$.$(basename "$f")" "$d/$(basename "$f")"
             done
