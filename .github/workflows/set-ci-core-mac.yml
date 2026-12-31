@@ -388,6 +388,17 @@ jobs:
           # 【Rx8】keyed-cache migrate over the sandbox state: every seeded .vo gets
           # its _vocache key entry (own=.v md5 now, closure=dep vo md5s) -> skip
           # verdicts hit at full strength; fail-open (absent = honest cold build).
+          export OCAMLLIB="/Users/apple/maincover-assets/rocq93/lib"
+          # furnace 52874979546 autopsy: the copied switch's OCaml binaries embed the
+          # compile-time stdlib path (the old Desktop tree) - findlib reads
+          # <embedded>/findlib.conf and the runner agent context EPERMs on it
+          # (VOKEYCACHE-COQDEP-FAIL anomaly -> DEP-PRECHECK fail-loud). OCAMLLIB is the
+          # OCaml runtime's own stdlib-path override; OCAMLFIND_CONF pins findlib;
+          # CAML_LD_LIBRARY_PATH covers the dll/cmxs lookups (zarith/GMP chain).
+          # Agent-domain A/B/C probe: anomaly reproduces without OCAMLLIB; coqdep clean
+          # and coqc compiles a 60bc-magic .vo with it.
+          export OCAMLFIND_CONF="/Users/apple/maincover-assets/rocq93/lib/findlib.conf"
+          export CAML_LD_LIBRARY_PATH="/Users/apple/maincover-assets/rocq93/lib/stublibs:/Users/apple/maincover-assets/rocq93/lib/zarith:/Users/apple/maincover-assets/rocq93/lib"
           export COQDEP="/Users/apple/maincover-assets/rocq93/bin/coqdep"
           if python3 scripts/vo_key_cache.py migrate; then
             echo "VOCACHE-MIGRATE: $(ls ConstructiveWorld_Live/_vocache 2>/dev/null | wc -l) keyed entries"
@@ -458,6 +469,17 @@ jobs:
           export PATH="$HOME/.wnshims:/Users/apple/maincover-assets/shims:/Users/apple/maincover-assets/rocq93/bin:$PATH"
           export COQCHK="/Users/apple/maincover-assets/rocq93/bin/coqchk"
           export COQLIB="/Users/apple/maincover-assets/rocq93/lib/coq"
+          export OCAMLLIB="/Users/apple/maincover-assets/rocq93/lib"
+          # furnace 52874979546 autopsy: the copied switch's OCaml binaries embed the
+          # compile-time stdlib path (the old Desktop tree) - findlib reads
+          # <embedded>/findlib.conf and the runner agent context EPERMs on it
+          # (VOKEYCACHE-COQDEP-FAIL anomaly -> DEP-PRECHECK fail-loud). OCAMLLIB is the
+          # OCaml runtime's own stdlib-path override; OCAMLFIND_CONF pins findlib;
+          # CAML_LD_LIBRARY_PATH covers the dll/cmxs lookups (zarith/GMP chain).
+          # Agent-domain A/B/C probe: anomaly reproduces without OCAMLLIB; coqdep clean
+          # and coqc compiles a 60bc-magic .vo with it.
+          export OCAMLFIND_CONF="/Users/apple/maincover-assets/rocq93/lib/findlib.conf"
+          export CAML_LD_LIBRARY_PATH="/Users/apple/maincover-assets/rocq93/lib/stublibs:/Users/apple/maincover-assets/rocq93/lib/zarith:/Users/apple/maincover-assets/rocq93/lib"
           export ROCQLIB="$COQLIB"
           # mac 热卫=cpu_guard.sh v3（队列梯 queue: Front2/Mid2·温控门 ThrottleFloor 90·ThermalMaxWait 3600）；
           # -MaxWaitSec 14400 照 Windows 面参数；v3 无 -LoadLimit/-CoolSec 负载门（队列梯度天然约束·20261023 三参数律的 mac 等形）。
@@ -513,6 +535,17 @@ jobs:
           export PATH="$HOME/.wnshims:/Users/apple/maincover-assets/shims:/Users/apple/maincover-assets/rocq93/bin:$PATH"
           export COQCHK="/Users/apple/maincover-assets/rocq93/bin/coqchk"
           export COQLIB="/Users/apple/maincover-assets/rocq93/lib/coq"
+          export OCAMLLIB="/Users/apple/maincover-assets/rocq93/lib"
+          # furnace 52874979546 autopsy: the copied switch's OCaml binaries embed the
+          # compile-time stdlib path (the old Desktop tree) - findlib reads
+          # <embedded>/findlib.conf and the runner agent context EPERMs on it
+          # (VOKEYCACHE-COQDEP-FAIL anomaly -> DEP-PRECHECK fail-loud). OCAMLLIB is the
+          # OCaml runtime's own stdlib-path override; OCAMLFIND_CONF pins findlib;
+          # CAML_LD_LIBRARY_PATH covers the dll/cmxs lookups (zarith/GMP chain).
+          # Agent-domain A/B/C probe: anomaly reproduces without OCAMLLIB; coqdep clean
+          # and coqc compiles a 60bc-magic .vo with it.
+          export OCAMLFIND_CONF="/Users/apple/maincover-assets/rocq93/lib/findlib.conf"
+          export CAML_LD_LIBRARY_PATH="/Users/apple/maincover-assets/rocq93/lib/stublibs:/Users/apple/maincover-assets/rocq93/lib/zarith:/Users/apple/maincover-assets/rocq93/lib"
           export ROCQLIB="$COQLIB"
           python3 scripts/gates/gate7_extract_run.py \
             --coqc "/Users/apple/maincover-assets/rocq93/bin/coqc" \
@@ -554,6 +587,17 @@ jobs:
           # mac 9.3 root 即 CONTROL_BASES 之 env 腿（脚本 CONTROL_BASES 含 os.environ COQLIB/ROCQLIB；
           # mac root 双布局俱在：coq/user-contrib/Stdlib/Reals 与 rocq-stdlib/rocq.d/Reals 对照件实勘 20261228）→ SELF-HIT 校准免脚本改
           export COQLIB="/Users/apple/maincover-assets/rocq93/lib/coq"
+          export OCAMLLIB="/Users/apple/maincover-assets/rocq93/lib"
+          # furnace 52874979546 autopsy: the copied switch's OCaml binaries embed the
+          # compile-time stdlib path (the old Desktop tree) - findlib reads
+          # <embedded>/findlib.conf and the runner agent context EPERMs on it
+          # (VOKEYCACHE-COQDEP-FAIL anomaly -> DEP-PRECHECK fail-loud). OCAMLLIB is the
+          # OCaml runtime's own stdlib-path override; OCAMLFIND_CONF pins findlib;
+          # CAML_LD_LIBRARY_PATH covers the dll/cmxs lookups (zarith/GMP chain).
+          # Agent-domain A/B/C probe: anomaly reproduces without OCAMLLIB; coqdep clean
+          # and coqc compiles a 60bc-magic .vo with it.
+          export OCAMLFIND_CONF="/Users/apple/maincover-assets/rocq93/lib/findlib.conf"
+          export CAML_LD_LIBRARY_PATH="/Users/apple/maincover-assets/rocq93/lib/stublibs:/Users/apple/maincover-assets/rocq93/lib/zarith:/Users/apple/maincover-assets/rocq93/lib"
           export ROCQLIB="$COQLIB"
           set +e
           python3 scripts/gates/gate5_vodep_quarantine.py \
@@ -620,6 +664,17 @@ jobs:
           # 回退=删 SET_CHK_JOBS 或换回 ci_coqchk_live.sh 一行）。
           export COQCHK="/Users/apple/maincover-assets/rocq93/bin/coqchk"
           export COQLIB="/Users/apple/maincover-assets/rocq93/lib/coq"
+          export OCAMLLIB="/Users/apple/maincover-assets/rocq93/lib"
+          # furnace 52874979546 autopsy: the copied switch's OCaml binaries embed the
+          # compile-time stdlib path (the old Desktop tree) - findlib reads
+          # <embedded>/findlib.conf and the runner agent context EPERMs on it
+          # (VOKEYCACHE-COQDEP-FAIL anomaly -> DEP-PRECHECK fail-loud). OCAMLLIB is the
+          # OCaml runtime's own stdlib-path override; OCAMLFIND_CONF pins findlib;
+          # CAML_LD_LIBRARY_PATH covers the dll/cmxs lookups (zarith/GMP chain).
+          # Agent-domain A/B/C probe: anomaly reproduces without OCAMLLIB; coqdep clean
+          # and coqc compiles a 60bc-magic .vo with it.
+          export OCAMLFIND_CONF="/Users/apple/maincover-assets/rocq93/lib/findlib.conf"
+          export CAML_LD_LIBRARY_PATH="/Users/apple/maincover-assets/rocq93/lib/stublibs:/Users/apple/maincover-assets/rocq93/lib/zarith:/Users/apple/maincover-assets/rocq93/lib"
           export ROCQLIB="$COQLIB"
           # 【20261119 回退】K 道轮转分片触发 admit 边界异常（missing dep zzm2_qpoly·串行同树同件绿）——
           # 正式移植需 Main 级 packing（cost 表+skip-file 分区）非轮转可代；票已立。回退=绿基线串行。
