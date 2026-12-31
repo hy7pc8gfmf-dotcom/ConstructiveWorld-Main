@@ -839,6 +839,7 @@ jobs:
         with:
           name: vo-trust-cache-main-mac-part${{ matrix.part }}
           if-no-files-found: ignore
+          compression-level: 0
           path: _upart${{ matrix.part }}/**
 
       - name: Upload gate7 extraction shard (unlimited checkpoint/resume)
@@ -852,6 +853,7 @@ jobs:
         with:
           name: gate7-extraction-mac-part${{ matrix.part }}
           if-no-files-found: ignore
+          compression-level: 0
           path: _xpart${{ matrix.part }}/**
 
       # --- small faces ride part 1 only (single file each; same hardening env) ---
@@ -865,6 +867,7 @@ jobs:
         with:
           name: tree-stats
           if-no-files-found: ignore
+          compression-level: 0
           path: tree-stats.json
       - name: Upload coqchk logs (small face, part 1)
         if: matrix.part == 1
@@ -877,6 +880,7 @@ jobs:
         with:
           name: coqchk-logs
           if-no-files-found: ignore
+          compression-level: 0
           path: |
             ConstructiveWorld_Live/_chk_*.log
             ConstructiveWorld_Live/_*.build.log
@@ -902,6 +906,7 @@ jobs:
         with:
           name: vo-trust-cache-main-mac-meta
           if-no-files-found: ignore
+          compression-level: 0
           path: |
             vo_harvest_manifest.json
             ConstructiveWorld_Live/*.vobuild.md5
