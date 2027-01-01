@@ -462,7 +462,7 @@ jobs:
           # 入树（正本 attn/_setbuild_patch/ci_build_live_cached.sh）；未落则 gate2 banner 钉 9.3.0 红出（fail-loud）。
           # 20261224 furnace-8 autopsy: 900s per-piece cap is below the heavy tail
           # (UpReqCf2TvGenSupply class after content fixes; bank/planb4/tau family 400-800s).
-          export PER_FILE_TIMEOUT=2700
+          export PER_FILE_TIMEOUT=5400
           # mac TC 环境钉（Rocq 9.3.0·vo 魔数 60bc 自证 20261228）：opam93/rocq93 单源
           export COQC="/Users/apple/maincover-assets/rocq93/bin/coqc"
           export COQDEP="/Users/apple/maincover-assets/rocq93/bin/coqdep"
@@ -827,12 +827,18 @@ jobs:
             if [ -f "extraction/$f" ]; then mkdir -p "_xpart${P}/$(dirname "$f")"; cp -f "extraction/$f" "_xpart${P}/$f"; fi
           done < "_x_part_${P}.txt"
           echo "extraction slice files copied: $(find "_xpart${P}" -type f | wc -l)"
+          # UPRESUME-003 (Set-canonical 20261231 user order: sharded upload speed): tar each
+          # shard into a SINGLE file - one container upload of ~30-60MB with v7 chunk-level
+          # resumable retry instead of ~400 per-file first-hop round trips (throttle
+          # exposure 400x -> 1x). compression-level: 0 ships the tar.gz bytes as-is.
+          tar -czf "_upart${P}.tar.gz" -C "_upart${P}" . && echo "cache tar: $(du -h "_upart${P}.tar.gz" | cut -f1)"
+          tar -czf "_xpart${P}.tar.gz" -C "_xpart${P}" . && echo "extraction tar: $(du -h "_xpart${P}.tar.gz" | cut -f1)"
 
       - name: Upload vo trust cache shard (unlimited checkpoint/resume)
         id: uca
         continue-on-error: true
         env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 999999
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 1000000
           ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
           ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
         uses: actions/upload-artifact@v7
@@ -840,13 +846,14 @@ jobs:
           name: vo-trust-cache-main-mac-part${{ matrix.part }}
           if-no-files-found: ignore
           compression-level: 0
-          path: _upart${{ matrix.part }}/**
+          overwrite: true
+          path: _upart${{ matrix.part }}.tar.gz
 
       - name: Upload gate7 extraction shard (unlimited checkpoint/resume)
         id: xca
         continue-on-error: true
         env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 999999
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 1000000
           ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
           ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
         uses: actions/upload-artifact@v7
@@ -854,14 +861,15 @@ jobs:
           name: gate7-extraction-mac-part${{ matrix.part }}
           if-no-files-found: ignore
           compression-level: 0
-          path: _xpart${{ matrix.part }}/**
+          overwrite: true
+          path: _xpart${{ matrix.part }}.tar.gz
 
       # --- small faces ride part 1 only (single file each; same hardening env) ---
       - name: Upload tree-stats (small face, part 1)
         if: matrix.part == 1
         continue-on-error: true
         env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 999999
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 1000000
           ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
         uses: actions/upload-artifact@v7
         with:
@@ -873,7 +881,7 @@ jobs:
         if: matrix.part == 1
         continue-on-error: true
         env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 999999
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 1000000
           ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
           ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 10
         uses: actions/upload-artifact@v7
@@ -900,7 +908,7 @@ jobs:
         if: matrix.part == 1
         continue-on-error: true
         env:
-          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 999999
+          ACTIONS_ARTIFACT_RETRY_ATTEMPTS: 1000000
           ACTIONS_ARTIFACT_RETRY_MAX_SECONDS: 30
         uses: actions/upload-artifact@v7
         with:
