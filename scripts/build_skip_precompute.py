@@ -333,11 +333,12 @@ def main():
     legacy_writeback = 0
     todo_set = set()
     digests = {}
+    verdict_of = {}   # m -> ("todo", why_kind) | ("skip", why)  (first pass, pre-propagation)
     for f in entries:
         m = f[:-2] if f.endswith(".v") else f
         vf = os.path.join(LIVE, f)
         if not os.path.isfile(vf):  # loop body :170-174 handles: BUILD-FAIL, fail=1
-            todo_rows.append(f)
+            verdict_of[m] = ("todo", "missing_v")
             todo_set.add(m)
             cnt["missing_v"] += 1
             continue
@@ -345,7 +346,6 @@ def main():
         cur = md5_file(vf)
         cdig = judge.closure_digest(m)
         digests[m] = cdig
-        deps_here = deps_of.get(m, ())
         # SETCI-RSI-SKIPRESTORE-002: content-addressed vo cache replaces the sidecar ledger.
         # key = md5("<own .v md5>|<closure digest>") over CURRENT inputs; a cache entry is
         # exactly "the vo compiled from these inputs" -> restore it into the tree and skip.
@@ -361,30 +361,56 @@ def main():
             except OSError:
                 verdict = None
         if verdict is None:                          # plain todo: original compile path
-            todo_rows.append(f)
+            verdict_of[m] = ("todo", "plain")
             todo_set.add(m)
             cnt["plain"] += 1
-        elif any(d in todo_set for d in deps_here):
-            # dynamics propagation: reclassified TODO; a dep is going to be rebuilt, so this
-            # item's key (computed over the pre-loop dep vos) would not match at loop time.
-            todo_rows.append(f)
-            todo_set.add(m)
-            propagated += 1
-            cnt["stale_closure"] += 1
         elif judge.mtime_suspect(m):
             # Rx-2a demotion (fail-safe: only ever converts a would-be SKIP into a
             # TODO; the verdicts above are untouched). The item re-runs the original
             # loop body, which re-derives the verdict on the sandbox state exactly
             # as pre-patch; todo_mtime_suspect counts the demotion.
-            todo_rows.append(f)
+            verdict_of[m] = ("todo", "mtime_suspect")
             todo_set.add(m)
             cnt["mtime_suspect"] += 1
         else:
-            skip_rows.append((f, verdict[len("skip "):]))
+            verdict_of[m] = ("skip", verdict[len("skip "):])
             if verdict.startswith("skip legacy"):
                 skip_legacy_probe += 1
             else:
                 skip_direct += 1
+
+    # TRANSITIVE dynamics propagation (fixpoint, order-independent). The original one-pass
+    # form (any dep already in todo_set at this item's turn) was order-dependent: a skip
+    # classified BEFORE its dep turned todo never reclassified, so its cached vo encoded a
+    # stale dep generation and every later load red with "inconsistent assumptions"
+    # (furnaces 52916167709/52987042213/53094678910: one peel layer per round). Fixpoint:
+    # every transitive dependent of a TODO item is rebuilt, whatever the order.txt order.
+    rdeps = {}
+    for _m, _ds in deps_of.items():
+        for _d in _ds:
+            rdeps.setdefault(_d, set()).add(_m)
+    stack = list(todo_set)
+    while stack:
+        x = stack.pop()
+        for y in rdeps.get(x, ()):
+            if y in todo_set:
+                continue
+            kind = verdict_of.get(y, ("skip", "vo-key-cache-hit"))[1]
+            verdict_of[y] = ("todo", "stale_closure")
+            todo_set.add(y)
+            propagated += 1
+            cnt["stale_closure"] += 1
+            stack.append(y)
+    for f in entries:
+        m = f[:-2] if f.endswith(".v") else f
+        vd = verdict_of.get(m)
+        if vd is None:
+            todo_rows.append(f)          # not on the coqdep graph: compile honestly
+            todo_set.add(m)
+        elif vd[0] == "todo":
+            todo_rows.append(f)
+        else:
+            skip_rows.append((f, vd[1]))
 
     with open(SKIP_FILE, "w", newline="\n") as fh:
         for f, why in skip_rows:
