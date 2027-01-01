@@ -79,7 +79,13 @@ jobs:
     # Set runner (machine-speed parameter, NOT a gate; certification semantics
     # unchanged).  The sidecar ratchet (harvest + SEED-RECYCLE) already climbed
     # during #15's partial build, so this wall is a one-time cold-start sizing.
-    timeout-minutes: 1440
+    # 4320min (72h) wall: the trust-cache faces were wiped to zero on 20270101 (poisoned
+    # generations under lying migrate-keys made every incremental convergence round red;
+    # honest cold build of all 1936 modules is the only clean restart). Set-furnace-proven
+    # same-.v green (COQCHK fail=0) and mac furnace #10 (1936/1936 compiled) bound the
+    # cold build well under this wall; the next green furnace refills the cache with
+    # compile-minted truthful keys only.
+    timeout-minutes: 4320
     env:
       # ANCH-INHERIT-001 (20261229): anchor_mode dispatch input -> COQCHK_ANCHOR.
       # "true" = anchor furnace (full-tree coqchk, ledger re-seed); anything else =
